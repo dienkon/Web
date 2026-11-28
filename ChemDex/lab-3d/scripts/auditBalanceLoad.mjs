@@ -4,8 +4,10 @@ import { prepareLabAuditSession } from './fixtures/labAuditSession.mjs';
 
 const browser = await chromium.launch({ channel: 'chrome', headless: true,
   args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+let auditPage;
 try {
   const page = await browser.newPage({ viewport: { width: 1200, height: 850 } });
+  auditPage = page;
   const errors = [];
   page.on('pageerror', error => errors.push(error.message));
   await prepareLabAuditSession(page);
@@ -53,6 +55,9 @@ try {
     if (root.controls) { root.controls.target.set(0, -.8, 2); root.controls.update(); }
     else root.camera.lookAt(0, -.8, 2);
   });
+  await page.getByRole('button', { name: 'Điều khiển dụng cụ', exact: true }).click();
+  const panel = page.getByRole('complementary', { name: 'Điều khiển dụng cụ', exact: true });
+  await panel.getByLabel('Chọn dụng cụ', { exact: true }).selectOption('balance');
   const clickTare = async () => {
     const point = await page.evaluate(() => {
       const a = window.balanceAudit, root = a.root();
@@ -66,17 +71,43 @@ try {
   const record = async (name, status, valid, display) => {
     await page.waitForFunction(({ status, display }) => {
       const read = window.balanceAudit.read();
-      return read.status === status && (display === undefined || read.display === display);
+      return read.status === status && (display === undefined || read.display === display)
+        && read.display === `${read.reading.value} g`;
     }, { status, display });
+    await page.waitForFunction(() => document.querySelector('output[aria-label="Số đọc Cân điện tử"]')?.textContent === window.balanceAudit.read().reading.value);
     const read = await page.evaluate(() => window.balanceAudit.read());
     assert.equal(read.reading.valid, valid);
-    if (!valid) assert.equal(read.reading.value, '—');
+    if (display === '— g') assert.equal(read.reading.value, '—');
     reports.push({ name, ...read });
   };
   await record('one supported vessel', 'Đã ổn định', true, '105.00 g');
+  await panel.getByRole('button', { name: 'TARE', exact: true }).click();
+  await page.waitForFunction(() => window.balanceAudit.read().tare === 105);
+  await record('panel TARE', 'Đã ổn định', true, '0.00 g');
+  await panel.getByRole('button', { name: 'Bỏ trừ bì', exact: true }).click();
+  await page.waitForFunction(() => window.balanceAudit.read().tare === 0);
+  await record('panel clear TARE', 'Đã ổn định', true, '105.00 g');
   await clickTare();
   await page.waitForFunction(() => window.balanceAudit.read().tare === 105);
   await record('3D TARE', 'Đã ổn định', true, '0.00 g');
+  await page.evaluate(() => {
+    const a = window.balanceAudit;
+    a.app.setState({ timeScale: .1, vessels: { [a.vessel.id]: { ...a.vessel, mass_g: 40,
+      contents: [{ formula: 'NaCl', phase: 's', mass_g: 40, moles: 40 / 58.44 }] } } });
+  });
+  await page.waitForFunction(() => {
+    const read = window.balanceAudit.read();
+    return read.status === 'Đang ổn định' && read.display !== '— g' && !read.reading.valid;
+  });
+  await page.evaluate(() => window.balanceAudit.app.setState({ isSimulationPaused: true }));
+  await record('settling response, frozen mid-reading', 'Đang ổn định', false);
+  await page.evaluate(() => window.balanceAudit.app.setState({ isSimulationPaused: false, timeScale: 8 }));
+  await record('response finished', 'Đã ổn định', true, '20.00 g');
+  await page.evaluate(() => {
+    const a = window.balanceAudit;
+    a.app.setState({ vessels: { [a.vessel.id]: a.vessel } });
+  });
+  await record('original sample restored', 'Đã ổn định', true, '0.00 g');
   await page.evaluate(() => {
     const a = window.balanceAudit;
     a.app.setState({ vessels: { [a.vessel.id]: a.vessel,
@@ -109,6 +140,9 @@ try {
   if (process.env.BALANCE_AUDIT_SCREENSHOT) await page.screenshot({ path: process.env.BALANCE_AUDIT_SCREENSHOT });
   assert.deepEqual(errors, []);
   console.log(JSON.stringify({ reports, pageErrors: errors }, null, 2));
+} catch (error) {
+  console.error(await auditPage?.locator('body').innerText({ timeout: 5000 }).then(text => text.slice(-2400)).catch(() => 'No page snapshot'));
+  throw error;
 } finally {
   await browser.close();
 }

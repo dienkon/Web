@@ -48,6 +48,7 @@ import { InteractiveThermometer } from '../src/components/three/interactions/Int
 import { InteractivePhMeter } from '../src/components/three/interactions/InteractivePhMeter';
 import { LAB_PHYSICS, getBalanceDisplayValue } from '../src/engine/interactionEngine';
 import { balancePanVesselPosition } from '../src/handling/vesselRest';
+import { readInstrument } from '../src/handling/instrumentReadings';
 
 type Element = ReactElement<{ children?: unknown; ref?: { current: any }; name?: string;
   onPointerDown?: (event: { stopPropagation(): void }) => void }>;
@@ -176,10 +177,28 @@ describe('Instrument renderers share the simulation clock', () => {
     render(InteractiveDigitalBalance); frame();
     expect(useInstrumentStore.getState().balanceObservation).toBeNull();
   });
+  it('shares the empty-pan response with the instrument panel and holds it while paused', () => {
+    setup();
+    render(InteractiveDigitalBalance, { publishReadings: true }); frame();
+    useInstrumentStore.setState({ balanceTare_g: 235 });
+    useAppStore.setState({ vessels: {} });
+    render(InteractiveDigitalBalance, { publishReadings: true }); frame();
+    const moving = useInstrumentStore.getState().balanceObservation!;
+    expect(moving).toMatchObject({ vesselId: null, point: null, target_g: -235, settled: false });
+    expect(moving.value_g).toBeGreaterThan(-235);
+    expect(readInstrument('balance')).toMatchObject({ value: moving.value_g.toFixed(2), valid: false });
+    useAppStore.setState({ isSimulationPaused: true });
+    for (let i = 0; i < 60; i++) frame();
+    expect(useInstrumentStore.getState().balanceObservation).toEqual(moving);
+    useAppStore.setState({ isSimulationPaused: false });
+    for (let i = 0; i < 120; i++) frame();
+    expect(readInstrument('balance')).toMatchObject({ value: '-235.00', valid: true });
+  });
   it('resolves a one-centigram net load on either side of zero', () => {
     expect(getBalanceDisplayValue(.01, 0, true)).toBe('0.01 g');
     expect(getBalanceDisplayValue(-.01, 0, true)).toBe('-0.01 g');
     expect(getBalanceDisplayValue(-.004, 0, true)).toBe('0.00 g');
+    expect(getBalanceDisplayValue(.01, .3, false)).toBe('0.00 g');
   });
   it('uses live load validation when the 3D TARE button fires before the next render', () => {
     setup();

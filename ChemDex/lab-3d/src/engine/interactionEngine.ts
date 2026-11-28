@@ -158,5 +158,5 @@ export function getBalanceDisplayValue(
   // Subtle fluctuating noise in the last decimal digit
   const microJitter = (Math.sin(timeSec * 16) * 0.03 + Math.cos(timeSec * 23) * 0.02);
   const displayVal = targetMass + microJitter;
-  return `${displayVal.toFixed(2)} g`;
+  return `${Math.abs(displayVal) < BALANCE_RESOLUTION_G / 2 ? '0.00' : displayVal.toFixed(2)} g`;
 }

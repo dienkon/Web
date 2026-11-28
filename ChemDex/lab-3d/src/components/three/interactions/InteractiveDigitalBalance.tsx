@@ -72,11 +72,11 @@ export const InteractiveDigitalBalance = React.memo(function InteractiveDigitalB
     settledMassRef.current = THREE.MathUtils.lerp(settledMassRef.current, netMass, 1 - Math.exp(-dt * 8));
     const isSettled = settleProgressRef.current >= 0.95 && Math.abs(settledMassRef.current - netMass) < 0.005;
     const text = getBalanceDisplayValue(isSettled ? netMass : settledMassRef.current, displayTimeRef.current, isSettled);
-    if (publishReadings) useInstrumentStore.getState().publishBalanceObservation(placedVessel ? {
-      epoch, vesselId: placedVessel.id, sampleRevision: placedVessel.effectSampleRevision ?? 0,
+    if (publishReadings) useInstrumentStore.getState().publishBalanceObservation({
+      epoch, vesselId: placedVessel?.id ?? null, sampleRevision: placedVessel?.effectSampleRevision ?? 0,
       tare_g: tareMass, target_g: balanceTargetReading(placedVessel, tareMass), value_g: Number.parseFloat(text),
-      point: [...placedVessel.position], balancePosition: [...position], settled: isSettled,
-    } : null);
+      point: placedVessel ? [...placedVessel.position] : null, balancePosition: [...position], settled: isSettled,
+    });
     if (statusRef.current) statusRef.current.text = load.status === 'empty'
       ? (language === 'en' ? 'Pan empty' : 'Đĩa cân trống')
       : isSettled ? (language === 'en' ? 'Stable' : 'Đã ổn định')
@@ -92,7 +92,6 @@ export const InteractiveDigitalBalance = React.memo(function InteractiveDigitalB
     if (dock.moveMode) return;
     if (tareBalance().ok) {
       labSound.playTap();
-      settleProgressRef.current = 0;
     }
   };
 

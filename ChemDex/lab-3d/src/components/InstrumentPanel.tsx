@@ -166,8 +166,7 @@ function InstrumentPlacement({ id }: { id: InstrumentId }) {
 }
 
 function InstrumentDetails({ id }: { id: InstrumentId }) {
-  // This component is mounted only while the panel is open. The store already
-  // publishes vessel state at a bounded rate; no additional render timer is used.
+  // Follow vessel and instrument snapshots while the panel is open, without polling.
   useAppStore(state => state.vessels);
   useAppStore(state => state.selectedVesselId);
   useAppStore(state => state.burette);
@@ -180,6 +179,8 @@ function InstrumentDetails({ id }: { id: InstrumentId }) {
   useAppStore(state => id === 'balance' ? state.draggingVesselId : null);
   const rinsing = useAppStore(state => state.instrumentRinse !== null);
   useInstrumentStore(state => id === 'balance' ? state.balanceTare_g : undefined);
+  useInstrumentStore(state => id === 'balance' ? state.balanceObservation : null);
+  useAppStore(state => id === 'balance' ? state.pourEpoch : undefined);
   useToolDockStore(state => state.positions);
   useToolDockStore(state => id === 'balance' && state.dragging === 'balance');
   const definition = getInstrument(id);

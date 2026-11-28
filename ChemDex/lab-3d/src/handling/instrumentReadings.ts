@@ -2,7 +2,9 @@ import type { InstrumentId } from './instrumentCatalog';
 import { isLessonVessel } from './instrumentCatalog';
 import { useAppStore } from '../store/useAppStore';
 import { useInstrumentStore } from './instrumentState';
-import { balanceLoad, balanceLoadProblem, balanceReading, buretteReceiver, resolveInstrumentTarget } from './instrumentOperations';
+import { balanceLoad, balanceLoadProblem, currentInstrumentPosition, buretteReceiver, resolveInstrumentTarget } from './instrumentOperations';
+import { matchingBalanceObservation } from './balanceObservation';
+import { BALANCE_RESOLUTION_G } from '../engine/interactionEngine';
 import { lessonRuntime } from '../lesson/runtime';
 import { neutralPhAtTemperature } from '../science/aqueousTemperature';
 import { sampleMeasurement } from '../science/sampleMeasurement';
@@ -44,14 +46,23 @@ export function readInstrument(id: InstrumentId): InstrumentReading {
     case 'balance': {
       const load = balanceLoad();
       const problem = balanceLoadProblem(load);
+      const english = state.language === 'en';
+      const observation = instruments.balanceObservation;
+      const current = !problem && matchingBalanceObservation(observation, load.vessel, state.pourEpoch,
+        instruments.balanceTare_g, currentInstrumentPosition('balance')) ? observation : null;
+      const settled = !!current?.settled && current.value_g === current.target_g;
       return {
-        value: balanceReading()?.toFixed(3) ?? '—',
+        value: current?.value_g.toFixed(2) ?? '—',
         unit: 'g',
-        valid: problem === null,
-        context: problem ?? load.vessel?.name ?? 'Đĩa cân trống',
+        valid: settled,
+        context: problem ?? load.vessel?.name ?? (english ? 'Pan empty' : 'Đĩa cân trống'),
         details: [
-          { label: 'Mốc trừ bì', value: `${instruments.balanceTare_g.toFixed(3)} g` },
-          { label: 'Loại số đo', value: 'Khối lượng cả bình, trừ mốc TARE' },
+          { label: english ? 'Status' : 'Trạng thái', value: problem ?? (!current
+            ? (english ? 'Waiting for balance display' : 'Chờ số đọc từ cân')
+            : settled ? (english ? 'Stable' : 'Đã ổn định') : (english ? 'Settling' : 'Đang ổn định')) },
+          { label: english ? 'Tare offset' : 'Mốc trừ bì', value: `${instruments.balanceTare_g.toFixed(2)} g` },
+          { label: english ? 'Resolution' : 'Độ chia', value: `${BALANCE_RESOLUTION_G.toFixed(2)} g` },
+          { label: english ? 'Reading type' : 'Loại số đo', value: english ? 'Vessel and sample mass, less TARE' : 'Khối lượng cả bình, trừ mốc TARE' },
         ],
       };
     }

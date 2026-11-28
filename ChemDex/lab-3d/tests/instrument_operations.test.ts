@@ -11,6 +11,7 @@ import { LAB_GEOMETRY } from '../src/core/labGeometry';
 import { BURETTE_BASE_SIZE, BURETTE_HOME, BURETTE_MIN_Z, BURETTE_POST_Z, buretteStandSupport } from '../src/handling/burettePlacement';
 import { vesselWorldDimensions } from '../src/science/vesselScale';
 import { balancePanVesselPosition } from '../src/handling/vesselRest';
+import { balanceTargetReading } from '../src/handling/balanceObservation';
 
 function vessel(id: string, x: number, volume = 20): VesselState {
   return {
@@ -23,10 +24,19 @@ function vessel(id: string, x: number, volume = 20): VesselState {
   };
 }
 
+function publishBalanceDisplay(settled = true, value_g?: number) {
+  const sample = balanceOccupant(), state = useAppStore.getState();
+  const tare_g = useInstrumentStore.getState().balanceTare_g;
+  const target_g = balanceTargetReading(sample, tare_g);
+  useInstrumentStore.getState().publishBalanceObservation({ epoch: state.pourEpoch, vesselId: sample?.id ?? null,
+    sampleRevision: sample?.effectSampleRevision ?? 0, tare_g, target_g, value_g: value_g ?? target_g,
+    point: sample ? [...sample.position] : null, balancePosition: currentInstrumentPosition('balance'), settled });
+}
+
 describe('Shared keyboard and 3D instrument operations', () => {
   beforeEach(() => {
     useAppStore.setState({ vessels: { source: vessel('source', -2), receiver: vessel('receiver', 2, 0) }, vesselIds: ['source', 'receiver'], selectedVesselId: 'source', moveMode: false, isSimulationPaused: false, draggingVesselId: null, activeKinetics: {}, burners: {} });
-    useInstrumentStore.setState({ balanceTare_g: 0, notices: [], sequence: 0 });
+    useInstrumentStore.setState({ balanceTare_g: 0, balanceObservation: null, notices: [], sequence: 0 });
     useInstrumentStore.getState().clearPipettePresentations();
     useAppStore.getState().setPipetteSample(null);
     useToolDockStore.setState({ positions: {}, dragging: null });
@@ -92,7 +102,9 @@ describe('Shared keyboard and 3D instrument operations', () => {
     expect(balanceReading()).toBe(0);
     useAppStore.getState().setVesselState('source', { position: [-5, -0.135, 0] });
     expect(balanceReading()).toBe(-105);
-    expect(readInstrument('balance').value).toBe('-105.000');
+    expect(readInstrument('balance').value).toBe('—');
+    publishBalanceDisplay();
+    expect(readInstrument('balance').value).toBe('-105.00');
   });
 
   it('weighs only a single upright, steady vessel in contact with the pan', () => {
@@ -129,6 +141,8 @@ describe('Shared keyboard and 3D instrument operations', () => {
     useAppStore.getState().setupExperimentPreset('mass_conservation_bacl2_na2so4');
     expect(balanceOccupant()?.id).toBe('beaker_1');
     expect(balanceOccupant()?.position).toEqual(balancePanVesselPosition(balance, 'beaker', 100));
+    expect(readInstrument('balance')).toMatchObject({ value: '—', valid: false });
+    publishBalanceDisplay();
     expect(Number(readInstrument('balance').value)).toBeGreaterThan(85);
   });
 
@@ -146,7 +160,8 @@ describe('Shared keyboard and 3D instrument operations', () => {
       expect(useInstrumentStore.getState().balanceTare_g).toBe(105);
     }
     useAppStore.setState(state => ({ vessels: { source: state.vessels.source } }));
-    expect(readInstrument('balance')).toMatchObject({ valid: true, value: '0.000', context: 'source' });
+    publishBalanceDisplay();
+    expect(readInstrument('balance')).toMatchObject({ valid: true, value: '0.00', context: 'source' });
   });
 
   it('does not zero a moving balance or a load held at pan height', () => {
@@ -162,19 +177,54 @@ describe('Shared keyboard and 3D instrument operations', () => {
     expect(tareBalance().ok).toBe(false);
     expect(useInstrumentStore.getState().balanceTare_g).toBe(105);
     useToolDockStore.setState({ dragging: null });
-    expect(readInstrument('balance')).toMatchObject({ valid: true, value: '0.000' });
+    publishBalanceDisplay();
+    expect(readInstrument('balance')).toMatchObject({ valid: true, value: '0.00' });
   });
 
   it('allows an empty pan and ignores a vessel lifted clear or being dragged elsewhere', () => {
     expect(alignSelectedVessel('balance').ok).toBe(true);
     expect(tareBalance().ok).toBe(true);
     useAppStore.setState({ draggingVesselId: 'receiver' });
-    expect(readInstrument('balance')).toMatchObject({ valid: true, value: '0.000' });
+    publishBalanceDisplay();
+    expect(readInstrument('balance')).toMatchObject({ valid: true, value: '0.00' });
     useAppStore.setState(state => ({ draggingVesselId: 'source', vessels: { ...state.vessels,
       source: { ...state.vessels.source, position: [state.vessels.source.position[0], 3, state.vessels.source.position[2]] } } }));
-    expect(readInstrument('balance')).toMatchObject({ valid: true, value: '-105.000', context: 'Đĩa cân trống' });
+    expect(readInstrument('balance')).toMatchObject({ valid: false, value: '—' });
+    publishBalanceDisplay();
+    expect(readInstrument('balance')).toMatchObject({ valid: true, value: '-105.00', context: 'Đĩa cân trống' });
     expect(tareBalance().ok).toBe(true);
     expect(useInstrumentStore.getState().balanceTare_g).toBe(0);
+  });
+
+  it('shows the LCD response while settling and never substitutes the instantaneous sample mass', () => {
+    expect(alignSelectedVessel('balance').ok).toBe(true);
+    expect(balanceReading()).toBe(105);
+    publishBalanceDisplay(false, 72.34);
+    expect(readInstrument('balance')).toMatchObject({ value: '72.34', valid: false, context: 'source' });
+    expect(readInstrument('balance').details[0].value).toBe('Đang ổn định');
+    publishBalanceDisplay();
+    expect(readInstrument('balance')).toMatchObject({ value: '105.00', valid: true });
+    expect(readInstrument('balance').details[0].value).toBe('Đã ổn định');
+    expect(tareBalance().ok).toBe(true);
+    expect(readInstrument('balance')).toMatchObject({ value: '—', valid: false });
+    publishBalanceDisplay();
+    expect(readInstrument('balance')).toMatchObject({ value: '0.00', valid: true });
+  });
+
+  it('clears a stale display after a timeline change and reports settling on an empty tared pan', () => {
+    expect(alignSelectedVessel('balance').ok).toBe(true);
+    publishBalanceDisplay();
+    useAppStore.setState(state => ({ pourEpoch: state.pourEpoch + 1 }));
+    expect(readInstrument('balance')).toMatchObject({ value: '—', valid: false });
+    expect(readInstrument('balance').details[0].value).toBe('Chờ số đọc từ cân');
+    expect(tareBalance().ok).toBe(true);
+    useAppStore.setState({ vessels: {}, language: 'en' });
+    publishBalanceDisplay(false, -60.12);
+    expect(readInstrument('balance')).toMatchObject({ value: '-60.12', valid: false, context: 'Pan empty' });
+    expect(readInstrument('balance').details[0]).toEqual({ label: 'Status', value: 'Settling' });
+    publishBalanceDisplay();
+    expect(readInstrument('balance')).toMatchObject({ value: '-105.00', valid: true });
+    useAppStore.setState({ language: 'vi' });
   });
 
   it('aligns the receiver and dispenses a conserved drop at actual concentration', () => {

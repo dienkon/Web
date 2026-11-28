@@ -5,7 +5,7 @@ import { MASS_CONSERVATION, assessMassConservation, massConservationPourPending,
   type WeighingStage } from '../src/engine/massConservationPractice';
 import { pourTargetPose } from '../src/engine/pourTransport';
 import { balanceOccupant, currentInstrumentPosition, tareBalance } from '../src/handling/instrumentOperations';
-import { balanceTargetReading, type BalanceObservation } from '../src/handling/balanceObservation';
+import { balanceTargetReading, type BalanceObservation, type LoadedBalanceObservation } from '../src/handling/balanceObservation';
 import { useInstrumentStore } from '../src/handling/instrumentState';
 import { clearHistory } from '../src/store/persistence';
 import { useAppStore } from '../src/store/useAppStore';
@@ -17,7 +17,7 @@ const assess = () => assessMassConservation(get().vessels, 'exam', massConservat
 const steps = () => assess().steps.map(step => step.isValid);
 
 // Headless measurement fixture; browser audits exercise the actual balance LCD.
-function stablePan(): BalanceObservation {
+function stablePan(): LoadedBalanceObservation {
   const vessel = balanceOccupant()!;
   const tare_g = useInstrumentStore.getState().balanceTare_g;
   const value_g = balanceTargetReading(vessel, tare_g);

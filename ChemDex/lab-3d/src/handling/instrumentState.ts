@@ -56,7 +56,7 @@ export const useInstrumentStore = create<InstrumentState>((set, get) => ({
     if (current && reading && current.epoch === reading.epoch && current.vesselId === reading.vesselId
       && current.sampleRevision === reading.sampleRevision && current.tare_g === reading.tare_g
       && current.target_g === reading.target_g && current.value_g === reading.value_g && current.settled === reading.settled
-      && current.point.every((value, axis) => value === reading.point[axis])
+      && (current.point ? !!reading.point && current.point.every((value, axis) => value === reading.point![axis]) : reading.point === null)
       && current.balancePosition.every((value, axis) => value === reading.balancePosition[axis])) return;
     set({ balanceObservation: reading });
   },
