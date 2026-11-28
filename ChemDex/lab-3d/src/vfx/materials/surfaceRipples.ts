@@ -20,8 +20,15 @@ export class SurfaceRipples {
   private pulses: SurfaceRipple[] = [];
   private scratch = new Vector3();
   private vesselToCap = new Matrix4();
+  private timeline?: { epoch: number; sampleRevision: number };
 
   get count() { return this.pulses.length; }
+
+  syncTimeline(epoch: number, sampleRevision: number) {
+    if (this.timeline?.epoch === epoch && this.timeline.sampleRevision === sampleRevision) return;
+    if (this.timeline) this.clear();
+    this.timeline = { epoch, sampleRevision };
+  }
 
   add(position: Vector3, strength: number) {
     if (![position.x, position.y, position.z, strength].every(Number.isFinite) || strength === 0) return;

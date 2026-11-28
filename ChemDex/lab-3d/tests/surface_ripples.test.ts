@@ -5,6 +5,24 @@ import { MAX_SURFACE_RIPPLES, SurfaceRipples } from '../src/vfx/materials/surfac
 const uniform = () => Array.from({ length: MAX_SURFACE_RIPPLES }, () => new Vector4());
 
 describe('localized liquid ripples', () => {
+  it('clears old waves on undo or sample replacement while preserving the new timeline first impact', () => {
+    const pulses = new SurfaceRipples(), rows = uniform(), matrix = new Matrix4();
+    pulses.syncTimeline(3, 0);
+    pulses.add(new Vector3(.2, 0, 0), .5);
+    pulses.syncTimeline(3, 0);
+    expect(pulses.count).toBe(1);
+    pulses.syncTimeline(4, 0);
+    pulses.write(rows, matrix);
+    expect(pulses.count).toBe(0);
+    expect(rows.every(row => row.w === 0)).toBe(true);
+    pulses.add(new Vector3(-.3, 0, 0), .4);
+    pulses.syncTimeline(4, 0);
+    expect(pulses.count).toBe(1);
+    pulses.syncTimeline(4, 1);
+    pulses.write(rows, matrix);
+    expect(rows.every(row => row.w === 0)).toBe(true);
+  });
+
   it('projects the contact into a tilted, scaled meniscus and preserves its sign', () => {
     const pulses = new SurfaceRipples(), rows = uniform();
     const cap = new Matrix4().compose(new Vector3(0.15, 0.2, -0.1),

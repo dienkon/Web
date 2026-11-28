@@ -153,7 +153,9 @@ export const RealisticLiquid = React.memo(function RealisticLiquid({
 
   useEffect(() => {
     const exposedSurface = () => {
-      const sample = visualStore.getState().vessels[vesselId];
+      const state = visualStore.getState();
+      const sample = state.vessels[vesselId];
+      surfaceRipples.syncTimeline(state.pourEpoch, sample?.effectSampleRevision ?? 0);
       return !!sample && !sample.isShattered && appearance !== 'foam'
         && (volumeOverride_ml === undefined || volumeOverride_ml >= sample.volume_ml - 1e-8);
     };
@@ -407,6 +409,7 @@ export const RealisticLiquid = React.memo(function RealisticLiquid({
   useFrame((state, delta) => {
     const vessel = visualStore.getState().vessels[vesselId];
     if (!vessel || !meshGroupRef.current) return;
+    surfaceRipples.syncTimeline(visualStore.getState().pourEpoch, vessel.effectSampleRevision ?? 0);
 
     const timeScale = visualStore.getState().timeScale;
     const isPaused = visualStore.getState().isSimulationPaused;
