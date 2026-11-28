@@ -18,6 +18,7 @@ export const InteractivePhMeter = React.memo(function InteractivePhMeter() {
   const vessel = useAppStore(state => state.selectedVesselId ? state.vessels[state.selectedVesselId] : undefined);
   const group = useRef<THREE.Group>(null);
   const label = useRef<any>(null);
+  const statusLabel = useRef<any>(null);
   const target = useRef(new THREE.Vector3());
   const reading = useRef<number | null>(null);
   const observation = readSample(vessel);
@@ -51,6 +52,15 @@ export const InteractivePhMeter = React.memo(function InteractivePhMeter() {
       const text = reading.current === null ? 'pH ---' : `pH ${reading.current.toFixed(2)}`;
       if (label.current.text !== text) label.current.text = text;
     }
+    if (statusLabel.current) {
+      const en = app.language === 'en';
+      const text = !immersed ? en ? 'Probe outside sample' : 'Đầu đo ngoài mẫu'
+        : !arrived ? en ? 'Moving to sample' : 'Đang đưa vào mẫu'
+          : equilibrium === null ? en ? 'pH model unavailable' : 'Chưa có mô hình pH'
+            : Math.abs(reading.current! - equilibrium) <= .04 ? en ? 'Stable' : 'Đã ổn định'
+              : en ? 'Settling' : 'Đang ổn định';
+      if (statusLabel.current.text !== text) statusLabel.current.text = text;
+    }
   });
 
   if (!dock.visible) return null;
@@ -71,11 +81,15 @@ export const InteractivePhMeter = React.memo(function InteractivePhMeter() {
       <meshBasicMaterial color="#d9edce" />
     </mesh>
     <Text ref={label} name="ph-probe-reading" position={[0, 0.55, 0.1]} fontSize={0.065} color="#18362c" anchorX="center" anchorY="middle">pH ---</Text>
-    {immersed && <Text position={[0, 0.47, 0.1]} fontSize={0.026} color="#36523a" anchorX="center" anchorY="middle">
+    {immersed && observation.basis && <Text position={[0, 0.47, 0.1]} fontSize={0.026} color="#36523a" anchorX="center" anchorY="middle">
       {observation.basis === 'ideal_aqueous_25c' ? 'Mô hình 25 °C'
         : observation.basis === 'ideal_aqueous_temperature' ? `Mô hình ${observation.referenceTemperature_c!.toFixed(1)} °C`
           : observation.basis === 'scenario' ? 'Điều kiện kịch bản' : 'Chưa có mô hình pH'}
     </Text>}
+    <Text ref={statusLabel} name="ph-probe-status" position={[0, .36, .1]}
+      fontSize={.028} maxWidth={.34} color="#36523a" anchorX="center" anchorY="middle">
+      {useAppStore.getState().language === 'en' ? 'Probe outside sample' : 'Đầu đo ngoài mẫu'}
+    </Text>
     <mesh position={[0, 0.13, 0.095]}>
       <circleGeometry args={[0.045, 12]} />
       <meshStandardMaterial color={active ? '#22c55e' : '#64748b'} roughness={0.7} />

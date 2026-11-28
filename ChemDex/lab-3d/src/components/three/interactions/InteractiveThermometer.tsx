@@ -35,6 +35,7 @@ export const InteractiveThermometer = React.memo(function InteractiveThermometer
 
   const groupRef = useRef<THREE.Group>(null);
   const textRef = useRef<any>(null);
+  const statusRef = useRef<any>(null);
   const fluidColumnRef = useRef<THREE.Mesh>(null);
   const ambient = useLabEnvironment(s => s.conditions.temperature_c);
   const currentTempRef = useRef(ambient);
@@ -78,8 +79,18 @@ export const InteractiveThermometer = React.memo(function InteractiveThermometer
 
     const t = currentTempRef.current;
     const point = observation.thermometerPoint;
-    const inContact = isActive && attemptId && point && observation.temperature_c !== null
+    const touching = isActive && point && observation.temperature_c !== null
       && groupRef.current.position.distanceToSquared(animationTarget.current) <= 0.0001;
+    const inContact = touching && attemptId;
+    if (statusRef.current) {
+      const en = app.language === 'en';
+      const text = !isActive ? en ? 'Room air' : 'Không khí phòng'
+        : !point ? en ? 'Probe outside sample' : 'Đầu đo ngoài mẫu'
+          : !touching ? en ? 'Moving to sample' : 'Đang đưa vào mẫu'
+            : Math.abs(t - observation.temperature_c!) <= .14 ? en ? 'Stable' : 'Đã ổn định'
+              : en ? 'Settling' : 'Đang ổn định';
+      if (statusRef.current.text !== text) statusRef.current.text = text;
+    }
     instrument.publishPracticeProbe('thermometer', inContact
       ? { tool: 'thermometer', attemptId, epoch: app.pourEpoch, value: Number(t.toFixed(2)), point,
         settled: Math.abs(t - observation.temperature_c!) <= 0.14 } : null);
@@ -161,6 +172,10 @@ export const InteractiveThermometer = React.memo(function InteractiveThermometer
         anchorY="middle"
       >
         {`${ambient.toFixed(1)}°C`}
+      </Text>
+      <Text ref={statusRef} name="thermometer-probe-status" position={[0, 1.15, .07]}
+        fontSize={.045} maxWidth={1.3} color="#334155" anchorX="center" anchorY="middle">
+        {useAppStore.getState().language === 'en' ? 'Room air' : 'Không khí phòng'}
       </Text>
     </group>
   );

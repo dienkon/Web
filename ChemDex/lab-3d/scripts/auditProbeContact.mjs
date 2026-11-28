@@ -36,13 +36,17 @@ try {
         const scene = a.roots.get(document.querySelector('#manual-lab canvas'))?.store.getState().scene;
         const body = scene?.getObjectByName('tool-' + tool);
         const label = scene?.getObjectByName(tool === 'thermometer' ? 'thermometer-probe-reading' : 'ph-probe-reading');
+        const status = scene?.getObjectByName(tool === 'thermometer' ? 'thermometer-probe-status' : 'ph-probe-status');
         const sample = a.readSample(a.app.getState().vessels[a.id]);
         const point = tool === 'thermometer' ? sample.thermometerPoint : sample.phPoint;
-        return body && label && point ? { text: label.text, distance: Math.hypot(body.position.x - point[0],
+        return body && label && point ? { text: label.text, status: status?.text, distance: Math.hypot(body.position.x - point[0],
           body.position.y - point[1] - (tool === 'thermometer' ? .75 : .68), body.position.z - point[2]) } : null;
       };
     }, tool);
-    await page.waitForFunction(() => window.probeContactAudit.read()?.distance > .4);
+    await page.waitForFunction(() => {
+      const reading = window.probeContactAudit.read();
+      return reading?.distance > .4 && reading.status === 'Đang đưa vào mẫu';
+    });
     const before = await page.evaluate(() => window.probeContactAudit.read());
     assert.equal(before.text, tool === 'thermometer' ? '25.0°C' : 'pH ---');
     await page.evaluate(() => window.probeContactAudit.app.setState({ isSimulationPaused: false, timeScale: .1 }));
@@ -54,6 +58,7 @@ try {
     const moving = await page.evaluate(() => window.probeContactAudit.read());
     assert.ok(moving.distance > .01);
     assert.equal(moving.text, before.text);
+    assert.equal(moving.status, 'Đang đưa vào mẫu');
     await page.waitForTimeout(150);
     assert.deepEqual(await page.evaluate(() => window.probeContactAudit.read()), moving);
     await page.evaluate(() => window.probeContactAudit.app.setState({ isSimulationPaused: false, timeScale: 8 }));
@@ -63,7 +68,9 @@ try {
         ? Number.parseFloat(reading.text) > 40 : /^pH \d/.test(reading.text));
     }, tool, { timeout: 30000 });
     await page.evaluate(() => window.probeContactAudit.app.setState({ isSimulationPaused: true }));
-    reports.push({ tool, before, moving, immersed: await page.evaluate(() => window.probeContactAudit.read()) });
+    const immersed = await page.evaluate(() => window.probeContactAudit.read());
+    assert.equal(immersed.status, tool === 'thermometer' ? 'Đang ổn định' : 'Đã ổn định');
+    reports.push({ tool, before, moving, immersed });
   }
   await page.evaluate(() => {
     const a = window.probeContactAudit;
@@ -79,6 +86,18 @@ try {
   });
   await page.evaluate(() => window.probeContactAudit.app.setState({ isSimulationPaused: true }));
   reports.push({ tool: 'ph_meter_tilted', immersed: await page.evaluate(() => window.probeContactAudit.read()) });
+  await page.evaluate(() => window.probeContactAudit.app.setState({ language: 'en' }));
+  await page.waitForFunction(() => window.probeContactAudit.read()?.status === 'Stable');
+  await page.evaluate(() => {
+    const a = window.probeContactAudit;
+    a.app.setState(state => ({ vessels: { ...state.vessels, [a.id]: { ...state.vessels[a.id],
+      contents: [{ formula: 'C6H14', phase: 'l', mass_g: 99, moles: 99 / 86.18 }], substances: ['C6H14'],
+      phModel: undefined,
+    } } }));
+  });
+  await page.waitForFunction(() => window.probeContactAudit.read()?.status === 'pH model unavailable');
+  await page.evaluate(() => window.probeContactAudit.app.setState({ activeTool: 'none' }));
+  await page.waitForFunction(() => window.probeContactAudit.read()?.status === 'Probe outside sample');
   assert.deepEqual(errors, []);
   console.log(JSON.stringify(reports));
 } finally {
