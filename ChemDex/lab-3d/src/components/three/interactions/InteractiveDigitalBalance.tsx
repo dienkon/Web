@@ -1,4 +1,4 @@
-import React, { useRef, useState, useMemo } from 'react';
+import React, { useRef, useState, useMemo, useEffect } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { Text } from '@react-three/drei';
 import * as THREE from 'three';
@@ -10,19 +10,23 @@ import { useInstrumentStore } from '../../../handling/instrumentState';
 import { simulationFrameDt } from '../../../core/clock';
 import { inspectBalanceLoad } from '../../../handling/vesselRest';
 import { balanceLoadProblem, tareBalance } from '../../../handling/instrumentOperations';
+import { balanceTargetReading } from '../../../handling/balanceObservation';
 
 const { BALANCE_PAN_OFFSET_Z, BALANCE_PAN_RADIUS, BALANCE_PAN_TOP_OFFSET_Y } = LAB_PHYSICS;
 
 export const InteractiveDigitalBalance = React.memo(function InteractiveDigitalBalance({
   position: initialPosition = LAB_PHYSICS.BALANCE_POSITION,
+  publishReadings = false,
 }: {
   position?: [number, number, number];
+  publishReadings?: boolean;
 }) {
   const dock = useToolDock('balance', initialPosition, next => { LAB_PHYSICS.BALANCE_POSITION = next; });
   const position = dock.position;
   const vessels = useAppStore(state => state.vessels);
   const language = useAppStore(state => state.language);
   const tareMass = useInstrumentStore(state => state.balanceTare_g);
+  const epoch = useAppStore(state => state.pourEpoch);
   const [isHovered, setIsHovered] = useState(false);
 
   const draggingVesselId = useAppStore(state => state.draggingVesselId);
@@ -43,14 +47,21 @@ export const InteractiveDigitalBalance = React.memo(function InteractiveDigitalB
 
   // When weight changes, initiate brief 0.6s stabilization jitter
   const lastTargetMass = useRef(netMass);
-  if (Math.abs(lastTargetMass.current - netMass) > 0.05) {
+  const measurementKey = `${epoch}:${placedVessel?.id}:${placedVessel?.effectSampleRevision ?? 0}:${tareMass}:${position}:${placedVessel?.position}`;
+  const lastMeasurementKey = useRef(measurementKey);
+  if (lastMeasurementKey.current !== measurementKey || Math.abs(lastTargetMass.current - netMass) > 0.05) {
+    lastMeasurementKey.current = measurementKey;
     lastTargetMass.current = netMass;
     settleProgressRef.current = 0;
   }
+  useEffect(() => () => {
+    if (publishReadings) useInstrumentStore.getState().publishBalanceObservation(null);
+  }, [publishReadings]);
 
   useFrame((_, delta) => {
     const dt = simulationFrameDt(delta, useAppStore.getState());
     if (problem) {
+      if (publishReadings) useInstrumentStore.getState().publishBalanceObservation(null);
       settleProgressRef.current = 0;
       if (displayRef.current) displayRef.current.text = '— g';
       if (statusRef.current) statusRef.current.text = problem;
@@ -60,13 +71,18 @@ export const InteractiveDigitalBalance = React.memo(function InteractiveDigitalB
     settleProgressRef.current = Math.min(1.0, settleProgressRef.current + dt * 2.2);
     settledMassRef.current = THREE.MathUtils.lerp(settledMassRef.current, netMass, 1 - Math.exp(-dt * 8));
     const isSettled = settleProgressRef.current >= 0.95 && Math.abs(settledMassRef.current - netMass) < 0.005;
+    const text = getBalanceDisplayValue(isSettled ? netMass : settledMassRef.current, displayTimeRef.current, isSettled);
+    if (publishReadings) useInstrumentStore.getState().publishBalanceObservation(placedVessel ? {
+      epoch, vesselId: placedVessel.id, sampleRevision: placedVessel.effectSampleRevision ?? 0,
+      tare_g: tareMass, target_g: balanceTargetReading(placedVessel, tareMass), value_g: Number.parseFloat(text),
+      point: [...placedVessel.position], balancePosition: [...position], settled: isSettled,
+    } : null);
     if (statusRef.current) statusRef.current.text = load.status === 'empty'
       ? (language === 'en' ? 'Pan empty' : 'Đĩa cân trống')
       : isSettled ? (language === 'en' ? 'Stable' : 'Đã ổn định')
         : (language === 'en' ? 'Settling' : 'Đang ổn định');
 
     if (displayRef.current) {
-      const text = getBalanceDisplayValue(settledMassRef.current, displayTimeRef.current, isSettled);
       if (displayRef.current.text !== text) displayRef.current.text = text;
     }
   });

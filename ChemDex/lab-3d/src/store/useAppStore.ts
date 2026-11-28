@@ -86,7 +86,8 @@ import { renderedVesselBody } from '../simulation/render/vesselBodyFrames';
 import { planSodiumWater } from '../engine/sodiumWaterPlan';
 import { solutionIndicatorColor } from '../science/indicatorAppearance';
 import { useLabEnvironment } from './useLabEnvironment';
-import { balancePanVesselPosition, findBalanceOccupant, isVesselSupportedByBalance, restingVesselHeight } from '../handling/vesselRest';
+import { balancePanVesselPosition, findBalanceOccupant, inspectBalanceLoad, restingVesselHeight } from '../handling/vesselRest';
+import { currentBalanceObservation } from '../handling/balanceObservation';
 import { AnimatedDoseQueue, releaseDoseAmount, type AnimatedStockDose } from '../engine/animatedDose';
 import { SpatulaDoseReservations, type SpatulaSample } from '../handling/spatulaDose';
 import { prepareStockAddition } from '../engine/stockAddition';
@@ -1871,9 +1872,9 @@ export const useAppStore = create<AppState>((set, get) => {
       const vessel = state.vessels[id], balance = dock.positions.balance ?? instrumentHome('balance');
       const eligible = (cup: VesselState) => !cup.isLocked && !cup.heldByTongsId && !cup.isSealed;
       if (!eligible(vessel)) return false;
-      const supported = Object.values(state.vessels).filter(cup => isVesselSupportedByBalance(cup, balance));
-      if (supported.length > 1) return false;
-      const occupant = supported[0];
+      const load = inspectBalanceLoad(state.vessels, balance);
+      if (load.status !== 'loaded' && load.status !== 'empty') return false;
+      const occupant = load.vessel;
       if (occupant?.id === id) return true;
       const cups = { ...state.vessels };
       if (occupant) {
@@ -1901,8 +1902,11 @@ export const useAppStore = create<AppState>((set, get) => {
         || massConservationPourPending(state.inFlightPours)) return false;
       const occupant = findBalanceOccupant(state.vessels, dock.positions.balance ?? instrumentHome('balance'));
       if (!occupant) return false;
-      const receipt = captureConservationWeighing(occupant, stage, useInstrumentStore.getState().balanceTare_g,
-        state.vessels, state.experimentDifficulty);
+      const instruments = useInstrumentStore.getState(), reading = instruments.balanceObservation;
+      if (!currentBalanceObservation(reading, occupant, state.pourEpoch, instruments.balanceTare_g,
+        dock.positions.balance ?? instrumentHome('balance'))) return false;
+      const receipt = captureConservationWeighing(occupant, stage, instruments.balanceTare_g,
+        state.vessels, state.experimentDifficulty, reading.value_g);
       if (!receipt) return false;
       const vessels = { ...state.vessels, [occupant.id]: { ...occupant, massConservationPractice: receipt } };
       set({ vessels });

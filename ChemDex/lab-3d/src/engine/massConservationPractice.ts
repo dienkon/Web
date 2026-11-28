@@ -1,4 +1,4 @@
-import { calculateVesselMass } from './interactionEngine';
+import { BALANCE_RESOLUTION_G, calculateVesselMass, getBalanceDisplayValue } from './interactionEngine';
 import { vesselTareG } from '../core/labGeometry';
 import { sameMolecularFormula } from '../science/speciesIdentity';
 import { waterVaporReleasedHistoryG } from './waterVaporRouting';
@@ -91,16 +91,16 @@ export function recordConservationTransfer(vessel: VesselState | undefined, atte
 }
 
 export function captureConservationWeighing(vessel: VesselState, stage: WeighingStage, tareOffset_g: number,
-  vessels: Record<string, VesselState>, mode: ExperimentDifficultyMode) {
+  vessels: Record<string, VesselState>, mode: ExperimentDifficultyMode, displayedReading_g: number) {
   const receipt = receiptFor(vessel);
   const cups = massConservationCups(vessels);
-  if (!receipt || !cups || !Number.isFinite(tareOffset_g)) return;
+  if (!receipt || !cups || !Number.isFinite(tareOffset_g) || !Number.isFinite(displayedReading_g)) return;
   const gross = calculateVesselMass(vessel);
-  if (!Number.isFinite(gross)) return;
+  if (!Number.isFinite(gross) || displayedReading_g !== Number.parseFloat(getBalanceDisplayValue(gross - tareOffset_g, 0, true))) return;
   const sample = sampleFingerprint(vessel);
   if (stage === 'before' && (sample !== receipt.preparedSample || (cups.receiver.transfer?.released_g ?? 0) > 0)) return;
   if (stage === 'after' && !assessMassConservation(vessels, mode).steps[1].isValid) return;
-  const displayed_g = grams(gross - tareOffset_g);
+  const displayed_g = displayedReading_g;
   return { ...receipt, [stage]: { displayed_g, tareOffset_g, gross_g: grams(displayed_g + tareOffset_g),
     releasedWater_g: waterVaporReleasedHistoryG(vessel), sample } };
 }
@@ -109,7 +109,8 @@ export function assessMassConservation(vessels: Record<string, VesselState>, mod
   const cups = massConservationCups(vessels);
   const receiver = vessels[MASS_CONSERVATION.receiverId], source = vessels[MASS_CONSERVATION.sourceId];
   const transfer = cups?.receiver.transfer ?? EMPTY_TRANSFER;
-  const tolerance = mode === 'guided' ? 0.05 : mode === 'standard' ? 0.02 : 0.01;
+  // Two before and two after readings each carry half a display step of rounding.
+  const tolerance = Math.max(mode === 'guided' ? 0.05 : mode === 'standard' ? 0.02 : 0.01, 2 * BALANCE_RESOLUTION_G);
   const before = cups?.receiver.before && cups.source.before ? [cups.receiver.before, cups.source.before] as const : null;
   const weighedBefore = !!before && !!cups && (transfer.released_g > 0 || (sampleFingerprint(receiver) === cups.receiver.preparedSample
     && sampleFingerprint(source) === cups.source.preparedSample));

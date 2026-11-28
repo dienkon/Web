@@ -940,7 +940,7 @@ export function LabScene() {
         <Bottle position={[-5.5, 2.9, -6.0]} color="#ffffff" formula="HNO3 (conc)" name="Nitric Acid 68%" hazard="oxidizer" isAmber />
 
         {/* Digital Analytical Balance */}
-        <DigitalBalance position={[7.5, -1.175, -2.5]} />
+        <DigitalBalance position={[7.5, -1.175, -2.5]} publishReadings />
 
         {/* Burette Apparatus */}
         <BuretteApparatus />

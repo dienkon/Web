@@ -18,6 +18,11 @@ import { ObservationPanel } from './ObservationPanel';
 import { InstrumentRinseStatus } from './InstrumentRinseStatus';
 import { activateInstrument, alignSelectedVessel, rinseInstrument, stirSelectedVessel } from '../handling/instrumentOperations';
 import { useInstrumentStore } from '../handling/instrumentState';
+import { currentBalanceObservation } from '../handling/balanceObservation';
+import { inspectBalanceLoad } from '../handling/vesselRest';
+import { useToolDockStore } from '../handling/toolDockState';
+import { instrumentHome } from '../handling/instrumentCatalog';
+import { BALANCE_RESOLUTION_G } from '../engine/interactionEngine';
 import { uiText } from '../utils/uiText';
 import { downloadText } from '../utils/downloadText';
 const ReactionLibraryPanel = React.lazy(() => import('./ReactionLibraryPanel'));
@@ -117,6 +122,17 @@ export function GuidedExperimentPanel({ onOpenTitration, visible }: { onOpenTitr
   const probeTool: PracticeProbe | null = isNeutralizationPractice && activeStepIndex !== 1
     ? activeStepIndex === 0 ? 'thermometer' : 'ph_meter' : null;
   const practiceProbe = useInstrumentStore(state => visible && isNeutralizationPractice ? state.practiceProbe : null);
+  const balanceReading = useInstrumentStore(state => visible && isConservationPractice ? state.balanceObservation : null);
+  const balanceTare = useInstrumentStore(state => isConservationPractice ? state.balanceTare_g : 0);
+  const balanceDock = useToolDockStore(useShallow(state => ({
+    position: visible && isConservationPractice ? state.positions.balance : undefined,
+    moving: visible && isConservationPractice && state.dragging === 'balance',
+  })));
+  const balanceDraggedVessel = useAppStore(state => visible && isConservationPractice ? state.draggingVesselId : null);
+  const balancePosition = balanceDock.position ?? instrumentHome('balance');
+  const balanceLoad = inspectBalanceLoad(vessels, balancePosition, balanceDraggedVessel, balanceDock.moving);
+  const balanceReady = !!balanceLoad.vessel && [MASS_CONSERVATION.receiverId, MASS_CONSERVATION.sourceId].some(id => id === balanceLoad.vessel!.id)
+    && currentBalanceObservation(balanceReading, balanceLoad.vessel, pourEpoch, balanceTare, balancePosition);
   const neutralizationAttempt = neutralizationProbeAttempt(vessels[NEUTRALIZATION_PRACTICE.receiverId]);
   const liveProbe = practiceProbe && practiceProbe.attemptId === neutralizationAttempt && practiceProbe.epoch === pourEpoch
     && activeTool === practiceProbe.tool && selectedVesselId === NEUTRALIZATION_PRACTICE.receiverId ? practiceProbe : null;
@@ -211,12 +227,13 @@ export function GuidedExperimentPanel({ onOpenTitration, visible }: { onOpenTitr
 
   const weighConservationCup = (cup?: MassConservationCup) => {
     const state = useAppStore.getState();
-    if (cup && !state.placeConservationCup(cup)) {
-      state.showToast(t('Clear the balance and release both cups before weighing.', 'Dọn đĩa cân và thả các cốc trước khi cân.'), 'warning');
+    if (cup) {
+      if (!state.placeConservationCup(cup))
+        state.showToast(t('Clear the balance and release both cups before weighing.', 'Dọn đĩa cân và thả các cốc trước khi cân.'), 'warning');
       return;
     }
     if (!state.recordConservationWeighing(weighingStage)) {
-      state.showToast(t('Use a prepared cup and follow the weighing order.', 'Dùng cốc đã bày và cân theo đúng thứ tự của bài.'), 'warning');
+      state.showToast(t('Wait for a stable prepared-cup reading and follow the weighing order.', 'Chờ số cân cốc đã bày ổn định và cân theo đúng thứ tự của bài.'), 'warning');
     }
   };
 
@@ -628,21 +645,25 @@ export function GuidedExperimentPanel({ onOpenTitration, visible }: { onOpenTitr
           </>}
           {conservationAssessment && activeStepIndex !== 1 && <div className="space-y-2 text-xs">
             {([
-              [MASS_CONSERVATION.receiverId, t('Weigh receiver cup', 'Cân cốc nhận'), conservationAssessment.cups?.receiver[weighingStage]],
-              [MASS_CONSERVATION.sourceId, t('Weigh source cup', 'Cân cốc nguồn'), conservationAssessment.cups?.source[weighingStage]],
+              [MASS_CONSERVATION.receiverId, t('Place receiver on pan', 'Đặt cốc nhận lên cân'), conservationAssessment.cups?.receiver[weighingStage]],
+              [MASS_CONSERVATION.sourceId, t('Place source on pan', 'Đặt cốc nguồn lên cân'), conservationAssessment.cups?.source[weighingStage]],
             ] as const).map(([id, label, reading]) => <div key={id} className="flex items-center justify-between gap-2">
               <button type="button" onClick={() => weighConservationCup(id)}
                 disabled={!conservationAssessment.cups || isMixing || moveMode || conservationPending
                   || (weighingStage === 'after' && !conservationAssessment.steps[1].isValid)}
                 className="rounded bg-blue-50 px-2.5 py-2 font-semibold text-blue-700 hover:bg-blue-100 disabled:opacity-40"
               >{label}</button>
-              <span className="font-mono" aria-live="polite">{reading ? `${reading.gross_g.toFixed(3)} g` : '—'}</span>
+              <span className="font-mono" aria-live="polite">{reading ? `${reading.gross_g.toFixed(2)} g` : '—'}</span>
             </div>)}
             <button type="button" onClick={() => weighConservationCup()}
-              disabled={!conservationAssessment.cups || isMixing || moveMode || conservationPending
+              disabled={!balanceReady || !conservationAssessment.cups || isMixing || moveMode || conservationPending
                 || (weighingStage === 'after' && !conservationAssessment.steps[1].isValid)}
               className="rounded border border-slate-200 px-2.5 py-2 text-slate-700 disabled:opacity-40"
             >{t('Record cup already on the pan', 'Ghi số cân cốc đang trên đĩa')}</button>
+            <p role="status" className="text-slate-600">{balanceReady && balanceReading
+              ? `${balanceLoad.vessel!.name}: ${balanceReading.value_g.toFixed(2)} g · ${t('Stable; ready to record.', 'Đã ổn định; có thể ghi số.')}`
+              : t('Place a prepared cup on the pan, wait for a stable reading, then record it.', 'Đặt cốc đã bày lên cân, chờ số ổn định rồi nhấn ghi số.')}</p>
+            <p className="text-slate-500">{t('Resolution', 'Độ chia')}: {BALANCE_RESOLUTION_G.toFixed(2)} g · {t('Comparison tolerance', 'Dung sai đối chiếu')}: {conservationAssessment.tolerance.toFixed(2)} g</p>
           </div>}
           {conservationAssessment && activeStepIndex === 1 && <button type="button"
             disabled={!conservationAssessment.steps[0].isValid || !vessels[MASS_CONSERVATION.sourceId]?.volume_ml

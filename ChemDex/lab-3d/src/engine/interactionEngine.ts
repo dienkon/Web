@@ -145,12 +145,14 @@ export function updateThermalResponse(
  * Analytical Balance Noise Fluctuations
  * Generates realistic microscopic weight jitter before stabilizing
  */
+export const BALANCE_RESOLUTION_G = 0.01;
+
 export function getBalanceDisplayValue(
   targetMass: number,
   timeSec: number,
   isSettled: boolean
 ): string {
-  if (Math.abs(targetMass) <= 0.01) return '0.00 g';
+  if (Math.abs(targetMass) < BALANCE_RESOLUTION_G / 2) return '0.00 g';
   if (isSettled) return `${targetMass.toFixed(2)} g`;
   
   // Subtle fluctuating noise in the last decimal digit

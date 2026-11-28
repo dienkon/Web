@@ -46,7 +46,7 @@ import { useInstrumentStore } from '../src/handling/instrumentState';
 import { InteractiveDigitalBalance } from '../src/components/three/interactions/InteractiveDigitalBalance';
 import { InteractiveThermometer } from '../src/components/three/interactions/InteractiveThermometer';
 import { InteractivePhMeter } from '../src/components/three/interactions/InteractivePhMeter';
-import { LAB_PHYSICS } from '../src/engine/interactionEngine';
+import { LAB_PHYSICS, getBalanceDisplayValue } from '../src/engine/interactionEngine';
 import { balancePanVesselPosition } from '../src/handling/vesselRest';
 
 type Element = ReactElement<{ children?: unknown; ref?: { current: any }; name?: string;
@@ -70,9 +70,9 @@ function setup() {
   useAppStore.setState({ vessels: { water }, selectedVesselId: 'water', isSimulationPaused: false, timeScale: 1, moveMode: false });
   useInstrumentStore.setState({ balanceTare_g: 0 });
 }
-function render(component: unknown) {
+function render(component: unknown, props = {}) {
   harness.cursor = 0;
-  return (component as (props: {}) => Element)({});
+  return (component as (props: {}) => Element)(props);
 }
 function nodes(tree: unknown): Element[] {
   if (!tree || typeof tree !== 'object' || !('props' in tree)) return [];
@@ -155,6 +155,32 @@ describe('Instrument renderers share the simulation clock', () => {
     display.props.ref!.current = { text: '' };
     return () => display.props.ref!.current.text as string;
   }
+  it('publishes the LCD value and waits again when an equal-mass cup replaces the sample', () => {
+    setup();
+    render(InteractiveDigitalBalance, { publishReadings: true }); frame();
+    expect(useInstrumentStore.getState().balanceObservation).toMatchObject({ vesselId: 'water', value_g: 235, settled: true });
+    useAppStore.setState(state => ({ vessels: { equal: { ...state.vessels.water, id: 'equal' } } }));
+    render(InteractiveDigitalBalance, { publishReadings: true }); frame();
+    expect(useInstrumentStore.getState().balanceObservation).toMatchObject({ vesselId: 'equal', target_g: 235, settled: false });
+    useAppStore.setState({ isSimulationPaused: true });
+    for (let i = 0; i < 120; i++) frame();
+    expect(useInstrumentStore.getState().balanceObservation?.settled).toBe(false);
+    useAppStore.setState({ isSimulationPaused: false });
+    for (let i = 0; i < 60; i++) frame();
+    expect(useInstrumentStore.getState().balanceObservation?.settled).toBe(true);
+    unmount();
+    expect(useInstrumentStore.getState().balanceObservation).toBeNull();
+  });
+  it('does not publish measurements from a balance model preview', () => {
+    setup();
+    render(InteractiveDigitalBalance); frame();
+    expect(useInstrumentStore.getState().balanceObservation).toBeNull();
+  });
+  it('resolves a one-centigram net load on either side of zero', () => {
+    expect(getBalanceDisplayValue(.01, 0, true)).toBe('0.01 g');
+    expect(getBalanceDisplayValue(-.01, 0, true)).toBe('-0.01 g');
+    expect(getBalanceDisplayValue(-.004, 0, true)).toBe('0.00 g');
+  });
   it('uses live load validation when the 3D TARE button fires before the next render', () => {
     setup();
     const tree = render(InteractiveDigitalBalance);

@@ -4,7 +4,8 @@ import { experimentEngine } from '../src/engine/experimentEngine';
 import { MASS_CONSERVATION, assessMassConservation, massConservationPourPending,
   type WeighingStage } from '../src/engine/massConservationPractice';
 import { pourTargetPose } from '../src/engine/pourTransport';
-import { balanceOccupant, tareBalance } from '../src/handling/instrumentOperations';
+import { balanceOccupant, currentInstrumentPosition, tareBalance } from '../src/handling/instrumentOperations';
+import { balanceTargetReading, type BalanceObservation } from '../src/handling/balanceObservation';
 import { useInstrumentStore } from '../src/handling/instrumentState';
 import { clearHistory } from '../src/store/persistence';
 import { useAppStore } from '../src/store/useAppStore';
@@ -15,10 +16,23 @@ const initial = get(), initialInstruments = useInstrumentStore.getState();
 const assess = () => assessMassConservation(get().vessels, 'exam', massConservationPourPending(get().inFlightPours));
 const steps = () => assess().steps.map(step => step.isValid);
 
+// Headless measurement fixture; browser audits exercise the actual balance LCD.
+function stablePan(): BalanceObservation {
+  const vessel = balanceOccupant()!;
+  const tare_g = useInstrumentStore.getState().balanceTare_g;
+  const value_g = balanceTargetReading(vessel, tare_g);
+  const reading = { epoch: get().pourEpoch, vesselId: vessel.id, sampleRevision: vessel.effectSampleRevision ?? 0,
+    tare_g, target_g: value_g, value_g, point: [...vessel.position] as [number, number, number],
+    balancePosition: currentInstrumentPosition('balance'), settled: true };
+  useInstrumentStore.getState().publishBalanceObservation(reading);
+  return reading;
+}
+
 function weighBoth(stage: WeighingStage) {
   for (const cup of [receiverId, sourceId]) {
     expect(get().placeConservationCup(cup)).toBe(true);
     expect(balanceOccupant()?.id).toBe(cup);
+    stablePan();
     expect(get().recordConservationWeighing(stage)).toBe(true);
   }
 }
@@ -27,6 +41,7 @@ beforeEach(() => {
   get().resetWorkbench();
   clearHistory();
   useInstrumentStore.getState().setTare(0);
+  useInstrumentStore.getState().publishBalanceObservation(null);
   get().setExperimentDifficulty('exam');
   get().setupExperimentPreset(id);
 });
@@ -41,6 +56,7 @@ afterEach(() => {
 it('compares four pan readings even when the user tares one reading and leaves solution in the source', async () => {
   expect(steps()).toEqual([false, false, false]);
   expect(tareBalance().ok).toBe(true);
+  stablePan();
   expect(get().recordConservationWeighing('before')).toBe(true);
   expect(assess().cups?.receiver.before).toMatchObject({ displayed_g: 0, tareOffset_g: 110.8, gross_g: 110.8 });
   expect(steps()).toEqual([false, false, false]);
@@ -89,12 +105,12 @@ it('requires fresh readings after an extra addition and then rejects the extra m
   await get().pourVessel(sourceId, receiverId, 12.5);
   weighBoth('after');
   expect(steps()).toEqual([true, true, true]);
-  await get().mixSubstances(receiverId, 'H2O', 2);
+  await get().mixSubstances(receiverId, 'H2O', .03);
   expect(steps()).toEqual([true, true, false]);
   expect(assess().metrics.conservationError_g).toBeUndefined();
   weighBoth('after');
   expect(steps()).toEqual([true, true, false]);
-  expect(assess().metrics.conservationError_g).toBeCloseTo(2, 2);
+  expect(assess().metrics.conservationError_g).toBeCloseTo(.03, 2);
 });
 
 it('accounts for ambient evaporation between live readings without invalidating them', async () => {
@@ -108,9 +124,10 @@ it('accounts for ambient evaporation between live readings without invalidating 
   tick();
   weighBoth('after');
   tick();
-  expect(steps()).toEqual([true, true, true]);
+  expect(steps(), JSON.stringify(assess().metrics)).toEqual([true, true, true]);
   expect(assess().metrics.conservationWaterVapor_g).toBeGreaterThan(0);
-  expect(assess().metrics.conservationError_g).toBeLessThanOrEqual(0.002);
+  expect(assess().tolerance).toBe(0.02);
+  expect(assess().metrics.conservationError_g).toBeLessThanOrEqual(0.02);
 });
 
 it('waits for animated transport before marking the reaction and accepting new weighings', () => {
@@ -149,4 +166,43 @@ it('rejects a pour before baseline readings and separates observation and new at
   get().setupExperimentPreset(id);
   expect(assess().cups?.receiver.attemptId).not.toEqual(attempt);
   expect(steps()).toEqual([false, false, false]);
+});
+
+it('requires a current, settled LCD reading rather than the unshown model mass', () => {
+  expect(get().recordConservationWeighing('before')).toBe(false);
+  const stable = stablePan();
+  for (const patch of [
+    { settled: false }, { epoch: stable.epoch + 1 }, { vesselId: sourceId },
+    { sampleRevision: stable.sampleRevision + 1 }, { tare_g: 1 },
+    { target_g: stable.target_g + .01 }, { value_g: stable.value_g + .01 },
+    { point: [stable.point[0], stable.point[1] + .001, stable.point[2]] },
+    { balancePosition: [stable.balancePosition[0] + .001, stable.balancePosition[1], stable.balancePosition[2]] },
+  ] as Partial<BalanceObservation>[]) {
+    useInstrumentStore.getState().publishBalanceObservation({ ...stable, ...patch });
+    expect(get().recordConservationWeighing('before'), JSON.stringify(patch)).toBe(false);
+  }
+  useInstrumentStore.getState().publishBalanceObservation(stable);
+  expect(get().recordConservationWeighing('before')).toBe(true);
+  get().setupExperimentPreset(id);
+  expect(get().recordConservationWeighing('before')).toBe(false);
+});
+
+it('records the two-decimal LCD reading after a fractional pour and retains conservation assessment', async () => {
+  weighBoth('before');
+  await get().pourVessel(sourceId, receiverId, 12.345);
+  weighBoth('after');
+  expect(steps()).toEqual([true, true, true]);
+  for (const cup of [receiverId, sourceId]) {
+    const recorded = get().vessels[cup].massConservationPractice!.after!;
+    expect(recorded.displayed_g).toBe(balanceTargetReading(get().vessels[cup], recorded.tareOffset_g));
+    expect(Number(recorded.displayed_g.toFixed(2))).toBe(recorded.displayed_g);
+  }
+});
+
+it('does not place a second practice cup onto an unsteady or ambiguous pan', () => {
+  useAppStore.setState(state => ({ vessels: { ...state.vessels,
+    [receiverId]: { ...state.vessels[receiverId], rotationZ: .1 } } }));
+  const position = [...get().vessels[sourceId].position];
+  expect(get().placeConservationCup(sourceId)).toBe(false);
+  expect(get().vessels[sourceId].position).toEqual(position);
 });

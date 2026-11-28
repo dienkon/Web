@@ -4,6 +4,7 @@ import { MAX_PIPETTE_PRESENTATIONS, advancePipettePresentations, makePipettePres
 import { MAX_BURETTE_PRESENTATIONS, advanceBurettePresentations, makeBurettePresentation,
   type BurettePresentation, type BurettePresentationInput } from './burettePresentation';
 import type { PracticeProbe, PracticeProbeReading } from '../engine/neutralizationPractice';
+import type { BalanceObservation } from './balanceObservation';
 import { vfxBus } from '../vfx/bus';
 import { impactRippleStrength } from '../vfx/materials/surfaceRipples';
 
@@ -19,6 +20,8 @@ export interface InstrumentNotice {
 }
 
 interface InstrumentState {
+  balanceObservation: BalanceObservation | null;
+  publishBalanceObservation: (reading: BalanceObservation | null) => void;
   practiceProbe: PracticeProbeReading | null;
   publishPracticeProbe: (tool: PracticeProbe, reading: PracticeProbeReading | null) => void;
   burettePresentations: BurettePresentation[];
@@ -46,6 +49,17 @@ interface InstrumentState {
 }
 
 export const useInstrumentStore = create<InstrumentState>((set, get) => ({
+  balanceObservation: null,
+  publishBalanceObservation: reading => {
+    const current = get().balanceObservation;
+    if (current === reading) return;
+    if (current && reading && current.epoch === reading.epoch && current.vesselId === reading.vesselId
+      && current.sampleRevision === reading.sampleRevision && current.tare_g === reading.tare_g
+      && current.target_g === reading.target_g && current.value_g === reading.value_g && current.settled === reading.settled
+      && current.point.every((value, axis) => value === reading.point[axis])
+      && current.balancePosition.every((value, axis) => value === reading.balancePosition[axis])) return;
+    set({ balanceObservation: reading });
+  },
   practiceProbe: null,
   publishPracticeProbe: (tool, reading) => {
     const current = get().practiceProbe;
