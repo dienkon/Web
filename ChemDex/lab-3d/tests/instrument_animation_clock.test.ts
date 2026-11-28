@@ -126,6 +126,27 @@ describe('Instrument renderers share the simulation clock', () => {
     expect(useInstrumentStore.getState().practiceProbe).toBeNull();
   });
 
+  it.each([InteractiveThermometer, InteractivePhMeter])('waits for the ordinary probe to arrive before sensing the sample', component => {
+    setup();
+    useAppStore.setState({ activeTool: component === InteractiveThermometer ? 'thermometer' : 'ph_meter' });
+    const tree = render(component), group = new Group();
+    group.position.set(8, 3, 5);
+    tree.props.ref!.current = group;
+    const display = nodes(tree).find(node => node.type === 'text' && node.props.ref)!;
+    display.props.ref!.current = { text: '' };
+    frame();
+    const first = display.props.ref!.current.text;
+    expect(first).toBe(component === InteractiveThermometer ? '25.0°C' : 'pH ---');
+    useAppStore.setState({ isSimulationPaused: true });
+    for (let i = 0; i < 10; i++) frame();
+    expect(display.props.ref!.current.text).toBe(first);
+    useAppStore.setState({ isSimulationPaused: false });
+    for (let i = 0; i < 240; i++) frame();
+    const settled = display.props.ref!.current.text;
+    if (component === InteractiveThermometer) expect(Number.parseFloat(settled)).toBeGreaterThan(65);
+    else expect(settled).toMatch(/^pH \d/);
+  });
+
   function changedBalance() {
     setup(); render(InteractiveDigitalBalance);
     useInstrumentStore.setState({ balanceTare_g: 100 });

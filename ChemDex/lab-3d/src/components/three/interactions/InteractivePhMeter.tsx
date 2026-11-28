@@ -31,18 +31,19 @@ export const InteractivePhMeter = React.memo(function InteractivePhMeter() {
     if (immersed) {
       const point = observation.phPoint!;
       target.current.set(point[0], point[1] + 0.68, point[2]);
-      const equilibrium = observation.ph;
-      reading.current = equilibrium === null ? null : reading.current === null ? equilibrium
-        : reading.current + (equilibrium - reading.current) * (1 - Math.exp(-dt / 1.2));
     } else {
       target.current.set(...dock.position);
       reading.current = null;
     }
     group.current.position.lerp(target.current, 1 - Math.exp(-dt * 8));
     if (dt > 0) group.current.rotation.set(immersed ? 0 : -Math.PI / 2, 0, 0);
+    const arrived = immersed && group.current.position.distanceToSquared(target.current) <= 0.0001;
+    const equilibrium = arrived ? observation.ph : null;
+    reading.current = equilibrium === null ? null : reading.current === null ? equilibrium
+      : reading.current + (equilibrium - reading.current) * (1 - Math.exp(-dt / 1.2));
     const attemptId = neutralizationProbeAttempt(vessel);
     const inContact = immersed && attemptId && observation.ph !== null && reading.current !== null
-      && group.current.position.distanceToSquared(target.current) <= 0.0001;
+      && arrived;
     useInstrumentStore.getState().publishPracticeProbe('ph_meter', inContact
       ? { tool: 'ph_meter', attemptId, epoch: app.pourEpoch, value: Number(reading.current!.toFixed(2)), point: observation.phPoint!,
         settled: Math.abs(reading.current! - observation.ph!) <= 0.04 } : null);

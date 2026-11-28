@@ -58,10 +58,9 @@ export const InteractiveThermometer = React.memo(function InteractiveThermometer
       groupRef.current.position.lerp(targetPos, 1 - Math.exp(-dt * 8));
       if (dt > 0) groupRef.current.rotation.set(0, 0, 0);
 
-      // In the assessed exercise the bulb starts sensing after it reaches the sample.
-      if (!attemptId || groupRef.current.position.distanceToSquared(targetPos) <= 0.0001) {
-        currentTempRef.current = updateThermalResponse(currentTempRef.current, observation.temperature_c, dt, 1.8);
-      }
+      const arrived = groupRef.current.position.distanceToSquared(targetPos) <= 0.0001;
+      currentTempRef.current = updateThermalResponse(currentTempRef.current,
+        arrived ? observation.temperature_c : ambient, dt, arrived ? 1.8 : 3);
     } else {
       // Resting on rack
       const restPos = animationTarget.current.set(...position);
