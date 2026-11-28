@@ -160,12 +160,45 @@ try {
   await filePicker.setInputFiles({ name: 'bad-run.json', mimeType: 'application/json', buffer: Buffer.from('{}') });
   await expect(importStatus).toHaveText(/Chọn tệp lượt đo ChemDex hợp lệ/);
   await expect(lines).toHaveCount(2);
+
+  await page.addInitScript(() => {
+    if (sessionStorage.getItem('audit_clear_sample_log') !== '1') return;
+    sessionStorage.removeItem('chemdex_sample_recordings_v1');
+    sessionStorage.removeItem('audit_clear_sample_log');
+  });
+  await page.evaluate(() => sessionStorage.setItem('audit_clear_sample_log', '1'));
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await openLog();
+  await expect(lines).toHaveCount(0);
+  await log.getByText('Chia sẻ lượt đo', { exact: true }).click();
+  await filePicker.setInputFiles(runFile);
+  await expect(logStatus).toHaveText(/Beaker 1.*Đang xem lượt đối chứng/);
+  await expect(lines).toHaveCount(1);
+  await expect(lines).toHaveAttribute('stroke-dasharray', '5 3');
+  await expect(log.locator('.recharts-reference-line')).toHaveCount(1);
+  await expect(log.getByText('Bắt đầu quan sát', { exact: true })).toBeVisible();
+  await expect(markerNote).toHaveCount(0);
+  await log.getByLabel('Đại lượng trên đồ thị').selectOption('ph');
+  await expect(log.getByText('Chưa có số đo hợp lệ cho đại lượng này.')).toBeVisible();
+  await log.getByLabel('Đại lượng trên đồ thị').selectOption('temperature_c');
+  await expect(lines).toHaveCount(1);
+  assert.equal(await readingCount(), stoppedCount);
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await openLog();
+  await expect(logStatus).toHaveText(/Đang xem lượt đối chứng/);
+  await expect(lines).toHaveCount(1);
+  await workingVessel.selectOption('flask_1');
+  await start.click();
+  await expect(logStatus).toHaveText(/Flask 1/);
+  await expect(log.getByText(/Đối chứng · Beaker 1/)).toBeVisible();
+  await expect(log.getByRole('list').first().getByText('Lượt hiện tại', { exact: true })).toBeVisible();
   assert.deepEqual(errors, []);
   console.log(JSON.stringify({ readings: count, pauseVerified: true, selectedVesselUnchangedInCSV: true,
     mobileWidth: 390, missingPhExportedAsBlank: true, comparisonTraces: 2,
     pinnedCSVUnchanged: true, reportSummaryPreservesNotes: true, reloadedRunsStoppedAndIntact: true,
     eventMarkersRetainedInBothRuns: true, eventMarkersIncludedInReport: true,
-    exchangedReferencePreservedReadingsAndEvents: true, malformedFileKeptReference: true, runtimeErrors: errors }));
+    exchangedReferencePreservedReadingsAndEvents: true, malformedFileKeptReference: true,
+    importedReferenceViewableBeforeRecording: true, referenceOnlyReloadAndNewComparison: true, runtimeErrors: errors }));
 } finally {
   await browser.close();
 }

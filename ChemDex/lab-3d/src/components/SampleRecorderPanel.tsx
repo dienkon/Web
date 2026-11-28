@@ -24,12 +24,15 @@ export default function SampleRecorderPanel() {
   const label = language === 'en' ? readout.en : readout.vi;
   const t = (en: string, vi: string) => language === 'en' ? en : vi;
   const running = recording?.status === 'recording';
-  const reading = recording?.readings.at(-1);
+  const displayed = recording ?? reference;
+  const referenceOnly = !recording && !!reference;
+  const reading = displayed?.readings.at(-1);
   const current = reading?.[metric];
-  const comparing = reference && reference !== recording;
+  const comparing = recording && reference && reference !== recording;
   const series = [
-    { key: 'current', name: comparing ? t('Current run', 'Lượt hiện tại') : label,
-      color: '#0e7490', readings: recording?.readings ?? [] },
+    { key: referenceOnly ? 'reference' : 'current',
+      name: referenceOnly ? t('Reference', 'Đối chứng') : comparing ? t('Current run', 'Lượt hiện tại') : label,
+      color: referenceOnly ? '#b45309' : '#0e7490', readings: displayed?.readings ?? [] },
     ...(comparing ? [{ key: 'reference', name: t('Reference', 'Đối chứng'),
       color: '#b45309', readings: reference.readings }] : []),
   ];
@@ -78,8 +81,9 @@ export default function SampleRecorderPanel() {
         </button>
       </div>
     </div>}
-    {recording && <>
-      <p role="status" className="break-words text-xs text-slate-700">{recording.vesselName} · {status}</p>
+    {displayed && <>
+      <p role="status" className="break-words text-xs text-slate-700">{displayed.vesselName} · {referenceOnly
+        ? t('Viewing reference.', 'Đang xem lượt đối chứng.') : status}</p>
       <label className="block space-y-1 text-xs">
         <span>{t('Plot quantity', 'Đại lượng trên đồ thị')}</span>
         <select className="w-full rounded border p-2" value={metric}
@@ -90,7 +94,7 @@ export default function SampleRecorderPanel() {
         </select>
       </label>
       <p className="flex flex-wrap justify-between gap-2 text-xs text-slate-700">
-        <span>{recording.readings.length} {t('readings', 'mốc đo')} · {format(reading?.seconds ?? 0)} s</span>
+        <span>{displayed.readings.length} {t('readings', 'mốc đo')} · {format(reading?.seconds ?? 0)} s</span>
         <output aria-live="off" aria-label={t('Latest reading', 'Số đo mới nhất')} className="font-mono font-semibold">
           {current == null ? '—' : format(current)} {readout.unit}
         </output>
@@ -117,8 +121,8 @@ export default function SampleRecorderPanel() {
               data={line.readings} stroke={line.color} strokeWidth={2}
               strokeDasharray={line.key === 'reference' ? '5 3' : undefined}
               connectNulls={false} dot={line.readings.length < 30 ? { r: 2 } : false} isAnimationActive={false} />)}
-            {recording.markers.map((marker, index) => <ReferenceLine key={index} x={marker.seconds}
-              stroke="#7c3aed" strokeDasharray="3 3" />)}
+            {displayed.markers.map((marker, index) => <ReferenceLine key={index} x={marker.seconds}
+              stroke={referenceOnly ? '#b45309' : '#7c3aed'} strokeDasharray="3 3" />)}
             {comparing && reference.markers.map((marker, index) => <ReferenceLine key={`reference-${index}`} x={marker.seconds}
               stroke="#b45309" strokeDasharray="5 3" />)}
           </LineChart>
@@ -132,23 +136,24 @@ export default function SampleRecorderPanel() {
             style={{ borderColor: line.color }} />{line.name}
         </li>)}
       </ul>}
-      {recording.markers.length > 0 ? <section aria-label={t('Sample events', 'Mốc thao tác')} className="space-y-2 text-xs">
+      {displayed.markers.length > 0 ? <section aria-label={t('Sample events', 'Mốc thao tác')} className="space-y-2 text-xs">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h3 className="font-semibold text-slate-700">{t('Sample events', 'Mốc thao tác')}</h3>
           <button type="button" className="font-semibold text-violet-800 underline" onClick={() =>
-            downloadText('chemdex-moc-thao-tac.csv', sampleMarkersCSV(recording), 'text/csv;charset=utf-8')}>
+            downloadText('chemdex-moc-thao-tac.csv', sampleMarkersCSV(displayed), 'text/csv;charset=utf-8')}>
             {t('Download event CSV', 'Tải CSV mốc')}
           </button>
         </div>
         <ol className="space-y-1.5">
-          {recording.markers.map((marker, index) => <li key={index}>
+          {displayed.markers.map((marker, index) => <li key={index}>
             <label className="flex items-center gap-2">
               <span className="min-w-16 shrink-0 font-mono text-violet-800">{format(marker.seconds, 3)} s</span>
-              <input type="text" aria-label={t('Note for marker ', 'Ghi chú mốc ') + (index + 1)}
+              {referenceOnly ? <span className="min-w-0 break-words">{marker.note || t('Marker ', 'Mốc ') + (index + 1)}</span>
+                : <input type="text" aria-label={t('Note for marker ', 'Ghi chú mốc ') + (index + 1)}
                 placeholder={t('Observation', 'Ghi chú')} defaultValue={marker.note} maxLength={SAMPLE_MARKER_NOTE_LENGTH}
                 className="min-w-0 flex-1 rounded border border-slate-200 px-2 py-1.5"
                 onBlur={event => useSampleRecorder.getState().editMarker(index, marker, event.currentTarget.value)}
-                onKeyDown={event => { if (event.key === 'Enter') event.currentTarget.blur(); }} />
+                onKeyDown={event => { if (event.key === 'Enter') event.currentTarget.blur(); }} />}
             </label>
           </li>)}
         </ol>
