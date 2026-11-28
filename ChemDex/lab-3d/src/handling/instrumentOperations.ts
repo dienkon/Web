@@ -17,7 +17,7 @@ import { pipetteHasRinseSample } from './instrumentRinse';
 import { buretteTargetProblem, findBuretteReceiver } from './buretteTarget';
 import type { BuretteStockId } from './buretteStocks';
 import { BURETTE_MAX_ANCHOR_Y, BURETTE_NOZZLE_LOCAL_Y, BURETTE_RIM_CLEARANCE, constrainBurettePosition } from './burettePlacement';
-import { balancePanVesselPosition, findBalanceOccupant, isVesselSupportedByBalance, restingVesselHeight } from './vesselRest';
+import { balancePanVesselPosition, inspectBalanceLoad, isVesselSupportedByBalance, restingVesselHeight, type BalanceLoad } from './vesselRest';
 import { vesselWorldDimensions } from '../science/vesselScale';
 
 export interface InstrumentResult {
@@ -170,20 +170,39 @@ export function currentInstrumentPosition(id: InstrumentId): ToolPosition {
   return instrumentHome(id);
 }
 
-export function balanceOccupant(): VesselState | null {
+export function balanceLoad(): BalanceLoad {
   const { vessels, draggingVesselId } = useAppStore.getState();
-  if (useToolDockStore.getState().dragging === 'balance') return null;
-  return findBalanceOccupant(vessels, currentInstrumentPosition('balance'), draggingVesselId);
+  return inspectBalanceLoad(vessels, currentInstrumentPosition('balance'), draggingVesselId,
+    useToolDockStore.getState().dragging === 'balance');
 }
 
-export function balanceReading(): number {
-  const vessel = balanceOccupant();
+export function balanceLoadProblem(load: BalanceLoad, language = useAppStore.getState().language): string | null {
+  const english = language === 'en';
+  switch (load.status) {
+    case 'moving': return english ? 'Moving balance' : 'Đang di chuyển cân';
+    case 'multiple': return english ? 'One vessel only' : 'Chỉ đặt một bình';
+    case 'unsteady': return english ? 'Vessel unsteady' : 'Bình chưa đứng yên';
+    default: return null;
+  }
+}
+
+export function balanceOccupant(): VesselState | null {
+  return balanceLoad().vessel;
+}
+
+export function balanceReading(): number | null {
+  const load = balanceLoad();
+  if (balanceLoadProblem(load)) return null;
+  const vessel = load.vessel;
   const raw = vessel ? calculateVesselMass(vessel) : 0;
   return raw - useInstrumentStore.getState().balanceTare_g;
 }
 
 export function tareBalance(): InstrumentResult {
-  const vessel = balanceOccupant();
+  const load = balanceLoad();
+  const problem = balanceLoadProblem(load);
+  if (problem) return result('balance', false, problem);
+  const vessel = load.vessel;
   const raw = vessel ? calculateVesselMass(vessel) : 0;
   useInstrumentStore.getState().setTare(raw);
   return result('balance', true, `Đã trừ bì ${raw.toFixed(3)} g.`);

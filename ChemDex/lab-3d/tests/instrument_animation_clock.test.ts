@@ -49,7 +49,8 @@ import { InteractivePhMeter } from '../src/components/three/interactions/Interac
 import { LAB_PHYSICS } from '../src/engine/interactionEngine';
 import { balancePanVesselPosition } from '../src/handling/vesselRest';
 
-type Element = ReactElement<{ children?: unknown; ref?: { current: any }; name?: string }>;
+type Element = ReactElement<{ children?: unknown; ref?: { current: any }; name?: string;
+  onPointerDown?: (event: { stopPropagation(): void }) => void }>;
 const before = useAppStore.getState(), instruments = useInstrumentStore.getState();
 function unmount() {
   for (const cleanup of harness.cleanups.splice(0)) cleanup();
@@ -154,6 +155,37 @@ describe('Instrument renderers share the simulation clock', () => {
     display.props.ref!.current = { text: '' };
     return () => display.props.ref!.current.text as string;
   }
+  it('uses live load validation when the 3D TARE button fires before the next render', () => {
+    setup();
+    const tree = render(InteractiveDigitalBalance);
+    const tare = nodes(tree).find(node => node.props.name === 'balance-tare')!;
+    useInstrumentStore.setState({ balanceTare_g: 50 });
+    useAppStore.setState(state => ({ vessels: { ...state.vessels,
+      second: { ...state.vessels.water, id: 'second' } } }));
+    tare.props.onPointerDown!({ stopPropagation() {} });
+    expect(useInstrumentStore.getState().balanceTare_g).toBe(50);
+    useAppStore.setState({ vessels: {} });
+    tare.props.onPointerDown!({ stopPropagation() {} });
+    expect(useInstrumentStore.getState().balanceTare_g).toBe(0);
+  });
+  it('clears an invalid 3D balance reading even during pause and recovers after the load is removed', () => {
+    setup();
+    const initial = render(InteractiveDigitalBalance);
+    nodes(initial).filter(node => node.props.ref).forEach(node => { node.props.ref!.current = { text: '' }; });
+    frame();
+    useAppStore.setState(state => ({ isSimulationPaused: true, vessels: { ...state.vessels,
+      second: { ...state.vessels.water, id: 'second' } } }));
+    const invalid = render(InteractiveDigitalBalance);
+    frame();
+    const read = (name: string) => nodes(invalid).find(node => node.props.name === name)!.props.ref!.current.text;
+    expect(read('balance-reading')).toBe('— g');
+    expect(read('balance-status')).toBe('Chỉ đặt một bình');
+    useAppStore.setState(state => ({ isSimulationPaused: false, vessels: { water: state.vessels.water } }));
+    render(InteractiveDigitalBalance);
+    for (let i = 0; i < 120; i++) frame();
+    expect(read('balance-reading')).toBe('235.00 g');
+    expect(read('balance-status')).toBe('Đã ổn định');
+  });
   it('never overshoots a new balance mass after a long frame and freezes its noise while paused', () => {
     const read = changedBalance(); frame(1);
     const mass = Number.parseFloat(read());

@@ -132,6 +132,51 @@ describe('Shared keyboard and 3D instrument operations', () => {
     expect(Number(readInstrument('balance').value)).toBeGreaterThan(85);
   });
 
+  it('keeps the tare and withholds a reading for multiple vessels, including an unsteady second load', () => {
+    expect(alignSelectedVessel('balance').ok).toBe(true);
+    expect(tareBalance().ok).toBe(true);
+    const source = useAppStore.getState().vessels.source;
+    for (const rotationZ of [0, .1]) {
+      useAppStore.setState(state => ({ vessels: { ...state.vessels,
+        receiver: { ...state.vessels.receiver, position: source.position, rotationZ } } }));
+      expect(balanceOccupant()).toBeNull();
+      expect(balanceReading()).toBeNull();
+      expect(readInstrument('balance')).toMatchObject({ valid: false, value: '—', context: 'Chỉ đặt một bình' });
+      expect(tareBalance().ok).toBe(false);
+      expect(useInstrumentStore.getState().balanceTare_g).toBe(105);
+    }
+    useAppStore.setState(state => ({ vessels: { source: state.vessels.source } }));
+    expect(readInstrument('balance')).toMatchObject({ valid: true, value: '0.000', context: 'source' });
+  });
+
+  it('does not zero a moving balance or a load held at pan height', () => {
+    expect(alignSelectedVessel('balance').ok).toBe(true);
+    expect(tareBalance().ok).toBe(true);
+    useAppStore.setState({ draggingVesselId: 'source' });
+    expect(readInstrument('balance')).toMatchObject({ valid: false, value: '—', context: 'Bình chưa đứng yên' });
+    expect(tareBalance().ok).toBe(false);
+    expect(useInstrumentStore.getState().balanceTare_g).toBe(105);
+    useAppStore.setState({ draggingVesselId: null });
+    useToolDockStore.setState({ dragging: 'balance' });
+    expect(readInstrument('balance')).toMatchObject({ valid: false, value: '—', context: 'Đang di chuyển cân' });
+    expect(tareBalance().ok).toBe(false);
+    expect(useInstrumentStore.getState().balanceTare_g).toBe(105);
+    useToolDockStore.setState({ dragging: null });
+    expect(readInstrument('balance')).toMatchObject({ valid: true, value: '0.000' });
+  });
+
+  it('allows an empty pan and ignores a vessel lifted clear or being dragged elsewhere', () => {
+    expect(alignSelectedVessel('balance').ok).toBe(true);
+    expect(tareBalance().ok).toBe(true);
+    useAppStore.setState({ draggingVesselId: 'receiver' });
+    expect(readInstrument('balance')).toMatchObject({ valid: true, value: '0.000' });
+    useAppStore.setState(state => ({ draggingVesselId: 'source', vessels: { ...state.vessels,
+      source: { ...state.vessels.source, position: [state.vessels.source.position[0], 3, state.vessels.source.position[2]] } } }));
+    expect(readInstrument('balance')).toMatchObject({ valid: true, value: '-105.000', context: 'Đĩa cân trống' });
+    expect(tareBalance().ok).toBe(true);
+    expect(useInstrumentStore.getState().balanceTare_g).toBe(0);
+  });
+
   it('aligns the receiver and dispenses a conserved drop at actual concentration', () => {
     useAppStore.getState().setSelectedVesselId('receiver');
     positionInstrument('burette', [4, 0, 2]);

@@ -2,7 +2,7 @@ import type { InstrumentId } from './instrumentCatalog';
 import { isLessonVessel } from './instrumentCatalog';
 import { useAppStore } from '../store/useAppStore';
 import { useInstrumentStore } from './instrumentState';
-import { balanceOccupant, balanceReading, buretteReceiver, resolveInstrumentTarget } from './instrumentOperations';
+import { balanceLoad, balanceLoadProblem, balanceReading, buretteReceiver, resolveInstrumentTarget } from './instrumentOperations';
 import { lessonRuntime } from '../lesson/runtime';
 import { neutralPhAtTemperature } from '../science/aqueousTemperature';
 import { sampleMeasurement } from '../science/sampleMeasurement';
@@ -42,12 +42,13 @@ export function readInstrument(id: InstrumentId): InstrumentReading {
       };
     }
     case 'balance': {
-      const occupant = balanceOccupant();
+      const load = balanceLoad();
+      const problem = balanceLoadProblem(load);
       return {
-        value: balanceReading().toFixed(3),
+        value: balanceReading()?.toFixed(3) ?? '—',
         unit: 'g',
-        valid: true,
-        context: occupant?.name ?? 'Đĩa cân trống',
+        valid: problem === null,
+        context: problem ?? load.vessel?.name ?? 'Đĩa cân trống',
         details: [
           { label: 'Mốc trừ bì', value: `${instruments.balanceTare_g.toFixed(3)} g` },
           { label: 'Loại số đo', value: 'Khối lượng cả bình, trừ mốc TARE' },

@@ -8,7 +8,8 @@ import { labSound } from '../../../utils/audio';
 import { useToolDock } from '../../../handling/toolDock';
 import { useInstrumentStore } from '../../../handling/instrumentState';
 import { simulationFrameDt } from '../../../core/clock';
-import { findBalanceOccupant } from '../../../handling/vesselRest';
+import { inspectBalanceLoad } from '../../../handling/vesselRest';
+import { balanceLoadProblem, tareBalance } from '../../../handling/instrumentOperations';
 
 const { BALANCE_PAN_OFFSET_Z, BALANCE_PAN_RADIUS, BALANCE_PAN_TOP_OFFSET_Y } = LAB_PHYSICS;
 
@@ -22,18 +23,20 @@ export const InteractiveDigitalBalance = React.memo(function InteractiveDigitalB
   const vessels = useAppStore(state => state.vessels);
   const language = useAppStore(state => state.language);
   const tareMass = useInstrumentStore(state => state.balanceTare_g);
-  const setTareMass = useInstrumentStore(state => state.setTare);
   const [isHovered, setIsHovered] = useState(false);
 
   const draggingVesselId = useAppStore(state => state.draggingVesselId);
 
-  const placedVessel = useMemo(() => dock.dragging ? null : findBalanceOccupant(vessels, position, draggingVesselId),
+  const load = useMemo(() => inspectBalanceLoad(vessels, position, draggingVesselId, dock.dragging),
     [dock.dragging, vessels, position, draggingVesselId]);
 
+  const placedVessel = load.vessel;
+  const problem = balanceLoadProblem(load, language);
   const rawMass = placedVessel ? calculateVesselMass(placedVessel) : 0.0;
   const netMass = rawMass - tareMass;
 
   const displayRef = useRef<any>(null);
+  const statusRef = useRef<any>(null);
   const settledMassRef = useRef(netMass);
   const settleProgressRef = useRef(1.0);
   const displayTimeRef = useRef(0);
@@ -47,10 +50,20 @@ export const InteractiveDigitalBalance = React.memo(function InteractiveDigitalB
 
   useFrame((_, delta) => {
     const dt = simulationFrameDt(delta, useAppStore.getState());
+    if (problem) {
+      settleProgressRef.current = 0;
+      if (displayRef.current) displayRef.current.text = '— g';
+      if (statusRef.current) statusRef.current.text = problem;
+      return;
+    }
     displayTimeRef.current += dt;
     settleProgressRef.current = Math.min(1.0, settleProgressRef.current + dt * 2.2);
-    const isSettled = settleProgressRef.current >= 0.95;
     settledMassRef.current = THREE.MathUtils.lerp(settledMassRef.current, netMass, 1 - Math.exp(-dt * 8));
+    const isSettled = settleProgressRef.current >= 0.95 && Math.abs(settledMassRef.current - netMass) < 0.005;
+    if (statusRef.current) statusRef.current.text = load.status === 'empty'
+      ? (language === 'en' ? 'Pan empty' : 'Đĩa cân trống')
+      : isSettled ? (language === 'en' ? 'Stable' : 'Đã ổn định')
+        : (language === 'en' ? 'Settling' : 'Đang ổn định');
 
     if (displayRef.current) {
       const text = getBalanceDisplayValue(settledMassRef.current, displayTimeRef.current, isSettled);
@@ -61,9 +74,10 @@ export const InteractiveDigitalBalance = React.memo(function InteractiveDigitalB
   const handleTare = (e: any) => {
     e.stopPropagation();
     if (dock.moveMode) return;
-    labSound.playTap();
-    setTareMass(rawMass);
-    settleProgressRef.current = 0;
+    if (tareBalance().ok) {
+      labSound.playTap();
+      settleProgressRef.current = 0;
+    }
   };
 
   return (
@@ -105,13 +119,19 @@ export const InteractiveDigitalBalance = React.memo(function InteractiveDigitalB
       {/* Glowing 7-Segment Green Digital Font Display */}
       <group position={[0, 0.16, 0.98]} rotation={[-0.22, 0, 0]}>
         <Text
+          name="balance-reading"
           ref={displayRef}
-          fontSize={0.15}
+          position={[0, 0.03, 0]}
+          fontSize={0.10}
           color="#22c55e"
           anchorX="center"
           anchorY="middle"
         >
           0.00 g
+        </Text>
+        <Text name="balance-status" ref={statusRef} position={[0, -0.055, 0.002]}
+          fontSize={0.035} maxWidth={1} color="#cbd5e1" anchorX="center" anchorY="middle">
+          {language === 'en' ? 'Pan empty' : 'Đĩa cân trống'}
         </Text>
       </group>
 

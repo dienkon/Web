@@ -49,12 +49,16 @@ export function balancePanVesselPosition(
   ];
 }
 
-export function isVesselSupportedByBalance(vessel: VesselState, balance: Position): boolean {
+function isVesselAtBalancePan(vessel: VesselState, balance: Position): boolean {
   if (vessel.isShattered || !(vessel.capacity_ml > 0)) return false;
   const [x, y, z] = vessel.position;
   if (!isPositionOnBalancePan(x, z, balance)) return false;
   const expectedY = balancePanVesselPosition(balance, vessel.type, vessel.capacity_ml)[1];
-  if (!(Math.abs(y - expectedY) <= 0.025)) return false;
+  return Math.abs(y - expectedY) <= 0.025;
+}
+
+export function isVesselSupportedByBalance(vessel: VesselState, balance: Position): boolean {
+  if (!isVesselAtBalancePan(vessel, balance)) return false;
   const motion = vessel.physicalMotion;
   if (!motion) return Math.cos(vessel.rotationZ ?? 0) >= Math.cos(0.03);
   const [qx, , qz] = motion.rotation;
@@ -63,15 +67,30 @@ export function isVesselSupportedByBalance(vessel: VesselState, balance: Positio
     && Math.hypot(...motion.angularVelocity_rad_s) <= 0.15;
 }
 
+export type BalanceLoad =
+  | { status: 'loaded'; vessel: VesselState }
+  | { status: 'empty' | 'unsteady' | 'multiple' | 'moving'; vessel: null };
+
+/** Invalid loads must not be confused with an empty pan or used for TARE. */
+export function inspectBalanceLoad(
+  vessels: Record<string, VesselState>, balance: Position, draggingVesselId?: string | null, balanceDragging = false,
+): BalanceLoad {
+  if (balanceDragging) return { status: 'moving', vessel: null };
+  let candidate: VesselState | null = null;
+  for (const vessel of Object.values(vessels)) {
+    if (!isVesselAtBalancePan(vessel, balance)) continue;
+    if (candidate) return { status: 'multiple', vessel: null };
+    candidate = vessel;
+  }
+  if (!candidate) return { status: 'empty', vessel: null };
+  if (candidate.id === draggingVesselId || !isVesselSupportedByBalance(candidate, balance))
+    return { status: 'unsteady', vessel: null };
+  return { status: 'loaded', vessel: candidate };
+}
+
 /** The balance weighs one supported vessel once its motion has settled. */
 export function findBalanceOccupant(
   vessels: Record<string, VesselState>, balance: Position, draggingVesselId?: string | null,
 ): VesselState | null {
-  let occupant: VesselState | null = null;
-  for (const vessel of Object.values(vessels)) {
-    if (vessel.id === draggingVesselId || !isVesselSupportedByBalance(vessel, balance)) continue;
-    if (occupant) return null;
-    occupant = vessel;
-  }
-  return occupant;
+  return inspectBalanceLoad(vessels, balance, draggingVesselId).vessel;
 }
