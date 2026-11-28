@@ -65,6 +65,20 @@ try {
     await page.evaluate(() => window.probeContactAudit.app.setState({ isSimulationPaused: true }));
     reports.push({ tool, before, moving, immersed: await page.evaluate(() => window.probeContactAudit.read()) });
   }
+  await page.evaluate(() => {
+    const a = window.probeContactAudit;
+    a.app.setState(state => ({ vessels: { ...state.vessels, [a.id]: {
+      ...state.vessels[a.id], rotationZ: .55,
+    } } }));
+  });
+  await page.waitForFunction(() => window.probeContactAudit.read()?.text === 'pH ---');
+  await page.evaluate(() => window.probeContactAudit.app.setState({ isSimulationPaused: false, timeScale: 8 }));
+  await page.waitForFunction(() => {
+    const reading = window.probeContactAudit.read();
+    return reading?.distance < .01 && /^pH \d/.test(reading.text);
+  });
+  await page.evaluate(() => window.probeContactAudit.app.setState({ isSimulationPaused: true }));
+  reports.push({ tool: 'ph_meter_tilted', immersed: await page.evaluate(() => window.probeContactAudit.read()) });
   assert.deepEqual(errors, []);
   console.log(JSON.stringify(reports));
 } finally {

@@ -18,6 +18,10 @@ import { stepWallCondensation } from '../src/engine/wallCondensation';
 import { formatPH, formatTemperature } from '../src/utils/units';
 import { traceLaunchedStream } from '../src/pour/physics/ballistics';
 import { getWorldVesselProfile } from '../src/pour/physics/profiles';
+import { vesselWorldToLocal, vesselBodyTransform } from '../src/science/vesselScale';
+import { solveLevel } from '../src/pour/physics/retained';
+import { getVesselProfile } from '../src/pour/physics/profiles';
+import { vesselVortexSurface } from '../src/science/vesselLiquidMotion';
 import { runContactScenario } from '../src/vfx/dev/contactScenarios';
 
 const original = useAppStore.getState(), env = useLabEnvironment.getState().conditions, instruments = useInstrumentStore.getState();
@@ -178,4 +182,30 @@ it('probe placement follows actual liquid depth/capacity and weighing includes b
   const wall = stepWallCondensation(v, 0, 0).wall;
   const wet = { ...v, wallCondensation: { ...wall, inner_g: 0.3, outer_g: 0.2 } };
   expect(calculateVesselMass(wet) - calculateVesselMass(v)).toBeCloseTo(0.5, 12);
+});
+
+it('places a complete probe bulb under the tilted meniscus along a clear vertical insertion path', () => {
+  for (const angle of [.25, .55]) {
+    const v = vessel('target', 70, { rotationZ: angle });
+    const world = probePoint(v, .065);
+    expect(world).not.toBeNull();
+    const local = vesselWorldToLocal(v, world!);
+    const radius = .065 / vesselBodyTransform(v).scale;
+    const normal = [Math.sin(angle), Math.cos(angle), 0];
+    const level = solveLevel(getVesselProfile(v.type, v.capacity_ml), angle, v.volume_ml).c;
+    expect(level - normal.reduce((sum, value, i) => sum + value * local[i], 0)).toBeGreaterThanOrEqual(radius);
+    const mouth = getVesselProfile(v.type, v.capacity_ml).H + getVesselProfile(v.type, v.capacity_ml).baseY;
+    expect(local[0] / (mouth - local[1])).toBeCloseTo(-Math.tan(angle), 8);
+  }
+  expect(probePoint(vessel('target', 50, { rotationZ: Math.PI / 2 }), .065)).toBeNull();
+});
+
+it('keeps the probe below the depressed vortex centre and rejects a bulb larger than that liquid depth', () => {
+  const v = vessel('target', 70, { liquidMotion: { angularSpeed_rad_s: 48, phase_rad: 0, remainder_s: 0 } });
+  const surface = vesselVortexSurface(v)!;
+  const world = probePoint(v, .065);
+  expect(world).not.toBeNull();
+  const local = vesselWorldToLocal(v, world!);
+  expect(local[1] + .065 / vesselBodyTransform(v).scale).toBeLessThanOrEqual(surface.offset);
+  expect(probePoint(v, .5)).toBeNull();
 });
