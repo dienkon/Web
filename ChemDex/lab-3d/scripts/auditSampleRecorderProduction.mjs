@@ -70,13 +70,15 @@ try {
   assert.ok(fits, 'The sample log must fit the mobile viewport');
 
   await log.getByRole('button', { name: 'Dừng ghi' }).click();
+  const stoppedCount = await readingCount();
+  assert.ok(stoppedCount === count || stoppedCount === count + 1, 'Stopping may append one final reading');
   const [download] = await Promise.all([
     page.waitForEvent('download'), log.getByRole('button', { name: 'Tải CSV', exact: true }).click(),
   ]);
   const csv = await readFile(await download.path(), 'utf8');
   const [header, ...rows] = csv.trim().split('\r\n');
   assert.match(header, /simulation_time_s,pH,temperature_c,liquid_volume_ml,sample_mass_g/);
-  assert.equal(rows.length, count);
+  assert.equal(rows.length, stoppedCount);
   const readings = rows.map(row => row.split(','));
   assert.equal(Number(readings[0][2]), 0);
   assert.ok(readings.every((row, i) => row[0] === '"beaker_1"' && row[3] === ''
@@ -88,7 +90,7 @@ try {
   const runFile = await runDownload.path();
   const fileContent = JSON.parse(await readFile(runFile, 'utf8'));
   assert.equal(fileContent.version, 1);
-  assert.equal(fileContent.recording.readings.length, count);
+  assert.equal(fileContent.recording.readings.length, stoppedCount);
 
   await log.getByRole('button', { name: 'Ghim làm đối chứng', exact: true }).click();
   await expect(log.getByText(/Đối chứng · Beaker 1/)).toBeVisible();

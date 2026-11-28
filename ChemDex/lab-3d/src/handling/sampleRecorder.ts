@@ -72,7 +72,7 @@ interface SampleRecorderState {
   recording: SampleRecording | null;
   reference: SampleRecording | null;
   start: (vessel: VesselState | undefined, benchEpoch: number) => void;
-  stop: () => void;
+  stop: (frame?: RecorderFrame) => void;
   pinReference: () => void;
   clearReference: () => void;
   importReference: (text: string) => boolean;
@@ -132,9 +132,18 @@ export const useSampleRecorder = create<SampleRecorderState>((set, get) => {
         sampleRevision: vessel.effectSampleRevision ?? 0, benchEpoch, status: 'recording',
         markers: [], readings: [readSampleAt(vessel, 0)] } });
     },
-    stop: () => {
+    stop: frame => {
       const recording = get().recording;
-      if (recording?.status === 'recording') set({ recording: { ...recording, status: 'stopped' } });
+      if (recording?.status !== 'recording') return;
+      const vessel = frame ? ownedSample(recording, frame) : undefined;
+      if (frame && !vessel) {
+        set({ recording: { ...recording, status: 'sample-changed' } });
+        return;
+      }
+      const seconds = Number(elapsed.toFixed(6));
+      const readings = vessel && seconds > recording.readings.at(-1)!.seconds
+        ? [...recording.readings, readSampleAt(vessel, seconds)] : recording.readings;
+      set({ recording: { ...recording, readings, status: 'stopped' } });
     },
     pinReference: () => {
       const recording = get().recording;

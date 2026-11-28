@@ -13,6 +13,35 @@ const frame = { pourEpoch: 1, isSimulationPaused: false, timeScale: 2, vessels: 
 
 beforeEach(() => useSampleRecorder.setState({ recording: null, reference: null }));
 
+it('captures the actual final sample when stopped between periodic readings and never duplicates a timestamp', () => {
+  get().start(water, 1);
+  const slow = { ...frame, timeScale: 1 };
+  for (let i = 0; i < 7; i++) get().advance(.1, slow);
+  const final = { ...water, temperature_c: 42, mass_g: 39.5 };
+  get().stop({ ...slow, isSimulationPaused: true, vessels: { tracked: final } });
+  expect(get().recording?.readings.map(row => [row.seconds, row.temperature_c, row.mass_g]))
+    .toEqual([[0, 25, 40], [.7, 42, 39.5]]);
+  expect(sampleRecordingCSV(get().recording!)).toContain(',0.7,');
+  const rows = get().recording?.readings;
+  get().stop(slow);
+  expect(get().recording?.readings).toBe(rows);
+  get().start(water, 1);
+  get().stop(slow);
+  expect(get().recording?.readings).toHaveLength(1);
+});
+
+it('stops without attaching a new sample or another bench to the final timestamp', () => {
+  for (const change of [{ ...frame, pourEpoch: 2 }, { ...frame, vessels: {
+    tracked: { ...water, effectSampleRevision: 1 },
+  } }]) {
+    get().start(water, 1);
+    get().advance(.1, frame);
+    get().stop(change);
+    expect(get().recording?.status).toBe('sample-changed');
+    expect(get().recording?.readings).toHaveLength(1);
+  }
+});
+
 it('records current readings from the original vessel at simulated, not wall-clock, times', () => {
   get().start(water, 1);
   for (let i = 0; i < 4; i++) get().advance(0.1, frame);

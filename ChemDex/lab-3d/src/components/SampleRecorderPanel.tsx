@@ -46,7 +46,7 @@ export default function SampleRecorderPanel() {
 
   return <section aria-label={t('Sample log', 'Nhật ký số đo')} className="min-w-0 space-y-3">
     <div className="flex flex-wrap gap-2">
-      {running ? <button type="button" className={BUTTON} onClick={useSampleRecorder.getState().stop}>
+      {running ? <button type="button" className={BUTTON} onClick={() => useSampleRecorder.getState().stop(useAppStore.getState())}>
         <Square size={13} />{t('Stop', 'Dừng ghi')}
       </button> : <button type="button" className={BUTTON} disabled={!canStart} onClick={() => {
         const { vessels, selectedVesselId, pourEpoch } = useAppStore.getState();
