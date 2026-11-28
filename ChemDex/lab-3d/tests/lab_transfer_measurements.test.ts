@@ -157,13 +157,13 @@ it('a partial final burette drop and a rejected receipt cannot build a later bur
   expect(clock.step(0.01, true, 2, 5, () => 0.05)).toBe(0);
 });
 
-it('pH reads current aqueous chemistry immediately without changing a paused specimen or trusting a default 7', () => {
+it('models aqueous chemistry immediately but waits for a physical probe display without changing a paused specimen', () => {
   const contents = [row('CuSO4', 0.798045, 'aq'), row('H2O', 49.201955, 'l')];
   const sample = vessel('target', 50, { contents, substances: ['CuSO4', 'H2O'] }), before = JSON.stringify(sample);
   const observation = sampleMeasurement(sample);
   expect(observation.ph).not.toBeNull(); expect(observation.ph!).toBeLessThan(7); expect(JSON.stringify(sample)).toBe(before);
   setup(25); useAppStore.setState({ vessels: { target: sample }, selectedVesselId: 'target', isSimulationPaused: true });
-  expect(Number(readInstrument('ph_meter').value)).toBeCloseTo(observation.ph!, 2);
+  expect(readInstrument('ph_meter')).toMatchObject({ value: '---', valid: false });
 });
 
 it('unsupported media, shallow films, sealed and broken vessels do not display an invented pH', () => {

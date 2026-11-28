@@ -5,6 +5,7 @@ import { MAX_BURETTE_PRESENTATIONS, advanceBurettePresentations, makeBurettePres
   type BurettePresentation, type BurettePresentationInput } from './burettePresentation';
 import type { PracticeProbe, PracticeProbeReading } from '../engine/neutralizationPractice';
 import type { BalanceObservation } from './balanceObservation';
+import type { ProbeDisplay, ProbeTool } from './probeDisplay';
 import { vfxBus } from '../vfx/bus';
 import { impactRippleStrength } from '../vfx/materials/surfaceRipples';
 
@@ -20,6 +21,8 @@ export interface InstrumentNotice {
 }
 
 interface InstrumentState {
+  probeDisplays: Partial<Record<ProbeTool, ProbeDisplay>>;
+  publishProbeDisplay: (tool: ProbeTool, display: ProbeDisplay | null) => void;
   balanceObservation: BalanceObservation | null;
   publishBalanceObservation: (reading: BalanceObservation | null) => void;
   practiceProbe: PracticeProbeReading | null;
@@ -49,6 +52,19 @@ interface InstrumentState {
 }
 
 export const useInstrumentStore = create<InstrumentState>((set, get) => ({
+  probeDisplays: {},
+  publishProbeDisplay: (tool, display) => {
+    const current = get().probeDisplays[tool];
+    if (!display) {
+      if (!current) return;
+      const probeDisplays = { ...get().probeDisplays };
+      delete probeDisplays[tool];
+      set({ probeDisplays });
+      return;
+    }
+    if (current?.key === display.key && current.value === display.value && current.status === display.status) return;
+    set({ probeDisplays: { ...get().probeDisplays, [tool]: display } });
+  },
   balanceObservation: null,
   publishBalanceObservation: reading => {
     const current = get().balanceObservation;

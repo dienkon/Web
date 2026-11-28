@@ -117,7 +117,7 @@ describe('Instrument renderers share the simulation clock', () => {
     const vessel: VesselState = { ...useAppStore.getState().vessels.water, id: 'beaker_1', temperature_c: 25,
       neutralizationPractice: { attemptId: 'practice', sampleRevision: 0, received_ml: 0 } };
     useAppStore.setState({ vessels: { beaker_1: vessel }, selectedVesselId: vessel.id, activeTool: tool });
-    const tree = render(component), group = new Group(); tree.props.ref!.current = group;
+    const tree = render(component, { publishReadings: true }), group = new Group(); tree.props.ref!.current = group;
     frame();
     expect(useInstrumentStore.getState().practiceProbe).toBeNull();
     for (let i = 0; i < 150; i++) frame();
@@ -147,6 +147,60 @@ describe('Instrument renderers share the simulation clock', () => {
     const settled = display.props.ref!.current.text;
     if (component === InteractiveThermometer) expect(Number.parseFloat(settled)).toBeGreaterThan(65);
     else expect(settled).toMatch(/^pH \d/);
+  });
+
+  it.each([InteractiveThermometer, InteractivePhMeter])('shares the probe display with the panel and rejects an old sample or timeline', component => {
+    setup();
+    const tool = component === InteractiveThermometer ? 'thermometer' : 'ph_meter';
+    useAppStore.setState({ activeTool: tool });
+    const tree = render(component, { publishReadings: true }), group = new Group();
+    group.position.set(8, 3, 5); tree.props.ref!.current = group;
+    const display = nodes(tree).find(node => node.type === 'text' && node.props.ref)!;
+    display.props.ref!.current = { text: '' };
+    frame();
+    const first = readInstrument(tool);
+    expect(first.valid).toBe(false);
+    expect(first.value).toBe(tool === 'thermometer' ? '25.0' : '---');
+    useAppStore.setState({ isSimulationPaused: true });
+    for (let i = 0; i < 60; i++) frame();
+    expect(readInstrument(tool)).toEqual(first);
+    useAppStore.setState({ isSimulationPaused: false });
+    for (let i = 0; i < 1200; i++) frame();
+    const settled = readInstrument(tool);
+    expect(settled.valid).toBe(true);
+    expect(display.props.ref!.current.text).toBe(tool === 'thermometer' ? `${settled.value}°C` : `pH ${settled.value}`);
+    useAppStore.setState(state => ({ pourEpoch: state.pourEpoch + 1 }));
+    expect(readInstrument(tool)).toMatchObject({ valid: false, value: tool === 'thermometer' ? '—' : '---' });
+    frame();
+    useAppStore.setState(state => ({ vessels: { water: { ...state.vessels.water, effectSampleRevision: 1 } } }));
+    expect(readInstrument(tool).valid).toBe(false);
+    unmount();
+    expect(useInstrumentStore.getState().probeDisplays[tool]).toBeUndefined();
+  });
+
+  it('waits until the rounded thermometer display also meets the measurement tolerance', () => {
+    setup();
+    useAppStore.setState(state => ({ activeTool: 'thermometer', vessels: { water: { ...state.vessels.water, temperature_c: 25.151 } } }));
+    const tree = render(InteractiveThermometer, { publishReadings: true }), group = new Group();
+    tree.props.ref!.current = group;
+    let stable = false;
+    for (let i = 0; i < 300; i++) {
+      frame();
+      const display = useInstrumentStore.getState().probeDisplays.thermometer!;
+      if (display.status === 'stable') {
+        stable = true;
+        expect(Math.abs(display.value! - 25.151)).toBeLessThanOrEqual(.15);
+      }
+    }
+    expect(stable).toBe(true);
+  });
+
+  it.each([InteractiveThermometer, InteractivePhMeter])('does not publish readings from a probe model preview', component => {
+    setup();
+    const tree = render(component), group = new Group(); tree.props.ref!.current = group;
+    frame();
+    expect(useInstrumentStore.getState().probeDisplays).toEqual({});
+    expect(useInstrumentStore.getState().practiceProbe).toBeNull();
   });
 
   function changedBalance() {

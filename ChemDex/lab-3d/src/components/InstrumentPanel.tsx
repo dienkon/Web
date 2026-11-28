@@ -180,7 +180,10 @@ function InstrumentDetails({ id }: { id: InstrumentId }) {
   const rinsing = useAppStore(state => state.instrumentRinse !== null);
   useInstrumentStore(state => id === 'balance' ? state.balanceTare_g : undefined);
   useInstrumentStore(state => id === 'balance' ? state.balanceObservation : null);
-  useAppStore(state => id === 'balance' ? state.pourEpoch : undefined);
+  useInstrumentStore(state => id === 'thermometer' || id === 'ph_meter' ? state.probeDisplays[id] : null);
+  useAppStore(state => ['balance', 'thermometer', 'ph_meter'].includes(id) ? state.pourEpoch : undefined);
+  useAppStore(state => id === 'thermometer' || id === 'ph_meter' ? state.activeTool : undefined);
+  useAppStore(state => id === 'thermometer' || id === 'ph_meter' ? state.moveMode : undefined);
   useToolDockStore(state => state.positions);
   useToolDockStore(state => id === 'balance' && state.dragging === 'balance');
   const definition = getInstrument(id);

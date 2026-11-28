@@ -9,10 +9,11 @@ import { readSample } from '../../../handling/instrumentReadings';
 import { simulationFrameDt } from '../../../core/clock';
 import { neutralizationProbeAttempt } from '../../../engine/neutralizationPractice';
 import { useInstrumentStore } from '../../../handling/instrumentState';
+import { probeDisplayKey, probeStatusText, type ProbeStatus } from '../../../handling/probeDisplay';
 
 /** Aqueous pH probe: the displayed value approaches the solution's chemistry
  * state. A dry probe has no valid pH measurement, rather than reading pH 7. */
-export const InteractivePhMeter = React.memo(function InteractivePhMeter() {
+export const InteractivePhMeter = React.memo(function InteractivePhMeter({ publishReadings = false }: { publishReadings?: boolean }) {
   const dock = useToolDock('ph_meter', instrumentHome('ph_meter'));
   const active = useAppStore(state => state.activeTool === 'ph_meter' && !state.moveMode);
   const vessel = useAppStore(state => state.selectedVesselId ? state.vessels[state.selectedVesselId] : undefined);
@@ -23,10 +24,20 @@ export const InteractivePhMeter = React.memo(function InteractivePhMeter() {
   const reading = useRef<number | null>(null);
   const observation = readSample(vessel);
   const immersed = active && vessel && observation.phPoint !== null;
-  useEffect(() => () => useInstrumentStore.getState().publishPracticeProbe('ph_meter', null), []);
+  useEffect(() => () => {
+    if (!publishReadings) return;
+    useInstrumentStore.getState().publishPracticeProbe('ph_meter', null);
+    useInstrumentStore.getState().publishProbeDisplay('ph_meter', null);
+  }, [publishReadings]);
 
   useFrame((_, delta) => {
-    if (!group.current) { useInstrumentStore.getState().publishPracticeProbe('ph_meter', null); return; }
+    if (!group.current) {
+      if (publishReadings) {
+        useInstrumentStore.getState().publishPracticeProbe('ph_meter', null);
+        useInstrumentStore.getState().publishProbeDisplay('ph_meter', null);
+      }
+      return;
+    }
     const app = useAppStore.getState();
     const dt = simulationFrameDt(delta, app);
     if (immersed) {
@@ -45,20 +56,21 @@ export const InteractivePhMeter = React.memo(function InteractivePhMeter() {
     const attemptId = neutralizationProbeAttempt(vessel);
     const inContact = immersed && attemptId && observation.ph !== null && reading.current !== null
       && arrived;
-    useInstrumentStore.getState().publishPracticeProbe('ph_meter', inContact
+    if (publishReadings) useInstrumentStore.getState().publishPracticeProbe('ph_meter', inContact
       ? { tool: 'ph_meter', attemptId, epoch: app.pourEpoch, value: Number(reading.current!.toFixed(2)), point: observation.phPoint!,
         settled: Math.abs(reading.current! - observation.ph!) <= 0.04 } : null);
     if (label.current) {
       const text = reading.current === null ? 'pH ---' : `pH ${reading.current.toFixed(2)}`;
       if (label.current.text !== text) label.current.text = text;
     }
+    const status: ProbeStatus = !immersed ? 'outside' : !arrived ? 'moving' : equilibrium === null ? 'unsupported'
+      : Math.abs(reading.current! - equilibrium) <= .04 ? 'stable' : 'settling';
+    if (publishReadings) useInstrumentStore.getState().publishProbeDisplay('ph_meter', {
+      tool: 'ph_meter', key: probeDisplayKey('ph_meter', vessel, observation, app.pourEpoch, active, 0),
+      value: reading.current === null ? null : Number(reading.current.toFixed(2)), status,
+    });
     if (statusLabel.current) {
-      const en = app.language === 'en';
-      const text = !immersed ? en ? 'Probe outside sample' : 'Đầu đo ngoài mẫu'
-        : !arrived ? en ? 'Moving to sample' : 'Đang đưa vào mẫu'
-          : equilibrium === null ? en ? 'pH model unavailable' : 'Chưa có mô hình pH'
-            : Math.abs(reading.current! - equilibrium) <= .04 ? en ? 'Stable' : 'Đã ổn định'
-              : en ? 'Settling' : 'Đang ổn định';
+      const text = probeStatusText(status, app.language);
       if (statusLabel.current.text !== text) statusLabel.current.text = text;
     }
   });

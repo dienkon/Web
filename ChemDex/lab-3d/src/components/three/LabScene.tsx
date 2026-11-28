@@ -977,8 +977,8 @@ export function LabScene() {
         {/* Handheld Interactive Physical Laboratory Tools */}
         <InteractivePipette targetVesselId={selectedVesselId || undefined} />
         <InteractiveStirringRod />
-        <InteractiveThermometer />
-        <InteractivePhMeter />
+        <InteractiveThermometer publishReadings />
+        <InteractivePhMeter publishReadings />
         <InteractiveSpatula />
         <InstrumentRinseAnimation />
 

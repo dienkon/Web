@@ -15,7 +15,7 @@ try {
   await page.waitForSelector('#manual-lab canvas', { timeout: 60000 });
   await page.evaluate(async () => {
     const resource = part => performance.getEntriesByType('resource').map(entry => entry.name).find(name => name.includes(part)) ?? part;
-    const [{ useAppStore: app }, { _roots }, { readSample }] = await Promise.all([
+    const [{ useAppStore: app }, { _roots }, { readSample, readInstrument }] = await Promise.all([
       import(resource('/src/store/useAppStore.ts')), import(resource('/@react-three_fiber.js')),
       import(resource('/src/handling/instrumentReadings.ts')),
     ]);
@@ -24,11 +24,22 @@ try {
       temperature_c: 80, ph: 7, contents: [{ formula: 'H2O', phase: 'l', mass_g: 150, moles: 150 / 18.015 }],
       substances: ['H2O'], hasGas: false, hasPrecipitate: false, isBoiling: false };
     app.setState({ vessels: { [vessel.id]: vessel }, vesselIds: [vessel.id], selectedVesselId: vessel.id,
-      burners: {}, burnerIds: [], isSimulationPaused: true, timeScale: .1, moveMode: false, activeTool: 'none' });
-    window.probeContactAudit = { app, readSample, roots: _roots, id: vessel.id };
+      burners: {}, burnerIds: [], isSimulationPaused: true, timeScale: .1, moveMode: false, activeTool: 'none', language: 'vi' });
+    window.probeContactAudit = { app, readSample, readInstrument, roots: _roots, id: vessel.id };
   });
+  await page.getByRole('button', { name: 'Điều khiển dụng cụ', exact: true }).click();
+  const panel = page.getByRole('complementary', { name: 'Điều khiển dụng cụ', exact: true });
+  const checkPanel = async tool => {
+    await page.waitForFunction(tool => {
+      const a = window.probeContactAudit, read = a.read(), data = a.readInstrument(tool);
+      const output = document.querySelector(`output[aria-label="Số đọc ${tool === 'thermometer' ? 'Nhiệt kế' : 'Máy đo pH'}"]`);
+      return read && read.text === (tool === 'thermometer' ? `${data.value}°C` : `pH ${data.value}`)
+        && output?.textContent === data.value;
+    }, tool);
+  };
   const reports = [];
   for (const tool of ['thermometer', 'ph_meter']) {
+    await panel.getByLabel('Chọn dụng cụ', { exact: true }).selectOption(tool);
     await page.evaluate(tool => {
       const a = window.probeContactAudit;
       a.app.setState({ isSimulationPaused: true, activeTool: tool });
@@ -39,7 +50,7 @@ try {
         const status = scene?.getObjectByName(tool === 'thermometer' ? 'thermometer-probe-status' : 'ph-probe-status');
         const sample = a.readSample(a.app.getState().vessels[a.id]);
         const point = tool === 'thermometer' ? sample.thermometerPoint : sample.phPoint;
-        return body && label && point ? { text: label.text, status: status?.text, distance: Math.hypot(body.position.x - point[0],
+        return body && label && point ? { text: label.text, status: status?.text, panel: a.readInstrument(tool), distance: Math.hypot(body.position.x - point[0],
           body.position.y - point[1] - (tool === 'thermometer' ? .75 : .68), body.position.z - point[2]) } : null;
       };
     }, tool);
@@ -49,12 +60,15 @@ try {
     });
     const before = await page.evaluate(() => window.probeContactAudit.read());
     assert.equal(before.text, tool === 'thermometer' ? '25.0°C' : 'pH ---');
+    await checkPanel(tool);
+    assert.equal(before.panel.valid, false);
     await page.evaluate(() => window.probeContactAudit.app.setState({ isSimulationPaused: false, timeScale: .1 }));
     await page.waitForFunction(distance => {
       const reading = window.probeContactAudit.read();
       return reading?.distance < distance * .98 && reading.distance > .01;
     }, before.distance, { timeout: 30000 });
     await page.evaluate(() => window.probeContactAudit.app.setState({ isSimulationPaused: true }));
+    await checkPanel(tool);
     const moving = await page.evaluate(() => window.probeContactAudit.read());
     assert.ok(moving.distance > .01);
     assert.equal(moving.text, before.text);
@@ -68,6 +82,7 @@ try {
         ? Number.parseFloat(reading.text) > 40 : /^pH \d/.test(reading.text));
     }, tool, { timeout: 30000 });
     await page.evaluate(() => window.probeContactAudit.app.setState({ isSimulationPaused: true }));
+    await checkPanel(tool);
     const immersed = await page.evaluate(() => window.probeContactAudit.read());
     assert.equal(immersed.status, tool === 'thermometer' ? 'Đang ổn định' : 'Đã ổn định');
     reports.push({ tool, before, moving, immersed });
@@ -96,8 +111,11 @@ try {
     } } }));
   });
   await page.waitForFunction(() => window.probeContactAudit.read()?.status === 'pH model unavailable');
+  await checkPanel('ph_meter');
+  assert.equal(await page.evaluate(() => window.probeContactAudit.read().panel.valid), false);
   await page.evaluate(() => window.probeContactAudit.app.setState({ activeTool: 'none' }));
   await page.waitForFunction(() => window.probeContactAudit.read()?.status === 'Probe outside sample');
+  await checkPanel('ph_meter');
   assert.deepEqual(errors, []);
   console.log(JSON.stringify(reports));
 } finally {

@@ -9,6 +9,8 @@ import { lessonRuntime } from '../lesson/runtime';
 import { neutralPhAtTemperature } from '../science/aqueousTemperature';
 import { sampleMeasurement } from '../science/sampleMeasurement';
 import type { VesselState } from '../types/chemistry';
+import { probeDisplayKey, probeStatusText, type ProbeTool } from './probeDisplay';
+import { useLabEnvironment } from '../store/useLabEnvironment';
 
 export function readSample(vessel: VesselState | null | undefined) {
   const scenarioPh = vessel && isLessonVessel(vessel.id)
@@ -22,6 +24,13 @@ export interface InstrumentReading {
   valid: boolean;
   context: string;
   details: { label: string; value: string }[];
+}
+
+function liveProbeDisplay(tool: ProbeTool, vessel: VesselState | null, sample: ReturnType<typeof readSample>) {
+  const state = useAppStore.getState(), display = useInstrumentStore.getState().probeDisplays[tool];
+  const key = probeDisplayKey(tool, vessel, sample, state.pourEpoch, state.activeTool === tool && !state.moveMode,
+    useLabEnvironment.getState().conditions.temperature_c);
+  return display?.key === key && (display.value === null || Number.isFinite(display.value)) ? display : null;
 }
 
 export function readInstrument(id: InstrumentId): InstrumentReading {
@@ -80,25 +89,31 @@ export function readInstrument(id: InstrumentId): InstrumentReading {
         ],
       };
     }
-    case 'thermometer':
+    case 'thermometer': {
       const measured = readSample(target);
+      const display = liveProbeDisplay('thermometer', target, measured);
+      const status = probeStatusText(display?.status ?? 'waiting', state.language);
       return {
-        value: measured.thermometerPoint && measured.temperature_c !== null ? measured.temperature_c.toFixed(2) : '—',
+        value: display?.value?.toFixed(1) ?? '—',
         unit: '°C',
-        valid: measured.thermometerPoint !== null && measured.temperature_c !== null,
-        context: measured.thermometerPoint ? target!.name : 'Đầu đo chưa ngập trong dung dịch của bình mở',
-        details: [{ label: 'Giá trị', value: 'Nhiệt độ trạng thái mẫu; đầu đo 3D có độ trễ' }],
+        valid: display?.status === 'stable' && display.value !== null,
+        context: display && ['stable', 'settling', 'moving'].includes(display.status) ? target?.name ?? status : status,
+        details: [{ label: state.language === 'en' ? 'Status' : 'Trạng thái', value: status },
+          { label: state.language === 'en' ? 'Reading' : 'Giá trị', value: state.language === 'en'
+            ? 'Live thermometer display; thermal response has a delay' : 'Số đọc trên nhiệt kế; đầu đo có độ trễ nhiệt' }],
       };
+    }
     case 'ph_meter': {
       const lesson = target && isLessonVessel(target.id)
         ? lessonRuntime.list().find(session => session.vesselId === target.id)
         : null;
-      const observation = readSample(target), valid = observation.ph !== null;
+      const observation = readSample(target), display = liveProbeDisplay('ph_meter', target, observation);
+      const status = probeStatusText(display?.status ?? 'waiting', state.language);
       return {
-        value: observation.ph !== null ? observation.ph.toFixed(2) : '---',
+        value: display?.value?.toFixed(2) ?? '---',
         unit: 'pH',
-        valid,
-        context: valid ? target!.name : observation.reason,
+        valid: display?.status === 'stable' && display.value !== null,
+        context: display && ['stable', 'settling', 'moving'].includes(display.status) ? target?.name ?? status : status,
         details: [{
           label: 'Cơ sở',
           value: lesson ? 'pH điều kiện kịch bản; không suy ra từ cân bằng axit–bazơ'
@@ -107,7 +122,7 @@ export function readInstrument(id: InstrumentId): InstrumentReading {
               : observation.basis === 'ideal_aqueous_temperature'
                 ? `Cân bằng dung dịch lý tưởng; hằng số tại ${observation.referenceTemperature_c!.toFixed(1)} °C, chưa hiệu chỉnh hoạt độ`
               : observation.reason,
-        }, ...(!lesson && observation.basis ? [{ label: 'Mốc trung tính',
+        }, { label: state.language === 'en' ? 'Status' : 'Trạng thái', value: status }, ...(!lesson && observation.basis ? [{ label: 'Mốc trung tính',
           value: `pH ${neutralPhAtTemperature(observation.referenceTemperature_c ?? 25)?.toFixed(2) ?? '---'} theo nhiệt độ của mô hình` }] : [])],
       };
     }

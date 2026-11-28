@@ -11,6 +11,7 @@ import { useLabEnvironment } from '../../../store/useLabEnvironment';
 import { simulationFrameDt } from '../../../core/clock';
 import { neutralizationProbeAttempt } from '../../../engine/neutralizationPractice';
 import { useInstrumentStore } from '../../../handling/instrumentState';
+import { probeDisplayKey, probeStatusText, type ProbeStatus } from '../../../handling/probeDisplay';
 
 const stemGlassMaterial = new THREE.MeshPhysicalMaterial({
   roughness: 0.08,
@@ -23,8 +24,10 @@ const stemGlassMaterial = new THREE.MeshPhysicalMaterial({
 
 export const InteractiveThermometer = React.memo(function InteractiveThermometer({
   position: initialPosition = instrumentHome('thermometer'),
+  publishReadings = false,
 }: {
   position?: [number, number, number];
+  publishReadings?: boolean;
 }) {
   const dock = useToolDock('thermometer', initialPosition);
   const position = dock.position;
@@ -42,13 +45,20 @@ export const InteractiveThermometer = React.memo(function InteractiveThermometer
 
   const isActive = activeTool === 'thermometer' && !dock.moveMode;
   const observation = readSample(targetVessel);
-  useEffect(() => () => useInstrumentStore.getState().publishPracticeProbe('thermometer', null), []);
+  useEffect(() => () => {
+    if (!publishReadings) return;
+    useInstrumentStore.getState().publishPracticeProbe('thermometer', null);
+    useInstrumentStore.getState().publishProbeDisplay('thermometer', null);
+  }, [publishReadings]);
 
   useFrame((_, delta) => {
     const app = useAppStore.getState(), instrument = useInstrumentStore.getState();
     const dt = simulationFrameDt(delta, app);
     const attemptId = neutralizationProbeAttempt(targetVessel);
-    if (!groupRef.current) { instrument.publishPracticeProbe('thermometer', null); return; }
+    if (!groupRef.current) {
+      if (publishReadings) { instrument.publishPracticeProbe('thermometer', null); instrument.publishProbeDisplay('thermometer', null); }
+      return;
+    }
 
     if (isActive && targetVessel && observation.thermometerPoint && observation.temperature_c !== null) {
       // Immerse thermometer bulb into the vessel's liquid
@@ -82,18 +92,21 @@ export const InteractiveThermometer = React.memo(function InteractiveThermometer
     const touching = isActive && point && observation.temperature_c !== null
       && groupRef.current.position.distanceToSquared(animationTarget.current) <= 0.0001;
     const inContact = touching && attemptId;
+    const displayed = Number(t.toFixed(1));
+    const settled = !!touching && Math.abs(t - observation.temperature_c!) <= .14
+      && Math.abs(displayed - observation.temperature_c!) <= .15;
+    const status: ProbeStatus = !isActive ? 'air' : !point ? 'outside' : !touching ? 'moving'
+      : settled ? 'stable' : 'settling';
+    if (publishReadings) instrument.publishProbeDisplay('thermometer', {
+      tool: 'thermometer', key: probeDisplayKey('thermometer', targetVessel, observation, app.pourEpoch, isActive, ambient),
+      value: displayed, status,
+    });
     if (statusRef.current) {
-      const en = app.language === 'en';
-      const text = !isActive ? en ? 'Room air' : 'Không khí phòng'
-        : !point ? en ? 'Probe outside sample' : 'Đầu đo ngoài mẫu'
-          : !touching ? en ? 'Moving to sample' : 'Đang đưa vào mẫu'
-            : Math.abs(t - observation.temperature_c!) <= .14 ? en ? 'Stable' : 'Đã ổn định'
-              : en ? 'Settling' : 'Đang ổn định';
+      const text = probeStatusText(status, app.language);
       if (statusRef.current.text !== text) statusRef.current.text = text;
     }
-    instrument.publishPracticeProbe('thermometer', inContact
-      ? { tool: 'thermometer', attemptId, epoch: app.pourEpoch, value: Number(t.toFixed(2)), point,
-        settled: Math.abs(t - observation.temperature_c!) <= 0.14 } : null);
+    if (publishReadings) instrument.publishPracticeProbe('thermometer', inContact
+      ? { tool: 'thermometer', attemptId, epoch: app.pourEpoch, value: displayed, point, settled } : null);
     if (textRef.current) {
       const label = `${t.toFixed(1)}°C`;
       if (textRef.current.text !== label) textRef.current.text = label;
