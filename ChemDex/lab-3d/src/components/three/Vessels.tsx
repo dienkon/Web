@@ -20,6 +20,7 @@ import { separatedLayers } from '../../engine/funnelFlow';
 import { vesselInterior, liquidLevelForVolume, contourRadius } from '../../science/vesselDimensions';
 import { NOISE_GLSL } from '../../vfx/glsl/noise.glsl';
 import { WallCondensateDroplets } from './WallCondensateDroplets';
+import { WallCondensateHaze } from './WallCondensateHaze';
 import { vesselContours } from '../../science/vesselContours';
 import { VesselBodyScale } from './VesselBodyScale';
 import { liquidOpacity } from '../../science/liquidOptics';
@@ -1930,16 +1931,9 @@ export const VesselPhysicalEffects = React.memo(function VesselPhysicalEffects({
   return (
     <>
       <WallCondensateDroplets vessel={vessel} />
-      {(vessel.wallCondensation?.outer_g ?? 0) > 0 && <CondensationFog vessel={vessel} wallSide="outer"
-        intensity={Math.min(1, (vessel.wallCondensation?.outer_g ?? 0) / 0.05)} />}
+      {(vessel.wallCondensation?.outer_g ?? 0) > 0 && <WallCondensateHaze vessel={vessel} side="outer" />}
       {(vessel.wallCondensation?.inner_g ?? 0) > 0 && (
-        <CondensationFog 
-          vessel={vessel}
-          radius={fogRadius} 
-          height={fogHeight} 
-          yOffset={fogY} 
-          intensity={Math.min(1, (vessel.wallCondensation?.inner_g ?? 0) / 0.03)}
-        />
+        <WallCondensateHaze vessel={vessel} side="inner" />
       )}
       {(vessel.stainIntensity || 0) > 0 && (
         <WallStainRing 
