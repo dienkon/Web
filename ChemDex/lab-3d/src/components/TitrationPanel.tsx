@@ -6,7 +6,7 @@ import { alignSelectedVessel, dispenseOneBuretteDrop, serviceBurette, setBurette
 import { useInstrumentStore } from '../handling/instrumentState';
 import { findBuretteReceiver } from '../handling/buretteTarget';
 import {
-  titrationCSV, titrationPlot, titrationRuns, titrationSlopePlot, titrationSlopes, titrationTransition, type TitrationSlope,
+  titrationCSV, titrationPlot, titrationRuns, titrationSlopeCSV, titrationSlopePlot, titrationSlopes, titrationTransition, type TitrationSlope,
 } from '../handling/titrationSeries';
 import { BURETTE_STOCKS, type BuretteStockId } from '../handling/buretteStocks';
 import { availableLiquidVolume } from '../handling/solidOccupancy';
@@ -190,7 +190,7 @@ export function TitrationPanel() {
               className={`rounded px-2.5 py-1.5 ${graphMode === mode ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-600 hover:text-slate-900'}`}
             >{mode === 'ph' ? 'pH' : t('Slope', 'Độ dốc')}</button>)}
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <span className="text-[10px] text-slate-500 font-mono">{targetHistory.length} {t('points', 'điểm')}</span>
             <button
               type="button"
@@ -199,6 +199,11 @@ export function TitrationPanel() {
               className="flex items-center gap-1 rounded bg-slate-100 px-2 py-1 text-[11px] font-semibold text-slate-700 hover:bg-slate-200 disabled:opacity-40"
               aria-label={t('Download titration CSV', 'Tải CSV chuẩn độ')}
             ><Download size={12} /> CSV</button>
+            {showingSlope && <button type="button" disabled={targetHistory.length < 2}
+              onClick={() => downloadText('chemdex-do-doc-chuan-do.csv', titrationSlopeCSV(targetHistory), 'text/csv;charset=utf-8')}
+              aria-label={t('Download titration slope CSV', 'Tải CSV độ dốc chuẩn độ')}
+              className="flex items-center gap-1 rounded bg-violet-50 px-2 py-1 text-[11px] font-semibold text-violet-800 hover:bg-violet-100 disabled:opacity-40"
+            ><Download size={12} /> CSV ΔpH/ΔV</button>}
           </div>
         </div>
         <p className="mb-1 break-words text-[10px] text-slate-500">{t('Graph:', 'Đồ thị:')} {targetId ? vessels[targetId]?.name : t('No vessel', 'Chưa có bình')}</p>

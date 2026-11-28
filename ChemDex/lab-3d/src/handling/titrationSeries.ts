@@ -90,6 +90,16 @@ export function titrationSlopePlot(intervals: readonly TitrationSlope[]): readon
   return compactPlot(intervals, interval => interval.slope);
 }
 
+/** Export every adjacent interval of the displayed run, including gaps. */
+export function titrationSlopeCSV(points: readonly TitrationPoint[]): string {
+  const header = 'vessel_id,run_id,interval_start_ml,interval_end_ml,midpoint_ml,pH_start,pH_end,delta_pH_per_ml';
+  const rows = titrationSlopes(points).map((interval, index) => [
+    points[index].vesselId, points[index].runId, interval.start_ml, interval.end_ml,
+    interval.volumeAdded_ml, points[index].ph, points[index + 1].ph, interval.slope,
+  ].map(csvCell).join(','));
+  return '\uFEFF' + [header, ...rows].join('\r\n') + '\r\n';
+}
+
 /** A measured peak needs a single strongest band and valid measurements on both sides. */
 export function titrationTransition(intervals: readonly TitrationSlope[]) {
   let maximumSlope = 0;

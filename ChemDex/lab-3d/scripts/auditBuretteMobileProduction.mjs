@@ -109,6 +109,16 @@ try {
   const rows = csv.trimEnd().split('\r\n');
   assert.equal(rows.length, 1001);
   assert.ok(rows.some(row => row.startsWith('"flask_1",0.502,,,25')));
+  const [slopeDownload] = await Promise.all([
+    page.waitForEvent('download'),
+    titration.getByRole('button', { name: 'Tải CSV độ dốc chuẩn độ', exact: true }).tap(),
+  ]);
+  const slopeRows = (await readFile(await slopeDownload.path(), 'utf8')).trimEnd().split('\r\n');
+  assert.equal(slopeRows.length, 1000, 'export all 999 intervals before plotting reduction');
+  assert.match(slopeRows[0], /midpoint_ml,pH_start,pH_end,delta_pH_per_ml$/);
+  assert.ok(slopeRows.some(row => row.startsWith('"flask_1",,0.501,0.502,') && row.endsWith(',')));
+  const exportBounds = await titration.evaluate(node => ({ scroll: node.scrollWidth, client: node.clientWidth }));
+  assert.ok(exportBounds.scroll <= exportBounds.client + 1);
   await ph.tap();
 
   await titration.getByRole('button', { name: /Căn bình dưới buret|Align selected vessel/ }).tap();

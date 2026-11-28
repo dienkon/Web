@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { titrationCSV, titrationPlot, titrationRuns, titrationSlopePlot, titrationSlopes, titrationTransition } from '../src/handling/titrationSeries';
+import { titrationCSV, titrationPlot, titrationRuns, titrationSlopeCSV, titrationSlopePlot, titrationSlopes, titrationTransition } from '../src/handling/titrationSeries';
 import type { TitrationPoint } from '../src/types/chemistry';
 
 const point = (i: number, ph: number | null): TitrationPoint => ({
@@ -59,6 +59,17 @@ describe('titration recording and display', () => {
 });
 
 describe('titration slope and transition', () => {
+  it('exports raw intervals at unequal volumes, signed slopes and explicit missing intervals', () => {
+    const points = readings([[.5, 12], [1, 11.5], [2.5, 5.5], [3, null], [4, 4]]);
+    const rows = titrationSlopeCSV(points).trimEnd().split('\r\n');
+    expect(rows).toHaveLength(5);
+    expect(rows[1]).toBe('"beaker_1",,0.5,1,0.75,12,11.5,-1');
+    expect(rows[2]).toBe('"beaker_1",,1,2.5,1.75,11.5,5.5,-4');
+    expect(rows[3]).toBe('"beaker_1",,2.5,3,2.75,5.5,,');
+    expect(rows[4]).toBe('"beaker_1",,3,4,3.5,,4,');
+    expect(titrationSlopeCSV([]).trimEnd().split('\r\n')).toHaveLength(1);
+  });
+
   it('uses unequal measured volumes and preserves a falling pH', () => {
     const intervals = titrationSlopes(readings([[0.5, 12], [1, 11.5], [2.5, 5.5], [3.5, 5]]));
     expect(intervals).toEqual([
