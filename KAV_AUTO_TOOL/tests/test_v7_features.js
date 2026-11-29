@@ -3055,6 +3055,386 @@ async function testCh4ProbabilityAndCh3AndStrict100KavGateV752() {
   assert.notStrictEqual(navigatedUrls[0], curUrl, 'Next exercise URL must advance past completed item');
 }
 
+// =========================================================================
+// 22. v7.5.3 All Live-Crawled Chapter 4 Probability Variants + Multi-Widget Cache Purge Guard
+// =========================================================================
+async function testAllLiveChapter4VariantsAndMultiWidgetCacheGuardV753() {
+  const indep5Choices = [
+    { content: '$P(A\\text{ | }B)=P(A)$, hay xác suất ...' },
+    { content: '$P(B\\text{ | }A)=P(B)$, hay xác suất ...' },
+    { content: 'Hai biến cố $A$ và $B$ là hai biến cố độc lập.' },
+    { content: 'Kết quả của biến cố $A$ và biến cố $B$ phụ thuộc vào nhau.' },
+    { content: '$P(A\\cap B)=P(A) \\cdot P(B)$, hay xác suất ...' }
+  ];
+  const fourPartRadio = [
+    { content: 'Đúng, $P(B\\text{ | }A)=P(B)$.' },
+    { content: 'Sai, $P(B\\text{ | }A)\\neq P(B)$.' },
+    { content: 'Có, hai biến cố $A$ và $B$ là hai biến cố độc lập.' },
+    { content: 'Không, hai biến cố $A$ và $B$ không phải là hai biến cố độc lập.' }
+  ];
+  const yesNoIndepRadio = [
+    { content: 'Có, hai biến cố $A$ và $B$ là hai biến cố độc lập.' },
+    { content: 'Không, hai biến cố $A$ và $B$ không phải là hai biến cố độc lập.' }
+  ];
+
+  // 1. Titanic leading-pipe empty col-0 table (must be 79/109, NEVER shifted 165/402!)
+  const rTitanic = solver.solveFullQuestion({
+    rawQuestionContent:
+      'Bảng sau thống kê dữ liệu nhân khẩu học của hành khách trên tàu Titanic.\n\n' +
+      ' | Đàn ông | Phụ nữ | Trẻ em | Tổng\n' +
+      '-|-|-|-|-\n' +
+      'Khoang hạng nhất | $175$ | $144$ | $6$ | $325$\n' +
+      'Khoang hạng nhì | $168$ | $93$ | $24$ | $285$\n' +
+      'Khoang hạng ba | $462$ | $165$ | $79$ | $706$\n' +
+      '**Tổng** | $805$ | $402$ | $109$ | $1316$\n\n' +
+      '$P\\left( \\text{đi khoang hạng ba }| \\text{ là trẻ em} \\right)=$ [[☃ numeric-input 1]]',
+    widgetType: 'numeric-input', inputCount: 1, choices: []
+  }, 'calculating-conditional-probability');
+  assert.strictEqual(rTitanic.ok, true);
+  assert.strictEqual(rTitanic.latex, '79/109');
+
+  // 2. Senate leading-pipe table (11/20)
+  const rSenate = solver.solveFullQuestion({
+    rawQuestionContent:
+      ' | Dân chủ | Cộng hòa | Độc lập | Tổng\n-|-|-|-\nNhiệm kỳ đầu tiên | $11$ | $28$ | $1$ | $40$\nTái đắc cử | $33$ | $26$ | $1$ | $60$\n**Tổng** | $44$ | $54$ | $2$ | $100$\n\n' +
+      '$P\\left( \\text{thuộc Đảng Dân chủ }| \\text{ tái đắc cử} \\right)=$ [[☃ numeric-input 1]]',
+    widgetType: 'numeric-input', inputCount: 1, choices: []
+  }, 'ch4-unit-test');
+  assert.strictEqual(rSenate.latex, '11/20');
+
+  // 3. Superpowers uppercase TỔNG + ${32} + trailing-pipe separator (3/4 & 2/3)
+  const rSuper1 = solver.solveFullQuestion({
+    rawQuestionContent:
+      'Siêu năng lực | Nam | Nữ | TỔNG\n- | :-: |:-: |:-: |\nBay | $30$ | $10$ | $40$\nTàng hình | $12$ | ${32}$ | $44$\nKhác | $10$ | ${6}$ | $16$\n**TỔNG** | $52$ | $48$ | $100$\n\n' +
+      '$P\\left( \\text{chọn học sinh nam }| \\text{ chọn siêu năng lực bay} \\right)=$ [[☃ numeric-input 1]]',
+    widgetType: 'numeric-input', inputCount: 1, choices: []
+  }, 'calculating-conditional-probability');
+  assert.strictEqual(rSuper1.latex, '3/4');
+
+  const rSuper2 = solver.solveFullQuestion({
+    rawQuestionContent:
+      'Siêu năng lực | Nam | Nữ | TỔNG\n- | :-: |:-: |:-: |\nBay | $30$ | ${10}$ | $40$\nTàng hình | $12$ | ${32}$ | $44$\nKhác | $10$ | ${6}$ | $16$\n**TỔNG** | $52$ | $48$ | $100$\n\n' +
+      '$P\\left( \\text{chọn siêu năng lực tàng hình }| \\text{ là nữ} \\right)=$ [[☃ numeric-input 1]]',
+    widgetType: 'numeric-input', inputCount: 1, choices: []
+  }, 'calculating-conditional-probability');
+  assert.strictEqual(rSuper2.latex, '2/3');
+
+  // 4. Parking lot 3-circle English Venn (2/5) & Wedding 2-circle Count Venn (3/5)
+  const rParkVenn = solver.solveFullQuestion({
+    rawQuestionContent:
+      '![Venn diagram of probability consists of three circles within a rectangular box, each overlapping the other two. The circles represent sunroof, 2 doors, and 4 doors. Probabilities are labeled within as follows. Sunroof, 12%. 2 doors, 14%. 4 doors, 25%. 2 doors and sunroof, 18%. 4 doors and sunroof, 20%. 2 doors and 4 doors, 0%. 2 doors, 4 doors, and sunroof, 0%. A probability of 11% is labeled outside of the circles.](web+graphie://example)\n' +
+      '$P\\left(\\text{chọn được xe có 4 cửa }| \\text{ chọn được xe có cửa sổ trời}\\right)=$ [[☃ numeric-input 1]]',
+    widgetType: 'numeric-input', inputCount: 1, choices: []
+  }, 'calculating-conditional-probability');
+  assert.strictEqual(rParkVenn.latex, '2/5');
+
+  const rWedVenn = solver.solveFullQuestion({
+    rawQuestionContent:
+      '![Venn diagram of two overlapping circles labeled Friends of the bride and Friends of the groom. Inside Friends of the bride only is 25. In the overlap is 30. Inside Friends of the groom only is 20. Outside the circles is 5.](url)\n' +
+      '$P\\left(\\text{là bạn của cô dâu }| \\text{ là bạn của chú rể}\\right)=$ [[☃ numeric-input 1]]',
+    widgetType: 'numeric-input', inputCount: 1, choices: []
+  }, 'calculating-conditional-probability');
+  assert.strictEqual(rWedVenn.latex, '3/5');
+
+  // 5. Books \blue{\text{$6$}} (Loan INDEP [0,1,2,4], Châu DEP [3]) & Prize Boxes (Trường INDEP, Mạnh DEP)
+  const rLoan = solver.solveFullQuestion({
+    rawQuestionContent:
+      'Loan có $10$ cuốn sách trên kệ. Trong đó, có $\\blue{\\text{$6$}}$ cuốn sách có $\\blue{\\text{bìa màu xanh lam}}$ và $\\red{\\text{$4$}}$ cuốn sách có $\\red{\\text{bìa màu đỏ}}$. Trong số những cuốn màu xanh, $\\blue{\\text{$3$}}$ cuốn là $\\blue{\\text{tiểu thuyết bí ẩn}}$ và $\\blue{\\text{$3$}}$ cuốn là $\\blue{\\text{tiểu thuyết kỳ ảo}}$. Trong số những cuốn màu đỏ, $\\red{\\text{$2$}}$ cuốn là $\\red{\\text{tiểu thuyết bí ẩn}}$ và $\\red{\\text{$2$}}$ cuốn là $\\red{\\text{tiểu thuyết kỳ ảo}}$. Gọi $A$ là biến cố Loan chọn một cuốn sách có bìa màu xanh lam, $B$ là biến cố Loan chọn tiểu tuyết kỳ ảo. [[☃ radio 1]]',
+    widgetType: 'radio', multipleSelect: true, choices: indep5Choices
+  }, 'identifying-dependent-and-independent-events');
+  assert.deepStrictEqual(rLoan.choiceIndices, [0, 1, 2, 4]);
+
+  const rChau = solver.solveFullQuestion({
+    rawQuestionContent:
+      'Châu có $10$ cuốn sách trên kệ. Trong đó, có $\\blue{\\text{$3$}}$ cuốn sách có $\\blue{\\text{bìa màu xanh lam}}$ và $\\red{\\text{$7$}}$ cuốn sách có $\\red{\\text{bìa màu đỏ}}$. Trong số những cuốn màu xanh, $\\blue{\\text{$2$}}$ cuốn là $\\blue{\\text{tiểu thuyết bí ẩn}}$ và $\\blue{\\text{$1$}}$ cuốn là $\\blue{\\text{tiểu thuyết kỳ ảo}}$. Trong số những cuốn màu đỏ, $\\red{\\text{$5$}}$ cuốn là $\\red{\\text{tiểu thuyết bí ẩn}}$ và $\\red{\\text{$2$}}$ cuốn là $\\red{\\text{tiểu thuyết kỳ ảo}}$. Gọi $A$ là biến cố Châu chọn bìa đỏ, $B$ là biến cố Châu chọn tiểu tuyết bí ẩn. [[☃ radio 1]]',
+    widgetType: 'radio', multipleSelect: true, choices: indep5Choices
+  }, 'identifying-dependent-and-independent-events');
+  assert.deepStrictEqual(rChau.choiceIndices, [3]);
+
+  const rTruong = solver.solveFullQuestion({
+    rawQuestionContent:
+      'Trường có túi đựng $8$ chiếc hộp giống nhau. $\\blue{\\text{$6$}}$ trong số đó có $\\blue{\\text{màu xanh lam}}$, $\\green{\\text{$2$}}$ trong số đó có $\\green{\\text{màu xanh lá}}$. $\\blue{\\text{$3$ trong số những chiếc hộp màu xanh lam có chứa phần thưởng}}$ và $\\green{\\text{$1$ trong số những chiếc hộp màu xanh lá có chứa phần thưởng}}$. [[☃ radio 1]]',
+    widgetType: 'radio', multipleSelect: true, choices: indep5Choices
+  }, 'identifying-dependent-and-independent-events');
+  assert.deepStrictEqual(rTruong.choiceIndices, [0, 1, 2, 4]);
+
+  // 6. Custom 6-card hand (Screenshot 2: Thương -> [0,1,2,4]) & 52-card radio-only (Ân -> [0,1,2,4])
+  const rCards6 = solver.solveFullQuestion({
+    rawQuestionContent:
+      'Thương rút ngẫu nhiên một lá bài từ $6$ lá sau: $9$ cơ, $5$ bích, $6$ cơ, $2$ bích, $4$ cơ, $7$ cơ. Gọi $A$ là biến cố rút được lá có số chẵn và $B$ là biến cố rút được lá cơ. **Nhận định nào sau đây là đúng?** [[☃ radio 1]]',
+    widgetType: 'radio', multipleSelect: true, choices: indep5Choices
+  }, 'identifying-dependent-and-independent-events');
+  assert.deepStrictEqual(rCards6.choiceIndices, [0, 1, 2, 4]);
+
+  const rCards52 = solver.solveFullQuestion({
+    rawQuestionContent:
+      'Ân có một bộ bài tiêu chuẩn với $52$ lá được chia thành $4$ chất: cơ, rô, tép và bích. Ân rút ngẫu nhiên một lá bài. Gọi $A$ là biến cố rút được lá $2$ và $B$ là biến cố rút được lá bích. **Nhận định nào sau đây là đúng?** [[☃ radio 1]]',
+    widgetType: 'radio', multipleSelect: true, choices: indep5Choices
+  }, 'identifying-dependent-and-independent-events');
+  assert.deepStrictEqual(rCards52.choiceIndices, [0, 1, 2, 4]);
+
+  // 7. Leading-number survey ($150$ & $180$ students PlayStation/Xbox)
+  const rPS150 = solver.solveFullQuestion({
+    rawQuestionContent:
+      '$150$ học sinh lớp $10$ làm khảo sát về loại máy chơi game. $60$ bạn có PlayStation, $50$ bạn có Xbox, ngoài ra có $20$ bạn có cả hai loại. Gọi $A$ là biến cố có PlayStation, $B$ là biến cố có Xbox. $P(A)$ [[☃ input-number 1]] $P(B)$ [[☃ input-number 2]] $P(A\\cap B)$ [[☃ input-number 3]] $P(A\\text{ | }B)$ [[☃ input-number 4]] [[☃ radio 1]]',
+    widgetType: 'multi_widget', inputCount: 4, multipleSelect: true, choices: [
+      { content: 'Đúng, $P(A\\text{ | }B)=P(A)$.' },
+      { content: 'Sai, $P(A\\text{ | }B)\\neq P(A)$.' },
+      { content: 'Có, hai biến cố $A$ và $B$ là hai biến cố độc lập.' },
+      { content: 'Không, hai biến cố $A$ và $B$ không phải là hai biến cố độc lập.' }
+    ]
+  }, 'identifying-dependent-and-independent-events');
+  assert.deepStrictEqual(rPS150.inputs, ['2/5', '1/3', '2/15', '2/5']);
+  assert.deepStrictEqual(rPS150.choiceIndices, [0, 2]);
+
+  // 8. Class Officers 3-box + radio (Screenshot 1/3), Coin 4-flip, Two 6-sided dice inline P(A)/P(B) (Screenshot 4), 6x4 dice (Ninh)
+  const rOfficers = solver.solveFullQuestion({
+    rawQuestionContent:
+      'Giáo viên sẽ chọn bất kỳ $2$ học sinh để làm cán sự lớp từ nhóm $4$ học sinh đạt yêu cầu. Ba học sinh trong số đó, Sang, Mai và Trinh, là nữ. Học sinh thứ tư, Phúc, là nam. **Xác suất học sinh đầu tiên được chọn là nữ, $P(A)$, bằng bao nhiêu?**[[☃ input-number 1]] **Xác suất học sinh thứ hai được chọn là nữ, $P(B)$, bằng bao nhiêu?**[[☃ input-number 2]] **$P(A\\cap B)$?**[[☃ input-number 3]] **Hai biến cố độc lập?**[[☃ radio 1]]',
+    widgetType: 'multi_widget', inputCount: 3, multipleSelect: false, choices: yesNoIndepRadio
+  }, 'identifying-dependent-and-independent-events');
+  assert.deepStrictEqual(rOfficers.inputs, ['3/4', '3/4', '1/2']);
+  assert.strictEqual(rOfficers.choiceIndex, 1);
+
+  const rCoin4 = solver.solveFullQuestion({
+    rawQuestionContent:
+      'Kiều và Dương tung một đồng xu cân đối và đồng chất bốn lần. **Xác suất tung được mặt ngửa trong lượt đầu tiên, $P(A)$, bằng bao nhiêu?**[[☃ input-number 1]] **Xác suất tung được mặt sấp trong lượt thứ hai, $P(B)$, bằng bao nhiêu?**[[☃ input-number 2]] **$P(A\\cap B)$?**[[☃ input-number 3]] [[☃ radio 1]]',
+    widgetType: 'multi_widget', inputCount: 3, multipleSelect: false, choices: yesNoIndepRadio
+  }, 'ch4-unit-test');
+  assert.deepStrictEqual(rCoin4.inputs, ['1/2', '1/2', '1/4']);
+  assert.strictEqual(rCoin4.choiceIndex, 0);
+
+  const rDice64 = solver.solveFullQuestion({
+    rawQuestionContent:
+      'Ninh tung một con xúc xắc sáu mặt và một con xúc xắc bốn mặt cùng lúc. Gọi $A$ là biến cố con xúc xắc sáu mặt cho mặt $5$ và $B$ là biến cố tổng hai con xúc xắc bằng $7$. $P(A)$[[☃ input-number 1]] $P(B)$[[☃ input-number 2]] $P(A\\cap B)$[[☃ input-number 3]] [[☃ radio 1]]',
+    widgetType: 'multi_widget', inputCount: 3, multipleSelect: false, choices: yesNoIndepRadio
+  }, 'identifying-dependent-and-independent-events');
+  assert.deepStrictEqual(rDice64.inputs, ['1/6', '1/6', '1/24']);
+  assert.strictEqual(rDice64.choiceIndex, 1);
+
+  // 9. Baking/Cooking \begin{array}\boxed raffle (0.03 & 0.67), Grade tables $10^\text{}$ (0.04, 0.35, 0.33), 24-sector wheel (0.84)
+  const rBake = solver.solveFullQuestion({
+    rawQuestionContent:
+      'Thành và Linh rút thăm. Cả hai ứng viên đều *phải giữ lá thăm* sau khi rút. $\\begin{array}{ccc} \\boxed{\\text{Sô-cô-la}} & \\boxed{\\text{Va-ni}} & \\boxed{\\text{Chanh}} \\\\ \\boxed{\\text{Mâm xôi}} & \\boxed{\\text{Dâu tây}} & \\boxed{\\text{Cà phê}} \\end{array}$ **Tính xác suất để cả Thành và Linh đều rút thăm được vị mong muốn.** *Làm tròn kết quả đến chữ số thập phân thứ hai.* [[☃ numeric-input 1]]',
+    widgetType: 'numeric-input', inputCount: 1, choices: []
+  }, 'probability-general-multiplication');
+  assert.strictEqual(rBake.latex, '0.03');
+
+  const rCook = solver.solveFullQuestion({
+    rawQuestionContent:
+      'Sa và Hà rút thăm, phải *giữ lại lá thăm*. $\\begin{array}{ccc} \\boxed{\\text{Bắp cải}} & \\boxed{\\text{Rau}} & \\boxed{\\text{Cải}} \\\\ \\boxed{\\text{Tỏi tây}} & \\boxed{\\text{Cà rốt}} & \\boxed{\\text{Củ cải}} \\end{array}$ **Tính xác suất để cả Sa và Hà đều KHÔNG rút thăm được tỏi tây.** *Làm tròn kết quả đến chữ số thập phân thứ hai.* [[☃ numeric-input 1]]',
+    widgetType: 'numeric-input', inputCount: 1, choices: []
+  }, 'probability-general-multiplication');
+  assert.strictEqual(rCook.latex, '0.67');
+
+  const rGradeNoRep = solver.solveFullQuestion({
+    rawQuestionContent:
+      'Lớp | $10^\\text{}$ | $11^\\text{}$ | $12^\\text{}$\n- | -: | -: | -:\nSố học sinh | $7$ | $18$ | $5$\nChọn 2 học sinh *không đặt lại*. **Tính xác suất để cả 2 học sinh đều học lớp $11$.** *Làm tròn kết quả đến chữ số thập phân thứ hai.* [[☃ numeric-input 1]]',
+    widgetType: 'numeric-input', inputCount: 1, choices: []
+  }, 'probability-general-multiplication');
+  assert.strictEqual(rGradeNoRep.latex, '0.35');
+
+  const rGradeWithRep = solver.solveFullQuestion({
+    rawQuestionContent:
+      'Lớp | $9^\\text{}$ | $10^\\text{}$ | $11^\\text{}$\n- | -: | -: | -:\nSố học sinh | $12$ | $10$ | $6$\nChọn một tờ giấy, *đặt lại*, rồi chọn lần nữa. **Tính xác suất để cả 2 học sinh được chọn đều không học lớp $9$.** *Làm tròn kết quả đến chữ số thập phân thứ hai.* [[☃ numeric-input 1]]',
+    widgetType: 'numeric-input', inputCount: 1, choices: []
+  }, 'probability-general-multiplication');
+  assert.strictEqual(rGradeWithRep.latex, '0.33');
+
+  const rWheel24 = solver.solveFullQuestion({
+    rawQuestionContent:
+      'Bánh xe được chia thành $24$ ô bằng nhau, có $2$ ô không có thưởng, kí hiệu là B. Quay bánh xe hai lần, kết quả *không ảnh hưởng*. **Tính xác suất để cả hai lần quay đều không trúng ô không có thưởng.** *Làm tròn kết quả đến chữ số thập phân thứ hai.* [[☃ numeric-input 1]]',
+    widgetType: 'numeric-input', inputCount: 1, choices: []
+  }, 'ch4-unit-test');
+  assert.strictEqual(rWheel24.latex, '0.84');
+
+  // 10. Captain Yến vs Pirate Minh ALL 4 outcomes (both hit = 0, 1st miss & 2nd hit = 18/35 & 9/40, 1st hit & 2nd miss = 1/3)
+  const rDuel1 = solver.solveFullQuestion({
+    rawQuestionContent:
+      'Nếu tàu của thuyển trưởng Yến chưa bị bắn trúng, Yến có xác suất bắn trúng tàu cướp biển là $\\dfrac{3}{5}$. Nếu tàu của Yến bị bắn trúng, Yến sẽ luôn bắn trượt. Nếu tàu của Minh chưa bị bắn trúng, Minh có xác suất bắn trúng tàu của Thuyền trưởng là $\\dfrac{1}{7}$. Nếu tàu của Minh bị bắn trúng, Minh sẽ luôn bắn trượt. Nếu Thuyền trưởng và tên cướp biển mỗi người bắn một lần và cướp biển bắn trước, thì xác suất cả cướp biển bắn trượt tàu của Thuyển trưởng nhưng Thuyển trưởng bắn trúng là bao nhiêu? [[☃ numeric-input 1]]',
+    widgetType: 'numeric-input', inputCount: 1, choices: []
+  }, 'dependent_probability');
+  assert.strictEqual(rDuel1.latex, '18/35');
+
+  const rDuel2 = solver.solveFullQuestion({
+    rawQuestionContent:
+      'Nếu tàu của thuyển trưởng Yến chưa bị bắn trúng, Yến có xác suất bắn trúng tàu cướp biển là $\\dfrac{2}{3}$. Nếu tàu của Yến bị bắn trúng, Yến sẽ luôn bắn trượt. Nếu tàu của Minh chưa bị bắn trúng, Minh có xác suất bắn trúng tàu của Thuyền trưởng là $\\dfrac{1}{3}$. Nếu tàu của Minh bị bắn trúng, Minh sẽ luôn bắn trượt. Nếu Thuyền trưởng và tên cướp biển mỗi người bắn một lần và cướp biển bắn trước, thì xác suất cướp biển bắn trúng nhưng Thuyền trưởng bắn trượt là bao nhiêu? [[☃ numeric-input 1]]',
+    widgetType: 'numeric-input', inputCount: 1, choices: []
+  }, 'dependent_probability');
+  assert.strictEqual(rDuel2.latex, '1/3');
+
+  const rDuel3 = solver.solveFullQuestion({
+    rawQuestionContent:
+      'Nếu tàu của thuyển trưởng Yến chưa bị bắn trúng, Yến có xác suất bắn trúng tàu cướp biển là $\\dfrac{2}{5}$. Nếu tàu của Yến bị bắn trúng, Yến sẽ luôn bắn trượt. Nếu tàu của Minh chưa bị bắn trúng, Minh có xác suất bắn trúng tàu của Thuyền trưởng là $\\dfrac{3}{8}$. Nếu tàu của Minh bị bắn trúng, Minh sẽ luôn bắn trượt. Nếu Thuyền trưởng và tên cướp biển mỗi người bắn một lần và Thuyền trưởng bắn trước, thì xác suất cả Thuyền trưởng và tên cướp biển bắn trúng tàu của nhau là bao nhiêu? [[☃ numeric-input 1]]',
+    widgetType: 'numeric-input', inputCount: 1, choices: []
+  }, 'dependent_probability');
+  assert.strictEqual(rDuel3.latex, '0');
+
+  // 11. Candy jar "chiếc kẹo" (6/91) & "không học sinh nào" (1/35)
+  const rCandy = solver.solveFullQuestion({
+    rawQuestionContent:
+      'Một hũ có $6$ chiếc kẹo màu đỏ, $4$ chiếc kẹo màu xanh và $4$ chiếc kẹo màu tím. **Nếu ta lấy ra một chiếc kẹo, không đặt lại chiếc kẹo vào hũ, rồi tiếp tục lấy ra một chiếc kẹo nữa, xác suất mà chiếc kẹo đầu tiên ta lấy ra có màu tím và chiếc kẹo thứ hai cũng có màu tím là bao nhiêu?** [[☃ numeric-input 1]]',
+    widgetType: 'numeric-input', inputCount: 1, choices: []
+  }, 'dependent_probability');
+  assert.strictEqual(rCandy.latex, '6/91');
+
+  const rNoStudent = solver.solveFullQuestion({
+    rawQuestionContent:
+      'Trong một lớp $7$ học sinh, có $4$ học sinh chơi đá bóng. **Nếu giáo viên chọn ngẫu nhiên $3$ học sinh, xác suất mà không học sinh nào được chọn chơi đá bóng là bao nhiêu?** [[☃ numeric-input 1]]',
+    widgetType: 'numeric-input', inputCount: 1, choices: []
+  }, 'dependent_probability');
+  assert.strictEqual(rNoStudent.latex, '1/35');
+
+  // 12. E2E content.js Guard: Poisoned radio-only learnedCache on a multi_widget question MUST be purged & fill ALL 4 inputs + radio!
+  const main = new MockEl('main');
+  const body = new MockEl('body');
+  body.appendChild(main);
+  const qRoot = new MockEl('div', { class: 'perseus-renderer' });
+  for (let i = 0; i < 4; i++) qRoot.appendChild(new MockEl('input', { type: 'text' }));
+  const checkBtn = new MockEl('button', { 'data-testid': 'exercise-check-answer' }, 'Kiểm tra kết quả');
+  const nextBtn = new MockEl('button', { 'data-testid': 'exercise-next-question' }, 'Câu hỏi tiếp theo');
+  checkBtn.addEventListener('click', () => {
+    if (!main.children.includes(nextBtn)) main.appendChild(nextBtn);
+  });
+  main.appendChild(qRoot);
+  main.appendChild(checkBtn);
+
+  const curUrl = 'https://vi.khanacademy.org/math/toan-lop-12-viet-nam/x25f2cdba93ea2a96:xac-suat-co-dieu-kien-toan-lop-12-kntt/x25f2cdba93ea2a96:xac-suat-co-dieu-kien-toan-lop-12-kntt/e/identifying-dependent-and-independent-events';
+  const loc = {
+    origin: 'https://vi.khanacademy.org',
+    pathname: new URL(curUrl).pathname,
+    href: curUrl,
+    assign: () => {}
+  };
+  const multiCalls = [];
+  const radioOnlyCalls = [];
+  const msgListeners = [];
+  let vmWinRef = null;
+  const storage = {
+    kavLicense_v73: {
+      activated: true,
+      key: 'KAVS-TEST-MULT-IWID',
+      deviceId: 'KAVD-TEST-MULTI',
+      keyType: 'static',
+      verifiedAt: Date.now()
+    },
+    kavState: {
+      stateVersion: 13,
+      isRunning: false,
+      mode: 'solve_100_mastery',
+      playlistScope: 'single_current',
+      minThinkSec: 0,
+      maxThinkSec: 0
+    },
+    // Poisoned legacy cache entry: saved ONLY radio choices without the 4 numeric inputs!
+    kavLearnedCache_v6: {
+      q_dice4box123_420: {
+        kind: 'multi_choice_contents',
+        contents: ['Sai, $P(B\\text{ | }A)\\neq P(B)$.', 'Không, hai biến cố $A$ và $B$ không phải là hai biến cố độc lập.']
+      }
+    }
+  };
+  const cWin = {
+    document: {
+      body,
+      documentElement: body,
+      scrollingElement: body,
+      title: 'Biến cố độc lập',
+      visibilityState: 'visible',
+      querySelector: (s) => body.querySelector(s),
+      querySelectorAll: (s) => body.querySelectorAll(s),
+      getElementById: (id) => body.querySelector(`#${id}`),
+      createElement: (t) => new MockEl(t),
+      addEventListener: () => {},
+      dispatchEvent: () => {}
+    },
+    location: loc,
+    navigator: { userAgent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/130.0.0.0', maxTouchPoints: 0 },
+    screen: { width: 1920, height: 1080 },
+    innerWidth: 1920,
+    innerHeight: 1080,
+    KAVCurriculum: curriculum,
+    KAVGeminiSolver: geminiSolver,
+    KAVSolver: solver,
+    chrome: {
+      storage: {
+        local: {
+          get: (keys, cb) => cb({ ...storage }),
+          set: (obj, cb) => { Object.assign(storage, obj); if (cb) cb(); },
+          remove: () => {}
+        },
+        onChanged: { addListener: () => {} }
+      },
+      runtime: { onMessage: { addListener: () => {} }, sendMessage: (m, cb) => { if (cb) cb({ ok: true }); }, lastError: null }
+    },
+    localStorage: { getItem: () => null, setItem: () => {}, removeItem: () => {} },
+    getComputedStyle: () => ({ display: 'block', visibility: 'visible', opacity: '1', pointerEvents: 'auto', cursor: 'pointer' }),
+    addEventListener: (ev, fn) => { if (ev === 'message') msgListeners.push(fn); },
+    removeEventListener: () => {},
+    postMessage: (d) => {
+      if (d && d.source === 'kav-content-req') {
+        let result = { ok: true };
+        if (d.action === 'get_account_identity') {
+          result = { ok: true, account: { key: 'kaid_MULTI', label: 'Duong Dien', isLoggedIn: true } };
+        } else if (d.action === 'read_sidebar_progress' || d.action === 'exhaustive_scan') {
+          result = { ok: true, isLoggedIn: true, account: { key: 'kaid_MULTI', label: 'Duong Dien', isLoggedIn: true }, progressBySlug: {}, courseMastery: { pct: 20 } };
+        } else if (d.action === 'inspect_question') {
+          result = {
+            questionHash: 'q_dice4box123_420',
+            rawQuestionContent:
+              'Không gian mẫu liệt kê $36$ kết quả có thể xảy ra khi tung một cặp xúc xắc sáu mặt, cân đối và đồng chất được cho bên dưới. ' +
+              '**Xác suất con xúc xắc thứ nhất cho mặt $3$, $P(A)$, bằng bao nhiêu?**[[☃ input-number 1]] ' +
+              '**Xác suất tổng hai con xúc xắc bằng $8$, $P(B)$, bằng bao nhiêu?**[[☃ input-number 2]] ' +
+              '**Xác suất con xúc xắc thứ nhất cho mặt $3$ *và* tổng hai con xúc xắc bằng $8$, $P(A\\cap B)$, bằng bao nhiêu?**[[☃ input-number 3]] ' +
+              '**Xác suất tổng hai con xúc xắc bằng $8$ với điều kiện con xúc xắc thứ nhất cho mặt $3$, $P(B\\text{ | }A)$, bằng bao nhiêu?**[[☃ input-number 4]] ' +
+              '**$P(B\\text{ | }A)=P(B)$, đúng hay sai? Hai biến cố $A$ và $B$ có phải là hai biến cố độc lập hay không?**[[☃ radio 1]]',
+            widgetType: 'multi_widget',
+            inputCount: 4,
+            multipleSelect: true,
+            choices: fourPartRadio
+          };
+        } else if (d.action === 'fill_multi_widgets') {
+          multiCalls.push(d.payload);
+          result = { ok: true, filledCount: (d.payload?.inputs || []).length, expectedInputs: 4, checkEnabled: true };
+        } else if (d.action === 'select_multi_radio' || d.action === 'select_radio') {
+          radioOnlyCalls.push(d.payload);
+          result = { ok: true, checkEnabled: false };
+        }
+        setImmediate(() => {
+          msgListeners.forEach((fn) => fn({ source: vmWinRef || cWin, data: { source: 'kav-bridge-res', id: d.id, result } }));
+        });
+      }
+    },
+    dispatchEvent: () => {},
+    Event: class Event { constructor(t) { this.type = t; } },
+    MouseEvent: class MouseEvent { constructor(t) { this.type = t; } },
+    PointerEvent: class PointerEvent { constructor(t) { this.type = t; } },
+    setTimeout: (fn, ms) => setTimeout(fn, ms >= 7000 ? ms : Math.min(ms || 0, 8)),
+    clearTimeout,
+    setInterval: () => 1,
+    clearInterval: () => {},
+    structuredClone,
+    Date, Math, JSON, Map, Set, Promise, console
+  };
+  cWin.window = cWin;
+  cWin.globalThis = cWin;
+  const ctx = vm.createContext(cWin);
+  vmWinRef = vm.runInContext('window', ctx);
+  vm.runInContext(contentSrc, ctx, { filename: 'content.js' });
+  await new Promise((r) => setTimeout(r, 50));
+
+  cWin.KAVController.setStatePatch({ isRunning: true });
+  await cWin.KAVController.runSingleCycle();
+  assert.strictEqual(radioOnlyCalls.length, 0, 'Poisoned radio-only cache MUST NEVER leave multi-widget inputs blank!');
+  assert.strictEqual(multiCalls.length, 1, 'Multi-widget question MUST call fill_multi_widgets with ALL 4 inputs + radio!');
+  assert.deepStrictEqual(multiCalls[0].inputs, ['1/6', '5/36', '1/36', '1/6']);
+  assert.deepStrictEqual(multiCalls[0].choiceIndices, [1, 3]);
+  // And the healed cache entry saved afterwards MUST be kind='multi_widget' with inputs + choiceContents!
+  assert.strictEqual(storage.kavLearnedCache_v6.q_dice4box123_420.kind, 'multi_widget');
+  assert.deepStrictEqual(storage.kavLearnedCache_v6.q_dice4box123_420.inputs, ['1/6', '5/36', '1/36', '1/6']);
+  assert.strictEqual(storage.kavLearnedCache_v6.q_dice4box123_420.choiceContents.length, 2);
+}
+
 (async () => {
   console.log('=== KAV Pro v7.5 Comprehensive Feature & Safety Test Suite ===\n');
   await runTest('Curriculum v7.0 (91 items, 11 articles, valid Quiz/Test URLs, articles_toan12)', testCurriculumV7);
@@ -3078,6 +3458,7 @@ async function testCh4ProbabilityAndCh3AndStrict100KavGateV752() {
   await runTest('v7.5 Auto Split-Screen Multi-Window Tiling: 50/50 Split, 2x2 Quad Grid, 1-Click Columns Retile & Clean Window Close', testAutoSplitScreenWindowTilingV75);
   await runTest('v7.5.1 Numeric Input No [object Object]/Circular JSON + Radio <li> Extraction, \\vert/\\mid/U+2223 & Ch1 None-of-the-Above', testNumericReactOnChangeAndRadioFixesV751);
   await runTest('v7.5.2 Full Ch4 Probability + Ch3 Semicircle/Trig + MathJax <table> + Strict 100% KAV Exercise Progress Gate', testCh4ProbabilityAndCh3AndStrict100KavGateV752);
+  await runTest('v7.5.3 All Live-Crawled Ch4 Probability Variants (Tables/Venn/Books/Cards/Dice/Duel/Raffle) + Multi-Widget Cache Guard', testAllLiveChapter4VariantsAndMultiWidgetCacheGuardV753);
 
   console.log(`\n=== KAV v7.5 Feature Summary: ${passed}/${passed + failed} passed, ${failed} failed ===`);
   process.exit(failed > 0 ? 1 : 0);

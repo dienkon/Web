@@ -3621,8 +3621,15 @@
     return questionAttemptState;
   }
 
-  function buildCacheEntryFromHintResult(hintRes) {
+  function buildCacheEntryFromHintResult(hintRes, info = null) {
     if (!hintRes || !hintRes.ok) return null;
+    const isMultiQ =
+      info?.widgetType === 'multi_widget' ||
+      ((info?.inputCount || 0) >= 2 && Array.isArray(info?.choices) && info.choices.length >= 2);
+    if (isMultiQ && hintRes.kind !== 'multi_widget') {
+      // NEVER poison a multi_widget (3-4 inputs + radio) question with a radio-only or single-input cache entry!
+      return null;
+    }
     if (hintRes.kind === 'choice_content' && hintRes.content) {
       return { kind: 'choice_content', content: hintRes.content, unverified: hintRes.source !== 'dom-marked' };
     }
@@ -3633,7 +3640,19 @@
       return { kind: 'dropdown', optionIndex: hintRes.optionIndex ?? 0, optionText: hintRes.optionText, unverified: true };
     }
     if (hintRes.kind === 'multi_widget' && Array.isArray(hintRes.inputs) && hintRes.inputs.length >= 2) {
-      return { kind: 'multi_widget', inputs: hintRes.inputs, choiceIndex: hintRes.choiceIndex ?? -1, unverified: true };
+      const choiceContents = Array.isArray(hintRes.choiceIndices) && Array.isArray(info?.choices)
+        ? hintRes.choiceIndices.map((idx) => info.choices[idx]?.content || info.choices[idx]?.latex || '').filter(Boolean)
+        : hintRes.choiceIndex >= 0 && Array.isArray(info?.choices) && info.choices[hintRes.choiceIndex]
+          ? [info.choices[hintRes.choiceIndex].content || info.choices[hintRes.choiceIndex].latex || ''].filter(Boolean)
+          : [];
+      return {
+        kind: 'multi_widget',
+        inputs: hintRes.inputs,
+        choiceIndex: hintRes.choiceIndex ?? -1,
+        choiceIndices: Array.isArray(hintRes.choiceIndices) ? hintRes.choiceIndices : null,
+        choiceContents,
+        unverified: true
+      };
     }
     if (hintRes.latex && !isPoisonedLearnedValue(hintRes.latex)) {
       const ks = window.KAVSolver?.latexToKeystrokes ? window.KAVSolver.latexToKeystrokes(hintRes.latex) : [];
@@ -3733,7 +3752,7 @@
       dropdownOptions: info?.dropdownOptions || [],
       inputCount: info?.inputCount || 1
     });
-    const cacheEntry = buildCacheEntryFromHintResult(hintRes);
+    const cacheEntry = buildCacheEntryFromHintResult(hintRes, info);
 
     // Step 3: Save rich Wrong-Question Note so user can review solution steps or write personal notes & redo!
     const savedNote = saveFailedQuestionNote({
@@ -3882,11 +3901,17 @@
       return { kind: 'dropdown', optionIndex: plan.optionIndex ?? 0, optionText: plan.optionText };
     }
     if (plan.action === 'multi_widget' && Array.isArray(plan.inputs)) {
+      const choiceContents = Array.isArray(plan.choiceIndices) && Array.isArray(info?.choices)
+        ? plan.choiceIndices.map((i) => info.choices[i]?.content || info.choices[i]?.latex || info.choices[i]?.text).filter(Boolean)
+        : plan.choiceIndex >= 0 && Array.isArray(info?.choices) && info.choices[plan.choiceIndex]
+          ? [info.choices[plan.choiceIndex].content || info.choices[plan.choiceIndex].latex || info.choices[plan.choiceIndex].text].filter(Boolean)
+          : [];
       return {
         kind: 'multi_widget',
         inputs: plan.inputs,
         choiceIndex: plan.choiceIndex ?? -1,
-        choiceIndices: Array.isArray(plan.choiceIndices) ? plan.choiceIndices : null
+        choiceIndices: Array.isArray(plan.choiceIndices) ? plan.choiceIndices : null,
+        choiceContents
       };
     }
     if (plan.action === 'input' && plan.latex) {
@@ -4164,9 +4189,15 @@
         // Layer 1: Learned Cache -> Layer 2: 100% Toán 12 Local Solver (+ Optional Gemini API)
         let plan = null;
         const hasValidHash = isValidQuestionHash(info?.questionHash);
+        const isMultiWidgetQ =
+          info?.widgetType === 'multi_widget' ||
+          ((info?.inputCount || 0) >= 2 && Array.isArray(info?.choices) && info.choices.length >= 2);
         const cached = hasValidHash ? learnedCache[info.questionHash] : null;
         if (cached && isUsableLearnedEntry(cached)) {
-          if (cached.kind === 'choice_content' && Array.isArray(info?.choices)) {
+          if (isMultiWidgetQ && cached.kind !== 'multi_widget') {
+            // Auto-purge stale/poisoned radio-only cache entries on multi-widget (inputs + radio) questions!
+            forgetLearnedAnswer(info.questionHash);
+          } else if (cached.kind === 'choice_content' && Array.isArray(info?.choices)) {
             const cIdx = info.choices.findIndex(
               (c) => c.content === cached.content || c.latex === cached.content || c.text === cached.content
             );
@@ -4204,15 +4235,30 @@
               steps: [`Bộ nhớ chuẩn: Chọn dropdown "${cached.optionText}"`]
             };
           } else if (cached.kind === 'multi_widget' && Array.isArray(cached.inputs)) {
-            plan = {
-              ok: true,
-              fromLearnedCache: true,
-              action: 'multi_widget',
-              inputs: cached.inputs,
-              choiceIndex: cached.choiceIndex ?? -1,
-              choiceIndices: Array.isArray(cached.choiceIndices) ? cached.choiceIndices : null,
-              steps: [`Bộ nhớ chuẩn: Điền [${cached.inputs.join(', ')}]`]
-            };
+            let resolvedIndices = Array.isArray(cached.choiceIndices) ? cached.choiceIndices : null;
+            let resolvedIndex = cached.choiceIndex ?? -1;
+            if (Array.isArray(cached.choiceContents) && cached.choiceContents.length > 0 && Array.isArray(info?.choices)) {
+              const matched = [];
+              for (const want of cached.choiceContents) {
+                const ci = info.choices.findIndex((c) => c.content === want || c.latex === want || c.text === want);
+                if (ci !== -1 && !matched.includes(ci)) matched.push(ci);
+              }
+              if (matched.length > 0) {
+                resolvedIndices = matched;
+                resolvedIndex = matched[0];
+              }
+            }
+            if (!isMultiWidgetQ || cached.inputs.length >= (info?.inputCount || 2)) {
+              plan = {
+                ok: true,
+                fromLearnedCache: true,
+                action: 'multi_widget',
+                inputs: cached.inputs,
+                choiceIndex: resolvedIndex,
+                choiceIndices: resolvedIndices,
+                steps: [`Bộ nhớ chuẩn: Điền [${cached.inputs.join(', ')}] + chọn kết luận`]
+              };
+            }
           } else if (cached.kind === 'input' && cached.latex) {
             const ks =
               Array.isArray(cached.keystrokes) && cached.keystrokes.length > 0

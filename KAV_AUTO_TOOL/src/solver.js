@@ -4419,16 +4419,61 @@
   // =========================================================================
 
   /**
+   * Recursively unwraps Perseus color & text wrappers like `\blue{\text{$6$}}`, `\red{\text{bìa màu đỏ}}`,
+   * `\greenD{7}`, `\textbf{...}` into clean plain text so Vietnamese prose parsers never choke on color macros!
+   */
+  function stripLatexColorAndText(str) {
+    let s = String(str || '');
+    const macroRe = /\\(?:blue|red|green|purple|pink|gold|maroon|orange|teal|gray|grey|black|white|cyan|magenta|brown|blueD|redD|greenD|purpleD|pinkD|goldD|maroonD|orangeD|tealD|grayD|textbf|textit|textrm|text|mathrm|mathbf)\s*\{/g;
+    for (let pass = 0; pass < 6; pass++) {
+      let changed = false;
+      macroRe.lastIndex = 0;
+      let out = '';
+      let lastIdx = 0;
+      let m;
+      while ((m = macroRe.exec(s)) !== null) {
+        const braceStart = m.index + m[0].length - 1;
+        let depth = 0;
+        let endIdx = -1;
+        for (let i = braceStart; i < s.length; i++) {
+          if (s[i] === '{' && s[i - 1] !== '\\') depth++;
+          else if (s[i] === '}' && s[i - 1] !== '\\') {
+            depth--;
+            if (depth === 0) { endIdx = i; break; }
+          }
+        }
+        if (endIdx !== -1) {
+          out += s.slice(lastIdx, m.index) + s.slice(braceStart + 1, endIdx);
+          lastIdx = endIdx + 1;
+          macroRe.lastIndex = lastIdx;
+          changed = true;
+        }
+      }
+      if (!changed) break;
+      out += s.slice(lastIdx);
+      s = out;
+    }
+    return s.replace(/\^\s*\{\s*\}/g, '').replace(/\$/g, '').replace(/[{}]/g, '');
+  }
+
+  /**
    * Extracts raw markdown table cell rows from both standard `| a | b |` tables AND
-   * Perseus pipeless-edge `a | b` tables, safely ignoring `|` inside `$...$` math spans
-   * and skipping both single-dash (`- | -`) and multi-dash (`--- | ---`) separator rows!
+   * Perseus pipeless-edge `a | b` tables (including leading-empty ` | Col1 | Col2` rows and
+   * trailing-pipe `- | :-: |:-: |:-: |` separators!), safely ignoring `|` inside `$...$` math spans!
    */
   function extractMarkdownTableRows(markdown, { keepSep = false } = {}) {
     if (!markdown || !markdown.includes('|')) return [];
     const splitPipeOutsideMath = (line) => {
       let s = line.trim();
-      if (s.startsWith('|')) s = s.slice(1);
-      if (s.endsWith('|')) s = s.slice(0, -1);
+      const startsPipe = s.startsWith('|');
+      const endsPipe = s.endsWith('|');
+      // CRITICAL: ONLY strip leading `|` when the line ALSO ends with `|`!
+      // A line like " | Đàn ông | Phụ nữ | Trẻ em | Tổng" has an EMPTY cell 0 before the first `|`!
+      if (startsPipe && endsPipe) {
+        s = s.slice(1, -1);
+      } else if (!startsPipe && endsPipe) {
+        s = s.slice(0, -1);
+      }
       const cells = [];
       let cur = '';
       let inMath = false;
@@ -4447,7 +4492,10 @@
       cells.push(cur.trim());
       return cells;
     };
-    const isSepCells = (cells) => cells.length >= 2 && cells.every((c) => /^:?-+:?$/.test(c));
+    const isSepCells = (cells) => {
+      const trimmed = cells.length > 2 && cells[cells.length - 1] === '' ? cells.slice(0, -1) : cells;
+      return trimmed.length >= 2 && trimmed.every((c) => /^:?-+:?$/.test(c));
+    };
     const rawLines = String(markdown).split('\n').map((l) => l.trim());
     const blocks = [];
     let curBlock = [];
@@ -4474,21 +4522,28 @@
 
   /**
    * Parse Markdown two-way contingency tables (`| ... | ... |` or `... | ...`), automatically handling
-   * tables both WITH and WITHOUT "Tổng" / "Cộng" / "Total" summary rows & columns!
+   * tables both WITH and WITHOUT "Tổng" / "TỔNG" / "Cộng" / "Total" summary rows & columns!
    */
   function parseTwoWayTable(markdown) {
     const rawRows = extractMarkdownTableRows(markdown, { keepSep: false });
     if (rawRows.length < 3) return null;
 
-    const cleanCell = (c) => c.replace(/\$/g, '').replace(/\*\*/g, '').replace(/\s+/g, ' ').trim();
-    const isTotalLabel = (lbl) => /^(?:tổng(?:\s*cộng|\s*số)?|cộng|total)$/i.test(lbl.trim());
+    const cleanCell = (c) =>
+      String(c || '')
+        .replace(/\^\s*\\text\s*\{\s*\}/g, '')
+        .replace(/\$/g, '')
+        .replace(/\*\*/g, '')
+        .replace(/[{}]/g, '')
+        .replace(/\s+/g, ' ')
+        .trim();
+    const isTotalLabel = (lbl) => /^(?:tổng(?:\s*cộng|\s*số)?|cộng|total)$/.test(lbl.trim().toLowerCase());
 
     const headerCells = rawRows[0].map(cleanCell);
 
     const colHeaders = [];
     const activeColIndices = [];
     for (let c = 1; c < headerCells.length; c++) {
-      if (!isTotalLabel(headerCells[c])) {
+      if (headerCells[c] && !isTotalLabel(headerCells[c])) {
         colHeaders.push(headerCells[c]);
         activeColIndices.push(c);
       }
@@ -4501,11 +4556,12 @@
       const rCells = rawRows[r].map(cleanCell);
       if (rCells.length < activeColIndices.length + 1) continue;
       const rLabel = rCells[0];
-      if (isTotalLabel(rLabel)) continue;
+      if (!rLabel || isTotalLabel(rLabel)) continue;
       const rowVals = [];
       let valid = true;
       for (const ci of activeColIndices) {
-        const num = Number(rCells[ci].replace(/\{,\}/g, '.').replace(',', '.'));
+        const rawN = rCells[ci].replace(/,/g, '.').replace(/\s+/g, '');
+        const num = rawN === '' ? NaN : Number(rawN);
         if (!Number.isFinite(num)) { valid = false; break; }
         rowVals.push(num);
       }
@@ -4922,8 +4978,20 @@
     return arr.length > 0 ? arr[0] : -1;
   }
 
-  function buildTwoDicePredicate(desc) {
+  function buildTwoDicePredicate(desc, sides1 = 6, sides2 = 6) {
     const d = normalizeViPhrase(desc);
+    // Named-sides die condition (e.g. "con xúc xắc sáu mặt cho mặt 5" vs "con xúc xắc bốn mặt cho mặt 3")
+    const dieSidesM = d.match(/(?:xúc xắc|súc sắc)\s+(mười hai|mười|tám|sáu|năm|bốn|\d+)\s*mặt/);
+    if (dieSidesM && sides1 !== sides2) {
+      const targetSides = viWordToSmallInt(dieSidesM[1]);
+      const sub = d.slice(dieSidesM.index + dieSidesM[0].length);
+      const mFace = sub.match(/(?:mặt|số|bằng|là)\s*(\d+)/) || sub.match(/\b(\d+)\b/);
+      const pSingle = mFace ? ((v) => v === Number(mFace[1])) : buildDiePredicate(sub);
+      if (pSingle) {
+        if (targetSides === sides1) return ([d1]) => pSingle(d1);
+        if (targetSides === sides2) return ([, d2]) => pSingle(d2);
+      }
+    }
     // Die 1 specific condition
     if (/(?:xúc xắc|con|lần)\s*(?:thứ nhất|đầu tiên|1|một)/.test(d)) {
       const sub = d.replace(/^.*?(?:thứ nhất|đầu tiên|1|một)/, '');
@@ -4982,6 +5050,26 @@
         const numVal = /^\d+$/.test(r) ? Number(r) : null;
         cards.push({ suit: s, rank: r, color, isFace, numVal });
       }
+    }
+    return cards;
+  }
+
+  /**
+   * Parses an enumerated small hand of cards like "$9$ cơ, $5$ bích, $6$ cơ, $2$ bích, $4$ cơ, $7$ cơ".
+   */
+  function parseCustomCardHand(text) {
+    const cleanTxt = String(text || '').replace(/\$/g, ' ');
+    const cards = [];
+    const cardRe = /(?:^|[\s,:;])(10|[2-9]|át|bồi|đầm|già|[AJQK])\s*(cơ|rô|bích|tép|chuồn|nhép)(?=$|[\s.,;:!?])/gi;
+    for (const m of cleanTxt.matchAll(cardRe)) {
+      const tok = m[1].toUpperCase();
+      const rank = tok === 'ÁT' ? 'A' : tok === 'BỒI' ? 'J' : tok === 'ĐẦM' ? 'Q' : tok === 'GIÀ' ? 'K' : tok;
+      const rawSuit = m[2].toLowerCase();
+      const suit = rawSuit === 'tép' || rawSuit === 'nhép' ? 'chuồn' : rawSuit;
+      const color = suit === 'cơ' || suit === 'rô' ? 'đỏ' : 'đen';
+      const isFace = ['J', 'Q', 'K'].includes(rank);
+      const numVal = /^\d+$/.test(rank) ? Number(rank) : null;
+      cards.push({ suit, rank, color, isFace, numVal });
     }
     return cards;
   }
@@ -5063,9 +5151,10 @@
     const d = normalizeViPhrase(desc);
     const targetSide = d.includes('sấp') && !d.includes('ngửa') ? 'S' : 'N';
 
-    if (/(?:thứ nhất|đầu tiên|lần đầu|đồng 1|lần 1)/.test(d)) return (o) => o[0] === targetSide;
-    if (/(?:thứ hai|lần hai|đồng 2|lần 2)/.test(d)) return (o) => o[1] === targetSide;
-    if (/(?:thứ ba|lần ba|đồng 3|lần 3)/.test(d)) return (o) => o[2] === targetSide;
+    if (/(?:thứ nhất|đầu tiên|lần đầu|lượt đầu|đồng 1|lần 1|lượt 1)/.test(d)) return (o) => o[0] === targetSide;
+    if (/(?:thứ hai|lần hai|lượt hai|đồng 2|lần 2|lượt 2)/.test(d)) return (o) => o[1] === targetSide;
+    if (/(?:thứ ba|lần ba|lượt ba|đồng 3|lần 3|lượt 3)/.test(d)) return (o) => o[2] === targetSide;
+    if (/(?:thứ tư|thứ bốn|lần bốn|lượt bốn|đồng 4|lần 4|lượt 4)/.test(d)) return (o) => o[3] === targetSide;
     if (/(?:cùng mặt|cùng kết quả|giống nhau)/.test(d)) return (o) => o.every((x) => x === o[0]);
     if (/(?:khác mặt|khác kết quả|khác nhau)/.test(d)) return (o) => new Set(o).size > 1;
     if (/(?:cả hai|cả ba|tất cả)\s*(?:đồng xu\s*)?(?:đều\s*)?(?:xuất hiện\s*)?(?:mặt\s*)?(?:ngửa|sấp)/.test(d)) {
@@ -5172,28 +5261,32 @@
    * Sub-solver 4.2: Multi-widget (3-box / 4-box + single/multi radio) & Single-question Independence (`identifying-dependent-and-independent-events`)
    */
   function solveIndependenceQuestion(rawContent, choices, slug, inputCount, table, multipleSelect = false) {
-    const clean = rawContent.replace(/\*\*/g, '');
+    const clean = stripLatexColorAndText(rawContent.replace(/\*\*/g, ''));
     const lower = clean.toLowerCase();
     const isIndepQuestion =
       slug === 'identifying-dependent-and-independent-events' ||
       lower.includes('độc lập') ||
       lower.includes('phụ thuộc') ||
-      (inputCount >= 3 && lower.includes('biến cố'));
+      (inputCount >= 3 && lower.includes('biến cố')) ||
+      (Array.isArray(choices) && choices.some((c) => /độc lập|phụ thuộc/i.test(c.content || c.text || '')));
     if (!isIndepQuestion) return null;
 
-    // Extract event A and B descriptions: supports "Gọi $A$ là biến cố ..., $B$ là biến cố ...", "Gọi $A$ là biến cố ... và $B$ là biến cố ...", AND "- $A$: ..."!
+    // Extract event A and B descriptions:
+    // Supports "Gọi A là biến cố ..., B là biến cố ...", "- A: ...", AND inline "Xác suất <descA>, P(A), bằng bao nhiêu?"!
     const evAMatch =
-      clean.match(/Gọi\s*\$?A\$?\s*là biến cố\s*([^.\n]+?)(?=(?:\s*,\s*(?:và\s+)?|\s+và\s+)\$?B\$?\s*là biến cố|[.\n]|$)/i) ||
-      clean.match(/(?:^|\n)\s*[-•*]?\s*\$?A\$?\s*[:=]\s*([^\n]+)/);
+      clean.match(/Gọi\s*A\s*là biến cố\s*([^.\n]+?)(?=(?:\s*,\s*(?:và\s+)?|\s+và\s+)B\s*là biến cố|[.\n]|$)/i) ||
+      clean.match(/(?:^|\n)\s*[-•*]?\s*A\s*[:=]\s*([^\n]+)/) ||
+      clean.match(/Xác suất\s+([^,\n?]+?)\s*,\s*P\s*\(\s*A\s*\)\s*,/i);
     const evBMatch =
-      clean.match(/\$?B\$?\s*là biến cố\s*([^.\n]+)/i) ||
-      clean.match(/(?:^|\n)\s*[-•*]?\s*\$?B\$?\s*[:=]\s*([^\n]+)/);
+      clean.match(/B\s*là biến cố\s*([^.\n]+)/i) ||
+      clean.match(/(?:^|\n)\s*[-•*]?\s*B\s*[:=]\s*([^\n]+)/) ||
+      clean.match(/Xác suất\s+([^,\n?]+?)\s*,\s*P\s*\(\s*B\s*\)\s*,/i);
 
     // Helper: parse prose inclusion-exclusion counts (N total, nA, nB, nAB "cả hai") from setup text before "Gọi A" / widgets!
     const parseProseVennCounts = () => {
       const setupEnd = Math.min(
         ...[
-          clean.search(/Gọi\s*\$?[A-Z]\$?\s*là biến cố/i),
+          clean.search(/Gọi\s*[A-Z]\s*là biến cố/i),
           clean.search(/Dựa vào thông tin/i),
           clean.search(/Xác suất/i),
           clean.search(/P\s*\(\s*[A-Z]\s*\)\s*=/),
@@ -5203,8 +5296,10 @@
       );
       const setupRaw = clean.slice(0, setupEnd);
       // Mask grade/class/year labels like "lớp 11", "khối 12", "năm 2024" so they are NEVER parsed as population counts!
-      const setupSafe = setupRaw.replace(/\b(?:lớp|khối|năm|thứ|tầng|nhóm|học kỳ)\s*\$?\d+\$?/gi, ' ');
-      const totalM = setupSafe.match(/(?:có|gồm|khảo sát|trong số|tổng cộng)\s*\$?(\d+)\$?/i);
+      const setupSafe = setupRaw.replace(/\b(?:lớp|khối|năm|thứ|tầng|nhóm|học kỳ)\s*\d+/gi, ' ');
+      const totalM =
+        setupSafe.match(/^\s*(\d+)\s*(?:học sinh|sinh viên|người|bạn|khách|thành viên|công nhân)/i) ||
+        setupSafe.match(/(?:có|gồm|khảo sát|trong số|tổng cộng)\s*(\d+)/i);
       if (!totalM) return null;
       const N = Number(totalM[1]);
       if (!Number.isFinite(N) || N < 3) return null;
@@ -5297,8 +5392,8 @@
         const sides2 = twoSeparateDiceM ? viWordToSmallInt(twoSeparateDiceM[2]) || 6 : 6;
         const space = [];
         for (let d1 = 1; d1 <= sides1; d1++) for (let d2 = 1; d2 <= sides2; d2++) space.push([d1, d2]);
-        const predA = buildTwoDicePredicate(descA);
-        const predB = buildTwoDicePredicate(descB);
+        const predA = buildTwoDicePredicate(descA, sides1, sides2);
+        const predB = buildTwoDicePredicate(descB, sides1, sides2);
         if (predA && predB) {
           const totalN = BigInt(space.length);
           const nA = space.filter(predA).length;
@@ -5345,10 +5440,12 @@
         }
       }
 
-      // A3. Fair coins (2, 3, or 4 coins)
+      // A3. Fair coins (2, 3, or 4 coins — OR 1 coin flipped 2, 3, or 4 times!)
       if (lower.includes('đồng xu')) {
-        const coinCntMatch = lower.match(/(hai|ba|bốn|\$?\d+\$?)\s*đồng xu/);
-        const numCoins = coinCntMatch ? viWordToSmallInt(coinCntMatch[1].replace(/\$/g, '')) || 2 : 2;
+        const coinCntMatch =
+          lower.match(/(hai|ba|bốn|\d+)\s*đồng xu/) ||
+          lower.match(/(?:đồng xu[^.\n]{0,40}?)(hai|ba|bốn|\d+)\s*lần/);
+        const numCoins = coinCntMatch ? viWordToSmallInt(coinCntMatch[1]) || 2 : 2;
         const space = buildCoinSampleSpace(numCoins);
         const predA = buildCoinPredicate(descA);
         const predB = buildCoinPredicate(descB);
@@ -5359,6 +5456,33 @@
           const nAB = space.filter((o) => predA(o) && predB(o)).length;
           if (nA > 0 && nB > 0) {
             return buildMultiPartResult(new Frac(BigInt(nA), total), new Frac(BigInt(nB), total), new Frac(BigInt(nAB), total), `Không gian mẫu ${space.length} kết quả đồng xu`);
+          }
+        }
+      }
+
+      // A3b. Ordered Pair Selection Without Replacement from Small Group of N People (e.g. "chọn 2 học sinh từ nhóm 4 học sinh: 3 nữ, 1 nam")!
+      if (/(?:học sinh|người|ứng viên|thành viên|nhân viên)/.test(lower) && /(?:đầu tiên|thứ nhất)/.test(descA.toLowerCase()) && /(?:thứ hai|thứ 2)/.test(descB.toLowerCase())) {
+        const grpM = lower.match(/(?:từ nhóm|trong nhóm|có|gồm)\s*(hai|ba|bốn|năm|sáu|bảy|tám|\d+)\s*(?:học sinh|người|ứng viên|thành viên|nhân viên)/);
+        const femaleM = lower.match(/(một|hai|ba|bốn|năm|sáu|\d+)\s*(?:học sinh|người|bạn)?\s*(?:trong số đó)?[^.\n]{0,50}?là nữ/);
+        const maleM = lower.match(/(một|hai|ba|bốn|năm|sáu|\d+)\s*(?:học sinh|người|bạn)?\s*(?:trong số đó)?[^.\n]{0,50}?là nam/);
+        const N = grpM ? viWordToSmallInt(grpM[1]) : null;
+        let nFemale = femaleM ? viWordToSmallInt(femaleM[1]) : null;
+        let nMale = maleM ? viWordToSmallInt(maleM[1]) : null;
+        if (N && nFemale !== null && nMale === null) nMale = N - nFemale;
+        if (N && nMale !== null && nFemale === null) nFemale = N - nMale;
+        if (N && N >= 2 && nFemale !== null && nMale !== null && nFemale >= 0 && nMale >= 0 && nFemale + nMale === N) {
+          const aFemale = descA.toLowerCase().includes('nữ');
+          const aMale = descA.toLowerCase().includes('nam') && !aFemale;
+          const bFemale = descB.toLowerCase().includes('nữ');
+          const bMale = descB.toLowerCase().includes('nam') && !bFemale;
+          if ((aFemale || aMale) && (bFemale || bMale)) {
+            const cA = aFemale ? nFemale : nMale;
+            const cB = bFemale ? nFemale : nMale;
+            const sameType = (aFemale && bFemale) || (aMale && bMale);
+            const pA = new Frac(BigInt(cA), BigInt(N));
+            const pB = new Frac(BigInt(cB), BigInt(N));
+            const pAB = new Frac(BigInt(cA * (sameType ? Math.max(0, cB - 1) : cB)), BigInt(N * (N - 1)));
+            return buildMultiPartResult(pA, pB, pAB, `Chọn thứ tự 2 từ nhóm ${N} người (${nFemale} nữ, ${nMale} nam)`);
           }
         }
       }
@@ -5460,6 +5584,47 @@
             `Kết luận: Hai biến cố ${isIndep ? 'độc lập (P(A|B)=P(A), P(B|A)=P(B), P(A∩B)=P(A)·P(B))' : 'phụ thuộc vào nhau'}`
           ]);
           if (res) return res;
+        }
+      }
+
+      // B0-books. Two-sentence 2×2 subgroup split (e.g. "Trong số những cuốn màu xanh, 3 cuốn là ... và 3 cuốn là ... . Trong số những cuốn màu đỏ, 2 cuốn là ... và 2 cuốn là ...")
+      const twoWaySplits = Array.from(
+        clean.matchAll(/Trong số\s*(?:những|các)\s+[^,.\n]+?,\s*(\d+)\s*[^.\n]+?\s+và\s+(\d+)\s*[^.\n]+/gi)
+      ).map((m) => [Number(m[1]), Number(m[2])]);
+      if (twoWaySplits.length === 2) {
+        const [a, b] = twoWaySplits[0];
+        const [c, d] = twoWaySplits[1];
+        if (a >= 0 && b >= 0 && c >= 0 && d >= 0 && a + b > 0 && c + d > 0) {
+          const isIndep = a * d === b * c;
+          const res = returnRadioIndep(isIndep, [
+            `Phân nhóm 2×2: nhóm 1 = (${a}, ${b}), nhóm 2 = (${c}, ${d}) ⇒ ${a}×${d} ${isIndep ? '=' : '≠'} ${b}×${c}`,
+            `Kết luận: Hai biến cố ${isIndep ? 'độc lập' : 'phụ thuộc vào nhau'}`
+          ]);
+          if (res) return res;
+        }
+      }
+
+      // B0-cards. Radio-only Card Deck (both custom small hand "từ 6 lá sau: 9 cơ, 5 bích, ..." AND standard 52-card deck!)
+      if (evAMatch && evBMatch && (lower.includes('lá bài') || lower.includes('lá sau') || lower.includes('52'))) {
+        const customHand = parseCustomCardHand(clean);
+        const deck = customHand.length >= 3 ? customHand : (lower.includes('52') ? buildStandard52Deck() : []);
+        if (deck.length >= 3) {
+          const predA = buildCardPredicate(evAMatch[1]);
+          const predB = buildCardPredicate(evBMatch[1]);
+          if (predA && predB) {
+            const N = deck.length;
+            const nA = deck.filter(predA).length;
+            const nB = deck.filter(predB).length;
+            const nAB = deck.filter((c) => predA(c) && predB(c)).length;
+            if (nA > 0 && nB > 0) {
+              const isIndep = nAB * N === nA * nB;
+              const res = returnRadioIndep(isIndep, [
+                `Tập bài ${N} lá: n(A)=${nA}, n(B)=${nB}, n(A∩B)=${nAB}`,
+                `Kiểm tra: ${nAB}/${N} ${isIndep ? '=' : '≠'} (${nA}/${N})·(${nB}/${N}) ⇒ ${isIndep ? 'Độc lập' : 'Phụ thuộc'}`
+              ]);
+              if (res) return res;
+            }
+          }
         }
       }
 
@@ -5761,7 +5926,7 @@
 
       const itemPairs = [];
       const countRegex =
-        /\$?(\d+)\$?\s*(?:quả bóng|viên bi|cái kẹo|viên kẹo|chiếc tất|đôi tất|quả cầu|lá thăm|bút bi|quả táo|bông hoa)\s*(?:màu\s*)?([a-zA-ZÀ-ỹ]+(?:\s+[a-zA-ZÀ-ỹ]+)?)/gi;
+        /\$?(\d+)\$?\s*(?:quả bóng|viên bi|chiếc kẹo|cái kẹo|viên kẹo|kẹo|chiếc tất|đôi tất|quả cầu|lá thăm|bút bi|chiếc bút|quả táo|quả trứng|bông hoa|chiếc bánh|tấm thẻ)\s*(?:màu\s*)?([a-zA-ZÀ-ỹ]+(?:\s+[a-zA-ZÀ-ỹ]+)?)/gi;
       const stopWords = new Set(['trong', 'và', 'hoặc', 'nếu', 'khi', 'rồi', 'tiếp', 'không', 'có', 'mà', 'lấy', 'rút', 'hoàn', 'đặt', 'lần', 'ngẫu']);
 
       for (const m of inventoryText.matchAll(countRegex)) {
@@ -5922,13 +6087,21 @@
    */
   function solveVennConditionalProbability(rawContent, graphAlts, roundDec) {
     const inlineAlts = Array.from(String(rawContent || '').matchAll(/!\[([^\]]{10,})\]\([^)]+\)/g)).map((m) => m[1]);
-    const allAlts = [...(Array.isArray(graphAlts) ? graphAlts : []), ...inlineAlts];
+    const seenAlts = new Set();
+    const allAlts = [];
+    for (const a of [...(Array.isArray(graphAlts) ? graphAlts : []), ...inlineAlts]) {
+      const k = String(a || '').trim().replace(/\s+/g, ' ').toLowerCase();
+      if (!k || seenAlts.has(k)) continue;
+      seenAlts.add(k);
+      allAlts.push(String(a).trim());
+    }
     if (allAlts.length === 0) return null;
     const alt = allAlts.join(' ').replace(/(^|\s)và(?=\s|$|[.,;])/gi, '$1and');
     if (!/venn\s+diagram/i.test(alt)) return null;
 
-    // 1. Parse circle names: "The circles represent burgers and fries." or "represent dye, haircut, and permanent"
-    const circM = alt.match(/circles?\s+represent\s+([^.]+)/i);
+    // 1. Parse circle names: "The circles represent burgers and fries." or "circles labeled Friends of the bride and Friends of the groom."
+    const circM =
+      alt.match(/circles?\s+(?:represent|representing|labeled|for)\s+([^.]+)/i);
     if (!circM) return null;
     const rawCircleNames = circM[1]
       .replace(/,?\s*with\s+each\s+overlapping.*$/i, '')
@@ -5946,40 +6119,69 @@
       return -1;
     };
 
-    // 2. Parse labeled probabilities: "Burger, 30%. Fries, 10%. Burgers and fries, 40%."
-    const afterLabel = alt.split(/labeled\s+within\s+as\s+follows\.?/i)[1] || alt;
-    const regionPart = afterLabel.split(/labeled\s+outside/i)[0] || afterLabel;
+    // 2. Parse labeled probabilities/counts: "Burger, 30%. Fries, 10%." OR "Inside X only is 25. In the overlap is 30."
+    const afterLabel = alt.split(/labeled\s+within\s+as\s+follows\.?/i)[1] || alt.slice(circM.index + circM[0].length);
+    const regionPart = afterLabel.split(/(?:labeled\s+outside|outside\s+(?:of\s+)?the\s+circles?)/i)[0] || afterLabel;
     const regions = []; // { circles: Set<idx>, val: Frac }
     for (const seg of regionPart.split(/\.\s*/)) {
-      const m = seg.trim().match(/^(.+?),\s*(\d+(?:\.\d+)?)\s*(%)?$/);
-      if (!m) continue;
-      const nameParts = m[1].split(/\s+and\s+|,\s*/i).map((s) => s.trim()).filter(Boolean);
-      const set = new Set();
-      for (const np of nameParts) {
-        const idx = canonCircle(np);
-        if (idx !== -1) set.add(idx);
+      const trimmed = seg.trim();
+      if (!trimmed) continue;
+      const m = trimmed.match(/^(.+?),\s*(\d+(?:\.\d+)?)\s*(%)?$/);
+      if (m) {
+        const nameParts = m[1].split(/\s+and\s+|,\s*/i).map((s) => s.trim()).filter(Boolean);
+        const set = new Set();
+        for (const np of nameParts) {
+          const idx = canonCircle(np);
+          if (idx !== -1) set.add(idx);
+        }
+        if (set.size > 0) {
+          let f = Frac.fromNumberString(m[2]);
+          if (m[3] === '%') f = f.div(new Frac(100n, 1n));
+          regions.push({ circles: set, val: f });
+        }
+        continue;
       }
-      if (set.size > 0) {
-        let f = Frac.fromNumberString(m[2]);
-        if (m[3] === '%') f = f.div(new Frac(100n, 1n));
-        regions.push({ circles: set, val: f });
+      // Prose region sentence fallback: "Inside Friends of the bride only is 25" / "In the overlap is 30"
+      const numM = trimmed.match(/(\d+(?:\.\d+)?)\s*(%)?(?!.*\d)/);
+      if (!numM) continue;
+      let f = Frac.fromNumberString(numM[1]);
+      if (numM[2] === '%') f = f.div(new Frac(100n, 1n));
+      const lowSeg = trimmed.toLowerCase();
+      if (rawCircleNames.length === 2 && /\b(?:overlap|both|intersection|giao)\b/.test(lowSeg)) {
+        regions.push({ circles: new Set([0, 1]), val: f });
+      } else {
+        const set = new Set();
+        for (let i = 0; i < rawCircleNames.length; i++) {
+          const stem = rawCircleNames[i].replace(/s$/, '');
+          if (stem && lowSeg.includes(stem)) set.add(i);
+        }
+        if (set.size > 0) regions.push({ circles: set, val: f });
       }
     }
     if (regions.length < 2) return null;
 
-    // 3. Extract target & condition phrases from $P(A \mid B)$
-    const pCondM = rawContent.match(/P\s*\(\s*([^|)]+?)\s*(?:\\mid|\|)\s*([^)]+?)\s*\)/);
+    // 3. Extract target & condition phrases from $P(A \mid B)$ (cleanLatex first so \left(...\right) & \text{...} normalize!)
+    const pCondM = cleanLatex(rawContent).match(/P\s*\(\s*([^|)]+?)\s*(?:\\mid|\|)\s*([^)]+?)\s*\)/);
     if (!pCondM) return null;
     const tgtPhrase = normalizeViPhrase(pCondM[1]);
     const condPhrase = normalizeViPhrase(pCondM[2]);
 
     // 4. Map Vietnamese phrase -> circle index via VI<->EN bilingual lexicon + ordered prompt list alignment!
     const biLexicon = [
+      ['sunroof', ['cửa sổ trời', 'sunroof']],
+      ['2 door', ['2 cửa', 'hai cửa', '2 doors']],
+      ['4 door', ['4 cửa', 'bốn cửa', '4 doors']],
+      ['bride', ['cô dâu', 'bride']],
+      ['groom', ['chú rể', 'groom']],
       ['burger', ['bánh mì kẹp thịt', 'burger', 'hăm bơ gơ']],
       ['frie', ['khoai tây chiên', 'khoai chiên', 'fries']],
       ['permanent', ['nhuộm vĩnh viễn', 'uốn vĩnh viễn', 'uốn', 'permanent']],
       ['haircut', ['cắt tóc', 'haircut']],
       ['dye', ['nhuộm tóc', 'nhuộm', 'dye']],
+      ['glass', ['đeo kính', 'mắt kính', 'kính', 'glasses']],
+      ['brace', ['niềng răng', 'braces']],
+      ['soccer', ['bóng đá', 'đá bóng', 'soccer']],
+      ['basketball', ['bóng rổ', 'basketball']],
       ['coffee', ['cà phê', 'coffee']],
       ['tea', ['trà', 'tea']],
       ['dog', ['chó', 'dog']],
@@ -5996,7 +6198,11 @@
       ['chocolate', ['sô cô la', 'chocolate']],
       ['vanilla', ['vani', 'vanilla']],
       ['pizza', ['pizza']],
-      ['soda', ['nước ngọt', 'soda']]
+      ['soda', ['nước ngọt', 'soda']],
+      ['spanish', ['tây ban nha', 'spanish']],
+      ['french', ['tiếng pháp', 'pháp', 'french']],
+      ['band', ['ban nhạc', 'nhạc cụ', 'band']],
+      ['choir', ['hợp xướng', 'dàn đồng ca', 'choir']]
     ];
 
     // Also try extracting explicit parenthesized Vietnamese list matching circle count: e.g. "(Nhuộm, Cắt tóc, Nhuộm vĩnh viễn)"
@@ -6386,21 +6592,48 @@
         };
       }
 
-      // 7c2. Equal-sector spinner / fair die repeated independent spins (e.g. "vòng quay được chia thành 6 phần bằng nhau ... quay hai lần ... không ảnh hưởng ... quay vào số 6, sau đó quay vào số 2")
-      if (probFracs.length === 0 && (slug === 'probability-general-multiplication' || lower.includes('vòng quay'))) {
-        const sectorsM = clean.match(/vòng quay[^.\n]*?\$?(\d+)\$?\s*phần\s*bằng\s*nhau/i);
+      // 7c2. Equal-sector spinner / wheel repeated independent spins:
+      //  - "vòng quay được chia thành 6 phần bằng nhau ... quay hai lần ... quay vào số 6, sau đó quay vào số 2" -> (1/6)^2
+      //  - "bánh xe được chia thành 24 ô bằng nhau ... có 2 ô không có thưởng ... quay hai lần ... đều không trúng ô không có thưởng" -> (22/24)^2
+      if (
+        probFracs.length === 0 &&
+        !lower.includes('diễn giải') &&
+        !lower.includes('biến cố') &&
+        (slug === 'probability-general-multiplication' || lower.includes('vòng quay') || lower.includes('bánh xe'))
+      ) {
+        const sectorsM = clean.match(/(?:vòng quay|bánh xe)[^.\n]*?\$?(\d+)\$?\s*(?:phần|ô)\s*bằng\s*nhau/i);
         const indepSpin =
           lower.includes('không ảnh hưởng') ||
           lower.includes('độc lập') ||
           lower.includes('quay hai lần') ||
           lower.includes('quay 2 lần') ||
+          lower.includes('quay bánh xe hai lần') ||
           lower.includes('quay ba lần') ||
           lower.includes('quay 3 lần');
         if (sectorsM && indepSpin) {
           const N = Number(sectorsM[1]);
           if (N >= 2 && N <= 50) {
-            const spinsM = lower.match(/quay\s*(hai|ba|bốn|\$?\d+\$?)\s*lần/);
+            const spinsM = lower.match(/quay\s*(?:bánh xe\s*|vòng quay\s*)?(hai|ba|bốn|\$?\d+\$?)\s*lần/);
             const k = spinsM ? viWordToSmallInt(spinsM[1].replace(/\$/g, '')) || 2 : 2;
+            const badSectorsM = lower.match(/có\s*\$?(\d+)\$?\s*ô\s*(?:không có thưởng|phá sản|trống|mất lượt|kí hiệu|ký hiệu)/);
+            if (badSectorsM) {
+              const M = Number(badSectorsM[1]);
+              if (M >= 1 && M < N) {
+                const wantAvoidBad = /(?:đều\s+không\s+(?:trúng|rơi)|không\s+(?:trúng|rơi\s+vào)\s+ô\s*(?:không có thưởng|phá sản|b)|không có lượt quay nào)/.test(qSentence);
+                const fav = wantAvoidBad ? N - M : M;
+                const frac = new Frac(BigInt(fav) ** BigInt(k), BigInt(N) ** BigInt(k));
+                const fmt = formatProbabilityOutput(frac, roundDec, forceDecimal || roundDec !== null);
+                return {
+                  ok: true,
+                  action: 'input',
+                  ...fmt,
+                  steps: [
+                    `Bánh xe ${N} ô (có ${M} ô đặc biệt), mỗi lượt độc lập: ${fav}/${N}`,
+                    `Xác suất ${k} lượt liên tiếp = (${fav}/${N})^${k} = ${frac.toPlainFraction()} → ${fmt.latex}`
+                  ]
+                };
+              }
+            }
             const frac = new Frac(1n, BigInt(N) ** BigInt(k));
             const fmt = formatProbabilityOutput(frac, roundDec, forceDecimal || roundDec !== null);
             return {
@@ -6417,11 +6650,18 @@
       }
 
       // 7d0. 1-D Frequency Table + Sequential Draws Without/With Replacement!
-      // Handles horizontal 2-row tables ("| Lớp | 10 | 11 | 12 |\n| Số học sinh | 7 | 18 | 5 |")
+      // Handles horizontal 2-row tables ("Lớp | $10^\text{}$ | $11^\text{}$ | $12^\text{}$\nSố học sinh | 7 | 18 | 5")
       // AND vertical 2-column tables ("| Lớp | Số học sinh |\n| 10 | 7 |\n| 11 | 18 |\n| 12 | 5 |")!
       if (probFracs.length === 0 && !table) {
+        const cleanFreqCell = (c) =>
+          String(c || '')
+            .replace(/\^\s*\\text\s*\{\s*\}/g, '')
+            .replace(/\$/g, '')
+            .replace(/\*\*/g, '')
+            .replace(/[{}]/g, '')
+            .trim();
         const dataRows = extractMarkdownTableRows(rawContent, { keepSep: false })
-          .map((cells) => cells.map((c) => c.replace(/\$/g, '').replace(/\*\*/g, '').trim()))
+          .map((cells) => cells.map(cleanFreqCell))
           .filter((cells) => cells.length >= 2);
 
         let freqItems = []; // [{ label, norm, count }]
@@ -6463,7 +6703,6 @@
           const qNorm = normalizeViPhrase(qSentence);
           const hits = [];
           for (const it of freqItems) {
-            // Prefer exact "lớp 11" fullNorm, fallback to exact word/number token match of it.norm!
             let pos = it.fullNorm && it.fullNorm.length >= 2 ? qNorm.indexOf(it.fullNorm) : -1;
             if (pos === -1 && it.norm) {
               const re = new RegExp(`(?:^|\\s)${it.norm.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?=$|\\s|[.,;?!])`);
@@ -6475,12 +6714,15 @@
           hits.sort((a, b) => a.pos - b.pos);
 
           if (N > 1 && hits.length >= 1) {
-            const noReplace =
+            const explicitNoReplace =
               lower.includes('không đặt lại') ||
               lower.includes('không hoàn lại') ||
               lower.includes('không trả lại') ||
-              lower.includes('khác nhau') ||
-              !lower.includes('đặt lại');
+              lower.includes('khác nhau');
+            const explicitWithReplace =
+              !explicitNoReplace &&
+              /(?:đặt lại|hoàn lại|trả lại|có hoàn lại|bỏ lại)/.test(lower);
+            const noReplace = explicitNoReplace || !explicitWithReplace;
             const kMatch =
               qSentence.match(/cả\s*(hai|ba|bốn|\$?\d+\$?)/) ||
               lower.match(/chọn\s*(?:ngẫu nhiên\s*)?(hai|ba|bốn|\$?\d+\$?)/);
@@ -6506,7 +6748,7 @@
               action: 'input',
               ...fmt,
               steps: [
-                `Từ bảng tần số: tổng N = ${N}, nhóm "${hits[0].item.label}" có ${hits[0].item.count} (${noReplace ? 'không hoàn lại' : 'có hoàn lại'})`,
+                `Từ bảng tần số: tổng N = ${N}, nhóm "${hits[0].item.label}" có ${hits[0].item.count} (${noReplace ? 'không hoàn lại' : 'có hoàn lại'}${isComp ? ', phần bù' : ''})`,
                 `Xác suất = ${frac.toPlainFraction()} → ${fmt.latex}`
               ]
             };
@@ -6514,12 +6756,46 @@
         }
       }
 
-      // 7d. Population N with M favorable (or \begin{array} of N items with 1 target), choose k without replacement!
-      // Handles ALL live KAV phrasings:
-      //  - "Mỗi câu hỏi có 5 phương án, trong đó có 2 phương án đúng ... đều đúng / đoán ĐÚNG lượt 1 và SAI lượt 2"
-      //  - "Trong một lớp 8 học sinh, có 3 học sinh đã làm bài tập ... chọn ngẫu nhiên 2 học sinh"
-      //  - "Có 50 công nhân ... . 6 người trong số họ thuận tay trái, những người còn lại thuận tay phải ... đều KHÔNG thuận tay trái"
-      //  - "6 lá thăm ghi 6 nguyên liệu (\begin{array}) ... không rút được Tỏi tây"
+      // 7d0b. \begin{array} (\boxed{\text{...}} OR \text{...}) \end{array} Baking / Cooking Raffle (N distinct slips drawn without replacement!)
+      if (probFracs.length === 0 && /\\begin\{array\}[\s\S]*?\\end\{array\}/.test(rawContent)) {
+        const arrM = rawContent.match(/\\begin\{array\}[\s\S]*?\\end\{array\}/);
+        const arrBody = arrM ? arrM[0] : '';
+        const boxedCount = (arrBody.match(/\\boxed\s*\{/g) || []).length;
+        const slipCount = boxedCount > 0 ? boxedCount : (arrBody.match(/\\text\s*\{[^}]+\}/g) || []).length;
+        if (slipCount >= 3) {
+          const N = slipCount;
+          const noReplace =
+            lower.includes('giữ lá thăm') ||
+            lower.includes('giữ lại lá thăm') ||
+            lower.includes('không đặt lại') ||
+            lower.includes('không hoàn lại') ||
+            lower.includes('không bỏ lại') ||
+            !lower.includes('đặt lại');
+          const isComp = /(?:đều\s+không|không\s+(?:rút|chọn|lấy|được))/.test(qSentence);
+          let frac;
+          if (isComp) {
+            frac = noReplace
+              ? new Frac(BigInt((N - 1) * (N - 2)), BigInt(N * (N - 1)))
+              : new Frac(BigInt((N - 1) * (N - 1)), BigInt(N * N));
+          } else {
+            frac = noReplace
+              ? new Frac(1n, BigInt(N * (N - 1)))
+              : new Frac(1n, BigInt(N * N));
+          }
+          const fmt = formatProbabilityOutput(frac, roundDec, forceDecimal || roundDec !== null);
+          return {
+            ok: true,
+            action: 'input',
+            ...fmt,
+            steps: [
+              `Có ${N} lá thăm phân biệt (${noReplace ? 'giữ lại / không hoàn lại' : 'đặt lại'}${isComp ? ', cả 2 đều KHÔNG rút trúng 1 lá mong muốn' : ', mỗi người rút trúng đúng 1 lá riêng'})`,
+              `Xác suất = ${frac.toPlainFraction()} → ${fmt.latex}`
+            ]
+          };
+        }
+      }
+
+      // 7d. Population N with M favorable, choose k without replacement!
       if (probFracs.length === 0) {
         const popSubSame = cleanNoImg.match(/(?:gồm|có|từ)\s*\$?(\d+)\$?\s*[^.;\n]+?(?:trong đó\s*có|có)\s*\$?(\d+)\$?/i);
         const popSubClass = cleanNoImg.match(/trong\s+(?:một\s+)?(?:lớp|nhóm|đội|phòng|hộp|túi|bộ|trường|gia đình|câu lạc bộ)\s*(?:học\s*)?(?:có\s*)?\$?(\d+)\$?\s*[^.;\n]*?,\s*(?:trong đó\s*)?có\s*\$?(\d+)\$?/i);
@@ -6530,14 +6806,6 @@
         if (matchedPop) {
           N = Number(matchedPop[1]);
           M = Number(matchedPop[2]);
-        } else {
-          // Check array/list of N distinct items (e.g. \begin{array} with 6 ingredients, target = 1 specific item!)
-          const arrM = rawContent.match(/\\begin\{array\}[\s\S]*?\\end\{array\}/);
-          const totalM = cleanNoImg.match(/(?:từ|gồm|có)\s*\$?(\d+)\$?\s*(?:lá thăm|thẻ|nguyên liệu|món|phiếu|ô|hộp|tấm thẻ|quả|viên)/i);
-          if (arrM && totalM) {
-            N = Number(totalM[1]);
-            M = 1;
-          }
         }
         if (N && M && N > 1 && M >= 1 && M < N) {
           const kMatch =
@@ -6558,7 +6826,8 @@
 
           const isComp =
             !isMixedTrueFalse &&
-            (asksRestTrait || /(?:đều\s+không|đều\s+sai|không\s+(?:rút|chọn|lấy|trúng|đúng|làm|thuận|phải|có))/.test(qSentence));
+            (asksRestTrait ||
+              /(?:đều\s+không|đều\s+sai|không\s+(?:có\s+)?(?:học sinh|bạn|người|ai|viên|lá|quả|chiếc|công nhân)?\s*nào|không\s+(?:rút|chọn|lấy|trúng|đúng|làm|thuận|phải|có))/.test(qSentence));
 
           let num = 1n, den = 1n;
           if (isMixedTrueFalse) {
@@ -6587,11 +6856,56 @@
         }
       }
 
-      // 7e. Dependent 2-stage conditional probability with optional first-stage complement (e.g. Yến trượt & Minh trúng = (1 - 2/5) * 3/8 = 9/40!)
+      // 7e. Captain Yến vs Pirate Minh Conditional Ship-Duel (ALL 4 outcomes, either fires first, works on Quiz & Unit Test too!)
+      if (/(?:thuyền trưởng|thuyển trưởng)/.test(lower) && lower.includes('cướp biển') && probFracs.length === 2) {
+        const pCaptain = probFracs[0];
+        const pPirate = probFracs[1];
+        const duelSentM = lower.match(/nếu\s+[^.\n]*?bắn\s+trước[^?]*\??/i);
+        const duelQ = duelSentM ? duelSentM[0] : qSentence;
+        const pirateFirst = /(?:cướp biển|minh)\s+bắn\s+trước/.test(duelQ);
+        const p1 = pirateFirst ? pPirate : pCaptain;
+        const p2 = pirateFirst ? pCaptain : pPirate;
+        const one = new Frac(1n, 1n);
+
+        const asksBothHit =
+          /bắn trúng tàu của nhau/.test(duelQ) ||
+          (/bắn trúng/.test(duelQ) && !/bắn trượt/.test(duelQ));
+        const asksBothMiss =
+          /bắn trượt/.test(duelQ) && !/bắn trúng/.test(duelQ);
+
+        let ansFrac;
+        let desc;
+        if (asksBothHit) {
+          ansFrac = new Frac(0n, 1n);
+          desc = 'Người bắn trước trúng thì tàu người kia bị bắn trúng nên luôn bắn trượt ⇒ P(cả hai trúng) = 0';
+        } else if (asksBothMiss) {
+          ansFrac = one.sub(p1).mul(one.sub(p2));
+          desc = `Cả hai đều bắn trượt = (1 - ${p1.toPlainFraction()}) × (1 - ${p2.toPlainFraction()})`;
+        } else {
+          const pirateMisses = /(?:cướp biển|minh)\s+(?:(?:đều|sẽ|luôn)\s+)*(?:bắn\s+trượt|không\s+bắn\s+trúng)/.test(duelQ);
+          const captainMisses = /(?:thuyền trưởng|thuyển trưởng|yến)\s+(?:(?:đều|sẽ|luôn)\s+)*(?:bắn\s+trượt|không\s+bắn\s+trúng)/.test(duelQ);
+          const firstMisses = pirateFirst ? pirateMisses : captainMisses;
+          if (firstMisses) {
+            ansFrac = one.sub(p1).mul(p2);
+            desc = `Người bắn trước trượt (${one.sub(p1).toPlainFraction()}) và người sau bắn trúng (${p2.toPlainFraction()})`;
+          } else {
+            ansFrac = p1;
+            desc = `Người bắn trước trúng (${p1.toPlainFraction()}) ⇒ người sau chắc chắn bắn trượt (1)`;
+          }
+        }
+        const fmt = formatProbabilityOutput(ansFrac, roundDec, false);
+        return {
+          ok: true,
+          action: 'input',
+          ...fmt,
+          steps: [desc, `Kết quả: ${fmt.latex}`]
+        };
+      }
+
+      // 7e2. Generic dependent 2-stage conditional probability fallback
       if (slug === 'dependent_probability' && probFracs.length === 2) {
         let p1 = probFracs[0];
         const p2 = probFracs[1];
-        // Check if condition mentions complement of stage 1 (e.g. "trúng ... Nếu ... trượt ... trượt và ... trúng")
         const stage1Comp =
           /(?:nếu|khi|biết)[^.,;\n]*(?:trượt|không trúng|thất bại|không thành công|sai)/.test(lower) &&
           /(?:trượt|không trúng|thất bại|không thành công)/.test(qSentence);
@@ -6644,18 +6958,20 @@
     const inputCount = Math.max(Number(info.inputCount) || 0, widgetInputMatches) || 1;
     const graphAlts = info.graphAlts || [];
 
-    const isRadioQuestion = widgetType === 'radio' && choices.length >= 2;
+    const isRadioQuestion = widgetType === 'radio';
     const finalizePlan = (plan) => {
       if (!plan || !plan.ok) return null;
       if (isRadioQuestion && plan.action === 'input') {
-        const matchedIdx = matchPlanToRadioChoice(plan, choices);
-        if (matchedIdx !== -1) {
-          return {
-            ...plan,
-            action: multipleSelect ? 'multi_radio' : 'radio',
-            choiceIndex: matchedIdx,
-            choiceIndices: [matchedIdx]
-          };
+        if (choices.length >= 2) {
+          const matchedIdx = matchPlanToRadioChoice(plan, choices);
+          if (matchedIdx !== -1) {
+            return {
+              ...plan,
+              action: multipleSelect ? 'multi_radio' : 'radio',
+              choiceIndex: matchedIdx,
+              choiceIndices: [matchedIdx]
+            };
+          }
         }
         // HARD INVARIANT: NEVER emit action='input' on a radio multiple-choice question!
         return null;
@@ -6711,10 +7027,12 @@
       }
       const res = solveIntegralLatex(cand, { hasPlusCOutside: info.hasPlusCOutside !== false });
       if (res.ok) {
-        if (widgetType === 'radio' && choices.length > 0) {
-          const matchedIdx = matchPlanToRadioChoice(res, choices);
-          if (matchedIdx !== -1) {
-            return { ...res, action: 'radio', choiceIndex: matchedIdx };
+        if (widgetType === 'radio') {
+          if (choices.length > 0) {
+            const matchedIdx = matchPlanToRadioChoice(res, choices);
+            if (matchedIdx !== -1) {
+              return { ...res, action: 'radio', choiceIndex: matchedIdx };
+            }
           }
           // Do NOT emit action='input' on a radio question — let universal derivative verifier run!
           continue;

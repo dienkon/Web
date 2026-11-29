@@ -1458,7 +1458,7 @@
 
     const textInputs = Array.from(
       root.querySelectorAll(
-        'input[data-testid="input-with-examples"], input.perseus-input, input[type="text"], input[type="number"], input:not([type])'
+        'input[data-testid="input-with-examples"], input.perseus-input, input[type="text"], input[type="number"], input[type="tel"], input[inputmode="decimal"], input[inputmode="numeric"], input:not([type])'
       )
     ).filter(
       (el) =>
@@ -1532,7 +1532,7 @@
     }
 
     let widgetType = 'none';
-    if (textInputs.length >= 2 && choices.length >= 2) widgetType = 'multi_widget';
+    if (textInputs.length + mqFields.length >= 1 && choices.length >= 2) widgetType = 'multi_widget';
     else if (mqEl) widgetType = 'expression';
     else if (numInput) widgetType = 'numeric';
     else if (choices.length >= 2) widgetType = 'radio';
@@ -2497,7 +2497,7 @@
     const root = findQuestionRoot();
     const textInputs = Array.from(
       root.querySelectorAll(
-        'input[data-testid="input-with-examples"], input.perseus-input, input[type="text"], input[type="number"], input:not([type])'
+        'input[data-testid="input-with-examples"], input.perseus-input, input[type="text"], input[type="number"], input[type="tel"], input[inputmode="decimal"], input[inputmode="numeric"], input:not([type])'
       )
     ).filter(
       (el) =>
@@ -2509,12 +2509,19 @@
         !/tìm kiếm|search/i.test((el.placeholder || '') + ' ' + (el.getAttribute('aria-label') || ''))
     );
 
+    let filledCount = 0;
     for (let i = 0; i < inputs.length && i < textInputs.length; i++) {
       const inp = textInputs[i];
       const val = String(inputs[i]);
       simulateHumanFocusAndClick(inp);
       commitReactInputValue(inp, val);
-      await sleep(140);
+      await sleep(120);
+      if (String(inp.value || '').trim() !== val.trim()) {
+        simulateHumanFocusAndClick(inp);
+        commitReactInputValue(inp, val);
+        await sleep(100);
+      }
+      if (String(inp.value || '').trim() === val.trim()) filledCount++;
     }
 
     if (Array.isArray(choiceIndices) && choiceIndices.length > 0) {
@@ -2524,7 +2531,12 @@
     }
 
     await sleep(120);
-    return { ok: true, checkEnabled: isButtonEnabled(findCheckAnswerButton()) };
+    return {
+      ok: true,
+      filledCount,
+      expectedInputs: inputs.length,
+      checkEnabled: isButtonEnabled(findCheckAnswerButton())
+    };
   }
 
   function isStepCounterString(s) {
