@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>KAV Pro v7.3</title>
+  <title>KAV Pro v7.4</title>
   <link rel="stylesheet" href="popup.css" />
 </head>
 <body>
@@ -13,16 +13,16 @@
         <span class="logo-badge">∫</span>
         <div>
           <div class="title-line">
-            <h1>KAV Pro v7.3</h1>
+            <h1>KAV Pro v7.4</h1>
             <span class="kav-pct-pill" id="hdr-kav-pct">KAV 0%</span>
           </div>
-          <p>Toán 12 100% (0 Gợi ý) • Auto Login • 5–15s • Key 15k</p>
+          <p>Đa Luồng Song Song • Chỉnh Size HUD • Key Tĩnh 0-Read</p>
         </div>
       </div>
       <span class="state-pill" id="state-pill">TẠM DỪNG</span>
     </header>
 
-    <!-- FIRESTORE 1-KEY-1-DEVICE LICENSE BAR -->
+    <!-- STATIC 0-READ & 1-READ LICENSE BAR -->
     <div class="lic-bar locked" id="lic-bar">
       <div class="lic-dev-row">
         <span>📱 Máy: <b id="lic-device-id">Đang tạo...</b></span>
@@ -30,11 +30,11 @@
       </div>
       <div id="lic-gate-controls" style="display:flex; flex-direction:column; gap:5px;">
         <div class="inline-row">
-          <input type="text" id="lic-key-input" placeholder="Nhập Key KAVP-XXXX-XXXX-XXXX..." autocomplete="off" style="text-transform:uppercase; font-family:ui-monospace,Consolas,monospace; font-weight:700;" />
+          <input type="text" id="lic-key-input" placeholder="Nhập Key KAVS-... hoặc KAVP-..." autocomplete="off" style="text-transform:uppercase; font-family:ui-monospace,Consolas,monospace; font-weight:700;" />
           <button type="button" class="primary-btn" id="lic-activate-btn" style="flex:0 0 auto; padding:6px 10px;">🔓 Kích hoạt</button>
         </div>
-        <button type="button" class="buy-key-btn" id="lic-buy-btn">🛒 Mua Key KAV Pro (15.000đ) tại DkTEST →</button>
-        <div class="sub-line" id="lic-msg">Mỗi thiết bị dùng 1 Key riêng liên kết Firestore DkTEST (15.000đ).</div>
+        <button type="button" class="buy-key-btn" id="lic-buy-btn">🛒 Mua Key KAV Pro (15.000đ • Tự điền mã máy) →</button>
+        <div class="sub-line" id="lic-msg">Key Tĩnh (KAVS) kích hoạt 0-Read tức thì • Key (KAVP) chỉ đọc 1 lần duy nhất.</div>
       </div>
       <div id="lic-active-controls" style="display:none; justify-content:space-between; align-items:center; gap:6px;">
         <span class="sub-line" id="lic-active-info" style="color:#6ee7b7; font-weight:700;">✅ Đã kích hoạt</span>
@@ -46,9 +46,10 @@
     </div>
 
     <nav class="tabs-bar" id="popup-tabs">
-      <button type="button" class="tab-btn active" data-tab="ctrl">▶ Điều khiển</button>
+      <button type="button" class="tab-btn active" data-tab="ctrl">▶ Chạy</button>
+      <button type="button" class="tab-btn" data-tab="parallel" id="tab-parallel-btn">⚡ Song song</button>
       <button type="button" class="tab-btn" data-tab="stats">📊 Thống kê</button>
-      <button type="button" class="tab-btn" data-tab="ai">🤖 AI & Cài đặt</button>
+      <button type="button" class="tab-btn" data-tab="ai">🤖 Cài đặt</button>
     </nav>
 
     <!-- TAB 1: CONTROL -->
@@ -179,6 +180,88 @@
       </div>
     </section>
 
+    <!-- TAB 1B: PARALLEL MULTI-THREAD ENGINE -->
+    <section class="tab-pane" id="pane-parallel">
+      <div class="card">
+        <div class="card-head">
+          <span>⚡ Chạy Song Song Đa Luồng (Bài tập + Video)</span>
+          <span class="mini-pill ai" id="pop-par-badge">Chưa chạy</span>
+        </div>
+        <div class="sub-line">
+          Chạy nhiều tab song song không trùng bài. Tự đảo từng tab Video hiện lên màn ảnh định kỳ để Khan Academy tính đủ 100%!
+        </div>
+
+        <div class="field">
+          <label for="pop-par-mode">Chế độ Song Song</label>
+          <select id="pop-par-mode">
+            <option value="parallel_hybrid">🚀 Hỗn hợp (Bài tập + Video cùng lúc)</option>
+            <option value="parallel_exercises">🧮 Chỉ Bài tập song song (Toán 12)</option>
+            <option value="parallel_videos">🎬 Chỉ Video song song (+ Tự đảo tab hiện)</option>
+          </select>
+        </div>
+
+        <div class="two-cols">
+          <div class="field">
+            <label for="pop-par-ex-n">Số tab Bài tập (1–6)</label>
+            <input type="number" id="pop-par-ex-n" min="1" max="6" value="2" />
+          </div>
+          <div class="field">
+            <label for="pop-par-vid-n">Số tab Video (1–6)</label>
+            <input type="number" id="pop-par-vid-n" min="1" max="6" value="2" />
+          </div>
+        </div>
+
+        <div class="two-cols">
+          <div class="field">
+            <label for="pop-par-ex-scope">Nguồn Bài tập</label>
+            <select id="pop-par-ex-scope">
+              <option value="mastery_full_toan12">👑 Full Toán 12</option>
+              <option value="full_toan12">🧮 25 Bài tập T12</option>
+              <option value="articles_toan12">📖 11 Ôn tập T12</option>
+              <option value="chapter_1">📗 Chương 1</option>
+              <option value="chapter_3">📘 Chương 3</option>
+              <option value="chapter_4">📙 Chương 4</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="pop-par-vid-scope">Nguồn Video</label>
+            <select id="pop-par-vid-scope">
+              <option value="videos_lop_12">📘 Video T12 (46)</option>
+              <option value="videos_lop_11">📗 Video L11 (179)</option>
+              <option value="videos_lop_10">📙 Video L10 (158)</option>
+              <option value="videos_all_6_12">🌟 Video L6–12 (770)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="inline-row" style="justify-content:space-between;">
+          <label class="checkbox-row" style="flex:1;">
+            <input type="checkbox" id="pop-par-autofocus" checked />
+            <span>👁️ Tự đảo tab Video hiện lên mỗi</span>
+          </label>
+          <input type="number" id="pop-par-rotate-sec" min="4" max="25" value="8" style="width:46px; text-align:center;" />
+          <span class="sub-line">s</span>
+        </div>
+
+        <div class="actions-row">
+          <button type="button" id="pop-par-start-btn" class="primary-btn">🚀 Bắt đầu Song Song</button>
+          <button type="button" id="pop-par-stop-btn" class="secondary-btn">⏹ Dừng</button>
+          <button type="button" id="pop-par-close-btn" class="secondary-btn" title="Đóng toàn bộ tab luồng">🧹</button>
+        </div>
+        <div class="ai-status" id="pop-par-status">Sẵn sàng mở đa tab song song (tự bỏ qua bài/video đã 100%).</div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <span>📋 Luồng đang hoạt động</span>
+          <strong class="accent" id="pop-par-progress" style="font-size:11px;">0/0 xong</strong>
+        </div>
+        <div id="pop-par-workers" style="display:flex; flex-direction:column; gap:5px; max-height:170px; overflow-y:auto;">
+          <div class="sub-line" style="text-align:center; padding:6px;">Chưa có luồng nào đang chạy.</div>
+        </div>
+      </div>
+    </section>
+
     <!-- TAB 2: AUTO-SAVED STATS -->
     <section class="tab-pane" id="pane-stats">
       <div class="card">
@@ -228,6 +311,23 @@
 
     <!-- TAB 3: GEMINI AI & SETTINGS -->
     <section class="tab-pane" id="pane-ai">
+      <div class="card">
+        <div class="card-head">
+          <span>📐 Kích thước HUD nổi trên trang KAV</span>
+          <span class="mini-pill" id="pop-size-lbl">100% • 405px</span>
+        </div>
+        <div class="presets-row" id="pop-size-presets">
+          <button type="button" class="preset-btn" data-scale="0.85">S (85%)</button>
+          <button type="button" class="preset-btn active" data-scale="1">M (100%)</button>
+          <button type="button" class="preset-btn" data-scale="1.15">L (115%)</button>
+          <button type="button" class="preset-btn" data-scale="1.3">XL (130%)</button>
+        </div>
+        <div class="field">
+          <label for="pop-width-slider">Chiều rộng khung HUD (320px – 720px)</label>
+          <input type="range" id="pop-width-slider" min="320" max="720" step="10" value="405" style="width:100%; accent-color:#38bdf8;" />
+        </div>
+      </div>
+
       <div class="card">
         <div class="card-head">
           <span>🤖 Gemini API (Người dùng tự gắn)</span>
@@ -314,6 +414,7 @@
   </div>
 
   <script src="src/license_guard.js"></script>
+  <script src="src/video_curriculum.js"></script>
   <script src="src/curriculum.js"></script>
   <script src="src/gemini_solver.js"></script>
   <script src="popup.js"></script>

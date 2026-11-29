@@ -26,6 +26,7 @@ export async function fetchKavKeyCatalogApi(): Promise<KavKeyCatalogInfo> {
 
 export async function purchaseKavKeysApi(payload: {
   quantity: number;
+  deviceId?: string;
   note?: string;
   voucherCode?: string;
   idempotencyKey?: string;
@@ -39,6 +40,7 @@ export async function adminFetchKavKeysApi(): Promise<KavKeyAdminSummary> {
 
 export async function adminGenerateKavKeysApi(payload: {
   count: number;
+  deviceId?: string;
   note?: string;
   ownerEmail?: string;
   ownerName?: string;

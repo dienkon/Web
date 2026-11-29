@@ -7,12 +7,12 @@
   'use strict';
 
   const ALPHABET = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ';
+  const STATIC_KEY_PEPPER = 'KAV_STATIC_2026_DKTEST_1KEY_1DEV_V74_9F3A';
   const STORAGE_LICENSE_KEY = 'kavPro_firestoreLicense_v73';
   const STORAGE_DEVICE_ID_KEY = 'kavPro_deviceId_v73';
   const STORAGE_API_BASE_KEY = 'kavPro_dktestApiBase_v73';
   const DEFAULT_DKTEST_ORIGIN = 'https://dk-test-v3.vercel.app';
   const BUY_KEY_PATH = '/student/kav-keys';
-  const REVERIFY_INTERVAL_MS = 10 * 60 * 1000; // Re-verify live with Firestore every 10 minutes
 
   function kavMixHash64Hex(inputStr) {
     let h1 = 0x811c9dc5;
@@ -33,7 +33,7 @@
     return (h1 >>> 0).toString(16).padStart(8, '0') + (h2 >>> 0).toString(16).padStart(8, '0');
   }
 
-  function hexToDeviceCode(hex) {
+  function hexToBase32Pairs(hex) {
     let v1 = parseInt(hex.slice(0, 8), 16) >>> 0;
     let v2 = parseInt(hex.slice(8, 16), 16) >>> 0;
     let s1 = '';
@@ -44,7 +44,31 @@
       s2 += ALPHABET[v2 & 31];
       v2 >>>= 5;
     }
-    return 'KAVD-' + s1 + '-' + s2;
+    return s1 + '-' + s2;
+  }
+
+  function hexToDeviceCode(hex) {
+    return 'KAVD-' + hexToBase32Pairs(hex);
+  }
+
+  function computeStaticDeviceMac(p1, p2, normalizedDeviceId) {
+    const sig1 = kavMixHash64Hex(STATIC_KEY_PEPPER + '|KAVS|' + p1 + '-' + p2 + '|' + normalizedDeviceId);
+    const sig2 = kavMixHash64Hex(sig1 + '|' + normalizedDeviceId + '|' + p2 + p1 + '|' + STATIC_KEY_PEPPER);
+    return hexToBase32Pairs(sig2);
+  }
+
+  function isStaticDeviceKeyFormat(key) {
+    return /^KAVS-[23456789ABCDEFGHJKLMNPQRSTUVWXYZ]{4}-[23456789ABCDEFGHJKLMNPQRSTUVWXYZ]{4}-[23456789ABCDEFGHJKLMNPQRSTUVWXYZ]{4}-[23456789ABCDEFGHJKLMNPQRSTUVWXYZ]{4}$/.test(
+      key
+    );
+  }
+
+  function verifyStaticDeviceKey(rawKey, rawDeviceId) {
+    const key = normalizeKeyCode(rawKey);
+    const dev = String(rawDeviceId || '').trim().toUpperCase();
+    if (!isStaticDeviceKeyFormat(key) || !/^KAVD-[A-Z0-9]{4}-[A-Z0-9]{4}$/.test(dev)) return false;
+    const parts = key.split('-');
+    return parts[3] + '-' + parts[4] === computeStaticDeviceMac(parts[1], parts[2], dev);
   }
 
   function readCookie(name) {
@@ -117,8 +141,12 @@
     return DEFAULT_DKTEST_ORIGIN;
   }
 
-  function getBuyKeyUrl() {
-    return getApiBase() + BUY_KEY_PATH;
+  function getBuyKeyUrl(deviceIdOpt) {
+    const base = getApiBase() + BUY_KEY_PATH;
+    const dev = String(deviceIdOpt || cachedDeviceId || '').trim();
+    return dev && /^KAVD-[A-Z0-9]{4}-[A-Z0-9]{4}$/.test(dev)
+      ? base + '?deviceId=' + encodeURIComponent(dev)
+      : base;
   }
 
   let cachedDeviceId = '';
@@ -179,9 +207,26 @@
       .trim()
       .toUpperCase()
       .replace(/[^A-Z0-9-]/g, '');
+    // Static zero-read offline device-bound key: KAVS-XXXX-XXXX-XXXX-XXXX
+    const staticMatch = cleaned.match(/^(KAVS-[A-Z0-9]{4}-[A-Z0-9]{4}-[A-Z0-9]{4}-[A-Z0-9]{4})$/);
+    if (staticMatch) return staticMatch[1];
+    const alnum = cleaned.replace(/-/g, '');
+    if (/^KAVS[A-Z0-9]{16}$/.test(alnum)) {
+      return (
+        alnum.slice(0, 4) +
+        '-' +
+        alnum.slice(4, 8) +
+        '-' +
+        alnum.slice(8, 12) +
+        '-' +
+        alnum.slice(12, 16) +
+        '-' +
+        alnum.slice(16, 20)
+      );
+    }
+    // Standard 1-read online key: KAVP-XXXX-XXXX-XXXX
     const prefixed = cleaned.match(/^(KAV[PV]-[A-Z0-9]{4}-[A-Z0-9]{4}-[A-Z0-9]{4})(?:-[A-Z0-9]{6})?$/);
     if (prefixed) return prefixed[1];
-    const alnum = cleaned.replace(/-/g, '');
     if (/^KAV[PV][A-Z0-9]{12}$/.test(alnum)) {
       return alnum.slice(0, 4) + '-' + alnum.slice(4, 8) + '-' + alnum.slice(8, 12) + '-' + alnum.slice(12, 16);
     }
@@ -189,6 +234,7 @@
   }
 
   function isValidKeyFormat(key) {
+    if (isStaticDeviceKeyFormat(key)) return true;
     return /^KAV[PV]-[23456789ABCDEFGHJKLMNPQRSTUVWXYZ]{4}-[23456789ABCDEFGHJKLMNPQRSTUVWXYZ]{4}-[23456789ABCDEFGHJKLMNPQRSTUVWXYZ]{4}$/.test(
       key
     );
@@ -313,7 +359,11 @@
   }
 
   /**
-   * Activates a key directly against DkTEST Firestore API (atomic 1-Key = 1-Device bind).
+   * Activates a key:
+   *  - KAVS-XXXX-XXXX-XXXX-XXXX: 100% STATIC OFFLINE VERIFICATION (0 Firestore reads, 0 network calls!)
+   *    Mathematically bound to exact Device ID (KAVD-XXXX-XXXX).
+   *  - KAVP-XXXX-XXXX-XXXX: Strictly ONE Firestore read + bind on first activation, then saved permanently
+   *    on device storage (0 repeat reads on future page loads!).
    */
   async function activateWithKey(rawInputKey) {
     const deviceId = await getOrCreateDeviceId();
@@ -322,10 +372,52 @@
       return {
         ok: false,
         deviceId,
-        reason: '❌ Định dạng Key không đúng! Nhập đúng dạng KAVP-XXXX-XXXX-XXXX mua tại DkTEST (15.000đ).'
+        reason: '❌ Định dạng Key không đúng! Nhập Key Tĩnh (KAVS-...) hoặc Key Linh hoạt (KAVP-...) mua tại DkTEST (15.000đ).'
       };
     }
 
+    // FAST PATH 1: Static Offline Device-Bound Key (0 Firestore Reads EVER!)
+    if (isStaticDeviceKeyFormat(key)) {
+      if (!verifyStaticDeviceKey(key, deviceId)) {
+        return {
+          ok: false,
+          deviceId,
+          code: 'device_mismatch',
+          reason:
+            '❌ Key Tĩnh ' +
+            maskKey(key) +
+            ' không khớp với Mã thiết bị ' +
+            deviceId +
+            '! Mỗi thiết bị cần đúng Key sinh cho mã máy của mình.'
+        };
+      }
+      const now = Date.now();
+      const record = {
+        key,
+        keyMode: 'static_device',
+        maskedKey: maskKey(key),
+        deviceId,
+        hwDigest: computeCurrentHwDigest(),
+        leaseToken: 'STATIC_' + kavMixHash64Hex(key + '|' + deviceId),
+        ownerName: 'Key Tĩnh 0-Read (DkTEST)',
+        boundAt: new Date(now).toISOString(),
+        activatedAt: now,
+        lastVerifiedAt: now
+      };
+      await saveLicenseRecord(record);
+      return {
+        ok: true,
+        activated: true,
+        keyMode: 'static_device',
+        key,
+        maskedKey: record.maskedKey,
+        deviceId,
+        ownerName: record.ownerName,
+        boundAt: record.boundAt
+      };
+    }
+
+    // PATH 2: Standard Online Key (KAVP) — calls Firestore ONCE at activation and stores locally forever!
     const res = await postDkTestJson('/api/kav-keys/activate', {
       key,
       deviceId,
@@ -340,7 +432,7 @@
       return {
         ok: false,
         deviceId,
-        reason: '❌ Không kết nối được tới máy chủ Firestore DkTEST. Vui lòng kiểm tra mạng Internet và thử lại!'
+        reason: '❌ Không kết nối được tới máy chủ DkTEST. Vui lòng kiểm tra mạng Internet (hoặc dùng Key Tĩnh KAVS kích hoạt 0-Read)!'
       };
     }
 
@@ -355,6 +447,7 @@
     const now = Date.now();
     const record = {
       key,
+      keyMode: 'online_once',
       maskedKey: maskKey(key),
       deviceId,
       hwDigest: computeCurrentHwDigest(),
@@ -369,6 +462,7 @@
     return {
       ok: true,
       activated: true,
+      keyMode: 'online_once',
       key,
       maskedKey: record.maskedKey,
       deviceId,
@@ -378,8 +472,10 @@
   }
 
   /**
-   * Verifies current device's saved license against hardware digest AND live DkTEST Firestore API.
-   * Rejects immediately if storage was copied to another device OR key was revoked/rebound in Firestore!
+   * Verifies current device's saved license 100% LOCALLY by default (ZERO Firestore read spam!).
+   * - KAVS keys: re-verifies cryptographic static MAC + hwDigest locally (0 network calls ever!).
+   * - KAVP keys: verifies saved deviceId + hwDigest + leaseToken locally (0 Firestore reads on startup/running;
+   *   only queries server when explicitly requested via `forceOnline: true`, e.g., manual button click).
    */
   async function checkSavedLicense({ forceOnline = false } = {}) {
     const deviceId = await getOrCreateDeviceId();
@@ -409,10 +505,32 @@
       };
     }
 
-    const needsOnlineCheck =
-      forceOnline || !rec.lastVerifiedAt || Date.now() - Number(rec.lastVerifiedAt) >= REVERIFY_INTERVAL_MS;
+    // Static Key: mathematically verify locally (ZERO Firestore reads even when forceOnline is true!)
+    if (isStaticDeviceKeyFormat(rec.key)) {
+      if (!verifyStaticDeviceKey(rec.key, deviceId)) {
+        await clearSavedLicense();
+        return {
+          ok: false,
+          activated: false,
+          deviceId,
+          reason: '❌ Key Tĩnh không khớp với thiết bị hiện tại!'
+        };
+      }
+      return {
+        ok: true,
+        activated: true,
+        keyMode: 'static_device',
+        deviceId,
+        key: rec.key,
+        maskedKey: rec.maskedKey || maskKey(rec.key),
+        ownerName: rec.ownerName || 'Key Tĩnh 0-Read (DkTEST)',
+        boundAt: rec.boundAt || ''
+      };
+    }
 
-    if (needsOnlineCheck) {
+    // Online 1-Read Key: ONLY hit Firestore if caller explicitly passed forceOnline: true!
+    // Never auto-polls or spams Firestore reads on page reload / background loop!
+    if (forceOnline) {
       const res = await postDkTestJson('/api/kav-keys/verify', {
         key: rec.key,
         deviceId
@@ -442,6 +560,7 @@
     return {
       ok: true,
       activated: true,
+      keyMode: rec.keyMode || 'online_once',
       deviceId,
       key: rec.key,
       maskedKey: rec.maskedKey || maskKey(rec.key),
@@ -457,6 +576,9 @@
     clearSavedLicense,
     normalizeKeyCode,
     isValidKeyFormat,
+    isStaticDeviceKeyFormat,
+    verifyStaticDeviceKey,
+    computeStaticDeviceMac,
     getApiBase,
     getBuyKeyUrl,
     STORAGE_LICENSE_KEY,

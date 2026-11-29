@@ -17,6 +17,7 @@ const solver = require('../src/solver.js');
 const bridgeSrc = fs.readFileSync(path.join(__dirname, '..', 'src', 'page_bridge.js'), 'utf8');
 const contentSrc = fs.readFileSync(path.join(__dirname, '..', 'src', 'content.js'), 'utf8');
 const licenseGuardSrc = fs.readFileSync(path.join(__dirname, '..', 'src', 'license_guard.js'), 'utf8');
+const backgroundSrc = fs.readFileSync(path.join(__dirname, '..', 'background.js'), 'utf8');
 
 let passed = 0;
 let failed = 0;
@@ -1686,9 +1687,9 @@ async function testStrictZeroHintDefaultAndZeroToOneSecTimingV72() {
   await new Promise((r) => setTimeout(r, 50));
 
   const st = cWin.KAVController.getState();
-  assert.strictEqual(st.stateVersion, 11, 'State schema must migrate to v11 (v7.3)');
-  assert.strictEqual(st.minThinkSec, 5, 'Default minThinkSec MUST be 5 (v7.3)');
-  assert.strictEqual(st.maxThinkSec, 15, 'Default maxThinkSec MUST be 15 (v7.3)');
+  assert.strictEqual(st.stateVersion, 12, 'State schema must migrate to v12 (v7.4)');
+  assert.strictEqual(st.minThinkSec, 5, 'Default minThinkSec MUST be 5 (v7.3+)');
+  assert.strictEqual(st.maxThinkSec, 15, 'Default maxThinkSec MUST be 15 (v7.3+)');
   assert.strictEqual(st.neverUseHints, true, 'Default neverUseHints MUST be true');
   assert.strictEqual(st.autoHintSkipAfter5Fails, false, 'Default autoHintSkipAfter5Fails MUST be false (0 hints!)');
 
@@ -1797,7 +1798,10 @@ async function testFirestoreOneKeyOneDeviceLicenseGuardV73() {
   const initA = await devA.guard.checkSavedLicense({ forceOnline: true });
   assert.strictEqual(initA.activated, false, 'Fresh device A must be locked');
   assert.ok(/^KAVD-[A-Z0-9]{4}-[A-Z0-9]{4}$/.test(initA.deviceId), `Device ID must match KAVD-XXXX-XXXX, got ${initA.deviceId}`);
-  assert.strictEqual(devA.guard.getBuyKeyUrl(), 'https://dk-test-v3.vercel.app/student/kav-keys');
+  assert.strictEqual(
+    devA.guard.getBuyKeyUrl(),
+    `https://dk-test-v3.vercel.app/student/kav-keys?deviceId=${encodeURIComponent(initA.deviceId)}`
+  );
 
   // 2. Device A activates key -> SUCCEEDS & binds in Firestore
   const actA = await devA.guard.activateWithKey('KAVP-ABCD-2345-6789');
@@ -1976,8 +1980,267 @@ async function testAutoLoginAndLogoutBridgeV73() {
   assert.ok(submitBtn.clickCount >= 1, 'Submit "Đăng nhập" button must be clicked');
 }
 
+// =========================================================================
+// 14. v7.4 Static 0-Read Key (KAVS) & Zero Repeat-Read Spam Test
+// =========================================================================
+async function testStaticZeroReadKeyAndZeroReadSpamV74() {
+  let fetchCalls = 0;
+  function makeGuard(androidId) {
+    const ls = {};
+    const win = {
+      KAVNativeAndroid: { getHardwareDeviceId: () => androidId },
+      navigator: { platform: 'Win32', hardwareConcurrency: 8, maxTouchPoints: 0, userAgent: 'Chrome/136' },
+      screen: { width: 1920, height: 1080 },
+      devicePixelRatio: 1,
+      localStorage: {
+        getItem: (k) => (k in ls ? ls[k] : null),
+        setItem: (k, v) => { ls[k] = String(v); },
+        removeItem: (k) => { delete ls[k]; }
+      },
+      document: { cookie: '', createElement: () => ({ getContext: () => null }) },
+      fetch: async (url) => {
+        fetchCalls++;
+        if (String(url).endsWith('/api/kav-keys/activate')) {
+          return { ok: true, status: 200, json: async () => ({ ok: true, leaseToken: 'lease_once', ownerName: 'Buyer', boundAt: '2026-11-29T00:00:00Z' }) };
+        }
+        return { ok: false, status: 500, json: async () => ({}) };
+      },
+      Intl, Date, Math, JSON, Promise, RegExp, console
+    };
+    win.window = win;
+    win.globalThis = win;
+    const ctx = vm.createContext(win);
+    vm.runInContext(licenseGuardSrc, ctx, { filename: 'license_guard.js' });
+    return win.KAVLicenseGuard;
+  }
+
+  const gA = makeGuard('pc_static_device_A');
+  const gB = makeGuard('pc_static_device_B');
+  const devA = await gA.getOrCreateDeviceId();
+  const devB = await gB.getOrCreateDeviceId();
+  assert.notStrictEqual(devA, devB);
+
+  // Compute exact Static Device-Bound KAVS key (identical to DkTest server computeStaticDeviceMac!)
+  const mac = gA.computeStaticDeviceMac('7H4K', '9M2P', devA);
+  const staticKeyA = `KAVS-7H4K-9M2P-${mac}`;
+
+  // 1. Activate KAVS on Device A -> MUST succeed with ZERO network calls (0 Firestore reads)!
+  const actA = await gA.activateWithKey(staticKeyA);
+  assert.strictEqual(actA.ok, true, 'Static key MUST unlock matching device A');
+  assert.strictEqual(actA.keyMode, 'static_device');
+  assert.strictEqual(fetchCalls, 0, 'Static KAVS activation MUST make 0 Firestore/network calls!');
+
+  // 2. Subsequent checks (even with forceOnline: true) -> STILL 0 network calls!
+  const chkA = await gA.checkSavedLicense({ forceOnline: true });
+  assert.strictEqual(chkA.activated, true);
+  assert.strictEqual(fetchCalls, 0, 'Static KAVS re-check MUST make 0 Firestore/network calls!');
+
+  // 3. Same KAVS key on Device B -> REJECTED immediately with 0 network calls!
+  const actB = await gB.activateWithKey(staticKeyA);
+  assert.strictEqual(actB.ok, false, 'Device B MUST be rejected for Device A static key');
+  assert.strictEqual(actB.code, 'device_mismatch');
+  assert.strictEqual(fetchCalls, 0, 'Static KAVS rejection MUST make 0 Firestore/network calls!');
+
+  // 4. Online KAVP key on Device B -> strictly 1 call at activation, then 0 calls on 5 subsequent checks!
+  const actOnline = await gB.activateWithKey('KAVP-ABCD-2345-6789');
+  assert.strictEqual(actOnline.ok, true);
+  assert.strictEqual(fetchCalls, 1, 'KAVP key must hit server strictly ONCE on activation');
+  for (let i = 0; i < 5; i++) {
+    const chk = await gB.checkSavedLicense({ forceOnline: false });
+    assert.strictEqual(chk.activated, true);
+  }
+  assert.strictEqual(fetchCalls, 1, 'KAVP saved checks MUST NOT spam Firestore reads!');
+}
+
+// =========================================================================
+// 15. v7.4 PC Touchscreen Laptop UI Size Fix + Custom uiScale / panelWidth
+// =========================================================================
+async function testPcTouchscreenNoMobileZoomAndResizableV74() {
+  const storage = {};
+  const body = new MockEl('body');
+  const head = new MockEl('head');
+  const doc = {
+    body, head, documentElement: body, scrollingElement: body, title: 'Toán 12', visibilityState: 'visible',
+    querySelector: (s) => head.querySelector(s) || body.querySelector(s),
+    querySelectorAll: (s) => body.querySelectorAll(s),
+    getElementById: (id) => body.querySelector(`#${id}`),
+    createElement: (t) => new MockEl(t),
+    addEventListener: () => {},
+    dispatchEvent: () => {}
+  };
+  const cWin = {
+    document: doc,
+    location: { origin: 'https://vi.khanacademy.org', pathname: '/profile/me/', href: 'https://vi.khanacademy.org/profile/me/', assign: () => {} },
+    // Simulate Windows 11 touchscreen laptop (Dell XPS 1920x1080, maxTouchPoints=10!)
+    navigator: {
+      userAgent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/136.0.0.0 Safari/537.36',
+      maxTouchPoints: 10
+    },
+    screen: { width: 1920, height: 1080 },
+    innerWidth: 1920,
+    innerHeight: 1000,
+    KAVCurriculum: curriculum,
+    KAVGeminiSolver: geminiSolver,
+    KAVSolver: solver,
+    chrome: {
+      storage: {
+        local: { get: (k, cb) => cb(storage), set: (o, cb) => { Object.assign(storage, o); if (cb) cb(); }, remove: () => {} },
+        onChanged: { addListener: () => {} }
+      },
+      runtime: { onMessage: { addListener: () => {} } }
+    },
+    localStorage: { getItem: () => null, setItem: () => {}, removeItem: () => {} },
+    getComputedStyle: () => ({ display: 'block', visibility: 'visible', opacity: '1', pointerEvents: 'auto', cursor: 'pointer' }),
+    addEventListener: () => {},
+    postMessage: () => {},
+    dispatchEvent: () => {},
+    Event: class Event { constructor(t) { this.type = t; } },
+    MouseEvent: class MouseEvent { constructor(t) { this.type = t; } },
+    PointerEvent: class PointerEvent { constructor(t) { this.type = t; } },
+    setTimeout: (fn, ms) => setTimeout(fn, ms >= 7000 ? ms : Math.min(ms || 0, 8)),
+    clearTimeout,
+    setInterval: () => 1,
+    clearInterval: () => {},
+    structuredClone,
+    Date, Math, JSON, Map, Set, Promise, console
+  };
+  cWin.window = cWin;
+  cWin.globalThis = cWin;
+  const ctx = vm.createContext(cWin);
+  vm.runInContext(contentSrc, ctx, { filename: 'content.js' });
+  await new Promise((r) => setTimeout(r, 60));
+
+  const overlayEl = doc.getElementById('kav-auto-overlay');
+  assert.ok(overlayEl, 'Overlay must render');
+  assert.strictEqual(
+    overlayEl.classList.contains('kav-mobile-desktop'),
+    false,
+    'Windows 11 touchscreen laptop MUST NEVER receive .kav-mobile-desktop zoom!'
+  );
+  assert.strictEqual(overlayEl.style.zoom || '', '', 'Default PC zoom must be clean 100% (not 3.15x!)');
+  assert.strictEqual(overlayEl.style.width, '405px', 'Default PC HUD width must be compact 405px');
+
+  // Verify user-resizable uiScale & panelWidth work cleanly
+  cWin.KAVController.setStatePatch({ uiScale: 0.85, panelWidth: 520 });
+  assert.strictEqual(overlayEl.style.zoom, '0.85', 'Custom uiScale 0.85 must apply cleanly');
+  assert.strictEqual(overlayEl.style.width, '520px', 'Custom panelWidth 520px must apply cleanly');
+}
+
+// =========================================================================
+// 16. v7.4 Multi-Tab Parallel Orchestrator (Exercises + Videos + Auto Focus)
+// =========================================================================
+async function testParallelMultiTabOrchestratorV74() {
+  const store = {};
+  let nextTabId = 100;
+  const createdTabs = [];
+  const activatedTabs = [];
+  const msgHandlers = [];
+
+  const mockChrome = {
+    action: { setBadgeText: () => {}, setBadgeBackgroundColor: () => {} },
+    alarms: { create: () => {}, clear: () => {}, onAlarm: { addListener: () => {} } },
+    storage: {
+      local: {
+        get: (keys, cb) => {
+          if (typeof cb === 'function') { cb(store); return; }
+          return Promise.resolve(store);
+        },
+        set: (obj, cb) => {
+          Object.assign(store, obj);
+          if (typeof cb === 'function') { cb(); return; }
+          return Promise.resolve();
+        },
+        remove: () => {}
+      },
+      onChanged: { addListener: () => {} }
+    },
+    tabs: {
+      create: async (opts) => {
+        const t = { id: ++nextTabId, windowId: 1, url: opts.url, active: Boolean(opts.active) };
+        createdTabs.push(t);
+        if (t.active) activatedTabs.push(t.id);
+        return t;
+      },
+      get: async (id) => createdTabs.find((t) => t.id === id) || null,
+      update: async (id, patch) => {
+        const t = createdTabs.find((x) => x.id === id);
+        if (t && patch.active) activatedTabs.push(id);
+        return t;
+      },
+      remove: async () => {},
+      sendMessage: async () => ({}),
+      onRemoved: { addListener: () => {} }
+    },
+    runtime: {
+      onInstalled: { addListener: () => {} },
+      onMessage: { addListener: (fn) => msgHandlers.push(fn) }
+    }
+  };
+
+  const bgCtx = vm.createContext({
+    chrome: mockChrome,
+    setInterval: () => 1,
+    clearInterval: () => {},
+    setTimeout,
+    clearTimeout,
+    Date, Math, JSON, Set, Map, Promise, console, fetch: async () => ({ ok: false })
+  });
+  vm.runInContext(backgroundSrc, bgCtx, { filename: 'background.js' });
+
+  const callBg = (msg, senderTabId = null) =>
+    new Promise((resolve) => {
+      msgHandlers[0](msg, senderTabId ? { tab: { id: senderTabId } } : {}, resolve);
+    });
+
+  // 1. Start Hybrid Parallel Session (2 exercise tabs + 2 video tabs)
+  const startRes = await callBg({
+    type: 'KAV_PARALLEL_START',
+    config: {
+      mode: 'parallel_hybrid',
+      exerciseThreads: 2,
+      videoThreads: 2,
+      autoFocusVideos: true,
+      videoFocusRotateSec: 6,
+      exerciseQueue: [
+        { slug: 'ex-1', url: 'https://vi.khanacademy.org/e/ex-1', title: 'Ex 1', kind: 'e' },
+        { slug: 'ex-2', url: 'https://vi.khanacademy.org/e/ex-2', title: 'Ex 2', kind: 'e' },
+        { slug: 'ex-3', url: 'https://vi.khanacademy.org/e/ex-3', title: 'Ex 3', kind: 'e' }
+      ],
+      videoQueue: [
+        { slug: 'vid-1', url: 'https://vi.khanacademy.org/v/vid-1', title: 'Vid 1', kind: 'v' },
+        { slug: 'vid-2', url: 'https://vi.khanacademy.org/v/vid-2', title: 'Vid 2', kind: 'v' },
+        { slug: 'vid-3', url: 'https://vi.khanacademy.org/v/vid-3', title: 'Vid 3', kind: 'v' }
+      ]
+    }
+  });
+  assert.strictEqual(startRes.ok, true);
+  assert.strictEqual(startRes.spawned, 4, 'Must spawn 4 distinct worker tabs (2 videos + 2 exercises)');
+  assert.strictEqual(createdTabs.length, 4);
+  const vidTab1 = startRes.session.workers.find((w) => w.slug === 'vid-1');
+  const vidTab2 = startRes.session.workers.find((w) => w.slug === 'vid-2');
+  const exTab1 = startRes.session.workers.find((w) => w.slug === 'ex-1');
+  assert.ok(vidTab1 && vidTab2 && exTab1, 'Workers must receive non-overlapping slugs');
+  assert.strictEqual(activatedTabs[0], vidTab1.tabId, 'First video tab must be focused on screen immediately');
+
+  // 2. Video worker #2 nears completion (88%) and requests foreground focus -> MUST activate tab #2!
+  await callBg({ type: 'KAV_WORKER_HEARTBEAT', pct: 88, status: 'YT 88%', needsFocus: true }, vidTab2.tabId);
+  assert.ok(
+    activatedTabs.includes(vidTab2.tabId),
+    `Auto-focus carousel MUST bring video tab #2 onto screen when needsFocus=true (activated: ${JSON.stringify(activatedTabs)})`
+  );
+
+  // 3. Exercise worker #1 finishes ex-1 -> MUST be assigned next unclaimed ex-3!
+  const doneRes = await callBg({ type: 'KAV_WORKER_ITEM_DONE', slug: 'ex-1' }, exTab1.tabId);
+  assert.strictEqual(doneRes.ok, true);
+  assert.strictEqual(doneRes.nextTask?.slug, 'ex-3', 'Worker #1 must receive next unclaimed exercise ex-3');
+
+  // 4. Stop cleanly
+  const stopRes = await callBg({ type: 'KAV_PARALLEL_STOP', closeTabs: false });
+  assert.strictEqual(stopRes.session.active, false);
+}
+
 (async () => {
-  console.log('=== KAV Pro v7.3 Comprehensive Feature & Safety Test Suite ===\n');
+  console.log('=== KAV Pro v7.4 Comprehensive Feature & Safety Test Suite ===\n');
   await runTest('Curriculum v7.0 (91 items, 11 articles, valid Quiz/Test URLs, articles_toan12)', testCurriculumV7);
   await runTest('Gemini Solver v7.0 (gemini-3.5-flash-lite, multimodal, 400 fallback retry, testConnection)', testGeminiSolverUnit);
   await runTest('Page Bridge v7.0: readSidebarAndPageProgress & exhaustiveScanCourseProgress', testPageBridgeSidebarAndExhaustiveScan);
@@ -1993,7 +2256,10 @@ async function testAutoLoginAndLogoutBridgeV73() {
   await runTest('v7.3 Firestore 1-Key-1-Device Guard: Binds Device A, blocks Device B, blocks cloned storage & locks on revoke', testFirestoreOneKeyOneDeviceLicenseGuardV73);
   await runTest('v7.3 Mobile APK Zoom (>=2.0x at 980px) + License Gate blocks automation until activated', testMobileApkZoomAndLicenseGateContentV73);
   await runTest('v7.3 Auto-Login Bridge: Fills React email/password inputs and clicks Đăng nhập', testAutoLoginAndLogoutBridgeV73);
+  await runTest('v7.4 Static 0-Read Key (KAVS) & Zero Repeat-Read Spam on KAVP', testStaticZeroReadKeyAndZeroReadSpamV74);
+  await runTest('v7.4 PC Touchscreen Laptop (Windows 11 1920x1080) NEVER gets mobile zoom + Custom uiScale/panelWidth', testPcTouchscreenNoMobileZoomAndResizableV74);
+  await runTest('v7.4 Multi-Tab Parallel Orchestrator: Hybrid Exercises+Videos, Auto Focus Video Carousel & Zero-Overlap Queue', testParallelMultiTabOrchestratorV74);
 
-  console.log(`\n=== KAV v7.3 Feature Summary: ${passed}/${passed + failed} passed, ${failed} failed ===`);
+  console.log(`\n=== KAV v7.4 Feature Summary: ${passed}/${passed + failed} passed, ${failed} failed ===`);
   process.exit(failed > 0 ? 1 : 0);
 })();

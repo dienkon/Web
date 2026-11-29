@@ -8764,11 +8764,13 @@ import { z as z5 } from "zod";
 var KAV_KEYS_COLLECTION = "kav_license_keys";
 var KAV_KEY_ORDERS_COLLECTION = "kav_key_orders";
 var KAV_KEY_UNIT_PRICE_VND = 15e3;
-var KAV_KEY_TOOL_VERSION = "7.3.0";
+var KAV_KEY_TOOL_VERSION = "7.4.0";
 var KEY_ALPHABET = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ";
+var STATIC_KEY_PEPPER = "KAV_STATIC_2026_DKTEST_1KEY_1DEV_V74_9F3A";
 var LEASE_HMAC_SECRET = process.env.KAV_KEY_LEASE_SECRET || "DKTEST_KAV_PRO_1KEY_1DEVICE_FIRESTORE_SECRET_2026";
 var kavPurchaseSchema = z5.object({
   quantity: z5.coerce.number().int().min(1).max(10).default(1),
+  deviceId: z5.string().trim().max(64).optional().default(""),
   note: z5.string().trim().max(120).optional().default(""),
   voucherCode: z5.string().trim().max(40).optional().default(""),
   idempotencyKey: z5.string().trim().max(120).optional().default("")
@@ -8788,6 +8790,7 @@ var kavVerifySchema = z5.object({
 });
 var kavAdminGenerateSchema = z5.object({
   count: z5.coerce.number().int().min(1).max(50).default(1),
+  deviceId: z5.string().trim().max(64).optional().default(""),
   note: z5.string().trim().max(160).optional().default("Admin c\u1EA5p ph\xE1t"),
   ownerEmail: z5.string().trim().max(120).optional().default(""),
   ownerName: z5.string().trim().max(120).optional().default("")
@@ -8801,23 +8804,100 @@ var KavKeyServiceError = class extends Error {
     this.missingVnd = missingVnd;
   }
 };
+function kavMixHash64Hex(inputStr) {
+  let h1 = 2166136261;
+  let h2 = 3421674724;
+  for (let i = 0; i < inputStr.length; i++) {
+    const c = inputStr.charCodeAt(i);
+    h1 ^= c;
+    h1 = Math.imul(h1, 16777619);
+    h2 ^= c + (i * 2654435769 | 0);
+    h2 = Math.imul(h2, 2246822507);
+    h1 ^= h2 >>> 13;
+    h2 ^= h1 >>> 15;
+  }
+  h1 = Math.imul(h1 ^ h1 >>> 16, 2246822507);
+  h2 = Math.imul(h2 ^ h2 >>> 13, 3266489909);
+  h1 ^= h2 >>> 16;
+  h2 ^= h1 >>> 16;
+  return (h1 >>> 0).toString(16).padStart(8, "0") + (h2 >>> 0).toString(16).padStart(8, "0");
+}
+function hexToBase32Pairs(hex) {
+  let v1 = parseInt(hex.slice(0, 8), 16) >>> 0;
+  let v2 = parseInt(hex.slice(8, 16), 16) >>> 0;
+  let s1 = "";
+  let s2 = "";
+  for (let i = 0; i < 4; i++) {
+    s1 += KEY_ALPHABET[v1 & 31];
+    v1 >>>= 5;
+    s2 += KEY_ALPHABET[v2 & 31];
+    v2 >>>= 5;
+  }
+  return `${s1}-${s2}`;
+}
 function normalizeKavKeyCode(raw) {
   const cleaned = String(raw || "").trim().toUpperCase().replace(/[^A-Z0-9-]/g, "");
+  const staticMatch = cleaned.match(/^(KAVS-[A-Z0-9]{4}-[A-Z0-9]{4}-[A-Z0-9]{4}-[A-Z0-9]{4})$/);
+  if (staticMatch) return staticMatch[1];
+  const alnum = cleaned.replace(/-/g, "");
+  if (/^KAVS[A-Z0-9]{16}$/.test(alnum)) {
+    return `${alnum.slice(0, 4)}-${alnum.slice(4, 8)}-${alnum.slice(8, 12)}-${alnum.slice(12, 16)}-${alnum.slice(16, 20)}`;
+  }
   const prefixed = cleaned.match(/^(KAV[PV]-[A-Z0-9]{4}-[A-Z0-9]{4}-[A-Z0-9]{4})(?:-[A-Z0-9]{6})?$/);
   if (prefixed) return prefixed[1];
-  const alnum = cleaned.replace(/-/g, "");
   if (/^KAV[PV][A-Z0-9]{12}$/.test(alnum)) {
     return `${alnum.slice(0, 4)}-${alnum.slice(4, 8)}-${alnum.slice(8, 12)}-${alnum.slice(12, 16)}`;
   }
   return cleaned;
 }
+function isStaticDeviceKeyFormat(normalizedKey) {
+  return /^KAVS-[23456789ABCDEFGHJKLMNPQRSTUVWXYZ]{4}-[23456789ABCDEFGHJKLMNPQRSTUVWXYZ]{4}-[23456789ABCDEFGHJKLMNPQRSTUVWXYZ]{4}-[23456789ABCDEFGHJKLMNPQRSTUVWXYZ]{4}$/.test(
+    normalizedKey
+  );
+}
 function isValidKavKeyFormat(normalizedKey) {
+  if (isStaticDeviceKeyFormat(normalizedKey)) return true;
   return /^KAV[PV]-[23456789ABCDEFGHJKLMNPQRSTUVWXYZ]{4}-[23456789ABCDEFGHJKLMNPQRSTUVWXYZ]{4}-[23456789ABCDEFGHJKLMNPQRSTUVWXYZ]{4}$/.test(
     normalizedKey
   );
 }
 function normalizeDeviceId(raw) {
   return String(raw || "").trim().toUpperCase().replace(/[^A-Z0-9_-]/g, "").slice(0, 64);
+}
+function isValidKavDeviceId(deviceId) {
+  return /^KAVD-[A-Z0-9]{4}-[A-Z0-9]{4}$/.test(deviceId);
+}
+function computeStaticDeviceMac(p1, p2, normalizedDeviceId) {
+  const sig1 = kavMixHash64Hex(`${STATIC_KEY_PEPPER}|KAVS|${p1}-${p2}|${normalizedDeviceId}`);
+  const sig2 = kavMixHash64Hex(`${sig1}|${normalizedDeviceId}|${p2}${p1}|${STATIC_KEY_PEPPER}`);
+  return hexToBase32Pairs(sig2);
+}
+function generateStaticDeviceKavKey(rawDeviceId) {
+  const dev = normalizeDeviceId(rawDeviceId);
+  if (!isValidKavDeviceId(dev)) {
+    throw new KavKeyServiceError(
+      "M\xE3 thi\u1EBFt b\u1ECB kh\xF4ng \u0111\xFAng \u0111\u1ECBnh d\u1EA1ng KAVD-XXXX-XXXX (copy t\u1EEB khung k\xEDch ho\u1EA1t trong Tool KAV Pro).",
+      400,
+      "invalid_device_id"
+    );
+  }
+  const bytes = crypto4.randomBytes(8);
+  let p = "";
+  for (let i = 0; i < 8; i++) {
+    p += KEY_ALPHABET[bytes[i] % KEY_ALPHABET.length];
+  }
+  const p1 = p.slice(0, 4);
+  const p2 = p.slice(4, 8);
+  const mac = computeStaticDeviceMac(p1, p2, dev);
+  return `KAVS-${p1}-${p2}-${mac}`;
+}
+function verifyStaticDeviceKavKey(rawKey, rawDeviceId) {
+  const key = normalizeKavKeyCode(rawKey);
+  const dev = normalizeDeviceId(rawDeviceId);
+  if (!isStaticDeviceKeyFormat(key) || !isValidKavDeviceId(dev)) return false;
+  const parts = key.split("-");
+  const expectedMac = computeStaticDeviceMac(parts[1], parts[2], dev);
+  return `${parts[3]}-${parts[4]}` === expectedMac;
 }
 function generateRandomKavKeyCode() {
   const bytes = crypto4.randomBytes(12);
@@ -8835,6 +8915,7 @@ function normalizeRecord(raw, docId) {
   return {
     id: docId || key,
     key,
+    keyMode: raw?.keyMode === "static_device" || key.startsWith("KAVS-") ? "static_device" : "online_once",
     status: raw?.status === "revoked" ? "revoked" : "active",
     toolType: "kav_pro_toan12",
     priceVnd: sanitizeVnd(raw?.priceVnd ?? KAV_KEY_UNIT_PRICE_VND),
@@ -8916,13 +8997,47 @@ async function purchaseKavKeysWithWallet(user, rawBody) {
   const orderId = cleanIdem;
   const txId = `tx_kav_${Date.now()}_${crypto4.randomBytes(4).toString("hex")}`;
   const now = (/* @__PURE__ */ new Date()).toISOString();
-  await getOrCreateWallet(uid, { fullName: user.displayName });
+  const cleanDeviceId = parsed.deviceId ? normalizeDeviceId(parsed.deviceId) : "";
+  if (cleanDeviceId && !isValidKavDeviceId(cleanDeviceId)) {
+    throw new KavKeyServiceError(
+      "M\xE3 thi\u1EBFt b\u1ECB kh\xF4ng \u0111\xFAng \u0111\u1ECBnh d\u1EA1ng KAVD-XXXX-XXXX (h\xE3y copy \u0111\xFAng t\u1EEB khung k\xEDch ho\u1EA1t trong Tool KAV Pro).",
+      400,
+      "invalid_device_id"
+    );
+  }
+  const initialWallet = await getOrCreateWallet(uid, { fullName: user.displayName });
+  const buildGeneratedRecord = (keyCode, isStaticForDevice, ownerNameFallback) => ({
+    id: keyCode,
+    key: keyCode,
+    keyMode: isStaticForDevice ? "static_device" : "online_once",
+    status: "active",
+    toolType: "kav_pro_toan12",
+    priceVnd: KAV_KEY_UNIT_PRICE_VND,
+    originalPriceVnd: KAV_KEY_UNIT_PRICE_VND,
+    discountVnd: Math.floor(discountVnd / quantity),
+    ...appliedVoucher ? { voucherCode: appliedVoucher.code } : {},
+    ownerUid: uid,
+    ownerEmail: user.email || "",
+    ownerName: user.displayName || ownerNameFallback || user.email || "H\u1ECDc sinh",
+    boundDeviceId: isStaticForDevice ? cleanDeviceId : null,
+    boundDeviceInfo: isStaticForDevice ? { platform: "static_bound", appKind: "kav_pro_v74" } : null,
+    boundAt: isStaticForDevice ? now : null,
+    lastVerifiedAt: isStaticForDevice ? now : null,
+    activationCount: isStaticForDevice ? 1 : 0,
+    transactionId: txId,
+    orderId,
+    note: parsed.note || (isStaticForDevice ? `Key T\u0129nh 0-Read g\u1EAFn c\u1EE9ng ${cleanDeviceId} (V\xED DkTEST)` : `Mua qua V\xED DkTEST (${quantity} key)`),
+    createdAt: now,
+    updatedAt: now,
+    revokedAt: null,
+    revokedBy: null
+  });
   if (adminDb) {
     const result = await adminDb.runTransaction(async (transaction) => {
       const orderRef = adminDb.collection(KAV_KEY_ORDERS_COLLECTION).doc(orderId);
-      const existingOrder = await transaction.get(orderRef);
-      if (existingOrder.exists) {
-        const od = existingOrder.data();
+      const existingOrder2 = await transaction.get(orderRef);
+      if (existingOrder2.exists) {
+        const od = existingOrder2.data();
         if (od.uid === uid && Array.isArray(od.keys)) {
           const wSnap = await transaction.get(adminDb.collection("wallets").doc(uid));
           const bal = wSnap.exists ? sanitizeVnd(wSnap.data()?.balanceVnd) : 0;
@@ -8940,23 +9055,24 @@ async function purchaseKavKeysWithWallet(user, rawBody) {
       const walletRef = adminDb.collection("wallets").doc(uid);
       const walletSnap = await transaction.get(walletRef);
       const walletData = walletSnap.exists ? walletSnap.data() : {};
-      const currentBal = sanitizeVnd(walletData.balanceVnd);
-      if (currentBal < totalToPayVnd) {
-        const missing = totalToPayVnd - currentBal;
+      const currentBal2 = sanitizeVnd(walletData.balanceVnd);
+      if (currentBal2 < totalToPayVnd) {
+        const missing = totalToPayVnd - currentBal2;
         throw new KavKeyServiceError(
-          `S\u1ED1 d\u01B0 V\xED DkTEST kh\xF4ng \u0111\u1EE7 (c\u1EA7n ${totalToPayVnd.toLocaleString("vi-VN")}\u0111, hi\u1EC7n c\xF3 ${currentBal.toLocaleString("vi-VN")}\u0111, c\xF2n thi\u1EBFu ${missing.toLocaleString("vi-VN")}\u0111). Vui l\xF2ng n\u1EA1p th\xEAm v\xE0o V\xED DkTEST!`,
+          `S\u1ED1 d\u01B0 V\xED DkTEST kh\xF4ng \u0111\u1EE7 (c\u1EA7n ${totalToPayVnd.toLocaleString("vi-VN")}\u0111, hi\u1EC7n c\xF3 ${currentBal2.toLocaleString("vi-VN")}\u0111, c\xF2n thi\u1EBFu ${missing.toLocaleString("vi-VN")}\u0111). Vui l\xF2ng n\u1EA1p th\xEAm v\xE0o V\xED DkTEST!`,
           400,
           "insufficient_balance",
           missing
         );
       }
-      const generatedRecords = [];
-      const seenKeys = /* @__PURE__ */ new Set();
+      const generatedRecords2 = [];
+      const seenKeys2 = /* @__PURE__ */ new Set();
       for (let i = 0; i < quantity; i++) {
+        const makeStatic = Boolean(cleanDeviceId && i === 0);
         let candidate = "";
         for (let guard = 0; guard < 12; guard++) {
-          const c = generateRandomKavKeyCode();
-          if (seenKeys.has(c)) continue;
+          const c = makeStatic ? generateStaticDeviceKavKey(cleanDeviceId) : generateRandomKavKeyCode();
+          if (seenKeys2.has(c)) continue;
           const kSnap = await transaction.get(adminDb.collection(KAV_KEYS_COLLECTION).doc(c));
           if (!kSnap.exists) {
             candidate = c;
@@ -8966,71 +9082,47 @@ async function purchaseKavKeysWithWallet(user, rawBody) {
         if (!candidate) {
           throw new KavKeyServiceError("Kh\xF4ng th\u1EC3 sinh m\xE3 Key duy nh\u1EA5t, vui l\xF2ng th\u1EED l\u1EA1i.", 500, "key_gen_collision");
         }
-        seenKeys.add(candidate);
-        const rec = {
-          id: candidate,
-          key: candidate,
-          status: "active",
-          toolType: "kav_pro_toan12",
-          priceVnd: KAV_KEY_UNIT_PRICE_VND,
-          originalPriceVnd: KAV_KEY_UNIT_PRICE_VND,
-          discountVnd: Math.floor(discountVnd / quantity),
-          ...appliedVoucher ? { voucherCode: appliedVoucher.code } : {},
-          ownerUid: uid,
-          ownerEmail: user.email || "",
-          ownerName: user.displayName || walletData.fullName || user.email || "H\u1ECDc sinh",
-          boundDeviceId: null,
-          boundDeviceInfo: null,
-          boundAt: null,
-          lastVerifiedAt: null,
-          activationCount: 0,
-          transactionId: txId,
-          orderId,
-          note: parsed.note || `Mua qua V\xED DkTEST (${quantity} key)`,
-          createdAt: now,
-          updatedAt: now,
-          revokedAt: null,
-          revokedBy: null
-        };
-        generatedRecords.push(rec);
+        seenKeys2.add(candidate);
+        generatedRecords2.push(buildGeneratedRecord(candidate, makeStatic, walletData.fullName || ""));
       }
-      const newBalanceVnd = currentBal - totalToPayVnd;
-      const newSpentVnd = sanitizeVnd(walletData.totalSpentVnd) + totalToPayVnd;
+      const newBalanceVnd2 = currentBal2 - totalToPayVnd;
+      const newSpentVnd2 = sanitizeVnd(walletData.totalSpentVnd) + totalToPayVnd;
       transaction.set(
         walletRef,
         {
           uid,
-          balanceVnd: newBalanceVnd,
-          totalSpentVnd: newSpentVnd,
+          balanceVnd: newBalanceVnd2,
+          totalSpentVnd: newSpentVnd2,
           updatedAt: now
         },
         { merge: true }
       );
-      const walletTx = {
+      const walletTx2 = {
         id: txId,
         uid,
         type: "spend",
         amountVnd: -totalToPayVnd,
-        balanceBeforeVnd: currentBal,
-        balanceAfterVnd: newBalanceVnd,
-        reason: `Mua ${quantity} Key KAV Pro v7.3 (${KAV_KEY_UNIT_PRICE_VND.toLocaleString("vi-VN")}\u0111/key)${appliedVoucher ? ` \u2022 Voucher ${appliedVoucher.code}` : ""}`,
+        balanceBeforeVnd: currentBal2,
+        balanceAfterVnd: newBalanceVnd2,
+        reason: `Mua ${quantity} Key KAV Pro v7.4 (${KAV_KEY_UNIT_PRICE_VND.toLocaleString("vi-VN")}\u0111/key)${cleanDeviceId ? ` \u2022 M\xE1y ${cleanDeviceId}` : ""}${appliedVoucher ? ` \u2022 Voucher ${appliedVoucher.code}` : ""}`,
         referenceId: orderId,
         createdAt: now
       };
-      transaction.set(adminDb.collection("wallet_transactions").doc(txId), walletTx);
-      for (const rec of generatedRecords) {
+      transaction.set(adminDb.collection("wallet_transactions").doc(txId), walletTx2);
+      for (const rec of generatedRecords2) {
         transaction.set(adminDb.collection(KAV_KEYS_COLLECTION).doc(rec.key), rec);
       }
       transaction.set(orderRef, {
         id: orderId,
         uid,
         quantity,
+        deviceId: cleanDeviceId || null,
         unitPriceVnd: KAV_KEY_UNIT_PRICE_VND,
         originalTotalVnd,
         discountVnd,
         totalPaidVnd: totalToPayVnd,
         transactionId: txId,
-        keys: generatedRecords,
+        keys: generatedRecords2,
         createdAt: now
       });
       if (appliedVoucher) {
@@ -9058,8 +9150,8 @@ async function purchaseKavKeysWithWallet(user, rawBody) {
       }
       return {
         success: true,
-        keys: generatedRecords,
-        newBalanceVnd,
+        keys: generatedRecords2,
+        newBalanceVnd: newBalanceVnd2,
         totalPaidVnd: totalToPayVnd,
         discountVnd,
         transactionId: txId
@@ -9073,11 +9165,123 @@ async function purchaseKavKeysWithWallet(user, rawBody) {
     }
     return result;
   }
-  throw new KavKeyServiceError(
-    "M\xE1y ch\u1EE7 ch\u01B0a c\u1EA5u h\xECnh Firebase Admin SDK \u0111\u1EC3 th\u1EF1c hi\u1EC7n giao d\u1ECBch V\xED DkTEST.",
-    503,
-    "admin_sdk_unavailable"
-  );
+  const existingOrder = await getFirestoreRestDoc(KAV_KEY_ORDERS_COLLECTION, orderId, false);
+  if (existingOrder && existingOrder.uid === uid && Array.isArray(existingOrder.keys)) {
+    const wRest = await getFirestoreRestDoc("wallets", uid, false) || initialWallet;
+    return {
+      success: true,
+      keys: existingOrder.keys,
+      newBalanceVnd: sanitizeVnd(wRest.balanceVnd),
+      totalPaidVnd: sanitizeVnd(existingOrder.totalPaidVnd),
+      discountVnd: sanitizeVnd(existingOrder.discountVnd),
+      transactionId: String(existingOrder.transactionId || ""),
+      alreadyProcessed: true
+    };
+  }
+  const currentWallet = await getFirestoreRestDoc("wallets", uid, false) || initialWallet;
+  const currentBal = sanitizeVnd(currentWallet.balanceVnd);
+  if (currentBal < totalToPayVnd) {
+    const missing = totalToPayVnd - currentBal;
+    throw new KavKeyServiceError(
+      `S\u1ED1 d\u01B0 V\xED DkTEST kh\xF4ng \u0111\u1EE7 (c\u1EA7n ${totalToPayVnd.toLocaleString("vi-VN")}\u0111, hi\u1EC7n c\xF3 ${currentBal.toLocaleString("vi-VN")}\u0111, c\xF2n thi\u1EBFu ${missing.toLocaleString("vi-VN")}\u0111). Vui l\xF2ng n\u1EA1p th\xEAm v\xE0o V\xED DkTEST!`,
+      400,
+      "insufficient_balance",
+      missing
+    );
+  }
+  const generatedRecords = [];
+  const seenKeys = /* @__PURE__ */ new Set();
+  for (let i = 0; i < quantity; i++) {
+    const makeStatic = Boolean(cleanDeviceId && i === 0);
+    let candidate = "";
+    for (let guard = 0; guard < 8; guard++) {
+      const c = makeStatic ? generateStaticDeviceKavKey(cleanDeviceId) : generateRandomKavKeyCode();
+      if (!seenKeys.has(c)) {
+        candidate = c;
+        break;
+      }
+    }
+    seenKeys.add(candidate);
+    generatedRecords.push(buildGeneratedRecord(candidate, makeStatic, currentWallet.fullName || ""));
+  }
+  const newBalanceVnd = currentBal - totalToPayVnd;
+  const newSpentVnd = sanitizeVnd(currentWallet.totalSpentVnd) + totalToPayVnd;
+  const walletUpdated = await setFirestoreRestDoc("wallets", uid, {
+    ...currentWallet,
+    uid,
+    balanceVnd: newBalanceVnd,
+    totalSpentVnd: newSpentVnd,
+    updatedAt: now
+  });
+  if (!walletUpdated) {
+    throw new KavKeyServiceError(
+      "Kh\xF4ng th\u1EC3 tr\u1EEB ti\u1EC1n V\xED DkTEST tr\xEAn Firestore (ki\u1EC3m tra quy\u1EC1n ghi Firestore ho\u1EB7c c\u1EA5u h\xECnh Service Account).",
+      503,
+      "firestore_write_denied"
+    );
+  }
+  const walletTx = {
+    id: txId,
+    uid,
+    type: "spend",
+    amountVnd: -totalToPayVnd,
+    balanceBeforeVnd: currentBal,
+    balanceAfterVnd: newBalanceVnd,
+    reason: `Mua ${quantity} Key KAV Pro v7.4 (${KAV_KEY_UNIT_PRICE_VND.toLocaleString("vi-VN")}\u0111/key)${cleanDeviceId ? ` \u2022 M\xE1y ${cleanDeviceId}` : ""}${appliedVoucher ? ` \u2022 Voucher ${appliedVoucher.code}` : ""}`,
+    referenceId: orderId,
+    createdAt: now
+  };
+  const writeJobs = [
+    setFirestoreRestDoc("wallet_transactions", txId, walletTx),
+    setFirestoreRestDoc(KAV_KEY_ORDERS_COLLECTION, orderId, {
+      id: orderId,
+      uid,
+      quantity,
+      deviceId: cleanDeviceId || null,
+      unitPriceVnd: KAV_KEY_UNIT_PRICE_VND,
+      originalTotalVnd,
+      discountVnd,
+      totalPaidVnd: totalToPayVnd,
+      transactionId: txId,
+      keys: generatedRecords,
+      createdAt: now
+    }),
+    ...generatedRecords.map((rec) => setFirestoreRestDoc(KAV_KEYS_COLLECTION, rec.key, rec))
+  ];
+  if (appliedVoucher) {
+    const usageId = `vu_${Date.now()}_${crypto4.randomBytes(3).toString("hex")}`;
+    writeJobs.push(
+      setFirestoreRestDoc("vouchers", appliedVoucher.id, {
+        ...appliedVoucher,
+        usedCount: (Number(appliedVoucher.usedCount) || 0) + 1,
+        updatedAt: now
+      }),
+      setFirestoreRestDoc("voucher_usages", usageId, {
+        id: usageId,
+        voucherId: appliedVoucher.id,
+        voucherCode: appliedVoucher.code,
+        uid,
+        discountAmountVnd: discountVnd,
+        orderAmountVnd: originalTotalVnd,
+        usedAt: now
+      })
+    );
+  }
+  await Promise.all(writeJobs);
+  invalidateWalletOverviewCache();
+  invalidateStudentDetailsCache(uid);
+  if (appliedVoucher) {
+    invalidateVouchersCache();
+    invalidateVoucherUsagesCache();
+  }
+  return {
+    success: true,
+    keys: generatedRecords,
+    newBalanceVnd,
+    totalPaidVnd: totalToPayVnd,
+    discountVnd,
+    transactionId: txId
+  };
 }
 async function activateKavKeyForDevice(rawBody) {
   const parsed = kavActivateSchema.parse(rawBody || {});
@@ -9105,6 +9309,25 @@ async function activateKavKeyForDevice(rawBody) {
     ua: String(parsed.deviceInfo?.ua || "").slice(0, 220),
     appKind: String(parsed.deviceInfo?.appKind || "").slice(0, 40)
   };
+  if (isStaticDeviceKeyFormat(key)) {
+    if (!verifyStaticDeviceKavKey(key, deviceId)) {
+      return {
+        ok: false,
+        statusCode: 403,
+        code: "device_mismatch",
+        reason: `Key t\u0129nh ${key} kh\xF4ng kh\u1EDBp v\u1EDBi thi\u1EBFt b\u1ECB ${deviceId}! M\u1ED7i m\xE1y ch\u1EC9 d\xF9ng \u0111\xFAng Key sinh cho m\xE3 m\xE1y c\u1EE7a m\xECnh.`
+      };
+    }
+    return {
+      ok: true,
+      key,
+      deviceId,
+      ownerName: "Th\xE0nh vi\xEAn DkTEST (Static 0-Read)",
+      boundAt: now,
+      leaseToken: computeServerLeaseToken(key, deviceId),
+      alreadyBoundToThisDevice: true
+    };
+  }
   if (adminDb) {
     const keyRef = adminDb.collection(KAV_KEYS_COLLECTION).doc(key);
     return await adminDb.runTransaction(async (transaction) => {
@@ -9206,6 +9429,23 @@ async function verifyKavKeyForDevice(rawBody) {
   if (!isValidKavKeyFormat(key)) {
     return { ok: false, statusCode: 400, code: "invalid_key_format", reason: "Key kh\xF4ng h\u1EE3p l\u1EC7." };
   }
+  if (isStaticDeviceKeyFormat(key)) {
+    if (!verifyStaticDeviceKavKey(key, deviceId)) {
+      return {
+        ok: false,
+        statusCode: 403,
+        code: "device_mismatch",
+        reason: `Key t\u0129nh ${key} kh\xF4ng thu\u1ED9c thi\u1EBFt b\u1ECB ${deviceId}!`
+      };
+    }
+    return {
+      ok: true,
+      key,
+      deviceId,
+      ownerName: "Th\xE0nh vi\xEAn DkTEST (Static 0-Read)",
+      leaseToken: computeServerLeaseToken(key, deviceId)
+    };
+  }
   let rawDoc = null;
   if (adminDb) {
     const snap = await adminDb.collection(KAV_KEYS_COLLECTION).doc(key).get();
@@ -9280,12 +9520,22 @@ async function adminListKavKeys(limitCount = 200) {
 }
 async function adminGenerateKavKeys(actor, rawBody) {
   const parsed = kavAdminGenerateSchema.parse(rawBody || {});
+  const cleanDeviceId = parsed.deviceId ? normalizeDeviceId(parsed.deviceId) : "";
+  if (cleanDeviceId && !isValidKavDeviceId(cleanDeviceId)) {
+    throw new KavKeyServiceError(
+      "M\xE3 thi\u1EBFt b\u1ECB kh\xF4ng \u0111\xFAng \u0111\u1ECBnh d\u1EA1ng KAVD-XXXX-XXXX.",
+      400,
+      "invalid_device_id"
+    );
+  }
   const now = (/* @__PURE__ */ new Date()).toISOString();
   const created = [];
-  for (let i = 0; i < parsed.count; i++) {
+  const totalCount = cleanDeviceId ? 1 : parsed.count;
+  for (let i = 0; i < totalCount; i++) {
+    const isStatic = Boolean(cleanDeviceId);
     let key = "";
     for (let guard = 0; guard < 10; guard++) {
-      const candidate = generateRandomKavKeyCode();
+      const candidate = isStatic ? generateStaticDeviceKavKey(cleanDeviceId) : generateRandomKavKeyCode();
       const exists = adminDb ? (await adminDb.collection(KAV_KEYS_COLLECTION).doc(candidate).get()).exists : Boolean(await getFirestoreRestDoc(KAV_KEYS_COLLECTION, candidate));
       if (!exists) {
         key = candidate;
@@ -9296,18 +9546,19 @@ async function adminGenerateKavKeys(actor, rawBody) {
     const rec = {
       id: key,
       key,
+      keyMode: isStatic ? "static_device" : "online_once",
       status: "active",
       toolType: "kav_pro_toan12",
       priceVnd: KAV_KEY_UNIT_PRICE_VND,
       ownerUid: actor.uid,
       ownerEmail: parsed.ownerEmail || actor.email || "",
       ownerName: parsed.ownerName || actor.displayName || "Admin c\u1EA5p ph\xE1t",
-      boundDeviceId: null,
-      boundDeviceInfo: null,
-      boundAt: null,
-      lastVerifiedAt: null,
-      activationCount: 0,
-      note: parsed.note || "Admin t\u1EA1o th\u1EE7 c\xF4ng",
+      boundDeviceId: isStatic ? cleanDeviceId : null,
+      boundDeviceInfo: isStatic ? { platform: "static_bound", appKind: "admin_static" } : null,
+      boundAt: isStatic ? now : null,
+      lastVerifiedAt: isStatic ? now : null,
+      activationCount: isStatic ? 1 : 0,
+      note: parsed.note || (isStatic ? `Admin c\u1EA5p Key T\u0129nh 0-Read cho ${cleanDeviceId}` : "Admin t\u1EA1o th\u1EE7 c\xF4ng"),
       createdAt: now,
       updatedAt: now,
       revokedAt: null,

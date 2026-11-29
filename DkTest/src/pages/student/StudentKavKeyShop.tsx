@@ -73,8 +73,16 @@ export default function StudentKavKeyShop() {
   const [loading, setLoading] = useState(true);
   const [toast, setToast] = useState<{ type: "success" | "error"; message: string } | null>(null);
 
-  // Purchase form state
+  // Purchase form state (auto-reads ?deviceId=KAVD-... when opened from KAV Pro Tool!)
   const [quantity, setQuantity] = useState(1);
+  const [deviceIdInput, setDeviceIdInput] = useState(() => {
+    try {
+      const sp = new URLSearchParams(window.location.search);
+      return (sp.get("deviceId") || "").trim().toUpperCase();
+    } catch {
+      return "";
+    }
+  });
   const [voucherCode, setVoucherCode] = useState("");
   const [note, setNote] = useState("");
   const [idempotencyKey, setIdempotencyKey] = useState(() => makeKavIdempotencyKey("kav_buy"));
@@ -84,6 +92,7 @@ export default function StudentKavKeyShop() {
 
   // Admin generate form state
   const [adminGenCount, setAdminGenCount] = useState(1);
+  const [adminGenDeviceId, setAdminGenDeviceId] = useState("");
   const [adminGenNote, setAdminGenNote] = useState("");
   const [adminGenOwner, setAdminGenOwner] = useState("");
   const [adminBusy, setAdminBusy] = useState(false);
@@ -145,8 +154,10 @@ export default function StudentKavKeyShop() {
     }
     setPurchasing(true);
     try {
+      const cleanDev = deviceIdInput.trim().toUpperCase();
       const res = await purchaseKavKeysApi({
         quantity,
+        deviceId: cleanDev || undefined,
         voucherCode: voucherCode.trim() || undefined,
         note: note.trim() || undefined,
         idempotencyKey,
@@ -157,7 +168,9 @@ export default function StudentKavKeyShop() {
       setNote("");
       setToast({
         type: "success",
-        message: `🎉 Mua thành công ${res.keys.length} Key KAV Pro (${formatVnd(res.totalPaidVnd)})! Key đã sẵn sàng kích hoạt.`,
+        message: cleanDev
+          ? `🎉 Mua thành công Key Tĩnh 0-Read gắn cứng máy ${cleanDev} (${formatVnd(res.totalPaidVnd)})! Copy dán vào Tool là mở ngay lập tức.`
+          : `🎉 Mua thành công ${res.keys.length} Key KAV Pro (${formatVnd(res.totalPaidVnd)})! Key đã sẵn sàng kích hoạt.`,
       });
       await loadData();
     } catch (err: any) {
@@ -174,15 +187,20 @@ export default function StudentKavKeyShop() {
     e.preventDefault();
     setAdminBusy(true);
     try {
+      const cleanAdmDev = adminGenDeviceId.trim().toUpperCase();
       const res = await adminGenerateKavKeysApi({
         count: adminGenCount,
+        deviceId: cleanAdmDev || undefined,
         note: adminGenNote.trim() || "Admin cấp phát",
         ownerName: adminGenOwner.trim() || undefined,
       });
       setToast({
         type: "success",
-        message: `✅ Đã tạo thành công ${res.keys.length} Key mới trực tiếp trên Firestore!`,
+        message: cleanAdmDev
+          ? `✅ Đã tạo Key Tĩnh 0-Read cho thiết bị ${cleanAdmDev} & lưu lịch sử Admin!`
+          : `✅ Đã tạo thành công ${res.keys.length} Key mới trên Firestore!`,
       });
+      setAdminGenDeviceId("");
       setAdminGenNote("");
       setAdminGenOwner("");
       await loadData();
@@ -285,7 +303,7 @@ export default function StudentKavKeyShop() {
           <div className="space-y-2 max-w-2xl">
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/20 border border-emerald-400/30 text-emerald-200 text-xs font-bold">
               <Sparkles className="w-3.5 h-3.5" />
-              <span>KAV Pro v7.3 • Đồng bộ Firestore DkTEST</span>
+              <span>KAV Pro v7.4 • Key Tĩnh 0-Read &amp; Đa Luồng Song Song</span>
             </div>
             <h1 className="text-2xl sm:text-3xl font-black tracking-tight">
               Mua Key KAV Auto Toán 12 —{" "}
@@ -391,10 +409,10 @@ export default function StudentKavKeyShop() {
               <div>
                 <h2 className="text-lg font-black text-slate-900 dark:text-white flex items-center gap-2">
                   <KeyRound className="w-5 h-5 text-emerald-600" />
-                  Đặt mua Key KAV Pro v7.3
+                  Đặt mua Key KAV Pro v7.4
                 </h2>
                 <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                  Cấp mã tức thì sau khi thanh toán bằng Ví DkTEST • Liên kết Firestore 24/7
+                  Cấp mã tức thì bằng Ví DkTEST • Hỗ trợ Key Tĩnh 0-Read gắn cứng theo Mã thiết bị
                 </p>
               </div>
               <div className="text-right">
@@ -436,6 +454,37 @@ export default function StudentKavKeyShop() {
                   className="w-20 px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm font-bold text-center text-slate-900 dark:text-white"
                 />
               </div>
+            </div>
+
+            {/* Device ID input for Static Zero-Read Offline Key */}
+            <div className="space-y-1.5 rounded-2xl bg-sky-50/70 dark:bg-sky-950/30 border border-sky-200 dark:border-sky-800/60 p-3.5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <label className="text-xs font-extrabold text-sky-900 dark:text-sky-200 flex items-center gap-1.5">
+                  <Cpu className="w-3.5 h-3.5 text-sky-600 dark:text-sky-400" />
+                  Mã thiết bị KAV (khuyên nhập để nhận Key Tĩnh 0-Read)
+                </label>
+                <span
+                  className={`px-2 py-0.5 rounded-full text-[10px] font-black ${
+                    /^KAVD-[A-Z0-9]{4}-[A-Z0-9]{4}$/.test(deviceIdInput.trim().toUpperCase())
+                      ? "bg-emerald-100 dark:bg-emerald-900/60 text-emerald-700 dark:text-emerald-300"
+                      : "bg-slate-200 dark:bg-slate-800 text-slate-600 dark:text-slate-400"
+                  }`}
+                >
+                  {/^KAVD-[A-Z0-9]{4}-[A-Z0-9]{4}$/.test(deviceIdInput.trim().toUpperCase())
+                    ? "⚡ Key Tĩnh KAVS (0 Read Firestore)"
+                    : "🌐 Key Linh hoạt KAVP (1 Read kích hoạt)"}
+                </span>
+              </div>
+              <input
+                type="text"
+                value={deviceIdInput}
+                onChange={(e) => setDeviceIdInput(e.target.value.toUpperCase())}
+                placeholder="VD: KAVD-THE7-2EJV (Copy trong khung kích hoạt Tool KAV Pro)"
+                className="w-full px-3.5 py-2.5 rounded-xl bg-white dark:bg-slate-900 border border-sky-300 dark:border-sky-700 text-sm font-mono font-bold text-slate-900 dark:text-white uppercase tracking-wider"
+              />
+              <p className="text-[11px] text-sky-800/80 dark:text-sky-300/80 leading-snug">
+                Nhập đúng Mã thiết bị để sinh <b>Key Tĩnh (KAVS-...)</b> mở khóa tức thì không tốn lượt đọc Firestore (chỉ lưu lịch sử giao dịch Admin). Để trống nếu muốn mua Key linh hoạt dùng cho máy bất kỳ.
+              </p>
             </div>
 
             {/* Optional Voucher & Note */}
@@ -733,6 +782,16 @@ export default function StudentKavKeyShop() {
                 value={adminGenCount}
                 onChange={(e) => setAdminGenCount(Math.max(1, Math.min(50, Number(e.target.value) || 1)))}
                 className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm font-bold"
+              />
+            </div>
+            <div className="w-full sm:flex-1 space-y-1">
+              <label className="text-xs font-bold text-slate-700 dark:text-slate-300">Mã thiết bị (tùy chọn → Key Tĩnh 0-Read)</label>
+              <input
+                type="text"
+                value={adminGenDeviceId}
+                onChange={(e) => setAdminGenDeviceId(e.target.value.toUpperCase())}
+                placeholder="KAVD-XXXX-XXXX (trống = KAVP)"
+                className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm font-mono uppercase"
               />
             </div>
             <div className="w-full sm:flex-1 space-y-1">

@@ -7,7 +7,7 @@ $dist = Join-Path $root "dist"
 New-Item -ItemType Directory -Force -Path $dist | Out-Null
 
 # Clean up older versions & idsig files in dist/
-Get-ChildItem -Path (Join-Path $dist "*") -Include "*v3.0*", "*v4.0*", "*v5.0*", "*v6.0*", "*v6.1*", "*v6.2*", "*v7.0*", "*v7.1*", "*v7.2*", "*v1.0*", "*.idsig" -File -ErrorAction SilentlyContinue | Remove-Item -Force -ErrorAction SilentlyContinue
+Get-ChildItem -Path (Join-Path $dist "*") -Include "*v3.0*", "*v4.0*", "*v5.0*", "*v6.0*", "*v6.1*", "*v6.2*", "*v7.0*", "*v7.1*", "*v7.2*", "*v7.3*", "*v1.0*", "*.idsig" -File -ErrorAction SilentlyContinue | Remove-Item -Force -ErrorAction SilentlyContinue
 
 # ===========================================================================
 # 0. Generate 1000 Keys, License Guard, Static Key Manager & iOS Hub
@@ -39,9 +39,9 @@ function Pack-Zip($sourceRoot, $filesList, $outZipPath) {
 }
 
 # ===========================================================================
-# 1. Build PC Extension ZIPs (Main v7.3 + Standalone Video-Only v1.1)
+# 1. Build PC Extension ZIPs (Main v7.4 + Standalone Video-Only v1.1)
 # ===========================================================================
-$mainZip = Join-Path $dist "KAV_Auto_Extension_PC_v7.3.zip"
+$mainZip = Join-Path $dist "KAV_Auto_Extension_PC_v7.4.zip"
 Pack-Zip $root @(
   "manifest.json",
   "background.js",
@@ -81,7 +81,7 @@ Pack-Zip $vpRoot @(
 Write-Output "[OK] Built Standalone Video-Only PC Extension ZIP: $vpZip"
 
 # ===========================================================================
-# 2. Build Main Userscript (dist/kav_auto_study.user.js v7.3)
+# 2. Build Main Userscript (dist/kav_auto_study.user.js v7.4)
 # ===========================================================================
 $cssContent        = [System.IO.File]::ReadAllText((Join-Path $root "src\overlay.css"), [System.Text.Encoding]::UTF8)
 $videoCurriculumJs = [System.IO.File]::ReadAllText((Join-Path $root "src\video_curriculum.js"), [System.Text.Encoding]::UTF8)
@@ -94,10 +94,10 @@ $contentJs         = [System.IO.File]::ReadAllText((Join-Path $root "src\content
 $cssJson = $cssContent | ConvertTo-Json -Compress
 $header = @'
 // ==UserScript==
-// @name         KAV Pro v7.3 - Toán 12 100% (Auto Login • Mobile HUD Lớn • 5-15s • Key Firestore DkTEST)
+// @name         KAV Pro v7.4 - Toán 12 100% (Song Song Đa Luồng • Tùy Chỉnh Size • Key Tĩnh 0-Read)
 // @namespace    https://vi.khanacademy.org/
-// @version      7.3.0
-// @description  Giải 100% 25/25 bài tập Toán 12 cục bộ (0 Gợi ý), phóng to popup Mobile/APK vừa màn hình, nhập tài khoản tự đăng nhập & đăng xuất đổi acc, mặc định 5-15s + mốc chỉnh nhanh, khóa bản quyền 1-Key-1-Thiết-bị liên kết trực tiếp Firestore DkTEST (15.000đ).
+// @version      7.4.0
+// @description  Giải 100% 25/25 bài tập Toán 12 cục bộ (0 Gợi ý), chạy song song đa luồng (bài tập + video + tự đảo tab hiện màn hình tính %), tùy chỉnh kích thước popup mượt trên PC & Mobile, Key Tĩnh 0-Read gắn cứng 1 thiết bị từ DkTEST, Auto Đăng nhập / Đổi Acc.
 // @author       KAV Auto Tool
 // @match        https://vi.khanacademy.org/*
 // @match        https://www.khanacademy.org/*
@@ -217,7 +217,7 @@ Copy-Item -Force (Join-Path $root "src\license_guard.js") (Join-Path $mainAssets
 Copy-Item -Force (Join-Path $root "src\page_bridge.js") (Join-Path $mainAssets "page_bridge.js")
 Copy-Item -Force (Join-Path $root "src\content.js") (Join-Path $mainAssets "content.js")
 
-Build-SignedApk $mainAppDir "apk-build-main" (Join-Path $dist "KAV_Auto_Toan12_v7.3.apk")
+Build-SignedApk $mainAppDir "apk-build-main" (Join-Path $dist "KAV_Auto_Toan12_v7.4.apk")
 Build-SignedApk (Join-Path $vpRoot "android-app") "apk-build-vidpro" (Join-Path $dist "KAV_Video_Only_Android_v1.1.apk")
 
 Write-Output "`n=== ALL DIST PACKAGES ==="

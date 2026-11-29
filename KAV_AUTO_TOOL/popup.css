@@ -95,8 +95,8 @@ body {
 /* Tabs */
 .tabs-bar {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 4px;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 3px;
   background: #070b14;
   padding: 3px;
   border-radius: 9px;
@@ -107,9 +107,9 @@ body {
   border: none;
   background: transparent;
   color: #94a3b8;
-  font-size: 11.5px;
+  font-size: 10.5px;
   font-weight: 700;
-  padding: 6px 4px;
+  padding: 6px 2px;
   border-radius: 7px;
   cursor: pointer;
   transition: background 0.15s, color 0.15s;

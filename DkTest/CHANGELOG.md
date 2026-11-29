@@ -1,5 +1,12 @@
 # DkTEST changelog
 
+## 2.1.3 — 2026-11-29 (Android versionCode 37)
+
+- **Sửa lỗi mua Key KAV báo chưa kết nối Admin SDK & Nâng cấp cơ chế Key Tĩnh 0-Read (`kavKeyService.ts`, `StudentKavKeyShop.tsx`, `kavKeyClientService.ts`, `kavKey.ts`, `kavKeyLicense.test.ts`)**:
+  - **Sửa triệt để lỗi 503 `admin_sdk_unavailable` khi mua Key trên Vercel**: bổ sung nhánh **Firestore REST API fallback** đồng bộ chuẩn kiến trúc `aiShopService.ts` / `courseService.ts` trong `purchaseKavKeysWithWallet`, tự động trừ Ví DkTEST, ghi lịch sử giao dịch `wallet_transactions`, đơn `kav_key_orders` và bản ghi `kav_license_keys` cho Admin ngay cả khi môi trường serverless chạy chế độ REST fallback.
+  - **Cơ chế Key Tĩnh khóa cứng theo Mã thiết bị (`KAVS-XXXX-XXXX-XXXX-XXXX` — 0 Firestore Reads khi người dùng kích hoạt)**: bổ sung ô nhập `Mã thiết bị KAV (KAVD-XXXX-XXXX)` ngay trên form mua Key (tự điền từ query `?deviceId=...` khi bấm từ Tool KAV Pro) và form Admin tạo Key. Máy chủ sinh mã tĩnh có chữ ký mật mã 40-bit khóa cứng duy nhất cho thiết bị đó và chỉ ghi lịch sử giao dịch Admin; phía Tool KAV xác thực cục bộ hoàn toàn (**0 lượt đọc Firestore khi kích hoạt & 0 lượt đọc lặp lại**), còn Key linh hoạt `KAVP-...` chỉ đọc đúng 1 lần duy nhất lúc kích hoạt rồi lưu bền vững trên máy.
+- Audit: [2.1.3](docs/audits/2.1.3.md).
+
 ## 2.1.2 — 2026-11-29 (Android versionCode 36)
 
 - **Tab Mua Key KAV Pro (15.000đ / 1 Key / 1 Thiết bị) & Hệ thống Bản quyền 1-Key-1-Device Liên kết Trực tiếp Firestore (`kavKey.ts`, `kavKeyService.ts`, `kavKeyRoutes.ts`, `kavKeyClientService.ts`, `StudentKavKeyShop.tsx`, `firestore.rules`, `vercel.json`, `StudentLayout.tsx`, `AdminLayout.tsx`)**:

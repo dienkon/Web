@@ -1,8 +1,8 @@
 // ==UserScript==
-// @name         KAV Pro v7.3 - Toán 12 100% (Auto Login • Mobile HUD Lớn • 5-15s • Key Firestore DkTEST)
+// @name         KAV Pro v7.4 - Toán 12 100% (Song Song Đa Luồng • Tùy Chỉnh Size • Key Tĩnh 0-Read)
 // @namespace    https://vi.khanacademy.org/
-// @version      7.3.0
-// @description  Giải 100% 25/25 bài tập Toán 12 cục bộ (0 Gợi ý), phóng to popup Mobile/APK vừa màn hình, nhập tài khoản tự đăng nhập & đăng xuất đổi acc, mặc định 5-15s + mốc chỉnh nhanh, khóa bản quyền 1-Key-1-Thiết-bị liên kết trực tiếp Firestore DkTEST (15.000đ).
+// @version      7.4.0
+// @description  Giải 100% 25/25 bài tập Toán 12 cục bộ (0 Gợi ý), chạy song song đa luồng (bài tập + video + tự đảo tab hiện màn hình tính %), tùy chỉnh kích thước popup mượt trên PC & Mobile, Key Tĩnh 0-Read gắn cứng 1 thiết bị từ DkTEST, Auto Đăng nhập / Đổi Acc.
 // @author       KAV Auto Tool
 // @match        https://vi.khanacademy.org/*
 // @match        https://www.khanacademy.org/*
@@ -24,7 +24,7 @@
     }
     const style = document.createElement('style');
     style.id = 'kav-userscript-style';
-    style.textContent = "/* KAV Auto Study v7.0 - Modern Compact 5-Tab Glass HUD, Full Catalog \u0026 Analytics */\n#kav-night-veil {\n  position: fixed;\n  inset: 0;\n  background: rgba(2, 6, 23, 0.92);\n  z-index: 2147483630;\n  pointer-events: none;\n  display: none;\n  align-items: center;\n  justify-content: center;\n  color: rgba(148, 163, 184, 0.72);\n  font-family: -apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, sans-serif;\n  font-size: 14px;\n  text-align: center;\n  padding: 24px;\n}\n\n#kav-night-veil.kav-veil-on {\n  display: flex;\n}\n\n#kav-auto-overlay {\n  position: fixed;\n  bottom: max(16px, env(safe-area-inset-bottom, 16px));\n  right: max(16px, env(safe-area-inset-right, 16px));\n  width: clamp(395px, 30vw, 490px);\n  max-width: calc(100vw - 20px);\n  z-index: 2147483645;\n  font-family: -apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, Helvetica, Arial, sans-serif;\n  font-size: 12.5px;\n  color: #e2e8f0;\n  background: rgba(11, 17, 32, 0.97);\n  border: 1px solid rgba(56, 189, 248, 0.42);\n  border-radius: 15px;\n  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.62), 0 0 0 1px rgba(255, 255, 255, 0.06);\n  backdrop-filter: blur(14px);\n  -webkit-backdrop-filter: blur(14px);\n  overflow: hidden;\n  user-select: none;\n  transition: width 0.2s ease;\n}\n\n#kav-auto-overlay * {\n  box-sizing: border-box;\n}\n\n#kav-auto-overlay.kav-expanded {\n  width: min(720px, calc(100vw - 28px));\n}\n#kav-auto-overlay.kav-expanded .kav-body {\n  max-height: 84vh;\n}\n#kav-auto-overlay.kav-expanded .kav-console-box {\n  height: 390px;\n}\n#kav-auto-overlay.kav-expanded .kav-vlist-box {\n  max-height: 410px;\n}\n\n/* Forced Desktop Mode (980px-1360px) on Mobile / Android APK: scaled via dynamic zoom in JS */\n#kav-auto-overlay.kav-mobile-desktop {\n  bottom: 8px;\n  right: 8px;\n  left: 8px;\n  max-width: none;\n  border-radius: 16px;\n  border-width: 1.5px;\n}\n#kav-auto-overlay.kav-mobile-desktop.kav-minimized {\n  left: auto;\n  right: 8px;\n  min-width: 290px;\n}\n#kav-auto-overlay.kav-mobile-desktop .kav-icon-btn {\n  width: 28px;\n  height: 28px;\n  font-size: 13px;\n}\n#kav-auto-overlay.kav-mobile-desktop .kav-main-btn,\n#kav-auto-overlay.kav-mobile-desktop .kav-sub-btn {\n  padding: 9px 10px;\n  font-size: 12.5px;\n}\n#kav-auto-overlay.kav-mobile-desktop .kav-select,\n#kav-auto-overlay.kav-mobile-desktop .kav-input {\n  padding: 7px 9px;\n  font-size: 12.5px;\n}\n#kav-auto-overlay.kav-mobile-desktop .kav-tab-btn {\n  padding: 9px 2px;\n  font-size: 11px;\n}\n\n/* Quick Time Presets Row (in-HUD) */\n.kav-presets-row {\n  display: grid;\n  grid-template-columns: repeat(4, 1fr);\n  gap: 4px;\n}\n.kav-preset-btn {\n  border: 1px solid rgba(148, 163, 184, 0.25);\n  background: rgba(15, 23, 42, 0.9);\n  color: #cbd5e1;\n  border-radius: 7px;\n  padding: 4px 3px;\n  font-size: 10px;\n  font-weight: 700;\n  cursor: pointer;\n  white-space: nowrap;\n  transition: all 0.15s ease;\n}\n.kav-preset-btn:hover {\n  border-color: #38bdf8;\n  color: #f8fafc;\n}\n.kav-preset-btn.active {\n  background: rgba(16, 185, 129, 0.24);\n  border-color: #10b981;\n  color: #6ee7b7;\n}\n\n/* Auto-Login Account Switcher Collapsible Card */\n.kav-acc-details {\n  background: rgba(15, 23, 42, 0.78);\n  border: 1px solid rgba(56, 189, 248, 0.28);\n  border-radius: 9px;\n  padding: 6px 8px;\n}\n.kav-acc-details summary {\n  cursor: pointer;\n  font-size: 11px;\n  font-weight: 800;\n  color: #7dd3fc;\n  list-style: none;\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 6px;\n}\n.kav-acc-details summary::-webkit-details-marker { display: none; }\n.kav-acc-body {\n  margin-top: 7px;\n  display: flex;\n  flex-direction: column;\n  gap: 6px;\n}\n.kav-acc-saved-list {\n  display: flex;\n  flex-direction: column;\n  gap: 4px;\n  max-height: 92px;\n  overflow-y: auto;\n}\n.kav-acc-chip {\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 5px;\n  background: rgba(7, 11, 20, 0.85);\n  border: 1px solid rgba(148, 163, 184, 0.2);\n  border-radius: 7px;\n  padding: 4px 6px;\n  font-size: 10.5px;\n}\n.kav-acc-chip-name {\n  overflow: hidden;\n  text-overflow: ellipsis;\n  white-space: nowrap;\n  color: #e2e8f0;\n  font-weight: 700;\n  flex: 1;\n}\n\n/* Firestore 1-Key-1-Device License Gate */\n.kav-license-gate {\n  display: flex;\n  flex-direction: column;\n  gap: 8px;\n  padding: 10px 11px;\n}\n.kav-license-card {\n  background: rgba(15, 23, 42, 0.88);\n  border: 1px solid rgba(16, 185, 129, 0.4);\n  border-radius: 10px;\n  padding: 9px 10px;\n  display: flex;\n  flex-direction: column;\n  gap: 7px;\n}\n.kav-device-badge {\n  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;\n  font-size: 11px;\n  font-weight: 800;\n  color: #38bdf8;\n  background: rgba(14, 165, 233, 0.14);\n  border: 1px solid rgba(56, 189, 248, 0.35);\n  border-radius: 7px;\n  padding: 5px 8px;\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 6px;\n}\n.kav-buy-link-btn {\n  display: flex;\n  align-items: center;\n  justify-content: center;\n  gap: 6px;\n  width: 100%;\n  text-decoration: none;\n  border-radius: 8px;\n  padding: 8px 10px;\n  font-size: 11.5px;\n  font-weight: 800;\n  color: #fef3c7;\n  background: linear-gradient(135deg, rgba(245, 158, 11, 0.28), rgba(234, 88, 12, 0.34));\n  border: 1px solid rgba(251, 191, 36, 0.5);\n  cursor: pointer;\n}\n.kav-buy-link-btn:hover {\n  background: linear-gradient(135deg, rgba(245, 158, 11, 0.42), rgba(234, 88, 12, 0.48));\n}\n\n#kav-auto-overlay.kav-minimized {\n  width: auto;\n  min-width: 265px;\n  max-width: calc(100vw - 16px);\n}\n#kav-auto-overlay.kav-minimized .kav-tabs-bar,\n#kav-auto-overlay.kav-minimized .kav-body {\n  display: none !important;\n}\n#kav-auto-overlay.kav-minimized .kav-header {\n  border-bottom: none;\n}\n\n@media (max-width: 700px) {\n  #kav-auto-overlay:not(.kav-mobile-desktop) {\n    bottom: 8px;\n    right: 8px;\n    width: calc(100vw - 16px);\n    font-size: 12.5px;\n  }\n}\n\n/* Header */\n.kav-header {\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 8px;\n  padding: 8px 10px;\n  background: linear-gradient(135deg, rgba(16, 185, 129, 0.24), rgba(14, 165, 233, 0.24));\n  border-bottom: 1px solid rgba(148, 163, 184, 0.16);\n  cursor: move;\n  touch-action: none;\n}\n\n.kav-brand {\n  display: flex;\n  align-items: center;\n  gap: 7px;\n  min-width: 0;\n  flex: 1;\n}\n\n.kav-dot {\n  width: 9px;\n  height: 9px;\n  border-radius: 50%;\n  background: #64748b;\n  box-shadow: 0 0 0 2px rgba(100, 116, 139, 0.28);\n  flex-shrink: 0;\n}\n.kav-dot.kav-active {\n  background: #10b981;\n  box-shadow: 0 0 10px rgba(16, 185, 129, 0.85);\n  animation: kav-pulse 1.5s infinite;\n}\n@keyframes kav-pulse {\n  0%, 100% { transform: scale(1); opacity: 1; }\n  50% { transform: scale(1.24); opacity: 0.72; }\n}\n\n.kav-title-stack {\n  display: flex;\n  flex-direction: column;\n  min-width: 0;\n}\n.kav-title-row {\n  display: flex;\n  align-items: center;\n  gap: 6px;\n}\n.kav-title-main {\n  font-weight: 800;\n  font-size: 12.5px;\n  color: #f8fafc;\n  white-space: nowrap;\n}\n.kav-hdr-pct {\n  font-size: 10px;\n  font-weight: 800;\n  padding: 1px 6px;\n  border-radius: 999px;\n  background: rgba(16, 185, 129, 0.2);\n  color: #6ee7b7;\n  border: 1px solid rgba(16, 185, 129, 0.45);\n  font-variant-numeric: tabular-nums;\n  white-space: nowrap;\n}\n.kav-mini-summary {\n  font-size: 10.5px;\n  color: #7dd3fc;\n  white-space: nowrap;\n  overflow: hidden;\n  text-overflow: ellipsis;\n  font-variant-numeric: tabular-nums;\n}\n\n.kav-header-btns {\n  display: flex;\n  align-items: center;\n  gap: 4px;\n  flex-shrink: 0;\n}\n\n.kav-icon-btn {\n  background: rgba(255, 255, 255, 0.09);\n  border: 1px solid rgba(255, 255, 255, 0.09);\n  color: #e2e8f0;\n  width: 25px;\n  height: 25px;\n  border-radius: 7px;\n  cursor: pointer;\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n  font-size: 11.5px;\n  line-height: 1;\n  padding: 0;\n  transition: background 0.15s, color 0.15s, border-color 0.15s;\n}\n.kav-icon-btn:hover { background: rgba(255, 255, 255, 0.2); color: #fff; }\n.kav-icon-btn.kav-mini-play.running {\n  background: rgba(239, 68, 68, 0.28);\n  border-color: rgba(239, 68, 68, 0.5);\n  color: #fca5a5;\n}\n.kav-icon-btn.kav-mini-play:not(.running) {\n  background: rgba(16, 185, 129, 0.28);\n  border-color: rgba(16, 185, 129, 0.5);\n  color: #6ee7b7;\n}\n.kav-icon-btn.kav-night-active {\n  background: rgba(250, 204, 21, 0.25);\n  border-color: rgba(250, 204, 21, 0.55);\n  color: #fde047;\n}\n\n/* 6-Tab Bar */\n.kav-tabs-bar {\n  display: grid;\n  grid-template-columns: repeat(6, 1fr);\n  background: #070b14;\n  border-bottom: 1px solid rgba(148, 163, 184, 0.16);\n}\n.kav-tab-btn {\n  background: transparent;\n  border: none;\n  border-bottom: 2px solid transparent;\n  color: #94a3b8;\n  font-size: 10.5px;\n  font-weight: 700;\n  padding: 8px 2px;\n  cursor: pointer;\n  white-space: nowrap;\n  overflow: hidden;\n  text-overflow: ellipsis;\n  transition: color 0.15s, background 0.15s;\n}\n.kav-tab-btn:hover { color: #e2e8f0; background: rgba(148, 163, 184, 0.06); }\n.kav-tab-btn.active {\n  color: #38bdf8;\n  border-bottom-color: #38bdf8;\n  background: rgba(56, 189, 248, 0.1);\n}\n\n.kav-body {\n  padding: 10px 11px;\n  max-height: calc(100vh - 130px);\n  overflow-y: auto;\n}\n.kav-body::-webkit-scrollbar,\n.kav-vlist-box::-webkit-scrollbar,\n.kav-console-box::-webkit-scrollbar {\n  width: 5px;\n}\n.kav-body::-webkit-scrollbar-thumb,\n.kav-vlist-box::-webkit-scrollbar-thumb,\n.kav-console-box::-webkit-scrollbar-thumb {\n  background: rgba(148, 163, 184, 0.28);\n  border-radius: 99px;\n}\n\n.kav-tab-pane { display: none; flex-direction: column; gap: 8px; }\n.kav-tab-pane.active { display: flex; }\n\n/* Cards \u0026 Telemetry */\n.kav-timer-card {\n  background: rgba(30, 41, 59, 0.78);\n  border: 1px solid rgba(148, 163, 184, 0.16);\n  border-radius: 10px;\n  padding: 8px 10px;\n  display: flex;\n  flex-direction: column;\n  gap: 4px;\n}\n.kav-timer-row {\n  display: flex;\n  justify-content: space-between;\n  align-items: center;\n  gap: 8px;\n}\n.kav-timer-label {\n  font-size: 10.5px;\n  color: #94a3b8;\n  font-weight: 600;\n  overflow: hidden;\n  text-overflow: ellipsis;\n  white-space: nowrap;\n}\n.kav-timer-val {\n  font-size: 15.5px;\n  font-weight: 800;\n  font-variant-numeric: tabular-nums;\n  color: #34d399;\n  flex-shrink: 0;\n}\n.kav-status-text {\n  font-size: 11.5px;\n  color: #bae6fd;\n  line-height: 1.35;\n  word-break: break-word;\n}\n.kav-progress-track {\n  width: 100%;\n  height: 5px;\n  background: rgba(15, 23, 42, 0.92);\n  border-radius: 999px;\n  overflow: hidden;\n  margin-top: 2px;\n}\n.kav-progress-bar {\n  height: 100%;\n  width: 0%;\n  background: linear-gradient(90deg, #10b981, #38bdf8);\n  transition: width 0.28s ease;\n}\n\n.kav-pill-strip {\n  display: flex;\n  flex-wrap: wrap;\n  gap: 5px;\n  align-items: center;\n}\n.kav-badge-pill {\n  font-size: 10px;\n  font-weight: 700;\n  padding: 2px 7px;\n  border-radius: 999px;\n  background: rgba(30, 41, 59, 0.9);\n  border: 1px solid rgba(148, 163, 184, 0.22);\n  color: #cbd5e1;\n  white-space: nowrap;\n}\n.kav-badge-pill.ok {\n  background: rgba(16, 185, 129, 0.16);\n  border-color: rgba(16, 185, 129, 0.45);\n  color: #6ee7b7;\n}\n.kav-badge-pill.ai {\n  background: rgba(139, 92, 246, 0.18);\n  border-color: rgba(167, 139, 250, 0.45);\n  color: #c4b5fd;\n}\n.kav-badge-pill.warn {\n  background: rgba(245, 158, 11, 0.18);\n  border-color: rgba(245, 158, 11, 0.45);\n  color: #fcd34d;\n}\n\n.kav-math-preview {\n  font-size: 11px;\n  background: rgba(7, 11, 20, 0.85);\n  border: 1px dashed rgba(56, 189, 248, 0.3);\n  border-radius: 8px;\n  padding: 6px 8px;\n  color: #e2e8f0;\n  font-family: \"Cambria Math\", ui-monospace, Consolas, monospace;\n  line-height: 1.4;\n  max-height: 74px;\n  overflow-y: auto;\n  white-space: pre-wrap;\n  word-break: break-word;\n}\n\n/* KPI Grids */\n.kav-stats-grid {\n  display: grid;\n  grid-template-columns: repeat(4, 1fr);\n  gap: 5px;\n}\n.kav-stats-grid-3 {\n  display: grid;\n  grid-template-columns: repeat(3, 1fr);\n  gap: 6px;\n}\n.kav-stat-box {\n  background: rgba(30, 41, 59, 0.65);\n  border-radius: 8px;\n  padding: 6px 4px;\n  text-align: center;\n  border: 1px solid rgba(148, 163, 184, 0.12);\n}\n.kav-stat-num {\n  font-size: 13.5px;\n  font-weight: 800;\n  color: #f8fafc;\n  font-variant-numeric: tabular-nums;\n}\n.kav-stat-num.accent { color: #34d399; }\n.kav-stat-num.sky { color: #38bdf8; }\n.kav-stat-num.violet { color: #c4b5fd; }\n.kav-stat-lbl {\n  font-size: 9.5px;\n  color: #94a3b8;\n  margin-top: 1px;\n}\n\n/* Form Controls */\n.kav-controls {\n  display: flex;\n  flex-direction: column;\n  gap: 7px;\n}\n.kav-card {\n  background: rgba(15, 23, 42, 0.72);\n  border: 1px solid rgba(148, 163, 184, 0.16);\n  border-radius: 10px;\n  padding: 8px 9px;\n  display: flex;\n  flex-direction: column;\n  gap: 7px;\n}\n.kav-card-title {\n  font-size: 11px;\n  font-weight: 800;\n  color: #7dd3fc;\n  letter-spacing: 0.2px;\n  display: flex;\n  justify-content: space-between;\n  align-items: center;\n}\n.kav-field {\n  display: flex;\n  flex-direction: column;\n  gap: 3px;\n}\n.kav-field label {\n  font-size: 10.5px;\n  color: #cbd5e1;\n  font-weight: 600;\n}\n.kav-select,\n.kav-input {\n  width: 100%;\n  background: rgba(7, 11, 20, 0.95);\n  color: #f1f5f9;\n  border: 1px solid rgba(148, 163, 184, 0.28);\n  border-radius: 7px;\n  padding: 5px 8px;\n  font-size: 11.5px;\n  outline: none;\n}\n.kav-select:focus,\n.kav-input:focus {\n  border-color: #38bdf8;\n}\n.kav-inline-inputs {\n  display: grid;\n  grid-template-columns: 1fr 1fr;\n  gap: 6px;\n}\n.kav-inline-row {\n  display: flex;\n  gap: 5px;\n  align-items: center;\n}\n.kav-check-row {\n  display: flex;\n  align-items: center;\n  gap: 6px;\n  font-size: 11px;\n  color: #cbd5e1;\n  cursor: pointer;\n  line-height: 1.3;\n}\n.kav-check-row input {\n  accent-color: #10b981;\n  cursor: pointer;\n  flex-shrink: 0;\n}\n\n/* Buttons */\n.kav-btn-row {\n  display: flex;\n  gap: 5px;\n}\n.kav-main-btn {\n  flex: 1;\n  border: none;\n  border-radius: 8px;\n  padding: 8px 10px;\n  font-weight: 800;\n  font-size: 12px;\n  cursor: pointer;\n  color: #ffffff;\n  background: linear-gradient(135deg, #10b981, #0ea5e9);\n  box-shadow: 0 4px 12px rgba(16, 185, 129, 0.28);\n}\n.kav-main-btn.kav-stop {\n  background: linear-gradient(135deg, #ef4444, #f97316);\n  box-shadow: 0 4px 12px rgba(239, 68, 68, 0.28);\n}\n.kav-sub-btn {\n  border: 1px solid rgba(148, 163, 184, 0.26);\n  background: rgba(30, 41, 59, 0.9);\n  color: #cbd5e1;\n  border-radius: 8px;\n  padding: 7px 9px;\n  font-size: 11.5px;\n  font-weight: 700;\n  cursor: pointer;\n  white-space: nowrap;\n}\n.kav-sub-btn:hover { background: rgba(51, 65, 85, 0.95); color: #fff; }\n.kav-sub-btn.accent {\n  background: rgba(14, 165, 233, 0.2);\n  border-color: rgba(56, 189, 248, 0.45);\n  color: #7dd3fc;\n}\n\n/* Catalog Tab (Full Course List: Exercises + Articles + Videos + Quizzes/Tests) */\n.kav-filter-pills {\n  display: flex;\n  flex-wrap: wrap;\n  gap: 4px;\n}\n.kav-pill-btn {\n  padding: 3px 7px;\n  border-radius: 999px;\n  font-size: 10.5px;\n  font-weight: 700;\n  border: 1px solid #334155;\n  background: #0f172a;\n  color: #94a3b8;\n  cursor: pointer;\n}\n.kav-pill-btn.active {\n  background: #0284c7;\n  border-color: #38bdf8;\n  color: #ffffff;\n}\n.kav-vlist-head {\n  font-size: 11px;\n  font-weight: 700;\n  color: #6ee7b7;\n  display: flex;\n  justify-content: space-between;\n  align-items: center;\n  gap: 6px;\n}\n.kav-vlist-box {\n  max-height: 270px;\n  overflow-y: auto;\n  border: 1px solid rgba(148, 163, 184, 0.2);\n  border-radius: 9px;\n  background: #060a13;\n}\n.kav-vitem {\n  display: flex;\n  align-items: center;\n  gap: 6px;\n  padding: 6px 8px;\n  border-bottom: 1px solid rgba(51, 65, 85, 0.4);\n  cursor: pointer;\n  font-size: 11px;\n  color: #e2e8f0;\n}\n.kav-vitem:hover { background: rgba(56, 189, 248, 0.13); }\n.kav-vitem.current {\n  background: rgba(16, 185, 129, 0.16);\n  border-left: 3px solid #10b981;\n  font-weight: 700;\n}\n.kav-vitem.done { color: #a7f3d0; }\n.kav-vitem .kav-ch-pill {\n  font-size: 9.5px;\n  padding: 1px 5px;\n  border-radius: 5px;\n  background: #1e293b;\n  color: #93c5fd;\n  flex-shrink: 0;\n  font-weight: 700;\n}\n.kav-vitem .kav-vt {\n  flex: 1;\n  overflow: hidden;\n  text-overflow: ellipsis;\n  white-space: nowrap;\n}\n.kav-pct-tag {\n  font-size: 9.5px;\n  font-weight: 800;\n  padding: 1px 6px;\n  border-radius: 999px;\n  flex-shrink: 0;\n  font-variant-numeric: tabular-nums;\n}\n.kav-pct-tag.p100 { background: rgba(16, 185, 129, 0.22); color: #34d399; border: 1px solid rgba(16, 185, 129, 0.45); }\n.kav-pct-tag.pmid { background: rgba(245, 158, 11, 0.22); color: #fbbf24; border: 1px solid rgba(245, 158, 11, 0.45); }\n.kav-pct-tag.p0   { background: rgba(51, 65, 85, 0.55); color: #94a3b8; border: 1px solid rgba(100, 116, 139, 0.3); }\n\n/* Detailed Analytics Tab */\n.kav-ch-bar-row {\n  display: flex;\n  flex-direction: column;\n  gap: 3px;\n}\n.kav-ch-bar-top {\n  display: flex;\n  justify-content: space-between;\n  font-size: 10.5px;\n  color: #cbd5e1;\n}\n.kav-ch-bar-top strong { color: #34d399; font-variant-numeric: tabular-nums; }\n.kav-history-box {\n  max-height: 120px;\n  overflow-y: auto;\n  background: #060a13;\n  border: 1px solid rgba(148, 163, 184, 0.16);\n  border-radius: 8px;\n  padding: 5px 7px;\n  font-size: 10.5px;\n  display: flex;\n  flex-direction: column;\n  gap: 3px;\n}\n.kav-hist-row {\n  display: flex;\n  justify-content: space-between;\n  gap: 6px;\n  color: #cbd5e1;\n  border-bottom: 1px dashed rgba(51, 65, 85, 0.4);\n  padding-bottom: 2px;\n}\n.kav-hist-ts { color: #64748b; font-variant-numeric: tabular-nums; flex-shrink: 0; }\n\n/* Console Tab */\n.kav-con-bar {\n  display: flex;\n  flex-wrap: wrap;\n  gap: 4px;\n  align-items: center;\n}\n.kav-con-pill {\n  padding: 3px 7px;\n  border-radius: 999px;\n  font-size: 10px;\n  border: 1px solid #334155;\n  background: #0f172a;\n  color: #cbd5e1;\n  cursor: pointer;\n  font-weight: 700;\n}\n.kav-con-pill.active { background: #2563eb; border-color: #3b82f6; color: #fff; }\n.kav-console-box {\n  height: 275px;\n  overflow-y: auto;\n  background: #030712;\n  border: 1px solid #1e293b;\n  border-radius: 9px;\n  padding: 7px 8px;\n  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;\n  font-size: 10.5px;\n  line-height: 1.45;\n  color: #cbd5e1;\n  user-select: text;\n  -webkit-user-select: text;\n}\n.kav-log-line { margin-bottom: 3px; word-break: break-word; }\n.kav-log-ts { color: #64748b; }\n.kav-tag-TICK  { color: #38bdf8; font-weight: 700; }\n.kav-tag-GQL   { color: #34d399; font-weight: 700; }\n.kav-tag-SOLVE { color: #a78bfa; font-weight: 700; }\n.kav-tag-AI    { color: #f472b6; font-weight: 700; }\n.kav-tag-ART   { color: #2dd4bf; font-weight: 700; }\n.kav-tag-HINT  { color: #f59e0b; font-weight: 700; }\n.kav-tag-DOM   { color: #fbbf24; font-weight: 700; }\n.kav-tag-ERR   { color: #fb7185; font-weight: 700; }\n\n.kav-ai-status {\n  font-size: 10.5px;\n  padding: 5px 7px;\n  border-radius: 7px;\n  background: rgba(15, 23, 42, 0.9);\n  border: 1px solid rgba(148, 163, 184, 0.2);\n  color: #cbd5e1;\n  line-height: 1.35;\n}\n.kav-ai-status.ok { border-color: rgba(16, 185, 129, 0.5); color: #6ee7b7; }\n.kav-ai-status.err { border-color: rgba(244, 63, 94, 0.5); color: #fda4af; }\n\n/* Wrong-Question Notebook Tab (Sổ tay Ghi chú \u0026 Học lại câu sai) */\n.kav-notes-list {\n  max-height: 310px;\n  overflow-y: auto;\n  display: flex;\n  flex-direction: column;\n  gap: 7px;\n  padding-right: 2px;\n}\n.kav-notes-list::-webkit-scrollbar { width: 5px; }\n.kav-notes-list::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.28); border-radius: 99px; }\n#kav-auto-overlay.kav-expanded .kav-notes-list { max-height: 440px; }\n\n.kav-note-card {\n  background: rgba(15, 23, 42, 0.88);\n  border: 1px solid rgba(245, 158, 11, 0.34);\n  border-radius: 9px;\n  padding: 8px 9px;\n  display: flex;\n  flex-direction: column;\n  gap: 5px;\n}\n.kav-note-card.reviewed {\n  border-color: rgba(16, 185, 129, 0.38);\n  opacity: 0.86;\n}\n.kav-note-head {\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 6px;\n}\n.kav-note-title {\n  font-size: 11px;\n  font-weight: 800;\n  color: #f8fafc;\n  overflow: hidden;\n  text-overflow: ellipsis;\n  white-space: nowrap;\n  flex: 1;\n}\n.kav-note-meta {\n  font-size: 9.5px;\n  font-weight: 700;\n  padding: 1px 6px;\n  border-radius: 999px;\n  background: rgba(244, 63, 94, 0.2);\n  color: #fda4af;\n  border: 1px solid rgba(244, 63, 94, 0.4);\n  flex-shrink: 0;\n}\n.kav-note-card.reviewed .kav-note-meta {\n  background: rgba(16, 185, 129, 0.18);\n  color: #6ee7b7;\n  border-color: rgba(16, 185, 129, 0.4);\n}\n.kav-note-q {\n  font-size: 10.5px;\n  color: #cbd5e1;\n  background: #060a13;\n  border: 1px solid rgba(51, 65, 85, 0.6);\n  border-radius: 6px;\n  padding: 5px 7px;\n  line-height: 1.4;\n  font-family: \"Cambria Math\", ui-monospace, Consolas, monospace;\n  word-break: break-word;\n  max-height: 68px;\n  overflow-y: auto;\n  user-select: text;\n  -webkit-user-select: text;\n}\n.kav-note-ans {\n  font-size: 10.5px;\n  color: #6ee7b7;\n  background: rgba(16, 185, 129, 0.1);\n  border: 1px solid rgba(16, 185, 129, 0.32);\n  border-radius: 6px;\n  padding: 4px 7px;\n  word-break: break-word;\n  user-select: text;\n  -webkit-user-select: text;\n}\n.kav-note-tried {\n  font-size: 10px;\n  color: #fca5a5;\n  line-height: 1.3;\n  word-break: break-word;\n}\n.kav-note-steps {\n  font-size: 10.5px;\n  color: #bae6fd;\n  background: rgba(14, 165, 233, 0.09);\n  border: 1px solid rgba(56, 189, 248, 0.25);\n  border-radius: 6px;\n  padding: 4px 7px;\n}\n.kav-note-steps summary {\n  cursor: pointer;\n  font-weight: 700;\n  color: #7dd3fc;\n  user-select: none;\n}\n.kav-note-steps ol {\n  margin: 5px 0 2px 16px;\n  padding: 0;\n  display: flex;\n  flex-direction: column;\n  gap: 3px;\n  user-select: text;\n  -webkit-user-select: text;\n}\n.kav-note-textarea {\n  width: 100%;\n  min-height: 40px;\n  max-height: 100px;\n  resize: vertical;\n  background: #070b14;\n  color: #f1f5f9;\n  border: 1px solid rgba(148, 163, 184, 0.28);\n  border-radius: 6px;\n  padding: 5px 7px;\n  font-size: 11px;\n  font-family: inherit;\n  outline: none;\n  user-select: text;\n  -webkit-user-select: text;\n}\n.kav-note-textarea:focus { border-color: #38bdf8; }\n.kav-note-actions {\n  display: flex;\n  flex-wrap: wrap;\n  gap: 4px;\n}\n.kav-note-actions .kav-sub-btn {\n  padding: 4px 7px;\n  font-size: 10px;\n}\n";
+    style.textContent = "/* KAV Auto Study v7.0 - Modern Compact 5-Tab Glass HUD, Full Catalog \u0026 Analytics */\n#kav-night-veil {\n  position: fixed;\n  inset: 0;\n  background: rgba(2, 6, 23, 0.92);\n  z-index: 2147483630;\n  pointer-events: none;\n  display: none;\n  align-items: center;\n  justify-content: center;\n  color: rgba(148, 163, 184, 0.72);\n  font-family: -apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, sans-serif;\n  font-size: 14px;\n  text-align: center;\n  padding: 24px;\n}\n\n#kav-night-veil.kav-veil-on {\n  display: flex;\n}\n\n#kav-auto-overlay {\n  position: fixed;\n  bottom: max(16px, env(safe-area-inset-bottom, 16px));\n  right: max(16px, env(safe-area-inset-right, 16px));\n  width: 405px;\n  max-width: calc(100vw - 20px);\n  z-index: 2147483645;\n  font-family: -apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, Helvetica, Arial, sans-serif;\n  font-size: 12.5px;\n  color: #e2e8f0;\n  background: rgba(11, 17, 32, 0.97);\n  border: 1px solid rgba(56, 189, 248, 0.42);\n  border-radius: 15px;\n  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.62), 0 0 0 1px rgba(255, 255, 255, 0.06);\n  backdrop-filter: blur(14px);\n  -webkit-backdrop-filter: blur(14px);\n  overflow: hidden;\n  user-select: none;\n  transition: width 0.15s ease;\n}\n\n/* Draggable Resize Corner Grip */\n.kav-resize-handle {\n  position: absolute;\n  right: 2px;\n  bottom: 2px;\n  width: 16px;\n  height: 16px;\n  cursor: nwse-resize;\n  z-index: 10;\n  opacity: 0.6;\n  background: linear-gradient(135deg, transparent 50%, #38bdf8 50%, #38bdf8 64%, transparent 64%, transparent 78%, #10b981 78%);\n  border-bottom-right-radius: 10px;\n}\n.kav-resize-handle:hover {\n  opacity: 1;\n}\n\n/* Parallel Multi-Thread Worker Styles */\n.kav-worker-banner {\n  display: none;\n  align-items: center;\n  justify-content: space-between;\n  gap: 6px;\n  padding: 5px 10px;\n  background: linear-gradient(90deg, rgba(2, 132, 199, 0.34), rgba(16, 185, 129, 0.28));\n  border-bottom: 1px solid rgba(56, 189, 248, 0.35);\n  font-size: 10.5px;\n  font-weight: 800;\n  color: #e0f2fe;\n}\n.kav-worker-banner.active {\n  display: flex;\n}\n.kav-parallel-list {\n  display: flex;\n  flex-direction: column;\n  gap: 5px;\n  max-height: 185px;\n  overflow-y: auto;\n}\n.kav-worker-row {\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 6px;\n  padding: 6px 8px;\n  border-radius: 8px;\n  background: rgba(7, 11, 20, 0.9);\n  border: 1px solid rgba(148, 163, 184, 0.2);\n  font-size: 10.5px;\n}\n.kav-worker-row.focused {\n  border-color: rgba(16, 185, 129, 0.65);\n  background: rgba(16, 185, 129, 0.14);\n}\n.kav-size-pills {\n  display: grid;\n  grid-template-columns: repeat(4, 1fr);\n  gap: 4px;\n}\n\n#kav-auto-overlay * {\n  box-sizing: border-box;\n}\n\n#kav-auto-overlay.kav-expanded {\n  width: min(720px, calc(100vw - 28px));\n}\n#kav-auto-overlay.kav-expanded .kav-body {\n  max-height: 84vh;\n}\n#kav-auto-overlay.kav-expanded .kav-console-box {\n  height: 390px;\n}\n#kav-auto-overlay.kav-expanded .kav-vlist-box {\n  max-height: 410px;\n}\n\n/* Forced Desktop Mode (980px-1360px) on Mobile / Android APK: scaled via dynamic zoom in JS */\n#kav-auto-overlay.kav-mobile-desktop {\n  bottom: 8px;\n  right: 8px;\n  left: 8px;\n  max-width: none;\n  border-radius: 16px;\n  border-width: 1.5px;\n}\n#kav-auto-overlay.kav-mobile-desktop.kav-minimized {\n  left: auto;\n  right: 8px;\n  min-width: 290px;\n}\n#kav-auto-overlay.kav-mobile-desktop .kav-icon-btn {\n  width: 28px;\n  height: 28px;\n  font-size: 13px;\n}\n#kav-auto-overlay.kav-mobile-desktop .kav-main-btn,\n#kav-auto-overlay.kav-mobile-desktop .kav-sub-btn {\n  padding: 9px 10px;\n  font-size: 12.5px;\n}\n#kav-auto-overlay.kav-mobile-desktop .kav-select,\n#kav-auto-overlay.kav-mobile-desktop .kav-input {\n  padding: 7px 9px;\n  font-size: 12.5px;\n}\n#kav-auto-overlay.kav-mobile-desktop .kav-tab-btn {\n  padding: 9px 2px;\n  font-size: 11px;\n}\n\n/* Quick Time Presets Row (in-HUD) */\n.kav-presets-row {\n  display: grid;\n  grid-template-columns: repeat(4, 1fr);\n  gap: 4px;\n}\n.kav-preset-btn {\n  border: 1px solid rgba(148, 163, 184, 0.25);\n  background: rgba(15, 23, 42, 0.9);\n  color: #cbd5e1;\n  border-radius: 7px;\n  padding: 4px 3px;\n  font-size: 10px;\n  font-weight: 700;\n  cursor: pointer;\n  white-space: nowrap;\n  transition: all 0.15s ease;\n}\n.kav-preset-btn:hover {\n  border-color: #38bdf8;\n  color: #f8fafc;\n}\n.kav-preset-btn.active {\n  background: rgba(16, 185, 129, 0.24);\n  border-color: #10b981;\n  color: #6ee7b7;\n}\n\n/* Auto-Login Account Switcher Collapsible Card */\n.kav-acc-details {\n  background: rgba(15, 23, 42, 0.78);\n  border: 1px solid rgba(56, 189, 248, 0.28);\n  border-radius: 9px;\n  padding: 6px 8px;\n}\n.kav-acc-details summary {\n  cursor: pointer;\n  font-size: 11px;\n  font-weight: 800;\n  color: #7dd3fc;\n  list-style: none;\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 6px;\n}\n.kav-acc-details summary::-webkit-details-marker { display: none; }\n.kav-acc-body {\n  margin-top: 7px;\n  display: flex;\n  flex-direction: column;\n  gap: 6px;\n}\n.kav-acc-saved-list {\n  display: flex;\n  flex-direction: column;\n  gap: 4px;\n  max-height: 92px;\n  overflow-y: auto;\n}\n.kav-acc-chip {\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 5px;\n  background: rgba(7, 11, 20, 0.85);\n  border: 1px solid rgba(148, 163, 184, 0.2);\n  border-radius: 7px;\n  padding: 4px 6px;\n  font-size: 10.5px;\n}\n.kav-acc-chip-name {\n  overflow: hidden;\n  text-overflow: ellipsis;\n  white-space: nowrap;\n  color: #e2e8f0;\n  font-weight: 700;\n  flex: 1;\n}\n\n/* Firestore 1-Key-1-Device License Gate */\n.kav-license-gate {\n  display: flex;\n  flex-direction: column;\n  gap: 8px;\n  padding: 10px 11px;\n}\n.kav-license-card {\n  background: rgba(15, 23, 42, 0.88);\n  border: 1px solid rgba(16, 185, 129, 0.4);\n  border-radius: 10px;\n  padding: 9px 10px;\n  display: flex;\n  flex-direction: column;\n  gap: 7px;\n}\n.kav-device-badge {\n  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;\n  font-size: 11px;\n  font-weight: 800;\n  color: #38bdf8;\n  background: rgba(14, 165, 233, 0.14);\n  border: 1px solid rgba(56, 189, 248, 0.35);\n  border-radius: 7px;\n  padding: 5px 8px;\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 6px;\n}\n.kav-buy-link-btn {\n  display: flex;\n  align-items: center;\n  justify-content: center;\n  gap: 6px;\n  width: 100%;\n  text-decoration: none;\n  border-radius: 8px;\n  padding: 8px 10px;\n  font-size: 11.5px;\n  font-weight: 800;\n  color: #fef3c7;\n  background: linear-gradient(135deg, rgba(245, 158, 11, 0.28), rgba(234, 88, 12, 0.34));\n  border: 1px solid rgba(251, 191, 36, 0.5);\n  cursor: pointer;\n}\n.kav-buy-link-btn:hover {\n  background: linear-gradient(135deg, rgba(245, 158, 11, 0.42), rgba(234, 88, 12, 0.48));\n}\n\n#kav-auto-overlay.kav-minimized {\n  width: auto;\n  min-width: 265px;\n  max-width: calc(100vw - 16px);\n}\n#kav-auto-overlay.kav-minimized .kav-tabs-bar,\n#kav-auto-overlay.kav-minimized .kav-body,\n#kav-auto-overlay.kav-minimized .kav-license-gate,\n#kav-auto-overlay.kav-minimized .kav-resize-handle {\n  display: none !important;\n}\n#kav-auto-overlay.kav-minimized .kav-header {\n  border-bottom: none;\n}\n\n@media (max-width: 700px) {\n  #kav-auto-overlay:not(.kav-mobile-desktop) {\n    bottom: 8px;\n    right: 8px;\n    width: calc(100vw - 16px);\n    font-size: 12.5px;\n  }\n}\n\n/* Header */\n.kav-header {\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 8px;\n  padding: 8px 10px;\n  background: linear-gradient(135deg, rgba(16, 185, 129, 0.24), rgba(14, 165, 233, 0.24));\n  border-bottom: 1px solid rgba(148, 163, 184, 0.16);\n  cursor: move;\n  touch-action: none;\n}\n\n.kav-brand {\n  display: flex;\n  align-items: center;\n  gap: 7px;\n  min-width: 0;\n  flex: 1;\n}\n\n.kav-dot {\n  width: 9px;\n  height: 9px;\n  border-radius: 50%;\n  background: #64748b;\n  box-shadow: 0 0 0 2px rgba(100, 116, 139, 0.28);\n  flex-shrink: 0;\n}\n.kav-dot.kav-active {\n  background: #10b981;\n  box-shadow: 0 0 10px rgba(16, 185, 129, 0.85);\n  animation: kav-pulse 1.5s infinite;\n}\n@keyframes kav-pulse {\n  0%, 100% { transform: scale(1); opacity: 1; }\n  50% { transform: scale(1.24); opacity: 0.72; }\n}\n\n.kav-title-stack {\n  display: flex;\n  flex-direction: column;\n  min-width: 0;\n}\n.kav-title-row {\n  display: flex;\n  align-items: center;\n  gap: 6px;\n}\n.kav-title-main {\n  font-weight: 800;\n  font-size: 12.5px;\n  color: #f8fafc;\n  white-space: nowrap;\n}\n.kav-hdr-pct {\n  font-size: 10px;\n  font-weight: 800;\n  padding: 1px 6px;\n  border-radius: 999px;\n  background: rgba(16, 185, 129, 0.2);\n  color: #6ee7b7;\n  border: 1px solid rgba(16, 185, 129, 0.45);\n  font-variant-numeric: tabular-nums;\n  white-space: nowrap;\n}\n.kav-mini-summary {\n  font-size: 10.5px;\n  color: #7dd3fc;\n  white-space: nowrap;\n  overflow: hidden;\n  text-overflow: ellipsis;\n  font-variant-numeric: tabular-nums;\n}\n\n.kav-header-btns {\n  display: flex;\n  align-items: center;\n  gap: 4px;\n  flex-shrink: 0;\n}\n\n.kav-icon-btn {\n  background: rgba(255, 255, 255, 0.09);\n  border: 1px solid rgba(255, 255, 255, 0.09);\n  color: #e2e8f0;\n  width: 25px;\n  height: 25px;\n  border-radius: 7px;\n  cursor: pointer;\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n  font-size: 11.5px;\n  line-height: 1;\n  padding: 0;\n  transition: background 0.15s, color 0.15s, border-color 0.15s;\n}\n.kav-icon-btn:hover { background: rgba(255, 255, 255, 0.2); color: #fff; }\n.kav-icon-btn.kav-mini-play.running {\n  background: rgba(239, 68, 68, 0.28);\n  border-color: rgba(239, 68, 68, 0.5);\n  color: #fca5a5;\n}\n.kav-icon-btn.kav-mini-play:not(.running) {\n  background: rgba(16, 185, 129, 0.28);\n  border-color: rgba(16, 185, 129, 0.5);\n  color: #6ee7b7;\n}\n.kav-icon-btn.kav-night-active {\n  background: rgba(250, 204, 21, 0.25);\n  border-color: rgba(250, 204, 21, 0.55);\n  color: #fde047;\n}\n\n/* 7-Tab Bar */\n.kav-tabs-bar {\n  display: grid;\n  grid-template-columns: repeat(7, 1fr);\n  background: #070b14;\n  border-bottom: 1px solid rgba(148, 163, 184, 0.16);\n}\n.kav-tab-btn {\n  background: transparent;\n  border: none;\n  border-bottom: 2px solid transparent;\n  color: #94a3b8;\n  font-size: 10px;\n  font-weight: 700;\n  padding: 7px 1px;\n  cursor: pointer;\n  white-space: nowrap;\n  overflow: hidden;\n  text-overflow: ellipsis;\n  transition: color 0.15s, background 0.15s;\n}\n.kav-tab-btn:hover { color: #e2e8f0; background: rgba(148, 163, 184, 0.06); }\n.kav-tab-btn.active {\n  color: #38bdf8;\n  border-bottom-color: #38bdf8;\n  background: rgba(56, 189, 248, 0.1);\n}\n\n.kav-body {\n  padding: 10px 11px;\n  max-height: calc(100vh - 130px);\n  overflow-y: auto;\n}\n.kav-body::-webkit-scrollbar,\n.kav-vlist-box::-webkit-scrollbar,\n.kav-console-box::-webkit-scrollbar {\n  width: 5px;\n}\n.kav-body::-webkit-scrollbar-thumb,\n.kav-vlist-box::-webkit-scrollbar-thumb,\n.kav-console-box::-webkit-scrollbar-thumb {\n  background: rgba(148, 163, 184, 0.28);\n  border-radius: 99px;\n}\n\n.kav-tab-pane { display: none; flex-direction: column; gap: 8px; }\n.kav-tab-pane.active { display: flex; }\n\n/* Cards \u0026 Telemetry */\n.kav-timer-card {\n  background: rgba(30, 41, 59, 0.78);\n  border: 1px solid rgba(148, 163, 184, 0.16);\n  border-radius: 10px;\n  padding: 8px 10px;\n  display: flex;\n  flex-direction: column;\n  gap: 4px;\n}\n.kav-timer-row {\n  display: flex;\n  justify-content: space-between;\n  align-items: center;\n  gap: 8px;\n}\n.kav-timer-label {\n  font-size: 10.5px;\n  color: #94a3b8;\n  font-weight: 600;\n  overflow: hidden;\n  text-overflow: ellipsis;\n  white-space: nowrap;\n}\n.kav-timer-val {\n  font-size: 15.5px;\n  font-weight: 800;\n  font-variant-numeric: tabular-nums;\n  color: #34d399;\n  flex-shrink: 0;\n}\n.kav-status-text {\n  font-size: 11.5px;\n  color: #bae6fd;\n  line-height: 1.35;\n  word-break: break-word;\n}\n.kav-progress-track {\n  width: 100%;\n  height: 5px;\n  background: rgba(15, 23, 42, 0.92);\n  border-radius: 999px;\n  overflow: hidden;\n  margin-top: 2px;\n}\n.kav-progress-bar {\n  height: 100%;\n  width: 0%;\n  background: linear-gradient(90deg, #10b981, #38bdf8);\n  transition: width 0.28s ease;\n}\n\n.kav-pill-strip {\n  display: flex;\n  flex-wrap: wrap;\n  gap: 5px;\n  align-items: center;\n}\n.kav-badge-pill {\n  font-size: 10px;\n  font-weight: 700;\n  padding: 2px 7px;\n  border-radius: 999px;\n  background: rgba(30, 41, 59, 0.9);\n  border: 1px solid rgba(148, 163, 184, 0.22);\n  color: #cbd5e1;\n  white-space: nowrap;\n}\n.kav-badge-pill.ok {\n  background: rgba(16, 185, 129, 0.16);\n  border-color: rgba(16, 185, 129, 0.45);\n  color: #6ee7b7;\n}\n.kav-badge-pill.ai {\n  background: rgba(139, 92, 246, 0.18);\n  border-color: rgba(167, 139, 250, 0.45);\n  color: #c4b5fd;\n}\n.kav-badge-pill.warn {\n  background: rgba(245, 158, 11, 0.18);\n  border-color: rgba(245, 158, 11, 0.45);\n  color: #fcd34d;\n}\n\n.kav-math-preview {\n  font-size: 11px;\n  background: rgba(7, 11, 20, 0.85);\n  border: 1px dashed rgba(56, 189, 248, 0.3);\n  border-radius: 8px;\n  padding: 6px 8px;\n  color: #e2e8f0;\n  font-family: \"Cambria Math\", ui-monospace, Consolas, monospace;\n  line-height: 1.4;\n  max-height: 74px;\n  overflow-y: auto;\n  white-space: pre-wrap;\n  word-break: break-word;\n}\n\n/* KPI Grids */\n.kav-stats-grid {\n  display: grid;\n  grid-template-columns: repeat(4, 1fr);\n  gap: 5px;\n}\n.kav-stats-grid-3 {\n  display: grid;\n  grid-template-columns: repeat(3, 1fr);\n  gap: 6px;\n}\n.kav-stat-box {\n  background: rgba(30, 41, 59, 0.65);\n  border-radius: 8px;\n  padding: 6px 4px;\n  text-align: center;\n  border: 1px solid rgba(148, 163, 184, 0.12);\n}\n.kav-stat-num {\n  font-size: 13.5px;\n  font-weight: 800;\n  color: #f8fafc;\n  font-variant-numeric: tabular-nums;\n}\n.kav-stat-num.accent { color: #34d399; }\n.kav-stat-num.sky { color: #38bdf8; }\n.kav-stat-num.violet { color: #c4b5fd; }\n.kav-stat-lbl {\n  font-size: 9.5px;\n  color: #94a3b8;\n  margin-top: 1px;\n}\n\n/* Form Controls */\n.kav-controls {\n  display: flex;\n  flex-direction: column;\n  gap: 7px;\n}\n.kav-card {\n  background: rgba(15, 23, 42, 0.72);\n  border: 1px solid rgba(148, 163, 184, 0.16);\n  border-radius: 10px;\n  padding: 8px 9px;\n  display: flex;\n  flex-direction: column;\n  gap: 7px;\n}\n.kav-card-title {\n  font-size: 11px;\n  font-weight: 800;\n  color: #7dd3fc;\n  letter-spacing: 0.2px;\n  display: flex;\n  justify-content: space-between;\n  align-items: center;\n}\n.kav-field {\n  display: flex;\n  flex-direction: column;\n  gap: 3px;\n}\n.kav-field label {\n  font-size: 10.5px;\n  color: #cbd5e1;\n  font-weight: 600;\n}\n.kav-select,\n.kav-input {\n  width: 100%;\n  background: rgba(7, 11, 20, 0.95);\n  color: #f1f5f9;\n  border: 1px solid rgba(148, 163, 184, 0.28);\n  border-radius: 7px;\n  padding: 5px 8px;\n  font-size: 11.5px;\n  outline: none;\n}\n.kav-select:focus,\n.kav-input:focus {\n  border-color: #38bdf8;\n}\n.kav-inline-inputs {\n  display: grid;\n  grid-template-columns: 1fr 1fr;\n  gap: 6px;\n}\n.kav-inline-row {\n  display: flex;\n  gap: 5px;\n  align-items: center;\n}\n.kav-check-row {\n  display: flex;\n  align-items: center;\n  gap: 6px;\n  font-size: 11px;\n  color: #cbd5e1;\n  cursor: pointer;\n  line-height: 1.3;\n}\n.kav-check-row input {\n  accent-color: #10b981;\n  cursor: pointer;\n  flex-shrink: 0;\n}\n\n/* Buttons */\n.kav-btn-row {\n  display: flex;\n  gap: 5px;\n}\n.kav-main-btn {\n  flex: 1;\n  border: none;\n  border-radius: 8px;\n  padding: 8px 10px;\n  font-weight: 800;\n  font-size: 12px;\n  cursor: pointer;\n  color: #ffffff;\n  background: linear-gradient(135deg, #10b981, #0ea5e9);\n  box-shadow: 0 4px 12px rgba(16, 185, 129, 0.28);\n}\n.kav-main-btn.kav-stop {\n  background: linear-gradient(135deg, #ef4444, #f97316);\n  box-shadow: 0 4px 12px rgba(239, 68, 68, 0.28);\n}\n.kav-sub-btn {\n  border: 1px solid rgba(148, 163, 184, 0.26);\n  background: rgba(30, 41, 59, 0.9);\n  color: #cbd5e1;\n  border-radius: 8px;\n  padding: 7px 9px;\n  font-size: 11.5px;\n  font-weight: 700;\n  cursor: pointer;\n  white-space: nowrap;\n}\n.kav-sub-btn:hover { background: rgba(51, 65, 85, 0.95); color: #fff; }\n.kav-sub-btn.accent {\n  background: rgba(14, 165, 233, 0.2);\n  border-color: rgba(56, 189, 248, 0.45);\n  color: #7dd3fc;\n}\n\n/* Catalog Tab (Full Course List: Exercises + Articles + Videos + Quizzes/Tests) */\n.kav-filter-pills {\n  display: flex;\n  flex-wrap: wrap;\n  gap: 4px;\n}\n.kav-pill-btn {\n  padding: 3px 7px;\n  border-radius: 999px;\n  font-size: 10.5px;\n  font-weight: 700;\n  border: 1px solid #334155;\n  background: #0f172a;\n  color: #94a3b8;\n  cursor: pointer;\n}\n.kav-pill-btn.active {\n  background: #0284c7;\n  border-color: #38bdf8;\n  color: #ffffff;\n}\n.kav-vlist-head {\n  font-size: 11px;\n  font-weight: 700;\n  color: #6ee7b7;\n  display: flex;\n  justify-content: space-between;\n  align-items: center;\n  gap: 6px;\n}\n.kav-vlist-box {\n  max-height: 270px;\n  overflow-y: auto;\n  border: 1px solid rgba(148, 163, 184, 0.2);\n  border-radius: 9px;\n  background: #060a13;\n}\n.kav-vitem {\n  display: flex;\n  align-items: center;\n  gap: 6px;\n  padding: 6px 8px;\n  border-bottom: 1px solid rgba(51, 65, 85, 0.4);\n  cursor: pointer;\n  font-size: 11px;\n  color: #e2e8f0;\n}\n.kav-vitem:hover { background: rgba(56, 189, 248, 0.13); }\n.kav-vitem.current {\n  background: rgba(16, 185, 129, 0.16);\n  border-left: 3px solid #10b981;\n  font-weight: 700;\n}\n.kav-vitem.done { color: #a7f3d0; }\n.kav-vitem .kav-ch-pill {\n  font-size: 9.5px;\n  padding: 1px 5px;\n  border-radius: 5px;\n  background: #1e293b;\n  color: #93c5fd;\n  flex-shrink: 0;\n  font-weight: 700;\n}\n.kav-vitem .kav-vt {\n  flex: 1;\n  overflow: hidden;\n  text-overflow: ellipsis;\n  white-space: nowrap;\n}\n.kav-pct-tag {\n  font-size: 9.5px;\n  font-weight: 800;\n  padding: 1px 6px;\n  border-radius: 999px;\n  flex-shrink: 0;\n  font-variant-numeric: tabular-nums;\n}\n.kav-pct-tag.p100 { background: rgba(16, 185, 129, 0.22); color: #34d399; border: 1px solid rgba(16, 185, 129, 0.45); }\n.kav-pct-tag.pmid { background: rgba(245, 158, 11, 0.22); color: #fbbf24; border: 1px solid rgba(245, 158, 11, 0.45); }\n.kav-pct-tag.p0   { background: rgba(51, 65, 85, 0.55); color: #94a3b8; border: 1px solid rgba(100, 116, 139, 0.3); }\n\n/* Detailed Analytics Tab */\n.kav-ch-bar-row {\n  display: flex;\n  flex-direction: column;\n  gap: 3px;\n}\n.kav-ch-bar-top {\n  display: flex;\n  justify-content: space-between;\n  font-size: 10.5px;\n  color: #cbd5e1;\n}\n.kav-ch-bar-top strong { color: #34d399; font-variant-numeric: tabular-nums; }\n.kav-history-box {\n  max-height: 120px;\n  overflow-y: auto;\n  background: #060a13;\n  border: 1px solid rgba(148, 163, 184, 0.16);\n  border-radius: 8px;\n  padding: 5px 7px;\n  font-size: 10.5px;\n  display: flex;\n  flex-direction: column;\n  gap: 3px;\n}\n.kav-hist-row {\n  display: flex;\n  justify-content: space-between;\n  gap: 6px;\n  color: #cbd5e1;\n  border-bottom: 1px dashed rgba(51, 65, 85, 0.4);\n  padding-bottom: 2px;\n}\n.kav-hist-ts { color: #64748b; font-variant-numeric: tabular-nums; flex-shrink: 0; }\n\n/* Console Tab */\n.kav-con-bar {\n  display: flex;\n  flex-wrap: wrap;\n  gap: 4px;\n  align-items: center;\n}\n.kav-con-pill {\n  padding: 3px 7px;\n  border-radius: 999px;\n  font-size: 10px;\n  border: 1px solid #334155;\n  background: #0f172a;\n  color: #cbd5e1;\n  cursor: pointer;\n  font-weight: 700;\n}\n.kav-con-pill.active { background: #2563eb; border-color: #3b82f6; color: #fff; }\n.kav-console-box {\n  height: 275px;\n  overflow-y: auto;\n  background: #030712;\n  border: 1px solid #1e293b;\n  border-radius: 9px;\n  padding: 7px 8px;\n  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;\n  font-size: 10.5px;\n  line-height: 1.45;\n  color: #cbd5e1;\n  user-select: text;\n  -webkit-user-select: text;\n}\n.kav-log-line { margin-bottom: 3px; word-break: break-word; }\n.kav-log-ts { color: #64748b; }\n.kav-tag-TICK  { color: #38bdf8; font-weight: 700; }\n.kav-tag-GQL   { color: #34d399; font-weight: 700; }\n.kav-tag-SOLVE { color: #a78bfa; font-weight: 700; }\n.kav-tag-AI    { color: #f472b6; font-weight: 700; }\n.kav-tag-ART   { color: #2dd4bf; font-weight: 700; }\n.kav-tag-HINT  { color: #f59e0b; font-weight: 700; }\n.kav-tag-DOM   { color: #fbbf24; font-weight: 700; }\n.kav-tag-ERR   { color: #fb7185; font-weight: 700; }\n\n.kav-ai-status {\n  font-size: 10.5px;\n  padding: 5px 7px;\n  border-radius: 7px;\n  background: rgba(15, 23, 42, 0.9);\n  border: 1px solid rgba(148, 163, 184, 0.2);\n  color: #cbd5e1;\n  line-height: 1.35;\n}\n.kav-ai-status.ok { border-color: rgba(16, 185, 129, 0.5); color: #6ee7b7; }\n.kav-ai-status.err { border-color: rgba(244, 63, 94, 0.5); color: #fda4af; }\n\n/* Wrong-Question Notebook Tab (Sổ tay Ghi chú \u0026 Học lại câu sai) */\n.kav-notes-list {\n  max-height: 310px;\n  overflow-y: auto;\n  display: flex;\n  flex-direction: column;\n  gap: 7px;\n  padding-right: 2px;\n}\n.kav-notes-list::-webkit-scrollbar { width: 5px; }\n.kav-notes-list::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.28); border-radius: 99px; }\n#kav-auto-overlay.kav-expanded .kav-notes-list { max-height: 440px; }\n\n.kav-note-card {\n  background: rgba(15, 23, 42, 0.88);\n  border: 1px solid rgba(245, 158, 11, 0.34);\n  border-radius: 9px;\n  padding: 8px 9px;\n  display: flex;\n  flex-direction: column;\n  gap: 5px;\n}\n.kav-note-card.reviewed {\n  border-color: rgba(16, 185, 129, 0.38);\n  opacity: 0.86;\n}\n.kav-note-head {\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 6px;\n}\n.kav-note-title {\n  font-size: 11px;\n  font-weight: 800;\n  color: #f8fafc;\n  overflow: hidden;\n  text-overflow: ellipsis;\n  white-space: nowrap;\n  flex: 1;\n}\n.kav-note-meta {\n  font-size: 9.5px;\n  font-weight: 700;\n  padding: 1px 6px;\n  border-radius: 999px;\n  background: rgba(244, 63, 94, 0.2);\n  color: #fda4af;\n  border: 1px solid rgba(244, 63, 94, 0.4);\n  flex-shrink: 0;\n}\n.kav-note-card.reviewed .kav-note-meta {\n  background: rgba(16, 185, 129, 0.18);\n  color: #6ee7b7;\n  border-color: rgba(16, 185, 129, 0.4);\n}\n.kav-note-q {\n  font-size: 10.5px;\n  color: #cbd5e1;\n  background: #060a13;\n  border: 1px solid rgba(51, 65, 85, 0.6);\n  border-radius: 6px;\n  padding: 5px 7px;\n  line-height: 1.4;\n  font-family: \"Cambria Math\", ui-monospace, Consolas, monospace;\n  word-break: break-word;\n  max-height: 68px;\n  overflow-y: auto;\n  user-select: text;\n  -webkit-user-select: text;\n}\n.kav-note-ans {\n  font-size: 10.5px;\n  color: #6ee7b7;\n  background: rgba(16, 185, 129, 0.1);\n  border: 1px solid rgba(16, 185, 129, 0.32);\n  border-radius: 6px;\n  padding: 4px 7px;\n  word-break: break-word;\n  user-select: text;\n  -webkit-user-select: text;\n}\n.kav-note-tried {\n  font-size: 10px;\n  color: #fca5a5;\n  line-height: 1.3;\n  word-break: break-word;\n}\n.kav-note-steps {\n  font-size: 10.5px;\n  color: #bae6fd;\n  background: rgba(14, 165, 233, 0.09);\n  border: 1px solid rgba(56, 189, 248, 0.25);\n  border-radius: 6px;\n  padding: 4px 7px;\n}\n.kav-note-steps summary {\n  cursor: pointer;\n  font-weight: 700;\n  color: #7dd3fc;\n  user-select: none;\n}\n.kav-note-steps ol {\n  margin: 5px 0 2px 16px;\n  padding: 0;\n  display: flex;\n  flex-direction: column;\n  gap: 3px;\n  user-select: text;\n  -webkit-user-select: text;\n}\n.kav-note-textarea {\n  width: 100%;\n  min-height: 40px;\n  max-height: 100px;\n  resize: vertical;\n  background: #070b14;\n  color: #f1f5f9;\n  border: 1px solid rgba(148, 163, 184, 0.28);\n  border-radius: 6px;\n  padding: 5px 7px;\n  font-size: 11px;\n  font-family: inherit;\n  outline: none;\n  user-select: text;\n  -webkit-user-select: text;\n}\n.kav-note-textarea:focus { border-color: #38bdf8; }\n.kav-note-actions {\n  display: flex;\n  flex-wrap: wrap;\n  gap: 4px;\n}\n.kav-note-actions .kav-sub-btn {\n  padding: 4px 7px;\n  font-size: 10px;\n}\n";
     target.appendChild(style);
   }
   injectStyles();
@@ -7690,12 +7690,12 @@
   'use strict';
 
   const ALPHABET = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ';
+  const STATIC_KEY_PEPPER = 'KAV_STATIC_2026_DKTEST_1KEY_1DEV_V74_9F3A';
   const STORAGE_LICENSE_KEY = 'kavPro_firestoreLicense_v73';
   const STORAGE_DEVICE_ID_KEY = 'kavPro_deviceId_v73';
   const STORAGE_API_BASE_KEY = 'kavPro_dktestApiBase_v73';
   const DEFAULT_DKTEST_ORIGIN = 'https://dk-test-v3.vercel.app';
   const BUY_KEY_PATH = '/student/kav-keys';
-  const REVERIFY_INTERVAL_MS = 10 * 60 * 1000; // Re-verify live with Firestore every 10 minutes
 
   function kavMixHash64Hex(inputStr) {
     let h1 = 0x811c9dc5;
@@ -7716,7 +7716,7 @@
     return (h1 >>> 0).toString(16).padStart(8, '0') + (h2 >>> 0).toString(16).padStart(8, '0');
   }
 
-  function hexToDeviceCode(hex) {
+  function hexToBase32Pairs(hex) {
     let v1 = parseInt(hex.slice(0, 8), 16) >>> 0;
     let v2 = parseInt(hex.slice(8, 16), 16) >>> 0;
     let s1 = '';
@@ -7727,7 +7727,31 @@
       s2 += ALPHABET[v2 & 31];
       v2 >>>= 5;
     }
-    return 'KAVD-' + s1 + '-' + s2;
+    return s1 + '-' + s2;
+  }
+
+  function hexToDeviceCode(hex) {
+    return 'KAVD-' + hexToBase32Pairs(hex);
+  }
+
+  function computeStaticDeviceMac(p1, p2, normalizedDeviceId) {
+    const sig1 = kavMixHash64Hex(STATIC_KEY_PEPPER + '|KAVS|' + p1 + '-' + p2 + '|' + normalizedDeviceId);
+    const sig2 = kavMixHash64Hex(sig1 + '|' + normalizedDeviceId + '|' + p2 + p1 + '|' + STATIC_KEY_PEPPER);
+    return hexToBase32Pairs(sig2);
+  }
+
+  function isStaticDeviceKeyFormat(key) {
+    return /^KAVS-[23456789ABCDEFGHJKLMNPQRSTUVWXYZ]{4}-[23456789ABCDEFGHJKLMNPQRSTUVWXYZ]{4}-[23456789ABCDEFGHJKLMNPQRSTUVWXYZ]{4}-[23456789ABCDEFGHJKLMNPQRSTUVWXYZ]{4}$/.test(
+      key
+    );
+  }
+
+  function verifyStaticDeviceKey(rawKey, rawDeviceId) {
+    const key = normalizeKeyCode(rawKey);
+    const dev = String(rawDeviceId || '').trim().toUpperCase();
+    if (!isStaticDeviceKeyFormat(key) || !/^KAVD-[A-Z0-9]{4}-[A-Z0-9]{4}$/.test(dev)) return false;
+    const parts = key.split('-');
+    return parts[3] + '-' + parts[4] === computeStaticDeviceMac(parts[1], parts[2], dev);
   }
 
   function readCookie(name) {
@@ -7800,8 +7824,12 @@
     return DEFAULT_DKTEST_ORIGIN;
   }
 
-  function getBuyKeyUrl() {
-    return getApiBase() + BUY_KEY_PATH;
+  function getBuyKeyUrl(deviceIdOpt) {
+    const base = getApiBase() + BUY_KEY_PATH;
+    const dev = String(deviceIdOpt || cachedDeviceId || '').trim();
+    return dev && /^KAVD-[A-Z0-9]{4}-[A-Z0-9]{4}$/.test(dev)
+      ? base + '?deviceId=' + encodeURIComponent(dev)
+      : base;
   }
 
   let cachedDeviceId = '';
@@ -7862,9 +7890,26 @@
       .trim()
       .toUpperCase()
       .replace(/[^A-Z0-9-]/g, '');
+    // Static zero-read offline device-bound key: KAVS-XXXX-XXXX-XXXX-XXXX
+    const staticMatch = cleaned.match(/^(KAVS-[A-Z0-9]{4}-[A-Z0-9]{4}-[A-Z0-9]{4}-[A-Z0-9]{4})$/);
+    if (staticMatch) return staticMatch[1];
+    const alnum = cleaned.replace(/-/g, '');
+    if (/^KAVS[A-Z0-9]{16}$/.test(alnum)) {
+      return (
+        alnum.slice(0, 4) +
+        '-' +
+        alnum.slice(4, 8) +
+        '-' +
+        alnum.slice(8, 12) +
+        '-' +
+        alnum.slice(12, 16) +
+        '-' +
+        alnum.slice(16, 20)
+      );
+    }
+    // Standard 1-read online key: KAVP-XXXX-XXXX-XXXX
     const prefixed = cleaned.match(/^(KAV[PV]-[A-Z0-9]{4}-[A-Z0-9]{4}-[A-Z0-9]{4})(?:-[A-Z0-9]{6})?$/);
     if (prefixed) return prefixed[1];
-    const alnum = cleaned.replace(/-/g, '');
     if (/^KAV[PV][A-Z0-9]{12}$/.test(alnum)) {
       return alnum.slice(0, 4) + '-' + alnum.slice(4, 8) + '-' + alnum.slice(8, 12) + '-' + alnum.slice(12, 16);
     }
@@ -7872,6 +7917,7 @@
   }
 
   function isValidKeyFormat(key) {
+    if (isStaticDeviceKeyFormat(key)) return true;
     return /^KAV[PV]-[23456789ABCDEFGHJKLMNPQRSTUVWXYZ]{4}-[23456789ABCDEFGHJKLMNPQRSTUVWXYZ]{4}-[23456789ABCDEFGHJKLMNPQRSTUVWXYZ]{4}$/.test(
       key
     );
@@ -7996,7 +8042,11 @@
   }
 
   /**
-   * Activates a key directly against DkTEST Firestore API (atomic 1-Key = 1-Device bind).
+   * Activates a key:
+   *  - KAVS-XXXX-XXXX-XXXX-XXXX: 100% STATIC OFFLINE VERIFICATION (0 Firestore reads, 0 network calls!)
+   *    Mathematically bound to exact Device ID (KAVD-XXXX-XXXX).
+   *  - KAVP-XXXX-XXXX-XXXX: Strictly ONE Firestore read + bind on first activation, then saved permanently
+   *    on device storage (0 repeat reads on future page loads!).
    */
   async function activateWithKey(rawInputKey) {
     const deviceId = await getOrCreateDeviceId();
@@ -8005,10 +8055,52 @@
       return {
         ok: false,
         deviceId,
-        reason: '❌ Định dạng Key không đúng! Nhập đúng dạng KAVP-XXXX-XXXX-XXXX mua tại DkTEST (15.000đ).'
+        reason: '❌ Định dạng Key không đúng! Nhập Key Tĩnh (KAVS-...) hoặc Key Linh hoạt (KAVP-...) mua tại DkTEST (15.000đ).'
       };
     }
 
+    // FAST PATH 1: Static Offline Device-Bound Key (0 Firestore Reads EVER!)
+    if (isStaticDeviceKeyFormat(key)) {
+      if (!verifyStaticDeviceKey(key, deviceId)) {
+        return {
+          ok: false,
+          deviceId,
+          code: 'device_mismatch',
+          reason:
+            '❌ Key Tĩnh ' +
+            maskKey(key) +
+            ' không khớp với Mã thiết bị ' +
+            deviceId +
+            '! Mỗi thiết bị cần đúng Key sinh cho mã máy của mình.'
+        };
+      }
+      const now = Date.now();
+      const record = {
+        key,
+        keyMode: 'static_device',
+        maskedKey: maskKey(key),
+        deviceId,
+        hwDigest: computeCurrentHwDigest(),
+        leaseToken: 'STATIC_' + kavMixHash64Hex(key + '|' + deviceId),
+        ownerName: 'Key Tĩnh 0-Read (DkTEST)',
+        boundAt: new Date(now).toISOString(),
+        activatedAt: now,
+        lastVerifiedAt: now
+      };
+      await saveLicenseRecord(record);
+      return {
+        ok: true,
+        activated: true,
+        keyMode: 'static_device',
+        key,
+        maskedKey: record.maskedKey,
+        deviceId,
+        ownerName: record.ownerName,
+        boundAt: record.boundAt
+      };
+    }
+
+    // PATH 2: Standard Online Key (KAVP) — calls Firestore ONCE at activation and stores locally forever!
     const res = await postDkTestJson('/api/kav-keys/activate', {
       key,
       deviceId,
@@ -8023,7 +8115,7 @@
       return {
         ok: false,
         deviceId,
-        reason: '❌ Không kết nối được tới máy chủ Firestore DkTEST. Vui lòng kiểm tra mạng Internet và thử lại!'
+        reason: '❌ Không kết nối được tới máy chủ DkTEST. Vui lòng kiểm tra mạng Internet (hoặc dùng Key Tĩnh KAVS kích hoạt 0-Read)!'
       };
     }
 
@@ -8038,6 +8130,7 @@
     const now = Date.now();
     const record = {
       key,
+      keyMode: 'online_once',
       maskedKey: maskKey(key),
       deviceId,
       hwDigest: computeCurrentHwDigest(),
@@ -8052,6 +8145,7 @@
     return {
       ok: true,
       activated: true,
+      keyMode: 'online_once',
       key,
       maskedKey: record.maskedKey,
       deviceId,
@@ -8061,8 +8155,10 @@
   }
 
   /**
-   * Verifies current device's saved license against hardware digest AND live DkTEST Firestore API.
-   * Rejects immediately if storage was copied to another device OR key was revoked/rebound in Firestore!
+   * Verifies current device's saved license 100% LOCALLY by default (ZERO Firestore read spam!).
+   * - KAVS keys: re-verifies cryptographic static MAC + hwDigest locally (0 network calls ever!).
+   * - KAVP keys: verifies saved deviceId + hwDigest + leaseToken locally (0 Firestore reads on startup/running;
+   *   only queries server when explicitly requested via `forceOnline: true`, e.g., manual button click).
    */
   async function checkSavedLicense({ forceOnline = false } = {}) {
     const deviceId = await getOrCreateDeviceId();
@@ -8092,10 +8188,32 @@
       };
     }
 
-    const needsOnlineCheck =
-      forceOnline || !rec.lastVerifiedAt || Date.now() - Number(rec.lastVerifiedAt) >= REVERIFY_INTERVAL_MS;
+    // Static Key: mathematically verify locally (ZERO Firestore reads even when forceOnline is true!)
+    if (isStaticDeviceKeyFormat(rec.key)) {
+      if (!verifyStaticDeviceKey(rec.key, deviceId)) {
+        await clearSavedLicense();
+        return {
+          ok: false,
+          activated: false,
+          deviceId,
+          reason: '❌ Key Tĩnh không khớp với thiết bị hiện tại!'
+        };
+      }
+      return {
+        ok: true,
+        activated: true,
+        keyMode: 'static_device',
+        deviceId,
+        key: rec.key,
+        maskedKey: rec.maskedKey || maskKey(rec.key),
+        ownerName: rec.ownerName || 'Key Tĩnh 0-Read (DkTEST)',
+        boundAt: rec.boundAt || ''
+      };
+    }
 
-    if (needsOnlineCheck) {
+    // Online 1-Read Key: ONLY hit Firestore if caller explicitly passed forceOnline: true!
+    // Never auto-polls or spams Firestore reads on page reload / background loop!
+    if (forceOnline) {
       const res = await postDkTestJson('/api/kav-keys/verify', {
         key: rec.key,
         deviceId
@@ -8125,6 +8243,7 @@
     return {
       ok: true,
       activated: true,
+      keyMode: rec.keyMode || 'online_once',
       deviceId,
       key: rec.key,
       maskedKey: rec.maskedKey || maskKey(rec.key),
@@ -8140,6 +8259,9 @@
     clearSavedLicense,
     normalizeKeyCode,
     isValidKeyFormat,
+    isStaticDeviceKeyFormat,
+    verifyStaticDeviceKey,
+    computeStaticDeviceMac,
     getApiBase,
     getBuyKeyUrl,
     STORAGE_LICENSE_KEY,
@@ -12072,7 +12194,7 @@
   if (window.__KAV_CONTENT_LOADED__) return;
   window.__KAV_CONTENT_LOADED__ = true;
 
-  const STATE_SCHEMA_VERSION = 11;
+  const STATE_SCHEMA_VERSION = 12;
   const LEARNED_CACHE_KEY = 'kavLearnedCache_v6';
   const LEGACY_LEARNED_CACHE_KEYS = ['kavLearnedCache', 'kavLearnedCache_v4', 'kavLearnedCache_v5'];
   const PROGRESS_STORE_KEY = 'kavCourseProgress_v7';
@@ -12099,6 +12221,8 @@
     forceDesktopMode: true,
     alwaysOpenSidebar: true,
     expanded: false,
+    uiScale: 1.0,
+    panelWidth: 405,
     activeTab: 'ctrl',
     currentExLoops: 0,
     mode: 'solve_100_mastery', // 'solve_100_mastery' | 'time_farm_integral' | 'article_auto_100' | 'video_auto_100' | 'skip_only'
@@ -12140,15 +12264,18 @@
   let licenseState = {
     checked: !window.KAVLicenseGuard,
     activated: !window.KAVLicenseGuard,
+    keyMode: '',
     deviceId: '',
     maskedKey: '',
     ownerName: '',
     reason: ''
   };
-  let lastLicenseReverifyMs = 0;
   let loginPageAttemptCount = 0;
   let lastLoginAttemptTs = 0;
   let currentOverlayZoom = 1;
+  let activeWorkerTask = null; // { sessionId, tabId, slot, role, slug, url, title, kind }
+  let lastWorkerHeartbeatMs = 0;
+  let cachedParallelSnapshot = null;
 
   function isLicenseUnlocked() {
     return !window.KAVLicenseGuard || Boolean(licenseState.activated);
@@ -12179,9 +12306,9 @@
   let completedUrlStamp = '';
   let isBusy = false;
   let skipCurrentWaitFlag = false;
-  let currentStatus = 'Đang khởi động KAV Pro v7.3...';
+  let currentStatus = 'Đang khởi động KAV Pro v7.4...';
   let miniSummaryText = 'Sẵn sàng';
-  let currentMathPreview = '👑 KAV Pro v7.3: Giải 100% Toán 12 (0 Gợi ý) • Auto Đăng nhập/Đổi Acc • 5–15s mặc định • Key Firestore 1-Máy';
+  let currentMathPreview = '👑 KAV Pro v7.4: Toán 12 100% (0 Gợi ý) • Đa Luồng Song Song (Bài tập + Video) • Tùy chỉnh Size • Key Tĩnh 0-Read';
   let thinkProgressPct = 0;
   let lastTickTs = 0;
   let idleWithoutButtonsCount = 0;
@@ -12223,12 +12350,15 @@
   }
 
   function isMobileHardwareEnv() {
-    const ua = navigator.userAgent || '';
     if (window.KAVNativeAndroid) return true;
+    const ua = navigator.userAgent || '';
+    if (/Android|iPhone|iPad|iPod|Mobile|webOS|BlackBerry|IEMobile|Opera Mini/i.test(ua)) return true;
+    // CRITICAL: Never treat touchscreen Windows/Mac/Linux laptops (e.g. 1920x1080 XPS) as mobile!
+    if (/Windows NT|Macintosh|Mac OS X|Linux x86_64|Win64|WOW64/i.test(ua)) return false;
     const sw = window.screen?.width || 1920;
     const sh = window.screen?.height || 1080;
-    const smallPhys = Math.min(sw, sh) < 1200;
-    return /Android|iPhone|iPad|iPod|Mobile/i.test(ua) || (navigator.maxTouchPoints > 0 && smallPhys);
+    const isCoarse = Boolean(window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
+    return isCoarse && navigator.maxTouchPoints > 0 && Math.min(sw, sh) <= 600;
   }
 
   function applyDesktopModeAndResponsiveScale() {
@@ -12255,18 +12385,21 @@
       const cssW = Math.max(320, window.innerWidth || document.documentElement?.clientWidth || 1024);
       const cssH = Math.max(480, window.innerHeight || document.documentElement?.clientHeight || 800);
       const useMobileDesktopScale = mob && cssW >= 560;
+      const userScale = Math.max(0.75, Math.min(1.45, Number(state.uiScale) || 1.0));
+      const userWidth = Math.max(320, Math.min(760, Number(state.panelWidth) || 405));
       overlayEl.classList.toggle('kav-mobile-desktop', useMobileDesktopScale);
       overlayEl.classList.toggle('kav-expanded', Boolean(state.expanded));
 
       if (useMobileDesktopScale) {
         // Compute large finger-friendly zoom so HUD occupies ~94% of physical mobile viewport width!
-        const targetZoom = Math.max(1.45, Math.min(3.15, (cssW - 20) / 415));
+        const baseZoom = Math.max(1.45, Math.min(3.15, (cssW - 20) / 415));
+        const targetZoom = Math.max(1.1, Math.min(3.4, baseZoom * userScale));
         currentOverlayZoom = targetZoom;
         overlayEl.style.zoom = targetZoom.toFixed(3);
         if (state.minimized) {
           overlayEl.style.width = '';
         } else {
-          const scaledW = Math.max(360, Math.round((cssW - 22) / targetZoom));
+          const scaledW = Math.max(350, Math.round((cssW - 22) / targetZoom));
           overlayEl.style.width = `${scaledW}px`;
         }
         const bodyEl = overlayEl.querySelector('.kav-body');
@@ -12275,11 +12408,21 @@
           bodyEl.style.maxHeight = `${maxBodyH}px`;
         }
       } else {
-        currentOverlayZoom = 1;
-        overlayEl.style.zoom = '';
-        overlayEl.style.width = '';
+        // Clean PC Desktop Sizing (respects userScale + userWidth / expanded cleanly!)
+        currentOverlayZoom = userScale;
+        overlayEl.style.zoom = Math.abs(userScale - 1.0) > 0.01 ? userScale.toFixed(2) : '';
+        if (state.minimized) {
+          overlayEl.style.width = '';
+        } else {
+          const desiredW = state.expanded ? Math.max(userWidth, 620) : userWidth;
+          const maxW = Math.max(320, Math.floor((cssW - 24) / userScale));
+          overlayEl.style.width = `${Math.min(desiredW, maxW)}px`;
+        }
         const bodyEl = overlayEl.querySelector('.kav-body');
-        if (bodyEl) bodyEl.style.maxHeight = '';
+        if (bodyEl) {
+          const maxBodyH = Math.max(220, Math.round((cssH * 0.8) / userScale) - 96);
+          bodyEl.style.maxHeight = `${maxBodyH}px`;
+        }
       }
     }
   }
@@ -12993,6 +13136,8 @@
             maxWrongBeforeHintSkip: Math.max(2, Math.min(10, Number(saved.maxWrongBeforeHintSkip) || 5)),
             autoLearnFromHintAfter5Fails: saved.autoLearnFromHintAfter5Fails !== false,
             skipMasteredItems: saved.skipMasteredItems !== false,
+            uiScale: Number(saved.uiScale) >= 0.75 && Number(saved.uiScale) <= 1.45 ? Number(saved.uiScale) : 1.0,
+            panelWidth: Number(saved.panelWidth) >= 320 && Number(saved.panelWidth) <= 760 ? Number(saved.panelWidth) : 405,
             autoLoginEnabled: Boolean(saved.autoLoginEnabled),
             kavAccountUser: String(saved.kavAccountUser || ''),
             kavAccountPass: String(saved.kavAccountPass || ''),
@@ -13302,7 +13447,7 @@
   // =========================================================================
   function getBuyKeyUrlSafe() {
     return window.KAVLicenseGuard?.getBuyKeyUrl
-      ? window.KAVLicenseGuard.getBuyKeyUrl()
+      ? window.KAVLicenseGuard.getBuyKeyUrl(licenseState.deviceId || '')
       : 'https://dk-test-v3.vercel.app/student/kav-keys';
   }
 
@@ -13323,16 +13468,16 @@
 
   async function refreshLicenseStatus({ forceOnline = false } = {}) {
     if (!window.KAVLicenseGuard) {
-      licenseState = { checked: true, activated: true, deviceId: '', maskedKey: '', ownerName: '', reason: '' };
+      licenseState = { checked: true, activated: true, keyMode: '', deviceId: '', maskedKey: '', ownerName: '', reason: '' };
       return licenseState;
     }
     try {
       const deviceId = await window.KAVLicenseGuard.getOrCreateDeviceId();
       const res = await window.KAVLicenseGuard.checkSavedLicense({ forceOnline });
-      lastLicenseReverifyMs = Date.now();
       licenseState = {
         checked: true,
         activated: Boolean(res?.activated),
+        keyMode: res?.keyMode || '',
         deviceId: res?.deviceId || deviceId || '',
         maskedKey: res?.maskedKey || '',
         ownerName: res?.ownerName || '',
@@ -13349,7 +13494,7 @@
         ...licenseState,
         checked: true,
         activated: false,
-        reason: err?.message || 'Lỗi kiểm tra Key Firestore.'
+        reason: err?.message || 'Lỗi kiểm tra Key bản quyền.'
       };
     }
     renderLicenseGateState();
@@ -13366,14 +13511,15 @@
       licenseState = {
         checked: true,
         activated: true,
+        keyMode: res.keyMode || 'online_once',
         deviceId: res.deviceId || licenseState.deviceId,
         maskedKey: res.maskedKey || '',
         ownerName: res.ownerName || 'Thành viên DkTEST',
         reason: ''
       };
-      lastLicenseReverifyMs = Date.now();
-      kavPushLog('GQL', `🔓 Đã kích hoạt Key Firestore thành công (${licenseState.maskedKey}) cho thiết bị ${licenseState.deviceId}!`);
-      setStatus(`🔓 Kích hoạt thành công! Key ${licenseState.maskedKey} đã khóa cho máy ${licenseState.deviceId}.`, 'Đã kích hoạt');
+      const modeLbl = licenseState.keyMode === 'static_device' ? 'Key Tĩnh 0-Read' : '1-Read Firestore (tự lưu)';
+      kavPushLog('GQL', `🔓 Kích hoạt thành công (${modeLbl} • ${licenseState.maskedKey}) cho máy ${licenseState.deviceId}!`);
+      setStatus(`🔓 Kích hoạt thành công (${modeLbl})! Key đã lưu cố định cho máy ${licenseState.deviceId}.`, 'Đã kích hoạt');
     } else {
       licenseState = {
         ...licenseState,
@@ -13387,6 +13533,180 @@
     renderLicenseGateState();
     renderOverlayStatus();
     return res;
+  }
+
+  // =========================================================================
+  // 3C. Multi-Tab Parallel Worker Protocol (Parallel Exercises + Parallel Videos)
+  // =========================================================================
+  function canUseExtensionParallelApi() {
+    return typeof chrome !== 'undefined' && Boolean(chrome?.runtime?.sendMessage && chrome?.runtime?.id);
+  }
+
+  function sendBgMessage(msg) {
+    if (!canUseExtensionParallelApi()) return Promise.resolve(null);
+    return new Promise((resolve) => {
+      try {
+        chrome.runtime.sendMessage(msg, (resp) => {
+          if (chrome.runtime.lastError) return resolve(null);
+          resolve(resp || null);
+        });
+      } catch (_) {
+        resolve(null);
+      }
+    });
+  }
+
+  async function registerAsParallelWorker() {
+    if (!canUseExtensionParallelApi()) return null;
+    const res = await sendBgMessage({ type: 'KAV_WORKER_REGISTER' });
+    if (res && res.ok && res.assigned && res.task) {
+      activeWorkerTask = res.task;
+      if (isLicenseUnlocked()) {
+        state.isRunning = true;
+        if (activeWorkerTask.role === 'video') {
+          state.mode = 'video_auto_100';
+        } else {
+          state.mode = 'solve_100_mastery';
+        }
+        state.playlistScope = 'single_current';
+      }
+      kavPushLog(
+        'DOM',
+        `⚡ Tab này là Luồng Song Song #${activeWorkerTask.slot} (${activeWorkerTask.role === 'video' ? 'Video' : 'Bài tập'}): ${activeWorkerTask.title}`
+      );
+      renderWorkerBanner();
+      return activeWorkerTask;
+    }
+    activeWorkerTask = null;
+    renderWorkerBanner();
+    return null;
+  }
+
+  function sendWorkerHeartbeat({ pct, status, needsFocus = false } = {}) {
+    if (!activeWorkerTask || !canUseExtensionParallelApi()) return;
+    const now = Date.now();
+    if (!needsFocus && now - lastWorkerHeartbeatMs < 2800) return;
+    lastWorkerHeartbeatMs = now;
+    sendBgMessage({
+      type: 'KAV_WORKER_HEARTBEAT',
+      pct: typeof pct === 'number' ? pct : undefined,
+      status: status || currentStatus,
+      needsFocus: Boolean(needsFocus)
+    }).catch(() => {});
+  }
+
+  async function notifyWorkerItemCompleted(slug) {
+    if (!activeWorkerTask || !canUseExtensionParallelApi()) return false;
+    const res = await sendBgMessage({
+      type: 'KAV_WORKER_ITEM_DONE',
+      slug: slug || activeWorkerTask.slug || getCurrentExerciseSlug()
+    });
+    if (res && res.ok && res.nextTask) {
+      activeWorkerTask = res.nextTask;
+      completedUrlStamp = '';
+      resetCurrentSetTracking();
+      kavPushLog('DOM', `⚡ Luồng #${activeWorkerTask.slot} nhận bài mới: ${activeWorkerTask.title}`);
+      setStatus(`⚡ Luồng #${activeWorkerTask.slot} chuyển bài tiếp: ${activeWorkerTask.title}`, `Luồng #${activeWorkerTask.slot}`);
+      renderWorkerBanner();
+      location.assign(activeWorkerTask.url);
+      return true;
+    }
+    if (res && res.finished) {
+      kavPushLog('DOM', `👑 Luồng #${activeWorkerTask.slot} đã hoàn thành toàn bộ hàng đợi!`);
+      activeWorkerTask = null;
+      toggleRunning(false);
+      setStatus('👑 Luồng Song Song này đã hoàn thành 100% hàng đợi!', 'Xong luồng!');
+      renderWorkerBanner();
+      return true;
+    }
+    return false;
+  }
+
+  function buildParallelQueues(exScope, vidScope) {
+    const exList = window.KAVCurriculum?.getPlaylistForScope(exScope || 'mastery_full_toan12', location.href) || [];
+    const exerciseQueue = exList
+      .filter((it) => it && it.slug && it.url && it.kind !== 'v')
+      .map((it) => ({ slug: it.slug, url: it.url, title: it.title, kind: it.kind || 'e' }));
+
+    let videoQueue = [];
+    if (vidScope === 'videos_toan12' || vidScope === 'videos_lop_12') {
+      videoQueue = (window.KAVCurriculum?.TOAN_12_VIDEOS || []).map((it) => ({
+        slug: it.slug,
+        url: it.url,
+        title: it.title,
+        kind: 'v'
+      }));
+    } else if (window.KAVVideoCurriculum?.getVideoPlaylist) {
+      videoQueue = (window.KAVVideoCurriculum.getVideoPlaylist(vidScope || 'videos_lop_12', location.href) || []).map((v) => ({
+        slug: v.slug,
+        url: v.url,
+        title: v.title,
+        kind: 'v'
+      }));
+    }
+    return { exerciseQueue, videoQueue };
+  }
+
+  async function refreshParallelStatus() {
+    if (!canUseExtensionParallelApi()) return null;
+    const res = await sendBgMessage({ type: 'KAV_PARALLEL_STATUS' });
+    if (res && res.ok && res.session) {
+      cachedParallelSnapshot = res.session;
+      renderParallelPaneIfVisible();
+      return res.session;
+    }
+    return null;
+  }
+
+  async function startParallelFromUi({
+    mode = 'parallel_hybrid',
+    exerciseThreads = 2,
+    videoThreads = 2,
+    autoFocusVideos = true,
+    videoFocusRotateSec = 8,
+    exScope = 'mastery_full_toan12',
+    vidScope = 'videos_lop_12'
+  } = {}) {
+    if (!isLicenseUnlocked()) {
+      setStatus('🔒 Vui lòng kích hoạt Key bản quyền trước khi bật Đa Luồng Song Song!', 'Cần Key');
+      return { ok: false, reason: 'Chưa kích hoạt Key bản quyền!' };
+    }
+    if (!canUseExtensionParallelApi()) {
+      return {
+        ok: false,
+        reason: '⚠️ Chế độ Song Song Đa Tab cần cài Chrome / Edge Extension PC (v7.4) để tự mở và điều khiển nhiều tab cùng lúc!'
+      };
+    }
+    const { exerciseQueue, videoQueue } = buildParallelQueues(exScope, vidScope);
+    const res = await sendBgMessage({
+      type: 'KAV_PARALLEL_START',
+      config: {
+        mode,
+        exerciseThreads,
+        videoThreads,
+        autoFocusVideos,
+        videoFocusRotateSec,
+        skipMastered: state.skipMasteredItems !== false,
+        exerciseQueue,
+        videoQueue
+      }
+    });
+    if (res && res.ok && res.session) {
+      cachedParallelSnapshot = res.session;
+      kavPushLog('DOM', `🚀 Đã khởi chạy ${res.spawned} luồng song song (${mode})!`);
+      renderParallelPaneIfVisible();
+    }
+    return res || { ok: false, reason: 'Không kết nối được với Background Service Worker.' };
+  }
+
+  async function stopParallelFromUi(closeTabs = false) {
+    if (!canUseExtensionParallelApi()) return { ok: false };
+    const res = await sendBgMessage({ type: 'KAV_PARALLEL_STOP', closeTabs: Boolean(closeTabs) });
+    if (res && res.session) {
+      cachedParallelSnapshot = res.session;
+      renderParallelPaneIfVisible();
+    }
+    return res || { ok: false };
   }
 
   function saveAccountToSavedList(username, password) {
@@ -13546,6 +13866,13 @@
           .catch((err) => sendResponse({ ok: false, error: err?.message || String(err) }));
         return true;
       }
+      if (msg?.type === 'KAV_WORKER_STOP') {
+        activeWorkerTask = null;
+        renderWorkerBanner();
+        toggleRunning(false);
+        sendResponse({ ok: true });
+        return true;
+      }
       if (msg?.type === 'KAV_TOGGLE_RUN') {
         toggleRunning(msg.forceState);
         sendResponse({ ok: true, state });
@@ -13653,6 +13980,7 @@
     setStatePatch: (patch) => {
       Object.assign(state, patch || {});
       saveState();
+      applyDesktopModeAndResponsiveScale();
       syncOverlayInputsFromState();
       renderOverlayStatus();
     },
@@ -14487,10 +14815,23 @@
         metric: 'video'
       });
 
+      if (activeWorkerTask) {
+        await notifyWorkerItemCompleted(vSlug);
+        return;
+      }
       if (state.playlistScope !== 'single_current' || state.mode === 'video_auto_100') {
         await hopToNextItemInPlaylist(false);
       }
       return;
+    }
+
+    // Report live heartbeat to Parallel Orchestrator (request foreground focus if paused or >= 85% so KAV credits 100%!)
+    if (activeWorkerTask) {
+      sendWorkerHeartbeat({
+        pct: Math.max(ytPct, kavPct),
+        status: `YT ${ytPct}% • KAV ${kavPct}%`,
+        needsFocus: Boolean(ytPct >= 85 || (vid.ytEnded && !kavDone) || vid.playerState !== 1)
+      });
     }
 
     // 2. YouTube hit the end, BUT KAV has NOT confirmed 100% completion yet -> NEVER skip early!
@@ -14548,6 +14889,10 @@
     }
 
     if (completedUrlStamp === location.pathname) {
+      if (activeWorkerTask) {
+        await notifyWorkerItemCompleted(slug);
+        return;
+      }
       if (state.playlistScope !== 'single_current' || state.mode === 'article_auto_100') {
         await hopToNextItemInPlaylist(false);
       }
@@ -14638,6 +14983,10 @@
       await sleep(1100);
       thinkProgressPct = 0;
 
+      if (activeWorkerTask) {
+        await notifyWorkerItemCompleted(slug);
+        return;
+      }
       if (state.playlistScope !== 'single_current' || state.mode === 'article_auto_100') {
         await hopToNextItemInPlaylist(false);
       }
@@ -15174,6 +15523,11 @@
     resetCurrentSetTracking();
     state.currentExLoops = (state.currentExLoops || 0) + 1;
     saveState();
+
+    if (activeWorkerTask) {
+      await notifyWorkerItemCompleted(slug);
+      return;
+    }
 
     if (state.playlistScope !== 'single_current') {
       const targetLoops = Math.max(1, Number(state.loopsPerExercise) || 1);
@@ -16554,14 +16908,14 @@
       root.classList.add('kav-minimized');
     }
 
-    const curTab = ['ctrl', 'list', 'stats', 'notes', 'ai', 'console'].includes(state.activeTab) ? state.activeTab : 'ctrl';
+    const curTab = ['ctrl', 'parallel', 'list', 'stats', 'notes', 'ai', 'console'].includes(state.activeTab) ? state.activeTab : 'ctrl';
     root.innerHTML = `
       <div class="kav-header" id="kav-drag-handle">
         <div class="kav-brand">
           <span class="kav-dot" id="kav-status-dot"></span>
           <div class="kav-title-stack">
             <div class="kav-title-row">
-              <span class="kav-title-main">👑 KAV Pro v7.3</span>
+              <span class="kav-title-main">👑 KAV Pro v7.4</span>
               <span class="kav-hdr-pct" id="kav-hdr-pct">KAV 0%</span>
             </div>
             <span class="kav-mini-summary" id="kav-mini-summary">00:00:00 • Sẵn sàng</span>
@@ -16571,44 +16925,52 @@
           <button class="kav-icon-btn kav-mini-play" id="kav-mini-play-btn" title="Chạy / Tạm dừng">▶</button>
           <button class="kav-icon-btn" id="kav-skip-wait-btn" title="Làm ngay câu này">⚡</button>
           <button class="kav-icon-btn" id="kav-next-ex-btn" title="Mục kế tiếp">⏭</button>
+          <button class="kav-icon-btn" id="kav-zoom-out-btn" title="Thu nhỏ kích thước Popup">A−</button>
+          <button class="kav-icon-btn" id="kav-zoom-in-btn" title="Phóng to kích thước Popup">A+</button>
           <button class="kav-icon-btn" id="kav-hdr-note-btn" title="Ghi chú câu hiện tại vào Sổ tay">📝</button>
           <button class="kav-icon-btn" id="kav-hdr-scan-btn" title="Quét cạn tiến độ toàn khóa KAV">🔄</button>
-          <button class="kav-icon-btn" id="kav-expand-btn" title="Phóng to / Thu vừa">⤢</button>
+          <button class="kav-icon-btn" id="kav-expand-btn" title="Mở rộng / Thu vừa chiều ngang">⤢</button>
           <button class="kav-icon-btn" id="kav-night-btn" title="Tối màn hình tiết kiệm pin">🌙</button>
           <button class="kav-icon-btn" id="kav-min-btn" title="Thu gọn / Mở rộng">−</button>
         </div>
       </div>
 
-      <!-- FIRESTORE 1-KEY-1-DEVICE LICENSE GATE (Displayed whenever device is not yet activated) -->
+      <div class="kav-worker-banner" id="kav-worker-banner">
+        <span id="kav-worker-banner-txt">⚡ Luồng Song Song</span>
+        <button type="button" class="kav-sub-btn" id="kav-worker-detach-btn" style="padding:2px 6px; font-size:9.5px;">⏹ Dừng luồng</button>
+      </div>
+
+      <!-- STATIC 0-READ & 1-READ LICENSE GATE -->
       <div class="kav-license-gate" id="kav-license-gate" style="display:none;">
         <div class="kav-license-card">
           <div class="kav-card-title">
-            <span>🔐 Kích hoạt KAV Pro v7.3 (1 Thiết bị = 1 Key)</span>
+            <span>🔐 Kích hoạt KAV Pro v7.4 (1 Thiết bị = 1 Key)</span>
             <span class="kav-badge-pill ok">15.000đ</span>
           </div>
           <div style="font-size:10.5px; color:#cbd5e1; line-height:1.4;">
-            Key liên kết trực tiếp <b>Firestore DkTEST</b>. Sau khi nhập, Key khóa cứng 100% theo mã máy bên dưới — không thể dùng chung trên máy khác.
+            Hỗ trợ <b>Key Tĩnh 0-Read (KAVS-...)</b> khóa cứng tức thì theo mã máy bên dưới (0 lượt đọc Firestore) hoặc <b>Key Linh hoạt (KAVP-...)</b> chỉ kiểm tra đúng 1 lần duy nhất rồi lưu bền vững trên máy.
           </div>
           <div class="kav-device-badge">
             <span>📱 Mã thiết bị: <b id="kav-gate-device-id">Đang tạo...</b></span>
             <button type="button" class="kav-sub-btn" id="kav-gate-copy-dev" style="padding:2px 6px; font-size:10px;">📋 Copy</button>
           </div>
           <div class="kav-field">
-            <label for="kav-gate-key-input">Nhập Key bản quyền (KAVP-XXXX-XXXX-XXXX)</label>
-            <input type="text" class="kav-input" id="kav-gate-key-input" placeholder="KAVP-XXXX-XXXX-XXXX" autocomplete="off" style="text-transform:uppercase; font-family:ui-monospace,Consolas,monospace; font-weight:700; letter-spacing:0.6px;" />
+            <label for="kav-gate-key-input">Nhập Key bản quyền (KAVS-... hoặc KAVP-...)</label>
+            <input type="text" class="kav-input" id="kav-gate-key-input" placeholder="KAVS-XXXX-XXXX-XXXX-XXXX hoặc KAVP-..." autocomplete="off" style="text-transform:uppercase; font-family:ui-monospace,Consolas,monospace; font-weight:700; letter-spacing:0.6px;" />
           </div>
-          <button type="button" class="kav-main-btn" id="kav-gate-activate-btn">🔓 Kích hoạt Key (Firestore DkTEST)</button>
-          <button type="button" class="kav-buy-link-btn" id="kav-gate-buy-btn">🛒 Mua Key KAV Pro (15.000đ) tại DkTEST →</button>
-          <div class="kav-ai-status" id="kav-gate-status">💡 Chưa có Key? Bấm nút cam bên trên để mua ngay trong ví DkTEST với giá 15.000đ (nhận key tức thì).</div>
+          <button type="button" class="kav-main-btn" id="kav-gate-activate-btn">🔓 Kích hoạt Key ngay</button>
+          <button type="button" class="kav-buy-link-btn" id="kav-gate-buy-btn">🛒 Mua Key KAV Pro (15.000đ • Tự điền mã máy) →</button>
+          <div class="kav-ai-status" id="kav-gate-status">💡 Bấm nút cam bên trên sẽ tự điền Mã thiết bị của bạn sang DkTEST để nhận Key Tĩnh 0-Read tức thì!</div>
         </div>
       </div>
 
       <div class="kav-tabs-bar" id="kav-tabs-bar">
         <button class="kav-tab-btn ${curTab === 'ctrl' ? 'active' : ''}" data-tab="ctrl">▶ Chạy</button>
+        <button class="kav-tab-btn ${curTab === 'parallel' ? 'active' : ''}" data-tab="parallel" id="kav-tab-parallel-btn">⚡ Luồng</button>
         <button class="kav-tab-btn ${curTab === 'list' ? 'active' : ''}" data-tab="list">📚 Khóa</button>
         <button class="kav-tab-btn ${curTab === 'stats' ? 'active' : ''}" data-tab="stats">📊 TKê</button>
         <button class="kav-tab-btn ${curTab === 'notes' ? 'active' : ''}" data-tab="notes" id="kav-tab-notes-btn">📝 Note</button>
-        <button class="kav-tab-btn ${curTab === 'ai' ? 'active' : ''}" data-tab="ai">🤖 AI</button>
+        <button class="kav-tab-btn ${curTab === 'ai' ? 'active' : ''}" data-tab="ai">🤖 Cài đặt</button>
         <button class="kav-tab-btn ${curTab === 'console' ? 'active' : ''}" data-tab="console">🖥️ Log</button>
       </div>
 
@@ -16750,6 +17112,84 @@
           </div>
         </div>
 
+        <!-- TAB 1B: PARALLEL MULTI-THREAD ORCHESTRATOR -->
+        <div class="kav-tab-pane ${curTab === 'parallel' ? 'active' : ''}" id="kav-pane-parallel">
+          <div class="kav-card">
+            <div class="kav-card-title">
+              <span>⚡ Chạy Song Song Đa Luồng (Bài tập + Video)</span>
+              <span class="kav-badge-pill ai" id="kav-par-badge">Chưa chạy</span>
+            </div>
+            <div style="font-size:10.5px; color:#94a3b8; line-height:1.35;">
+              Mở nhiều tab chạy đồng thời không trùng bài! Với <b>Video song song</b>, hệ thống <b>tự đảo từng tab hiện lên màn ảnh</b> định kỳ &amp; ưu tiên tab sắp xong (≥85%) để Khan Academy tính đủ 100% từng video.
+            </div>
+            <div class="kav-field">
+              <label for="kav-par-mode">Chế độ Song Song</label>
+              <select class="kav-select" id="kav-par-mode">
+                <option value="parallel_hybrid">🚀 Hỗn hợp (Làm Bài tập + Xem Video cùng lúc)</option>
+                <option value="parallel_exercises">🧮 Chỉ Làm Bài tập song song (Toán 12)</option>
+                <option value="parallel_videos">🎬 Chỉ Xem Video song song (+ Tự đảo tab hiện)</option>
+              </select>
+            </div>
+            <div class="kav-inline-inputs">
+              <div class="kav-field">
+                <label for="kav-par-ex-n">Số tab Bài tập (1–6)</label>
+                <input type="number" class="kav-input" id="kav-par-ex-n" min="1" max="6" value="2" />
+              </div>
+              <div class="kav-field">
+                <label for="kav-par-vid-n">Số tab Video (1–6)</label>
+                <input type="number" class="kav-input" id="kav-par-vid-n" min="1" max="6" value="2" />
+              </div>
+            </div>
+            <div class="kav-inline-inputs">
+              <div class="kav-field">
+                <label for="kav-par-ex-scope">Nguồn Bài tập</label>
+                <select class="kav-select" id="kav-par-ex-scope">
+                  <option value="mastery_full_toan12">👑 Full Toán 12 (34 bài/thi)</option>
+                  <option value="full_toan12">🧮 25 Bài luyện tập Toán 12</option>
+                  <option value="articles_toan12">📖 11 Bài ôn tập Toán 12</option>
+                  <option value="chapter_1">📗 Chương 1</option>
+                  <option value="chapter_3">📘 Chương 3</option>
+                  <option value="chapter_4">📙 Chương 4</option>
+                </select>
+              </div>
+              <div class="kav-field">
+                <label for="kav-par-vid-scope">Nguồn Video</label>
+                <select class="kav-select" id="kav-par-vid-scope">
+                  <option value="videos_lop_12">📘 Video Toán 12 (46)</option>
+                  <option value="videos_lop_11">📗 Video Toán 11 (179)</option>
+                  <option value="videos_lop_10">📙 Video Toán 10 (158)</option>
+                  <option value="videos_lop_9">📕 Video Toán 9 (100)</option>
+                  <option value="videos_all_6_12">🌟 Toàn bộ L6–12 (770)</option>
+                </select>
+              </div>
+            </div>
+            <div class="kav-inline-row" style="justify-content:space-between;">
+              <label class="kav-check-row" style="flex:1;">
+                <input type="checkbox" id="kav-par-autofocus" checked />
+                <span>👁️ Tự đảo tab Video hiện lên màn ảnh mỗi</span>
+              </label>
+              <input type="number" class="kav-input" id="kav-par-rotate-sec" min="4" max="25" value="8" style="width:48px; text-align:center;" />
+              <span style="font-size:10.5px; color:#94a3b8;">giây</span>
+            </div>
+            <div class="kav-btn-row">
+              <button type="button" class="kav-main-btn" id="kav-par-start-btn">🚀 Bắt đầu Song Song</button>
+              <button type="button" class="kav-sub-btn" id="kav-par-stop-btn">⏹ Dừng</button>
+              <button type="button" class="kav-sub-btn" id="kav-par-close-btn" title="Đóng toàn bộ tab luồng">🧹 Đóng tab</button>
+            </div>
+            <div class="kav-ai-status" id="kav-par-status">💡 Sẵn sàng khởi chạy đa luồng (tự bỏ qua các bài/video đã đạt 100% trên KAV).</div>
+          </div>
+
+          <div class="kav-card">
+            <div class="kav-card-title">
+              <span>📋 Các luồng đang chạy</span>
+              <span id="kav-par-progress" style="color:#34d399; font-size:10.5px;">0/0 xong</span>
+            </div>
+            <div class="kav-parallel-list" id="kav-par-workers-list">
+              <div style="text-align:center; color:#64748b; font-size:10.5px; padding:8px;">Chưa có luồng song song nào đang chạy.</div>
+            </div>
+          </div>
+        </div>
+
         <!-- TAB 2: FULL EXHAUSTIVE COURSE CATALOG -->
         <div class="kav-tab-pane ${curTab === 'list' ? 'active' : ''}" id="kav-pane-list">
           <div class="kav-vlist-head">
@@ -16865,6 +17305,23 @@
 
         <!-- TAB 5: GEMINI AI & SETTINGS -->
         <div class="kav-tab-pane ${curTab === 'ai' ? 'active' : ''}" id="kav-pane-ai">
+          <div class="kav-card">
+            <div class="kav-card-title">
+              <span>📐 Kích thước &amp; Tỉ lệ Popup (Kéo góc ↘ hoặc chỉnh nhanh)</span>
+              <span class="kav-badge-pill" id="kav-size-lbl">100% • 405px</span>
+            </div>
+            <div class="kav-size-pills" id="kav-size-pills">
+              <button type="button" class="kav-preset-btn" data-scale="0.85">S (85%)</button>
+              <button type="button" class="kav-preset-btn active" data-scale="1">M (100%)</button>
+              <button type="button" class="kav-preset-btn" data-scale="1.15">L (115%)</button>
+              <button type="button" class="kav-preset-btn" data-scale="1.3">XL (130%)</button>
+            </div>
+            <div class="kav-field">
+              <label for="kav-width-slider">Chiều rộng khung Popup (320px – 720px)</label>
+              <input type="range" id="kav-width-slider" min="320" max="720" step="10" value="405" style="width:100%; accent-color:#38bdf8;" />
+            </div>
+          </div>
+
           <div class="kav-card" id="kav-lic-info-card">
             <div class="kav-card-title">
               <span>🔑 Bản quyền Firestore (1 Máy = 1 Key)</span>
@@ -16990,6 +17447,7 @@
           <div class="kav-console-box" id="kav-console-box"></div>
         </div>
       </div>
+      <div class="kav-resize-handle" id="kav-resize-handle" title="Kéo để chỉnh kích thước Popup"></div>
     `;
 
     document.body.appendChild(root);
@@ -17106,7 +17564,31 @@
       accLoginBtn: root.querySelector('#kav-acc-login-btn'),
       accSwitchBtn: root.querySelector('#kav-acc-switch-btn'),
       accSaveBtn: root.querySelector('#kav-acc-save-btn'),
-      accSavedList: root.querySelector('#kav-acc-saved-list')
+      accSavedList: root.querySelector('#kav-acc-saved-list'),
+      zoomOutBtn: root.querySelector('#kav-zoom-out-btn'),
+      zoomInBtn: root.querySelector('#kav-zoom-in-btn'),
+      resizeHandle: root.querySelector('#kav-resize-handle'),
+      sizeLbl: root.querySelector('#kav-size-lbl'),
+      sizePills: root.querySelector('#kav-size-pills'),
+      widthSlider: root.querySelector('#kav-width-slider'),
+      workerBanner: root.querySelector('#kav-worker-banner'),
+      workerBannerTxt: root.querySelector('#kav-worker-banner-txt'),
+      workerDetachBtn: root.querySelector('#kav-worker-detach-btn'),
+      tabParallelBtn: root.querySelector('#kav-tab-parallel-btn'),
+      parBadge: root.querySelector('#kav-par-badge'),
+      parMode: root.querySelector('#kav-par-mode'),
+      parExN: root.querySelector('#kav-par-ex-n'),
+      parVidN: root.querySelector('#kav-par-vid-n'),
+      parExScope: root.querySelector('#kav-par-ex-scope'),
+      parVidScope: root.querySelector('#kav-par-vid-scope'),
+      parAutoFocus: root.querySelector('#kav-par-autofocus'),
+      parRotateSec: root.querySelector('#kav-par-rotate-sec'),
+      parStartBtn: root.querySelector('#kav-par-start-btn'),
+      parStopBtn: root.querySelector('#kav-par-stop-btn'),
+      parCloseBtn: root.querySelector('#kav-par-close-btn'),
+      parStatus: root.querySelector('#kav-par-status'),
+      parProgress: root.querySelector('#kav-par-progress'),
+      parWorkersList: root.querySelector('#kav-par-workers-list')
     };
 
     if (!els.minBtn) {
@@ -17122,6 +17604,7 @@
       saveState();
       root.querySelectorAll('.kav-tab-btn').forEach((b) => b.classList.toggle('active', b.dataset.tab === state.activeTab));
       root.querySelectorAll('.kav-tab-pane').forEach((p) => p.classList.toggle('active', p.id === `kav-pane-${state.activeTab}`));
+      if (state.activeTab === 'parallel') refreshParallelStatus();
       if (state.activeTab === 'list') renderClassVideoListIfVisible(true);
       if (state.activeTab === 'stats') renderStatsPaneIfVisible(true);
       if (state.activeTab === 'notes') renderNotesPaneIfVisible(true);
@@ -17364,6 +17847,79 @@
       state.expanded = !state.expanded;
       saveState();
       applyDesktopModeAndResponsiveScale();
+      syncSizeControlsHighlight();
+    });
+
+    const updateUiScale = (nextScale) => {
+      state.uiScale = Math.max(0.75, Math.min(1.45, Math.round(nextScale * 100) / 100));
+      saveState();
+      applyDesktopModeAndResponsiveScale();
+      syncSizeControlsHighlight();
+    };
+    els.zoomOutBtn?.addEventListener('click', () => updateUiScale((Number(state.uiScale) || 1.0) - 0.1));
+    els.zoomInBtn?.addEventListener('click', () => updateUiScale((Number(state.uiScale) || 1.0) + 0.1));
+    els.sizePills?.addEventListener('click', (e) => {
+      const btn = e.target.closest('.kav-preset-btn');
+      if (!btn || !btn.dataset.scale) return;
+      updateUiScale(Number(btn.dataset.scale) || 1.0);
+    });
+    els.widthSlider?.addEventListener('input', () => {
+      state.panelWidth = Math.max(320, Math.min(760, parseInt(els.widthSlider.value, 10) || 405));
+      state.expanded = state.panelWidth >= 600;
+      applyDesktopModeAndResponsiveScale();
+      syncSizeControlsHighlight();
+    });
+    els.widthSlider?.addEventListener('change', () => saveState());
+
+    // Wire Parallel Multi-Tab Controls
+    els.workerDetachBtn?.addEventListener('click', () => {
+      activeWorkerTask = null;
+      renderWorkerBanner();
+      toggleRunning(false);
+    });
+    els.parStartBtn?.addEventListener('click', async () => {
+      if (els.parStatus) {
+        els.parStatus.className = 'kav-ai-status';
+        els.parStatus.textContent = '⏳ Đang mở các tab luồng song song...';
+      }
+      const res = await startParallelFromUi({
+        mode: els.parMode?.value || 'parallel_hybrid',
+        exerciseThreads: Math.max(1, Math.min(6, parseInt(els.parExN?.value, 10) || 2)),
+        videoThreads: Math.max(1, Math.min(6, parseInt(els.parVidN?.value, 10) || 2)),
+        exScope: els.parExScope?.value || 'mastery_full_toan12',
+        vidScope: els.parVidScope?.value || 'videos_lop_12',
+        autoFocusVideos: els.parAutoFocus ? els.parAutoFocus.checked : true,
+        videoFocusRotateSec: Math.max(4, Math.min(25, parseInt(els.parRotateSec?.value, 10) || 8))
+      });
+      if (els.parStatus) {
+        if (res && res.ok) {
+          els.parStatus.className = 'kav-ai-status ok';
+          els.parStatus.textContent = `✅ Đã mở ${res.spawned} tab chạy song song! Hệ thống tự đảo tab Video hiện lên màn ảnh để KAV tính 100%.`;
+        } else {
+          els.parStatus.className = 'kav-ai-status err';
+          els.parStatus.textContent = res?.reason || '❌ Không khởi chạy được chế độ song song.';
+        }
+      }
+    });
+    els.parStopBtn?.addEventListener('click', async () => {
+      await stopParallelFromUi(false);
+      if (els.parStatus) {
+        els.parStatus.className = 'kav-ai-status';
+        els.parStatus.textContent = '⏹ Đã dừng phân phối bài mới cho tất cả các luồng.';
+      }
+    });
+    els.parCloseBtn?.addEventListener('click', async () => {
+      await stopParallelFromUi(true);
+      if (els.parStatus) {
+        els.parStatus.className = 'kav-ai-status';
+        els.parStatus.textContent = '🧹 Đã đóng toàn bộ tab luồng song song.';
+      }
+    });
+    els.parWorkersList?.addEventListener('click', (e) => {
+      const btn = e.target.closest('button[data-focus-tab]');
+      if (!btn) return;
+      const tid = Number(btn.dataset.focusTab);
+      if (tid > 0) sendBgMessage({ type: 'KAV_PARALLEL_FOCUS_TAB', tabId: tid });
     });
 
     els.neverHints?.addEventListener('change', () => {
@@ -17649,10 +18205,114 @@
     });
 
     enablePointerAndTouchDragging(els.root, els.dragHandle);
+    enableCornerResizing(els.root, els.resizeHandle);
     syncOverlayInputsFromState();
+    syncSizeControlsHighlight();
+    renderWorkerBanner();
     renderSavedAccountsList();
     renderLicenseGateState();
     renderOverlayStatus();
+  }
+
+  function enableCornerResizing(panel, grip) {
+    if (!panel || !grip) return;
+    let resizing = false;
+    let startX = 0;
+    let startW = 405;
+
+    grip.addEventListener('pointerdown', (e) => {
+      resizing = true;
+      startX = e.clientX;
+      startW = Math.max(320, Number(state.panelWidth) || panel.offsetWidth || 405);
+      try { grip.setPointerCapture(e.pointerId); } catch (_) {}
+      e.preventDefault();
+      e.stopPropagation();
+    });
+
+    grip.addEventListener('pointermove', (e) => {
+      if (!resizing) return;
+      const z = Math.max(0.5, Number(currentOverlayZoom) || 1);
+      // If anchored right (default), dragging left expands; if anchored left, dragging right expands
+      const isRightAnchored = !panel.style.left || panel.style.left === 'auto';
+      const dx = (e.clientX - startX) / z;
+      const nextW = Math.max(320, Math.min(760, Math.round(startW + (isRightAnchored ? -dx : dx))));
+      state.panelWidth = nextW;
+      state.expanded = nextW >= 600;
+      applyDesktopModeAndResponsiveScale();
+      syncSizeControlsHighlight();
+    });
+
+    const stopResize = () => {
+      if (!resizing) return;
+      resizing = false;
+      saveState();
+    };
+    grip.addEventListener('pointerup', stopResize);
+    grip.addEventListener('pointercancel', stopResize);
+  }
+
+  function syncSizeControlsHighlight() {
+    const sc = Math.max(0.75, Math.min(1.45, Number(state.uiScale) || 1.0));
+    const pw = Math.max(320, Math.min(760, Number(state.panelWidth) || 405));
+    if (els.sizeLbl) els.sizeLbl.textContent = `${Math.round(sc * 100)}% • ${pw}px`;
+    if (els.widthSlider && document.activeElement !== els.widthSlider) {
+      els.widthSlider.value = String(pw);
+    }
+    if (els.sizePills) {
+      els.sizePills.querySelectorAll('.kav-preset-btn').forEach((b) => {
+        b.classList.toggle('active', Math.abs(Number(b.dataset.scale) - sc) < 0.03);
+      });
+    }
+  }
+
+  function renderWorkerBanner() {
+    if (!els.workerBanner) return;
+    if (activeWorkerTask) {
+      els.workerBanner.classList.add('active');
+      if (els.workerBannerTxt) {
+        const icon = activeWorkerTask.role === 'video' ? '🎬' : '🧮';
+        els.workerBannerTxt.textContent = `⚡ Luồng #${activeWorkerTask.slot} (${icon}): ${activeWorkerTask.title || activeWorkerTask.slug}`;
+      }
+    } else {
+      els.workerBanner.classList.remove('active');
+    }
+  }
+
+  function renderParallelPaneIfVisible() {
+    if (!els.parWorkersList) return;
+    const s = cachedParallelSnapshot;
+    const workers = Array.isArray(s?.workers) ? s.workers : [];
+    const activeCount = workers.filter((w) => w && w.status !== 'finished').length;
+    if (els.tabParallelBtn) {
+      els.tabParallelBtn.textContent = s?.active && activeCount > 0 ? `⚡ Luồng(${activeCount})` : '⚡ Luồng';
+    }
+    if (els.parBadge) {
+      els.parBadge.textContent = s?.active ? `Đang chạy ${activeCount} luồng` : 'Chưa chạy';
+      els.parBadge.className = `kav-badge-pill ${s?.active ? 'ok' : 'ai'}`;
+    }
+    if (els.parProgress) {
+      els.parProgress.textContent = s ? `${s.completedCount || 0}/${s.totalInitial || 0} xong` : '0/0 xong';
+    }
+    if (state.activeTab !== 'parallel') return;
+    if (workers.length === 0) {
+      els.parWorkersList.innerHTML = `<div style="text-align:center; color:#64748b; font-size:10.5px; padding:8px;">Chưa có luồng song song nào đang chạy. Chọn số tab rồi bấm <b>🚀 Bắt đầu Song Song</b>.</div>`;
+      return;
+    }
+    els.parWorkersList.innerHTML = workers
+      .map((w) => {
+        const icon = w.role === 'video' ? '🎬' : '🧮';
+        const foc = w.isFocused ? ' 👁' : '';
+        return (
+          `<div class="kav-worker-row${w.isFocused ? ' focused' : ''}">` +
+          `<div style="min-width:0; flex:1;">` +
+          `<div style="font-weight:800; color:#f8fafc; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">#${w.slot} ${icon}${foc} ${escapeHtmlSafe(w.title || w.slug)}</div>` +
+          `<div style="font-size:9.5px; color:#94a3b8;">${escapeHtmlSafe(w.status || '')} • ${w.pct || 0}%</div>` +
+          `</div>` +
+          `<button type="button" class="kav-sub-btn accent" data-focus-tab="${w.tabId}" style="padding:2px 6px; font-size:9.5px;">Xem tab</button>` +
+          `</div>`
+        );
+      })
+      .join('');
   }
 
   function enablePointerAndTouchDragging(panel, handle) {
@@ -17756,7 +18416,8 @@
         : '🔒 Chưa kích hoạt';
     }
     if (els.licPill) {
-      els.licPill.textContent = unlocked ? 'VIP • 1 Máy' : 'Chưa kích hoạt';
+      const modeShort = licenseState.keyMode === 'static_device' ? 'Tĩnh 0-Read' : '1-Read';
+      els.licPill.textContent = unlocked ? `VIP • ${modeShort}` : 'Chưa kích hoạt';
       els.licPill.className = `kav-badge-pill ${unlocked ? 'ok' : 'warn'}`;
     }
   }
@@ -17768,6 +18429,8 @@
     if (els.minSec) els.minSec.value = String(parseNonNegSec(state.minThinkSec, 5));
     if (els.maxSec) els.maxSec.value = String(parseNonNegSec(state.maxThinkSec, 15));
     syncPresetButtonsHighlight();
+    syncSizeControlsHighlight();
+    applyDesktopModeAndResponsiveScale();
     if (els.req100) els.req100.checked = state.require100Percent !== false;
     if (els.accUser && document.activeElement !== els.accUser) {
       els.accUser.value = state.kavAccountUser || '';
@@ -17903,17 +18566,22 @@
     buildOverlay();
     applyDesktopModeAndResponsiveScale();
     syncWakeLockAndKeepAlive();
-    kavPushLog('DOM', 'Khởi động KAV Pro v7.3 — 100% Toán 12 (0 Gợi ý), Auto Đăng nhập/Đổi Acc, Mặc định 5–15s, Mobile HUD lớn & Key Firestore 1-Máy');
+    kavPushLog('DOM', 'Khởi động KAV Pro v7.4 — Toán 12 100% (0 Gợi ý), Đa Luồng Song Song, Tùy chỉnh Size Popup & Key Tĩnh 0-Read');
 
-    // Enforce strict 1-Key-1-Device Firestore license verification BEFORE starting any automation!
+    // Verify saved license LOCALLY (ZERO Firestore read spam on page load! Online check only runs once at KAVP activation!)
     if (window.KAVLicenseGuard) {
-      await refreshLicenseStatus({ forceOnline: true });
+      await refreshLicenseStatus({ forceOnline: false });
       if (!isLicenseUnlocked()) {
         state.isRunning = false;
         state.sessionStartedAt = null;
         saveState();
-        setStatus('🔒 Chưa kích hoạt Key Firestore cho thiết bị này! Nhập Key hoặc mua 15.000đ tại DkTEST.', 'Cần Key');
+        setStatus('🔒 Chưa kích hoạt Key cho thiết bị này! Nhập Key Tĩnh (KAVS) hoặc Key (KAVP) mua 15.000đ tại DkTEST.', 'Cần Key');
       }
+    }
+
+    // Check if this tab was spawned as a Multi-Tab Parallel Worker by background.js
+    if (isLicenseUnlocked()) {
+      await registerAsParallelWorker();
     }
 
     // Immediately detect active KAV account BEFORE first cycle so Account B NEVER inherits Account A's progress!
@@ -17951,10 +18619,12 @@
         saveState();
       }
       setStatus(
-        isTimeFarmMode()
-          ? '⏱️ KAV Pro v7.3 sẵn sàng — Auto Cày Thời Gian (Lặp Nguyên hàm gốc • 0 Gợi ý)!'
-          : `🚀 KAV Pro v7.3 sẵn sàng (Giải 100% Toán 12 • ${parseNonNegSec(state.minThinkSec, 5)}–${parseNonNegSec(state.maxThinkSec, 15)}s • 0 Gợi ý • Key Firestore)!`,
-        'Đang quét...'
+        activeWorkerTask
+          ? `⚡ Luồng Song Song #${activeWorkerTask.slot} đang chạy: ${activeWorkerTask.title || activeWorkerTask.slug}`
+          : isTimeFarmMode()
+            ? '⏱️ KAV Pro v7.4 sẵn sàng — Auto Cày Thời Gian (Lặp Nguyên hàm gốc • 0 Gợi ý)!'
+            : `🚀 KAV Pro v7.4 sẵn sàng (Toán 12 100% • ${parseNonNegSec(state.minThinkSec, 5)}–${parseNonNegSec(state.maxThinkSec, 15)}s • Đa luồng & Key 0-Read)!`,
+        activeWorkerTask ? `Luồng #${activeWorkerTask.slot}` : 'Đang quét...'
       );
       setTimeout(() => {
         if (state.isRunning && isLicenseUnlocked() && !isBusy) runSingleCycle();
@@ -17963,14 +18633,18 @@
       setStatus('⏸ Đang tạm dừng. Bấm ▶ để bắt đầu.', 'Tạm dừng');
     }
 
+    let parallelPollTick = 0;
     setInterval(() => {
       if (!document.getElementById('kav-auto-overlay') && document.body) {
         buildOverlay();
       }
-      // Periodic 10-minute live Firestore license re-check (locks immediately if revoked/rebound!)
-      if (window.KAVLicenseGuard && Date.now() - lastLicenseReverifyMs >= 10 * 60 * 1000) {
-        lastLicenseReverifyMs = Date.now();
-        refreshLicenseStatus({ forceOnline: true }).catch(() => {});
+      // Keep parallel worker heartbeat alive + refresh Parallel tab UI every 3s when open
+      if (activeWorkerTask && state.isRunning && isLicenseUnlocked()) {
+        sendWorkerHeartbeat({ status: miniSummaryText || currentStatus });
+      }
+      parallelPollTick++;
+      if (state.activeTab === 'parallel' && parallelPollTick % 3 === 0) {
+        refreshParallelStatus().catch(() => {});
       }
       // Detect SPA route transitions & auto-refresh sidebar % + account identity
       if (location.pathname !== lastObservedPath) {

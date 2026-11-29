@@ -1,4 +1,5 @@
 export type KavKeyStatus = "active" | "revoked";
+export type KavKeyMode = "static_device" | "online_once";
 
 export interface KavBoundDeviceInfo {
   platform?: string;
@@ -9,6 +10,7 @@ export interface KavBoundDeviceInfo {
 export interface KavLicenseKeyRecord {
   id: string;
   key: string;
+  keyMode?: KavKeyMode;
   status: KavKeyStatus;
   toolType: "kav_pro_toan12";
   priceVnd: number;

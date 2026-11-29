@@ -87,7 +87,27 @@ const ui = {
   accPassEye: document.getElementById('acc-pass-eye'),
   chkAutoLogin: document.getElementById('chk-auto-login'),
   accLoginBtn: document.getElementById('acc-login-btn'),
-  accSwitchBtn: document.getElementById('acc-switch-btn')
+  accSwitchBtn: document.getElementById('acc-switch-btn'),
+  // Parallel Multi-Thread Tab
+  tabParallelBtn: document.getElementById('tab-parallel-btn'),
+  popParBadge: document.getElementById('pop-par-badge'),
+  popParMode: document.getElementById('pop-par-mode'),
+  popParExN: document.getElementById('pop-par-ex-n'),
+  popParVidN: document.getElementById('pop-par-vid-n'),
+  popParExScope: document.getElementById('pop-par-ex-scope'),
+  popParVidScope: document.getElementById('pop-par-vid-scope'),
+  popParAutoFocus: document.getElementById('pop-par-autofocus'),
+  popParRotateSec: document.getElementById('pop-par-rotate-sec'),
+  popParStartBtn: document.getElementById('pop-par-start-btn'),
+  popParStopBtn: document.getElementById('pop-par-stop-btn'),
+  popParCloseBtn: document.getElementById('pop-par-close-btn'),
+  popParStatus: document.getElementById('pop-par-status'),
+  popParProgress: document.getElementById('pop-par-progress'),
+  popParWorkers: document.getElementById('pop-par-workers'),
+  // HUD Size controls
+  popSizeLbl: document.getElementById('pop-size-lbl'),
+  popSizePresets: document.getElementById('pop-size-presets'),
+  popWidthSlider: document.getElementById('pop-width-slider')
 };
 
 let currentState = null;
@@ -324,7 +344,8 @@ function renderLicenseBar(lic) {
   const ok = Boolean(currentLicense.activated);
   if (ui.licBar) ui.licBar.classList.toggle('locked', !ok);
   if (ui.licStatusPill) {
-    ui.licStatusPill.textContent = ok ? '✅ VIP • 1 Máy' : '🔒 Chưa kích hoạt';
+    const modeTag = currentLicense.keyMode === 'static_device' ? 'Tĩnh 0-Read' : '1-Read';
+    ui.licStatusPill.textContent = ok ? `✅ VIP • ${modeTag}` : '🔒 Chưa kích hoạt';
     ui.licStatusPill.className = `mini-pill ${ok ? 'ok' : 'warn'}`;
   }
   if (ui.licGateControls) ui.licGateControls.style.display = ok ? 'none' : 'flex';
@@ -372,6 +393,15 @@ function syncControls(st) {
     ui.accBadge.textContent = st.kavAccountUser
       ? `${st.autoLoginEnabled ? '⚡ Auto' : 'Đã lưu'}: ${st.kavAccountUser.slice(0, 14)}`
       : 'Mở nhập ▾';
+  }
+  const sc = Math.max(0.75, Math.min(1.45, Number(st.uiScale) || 1.0));
+  const pw = Math.max(320, Math.min(760, Number(st.panelWidth) || 405));
+  if (ui.popSizeLbl) ui.popSizeLbl.textContent = `${Math.round(sc * 100)}% • ${pw}px`;
+  if (ui.popWidthSlider && document.activeElement !== ui.popWidthSlider) ui.popWidthSlider.value = String(pw);
+  if (ui.popSizePresets) {
+    ui.popSizePresets.querySelectorAll('.preset-btn').forEach((b) => {
+      b.classList.toggle('active', Math.abs(Number(b.dataset.scale) - sc) < 0.03);
+    });
   }
 
   ui.chkNeverHints.checked = st.neverUseHints !== false;
@@ -470,18 +500,178 @@ chrome.storage.local.get(['kavState', PROGRESS_STORE_KEY, ANALYTICS_STORE_KEY, F
     renderAnalyticsPanel({});
   }
   pollLiveStatus();
-  refreshPopupLicense(true);
+  refreshPopupLicense(false);
+  pollParallelPopupStatus();
 });
 
-setInterval(pollLiveStatus, 1000);
+setInterval(() => {
+  pollLiveStatus();
+  pollParallelPopupStatus();
+}, 1200);
 
-// License Gate Handlers (Firestore 1-Key-1-Device linked to DkTEST)
+// License Gate Handlers (Static 0-Read & 1-Read linked to DkTEST)
 const openDkTestBuyKey = () => {
   const url = window.KAVLicenseGuard?.getBuyKeyUrl
-    ? window.KAVLicenseGuard.getBuyKeyUrl()
+    ? window.KAVLicenseGuard.getBuyKeyUrl(currentLicense.deviceId || '')
     : 'https://dk-test-v3.vercel.app/student/kav-keys';
   chrome.tabs.create({ url });
 };
+
+// HUD Size Controls (syncs live to in-page HUD)
+ui.popSizePresets?.addEventListener('click', (e) => {
+  const btn = e.target.closest('.preset-btn');
+  if (!btn || !btn.dataset.scale) return;
+  const sc = Math.max(0.75, Math.min(1.45, Number(btn.dataset.scale) || 1.0));
+  const pw = parseInt(ui.popWidthSlider?.value || '405', 10) || 405;
+  if (ui.popSizeLbl) ui.popSizeLbl.textContent = `${Math.round(sc * 100)}% • ${pw}px`;
+  ui.popSizePresets.querySelectorAll('.preset-btn').forEach((b) => {
+    b.classList.toggle('active', Math.abs(Number(b.dataset.scale) - sc) < 0.03);
+  });
+  updateStoredConfig({ uiScale: sc });
+});
+ui.popWidthSlider?.addEventListener('input', () => {
+  const pw = Math.max(320, Math.min(760, parseInt(ui.popWidthSlider.value, 10) || 405));
+  const sc = Math.max(0.75, Math.min(1.45, Number(currentState?.uiScale) || 1.0));
+  if (ui.popSizeLbl) ui.popSizeLbl.textContent = `${Math.round(sc * 100)}% • ${pw}px`;
+  updateStoredConfig({ panelWidth: pw, expanded: pw >= 600 });
+});
+
+// Parallel Multi-Tab Orchestrator UI
+function buildPopupParallelQueues(exScope, vidScope) {
+  const exList = window.KAVCurriculum?.getPlaylistForScope(exScope || 'mastery_full_toan12', COURSE_HOME_URL) || [];
+  const exerciseQueue = exList
+    .filter((it) => it && it.slug && it.url && it.kind !== 'v')
+    .map((it) => ({ slug: it.slug, url: it.url, title: it.title, kind: it.kind || 'e' }));
+
+  let videoQueue = [];
+  if (vidScope === 'videos_toan12' || vidScope === 'videos_lop_12') {
+    videoQueue = (window.KAVCurriculum?.TOAN_12_VIDEOS || []).map((it) => ({
+      slug: it.slug,
+      url: it.url,
+      title: it.title,
+      kind: 'v'
+    }));
+  } else if (window.KAVVideoCurriculum?.getVideoPlaylist) {
+    videoQueue = (window.KAVVideoCurriculum.getVideoPlaylist(vidScope || 'videos_lop_12', COURSE_HOME_URL) || []).map((v) => ({
+      slug: v.slug,
+      url: v.url,
+      title: v.title,
+      kind: 'v'
+    }));
+  }
+  return { exerciseQueue, videoQueue };
+}
+
+function renderParallelPopupSession(s) {
+  if (!ui.popParWorkers) return;
+  const workers = Array.isArray(s?.workers) ? s.workers : [];
+  const activeCount = workers.filter((w) => w && w.status !== 'finished').length;
+  if (ui.tabParallelBtn) {
+    ui.tabParallelBtn.textContent = s?.active && activeCount > 0 ? `⚡ Song(${activeCount})` : '⚡ Song song';
+  }
+  if (ui.popParBadge) {
+    ui.popParBadge.textContent = s?.active ? `Chạy ${activeCount} tab` : 'Chưa chạy';
+    ui.popParBadge.className = `mini-pill ${s?.active ? 'ok' : 'ai'}`;
+  }
+  if (ui.popParProgress) {
+    ui.popParProgress.textContent = s ? `${s.completedCount || 0}/${s.totalInitial || 0} xong` : '0/0 xong';
+  }
+  if (workers.length === 0) {
+    ui.popParWorkers.innerHTML = '<div class="sub-line" style="text-align:center; padding:6px;">Chưa có luồng nào đang chạy.</div>';
+    return;
+  }
+  ui.popParWorkers.innerHTML = workers
+    .map((w) => {
+      const icon = w.role === 'video' ? '🎬' : '🧮';
+      const foc = w.isFocused ? ' 👁' : '';
+      return (
+        `<div style="display:flex;align-items:center;justify-content:space-between;gap:6px;padding:6px 8px;border-radius:8px;background:#070b14;border:1px solid ${w.isFocused ? 'rgba(16,185,129,0.6)' : 'rgba(148,163,184,0.2)'};font-size:10.5px;">` +
+        `<div style="min-width:0;flex:1;">` +
+        `<div style="font-weight:700;color:#f8fafc;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">#${w.slot} ${icon}${foc} ${escapeHtml(w.title || w.slug)}</div>` +
+        `<div class="sub-line" style="font-size:9.5px;">${escapeHtml(w.status || '')} • ${w.pct || 0}%</div>` +
+        `</div>` +
+        `<button type="button" class="mini-action-btn" data-pop-focus-tab="${w.tabId}">Xem</button>` +
+        `</div>`
+      );
+    })
+    .join('');
+}
+
+function pollParallelPopupStatus() {
+  chrome.runtime.sendMessage({ type: 'KAV_PARALLEL_STATUS' }, (resp) => {
+    if (chrome.runtime.lastError) return;
+    if (resp && resp.ok && resp.session) renderParallelPopupSession(resp.session);
+  });
+}
+
+ui.popParStartBtn?.addEventListener('click', () => {
+  if (window.KAVLicenseGuard && !currentLicense.activated) {
+    if (ui.popParStatus) {
+      ui.popParStatus.className = 'ai-status err';
+      ui.popParStatus.textContent = '🔒 Vui lòng kích hoạt Key (15.000đ tại DkTEST) trước khi chạy Song Song!';
+    }
+    return;
+  }
+  const { exerciseQueue, videoQueue } = buildPopupParallelQueues(ui.popParExScope?.value, ui.popParVidScope?.value);
+  if (ui.popParStatus) {
+    ui.popParStatus.className = 'ai-status';
+    ui.popParStatus.textContent = '⏳ Đang mở các tab luồng song song...';
+  }
+  chrome.runtime.sendMessage(
+    {
+      type: 'KAV_PARALLEL_START',
+      config: {
+        mode: ui.popParMode?.value || 'parallel_hybrid',
+        exerciseThreads: Math.max(1, Math.min(6, parseInt(ui.popParExN?.value, 10) || 2)),
+        videoThreads: Math.max(1, Math.min(6, parseInt(ui.popParVidN?.value, 10) || 2)),
+        autoFocusVideos: ui.popParAutoFocus ? ui.popParAutoFocus.checked : true,
+        videoFocusRotateSec: Math.max(4, Math.min(25, parseInt(ui.popParRotateSec?.value, 10) || 8)),
+        skipMastered: currentState?.skipMasteredItems !== false,
+        exerciseQueue,
+        videoQueue
+      }
+    },
+    (res) => {
+      if (res && res.ok) {
+        if (ui.popParStatus) {
+          ui.popParStatus.className = 'ai-status ok';
+          ui.popParStatus.textContent = `✅ Đã mở ${res.spawned} tab song song! Tự đảo tab Video hiện lên màn ảnh để KAV tính 100%.`;
+        }
+        if (res.session) renderParallelPopupSession(res.session);
+      } else if (ui.popParStatus) {
+        ui.popParStatus.className = 'ai-status err';
+        ui.popParStatus.textContent = res?.reason || '❌ Không thể khởi chạy chế độ song song.';
+      }
+    }
+  );
+});
+
+ui.popParStopBtn?.addEventListener('click', () => {
+  chrome.runtime.sendMessage({ type: 'KAV_PARALLEL_STOP', closeTabs: false }, (res) => {
+    if (res?.session) renderParallelPopupSession(res.session);
+    if (ui.popParStatus) {
+      ui.popParStatus.className = 'ai-status';
+      ui.popParStatus.textContent = '⏹ Đã dừng phân phối bài mới cho tất cả luồng.';
+    }
+  });
+});
+
+ui.popParCloseBtn?.addEventListener('click', () => {
+  chrome.runtime.sendMessage({ type: 'KAV_PARALLEL_STOP', closeTabs: true }, (res) => {
+    if (res?.session) renderParallelPopupSession(res.session);
+    if (ui.popParStatus) {
+      ui.popParStatus.className = 'ai-status';
+      ui.popParStatus.textContent = '🧹 Đã đóng toàn bộ tab luồng song song.';
+    }
+  });
+});
+
+ui.popParWorkers?.addEventListener('click', (e) => {
+  const btn = e.target.closest('button[data-pop-focus-tab]');
+  if (!btn) return;
+  const tid = Number(btn.dataset.popFocusTab);
+  if (tid > 0) chrome.runtime.sendMessage({ type: 'KAV_PARALLEL_FOCUS_TAB', tabId: tid });
+});
 ui.licBuyBtn?.addEventListener('click', openDkTestBuyKey);
 ui.licBuyMoreBtn?.addEventListener('click', openDkTestBuyKey);
 

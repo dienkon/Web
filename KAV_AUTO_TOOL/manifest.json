@@ -1,13 +1,15 @@
 {
   "manifest_version": 3,
-  "name": "KAV Pro v7.3 - Toán 12 100% (Key 1 Thiết Bị Firestore • Auto Login • Fix Mobile)",
+  "name": "KAV Pro v7.4 - Toán 12 100% (Song Song Đa Luồng • Tùy Chỉnh Size • Key Tĩnh 0-Read)",
   "short_name": "KAV Pro",
-  "version": "7.3.0",
-  "description": "Tự động học 100% Khan Academy Toán 12 (v7.3): giải thẳng 151/151 câu (0 AI • 0 Gợi ý), khóa chuẩn 1 Key = 1 Thiết bị trên Firestore DkTEST, Auto Đăng nhập / Đổi Acc, fix giao diện Mobile phóng to rõ nét, mặc định 5–15s & chỉnh nhanh mốc thời gian.",
+  "version": "7.4.0",
+  "description": "Tự động học 100% Khan Academy Toán 12 (v7.4): chạy song song đa luồng (bài tập + video + tự đảo tab hiện màn hình tính %), tùy chỉnh kích thước popup mượt trên PC & Mobile, Key Tĩnh 0-Read gắn cứng 1 thiết bị từ DkTEST, Auto Đăng nhập / Đổi Acc.",
   "permissions": [
     "storage",
     "activeTab",
-    "scripting"
+    "scripting",
+    "tabs",
+    "alarms"
   ],
   "host_permissions": [
     "https://vi.khanacademy.org/*",
@@ -20,7 +22,7 @@
     "service_worker": "background.js"
   },
   "action": {
-    "default_title": "KAV Pro v7.3",
+    "default_title": "KAV Pro v7.4",
     "default_popup": "popup.html",
     "default_icon": {
       "16": "icons/icon16.png",

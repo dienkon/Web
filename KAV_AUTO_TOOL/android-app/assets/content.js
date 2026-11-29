@@ -20,7 +20,7 @@
   if (window.__KAV_CONTENT_LOADED__) return;
   window.__KAV_CONTENT_LOADED__ = true;
 
-  const STATE_SCHEMA_VERSION = 11;
+  const STATE_SCHEMA_VERSION = 12;
   const LEARNED_CACHE_KEY = 'kavLearnedCache_v6';
   const LEGACY_LEARNED_CACHE_KEYS = ['kavLearnedCache', 'kavLearnedCache_v4', 'kavLearnedCache_v5'];
   const PROGRESS_STORE_KEY = 'kavCourseProgress_v7';
@@ -47,6 +47,8 @@
     forceDesktopMode: true,
     alwaysOpenSidebar: true,
     expanded: false,
+    uiScale: 1.0,
+    panelWidth: 405,
     activeTab: 'ctrl',
     currentExLoops: 0,
     mode: 'solve_100_mastery', // 'solve_100_mastery' | 'time_farm_integral' | 'article_auto_100' | 'video_auto_100' | 'skip_only'
@@ -88,15 +90,18 @@
   let licenseState = {
     checked: !window.KAVLicenseGuard,
     activated: !window.KAVLicenseGuard,
+    keyMode: '',
     deviceId: '',
     maskedKey: '',
     ownerName: '',
     reason: ''
   };
-  let lastLicenseReverifyMs = 0;
   let loginPageAttemptCount = 0;
   let lastLoginAttemptTs = 0;
   let currentOverlayZoom = 1;
+  let activeWorkerTask = null; // { sessionId, tabId, slot, role, slug, url, title, kind }
+  let lastWorkerHeartbeatMs = 0;
+  let cachedParallelSnapshot = null;
 
   function isLicenseUnlocked() {
     return !window.KAVLicenseGuard || Boolean(licenseState.activated);
@@ -127,9 +132,9 @@
   let completedUrlStamp = '';
   let isBusy = false;
   let skipCurrentWaitFlag = false;
-  let currentStatus = 'Đang khởi động KAV Pro v7.3...';
+  let currentStatus = 'Đang khởi động KAV Pro v7.4...';
   let miniSummaryText = 'Sẵn sàng';
-  let currentMathPreview = '👑 KAV Pro v7.3: Giải 100% Toán 12 (0 Gợi ý) • Auto Đăng nhập/Đổi Acc • 5–15s mặc định • Key Firestore 1-Máy';
+  let currentMathPreview = '👑 KAV Pro v7.4: Toán 12 100% (0 Gợi ý) • Đa Luồng Song Song (Bài tập + Video) • Tùy chỉnh Size • Key Tĩnh 0-Read';
   let thinkProgressPct = 0;
   let lastTickTs = 0;
   let idleWithoutButtonsCount = 0;
@@ -171,12 +176,15 @@
   }
 
   function isMobileHardwareEnv() {
-    const ua = navigator.userAgent || '';
     if (window.KAVNativeAndroid) return true;
+    const ua = navigator.userAgent || '';
+    if (/Android|iPhone|iPad|iPod|Mobile|webOS|BlackBerry|IEMobile|Opera Mini/i.test(ua)) return true;
+    // CRITICAL: Never treat touchscreen Windows/Mac/Linux laptops (e.g. 1920x1080 XPS) as mobile!
+    if (/Windows NT|Macintosh|Mac OS X|Linux x86_64|Win64|WOW64/i.test(ua)) return false;
     const sw = window.screen?.width || 1920;
     const sh = window.screen?.height || 1080;
-    const smallPhys = Math.min(sw, sh) < 1200;
-    return /Android|iPhone|iPad|iPod|Mobile/i.test(ua) || (navigator.maxTouchPoints > 0 && smallPhys);
+    const isCoarse = Boolean(window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
+    return isCoarse && navigator.maxTouchPoints > 0 && Math.min(sw, sh) <= 600;
   }
 
   function applyDesktopModeAndResponsiveScale() {
@@ -203,18 +211,21 @@
       const cssW = Math.max(320, window.innerWidth || document.documentElement?.clientWidth || 1024);
       const cssH = Math.max(480, window.innerHeight || document.documentElement?.clientHeight || 800);
       const useMobileDesktopScale = mob && cssW >= 560;
+      const userScale = Math.max(0.75, Math.min(1.45, Number(state.uiScale) || 1.0));
+      const userWidth = Math.max(320, Math.min(760, Number(state.panelWidth) || 405));
       overlayEl.classList.toggle('kav-mobile-desktop', useMobileDesktopScale);
       overlayEl.classList.toggle('kav-expanded', Boolean(state.expanded));
 
       if (useMobileDesktopScale) {
         // Compute large finger-friendly zoom so HUD occupies ~94% of physical mobile viewport width!
-        const targetZoom = Math.max(1.45, Math.min(3.15, (cssW - 20) / 415));
+        const baseZoom = Math.max(1.45, Math.min(3.15, (cssW - 20) / 415));
+        const targetZoom = Math.max(1.1, Math.min(3.4, baseZoom * userScale));
         currentOverlayZoom = targetZoom;
         overlayEl.style.zoom = targetZoom.toFixed(3);
         if (state.minimized) {
           overlayEl.style.width = '';
         } else {
-          const scaledW = Math.max(360, Math.round((cssW - 22) / targetZoom));
+          const scaledW = Math.max(350, Math.round((cssW - 22) / targetZoom));
           overlayEl.style.width = `${scaledW}px`;
         }
         const bodyEl = overlayEl.querySelector('.kav-body');
@@ -223,11 +234,21 @@
           bodyEl.style.maxHeight = `${maxBodyH}px`;
         }
       } else {
-        currentOverlayZoom = 1;
-        overlayEl.style.zoom = '';
-        overlayEl.style.width = '';
+        // Clean PC Desktop Sizing (respects userScale + userWidth / expanded cleanly!)
+        currentOverlayZoom = userScale;
+        overlayEl.style.zoom = Math.abs(userScale - 1.0) > 0.01 ? userScale.toFixed(2) : '';
+        if (state.minimized) {
+          overlayEl.style.width = '';
+        } else {
+          const desiredW = state.expanded ? Math.max(userWidth, 620) : userWidth;
+          const maxW = Math.max(320, Math.floor((cssW - 24) / userScale));
+          overlayEl.style.width = `${Math.min(desiredW, maxW)}px`;
+        }
         const bodyEl = overlayEl.querySelector('.kav-body');
-        if (bodyEl) bodyEl.style.maxHeight = '';
+        if (bodyEl) {
+          const maxBodyH = Math.max(220, Math.round((cssH * 0.8) / userScale) - 96);
+          bodyEl.style.maxHeight = `${maxBodyH}px`;
+        }
       }
     }
   }
@@ -941,6 +962,8 @@
             maxWrongBeforeHintSkip: Math.max(2, Math.min(10, Number(saved.maxWrongBeforeHintSkip) || 5)),
             autoLearnFromHintAfter5Fails: saved.autoLearnFromHintAfter5Fails !== false,
             skipMasteredItems: saved.skipMasteredItems !== false,
+            uiScale: Number(saved.uiScale) >= 0.75 && Number(saved.uiScale) <= 1.45 ? Number(saved.uiScale) : 1.0,
+            panelWidth: Number(saved.panelWidth) >= 320 && Number(saved.panelWidth) <= 760 ? Number(saved.panelWidth) : 405,
             autoLoginEnabled: Boolean(saved.autoLoginEnabled),
             kavAccountUser: String(saved.kavAccountUser || ''),
             kavAccountPass: String(saved.kavAccountPass || ''),
@@ -1250,7 +1273,7 @@
   // =========================================================================
   function getBuyKeyUrlSafe() {
     return window.KAVLicenseGuard?.getBuyKeyUrl
-      ? window.KAVLicenseGuard.getBuyKeyUrl()
+      ? window.KAVLicenseGuard.getBuyKeyUrl(licenseState.deviceId || '')
       : 'https://dk-test-v3.vercel.app/student/kav-keys';
   }
 
@@ -1271,16 +1294,16 @@
 
   async function refreshLicenseStatus({ forceOnline = false } = {}) {
     if (!window.KAVLicenseGuard) {
-      licenseState = { checked: true, activated: true, deviceId: '', maskedKey: '', ownerName: '', reason: '' };
+      licenseState = { checked: true, activated: true, keyMode: '', deviceId: '', maskedKey: '', ownerName: '', reason: '' };
       return licenseState;
     }
     try {
       const deviceId = await window.KAVLicenseGuard.getOrCreateDeviceId();
       const res = await window.KAVLicenseGuard.checkSavedLicense({ forceOnline });
-      lastLicenseReverifyMs = Date.now();
       licenseState = {
         checked: true,
         activated: Boolean(res?.activated),
+        keyMode: res?.keyMode || '',
         deviceId: res?.deviceId || deviceId || '',
         maskedKey: res?.maskedKey || '',
         ownerName: res?.ownerName || '',
@@ -1297,7 +1320,7 @@
         ...licenseState,
         checked: true,
         activated: false,
-        reason: err?.message || 'Lỗi kiểm tra Key Firestore.'
+        reason: err?.message || 'Lỗi kiểm tra Key bản quyền.'
       };
     }
     renderLicenseGateState();
@@ -1314,14 +1337,15 @@
       licenseState = {
         checked: true,
         activated: true,
+        keyMode: res.keyMode || 'online_once',
         deviceId: res.deviceId || licenseState.deviceId,
         maskedKey: res.maskedKey || '',
         ownerName: res.ownerName || 'Thành viên DkTEST',
         reason: ''
       };
-      lastLicenseReverifyMs = Date.now();
-      kavPushLog('GQL', `🔓 Đã kích hoạt Key Firestore thành công (${licenseState.maskedKey}) cho thiết bị ${licenseState.deviceId}!`);
-      setStatus(`🔓 Kích hoạt thành công! Key ${licenseState.maskedKey} đã khóa cho máy ${licenseState.deviceId}.`, 'Đã kích hoạt');
+      const modeLbl = licenseState.keyMode === 'static_device' ? 'Key Tĩnh 0-Read' : '1-Read Firestore (tự lưu)';
+      kavPushLog('GQL', `🔓 Kích hoạt thành công (${modeLbl} • ${licenseState.maskedKey}) cho máy ${licenseState.deviceId}!`);
+      setStatus(`🔓 Kích hoạt thành công (${modeLbl})! Key đã lưu cố định cho máy ${licenseState.deviceId}.`, 'Đã kích hoạt');
     } else {
       licenseState = {
         ...licenseState,
@@ -1335,6 +1359,180 @@
     renderLicenseGateState();
     renderOverlayStatus();
     return res;
+  }
+
+  // =========================================================================
+  // 3C. Multi-Tab Parallel Worker Protocol (Parallel Exercises + Parallel Videos)
+  // =========================================================================
+  function canUseExtensionParallelApi() {
+    return typeof chrome !== 'undefined' && Boolean(chrome?.runtime?.sendMessage && chrome?.runtime?.id);
+  }
+
+  function sendBgMessage(msg) {
+    if (!canUseExtensionParallelApi()) return Promise.resolve(null);
+    return new Promise((resolve) => {
+      try {
+        chrome.runtime.sendMessage(msg, (resp) => {
+          if (chrome.runtime.lastError) return resolve(null);
+          resolve(resp || null);
+        });
+      } catch (_) {
+        resolve(null);
+      }
+    });
+  }
+
+  async function registerAsParallelWorker() {
+    if (!canUseExtensionParallelApi()) return null;
+    const res = await sendBgMessage({ type: 'KAV_WORKER_REGISTER' });
+    if (res && res.ok && res.assigned && res.task) {
+      activeWorkerTask = res.task;
+      if (isLicenseUnlocked()) {
+        state.isRunning = true;
+        if (activeWorkerTask.role === 'video') {
+          state.mode = 'video_auto_100';
+        } else {
+          state.mode = 'solve_100_mastery';
+        }
+        state.playlistScope = 'single_current';
+      }
+      kavPushLog(
+        'DOM',
+        `⚡ Tab này là Luồng Song Song #${activeWorkerTask.slot} (${activeWorkerTask.role === 'video' ? 'Video' : 'Bài tập'}): ${activeWorkerTask.title}`
+      );
+      renderWorkerBanner();
+      return activeWorkerTask;
+    }
+    activeWorkerTask = null;
+    renderWorkerBanner();
+    return null;
+  }
+
+  function sendWorkerHeartbeat({ pct, status, needsFocus = false } = {}) {
+    if (!activeWorkerTask || !canUseExtensionParallelApi()) return;
+    const now = Date.now();
+    if (!needsFocus && now - lastWorkerHeartbeatMs < 2800) return;
+    lastWorkerHeartbeatMs = now;
+    sendBgMessage({
+      type: 'KAV_WORKER_HEARTBEAT',
+      pct: typeof pct === 'number' ? pct : undefined,
+      status: status || currentStatus,
+      needsFocus: Boolean(needsFocus)
+    }).catch(() => {});
+  }
+
+  async function notifyWorkerItemCompleted(slug) {
+    if (!activeWorkerTask || !canUseExtensionParallelApi()) return false;
+    const res = await sendBgMessage({
+      type: 'KAV_WORKER_ITEM_DONE',
+      slug: slug || activeWorkerTask.slug || getCurrentExerciseSlug()
+    });
+    if (res && res.ok && res.nextTask) {
+      activeWorkerTask = res.nextTask;
+      completedUrlStamp = '';
+      resetCurrentSetTracking();
+      kavPushLog('DOM', `⚡ Luồng #${activeWorkerTask.slot} nhận bài mới: ${activeWorkerTask.title}`);
+      setStatus(`⚡ Luồng #${activeWorkerTask.slot} chuyển bài tiếp: ${activeWorkerTask.title}`, `Luồng #${activeWorkerTask.slot}`);
+      renderWorkerBanner();
+      location.assign(activeWorkerTask.url);
+      return true;
+    }
+    if (res && res.finished) {
+      kavPushLog('DOM', `👑 Luồng #${activeWorkerTask.slot} đã hoàn thành toàn bộ hàng đợi!`);
+      activeWorkerTask = null;
+      toggleRunning(false);
+      setStatus('👑 Luồng Song Song này đã hoàn thành 100% hàng đợi!', 'Xong luồng!');
+      renderWorkerBanner();
+      return true;
+    }
+    return false;
+  }
+
+  function buildParallelQueues(exScope, vidScope) {
+    const exList = window.KAVCurriculum?.getPlaylistForScope(exScope || 'mastery_full_toan12', location.href) || [];
+    const exerciseQueue = exList
+      .filter((it) => it && it.slug && it.url && it.kind !== 'v')
+      .map((it) => ({ slug: it.slug, url: it.url, title: it.title, kind: it.kind || 'e' }));
+
+    let videoQueue = [];
+    if (vidScope === 'videos_toan12' || vidScope === 'videos_lop_12') {
+      videoQueue = (window.KAVCurriculum?.TOAN_12_VIDEOS || []).map((it) => ({
+        slug: it.slug,
+        url: it.url,
+        title: it.title,
+        kind: 'v'
+      }));
+    } else if (window.KAVVideoCurriculum?.getVideoPlaylist) {
+      videoQueue = (window.KAVVideoCurriculum.getVideoPlaylist(vidScope || 'videos_lop_12', location.href) || []).map((v) => ({
+        slug: v.slug,
+        url: v.url,
+        title: v.title,
+        kind: 'v'
+      }));
+    }
+    return { exerciseQueue, videoQueue };
+  }
+
+  async function refreshParallelStatus() {
+    if (!canUseExtensionParallelApi()) return null;
+    const res = await sendBgMessage({ type: 'KAV_PARALLEL_STATUS' });
+    if (res && res.ok && res.session) {
+      cachedParallelSnapshot = res.session;
+      renderParallelPaneIfVisible();
+      return res.session;
+    }
+    return null;
+  }
+
+  async function startParallelFromUi({
+    mode = 'parallel_hybrid',
+    exerciseThreads = 2,
+    videoThreads = 2,
+    autoFocusVideos = true,
+    videoFocusRotateSec = 8,
+    exScope = 'mastery_full_toan12',
+    vidScope = 'videos_lop_12'
+  } = {}) {
+    if (!isLicenseUnlocked()) {
+      setStatus('🔒 Vui lòng kích hoạt Key bản quyền trước khi bật Đa Luồng Song Song!', 'Cần Key');
+      return { ok: false, reason: 'Chưa kích hoạt Key bản quyền!' };
+    }
+    if (!canUseExtensionParallelApi()) {
+      return {
+        ok: false,
+        reason: '⚠️ Chế độ Song Song Đa Tab cần cài Chrome / Edge Extension PC (v7.4) để tự mở và điều khiển nhiều tab cùng lúc!'
+      };
+    }
+    const { exerciseQueue, videoQueue } = buildParallelQueues(exScope, vidScope);
+    const res = await sendBgMessage({
+      type: 'KAV_PARALLEL_START',
+      config: {
+        mode,
+        exerciseThreads,
+        videoThreads,
+        autoFocusVideos,
+        videoFocusRotateSec,
+        skipMastered: state.skipMasteredItems !== false,
+        exerciseQueue,
+        videoQueue
+      }
+    });
+    if (res && res.ok && res.session) {
+      cachedParallelSnapshot = res.session;
+      kavPushLog('DOM', `🚀 Đã khởi chạy ${res.spawned} luồng song song (${mode})!`);
+      renderParallelPaneIfVisible();
+    }
+    return res || { ok: false, reason: 'Không kết nối được với Background Service Worker.' };
+  }
+
+  async function stopParallelFromUi(closeTabs = false) {
+    if (!canUseExtensionParallelApi()) return { ok: false };
+    const res = await sendBgMessage({ type: 'KAV_PARALLEL_STOP', closeTabs: Boolean(closeTabs) });
+    if (res && res.session) {
+      cachedParallelSnapshot = res.session;
+      renderParallelPaneIfVisible();
+    }
+    return res || { ok: false };
   }
 
   function saveAccountToSavedList(username, password) {
@@ -1494,6 +1692,13 @@
           .catch((err) => sendResponse({ ok: false, error: err?.message || String(err) }));
         return true;
       }
+      if (msg?.type === 'KAV_WORKER_STOP') {
+        activeWorkerTask = null;
+        renderWorkerBanner();
+        toggleRunning(false);
+        sendResponse({ ok: true });
+        return true;
+      }
       if (msg?.type === 'KAV_TOGGLE_RUN') {
         toggleRunning(msg.forceState);
         sendResponse({ ok: true, state });
@@ -1601,6 +1806,7 @@
     setStatePatch: (patch) => {
       Object.assign(state, patch || {});
       saveState();
+      applyDesktopModeAndResponsiveScale();
       syncOverlayInputsFromState();
       renderOverlayStatus();
     },
@@ -2435,10 +2641,23 @@
         metric: 'video'
       });
 
+      if (activeWorkerTask) {
+        await notifyWorkerItemCompleted(vSlug);
+        return;
+      }
       if (state.playlistScope !== 'single_current' || state.mode === 'video_auto_100') {
         await hopToNextItemInPlaylist(false);
       }
       return;
+    }
+
+    // Report live heartbeat to Parallel Orchestrator (request foreground focus if paused or >= 85% so KAV credits 100%!)
+    if (activeWorkerTask) {
+      sendWorkerHeartbeat({
+        pct: Math.max(ytPct, kavPct),
+        status: `YT ${ytPct}% • KAV ${kavPct}%`,
+        needsFocus: Boolean(ytPct >= 85 || (vid.ytEnded && !kavDone) || vid.playerState !== 1)
+      });
     }
 
     // 2. YouTube hit the end, BUT KAV has NOT confirmed 100% completion yet -> NEVER skip early!
@@ -2496,6 +2715,10 @@
     }
 
     if (completedUrlStamp === location.pathname) {
+      if (activeWorkerTask) {
+        await notifyWorkerItemCompleted(slug);
+        return;
+      }
       if (state.playlistScope !== 'single_current' || state.mode === 'article_auto_100') {
         await hopToNextItemInPlaylist(false);
       }
@@ -2586,6 +2809,10 @@
       await sleep(1100);
       thinkProgressPct = 0;
 
+      if (activeWorkerTask) {
+        await notifyWorkerItemCompleted(slug);
+        return;
+      }
       if (state.playlistScope !== 'single_current' || state.mode === 'article_auto_100') {
         await hopToNextItemInPlaylist(false);
       }
@@ -3122,6 +3349,11 @@
     resetCurrentSetTracking();
     state.currentExLoops = (state.currentExLoops || 0) + 1;
     saveState();
+
+    if (activeWorkerTask) {
+      await notifyWorkerItemCompleted(slug);
+      return;
+    }
 
     if (state.playlistScope !== 'single_current') {
       const targetLoops = Math.max(1, Number(state.loopsPerExercise) || 1);
@@ -4502,14 +4734,14 @@
       root.classList.add('kav-minimized');
     }
 
-    const curTab = ['ctrl', 'list', 'stats', 'notes', 'ai', 'console'].includes(state.activeTab) ? state.activeTab : 'ctrl';
+    const curTab = ['ctrl', 'parallel', 'list', 'stats', 'notes', 'ai', 'console'].includes(state.activeTab) ? state.activeTab : 'ctrl';
     root.innerHTML = `
       <div class="kav-header" id="kav-drag-handle">
         <div class="kav-brand">
           <span class="kav-dot" id="kav-status-dot"></span>
           <div class="kav-title-stack">
             <div class="kav-title-row">
-              <span class="kav-title-main">👑 KAV Pro v7.3</span>
+              <span class="kav-title-main">👑 KAV Pro v7.4</span>
               <span class="kav-hdr-pct" id="kav-hdr-pct">KAV 0%</span>
             </div>
             <span class="kav-mini-summary" id="kav-mini-summary">00:00:00 • Sẵn sàng</span>
@@ -4519,44 +4751,52 @@
           <button class="kav-icon-btn kav-mini-play" id="kav-mini-play-btn" title="Chạy / Tạm dừng">▶</button>
           <button class="kav-icon-btn" id="kav-skip-wait-btn" title="Làm ngay câu này">⚡</button>
           <button class="kav-icon-btn" id="kav-next-ex-btn" title="Mục kế tiếp">⏭</button>
+          <button class="kav-icon-btn" id="kav-zoom-out-btn" title="Thu nhỏ kích thước Popup">A−</button>
+          <button class="kav-icon-btn" id="kav-zoom-in-btn" title="Phóng to kích thước Popup">A+</button>
           <button class="kav-icon-btn" id="kav-hdr-note-btn" title="Ghi chú câu hiện tại vào Sổ tay">📝</button>
           <button class="kav-icon-btn" id="kav-hdr-scan-btn" title="Quét cạn tiến độ toàn khóa KAV">🔄</button>
-          <button class="kav-icon-btn" id="kav-expand-btn" title="Phóng to / Thu vừa">⤢</button>
+          <button class="kav-icon-btn" id="kav-expand-btn" title="Mở rộng / Thu vừa chiều ngang">⤢</button>
           <button class="kav-icon-btn" id="kav-night-btn" title="Tối màn hình tiết kiệm pin">🌙</button>
           <button class="kav-icon-btn" id="kav-min-btn" title="Thu gọn / Mở rộng">−</button>
         </div>
       </div>
 
-      <!-- FIRESTORE 1-KEY-1-DEVICE LICENSE GATE (Displayed whenever device is not yet activated) -->
+      <div class="kav-worker-banner" id="kav-worker-banner">
+        <span id="kav-worker-banner-txt">⚡ Luồng Song Song</span>
+        <button type="button" class="kav-sub-btn" id="kav-worker-detach-btn" style="padding:2px 6px; font-size:9.5px;">⏹ Dừng luồng</button>
+      </div>
+
+      <!-- STATIC 0-READ & 1-READ LICENSE GATE -->
       <div class="kav-license-gate" id="kav-license-gate" style="display:none;">
         <div class="kav-license-card">
           <div class="kav-card-title">
-            <span>🔐 Kích hoạt KAV Pro v7.3 (1 Thiết bị = 1 Key)</span>
+            <span>🔐 Kích hoạt KAV Pro v7.4 (1 Thiết bị = 1 Key)</span>
             <span class="kav-badge-pill ok">15.000đ</span>
           </div>
           <div style="font-size:10.5px; color:#cbd5e1; line-height:1.4;">
-            Key liên kết trực tiếp <b>Firestore DkTEST</b>. Sau khi nhập, Key khóa cứng 100% theo mã máy bên dưới — không thể dùng chung trên máy khác.
+            Hỗ trợ <b>Key Tĩnh 0-Read (KAVS-...)</b> khóa cứng tức thì theo mã máy bên dưới (0 lượt đọc Firestore) hoặc <b>Key Linh hoạt (KAVP-...)</b> chỉ kiểm tra đúng 1 lần duy nhất rồi lưu bền vững trên máy.
           </div>
           <div class="kav-device-badge">
             <span>📱 Mã thiết bị: <b id="kav-gate-device-id">Đang tạo...</b></span>
             <button type="button" class="kav-sub-btn" id="kav-gate-copy-dev" style="padding:2px 6px; font-size:10px;">📋 Copy</button>
           </div>
           <div class="kav-field">
-            <label for="kav-gate-key-input">Nhập Key bản quyền (KAVP-XXXX-XXXX-XXXX)</label>
-            <input type="text" class="kav-input" id="kav-gate-key-input" placeholder="KAVP-XXXX-XXXX-XXXX" autocomplete="off" style="text-transform:uppercase; font-family:ui-monospace,Consolas,monospace; font-weight:700; letter-spacing:0.6px;" />
+            <label for="kav-gate-key-input">Nhập Key bản quyền (KAVS-... hoặc KAVP-...)</label>
+            <input type="text" class="kav-input" id="kav-gate-key-input" placeholder="KAVS-XXXX-XXXX-XXXX-XXXX hoặc KAVP-..." autocomplete="off" style="text-transform:uppercase; font-family:ui-monospace,Consolas,monospace; font-weight:700; letter-spacing:0.6px;" />
           </div>
-          <button type="button" class="kav-main-btn" id="kav-gate-activate-btn">🔓 Kích hoạt Key (Firestore DkTEST)</button>
-          <button type="button" class="kav-buy-link-btn" id="kav-gate-buy-btn">🛒 Mua Key KAV Pro (15.000đ) tại DkTEST →</button>
-          <div class="kav-ai-status" id="kav-gate-status">💡 Chưa có Key? Bấm nút cam bên trên để mua ngay trong ví DkTEST với giá 15.000đ (nhận key tức thì).</div>
+          <button type="button" class="kav-main-btn" id="kav-gate-activate-btn">🔓 Kích hoạt Key ngay</button>
+          <button type="button" class="kav-buy-link-btn" id="kav-gate-buy-btn">🛒 Mua Key KAV Pro (15.000đ • Tự điền mã máy) →</button>
+          <div class="kav-ai-status" id="kav-gate-status">💡 Bấm nút cam bên trên sẽ tự điền Mã thiết bị của bạn sang DkTEST để nhận Key Tĩnh 0-Read tức thì!</div>
         </div>
       </div>
 
       <div class="kav-tabs-bar" id="kav-tabs-bar">
         <button class="kav-tab-btn ${curTab === 'ctrl' ? 'active' : ''}" data-tab="ctrl">▶ Chạy</button>
+        <button class="kav-tab-btn ${curTab === 'parallel' ? 'active' : ''}" data-tab="parallel" id="kav-tab-parallel-btn">⚡ Luồng</button>
         <button class="kav-tab-btn ${curTab === 'list' ? 'active' : ''}" data-tab="list">📚 Khóa</button>
         <button class="kav-tab-btn ${curTab === 'stats' ? 'active' : ''}" data-tab="stats">📊 TKê</button>
         <button class="kav-tab-btn ${curTab === 'notes' ? 'active' : ''}" data-tab="notes" id="kav-tab-notes-btn">📝 Note</button>
-        <button class="kav-tab-btn ${curTab === 'ai' ? 'active' : ''}" data-tab="ai">🤖 AI</button>
+        <button class="kav-tab-btn ${curTab === 'ai' ? 'active' : ''}" data-tab="ai">🤖 Cài đặt</button>
         <button class="kav-tab-btn ${curTab === 'console' ? 'active' : ''}" data-tab="console">🖥️ Log</button>
       </div>
 
@@ -4698,6 +4938,84 @@
           </div>
         </div>
 
+        <!-- TAB 1B: PARALLEL MULTI-THREAD ORCHESTRATOR -->
+        <div class="kav-tab-pane ${curTab === 'parallel' ? 'active' : ''}" id="kav-pane-parallel">
+          <div class="kav-card">
+            <div class="kav-card-title">
+              <span>⚡ Chạy Song Song Đa Luồng (Bài tập + Video)</span>
+              <span class="kav-badge-pill ai" id="kav-par-badge">Chưa chạy</span>
+            </div>
+            <div style="font-size:10.5px; color:#94a3b8; line-height:1.35;">
+              Mở nhiều tab chạy đồng thời không trùng bài! Với <b>Video song song</b>, hệ thống <b>tự đảo từng tab hiện lên màn ảnh</b> định kỳ &amp; ưu tiên tab sắp xong (≥85%) để Khan Academy tính đủ 100% từng video.
+            </div>
+            <div class="kav-field">
+              <label for="kav-par-mode">Chế độ Song Song</label>
+              <select class="kav-select" id="kav-par-mode">
+                <option value="parallel_hybrid">🚀 Hỗn hợp (Làm Bài tập + Xem Video cùng lúc)</option>
+                <option value="parallel_exercises">🧮 Chỉ Làm Bài tập song song (Toán 12)</option>
+                <option value="parallel_videos">🎬 Chỉ Xem Video song song (+ Tự đảo tab hiện)</option>
+              </select>
+            </div>
+            <div class="kav-inline-inputs">
+              <div class="kav-field">
+                <label for="kav-par-ex-n">Số tab Bài tập (1–6)</label>
+                <input type="number" class="kav-input" id="kav-par-ex-n" min="1" max="6" value="2" />
+              </div>
+              <div class="kav-field">
+                <label for="kav-par-vid-n">Số tab Video (1–6)</label>
+                <input type="number" class="kav-input" id="kav-par-vid-n" min="1" max="6" value="2" />
+              </div>
+            </div>
+            <div class="kav-inline-inputs">
+              <div class="kav-field">
+                <label for="kav-par-ex-scope">Nguồn Bài tập</label>
+                <select class="kav-select" id="kav-par-ex-scope">
+                  <option value="mastery_full_toan12">👑 Full Toán 12 (34 bài/thi)</option>
+                  <option value="full_toan12">🧮 25 Bài luyện tập Toán 12</option>
+                  <option value="articles_toan12">📖 11 Bài ôn tập Toán 12</option>
+                  <option value="chapter_1">📗 Chương 1</option>
+                  <option value="chapter_3">📘 Chương 3</option>
+                  <option value="chapter_4">📙 Chương 4</option>
+                </select>
+              </div>
+              <div class="kav-field">
+                <label for="kav-par-vid-scope">Nguồn Video</label>
+                <select class="kav-select" id="kav-par-vid-scope">
+                  <option value="videos_lop_12">📘 Video Toán 12 (46)</option>
+                  <option value="videos_lop_11">📗 Video Toán 11 (179)</option>
+                  <option value="videos_lop_10">📙 Video Toán 10 (158)</option>
+                  <option value="videos_lop_9">📕 Video Toán 9 (100)</option>
+                  <option value="videos_all_6_12">🌟 Toàn bộ L6–12 (770)</option>
+                </select>
+              </div>
+            </div>
+            <div class="kav-inline-row" style="justify-content:space-between;">
+              <label class="kav-check-row" style="flex:1;">
+                <input type="checkbox" id="kav-par-autofocus" checked />
+                <span>👁️ Tự đảo tab Video hiện lên màn ảnh mỗi</span>
+              </label>
+              <input type="number" class="kav-input" id="kav-par-rotate-sec" min="4" max="25" value="8" style="width:48px; text-align:center;" />
+              <span style="font-size:10.5px; color:#94a3b8;">giây</span>
+            </div>
+            <div class="kav-btn-row">
+              <button type="button" class="kav-main-btn" id="kav-par-start-btn">🚀 Bắt đầu Song Song</button>
+              <button type="button" class="kav-sub-btn" id="kav-par-stop-btn">⏹ Dừng</button>
+              <button type="button" class="kav-sub-btn" id="kav-par-close-btn" title="Đóng toàn bộ tab luồng">🧹 Đóng tab</button>
+            </div>
+            <div class="kav-ai-status" id="kav-par-status">💡 Sẵn sàng khởi chạy đa luồng (tự bỏ qua các bài/video đã đạt 100% trên KAV).</div>
+          </div>
+
+          <div class="kav-card">
+            <div class="kav-card-title">
+              <span>📋 Các luồng đang chạy</span>
+              <span id="kav-par-progress" style="color:#34d399; font-size:10.5px;">0/0 xong</span>
+            </div>
+            <div class="kav-parallel-list" id="kav-par-workers-list">
+              <div style="text-align:center; color:#64748b; font-size:10.5px; padding:8px;">Chưa có luồng song song nào đang chạy.</div>
+            </div>
+          </div>
+        </div>
+
         <!-- TAB 2: FULL EXHAUSTIVE COURSE CATALOG -->
         <div class="kav-tab-pane ${curTab === 'list' ? 'active' : ''}" id="kav-pane-list">
           <div class="kav-vlist-head">
@@ -4813,6 +5131,23 @@
 
         <!-- TAB 5: GEMINI AI & SETTINGS -->
         <div class="kav-tab-pane ${curTab === 'ai' ? 'active' : ''}" id="kav-pane-ai">
+          <div class="kav-card">
+            <div class="kav-card-title">
+              <span>📐 Kích thước &amp; Tỉ lệ Popup (Kéo góc ↘ hoặc chỉnh nhanh)</span>
+              <span class="kav-badge-pill" id="kav-size-lbl">100% • 405px</span>
+            </div>
+            <div class="kav-size-pills" id="kav-size-pills">
+              <button type="button" class="kav-preset-btn" data-scale="0.85">S (85%)</button>
+              <button type="button" class="kav-preset-btn active" data-scale="1">M (100%)</button>
+              <button type="button" class="kav-preset-btn" data-scale="1.15">L (115%)</button>
+              <button type="button" class="kav-preset-btn" data-scale="1.3">XL (130%)</button>
+            </div>
+            <div class="kav-field">
+              <label for="kav-width-slider">Chiều rộng khung Popup (320px – 720px)</label>
+              <input type="range" id="kav-width-slider" min="320" max="720" step="10" value="405" style="width:100%; accent-color:#38bdf8;" />
+            </div>
+          </div>
+
           <div class="kav-card" id="kav-lic-info-card">
             <div class="kav-card-title">
               <span>🔑 Bản quyền Firestore (1 Máy = 1 Key)</span>
@@ -4938,6 +5273,7 @@
           <div class="kav-console-box" id="kav-console-box"></div>
         </div>
       </div>
+      <div class="kav-resize-handle" id="kav-resize-handle" title="Kéo để chỉnh kích thước Popup"></div>
     `;
 
     document.body.appendChild(root);
@@ -5054,7 +5390,31 @@
       accLoginBtn: root.querySelector('#kav-acc-login-btn'),
       accSwitchBtn: root.querySelector('#kav-acc-switch-btn'),
       accSaveBtn: root.querySelector('#kav-acc-save-btn'),
-      accSavedList: root.querySelector('#kav-acc-saved-list')
+      accSavedList: root.querySelector('#kav-acc-saved-list'),
+      zoomOutBtn: root.querySelector('#kav-zoom-out-btn'),
+      zoomInBtn: root.querySelector('#kav-zoom-in-btn'),
+      resizeHandle: root.querySelector('#kav-resize-handle'),
+      sizeLbl: root.querySelector('#kav-size-lbl'),
+      sizePills: root.querySelector('#kav-size-pills'),
+      widthSlider: root.querySelector('#kav-width-slider'),
+      workerBanner: root.querySelector('#kav-worker-banner'),
+      workerBannerTxt: root.querySelector('#kav-worker-banner-txt'),
+      workerDetachBtn: root.querySelector('#kav-worker-detach-btn'),
+      tabParallelBtn: root.querySelector('#kav-tab-parallel-btn'),
+      parBadge: root.querySelector('#kav-par-badge'),
+      parMode: root.querySelector('#kav-par-mode'),
+      parExN: root.querySelector('#kav-par-ex-n'),
+      parVidN: root.querySelector('#kav-par-vid-n'),
+      parExScope: root.querySelector('#kav-par-ex-scope'),
+      parVidScope: root.querySelector('#kav-par-vid-scope'),
+      parAutoFocus: root.querySelector('#kav-par-autofocus'),
+      parRotateSec: root.querySelector('#kav-par-rotate-sec'),
+      parStartBtn: root.querySelector('#kav-par-start-btn'),
+      parStopBtn: root.querySelector('#kav-par-stop-btn'),
+      parCloseBtn: root.querySelector('#kav-par-close-btn'),
+      parStatus: root.querySelector('#kav-par-status'),
+      parProgress: root.querySelector('#kav-par-progress'),
+      parWorkersList: root.querySelector('#kav-par-workers-list')
     };
 
     if (!els.minBtn) {
@@ -5070,6 +5430,7 @@
       saveState();
       root.querySelectorAll('.kav-tab-btn').forEach((b) => b.classList.toggle('active', b.dataset.tab === state.activeTab));
       root.querySelectorAll('.kav-tab-pane').forEach((p) => p.classList.toggle('active', p.id === `kav-pane-${state.activeTab}`));
+      if (state.activeTab === 'parallel') refreshParallelStatus();
       if (state.activeTab === 'list') renderClassVideoListIfVisible(true);
       if (state.activeTab === 'stats') renderStatsPaneIfVisible(true);
       if (state.activeTab === 'notes') renderNotesPaneIfVisible(true);
@@ -5312,6 +5673,79 @@
       state.expanded = !state.expanded;
       saveState();
       applyDesktopModeAndResponsiveScale();
+      syncSizeControlsHighlight();
+    });
+
+    const updateUiScale = (nextScale) => {
+      state.uiScale = Math.max(0.75, Math.min(1.45, Math.round(nextScale * 100) / 100));
+      saveState();
+      applyDesktopModeAndResponsiveScale();
+      syncSizeControlsHighlight();
+    };
+    els.zoomOutBtn?.addEventListener('click', () => updateUiScale((Number(state.uiScale) || 1.0) - 0.1));
+    els.zoomInBtn?.addEventListener('click', () => updateUiScale((Number(state.uiScale) || 1.0) + 0.1));
+    els.sizePills?.addEventListener('click', (e) => {
+      const btn = e.target.closest('.kav-preset-btn');
+      if (!btn || !btn.dataset.scale) return;
+      updateUiScale(Number(btn.dataset.scale) || 1.0);
+    });
+    els.widthSlider?.addEventListener('input', () => {
+      state.panelWidth = Math.max(320, Math.min(760, parseInt(els.widthSlider.value, 10) || 405));
+      state.expanded = state.panelWidth >= 600;
+      applyDesktopModeAndResponsiveScale();
+      syncSizeControlsHighlight();
+    });
+    els.widthSlider?.addEventListener('change', () => saveState());
+
+    // Wire Parallel Multi-Tab Controls
+    els.workerDetachBtn?.addEventListener('click', () => {
+      activeWorkerTask = null;
+      renderWorkerBanner();
+      toggleRunning(false);
+    });
+    els.parStartBtn?.addEventListener('click', async () => {
+      if (els.parStatus) {
+        els.parStatus.className = 'kav-ai-status';
+        els.parStatus.textContent = '⏳ Đang mở các tab luồng song song...';
+      }
+      const res = await startParallelFromUi({
+        mode: els.parMode?.value || 'parallel_hybrid',
+        exerciseThreads: Math.max(1, Math.min(6, parseInt(els.parExN?.value, 10) || 2)),
+        videoThreads: Math.max(1, Math.min(6, parseInt(els.parVidN?.value, 10) || 2)),
+        exScope: els.parExScope?.value || 'mastery_full_toan12',
+        vidScope: els.parVidScope?.value || 'videos_lop_12',
+        autoFocusVideos: els.parAutoFocus ? els.parAutoFocus.checked : true,
+        videoFocusRotateSec: Math.max(4, Math.min(25, parseInt(els.parRotateSec?.value, 10) || 8))
+      });
+      if (els.parStatus) {
+        if (res && res.ok) {
+          els.parStatus.className = 'kav-ai-status ok';
+          els.parStatus.textContent = `✅ Đã mở ${res.spawned} tab chạy song song! Hệ thống tự đảo tab Video hiện lên màn ảnh để KAV tính 100%.`;
+        } else {
+          els.parStatus.className = 'kav-ai-status err';
+          els.parStatus.textContent = res?.reason || '❌ Không khởi chạy được chế độ song song.';
+        }
+      }
+    });
+    els.parStopBtn?.addEventListener('click', async () => {
+      await stopParallelFromUi(false);
+      if (els.parStatus) {
+        els.parStatus.className = 'kav-ai-status';
+        els.parStatus.textContent = '⏹ Đã dừng phân phối bài mới cho tất cả các luồng.';
+      }
+    });
+    els.parCloseBtn?.addEventListener('click', async () => {
+      await stopParallelFromUi(true);
+      if (els.parStatus) {
+        els.parStatus.className = 'kav-ai-status';
+        els.parStatus.textContent = '🧹 Đã đóng toàn bộ tab luồng song song.';
+      }
+    });
+    els.parWorkersList?.addEventListener('click', (e) => {
+      const btn = e.target.closest('button[data-focus-tab]');
+      if (!btn) return;
+      const tid = Number(btn.dataset.focusTab);
+      if (tid > 0) sendBgMessage({ type: 'KAV_PARALLEL_FOCUS_TAB', tabId: tid });
     });
 
     els.neverHints?.addEventListener('change', () => {
@@ -5597,10 +6031,114 @@
     });
 
     enablePointerAndTouchDragging(els.root, els.dragHandle);
+    enableCornerResizing(els.root, els.resizeHandle);
     syncOverlayInputsFromState();
+    syncSizeControlsHighlight();
+    renderWorkerBanner();
     renderSavedAccountsList();
     renderLicenseGateState();
     renderOverlayStatus();
+  }
+
+  function enableCornerResizing(panel, grip) {
+    if (!panel || !grip) return;
+    let resizing = false;
+    let startX = 0;
+    let startW = 405;
+
+    grip.addEventListener('pointerdown', (e) => {
+      resizing = true;
+      startX = e.clientX;
+      startW = Math.max(320, Number(state.panelWidth) || panel.offsetWidth || 405);
+      try { grip.setPointerCapture(e.pointerId); } catch (_) {}
+      e.preventDefault();
+      e.stopPropagation();
+    });
+
+    grip.addEventListener('pointermove', (e) => {
+      if (!resizing) return;
+      const z = Math.max(0.5, Number(currentOverlayZoom) || 1);
+      // If anchored right (default), dragging left expands; if anchored left, dragging right expands
+      const isRightAnchored = !panel.style.left || panel.style.left === 'auto';
+      const dx = (e.clientX - startX) / z;
+      const nextW = Math.max(320, Math.min(760, Math.round(startW + (isRightAnchored ? -dx : dx))));
+      state.panelWidth = nextW;
+      state.expanded = nextW >= 600;
+      applyDesktopModeAndResponsiveScale();
+      syncSizeControlsHighlight();
+    });
+
+    const stopResize = () => {
+      if (!resizing) return;
+      resizing = false;
+      saveState();
+    };
+    grip.addEventListener('pointerup', stopResize);
+    grip.addEventListener('pointercancel', stopResize);
+  }
+
+  function syncSizeControlsHighlight() {
+    const sc = Math.max(0.75, Math.min(1.45, Number(state.uiScale) || 1.0));
+    const pw = Math.max(320, Math.min(760, Number(state.panelWidth) || 405));
+    if (els.sizeLbl) els.sizeLbl.textContent = `${Math.round(sc * 100)}% • ${pw}px`;
+    if (els.widthSlider && document.activeElement !== els.widthSlider) {
+      els.widthSlider.value = String(pw);
+    }
+    if (els.sizePills) {
+      els.sizePills.querySelectorAll('.kav-preset-btn').forEach((b) => {
+        b.classList.toggle('active', Math.abs(Number(b.dataset.scale) - sc) < 0.03);
+      });
+    }
+  }
+
+  function renderWorkerBanner() {
+    if (!els.workerBanner) return;
+    if (activeWorkerTask) {
+      els.workerBanner.classList.add('active');
+      if (els.workerBannerTxt) {
+        const icon = activeWorkerTask.role === 'video' ? '🎬' : '🧮';
+        els.workerBannerTxt.textContent = `⚡ Luồng #${activeWorkerTask.slot} (${icon}): ${activeWorkerTask.title || activeWorkerTask.slug}`;
+      }
+    } else {
+      els.workerBanner.classList.remove('active');
+    }
+  }
+
+  function renderParallelPaneIfVisible() {
+    if (!els.parWorkersList) return;
+    const s = cachedParallelSnapshot;
+    const workers = Array.isArray(s?.workers) ? s.workers : [];
+    const activeCount = workers.filter((w) => w && w.status !== 'finished').length;
+    if (els.tabParallelBtn) {
+      els.tabParallelBtn.textContent = s?.active && activeCount > 0 ? `⚡ Luồng(${activeCount})` : '⚡ Luồng';
+    }
+    if (els.parBadge) {
+      els.parBadge.textContent = s?.active ? `Đang chạy ${activeCount} luồng` : 'Chưa chạy';
+      els.parBadge.className = `kav-badge-pill ${s?.active ? 'ok' : 'ai'}`;
+    }
+    if (els.parProgress) {
+      els.parProgress.textContent = s ? `${s.completedCount || 0}/${s.totalInitial || 0} xong` : '0/0 xong';
+    }
+    if (state.activeTab !== 'parallel') return;
+    if (workers.length === 0) {
+      els.parWorkersList.innerHTML = `<div style="text-align:center; color:#64748b; font-size:10.5px; padding:8px;">Chưa có luồng song song nào đang chạy. Chọn số tab rồi bấm <b>🚀 Bắt đầu Song Song</b>.</div>`;
+      return;
+    }
+    els.parWorkersList.innerHTML = workers
+      .map((w) => {
+        const icon = w.role === 'video' ? '🎬' : '🧮';
+        const foc = w.isFocused ? ' 👁' : '';
+        return (
+          `<div class="kav-worker-row${w.isFocused ? ' focused' : ''}">` +
+          `<div style="min-width:0; flex:1;">` +
+          `<div style="font-weight:800; color:#f8fafc; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">#${w.slot} ${icon}${foc} ${escapeHtmlSafe(w.title || w.slug)}</div>` +
+          `<div style="font-size:9.5px; color:#94a3b8;">${escapeHtmlSafe(w.status || '')} • ${w.pct || 0}%</div>` +
+          `</div>` +
+          `<button type="button" class="kav-sub-btn accent" data-focus-tab="${w.tabId}" style="padding:2px 6px; font-size:9.5px;">Xem tab</button>` +
+          `</div>`
+        );
+      })
+      .join('');
   }
 
   function enablePointerAndTouchDragging(panel, handle) {
@@ -5704,7 +6242,8 @@
         : '🔒 Chưa kích hoạt';
     }
     if (els.licPill) {
-      els.licPill.textContent = unlocked ? 'VIP • 1 Máy' : 'Chưa kích hoạt';
+      const modeShort = licenseState.keyMode === 'static_device' ? 'Tĩnh 0-Read' : '1-Read';
+      els.licPill.textContent = unlocked ? `VIP • ${modeShort}` : 'Chưa kích hoạt';
       els.licPill.className = `kav-badge-pill ${unlocked ? 'ok' : 'warn'}`;
     }
   }
@@ -5716,6 +6255,8 @@
     if (els.minSec) els.minSec.value = String(parseNonNegSec(state.minThinkSec, 5));
     if (els.maxSec) els.maxSec.value = String(parseNonNegSec(state.maxThinkSec, 15));
     syncPresetButtonsHighlight();
+    syncSizeControlsHighlight();
+    applyDesktopModeAndResponsiveScale();
     if (els.req100) els.req100.checked = state.require100Percent !== false;
     if (els.accUser && document.activeElement !== els.accUser) {
       els.accUser.value = state.kavAccountUser || '';
@@ -5851,17 +6392,22 @@
     buildOverlay();
     applyDesktopModeAndResponsiveScale();
     syncWakeLockAndKeepAlive();
-    kavPushLog('DOM', 'Khởi động KAV Pro v7.3 — 100% Toán 12 (0 Gợi ý), Auto Đăng nhập/Đổi Acc, Mặc định 5–15s, Mobile HUD lớn & Key Firestore 1-Máy');
+    kavPushLog('DOM', 'Khởi động KAV Pro v7.4 — Toán 12 100% (0 Gợi ý), Đa Luồng Song Song, Tùy chỉnh Size Popup & Key Tĩnh 0-Read');
 
-    // Enforce strict 1-Key-1-Device Firestore license verification BEFORE starting any automation!
+    // Verify saved license LOCALLY (ZERO Firestore read spam on page load! Online check only runs once at KAVP activation!)
     if (window.KAVLicenseGuard) {
-      await refreshLicenseStatus({ forceOnline: true });
+      await refreshLicenseStatus({ forceOnline: false });
       if (!isLicenseUnlocked()) {
         state.isRunning = false;
         state.sessionStartedAt = null;
         saveState();
-        setStatus('🔒 Chưa kích hoạt Key Firestore cho thiết bị này! Nhập Key hoặc mua 15.000đ tại DkTEST.', 'Cần Key');
+        setStatus('🔒 Chưa kích hoạt Key cho thiết bị này! Nhập Key Tĩnh (KAVS) hoặc Key (KAVP) mua 15.000đ tại DkTEST.', 'Cần Key');
       }
+    }
+
+    // Check if this tab was spawned as a Multi-Tab Parallel Worker by background.js
+    if (isLicenseUnlocked()) {
+      await registerAsParallelWorker();
     }
 
     // Immediately detect active KAV account BEFORE first cycle so Account B NEVER inherits Account A's progress!
@@ -5899,10 +6445,12 @@
         saveState();
       }
       setStatus(
-        isTimeFarmMode()
-          ? '⏱️ KAV Pro v7.3 sẵn sàng — Auto Cày Thời Gian (Lặp Nguyên hàm gốc • 0 Gợi ý)!'
-          : `🚀 KAV Pro v7.3 sẵn sàng (Giải 100% Toán 12 • ${parseNonNegSec(state.minThinkSec, 5)}–${parseNonNegSec(state.maxThinkSec, 15)}s • 0 Gợi ý • Key Firestore)!`,
-        'Đang quét...'
+        activeWorkerTask
+          ? `⚡ Luồng Song Song #${activeWorkerTask.slot} đang chạy: ${activeWorkerTask.title || activeWorkerTask.slug}`
+          : isTimeFarmMode()
+            ? '⏱️ KAV Pro v7.4 sẵn sàng — Auto Cày Thời Gian (Lặp Nguyên hàm gốc • 0 Gợi ý)!'
+            : `🚀 KAV Pro v7.4 sẵn sàng (Toán 12 100% • ${parseNonNegSec(state.minThinkSec, 5)}–${parseNonNegSec(state.maxThinkSec, 15)}s • Đa luồng & Key 0-Read)!`,
+        activeWorkerTask ? `Luồng #${activeWorkerTask.slot}` : 'Đang quét...'
       );
       setTimeout(() => {
         if (state.isRunning && isLicenseUnlocked() && !isBusy) runSingleCycle();
@@ -5911,14 +6459,18 @@
       setStatus('⏸ Đang tạm dừng. Bấm ▶ để bắt đầu.', 'Tạm dừng');
     }
 
+    let parallelPollTick = 0;
     setInterval(() => {
       if (!document.getElementById('kav-auto-overlay') && document.body) {
         buildOverlay();
       }
-      // Periodic 10-minute live Firestore license re-check (locks immediately if revoked/rebound!)
-      if (window.KAVLicenseGuard && Date.now() - lastLicenseReverifyMs >= 10 * 60 * 1000) {
-        lastLicenseReverifyMs = Date.now();
-        refreshLicenseStatus({ forceOnline: true }).catch(() => {});
+      // Keep parallel worker heartbeat alive + refresh Parallel tab UI every 3s when open
+      if (activeWorkerTask && state.isRunning && isLicenseUnlocked()) {
+        sendWorkerHeartbeat({ status: miniSummaryText || currentStatus });
+      }
+      parallelPollTick++;
+      if (state.activeTab === 'parallel' && parallelPollTick % 3 === 0) {
+        refreshParallelStatus().catch(() => {});
       }
       // Detect SPA route transitions & auto-refresh sidebar % + account identity
       if (location.pathname !== lastObservedPath) {

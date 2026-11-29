@@ -153,7 +153,7 @@ public class MainActivity extends Activity {
         ));
 
         TextView title = new TextView(this);
-        title.setText("\uD83D\uDC51 KAV v7.3");
+        title.setText("\uD83D\uDC51 KAV v7.4");
         title.setTextColor(Color.parseColor("#34D399"));
         title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f);
         title.setTypeface(Typeface.DEFAULT_BOLD);
@@ -240,7 +240,7 @@ public class MainActivity extends Activity {
 
         TextView hint = new TextView(this);
         hint.setText(
-            "\uD83C\uDF19 CH\u1EBE \u0110\u1ED8 TREO M\u00C1Y KAV v7.3 (0 G\u1EE2I \u00DD \u2022 KEY FIRESTORE)\n\n" +
+            "\uD83C\uDF19 CH\u1EBE \u0110\u1ED8 TREO M\u00C1Y KAV v7.4 (0 G\u1EE2I \u00DD \u2022 KEY T\u0128NH 0-READ)\n\n" +
             "\u2022 \u0110\u00E8n n\u1EC1n ph\u1EA7n c\u1EE9ng \u0111\u00E3 h\u1EA1 xu\u1ED1ng 1% & kh\u00F3a ch\u1ED1ng t\u1EAFt m\u00E1y\n" +
             "\u2022 App v\u1EABn \u0111ang t\u1EF1 gi\u1EA3i b\u00E0i / xem video 100% b\u00EAn d\u01B0\u1EDBi\n\n" +
             "\uD83D\uDC49 Ch\u1EA1m \u0111\u00FAp (2 l\u1EA7n) v\u00E0o m\u00E0n h\u00ECnh \u0111\u1EC3 b\u1EADt s\u00E1ng l\u1EA1i"
@@ -293,7 +293,7 @@ public class MainActivity extends Activity {
         };
 
         new AlertDialog.Builder(this)
-            .setTitle("Ch\u1ECDn l\u1ED9 tr\u00ECnh t\u1EF1 h\u1ECDc KAV Pro v7.3")
+            .setTitle("Ch\u1ECDn l\u1ED9 tr\u00ECnh t\u1EF1 h\u1ECDc KAV Pro v7.4")
             .setItems(items, (dialog, which) -> {
                 if (webView == null) return;
                 switch (which) {
