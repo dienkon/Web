@@ -1,7 +1,8 @@
 /**
- * KAV Auto Study v7.4 - Background Service Worker (background.js)
+ * KAV Auto Study v7.5 - Background Service Worker (background.js)
  * Features:
  *  - State migration (default 5-15s, customizable PC uiScale/panelWidth)
+ *  - Auto Split-Screen Multi-Window Tiling (50/50, 3-col, 2x2, 3x2) + 1-click Retile
  *  - Multi-Tab Parallel Execution Orchestrator (Parallel Exercises + Parallel Videos + Auto Focus Video Carousel!)
  *  - CSP-safe Gemini API & DkTEST Key API proxies
  */
@@ -67,6 +68,8 @@ function createEmptyParallelSession() {
     active: false,
     sessionId: '',
     mode: 'parallel_hybrid', // 'parallel_exercises' | 'parallel_videos' | 'parallel_hybrid'
+    windowLayout: 'auto_grid', // 'auto_grid' (2=split 50/50, 4=2x2, 6=3x2) | 'columns' | 'tabs_only'
+    screenBounds: { left: 0, top: 0, width: 1920, height: 1032 },
     exerciseThreads: 2,
     videoThreads: 2,
     autoFocusVideos: true,
@@ -75,12 +78,102 @@ function createEmptyParallelSession() {
     videoQueue: [],
     completedSlugs: [],
     totalInitial: 0,
-    workers: {}, // tabId -> { tabId, windowId, slot, role, slug, url, title, kind, pct, status, needsFocus, startedAt, lastBeatAt }
+    workers: {}, // tabId -> { tabId, windowId, isSplitWindow, slot, role, slug, url, title, kind, pct, status, needsFocus, startedAt, lastBeatAt }
     activeFocusTabId: null,
     lastFocusRotateAt: 0,
     focusCursor: 0,
     startedAt: 0
   };
+}
+
+/**
+ * Computes pixel-perfect tiled window rectangles across the desktop work area (excluding taskbar):
+ *  - auto_grid:
+ *      1 -> Full work area
+ *      2 -> Exact 50/50 Left & Right Split-Screen!
+ *      3 -> 3 Vertical Columns (or 2 top + 1 bottom if narrow < 1350px)
+ *      4 -> Exact 2x2 Quad Grid!
+ *      5..6 -> Exact 3x2 Grid!
+ *  - columns: N equal vertical columns side-by-side
+ */
+function computeSplitWindowRects(count, rawBounds, layoutStyle = 'auto_grid') {
+  const n = Math.max(1, Math.min(12, Math.floor(Number(count) || 1)));
+  const L = Math.round(Number(rawBounds?.left) || 0);
+  const T = Math.round(Number(rawBounds?.top) || 0);
+  const W = Math.max(800, Math.round(Number(rawBounds?.width) || 1920));
+  const H = Math.max(540, Math.round(Number(rawBounds?.height) || 1032));
+
+  let cols = 1;
+  let rows = 1;
+  if (layoutStyle === 'columns') {
+    cols = n;
+    rows = 1;
+  } else {
+    if (n === 1) {
+      cols = 1; rows = 1;
+    } else if (n === 2) {
+      cols = 2; rows = 1;
+    } else if (n === 3) {
+      cols = W >= 1350 ? 3 : 2;
+      rows = W >= 1350 ? 1 : 2;
+    } else if (n === 4) {
+      cols = 2; rows = 2;
+    } else if (n <= 6) {
+      cols = 3; rows = 2;
+    } else {
+      cols = Math.ceil(Math.sqrt(n));
+      rows = Math.ceil(n / cols);
+    }
+  }
+
+  const rects = [];
+  const rowH = Math.floor(H / rows);
+  let remaining = n;
+  for (let r = 0; r < rows && remaining > 0; r++) {
+    const itemsInRow = Math.min(cols, remaining);
+    const colW = Math.floor(W / itemsInRow);
+    const curH = r === rows - 1 ? H - rowH * r : rowH;
+    for (let c = 0; c < itemsInRow; c++) {
+      const curW = c === itemsInRow - 1 ? W - colW * c : colW;
+      rects.push({
+        left: L + colW * c,
+        top: T + rowH * r,
+        width: Math.max(360, curW),
+        height: Math.max(340, curH)
+      });
+      remaining--;
+    }
+  }
+  return rects;
+}
+
+async function resolveDesktopWorkArea(providedBounds) {
+  if (
+    providedBounds &&
+    Number(providedBounds.width) >= 640 &&
+    Number(providedBounds.height) >= 480
+  ) {
+    return {
+      left: Math.round(Number(providedBounds.left) || 0),
+      top: Math.round(Number(providedBounds.top) || 0),
+      width: Math.round(Number(providedBounds.width)),
+      height: Math.round(Number(providedBounds.height))
+    };
+  }
+  try {
+    if (chrome.windows && typeof chrome.windows.getLastFocused === 'function') {
+      const win = await chrome.windows.getLastFocused();
+      if (win && win.width >= 640 && win.height >= 480) {
+        return {
+          left: Math.max(0, Math.round(win.left || 0)),
+          top: Math.max(0, Math.round(win.top || 0)),
+          width: Math.round(win.width),
+          height: Math.round(win.height)
+        };
+      }
+    }
+  } catch (_) {}
+  return { left: 0, top: 0, width: 1920, height: 1032 };
 }
 
 let parallelSession = createEmptyParallelSession();
@@ -185,8 +278,37 @@ async function rotateVideoFocusIfDue(force = false) {
 
   if (videoWorkers.length === 0) return;
 
+  // Group video workers by windowId:
+  // If every video worker already has its OWN dedicated split-screen window, all windows are ALREADY visible simultaneously!
+  // We only need to rotate foreground tabs inside windows that contain >1 video tab (e.g., tabs_only mode),
+  // OR honor urgent needsFocus requests smoothly without jarring window stealing!
+  const countByWin = new Map();
+  for (const w of videoWorkers) {
+    const wk = String(w.windowId || 'single');
+    countByWin.set(wk, (countByWin.get(wk) || 0) + 1);
+  }
+  const allDedicatedSplitWindows =
+    parallelSession.windowLayout !== 'tabs_only' &&
+    videoWorkers.every((w) => w.isSplitWindow && (countByWin.get(String(w.windowId || '')) || 0) === 1);
+
   const now = Date.now();
   const rotateMs = Math.max(4, Math.min(25, Number(parallelSession.videoFocusRotateSec) || 8)) * 1000;
+
+  if (allDedicatedSplitWindows) {
+    // Each video is already visible in its own tiled split-screen window!
+    // Ensure its tab stays active inside its own window & bring to front only if urgently requesting focus.
+    const urgent = videoWorkers.find((w) => w.needsFocus);
+    if (urgent && urgent.tabId) {
+      try {
+        await chrome.tabs.update(urgent.tabId, { active: true });
+        urgent.needsFocus = false;
+        parallelSession.activeFocusTabId = urgent.tabId;
+        parallelSession.lastFocusRotateAt = now;
+        await saveParallelSession();
+      } catch (_) {}
+    }
+    return;
+  }
 
   // Priority 1: Any video worker actively requesting foreground focus (e.g. near 85-100% or stalled player)
   const urgentWorker = videoWorkers.find((w) => w.needsFocus && w.tabId !== parallelSession.activeFocusTabId);
@@ -217,17 +339,61 @@ async function rotateVideoFocusIfDue(force = false) {
   } catch (_) {}
 }
 
+async function retileParallelWindows(providedBounds, overrideLayout) {
+  await ensureParallelLoaded();
+  const splitWorkers = Object.values(parallelSession.workers || {})
+    .filter((w) => w && w.isSplitWindow && w.windowId && w.status !== 'finished')
+    .sort((a, b) => (a.slot || 0) - (b.slot || 0));
+
+  if (splitWorkers.length === 0) {
+    return { ok: false, reason: 'Không có cửa sổ chia màn hình nào đang mở.' };
+  }
+
+  const bounds = await resolveDesktopWorkArea(providedBounds || parallelSession.screenBounds);
+  const layout =
+    overrideLayout && ['auto_grid', 'columns'].includes(overrideLayout)
+      ? overrideLayout
+      : parallelSession.windowLayout === 'columns'
+        ? 'columns'
+        : 'auto_grid';
+  parallelSession.screenBounds = bounds;
+  parallelSession.windowLayout = layout;
+  const rects = computeSplitWindowRects(splitWorkers.length, bounds, layout);
+
+  for (let i = 0; i < splitWorkers.length; i++) {
+    const w = splitWorkers[i];
+    const r = rects[i];
+    if (!w.windowId || !r) continue;
+    try {
+      await chrome.windows.update(w.windowId, {
+        state: 'normal',
+        left: r.left,
+        top: r.top,
+        width: r.width,
+        height: r.height,
+        focused: i === 0
+      });
+    } catch (_) {}
+  }
+  await saveParallelSession();
+  return { ok: true, tiled: splitWorkers.length, rects, session: getPublicParallelSnapshot() };
+}
+
 async function startParallelSession(cfg = {}) {
   await ensureParallelLoaded();
 
-  // Enforce license presence when stored key is checked by UI
   const mode = ['parallel_exercises', 'parallel_videos', 'parallel_hybrid'].includes(cfg.mode)
     ? cfg.mode
     : 'parallel_hybrid';
+  const windowLayout = ['auto_grid', 'columns', 'tabs_only'].includes(cfg.windowLayout)
+    ? cfg.windowLayout
+    : 'auto_grid';
+  const useSplitWindows = windowLayout !== 'tabs_only' && Boolean(chrome.windows && chrome.windows.create);
   const exThreads = mode === 'parallel_videos' ? 0 : Math.max(1, Math.min(6, Number(cfg.exerciseThreads) || 2));
   const vidThreads = mode === 'parallel_exercises' ? 0 : Math.max(1, Math.min(6, Number(cfg.videoThreads) || 2));
   const autoFocusVideos = cfg.autoFocusVideos !== false;
   const videoFocusRotateSec = Math.max(4, Math.min(25, Number(cfg.videoFocusRotateSec) || 8));
+  const screenBounds = await resolveDesktopWorkArea(cfg.screenBounds);
 
   // Filter out items already 100% completed in stored KAV progress (if skipMastered !== false)
   let doneSlugSet = new Set();
@@ -262,11 +428,12 @@ async function startParallelSession(cfg = {}) {
     };
   }
 
-  // Stop any previous session workers cleanly without forcing close unless requested
   parallelSession = {
     active: true,
     sessionId: `par_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
     mode,
+    windowLayout,
+    screenBounds,
     exerciseThreads: exThreads,
     videoThreads: vidThreads,
     autoFocusVideos,
@@ -282,19 +449,77 @@ async function startParallelSession(cfg = {}) {
     startedAt: Date.now()
   };
 
+  // Pre-claim initial batch so we know the exact window count for pixel-perfect split-screen tiling!
+  const initialAssignments = [];
+  for (let i = 0; i < vidThreads; i++) {
+    const item = popNextUnclaimedItem('video');
+    if (item) initialAssignments.push({ role: 'video', item });
+  }
+  for (let i = 0; i < exThreads; i++) {
+    const item = popNextUnclaimedItem('exercise');
+    if (item) initialAssignments.push({ role: 'exercise', item });
+  }
+
+  const rects = useSplitWindows
+    ? computeSplitWindowRects(initialAssignments.length, screenBounds, windowLayout)
+    : [];
+
   let slot = 0;
   let spawned = 0;
   let firstVideoTabId = null;
 
-  const spawnWorkerTab = async (role, makeActive) => {
-    const item = popNextUnclaimedItem(role);
-    if (!item) return null;
+  for (let i = 0; i < initialAssignments.length; i++) {
+    const { role, item } = initialAssignments[i];
     slot++;
-    const tab = await chrome.tabs.create({ url: item.url, active: Boolean(makeActive) });
-    if (!tab || !tab.id) return null;
-    parallelSession.workers[String(tab.id)] = {
-      tabId: tab.id,
-      windowId: tab.windowId || null,
+    let tabId = null;
+    let windowId = null;
+    let isSplitWindow = false;
+
+    if (useSplitWindows && rects[i]) {
+      const r = rects[i];
+      try {
+        const createdWin = await chrome.windows.create({
+          url: item.url,
+          type: 'normal',
+          state: 'normal',
+          left: r.left,
+          top: r.top,
+          width: r.width,
+          height: r.height,
+          focused: i === 0
+        });
+        windowId = createdWin?.id || null;
+        tabId = createdWin?.tabs?.[0]?.id || null;
+        isSplitWindow = Boolean(windowId && tabId);
+        // Second flush update ensures exact snap bounds on Windows 11 DWM!
+        if (windowId) {
+          chrome.windows
+            .update(windowId, {
+              state: 'normal',
+              left: r.left,
+              top: r.top,
+              width: r.width,
+              height: r.height
+            })
+            .catch(() => {});
+        }
+      } catch (_) {}
+    }
+
+    if (!tabId) {
+      const makeActive = autoFocusVideos && role === 'video' && !firstVideoTabId;
+      const tab = await chrome.tabs.create({ url: item.url, active: Boolean(makeActive) });
+      tabId = tab?.id || null;
+      windowId = tab?.windowId || null;
+      isSplitWindow = false;
+    }
+
+    if (!tabId) continue;
+
+    parallelSession.workers[String(tabId)] = {
+      tabId,
+      windowId,
+      isSplitWindow,
       slot,
       role,
       slug: item.slug,
@@ -302,23 +527,13 @@ async function startParallelSession(cfg = {}) {
       title: item.title,
       kind: item.kind,
       pct: 0,
-      status: 'Đang mở tab...',
+      status: isSplitWindow ? '🪟 Đang mở cửa sổ chia...' : 'Đang mở tab...',
       needsFocus: false,
       startedAt: Date.now(),
       lastBeatAt: Date.now()
     };
     spawned++;
-    if (role === 'video' && !firstVideoTabId) firstVideoTabId = tab.id;
-    return parallelSession.workers[String(tab.id)];
-  };
-
-  // Spawn Video threads first (focus first video tab immediately so playback starts cleanly!)
-  for (let i = 0; i < vidThreads; i++) {
-    await spawnWorkerTab('video', autoFocusVideos && i === 0);
-  }
-  // Spawn Exercise threads in parallel
-  for (let i = 0; i < exThreads; i++) {
-    await spawnWorkerTab('exercise', false);
+    if (role === 'video' && !firstVideoTabId) firstVideoTabId = tabId;
   }
 
   if (firstVideoTabId) {
@@ -328,7 +543,13 @@ async function startParallelSession(cfg = {}) {
 
   await saveParallelSession();
   startFocusTicker();
-  return { ok: true, spawned, session: getPublicParallelSnapshot() };
+  return {
+    ok: true,
+    spawned,
+    splitWindows: useSplitWindows,
+    rects,
+    session: getPublicParallelSnapshot()
+  };
 }
 
 async function stopParallelSession({ closeTabs = false } = {}) {
@@ -338,10 +559,18 @@ async function stopParallelSession({ closeTabs = false } = {}) {
   parallelSession.active = false;
 
   if (closeTabs) {
-    const ids = workerList.map((w) => w.tabId).filter((id) => typeof id === 'number');
+    const splitWinIds = Array.from(
+      new Set(workerList.filter((w) => w.isSplitWindow && typeof w.windowId === 'number').map((w) => w.windowId))
+    );
+    const nonSplitTabIds = workerList
+      .filter((w) => !w.isSplitWindow && typeof w.tabId === 'number')
+      .map((w) => w.tabId);
     parallelSession.workers = {};
-    if (ids.length > 0) {
-      try { await chrome.tabs.remove(ids); } catch (_) {}
+    for (const wid of splitWinIds) {
+      try { await chrome.windows.remove(wid); } catch (_) {}
+    }
+    if (nonSplitTabIds.length > 0) {
+      try { await chrome.tabs.remove(nonSplitTabIds); } catch (_) {}
     }
   } else {
     for (const w of workerList) {
@@ -413,6 +642,7 @@ function getPublicParallelSnapshot() {
     active: Boolean(parallelSession.active),
     sessionId: parallelSession.sessionId,
     mode: parallelSession.mode,
+    windowLayout: parallelSession.windowLayout || 'auto_grid',
     exerciseThreads: parallelSession.exerciseThreads,
     videoThreads: parallelSession.videoThreads,
     autoFocusVideos: Boolean(parallelSession.autoFocusVideos),
@@ -526,13 +756,23 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
     return true;
   }
 
+  if (msg?.type === 'KAV_PARALLEL_RETILE') {
+    retileParallelWindows(msg.screenBounds, msg.windowLayout)
+      .then((res) => sendResponse(res))
+      .catch((err) => sendResponse({ ok: false, reason: err?.message || String(err) }));
+    return true;
+  }
+
   if (msg?.type === 'KAV_PARALLEL_FOCUS_TAB') {
     const tid = Number(msg.tabId);
     if (tid > 0) {
       chrome.tabs
         .update(tid, { active: true })
-        .then(async () => {
+        .then(async (tabObj) => {
           await ensureParallelLoaded();
+          if (tabObj?.windowId && chrome.windows && chrome.windows.update) {
+            try { await chrome.windows.update(tabObj.windowId, { focused: true }); } catch (_) {}
+          }
           parallelSession.activeFocusTabId = tid;
           parallelSession.lastFocusRotateAt = Date.now();
           await saveParallelSession();

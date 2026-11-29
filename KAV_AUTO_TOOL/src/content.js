@@ -132,9 +132,9 @@
   let completedUrlStamp = '';
   let isBusy = false;
   let skipCurrentWaitFlag = false;
-  let currentStatus = 'Đang khởi động KAV Pro v7.4...';
+  let currentStatus = 'Đang khởi động KAV Pro v7.5...';
   let miniSummaryText = 'Sẵn sàng';
-  let currentMathPreview = '👑 KAV Pro v7.4: Toán 12 100% (0 Gợi ý) • Đa Luồng Song Song (Bài tập + Video) • Tùy chỉnh Size • Key Tĩnh 0-Read';
+  let currentMathPreview = '👑 KAV Pro v7.5: Toán 12 100% (0 Gợi ý) • Tự Chia Đôi / Lưới Màn Hình Song Song • Key Tĩnh 0-Read';
   let thinkProgressPct = 0;
   let lastTickTs = 0;
   let idleWithoutButtonsCount = 0;
@@ -234,19 +234,24 @@
           bodyEl.style.maxHeight = `${maxBodyH}px`;
         }
       } else {
-        // Clean PC Desktop Sizing (respects userScale + userWidth / expanded cleanly!)
-        currentOverlayZoom = userScale;
-        overlayEl.style.zoom = Math.abs(userScale - 1.0) > 0.01 ? userScale.toFixed(2) : '';
+        // Clean PC Desktop Sizing (auto-compacts gently inside split-screen worker windows so video/exercise stays unobstructed!)
+        let effectiveScale = userScale;
+        if (activeWorkerTask?.isSplitWindow && Math.abs(userScale - 1.0) < 0.01) {
+          if (cssH <= 620 || cssW <= 760) effectiveScale = 0.82;
+          else if (cssW <= 1020) effectiveScale = 0.9;
+        }
+        currentOverlayZoom = effectiveScale;
+        overlayEl.style.zoom = Math.abs(effectiveScale - 1.0) > 0.01 ? effectiveScale.toFixed(2) : '';
         if (state.minimized) {
           overlayEl.style.width = '';
         } else {
           const desiredW = state.expanded ? Math.max(userWidth, 620) : userWidth;
-          const maxW = Math.max(320, Math.floor((cssW - 24) / userScale));
+          const maxW = Math.max(320, Math.floor((cssW - 24) / effectiveScale));
           overlayEl.style.width = `${Math.min(desiredW, maxW)}px`;
         }
         const bodyEl = overlayEl.querySelector('.kav-body');
         if (bodyEl) {
-          const maxBodyH = Math.max(220, Math.round((cssH * 0.8) / userScale) - 96);
+          const maxBodyH = Math.max(180, Math.round((cssH * 0.78) / effectiveScale) - 96);
           bodyEl.style.maxHeight = `${maxBodyH}px`;
         }
       }
@@ -1484,8 +1489,19 @@
     return null;
   }
 
+  function getDesktopScreenBounds() {
+    const s = window.screen || {};
+    return {
+      left: Number.isFinite(s.availLeft) ? s.availLeft : 0,
+      top: Number.isFinite(s.availTop) ? s.availTop : 0,
+      width: Number(s.availWidth) || Number(s.width) || 1920,
+      height: Number(s.availHeight) || Number(s.height) || 1032
+    };
+  }
+
   async function startParallelFromUi({
     mode = 'parallel_hybrid',
+    windowLayout = 'auto_grid',
     exerciseThreads = 2,
     videoThreads = 2,
     autoFocusVideos = true,
@@ -1500,7 +1516,7 @@
     if (!canUseExtensionParallelApi()) {
       return {
         ok: false,
-        reason: '⚠️ Chế độ Song Song Đa Tab cần cài Chrome / Edge Extension PC (v7.4) để tự mở và điều khiển nhiều tab cùng lúc!'
+        reason: '⚠️ Chế độ Tự Chia Màn Hình Song Song cần cài Chrome / Edge Extension PC (v7.5) để mở và sắp xếp các cửa sổ!'
       };
     }
     const { exerciseQueue, videoQueue } = buildParallelQueues(exScope, vidScope);
@@ -1508,6 +1524,8 @@
       type: 'KAV_PARALLEL_START',
       config: {
         mode,
+        windowLayout,
+        screenBounds: getDesktopScreenBounds(),
         exerciseThreads,
         videoThreads,
         autoFocusVideos,
@@ -1519,10 +1537,24 @@
     });
     if (res && res.ok && res.session) {
       cachedParallelSnapshot = res.session;
-      kavPushLog('DOM', `🚀 Đã khởi chạy ${res.spawned} luồng song song (${mode})!`);
+      kavPushLog('DOM', `🪟 Đã khởi chạy ${res.spawned} cửa sổ/luồng song song (${mode} • ${windowLayout})!`);
       renderParallelPaneIfVisible();
     }
     return res || { ok: false, reason: 'Không kết nối được với Background Service Worker.' };
+  }
+
+  async function retileParallelFromUi(windowLayout = 'auto_grid') {
+    if (!canUseExtensionParallelApi()) return { ok: false };
+    const res = await sendBgMessage({
+      type: 'KAV_PARALLEL_RETILE',
+      screenBounds: getDesktopScreenBounds(),
+      windowLayout
+    });
+    if (res && res.session) {
+      cachedParallelSnapshot = res.session;
+      renderParallelPaneIfVisible();
+    }
+    return res || { ok: false };
   }
 
   async function stopParallelFromUi(closeTabs = false) {
@@ -4741,7 +4773,7 @@
           <span class="kav-dot" id="kav-status-dot"></span>
           <div class="kav-title-stack">
             <div class="kav-title-row">
-              <span class="kav-title-main">👑 KAV Pro v7.4</span>
+              <span class="kav-title-main">👑 KAV Pro v7.5</span>
               <span class="kav-hdr-pct" id="kav-hdr-pct">KAV 0%</span>
             </div>
             <span class="kav-mini-summary" id="kav-mini-summary">00:00:00 • Sẵn sàng</span>
@@ -4770,7 +4802,7 @@
       <div class="kav-license-gate" id="kav-license-gate" style="display:none;">
         <div class="kav-license-card">
           <div class="kav-card-title">
-            <span>🔐 Kích hoạt KAV Pro v7.4 (1 Thiết bị = 1 Key)</span>
+            <span>🔐 Kích hoạt KAV Pro v7.5 (1 Thiết bị = 1 Key)</span>
             <span class="kav-badge-pill ok">15.000đ</span>
           </div>
           <div style="font-size:10.5px; color:#cbd5e1; line-height:1.4;">
@@ -4942,27 +4974,37 @@
         <div class="kav-tab-pane ${curTab === 'parallel' ? 'active' : ''}" id="kav-pane-parallel">
           <div class="kav-card">
             <div class="kav-card-title">
-              <span>⚡ Chạy Song Song Đa Luồng (Bài tập + Video)</span>
+              <span>⚡ Song Song Đa Luồng (Tự Chia Màn Hình)</span>
               <span class="kav-badge-pill ai" id="kav-par-badge">Chưa chạy</span>
             </div>
             <div style="font-size:10.5px; color:#94a3b8; line-height:1.35;">
-              Mở nhiều tab chạy đồng thời không trùng bài! Với <b>Video song song</b>, hệ thống <b>tự đảo từng tab hiện lên màn ảnh</b> định kỳ &amp; ưu tiên tab sắp xong (≥85%) để Khan Academy tính đủ 100% từng video.
-            </div>
-            <div class="kav-field">
-              <label for="kav-par-mode">Chế độ Song Song</label>
-              <select class="kav-select" id="kav-par-mode">
-                <option value="parallel_hybrid">🚀 Hỗn hợp (Làm Bài tập + Xem Video cùng lúc)</option>
-                <option value="parallel_exercises">🧮 Chỉ Làm Bài tập song song (Toán 12)</option>
-                <option value="parallel_videos">🎬 Chỉ Xem Video song song (+ Tự đảo tab hiện)</option>
-              </select>
+              Tự động mở &amp; <b>chia đều màn hình cửa sổ</b> (2 luồng → chia đôi 50/50 trái–phải, 4 luồng → lưới 2×2, 6 luồng → 3×2) để <b>mọi Video &amp; Bài tập đều hiện trực tiếp trên màn ảnh cùng lúc</b> và tính 100%!
             </div>
             <div class="kav-inline-inputs">
               <div class="kav-field">
-                <label for="kav-par-ex-n">Số tab Bài tập (1–6)</label>
+                <label for="kav-par-mode">Chế độ Song Song</label>
+                <select class="kav-select" id="kav-par-mode">
+                  <option value="parallel_videos">🎬 Video song song (Chia màn hình)</option>
+                  <option value="parallel_hybrid">🚀 Hỗn hợp (Bài tập + Video)</option>
+                  <option value="parallel_exercises">🧮 Bài tập song song (Toán 12)</option>
+                </select>
+              </div>
+              <div class="kav-field">
+                <label for="kav-par-layout">Kiểu chia màn hình</label>
+                <select class="kav-select" id="kav-par-layout">
+                  <option value="auto_grid">🪟 Tự chia đôi / Lưới 2×2 (Khuyên dùng)</option>
+                  <option value="columns">↔️ Chia cột dọc cạnh nhau</option>
+                  <option value="tabs_only">📑 Chung 1 cửa sổ (Nhiều tab)</option>
+                </select>
+              </div>
+            </div>
+            <div class="kav-inline-inputs">
+              <div class="kav-field">
+                <label for="kav-par-ex-n">Số luồng Bài tập (1–6)</label>
                 <input type="number" class="kav-input" id="kav-par-ex-n" min="1" max="6" value="2" />
               </div>
               <div class="kav-field">
-                <label for="kav-par-vid-n">Số tab Video (1–6)</label>
+                <label for="kav-par-vid-n">Số luồng Video (1–6)</label>
                 <input type="number" class="kav-input" id="kav-par-vid-n" min="1" max="6" value="2" />
               </div>
             </div>
@@ -4992,17 +5034,18 @@
             <div class="kav-inline-row" style="justify-content:space-between;">
               <label class="kav-check-row" style="flex:1;">
                 <input type="checkbox" id="kav-par-autofocus" checked />
-                <span>👁️ Tự đảo tab Video hiện lên màn ảnh mỗi</span>
+                <span>👁️ Tự giữ hiển thị / đảo tab Video mỗi</span>
               </label>
               <input type="number" class="kav-input" id="kav-par-rotate-sec" min="4" max="25" value="8" style="width:48px; text-align:center;" />
               <span style="font-size:10.5px; color:#94a3b8;">giây</span>
             </div>
             <div class="kav-btn-row">
-              <button type="button" class="kav-main-btn" id="kav-par-start-btn">🚀 Bắt đầu Song Song</button>
-              <button type="button" class="kav-sub-btn" id="kav-par-stop-btn">⏹ Dừng</button>
-              <button type="button" class="kav-sub-btn" id="kav-par-close-btn" title="Đóng toàn bộ tab luồng">🧹 Đóng tab</button>
+              <button type="button" class="kav-main-btn" id="kav-par-start-btn">🪟 Chia đôi 2 cửa sổ &amp; Chạy</button>
+              <button type="button" class="kav-sub-btn accent" id="kav-par-retile-btn" title="Sắp xếp chia lại vị trí các cửa sổ song song">📐 Chia lại</button>
+              <button type="button" class="kav-sub-btn" id="kav-par-stop-btn" title="Dừng giao bài mới">⏹</button>
+              <button type="button" class="kav-sub-btn" id="kav-par-close-btn" title="Đóng toàn bộ cửa sổ/tab luồng">🧹</button>
             </div>
-            <div class="kav-ai-status" id="kav-par-status">💡 Sẵn sàng khởi chạy đa luồng (tự bỏ qua các bài/video đã đạt 100% trên KAV).</div>
+            <div class="kav-ai-status" id="kav-par-status">💡 Mặc định: tự mở &amp; chia đều cửa sổ lên màn hình (tự bỏ qua bài/video đã 100%).</div>
           </div>
 
           <div class="kav-card">
@@ -5403,6 +5446,7 @@
       tabParallelBtn: root.querySelector('#kav-tab-parallel-btn'),
       parBadge: root.querySelector('#kav-par-badge'),
       parMode: root.querySelector('#kav-par-mode'),
+      parLayout: root.querySelector('#kav-par-layout'),
       parExN: root.querySelector('#kav-par-ex-n'),
       parVidN: root.querySelector('#kav-par-vid-n'),
       parExScope: root.querySelector('#kav-par-ex-scope'),
@@ -5410,6 +5454,7 @@
       parAutoFocus: root.querySelector('#kav-par-autofocus'),
       parRotateSec: root.querySelector('#kav-par-rotate-sec'),
       parStartBtn: root.querySelector('#kav-par-start-btn'),
+      parRetileBtn: root.querySelector('#kav-par-retile-btn'),
       parStopBtn: root.querySelector('#kav-par-stop-btn'),
       parCloseBtn: root.querySelector('#kav-par-close-btn'),
       parStatus: root.querySelector('#kav-par-status'),
@@ -5697,7 +5742,33 @@
     });
     els.widthSlider?.addEventListener('change', () => saveState());
 
-    // Wire Parallel Multi-Tab Controls
+    // Wire Parallel Multi-Tab & Auto Split-Screen Controls
+    const updateParallelStartLabel = () => {
+      const m = els.parMode?.value || 'parallel_videos';
+      const lay = els.parLayout?.value || 'auto_grid';
+      const exN = m === 'parallel_videos' ? 0 : Math.max(1, Math.min(6, parseInt(els.parExN?.value, 10) || 2));
+      const vidN = m === 'parallel_exercises' ? 0 : Math.max(1, Math.min(6, parseInt(els.parVidN?.value, 10) || 2));
+      if (els.parExN) els.parExN.disabled = m === 'parallel_videos';
+      if (els.parVidN) els.parVidN.disabled = m === 'parallel_exercises';
+      const total = exN + vidN;
+      if (els.parStartBtn) {
+        if (lay === 'tabs_only') {
+          els.parStartBtn.textContent = `🚀 Mở ${total} tab Song Song`;
+        } else if (total === 2) {
+          els.parStartBtn.textContent = '🪟 Chia đôi 2 cửa sổ & Chạy';
+        } else if (total === 4 && lay === 'auto_grid') {
+          els.parStartBtn.textContent = '🪟 Chia 4 ô (2×2) & Chạy';
+        } else {
+          els.parStartBtn.textContent = `🪟 Chia ${total} cửa sổ & Chạy`;
+        }
+      }
+    };
+    els.parMode?.addEventListener('change', updateParallelStartLabel);
+    els.parLayout?.addEventListener('change', updateParallelStartLabel);
+    els.parExN?.addEventListener('input', updateParallelStartLabel);
+    els.parVidN?.addEventListener('input', updateParallelStartLabel);
+    updateParallelStartLabel();
+
     els.workerDetachBtn?.addEventListener('click', () => {
       activeWorkerTask = null;
       renderWorkerBanner();
@@ -5706,10 +5777,11 @@
     els.parStartBtn?.addEventListener('click', async () => {
       if (els.parStatus) {
         els.parStatus.className = 'kav-ai-status';
-        els.parStatus.textContent = '⏳ Đang mở các tab luồng song song...';
+        els.parStatus.textContent = '⏳ Đang tự động mở & chia màn hình các cửa sổ song song...';
       }
       const res = await startParallelFromUi({
-        mode: els.parMode?.value || 'parallel_hybrid',
+        mode: els.parMode?.value || 'parallel_videos',
+        windowLayout: els.parLayout?.value || 'auto_grid',
         exerciseThreads: Math.max(1, Math.min(6, parseInt(els.parExN?.value, 10) || 2)),
         videoThreads: Math.max(1, Math.min(6, parseInt(els.parVidN?.value, 10) || 2)),
         exScope: els.parExScope?.value || 'mastery_full_toan12',
@@ -5720,10 +5792,24 @@
       if (els.parStatus) {
         if (res && res.ok) {
           els.parStatus.className = 'kav-ai-status ok';
-          els.parStatus.textContent = `✅ Đã mở ${res.spawned} tab chạy song song! Hệ thống tự đảo tab Video hiện lên màn ảnh để KAV tính 100%.`;
+          els.parStatus.textContent = res.splitWindows
+            ? `✅ Đã tự chia màn hình ${res.spawned} cửa sổ song song! Mọi video/bài tập đang chạy đồng thời trên màn ảnh.`
+            : `✅ Đã mở ${res.spawned} tab chạy song song!`;
         } else {
           els.parStatus.className = 'kav-ai-status err';
           els.parStatus.textContent = res?.reason || '❌ Không khởi chạy được chế độ song song.';
+        }
+      }
+    });
+    els.parRetileBtn?.addEventListener('click', async () => {
+      const res = await retileParallelFromUi(els.parLayout?.value || 'auto_grid');
+      if (els.parStatus) {
+        if (res && res.ok) {
+          els.parStatus.className = 'kav-ai-status ok';
+          els.parStatus.textContent = `📐 Đã căn chia lại ${res.tiled} cửa sổ song song vừa khít màn hình!`;
+        } else {
+          els.parStatus.className = 'kav-ai-status err';
+          els.parStatus.textContent = res?.reason || '⚠️ Không có cửa sổ chia màn hình nào đang mở.';
         }
       }
     });
@@ -5738,7 +5824,7 @@
       await stopParallelFromUi(true);
       if (els.parStatus) {
         els.parStatus.className = 'kav-ai-status';
-        els.parStatus.textContent = '🧹 Đã đóng toàn bộ tab luồng song song.';
+        els.parStatus.textContent = '🧹 Đã đóng toàn bộ cửa sổ/tab luồng song song.';
       }
     });
     els.parWorkersList?.addEventListener('click', (e) => {
@@ -6392,7 +6478,7 @@
     buildOverlay();
     applyDesktopModeAndResponsiveScale();
     syncWakeLockAndKeepAlive();
-    kavPushLog('DOM', 'Khởi động KAV Pro v7.4 — Toán 12 100% (0 Gợi ý), Đa Luồng Song Song, Tùy chỉnh Size Popup & Key Tĩnh 0-Read');
+    kavPushLog('DOM', 'Khởi động KAV Pro v7.5 — Toán 12 100% (0 Gợi ý), Tự Chia Màn Hình Đa Luồng, Tùy chỉnh Size Popup & Key Tĩnh 0-Read');
 
     // Verify saved license LOCALLY (ZERO Firestore read spam on page load! Online check only runs once at KAVP activation!)
     if (window.KAVLicenseGuard) {
@@ -6408,6 +6494,9 @@
     // Check if this tab was spawned as a Multi-Tab Parallel Worker by background.js
     if (isLicenseUnlocked()) {
       await registerAsParallelWorker();
+      if (activeWorkerTask?.isSplitWindow) {
+        applyDesktopModeAndResponsiveScale();
+      }
     }
 
     // Immediately detect active KAV account BEFORE first cycle so Account B NEVER inherits Account A's progress!
@@ -6448,8 +6537,8 @@
         activeWorkerTask
           ? `⚡ Luồng Song Song #${activeWorkerTask.slot} đang chạy: ${activeWorkerTask.title || activeWorkerTask.slug}`
           : isTimeFarmMode()
-            ? '⏱️ KAV Pro v7.4 sẵn sàng — Auto Cày Thời Gian (Lặp Nguyên hàm gốc • 0 Gợi ý)!'
-            : `🚀 KAV Pro v7.4 sẵn sàng (Toán 12 100% • ${parseNonNegSec(state.minThinkSec, 5)}–${parseNonNegSec(state.maxThinkSec, 15)}s • Đa luồng & Key 0-Read)!`,
+            ? '⏱️ KAV Pro v7.5 sẵn sàng — Auto Cày Thời Gian (Lặp Nguyên hàm gốc • 0 Gợi ý)!'
+            : `🚀 KAV Pro v7.5 sẵn sàng (Toán 12 100% • ${parseNonNegSec(state.minThinkSec, 5)}–${parseNonNegSec(state.maxThinkSec, 15)}s • Chia màn hình đa luồng & Key 0-Read)!`,
         activeWorkerTask ? `Luồng #${activeWorkerTask.slot}` : 'Đang quét...'
       );
       setTimeout(() => {

@@ -1,9 +1,9 @@
 {
   "manifest_version": 3,
-  "name": "KAV Pro v7.4 - Toán 12 100% (Song Song Đa Luồng • Tùy Chỉnh Size • Key Tĩnh 0-Read)",
+  "name": "KAV Pro v7.5 - Toán 12 100% (Tự Chia Màn Hình Đa Luồng • Key Tĩnh 0-Read)",
   "short_name": "KAV Pro",
-  "version": "7.4.0",
-  "description": "Tự động học 100% Khan Academy Toán 12 (v7.4): chạy song song đa luồng (bài tập + video + tự đảo tab hiện màn hình tính %), tùy chỉnh kích thước popup mượt trên PC & Mobile, Key Tĩnh 0-Read gắn cứng 1 thiết bị từ DkTEST, Auto Đăng nhập / Đổi Acc.",
+  "version": "7.5.0",
+  "description": "Tự động học 100% Khan Academy Toán 12 (v7.5): tự động mở & chia màn hình 50/50 / 2×2 / 3×2 cho chế độ Song Song Đa Luồng (Video + Bài tập chạy đồng thời trên màn ảnh, KAV tính đủ 100%), tùy chỉnh kích thước popup mượt trên PC & Mobile, Key Tĩnh 0-Read gắn cứng 1 thiết bị từ DkTEST.",
   "permissions": [
     "storage",
     "activeTab",
@@ -22,7 +22,7 @@
     "service_worker": "background.js"
   },
   "action": {
-    "default_title": "KAV Pro v7.4",
+    "default_title": "KAV Pro v7.5",
     "default_popup": "popup.html",
     "default_icon": {
       "16": "icons/icon16.png",

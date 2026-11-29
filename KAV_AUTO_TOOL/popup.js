@@ -92,6 +92,7 @@ const ui = {
   tabParallelBtn: document.getElementById('tab-parallel-btn'),
   popParBadge: document.getElementById('pop-par-badge'),
   popParMode: document.getElementById('pop-par-mode'),
+  popParLayout: document.getElementById('pop-par-layout'),
   popParExN: document.getElementById('pop-par-ex-n'),
   popParVidN: document.getElementById('pop-par-vid-n'),
   popParExScope: document.getElementById('pop-par-ex-scope'),
@@ -99,6 +100,7 @@ const ui = {
   popParAutoFocus: document.getElementById('pop-par-autofocus'),
   popParRotateSec: document.getElementById('pop-par-rotate-sec'),
   popParStartBtn: document.getElementById('pop-par-start-btn'),
+  popParRetileBtn: document.getElementById('pop-par-retile-btn'),
   popParStopBtn: document.getElementById('pop-par-stop-btn'),
   popParCloseBtn: document.getElementById('pop-par-close-btn'),
   popParStatus: document.getElementById('pop-par-status'),
@@ -466,7 +468,7 @@ async function pollLiveStatus() {
         return;
       }
     } catch (_) {
-      ui.liveStatus.textContent = 'Hãy tải lại (F5) tab Khan Academy để kích hoạt KAV Pro v7.3.';
+      ui.liveStatus.textContent = 'Hãy tải lại (F5) tab Khan Academy để kích hoạt KAV Pro v7.5.';
     }
   }
 
@@ -536,7 +538,42 @@ ui.popWidthSlider?.addEventListener('input', () => {
   updateStoredConfig({ panelWidth: pw, expanded: pw >= 600 });
 });
 
-// Parallel Multi-Tab Orchestrator UI
+// Parallel Multi-Tab & Auto Split-Screen Orchestrator UI
+function getPopupScreenBounds() {
+  const s = window.screen || {};
+  const width = Math.max(800, Math.round(Number(s.availWidth || s.width) || 1920));
+  const height = Math.max(540, Math.round(Number(s.availHeight || s.height) || 1032));
+  const left = Math.round(Number(s.availLeft) || 0);
+  const top = Math.round(Number(s.availTop) || 0);
+  return { left, top, width, height };
+}
+
+function updatePopupParallelStartLabel() {
+  const m = ui.popParMode?.value || 'parallel_videos';
+  const lay = ui.popParLayout?.value || 'auto_grid';
+  const exN = m === 'parallel_videos' ? 0 : Math.max(1, Math.min(6, parseInt(ui.popParExN?.value, 10) || 2));
+  const vidN = m === 'parallel_exercises' ? 0 : Math.max(1, Math.min(6, parseInt(ui.popParVidN?.value, 10) || 2));
+  if (ui.popParExN) ui.popParExN.disabled = m === 'parallel_videos';
+  if (ui.popParVidN) ui.popParVidN.disabled = m === 'parallel_exercises';
+  const total = exN + vidN;
+  if (ui.popParStartBtn) {
+    if (lay === 'tabs_only') {
+      ui.popParStartBtn.textContent = `🚀 Mở ${total} tab Song Song`;
+    } else if (total === 2) {
+      ui.popParStartBtn.textContent = '🪟 Chia đôi 2 cửa sổ & Chạy';
+    } else if (total === 4 && lay === 'auto_grid') {
+      ui.popParStartBtn.textContent = '🪟 Chia 4 ô (2×2) & Chạy';
+    } else {
+      ui.popParStartBtn.textContent = `🪟 Chia ${total} cửa sổ & Chạy`;
+    }
+  }
+}
+ui.popParMode?.addEventListener('change', updatePopupParallelStartLabel);
+ui.popParLayout?.addEventListener('change', updatePopupParallelStartLabel);
+ui.popParExN?.addEventListener('input', updatePopupParallelStartLabel);
+ui.popParVidN?.addEventListener('input', updatePopupParallelStartLabel);
+updatePopupParallelStartLabel();
+
 function buildPopupParallelQueues(exScope, vidScope) {
   const exList = window.KAVCurriculum?.getPlaylistForScope(exScope || 'mastery_full_toan12', COURSE_HOME_URL) || [];
   const exerciseQueue = exList
@@ -566,11 +603,16 @@ function renderParallelPopupSession(s) {
   if (!ui.popParWorkers) return;
   const workers = Array.isArray(s?.workers) ? s.workers : [];
   const activeCount = workers.filter((w) => w && w.status !== 'finished').length;
+  const hasSplit = workers.some((w) => w && w.isSplitWindow && w.status !== 'finished');
   if (ui.tabParallelBtn) {
     ui.tabParallelBtn.textContent = s?.active && activeCount > 0 ? `⚡ Song(${activeCount})` : '⚡ Song song';
   }
   if (ui.popParBadge) {
-    ui.popParBadge.textContent = s?.active ? `Chạy ${activeCount} tab` : 'Chưa chạy';
+    ui.popParBadge.textContent = s?.active
+      ? hasSplit
+        ? `🪟 Chia ${activeCount} cửa sổ`
+        : `Chạy ${activeCount} tab`
+      : 'Chưa chạy';
     ui.popParBadge.className = `mini-pill ${s?.active ? 'ok' : 'ai'}`;
   }
   if (ui.popParProgress) {
@@ -583,11 +625,12 @@ function renderParallelPopupSession(s) {
   ui.popParWorkers.innerHTML = workers
     .map((w) => {
       const icon = w.role === 'video' ? '🎬' : '🧮';
+      const splitBadge = w.isSplitWindow ? ' 🪟' : '';
       const foc = w.isFocused ? ' 👁' : '';
       return (
         `<div style="display:flex;align-items:center;justify-content:space-between;gap:6px;padding:6px 8px;border-radius:8px;background:#070b14;border:1px solid ${w.isFocused ? 'rgba(16,185,129,0.6)' : 'rgba(148,163,184,0.2)'};font-size:10.5px;">` +
         `<div style="min-width:0;flex:1;">` +
-        `<div style="font-weight:700;color:#f8fafc;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">#${w.slot} ${icon}${foc} ${escapeHtml(w.title || w.slug)}</div>` +
+        `<div style="font-weight:700;color:#f8fafc;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">#${w.slot} ${icon}${splitBadge}${foc} ${escapeHtml(w.title || w.slug)}</div>` +
         `<div class="sub-line" style="font-size:9.5px;">${escapeHtml(w.status || '')} • ${w.pct || 0}%</div>` +
         `</div>` +
         `<button type="button" class="mini-action-btn" data-pop-focus-tab="${w.tabId}">Xem</button>` +
@@ -613,15 +656,21 @@ ui.popParStartBtn?.addEventListener('click', () => {
     return;
   }
   const { exerciseQueue, videoQueue } = buildPopupParallelQueues(ui.popParExScope?.value, ui.popParVidScope?.value);
+  const windowLayout = ui.popParLayout?.value || 'auto_grid';
   if (ui.popParStatus) {
     ui.popParStatus.className = 'ai-status';
-    ui.popParStatus.textContent = '⏳ Đang mở các tab luồng song song...';
+    ui.popParStatus.textContent =
+      windowLayout === 'tabs_only'
+        ? '⏳ Đang mở các tab luồng song song...'
+        : '⏳ Đang tự động mở & chia màn hình các cửa sổ song song...';
   }
   chrome.runtime.sendMessage(
     {
       type: 'KAV_PARALLEL_START',
       config: {
-        mode: ui.popParMode?.value || 'parallel_hybrid',
+        mode: ui.popParMode?.value || 'parallel_videos',
+        windowLayout,
+        screenBounds: getPopupScreenBounds(),
         exerciseThreads: Math.max(1, Math.min(6, parseInt(ui.popParExN?.value, 10) || 2)),
         videoThreads: Math.max(1, Math.min(6, parseInt(ui.popParVidN?.value, 10) || 2)),
         autoFocusVideos: ui.popParAutoFocus ? ui.popParAutoFocus.checked : true,
@@ -635,12 +684,36 @@ ui.popParStartBtn?.addEventListener('click', () => {
       if (res && res.ok) {
         if (ui.popParStatus) {
           ui.popParStatus.className = 'ai-status ok';
-          ui.popParStatus.textContent = `✅ Đã mở ${res.spawned} tab song song! Tự đảo tab Video hiện lên màn ảnh để KAV tính 100%.`;
+          ui.popParStatus.textContent = res.splitWindows
+            ? `✅ Đã tự chia màn hình ${res.spawned} cửa sổ song song! Video & Bài tập đang chạy đồng thời trên màn ảnh.`
+            : `✅ Đã mở ${res.spawned} tab song song!`;
         }
         if (res.session) renderParallelPopupSession(res.session);
       } else if (ui.popParStatus) {
         ui.popParStatus.className = 'ai-status err';
         ui.popParStatus.textContent = res?.reason || '❌ Không thể khởi chạy chế độ song song.';
+      }
+    }
+  );
+});
+
+ui.popParRetileBtn?.addEventListener('click', () => {
+  chrome.runtime.sendMessage(
+    {
+      type: 'KAV_PARALLEL_RETILE',
+      screenBounds: getPopupScreenBounds(),
+      windowLayout: ui.popParLayout?.value || 'auto_grid'
+    },
+    (res) => {
+      if (res && res.ok) {
+        if (res.session) renderParallelPopupSession(res.session);
+        if (ui.popParStatus) {
+          ui.popParStatus.className = 'ai-status ok';
+          ui.popParStatus.textContent = `📐 Đã căn chia lại ${res.tiled} cửa sổ vừa khít màn hình!`;
+        }
+      } else if (ui.popParStatus) {
+        ui.popParStatus.className = 'ai-status err';
+        ui.popParStatus.textContent = res?.reason || '⚠️ Chưa có cửa sổ chia màn hình nào đang mở.';
       }
     }
   );
@@ -661,7 +734,7 @@ ui.popParCloseBtn?.addEventListener('click', () => {
     if (res?.session) renderParallelPopupSession(res.session);
     if (ui.popParStatus) {
       ui.popParStatus.className = 'ai-status';
-      ui.popParStatus.textContent = '🧹 Đã đóng toàn bộ tab luồng song song.';
+      ui.popParStatus.textContent = '🧹 Đã đóng toàn bộ cửa sổ/tab luồng song song.';
     }
   });
 });

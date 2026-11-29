@@ -2239,8 +2239,187 @@ async function testParallelMultiTabOrchestratorV74() {
   assert.strictEqual(stopRes.session.active, false);
 }
 
+// =========================================================================
+// 17. v7.5 Auto Split-Screen Multi-Window Tiling (50/50, 2x2, 3x2, Retile)
+// =========================================================================
+async function testAutoSplitScreenWindowTilingV75() {
+  const store = {};
+  let nextWinId = 500;
+  let nextTabId = 900;
+  const createdWindows = [];
+  const updatedWindows = [];
+  const removedWindows = [];
+  const msgHandlers = [];
+
+  const mockChrome = {
+    action: { setBadgeText: () => {}, setBadgeBackgroundColor: () => {} },
+    alarms: { create: () => {}, clear: () => {}, onAlarm: { addListener: () => {} } },
+    storage: {
+      local: {
+        get: (keys, cb) => {
+          if (typeof cb === 'function') { cb(store); return; }
+          return Promise.resolve(store);
+        },
+        set: (obj, cb) => {
+          Object.assign(store, obj);
+          if (typeof cb === 'function') { cb(); return; }
+          return Promise.resolve();
+        },
+        remove: () => {}
+      },
+      onChanged: { addListener: () => {} }
+    },
+    windows: {
+      create: async (opts) => {
+        const wid = ++nextWinId;
+        const tid = ++nextTabId;
+        const rec = {
+          id: wid,
+          left: opts.left,
+          top: opts.top,
+          width: opts.width,
+          height: opts.height,
+          state: opts.state,
+          url: opts.url,
+          tabs: [{ id: tid, windowId: wid, url: opts.url, active: true }]
+        };
+        createdWindows.push(rec);
+        return rec;
+      },
+      update: async (wid, patch) => {
+        updatedWindows.push({ id: wid, ...patch });
+        return { id: wid, ...patch };
+      },
+      remove: async (wid) => {
+        removedWindows.push(wid);
+      },
+      getLastFocused: async () => ({ left: 0, top: 0, width: 1920, height: 1032 })
+    },
+    tabs: {
+      create: async (opts) => ({ id: ++nextTabId, windowId: 1, url: opts.url, active: Boolean(opts.active) }),
+      get: async (id) => ({ id, windowId: 1 }),
+      update: async () => ({}),
+      remove: async () => {},
+      sendMessage: async () => ({}),
+      onRemoved: { addListener: () => {} }
+    },
+    runtime: {
+      onInstalled: { addListener: () => {} },
+      onMessage: { addListener: (fn) => msgHandlers.push(fn) }
+    }
+  };
+
+  const bgCtx = vm.createContext({
+    chrome: mockChrome,
+    setInterval: () => 1,
+    clearInterval: () => {},
+    setTimeout,
+    clearTimeout,
+    Date, Math, JSON, Set, Map, Promise, console, fetch: async () => ({ ok: false })
+  });
+  vm.runInContext(backgroundSrc, bgCtx, { filename: 'background.js' });
+
+  const callBg = (msg, senderTabId = null) =>
+    new Promise((resolve) => {
+      msgHandlers[0](msg, senderTabId ? { tab: { id: senderTabId } } : {}, resolve);
+    });
+
+  // 1. 2-Video Auto Split-Screen -> EXACT 50/50 Left & Right on 1920x1032 work area!
+  const split2 = await callBg({
+    type: 'KAV_PARALLEL_START',
+    config: {
+      mode: 'parallel_videos',
+      windowLayout: 'auto_grid',
+      screenBounds: { left: 0, top: 0, width: 1920, height: 1032 },
+      videoThreads: 2,
+      videoQueue: [
+        { slug: 'vid-a', url: 'https://vi.khanacademy.org/v/vid-a', title: 'Vid A', kind: 'v' },
+        { slug: 'vid-b', url: 'https://vi.khanacademy.org/v/vid-b', title: 'Vid B', kind: 'v' }
+      ]
+    }
+  });
+  assert.strictEqual(split2.ok, true);
+  assert.strictEqual(split2.splitWindows, true);
+  assert.strictEqual(split2.spawned, 2);
+  assert.strictEqual(createdWindows.length, 2);
+  assert.deepStrictEqual(
+    createdWindows.map((w) => ({ left: w.left, top: w.top, width: w.width, height: w.height })),
+    [
+      { left: 0, top: 0, width: 960, height: 1032 },
+      { left: 960, top: 0, width: 960, height: 1032 }
+    ],
+    '2 threads must split 50/50 side-by-side cleanly!'
+  );
+  assert.ok(split2.session.workers.every((w) => w.isSplitWindow === true), 'Both workers must be flagged isSplitWindow=true');
+
+  // Close the 2 split windows
+  const firstPairIds = createdWindows.map((w) => w.id);
+  await callBg({ type: 'KAV_PARALLEL_STOP', closeTabs: true });
+  assert.deepStrictEqual(removedWindows, firstPairIds, 'Closing parallel session must remove both split windows');
+
+  // 2. 4-Thread Hybrid Auto Split-Screen -> EXACT 2x2 Quad Grid!
+  createdWindows.length = 0;
+  updatedWindows.length = 0;
+  removedWindows.length = 0;
+  const split4 = await callBg({
+    type: 'KAV_PARALLEL_START',
+    config: {
+      mode: 'parallel_hybrid',
+      windowLayout: 'auto_grid',
+      screenBounds: { left: 0, top: 0, width: 1920, height: 1032 },
+      exerciseThreads: 2,
+      videoThreads: 2,
+      exerciseQueue: [
+        { slug: 'ex-a', url: 'https://vi.khanacademy.org/e/ex-a', title: 'Ex A', kind: 'e' },
+        { slug: 'ex-b', url: 'https://vi.khanacademy.org/e/ex-b', title: 'Ex B', kind: 'e' }
+      ],
+      videoQueue: [
+        { slug: 'vid-c', url: 'https://vi.khanacademy.org/v/vid-c', title: 'Vid C', kind: 'v' },
+        { slug: 'vid-d', url: 'https://vi.khanacademy.org/v/vid-d', title: 'Vid D', kind: 'v' }
+      ]
+    }
+  });
+  assert.strictEqual(split4.ok, true);
+  assert.strictEqual(split4.spawned, 4);
+  assert.deepStrictEqual(
+    createdWindows.map((w) => ({ left: w.left, top: w.top, width: w.width, height: w.height })),
+    [
+      { left: 0, top: 0, width: 960, height: 516 },
+      { left: 960, top: 0, width: 960, height: 516 },
+      { left: 0, top: 516, width: 960, height: 516 },
+      { left: 960, top: 516, width: 960, height: 516 }
+    ],
+    '4 threads in auto_grid must form an exact 2x2 quad grid!'
+  );
+
+  // 3. 1-click Retile to "columns" -> 4 equal vertical columns (480x1032 each)!
+  updatedWindows.length = 0;
+  const retileRes = await callBg({
+    type: 'KAV_PARALLEL_RETILE',
+    windowLayout: 'columns',
+    screenBounds: { left: 0, top: 0, width: 1920, height: 1032 }
+  });
+  assert.strictEqual(retileRes.ok, true);
+  assert.strictEqual(retileRes.tiled, 4);
+  assert.deepStrictEqual(
+    updatedWindows.map((u) => ({ left: u.left, top: u.top, width: u.width, height: u.height })),
+    [
+      { left: 0, top: 0, width: 480, height: 1032 },
+      { left: 480, top: 0, width: 480, height: 1032 },
+      { left: 960, top: 0, width: 480, height: 1032 },
+      { left: 1440, top: 0, width: 480, height: 1032 }
+    ],
+    'Retile to columns must reposition all 4 windows into 4 equal vertical columns!'
+  );
+
+  // 4. Close all 4 split windows cleanly
+  const quadIds = createdWindows.map((w) => w.id);
+  await callBg({ type: 'KAV_PARALLEL_STOP', closeTabs: true });
+  assert.deepStrictEqual(removedWindows, quadIds, 'Stop+closeTabs must remove all 4 split windows');
+}
+
 (async () => {
-  console.log('=== KAV Pro v7.4 Comprehensive Feature & Safety Test Suite ===\n');
+  console.log('=== KAV Pro v7.5 Comprehensive Feature & Safety Test Suite ===\n');
   await runTest('Curriculum v7.0 (91 items, 11 articles, valid Quiz/Test URLs, articles_toan12)', testCurriculumV7);
   await runTest('Gemini Solver v7.0 (gemini-3.5-flash-lite, multimodal, 400 fallback retry, testConnection)', testGeminiSolverUnit);
   await runTest('Page Bridge v7.0: readSidebarAndPageProgress & exhaustiveScanCourseProgress', testPageBridgeSidebarAndExhaustiveScan);
@@ -2259,7 +2438,8 @@ async function testParallelMultiTabOrchestratorV74() {
   await runTest('v7.4 Static 0-Read Key (KAVS) & Zero Repeat-Read Spam on KAVP', testStaticZeroReadKeyAndZeroReadSpamV74);
   await runTest('v7.4 PC Touchscreen Laptop (Windows 11 1920x1080) NEVER gets mobile zoom + Custom uiScale/panelWidth', testPcTouchscreenNoMobileZoomAndResizableV74);
   await runTest('v7.4 Multi-Tab Parallel Orchestrator: Hybrid Exercises+Videos, Auto Focus Video Carousel & Zero-Overlap Queue', testParallelMultiTabOrchestratorV74);
+  await runTest('v7.5 Auto Split-Screen Multi-Window Tiling: 50/50 Split, 2x2 Quad Grid, 1-Click Columns Retile & Clean Window Close', testAutoSplitScreenWindowTilingV75);
 
-  console.log(`\n=== KAV v7.4 Feature Summary: ${passed}/${passed + failed} passed, ${failed} failed ===`);
+  console.log(`\n=== KAV v7.5 Feature Summary: ${passed}/${passed + failed} passed, ${failed} failed ===`);
   process.exit(failed > 0 ? 1 : 0);
 })();

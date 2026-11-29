@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>KAV Pro v7.4</title>
+  <title>KAV Pro v7.5</title>
   <link rel="stylesheet" href="popup.css" />
 </head>
 <body>
@@ -13,10 +13,10 @@
         <span class="logo-badge">∫</span>
         <div>
           <div class="title-line">
-            <h1>KAV Pro v7.4</h1>
+            <h1>KAV Pro v7.5</h1>
             <span class="kav-pct-pill" id="hdr-kav-pct">KAV 0%</span>
           </div>
-          <p>Đa Luồng Song Song • Chỉnh Size HUD • Key Tĩnh 0-Read</p>
+          <p>Tự Chia Màn Hình Đa Luồng • Chỉnh Size HUD • Key Tĩnh 0-Read</p>
         </div>
       </div>
       <span class="state-pill" id="state-pill">TẠM DỪNG</span>
@@ -180,33 +180,43 @@
       </div>
     </section>
 
-    <!-- TAB 1B: PARALLEL MULTI-THREAD ENGINE -->
+    <!-- TAB 1B: PARALLEL MULTI-THREAD & AUTO SPLIT-SCREEN ENGINE -->
     <section class="tab-pane" id="pane-parallel">
       <div class="card">
         <div class="card-head">
-          <span>⚡ Chạy Song Song Đa Luồng (Bài tập + Video)</span>
+          <span>🪟 Song Song Đa Luồng (Tự Chia Màn Hình)</span>
           <span class="mini-pill ai" id="pop-par-badge">Chưa chạy</span>
         </div>
         <div class="sub-line">
-          Chạy nhiều tab song song không trùng bài. Tự đảo từng tab Video hiện lên màn ảnh định kỳ để Khan Academy tính đủ 100%!
-        </div>
-
-        <div class="field">
-          <label for="pop-par-mode">Chế độ Song Song</label>
-          <select id="pop-par-mode">
-            <option value="parallel_hybrid">🚀 Hỗn hợp (Bài tập + Video cùng lúc)</option>
-            <option value="parallel_exercises">🧮 Chỉ Bài tập song song (Toán 12)</option>
-            <option value="parallel_videos">🎬 Chỉ Video song song (+ Tự đảo tab hiện)</option>
-          </select>
+          Tự động mở &amp; căn khít 2 cửa sổ chia đôi 50/50 (hoặc 3 cột / 2×2 / 3×2) để tất cả Video &amp; Bài tập chạy hiện lên màn ảnh cùng lúc — KAV tính đủ 100%!
         </div>
 
         <div class="two-cols">
           <div class="field">
-            <label for="pop-par-ex-n">Số tab Bài tập (1–6)</label>
+            <label for="pop-par-mode">Chế độ Song Song</label>
+            <select id="pop-par-mode">
+              <option value="parallel_videos">🎬 Chỉ Video song song</option>
+              <option value="parallel_hybrid">🚀 Hỗn hợp (Bài tập + Video)</option>
+              <option value="parallel_exercises">🧮 Chỉ Bài tập (Toán 12)</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="pop-par-layout">Kiểu chia màn hình</label>
+            <select id="pop-par-layout">
+              <option value="auto_grid">🪟 Tự chia đôi / Lưới 2×2</option>
+              <option value="columns">↔️ Chia cột dọc cạnh nhau</option>
+              <option value="tabs_only">📑 Chung 1 cửa sổ (Nhiều tab)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="two-cols">
+          <div class="field">
+            <label for="pop-par-ex-n">Số luồng Bài tập (1–6)</label>
             <input type="number" id="pop-par-ex-n" min="1" max="6" value="2" />
           </div>
           <div class="field">
-            <label for="pop-par-vid-n">Số tab Video (1–6)</label>
+            <label for="pop-par-vid-n">Số luồng Video (1–6)</label>
             <input type="number" id="pop-par-vid-n" min="1" max="6" value="2" />
           </div>
         </div>
@@ -237,18 +247,19 @@
         <div class="inline-row" style="justify-content:space-between;">
           <label class="checkbox-row" style="flex:1;">
             <input type="checkbox" id="pop-par-autofocus" checked />
-            <span>👁️ Tự đảo tab Video hiện lên mỗi</span>
+            <span>👁️ Đảo tab Video (khi chung cửa sổ) mỗi</span>
           </label>
           <input type="number" id="pop-par-rotate-sec" min="4" max="25" value="8" style="width:46px; text-align:center;" />
           <span class="sub-line">s</span>
         </div>
 
         <div class="actions-row">
-          <button type="button" id="pop-par-start-btn" class="primary-btn">🚀 Bắt đầu Song Song</button>
-          <button type="button" id="pop-par-stop-btn" class="secondary-btn">⏹ Dừng</button>
-          <button type="button" id="pop-par-close-btn" class="secondary-btn" title="Đóng toàn bộ tab luồng">🧹</button>
+          <button type="button" id="pop-par-start-btn" class="primary-btn">🪟 Chia đôi 2 cửa sổ &amp; Chạy</button>
+          <button type="button" id="pop-par-retile-btn" class="secondary-btn" title="Căn chia lại toàn bộ cửa sổ song song vừa khít màn hình">📐</button>
+          <button type="button" id="pop-par-stop-btn" class="secondary-btn">⏹</button>
+          <button type="button" id="pop-par-close-btn" class="secondary-btn" title="Đóng toàn bộ cửa sổ/tab luồng">🧹</button>
         </div>
-        <div class="ai-status" id="pop-par-status">Sẵn sàng mở đa tab song song (tự bỏ qua bài/video đã 100%).</div>
+        <div class="ai-status" id="pop-par-status">Sẵn sàng tự chia màn hình song song (tự bỏ qua bài/video đã 100%).</div>
       </div>
 
       <div class="card">
