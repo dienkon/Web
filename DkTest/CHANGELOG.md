@@ -1,5 +1,14 @@
 # DkTEST changelog
 
+## 2.1.2 — 2026-11-29 (Android versionCode 36)
+
+- **Tab Mua Key KAV Pro (15.000đ / 1 Key / 1 Thiết bị) & Hệ thống Bản quyền 1-Key-1-Device Liên kết Trực tiếp Firestore (`kavKey.ts`, `kavKeyService.ts`, `kavKeyRoutes.ts`, `kavKeyClientService.ts`, `StudentKavKeyShop.tsx`, `firestore.rules`, `vercel.json`, `StudentLayout.tsx`, `AdminLayout.tsx`)**:
+  - **Cửa hàng Mua Key KAV Pro tự động (`/student/kav-keys`, `/kav-keys`)**: bổ sung tab **Mua Key KAV (15k)** ngay trên thanh điều hướng Desktop, ngăn kéo Mobile và Bottom Sheet Danh mục. Thanh toán tức thì bằng **Ví DkTEST** trong giao dịch nguyên tử Firestore (`adminDb.runTransaction`, đơn giá cố định phía máy chủ `15.000đ/key`, hỗ trợ Voucher & idempotency), cấp ngay mã `KAVP-XXXX-XXXX-XXXX` với nút 1-chạm Copy và danh sách **Key của tôi** hiển thị trạng thái thiết bị thực tế.
+  - **Khóa cứng 1 Key = 1 Thiết bị chuẩn 100% trên Firestore (`kav_license_keys/{key}`)**: cung cấp API công khai `POST /api/kav-keys/activate` và `POST /api/kav-keys/verify` dùng giao dịch nguyên tử Firestore để gắn cứng `boundDeviceId` ngay lần kích hoạt đầu tiên và chặn tuyệt đối mọi thiết bị thứ hai (`403 device_mismatch`) hoặc key đã bị thu hồi (`403 key_revoked`).
+  - **Quản trị Key KAV cho Admin (`/admin/kav-keys`)**: thống kê tổng số key, số key đã gắn máy / chưa dùng / thu hồi, doanh thu Ví, tạo key tặng trực tiếp lên Firestore, gỡ khóa thiết bị (`reset-device`) và thu hồi/khôi phục key.
+  - **Bảo mật Firestore Rules (`firestore.rules`)**: thêm quy tắc nghiêm ngặt cho `kav_license_keys` và `kav_key_orders` (`allow read: if isAdmin() || owner`, `allow write: if isAdmin()` — không mở quyền ghi phía client).
+- Audit: [2.1.2](docs/audits/2.1.2.md).
+
 ## 2.1.1 — 2026-11-27 (Android versionCode 35)
 
 - **Sửa triệt để lỗi Chat Realtime Minigame bị giật & nhảy phiên — Hợp nhất thành 1 Kênh Chat Chung Liên Tục (`server/firebaseAdmin.ts`, `server/services/minigameService.ts`, `server/routes/minigameStudentRoutes.ts`, `src/services/minigameClientService.ts`, `src/components/minigame/MinigameRealtimeChat.tsx`)**:

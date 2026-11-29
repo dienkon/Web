@@ -39,6 +39,7 @@ import { extractGoogleDriveFileId } from "../../src/utils/videoSourceHelper.js";
 import { aiShopStudentRouter } from "./aiShopStudentRoutes.js";
 import { minigameStudentRouter } from "./minigameStudentRoutes.js";
 import { documentLibraryRouter } from "./documentLibraryRoutes.js";
+import { kavKeyRouter } from "./kavKeyRoutes.js";
 import { fetchNotificationFeed } from "../services/notificationPushService.js";
 
 export const walletRouter = Router();
@@ -466,6 +467,9 @@ walletRouter.use("/minigames", minigameStudentRouter);
 
 // Document Repository Student & Public Routes (/api/documents/*)
 walletRouter.use("/documents", documentLibraryRouter);
+
+// KAV Auto Tool License Key Store & 1-Key-1-Device Firestore Activation (/api/kav-keys/*)
+walletRouter.use("/kav-keys", kavKeyRouter);
 
 // GET /api/notifications/feed — Public broadcast + optional user-specific feed for Web & Android WorkManager
 walletRouter.get("/notifications/feed", async (req: AuthenticatedRequest, res: Response) => {

@@ -302,6 +302,14 @@
       "destination": "/api/wallet"
     },
     {
+      "source": "/api/kav-keys/:match*",
+      "destination": "/api/wallet"
+    },
+    {
+      "source": "/api/kav-keys",
+      "destination": "/api/wallet"
+    },
+    {
       "source": "/api/notifications/:match*",
       "destination": "/api/wallet"
     },

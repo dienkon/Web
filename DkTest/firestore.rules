@@ -480,6 +480,16 @@ service cloud.firestore {
       allow write: if isAdmin();
     }
 
+    // 23. KAV Auto Tool License Keys (1-Key-1-Device — strictly server-authoritative writes)
+    match /kav_license_keys/{keyId} {
+      allow read: if isAdmin() || (isAuthenticated() && resource.data.ownerUid == request.auth.uid);
+      allow write: if isAdmin();
+    }
+    match /kav_key_orders/{orderId} {
+      allow read: if isAdmin() || (isAuthenticated() && resource.data.uid == request.auth.uid);
+      allow write: if isAdmin();
+    }
+
     // Default deny for anything else
     match /exam_content_migration_backups/{examId} {
       allow read, write: if isAdmin();

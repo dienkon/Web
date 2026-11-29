@@ -25,6 +25,7 @@ import {
   Globe,
   PlayCircle,
   ShoppingBag,
+  KeyRound,
   Trophy,
   Library,
 } from "lucide-react";
@@ -42,6 +43,7 @@ const navItems = [
   { name: "Học sinh", path: "/admin/students", icon: Users },
   { name: "Ví & Công nợ", path: "/admin/wallet", icon: Wallet },
   { name: "Bán Acc AI & Công nợ", path: "/admin/ai-shop", icon: ShoppingBag },
+  { name: "Quản lý Key KAV (15k)", path: "/admin/kav-keys", icon: KeyRound },
   { name: "Minigame Sự kiện", path: "/admin/minigames", icon: Trophy },
   { name: "Khóa học", path: "/admin/courses", icon: PlayCircle },
   { name: "Kho tài liệu", path: "/admin/documents", icon: Library },

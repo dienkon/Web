@@ -77,6 +77,7 @@ const LegalPolicy = lazyWithRetry(() => import("../../pages/LegalPolicy"), "Lega
 const Home = lazyWithRetry(() => import("../../pages/home/Home"), "Home");
 const StudentWallet = lazyWithRetry(() => import("../../pages/student/StudentWallet"), "StudentWallet");
 const StudentAiShop = lazyWithRetry(() => import("../../pages/student/StudentAiShop"), "StudentAiShop");
+const StudentKavKeyShop = lazyWithRetry(() => import("../../pages/student/StudentKavKeyShop"), "StudentKavKeyShop");
 const StudentMinigame = lazyWithRetry(() => import("../../pages/student/StudentMinigame"), "StudentMinigame");
 const CoursesList = lazyWithRetry(() => import("../../pages/student/CoursesList"), "CoursesList");
 const CourseDetail = lazyWithRetry(() => import("../../pages/student/CourseDetail"), "CourseDetail");
@@ -333,6 +334,7 @@ const router = createBrowserRouter([
       { path: "settings", element: withSuspense(Settings, "Đang tải cài đặt...") },
       { path: "wallet", element: withSuspense(WalletManagement, "Đang tải quản lý ví & công nợ...") },
       { path: "ai-shop", element: withSuspense(AiShopManagement, "Đang tải quản lý bán Acc AI & công nợ...") },
+      { path: "kav-keys", element: withSuspense(StudentKavKeyShop, "Đang tải quản lý Key KAV Pro...") },
       { path: "minigames", element: withSuspense(MinigameManagement, "Đang tải quản lý Minigame sự kiện...") },
       { path: "minigames/:eventId", element: withSuspense(MinigameManagement, "Đang mở phòng Minigame...") },
       { path: "courses", element: withSuspense(CourseManager, "Đang tải quản lý khóa học...") },
@@ -381,6 +383,8 @@ const router = createBrowserRouter([
       { path: "wallet", element: withSuspense(StudentWallet, "Đang tải Ví DkTEST...") },
       { path: "student/ai-shop", element: <OnlineOnly>{withSuspense(StudentAiShop, "Đang tải Cửa hàng Acc AI...")}</OnlineOnly> },
       { path: "ai-shop", element: <OnlineOnly>{withSuspense(StudentAiShop, "Đang tải Cửa hàng Acc AI...")}</OnlineOnly> },
+      { path: "student/kav-keys", element: <OnlineOnly>{withSuspense(StudentKavKeyShop, "Đang tải Cửa hàng Key KAV Pro...")}</OnlineOnly> },
+      { path: "kav-keys", element: <OnlineOnly>{withSuspense(StudentKavKeyShop, "Đang tải Cửa hàng Key KAV Pro...")}</OnlineOnly> },
       { path: "student/minigame", element: <OnlineOnly>{withSuspense(StudentMinigame, "Đang tải Minigame Phúc Lợi...")}</OnlineOnly> },
       { path: "student/minigame/:eventId", element: <OnlineOnly>{withSuspense(StudentMinigame, "Đang vào phòng Minigame...")}</OnlineOnly> },
       { path: "minigame", element: <OnlineOnly>{withSuspense(StudentMinigame, "Đang tải Minigame Phúc Lợi...")}</OnlineOnly> },

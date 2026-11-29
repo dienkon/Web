@@ -26,6 +26,7 @@ import {
   Download,
   Smartphone,
   ShoppingBag,
+  KeyRound,
   Trophy,
   Library,
 } from "lucide-react";
@@ -227,6 +228,7 @@ function StudentLayoutContent() {
     { to: "/student/chat", label: "Kênh Thế Giới", icon: MessageSquare, iconColor: "text-sky-500", actionKey: "click_chat" },
     { to: "/student/ai-tutor", label: "Hỏi Gia sư AI", icon: Sparkles, iconColor: "text-indigo-500", tourId: TOUR_DATA_IDS.NAV_AI, actionKey: "click_ai" },
     { to: "/student/ai-shop", label: "Mua Acc AI", icon: ShoppingBag, iconColor: "text-blue-600", actionKey: "click_ai_shop" },
+    { to: "/student/kav-keys", label: "Mua Key KAV (15k)", icon: KeyRound, iconColor: "text-emerald-600", actionKey: "click_kav_keys" },
     { to: "/student/minigame", label: "Minigame Phúc Lợi", icon: Trophy, iconColor: "text-amber-500", actionKey: "click_minigame" },
     { to: "/student/community", label: "Cộng đồng", icon: Flame, iconColor: "text-amber-500", tourId: TOUR_DATA_IDS.NAV_COMMUNITY, actionKey: "click_community" },
     { to: "/student/wallet", label: "Ví DkTEST", icon: Wallet, iconColor: "text-emerald-600", actionKey: "click_wallet" },
@@ -248,6 +250,8 @@ function StudentLayoutContent() {
     location.pathname.startsWith("/arena") ||
     location.pathname.startsWith("/student/ai-shop") ||
     location.pathname.startsWith("/ai-shop") ||
+    location.pathname.startsWith("/student/kav-keys") ||
+    location.pathname.startsWith("/kav-keys") ||
     location.pathname.startsWith("/student/minigame") ||
     location.pathname.startsWith("/minigame") ||
     ["/journey", "/student/journey", "/student/chat", "/chat", "/student/wallet", "/wallet", "/student/profile", "/legal-policy", "/student/offline"].some(
@@ -848,6 +852,33 @@ function StudentLayoutContent() {
                       </div>
                       <div className="text-[11px] text-slate-500 dark:text-slate-400 truncate">
                         ChatGPT Plus, Gemini Pro, YouTube Premium...
+                      </div>
+                    </div>
+                  </Link>
+
+                  {/* 0b2. Mua Key Tool KAV Pro (15k) */}
+                  <Link
+                    to="/student/kav-keys"
+                    onClick={() => {
+                      setIsBottomMenuOpen(false);
+                      triggerAction("click_kav_keys");
+                    }}
+                    className={`flex items-center gap-3.5 p-3 rounded-2xl border transition-all ${
+                      location.pathname.startsWith("/student/kav-keys") || location.pathname.startsWith("/kav-keys")
+                        ? "bg-emerald-50/80 border-emerald-300 dark:bg-emerald-950/40 dark:border-emerald-800 shadow-2xs"
+                        : "bg-slate-50/70 dark:bg-slate-800/40 border-slate-200/80 dark:border-slate-800 hover:bg-emerald-50/50"
+                    }`}
+                  >
+                    <div className="w-10 h-10 rounded-xl bg-emerald-100 dark:bg-emerald-900/50 text-emerald-600 dark:text-emerald-300 flex items-center justify-center shrink-0 shadow-2xs">
+                      <KeyRound className="w-5 h-5" />
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <div className="text-xs font-bold text-slate-900 dark:text-white flex items-center gap-1.5">
+                        <span>Mua Key KAV Pro</span>
+                        <span className="text-[9px] px-1.5 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-900 text-emerald-700 dark:text-emerald-300 font-bold">15k</span>
+                      </div>
+                      <div className="text-[11px] text-slate-500 dark:text-slate-400 truncate">
+                        Auto Toán 12 100% (1 Key / 1 Thiết bị • Firestore)
                       </div>
                     </div>
                   </Link>

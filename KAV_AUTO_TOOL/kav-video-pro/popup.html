@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <title>KAV Video Pro v1.0</title>
+  <style>
+    body {
+      width: 310px;
+      margin: 0;
+      padding: 16px;
+      background: #0f172a;
+      color: #f8fafc;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      font-size: 13px;
+    }
+    h1 { font-size: 16px; margin: 0 0 6px; color: #34d399; }
+    p { margin: 0 0 12px; color: #94a3b8; line-height: 1.45; font-size: 12.5px; }
+    .box {
+      background: #1e293b;
+      border: 1px solid #334155;
+      border-radius: 10px;
+      padding: 10px 12px;
+      margin-bottom: 10px;
+      font-size: 12px;
+    }
+    button {
+      width: 100%;
+      padding: 10px;
+      border-radius: 9px;
+      border: none;
+      background: #10b981;
+      color: #022c22;
+      font-weight: 800;
+      cursor: pointer;
+      margin-bottom: 7px;
+      font-size: 13px;
+    }
+    button.sec { background: #334155; color: #f8fafc; }
+  </style>
+</head>
+<body>
+  <h1>🎬 KAV Video Pro v1.0</h1>
+  <p>Bản chuyên biệt chỉ cày <b>100% tiến độ Video KAV hợp lệ</b> (Mặc định <b>x2 • Tắt tiếng 🔇</b> • Bảo mật <b>1 Key / 1 Thiết bị</b>).</p>
+  <div class="box" id="lic-status">🔑 Đang kiểm tra bản quyền thiết bị...</div>
+  <button id="open-first-vid">▶ Mở Video đầu tiên Toán 12 & Chạy</button>
+  <button class="sec" id="open-course">🎓 Mở Trang Khóa Học Toán 12</button>
+  <script src="src/license_guard.js"></script>
+  <script src="popup.js"></script>
+</body>
+</html>

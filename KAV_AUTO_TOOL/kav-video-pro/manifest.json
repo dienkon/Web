@@ -1,0 +1,65 @@
+{
+  "manifest_version": 3,
+  "name": "KAV Video Pro v1.1 - Auto Xem Video Lớp 6–12 Chuẩn 100% KAV (x2 Tắt Tiếng)",
+  "short_name": "KAV Video Pro",
+  "version": "1.1.0",
+  "description": "Phiên bản chuyên biệt chỉ hỗ trợ Auto Xem Video Lớp 6–12 chuẩn 100% tiến độ KAV (mặc định x2 tắt tiếng, tự mở Sidebar tiến độ, Console 1s, bảo vệ 1 Key / 1 Thiết bị).",
+  "permissions": [
+    "storage",
+    "activeTab",
+    "scripting"
+  ],
+  "host_permissions": [
+    "https://vi.khanacademy.org/*",
+    "https://www.khanacademy.org/*",
+    "https://*.khanacademy.org/*"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "action": {
+    "default_title": "KAV Video Pro v1.1 (Lớp 6–12 • x2 🔇 • 100% KAV)",
+    "default_popup": "popup.html",
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "48": "icons/icon48.png",
+      "128": "icons/icon128.png"
+    }
+  },
+  "icons": {
+    "16": "icons/icon16.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://vi.khanacademy.org/*",
+        "https://www.khanacademy.org/*",
+        "https://*.khanacademy.org/*"
+      ],
+      "js": [
+        "src/video_bridge.js"
+      ],
+      "run_at": "document_start",
+      "world": "MAIN"
+    },
+    {
+      "matches": [
+        "https://vi.khanacademy.org/*",
+        "https://www.khanacademy.org/*",
+        "https://*.khanacademy.org/*"
+      ],
+      "css": [
+        "src/video_overlay.css"
+      ],
+      "js": [
+        "src/license_guard.js",
+        "src/video_curriculum.js",
+        "src/video_controller.js"
+      ],
+      "run_at": "document_idle",
+      "world": "ISOLATED"
+    }
+  ]
+}

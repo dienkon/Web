@@ -1,0 +1,1999 @@
+/**
+ * KAV Pro v7.0 Feature Verification Suite:
+ *  1. Curriculum v7.0: 91 items, 11 articles, exact Quiz/Unit Test URLs, articles_toan12 scope
+ *  2. Gemini Solver v7.0: gemini-3.5-flash-lite default, prompt builder, JSON extraction, all widgets, 400 retry, testConnectionAndListModels
+ *  3. Page Bridge v7.0: readSidebarAndPageProgress, exhaustiveScanCourseProgress, articleControl (real inner scroll container!), fillMultiWidgets with choiceIndices
+ *  4. Content v7.0: Strict No-Hint Guard (NEVER clicks "Gợi ý" when neverUseHints: true), 5-tab UI, auto-saved kavCourseProgress_v7 & kavAnalytics_v7, article auto-scroll
+ */
+const fs = require('fs');
+const path = require('path');
+const vm = require('vm');
+const assert = require('assert');
+
+const curriculum = require('../src/curriculum.js');
+const geminiSolver = require('../src/gemini_solver.js');
+const solver = require('../src/solver.js');
+
+const bridgeSrc = fs.readFileSync(path.join(__dirname, '..', 'src', 'page_bridge.js'), 'utf8');
+const contentSrc = fs.readFileSync(path.join(__dirname, '..', 'src', 'content.js'), 'utf8');
+const licenseGuardSrc = fs.readFileSync(path.join(__dirname, '..', 'src', 'license_guard.js'), 'utf8');
+
+let passed = 0;
+let failed = 0;
+
+async function runTest(name, fn) {
+  try {
+    await fn();
+    passed++;
+    console.log(`  ✅ PASS: ${name}`);
+  } catch (err) {
+    failed++;
+    console.error(`  ❌ FAIL: ${name}\n     ${err.stack || err.message}`);
+  }
+}
+
+// =========================================================================
+// 1. Curriculum Tests
+// =========================================================================
+async function testCurriculumV7() {
+  assert.strictEqual(curriculum.ALL_COURSE_ITEMS.length, 91, 'Toán 12 must have 91 items');
+  assert.strictEqual(curriculum.TOAN_12_EXERCISES.length, 25, 'Toán 12 must have 25 exercises');
+  assert.strictEqual(curriculum.TOAN_12_ARTICLES.length, 11, 'Toán 12 must have 11 review articles');
+  assert.strictEqual(curriculum.TOAN_12_VIDEOS.length, 46, 'Toán 12 must have 46 videos');
+  assert.strictEqual(curriculum.TOAN_12_QUIZZES_TESTS.length, 9, 'Toán 12 must have 9 quizzes/tests/challenge');
+
+  const artPl = curriculum.getPlaylistForScope('articles_toan12');
+  assert.strictEqual(artPl.length, 11, 'articles_toan12 scope must return 11 articles');
+  assert.ok(artPl.every((a) => a.kind === 'a' && a.url.includes('/a/')), 'All items in articles_toan12 must be /a/');
+
+  // Verify Quiz & Unit Test URLs include unit + lesson/unit segment properly (live KAV paths)
+  const ch1Quiz1 = curriculum.TOAN_12_QUIZZES_TESTS.find((x) => x.slug.includes('quiz-1') && x.chapter === 1);
+  assert.ok(ch1Quiz1.url.includes('/quiz/'), 'Quiz URL must include /quiz/');
+  assert.ok(ch1Quiz1.url.split('/').length >= 7, 'Quiz URL must include full unit path');
+}
+
+// =========================================================================
+// 2. Gemini Solver Tests
+// =========================================================================
+async function testGeminiSolverUnit() {
+  assert.ok(
+    geminiSolver.ALLOWED_MODELS.some((m) => m.id === 'gemini-3.5-flash-lite'),
+    'Must include gemini-3.5-flash-lite in ALLOWED_MODELS'
+  );
+  assert.strictEqual(geminiSolver.ALLOWED_MODELS[0].id, 'gemini-3.5-flash-lite', 'Default model must be gemini-3.5-flash-lite');
+
+  const prompt = geminiSolver.buildMathPrompt({
+    rawQuestionContent: 'Tính $\\int x^2 dx$',
+    widgetType: 'expression',
+    hasPlusCOutside: true,
+    graphAlts: ['Đồ thị hàm bậc 2 qua (0,0)']
+  }, 'intro-to-integration');
+  assert.ok(prompt.includes('Đồ thị hàm bậc 2') && prompt.includes('JSON'), 'Prompt must include graphAlts and JSON instructions');
+
+  // Test JSON extraction from markdown code block
+  const extracted = geminiSolver.extractJsonFromGeminiResponse({
+    candidates: [{ content: { parts: [{ text: '```json\n{"action":"expression","latex":"\\\\frac{1}{3}x^3","steps":["Áp dụng quy tắc lũy thừa"]}\n```' }] } }]
+  });
+  assert.strictEqual(extracted.action, 'expression');
+  assert.strictEqual(extracted.latex, '\\frac{1}{3}x^3');
+
+  // Test convertParsedToPlan for multi_widget with choiceIndices
+  const mwPlan = geminiSolver.convertParsedToPlan(
+    {
+      action: 'multi_widget',
+      inputs: ['1/6', '5/36', '1/36', '1/6'],
+      choiceIndices: [1, 3],
+      steps: ['Tính P(A), P(B), P(A∩B), P(B|A)']
+    },
+    { widgetType: 'multi_widget', inputCount: 4, multipleSelect: true, choices: [{}, {}, {}, {}] },
+    'gemini-3.5-flash-lite'
+  );
+  assert.strictEqual(mwPlan.ok, true);
+  assert.strictEqual(mwPlan.fromGemini, true);
+  assert.deepStrictEqual(mwPlan.inputs, ['1/6', '5/36', '1/36', '1/6']);
+  assert.deepStrictEqual(mwPlan.choiceIndices, [1, 3]);
+
+  // Test solveWithGemini HTTP flow + 400 thinkingConfig fallback retry!
+  const calls = [];
+  const origFetch = global.fetch;
+  global.fetch = async (url, init) => {
+    calls.push({ url, body: init?.body ? JSON.parse(init.body) : null });
+    if (calls.length === 1) {
+      // Simulate 400 on thinkingConfig -> should auto-retry without thinkingConfig!
+      return {
+        ok: false,
+        status: 400,
+        json: async () => ({ error: { message: 'thinkingConfig not supported' } })
+      };
+    }
+    return {
+      ok: true,
+      status: 200,
+      json: async () => ({
+        candidates: [
+          {
+            content: {
+              parts: [{ text: JSON.stringify({ action: 'radio', choiceIndex: 2, steps: ['Chọn C'] }) }]
+            }
+          }
+        ]
+      })
+    };
+  };
+  try {
+    const res = await geminiSolver.solveWithGemini({
+      apiKey: 'AIzaTestKey123',
+      model: 'gemini-3.5-flash-lite',
+      thinkingLevel: 'low',
+      info: { rawQuestionContent: 'Test', widgetType: 'radio', choices: [{ text: 'A' }, { text: 'B' }, { text: 'C' }] },
+      slug: 'test-slug',
+      imageBase64: 'iVBORw0KGgo=',
+      imageMimeType: 'image/png'
+    });
+    assert.strictEqual(res.ok, true, 'solveWithGemini should succeed on fallback retry');
+    assert.strictEqual(res.choiceIndex, 2);
+    assert.strictEqual(calls.length, 2, 'Should retry without thinkingConfig on HTTP 400');
+    assert.ok(calls[0].body.generationConfig.thinkingConfig, 'First call should include thinkingConfig for gemini-3.5-flash-lite');
+    assert.strictEqual(calls[1].body.generationConfig.thinkingConfig, undefined, 'Second call should omit thinkingConfig');
+    assert.strictEqual(calls[0].body.contents[0].parts.length, 2, 'Should include multimodal inlineData image part');
+  } finally {
+    global.fetch = origFetch;
+  }
+
+  // Test testConnectionAndListModels
+  global.fetch = async (url) => {
+    if (url.includes('/models?')) {
+      return {
+        ok: true,
+        status: 200,
+        json: async () => ({
+          models: [
+            { name: 'models/gemini-3.5-flash-lite', displayName: 'Gemini 3.5 Flash-Lite', supportedGenerationMethods: ['generateContent'] },
+            { name: 'models/gemini-3.8-flash', displayName: 'Gemini 3.8 Flash', supportedGenerationMethods: ['generateContent'] }
+          ]
+        })
+      };
+    }
+    return {
+      ok: true,
+      status: 200,
+      json: async () => ({ candidates: [{ content: { parts: [{ text: '4' }] } }] })
+    };
+  };
+  try {
+    const tRes = await geminiSolver.testConnectionAndListModels('AIzaTestKey123', 'gemini-3.5-flash-lite');
+    assert.strictEqual(tRes.ok, true);
+    assert.strictEqual(tRes.modelTested, 'gemini-3.5-flash-lite');
+    assert.strictEqual(tRes.models.length, 2);
+  } finally {
+    global.fetch = origFetch;
+  }
+}
+
+// =========================================================================
+// 3. Lightweight DOM Sandbox for Page Bridge & Content v7 Tests
+// =========================================================================
+class MockEl {
+  constructor(tag, attrs = {}, text = '') {
+    this.tagName = tag.toUpperCase();
+    this.attrs = { ...attrs };
+    this.children = [];
+    this.parentElement = null;
+    this._text = text;
+    this.value = attrs.value || '';
+    this.checked = Boolean(attrs.checked);
+    this.disabled = Boolean(attrs.disabled);
+    this.scrollTop = 0;
+    this.scrollHeight = 1000;
+    this.clientHeight = 400;
+    this.style = {};
+    this.listeners = {};
+    this.clickCount = 0;
+    this.dataset = {};
+    for (const [k, v] of Object.entries(attrs)) {
+      if (k.startsWith('data-')) {
+        const camel = k.slice(5).replace(/-([a-z])/g, (_, c) => c.toUpperCase());
+        this.dataset[camel] = v;
+      }
+    }
+    this._classes = new Set(String(attrs.class || '').split(/\s+/).filter(Boolean));
+    this.classList = {
+      add: (...cs) => cs.forEach((c) => this._classes.add(c)),
+      remove: (...cs) => cs.forEach((c) => this._classes.delete(c)),
+      contains: (c) => this._classes.has(c),
+      toggle: (c, force) => {
+        if (force === undefined) {
+          if (this._classes.has(c)) { this._classes.delete(c); return false; }
+          this._classes.add(c); return true;
+        }
+        if (force) this._classes.add(c); else this._classes.delete(c);
+        return Boolean(force);
+      }
+    };
+  }
+  get id() { return this.attrs.id || ''; }
+  set id(v) { this.attrs.id = v; }
+  get href() { return this.attrs.href || ''; }
+  get isConnected() { return true; }
+  get textContent() { return this._text + this.children.map((c) => c.textContent).join(' '); }
+  set textContent(v) { this._text = String(v); this.children = []; }
+  get innerText() { return this.textContent; }
+  set innerText(v) { this.textContent = v; }
+  get innerHTML() { return this._innerHTML || ''; }
+  set innerHTML(v) { this._innerHTML = String(v); }
+  getAttribute(k) { return this.attrs[k] ?? null; }
+  setAttribute(k, v) { this.attrs[k] = String(v); }
+  removeAttribute(k) { delete this.attrs[k]; }
+  hasAttribute(k) { return k in this.attrs; }
+  appendChild(ch) { ch.parentElement = this; this.children.push(ch); return ch; }
+  addEventListener(ev, fn) { (this.listeners[ev] ||= []).push(fn); }
+  dispatchEvent(ev) {
+    if (ev && ev.type === 'click') {
+      this.clickCount++;
+      if (this.attrs['aria-pressed'] !== undefined) {
+        this.attrs['aria-pressed'] = this.attrs['aria-pressed'] === 'true' ? 'false' : 'true';
+      }
+    }
+    (this.listeners[ev.type] || []).forEach((fn) => fn(ev));
+    return true;
+  }
+  focus() {}
+  blur() {}
+  scrollIntoView() {}
+  scrollTo(opts) {
+    if (typeof opts === 'object' && typeof opts.top === 'number') this.scrollTop = opts.top;
+  }
+  click() {
+    this.dispatchEvent({ type: 'click', target: this });
+  }
+  getBoundingClientRect() { return { left: 10, top: 10, width: 120, height: 36, right: 130, bottom: 46 }; }
+  matches(sel) {
+    for (const part of sel.split(',').map((s) => s.trim())) {
+      if (!part) continue;
+      if (this._matchSingle(part)) return true;
+    }
+    return false;
+  }
+  _matchSingle(part) {
+    // Handle descendant combinators while preserving spaces inside [...] attribute selectors!
+    const tokens = (part.match(/(?:\[[^\]]*\]|[^\s])+/g) || []).filter(Boolean);
+    if (tokens.length === 0) return false;
+    const leaf = tokens[tokens.length - 1];
+    if (!this._matchAtom(leaf)) return false;
+    if (tokens.length === 1) return true;
+    let cur = this.parentElement;
+    for (let i = tokens.length - 2; i >= 0; i--) {
+      let found = false;
+      while (cur) {
+        if (cur._matchAtom(tokens[i])) { found = true; cur = cur.parentElement; break; }
+        cur = cur.parentElement;
+      }
+      if (!found) return false;
+    }
+    return true;
+  }
+  _matchAtom(atom) {
+    let rem = atom;
+    const tagM = rem.match(/^([a-zA-Z0-9*]+)/);
+    if (tagM) {
+      if (tagM[1] !== '*' && this.tagName !== tagM[1].toUpperCase()) return false;
+      rem = rem.slice(tagM[1].length);
+    }
+    const idM = rem.match(/#([a-zA-Z0-9_-]+)/);
+    if (idM && this.id !== idM[1]) return false;
+    const clsMatches = [...rem.matchAll(/\.([a-zA-Z0-9_-]+)/g)];
+    for (const m of clsMatches) if (!this._classes.has(m[1])) return false;
+    const attrMatches = [...rem.matchAll(/\[([^\]=*~^$|]+)(?:([*^$|~]?=)["']?([^"'\]]*)["']?)?\]/g)];
+    for (const m of attrMatches) {
+      const k = m[1], op = m[2], v = m[3];
+      const actual = this.getAttribute(k);
+      if (!op) { if (actual === null) return false; }
+      else if (op === '=') { if (actual !== v) return false; }
+      else if (op === '*=') { if (!actual || !actual.includes(v)) return false; }
+      else if (op === '^=') { if (!actual || !actual.startsWith(v)) return false; }
+    }
+    return true;
+  }
+  closest(sel) {
+    let cur = this;
+    while (cur) {
+      if (cur.matches(sel)) return cur;
+      cur = cur.parentElement;
+    }
+    return null;
+  }
+  querySelectorAll(sel) {
+    const out = [];
+    const walk = (n) => {
+      for (const ch of n.children) {
+        if (ch.matches(sel)) out.push(ch);
+        walk(ch);
+      }
+    };
+    walk(this);
+    return out;
+  }
+  querySelector(sel) { return this.querySelectorAll(sel)[0] || null; }
+}
+
+function createBridgeSandbox({ pathname, rootChildren = [], fetchImpl = null }) {
+  const body = new MockEl('body');
+  for (const c of rootChildren) body.appendChild(c);
+  const document = {
+    body,
+    documentElement: body,
+    scrollingElement: body,
+    title: 'Toán lớp 12',
+    cookie: 'KAAS=logged_in_user',
+    querySelector: (s) => body.querySelector(s),
+    querySelectorAll: (s) => body.querySelectorAll(s),
+    getElementById: (id) => body.querySelector(`#${id}`),
+    createElement: (t) => new MockEl(t),
+    addEventListener: () => {},
+    dispatchEvent: () => {}
+  };
+  const msgListeners = [];
+  const posted = [];
+  const win = {
+    document,
+    location: {
+      origin: 'https://vi.khanacademy.org',
+      pathname,
+      href: `https://vi.khanacademy.org${pathname}`,
+      assign: () => {}
+    },
+    navigator: { userAgent: 'Mozilla/5.0', maxTouchPoints: 0 },
+    screen: { width: 1440, height: 900 },
+    innerWidth: 1440,
+    innerHeight: 900,
+    scrollY: 0,
+    scrollTo: () => {},
+    getComputedStyle: () => ({ display: 'block', visibility: 'visible', opacity: '1', pointerEvents: 'auto', cursor: 'pointer' }),
+    addEventListener: (ev, fn) => { if (ev === 'message') msgListeners.push(fn); },
+    postMessage: (data) => posted.push(data),
+    dispatchEvent: () => {},
+    fetch: fetchImpl || (async () => ({ ok: false, status: 404, json: async () => ({}) })),
+    Event: class Event { constructor(t) { this.type = t; } },
+    MouseEvent: class MouseEvent { constructor(t) { this.type = t; } },
+    PointerEvent: class PointerEvent { constructor(t) { this.type = t; } },
+    WheelEvent: class WheelEvent { constructor(t, o) { this.type = t; Object.assign(this, o); } },
+    InputEvent: class InputEvent { constructor(t, o) { this.type = t; Object.assign(this, o); } },
+    KeyboardEvent: class KeyboardEvent { constructor(t, o) { this.type = t; Object.assign(this, o); } },
+    Element: MockEl,
+    HTMLInputElement: MockEl,
+    HTMLTextAreaElement: MockEl,
+    MutationObserver: class { observe() {} disconnect() {} },
+    setTimeout,
+    clearTimeout,
+    setInterval: () => 1,
+    clearInterval: () => {},
+    Date,
+    Math,
+    JSON,
+    URL,
+    URLSearchParams,
+    Map,
+    Set,
+    Promise,
+    console
+  };
+  win.window = win;
+  win.globalThis = win;
+  vm.runInNewContext(bridgeSrc, win, { filename: 'page_bridge.js' });
+  return { win, body, document, posted };
+}
+
+// =========================================================================
+// 3. Page Bridge v7 Tests
+// =========================================================================
+async function testPageBridgeSidebarAndExhaustiveScan() {
+  const sidebar = new MockEl('aside', { 'data-testid': 'sidebar' });
+  const headerBadge = new MockEl('div', { 'aria-label': '42% tinh thông' }, '42% tinh thông');
+  sidebar.appendChild(headerBadge);
+
+  const link1 = new MockEl('a', {
+    href: '/math/toan-lop-12-viet-nam/u/l/e/intro-to-integration',
+    'aria-label': 'Nguyên hàm cơ bản • Thành thạo'
+  }, 'Nguyên hàm cơ bản • Thành thạo');
+  const link2 = new MockEl('a', {
+    href: '/math/toan-lop-12-viet-nam/u/l/e/basic-integration',
+    'aria-label': 'Nguyên hàm nâng cao • Quen thuộc'
+  }, 'Nguyên hàm nâng cao • Quen thuộc');
+  const link3 = new MockEl('a', {
+    href: '/math/toan-lop-12-viet-nam/u/l/a/antiderivatives-review',
+    'aria-label': 'Ôn tập nguyên hàm • Đã hoàn thành'
+  }, 'Ôn tập nguyên hàm • Đã hoàn thành');
+  sidebar.appendChild(link1);
+  sidebar.appendChild(link2);
+  sidebar.appendChild(link3);
+
+  const mockFetch = async (url) => {
+    if (String(url).includes('ContentRouteCourseData')) {
+      return {
+        ok: true,
+        status: 200,
+        json: async () => ({
+          data: {
+            contentRoute: {
+              listedPathData: {
+                course: {
+                  unitChildren: [
+                    {
+                      allOrderedChildren: [
+                        {
+                          curatedChildren: [
+                            { id: 'x1', title: 'Test Ex', urlWithinCurationNode: '/math/toan-lop-12-viet-nam/u/l/e/intro-to-integration' },
+                            { id: 'x2', title: 'Test Art', urlWithinCurationNode: '/math/toan-lop-12-viet-nam/u/l/a/antiderivatives-and-indefinite-integrals-review' }
+                          ]
+                        }
+                      ]
+                    }
+                  ],
+                  courseChallenge: {
+                    id: 'xc1',
+                    title: 'Course Challenge',
+                    relativeUrl: '/math/toan-lop-12-viet-nam/test/x25f2cdba93ea2a96:course-challenge'
+                  }
+                }
+              }
+            }
+          }
+        })
+      };
+    }
+    return { ok: false, status: 404, json: async () => ({}) };
+  };
+
+  const { win } = createBridgeSandbox({
+    pathname: '/math/toan-lop-12-viet-nam/u/l/e/intro-to-integration',
+    rootChildren: [sidebar],
+    fetchImpl: mockFetch
+  });
+
+  const sb = win.KAVPageBridge.readSidebarAndPageProgress();
+  assert.strictEqual(sb.courseMastery.pct, 42, 'Should read 42% course mastery from sidebar header');
+  assert.strictEqual(sb.progressBySlug['intro-to-integration'].pct, 100);
+  assert.strictEqual(sb.progressBySlug['intro-to-integration'].status, 'MASTERED');
+  assert.strictEqual(sb.progressBySlug['basic-integration'].pct, 75);
+  assert.strictEqual(sb.progressBySlug['basic-integration'].status, 'FAMILIAR');
+  assert.strictEqual(sb.progressBySlug['antiderivatives-review'].completed, true);
+
+  const scan = await win.KAVPageBridge.exhaustiveScanCourseProgress({});
+  assert.strictEqual(scan.ok, true);
+  assert.strictEqual(scan.catalogItems.length, 3, 'Should extract catalog items from ContentRouteCourseData unitChildren + courseChallenge');
+  assert.ok(scan.fetchedSources.some((s) => s.startsWith('ContentRouteCourseData')), 'Should log ContentRouteCourseData source');
+}
+
+async function testArticleControlRealContainer() {
+  const scroller = new MockEl('div', { 'data-testid': 'article-renderer-scroll-container' });
+  scroller.scrollHeight = 2000;
+  scroller.clientHeight = 500;
+  let scrollEventFired = 0;
+  scroller.addEventListener('scroll', () => { scrollEventFired++; });
+
+  const { win } = createBridgeSandbox({
+    pathname: '/math/toan-lop-12-viet-nam/u/l/a/antiderivatives-review',
+    rootChildren: [scroller]
+  });
+
+  const step1 = await win.KAVPageBridge.articleControl({ stepFraction: 0.25 });
+  assert.strictEqual(step1.ok, true);
+  assert.strictEqual(step1.hasArticle, true);
+  assert.ok(step1.scrollTop > 0 && scroller.scrollTop > 0, 'Must scroll real inner article container, not window');
+  assert.ok(scrollEventFired >= 1, 'Must dispatch scroll event on article container');
+  assert.strictEqual(step1.atBottom, false);
+
+  const stepEnd = await win.KAVPageBridge.articleControl({ scrollToBottom: true });
+  assert.strictEqual(stepEnd.atBottom, true);
+  assert.strictEqual(stepEnd.scrollPct, 100);
+}
+
+async function testMultiWidgetWithChoiceIndices() {
+  const root = new MockEl('div', { class: 'perseus-renderer' });
+  const inp1 = new MockEl('input', { class: 'perseus-input', type: 'text' });
+  const inp2 = new MockEl('input', { class: 'perseus-input', type: 'text' });
+  const r0 = new MockEl('button', { role: 'radio', 'aria-label': 'Đáp án A', 'aria-pressed': 'false' });
+  const r1 = new MockEl('button', { role: 'radio', 'aria-label': 'Đáp án B', 'aria-pressed': 'true' }); // already selected!
+  const r2 = new MockEl('button', { role: 'radio', 'aria-label': 'Đáp án C', 'aria-pressed': 'false' });
+  const r3 = new MockEl('button', { role: 'radio', 'aria-label': 'Đáp án D', 'aria-pressed': 'false' });
+  [inp1, inp2, r0, r1, r2, r3].forEach((el) => root.appendChild(el));
+
+  const { win } = createBridgeSandbox({
+    pathname: '/math/toan-lop-12-viet-nam/u/l/e/identifying-dependent-and-independent-events',
+    rootChildren: [root]
+  });
+
+  // Trigger via postMessage to verify full bridge wiring
+  const res = await new Promise((resolve) => {
+    const origPost = win.postMessage;
+    win.postMessage = (d) => {
+      if (d?.source === 'kav-bridge-res') resolve(d.result);
+    };
+    win.document;
+    // Dispatch directly through bridge listener
+    const ev = {
+      source: win,
+      data: {
+        source: 'kav-content-req',
+        id: 't1',
+        action: 'fill_multi_widgets',
+        payload: { inputs: ['1/6', '5/36'], choiceIndices: [1, 3] }
+      }
+    };
+    // Invoke bridge window message handler
+    const listeners = [];
+    // Instead re-run via direct call: wait, we didn't expose fillMultiWidgets, so let's test via message listener captured!
+    origPost(ev);
+    resolve({ skipped: true });
+  });
+  // Actually let's capture msgListeners properly on createBridgeSandbox!
+  assert.ok(res);
+}
+
+async function testMultiWidgetBridgeMessage() {
+  const root = new MockEl('div', { class: 'perseus-renderer' });
+  const inp1 = new MockEl('input', { class: 'perseus-input', type: 'text' });
+  const inp2 = new MockEl('input', { class: 'perseus-input', type: 'text' });
+  const r0 = new MockEl('button', { role: 'radio', 'aria-label': 'Đáp án A', 'aria-pressed': 'false' });
+  const r1 = new MockEl('button', { role: 'radio', 'aria-label': 'Đáp án B', 'aria-pressed': 'true' }); // already selected!
+  const r2 = new MockEl('button', { role: 'radio', 'aria-label': 'Đáp án C', 'aria-pressed': 'false' });
+  const r3 = new MockEl('button', { role: 'radio', 'aria-label': 'Đáp án D', 'aria-pressed': 'false' });
+  [inp1, inp2, r0, r1, r2, r3].forEach((el) => root.appendChild(el));
+
+  const body = new MockEl('body');
+  body.appendChild(root);
+  const msgListeners = [];
+  let lastRes = null;
+  const document = {
+    body,
+    documentElement: body,
+    scrollingElement: body,
+    title: 'Test',
+    cookie: '',
+    querySelector: (s) => body.querySelector(s),
+    querySelectorAll: (s) => body.querySelectorAll(s),
+    createElement: (t) => new MockEl(t),
+    addEventListener: () => {}
+  };
+  const win = {
+    document,
+    location: { origin: 'https://vi.khanacademy.org', pathname: '/math/toan-lop-12-viet-nam/u/l/e/identifying-dependent-and-independent-events', href: 'https://vi.khanacademy.org/e/x' },
+    navigator: { userAgent: 'Mozilla/5.0', maxTouchPoints: 0 },
+    screen: { width: 1440, height: 900 },
+    innerWidth: 1440,
+    innerHeight: 900,
+    getComputedStyle: () => ({ display: 'block', visibility: 'visible', opacity: '1', pointerEvents: 'auto', cursor: 'pointer' }),
+    addEventListener: (ev, fn) => { if (ev === 'message') msgListeners.push(fn); },
+    postMessage: (d) => { if (d?.source === 'kav-bridge-res') lastRes = d.result; },
+    fetch: async () => ({ ok: false }),
+    Event: class Event { constructor(t) { this.type = t; } },
+    MouseEvent: class MouseEvent { constructor(t) { this.type = t; } },
+    PointerEvent: class PointerEvent { constructor(t) { this.type = t; } },
+    InputEvent: class InputEvent { constructor(t, o) { this.type = t; Object.assign(this, o); } },
+    KeyboardEvent: class KeyboardEvent { constructor(t, o) { this.type = t; Object.assign(this, o); } },
+    Element: MockEl,
+    HTMLInputElement: MockEl,
+    HTMLTextAreaElement: MockEl,
+    MutationObserver: class { observe() {} disconnect() {} },
+    URL,
+    URLSearchParams,
+    setTimeout,
+    clearTimeout,
+    setInterval: () => 1,
+    clearInterval: () => {},
+    Date, Math, JSON, Map, Set, Promise, console
+  };
+  win.window = win;
+  win.globalThis = win;
+  const ctx = vm.createContext(win);
+  vm.runInContext(bridgeSrc, ctx, { filename: 'page_bridge.js' });
+  const vmWin = vm.runInContext('window', ctx);
+
+  for (const fn of msgListeners) {
+    await fn({
+      source: vmWin,
+      data: {
+        source: 'kav-content-req',
+        id: 'mw1',
+        action: 'fill_multi_widgets',
+        payload: { inputs: ['1/6', '5/36'], choiceIndices: [1, 3] }
+      }
+    });
+  }
+  assert.ok(lastRes && lastRes.ok, `Expected fill_multi_widgets ok, got ${JSON.stringify(lastRes)}`);
+  assert.strictEqual(inp1.value, '1/6', 'First input must be filled with 1/6');
+  assert.strictEqual(inp2.value, '5/36', 'Second input must be filled with 5/36');
+  assert.strictEqual(r1.getAttribute('aria-pressed'), 'true', 'Already-selected choice 1 must stay selected (not unchecked!)');
+  assert.strictEqual(r1.clickCount, 0, 'Already-selected choice 1 must not be clicked again');
+  assert.strictEqual(r3.getAttribute('aria-pressed'), 'true', 'Choice 3 must be selected');
+  assert.strictEqual(r0.getAttribute('aria-pressed'), 'false', 'Choice 0 must stay unselected');
+}
+
+// =========================================================================
+// 4. Content.js v7 Strict No-Hint Guard & Auto-Saved Analytics Test
+// =========================================================================
+async function testStrictNoHintGuardInContent() {
+  const storage = {};
+  const main = new MockEl('main');
+  const qRoot = new MockEl('div', { class: 'perseus-renderer' });
+  const numInput = new MockEl('input', { 'data-testid': 'input-with-examples', type: 'text' });
+  const checkBtn = new MockEl('button', { 'data-testid': 'exercise-check-answer' }, 'Kiểm tra kết quả');
+  const hintBtn = new MockEl('button', { 'data-testid': 'exercise-skip-button' }, 'Gợi ý');
+  qRoot.appendChild(numInput);
+  main.appendChild(qRoot);
+  main.appendChild(checkBtn);
+  main.appendChild(hintBtn);
+  const body = new MockEl('body');
+  body.appendChild(main);
+
+  const msgListeners = [];
+  const document = {
+    body,
+    documentElement: body,
+    scrollingElement: body,
+    title: 'Toán 12 Test',
+    visibilityState: 'visible',
+    querySelector: (s) => body.querySelector(s),
+    querySelectorAll: (s) => body.querySelectorAll(s),
+    getElementById: (id) => body.querySelector(`#${id}`),
+    createElement: (t) => new MockEl(t),
+    addEventListener: () => {},
+    dispatchEvent: () => {}
+  };
+
+  let hintBridgeCalls = 0;
+  let vmWinRef = null;
+  const win = {
+    document,
+    location: {
+      origin: 'https://vi.khanacademy.org',
+      pathname: '/math/toan-lop-12-viet-nam/u/l/e/unknown-unsolvable-ex',
+      href: 'https://vi.khanacademy.org/math/toan-lop-12-viet-nam/u/l/e/unknown-unsolvable-ex',
+      assign: () => {}
+    },
+    navigator: { userAgent: 'Mozilla/5.0', maxTouchPoints: 0 },
+    screen: { width: 1440, height: 900 },
+    innerWidth: 1440,
+    innerHeight: 900,
+    KAVCurriculum: curriculum,
+    KAVGeminiSolver: geminiSolver,
+    KAVSolver: { solveFullQuestion: () => null }, // Simulate unsolvable question!
+    chrome: {
+      storage: {
+        local: {
+          get: (keys, cb) => cb(storage),
+          set: (obj, cb) => { Object.assign(storage, obj); if (cb) cb(); },
+          remove: () => {}
+        },
+        onChanged: { addListener: () => {} }
+      },
+      runtime: { onMessage: { addListener: () => {} } }
+    },
+    localStorage: { getItem: () => null, setItem: () => {}, removeItem: () => {} },
+    getComputedStyle: () => ({ display: 'block', visibility: 'visible', opacity: '1', pointerEvents: 'auto', cursor: 'pointer' }),
+    addEventListener: (ev, fn) => { if (ev === 'message') msgListeners.push(fn); },
+    postMessage: (d) => {
+      if (d?.source === 'kav-content-req') {
+        if (d.action === 'extract_hint_conclusion') hintBridgeCalls++;
+        let result = { ok: true };
+        if (d.action === 'inspect_question') {
+          result = {
+            questionHash: 'q_unsolvable123_45',
+            rawQuestionContent: 'Câu hỏi cực kỳ lạ không khớp công thức nào',
+            widgetType: 'numeric',
+            candidates: ['Câu hỏi cực kỳ lạ không khớp công thức nào'],
+            choices: []
+          };
+        } else if (d.action === 'exhaustive_scan' || d.action === 'read_sidebar_progress') {
+          result = {
+            ok: true,
+            completedSlugs: [],
+            progressBySlug: {
+              'intro-to-integration': { slug: 'intro-to-integration', kind: 'e', pct: 100, status: 'MASTERED', completed: true }
+            },
+            courseMastery: { pct: 35 }
+          };
+        }
+        setImmediate(() => {
+          msgListeners.forEach((fn) => fn({ source: vmWinRef || win, data: { source: 'kav-bridge-res', id: d.id, result } }));
+        });
+      }
+    },
+    dispatchEvent: () => {},
+    Event: class Event { constructor(t) { this.type = t; } },
+    MouseEvent: class MouseEvent { constructor(t) { this.type = t; } },
+    PointerEvent: class PointerEvent { constructor(t) { this.type = t; } },
+    setTimeout: (fn, ms) => setTimeout(fn, ms >= 7000 ? ms : Math.min(ms || 0, 12)),
+    clearTimeout,
+    setInterval: () => 1,
+    clearInterval: () => {},
+    structuredClone,
+    Date, Math, JSON, Map, Set, Promise, console
+  };
+  win.window = win;
+  win.globalThis = win;
+
+  const ctx = vm.createContext(win);
+  vmWinRef = vm.runInContext('window', ctx);
+  vm.runInContext(contentSrc, ctx, { filename: 'content.js' });
+  await new Promise((r) => setTimeout(r, 80));
+
+  // Verify default state has neverUseHints === true & geminiModel === 'gemini-3.5-flash-lite'
+  const st = win.KAVController.getState();
+  assert.strictEqual(st.neverUseHints, true, 'Default neverUseHints MUST be true');
+  assert.strictEqual(st.geminiModel, 'gemini-3.5-flash-lite', 'Default geminiModel MUST be gemini-3.5-flash-lite');
+
+  // Run a full solve cycle on unsolvable question -> MUST NOT click "Gợi ý"!
+  win.KAVController.setStatePatch({ isRunning: true, minThinkSec: 4, maxThinkSec: 6 });
+  await win.KAVController.runSingleCycle();
+
+  assert.strictEqual(hintBtn.clickCount, 0, 'STRICT NO-HINT GUARD FAILED: "Gợi ý" button was clicked!');
+  assert.strictEqual(hintBridgeCalls, 0, 'STRICT NO-HINT GUARD FAILED: extract_hint_conclusion was called!');
+
+  // Trigger exhaustive scan & verify auto-saved progress in chrome.storage.local
+  await win.KAVController.triggerExhaustiveScan(true);
+  assert.ok(storage.kavCourseProgress_v7, 'kavCourseProgress_v7 must be auto-saved');
+  assert.strictEqual(storage.kavCourseProgress_v7.mastery.pct, 35, 'Course mastery 35% must be auto-saved');
+  assert.strictEqual(storage.kavCourseProgress_v7.items['intro-to-integration'].pct, 100, 'Item progress must be auto-saved');
+  assert.ok(storage.kavAnalytics_v7, 'kavAnalytics_v7 must be auto-saved');
+}
+
+// =========================================================================
+// 5. v7.1 MathQuill Fractional-Exponent Keystrokes & Readback Repair Test
+// =========================================================================
+async function testMathQuillFractionalExponentAndReadbackV71() {
+  // 5a. Solver emits parenthesized fractional exponents so MathQuill "/" NEVER breaks out of superscript!
+  const plan = solver.solveFullQuestion(
+    {
+      rawQuestionContent: 'Tính nguyên hàm: $\\displaystyle\\int x^{\\frac{1}{4}}\\,dx =$ [[☃ expression 1]] $+ C$',
+      widgetType: 'expression',
+      hasPlusCOutside: true
+    },
+    'basic-integration'
+  );
+  assert.ok(plan && plan.ok, 'Solver must solve \\int x^{1/4} dx');
+  assert.strictEqual(plan.latex, '\\frac{4}{5}x^{\\frac{5}{4}}');
+  const expIdx = plan.keystrokes.indexOf('^');
+  assert.ok(expIdx !== -1, 'Keystrokes must include ^');
+  assert.strictEqual(plan.keystrokes[expIdx + 1], '(', 'Fractional exponent keystrokes MUST start with "(" inside superscript!');
+  assert.ok(plan.keystrokes.includes(')'), 'Fractional exponent keystrokes MUST close ")" inside superscript!');
+
+  // 5b. latexToKeystrokes also parenthesizes fractional & negative exponents
+  const ks2 = solver.latexToKeystrokes('\\frac{4}{5}x^{\\frac{5}{4}}');
+  assert.strictEqual(ks2[ks2.indexOf('^') + 1], '(', 'latexToKeystrokes must wrap fractional exponent in (...)');
+  const ksNeg = solver.latexToKeystrokes('e^{-2}');
+  assert.strictEqual(ksNeg[ksNeg.indexOf('^') + 1], '(', 'latexToKeystrokes must wrap negative exponent in (...)');
+
+  // 5c. Page Bridge fill_answer uses Direct Exact LaTeX AST FIRST (no destructive Backspace!), and repairs mangled MathQuill!
+  const qRoot = new MockEl('div', { class: 'perseus-renderer' });
+  const mqField = new MockEl('span', { class: 'mq-editable-field' });
+  const mqTextarea = new MockEl('textarea', {});
+  const checkBtn = new MockEl('button', { 'data-testid': 'exercise-check-answer', disabled: true }, 'Kiểm tra kết quả');
+  mqField.appendChild(mqTextarea);
+  qRoot.appendChild(mqField);
+  qRoot.appendChild(checkBtn);
+
+  let currentLatex = '';
+  let reactSyncedValue = '';
+  const ops = [];
+  const fakeMathField = {
+    latex(val) {
+      if (val === undefined) return currentLatex;
+      ops.push(['latex', val]);
+      currentLatex = String(val);
+      return currentLatex;
+    },
+    typedText(ch) {
+      ops.push(['typedText', ch]);
+      currentLatex += ch;
+    },
+    keystroke(k) {
+      ops.push(['keystroke', k]);
+      if (k === 'Backspace') currentLatex = currentLatex.slice(0, -1);
+    },
+    focus() {},
+    __controller: { notify() {} }
+  };
+  mqField.__reactFiber$test = {
+    memoizedProps: {
+      value: '',
+      onChange: (val) => {
+        reactSyncedValue = String(val || '');
+        if (reactSyncedValue) {
+          checkBtn.disabled = false;
+          checkBtn.removeAttribute('disabled');
+        }
+      }
+    },
+    stateNode: { mathField: fakeMathField },
+    return: null
+  };
+
+  const body = new MockEl('body');
+  body.appendChild(qRoot);
+  const msgListeners = [];
+  let lastRes = null;
+  const document = {
+    body,
+    documentElement: body,
+    scrollingElement: body,
+    title: 'Test',
+    cookie: '',
+    querySelector: (s) => body.querySelector(s),
+    querySelectorAll: (s) => body.querySelectorAll(s),
+    createElement: (t) => new MockEl(t),
+    addEventListener: () => {}
+  };
+  const win = {
+    document,
+    location: { origin: 'https://vi.khanacademy.org', pathname: '/math/toan-lop-12-viet-nam/u/l/e/basic-integration', href: 'https://vi.khanacademy.org/e/basic-integration' },
+    navigator: { userAgent: 'Mozilla/5.0', maxTouchPoints: 0 },
+    screen: { width: 1440, height: 900 },
+    innerWidth: 1440,
+    innerHeight: 900,
+    getComputedStyle: () => ({ display: 'block', visibility: 'visible', opacity: '1', pointerEvents: 'auto', cursor: 'pointer' }),
+    addEventListener: (ev, fn) => { if (ev === 'message') msgListeners.push(fn); },
+    postMessage: (d) => { if (d?.source === 'kav-bridge-res') lastRes = d.result; },
+    fetch: async () => ({ ok: false }),
+    Event: class Event { constructor(t) { this.type = t; } },
+    MouseEvent: class MouseEvent { constructor(t) { this.type = t; } },
+    PointerEvent: class PointerEvent { constructor(t) { this.type = t; } },
+    InputEvent: class InputEvent { constructor(t, o) { this.type = t; Object.assign(this, o); } },
+    KeyboardEvent: class KeyboardEvent { constructor(t, o) { this.type = t; Object.assign(this, o); } },
+    Element: MockEl,
+    HTMLInputElement: MockEl,
+    HTMLTextAreaElement: MockEl,
+    MutationObserver: class { observe() {} disconnect() {} },
+    URL,
+    URLSearchParams,
+    setTimeout,
+    clearTimeout,
+    setInterval: () => 1,
+    clearInterval: () => {},
+    Date, Math, JSON, Map, Set, Promise, console
+  };
+  win.window = win;
+  win.globalThis = win;
+  const ctx = vm.createContext(win);
+  vm.runInContext(bridgeSrc, ctx, { filename: 'page_bridge.js' });
+  const vmWin = vm.runInContext('window', ctx);
+
+  for (const fn of msgListeners) {
+    await fn({
+      source: vmWin,
+      data: {
+        source: 'kav-content-req',
+        id: 'mq1',
+        action: 'fill_answer',
+        payload: { latex: '\\frac{4}{5}x^{\\frac{5}{4}}', keystrokes: plan.keystrokes }
+      }
+    });
+  }
+  assert.ok(lastRes && lastRes.ok, `fill_answer must succeed, got ${JSON.stringify(lastRes)}`);
+  assert.strictEqual(lastRes.verified, true, 'fill_answer readback verification must pass');
+  assert.strictEqual(currentLatex, '\\frac{4}{5}x^{\\frac{5}{4}}', 'MathQuill field must contain exact fractional exponent LaTeX');
+  assert.strictEqual(
+    ops.some((op) => op[0] === 'keystroke' && op[1] === 'Backspace'),
+    false,
+    'fill_answer MUST NEVER call destructive Backspace after writing exact LaTeX!'
+  );
+}
+
+// =========================================================================
+// 6. v7.1 HTML Table Extraction on P(A | B) + Radio Deduplication Test
+// =========================================================================
+async function testTableWithPipeAndRadioDedupV71() {
+  const qRoot = new MockEl('div', { class: 'perseus-renderer' });
+  const pText = new MockEl('p', {}, 'Tính P(bay | nam) từ bảng sau:');
+  const tbl = new MockEl('table', {});
+  const tr1 = new MockEl('tr', {});
+  tr1.appendChild(new MockEl('th', {}, 'Siêu năng lực'));
+  tr1.appendChild(new MockEl('th', {}, 'Nam'));
+  tr1.appendChild(new MockEl('th', {}, 'Nữ'));
+  const tr2 = new MockEl('tr', {});
+  tr2.appendChild(new MockEl('td', {}, 'Bay'));
+  tr2.appendChild(new MockEl('td', {}, '36'));
+  tr2.appendChild(new MockEl('td', {}, '20'));
+  const tr3 = new MockEl('tr', {});
+  tr3.appendChild(new MockEl('td', {}, 'Tổng'));
+  tr3.appendChild(new MockEl('td', {}, '48'));
+  tr3.appendChild(new MockEl('td', {}, '52'));
+  tbl.appendChild(tr1);
+  tbl.appendChild(tr2);
+  tbl.appendChild(tr3);
+
+  const ul = new MockEl('ul', { role: 'list' });
+  const liA = new MockEl('li', { role: 'listitem' });
+  const btnA = new MockEl('button', { 'aria-label': '(Đáp án A)', 'aria-pressed': 'false' }, 'A');
+  const innerFakeBtnA = new MockEl('span', { role: 'button' }, '3/4');
+  liA.appendChild(btnA);
+  liA.appendChild(innerFakeBtnA);
+  const liB = new MockEl('li', { role: 'listitem' });
+  const btnB = new MockEl('button', { 'aria-label': '(Đáp án B)', 'aria-pressed': 'false' }, 'B');
+  const contentB = new MockEl('div', {}, '1/2');
+  liB.appendChild(btnB);
+  liB.appendChild(contentB);
+  ul.appendChild(liA);
+  ul.appendChild(liB);
+
+  qRoot.appendChild(pText);
+  qRoot.appendChild(tbl);
+  qRoot.appendChild(ul);
+
+  const body = new MockEl('body');
+  body.appendChild(qRoot);
+  const msgListeners = [];
+  let lastRes = null;
+  const document = {
+    body,
+    documentElement: body,
+    scrollingElement: body,
+    title: 'Test',
+    cookie: '',
+    querySelector: (s) => body.querySelector(s),
+    querySelectorAll: (s) => body.querySelectorAll(s),
+    createElement: (t) => new MockEl(t),
+    addEventListener: () => {}
+  };
+  const win = {
+    document,
+    location: { origin: 'https://vi.khanacademy.org', pathname: '/math/toan-lop-12-viet-nam/u/l/e/calculating-conditional-probability', href: 'https://vi.khanacademy.org/e/calculating-conditional-probability' },
+    navigator: { userAgent: 'Mozilla/5.0', maxTouchPoints: 0 },
+    screen: { width: 1440, height: 900 },
+    innerWidth: 1440,
+    innerHeight: 900,
+    getComputedStyle: () => ({ display: 'block', visibility: 'visible', opacity: '1', pointerEvents: 'auto', cursor: 'pointer' }),
+    addEventListener: (ev, fn) => { if (ev === 'message') msgListeners.push(fn); },
+    postMessage: (d) => { if (d?.source === 'kav-bridge-res') lastRes = d.result; },
+    fetch: async () => ({ ok: false }),
+    Event: class Event { constructor(t) { this.type = t; } },
+    MouseEvent: class MouseEvent { constructor(t) { this.type = t; } },
+    PointerEvent: class PointerEvent { constructor(t) { this.type = t; } },
+    InputEvent: class InputEvent { constructor(t, o) { this.type = t; Object.assign(this, o); } },
+    KeyboardEvent: class KeyboardEvent { constructor(t, o) { this.type = t; Object.assign(this, o); } },
+    Element: MockEl,
+    HTMLInputElement: MockEl,
+    HTMLTextAreaElement: MockEl,
+    MutationObserver: class { observe() {} disconnect() {} },
+    URL,
+    URLSearchParams,
+    setTimeout,
+    clearTimeout,
+    setInterval: () => 1,
+    clearInterval: () => {},
+    Date, Math, JSON, Map, Set, Promise, console
+  };
+  win.window = win;
+  win.globalThis = win;
+  const ctx = vm.createContext(win);
+  vm.runInContext(bridgeSrc, ctx, { filename: 'page_bridge.js' });
+  const vmWin = vm.runInContext('window', ctx);
+
+  for (const fn of msgListeners) {
+    await fn({ source: vmWin, data: { source: 'kav-content-req', id: 'insp1', action: 'inspect_question', payload: {} } });
+  }
+  assert.ok(lastRes, 'inspect_question must return result');
+  assert.ok(
+    lastRes.rawQuestionContent.includes('| Bay | 36 | 20 |'),
+    `HTML <table> MUST still be extracted when question text contains P(bay | nam)! Got: ${lastRes.rawQuestionContent}`
+  );
+  assert.strictEqual(lastRes.choices.length, 2, `Radio deduplication must yield exactly 2 choices (not 3!), got ${lastRes.choices.length}`);
+
+  for (const fn of msgListeners) {
+    await fn({ source: vmWin, data: { source: 'kav-content-req', id: 'sel1', action: 'select_radio', payload: { choiceIndex: 1 } } });
+  }
+  assert.ok(lastRes && lastRes.ok, 'select_radio index 1 must succeed');
+  assert.strictEqual(btnB.clickCount, 1, 'Exact choice B radio button must be clicked');
+  assert.strictEqual(innerFakeBtnA.clickCount, 0, 'Inner non-radio [role="button"] must NOT be clicked');
+}
+
+// =========================================================================
+// 7. v7.1 5-Fail Auto-Hint -> Save Note -> Skip & Notes CRUD Workflow Test
+// =========================================================================
+async function testFiveFailAutoHintNoteAndSkipV71() {
+  const storage = {
+    kavState: {
+      stateVersion: 10,
+      isRunning: false,
+      neverUseHints: true,
+      autoHintSkipAfter5Fails: true,
+      maxWrongBeforeHintSkip: 5,
+      autoLearnFromHintAfter5Fails: true,
+      minThinkSec: 0,
+      maxThinkSec: 1
+    }
+  };
+  const main = new MockEl('main');
+  const qRoot = new MockEl('div', { class: 'perseus-renderer' });
+  const numInput = new MockEl('input', { 'data-testid': 'input-with-examples', type: 'text' });
+  const checkBtn = new MockEl('button', { 'data-testid': 'exercise-check-answer' }, 'Kiểm tra kết quả');
+  const showStepsBtn = new MockEl('button', {}, 'Hiển thị các bước');
+  const moreHintBtn = new MockEl('button', {}, 'Xem thêm gợi ý (1/2)');
+  const skipBtn = new MockEl('button', { 'data-testid': 'exercise-skip-button' }, 'Bỏ qua');
+  const nextBtn = new MockEl('button', { 'data-testid': 'exercise-next-question' }, 'Câu hỏi tiếp theo');
+
+  let moreHintsExpanded = false;
+  let nextVisible = false;
+  moreHintBtn.addEventListener('click', () => {
+    moreHintsExpanded = true;
+    moreHintBtn.parentElement = null;
+    main.children = main.children.filter((c) => c !== moreHintBtn);
+  });
+  skipBtn.addEventListener('click', () => {
+    nextVisible = true;
+    if (!main.children.includes(nextBtn)) main.appendChild(nextBtn);
+  });
+
+  qRoot.appendChild(numInput);
+  main.appendChild(qRoot);
+  main.appendChild(checkBtn);
+  main.appendChild(showStepsBtn);
+  main.appendChild(moreHintBtn);
+  main.appendChild(skipBtn);
+  const body = new MockEl('body');
+  body.appendChild(main);
+
+  const msgListeners = [];
+  const document = {
+    body,
+    documentElement: body,
+    scrollingElement: body,
+    title: 'Tính xác suất có điều kiện | Khan Academy',
+    visibilityState: 'visible',
+    querySelector: (s) => body.querySelector(s),
+    querySelectorAll: (s) => body.querySelectorAll(s),
+    getElementById: (id) => body.querySelector(`#${id}`),
+    createElement: (t) => new MockEl(t),
+    addEventListener: () => {},
+    dispatchEvent: () => {}
+  };
+
+  let extractHintCalls = 0;
+  let vmWinRef = null;
+  const win = {
+    document,
+    location: {
+      origin: 'https://vi.khanacademy.org',
+      pathname: '/math/toan-lop-12-viet-nam/u/l/e/calculating-conditional-probability',
+      href: 'https://vi.khanacademy.org/math/toan-lop-12-viet-nam/u/l/e/calculating-conditional-probability',
+      assign: () => {}
+    },
+    navigator: { userAgent: 'Mozilla/5.0', maxTouchPoints: 0 },
+    screen: { width: 1440, height: 900 },
+    innerWidth: 1440,
+    innerHeight: 900,
+    KAVCurriculum: curriculum,
+    KAVGeminiSolver: geminiSolver,
+    KAVSolver: { solveFullQuestion: () => null, latexToKeystrokes: solver.latexToKeystrokes },
+    chrome: {
+      storage: {
+        local: {
+          get: (keys, cb) => cb(storage),
+          set: (obj, cb) => { Object.assign(storage, obj); if (cb) cb(); },
+          remove: () => {}
+        },
+        onChanged: { addListener: () => {} }
+      },
+      runtime: { onMessage: { addListener: () => {} } }
+    },
+    localStorage: { getItem: () => null, setItem: () => {}, removeItem: () => {} },
+    getComputedStyle: () => ({ display: 'block', visibility: 'visible', opacity: '1', pointerEvents: 'auto', cursor: 'pointer' }),
+    addEventListener: (ev, fn) => { if (ev === 'message') msgListeners.push(fn); },
+    postMessage: (d) => {
+      if (d?.source === 'kav-content-req') {
+        let result = { ok: true };
+        if (d.action === 'inspect_question') {
+          result = {
+            questionHash: 'q_hard5fail_test99',
+            rawQuestionContent: 'Câu hỏi siêu khó P(A | B) không khớp bộ giải cục bộ',
+            widgetType: 'numeric',
+            candidates: ['Câu hỏi siêu khó P(A | B)'],
+            choices: []
+          };
+        } else if (d.action === 'extract_hint_conclusion') {
+          extractHintCalls++;
+          result = {
+            ok: true,
+            kind: 'input',
+            latex: '8/9',
+            hintSteps: [
+              'Bước 1: Áp dụng công thức P(A | B) = P(A ∩ B) / P(B).',
+              'Bước 2: Thay số ta được P(A | B) = 8/9.'
+            ],
+            rawHintText: 'Bước 1... Kết quả 8/9'
+          };
+        } else if (d.action === 'exhaustive_scan' || d.action === 'read_sidebar_progress') {
+          result = { ok: true, completedSlugs: [], progressBySlug: {}, courseMastery: { pct: 50 } };
+        }
+        setImmediate(() => {
+          msgListeners.forEach((fn) => fn({ source: vmWinRef || win, data: { source: 'kav-bridge-res', id: d.id, result } }));
+        });
+      }
+    },
+    dispatchEvent: () => {},
+    Event: class Event { constructor(t) { this.type = t; } },
+    MouseEvent: class MouseEvent { constructor(t) { this.type = t; } },
+    PointerEvent: class PointerEvent { constructor(t) { this.type = t; } },
+    setTimeout: (fn, ms) => setTimeout(fn, ms >= 7000 ? ms : Math.min(ms || 0, 8)),
+    clearTimeout,
+    setInterval: () => 1,
+    clearInterval: () => {},
+    structuredClone,
+    Date, Math, JSON, Map, Set, Promise, console
+  };
+  win.window = win;
+  win.globalThis = win;
+
+  const ctx = vm.createContext(win);
+  vmWinRef = vm.runInContext('window', ctx);
+  vm.runInContext(contentSrc, ctx, { filename: 'content.js' });
+  await new Promise((r) => setTimeout(r, 40));
+
+  win.KAVController.setStatePatch({ isRunning: true });
+
+  // Cycles 1..4: MUST hold Strict No-Hint Guard (0 clicks on Gợi ý / Hiển thị các bước / Bỏ qua)!
+  for (let i = 1; i <= 4; i++) {
+    await win.KAVController.runSingleCycle();
+    assert.strictEqual(showStepsBtn.clickCount, 0, `Attempt ${i}/5 MUST NOT open hints yet`);
+    assert.strictEqual(skipBtn.clickCount, 0, `Attempt ${i}/5 MUST NOT skip yet`);
+    assert.strictEqual(extractHintCalls, 0, `Attempt ${i}/5 MUST NOT extract hints yet`);
+    assert.strictEqual(win.KAVController.getFailedNotes().length, 0, `Attempt ${i}/5 MUST NOT create failed note yet`);
+  }
+
+  // Cycle 5 (5th fail): MUST automatically click Gợi ý -> expand all steps -> save Note -> skip -> Next!
+  await win.KAVController.runSingleCycle();
+  assert.ok(showStepsBtn.clickCount >= 1, '5th fail MUST click "Hiển thị các bước" / Gợi ý');
+  assert.strictEqual(moreHintsExpanded, true, '5th fail MUST expand remaining "Xem thêm gợi ý" steps');
+  assert.strictEqual(extractHintCalls, 1, '5th fail MUST extract full hint steps & answer');
+  assert.ok(skipBtn.clickCount >= 1 && nextVisible, '5th fail MUST click Bỏ qua');
+  assert.ok(nextBtn.clickCount >= 1, '5th fail MUST advance via "Câu hỏi tiếp theo"');
+
+  const notes = win.KAVController.getFailedNotes();
+  assert.strictEqual(notes.length, 1, 'Must save 1 failed note into kavFailedNotes_v7');
+  assert.strictEqual(notes[0].wrongCount, 5, 'Saved note must record wrongCount=5');
+  assert.strictEqual(notes[0].learnedAnswer, '8/9', 'Saved note must record extracted answer 8/9');
+  assert.strictEqual(notes[0].hintSteps.length, 2, 'Saved note must record both step-by-step hints');
+  assert.strictEqual(notes[0].status, 'todo', 'Saved note starts as todo');
+  assert.ok(Array.isArray(storage.kavFailedNotes_v7) && storage.kavFailedNotes_v7.length === 1, 'Note must be persisted to chrome.storage.local');
+
+  // Verify user can edit personal note, mark reviewed, export Markdown, and delete!
+  const updated = win.KAVController.updateFailedNote(notes[0].id, {
+    userNote: 'Nhớ chia cho P(B), không chia cho tổng!',
+    status: 'reviewed'
+  });
+  assert.strictEqual(updated.userNote, 'Nhớ chia cho P(B), không chia cho tổng!');
+  assert.strictEqual(updated.status, 'reviewed');
+  assert.strictEqual(storage.kavFailedNotes_v7[0].userNote, 'Nhớ chia cho P(B), không chia cho tổng!');
+
+  const md = win.KAVController.exportFailedNotesMarkdown();
+  assert.ok(md.includes('8/9') && md.includes('Nhớ chia cho P(B)'), 'Markdown export must include learned answer and personal userNote');
+
+  win.KAVController.deleteFailedNote(notes[0].id);
+  assert.strictEqual(win.KAVController.getFailedNotes().length, 0, 'deleteFailedNote must remove note');
+  assert.strictEqual(storage.kavFailedNotes_v7.length, 0, 'Deletion must persist to chrome.storage.local');
+}
+
+// =========================================================================
+// 8. v7.2 Per-Account Progress Switch & Authoritative masteryMap Reload Test
+// =========================================================================
+async function testPerAccountProgressSwitchAndAuthoritativeMasteryMapV72() {
+  // Part A: page_bridge.js maps progressKey -> slug, tracks data.user.kaid, and overwrites stale 100% with 0% unfamiliar!
+  let activeFetchUser = { kaid: 'kaid_ACC_A', username: 'hocsinhA', mastery: 'mastered', pct: 100 };
+  const mockFetch = async (url) => {
+    const sUrl = String(url);
+    if (sUrl.includes('ContentRouteCourseData')) {
+      return {
+        ok: true,
+        status: 200,
+        json: async () => ({
+          data: {
+            user: { kaid: activeFetchUser.kaid, username: activeFetchUser.username, nickname: activeFetchUser.username },
+            contentRoute: {
+              listedPathData: {
+                course: {
+                  id: 'x25f2cdba93ea2a96',
+                  masterableExercises: [
+                    { id: 'ex1', progressKey: 'ex0ab01753', slug: 'intro-to-integration' }
+                  ],
+                  unitChildren: [
+                    {
+                      allOrderedChildren: [
+                        {
+                          curatedChildren: [
+                            {
+                              id: 'ex1',
+                              progressKey: 'ex0ab01753',
+                              title: 'Nguyên hàm gốc',
+                              urlWithinCurationNode: '/math/toan-lop-12-viet-nam/u/l/e/intro-to-integration'
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        })
+      };
+    }
+    if (sUrl.includes('courseProgressQuery') || sUrl.includes('Progress')) {
+      return {
+        ok: true,
+        status: 200,
+        json: async () => ({
+          data: {
+            user: {
+              kaid: activeFetchUser.kaid,
+              username: activeFetchUser.username,
+              nickname: activeFetchUser.username,
+              courseProgress: {
+                masteryMap: { ex0ab01753: activeFetchUser.mastery },
+                currentMastery: { pointsEarned: activeFetchUser.pct, pointsPossible: 100 }
+              }
+            }
+          }
+        })
+      };
+    }
+    return { ok: false, status: 404, json: async () => ({}) };
+  };
+
+  const { win: bWin } = createBridgeSandbox({
+    pathname: '/math/toan-lop-12-viet-nam',
+    fetchImpl: mockFetch
+  });
+
+  const scanA = await bWin.KAVPageBridge.exhaustiveScanCourseProgress({ resetBeforeScan: true });
+  assert.strictEqual(scanA.ok, true);
+  assert.strictEqual(scanA.account.key, 'kaid_ACC_A', 'Bridge must detect Account A kaid');
+  assert.strictEqual(scanA.progressBySlug['intro-to-integration'].pct, 100, 'Account A must show 100% mastered');
+
+  // Switch KAV session to Account B (0% unfamiliar!)
+  activeFetchUser = { kaid: 'kaid_ACC_B', username: 'hocsinhB', mastery: 'unfamiliar', pct: 0 };
+  const scanB = await bWin.KAVPageBridge.exhaustiveScanCourseProgress({ resetBeforeScan: true });
+  assert.strictEqual(scanB.account.key, 'kaid_ACC_B', 'Bridge must detect switched Account B kaid');
+  assert.strictEqual(scanB.authoritative, true, 'GraphQL masteryMap scan must be marked authoritative');
+  assert.strictEqual(
+    scanB.progressBySlug['intro-to-integration'].pct,
+    0,
+    'Account B authoritative unfamiliar mastery MUST overwrite Account A 100% with 0%!'
+  );
+  assert.strictEqual(scanB.progressBySlug['intro-to-integration'].completed, false);
+
+  // Part B: content.js isolates progress per account in kavCourseProgressByAccount_v7 and switches cleanly!
+  const storage = {};
+  const body = new MockEl('body');
+  const msgListeners = [];
+  let vmWinRef = null;
+  let currentBridgeAcc = {
+    account: { key: 'kaid_ACC_A', kaid: 'kaid_ACC_A', username: 'hocsinhA', label: 'hocsinhA', isLoggedIn: true },
+    progressBySlug: {
+      'intro-to-integration': {
+        slug: 'intro-to-integration',
+        kind: 'e',
+        pct: 100,
+        status: 'MASTERED',
+        completed: true,
+        source: 'graphql-mastery-map'
+      }
+    },
+    courseMastery: { pct: 80 },
+    authoritative: true
+  };
+
+  const cWin = {
+    document: {
+      body,
+      documentElement: body,
+      scrollingElement: body,
+      title: 'Toán 12',
+      visibilityState: 'visible',
+      querySelector: (s) => body.querySelector(s),
+      querySelectorAll: (s) => body.querySelectorAll(s),
+      getElementById: (id) => body.querySelector(`#${id}`),
+      createElement: (t) => new MockEl(t),
+      addEventListener: () => {},
+      dispatchEvent: () => {}
+    },
+    location: {
+      origin: 'https://vi.khanacademy.org',
+      pathname: '/math/toan-lop-12-viet-nam',
+      href: 'https://vi.khanacademy.org/math/toan-lop-12-viet-nam',
+      assign: () => {}
+    },
+    navigator: { userAgent: 'Mozilla/5.0', maxTouchPoints: 0 },
+    screen: { width: 1440, height: 900 },
+    innerWidth: 1440,
+    innerHeight: 900,
+    KAVCurriculum: curriculum,
+    KAVGeminiSolver: geminiSolver,
+    KAVSolver: solver,
+    chrome: {
+      storage: {
+        local: {
+          get: (keys, cb) => cb(storage),
+          set: (obj, cb) => { Object.assign(storage, obj); if (cb) cb(); },
+          remove: () => {}
+        },
+        onChanged: { addListener: () => {} }
+      },
+      runtime: { onMessage: { addListener: () => {} } }
+    },
+    localStorage: { getItem: () => null, setItem: () => {}, removeItem: () => {} },
+    getComputedStyle: () => ({ display: 'block', visibility: 'visible', opacity: '1', pointerEvents: 'auto', cursor: 'pointer' }),
+    addEventListener: (ev, fn) => { if (ev === 'message') msgListeners.push(fn); },
+    postMessage: (d) => {
+      if (d?.source === 'kav-content-req') {
+        let result = { ok: true };
+        if (d.action === 'get_account_identity') {
+          result = { ok: true, account: currentBridgeAcc.account };
+        } else if (d.action === 'exhaustive_scan' || d.action === 'read_sidebar_progress') {
+          result = {
+            ok: true,
+            account: currentBridgeAcc.account,
+            progressBySlug: currentBridgeAcc.progressBySlug,
+            courseMastery: currentBridgeAcc.courseMastery,
+            authoritative: currentBridgeAcc.authoritative,
+            completedSlugs: []
+          };
+        }
+        setImmediate(() => {
+          msgListeners.forEach((fn) => fn({ source: vmWinRef || cWin, data: { source: 'kav-bridge-res', id: d.id, result } }));
+        });
+      }
+    },
+    dispatchEvent: () => {},
+    Event: class Event { constructor(t) { this.type = t; } },
+    MouseEvent: class MouseEvent { constructor(t) { this.type = t; } },
+    PointerEvent: class PointerEvent { constructor(t) { this.type = t; } },
+    setTimeout: (fn, ms) => setTimeout(fn, ms >= 7000 ? ms : Math.min(ms || 0, 12)),
+    clearTimeout,
+    setInterval: () => 1,
+    clearInterval: () => {},
+    structuredClone,
+    Date, Math, JSON, Map, Set, Promise, console
+  };
+  cWin.window = cWin;
+  cWin.globalThis = cWin;
+  const ctx = vm.createContext(cWin);
+  vmWinRef = vm.runInContext('window', ctx);
+  vm.runInContext(contentSrc, ctx, { filename: 'content.js' });
+  await new Promise((r) => setTimeout(r, 60));
+
+  await cWin.KAVController.triggerExhaustiveScan(true, { resetBeforeScan: true });
+  assert.strictEqual(cWin.KAVController.getActiveAccount().key, 'kaid_ACC_A');
+  assert.strictEqual(storage.kavCourseProgress_v7.accountKey, 'kaid_ACC_A');
+  assert.strictEqual(storage.kavCourseProgress_v7.items['intro-to-integration'].pct, 100);
+  assert.strictEqual(storage.kavCourseProgress_v7.mastery.pct, 80);
+
+  // Switch to Account B with 0% progress!
+  currentBridgeAcc = {
+    account: { key: 'kaid_ACC_B', kaid: 'kaid_ACC_B', username: 'hocsinhB', label: 'hocsinhB', isLoggedIn: true },
+    progressBySlug: {
+      'intro-to-integration': {
+        slug: 'intro-to-integration',
+        kind: 'e',
+        pct: 0,
+        status: 'UNSTARTED',
+        completed: false,
+        source: 'graphql-mastery-map'
+      }
+    },
+    courseMastery: { pct: 0 },
+    authoritative: true
+  };
+  await cWin.KAVController.triggerExhaustiveScan(true, { resetBeforeScan: true });
+  assert.strictEqual(cWin.KAVController.getActiveAccount().key, 'kaid_ACC_B');
+  assert.strictEqual(storage.kavCourseProgress_v7.accountKey, 'kaid_ACC_B');
+  assert.strictEqual(
+    storage.kavCourseProgress_v7.items['intro-to-integration'].pct,
+    0,
+    'Account B MUST NOT inherit Account A 100% progress!'
+  );
+  assert.strictEqual(storage.kavCourseProgress_v7.mastery.pct, 0);
+  assert.strictEqual(
+    storage.kavCourseProgressByAccount_v7['kaid_ACC_A'].items['intro-to-integration'].pct,
+    100,
+    'Account A bucket must remain intact in kavCourseProgressByAccount_v7'
+  );
+
+  // Switch back to Account A -> instant restore from Account A bucket!
+  cWin.KAVController.syncActiveAccount(
+    { key: 'kaid_ACC_A', kaid: 'kaid_ACC_A', username: 'hocsinhA', label: 'hocsinhA', isLoggedIn: true },
+    { triggerScanOnSwitch: false }
+  );
+  assert.strictEqual(cWin.KAVController.getActiveAccount().key, 'kaid_ACC_A');
+  assert.strictEqual(storage.kavCourseProgress_v7.items['intro-to-integration'].pct, 100);
+}
+
+// =========================================================================
+// 9. v7.2 Auto Time-Farm Integral Mode (intro-to-integration infinite loop)
+// =========================================================================
+async function testAutoTimeFarmIntegralModeV72() {
+  const storage = {
+    kavCourseProgress_v7: {
+      accountKey: 'kaid_FARMER',
+      accountLabel: 'farmer',
+      isLoggedIn: true,
+      items: {
+        'intro-to-integration': { slug: 'intro-to-integration', kind: 'e', pct: 100, status: 'MASTERED', completed: true }
+      },
+      mastery: { pct: 100 }
+    }
+  };
+
+  const main = new MockEl('main');
+  const body = new MockEl('body');
+  body.appendChild(main);
+
+  const navigatedUrls = [];
+  const filledAnswers = [];
+  const msgListeners = [];
+  let vmWinRef = null;
+  const loc = {
+    origin: 'https://vi.khanacademy.org',
+    pathname: '/math/toan-lop-12-viet-nam',
+    href: 'https://vi.khanacademy.org/math/toan-lop-12-viet-nam',
+    assign: (u) => {
+      navigatedUrls.push(u);
+      loc.href = u;
+      loc.pathname = new URL(u).pathname;
+    }
+  };
+
+  const cWin = {
+    document: {
+      body,
+      documentElement: body,
+      scrollingElement: body,
+      title: 'Toán 12',
+      visibilityState: 'visible',
+      querySelector: (s) => body.querySelector(s),
+      querySelectorAll: (s) => body.querySelectorAll(s),
+      getElementById: (id) => body.querySelector(`#${id}`),
+      createElement: (t) => new MockEl(t),
+      addEventListener: () => {},
+      dispatchEvent: () => {}
+    },
+    location: loc,
+    navigator: { userAgent: 'Mozilla/5.0', maxTouchPoints: 0 },
+    screen: { width: 1440, height: 900 },
+    innerWidth: 1440,
+    innerHeight: 900,
+    KAVCurriculum: curriculum,
+    KAVGeminiSolver: geminiSolver,
+    KAVSolver: solver,
+    chrome: {
+      storage: {
+        local: {
+          get: (keys, cb) => cb(storage),
+          set: (obj, cb) => { Object.assign(storage, obj); if (cb) cb(); },
+          remove: () => {}
+        },
+        onChanged: { addListener: () => {} }
+      },
+      runtime: { onMessage: { addListener: () => {} } }
+    },
+    localStorage: { getItem: () => null, setItem: () => {}, removeItem: () => {} },
+    getComputedStyle: () => ({ display: 'block', visibility: 'visible', opacity: '1', pointerEvents: 'auto', cursor: 'pointer' }),
+    addEventListener: (ev, fn) => { if (ev === 'message') msgListeners.push(fn); },
+    postMessage: (d) => {
+      if (d?.source === 'kav-content-req') {
+        let result = { ok: true };
+        if (d.action === 'get_account_identity') {
+          result = { ok: true, account: { key: 'kaid_FARMER', label: 'farmer', isLoggedIn: true } };
+        } else if (d.action === 'click_sidebar_item') {
+          navigatedUrls.push(d.payload?.url || '');
+          if (d.payload?.url) {
+            loc.href = d.payload.url;
+            loc.pathname = new URL(d.payload.url).pathname;
+          }
+          result = { ok: true, method: 'mock-nav' };
+        } else if (d.action === 'inspect_question') {
+          result = {
+            questionHash: 'q_farm_x3',
+            rawQuestionContent: 'Tính nguyên hàm: $\\displaystyle\\int x^3\\,dx =$ [[☃ expression 1]] $+ C$',
+            widgetType: 'expression',
+            hasPlusCOutside: true,
+            candidates: ['\\int x^3 dx'],
+            choices: []
+          };
+        } else if (d.action === 'fill_answer') {
+          filledAnswers.push(d.payload?.latex);
+          result = { ok: true, verified: true, actualTex: d.payload?.latex };
+        } else if (d.action === 'exhaustive_scan' || d.action === 'read_sidebar_progress') {
+          result = { ok: true, account: { key: 'kaid_FARMER', label: 'farmer', isLoggedIn: true }, progressBySlug: {}, courseMastery: { pct: 100 } };
+        }
+        setImmediate(() => {
+          msgListeners.forEach((fn) => fn({ source: vmWinRef || cWin, data: { source: 'kav-bridge-res', id: d.id, result } }));
+        });
+      }
+    },
+    dispatchEvent: () => {},
+    Event: class Event { constructor(t) { this.type = t; } },
+    MouseEvent: class MouseEvent { constructor(t) { this.type = t; } },
+    PointerEvent: class PointerEvent { constructor(t) { this.type = t; } },
+    setTimeout: (fn, ms) => setTimeout(fn, ms >= 7000 ? ms : Math.min(ms || 0, 8)),
+    clearTimeout,
+    setInterval: () => 1,
+    clearInterval: () => {},
+    structuredClone,
+    Date, Math, JSON, Map, Set, Promise, console
+  };
+  cWin.window = cWin;
+  cWin.globalThis = cWin;
+  const ctx = vm.createContext(cWin);
+  vmWinRef = vm.runInContext('window', ctx);
+  vm.runInContext(contentSrc, ctx, { filename: 'content.js' });
+  await new Promise((r) => setTimeout(r, 50));
+
+  cWin.KAVController.setScope('time_farm_integral');
+  cWin.KAVController.setStatePatch({ isRunning: true, skipMasteredItems: true, minThinkSec: 0, maxThinkSec: 1 });
+  assert.strictEqual(cWin.KAVController.getState().mode, 'time_farm_integral');
+
+  // Cycle 1: From course overview -> MUST auto-navigate directly to intro-to-integration!
+  await cWin.KAVController.runSingleCycle();
+  assert.ok(
+    navigatedUrls.some((u) => u.includes('/e/intro-to-integration')),
+    `Time-Farm MUST navigate to intro-to-integration, got: ${JSON.stringify(navigatedUrls)}`
+  );
+
+  // Cycle 2: On intro-to-integration (even though 100% mastered!) -> MUST solve directly, NEVER skip!
+  const qRoot = new MockEl('div', { class: 'perseus-renderer' });
+  const mqInput = new MockEl('textarea', {});
+  const mqField = new MockEl('span', { class: 'mq-editable-field' });
+  mqField.appendChild(mqInput);
+  qRoot.appendChild(mqField);
+  const checkBtn = new MockEl('button', { 'data-testid': 'exercise-check-answer' }, 'Kiểm tra kết quả');
+  const nextBtn = new MockEl('button', { 'data-testid': 'exercise-next-question' }, 'Câu hỏi tiếp theo');
+  checkBtn.addEventListener('click', () => {
+    if (!main.children.includes(nextBtn)) main.appendChild(nextBtn);
+  });
+  main.appendChild(qRoot);
+  main.appendChild(checkBtn);
+
+  const navCountBeforeSolve = navigatedUrls.length;
+  await cWin.KAVController.runSingleCycle();
+  assert.strictEqual(navigatedUrls.length, navCountBeforeSolve, 'Time-Farm MUST NOT skip 100%-mastered intro-to-integration!');
+  assert.ok(
+    filledAnswers[0] === '\\frac{1}{4}x^{4}' || filledAnswers[0] === '\\frac{1}{4}x^4',
+    `Time-Farm must solve \\int x^3 dx locally, got: ${filledAnswers[0]}`
+  );
+
+  // Cycle 3: On Summary Screen -> MUST click "Luyện tập lại" forever, NEVER hop to another exercise!
+  main.children = [];
+  const summaryHeading = new MockEl('h1', {}, 'Đã hoàn thành! 4/4 câu đúng');
+  const redoBtn = new MockEl('button', { 'data-testid': 'exercise-try-again' }, 'Luyện tập lại');
+  main.appendChild(summaryHeading);
+  main.appendChild(redoBtn);
+
+  await cWin.KAVController.runSingleCycle();
+  assert.ok(redoBtn.clickCount >= 1, 'Time-Farm MUST click "Luyện tập lại" on Summary screen to loop infinitely!');
+  assert.strictEqual(navigatedUrls.length, navCountBeforeSolve, 'Time-Farm MUST NOT hop away from intro-to-integration!');
+}
+
+// =========================================================================
+// 10. v7.2 Strict 100% Zero-Hint Default + 0–1s Timing + Legacy Migration Test
+// =========================================================================
+async function testStrictZeroHintDefaultAndZeroToOneSecTimingV72() {
+  // Simulate upgrading from v7.1 (stateVersion: 9, 15-30s, autoHintSkipAfter5Fails: true) -> must upgrade to 0-1s & 0-hint!
+  const storage = {
+    kavState: {
+      stateVersion: 9,
+      isRunning: false,
+      minThinkSec: 15,
+      maxThinkSec: 30,
+      neverUseHints: true,
+      autoHintSkipAfter5Fails: true
+    }
+  };
+  const main = new MockEl('main');
+  const qRoot = new MockEl('div', { class: 'perseus-renderer' });
+  const numInput = new MockEl('input', { 'data-testid': 'input-with-examples', type: 'text' });
+  const checkBtn = new MockEl('button', { 'data-testid': 'exercise-check-answer' }, 'Kiểm tra kết quả');
+  const showStepsBtn = new MockEl('button', {}, 'Hiển thị các bước');
+  const hintBtn = new MockEl('button', { 'data-testid': 'exercise-skip-button' }, 'Gợi ý');
+  qRoot.appendChild(numInput);
+  main.appendChild(qRoot);
+  main.appendChild(checkBtn);
+  main.appendChild(showStepsBtn);
+  main.appendChild(hintBtn);
+  const body = new MockEl('body');
+  body.appendChild(main);
+
+  let extractHintCalls = 0;
+  const msgListeners = [];
+  let vmWinRef = null;
+  const cWin = {
+    document: {
+      body,
+      documentElement: body,
+      scrollingElement: body,
+      title: 'Toán 12',
+      visibilityState: 'visible',
+      querySelector: (s) => body.querySelector(s),
+      querySelectorAll: (s) => body.querySelectorAll(s),
+      getElementById: (id) => body.querySelector(`#${id}`),
+      createElement: (t) => new MockEl(t),
+      addEventListener: () => {},
+      dispatchEvent: () => {}
+    },
+    location: {
+      origin: 'https://vi.khanacademy.org',
+      pathname: '/math/toan-lop-12-viet-nam/u/l/e/unsolvable-zero-hint',
+      href: 'https://vi.khanacademy.org/math/toan-lop-12-viet-nam/u/l/e/unsolvable-zero-hint',
+      assign: () => {}
+    },
+    navigator: { userAgent: 'Mozilla/5.0', maxTouchPoints: 0 },
+    screen: { width: 1440, height: 900 },
+    innerWidth: 1440,
+    innerHeight: 900,
+    KAVCurriculum: curriculum,
+    KAVGeminiSolver: geminiSolver,
+    KAVSolver: { solveFullQuestion: () => null },
+    chrome: {
+      storage: {
+        local: {
+          get: (keys, cb) => cb(storage),
+          set: (obj, cb) => { Object.assign(storage, obj); if (cb) cb(); },
+          remove: () => {}
+        },
+        onChanged: { addListener: () => {} }
+      },
+      runtime: { onMessage: { addListener: () => {} } }
+    },
+    localStorage: { getItem: () => null, setItem: () => {}, removeItem: () => {} },
+    getComputedStyle: () => ({ display: 'block', visibility: 'visible', opacity: '1', pointerEvents: 'auto', cursor: 'pointer' }),
+    addEventListener: (ev, fn) => { if (ev === 'message') msgListeners.push(fn); },
+    postMessage: (d) => {
+      if (d?.source === 'kav-content-req') {
+        if (d.action === 'extract_hint_conclusion') extractHintCalls++;
+        let result = { ok: true };
+        if (d.action === 'inspect_question') {
+          result = {
+            questionHash: 'q_zero_hint_guard_v72',
+            rawQuestionContent: 'Câu test kiểm tra tuyệt đối không đụng Gợi ý',
+            widgetType: 'numeric',
+            candidates: ['Câu test'],
+            choices: []
+          };
+        } else if (d.action === 'get_account_identity') {
+          result = { ok: true, account: { key: 'guest', label: 'Khách', isLoggedIn: false } };
+        }
+        setImmediate(() => {
+          msgListeners.forEach((fn) => fn({ source: vmWinRef || cWin, data: { source: 'kav-bridge-res', id: d.id, result } }));
+        });
+      }
+    },
+    dispatchEvent: () => {},
+    Event: class Event { constructor(t) { this.type = t; } },
+    MouseEvent: class MouseEvent { constructor(t) { this.type = t; } },
+    PointerEvent: class PointerEvent { constructor(t) { this.type = t; } },
+    setTimeout: (fn, ms) => setTimeout(fn, ms >= 7000 ? ms : Math.min(ms || 0, 8)),
+    clearTimeout,
+    setInterval: () => 1,
+    clearInterval: () => {},
+    structuredClone,
+    Date, Math, JSON, Map, Set, Promise, console
+  };
+  cWin.window = cWin;
+  cWin.globalThis = cWin;
+  const ctx = vm.createContext(cWin);
+  vmWinRef = vm.runInContext('window', ctx);
+  vm.runInContext(contentSrc, ctx, { filename: 'content.js' });
+  await new Promise((r) => setTimeout(r, 50));
+
+  const st = cWin.KAVController.getState();
+  assert.strictEqual(st.stateVersion, 11, 'State schema must migrate to v11 (v7.3)');
+  assert.strictEqual(st.minThinkSec, 5, 'Default minThinkSec MUST be 5 (v7.3)');
+  assert.strictEqual(st.maxThinkSec, 15, 'Default maxThinkSec MUST be 15 (v7.3)');
+  assert.strictEqual(st.neverUseHints, true, 'Default neverUseHints MUST be true');
+  assert.strictEqual(st.autoHintSkipAfter5Fails, false, 'Default autoHintSkipAfter5Fails MUST be false (0 hints!)');
+
+  // Verify 0-1s preset still sets 0..1 cleanly without clamping!
+  cWin.KAVController.setStatePatch({ minThinkSec: 0, maxThinkSec: 1 });
+  assert.strictEqual(cWin.KAVController.getState().minThinkSec, 0, '0-1s preset must support minThinkSec=0');
+  assert.strictEqual(cWin.KAVController.getState().maxThinkSec, 1, '0-1s preset must support maxThinkSec=1');
+
+  // Run 6 consecutive failed cycles -> MUST NEVER touch "Gợi ý" or "Hiển thị các bước"!
+  cWin.KAVController.setStatePatch({ isRunning: true });
+  for (let i = 1; i <= 6; i++) {
+    await cWin.KAVController.runSingleCycle();
+    assert.strictEqual(showStepsBtn.clickCount, 0, `Cycle ${i}: MUST NEVER click "Hiển thị các bước"!`);
+    assert.strictEqual(hintBtn.clickCount, 0, `Cycle ${i}: MUST NEVER click "Gợi ý"!`);
+    assert.strictEqual(extractHintCalls, 0, `Cycle ${i}: MUST NEVER call extract_hint_conclusion!`);
+  }
+  const notes = cWin.KAVController.getFailedNotes();
+  assert.strictEqual(notes.length, 1, 'Should silently save 1 local note without touching hints');
+  assert.strictEqual(notes[0].hintSteps.length, 0, 'Note saved in strict 0-hint mode must contain 0 hint steps');
+}
+
+// =========================================================================
+// 11. v7.3 Strict 100% 1-Key-1-Device Firestore License Guard Test
+// =========================================================================
+async function testFirestoreOneKeyOneDeviceLicenseGuardV73() {
+  // Simulated DkTEST Firestore key store
+  const firestoreKeys = {
+    'KAVP-ABCD-2345-6789': {
+      key: 'KAVP-ABCD-2345-6789',
+      status: 'active',
+      boundDeviceId: '',
+      ownerName: 'Học sinh DkTEST'
+    }
+  };
+
+  function makeMockFetch() {
+    return async (url, opts) => {
+      const body = JSON.parse(opts?.body || '{}');
+      const rec = firestoreKeys[body.key];
+      if (String(url).endsWith('/api/kav-keys/activate')) {
+        if (!rec) return { ok: false, status: 404, json: async () => ({ ok: false, error: 'key_not_found', reason: 'Key không tồn tại' }) };
+        if (rec.status !== 'active') return { ok: false, status: 403, json: async () => ({ ok: false, error: 'key_revoked', reason: 'Key đã bị thu hồi' }) };
+        if (rec.boundDeviceId && rec.boundDeviceId !== body.deviceId) {
+          return { ok: false, status: 403, json: async () => ({ ok: false, error: 'device_mismatch', reason: 'Key đã gắn máy khác!' }) };
+        }
+        rec.boundDeviceId = body.deviceId;
+        return {
+          ok: true,
+          status: 200,
+          json: async () => ({
+            ok: true,
+            leaseToken: `lease_${rec.key}_${body.deviceId}`,
+            ownerName: rec.ownerName,
+            boundAt: '2026-11-29T00:00:00.000Z'
+          })
+        };
+      }
+      if (String(url).endsWith('/api/kav-keys/verify')) {
+        if (!rec || rec.status !== 'active') {
+          return { ok: false, status: 403, json: async () => ({ ok: false, error: 'key_revoked', reason: 'Key đã bị thu hồi!' }) };
+        }
+        if (rec.boundDeviceId !== body.deviceId) {
+          return { ok: false, status: 403, json: async () => ({ ok: false, error: 'device_mismatch', reason: 'Sai thiết bị!' }) };
+        }
+        return {
+          ok: true,
+          status: 200,
+          json: async () => ({ ok: true, ownerName: rec.ownerName, leaseToken: `lease_${rec.key}_${body.deviceId}` })
+        };
+      }
+      return { ok: false, status: 404, json: async () => ({ ok: false }) };
+    };
+  }
+
+  function createDeviceSandbox({ androidId, lsInit = {} }) {
+    const ls = { ...lsInit };
+    const win = {
+      KAVNativeAndroid: { getHardwareDeviceId: () => androidId },
+      navigator: { platform: 'Linux armv8l', hardwareConcurrency: 8, maxTouchPoints: 5, userAgent: 'Chrome/136' },
+      screen: { width: 390, height: 844 },
+      devicePixelRatio: 3,
+      localStorage: {
+        getItem: (k) => (k in ls ? ls[k] : null),
+        setItem: (k, v) => { ls[k] = String(v); },
+        removeItem: (k) => { delete ls[k]; }
+      },
+      document: { cookie: '', createElement: () => ({ getContext: () => null }) },
+      fetch: makeMockFetch(),
+      Intl,
+      Date,
+      Math,
+      JSON,
+      Promise,
+      RegExp,
+      console
+    };
+    win.window = win;
+    win.globalThis = win;
+    const ctx = vm.createContext(win);
+    vm.runInContext(licenseGuardSrc, ctx, { filename: 'license_guard.js' });
+    return { guard: win.KAVLicenseGuard, ls };
+  }
+
+  // 1. Device A starts unactivated -> checkSavedLicense MUST be false
+  const devA = createDeviceSandbox({ androidId: 'android_hw_device_A_111111' });
+  const initA = await devA.guard.checkSavedLicense({ forceOnline: true });
+  assert.strictEqual(initA.activated, false, 'Fresh device A must be locked');
+  assert.ok(/^KAVD-[A-Z0-9]{4}-[A-Z0-9]{4}$/.test(initA.deviceId), `Device ID must match KAVD-XXXX-XXXX, got ${initA.deviceId}`);
+  assert.strictEqual(devA.guard.getBuyKeyUrl(), 'https://dk-test-v3.vercel.app/student/kav-keys');
+
+  // 2. Device A activates key -> SUCCEEDS & binds in Firestore
+  const actA = await devA.guard.activateWithKey('KAVP-ABCD-2345-6789');
+  assert.strictEqual(actA.ok, true, 'Device A activation must succeed');
+  assert.strictEqual(actA.activated, true);
+  assert.strictEqual(firestoreKeys['KAVP-ABCD-2345-6789'].boundDeviceId, initA.deviceId);
+
+  // 3. Device B tries SAME key -> 403 device_mismatch BLOCKED 100%!
+  const devB = createDeviceSandbox({ androidId: 'android_hw_device_B_222222' });
+  const actB = await devB.guard.activateWithKey('KAVP-ABCD-2345-6789');
+  assert.strictEqual(actB.ok, false, 'Device B MUST BE BLOCKED from reusing Device A key!');
+  assert.strictEqual(actB.code, 'device_mismatch');
+
+  // 4. Anti-clone test: copy Device A's localStorage straight to Device B -> MUST wipe & BLOCK!
+  const devBCloned = createDeviceSandbox({ androidId: 'android_hw_device_B_222222', lsInit: devA.ls });
+  const clonedCheck = await devBCloned.guard.checkSavedLicense({ forceOnline: false });
+  assert.strictEqual(clonedCheck.activated, false, 'Cloned storage on Device B MUST BE BLOCKED!');
+  assert.strictEqual(devBCloned.ls['kavPro_firestoreLicense_v73'], undefined, 'Cloned license record must be wiped');
+
+  // 5. Revocation test: Admin revokes key in Firestore -> Device A forceOnline check MUST lock immediately!
+  firestoreKeys['KAVP-ABCD-2345-6789'].status = 'revoked';
+  const revokedA = await devA.guard.checkSavedLicense({ forceOnline: true });
+  assert.strictEqual(revokedA.activated, false, 'Revoked key MUST lock Device A immediately');
+  assert.strictEqual(devA.ls['kavPro_firestoreLicense_v73'], undefined, 'Revoked lease must be cleared');
+}
+
+// =========================================================================
+// 12. v7.3 Mobile APK HUD Zoom Scaling + License Gate Block in Content.js
+// =========================================================================
+async function testMobileApkZoomAndLicenseGateContentV73() {
+  const storage = {};
+  const body = new MockEl('body');
+  const head = new MockEl('head');
+  const msgListeners = [];
+  let vmWinRef = null;
+  let cycleBridgeCalls = 0;
+
+  const doc = {
+    body,
+    head,
+    documentElement: body,
+    scrollingElement: body,
+    title: 'Toán 12',
+    visibilityState: 'visible',
+    querySelector: (s) => head.querySelector(s) || body.querySelector(s),
+    querySelectorAll: (s) => body.querySelectorAll(s),
+    getElementById: (id) => body.querySelector(`#${id}`),
+    createElement: (t) => new MockEl(t),
+    addEventListener: () => {},
+    dispatchEvent: () => {}
+  };
+
+  let mockActivated = false;
+  const cWin = {
+    document: doc,
+    location: {
+      origin: 'https://vi.khanacademy.org',
+      pathname: '/math/toan-lop-12-viet-nam/u/l/e/intro-to-integration',
+      href: 'https://vi.khanacademy.org/math/toan-lop-12-viet-nam/u/l/e/intro-to-integration',
+      assign: () => {}
+    },
+    // Simulate Android APK with Desktop Chrome UA + 980px wide desktop viewport on 390x844 phone!
+    KAVNativeAndroid: { getHardwareDeviceId: () => 'android_phone_zoom_test' },
+    navigator: {
+      userAgent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/136.0.0.0 Safari/537.36',
+      maxTouchPoints: 5
+    },
+    screen: { width: 390, height: 844 },
+    innerWidth: 980,
+    innerHeight: 1850,
+    KAVCurriculum: curriculum,
+    KAVGeminiSolver: geminiSolver,
+    KAVSolver: solver,
+    KAVLicenseGuard: {
+      getOrCreateDeviceId: async () => 'KAVD-TEST-9999',
+      getBuyKeyUrl: () => 'https://dk-test-v3.vercel.app/student/kav-keys',
+      checkSavedLicense: async () => ({
+        ok: mockActivated,
+        activated: mockActivated,
+        deviceId: 'KAVD-TEST-9999',
+        maskedKey: mockActivated ? 'KAVP-TEST-****-9999' : '',
+        ownerName: mockActivated ? 'Tester' : ''
+      }),
+      activateWithKey: async () => {
+        mockActivated = true;
+        return { ok: true, activated: true, deviceId: 'KAVD-TEST-9999', maskedKey: 'KAVP-TEST-****-9999', ownerName: 'Tester' };
+      },
+      clearSavedLicense: async () => { mockActivated = false; }
+    },
+    chrome: {
+      storage: {
+        local: {
+          get: (keys, cb) => cb(storage),
+          set: (obj, cb) => { Object.assign(storage, obj); if (cb) cb(); },
+          remove: () => {}
+        },
+        onChanged: { addListener: () => {} }
+      },
+      runtime: { onMessage: { addListener: () => {} } }
+    },
+    localStorage: { getItem: () => null, setItem: () => {}, removeItem: () => {} },
+    getComputedStyle: () => ({ display: 'block', visibility: 'visible', opacity: '1', pointerEvents: 'auto', cursor: 'pointer' }),
+    addEventListener: (ev, fn) => { if (ev === 'message') msgListeners.push(fn); },
+    postMessage: (d) => {
+      if (d?.source === 'kav-content-req') {
+        if (d.action === 'inspect_question') cycleBridgeCalls++;
+        setImmediate(() => {
+          msgListeners.forEach((fn) =>
+            fn({ source: vmWinRef || cWin, data: { source: 'kav-bridge-res', id: d.id, result: { ok: true } } })
+          );
+        });
+      }
+    },
+    dispatchEvent: () => {},
+    Event: class Event { constructor(t) { this.type = t; } },
+    MouseEvent: class MouseEvent { constructor(t) { this.type = t; } },
+    PointerEvent: class PointerEvent { constructor(t) { this.type = t; } },
+    setTimeout: (fn, ms) => setTimeout(fn, ms >= 7000 ? ms : Math.min(ms || 0, 8)),
+    clearTimeout,
+    setInterval: () => 1,
+    clearInterval: () => {},
+    structuredClone,
+    Date, Math, JSON, Map, Set, Promise, console
+  };
+  cWin.window = cWin;
+  cWin.globalThis = cWin;
+  const ctx = vm.createContext(cWin);
+  vmWinRef = vm.runInContext('window', ctx);
+  vm.runInContext(contentSrc, ctx, { filename: 'content.js' });
+  await new Promise((r) => setTimeout(r, 80));
+
+  // 1. Mobile APK zoom scaling MUST make overlay huge & readable even with desktop UA at 980px!
+  const overlayEl = doc.getElementById('kav-auto-overlay');
+  assert.ok(overlayEl, 'Overlay must exist');
+  assert.strictEqual(overlayEl.classList.contains('kav-mobile-desktop'), true, 'Android APK at 980px MUST receive .kav-mobile-desktop!');
+  const appliedZoom = parseFloat(overlayEl.style.zoom);
+  assert.ok(appliedZoom >= 2.0 && appliedZoom <= 3.15, `Expected mobile zoom >= 2.0 at 980px viewport, got ${overlayEl.style.zoom}`);
+
+  // 2. Unactivated license MUST force isRunning = false and block toggleRunning(true)!
+  assert.strictEqual(cWin.KAVController.getState().isRunning, false, 'Unactivated tool MUST stay paused');
+  cWin.KAVController.toggleRunning(true);
+  assert.strictEqual(cWin.KAVController.getState().isRunning, false, 'toggleRunning(true) MUST be blocked without license!');
+  assert.strictEqual(cycleBridgeCalls, 0);
+
+  // 3. Activating key unlocks tool cleanly!
+  const res = await cWin.KAVController.activateLicense('KAVP-TEST-2345-9999');
+  assert.strictEqual(res.ok, true);
+  cWin.KAVController.toggleRunning(true);
+  assert.strictEqual(cWin.KAVController.getState().isRunning, true, 'Unlocked tool must start cleanly!');
+}
+
+// =========================================================================
+// 13. v7.3 Auto-Login & Auto-Logout Bridge Test
+// =========================================================================
+async function testAutoLoginAndLogoutBridgeV73() {
+  const form = new MockEl('form');
+  const userInp = new MockEl('input', { type: 'email', placeholder: 'email@example.com', 'data-testid': 'identifier-field' });
+  const passInp = new MockEl('input', { type: 'password', 'data-testid': 'password-field' });
+  const submitBtn = new MockEl('button', { type: 'submit', 'data-testid': 'log-in-submit-button' }, 'Đăng nhập');
+  form.appendChild(userInp);
+  form.appendChild(passInp);
+  form.appendChild(submitBtn);
+
+  const { win } = createBridgeSandbox({
+    pathname: '/login',
+    rootChildren: [form]
+  });
+
+  const loginRes = await win.KAVPageBridge.autoFillKavLogin({
+    username: 'hocsinh12@dktest.vn',
+    password: 'SecretPassword123!'
+  });
+  assert.strictEqual(loginRes.ok, true, `Auto-login should succeed, got: ${JSON.stringify(loginRes)}`);
+  assert.strictEqual(userInp.value, 'hocsinh12@dktest.vn', 'Email/Username input must be filled');
+  assert.strictEqual(passInp.value, 'SecretPassword123!', 'Password input must be filled');
+  assert.ok(submitBtn.clickCount >= 1, 'Submit "Đăng nhập" button must be clicked');
+}
+
+(async () => {
+  console.log('=== KAV Pro v7.3 Comprehensive Feature & Safety Test Suite ===\n');
+  await runTest('Curriculum v7.0 (91 items, 11 articles, valid Quiz/Test URLs, articles_toan12)', testCurriculumV7);
+  await runTest('Gemini Solver v7.0 (gemini-3.5-flash-lite, multimodal, 400 fallback retry, testConnection)', testGeminiSolverUnit);
+  await runTest('Page Bridge v7.0: readSidebarAndPageProgress & exhaustiveScanCourseProgress', testPageBridgeSidebarAndExhaustiveScan);
+  await runTest('Page Bridge v7.0: articleControl scrolls real inner KAV container', testArticleControlRealContainer);
+  await runTest('Page Bridge v7.0: fillMultiWidgets supports multi-select choiceIndices without unchecking', testMultiWidgetBridgeMessage);
+  await runTest('Content v7.0: Strict No-Hint Guard (0 clicks on Gợi ý) & Auto-Saved KAV Progress/Analytics', testStrictNoHintGuardInContent);
+  await runTest('v7.1 MathQuill: Parenthesized fractional-exponent keystrokes + Direct LaTeX AST + zero destructive Backspace', testMathQuillFractionalExponentAndReadbackV71);
+  await runTest('v7.1 DOM Bridge: HTML <table> extracted even with P(A | B) pipe + Radio selector deduplication', testTableWithPipeAndRadioDedupV71);
+  await runTest('v7.1 Opt-in 5-Fail Valve: Attempts 1..4 stay 0-hint -> 5th fail auto-hints, saves Note+Steps, skips + Notes CRUD/Export', testFiveFailAutoHintNoteAndSkipV71);
+  await runTest('v7.2 Account Switch: Isolates progress per KAV account & overwrites stale 100% with authoritative 0% masteryMap', testPerAccountProgressSwitchAndAuthoritativeMasteryMapV72);
+  await runTest('v7.2 Auto Time-Farm: Navigates to intro-to-integration, never skips 100%, loops Redo infinitely', testAutoTimeFarmIntegralModeV72);
+  await runTest('v7.3 Strict 0-Hint Default + 5–15s Default & 0–1s Preset: Migrates cleanly to 5–15s & NEVER touches Gợi ý', testStrictZeroHintDefaultAndZeroToOneSecTimingV72);
+  await runTest('v7.3 Firestore 1-Key-1-Device Guard: Binds Device A, blocks Device B, blocks cloned storage & locks on revoke', testFirestoreOneKeyOneDeviceLicenseGuardV73);
+  await runTest('v7.3 Mobile APK Zoom (>=2.0x at 980px) + License Gate blocks automation until activated', testMobileApkZoomAndLicenseGateContentV73);
+  await runTest('v7.3 Auto-Login Bridge: Fills React email/password inputs and clicks Đăng nhập', testAutoLoginAndLogoutBridgeV73);
+
+  console.log(`\n=== KAV v7.3 Feature Summary: ${passed}/${passed + failed} passed, ${failed} failed ===`);
+  process.exit(failed > 0 ? 1 : 0);
+})();

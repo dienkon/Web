@@ -1,0 +1,7 @@
+# Never commit generated offline key dumps or signing keystores
+KEYS_1000_RANDOM.txt
+key-manager/keys_1000.csv
+key-manager/index.html
+*.jks
+*.keystore
+*.idsig
