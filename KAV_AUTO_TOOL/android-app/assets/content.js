@@ -3451,6 +3451,10 @@
       const letter = String.fromCharCode(65 + plan.choiceIndex);
       setStatus(`☑️ Đang chọn đáp án ${letter}...`, `Chọn ${letter}`);
       fillRes = await callPageBridge('select_radio', { choiceIndex: plan.choiceIndex });
+    } else if (info?.widgetType === 'radio' && Array.isArray(info.choices) && info.choices.length >= 2) {
+      // Defense-in-depth: NEVER try to type into a non-existent textbox on a multiple-choice radio question!
+      kavPushLog('SOLVE', `🛡️ Chặn lỗi gõ chữ lên câu trắc nghiệm (${plan.latex || plan.plainNumeric || ''}) → chuyển sang chọn radio`);
+      fillRes = { ok: false, reason: 'widget_is_radio_not_input' };
     } else {
       const valToFill =
         info?.widgetType === 'numeric' && plan.plainNumeric ? plan.plainNumeric : plan.latex;

@@ -756,10 +756,11 @@
       .replace(/(\d),(\d)/g, '$1.$2')
       .replace(/\\displaystyle|\\textstyle|\\scriptstyle|\\large|\\Large|\\LARGE|\\huge|\\Huge|\\small|\\footnotesize|\\tiny|\\normalsize/g, ' ')
       .replace(/\\dfrac|\\tfrac|\\cfrac/g, '\\frac')
+      .replace(/[\u2223\u2758\uFF5C]/g, '|')
       .replace(/\\text\s*\{\s*\|\s*\}/g, '|')
       .replace(/\\(?:text|mathrm|operatorname|mathit|mathbf)\s*\{\s*(sin|cos|tan|cot|ln|log|sec|csc)\s*\}/g, '\\$1')
+      .replace(/\\(?:lvert|rvert|vert|mid)(?![a-zA-Z])/g, '|')
       .replace(/\\(?:left|right|bigl|bigr|Bigl|Bigr|biggl|biggr|Biggl|Biggr|big|Big|bigg|Bigg)\s*\|/g, '|')
-      .replace(/\\lvert|\\rvert/g, '|')
       .replace(/\\(?:left|right|bigl|bigr|Bigl|Bigr|biggl|biggr|Biggl|Biggr|big|Big|bigg|Bigg)\s*([()[\]{}.])/g, (_, ch) =>
         ch === '.' ? '' : ch
       )
@@ -2404,6 +2405,79 @@
     }
   }
 
+  function isNoneOfTheAboveChoice(ch) {
+    if (!ch) return false;
+    if (ch.isNoneOfTheAbove) return true;
+    const raw = `${ch.content || ''} ${ch.latex || ''} ${ch.text || ''}`.toLowerCase();
+    return /không có|không phải các đáp án|không phải đáp án|không đáp án nào|không phương án nào|không tồn tại|không đạt|tất cả đều sai|none of the above|no critical|no local|no absolute|no relative/.test(
+      raw
+    );
+  }
+
+  function normalizeLatexForChoiceCompare(raw) {
+    return cleanLatex(stripMarkdownMathDelimiters(raw || ''))
+      .replace(/\\left|\\right/g, '')
+      .replace(/\{\s*([a-zA-Z0-9])\s*\}/g, '$1')
+      .replace(/\s+/g, '')
+      .toLowerCase();
+  }
+
+  function matchPlanToRadioChoice(plan, choices) {
+    if (!plan || !Array.isArray(choices) || choices.length === 0) return -1;
+
+    // 1. Definite integral or explicit numeric answer -> ALWAYS match exact numeric value first!
+    if (plan.kind === 'definite' && Number.isFinite(plan.numericValue)) {
+      const nIdx = findChoiceIndexByNumber(choices, plan.numericValue, 1e-3);
+      if (nIdx !== -1) return nIdx;
+    }
+
+    // 2. Indefinite antiderivative match (handles +C, \ln|x|, radicals, algebraic rewrites)
+    if (plan.kind !== 'definite' && typeof plan.evaluate === 'function' && plan.variable) {
+      const matchingIndices = [];
+      choices.forEach((ch, idx) => {
+        if (doesChoiceMatchAntiderivative(ch.content || ch.latex || ch.text || '', plan.variable, plan.evaluate)) {
+          matchingIndices.push(idx);
+        }
+      });
+      if (matchingIndices.length > 0) {
+        const canonical = matchingIndices.find((idx) => {
+          const raw = cleanLatex(stripMarkdownMathDelimiters(choices[idx].content || choices[idx].latex || ''));
+          const unsimp = raw.match(
+            new RegExp(`${plan.variable}\\s*\\\\sqrt\\s*\\[(\\d+)\\]\\s*\\{\\s*${plan.variable}\\s*\\^\\s*\\{?(\\d+)\\}?\\s*\\}`)
+          );
+          return !(unsimp && Number(unsimp[2]) >= Number(unsimp[1]));
+        });
+        return canonical !== undefined ? canonical : matchingIndices[0];
+      }
+    }
+
+    // 3. Fallback numeric value match (for non-integral plans that return a numeric plainNumeric/latex)
+    const targetNum = Number.isFinite(plan.numericValue)
+      ? plan.numericValue
+      : evalChoiceAsNumber(plan.plainNumeric || plan.latex || '');
+    if (Number.isFinite(targetNum)) {
+      const nIdx = findChoiceIndexByNumber(choices, targetNum, 1e-3);
+      if (nIdx !== -1) return nIdx;
+    }
+
+    // 3. Normalized LaTeX string match (with or without trailing +C)
+    const targetNorm = normalizeLatexForChoiceCompare(plan.latex || plan.plainNumeric || '');
+    const targetNoC = targetNorm.replace(/\+c$/, '');
+    if (targetNoC.length >= 2) {
+      const strMatches = [];
+      choices.forEach((ch, idx) => {
+        const cn = normalizeLatexForChoiceCompare(ch.content || ch.latex || ch.text || '');
+        const cnNoC = cn.replace(/\+c$/, '');
+        if (cn && (cn === targetNorm || (cnNoC && cnNoC === targetNoC))) {
+          strMatches.push(idx);
+        }
+      });
+      if (strMatches.length === 1) return strMatches[0];
+    }
+
+    return -1;
+  }
+
   function findChoiceIndexByNumber(choices, targetVal, tol = 1e-3, customFns = {}, preferredDiffVar = null) {
     if (!Array.isArray(choices) || !Number.isFinite(targetVal)) return -1;
     const matches = [];
@@ -3118,16 +3192,15 @@
       if (Array.isArray(choices) && choices.length > 0) {
         const selected = [];
         choices.forEach((ch, idx) => {
-          const txt = (ch.content || ch.latex || '').toLowerCase();
-          if (txt.includes('không có')) return;
-          const xVal = evalChoiceAsNumber(ch.content || ch.latex || '');
+          if (isNoneOfTheAboveChoice(ch)) return;
+          const xVal = evalChoiceAsNumber(ch.content || ch.latex || ch.text || '');
           if (!Number.isFinite(xVal)) return;
           if (hasBound && (xVal <= domLo + 1e-7 || xVal >= domHi - 1e-7)) return;
           if (isCriticalPointOfFn(f, xVal)) selected.push(idx);
         });
 
         if (selected.length === 0) {
-          const noneIdx = choices.findIndex((c) => (c.content || c.latex || '').toLowerCase().includes('không có'));
+          const noneIdx = choices.findIndex((c) => isNoneOfTheAboveChoice(c));
           if (noneIdx !== -1) selected.push(noneIdx);
         }
         if (selected.length > 0) {
@@ -3206,7 +3279,7 @@
 
       if (Array.isArray(choices) && choices.length > 0) {
         if (matchingExtrema.length === 0) {
-          const noneIdx = choices.findIndex((c) => (c.content || c.latex || '').toLowerCase().includes('không'));
+          const noneIdx = choices.findIndex((c) => isNoneOfTheAboveChoice(c) || (c.content || c.latex || c.text || '').toLowerCase().includes('không'));
           if (noneIdx !== -1) {
             return {
               ok: true,
@@ -3319,7 +3392,7 @@
         }
 
         if (noGlobalExtremum && Array.isArray(choices) && choices.length > 0) {
-          const noneIdx = choices.findIndex((c) => (c.content || c.latex || '').toLowerCase().includes('không có'));
+          const noneIdx = choices.findIndex((c) => isNoneOfTheAboveChoice(c));
           if (noneIdx !== -1) {
             return {
               ok: true,
@@ -6637,10 +6710,29 @@
     const inputCount = Number(info.inputCount) || 1;
     const graphAlts = info.graphAlts || [];
 
+    const isRadioQuestion = widgetType === 'radio' && choices.length >= 2;
+    const finalizePlan = (plan) => {
+      if (!plan || !plan.ok) return null;
+      if (isRadioQuestion && plan.action === 'input') {
+        const matchedIdx = matchPlanToRadioChoice(plan, choices);
+        if (matchedIdx !== -1) {
+          return {
+            ...plan,
+            action: multipleSelect ? 'multi_radio' : 'radio',
+            choiceIndex: matchedIdx,
+            choiceIndices: [matchedIdx]
+          };
+        }
+        // HARD INVARIANT: NEVER emit action='input' on a radio multiple-choice question!
+        return null;
+      }
+      return plan;
+    };
+
     // 1. Piecewise Definite Integral (`integrating-piecewise-functions` — split cleanly at breakpoints!)
     if (rawContent.includes('\\begin{cases}') && (rawContent.includes('\\int') || rawContent.includes('\u222b'))) {
-      const pw = solvePiecewiseIntegral(rawContent, choices, widgetType);
-      if (pw && pw.ok) return pw;
+      const pw = finalizePlan(solvePiecewiseIntegral(rawContent, choices, widgetType));
+      if (pw) return pw;
     }
 
     // 2. Standard Indefinite / Definite Integral (Ch3 core)
@@ -6686,66 +6778,52 @@
       const res = solveIntegralLatex(cand, { hasPlusCOutside: info.hasPlusCOutside !== false });
       if (res.ok) {
         if (widgetType === 'radio' && choices.length > 0) {
-          if (res.kind === 'definite' && Number.isFinite(res.numericValue)) {
-            const idx = findChoiceIndexByNumber(choices, res.numericValue, 1e-3);
-            if (idx !== -1) return { ...res, action: 'radio', choiceIndex: idx };
-          } else {
-            const matchingIndices = [];
-            choices.forEach((ch, idx) => {
-              if (doesChoiceMatchAntiderivative(ch.content || ch.latex || '', res.variable, res.evaluate)) {
-                matchingIndices.push(idx);
-              }
-            });
-            if (matchingIndices.length > 0) {
-              // Prefer canonical simplified radicals over unsimplified x*\sqrt[n]{x^m} with m >= n
-              const canonical = matchingIndices.find((idx) => {
-                const raw = cleanLatex(stripMarkdownMathDelimiters(choices[idx].content || choices[idx].latex || ''));
-                const unsimp = raw.match(new RegExp(`${res.variable}\\s*\\\\sqrt\\s*\\[(\\d+)\\]\\s*\\{\\s*${res.variable}\\s*\\^\\s*\\{?(\\d+)\\}?\\s*\\}`));
-                return !(unsimp && Number(unsimp[2]) >= Number(unsimp[1]));
-              });
-              return { ...res, action: 'radio', choiceIndex: canonical !== undefined ? canonical : matchingIndices[0] };
-            }
+          const matchedIdx = matchPlanToRadioChoice(res, choices);
+          if (matchedIdx !== -1) {
+            return { ...res, action: 'radio', choiceIndex: matchedIdx };
           }
+          // Do NOT emit action='input' on a radio question — let universal derivative verifier run!
+          continue;
         }
         return { ...res, action: 'input' };
       }
     }
 
     // 3. Initial Value Problem f'(x) -> f(a) (`indefinite-integrals`)
-    const ivp = solveInitialValueProblem(rawContent, choices, widgetType);
-    if (ivp && ivp.ok) return ivp;
+    const ivp = finalizePlan(solveInitialValueProblem(rawContent, choices, widgetType));
+    if (ivp) return ivp;
 
     // 4. Adjacent Integral Properties & Graph Areas (`definite-integral-properties-2`, `understanding-the-fundamental-theorem-of-calculus`)
-    const adj = solveAdjacentIntegralProperties(rawContent, graphAlts, choices, widgetType);
-    if (adj && adj.ok) return adj;
+    const adj = finalizePlan(solveAdjacentIntegralProperties(rawContent, graphAlts, choices, widgetType));
+    if (adj) return adj;
 
     // 5. Area Between Curves & Volumes of Cross-Sections (`area-between-*`, `volumes-*`)
-    const av = solveAreaAndVolume(rawContent, choices, widgetType, slug, graphAlts);
-    if (av && av.ok) return av;
+    const av = finalizePlan(solveAreaAndVolume(rawContent, choices, widgetType, slug, graphAlts));
+    if (av) return av;
 
     // 6. Chapter 1 Derivatives, Critical Points, Extrema, Continuity & Monotonicity
-    const ch1 = solveChapter1Extrema(rawContent, choices, multipleSelect, slug, widgetType);
-    if (ch1 && ch1.ok) return ch1;
+    const ch1 = finalizePlan(solveChapter1Extrema(rawContent, choices, multipleSelect, slug, widgetType));
+    if (ch1) return ch1;
 
     // 7. Chapter 4 Probability (Compound events, 5-part & 1-part independence, urns, tables, Venn diagrams, multiplication, conditional, Bayes)
-    const ch4 = solveChapter4Probability(rawContent, choices, slug, inputCount, multipleSelect, graphAlts, info.answerForms || null);
-    if (ch4 && ch4.ok) return ch4;
+    const ch4 = finalizePlan(solveChapter4Probability(rawContent, choices, slug, inputCount, multipleSelect, graphAlts, info.answerForms || null));
+    if (ch4) return ch4;
 
     // 8. Universal Numerical Derivative Verifier for ANY Radio Indefinite Integral (u-sub, by-parts, composite trig/exp/log!)
-    const uniInt = solveUniversalRadioIndefiniteIntegral(rawContent, intCandidates, choices, widgetType);
-    if (uniInt && uniInt.ok) return uniInt;
+    const uniInt = finalizePlan(solveUniversalRadioIndefiniteIntegral(rawContent, intCandidates, choices, widgetType));
+    if (uniInt) return uniInt;
 
     // 9. Chapter 1 Asymptotes (TCĐ, TCN, TCX), Linear-Sub Antiderivatives & Dropdown Monotonicity/Extrema
-    const asym = solveChapter1AsymptotesAndDropdown(rawContent, choices, widgetType, info.dropdownOptions || []);
-    if (asym && asym.ok) return asym;
+    const asym = finalizePlan(solveChapter1AsymptotesAndDropdown(rawContent, choices, widgetType, info.dropdownOptions || []));
+    if (asym) return asym;
 
     // 10. Chapter 1 Pure Graph Alt-Text Analyzer (extreme-values-from-graphs / f'(x) graphs without formula)
-    const graphCh1 = solveChapter1FromGraphAlt(rawContent, graphAlts, choices, multipleSelect, widgetType);
-    if (graphCh1 && graphCh1.ok) return graphCh1;
+    const graphCh1 = finalizePlan(solveChapter1FromGraphAlt(rawContent, graphAlts, choices, multipleSelect, widgetType));
+    if (graphCh1) return graphCh1;
 
     // 11. Chapter 2 3D Coordinates & Vectors (Oxyz: projections, symmetry, distance, midpoint, dot product)
-    const ch2 = solveChapter2Oxyz(rawContent, choices, widgetType);
-    if (ch2 && ch2.ok) return ch2;
+    const ch2 = finalizePlan(solveChapter2Oxyz(rawContent, choices, widgetType));
+    if (ch2) return ch2;
 
     return { ok: false, reason: 'Chuyển qua cơ chế học gợi ý nâng cao / dò đáp án tự động' };
   }
@@ -9324,6 +9402,7 @@
     if (cp >= 0x1d434 && cp <= 0x1d44d) return String.fromCharCode(0x41 + (cp - 0x1d434));
     if (cp === 0x222b) return '\\int ';
     if (cp === 0x2212) return '-';
+    if (cp === 0x2223 || cp === 0x2758 || cp === 0x007c || cp === 0xff5c) return '|';
     if (cp === 0x00d7 || cp === 0x22c5 || cp === 0x00b7) return '*';
     if (cp === 0x03c0 || cp === 0x1d70b) return '\\pi ';
     if (cp === 0x221e) return '\\infty ';
@@ -9359,11 +9438,12 @@
     const tag = (node.tagName || '').toLowerCase();
 
     if (tag === 'mjx-c') {
-      const clsList = node.classList
-        ? Array.from(node.classList)
-        : String(node.className || '')
-            .split(/\s+/)
-            .filter(Boolean);
+      const clsStr = typeof node.className === 'string' ? node.className : '';
+      const clsList = clsStr
+        ? clsStr.split(/\s+/).filter(Boolean)
+        : node.classList
+          ? Array.from(node.classList)
+          : [];
       for (const cls of clsList) {
         const m = cls.match(/^mjx-c([0-9A-Fa-f]+)$/);
         if (m) {
@@ -9371,6 +9451,10 @@
         }
       }
       return node.textContent || '';
+    }
+    if (tag === 'mjx-stretchy-v') {
+      const cAttr = String(node.getAttribute?.('c') || '').toUpperCase();
+      if (cAttr === '7C' || cAttr === '2223' || cAttr === '2758' || cAttr === '23D0') return '|';
     }
     if (tag === 'mjx-utext') {
       return node.textContent || '';
@@ -9529,13 +9613,31 @@
 
   function extractChoiceFiberContent(choiceDomEl) {
     let f = getReactFiber(choiceDomEl);
-    for (let d = 0; f && d < 12; d++, f = f.return) {
+    for (let d = 0; f && d < 20; d++, f = f.return) {
       const p = f.memoizedProps;
       if (!p) continue;
+      // Stop before escaping into the parent Radio list container!
+      if (Array.isArray(p.choices)) break;
+      if (p.isNoneOfTheAbove || p.choice?.isNoneOfTheAbove) {
+        return (typeof p.content === 'string' && p.content.trim()) ||
+          (typeof p.choice?.content === 'string' && p.choice.content.trim()) ||
+          'Không phải các đáp án trên';
+      }
       if (typeof p.content === 'string' && p.content.trim()) return p.content.trim();
-      if (p.choice && typeof p.choice.content === 'string') return p.choice.content.trim();
+      if (p.choice && typeof p.choice.content === 'string' && p.choice.content.trim()) return p.choice.content.trim();
     }
     return '';
+  }
+
+  function isChoiceFiberNoneOfTheAbove(choiceDomEl) {
+    let f = getReactFiber(choiceDomEl);
+    for (let d = 0; f && d < 20; d++, f = f.return) {
+      const p = f.memoizedProps;
+      if (!p) continue;
+      if (Array.isArray(p.choices)) break;
+      if (p.isNoneOfTheAbove || p.choice?.isNoneOfTheAbove) return true;
+    }
+    return false;
   }
 
   function extractFiberCapturedEntry(seedEl, rootEl) {
@@ -9667,19 +9769,30 @@
 
   function findQuestionRadioButtons(root) {
     const tiers = [
-      'button[aria-label*="Đáp án"], button[aria-label*="Choice"]',
+      'button[aria-label*="Đáp án"], button[aria-label*="Lựa chọn"], button[aria-label*="Phương án"], button[aria-label*="Choice"]',
       'button[role="radio"], button[role="checkbox"], [role="radio"]',
-      '.perseus-radio-option button, .perseus-radio-option',
+      '.perseus-radio-option button, .perseus-widget-radio li button, .perseus-radio-option input[type="radio"], .perseus-widget-radio input[type="radio"]',
+      'fieldset button[aria-pressed], ul li button[aria-pressed]',
+      '.perseus-radio-option',
       '[data-testid*="choice-icon"]'
     ];
     for (const sel of tiers) {
-      const raw = Array.from(root.querySelectorAll(sel)).filter((el) => isVisible(el) && !isInsideHintArea(el));
+      const raw = Array.from(root.querySelectorAll(sel)).filter((el) => {
+        if (isInsideHintArea(el) || el.closest?.('#kav-auto-overlay')) return false;
+        if (isVisible(el)) return true;
+        // Support visually-hidden sr-only <input type="radio"> inside a visible <label> or <li>
+        if (el.tagName === 'INPUT' && (el.type === 'radio' || el.type === 'checkbox')) {
+          const visWrap = el.closest?.('label, li, [role="listitem"], .perseus-radio-option');
+          return Boolean(visWrap && isVisible(visWrap));
+        }
+        return false;
+      });
       if (raw.length < 2) continue;
       // Deduplicate by choice container (<li> / label) so each choice maps 1:1 with zero index shift!
       const seen = new Set();
       const deduped = [];
       for (const el of raw) {
-        const container = el.closest?.('li, [role="listitem"], label, .perseus-radio-option') || el;
+        const container = el.closest?.('li, [role="listitem"], .perseus-radio-option, label') || el;
         if (seen.has(container)) continue;
         seen.add(container);
         deduped.push(el);
@@ -9705,7 +9818,9 @@
         isVisible(el) &&
         !isInsideHintArea(el) &&
         !el.closest('.mq-textarea') &&
-        !el.closest('#kav-auto-overlay')
+        !el.closest('#kav-auto-overlay') &&
+        !el.closest('header, nav, [role="search"], form[role="search"]') &&
+        !/tìm kiếm|search/i.test((el.placeholder || '') + ' ' + (el.getAttribute('aria-label') || ''))
     );
     const numInput = mqEl ? null : textInputs[0] || null;
 
@@ -9727,9 +9842,24 @@
     const plainRootText = (root.innerText || root.textContent || '').trim();
 
     // Extract rendered choices in LIVE SHUFFLED DOM ORDER!
+    // CRITICAL: Always prefer <li> / [role="listitem"] / .perseus-radio-option FIRST so an inner
+    // [class*="choice"] icon wrapper NEVER cuts off the sibling math formula!
     const choices = radioButtons.map((btn, index) => {
-      const container = btn.closest('li, label, [class*="choice"]') || btn.parentElement || btn;
-      const fiberContent = extractChoiceFiberContent(container) || extractChoiceFiberContent(btn);
+      const container =
+        btn.closest('li, [role="listitem"], .perseus-radio-option') ||
+        btn.closest('label') ||
+        btn.closest('[class*="choice"]') ||
+        btn.parentElement ||
+        btn;
+      const mathChild = container.querySelector?.('.perseus-renderer, .paragraph, .mathjax-wrapper, mjx-container, .katex');
+      const isNone =
+        isChoiceFiberNoneOfTheAbove(container) ||
+        isChoiceFiberNoneOfTheAbove(btn) ||
+        (mathChild ? isChoiceFiberNoneOfTheAbove(mathChild) : false);
+      const fiberContent =
+        (mathChild ? extractChoiceFiberContent(mathChild) : '') ||
+        extractChoiceFiberContent(container) ||
+        extractChoiceFiberContent(btn);
       const choiceTex = extractLatexFromElement(container);
       const visText = (container.innerText || container.textContent || '')
         .replace(/^\s*\(?[A-F]\)?\s*/i, '')
@@ -9739,7 +9869,8 @@
         index,
         content: fiberContent || bestLatex,
         latex: bestLatex,
-        text: visText
+        text: visText,
+        isNoneOfTheAbove: isNone
       };
     });
 
@@ -10047,41 +10178,79 @@
 
   /**
    * Commits a value into a React 16/17/18 controlled <input> reliably on both Desktop & Android WebView
-   * by resetting React's internal _valueTracker before firing input/change/blur + React onChange!
+   * by resetting React's internal _valueTracker before firing native input/change events.
+   *
+   * CRITICAL SAFETY RULE (v7.5.1):
+   *   NEVER invoke `p.onChange({ target: el, ... })` on ancestor composite React components (d >= 1)!
+   *   WonderBlocks <TextField> / Perseus <InputWithExamples> / <NumericInput> expect a primitive STRING
+   *   or `{ currentValue: string }` in their `onChange`, NOT a DOM SyntheticEvent object — passing
+   *   `{ target: HTMLInputElement }` injects the DOM node into React state, rendering `[object Object]`
+   *   inside the input box and crashing `JSON.stringify` with a circular `HTMLInputElement -> __reactFiber -> stateNode` error!
    */
   function commitReactInputValue(el, value) {
     if (!el) return;
     const strVal = String(value);
-    const prevVal = el.value;
-    const tracker = el._valueTracker;
-    if (tracker && typeof tracker.setValue === 'function') {
-      tracker.setValue(prevVal === strVal ? '' : prevVal);
-    }
-    setNativeValue(el, strVal);
-    el.dispatchEvent(new InputEvent('input', { data: strVal, inputType: 'insertText', bubbles: true, cancelable: true }));
-    el.dispatchEvent(new Event('change', { bubbles: true, cancelable: true }));
 
-    // Direct React props onChange sync for Android IME WebViews
-    let f = getReactFiber(el);
-    for (let d = 0; f && d < 10; d++, f = f.return) {
-      const p = f.memoizedProps;
-      if (p && typeof p.onChange === 'function') {
-        try {
-          if (p.value !== undefined || d <= 2) {
-            p.onChange({
-              target: el,
-              currentTarget: el,
-              type: 'change',
-              preventDefault() {},
-              stopPropagation() {},
-              persist() {}
-            });
-          }
-        } catch (_) {}
+    const dispatchNativeCommit = () => {
+      const prevVal = el.value;
+      const tracker = el._valueTracker;
+      if (tracker && typeof tracker.setValue === 'function') {
+        tracker.setValue(prevVal === strVal ? '' : prevVal);
       }
-      if (p && typeof p.onValueChange === 'function') {
-        try { p.onValueChange(strVal); } catch (_) {}
+      setNativeValue(el, strVal);
+      el.dispatchEvent(new InputEvent('input', { data: strVal, inputType: 'insertText', bubbles: true, cancelable: true }));
+      el.dispatchEvent(new Event('change', { bubbles: true, cancelable: true }));
+    };
+
+    dispatchNativeCommit();
+
+    // Only if React's native event delegation did NOT update value or enable Check Answer (e.g. legacy Android WebView),
+    // invoke `onChange` STRICTLY on the native host `<input>` DOM node itself (`__reactProps$` / host fiber d=0)!
+    const needsHostFallback = el.value !== strVal || !isButtonEnabled(findCheckAnswerButton());
+    if (needsHostFallback) {
+      try {
+        const hostProps = getReactProps(el);
+        const hostFiber = getReactFiber(el);
+        const directHostOnChange =
+          (hostProps && typeof hostProps.onChange === 'function' && hostProps.onChange) ||
+          (hostFiber &&
+            typeof hostFiber.type === 'string' &&
+            hostFiber.type.toLowerCase() === 'input' &&
+            hostFiber.memoizedProps &&
+            typeof hostFiber.memoizedProps.onChange === 'function' &&
+            hostFiber.memoizedProps.onChange) ||
+          null;
+
+        if (directHostOnChange) {
+          setNativeValue(el, strVal);
+          directHostOnChange({
+            target: el,
+            currentTarget: el,
+            type: 'change',
+            bubbles: true,
+            preventDefault() {},
+            stopPropagation() {},
+            persist() {}
+          });
+        }
+      } catch (_) {}
+    }
+
+    // Only invoke string-safe `onValueChange(strVal)` on ancestors if still not synced (never pass DOM objects!)
+    if (el.value !== strVal || !isButtonEnabled(findCheckAnswerButton())) {
+      let f = getReactFiber(el);
+      for (let d = 0; f && d < 8; d++, f = f.return) {
+        const p = f.memoizedProps;
+        if (p && typeof p.onValueChange === 'function') {
+          try { p.onValueChange(strVal); } catch (_) {}
+          break;
+        }
       }
+    }
+
+    // Final anti-corruption guard: if anything wrote `[object ...]` or cleared the box, repair cleanly!
+    if (/\[object\s/i.test(String(el.value || '')) || el.value !== strVal) {
+      dispatchNativeCommit();
     }
   }
 
@@ -10466,7 +10635,9 @@
         isVisible(el) &&
         !isInsideHintArea(el) &&
         !el.closest('.mq-textarea') &&
-        !el.closest('#kav-auto-overlay')
+        !el.closest('#kav-auto-overlay') &&
+        !el.closest('header, nav, [role="search"], form[role="search"]') &&
+        !/tìm kiếm|search/i.test((el.placeholder || '') + ' ' + (el.getAttribute('aria-label') || ''))
     );
 
     if (numInput) {
@@ -10477,8 +10648,14 @@
         .trim();
       commitReactInputValue(numInput, cleanVal);
       await sleep(100);
+      if (/\[object\s/i.test(String(numInput.value || ''))) {
+        commitReactInputValue(numInput, cleanVal);
+        await sleep(80);
+      }
+      const actualVal = String(numInput.value || '').trim();
+      const verified = !/\[object\s/i.test(actualVal) && (!actualVal || actualVal === cleanVal);
       const enabled = isButtonEnabled(findCheckAnswerButton());
-      return { ok: enabled, method: 'numericInput', checkEnabled: enabled, actualTex: cleanVal, verified: true };
+      return { ok: enabled && verified, method: 'numericInput', checkEnabled: enabled, actualTex: actualVal || cleanVal, verified };
     }
 
     return { ok: false, reason: 'Không tìm thấy ô nhập đáp án', checkEnabled: false };
@@ -10490,7 +10667,11 @@
 
     const target = radioButtons[choiceIndex];
     if (!target) return { ok: false };
-    simulateHumanFocusAndClick(target);
+    const clickEl =
+      target.tagName === 'INPUT' && !isVisible(target)
+        ? target.closest?.('label, li, .perseus-radio-option') || target
+        : target;
+    simulateHumanFocusAndClick(clickEl);
     await sleep(120);
     return { ok: true, checkEnabled: isButtonEnabled(findCheckAnswerButton()) };
   }
@@ -10600,22 +10781,29 @@
     const root = findQuestionRoot();
     const radioButtons = findQuestionRadioButtons(root);
 
+    const resolveClickTarget = (btn) =>
+      btn.tagName === 'INPUT' && !isVisible(btn)
+        ? btn.closest?.('label, li, .perseus-radio-option') || btn
+        : btn;
+    const isBtnPressed = (btn) =>
+      btn.getAttribute('aria-pressed') === 'true' ||
+      btn.getAttribute('aria-checked') === 'true' ||
+      Boolean(btn.checked);
+
     const wantSet = new Set(choiceIndices);
     // First uncheck any pressed choice that should NOT be selected, then press desired ones
     for (let i = 0; i < radioButtons.length; i++) {
       const btn = radioButtons[i];
-      const pressed = btn.getAttribute('aria-pressed') === 'true' || btn.getAttribute('aria-checked') === 'true';
-      if (pressed && !wantSet.has(i)) {
-        simulateHumanFocusAndClick(btn);
+      if (isBtnPressed(btn) && !wantSet.has(i)) {
+        simulateHumanFocusAndClick(resolveClickTarget(btn));
         await sleep(120);
       }
     }
     for (const idx of choiceIndices) {
       const btn = radioButtons[idx];
       if (!btn) continue;
-      const pressed = btn.getAttribute('aria-pressed') === 'true' || btn.getAttribute('aria-checked') === 'true';
-      if (!pressed) {
-        simulateHumanFocusAndClick(btn);
+      if (!isBtnPressed(btn)) {
+        simulateHumanFocusAndClick(resolveClickTarget(btn));
         await sleep(180);
       }
     }
@@ -10633,7 +10821,9 @@
         isVisible(el) &&
         !isInsideHintArea(el) &&
         !el.closest('.mq-textarea') &&
-        !el.closest('#kav-auto-overlay')
+        !el.closest('#kav-auto-overlay') &&
+        !el.closest('header, nav, [role="search"], form[role="search"]') &&
+        !/tìm kiếm|search/i.test((el.placeholder || '') + ' ' + (el.getAttribute('aria-label') || ''))
     );
 
     for (let i = 0; i < inputs.length && i < textInputs.length; i++) {
@@ -15625,6 +15815,10 @@
       const letter = String.fromCharCode(65 + plan.choiceIndex);
       setStatus(`☑️ Đang chọn đáp án ${letter}...`, `Chọn ${letter}`);
       fillRes = await callPageBridge('select_radio', { choiceIndex: plan.choiceIndex });
+    } else if (info?.widgetType === 'radio' && Array.isArray(info.choices) && info.choices.length >= 2) {
+      // Defense-in-depth: NEVER try to type into a non-existent textbox on a multiple-choice radio question!
+      kavPushLog('SOLVE', `🛡️ Chặn lỗi gõ chữ lên câu trắc nghiệm (${plan.latex || plan.plainNumeric || ''}) → chuyển sang chọn radio`);
+      fillRes = { ok: false, reason: 'widget_is_radio_not_input' };
     } else {
       const valToFill =
         info?.widgetType === 'numeric' && plan.plainNumeric ? plan.plainNumeric : plan.latex;

@@ -199,6 +199,7 @@ class MockEl {
     }
     this._classes = new Set(String(attrs.class || '').split(/\s+/).filter(Boolean));
     this.classList = {
+      [Symbol.iterator]: () => this._classes.values(),
       add: (...cs) => cs.forEach((c) => this._classes.add(c)),
       remove: (...cs) => cs.forEach((c) => this._classes.delete(c)),
       contains: (c) => this._classes.has(c),
@@ -212,6 +213,8 @@ class MockEl {
       }
     };
   }
+  get className() { return Array.from(this._classes).join(' '); }
+  set className(v) { this._classes = new Set(String(v || '').split(/\s+/).filter(Boolean)); }
   get id() { return this.attrs.id || ''; }
   set id(v) { this.attrs.id = v; }
   get href() { return this.attrs.href || ''; }
@@ -275,7 +278,7 @@ class MockEl {
   }
   _matchAtom(atom) {
     let rem = atom;
-    const tagM = rem.match(/^([a-zA-Z0-9*]+)/);
+    const tagM = rem.match(/^([a-zA-Z0-9*-]+)/);
     if (tagM) {
       if (tagM[1] !== '*' && this.tagName !== tagM[1].toUpperCase()) return false;
       rem = rem.slice(tagM[1].length);
@@ -2418,6 +2421,218 @@ async function testAutoSplitScreenWindowTilingV75() {
   assert.deepStrictEqual(removedWindows, quadIds, 'Stop+closeTabs must remove all 4 split windows');
 }
 
+// =========================================================================
+// 18. v7.5.1 Regression: Numeric Input [object Object] / Circular JSON Crash
+//     + Radio Choice Container / \vert / \mid / Unicode ∣ + None-of-the-Above
+// =========================================================================
+async function testNumericReactOnChangeAndRadioFixesV751() {
+  // 18a. Numeric input inside WonderBlocks TextField + Perseus NumericInput fiber hierarchy:
+  //      Parent composite fiber expects `onChange(newVal: string)` and JSON.stringifies userInput!
+  //      Passing `{ target: HTMLInputElement }` MUST NEVER happen (no `[object Object]`, no circular JSON crash!).
+  const qRoot = new MockEl('div', { class: 'perseus-renderer' });
+  const numInput = new MockEl('input', { 'data-testid': 'input-with-examples', type: 'text' });
+  const checkBtn = new MockEl('button', { 'data-testid': 'exercise-check-answer', disabled: true }, 'Kiểm tra kết quả');
+  qRoot.appendChild(numInput);
+  qRoot.appendChild(checkBtn);
+
+  let perseusUserInput = { currentValue: '' };
+  let compositeOnChangeCalled = 0;
+
+  // Native DOM input event (standard React 18 delegation) updates controlled state cleanly
+  numInput.addEventListener('input', (ev) => {
+    perseusUserInput = { currentValue: String(numInput.value) };
+    if (perseusUserInput.currentValue) {
+      checkBtn.disabled = false;
+      checkBtn.removeAttribute('disabled');
+    }
+  });
+
+  // Wire circular React Fiber mimicking real WonderBlocks TextField (d=1) -> Perseus NumericInput (d=2)
+  const compositeTextFieldFiber = {
+    type: function TextField() {},
+    memoizedProps: {
+      value: '',
+      onChange: (newValue) => {
+        compositeOnChangeCalled++;
+        // Real WonderBlocks/Perseus stores `newValue` into React state & stringifies it!
+        numInput.value = String(newValue);
+        JSON.stringify({ currentValue: newValue }); // Throws TypeError on circular HTMLInputElement!
+      }
+    },
+    return: null
+  };
+  const hostInputFiber = {
+    type: 'input',
+    stateNode: numInput,
+    memoizedProps: { value: '' },
+    return: compositeTextFieldFiber
+  };
+  numInput.__reactFiber$test9twgsr3x4f = hostInputFiber;
+
+  const { win, sendBridge } = (() => {
+    const body = new MockEl('body');
+    body.appendChild(qRoot);
+    const msgListeners = [];
+    let lastRes = null;
+    const document = {
+      body,
+      documentElement: body,
+      scrollingElement: body,
+      title: 'Test',
+      cookie: '',
+      querySelector: (s) => body.querySelector(s),
+      querySelectorAll: (s) => body.querySelectorAll(s),
+      createElement: (t) => new MockEl(t),
+      addEventListener: () => {}
+    };
+    const w = {
+      document,
+      location: { origin: 'https://vi.khanacademy.org', pathname: '/e/indefinite-integrals', href: 'https://vi.khanacademy.org/e/indefinite-integrals' },
+      navigator: { userAgent: 'Mozilla/5.0', maxTouchPoints: 0 },
+      screen: { width: 1440, height: 900 },
+      innerWidth: 1440,
+      innerHeight: 900,
+      getComputedStyle: () => ({ display: 'block', visibility: 'visible', opacity: '1', pointerEvents: 'auto', cursor: 'pointer' }),
+      addEventListener: (ev, fn) => { if (ev === 'message') msgListeners.push(fn); },
+      postMessage: (d) => { if (d?.source === 'kav-bridge-res') lastRes = d.result; },
+      fetch: async () => ({ ok: false }),
+      Event: class Event { constructor(t) { this.type = t; } },
+      MouseEvent: class MouseEvent { constructor(t) { this.type = t; } },
+      PointerEvent: class PointerEvent { constructor(t) { this.type = t; } },
+      InputEvent: class InputEvent { constructor(t, o) { this.type = t; Object.assign(this, o); } },
+      KeyboardEvent: class KeyboardEvent { constructor(t, o) { this.type = t; Object.assign(this, o); } },
+      Element: MockEl,
+      HTMLInputElement: MockEl,
+      HTMLTextAreaElement: MockEl,
+      MutationObserver: class { observe() {} disconnect() {} },
+      URL, URLSearchParams, setTimeout, clearTimeout, setInterval: () => 1, clearInterval: () => {},
+      Date, Math, JSON, Map, Set, Promise, console
+    };
+    w.window = w;
+    w.globalThis = w;
+    const ctx = vm.createContext(w);
+    vm.runInContext(bridgeSrc, ctx, { filename: 'page_bridge.js' });
+    const vmWin = vm.runInContext('window', ctx);
+    return {
+      win: w,
+      sendBridge: async (action, payload) => {
+        lastRes = null;
+        for (const fn of msgListeners) {
+          await fn({ source: vmWin, data: { source: 'kav-content-req', id: 'id_' + Math.random(), action, payload } });
+        }
+        return lastRes;
+      }
+    };
+  })();
+
+  const fillRes = await sendBridge('fill_answer', { latex: '-10', keystrokes: ['-', '1', '0'] });
+  assert.strictEqual(fillRes.ok, true, `Numeric fill_answer must succeed cleanly, got: ${JSON.stringify(fillRes)}`);
+  assert.strictEqual(fillRes.verified, true, 'Numeric fill_answer readback must be verified');
+  assert.strictEqual(numInput.value, '-10', `Input must contain "-10" and NEVER "[object Object]", got: "${numInput.value}"`);
+  assert.strictEqual(perseusUserInput.currentValue, '-10');
+  assert.strictEqual(compositeOnChangeCalled, 0, 'Composite ancestor TextField.onChange MUST NEVER be invoked with a DOM event object!');
+  assert.doesNotThrow(() => JSON.stringify(perseusUserInput), 'Perseus userInput must remain JSON-serializable (no circular HTMLInputElement!)');
+
+  // 18b. Radio Choice inside <li> where button sits inside an inner [class*="choice"] wrapper:
+  //      inspect_question MUST resolve <li> (not the tiny icon wrapper!) and decode MathJax U+2223 (∣) as `|`.
+  const rRoot = new MockEl('div', { class: 'perseus-renderer' });
+  const ul = new MockEl('ul', { role: 'list' });
+  const makeChoiceLi = (letter, mjxParts) => {
+    const li = new MockEl('li', { class: 'perseus-radio-option' });
+    const iconWrap = new MockEl('div', { class: 'choice-icon-wrapper' });
+    const btn = new MockEl('button', { 'aria-label': `(Đáp án ${letter})`, 'aria-pressed': 'false' }, letter);
+    iconWrap.appendChild(btn);
+    const contentDiv = new MockEl('div', { class: 'choice-math-content' });
+    const mjxWrap = new MockEl('span', { class: 'mathjax-wrapper' });
+    const mjxMath = new MockEl('mjx-math', {});
+    for (const part of mjxParts) mjxMath.appendChild(part);
+    mjxWrap.appendChild(mjxMath);
+    contentDiv.appendChild(mjxWrap);
+    li.appendChild(iconWrap);
+    li.appendChild(contentDiv);
+    return li;
+  };
+  const mjxText = (s) => new MockEl('mjx-utext', {}, s);
+  const mjxBar2223 = () => new MockEl('mjx-c', { class: 'mjx-c2223' }); // Unicode U+2223 DIVIDES!
+  ul.appendChild(makeChoiceLi('A', [mjxText('3/x+2+C')]));
+  ul.appendChild(makeChoiceLi('B', [mjxText('3ln'), mjxBar2223(), mjxText('x'), mjxBar2223(), mjxText('+2e^{x}+C')]));
+  ul.appendChild(makeChoiceLi('C', [mjxText('3ln'), mjxBar2223(), mjxText('x'), mjxBar2223(), mjxText('+2+C')]));
+  ul.appendChild(makeChoiceLi('D', [mjxText('3/x+2e^{x}+C')]));
+  rRoot.appendChild(ul);
+
+  const { win: rWin } = createBridgeSandbox({
+    pathname: '/math/toan-lop-12-viet-nam/u/l/e/indefinite-integrals-of-e-x-1-x',
+    rootChildren: [rRoot]
+  });
+  const insp = rWin.KAVPageBridge.inspectQuestion();
+  assert.strictEqual(insp.widgetType, 'radio', 'Must detect widgetType=radio');
+  assert.strictEqual(insp.choices.length, 4, 'Must detect all 4 radio choices');
+  assert.ok(
+    insp.choices[1].latex.includes('|x|'),
+    `Choice B must decode sibling math inside <li> with mjx-c2223 -> |x|, got: ${JSON.stringify(insp.choices[1])}`
+  );
+
+  // 18c. Solver matches \ln|x|, \ln\left\vert x\right\vert, \ln\mid x\mid, Unicode ∣x∣ AND NEVER returns action:'input' on radio!
+  for (const variant of [
+    '$3\\ln\\left\\vert x\\right\\vert + 2e^x + C$',
+    '$3\\ln\\mid x\\mid + 2e^x + C$',
+    '3\\ln\u2223x\u2223 + 2e^x + C'
+  ]) {
+    const plan = solver.solveFullQuestion(
+      {
+        rawQuestionContent: 'Tính nguyên hàm\n\n$\\int \\left(\\frac{3}{x} + 2e^x\\right) dx = ?$',
+        widgetType: 'radio',
+        hasPlusCOutside: false,
+        choices: [
+          { index: 0, content: '$\\frac{3}{x} + 2 + C$' },
+          { index: 1, content: variant },
+          { index: 2, content: '$3\\ln|x| + 2 + C$' },
+          { index: 3, content: '$\\frac{3}{x} + 2e^x + C$' }
+        ]
+      },
+      'indefinite-integrals-of-e-x-1-x'
+    );
+    assert.strictEqual(plan.ok, true, `Must solve variant ${variant}`);
+    assert.strictEqual(plan.action, 'radio', `Radio integral MUST return action='radio' for ${variant}, got ${plan.action}`);
+    assert.strictEqual(plan.choiceIndex, 1, `Must select choice B (index 1) for ${variant}`);
+  }
+
+  // Hard invariant: even if choices are completely garbled on a radio integral, NEVER return action='input'!
+  const unmatchableRadio = solver.solveFullQuestion(
+    {
+      rawQuestionContent: 'Tính nguyên hàm\n\n$\\int \\left(\\frac{3}{x} + 2e^x\\right) dx = ?$',
+      widgetType: 'radio',
+      hasPlusCOutside: false,
+      choices: [
+        { index: 0, content: '???' },
+        { index: 1, content: '!!!' }
+      ]
+    },
+    'indefinite-integrals-of-e-x-1-x'
+  );
+  assert.notStrictEqual(unmatchableRadio.action, 'input', 'HARD INVARIANT: Radio question MUST NEVER emit action=input!');
+
+  // 18d. Sổ tay Item #4: Ch1 Unit Test g(x) = x^3 + x^2 + x -> g'(x)=3x^2+2x+1 > 0 -> "Không phải các đáp án trên"!
+  const unitTestPlan = solver.solveFullQuestion(
+    {
+      rawQuestionContent:
+        'Cho $g(x)=x^3+x^2+x$\n\nHàm số $g$ có những **điểm mà tại đó đạo hàm của hàm số bằng $0$ hoặc không xác định** nào? [[☃ radio 1]]',
+      widgetType: 'radio',
+      multipleSelect: true,
+      choices: [
+        { index: 0, content: '$x = 0$', text: 'x = 0' },
+        { index: 1, content: '$x = -\\dfrac{1}{3}$', text: 'x = -1/3' },
+        { index: 2, content: '$x = -1$', text: 'x = -1' },
+        { index: 3, content: '', latex: '', text: 'Không phải các đáp án trên', isNoneOfTheAbove: true }
+      ]
+    },
+    'x25f2cdba93ea2a96:ung-dung-dao-ham-de-khao-sat-va-ve-do-thi-cua-ham-so-toan-lop-12-kntt-unit-test'
+  );
+  assert.strictEqual(unitTestPlan.ok, true, 'Ch1 Unit Test g(x)=x^3+x^2+x MUST solve cleanly');
+  assert.strictEqual(unitTestPlan.action, 'multi_radio');
+  assert.deepStrictEqual(unitTestPlan.choiceIndices, [3], 'Must pick "Không phải các đáp án trên" (index 3)');
+}
+
 (async () => {
   console.log('=== KAV Pro v7.5 Comprehensive Feature & Safety Test Suite ===\n');
   await runTest('Curriculum v7.0 (91 items, 11 articles, valid Quiz/Test URLs, articles_toan12)', testCurriculumV7);
@@ -2439,6 +2654,7 @@ async function testAutoSplitScreenWindowTilingV75() {
   await runTest('v7.4 PC Touchscreen Laptop (Windows 11 1920x1080) NEVER gets mobile zoom + Custom uiScale/panelWidth', testPcTouchscreenNoMobileZoomAndResizableV74);
   await runTest('v7.4 Multi-Tab Parallel Orchestrator: Hybrid Exercises+Videos, Auto Focus Video Carousel & Zero-Overlap Queue', testParallelMultiTabOrchestratorV74);
   await runTest('v7.5 Auto Split-Screen Multi-Window Tiling: 50/50 Split, 2x2 Quad Grid, 1-Click Columns Retile & Clean Window Close', testAutoSplitScreenWindowTilingV75);
+  await runTest('v7.5.1 Numeric Input No [object Object]/Circular JSON + Radio <li> Extraction, \\vert/\\mid/U+2223 & Ch1 None-of-the-Above', testNumericReactOnChangeAndRadioFixesV751);
 
   console.log(`\n=== KAV v7.5 Feature Summary: ${passed}/${passed + failed} passed, ${failed} failed ===`);
   process.exit(failed > 0 ? 1 : 0);

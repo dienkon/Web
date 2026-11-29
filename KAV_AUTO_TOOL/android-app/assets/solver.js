@@ -282,10 +282,11 @@
       .replace(/(\d),(\d)/g, '$1.$2')
       .replace(/\\displaystyle|\\textstyle|\\scriptstyle|\\large|\\Large|\\LARGE|\\huge|\\Huge|\\small|\\footnotesize|\\tiny|\\normalsize/g, ' ')
       .replace(/\\dfrac|\\tfrac|\\cfrac/g, '\\frac')
+      .replace(/[\u2223\u2758\uFF5C]/g, '|')
       .replace(/\\text\s*\{\s*\|\s*\}/g, '|')
       .replace(/\\(?:text|mathrm|operatorname|mathit|mathbf)\s*\{\s*(sin|cos|tan|cot|ln|log|sec|csc)\s*\}/g, '\\$1')
+      .replace(/\\(?:lvert|rvert|vert|mid)(?![a-zA-Z])/g, '|')
       .replace(/\\(?:left|right|bigl|bigr|Bigl|Bigr|biggl|biggr|Biggl|Biggr|big|Big|bigg|Bigg)\s*\|/g, '|')
-      .replace(/\\lvert|\\rvert/g, '|')
       .replace(/\\(?:left|right|bigl|bigr|Bigl|Bigr|biggl|biggr|Biggl|Biggr|big|Big|bigg|Bigg)\s*([()[\]{}.])/g, (_, ch) =>
         ch === '.' ? '' : ch
       )
@@ -1930,6 +1931,79 @@
     }
   }
 
+  function isNoneOfTheAboveChoice(ch) {
+    if (!ch) return false;
+    if (ch.isNoneOfTheAbove) return true;
+    const raw = `${ch.content || ''} ${ch.latex || ''} ${ch.text || ''}`.toLowerCase();
+    return /không có|không phải các đáp án|không phải đáp án|không đáp án nào|không phương án nào|không tồn tại|không đạt|tất cả đều sai|none of the above|no critical|no local|no absolute|no relative/.test(
+      raw
+    );
+  }
+
+  function normalizeLatexForChoiceCompare(raw) {
+    return cleanLatex(stripMarkdownMathDelimiters(raw || ''))
+      .replace(/\\left|\\right/g, '')
+      .replace(/\{\s*([a-zA-Z0-9])\s*\}/g, '$1')
+      .replace(/\s+/g, '')
+      .toLowerCase();
+  }
+
+  function matchPlanToRadioChoice(plan, choices) {
+    if (!plan || !Array.isArray(choices) || choices.length === 0) return -1;
+
+    // 1. Definite integral or explicit numeric answer -> ALWAYS match exact numeric value first!
+    if (plan.kind === 'definite' && Number.isFinite(plan.numericValue)) {
+      const nIdx = findChoiceIndexByNumber(choices, plan.numericValue, 1e-3);
+      if (nIdx !== -1) return nIdx;
+    }
+
+    // 2. Indefinite antiderivative match (handles +C, \ln|x|, radicals, algebraic rewrites)
+    if (plan.kind !== 'definite' && typeof plan.evaluate === 'function' && plan.variable) {
+      const matchingIndices = [];
+      choices.forEach((ch, idx) => {
+        if (doesChoiceMatchAntiderivative(ch.content || ch.latex || ch.text || '', plan.variable, plan.evaluate)) {
+          matchingIndices.push(idx);
+        }
+      });
+      if (matchingIndices.length > 0) {
+        const canonical = matchingIndices.find((idx) => {
+          const raw = cleanLatex(stripMarkdownMathDelimiters(choices[idx].content || choices[idx].latex || ''));
+          const unsimp = raw.match(
+            new RegExp(`${plan.variable}\\s*\\\\sqrt\\s*\\[(\\d+)\\]\\s*\\{\\s*${plan.variable}\\s*\\^\\s*\\{?(\\d+)\\}?\\s*\\}`)
+          );
+          return !(unsimp && Number(unsimp[2]) >= Number(unsimp[1]));
+        });
+        return canonical !== undefined ? canonical : matchingIndices[0];
+      }
+    }
+
+    // 3. Fallback numeric value match (for non-integral plans that return a numeric plainNumeric/latex)
+    const targetNum = Number.isFinite(plan.numericValue)
+      ? plan.numericValue
+      : evalChoiceAsNumber(plan.plainNumeric || plan.latex || '');
+    if (Number.isFinite(targetNum)) {
+      const nIdx = findChoiceIndexByNumber(choices, targetNum, 1e-3);
+      if (nIdx !== -1) return nIdx;
+    }
+
+    // 3. Normalized LaTeX string match (with or without trailing +C)
+    const targetNorm = normalizeLatexForChoiceCompare(plan.latex || plan.plainNumeric || '');
+    const targetNoC = targetNorm.replace(/\+c$/, '');
+    if (targetNoC.length >= 2) {
+      const strMatches = [];
+      choices.forEach((ch, idx) => {
+        const cn = normalizeLatexForChoiceCompare(ch.content || ch.latex || ch.text || '');
+        const cnNoC = cn.replace(/\+c$/, '');
+        if (cn && (cn === targetNorm || (cnNoC && cnNoC === targetNoC))) {
+          strMatches.push(idx);
+        }
+      });
+      if (strMatches.length === 1) return strMatches[0];
+    }
+
+    return -1;
+  }
+
   function findChoiceIndexByNumber(choices, targetVal, tol = 1e-3, customFns = {}, preferredDiffVar = null) {
     if (!Array.isArray(choices) || !Number.isFinite(targetVal)) return -1;
     const matches = [];
@@ -2644,16 +2718,15 @@
       if (Array.isArray(choices) && choices.length > 0) {
         const selected = [];
         choices.forEach((ch, idx) => {
-          const txt = (ch.content || ch.latex || '').toLowerCase();
-          if (txt.includes('không có')) return;
-          const xVal = evalChoiceAsNumber(ch.content || ch.latex || '');
+          if (isNoneOfTheAboveChoice(ch)) return;
+          const xVal = evalChoiceAsNumber(ch.content || ch.latex || ch.text || '');
           if (!Number.isFinite(xVal)) return;
           if (hasBound && (xVal <= domLo + 1e-7 || xVal >= domHi - 1e-7)) return;
           if (isCriticalPointOfFn(f, xVal)) selected.push(idx);
         });
 
         if (selected.length === 0) {
-          const noneIdx = choices.findIndex((c) => (c.content || c.latex || '').toLowerCase().includes('không có'));
+          const noneIdx = choices.findIndex((c) => isNoneOfTheAboveChoice(c));
           if (noneIdx !== -1) selected.push(noneIdx);
         }
         if (selected.length > 0) {
@@ -2732,7 +2805,7 @@
 
       if (Array.isArray(choices) && choices.length > 0) {
         if (matchingExtrema.length === 0) {
-          const noneIdx = choices.findIndex((c) => (c.content || c.latex || '').toLowerCase().includes('không'));
+          const noneIdx = choices.findIndex((c) => isNoneOfTheAboveChoice(c) || (c.content || c.latex || c.text || '').toLowerCase().includes('không'));
           if (noneIdx !== -1) {
             return {
               ok: true,
@@ -2845,7 +2918,7 @@
         }
 
         if (noGlobalExtremum && Array.isArray(choices) && choices.length > 0) {
-          const noneIdx = choices.findIndex((c) => (c.content || c.latex || '').toLowerCase().includes('không có'));
+          const noneIdx = choices.findIndex((c) => isNoneOfTheAboveChoice(c));
           if (noneIdx !== -1) {
             return {
               ok: true,
@@ -6163,10 +6236,29 @@
     const inputCount = Number(info.inputCount) || 1;
     const graphAlts = info.graphAlts || [];
 
+    const isRadioQuestion = widgetType === 'radio' && choices.length >= 2;
+    const finalizePlan = (plan) => {
+      if (!plan || !plan.ok) return null;
+      if (isRadioQuestion && plan.action === 'input') {
+        const matchedIdx = matchPlanToRadioChoice(plan, choices);
+        if (matchedIdx !== -1) {
+          return {
+            ...plan,
+            action: multipleSelect ? 'multi_radio' : 'radio',
+            choiceIndex: matchedIdx,
+            choiceIndices: [matchedIdx]
+          };
+        }
+        // HARD INVARIANT: NEVER emit action='input' on a radio multiple-choice question!
+        return null;
+      }
+      return plan;
+    };
+
     // 1. Piecewise Definite Integral (`integrating-piecewise-functions` — split cleanly at breakpoints!)
     if (rawContent.includes('\\begin{cases}') && (rawContent.includes('\\int') || rawContent.includes('\u222b'))) {
-      const pw = solvePiecewiseIntegral(rawContent, choices, widgetType);
-      if (pw && pw.ok) return pw;
+      const pw = finalizePlan(solvePiecewiseIntegral(rawContent, choices, widgetType));
+      if (pw) return pw;
     }
 
     // 2. Standard Indefinite / Definite Integral (Ch3 core)
@@ -6212,66 +6304,52 @@
       const res = solveIntegralLatex(cand, { hasPlusCOutside: info.hasPlusCOutside !== false });
       if (res.ok) {
         if (widgetType === 'radio' && choices.length > 0) {
-          if (res.kind === 'definite' && Number.isFinite(res.numericValue)) {
-            const idx = findChoiceIndexByNumber(choices, res.numericValue, 1e-3);
-            if (idx !== -1) return { ...res, action: 'radio', choiceIndex: idx };
-          } else {
-            const matchingIndices = [];
-            choices.forEach((ch, idx) => {
-              if (doesChoiceMatchAntiderivative(ch.content || ch.latex || '', res.variable, res.evaluate)) {
-                matchingIndices.push(idx);
-              }
-            });
-            if (matchingIndices.length > 0) {
-              // Prefer canonical simplified radicals over unsimplified x*\sqrt[n]{x^m} with m >= n
-              const canonical = matchingIndices.find((idx) => {
-                const raw = cleanLatex(stripMarkdownMathDelimiters(choices[idx].content || choices[idx].latex || ''));
-                const unsimp = raw.match(new RegExp(`${res.variable}\\s*\\\\sqrt\\s*\\[(\\d+)\\]\\s*\\{\\s*${res.variable}\\s*\\^\\s*\\{?(\\d+)\\}?\\s*\\}`));
-                return !(unsimp && Number(unsimp[2]) >= Number(unsimp[1]));
-              });
-              return { ...res, action: 'radio', choiceIndex: canonical !== undefined ? canonical : matchingIndices[0] };
-            }
+          const matchedIdx = matchPlanToRadioChoice(res, choices);
+          if (matchedIdx !== -1) {
+            return { ...res, action: 'radio', choiceIndex: matchedIdx };
           }
+          // Do NOT emit action='input' on a radio question — let universal derivative verifier run!
+          continue;
         }
         return { ...res, action: 'input' };
       }
     }
 
     // 3. Initial Value Problem f'(x) -> f(a) (`indefinite-integrals`)
-    const ivp = solveInitialValueProblem(rawContent, choices, widgetType);
-    if (ivp && ivp.ok) return ivp;
+    const ivp = finalizePlan(solveInitialValueProblem(rawContent, choices, widgetType));
+    if (ivp) return ivp;
 
     // 4. Adjacent Integral Properties & Graph Areas (`definite-integral-properties-2`, `understanding-the-fundamental-theorem-of-calculus`)
-    const adj = solveAdjacentIntegralProperties(rawContent, graphAlts, choices, widgetType);
-    if (adj && adj.ok) return adj;
+    const adj = finalizePlan(solveAdjacentIntegralProperties(rawContent, graphAlts, choices, widgetType));
+    if (adj) return adj;
 
     // 5. Area Between Curves & Volumes of Cross-Sections (`area-between-*`, `volumes-*`)
-    const av = solveAreaAndVolume(rawContent, choices, widgetType, slug, graphAlts);
-    if (av && av.ok) return av;
+    const av = finalizePlan(solveAreaAndVolume(rawContent, choices, widgetType, slug, graphAlts));
+    if (av) return av;
 
     // 6. Chapter 1 Derivatives, Critical Points, Extrema, Continuity & Monotonicity
-    const ch1 = solveChapter1Extrema(rawContent, choices, multipleSelect, slug, widgetType);
-    if (ch1 && ch1.ok) return ch1;
+    const ch1 = finalizePlan(solveChapter1Extrema(rawContent, choices, multipleSelect, slug, widgetType));
+    if (ch1) return ch1;
 
     // 7. Chapter 4 Probability (Compound events, 5-part & 1-part independence, urns, tables, Venn diagrams, multiplication, conditional, Bayes)
-    const ch4 = solveChapter4Probability(rawContent, choices, slug, inputCount, multipleSelect, graphAlts, info.answerForms || null);
-    if (ch4 && ch4.ok) return ch4;
+    const ch4 = finalizePlan(solveChapter4Probability(rawContent, choices, slug, inputCount, multipleSelect, graphAlts, info.answerForms || null));
+    if (ch4) return ch4;
 
     // 8. Universal Numerical Derivative Verifier for ANY Radio Indefinite Integral (u-sub, by-parts, composite trig/exp/log!)
-    const uniInt = solveUniversalRadioIndefiniteIntegral(rawContent, intCandidates, choices, widgetType);
-    if (uniInt && uniInt.ok) return uniInt;
+    const uniInt = finalizePlan(solveUniversalRadioIndefiniteIntegral(rawContent, intCandidates, choices, widgetType));
+    if (uniInt) return uniInt;
 
     // 9. Chapter 1 Asymptotes (TCĐ, TCN, TCX), Linear-Sub Antiderivatives & Dropdown Monotonicity/Extrema
-    const asym = solveChapter1AsymptotesAndDropdown(rawContent, choices, widgetType, info.dropdownOptions || []);
-    if (asym && asym.ok) return asym;
+    const asym = finalizePlan(solveChapter1AsymptotesAndDropdown(rawContent, choices, widgetType, info.dropdownOptions || []));
+    if (asym) return asym;
 
     // 10. Chapter 1 Pure Graph Alt-Text Analyzer (extreme-values-from-graphs / f'(x) graphs without formula)
-    const graphCh1 = solveChapter1FromGraphAlt(rawContent, graphAlts, choices, multipleSelect, widgetType);
-    if (graphCh1 && graphCh1.ok) return graphCh1;
+    const graphCh1 = finalizePlan(solveChapter1FromGraphAlt(rawContent, graphAlts, choices, multipleSelect, widgetType));
+    if (graphCh1) return graphCh1;
 
     // 11. Chapter 2 3D Coordinates & Vectors (Oxyz: projections, symmetry, distance, midpoint, dot product)
-    const ch2 = solveChapter2Oxyz(rawContent, choices, widgetType);
-    if (ch2 && ch2.ok) return ch2;
+    const ch2 = finalizePlan(solveChapter2Oxyz(rawContent, choices, widgetType));
+    if (ch2) return ch2;
 
     return { ok: false, reason: 'Chuyển qua cơ chế học gợi ý nâng cao / dò đáp án tự động' };
   }

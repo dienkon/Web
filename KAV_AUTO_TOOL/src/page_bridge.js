@@ -1047,6 +1047,7 @@
     if (cp >= 0x1d434 && cp <= 0x1d44d) return String.fromCharCode(0x41 + (cp - 0x1d434));
     if (cp === 0x222b) return '\\int ';
     if (cp === 0x2212) return '-';
+    if (cp === 0x2223 || cp === 0x2758 || cp === 0x007c || cp === 0xff5c) return '|';
     if (cp === 0x00d7 || cp === 0x22c5 || cp === 0x00b7) return '*';
     if (cp === 0x03c0 || cp === 0x1d70b) return '\\pi ';
     if (cp === 0x221e) return '\\infty ';
@@ -1082,11 +1083,12 @@
     const tag = (node.tagName || '').toLowerCase();
 
     if (tag === 'mjx-c') {
-      const clsList = node.classList
-        ? Array.from(node.classList)
-        : String(node.className || '')
-            .split(/\s+/)
-            .filter(Boolean);
+      const clsStr = typeof node.className === 'string' ? node.className : '';
+      const clsList = clsStr
+        ? clsStr.split(/\s+/).filter(Boolean)
+        : node.classList
+          ? Array.from(node.classList)
+          : [];
       for (const cls of clsList) {
         const m = cls.match(/^mjx-c([0-9A-Fa-f]+)$/);
         if (m) {
@@ -1094,6 +1096,10 @@
         }
       }
       return node.textContent || '';
+    }
+    if (tag === 'mjx-stretchy-v') {
+      const cAttr = String(node.getAttribute?.('c') || '').toUpperCase();
+      if (cAttr === '7C' || cAttr === '2223' || cAttr === '2758' || cAttr === '23D0') return '|';
     }
     if (tag === 'mjx-utext') {
       return node.textContent || '';
@@ -1252,13 +1258,31 @@
 
   function extractChoiceFiberContent(choiceDomEl) {
     let f = getReactFiber(choiceDomEl);
-    for (let d = 0; f && d < 12; d++, f = f.return) {
+    for (let d = 0; f && d < 20; d++, f = f.return) {
       const p = f.memoizedProps;
       if (!p) continue;
+      // Stop before escaping into the parent Radio list container!
+      if (Array.isArray(p.choices)) break;
+      if (p.isNoneOfTheAbove || p.choice?.isNoneOfTheAbove) {
+        return (typeof p.content === 'string' && p.content.trim()) ||
+          (typeof p.choice?.content === 'string' && p.choice.content.trim()) ||
+          'Không phải các đáp án trên';
+      }
       if (typeof p.content === 'string' && p.content.trim()) return p.content.trim();
-      if (p.choice && typeof p.choice.content === 'string') return p.choice.content.trim();
+      if (p.choice && typeof p.choice.content === 'string' && p.choice.content.trim()) return p.choice.content.trim();
     }
     return '';
+  }
+
+  function isChoiceFiberNoneOfTheAbove(choiceDomEl) {
+    let f = getReactFiber(choiceDomEl);
+    for (let d = 0; f && d < 20; d++, f = f.return) {
+      const p = f.memoizedProps;
+      if (!p) continue;
+      if (Array.isArray(p.choices)) break;
+      if (p.isNoneOfTheAbove || p.choice?.isNoneOfTheAbove) return true;
+    }
+    return false;
   }
 
   function extractFiberCapturedEntry(seedEl, rootEl) {
@@ -1390,19 +1414,30 @@
 
   function findQuestionRadioButtons(root) {
     const tiers = [
-      'button[aria-label*="Đáp án"], button[aria-label*="Choice"]',
+      'button[aria-label*="Đáp án"], button[aria-label*="Lựa chọn"], button[aria-label*="Phương án"], button[aria-label*="Choice"]',
       'button[role="radio"], button[role="checkbox"], [role="radio"]',
-      '.perseus-radio-option button, .perseus-radio-option',
+      '.perseus-radio-option button, .perseus-widget-radio li button, .perseus-radio-option input[type="radio"], .perseus-widget-radio input[type="radio"]',
+      'fieldset button[aria-pressed], ul li button[aria-pressed]',
+      '.perseus-radio-option',
       '[data-testid*="choice-icon"]'
     ];
     for (const sel of tiers) {
-      const raw = Array.from(root.querySelectorAll(sel)).filter((el) => isVisible(el) && !isInsideHintArea(el));
+      const raw = Array.from(root.querySelectorAll(sel)).filter((el) => {
+        if (isInsideHintArea(el) || el.closest?.('#kav-auto-overlay')) return false;
+        if (isVisible(el)) return true;
+        // Support visually-hidden sr-only <input type="radio"> inside a visible <label> or <li>
+        if (el.tagName === 'INPUT' && (el.type === 'radio' || el.type === 'checkbox')) {
+          const visWrap = el.closest?.('label, li, [role="listitem"], .perseus-radio-option');
+          return Boolean(visWrap && isVisible(visWrap));
+        }
+        return false;
+      });
       if (raw.length < 2) continue;
       // Deduplicate by choice container (<li> / label) so each choice maps 1:1 with zero index shift!
       const seen = new Set();
       const deduped = [];
       for (const el of raw) {
-        const container = el.closest?.('li, [role="listitem"], label, .perseus-radio-option') || el;
+        const container = el.closest?.('li, [role="listitem"], .perseus-radio-option, label') || el;
         if (seen.has(container)) continue;
         seen.add(container);
         deduped.push(el);
@@ -1428,7 +1463,9 @@
         isVisible(el) &&
         !isInsideHintArea(el) &&
         !el.closest('.mq-textarea') &&
-        !el.closest('#kav-auto-overlay')
+        !el.closest('#kav-auto-overlay') &&
+        !el.closest('header, nav, [role="search"], form[role="search"]') &&
+        !/tìm kiếm|search/i.test((el.placeholder || '') + ' ' + (el.getAttribute('aria-label') || ''))
     );
     const numInput = mqEl ? null : textInputs[0] || null;
 
@@ -1450,9 +1487,24 @@
     const plainRootText = (root.innerText || root.textContent || '').trim();
 
     // Extract rendered choices in LIVE SHUFFLED DOM ORDER!
+    // CRITICAL: Always prefer <li> / [role="listitem"] / .perseus-radio-option FIRST so an inner
+    // [class*="choice"] icon wrapper NEVER cuts off the sibling math formula!
     const choices = radioButtons.map((btn, index) => {
-      const container = btn.closest('li, label, [class*="choice"]') || btn.parentElement || btn;
-      const fiberContent = extractChoiceFiberContent(container) || extractChoiceFiberContent(btn);
+      const container =
+        btn.closest('li, [role="listitem"], .perseus-radio-option') ||
+        btn.closest('label') ||
+        btn.closest('[class*="choice"]') ||
+        btn.parentElement ||
+        btn;
+      const mathChild = container.querySelector?.('.perseus-renderer, .paragraph, .mathjax-wrapper, mjx-container, .katex');
+      const isNone =
+        isChoiceFiberNoneOfTheAbove(container) ||
+        isChoiceFiberNoneOfTheAbove(btn) ||
+        (mathChild ? isChoiceFiberNoneOfTheAbove(mathChild) : false);
+      const fiberContent =
+        (mathChild ? extractChoiceFiberContent(mathChild) : '') ||
+        extractChoiceFiberContent(container) ||
+        extractChoiceFiberContent(btn);
       const choiceTex = extractLatexFromElement(container);
       const visText = (container.innerText || container.textContent || '')
         .replace(/^\s*\(?[A-F]\)?\s*/i, '')
@@ -1462,7 +1514,8 @@
         index,
         content: fiberContent || bestLatex,
         latex: bestLatex,
-        text: visText
+        text: visText,
+        isNoneOfTheAbove: isNone
       };
     });
 
@@ -1770,41 +1823,79 @@
 
   /**
    * Commits a value into a React 16/17/18 controlled <input> reliably on both Desktop & Android WebView
-   * by resetting React's internal _valueTracker before firing input/change/blur + React onChange!
+   * by resetting React's internal _valueTracker before firing native input/change events.
+   *
+   * CRITICAL SAFETY RULE (v7.5.1):
+   *   NEVER invoke `p.onChange({ target: el, ... })` on ancestor composite React components (d >= 1)!
+   *   WonderBlocks <TextField> / Perseus <InputWithExamples> / <NumericInput> expect a primitive STRING
+   *   or `{ currentValue: string }` in their `onChange`, NOT a DOM SyntheticEvent object — passing
+   *   `{ target: HTMLInputElement }` injects the DOM node into React state, rendering `[object Object]`
+   *   inside the input box and crashing `JSON.stringify` with a circular `HTMLInputElement -> __reactFiber -> stateNode` error!
    */
   function commitReactInputValue(el, value) {
     if (!el) return;
     const strVal = String(value);
-    const prevVal = el.value;
-    const tracker = el._valueTracker;
-    if (tracker && typeof tracker.setValue === 'function') {
-      tracker.setValue(prevVal === strVal ? '' : prevVal);
-    }
-    setNativeValue(el, strVal);
-    el.dispatchEvent(new InputEvent('input', { data: strVal, inputType: 'insertText', bubbles: true, cancelable: true }));
-    el.dispatchEvent(new Event('change', { bubbles: true, cancelable: true }));
 
-    // Direct React props onChange sync for Android IME WebViews
-    let f = getReactFiber(el);
-    for (let d = 0; f && d < 10; d++, f = f.return) {
-      const p = f.memoizedProps;
-      if (p && typeof p.onChange === 'function') {
-        try {
-          if (p.value !== undefined || d <= 2) {
-            p.onChange({
-              target: el,
-              currentTarget: el,
-              type: 'change',
-              preventDefault() {},
-              stopPropagation() {},
-              persist() {}
-            });
-          }
-        } catch (_) {}
+    const dispatchNativeCommit = () => {
+      const prevVal = el.value;
+      const tracker = el._valueTracker;
+      if (tracker && typeof tracker.setValue === 'function') {
+        tracker.setValue(prevVal === strVal ? '' : prevVal);
       }
-      if (p && typeof p.onValueChange === 'function') {
-        try { p.onValueChange(strVal); } catch (_) {}
+      setNativeValue(el, strVal);
+      el.dispatchEvent(new InputEvent('input', { data: strVal, inputType: 'insertText', bubbles: true, cancelable: true }));
+      el.dispatchEvent(new Event('change', { bubbles: true, cancelable: true }));
+    };
+
+    dispatchNativeCommit();
+
+    // Only if React's native event delegation did NOT update value or enable Check Answer (e.g. legacy Android WebView),
+    // invoke `onChange` STRICTLY on the native host `<input>` DOM node itself (`__reactProps$` / host fiber d=0)!
+    const needsHostFallback = el.value !== strVal || !isButtonEnabled(findCheckAnswerButton());
+    if (needsHostFallback) {
+      try {
+        const hostProps = getReactProps(el);
+        const hostFiber = getReactFiber(el);
+        const directHostOnChange =
+          (hostProps && typeof hostProps.onChange === 'function' && hostProps.onChange) ||
+          (hostFiber &&
+            typeof hostFiber.type === 'string' &&
+            hostFiber.type.toLowerCase() === 'input' &&
+            hostFiber.memoizedProps &&
+            typeof hostFiber.memoizedProps.onChange === 'function' &&
+            hostFiber.memoizedProps.onChange) ||
+          null;
+
+        if (directHostOnChange) {
+          setNativeValue(el, strVal);
+          directHostOnChange({
+            target: el,
+            currentTarget: el,
+            type: 'change',
+            bubbles: true,
+            preventDefault() {},
+            stopPropagation() {},
+            persist() {}
+          });
+        }
+      } catch (_) {}
+    }
+
+    // Only invoke string-safe `onValueChange(strVal)` on ancestors if still not synced (never pass DOM objects!)
+    if (el.value !== strVal || !isButtonEnabled(findCheckAnswerButton())) {
+      let f = getReactFiber(el);
+      for (let d = 0; f && d < 8; d++, f = f.return) {
+        const p = f.memoizedProps;
+        if (p && typeof p.onValueChange === 'function') {
+          try { p.onValueChange(strVal); } catch (_) {}
+          break;
+        }
       }
+    }
+
+    // Final anti-corruption guard: if anything wrote `[object ...]` or cleared the box, repair cleanly!
+    if (/\[object\s/i.test(String(el.value || '')) || el.value !== strVal) {
+      dispatchNativeCommit();
     }
   }
 
@@ -2189,7 +2280,9 @@
         isVisible(el) &&
         !isInsideHintArea(el) &&
         !el.closest('.mq-textarea') &&
-        !el.closest('#kav-auto-overlay')
+        !el.closest('#kav-auto-overlay') &&
+        !el.closest('header, nav, [role="search"], form[role="search"]') &&
+        !/tìm kiếm|search/i.test((el.placeholder || '') + ' ' + (el.getAttribute('aria-label') || ''))
     );
 
     if (numInput) {
@@ -2200,8 +2293,14 @@
         .trim();
       commitReactInputValue(numInput, cleanVal);
       await sleep(100);
+      if (/\[object\s/i.test(String(numInput.value || ''))) {
+        commitReactInputValue(numInput, cleanVal);
+        await sleep(80);
+      }
+      const actualVal = String(numInput.value || '').trim();
+      const verified = !/\[object\s/i.test(actualVal) && (!actualVal || actualVal === cleanVal);
       const enabled = isButtonEnabled(findCheckAnswerButton());
-      return { ok: enabled, method: 'numericInput', checkEnabled: enabled, actualTex: cleanVal, verified: true };
+      return { ok: enabled && verified, method: 'numericInput', checkEnabled: enabled, actualTex: actualVal || cleanVal, verified };
     }
 
     return { ok: false, reason: 'Không tìm thấy ô nhập đáp án', checkEnabled: false };
@@ -2213,7 +2312,11 @@
 
     const target = radioButtons[choiceIndex];
     if (!target) return { ok: false };
-    simulateHumanFocusAndClick(target);
+    const clickEl =
+      target.tagName === 'INPUT' && !isVisible(target)
+        ? target.closest?.('label, li, .perseus-radio-option') || target
+        : target;
+    simulateHumanFocusAndClick(clickEl);
     await sleep(120);
     return { ok: true, checkEnabled: isButtonEnabled(findCheckAnswerButton()) };
   }
@@ -2323,22 +2426,29 @@
     const root = findQuestionRoot();
     const radioButtons = findQuestionRadioButtons(root);
 
+    const resolveClickTarget = (btn) =>
+      btn.tagName === 'INPUT' && !isVisible(btn)
+        ? btn.closest?.('label, li, .perseus-radio-option') || btn
+        : btn;
+    const isBtnPressed = (btn) =>
+      btn.getAttribute('aria-pressed') === 'true' ||
+      btn.getAttribute('aria-checked') === 'true' ||
+      Boolean(btn.checked);
+
     const wantSet = new Set(choiceIndices);
     // First uncheck any pressed choice that should NOT be selected, then press desired ones
     for (let i = 0; i < radioButtons.length; i++) {
       const btn = radioButtons[i];
-      const pressed = btn.getAttribute('aria-pressed') === 'true' || btn.getAttribute('aria-checked') === 'true';
-      if (pressed && !wantSet.has(i)) {
-        simulateHumanFocusAndClick(btn);
+      if (isBtnPressed(btn) && !wantSet.has(i)) {
+        simulateHumanFocusAndClick(resolveClickTarget(btn));
         await sleep(120);
       }
     }
     for (const idx of choiceIndices) {
       const btn = radioButtons[idx];
       if (!btn) continue;
-      const pressed = btn.getAttribute('aria-pressed') === 'true' || btn.getAttribute('aria-checked') === 'true';
-      if (!pressed) {
-        simulateHumanFocusAndClick(btn);
+      if (!isBtnPressed(btn)) {
+        simulateHumanFocusAndClick(resolveClickTarget(btn));
         await sleep(180);
       }
     }
@@ -2356,7 +2466,9 @@
         isVisible(el) &&
         !isInsideHintArea(el) &&
         !el.closest('.mq-textarea') &&
-        !el.closest('#kav-auto-overlay')
+        !el.closest('#kav-auto-overlay') &&
+        !el.closest('header, nav, [role="search"], form[role="search"]') &&
+        !/tìm kiếm|search/i.test((el.placeholder || '') + ' ' + (el.getAttribute('aria-label') || ''))
     );
 
     for (let i = 0; i < inputs.length && i < textInputs.length; i++) {
