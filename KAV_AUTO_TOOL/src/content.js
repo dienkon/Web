@@ -20,7 +20,7 @@
   if (window.__KAV_CONTENT_LOADED__) return;
   window.__KAV_CONTENT_LOADED__ = true;
 
-  const STATE_SCHEMA_VERSION = 12;
+  const STATE_SCHEMA_VERSION = 13;
   const LEARNED_CACHE_KEY = 'kavLearnedCache_v6';
   const LEGACY_LEARNED_CACHE_KEYS = ['kavLearnedCache', 'kavLearnedCache_v4', 'kavLearnedCache_v5'];
   const PROGRESS_STORE_KEY = 'kavCourseProgress_v7';
@@ -128,6 +128,9 @@
   let skippedWithoutLearnInCurrentSet = false;
   let currentSetMistakes = 0;
   let questionsCompletedInCurrentSet = 0;
+  let consecutivePerfectSetsOnSlug = 0;
+  let consecutiveSkippedSetsOnSlug = 0;
+  let consecutiveProgressSlug = '';
   let setTrackingPath = location.pathname;
   let completedUrlStamp = '';
   let isBusy = false;
@@ -635,13 +638,19 @@
       const rank = { UNSTARTED: 0, ATTEMPTED: 1, FAMILIAR: 2, COMPLETE: 3, PROFICIENT: 4, MASTERED: 5 };
       for (const [slug, rec] of Object.entries(incoming)) {
         if (!slug || !rec) continue;
-        const isAuthRec = replaceAll || rec.source === 'graphql-mastery-map';
         const prev = courseProgressMap[slug];
+        const isAuthRec =
+          replaceAll ||
+          rec.source === 'graphql-mastery-map' ||
+          (prev?.source === 'summary-100' && ['sidebar-dom', 'sidebar-fiber', 'graphql'].includes(rec.source));
         const rawPct = Math.max(0, Math.min(100, Number(rec.pct) || 0));
         const nextPct = isAuthRec ? rawPct : Math.max(prev?.pct || 0, rawPct);
+        const hasExplicitPartialPct =
+          typeof rec.pct === 'number' && Number.isFinite(rec.pct) && rec.pct >= 0 && rec.pct < 100;
+        const recDone = Boolean((rec.completed && !hasExplicitPartialPct) || nextPct >= 100);
         const nextDone = isAuthRec
-          ? Boolean(rec.completed || nextPct >= 100)
-          : Boolean(prev?.completed || rec.completed || nextPct >= 100);
+          ? recDone
+          : Boolean((prev?.completed && (prev?.pct || 0) >= 100) || recDone);
         const nextStatus = isAuthRec
           ? rec.status || (nextDone ? 'COMPLETE' : 'UNSTARTED')
           : (rank[rec.status] ?? 0) >= (rank[prev?.status] ?? 0)
@@ -948,6 +957,7 @@
         if (saved) {
           const isPreV72 = !saved.stateVersion || saved.stateVersion < 10;
           const isPreV73 = !saved.stateVersion || saved.stateVersion < 11;
+          const isPreV752 = !saved.stateVersion || saved.stateVersion < 13;
           const upgradedVideoSpeed =
             !saved.stateVersion || saved.stateVersion < 7
               ? 2.0
@@ -980,7 +990,7 @@
             geminiThinkingLevel: saved.geminiThinkingLevel || 'low',
             playlistScope: saved.playlistScope || 'single_current',
             loopsPerExercise: Math.max(1, Number(saved.loopsPerExercise) || 1),
-            require100Percent: saved.require100Percent !== false,
+            require100Percent: isPreV752 ? true : saved.require100Percent !== false,
             stateVersion: STATE_SCHEMA_VERSION,
             stats: {
               ...DEFAULT_STATE.stats,
@@ -1891,6 +1901,9 @@
     if (location.pathname !== setTrackingPath) {
       setTrackingPath = location.pathname;
       resetCurrentSetTracking();
+      consecutivePerfectSetsOnSlug = 0;
+      consecutiveSkippedSetsOnSlug = 0;
+      consecutiveProgressSlug = '';
       if (manualJumpSlug && getCurrentExerciseSlug() !== manualJumpSlug) {
         manualJumpSlug = '';
       }
@@ -1932,7 +1945,7 @@
         const idx = (startIdx + offset) % playlist.length;
         const candidate = playlist[idx];
         const prog = getItemProgress(candidate.slug);
-        if (!prog.completed && (prog.pct || 0) < 100) {
+        if ((prog.pct || 0) < 100) {
           return { item: candidate, index: idx, total: playlist.length, allCompleted: false };
         }
       }
@@ -3288,6 +3301,67 @@
     return false;
   }
 
+  async function readLiveKavProgressForSlug(slug) {
+    if (!slug) {
+      return { sb: null, pct: null, rec: null, isLoggedIn: activeAccount.isLoggedIn !== false };
+    }
+    let sb = null;
+    try {
+      sb = await callPageBridge('read_sidebar_progress', {}, 2500);
+      if (sb?.account) syncActiveAccount(sb.account, { triggerScanOnSwitch: false });
+      if (sb?.progressBySlug || sb?.courseMastery) {
+        mergeProgressMap(sb.progressBySlug, sb.courseMastery);
+      }
+    } catch (_) {}
+
+    const isLoggedIn =
+      sb && typeof sb.isLoggedIn === 'boolean'
+        ? sb.isLoggedIn
+        : activeAccount.isLoggedIn !== false;
+
+    const liveDomRec = sb?.sidebarLiveBySlug?.[slug] || null;
+    const curItemRec =
+      sb?.currentItemProgress && (!sb.currentItemProgress.slug || sb.currentItemProgress.slug === slug)
+        ? sb.currentItemProgress
+        : null;
+    const mapRec = sb?.progressBySlug?.[slug] || null;
+    const storedRec =
+      courseProgressMap[slug] && courseProgressMap[slug].source !== 'summary-100'
+        ? courseProgressMap[slug]
+        : null;
+
+    const liveCandidates = [liveDomRec, curItemRec, mapRec].filter(
+      (r) => r && (typeof r.pct === 'number' || typeof r.completed === 'boolean')
+    );
+
+    let pct = null;
+    let picked = null;
+    if (liveCandidates.length > 0) {
+      for (const cand of liveCandidates) {
+        const cPct =
+          typeof cand.pct === 'number' && Number.isFinite(cand.pct)
+            ? Math.max(0, Math.min(100, Math.round(cand.pct)))
+            : cand.completed
+              ? 100
+              : 0;
+        if (pct === null || cPct > pct) {
+          pct = cPct;
+          picked = cand;
+        }
+      }
+    } else if (storedRec) {
+      picked = storedRec;
+      pct =
+        typeof storedRec.pct === 'number' && Number.isFinite(storedRec.pct)
+          ? Math.max(0, Math.min(100, Math.round(storedRec.pct)))
+          : storedRec.completed
+            ? 100
+            : 0;
+    }
+
+    return { sb, pct, rec: picked, isLoggedIn };
+  }
+
   async function handleSummaryOrRedo(redoOrDoneBtn) {
     const got100 = didSummaryAchieve100Percent();
     const playedCount = questionsCompletedInCurrentSet;
@@ -3295,37 +3369,6 @@
     const pageKind = getCurrentPageKind();
     const isFast = parseNonNegSec(state.maxThinkSec, 1) <= 1;
     state.stats.loops = (state.stats.loops || 0) + 1;
-
-    // Auto-record 100% mastery immediately when achieved + sync real KAV sidebar %
-    if (got100 && slug) {
-      const exMeta = window.KAVCurriculum?.getCurrentExerciseMeta('all_items_toan12', location.href);
-      const itemTitle = exMeta?.item?.title || document.title || slug;
-      mergeProgressMap({
-        [slug]: {
-          slug,
-          kind: pageKind === 'overview' ? 'e' : pageKind,
-          pct: 100,
-          status: 'PROFICIENT',
-          label: 'Đã làm được • 100%',
-          completed: true,
-          source: 'summary-100'
-        }
-      });
-      recordAnalyticsEvent({
-        kind: pageKind === 'overview' ? 'e' : pageKind,
-        title: itemTitle,
-        pct: 100,
-        icon: pageKind === 'quiz' || pageKind === 'test' ? '🏆' : '👑'
-      });
-      callPageBridge('read_sidebar_progress', {}, 2500)
-        .then((sb) => {
-          if (sb?.account) syncActiveAccount(sb.account, { triggerScanOnSwitch: false });
-          if (sb?.progressBySlug || sb?.courseMastery) {
-            mergeProgressMap(sb.progressBySlug, sb.courseMastery);
-          }
-        })
-        .catch(() => {});
-    }
 
     // AUTO TIME-FARM MODE: Loop the original antiderivative exercise (intro-to-integration) forever!
     // NEVER hop to another exercise; ALWAYS click Redo ("Luyện tập lại" / "Thử lại") to farm study time continuously.
@@ -3355,30 +3398,110 @@
       return;
     }
 
-    // 100% Mastery Gate: if any question needed retries (< 100%), redo immediately with learned cache!
-    // Exception: if a question was skipped via 5-fail fallback in "note-only (do NOT auto-learn)" mode,
-    // advance cleanly instead of looping the exact same uncached exercise forever!
-    if (state.mode !== 'skip_only' && state.require100Percent && !got100 && !skippedWithoutLearnInCurrentSet) {
-      saveState();
-      const retryTarget = findSummaryRedoButton() || redoOrDoneBtn;
-      if (retryTarget) {
-        const ok = await waitWithThinkingSimulation(
-          isFast ? randomBetween(260, 520) : randomBetween(1200, 2200),
-          playedCount >= 1
-            ? '🏆 Lượt vừa rồi chưa đạt 100% — Tự bấm "Thử lại" để đạt điểm tuyệt đối!'
-            : '🔄 Chưa làm câu nào trong lượt này — Bấm "Thử lại" để làm lại bộ câu hỏi',
-          'Lấy 100%...',
-          false
-        );
-        if (!ok) return;
+    // Read REAL KAV sidebar/GraphQL progress BEFORE deciding whether this exercise reached 100% KAV!
+    if (slug !== consecutiveProgressSlug) {
+      consecutiveProgressSlug = slug;
+      consecutivePerfectSetsOnSlug = 0;
+      consecutiveSkippedSetsOnSlug = 0;
+    }
+    if (got100) {
+      consecutivePerfectSetsOnSlug++;
+      consecutiveSkippedSetsOnSlug = 0;
+    } else {
+      consecutivePerfectSetsOnSlug = 0;
+      if (skippedWithoutLearnInCurrentSet) consecutiveSkippedSetsOnSlug++;
+    }
+
+    if (slug && got100) {
+      await sleep(isFast ? 220 : 550);
+    }
+    let liveKav = await readLiveKavProgressForSlug(slug);
+    if (slug && got100 && liveKav.isLoggedIn && liveKav.pct !== null && liveKav.pct < 100) {
+      // Give KAV's finishAttempt GraphQL mutation one grace moment to sync sidebar/mastery to 100%
+      await sleep(isFast ? 380 : 850);
+      liveKav = await readLiveKavProgressForSlug(slug);
+    }
+
+    const liveKavPct = liveKav.pct;
+    const isLoggedInNow = liveKav.isLoggedIn;
+    const canConfirm100 = got100 && (!isLoggedInNow || liveKavPct === null || liveKavPct >= 100);
+
+    // Only record optimistic 100% mastery when KAV does NOT explicitly report < 100%
+    if (canConfirm100 && slug) {
+      const exMeta = window.KAVCurriculum?.getCurrentExerciseMeta('all_items_toan12', location.href);
+      const itemTitle = exMeta?.item?.title || document.title || slug;
+      mergeProgressMap({
+        [slug]: {
+          slug,
+          kind: pageKind === 'overview' ? 'e' : pageKind,
+          pct: 100,
+          status: 'PROFICIENT',
+          label: 'Đã làm được • 100%',
+          completed: true,
+          source: 'summary-100'
+        }
+      });
+      recordAnalyticsEvent({
+        kind: pageKind === 'overview' ? 'e' : pageKind,
+        title: itemTitle,
+        pct: 100,
+        icon: pageKind === 'quiz' || pageKind === 'test' ? '🏆' : '👑'
+      });
+    }
+
+    // STRICT 100% KAV EXERCISE PROGRESS GATE:
+    // Never advance to the next item while this set < 100% OR KAV's own progress for this exercise is still < 100%!
+    if (state.mode !== 'skip_only' && state.require100Percent) {
+      const kavMasteryCapReached =
+        got100 &&
+        liveKavPct !== null &&
+        ((liveKavPct >= 80 && pageKind === 'e' && consecutivePerfectSetsOnSlug >= 2) ||
+          (liveKavPct < 80 && consecutivePerfectSetsOnSlug >= 3));
+      const kavStillBelow100 =
+        isLoggedInNow && liveKavPct !== null && liveKavPct < 100 && !kavMasteryCapReached;
+      const setNot100 =
+        !got100 && (!skippedWithoutLearnInCurrentSet || consecutiveSkippedSetsOnSlug < 3);
+
+      if (setNot100 || kavStillBelow100) {
+        saveState();
+        const retryTarget = findSummaryRedoButton() || redoOrDoneBtn;
+        const pctNote = liveKavPct !== null ? `${liveKavPct}%` : 'chưa đủ 100%';
+        const waitMsg = kavStillBelow100
+          ? `🏆 Tiến độ KAV bài này mới đạt ${pctNote} (< 100%) — Bắt buộc đạt 100% KAV mới qua bài mới! Đang bấm "Thử lại"...`
+          : playedCount >= 1
+            ? `🏆 Lượt vừa rồi chưa đạt 100% (KAV: ${pctNote}) — Tự bấm "Thử lại" để đạt điểm tuyệt đối 100%!`
+            : '🔄 Chưa làm câu nào trong lượt này — Bấm "Thử lại" để làm lại bộ câu hỏi';
+        kavPushLog('DOM', waitMsg);
+        if (retryTarget) {
+          const ok = await waitWithThinkingSimulation(
+            isFast ? randomBetween(240, 480) : randomBetween(1100, 2000),
+            waitMsg,
+            liveKavPct !== null ? `KAV ${liveKavPct}% -> 100%` : 'Lấy 100%...',
+            false
+          );
+          if (!ok) return;
+          resetCurrentSetTracking();
+          await smartClick(retryTarget, { sendEnter: true });
+          await sleep(isFast ? 420 : 1200);
+          return;
+        }
+        // Fallback if summary card has no redo button: re-open CURRENT exercise instead of hopping early!
         resetCurrentSetTracking();
-        await smartClick(retryTarget, { sendEnter: true });
-        await sleep(isFast ? 480 : 1400);
+        await navigateInPageToItem({ url: location.href, slug });
         return;
+      }
+
+      if (kavMasteryCapReached) {
+        kavPushLog(
+          'DOM',
+          `ℹ️ [${slug}] đã đạt ${consecutivePerfectSetsOnSlug} lượt 100% liên tiếp (KAV báo ${liveKavPct}% — cần Bài kiểm tra/Thử thách để lên 100% Tinh thông). Chuyển bài kế tiếp!`
+        );
       }
     }
 
     resetCurrentSetTracking();
+    consecutivePerfectSetsOnSlug = 0;
+    consecutiveSkippedSetsOnSlug = 0;
     state.currentExLoops = (state.currentExLoops || 0) + 1;
     saveState();
 
@@ -3393,7 +3516,7 @@
         const ok = await waitWithThinkingSimulation(
           isFast ? randomBetween(280, 560) : randomBetween(1400, 2400),
           got100
-            ? '👑 Đã đạt 100%! Đang bấm vào bài kế tiếp ngay trong trang...'
+            ? '👑 Tiến độ KAV đã đạt 100%! Đang bấm vào bài kế tiếp ngay trong trang...'
             : '✅ Đã xong bộ câu hỏi! Đang bấm vào bài kế tiếp ngay trong trang...',
           'Qua bài mới',
           false
@@ -3937,7 +4060,7 @@
         !isSummaryScreenVisible()
       ) {
         const curProg = getItemProgress(currentSlug);
-        if (curProg && (curProg.completed || (curProg.pct || 0) >= 100)) {
+        if (curProg && (curProg.pct || 0) >= 100) {
           kavPushLog('DOM', `⏭️ [${currentSlug}] đã đạt ${curProg.pct}% (${curProg.label}) trên KAV -> Tự nhảy sang bài chưa xong!`);
           setStatus(`⏭️ Bài này đã đạt ${curProg.pct}% trên KAV — Chuyển bài chưa hoàn thành...`, 'Bỏ qua 100%');
           await sleep(700);
@@ -4388,6 +4511,30 @@
           return;
         }
         if (state.playlistScope !== 'single_current') {
+          if (
+            state.require100Percent &&
+            (pageKind === 'e' || pageKind === 'quiz' || pageKind === 'test')
+          ) {
+            const idleSlug = getCurrentExerciseSlug();
+            const idleLive = await readLiveKavProgressForSlug(idleSlug);
+            const idlePct = idleLive.pct !== null ? idleLive.pct : (idleSlug ? (getItemProgress(idleSlug).pct || 0) : 0);
+            if (idlePct < 100) {
+              kavPushLog(
+                'DOM',
+                `🛡️ Đợi lâu ở [${idleSlug || pageKind}] nhưng tiến độ KAV mới ${idlePct}% (< 100%) — Không nhảy bài! Tự tải lại bài hiện tại.`
+              );
+              setStatus(`🛡️ KAV mới ${idlePct}% (< 100%) — Đang tải lại bài này để hoàn thành 100%...`, 'Tải lại 100%');
+              const retryOrStart = findSummaryRedoButton() || findIntroStartButton();
+              if (retryOrStart) {
+                await smartClick(retryOrStart, { sendEnter: true });
+              } else if (typeof location.reload === 'function') {
+                location.reload();
+              } else {
+                location.assign(location.href);
+              }
+              return;
+            }
+          }
           await hopToNextItemInPlaylist(false);
           return;
         }
@@ -4932,7 +5079,7 @@
 
             <label class="kav-check-row">
               <input type="checkbox" id="kav-req-100" checked />
-              <span>🏆 Bắt buộc đạt <b>100%</b> mới qua bài kế tiếp</span>
+              <span>🏆 Bắt buộc tiến độ KAV đạt <b>100%</b> mới qua bài kế tiếp</span>
             </label>
 
             <details class="kav-acc-details" id="kav-acc-details">

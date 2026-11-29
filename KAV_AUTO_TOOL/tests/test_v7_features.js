@@ -1690,7 +1690,8 @@ async function testStrictZeroHintDefaultAndZeroToOneSecTimingV72() {
   await new Promise((r) => setTimeout(r, 50));
 
   const st = cWin.KAVController.getState();
-  assert.strictEqual(st.stateVersion, 12, 'State schema must migrate to v12 (v7.4)');
+  assert.strictEqual(st.stateVersion, 13, 'State schema must migrate to v13 (v7.5.2)');
+  assert.strictEqual(st.require100Percent, true, 'Default require100Percent MUST be true (v7.5.2+)');
   assert.strictEqual(st.minThinkSec, 5, 'Default minThinkSec MUST be 5 (v7.3+)');
   assert.strictEqual(st.maxThinkSec, 15, 'Default maxThinkSec MUST be 15 (v7.3+)');
   assert.strictEqual(st.neverUseHints, true, 'Default neverUseHints MUST be true');
@@ -2633,6 +2634,427 @@ async function testNumericReactOnChangeAndRadioFixesV751() {
   assert.deepStrictEqual(unitTestPlan.choiceIndices, [3], 'Must pick "Không phải các đáp án trên" (index 3)');
 }
 
+// =========================================================================
+// 19. v7.5.2 Full Ch4 Probability + Ch3 Semicircle/Trig + Strict 100% KAV Exercise Gate
+// =========================================================================
+async function testCh4ProbabilityAndCh3AndStrict100KavGateV752() {
+  // 19a. Screenshot 1 (Ch3 Quiz 2): Shifted semicircle (6,4)->(10,8)->(14,4) + segments (3,-2)->(6,4) & (14,4)->(17,-2)
+  const semiGraphAlt =
+    'Function g is graphed. The x-axis goes from negative 2 to 20. The graph consists of a curve connected to line segments. ' +
+    'The first segment starts at (3, negative 2), moves upward through (4, 0) and connects to the curve at (6, 4). ' +
+    'The curve, which is concave down, moves upward from (6, 4) to a relative maximum at (10, 8), moves downward and connects to the next segment at (14, 4). ' +
+    'The next segment moves downward from (14, 4) through (16, 0) to (17, negative 2).';
+  const s1a = solver.solveFullQuestion(
+    {
+      rawQuestionContent: `Cho đồ thị hàm số $g$ bao gồm một nửa đường tròn và các đoạn thẳng\n\n![${semiGraphAlt}](web+graphie://test)\n\nTính $\\displaystyle\\int_{15}^{17} g(x)\\,dx$.\n\n[[☃ numeric-input 1]]`,
+      widgetType: 'numeric-input',
+      graphAlts: [semiGraphAlt]
+    },
+    'x25f2cdba93ea2a96:nguyen-ham-va-tich-phan-toan-lop-12-kntt-quiz-2'
+  );
+  assert.strictEqual(s1a.ok, true, 'Screenshot 1 (integral 15..17) must solve');
+  assert.strictEqual(s1a.latex, '0', `Screenshot 1 expected 0, got ${s1a.latex}`);
+
+  const s1b = solver.solveFullQuestion(
+    {
+      rawQuestionContent: `Cho đồ thị hàm số $g$ bao gồm một nửa đường tròn và các đoạn thẳng\n\nTính $\\displaystyle\\int_{6}^{14} g(x)\\,dx$.\n\n[[☃ expression 1]]`,
+      widgetType: 'expression',
+      graphAlts: [semiGraphAlt]
+    },
+    'x25f2cdba93ea2a96:nguyen-ham-va-tich-phan-toan-lop-12-kntt-quiz-2'
+  );
+  assert.strictEqual(s1b.ok, true, 'Shifted semicircle integral [6,14] must solve');
+  assert.ok(s1b.latex === '8\\pi+32' || s1b.latex === '32+8\\pi', `Expected 8\\pi+32, got ${s1b.latex}`);
+
+  // 19b. Screenshot 2 (Ch3 Area bounded domain 0 < x < \pi): f(x)=sin x, g(x)=1/2 -> sqrt(3) - pi/3 (Choice C)
+  const s2 = solver.solveFullQuestion(
+    {
+      rawQuestionContent:
+        'Biết đồ thị của hai hàm số $f(x) = \\sin x$ và $g(x) = \\dfrac{1}{2}$ giao nhau tại $2$ điểm thuộc khoảng $0 < x < \\pi$.\n\n' +
+        'Tính diện tích hình phẳng giới hạn bởi đồ thị hàm số $f(x)$ và $g(x)$ giữa hai giao điểm trên.\n\n[[☃ radio 1]]',
+      widgetType: 'radio',
+      choices: [
+        { index: 0, content: '$\\dfrac{\\pi}{3}$' },
+        { index: 1, content: '$2 - \\dfrac{\\pi}{2}$' },
+        { index: 2, content: '$\\sqrt{3} - \\dfrac{\\pi}{3}$' },
+        { index: 3, content: '$\\dfrac{\\pi}{2}$' }
+      ]
+    },
+    'area-between-curves'
+  );
+  assert.strictEqual(s2.ok, true, 'Screenshot 2 (sin x vs 1/2 on 0<x<pi) must solve');
+  assert.strictEqual(s2.action, 'radio');
+  assert.strictEqual(s2.choiceIndex, 2, `Screenshot 2 expected index 2 (C), got ${s2.choiceIndex}`);
+
+  // 19c. Screenshot 3 (Ch4 Ex 1): 52-card deck P(S_2 | S_1^C) -> Choice C (index 2)
+  const s3 = solver.solveFullQuestion(
+    {
+      rawQuestionContent:
+        'Một bộ bài Tây tiêu chuẩn bao gồm $52$ lá bài...\n\n' +
+        'Biến cố | Ý nghĩa\n- | -\n$S_1$ | Lá bài thứ nhất là lá bích.\n$S_2$ | Lá bài thứ hai là lá bích.\n$S_1^C$ | Lá bài thứ nhất *không phải* là lá bích.\n$S_2^C$ | Lá bài thứ hai *không phải* là lá bích.\n\n' +
+        'Xét xác suất sau đây:\n\n$P(S_1^C \\cap S_2) = P(S_1^C)\\cdot P(S_2 \\text{ | } S_1^C)$\n\n' +
+        'Trong trường hợp này, $P(S_2 \\text{ | } S_1^C)$ có thể được diễn giải như thế nào?\n\n[[☃ radio 1]]',
+      widgetType: 'radio',
+      choices: [
+        { index: 0, content: 'Xác suất của biến cố *"Không có lá bài nào là lá bích"*.' },
+        { index: 1, content: 'Xác suất của biến cố *"Cả hai lá bài đều là lá bích"*.' },
+        { index: 2, content: 'Xác suất của biến cố *"Lá bài thứ hai là lá bích với điều kiện lá bài thứ nhất KHÔNG PHẢI là lá bích"*.' }
+      ]
+    },
+    'interpret-probabilities-compound-events'
+  );
+  assert.strictEqual(s3.ok, true, 'Screenshot 3 P(S_2 | S_1^C) must solve');
+  assert.strictEqual(s3.choiceIndex, 2, `Screenshot 3 expected index 2 (C), got ${s3.choiceIndex}`);
+
+  // 19d. Screenshot 4 (Ch4 Ex 1): 24-sector spinner P(B_1^C ∩ B_2^C) -> Choice A (index 0)
+  const s4 = solver.solveFullQuestion(
+    {
+      rawQuestionContent:
+        'Biến cố | Ý nghĩa\n- | -\n$B_1$ | Lượt quay đầu tiên rơi vào ô phá sản.\n$B_2$ | Lượt quay thứ hai rơi vào ô phá sản.\n$B_1^C$ | Lượt quay đầu tiên *không* rơi vào ô phá sản.\n$B_2^C$ | Lượt quay thứ hai *không* rơi vào ô phá sản.\n\n' +
+        'Xét xác suất sau đây:\n\n$P(B_1^C \\cap B_2^C) = P(B_1^C)\\cdot P(B_2^C \\text{ | } B_1^C)$\n\n' +
+        'Trong trường hợp này, $P(B_1^C \\cap B_2^C)$ có thể được diễn giải như thế nào?\n\n[[☃ radio 1]]',
+      widgetType: 'radio',
+      choices: [
+        { index: 0, content: 'Xác suất của biến cố *"Không có lượt quay nào rơi vào ô phá sản"*.' },
+        { index: 1, content: 'Xác suất của biến cố *"Cả hai lượt quay đều rơi vào ô phá sản"*.' },
+        { index: 2, content: 'Xác suất của biến cố *"Lượt quay thứ hai không rơi vào ô phá sản với điều kiện lượt quay đầu tiên rơi vào ô phá sản"*.' }
+      ]
+    },
+    'interpret-probabilities-compound-events'
+  );
+  assert.strictEqual(s4.ok, true, 'Screenshot 4 P(B_1^C ∩ B_2^C) must solve');
+  assert.strictEqual(s4.choiceIndex, 0, `Screenshot 4 expected index 0 (A), got ${s4.choiceIndex}`);
+
+  // 19e. Screenshot 5 (Ch4 Ex 2): Prose inclusion-exclusion (150 lớp 11, 45 bóng đá, 35 bóng rổ, 20 cả hai) -> 4 inputs + multi-select [1, 3]
+  const s5 = solver.solveFullQuestion(
+    {
+      rawQuestionContent:
+        'Ở trường trung học phổ thông của bạn Dũng có $150$ học sinh lớp $11$. Trong số đó, có $45$ học sinh tham gia đội bóng đá ($S$), $35$ học sinh tham gia đội bóng rổ ($B$) và $20$ học sinh tham gia cả $2$ đội.\n\n' +
+        '$P(S) =$ [[☃ numeric-input 1]]\n' +
+        '$P(B) =$ [[☃ numeric-input 2]]\n' +
+        '$P(S \\cap B) =$ [[☃ numeric-input 3]]\n' +
+        '$P(S \\text{ | } B) =$ [[☃ numeric-input 4]]\n\n' +
+        'Chọn tất cả các mệnh đề đúng: [[☃ radio 1]]',
+      widgetType: 'multi',
+      multipleSelect: true,
+      choices: [
+        { index: 0, content: '$P(S \\mid B) = P(S)$' },
+        { index: 1, content: '$P(S \\mid B) \\neq P(S)$' },
+        { index: 2, content: 'Các biến cố $S$ và $B$ độc lập với nhau.' },
+        { index: 3, content: 'Các biến cố $S$ và $B$ phụ thuộc nhau.' }
+      ]
+    },
+    'identifying-dependent-and-independent-events'
+  );
+  assert.strictEqual(s5.ok, true, 'Screenshot 5 prose inclusion-exclusion must solve');
+  assert.strictEqual(s5.action, 'multi_widget');
+  assert.deepStrictEqual(s5.inputs, ['3/10', '7/30', '2/15', '4/7'], `Screenshot 5 inputs mismatch: ${JSON.stringify(s5.inputs)}`);
+  assert.deepStrictEqual(s5.choiceIndices, [1, 3], `Screenshot 5 choices mismatch: ${JSON.stringify(s5.choiceIndices)}`);
+
+  // 19f. Screenshot 6 (Ch4 Ex 2): Two-sentence subgroup ratio (5 hộp: 3 xanh lam, 2 xanh lá; 2 xanh lam có thưởng, 1 xanh lá có thưởng) -> [3]
+  const s6 = solver.solveFullQuestion(
+    {
+      rawQuestionContent:
+        'Có $5$ chiếc hộp: $3$ chiếc trong số đó là hộp màu xanh lam và $2$ chiếc trong số đó là hộp màu xanh lá cây. ' +
+        '$2$ chiếc trong số những chiếc hộp màu xanh lam có phần thưởng bên trong và $1$ chiếc trong số những chiếc hộp màu xanh lá cây có phần thưởng bên trong.\n\n' +
+        'Chọn tất cả các khẳng định đúng: [[☃ radio 1]]',
+      widgetType: 'radio',
+      multipleSelect: true,
+      choices: [
+        { index: 0, content: '$P(\\text{có thưởng} \\mid \\text{xanh lam}) = P(\\text{có thưởng})$' },
+        { index: 1, content: 'Biến cố có phần thưởng và biến cố chọn hộp xanh lam là độc lập.' },
+        { index: 2, content: 'Biến cố có phần thưởng không ảnh hưởng bởi màu sắc chiếc hộp.' },
+        { index: 3, content: 'Biến cố chọn hộp màu xanh lam và biến cố có phần thưởng là phụ thuộc nhau.' }
+      ]
+    },
+    'identifying-dependent-and-independent-events'
+  );
+  assert.strictEqual(s6.ok, true, 'Screenshot 6 subgroup independence must solve');
+  assert.deepStrictEqual(s6.choiceIndices, [3], `Screenshot 6 expected [3], got ${JSON.stringify(s6.choiceIndices)}`);
+
+  // 19g. Screenshot 7 (Ch4 Ex 3): Cross-sentence population (50 công nhân, 6 thuận tay trái, còn lại thuận tay phải -> 2 công nhân đều KHÔNG thuận tay trái) -> 0.77
+  const s7 = solver.solveFullQuestion(
+    {
+      rawQuestionContent:
+        'Có $50$ công nhân làm việc tại một nhà máy. $6$ người trong số họ thuận tay trái, những người còn lại thuận tay phải. ' +
+        'Nếu chọn ngẫu nhiên $2$ công nhân khác nhau từ nhà máy đó, tính xác suất để cả hai công nhân đều không thuận tay trái. Làm tròn đến hàng phần trăm.\n\n[[☃ numeric-input 1]]',
+      widgetType: 'numeric-input'
+    },
+    'probability-general-multiplication'
+  );
+  assert.strictEqual(s7.ok, true, 'Screenshot 7 cross-sentence multiplication must solve');
+  assert.strictEqual(s7.latex, '0.77', `Screenshot 7 expected 0.77, got ${s7.latex}`);
+
+  // 19h. Screenshot 8 (Ch4 Ex 3): 1-D Frequency table (Lớp 10:7, 11:18, 12:5), draw 2 without replacement -> both lớp 11 = 0.35
+  const s8 = solver.solveFullQuestion(
+    {
+      rawQuestionContent:
+        'Bảng sau đây thống kê số học sinh của mỗi lớp trong câu lạc bộ:\n\n' +
+        '| Lớp | $10$ | $11$ | $12$ |\n| - | - | - | - |\n| Số học sinh | $7$ | $18$ | $5$ |\n\n' +
+        'Chọn ngẫu nhiên $2$ học sinh không đặt lại. Tính xác suất để cả $2$ học sinh đều thuộc lớp $11$. Làm tròn đến chữ số thập phân thứ hai.\n\n[[☃ numeric-input 1]]',
+      widgetType: 'numeric-input'
+    },
+    'probability-general-multiplication'
+  );
+  assert.strictEqual(s8.ok, true, 'Screenshot 8 1-D frequency table must solve');
+  assert.strictEqual(s8.latex, '0.35', `Screenshot 8 expected 0.35, got ${s8.latex}`);
+
+  // 19i. Bonus Live Ch4 Cases (step_347 & step_539) on Quiz/Test slugs too!
+  const s9 = solver.solveFullQuestion(
+    {
+      rawQuestionContent:
+        'Trong một lớp $8$ học sinh, có $3$ học sinh đã làm bài tập về nhà. Giáo viên chọn ngẫu nhiên $2$ học sinh không lặp lại. Tính xác suất để cả hai học sinh được chọn đều đã làm bài tập.\n\n[[☃ numeric-input 1]]',
+      widgetType: 'numeric-input'
+    },
+    'x25f2cdba93ea2a96:xac-suat-co-dieu-kien-toan-lop-12-kntt-unit-test'
+  );
+  assert.strictEqual(s9.ok, true, 'step_347 class homework probability must solve on Unit Test slug');
+  assert.strictEqual(s9.latex, '3/28', `step_347 expected 3/28, got ${s9.latex}`);
+
+  const s10 = solver.solveFullQuestion(
+    {
+      rawQuestionContent:
+        'Một câu hỏi trắc nghiệm có $5$ phương án, trong đó có $2$ phương án đúng. Bạn Nam đoán ngẫu nhiên $2$ phương án khác nhau. Tính xác suất để bạn Nam đoán đúng ở lượt đầu tiên và đoán sai ở lượt thứ hai. Làm tròn đến hàng phần mười.\n\n[[☃ numeric-input 1]]',
+      widgetType: 'numeric-input'
+    },
+    'probability-general-multiplication'
+  );
+  assert.strictEqual(s10.ok, true, 'step_539 mixed correct+wrong draw must solve');
+  assert.strictEqual(s10.latex, '0.3', `step_539 expected 0.3, got ${s10.latex}`);
+
+  // 19j. page_bridge.js: MathJax HTML <table> cell preservation ($S_1$, $S_1^C$) + partial sidebar % (80% -> completed=false)
+  const tbl = new MockEl('table', {});
+  const trH = new MockEl('tr', {});
+  trH.appendChild(new MockEl('th', {}, 'Biến cố'));
+  trH.appendChild(new MockEl('th', {}, 'Ý nghĩa'));
+  tbl.appendChild(trH);
+  const tr1 = new MockEl('tr', {});
+  const td1a = new MockEl('td', {});
+  const mjxS1 = new MockEl('mjx-container', {});
+  const mjxMath1 = new MockEl('mjx-math', {});
+  const msub1 = new MockEl('mjx-msub', {});
+  msub1.appendChild(new MockEl('mjx-utext', {}, 'S'));
+  msub1.appendChild(new MockEl('mjx-utext', {}, '1'));
+  mjxMath1.appendChild(msub1);
+  mjxS1.appendChild(mjxMath1);
+  td1a.appendChild(mjxS1);
+  tr1.appendChild(td1a);
+  tr1.appendChild(new MockEl('td', {}, 'Lá bài thứ nhất là lá bích.'));
+  tbl.appendChild(tr1);
+
+  const pRoot = new MockEl('div', { class: 'perseus-renderer' });
+  pRoot.appendChild(tbl);
+  const partialSidebarLink = new MockEl(
+    'a',
+    {
+      href: '/math/toan-lop-12-viet-nam/u/l/e/interpret-probabilities-compound-events',
+      'aria-label': 'Giải thích ý nghĩa xác suất • Đã làm được • 80%'
+    },
+    'Giải thích ý nghĩa xác suất Đã làm được • 80%'
+  );
+  const { win: pbWin } = createBridgeSandbox({
+    pathname: '/math/toan-lop-12-viet-nam/u/l/e/interpret-probabilities-compound-events',
+    rootChildren: [pRoot, partialSidebarLink]
+  });
+  const tblInsp = pbWin.KAVPageBridge.inspectQuestion();
+  assert.ok(
+    tblInsp.rawQuestionContent.includes('S_{1}') && tblInsp.rawQuestionContent.includes('Lá bài thứ nhất là lá bích'),
+    `HTML <table> must extract MathJax inside <td>, got: ${tblInsp.rawQuestionContent}`
+  );
+  const sbProg = pbWin.KAVPageBridge.readSidebarAndPageProgress();
+  const liveRec = sbProg.sidebarLiveBySlug['interpret-probabilities-compound-events'];
+  assert.ok(liveRec, 'sidebarLiveBySlug must record live sidebar status for current exercise');
+  assert.strictEqual(liveRec.pct, 80, `Expected live sidebar pct=80, got ${liveRec.pct}`);
+  assert.strictEqual(liveRec.completed, false, 'Partial 80% sidebar item MUST NOT be marked completed=true!');
+
+  // 19k. content.js: Strict 100% KAV Exercise Progress Gate!
+  // Legacy state with stateVersion:12 & require100Percent:false MUST migrate to require100Percent:true,
+  // AND on 4/4 summary screen when KAV sidebar still reports 50%, MUST click "Thử lại" and NEVER hop!
+  // Then when KAV sidebar reaches 100%, MUST hop cleanly to the next item!
+  const contentSrc = fs.readFileSync(path.join(__dirname, '..', 'src', 'content.js'), 'utf8');
+  const main = new MockEl('main');
+  const body = new MockEl('body');
+  body.appendChild(main);
+
+  const curSlug = 'interpret-probabilities-compound-events';
+  const curUrl = `https://vi.khanacademy.org/math/toan-lop-12-viet-nam/x25f2cdba93ea2a96:xac-suat-co-dieu-kien-toan-lop-12-kntt/x25f2cdba93ea2a96:xac-suat-co-dieu-kien-bai-1/e/${curSlug}`;
+  let mockSidebarPct = 50;
+  const navigatedUrls = [];
+  const msgListeners = [];
+  let vmWinRef = null;
+  const loc = {
+    href: curUrl,
+    origin: 'https://vi.khanacademy.org',
+    pathname: new URL(curUrl).pathname,
+    assign(u) {
+      navigatedUrls.push(u);
+      loc.href = u;
+      loc.pathname = new URL(u).pathname;
+    },
+    reload() {}
+  };
+  const storage = {
+    kavState: {
+      stateVersion: 12,
+      isRunning: true,
+      playlistScope: 'mastery_full_toan12',
+      require100Percent: false,
+      minThinkSec: 0,
+      maxThinkSec: 1
+    }
+  };
+  const cWin = {
+    document: {
+      body,
+      documentElement: body,
+      scrollingElement: body,
+      title: 'Toán 12',
+      visibilityState: 'visible',
+      querySelector: (s) => body.querySelector(s),
+      querySelectorAll: (s) => body.querySelectorAll(s),
+      getElementById: (id) => body.querySelector(`#${id}`),
+      createElement: (t) => new MockEl(t),
+      addEventListener: () => {},
+      dispatchEvent: () => {}
+    },
+    location: loc,
+    navigator: { userAgent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/130.0.0.0', maxTouchPoints: 0 },
+    screen: { width: 1920, height: 1080 },
+    innerWidth: 1920,
+    innerHeight: 1080,
+    KAVCurriculum: curriculum,
+    KAVGeminiSolver: geminiSolver,
+    KAVSolver: solver,
+    chrome: {
+      storage: {
+        local: {
+          get: (keys, cb) => cb({ ...storage }),
+          set: (obj, cb) => { Object.assign(storage, obj); if (cb) cb(); },
+          remove: () => {}
+        },
+        onChanged: { addListener: () => {} }
+      },
+      runtime: {
+        onMessage: { addListener: () => {} },
+        sendMessage: (m, cb) => { if (cb) cb({ ok: true }); },
+        lastError: null
+      }
+    },
+    localStorage: { getItem: () => null, setItem: () => {}, removeItem: () => {} },
+    getComputedStyle: () => ({ display: 'block', visibility: 'visible', opacity: '1', pointerEvents: 'auto', cursor: 'pointer' }),
+    addEventListener: (ev, fn) => { if (ev === 'message') msgListeners.push(fn); },
+    removeEventListener: () => {},
+    postMessage: (d) => {
+      if (d && d.source === 'kav-content-req') {
+        let result = { ok: true };
+        if (d.action === 'get_account_identity') {
+          result = { ok: true, account: { key: 'kaid_TEST100', label: 'Duong Dien', isLoggedIn: true } };
+        } else if (d.action === 'click_inpage_item') {
+          result = { ok: false, clickedInDom: false };
+        } else if (d.action === 'read_sidebar_progress' || d.action === 'exhaustive_scan') {
+          const rec = {
+            slug: curSlug,
+            kind: 'e',
+            pct: mockSidebarPct,
+            completed: mockSidebarPct >= 100,
+            status: mockSidebarPct >= 100 ? 'PROFICIENT' : 'ATTEMPTED',
+            label: mockSidebarPct >= 100 ? 'Đã làm được • 100%' : `Đã thử • ${mockSidebarPct}%`,
+            source: 'sidebar-dom'
+          };
+          result = {
+            ok: true,
+            isLoggedIn: true,
+            account: { key: 'kaid_TEST100', label: 'Duong Dien', isLoggedIn: true },
+            currentItem: { kind: 'e', slug: curSlug },
+            currentItemProgress: rec,
+            sidebarLiveBySlug: { [curSlug]: rec },
+            progressBySlug: { [curSlug]: rec },
+            courseMastery: { pct: 45 }
+          };
+        } else if (d.action === 'inspect_question') {
+          result = {
+            questionHash: 'q_ch4_gate_1',
+            rawQuestionContent: 'Tính $\\displaystyle\\int_{0}^{2} 3\\,dx =$ [[☃ numeric-input 1]]',
+            widgetType: 'numeric-input',
+            candidates: ['\\int_{0}^{2} 3 dx'],
+            choices: []
+          };
+        } else if (d.action === 'fill_answer') {
+          result = { ok: true, verified: true, actualTex: d.payload?.latex };
+        }
+        setImmediate(() => {
+          msgListeners.forEach((fn) => fn({ source: vmWinRef || cWin, data: { source: 'kav-bridge-res', id: d.id, result } }));
+        });
+      }
+    },
+    dispatchEvent: () => {},
+    Event: class Event { constructor(t) { this.type = t; } },
+    MouseEvent: class MouseEvent { constructor(t) { this.type = t; } },
+    PointerEvent: class PointerEvent { constructor(t) { this.type = t; } },
+    setTimeout: (fn, ms) => setTimeout(fn, ms >= 7000 ? ms : Math.min(ms || 0, 8)),
+    clearTimeout,
+    setInterval: () => 1,
+    clearInterval: () => {},
+    structuredClone,
+    Date, Math, JSON, Map, Set, Promise, console
+  };
+  cWin.window = cWin;
+  cWin.globalThis = cWin;
+  const ctx = vm.createContext(cWin);
+  vmWinRef = vm.runInContext('window', ctx);
+  vm.runInContext(contentSrc, ctx, { filename: 'content.js' });
+  await new Promise((r) => setTimeout(r, 50));
+
+  // Verify v7.5.2 schema migration flipped require100Percent -> true
+  assert.strictEqual(cWin.KAVController.getState().stateVersion, 13, 'State schema must migrate to version 13');
+  assert.strictEqual(cWin.KAVController.getState().require100Percent, true, 'v7.5.2 migration MUST turn require100Percent ON!');
+
+  // Helper to simulate playing 1 question with 0 mistakes then hitting 4/4 summary screen
+  const playOneQuestionAndShowSummary = async () => {
+    main.children = [];
+    const qRoot = new MockEl('div', { class: 'perseus-renderer' });
+    const numInp = new MockEl('input', { type: 'text' });
+    qRoot.appendChild(numInp);
+    const checkBtn = new MockEl('button', { 'data-testid': 'exercise-check-answer' }, 'Kiểm tra kết quả');
+    const nextBtn = new MockEl('button', { 'data-testid': 'exercise-next-question' }, 'Hiển thị tóm tắt');
+    checkBtn.addEventListener('click', () => {
+      if (!main.children.includes(nextBtn)) main.appendChild(nextBtn);
+    });
+    const redoBtn = new MockEl('button', { 'data-testid': 'exercise-try-again' }, 'Thử lại');
+    nextBtn.addEventListener('click', () => {
+      main.children = [];
+      const sumH = new MockEl('h1', {}, 'Đã hoàn thành bài luyện tập! 4/4 câu đúng');
+      const badge = new MockEl('div', { 'aria-label': '4 trên 4 câu trả lời đúng' }, '4/4');
+      main.appendChild(sumH);
+      main.appendChild(badge);
+      main.appendChild(redoBtn);
+    });
+    main.appendChild(qRoot);
+    main.appendChild(checkBtn);
+
+    await cWin.KAVController.runSingleCycle(); // Solve + click Check + auto-click Next -> Summary
+    await cWin.KAVController.runSingleCycle(); // Handle Summary screen
+    return redoBtn;
+  };
+
+  // Pass 1: KAV sidebar reports 50% (< 100%) -> MUST click "Thử lại" and NEVER hop to next exercise!
+  mockSidebarPct = 50;
+  const redoBtn1 = await playOneQuestionAndShowSummary();
+  assert.ok(redoBtn1.clickCount >= 1, 'Strict 100% KAV gate MUST click "Thử lại" while KAV sidebar reports 50%!');
+  assert.strictEqual(navigatedUrls.length, 0, `MUST NOT hop to next exercise while KAV progress is 50%, hopped to: ${JSON.stringify(navigatedUrls)}`);
+  assert.strictEqual(
+    cWin.KAVController.getCourseProgressMap()[curSlug]?.pct,
+    50,
+    'MUST NOT overwrite real KAV 50% with optimistic 100%!'
+  );
+
+  // Pass 2: KAV sidebar now reports 100% -> MUST advance cleanly to next item in playlist!
+  mockSidebarPct = 100;
+  await playOneQuestionAndShowSummary();
+  assert.strictEqual(navigatedUrls.length, 1, 'Once KAV progress reaches 100%, tool MUST advance to next exercise!');
+  assert.notStrictEqual(navigatedUrls[0], curUrl, 'Next exercise URL must advance past completed item');
+}
+
 (async () => {
   console.log('=== KAV Pro v7.5 Comprehensive Feature & Safety Test Suite ===\n');
   await runTest('Curriculum v7.0 (91 items, 11 articles, valid Quiz/Test URLs, articles_toan12)', testCurriculumV7);
@@ -2655,6 +3077,7 @@ async function testNumericReactOnChangeAndRadioFixesV751() {
   await runTest('v7.4 Multi-Tab Parallel Orchestrator: Hybrid Exercises+Videos, Auto Focus Video Carousel & Zero-Overlap Queue', testParallelMultiTabOrchestratorV74);
   await runTest('v7.5 Auto Split-Screen Multi-Window Tiling: 50/50 Split, 2x2 Quad Grid, 1-Click Columns Retile & Clean Window Close', testAutoSplitScreenWindowTilingV75);
   await runTest('v7.5.1 Numeric Input No [object Object]/Circular JSON + Radio <li> Extraction, \\vert/\\mid/U+2223 & Ch1 None-of-the-Above', testNumericReactOnChangeAndRadioFixesV751);
+  await runTest('v7.5.2 Full Ch4 Probability + Ch3 Semicircle/Trig + MathJax <table> + Strict 100% KAV Exercise Progress Gate', testCh4ProbabilityAndCh3AndStrict100KavGateV752);
 
   console.log(`\n=== KAV v7.5 Feature Summary: ${passed}/${passed + failed} passed, ${failed} failed ===`);
   process.exit(failed > 0 ? 1 : 0);

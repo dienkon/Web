@@ -6,7 +6,7 @@
  *  - Multi-Tab Parallel Execution Orchestrator (Parallel Exercises + Parallel Videos + Auto Focus Video Carousel!)
  *  - CSP-safe Gemini API & DkTEST Key API proxies
  */
-const STATE_SCHEMA_VERSION = 12;
+const STATE_SCHEMA_VERSION = 13;
 const PARALLEL_STORE_KEY = 'kavParallelSession_v74';
 const PARALLEL_ALARM_NAME = 'kav_parallel_focus_keepalive';
 
@@ -402,7 +402,7 @@ async function startParallelSession(cfg = {}) {
       const store = await chrome.storage.local.get(['kavCourseProgress_v7']);
       const items = store?.kavCourseProgress_v7?.items || {};
       for (const [slug, rec] of Object.entries(items)) {
-        if (rec && (rec.completed || (Number(rec.pct) || 0) >= 100)) doneSlugSet.add(slug);
+        if (rec && (Number(rec.pct) || 0) >= 100) doneSlugSet.add(slug);
       }
     } catch (_) {}
   }
@@ -713,6 +713,7 @@ chrome.runtime.onInstalled.addListener(() => {
         geminiThinkingLevel: prev.geminiThinkingLevel || 'low',
         playlistScope: prev.playlistScope || 'single_current',
         loopsPerExercise: prev.loopsPerExercise || 1,
+        require100Percent: !prev.stateVersion || prev.stateVersion < 13 ? true : prev.require100Percent !== false,
         stateVersion: STATE_SCHEMA_VERSION,
         stats: {
           ...DEFAULT_STATE.stats,

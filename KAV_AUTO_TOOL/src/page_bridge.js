@@ -341,6 +341,8 @@
           status = 'MASTERED';
           label = 'Thành thạo';
         }
+      } else {
+        completed = false;
       }
     }
     return { status, pct, label, completed };
@@ -1561,8 +1563,26 @@
     if (!/^\s*\|.+\|\s*$/m.test(rawQuestionContent)) {
       const tbl = Array.from(root.querySelectorAll('table')).find((t) => isVisible(t) && !isInsideHintArea(t));
       if (tbl) {
+        const readCellTextOrLatex = (c) => {
+          const vis = (c.innerText || c.textContent || '').replace(/\s+/g, ' ').trim();
+          const cellTex = extractLatexFromElement(c);
+          if (cellTex.length > 0) {
+            const mathText = Array.from(c.querySelectorAll('mjx-container, .katex, .MathJax, math'))
+              .map((n) => (n.innerText || n.textContent || '').replace(/\s+/g, ' ').trim())
+              .join(' ')
+              .trim();
+            const nonMathVis = (mathText ? vis.replace(mathText, '') : vis).replace(/\s+/g, ' ').trim();
+            if (!nonMathVis || nonMathVis.length <= 2) {
+              return cellTex.map((t) => `$${t}$`).join(' ');
+            }
+            if (!vis.includes(cellTex[0])) {
+              return `${cellTex.map((t) => `$${t}$`).join(' ')} ${nonMathVis}`.trim();
+            }
+          }
+          return vis;
+        };
         const mdRows = Array.from(tbl.querySelectorAll('tr')).map((tr) =>
-          '| ' + Array.from(tr.querySelectorAll('th, td')).map((c) => (c.innerText || c.textContent || '').replace(/\s+/g, ' ').trim()).join(' | ') + ' |'
+          '| ' + Array.from(tr.querySelectorAll('th, td')).map(readCellTextOrLatex).join(' | ') + ' |'
         );
         if (mdRows.length >= 2) {
           rawQuestionContent = (rawQuestionContent ? rawQuestionContent + '\n' : plainRootText + '\n') + mdRows.join('\n');
@@ -1614,10 +1634,28 @@
       multipleSelect = true;
     }
 
-    // Collect Graphie / diagram <img alt="..."> accessibility descriptions
-    const graphAlts = Array.from(root.querySelectorAll('img[alt]'))
-      .filter((img) => !isInsideHintArea(img) && img.alt && img.alt.trim().length > 8)
-      .map((img) => img.alt.trim());
+    // Collect Graphie / diagram accessibility descriptions from <img alt>, <svg aria-label>, [role="img"], Perseus image widgets, and inline markdown ![alt](...)
+    const altSet = new Set();
+    const pushAlt = (s) => {
+      const t = String(s || '').trim();
+      if (t.length > 8) altSet.add(t);
+    };
+    Array.from(root.querySelectorAll('img[alt]')).forEach((img) => {
+      if (!isInsideHintArea(img)) pushAlt(img.alt);
+    });
+    Array.from(root.querySelectorAll('svg[aria-label], [role="img"][aria-label]')).forEach((el) => {
+      if (!isInsideHintArea(el)) pushAlt(el.getAttribute('aria-label'));
+    });
+    if (qObj?.widgets) {
+      for (const w of Object.values(qObj.widgets)) {
+        if (w?.options?.alt) pushAlt(w.options.alt);
+        if (w?.options?.caption) pushAlt(w.options.caption);
+      }
+    }
+    for (const m of String(rawQuestionContent || '').matchAll(/!\[([^\]]{9,})\]\([^)]+\)/g)) {
+      pushAlt(m[1]);
+    }
+    const graphAlts = Array.from(altSet);
 
     let combinedBeforeInput = '';
     let combinedAfterInput = '';
@@ -3326,6 +3364,7 @@
    *  - Passive GraphQL maps (`kavItemProgressMap`, `kavVideoProgressMap`, `kavArticleProgressMap`)
    */
   function readSidebarAndPageProgress() {
+    const sidebarLiveBySlug = {};
     const anchors = Array.from(document.querySelectorAll('a[href]')).filter((a) => {
       if (a.closest('#kav-auto-overlay')) return false;
       return /\/(e|v|a|quiz|test)\/[^/?#]+/.test(String(a.href || ''));
@@ -3368,6 +3407,8 @@
       } else if (/(?:đã hoàn thành|đã xem|đã đọc|\bcompleted\b)/i.test(low) && !hasNeg) {
         statusStr = 'COMPLETE';
         domDone = true;
+      } else if (hasNeg) {
+        statusStr = 'UNSTARTED';
       }
 
       // Check SVG fill / checkmark badge inside sidebar item (Khan Academy paints completed icons blue/green)
@@ -3379,6 +3420,21 @@
       const best = domNorm && fiberProg
         ? (domNorm.pct >= fiberProg.pct ? domNorm : fiberProg)
         : (domNorm || fiberProg);
+
+      if (best) {
+        const prevLive = sidebarLiveBySlug[slug];
+        if (!prevLive || best.pct >= prevLive.pct) {
+          sidebarLiveBySlug[slug] = {
+            slug,
+            kind,
+            completed: Boolean(best.completed && best.pct >= 100),
+            pct: best.pct,
+            status: best.status,
+            label: best.label,
+            source: domNorm ? 'sidebar-dom' : 'sidebar-fiber'
+          };
+        }
+      }
 
       if (best && (best.completed || best.pct > 0 || best.status !== 'UNSTARTED')) {
         upsertKavItemProgress(slug, {
@@ -3414,7 +3470,7 @@
 
     const account = detectCurrentAccountIdentity();
     const cur = getCurrentItemSlugAndKind();
-    const curProg = cur.slug ? kavItemProgressMap.get(cur.slug) || null : null;
+    const curProg = cur.slug ? (kavItemProgressMap.get(cur.slug) || sidebarLiveBySlug[cur.slug] || null) : null;
     const progressBySlug = {};
     for (const [k, v] of kavItemProgressMap.entries()) {
       progressBySlug[k] = v;
@@ -3426,6 +3482,7 @@
       account,
       currentItem: cur,
       currentItemProgress: curProg,
+      sidebarLiveBySlug,
       courseMastery: { ...kavCourseMasteryInfo, pct: sidebarHeaderPct },
       progressBySlug,
       completedSlugs: scanAllCompletedVideoSlugs()
