@@ -1,0 +1,81 @@
+{
+  "name": "kav-manager",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Quản lý khách hàng KAV và worker trong phiên RDP",
+  "author": "KAV Manager",
+  "main": "electron/main.cjs",
+  "scripts": {
+    "dev": "vite --host 127.0.0.1",
+    "build": "vite build",
+    "start": "electron .",
+    "worker": "electron . --worker",
+    "test": "node --test tests/*.test.cjs",
+    "browser:install": "playwright install chromium",
+    "package": "npm run build && electron-builder --win dir",
+    "dist": "npm run build && electron-builder --win nsis",
+    "snapshot:extension": "node scripts/snapshot-extension.cjs"
+  },
+  "dependencies": {
+    "lucide-react": "1.84.0",
+    "node-forge": "1.4.4",
+    "playwright": "1.65.1",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "sql.js": "1.17.0"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-react": "6.3.0",
+    "electron": "45.5.0",
+    "electron-builder": "26.18.0",
+    "vite": "8.4.0"
+  },
+  "build": {
+    "appId": "vn.kav.manager",
+    "productName": "KAV Manager",
+    "asar": true,
+    "files": [
+      "electron/**/*",
+      "dist-ui/**/*",
+      "package.json"
+    ],
+    "extraResources": [
+      {
+        "from": "resources/extension",
+        "to": "extension"
+      },
+      {
+        "from": "resources/browser",
+        "to": "browser",
+        "filter": [
+          "chromium-*/**"
+        ]
+      },
+      {
+        "from": "scripts/excel-bridge.ps1",
+        "to": "excel-bridge.ps1"
+      },
+      {
+        "from": "node_modules/sql.js/dist/sql-wasm.wasm",
+        "to": "sql-wasm.wasm"
+      }
+    ],
+    "directories": {
+      "output": "release"
+    },
+    "win": {
+      "target": [
+        "nsis"
+      ],
+      "signAndEditExecutable": false
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "include": "build/installer.nsh",
+      "packElevateHelper": false,
+      "allowElevation": false
+    }
+  }
+}

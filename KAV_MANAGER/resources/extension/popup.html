@@ -1,0 +1,557 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>KAV Pro v10.0 — Toán 10, 11 &amp; 12</title>
+  <link rel="stylesheet" href="popup.css" />
+</head>
+<body>
+  <div class="popup-wrap">
+    <header class="popup-header">
+      <div class="logo-row">
+        <span class="logo-badge">∫</span>
+        <div>
+          <div class="title-line">
+            <h1>KAV Pro v10.0</h1>
+            <span class="kav-pct-pill" id="hdr-kav-pct">KAV 0%</span>
+          </div>
+          <p>Full Giải Toán 10 (87), 11 (103), 12 (25) • Video 6–12 • Hẹn giờ</p>
+        </div>
+      </div>
+      <span class="state-pill" id="state-pill">TẠM DỪNG</span>
+    </header>
+
+    <nav class="tabs-bar" id="popup-tabs">
+      <button type="button" class="tab-btn active" data-tab="ctrl">▶ Chạy</button>
+      <button type="button" class="tab-btn" data-tab="parallel" id="tab-parallel-btn">⚡ Song song</button>
+      <button type="button" class="tab-btn" data-tab="stats">📊 Thống kê</button>
+      <button type="button" class="tab-btn" data-tab="ai">🤖 Cài đặt</button>
+    </nav>
+
+    <!-- TAB 1: CONTROL -->
+    <section class="tab-pane active" id="pane-ctrl">
+      <div class="timer-panel">
+        <div class="timer-top">
+          <span>⏱ Thời gian treo học phiên</span>
+          <strong id="elapsed-clock">00:00:00</strong>
+        </div>
+        <div class="live-status" id="live-status">Mở Khan Academy Việt Nam (Toán 12) để bắt đầu.</div>
+        <div class="pill-strip">
+          <span class="mini-pill ok" id="pill-nohint">🛡️ 0 Gợi ý</span>
+          <span class="mini-pill ai" id="pill-ai">🤖 Cục bộ 100%</span>
+        </div>
+      </div>
+
+      <div class="stats-row">
+        <div class="stat-card">
+          <strong class="accent" id="st-solved">0</strong>
+          <span>Câu đúng</span>
+        </div>
+        <div class="stat-card">
+          <strong class="sky" id="st-articles">0</strong>
+          <span>Ôn tập</span>
+        </div>
+        <div class="stat-card">
+          <strong id="st-videos">0</strong>
+          <span>Video</span>
+        </div>
+        <div class="stat-card">
+          <strong class="violet" id="st-loops">0</strong>
+          <span>Bộ 100%</span>
+        </div>
+      </div>
+
+      <div class="form-section">
+        <div class="route-card">
+          <div class="route-head">
+            <span>🧭 Lộ trình tự học</span>
+            <span class="mini-pill ok" id="pop-route-badge">🔒 Bài đang mở</span>
+          </div>
+          <div class="route-quick" id="pop-route-quick">
+            <button type="button" class="route-chip active" data-scope="single_current">🔒 Bài</button>
+            <button type="button" class="route-chip" data-scope="mastery_full_toan10">📙 T10</button>
+            <button type="button" class="route-chip" data-scope="mastery_full_toan11">📗 T11</button>
+            <button type="button" class="route-chip" data-scope="mastery_full_toan12">👑 T12</button>
+            <button type="button" class="route-chip" data-scope="time_farm_integral">⏱️ Cày</button>
+            <button type="button" class="route-chip" data-scope="current_grade_videos">🎬 Vid</button>
+          </div>
+          <div class="mastery-box" id="pop-mastery-box">
+            <div class="mastery-opts" id="pop-mastery-opts">
+              <button type="button" class="mastery-opt active" data-strategy="sequential">
+                <span class="mastery-opt-title">1️⃣ Từng bài nhỏ → Cuối</span>
+                <span class="mastery-opt-sub" id="pop-mastery-sub-seq">Mặc định • 33 mục (C1→C3→C4)</span>
+              </button>
+              <button type="button" class="mastery-opt" data-strategy="leapfrog">
+                <span class="mastery-opt-title">2️⃣ Nhảy cóc siêu tốc</span>
+                <span class="mastery-opt-sub" id="pop-mastery-sub-leap">8 bài thi (KT nhỏ → KT lớn)</span>
+              </button>
+            </div>
+            <div class="mastery-hint" id="pop-mastery-hint">📍 Làm từng bài tập nhỏ → KT nhỏ → KT lớn C1 → C3 → C4 (không nhảy sớm Thử thách khóa).</div>
+          </div>
+          <select id="scope-select" aria-label="Chọn chi tiết lộ trình tự học">
+            <optgroup label="🎯 Chính &amp; Cày thời gian">
+              <option value="single_current">🔒 Khóa bài / ôn tập / video đang mở</option>
+              <option value="mastery_full_toan10">📙 Tinh thông FULL Toán 10 (111 mục / Nhảy cóc 25)</option>
+              <option value="mastery_full_toan11">📗 Tinh thông FULL Toán 11 (124 mục / Nhảy cóc 23)</option>
+              <option value="mastery_full_toan12">👑 Tinh thông FULL Toán 12 (33 mục / Nhảy cóc 8)</option>
+              <option value="time_farm_integral">⏱️ Auto Cày Thời Gian (Lặp Nguyên hàm gốc)</option>
+            </optgroup>
+            <optgroup label="📙 Toán lớp 10 (Việt Nam) — Full 289 mục">
+              <option value="all_items_toan10">🌟 Học trọn gói Toán 10 A–Z (Đủ 289 mục)</option>
+              <option value="full_toan10">🧮 Chỉ 87 Bài luyện tập Toán 10</option>
+              <option value="articles_toan10">📖 Chỉ 19 Bài ôn tập Toán 10 (Auto lướt)</option>
+              <option value="course_challenge_toan10">🏁 Thử thách toàn khóa Toán 10</option>
+              <option value="t10_chapter_1">C1: Mệnh đề và tập hợp (10 mục)</option>
+              <option value="t10_chapter_2">C2: BPT &amp; Hệ BPT bậc nhất 2 ẩn (12 mục)</option>
+              <option value="t10_chapter_3">C3: Hệ thức lượng trong tam giác (7 mục)</option>
+              <option value="t10_chapter_4">C4: Vectơ (14 mục)</option>
+              <option value="t10_chapter_5">C5: Mẫu số liệu không ghép nhóm (16 mục)</option>
+              <option value="t10_chapter_6">C6: Hàm số, đồ thị và ứng dụng (26 mục)</option>
+              <option value="t10_chapter_7">C7: Phương pháp tọa độ Oxy (12 mục)</option>
+              <option value="t10_chapter_8">C8: Đại số tổ hợp (7 mục)</option>
+              <option value="t10_chapter_9">C9: Xác suất cổ điển (6 mục)</option>
+              <option value="t10_chapter_10">C10: Quy nạp &amp; Nhị thức Newton (1 mục)</option>
+            </optgroup>
+            <optgroup label="📗 Toán lớp 11 (Việt Nam) — Full 330 mục">
+              <option value="all_items_toan11">🌟 Học trọn gói Toán 11 A–Z (Đủ 330 mục)</option>
+              <option value="full_toan11">🧮 Chỉ 103 Bài luyện tập Toán 11</option>
+              <option value="articles_toan11">📖 Chỉ 26 Bài ôn tập Toán 11 (Auto lướt)</option>
+              <option value="course_challenge_toan11">🏁 Thử thách toàn khóa Toán 11</option>
+              <option value="t11_chapter_1">C1: Lượng giác &amp; PT lượng giác (11 mục)</option>
+              <option value="t11_chapter_2">C2: Dãy số, CSC &amp; CSN (19 mục)</option>
+              <option value="t11_chapter_3">C3: Mẫu số liệu ghép nhóm (5 mục)</option>
+              <option value="t11_chapter_4">C4: Quan hệ song song 3D (1 mục)</option>
+              <option value="t11_chapter_5">C5: Giới hạn &amp; Hàm số liên tục (28 mục)</option>
+              <option value="t11_chapter_6">C6: Hàm số mũ &amp; Lôgarit (28 mục)</option>
+              <option value="t11_chapter_7">C7: Quan hệ vuông góc 3D (1 mục)</option>
+              <option value="t11_chapter_8">C8: Các quy tắc tính xác suất (6 mục)</option>
+              <option value="t11_chapter_9">C9: Đạo hàm (25 mục)</option>
+            </optgroup>
+            <optgroup label="📘 Toán lớp 12 (Việt Nam) — Full 91 mục">
+              <option value="all_items_toan12">🌟 Học trọn gói Toán 12 A–Z (Đủ 91 mục)</option>
+              <option value="chapter_1">📗 Chương 1: Ứng dụng đạo hàm (7 mục)</option>
+              <option value="chapter_3">📘 Chương 3: Nguyên hàm &amp; Tích phân (19 mục)</option>
+              <option value="chapter_4">📙 Chương 4: Xác suất có điều kiện (7 mục)</option>
+              <option value="full_toan12">🧮 Chỉ 25 Bài luyện tập Toán 12</option>
+              <option value="articles_toan12">📖 Chỉ 11 Bài ôn tập Toán 12 (Auto lướt)</option>
+              <option value="course_challenge_toan12">🏁 Chỉ làm Thử thách toàn khóa Toán 12</option>
+              <option value="sidebar_auto">🔀 Chạy tuần tự theo cột Sidebar trái</option>
+            </optgroup>
+            <optgroup label="🎬 Auto Video Toán 6–12 (x2 🔇 100% KAV)">
+              <option value="current_grade_videos">🎬 Auto Video Lớp hiện tại</option>
+              <option value="videos_lop_12">📘 Video Toán Lớp 12 (46 video)</option>
+              <option value="videos_lop_11">📗 Video Toán Lớp 11 (179 video)</option>
+              <option value="videos_all_6_12">🌟 Toàn bộ Video Lớp 6 → 12 (770 video)</option>
+            </optgroup>
+          </select>
+        </div>
+
+        <div class="two-cols">
+          <div class="field">
+            <label for="mode-select">Chế độ xử lý</label>
+            <select id="mode-select">
+              <option value="solve_100_mastery">🏆 Giải 100% (0 Gợi ý)</option>
+              <option value="time_farm_integral">⏱️ Auto Cày Thời Gian (Nguyên hàm gốc)</option>
+              <option value="article_auto_100">📖 Auto lướt Bài ôn tập</option>
+              <option value="video_auto_100">🎬 Auto Video x2 🔇</option>
+              <option value="skip_only">⏭️ Bỏ qua nhanh</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="loops-per-ex">Số vòng / bài</label>
+            <input type="number" id="loops-per-ex" min="1" max="20" step="1" value="1" />
+          </div>
+        </div>
+
+        <div class="field">
+          <label>Thời gian suy nghĩ mỗi câu (giây) & Hẹn giờ dừng (phút)</label>
+          <div class="three-cols">
+            <input type="number" id="min-sec" min="0" max="115" step="1" value="5" title="Min giây (mặc định 5s)" />
+            <input type="number" id="max-sec" min="0" max="120" step="1" value="15" title="Max giây (mặc định 15s)" />
+            <input type="number" id="limit-min" min="0" max="720" step="5" value="0" title="Hẹn giờ dừng (0 = vô hạn)" />
+          </div>
+        </div>
+
+        <div class="presets-row">
+          <button type="button" class="preset-btn" data-min="0" data-max="1" title="Chạy cấp bách siêu tốc 0ms chờ — giải &amp; qua câu tức thì!">⚡ 0–1s Siêu tốc</button>
+          <button type="button" class="preset-btn active" data-min="5" data-max="15">🚀 5–15s</button>
+          <button type="button" class="preset-btn" data-min="15" data-max="30">⏱ 15–30s</button>
+          <button type="button" class="preset-btn" data-min="30" data-max="60">🐢 30–60s</button>
+        </div>
+
+        <details class="sched-details" id="pop-sched-details">
+          <summary>
+            <span>⏰ Hẹn giờ tự động dừng (Đếm ngược / Ngày giờ)</span>
+            <span id="pop-sched-badge" style="font-size:10px; color:#94a3b8;">Tắt ▾</span>
+          </summary>
+          <div class="sched-body">
+            <div class="sched-modes" id="pop-sched-modes">
+              <button type="button" class="sched-mode-btn active" data-smode="none">⛔ Tắt</button>
+              <button type="button" class="sched-mode-btn" data-smode="duration">⏳ Chạy trong</button>
+              <button type="button" class="sched-mode-btn" data-smode="datetime">📅 Đến ngày/giờ</button>
+            </div>
+            <div id="pop-sched-dur-panel" style="display:none; flex-direction:column; gap:5px;">
+              <div class="sched-presets" id="pop-sched-dur-presets">
+                <button type="button" class="sched-preset" data-mins="30">30p</button>
+                <button type="button" class="sched-preset" data-mins="60">1g</button>
+                <button type="button" class="sched-preset" data-mins="120">2g</button>
+                <button type="button" class="sched-preset" data-mins="180">3g</button>
+                <button type="button" class="sched-preset" data-mins="360">6g</button>
+              </div>
+              <div class="inline-row">
+                <input type="number" id="pop-sched-hrs" min="0" max="168" value="1" style="width:52px; text-align:center;" />
+                <span class="sub-line">giờ</span>
+                <input type="number" id="pop-sched-mins" min="0" max="59" value="0" style="width:52px; text-align:center;" />
+                <span class="sub-line">phút</span>
+                <button type="button" class="link-btn" id="pop-sched-dur-apply" style="padding:5px 8px; margin-left:auto;">✅ Áp dụng</button>
+              </div>
+            </div>
+            <div id="pop-sched-dt-panel" style="display:none; flex-direction:column; gap:5px;">
+              <div class="sched-presets" id="pop-sched-dt-presets">
+                <button type="button" class="sched-preset" data-dtpreset="tonight23">🌙 23:00 nay</button>
+                <button type="button" class="sched-preset" data-dtpreset="tomorrow06">🌅 06:00 mai</button>
+                <button type="button" class="sched-preset" data-dtpreset="plus4h">⏱ +4g</button>
+                <button type="button" class="sched-preset" data-dtpreset="plus8h">🛌 +8g</button>
+              </div>
+              <div class="inline-row">
+                <input type="datetime-local" id="pop-sched-dt-input" style="flex:1;" />
+                <button type="button" class="link-btn" id="pop-sched-dt-apply" style="padding:5px 8px;">✅ Đặt</button>
+              </div>
+            </div>
+            <div class="sched-live off" id="pop-sched-live">⏰ Chưa hẹn giờ — chạy tới khi xong 100%.</div>
+          </div>
+        </details>
+
+        <details class="acc-details" id="popup-acc-details">
+          <summary>
+            <span>🔑 Tài khoản KAV (Auto Đăng nhập / Đổi Acc)</span>
+            <span id="popup-acc-badge" style="font-size:10px; color:#94a3b8;">Mở nhập ▾</span>
+          </summary>
+          <div class="acc-body">
+            <div class="field">
+              <label for="acc-user">Email hoặc Tên đăng nhập KAV</label>
+              <input type="text" id="acc-user" placeholder="email@example.com hoặc username..." autocomplete="username" />
+            </div>
+            <div class="field">
+              <label for="acc-pass">Mật khẩu KAV</label>
+              <div class="inline-row">
+                <input type="password" id="acc-pass" placeholder="Nhập mật khẩu Khan Academy..." autocomplete="current-password" />
+                <button type="button" class="secondary-btn" id="acc-pass-eye" style="padding:6px 9px;">👁</button>
+              </div>
+            </div>
+            <label class="checkbox-row">
+              <input type="checkbox" id="chk-auto-login" />
+              <span>⚡ Tự động đăng nhập khi phát hiện chưa đăng nhập</span>
+            </label>
+            <div class="two-cols">
+              <button type="button" class="link-btn" id="acc-login-btn">🔑 Đăng nhập</button>
+              <button type="button" class="secondary-btn" id="acc-switch-btn" style="padding:7px 8px;">🚪 Đăng xuất &amp; Đổi Acc</button>
+            </div>
+          </div>
+        </details>
+      </div>
+
+      <div class="actions-row">
+        <button id="toggle-btn" class="primary-btn">▶ Bắt đầu</button>
+        <button id="instant-btn" class="secondary-btn" title="Giải ngay câu này">⚡ Ngay</button>
+        <button id="hop-btn" class="secondary-btn" title="Mục kế tiếp">⏭ Kế</button>
+        <button id="reset-btn" class="secondary-btn" title="Đặt lại phiên">↺</button>
+      </div>
+
+      <div class="three-cols">
+        <button id="open-toan10-btn" class="link-btn">📙 Toán 10 (289)</button>
+        <button id="open-toan11-btn" class="link-btn">📗 Toán 11 (330)</button>
+        <button id="open-course-btn" class="link-btn">🎓 Toán 12 (91)</button>
+      </div>
+      <div class="two-cols" style="margin-top:4px;">
+        <button id="open-target-btn" class="link-btn" style="grid-column:span 2;">🧮 Mở Nguyên hàm (Cày TG)</button>
+      </div>
+    </section>
+
+    <!-- TAB 1B: PARALLEL MULTI-THREAD & AUTO SPLIT-SCREEN ENGINE -->
+    <section class="tab-pane" id="pane-parallel">
+      <div class="card">
+        <div class="card-head">
+          <span>🪟 Song Song Đa Luồng (Tự Chia Màn Hình)</span>
+          <span class="mini-pill ai" id="pop-par-badge">Chưa chạy</span>
+        </div>
+        <div class="sub-line">
+          Tự động mở &amp; căn khít 2 cửa sổ chia đôi 50/50 (hoặc 3 cột / 2×2 / 3×2) để tất cả Video &amp; Bài tập chạy hiện lên màn ảnh cùng lúc — KAV tính đủ 100%!
+        </div>
+
+        <div class="two-cols">
+          <div class="field">
+            <label for="pop-par-mode">Chế độ Song Song</label>
+            <select id="pop-par-mode">
+              <option value="parallel_videos">🎬 Chỉ Video song song</option>
+              <option value="parallel_hybrid">🚀 Hỗn hợp (Bài tập + Video)</option>
+              <option value="parallel_exercises">🧮 Chỉ Bài tập (Toán 12)</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="pop-par-layout">Kiểu chia màn hình</label>
+            <select id="pop-par-layout">
+              <option value="auto_grid">🪟 Tự chia đôi / Lưới 2×2</option>
+              <option value="columns">↔️ Chia cột dọc cạnh nhau</option>
+              <option value="tabs_only">📑 Chung 1 cửa sổ (Nhiều tab)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="two-cols">
+          <div class="field">
+            <label for="pop-par-ex-n">Số luồng Bài tập (1–6)</label>
+            <input type="number" id="pop-par-ex-n" min="1" max="6" value="2" />
+          </div>
+          <div class="field">
+            <label for="pop-par-vid-n">Số luồng Video (1–6)</label>
+            <input type="number" id="pop-par-vid-n" min="1" max="6" value="2" />
+          </div>
+        </div>
+
+        <div class="two-cols">
+          <div class="field">
+            <label for="pop-par-ex-scope">Nguồn Bài tập</label>
+            <select id="pop-par-ex-scope">
+              <option value="mastery_full_toan10">📙 Full T10 (111 bài/thi)</option>
+              <option value="mastery_leapfrog_toan10">⚡ Nhảy cóc T10 (25 mục)</option>
+              <option value="full_toan10">🧮 87 Bài tập T10</option>
+              <option value="articles_toan10">📖 19 Ôn tập T10</option>
+              <option value="mastery_full_toan11">📗 Full T11 (124 bài/thi)</option>
+              <option value="mastery_leapfrog_toan11">⚡ Nhảy cóc T11 (23 mục)</option>
+              <option value="full_toan11">🧮 103 Bài tập T11</option>
+              <option value="articles_toan11">📖 26 Ôn tập T11</option>
+              <option value="mastery_full_toan12" selected>👑 Full T12 (33 bài/thi)</option>
+              <option value="mastery_leapfrog_toan12">⚡ Nhảy cóc T12 (8 thi)</option>
+              <option value="full_toan12">🧮 25 Bài tập T12</option>
+              <option value="articles_toan12">📖 11 Ôn tập T12</option>
+              <option value="chapter_1">📗 T12 Chương 1</option>
+              <option value="chapter_3">📘 T12 Chương 3</option>
+              <option value="chapter_4">📙 T12 Chương 4</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="pop-par-vid-scope">Nguồn Video</label>
+            <select id="pop-par-vid-scope">
+              <option value="videos_lop_12">📘 Video T12 (46)</option>
+              <option value="videos_lop_11">📗 Video L11 (179)</option>
+              <option value="videos_lop_10">📙 Video L10 (158)</option>
+              <option value="videos_all_6_12">🌟 Video L6–12 (770)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="inline-row" style="justify-content:space-between;">
+          <label class="checkbox-row" style="flex:1;">
+            <input type="checkbox" id="pop-par-autofocus" checked />
+            <span>👁️ Đảo tab Video (khi chung cửa sổ) mỗi</span>
+          </label>
+          <input type="number" id="pop-par-rotate-sec" min="4" max="25" value="8" style="width:46px; text-align:center;" />
+          <span class="sub-line">s</span>
+        </div>
+
+        <div class="actions-row">
+          <button type="button" id="pop-par-start-btn" class="primary-btn">🪟 Chia đôi 2 cửa sổ &amp; Chạy</button>
+          <button type="button" id="pop-par-retile-btn" class="secondary-btn" title="Căn chia lại toàn bộ cửa sổ song song vừa khít màn hình">📐</button>
+          <button type="button" id="pop-par-stop-btn" class="secondary-btn">⏹</button>
+          <button type="button" id="pop-par-close-btn" class="secondary-btn" title="Đóng toàn bộ cửa sổ/tab luồng">🧹</button>
+        </div>
+        <div class="ai-status" id="pop-par-status">Sẵn sàng tự chia màn hình song song (tự bỏ qua bài/video đã 100%).</div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <span>📋 Luồng đang hoạt động</span>
+          <strong class="accent" id="pop-par-progress" style="font-size:11px;">0/0 xong</strong>
+        </div>
+        <div id="pop-par-workers" style="display:flex; flex-direction:column; gap:5px; max-height:170px; overflow-y:auto;">
+          <div class="sub-line" style="text-align:center; padding:6px;">Chưa có luồng nào đang chạy.</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: AUTO-SAVED STATS -->
+    <section class="tab-pane" id="pane-stats">
+      <div class="grade-tabs" id="pop-stats-grade-tabs">
+        <button type="button" class="grade-tab" data-grade="10">📙 Toán 10</button>
+        <button type="button" class="grade-tab" data-grade="11">📗 Toán 11</button>
+        <button type="button" class="grade-tab active" data-grade="12">📘 Toán 12</button>
+      </div>
+
+      <div class="eta-box">
+        <div class="card-head">
+          <span>⏱️ Ước lượng thời gian chạy tool</span>
+          <span class="eta-finish" id="pop-eta-finish">Đang tính...</span>
+        </div>
+        <div class="eta-top"><span class="eta-val" id="pop-eta-val">~0p</span></div>
+        <div class="sub-line" id="pop-eta-sub">Tính theo lộ trình, tốc độ video &amp; tiến độ hiện tại...</div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <span>🎬 Tổng thời lượng Video các Khối (L6 → 12)</span>
+          <span class="mini-pill ok" id="pop-vstats-badge">770 vid • 69g30p</span>
+        </div>
+        <div id="pop-vstats-table-wrap"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <span id="pop-stats-course-title">🎓 Tiến độ Toán 12 (Tự nhận biết theo Acc)</span>
+          <strong class="accent" id="stats-overall-pct">0%</strong>
+        </div>
+        <div class="sub-line" id="stats-account" style="color:#38bdf8; font-weight:600;">👤 Đang nhận diện tài khoản KAV...</div>
+        <div class="sub-line" id="stats-overall-sub">Đang tải dữ liệu đã lưu...</div>
+        <div class="progress-track"><div class="progress-bar" id="stats-overall-bar"></div></div>
+
+        <div class="stats-row" style="margin-top:6px;">
+          <div class="stat-card"><strong class="accent" id="stats-kind-e">0/25</strong><span>Bài tập</span></div>
+          <div class="stat-card"><strong class="violet" id="stats-kind-qt">0/9</strong><span>Quiz/Test</span></div>
+          <div class="stat-card"><strong class="sky" id="stats-kind-a">0/11</strong><span>Ôn tập</span></div>
+          <div class="stat-card"><strong id="stats-kind-v">0/46</strong><span>Video</span></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <span>📂 Chi tiết từng Chương</span>
+          <button type="button" class="mini-action-btn" id="popup-scan-btn">🔄 Quét cạn KAV</button>
+        </div>
+        <div id="stats-chapters" class="chapters-stack"></div>
+      </div>
+
+      <div class="three-cols">
+        <div class="stat-card"><strong class="accent" id="stats-acc">100%</strong><span>Đúng lần đầu</span></div>
+        <div class="stat-card"><strong class="violet" id="stats-gemini">0</strong><span>🤖 AI giải</span></div>
+        <div class="stat-card"><strong class="sky" id="stats-streak">0🔥</strong><span>Chuỗi max</span></div>
+      </div>
+
+      <div class="two-cols">
+        <div class="stat-card"><strong id="stats-today-time">00:00:00</strong><span>⏱ Hôm nay</span></div>
+        <div class="stat-card"><strong class="accent" id="stats-total-time">00:00:00</strong><span>📅 Tổng tích lũy</span></div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <span id="popup-notes-summary">📝 Sổ tay Câu sai: 0 cần ôn / 0 tổng</span>
+          <button type="button" class="mini-action-btn" id="popup-export-notes-btn">📥 Xuất .md</button>
+        </div>
+        <div id="popup-notes-preview" class="sub-line">Mở Tab 📝 Note trên thanh KAV để xem từng bước giải &amp; tự viết ghi chú làm lại.</div>
+      </div>
+    </section>
+
+    <!-- TAB 3: GEMINI AI & SETTINGS -->
+    <section class="tab-pane" id="pane-ai">
+      <div class="card">
+        <div class="card-head">
+          <span>📐 Kích thước HUD nổi trên trang KAV</span>
+          <span class="mini-pill" id="pop-size-lbl">100% • 405px</span>
+        </div>
+        <div class="presets-row" id="pop-size-presets">
+          <button type="button" class="preset-btn" data-scale="0.85">S (85%)</button>
+          <button type="button" class="preset-btn active" data-scale="1">M (100%)</button>
+          <button type="button" class="preset-btn" data-scale="1.15">L (115%)</button>
+          <button type="button" class="preset-btn" data-scale="1.3">XL (130%)</button>
+        </div>
+        <div class="field">
+          <label for="pop-width-slider">Chiều rộng khung HUD (320px – 720px)</label>
+          <input type="range" id="pop-width-slider" min="320" max="720" step="10" value="405" style="width:100%; accent-color:#38bdf8;" />
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <span>🤖 Gemini API (Người dùng tự gắn)</span>
+          <span class="mini-pill ai">Multimodal</span>
+        </div>
+
+        <div class="field">
+          <label for="gemini-key">Gemini API Key (AIza...)</label>
+          <div class="inline-row">
+            <input type="password" id="gemini-key" placeholder="Dán API Key từ Google AI Studio..." autocomplete="off" />
+            <button type="button" class="secondary-btn" id="gemini-eye" style="padding:6px 9px;">👁</button>
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="gemini-model">Model Gemini</label>
+          <select id="gemini-model"></select>
+        </div>
+
+        <div class="field" id="gemini-custom-wrap" style="display:none;">
+          <label for="gemini-custom-model">Mã Model tùy chỉnh</label>
+          <input type="text" id="gemini-custom-model" placeholder="VD: gemini-3.5-flash-lite" />
+        </div>
+
+        <div class="two-cols">
+          <div class="field">
+            <label for="gemini-mode">Chiến lược AI</label>
+            <select id="gemini-mode">
+              <option value="fallback">⚡ Dự phòng (Khuyên dùng)</option>
+              <option value="primary">🤖 Ưu tiên AI giải trước</option>
+              <option value="off">⛔ Tắt API</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="gemini-thinking">Thinking Level</label>
+            <select id="gemini-thinking">
+              <option value="minimal">Minimal</option>
+              <option value="low">Low</option>
+              <option value="medium">Medium</option>
+              <option value="high">High</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="actions-row">
+          <button type="button" id="gemini-test-btn" class="link-btn" style="flex:1;">🧪 Test Key & Tải Model</button>
+          <button type="button" id="gemini-save-btn" class="secondary-btn">💾 Lưu</button>
+        </div>
+        <div class="ai-status" id="ai-status">Mặc định giải Toán 12 cục bộ 100% không cần Key. Gắn Key (mặc định <b>gemini-3.5-flash-lite</b>) để hỗ trợ thêm.</div>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><span>⚙️ Bảo vệ & Tùy chọn</span></div>
+        <label class="checkbox-row">
+          <input type="checkbox" id="chk-never-hints" checked />
+          <span>🛡️ <b>KHÔNG BAO GIỜ dùng Gợi ý</b> để giải bài</span>
+        </label>
+        <label class="checkbox-row">
+          <input type="checkbox" id="chk-auto-hint-5" />
+          <span>🚨 (Tùy chọn • Mặc định TẮT) Sai quá <input type="number" id="max-wrong-5" min="2" max="10" value="5" style="width:42px; display:inline-block; padding:1px 4px; text-align:center;" /> lần → <b>Tự Gợi ý, lưu Note &amp; Bỏ qua</b></span>
+        </label>
+        <label class="checkbox-row">
+          <input type="checkbox" id="chk-stop-unknown" />
+          <span>🛑 (Tùy chọn • Mặc định TẮT) <b>Dừng tool ngay</b> khi gặp câu hỏi lạ, giải không được</span>
+        </label>
+        <label class="checkbox-row">
+          <input type="checkbox" id="chk-auto-learn-5" checked />
+          <span>🧠 Tự học đáp án từ Gợi ý để vòng sau đạt 100%</span>
+        </label>
+        <label class="checkbox-row">
+          <input type="checkbox" id="chk-skip-mastered" checked />
+          <span>⏭️ Tự bỏ qua bài / ôn tập / video đã đạt <b>100% KAV</b></span>
+        </label>
+        <label class="checkbox-row">
+          <input type="checkbox" id="chk-req-100" checked />
+          <span>🏆 Bắt buộc đạt <b>100%</b> mới qua bài kế tiếp</span>
+        </label>
+        <label class="checkbox-row">
+          <input type="checkbox" id="chk-desktop-sb" checked />
+          <span>🖥️ Luôn mở Sidebar tiến độ KAV</span>
+        </label>
+        <label class="checkbox-row">
+          <input type="checkbox" id="chk-keep-awake" checked />
+          <span>💡 Giữ sáng màn hình khi treo học</span>
+        </label>
+      </div>
+    </section>
+  </div>
+
+  <script src="src/video_curriculum.js"></script>
+  <script src="src/curriculum.js"></script>
+  <script src="src/gemini_solver.js"></script>
+  <script src="popup.js"></script>
+</body>
+</html>

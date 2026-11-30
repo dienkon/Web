@@ -1,0 +1,10 @@
+node_modules/
+dist-ui/
+release/
+resources/browser/
+artifacts/
+*.log
+*.sqlite
+*.pem
+*.key
+.env

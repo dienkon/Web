@@ -1,0 +1,24 @@
+{
+  "version": "10.0.0",
+  "capturedAt": "2026-11-30T17:20:13.617Z",
+  "hashes": {
+    "manifest.json": "8b6d32e8f89075cb26d7016791753429e5068cb8ceca09d6ade368af18d6a154",
+    "background.js": "94207b073c89c2b7d91869dff2fa175aac9d21f22f29109ff20f5588f32d29cc",
+    "popup.html": "88fc80cf004266c3bfdf7417fc81e79776f85e6d1a87a54e9d83106909ba1ce7",
+    "popup.js": "9a55d98dc3e29af3fa26ef0637c0ea17e1b9c1b6ab21f43e0201b21c90d01204",
+    "popup.css": "c0b4d0c14f22471ee0590c04b7548dc29be16fe1f08cac8619783dab7472e684",
+    "src/graphie_engine.js": "37965dd867c1128bd0276d194e98c0eacd6c34ab757bbb906cb11b0f42b66073",
+    "src/page_bridge.js": "98bd281987632a86c8f22ce2fd5318de76bddddb6585e7701980ca436bc2c001",
+    "src/video_curriculum.js": "ff8f890bc20a4a227d2f105902de5db6491650ebdd42b48fc0fecb73a9044b1c",
+    "src/curriculum.js": "8517e1f57e547681769c38f99fac155cbf966887c8bfc09ce955d6d92c91237a",
+    "src/solver_toan10.js": "2f955d36c3859d3fbf53ba874c1d12cdb0cae172bff8a58e4ef16f459cf577d2",
+    "src/solver_toan11.js": "1b5fed7f10ebb90b5bd66d3c4f7895c1cc5d5f148c940e41547260a59ff90a82",
+    "src/solver.js": "85e445e92a93db3a9a75bdff76d9652684ac9acd53410463f97f44d2154d2348",
+    "src/gemini_solver.js": "00eeb079bf181946fed6f4f67afef23b2194a76d8e8ee16c2782eeecdc95d7e2",
+    "src/content.js": "9eedbba042df6446ab2f8d4777e41256677b84e754eb3c1014655abaae5c2bf4",
+    "src/overlay.css": "728fbc14131b3b8ea3713e70c671a3a80d9db2a72a268b26d19b3bddb11379b3",
+    "icons/icon16.png": "c4c599bb4828e17a1212622e776327c8e19f4fbb56d62c4fe63565baff5d1801",
+    "icons/icon48.png": "b3425a2a6795e0b661e1452e2847796d79869f3248268aa6b44c9194b603a34a",
+    "icons/icon128.png": "608b7cd1769c39f76c7597e29b26827d12e1deee53fb18566f63bf57027f90cb"
+  }
+}

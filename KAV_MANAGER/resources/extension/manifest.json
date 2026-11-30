@@ -1,0 +1,75 @@
+{
+  "manifest_version": 3,
+  "name": "KAV Pro v10.0 - Toán 10, 11 & 12",
+  "short_name": "KAV Pro",
+  "version": "10.0.0",
+  "description": "Bộ giải Full Toán 10, 11 & 12 (0 Gợi ý • Vá lủng 100% Tinh thông • Thống kê thời lượng 770 video L6–12 • Hẹn giờ dừng • Sổ tay tự lưu ngay lần sai đầu).",
+  "permissions": [
+    "storage",
+    "activeTab",
+    "scripting",
+    "tabs",
+    "alarms"
+  ],
+  "host_permissions": [
+    "https://vi.khanacademy.org/*",
+    "https://www.khanacademy.org/*",
+    "https://*.khanacademy.org/*",
+    "https://cdn.kastatic.org/*",
+    "https://generativelanguage.googleapis.com/*"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "action": {
+    "default_title": "KAV Pro v10.0",
+    "default_popup": "popup.html",
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "48": "icons/icon48.png",
+      "128": "icons/icon128.png"
+    }
+  },
+  "icons": {
+    "16": "icons/icon16.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://vi.khanacademy.org/*",
+        "https://www.khanacademy.org/*",
+        "https://*.khanacademy.org/*"
+      ],
+      "js": [
+        "src/graphie_engine.js",
+        "src/page_bridge.js"
+      ],
+      "run_at": "document_start",
+      "world": "MAIN"
+    },
+    {
+      "matches": [
+        "https://vi.khanacademy.org/*",
+        "https://www.khanacademy.org/*",
+        "https://*.khanacademy.org/*"
+      ],
+      "css": [
+        "src/overlay.css"
+      ],
+      "js": [
+        "src/video_curriculum.js",
+        "src/curriculum.js",
+        "src/graphie_engine.js",
+        "src/solver_toan10.js",
+        "src/solver_toan11.js",
+        "src/solver.js",
+        "src/gemini_solver.js",
+        "src/content.js"
+      ],
+      "run_at": "document_idle",
+      "world": "ISOLATED"
+    }
+  ]
+}
