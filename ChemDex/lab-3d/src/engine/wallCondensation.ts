@@ -12,6 +12,8 @@ import { waterLatentHeatJ_G } from '../science/waterThermodynamics';
 import { applyThermalEnergy, aqueousBoilingPoint, sampleHeatCapacity } from './thermalState';
 import { WATER_CP_J_G_K } from './waterProperties';
 import { identifySpecies, sameMolecularFormula } from '../science/speciesIdentity';
+import { vesselLiquidLevel, vesselLiquidUp, wallLiquidContact } from '../science/vesselLiquidBoundary';
+import { vesselVortexSurface } from '../science/vesselLiquidMotion';
 
 export interface WallCondensationState {
   motionModel?: 'quasi-steady-cap/iapws2008-saturation-reference';
@@ -103,6 +105,16 @@ export function stepWallCondensation(vessel: VesselState, dt: number, vapor_g: n
   const liquidY = vesselLiquidSurfaceY(vessel);
   const outerPoints = vesselContours(vessel.type).outer;
   const METERS_PER_SCENE_UNIT = vesselBodyTransform(vessel).metersPerLocalUnit;
+  const up = vesselLiquidUp(vessel), upright = !!up && up[1] > 1 - 1e-8;
+  const motionLimit = !up ? 'invalid-wall-orientation' : !upright ? 'tilted-wall-motion-unavailable' : undefined;
+  const level = up ? vesselLiquidLevel(vessel, up) : -1e10;
+  const vortex = upright ? vesselVortexSurface(vessel) : undefined;
+  // Keep the original exact meridian contact for a vertical, level pool.
+  // Empty upright glass can still collect wall water at its modeled floor.
+  let liquidContact: ((bead: WallBead, contactRadius_local: number) => boolean) | undefined;
+  if (!up || level <= -1e9 && !upright) liquidContact = () => false;
+  else if (level > -1e9 && (!upright || vortex || Math.abs(level - liquidY) > 1e-8))
+    liquidContact = wallLiquidContact(interior.points, up, level, vortex);
   const headArea = contourWallArea(interior.points, liquidY, interior.topY) * METERS_PER_SCENE_UNIT ** 2;
   const wetArea = contourWallArea(outerPoints, interior.floorY, liquidY) * METERS_PER_SCENE_UNIT ** 2;
   const innerLatent = waterLatentHeatJ_G(innerWall_c);
@@ -122,6 +134,7 @@ export function stepWallCondensation(vessel: VesselState, dt: number, vapor_g: n
     + 1.86 * (vessel.temperature_c - referenceT);
   const ambientH = WATER_CP_J_G_K * env.temperature_c + waterLatentHeatJ_G(env.temperature_c);
   const outerTransport = transportWallBeads({ previous: wall.outerBeads, initialMass_g: wall.outer_g,
+    motionLimit,
     metersPerLocalUnit: METERS_PER_SCENE_UNIT,
     deposited_g: 0, evaporated_g: 0, evaporationFlux_g_m2_s: 0, dt, points: outerPoints,
     condensationBoundary: { gasTemperature_c: env.temperature_c,
@@ -163,6 +176,7 @@ export function stepWallCondensation(vessel: VesselState, dt: number, vapor_g: n
     admissionCache.set(key, accepted); return accepted;
   };
   const innerTransport = transportWallBeads({ previous: wall.innerBeads, initialMass_g: wall.inner_g,
+    motionLimit, liquidContact,
     metersPerLocalUnit: METERS_PER_SCENE_UNIT,
     deposited_g: 0, evaporated_g: 0, evaporationFlux_g_m2_s: 0, dt, points: interior.points,
     condensationBoundary: !vessel.isSealed && vapor_g > 0 && (supportsWaterSurface(vessel) || source.headspaceWaterPressure_Pa !== undefined)

@@ -39,12 +39,16 @@ export function transportWallBeads(options: {
   evaporationFlux_g_m2_s?: number;
   evaporationBoundary?: WallEvaporationBoundary;
   condensationBoundary?: WallCondensationBoundary;
+  /** Overrides the axisymmetric lower edge for an inner liquid contact. */
+  liquidContact?: (bead: WallBead, contactRadius_local: number) => boolean;
+  /** A reduced motion closure must hold its beads outside its supported pose. */
+  motionLimit?: string;
   admitDrain?: (requested_g: number, previouslyDrained_g: number, previousSensible_J: number, temperature_c: number) => number;
 }) {
   const METERS_PER_SCENE_UNIT = options.metersPerLocalUnit ?? DEFAULT_METERS_PER_UNIT;
   const { points, bottom, top, inner, temperature_c } = options;
   const diagnostics = { temperature_c, vaporEnergy_J: 0, vaporSensibleEnergy_J: 0, vaporTemperatureMass_c_g: 0,
-    motionModel: 'quasi-steady-cap/iapws2008-saturation-reference' as const, motionModelLimit: undefined as string | undefined,
+    motionModel: 'quasi-steady-cap/iapws2008-saturation-reference' as const, motionModelLimit: options.motionLimit,
     drainedSensibleEnergy_J: 0, evaporationThermalLimit: undefined as string | undefined,
     condensed_g: 0, wetCondensed_g: 0, dryCondensed_g: 0, condensationReceivedEnergy_J: 0,
     condensationBoundaryHeat_J: 0, condensationThermalLimit: undefined as string | undefined };
@@ -99,7 +103,8 @@ export function transportWallBeads(options: {
     return { ...diagnostics, beads, retained_g: 0, drained_g: 0, evaporated_g: 0 };
   }
   const touchesBottom = (b: WallBead, contactRadius_m = wallDropCap(b.mass_g).contactRadius_m) =>
-    b.y <= bottom || sectionAt(b.y).meridian - bottomMeridian <= contactRadius_m / METERS_PER_SCENE_UNIT + 1e-10;
+    options.liquidContact ? options.liquidContact(b, contactRadius_m / METERS_PER_SCENE_UNIT)
+      : b.y <= bottom || sectionAt(b.y).meridian - bottomMeridian <= contactRadius_m / METERS_PER_SCENE_UNIT + 1e-10;
   const drain = (b: WallBead) => {
     const admitted = options.admitDrain?.(b.mass_g, drained_g, diagnostics.drainedSensibleEnergy_J, filmTemperature) ?? b.mass_g;
     const moved = Math.min(b.mass_g, Math.max(0, (options.maximumDrain_g ?? Infinity) - drained_g),
@@ -108,7 +113,8 @@ export function transportWallBeads(options: {
     drained_g += moved;
     b.mass_g -= moved;
     if (b.mass_g > 0) {
-      b.y = wallHeightAtMeridian(points, bottomMeridian + wallDropCap(b.mass_g).contactRadius_m / METERS_PER_SCENE_UNIT);
+      if (!options.liquidContact)
+        b.y = wallHeightAtMeridian(points, bottomMeridian + wallDropCap(b.mass_g).contactRadius_m / METERS_PER_SCENE_UNIT);
       b.sliding = false;
     }
   };
@@ -199,7 +205,8 @@ export function transportWallBeads(options: {
         diagnostics.vaporTemperatureMass_c_g += removed * filmTemperature;
       } else b.mass_g *= keep;
       if (!(b.mass_g > 0)) continue;
-      const motion = advanceWallDrop(b.mass_g,filmTemperature,points,b.y,dt,
+      const motion = options.motionLimit ? { y: b.y, speed_m_s: 0, contactRadius_m: wallDropCap(b.mass_g).contactRadius_m,
+        motionLimit: options.motionLimit } : advanceWallDrop(b.mass_g,filmTemperature,points,b.y,dt,
         { sectionAt,lowerBoundaryMeridian:bottomMeridian, metersPerLocalUnit: METERS_PER_SCENE_UNIT });
       if (motion.motionLimit) diagnostics.motionModelLimit = motion.motionLimit;
       contacts[i] = motion.contactRadius_m;
@@ -239,7 +246,8 @@ export function transportWallBeads(options: {
         b.mass_g = 0;
         // The larger footprint can newly touch the liquid/lower boundary.
         // This is an end-of-substep event, not another full motion timestep.
-        const mergedMotion = wallDropMotion(a.mass_g, filmTemperature, sectionAt(a.y).metric);
+        const mergedMotion = options.motionLimit ? { speed_m_s: 0, motionLimit: options.motionLimit }
+          : wallDropMotion(a.mass_g, filmTemperature, sectionAt(a.y).metric);
         if (mergedMotion.motionLimit) diagnostics.motionModelLimit = mergedMotion.motionLimit;
         a.sliding = mergedMotion.speed_m_s > 0;
         if (touchesBottom(a, contacts[i]) && (inner || a.sliding)) {
