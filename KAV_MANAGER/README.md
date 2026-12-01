@@ -1,11 +1,11 @@
-# KAV Manager 0.1.0
+# KAV Manager 0.2.0
 
 Ứng dụng Windows độc lập để quản lý khách hàng, đơn KAV, thu tiền, hoa hồng, team và chạy trình duyệt qua worker trong phiên RDP trên cùng máy.
 
 ## Mở ứng dụng
 
-- Bộ cài: `release/KAV Manager Setup 0.1.0.exe`.
-- Chạy ngay không cài: mở `Mo-KAV-Manager.cmd` hoặc `release/win-unpacked/KAV Manager.exe`.
+- Bộ cài: `release-0.2.0/KAV Manager Setup 0.2.0.exe`.
+- Chạy ngay không cài: mở `Mo-KAV-Manager.cmd` hoặc `release-0.2.0/win-unpacked/KAV Manager.exe`.
 - Worker: mở `Mo-KAV-Worker-trong-RDP.cmd` **bên trong màn hình RDP**, hoặc chạy `KAV Manager.exe --worker`.
 
 ## Thiết lập RDP lần đầu
@@ -70,3 +70,16 @@ npm run dist
 `smoke-excel.cjs` dùng **bản sao** workbook thật dưới `artifacts/`; không sửa workbook gốc. Kiểm thử Electron dùng hồ sơ dữ liệu riêng và tài khoản giả. Kiểm thử video dùng video HTML5 sinh cục bộ, không đại diện cho việc máy chủ KAV tính tiến độ.
 
 Các tệp `artifacts/` có thể chứa bản sao dữ liệu kinh doanh, nên không đưa vào Git hoặc bộ cài. Bộ cài không chứa dữ liệu thử, thông tin ghép nối hay mật khẩu khách.
+
+
+## Bản 0.2.0: RDP tự động và thống kê thu chi
+
+- RDP vẫn là mặc định. Nút **RDP / Chrome Windows** trên thanh trên cho phép chọn chạy trực tiếp trên Windows; các việc chưa gửi có thể đổi nơi chạy.
+- Vào **Cài đặt → Tài khoản RDP tự động → Tạo tài khoản RDP**. Windows hiện UAC để duyệt quyền tạo người dùng. App đặt tên KAV1, KAV2… và mật khẩu `kav` theo yêu cầu. Không đổi mật khẩu hoặc quyền của các tài khoản đang có.
+- Worker mới được chép vào ProgramData và tự chạy bằng Scheduled Task khi tài khoản KAV đăng nhập. Mỗi worker có cổng riêng, chứng chỉ riêng và thư mục ghép nối giới hạn quyền truy cập. Không cần copy mã cho phiên mới.
+- Trên Windows Home đang có RDP Wrapper, nếu không có nhóm Remote Desktop Users, app tạo nhóm KAV RDP Users và cấp quyền đăng nhập từ xa cho nhóm này. Không thêm người dùng KAV vào Administrators, không sửa RDP Wrapper, không tắt kiểm tra TLS.
+- RDP dùng cửa sổ 960 × 640, màu 16 bit, tắt hình nền/hiệu ứng/chuyển âm thanh trong cấu hình nhẹ. Mặc định 1 tài khoản, RAM trống tối thiểu 512 MB. Worker nền không mở giao diện quản lý; có thể mở từ biểu tượng khay.
+- API gửi việc trả lời ngay khi nhận việc, không chờ Chrome đăng nhập xong. Bản cũ có thể hết hạn chờ trong lúc Chrome đang khởi động.
+- Nếu worker cũ 0.1 đang mở, thoát worker cũ và mở lại worker 0.2 để xuất chứng chỉ ghép tự động. Bấm **Sửa kết nối / nhận lại chứng chỉ**. App không yêu cầu cài root CA toàn hệ thống hay tắt xác minh chứng chỉ.
+- Thu chi có bộ lọc 7 ngày / 30 ngày / toàn bộ; tách giá trị đơn, thực thu, thực chi và dòng tiền còn lại. Công nợ khách/team/giới thiệu được tính toàn bộ và ghi nhãn riêng. Có biểu đồ, cơ cấu dịch vụ, sổ giao dịch, chi phí vận hành và xuất CSV.
+- Chi phí vận hành ngoài đơn được lưu trong app và báo cáo CSV; không tự thêm vào bảng chi trả KAV của Excel.

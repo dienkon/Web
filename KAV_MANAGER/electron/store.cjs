@@ -25,9 +25,11 @@ class Store {
     this.db = fs.existsSync(this.file) ? new SQL.Database(fs.readFileSync(this.file)) : new SQL.Database();
     this.db.run('CREATE TABLE IF NOT EXISTS docs (kind TEXT NOT NULL,id TEXT NOT NULL,body TEXT NOT NULL,PRIMARY KEY(kind,id)); CREATE TABLE IF NOT EXISTS secrets (id TEXT PRIMARY KEY,value TEXT NOT NULL);');
     if (!this.get('settings', 'main')) {
-      this.put('settings', { id: 'main', execution: 'rdp', concurrency: 2, rdpHost: '127.0.0.2', workerUrl: 'https://127.0.0.1:47831', excelPath: 'C:\\Users\\Duong Thanh Dien\\OneDrive\\Excel\\Kinh Doanh.xlsx', referralRate: 14, teamRate: 50, autoSync: false });
+      this.put('settings', { id: 'main', execution: 'rdp', concurrency: 1, ramProfile:'light', minFreeRamMB:512, settingsVersion:2, rdpHost: '127.0.0.2', workerUrl: 'https://127.0.0.1:47831', excelPath: 'C:\\Users\\Duong Thanh Dien\\OneDrive\\Excel\\Kinh Doanh.xlsx', referralRate: 14, teamRate: 50, autoSync: false });
       for (const s of defaults()) this.put('services', s);
     }
+    const settings=this.settings();
+    if(!settings.settingsVersion)this.put('settings',{...settings,ramProfile:'light',minFreeRamMB:512,concurrency:1,settingsVersion:2});
     this.flush();
   }
   all(kind) { const s = this.db.prepare('SELECT body FROM docs WHERE kind=?'); s.bind([kind]); const rows=[]; while(s.step()) rows.push(JSON.parse(s.getAsObject().body)); s.free(); return rows; }
@@ -35,21 +37,35 @@ class Store {
   put(kind, doc) { this.db.run('INSERT OR REPLACE INTO docs VALUES(?,?,?)', [kind, doc.id, JSON.stringify(doc)]); return doc; }
   remove(kind, id) { this.db.run('DELETE FROM docs WHERE kind=? AND id=?', [kind,id]); }
   transaction(fn) { this.db.run('BEGIN'); let committed=false; try { const out=fn(); this.db.run('COMMIT'); committed=true; this.flush(); return out; } catch(e) { if(!committed)this.db.run('ROLLBACK'); throw e; } }
-  flush() { const temp=this.file+'.tmp'; const fd=fs.openSync(temp,'w'); try { fs.writeFileSync(fd,Buffer.from(this.db.export())); fs.fsyncSync(fd); } finally { fs.closeSync(fd); } fs.renameSync(temp,this.file); }
+  flush() {
+    const temp=this.file+'.tmp'; const fd=fs.openSync(temp,'w');
+    try { fs.writeFileSync(fd,Buffer.from(this.db.export())); fs.fsyncSync(fd); } finally { fs.closeSync(fd); }
+    try { fs.renameSync(temp,this.file); }
+    catch(error) {
+      if(error.code!=='EXDEV')throw error;
+      // Desktop Bridge can redirect a newly created file while leaving its
+      // existing parent path unchanged. Keep the atomic rename on that volume.
+      const realTemp=fs.realpathSync.native(temp);
+      const destination=path.join(path.dirname(realTemp),path.basename(this.file));
+      fs.renameSync(realTemp,destination);this.file=destination;
+    }
+  }
   secret(id, value) { if(value !== undefined) { this.db.run('INSERT OR REPLACE INTO secrets VALUES(?,?)',[id,value]); return; } const s=this.db.prepare('SELECT value FROM secrets WHERE id=?'); s.bind([id]); const out=s.step()?s.getAsObject().value:null; s.free(); return out; }
   event(message, orderId = '') { this.put('events',{id:uid(),at:now(),message:text(message,700),orderId}); const rows=this.all('events'); if(rows.length>1200) for(const e of rows.slice(0,rows.length-1200))this.remove('events',e.id); }
   settings() { return this.get('settings','main'); }
   updateSettings(input) {
-    const allowed=['execution','concurrency','rdpHost','workerUrl','excelPath','referralRate','teamRate','autoSync'];
+    const allowed=['execution','concurrency','ramProfile','minFreeRamMB','rdpHost','workerUrl','excelPath','referralRate','teamRate','autoSync'];
     const next={...this.settings()}; for(const k of allowed)if(input[k]!==undefined)next[k]=input[k];
     if(!['rdp','local'].includes(next.execution))throw new Error('Chế độ chạy không hợp lệ');
     next.concurrency=Math.max(1,Math.min(10,Math.floor(Number(next.concurrency)||2)));
+    if(!['light','balanced'].includes(next.ramProfile))throw new Error('Cấu hình RAM không hợp lệ');
+    next.minFreeRamMB=Math.max(256,Math.min(4096,Math.floor(Number(next.minFreeRamMB)||512)));
     for(const k of ['referralRate','teamRate']) { next[k]=Number(next[k]); if(!Number.isFinite(next[k])||next[k]<0||next[k]>100)throw new Error('Tỷ lệ phải từ 0 đến 100'); }
     if(!/^[a-zA-Z0-9.:[\]-]+$/.test(next.rdpHost))throw new Error('Địa chỉ RDP không hợp lệ');
     return this.transaction(()=>this.put('settings',next));
   }
   snapshot() {
-    return Object.fromEntries(['customers','accounts','services','orders','jobs','payments','payouts','events','conflicts'].map(k=>[k,this.all(k)]).concat([['settings',this.settings()],['sync',this.get('sync','state')||{id:'state',status:'Chưa đồng bộ'}]]));
+    return Object.fromEntries(['customers','accounts','services','orders','jobs','payments','payouts','expenses','events','conflicts','workers'].map(k=>[k,this.all(k)]).concat([['settings',this.settings()],['sync',this.get('sync','state')||{id:'state',status:'Chưa đồng bộ'}]]));
   }
   createOrder(input, encrypt) {
     const username=text(input.username,150);

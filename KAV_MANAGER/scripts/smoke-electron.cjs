@@ -24,7 +24,7 @@ async function until(fn,message){for(let i=0;i<30;i++){if(await fn())return;awai
  await page.setViewportSize({width:1100,height:800});assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth));
  await page.screenshot({path:path.join(artifacts,'settings-1100.png'),fullPage:true});
  // A worker test in the same desktop validates transport. It does not claim a real RDP session.
- worker=await launch('worker-smoke',['--worker']);const workerPage=await worker.firstWindow();workerPage.on('pageerror',e=>errors.push(e.message));await workerPage.getByRole('heading',{name:'Worker trong phiên RDP',exact:true}).waitFor();
+ worker=await launch('worker-smoke',['--worker','--worker-port=47938']);const workerPage=await worker.firstWindow();workerPage.on('pageerror',e=>errors.push(e.message));await workerPage.getByRole('heading',{name:'Worker trong phiên RDP',exact:true}).waitFor();
  await invoke(workerPage,'copyPairing');const code=await worker.evaluate(({clipboard})=>clipboard.readText());await invoke(page,'pair',{code});
  const manualOrder=await invoke(page,'createOrder',{username:'worker_smoke_customer',password:'REMOTE-TEST-ONLY',name:'Khách thử worker',services:['Khac'],run:true});
  await until(async()=>{const s=await invoke(page,'snapshot');return s.jobs.some(j=>j.orderId===manualOrder.id&&j.dispatched&&j.status==='needs_attention');},'Worker did not receive manual job');

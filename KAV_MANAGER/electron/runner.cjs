@@ -7,6 +7,7 @@ const {now}=require('./store.cjs');
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const ACTIVE=['starting','running','verifying'];
 const FLAGS=['--disable-background-timer-throttling','--disable-backgrounding-occluded-windows','--disable-renderer-backgrounding','--autoplay-policy=no-user-gesture-required'];
+function browserOptions(settings={}) { return settings.ramProfile==='balanced'?[]:['--window-size=960,640','--renderer-process-limit=2','--disk-cache-size=33554432','--media-cache-size=16777216','--disable-breakpad']; }
 
 function readCatalog(extension) {
   const context=vm.createContext({console,URL,setTimeout,clearTimeout});
@@ -44,7 +45,7 @@ class Runner {
         s.polling=true;this.poll(id,s).catch(e=>this.fail(id,e)).finally(()=>{s.polling=false;});
       }
       if(this.store.settings().execution!=='local'&&!this.external)return;
-      if(os.freemem()/os.totalmem()<.15){for(const j of this.store.all('jobs').filter(j=>j.status==='queued'))if(j.message!=='Đang chờ RAM trống: đóng bớt ứng dụng để tiếp tục.')this.setJob(j.id,{message:'Đang chờ RAM trống: đóng bớt ứng dụng để tiếp tục.'});return;}
+      if(os.freemem()/1048576<this.store.settings().minFreeRamMB){for(const j of this.store.all('jobs').filter(j=>j.status==='queued'))if(j.message!=='Đang chờ RAM trống: đóng bớt ứng dụng để tiếp tục.')this.setJob(j.id,{message:'Đang chờ RAM trống: đóng bớt ứng dụng để tiếp tục.'});return;}
       const max=this.store.settings().concurrency;
       if(this.sessions.size>=max)return;
       const locked=new Set(this.store.all('jobs').filter(j=>ACTIVE.includes(j.status)||j.status==='paused'||j.status==='needs_attention').map(j=>j.accountId));
@@ -66,7 +67,7 @@ class Runner {
       if(!fs.existsSync(this.browserPath))throw new Error('Chưa có Chromium. Cài lại bản đầy đủ hoặc dùng nút Chuẩn bị trình duyệt.');
       const context=await chromium.launchPersistentContext(path.join(this.dataDir,'profiles',job.accountId),{
         executablePath:this.browserPath,headless:false,viewport:null,ignoreDefaultArgs:['--disable-extensions'],
-        args:[...FLAGS,`--disable-extensions-except=${this.extension}`,`--load-extension=${this.extension}`,'--no-first-run','--no-default-browser-check'],timeout:45000
+        args:[...FLAGS,...browserOptions(this.store.settings()),`--disable-extensions-except=${this.extension}`,`--load-extension=${this.extension}`,'--no-first-run','--no-default-browser-check'],timeout:45000
       });
       session.context=context;
       context.on('close',()=>{if(this.sessions.get(job.id)===session){this.sessions.delete(job.id);const j=this.store.get('jobs',job.id);if(j&&ACTIVE.includes(j.status))this.setJob(job.id,{status:'needs_attention',message:'Cửa sổ trình duyệt đã đóng. Bấm Tiếp tục để khôi phục.'});}});
@@ -195,4 +196,4 @@ class Runner {
   }
   async shutdown(){this.stopping=true;clearInterval(this.timer);for(const [id,s]of this.sessions){await this.command(s,{action:'pause',tabId:s.tabId}).catch(()=>{});this.setJob(id,{status:'paused',message:'Đã lưu trước khi thoát'});this.sessions.delete(id);await s.context?.close().catch(()=>{});}}
 }
-module.exports={Runner,readCatalog,itemsFor,officialDone,identityMatches,FLAGS,ACTIVE};
+module.exports={Runner,readCatalog,itemsFor,officialDone,identityMatches,FLAGS,ACTIVE,browserOptions};

@@ -1,6 +1,6 @@
 {
   "name": "kav-manager",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "description": "Quản lý khách hàng KAV và worker trong phiên RDP",
   "author": "KAV Manager",
@@ -58,10 +58,18 @@
       {
         "from": "node_modules/sql.js/dist/sql-wasm.wasm",
         "to": "sql-wasm.wasm"
+      },
+      {
+        "from": "scripts/windows-session.ps1",
+        "to": "windows-session.ps1"
+      },
+      {
+        "from": "scripts/provision-rdp.ps1",
+        "to": "provision-rdp.ps1"
       }
     ],
     "directories": {
-      "output": "release"
+      "output": "release-0.2.0"
     },
     "win": {
       "target": [
