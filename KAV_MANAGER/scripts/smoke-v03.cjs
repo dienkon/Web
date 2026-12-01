@@ -1,0 +1,33 @@
+const {_electron:electron,chromium}=require('playwright');
+const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
+const {acceptKhanCookies}=require('../electron/login.cjs');
+const root=path.resolve(__dirname,'..'),artifacts=path.join(root,'artifacts');
+const env={...process.env};delete env.ELECTRON_RUN_AS_NODE;
+let app,worker,browser;const errors=[];
+const invoke=async(page,action,payload={})=>{const r=await page.evaluate(({action,payload})=>window.kav.invoke(action,payload),{action,payload});assert.equal(r.ok,true,r.error);return r.data;};
+const launch=name=>electron.launch({executablePath:process.env.KAV_TEST_PACKAGED_EXE||require('electron'),args:[...(process.env.KAV_TEST_PACKAGED_EXE?[]:[root]),'--test-data='+path.join(artifacts,'v03-'+name+'-'+Date.now()),...(name==='worker'?['--worker','--worker-port=47934']:[])],env});
+const wait=async fn=>{for(let i=0;i<40;i++){if(await fn())return;await new Promise(r=>setTimeout(r,400));}throw new Error('Không nhận được trạng thái mong đợi');};
+(async()=>{
+ app=await launch('ui');const p=await app.firstWindow();p.on('pageerror',e=>errors.push(e.message));await p.getByRole('heading',{name:'Tổng quan',exact:true}).waitFor();
+ worker=await launch('worker');const wp=await worker.firstWindow();wp.on('pageerror',e=>errors.push(e.message));await wp.getByRole('heading',{name:'Worker trong phiên RDP',exact:true}).waitFor();await invoke(wp,'copyPairing');const code=await worker.evaluate(({clipboard})=>clipboard.readText());await invoke(p,'pair',{code});
+ const o=await invoke(p,'createOrder',{username:'v03_fixture',password:'NOT-A-REAL-PASSWORD',name:'Khách kiểm thử 0.3',services:['Khac'],paid:0,run:true,toolConfig:{videoSpeed:1.5,minThinkSec:4,maxThinkSec:9}});
+ await wait(async()=>(await invoke(p,'snapshot')).jobs.some(j=>j.orderId===o.id&&j.dispatched&&j.status==='needs_attention'));
+ await p.getByRole('button',{name:'Đơn dịch vụ',exact:true}).click();await p.getByRole('button',{name:'Chi tiết '+o.code,exact:true}).click();const d=p.getByRole('dialog');
+ await d.getByRole('button',{name:/Yêu cầu/}).click();await d.locator('textarea').fill('Giữ yêu cầu bổ sung trong lịch sử đơn');await d.getByRole('button',{name:'Lưu yêu cầu',exact:true}).click();await d.getByText('Giữ yêu cầu bổ sung trong lịch sử đơn',{exact:true}).waitFor();
+ await d.getByRole('button',{name:'Cấu hình tool',exact:true}).click();assert.equal(await d.locator('select').inputValue(),'1.5');await d.getByRole('button',{name:'Lưu cấu hình',exact:true}).click();
+ await d.getByRole('button',{name:'Dừng đơn',exact:true}).click();await wait(async()=>(await invoke(p,'snapshot')).orders.find(x=>x.id===o.id).status==='stopped');
+ const stopped=(await invoke(p,'snapshot')).jobs.find(j=>j.orderId===o.id);await d.getByRole('button',{name:'Chạy tiếp',exact:true}).click();await wait(async()=>(await invoke(p,'snapshot')).jobs.some(j=>j.id===stopped.id&&j.status==='needs_attention'));assert.equal((await invoke(p,'snapshot')).jobs.filter(j=>j.orderId===o.id).length,1);
+ await d.getByRole('button',{name:'Nhật ký',exact:true}).click();await d.locator('.log-view article').first().waitFor();await p.screenshot({path:path.join(artifacts,'order-logs-v03.png'),fullPage:true});
+ await d.getByRole('button',{name:/Ghi chú/}).click();await p.screenshot({path:path.join(artifacts,'order-notes-v03.png'),fullPage:true});
+ await d.getByRole('button',{name:'Xóa đơn',exact:true}).click();await d.getByRole('button',{name:'Xác nhận xóa',exact:true}).click();await d.waitFor({state:'hidden'});const end=await invoke(p,'snapshot');assert.ok(end.orders.find(x=>x.id===o.id).deletedAt);assert.equal(await p.getByRole('button',{name:'Chi tiết '+o.code}).count(),0);
+ // Route all requests to a local fixture: never submit test credentials to Khan.
+ const resources=process.env.KAV_BROWSER_RESOURCE_ROOT||path.join(root,'resources');const folder=fs.readdirSync(path.join(resources,'browser')).find(n=>/^chromium-/.test(n));
+ browser=await chromium.launch({executablePath:path.join(resources,'browser',folder,'chrome-win64/chrome.exe'),headless:true});const ctx=await browser.newContext();const cp=await ctx.newPage();
+ await ctx.route('**/*',r=>r.fulfill({contentType:'text/html',body:'<main><div role="dialog"><p>Cookie privacy settings</p><button onclick="this.parentElement.remove();window.accepted=true">Accept all cookies</button></div><input name="username"><input type="password"><button id="login" onclick="window.loginSuccess=!!window.accepted">Log in</button></main>'}));
+ await cp.goto('https://vi.khanacademy.org/login');assert.equal(await acceptKhanCookies(cp),true);await cp.locator('input[name=username]').fill('local_fixture');await cp.locator('input[type=password]').fill('LOCAL-ONLY');await cp.locator('#login').click();assert.equal(await cp.evaluate(()=>window.loginSuccess),true);
+ await cp.goto('https://example.com/login');assert.equal(await acceptKhanCookies(cp),false);assert.equal(await cp.locator('[role=dialog]').count(),1);
+ await cp.goto('https://vi.khanacademy.org/login');
+ await cp.evaluate(()=>document.querySelector('[role=dialog] p').textContent='Confirm purchase');assert.equal(await acceptKhanCookies(cp),false);
+ await cp.evaluate(()=>document.body.innerHTML='<button id="onetrust-accept-btn-handler" onclick="window.oneTrustAccepted=true">Accept All Cookies</button>');assert.equal(await acceptKhanCookies(cp),true);assert.equal(await cp.evaluate(()=>window.oneTrustAccepted),true);
+ assert.deepEqual(errors,[]);console.log(JSON.stringify({passed:true,remoteRequirements:true,perOrderSettings:true,stopResumeSameJob:true,remoteDelete:true,logsUi:true,cookieBeforeLoginFixture:true,consentDomainAndContextGuards:true,realKhanLoginTested:false,realRdpLoginTested:false,errors}));
+})().catch(e=>{console.error(e);process.exitCode=1;}).finally(async()=>{await browser?.close().catch(()=>{});await worker?.close().catch(()=>{});await app?.close().catch(()=>{});});

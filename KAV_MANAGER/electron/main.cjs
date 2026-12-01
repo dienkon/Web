@@ -60,7 +60,7 @@ if(!app.requestSingleInstanceLock()){app.quit();}else{
     store=await Store.open(path.join(dataDir,'manager.sqlite'),app.isPackaged?path.join(base,'sql-wasm.wasm'):undefined);
     runner=new Runner({store,dataDir,extension:path.join(base,'extension'),browserPath:browserPath(),decrypt,onChange:changed,screenBounds:()=>screen.getPrimaryDisplay().workArea});
     const scriptDir=app.isPackaged?base:path.resolve(__dirname,'../scripts');
-    rdp=new RdpManager({store,dataDir,scriptDir,runtimeSource:app.isPackaged?path.dirname(process.execPath):path.resolve(__dirname,'../release-0.2.0/win-unpacked'),encrypt,onChange:changed,testMode:!!testMode});
+    rdp=new RdpManager({store,dataDir,scriptDir,runtimeSource:app.isPackaged?path.dirname(process.execPath):path.resolve(__dirname,'../release-0.3.0/win-unpacked'),encrypt,onChange:changed,testMode:!!testMode});
     if(workerMode){
       const bootstrap=bootstrapPath?JSON.parse(fs.readFileSync(bootstrapPath,'utf8').replace(/^\uFEFF/,'')):null;
       if(bootstrap&&(bootstrap.id!==workerId||bootstrap.port!==workerPort))throw new Error('Cấu hình worker RDP không khớp');
@@ -77,8 +77,18 @@ if(!app.requestSingleInstanceLock()){app.quit();}else{
         switch(action){
           case 'snapshot':return {ok:true,data:{...store.snapshot(),runtime:{workerMode,workerId,version:app.getVersion(),provisioning:rdp.provisioning,session:process.env.SESSIONNAME||'Windows',browserReady:fs.existsSync(browserPath()),workerHealth:remote?.health||{connected:true,message:'Worker đang lắng nghe trên máy này',workers:[]},cpu:Math.round(os.loadavg()[0]),ram:Math.round((1-os.freemem()/os.totalmem())*100),paired:!!store.secret('pairing'),dataDir}}};
           case 'createOrder':{const order=store.createOrder(payload,encrypt);if(payload.run){store.enqueue(order.id);await ensureRdp().catch(error=>{rdp.provisioning={failed:true,status:error.message};});runner.tick().catch(()=>{});remote?.tick();}result=order;break;}
-          case 'enqueue':store.enqueue(payload.id);await ensureRdp().catch(error=>{rdp.provisioning={failed:true,status:error.message};});runner.tick().catch(()=>{});remote?.tick();break;
+          case 'enqueue':if(store.all('jobs').some(j=>j.orderId===payload.id&&j.dispatched)&&!workerMode)await remote.orderAction(payload.id,'resume');else await runner.orderAction(payload.id,'resume');await ensureRdp().catch(error=>{rdp.provisioning={failed:true,status:error.message};});runner.tick().catch(()=>{});remote?.tick();break;
           case 'jobAction':{const job=store.get('jobs',payload.id);if(!job)throw new Error('Không có tác vụ');if(job.dispatched&&!workerMode)await remote.action(payload.id,payload.action,payload.note);else await runner.action(payload.id,payload.action,payload.note);break;}
+          case 'orderAction':{
+            if(store.all('jobs').some(j=>j.orderId===payload.id&&j.dispatched)&&!workerMode)result=await remote.orderAction(payload.id,payload.action,payload.input||{});
+            else result=await runner.orderAction(payload.id,payload.action,payload.input||{});
+            if(payload.action==='resume'){await ensureRdp().catch(()=>{});remote?.tick();}break;
+          }
+          case 'orderDetail':{
+            let syncError='';if(store.all('jobs').some(j=>j.orderId===payload.id&&j.dispatched)&&!workerMode)try{await remote.detail(payload.id);}catch(error){syncError=error.message;}
+            result={...store.orderDetail(payload.id),syncError};break;
+          }
+          case 'reviewNote':{const note=store.get('notes',payload.id);if(!note)throw new Error('Không có ghi chú');store.transaction(()=>store.put('notes',{...note,reviewed:payload.reviewed===true}));break;}
           case 'bindAccount':result=store.bindAccount(payload.id,payload,encrypt);break;
           case 'payment':store.payment(payload.id,payload.amount,payload.note);break;
           case 'payout':store.payout(payload.id,payload.type,payload.amount);break;
@@ -95,13 +105,15 @@ if(!app.requestSingleInstanceLock()){app.quit();}else{
           }
           case 'saveService':result=store.saveService(payload);break;
           case 'settings':{
-            if(payload.execution&&payload.execution!==store.settings().execution&&store.all('jobs').some(j=>['running','starting','verifying'].includes(j.status)||(j.dispatched&&!['completed','cancelled'].includes(j.status))))throw new Error('Dừng hoặc hoàn tất các tác vụ đã gửi trước khi đổi nơi chạy');
+            if(payload.execution&&payload.execution!==store.settings().execution&&store.all('jobs').some(j=>['running','starting','verifying'].includes(j.status)||(j.dispatched&&!['completed','cancelled','stopped'].includes(j.status))))throw new Error('Dừng hoặc hoàn tất các tác vụ đã gửi trước khi đổi nơi chạy');
             result=store.updateSettings(payload);break;
           }
           case 'pair':if(!remote)throw new Error('Ghép nối trong app quản lý, không phải worker');await remote.pair(payload.code);break;
           case 'copyPairing':if(!worker)throw new Error('Mở bản worker trong RDP trước');clipboard.writeText(worker.pairing());result={copied:true};break;
           case 'openRdp':await openRdp(payload.id);break;
-          case 'createRdp':result=await rdp.create(payload.count);break;
+          case 'createRdp':result=await rdp.create(payload.count,payload.administrator===true);break;
+          case 'repairRdpAccess':result=await rdp.repairAccess(payload.administrator===true);break;
+          case 'updateWorkers':result=await rdp.updateWorkers();break;
           case 'repairRdp':result=await remote?.repair();break;
           case 'startWorker':{
             const args=app.isPackaged?['--worker']:[path.resolve(__dirname,'..'),'--worker'];

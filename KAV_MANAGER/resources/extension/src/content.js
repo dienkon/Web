@@ -2001,6 +2001,7 @@
         sendResponse({
           state,
           license: { unlocked: true, managed: true },
+          logs: consoleLogs.slice(-100),
           elapsedMs: getTotalElapsedMs(),
           currentStatus,
           currentMathPreview,

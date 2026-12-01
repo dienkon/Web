@@ -1,24 +1,32 @@
-# KAV Manager 0.2.0
+# KAV Manager 0.3.0
 
 Ứng dụng Windows độc lập để quản lý khách hàng, đơn KAV, thu tiền, hoa hồng, team và chạy trình duyệt qua worker trong phiên RDP trên cùng máy.
 
 ## Mở ứng dụng
 
-- Bộ cài: `release-0.2.0/KAV Manager Setup 0.2.0.exe`.
-- Chạy ngay không cài: mở `Mo-KAV-Manager.cmd` hoặc `release-0.2.0/win-unpacked/KAV Manager.exe`.
+- Bộ cài: `release-0.3.0/KAV Manager Setup 0.3.0.exe`.
+- Chạy ngay không cài: mở `Mo-KAV-Manager.cmd` hoặc `release-0.3.0/win-unpacked/KAV Manager.exe`.
 - Worker: mở `Mo-KAV-Worker-trong-RDP.cmd` **bên trong màn hình RDP**, hoặc chạy `KAV Manager.exe --worker`.
 
-## Thiết lập RDP lần đầu
+## Thiết lập RDP và chạy đơn
 
-1. Mở app quản lý ở màn hình Windows chính. Vào **Cài đặt**, giữ chế độ **Worker trong phiên RDP**.
-2. Bấm **Mở RDP**. Địa chỉ mặc định `127.0.0.2`, theo kết nối nội bộ đã có trên máy. App dùng cấu hình RDP sẵn có; không cài hay sửa RDP Wrapper, không đổi tài khoản Windows hoặc bật tự đăng nhập.
-3. Trong phiên RDP, mở `Mo-KAV-Worker-trong-RDP.cmd`. Nếu RDP bỏ qua chương trình khởi chạy tự động, mở file này bằng File Explorer trong RDP.
-4. Bấm **Sao chép mã ghép nối** trong worker. Quay lại app quản lý, dán vào **Cài đặt → Ghép nối worker RDP**.
-5. Trong worker có thể bật **Tự mở khi đăng nhập**. Việc này áp dụng cho tài khoản Windows đang mở worker.
+1. Mặc định app chạy qua RDP trên máy này, cấu hình tiết kiệm RAM: một tài khoản, cửa sổ 960 × 640.
+2. Vào **Cài đặt → Tạo tài khoản RDP**. App tạo KAV1, KAV2… với mật khẩu Windows `kav`, cài worker trong ProgramData và đăng ký tự chạy khi đăng nhập. Windows yêu cầu quyền quản trị cho thao tác này.
+3. Windows Home trên máy hiện tại thiếu nhóm Remote Desktop Users chuẩn. Nếu muốn cấp Administrator phải chọn rõ ô tương ứng; tài khoản đó có quyền quản trị toàn bộ máy. Việc cấp quyền không chứng minh RDP đã đăng nhập thành công. Máy vẫn cần một cấu hình RDP đang hoạt động.
+4. Đăng nhập RDP bằng tài khoản KAV vừa tạo. Chờ trạng thái worker **Đã kết nối** trong app. Nếu dùng worker cũ, dừng đơn rồi chọn **Cập nhật worker lên bản mới**. Nếu mở worker thủ công, dùng mã ghép nối của worker bản 0.3.
+5. Tạo đơn, nhập tài khoản/mật khẩu KAV, chọn gói và **Lưu và chạy**. Mở **Cấu hình tool trước khi chạy** nếu cần đổi tốc độ video, thời gian suy nghĩ, dừng câu chưa xử lý được và số lần thử lại khi lỗi mạng.
+6. Muốn chạy trực tiếp: chọn **Chrome Windows** trên thanh trên cùng khi các đơn RDP đã dừng.
 
-Sau khi ghép nối, tạo đơn, nhập tài khoản/mật khẩu KAV, chọn gói và bấm **Lưu và chạy**. App gửi công việc tới worker. Một tài khoản chạy tuần tự; các tài khoản khác nhau có thể chạy song song, mặc định hai phiên.
+App chấp nhận hộp thoại cookie được nhận diện trên Khan trước bước đăng nhập. Với tài khoản nhập bằng email chưa gắn kaid, cần kiểm tra cửa sổ KAV và **Xác nhận đúng tài khoản** một lần. Sai mật khẩu, CAPTCHA và OTP vẫn cần xử lý trực tiếp.
 
-Với tài khoản nhập bằng email, nếu KAV chỉ trả username và chưa có định danh đã gắn, app yêu cầu kiểm tra cửa sổ KAV và bấm **Xác nhận đúng tài khoản** một lần. OTP, CAPTCHA và sai mật khẩu cũng dừng để bạn xử lý trực tiếp.
+## Quản lý đơn và lịch sử
+
+- Trong **Chi tiết đơn**, dùng **Dừng đơn** và **Chạy tiếp**. App giữ ID tác vụ, checkpoint và các dịch vụ đã hoàn tất; các đơn đã dừng ở bản cũ cũng có thể chạy tiếp.
+- **Xóa đơn** có xác nhận, dừng các tác vụ của đơn và ẩn đơn khỏi danh sách. Tiền đã thu/chi, log và ghi chú được giữ để đối chiếu. Excel vẫn giữ lịch sử kinh doanh; đồng bộ không khôi phục đơn đã xóa vào danh sách hoạt động.
+- **Yêu cầu** lưu ghi chú có thời gian và cho thêm dịch vụ cuối hàng đợi. Ghi chú tự do dành cho người vận hành; muốn tool thực hiện thêm nội dung cần chọn dịch vụ. Phí bổ sung hiện rõ, có thể nhập giá riêng, kể cả 0 đồng.
+- **Cấu hình tool** lưu riêng từng đơn. Nếu đang chạy, app lưu checkpoint và mở lại phiên để áp dụng cấu hình mới.
+- **Nhật ký / Ghi chú** có tìm kiếm, đồng bộ, đánh dấu đã xử lý và xuất JSON. Worker 0.3 tự chuyển log, ghi chú về app theo từng đợt; xem lại được sau khi dừng. App giữ tối đa 4.000 log và 1.500 ghi chú, màn hình mỗi đơn hiển thị 500 log gần nhất. Các trường mật khẩu, token và API key được loại khỏi nội dung lưu.
+- Khi worker mất kết nối, các lệnh dừng/xóa/cập nhật báo lỗi để bạn kết nối lại. App chờ worker xác nhận trước khi thay đổi trạng thái điều khiển ở máy quản lý.
 
 ## Video và tab nền
 
@@ -46,7 +54,7 @@ Trình duyệt riêng được mở với các tùy chọn tắt giới hạn ti
 
 **Gói Time hiện chờ đối chiếu thủ công.** Chưa có bộ đọc tổng thời gian KAV máy chủ được kiểm chứng, nên không dùng đồng hồ tool để tự báo xong. App chạy tác vụ theo thời lượng vận hành rồi dừng chờ kiểm tra, không coi số phút tool là số phút KAV. Sau khi kiểm tra KAV, dùng **Đối chiếu thủ công** với ghi chú. Gói thủ công cũng dùng cách này.
 
-Không cam kết bộ giải đúng toàn bộ câu hỏi. Chưa chạy nghiệm thu với tài khoản khách thật, chưa thử tải 10 tài khoản và chưa điều khiển phiên RDP đăng nhập thật trong quá trình phát triển. Các lỗi mạng hoặc đăng nhập đang chuyển về **Cần xử lý**, có thể bấm **Tiếp tục** để khôi phục từ checkpoint.
+Không cam kết bộ giải đúng toàn bộ câu hỏi. Chưa chạy nghiệm thu với tài khoản khách thật, chưa thử tải 10 tài khoản và chưa điều khiển phiên RDP đăng nhập thật trong quá trình phát triển. Lỗi mạng điều hướng được thử lại theo cấu hình (mặc định 2 lần), sau đó chuyển **Cần xử lý**. Lỗi đăng nhập chờ người dùng; bấm **Tiếp tục** để khôi phục từ checkpoint.
 
 ## Phát triển và kiểm thử
 
@@ -60,6 +68,7 @@ npm run build
 npm start
 npm test
 node scripts/smoke-electron.cjs
+node scripts/smoke-v03.cjs
 node scripts/smoke-browser.cjs
 node scripts/smoke-excel.cjs
 npm run dist
@@ -83,3 +92,15 @@ Các tệp `artifacts/` có thể chứa bản sao dữ liệu kinh doanh, nên 
 - Nếu worker cũ 0.1 đang mở, thoát worker cũ và mở lại worker 0.2 để xuất chứng chỉ ghép tự động. Bấm **Sửa kết nối / nhận lại chứng chỉ**. App không yêu cầu cài root CA toàn hệ thống hay tắt xác minh chứng chỉ.
 - Thu chi có bộ lọc 7 ngày / 30 ngày / toàn bộ; tách giá trị đơn, thực thu, thực chi và dòng tiền còn lại. Công nợ khách/team/giới thiệu được tính toàn bộ và ghi nhãn riêng. Có biểu đồ, cơ cấu dịch vụ, sổ giao dịch, chi phí vận hành và xuất CSV.
 - Chi phí vận hành ngoài đơn được lưu trong app và báo cáo CSV; không tự thêm vào bảng chi trả KAV của Excel.
+
+
+## Bản 0.3.0: quyền đăng nhập RDP trên Windows Home
+
+Tài khoản cần cả quyền chính sách `SeRemoteInteractiveLogonRight` và quyền Logon trên listener RDP-Tcp. Bản 0.2.0 mới cấp quyền chính sách cho nhóm KAV RDP Users nên Windows Home có thể báo tài khoản không được phép đăng nhập từ xa.
+
+- Bước tạo phiên mới kiểm tra và cấp đủ cả hai quyền trước khi tạo tài khoản.
+- Với KAV1 đã tạo, vào **Cài đặt → Sửa quyền đăng nhập RDP**. Windows yêu cầu UAC, app chỉ cấp quyền Logon cho nhóm RDP của KAV và kết nối lại.
+- Quyền listener/chính sách trước khi sửa được sao lưu tại `C:/ProgramData/KAV Manager/security-backups`.
+- Không thêm người dùng KAV vào Administrators và không khởi động lại dịch vụ RDP.
+
+Trên Windows Home, nhóm tự tạo và quyền listener vẫn có thể không đáp ứng kiểm tra vai trò RDP của hệ điều hành. App dừng tạo tài khoản RDP tiêu chuẩn trong trường hợp thiếu nhóm Remote Desktop Users chuẩn. Nếu chọn rõ **Cho phép cấp Administrator**, app chỉ nâng quyền các tài khoản KAV do app quản lý đang được thao tác; tùy chọn mặc định tắt. KAV1 trên máy hiện tại được cấp Administrator theo lựa chọn của người dùng ngày 01/12/2026. Không sửa SAM hay bổ sung nhóm builtin bằng registry.

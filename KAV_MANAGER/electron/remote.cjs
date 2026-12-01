@@ -69,7 +69,7 @@ class WorkerServer {
       const actual = Buffer.from(request.headers.authorization || ''), expected = Buffer.from('Bearer ' + this.identity.token);
       if (actual.length !== expected.length || !crypto.timingSafeEqual(actual, expected)) { reply(401, { error: 'Ghép nối không hợp lệ' }); return; }
       try {
-        if (request.method === 'GET' && request.url === '/status') { reply(200, { jobs: this.store.all('jobs'), orders: this.store.all('orders').map(order => ({ id: order.id, status: order.status, completedAt: order.completedAt })), session: process.env.SESSIONNAME || 'Windows', username: os.userInfo().username, workerId: this.workerId, activeSessions: this.runner.sessions.size, pid: process.pid }); return; }
+        if (request.method === 'GET' && request.url === '/status') { reply(200, { protocol:2, version:require('../package.json').version, jobs: this.store.all('jobs'), orders: this.store.all('orders').map(order => ({ id: order.id, status: order.status, completedAt: order.completedAt })), session: process.env.SESSIONNAME || 'Windows', username: os.userInfo().username, workerId: this.workerId, activeSessions: this.runner.sessions.size, pid: process.pid }); return; }
         if (request.method !== 'POST') throw new Error('Không có lệnh này');
         let raw = ''; for await (const chunk of request) { raw += chunk; if (Buffer.byteLength(raw) > 2e6) throw new Error('Yêu cầu quá lớn'); } const body = JSON.parse(raw);
         if (request.url === '/dispatch') {
@@ -86,6 +86,12 @@ class WorkerServer {
           this.onChange?.(); this.runner.tick().catch(() => {}); reply(200, { ok: true }); return;
         }
         if (request.url === '/action') { await this.runner.action(body.id, body.action, body.note); reply(200, { ok: true }); return; }
+        if (request.url === '/order/action') { if(body.action==='edit'){if(!Array.isArray(body.serviceDefinitions||[])||(body.serviceDefinitions||[]).length>20)throw new Error('Danh mục bổ sung không hợp lệ');for(const service of body.serviceDefinitions||[])this.store.saveService(service);}await this.runner.orderAction(body.id,body.action,body.input||{}); reply(200,{order:this.store.get('orders',body.id),jobs:this.store.all('jobs').filter(j=>j.orderId===body.id)});return; }
+        if (request.url === '/detail') { reply(200,this.store.orderDetail(body.id));return; }
+        if (request.url === '/telemetry') {
+          const after=Math.max(0,Number(body.after)||0);const records=['logs','notes'].flatMap(kind=>this.store.all(kind).filter(row=>(row._seq||0)>after).map(row=>({kind,row}))).sort((a,b)=>a.row._seq-b.row._seq).slice(0,75);
+          reply(200,{records,cursor:records.at(-1)?.row._seq||after});return;
+        }
         if (request.url === '/settings') { this.store.updateSettings({ concurrency: body.concurrency, ramProfile: body.ramProfile, minFreeRamMB: body.minFreeRamMB }); reply(200, { ok: true }); return; }
         throw new Error('Không có lệnh này');
       } catch (error) { reply(400, { error: String(error.message).slice(0, 400) }); }
@@ -105,6 +111,7 @@ class RemoteCoordinator {
   constructor({ store, encrypt, decrypt, onChange, onWake, legacyReadyFile }) {
     Object.assign(this, { store, encrypt, decrypt, onChange, onWake, legacyReadyFile });
     this.busy = false; this.health = { connected: false, message: 'Chưa có worker RDP. Tạo phiên KAV để tự khởi động.', workers: [] };
+    this.commands=new Set();
     this.timer = setInterval(() => this.tick().catch(() => {}), 5000);
   }
   pair(code) { const pairing = parsePairing(code); this.store.transaction(() => this.store.secret('pairing', this.encrypt(JSON.stringify(pairing)))); return this.tick(); }
@@ -122,7 +129,7 @@ class RemoteCoordinator {
       result.push({ ...worker, pairing });
     }
     if (!profiles.length) {
-      try { const ready = JSON.parse(fs.readFileSync(this.legacyReadyFile, 'utf8')); result.push({ id: 'legacy', pairing: parsePairing(Buffer.from(JSON.stringify(ready)).toString('base64url')) }); }
+      try { const ready = JSON.parse(fs.readFileSync(this.legacyReadyFile, 'utf8'));let pairing=parsePairing(Buffer.from(JSON.stringify(ready)).toString('base64url'));try{const explicit=this.getPairing();if(new URL(explicit.url).origin!==new URL(pairing.url).origin)pairing=explicit;}catch(_){}result.push({ id: 'legacy',pairing }); }
       catch (_) { try { result.push({ id: 'legacy', pairing: this.getPairing() }); } catch (_) {} }
     }
     return result;
@@ -147,13 +154,22 @@ class RemoteCoordinator {
           const status = await requestWorker(profile.pairing, '/status'); connected.push({ ...profile, status });
           health.push({ id: profile.id, connected: true, message: 'Đã kết nối', username: status.username, session: status.session, activeSessions: status.activeSessions });
           this.store.transaction(() => {
-            for (const remote of status.jobs) { const local = this.store.get('jobs', remote.id); if (local?.dispatched && (local.workerId || 'legacy') === profile.id) this.store.put('jobs', { ...local, ...remote, dispatched: true, workerId: profile.id }); }
-            for (const remote of status.orders) { const local = this.store.get('orders', remote.id); if (local && this.store.all('jobs').some(job => job.orderId === local.id && job.dispatched && (job.workerId || 'legacy') === profile.id)) this.store.put('orders', { ...local, status: remote.status, completedAt: remote.completedAt }); }
+            for (const remote of status.jobs) { const local = this.store.get('jobs', remote.id); if (local?.dispatched && !this.commands.has(local.orderId)&&!this.store.get('orders',local.orderId)?.deletedAt&&(local.workerId || 'legacy') === profile.id) this.store.put('jobs', { ...local, ...remote, dispatched: true, workerId: profile.id }); }
+            for (const remote of status.orders) { const local = this.store.get('orders', remote.id); if (local && !local.deletedAt&&!this.commands.has(local.id)&&this.store.all('jobs').some(job => job.orderId === local.id && job.dispatched && (job.workerId || 'legacy') === profile.id)) this.store.put('orders', { ...local, status: remote.status, completedAt: remote.completedAt }); }
           });
+          if(status.protocol===2){
+            const cursorId=profile.id+':'+status.pid,after=this.store.get('workerTelemetry',cursorId)?.cursor||0;
+            const telemetry=await requestWorker(profile.pairing,'/telemetry',{after});
+            this.store.transaction(()=>{
+              for(const {kind,row}of telemetry.records){if(!['logs','notes'].includes(kind))continue;const order=this.store.get('orders',row.orderId);if(!order||!this.store.all('jobs').some(j=>j.orderId===row.orderId&&j.dispatched&&(j.workerId||'legacy')===profile.id))continue;const previous=this.store.get(kind,row.id);this.store.put(kind,{...row,...(kind==='notes'?{reviewed:previous?.reviewed||false}:{})});}
+              this.store.put('workerTelemetry',{id:cursorId,cursor:telemetry.cursor});
+              for(const kind of ['logs','notes']){const rows=this.store.all(kind).sort((a,b)=>a.at.localeCompare(b.at));for(const row of rows.slice(0,Math.max(0,rows.length-(kind==='logs'?4000:1500))))this.store.remove(kind,row.id);}
+            });
+          }
         } catch (error) { health.push({ id: profile.id, connected: false, message: friendlyConnectionError(error) }); }
       }
-      const pending = this.store.all('jobs').filter(job => job.status === 'queued' && !job.dispatched);
-      const activeAccounts = new Set(this.store.all('jobs').filter(job => job.dispatched && !['completed', 'cancelled'].includes(job.status)).map(job => job.accountId));
+      const pending = this.store.all('jobs').filter(job => job.status === 'queued' && !job.dispatched&&!this.commands.has(job.orderId)&&!this.store.get('orders',job.orderId)?.deletedAt);
+      const activeAccounts = new Set(this.store.all('jobs').filter(job => job.dispatched && !['completed', 'cancelled','stopped'].includes(job.status)&&!this.store.get('orders',job.orderId)?.deletedAt).map(job => job.accountId));
       for (const orderId of new Set(pending.map(job => job.orderId))) {
         const order = this.store.get('orders', orderId);
         if (activeAccounts.size >= this.store.settings().concurrency && !activeAccounts.has(order.accountId)) break;
@@ -172,6 +188,26 @@ class RemoteCoordinator {
     finally { this.busy = false; this.onChange?.(); }
   }
   async action(id, action, note) { const job = this.store.get('jobs', id); const target = this.discover().find(worker => worker.id === (job?.workerId || 'legacy')); if (!target?.pairing) throw new Error('Worker chưa đăng nhập hoặc chưa xuất chứng chỉ'); await requestWorker(target.pairing, '/action', { id, action, note }); await this.tick(); }
+  target(orderId){const job=this.store.all('jobs').find(j=>j.orderId===orderId&&j.dispatched);return this.discover().find(w=>w.id===(job?.workerId||'legacy'));}
+  async orderAction(id,action,input={}){
+    if(this.commands.has(id))throw new Error('Đơn đang xử lý lệnh trước');
+    const target=this.target(id);if(!target?.pairing)throw new Error('Kết nối lại worker trước khi điều khiển đơn đã gửi sang RDP');
+    this.commands.add(id);
+    try{
+      // Ignore snapshots already in flight before the command starts.
+      while(this.busy)await new Promise(resolve=>setTimeout(resolve,50));
+      const version=await requestWorker(target.pairing,'/status');if(version.protocol!==2)throw new Error('Worker cũ: mở KAV Worker bản 0.3 trong phiên RDP để dùng quản lý đơn mới');
+      const serviceDefinitions=(input.serviceIds||[]).map(id=>{const service=this.store.get('services',id);if(!service)throw new Error('Dịch vụ không tồn tại');return service;});
+      const result=await requestWorker(target.pairing,'/order/action',{id,action,input,serviceDefinitions});
+      this.store.transaction(()=>{this.store.put('orders',result.order);for(const job of result.jobs){const local=this.store.get('jobs',job.id);this.store.put('jobs',{...local,...job,workerId:target.id,dispatched:true});}this.store.event('Worker xác nhận lệnh '+action,id);});
+      return result.order;
+    }finally{this.commands.delete(id);this.onChange?.();}
+  }
+  async detail(id){
+    const target=this.target(id);if(!target?.pairing)throw new Error('Worker chưa kết nối; đang hiển thị dữ liệu đã đồng bộ');
+    const result=await requestWorker(target.pairing,'/detail',{id});
+    this.store.transaction(()=>{for(const kind of ['logs','notes'])for(const row of result[kind]||[]){if(row.orderId!==id)continue;const previous=this.store.get(kind,row.id);this.store.put(kind,{...row,...(kind==='notes'?{reviewed:previous?.reviewed||false}:{})});}});
+  }
   close() { clearInterval(this.timer); }
 }
 module.exports = { WorkerServer, RemoteCoordinator, parsePairing, requestWorker, createIdentity, friendlyConnectionError, validateEndpoint };

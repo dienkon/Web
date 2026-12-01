@@ -1,6 +1,6 @@
 {
   "name": "kav-manager",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "private": true,
   "description": "Quản lý khách hàng KAV và worker trong phiên RDP",
   "author": "KAV Manager",
@@ -66,10 +66,22 @@
       {
         "from": "scripts/provision-rdp.ps1",
         "to": "provision-rdp.ps1"
+      },
+      {
+        "from": "scripts/rdp-security.ps1",
+        "to": "rdp-security.ps1"
+      },
+      {
+        "from": "scripts/repair-rdp.ps1",
+        "to": "repair-rdp.ps1"
+      },
+      {
+        "from": "scripts/update-workers.ps1",
+        "to": "update-workers.ps1"
       }
     ],
     "directories": {
-      "output": "release-0.2.0"
+      "output": "release-0.3.0"
     },
     "win": {
       "target": [

@@ -37,11 +37,11 @@ class ExcelSync{
     const services=r.serviceCodes.split(';').map(c=>c.trim()).filter(Boolean);
     const lines=services.map(code=>{const service=this.store.get('services',code)||{id:code,name:code,type:'manual',price:0,grade:12};return {...service,minutes:service.type==='time'?Number(r.minutes||service.minutes||15):0,amount:service.price};});
     if(!Number.isFinite(r.total)||r.total<0||r.paid<0||r.paid>r.total)throw new Error('Tiền không hợp lệ ở đơn '+r.code);
-    const active=this.store.all('jobs').some(j=>j.orderId===id&&!['completed','cancelled'].includes(j.status));
+    const active=this.store.all('jobs').some(j=>j.orderId===id&&!['completed','cancelled','stopped'].includes(j.status));
     const sameServices=existing&&existing.lines.map(l=>l.id).join(';')===r.serviceCodes&&existing.lines.filter(l=>l.type==='time').reduce((n,l)=>n+l.minutes,0)===r.minutes;
     if(active&&existing&&!sameServices)throw new Error('Đơn đang có tác vụ: dừng tác vụ trước khi đổi dịch vụ '+r.code);
     this.store.put('customers',{...(this.store.get('customers',customerId)||{}),id:customerId,code:r.customerCode||customerId,name:r.name,contact:r.contact,createdAt:existing?.createdAt||r.received||now()});
-    const order={...existing,id,code:r.code,customerId,accountId:existing?.accountId||null,lines:sameServices?existing.lines:lines,total:r.total,referrer:r.referrer,referralRate:r.referralRate,team:r.team,teamRate:r.teamRate,note:r.note,createdAt:r.received||now(),status:active?existing.status:r.completed?'completed':existing?.status==='completed'?'new':existing?.status||'new',completedAt:r.completed||null,imported:existing?.imported??true};
+    const order={...existing,id,code:r.code,customerId,accountId:existing?.accountId||null,lines:sameServices?existing.lines:lines,total:r.total,referrer:r.referrer,referralRate:r.referralRate,team:r.team,teamRate:r.teamRate,note:r.note,createdAt:r.received||now(),status:existing?.deletedAt?'deleted':active?existing.status:r.completed?'completed':existing?.status==='completed'?'new':existing?.status||'new',completedAt:r.completed||null,imported:existing?.imported??true};
     this.store.put('orders',order);
     const delta=r.paid-this.store.paid(id);if(delta)this.store.put('payments',{id:uid(),orderId:id,amount:delta,at:now(),note:'Điều chỉnh từ Excel'});
     for(const type of ['team','referral']){const current=this.store.all('payouts').filter(p=>p.orderId===id&&p.type===type).reduce((s,p)=>s+p.amount,0);const target=r[type+'Paid'];if(target!==current)this.store.put('payouts',{id:uid(),orderId:id,type,amount:target-current,at:now(),note:'Điều chỉnh từ Excel'});}

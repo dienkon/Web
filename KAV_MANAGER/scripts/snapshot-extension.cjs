@@ -19,7 +19,7 @@ for (const f of files) {
 // All integration changes apply ONLY to the independent snapshot.
 let content = fs.readFileSync(path.join(dest, 'src/content.js'), 'utf8');
 content = content.replace('if ((kavDone || guestReady || maxSafetyExceeded)', 'if ((kavDone || (!state.managerControlled && (guestReady || maxSafetyExceeded)))');
-content = content.replace('license: licenseState,', "license: { unlocked: true, managed: true },");
+content = content.replace('license: licenseState,', "license: { unlocked: true, managed: true }, logs: consoleLogs.slice(-100),");
 content = content.replace('async function hopToNextItemInPlaylist(manualTrigger = false) {', 'async function hopToNextItemInPlaylist(manualTrigger = false) {\n    if (state.managerControlled) { toggleRunning(false); return; }');
 fs.writeFileSync(path.join(dest, 'src/content.js'), content);
 const bridge = fs.readFileSync(path.join(root, 'scripts/managed-bridge.js'), 'utf8');

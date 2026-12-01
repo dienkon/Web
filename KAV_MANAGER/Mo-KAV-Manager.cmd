@@ -1,2 +1,2 @@
 @echo off
-start "" "%~dp0release-0.2.0\win-unpacked\KAV Manager.exe"
+start "" "%~dp0release-0.3.0\win-unpacked\KAV Manager.exe"

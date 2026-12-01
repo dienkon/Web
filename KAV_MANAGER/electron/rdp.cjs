@@ -47,7 +47,7 @@ class RdpManager {
       catch (_) { store.transaction(() => store.remove('provision', 'current')); }
     }
   }
-  async create(count = 1) {
+  async create(count = 1, administrator = false) {
     if (this.testMode) throw new Error('Không tạo tài khoản Windows trong kiểm thử');
     if (this.provisioning?.active || this.store.get('provision','current')) throw new Error('Windows đang tạo phiên RDP. Kiểm tra hộp thoại UAC đang chờ.');
     count = Math.max(1, Math.min(4, Math.floor(Number(count) || 1)));
@@ -57,7 +57,7 @@ class RdpManager {
     const inputFile = path.join(directory, 'request.json');
     const resultFile = path.join(directory, 'result.json');
     const sidResult = await runJsonScript(path.join(this.scriptDir, 'windows-session.ps1'), { action: 'identity' });
-    const input = { count, controllerSid: sidResult.sid, runtimeSource: this.runtimeSource, version: '0.2.0', resultFile, tokens: Array.from({ length: count }, () => crypto.randomBytes(32).toString('base64url')) };
+    const input = { count, administrator:administrator===true, controllerSid: sidResult.sid, runtimeSource: this.runtimeSource, version: '0.3.0', resultFile, tokens: Array.from({ length: count }, () => crypto.randomBytes(32).toString('base64url')) };
     fs.writeFileSync(inputFile, JSON.stringify(input));
     this.store.transaction(() => this.store.put('provision', { id: 'current', directory }));
     this.provisioning = { status: 'Đang chờ Windows xác nhận quyền quản trị…', active:true, count, directory, startedAt: Date.now() };
@@ -70,6 +70,35 @@ class RdpManager {
     child.on('error', error => { this.provisioning = { status: error.message, failed: true }; this.store.transaction(()=>this.store.remove('provision','current'));this.onChange?.(); });
     this.watch(input, directory);
     return { started: true };
+  }
+  async repairAccess(administrator = false) {
+    if(this.testMode)throw new Error('Không đổi quyền Windows trong kiểm thử');
+    if(this.provisioning?.active||this.store.get('provision','current'))throw new Error('Windows đang xử lý một thao tác RDP');
+    const users=this.store.all('workers').map(worker=>worker.username).filter(name=>USER_PATTERN.test(name));
+    if(!users.length)throw new Error('Chưa có tài khoản KAV để sửa quyền');
+    let directory=path.join(this.dataDir,'provisioning',crypto.randomUUID());fs.mkdirSync(directory,{recursive:true});directory=fs.realpathSync.native(directory);
+    const requestFile=path.join(directory,'request.json'),resultFile=path.join(directory,'result.json');
+    const input={operation:'repair',users,administrator:administrator===true,resultFile};fs.writeFileSync(requestFile,JSON.stringify(input));
+    this.store.transaction(()=>this.store.put('provision',{id:'current',directory}));
+    this.provisioning={active:true,status:'Đang chờ Windows xác nhận quyền quản trị để sửa RDP…'};this.onChange?.();
+    const script=path.join(this.scriptDir,'repair-rdp.ps1'),launcher=path.join(directory,'elevate.ps1');
+    const quote=value=>"'"+value.replace(/'/g,"''")+"'";
+    fs.writeFileSync(launcher,'\uFEFF'+`$ErrorActionPreference='Stop'\ntry { Start-Process -FilePath powershell.exe -Verb RunAs -WindowStyle Hidden -ArgumentList @('-NoProfile','-NonInteractive','-ExecutionPolicy','Bypass','-File',${quote('"'+script+'"')},'-RequestFile',${quote('"'+requestFile+'"')}) -Wait } catch { @{error=$_.Exception.Message;workers=@()} | ConvertTo-Json | Set-Content -LiteralPath ${quote(resultFile)} -Encoding UTF8 }`);
+    const child=spawn('powershell.exe',['-NoProfile','-ExecutionPolicy','Bypass','-File',launcher],{windowsHide:true,stdio:'ignore'});child.on('error',error=>{this.provisioning={failed:true,status:error.message};this.store.transaction(()=>this.store.remove('provision','current'));this.onChange?.();});
+    this.watch(input,directory);return {started:true};
+  }
+  async updateWorkers(){
+    if(this.testMode)throw new Error('Không cập nhật Windows worker trong kiểm thử');
+    if(this.provisioning?.active||this.store.get('provision','current'))throw new Error('Windows đang xử lý một thao tác RDP');
+    if(this.store.all('jobs').some(j=>j.dispatched&&!['completed','cancelled','stopped'].includes(j.status)))throw new Error('Dừng các đơn RDP trước khi cập nhật worker');
+    const users=this.store.all('workers').map(w=>w.username).filter(n=>USER_PATTERN.test(n));if(!users.length)throw new Error('Chưa có worker được app tạo');
+    let directory=path.join(this.dataDir,'provisioning',crypto.randomUUID());fs.mkdirSync(directory,{recursive:true});directory=fs.realpathSync.native(directory);
+    const requestFile=path.join(directory,'request.json'),resultFile=path.join(directory,'result.json');
+    const input={operation:'update',users,runtimeSource:this.runtimeSource,version:require('../package.json').version,resultFile};fs.writeFileSync(requestFile,JSON.stringify(input));
+    this.store.transaction(()=>this.store.put('provision',{id:'current',directory}));this.provisioning={active:true,status:'Đang cập nhật worker; Windows sẽ yêu cầu quyền quản trị…'};this.onChange?.();
+    const quote=v=>"'"+v.replace(/'/g,"''")+"'";const script=path.join(this.scriptDir,'update-workers.ps1'),launcher=path.join(directory,'elevate.ps1');
+    fs.writeFileSync(launcher,'\uFEFF'+`try { Start-Process powershell.exe -Verb RunAs -WindowStyle Hidden -ArgumentList @('-NoProfile','-NonInteractive','-ExecutionPolicy','Bypass','-File',${quote('"'+script+'"')},'-RequestFile',${quote('"'+requestFile+'"')}) -Wait } catch { @{error=$_.Exception.Message;workers=@()} | ConvertTo-Json | Set-Content -LiteralPath ${quote(resultFile)} -Encoding UTF8 }`);
+    const child=spawn('powershell.exe',['-NoProfile','-ExecutionPolicy','Bypass','-File',launcher],{windowsHide:true,stdio:'ignore'});child.on('error',error=>{this.provisioning={failed:true,status:error.message};this.store.transaction(()=>this.store.remove('provision','current'));this.onChange?.();});this.watch(input,directory);return {started:true};
   }
   watch(input, directory) {
     const resultFile = path.join(directory, 'result.json');
@@ -91,8 +120,10 @@ class RdpManager {
           });
         }
         this.store.transaction(() => this.store.remove('provision', 'current'));
-        this.provisioning = { status: result.error || `Đã tạo ${result.workers.length} phiên RDP. Đang mở đăng nhập…`, failed: !!result.error };
-        for (const worker of result.workers || []) await this.open(worker.id);
+        this.provisioning = { active:!result.error,status: result.error || (input.operation==='repair'?`Đã sửa quyền đăng nhập cho ${(result.repairedUsers||[]).join(', ')}. Đang kết nối lại…`:`Đã tạo ${result.workers.length} phiên RDP. Đang mở đăng nhập…`), failed: !!result.error };
+        if(input.operation==='update'&&!result.error)this.provisioning.status='Đã cập nhật worker '+(result.updatedUsers||[]).join(', ')+'. Worker sẽ chạy khi đăng nhập RDP.';
+        if(!result.error){for (const worker of result.workers || []) await this.open(worker.id);for(const id of result.repairedUsers||[])await this.open(id);}
+        this.provisioning.active=false;
       } catch (error) { this.provisioning = { status: error.message, failed: true }; }
       this.onChange?.();
     }, 1500);
@@ -100,7 +131,7 @@ class RdpManager {
   async open(id, { automatic = false } = {}) {
     const worker = this.store.get('workers', id);
     if (!worker) throw new Error('Chưa có phiên RDP này');
-    if (automatic && Date.now() - (this.opened.get(id) || 0) < 60000) return;
+    if (automatic && this.opened.has(id)) return;
     await runJsonScript(path.join(this.scriptDir, 'windows-session.ps1'), { action: 'credential', target: 'TERMSRV/' + worker.host, username: `${process.env.COMPUTERNAME}\\${worker.username}`, password: 'kav' });
     const file = path.join(this.dataDir, worker.id + '.rdp');
     fs.writeFileSync(file, rdpContents({ host: worker.host, username: `${worker.username}`, light: this.store.settings().ramProfile !== 'balanced' }), 'utf16le');
