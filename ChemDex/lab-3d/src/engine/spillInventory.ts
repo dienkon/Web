@@ -180,16 +180,34 @@ export function mergeWorkbenchSpillBatch(spills: Record<string, SpillState>, pos
   if (!positions.length || !(sample.volume_ml > 0) || !Number.isFinite(sample.mass_g) || sample.mass_g < 0
     || positions.some(p => p.some(v => !Number.isFinite(v)))) return spills;
   const volume_ml = sample.volume_ml / positions.length, mass_g = sample.mass_g / positions.length;
+  return mergeWorkbenchSpillDeliveries(spills, positions.map(position => ({ position, sourceName,
+    sample: { ...sample, volume_ml, mass_g, contents: sample.contents.map(c => ({ ...c,
+      moles: c.moles / positions.length, mass_g: c.mass_g / positions.length,
+      ...(c.volume_ml !== undefined ? { volume_ml: c.volume_ml / positions.length } : {}),
+      ...(c.initialMass_g !== undefined ? { initialMass_g: c.initialMass_g / positions.length } : {}),
+      ...(c.initialMoles !== undefined ? { initialMoles: c.initialMoles / positions.length } : {}) })) } })));
+}
+
+export interface SpillDelivery {
+  position: [number, number, number];
+  sample: LiquidAliquot;
+  sourceName?: string;
+}
+
+/** The same simultaneous contact solve, with finite masses, compositions and
+ * temperatures per arrival. In particular, cold/hot wall runoff must not
+ * reset to 25 C or be split equally between unrelated detachment sites. */
+export function mergeWorkbenchSpillDeliveries(spills: Record<string, SpillState>, deliveries: readonly SpillDelivery[]): Record<string, SpillState> {
+  if (!deliveries.length || deliveries.some(({ position, sample }) => position.some(v => !Number.isFinite(v))
+    || ![sample.volume_ml, sample.mass_g, sample.temperature_c].every(Number.isFinite)
+    || !(sample.volume_ml > 0) || sample.mass_g < 0)) return spills;
   let nodes = Object.entries(spills).sort(([a], [b]) => a.localeCompare(b)).map(([key, spill]) => ({ key, spill, active: false }));
-  for (const position of positions) {
+  for (const { position, sample, sourceName } of deliveries) {
     const id = `spill_${Date.now()}_${++spillSequence}`;
+    const { volume_ml, mass_g } = sample;
     const spill: SpillState = { id, position: [position[0], supportPlaneScene(position), position[2]], volume_ml, mass_g, radius: calculateSpillRadius(volume_ml),
       substances: [...sample.substances], color: sample.color, optics: liquidOptics(sample.color, sample.optics), temperature_c: sample.temperature_c, sourceVesselName: sourceName, timestamp: Date.now(),
-      isHazard: hazardous(sample.substances), contents: sample.contents.map(c => ({ ...c,
-        moles: c.moles / positions.length, mass_g: c.mass_g / positions.length,
-        ...(c.volume_ml !== undefined ? { volume_ml: c.volume_ml / positions.length } : {}),
-        ...(c.initialMass_g !== undefined ? { initialMass_g: c.initialMass_g / positions.length } : {}),
-        ...(c.initialMoles !== undefined ? { initialMoles: c.initialMoles / positions.length } : {}) })) };
+      isHazard: hazardous(sample.substances), contents: sample.contents.map(c => ({ ...c })) };
     spill.suspension = mergeSpillSuspensions([{ contents: spill.contents, fresh: true }]);
     nodes.push({ key: id, spill, active: true });
   }

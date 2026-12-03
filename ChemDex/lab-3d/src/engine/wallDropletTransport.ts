@@ -16,6 +16,14 @@ export interface WallBead {
   theta: number;
   sliding: boolean;
 }
+/** A finite accepted transfer, recorded before its bead is emptied/repositioned. */
+export interface WallDropDrainReceipt {
+  mass_g: number;
+  temperature_c: number;
+  sensibleEnergy_J: number;
+  y: number;
+  theta: number;
+}
 const COUNT = 48;
 const hash = (i: number) => { const n = Math.sin(i * 127.1 + 311.7) * 43758.5453; return n - Math.floor(n); };
 const weights = Array.from({ length: COUNT }, (_, i) => 0.01 + hash(i + 1) ** 6);
@@ -52,6 +60,7 @@ export function transportWallBeads(options: {
   gravityUp?: LiquidUp;
   wallBounds?: { lowerY: number; upperY: number };
   floorReceivesLiquid?: boolean;
+  onDrain?: (receipt: WallDropDrainReceipt) => void;
   admitDrain?: (requested_g: number, previouslyDrained_g: number, previousSensible_J: number, temperature_c: number) => number;
 }) {
   const METERS_PER_SCENE_UNIT = options.metersPerLocalUnit ?? DEFAULT_METERS_PER_UNIT;
@@ -130,6 +139,8 @@ export function transportWallBeads(options: {
     const admitted = options.admitDrain?.(b.mass_g, drained_g, diagnostics.drainedSensibleEnergy_J, filmTemperature) ?? b.mass_g;
     const moved = Math.min(b.mass_g, Math.max(0, (options.maximumDrain_g ?? Infinity) - drained_g),
       Number.isFinite(admitted) ? Math.max(0, admitted) : 0);
+    if (moved > 0) options.onDrain?.({ mass_g: moved, temperature_c: filmTemperature,
+      sensibleEnergy_J: moved * cp * filmTemperature, y: b.y, theta: b.theta });
     diagnostics.drainedSensibleEnergy_J += moved * cp * filmTemperature;
     drained_g += moved;
     b.mass_g -= moved;

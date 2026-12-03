@@ -111,7 +111,7 @@ import { refreshFlowInventory } from '../engine/funnelFlow';
 import type { LabMaterialSnapshot } from '../types/chemistry';
 import { capturePhysicalLab, restorePhysicalLab } from '../physical/usePhysicsStore';
 import { LAB_PHYSICS } from '../engine/interactionEngine';
-import { mergeWorkbenchSpill, mergeWorkbenchSpillBatch, overflowLandingPosition, normalizeSpillFootprints } from '../engine/spillInventory';
+import { mergeWorkbenchSpill, mergeWorkbenchSpillBatch, mergeWorkbenchSpillDeliveries, overflowLandingPosition, normalizeSpillFootprints } from '../engine/spillInventory';
 import { collectSpillPatch } from '../engine/spillCleanup';
 import { routeWaterVaporToWall, finalizeWaterVaporOutflow, waterVaporReleasedHistoryG } from '../engine/waterVaporRouting';
 import { advanceHeatActivatedProgress } from '../engine/heatActivatedProgress';
@@ -2018,7 +2018,7 @@ export const useAppStore = create<AppState>((set, get) => {
       let burnersUpdated = false;
       const newVessels = { ...state.vessels };
       const funnelParcels: PourParcel[] = [];
-      const condensationDrainages: { position: [number, number, number]; name: string; mass_g: number }[] = [];
+      const condensationDrainages: ReturnType<typeof routeWaterVaporToWall>['wallDrainages'] = [];
       const newBurners = { ...state.burners };
       const newKinetics = { ...state.activeKinetics };
       const newPending = { ...state.pendingReactions };
@@ -2535,8 +2535,7 @@ export const useAppStore = create<AppState>((set, get) => {
         vaporBudgets.set(id, routed.availableVapor_g);
         vaporEnergyBudgets.set(id, routed.availableVaporEnergy_J);
         vaporTemperatureBudgets.set(id, routed.availableVaporTemperatureMass_c_g);
-        if (routed.drainedOutside_g > 0) condensationDrainages.push({ position: current.position,
-          name: current.name, mass_g: routed.drainedOutside_g });
+        condensationDrainages.push(...routed.wallDrainages);
         vesselsUpdated = true;
       }
       const condensed = transferWaterCondensate(newVessels, vaporBudgets, effectiveDt, vaporEnergyBudgets);
@@ -2593,9 +2592,7 @@ export const useAppStore = create<AppState>((set, get) => {
           vessels: newVessels,
           inFlightPours: funnelParcels.length ? [...get().inFlightPours, ...funnelParcels] : get().inFlightPours,
           // Preserve spills committed by reaction/shatter handlers during this tick.
-          spills: condensationDrainages.reduce((spills, drain) => mergeWorkbenchSpill(spills,
-            drain.position, drain.mass_g, ['H2O'], '#f8fafc', drain.name, drain.mass_g,
-            [{ formula: 'H2O', phase: 'l', mass_g: drain.mass_g, moles: drain.mass_g / 18.015 }]), advancedSpills),
+          spills: mergeWorkbenchSpillDeliveries(advancedSpills, condensationDrainages),
           burners: newBurners,
           workbenchEscapedGas_g,
           activeKinetics: newKinetics,

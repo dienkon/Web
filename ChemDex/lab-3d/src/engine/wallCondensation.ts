@@ -7,7 +7,7 @@ import { vesselBodyTransform } from '../science/vesselScale';
 import { occupiedLiquidVolume } from '../handling/solidOccupancy';
 import { vesselContours } from '../science/vesselContours';
 import { contourWallArea } from '../science/wallDropletGeometry';
-import { transportWallBeads, type WallBead } from './wallDropletTransport';
+import { transportWallBeads, type WallBead, type WallDropDrainReceipt } from './wallDropletTransport';
 import { waterLatentHeatJ_G } from '../science/waterThermodynamics';
 import { applyThermalEnergy, aqueousBoilingPoint, sampleHeatCapacity } from './thermalState';
 import { WATER_CP_J_G_K } from './waterProperties';
@@ -82,6 +82,7 @@ export function stepWallCondensation(vessel: VesselState, dt: number, vapor_g: n
     wallTemperatures?: { innerWall_c?: number; outerWall_c?: number };
     dryWallTemperatures?: { innerWall_c?: number; outerWall_c?: number } } = {}) {
   const env = { ...DEFAULT_LAB_ENVIRONMENT, ...vessel.environment, ...vessel.effectsEnvironment };
+  const outsideDrainReceipts: WallDropDrainReceipt[] = [];
   const old = vessel.wallCondensation;
   const innerWall_c = source.wallTemperatures?.innerWall_c ?? (old && old.inner_g > 0
     ? old.innerWall_c : env.temperature_c + 0.35 * (vessel.temperature_c - env.temperature_c));
@@ -99,7 +100,7 @@ export function stepWallCondensation(vessel: VesselState, dt: number, vapor_g: n
     || ![vessel.temperature_c, env.temperature_c, env.airSpeed_m_s, env.relativeHumidity ?? 0.5].every(Number.isFinite)
     || env.airSpeed_m_s < 0 || (env.relativeHumidity ?? 0.5) < 0 || (env.relativeHumidity ?? 0.5) > 1) {
     return { wall: old ? { ...old } : wall, availableVapor_g: Number.isFinite(vapor_g) ? Math.max(0, vapor_g) : 0,
-      returnedStep_g: 0, returnedTemperature_c: innerWall_c, drainedStep_g: 0, latentHeatToSample_J: 0,
+      returnedStep_g: 0, returnedTemperature_c: innerWall_c, drainedStep_g: 0, outsideDrainReceipts, latentHeatToSample_J: 0,
       wallEvaporatedStep_g: 0, wallEvaporatedEnergy_J: 0, wallEvaporatedTemperatureMass_c_g: 0 };
   }
   const interior = vesselInterior(vessel.type);
@@ -144,6 +145,7 @@ export function stepWallCondensation(vessel: VesselState, dt: number, vapor_g: n
   const headArea = (innerRegion?.area ?? contourWallArea(interior.points, liquidY, interior.topY)) * METERS_PER_SCENE_UNIT ** 2;
   const wetArea = (outerRegion?.area ?? contourWallArea(outerPoints, interior.floorY, liquidY)) * METERS_PER_SCENE_UNIT ** 2;
   const outerTransport = transportWallBeads({ previous: wall.outerBeads, initialMass_g: wall.outer_g,
+    onDrain: receipt => outsideDrainReceipts.push(receipt),
     motionLimit, gravityUp, nucleationRegion: outerRegion,
     wallBounds: { lowerY: outerPoints[0][1], upperY: outerPoints.at(-1)![1] },
     metersPerLocalUnit: METERS_PER_SCENE_UNIT,
@@ -241,7 +243,7 @@ export function stepWallCondensation(vessel: VesselState, dt: number, vapor_g: n
   wall.heatRejected_J += innerTransport.condensationBoundaryHeat_J;
   return { wall, availableVapor_g: Math.max(0, vapor_g - capture + innerTransport.evaporated_g), returnedStep_g,
     returnedTemperature_c: returnedStep_g > 0 ? innerTransport.drainedSensibleEnergy_J / (WATER_CP_J_G_K * returnedStep_g) : wall.innerWall_c, drainedStep_g,
-    latentHeatToSample_J, wallEvaporatedStep_g: innerTransport.evaporated_g,
+    outsideDrainReceipts, latentHeatToSample_J, wallEvaporatedStep_g: innerTransport.evaporated_g,
     wallEvaporatedEnergy_J: innerTransport.vaporEnergy_J,
     wallEvaporatedTemperatureMass_c_g: innerTransport.vaporTemperatureMass_c_g,
     capturedStep_g: capture };

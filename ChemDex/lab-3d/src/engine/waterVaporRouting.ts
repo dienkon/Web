@@ -9,6 +9,7 @@ import { ensureHeadspaceReference, gasPressurePatch } from './headspacePressure'
 import { returnWallWater, stepWallCondensation } from './wallCondensation';
 import { WATER_CP_J_G_K, waterLatentHeatJ_G } from './waterProperties';
 import { stepWetWallThermal } from './wetWallThermal';
+import { wallDrainageDeliveries } from './wallDrainage';
 
 const escapedWater = (v: VesselState) => Object.entries(v.escapedGas_g ?? {})
   .reduce((sum, [formula, mass]) => sum + (sameMolecularFormula(formula, 'H2O') ? mass : 0), 0);
@@ -22,7 +23,8 @@ export function routeWaterVaporToWall(current: VesselState, previous: VesselStat
   wallThermalHandoff?: { includedDryHeat_J: number; enabled: boolean }) {
   current = ensureHeadspaceReference(current);
   if (!Number.isFinite(dt) || dt <= 0 || current.id.startsWith('lesson_vessel_') || current.type === 'hot_plate') {
-    return { vessel: current, availableVapor_g: 0, availableVaporEnergy_J: 0, availableVaporTemperatureMass_c_g: 0, drainedOutside_g: 0 };
+    return { vessel: current, availableVapor_g: 0, availableVaporEnergy_J: 0, availableVaporTemperatureMass_c_g: 0,
+      drainedOutside_g: 0, wallDrainages: wallDrainageDeliveries(current, []) };
   }
   const wetWall = stepWetWallThermal(current, dt, wallThermalHandoff?.includedDryHeat_J ?? 0, wallThermalHandoff?.enabled ?? true);
   current = wetWall.vessel;
@@ -106,7 +108,8 @@ export function routeWaterVaporToWall(current: VesselState, previous: VesselStat
   return { vessel, availableVapor_g: condensation.availableVapor_g + extraVapor_g,
     availableVaporEnergy_J,
     availableVaporTemperatureMass_c_g,
-    drainedOutside_g: condensation.drainedStep_g };
+    drainedOutside_g: condensation.drainedStep_g,
+    wallDrainages: wallDrainageDeliveries(current, condensation.outsideDrainReceipts) };
 }
 
 export function waterVaporReleasedHistoryG(vessel: VesselState): number {
