@@ -110,7 +110,7 @@ export default function CourseDetail() {
   const mainScrollRef = useRef<HTMLDivElement | null>(null);
   const playerStageRef = useRef<HTMLDivElement | null>(null);
   const lastSavedSecondsRef = useRef<Record<string, number>>({});
-  const lastWatchTickAtRef = useRef<number>(0);
+  const lastWatchTickRef = useRef<{ lessonId: string; ts: number }>({ lessonId: "", ts: 0 });
   const deepLinkAppliedRef = useRef(false);
   const authorizedLessonsCacheRef = useRef<Record<string, CourseLesson>>({});
 
@@ -129,6 +129,10 @@ export default function CourseDetail() {
   const [openingMaterialId, setOpeningMaterialId] = useState<string | null>(null);
   const [lessonError, setLessonError] = useState<string | null>(null);
   const [autoPlayLessonId, setAutoPlayLessonId] = useState<string | null>(null);
+  const [liveActiveWatchTimer, setLiveActiveWatchTimer] = useState<{
+    lessonId: string;
+    seconds: number;
+  } | null>(null);
 
   // Theater layout & overview accordion states
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
@@ -200,7 +204,8 @@ export default function CourseDetail() {
 
   useEffect(() => {
     deepLinkAppliedRef.current = false;
-    lastWatchTickAtRef.current = 0;
+    lastWatchTickRef.current = { lessonId: "", ts: 0 };
+    setLiveActiveWatchTimer(null);
     setSelectedTopicId(null);
     setSelectedOutlineItem(null);
     setActiveLesson(null);
@@ -267,6 +272,10 @@ export default function CourseDetail() {
       const targetId = activeLesson?.id || selectedOutlineItem?.id;
       if (!targetId || !courseId) return;
       const floored = Math.max(0, Math.floor(currentSeconds));
+      setLiveActiveWatchTimer((prev) => {
+        if (prev && prev.lessonId === targetId && prev.seconds >= floored) return prev;
+        return { lessonId: targetId, seconds: floored };
+      });
       const prevSaved = lastSavedSecondsRef.current[targetId] ?? -99;
 
       if (Math.abs(floored - prevSaved) >= 3 || completed) {
@@ -285,11 +294,13 @@ export default function CourseDetail() {
         // Credit bounded real elapsed wall-clock study time into course analytics & auto-pin tracker
         if (course) {
           const nowMs = Date.now();
-          const wallDeltaSec =
-            lastWatchTickAtRef.current > 0
-              ? Math.min(30, Math.max(0, Math.round((nowMs - lastWatchTickAtRef.current) / 1000)))
-              : 5;
-          lastWatchTickAtRef.current = nowMs;
+          const prevTick = lastWatchTickRef.current;
+          let wallDeltaSec = 3;
+          if (prevTick.lessonId === targetId && prevTick.ts > 0) {
+            const elapsedSec = Math.round((nowMs - prevTick.ts) / 1000);
+            wallDeltaSec = elapsedSec > 45 ? 3 : Math.max(1, Math.min(30, elapsedSec));
+          }
+          lastWatchTickRef.current = { lessonId: targetId, ts: nowMs };
           const targetOutline =
             selectedOutlineItem?.id === targetId
               ? selectedOutlineItem
@@ -1526,11 +1537,24 @@ export default function CourseDetail() {
                                         ? `${topic.materialsCount} PDF`
                                         : topic.videoCount > 1
                                         ? `${topic.completedCount}/${topic.videoCount}`
-                                        : formatDurationClock(
-                                            detectedDurationMap[topic.lessons[0]?.id] ||
-                                              topic.lessons[0]?.durationSeconds,
-                                            topic.lessons[0]?.durationMinutes || 0
-                                          )}
+                                        : (() => {
+                                            const firstLesson = topic.lessons[0];
+                                            const dur =
+                                              (firstLesson
+                                                ? detectedDurationMap[firstLesson.id] ||
+                                                  firstLesson.durationSeconds
+                                                : 0) || 0;
+                                            const mins = firstLesson?.durationMinutes || 0;
+                                            if (dur > 0 || mins > 0) {
+                                              return formatDurationClock(dur, mins);
+                                            }
+                                            const watchedSec = firstLesson
+                                              ? watchedSecondsMap[firstLesson.id] || 0
+                                              : 0;
+                                            return watchedSec > 0
+                                              ? formatDurationClock(watchedSec, 0)
+                                              : "Video";
+                                          })()}
                                     </span>
                                   </button>
                                 );
@@ -2812,7 +2836,11 @@ export default function CourseDetail() {
                                                         <span>
                                                           {isDocOnlyLesson
                                                             ? `Tài liệu PDF (${lesson.materialsCount || 1} tệp)`
-                                                            : formatDurationClock(lessonDur, lesson.durationMinutes || 0)}
+                                                            : lessonDur > 0 || (lesson.durationMinutes || 0) > 0
+                                                            ? formatDurationClock(lessonDur, lesson.durationMinutes || 0)
+                                                            : (watchedSecondsMap[lesson.id] || 0) > 0
+                                                            ? `Đã học ${formatDurationClock(watchedSecondsMap[lesson.id], 0)}`
+                                                            : "Video bài giảng"}
                                                         </span>
                                                         {st.isFree && (
                                                           <span className="text-emerald-600 dark:text-emerald-400 font-black">
@@ -3275,17 +3303,35 @@ export default function CourseDetail() {
                 <h2 className="text-base sm:text-xl font-black text-slate-900 uppercase tracking-tight leading-snug break-words">
                   {activeTopic?.title || selectedOutlineItem?.title || course.title}
                 </h2>
-                {selectedOutlineItem && (
+                {selectedOutlineItem && (() => {
+                  const liveWatchedSec = Math.max(
+                    watchedSecondsMap[selectedOutlineItem.id] || 0,
+                    liveActiveWatchTimer?.lessonId === selectedOutlineItem.id
+                      ? liveActiveWatchTimer.seconds
+                      : 0
+                  );
+                  return (
                   <div className="flex items-center flex-wrap gap-2 text-xs text-slate-500 font-medium">
                     <span className="text-slate-700 font-semibold">{selectedOutlineItem.title}</span>
                     <span>•</span>
-                    <span className="inline-flex items-center gap-1">
+                    <span className="inline-flex items-center gap-1 tabular-nums">
                       <Clock className="w-3.5 h-3.5 text-blue-600" />
-                      {formatDurationClock(
-                        activeDurationSec,
-                        selectedOutlineItem.durationMinutes || 0
-                      )}
+                      {activeDurationSec > 0
+                        ? formatDurationClock(
+                            activeDurationSec,
+                            selectedOutlineItem.durationMinutes || 0
+                          )
+                        : liveWatchedSec > 0
+                        ? `Đã học ${formatDurationClock(liveWatchedSec, 0)}`
+                        : "Bài giảng Video"}
                     </span>
+                    {activeDurationSec > 0 && liveWatchedSec > 0 && (
+                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-amber-50 text-amber-800 border border-amber-200 text-[10px] font-bold tabular-nums">
+                        <span>
+                          Đã học {formatDurationClock(liveWatchedSec, 0)}
+                        </span>
+                      </span>
+                    )}
                     {selectedOutlineItem.videoHostLabel && (
                       <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] font-bold">
                         <ShieldCheck className="w-3 h-3" />
@@ -3293,7 +3339,8 @@ export default function CourseDetail() {
                       </span>
                     )}
                   </div>
-                )}
+                  );
+                })()}
               </div>
 
               {selectedOutlineItem && (
@@ -3459,7 +3506,11 @@ export default function CourseDetail() {
                               </div>
                               <div className="flex items-center gap-2 flex-wrap text-[11px] text-slate-500 mt-0.5">
                                 <span>
-                                  {formatDurationClock(lessonDur, lesson.durationMinutes || 0)}
+                                  {lessonDur > 0 || (lesson.durationMinutes || 0) > 0
+                                    ? formatDurationClock(lessonDur, lesson.durationMinutes || 0)
+                                    : (watchedSecondsMap[lesson.id] || 0) > 0
+                                    ? `Đã học ${formatDurationClock(watchedSecondsMap[lesson.id], 0)}`
+                                    : "Video bài giảng"}
                                 </span>
                                 {st.isFree && (
                                   <span className="text-emerald-600 font-bold">• Học thử miễn phí</span>

@@ -33,6 +33,7 @@ import {
   EyeOff,
   FileText,
   FolderPlus,
+  History,
   Image as ImageIcon,
   Layers,
   Link2,
@@ -40,6 +41,8 @@ import {
   Lock,
   PlayCircle,
   Plus,
+  Redo2,
+  RotateCcw,
   RotateCw,
   Save,
   Search,
@@ -48,6 +51,7 @@ import {
   Sparkles,
   Square,
   Trash2,
+  Undo2,
   Unlock,
   Upload,
   UserCheck,
@@ -80,6 +84,18 @@ import {
   DragHandleButton,
   SortableDndItem,
 } from "../../components/admin/CourseEditorDndPrimitives";
+import {
+  clearLocalCourseSnapshots,
+  cloneCourseEditorSnapshot,
+  computeCourseSnapshotFingerprint,
+  deleteLocalCourseSnapshot,
+  listLocalCourseSnapshots,
+  resolveLessonContentMode,
+  saveLocalCourseSnapshot,
+  type CourseEditorSnapshotData,
+  type LessonContentModeOverride,
+  type LocalCourseHistoryEntry,
+} from "../../services/courseEditorHistoryService";
 import { safeCopyText } from "../../utils/mobileCompat";
 import DkCourseVideoPlayer from "../../components/course/DkCourseVideoPlayer";
 import CoursePurchasesPanel from "../../components/admin/CoursePurchasesPanel";
@@ -201,7 +217,41 @@ export default function CourseEditor() {
   const [bulkTargetChapterId, setBulkTargetChapterId] = useState<string>("");
   const [bulkPriceInput, setBulkPriceInput] = useState<string>("");
   const [batchMaterialLinksText, setBatchMaterialLinksText] = useState("");
-  const [docOnlyOverrideMap, setDocOnlyOverrideMap] = useState<Record<string, boolean>>({});
+  const [lessonModeOverrideMap, setLessonModeOverrideMap] = useState<
+    Record<string, LessonContentModeOverride>
+  >({});
+  const stashedVideoByLessonRef = useRef<
+    Record<
+      string,
+      {
+        videoUrl: string;
+        videoType: CourseVideoType;
+        durationMinutes: number;
+        durationSeconds: number;
+        accessType: CourseLessonAccessType;
+        priceVnd: number;
+      }
+    >
+  >({});
+
+  // Full Undo/Redo (Ctrl+Z / Ctrl+Y) stack + 2-minute Local Backup History (IndexedDB)
+  const historyCourseKey = courseId || "new_course";
+  const undoStackRef = useRef<CourseEditorSnapshotData[]>([]);
+  const redoStackRef = useRef<CourseEditorSnapshotData[]>([]);
+  const lastCommittedSnapRef = useRef<CourseEditorSnapshotData | null>(null);
+  const lastCommittedFpRef = useRef<string>("");
+  const isApplyingHistoryRef = useRef(false);
+  const historyDebounceTimerRef = useRef<number | null>(null);
+  const loadedFromServerAtRef = useRef<string>("");
+
+  const [undoCount, setUndoCount] = useState(0);
+  const [redoCount, setRedoCount] = useState(0);
+  const [localHistoryList, setLocalHistoryList] = useState<LocalCourseHistoryEntry[]>([]);
+  const [showHistoryModal, setShowHistoryModal] = useState(false);
+  const [lastLocalSavedAt, setLastLocalSavedAt] = useState<string | null>(null);
+  const [savingLocalNow, setSavingLocalNow] = useState(false);
+  const [dismissedRecoveryBanner, setDismissedRecoveryBanner] = useState(false);
+
   const [probingLessonMap, setProbingLessonMap] = useState<Record<string, boolean>>({});
   const [suggestedTitleMap, setSuggestedTitleMap] = useState<Record<string, string>>({});
   const autoDetectedTitleMapRef = useRef<Record<string, string>>({});
@@ -288,6 +338,14 @@ export default function CourseEditor() {
         setChapters([...(courseDoc.chapters || [])].sort((a, b) => (a.order ?? 0) - (b.order ?? 0)));
         setLessons(lessonDocs);
         if (lessonDocs.length > 0) setSelectedLessonId(lessonDocs[0].id);
+        loadedFromServerAtRef.current = courseDoc.updatedAt || "";
+        // Reset Undo/Redo stacks on initial load so Ctrl+Z never reverts to empty loading state
+        undoStackRef.current = [];
+        redoStackRef.current = [];
+        lastCommittedSnapRef.current = null;
+        lastCommittedFpRef.current = "";
+        setUndoCount(0);
+        setRedoCount(0);
       } catch (err: any) {
         console.error("Load course editor error:", err);
         showErrorToast(err.message || "Không thể tải thông tin khóa học.");
@@ -598,6 +656,286 @@ export default function CourseEditor() {
     outlineStats.orderedLessons,
   ]);
 
+  const liveEditorSnapshotRef = useRef<CourseEditorSnapshotData | null>(null);
+  liveEditorSnapshotRef.current = {
+    title,
+    code,
+    description,
+    thumbnailUrl,
+    subject,
+    gradeCategory,
+    instructorName,
+    status,
+    isFeatured,
+    accessMode,
+    priceVnd,
+    originalPriceVnd,
+    defaultLessonPriceVnd,
+    salesEnabled,
+    unlockFullPolicy,
+    freePreviewCount,
+    allowSingleLessonPurchase,
+    unlockResourcesWithVideo,
+    unlockMaterialsWithVideo,
+    unlockExamsWithVideo,
+    resourceUnlockScope,
+    chapters,
+    lessons,
+    deletedLessonIds,
+    selectedLessonId,
+    lessonModeOverrideMap,
+  };
+
+  const applyEditorSnapshot = useCallback((snap: CourseEditorSnapshotData) => {
+    const cloned = cloneCourseEditorSnapshot(snap);
+    isApplyingHistoryRef.current = true;
+    if (historyDebounceTimerRef.current) {
+      window.clearTimeout(historyDebounceTimerRef.current);
+      historyDebounceTimerRef.current = null;
+    }
+    setTitle(cloned.title);
+    setCode(cloned.code);
+    setDescription(cloned.description);
+    setThumbnailUrl(cloned.thumbnailUrl);
+    setSubject(cloned.subject);
+    setGradeCategory(cloned.gradeCategory);
+    setInstructorName(cloned.instructorName);
+    setStatus(cloned.status);
+    setIsFeatured(cloned.isFeatured);
+    setAccessMode(cloned.accessMode);
+    setPriceVnd(cloned.priceVnd);
+    setOriginalPriceVnd(cloned.originalPriceVnd);
+    setDefaultLessonPriceVnd(cloned.defaultLessonPriceVnd);
+    setSalesEnabled(cloned.salesEnabled);
+    setUnlockFullPolicy(cloned.unlockFullPolicy);
+    setFreePreviewCount(cloned.freePreviewCount);
+    setAllowSingleLessonPurchase(cloned.allowSingleLessonPurchase);
+    setUnlockResourcesWithVideo(cloned.unlockResourcesWithVideo);
+    setUnlockMaterialsWithVideo(cloned.unlockMaterialsWithVideo);
+    setUnlockExamsWithVideo(cloned.unlockExamsWithVideo);
+    setResourceUnlockScope(cloned.resourceUnlockScope);
+    setChapters(cloned.chapters);
+    setLessons(cloned.lessons);
+    setDeletedLessonIds(cloned.deletedLessonIds);
+    setSelectedLessonId(cloned.selectedLessonId);
+    setLessonModeOverrideMap(cloned.lessonModeOverrideMap);
+    lastCommittedSnapRef.current = cloned;
+    lastCommittedFpRef.current = computeCourseSnapshotFingerprint(cloned);
+    window.setTimeout(() => {
+      isApplyingHistoryRef.current = false;
+    }, 0);
+  }, []);
+
+  const handleUndo = useCallback(() => {
+    if (undoStackRef.current.length === 0) return;
+    const prevSnap = undoStackRef.current.pop()!;
+    if (liveEditorSnapshotRef.current) {
+      redoStackRef.current.push(cloneCourseEditorSnapshot(liveEditorSnapshotRef.current));
+      if (redoStackRef.current.length > 60) redoStackRef.current.shift();
+    }
+    setUndoCount(undoStackRef.current.length);
+    setRedoCount(redoStackRef.current.length);
+    applyEditorSnapshot(prevSnap);
+    showSuccessToast(
+      `Đã hoàn tác (Ctrl+Z)${undoStackRef.current.length > 0 ? ` • còn ${undoStackRef.current.length} bước` : ""}`
+    );
+  }, [applyEditorSnapshot, showSuccessToast]);
+
+  const handleRedo = useCallback(() => {
+    if (redoStackRef.current.length === 0) return;
+    const nextSnap = redoStackRef.current.pop()!;
+    if (liveEditorSnapshotRef.current) {
+      undoStackRef.current.push(cloneCourseEditorSnapshot(liveEditorSnapshotRef.current));
+      if (undoStackRef.current.length > 60) undoStackRef.current.shift();
+    }
+    setUndoCount(undoStackRef.current.length);
+    setRedoCount(redoStackRef.current.length);
+    applyEditorSnapshot(nextSnap);
+    showSuccessToast("Đã làm lại thao tác (Ctrl+Y)");
+  }, [applyEditorSnapshot, showSuccessToast]);
+
+  // Automatic debounced Undo stack recording whenever editable course data changes
+  useEffect(() => {
+    if (loading || isApplyingHistoryRef.current) return;
+    const currentSnap = liveEditorSnapshotRef.current;
+    if (!currentSnap) return;
+    const nextFp = computeCourseSnapshotFingerprint(currentSnap);
+
+    if (!lastCommittedSnapRef.current) {
+      lastCommittedSnapRef.current = cloneCourseEditorSnapshot(currentSnap);
+      lastCommittedFpRef.current = nextFp;
+      return;
+    }
+
+    if (nextFp === lastCommittedFpRef.current) return;
+
+    if (historyDebounceTimerRef.current) {
+      window.clearTimeout(historyDebounceTimerRef.current);
+    }
+    historyDebounceTimerRef.current = window.setTimeout(() => {
+      historyDebounceTimerRef.current = null;
+      const latestSnap = liveEditorSnapshotRef.current;
+      if (!latestSnap || isApplyingHistoryRef.current) return;
+      const latestFp = computeCourseSnapshotFingerprint(latestSnap);
+      if (latestFp === lastCommittedFpRef.current) return;
+      if (lastCommittedSnapRef.current) {
+        undoStackRef.current.push(lastCommittedSnapRef.current);
+        if (undoStackRef.current.length > 60) undoStackRef.current.shift();
+        redoStackRef.current = [];
+        setUndoCount(undoStackRef.current.length);
+        setRedoCount(0);
+      }
+      lastCommittedSnapRef.current = cloneCourseEditorSnapshot(latestSnap);
+      lastCommittedFpRef.current = latestFp;
+    }, 450);
+
+    return () => {
+      if (historyDebounceTimerRef.current) {
+        window.clearTimeout(historyDebounceTimerRef.current);
+        historyDebounceTimerRef.current = null;
+      }
+    };
+  }, [
+    loading,
+    title,
+    code,
+    description,
+    thumbnailUrl,
+    subject,
+    gradeCategory,
+    instructorName,
+    status,
+    isFeatured,
+    accessMode,
+    priceVnd,
+    originalPriceVnd,
+    defaultLessonPriceVnd,
+    salesEnabled,
+    unlockFullPolicy,
+    freePreviewCount,
+    allowSingleLessonPurchase,
+    unlockResourcesWithVideo,
+    unlockMaterialsWithVideo,
+    unlockExamsWithVideo,
+    resourceUnlockScope,
+    chapters,
+    lessons,
+    deletedLessonIds,
+    lessonModeOverrideMap,
+  ]);
+
+  // Global Ctrl+Z / Cmd+Z (Undo) & Ctrl+Y / Cmd+Shift+Z (Redo)
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (!(e.ctrlKey || e.metaKey) || e.altKey) return;
+      const key = e.key.toLowerCase();
+      if (key !== "z" && key !== "y") return;
+
+      // While user is actively mid-typing (<450ms debounce) inside a text input/textarea, let native browser undo handle characters
+      const activeTag = (document.activeElement?.tagName || "").toLowerCase();
+      const isTextControl = activeTag === "input" || activeTag === "textarea";
+      if (isTextControl && historyDebounceTimerRef.current !== null) {
+        return;
+      }
+
+      if (key === "z" && !e.shiftKey) {
+        if (undoStackRef.current.length > 0) {
+          e.preventDefault();
+          handleUndo();
+        }
+      } else if (key === "y" || (key === "z" && e.shiftKey)) {
+        if (redoStackRef.current.length > 0) {
+          e.preventDefault();
+          handleRedo();
+        }
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [handleUndo, handleRedo]);
+
+  // Load recent local backups (IndexedDB) + automatic 2-minute local sync interval (0 Firestore reads)
+  useEffect(() => {
+    let active = true;
+    setDismissedRecoveryBanner(false);
+    void listLocalCourseSnapshots(historyCourseKey).then((list) => {
+      if (!active) return;
+      setLocalHistoryList(list);
+      if (list[0]) setLastLocalSavedAt(list[0].savedAt);
+    });
+    return () => {
+      active = false;
+    };
+  }, [historyCourseKey]);
+
+  useEffect(() => {
+    if (loading) return;
+    const TWO_MINUTES_MS = 2 * 60 * 1000;
+    const iv = window.setInterval(() => {
+      const snap = liveEditorSnapshotRef.current;
+      if (!snap || (!snap.title.trim() && snap.lessons.length === 0)) return;
+      void saveLocalCourseSnapshot({
+        courseKey: historyCourseKey,
+        snapshot: snap,
+        reason: "auto_2m",
+      }).then((res) => {
+        setLocalHistoryList(res.all);
+        if (res.saved && res.entry) {
+          setLastLocalSavedAt(res.entry.savedAt);
+        }
+      });
+    }, TWO_MINUTES_MS);
+    return () => window.clearInterval(iv);
+  }, [loading, historyCourseKey]);
+
+  const handleManualLocalBackup = async () => {
+    const snap = liveEditorSnapshotRef.current;
+    if (!snap) return;
+    try {
+      setSavingLocalNow(true);
+      const res = await saveLocalCourseSnapshot({
+        courseKey: historyCourseKey,
+        snapshot: snap,
+        reason: "manual",
+        force: true,
+      });
+      setLocalHistoryList(res.all);
+      if (res.entry) setLastLocalSavedAt(res.entry.savedAt);
+      showSuccessToast("Đã lưu bản sao cục bộ vào Lịch sử gần đây!");
+    } finally {
+      setSavingLocalNow(false);
+    }
+  };
+
+  const handleRestoreLocalSnapshot = async (entry: LocalCourseHistoryEntry) => {
+    const currentSnap = liveEditorSnapshotRef.current;
+    if (currentSnap) {
+      // Save current state to both Undo stack & local history before restoring so restoration is 100% reversible
+      undoStackRef.current.push(cloneCourseEditorSnapshot(currentSnap));
+      if (undoStackRef.current.length > 60) undoStackRef.current.shift();
+      redoStackRef.current = [];
+      setUndoCount(undoStackRef.current.length);
+      setRedoCount(0);
+      const preRes = await saveLocalCourseSnapshot({
+        courseKey: historyCourseKey,
+        snapshot: currentSnap,
+        reason: "pre_restore",
+      });
+      setLocalHistoryList(preRes.all);
+    }
+    applyEditorSnapshot(entry.snapshot);
+    setShowHistoryModal(false);
+    setDismissedRecoveryBanner(true);
+    showSuccessToast(
+      `Đã khôi phục bản lưu lúc ${new Date(entry.savedAt).toLocaleTimeString("vi-VN")} (bấm Ctrl+Z nếu muốn quay lại)!`
+    );
+  };
+
+  const handleDeleteLocalSnapshotItem = async (snapshotId: string) => {
+    const updated = await deleteLocalCourseSnapshot(historyCourseKey, snapshotId);
+    setLocalHistoryList(updated);
+  };
+
   useEffect(() => {
     registerCourseEditorBridgeHandler({
       courseId: courseId || null,
@@ -606,6 +944,13 @@ export default function CourseEditor() {
         const current = liveMutableStateRef.current;
         if (!current) {
           throw new Error("Trình chỉnh sửa khóa học chưa sẵn sàng.");
+        }
+        if (liveEditorSnapshotRef.current) {
+          void saveLocalCourseSnapshot({
+            courseKey: historyCourseKey,
+            snapshot: liveEditorSnapshotRef.current,
+            reason: "pre_ai",
+          }).then((r) => setLocalHistoryList(r.all));
         }
         const { nextState, message, data } = await applyCourseOperationToState(
           current,
@@ -835,9 +1180,8 @@ export default function CourseEditor() {
     };
     setLessons((prev) => [...prev, newLesson]);
     setSelectedLessonId(newId);
-    if (isDocOnly) {
-      setDocOnlyOverrideMap((prev) => ({ ...prev, [newId]: true }));
-    } else {
+    setLessonModeOverrideMap((prev) => ({ ...prev, [newId]: isDocOnly ? "document_only" : "video" }));
+    if (!isDocOnly) {
       setRevealVideoUrlMap((prev) => ({ ...prev, [newId]: true }));
     }
     if (resolvedChapId) {
@@ -1193,6 +1537,15 @@ export default function CourseEditor() {
 
     try {
       setSaving(true);
+      if (liveEditorSnapshotRef.current) {
+        const preSaveRes = await saveLocalCourseSnapshot({
+          courseKey: historyCourseKey,
+          snapshot: liveEditorSnapshotRef.current,
+          reason: "pre_save",
+        });
+        setLocalHistoryList(preSaveRes.all);
+        if (preSaveRes.entry) setLastLocalSavedAt(preSaveRes.entry.savedAt);
+      }
       const savedId = await saveCourseWithLessons({
         courseId,
         courseData: {
@@ -1337,6 +1690,44 @@ export default function CourseEditor() {
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
+          {/* Undo (Ctrl+Z) / Redo (Ctrl+Y) + 2-Min Local Backup History */}
+          <div className="inline-flex items-center rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 p-0.5">
+            <button
+              type="button"
+              disabled={undoCount === 0}
+              onClick={handleUndo}
+              title="Hoàn tác thao tác trước (Ctrl+Z)"
+              className="px-2.5 py-2 rounded-lg text-xs font-bold text-slate-700 dark:text-slate-200 hover:bg-white dark:hover:bg-slate-700 disabled:opacity-35 flex items-center gap-1 cursor-pointer transition-colors"
+            >
+              <Undo2 className="w-3.5 h-3.5" />
+              <span className="hidden xl:inline">Hoàn tác</span>
+              {undoCount > 0 && (
+                <span className="px-1 py-0.2 rounded bg-blue-100 dark:bg-blue-950 text-blue-700 dark:text-blue-300 text-[10px] font-black">
+                  {undoCount}
+                </span>
+              )}
+            </button>
+            <button
+              type="button"
+              disabled={redoCount === 0}
+              onClick={handleRedo}
+              title="Làm lại thao tác (Ctrl+Y)"
+              className="px-2 py-2 rounded-lg text-xs font-bold text-slate-700 dark:text-slate-200 hover:bg-white dark:hover:bg-slate-700 disabled:opacity-35 flex items-center gap-1 cursor-pointer transition-colors"
+            >
+              <Redo2 className="w-3.5 h-3.5" />
+            </button>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => setShowHistoryModal(true)}
+            title="Lịch sử sao lưu cục bộ gần đây (tự động lưu mỗi 2 phút)"
+            className="px-3 py-2.5 rounded-xl border border-amber-200 dark:border-amber-800 bg-amber-50/80 dark:bg-amber-950/40 hover:bg-amber-100 text-amber-800 dark:text-amber-200 text-xs font-bold flex items-center gap-1.5 cursor-pointer transition-colors"
+          >
+            <History className="w-4 h-4" />
+            <span>Lịch sử ({localHistoryList.length})</span>
+          </button>
+
           {isEditMode && courseId && (
             <>
               <button
@@ -1390,6 +1781,54 @@ export default function CourseEditor() {
           </button>
         </div>
       </div>
+
+      {/* Local Auto-Backup Recovery Banner if a newer local snapshot exists after page reload */}
+      {!dismissedRecoveryBanner &&
+        localHistoryList[0] &&
+        (!loadedFromServerAtRef.current ||
+          new Date(localHistoryList[0].savedAt).getTime() >
+            new Date(loadedFromServerAtRef.current).getTime() + 15000) &&
+        liveEditorSnapshotRef.current &&
+        localHistoryList[0].fingerprint !==
+          computeCourseSnapshotFingerprint(liveEditorSnapshotRef.current) && (
+          <div className="px-4 py-3 rounded-2xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 text-xs">
+            <div className="flex items-center gap-2 text-amber-900 dark:text-amber-200 font-semibold">
+              <History className="w-4 h-4 text-amber-600 shrink-0" />
+              <span>
+                Phát hiện bản sao lưu cục bộ gần đây lúc{" "}
+                <strong>
+                  {new Date(localHistoryList[0].savedAt).toLocaleTimeString("vi-VN")} (
+                  {localHistoryList[0].lessonCount} bài)
+                </strong>{" "}
+                khác với dữ liệu vừa tải.
+              </span>
+            </div>
+            <div className="flex items-center gap-2 shrink-0">
+              <button
+                type="button"
+                onClick={() => void handleRestoreLocalSnapshot(localHistoryList[0])}
+                className="px-3 py-1.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-extrabold cursor-pointer"
+              >
+                Khôi phục ngay
+              </button>
+              <button
+                type="button"
+                onClick={() => setShowHistoryModal(true)}
+                className="px-3 py-1.5 rounded-xl bg-white dark:bg-slate-900 border border-amber-300 text-amber-800 dark:text-amber-200 font-bold cursor-pointer"
+              >
+                Xem lịch sử
+              </button>
+              <button
+                type="button"
+                onClick={() => setDismissedRecoveryBanner(true)}
+                className="p-1 text-amber-600 hover:text-amber-900 cursor-pointer"
+                aria-label="Đóng thông báo"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+          </div>
+        )}
 
       {/* Navigation Tabs */}
       <div className="flex items-center gap-2 overflow-x-auto pb-1">
@@ -2542,12 +2981,10 @@ export default function CourseEditor() {
                                                               const isSelected =
                                                                 lesson.id === selectedLessonId;
                                                               const isDocOnly =
-                                                                !lesson.videoUrl?.trim() &&
-                                                                ((lesson.materials?.length || 0) >
-                                                                  0 ||
-                                                                  Boolean(
-                                                                    docOnlyOverrideMap[lesson.id]
-                                                                  ));
+                                                                resolveLessonContentMode(
+                                                                  lesson,
+                                                                  lessonModeOverrideMap
+                                                                ) === "document_only";
                                                               return (
                                                                 <SortableDndItem
                                                                   key={lesson.id}
@@ -3005,19 +3442,37 @@ export default function CourseEditor() {
                 {/* Lesson Content Mode Switcher: Video Bài giảng vs Chỉ Tài liệu / Bộ đề */}
                 {(() => {
                   const isDocOnlySelected =
-                    !selectedLesson.videoUrl?.trim() &&
-                    ((selectedLesson.materials?.length || 0) > 0 ||
-                      Boolean(docOnlyOverrideMap[selectedLesson.id]));
+                    resolveLessonContentMode(selectedLesson, lessonModeOverrideMap) ===
+                    "document_only";
                   return (
                     <div className="grid grid-cols-2 gap-2 p-1 rounded-2xl bg-slate-100 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700">
                       <button
                         type="button"
                         onClick={() => {
-                          setDocOnlyOverrideMap((prev) => ({
+                          setLessonModeOverrideMap((prev) => ({
                             ...prev,
-                            [selectedLesson.id]: false,
+                            [selectedLesson.id]: "video",
                           }));
-                          setRevealVideoUrlMap((prev) => ({ ...prev, [selectedLesson.id]: true }));
+                          const stashed = stashedVideoByLessonRef.current[selectedLesson.id];
+                          if (!selectedLesson.videoUrl?.trim() && stashed?.videoUrl) {
+                            updateSelectedLesson({
+                              videoUrl: stashed.videoUrl,
+                              videoType: stashed.videoType,
+                              durationMinutes: stashed.durationMinutes,
+                              durationSeconds: stashed.durationSeconds,
+                              accessType: stashed.accessType,
+                              priceVnd: stashed.priceVnd,
+                            });
+                            setRevealVideoUrlMap((prev) => ({
+                              ...prev,
+                              [selectedLesson.id]: false,
+                            }));
+                          } else {
+                            setRevealVideoUrlMap((prev) => ({
+                              ...prev,
+                              [selectedLesson.id]: true,
+                            }));
+                          }
                         }}
                         className={`py-2 px-3 rounded-xl text-xs font-extrabold flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
                           !isDocOnlySelected
@@ -3031,9 +3486,19 @@ export default function CourseEditor() {
                       <button
                         type="button"
                         onClick={() => {
-                          setDocOnlyOverrideMap((prev) => ({
+                          if (selectedLesson.videoUrl?.trim()) {
+                            stashedVideoByLessonRef.current[selectedLesson.id] = {
+                              videoUrl: selectedLesson.videoUrl,
+                              videoType: selectedLesson.videoType,
+                              durationMinutes: selectedLesson.durationMinutes || 0,
+                              durationSeconds: selectedLesson.durationSeconds || 0,
+                              accessType: selectedLesson.accessType,
+                              priceVnd: selectedLesson.priceVnd || 0,
+                            };
+                          }
+                          setLessonModeOverrideMap((prev) => ({
                             ...prev,
-                            [selectedLesson.id]: true,
+                            [selectedLesson.id]: "document_only",
                           }));
                           updateSelectedLesson({
                             videoUrl: "",
@@ -3057,9 +3522,8 @@ export default function CourseEditor() {
                 })()}
 
                 {/* Video Source with Auto-Duration Detection & Auto-Hide Archive URL (hidden in Document-Only mode) */}
-                {(!selectedLesson.videoUrl?.trim() &&
-                ((selectedLesson.materials?.length || 0) > 0 ||
-                  Boolean(docOnlyOverrideMap[selectedLesson.id]))) ? (
+                {resolveLessonContentMode(selectedLesson, lessonModeOverrideMap) ===
+                "document_only" ? (
                   <div className="p-4 rounded-2xl bg-emerald-50/70 dark:bg-emerald-950/25 border border-emerald-200 dark:border-emerald-800/70 space-y-2.5">
                     <div className="flex items-center justify-between gap-2">
                       <div className="text-xs font-black text-emerald-900 dark:text-emerald-200 flex items-center gap-1.5">
@@ -3581,6 +4045,153 @@ export default function CourseEditor() {
               lessonsOutline={outlineStats.lessonOutline}
               refreshSignal={purchasesRefreshSignal}
             />
+          </div>
+        </div>
+      )}
+
+      {/* Local Recent History & 2-Minute Auto-Backup Modal */}
+      {showHistoryModal && (
+        <div
+          className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-6"
+          onClick={() => setShowHistoryModal(false)}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label="Lịch sử chỉnh sửa gần đây"
+            className="w-full max-w-2xl max-h-[86vh] rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-2xl flex flex-col overflow-hidden"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="px-5 py-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between gap-3">
+              <div>
+                <h3 className="text-base font-black text-slate-900 dark:text-white flex items-center gap-2">
+                  <History className="w-4 h-4 text-amber-600" />
+                  <span>Lịch sử chỉnh sửa gần đây (Lưu cục bộ)</span>
+                </h3>
+                <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
+                  Tự động đồng bộ bản sao cục bộ mỗi <strong>2 phút</strong> (IndexedDB • 0 lượt đọc Firebase) để tải lại nếu lỡ tay chỉnh nhầm hoặc rớt mạng.
+                  {lastLocalSavedAt && (
+                    <>
+                      {" "}
+                      Lần lưu gần nhất:{" "}
+                      <strong>{new Date(lastLocalSavedAt).toLocaleTimeString("vi-VN")}</strong>.
+                    </>
+                  )}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowHistoryModal(false)}
+                className="p-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-500 hover:text-slate-800 cursor-pointer"
+                aria-label="Đóng"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="px-5 py-3 bg-slate-50/70 dark:bg-slate-800/40 border-b border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  disabled={savingLocalNow}
+                  onClick={() => void handleManualLocalBackup()}
+                  className="px-3.5 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 disabled:opacity-50 text-white text-xs font-extrabold flex items-center gap-1.5 cursor-pointer shadow-2xs"
+                >
+                  <Save className="w-3.5 h-3.5" />
+                  <span>{savingLocalNow ? "Đang sao lưu..." : "Lưu bản sao ngay"}</span>
+                </button>
+                <button
+                  type="button"
+                  disabled={undoCount === 0}
+                  onClick={() => {
+                    handleUndo();
+                    setShowHistoryModal(false);
+                  }}
+                  className="px-3 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 disabled:opacity-40 text-slate-700 dark:text-slate-200 text-xs font-bold flex items-center gap-1.5 cursor-pointer"
+                >
+                  <Undo2 className="w-3.5 h-3.5" />
+                  <span>Hoàn tác nhanh (Ctrl+Z)</span>
+                </button>
+              </div>
+
+              {localHistoryList.length > 0 && (
+                <button
+                  type="button"
+                  onClick={async () => {
+                    await clearLocalCourseSnapshots(historyCourseKey);
+                    setLocalHistoryList([]);
+                    setLastLocalSavedAt(null);
+                    showSuccessToast("Đã xóa toàn bộ lịch sử sao lưu cục bộ của khóa này.");
+                  }}
+                  className="text-[11px] font-bold text-rose-600 hover:underline cursor-pointer"
+                >
+                  Xóa hết lịch sử
+                </button>
+              )}
+            </div>
+
+            <div className="flex-1 overflow-y-auto p-4 space-y-2.5">
+              {localHistoryList.length === 0 ? (
+                <div className="py-10 text-center space-y-2 text-slate-400">
+                  <History className="w-8 h-8 mx-auto opacity-50" />
+                  <div className="text-xs font-bold">
+                    Chưa có bản sao lưu cục bộ nào cho khóa học này.
+                  </div>
+                  <p className="text-[11px]">
+                    Hệ thống sẽ tự động lưu bản sao sau mỗi 2 phút có chỉnh sửa, hoặc bạn có thể bấm &ldquo;Lưu bản sao ngay&rdquo;.
+                  </p>
+                </div>
+              ) : (
+                localHistoryList.map((entry, idx) => (
+                  <div
+                    key={entry.id}
+                    className="p-3.5 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 hover:border-amber-300 flex flex-col sm:flex-row sm:items-center justify-between gap-3 transition-colors"
+                  >
+                    <div className="min-w-0 space-y-1">
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <span className="text-xs font-black text-slate-900 dark:text-white">
+                          {new Date(entry.savedAt).toLocaleTimeString("vi-VN")} •{" "}
+                          {new Date(entry.savedAt).toLocaleDateString("vi-VN")}
+                        </span>
+                        {idx === 0 && (
+                          <span className="px-2 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 text-[10px] font-black">
+                            Mới nhất
+                          </span>
+                        )}
+                        <span className="px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 text-[10px] font-bold">
+                          {entry.label}
+                        </span>
+                      </div>
+                      <div className="text-xs font-semibold text-slate-700 dark:text-slate-300 truncate">
+                        {entry.title}
+                      </div>
+                      <div className="text-[11px] text-slate-500">
+                        {entry.chapterCount} chương • {entry.lessonCount} bài học
+                      </div>
+                    </div>
+
+                    <div className="flex items-center gap-1.5 shrink-0">
+                      <button
+                        type="button"
+                        onClick={() => void handleRestoreLocalSnapshot(entry)}
+                        className="px-3 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-extrabold flex items-center gap-1 cursor-pointer"
+                      >
+                        <RotateCcw className="w-3.5 h-3.5" />
+                        <span>Khôi phục</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => void handleDeleteLocalSnapshotItem(entry.id)}
+                        title="Xóa bản lưu này"
+                        className="p-1.5 rounded-xl text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 cursor-pointer"
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </button>
+                    </div>
+                  </div>
+                ))
+              )}
+            </div>
           </div>
         </div>
       )}

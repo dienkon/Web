@@ -462,8 +462,8 @@ export default function DkCourseVideoPlayer({
               }
             }
             setCurrentSec(cur);
-            if (cur > 0 && dur > 0) {
-              onWatchProgressRef.current?.(cur, dur, cur >= dur * 0.9);
+            if (cur > 0) {
+              onWatchProgressRef.current?.(cur, dur, dur > 0 && cur >= dur * 0.9);
             }
           } catch {}
         }, 1000);
@@ -483,6 +483,8 @@ export default function DkCourseVideoPlayer({
   }, [effectiveKind, parsed.youtubeId]);
 
   // Active viewing tracker for Drive / External Iframe embeds
+  // IMPORTANT: Always report watch progress even when knownDurationSeconds === 0 (e.g. Drive videos whose
+  // raw download metadata is blocked) so study time, streak, heatmap & resume tracking work on 100% of videos!
   useEffect(() => {
     if (effectiveKind !== "iframe" && !(effectiveKind === "youtube" && ytApiFallback)) return;
     const iv = setInterval(() => {
@@ -490,13 +492,11 @@ export default function DkCourseVideoPlayer({
       driveTimerRef.current += 1;
       setCurrentSec(driveTimerRef.current);
       const total = knownDurationSecondsRef.current > 0 ? knownDurationSecondsRef.current : 0;
-      if (total > 0) {
-        onWatchProgressRef.current?.(
-          driveTimerRef.current,
-          total,
-          driveTimerRef.current >= total * 0.9
-        );
-      }
+      onWatchProgressRef.current?.(
+        driveTimerRef.current,
+        total,
+        total > 0 && driveTimerRef.current >= total * 0.9
+      );
     }, 1000);
     return () => clearInterval(iv);
   }, [effectiveKind, ytApiFallback, lessonId, videoUrl]);
@@ -963,10 +963,11 @@ export default function DkCourseVideoPlayer({
           onTimeUpdate={(e) => {
             const v = e.currentTarget;
             const cur = Math.floor(v.currentTime || 0);
-            const dur = Math.round(v.duration || durationSec || 0);
+            const rawDur = Number(v.duration);
+            const dur = Number.isFinite(rawDur) && rawDur > 0 ? Math.round(rawDur) : durationSec || 0;
             setCurrentSec(cur);
-            if (dur > 0) {
-              onWatchProgressRef.current?.(cur, dur, cur >= dur * 0.9);
+            if (cur > 0) {
+              onWatchProgressRef.current?.(cur, dur, dur > 0 && cur >= dur * 0.9);
             }
           }}
           onPlay={() => {

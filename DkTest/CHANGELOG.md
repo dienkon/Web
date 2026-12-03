@@ -1,5 +1,19 @@
 # DkTEST changelog
 
+## 2.1.6 — 2026-12-03 (Android versionCode 40)
+
+- **Sửa triệt để lỗi không chuyển ngược được từ chế độ `Chỉ Tài liệu` về `Bài giảng Video` trong Trình chỉnh sửa Khóa học (`src/pages/admin/CourseEditor.tsx`, `src/services/courseEditorHistoryService.ts`)**:
+  - Thay cờ boolean cũ bằng trạng thái tường minh 3 chế độ (`lessonModeOverrideMap: Record<string, "video" | "document_only">` + `resolveLessonContentMode`), ưu tiên lựa chọn tường minh `"video"` ngay cả khi bài học đã đính kèm sẵn tài liệu PDF và `videoUrl` đang rỗng.
+  - Bổ sung bộ nhớ tạm theo bài (`stashedVideoByLessonRef`) tự động cất `videoUrl` / `videoType` / thời lượng / loại phí / giá khi chuyển sang `Chỉ Tài liệu`, và khôi phục ngay tức thì khi Admin bấm quay lại `Bài giảng Video`.
+- **Thêm phím tắt `Ctrl+Z` (Hoàn tác) / `Ctrl+Y` (`Ctrl+Shift+Z`, Làm lại) & Lịch sử Chỉnh sửa Cục bộ tự lưu mỗi 2 phút trong `CourseEditor.tsx` (`src/services/courseEditorHistoryService.ts`, `src/pages/admin/CourseEditor.tsx`)**:
+  - Tự động ghi nhận lịch sử chỉnh sửa (tối đa 60 bước, debounce `450ms`) cho mọi thay đổi tiêu đề, chương, bài học, kéo-thả sắp xếp, đổi chế độ và tài liệu; hỗ trợ nút **`↶ Hoàn tác (N)`** / **`↷ Làm lại`** trên thanh công cụ và phím tắt `Ctrl+Z` / `Ctrl+Y` (`Cmd+Z` / `Cmd+Shift+Z` trên macOS).
+  - Bổ sung hệ thống **Lịch sử gần đây (lưu cục bộ trên trình duyệt — 0 lượt đọc/ghi Firestore)** tự động sao lưu định kỳ **mỗi 2 phút** khi nội dung có thay đổi (nhận diện qua hàm băm `computeCourseSnapshotFingerprint`), lưu trên **IndexedDB** (`dktest_course_editor_history_v1`, tối đa 20 bản sao/khóa, chịu tốt khóa lớn 522+ bài) kèm fallback `localStorage`, đồng thời tự chụp mốc trước khi lưu Firebase (`pre_save`), trước khi AI Agent chỉnh sửa (`pre_ai`) và trước khi khôi phục (`pre_restore`).
+  - Thêm hộp thoại **Lịch sử gần đây (`🕒 Lịch sử`)** để lưu bản sao thủ công ngay, xem danh sách các bản lưu kèm mốc giờ/số chương/số bài và **Khôi phục 1 chạm** (có thể hoàn tác lại bằng `Ctrl+Z`), cùng thanh cảnh báo khôi phục khi mở lại trang nếu có bản nháp cục bộ mới hơn Firebase.
+- **Sửa triệt để lỗi đếm thời gian học video không chạy trên các video Google Drive không có metadata thời lượng (đặc biệt 505/521 video khóa Toán Thầy Đỗ Văn Đức) (`src/components/course/DkCourseVideoPlayer.tsx`, `src/pages/student/CourseDetail.tsx`)**:
+  - Gỡ bỏ điều kiện chặn `if (total > 0)` ở bộ đếm Google Drive / External iframe (cũng như YouTube `YT.Player` và HTML5 `<video>`) trong `DkCourseVideoPlayer.tsx`, giúp `onWatchProgress` luôn báo tiến độ mỗi giây kể cả khi Google Drive ẩn metadata tổng thời lượng (`durationSeconds === 0`).
+  - Nâng cấp `CourseDetail.tsx` theo dõi đồng hồ `lastWatchTickRef` tách riêng theo từng `lessonId`, cập nhật đồng hồ **`Đã học MM:SS`** chạy mượt từng giây ngay trên đầu khung phát bài giảng (`liveActiveWatchTimer`), thay nhãn `0:00` gây hiểu nhầm bằng `Đã học MM:SS` hoặc `Video bài giảng`, và đồng bộ chính xác thời gian thực học vào **Thời gian học hôm nay / tuần này / tổng**, **Chuỗi ngày học** và **Lịch hoạt động 17 tuần**.
+- Audit: [2.1.6](docs/audits/2.1.6.md).
+
 ## 2.1.5 — 2026-12-03 (Android versionCode 39)
 
 - **Tích hợp trọn bộ Khóa học Toán 12 2K9 — Thầy Đỗ Văn Đức (TENS) & Đồng bộ Đa khóa tích hợp lên Firebase (`server/data/toanDoVanDucCourseSeed.ts`, `server/services/courseSeedService.ts`, `server/services/courseService.ts`, `server/routes/adminRoutes.ts`, `src/services/courseService.ts`, `CourseManager.tsx`, `CoursesList.tsx`, `CourseDetail.tsx`, `CourseEditor.tsx`, `scripts/push-lich-su-huong-sen-course.ts`)**:
