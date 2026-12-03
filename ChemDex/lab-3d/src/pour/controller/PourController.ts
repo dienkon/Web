@@ -57,7 +57,7 @@ class PourControllerClass {
       }
       // Rim overflow already has a wall-cascade receipt. An incoming stream
       // touching the liquid inside a full receiver does not prove an eruption.
-      if (spilled_ml > 0 && parcel.trajectory.landingKind === 'table') {
+      if (spilled_ml > 0 && parcel.trajectory.landingKind === 'table' && !parcel.pointDrop) {
         const spillFlow = spilled_ml / dt;
         const isAcid = sample.substances.some(formula => ['HCl', 'H2SO4', 'HNO3', 'CH3COOH'].includes(formula));
         vfxBus.emit('acid:splatter', { vesselId: parcel.sourceId, position: parcel.trajectory.impactPos,

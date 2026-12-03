@@ -10,6 +10,10 @@ import { vesselBodyTransform, vesselWorldToLocal } from '../science/vesselScale'
 
 /** A finite release interval, in air or on glass. sample is all undelivered matter. */
 export interface PourParcel {
+  /** A detached finite drop arrives atomically, rather than as a release interval. */
+  pointDrop?: boolean;
+  /** Frozen support plane for a drop that can miss the table edge. */
+  groundY?: number;
   practiceSourceAttempt?: string;
   /** Older AgCl pours in saved benches used a lesson-specific key. */
   agclSourceAttempt?: string;
@@ -74,6 +78,7 @@ export function pourPositionAt(trajectory: BallisticsResult, time: number): [num
 
 /** Visible ages of remaining liquid, including the moving front and trailing end. */
 export function pourFlightInterval(parcel: PourParcel): [number, number] {
+  if (parcel.pointDrop) return [parcel.elapsed_s, parcel.elapsed_s];
   return [Math.max(0, parcel.elapsed_s - parcel.duration_s),
     Math.max(0, Math.min(parcel.trajectory.timeOfFlight,
       parcel.elapsed_s - parcel.arrivedFraction * parcel.duration_s))];
@@ -89,20 +94,21 @@ export function advancePourParcel(parcel: PourParcel, dt: number, target?: Vesse
     const metrics = target && profile ? { id: target.id, position: target.position, profile,
       mouthR: profile.mouthR, mouthY: target.position[1] + profile.lipLocal[1],
       liquidSurfaceY: target.position[1] + vesselWorldLiquidSurfaceY(target), sealed: target.isSealed } : null;
-    trajectory = traceLaunchedStream(trajectory.exitPos, trajectory.exitVel, metrics, LAB_PHYSICS.TABLE_SURFACE_Y);
+    trajectory = traceLaunchedStream(trajectory.exitPos, trajectory.exitVel, metrics, parcel.groundY ?? LAB_PHYSICS.TABLE_SURFACE_Y);
     // A vessel moved behind the fluid front cannot retroactively catch it.
     const frontAge = parcel.elapsed_s - parcel.arrivedFraction * parcel.duration_s;
     if (trajectory.timeOfFlight < frontAge - 1e-9) {
-      trajectory = traceLaunchedStream(trajectory.exitPos, trajectory.exitVel, null, LAB_PHYSICS.TABLE_SURFACE_Y);
+      trajectory = traceLaunchedStream(trajectory.exitPos, trajectory.exitVel, null, parcel.groundY ?? LAB_PHYSICS.TABLE_SURFACE_Y);
     }
   }
   const elapsed_s = parcel.elapsed_s + dt;
-  const fraction = Math.max(parcel.arrivedFraction, Math.min(1,
-    Math.max(0, (elapsed_s - trajectory.timeOfFlight) / parcel.duration_s)));
+  const fraction = parcel.pointDrop ? Math.max(parcel.arrivedFraction, elapsed_s >= trajectory.timeOfFlight ? 1 : 0)
+    : Math.max(parcel.arrivedFraction, Math.min(1, Math.max(0, (elapsed_s - trajectory.timeOfFlight) / parcel.duration_s)));
   const relative = (fraction - parcel.arrivedFraction) / Math.max(1e-15, 1 - parcel.arrivedFraction);
   const sample = prepareAliquotContact(parcel.sample);
   const contactStart = Math.max(0, trajectory.timeOfFlight + parcel.arrivedFraction * parcel.duration_s - parcel.elapsed_s);
-  const contactEnd = Math.max(contactStart, trajectory.timeOfFlight + fraction * parcel.duration_s - parcel.elapsed_s);
+  const contactEnd = parcel.pointDrop ? contactStart
+    : Math.max(contactStart, trajectory.timeOfFlight + fraction * parcel.duration_s - parcel.elapsed_s);
   const contact = relative > 0 ? evolveAliquotContact(scalePourSample(sample, relative), contactStart, contactEnd) : null;
   return { parcel: { ...parcel, trajectory, targetPose: pose, elapsed_s, arrivedFraction: fraction,
     sample: evolveAliquotContact(relative > 0 ? scalePourSample(sample, 1 - relative) : sample, dt) }, contact };

@@ -131,6 +131,12 @@ it('routes cold wall water into the real bench state once, then respects pause a
     pendingReactions: {}, dissolvingSubstances: {}, inFlightPours: [], isSimulationPaused: false, timeScale: 1 });
   const massBefore = readWorkbenchInventory(useAppStore.getState()).total_g;
   useAppStore.getState().tickSimulation(.1);
+  expect(Object.keys(useAppStore.getState().spills)).toHaveLength(0);
+  const parcel = useAppStore.getState().inFlightPours[0];
+  expect(parcel.pointDrop).toBe(true);
+  expect(parcel.sample.mass_g).toBeCloseTo(.1, 13);
+  expect(readWorkbenchInventory(useAppStore.getState()).total_g).toBeCloseTo(massBefore, 12);
+  useAppStore.getState().advancePourTransport(parcel.trajectory.timeOfFlight + .01);
   const state = useAppStore.getState(), spill = Object.values(state.spills)[0], wall = state.vessels[v.id].wallCondensation!;
   expect(spill).toBeDefined();
   expect(spill.mass_g).toBeCloseTo(.1, 13); expect(spill.temperature_c).toBeCloseTo(7, 10);

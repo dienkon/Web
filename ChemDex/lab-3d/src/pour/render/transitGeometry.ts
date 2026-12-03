@@ -4,6 +4,7 @@ import { SCENE_GRAVITY, streamRadiusForFlow, CENTIMETERS_PER_SCENE_UNIT } from '
 import { overflowWallTime } from '../../engine/overflowTransport';
 import { CircularSheetGeometry, type CircularSheet } from './CircularSheetGeometry';
 import { CombinedTransportGeometry } from './CombinedTransportGeometry';
+import { PointDropGeometry } from './PointDropGeometry';
 
 const RINGS = 4, SIDES = 12;
 const VERTICES = (RINGS + 1) * (SIDES + 1);
@@ -97,8 +98,10 @@ class RoundTransitStreamGeometry extends THREE.BufferGeometry {
 export class TransitStreamGeometry extends CombinedTransportGeometry {
   private round = new RoundTransitStreamGeometry();
   private circular = new CircularSheetGeometry();
+  private drops = new PointDropGeometry();
   update(parcels: readonly PourParcel[]) {
-    this.round.update(parcels.filter(p => !p.circularSheet));
+    this.round.update(parcels.filter(p => !p.circularSheet && !p.pointDrop));
+    this.drops.update(parcels);
     const sheets: CircularSheet[] = [];
     for (const original of parcels) {
       if (!original.circularSheet || original.stage === 'wall' || original.sample.volume_ml <= 0) continue;
@@ -116,7 +119,7 @@ export class TransitStreamGeometry extends CombinedTransportGeometry {
       });
       sheets.push({ center: sheet.center, color: p.sample.color, points, volume_ml: flow * (front - tail) });
     }
-    this.circular.update(sheets); this.combine([this.round, this.circular]);
+    this.circular.update(sheets); this.combine([this.round, this.circular, this.drops]);
   }
-  override dispose() { this.round.dispose(); this.circular.dispose(); super.dispose(); }
+  override dispose() { this.round.dispose(); this.circular.dispose(); this.drops.dispose(); super.dispose(); }
 }

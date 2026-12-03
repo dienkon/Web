@@ -112,6 +112,7 @@ import type { LabMaterialSnapshot } from '../types/chemistry';
 import { capturePhysicalLab, restorePhysicalLab } from '../physical/usePhysicsStore';
 import { LAB_PHYSICS } from '../engine/interactionEngine';
 import { mergeWorkbenchSpill, mergeWorkbenchSpillBatch, mergeWorkbenchSpillDeliveries, overflowLandingPosition, normalizeSpillFootprints } from '../engine/spillInventory';
+import { createWallDrainageParcels, retargetWallDrop } from '../engine/wallDrainage';
 import { collectSpillPatch } from '../engine/spillCleanup';
 import { routeWaterVaporToWall, finalizeWaterVaporOutflow, waterVaporReleasedHistoryG } from '../engine/waterVaporRouting';
 import { advanceHeatActivatedProgress } from '../engine/heatActivatedProgress';
@@ -2590,9 +2591,10 @@ export const useAppStore = create<AppState>((set, get) => {
         _lastSimulationCommitTime = now;
         set({
           vessels: newVessels,
-          inFlightPours: funnelParcels.length ? [...get().inFlightPours, ...funnelParcels] : get().inFlightPours,
+          inFlightPours: funnelParcels.length || condensationDrainages.length
+            ? [...get().inFlightPours, ...funnelParcels, ...createWallDrainageParcels(condensationDrainages, newVessels, effectiveDt)] : get().inFlightPours,
           // Preserve spills committed by reaction/shatter handlers during this tick.
-          spills: mergeWorkbenchSpillDeliveries(advancedSpills, condensationDrainages),
+          spills: advancedSpills,
           burners: newBurners,
           workbenchEscapedGas_g,
           activeKinetics: newKinetics,
@@ -4113,6 +4115,7 @@ export const useAppStore = create<AppState>((set, get) => {
       const arrivals: PourArrival[] = [], remaining: PourParcel[] = [];
       const overflowEvents: VfxEventMap['vessel:overflow'][] = [];
       const groundEvents: VfxEventMap['spill:impact'][] = [];
+      const dropDeposits: Parameters<typeof mergeWorkbenchSpillDeliveries>[1][number][] = [];
       const contactFailures = new Map<string, string>();
       const vessels = { ...state.vessels }, activeKinetics = { ...state.activeKinetics },
         pendingReactions = { ...state.pendingReactions }, dissolvingSubstances = { ...state.dissolvingSubstances };
@@ -4194,9 +4197,11 @@ export const useAppStore = create<AppState>((set, get) => {
           return;
         }
         const deposition = parcel.targetId && parcel.trajectory.landingKind === 'inside' && vessels[parcel.targetId]
-          ? overflowLandingPosition(vessels[parcel.targetId]) : [point[0], LAB_PHYSICS.TABLE_SURFACE_Y, point[2]] as [number, number, number];
-        spills = mergeWorkbenchSpill(spills, deposition,
+          ? overflowLandingPosition(vessels[parcel.targetId]) : [point[0], parcel.pointDrop ? point[1] : LAB_PHYSICS.TABLE_SURFACE_Y, point[2]] as [number, number, number];
+        if (parcel.pointDrop) dropDeposits.push({ position: deposition, sample: spill, sourceName: parcel.sourceName });
+        else spills = mergeWorkbenchSpill(spills, deposition,
           spill.volume_ml, spill.substances, spill.color, parcel.sourceName, spill.mass_g, spill.contents, spill.temperature_c, spill.optics);
+        if (parcel.pointDrop) groundEvents.push({ position: deposition, volume_ml: spill.volume_ml, color: spill.color });
       };
       // Existing wall liquid moves first. A newly wetted interval begins moving next step.
       const ordered = [...state.inFlightPours.filter(p => p.stage === 'wall'), ...state.inFlightPours.filter(p => p.stage !== 'wall')];
@@ -4239,7 +4244,9 @@ export const useAppStore = create<AppState>((set, get) => {
           }
           continue;
         }
-        const { parcel, contact } = advancePourParcel(original, dt, target);
+        const redirected = retargetWallDrop(original, vessels);
+        target = redirected.targetId ? vessels[redirected.targetId] : null;
+        const { parcel, contact } = advancePourParcel(redirected, dt, target);
         if (contact) {
           let accepted_ml = 0, contacted_ml = 0, spill = contact;
           if (target && canReceivePour(target) && parcel.trajectory.landingKind === 'inside'
@@ -4276,6 +4283,7 @@ export const useAppStore = create<AppState>((set, get) => {
           vessels[id] = { ...vessel, outerWallCoating_ml: held.volume, outerWallCoatingMass_g: held.mass }; changedVessels = true;
         }
       }
+      spills = mergeWorkbenchSpillDeliveries(spills, dropDeposits);
       // Air, wall, pool, products and overflow are one material transaction.
       set({ vessels: changedVessels ? vessels : state.vessels, inFlightPours: remaining, spills,
         activeKinetics: changedVessels ? activeKinetics : state.activeKinetics,
