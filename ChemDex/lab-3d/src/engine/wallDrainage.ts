@@ -7,10 +7,7 @@ import { vesselLocalToWorld, vesselBodyTransform } from '../science/vesselScale'
 import { vesselLiquidUp } from '../science/vesselLiquidBoundary';
 import { wallDropSurfaceMotion } from '../science/wallDropSurfaceAdvection';
 import { liquidDropRadius, descendingFlightTime } from '../science/sceneUnits';
-import { LAB_GEOMETRY } from '../core/labGeometry';
-import { traceLaunchedStream } from '../pour/physics/ballistics';
-import { getWorldVesselProfile } from '../pour/physics/profiles';
-import { vesselWorldLiquidSurfaceY } from '../science/vesselGeometry';
+import { traceFiniteDrop, vesselDropTarget } from '../pour/physics/dropCollision';
 import { pourTargetPose, scalePourSample, type PourParcel } from './pourTransport';
 import { canReceivePour } from './decantTransfer';
 
@@ -52,17 +49,14 @@ export function createWallDrainageParcels(deliveries: readonly WallDrainageDeliv
   return deliveries.map(delivery => {
     const radius = liquidDropRadius(delivery.sample.volume_ml);
     const exit = delivery.position.map((p, i) => p + radius * delivery.outward[i]) as [number, number, number];
-    const time = descendingFlightTime(exit[1], delivery.velocity[1], LAB_GEOMETRY.tableTop_scene);
-    const hitsTable = time !== null && Math.abs(exit[0] + delivery.velocity[0] * time) <= LAB_GEOMETRY.tableHalfWidth_scene
-      && Math.abs(exit[2] + delivery.velocity[2] * time) <= LAB_GEOMETRY.tableHalfDepth_scene;
-    const groundY = hitsTable ? LAB_GEOMETRY.tableTop_scene : LAB_GEOMETRY.floor_scene;
+    const ground = traceFiniteDrop(exit, delivery.velocity, radius), groundY = ground.impactPos[1];
     const id = `wall_drop_${delivery.sourceId}_${Date.now()}_${++sequence}`;
     const parcel: PourParcel = { id, sessionId: id, sourceId: delivery.sourceId, sourceName: delivery.sourceName!,
       targetId: null, targetPose: '', stage: 'air', pointDrop: true, groundY,
       sample: scalePourSample(delivery.sample, 1), releasedVolume_ml: delivery.sample.volume_ml,
       // Retain the transport cadence for a subsequent wall-film/overflow proxy.
       duration_s: cadence_s, elapsed_s: 0, arrivedFraction: 0,
-      trajectory: traceLaunchedStream(exit, delivery.velocity, null, groundY) };
+      trajectory: ground };
     return retargetWallDrop(parcel, vessels);
   });
 }
@@ -71,20 +65,21 @@ export function createWallDrainageParcels(deliveries: readonly WallDrainageDeliv
  * Moving glass behind the crossed mouth cannot catch it retroactively. */
 export function retargetWallDrop(parcel: PourParcel, vessels: Record<string, VesselState>): PourParcel {
   if (!parcel.pointDrop || parcel.stage !== 'air') return parcel;
-  const { exitPos, exitVel } = parcel.trajectory, groundY = parcel.groundY ?? LAB_GEOMETRY.tableTop_scene;
-  let trajectory = traceLaunchedStream(exitPos, exitVel, null, groundY), target: VesselState | undefined;
+  const { exitPos, exitVel } = parcel.trajectory, radius = liquidDropRadius(parcel.sample.volume_ml);
+  const ground = traceFiniteDrop(exitPos, exitVel, radius);
+  let trajectory = ground, target: VesselState | undefined;
   for (const vessel of Object.values(vessels)) {
     if (vessel.id === parcel.sourceId || vessel.id.startsWith('lesson_vessel_') || !canReceivePour({ ...vessel, isSealed: false })
       || (vesselLiquidUp(vessel)?.[1] ?? -1) < 1 - 1e-8) continue;
-    const profile = getWorldVesselProfile(vessel.type, vessel.capacity_ml), mouthY = vessel.position[1] + profile.lipLocal[1];
-    const mouthTime = descendingFlightTime(exitPos[1], exitVel[1], mouthY);
-    if (mouthTime === null || mouthTime < parcel.elapsed_s - 1e-9
+    const body = vesselDropTarget(vessel); if (!body) continue;
+    const mouthY = vessel.position[1] + Math.max(body.inner.at(-1)![1], body.outerRim[1]);
+    const mouthTime = descendingFlightTime(exitPos[1], exitVel[1], mouthY + radius);
+    const candidate = traceFiniteDrop(exitPos, exitVel, radius, body);
+    if (candidate.landingKind === 'inside' && (mouthTime === null || mouthTime < parcel.elapsed_s - 1e-9)
       && (parcel.targetId !== vessel.id || parcel.targetPose !== pourTargetPose(vessel))) continue;
-    const candidate = traceLaunchedStream(exitPos, exitVel, { id: vessel.id, position: vessel.position, profile,
-      mouthR: profile.mouthR, mouthY, liquidSurfaceY: vessel.position[1] + vesselWorldLiquidSurfaceY(vessel), sealed: vessel.isSealed }, groundY);
     if (candidate.targetVesselId && candidate.timeOfFlight >= parcel.elapsed_s - 1e-9 && candidate.timeOfFlight < trajectory.timeOfFlight) {
       trajectory = candidate; target = vessel;
     }
   }
-  return { ...parcel, trajectory, targetId: target?.id ?? null, targetPose: pourTargetPose(target) };
+  return { ...parcel, trajectory, groundY: ground.impactPos[1], targetId: target?.id ?? null, targetPose: pourTargetPose(target) };
 }

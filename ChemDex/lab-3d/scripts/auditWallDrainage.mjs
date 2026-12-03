@@ -76,6 +76,9 @@ try {
     const expected = p.trajectory.exitPos.map((x, axis) => x + p.trajectory.exitVel[axis] * t - (axis === 1 ? g * t * t / 2 : 0));
     assert.ok(Math.hypot(...center.map((x, axis) => x - expected[axis])) < 1e-5);
     assert.ok(p.elapsed_s < p.trajectory.timeOfFlight && p.sample.mass_g > .099999);
+    const radius = Math.cbrt(3 * p.sample.volume_ml / (4 * Math.PI)) / 3.5;
+    const impact = p.trajectory.impactCenter;
+    assert.ok(impact && Math.abs(impact[1] - p.trajectory.impactPos[1] - radius) < 3e-8);
   }
   await page.evaluate(async () => {
     const { app, fixtures } = window.wallDrainageAudit;

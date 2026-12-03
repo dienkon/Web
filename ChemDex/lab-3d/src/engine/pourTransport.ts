@@ -3,7 +3,8 @@ import type { LiquidAliquot } from '../handling/aliquot';
 import { traceLaunchedStream, type BallisticsResult } from '../pour/physics/ballistics';
 import { getWorldVesselProfile } from '../pour/physics/profiles';
 import { vesselWorldLiquidSurfaceY } from '../science/vesselGeometry';
-import { SCENE_GRAVITY } from '../science/sceneUnits';
+import { SCENE_GRAVITY, liquidDropRadius } from '../science/sceneUnits';
+import { traceFiniteDrop, vesselDropTarget } from '../pour/physics/dropCollision';
 import { LAB_PHYSICS } from './interactionEngine';
 import { evolveAliquotContact, prepareAliquotContact } from './aliquotContactChemistry';
 import { vesselBodyTransform, vesselWorldToLocal } from '../science/vesselScale';
@@ -94,11 +95,14 @@ export function advancePourParcel(parcel: PourParcel, dt: number, target?: Vesse
     const metrics = target && profile ? { id: target.id, position: target.position, profile,
       mouthR: profile.mouthR, mouthY: target.position[1] + profile.lipLocal[1],
       liquidSurfaceY: target.position[1] + vesselWorldLiquidSurfaceY(target), sealed: target.isSealed } : null;
-    trajectory = traceLaunchedStream(trajectory.exitPos, trajectory.exitVel, metrics, parcel.groundY ?? LAB_PHYSICS.TABLE_SURFACE_Y);
+    trajectory = parcel.pointDrop
+      ? traceFiniteDrop(trajectory.exitPos, trajectory.exitVel, liquidDropRadius(parcel.sample.volume_ml), target ? vesselDropTarget(target) : undefined)
+      : traceLaunchedStream(trajectory.exitPos, trajectory.exitVel, metrics, parcel.groundY ?? LAB_PHYSICS.TABLE_SURFACE_Y);
     // A vessel moved behind the fluid front cannot retroactively catch it.
     const frontAge = parcel.elapsed_s - parcel.arrivedFraction * parcel.duration_s;
     if (trajectory.timeOfFlight < frontAge - 1e-9) {
-      trajectory = traceLaunchedStream(trajectory.exitPos, trajectory.exitVel, null, parcel.groundY ?? LAB_PHYSICS.TABLE_SURFACE_Y);
+      trajectory = parcel.pointDrop ? traceFiniteDrop(trajectory.exitPos, trajectory.exitVel, liquidDropRadius(parcel.sample.volume_ml))
+        : traceLaunchedStream(trajectory.exitPos, trajectory.exitVel, null, parcel.groundY ?? LAB_PHYSICS.TABLE_SURFACE_Y);
     }
   }
   const elapsed_s = parcel.elapsed_s + dt;

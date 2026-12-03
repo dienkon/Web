@@ -12,6 +12,8 @@ export type LandingKind =
   | 'table';
 
 export interface BallisticsResult {
+  /** Finite-drop center at first surface contact; impactPos is the surface point. */
+  impactCenter?: [number, number, number];
   exitPos: [number, number, number];
   exitVel: [number, number, number];
   impactPos: [number, number, number];

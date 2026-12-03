@@ -3,12 +3,13 @@ import type { VesselState } from '../src/types/chemistry';
 import type { WallDrainageDelivery } from '../src/engine/wallDrainage';
 import { createWallDrainageParcels, retargetWallDrop } from '../src/engine/wallDrainage';
 import { advancePourParcel, pourPositionAt } from '../src/engine/pourTransport';
-import { SCENE_GRAVITY, CENTIMETERS_PER_SCENE_UNIT } from '../src/science/sceneUnits';
+import { SCENE_GRAVITY, CENTIMETERS_PER_SCENE_UNIT, liquidDropRadius } from '../src/science/sceneUnits';
 import { LAB_GEOMETRY } from '../src/core/labGeometry';
 import { TransitStreamGeometry } from '../src/pour/render/transitGeometry';
 import { useAppStore } from '../src/store/useAppStore';
 import { readWorkbenchInventory } from '../src/handling/workbenchInventory';
 import { vesselWorldDimensions } from '../src/science/vesselScale';
+import { vesselDropTarget } from '../src/pour/physics/dropCollision';
 
 const original = useAppStore.getState();
 afterEach(() => useAppStore.setState(original, true));
@@ -24,7 +25,9 @@ const build = (vessels: Record<string, VesselState> = {}, d = delivery()) => cre
 describe('detached wall-drop flight', () => {
   it('follows the analytic gravity trajectory and transfers the whole drop only at impact', () => {
     const parcel = build(), t = parcel.trajectory.timeOfFlight;
-    expect(t).toBeCloseTo(Math.sqrt(2 * (4 - LAB_GEOMETRY.tableTop_scene) / SCENE_GRAVITY), 13);
+    const radius = liquidDropRadius(parcel.sample.volume_ml);
+    expect(t).toBeCloseTo(Math.sqrt(2 * (4 - LAB_GEOMETRY.tableTop_scene - radius) / SCENE_GRAVITY), 8);
+    expect(parcel.trajectory.impactCenter![1] - radius).toBeCloseTo(LAB_GEOMETRY.tableTop_scene, 7);
     const early = advancePourParcel(parcel, t / 2);
     expect(early.contact).toBeNull(); expect(early.parcel.sample.mass_g).toBe(.1);
     expect(pourPositionAt(early.parcel.trajectory, early.parcel.elapsed_s)[1]).toBeCloseTo(4 - SCENE_GRAVITY * (t / 2) ** 2 / 2, 13);
@@ -138,4 +141,19 @@ it('deposits simultaneous ring drops without introducing an arrival-array direct
   };
   expect(run(deliveries)).toEqual(run([...deliveries].reverse()));
   expect(run(deliveries)).toHaveLength(1);
+});
+
+it('keeps oversized rim contact out of the receiver inventory while closing the material balance', () => {
+  const target = receiver(), shape = vesselDropTarget(target)!;
+  const d = delivery({ outward: [0, 1, 0] });
+  d.position[0] = shape.inner.at(-1)![0] - liquidDropRadius(d.sample.volume_ml) / 2;
+  const parcel = build({ receiver: target }, d);
+  expect(parcel.trajectory.landingKind).toBe('rim');
+  useAppStore.setState({ vessels: { receiver: target }, vesselIds: ['receiver'], burners: {}, spills: {},
+    inFlightPours: [parcel], activeKinetics: {}, pendingReactions: {}, dissolvingSubstances: {}, isSimulationPaused: false });
+  const before = readWorkbenchInventory(useAppStore.getState()).total_g;
+  const arrivals = useAppStore.getState().advancePourTransport(parcel.trajectory.timeOfFlight + .001);
+  expect(arrivals[0].accepted_ml).toBe(0);
+  expect(useAppStore.getState().vessels.receiver.mass_g).toBe(target.mass_g);
+  expect(readWorkbenchInventory(useAppStore.getState()).total_g).toBeCloseTo(before, 12);
 });
