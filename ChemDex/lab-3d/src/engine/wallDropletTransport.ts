@@ -6,6 +6,8 @@ import { WATER_CP_J_G_K as cp, waterLatentHeatJ_G } from './waterProperties';
 import { condenseWallFilm, type WallCondensationBoundary } from '../science/wallFilmCondensation';
 import { waterPressureDrivenFluxG_M2_S } from '../science/waterSurface';
 import { advanceWallDrop } from '../science/wallDropAdvection';
+import { advanceWallDropSurface, wallDropSurfaceMotion } from '../science/wallDropSurfaceAdvection';
+import type { LiquidUp } from '../science/vesselLiquidBoundary';
 
 export interface WallBead {
   mass_g: number;
@@ -43,6 +45,9 @@ export function transportWallBeads(options: {
   liquidContact?: (bead: WallBead, contactRadius_local: number) => boolean;
   /** A reduced motion closure must hold its beads outside its supported pose. */
   motionLimit?: string;
+  gravityUp?: LiquidUp;
+  wallBounds?: { lowerY: number; upperY: number };
+  floorReceivesLiquid?: boolean;
   admitDrain?: (requested_g: number, previouslyDrained_g: number, previousSensible_J: number, temperature_c: number) => number;
 }) {
   const METERS_PER_SCENE_UNIT = options.metersPerLocalUnit ?? DEFAULT_METERS_PER_UNIT;
@@ -90,6 +95,7 @@ export function transportWallBeads(options: {
     return section;
   };
   const bottomMeridian = sectionAt(bottom).meridian;
+  const floorMeridian = sectionAt(options.wallBounds?.lowerY ?? bottom).meridian;
   const boundary = options.condensationBoundary;
   // A dry exterior with no possible positive condensate has no mass to
   // transport or exchange heat. Keep the exact validated empty-site layout
@@ -102,9 +108,13 @@ export function transportWallBeads(options: {
         boundary.waterPressure_Pa, boundary.airSpeed_m_s) >= 0)) {
     return { ...diagnostics, beads, retained_g: 0, drained_g: 0, evaporated_g: 0 };
   }
-  const touchesBottom = (b: WallBead, contactRadius_m = wallDropCap(b.mass_g).contactRadius_m) =>
-    options.liquidContact ? options.liquidContact(b, contactRadius_m / METERS_PER_SCENE_UNIT)
-      : b.y <= bottom || sectionAt(b.y).meridian - bottomMeridian <= contactRadius_m / METERS_PER_SCENE_UNIT + 1e-10;
+  const touchesBottom = (b: WallBead, contactRadius_m = wallDropCap(b.mass_g).contactRadius_m) => {
+    const radius = contactRadius_m / METERS_PER_SCENE_UNIT;
+    if (options.gravityUp && !inner) return sectionAt(b.y).meridian - floorMeridian <= radius + 1e-10;
+    if (options.liquidContact) return options.liquidContact(b, radius)
+      || !!options.floorReceivesLiquid && sectionAt(b.y).meridian - floorMeridian <= radius + 1e-10;
+    return b.y <= bottom || sectionAt(b.y).meridian - bottomMeridian <= radius + 1e-10;
+  };
   const drain = (b: WallBead) => {
     const admitted = options.admitDrain?.(b.mass_g, drained_g, diagnostics.drainedSensibleEnergy_J, filmTemperature) ?? b.mass_g;
     const moved = Math.min(b.mass_g, Math.max(0, (options.maximumDrain_g ?? Infinity) - drained_g),
@@ -112,10 +122,10 @@ export function transportWallBeads(options: {
     diagnostics.drainedSensibleEnergy_J += moved * cp * filmTemperature;
     drained_g += moved;
     b.mass_g -= moved;
+    b.sliding = false;
     if (b.mass_g > 0) {
       if (!options.liquidContact)
         b.y = wallHeightAtMeridian(points, bottomMeridian + wallDropCap(b.mass_g).contactRadius_m / METERS_PER_SCENE_UNIT);
-      b.sliding = false;
     }
   };
   const steps = Math.max(1, Math.ceil(options.dt * 120)), dt = options.dt / steps;
@@ -205,14 +215,27 @@ export function transportWallBeads(options: {
         diagnostics.vaporTemperatureMass_c_g += removed * filmTemperature;
       } else b.mass_g *= keep;
       if (!(b.mass_g > 0)) continue;
-      const motion = options.motionLimit ? { y: b.y, speed_m_s: 0, contactRadius_m: wallDropCap(b.mass_g).contactRadius_m,
-        motionLimit: options.motionLimit } : advanceWallDrop(b.mass_g,filmTemperature,points,b.y,dt,
-        { sectionAt,lowerBoundaryMeridian:bottomMeridian, metersPerLocalUnit: METERS_PER_SCENE_UNIT });
+      const candidate = options.gravityUp && options.liquidContact ? { ...b } : undefined;
+      const motion = options.motionLimit ? { y: b.y, theta: b.theta, speed_m_s: 0, contactRadius_m: wallDropCap(b.mass_g).contactRadius_m,
+        motionLimit: options.motionLimit, boundary: undefined } : options.gravityUp
+        ? advanceWallDropSurface(b.mass_g, filmTemperature, points, b.y, b.theta, dt, options.gravityUp, {
+          metersPerLocalUnit: METERS_PER_SCENE_UNIT, lowerY: options.wallBounds?.lowerY, upperY: options.wallBounds?.upperY,
+          liquidContact: candidate ? (y, theta, radius) => {
+            candidate.y = y; candidate.theta = theta; return options.liquidContact!(candidate, radius);
+          } : undefined,
+        }) : { ...advanceWallDrop(b.mass_g,filmTemperature,points,b.y,dt,
+          { sectionAt,lowerBoundaryMeridian:bottomMeridian, metersPerLocalUnit: METERS_PER_SCENE_UNIT }), theta: b.theta, boundary: undefined };
       if (motion.motionLimit) diagnostics.motionModelLimit = motion.motionLimit;
       contacts[i] = motion.contactRadius_m;
       b.sliding = motion.speed_m_s > 0;
       b.y = motion.y;
-      if (touchesBottom(b, motion.contactRadius_m) && (inner || b.sliding)) {
+      b.theta = motion.theta;
+      if (options.gravityUp && inner && motion.boundary === 'lower' && !touchesBottom(b, motion.contactRadius_m)) {
+        diagnostics.motionModelLimit = 'lower-wall-boundary-unavailable'; b.sliding = false;
+      }
+      const outsideDrain = options.gravityUp ? motion.boundary === 'lower' : b.sliding;
+      if ((touchesBottom(b, motion.contactRadius_m) || motion.boundary === 'liquid' || !inner && !!options.gravityUp && motion.boundary === 'lower')
+        && (inner || outsideDrain)) {
         // If the receiving sample is full, retain the finite remainder at the
         // boundary. It cannot teleport upward or create an overflow sink.
         drain(b);
@@ -246,11 +269,12 @@ export function transportWallBeads(options: {
         b.mass_g = 0;
         // The larger footprint can newly touch the liquid/lower boundary.
         // This is an end-of-substep event, not another full motion timestep.
-        const mergedMotion = options.motionLimit ? { speed_m_s: 0, motionLimit: options.motionLimit }
-          : wallDropMotion(a.mass_g, filmTemperature, sectionAt(a.y).metric);
+        const mergedMotion = options.motionLimit ? { speed_m_s: 0, meridian_m_s: 0, motionLimit: options.motionLimit }
+          : options.gravityUp ? wallDropSurfaceMotion(a.mass_g, filmTemperature, sectionAt(a.y), a.theta, options.gravityUp)
+            : { ...wallDropMotion(a.mass_g, filmTemperature, sectionAt(a.y).metric), meridian_m_s: -1 };
         if (mergedMotion.motionLimit) diagnostics.motionModelLimit = mergedMotion.motionLimit;
         a.sliding = mergedMotion.speed_m_s > 0;
-        if (touchesBottom(a, contacts[i]) && (inner || a.sliding)) {
+        if (touchesBottom(a, contacts[i]) && (inner || a.sliding && mergedMotion.meridian_m_s < 0)) {
           drain(a); contacts[i] = wallDropCap(a.mass_g).contactRadius_m;
           if (!(a.mass_g > 0)) break;
         }

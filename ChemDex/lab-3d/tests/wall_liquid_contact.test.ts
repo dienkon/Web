@@ -27,7 +27,7 @@ describe('finite condensate contact with the actual liquid boundary', () => {
     expect(result.returnedStep_g).toBeCloseTo(.001, 13);
     expect(result.wall.innerBeads![0]).toMatchObject({ mass_g: .001, y: a.y, theta: 0, sliding: false });
     expect(result.wall.innerBeads![1].mass_g).toBe(0);
-    expect(result.wall.innerMotionLimit).toBe('tilted-wall-motion-unavailable');
+    expect(result.wall.innerMotionLimit).toBeUndefined();
     expect(result.wall.inner_g + result.returnedStep_g).toBeCloseTo(.002, 13);
     expect(result.wall.returnedSensibleEnergy_J! + result.wall.inner_g * cp * result.wall.innerWall_c).toBeCloseTo(.002 * cp * 25, 12);
     expect(result.returnedTemperature_c).toBeCloseTo(25, 12);
@@ -71,14 +71,14 @@ describe('finite condensate contact with the actual liquid boundary', () => {
     expect(result.wall.inner_g + result.returnedStep_g).toBeCloseTo(.002, 12);
   });
 
-  it('keeps floor collection for empty upright glass but does not invent a tilted collection path', () => {
+  it('collects liquid on the supporting floor of upright and tilted glass', () => {
     const vessel = sample({ mass_g: 0, volume_ml: 0, volume: 0, contents: [] });
     vessel.wallCondensation!.innerBeads = [{ ...a, y: vesselInterior('beaker').floorY + .001 },
       { ...a, theta: Math.PI, y: vesselInterior('beaker').floorY + .001 }];
     expect(stepWallCondensation(vessel, 1 / 120, 0).returnedStep_g).toBeCloseTo(.002, 12);
     const held = stepWallCondensation({ ...vessel, rotationZ: .65 }, 1 / 120, 0);
-    expect(held.returnedStep_g).toBe(0);
-    expect(held.wall.inner_g).toBeCloseTo(.002, 12);
+    expect(held.returnedStep_g).toBeCloseTo(.002, 12);
+    expect(held.wall.inner_g).toBeCloseTo(0, 12);
   });
 
   it('returns a cap touched by the raised vortex rim, not by the lower mean fill', () => {

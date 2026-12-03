@@ -106,7 +106,8 @@ export function stepWallCondensation(vessel: VesselState, dt: number, vapor_g: n
   const outerPoints = vesselContours(vessel.type).outer;
   const METERS_PER_SCENE_UNIT = vesselBodyTransform(vessel).metersPerLocalUnit;
   const up = vesselLiquidUp(vessel), upright = !!up && up[1] > 1 - 1e-8;
-  const motionLimit = !up ? 'invalid-wall-orientation' : !upright ? 'tilted-wall-motion-unavailable' : undefined;
+  const motionLimit = !up ? 'invalid-wall-orientation' : undefined;
+  const gravityUp = !upright && up ? up : undefined;
   const level = up ? vesselLiquidLevel(vessel, up) : -1e10;
   const vortex = upright ? vesselVortexSurface(vessel) : undefined;
   // Keep the original exact meridian contact for a vertical, level pool.
@@ -134,7 +135,7 @@ export function stepWallCondensation(vessel: VesselState, dt: number, vapor_g: n
     + 1.86 * (vessel.temperature_c - referenceT);
   const ambientH = WATER_CP_J_G_K * env.temperature_c + waterLatentHeatJ_G(env.temperature_c);
   const outerTransport = transportWallBeads({ previous: wall.outerBeads, initialMass_g: wall.outer_g,
-    motionLimit,
+    motionLimit, gravityUp, wallBounds: { lowerY: outerPoints[0][1], upperY: outerPoints.at(-1)![1] },
     metersPerLocalUnit: METERS_PER_SCENE_UNIT,
     deposited_g: 0, evaporated_g: 0, evaporationFlux_g_m2_s: 0, dt, points: outerPoints,
     condensationBoundary: { gasTemperature_c: env.temperature_c,
@@ -176,7 +177,8 @@ export function stepWallCondensation(vessel: VesselState, dt: number, vapor_g: n
     admissionCache.set(key, accepted); return accepted;
   };
   const innerTransport = transportWallBeads({ previous: wall.innerBeads, initialMass_g: wall.inner_g,
-    motionLimit, liquidContact,
+    motionLimit, liquidContact, gravityUp, wallBounds: { lowerY: interior.floorY, upperY: interior.topY },
+    floorReceivesLiquid: !!gravityUp && gravityUp[1] > 0,
     metersPerLocalUnit: METERS_PER_SCENE_UNIT,
     deposited_g: 0, evaporated_g: 0, evaporationFlux_g_m2_s: 0, dt, points: interior.points,
     condensationBoundary: !vessel.isSealed && vapor_g > 0 && (supportsWaterSurface(vessel) || source.headspaceWaterPressure_Pa !== undefined)

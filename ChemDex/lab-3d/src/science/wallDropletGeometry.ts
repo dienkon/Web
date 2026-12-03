@@ -103,11 +103,16 @@ export function waterSurfaceTension(temperature_c: number): number {
 // temperature. No rounding, quantization, changed force or skipped timestep.
 let cachedTemperature_c = NaN, cachedSigma_N_m = 0, cachedViscosity_Pa_s: number | null = null;
 let cachedCritical = false;
-export function wallDropMotion(mass_g: number, temperature_c: number, metric: number) {
+export const WALL_DROP_GRAVITY_M_S2 = 9.80665;
+export const WALL_DROP_MAX_SPEED_M_S = 0.15;
+
+export function wallDropMotion(mass_g: number, temperature_c: number, metric: number, tangentialGravity?: number) {
+  const projection = tangentialGravity ?? 1 / metric;
   const cap = wallDropCap(Number.isFinite(mass_g) ? mass_g : 0);
-  const held = { ...cap, drive_N: 0, retention_N: 0, speed_m_s: 0, viscosity_Pa_s: null as number | null,
+  const held = { ...cap, drive_N: 0, retention_N: 0, drag_N_s_m: 0, speed_m_s: 0, viscosity_Pa_s: null as number | null,
     viscosityModel: 'iapws2008-saturation-reference' as const, motionLimit: undefined as string | undefined };
-  if (![mass_g,temperature_c,metric].every(Number.isFinite) || mass_g<0 || metric<1) {
+  if (![mass_g,temperature_c,metric,projection].every(Number.isFinite) || mass_g<0 || metric<1
+    || projection < 0 || projection > 1 + 1e-12) {
     held.motionLimit = 'invalid-motion-input'; return held;
   }
   if (temperature_c<0 || temperature_c>=373.946) {
@@ -123,11 +128,13 @@ export function wallDropMotion(mass_g: number, temperature_c: number, metric: nu
   if (cachedViscosity_Pa_s===null || cachedCritical) {
     held.motionLimit = cachedCritical ? 'critical-enhancement-unavailable' : 'viscosity-unavailable'; return held;
   }
-  const drive_N = mass_g * 0.001 * 9.80665 / metric;
+  const drive_N = tangentialGravity === undefined ? mass_g * 0.001 * WALL_DROP_GRAVITY_M_S2 / metric
+    : mass_g * 0.001 * WALL_DROP_GRAVITY_M_S2 * Math.min(1, projection);
   const retention_N = 2 * cap.contactRadius_m * cachedSigma_N_m * hysteresisCos;
   const drag = 6 * Math.PI * cachedViscosity_Pa_s * Math.max(1e-12, cap.radius_m) * 20;
-  const speed_m_s = Math.min(0.15, Math.max(0, drive_N - retention_N) / drag);
+  const speed_m_s = Math.min(WALL_DROP_MAX_SPEED_M_S, Math.max(0, drive_N - retention_N) / drag);
   held.drive_N = drive_N; held.retention_N = retention_N; held.speed_m_s = speed_m_s;
+  held.drag_N_s_m = drag;
   held.viscosity_Pa_s = cachedViscosity_Pa_s;
   return held;
 }
