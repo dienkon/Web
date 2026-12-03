@@ -387,6 +387,7 @@ export interface ReactionRecord {
 }
 
 export interface LabMaterialSnapshot {
+  surfaceWaterExchange?: import('../engine/surfaceDropExchange').SurfaceWaterExchange;
   burette?: BuretteState;
   titrationHistory?: readonly TitrationPoint[];
   toolContamination?: Record<string, string | null>;

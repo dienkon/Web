@@ -161,9 +161,10 @@ it('routes real exterior collision → supported cap → air → puddle once, in
   for (let i = 0; i < 500 && useAppStore.getState().inFlightPours.length; i++) useAppStore.getState().advancePourTransport(.01);
   const end = useAppStore.getState();
   expect(end.inFlightPours).toHaveLength(0);
-  expect(Object.values(end.spills).reduce((sum, s) => sum + s.mass_g, 0)).toBeCloseTo(.1, 12);
-  expect(Object.values(end.spills)[0].temperature_c).toBe(7);
-  expect(readWorkbenchInventory(end).total_g).toBeCloseTo(before, 12);
+  const exchange = end.surfaceWaterExchange!, puddle = Object.values(end.spills)[0];
+  expect(puddle.mass_g + exchange.released_g - exchange.collected_g).toBeCloseTo(.1, 12);
+  expect(puddle.mass_g * cp * puddle.temperature_c + exchange.releasedEnergy_J - exchange.receivedEnergy_J).toBeCloseTo(.1 * cp * 7, 10);
+  expect(readWorkbenchInventory(end).total_g + exchange.released_g - exchange.collected_g).toBeCloseTo(before, 12);
   expect(end.vessels[v.id].outerWallCoatingMass_g).toBe(0);
 });
 

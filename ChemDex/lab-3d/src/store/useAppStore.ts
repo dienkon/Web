@@ -114,6 +114,7 @@ import { LAB_PHYSICS } from '../engine/interactionEngine';
 import { mergeWorkbenchSpill, mergeWorkbenchSpillBatch, mergeWorkbenchSpillDeliveries, overflowLandingPosition, normalizeSpillFootprints } from '../engine/spillInventory';
 import { createWallDrainageParcels, retargetWallDrop } from '../engine/wallDrainage';
 import { attachSurfaceDrop, advanceSurfaceDrop, detachSurfaceDrop, coalesceSurfaceDrops } from '../engine/surfaceDropTransport';
+import { exchangeSurfaceDropWater, emptySurfaceWaterExchange, addSurfaceWaterExchange, type SurfaceWaterExchange } from '../engine/surfaceDropExchange';
 import { collectSpillPatch } from '../engine/spillCleanup';
 import { routeWaterVaporToWall, finalizeWaterVaporOutflow, waterVaporReleasedHistoryG } from '../engine/waterVaporRouting';
 import { advanceHeatActivatedProgress } from '../engine/heatActivatedProgress';
@@ -200,7 +201,7 @@ function prepareStudioSpecimen(get: () => AppState, set: (patch: Partial<AppStat
       dissolvingSubstances = { ...live.dissolvingSubstances };
     delete activeKinetics[id]; delete pendingReactions[id]; delete dissolvingSubstances[id];
     const vessels = { ...live.vessels, [id]: vessel };
-    const materials = { inFlightPours: live.inFlightPours, spills: live.spills, wasteMass_g: live.wasteMass_g, wasteContents: live.wasteContents, workbenchEscapedGas_g: live.workbenchEscapedGas_g,
+    const materials = { inFlightPours: live.inFlightPours, spills: live.spills, wasteMass_g: live.wasteMass_g, wasteContents: live.wasteContents, workbenchEscapedGas_g: live.workbenchEscapedGas_g, surfaceWaterExchange: live.surfaceWaterExchange,
       pipetteSample: live.pipetteSample, toolContamination: live.toolContamination,
       burette: live.burette, titrationHistory: live.titrationHistory, physics: capturePhysicalLab() };
     persistHistorySnapshot('ADD_VESSEL', vessels, live.burners, 'Prepared virtual specimen', 'Chuẩn bị mẫu Studio', materials);
@@ -494,6 +495,7 @@ export interface AppState {
   wasteMass_g: number;
   wasteContents: VesselState['contents'];
   workbenchEscapedGas_g: Record<string, number>;
+  surfaceWaterExchange?: SurfaceWaterExchange;
   addSpill: (pos: [number, number, number], volume_ml: number, substances: string[], color: string, sourceName?: string, actualMass_g?: number, contents?: VesselState['contents'], vesselId?: string, release?: OverflowRelease) => void;
   cleanSpills: () => void;
   cleanGlassDebris: (sourceVesselId?: string) => number;
@@ -708,7 +710,7 @@ export const useAppStore = create<AppState>((set, get) => {
   let lastSpillCheckpoint = -Infinity;
   const materials = (): LabMaterialSnapshot => {
     const s = get();
-    return { inFlightPours: s.inFlightPours, spills: s.spills, wasteMass_g: s.wasteMass_g, wasteContents: s.wasteContents, workbenchEscapedGas_g: s.workbenchEscapedGas_g,
+    return { inFlightPours: s.inFlightPours, spills: s.spills, wasteMass_g: s.wasteMass_g, wasteContents: s.wasteContents, workbenchEscapedGas_g: s.workbenchEscapedGas_g, surfaceWaterExchange: s.surfaceWaterExchange,
       pipetteSample: s.pipetteSample, toolContamination: s.toolContamination,
       burette: s.burette, titrationHistory: s.titrationHistory,
       glassDebris: shardManager.snapshot(), physics: capturePhysicalLab() };
@@ -2674,6 +2676,7 @@ export const useAppStore = create<AppState>((set, get) => {
     wasteMass_g: persisted?.materials?.wasteMass_g ?? 0,
     wasteContents: persisted?.materials?.wasteContents ?? [],
     workbenchEscapedGas_g: persisted?.materials?.workbenchEscapedGas_g ?? {},
+    surfaceWaterExchange: persisted?.materials?.surfaceWaterExchange ?? emptySurfaceWaterExchange(),
     pipetteSample: persisted?.materials?.pipetteSample ?? null,
     setPipetteSample: sample => {
       if (useInstrumentStore.getState().hasPipettePresentation(get().pourEpoch)) {
@@ -4123,6 +4126,7 @@ export const useAppStore = create<AppState>((set, get) => {
       const state = get();
       if (state.isSimulationPaused || !Number.isFinite(dt) || dt <= 0 || !state.inFlightPours.length) return [];
       const arrivals: PourArrival[] = [], remaining: PourParcel[] = [];
+      let surfaceWaterExchange = state.surfaceWaterExchange ?? emptySurfaceWaterExchange();
       const overflowEvents: VfxEventMap['vessel:overflow'][] = [];
       const groundEvents: VfxEventMap['spill:impact'][] = [];
       const dropDeposits: Parameters<typeof mergeWorkbenchSpillDeliveries>[1][number][] = [];
@@ -4218,7 +4222,10 @@ export const useAppStore = create<AppState>((set, get) => {
       for (const original of ordered) {
         let target = original.targetId ? vessels[original.targetId] : null;
         if (original.stage === 'surface' && original.surfaceDrop) {
-          remaining.push(advanceSurfaceDrop(original, dt, target));
+          const exchange = exchangeSurfaceDropWater(original, dt, target);
+          if (exchange.receipt.collected_g > 0 || exchange.receipt.released_g > 0)
+            surfaceWaterExchange = addSurfaceWaterExchange(surfaceWaterExchange, exchange.receipt);
+          remaining.push(advanceSurfaceDrop(exchange.parcel, dt, target));
           continue;
         }
         if (original.stage === 'overflow' || original.overflowOrigin) {
@@ -4304,7 +4311,7 @@ export const useAppStore = create<AppState>((set, get) => {
       }
       spills = mergeWorkbenchSpillDeliveries(spills, dropDeposits);
       // Air, wall, pool, products and overflow are one material transaction.
-      set({ vessels: changedVessels ? vessels : state.vessels, inFlightPours: joined, spills,
+      set({ vessels: changedVessels ? vessels : state.vessels, inFlightPours: joined, spills, surfaceWaterExchange,
         activeKinetics: changedVessels ? activeKinetics : state.activeKinetics,
         pendingReactions: changedVessels ? pendingReactions : state.pendingReactions,
         dissolvingSubstances: changedVessels ? dissolvingSubstances : state.dissolvingSubstances, lastMixResult });
@@ -4582,6 +4589,7 @@ export const useAppStore = create<AppState>((set, get) => {
           spills: normalizeSpillFootprints(prev.snapshot.materials?.spills ?? {}), wasteMass_g: prev.snapshot.materials?.wasteMass_g ?? 0,
           wasteContents: prev.snapshot.materials?.wasteContents ?? [],
           workbenchEscapedGas_g: prev.snapshot.materials?.workbenchEscapedGas_g ?? {},
+          surfaceWaterExchange: prev.snapshot.materials?.surfaceWaterExchange ?? emptySurfaceWaterExchange(),
           pourEpoch: get().pourEpoch + 1, isPouring: false,
           activeKinetics: {}, pendingReactions: {}, dissolvingSubstances: {},
           canUndo: checkCanUndo(),
@@ -4615,6 +4623,7 @@ export const useAppStore = create<AppState>((set, get) => {
           spills: normalizeSpillFootprints(next.snapshot.materials?.spills ?? {}), wasteMass_g: next.snapshot.materials?.wasteMass_g ?? 0,
           wasteContents: next.snapshot.materials?.wasteContents ?? [],
           workbenchEscapedGas_g: next.snapshot.materials?.workbenchEscapedGas_g ?? {},
+          surfaceWaterExchange: next.snapshot.materials?.surfaceWaterExchange ?? emptySurfaceWaterExchange(),
           pourEpoch: get().pourEpoch + 1, isPouring: false,
           activeKinetics: {}, pendingReactions: {}, dissolvingSubstances: {},
           canUndo: checkCanUndo(),
@@ -5127,6 +5136,7 @@ export const useAppStore = create<AppState>((set, get) => {
         wasteMass_g: 0,
         wasteContents: [],
         workbenchEscapedGas_g: {},
+        surfaceWaterExchange: emptySurfaceWaterExchange(),
         selectedVesselId: null,
         hoveredVesselId: null,
         draggingVesselId: null,

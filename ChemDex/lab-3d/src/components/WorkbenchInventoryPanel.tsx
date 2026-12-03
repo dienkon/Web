@@ -22,6 +22,7 @@ export default function WorkbenchInventoryPanel() {
   const state = useAppStore(useShallow(state => ({
     vessels: state.vessels, inFlightPours: state.inFlightPours, spills: state.spills,
     wasteMass_g: state.wasteMass_g, workbenchEscapedGas_g: state.workbenchEscapedGas_g,
+    surfaceWaterExchange: state.surfaceWaterExchange,
     pipetteSample: state.pipetteSample, burette: state.burette, spatulaState: state.spatulaState,
     dosePending: !!state.pouringChemical || state.stockDosePending || state.isMixing,
     epoch: state.pourEpoch, language: state.language,
@@ -84,6 +85,11 @@ export default function WorkbenchInventoryPanel() {
           <th scope="row" className="py-2 pr-1">{t('On-bench subtotal', 'Tổng ghi nhận trên bàn')}</th>
           <td className="text-right font-mono">{grams.format(inventory.total_g)}</td>
           {canCompare && <td className="pl-2 text-right font-mono">{difference.format(inventory.total_g - baseline.total_g)}</td>}
+        </tr>
+        <tr className="text-slate-700">
+          <th scope="row" className="py-2 pr-1 font-normal">{t('Water collected from room by surface drops', 'Giọt bám thu nước từ không khí')}</th>
+          <td className="text-right font-mono">{grams.format(inventory.surfaceWaterCollected_g)}</td>
+          {canCompare && <td className="pl-2 text-right font-mono">{difference.format(inventory.surfaceWaterCollected_g - baseline.surfaceWaterCollected_g)}</td>}
         </tr>
         <tr className="text-slate-700">
           <th scope="row" className="py-2 pr-1 font-normal">{t('Recorded exhaust', 'Khí và hơi đã thoát')}</th>

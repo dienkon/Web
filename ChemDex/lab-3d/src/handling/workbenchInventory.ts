@@ -8,7 +8,7 @@ import { buretteAliquot } from './buretteAliquot';
 import { isLessonVessel } from './instrumentCatalog';
 
 type InventoryInput = Pick<AppState, 'vessels' | 'inFlightPours' | 'spills' | 'wasteMass_g'
-  | 'workbenchEscapedGas_g' | 'pipetteSample' | 'burette' | 'spatulaState'>;
+  | 'workbenchEscapedGas_g' | 'surfaceWaterExchange' | 'pipetteSample' | 'burette' | 'spatulaState'>;
 
 const positiveMass = (value: number | undefined) => value !== undefined && Number.isFinite(value) && value > 0 ? value : 0;
 
@@ -43,7 +43,9 @@ export function readWorkbenchInventory(state: InventoryInput) {
     contents,
     masses,
     total_g: Object.values(masses).reduce((sum, mass) => sum + mass, 0),
+    surfaceWaterCollected_g: positiveMass(state.surfaceWaterExchange?.collected_g),
     escaped_g: contents.reduce((sum, vessel) => sum + vessel.escaped_g, 0)
+      + positiveMass(state.surfaceWaterExchange?.released_g)
       + Object.values(state.workbenchEscapedGas_g).reduce((sum, mass) => sum + positiveMass(mass), 0),
     buretteMassUnavailable: burette.currentVolume_ml > 0 && buretteSample === null,
   };
@@ -58,6 +60,7 @@ export function workbenchInventoryCSV(inventory: WorkbenchInventory, baseline?: 
     return [key, recorded, change];
   });
   rows.push(['on_bench_subtotal', inventory.total_g, baseline ? inventory.total_g - baseline.total_g : null],
+    ['surface_water_from_room', inventory.surfaceWaterCollected_g, baseline ? inventory.surfaceWaterCollected_g - baseline.surfaceWaterCollected_g : null],
     ['recorded_exhaust', inventory.escaped_g, baseline ? inventory.escaped_g - baseline.escaped_g : null]);
   return '\uFEFF' + ['location,recorded_g,change_from_baseline_g',
     ...rows.map(row => row.map(csvCell).join(','))].join('\r\n') + '\r\n';

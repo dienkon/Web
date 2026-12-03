@@ -31,6 +31,7 @@ export const storeBridge = {
     if (store.pourEpoch !== epoch) return;
     const materials = { inFlightPours: store.inFlightPours, spills: store.spills,
       wasteMass_g: store.wasteMass_g, wasteContents: store.wasteContents,
+      surfaceWaterExchange: store.surfaceWaterExchange,
       pipetteSample: store.pipetteSample, toolContamination: store.toolContamination, workbenchEscapedGas_g: store.workbenchEscapedGas_g,
       burette: store.burette, titrationHistory: store.titrationHistory,
       glassDebris: shardManager.snapshot() };

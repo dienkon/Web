@@ -23,6 +23,8 @@ export interface SurfaceDropState {
   z?: number;
   support: Support;
   motionLimit?: string;
+  waterExchangeModel?: 'adiabatic-cap/pressure-driven';
+  waterExchangeLimit?: string;
 }
 const snapshot = (v: Support): Support => structuredClone({ id: v.id, name: v.name, type: v.type, capacity_ml: v.capacity_ml,
   position: v.position, rotationY: v.rotationY, rotationZ: v.rotationZ, physicalMotion: v.physicalMotion, bodyRevision: v.bodyRevision });
