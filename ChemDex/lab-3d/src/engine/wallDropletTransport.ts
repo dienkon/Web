@@ -8,6 +8,7 @@ import { waterPressureDrivenFluxG_M2_S } from '../science/waterSurface';
 import { advanceWallDrop } from '../science/wallDropAdvection';
 import { advanceWallDropSurface, wallDropSurfaceMotion } from '../science/wallDropSurfaceAdvection';
 import type { LiquidUp } from '../science/vesselLiquidBoundary';
+import type { WallLiquidRegion } from '../science/wallLiquidRegion';
 
 export interface WallBead {
   mass_g: number;
@@ -41,6 +42,9 @@ export function transportWallBeads(options: {
   evaporationFlux_g_m2_s?: number;
   evaporationBoundary?: WallEvaporationBoundary;
   condensationBoundary?: WallCondensationBoundary;
+  /** Dry-glass sites follow the posed liquid boundary. Existing water is
+   * never relocated when the exposed region changes. */
+  nucleationRegion?: Pick<WallLiquidRegion, 'contains' | 'sample'>;
   /** Overrides the axisymmetric lower edge for an inner liquid contact. */
   liquidContact?: (bead: WallBead, contactRadius_local: number) => boolean;
   /** A reduced motion closure must hold its beads outside its supported pose. */
@@ -66,9 +70,16 @@ export function transportWallBeads(options: {
   if (!(options.initialMass_g > 0) && !(options.deposited_g > 0) && !options.condensationBoundary) {
     return { ...diagnostics, beads: [] as WallBead[], retained_g: 0, drained_g: 0, evaporated_g: 0 };
   }
-  const seed = (i: number): WallBead => ({ mass_g: 0,
-    y: bottom + (0.05 + 0.9 * hash(i + 113)) * Math.max(0, top - bottom),
-    theta: hash(i + 51) * Math.PI * 2, sliding: false });
+  const sites = new Map<number, { y: number; theta: number }>();
+  const seed = (i: number): WallBead => {
+    let site = sites.get(i);
+    if (!site) {
+      site = options.nucleationRegion?.sample(.05 + .9 * hash(i + 113), hash(i + 51))
+        ?? { y: bottom + (.05 + .9 * hash(i + 113)) * Math.max(0, top - bottom), theta: hash(i + 51) * Math.PI * 2 };
+      sites.set(i, site);
+    }
+    return { mass_g: 0, ...site, sliding: false };
+  };
   const beads = Array.from({ length: COUNT }, (_, i) => {
     const previous = options.previous?.[i];
     return previous && [previous.mass_g, previous.y, previous.theta].every(Number.isFinite) && previous.mass_g >= 0
@@ -129,10 +140,10 @@ export function transportWallBeads(options: {
     }
   };
   const steps = Math.max(1, Math.ceil(options.dt * 120)), dt = options.dt / steps;
-  const deposit = (mass: number) => {
+  const deposit = (mass: number, eligibleWeights: number[], totalWeight: number) => {
     for (let i = 0; i < COUNT; i++) {
       if (!(beads[i].mass_g > 0) && mass > 0) Object.assign(beads[i], seed(i));
-      beads[i].mass_g += mass * weights[i] / weightSum;
+      beads[i].mass_g += mass * eligibleWeights[i] / totalWeight;
     }
   };
   for (let step = 0; step < steps; step++) {
@@ -151,18 +162,26 @@ export function transportWallBeads(options: {
       const validBoundary = validCondensationBoundary(cb);
       if (validBoundary && remaining > 0) {
         let footprint = 0;
-        for (const b of beads) if (b.mass_g > 0 && b.y >= bottom && b.y <= top) {
+        for (const b of beads) if (b.mass_g > 0 && (options.nucleationRegion
+          ? options.nucleationRegion.contains(b.y, b.theta) : b.y >= bottom && b.y <= top)) {
           footprint += Math.PI * wallDropCap(b.mass_g).contactRadius_m ** 2;
         }
+        const eligibleWeights = options.nucleationRegion ? beads.map((b, i) => {
+          const site = b.mass_g > 0 ? b : seed(i);
+          return options.nucleationRegion!.contains(site.y, site.theta) && (!inner || !touchesBottom(site)) ? weights[i] : 0;
+        }) : weights;
+        const totalWeight = options.nucleationRegion ? eligibleWeights.reduce((sum, w) => sum + w, 0) : weightSum;
         const dryArea = Math.max(0, cb.regionArea_m2 - footprint);
         const dryFlux = Math.max(0, -waterPressureDrivenFluxG_M2_S(cb.dryWallTemperature_c,
           cb.gasTemperature_c, cb.waterPressure_Pa, cb.airSpeed_m_s));
-        const dryMass = cb.vaporSpecificEnthalpy_J_g > cp * cb.dryWallTemperature_c
+        if (totalWeight === 0 && dryArea > 0 && dryFlux > 0)
+          diagnostics.condensationThermalLimit = 'dry-glass-sites-unavailable';
+        const dryMass = totalWeight > 0 && cb.vaporSpecificEnthalpy_J_g > cp * cb.dryWallTemperature_c
           ? Math.min(remaining, dryFlux * dryArea * dt) : 0;
         if (dryMass > 0) {
           const beforeMass = beads.reduce((sum, b) => sum + b.mass_g, 0);
           filmTemperature += dryMass * (cb.dryWallTemperature_c - filmTemperature) / (beforeMass + dryMass);
-          deposit(dryMass); diagnostics.condensed_g += dryMass; diagnostics.dryCondensed_g += dryMass;
+          deposit(dryMass, eligibleWeights, totalWeight); diagnostics.condensed_g += dryMass; diagnostics.dryCondensed_g += dryMass;
           diagnostics.condensationReceivedEnergy_J += dryMass * cb.vaporSpecificEnthalpy_J_g;
           diagnostics.condensationBoundaryHeat_J += dryMass * (cb.vaporSpecificEnthalpy_J_g - cp * cb.dryWallTemperature_c);
         }

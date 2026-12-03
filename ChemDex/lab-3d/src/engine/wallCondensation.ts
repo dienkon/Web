@@ -14,6 +14,7 @@ import { WATER_CP_J_G_K } from './waterProperties';
 import { identifySpecies, sameMolecularFormula } from '../science/speciesIdentity';
 import { vesselLiquidLevel, vesselLiquidUp, wallLiquidContact } from '../science/vesselLiquidBoundary';
 import { vesselVortexSurface } from '../science/vesselLiquidMotion';
+import { wallLiquidRegion } from '../science/wallLiquidRegion';
 
 export interface WallCondensationState {
   motionModel?: 'quasi-steady-cap/iapws2008-saturation-reference';
@@ -116,8 +117,9 @@ export function stepWallCondensation(vessel: VesselState, dt: number, vapor_g: n
   if (!up || level <= -1e9 && !upright) liquidContact = () => false;
   else if (level > -1e9 && (!upright || vortex || Math.abs(level - liquidY) > 1e-8))
     liquidContact = wallLiquidContact(interior.points, up, level, vortex);
-  const headArea = contourWallArea(interior.points, liquidY, interior.topY) * METERS_PER_SCENE_UNIT ** 2;
-  const wetArea = contourWallArea(outerPoints, interior.floorY, liquidY) * METERS_PER_SCENE_UNIT ** 2;
+  const posedBoundary = !upright || !!vortex || Math.abs(level - liquidY) > 1e-8;
+  // Keep the exact upright path. A tilted/displaced/vortex pool exposes a
+  // different patch of glass; neither its area nor new sites follow mean y.
   const innerLatent = waterLatentHeatJ_G(innerWall_c);
   // With no incoming stream, the open headspace exchanges with room humidity;
   // zero emitted vapor is not evidence of perfectly dry air. Explicit stream
@@ -134,8 +136,16 @@ export function stepWallCondensation(vessel: VesselState, dt: number, vapor_g: n
   const innerH = source.vaporSpecificEnthalpy_J_g ?? WATER_CP_J_G_K * referenceT + waterLatentHeatJ_G(referenceT)
     + 1.86 * (vessel.temperature_c - referenceT);
   const ambientH = WATER_CP_J_G_K * env.temperature_c + waterLatentHeatJ_G(env.temperature_c);
+  const innerRegion = posedBoundary && !vessel.isSealed && vapor_g > 0 && innerGasPressure > waterSaturationPressurePa(dryInner_c)
+    ? wallLiquidRegion(interior.points, up ?? [0, 0, 0], level, 'above', vortex) : undefined;
+  const outerRegion = posedBoundary && dryOuter_c >= 0 && waterMassFluxG_M2_S(dryOuter_c, env.temperature_c,
+    env.relativeHumidity ?? .5, env.airSpeed_m_s) < 0
+    ? wallLiquidRegion(outerPoints, up ?? [0, 0, 0], level, 'below', vortex) : undefined;
+  const headArea = (innerRegion?.area ?? contourWallArea(interior.points, liquidY, interior.topY)) * METERS_PER_SCENE_UNIT ** 2;
+  const wetArea = (outerRegion?.area ?? contourWallArea(outerPoints, interior.floorY, liquidY)) * METERS_PER_SCENE_UNIT ** 2;
   const outerTransport = transportWallBeads({ previous: wall.outerBeads, initialMass_g: wall.outer_g,
-    motionLimit, gravityUp, wallBounds: { lowerY: outerPoints[0][1], upperY: outerPoints.at(-1)![1] },
+    motionLimit, gravityUp, nucleationRegion: outerRegion,
+    wallBounds: { lowerY: outerPoints[0][1], upperY: outerPoints.at(-1)![1] },
     metersPerLocalUnit: METERS_PER_SCENE_UNIT,
     deposited_g: 0, evaporated_g: 0, evaporationFlux_g_m2_s: 0, dt, points: outerPoints,
     condensationBoundary: { gasTemperature_c: env.temperature_c,
@@ -177,7 +187,8 @@ export function stepWallCondensation(vessel: VesselState, dt: number, vapor_g: n
     admissionCache.set(key, accepted); return accepted;
   };
   const innerTransport = transportWallBeads({ previous: wall.innerBeads, initialMass_g: wall.inner_g,
-    motionLimit, liquidContact, gravityUp, wallBounds: { lowerY: interior.floorY, upperY: interior.topY },
+    motionLimit, liquidContact, gravityUp, nucleationRegion: innerRegion,
+    wallBounds: { lowerY: interior.floorY, upperY: interior.topY },
     floorReceivesLiquid: !!gravityUp && gravityUp[1] > 0,
     metersPerLocalUnit: METERS_PER_SCENE_UNIT,
     deposited_g: 0, evaporated_g: 0, evaporationFlux_g_m2_s: 0, dt, points: interior.points,
