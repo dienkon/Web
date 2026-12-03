@@ -13,6 +13,7 @@ import { WallFilmGeometry } from './wallFilmGeometry';
 import { calculateSpillRadius } from '../../science/overflowPhysics';
 import { labSound } from '../../utils/audio';
 import { ExteriorFilmGeometry } from './ExteriorFilmGeometry';
+import { SurfaceDropGeometry } from './SurfaceDropGeometry';
 
 const RIPPLE_COUNT = 8;
 
@@ -20,9 +21,11 @@ export const PourTransitRenderer = React.memo(function PourTransitRenderer() {
   const geometry = useMemo(() => new TransitStreamGeometry(), []);
   const wallGeometry = useMemo(() => new WallFilmGeometry(), []);
   const exteriorGeometry = useMemo(() => new ExteriorFilmGeometry(), []);
+  const surfaceGeometry = useMemo(() => new SurfaceDropGeometry(), []);
   const stream = useRef<THREE.Mesh>(null);
   const wall = useRef<THREE.Mesh>(null);
   const exterior = useRef<THREE.Mesh>(null);
+  const surface = useRef<THREE.Mesh>(null);
   const rings = useRef<(THREE.Mesh | null)[]>([]);
   const impacts = useRef<{ point: [number, number, number]; color: string; time: number; radius: number }[]>([]);
   const sounding = useRef(false);
@@ -59,8 +62,8 @@ export const PourTransitRenderer = React.memo(function PourTransitRenderer() {
       if (event.transported && Number.isFinite(event.volume_ml) && event.volume_ml! > 0 && !useAppStore.getState().isSimulationPaused)
         labSound.playOverflow(event.volume_ml!);
     });
-    return () => { unsubscribe(); ground(); overflow(); geometry.dispose(); wallGeometry.dispose(); exteriorGeometry.dispose(); if (sounding.current) pourAudio.stopPourStream(); };
-  }, [geometry, wallGeometry, exteriorGeometry]);
+    return () => { unsubscribe(); ground(); overflow(); geometry.dispose(); wallGeometry.dispose(); exteriorGeometry.dispose(); surfaceGeometry.dispose(); if (sounding.current) pourAudio.stopPourStream(); };
+  }, [geometry, wallGeometry, exteriorGeometry, surfaceGeometry]);
 
   useFrame(() => {
     const state = useAppStore.getState();
@@ -72,11 +75,13 @@ export const PourTransitRenderer = React.memo(function PourTransitRenderer() {
     if (rendered.current.parcels !== state.inFlightPours || rendered.current.vessels !== state.vessels) {
       wallGeometry.update(state.inFlightPours, state.vessels);
       exteriorGeometry.update(state.inFlightPours, state.vessels);
+      surfaceGeometry.update(state.inFlightPours, state.vessels);
     }
     rendered.current.parcels = state.inFlightPours; rendered.current.vessels = state.vessels;
     if (stream.current) stream.current.visible = geometry.drawRange.count > 0 && state.inFlightPours.length > 0;
     if (wall.current) wall.current.visible = wallGeometry.drawRange.count > 0 && state.inFlightPours.length > 0;
     if (exterior.current) exterior.current.visible = exteriorGeometry.drawRange.count > 0 && state.inFlightPours.length > 0;
+    if (surface.current) surface.current.visible = surfaceGeometry.drawRange.count > 0;
     const now = PourController.getSimulationTime();
     const audible = state.soundEnabled && !state.isSimulationPaused && now - lastImpact.current < 0.12;
     if (audible) { pourAudio.startPourStream(320); sounding.current = true; }
@@ -99,6 +104,10 @@ export const PourTransitRenderer = React.memo(function PourTransitRenderer() {
   });
 
   return <group name="finite_pour_transport">
+    <mesh name="finite_surface_drops" ref={surface} geometry={surfaceGeometry} visible={false} frustumCulled={false} renderOrder={7}>
+      <meshPhysicalMaterial color="#ffffff" vertexColors roughness={.06} clearcoat={1}
+        transmission={.65} ior={1.333} transparent opacity={.9} depthWrite={false} side={THREE.DoubleSide} />
+    </mesh>
     <mesh name="finite_air_stream" ref={stream} geometry={geometry} visible={false} frustumCulled={false} renderOrder={6}>
       <meshPhysicalMaterial color="#ffffff" vertexColors roughness={0.06} clearcoat={1}
         transmission={0.45} ior={1.333} transparent opacity={0.9} depthWrite={false} side={THREE.DoubleSide} />

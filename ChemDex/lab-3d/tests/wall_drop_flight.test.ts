@@ -153,7 +153,9 @@ it('keeps oversized rim contact out of the receiver inventory while closing the 
     inFlightPours: [parcel], activeKinetics: {}, pendingReactions: {}, dissolvingSubstances: {}, isSimulationPaused: false });
   const before = readWorkbenchInventory(useAppStore.getState()).total_g;
   const arrivals = useAppStore.getState().advancePourTransport(parcel.trajectory.timeOfFlight + .001);
-  expect(arrivals[0].accepted_ml).toBe(0);
+  expect(arrivals).toEqual([]);
+  expect(useAppStore.getState().inFlightPours[0].stage).toBe('surface');
+  expect(Object.values(useAppStore.getState().spills)).toHaveLength(0);
   expect(useAppStore.getState().vessels.receiver.mass_g).toBe(target.mass_g);
   expect(readWorkbenchInventory(useAppStore.getState()).total_g).toBeCloseTo(before, 12);
 });

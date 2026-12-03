@@ -11,6 +11,9 @@ import { vesselBodyTransform, vesselWorldToLocal } from '../science/vesselScale'
 
 /** A finite release interval, in air or on glass. sample is all undelivered matter. */
 export interface PourParcel {
+  surfaceDrop?: import('./surfaceDropTransport').SurfaceDropState;
+  /** A cap released by removal of its lid can enter its own open receiver. */
+  allowSourceReentry?: boolean;
   /** A detached finite drop arrives atomically, rather than as a release interval. */
   pointDrop?: boolean;
   /** Frozen support plane for a drop that can miss the table edge. */
@@ -20,7 +23,7 @@ export interface PourParcel {
   agclSourceAttempt?: string;
   /** Axisymmetric exit sheet. Coordinates remain in world space after detachment. */
   circularSheet?: { center: [number, number]; radius: number; radialVelocity_scene_s?: number };
-  stage?: 'air' | 'wall' | 'overflow';
+  stage?: 'air' | 'wall' | 'overflow' | 'surface';
   /** Exterior material is already counted as released overflow by its source
    * receipt; depositing it later must not count the session spill twice. */
   overflowOrigin?: boolean;

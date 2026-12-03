@@ -69,7 +69,7 @@ export function retargetWallDrop(parcel: PourParcel, vessels: Record<string, Ves
   const ground = traceFiniteDrop(exitPos, exitVel, radius);
   let trajectory = ground, target: VesselState | undefined;
   for (const vessel of Object.values(vessels)) {
-    if (vessel.id === parcel.sourceId || vessel.id.startsWith('lesson_vessel_') || !canReceivePour({ ...vessel, isSealed: false })
+    if (vessel.id === parcel.sourceId && !parcel.allowSourceReentry || vessel.id.startsWith('lesson_vessel_') || !canReceivePour({ ...vessel, isSealed: false })
       || (vesselLiquidUp(vessel)?.[1] ?? -1) < 1 - 1e-8) continue;
     const body = vesselDropTarget(vessel); if (!body) continue;
     const mouthY = vessel.position[1] + Math.max(body.inner.at(-1)![1], body.outerRim[1]);

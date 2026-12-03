@@ -113,6 +113,7 @@ import { capturePhysicalLab, restorePhysicalLab } from '../physical/usePhysicsSt
 import { LAB_PHYSICS } from '../engine/interactionEngine';
 import { mergeWorkbenchSpill, mergeWorkbenchSpillBatch, mergeWorkbenchSpillDeliveries, overflowLandingPosition, normalizeSpillFootprints } from '../engine/spillInventory';
 import { createWallDrainageParcels, retargetWallDrop } from '../engine/wallDrainage';
+import { attachSurfaceDrop, advanceSurfaceDrop, detachSurfaceDrop, coalesceSurfaceDrops } from '../engine/surfaceDropTransport';
 import { collectSpillPatch } from '../engine/spillCleanup';
 import { routeWaterVaporToWall, finalizeWaterVaporOutflow, waterVaporReleasedHistoryG } from '../engine/waterVaporRouting';
 import { advanceHeatActivatedProgress } from '../engine/heatActivatedProgress';
@@ -3082,10 +3083,12 @@ export const useAppStore = create<AppState>((set, get) => {
         const activeKinetics = { ...s.activeKinetics }, pendingReactions = { ...s.pendingReactions },
           dissolvingSubstances = { ...s.dissolvingSubstances };
         delete activeKinetics[id]; delete pendingReactions[id]; delete dissolvingSubstances[id];
-        pushHistorySnapshot('REMOVE_VESSEL', updated, s.burners, `Removed vessel`, `Xóa bình nghiệm`);
-        debounceSaveLocalState(updated, s.burners);
+        const inFlightPours = s.inFlightPours.map(p => p.stage === 'surface' && p.targetId === id ? detachSurfaceDrop(p, s.vessels[id]) : p);
+        persistHistorySnapshot('REMOVE_VESSEL', updated, s.burners, `Removed vessel`, `Xóa bình nghiệm`, { ...materials(), inFlightPours });
+        persistLabState(updated, s.burners, { ...materials(), inFlightPours });
         return {
           vessels: updated,
+          inFlightPours,
           vesselIds: Object.keys(updated),
           selectedVesselId: s.selectedVesselId === id ? null : s.selectedVesselId,
           stirringVesselId: s.stirringVesselId === id ? null : s.stirringVesselId,
@@ -3149,9 +3152,12 @@ export const useAppStore = create<AppState>((set, get) => {
       let committed = false;
       set(s => {
         if (s.vessels[id] !== v || v.isShattered) return s;
+        const attachedCaps = s.inFlightPours.filter(p => p.stage === 'surface' && p.targetId === id);
         const updatedVessel: VesselState = {
           ...v,
           isShattered: true,
+          outerWallCoatingMass_g: Math.max(0, (v.outerWallCoatingMass_g ?? 0) - attachedCaps.reduce((sum, p) => sum + p.sample.mass_g, 0)),
+          outerWallCoating_ml: Math.max(0, (v.outerWallCoating_ml ?? 0) - attachedCaps.reduce((sum, p) => sum + p.sample.volume_ml, 0)),
           isExplosion: false,
           hydrogenCombustion: undefined,
           effectSampleRevision: (v.effectSampleRevision ?? 0) + 1,
@@ -3199,6 +3205,7 @@ export const useAppStore = create<AppState>((set, get) => {
         return { 
           vessels: updated,
           spills,
+          inFlightPours: s.inFlightPours.map(p => p.stage === 'surface' && p.targetId === id ? detachSurfaceDrop(p, v) : p),
           activeKinetics: updatedKinetics,
           pendingReactions: updatedPending,
           dissolvingSubstances: updatedDissolving
@@ -3321,7 +3328,7 @@ export const useAppStore = create<AppState>((set, get) => {
       if (state.isPouring || state.isMixing || movingStockReceiver(state, id) || state.pouringChemical?.targetId === id
         || [...resolvingStockReceivers.values()].includes(id)
         || state.instrumentRinse?.bottleId === id
-        || state.inFlightPours.some(parcel => parcel.sourceId === id || parcel.targetId === id)
+        || state.inFlightPours.some(parcel => parcel.stage !== 'surface' && (parcel.sourceId === id || parcel.targetId === id))
         || (state.burette.isDispensing && findBuretteReceiver(state.vessels,
           state.burette.position)?.id === id)
         || instruments.pipettePresentations.some(receipt => receipt.epoch === state.pourEpoch && receipt.targetId === id)
@@ -3329,6 +3336,8 @@ export const useAppStore = create<AppState>((set, get) => {
         return reject('Chờ dụng cụ chuyển mẫu xong rồi làm rỗng bình.');
       const collected = collectVesselContents(vessel);
       if (!collected) return reject('Không thể thu gom mẫu có kiểm kê không hợp lệ.');
+      const attachedCaps = state.inFlightPours.filter(p => p.stage === 'surface' && p.targetId === id);
+      const attachedMass_g = attachedCaps.reduce((sum, p) => sum + p.sample.mass_g, 0);
       pushHistorySnapshot('DISCARD', state.vessels, state.burners, 'Before collecting vessel contents', 'Trước khi thu gom mẫu trong bình');
       reactionSimulationEngine.stopReaction(id);
       programPlayer.stopProgram(id);
@@ -3339,8 +3348,9 @@ export const useAppStore = create<AppState>((set, get) => {
       delete activeKinetics[id]; delete pendingReactions[id]; delete dissolvingSubstances[id];
       acknowledgeStockContacts(pendingStockContacts().filter(receipt => receipt.vesselId === id).map(receipt => receipt.id));
       set({ vessels: { ...live.vessels, [id]: collected.vessel }, activeKinetics, pendingReactions, dissolvingSubstances,
-        wasteMass_g: live.wasteMass_g + collected.mass_g,
-        wasteContents: [...live.wasteContents, ...collected.contents],
+        inFlightPours: live.inFlightPours.filter(p => !(p.stage === 'surface' && p.targetId === id)),
+        wasteMass_g: live.wasteMass_g + collected.mass_g + attachedMass_g,
+        wasteContents: [...live.wasteContents, ...collected.contents, ...attachedCaps.flatMap(p => p.sample.contents.map(c => ({ ...c, location: 'bulk' as const })))],
         stirringVesselId: live.stirringVesselId === id ? null : live.stirringVesselId,
         activeLitmusVesselId: live.activeLitmusVesselId === id ? null : live.activeLitmusVesselId,
         mixError: null });
@@ -4207,6 +4217,10 @@ export const useAppStore = create<AppState>((set, get) => {
       const ordered = [...state.inFlightPours.filter(p => p.stage === 'wall'), ...state.inFlightPours.filter(p => p.stage !== 'wall')];
       for (const original of ordered) {
         let target = original.targetId ? vessels[original.targetId] : null;
+        if (original.stage === 'surface' && original.surfaceDrop) {
+          remaining.push(advanceSurfaceDrop(original, dt, target));
+          continue;
+        }
         if (original.stage === 'overflow' || original.overflowOrigin) {
           const parts = original.stage === 'overflow' ? reconcileOverflowSupport(original, target) : [original];
           for (const part of parts) {
@@ -4249,7 +4263,11 @@ export const useAppStore = create<AppState>((set, get) => {
         const { parcel, contact } = advancePourParcel(redirected, dt, target);
         if (contact) {
           let accepted_ml = 0, contacted_ml = 0, spill = contact;
-          if (target && canReceivePour(target) && parcel.trajectory.landingKind === 'inside'
+          const attached = target ? attachSurfaceDrop(parcel, contact, target) : null;
+          if (attached) {
+            remaining.push(attached);
+            continue;
+          } else if (target && canReceivePour(target) && parcel.trajectory.landingKind === 'inside'
             && parcel.trajectory.targetVesselId === target.id && parcel.trajectory.detailKind === 'wall_inner') {
             const space = availableLiquidVolume(target, contact.mass_g / contact.volume_ml);
             const fraction = Math.max(0, Math.min(1, space / contact.volume_ml));
@@ -4270,9 +4288,10 @@ export const useAppStore = create<AppState>((set, get) => {
         }
         if (parcel.arrivedFraction < 1) remaining.push(parcel);
       }
+      const joined = coalesceSurfaceDrops(remaining);
       const exteriorCoating = new Map<string, { volume: number; mass: number }>();
-      for (const parcel of remaining) if (parcel.stage === 'overflow' && parcel.targetId) {
-        const location = overflowLocationFractions(parcel), fraction = location.wall + location.queued;
+      for (const parcel of joined) if ((parcel.stage === 'overflow' || parcel.stage === 'surface') && parcel.targetId) {
+        const location = overflowLocationFractions(parcel), fraction = parcel.stage === 'surface' ? 1 : location.wall + location.queued;
         const held = exteriorCoating.get(parcel.targetId) ?? { volume: 0, mass: 0 };
         exteriorCoating.set(parcel.targetId, { volume: held.volume + parcel.sample.volume_ml * fraction,
           mass: held.mass + parcel.sample.mass_g * fraction });
@@ -4285,7 +4304,7 @@ export const useAppStore = create<AppState>((set, get) => {
       }
       spills = mergeWorkbenchSpillDeliveries(spills, dropDeposits);
       // Air, wall, pool, products and overflow are one material transaction.
-      set({ vessels: changedVessels ? vessels : state.vessels, inFlightPours: remaining, spills,
+      set({ vessels: changedVessels ? vessels : state.vessels, inFlightPours: joined, spills,
         activeKinetics: changedVessels ? activeKinetics : state.activeKinetics,
         pendingReactions: changedVessels ? pendingReactions : state.pendingReactions,
         dissolvingSubstances: changedVessels ? dissolvingSubstances : state.dissolvingSubstances, lastMixResult });
