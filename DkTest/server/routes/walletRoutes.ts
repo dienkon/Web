@@ -35,6 +35,7 @@ import {
   getAuthorizedLessonContent,
   resolveDriveDirectStreamUrl,
 } from "../services/courseService.js";
+import { getBuiltinPublicCourses } from "../services/courseSeedService.js";
 import { extractGoogleDriveFileId } from "../../src/utils/videoSourceHelper.js";
 import { aiShopStudentRouter } from "./aiShopStudentRoutes.js";
 import { minigameStudentRouter } from "./minigameStudentRoutes.js";
@@ -329,6 +330,19 @@ walletRouter.post(
 // -------------------------------------------------------------
 // COURSES ACCESS, UNLOCK & AUTHORIZED LESSON CONTENT
 // -------------------------------------------------------------
+
+// GET /api/courses/builtin-catalog (Public sanitized metadata only — ZERO videoUrl or material URLs)
+walletRouter.get("/courses/builtin-catalog", async (_req, res: Response) => {
+  try {
+    const courses = await getBuiltinPublicCourses({ triggerAutoSync: true });
+    return res.json({ success: true, courses });
+  } catch (err: any) {
+    return res.status(500).json({
+      error: "builtin_catalog_error",
+      message: err?.message || "Không tải được danh mục khóa học tích hợp.",
+    });
+  }
+});
 
 // GET /api/courses/:courseId/access
 walletRouter.get("/courses/:courseId/access", requireAuth, async (req: AuthenticatedRequest, res: Response) => {

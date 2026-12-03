@@ -28,9 +28,12 @@ import {
 import {
   getAdminCoursePurchases,
   grantOrRevokeCourseEntitlement,
+  invalidateCourseServerCache,
   MAX_COURSE_PURCHASES_PAGE_SIZE,
   probeVideoDuration,
 } from "../services/courseService.js";
+import { syncBuiltinCourseToFirestore } from "../services/courseSeedService.js";
+import { LICH_SU_HUONG_SEN_COURSE_ID } from "../data/lichSuHuongSenCourseSeed.js";
 import {
   getVouchersList,
   createVoucher,
@@ -2266,6 +2269,49 @@ adminRouter.post("/courses/probe-video", async (req: AuthenticatedRequest, res: 
     });
   } catch (err: any) {
     return res.status(400).json({ error: "probe_video_error", message: err.message || String(err) });
+  }
+});
+
+// POST /api/admin/courses/sync-builtin
+// Pushes built-in courses (e.g. Lịch sử 12 Cô Nguyễn Hương Sen) into Firestore for full Admin editing.
+adminRouter.post("/courses/sync-builtin", async (req: AuthenticatedRequest, res: Response) => {
+  try {
+    const requestedId =
+      typeof req.body?.courseId === "string" && req.body.courseId.trim()
+        ? req.body.courseId.trim()
+        : LICH_SU_HUONG_SEN_COURSE_ID;
+    const force = Boolean(req.body?.force);
+
+    const result = await syncBuiltinCourseToFirestore(requestedId, {
+      force,
+      actorUid: req.user?.uid || "admin",
+      actorName: req.user?.displayName || req.user?.email || "Admin",
+    });
+
+    if (result.synced) {
+      invalidateCourseServerCache(result.courseId);
+      await recordAuditLog(
+        req.user,
+        "sync_builtin_course",
+        result.courseId,
+        "course",
+        {
+          courseId: result.courseId,
+          lessonCount: result.lessonCount,
+          mode: result.mode,
+          force,
+          seedVersion: result.seedVersion,
+        },
+        req
+      );
+    }
+
+    return res.json({ success: true, ...result });
+  } catch (err: any) {
+    return res.status(400).json({
+      error: "sync_builtin_course_error",
+      message: err?.message || "Không thể đồng bộ khóa học mẫu lên Firebase.",
+    });
   }
 });
 

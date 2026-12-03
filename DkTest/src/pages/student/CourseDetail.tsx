@@ -32,10 +32,12 @@ import {
   X,
 } from "lucide-react";
 import {
+  BUILTIN_LICH_SU_COURSE_ID,
   buildCourseHierarchy,
   buildCourseShareUrl,
   computeCourseResourceAccess,
   computeLessonAccessState,
+  ensureBuiltinCoursesSyncedAsAdmin,
   formatDurationClock,
   getAuthorizedCourseLesson,
   getCourse,
@@ -150,7 +152,9 @@ export default function CourseDetail() {
   const [isSelectPurchaseMode, setIsSelectPurchaseMode] = useState(false);
   const [selectedBundleLessonIds, setSelectedBundleLessonIds] = useState<string[]>([]);
 
-  const { user: authUser } = useAuth();
+  const { user: authUser, userProfile } = useAuth();
+  const isAdminUser = userProfile?.role === "admin" || userProfile?.role === "super_admin";
+  const autoBuiltinSyncRef = useRef(false);
   const uid = authUser?.uid || auth.currentUser?.uid || getResolvedStudentUid();
   const playerGuideKey = useMemo(() => getCourseGuideStorageKey(uid, "course_player"), [uid]);
   const tabGuideKey = useMemo(() => getCourseGuideStorageKey(uid, "courses_tab"), [uid]);
@@ -355,6 +359,33 @@ export default function CourseDetail() {
   useEffect(() => {
     void refreshCourseAndAccess(false);
   }, [refreshCourseAndAccess]);
+
+  // Auto-push built-in History course to Firebase when an Admin opens it directly
+  useEffect(() => {
+    if (
+      !course ||
+      !isAdminUser ||
+      autoBuiltinSyncRef.current ||
+      course.id !== BUILTIN_LICH_SU_COURSE_ID ||
+      course.createdBy !== "builtin_seed"
+    ) {
+      return;
+    }
+    autoBuiltinSyncRef.current = true;
+    void ensureBuiltinCoursesSyncedAsAdmin({
+      courseId: BUILTIN_LICH_SU_COURSE_ID,
+      force: false,
+    })
+      .then((res) => {
+        if (res.synced) {
+          showSuccessToast(
+            `Đã tự động đẩy khóa Sử Cô Nguyễn Hương Sen (${res.lessonCount || 134} bài) lên Firebase!`
+          );
+          void refreshCourseAndAccess(true, true);
+        }
+      })
+      .catch(() => {});
+  }, [course, isAdminUser, refreshCourseAndAccess, showSuccessToast]);
 
   // Build 3-level hierarchy with exact watched-seconds calculation
   const effectiveCourseForHierarchy = useMemo(() => {
@@ -1454,6 +1485,70 @@ export default function CourseDetail() {
             onDetectedDuration={handleDetectedDuration}
             onWatchProgress={handleWatchProgress}
           />
+        ) : activeLesson?.materials && activeLesson.materials.length > 0 ? (
+          <div
+            className={`min-h-[280px] sm:aspect-video flex flex-col p-4 sm:p-6 overflow-y-auto ${
+              isDark
+                ? "bg-gradient-to-br from-slate-900 via-slate-900 to-indigo-950 text-white"
+                : "bg-gradient-to-br from-blue-50/70 via-white to-indigo-50/60 text-slate-900"
+            }`}
+          >
+            <div className="flex items-start justify-between gap-3 pb-3 border-b border-slate-200/20">
+              <div className="min-w-0 space-y-1">
+                <span
+                  className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-black ${
+                    isDark
+                      ? "bg-emerald-500/20 text-emerald-300 border border-emerald-400/30"
+                      : "bg-emerald-100 text-emerald-700 border border-emerald-200"
+                  }`}
+                >
+                  <FileText className="w-3.5 h-3.5" />
+                  <span>Bài học Tài liệu PDF • {activeLesson.materials.length} tệp</span>
+                </span>
+                <h3 className="text-sm sm:text-lg font-black leading-snug break-words">
+                  {activeLesson.title}
+                </h3>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 mt-4 flex-1 content-start">
+              {activeLesson.materials.map((m, idx) => (
+                <a
+                  key={m.id || idx}
+                  href={m.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  onClick={(e) => {
+                    if (m.url && isPdfDocumentUrl(m.url, m.fileName || m.label)) {
+                      e.preventDefault();
+                      openDkPdfViewer({
+                        url: m.url,
+                        title: m.label || m.fileName || activeLesson.title,
+                        fileName: m.fileName || m.label,
+                      });
+                    }
+                  }}
+                  className={`group px-3.5 py-2.5 rounded-xl border text-xs font-bold flex items-center justify-between gap-2 transition-all ${
+                    isDark
+                      ? "bg-white/10 hover:bg-white/15 border-white/15 text-white"
+                      : "bg-white hover:bg-blue-50 border-slate-200 text-slate-800 shadow-2xs"
+                  }`}
+                >
+                  <span className="flex items-center gap-2 min-w-0">
+                    <span
+                      className={`w-6 h-6 rounded-lg flex items-center justify-center text-[10px] font-black shrink-0 ${
+                        isDark ? "bg-blue-500/30 text-blue-200" : "bg-blue-100 text-blue-700"
+                      }`}
+                    >
+                      {idx + 1}
+                    </span>
+                    <span className="truncate">{m.label || m.fileName || `Tài liệu #${idx + 1}`}</span>
+                  </span>
+                  <ExternalLink className="w-3.5 h-3.5 opacity-70 group-hover:opacity-100 shrink-0" />
+                </a>
+              ))}
+            </div>
+          </div>
         ) : (
           <div
             className={`aspect-video flex flex-col items-center justify-center gap-2 ${

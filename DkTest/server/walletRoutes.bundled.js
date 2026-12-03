@@ -2953,6 +2953,2265 @@ function extractGoogleDriveFileId(rawUrl) {
   return null;
 }
 
+// server/data/lichSuHuongSenCourseSeed.ts
+var LICH_SU_HUONG_SEN_COURSE_ID = "course_lich_su_huong_sen_2k9";
+var LICH_SU_HUONG_SEN_SEED_VERSION = "2.1.4";
+var LICH_SU_HUONG_SEN_VIDEO_PRICE_VND = 49;
+var RAW_LICH_SU_GROUPS = [
+  {
+    "key": "ltnt",
+    "groupTitle": "L\xDD THUY\u1EBET N\u1EC0N T\u1EA2NG L\u1ECACH S\u1EEC 12 2K9",
+    "sourceSlug": "lich-su-su-co-nguyen-huong-sen-sangsang-2k9--ly-thuyet-nen-tang-lich-su-12-2k9",
+    "chapters": [
+      {
+        "id": "ch_ls_ltnt_1",
+        "title": "CH\u1EE6 \u0110\u1EC0 1: TH\u1EBE GI\u1EDAI TRONG V\xC0 SAU CHI\u1EBEN TRANH L\u1EA0NH",
+        "lessons": [
+          {
+            "num": 1,
+            "title": "\u0110\xC1P \xC1N S\xC1CH LTNT",
+            "topicTitle": "S\xE1ch & \u0110\xE1p \xE1n L\xFD thuy\u1EBFt n\u1EC1n t\u1EA3ng",
+            "videoId": null,
+            "durationSeconds": 0,
+            "docs": [
+              {
+                "label": "B\u1EA3n c\u1EADp nh\u1EADt trang 73",
+                "id": "11mOrtiKhwRPKrly9fyDg4K2fcvTB3XMv"
+              },
+              {
+                "label": "B\u1EA3n c\u1EADp nh\u1EADt trang 159",
+                "id": "1gJXwO5PQwhgTvg0ZNsRUZAhzQ_4VcRHj"
+              },
+              {
+                "label": "\u0110\xE1p \xE1n b\xE0i 6",
+                "id": "1WcdQuJvHyXaXlrEt6ONs3rDzzsmVlp1m"
+              },
+              {
+                "label": "\u0110\xE1p \xE1n b\xE0i 7",
+                "id": "1P-YhPyrAFmNknoK99GFMIqmPo9nEp9r9"
+              },
+              {
+                "label": "\u0110\xE1p \xE1n b\xE0i 8",
+                "id": "1OMGNeS5JCq3sK9Pb5pmMOy2sNd2YSU1y"
+              },
+              {
+                "label": "\u0110\xE1p \xE1n b\xE0i 9",
+                "id": "1c2FOlbtlcXUFc1k4xyHpRIm--X-LZAHm"
+              },
+              {
+                "label": "\u0110\xE1p \xE1n b\xE0i 10",
+                "id": "1qXZujoA71oo2dFwz0lFEr8kRVGz2hlYZ"
+              },
+              {
+                "label": "\u0110\xE1p \xE1n b\xE0i 11",
+                "id": "1YicJUQlRdI7DhMPxo_kpmkjvMr3R4tTF"
+              },
+              {
+                "label": "\u0110\xE1p \xE1n b\xE0i 12",
+                "id": "1xihDaMrGnXnKJrj4_1XGuGR5FeS_tJnX"
+              },
+              {
+                "label": "\u0110\xE1p \xE1n b\xE0i 13",
+                "id": "1TJL4ZbUaIywoLMilIREhtZkCn_yqjeov"
+              },
+              {
+                "label": "\u0110\xE1p \xE1n b\xE0i 14",
+                "id": "1yowWFEkS2tzB3x9VWt1JYNXbRo_nMSy5"
+              },
+              {
+                "label": "\u0110\xE1p \xE1n b\xE0i 15",
+                "id": "1o93onOx624njuEMU5c8ylFfUjsWtXfAt"
+              },
+              {
+                "label": "\u0110\xE1p \xE1n b\xE0i 16",
+                "id": "1iOQKnssf20j20h6gtGkt9EU-IdegTb1a"
+              },
+              {
+                "label": "\u0110\xE1p \xE1n b\xE0i 17",
+                "id": "1WsIbfxpD1aZIpsPyzGKT2Kh9i4FWeLqG"
+              }
+            ]
+          },
+          {
+            "num": 2,
+            "title": "ru\u1ED9t s\xE1ch",
+            "topicTitle": "S\xE1ch & \u0110\xE1p \xE1n L\xFD thuy\u1EBFt n\u1EC1n t\u1EA3ng",
+            "videoId": null,
+            "durationSeconds": 0,
+            "docs": [
+              {
+                "label": "Ru\u1ED9t s\xE1ch - Ph\u1EA7n 1",
+                "id": "1-VlRsyrZgcNNqsrk76in2NwUf99_AsmS"
+              },
+              {
+                "label": "Ru\u1ED9t s\xE1ch - Ph\u1EA7n 2",
+                "id": "1KR9CtY1_HmwktRZLt2XIdxTFPyUuF71J"
+              },
+              {
+                "label": "Ru\u1ED9t s\xE1ch - Ph\u1EA7n 3",
+                "id": "1HntB2-7-FIksEOv-iiKIgYj6-J69FDdp"
+              }
+            ]
+          },
+          {
+            "num": 3,
+            "title": "B\xE0i 1 Li\xEAn h\u1EE3p qu\u1ED1c",
+            "topicTitle": "B\xE0i 1: Li\xEAn h\u1EE3p qu\u1ED1c",
+            "videoId": "1QjOTMSGffs4W4TyIJABLc4Q5m-P_NL6i",
+            "durationSeconds": 2508,
+            "docs": []
+          },
+          {
+            "num": 4,
+            "title": "Ch\u1EEFa \u0111\u1EC1 luy\u1EC7n b\xE0i 1",
+            "topicTitle": "B\xE0i 1: Li\xEAn h\u1EE3p qu\u1ED1c",
+            "videoId": "1rNwdDjkhqqME8v4eSbNJFe4FA-LGHlDc",
+            "durationSeconds": 2205,
+            "docs": [
+              {
+                "label": "\u0110\xE1p \xE1n / L\u1EDDi gi\u1EA3i b\xE0i 1",
+                "id": "1NDPW0qR7smgcjQrFJANyZYUUUUjaDED8"
+              },
+              {
+                "label": "\u0110\u1EC1 1",
+                "id": "1jRgzK1mh1laP3VSez15l0pcgGtnHGWfN"
+              }
+            ]
+          },
+          {
+            "num": 5,
+            "title": "B\xE0i 2 Tr\u1EADt t\u1EF1 th\u1EBF gi\u1EDBi trong chi\u1EBFn tranh l\u1EA1nh P1",
+            "topicTitle": "B\xE0i 2: Tr\u1EADt t\u1EF1 th\u1EBF gi\u1EDBi trong Chi\u1EBFn tranh l\u1EA1nh",
+            "videoId": "1bxHxCBoycA2S_cHKN59hngbegc-LjQKx",
+            "durationSeconds": 910,
+            "docs": []
+          },
+          {
+            "num": 6,
+            "title": "B\xE0i 2 Tr\u1EADt t\u1EF1 th\u1EBF gi\u1EDBi trong chi\u1EBFn tranh l\u1EA1nh P2",
+            "topicTitle": "B\xE0i 2: Tr\u1EADt t\u1EF1 th\u1EBF gi\u1EDBi trong Chi\u1EBFn tranh l\u1EA1nh",
+            "videoId": "1NdHcXd3P-r6Hqf6K0Jj70FAmI8aaEU5s",
+            "durationSeconds": 1084,
+            "docs": []
+          },
+          {
+            "num": 7,
+            "title": "Ch\u1EEFa \u0111\u1EC1 luy\u1EC7n b\xE0i 2",
+            "topicTitle": "B\xE0i 2: Tr\u1EADt t\u1EF1 th\u1EBF gi\u1EDBi trong Chi\u1EBFn tranh l\u1EA1nh",
+            "videoId": "1em5H-iBu9pNs6K8XKg1Ex0adwJTcFRUy",
+            "durationSeconds": 2359,
+            "docs": [
+              {
+                "label": "\u0110\xE1p \xE1n / L\u1EDDi gi\u1EA3i b\xE0i 2",
+                "id": "1xLmGfOhzI2ao7Q-xE5rmBm_B0Eu3ukKm"
+              },
+              {
+                "label": "\u0110\u1EC1 2",
+                "id": "17DoZ-juHYxz-I2ALnG3yZZKsJcM9gXY9"
+              }
+            ]
+          },
+          {
+            "num": 8,
+            "title": "B\xE0i 3 Tr\u1EADt t\u1EF1 th\u1EBF gi\u1EDBi sau chi\u1EBFn tranh lanh",
+            "topicTitle": "B\xE0i 3: Tr\u1EADt t\u1EF1 th\u1EBF gi\u1EDBi sau Chi\u1EBFn tranh l\u1EA1nh",
+            "videoId": "1iUwVp3ZWp-CQn7JDShHvUDl8Hd-tJtyR",
+            "durationSeconds": 841,
+            "docs": []
+          },
+          {
+            "num": 9,
+            "title": "Ch\u1EEFa \u0111\u1EC1 luy\u1EC7n b\xE0i 3",
+            "topicTitle": "B\xE0i 3: Tr\u1EADt t\u1EF1 th\u1EBF gi\u1EDBi sau Chi\u1EBFn tranh l\u1EA1nh",
+            "videoId": "1jyPrFPbQy0jqv9G9YyYIQLni5gArXSY5",
+            "durationSeconds": 1563,
+            "docs": [
+              {
+                "label": "\u0110\xE1p \xE1n / L\u1EDDi gi\u1EA3i b\xE0i 3",
+                "id": "1pm-ZvYsJqnj24frbcrx16y309hZuxEKI"
+              },
+              {
+                "label": "\u0110\u1EC1 3",
+                "id": "1Oz8_KPQEpEawwzf0Ih8EA6Cl_l-DncRp"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "ch_ls_ltnt_2",
+        "title": "CH\u1EE6 \u0110\u1EC0 2: ASEAN: NH\u1EEENG CH\u1EB6NG \u0110\u01AF\u1EDCNG L\u1ECACH S\u1EEC",
+        "lessons": [
+          {
+            "num": 10,
+            "title": "B\xE0i 4 S\u1EF1 ra \u0111\u1EDDi v\xE0 ph\xE1t tri\u1EC3n c\u1EE7a hi\u1EC7p h\u1ED9i c\xE1c qu\u1ED1c gia \u0110NA P1",
+            "topicTitle": "B\xE0i 4: S\u1EF1 ra \u0111\u1EDDi v\xE0 ph\xE1t tri\u1EC3n c\u1EE7a ASEAN",
+            "videoId": "1GKrDh5OJdwrXymdwErWPNHyQjAHiUjpc",
+            "durationSeconds": 738,
+            "docs": []
+          },
+          {
+            "num": 11,
+            "title": "B\xE0i 4 S\u1EF1 ra \u0111\u1EDDi v\xE0 ph\xE1t tri\u1EC3n c\u1EE7a hi\u1EC7p h\u1ED9i c\xE1c qu\u1ED1c gia \u0110NA P2",
+            "topicTitle": "B\xE0i 4: S\u1EF1 ra \u0111\u1EDDi v\xE0 ph\xE1t tri\u1EC3n c\u1EE7a ASEAN",
+            "videoId": "1x144_LKGdsH8PmYIeOym21X1lKxYO-8Y",
+            "durationSeconds": 1320,
+            "docs": []
+          },
+          {
+            "num": 12,
+            "title": "CH\u1EEEA \u0110\u1EC0 LUY\u1EC6N B\xC0I 4 P1",
+            "topicTitle": "B\xE0i 4: S\u1EF1 ra \u0111\u1EDDi v\xE0 ph\xE1t tri\u1EC3n c\u1EE7a ASEAN",
+            "videoId": "1_HkCgVEeiX0Wgajs9KbWxjtWO39iWuWY",
+            "durationSeconds": 867,
+            "docs": [
+              {
+                "label": "CH\u1EEEA \u0110\u1EC0 LUY\u1EC6N B\xC0I 4 P1",
+                "id": "1eas8K66bSheZ3s6cLxm7fWm_0cGj_tZg"
+              },
+              {
+                "label": "\u0110\u1EC1 4",
+                "id": "1gO5tMLCHKyaq_z2CSYw9rkPZSw85BljF"
+              }
+            ]
+          },
+          {
+            "num": 13,
+            "title": "CH\u1EEEA \u0110\u1EC0 LUY\u1EC6N B\xC0I 4 P2",
+            "topicTitle": "B\xE0i 4: S\u1EF1 ra \u0111\u1EDDi v\xE0 ph\xE1t tri\u1EC3n c\u1EE7a ASEAN",
+            "videoId": "1VMxMa0CVsn8hak1YD627EJCdH-_eFCOE",
+            "durationSeconds": 1077,
+            "docs": []
+          },
+          {
+            "num": 14,
+            "title": "B\xE0i 5 C\u1ED9ng \u0111\u1ED3ng ASEAN t\u1EEB \xFD t\u01B0\u1EDFng \u0111\u1EBFn hi\u1EC7n th\u01B0c",
+            "topicTitle": "B\xE0i 5: C\u1ED9ng \u0111\u1ED3ng ASEAN t\u1EEB \xFD t\u01B0\u1EDFng \u0111\u1EBFn hi\u1EC7n th\u1EF1c",
+            "videoId": "1oH8sJsfa_GQg53pf8SmBu7FwpROqMWqU",
+            "durationSeconds": 1194,
+            "docs": []
+          },
+          {
+            "num": 15,
+            "title": "CH\u1EEEA \u0110\u1EC0 LUY\u1EC6N B\xC0I 5",
+            "topicTitle": "B\xE0i 5: C\u1ED9ng \u0111\u1ED3ng ASEAN t\u1EEB \xFD t\u01B0\u1EDFng \u0111\u1EBFn hi\u1EC7n th\u1EF1c",
+            "videoId": "1zuaUrZpAfhCljo71yZrI8HoAu01dUaMV",
+            "durationSeconds": 1349,
+            "docs": [
+              {
+                "label": "CH\u1EEEA \u0110\u1EC0 LUY\u1EC6N B\xC0I 5",
+                "id": "1znIcWHu7iEXpyWBGO0MTStRvzCBcMjQ5"
+              },
+              {
+                "label": "\u0110\u1EC1 5",
+                "id": "1eZMyA023nVb9oMV3e89ij54_8WCM54pe"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "ch_ls_ltnt_3",
+        "title": "CH\u1EE6 \u0110\u1EC0 3: VI\u1EC6T NAM 1945-1975",
+        "lessons": [
+          {
+            "num": 16,
+            "title": "B\xC0I 6 CMT8 - 1945 P1",
+            "topicTitle": "B\xE0i 6: C\xE1ch m\u1EA1ng th\xE1ng T\xE1m 1945",
+            "videoId": "1zg1exH43tKZ6Mw8wkUx_IHCuyuhMdw_1",
+            "durationSeconds": 1421,
+            "docs": []
+          },
+          {
+            "num": 17,
+            "title": "B\xC0I 6 CMT8 - 1945 P2",
+            "topicTitle": "B\xE0i 6: C\xE1ch m\u1EA1ng th\xE1ng T\xE1m 1945",
+            "videoId": "1VvmdWLmCMbkR2SdLPNq5kzayLZiSD_o5",
+            "durationSeconds": 1158,
+            "docs": []
+          },
+          {
+            "num": 18,
+            "title": "CH\u1EEEA \u0110\u1EC0 LUY\u1EC6N B\xC0I 6",
+            "topicTitle": "B\xE0i 6: C\xE1ch m\u1EA1ng th\xE1ng T\xE1m 1945",
+            "videoId": "1ueNS13nVIcc6SVwzsJabPAKYnRR5G9r6",
+            "durationSeconds": 1898,
+            "docs": [
+              {
+                "label": "\u0110\xE1p \xE1n b\xE0i 6",
+                "id": "190bRZXaAa4kXkwQ44H1G9hdABWB9qC27"
+              },
+              {
+                "label": "\u0110\u1EC1 6",
+                "id": "1i0jsv4fLIoiNQMWVKfJjFBxaGmuoEIOH"
+              }
+            ]
+          },
+          {
+            "num": 19,
+            "title": "B\xE0i 7: Cu\u1ED9c kh\xE1ng chi\u1EBFn ch\u1ED1ng th\u1EF1c d\xE2n ph\xE1p (1945 - 1954) Ph\u1EA7n 1",
+            "topicTitle": "B\xE0i 7: Kh\xE1ng chi\u1EBFn ch\u1ED1ng th\u1EF1c d\xE2n Ph\xE1p (1945 - 1954)",
+            "videoId": "1zqwDVf8zUIqPcDeXd4bXQ4-qSZHDC_0f",
+            "durationSeconds": 1095,
+            "docs": []
+          },
+          {
+            "num": 20,
+            "title": "B\xE0i 7: Cu\u1ED9c kh\xE1ng chi\u1EBFn ch\u1ED1ng th\u1EF1c d\xE2n ph\xE1p (1945 - 1954) Ph\u1EA7n 2",
+            "topicTitle": "B\xE0i 7: Kh\xE1ng chi\u1EBFn ch\u1ED1ng th\u1EF1c d\xE2n Ph\xE1p (1945 - 1954)",
+            "videoId": "1hO3l5DgVzU29ygguU7u4lPWRHk_yR3ux",
+            "durationSeconds": 1971,
+            "docs": []
+          },
+          {
+            "num": 21,
+            "title": "B\xE0i 7: Cu\u1ED9c kh\xE1ng chi\u1EBFn ch\u1ED1ng th\u1EF1c d\xE2n ph\xE1p (1945 - 1954) Ph\u1EA7n 3",
+            "topicTitle": "B\xE0i 7: Kh\xE1ng chi\u1EBFn ch\u1ED1ng th\u1EF1c d\xE2n Ph\xE1p (1945 - 1954)",
+            "videoId": "1--Tm3hj2D-u4oGT6D0iRZO73kGoM8b_I",
+            "durationSeconds": 1971,
+            "docs": []
+          },
+          {
+            "num": 22,
+            "title": "B\xE0i 7: Cu\u1ED9c kh\xE1ng chi\u1EBFn ch\u1ED1ng th\u1EF1c d\xE2n ph\xE1p (1945 - 1954) Ph\u1EA7n 4",
+            "topicTitle": "B\xE0i 7: Kh\xE1ng chi\u1EBFn ch\u1ED1ng th\u1EF1c d\xE2n Ph\xE1p (1945 - 1954)",
+            "videoId": "1lxpuH8Tufciyaf2JlACEiC-WC6FcvlTa",
+            "durationSeconds": 1164,
+            "docs": []
+          },
+          {
+            "num": 23,
+            "title": "B\xE0i 7: Cu\u1ED9c kh\xE1ng chi\u1EBFn ch\u1ED1ng th\u1EF1c d\xE2n ph\xE1p (1945 - 1954) Ph\u1EA7n 5",
+            "topicTitle": "B\xE0i 7: Kh\xE1ng chi\u1EBFn ch\u1ED1ng th\u1EF1c d\xE2n Ph\xE1p (1945 - 1954)",
+            "videoId": "1Xn4_Xye-kSp70XFiupGXxnbYk7ld9SCs",
+            "durationSeconds": 1064,
+            "docs": []
+          },
+          {
+            "num": 24,
+            "title": "CH\u1EEEA \u0110\u1EC0 LUY\u1EC6N B\xC0I 7",
+            "topicTitle": "B\xE0i 7: Kh\xE1ng chi\u1EBFn ch\u1ED1ng th\u1EF1c d\xE2n Ph\xE1p (1945 - 1954)",
+            "videoId": "1kM_QTLc6xoW29aKit2oDHuRhwmTCw4th",
+            "durationSeconds": 2451,
+            "docs": [
+              {
+                "label": "T\xE0i li\u1EC7u ch\u1EEFa \u0111\u1EC1 luy\u1EC7n b\xE0i 7",
+                "id": "14TYTEmW_TSWR3j646Ih1OuKMFeLg40Fj"
+              }
+            ]
+          },
+          {
+            "num": 25,
+            "title": "B\xE0i 8: Kh\xE1ng chi\u1EBFn ch\u1ED1ng M\u1EF9 (1954-1975)P1",
+            "topicTitle": "B\xE0i 8: Kh\xE1ng chi\u1EBFn ch\u1ED1ng M\u1EF9 (1954 - 1975)",
+            "videoId": "1azp7nKgy3fNI7gTsscv0qghN7w8OO0h6",
+            "durationSeconds": 1531,
+            "docs": []
+          },
+          {
+            "num": 26,
+            "title": "B\xE0i 8: Kh\xE1ng chi\u1EBFn ch\u1ED1ng M\u1EF9 (1954-1975)P2",
+            "topicTitle": "B\xE0i 8: Kh\xE1ng chi\u1EBFn ch\u1ED1ng M\u1EF9 (1954 - 1975)",
+            "videoId": "1B5Qk9OAzHh-PP8ZKzUmnElqTsVKj21v9",
+            "durationSeconds": 1490,
+            "docs": []
+          },
+          {
+            "num": 27,
+            "title": "B\xE0i 8: Kh\xE1ng chi\u1EBFn ch\u1ED1ng M\u1EF9 (1954-1975)P3",
+            "topicTitle": "B\xE0i 8: Kh\xE1ng chi\u1EBFn ch\u1ED1ng M\u1EF9 (1954 - 1975)",
+            "videoId": "1jzuajIw5cp6i6wdedINeBywxS9_LZkGT",
+            "durationSeconds": 2037,
+            "docs": []
+          },
+          {
+            "num": 28,
+            "title": "B\xE0i 8: Kh\xE1ng chi\u1EBFn ch\u1ED1ng M\u1EF9 (1954-1975)P4",
+            "topicTitle": "B\xE0i 8: Kh\xE1ng chi\u1EBFn ch\u1ED1ng M\u1EF9 (1954 - 1975)",
+            "videoId": "1iuqngtwyUH7ImdEyh5uckTndg2yH8sqK",
+            "durationSeconds": 1355,
+            "docs": []
+          },
+          {
+            "num": 29,
+            "title": "CH\u1EEEA \u0110\u1EC0 LUY\u1EC6N B\xC0I 8",
+            "topicTitle": "B\xE0i 8: Kh\xE1ng chi\u1EBFn ch\u1ED1ng M\u1EF9 (1954 - 1975)",
+            "videoId": "1MDCuFe66jiY6u4L7WXE0VjUgDlafE45z",
+            "durationSeconds": 2496,
+            "docs": [
+              {
+                "label": "T\xE0i li\u1EC7u ch\u1EEFa \u0111\u1EC1 luy\u1EC7n b\xE0i 8",
+                "id": "1Ul8m6ZJqCQKM71l99ruoT9lMfdoVNF4a"
+              }
+            ]
+          },
+          {
+            "num": 30,
+            "title": "B\xE0i 9: 1975 - Nay",
+            "topicTitle": "B\xE0i 9: Vi\u1EC7t Nam 1975 - Nay",
+            "videoId": "1dfoPfhsiiyaAuDxHFOyleOMUnVjncXKn",
+            "durationSeconds": 838,
+            "docs": []
+          },
+          {
+            "num": 31,
+            "title": "CH\u1EEEA \u0110\u1EC0 LUY\u1EC6N B\xC0I 9",
+            "topicTitle": "B\xE0i 9: Vi\u1EC7t Nam 1975 - Nay",
+            "videoId": "1p3Ag828FPFxfwr7K_Y7frnTgKhLH8wmn",
+            "durationSeconds": 1222,
+            "docs": [
+              {
+                "label": "CH\u1EEEA \u0110\u1EC0 LUY\u1EC6N B\xC0I 9",
+                "id": "1PJkYcRHG6WVVf2awzg4pOyrC7x66-_rB"
+              },
+              {
+                "label": "\u0110\u1EC0 LUY\u1EC6N B\xC0I 9",
+                "id": "1ST70c7B6uvuHhNt_qN9L_KETvxONotrv"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "ch_ls_ltnt_4",
+        "title": "Ch\u1EE7 \u0111\u1EC1 4: \u0110\u1ED5i m\u1EDBi",
+        "lessons": [
+          {
+            "num": 32,
+            "title": "B\xE0i 10: Vi\u1EC7t Nam t\u1EEB 1986 \u0111\u1EBFn nay \u2014 B\xE0i 10 Vi\u1EC7t Nam t\u1EEB 1986 \u0111\u1EBFn nay P1",
+            "topicTitle": "B\xE0i 10: Vi\u1EC7t Nam t\u1EEB 1986 \u0111\u1EBFn nay",
+            "videoId": "1KGMtXLXayL1h1u_ayHI5pdYIkPru7iq0",
+            "durationSeconds": 950,
+            "docs": []
+          },
+          {
+            "num": 33,
+            "title": "B\xE0i 10: Vi\u1EC7t Nam t\u1EEB 1986 \u0111\u1EBFn nay \u2014 B\xE0i 10 Vi\u1EC7t Nam t\u1EEB 1986 \u0111\u1EBFn nay P2",
+            "topicTitle": "B\xE0i 10: Vi\u1EC7t Nam t\u1EEB 1986 \u0111\u1EBFn nay",
+            "videoId": "1tpN4jfcLs-xLCHe7o5O7xAuE5zDLGR5C",
+            "durationSeconds": 483,
+            "docs": []
+          },
+          {
+            "num": 34,
+            "title": "CH\u1EEEA \u0110\u1EC0 LUY\u1EC6N B\xC0I 10",
+            "topicTitle": "B\xE0i 10: Vi\u1EC7t Nam t\u1EEB 1986 \u0111\u1EBFn nay",
+            "videoId": "12RLSggGiqQ8eSvfLnFCyvsFSf7hIInlu",
+            "durationSeconds": 1310,
+            "docs": [
+              {
+                "label": "CH\u1EEEA \u0110\u1EC0 LUY\u1EC6N B\xC0I 10",
+                "id": "17YJmenHcI5XT0W7hcd_LqBSSAojQT4Ej"
+              },
+              {
+                "label": "\u0110\u1EC0 LUY\u1EC6N B\xC0I 10",
+                "id": "1wxrsK1YsZCddz5HRyOLmtD5dUtT-1e9t"
+              }
+            ]
+          },
+          {
+            "num": 35,
+            "title": "B\xE0i 11: Th\xE0nh t\u1EF1u c\u01A1 b\u1EA3n v\xE0 b\xE0i h\u1ECDc c\xF4ng cu\u1ED9c \u0111\u1ED5i m\u1EDBi Vi\u1EC7t Nam 1986 - nay",
+            "topicTitle": "B\xE0i 11: Th\xE0nh t\u1EF1u c\u01A1 b\u1EA3n v\xE0 b\xE0i h\u1ECDc c\xF4ng cu\u1ED9c \u0111\u1ED5i m\u1EDBi",
+            "videoId": "1daAOy8_sTE6ROGMMltNNGAFJFmKce62s",
+            "durationSeconds": 590,
+            "docs": []
+          },
+          {
+            "num": 36,
+            "title": "CH\u1EEEA \u0110\u1EC0 LUY\u1EC6N B\xC0I 11",
+            "topicTitle": "B\xE0i 11: Th\xE0nh t\u1EF1u c\u01A1 b\u1EA3n v\xE0 b\xE0i h\u1ECDc c\xF4ng cu\u1ED9c \u0111\u1ED5i m\u1EDBi",
+            "videoId": "10dtNRnDs_3LBQacxDKvj6R2eVG3nggO2",
+            "durationSeconds": 1471,
+            "docs": [
+              {
+                "label": "CH\u1EEEA \u0110\u1EC0 LUY\u1EC6N B\xC0I 11",
+                "id": "1rMfwVyxwfk5h6ROSQBXcbwe7iox1HX4Y"
+              },
+              {
+                "label": "\u0110\u1EC0 LUY\u1EC6N B\xC0I 11",
+                "id": "1SqWtMGxX9bJz8IXPN-ILyBlWqqLcI2Ib"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "ch_ls_ltnt_5",
+        "title": "Ch\u1EE7 \u0111\u1EC1 5: \u0110\u1ED1i ngo\u1EA1i",
+        "lessons": [
+          {
+            "num": 37,
+            "title": "B\xE0i 12: Ho\u1EA1t \u0111\u1ED9ng \u0111\u1ED1i ngo\u1EA1i c\u1EE7a Vi\u1EC7t Nam trong chi\u1EBFn tranh gi\xE0nh \u0111\u1ED9c l\u1EADp d\xE2n t\u1ED9c",
+            "topicTitle": "B\xE0i 12: \u0110\u1ED1i ngo\u1EA1i trong chi\u1EBFn tranh gi\xE0nh \u0111\u1ED9c l\u1EADp d\xE2n t\u1ED9c",
+            "videoId": "19yOFVOAJrfZlUP-sEa9JFC5OEyHXnOs7",
+            "durationSeconds": 1109,
+            "docs": []
+          },
+          {
+            "num": 38,
+            "title": "CH\u1EEEA \u0110\u1EC0 LUY\u1EC6N B\xC0I 12",
+            "topicTitle": "B\xE0i 12: \u0110\u1ED1i ngo\u1EA1i trong chi\u1EBFn tranh gi\xE0nh \u0111\u1ED9c l\u1EADp d\xE2n t\u1ED9c",
+            "videoId": "1omtAKm0in01utzfwYL8IbCeXE4xZ4UPz",
+            "durationSeconds": 1306,
+            "docs": [
+              {
+                "label": "CH\u1EEEA \u0110\u1EC0 LUY\u1EC6N B\xC0I 12",
+                "id": "1Rs8PTWCQGemIqBrfVFUqRFxFaNL8knfi"
+              },
+              {
+                "label": "\u0110\u1EC0 LUY\u1EC6N B\xC0I 12",
+                "id": "19-H--0r50qJHzLm6H7zSZ3--C_b8F4gb"
+              }
+            ]
+          },
+          {
+            "num": 39,
+            "title": "B\xE0i 13: Ho\u1EA1t \u0111\u1ED9ng \u0111\u1ED1i ngo\u1EA1i c\u1EE7a Vi\u1EC7t Nam trong kh\xE1ng chi\u1EBFn ch\u1ED1ng Ph\xE1p v\xE0 ch\u1ED1ng M\u1EF9 \u2014 B\xE0i 13 Ho\u1EA1t \u0111\u1ED9ng \u0111\u1ED1i ngo\u1EA1i c\u1EE7a Vi\u1EC7t Nam trong kh\xE1ng chi\u1EBFn ch\u1ED1ng Ph\xE1p v\xE0 ch\u1ED1ng M\u1EF9 P2",
+            "topicTitle": "B\xE0i 13: \u0110\u1ED1i ngo\u1EA1i trong kh\xE1ng chi\u1EBFn ch\u1ED1ng Ph\xE1p v\xE0 ch\u1ED1ng M\u1EF9",
+            "videoId": "16KTdovzeLT7bnGLDYwgejgdtRXQV5Occ",
+            "durationSeconds": 645,
+            "docs": []
+          },
+          {
+            "num": 40,
+            "title": "B\xE0i 13: Ho\u1EA1t \u0111\u1ED9ng \u0111\u1ED1i ngo\u1EA1i c\u1EE7a Vi\u1EC7t Nam trong kh\xE1ng chi\u1EBFn ch\u1ED1ng Ph\xE1p v\xE0 ch\u1ED1ng M\u1EF9 \u2014 B\xE0i 13 Ho\u1EA1t \u0111\u1ED9ng \u0111\u1ED1i ngo\u1EA1i c\u1EE7a Vi\u1EC7t Nam trong kh\xE1ng chi\u1EBFn ch\u1ED1ng Ph\xE1p v\xE0 ch\u1ED1ng M\u1EF9P1",
+            "topicTitle": "B\xE0i 13: \u0110\u1ED1i ngo\u1EA1i trong kh\xE1ng chi\u1EBFn ch\u1ED1ng Ph\xE1p v\xE0 ch\u1ED1ng M\u1EF9",
+            "videoId": "1D4uu-F-e70_rvov83bKV1xSfcZiS1_Ll",
+            "durationSeconds": 988,
+            "docs": []
+          },
+          {
+            "num": 41,
+            "title": "CH\u1EEEA \u0110\u1EC0 LUY\u1EC6N B\xC0I 13",
+            "topicTitle": "B\xE0i 13: \u0110\u1ED1i ngo\u1EA1i trong kh\xE1ng chi\u1EBFn ch\u1ED1ng Ph\xE1p v\xE0 ch\u1ED1ng M\u1EF9",
+            "videoId": "1fJxqIJrr1n3YivGDAzuQRssZwXzcQaFa",
+            "durationSeconds": 1470,
+            "docs": [
+              {
+                "label": "CH\u1EEEA \u0110\u1EC0 LUY\u1EC6N B\xC0I 13",
+                "id": "1pMMtnHswiklUXqRV78NDejVgzlsi8O96"
+              },
+              {
+                "label": "\u0110\u1EC0 LUY\u1EC6N B\xC0I 13",
+                "id": "1N4ko82wLBlPe-qwwXVsmSS6GhEE_8qCV"
+              }
+            ]
+          },
+          {
+            "num": 42,
+            "title": "B\xE0i 14: Ho\u1EA1t \u0111\u1ED9ng \u0111\u1ED1i ngo\u1EA1i c\u1EE7a Vi\u1EC7t Nam t\u1EEB n\u0103m 1975 \u0111\u1EBFn nay",
+            "topicTitle": "B\xE0i 14: Ho\u1EA1t \u0111\u1ED9ng \u0111\u1ED1i ngo\u1EA1i t\u1EEB n\u0103m 1975 \u0111\u1EBFn nay",
+            "videoId": "1IpylWHpXi0f5h7z6aC5UdexnbC-jHbU1",
+            "durationSeconds": 444,
+            "docs": []
+          },
+          {
+            "num": 43,
+            "title": "CH\u1EEEA \u0110\u1EC0 LUY\u1EC6N B\xC0I 14",
+            "topicTitle": "B\xE0i 14: Ho\u1EA1t \u0111\u1ED9ng \u0111\u1ED1i ngo\u1EA1i t\u1EEB n\u0103m 1975 \u0111\u1EBFn nay",
+            "videoId": "11wqH8n12_HT2WGuP-vK-ayi3QOzhMaUb",
+            "durationSeconds": 1019,
+            "docs": [
+              {
+                "label": "CH\u1EEEA \u0110\u1EC0 LUY\u1EC6N B\xC0I 14",
+                "id": "1bSjEGFL-iIo0Pc3gcPrGJR3uE4p6YhDi"
+              },
+              {
+                "label": "\u0110\u1EC0 LUY\u1EC6N B\xC0I 14",
+                "id": "15MUYT2ZSIGRD29P04c4xy5IiNR14wxUm"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "ch_ls_ltnt_6",
+        "title": "Ch\u1EE7 \u0111\u1EC1 6: H\u1ED3 Ch\xED Minh",
+        "lessons": [
+          {
+            "num": 44,
+            "title": "B\xE0i 15: Kh\xE1i qu\xE1t cu\u1ED9c \u0111\u1EDDi v\xE0 s\u1EF1 nghi\u1EC7p c\u1EE7a H\u1ED3 Ch\xED Minh",
+            "topicTitle": "B\xE0i 15: Kh\xE1i qu\xE1t cu\u1ED9c \u0111\u1EDDi v\xE0 s\u1EF1 nghi\u1EC7p H\u1ED3 Ch\xED Minh",
+            "videoId": "1Cq9ZZXwXhYEIAq9mRgbGOynwS2iJLZtr",
+            "durationSeconds": 886,
+            "docs": []
+          },
+          {
+            "num": 45,
+            "title": "CH\u1EEEA \u0110\u1EC0 LUY\u1EC6N B\xC0I 15",
+            "topicTitle": "B\xE0i 15: Kh\xE1i qu\xE1t cu\u1ED9c \u0111\u1EDDi v\xE0 s\u1EF1 nghi\u1EC7p H\u1ED3 Ch\xED Minh",
+            "videoId": "1cWso3e0zJ33WRH1qTtMfypy7Daljou1E",
+            "durationSeconds": 1150,
+            "docs": [
+              {
+                "label": "CH\u1EEEA \u0110\u1EC0 LUY\u1EC6N B\xC0I 15",
+                "id": "1CUBC-Wc8_T1B2i95PH5mJ99TbXnbuB1Z"
+              },
+              {
+                "label": "\u0110\u1EC0 LUY\u1EC6N B\xC0I 15",
+                "id": "1l-0EbM4HzGXy5wGgnHPRqI8Y0h6YA3PO"
+              }
+            ]
+          },
+          {
+            "num": 46,
+            "title": "B\xE0i 16: H\u1ED3 Ch\xED Minh - Anh h\xF9ng gi\u1EA3i ph\xF3ng d\xE2n t\u1ED9c \u2014 B\xE0i 16 H\u1ED3 Ch\xED Minh - Anh h\xF9ng gi\u1EA3i ph\xF3ng d\xE2n t\u1ED9c P1",
+            "topicTitle": "B\xE0i 16: H\u1ED3 Ch\xED Minh - Anh h\xF9ng gi\u1EA3i ph\xF3ng d\xE2n t\u1ED9c",
+            "videoId": "1KNZwkQzfrQrOlUR3ktBMfaoj0NA3jWJz",
+            "durationSeconds": 711,
+            "docs": []
+          },
+          {
+            "num": 47,
+            "title": "B\xE0i 16: H\u1ED3 Ch\xED Minh - Anh h\xF9ng gi\u1EA3i ph\xF3ng d\xE2n t\u1ED9c \u2014 B\xE0i 16 H\u1ED3 Ch\xED Minh - Anh h\xF9ng gi\u1EA3i ph\xF3ng d\xE2n t\u1ED9c P2",
+            "topicTitle": "B\xE0i 16: H\u1ED3 Ch\xED Minh - Anh h\xF9ng gi\u1EA3i ph\xF3ng d\xE2n t\u1ED9c",
+            "videoId": "1ho9EP-TuR9OkhHNknOm4jpO2kz_IuL-K",
+            "durationSeconds": 629,
+            "docs": []
+          },
+          {
+            "num": 48,
+            "title": "B\xE0i 16: H\u1ED3 Ch\xED Minh - Anh h\xF9ng gi\u1EA3i ph\xF3ng d\xE2n t\u1ED9c \u2014 B\xE0i 16 H\u1ED3 Ch\xED Minh - Anh h\xF9ng gi\u1EA3i ph\xF3ng d\xE2n t\u1ED9c P3",
+            "topicTitle": "B\xE0i 16: H\u1ED3 Ch\xED Minh - Anh h\xF9ng gi\u1EA3i ph\xF3ng d\xE2n t\u1ED9c",
+            "videoId": "1_kkeXSseDIGukdenmBJGeL8bMqwJedja",
+            "durationSeconds": 687,
+            "docs": []
+          },
+          {
+            "num": 49,
+            "title": "CH\u1EEEA \u0110\u1EC0 LUY\u1EC6N B\xC0I 16",
+            "topicTitle": "B\xE0i 16: H\u1ED3 Ch\xED Minh - Anh h\xF9ng gi\u1EA3i ph\xF3ng d\xE2n t\u1ED9c",
+            "videoId": "16ABnMnnO9nnXoF_O3ZMvW4cV5taDJMwn",
+            "durationSeconds": 1721,
+            "docs": [
+              {
+                "label": "CH\u1EEEA \u0110\u1EC0 LUY\u1EC6N B\xC0I 16",
+                "id": "1NpPCXHGxOJE4AprNaWzhIUJw2iyyuHoN"
+              },
+              {
+                "label": "\u0110\u1EC0 LUY\u1EC6N B\xC0I 16",
+                "id": "1Wk-bns4gyHvHXpUbeXGeS1SDW2S6BjqZ"
+              }
+            ]
+          },
+          {
+            "num": 50,
+            "title": "B\xE0i 17: D\u1EA5u \u1EA5n H\u1ED3 Ch\xED Minh trong l\xF2ng nh\xE2n d\xE2n th\u1EBF gi\u1EDBi v\xE0 Vi\u1EC7t Nam",
+            "topicTitle": "B\xE0i 17: D\u1EA5u \u1EA5n H\u1ED3 Ch\xED Minh trong l\xF2ng nh\xE2n d\xE2n th\u1EBF gi\u1EDBi v\xE0 Vi\u1EC7t Nam",
+            "videoId": "1tTkoP0ZPu9_Fbn-L6a6oUeWhCAzrfAjo",
+            "durationSeconds": 271,
+            "docs": []
+          },
+          {
+            "num": 51,
+            "title": "CH\u1EEEA \u0110\u1EC0 LUY\u1EC6N B\xC0I 17",
+            "topicTitle": "B\xE0i 17: D\u1EA5u \u1EA5n H\u1ED3 Ch\xED Minh trong l\xF2ng nh\xE2n d\xE2n th\u1EBF gi\u1EDBi v\xE0 Vi\u1EC7t Nam",
+            "videoId": "19Vx7sRfq2_nJ7qSbXsASLIqFyQO159m6",
+            "durationSeconds": 843,
+            "docs": [
+              {
+                "label": "CH\u1EEEA \u0110\u1EC0 LUY\u1EC6N B\xC0I 17",
+                "id": "1JxFgUmbo5CTNLlAeVFqyvhh7LFMN1vUz"
+              },
+              {
+                "label": "\u0110\u1EC0 LUY\u1EC6N B\xC0I 17",
+                "id": "1zIuqBWR9cUFhZEvc8K8Htl9-0pdVhD29"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "ch_ls_ltnt_7",
+        "title": "\u0110\u1EC1 kh\u1EA3o s\xE1t XPS",
+        "lessons": [
+          {
+            "num": 52,
+            "title": "\u0110\u1EC1 1: B\xE0i 1-5",
+            "topicTitle": "\u0110\u1EC1 1: B\xE0i 1-5",
+            "videoId": "1R0aZcnJCiA6o5Hxk-AFh2wS6cwvzWf6z",
+            "durationSeconds": 3900,
+            "docs": [
+              {
+                "label": "T\xE0i li\u1EC7u \u0110\u1EC1 1: B\xE0i 1-5",
+                "id": "1ux4PTIkSeMW6gpNCpTSM7HeGKfCVDT7T"
+              }
+            ]
+          },
+          {
+            "num": 53,
+            "title": "\u0110\u1EC1 2: B\xE0i 6,7 \u2014 \u0110\u1EC1 2 B\xE0i 6,7 P2",
+            "topicTitle": "\u0110\u1EC1 2: B\xE0i 6, 7",
+            "videoId": "1YbnrysZyfclBkDPaH771B9o-C0hFElhT",
+            "durationSeconds": 1478,
+            "docs": [
+              {
+                "label": "T\xE0i li\u1EC7u \u0110\u1EC1 2: B\xE0i 6, 7",
+                "id": "1nNCQxL4N4Tm4BOKRmkXkCoqhlxCllm_T"
+              }
+            ]
+          },
+          {
+            "num": 54,
+            "title": "\u0110\u1EC1 2: B\xE0i 6,7 \u2014 \u0110\u1EC1 2 B\xE0i 6,7 P1",
+            "topicTitle": "\u0110\u1EC1 2: B\xE0i 6, 7",
+            "videoId": "1H9i8o_8vRl05X6Dx7F-0UjftdBPJ4oFn",
+            "durationSeconds": 3594,
+            "docs": [
+              {
+                "label": "T\xE0i li\u1EC7u \u0110\u1EC1 2: B\xE0i 6, 7",
+                "id": "1nNCQxL4N4Tm4BOKRmkXkCoqhlxCllm_T"
+              }
+            ]
+          },
+          {
+            "num": 55,
+            "title": "\u0110\u1EC1 3 B\xE0i 8",
+            "topicTitle": "\u0110\u1EC1 3: B\xE0i 8",
+            "videoId": "1KuqrWiSOYYQ-tl2kFchuabf__30maZNd",
+            "durationSeconds": 4561,
+            "docs": [
+              {
+                "label": "T\xE0i li\u1EC7u \u0110\u1EC1 3: B\xE0i 8",
+                "id": "1nIcHfUYKJxehDDBvcfNSrQ1EeqS3b-xM"
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "key": "livec",
+    "groupTitle": "LIVE C - LUY\u1EC6N THI CHUY\xCAN \u0110\u1EC0 - S\u1EEC 12 2K9 - NHS",
+    "sourceSlug": "lich-su-su-co-nguyen-huong-sen-sangsang-2k9--live-c-luyen-thi-chuyen-de-su-12-2k9-nhs",
+    "chapters": [
+      {
+        "id": "ch_ls_livec_1",
+        "title": "H\u01AF\u1EDANG D\u1EAAN H\u1ECCC & CHUY\xCAN \u0110\u1EC0 LIVE C",
+        "lessons": [
+          {
+            "num": 1,
+            "title": "H\u01AF\u1EDANG D\u1EAAN H\u1ECCC \u2014 H\u01B0\u1EDBng d\u1EABn h\u1ECDc Live C",
+            "topicTitle": "H\u01B0\u1EDBng d\u1EABn h\u1ECDc",
+            "videoId": "1bE074lO8PkEwO3EyXtiK93iLiKH4PldU",
+            "durationSeconds": 281,
+            "docs": []
+          },
+          {
+            "num": 2,
+            "title": "H\u01AF\u1EDANG D\u1EAAN H\u1ECCC \u2014 H\u01B0\u1EDBng d\u1EABn h\u1ECDc Live S",
+            "topicTitle": "H\u01B0\u1EDBng d\u1EABn h\u1ECDc",
+            "videoId": "1CYzYWSEnIgcmw1nPQsy_cD2CS58TIt2I",
+            "durationSeconds": 2325,
+            "docs": []
+          },
+          {
+            "num": 3,
+            "title": "Khai gi\u1EA3ng kh\xF3a live C - B\xE0i 1 Ph\u1EA7n 1",
+            "topicTitle": "B\xE0i 1: Li\xEAn h\u1EE3p qu\u1ED1c",
+            "videoId": "1JgsqHbCAS7EdDUFojDTRtuD6R8slNXy2",
+            "durationSeconds": 4869,
+            "docs": []
+          },
+          {
+            "num": 4,
+            "title": "Khai gi\u1EA3ng kh\xF3a live C - B\xE0i 1 Ph\u1EA7n 2",
+            "topicTitle": "B\xE0i 1: Li\xEAn h\u1EE3p qu\u1ED1c",
+            "videoId": "1HvjD8CiJvnXgwdnIK5wNVmxyFhyhwAaJ",
+            "durationSeconds": 5276,
+            "docs": []
+          },
+          {
+            "num": 5,
+            "title": "\u0110\u1EC0 LUY\u1EC6N B\xC0I 1 LI\xCAN H\u1EE2P QU\u1ED0C",
+            "topicTitle": "B\xE0i 1: Li\xEAn h\u1EE3p qu\u1ED1c",
+            "videoId": "1mnIHpjSQCLfsLjELls482meQ1AmdRTeD",
+            "durationSeconds": 3820,
+            "docs": [
+              {
+                "label": "\u0110\u1EC1 luy\u1EC7n B\xE0i 1 Li\xEAn h\u1EE3p qu\u1ED1c",
+                "id": "1LcRlK0bSmbDjjV3OrMKqeZdAGVf0DjoJ"
+              }
+            ]
+          },
+          {
+            "num": 6,
+            "title": "B\xE0i 2 - Tr\u1EADt t\u1EF1 th\u1EBF gi\u1EDBi trong chi\u1EBFn tranh l\u1EA1nh",
+            "topicTitle": "B\xE0i 2: Tr\u1EADt t\u1EF1 th\u1EBF gi\u1EDBi trong Chi\u1EBFn tranh l\u1EA1nh",
+            "videoId": "1txNhJq5MmTXFIShSyPksAnxRDJSp_Cr2",
+            "durationSeconds": 5320,
+            "docs": []
+          },
+          {
+            "num": 7,
+            "title": "B\xE0i 2 - Tr\u1EADt t\u1EF1 th\u1EBF gi\u1EDBi trong chi\u1EBFn tranh l\u1EA1nh P2",
+            "topicTitle": "B\xE0i 2: Tr\u1EADt t\u1EF1 th\u1EBF gi\u1EDBi trong Chi\u1EBFn tranh l\u1EA1nh",
+            "videoId": "1NuiYIKSEEmSYT3a1pjQ8mi-ZmWeLvOXu",
+            "durationSeconds": 6258,
+            "docs": []
+          },
+          {
+            "num": 8,
+            "title": "\u0110\u1EC0 LUY\u1EC6N B\xC0I 2",
+            "topicTitle": "B\xE0i 2: Tr\u1EADt t\u1EF1 th\u1EBF gi\u1EDBi trong Chi\u1EBFn tranh l\u1EA1nh",
+            "videoId": "1bNdibRQ7DCqwBNlspoXjA_NQxppszl82",
+            "durationSeconds": 3908,
+            "docs": [
+              {
+                "label": "\u0110\u1EC1 luy\u1EC7n B\xE0i 2",
+                "id": "13QJ8q-JGpSIC3-RWgkwg5O586tz90SEh"
+              }
+            ]
+          },
+          {
+            "num": 9,
+            "title": "B\xE0i 3 - Tr\u1EADt t\u1EF1 th\u1EBF gi\u1EDBi sau chi\u1EBFn tranh l\u1EA1nh",
+            "topicTitle": "B\xE0i 3: Tr\u1EADt t\u1EF1 th\u1EBF gi\u1EDBi sau Chi\u1EBFn tranh l\u1EA1nh",
+            "videoId": "153LSxrDB7EbRts93Lb2ln7ShIHAPyqSv",
+            "durationSeconds": 4185,
+            "docs": []
+          },
+          {
+            "num": 10,
+            "title": "\u0110\u1EC0 LUY\u1EC6N B\xC0I 3 \u2014 Video ch\u1EEFa \u0111\u1EC1 P1",
+            "topicTitle": "B\xE0i 3: Tr\u1EADt t\u1EF1 th\u1EBF gi\u1EDBi sau Chi\u1EBFn tranh l\u1EA1nh",
+            "videoId": "11eNrW9tLz7ZYwIIoEZRMLZGlNm6Ac3gp",
+            "durationSeconds": 3354,
+            "docs": [
+              {
+                "label": "\u0110\u1EC1 luy\u1EC7n B\xE0i 3",
+                "id": "1jfYCm716RcEW2P47KIJChh7TXRk8UJuS"
+              }
+            ]
+          },
+          {
+            "num": 11,
+            "title": "\u0110\u1EC0 LUY\u1EC6N B\xC0I 3 \u2014 Video ch\u1EEFa \u0111\u1EC1 P2",
+            "topicTitle": "B\xE0i 3: Tr\u1EADt t\u1EF1 th\u1EBF gi\u1EDBi sau Chi\u1EBFn tranh l\u1EA1nh",
+            "videoId": "1LSdASAtNp_MvaY44m0x07zlUxaUQ3g_R",
+            "durationSeconds": 118,
+            "docs": [
+              {
+                "label": "\u0110\u1EC1 luy\u1EC7n B\xE0i 3",
+                "id": "1jfYCm716RcEW2P47KIJChh7TXRk8UJuS"
+              }
+            ]
+          },
+          {
+            "num": 12,
+            "title": "B\xE0i 4 - S\u1EF1 ra \u0111\u1EDDi v\xE0 ph\xE1t tri\u1EC3n c\u1EE7a hi\u1EC7p h\u1ED9i c\xE1c qu\u1ED1c gia \u0110\xF4ng Nam \xC1 (ASEAAN) \u2014 B\xE0i 4 S\u1EF1 ra \u0111\u1EDDi v\xE0 ph\xE1t tri\u1EC3n c\u1EE7a hi\u1EC7p h\u1ED9i c\xE1c qu\u1ED1c gia \u0110\xF4ng Nam \xC1 ASEAAN p2",
+            "topicTitle": "B\xE0i 4: S\u1EF1 ra \u0111\u1EDDi v\xE0 ph\xE1t tri\u1EC3n c\u1EE7a ASEAN",
+            "videoId": "15bnft8slHmw3jW6LenNl6Vak7G8ha7YC",
+            "durationSeconds": 3900,
+            "docs": []
+          },
+          {
+            "num": 13,
+            "title": "B\xE0i 4 - S\u1EF1 ra \u0111\u1EDDi v\xE0 ph\xE1t tri\u1EC3n c\u1EE7a hi\u1EC7p h\u1ED9i c\xE1c qu\u1ED1c gia \u0110\xF4ng Nam \xC1 (ASEAAN) \u2014 B\xE0i 4 S\u1EF1 ra \u0111\u1EDDi v\xE0 ph\xE1t tri\u1EC3n c\u1EE7a hi\u1EC7p h\u1ED9i c\xE1c qu\u1ED1c gia \u0110\xF4ng Nam \xC1 ASEAAN",
+            "topicTitle": "B\xE0i 4: S\u1EF1 ra \u0111\u1EDDi v\xE0 ph\xE1t tri\u1EC3n c\u1EE7a ASEAN",
+            "videoId": "1bSAAa3lzXi0-bHEdUyK9qSJGKvTUoVY6",
+            "durationSeconds": 4120,
+            "docs": []
+          },
+          {
+            "num": 14,
+            "title": "\u0110\u1EC0 LUY\u1EC6N B\xC0I 4",
+            "topicTitle": "B\xE0i 4: S\u1EF1 ra \u0111\u1EDDi v\xE0 ph\xE1t tri\u1EC3n c\u1EE7a ASEAN",
+            "videoId": "1mBrZ_Qbpj6KsTAqpv7o9uwgSspu4nSBS",
+            "durationSeconds": 3484,
+            "docs": [
+              {
+                "label": "\u0110\u1EC1 luy\u1EC7n B\xE0i 4",
+                "id": "1R_64Hh091Eoy7esGaw9FbTlzjDWVifoe"
+              }
+            ]
+          },
+          {
+            "num": 15,
+            "title": "B\xE0i 5 - Asean t\u1EEB \xFD t\u01B0\u1EDFng \u0111\u1EBFn th\u1EF1c hi\u1EC7n",
+            "topicTitle": "B\xE0i 5: C\u1ED9ng \u0111\u1ED3ng ASEAN t\u1EEB \xFD t\u01B0\u1EDFng \u0111\u1EBFn hi\u1EC7n th\u1EF1c",
+            "videoId": "1J4FpF09I8MD932g1LGNfpVXlidf5x31k",
+            "durationSeconds": 3752,
+            "docs": []
+          },
+          {
+            "num": 16,
+            "title": "\u0110\u1EC0 LUY\u1EC6N B\xC0I 5",
+            "topicTitle": "B\xE0i 5: C\u1ED9ng \u0111\u1ED3ng ASEAN t\u1EEB \xFD t\u01B0\u1EDFng \u0111\u1EBFn hi\u1EC7n th\u1EF1c",
+            "videoId": "1LWgHA-6fyglzH6DcldGXIZaQCFHt4F0i",
+            "durationSeconds": 2816,
+            "docs": [
+              {
+                "label": "\u0110\u1EC1 luy\u1EC7n B\xE0i 5",
+                "id": "1yBY6RPNVaIdPni1yc9yWuWyUZz5LvLNM"
+              }
+            ]
+          },
+          {
+            "num": 17,
+            "title": "B\xE0i 6 - C\xE1ch m\u1EA1ng th\xE1ng 8, chi\u1EBFn tranh gi\u1EA3i ph\xF3ng d\xE2n t\u1ED9c v\xE0 chi\u1EBFn tranh b\u1EA3o v\u1EC7 t\u1ED5 qu\u1ED1c trong l\u1ECBch s\u1EED Vi\u1EC7t Nam (8/1945 - \u0111\u1EBFn nay) \u2014 B\xE0i 6 P2",
+            "topicTitle": "B\xE0i 6: C\xE1ch m\u1EA1ng th\xE1ng T\xE1m & chi\u1EBFn tranh gi\u1EA3i ph\xF3ng d\xE2n t\u1ED9c (1945 - nay)",
+            "videoId": "1iM9j1kdFDgh7gaiPtXwP7Q9oY4XtOPUV",
+            "durationSeconds": 3800,
+            "docs": [
+              {
+                "label": "\u0110\xC1P \xC1N \u0110\u1EC0 C\u01A0 B\u1EA2N",
+                "id": "1Ms-lujnAEZ68eoMHauAT2bFUQE62Z-3s"
+              },
+              {
+                "label": "\u0110\u1EC0 C\u01A0 B\u1EA2N",
+                "id": "1NDQ5-FlDC8q3SFaTZSsmZYeuBGvem6Rg"
+              },
+              {
+                "label": "\u0110\u1EC0 N\xC2NG CAO",
+                "id": "1ZGXZtDdrg6pStYstyIqjKy-I8xDxd_NH"
+              }
+            ]
+          },
+          {
+            "num": 18,
+            "title": "B\xE0i 6 - C\xE1ch m\u1EA1ng th\xE1ng 8, chi\u1EBFn tranh gi\u1EA3i ph\xF3ng d\xE2n t\u1ED9c v\xE0 chi\u1EBFn tranh b\u1EA3o v\u1EC7 t\u1ED5 qu\u1ED1c trong l\u1ECBch s\u1EED Vi\u1EC7t Nam (8/1945 - \u0111\u1EBFn nay) \u2014 B\xE0i 6 C\xE1ch m\u1EA1ng th\xE1ng 8 chi\u1EBFn tranh gi\u1EA3i ph\xF3ng d\xE2n t\u1ED9c v\xE0 chi\u1EBFn tranh b\u1EA3o v\u1EC7 t\u1ED5 qu\u1ED1c trong l\u1ECBch s\u1EED Vi\u1EC7t Nam",
+            "topicTitle": "B\xE0i 6: C\xE1ch m\u1EA1ng th\xE1ng T\xE1m & chi\u1EBFn tranh gi\u1EA3i ph\xF3ng d\xE2n t\u1ED9c (1945 - nay)",
+            "videoId": "1URRz1hFbD2n1CqQ7k-3qNT3JNvaXZJW_",
+            "durationSeconds": 5076,
+            "docs": [
+              {
+                "label": "\u0110\xC1P \xC1N \u0110\u1EC0 C\u01A0 B\u1EA2N",
+                "id": "1Ms-lujnAEZ68eoMHauAT2bFUQE62Z-3s"
+              },
+              {
+                "label": "\u0110\u1EC0 C\u01A0 B\u1EA2N",
+                "id": "1NDQ5-FlDC8q3SFaTZSsmZYeuBGvem6Rg"
+              },
+              {
+                "label": "\u0110\u1EC0 N\xC2NG CAO",
+                "id": "1ZGXZtDdrg6pStYstyIqjKy-I8xDxd_NH"
+              }
+            ]
+          },
+          {
+            "num": 19,
+            "title": "B\xE0i 6 - C\xE1ch m\u1EA1ng th\xE1ng 8, chi\u1EBFn tranh gi\u1EA3i ph\xF3ng d\xE2n t\u1ED9c v\xE0 chi\u1EBFn tranh b\u1EA3o v\u1EC7 t\u1ED5 qu\u1ED1c trong l\u1ECBch s\u1EED Vi\u1EC7t Nam (8/1945 - \u0111\u1EBFn nay) \u2014 B\xC0I 6 P3",
+            "topicTitle": "B\xE0i 6: C\xE1ch m\u1EA1ng th\xE1ng T\xE1m & chi\u1EBFn tranh gi\u1EA3i ph\xF3ng d\xE2n t\u1ED9c (1945 - nay)",
+            "videoId": "1k_PC_xAyW6kTTJvGRpzIM5Yz5VwTAkFW",
+            "durationSeconds": 4964,
+            "docs": [
+              {
+                "label": "\u0110\xC1P \xC1N \u0110\u1EC0 C\u01A0 B\u1EA2N",
+                "id": "1Ms-lujnAEZ68eoMHauAT2bFUQE62Z-3s"
+              },
+              {
+                "label": "\u0110\u1EC0 C\u01A0 B\u1EA2N",
+                "id": "1NDQ5-FlDC8q3SFaTZSsmZYeuBGvem6Rg"
+              },
+              {
+                "label": "\u0110\u1EC0 N\xC2NG CAO",
+                "id": "1ZGXZtDdrg6pStYstyIqjKy-I8xDxd_NH"
+              }
+            ]
+          },
+          {
+            "num": 20,
+            "title": "B\xE0i 6 - C\xE1ch m\u1EA1ng th\xE1ng 8, chi\u1EBFn tranh gi\u1EA3i ph\xF3ng d\xE2n t\u1ED9c v\xE0 chi\u1EBFn tranh b\u1EA3o v\u1EC7 t\u1ED5 qu\u1ED1c trong l\u1ECBch s\u1EED Vi\u1EC7t Nam (8/1945 - \u0111\u1EBFn nay) \u2014 Video ch\u1EEFa \u0111\u1EC1 n\xE2ng cao",
+            "topicTitle": "B\xE0i 6: C\xE1ch m\u1EA1ng th\xE1ng T\xE1m & chi\u1EBFn tranh gi\u1EA3i ph\xF3ng d\xE2n t\u1ED9c (1945 - nay)",
+            "videoId": "1cvPIyJ9eXACsCTgpdekmJ0ZGi09ypZT1",
+            "durationSeconds": 4900,
+            "docs": [
+              {
+                "label": "\u0110\xC1P \xC1N \u0110\u1EC0 C\u01A0 B\u1EA2N",
+                "id": "1Ms-lujnAEZ68eoMHauAT2bFUQE62Z-3s"
+              },
+              {
+                "label": "\u0110\u1EC0 C\u01A0 B\u1EA2N",
+                "id": "1NDQ5-FlDC8q3SFaTZSsmZYeuBGvem6Rg"
+              },
+              {
+                "label": "\u0110\u1EC0 N\xC2NG CAO",
+                "id": "1ZGXZtDdrg6pStYstyIqjKy-I8xDxd_NH"
+              }
+            ]
+          },
+          {
+            "num": 21,
+            "title": "B\xE0i 7 - Cu\u1ED9c kh\xE1ng chi\u1EBFn ch\u1ED1ng th\u1EF1c d\xE2n ph\xE1p (1945 - 1954) \u2014 B\xE0i 7 Cu\u1ED9c kh\xE1ng chi\u1EBFn ch\u1ED1ng th\u1EF1c d\xE2n ph\xE1p P2",
+            "topicTitle": "B\xE0i 7: Cu\u1ED9c kh\xE1ng chi\u1EBFn ch\u1ED1ng th\u1EF1c d\xE2n Ph\xE1p (1945 - 1954)",
+            "videoId": "13Y4yaZaonrR1XkJE5S8vwW1SAsXiDoVH",
+            "durationSeconds": 4912,
+            "docs": [
+              {
+                "label": "File \u0110A PDF c\u01A1 b\u1EA3n",
+                "id": "1eW_m0FR2YBA4Kidam9fI21XxRNvuZrrB"
+              },
+              {
+                "label": "File PDF c\u01A1 b\u1EA3n",
+                "id": "123GgIosYpAxtj9ckrG7W4gpU7_sMia1H"
+              },
+              {
+                "label": "File PDF n\xE2ng cao",
+                "id": "1zqDRkaRAICtoRWTpLZxgNLvibsB4ky6d"
+              }
+            ]
+          },
+          {
+            "num": 22,
+            "title": "B\xE0i 7 - Cu\u1ED9c kh\xE1ng chi\u1EBFn ch\u1ED1ng th\u1EF1c d\xE2n ph\xE1p (1945 - 1954) \u2014 B\xE0i 7 Cu\u1ED9c kh\xE1ng chi\u1EBFn ch\u1ED1ng th\u1EF1c d\xE2n ph\xE1p P3",
+            "topicTitle": "B\xE0i 7: Cu\u1ED9c kh\xE1ng chi\u1EBFn ch\u1ED1ng th\u1EF1c d\xE2n Ph\xE1p (1945 - 1954)",
+            "videoId": "1fvYmFI7ACdc6FIFht4OJBpZLXkcg8VN8",
+            "durationSeconds": 4948,
+            "docs": [
+              {
+                "label": "File \u0110A PDF c\u01A1 b\u1EA3n",
+                "id": "1eW_m0FR2YBA4Kidam9fI21XxRNvuZrrB"
+              },
+              {
+                "label": "File PDF c\u01A1 b\u1EA3n",
+                "id": "123GgIosYpAxtj9ckrG7W4gpU7_sMia1H"
+              },
+              {
+                "label": "File PDF n\xE2ng cao",
+                "id": "1zqDRkaRAICtoRWTpLZxgNLvibsB4ky6d"
+              }
+            ]
+          },
+          {
+            "num": 23,
+            "title": "B\xE0i 7 - Cu\u1ED9c kh\xE1ng chi\u1EBFn ch\u1ED1ng th\u1EF1c d\xE2n ph\xE1p (1945 - 1954) \u2014 B\xE0i 7 Cu\u1ED9c kh\xE1ng chi\u1EBFn ch\u1ED1ng th\u1EF1c d\xE2n ph\xE1p",
+            "topicTitle": "B\xE0i 7: Cu\u1ED9c kh\xE1ng chi\u1EBFn ch\u1ED1ng th\u1EF1c d\xE2n Ph\xE1p (1945 - 1954)",
+            "videoId": "1lI2Ob8G-da2fr7gUNhZiPsQ670Z6aSyi",
+            "durationSeconds": 5076,
+            "docs": [
+              {
+                "label": "File \u0110A PDF c\u01A1 b\u1EA3n",
+                "id": "1eW_m0FR2YBA4Kidam9fI21XxRNvuZrrB"
+              },
+              {
+                "label": "File PDF c\u01A1 b\u1EA3n",
+                "id": "123GgIosYpAxtj9ckrG7W4gpU7_sMia1H"
+              },
+              {
+                "label": "File PDF n\xE2ng cao",
+                "id": "1zqDRkaRAICtoRWTpLZxgNLvibsB4ky6d"
+              }
+            ]
+          },
+          {
+            "num": 24,
+            "title": "B\xE0i 7 - Cu\u1ED9c kh\xE1ng chi\u1EBFn ch\u1ED1ng th\u1EF1c d\xE2n ph\xE1p (1945 - 1954) \u2014 B\xE0i 7 p4",
+            "topicTitle": "B\xE0i 7: Cu\u1ED9c kh\xE1ng chi\u1EBFn ch\u1ED1ng th\u1EF1c d\xE2n Ph\xE1p (1945 - 1954)",
+            "videoId": "10CGo8vfhyUBZ1T6_BxUztJDdHmg1UvrW",
+            "durationSeconds": 4732,
+            "docs": [
+              {
+                "label": "File \u0110A PDF c\u01A1 b\u1EA3n",
+                "id": "1eW_m0FR2YBA4Kidam9fI21XxRNvuZrrB"
+              },
+              {
+                "label": "File PDF c\u01A1 b\u1EA3n",
+                "id": "123GgIosYpAxtj9ckrG7W4gpU7_sMia1H"
+              },
+              {
+                "label": "File PDF n\xE2ng cao",
+                "id": "1zqDRkaRAICtoRWTpLZxgNLvibsB4ky6d"
+              }
+            ]
+          },
+          {
+            "num": 25,
+            "title": "B\xE0i 7 - Cu\u1ED9c kh\xE1ng chi\u1EBFn ch\u1ED1ng th\u1EF1c d\xE2n ph\xE1p (1945 - 1954) \u2014 Video ch\u1EEFa \u0111\u1EC1 n\xE2ng cao B\xE0i 7",
+            "topicTitle": "B\xE0i 7: Cu\u1ED9c kh\xE1ng chi\u1EBFn ch\u1ED1ng th\u1EF1c d\xE2n Ph\xE1p (1945 - 1954)",
+            "videoId": "1GS-ahDvzFSqg92c2jZl8LOAmAAS_B1dj",
+            "durationSeconds": 3416,
+            "docs": [
+              {
+                "label": "File \u0110A PDF c\u01A1 b\u1EA3n",
+                "id": "1eW_m0FR2YBA4Kidam9fI21XxRNvuZrrB"
+              },
+              {
+                "label": "File PDF c\u01A1 b\u1EA3n",
+                "id": "123GgIosYpAxtj9ckrG7W4gpU7_sMia1H"
+              },
+              {
+                "label": "File PDF n\xE2ng cao",
+                "id": "1zqDRkaRAICtoRWTpLZxgNLvibsB4ky6d"
+              }
+            ]
+          },
+          {
+            "num": 26,
+            "title": "\u0110\u1EC0 GK1 C\xC1C TR\u01AF\u1EDCNG",
+            "topicTitle": "\u0110\u1EC1 gi\u1EEFa k\xEC 1 c\xE1c tr\u01B0\u1EDDng",
+            "videoId": "1ITqBIR3WPGLp5H3EqpW3a9KUNV70yVGp",
+            "durationSeconds": 3620,
+            "docs": [
+              {
+                "label": "T\xE0i li\u1EC7u \u0110\u1EC1 GK1 c\xE1c tr\u01B0\u1EDDng",
+                "id": "1irMfsKGmlrc3RlGn5TTjJoODnuLL0l3f"
+              }
+            ]
+          },
+          {
+            "num": 27,
+            "title": "B\xE0i 8 - Cu\u1ED9c kh\xE1ng chi\u1EBFn ch\u1ED1ng M\u1EF9, c\u1EE9u n\u01B0\u1EDBc (1954 - 1975)",
+            "topicTitle": "B\xE0i 8: Cu\u1ED9c kh\xE1ng chi\u1EBFn ch\u1ED1ng M\u1EF9, c\u1EE9u n\u01B0\u1EDBc (1954 - 1975)",
+            "videoId": "1sRKN6WzUt_4bslN15NLRAjvJEsOj42NB",
+            "durationSeconds": 3712,
+            "docs": []
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "key": "bts",
+    "groupTitle": "BACK TO SCHOOL - HK1 S\u1EEC 12",
+    "sourceSlug": "lich-su-su-co-nguyen-huong-sen-sangsang-2k9--back-to-school-hk1-su-12",
+    "chapters": [
+      {
+        "id": "ch_ls_bts_1",
+        "title": "B\xC0I H\u1ECCC & T\xC0I LI\u1EC6U CHUNG",
+        "lessons": [
+          {
+            "num": 1,
+            "title": "T\xC0I LI\u1EC6U K\xC8M KHO\xC1 H\u1ECCC",
+            "topicTitle": "T\xE0i li\u1EC7u k\xE8m kh\xF3a h\u1ECDc",
+            "videoId": null,
+            "durationSeconds": 0,
+            "docs": [
+              {
+                "label": "T\xE0i li\u1EC7u 5B",
+                "id": "1H298jdbBnwDDptndFAap9PtlD6YM3C0t"
+              },
+              {
+                "label": "T\xE0i li\u1EC7u 2",
+                "id": "1emIDT2mnkkkSJ0Odxin98iJC5ClgEIUp"
+              }
+            ]
+          },
+          {
+            "num": 2,
+            "title": "KSCL \u0110\u1EC0 THI TH\xC1NG 9",
+            "topicTitle": "KSCL \u0110\u1EC1 thi th\xE1ng 9",
+            "videoId": "1ctzOs5q4rRjTpneCz4R9FyjPuebrGUTD",
+            "durationSeconds": 4013,
+            "docs": [
+              {
+                "label": "T\xE0i li\u1EC7u KSCL \u0111\u1EC1 thi th\xE1ng 9",
+                "id": "1c2jseIsPEqg8fmTGI_FtQ_pTBUgbxLKp"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "ch_ls_bts_2",
+        "title": "B\xE0i 1 Li\xEAn h\u1EE3p qu\u1ED1c",
+        "lessons": [
+          {
+            "num": 3,
+            "title": "B\xE0i 1 Li\xEAn h\u1EE3p qu\u1ED1c",
+            "topicTitle": "B\xE0i 1: Li\xEAn h\u1EE3p qu\u1ED1c",
+            "videoId": "1FlllkGsBirNPhwCUo-rykS1icdBA_bCe",
+            "durationSeconds": 2508,
+            "docs": [
+              {
+                "label": "T\xE0i li\u1EC7u B\xE0i 1 Li\xEAn h\u1EE3p qu\u1ED1c",
+                "id": "1p3wBESFUFYEFiWYejFjN2_GHVvQfdDKf"
+              }
+            ]
+          },
+          {
+            "num": 4,
+            "title": "CH\u1EEEA \u0110\u1EC0 B\xC0I 1",
+            "topicTitle": "B\xE0i 1: Li\xEAn h\u1EE3p qu\u1ED1c",
+            "videoId": "1dJcIP2P9Fp13KkpSnvTVei8iYS6_uG4o",
+            "durationSeconds": 2205,
+            "docs": [
+              {
+                "label": "T\xE0i li\u1EC7u B\xE0i 1 Li\xEAn h\u1EE3p qu\u1ED1c",
+                "id": "1p3wBESFUFYEFiWYejFjN2_GHVvQfdDKf"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "ch_ls_bts_3",
+        "title": "B\xE0i 2 Tr\u1EADt t\u1EF1 th\u1EBF gi\u1EDBi trong Chi\u1EBFn tranh l\u1EA1nh",
+        "lessons": [
+          {
+            "num": 5,
+            "title": "B\xE0i 2 Tr\u1EADt t\u1EF1 th\u1EBF gi\u1EDBi trong Chi\u1EBFn tranh l\u1EA1nh P2",
+            "topicTitle": "B\xE0i 2: Tr\u1EADt t\u1EF1 th\u1EBF gi\u1EDBi trong Chi\u1EBFn tranh l\u1EA1nh",
+            "videoId": "1-zW16iQRZkXlYabOUx0yrWmGrNGRrgk-",
+            "durationSeconds": 1084,
+            "docs": [
+              {
+                "label": "T\xE0i li\u1EC7u B\xE0i 2",
+                "id": "1UUKNcEF0JbBEVHJHjxX4tidshvQX0ifD"
+              }
+            ]
+          },
+          {
+            "num": 6,
+            "title": "B\xE0i 2 Tr\u1EADt t\u1EF1 th\u1EBF gi\u1EDBi trong Chi\u1EBFn tranh l\u1EA1nh",
+            "topicTitle": "B\xE0i 2: Tr\u1EADt t\u1EF1 th\u1EBF gi\u1EDBi trong Chi\u1EBFn tranh l\u1EA1nh",
+            "videoId": "1EdMrACNExjg1VtbHXod2efR4Fsm9PrqA",
+            "durationSeconds": 910,
+            "docs": [
+              {
+                "label": "T\xE0i li\u1EC7u B\xE0i 2",
+                "id": "1UUKNcEF0JbBEVHJHjxX4tidshvQX0ifD"
+              }
+            ]
+          },
+          {
+            "num": 7,
+            "title": "CH\u1EEEA \u0110\u1EC0 B\xC0I 2",
+            "topicTitle": "B\xE0i 2: Tr\u1EADt t\u1EF1 th\u1EBF gi\u1EDBi trong Chi\u1EBFn tranh l\u1EA1nh",
+            "videoId": "1Bp06RNthVQ0tBLQZ3Lv29kHxhiB_hIeO",
+            "durationSeconds": 2359,
+            "docs": [
+              {
+                "label": "T\xE0i li\u1EC7u B\xE0i 2",
+                "id": "1UUKNcEF0JbBEVHJHjxX4tidshvQX0ifD"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "ch_ls_bts_4",
+        "title": "B\xE0i 3 Tr\u1EADt t\u1EF1 th\u1EBF gi\u1EDBi sau chi\u1EBFn tranh l\u1EA1nh",
+        "lessons": [
+          {
+            "num": 8,
+            "title": "B\xE0i 3 Tr\u1EADt t\u1EF1 th\u1EBF gi\u1EDBi sau chi\u1EBFn tranh l\u1EA1nh",
+            "topicTitle": "B\xE0i 3: Tr\u1EADt t\u1EF1 th\u1EBF gi\u1EDBi sau Chi\u1EBFn tranh l\u1EA1nh",
+            "videoId": "1bIO2c_BPC-AYKa-yKAR62ZL6Fi1fMkts",
+            "durationSeconds": 841,
+            "docs": [
+              {
+                "label": "T\xE0i li\u1EC7u B\xE0i 3",
+                "id": "1eClRuRldK4MrKFdeD1XyBVz-2DGVFKEp"
+              }
+            ]
+          },
+          {
+            "num": 9,
+            "title": "CH\u1EEEA \u0110\u1EC0 B\xC0I 3",
+            "topicTitle": "B\xE0i 3: Tr\u1EADt t\u1EF1 th\u1EBF gi\u1EDBi sau Chi\u1EBFn tranh l\u1EA1nh",
+            "videoId": "1umsBXLVrz4MIDBzIPv3CAZWeI6_423Tt",
+            "durationSeconds": 1563,
+            "docs": [
+              {
+                "label": "T\xE0i li\u1EC7u B\xE0i 3",
+                "id": "1eClRuRldK4MrKFdeD1XyBVz-2DGVFKEp"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "ch_ls_bts_5",
+        "title": "B\xE0i 4 S\u1EF1 ra \u0111\u1EDDi v\xE0 ph\xE1t tri\u1EC3n c\u1EE7a Hi\u1EC7p h\u1ED9i c\xE1c qu\u1ED1c gia \u0110\xF4ng Nam \xC1 (ASEAN)",
+        "lessons": [
+          {
+            "num": 10,
+            "title": "B\xE0i 4 S\u1EF1 ra \u0111\u1EDDi v\xE0 ph\xE1t tri\u1EC3n c\u1EE7a Hi\u1EC7p h\u1ED9i c\xE1c qu\u1ED1c gia \u0110\xF4ng Nam \xC1",
+            "topicTitle": "B\xE0i 4: S\u1EF1 ra \u0111\u1EDDi v\xE0 ph\xE1t tri\u1EC3n c\u1EE7a ASEAN",
+            "videoId": "1-jmvi3-FRScxucg13QNMvg4DaFYenBbs",
+            "durationSeconds": 738,
+            "docs": [
+              {
+                "label": "T\xE0i li\u1EC7u B\xE0i 4",
+                "id": "1HNHOXpouNm2-By1dJra024lc2O7ZeZiQ"
+              }
+            ]
+          },
+          {
+            "num": 11,
+            "title": "CH\u1EEEA \u0110\u1EC0 B\xC0I 4 P1",
+            "topicTitle": "B\xE0i 4: S\u1EF1 ra \u0111\u1EDDi v\xE0 ph\xE1t tri\u1EC3n c\u1EE7a ASEAN",
+            "videoId": "1kTStpj0naDFdpqB5nSO0t3MtPeGAZP2h",
+            "durationSeconds": 867,
+            "docs": [
+              {
+                "label": "T\xE0i li\u1EC7u B\xE0i 4",
+                "id": "1HNHOXpouNm2-By1dJra024lc2O7ZeZiQ"
+              }
+            ]
+          },
+          {
+            "num": 12,
+            "title": "CH\u1EEEA \u0110\u1EC0 B\xC0I 4 P2",
+            "topicTitle": "B\xE0i 4: S\u1EF1 ra \u0111\u1EDDi v\xE0 ph\xE1t tri\u1EC3n c\u1EE7a ASEAN",
+            "videoId": "1hvD-jXltcqPdQiM9OTN7bs7eC6yf8_V3",
+            "durationSeconds": 1077,
+            "docs": [
+              {
+                "label": "T\xE0i li\u1EC7u B\xE0i 4",
+                "id": "1HNHOXpouNm2-By1dJra024lc2O7ZeZiQ"
+              }
+            ]
+          },
+          {
+            "num": 13,
+            "title": "P2 B\xE0i 4 S\u1EF1 ra \u0111\u1EDDi v\xE0 ph\xE1t tri\u1EC3n c\u1EE7a Hi\u1EC7p h\u1ED9i c\xE1c qu\u1ED1c gia \u0110\xF4ng Nam \xC1",
+            "topicTitle": "B\xE0i 4: S\u1EF1 ra \u0111\u1EDDi v\xE0 ph\xE1t tri\u1EC3n c\u1EE7a ASEAN",
+            "videoId": "1kF2LKd5Z32CGHXxiNNVXi217xuC4wGMz",
+            "durationSeconds": 1320,
+            "docs": [
+              {
+                "label": "T\xE0i li\u1EC7u B\xE0i 4",
+                "id": "1HNHOXpouNm2-By1dJra024lc2O7ZeZiQ"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "ch_ls_bts_6",
+        "title": "B\xE0i 5 C\u1ED9ng \u0111\u1ED3ng ASEAN: T\u1EEB \xFD t\u01B0\u1EDFng \u0111\u1EBFn hi\u1EC7n th\u1EF1c",
+        "lessons": [
+          {
+            "num": 14,
+            "title": "B\xE0i 5 C\u1ED9ng \u0111\u1ED3ng ASEAN: T\u1EEB \xFD t\u01B0\u1EDFng \u0111\u1EBFn hi\u1EC7n th\u1EF1c",
+            "topicTitle": "B\xE0i 5: C\u1ED9ng \u0111\u1ED3ng ASEAN",
+            "videoId": "1S0vcg1xHa6EUcHmoMb2KDqwaVfSBWiXq",
+            "durationSeconds": 1194,
+            "docs": [
+              {
+                "label": "T\xE0i li\u1EC7u B\xE0i 5",
+                "id": "17yfnhcdtIcmWPM0CQsq4tmRsA9KpJ09C"
+              }
+            ]
+          },
+          {
+            "num": 15,
+            "title": "CH\u1EEEA \u0110\u1EC0 B\xC0I 5",
+            "topicTitle": "B\xE0i 5: C\u1ED9ng \u0111\u1ED3ng ASEAN",
+            "videoId": "1BoWV5MU_BXHLvY4vlbe22kBEMIMiQFSm",
+            "durationSeconds": 1349,
+            "docs": [
+              {
+                "label": "T\xE0i li\u1EC7u B\xE0i 5",
+                "id": "17yfnhcdtIcmWPM0CQsq4tmRsA9KpJ09C"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "ch_ls_bts_7",
+        "title": "VIDEO CH\u1EEEA \u0110\u1EC0",
+        "lessons": [
+          {
+            "num": 16,
+            "title": "BU\u1ED4I 1 - CH\u1EEEA 35 C\xC2U TN",
+            "topicTitle": "Ch\u1EEFa 35 c\xE2u tr\u1EAFc nghi\u1EC7m (6 bu\u1ED5i)",
+            "videoId": "1acYBYJ5QJPv-oLdFLLVr_OlsSWcnkshP",
+            "durationSeconds": 3504,
+            "docs": []
+          },
+          {
+            "num": 17,
+            "title": "BU\u1ED4I 2 - CH\u1EEEA 35 C\xC2U TN",
+            "topicTitle": "Ch\u1EEFa 35 c\xE2u tr\u1EAFc nghi\u1EC7m (6 bu\u1ED5i)",
+            "videoId": "119VurOJeU83Fyz-WxrTixqS-ZPEsmrqV",
+            "durationSeconds": 4160,
+            "docs": []
+          },
+          {
+            "num": 18,
+            "title": "BU\u1ED4I 3 - CH\u1EEEA 35 C\xC2U TN",
+            "topicTitle": "Ch\u1EEFa 35 c\xE2u tr\u1EAFc nghi\u1EC7m (6 bu\u1ED5i)",
+            "videoId": "1bex-EM748Rf4CR62yO3oaC3QfKUhkFqD",
+            "durationSeconds": 4474,
+            "docs": []
+          },
+          {
+            "num": 19,
+            "title": "BU\u1ED4I 4 - CH\u1EEEA 35 C\xC2U TN",
+            "topicTitle": "Ch\u1EEFa 35 c\xE2u tr\u1EAFc nghi\u1EC7m (6 bu\u1ED5i)",
+            "videoId": "1Yev7cRv-I_kxx8X_hDLAW2EalQezbN-M",
+            "durationSeconds": 3716,
+            "docs": []
+          },
+          {
+            "num": 20,
+            "title": "BU\u1ED4I 5 - CH\u1EEEA 35 C\xC2U TN",
+            "topicTitle": "Ch\u1EEFa 35 c\xE2u tr\u1EAFc nghi\u1EC7m (6 bu\u1ED5i)",
+            "videoId": "1Rv3a1_8GwXMisJHJvEIZoeJRzb7Y0NrD",
+            "durationSeconds": 3550,
+            "docs": []
+          },
+          {
+            "num": 21,
+            "title": "BU\u1ED4I 6 - CH\u1EEEA 35 C\xC2U TN",
+            "topicTitle": "Ch\u1EEFa 35 c\xE2u tr\u1EAFc nghi\u1EC7m (6 bu\u1ED5i)",
+            "videoId": "122mc9C1jUUhm9T621o7DMJQNZNnUUghy",
+            "durationSeconds": 4713,
+            "docs": []
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "key": "gk1",
+    "groupTitle": "KH\xD3A H\u1ECCC \xD4N THI GI\u1EEEA K\xCC 1 - S\u1EEC 12",
+    "sourceSlug": "lich-su-su-co-nguyen-huong-sen-sangsang-2k9--khoa-hoc-on-thi-giua-ki-1-su-12",
+    "chapters": [
+      {
+        "id": "ch_ls_gk1_1",
+        "title": "B\xC0I H\u1ECCC & T\xC0I LI\u1EC6U CHUNG",
+        "lessons": [
+          {
+            "num": 1,
+            "title": "T\xC0I LI\u1EC6U K\xC8M KHO\xC1 H\u1ECCC",
+            "topicTitle": "T\xE0i li\u1EC7u k\xE8m kh\xF3a h\u1ECDc",
+            "videoId": null,
+            "durationSeconds": 0,
+            "docs": [
+              {
+                "label": "T\xE0i li\u1EC7u 5B",
+                "id": "1_txoABLRxj9nVMUXmN2j3-pY_fPuTGiq"
+              },
+              {
+                "label": "T\xE0i li\u1EC7u 2",
+                "id": "1jmEoKwhcPYItFbBFTgW8S-SAqzNCdJSB"
+              }
+            ]
+          },
+          {
+            "num": 2,
+            "title": "KSCL \u0110\u1EC0 THI TH\xC1NG 9",
+            "topicTitle": "KSCL \u0110\u1EC1 thi th\xE1ng 9",
+            "videoId": "1VCZYJUQzsBxLDPQR_kHfzgFhvJ7du4QL",
+            "durationSeconds": 4013,
+            "docs": [
+              {
+                "label": "T\xE0i li\u1EC7u KSCL \u0111\u1EC1 thi th\xE1ng 9",
+                "id": "1zgd8ozD8t_ph23b0bT-XqNyGclLAKq63"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "ch_ls_gk1_2",
+        "title": "B\xE0i 1 Li\xEAn h\u1EE3p qu\u1ED1c",
+        "lessons": [
+          {
+            "num": 3,
+            "title": "B\xE0i 1 Li\xEAn h\u1EE3p qu\u1ED1c",
+            "topicTitle": "B\xE0i 1: Li\xEAn h\u1EE3p qu\u1ED1c",
+            "videoId": "1Sl1ZXR-RnZvky2J7KkzM7YDtoe9BKFQG",
+            "durationSeconds": 2508,
+            "docs": [
+              {
+                "label": "T\xE0i li\u1EC7u B\xE0i 1 Li\xEAn h\u1EE3p qu\u1ED1c",
+                "id": "1898ECTE-De_RUEQ0w-xK1-tpwnMJp1mw"
+              }
+            ]
+          },
+          {
+            "num": 4,
+            "title": "CH\u1EEEA \u0110\u1EC0 B\xC0I 1",
+            "topicTitle": "B\xE0i 1: Li\xEAn h\u1EE3p qu\u1ED1c",
+            "videoId": "1j4-g52qg6plggTPEZElTpo_LvqIz4fFb",
+            "durationSeconds": 2205,
+            "docs": [
+              {
+                "label": "T\xE0i li\u1EC7u B\xE0i 1 Li\xEAn h\u1EE3p qu\u1ED1c",
+                "id": "1898ECTE-De_RUEQ0w-xK1-tpwnMJp1mw"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "ch_ls_gk1_3",
+        "title": "B\xE0i 2 Tr\u1EADt t\u1EF1 th\u1EBF gi\u1EDBi trong Chi\u1EBFn tranh l\u1EA1nh",
+        "lessons": [
+          {
+            "num": 5,
+            "title": "B\xE0i 2 Tr\u1EADt t\u1EF1 th\u1EBF gi\u1EDBi trong Chi\u1EBFn tranh l\u1EA1nh P2",
+            "topicTitle": "B\xE0i 2: Tr\u1EADt t\u1EF1 th\u1EBF gi\u1EDBi trong Chi\u1EBFn tranh l\u1EA1nh",
+            "videoId": "1eH_HvtiHukAL9MHY6kyHxG-rCVj3njyv",
+            "durationSeconds": 1084,
+            "docs": [
+              {
+                "label": "T\xE0i li\u1EC7u B\xE0i 2",
+                "id": "1KsegcQg0DiIZeFdmej2T0I3NluqcMejY"
+              }
+            ]
+          },
+          {
+            "num": 6,
+            "title": "B\xE0i 2 Tr\u1EADt t\u1EF1 th\u1EBF gi\u1EDBi trong Chi\u1EBFn tranh l\u1EA1nh",
+            "topicTitle": "B\xE0i 2: Tr\u1EADt t\u1EF1 th\u1EBF gi\u1EDBi trong Chi\u1EBFn tranh l\u1EA1nh",
+            "videoId": "1FrpI_Mrtl2a6vP_pA79pLbTAHmRl1AZN",
+            "durationSeconds": 910,
+            "docs": [
+              {
+                "label": "T\xE0i li\u1EC7u B\xE0i 2",
+                "id": "1KsegcQg0DiIZeFdmej2T0I3NluqcMejY"
+              }
+            ]
+          },
+          {
+            "num": 7,
+            "title": "CH\u1EEEA \u0110\u1EC0 B\xC0I 2",
+            "topicTitle": "B\xE0i 2: Tr\u1EADt t\u1EF1 th\u1EBF gi\u1EDBi trong Chi\u1EBFn tranh l\u1EA1nh",
+            "videoId": "1eMkdBnTBkSVOtfhDZUAaunlRKazRChg8",
+            "durationSeconds": 2359,
+            "docs": [
+              {
+                "label": "T\xE0i li\u1EC7u B\xE0i 2",
+                "id": "1KsegcQg0DiIZeFdmej2T0I3NluqcMejY"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "ch_ls_gk1_4",
+        "title": "B\xE0i 3 Tr\u1EADt t\u1EF1 th\u1EBF gi\u1EDBi sau chi\u1EBFn tranh l\u1EA1nh",
+        "lessons": [
+          {
+            "num": 8,
+            "title": "B\xE0i 3 Tr\u1EADt t\u1EF1 th\u1EBF gi\u1EDBi sau chi\u1EBFn tranh l\u1EA1nh",
+            "topicTitle": "B\xE0i 3: Tr\u1EADt t\u1EF1 th\u1EBF gi\u1EDBi sau Chi\u1EBFn tranh l\u1EA1nh",
+            "videoId": "1WwEr3VbYPJt_FAZjgUTwHG6mlu-P97IP",
+            "durationSeconds": 841,
+            "docs": [
+              {
+                "label": "T\xE0i li\u1EC7u B\xE0i 3",
+                "id": "1DUMUr_09hZtt6qehq4-Vo8kcKvJT25aR"
+              }
+            ]
+          },
+          {
+            "num": 9,
+            "title": "CH\u1EEEA \u0110\u1EC0 B\xC0I 3",
+            "topicTitle": "B\xE0i 3: Tr\u1EADt t\u1EF1 th\u1EBF gi\u1EDBi sau Chi\u1EBFn tranh l\u1EA1nh",
+            "videoId": "1G5gxIwvKKfmpCt9_Afbea3_mQDX-kzJ2",
+            "durationSeconds": 1563,
+            "docs": [
+              {
+                "label": "T\xE0i li\u1EC7u B\xE0i 3",
+                "id": "1DUMUr_09hZtt6qehq4-Vo8kcKvJT25aR"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "ch_ls_gk1_5",
+        "title": "B\xE0i 4 S\u1EF1 ra \u0111\u1EDDi v\xE0 ph\xE1t tri\u1EC3n c\u1EE7a Hi\u1EC7p h\u1ED9i c\xE1c qu\u1ED1c gia \u0110\xF4ng Nam \xC1 (ASEAN)",
+        "lessons": [
+          {
+            "num": 10,
+            "title": "B\xE0i 4 S\u1EF1 ra \u0111\u1EDDi v\xE0 ph\xE1t tri\u1EC3n c\u1EE7a Hi\u1EC7p h\u1ED9i c\xE1c qu\u1ED1c gia \u0110\xF4ng Nam \xC1",
+            "topicTitle": "B\xE0i 4: S\u1EF1 ra \u0111\u1EDDi v\xE0 ph\xE1t tri\u1EC3n c\u1EE7a ASEAN",
+            "videoId": "1DvPcGVX2P5sAV8KEtLgf2rMMzF_503AF",
+            "durationSeconds": 738,
+            "docs": [
+              {
+                "label": "T\xE0i li\u1EC7u B\xE0i 4",
+                "id": "1wS9debBjwRrMWeoOwrA9MGHAYVhOr35H"
+              }
+            ]
+          },
+          {
+            "num": 11,
+            "title": "CH\u1EEEA \u0110\u1EC0 B\xC0I 4 P1",
+            "topicTitle": "B\xE0i 4: S\u1EF1 ra \u0111\u1EDDi v\xE0 ph\xE1t tri\u1EC3n c\u1EE7a ASEAN",
+            "videoId": "10zUzhfo6-RnJgrl9-0KrXefhupIk6A4f",
+            "durationSeconds": 867,
+            "docs": [
+              {
+                "label": "T\xE0i li\u1EC7u B\xE0i 4",
+                "id": "1wS9debBjwRrMWeoOwrA9MGHAYVhOr35H"
+              }
+            ]
+          },
+          {
+            "num": 12,
+            "title": "CH\u1EEEA \u0110\u1EC0 B\xC0I 4 P2",
+            "topicTitle": "B\xE0i 4: S\u1EF1 ra \u0111\u1EDDi v\xE0 ph\xE1t tri\u1EC3n c\u1EE7a ASEAN",
+            "videoId": "1y-WivfU6Cp1hC74z1G02pV5LfvHOrHmh",
+            "durationSeconds": 1077,
+            "docs": [
+              {
+                "label": "T\xE0i li\u1EC7u B\xE0i 4",
+                "id": "1wS9debBjwRrMWeoOwrA9MGHAYVhOr35H"
+              }
+            ]
+          },
+          {
+            "num": 13,
+            "title": "P2 B\xE0i 4 S\u1EF1 ra \u0111\u1EDDi v\xE0 ph\xE1t tri\u1EC3n c\u1EE7a Hi\u1EC7p h\u1ED9i c\xE1c qu\u1ED1c gia \u0110\xF4ng Nam \xC1",
+            "topicTitle": "B\xE0i 4: S\u1EF1 ra \u0111\u1EDDi v\xE0 ph\xE1t tri\u1EC3n c\u1EE7a ASEAN",
+            "videoId": "1Zy5L5MG69mnQNrf3eqbOuuNfTplCja5A",
+            "durationSeconds": 1320,
+            "docs": [
+              {
+                "label": "T\xE0i li\u1EC7u B\xE0i 4",
+                "id": "1wS9debBjwRrMWeoOwrA9MGHAYVhOr35H"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "ch_ls_gk1_6",
+        "title": "B\xE0i 5 C\u1ED9ng \u0111\u1ED3ng ASEAN: T\u1EEB \xFD t\u01B0\u1EDFng \u0111\u1EBFn hi\u1EC7n th\u1EF1c",
+        "lessons": [
+          {
+            "num": 14,
+            "title": "B\xE0i 5 C\u1ED9ng \u0111\u1ED3ng ASEAN: T\u1EEB \xFD t\u01B0\u1EDFng \u0111\u1EBFn hi\u1EC7n th\u1EF1c",
+            "topicTitle": "B\xE0i 5: C\u1ED9ng \u0111\u1ED3ng ASEAN",
+            "videoId": "1jmZINvX_QHuTUE3Za8wF6d0oZYgoxsAp",
+            "durationSeconds": 1194,
+            "docs": [
+              {
+                "label": "T\xE0i li\u1EC7u B\xE0i 5",
+                "id": "1P5mu-HPa-LIQku4MihADNHeROFROy9mh"
+              }
+            ]
+          },
+          {
+            "num": 15,
+            "title": "CH\u1EEEA \u0110\u1EC0 B\xC0I 5",
+            "topicTitle": "B\xE0i 5: C\u1ED9ng \u0111\u1ED3ng ASEAN",
+            "videoId": "1tZNq_VUBIDMFJ_UeeUEsEqEcRBkpVA74",
+            "durationSeconds": 1349,
+            "docs": [
+              {
+                "label": "T\xE0i li\u1EC7u B\xE0i 5",
+                "id": "1P5mu-HPa-LIQku4MihADNHeROFROy9mh"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "ch_ls_gk1_7",
+        "title": "VIDEO CH\u1EEEA \u0110\u1EC0",
+        "lessons": [
+          {
+            "num": 16,
+            "title": "BU\u1ED4I 1 - CH\u1EEEA 35 C\xC2U TN",
+            "topicTitle": "Ch\u1EEFa 35 c\xE2u tr\u1EAFc nghi\u1EC7m (6 bu\u1ED5i)",
+            "videoId": "114O7NKYK2JRj0Rcp1ENeeKMli8uEJozP",
+            "durationSeconds": 3504,
+            "docs": []
+          },
+          {
+            "num": 17,
+            "title": "BU\u1ED4I 2 - CH\u1EEEA 35 C\xC2U TN",
+            "topicTitle": "Ch\u1EEFa 35 c\xE2u tr\u1EAFc nghi\u1EC7m (6 bu\u1ED5i)",
+            "videoId": "14BPepIT2o2eRqNkC4tP1g-tr8RrbqDAC",
+            "durationSeconds": 4160,
+            "docs": []
+          },
+          {
+            "num": 18,
+            "title": "BU\u1ED4I 3 - CH\u1EEEA 35 C\xC2U TN",
+            "topicTitle": "Ch\u1EEFa 35 c\xE2u tr\u1EAFc nghi\u1EC7m (6 bu\u1ED5i)",
+            "videoId": "1HMU7_JH3-l9aHjL5YwZNwpPgkUjQFZ6D",
+            "durationSeconds": 4474,
+            "docs": []
+          },
+          {
+            "num": 19,
+            "title": "BU\u1ED4I 4 - CH\u1EEEA 35 C\xC2U TN",
+            "topicTitle": "Ch\u1EEFa 35 c\xE2u tr\u1EAFc nghi\u1EC7m (6 bu\u1ED5i)",
+            "videoId": "1BWM2L8vvPuQk0cZxZhB_BVweQ_MW4LBt",
+            "durationSeconds": 3716,
+            "docs": []
+          },
+          {
+            "num": 20,
+            "title": "BU\u1ED4I 5 - CH\u1EEEA 35 C\xC2U TN",
+            "topicTitle": "Ch\u1EEFa 35 c\xE2u tr\u1EAFc nghi\u1EC7m (6 bu\u1ED5i)",
+            "videoId": "1sPqfvGz6B1TjzQNNvjBCQ8X_4DLijrLG",
+            "durationSeconds": 3550,
+            "docs": []
+          },
+          {
+            "num": 21,
+            "title": "BU\u1ED4I 6 - CH\u1EEEA 35 C\xC2U TN",
+            "topicTitle": "Ch\u1EEFa 35 c\xE2u tr\u1EAFc nghi\u1EC7m (6 bu\u1ED5i)",
+            "videoId": "1UmgJ5o_Fe3Muph432O05SZHbQxtcuIvQ",
+            "durationSeconds": 4713,
+            "docs": []
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "key": "othk",
+    "groupTitle": "\xD4N THI H\u1ECCC K\xCC C\xD4 NGUY\u1EC4N H\u01AF\u01A0NG SEN",
+    "sourceSlug": "lich-su-su-co-nguyen-huong-sen-sangsang-2k9--on-thi-hoc-ki-co-nguyen-huong-sen",
+    "chapters": [
+      {
+        "id": "ch_ls_othk_1",
+        "title": "\xD4N THI GI\u1EEEA K\xCC 1 S\u1EEC 12 (10 \u0110\u1EC0 + \u0110\xC1P \xC1N)",
+        "lessons": [
+          {
+            "num": 1,
+            "title": "\u0110\u1EC1 1",
+            "topicTitle": "B\u1ED9 10 \u0111\u1EC1 \xF4n thi gi\u1EEFa k\xEC 1 S\u1EED 12",
+            "videoId": null,
+            "durationSeconds": 0,
+            "docs": [
+              {
+                "label": "\u0110\xE1p \xE1n / L\u1EDDi gi\u1EA3i \u0110\u1EC1 1",
+                "id": "1bnCsCMaEc2OmQVjVrN-lzFBvomM2VNIe"
+              },
+              {
+                "label": "\u0110\u1EC1 s\u1ED1 1",
+                "id": "1OqMeD1AxkpjXhKo-xtSwaToa3JP_5_UV"
+              }
+            ]
+          },
+          {
+            "num": 2,
+            "title": "\u0110\u1EC1 2",
+            "topicTitle": "B\u1ED9 10 \u0111\u1EC1 \xF4n thi gi\u1EEFa k\xEC 1 S\u1EED 12",
+            "videoId": null,
+            "durationSeconds": 0,
+            "docs": [
+              {
+                "label": "\u0110\xE1p \xE1n / L\u1EDDi gi\u1EA3i \u0110\u1EC1 2",
+                "id": "1zAXQYjEP_Z-cKBQ8_4njmNEF6ZHZud3n"
+              },
+              {
+                "label": "\u0110\u1EC1 s\u1ED1 2",
+                "id": "1glDy0iM88rgRAXsCroBSJE2sAvvpJPGi"
+              }
+            ]
+          },
+          {
+            "num": 3,
+            "title": "\u0110\u1EC1 3",
+            "topicTitle": "B\u1ED9 10 \u0111\u1EC1 \xF4n thi gi\u1EEFa k\xEC 1 S\u1EED 12",
+            "videoId": null,
+            "durationSeconds": 0,
+            "docs": [
+              {
+                "label": "\u0110\xE1p \xE1n / L\u1EDDi gi\u1EA3i \u0110\u1EC1 3",
+                "id": "1f2d6PtmPsD2G9HGCKsfEchtifeUcP8zi"
+              },
+              {
+                "label": "\u0110\u1EC1 s\u1ED1 3",
+                "id": "1SlKNqLo1ikHQXRKl0wIAAwv6DnzHpAmN"
+              }
+            ]
+          },
+          {
+            "num": 4,
+            "title": "\u0110\u1EC1 4",
+            "topicTitle": "B\u1ED9 10 \u0111\u1EC1 \xF4n thi gi\u1EEFa k\xEC 1 S\u1EED 12",
+            "videoId": null,
+            "durationSeconds": 0,
+            "docs": [
+              {
+                "label": "\u0110\xE1p \xE1n / L\u1EDDi gi\u1EA3i \u0110\u1EC1 4",
+                "id": "1XzoZqNISfSPM37V8LY4_1JZj5fE_tuHn"
+              },
+              {
+                "label": "\u0110\u1EC1 s\u1ED1 4",
+                "id": "1Of3UAaBqlNNpo7-3iX1nndSzPwo9EFds"
+              }
+            ]
+          },
+          {
+            "num": 5,
+            "title": "\u0110\u1EC1 5",
+            "topicTitle": "B\u1ED9 10 \u0111\u1EC1 \xF4n thi gi\u1EEFa k\xEC 1 S\u1EED 12",
+            "videoId": null,
+            "durationSeconds": 0,
+            "docs": [
+              {
+                "label": "\u0110\xE1p \xE1n / L\u1EDDi gi\u1EA3i \u0110\u1EC1 5",
+                "id": "11a-4WK65xtliTQUR7GiD2efP3aCgbNkx"
+              },
+              {
+                "label": "\u0110\u1EC1 s\u1ED1 5",
+                "id": "1b0H91d6YoYcHxe-BRLpU0_VciHshbx9E"
+              }
+            ]
+          },
+          {
+            "num": 6,
+            "title": "\u0110\u1EC1 6",
+            "topicTitle": "B\u1ED9 10 \u0111\u1EC1 \xF4n thi gi\u1EEFa k\xEC 1 S\u1EED 12",
+            "videoId": null,
+            "durationSeconds": 0,
+            "docs": [
+              {
+                "label": "\u0110\xE1p \xE1n / L\u1EDDi gi\u1EA3i \u0110\u1EC1 6",
+                "id": "15fa_Esfwz2mkg6bWmAnoggRlU4tuZpM1"
+              },
+              {
+                "label": "\u0110\u1EC1 s\u1ED1 6",
+                "id": "1xwLROgiYEJ-SAOxDSreWsbGcNQDMM-Wg"
+              }
+            ]
+          },
+          {
+            "num": 7,
+            "title": "\u0110\u1EC1 7",
+            "topicTitle": "B\u1ED9 10 \u0111\u1EC1 \xF4n thi gi\u1EEFa k\xEC 1 S\u1EED 12",
+            "videoId": null,
+            "durationSeconds": 0,
+            "docs": [
+              {
+                "label": "\u0110\xE1p \xE1n / L\u1EDDi gi\u1EA3i \u0110\u1EC1 7",
+                "id": "1hHO3e_ee-KSoZTr_rU7Y0waaq86RIPer"
+              },
+              {
+                "label": "\u0110\u1EC1 s\u1ED1 7",
+                "id": "1pmeJlX_Abx15V2CBm-4pjvFU28O30zaQ"
+              }
+            ]
+          },
+          {
+            "num": 8,
+            "title": "\u0110\u1EC1 8",
+            "topicTitle": "B\u1ED9 10 \u0111\u1EC1 \xF4n thi gi\u1EEFa k\xEC 1 S\u1EED 12",
+            "videoId": null,
+            "durationSeconds": 0,
+            "docs": [
+              {
+                "label": "\u0110\xE1p \xE1n / L\u1EDDi gi\u1EA3i \u0110\u1EC1 8",
+                "id": "1c5zsnbc5x4S1Of12OR4tyVmpVstS0-T4"
+              },
+              {
+                "label": "\u0110\u1EC1 s\u1ED1 8",
+                "id": "1k_c8ErH13AqEEc5w0ZLXataK7Z5F-ulW"
+              }
+            ]
+          },
+          {
+            "num": 9,
+            "title": "\u0110\u1EC1 9",
+            "topicTitle": "B\u1ED9 10 \u0111\u1EC1 \xF4n thi gi\u1EEFa k\xEC 1 S\u1EED 12",
+            "videoId": null,
+            "durationSeconds": 0,
+            "docs": [
+              {
+                "label": "\u0110\xE1p \xE1n / L\u1EDDi gi\u1EA3i \u0110\u1EC1 9",
+                "id": "1tGv582V9AomktQx-AYYCzl95hHVRh52v"
+              },
+              {
+                "label": "\u0110\u1EC1 s\u1ED1 9",
+                "id": "1WBgo9sPEtXkTRq8hZhoQgKUxNVyFPgq0"
+              }
+            ]
+          },
+          {
+            "num": 10,
+            "title": "\u0110\u1EC1 10",
+            "topicTitle": "B\u1ED9 10 \u0111\u1EC1 \xF4n thi gi\u1EEFa k\xEC 1 S\u1EED 12",
+            "videoId": null,
+            "durationSeconds": 0,
+            "docs": [
+              {
+                "label": "\u0110\xE1p \xE1n / L\u1EDDi gi\u1EA3i \u0110\u1EC1 10",
+                "id": "1t1LzDbsxMpFnPmIlxkDiN3ZUf6uY60Ja"
+              },
+              {
+                "label": "\u0110\u1EC1 s\u1ED1 10",
+                "id": "1rBkRjsH825GmsSZ8PYH5fwJ79qVsrkZU"
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  }
+];
+var cachedSeedPayload = null;
+function buildDriveViewUrl(driveId) {
+  return `https://drive.google.com/file/d/${driveId}/view`;
+}
+function buildSafePdfFilename(label) {
+  const clean = String(label || "Tai_lieu").trim();
+  return clean.toLowerCase().endsWith(".pdf") ? clean : `${clean}.pdf`;
+}
+function getLichSuHuongSenCourseSeed() {
+  if (cachedSeedPayload) return cachedSeedPayload;
+  const seedTimestamp = "2026-12-03T05:00:00.000Z";
+  const chapters = [];
+  const lessons = [];
+  const lessonOutline = [];
+  let globalOrder = 0;
+  let chapterOrder = 0;
+  let freeLessonCount = 0;
+  let paidLessonCount = 0;
+  let videoLessonCount = 0;
+  let docOnlyLessonCount = 0;
+  let totalMaterialsCount = 0;
+  let totalDurationSeconds = 0;
+  let totalPaidLessonsPriceVnd = 0;
+  for (const group of RAW_LICH_SU_GROUPS) {
+    for (const rawCh of group.chapters) {
+      chapters.push({
+        id: rawCh.id,
+        groupTitle: group.groupTitle,
+        title: rawCh.title,
+        order: chapterOrder++
+      });
+      for (const rawLes of rawCh.lessons) {
+        const lessonId = `ls_hs_${group.key}_${rawLes.num}`;
+        const hasVideo = Boolean(rawLes.videoId);
+        const videoUrl = rawLes.videoId ? buildDriveViewUrl(rawLes.videoId) : "";
+        const durationSeconds = hasVideo ? Math.max(0, Math.round(rawLes.durationSeconds || 0)) : 0;
+        const durationMinutes = durationSeconds > 0 ? Math.max(1, Math.round(durationSeconds / 60)) : 0;
+        const materials = (rawLes.docs || []).map((d) => ({
+          id: `mat_${d.id}`,
+          label: d.label,
+          type: "file",
+          url: buildDriveViewUrl(d.id),
+          fileName: buildSafePdfFilename(d.label)
+        }));
+        const materialItems = materials.map((m) => ({
+          id: m.id,
+          label: m.label,
+          type: m.type
+        }));
+        totalMaterialsCount += materials.length;
+        totalDurationSeconds += durationSeconds;
+        const accessType = hasVideo ? "inherit_first_n" : "free";
+        const isFreeEffective = !hasVideo;
+        const priceVnd = hasVideo ? LICH_SU_HUONG_SEN_VIDEO_PRICE_VND : 0;
+        if (hasVideo) {
+          videoLessonCount++;
+          paidLessonCount++;
+          totalPaidLessonsPriceVnd += priceVnd;
+        } else {
+          docOnlyLessonCount++;
+          freeLessonCount++;
+        }
+        const lesson = {
+          id: lessonId,
+          courseId: LICH_SU_HUONG_SEN_COURSE_ID,
+          chapterId: rawCh.id,
+          topicTitle: rawLes.topicTitle,
+          title: rawLes.title,
+          description: hasVideo ? `${group.groupTitle} \u2022 ${rawCh.title}` : `T\xE0i li\u1EC7u PDF \u0111\xEDnh k\xE8m (${materials.length} t\u1EC7p) \u2014 ${group.groupTitle}`,
+          order: globalOrder,
+          durationMinutes,
+          ...durationSeconds > 0 ? { durationSeconds } : {},
+          videoType: "iframe",
+          videoUrl,
+          materials,
+          accessType,
+          priceVnd,
+          includedInCourseUnlock: true,
+          createdAt: seedTimestamp,
+          updatedAt: seedTimestamp
+        };
+        lessons.push(lesson);
+        const outlineItem = {
+          id: lessonId,
+          chapterId: rawCh.id,
+          topicTitle: rawLes.topicTitle,
+          title: rawLes.title,
+          description: lesson.description || "",
+          order: globalOrder,
+          durationMinutes,
+          ...durationSeconds > 0 ? { durationSeconds } : {},
+          videoType: "iframe",
+          videoHostLabel: hasVideo ? "Kho l\u01B0u Drive" : "T\xE0i li\u1EC7u PDF",
+          accessType,
+          isFreeEffective,
+          priceVnd,
+          includedInCourseUnlock: true,
+          hasMaterials: materialItems.length > 0,
+          materialsCount: materialItems.length,
+          ...materialItems.length > 0 ? { materialItems } : {}
+        };
+        lessonOutline.push(outlineItem);
+        globalOrder++;
+      }
+    }
+  }
+  const totalDurationMinutes = totalDurationSeconds > 0 ? Math.max(1, Math.round(totalDurationSeconds / 60)) : 0;
+  const course = {
+    id: LICH_SU_HUONG_SEN_COURSE_ID,
+    title: "L\u1ECACH S\u1EEC 12 2K9 \u2014 C\xD4 NGUY\u1EC4N H\u01AF\u01A0NG SEN (SANGSANG)",
+    code: "SU-12-HUONG-SEN",
+    description: "Tr\u1ECDn b\u1ED9 kh\xF3a h\u1ECDc L\u1ECBch s\u1EED 12 2K9 c\xF4 Nguy\u1EC5n H\u01B0\u01A1ng Sen (SANGSANG): L\xFD thuy\u1EBFt n\u1EC1n t\u1EA3ng L\u1ECBch s\u1EED 12 (7 ch\u1EE7 \u0111\u1EC1 + \u0110\u1EC1 kh\u1EA3o s\xE1t XPS), LIVE C Luy\u1EC7n thi chuy\xEAn \u0111\u1EC1, Back to School HK1 S\u1EED 12, Kh\xF3a \xD4n thi Gi\u1EEFa k\xEC 1 S\u1EED 12 v\xE0 B\u1ED9 10 \u0111\u1EC1 \xD4n thi H\u1ECDc k\xEC k\xE8m \u0111\xE1p \xE1n chi ti\u1EBFt. T\u1ED5ng 5 ph\u1EA7n, 23 ch\u01B0\u01A1ng, 134 b\xE0i h\u1ECDc (120 video b\xE0i gi\u1EA3ng + 139 t\xE0i li\u1EC7u PDF). H\u1ECDc ph\xED t\xEDnh l\u1EBB theo t\u1EEBng video ch\u1EC9 49\u0111/video (c\xE1c m\u1EE5c ch\u1EC9 g\u1ED3m t\xE0i li\u1EC7u PDF/s\xE1ch/\u0111\u1EC1 mi\u1EC5n ph\xED). Hai kh\xF3a LIVE T (Luy\u1EC7n \u0111\u1EC1) & LIVE G (T\u1ED5ng \xF4n) ch\u01B0a khai gi\u1EA3ng \u2014 Admin c\xF3 th\u1EC3 c\u1EADp nh\u1EADt th\xEAm tr\u1EF1c ti\u1EBFp trong tr\xECnh ch\u1EC9nh s\u1EEDa kh\xF3a h\u1ECDc.",
+    thumbnailUrl: "/images/subjects/lich-su.jpg",
+    subject: "L\u1ECACH S\u1EEC",
+    gradeCategory: "L\u1EDBp 12",
+    instructorName: "C\xF4 Nguy\u1EC5n H\u01B0\u01A1ng Sen (SANGSANG)",
+    status: "published",
+    isFeatured: true,
+    accessMode: "per_video",
+    priceVnd: 0,
+    defaultLessonPriceVnd: LICH_SU_HUONG_SEN_VIDEO_PRICE_VND,
+    salesEnabled: true,
+    unlockFullPolicy: "unlock_all_videos",
+    freePreviewCount: 0,
+    allowSingleLessonPurchase: true,
+    unlockResourcesWithVideo: true,
+    unlockMaterialsWithVideo: true,
+    unlockExamsWithVideo: true,
+    resourceUnlockScope: "any_video_in_topic",
+    chapters,
+    lessonOutline,
+    lessonCount: lessons.length,
+    freeLessonCount,
+    paidLessonCount,
+    minPaidLessonPriceVnd: LICH_SU_HUONG_SEN_VIDEO_PRICE_VND,
+    totalPaidLessonsPriceVnd,
+    totalFullCourseCostVnd: totalPaidLessonsPriceVnd,
+    totalDurationMinutes,
+    totalDurationSeconds,
+    createdAt: seedTimestamp,
+    updatedAt: seedTimestamp,
+    createdBy: "builtin_seed",
+    updatedBy: "builtin_seed"
+  };
+  cachedSeedPayload = {
+    courseId: LICH_SU_HUONG_SEN_COURSE_ID,
+    seedVersion: LICH_SU_HUONG_SEN_SEED_VERSION,
+    course,
+    lessons,
+    stats: {
+      groupCount: RAW_LICH_SU_GROUPS.length,
+      chapterCount: chapters.length,
+      lessonCount: lessons.length,
+      videoLessonCount,
+      docOnlyLessonCount,
+      materialsCount: totalMaterialsCount,
+      totalDurationSeconds,
+      totalFullCourseCostVnd: totalPaidLessonsPriceVnd
+    }
+  };
+  return cachedSeedPayload;
+}
+
+// server/services/courseSeedService.ts
+var BUILTIN_COURSE_SEED_IDS = [LICH_SU_HUONG_SEN_COURSE_ID];
+var BUILTIN_SEED_SETTINGS_COLLECTION = "system_settings";
+var BUILTIN_SEED_SETTINGS_DOC_ID = "builtin_course_seeds";
+var SEED_MARKER_CACHE_TTL_MS = 30 * 1e3;
+var AUTO_SYNC_ATTEMPT_COOLDOWN_MS = 60 * 1e3;
+var FIRESTORE_BATCH_CHUNK_SIZE = 400;
+var seedMarkersCache = null;
+var inFlightSyncs = /* @__PURE__ */ new Map();
+var lastAutoSyncAttemptAt = /* @__PURE__ */ new Map();
+function invalidateBuiltinCourseSeedCache() {
+  seedMarkersCache = null;
+  lastAutoSyncAttemptAt.clear();
+}
+function getBuiltinCourseSeedById(courseId) {
+  const cleanId = String(courseId || "").trim();
+  if (cleanId === LICH_SU_HUONG_SEN_COURSE_ID) {
+    return getLichSuHuongSenCourseSeed();
+  }
+  return null;
+}
+function getBuiltinLessonById(courseId, lessonId) {
+  const seed = getBuiltinCourseSeedById(courseId);
+  if (!seed) return null;
+  return seed.lessons.find((l) => l.id === lessonId) || null;
+}
+async function readSeedMarkers(force = false) {
+  const now = Date.now();
+  if (!force && seedMarkersCache && now - seedMarkersCache.ts < SEED_MARKER_CACHE_TTL_MS) {
+    return seedMarkersCache.data;
+  }
+  let data = {};
+  try {
+    if (adminDb) {
+      const snap = await adminDb.collection(BUILTIN_SEED_SETTINGS_COLLECTION).doc(BUILTIN_SEED_SETTINGS_DOC_ID).get();
+      data = snap.exists ? snap.data() || {} : {};
+    } else {
+      const restDoc = await getFirestoreRestDoc(
+        BUILTIN_SEED_SETTINGS_COLLECTION,
+        BUILTIN_SEED_SETTINGS_DOC_ID,
+        false
+      );
+      data = restDoc && typeof restDoc === "object" ? restDoc : {};
+    }
+  } catch {
+    data = {};
+  }
+  seedMarkersCache = { data, ts: now };
+  return data;
+}
+async function isBuiltinSeedDeleted(courseId, force = false) {
+  const markers = await readSeedMarkers(force);
+  const entry = markers?.[courseId];
+  return Boolean(entry && entry.status === "deleted");
+}
+async function checkCourseExistsInFirestore(courseId) {
+  try {
+    if (adminDb) {
+      const snap = await adminDb.collection("courses").doc(courseId).get();
+      return snap.exists;
+    }
+    const rest = await getFirestoreRestDoc("courses", courseId, false);
+    return Boolean(rest && rest.title);
+  } catch {
+    return false;
+  }
+}
+async function getBuiltinPublicCourses(options) {
+  const results = [];
+  for (const id of BUILTIN_COURSE_SEED_IDS) {
+    const seed = getBuiltinCourseSeedById(id);
+    if (!seed) continue;
+    const deleted = await isBuiltinSeedDeleted(id, false);
+    if (deleted) continue;
+    if (options?.triggerAutoSync !== false) {
+      triggerBackgroundBuiltinSyncIfAdminSdk(id);
+    }
+    results.push(seed.course);
+  }
+  return results;
+}
+function triggerBackgroundBuiltinSyncIfAdminSdk(courseId) {
+  if (!adminDb) return;
+  const seed = getBuiltinCourseSeedById(courseId);
+  if (!seed) return;
+  const now = Date.now();
+  const prevAttempt = lastAutoSyncAttemptAt.get(courseId) || 0;
+  if (now - prevAttempt < AUTO_SYNC_ATTEMPT_COOLDOWN_MS) return;
+  lastAutoSyncAttemptAt.set(courseId, now);
+  void syncBuiltinCourseToFirestore(courseId, { force: false, actorUid: "system_auto_load", actorName: "Auto Sync" }).catch(
+    (err) => {
+      console.warn(`[courseSeedService] Background auto-sync skipped for "${courseId}":`, err?.message || err);
+    }
+  );
+}
+async function syncBuiltinCourseToFirestore(courseId = LICH_SU_HUONG_SEN_COURSE_ID, options) {
+  const seed = getBuiltinCourseSeedById(courseId);
+  if (!seed) {
+    throw new Error(`Kh\xF4ng t\xECm th\u1EA5y kh\xF3a h\u1ECDc m\u1EABu t\xEDch h\u1EE3p v\u1EDBi m\xE3 "${courseId}".`);
+  }
+  const force = Boolean(options?.force);
+  const lockKey = `${courseId}::${force ? "force" : "auto"}`;
+  const existingPromise = inFlightSyncs.get(lockKey);
+  if (existingPromise) return existingPromise;
+  const task = (async () => {
+    const exists = await checkCourseExistsInFirestore(courseId);
+    if (exists && !force) {
+      return {
+        courseId,
+        synced: false,
+        alreadyExists: true,
+        mode: "skipped",
+        lessonCount: seed.lessons.length,
+        seedVersion: seed.seedVersion
+      };
+    }
+    if (!force) {
+      const deleted = await isBuiltinSeedDeleted(courseId, true);
+      if (deleted) {
+        return {
+          courseId,
+          synced: false,
+          skippedDeleted: true,
+          mode: "skipped",
+          lessonCount: seed.lessons.length,
+          seedVersion: seed.seedVersion
+        };
+      }
+    }
+    if (!adminDb) {
+      return {
+        courseId,
+        synced: false,
+        requiresClientSync: true,
+        mode: "client_sync_required",
+        lessonCount: seed.lessons.length,
+        seedVersion: seed.seedVersion,
+        seed
+      };
+    }
+    const now = (/* @__PURE__ */ new Date()).toISOString();
+    const courseRef = adminDb.collection("courses").doc(courseId);
+    const courseDoc = {
+      ...seed.course,
+      id: courseId,
+      updatedAt: now,
+      createdAt: exists ? seed.course.createdAt || now : now,
+      updatedBy: options?.actorName || options?.actorUid || "server_builtin_sync",
+      createdBy: exists ? seed.course.createdBy || "server_builtin_sync" : "server_builtin_sync"
+    };
+    Object.keys(courseDoc).forEach((k) => {
+      if (courseDoc[k] === void 0) delete courseDoc[k];
+    });
+    const ops = [{ ref: courseRef, data: courseDoc, merge: true }];
+    for (const lesson of seed.lessons) {
+      const lessonRef = courseRef.collection("lessons").doc(lesson.id);
+      const cleanLesson = {
+        ...lesson,
+        courseId,
+        updatedAt: now,
+        createdAt: lesson.createdAt || now
+      };
+      if (!cleanLesson.topicTitle?.trim()) delete cleanLesson.topicTitle;
+      Object.keys(cleanLesson).forEach((k) => {
+        if (cleanLesson[k] === void 0) delete cleanLesson[k];
+      });
+      ops.push({ ref: lessonRef, data: cleanLesson, merge: true });
+    }
+    const markerRef = adminDb.collection(BUILTIN_SEED_SETTINGS_COLLECTION).doc(BUILTIN_SEED_SETTINGS_DOC_ID);
+    ops.push({
+      ref: markerRef,
+      data: {
+        [courseId]: {
+          status: "synced",
+          seedVersion: seed.seedVersion,
+          syncedAt: now,
+          syncedBy: options?.actorUid || "system",
+          lessonCount: seed.lessons.length
+        },
+        updatedAt: now
+      },
+      merge: true
+    });
+    for (let i = 0; i < ops.length; i += FIRESTORE_BATCH_CHUNK_SIZE) {
+      const chunk = ops.slice(i, i + FIRESTORE_BATCH_CHUNK_SIZE);
+      const batch = adminDb.batch();
+      for (const op of chunk) {
+        batch.set(op.ref, op.data, { merge: op.merge });
+      }
+      await batch.commit();
+    }
+    clearServerRestCache("courses");
+    clearServerRestCache(BUILTIN_SEED_SETTINGS_COLLECTION);
+    invalidateBuiltinCourseSeedCache();
+    return {
+      courseId,
+      synced: true,
+      mode: "server_admin_sdk",
+      lessonCount: seed.lessons.length,
+      seedVersion: seed.seedVersion
+    };
+  })();
+  inFlightSyncs.set(lockKey, task);
+  try {
+    return await task;
+  } finally {
+    inFlightSyncs.delete(lockKey);
+  }
+}
+
 // server/services/courseService.ts
 var COURSE_DOC_CACHE_TTL_MS = 60 * 1e3;
 var COURSE_ACCESS_CACHE_TTL_MS = 30 * 1e3;
@@ -3027,6 +5286,13 @@ async function fetchCourseDoc(courseId, force = false) {
     const rest = await getFirestoreRestDoc("courses", courseId, false);
     course = rest ? { id: courseId, ...rest } : null;
   }
+  if (!course) {
+    const builtinSeed = getBuiltinCourseSeedById(courseId);
+    if (builtinSeed && !await isBuiltinSeedDeleted(courseId, false)) {
+      triggerBackgroundBuiltinSyncIfAdminSdk(courseId);
+      course = builtinSeed.course;
+    }
+  }
   if (course) {
     courseDocCache.set(courseId, { course, ts: now });
   }
@@ -3048,6 +5314,13 @@ async function fetchLessonDoc(courseId, lessonId, force = false) {
   } else {
     const rest = await getFirestoreRestDoc(`courses/${courseId}/lessons`, lessonId, false);
     lesson = rest ? { id: lessonId, ...rest } : null;
+  }
+  if (!lesson) {
+    const builtinLesson = getBuiltinLessonById(courseId, lessonId);
+    if (builtinLesson && !await isBuiltinSeedDeleted(courseId, false)) {
+      triggerBackgroundBuiltinSyncIfAdminSdk(courseId);
+      lesson = builtinLesson;
+    }
   }
   if (lesson) {
     courseLessonCache.set(cacheKey, { lesson, ts: now });
@@ -3829,7 +6102,7 @@ async function unlockCourseBundle(uid, courseId, options) {
     ...options,
     bundleType
   });
-  const uniqueCandidateIds = Array.from(new Set(candidateIds)).slice(0, 150);
+  const uniqueCandidateIds = Array.from(new Set(candidateIds)).slice(0, 300);
   if (uniqueCandidateIds.length === 0) {
     throw new Error("Kh\xF4ng t\xECm th\u1EA5y video b\xE0i gi\u1EA3ng h\u1EE3p l\u1EC7 trong l\u1EF1a ch\u1ECDn n\xE0y.");
   }
@@ -9986,6 +12259,17 @@ walletRouter.post(
     }
   }
 );
+walletRouter.get("/courses/builtin-catalog", async (_req, res) => {
+  try {
+    const courses = await getBuiltinPublicCourses({ triggerAutoSync: true });
+    return res.json({ success: true, courses });
+  } catch (err) {
+    return res.status(500).json({
+      error: "builtin_catalog_error",
+      message: err?.message || "Kh\xF4ng t\u1EA3i \u0111\u01B0\u1EE3c danh m\u1EE5c kh\xF3a h\u1ECDc t\xEDch h\u1EE3p."
+    });
+  }
+});
 walletRouter.get("/courses/:courseId/access", requireAuth, async (req, res) => {
   try {
     const result = await checkCourseAccess(req.user.uid, req.params.courseId, req.user.role);

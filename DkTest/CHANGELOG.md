@@ -1,5 +1,17 @@
 # DkTEST changelog
 
+## 2.1.4 — 2026-12-03 (Android versionCode 38)
+
+- **Tích hợp trọn bộ Khóa học Lịch sử 12 2K9 — Cô Nguyễn Hương Sen (SANGSANG) & Cơ chế Tự động đẩy lên Firebase (`server/data/lichSuHuongSenCourseSeed.ts`, `server/services/courseSeedService.ts`, `server/services/courseService.ts`, `server/routes/adminRoutes.ts`, `server/routes/walletRoutes.ts`, `src/services/courseService.ts`, `CourseManager.tsx`, `CoursesList.tsx`, `CourseDetail.tsx`, `CourseEditor.tsx`, `scripts/push-lich-su-huong-sen-course.ts`)**:
+  - **Quét đầy đủ 5 phần đã mở khóa từ `school.unizvn.com/giao-vien/lich-su-sangsang/`**: gồm **Lý thuyết nền tảng Lịch sử 12 2K9** (7 chương, 55 bài), **LIVE C - Luyện thi chuyên đề** (27 bài), **Back to School - HK1 Sử 12** (7 chương, 21 bài), **Khóa học Ôn thi Giữa kì 1 - Sử 12** (7 chương, 21 bài) và **Ôn thi Học kì Cô Nguyễn Hương Sen** (10 đề + đáp án) — tổng cộng **23 chương, 134 bài học (120 video MP4 Google Drive đã đo thời lượng thực tế 76,28 giờ + 14 bài tài liệu/đề PDF miễn phí, tổng 139 tệp tài liệu PDF)**. (2 khóa *LIVE T* & *LIVE G* chưa khai giảng nên chưa có dữ liệu; Admin có thể thêm trực tiếp về sau.)
+  - **Thu phí theo từng video `49đ/video` (`accessMode: "per_video"`, `defaultLessonPriceVnd: 49`)**: toàn bộ 120 video bài giảng có giá `49đ/video` (tổng trọn bộ `5.880đ`), 14 bài chỉ gồm tài liệu sách/đề PDF miễn phí `0đ`, hỗ trợ mở khóa lẻ từng video hoặc mở gói theo chuyên đề/chương/cả khóa qua Ví DkTEST & Voucher.
+  - **Tự động đẩy lên Firebase Firestore ngay khi tải khóa học & Hỗ trợ chỉnh sửa/cập nhật tự do về sau**:
+    - Trên máy chủ có Admin SDK (`adminDb`), khi nạp danh mục hoặc mở khóa học lần đầu, hệ thống tự động đẩy 1 tài liệu khóa học + 134 tài liệu bài giảng lên Firestore theo từng lô 400 bản ghi (`POST /api/admin/courses/sync-builtin` và đồng bộ nền).
+    - Trên môi trường REST fallback (không có khóa service-account ở backend), khi Admin mở `/admin/courses`, `/student/courses`, `/student/courses/course_lich_su_huong_sen_2k9`, hoặc `/admin/courses/course_lich_su_huong_sen_2k9/edit`, hệ thống tự động dùng phiên Firestore đã xác thực của Admin để đẩy toàn bộ 134 bài lên Firebase (kèm nút đồng bộ thủ công trong `CourseManager` và script CLI `npm run push:lich-su-course`), **tuyệt đối không ghi đè các chỉnh sửa sau này của Admin** và tôn trọng cờ xóa trong `system_settings/builtin_course_seeds`.
+    - Toàn bộ `videoUrl` và `materials[].url` gốc được giữ phía máy chủ (`server/data/lichSuHuongSenCourseSeed.ts`), **không rò rỉ trong bundle công khai** và chỉ trả về khi đã qua kiểm tra quyền `requireAdmin` hoặc `getAuthorizedLessonContent`.
+  - **Nâng cấp hiển thị & thao tác khóa học lớn**: nâng cấp `saveCourseWithLessons` và `deleteCourse` hỗ trợ chia lô `writeBatch` 400 thao tác (phòng khi Admin thêm LIVE T / LIVE G vượt mốc 500 thao tác Firestore), khử trùng lặp tài liệu PDF dùng chung trong cùng chuyên đề ở `buildCourseHierarchy`, bổ sung giao diện xem danh sách tệp PDF trực tiếp trong khung bài học cho các bài không có video tại `CourseDetail.tsx`, và bổ sung môn `LỊCH SỬ`, `ĐỊA LÝ` vào danh sách gợi ý của `CourseEditor.tsx`.
+- Audit: [2.1.4](docs/audits/2.1.4.md).
+
 ## 2.1.3 — 2026-11-29 (Android versionCode 37)
 
 - **Sửa lỗi mua Key KAV báo chưa kết nối Admin SDK & Nâng cấp cơ chế Key Tĩnh 0-Read (`kavKeyService.ts`, `StudentKavKeyShop.tsx`, `kavKeyClientService.ts`, `kavKey.ts`, `kavKeyLicense.test.ts`)**:

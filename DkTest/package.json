@@ -21,7 +21,8 @@
     "check:release": "node scripts/check-release.mjs",
     "test:rules": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/test-rules.ps1",
     "prebuild": "npm run check:release",
-    "migrate:paid-content": "tsx scripts/migrate-paid-exam-content.ts"
+    "migrate:paid-content": "tsx scripts/migrate-paid-exam-content.ts",
+    "push:lich-su-course": "tsx scripts/push-lich-su-huong-sen-course.ts"
   },
   "dependencies": {
     "@capacitor/android": "^8.6.0",

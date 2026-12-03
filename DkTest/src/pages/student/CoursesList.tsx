@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import {
   BookOpen,
@@ -17,7 +17,9 @@ import {
   Video,
 } from "lucide-react";
 import {
+  BUILTIN_LICH_SU_COURSE_ID,
   buildCourseShareUrl,
+  ensureBuiltinCoursesSyncedAsAdmin,
   formatDurationClock,
   getCourseGuideStorageKey,
   getPublishedCourses,
@@ -42,6 +44,8 @@ export default function CoursesList() {
   const [priceFilter, setPriceFilter] = useState<"all" | "free" | "per_video" | "paid">("all");
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [showGuideModal, setShowGuideModal] = useState(false);
+  const autoBuiltinSyncRef = useRef(false);
+  const isAdminUser = userProfile?.role === "admin" || userProfile?.role === "super_admin";
 
   const guideUid = user?.uid || userProfile?.uid || auth.currentUser?.uid || getResolvedStudentUid();
   const guideStorageKey = useMemo(() => getCourseGuideStorageKey(guideUid, "courses_tab"), [guideUid]);
@@ -102,6 +106,28 @@ export default function CoursesList() {
   useEffect(() => {
     void load();
   }, []);
+
+  // Auto-push built-in History course to Firebase when an Admin loads the Courses tab
+  useEffect(() => {
+    if (loading || !isAdminUser || autoBuiltinSyncRef.current) return;
+    const builtinCourse = courses.find((c) => c.id === BUILTIN_LICH_SU_COURSE_ID);
+    if (builtinCourse && builtinCourse.createdBy !== "builtin_seed") return;
+
+    autoBuiltinSyncRef.current = true;
+    void ensureBuiltinCoursesSyncedAsAdmin({
+      courseId: BUILTIN_LICH_SU_COURSE_ID,
+      force: false,
+    })
+      .then((res) => {
+        if (res.synced) {
+          showSuccessToast(
+            `Đã tự động đẩy khóa Sử Cô Nguyễn Hương Sen (${res.lessonCount || 134} bài, 49đ/video) lên Firebase!`
+          );
+          void load(true);
+        }
+      })
+      .catch(() => {});
+  }, [loading, isAdminUser, courses, showSuccessToast]);
 
   const subjects = useMemo(() => {
     const set = new Set<string>();

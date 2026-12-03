@@ -34,11 +34,13 @@ import {
   Video,
 } from "lucide-react";
 import {
+  BUILTIN_LICH_SU_COURSE_ID,
   buildCourseOutlineAndStats,
   buildCourseShareUrl,
   cleanDetectedVideoTitle,
   computeCourseTotalCostSummary,
   COURSE_RESOURCE_SCOPE_META,
+  ensureBuiltinCoursesSyncedAsAdmin,
   formatDurationClock,
   getCourse,
   getCourseLessonsForAdmin,
@@ -97,6 +99,8 @@ const SUBJECT_PRESETS = [
   "SINH HỌC",
   "TIẾNG ANH",
   "NGỮ VĂN",
+  "LỊCH SỬ",
+  "ĐỊA LÝ",
   "TIN HỌC",
   "TỔNG HỢP",
 ];
@@ -190,10 +194,28 @@ export default function CourseEditor() {
     (async () => {
       try {
         setLoading(true);
-        const [courseDoc, lessonDocs] = await Promise.all([
+        let [courseDoc, lessonDocs] = await Promise.all([
           getCourse(courseId, true),
           getCourseLessonsForAdmin(courseId),
         ]);
+        if (
+          active &&
+          courseId === BUILTIN_LICH_SU_COURSE_ID &&
+          (!courseDoc || courseDoc.createdBy === "builtin_seed" || lessonDocs.length === 0)
+        ) {
+          try {
+            const syncRes = await ensureBuiltinCoursesSyncedAsAdmin({
+              courseId,
+              force: false,
+            });
+            if (syncRes.synced) {
+              [courseDoc, lessonDocs] = await Promise.all([
+                getCourse(courseId, true),
+                getCourseLessonsForAdmin(courseId),
+              ]);
+            }
+          } catch {}
+        }
         if (!active) return;
         if (!courseDoc) {
           showErrorToast("Không tìm thấy khóa học này.");

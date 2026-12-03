@@ -33,6 +33,12 @@ import {
   extractGoogleDriveFileId,
   extractYouTubeVideoId,
 } from "../../src/utils/videoSourceHelper.js";
+import {
+  getBuiltinCourseSeedById,
+  getBuiltinLessonById,
+  isBuiltinSeedDeleted,
+  triggerBackgroundBuiltinSyncIfAdminSdk,
+} from "./courseSeedService.js";
 
 const COURSE_DOC_CACHE_TTL_MS = 60 * 1000;
 const COURSE_ACCESS_CACHE_TTL_MS = 30 * 1000;
@@ -122,6 +128,13 @@ async function fetchCourseDoc(courseId: string, force = false): Promise<Course |
     const rest = await getFirestoreRestDoc("courses", courseId, false);
     course = rest ? ({ id: courseId, ...rest } as Course) : null;
   }
+  if (!course) {
+    const builtinSeed = getBuiltinCourseSeedById(courseId);
+    if (builtinSeed && !(await isBuiltinSeedDeleted(courseId, false))) {
+      triggerBackgroundBuiltinSyncIfAdminSdk(courseId);
+      course = builtinSeed.course;
+    }
+  }
   if (course) {
     courseDocCache.set(courseId, { course, ts: now });
   }
@@ -144,6 +157,13 @@ async function fetchLessonDoc(courseId: string, lessonId: string, force = false)
   } else {
     const rest = await getFirestoreRestDoc(`courses/${courseId}/lessons`, lessonId, false);
     lesson = rest ? ({ id: lessonId, ...rest } as CourseLesson) : null;
+  }
+  if (!lesson) {
+    const builtinLesson = getBuiltinLessonById(courseId, lessonId);
+    if (builtinLesson && !(await isBuiltinSeedDeleted(courseId, false))) {
+      triggerBackgroundBuiltinSyncIfAdminSdk(courseId);
+      lesson = builtinLesson;
+    }
   }
   if (lesson) {
     courseLessonCache.set(cacheKey, { lesson, ts: now });
@@ -1076,7 +1096,7 @@ export async function unlockCourseBundle(
     ...options,
     bundleType,
   });
-  const uniqueCandidateIds = Array.from(new Set(candidateIds)).slice(0, 150);
+  const uniqueCandidateIds = Array.from(new Set(candidateIds)).slice(0, 300);
   if (uniqueCandidateIds.length === 0) {
     throw new Error("Không tìm thấy video bài giảng hợp lệ trong lựa chọn này.");
   }

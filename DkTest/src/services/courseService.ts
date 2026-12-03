@@ -6,6 +6,7 @@ import {
   limit,
   orderBy,
   query,
+  setDoc,
   startAfter,
   where,
   writeBatch,
@@ -45,6 +46,10 @@ export {
 };
 
 const COURSES_COLLECTION = "courses";
+export const BUILTIN_LICH_SU_COURSE_ID = "course_lich_su_huong_sen_2k9";
+const BUILTIN_SEED_SETTINGS_COLLECTION = "system_settings";
+const BUILTIN_SEED_SETTINGS_DOC_ID = "builtin_course_seeds";
+const FIRESTORE_BATCH_CHUNK_SIZE = 400;
 const COURSES_SESSION_KEY = "dktest_published_courses_v2";
 const COURSE_DOC_SESSION_PREFIX = "dktest_course_doc_v2_";
 const PUBLIC_CACHE_TTL_MS = 5 * 60 * 1000; // 5 minutes
@@ -866,7 +871,10 @@ export function buildCourseOutlineAndStats(
       durationMinutes: Math.max(0, Math.floor(Number(l.durationMinutes) || 0)),
       ...(l.durationSeconds && l.durationSeconds > 0 ? { durationSeconds: l.durationSeconds } : {}),
       videoType: l.videoType || "youtube",
-      videoHostLabel: getVideoHostLabel(l.videoUrl, l.videoType),
+      videoHostLabel:
+        !l.videoUrl?.trim() && materialItems.length > 0
+          ? "Tài liệu PDF"
+          : getVideoHostLabel(l.videoUrl, l.videoType),
       accessType: l.accessType,
       isFreeEffective,
       priceVnd: l.priceVnd || 0,
@@ -1030,6 +1038,7 @@ export function buildCourseHierarchy(
     for (const [key, items] of topicBuckets.entries()) {
       const title = key.startsWith("__single_") ? items[0].title : key;
       const materials: CourseHierarchyTopicMaterial[] = [];
+      const materialIdxByRawId = new Map<string, number>();
       const exams: CourseHierarchyTopicExam[] = [];
       let completedCount = 0;
 
@@ -1059,6 +1068,25 @@ export function buildCourseHierarchy(
           });
         }
         for (const m of lesson.materialItems || []) {
+          const existingIdx = materialIdxByRawId.get(m.id);
+          if (existingIdx !== undefined) {
+            // Deduplicate identical shared file within the same topic, promoting access if any lesson unlocks it
+            const prevMat = materials[existingIdx];
+            if (!prevMat.canAccess && matAccess.canAccess) {
+              materials[existingIdx] = {
+                id: `${lesson.id}_${m.id}`,
+                label: m.label,
+                type: m.type,
+                lessonId: lesson.id,
+                lessonTitle: lesson.title,
+                canAccess: true,
+                lockReason: matAccess.lockReason,
+                unlockedByPolicy: matAccess.unlockedByPolicy,
+              };
+            }
+            continue;
+          }
+          materialIdxByRawId.set(m.id, materials.length);
           materials.push({
             id: `${lesson.id}_${m.id}`,
             label: m.label,
@@ -1132,6 +1160,17 @@ export function buildCourseHierarchy(
   }));
 }
 
+async function fetchBuiltinPublicCoursesFallback(): Promise<Course[]> {
+  try {
+    const res = await api.get<{ success: boolean; courses?: Course[] }>("/api/courses/builtin-catalog", {
+      timeoutMs: 6000,
+    });
+    return Array.isArray(res?.courses) ? res.courses : [];
+  } catch {
+    return [];
+  }
+}
+
 export async function getPublishedCourses(forceRefresh = false): Promise<Course[]> {
   const cacheKey = "query:courses:published";
   if (!forceRefresh) {
@@ -1155,15 +1194,27 @@ export async function getPublishedCourses(forceRefresh = false): Promise<Course[
         collection(db, COURSES_COLLECTION),
         where("status", "==", "published"),
         orderBy("updatedAt", "desc"),
-        limit(20)
+        limit(30)
       );
       const snap = await getDocs(q);
       items = snap.docs.map((d) => ({ id: d.id, ...(d.data() as any) } as Course));
     } catch {
-      const q = query(collection(db, COURSES_COLLECTION), where("status", "==", "published"), limit(20));
+      const q = query(collection(db, COURSES_COLLECTION), where("status", "==", "published"), limit(30));
       const snap = await getDocs(q);
       items = snap.docs.map((d) => ({ id: d.id, ...(d.data() as any) } as Course));
       items.sort((a, b) => new Date(b.updatedAt || 0).getTime() - new Date(a.updatedAt || 0).getTime());
+    }
+
+    // Only call sanitized builtin catalog if the builtin course is not yet persisted in Firestore
+    if (!items.some((c) => c.id === BUILTIN_LICH_SU_COURSE_ID)) {
+      const builtinList = await fetchBuiltinPublicCoursesFallback();
+      const existingIds = new Set(items.map((c) => c.id));
+      for (const bc of builtinList) {
+        if (bc?.id && !existingIds.has(bc.id) && bc.status === "published") {
+          items.push(bc);
+          existingIds.add(bc.id);
+        }
+      }
     }
 
     FirestoreCache.set(cacheKey, items, PUBLIC_CACHE_TTL_MS);
@@ -1213,8 +1264,16 @@ export async function getCourse(courseId: string, forceRefresh = false): Promise
 
   return FirestoreCache.dedupe(forceRefresh ? `${cacheKey}:force` : cacheKey, async () => {
     const snap = await getDoc(doc(db, COURSES_COLLECTION, courseId));
-    if (!snap.exists()) return null;
-    const course = { id: snap.id, ...(snap.data() as any) } as Course;
+    let course: Course | null = snap.exists()
+      ? ({ id: snap.id, ...(snap.data() as any) } as Course)
+      : null;
+
+    if (!course && courseId === BUILTIN_LICH_SU_COURSE_ID) {
+      const builtinList = await fetchBuiltinPublicCoursesFallback();
+      course = builtinList.find((c) => c.id === courseId) || null;
+    }
+
+    if (!course) return null;
     FirestoreCache.set(cacheKey, course, PUBLIC_CACHE_TTL_MS);
     writeSessionCache(sessionKey, course);
     return course;
@@ -1360,8 +1419,10 @@ export async function saveCourseWithLessons(params: {
     if (courseDoc[k] === undefined) delete courseDoc[k];
   });
 
-  const batch = writeBatch(db);
-  batch.set(courseRef, courseDoc, { merge: true });
+  type BatchOp =
+    | { kind: "set"; ref: ReturnType<typeof doc>; data: Record<string, any> }
+    | { kind: "delete"; ref: ReturnType<typeof doc> };
+  const ops: BatchOp[] = [{ kind: "set", ref: courseRef, data: courseDoc }];
 
   for (const lesson of orderedLessons) {
     const lessonRef = doc(db, COURSES_COLLECTION, courseId, "lessons", lesson.id);
@@ -1375,22 +1436,175 @@ export async function saveCourseWithLessons(params: {
     Object.keys(cleanLesson).forEach((k) => {
       if (cleanLesson[k] === undefined) delete cleanLesson[k];
     });
-    batch.set(lessonRef, cleanLesson, { merge: true });
+    ops.push({ kind: "set", ref: lessonRef, data: cleanLesson });
   }
 
   for (const delId of params.deletedLessonIds || []) {
     if (delId) {
-      batch.delete(doc(db, COURSES_COLLECTION, courseId, "lessons", delId));
+      ops.push({ kind: "delete", ref: doc(db, COURSES_COLLECTION, courseId, "lessons", delId) });
     }
   }
 
-  await batch.commit();
+  for (let i = 0; i < ops.length; i += FIRESTORE_BATCH_CHUNK_SIZE) {
+    const chunk = ops.slice(i, i + FIRESTORE_BATCH_CHUNK_SIZE);
+    const batch = writeBatch(db);
+    for (const op of chunk) {
+      if (op.kind === "set") {
+        batch.set(op.ref, op.data, { merge: true });
+      } else {
+        batch.delete(op.ref);
+      }
+    }
+    await batch.commit();
+  }
 
   FirestoreCache.invalidatePrefix("query:courses");
   FirestoreCache.invalidate(`doc:courses:${courseId}`);
   FirestoreCache.invalidatePrefix(`doc:course_lesson:${courseId}:`);
   clearCoursesSessionCache(courseId);
   return courseId;
+}
+
+export interface BuiltinCourseClientSyncResult {
+  courseId: string;
+  synced: boolean;
+  alreadyExists?: boolean;
+  skippedDeleted?: boolean;
+  lessonCount?: number;
+  mode?: "server_admin_sdk" | "client_admin_sdk" | "skipped";
+}
+
+const inFlightClientBuiltinSyncs = new Map<string, Promise<BuiltinCourseClientSyncResult>>();
+
+/**
+ * Ensures the built-in History course (Cô Nguyễn Hương Sen) is pushed to Firebase Firestore
+ * when loaded by an authenticated Admin so it can be freely edited/updated in CourseEditor.
+ * - Zero writes when the course already exists in Firestore (unless `force: true`).
+ * - Works on both Firebase Admin SDK deployments AND Vercel REST fallback mode (using Admin's Firestore SDK session).
+ */
+export async function ensureBuiltinCoursesSyncedAsAdmin(options?: {
+  courseId?: string;
+  force?: boolean;
+  existingCourseIds?: string[];
+}): Promise<BuiltinCourseClientSyncResult> {
+  const targetCourseId = options?.courseId || BUILTIN_LICH_SU_COURSE_ID;
+  const force = Boolean(options?.force);
+
+  if (!force && options?.existingCourseIds?.includes(targetCourseId)) {
+    return { courseId: targetCourseId, synced: false, alreadyExists: true, mode: "skipped" };
+  }
+
+  const lockKey = `${targetCourseId}::${force ? "force" : "auto"}`;
+  const existing = inFlightClientBuiltinSyncs.get(lockKey);
+  if (existing) return existing;
+
+  const task = (async (): Promise<BuiltinCourseClientSyncResult> => {
+    const res = await api.post<{
+      success: boolean;
+      courseId: string;
+      synced: boolean;
+      alreadyExists?: boolean;
+      skippedDeleted?: boolean;
+      requiresClientSync?: boolean;
+      lessonCount?: number;
+      seedVersion?: string;
+      mode?: string;
+      seed?: {
+        courseId: string;
+        seedVersion: string;
+        course: Course;
+        lessons: CourseLesson[];
+      };
+    }>(
+      "/api/admin/courses/sync-builtin",
+      { courseId: targetCourseId, force },
+      { timeoutMs: 25000 }
+    );
+
+    if (res?.synced) {
+      FirestoreCache.invalidatePrefix("query:courses");
+      FirestoreCache.invalidate(`doc:courses:${targetCourseId}`);
+      clearCoursesSessionCache(targetCourseId);
+      if (typeof window !== "undefined") {
+        window.dispatchEvent(new CustomEvent("dktest-courses-updated"));
+      }
+      return {
+        courseId: targetCourseId,
+        synced: true,
+        lessonCount: res.lessonCount,
+        mode: "server_admin_sdk",
+      };
+    }
+
+    if (res?.requiresClientSync && res.seed) {
+      const { course: seedCourse, lessons: seedLessons, seedVersion } = res.seed;
+      const {
+        id: _dropId,
+        lessonOutline: _dropOutline,
+        lessonCount: _dropCount,
+        freeLessonCount: _dropFree,
+        paidLessonCount: _dropPaid,
+        totalDurationMinutes: _dropMin,
+        ...restCourseData
+      } = seedCourse;
+
+      await saveCourseWithLessons({
+        courseId: targetCourseId,
+        courseData: {
+          ...restCourseData,
+          createdBy: "admin_builtin_sync",
+          updatedBy: "admin_builtin_sync",
+        },
+        lessons: seedLessons,
+      });
+
+      const now = new Date().toISOString();
+      try {
+        await setDoc(
+          doc(db, BUILTIN_SEED_SETTINGS_COLLECTION, BUILTIN_SEED_SETTINGS_DOC_ID),
+          {
+            [targetCourseId]: {
+              status: "synced",
+              seedVersion,
+              syncedAt: now,
+              lessonCount: seedLessons.length,
+            },
+            updatedAt: now,
+          },
+          { merge: true }
+        );
+      } catch (markerErr) {
+        console.warn("[courseService] Could not persist builtin seed sync marker:", markerErr);
+      }
+
+      if (typeof window !== "undefined") {
+        window.dispatchEvent(new CustomEvent("dktest-courses-updated"));
+      }
+
+      return {
+        courseId: targetCourseId,
+        synced: true,
+        lessonCount: seedLessons.length,
+        mode: "client_admin_sdk",
+      };
+    }
+
+    return {
+      courseId: targetCourseId,
+      synced: false,
+      alreadyExists: Boolean(res?.alreadyExists),
+      skippedDeleted: Boolean(res?.skippedDeleted),
+      lessonCount: res?.lessonCount,
+      mode: "skipped",
+    };
+  })();
+
+  inFlightClientBuiltinSyncs.set(lockKey, task);
+  try {
+    return await task;
+  } finally {
+    inFlightClientBuiltinSyncs.delete(lockKey);
+  }
 }
 
 export const MAX_COURSE_PURCHASES_PAGE_SIZE = 2;
@@ -1495,10 +1709,30 @@ export async function getAdminCoursePurchasesApi(options?: {
 
 export async function deleteCourse(courseId: string): Promise<void> {
   const lessonsSnap = await getDocs(collection(db, COURSES_COLLECTION, courseId, "lessons"));
-  const batch = writeBatch(db);
-  lessonsSnap.docs.forEach((d) => batch.delete(d.ref));
-  batch.delete(doc(db, COURSES_COLLECTION, courseId));
-  await batch.commit();
+  const refsToDelete = [...lessonsSnap.docs.map((d) => d.ref), doc(db, COURSES_COLLECTION, courseId)];
+
+  for (let i = 0; i < refsToDelete.length; i += FIRESTORE_BATCH_CHUNK_SIZE) {
+    const chunk = refsToDelete.slice(i, i + FIRESTORE_BATCH_CHUNK_SIZE);
+    const batch = writeBatch(db);
+    chunk.forEach((ref) => batch.delete(ref));
+    await batch.commit();
+  }
+
+  if (courseId === BUILTIN_LICH_SU_COURSE_ID) {
+    const now = new Date().toISOString();
+    try {
+      await setDoc(
+        doc(db, BUILTIN_SEED_SETTINGS_COLLECTION, BUILTIN_SEED_SETTINGS_DOC_ID),
+        {
+          [courseId]: { status: "deleted", updatedAt: now },
+          updatedAt: now,
+        },
+        { merge: true }
+      );
+    } catch (markerErr) {
+      console.warn("[courseService] Could not record builtin course deletion marker:", markerErr);
+    }
+  }
 
   FirestoreCache.invalidatePrefix("query:courses");
   FirestoreCache.invalidate(`doc:courses:${courseId}`);

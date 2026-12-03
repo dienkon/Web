@@ -1,0 +1,293 @@
+import {
+  adminDb,
+  clearServerRestCache,
+  getFirestoreRestDoc,
+} from "../firebaseAdmin.js";
+import {
+  getLichSuHuongSenCourseSeed,
+  LICH_SU_HUONG_SEN_COURSE_ID,
+  type BuiltinCourseSeedPayload,
+} from "../data/lichSuHuongSenCourseSeed.js";
+import type { Course, CourseLesson } from "../../src/types/course.js";
+
+export const BUILTIN_COURSE_SEED_IDS = [LICH_SU_HUONG_SEN_COURSE_ID] as const;
+export const BUILTIN_SEED_SETTINGS_COLLECTION = "system_settings";
+export const BUILTIN_SEED_SETTINGS_DOC_ID = "builtin_course_seeds";
+
+const SEED_MARKER_CACHE_TTL_MS = 30 * 1000;
+const AUTO_SYNC_ATTEMPT_COOLDOWN_MS = 60 * 1000;
+const FIRESTORE_BATCH_CHUNK_SIZE = 400;
+
+let seedMarkersCache: { data: Record<string, any>; ts: number } | null = null;
+const inFlightSyncs = new Map<string, Promise<BuiltinCourseSyncResult>>();
+const lastAutoSyncAttemptAt = new Map<string, number>();
+
+export interface BuiltinCourseSyncResult {
+  courseId: string;
+  synced: boolean;
+  alreadyExists?: boolean;
+  skippedDeleted?: boolean;
+  requiresClientSync?: boolean;
+  mode: "server_admin_sdk" | "client_sync_required" | "skipped";
+  lessonCount: number;
+  seedVersion?: string;
+  seed?: BuiltinCourseSeedPayload;
+}
+
+export function invalidateBuiltinCourseSeedCache(): void {
+  seedMarkersCache = null;
+  lastAutoSyncAttemptAt.clear();
+}
+
+export function getBuiltinCourseSeedById(courseId: string): BuiltinCourseSeedPayload | null {
+  const cleanId = String(courseId || "").trim();
+  if (cleanId === LICH_SU_HUONG_SEN_COURSE_ID) {
+    return getLichSuHuongSenCourseSeed();
+  }
+  return null;
+}
+
+export function getBuiltinLessonById(courseId: string, lessonId: string): CourseLesson | null {
+  const seed = getBuiltinCourseSeedById(courseId);
+  if (!seed) return null;
+  return seed.lessons.find((l) => l.id === lessonId) || null;
+}
+
+async function readSeedMarkers(force = false): Promise<Record<string, any>> {
+  const now = Date.now();
+  if (!force && seedMarkersCache && now - seedMarkersCache.ts < SEED_MARKER_CACHE_TTL_MS) {
+    return seedMarkersCache.data;
+  }
+
+  let data: Record<string, any> = {};
+  try {
+    if (adminDb) {
+      const snap = await adminDb
+        .collection(BUILTIN_SEED_SETTINGS_COLLECTION)
+        .doc(BUILTIN_SEED_SETTINGS_DOC_ID)
+        .get();
+      data = snap.exists ? (snap.data() as Record<string, any>) || {} : {};
+    } else {
+      const restDoc = await getFirestoreRestDoc(
+        BUILTIN_SEED_SETTINGS_COLLECTION,
+        BUILTIN_SEED_SETTINGS_DOC_ID,
+        false
+      );
+      data = restDoc && typeof restDoc === "object" ? restDoc : {};
+    }
+  } catch {
+    data = {};
+  }
+
+  seedMarkersCache = { data, ts: now };
+  return data;
+}
+
+export async function isBuiltinSeedDeleted(courseId: string, force = false): Promise<boolean> {
+  const markers = await readSeedMarkers(force);
+  const entry = markers?.[courseId];
+  return Boolean(entry && entry.status === "deleted");
+}
+
+async function checkCourseExistsInFirestore(courseId: string): Promise<boolean> {
+  try {
+    if (adminDb) {
+      const snap = await adminDb.collection("courses").doc(courseId).get();
+      return snap.exists;
+    }
+    const rest = await getFirestoreRestDoc("courses", courseId, false);
+    return Boolean(rest && rest.title);
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Returns sanitized public builtin courses (ZERO videoUrl or material URLs)
+ * excluding any builtin course explicitly deleted by an admin.
+ */
+export async function getBuiltinPublicCourses(options?: {
+  triggerAutoSync?: boolean;
+}): Promise<Course[]> {
+  const results: Course[] = [];
+  for (const id of BUILTIN_COURSE_SEED_IDS) {
+    const seed = getBuiltinCourseSeedById(id);
+    if (!seed) continue;
+    const deleted = await isBuiltinSeedDeleted(id, false);
+    if (deleted) continue;
+
+    if (options?.triggerAutoSync !== false) {
+      triggerBackgroundBuiltinSyncIfAdminSdk(id);
+    }
+    results.push(seed.course);
+  }
+  return results;
+}
+
+/**
+ * Non-blocking server-side push to Firestore when Firebase Admin SDK is configured.
+ * Safe to invoke on public/student course load — respects existing courses & admin deletion markers.
+ */
+export function triggerBackgroundBuiltinSyncIfAdminSdk(courseId: string): void {
+  if (!adminDb) return;
+  const seed = getBuiltinCourseSeedById(courseId);
+  if (!seed) return;
+
+  const now = Date.now();
+  const prevAttempt = lastAutoSyncAttemptAt.get(courseId) || 0;
+  if (now - prevAttempt < AUTO_SYNC_ATTEMPT_COOLDOWN_MS) return;
+  lastAutoSyncAttemptAt.set(courseId, now);
+
+  void syncBuiltinCourseToFirestore(courseId, { force: false, actorUid: "system_auto_load", actorName: "Auto Sync" }).catch(
+    (err) => {
+      console.warn(`[courseSeedService] Background auto-sync skipped for "${courseId}":`, err?.message || err);
+    }
+  );
+}
+
+/**
+ * Pushes a built-in course and all of its lessons to Firestore.
+ * - Never overwrites an existing Firestore course unless `force: true`.
+ * - Respects admin deletion marker (`system_settings/builtin_course_seeds`) unless `force: true`.
+ * - Uses chunked Admin SDK writeBatch (400 ops/batch) when `adminDb` is configured.
+ * - In REST fallback mode (no service account), returns `requiresClientSync: true` + `seed`
+ *   so an authenticated Admin client can push directly via Firestore SDK without weakening rules.
+ */
+export async function syncBuiltinCourseToFirestore(
+  courseId: string = LICH_SU_HUONG_SEN_COURSE_ID,
+  options?: {
+    force?: boolean;
+    actorUid?: string;
+    actorName?: string;
+  }
+): Promise<BuiltinCourseSyncResult> {
+  const seed = getBuiltinCourseSeedById(courseId);
+  if (!seed) {
+    throw new Error(`Không tìm thấy khóa học mẫu tích hợp với mã "${courseId}".`);
+  }
+
+  const force = Boolean(options?.force);
+  const lockKey = `${courseId}::${force ? "force" : "auto"}`;
+  const existingPromise = inFlightSyncs.get(lockKey);
+  if (existingPromise) return existingPromise;
+
+  const task = (async (): Promise<BuiltinCourseSyncResult> => {
+    const exists = await checkCourseExistsInFirestore(courseId);
+    if (exists && !force) {
+      return {
+        courseId,
+        synced: false,
+        alreadyExists: true,
+        mode: "skipped",
+        lessonCount: seed.lessons.length,
+        seedVersion: seed.seedVersion,
+      };
+    }
+
+    if (!force) {
+      const deleted = await isBuiltinSeedDeleted(courseId, true);
+      if (deleted) {
+        return {
+          courseId,
+          synced: false,
+          skippedDeleted: true,
+          mode: "skipped",
+          lessonCount: seed.lessons.length,
+          seedVersion: seed.seedVersion,
+        };
+      }
+    }
+
+    if (!adminDb) {
+      return {
+        courseId,
+        synced: false,
+        requiresClientSync: true,
+        mode: "client_sync_required",
+        lessonCount: seed.lessons.length,
+        seedVersion: seed.seedVersion,
+        seed,
+      };
+    }
+
+    const now = new Date().toISOString();
+    const courseRef = adminDb.collection("courses").doc(courseId);
+    const courseDoc: Record<string, any> = {
+      ...seed.course,
+      id: courseId,
+      updatedAt: now,
+      createdAt: exists ? seed.course.createdAt || now : now,
+      updatedBy: options?.actorName || options?.actorUid || "server_builtin_sync",
+      createdBy: exists ? seed.course.createdBy || "server_builtin_sync" : "server_builtin_sync",
+    };
+
+    // Strip any undefined fields for Firestore strictness
+    Object.keys(courseDoc).forEach((k) => {
+      if (courseDoc[k] === undefined) delete courseDoc[k];
+    });
+
+    type BatchWriteOp = { ref: any; data: Record<string, any>; merge: boolean };
+    const ops: BatchWriteOp[] = [{ ref: courseRef, data: courseDoc, merge: true }];
+
+    for (const lesson of seed.lessons) {
+      const lessonRef = courseRef.collection("lessons").doc(lesson.id);
+      const cleanLesson: Record<string, any> = {
+        ...lesson,
+        courseId,
+        updatedAt: now,
+        createdAt: lesson.createdAt || now,
+      };
+      if (!cleanLesson.topicTitle?.trim()) delete cleanLesson.topicTitle;
+      Object.keys(cleanLesson).forEach((k) => {
+        if (cleanLesson[k] === undefined) delete cleanLesson[k];
+      });
+      ops.push({ ref: lessonRef, data: cleanLesson, merge: true });
+    }
+
+    const markerRef = adminDb
+      .collection(BUILTIN_SEED_SETTINGS_COLLECTION)
+      .doc(BUILTIN_SEED_SETTINGS_DOC_ID);
+    ops.push({
+      ref: markerRef,
+      data: {
+        [courseId]: {
+          status: "synced",
+          seedVersion: seed.seedVersion,
+          syncedAt: now,
+          syncedBy: options?.actorUid || "system",
+          lessonCount: seed.lessons.length,
+        },
+        updatedAt: now,
+      },
+      merge: true,
+    });
+
+    for (let i = 0; i < ops.length; i += FIRESTORE_BATCH_CHUNK_SIZE) {
+      const chunk = ops.slice(i, i + FIRESTORE_BATCH_CHUNK_SIZE);
+      const batch = adminDb.batch();
+      for (const op of chunk) {
+        batch.set(op.ref, op.data, { merge: op.merge });
+      }
+      await batch.commit();
+    }
+
+    clearServerRestCache("courses");
+    clearServerRestCache(BUILTIN_SEED_SETTINGS_COLLECTION);
+    invalidateBuiltinCourseSeedCache();
+
+    return {
+      courseId,
+      synced: true,
+      mode: "server_admin_sdk",
+      lessonCount: seed.lessons.length,
+      seedVersion: seed.seedVersion,
+    };
+  })();
+
+  inFlightSyncs.set(lockKey, task);
+  try {
+    return await task;
+  } finally {
+    inFlightSyncs.delete(lockKey);
+  }
+}
