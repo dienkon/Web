@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import type { VesselState } from '../src/types/chemistry';
 import type { PourParcel } from '../src/engine/pourTransport';
-import { attachSurfaceDrop, advanceSurfaceDrop, surfaceDropFrame, coalesceSurfaceDrops } from '../src/engine/surfaceDropTransport';
+import { attachSurfaceDrop, advanceSurfaceDrop, detachSurfaceDrop, surfaceDropFrame, coalesceSurfaceDrops } from '../src/engine/surfaceDropTransport';
 import { createWallDrainageParcels } from '../src/engine/wallDrainage';
 import { vesselLocalToWorld, vesselWorldDimensions } from '../src/science/vesselScale';
 import { SurfaceDropGeometry } from '../src/pour/render/SurfaceDropGeometry';
@@ -188,6 +188,22 @@ it('holds the last finite pose on malformed orientation and resumes with a valid
   expect(held.surfaceDrop!.motionLimit).toBe('invalid-wall-orientation');
   expect(surfaceDropFrame(held, broken)).toEqual(surfaceDropFrame(cap, v));
   expect(advanceSurfaceDrop(held, .1, v).surfaceDrop!.motionLimit).toBeUndefined();
+});
+
+it.each(['position', 'orientation'] as const)('releases from the last finite pose when the support has an invalid %s', kind => {
+  const v = vessel(), cap = attached(v, .001), expected = detachSurfaceDrop(cap, v);
+  const broken: VesselState = kind === 'position' ? { ...v, position: [NaN, .7, 0] }
+    : { ...v, physicalMotion: { rotation: [NaN, 0, 0, 1], velocity_m_s: [0, 0, 0], angularVelocity_rad_s: [0, 0, 0], tick: 1 } };
+  const released = detachSurfaceDrop(cap, broken);
+  expect(released.trajectory.exitPos).toEqual(expected.trajectory.exitPos);
+  expect(released.trajectory.exitVel).toEqual(expected.trajectory.exitVel);
+  expect(Number.isFinite(released.trajectory.timeOfFlight)).toBe(true);
+  expect(released.sample).toEqual(cap.sample);
+  // Removal can happen while paused, before transport gets a valid pose again.
+  useAppStore.setState({ vessels: { [v.id]: broken }, vesselIds: [v.id], burners: {}, inFlightPours: [cap], spills: {},
+    activeKinetics: {}, pendingReactions: {}, dissolvingSubstances: {}, isSimulationPaused: true });
+  useAppStore.getState().removeVessel(v.id);
+  expect(useAppStore.getState().inFlightPours[0].trajectory.exitVel).toEqual(expected.trajectory.exitVel);
 });
 
 it.each(['remove', 'shatter'] as const)('%s releases caps at the current paused pose without counting a second water inventory', action => {

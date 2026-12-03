@@ -15,7 +15,7 @@ try {
   });
   await page.goto(process.env.LAB_ORIGIN ?? 'http://127.0.0.1:6793/lab/', { waitUntil: 'domcontentloaded' });
   await page.waitForSelector('#manual-lab canvas', { timeout: 60000 });
-  await page.evaluate(async () => {
+  const installAudit = async () => {
     const resource = part => performance.getEntriesByType('resource').map(e => e.name).find(name => name.includes(part)) ?? part;
     const [{ useAppStore: app }, { _roots }, { createWallDrainageParcels }, { surfaceDropFrame }, { vesselWorldDimensions }] = await Promise.all([
       import(resource('/src/store/useAppStore.ts')), import(resource('/@react-three_fiber.js')),
@@ -61,8 +61,9 @@ try {
           + state.inFlightPours.reduce((sum, p) => sum + p.sample.mass_g, 0) + spillMass,
         spills: Object.values(state.spills).map(s => ({ mass_g: s.mass_g, temperature_c: s.temperature_c, position: s.position })) };
     } };
-    window.surfaceDropAudit.setup(false);
-  });
+  };
+  await page.evaluate(installAudit);
+  await page.evaluate(() => window.surfaceDropAudit.setup(false));
   await page.evaluate(() => window.surfaceDropAudit.app.setState({ isSimulationPaused: false }));
   await page.waitForFunction(() => { const r = window.surfaceDropAudit.read(); return r.stage === 'surface' && r.count > 0; });
   await page.evaluate(() => window.surfaceDropAudit.app.setState({ isSimulationPaused: true }));
@@ -93,6 +94,18 @@ try {
   await page.evaluate(() => window.surfaceDropAudit.app.setState({ isSimulationPaused: true }));
   const lid = await page.evaluate(() => window.surfaceDropAudit.read());
   assert.ok(Math.abs(lid.volume_ml - .001) < 1e-7); assert.equal(lid.spillMass_g, 0);
+  // Exercise the actual pagehide checkpoint and a new store/renderer instance.
+  await page.evaluate(() => window.dispatchEvent(new Event('pagehide')));
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await page.waitForSelector('#manual-lab canvas', { timeout: 60000 });
+  await page.evaluate(installAudit);
+  await page.evaluate(() => window.surfaceDropAudit.app.setState({ isSimulationPaused: true }));
+  await page.waitForFunction(() => window.surfaceDropAudit.read().count > 0);
+  const reloaded = await page.evaluate(() => window.surfaceDropAudit.read());
+  assert.equal(reloaded.stage, 'surface'); assert.equal(reloaded.kind, 'plane');
+  assert.deepEqual(reloaded.frame, lid.frame);
+  assert.ok(Math.abs(reloaded.volume_ml - .001) < 1e-7);
+  assert.ok(Math.abs(reloaded.load_g - .001) < 1e-12 && Math.abs(reloaded.total_g - 30.001) < 1e-9);
   await page.evaluate(() => window.surfaceDropAudit.app.setState(state => ({ vessels: { 'surface-drop-audit': { ...state.vessels['surface-drop-audit'], isSealed: false } },
     isSimulationPaused: false, timeScale: 1 })));
   await page.waitForFunction(() => window.surfaceDropAudit.read().bulkMass_g > 30.000999);
@@ -100,5 +113,5 @@ try {
   const opened = await page.evaluate(() => window.surfaceDropAudit.read());
   assert.equal(opened.spillMass_g, 0); assert.equal(opened.capMass_g, 0);
   assert.ok(Math.abs(opened.total_g - 30.001) < 1e-9); assert.deepEqual(errors, []);
-  console.log(JSON.stringify({ outer, moved, landed, lid, opened, pageErrors: errors }, null, 2));
+  console.log(JSON.stringify({ outer, moved, landed, lid, reloaded, opened, pageErrors: errors }, null, 2));
 } finally { await browser.close(); }

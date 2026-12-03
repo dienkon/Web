@@ -29,6 +29,7 @@ const snapshot = (v: Support): Support => structuredClone({ id: v.id, name: v.na
 const valid = (s: SurfaceDropState, v?: VesselState | null) => !!v && !v.isShattered && v.type === s.support.type
   && v.capacity_ml === s.support.capacity_ml && (v.bodyRevision ?? 0) === (s.support.bodyRevision ?? 0);
 const posed = (v: Support) => v.position.every(Number.isFinite) && !!vesselLiquidUp(v as VesselState);
+const supportFor = (s: SurfaceDropState, v?: VesselState | null): Support => valid(s, v) && posed(v!) ? v! : s.support;
 const pointsFor = (s: SurfaceDropState): readonly ContourPoint[] => s.kind === 'outer' ? vesselContours(s.support.type).outer
   : [vesselInterior(s.support.type).points.at(-1)!, vesselContours(s.support.type).outer.at(-1)!];
 
@@ -51,7 +52,7 @@ export function attachSurfaceDrop(air: PourParcel, sample: LiquidAliquot, target
 
 /** Read-only cap frame, also used while paused or after support removal. */
 export function surfaceDropFrame(parcel: PourParcel, target?: VesselState | null) {
-  const s = parcel.surfaceDrop!, support = valid(s, target) && posed(target!) ? target! : s.support;
+  const s = parcel.surfaceDrop!, support = supportFor(s, target);
   let point: [number, number, number], normal: [number, number, number];
   if (s.kind === 'plane') { point = [s.x!, s.y, s.z!]; normal = [0, s.planeNormal ?? 1, 0]; }
   else {
@@ -71,7 +72,7 @@ export function surfaceDropFrame(parcel: PourParcel, target?: VesselState | null
 }
 
 export function detachSurfaceDrop(parcel: PourParcel, target?: VesselState | null, meridian_m_s = 0, azimuth_m_s = 0): PourParcel {
-  const s = parcel.surfaceDrop!, support = valid(s, target) ? target! : s.support, frame = surfaceDropFrame(parcel, target);
+  const s = parcel.surfaceDrop!, support = supportFor(s, target), frame = surfaceDropFrame(parcel, target);
   const localFrame = wallSurfaceFrame(pointsFor(s), s.y, s.theta), meters = vesselBodyTransform(support).metersPerLocalUnit;
   const p = localFrame.position, azimuth = [-Math.sin(s.theta), 0, Math.cos(s.theta)];
   const origin = vesselLocalToWorld(support, p), moving = vesselLocalToWorld(support, p.map((x, i) => x
