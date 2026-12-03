@@ -23,7 +23,7 @@ import {
   X,
 } from "lucide-react";
 import {
-  BUILTIN_LICH_SU_COURSE_ID,
+  BUILTIN_COURSE_IDS,
   buildCourseShareUrl,
   computeCourseTotalCostSummary,
   deleteCourse,
@@ -57,10 +57,11 @@ export default function CourseManager() {
   const [confirmResyncBuiltin, setConfirmResyncBuiltin] = useState(false);
   const autoBuiltinSyncAttemptedRef = useRef(false);
 
-  const hasBuiltinHistoryCourse = useMemo(
-    () => courses.some((c) => c.id === BUILTIN_LICH_SU_COURSE_ID),
+  const syncedBuiltinCount = useMemo(
+    () => BUILTIN_COURSE_IDS.filter((id) => courses.some((c) => c.id === id)).length,
     [courses]
   );
+  const hasAllBuiltinCourses = syncedBuiltinCount === BUILTIN_COURSE_IDS.length;
 
   const loadCourses = async (force = false) => {
     try {
@@ -70,13 +71,13 @@ export default function CourseManager() {
 
       if (
         !autoBuiltinSyncAttemptedRef.current &&
-        !list.some((c) => c.id === BUILTIN_LICH_SU_COURSE_ID)
+        !BUILTIN_COURSE_IDS.every((id) => list.some((c) => c.id === id))
       ) {
         autoBuiltinSyncAttemptedRef.current = true;
         try {
           setSyncingBuiltin(true);
           const syncRes = await ensureBuiltinCoursesSyncedAsAdmin({
-            courseId: BUILTIN_LICH_SU_COURSE_ID,
+            courseId: "all",
             force: false,
             existingCourseIds: list.map((c) => c.id),
           });
@@ -84,11 +85,11 @@ export default function CourseManager() {
             list = await getAdminCoursesList(true);
             setCourses(list);
             showSuccessToast(
-              `Đã tự động đẩy khóa Sử Cô Nguyễn Hương Sen (${syncRes.lessonCount || 134} bài, 49đ/video) lên Firebase!`
+              `Đã tự động đẩy ${syncRes.syncedCourseIds?.length || 1} khóa học tích hợp (${syncRes.lessonCount || 0} bài, 49đ/video) lên Firebase!`
             );
           }
         } catch (syncErr: any) {
-          console.warn("Auto-sync builtin History course skipped:", syncErr);
+          console.warn("Auto-sync builtin courses skipped:", syncErr);
         } finally {
           setSyncingBuiltin(false);
         }
@@ -101,11 +102,11 @@ export default function CourseManager() {
     }
   };
 
-  const handleManualSyncBuiltinHistory = async (forceOverwrite: boolean) => {
+  const handleManualSyncBuiltinCourses = async (forceOverwrite: boolean) => {
     try {
       setSyncingBuiltin(true);
       const syncRes = await ensureBuiltinCoursesSyncedAsAdmin({
-        courseId: BUILTIN_LICH_SU_COURSE_ID,
+        courseId: "all",
         force: forceOverwrite,
       });
       setConfirmResyncBuiltin(false);
@@ -113,13 +114,13 @@ export default function CourseManager() {
         const updated = await getAdminCoursesList(true);
         setCourses(updated);
         showSuccessToast(
-          `Đã đồng bộ khóa Lịch sử 12 Cô Nguyễn Hương Sen (${syncRes.lessonCount || 134} bài, 49đ/video) lên Firebase!`
+          `Đã đồng bộ ${syncRes.syncedCourseIds?.length || BUILTIN_COURSE_IDS.length} khóa học tích hợp (${syncRes.lessonCount || 656} bài, 49đ/video) lên Firebase!`
         );
       } else if (syncRes.alreadyExists) {
-        showSuccessToast("Khóa Lịch sử 12 Cô Nguyễn Hương Sen đã tồn tại trên Firebase.");
+        showSuccessToast("Toàn bộ khóa học tích hợp (Sử Cô Hương Sen & Toán Thầy Đức) đã có trên Firebase.");
       }
     } catch (err: any) {
-      showErrorToast(err?.message || "Không thể đồng bộ khóa Lịch sử lên Firebase.");
+      showErrorToast(err?.message || "Không thể đồng bộ khóa học tích hợp lên Firebase.");
     } finally {
       setSyncingBuiltin(false);
     }
@@ -239,26 +240,26 @@ export default function CourseManager() {
             type="button"
             disabled={syncingBuiltin}
             onClick={() => {
-              if (hasBuiltinHistoryCourse) {
+              if (hasAllBuiltinCourses) {
                 setConfirmResyncBuiltin(true);
               } else {
-                void handleManualSyncBuiltinHistory(true);
+                void handleManualSyncBuiltinCourses(false);
               }
             }}
             className={`px-3.5 py-2.5 border rounded-xl text-xs font-bold flex items-center gap-1.5 shadow-2xs cursor-pointer disabled:opacity-50 ${
-              hasBuiltinHistoryCourse
+              hasAllBuiltinCourses
                 ? "bg-emerald-50 dark:bg-emerald-950/40 border-emerald-200 dark:border-emerald-800 hover:bg-emerald-100 text-emerald-700 dark:text-emerald-300"
                 : "bg-amber-50 dark:bg-amber-950/40 border-amber-200 dark:border-amber-800 hover:bg-amber-100 text-amber-800 dark:text-amber-300"
             }`}
-            title="Đẩy hoặc khôi phục bộ khóa Sử 12 Cô Nguyễn Hương Sen (134 bài, 49đ/video) lên Firebase"
+            title="Đẩy hoặc khôi phục bộ khóa học tích hợp (Sử Cô Hương Sen + Toán Thầy Đỗ Văn Đức) lên Firebase"
           >
             <CloudUpload className={`w-3.5 h-3.5 ${syncingBuiltin ? "animate-pulse" : ""}`} />
             <span>
               {syncingBuiltin
                 ? "Đang đẩy Firebase..."
-                : hasBuiltinHistoryCourse
-                ? "Đã lên Firebase (Sử NHS)"
-                : "Đẩy khóa Sử lên Firebase"}
+                : hasAllBuiltinCourses
+                ? `Đã lên Firebase (${syncedBuiltinCount}/${BUILTIN_COURSE_IDS.length} khóa)`
+                : `Đẩy khóa tích hợp (${syncedBuiltinCount}/${BUILTIN_COURSE_IDS.length})`}
             </span>
           </button>
           <button
@@ -617,9 +618,9 @@ export default function CourseManager() {
         <ConfirmModal
           isOpen={true}
           onClose={() => setConfirmResyncBuiltin(false)}
-          onConfirm={() => void handleManualSyncBuiltinHistory(true)}
-          title="Đồng bộ lại khóa Sử Cô Nguyễn Hương Sen?"
-          message="Khóa học Lịch sử 12 Cô Nguyễn Hương Sen đã tồn tại trên Firebase. Nếu bạn tiếp tục đồng bộ lại, dữ liệu gốc (5 phần, 23 chương, 134 bài học, 49đ/video) sẽ được hợp nhất/ghi đè lại cho các bài trùng ID. Nếu chỉ muốn thêm hoặc sửa bài, hãy bấm 'Cài đặt & Video' ngay trên thẻ khóa học."
+          onConfirm={() => void handleManualSyncBuiltinCourses(true)}
+          title="Đồng bộ lại các khóa tích hợp (Sử Cô Hương Sen & Toán Thầy Đức)?"
+          message="Các khóa học tích hợp (Lịch sử 12 Cô Nguyễn Hương Sen 134 bài & Toán 12 Thầy Đỗ Văn Đức 522 bài, 49đ/video) đã tồn tại trên Firebase. Nếu bạn tiếp tục đồng bộ lại, dữ liệu gốc sẽ được hợp nhất/ghi đè lại cho các bài trùng ID. Nếu chỉ muốn thêm hoặc sửa bài, hãy bấm 'Cài đặt & Video' ngay trên thẻ khóa học."
           confirmText={syncingBuiltin ? "Đang đồng bộ..." : "Xác nhận đồng bộ lại"}
           cancelText="Giữ bản hiện tại"
           variant="warning"

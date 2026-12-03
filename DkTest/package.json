@@ -22,7 +22,9 @@
     "test:rules": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/test-rules.ps1",
     "prebuild": "npm run check:release",
     "migrate:paid-content": "tsx scripts/migrate-paid-exam-content.ts",
-    "push:lich-su-course": "tsx scripts/push-lich-su-huong-sen-course.ts"
+    "push:lich-su-course": "tsx scripts/push-lich-su-huong-sen-course.ts course_lich_su_huong_sen_2k9",
+    "push:toan-duc-course": "tsx scripts/push-lich-su-huong-sen-course.ts course_toan_do_van_duc_2k9",
+    "push:builtin-courses": "tsx scripts/push-lich-su-huong-sen-course.ts"
   },
   "dependencies": {
     "@capacitor/android": "^8.6.0",

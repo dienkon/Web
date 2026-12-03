@@ -8,11 +8,13 @@ import {
   CheckSquare,
   ChevronDown,
   ChevronUp,
+  ChevronsUpDown,
   ClipboardCheck,
   Clock,
   Coins,
   ExternalLink,
   FileText,
+  FolderOpen,
   HelpCircle,
   Layers,
   ListVideo,
@@ -20,6 +22,7 @@ import {
   PanelLeftClose,
   PanelLeftOpen,
   Play,
+  Search,
   Share2,
   ShieldCheck,
   ShoppingBag,
@@ -32,7 +35,6 @@ import {
   X,
 } from "lucide-react";
 import {
-  BUILTIN_LICH_SU_COURSE_ID,
   buildCourseHierarchy,
   buildCourseShareUrl,
   computeCourseResourceAccess,
@@ -42,10 +44,20 @@ import {
   getAuthorizedCourseLesson,
   getCourse,
   getCourseGuideStorageKey,
+  isBuiltinCourseId,
   isCoursePlayerTheaterUrl,
   resolveCourseAccessMode,
   type CourseHierarchyTopic,
 } from "../../services/courseService";
+import {
+  computeCourseStudyAnalytics,
+  COURSE_ANALYTICS_UPDATED_EVENT,
+  readWatchedLessonIdsForCourse,
+  readWatchSecondsMapForCourse,
+  recordCourseMaterialOpened,
+  recordCourseWatchActivity,
+} from "../../services/courseAnalyticsService";
+import { CourseStudyTrackerAndStats } from "../../components/course/CourseStudyAnalyticsPanel";
 import { isPdfDocumentUrl, openDkPdfViewer } from "../../services/pdfService";
 import { safeCopyText, safeShare } from "../../utils/mobileCompat";
 import DkCourseVideoPlayer from "../../components/course/DkCourseVideoPlayer";
@@ -98,6 +110,7 @@ export default function CourseDetail() {
   const mainScrollRef = useRef<HTMLDivElement | null>(null);
   const playerStageRef = useRef<HTMLDivElement | null>(null);
   const lastSavedSecondsRef = useRef<Record<string, number>>({});
+  const lastWatchTickAtRef = useRef<number>(0);
   const deepLinkAppliedRef = useRef(false);
   const authorizedLessonsCacheRef = useRef<Record<string, CourseLesson>>({});
 
@@ -129,11 +142,15 @@ export default function CourseDetail() {
   const [detectedDurationMap, setDetectedDurationMap] = useState<Record<string, number>>({});
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
 
-  // Hierarchical accordion expanded states
-  const [collapsedGroups, setCollapsedGroups] = useState<Record<string, boolean>>({});
-  const [collapsedChapters, setCollapsedChapters] = useState<Record<string, boolean>>({});
+  // Hierarchical accordion expanded states (ALL COLLAPSED by default for fast mobile & desktop scanning)
+  const [expandedGroups, setExpandedGroups] = useState<Record<string, boolean>>({});
+  const [expandedChapters, setExpandedChapters] = useState<Record<string, boolean>>({});
   const [expandedTopics, setExpandedTopics] = useState<Record<string, boolean>>({});
   const [topicTabs, setTopicTabs] = useState<Record<string, ContentTabKey>>({});
+  const [syllabusViewMode, setSyllabusViewMode] = useState<"lessons" | "documents_only">("lessons");
+  const [syllabusSearch, setSyllabusSearch] = useState("");
+  const [showAllChapterBundles, setShowAllChapterBundles] = useState(false);
+  const [analyticsTick, setAnalyticsTick] = useState(0);
 
   // Unlock modal state
   const [unlockTarget, setUnlockTarget] = useState<UnlockTarget | null>(null);
@@ -176,50 +193,60 @@ export default function CourseDetail() {
   };
 
   useEffect(() => {
+    const onAnalyticsChanged = () => setAnalyticsTick((t) => t + 1);
+    window.addEventListener(COURSE_ANALYTICS_UPDATED_EVENT, onAnalyticsChanged);
+    return () => window.removeEventListener(COURSE_ANALYTICS_UPDATED_EVENT, onAnalyticsChanged);
+  }, []);
+
+  useEffect(() => {
     deepLinkAppliedRef.current = false;
+    lastWatchTickAtRef.current = 0;
     setSelectedTopicId(null);
     setSelectedOutlineItem(null);
     setActiveLesson(null);
     setAuthorizedLessonsCache({});
+    setExpandedGroups({});
+    setExpandedChapters({});
     setExpandedTopics({});
     setTopicTabs({});
+    setSyllabusSearch("");
+    setShowAllChapterBundles(false);
     setActiveContentTab("videos");
     setIsSelectPurchaseMode(false);
     setSelectedBundleLessonIds([]);
     if (!courseId) return;
-    try {
-      const raw = localStorage.getItem(`dktest_course_watched_${courseId}`);
-      if (raw) {
-        const parsed = JSON.parse(raw);
-        if (Array.isArray(parsed)) setWatchedIds(parsed);
-      } else {
-        setWatchedIds([]);
-      }
-      const rawSec = localStorage.getItem(`dktest_course_watch_seconds_${courseId}`);
-      if (rawSec) {
-        const parsedSec = JSON.parse(rawSec);
-        if (parsedSec && typeof parsedSec === "object" && !Array.isArray(parsedSec)) {
-          setWatchedSecondsMap(parsedSec);
-        } else {
-          setWatchedSecondsMap({});
-        }
-      } else {
-        setWatchedSecondsMap({});
-      }
-    } catch {
-      setWatchedIds([]);
-      setWatchedSecondsMap({});
-    }
-  }, [courseId]);
+    setWatchedIds(readWatchedLessonIdsForCourse(uid, courseId));
+    setWatchedSecondsMap(readWatchSecondsMapForCourse(uid, courseId));
+  }, [courseId, uid]);
+
+  const persistWatchedIds = useCallback(
+    (nextIds: string[]) => {
+      if (!courseId) return;
+      try {
+        const serialized = JSON.stringify(nextIds);
+        localStorage.setItem(`dktest_course_watched_${courseId}`, serialized);
+        const cleanUid = String(uid || "guest").trim() || "guest";
+        localStorage.setItem(`dktest_course_watched_${cleanUid}_${courseId}`, serialized);
+        window.dispatchEvent(new CustomEvent(COURSE_ANALYTICS_UPDATED_EVENT));
+      } catch {}
+    },
+    [courseId, uid]
+  );
 
   const toggleWatched = (lessonId: string) => {
+    const lessonObj = (course?.lessonOutline || []).find((l) => l.id === lessonId);
     setWatchedIds((prev) => {
-      const next = prev.includes(lessonId)
-        ? prev.filter((id) => id !== lessonId)
-        : [...prev, lessonId];
-      try {
-        localStorage.setItem(`dktest_course_watched_${courseId}`, JSON.stringify(next));
-      } catch {}
+      const wasDone = prev.includes(lessonId);
+      const next = wasDone ? prev.filter((id) => id !== lessonId) : [...prev, lessonId];
+      persistWatchedIds(next);
+      if (!wasDone && course && lessonObj) {
+        recordCourseWatchActivity({
+          uid,
+          course,
+          lesson: lessonObj,
+          deltaSeconds: 30,
+        });
+      }
       return next;
     });
   };
@@ -247,27 +274,47 @@ export default function CourseDetail() {
         setWatchedSecondsMap((prev) => {
           const updated = { ...prev, [targetId]: Math.max(prev[targetId] || 0, floored) };
           try {
-            localStorage.setItem(
-              `dktest_course_watch_seconds_${courseId}`,
-              JSON.stringify(updated)
-            );
+            const serialized = JSON.stringify(updated);
+            localStorage.setItem(`dktest_course_watch_seconds_${courseId}`, serialized);
+            const cleanUid = String(uid || "guest").trim() || "guest";
+            localStorage.setItem(`dktest_course_watch_seconds_${cleanUid}_${courseId}`, serialized);
           } catch {}
           return updated;
         });
+
+        // Credit bounded real elapsed wall-clock study time into course analytics & auto-pin tracker
+        if (course) {
+          const nowMs = Date.now();
+          const wallDeltaSec =
+            lastWatchTickAtRef.current > 0
+              ? Math.min(30, Math.max(0, Math.round((nowMs - lastWatchTickAtRef.current) / 1000)))
+              : 5;
+          lastWatchTickAtRef.current = nowMs;
+          const targetOutline =
+            selectedOutlineItem?.id === targetId
+              ? selectedOutlineItem
+              : (course.lessonOutline || []).find((l) => l.id === targetId);
+          if (targetOutline) {
+            recordCourseWatchActivity({
+              uid,
+              course,
+              lesson: targetOutline,
+              deltaSeconds: wallDeltaSec > 0 ? wallDeltaSec : completed ? 15 : 0,
+            });
+          }
+        }
       }
 
       if (completed) {
         setWatchedIds((prev) => {
           if (prev.includes(targetId)) return prev;
           const next = [...prev, targetId];
-          try {
-            localStorage.setItem(`dktest_course_watched_${courseId}`, JSON.stringify(next));
-          } catch {}
+          persistWatchedIds(next);
           return next;
         });
       }
     },
-    [activeLesson?.id, selectedOutlineItem?.id, courseId]
+    [activeLesson?.id, selectedOutlineItem, course, courseId, uid, persistWatchedIds]
   );
 
   const handleShareLink = useCallback(
@@ -360,26 +407,26 @@ export default function CourseDetail() {
     void refreshCourseAndAccess(false);
   }, [refreshCourseAndAccess]);
 
-  // Auto-push built-in History course to Firebase when an Admin opens it directly
+  // Auto-push any built-in course (Sử Cô Hương Sen / Toán Thầy Đức) to Firebase when an Admin opens it directly
   useEffect(() => {
     if (
       !course ||
       !isAdminUser ||
       autoBuiltinSyncRef.current ||
-      course.id !== BUILTIN_LICH_SU_COURSE_ID ||
+      !isBuiltinCourseId(course.id) ||
       course.createdBy !== "builtin_seed"
     ) {
       return;
     }
     autoBuiltinSyncRef.current = true;
     void ensureBuiltinCoursesSyncedAsAdmin({
-      courseId: BUILTIN_LICH_SU_COURSE_ID,
+      courseId: course.id,
       force: false,
     })
       .then((res) => {
         if (res.synced) {
           showSuccessToast(
-            `Đã tự động đẩy khóa Sử Cô Nguyễn Hương Sen (${res.lessonCount || 134} bài) lên Firebase!`
+            `Đã tự động đẩy khóa "${course.title}" (${res.lessonCount || course.lessonCount || 0} bài) lên Firebase!`
           );
           void refreshCourseAndAccess(true, true);
         }
@@ -437,7 +484,8 @@ export default function CourseDetail() {
     setSelectedOutlineItem(firstPlayable);
   }, [course, access, selectedOutlineItem, searchParams]);
 
-  // Sync selected topic & accordion expansion when deep-linked or initial lesson selected
+  // Sync selected topic; keep ALL overview groups/chapters/topics COLLAPSED by default,
+  // and ONLY expand the active branch when deep-linked into Theater mode (?lesson=...&watch=1).
   useEffect(() => {
     const requestedTab = searchParams.get("tab");
     if (requestedTab === "materials" || requestedTab === "exams" || requestedTab === "videos") {
@@ -448,15 +496,17 @@ export default function CourseDetail() {
     const requestedLessonId = searchParams.get("lesson") || searchParams.get("video");
     const targetLessonId = requestedLessonId || selectedOutlineItem?.id;
 
-    if (targetLessonId && (!deepLinkAppliedRef.current || !selectedTopicId)) {
+    if (targetLessonId && !deepLinkAppliedRef.current) {
       for (const g of hierarchyGroups) {
         for (const ch of g.chapters) {
           for (const tp of ch.topics) {
             if (tp.lessons.some((l) => l.id === targetLessonId)) {
-              setCollapsedGroups((prev) => ({ ...prev, [g.id]: false }));
-              setCollapsedChapters((prev) => ({ ...prev, [ch.id]: false }));
               setSelectedTopicId(tp.id);
-              setExpandedTopics((prev) => ({ ...prev, [tp.id]: true }));
+              if (isTheaterMode || Boolean(requestedLessonId)) {
+                setExpandedGroups((prev) => ({ ...prev, [g.id]: true }));
+                setExpandedChapters((prev) => ({ ...prev, [ch.id]: true }));
+                setExpandedTopics((prev) => ({ ...prev, [tp.id]: true }));
+              }
               deepLinkAppliedRef.current = true;
               return;
             }
@@ -468,10 +518,146 @@ export default function CourseDetail() {
     if (!selectedTopicId && allTopics.length > 0) {
       setSelectedTopicId(allTopics[0].id);
     }
-    if (allTopics.length > 0 && Object.keys(expandedTopics).length === 0) {
-      setExpandedTopics({ [allTopics[0].id]: true });
+  }, [hierarchyGroups, allTopics, searchParams, selectedOutlineItem?.id, selectedTopicId, isTheaterMode]);
+
+  const courseStudyAnalytics = useMemo(
+    () => (course ? computeCourseStudyAnalytics(uid, [course]) : null),
+    [uid, course, analyticsTick, watchedIds.length]
+  );
+
+  // Filtered hierarchy groups & dedicated Document-Only catalog
+  const normalizedSyllabusSearch = syllabusSearch.trim().toLowerCase();
+
+  const filteredHierarchyGroups = useMemo(() => {
+    if (!normalizedSyllabusSearch) return hierarchyGroups;
+    const q = normalizedSyllabusSearch;
+    return hierarchyGroups
+      .map((g) => {
+        const groupMatch = g.title.toLowerCase().includes(q);
+        const filteredChapters = g.chapters
+          .map((ch) => {
+            const chapMatch = groupMatch || ch.title.toLowerCase().includes(q);
+            const filteredTopics = ch.topics
+              .map((tp) => {
+                const topicMatch = chapMatch || tp.title.toLowerCase().includes(q);
+                const matchedLessons = topicMatch
+                  ? tp.lessons
+                  : tp.lessons.filter((l) => l.title.toLowerCase().includes(q));
+                const matchedMaterials = topicMatch
+                  ? tp.materials
+                  : tp.materials.filter(
+                      (m) =>
+                        m.label.toLowerCase().includes(q) ||
+                        m.lessonTitle.toLowerCase().includes(q)
+                    );
+                if (matchedLessons.length === 0 && matchedMaterials.length === 0) return null;
+                return {
+                  ...tp,
+                  lessons: matchedLessons.length > 0 ? matchedLessons : tp.lessons,
+                  materials: matchedMaterials,
+                };
+              })
+              .filter((t): t is CourseHierarchyTopic => t !== null);
+            if (filteredTopics.length === 0) return null;
+            return {
+              ...ch,
+              topics: filteredTopics,
+              lessonCount: filteredTopics.reduce((s, t) => s + t.lessons.length, 0),
+            };
+          })
+          .filter((c): c is (typeof g.chapters)[number] => c !== null);
+        if (filteredChapters.length === 0) return null;
+        return {
+          ...g,
+          chapters: filteredChapters,
+          totalLessons: filteredChapters.reduce((s, c) => s + c.lessonCount, 0),
+        };
+      })
+      .filter((g): g is (typeof hierarchyGroups)[number] => g !== null);
+  }, [hierarchyGroups, normalizedSyllabusSearch]);
+
+  const courseDocumentGroups = useMemo(() => {
+    const q = normalizedSyllabusSearch;
+    return hierarchyGroups
+      .map((g) => {
+        const chaptersWithDocs = g.chapters
+          .map((ch) => {
+            const seen = new Set<string>();
+            const docs = ch.topics.flatMap((tp) =>
+              tp.materials.map((m) => ({ ...m, topicTitle: tp.title }))
+            ).filter((m) => {
+              const dedupKey = `${m.lessonId}::${m.label}`;
+              if (seen.has(dedupKey)) return false;
+              seen.add(dedupKey);
+              if (!q) return true;
+              return (
+                m.label.toLowerCase().includes(q) ||
+                m.lessonTitle.toLowerCase().includes(q) ||
+                m.topicTitle.toLowerCase().includes(q) ||
+                ch.title.toLowerCase().includes(q) ||
+                g.title.toLowerCase().includes(q)
+              );
+            });
+            if (docs.length === 0) return null;
+            return {
+              id: ch.id,
+              title: ch.title,
+              docs,
+            };
+          })
+          .filter((c): c is NonNullable<typeof c> => c !== null);
+
+        if (chaptersWithDocs.length === 0) return null;
+        return {
+          id: g.id,
+          title: g.title,
+          chapters: chaptersWithDocs,
+          totalDocs: chaptersWithDocs.reduce((s, c) => s + c.docs.length, 0),
+        };
+      })
+      .filter((g): g is NonNullable<typeof g> => g !== null);
+  }, [hierarchyGroups, normalizedSyllabusSearch]);
+
+  const totalCourseMaterialsCount = useMemo(
+    () =>
+      hierarchyGroups.reduce(
+        (gSum, g) =>
+          gSum +
+          g.chapters.reduce(
+            (cSum, ch) => cSum + ch.topics.reduce((tSum, tp) => tSum + tp.materialsCount, 0),
+            0
+          ),
+        0
+      ),
+    [hierarchyGroups]
+  );
+
+  const anySyllabusExpanded = useMemo(
+    () =>
+      Object.values(expandedGroups).some(Boolean) ||
+      Object.values(expandedChapters).some(Boolean) ||
+      Object.values(expandedTopics).some(Boolean),
+    [expandedGroups, expandedChapters, expandedTopics]
+  );
+
+  const handleToggleExpandAllSyllabus = () => {
+    if (anySyllabusExpanded) {
+      setExpandedGroups({});
+      setExpandedChapters({});
+      setExpandedTopics({});
+      return;
     }
-  }, [hierarchyGroups, allTopics, expandedTopics, searchParams, selectedOutlineItem?.id, selectedTopicId]);
+    const nextGroups: Record<string, boolean> = {};
+    const nextChapters: Record<string, boolean> = {};
+    for (const g of hierarchyGroups) {
+      nextGroups[g.id] = true;
+      for (const ch of g.chapters) {
+        nextChapters[ch.id] = true;
+      }
+    }
+    setExpandedGroups(nextGroups);
+    setExpandedChapters(nextChapters);
+  };
 
   const activeTopic = useMemo(() => {
     if (allTopics.length === 0) return null;
@@ -624,8 +810,9 @@ export default function CourseDetail() {
         for (const ch of g.chapters) {
           for (const tp of ch.topics) {
             if (tp.lessons.some((l) => l.id === targetLessonId)) {
-              setCollapsedGroups((prev) => ({ ...prev, [g.id]: false }));
-              setCollapsedChapters((prev) => ({ ...prev, [ch.id]: false }));
+              setExpandedGroups((prev) => ({ ...prev, [g.id]: true }));
+              setExpandedChapters((prev) => ({ ...prev, [ch.id]: true }));
+              setExpandedTopics((prev) => ({ ...prev, [tp.id]: true }));
               setSelectedTopicId(tp.id);
               return;
             }
@@ -649,19 +836,30 @@ export default function CourseDetail() {
   const handleSelectLessonAndPlay = (
     lesson: CourseLessonOutlineItem,
     topicId?: string,
-    initialTab: ContentTabKey = "videos"
+    initialTab?: ContentTabKey
   ) => {
+    const isDocOnly = lesson.videoHostLabel === "Tài liệu PDF";
+    const resolvedTab: ContentTabKey = initialTab || (isDocOnly ? "materials" : "videos");
     setSelectedOutlineItem(lesson);
     setAutoPlayLessonId(lesson.id);
-    setActiveContentTab(initialTab);
+    setActiveContentTab(resolvedTab);
+    if (course) {
+      recordCourseWatchActivity({
+        uid,
+        course,
+        lesson,
+        deltaSeconds: 0,
+      });
+    }
     const nextParams: Record<string, string> = { lesson: lesson.id, watch: "1" };
-    if (initialTab !== "videos") {
-      nextParams.tab = initialTab;
+    if (resolvedTab !== "videos") {
+      nextParams.tab = resolvedTab;
     }
     setSearchParams(nextParams, { replace: isTheaterMode });
     if (topicId) {
       setSelectedTopicId(topicId);
       setExpandedTopics((prev) => ({ ...prev, [topicId]: true }));
+      expandHierarchyForLesson(lesson.id);
     } else {
       expandHierarchyForLesson(lesson.id);
     }
@@ -691,6 +889,7 @@ export default function CourseDetail() {
           topic.lessons[0];
         setSelectedOutlineItem(nextLesson);
         setAutoPlayLessonId(nextLesson.id);
+        recordCourseWatchActivity({ uid, course, lesson: nextLesson, deltaSeconds: 0 });
         setSearchParams({ lesson: nextLesson.id, watch: "1" }, { replace: true });
       }
     }
@@ -714,6 +913,13 @@ export default function CourseDetail() {
     };
 
     const openResolvedMaterialUrl = (targetUrl: string, targetFileName?: string) => {
+      const parentOutline = (course.lessonOutline || []).find((l) => l.id === lessonId);
+      recordCourseMaterialOpened({
+        uid,
+        course,
+        lesson: parentOutline || null,
+        materialId,
+      });
       if (isPdfDocumentUrl(targetUrl, targetFileName)) {
         openDkPdfViewer({
           url: targetUrl,
@@ -1129,170 +1335,220 @@ export default function CourseDetail() {
     });
   };
 
-  const renderCurriculumTree = () => (
-    <div className="space-y-3">
-      {hierarchyGroups.map((group) => {
-        const isGroupCollapsed = Boolean(collapsedGroups[group.id]);
-        return (
-          <div key={group.id} className="space-y-2">
-            {/* Level 1: Subject / Group */}
-            <button
-              type="button"
-              onClick={() =>
-                setCollapsedGroups((prev) => ({ ...prev, [group.id]: !isGroupCollapsed }))
-              }
-              className="w-full px-3.5 py-2.5 rounded-xl bg-slate-100/90 hover:bg-slate-200/70 border border-slate-200 text-slate-900 font-extrabold text-xs uppercase tracking-wide flex items-center justify-between gap-2 transition-colors cursor-pointer text-left"
-            >
-              <span className="truncate">{group.title}</span>
-              <span className="flex items-center gap-1.5 shrink-0 text-slate-500">
-                <span className="text-[10px] font-bold bg-white px-2 py-0.5 rounded-full border border-slate-200">
-                  {group.totalLessons}
-                </span>
-                {isGroupCollapsed ? (
-                  <ChevronDown className="w-4 h-4" />
-                ) : (
-                  <ChevronUp className="w-4 h-4" />
-                )}
-              </span>
-            </button>
+  const renderCurriculumTree = () => {
+    const hasSearch = Boolean(normalizedSyllabusSearch);
+    const groupsToRender = filteredHierarchyGroups;
 
-            {!isGroupCollapsed && (
-              <div className="space-y-2 pl-1">
-                {group.chapters.map((chapter) => {
-                  const isChapCollapsed = Boolean(collapsedChapters[chapter.id]);
-                  return (
-                    <div
-                      key={chapter.id}
-                      className="rounded-xl border border-slate-200 bg-white overflow-hidden shadow-2xs"
-                    >
-                      {/* Level 2: Chapter Header */}
-                      {(() => {
-                        const chLocked = canUseBundlePurchase ? getChapterLockedStats(chapter) : { locked: [], totalVnd: 0 };
-                        return (
-                          <div className="bg-blue-50/70 border-b border-blue-100">
-                            <button
-                              type="button"
-                              onClick={() =>
-                                setCollapsedChapters((prev) => ({
-                                  ...prev,
-                                  [chapter.id]: !isChapCollapsed,
-                                }))
-                              }
-                              className="w-full px-3 py-2.5 hover:bg-blue-100/70 flex items-center justify-between gap-2 text-left transition-colors cursor-pointer"
-                            >
-                              <div className="min-w-0">
-                                <div className="font-extrabold text-[11px] uppercase text-blue-950 truncate">
-                                  {chapter.title}
-                                </div>
-                                <div className="text-[10px] font-semibold text-blue-700">
-                                  ({chapter.lessonCount} bài học)
-                                </div>
-                              </div>
-                              {isChapCollapsed ? (
-                                <ChevronDown className="w-4 h-4 text-blue-700 shrink-0" />
-                              ) : (
-                                <ChevronUp className="w-4 h-4 text-blue-700 shrink-0" />
-                              )}
-                            </button>
-                            {chLocked.locked.length > 0 && (
-                              <div className="px-2.5 pb-2">
+    return (
+      <div className="space-y-2.5">
+        {/* Compact search & expand/collapse controls inside Theater sidebar/drawer */}
+        <div className="flex items-center gap-1.5 sticky top-0 z-10 bg-white pb-1.5">
+          <div className="relative flex-1">
+            <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2" />
+            <input
+              type="text"
+              value={syllabusSearch}
+              onChange={(e) => setSyllabusSearch(e.target.value)}
+              placeholder="Tìm bài, chương, tài liệu..."
+              className="w-full pl-8 pr-2.5 py-1.5 rounded-xl bg-slate-50 border border-slate-200 text-xs font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500"
+            />
+          </div>
+          <button
+            type="button"
+            onClick={handleToggleExpandAllSyllabus}
+            title={anySyllabusExpanded ? "Thu gọn tất cả" : "Mở rộng tất cả"}
+            className="p-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 border border-slate-200 shrink-0 cursor-pointer"
+          >
+            <ChevronsUpDown className="w-3.5 h-3.5" />
+          </button>
+        </div>
+
+        {groupsToRender.length === 0 ? (
+          <div className="py-6 text-center text-xs text-slate-400 font-semibold">
+            Không tìm thấy bài học phù hợp.
+          </div>
+        ) : (
+          groupsToRender.map((group) => {
+            const isGroupExpanded = hasSearch || Boolean(expandedGroups[group.id]);
+            return (
+              <div key={group.id} className="space-y-2">
+                {/* Level 1: Subject / Group */}
+                <button
+                  type="button"
+                  onClick={() =>
+                    setExpandedGroups((prev) => ({ ...prev, [group.id]: !isGroupExpanded }))
+                  }
+                  className="w-full px-3.5 py-2.5 rounded-xl bg-slate-100/90 hover:bg-slate-200/70 border border-slate-200 text-slate-900 font-extrabold text-xs uppercase tracking-wide flex items-center justify-between gap-2 transition-colors cursor-pointer text-left"
+                >
+                  <span className="truncate">{group.title}</span>
+                  <span className="flex items-center gap-1.5 shrink-0 text-slate-500">
+                    <span className="text-[10px] font-bold bg-white px-2 py-0.5 rounded-full border border-slate-200">
+                      {group.totalLessons}
+                    </span>
+                    {isGroupExpanded ? (
+                      <ChevronUp className="w-4 h-4" />
+                    ) : (
+                      <ChevronDown className="w-4 h-4" />
+                    )}
+                  </span>
+                </button>
+
+                {isGroupExpanded && (
+                  <div className="space-y-2 pl-1">
+                    {group.chapters.map((chapter) => {
+                      const isChapExpanded = hasSearch || Boolean(expandedChapters[chapter.id]);
+                      return (
+                        <div
+                          key={chapter.id}
+                          className="rounded-xl border border-slate-200 bg-white overflow-hidden shadow-2xs"
+                        >
+                          {/* Level 2: Chapter Header */}
+                          {(() => {
+                            const chLocked = canUseBundlePurchase
+                              ? getChapterLockedStats(chapter)
+                              : { locked: [], totalVnd: 0 };
+                            return (
+                              <div className="bg-blue-50/70 border-b border-blue-100">
                                 <button
                                   type="button"
-                                  onClick={() => {
-                                    setIsMobileDrawerOpen(false);
-                                    openChapterBundleModal(chapter, chLocked.locked, chLocked.totalVnd);
-                                  }}
-                                  className="w-full py-1.5 px-2.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-[10px] font-extrabold flex items-center justify-center gap-1 shadow-2xs cursor-pointer transition-colors"
+                                  onClick={() =>
+                                    setExpandedChapters((prev) => ({
+                                      ...prev,
+                                      [chapter.id]: !isChapExpanded,
+                                    }))
+                                  }
+                                  className="w-full px-3 py-2.5 hover:bg-blue-100/70 flex items-center justify-between gap-2 text-left transition-colors cursor-pointer"
                                 >
-                                  <ShoppingBag className="w-3 h-3" />
-                                  <span>
-                                    Mua chương ({chLocked.locked.length} bài •{" "}
-                                    {chLocked.totalVnd.toLocaleString("vi-VN")}đ)
-                                  </span>
+                                  <div className="min-w-0">
+                                    <div className="font-extrabold text-[11px] uppercase text-blue-950 truncate">
+                                      {chapter.title}
+                                    </div>
+                                    <div className="text-[10px] font-semibold text-blue-700">
+                                      ({chapter.lessonCount} bài học)
+                                    </div>
+                                  </div>
+                                  {isChapExpanded ? (
+                                    <ChevronUp className="w-4 h-4 text-blue-700 shrink-0" />
+                                  ) : (
+                                    <ChevronDown className="w-4 h-4 text-blue-700 shrink-0" />
+                                  )}
                                 </button>
+                                {chLocked.locked.length > 0 && isChapExpanded && (
+                                  <div className="px-2.5 pb-2">
+                                    <button
+                                      type="button"
+                                      onClick={() => {
+                                        setIsMobileDrawerOpen(false);
+                                        openChapterBundleModal(
+                                          chapter,
+                                          chLocked.locked,
+                                          chLocked.totalVnd
+                                        );
+                                      }}
+                                      className="w-full py-1.5 px-2.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-[10px] font-extrabold flex items-center justify-center gap-1 shadow-2xs cursor-pointer transition-colors"
+                                    >
+                                      <ShoppingBag className="w-3 h-3" />
+                                      <span>
+                                        Mua chương ({chLocked.locked.length} bài •{" "}
+                                        {chLocked.totalVnd.toLocaleString("vi-VN")}đ)
+                                      </span>
+                                    </button>
+                                  </div>
+                                )}
                               </div>
-                            )}
-                          </div>
-                        );
-                      })()}
-
-                      {/* Level 3: Topic Selection Rows */}
-                      {!isChapCollapsed && (
-                        <div className="p-1.5 space-y-1 bg-slate-50/50">
-                          {chapter.topics.map((topic) => {
-                            const isSelected = activeTopic?.id === topic.id;
-                            const isAllDone =
-                              topic.videoCount > 0 && topic.completedCount >= topic.videoCount;
-                            const hasAnyPlayable = topic.lessons.some(
-                              (l) => computeLessonAccessState(course, l, access).canWatch
                             );
+                          })()}
 
-                            return (
-                              <button
-                                key={topic.id}
-                                type="button"
-                                onClick={() => handleSelectTopicFromSidebar(topic)}
-                                className={`w-full px-3 py-2.5 rounded-xl text-left transition-all flex items-center justify-between gap-2 cursor-pointer border ${
-                                  isSelected
-                                    ? "bg-blue-600 text-white border-blue-600 shadow-xs font-extrabold"
-                                    : "bg-white hover:bg-blue-50 text-slate-700 border-slate-200/80 font-bold"
-                                }`}
-                              >
-                                <div className="flex items-center gap-2 min-w-0 flex-1">
-                                  <span className="shrink-0">
-                                    {!hasAnyPlayable ? (
-                                      <Lock
-                                        className={`w-3.5 h-3.5 ${
-                                          isSelected ? "text-blue-100" : "text-slate-400"
-                                        }`}
-                                      />
-                                    ) : isAllDone ? (
-                                      <CheckCircle2
-                                        className={`w-3.5 h-3.5 ${
-                                          isSelected ? "text-emerald-200" : "text-emerald-600"
-                                        }`}
-                                      />
-                                    ) : (
-                                      <Play
-                                        className={`w-3.5 h-3.5 ${
-                                          isSelected ? "text-white fill-current" : "text-blue-600"
-                                        }`}
-                                      />
-                                    )}
-                                  </span>
-                                  <span className="text-xs truncate">{topic.title}</span>
-                                </div>
+                          {/* Level 3: Topic Selection Rows */}
+                          {isChapExpanded && (
+                            <div className="p-1.5 space-y-1 bg-slate-50/50">
+                              {chapter.topics.map((topic) => {
+                                const isSelected = activeTopic?.id === topic.id;
+                                const isAllDone =
+                                  topic.videoCount > 0 && topic.completedCount >= topic.videoCount;
+                                const hasAnyPlayable = topic.lessons.some(
+                                  (l) => computeLessonAccessState(course, l, access).canWatch
+                                );
+                                const isDocOnlyTopic =
+                                  topic.lessons.length > 0 &&
+                                  topic.lessons.every((l) => l.videoHostLabel === "Tài liệu PDF");
 
-                                <span
-                                  className={`text-[10px] font-bold px-1.5 py-0.5 rounded-md shrink-0 ${
-                                    isSelected
-                                      ? "bg-white/20 text-white"
-                                      : "bg-slate-100 text-slate-500"
-                                  }`}
-                                >
-                                  {topic.videoCount > 1
-                                    ? `${topic.completedCount}/${topic.videoCount}`
-                                    : formatDurationClock(
-                                        detectedDurationMap[topic.lessons[0]?.id] ||
-                                          topic.lessons[0]?.durationSeconds,
-                                        topic.lessons[0]?.durationMinutes || 0
-                                      )}
-                                </span>
-                              </button>
-                            );
-                          })}
+                                return (
+                                  <button
+                                    key={topic.id}
+                                    type="button"
+                                    onClick={() => handleSelectTopicFromSidebar(topic)}
+                                    className={`w-full px-3 py-2.5 rounded-xl text-left transition-all flex items-center justify-between gap-2 cursor-pointer border ${
+                                      isSelected
+                                        ? "bg-blue-600 text-white border-blue-600 shadow-xs font-extrabold"
+                                        : "bg-white hover:bg-blue-50 text-slate-700 border-slate-200/80 font-bold"
+                                    }`}
+                                  >
+                                    <div className="flex items-center gap-2 min-w-0 flex-1">
+                                      <span className="shrink-0">
+                                        {!hasAnyPlayable ? (
+                                          <Lock
+                                            className={`w-3.5 h-3.5 ${
+                                              isSelected ? "text-blue-100" : "text-slate-400"
+                                            }`}
+                                          />
+                                        ) : isAllDone ? (
+                                          <CheckCircle2
+                                            className={`w-3.5 h-3.5 ${
+                                              isSelected ? "text-emerald-200" : "text-emerald-600"
+                                            }`}
+                                          />
+                                        ) : isDocOnlyTopic ? (
+                                          <FileText
+                                            className={`w-3.5 h-3.5 ${
+                                              isSelected ? "text-white" : "text-emerald-600"
+                                            }`}
+                                          />
+                                        ) : (
+                                          <Play
+                                            className={`w-3.5 h-3.5 ${
+                                              isSelected ? "text-white fill-current" : "text-blue-600"
+                                            }`}
+                                          />
+                                        )}
+                                      </span>
+                                      <span className="text-xs truncate">{topic.title}</span>
+                                    </div>
+
+                                    <span
+                                      className={`text-[10px] font-bold px-1.5 py-0.5 rounded-md shrink-0 ${
+                                        isSelected
+                                          ? "bg-white/20 text-white"
+                                          : "bg-slate-100 text-slate-500"
+                                      }`}
+                                    >
+                                      {isDocOnlyTopic
+                                        ? `${topic.materialsCount} PDF`
+                                        : topic.videoCount > 1
+                                        ? `${topic.completedCount}/${topic.videoCount}`
+                                        : formatDurationClock(
+                                            detectedDurationMap[topic.lessons[0]?.id] ||
+                                              topic.lessons[0]?.durationSeconds,
+                                            topic.lessons[0]?.durationMinutes || 0
+                                          )}
+                                    </span>
+                                  </button>
+                                );
+                              })}
+                            </div>
+                          )}
                         </div>
-                      )}
-                    </div>
-                  );
-                })}
+                      );
+                    })}
+                  </div>
+                )}
               </div>
-            )}
-          </div>
-        );
-      })}
-    </div>
-  );
+            );
+          })
+        )}
+      </div>
+    );
+  };
 
   const renderVideoPlayerStage = (variant: "dark" | "light") => {
     const isDark = variant === "dark";
@@ -1519,6 +1775,12 @@ export default function CourseDetail() {
                   target="_blank"
                   rel="noopener noreferrer"
                   onClick={(e) => {
+                    recordCourseMaterialOpened({
+                      uid,
+                      course,
+                      lesson: selectedOutlineItem || activeLesson,
+                      materialId: `${activeLesson.id}_${m.id || idx}`,
+                    });
                     if (m.url && isPdfDocumentUrl(m.url, m.fileName || m.label)) {
                       e.preventDefault();
                       openDkPdfViewer({
@@ -1683,6 +1945,11 @@ export default function CourseDetail() {
           </div>
         </div>
       </div>
+
+      {/* In-Course Continue Learning Tracker & Detailed Study Analytics */}
+      {courseStudyAnalytics && (
+        <CourseStudyTrackerAndStats uid={uid} analytics={courseStudyAnalytics} />
+      )}
 
       {/* Video Player Preview Stage & Active Lesson Summary (1.9.5 Classic Overview) */}
       <div className="scroll-mt-16 grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-6 items-start">
@@ -1938,23 +2205,39 @@ export default function CourseDetail() {
               </div>
             </div>
 
-            {/* Quick Buy by Chapter Pills */}
+            {/* Quick Buy by Chapter Pills (compact on mobile: show 6 by default with expand toggle) */}
             {canUseBundlePurchase && chapterLockedBundles.length > 0 && (
-              <div className="pt-2.5 border-t border-slate-100 dark:border-slate-800 space-y-1.5">
-                <div className="text-[11px] font-black uppercase tracking-wide text-slate-400">
-                  Hoặc mua nhanh theo từng chương:
+              <div className="pt-2.5 border-t border-slate-100 dark:border-slate-800 space-y-2">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="text-[11px] font-black uppercase tracking-wide text-slate-400">
+                    Hoặc mua nhanh theo từng chương ({chapterLockedBundles.length}):
+                  </div>
+                  {chapterLockedBundles.length > 6 && (
+                    <button
+                      type="button"
+                      onClick={() => setShowAllChapterBundles((v) => !v)}
+                      className="text-[11px] font-extrabold text-blue-600 hover:text-blue-700 cursor-pointer"
+                    >
+                      {showAllChapterBundles
+                        ? "Thu gọn bớt"
+                        : `Xem thêm ${chapterLockedBundles.length - 6} chương`}
+                    </button>
+                  )}
                 </div>
-                <div className="flex flex-wrap gap-2">
-                  {chapterLockedBundles.map(({ chapter, locked, totalVnd }) => (
+                <div className="flex flex-wrap gap-1.5 sm:gap-2">
+                  {(showAllChapterBundles
+                    ? chapterLockedBundles
+                    : chapterLockedBundles.slice(0, 6)
+                  ).map(({ chapter, locked, totalVnd }) => (
                     <button
                       key={chapter.id}
                       type="button"
                       onClick={() => openChapterBundleModal(chapter, locked, totalVnd)}
-                      className="px-3 py-1.5 rounded-xl bg-blue-50 hover:bg-blue-100 dark:bg-blue-950/50 dark:hover:bg-blue-950 border border-blue-200 dark:border-blue-800 text-blue-800 dark:text-blue-200 text-[11px] font-bold flex items-center gap-1.5 transition-colors cursor-pointer"
+                      className="px-2.5 sm:px-3 py-1.5 rounded-xl bg-blue-50 hover:bg-blue-100 dark:bg-blue-950/50 dark:hover:bg-blue-950 border border-blue-200 dark:border-blue-800 text-blue-800 dark:text-blue-200 text-[11px] font-bold flex items-center gap-1.5 transition-colors cursor-pointer max-w-full"
                     >
                       <Layers className="w-3.5 h-3.5 text-blue-600 shrink-0" />
-                      <span className="max-w-[200px] truncate">{chapter.title}</span>
-                      <span className="px-1.5 py-0.5 rounded-md bg-white dark:bg-slate-900 text-blue-700 dark:text-blue-300 font-black">
+                      <span className="max-w-[160px] sm:max-w-[200px] truncate">{chapter.title}</span>
+                      <span className="px-1.5 py-0.5 rounded-md bg-white dark:bg-slate-900 text-blue-700 dark:text-blue-300 font-black shrink-0">
                         {locked.length} bài • {totalVnd.toLocaleString("vi-VN")}đ
                       </span>
                     </button>
@@ -1965,51 +2248,294 @@ export default function CourseDetail() {
           </div>
         )}
 
-      {/* Hierarchical Syllabus Section ("Danh sách bài học" 1.9.5) */}
+      {/* Hierarchical Syllabus & Dedicated Document-Only Hub */}
       <div className="space-y-3 sm:space-y-4">
-        <div className="flex items-center justify-between gap-2">
-          <h2 className="text-base sm:text-xl font-black text-slate-900 dark:text-white flex items-center gap-2">
-            <Layers className="w-5 h-5 text-blue-600" />
-            <span>Danh sách bài học</span>
-          </h2>
-          <span className="text-xs font-bold text-slate-500">
-            {course.lessonCount || 0} video •{" "}
-            {formatDurationClock(
-              totalDetectedCourseSec || course.totalDurationSeconds,
-              course.totalDurationMinutes
-            )}
-          </span>
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+          <div className="flex items-center justify-between gap-2">
+            <h2 className="text-base sm:text-xl font-black text-slate-900 dark:text-white flex items-center gap-2">
+              {syllabusViewMode === "documents_only" ? (
+                <FolderOpen className="w-5 h-5 text-emerald-600" />
+              ) : (
+                <Layers className="w-5 h-5 text-blue-600" />
+              )}
+              <span>
+                {syllabusViewMode === "documents_only"
+                  ? "Kho Tài liệu Khóa học"
+                  : "Danh sách bài học"}
+              </span>
+            </h2>
+            <span className="text-[11px] sm:text-xs font-bold text-slate-500">
+              {course.lessonCount || 0} bài • {totalCourseMaterialsCount} tài liệu
+            </span>
+          </div>
+
+          {/* Segmented View Switcher: Lộ trình Bài học | Chỉ xem Tài liệu (Không Video) */}
+          <div className="inline-flex items-center p-1 rounded-2xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 self-start sm:self-auto">
+            <button
+              type="button"
+              onClick={() => setSyllabusViewMode("lessons")}
+              className={`px-3 py-1.5 rounded-xl text-xs font-extrabold flex items-center gap-1.5 transition-all cursor-pointer ${
+                syllabusViewMode === "lessons"
+                  ? "bg-white dark:bg-slate-900 text-blue-700 dark:text-blue-300 shadow-2xs"
+                  : "text-slate-600 dark:text-slate-300 hover:text-slate-900"
+              }`}
+            >
+              <ListVideo className="w-3.5 h-3.5" />
+              <span>Bài giảng ({course.lessonCount || 0})</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setSyllabusViewMode("documents_only")}
+              className={`px-3 py-1.5 rounded-xl text-xs font-extrabold flex items-center gap-1.5 transition-all cursor-pointer ${
+                syllabusViewMode === "documents_only"
+                  ? "bg-white dark:bg-slate-900 text-emerald-700 dark:text-emerald-300 shadow-2xs"
+                  : "text-slate-600 dark:text-slate-300 hover:text-slate-900"
+              }`}
+            >
+              <FileText className="w-3.5 h-3.5" />
+              <span>Chỉ Tài liệu ({totalCourseMaterialsCount})</span>
+            </button>
+          </div>
         </div>
 
-        <div className="space-y-4">
-          {hierarchyGroups.map((group) => {
-            const isGroupCollapsed = Boolean(collapsedGroups[group.id]);
+        {/* Mobile-Friendly Search + 1-Tap Expand/Collapse All Toolbar */}
+        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+          <div className="relative flex-1">
+            <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+            <input
+              type="text"
+              value={syllabusSearch}
+              onChange={(e) => setSyllabusSearch(e.target.value)}
+              placeholder={
+                syllabusViewMode === "documents_only"
+                  ? "Tìm nhanh tên tài liệu PDF, đề luyện, handover..."
+                  : "Tìm nhanh phần, chương, chuyên đề hoặc tên bài..."
+              }
+              className="w-full pl-9 pr-8 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-semibold text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-blue-500"
+            />
+            {syllabusSearch && (
+              <button
+                type="button"
+                onClick={() => setSyllabusSearch("")}
+                className="p-1 text-slate-400 hover:text-slate-600 absolute right-2 top-1/2 -translate-y-1/2 cursor-pointer"
+                aria-label="Xóa tìm kiếm"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+            )}
+          </div>
+          <button
+            type="button"
+            onClick={handleToggleExpandAllSyllabus}
+            className="px-3.5 py-2 rounded-xl bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-extrabold text-slate-700 dark:text-slate-200 flex items-center justify-center gap-1.5 shrink-0 cursor-pointer"
+          >
+            <ChevronsUpDown className="w-3.5 h-3.5 text-blue-600" />
+            <span>{anySyllabusExpanded ? "Thu gọn tất cả" : "Mở rộng tất cả"}</span>
+          </button>
+        </div>
+
+        {syllabusViewMode === "documents_only" ? (
+          <div className="space-y-3">
+            {courseDocumentGroups.length === 0 ? (
+              <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-8 text-center space-y-2">
+                <FileText className="w-9 h-9 text-slate-300 mx-auto" />
+                <div className="text-sm font-extrabold text-slate-700 dark:text-slate-200">
+                  {syllabusSearch
+                    ? "Không tìm thấy tài liệu phù hợp với từ khóa."
+                    : "Khóa học này chưa có tài liệu PDF đính kèm."}
+                </div>
+              </div>
+            ) : (
+              courseDocumentGroups.map((group) => {
+                const isGroupExpanded =
+                  Boolean(normalizedSyllabusSearch) || Boolean(expandedGroups[group.id]);
+                return (
+                  <div key={group.id} className="space-y-2">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setExpandedGroups((prev) => ({ ...prev, [group.id]: !isGroupExpanded }))
+                      }
+                      className="w-full px-3.5 sm:px-4 py-2.5 sm:py-3 rounded-xl sm:rounded-2xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white font-black text-xs sm:text-sm uppercase tracking-wide flex items-center justify-between gap-2 shadow-xs transition-all cursor-pointer text-left"
+                    >
+                      <span className="line-clamp-2">{group.title}</span>
+                      <div className="flex items-center gap-2 shrink-0">
+                        <span className="text-[11px] font-bold bg-white/20 px-2 py-0.5 rounded-full">
+                          {group.totalDocs} tài liệu
+                        </span>
+                        {isGroupExpanded ? (
+                          <ChevronUp className="w-4 h-4" />
+                        ) : (
+                          <ChevronDown className="w-4 h-4" />
+                        )}
+                      </div>
+                    </button>
+
+                    {isGroupExpanded && (
+                      <div className="space-y-2.5 pl-0 sm:pl-3">
+                        {group.chapters.map((ch) => {
+                          const isChapExpanded =
+                            Boolean(normalizedSyllabusSearch) || Boolean(expandedChapters[ch.id]);
+                          return (
+                            <div
+                              key={ch.id}
+                              className="rounded-xl sm:rounded-2xl border border-emerald-200/80 dark:border-emerald-800/60 bg-white dark:bg-slate-900 overflow-hidden shadow-2xs"
+                            >
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  setExpandedChapters((prev) => ({
+                                    ...prev,
+                                    [ch.id]: !isChapExpanded,
+                                  }))
+                                }
+                                className="w-full px-3.5 sm:px-4 py-2.5 bg-emerald-50/70 dark:bg-emerald-950/35 hover:bg-emerald-100/70 flex items-center justify-between gap-2 text-left cursor-pointer transition-colors"
+                              >
+                                <span className="font-black text-xs sm:text-sm uppercase text-emerald-950 dark:text-emerald-100 line-clamp-2">
+                                  {ch.title}
+                                </span>
+                                <span className="flex items-center gap-1.5 shrink-0 text-[11px] font-bold text-emerald-700 dark:text-emerald-300">
+                                  <span>{ch.docs.length} tệp</span>
+                                  {isChapExpanded ? (
+                                    <ChevronUp className="w-4 h-4" />
+                                  ) : (
+                                    <ChevronDown className="w-4 h-4" />
+                                  )}
+                                </span>
+                              </button>
+
+                              {isChapExpanded && (
+                                <div className="divide-y divide-slate-100 dark:divide-slate-800">
+                                  {ch.docs.map((docItem) => {
+                                    const isOpening = openingMaterialId === docItem.id;
+                                    const parentOutline = (course.lessonOutline || []).find(
+                                      (l) => l.id === docItem.lessonId
+                                    );
+                                    return (
+                                      <div
+                                        key={`${docItem.id}_${docItem.label}`}
+                                        className="px-3 sm:px-4 py-2.5 flex items-center justify-between gap-2.5 hover:bg-slate-50/70 dark:hover:bg-slate-800/40"
+                                      >
+                                        <div className="flex items-start sm:items-center gap-2.5 min-w-0 flex-1">
+                                          <div className="w-7 h-7 rounded-lg bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-300 flex items-center justify-center shrink-0 mt-0.5 sm:mt-0">
+                                            <FileText className="w-3.5 h-3.5" />
+                                          </div>
+                                          <div className="min-w-0 flex-1">
+                                            <div className="text-xs sm:text-[13px] font-bold text-slate-900 dark:text-white break-words">
+                                              {docItem.label}
+                                            </div>
+                                            <div className="text-[10px] sm:text-[11px] text-slate-400 truncate mt-0.5">
+                                              {docItem.topicTitle}
+                                            </div>
+                                          </div>
+                                        </div>
+
+                                        {docItem.canAccess ? (
+                                          <button
+                                            type="button"
+                                            disabled={isOpening}
+                                            onClick={() =>
+                                              void handleOpenMaterial(
+                                                docItem.id,
+                                                docItem.lessonId,
+                                                docItem.label
+                                              )
+                                            }
+                                            className="px-3 py-1.5 rounded-full bg-emerald-600 hover:bg-emerald-700 disabled:opacity-60 text-white text-[11px] font-extrabold flex items-center gap-1 shrink-0 cursor-pointer shadow-2xs"
+                                          >
+                                            <ExternalLink className="w-3 h-3" />
+                                            <span>{isOpening ? "Đang mở..." : "Xem PDF"}</span>
+                                          </button>
+                                        ) : (
+                                          <button
+                                            type="button"
+                                            onClick={() => {
+                                              if (parentOutline) {
+                                                const st = computeLessonAccessState(
+                                                  course,
+                                                  parentOutline,
+                                                  access
+                                                );
+                                                if (st.canBuySingle && course.salesEnabled) {
+                                                  void openUnlockModal({
+                                                    kind: "lesson",
+                                                    lesson: parentOutline,
+                                                    priceVnd: st.effectiveSinglePriceVnd,
+                                                    title: parentOutline.title,
+                                                  });
+                                                  return;
+                                                }
+                                              }
+                                              if (
+                                                mode === "paid" &&
+                                                coursePrice > 0 &&
+                                                course.salesEnabled
+                                              ) {
+                                                void openUnlockModal({
+                                                  kind: "course",
+                                                  priceVnd: coursePrice,
+                                                  title: course.title,
+                                                });
+                                              }
+                                            }}
+                                            className="px-2.5 py-1 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 text-[10px] font-bold flex items-center gap-1 shrink-0 cursor-pointer"
+                                          >
+                                            <Lock className="w-3 h-3" />
+                                            <span>{docItem.lockReason || "Mở khóa"}</span>
+                                          </button>
+                                        )}
+                                      </div>
+                                    );
+                                  })}
+                                </div>
+                              )}
+                            </div>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </div>
+                );
+              })
+            )}
+          </div>
+        ) : (
+        <div className="space-y-3">
+          {filteredHierarchyGroups.length === 0 && (
+            <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-8 text-center text-xs font-bold text-slate-400">
+              Không tìm thấy bài học hoặc chương nào phù hợp với &ldquo;{syllabusSearch}&rdquo;.
+            </div>
+          )}
+          {filteredHierarchyGroups.map((group) => {
+            const isGroupExpanded =
+              Boolean(normalizedSyllabusSearch) || Boolean(expandedGroups[group.id]);
             return (
               <div key={group.id} className="space-y-2.5">
                 <button
                   type="button"
                   onClick={() =>
-                    setCollapsedGroups((prev) => ({ ...prev, [group.id]: !isGroupCollapsed }))
+                    setExpandedGroups((prev) => ({ ...prev, [group.id]: !isGroupExpanded }))
                   }
-                  className="w-full px-4 py-2.5 sm:py-3 rounded-xl sm:rounded-2xl bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white font-black text-xs sm:text-sm uppercase tracking-wide flex items-center justify-between shadow-xs transition-all cursor-pointer"
+                  className="w-full px-3.5 sm:px-4 py-2.5 sm:py-3 rounded-xl sm:rounded-2xl bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white font-black text-xs sm:text-sm uppercase tracking-wide flex items-center justify-between gap-2 shadow-xs transition-all cursor-pointer text-left"
                 >
-                  <span>{group.title}</span>
-                  <div className="flex items-center gap-2">
+                  <span className="line-clamp-2">{group.title}</span>
+                  <div className="flex items-center gap-2 shrink-0">
                     <span className="text-[11px] font-bold bg-white/20 px-2 py-0.5 rounded-full">
                       {group.totalLessons} bài
                     </span>
-                    {isGroupCollapsed ? (
-                      <ChevronDown className="w-4 h-4" />
-                    ) : (
+                    {isGroupExpanded ? (
                       <ChevronUp className="w-4 h-4" />
+                    ) : (
+                      <ChevronDown className="w-4 h-4" />
                     )}
                   </div>
                 </button>
 
-                {!isGroupCollapsed && (
-                  <div className="space-y-3 pl-0 sm:pl-3">
+                {isGroupExpanded && (
+                  <div className="space-y-2.5 pl-0 sm:pl-3">
                     {group.chapters.map((chapter) => {
-                      const isChapCollapsed = Boolean(collapsedChapters[chapter.id]);
+                      const isChapExpanded =
+                        Boolean(normalizedSyllabusSearch) || Boolean(expandedChapters[chapter.id]);
                       const chapterLocked = canUseBundlePurchase
                         ? getChapterLockedStats(chapter)
                         : { locked: [], totalVnd: 0 };
@@ -2022,7 +2548,10 @@ export default function CourseDetail() {
                             <button
                               type="button"
                               onClick={() =>
-                                setCollapsedChapters((prev) => ({ ...prev, [chapter.id]: !isChapCollapsed }))
+                                setExpandedChapters((prev) => ({
+                                  ...prev,
+                                  [chapter.id]: !isChapExpanded,
+                                }))
                               }
                               className="flex-1 min-w-0 flex items-center justify-between gap-2 text-left cursor-pointer"
                             >
@@ -2030,11 +2559,11 @@ export default function CourseDetail() {
                                 {chapter.title}
                               </span>
                               <div className="flex items-center gap-2 shrink-0 text-xs font-bold text-blue-700 dark:text-blue-300">
-                                <span>({chapter.lessonCount} bài học)</span>
-                                {isChapCollapsed ? (
-                                  <ChevronDown className="w-4 h-4" />
-                                ) : (
+                                <span>({chapter.lessonCount} bài)</span>
+                                {isChapExpanded ? (
                                   <ChevronUp className="w-4 h-4" />
+                                ) : (
+                                  <ChevronDown className="w-4 h-4" />
                                 )}
                               </div>
                             </button>
@@ -2049,7 +2578,7 @@ export default function CourseDetail() {
                                     chapterLocked.totalVnd
                                   );
                                 }}
-                                className="px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] font-black flex items-center gap-1.5 shadow-2xs shrink-0 cursor-pointer transition-colors"
+                                className="px-2.5 sm:px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] font-black flex items-center gap-1.5 shadow-2xs shrink-0 cursor-pointer transition-colors"
                               >
                                 <ShoppingBag className="w-3.5 h-3.5" />
                                 <span>
@@ -2060,10 +2589,12 @@ export default function CourseDetail() {
                             )}
                           </div>
 
-                          {!isChapCollapsed && (
+                          {isChapExpanded && (
                             <div className="p-2 sm:p-3.5 space-y-2 bg-white/85 dark:bg-slate-900/90">
                               {chapter.topics.map((topic) => {
-                                const isTopicExpanded = Boolean(expandedTopics[topic.id]);
+                                const isTopicExpanded =
+                                  Boolean(normalizedSyllabusSearch) ||
+                                  Boolean(expandedTopics[topic.id]);
                                 const activeTopicTab = topicTabs[topic.id] || "videos";
                                 const topicLocked = canUseBundlePurchase
                                   ? getTopicLockedStats(topic)
@@ -2211,6 +2742,7 @@ export default function CourseDetail() {
                                               const st = computeLessonAccessState(course, lesson, access);
                                               const isPlaying = selectedOutlineItem?.id === lesson.id;
                                               const isDone = watchedIds.includes(lesson.id);
+                                              const isDocOnlyLesson = lesson.videoHostLabel === "Tài liệu PDF";
                                               const lessonDur = detectedDurationMap[lesson.id] || lesson.durationSeconds;
 
                                               return (
@@ -2252,6 +2784,8 @@ export default function CourseDetail() {
                                                           st.canWatch
                                                             ? isDone
                                                               ? "bg-emerald-500 text-white"
+                                                              : isDocOnlyLesson
+                                                              ? "bg-emerald-100 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300"
                                                               : "bg-blue-100 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400"
                                                             : "bg-slate-100 dark:bg-slate-800 text-slate-400"
                                                         }`}
@@ -2259,6 +2793,8 @@ export default function CourseDetail() {
                                                         {st.canWatch ? (
                                                           isDone ? (
                                                             <CheckCircle2 className="w-3.5 h-3.5" />
+                                                          ) : isDocOnlyLesson ? (
+                                                            <FileText className="w-3.5 h-3.5" />
                                                           ) : (
                                                             <Video className="w-3.5 h-3.5" />
                                                           )
@@ -2274,11 +2810,13 @@ export default function CourseDetail() {
                                                       </div>
                                                       <div className="flex items-center gap-2 flex-wrap text-[10px] text-slate-500 mt-0.5">
                                                         <span>
-                                                          {formatDurationClock(lessonDur, lesson.durationMinutes || 0)}
+                                                          {isDocOnlyLesson
+                                                            ? `Tài liệu PDF (${lesson.materialsCount || 1} tệp)`
+                                                            : formatDurationClock(lessonDur, lesson.durationMinutes || 0)}
                                                         </span>
                                                         {st.isFree && (
                                                           <span className="text-emerald-600 dark:text-emerald-400 font-black">
-                                                            • Học thử miễn phí
+                                                            • {isDocOnlyLesson ? "Tài liệu miễn phí" : "Học thử miễn phí"}
                                                           </span>
                                                         )}
                                                         {!st.isFree && (st.unlockedByCourse || st.unlockedByLesson) && (
@@ -2322,8 +2860,12 @@ export default function CourseDetail() {
                                                             : "bg-emerald-50 hover:bg-emerald-100 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800"
                                                         }`}
                                                       >
-                                                        <Play className="w-3 h-3 fill-current" />
-                                                        <span>Xem Video</span>
+                                                        {isDocOnlyLesson ? (
+                                                          <FileText className="w-3 h-3" />
+                                                        ) : (
+                                                          <Play className="w-3 h-3 fill-current" />
+                                                        )}
+                                                        <span>{isDocOnlyLesson ? "Xem Tài liệu" : "Xem Video"}</span>
                                                       </button>
                                                     ) : st.canBuySingle && course.salesEnabled ? (
                                                       <button
@@ -2394,17 +2936,19 @@ export default function CourseDetail() {
                                                     {mat.canAccess ? (
                                                       <button
                                                         type="button"
+                                                        disabled={openingMaterialId === mat.id}
                                                         onClick={() =>
-                                                          parentLesson &&
-                                                          handleSelectLessonAndPlay(
-                                                            parentLesson,
-                                                            topic.id,
-                                                            "materials"
+                                                          void handleOpenMaterial(
+                                                            mat.id,
+                                                            mat.lessonId,
+                                                            mat.label
                                                           )
                                                         }
-                                                        className="px-3 py-1 rounded-full bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 text-xs font-bold shrink-0 cursor-pointer"
+                                                        className="px-3 py-1 rounded-full bg-emerald-50 hover:bg-emerald-100 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 text-xs font-bold shrink-0 cursor-pointer disabled:opacity-60"
                                                       >
-                                                        Mở tài liệu
+                                                        {openingMaterialId === mat.id
+                                                          ? "Đang mở..."
+                                                          : "Mở tài liệu"}
                                                       </button>
                                                     ) : (
                                                       <span
@@ -2478,6 +3022,7 @@ export default function CourseDetail() {
             );
           })}
         </div>
+        )}
       </div>
 
       {course.description && (
@@ -3062,6 +3607,15 @@ export default function CourseDetail() {
                                 target="_blank"
                                 rel="noopener noreferrer"
                                 onClick={(e) => {
+                                  const parentOut = (course.lessonOutline || []).find(
+                                    (l) => l.id === mat.lessonId
+                                  );
+                                  recordCourseMaterialOpened({
+                                    uid,
+                                    course,
+                                    lesson: parentOut || null,
+                                    materialId: mat.id,
+                                  });
                                   if (isPdfDocumentUrl(directMaterialUrl, mat.label)) {
                                     e.preventDefault();
                                     openDkPdfViewer({

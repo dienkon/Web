@@ -37,6 +37,9 @@ type ReadingTheme = "light" | "sepia" | "dark";
 interface PdfPageCanvasSlotProps {
   pdfDoc: any;
   pageNumber: number;
+  totalPages: number;
+  currentPage: number;
+  scrollRoot: HTMLDivElement | null;
   zoomScale: number;
   rotation: number;
   readingTheme: ReadingTheme;
@@ -48,6 +51,9 @@ interface PdfPageCanvasSlotProps {
 const PdfPageCanvasSlot = React.memo(function PdfPageCanvasSlot({
   pdfDoc,
   pageNumber,
+  totalPages,
+  currentPage,
+  scrollRoot,
   zoomScale,
   rotation,
   readingTheme,
@@ -57,9 +63,16 @@ const PdfPageCanvasSlot = React.memo(function PdfPageCanvasSlot({
 }: PdfPageCanvasSlotProps) {
   const wrapperRef = useRef<HTMLDivElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
-  const [inRenderZone, setInRenderZone] = useState(pageNumber <= 3);
-  const [renderedKey, setRenderedKey] = useState("");
+  const [isNearViewport, setIsNearViewport] = useState(pageNumber <= 4);
+  const [hasRenderedOnce, setHasRenderedOnce] = useState(false);
+  const [isRendering, setIsRendering] = useState(false);
   const [pageDims, setPageDims] = useState<{ w: number; h: number } | null>(null);
+
+  // Keep canvases mounted permanently for <= 40-page docs (zero flicker when scrolling up/down),
+  // and keep a generous ±10 page active window around currentPage for larger ebooks to cap RAM.
+  const keepMounted =
+    isNearViewport ||
+    (hasRenderedOnce && (totalPages <= 40 || Math.abs(pageNumber - currentPage) <= 10));
 
   const estimatedWidth = Math.max(260, Math.round(Math.min(containerWidth - 24, 860) * zoomScale));
   const isRotatedSideways = rotation % 180 !== 0;
@@ -70,17 +83,17 @@ const PdfPageCanvasSlot = React.memo(function PdfPageCanvasSlot({
   useEffect(() => {
     const el = wrapperRef.current;
     if (!el || typeof IntersectionObserver === "undefined") {
-      setInRenderZone(true);
+      setIsNearViewport(true);
       return;
     }
 
     const renderObserver = new IntersectionObserver(
       (entries) => {
         for (const entry of entries) {
-          setInRenderZone(entry.isIntersecting);
+          setIsNearViewport(entry.isIntersecting);
         }
       },
-      { rootMargin: "1100px 0px" }
+      { root: scrollRoot || null, rootMargin: "1400px 0px" }
     );
 
     const activePageObserver = new IntersectionObserver(
@@ -91,7 +104,7 @@ const PdfPageCanvasSlot = React.memo(function PdfPageCanvasSlot({
           }
         }
       },
-      { threshold: [0.35, 0.65] }
+      { root: scrollRoot || null, threshold: [0.35, 0.65] }
     );
 
     renderObserver.observe(el);
@@ -100,18 +113,28 @@ const PdfPageCanvasSlot = React.memo(function PdfPageCanvasSlot({
       renderObserver.disconnect();
       activePageObserver.disconnect();
     };
-  }, [pageNumber, onVisible]);
+  }, [pageNumber, scrollRoot, onVisible]);
 
   useEffect(() => {
-    if (!inRenderZone || !pdfDoc || !canvasRef.current) return;
+    if (!keepMounted) {
+      setHasRenderedOnce(false);
+      return;
+    }
+    const canvas = canvasRef.current;
+    if (!pdfDoc || !canvas) return;
+
     const targetKey = `${pageNumber}_${zoomScale.toFixed(2)}_${rotation}_${Math.round(containerWidth / 40)}`;
-    if (renderedKey === targetKey) return;
+    // Check directly on the live <canvas> DOM node so a remounted or cleared canvas ALWAYS renders
+    if (canvas.dataset.renderedKey === targetKey && canvas.width > 0 && canvas.height > 0) {
+      return;
+    }
 
     let cancelled = false;
     let renderTask: any = null;
 
     (async () => {
       try {
+        setIsRendering(true);
         const page = await pdfDoc.getPage(pageNumber);
         if (cancelled || !canvasRef.current) return;
 
@@ -122,37 +145,51 @@ const PdfPageCanvasSlot = React.memo(function PdfPageCanvasSlot({
 
         const cssViewport = page.getViewport({ scale: cssScale, rotation });
         const hiViewport = page.getViewport({ scale: cssScale * dpr, rotation });
+        const targetW = Math.max(1, Math.floor(hiViewport.width));
+        const targetH = Math.max(1, Math.floor(hiViewport.height));
 
-        const canvas = canvasRef.current;
-        if (!canvas || cancelled) return;
-
-        canvas.width = Math.floor(hiViewport.width);
-        canvas.height = Math.floor(hiViewport.height);
-        canvas.style.width = `${Math.round(cssViewport.width)}px`;
-        canvas.style.height = `${Math.round(cssViewport.height)}px`;
-
-        setPageDims({
-          w: Math.round(cssViewport.width),
-          h: Math.round(cssViewport.height),
-        });
-
-        const ctx = canvas.getContext("2d");
-        if (!ctx) return;
-        ctx.fillStyle = "#ffffff";
-        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        // Double-buffer onto an offscreen canvas so cancelling a render mid-scroll NEVER wipes the visible page to white
+        const offscreen = document.createElement("canvas");
+        offscreen.width = targetW;
+        offscreen.height = targetH;
+        const offCtx = offscreen.getContext("2d");
+        if (!offCtx) return;
+        offCtx.fillStyle = "#ffffff";
+        offCtx.fillRect(0, 0, targetW, targetH);
 
         renderTask = page.render({
-          canvasContext: ctx,
-          canvas,
+          canvasContext: offCtx,
+          canvas: offscreen,
           viewport: hiViewport,
         });
         await renderTask.promise;
-        if (!cancelled) {
-          setRenderedKey(targetKey);
+
+        const liveCanvas = canvasRef.current;
+        if (!cancelled && liveCanvas) {
+          delete liveCanvas.dataset.renderedKey;
+          liveCanvas.width = targetW;
+          liveCanvas.height = targetH;
+          liveCanvas.style.width = `${Math.round(cssViewport.width)}px`;
+          liveCanvas.style.height = `${Math.round(cssViewport.height)}px`;
+
+          const liveCtx = liveCanvas.getContext("2d");
+          if (liveCtx) {
+            liveCtx.drawImage(offscreen, 0, 0);
+            liveCanvas.dataset.renderedKey = targetKey;
+          }
+          setPageDims({
+            w: Math.round(cssViewport.width),
+            h: Math.round(cssViewport.height),
+          });
+          setHasRenderedOnce(true);
         }
       } catch (err: any) {
         if (err?.name !== "RenderingCancelledException" && !cancelled) {
           console.warn(`[DkPdfViewer] Render page ${pageNumber} warning:`, err);
+        }
+      } finally {
+        if (!cancelled) {
+          setIsRendering(false);
         }
       }
     })();
@@ -163,7 +200,7 @@ const PdfPageCanvasSlot = React.memo(function PdfPageCanvasSlot({
         renderTask?.cancel?.();
       } catch {}
     };
-  }, [inRenderZone, pdfDoc, pageNumber, zoomScale, rotation, containerWidth, renderedKey]);
+  }, [keepMounted, pdfDoc, pageNumber, zoomScale, rotation, containerWidth]);
 
   const filterClass =
     readingTheme === "dark"
@@ -179,8 +216,15 @@ const PdfPageCanvasSlot = React.memo(function PdfPageCanvasSlot({
       style={{ minHeight: displayHeight, width: displayWidth }}
       className="mx-auto relative bg-white rounded-lg shadow-md border border-slate-200/80 dark:border-slate-700/70 overflow-hidden select-none transition-shadow"
     >
-      {inRenderZone ? (
-        <canvas ref={canvasRef} className={`block mx-auto ${filterClass}`} />
+      {keepMounted ? (
+        <>
+          <canvas ref={canvasRef} className={`block mx-auto ${filterClass}`} />
+          {isRendering && !hasRenderedOnce && (
+            <div className="absolute inset-0 flex items-center justify-center bg-white/80 text-slate-400 text-xs font-medium pointer-events-none">
+              Đang hiển thị trang {pageNumber}...
+            </div>
+          )}
+        </>
       ) : (
         <div
           style={{ width: displayWidth, height: displayHeight }}
@@ -217,7 +261,13 @@ export default function DkPdfViewerModal({
 }: DkPdfViewerModalProps) {
   const { success: showSuccessToast, error: showErrorToast } = useToast();
   const scrollContainerRef = useRef<HTMLDivElement | null>(null);
+  const [scrollRootEl, setScrollRootEl] = useState<HTMLDivElement | null>(null);
   const modalBoxRef = useRef<HTMLDivElement | null>(null);
+
+  const bindScrollContainerRef = useCallback((node: HTMLDivElement | null) => {
+    scrollContainerRef.current = node;
+    setScrollRootEl(node);
+  }, []);
 
   const [activeUrl, setActiveUrl] = useState(url);
   const [activeDocMode, setActiveDocMode] = useState<"main" | "answer">("main");
@@ -933,7 +983,7 @@ export default function DkPdfViewerModal({
 
           {/* Scrollable Pages Area */}
           <div
-            ref={scrollContainerRef}
+            ref={bindScrollContainerRef}
             className={`flex-1 min-h-0 overflow-auto ${viewerBgClass} transition-colors duration-200`}
           >
             {loading ? (
@@ -1053,6 +1103,9 @@ export default function DkPdfViewerModal({
                       key={pageNum}
                       pdfDoc={pdfDoc}
                       pageNumber={pageNum}
+                      totalPages={accessiblePageCount}
+                      currentPage={currentPage}
+                      scrollRoot={scrollRootEl}
                       zoomScale={zoomScale}
                       rotation={rotation}
                       readingTheme={readingTheme}

@@ -1,14 +1,32 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import {
+  DndContext,
+  closestCenter,
+  KeyboardSensor,
+  PointerSensor,
+  TouchSensor,
+  useSensor,
+  useSensors,
+  type DragEndEvent,
+} from "@dnd-kit/core";
+import {
+  arrayMove,
+  SortableContext,
+  sortableKeyboardCoordinates,
+  verticalListSortingStrategy,
+} from "@dnd-kit/sortable";
+import {
   ArrowDown,
   ArrowLeft,
   ArrowUp,
   BookOpen,
   Check,
   CheckCircle2,
+  CheckSquare,
   ChevronDown,
   ChevronUp,
+  ChevronsUpDown,
   Clock,
   Coins,
   Eye,
@@ -24,17 +42,19 @@ import {
   Plus,
   RotateCw,
   Save,
+  Search,
   Share2,
   ShieldCheck,
   Sparkles,
+  Square,
   Trash2,
   Unlock,
   Upload,
   UserCheck,
   Video,
+  X,
 } from "lucide-react";
 import {
-  BUILTIN_LICH_SU_COURSE_ID,
   buildCourseOutlineAndStats,
   buildCourseShareUrl,
   cleanDetectedVideoTitle,
@@ -46,6 +66,7 @@ import {
   getCourseLessonsForAdmin,
   getVideoHostLabel,
   inferCourseVideoType,
+  isBuiltinCourseId,
   isLessonEffectivelyFree,
   isPlaceholderLessonTitle,
   maskVideoUrlDisplay,
@@ -55,6 +76,10 @@ import {
   resolveCourseResourcePolicy,
   saveCourseWithLessons,
 } from "../../services/courseService";
+import {
+  DragHandleButton,
+  SortableDndItem,
+} from "../../components/admin/CourseEditorDndPrimitives";
 import { safeCopyText } from "../../utils/mobileCompat";
 import DkCourseVideoPlayer from "../../components/course/DkCourseVideoPlayer";
 import CoursePurchasesPanel from "../../components/admin/CoursePurchasesPanel";
@@ -166,13 +191,27 @@ export default function CourseEditor() {
   const [newChapterGroup, setNewChapterGroup] = useState("");
   const [newChapterTitle, setNewChapterTitle] = useState("");
 
-  // Hierarchy expand/collapse & inline duration probing states
-  const [collapsedAdminGroups, setCollapsedAdminGroups] = useState<Record<string, boolean>>({});
-  const [collapsedAdminChapters, setCollapsedAdminChapters] = useState<Record<string, boolean>>({});
-  const [collapsedAdminTopics, setCollapsedAdminTopics] = useState<Record<string, boolean>>({});
+  // Hierarchy expand/collapse (ALL COLLAPSED by default for fast editing of 100-500+ lesson courses)
+  const [expandedAdminGroups, setExpandedAdminGroups] = useState<Record<string, boolean>>({});
+  const [expandedAdminChapters, setExpandedAdminChapters] = useState<Record<string, boolean>>({});
+  const [expandedAdminTopics, setExpandedAdminTopics] = useState<Record<string, boolean>>({});
+  const [curriculumSearch, setCurriculumSearch] = useState("");
+  const [bulkSelectMode, setBulkSelectMode] = useState(false);
+  const [selectedBulkIds, setSelectedBulkIds] = useState<string[]>([]);
+  const [bulkTargetChapterId, setBulkTargetChapterId] = useState<string>("");
+  const [bulkPriceInput, setBulkPriceInput] = useState<string>("");
+  const [batchMaterialLinksText, setBatchMaterialLinksText] = useState("");
+  const [docOnlyOverrideMap, setDocOnlyOverrideMap] = useState<Record<string, boolean>>({});
   const [probingLessonMap, setProbingLessonMap] = useState<Record<string, boolean>>({});
   const [suggestedTitleMap, setSuggestedTitleMap] = useState<Record<string, string>>({});
   const autoDetectedTitleMapRef = useRef<Record<string, string>>({});
+
+  // Smooth DnD sensors (distance 6px prevents accidental drags when clicking inputs or buttons)
+  const dndSensors = useSensors(
+    useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
+    useSensor(TouchSensor, { activationConstraint: { delay: 180, tolerance: 6 } }),
+    useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates })
+  );
   const lessonsRef = useRef<CourseLesson[]>([]);
   lessonsRef.current = lessons;
   const [bulkProbing, setBulkProbing] = useState(false);
@@ -200,7 +239,7 @@ export default function CourseEditor() {
         ]);
         if (
           active &&
-          courseId === BUILTIN_LICH_SU_COURSE_ID &&
+          isBuiltinCourseId(courseId) &&
           (!courseDoc || courseDoc.createdBy === "builtin_seed" || lessonDocs.length === 0)
         ) {
           try {
@@ -764,31 +803,245 @@ export default function CourseEditor() {
     );
   };
 
-  const handleAddLesson = (targetChapterId?: string | null, targetTopicTitle?: string) => {
+  const handleAddLesson = (
+    targetChapterId?: string | null,
+    targetTopicTitle?: string,
+    contentMode: "video" | "document_only" = "video"
+  ) => {
+    const isDocOnly = contentMode === "document_only";
     const newId = generateItemId("les");
     const nextOrder = lessons.length;
+    const resolvedChapId = targetChapterId !== undefined ? targetChapterId : (chapters[0]?.id || null);
     const newLesson: CourseLesson = {
       id: newId,
       courseId: courseId || "",
-      chapterId: targetChapterId !== undefined ? targetChapterId : (chapters[0]?.id || null),
+      chapterId: resolvedChapId,
       topicTitle: targetTopicTitle || "",
-      title: `Bài ${nextOrder + 1}: Video bài giảng mới`,
-      description: "",
+      title: isDocOnly
+        ? `Tài liệu ${nextOrder + 1}: Bộ tài liệu / Đề luyện PDF`
+        : `Bài ${nextOrder + 1}: Video bài giảng mới`,
+      description: isDocOnly ? "Tài liệu PDF đính kèm (không cần video)" : "",
       order: nextOrder,
       durationMinutes: 0,
       durationSeconds: 0,
-      videoType: "youtube",
+      videoType: isDocOnly ? "iframe" : "youtube",
       videoUrl: "",
-      accessType: "inherit_first_n",
-      priceVnd: Math.max(0, Math.floor(Number(defaultLessonPriceVnd) || 0)) || 25000,
+      accessType: isDocOnly ? "free" : "inherit_first_n",
+      priceVnd: isDocOnly
+        ? 0
+        : Math.max(0, Math.floor(Number(defaultLessonPriceVnd) || 0)) || 25000,
       includedInCourseUnlock: true,
       materials: [],
     };
     setLessons((prev) => [...prev, newLesson]);
     setSelectedLessonId(newId);
-    setRevealVideoUrlMap((prev) => ({ ...prev, [newId]: true }));
+    if (isDocOnly) {
+      setDocOnlyOverrideMap((prev) => ({ ...prev, [newId]: true }));
+    } else {
+      setRevealVideoUrlMap((prev) => ({ ...prev, [newId]: true }));
+    }
+    if (resolvedChapId) {
+      const chap = chapters.find((c) => c.id === resolvedChapId);
+      const grpName = chap?.groupTitle?.trim() || subject.trim() || "NỘI DUNG KHÓA HỌC";
+      const grpMatch = adminHierarchy.groups.find((g) => g.title === grpName);
+      if (grpMatch) setExpandedAdminGroups((prev) => ({ ...prev, [grpMatch.id]: true }));
+      setExpandedAdminChapters((prev) => ({ ...prev, [resolvedChapId]: true }));
+    }
     setShowVideoPreview(false);
     setActiveTab("curriculum");
+  };
+
+  const handleCurriculumDragEnd = (event: DragEndEvent) => {
+    const { active, over } = event;
+    if (!over || active.id === over.id) return;
+    const activeStr = String(active.id);
+    const overStr = String(over.id);
+
+    // 1. Reorder Chapters (and inherit target group if dragged into another group's chapter)
+    if (activeStr.startsWith("chapter:") && overStr.startsWith("chapter:")) {
+      const fromId = activeStr.slice("chapter:".length);
+      const toId = overStr.slice("chapter:".length);
+      setChapters((prev) => {
+        const sorted = [...prev].sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
+        const oldIdx = sorted.findIndex((c) => c.id === fromId);
+        const newIdx = sorted.findIndex((c) => c.id === toId);
+        if (oldIdx < 0 || newIdx < 0 || oldIdx === newIdx) return prev;
+        const targetGroup = sorted[newIdx].groupTitle;
+        const moved = arrayMove(sorted, oldIdx, newIdx).map((c, idx) =>
+          c.id === fromId && targetGroup !== undefined
+            ? { ...c, groupTitle: targetGroup, order: idx }
+            : { ...c, order: idx }
+        );
+        return moved;
+      });
+      showSuccessToast("Đã kéo thả sắp xếp lại vị trí Chương!");
+      return;
+    }
+
+    // 2. Reorder or Cross-Chapter Move Lessons
+    if (activeStr.startsWith("lesson:")) {
+      const fromLessonId = activeStr.slice("lesson:".length);
+
+      if (overStr.startsWith("lesson:")) {
+        const toLessonId = overStr.slice("lesson:".length);
+        const ordered = [...outlineStats.orderedLessons];
+        const oldIdx = ordered.findIndex((l) => l.id === fromLessonId);
+        const newIdx = ordered.findIndex((l) => l.id === toLessonId);
+        if (oldIdx < 0 || newIdx < 0 || oldIdx === newIdx) return;
+        const targetLesson = ordered[newIdx];
+        const reordered = arrayMove(ordered, oldIdx, newIdx).map((l, idx) =>
+          l.id === fromLessonId
+            ? {
+                ...l,
+                chapterId: targetLesson.chapterId ?? null,
+                topicTitle: targetLesson.topicTitle || "",
+                order: idx,
+              }
+            : { ...l, order: idx }
+        );
+        setLessons(reordered);
+        showSuccessToast("Đã di chuyển bài học bằng kéo thả!");
+        return;
+      }
+
+      if (overStr.startsWith("chapter:")) {
+        const toChapterId = overStr.slice("chapter:".length);
+        const targetChap = chapters.find((c) => c.id === toChapterId);
+        setLessons((prev) =>
+          prev
+            .map((l) => (l.id === fromLessonId ? { ...l, chapterId: toChapterId } : l))
+            .map((l, idx) => ({ ...l, order: idx }))
+        );
+        setExpandedAdminChapters((prev) => ({ ...prev, [toChapterId]: true }));
+        showSuccessToast(`Đã chuyển bài sang chương "${targetChap?.title || "đích"}"!`);
+      }
+    }
+  };
+
+  const handleMaterialDragEnd = (event: DragEndEvent) => {
+    const { active, over } = event;
+    if (!over || active.id === over.id || !selectedLesson?.materials?.length) return;
+    const oldIdx = selectedLesson.materials.findIndex((m) => `mat:${m.id}` === String(active.id));
+    const newIdx = selectedLesson.materials.findIndex((m) => `mat:${m.id}` === String(over.id));
+    if (oldIdx < 0 || newIdx < 0 || oldIdx === newIdx) return;
+    updateSelectedLesson({
+      materials: arrayMove(selectedLesson.materials, oldIdx, newIdx),
+    });
+  };
+
+  const handleBatchAddMaterialsFromText = () => {
+    if (!selectedLesson || !batchMaterialLinksText.trim()) return;
+    const lines = batchMaterialLinksText
+      .split(/\r?\n/)
+      .map((s) => s.trim())
+      .filter(Boolean);
+    const created: CourseLessonMaterial[] = [];
+    for (const line of lines) {
+      let label = "";
+      let url = "";
+      if (line.includes("|")) {
+        const [left, ...rest] = line.split("|");
+        label = left.trim();
+        url = rest.join("|").trim();
+      } else {
+        url = line;
+        const m = line.match(/\/([^/?#]+?)(?:\?|$)/);
+        label = m?.[1] && m[1].length > 3 && m[1] !== "view" ? decodeURIComponent(m[1]) : `Tài liệu PDF #${(selectedLesson.materials?.length || 0) + created.length + 1}`;
+      }
+      if (!/^https?:\/\//i.test(url)) continue;
+      created.push({
+        id: generateItemId("mat"),
+        label: label || `Tài liệu #${created.length + 1}`,
+        type: /drive\.google\.com|\.pdf(\?|$)/i.test(url) ? "file" : "link",
+        url,
+      });
+    }
+    if (created.length === 0) {
+      showErrorToast("Không tìm thấy đường dẫn https:// hợp lệ. Định dạng: Tên tài liệu | https://...");
+      return;
+    }
+    updateSelectedLesson({
+      materials: [...(selectedLesson.materials || []), ...created],
+    });
+    setBatchMaterialLinksText("");
+    showSuccessToast(`Đã thêm nhanh ${created.length} tài liệu vào bài học!`);
+  };
+
+  const toggleBulkLessonId = (lessonId: string) => {
+    setSelectedBulkIds((prev) =>
+      prev.includes(lessonId) ? prev.filter((id) => id !== lessonId) : [...prev, lessonId]
+    );
+  };
+
+  const handleBulkMoveToChapter = () => {
+    if (selectedBulkIds.length === 0) return;
+    const targetId = bulkTargetChapterId || null;
+    const idSet = new Set(selectedBulkIds);
+    setLessons((prev) =>
+      prev.map((l) => (idSet.has(l.id) ? { ...l, chapterId: targetId } : l))
+    );
+    showSuccessToast(`Đã chuyển ${selectedBulkIds.length} bài sang chương đã chọn.`);
+    setSelectedBulkIds([]);
+  };
+
+  const handleBulkSetPrice = () => {
+    if (selectedBulkIds.length === 0 || bulkPriceInput.trim() === "") return;
+    const nextPrice = Math.max(0, Math.floor(Number(bulkPriceInput) || 0));
+    const idSet = new Set(selectedBulkIds);
+    setLessons((prev) =>
+      prev.map((l) =>
+        idSet.has(l.id)
+          ? { ...l, priceVnd: nextPrice, accessType: nextPrice === 0 ? "free" : "inherit_first_n" }
+          : l
+      )
+    );
+    showSuccessToast(`Đã cập nhật giá ${nextPrice.toLocaleString("vi-VN")}đ cho ${selectedBulkIds.length} bài.`);
+    setSelectedBulkIds([]);
+    setBulkPriceInput("");
+  };
+
+  const handleBulkDeleteSelected = () => {
+    if (selectedBulkIds.length === 0) return;
+    const idSet = new Set(selectedBulkIds);
+    setLessons((prev) =>
+      prev
+        .filter((l) => !idSet.has(l.id))
+        .sort((a, b) => (a.order ?? 0) - (b.order ?? 0))
+        .map((l, idx) => ({ ...l, order: idx }))
+    );
+    setDeletedLessonIds((prev) => Array.from(new Set([...prev, ...selectedBulkIds])));
+    if (selectedLessonId && idSet.has(selectedLessonId)) {
+      setSelectedLessonId(null);
+    }
+    showSuccessToast(`Đã xóa ${selectedBulkIds.length} bài học đã chọn.`);
+    setSelectedBulkIds([]);
+  };
+
+  const anyAdminTreeExpanded = useMemo(
+    () =>
+      Object.values(expandedAdminGroups).some(Boolean) ||
+      Object.values(expandedAdminChapters).some(Boolean) ||
+      Object.values(expandedAdminTopics).some(Boolean),
+    [expandedAdminGroups, expandedAdminChapters, expandedAdminTopics]
+  );
+
+  const handleToggleExpandAllAdminTree = () => {
+    if (anyAdminTreeExpanded) {
+      setExpandedAdminGroups({});
+      setExpandedAdminChapters({});
+      setExpandedAdminTopics({});
+      return;
+    }
+    const nextG: Record<string, boolean> = {};
+    const nextC: Record<string, boolean> = {};
+    adminHierarchy.groups.forEach((g) => {
+      nextG[g.id] = true;
+      g.chapters.forEach((c) => {
+        nextC[c.chapter.id] = true;
+      });
+    });
+    setExpandedAdminGroups(nextG);
+    setExpandedAdminChapters(nextC);
   };
 
   const handleApplyDefaultPriceToPaidLessons = () => {
@@ -1758,7 +2011,7 @@ export default function CourseEditor() {
                   </strong>
                 </p>
               </div>
-              <div className="flex items-center gap-1.5">
+              <div className="flex items-center gap-1.5 flex-wrap">
                 {outlineStats.orderedLessons.length > 0 && (
                   <button
                     type="button"
@@ -1777,11 +2030,20 @@ export default function CourseEditor() {
                 )}
                 <button
                   type="button"
-                  onClick={() => handleAddLesson()}
-                  className="px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold flex items-center gap-1.5 shadow-sm shrink-0 cursor-pointer"
+                  onClick={() => handleAddLesson(undefined, undefined, "document_only")}
+                  title="Tạo mục chỉ chứa Tài liệu PDF / Đề luyện (không cần gắn Video)"
+                  className="px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold flex items-center gap-1 shadow-sm shrink-0 cursor-pointer"
+                >
+                  <FileText className="w-3.5 h-3.5" />
+                  <span>+ Tài liệu</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleAddLesson(undefined, undefined, "video")}
+                  className="px-3 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold flex items-center gap-1 shadow-sm shrink-0 cursor-pointer"
                 >
                   <Plus className="w-3.5 h-3.5" />
-                  <span>Thêm video</span>
+                  <span>+ Video</span>
                 </button>
               </div>
             </div>
@@ -1789,7 +2051,7 @@ export default function CourseEditor() {
             {/* Chapter Quick Creator */}
             <div className="space-y-2 p-3 rounded-2xl bg-blue-50/50 dark:bg-slate-800/50 border border-blue-200/70 dark:border-slate-700">
               <div className="text-[10px] font-black uppercase text-blue-700 dark:text-blue-300">
-                Tạo Chương (Tầng 2)
+                Tạo Chương (Tầng 2) • Hỗ trợ kéo-thả biểu tượng ⋮⋮ để đổi vị trí
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-12 gap-2">
                 <input
@@ -1818,315 +2080,656 @@ export default function CourseEditor() {
               </button>
             </div>
 
-            {/* 3-Level Visual Tree */}
-            <div className="space-y-3 max-h-[640px] overflow-y-auto pr-1">
-              {adminHierarchy.groups.length === 0 && adminHierarchy.orphanLessonCount === 0 ? (
-                <div className="p-8 text-center rounded-2xl border-2 border-dashed border-slate-200 dark:border-slate-700 space-y-2">
-                  <PlayCircle className="w-9 h-9 text-slate-300 mx-auto" />
-                  <p className="text-xs font-bold text-slate-500">
-                    Chưa có Chương hoặc Video nào. Hãy tạo Chương hoặc bấm &ldquo;Thêm video&rdquo;.
-                  </p>
-                  <button
-                    type="button"
-                    onClick={() => handleAddLesson()}
-                    className="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold cursor-pointer"
-                  >
-                    + Tạo video đầu tiên
-                  </button>
+            {/* Search + Expand/Collapse All + Bulk Select Toolbar */}
+            <div className="space-y-2">
+              <div className="flex items-center gap-1.5">
+                <div className="relative flex-1">
+                  <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2" />
+                  <input
+                    type="text"
+                    value={curriculumSearch}
+                    onChange={(e) => setCurriculumSearch(e.target.value)}
+                    placeholder="Tìm nhanh chương, chuyên đề, bài học..."
+                    className="w-full pl-8 pr-7 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs font-semibold"
+                  />
+                  {curriculumSearch && (
+                    <button
+                      type="button"
+                      onClick={() => setCurriculumSearch("")}
+                      className="p-0.5 text-slate-400 hover:text-slate-600 absolute right-2 top-1/2 -translate-y-1/2 cursor-pointer"
+                    >
+                      <X className="w-3.5 h-3.5" />
+                    </button>
+                  )}
                 </div>
-              ) : (
-                <>
-                  {adminHierarchy.groups.map((grp) => {
-                    const isGrpCollapsed = Boolean(collapsedAdminGroups[grp.id]);
-                    return (
-                      <div key={grp.id} className="space-y-2">
-                        {/* Level 1 Group Header */}
-                        <div className="rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 text-white px-3 py-2 flex items-center justify-between gap-2 shadow-xs">
-                          <button
-                            type="button"
-                            onClick={() =>
-                              setCollapsedAdminGroups((prev) => ({ ...prev, [grp.id]: !isGrpCollapsed }))
-                            }
-                            className="flex items-center gap-2 min-w-0 flex-1 text-left cursor-pointer"
-                          >
-                            {isGrpCollapsed ? (
-                              <ChevronDown className="w-3.5 h-3.5 shrink-0" />
-                            ) : (
-                              <ChevronUp className="w-3.5 h-3.5 shrink-0" />
-                            )}
-                            <span className="text-[11px] font-black uppercase tracking-wide truncate">
-                              Tầng 1: {grp.title}
-                            </span>
-                          </button>
-                          <span className="text-[10px] font-bold bg-white/20 px-2 py-0.5 rounded-full shrink-0">
-                            {grp.chapters.length} chương • {grp.totalLessons} bài
-                          </span>
-                        </div>
+                <button
+                  type="button"
+                  onClick={handleToggleExpandAllAdminTree}
+                  title={anyAdminTreeExpanded ? "Thu gọn tất cả" : "Mở rộng tất cả"}
+                  className="px-2.5 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 text-slate-700 dark:text-slate-200 text-[11px] font-bold flex items-center gap-1 shrink-0 cursor-pointer"
+                >
+                  <ChevronsUpDown className="w-3.5 h-3.5" />
+                  <span className="hidden sm:inline">
+                    {anyAdminTreeExpanded ? "Thu gọn" : "Mở rộng"}
+                  </span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setBulkSelectMode((v) => {
+                      if (v) setSelectedBulkIds([]);
+                      return !v;
+                    });
+                  }}
+                  className={`px-2.5 py-1.5 rounded-xl border text-[11px] font-bold flex items-center gap-1 shrink-0 cursor-pointer ${
+                    bulkSelectMode
+                      ? "bg-amber-50 dark:bg-amber-950/50 border-amber-400 text-amber-800 dark:text-amber-200"
+                      : "bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300"
+                  }`}
+                >
+                  <CheckSquare className="w-3.5 h-3.5" />
+                  <span>Chọn nhiều</span>
+                </button>
+              </div>
 
-                        {!isGrpCollapsed && (
-                          <div className="space-y-2.5 pl-2">
-                            {grp.chapters.map((chNode) => {
-                              const { chapter, chapterIdx, topics, lessonCount } = chNode;
-                              const isChapCollapsed = Boolean(collapsedAdminChapters[chapter.id]);
-                              return (
-                                <div
-                                  key={chapter.id}
-                                  className="rounded-2xl border border-blue-200 dark:border-blue-800/60 bg-blue-50/40 dark:bg-slate-900 overflow-hidden"
-                                >
-                                  {/* Level 2 Chapter Bar (Inline Editable Title + Group) */}
-                                  <div className="px-3 py-2 bg-blue-50 dark:bg-blue-950/50 border-b border-blue-100 dark:border-blue-900/50 space-y-1.5">
-                                    <div className="flex items-center justify-between gap-1.5">
-                                      <button
-                                        type="button"
-                                        onClick={() =>
-                                          setCollapsedAdminChapters((prev) => ({
-                                            ...prev,
-                                            [chapter.id]: !isChapCollapsed,
-                                          }))
-                                        }
-                                        className="p-1 text-blue-700 dark:text-blue-300 hover:bg-blue-100 dark:hover:bg-blue-900/50 rounded-lg cursor-pointer"
-                                        title={isChapCollapsed ? "Mở rộng chương" : "Thu gọn chương"}
-                                      >
-                                        {isChapCollapsed ? (
-                                          <ChevronDown className="w-3.5 h-3.5" />
-                                        ) : (
-                                          <ChevronUp className="w-3.5 h-3.5" />
-                                        )}
-                                      </button>
-                                      <input
-                                        type="text"
-                                        value={chapter.title}
-                                        onChange={(e) =>
-                                          setChapters((prev) =>
-                                            prev.map((item) =>
-                                              item.id === chapter.id ? { ...item, title: e.target.value } : item
-                                            )
-                                          )
-                                        }
-                                        className="flex-1 min-w-0 bg-transparent text-xs font-black uppercase text-blue-950 dark:text-blue-100 focus:outline-none focus:bg-white/80 dark:focus:bg-slate-800 px-1.5 py-0.5 rounded"
-                                      />
-                                      <div className="flex items-center gap-0.5 shrink-0">
-                                        <button
-                                          type="button"
-                                          onClick={() => handleAddLesson(chapter.id)}
-                                          title="Thêm video vào chương này"
-                                          className="px-2 py-1 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-[10px] font-bold flex items-center gap-0.5 cursor-pointer"
-                                        >
-                                          <Plus className="w-3 h-3" />
-                                          <span>Video</span>
-                                        </button>
-                                        <button
-                                          type="button"
-                                          onClick={() => handleMoveChapter(chapterIdx, -1)}
-                                          disabled={chapterIdx === 0}
-                                          className="p-1 text-slate-500 disabled:opacity-30 cursor-pointer"
-                                        >
-                                          <ArrowUp className="w-3.5 h-3.5" />
-                                        </button>
-                                        <button
-                                          type="button"
-                                          onClick={() => handleMoveChapter(chapterIdx, 1)}
-                                          disabled={chapterIdx === chapters.length - 1}
-                                          className="p-1 text-slate-500 disabled:opacity-30 cursor-pointer"
-                                        >
-                                          <ArrowDown className="w-3.5 h-3.5" />
-                                        </button>
-                                        <button
-                                          type="button"
-                                          onClick={() => handleDeleteChapter(chapter.id)}
-                                          className="p-1 text-rose-500 hover:bg-rose-50 rounded-lg cursor-pointer"
-                                          title="Xóa chương (giữ lại bài giảng)"
-                                        >
-                                          <Trash2 className="w-3.5 h-3.5" />
-                                        </button>
-                                      </div>
-                                    </div>
-                                    <div className="flex items-center gap-2 pl-7">
-                                      <input
-                                        type="text"
-                                        value={chapter.groupTitle || ""}
-                                        onChange={(e) =>
-                                          setChapters((prev) =>
-                                            prev.map((item) =>
-                                              item.id === chapter.id
-                                                ? { ...item, groupTitle: e.target.value }
-                                                : item
-                                            )
-                                          )
-                                        }
-                                        placeholder={`Nhóm tầng 1 (mặc định: ${subject || "Nội dung khóa học"})`}
-                                        className="flex-1 bg-white/80 dark:bg-slate-900 px-2 py-0.5 rounded border border-blue-200/70 dark:border-slate-700 text-[10px] font-bold text-blue-700 dark:text-blue-300"
-                                      />
-                                      <span className="text-[10px] font-bold text-slate-500 shrink-0">
-                                        {lessonCount} video
-                                        {chNode.chapterCostVnd > 0
-                                          ? ` • ${chNode.chapterCostVnd.toLocaleString("vi-VN")}đ`
-                                          : ""}
-                                      </span>
-                                    </div>
-                                  </div>
+              {bulkSelectMode && selectedBulkIds.length > 0 && (
+                <div className="p-2.5 rounded-2xl bg-amber-50/90 dark:bg-amber-950/35 border border-amber-200 dark:border-amber-800 space-y-2">
+                  <div className="flex items-center justify-between text-[11px] font-black text-amber-900 dark:text-amber-200">
+                    <span>Đang chọn {selectedBulkIds.length} bài học</span>
+                    <button
+                      type="button"
+                      onClick={() => setSelectedBulkIds([])}
+                      className="underline cursor-pointer"
+                    >
+                      Bỏ chọn
+                    </button>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <select
+                      value={bulkTargetChapterId}
+                      onChange={(e) => setBulkTargetChapterId(e.target.value)}
+                      className="flex-1 min-w-[140px] px-2 py-1.5 rounded-lg border border-amber-300 bg-white dark:bg-slate-900 text-[11px] font-bold"
+                    >
+                      <option value="">Chuyển về: Chưa gắn chương</option>
+                      {chapters.map((c) => (
+                        <option key={c.id} value={c.id}>
+                          {c.title}
+                        </option>
+                      ))}
+                    </select>
+                    <button
+                      type="button"
+                      onClick={handleBulkMoveToChapter}
+                      className="px-2.5 py-1.5 rounded-lg bg-blue-600 text-white text-[11px] font-bold cursor-pointer"
+                    >
+                      Chuyển chương
+                    </button>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <input
+                      type="number"
+                      min={0}
+                      value={bulkPriceInput}
+                      onChange={(e) => setBulkPriceInput(e.target.value)}
+                      placeholder="Đặt giá mới (VD: 49 hoặc 0)"
+                      className="flex-1 min-w-[120px] px-2 py-1.5 rounded-lg border border-amber-300 bg-white dark:bg-slate-900 text-[11px] font-bold"
+                    />
+                    <button
+                      type="button"
+                      onClick={handleBulkSetPrice}
+                      className="px-2.5 py-1.5 rounded-lg bg-emerald-600 text-white text-[11px] font-bold cursor-pointer"
+                    >
+                      Đổi giá
+                    </button>
+                    <button
+                      type="button"
+                      onClick={handleBulkDeleteSelected}
+                      className="px-2.5 py-1.5 rounded-lg bg-rose-600 text-white text-[11px] font-bold cursor-pointer"
+                    >
+                      Xóa ({selectedBulkIds.length})
+                    </button>
+                  </div>
+                </div>
+              )}
+            </div>
 
-                                  {/* Level 3 Topics inside Chapter */}
-                                  {!isChapCollapsed && (
-                                    <div className="p-2 space-y-2 bg-white/90 dark:bg-slate-900/90">
-                                      {topics.length === 0 ? (
-                                        <button
-                                          type="button"
-                                          onClick={() => handleAddLesson(chapter.id)}
-                                          className="w-full py-2.5 rounded-xl border border-dashed border-blue-300 dark:border-blue-800 text-blue-600 dark:text-blue-400 hover:bg-blue-50/70 dark:hover:bg-blue-950/30 text-[11px] font-bold flex items-center justify-center gap-1 cursor-pointer"
+            {/* 3-Level Visual Tree with Drag-and-Drop (Default Collapsed) */}
+            <DndContext
+              sensors={dndSensors}
+              collisionDetection={closestCenter}
+              onDragEnd={handleCurriculumDragEnd}
+            >
+              <SortableContext
+                items={[
+                  ...chapters.map((c) => `chapter:${c.id}`),
+                  ...outlineStats.orderedLessons.map((l) => `lesson:${l.id}`),
+                ]}
+                strategy={verticalListSortingStrategy}
+              >
+                <div className="space-y-3 max-h-[640px] overflow-y-auto pr-1">
+                  {adminHierarchy.groups.length === 0 && adminHierarchy.orphanLessonCount === 0 ? (
+                    <div className="p-8 text-center rounded-2xl border-2 border-dashed border-slate-200 dark:border-slate-700 space-y-2">
+                      <PlayCircle className="w-9 h-9 text-slate-300 mx-auto" />
+                      <p className="text-xs font-bold text-slate-500">
+                        Chưa có Chương hoặc Bài học nào. Hãy tạo Chương, bấm &ldquo;+ Video&rdquo; hoặc &ldquo;+ Tài liệu&rdquo;.
+                      </p>
+                      <div className="flex items-center justify-center gap-2">
+                        <button
+                          type="button"
+                          onClick={() => handleAddLesson(undefined, undefined, "video")}
+                          className="px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold cursor-pointer"
+                        >
+                          + Tạo video đầu tiên
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleAddLesson(undefined, undefined, "document_only")}
+                          className="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold cursor-pointer"
+                        >
+                          + Tạo mục tài liệu
+                        </button>
+                      </div>
+                    </div>
+                  ) : (
+                    <>
+                      {adminHierarchy.groups.map((grp) => {
+                        const q = curriculumSearch.trim().toLowerCase();
+                        const grpChaptersFiltered = q
+                          ? grp.chapters.filter(
+                              (chNode) =>
+                                grp.title.toLowerCase().includes(q) ||
+                                chNode.chapter.title.toLowerCase().includes(q) ||
+                                chNode.topics.some(
+                                  (tp) =>
+                                    tp.title.toLowerCase().includes(q) ||
+                                    tp.lessons.some(({ lesson }) =>
+                                      lesson.title.toLowerCase().includes(q)
+                                    )
+                                )
+                            )
+                          : grp.chapters;
+                        if (q && grpChaptersFiltered.length === 0) return null;
+
+                        const isGrpExpanded = Boolean(q) || Boolean(expandedAdminGroups[grp.id]);
+                        return (
+                          <div key={grp.id} className="space-y-2">
+                            {/* Level 1 Group Header */}
+                            <div className="rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 text-white px-3 py-2 flex items-center justify-between gap-2 shadow-xs">
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  setExpandedAdminGroups((prev) => ({
+                                    ...prev,
+                                    [grp.id]: !isGrpExpanded,
+                                  }))
+                                }
+                                className="flex items-center gap-2 min-w-0 flex-1 text-left cursor-pointer"
+                              >
+                                {isGrpExpanded ? (
+                                  <ChevronUp className="w-3.5 h-3.5 shrink-0" />
+                                ) : (
+                                  <ChevronDown className="w-3.5 h-3.5 shrink-0" />
+                                )}
+                                <span className="text-[11px] font-black uppercase tracking-wide truncate">
+                                  {grp.title}
+                                </span>
+                              </button>
+                              <span className="text-[10px] font-bold bg-white/20 px-2 py-0.5 rounded-full shrink-0">
+                                {grpChaptersFiltered.length} chương • {grp.totalLessons} bài
+                              </span>
+                            </div>
+
+                            {isGrpExpanded && (
+                              <div className="space-y-2.5 pl-1.5 sm:pl-2">
+                                {grpChaptersFiltered.map((chNode) => {
+                                  const { chapter, chapterIdx, topics, lessonCount } = chNode;
+                                  const isChapExpanded =
+                                    Boolean(q) || Boolean(expandedAdminChapters[chapter.id]);
+                                  return (
+                                    <SortableDndItem
+                                      key={chapter.id}
+                                      id={`chapter:${chapter.id}`}
+                                      data={{ type: "chapter", chapterId: chapter.id }}
+                                    >
+                                      {({ attributes, listeners, isDragging, isOver }) => (
+                                        <div
+                                          className={`rounded-2xl border overflow-hidden transition-all ${
+                                            isDragging
+                                              ? "border-blue-500 shadow-lg ring-2 ring-blue-400/50 bg-blue-50"
+                                              : isOver
+                                              ? "border-amber-400 ring-2 ring-amber-300/60 bg-amber-50/40"
+                                              : "border-blue-200 dark:border-blue-800/60 bg-blue-50/40 dark:bg-slate-900"
+                                          }`}
                                         >
-                                          <Plus className="w-3.5 h-3.5" />
-                                          <span>Chưa có video — Thêm vào chương này</span>
-                                        </button>
-                                      ) : (
-                                        topics.map((topic) => {
-                                          const isTopicCollapsed = Boolean(collapsedAdminTopics[topic.id]);
-                                          const defaultTopicName =
-                                            topic.lessons[0]?.lesson.topicTitle?.trim() || "";
-                                          return (
-                                            <div
-                                              key={topic.id}
-                                              className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 overflow-hidden"
-                                            >
-                                              <div className="px-2.5 py-2 bg-slate-50/80 dark:bg-slate-800/50 flex items-center justify-between gap-2">
+                                          {/* Level 2 Chapter Bar (Drag Handle + Inline Editable Title + Quick Add Video/Doc) */}
+                                          <div className="px-2.5 py-2 bg-blue-50 dark:bg-blue-950/50 border-b border-blue-100 dark:border-blue-900/50 space-y-1.5">
+                                            <div className="flex items-center justify-between gap-1">
+                                              <DragHandleButton
+                                                attributes={attributes}
+                                                listeners={listeners}
+                                                title="Kéo để sắp xếp lại vị trí Chương"
+                                              />
+                                              <button
+                                                type="button"
+                                                onClick={() =>
+                                                  setExpandedAdminChapters((prev) => ({
+                                                    ...prev,
+                                                    [chapter.id]: !isChapExpanded,
+                                                  }))
+                                                }
+                                                className="p-1 text-blue-700 dark:text-blue-300 hover:bg-blue-100 dark:hover:bg-blue-900/50 rounded-lg cursor-pointer shrink-0"
+                                                title={isChapExpanded ? "Thu gọn chương" : "Mở rộng chương"}
+                                              >
+                                                {isChapExpanded ? (
+                                                  <ChevronUp className="w-3.5 h-3.5" />
+                                                ) : (
+                                                  <ChevronDown className="w-3.5 h-3.5" />
+                                                )}
+                                              </button>
+                                              <input
+                                                type="text"
+                                                value={chapter.title}
+                                                onChange={(e) =>
+                                                  setChapters((prev) =>
+                                                    prev.map((item) =>
+                                                      item.id === chapter.id
+                                                        ? { ...item, title: e.target.value }
+                                                        : item
+                                                    )
+                                                  )
+                                                }
+                                                className="flex-1 min-w-0 bg-transparent text-xs font-black uppercase text-blue-950 dark:text-blue-100 focus:outline-none focus:bg-white/80 dark:focus:bg-slate-800 px-1 py-0.5 rounded"
+                                              />
+                                              <div className="flex items-center gap-0.5 shrink-0">
                                                 <button
                                                   type="button"
                                                   onClick={() =>
-                                                    setCollapsedAdminTopics((prev) => ({
-                                                      ...prev,
-                                                      [topic.id]: !isTopicCollapsed,
-                                                    }))
+                                                    handleAddLesson(chapter.id, undefined, "document_only")
                                                   }
-                                                  className="flex items-center gap-1.5 min-w-0 flex-1 text-left cursor-pointer"
+                                                  title="Thêm mục chỉ Tài liệu PDF vào chương này"
+                                                  className="px-1.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[10px] font-bold flex items-center gap-0.5 cursor-pointer"
                                                 >
-                                                  <BookOpen className="w-3.5 h-3.5 text-blue-600 shrink-0" />
-                                                  <span className="text-[11px] font-bold text-slate-800 dark:text-slate-100 truncate">
-                                                    {topic.title}
-                                                  </span>
-                                                  <span className="text-[10px] font-bold text-slate-400 shrink-0">
-                                                    ({topic.lessons.length})
-                                                  </span>
+                                                  <FileText className="w-3 h-3" />
                                                 </button>
                                                 <button
                                                   type="button"
                                                   onClick={() =>
-                                                    handleAddLesson(chapter.id, defaultTopicName)
+                                                    handleAddLesson(chapter.id, undefined, "video")
                                                   }
-                                                  title="Thêm video cùng chuyên đề"
-                                                  className="px-2 py-0.5 rounded-lg bg-blue-50 hover:bg-blue-100 dark:bg-blue-950/50 text-blue-700 dark:text-blue-300 text-[10px] font-bold shrink-0 cursor-pointer"
+                                                  title="Thêm video vào chương này"
+                                                  className="px-1.5 py-1 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-[10px] font-bold flex items-center gap-0.5 cursor-pointer"
                                                 >
-                                                  + Video
+                                                  <Plus className="w-3 h-3" />
+                                                  <span className="hidden sm:inline">Video</span>
+                                                </button>
+                                                <button
+                                                  type="button"
+                                                  onClick={() => handleMoveChapter(chapterIdx, -1)}
+                                                  disabled={chapterIdx === 0}
+                                                  className="p-1 text-slate-500 disabled:opacity-30 cursor-pointer"
+                                                >
+                                                  <ArrowUp className="w-3 h-3" />
+                                                </button>
+                                                <button
+                                                  type="button"
+                                                  onClick={() => handleMoveChapter(chapterIdx, 1)}
+                                                  disabled={chapterIdx === chapters.length - 1}
+                                                  className="p-1 text-slate-500 disabled:opacity-30 cursor-pointer"
+                                                >
+                                                  <ArrowDown className="w-3 h-3" />
+                                                </button>
+                                                <button
+                                                  type="button"
+                                                  onClick={() => handleDeleteChapter(chapter.id)}
+                                                  className="p-1 text-rose-500 hover:bg-rose-50 rounded-lg cursor-pointer"
+                                                  title="Xóa chương (giữ lại bài giảng)"
+                                                >
+                                                  <Trash2 className="w-3 h-3" />
                                                 </button>
                                               </div>
+                                            </div>
+                                            <div className="flex items-center gap-2 pl-7">
+                                              <input
+                                                type="text"
+                                                value={chapter.groupTitle || ""}
+                                                onChange={(e) =>
+                                                  setChapters((prev) =>
+                                                    prev.map((item) =>
+                                                      item.id === chapter.id
+                                                        ? { ...item, groupTitle: e.target.value }
+                                                        : item
+                                                    )
+                                                  )
+                                                }
+                                                placeholder={`Nhóm tầng 1 (mặc định: ${subject || "Nội dung khóa học"})`}
+                                                className="flex-1 bg-white/80 dark:bg-slate-900 px-2 py-0.5 rounded border border-blue-200/70 dark:border-slate-700 text-[10px] font-bold text-blue-700 dark:text-blue-300"
+                                              />
+                                              <span className="text-[10px] font-bold text-slate-500 shrink-0">
+                                                {lessonCount} bài
+                                                {chNode.chapterCostVnd > 0
+                                                  ? ` • ${chNode.chapterCostVnd.toLocaleString("vi-VN")}đ`
+                                                  : ""}
+                                              </span>
+                                            </div>
+                                          </div>
 
-                                              {!isTopicCollapsed && (
-                                                <div className="divide-y divide-slate-100 dark:divide-slate-800">
-                                                  {topic.lessons.map(({ lesson, globalIdx }) => {
-                                                    const isFreeEff = isLessonEffectivelyFree(
-                                                      {
-                                                        accessMode,
-                                                        priceVnd: accessMode === "paid" ? priceVnd : 0,
-                                                        freePreviewCount,
-                                                      },
-                                                      lesson
-                                                    );
-                                                    const isSelected = lesson.id === selectedLessonId;
-                                                    return (
-                                                      <div
-                                                        key={lesson.id}
-                                                        onClick={() => {
-                                                          setSelectedLessonId(lesson.id);
-                                                          setShowVideoPreview(false);
-                                                        }}
-                                                        className={`p-2.5 flex items-start justify-between gap-2 cursor-pointer transition-colors ${
-                                                          isSelected
-                                                            ? "bg-blue-50/90 dark:bg-blue-950/40 ring-1 ring-inset ring-blue-400"
-                                                            : "hover:bg-slate-50 dark:hover:bg-slate-800/30"
-                                                        }`}
-                                                      >
-                                                        <div className="min-w-0 flex-1 space-y-1">
-                                                          <div className="flex items-center gap-1.5 flex-wrap">
-                                                            <span className="px-1.5 py-0.5 rounded bg-slate-900 dark:bg-slate-700 text-white text-[10px] font-black">
-                                                              #{globalIdx + 1}
-                                                            </span>
-                                                            <span
-                                                              className={`px-2 py-0.5 rounded-full text-[9px] font-black uppercase ${
-                                                                isFreeEff
-                                                                  ? "bg-emerald-100 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300"
-                                                                  : "bg-indigo-100 text-indigo-800 dark:bg-indigo-950/60 dark:text-indigo-300"
-                                                              }`}
-                                                            >
-                                                              {isFreeEff
-                                                                ? "Miễn phí"
-                                                                : `Trả phí ${(lesson.priceVnd || 0).toLocaleString("vi-VN")}đ`}
-                                                            </span>
-                                                            {probingLessonMap[lesson.id] ? (
-                                                              <span className="text-[10px] text-blue-600 font-bold flex items-center gap-0.5">
-                                                                <Loader2 className="w-3 h-3 animate-spin" />
-                                                                Đang đo...
-                                                              </span>
-                                                            ) : (
-                                                              <span className="text-[10px] text-slate-500 font-semibold">
-                                                                ⏱{" "}
-                                                                {formatDurationClock(
-                                                                  lesson.durationSeconds,
-                                                                  lesson.durationMinutes || 0
-                                                                )}
-                                                              </span>
-                                                            )}
-                                                          </div>
-                                                          <div className="text-xs font-bold text-slate-900 dark:text-white line-clamp-2">
-                                                            {lesson.title || "(Chưa đặt tiêu đề)"}
-                                                          </div>
-                                                          {!lesson.videoUrl && (
-                                                            <div className="text-[10px] text-rose-500 font-bold">
-                                                              ⚠ Chưa gắn video
-                                                            </div>
-                                                          )}
-                                                        </div>
+                                          {/* Level 3 Topics inside Chapter */}
+                                          {isChapExpanded && (
+                                            <div className="p-2 space-y-2 bg-white/90 dark:bg-slate-900/90">
+                                              {topics.length === 0 ? (
+                                                <div className="flex gap-1.5">
+                                                  <button
+                                                    type="button"
+                                                    onClick={() =>
+                                                      handleAddLesson(chapter.id, undefined, "video")
+                                                    }
+                                                    className="flex-1 py-2 rounded-xl border border-dashed border-blue-300 dark:border-blue-800 text-blue-600 dark:text-blue-400 hover:bg-blue-50/70 text-[11px] font-bold flex items-center justify-center gap-1 cursor-pointer"
+                                                  >
+                                                    <Plus className="w-3.5 h-3.5" />
+                                                    <span>+ Video</span>
+                                                  </button>
+                                                  <button
+                                                    type="button"
+                                                    onClick={() =>
+                                                      handleAddLesson(
+                                                        chapter.id,
+                                                        undefined,
+                                                        "document_only"
+                                                      )
+                                                    }
+                                                    className="flex-1 py-2 rounded-xl border border-dashed border-emerald-300 dark:border-emerald-800 text-emerald-700 dark:text-emerald-400 hover:bg-emerald-50/70 text-[11px] font-bold flex items-center justify-center gap-1 cursor-pointer"
+                                                  >
+                                                    <FileText className="w-3.5 h-3.5" />
+                                                    <span>+ Chỉ Tài liệu</span>
+                                                  </button>
+                                                </div>
+                                              ) : (
+                                                topics.map((topic) => {
+                                                  const topicLessonsFiltered = q
+                                                    ? topic.lessons.filter(
+                                                        ({ lesson }) =>
+                                                          topic.title.toLowerCase().includes(q) ||
+                                                          chapter.title.toLowerCase().includes(q) ||
+                                                          grp.title.toLowerCase().includes(q) ||
+                                                          lesson.title.toLowerCase().includes(q)
+                                                      )
+                                                    : topic.lessons;
+                                                  if (q && topicLessonsFiltered.length === 0)
+                                                    return null;
 
-                                                        <div
-                                                          className="flex flex-col gap-1 shrink-0"
-                                                          onClick={(e) => e.stopPropagation()}
+                                                  const isTopicExpanded =
+                                                    Boolean(q) ||
+                                                    Boolean(expandedAdminTopics[topic.id]);
+                                                  const defaultTopicName =
+                                                    topic.lessons[0]?.lesson.topicTitle?.trim() || "";
+                                                  return (
+                                                    <div
+                                                      key={topic.id}
+                                                      className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 overflow-hidden"
+                                                    >
+                                                      <div className="px-2.5 py-2 bg-slate-50/80 dark:bg-slate-800/50 flex items-center justify-between gap-1.5">
+                                                        <button
+                                                          type="button"
+                                                          onClick={() =>
+                                                            setExpandedAdminTopics((prev) => ({
+                                                              ...prev,
+                                                              [topic.id]: !isTopicExpanded,
+                                                            }))
+                                                          }
+                                                          className="flex items-center gap-1.5 min-w-0 flex-1 text-left cursor-pointer"
                                                         >
+                                                          {isTopicExpanded ? (
+                                                            <ChevronUp className="w-3 h-3 text-slate-400 shrink-0" />
+                                                          ) : (
+                                                            <ChevronDown className="w-3 h-3 text-slate-400 shrink-0" />
+                                                          )}
+                                                          <BookOpen className="w-3.5 h-3.5 text-blue-600 shrink-0" />
+                                                          <span className="text-[11px] font-bold text-slate-800 dark:text-slate-100 truncate">
+                                                            {topic.title}
+                                                          </span>
+                                                          <span className="text-[10px] font-bold text-slate-400 shrink-0">
+                                                            ({topicLessonsFiltered.length})
+                                                          </span>
+                                                        </button>
+                                                        <div className="flex items-center gap-1 shrink-0">
                                                           <button
                                                             type="button"
-                                                            onClick={() => handleMoveLesson(lesson.id, -1)}
-                                                            disabled={globalIdx === 0}
-                                                            className="p-1 rounded bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 disabled:opacity-30 cursor-pointer"
+                                                            onClick={() =>
+                                                              handleAddLesson(
+                                                                chapter.id,
+                                                                defaultTopicName,
+                                                                "document_only"
+                                                              )
+                                                            }
+                                                            title="Thêm mục chỉ Tài liệu vào chuyên đề này"
+                                                            className="px-1.5 py-0.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 text-[10px] font-bold cursor-pointer"
                                                           >
-                                                            <ArrowUp className="w-3 h-3" />
+                                                            + Tài liệu
                                                           </button>
                                                           <button
                                                             type="button"
-                                                            onClick={() => handleMoveLesson(lesson.id, 1)}
-                                                            disabled={
-                                                              globalIdx === outlineStats.orderedLessons.length - 1
+                                                            onClick={() =>
+                                                              handleAddLesson(
+                                                                chapter.id,
+                                                                defaultTopicName,
+                                                                "video"
+                                                              )
                                                             }
-                                                            className="p-1 rounded bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 disabled:opacity-30 cursor-pointer"
+                                                            title="Thêm video cùng chuyên đề"
+                                                            className="px-1.5 py-0.5 rounded-lg bg-blue-50 hover:bg-blue-100 dark:bg-blue-950/50 text-blue-700 dark:text-blue-300 text-[10px] font-bold cursor-pointer"
                                                           >
-                                                            <ArrowDown className="w-3 h-3" />
+                                                            + Video
                                                           </button>
                                                         </div>
                                                       </div>
-                                                    );
-                                                  })}
-                                                </div>
+
+                                                      {isTopicExpanded && (
+                                                        <div className="divide-y divide-slate-100 dark:divide-slate-800">
+                                                          {topicLessonsFiltered.map(
+                                                            ({ lesson, globalIdx }) => {
+                                                              const isFreeEff =
+                                                                isLessonEffectivelyFree(
+                                                                  {
+                                                                    accessMode,
+                                                                    priceVnd:
+                                                                      accessMode === "paid"
+                                                                        ? priceVnd
+                                                                        : 0,
+                                                                    freePreviewCount,
+                                                                  },
+                                                                  lesson
+                                                                );
+                                                              const isSelected =
+                                                                lesson.id === selectedLessonId;
+                                                              const isDocOnly =
+                                                                !lesson.videoUrl?.trim() &&
+                                                                ((lesson.materials?.length || 0) >
+                                                                  0 ||
+                                                                  Boolean(
+                                                                    docOnlyOverrideMap[lesson.id]
+                                                                  ));
+                                                              return (
+                                                                <SortableDndItem
+                                                                  key={lesson.id}
+                                                                  id={`lesson:${lesson.id}`}
+                                                                  data={{
+                                                                    type: "lesson",
+                                                                    lessonId: lesson.id,
+                                                                  }}
+                                                                >
+                                                                  {({
+                                                                    attributes: lesAttr,
+                                                                    listeners: lesListeners,
+                                                                    isDragging: lesDragging,
+                                                                  }) => (
+                                                                    <div
+                                                                      onClick={() => {
+                                                                        if (bulkSelectMode) {
+                                                                          toggleBulkLessonId(
+                                                                            lesson.id
+                                                                          );
+                                                                          return;
+                                                                        }
+                                                                        setSelectedLessonId(
+                                                                          lesson.id
+                                                                        );
+                                                                        setShowVideoPreview(false);
+                                                                      }}
+                                                                      className={`p-2 flex items-start justify-between gap-1.5 cursor-pointer transition-colors ${
+                                                                        lesDragging
+                                                                          ? "bg-blue-100/80 shadow-md"
+                                                                          : isSelected
+                                                                          ? "bg-blue-50/90 dark:bg-blue-950/40 ring-1 ring-inset ring-blue-400"
+                                                                          : "hover:bg-slate-50 dark:hover:bg-slate-800/30"
+                                                                      }`}
+                                                                    >
+                                                                      <div className="flex items-start gap-1.5 min-w-0 flex-1">
+                                                                        {bulkSelectMode ? (
+                                                                          <button
+                                                                            type="button"
+                                                                            onClick={(e) => {
+                                                                              e.stopPropagation();
+                                                                              toggleBulkLessonId(
+                                                                                lesson.id
+                                                                              );
+                                                                            }}
+                                                                            className="mt-0.5 text-amber-600 shrink-0 cursor-pointer"
+                                                                          >
+                                                                            {selectedBulkIds.includes(
+                                                                              lesson.id
+                                                                            ) ? (
+                                                                              <CheckSquare className="w-4 h-4" />
+                                                                            ) : (
+                                                                              <Square className="w-4 h-4 text-slate-400" />
+                                                                            )}
+                                                                          </button>
+                                                                        ) : (
+                                                                          <DragHandleButton
+                                                                            attributes={lesAttr}
+                                                                            listeners={lesListeners}
+                                                                            title="Kéo để sắp xếp hoặc chuyển bài sang chương khác"
+                                                                            className="mt-0.5"
+                                                                          />
+                                                                        )}
+
+                                                                        <div className="min-w-0 flex-1 space-y-1">
+                                                                          <div className="flex items-center gap-1 flex-wrap">
+                                                                            <span className="px-1.5 py-0.5 rounded bg-slate-900 dark:bg-slate-700 text-white text-[10px] font-black">
+                                                                              #{globalIdx + 1}
+                                                                            </span>
+                                                                            <span
+                                                                              className={`px-2 py-0.5 rounded-full text-[9px] font-black uppercase ${
+                                                                                isFreeEff
+                                                                                  ? "bg-emerald-100 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300"
+                                                                                  : "bg-indigo-100 text-indigo-800 dark:bg-indigo-950/60 dark:text-indigo-300"
+                                                                              }`}
+                                                                            >
+                                                                              {isFreeEff
+                                                                                ? "Miễn phí"
+                                                                                : `Trả phí ${(lesson.priceVnd || 0).toLocaleString("vi-VN")}đ`}
+                                                                            </span>
+                                                                            {isDocOnly ? (
+                                                                              <span className="px-1.5 py-0.5 rounded-full bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800 text-emerald-700 dark:text-emerald-300 text-[9px] font-black">
+                                                                                📄 Tài liệu (
+                                                                                {lesson.materials
+                                                                                  ?.length || 0}
+                                                                                )
+                                                                              </span>
+                                                                            ) : probingLessonMap[
+                                                                                lesson.id
+                                                                              ] ? (
+                                                                              <span className="text-[10px] text-blue-600 font-bold flex items-center gap-0.5">
+                                                                                <Loader2 className="w-3 h-3 animate-spin" />
+                                                                                Đang đo...
+                                                                              </span>
+                                                                            ) : (
+                                                                              <span className="text-[10px] text-slate-500 font-semibold">
+                                                                                ⏱{" "}
+                                                                                {formatDurationClock(
+                                                                                  lesson.durationSeconds,
+                                                                                  lesson.durationMinutes ||
+                                                                                    0
+                                                                                )}
+                                                                              </span>
+                                                                            )}
+                                                                          </div>
+                                                                          <div className="text-xs font-bold text-slate-900 dark:text-white line-clamp-2">
+                                                                            {lesson.title ||
+                                                                              "(Chưa đặt tiêu đề)"}
+                                                                          </div>
+                                                                          {!lesson.videoUrl &&
+                                                                            !isDocOnly && (
+                                                                              <div className="text-[10px] text-rose-500 font-bold">
+                                                                                ⚠ Chưa gắn video
+                                                                                hoặc tài liệu
+                                                                              </div>
+                                                                            )}
+                                                                        </div>
+                                                                      </div>
+
+                                                                      <div
+                                                                        className="flex flex-col gap-1 shrink-0"
+                                                                        onClick={(e) =>
+                                                                          e.stopPropagation()
+                                                                        }
+                                                                      >
+                                                                        <button
+                                                                          type="button"
+                                                                          onClick={() =>
+                                                                            handleMoveLesson(
+                                                                              lesson.id,
+                                                                              -1
+                                                                            )
+                                                                          }
+                                                                          disabled={globalIdx === 0}
+                                                                          className="p-1 rounded bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 disabled:opacity-30 cursor-pointer"
+                                                                        >
+                                                                          <ArrowUp className="w-3 h-3" />
+                                                                        </button>
+                                                                        <button
+                                                                          type="button"
+                                                                          onClick={() =>
+                                                                            handleMoveLesson(
+                                                                              lesson.id,
+                                                                              1
+                                                                            )
+                                                                          }
+                                                                          disabled={
+                                                                            globalIdx ===
+                                                                            outlineStats
+                                                                              .orderedLessons
+                                                                              .length -
+                                                                              1
+                                                                          }
+                                                                          className="p-1 rounded bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 disabled:opacity-30 cursor-pointer"
+                                                                        >
+                                                                          <ArrowDown className="w-3 h-3" />
+                                                                        </button>
+                                                                      </div>
+                                                                    </div>
+                                                                  )}
+                                                                </SortableDndItem>
+                                                              );
+                                                            }
+                                                          )}
+                                                        </div>
+                                                      )}
+                                                    </div>
+                                                  );
+                                                })
                                               )}
                                             </div>
-                                          );
-                                        })
+                                          )}
+                                        </div>
                                       )}
-                                    </div>
-                                  )}
-                                </div>
-                              );
-                            })}
+                                    </SortableDndItem>
+                                  );
+                                })}
+                              </div>
+                            )}
                           </div>
-                        )}
-                      </div>
-                    );
-                  })}
+                        );
+                      })}
 
                   {/* Orphan / Unassigned Chapter Lessons */}
                   {adminHierarchy.orphanLessonCount > 0 && (
@@ -2219,6 +2822,8 @@ export default function CourseEditor() {
                 </>
               )}
             </div>
+              </SortableContext>
+            </DndContext>
           </div>
 
           {/* Right Panel: Selected Lesson Detailed Settings */}
@@ -2397,7 +3002,94 @@ export default function CourseEditor() {
                   </div>
                 </div>
 
-                {/* Video Source with Auto-Duration Detection & Auto-Hide Archive URL */}
+                {/* Lesson Content Mode Switcher: Video Bài giảng vs Chỉ Tài liệu / Bộ đề */}
+                {(() => {
+                  const isDocOnlySelected =
+                    !selectedLesson.videoUrl?.trim() &&
+                    ((selectedLesson.materials?.length || 0) > 0 ||
+                      Boolean(docOnlyOverrideMap[selectedLesson.id]));
+                  return (
+                    <div className="grid grid-cols-2 gap-2 p-1 rounded-2xl bg-slate-100 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setDocOnlyOverrideMap((prev) => ({
+                            ...prev,
+                            [selectedLesson.id]: false,
+                          }));
+                          setRevealVideoUrlMap((prev) => ({ ...prev, [selectedLesson.id]: true }));
+                        }}
+                        className={`py-2 px-3 rounded-xl text-xs font-extrabold flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
+                          !isDocOnlySelected
+                            ? "bg-white dark:bg-slate-900 text-blue-700 dark:text-blue-300 shadow-xs"
+                            : "text-slate-600 dark:text-slate-300 hover:text-slate-900"
+                        }`}
+                      >
+                        <PlayCircle className="w-4 h-4" />
+                        <span>Bài giảng Video</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setDocOnlyOverrideMap((prev) => ({
+                            ...prev,
+                            [selectedLesson.id]: true,
+                          }));
+                          updateSelectedLesson({
+                            videoUrl: "",
+                            durationMinutes: 0,
+                            durationSeconds: 0,
+                            accessType: "free",
+                            priceVnd: 0,
+                          });
+                        }}
+                        className={`py-2 px-3 rounded-xl text-xs font-extrabold flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
+                          isDocOnlySelected
+                            ? "bg-white dark:bg-slate-900 text-emerald-700 dark:text-emerald-300 shadow-xs"
+                            : "text-slate-600 dark:text-slate-300 hover:text-slate-900"
+                        }`}
+                      >
+                        <FileText className="w-4 h-4" />
+                        <span>Chỉ Tài liệu (Không Video)</span>
+                      </button>
+                    </div>
+                  );
+                })()}
+
+                {/* Video Source with Auto-Duration Detection & Auto-Hide Archive URL (hidden in Document-Only mode) */}
+                {(!selectedLesson.videoUrl?.trim() &&
+                ((selectedLesson.materials?.length || 0) > 0 ||
+                  Boolean(docOnlyOverrideMap[selectedLesson.id]))) ? (
+                  <div className="p-4 rounded-2xl bg-emerald-50/70 dark:bg-emerald-950/25 border border-emerald-200 dark:border-emerald-800/70 space-y-2.5">
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="text-xs font-black text-emerald-900 dark:text-emerald-200 flex items-center gap-1.5">
+                        <FileText className="w-4 h-4 text-emerald-600" />
+                        <span>Chế độ Chỉ Tài liệu / Bộ đề (Không cần Video)</span>
+                      </div>
+                      <span className="px-2 py-0.5 rounded-full bg-emerald-600 text-white text-[10px] font-black">
+                        {selectedLesson.materials?.length || 0} tài liệu
+                      </span>
+                    </div>
+                    <p className="text-[11px] text-emerald-800/90 dark:text-emerald-300/90 leading-relaxed">
+                      Học sinh sẽ mở trực tiếp trình đọc PDF mà không hiển thị khung video trống. Dán nhanh nhiều link Drive/PDF bên dưới (mỗi dòng: <code>Tên tài liệu | https://...</code> hoặc chỉ link):
+                    </p>
+                    <textarea
+                      rows={3}
+                      value={batchMaterialLinksText}
+                      onChange={(e) => setBatchMaterialLinksText(e.target.value)}
+                      placeholder={"Đề ôn tập số 1 | https://drive.google.com/file/d/.../view\nĐáp án chi tiết | https://drive.google.com/file/d/.../view"}
+                      className="w-full px-3 py-2 rounded-xl border border-emerald-200 dark:border-emerald-800 bg-white dark:bg-slate-900 text-xs font-mono"
+                    />
+                    <button
+                      type="button"
+                      onClick={handleBatchAddMaterialsFromText}
+                      className="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer"
+                    >
+                      <Plus className="w-3.5 h-3.5" />
+                      <span>Thêm hàng loạt tài liệu từ danh sách link</span>
+                    </button>
+                  </div>
+                ) : (
                 <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 space-y-3">
                   <div className="flex items-center justify-between gap-2 flex-wrap">
                     <label className="text-xs font-black text-slate-800 dark:text-white flex items-center gap-1.5">
@@ -2566,6 +3258,7 @@ export default function CourseEditor() {
                     </div>
                   )}
                 </div>
+                )}
 
                 {/* Per-lesson Access & Pricing Override */}
                 <div className="p-4 rounded-2xl bg-blue-50/60 dark:bg-blue-950/20 border border-blue-200 dark:border-blue-800/60 space-y-3">
@@ -2721,52 +3414,77 @@ export default function CourseEditor() {
                 </div>
 
                 {selectedLesson.materials && selectedLesson.materials.length > 0 && (
-                  <div className="space-y-2">
-                    {selectedLesson.materials.map((m) => (
-                      <div
-                        key={m.id}
-                        className="flex flex-col sm:flex-row gap-2 p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700"
-                      >
-                        <input
-                          type="text"
-                          value={m.label}
-                          onChange={(e) =>
-                            updateSelectedLesson({
-                              materials: selectedLesson.materials?.map((item) =>
-                                item.id === m.id ? { ...item, label: e.target.value } : item
-                              ),
-                            })
-                          }
-                          placeholder="Tên tài liệu..."
-                          className="sm:w-1/3 px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-bold"
-                        />
-                        <input
-                          type="url"
-                          value={m.url}
-                          onChange={(e) =>
-                            updateSelectedLesson({
-                              materials: selectedLesson.materials?.map((item) =>
-                                item.id === m.id ? { ...item, url: e.target.value } : item
-                              ),
-                            })
-                          }
-                          placeholder="https://..."
-                          className="flex-1 px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-mono"
-                        />
-                        <button
-                          type="button"
-                          onClick={() =>
-                            updateSelectedLesson({
-                              materials: selectedLesson.materials?.filter((item) => item.id !== m.id),
-                            })
-                          }
-                          className="p-1.5 text-rose-500 hover:bg-rose-50 rounded-lg self-end sm:self-center"
-                        >
-                          <Trash2 className="w-3.5 h-3.5" />
-                        </button>
+                  <DndContext
+                    sensors={dndSensors}
+                    collisionDetection={closestCenter}
+                    onDragEnd={handleMaterialDragEnd}
+                  >
+                    <SortableContext
+                      items={selectedLesson.materials.map((m) => `mat:${m.id}`)}
+                      strategy={verticalListSortingStrategy}
+                    >
+                      <div className="space-y-2">
+                        {selectedLesson.materials.map((m) => (
+                          <SortableDndItem key={m.id} id={`mat:${m.id}`}>
+                            {({ attributes, listeners, isDragging }) => (
+                              <div
+                                className={`flex flex-col sm:flex-row items-stretch sm:items-center gap-2 p-2.5 rounded-xl border transition-all ${
+                                  isDragging
+                                    ? "bg-blue-50 border-blue-400 shadow-md"
+                                    : "bg-slate-50 dark:bg-slate-800 border-slate-200 dark:border-slate-700"
+                                }`}
+                              >
+                                <DragHandleButton
+                                  attributes={attributes}
+                                  listeners={listeners}
+                                  title="Kéo để đổi thứ tự tài liệu"
+                                />
+                                <input
+                                  type="text"
+                                  value={m.label}
+                                  onChange={(e) =>
+                                    updateSelectedLesson({
+                                      materials: selectedLesson.materials?.map((item) =>
+                                        item.id === m.id ? { ...item, label: e.target.value } : item
+                                      ),
+                                    })
+                                  }
+                                  placeholder="Tên tài liệu..."
+                                  className="sm:w-1/3 px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-bold"
+                                />
+                                <input
+                                  type="url"
+                                  value={m.url}
+                                  onChange={(e) =>
+                                    updateSelectedLesson({
+                                      materials: selectedLesson.materials?.map((item) =>
+                                        item.id === m.id ? { ...item, url: e.target.value } : item
+                                      ),
+                                    })
+                                  }
+                                  placeholder="https://..."
+                                  className="flex-1 px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-mono"
+                                />
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    updateSelectedLesson({
+                                      materials: selectedLesson.materials?.filter(
+                                        (item) => item.id !== m.id
+                                      ),
+                                    })
+                                  }
+                                  className="p-1.5 text-rose-500 hover:bg-rose-50 rounded-lg self-end sm:self-center cursor-pointer"
+                                >
+                                  <Trash2 className="w-3.5 h-3.5" />
+                                </button>
+                              </div>
+                            )}
+                          </SortableDndItem>
+                        ))}
                       </div>
-                    ))}
-                  </div>
+                    </SortableContext>
+                  </DndContext>
                 )}
               </div>
             )}

@@ -37,6 +37,7 @@ import {
   getBuiltinCourseSeedById,
   getBuiltinLessonById,
   isBuiltinSeedDeleted,
+  syncBuiltinCourseToFirestore,
   triggerBackgroundBuiltinSyncIfAdminSdk,
 } from "./courseSeedService.js";
 
@@ -742,6 +743,14 @@ export async function unlockCourseLesson(
     return { success: true, newBalanceVnd: newBalance, entitlement };
   }
 
+  if (getBuiltinCourseSeedById(courseId)) {
+    await syncBuiltinCourseToFirestore(courseId, {
+      force: false,
+      actorUid: "system_auto_unlock",
+      actorName: "Auto Unlock Sync",
+    }).catch(() => {});
+  }
+
   const result = await adminDb.runTransaction(async (transaction) => {
     const courseRef = adminDb!.collection("courses").doc(courseId);
     const lessonRef = courseRef.collection("lessons").doc(lessonId);
@@ -1096,7 +1105,7 @@ export async function unlockCourseBundle(
     ...options,
     bundleType,
   });
-  const uniqueCandidateIds = Array.from(new Set(candidateIds)).slice(0, 300);
+  const uniqueCandidateIds = Array.from(new Set(candidateIds)).slice(0, 800);
   if (uniqueCandidateIds.length === 0) {
     throw new Error("Không tìm thấy video bài giảng hợp lệ trong lựa chọn này.");
   }
@@ -1268,6 +1277,20 @@ export async function unlockCourseBundle(
     };
   }
 
+  if (getBuiltinCourseSeedById(courseId)) {
+    await syncBuiltinCourseToFirestore(courseId, {
+      force: false,
+      actorUid: "system_auto_unlock",
+      actorName: "Auto Unlock Sync",
+    }).catch(() => {});
+  }
+
+  const MAX_TX_ENTITLEMENTS = 350;
+  let overflowEntitlementWrites: Array<{
+    ref: FirebaseFirestore.DocumentReference;
+    ent: CourseEntitlement;
+  }> = [];
+
   const result = await adminDb.runTransaction(async (transaction) => {
     const courseRef = adminDb!.collection("courses").doc(courseId);
     const courseEntRef = adminDb!.collection("course_entitlements").doc(courseEntId);
@@ -1401,6 +1424,10 @@ export async function unlockCourseBundle(
 
     const perLessonPaid = distributeChargedAmounts(prices, effectivePrice);
     const createdEntitlements: CourseEntitlement[] = [];
+    const pendingOverflow: Array<{
+      ref: FirebaseFirestore.DocumentReference;
+      ent: CourseEntitlement;
+    }> = [];
     for (let i = 0; i < lockedLessons.length; i++) {
       const { lesson, entRef } = lockedLessons[i];
       const ent: CourseEntitlement = {
@@ -1420,9 +1447,14 @@ export async function unlockCourseBundle(
         ...(fullName ? { studentNameSnapshot: fullName } : {}),
         ...(currentClass ? { studentClassSnapshot: currentClass } : {}),
       };
-      transaction.set(entRef, ent);
+      if (i < MAX_TX_ENTITLEMENTS) {
+        transaction.set(entRef, ent);
+      } else {
+        pendingOverflow.push({ ref: entRef, ent });
+      }
       createdEntitlements.push(ent);
     }
+    overflowEntitlementWrites = pendingOverflow;
 
     const txRef = adminDb!.collection("wallet_transactions").doc(txId);
     const ledgerEntry: WalletTransaction = {
@@ -1483,6 +1515,17 @@ export async function unlockCourseBundle(
       appliedVoucher,
     };
   });
+
+  if (overflowEntitlementWrites.length > 0 && adminDb) {
+    for (let i = 0; i < overflowEntitlementWrites.length; i += 400) {
+      const chunk = overflowEntitlementWrites.slice(i, i + 400);
+      const batch = adminDb.batch();
+      for (const item of chunk) {
+        batch.set(item.ref, item.ent);
+      }
+      await batch.commit();
+    }
+  }
 
   if (result.appliedVoucher) {
     invalidateVouchersCache();

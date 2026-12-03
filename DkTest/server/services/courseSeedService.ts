@@ -8,9 +8,16 @@ import {
   LICH_SU_HUONG_SEN_COURSE_ID,
   type BuiltinCourseSeedPayload,
 } from "../data/lichSuHuongSenCourseSeed.js";
+import {
+  getToanDoVanDucCourseSeed,
+  TOAN_DO_VAN_DUC_COURSE_ID,
+} from "../data/toanDoVanDucCourseSeed.js";
 import type { Course, CourseLesson } from "../../src/types/course.js";
 
-export const BUILTIN_COURSE_SEED_IDS = [LICH_SU_HUONG_SEN_COURSE_ID] as const;
+export const BUILTIN_COURSE_SEED_IDS = [
+  LICH_SU_HUONG_SEN_COURSE_ID,
+  TOAN_DO_VAN_DUC_COURSE_ID,
+] as const;
 export const BUILTIN_SEED_SETTINGS_COLLECTION = "system_settings";
 export const BUILTIN_SEED_SETTINGS_DOC_ID = "builtin_course_seeds";
 
@@ -43,6 +50,9 @@ export function getBuiltinCourseSeedById(courseId: string): BuiltinCourseSeedPay
   const cleanId = String(courseId || "").trim();
   if (cleanId === LICH_SU_HUONG_SEN_COURSE_ID) {
     return getLichSuHuongSenCourseSeed();
+  }
+  if (cleanId === TOAN_DO_VAN_DUC_COURSE_ID) {
+    return getToanDoVanDucCourseSeed();
   }
   return null;
 }

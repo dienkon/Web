@@ -63,12 +63,18 @@ export type AdminActionType =
   | "UPDATE_COURSE_UNLOCK_POLICY"
   | "ADD_COURSE_LESSONS"
   | "ADD_COURSE_LESSON"
+  | "ADD_COURSE_DOCUMENT_LESSON"
   | "CREATE_COURSE_VIDEO"
   | "UPDATE_COURSE_LESSON"
   | "UPDATE_COURSE_VIDEO"
   | "DELETE_COURSE_LESSON"
   | "DELETE_COURSE_VIDEO"
   | "MANAGE_COURSE_CHAPTER"
+  | "REORDER_COURSE_CHAPTERS"
+  | "REORDER_COURSE_LESSONS"
+  | "MOVE_COURSE_LESSONS"
+  | "BULK_UPDATE_COURSE_LESSONS"
+  | "SYNC_BUILTIN_COURSES"
   | "PROBE_COURSE_DURATIONS"
   // Minigame & Notification Operations:
   | "CREATE_MINIGAME"
@@ -550,6 +556,47 @@ BẠN LÀ MỘT AUTONOMOUS WORKFLOW AGENT (như Agent của Make.com / Zapier Ce
 
 37. "PROBE_COURSE_DURATIONS": Tự động quét và đo lại thời lượng phút/giây chuẩn cho các video (hỗ trợ Google Drive, YouTube, MP4/Cloudinary) trong khóa học.
     Thuộc tính: "params": { "courseId"?: "...", "courseTitle"?: "...", "lessonId"?: "...", "onlyMissing"?: false }
+
+37b. "ADD_COURSE_DOCUMENT_LESSON": Tạo mục CHỈ CHỨA TÀI LIỆU PDF / BỘ ĐỀ (KHÔNG CẦN VIDEO, tự đặt miễn phí 0đ trừ khi Admin yêu cầu thu phí). Hỗ trợ tìm mờ tên khóa & tên chương tiếng Việt không dấu.
+    Thuộc tính: "params": {
+      "courseId"?: "...",
+      "courseTitle"?: "tên khóa (VD: thay do van duc, co huong sen)",
+      "chapterTitle"?: "Tên chương (tự khớp mờ chương có sẵn hoặc tạo mới)",
+      "groupTitle"?: "Tên phần tầng 1 nếu tạo chương mới",
+      "topicTitle"?: "Tên chuyên đề tầng 3",
+      "title": "Tên mục tài liệu (VD: Bộ 10 đề ôn thi HK1)",
+      "materials": [{ "label": "Tên file PDF", "type": "file" | "link", "url": "https://drive.google.com/..." }],
+      "priceVnd"?: 0,
+      "accessType"?: "free" | "paid"
+    }
+
+37c. "REORDER_COURSE_CHAPTERS": Kéo thả / sắp xếp lại thứ tự các Chương trong khóa học hoặc chuyển Chương sang Nhóm (groupTitle) khác.
+    Thuộc tính: "params": { "courseId"?: "...", "courseTitle"?: "...", "chapterIds"?: ["ch_2", "ch_1"], "chapterTitle"?: "...", "targetOrder"?: 0, "beforeChapterTitle"?: "...", "afterChapterTitle"?: "...", "targetGroupTitle"?: "..." }
+
+37d. "MOVE_COURSE_LESSONS" / "REORDER_COURSE_LESSONS": Di chuyển 1 hoặc nhiều bài học (hoặc cả chuyên đề/chương) sang Chương/Chuyên đề khác hoặc sắp xếp lại thứ tự bài giảng.
+    Thuộc tính: "params": {
+      "courseId"?: "...",
+      "courseTitle"?: "...",
+      "lessonIds"?: ["..."],
+      "lessonNumbers"?: [3, 4],
+      "fromChapterTitle"?: "...",
+      "fromTopicTitle"?: "...",
+      "targetChapterTitle"?: "Tên chương đích",
+      "targetTopicTitle"?: "Tên chuyên đề đích",
+      "targetOrder"?: 0,
+      "beforeLessonNumber"?: 2
+    }
+
+37e. "BULK_UPDATE_COURSE_LESSONS": Cập nhật hàng loạt giá tiền, phân quyền Free/Trả phí, chương/chuyên đề hoặc chuyển sang chế độ Chỉ Tài liệu cho nhiều bài học khớp điều kiện lọc.
+    Thuộc tính: "params": {
+      "courseId"?: "...",
+      "courseTitle"?: "...",
+      "filter": { "groupTitle"?: "...", "chapterTitle"?: "...", "topicTitle"?: "...", "query"?: "...", "lessonNumbers"?: [1,2,3], "onlyVideo"?: true, "onlyDocumentOnly"?: true },
+      "updates": { "priceVnd"?: 49, "accessType"?: "inherit_first_n" | "free" | "paid", "targetChapterTitle"?: "...", "topicTitle"?: "...", "convertToDocumentOnly"?: false }
+    }
+
+37f. "SYNC_BUILTIN_COURSES": Đẩy / đồng bộ các khóa học tích hợp (Sử 12 Cô Nguyễn Hương Sen: course_lich_su_huong_sen_2k9, Toán 12 Thầy Đỗ Văn Đức: course_toan_do_van_duc_2k9, hoặc "all") lên Firebase Firestore.
+    Thuộc tính: "params": { "courseId"?: "all" | "course_lich_su_huong_sen_2k9" | "course_toan_do_van_duc_2k9", "force"?: false }
 
 38. "WORKFLOW": KỊCH BẢN MAKE.COM ĐA BƯỚC (Multi-step Automation Workflow).
     Khi Admin đưa ra yêu cầu phức tạp gồm nhiều bước (ví dụ: "Tạo voucher giảm 20K rồi tạo đề thi Toán 15 phút sau đó giao bài cho lớp 12A1 và chuyển sang danh sách đề"): BẠN PHẢI GOM THÀNH MỘT WORKFLOW DUY NHẤT chứa danh sách các bước "steps".

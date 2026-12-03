@@ -1,46 +1,61 @@
 import "dotenv/config";
 import { initFirebaseAdmin } from "../server/firebaseAdmin.js";
-import { syncBuiltinCourseToFirestore } from "../server/services/courseSeedService.js";
 import {
-  getLichSuHuongSenCourseSeed,
-  LICH_SU_HUONG_SEN_COURSE_ID,
-} from "../server/data/lichSuHuongSenCourseSeed.js";
+  BUILTIN_COURSE_SEED_IDS,
+  getBuiltinCourseSeedById,
+  syncBuiltinCourseToFirestore,
+} from "../server/services/courseSeedService.js";
 
 async function main() {
   const force = process.argv.includes("--force");
-  const { isConfigured } = initFirebaseAdmin();
-  const seed = getLichSuHuongSenCourseSeed();
+  const requestedArg = process.argv
+    .slice(2)
+    .find((a) => !a.startsWith("--") && a.trim().length > 0);
+  const targetIds = requestedArg
+    ? [requestedArg.trim()]
+    : [...BUILTIN_COURSE_SEED_IDS];
 
-  console.log("[push-lich-su-course] Dataset summary:", seed.stats);
+  const { isConfigured } = initFirebaseAdmin();
+
+  for (const id of targetIds) {
+    const seed = getBuiltinCourseSeedById(id);
+    if (!seed) {
+      console.error(`[push-builtin-courses] Unknown builtin courseId: ${id}`);
+      process.exit(1);
+    }
+    console.log(`[push-builtin-courses] Dataset summary (${id}):`, seed.stats);
+  }
 
   if (!isConfigured) {
     console.error(
-      "[push-lich-su-course] Firebase Admin SDK credentials (FIREBASE_CLIENT_EMAIL & FIREBASE_PRIVATE_KEY) are not configured in .env."
+      "[push-builtin-courses] Firebase Admin SDK credentials (FIREBASE_CLIENT_EMAIL & FIREBASE_PRIVATE_KEY) are not configured in .env."
     );
     console.error(
-      "[push-lich-su-course] You can either add service-account credentials to .env and re-run this script, OR open /admin/courses (or /student/courses) in DkTEST while signed in as Admin — DkTEST will automatically push the full course to Firestore."
+      "[push-builtin-courses] You can either add service-account credentials to .env and re-run this script, OR open /admin/courses (or /student/courses) in DkTEST while signed in as Admin — DkTEST will automatically push all built-in courses to Firestore."
     );
     process.exit(1);
   }
 
-  const res = await syncBuiltinCourseToFirestore(LICH_SU_HUONG_SEN_COURSE_ID, {
-    force,
-    actorUid: "cli_push_script",
-    actorName: "CLI Push Script",
-  });
+  for (const id of targetIds) {
+    const res = await syncBuiltinCourseToFirestore(id, {
+      force,
+      actorUid: "cli_push_script",
+      actorName: "CLI Push Script",
+    });
 
-  console.log("[push-lich-su-course] Result:", {
-    courseId: res.courseId,
-    synced: res.synced,
-    alreadyExists: res.alreadyExists,
-    skippedDeleted: res.skippedDeleted,
-    mode: res.mode,
-    lessonCount: res.lessonCount,
-    seedVersion: res.seedVersion,
-  });
+    console.log(`[push-builtin-courses] Result (${id}):`, {
+      courseId: res.courseId,
+      synced: res.synced,
+      alreadyExists: res.alreadyExists,
+      skippedDeleted: res.skippedDeleted,
+      mode: res.mode,
+      lessonCount: res.lessonCount,
+      seedVersion: res.seedVersion,
+    });
+  }
 }
 
 main().catch((err) => {
-  console.error("[push-lich-su-course] Failed:", err);
+  console.error("[push-builtin-courses] Failed:", err);
   process.exit(1);
 });

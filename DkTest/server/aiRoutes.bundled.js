@@ -2764,6 +2764,47 @@ B\u1EA0N L\xC0 M\u1ED8T AUTONOMOUS WORKFLOW AGENT (nh\u01B0 Agent c\u1EE7a Make.
 37. "PROBE_COURSE_DURATIONS": T\u1EF1 \u0111\u1ED9ng qu\xE9t v\xE0 \u0111o l\u1EA1i th\u1EDDi l\u01B0\u1EE3ng ph\xFAt/gi\xE2y chu\u1EA9n cho c\xE1c video (h\u1ED7 tr\u1EE3 Google Drive, YouTube, MP4/Cloudinary) trong kh\xF3a h\u1ECDc.
     Thu\u1ED9c t\xEDnh: "params": { "courseId"?: "...", "courseTitle"?: "...", "lessonId"?: "...", "onlyMissing"?: false }
 
+37b. "ADD_COURSE_DOCUMENT_LESSON": T\u1EA1o m\u1EE5c CH\u1EC8 CH\u1EE8A T\xC0I LI\u1EC6U PDF / B\u1ED8 \u0110\u1EC0 (KH\xD4NG C\u1EA6N VIDEO, t\u1EF1 \u0111\u1EB7t mi\u1EC5n ph\xED 0\u0111 tr\u1EEB khi Admin y\xEAu c\u1EA7u thu ph\xED). H\u1ED7 tr\u1EE3 t\xECm m\u1EDD t\xEAn kh\xF3a & t\xEAn ch\u01B0\u01A1ng ti\u1EBFng Vi\u1EC7t kh\xF4ng d\u1EA5u.
+    Thu\u1ED9c t\xEDnh: "params": {
+      "courseId"?: "...",
+      "courseTitle"?: "t\xEAn kh\xF3a (VD: thay do van duc, co huong sen)",
+      "chapterTitle"?: "T\xEAn ch\u01B0\u01A1ng (t\u1EF1 kh\u1EDBp m\u1EDD ch\u01B0\u01A1ng c\xF3 s\u1EB5n ho\u1EB7c t\u1EA1o m\u1EDBi)",
+      "groupTitle"?: "T\xEAn ph\u1EA7n t\u1EA7ng 1 n\u1EBFu t\u1EA1o ch\u01B0\u01A1ng m\u1EDBi",
+      "topicTitle"?: "T\xEAn chuy\xEAn \u0111\u1EC1 t\u1EA7ng 3",
+      "title": "T\xEAn m\u1EE5c t\xE0i li\u1EC7u (VD: B\u1ED9 10 \u0111\u1EC1 \xF4n thi HK1)",
+      "materials": [{ "label": "T\xEAn file PDF", "type": "file" | "link", "url": "https://drive.google.com/..." }],
+      "priceVnd"?: 0,
+      "accessType"?: "free" | "paid"
+    }
+
+37c. "REORDER_COURSE_CHAPTERS": K\xE9o th\u1EA3 / s\u1EAFp x\u1EBFp l\u1EA1i th\u1EE9 t\u1EF1 c\xE1c Ch\u01B0\u01A1ng trong kh\xF3a h\u1ECDc ho\u1EB7c chuy\u1EC3n Ch\u01B0\u01A1ng sang Nh\xF3m (groupTitle) kh\xE1c.
+    Thu\u1ED9c t\xEDnh: "params": { "courseId"?: "...", "courseTitle"?: "...", "chapterIds"?: ["ch_2", "ch_1"], "chapterTitle"?: "...", "targetOrder"?: 0, "beforeChapterTitle"?: "...", "afterChapterTitle"?: "...", "targetGroupTitle"?: "..." }
+
+37d. "MOVE_COURSE_LESSONS" / "REORDER_COURSE_LESSONS": Di chuy\u1EC3n 1 ho\u1EB7c nhi\u1EC1u b\xE0i h\u1ECDc (ho\u1EB7c c\u1EA3 chuy\xEAn \u0111\u1EC1/ch\u01B0\u01A1ng) sang Ch\u01B0\u01A1ng/Chuy\xEAn \u0111\u1EC1 kh\xE1c ho\u1EB7c s\u1EAFp x\u1EBFp l\u1EA1i th\u1EE9 t\u1EF1 b\xE0i gi\u1EA3ng.
+    Thu\u1ED9c t\xEDnh: "params": {
+      "courseId"?: "...",
+      "courseTitle"?: "...",
+      "lessonIds"?: ["..."],
+      "lessonNumbers"?: [3, 4],
+      "fromChapterTitle"?: "...",
+      "fromTopicTitle"?: "...",
+      "targetChapterTitle"?: "T\xEAn ch\u01B0\u01A1ng \u0111\xEDch",
+      "targetTopicTitle"?: "T\xEAn chuy\xEAn \u0111\u1EC1 \u0111\xEDch",
+      "targetOrder"?: 0,
+      "beforeLessonNumber"?: 2
+    }
+
+37e. "BULK_UPDATE_COURSE_LESSONS": C\u1EADp nh\u1EADt h\xE0ng lo\u1EA1t gi\xE1 ti\u1EC1n, ph\xE2n quy\u1EC1n Free/Tr\u1EA3 ph\xED, ch\u01B0\u01A1ng/chuy\xEAn \u0111\u1EC1 ho\u1EB7c chuy\u1EC3n sang ch\u1EBF \u0111\u1ED9 Ch\u1EC9 T\xE0i li\u1EC7u cho nhi\u1EC1u b\xE0i h\u1ECDc kh\u1EDBp \u0111i\u1EC1u ki\u1EC7n l\u1ECDc.
+    Thu\u1ED9c t\xEDnh: "params": {
+      "courseId"?: "...",
+      "courseTitle"?: "...",
+      "filter": { "groupTitle"?: "...", "chapterTitle"?: "...", "topicTitle"?: "...", "query"?: "...", "lessonNumbers"?: [1,2,3], "onlyVideo"?: true, "onlyDocumentOnly"?: true },
+      "updates": { "priceVnd"?: 49, "accessType"?: "inherit_first_n" | "free" | "paid", "targetChapterTitle"?: "...", "topicTitle"?: "...", "convertToDocumentOnly"?: false }
+    }
+
+37f. "SYNC_BUILTIN_COURSES": \u0110\u1EA9y / \u0111\u1ED3ng b\u1ED9 c\xE1c kh\xF3a h\u1ECDc t\xEDch h\u1EE3p (S\u1EED 12 C\xF4 Nguy\u1EC5n H\u01B0\u01A1ng Sen: course_lich_su_huong_sen_2k9, To\xE1n 12 Th\u1EA7y \u0110\u1ED7 V\u0103n \u0110\u1EE9c: course_toan_do_van_duc_2k9, ho\u1EB7c "all") l\xEAn Firebase Firestore.
+    Thu\u1ED9c t\xEDnh: "params": { "courseId"?: "all" | "course_lich_su_huong_sen_2k9" | "course_toan_do_van_duc_2k9", "force"?: false }
+
 38. "WORKFLOW": K\u1ECACH B\u1EA2N MAKE.COM \u0110A B\u01AF\u1EDAC (Multi-step Automation Workflow).
     Khi Admin \u0111\u01B0a ra y\xEAu c\u1EA7u ph\u1EE9c t\u1EA1p g\u1ED3m nhi\u1EC1u b\u01B0\u1EDBc (v\xED d\u1EE5: "T\u1EA1o voucher gi\u1EA3m 20K r\u1ED3i t\u1EA1o \u0111\u1EC1 thi To\xE1n 15 ph\xFAt sau \u0111\xF3 giao b\xE0i cho l\u1EDBp 12A1 v\xE0 chuy\u1EC3n sang danh s\xE1ch \u0111\u1EC1"): B\u1EA0N PH\u1EA2I GOM TH\xC0NH M\u1ED8T WORKFLOW DUY NH\u1EA4T ch\u1EE9a danh s\xE1ch c\xE1c b\u01B0\u1EDBc "steps".
     Quy t\u1EAFc truy\u1EC1n bi\u1EBFn ki\u1EC3u Make.com (Variable Chaining):

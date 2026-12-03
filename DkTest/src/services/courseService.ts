@@ -47,6 +47,16 @@ export {
 
 const COURSES_COLLECTION = "courses";
 export const BUILTIN_LICH_SU_COURSE_ID = "course_lich_su_huong_sen_2k9";
+export const BUILTIN_TOAN_DUC_COURSE_ID = "course_toan_do_van_duc_2k9";
+export const BUILTIN_COURSE_IDS = [
+  BUILTIN_LICH_SU_COURSE_ID,
+  BUILTIN_TOAN_DUC_COURSE_ID,
+] as const;
+
+export function isBuiltinCourseId(courseId?: string | null): boolean {
+  if (!courseId) return false;
+  return (BUILTIN_COURSE_IDS as readonly string[]).includes(courseId.trim());
+}
 const BUILTIN_SEED_SETTINGS_COLLECTION = "system_settings";
 const BUILTIN_SEED_SETTINGS_DOC_ID = "builtin_course_seeds";
 const FIRESTORE_BATCH_CHUNK_SIZE = 400;
@@ -840,6 +850,8 @@ export function buildCourseOutlineAndStats(
   let totalDurationMinutes = 0;
   let totalDurationSeconds = 0;
   let minPaidPrice = Infinity;
+  const shouldCompactOutline = orderedLessons.length > 150;
+  const seenTopicMatIds = new Map<string, Set<string>>();
 
   const lessonOutline: CourseLessonOutlineItem[] = orderedLessons.map((l) => {
     const isFreeEffective = isLessonEffectivelyFree(course, l);
@@ -855,24 +867,44 @@ export function buildCourseOutlineAndStats(
     totalDurationSeconds += sec;
     totalDurationMinutes += Math.max(0, Math.floor(Number(l.durationMinutes) || 0));
 
-    const materialItems: CourseOutlineMaterialItem[] = (l.materials || []).map((m) => ({
+    const allMaterials: CourseOutlineMaterialItem[] = (l.materials || []).map((m) => ({
       id: m.id,
       label: m.label || m.fileName || "Tài liệu",
       type: m.type || "file",
     }));
+
+    let outlineMaterialItems = allMaterials;
+    if (shouldCompactOutline && allMaterials.length > 0) {
+      const topicDedupKey = `${l.chapterId || "__none__"}__${(l.topicTitle || l.title || "").trim().toLowerCase()}`;
+      let seenSet = seenTopicMatIds.get(topicDedupKey);
+      if (!seenSet) {
+        seenSet = new Set<string>();
+        seenTopicMatIds.set(topicDedupKey, seenSet);
+      }
+      outlineMaterialItems = allMaterials.filter((m) => {
+        if (seenSet!.has(m.id)) return false;
+        seenSet!.add(m.id);
+        return true;
+      });
+    }
+
+    const compactDescription =
+      shouldCompactOutline && Boolean(l.videoUrl?.trim()) && (l.description || "").includes(" • ")
+        ? ""
+        : l.description || "";
 
     return {
       id: l.id,
       chapterId: l.chapterId || null,
       ...(l.topicTitle?.trim() ? { topicTitle: l.topicTitle.trim() } : {}),
       title: l.title,
-      description: l.description || "",
+      description: compactDescription,
       order: l.order,
       durationMinutes: Math.max(0, Math.floor(Number(l.durationMinutes) || 0)),
       ...(l.durationSeconds && l.durationSeconds > 0 ? { durationSeconds: l.durationSeconds } : {}),
       videoType: l.videoType || "youtube",
       videoHostLabel:
-        !l.videoUrl?.trim() && materialItems.length > 0
+        !l.videoUrl?.trim() && allMaterials.length > 0
           ? "Tài liệu PDF"
           : getVideoHostLabel(l.videoUrl, l.videoType),
       accessType: l.accessType,
@@ -880,9 +912,9 @@ export function buildCourseOutlineAndStats(
       priceVnd: l.priceVnd || 0,
       includedInCourseUnlock: l.includedInCourseUnlock,
       ...(l.linkedExamId ? { linkedExamId: l.linkedExamId } : {}),
-      hasMaterials: materialItems.length > 0,
-      materialsCount: materialItems.length,
-      ...(materialItems.length > 0 ? { materialItems } : {}),
+      hasMaterials: allMaterials.length > 0,
+      materialsCount: allMaterials.length,
+      ...(outlineMaterialItems.length > 0 ? { materialItems: outlineMaterialItems } : {}),
     };
   });
 
@@ -1205,8 +1237,8 @@ export async function getPublishedCourses(forceRefresh = false): Promise<Course[
       items.sort((a, b) => new Date(b.updatedAt || 0).getTime() - new Date(a.updatedAt || 0).getTime());
     }
 
-    // Only call sanitized builtin catalog if the builtin course is not yet persisted in Firestore
-    if (!items.some((c) => c.id === BUILTIN_LICH_SU_COURSE_ID)) {
+    // Call sanitized builtin catalog whenever any builtin course is not yet persisted in Firestore
+    if (!BUILTIN_COURSE_IDS.every((id) => items.some((c) => c.id === id))) {
       const builtinList = await fetchBuiltinPublicCoursesFallback();
       const existingIds = new Set(items.map((c) => c.id));
       for (const bc of builtinList) {
@@ -1268,7 +1300,7 @@ export async function getCourse(courseId: string, forceRefresh = false): Promise
       ? ({ id: snap.id, ...(snap.data() as any) } as Course)
       : null;
 
-    if (!course && courseId === BUILTIN_LICH_SU_COURSE_ID) {
+    if (!course && isBuiltinCourseId(courseId)) {
       const builtinList = await fetchBuiltinPublicCoursesFallback();
       course = builtinList.find((c) => c.id === courseId) || null;
     }
@@ -1471,26 +1503,18 @@ export interface BuiltinCourseClientSyncResult {
   alreadyExists?: boolean;
   skippedDeleted?: boolean;
   lessonCount?: number;
+  syncedCourseIds?: string[];
   mode?: "server_admin_sdk" | "client_admin_sdk" | "skipped";
 }
 
 const inFlightClientBuiltinSyncs = new Map<string, Promise<BuiltinCourseClientSyncResult>>();
 
-/**
- * Ensures the built-in History course (Cô Nguyễn Hương Sen) is pushed to Firebase Firestore
- * when loaded by an authenticated Admin so it can be freely edited/updated in CourseEditor.
- * - Zero writes when the course already exists in Firestore (unless `force: true`).
- * - Works on both Firebase Admin SDK deployments AND Vercel REST fallback mode (using Admin's Firestore SDK session).
- */
-export async function ensureBuiltinCoursesSyncedAsAdmin(options?: {
-  courseId?: string;
-  force?: boolean;
-  existingCourseIds?: string[];
-}): Promise<BuiltinCourseClientSyncResult> {
-  const targetCourseId = options?.courseId || BUILTIN_LICH_SU_COURSE_ID;
-  const force = Boolean(options?.force);
-
-  if (!force && options?.existingCourseIds?.includes(targetCourseId)) {
+async function syncSingleBuiltinCourseAsAdmin(
+  targetCourseId: string,
+  force: boolean,
+  existingCourseIds?: string[]
+): Promise<BuiltinCourseClientSyncResult> {
+  if (!force && existingCourseIds?.includes(targetCourseId)) {
     return { courseId: targetCourseId, synced: false, alreadyExists: true, mode: "skipped" };
   }
 
@@ -1518,7 +1542,7 @@ export async function ensureBuiltinCoursesSyncedAsAdmin(options?: {
     }>(
       "/api/admin/courses/sync-builtin",
       { courseId: targetCourseId, force },
-      { timeoutMs: 25000 }
+      { timeoutMs: 45000 }
     );
 
     if (res?.synced) {
@@ -1532,6 +1556,7 @@ export async function ensureBuiltinCoursesSyncedAsAdmin(options?: {
         courseId: targetCourseId,
         synced: true,
         lessonCount: res.lessonCount,
+        syncedCourseIds: [targetCourseId],
         mode: "server_admin_sdk",
       };
     }
@@ -1585,6 +1610,7 @@ export async function ensureBuiltinCoursesSyncedAsAdmin(options?: {
         courseId: targetCourseId,
         synced: true,
         lessonCount: seedLessons.length,
+        syncedCourseIds: [targetCourseId],
         mode: "client_admin_sdk",
       };
     }
@@ -1605,6 +1631,54 @@ export async function ensureBuiltinCoursesSyncedAsAdmin(options?: {
   } finally {
     inFlightClientBuiltinSyncs.delete(lockKey);
   }
+}
+
+/**
+ * Ensures built-in courses (Lịch sử 12 Cô Nguyễn Hương Sen & Toán 12 Thầy Đỗ Văn Đức) are pushed to Firebase Firestore
+ * when loaded by an authenticated Admin so they can be freely edited/updated in CourseEditor.
+ * - Zero writes when the courses already exist in Firestore (unless `force: true`).
+ * - Works on both Firebase Admin SDK deployments AND Vercel REST fallback mode (using Admin's Firestore SDK session).
+ */
+export async function ensureBuiltinCoursesSyncedAsAdmin(options?: {
+  courseId?: string;
+  force?: boolean;
+  existingCourseIds?: string[];
+}): Promise<BuiltinCourseClientSyncResult> {
+  const force = Boolean(options?.force);
+  const rawId = options?.courseId?.trim();
+
+  if (rawId && rawId !== "all") {
+    return syncSingleBuiltinCourseAsAdmin(rawId, force, options?.existingCourseIds);
+  }
+
+  let totalLessonsSynced = 0;
+  const syncedCourseIds: string[] = [];
+  let allAlreadyExist = true;
+  let anySkippedDeleted = false;
+  let lastMode: "server_admin_sdk" | "client_admin_sdk" | "skipped" = "skipped";
+
+  for (const cid of BUILTIN_COURSE_IDS) {
+    const itemRes = await syncSingleBuiltinCourseAsAdmin(cid, force, options?.existingCourseIds);
+    if (itemRes.synced) {
+      syncedCourseIds.push(cid);
+      totalLessonsSynced += itemRes.lessonCount || 0;
+      lastMode = itemRes.mode || "server_admin_sdk";
+      allAlreadyExist = false;
+    } else {
+      if (!itemRes.alreadyExists) allAlreadyExist = false;
+      if (itemRes.skippedDeleted) anySkippedDeleted = true;
+    }
+  }
+
+  return {
+    courseId: syncedCourseIds[0] || "all",
+    synced: syncedCourseIds.length > 0,
+    alreadyExists: syncedCourseIds.length === 0 && allAlreadyExist,
+    skippedDeleted: syncedCourseIds.length === 0 && anySkippedDeleted,
+    lessonCount: totalLessonsSynced,
+    syncedCourseIds,
+    mode: lastMode,
+  };
 }
 
 export const MAX_COURSE_PURCHASES_PAGE_SIZE = 2;
@@ -1718,7 +1792,7 @@ export async function deleteCourse(courseId: string): Promise<void> {
     await batch.commit();
   }
 
-  if (courseId === BUILTIN_LICH_SU_COURSE_ID) {
+  if (isBuiltinCourseId(courseId)) {
     const now = new Date().toISOString();
     try {
       await setDoc(

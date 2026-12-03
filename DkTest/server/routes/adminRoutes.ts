@@ -32,7 +32,10 @@ import {
   MAX_COURSE_PURCHASES_PAGE_SIZE,
   probeVideoDuration,
 } from "../services/courseService.js";
-import { syncBuiltinCourseToFirestore } from "../services/courseSeedService.js";
+import {
+  BUILTIN_COURSE_SEED_IDS,
+  syncBuiltinCourseToFirestore,
+} from "../services/courseSeedService.js";
 import { LICH_SU_HUONG_SEN_COURSE_ID } from "../data/lichSuHuongSenCourseSeed.js";
 import {
   getVouchersList,
@@ -2273,14 +2276,48 @@ adminRouter.post("/courses/probe-video", async (req: AuthenticatedRequest, res: 
 });
 
 // POST /api/admin/courses/sync-builtin
-// Pushes built-in courses (e.g. Lịch sử 12 Cô Nguyễn Hương Sen) into Firestore for full Admin editing.
+// Pushes built-in courses (Lịch sử 12 Cô Nguyễn Hương Sen, Toán 12 Thầy Đỗ Văn Đức, or "all") into Firestore for full Admin editing.
 adminRouter.post("/courses/sync-builtin", async (req: AuthenticatedRequest, res: Response) => {
   try {
-    const requestedId =
-      typeof req.body?.courseId === "string" && req.body.courseId.trim()
-        ? req.body.courseId.trim()
-        : LICH_SU_HUONG_SEN_COURSE_ID;
+    const rawId = typeof req.body?.courseId === "string" ? req.body.courseId.trim() : "";
     const force = Boolean(req.body?.force);
+
+    if (rawId === "all") {
+      const results = [];
+      for (const cid of BUILTIN_COURSE_SEED_IDS) {
+        const itemRes = await syncBuiltinCourseToFirestore(cid, {
+          force,
+          actorUid: req.user?.uid || "admin",
+          actorName: req.user?.displayName || req.user?.email || "Admin",
+        });
+        if (itemRes.synced) {
+          invalidateCourseServerCache(itemRes.courseId);
+          await recordAuditLog(
+            req.user,
+            "sync_builtin_course",
+            itemRes.courseId,
+            "course",
+            {
+              courseId: itemRes.courseId,
+              lessonCount: itemRes.lessonCount,
+              mode: itemRes.mode,
+              force,
+              seedVersion: itemRes.seedVersion,
+            },
+            req
+          );
+        }
+        results.push(itemRes);
+      }
+      return res.json({
+        success: true,
+        courseId: "all",
+        synced: results.some((r) => r.synced),
+        results,
+      });
+    }
+
+    const requestedId = rawId || LICH_SU_HUONG_SEN_COURSE_ID;
 
     const result = await syncBuiltinCourseToFirestore(requestedId, {
       force,

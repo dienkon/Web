@@ -2098,7 +2098,8 @@ export default function AdminAIAssistant() {
           // 25. COURSE & VIDEO LESSON AUTONOMOUS ACTIONS
           case "LIST_COURSES":
           case "GET_COURSE_DETAILS":
-          case "CREATE_COURSE": {
+          case "CREATE_COURSE":
+          case "SYNC_BUILTIN_COURSES": {
             const p = act.params || act.payload || {};
             result = await executeStandaloneCourseAction(act.type, p);
             if (result.success) {
@@ -2114,12 +2115,17 @@ export default function AdminAIAssistant() {
           case "UPDATE_COURSE":
           case "ADD_COURSE_LESSONS":
           case "ADD_COURSE_LESSON":
+          case "ADD_COURSE_DOCUMENT_LESSON":
           case "CREATE_COURSE_VIDEO":
           case "UPDATE_COURSE_LESSON":
           case "UPDATE_COURSE_VIDEO":
           case "DELETE_COURSE_LESSON":
           case "DELETE_COURSE_VIDEO":
           case "MANAGE_COURSE_CHAPTER":
+          case "REORDER_COURSE_CHAPTERS":
+          case "REORDER_COURSE_LESSONS":
+          case "MOVE_COURSE_LESSONS":
+          case "BULK_UPDATE_COURSE_LESSONS":
           case "PROBE_COURSE_DURATIONS": {
             const p = act.params || act.payload || {};
             const targetCourseId = p.courseId || workflowContext?.lastCourseId;

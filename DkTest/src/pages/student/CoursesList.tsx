@@ -17,7 +17,7 @@ import {
   Video,
 } from "lucide-react";
 import {
-  BUILTIN_LICH_SU_COURSE_ID,
+  BUILTIN_COURSE_IDS,
   buildCourseShareUrl,
   ensureBuiltinCoursesSyncedAsAdmin,
   formatDurationClock,
@@ -25,6 +25,11 @@ import {
   getPublishedCourses,
   resolveCourseAccessMode,
 } from "../../services/courseService";
+import {
+  computeCourseStudyAnalytics,
+  COURSE_ANALYTICS_UPDATED_EVENT,
+} from "../../services/courseAnalyticsService";
+import { CourseStudyTrackerAndStats } from "../../components/course/CourseStudyAnalyticsPanel";
 import { safeCopyText, safeShare } from "../../utils/mobileCompat";
 import { useToast } from "../../components/ui/ToastNotification";
 import { useAuth } from "../../context/AuthContext";
@@ -44,11 +49,27 @@ export default function CoursesList() {
   const [priceFilter, setPriceFilter] = useState<"all" | "free" | "per_video" | "paid">("all");
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [showGuideModal, setShowGuideModal] = useState(false);
+  const [analyticsTick, setAnalyticsTick] = useState(0);
   const autoBuiltinSyncRef = useRef(false);
   const isAdminUser = userProfile?.role === "admin" || userProfile?.role === "super_admin";
 
   const guideUid = user?.uid || userProfile?.uid || auth.currentUser?.uid || getResolvedStudentUid();
   const guideStorageKey = useMemo(() => getCourseGuideStorageKey(guideUid, "courses_tab"), [guideUid]);
+
+  useEffect(() => {
+    const onAnalyticsChanged = () => setAnalyticsTick((t) => t + 1);
+    window.addEventListener(COURSE_ANALYTICS_UPDATED_EVENT, onAnalyticsChanged);
+    window.addEventListener("focus", onAnalyticsChanged);
+    return () => {
+      window.removeEventListener(COURSE_ANALYTICS_UPDATED_EVENT, onAnalyticsChanged);
+      window.removeEventListener("focus", onAnalyticsChanged);
+    };
+  }, []);
+
+  const studyAnalytics = useMemo(
+    () => computeCourseStudyAnalytics(guideUid, courses),
+    [guideUid, courses, analyticsTick]
+  );
 
   useEffect(() => {
     try {
@@ -107,21 +128,24 @@ export default function CoursesList() {
     void load();
   }, []);
 
-  // Auto-push built-in History course to Firebase when an Admin loads the Courses tab
+  // Auto-push all built-in courses (Sử Cô Hương Sen & Toán Thầy Đỗ Văn Đức) to Firebase when an Admin loads the Courses tab
   useEffect(() => {
     if (loading || !isAdminUser || autoBuiltinSyncRef.current) return;
-    const builtinCourse = courses.find((c) => c.id === BUILTIN_LICH_SU_COURSE_ID);
-    if (builtinCourse && builtinCourse.createdBy !== "builtin_seed") return;
+    const allPersistedInFirestore = BUILTIN_COURSE_IDS.every((id) => {
+      const hit = courses.find((c) => c.id === id);
+      return Boolean(hit && hit.createdBy !== "builtin_seed");
+    });
+    if (allPersistedInFirestore) return;
 
     autoBuiltinSyncRef.current = true;
     void ensureBuiltinCoursesSyncedAsAdmin({
-      courseId: BUILTIN_LICH_SU_COURSE_ID,
+      courseId: "all",
       force: false,
     })
       .then((res) => {
         if (res.synced) {
           showSuccessToast(
-            `Đã tự động đẩy khóa Sử Cô Nguyễn Hương Sen (${res.lessonCount || 134} bài, 49đ/video) lên Firebase!`
+            `Đã tự động đẩy ${res.syncedCourseIds?.length || 1} khóa học tích hợp (${res.lessonCount || 0} bài, 49đ/video) lên Firebase!`
           );
           void load(true);
         }
@@ -196,6 +220,11 @@ export default function CoursesList() {
           </div>
         </div>
       </div>
+
+      {/* Continue Learning Tracker & Detailed Study Analytics */}
+      {!loading && courses.length > 0 && (
+        <CourseStudyTrackerAndStats uid={guideUid} analytics={studyAnalytics} />
+      )}
 
       {/* Filters */}
       <div className="bg-white dark:bg-slate-900 p-3 sm:p-4 rounded-2xl border border-slate-200 dark:border-slate-800 flex flex-col md:flex-row gap-2.5 sm:gap-3 items-stretch md:items-center shadow-sm">

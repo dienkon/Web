@@ -1,5 +1,6 @@
 import {
   buildCourseOutlineAndStats,
+  ensureBuiltinCoursesSyncedAsAdmin,
   formatDurationClock,
   getAdminCoursesList,
   getCourse,
@@ -100,6 +101,58 @@ function normalizeMaterialsInput(raw: any): CourseLessonMaterial[] {
     }));
 }
 
+export function normalizeViSearchText(input: string): string {
+  return String(input || "")
+    .replace(/[đĐ]/g, "d")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, " ")
+    .trim();
+}
+
+export function scoreFuzzyViMatch(candidate: string, query: string): number {
+  const normCand = normalizeViSearchText(candidate);
+  const normQuery = normalizeViSearchText(query);
+  if (!normCand || !normQuery) return 0;
+  if (normCand === normQuery) return 100;
+  if (normCand.includes(normQuery)) return 85;
+  if (normQuery.includes(normCand) && normCand.length >= 4) return 78;
+  const qTokens = normQuery.split(" ").filter((t) => t.length >= 2);
+  if (qTokens.length === 0) return 0;
+  const cTokens = new Set(normCand.split(" "));
+  let hit = 0;
+  for (const t of qTokens) {
+    if (cTokens.has(t) || normCand.includes(t)) hit += 1;
+  }
+  const ratio = hit / qTokens.length;
+  return ratio >= 0.6 ? Math.round(50 + ratio * 30) : 0;
+}
+
+function findBestFuzzyChapter(
+  chapters: CourseChapter[],
+  query: string,
+  groupTitle?: string | null
+): CourseChapter | null {
+  let best: CourseChapter | null = null;
+  let bestScore = 0;
+  const normGroup = groupTitle ? normalizeViSearchText(groupTitle) : "";
+  for (const c of chapters) {
+    let score = scoreFuzzyViMatch(c.title, query);
+    if (score === 0 && c.groupTitle) {
+      score = Math.round(scoreFuzzyViMatch(`${c.groupTitle} ${c.title}`, query) * 0.9);
+    }
+    if (score > 0 && normGroup && c.groupTitle) {
+      if (normalizeViSearchText(c.groupTitle).includes(normGroup)) score += 10;
+    }
+    if (score > bestScore) {
+      bestScore = score;
+      best = c;
+    }
+  }
+  return bestScore >= 60 ? best : null;
+}
+
 function resolveOrCreateChapter(
   chapters: CourseChapter[],
   chapterId?: string | null,
@@ -115,12 +168,9 @@ function resolveOrCreateChapter(
   if (!cleanTitle) {
     return { chapters: nextChapters, resolvedChapterId: chapterId ?? null };
   }
-  const lower = cleanTitle.toLowerCase();
-  const byTitle =
-    nextChapters.find((c) => c.title.trim().toLowerCase() === lower) ||
-    nextChapters.find((c) => c.title.trim().toLowerCase().includes(lower));
-  if (byTitle) {
-    return { chapters: nextChapters, resolvedChapterId: byTitle.id };
+  const byFuzzy = findBestFuzzyChapter(nextChapters, cleanTitle, groupTitle);
+  if (byFuzzy) {
+    return { chapters: nextChapters, resolvedChapterId: byFuzzy.id };
   }
   const created: CourseChapter = {
     id: generateCourseItemId("ch"),
@@ -159,11 +209,19 @@ function resolveTargetLesson(
 
   const rawTitle = String(params.lessonTitle || params.targetTitle || params.query || "").trim();
   if (rawTitle) {
-    const lower = rawTitle.toLowerCase();
-    const exact = ordered.find((l) => l.title.trim().toLowerCase() === lower);
-    if (exact) return exact;
-    const partial = ordered.find((l) => l.title.trim().toLowerCase().includes(lower));
-    if (partial) return partial;
+    let best: CourseLesson | null = null;
+    let bestScore = 0;
+    for (const l of ordered) {
+      const score = Math.max(
+        scoreFuzzyViMatch(l.title, rawTitle),
+        l.topicTitle ? Math.round(scoreFuzzyViMatch(`${l.topicTitle} ${l.title}`, rawTitle) * 0.92) : 0
+      );
+      if (score > bestScore) {
+        bestScore = score;
+        best = l;
+      }
+    }
+    if (best && bestScore >= 60) return best;
   }
 
   if (selectedLessonId) {
@@ -235,7 +293,8 @@ export async function applyCourseOperationToState(
   if (
     actionType === "ADD_COURSE_LESSONS" ||
     actionType === "ADD_COURSE_LESSON" ||
-    actionType === "CREATE_COURSE_VIDEO"
+    actionType === "CREATE_COURSE_VIDEO" ||
+    actionType === "ADD_COURSE_DOCUMENT_LESSON"
   ) {
     const rawItems: any[] = Array.isArray(params.lessons) && params.lessons.length > 0
       ? params.lessons
@@ -253,18 +312,26 @@ export async function applyCourseOperationToState(
       );
       next.chapters = chapRes.chapters;
 
-      const rawUrl = String(item.videoUrl || item.url || "").trim();
-      const detectedType: CourseVideoType = item.videoType
+      const isDocOnly =
+        actionType === "ADD_COURSE_DOCUMENT_LESSON" ||
+        item.contentMode === "document_only" ||
+        params.contentMode === "document_only" ||
+        Boolean(item.documentOnly ?? params.documentOnly);
+
+      const rawUrl = isDocOnly ? "" : String(item.videoUrl || item.url || "").trim();
+      const detectedType: CourseVideoType = isDocOnly
+        ? "iframe"
+        : item.videoType
         ? (item.videoType as CourseVideoType)
         : inferCourseVideoType(rawUrl, "youtube");
 
-      let durationSeconds = Math.max(0, Math.floor(Number(item.durationSeconds) || 0));
-      let durationMinutes = Math.max(0, Math.floor(Number(item.durationMinutes) || 0));
-      if (durationSeconds === 0 && durationMinutes > 0) {
+      let durationSeconds = isDocOnly ? 0 : Math.max(0, Math.floor(Number(item.durationSeconds) || 0));
+      let durationMinutes = isDocOnly ? 0 : Math.max(0, Math.floor(Number(item.durationMinutes) || 0));
+      if (!isDocOnly && durationSeconds === 0 && durationMinutes > 0) {
         durationSeconds = durationMinutes * 60;
       }
 
-      const shouldAutoProbe = params.autoProbeDuration !== false && item.autoProbeDuration !== false;
+      const shouldAutoProbe = !isDocOnly && params.autoProbeDuration !== false && item.autoProbeDuration !== false;
       if (rawUrl && durationSeconds === 0 && shouldAutoProbe) {
         const probed = await probeDurationBestEffort(rawUrl, detectedType);
         if (probed && probed.durationSeconds > 0) {
@@ -274,6 +341,8 @@ export async function applyCourseOperationToState(
         }
       }
 
+      const normalizedMaterials = normalizeMaterialsInput(item.materials ?? params.materials);
+      const effectiveDocOnly = isDocOnly || (!rawUrl && normalizedMaterials.length > 0);
       const lessonId = generateCourseItemId("les");
       const defaultOrder = next.lessons.length;
       const newLesson: CourseLesson = {
@@ -281,22 +350,36 @@ export async function applyCourseOperationToState(
         courseId: next.courseId || "",
         chapterId: chapRes.resolvedChapterId ?? (next.chapters[0]?.id || null),
         topicTitle: String(item.topicTitle ?? params.topicTitle ?? "").trim(),
-        title: String(item.title || `Bài ${defaultOrder + 1}: Video bài giảng mới`).trim(),
-        description: String(item.description || "").trim(),
+        title: String(
+          item.title ||
+            (effectiveDocOnly
+              ? `Tài liệu ${defaultOrder + 1}: Bộ tài liệu PDF`
+              : `Bài ${defaultOrder + 1}: Video bài giảng mới`)
+        ).trim(),
+        description: String(
+          item.description ||
+            (effectiveDocOnly ? `Tài liệu PDF đính kèm (${normalizedMaterials.length} tệp)` : "")
+        ).trim(),
         order: defaultOrder,
         durationMinutes,
         durationSeconds,
         videoType: detectedType,
         videoUrl: rawUrl,
-        accessType: (item.accessType || params.accessType || "inherit_first_n") as CourseLessonAccessType,
+        accessType: (
+          item.accessType ||
+          params.accessType ||
+          (effectiveDocOnly ? "free" : "inherit_first_n")
+        ) as CourseLessonAccessType,
         priceVnd:
           item.priceVnd !== undefined
             ? Math.max(0, Math.floor(Number(item.priceVnd) || 0))
+            : effectiveDocOnly
+            ? 0
             : Math.max(0, Math.floor(Number(next.defaultLessonPriceVnd) || 25000)),
         includedInCourseUnlock:
           item.includedInCourseUnlock !== undefined ? Boolean(item.includedInCourseUnlock) : true,
         ...(item.linkedExamId ? { linkedExamId: String(item.linkedExamId).trim() } : {}),
-        materials: normalizeMaterialsInput(item.materials),
+        materials: normalizedMaterials,
       };
 
       const insertAt =
@@ -310,12 +393,17 @@ export async function applyCourseOperationToState(
     }
 
     const first = createdLessons[0];
+    const allDocOnly = createdLessons.every((l) => !l.videoUrl);
     return {
       nextState: next,
       message:
         createdLessons.length === 1
-          ? `Đã thêm video "${first.title}"${first.durationSeconds ? ` (${formatDurationClock(first.durationSeconds, first.durationMinutes)})` : ""}`
-          : `Đã thêm ${createdLessons.length} video mới vào khóa học${probedCount > 0 ? ` (tự đo thời lượng ${probedCount} video)` : ""}`,
+          ? allDocOnly
+            ? `Đã thêm mục Tài liệu "${first.title}" (${first.materials?.length || 0} tệp, không cần video)`
+            : `Đã thêm video "${first.title}"${first.durationSeconds ? ` (${formatDurationClock(first.durationSeconds, first.durationMinutes)})` : ""}`
+          : allDocOnly
+          ? `Đã thêm ${createdLessons.length} mục Tài liệu mới vào khóa học`
+          : `Đã thêm ${createdLessons.length} bài học mới vào khóa học${probedCount > 0 ? ` (tự đo thời lượng ${probedCount} video)` : ""}`,
       data: {
         courseId: next.courseId,
         title: next.title,
@@ -479,12 +567,9 @@ export async function applyCourseOperationToState(
 
     const matchChap =
       (params.chapterId && next.chapters.find((c) => c.id === params.chapterId)) ||
-      (params.title &&
-        next.chapters.find((c) => c.title.trim().toLowerCase() === String(params.title).trim().toLowerCase())) ||
+      (params.title && findBestFuzzyChapter(next.chapters, String(params.title), params.groupTitle)) ||
       (params.chapterTitle &&
-        next.chapters.find(
-          (c) => c.title.trim().toLowerCase() === String(params.chapterTitle).trim().toLowerCase()
-        ));
+        findBestFuzzyChapter(next.chapters, String(params.chapterTitle), params.groupTitle));
 
     if (!matchChap) throw new Error("Không tìm thấy chương cần chỉnh sửa.");
 
@@ -579,6 +664,251 @@ export async function applyCourseOperationToState(
     };
   }
 
+  if (actionType === "REORDER_COURSE_CHAPTERS") {
+    if (Array.isArray(params.chapterIds) && params.chapterIds.length > 0) {
+      const rank = new Map<string, number>();
+      params.chapterIds.forEach((id: any, idx: number) => rank.set(String(id), idx));
+      next.chapters.sort((a, b) => {
+        const ra = rank.has(a.id) ? rank.get(a.id)! : 99999 + (a.order ?? 0);
+        const rb = rank.has(b.id) ? rank.get(b.id)! : 99999 + (b.order ?? 0);
+        return ra - rb;
+      });
+      next.chapters = next.chapters.map((c, idx) => ({ ...c, order: idx }));
+      return {
+        nextState: next,
+        message: `Đã sắp xếp lại thứ tự ${next.chapters.length} chương`,
+        data: { courseId: next.courseId, chapterCount: next.chapters.length },
+      };
+    }
+
+    const moving =
+      (params.chapterId && next.chapters.find((c) => c.id === params.chapterId)) ||
+      (params.chapterTitle && findBestFuzzyChapter(next.chapters, String(params.chapterTitle))) ||
+      null;
+    if (!moving) {
+      throw new Error("Không tìm thấy chương cần di chuyển vị trí.");
+    }
+    const oldIdx = next.chapters.findIndex((c) => c.id === moving.id);
+    const [removed] = next.chapters.splice(oldIdx, 1);
+    if (params.targetGroupTitle !== undefined) {
+      removed.groupTitle = String(params.targetGroupTitle).trim() || undefined;
+    }
+
+    let insertIdx = next.chapters.length;
+    if (params.targetOrder !== undefined && Number.isFinite(Number(params.targetOrder))) {
+      insertIdx = Math.max(0, Math.min(next.chapters.length, Math.floor(Number(params.targetOrder))));
+    } else if (params.beforeChapterTitle) {
+      const refChap = findBestFuzzyChapter(next.chapters, String(params.beforeChapterTitle));
+      if (refChap) insertIdx = next.chapters.findIndex((c) => c.id === refChap.id);
+    } else if (params.afterChapterTitle) {
+      const refChap = findBestFuzzyChapter(next.chapters, String(params.afterChapterTitle));
+      if (refChap) insertIdx = next.chapters.findIndex((c) => c.id === refChap.id) + 1;
+    }
+    next.chapters.splice(insertIdx, 0, removed);
+    next.chapters = next.chapters.map((c, idx) => ({ ...c, order: idx }));
+    return {
+      nextState: next,
+      message: `Đã di chuyển chương "${removed.title}" sang vị trí #${insertIdx + 1}`,
+      data: { courseId: next.courseId, chapterId: removed.id, newOrder: insertIdx },
+    };
+  }
+
+  if (actionType === "MOVE_COURSE_LESSONS" || actionType === "REORDER_COURSE_LESSONS") {
+    // Full explicit order array
+    if (
+      actionType === "REORDER_COURSE_LESSONS" &&
+      Array.isArray(params.lessonIds) &&
+      params.lessonIds.length > 0 &&
+      !params.targetChapterId &&
+      !params.targetChapterTitle &&
+      params.targetTopicTitle === undefined
+    ) {
+      const rank = new Map<string, number>();
+      params.lessonIds.forEach((id: any, idx: number) => rank.set(String(id), idx));
+      next.lessons.sort((a, b) => {
+        const ra = rank.has(a.id) ? rank.get(a.id)! : 99999 + (a.order ?? 0);
+        const rb = rank.has(b.id) ? rank.get(b.id)! : 99999 + (b.order ?? 0);
+        return ra - rb;
+      });
+      next.lessons = next.lessons.map((l, idx) => ({ ...l, order: idx }));
+      return {
+        nextState: next,
+        message: `Đã sắp xếp lại thứ tự ${params.lessonIds.length} bài học`,
+        data: { courseId: next.courseId, reorderedCount: params.lessonIds.length },
+      };
+    }
+
+    // Resolve matched lessons to move
+    const matchedIds = new Set<string>();
+    if (Array.isArray(params.lessonIds)) {
+      params.lessonIds.forEach((id: any) => matchedIds.add(String(id)));
+    }
+    if (Array.isArray(params.lessonNumbers)) {
+      params.lessonNumbers.forEach((n: any) => {
+        const idx = Math.floor(Number(n)) - 1;
+        if (next.lessons[idx]) matchedIds.add(next.lessons[idx].id);
+      });
+    }
+    if (params.fromChapterTitle || params.fromChapterId) {
+      const srcChap =
+        (params.fromChapterId && next.chapters.find((c) => c.id === params.fromChapterId)) ||
+        (params.fromChapterTitle && findBestFuzzyChapter(next.chapters, String(params.fromChapterTitle)));
+      if (srcChap) {
+        next.lessons.filter((l) => l.chapterId === srcChap.id).forEach((l) => matchedIds.add(l.id));
+      }
+    }
+    if (params.fromTopicTitle) {
+      const topicQ = String(params.fromTopicTitle).trim();
+      next.lessons
+        .filter((l) => l.topicTitle && scoreFuzzyViMatch(l.topicTitle, topicQ) >= 65)
+        .forEach((l) => matchedIds.add(l.id));
+    }
+    if (matchedIds.size === 0) {
+      const single = resolveTargetLesson(next.lessons, params, next.selectedLessonId);
+      if (single) matchedIds.add(single.id);
+    }
+    if (matchedIds.size === 0) {
+      throw new Error("Không tìm thấy bài học nào khớp để di chuyển.");
+    }
+
+    let resolvedTargetChapterId: string | null | undefined = undefined;
+    if (params.targetChapterId !== undefined || params.targetChapterTitle !== undefined) {
+      const chapRes = resolveOrCreateChapter(
+        next.chapters,
+        params.targetChapterId,
+        params.targetChapterTitle,
+        params.targetGroupTitle ?? params.groupTitle
+      );
+      next.chapters = chapRes.chapters;
+      resolvedTargetChapterId = chapRes.resolvedChapterId;
+    }
+
+    const movingItems = next.lessons
+      .filter((l) => matchedIds.has(l.id))
+      .map((l) => ({
+        ...l,
+        ...(resolvedTargetChapterId !== undefined ? { chapterId: resolvedTargetChapterId } : {}),
+        ...(params.targetTopicTitle !== undefined
+          ? { topicTitle: String(params.targetTopicTitle).trim() }
+          : {}),
+      }));
+    const remaining = next.lessons.filter((l) => !matchedIds.has(l.id));
+
+    let insertAt = remaining.length;
+    if (params.targetOrder !== undefined && Number.isFinite(Number(params.targetOrder))) {
+      insertAt = Math.max(0, Math.min(remaining.length, Math.floor(Number(params.targetOrder))));
+    } else if (params.beforeLessonNumber !== undefined) {
+      insertAt = Math.max(0, Math.min(remaining.length, Math.floor(Number(params.beforeLessonNumber)) - 1));
+    } else if (params.afterLessonNumber !== undefined) {
+      insertAt = Math.max(0, Math.min(remaining.length, Math.floor(Number(params.afterLessonNumber))));
+    }
+
+    remaining.splice(insertAt, 0, ...movingItems);
+    next.lessons = remaining.map((l, idx) => ({ ...l, order: idx }));
+    next.selectedLessonId = movingItems[0]?.id || next.selectedLessonId;
+
+    return {
+      nextState: next,
+      message: `Đã di chuyển ${movingItems.length} bài học thành công`,
+      data: {
+        courseId: next.courseId,
+        movedCount: movingItems.length,
+        targetChapterId: resolvedTargetChapterId,
+      },
+    };
+  }
+
+  if (actionType === "BULK_UPDATE_COURSE_LESSONS") {
+    const filter = params.filter && typeof params.filter === "object" ? params.filter : params;
+    const updates = params.updates && typeof params.updates === "object" ? params.updates : params;
+
+    let filterChapterId: string | null = null;
+    if (filter.chapterId) {
+      filterChapterId = String(filter.chapterId);
+    } else if (filter.chapterTitle) {
+      const ch = findBestFuzzyChapter(next.chapters, String(filter.chapterTitle), filter.groupTitle);
+      if (ch) filterChapterId = ch.id;
+    }
+
+    const filterGroupChapterIds = filter.groupTitle
+      ? new Set(
+          next.chapters
+            .filter(
+              (c) =>
+                c.groupTitle &&
+                scoreFuzzyViMatch(c.groupTitle, String(filter.groupTitle)) >= 65
+            )
+            .map((c) => c.id)
+        )
+      : null;
+
+    const filterLessonNums = Array.isArray(filter.lessonNumbers)
+      ? new Set(filter.lessonNumbers.map((n: any) => Math.floor(Number(n)) - 1))
+      : null;
+    const filterLessonIds = Array.isArray(filter.lessonIds)
+      ? new Set(filter.lessonIds.map(String))
+      : null;
+
+    let targetChapterIdForUpdate: string | null | undefined = undefined;
+    if (updates.targetChapterId !== undefined || updates.targetChapterTitle !== undefined) {
+      const chapRes = resolveOrCreateChapter(
+        next.chapters,
+        updates.targetChapterId,
+        updates.targetChapterTitle,
+        updates.targetGroupTitle
+      );
+      next.chapters = chapRes.chapters;
+      targetChapterIdForUpdate = chapRes.resolvedChapterId;
+    }
+
+    let updatedCount = 0;
+    next.lessons = next.lessons.map((l, idx) => {
+      if (filterLessonIds && !filterLessonIds.has(l.id)) return l;
+      if (filterLessonNums && !filterLessonNums.has(idx)) return l;
+      if (filterChapterId && l.chapterId !== filterChapterId) return l;
+      if (filterGroupChapterIds && (!l.chapterId || !filterGroupChapterIds.has(l.chapterId))) {
+        return l;
+      }
+      if (filter.topicTitle && (!l.topicTitle || scoreFuzzyViMatch(l.topicTitle, String(filter.topicTitle)) < 65)) {
+        return l;
+      }
+      if (filter.query && scoreFuzzyViMatch(l.title, String(filter.query)) < 60) {
+        return l;
+      }
+      const isDocOnly = !l.videoUrl?.trim();
+      if (filter.onlyVideo && isDocOnly) return l;
+      if (filter.onlyDocumentOnly && !isDocOnly) return l;
+
+      updatedCount += 1;
+      const convertDocOnly = Boolean(updates.convertToDocumentOnly);
+      return {
+        ...l,
+        ...(targetChapterIdForUpdate !== undefined ? { chapterId: targetChapterIdForUpdate } : {}),
+        ...(updates.topicTitle !== undefined ? { topicTitle: String(updates.topicTitle).trim() } : {}),
+        ...(updates.accessType !== undefined ? { accessType: updates.accessType as CourseLessonAccessType } : {}),
+        ...(updates.priceVnd !== undefined
+          ? { priceVnd: Math.max(0, Math.floor(Number(updates.priceVnd) || 0)) }
+          : {}),
+        ...(updates.includedInCourseUnlock !== undefined
+          ? { includedInCourseUnlock: Boolean(updates.includedInCourseUnlock) }
+          : {}),
+        ...(convertDocOnly
+          ? { videoUrl: "", durationMinutes: 0, durationSeconds: 0, accessType: "free" as CourseLessonAccessType, priceVnd: 0 }
+          : {}),
+      };
+    });
+
+    if (updatedCount === 0) {
+      throw new Error("Không có bài học nào khớp với điều kiện lọc để cập nhật hàng loạt.");
+    }
+
+    return {
+      nextState: next,
+      message: `Đã cập nhật hàng loạt ${updatedCount} bài học trong khóa "${next.title}"`,
+      data: { courseId: next.courseId, updatedCount },
+    };
+  }
+
   throw new Error(`Hành động khóa học chưa hỗ trợ: ${actionType}`);
 }
 
@@ -666,11 +996,23 @@ export async function resolveCourseIdByParams(params: Record<string, any>): Prom
   const queryTitle = String(params.courseTitle || params.courseCode || params.title || "").trim();
   if (queryTitle) {
     const lower = queryTitle.toLowerCase();
-    const hit =
-      courses.find((c) => c.code && c.code.toLowerCase() === lower) ||
-      courses.find((c) => c.title.trim().toLowerCase() === lower) ||
-      courses.find((c) => c.title.trim().toLowerCase().includes(lower));
-    if (hit) return hit.id;
+    const exactCode = courses.find((c) => c.code && c.code.toLowerCase() === lower);
+    if (exactCode) return exactCode.id;
+
+    let best: Course | null = null;
+    let bestScore = 0;
+    for (const c of courses) {
+      const score = Math.max(
+        scoreFuzzyViMatch(c.title, queryTitle),
+        c.code ? scoreFuzzyViMatch(c.code, queryTitle) : 0,
+        c.instructorName ? scoreFuzzyViMatch(`${c.subject || ""} ${c.instructorName} ${c.title}`, queryTitle) : 0
+      );
+      if (score > bestScore) {
+        bestScore = score;
+        best = c;
+      }
+    }
+    if (best && bestScore >= 60) return best.id;
   }
   throw new Error("Không tìm thấy khóa học tương ứng. Hãy cung cấp courseId hoặc tên khóa học chính xác.");
 }
@@ -830,6 +1172,24 @@ export async function executeStandaloneCourseAction(
           lessonCount: c.lessonCount,
         })),
       },
+    };
+  }
+
+  if (actionType === "SYNC_BUILTIN_COURSES") {
+    const targetId = String(params.courseId || "all").trim();
+    const force = Boolean(params.force);
+    const res = await ensureBuiltinCoursesSyncedAsAdmin({
+      courseId: targetId,
+      force,
+    });
+    return {
+      success: true,
+      message: res.synced
+        ? `Đã đồng bộ ${res.syncedCourseIds?.length || 1} khóa học tích hợp (${res.lessonCount || 0} bài) lên Firebase!`
+        : res.alreadyExists
+        ? "Các khóa học tích hợp đã tồn tại sẵn trên Firebase (bật force: true nếu muốn ghi đè lại)."
+        : "Đã kiểm tra trạng thái đồng bộ khóa học tích hợp.",
+      data: res,
     };
   }
 
