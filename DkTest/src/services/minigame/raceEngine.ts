@@ -209,11 +209,271 @@ export function evaluateRacerAtTime(
   };
 }
 
-function getRoundLabel(totalRacersInRound: number, heatCount: number, heatIndex: number): string {
+function getGroupLetter(index: number): string {
+  return String.fromCharCode(65 + (index % 26));
+}
+
+export function getRoundStageTitle(heatCount: number): string {
+  if (heatCount <= 1) return "Chung Kết";
+  if (heatCount === 2) return "Bán Kết";
+  if (heatCount === 4) return "Tứ Kết";
+  return "Vòng Bảng";
+}
+
+function getRoundLabel(_totalRacersInRound: number, heatCount: number, heatIndex: number): string {
   if (heatCount === 1) return "Chung Kết";
-  if (heatCount === 2) return `Bán Kết — Lượt ${heatIndex + 1}`;
-  if (heatCount === 4 && totalRacersInRound >= 16) return `Vòng Loại — Bảng ${heatIndex + 1}`;
-  return `Vòng Loại — Lượt ${heatIndex + 1}`;
+  if (heatCount === 2) return `Bán Kết — Nhánh ${heatIndex + 1}`;
+  if (heatCount === 4) return `Tứ Kết — Bảng ${getGroupLetter(heatIndex)}`;
+  return `Vòng Bảng — Bảng ${getGroupLetter(heatIndex)}`;
+}
+
+/**
+ * Standard FIFA/Olympic cross-seeding across tournament branches so #1 and #2 from the same
+ * group heat are placed into opposite next-round branches (no immediate rematches!).
+ */
+function crossSeedQualifiersAcrossHeats(
+  previousHeats: MinigameRaceHeat[],
+  nextHeatCount: number
+): string[][] {
+  const buckets: string[][] = Array.from({ length: nextHeatCount }, () => []);
+  if (nextHeatCount <= 1) {
+    // Final heat: interleave by finishing rank (#1s first, then #2s...) for balanced lanes
+    const maxAdv = Math.max(...previousHeats.map((h) => h.advanceCount), 1);
+    for (let rank = 0; rank < maxAdv; rank++) {
+      for (const h of previousHeats) {
+        const uid = h.finishOrder[rank];
+        if (uid && rank < h.advanceCount) {
+          buckets[0].push(uid);
+        }
+      }
+    }
+    return buckets;
+  }
+
+  // Group qualifiers by rank tier (tier 0 = all group winners, tier 1 = all runners-up, ...)
+  // Snake / cross-shift each tier across branches so groupmates split into different branches!
+  const maxAdv = Math.max(...previousHeats.map((h) => h.advanceCount), 1);
+  for (let rank = 0; rank < maxAdv; rank++) {
+    previousHeats.forEach((h, heatIdx) => {
+      const uid = h.finishOrder[rank];
+      if (!uid || rank >= h.advanceCount) return;
+      // Branch pairing: adjacent heats map to base branch, cross-shifted by rank parity
+      const baseBranch = Math.floor((heatIdx * nextHeatCount) / previousHeats.length);
+      const targetBranch =
+        rank % 2 === 0
+          ? baseBranch % nextHeatCount
+          : (baseBranch + 1) % nextHeatCount;
+      buckets[targetBranch].push(uid);
+    });
+  }
+
+  // Rebalance if any bucket accidentally got < 2 racers while another has extra
+  for (let i = 0; i < buckets.length; i++) {
+    while (buckets[i].length < 2) {
+      const donor = buckets.find((b) => b.length > 2);
+      if (!donor) break;
+      const moved = donor.pop();
+      if (moved) buckets[i].push(moved);
+    }
+  }
+  return buckets;
+}
+
+export interface RaceBracketNode {
+  id: string;
+  roundIndex: number;
+  heatIndex: number;
+  label: string;
+  shortLabel: string;
+  status: "completed" | "racing" | "pending" | "upcoming";
+  isFinal: boolean;
+  heat: MinigameRaceHeat | null;
+  laneUids: string[];
+  placeholderSlots: string[];
+  advanceCount: number;
+  qualifiedUids: string[];
+  sourceNodeIds: string[];
+}
+
+export interface RaceBracketRound {
+  roundIndex: number;
+  roundTitle: string;
+  nodes: RaceBracketNode[];
+}
+
+/**
+ * Builds the COMPLETE visual multi-round Tournament Bracket Tree (Vòng Bảng -> Tứ Kết -> Bán Kết -> Chung Kết),
+ * projecting upcoming placeholder rounds even before Round 0 finishes so everyone sees the exact path to the Trophy!
+ */
+export function buildRaceTournamentBracketTree(
+  heats: MinigameRaceHeat[],
+  racersPerHeat: number
+): RaceBracketRound[] {
+  if (!heats || heats.length === 0) return [];
+
+  const perHeat = Math.max(2, Math.min(8, Math.trunc(racersPerHeat) || 4));
+  const byRound = new Map<number, MinigameRaceHeat[]>();
+  for (const h of heats) {
+    const arr = byRound.get(h.roundIndex) || [];
+    arr.push(h);
+    byRound.set(h.roundIndex, arr);
+  }
+
+  const realizedRoundIndices = Array.from(byRound.keys()).sort((a, b) => a - b);
+  const rounds: RaceBracketRound[] = [];
+
+  for (const rIdx of realizedRoundIndices) {
+    const rHeats = (byRound.get(rIdx) || []).sort((a, b) => a.heatIndex - b.heatIndex);
+    const prevNodes = rIdx > 0 ? rounds[rounds.length - 1]?.nodes || [] : [];
+    const heatCount = rHeats.length;
+
+    const nodes: RaceBracketNode[] = rHeats.map((h, idx) => {
+      // Determine which previous round nodes feed into this heat
+      let sourceNodeIds: string[] = [];
+      if (prevNodes.length > 0) {
+        if (heatCount === 1) {
+          sourceNodeIds = prevNodes.map((n) => n.id);
+        } else {
+          sourceNodeIds = prevNodes
+            .filter((_, pIdx) => Math.floor((pIdx * heatCount) / prevNodes.length) === idx)
+            .map((n) => n.id);
+        }
+      }
+      const qualifiedUids =
+        h.status === "completed"
+          ? h.isFinal
+            ? h.finishOrder.slice(0, 3)
+            : h.finishOrder.slice(0, h.advanceCount)
+          : [];
+
+      const shortLabel = h.isFinal
+        ? "Chung Kết"
+        : heatCount === 2
+        ? `Bán Kết ${idx + 1}`
+        : `Bảng ${getGroupLetter(idx)}`;
+
+      return {
+        id: h.heatId,
+        roundIndex: rIdx,
+        heatIndex: idx,
+        label: h.roundName,
+        shortLabel,
+        status: h.status,
+        isFinal: h.isFinal,
+        heat: h,
+        laneUids: h.laneUids,
+        placeholderSlots: [],
+        advanceCount: h.advanceCount,
+        qualifiedUids,
+        sourceNodeIds,
+      };
+    });
+
+    rounds.push({
+      roundIndex: rIdx,
+      roundTitle: getRoundStageTitle(heatCount),
+      nodes,
+    });
+  }
+
+  // Project upcoming knockout rounds cleanly until we reach the 1-heat Championship Final!
+  let safety = 0;
+  while (safety < 6) {
+    safety++;
+    const lastRound = rounds[rounds.length - 1];
+    if (!lastRound || lastRound.nodes.length === 0) break;
+    if (lastRound.nodes.length === 1 && lastRound.nodes[0].isFinal) break;
+
+    const totalQualifiers = lastRound.nodes.reduce(
+      (sum, n) => sum + Math.max(1, n.advanceCount),
+      0
+    );
+    const nextRoundIndex = lastRound.roundIndex + 1;
+    const nextHeatCount =
+      totalQualifiers <= perHeat
+        ? 1
+        : Math.max(
+            1,
+            Math.min(Math.ceil(totalQualifiers / perHeat), Math.floor(totalQualifiers / 2))
+          );
+
+    const nextNodes: RaceBracketNode[] = [];
+    if (nextHeatCount === 1) {
+      const slots: string[] = [];
+      for (const src of lastRound.nodes) {
+        for (let r = 1; r <= src.advanceCount; r++) {
+          slots.push(`Hạng ${r} ${src.shortLabel}`);
+        }
+      }
+      nextNodes.push({
+        id: `proj_r${nextRoundIndex}_h0`,
+        roundIndex: nextRoundIndex,
+        heatIndex: 0,
+        label: "Chung Kết",
+        shortLabel: "Chung Kết",
+        status: "upcoming",
+        isFinal: true,
+        heat: null,
+        laneUids: [],
+        placeholderSlots: slots,
+        advanceCount: Math.min(3, slots.length),
+        qualifiedUids: [],
+        sourceNodeIds: lastRound.nodes.map((n) => n.id),
+      });
+    } else {
+      const baseSize = Math.floor(totalQualifiers / nextHeatCount);
+      const advancePerHeat = Math.max(
+        1,
+        Math.min(Math.floor(baseSize / 2), perHeat >= 8 && nextHeatCount === 2 ? 4 : 2)
+      );
+
+      // Build cross-seeded slot descriptions mirroring crossSeedQualifiersAcrossHeats
+      const slotBuckets: string[][] = Array.from({ length: nextHeatCount }, () => []);
+      const maxAdv = Math.max(...lastRound.nodes.map((n) => n.advanceCount), 1);
+      for (let rank = 0; rank < maxAdv; rank++) {
+        lastRound.nodes.forEach((src, srcIdx) => {
+          if (rank >= src.advanceCount) return;
+          const baseBranch = Math.floor((srcIdx * nextHeatCount) / lastRound.nodes.length);
+          const targetBranch =
+            rank % 2 === 0
+              ? baseBranch % nextHeatCount
+              : (baseBranch + 1) % nextHeatCount;
+          slotBuckets[targetBranch].push(`Hạng ${rank + 1} ${src.shortLabel}`);
+        });
+      }
+
+      for (let h = 0; h < nextHeatCount; h++) {
+        const sources = lastRound.nodes
+          .filter((_, pIdx) => Math.floor((pIdx * nextHeatCount) / lastRound.nodes.length) === h)
+          .map((n) => n.id);
+        const shortLabel =
+          nextHeatCount === 2 ? `Bán Kết ${h + 1}` : `Bảng ${getGroupLetter(h)}`;
+        nextNodes.push({
+          id: `proj_r${nextRoundIndex}_h${h}`,
+          roundIndex: nextRoundIndex,
+          heatIndex: h,
+          label: getRoundLabel(totalQualifiers, nextHeatCount, h),
+          shortLabel,
+          status: "upcoming",
+          isFinal: false,
+          heat: null,
+          laneUids: [],
+          placeholderSlots: slotBuckets[h],
+          advanceCount: Math.min(advancePerHeat, Math.max(1, slotBuckets[h].length - 1)),
+          qualifiedUids: [],
+          sourceNodeIds: sources,
+        });
+      }
+    }
+
+    rounds.push({
+      roundIndex: nextRoundIndex,
+      roundTitle: getRoundStageTitle(nextHeatCount),
+      nodes: nextNodes,
+    });
+  }
+
+  return rounds;
 }
 
 /**
@@ -373,7 +633,7 @@ export function advanceRaceTournamentIfReady(
     return { heats, tournamentFinished: true, podiumUids, rankedUids };
   }
 
-  // Collect qualified racers from all heats in this round
+  // Collect qualified racers from all heats in this round using standard cross-seeding
   const qualifiers: string[] = [];
   for (const h of currentRoundHeats) {
     qualifiers.push(...h.finishOrder.slice(0, h.advanceCount));
@@ -388,7 +648,10 @@ export function advanceRaceTournamentIfReady(
       ? 1
       : Math.max(1, Math.min(Math.ceil(qualifiers.length / perHeat), Math.floor(qualifiers.length / 2)));
 
+  const seededBuckets = crossSeedQualifiersAcrossHeats(currentRoundHeats, heatCount);
+
   if (heatCount === 1) {
+    const finalLanes = seededBuckets[0] && seededBuckets[0].length > 0 ? seededBuckets[0] : qualifiers;
     nextHeats.push({
       heatId: `r${nextRound}_h0`,
       roundIndex: nextRound,
@@ -396,8 +659,8 @@ export function advanceRaceTournamentIfReady(
       heatIndex: 0,
       isFinal: true,
       status: "pending",
-      laneUids: qualifiers,
-      advanceCount: qualifiers.length,
+      laneUids: finalLanes,
+      advanceCount: finalLanes.length,
       seed: seed + nextRound * 997,
       startAtMs: null,
       durationMs,
@@ -407,7 +670,6 @@ export function advanceRaceTournamentIfReady(
     });
   } else {
     const baseSize = Math.floor(qualifiers.length / heatCount);
-    const remainder = qualifiers.length % heatCount;
     const advancePerHeat = Math.max(
       1,
       Math.min(
@@ -416,11 +678,8 @@ export function advanceRaceTournamentIfReady(
       )
     );
 
-    let cursor = 0;
     for (let h = 0; h < heatCount; h++) {
-      const size = baseSize + (h < remainder ? 1 : 0);
-      const laneUids = qualifiers.slice(cursor, cursor + size);
-      cursor += size;
+      const laneUids = seededBuckets[h] || [];
       nextHeats.push({
         heatId: `r${nextRound}_h${h}`,
         roundIndex: nextRound,

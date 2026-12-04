@@ -35,27 +35,21 @@ export async function createAnnouncement(
   await setDoc(ref, newDoc);
   FirestoreCache.invalidate(/^announcements:/);
 
-  // Also push to real device notifications feed when announcement is active
+  // Also push to real device notifications feed (RTDB, 0 Firestore writes/reads) when announcement is active
   if (newDoc.isActive) {
     try {
-      const now = new Date();
-      const invTs = String(Math.max(0, 9_999_999_999_999 - now.getTime())).padStart(13, "0");
-      const notifId = `00_${invTs}_${ref.id.slice(0, 6)}`;
-      const notifRef = doc(db, "notifications", notifId);
-      await setDoc(notifRef, {
-        id: notifId,
+      const { createSystemNotification } = await import("./notificationService");
+      await createSystemNotification({
         recipientUid:
           newDoc.targetType === "specific_users" && newDoc.targetUids?.length === 1
             ? newDoc.targetUids[0]
             : "all",
-        type: "feature_release",
+        type: "system",
         title: `📢 ${newDoc.title || "Thông báo mới từ DkTEST"}`,
-        message: (newDoc.content || "").slice(0, 260),
-        route: "/",
+        content: (newDoc.content || "").slice(0, 260),
+        link: "/",
         read: false,
-        createdAt: now.toISOString(),
-        createdAtMs: now.getTime(),
-        actorName: "DkTEST",
+        createdAt: new Date().toISOString(),
       });
     } catch {
       // Non-blocking

@@ -247,21 +247,44 @@ function normalizeRecord(raw: any, docId?: string): KavLicenseKeyRecord {
   };
 }
 
-export async function getMyKavKeys(uid: string): Promise<KavLicenseKeyRecord[]> {
+const STUDENT_KAV_KEYS_CACHE_TTL_MS = 3 * 60 * 1000;
+const ADMIN_KAV_KEYS_CACHE_TTL_MS = 2 * 60 * 1000;
+const studentKavKeysCache = new Map<string, { items: KavLicenseKeyRecord[]; ts: number }>();
+let adminKavKeysCache: { summary: KavKeyAdminSummary; limit: number; ts: number } | null = null;
+
+export function invalidateKavKeysCache(uid?: string): void {
+  adminKavKeysCache = null;
+  if (uid) {
+    studentKavKeysCache.delete(uid);
+  } else {
+    studentKavKeysCache.clear();
+  }
+}
+
+export async function getMyKavKeys(uid: string, force = false): Promise<KavLicenseKeyRecord[]> {
   if (!uid) return [];
+  const cached = studentKavKeysCache.get(uid);
+  if (!force && cached && Date.now() - cached.ts < STUDENT_KAV_KEYS_CACHE_TTL_MS) {
+    return cached.items;
+  }
+  let items: KavLicenseKeyRecord[] = [];
   if (adminDb) {
     const snap = await adminDb
       .collection(KAV_KEYS_COLLECTION)
       .where("ownerUid", "==", uid)
+      .limit(30)
       .get();
-    return snap.docs
+    items = snap.docs
       .map((d) => normalizeRecord(d.data(), d.id))
       .sort((a, b) => (b.createdAt || "").localeCompare(a.createdAt || ""));
+  } else {
+    const docs = await queryFirestoreRestDocs(KAV_KEYS_COLLECTION, "ownerUid", uid, 30);
+    items = docs
+      .map((d: any) => normalizeRecord(d, d.id))
+      .sort((a, b) => (b.createdAt || "").localeCompare(a.createdAt || ""));
   }
-  const docs = await queryFirestoreRestDocs(KAV_KEYS_COLLECTION, "ownerUid", uid, 100);
-  return docs
-    .map((d: any) => normalizeRecord(d, d.id))
-    .sort((a, b) => (b.createdAt || "").localeCompare(a.createdAt || ""));
+  studentKavKeysCache.set(uid, { items, ts: Date.now() });
+  return items;
 }
 
 export async function getStudentKavKeyCatalog(
@@ -510,6 +533,7 @@ export async function purchaseKavKeysWithWallet(
 
     invalidateWalletOverviewCache();
     invalidateStudentDetailsCache(uid);
+    invalidateKavKeysCache(uid);
     if (appliedVoucher) {
       invalidateVouchersCache();
       invalidateVoucherUsagesCache();
@@ -632,6 +656,7 @@ export async function purchaseKavKeysWithWallet(
 
   invalidateWalletOverviewCache();
   invalidateStudentDetailsCache(uid);
+  invalidateKavKeysCache(uid);
   if (appliedVoucher) {
     invalidateVouchersCache();
     invalidateVoucherUsagesCache();
@@ -897,15 +922,19 @@ export async function verifyKavKeyForDevice(rawBody: unknown): Promise<{
 // =========================================================================
 // Admin Management Helpers
 // =========================================================================
-export async function adminListKavKeys(limitCount = 200): Promise<KavKeyAdminSummary> {
+export async function adminListKavKeys(limitCount = 100, force = false): Promise<KavKeyAdminSummary> {
+  const safeLimit = Math.min(200, Math.max(10, limitCount));
+  if (!force && adminKavKeysCache && adminKavKeysCache.limit >= safeLimit && Date.now() - adminKavKeysCache.ts < ADMIN_KAV_KEYS_CACHE_TTL_MS) {
+    return adminKavKeysCache.summary;
+  }
   let items: KavLicenseKeyRecord[] = [];
   if (adminDb) {
-    const snap = await adminDb.collection(KAV_KEYS_COLLECTION).limit(limitCount).get();
+    const snap = await adminDb.collection(KAV_KEYS_COLLECTION).limit(safeLimit).get();
     items = snap.docs
       .map((d) => normalizeRecord(d.data(), d.id))
       .sort((a, b) => (b.createdAt || "").localeCompare(a.createdAt || ""));
   } else {
-    const raw = await getFirestoreRestDocs(KAV_KEYS_COLLECTION, limitCount);
+    const raw = await getFirestoreRestDocs(KAV_KEYS_COLLECTION, safeLimit);
     items = raw
       .map((d: any) => normalizeRecord(d, d.id))
       .sort((a, b) => (b.createdAt || "").localeCompare(a.createdAt || ""));
@@ -929,7 +958,7 @@ export async function adminListKavKeys(limitCount = 200): Promise<KavKeyAdminSum
     }
   }
 
-  return {
+  const summary: KavKeyAdminSummary = {
     totalKeys: items.length,
     activeBoundKeys,
     activeUnboundKeys,
@@ -937,6 +966,8 @@ export async function adminListKavKeys(limitCount = 200): Promise<KavKeyAdminSum
     totalRevenueVnd,
     items,
   };
+  adminKavKeysCache = { summary, limit: safeLimit, ts: Date.now() };
+  return summary;
 }
 
 export async function adminGenerateKavKeys(
@@ -1000,6 +1031,7 @@ export async function adminGenerateKavKeys(
     }
     created.push(rec);
   }
+  invalidateKavKeysCache();
   return created;
 }
 
@@ -1012,12 +1044,14 @@ export async function adminResetKavKeyDevice(rawKey: string): Promise<KavLicense
     if (!snap.exists) throw new KavKeyServiceError("Không tìm thấy Key.", 404, "key_not_found");
     const patch = { boundDeviceId: null, boundDeviceInfo: null, boundAt: null, updatedAt: now };
     await ref.set(patch, { merge: true });
+    invalidateKavKeysCache();
     return normalizeRecord({ ...snap.data(), ...patch }, key);
   }
   const existing = await getFirestoreRestDoc(KAV_KEYS_COLLECTION, key);
   if (!existing) throw new KavKeyServiceError("Không tìm thấy Key.", 404, "key_not_found");
   const updated = { ...existing, boundDeviceId: null, boundDeviceInfo: null, boundAt: null, updatedAt: now };
   await setFirestoreRestDoc(KAV_KEYS_COLLECTION, key, updated);
+  invalidateKavKeysCache();
   return normalizeRecord(updated, key);
 }
 
@@ -1039,11 +1073,13 @@ export async function adminSetKavKeyStatus(
     const snap = await ref.get();
     if (!snap.exists) throw new KavKeyServiceError("Không tìm thấy Key.", 404, "key_not_found");
     await ref.set(patch, { merge: true });
+    invalidateKavKeysCache();
     return normalizeRecord({ ...snap.data(), ...patch }, key);
   }
   const existing = await getFirestoreRestDoc(KAV_KEYS_COLLECTION, key);
   if (!existing) throw new KavKeyServiceError("Không tìm thấy Key.", 404, "key_not_found");
   const updated = { ...existing, ...patch };
   await setFirestoreRestDoc(KAV_KEYS_COLLECTION, key, updated);
+  invalidateKavKeysCache();
   return normalizeRecord(updated, key);
 }

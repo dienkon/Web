@@ -69,9 +69,13 @@ export default function CourseManager() {
       let list = await getAdminCoursesList(force);
       setCourses(list);
 
+      const needsSessionBuiltinSync =
+        typeof sessionStorage === "undefined" ||
+        sessionStorage.getItem("dktest_builtin_sync_ver_2_1_7") !== "1";
+
       if (
         !autoBuiltinSyncAttemptedRef.current &&
-        !BUILTIN_COURSE_IDS.every((id) => list.some((c) => c.id === id))
+        (!BUILTIN_COURSE_IDS.every((id) => list.some((c) => c.id === id)) || needsSessionBuiltinSync)
       ) {
         autoBuiltinSyncAttemptedRef.current = true;
         try {
@@ -81,11 +85,14 @@ export default function CourseManager() {
             force: false,
             existingCourseIds: list.map((c) => c.id),
           });
+          try {
+            sessionStorage.setItem("dktest_builtin_sync_ver_2_1_7", "1");
+          } catch {}
           if (syncRes.synced) {
             list = await getAdminCoursesList(true);
             setCourses(list);
             showSuccessToast(
-              `Đã tự động đẩy ${syncRes.syncedCourseIds?.length || 1} khóa học tích hợp (${syncRes.lessonCount || 0} bài, 49đ/video) lên Firebase!`
+              `Đã tự động đồng bộ ${syncRes.syncedCourseIds?.length || 1} khóa học tích hợp (${syncRes.lessonCount || 0} bài/thời lượng) lên Firebase!`
             );
           }
         } catch (syncErr: any) {
@@ -114,7 +121,7 @@ export default function CourseManager() {
         const updated = await getAdminCoursesList(true);
         setCourses(updated);
         showSuccessToast(
-          `Đã đồng bộ ${syncRes.syncedCourseIds?.length || BUILTIN_COURSE_IDS.length} khóa học tích hợp (${syncRes.lessonCount || 656} bài, 49đ/video) lên Firebase!`
+          `Đã đồng bộ ${syncRes.syncedCourseIds?.length || BUILTIN_COURSE_IDS.length} khóa học tích hợp (${syncRes.lessonCount || 1332} bài, 49đ/video) lên Firebase!`
         );
       } else if (syncRes.alreadyExists) {
         showSuccessToast("Toàn bộ khóa học tích hợp (Sử Cô Hương Sen & Toán Thầy Đức) đã có trên Firebase.");
@@ -619,8 +626,8 @@ export default function CourseManager() {
           isOpen={true}
           onClose={() => setConfirmResyncBuiltin(false)}
           onConfirm={() => void handleManualSyncBuiltinCourses(true)}
-          title="Đồng bộ lại các khóa tích hợp (Sử Cô Hương Sen & Toán Thầy Đức)?"
-          message="Các khóa học tích hợp (Lịch sử 12 Cô Nguyễn Hương Sen 134 bài & Toán 12 Thầy Đỗ Văn Đức 522 bài, 49đ/video) đã tồn tại trên Firebase. Nếu bạn tiếp tục đồng bộ lại, dữ liệu gốc sẽ được hợp nhất/ghi đè lại cho các bài trùng ID. Nếu chỉ muốn thêm hoặc sửa bài, hãy bấm 'Cài đặt & Video' ngay trên thẻ khóa học."
+          title="Đồng bộ lại 3 khóa tích hợp (Sử Cô Hương Sen, Toán Thầy Đức & Vật lý Thầy VNA)?"
+          message="Các khóa học tích hợp (Lịch sử 12 Cô Nguyễn Hương Sen 134 bài, Toán 12 Thầy Đỗ Văn Đức 522 bài & Vật lý 12 Thầy Vũ Ngọc Anh 676 bài, 49đ/video) đã tồn tại trên Firebase. Nếu bạn tiếp tục đồng bộ lại, dữ liệu gốc sẽ được hợp nhất/ghi đè lại cho các bài trùng ID. Nếu chỉ muốn thêm hoặc sửa bài, hãy bấm 'Cài đặt & Video' ngay trên thẻ khóa học."
           confirmText={syncingBuiltin ? "Đang đồng bộ..." : "Xác nhận đồng bộ lại"}
           cancelText="Giữ bản hiện tại"
           variant="warning"

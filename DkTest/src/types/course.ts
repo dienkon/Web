@@ -50,6 +50,11 @@ export interface CourseLesson {
   accessType: CourseLessonAccessType;
   priceVnd?: number; // Individual price if accessMode === 'per_video' or allowSingleLessonPurchase is true
   includedInCourseUnlock: boolean; // Default true: full course unlock grants access
+  /** Runtime authorization metadata returned when viewing a locked paid video under Paid Video Preview mode */
+  previewOnly?: boolean;
+  previewLimitSeconds?: number;
+  previewConsumedSeconds?: number;
+  previewRemainingSeconds?: number;
   createdAt?: any;
   updatedAt?: any;
 }
@@ -100,6 +105,9 @@ export interface Course {
   unlockFullPolicy: CourseUnlockFullPolicy;
   freePreviewCount: number; // Number of initial videos free for preview (0+)
   allowSingleLessonPurchase: boolean; // Allow buying individual paid video lessons
+  /** When true, logged-in users may preview ANY paid video for paidVideoPreviewSeconds (default 180s = 3 min) of actual watched time before paying */
+  paidVideoPreviewEnabled?: boolean;
+  paidVideoPreviewSeconds?: number;
 
   // Resource (Materials & Linked Exams) Unlock Policy when student unlocks video(s)
   unlockResourcesWithVideo?: boolean; // Default true (ON)
@@ -185,6 +193,8 @@ export interface CourseAccessInfo {
   unlockFullPolicy: CourseUnlockFullPolicy;
   freePreviewCount: number;
   allowSingleLessonPurchase: boolean;
+  paidVideoPreviewEnabled?: boolean;
+  paidVideoPreviewSeconds?: number;
   userBalance: number;
   missingVnd: number;
   canUnlockCourse: boolean;

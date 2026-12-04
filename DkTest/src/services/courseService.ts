@@ -48,9 +48,11 @@ export {
 const COURSES_COLLECTION = "courses";
 export const BUILTIN_LICH_SU_COURSE_ID = "course_lich_su_huong_sen_2k9";
 export const BUILTIN_TOAN_DUC_COURSE_ID = "course_toan_do_van_duc_2k9";
+export const BUILTIN_VAT_LY_VNA_COURSE_ID = "course_vat_ly_vu_ngoc_anh_2k9";
 export const BUILTIN_COURSE_IDS = [
   BUILTIN_LICH_SU_COURSE_ID,
   BUILTIN_TOAN_DUC_COURSE_ID,
+  BUILTIN_VAT_LY_VNA_COURSE_ID,
 ] as const;
 
 export function isBuiltinCourseId(courseId?: string | null): boolean {
@@ -132,11 +134,17 @@ export function isLessonEffectivelyFree(
 export function computeLessonAccessState(
   course: Pick<
     Course,
-    "accessMode" | "priceVnd" | "freePreviewCount" | "unlockFullPolicy" | "allowSingleLessonPurchase"
+    | "accessMode"
+    | "priceVnd"
+    | "freePreviewCount"
+    | "unlockFullPolicy"
+    | "allowSingleLessonPurchase"
+    | "paidVideoPreviewEnabled"
+    | "paidVideoPreviewSeconds"
   >,
   lesson: Pick<
     CourseLessonOutlineItem,
-    "id" | "accessType" | "order" | "priceVnd" | "includedInCourseUnlock"
+    "id" | "accessType" | "order" | "priceVnd" | "includedInCourseUnlock" | "videoHostLabel"
   >,
   access: Pick<CourseAccessInfo, "hasCourseAccess" | "unlockedCourse" | "unlockedLessonIds"> | null
 ): {
@@ -146,6 +154,8 @@ export function computeLessonAccessState(
   canWatch: boolean;
   canBuySingle: boolean;
   effectiveSinglePriceVnd: number;
+  canPreviewPaidVideo: boolean;
+  previewLimitSeconds: number;
 } {
   const mode = resolveCourseAccessMode(course);
   const isFree = isLessonEffectivelyFree(course, lesson);
@@ -160,6 +170,14 @@ export function computeLessonAccessState(
   const effectiveSinglePriceVnd = Math.max(0, Math.floor(Number(lesson.priceVnd) || 0));
   const singlePurchaseAllowed = mode === "per_video" || Boolean(course.allowSingleLessonPurchase);
   const canBuySingle = !canWatch && singlePurchaseAllowed && effectiveSinglePriceVnd >= 0;
+  const isDocOnly = lesson.videoHostLabel === "Tài liệu PDF";
+  const rawPreviewSec = Math.floor(Number(course.paidVideoPreviewSeconds));
+  const previewLimitSeconds =
+    Number.isFinite(rawPreviewSec) && rawPreviewSec > 0
+      ? Math.max(30, Math.min(1800, rawPreviewSec))
+      : 180;
+  const canPreviewPaidVideo =
+    !canWatch && !isDocOnly && Boolean(course.paidVideoPreviewEnabled);
 
   return {
     isFree,
@@ -168,6 +186,8 @@ export function computeLessonAccessState(
     canWatch,
     canBuySingle,
     effectiveSinglePriceVnd,
+    canPreviewPaidVideo,
+    previewLimitSeconds,
   };
 }
 
@@ -1319,10 +1339,16 @@ export async function getCourseLessonsForAdmin(courseId: string): Promise<Course
   return lessons;
 }
 
-export async function getAuthorizedCourseLesson(courseId: string, lessonId: string): Promise<CourseLesson> {
+export async function getAuthorizedCourseLesson(
+  courseId: string,
+  lessonId: string,
+  forceRefresh = false
+): Promise<CourseLesson> {
   const memKey = `doc:course_lesson:${courseId}:${lessonId}`;
-  const cached = FirestoreCache.get<CourseLesson>(memKey);
-  if (cached) return cached;
+  if (!forceRefresh) {
+    const cached = FirestoreCache.get<CourseLesson>(memKey);
+    if (cached && !cached.previewOnly) return cached;
+  }
 
   return FirestoreCache.dedupe(memKey, async () => {
     try {
@@ -1342,7 +1368,10 @@ export async function getAuthorizedCourseLesson(courseId: string, lessonId: stri
     if (!res?.lesson) {
       throw new Error("Không thể tải nội dung bài giảng.");
     }
-    FirestoreCache.set(memKey, res.lesson, LESSON_MEMORY_CACHE_TTL_MS);
+    // Never cache previewOnly responses so remaining preview budget & expiry stay server-accurate
+    if (!res.lesson.previewOnly) {
+      FirestoreCache.set(memKey, res.lesson, LESSON_MEMORY_CACHE_TTL_MS);
+    }
     return res.lesson;
   });
 }
@@ -1407,6 +1436,11 @@ export async function saveCourseWithLessons(params: {
         ? Math.max(0, Math.floor(Number(params.courseData.originalPriceVnd) || 0))
         : undefined,
     freePreviewCount: Math.max(0, Math.floor(Number(params.courseData.freePreviewCount) || 0)),
+    paidVideoPreviewEnabled: Boolean(params.courseData.paidVideoPreviewEnabled),
+    paidVideoPreviewSeconds: (() => {
+      const raw = Math.floor(Number(params.courseData.paidVideoPreviewSeconds));
+      return Number.isFinite(raw) && raw > 0 ? Math.max(30, Math.min(1800, raw)) : 180;
+    })(),
     unlockFullPolicy: params.courseData.unlockFullPolicy || "unlock_all_videos",
     allowSingleLessonPurchase:
       cleanAccessMode === "per_video" ? true : Boolean(params.courseData.allowSingleLessonPurchase),
@@ -1514,10 +1548,8 @@ async function syncSingleBuiltinCourseAsAdmin(
   force: boolean,
   existingCourseIds?: string[]
 ): Promise<BuiltinCourseClientSyncResult> {
-  if (!force && existingCourseIds?.includes(targetCourseId)) {
-    return { courseId: targetCourseId, synced: false, alreadyExists: true, mode: "skipped" };
-  }
-
+  // Always allow server to check non-destructive 00:00 duration backfill when seedVersion advances
+  const alreadyPresentLocally = !force && Boolean(existingCourseIds?.includes(targetCourseId));
   const lockKey = `${targetCourseId}::${force ? "force" : "auto"}`;
   const existing = inFlightClientBuiltinSyncs.get(lockKey);
   if (existing) return existing;
@@ -1530,6 +1562,9 @@ async function syncSingleBuiltinCourseAsAdmin(
       alreadyExists?: boolean;
       skippedDeleted?: boolean;
       requiresClientSync?: boolean;
+      requiresDurationPatch?: boolean;
+      durationPatchByLessonId?: Record<string, { durationSeconds: number; durationMinutes: number }>;
+      durationPatchedCount?: number;
       lessonCount?: number;
       seedVersion?: string;
       mode?: string;
@@ -1555,10 +1590,113 @@ async function syncSingleBuiltinCourseAsAdmin(
       return {
         courseId: targetCourseId,
         synced: true,
-        lessonCount: res.lessonCount,
+        lessonCount: res.durationPatchedCount || res.lessonCount,
         syncedCourseIds: [targetCourseId],
         mode: "server_admin_sdk",
       };
+    }
+
+    // Non-destructive client-side 00:00 duration backfill (REST fallback mode) — ONLY patches 0-duration lessons!
+    if (res?.requiresDurationPatch && res.durationPatchByLessonId) {
+      const courseRef = doc(db, COURSES_COLLECTION, targetCourseId);
+      const snap = await getDoc(courseRef);
+      const currentCourse = snap.exists() ? (snap.data() as Course) : null;
+      const now = new Date().toISOString();
+      let patchedCount = 0;
+
+      if (currentCourse && Array.isArray(currentCourse.lessonOutline)) {
+        const ops: Array<{ ref: ReturnType<typeof doc>; data: Record<string, any> }> = [];
+        const nextOutline = currentCourse.lessonOutline.map((item) => {
+          const curSec = Number(item.durationSeconds || 0);
+          const patch = res.durationPatchByLessonId?.[item.id];
+          if (curSec <= 0 && patch && patch.durationSeconds > 0) {
+            patchedCount++;
+            ops.push({
+              ref: doc(db, COURSES_COLLECTION, targetCourseId, "lessons", item.id),
+              data: {
+                durationSeconds: patch.durationSeconds,
+                durationMinutes: patch.durationMinutes,
+              },
+            });
+            return {
+              ...item,
+              durationSeconds: patch.durationSeconds,
+              durationMinutes: patch.durationMinutes,
+            };
+          }
+          return item;
+        });
+
+        if (patchedCount > 0) {
+          const totalDurSec = nextOutline.reduce(
+            (acc, it) =>
+              acc + (Number(it.durationSeconds || 0) || Number(it.durationMinutes || 0) * 60),
+            0
+          );
+          ops.unshift({
+            ref: courseRef,
+            data: {
+              lessonOutline: nextOutline,
+              totalDurationSeconds: totalDurSec,
+              totalDurationMinutes: totalDurSec > 0 ? Math.max(1, Math.round(totalDurSec / 60)) : 0,
+              updatedAt: now,
+            },
+          });
+
+          for (let i = 0; i < ops.length; i += FIRESTORE_BATCH_CHUNK_SIZE) {
+            const chunk = ops.slice(i, i + FIRESTORE_BATCH_CHUNK_SIZE);
+            const batch = writeBatch(db);
+            for (const op of chunk) {
+              batch.set(op.ref, op.data, { merge: true });
+            }
+            await batch.commit();
+          }
+        }
+
+        try {
+          await setDoc(
+            doc(db, BUILTIN_SEED_SETTINGS_COLLECTION, BUILTIN_SEED_SETTINGS_DOC_ID),
+            {
+              [targetCourseId]: {
+                status: "synced",
+                seedVersion: res.seedVersion || "2.1.7",
+                syncedAt: now,
+                lessonCount: currentCourse.lessonOutline.length,
+              },
+              updatedAt: now,
+            },
+            { merge: true }
+          );
+        } catch {}
+
+        if (patchedCount > 0) {
+          FirestoreCache.invalidatePrefix("query:courses");
+          FirestoreCache.invalidate(`doc:courses:${targetCourseId}`);
+          clearCoursesSessionCache(targetCourseId);
+          if (typeof window !== "undefined") {
+            window.dispatchEvent(new CustomEvent("dktest-courses-updated"));
+          }
+          return {
+            courseId: targetCourseId,
+            synced: true,
+            alreadyExists: true,
+            lessonCount: patchedCount,
+            syncedCourseIds: [targetCourseId],
+            mode: "client_admin_sdk",
+          };
+        }
+      }
+
+      return {
+        courseId: targetCourseId,
+        synced: false,
+        alreadyExists: true,
+        mode: "skipped",
+      };
+    }
+
+    if (alreadyPresentLocally && !res?.requiresClientSync) {
+      return { courseId: targetCourseId, synced: false, alreadyExists: true, mode: "skipped" };
     }
 
     if (res?.requiresClientSync && res.seed) {

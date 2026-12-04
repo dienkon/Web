@@ -20,6 +20,7 @@ import type {
   VoucherUsage,
 } from "../../src/types/index.js";
 import { validateVoucher, invalidateVouchersCache, invalidateVoucherUsagesCache } from "./voucherService.js";
+import { publishDeviceNotification } from "./notificationPushService.js";
 
 // Helper to sanitize positive integer VND
 export function sanitizeVnd(val: any): number {
@@ -656,19 +657,7 @@ export async function createDepositRequest(
         transaction.set(usageRef, usageDoc);
       }
 
-      // 7. Gửi thông báo hệ thống cho Admin
-      const notifId = `notif_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`;
-      const notifRef = adminDb.collection("notifications").doc(notifId);
-      transaction.set(notifRef, {
-        id: notifId,
-        recipientUid: "admin",
-        title: `💵 Học sinh nạp tiền: ${fullName || wallet.fullName || "Học sinh"} (+${cleanAmount.toLocaleString("vi-VN")}đ${bonusVnd > 0 ? ` +${bonusVnd.toLocaleString("vi-VN")}đ KM` : ""})`,
-        content: `Học sinh ${fullName || wallet.fullName || "Học sinh"} (${currentClass || wallet.currentClass || "Chưa rõ"}) vừa nạp ${cleanAmount.toLocaleString("vi-VN")}đ vào ví ảo${bonusVnd > 0 ? ` (áp dụng voucher ${appliedVoucher?.code} thưởng +${bonusVnd.toLocaleString("vi-VN")}đ)` : ""}. Hệ thống đã tự động duyệt & ghi nợ. Vui lòng thu tiền mặt ngoài đời!`,
-        type: "system",
-        read: false,
-        link: "/admin/wallets",
-        createdAt: now,
-      });
+      // 7. Admin notification is pushed via RTDB (0 Firestore writes/reads) outside the transaction.
     });
   } else {
     // REST fallback mode
@@ -739,20 +728,17 @@ export async function createDepositRequest(
       };
       await setFirestoreRestDoc("voucher_usages", usageId, usageDoc);
     }
-
-    // Gửi thông báo hệ thống cho Admin trong REST fallback
-    const notifId = `notif_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`;
-    await setFirestoreRestDoc("notifications", notifId, {
-      id: notifId,
-      recipientUid: "admin",
-      title: `💵 Học sinh nạp tiền: ${wallet.fullName || "Học sinh"} (+${cleanAmount.toLocaleString("vi-VN")}đ${bonusVnd > 0 ? ` +${bonusVnd.toLocaleString("vi-VN")}đ KM` : ""})`,
-      content: `Học sinh ${wallet.fullName || "Học sinh"} (${wallet.currentClass || "Chưa rõ"}) vừa nạp ${cleanAmount.toLocaleString("vi-VN")}đ vào ví ảo${bonusVnd > 0 ? ` (áp dụng voucher ${appliedVoucher?.code} thưởng +${bonusVnd.toLocaleString("vi-VN")}đ)` : ""}. Hệ thống đã tự động duyệt & ghi nợ. Vui lòng thu tiền mặt ngoài đời!`,
-      type: "system",
-      read: false,
-      link: "/admin/wallets",
-      createdAt: now,
-    });
   }
+
+  // Push admin deposit alert via RTDB + RAM (0 Firestore writes/reads)
+  publishDeviceNotification({
+    recipientUid: "admin",
+    title: `💵 Học sinh nạp tiền: ${wallet.fullName || "Học sinh"} (+${cleanAmount.toLocaleString("vi-VN")}đ${bonusVnd > 0 ? ` +${bonusVnd.toLocaleString("vi-VN")}đ KM` : ""})`,
+    message: `Học sinh ${wallet.fullName || "Học sinh"} (${wallet.currentClass || "Chưa rõ"}) vừa nạp ${cleanAmount.toLocaleString("vi-VN")}đ vào ví ảo${bonusVnd > 0 ? ` (áp dụng voucher ${appliedVoucher?.code} thưởng +${bonusVnd.toLocaleString("vi-VN")}đ)` : ""}. Hệ thống đã tự động duyệt & ghi nợ.`,
+    type: "system",
+    route: "/admin/wallets",
+    actorName: "Ví DkTEST",
+  }).catch(() => {});
 
   // Gửi thông báo Discord Webhook tức thì cho Admin (non-blocking)
   sendDiscordDepositAlert({
@@ -2108,7 +2094,7 @@ export interface WalletOverviewData {
 }
 
 let walletOverviewCache: { data: WalletOverviewData; timestamp: number } | null = null;
-const WALLET_OVERVIEW_TTL_MS = 180 * 1000;
+const WALLET_OVERVIEW_TTL_MS = 300 * 1000; // 5 min cache (auto-invalidated on mutations)
 
 export function invalidateWalletOverviewCache() {
   walletOverviewCache = null;
@@ -2224,13 +2210,13 @@ export async function getWalletOverview(forceRefresh = false): Promise<WalletOve
   let recentRequests: DepositRequest[] = [];
 
   if (adminDb) {
-    // 1. Wallets aggregate
+    // 1. Wallets aggregate (bounded to protect Firestore read budget)
     try {
       const countSnap = await adminDb.collection("wallets").count().get();
       totalWallets = countSnap.data().count;
     } catch (_) {}
 
-    const walletsSnap = await adminDb.collection("wallets").get();
+    const walletsSnap = await adminDb.collection("wallets").limit(150).get();
     if (!totalWallets) totalWallets = walletsSnap.size;
     walletsSnap.docs.forEach((doc) => {
       const w = doc.data() as StudentWallet;
@@ -2239,10 +2225,11 @@ export async function getWalletOverview(forceRefresh = false): Promise<WalletOve
       totalUnlockedSpendingVnd += sanitizeVnd(w.totalSpentVnd);
     });
 
-    // 2. Pending requests
+    // 2. Pending requests (bounded)
     const pendingSnap = await adminDb
       .collection("deposit_requests")
       .where("status", "==", "pending")
+      .limit(50)
       .get();
     pendingRequestsCount = pendingSnap.size;
     pendingSnap.docs.forEach((doc) => {
@@ -2257,10 +2244,11 @@ export async function getWalletOverview(forceRefresh = false): Promise<WalletOve
       .get();
     recentRequests = recentSnap.docs.map((d) => d.data() as DepositRequest);
 
-    // 4. Debt records
+    // 4. Debt records (bounded)
     const debtsSnap = await adminDb
       .collection("debt_records")
       .where("status", "in", ["unpaid", "partial"])
+      .limit(100)
       .get();
     const studentsInDebtSet = new Set<string>();
     debtsSnap.docs.forEach((d) => {
@@ -2273,11 +2261,11 @@ export async function getWalletOverview(forceRefresh = false): Promise<WalletOve
     });
     studentsInDebtCount = studentsInDebtSet.size;
   } else {
-    // REST fallback mode
+    // REST fallback mode (bounded to 20 docs max to protect Firestore read budget)
     const [wallets, reqs, debts] = await Promise.all([
-      getFirestoreRestDocs("wallets", 100),
-      getFirestoreRestDocs("deposit_requests", 100),
-      getFirestoreRestDocs("debt_records", 100),
+      getFirestoreRestDocs("wallets", 20),
+      getFirestoreRestDocs("deposit_requests", 20),
+      getFirestoreRestDocs("debt_records", 20),
     ]);
 
     totalWallets = wallets.length;
@@ -2583,13 +2571,24 @@ export async function getStudentDebtSummaries(options?: {
 }
 
 const studentDetailsCache = new Map<string, { data: any; timestamp: number }>();
-const STUDENT_DETAILS_TTL_MS = 60 * 1000;
+const studentDepositRequestsCache = new Map<string, { data: DepositRequest[]; timestamp: number }>();
+const studentTransactionsCache = new Map<string, { data: WalletTransaction[]; timestamp: number }>();
+const STUDENT_DETAILS_TTL_MS = 180 * 1000;
+const DEPOSIT_REQUESTS_TTL_MS = 180 * 1000;
 
 export function invalidateStudentDetailsCache(studentUid?: string) {
   if (studentUid) {
     studentDetailsCache.delete(studentUid);
+    for (const k of studentDepositRequestsCache.keys()) {
+      if (k.startsWith(`${studentUid}_`)) studentDepositRequestsCache.delete(k);
+    }
+    for (const k of studentTransactionsCache.keys()) {
+      if (k.startsWith(`${studentUid}_`)) studentTransactionsCache.delete(k);
+    }
   } else {
     studentDetailsCache.clear();
+    studentDepositRequestsCache.clear();
+    studentTransactionsCache.clear();
   }
 }
 
@@ -2730,6 +2729,7 @@ const depositRequestsCache = new Map<string, { data: DepositRequest[]; timestamp
 
 export function invalidateDepositRequestsCache(): void {
   depositRequestsCache.clear();
+  studentDepositRequestsCache.clear();
 }
 
 export async function getDepositRequests(options?: {
@@ -2738,11 +2738,11 @@ export async function getDepositRequests(options?: {
   limit?: number;
   force?: boolean;
 }): Promise<DepositRequest[]> {
-  const effectiveLimit = options?.limit ? Math.min(Math.max(options.limit, 1), 100) : 5;
+  const effectiveLimit = options?.limit ? Math.min(Math.max(options.limit, 1), 30) : 5;
   const cacheKey = `${options?.status || "all"}_${options?.search || ""}_${effectiveLimit}`;
   if (!options?.force && depositRequestsCache.has(cacheKey)) {
     const cached = depositRequestsCache.get(cacheKey)!;
-    if (Date.now() - cached.timestamp < 30000) {
+    if (Date.now() - cached.timestamp < DEPOSIT_REQUESTS_TTL_MS) {
       return cached.data;
     }
   }
@@ -2787,23 +2787,39 @@ export async function getDepositRequests(options?: {
   return list;
 }
 
-export async function getStudentTransactions(uid: string, limitCount = 5): Promise<WalletTransaction[]> {
+export async function getStudentTransactions(
+  uid: string,
+  limitCount = 5,
+  force = false
+): Promise<WalletTransaction[]> {
+  const safeLimit = Math.min(Math.max(1, Math.floor(Number(limitCount) || 5)), 15);
+  const cacheKey = `${uid}_${safeLimit}`;
+  if (!force) {
+    const cached = studentTransactionsCache.get(cacheKey);
+    if (cached && Date.now() - cached.timestamp < STUDENT_DETAILS_TTL_MS) {
+      return cached.data;
+    }
+  }
+
+  let result: WalletTransaction[];
   if (adminDb) {
     const snap = await adminDb
       .collection("wallet_transactions")
       .where("uid", "==", uid)
       .orderBy("createdAt", "desc")
-      .limit(limitCount)
+      .limit(safeLimit)
       .get();
-    return snap.docs.map((d) => d.data() as WalletTransaction);
+    result = snap.docs.map((d) => d.data() as WalletTransaction);
+  } else {
+    // REST fallback mode
+    const docs = await queryFirestoreRestDocs("wallet_transactions", "uid", uid, safeLimit);
+    const filtered = (docs as WalletTransaction[]).sort(
+      (a, b) => parseTimestampMs(b.createdAt) - parseTimestampMs(a.createdAt)
+    );
+    result = filtered.slice(0, safeLimit);
   }
-
-  // REST fallback mode
-  const docs = await queryFirestoreRestDocs("wallet_transactions", "uid", uid, limitCount);
-  const filtered = (docs as WalletTransaction[]).sort(
-    (a, b) => parseTimestampMs(b.createdAt) - parseTimestampMs(a.createdAt)
-  );
-  return filtered.slice(0, limitCount);
+  studentTransactionsCache.set(cacheKey, { data: result, timestamp: Date.now() });
+  return result;
 }
 
 export const GLOBAL_SPENDING_TYPES = [
@@ -3006,23 +3022,39 @@ export async function getGlobalSpendingHistory(options?: {
   return result;
 }
 
-export async function getStudentDepositRequests(uid: string, limitCount = 5): Promise<DepositRequest[]> {
+export async function getStudentDepositRequests(
+  uid: string,
+  limitCount = 5,
+  force = false
+): Promise<DepositRequest[]> {
+  const safeLimit = Math.min(Math.max(1, Math.floor(Number(limitCount) || 5)), 10);
+  const cacheKey = `${uid}_${safeLimit}`;
+  if (!force) {
+    const cached = studentDepositRequestsCache.get(cacheKey);
+    if (cached && Date.now() - cached.timestamp < DEPOSIT_REQUESTS_TTL_MS) {
+      return cached.data;
+    }
+  }
+
+  let result: DepositRequest[];
   if (adminDb) {
     const snap = await adminDb
       .collection("deposit_requests")
       .where("uid", "==", uid)
       .orderBy("createdAt", "desc")
-      .limit(limitCount)
+      .limit(safeLimit)
       .get();
-    return snap.docs.map((d) => d.data() as DepositRequest);
+    result = snap.docs.map((d) => d.data() as DepositRequest);
+  } else {
+    // REST fallback mode
+    const docs = await queryFirestoreRestDocs("deposit_requests", "uid", uid, safeLimit);
+    const filtered = (docs as DepositRequest[]).sort(
+      (a, b) => parseTimestampMs(b.createdAt) - parseTimestampMs(a.createdAt)
+    );
+    result = filtered.slice(0, safeLimit);
   }
-
-  // REST fallback mode
-  const docs = await queryFirestoreRestDocs("deposit_requests", "uid", uid, limitCount);
-  const filtered = (docs as DepositRequest[]).sort(
-    (a, b) => parseTimestampMs(b.createdAt) - parseTimestampMs(a.createdAt)
-  );
-  return filtered.slice(0, limitCount);
+  studentDepositRequestsCache.set(cacheKey, { data: result, timestamp: Date.now() });
+  return result;
 }
 
 export async function updateStudentWalletProfile(

@@ -12,11 +12,16 @@ import {
   getToanDoVanDucCourseSeed,
   TOAN_DO_VAN_DUC_COURSE_ID,
 } from "../data/toanDoVanDucCourseSeed.js";
+import {
+  getVatLyVuNgocAnhCourseSeed,
+  VAT_LY_VU_NGOC_ANH_COURSE_ID,
+} from "../data/vatLyVuNgocAnhCourseSeed.js";
 import type { Course, CourseLesson } from "../../src/types/course.js";
 
 export const BUILTIN_COURSE_SEED_IDS = [
   LICH_SU_HUONG_SEN_COURSE_ID,
   TOAN_DO_VAN_DUC_COURSE_ID,
+  VAT_LY_VU_NGOC_ANH_COURSE_ID,
 ] as const;
 export const BUILTIN_SEED_SETTINGS_COLLECTION = "system_settings";
 export const BUILTIN_SEED_SETTINGS_DOC_ID = "builtin_course_seeds";
@@ -35,6 +40,9 @@ export interface BuiltinCourseSyncResult {
   alreadyExists?: boolean;
   skippedDeleted?: boolean;
   requiresClientSync?: boolean;
+  requiresDurationPatch?: boolean;
+  durationPatchByLessonId?: Record<string, { durationSeconds: number; durationMinutes: number }>;
+  durationPatchedCount?: number;
   mode: "server_admin_sdk" | "client_sync_required" | "skipped";
   lessonCount: number;
   seedVersion?: string;
@@ -53,6 +61,9 @@ export function getBuiltinCourseSeedById(courseId: string): BuiltinCourseSeedPay
   }
   if (cleanId === TOAN_DO_VAN_DUC_COURSE_ID) {
     return getToanDoVanDucCourseSeed();
+  }
+  if (cleanId === VAT_LY_VU_NGOC_ANH_COURSE_ID) {
+    return getVatLyVuNgocAnhCourseSeed();
   }
   return null;
 }
@@ -184,6 +195,129 @@ export async function syncBuiltinCourseToFirestore(
   const task = (async (): Promise<BuiltinCourseSyncResult> => {
     const exists = await checkCourseExistsInFirestore(courseId);
     if (exists && !force) {
+      // Non-destructive 00:00 duration backfill when seedVersion advances (NEVER overwrites Admin edits!)
+      const markers = await readSeedMarkers(false);
+      const syncedVersion = String(markers?.[courseId]?.seedVersion || "");
+      const needsDurationBackfill = Boolean(seed.seedVersion && syncedVersion !== seed.seedVersion);
+
+      if (needsDurationBackfill) {
+        const durationPatchByLessonId: Record<
+          string,
+          { durationSeconds: number; durationMinutes: number }
+        > = {};
+        for (const l of seed.lessons) {
+          const sec = Math.max(0, Math.round(Number(l.durationSeconds) || 0));
+          if (sec > 0) {
+            durationPatchByLessonId[l.id] = {
+              durationSeconds: sec,
+              durationMinutes: Math.max(1, Math.round(sec / 60)),
+            };
+          }
+        }
+
+        if (Object.keys(durationPatchByLessonId).length > 0) {
+          if (!adminDb) {
+            return {
+              courseId,
+              synced: false,
+              alreadyExists: true,
+              requiresDurationPatch: true,
+              durationPatchByLessonId,
+              mode: "client_sync_required",
+              lessonCount: seed.lessons.length,
+              seedVersion: seed.seedVersion,
+            };
+          }
+
+          const courseRef = adminDb.collection("courses").doc(courseId);
+          const snap = await courseRef.get();
+          const currentCourse = snap.exists ? (snap.data() as Course) : null;
+          if (currentCourse && Array.isArray(currentCourse.lessonOutline)) {
+            let patchedCount = 0;
+            const ops: Array<{ ref: any; data: Record<string, any>; merge: boolean }> = [];
+            const nextOutline = currentCourse.lessonOutline.map((item) => {
+              const curSec = Number(item.durationSeconds || 0);
+              const patch = durationPatchByLessonId[item.id];
+              if (curSec <= 0 && patch) {
+                patchedCount++;
+                ops.push({
+                  ref: courseRef.collection("lessons").doc(item.id),
+                  data: {
+                    durationSeconds: patch.durationSeconds,
+                    durationMinutes: patch.durationMinutes,
+                  },
+                  merge: true,
+                });
+                return {
+                  ...item,
+                  durationSeconds: patch.durationSeconds,
+                  durationMinutes: patch.durationMinutes,
+                };
+              }
+              return item;
+            });
+
+            const now = new Date().toISOString();
+            if (patchedCount > 0) {
+              const totalDurSec = nextOutline.reduce(
+                (acc, it) => acc + (Number(it.durationSeconds || 0) || (Number(it.durationMinutes || 0) * 60)),
+                0
+              );
+              ops.unshift({
+                ref: courseRef,
+                data: {
+                  lessonOutline: nextOutline,
+                  totalDurationSeconds: totalDurSec,
+                  totalDurationMinutes: totalDurSec > 0 ? Math.max(1, Math.round(totalDurSec / 60)) : 0,
+                  updatedAt: now,
+                },
+                merge: true,
+              });
+            }
+
+            ops.push({
+              ref: adminDb
+                .collection(BUILTIN_SEED_SETTINGS_COLLECTION)
+                .doc(BUILTIN_SEED_SETTINGS_DOC_ID),
+              data: {
+                [courseId]: {
+                  status: "synced",
+                  seedVersion: seed.seedVersion,
+                  syncedAt: now,
+                  syncedBy: options?.actorUid || "system",
+                  lessonCount: currentCourse.lessonOutline.length,
+                },
+                updatedAt: now,
+              },
+              merge: true,
+            });
+
+            for (let i = 0; i < ops.length; i += FIRESTORE_BATCH_CHUNK_SIZE) {
+              const chunk = ops.slice(i, i + FIRESTORE_BATCH_CHUNK_SIZE);
+              const batch = adminDb.batch();
+              for (const op of chunk) {
+                batch.set(op.ref, op.data, { merge: op.merge });
+              }
+              await batch.commit();
+            }
+
+            clearServerRestCache("courses");
+            clearServerRestCache(BUILTIN_SEED_SETTINGS_COLLECTION);
+            invalidateBuiltinCourseSeedCache();
+
+            return {
+              courseId,
+              synced: patchedCount > 0,
+              alreadyExists: true,
+              durationPatchedCount: patchedCount,
+              mode: patchedCount > 0 ? "server_admin_sdk" : "skipped",
+              lessonCount: seed.lessons.length,
+              seedVersion: seed.seedVersion,
+            };
+          }
+        }
+      }
+
       return {
         courseId,
         synced: false,

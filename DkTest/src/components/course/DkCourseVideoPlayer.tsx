@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
   Check,
   ChevronUp,
+  Clock,
   Gauge,
   Maximize2,
   Minimize2,
@@ -35,6 +36,7 @@ import {
   VIRTUAL_IFRAME_STAGE_WIDTH,
   VIRTUAL_IFRAME_THRESHOLD_WIDTH,
 } from "../../utils/videoSourceHelper";
+import { formatPreviewCountdown } from "../../services/coursePreviewService";
 
 interface DkCourseVideoPlayerProps {
   courseId?: string;
@@ -47,6 +49,12 @@ interface DkCourseVideoPlayerProps {
   autoPlay?: boolean;
   onDetectedDuration?: (durationSeconds: number) => void;
   onWatchProgress?: (currentSeconds: number, totalSeconds: number, completed: boolean) => void;
+  /** Paid Video Preview mode: total allowed active viewing seconds (e.g. 180 = 3 min) */
+  previewLimitSeconds?: number;
+  /** Already consumed active preview viewing seconds for this user + lesson */
+  previewInitialConsumedSeconds?: number;
+  onPreviewTick?: (consumedSeconds: number, remainingSeconds: number) => void;
+  onPreviewLimitReached?: (consumedSeconds: number) => void;
 }
 
 declare global {
@@ -102,6 +110,10 @@ export default function DkCourseVideoPlayer({
   autoPlay = false,
   onDetectedDuration,
   onWatchProgress,
+  previewLimitSeconds,
+  previewInitialConsumedSeconds = 0,
+  onPreviewTick,
+  onPreviewLimitReached,
 }: DkCourseVideoPlayerProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const controlsMenuAreaRef = useRef<HTMLDivElement | null>(null);
@@ -171,6 +183,72 @@ export default function DkCourseVideoPlayer({
   onDetectedDurationRef.current = onDetectedDuration;
   const onWatchProgressRef = useRef(onWatchProgress);
   onWatchProgressRef.current = onWatchProgress;
+  const onPreviewTickRef = useRef(onPreviewTick);
+  onPreviewTickRef.current = onPreviewTick;
+  const onPreviewLimitReachedRef = useRef(onPreviewLimitReached);
+  onPreviewLimitReachedRef.current = onPreviewLimitReached;
+  const isPlayingRef = useRef(isPlaying);
+  isPlayingRef.current = isPlaying;
+  const isVideoBufferingRef = useRef(isVideoBuffering);
+  isVideoBufferingRef.current = isVideoBuffering;
+
+  const activePreviewLimit =
+    previewLimitSeconds && previewLimitSeconds > 0 ? Math.floor(previewLimitSeconds) : 0;
+  const previewConsumedRef = useRef<number>(Math.max(0, Math.floor(previewInitialConsumedSeconds || 0)));
+  const previewExpiredFiredRef = useRef(false);
+  const [previewRemainingSec, setPreviewRemainingSec] = useState<number>(() =>
+    activePreviewLimit > 0
+      ? Math.max(0, activePreviewLimit - Math.max(0, Math.floor(previewInitialConsumedSeconds || 0)))
+      : 0
+  );
+
+  // Sync preview budget when switching lesson or preview limit changes
+  useEffect(() => {
+    const startConsumed = Math.max(0, Math.floor(previewInitialConsumedSeconds || 0));
+    previewConsumedRef.current = startConsumed;
+    previewExpiredFiredRef.current = false;
+    if (activePreviewLimit > 0) {
+      const rem = Math.max(0, activePreviewLimit - startConsumed);
+      setPreviewRemainingSec(rem);
+      if (rem <= 0) {
+        previewExpiredFiredRef.current = true;
+        onPreviewLimitReachedRef.current?.(activePreviewLimit);
+      }
+    } else {
+      setPreviewRemainingSec(0);
+    }
+  }, [lessonId, videoUrl, activePreviewLimit, previewInitialConsumedSeconds]);
+
+  // Enforce timed Paid Video Preview based on real active viewing seconds by this user
+  useEffect(() => {
+    if (activePreviewLimit <= 0) return;
+    const iv = window.setInterval(() => {
+      if (previewExpiredFiredRef.current) return;
+      if (typeof document !== "undefined" && document.visibilityState !== "visible") return;
+      const isDirectPlayable =
+        effectiveKind === "video" || (effectiveKind === "youtube" && !ytApiFallback);
+      // For native <video> and YouTube players, count ONLY while actively playing (pausing pauses preview timer!)
+      if (isDirectPlayable && (!isPlayingRef.current || isVideoBufferingRef.current)) {
+        return;
+      }
+      previewConsumedRef.current += 1;
+      const rem = Math.max(0, activePreviewLimit - previewConsumedRef.current);
+      setPreviewRemainingSec(rem);
+      onPreviewTickRef.current?.(previewConsumedRef.current, rem);
+      if (rem <= 0) {
+        previewExpiredFiredRef.current = true;
+        try {
+          htmlVideoRef.current?.pause();
+        } catch {}
+        try {
+          ytPlayerRef.current?.pauseVideo?.();
+        } catch {}
+        setIsPlaying(false);
+        onPreviewLimitReachedRef.current?.(previewConsumedRef.current);
+      }
+    }, 1000);
+    return () => window.clearInterval(iv);
+  }, [activePreviewLimit, effectiveKind, ytApiFallback, lessonId, videoUrl]);
 
   useEffect(() => {
     durationNotifiedRef.current = false;
@@ -810,6 +888,20 @@ export default function DkCourseVideoPlayer({
           </div>
         </div>
 
+        {/* Live Paid-Video Preview Countdown Pill (iframe mode) */}
+        {activePreviewLimit > 0 && (
+          <div
+            className={`absolute top-2.5 left-2.5 z-30 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-black backdrop-blur-md border shadow-lg pointer-events-none tabular-nums ${
+              previewRemainingSec <= 30
+                ? "bg-rose-600/90 text-white border-rose-300/50 animate-pulse"
+                : "bg-slate-950/80 text-amber-300 border-amber-400/40"
+            }`}
+          >
+            <Clock className="w-3.5 h-3.5 shrink-0" />
+            <span>Xem thử miễn phí • Còn {formatPreviewCountdown(previewRemainingSec)}</span>
+          </div>
+        )}
+
         {/* Bottom-right compact Fullscreen (+ portrait Rotate) icons matching YouTube placement */}
         <div
           className={`absolute z-30 flex items-center gap-1.5 ${
@@ -1000,6 +1092,24 @@ export default function DkCourseVideoPlayer({
             className="absolute inset-0 bottom-12 sm:bottom-14 z-10 cursor-pointer"
           />
         </>
+      )}
+
+      {/* Live Paid-Video Preview Countdown Pill (native video / YouTube mode) */}
+      {activePreviewLimit > 0 && (
+        <div
+          className={`absolute top-2.5 left-2.5 z-30 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-black backdrop-blur-md border shadow-lg pointer-events-none tabular-nums ${
+            previewRemainingSec <= 30
+              ? "bg-rose-600/90 text-white border-rose-300/50 animate-pulse"
+              : "bg-slate-950/80 text-amber-300 border-amber-400/40"
+          }`}
+        >
+          <Clock className="w-3.5 h-3.5 shrink-0" />
+          <span>
+            {isPlaying
+              ? `Xem thử miễn phí • Còn ${formatPreviewCountdown(previewRemainingSec)}`
+              : `Xem thử tạm dừng • Còn ${formatPreviewCountdown(previewRemainingSec)}`}
+          </span>
+        </div>
       )}
 
       {/* Non-blocking buffering indicator when actively streaming */}

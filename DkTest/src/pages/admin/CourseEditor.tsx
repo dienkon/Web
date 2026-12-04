@@ -184,6 +184,8 @@ export default function CourseEditor() {
   const [unlockFullPolicy, setUnlockFullPolicy] = useState<CourseUnlockFullPolicy>("unlock_all_videos");
   const [freePreviewCount, setFreePreviewCount] = useState<number>(1);
   const [allowSingleLessonPurchase, setAllowSingleLessonPurchase] = useState<boolean>(true);
+  const [paidVideoPreviewEnabled, setPaidVideoPreviewEnabled] = useState<boolean>(false);
+  const [paidVideoPreviewSeconds, setPaidVideoPreviewSeconds] = useState<number>(180);
   const [unlockResourcesWithVideo, setUnlockResourcesWithVideo] = useState<boolean>(true);
   const [unlockMaterialsWithVideo, setUnlockMaterialsWithVideo] = useState<boolean>(true);
   const [unlockExamsWithVideo, setUnlockExamsWithVideo] = useState<boolean>(true);
@@ -329,6 +331,12 @@ export default function CourseEditor() {
         setFreePreviewCount(Math.max(0, Number(courseDoc.freePreviewCount) || 0));
         setAllowSingleLessonPurchase(
           courseDoc.accessMode === "per_video" ? true : Boolean(courseDoc.allowSingleLessonPurchase)
+        );
+        setPaidVideoPreviewEnabled(Boolean(courseDoc.paidVideoPreviewEnabled));
+        setPaidVideoPreviewSeconds(
+          courseDoc.paidVideoPreviewSeconds && courseDoc.paidVideoPreviewSeconds > 0
+            ? Math.max(30, Math.min(1800, Math.floor(courseDoc.paidVideoPreviewSeconds)))
+            : 180
         );
         const resPolicy = resolveCourseResourcePolicy(courseDoc);
         setUnlockResourcesWithVideo(resPolicy.enabled);
@@ -587,6 +595,8 @@ export default function CourseEditor() {
     unlockFullPolicy,
     freePreviewCount,
     allowSingleLessonPurchase,
+    paidVideoPreviewEnabled,
+    paidVideoPreviewSeconds,
     chapters,
     lessons: outlineStats.orderedLessons,
     deletedLessonIds,
@@ -675,6 +685,8 @@ export default function CourseEditor() {
     unlockFullPolicy,
     freePreviewCount,
     allowSingleLessonPurchase,
+    paidVideoPreviewEnabled,
+    paidVideoPreviewSeconds,
     unlockResourcesWithVideo,
     unlockMaterialsWithVideo,
     unlockExamsWithVideo,
@@ -710,6 +722,12 @@ export default function CourseEditor() {
     setUnlockFullPolicy(cloned.unlockFullPolicy);
     setFreePreviewCount(cloned.freePreviewCount);
     setAllowSingleLessonPurchase(cloned.allowSingleLessonPurchase);
+    setPaidVideoPreviewEnabled(Boolean(cloned.paidVideoPreviewEnabled));
+    setPaidVideoPreviewSeconds(
+      cloned.paidVideoPreviewSeconds && cloned.paidVideoPreviewSeconds > 0
+        ? Math.max(30, Math.min(1800, Math.floor(cloned.paidVideoPreviewSeconds)))
+        : 180
+    );
     setUnlockResourcesWithVideo(cloned.unlockResourcesWithVideo);
     setUnlockMaterialsWithVideo(cloned.unlockMaterialsWithVideo);
     setUnlockExamsWithVideo(cloned.unlockExamsWithVideo);
@@ -814,6 +832,8 @@ export default function CourseEditor() {
     unlockFullPolicy,
     freePreviewCount,
     allowSingleLessonPurchase,
+    paidVideoPreviewEnabled,
+    paidVideoPreviewSeconds,
     unlockResourcesWithVideo,
     unlockMaterialsWithVideo,
     unlockExamsWithVideo,
@@ -976,6 +996,16 @@ export default function CourseEditor() {
         setUnlockFullPolicy(nextState.unlockFullPolicy);
         setFreePreviewCount(nextState.freePreviewCount);
         setAllowSingleLessonPurchase(nextState.allowSingleLessonPurchase);
+        if (nextState.paidVideoPreviewEnabled !== undefined) {
+          setPaidVideoPreviewEnabled(Boolean(nextState.paidVideoPreviewEnabled));
+        }
+        if (nextState.paidVideoPreviewSeconds !== undefined) {
+          setPaidVideoPreviewSeconds(
+            nextState.paidVideoPreviewSeconds > 0
+              ? Math.max(30, Math.min(1800, Math.floor(nextState.paidVideoPreviewSeconds)))
+              : 180
+          );
+        }
         setChapters(nextState.chapters);
         setLessons(nextState.lessons);
         setDeletedLessonIds([]);
@@ -1570,6 +1600,11 @@ export default function CourseEditor() {
           freePreviewCount: Math.max(0, Math.floor(Number(freePreviewCount) || 0)),
           allowSingleLessonPurchase:
             accessMode === "per_video" ? true : allowSingleLessonPurchase,
+          paidVideoPreviewEnabled,
+          paidVideoPreviewSeconds: Math.max(
+            30,
+            Math.min(1800, Math.floor(Number(paidVideoPreviewSeconds) || 180))
+          ),
           unlockResourcesWithVideo,
           unlockMaterialsWithVideo,
           unlockExamsWithVideo,
@@ -2190,6 +2225,85 @@ export default function CourseEditor() {
                   <p className="text-[11px] text-emerald-800 dark:text-emerald-300/90 leading-relaxed">
                     Đặt <strong>0</strong> nếu muốn thu phí ngay từ video đầu tiên. Ở Tab 2, bạn vẫn có thể ép riêng từng video luôn Free hoặc luôn Trả phí.
                   </p>
+                </div>
+
+                {/* Paid Video Timed Preview Toggle (e.g., 3 minutes free watch on ALL paid videos) */}
+                <div className="p-3.5 rounded-2xl bg-amber-50/80 dark:bg-amber-950/20 border border-amber-200 dark:border-amber-800/60 space-y-2.5">
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="space-y-0.5 min-w-0">
+                      <div className="text-xs font-black text-amber-950 dark:text-amber-200 flex items-center gap-1.5">
+                        <Clock className="w-4 h-4 text-amber-600 shrink-0" />
+                        <span>Xem trước video trả phí (giới hạn thời gian)</span>
+                      </div>
+                      <p className="text-[11px] text-amber-900/80 dark:text-amber-300/90 leading-relaxed">
+                        Khi bật, mọi video thu phí đều cho phép học sinh đã đăng nhập xem trước đúng theo{" "}
+                        <strong>thời gian thực xem</strong> của video đó (mặc định <strong>3 phút</strong>), hết giờ tự khóa và yêu cầu thanh toán. Tài liệu PDF đính kèm vẫn bị khóa đến khi mua.
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      role="switch"
+                      aria-checked={paidVideoPreviewEnabled}
+                      onClick={() => setPaidVideoPreviewEnabled((prev) => !prev)}
+                      className={`shrink-0 px-3 py-1.5 rounded-xl text-[11px] font-black transition-all cursor-pointer border ${
+                        paidVideoPreviewEnabled
+                          ? "bg-amber-600 text-white border-amber-600 shadow-xs"
+                          : "bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border-slate-300 dark:border-slate-700"
+                      }`}
+                    >
+                      {paidVideoPreviewEnabled ? "ĐANG BẬT (ON)" : "ĐANG TẮT (OFF)"}
+                    </button>
+                  </div>
+
+                  {paidVideoPreviewEnabled && (
+                    <div className="pt-2 border-t border-amber-200/80 dark:border-amber-800/50 space-y-2">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <span className="text-[11px] font-bold text-amber-900 dark:text-amber-200">
+                          Thời lượng xem trước mỗi video trả phí:
+                        </span>
+                        <div className="flex items-center gap-1.5">
+                          <input
+                            type="number"
+                            min={30}
+                            max={1800}
+                            step={30}
+                            value={paidVideoPreviewSeconds}
+                            onChange={(e) =>
+                              setPaidVideoPreviewSeconds(
+                                Math.max(30, Math.min(1800, Math.floor(Number(e.target.value) || 180)))
+                              )
+                            }
+                            className="w-20 px-2 py-1 rounded-lg border border-amber-300 dark:border-amber-700 bg-white dark:bg-slate-900 text-xs font-black text-center"
+                          />
+                          <span className="text-[11px] font-bold text-amber-800 dark:text-amber-300">
+                            giây ({Math.floor(paidVideoPreviewSeconds / 60)}p
+                            {paidVideoPreviewSeconds % 60 > 0 ? ` ${paidVideoPreviewSeconds % 60}s` : ""})
+                          </span>
+                        </div>
+                      </div>
+                      <div className="flex flex-wrap gap-1.5">
+                        {[
+                          { sec: 60, label: "1 phút" },
+                          { sec: 180, label: "3 phút (Mặc định)" },
+                          { sec: 300, label: "5 phút" },
+                          { sec: 600, label: "10 phút" },
+                        ].map((preset) => (
+                          <button
+                            key={preset.sec}
+                            type="button"
+                            onClick={() => setPaidVideoPreviewSeconds(preset.sec)}
+                            className={`px-2.5 py-1 rounded-lg text-[11px] font-bold border transition-colors cursor-pointer ${
+                              paidVideoPreviewSeconds === preset.sec
+                                ? "bg-amber-600 text-white border-amber-600"
+                                : "bg-white dark:bg-slate-900 text-amber-900 dark:text-amber-200 border-amber-200 dark:border-amber-800 hover:bg-amber-100/70"
+                            }`}
+                          >
+                            {preset.label}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  )}
                 </div>
 
                 {/* Unlock policy when mode === "paid" */}

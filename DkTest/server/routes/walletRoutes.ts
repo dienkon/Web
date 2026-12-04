@@ -33,6 +33,7 @@ import {
   unlockCourseBundle,
   unlockCourseLesson,
   getAuthorizedLessonContent,
+  recordServerPreviewProgress,
   resolveDriveDirectStreamUrl,
 } from "../services/courseService.js";
 import { getBuiltinPublicCourses } from "../services/courseSeedService.js";
@@ -132,7 +133,8 @@ walletRouter.post("/wallet/deposit-requests", requireAuth, async (req: Authentic
 walletRouter.get("/wallet/deposit-requests", requireAuth, async (req: AuthenticatedRequest, res: Response) => {
   try {
     const uid = req.user!.uid;
-    const requests = await getStudentDepositRequests(uid);
+    const force = req.query.force === "true";
+    const requests = await getStudentDepositRequests(uid, 5, force);
     return res.json({ success: true, items: requests });
   } catch (err: any) {
     return res.status(500).json({ error: "server_error", message: err.message || String(err) });
@@ -143,7 +145,8 @@ walletRouter.get("/wallet/deposit-requests", requireAuth, async (req: Authentica
 walletRouter.get("/wallet/transactions", requireAuth, async (req: AuthenticatedRequest, res: Response) => {
   try {
     const uid = req.user!.uid;
-    const transactions = await getStudentTransactions(uid);
+    const force = req.query.force === "true";
+    const transactions = await getStudentTransactions(uid, 5, force);
     return res.json({ success: true, items: transactions });
   } catch (err: any) {
     return res.status(500).json({ error: "server_error", message: err.message || String(err) });
@@ -446,8 +449,33 @@ walletRouter.get("/courses/:courseId/lessons/:lessonId/content", requireAuth, as
     return res.json({ success: true, lesson });
   } catch (err: any) {
     const msg = err.message || String(err);
+    if (msg.startsWith("PREVIEW_LIMIT_REACHED:")) {
+      return res.status(403).json({
+        error: "preview_limit_reached",
+        message: msg.replace("PREVIEW_LIMIT_REACHED:", ""),
+      });
+    }
     const status = msg.includes("trả phí") ? 403 : 400;
     return res.status(status).json({ error: "lesson_access_error", message: msg });
+  }
+});
+
+// POST /api/courses/:courseId/lessons/:lessonId/preview-progress
+walletRouter.post("/courses/:courseId/lessons/:lessonId/preview-progress", requireAuth, async (req: AuthenticatedRequest, res: Response) => {
+  try {
+    const consumedSeconds = Math.max(0, Math.floor(Number(req.body?.consumedSeconds) || 0));
+    const progress = await recordServerPreviewProgress(
+      req.user!.uid,
+      req.params.courseId,
+      req.params.lessonId,
+      consumedSeconds
+    );
+    return res.json({ success: true, ...progress });
+  } catch (err: any) {
+    return res.status(400).json({
+      error: "lesson_preview_progress_error",
+      message: err?.message || "Không thể đồng bộ thời gian xem trước.",
+    });
   }
 });
 
@@ -460,6 +488,9 @@ walletRouter.get("/courses/:courseId/lessons/:lessonId/stream", requireAuth, asy
       req.params.lessonId,
       req.user!.role
     );
+    if (!lesson.videoUrl) {
+      return res.json({ success: true, streamUrl: null });
+    }
     const driveId = extractGoogleDriveFileId(lesson.videoUrl || "");
     if (!driveId) {
       return res.json({ success: true, streamUrl: null });
@@ -468,6 +499,12 @@ walletRouter.get("/courses/:courseId/lessons/:lessonId/stream", requireAuth, asy
     return res.json({ success: true, streamUrl });
   } catch (err: any) {
     const msg = err.message || String(err);
+    if (msg.startsWith("PREVIEW_LIMIT_REACHED:")) {
+      return res.status(403).json({
+        error: "preview_limit_reached",
+        message: msg.replace("PREVIEW_LIMIT_REACHED:", ""),
+      });
+    }
     const status = msg.includes("trả phí") ? 403 : 400;
     return res.status(status).json({ error: "lesson_stream_error", message: msg });
   }
@@ -486,24 +523,31 @@ walletRouter.use("/documents", documentLibraryRouter);
 walletRouter.use("/kav-keys", kavKeyRouter);
 
 // GET /api/notifications/feed — Public broadcast + optional user-specific feed for Web & Android WorkManager
+// Zero Firestore reads: served from RTDB + RAM cache in notificationPushService.
 walletRouter.get("/notifications/feed", async (req: AuthenticatedRequest, res: Response) => {
   try {
     let uid: string | null = null;
+    let includeAdmin = false;
     const authHeader = String(req.headers.authorization || "");
     const bearer = /^Bearer\s+(\S+)$/i.exec(authHeader)?.[1];
-    if (bearer && !/^(student_|dk_admin_)/.test(bearer)) {
+    if (bearer && bearer.startsWith("dk_admin_")) {
+      includeAdmin = true;
+    } else if (bearer && !bearer.startsWith("student_")) {
       try {
         if (adminAuth) {
           const decoded = await adminAuth.verifyIdToken(bearer);
           uid = decoded.uid;
+          if ((decoded as any).admin === true || (decoded as any).role === "admin" || (decoded as any).role === "super_admin") {
+            includeAdmin = true;
+          }
         }
       } catch {
         // Fallback to public "all" broadcast feed if token expired in background worker
       }
     }
     const sinceMs = Number(req.query.since) || 0;
-    const limitCount = Number(req.query.limit) || 15;
-    const notifications = await fetchNotificationFeed({ uid, sinceMs, limitCount });
+    const limitCount = Math.min(20, Math.max(1, Number(req.query.limit) || 10));
+    const notifications = await fetchNotificationFeed({ uid, sinceMs, limitCount, includeAdmin });
     return res.json({ success: true, serverTimeMs: Date.now(), notifications });
   } catch (err: any) {
     return res.status(500).json({ error: "notif_feed_error", message: err?.message || "Lỗi tải thông báo." });

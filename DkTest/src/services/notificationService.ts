@@ -3,25 +3,36 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import {
-  collection,
-  doc,
-  getDocs,
-  setDoc,
-  updateDoc,
-  query,
-  where,
-  orderBy,
-  limit,
-} from "firebase/firestore";
-import { db } from "./firebase/config";
+import { api } from "./apiClient";
 import { FirestoreCache } from "./firebase/firestoreCache";
-import { FirestoreRepository } from "./firebase/firestoreRepository";
 import type { SystemNotification } from "../types";
-import { getTimestampMillis } from "../utils/date";
 
-const NOTIF_COLLECTION = "notifications";
+const READ_NOTIF_IDS_STORAGE_KEY = "dktest_read_notif_ids_v1";
 
+function loadReadNotifIds(): Set<string> {
+  if (typeof localStorage === "undefined") return new Set();
+  try {
+    const raw = localStorage.getItem(READ_NOTIF_IDS_STORAGE_KEY);
+    const parsed = raw ? JSON.parse(raw) : [];
+    return Array.isArray(parsed) ? new Set(parsed.map(String).slice(-200)) : new Set();
+  } catch {
+    return new Set();
+  }
+}
+
+function saveReadNotifId(id: string): void {
+  if (typeof localStorage === "undefined" || !id) return;
+  try {
+    const set = loadReadNotifIds();
+    set.add(id);
+    localStorage.setItem(READ_NOTIF_IDS_STORAGE_KEY, JSON.stringify(Array.from(set).slice(-200)));
+  } catch {}
+}
+
+/**
+ * Fetches recent system notifications strictly via `/api/notifications/feed`
+ * (backed by Firebase RTDB + RAM cache = ZERO Firestore reads!).
+ */
 export async function fetchUserNotifications(
   uid: string,
   forceRefresh: boolean = false,
@@ -36,67 +47,71 @@ export async function fetchUserNotifications(
     key,
     async () => {
       try {
-        const recipients = isAdmin
-          ? Array.from(new Set([targetUid, "all", "admin"].filter(Boolean)))
-          : Array.from(new Set([targetUid, "all"].filter(Boolean)));
-
-        if (recipients.length === 0) return [];
-
-        // Uses inverted-timestamp IDs (00_<invTs>_...) so newest items return first without composite index
-        const q = query(
-          collection(db, NOTIF_COLLECTION),
-          where("recipientUid", "in", recipients),
-          limit(safeLimit)
-        );
-        const snap = await getDocs(q);
-
-        const items = snap.docs.map((d) => ({ id: d.id, ...d.data() } as SystemNotification));
-        items.sort((a, b) => {
-          const timeA = getTimestampMillis(a.createdAt);
-          const timeB = getTimestampMillis(b.createdAt);
-          return timeB - timeA;
+        const res = await api.get<{
+          success: boolean;
+          notifications: Array<{
+            id: string;
+            recipientUid?: string;
+            type?: string;
+            title: string;
+            message?: string;
+            route?: string;
+            read?: boolean;
+            createdAt?: string;
+          }>;
+        }>(`/api/notifications/feed?limit=${safeLimit}`, {
+          requiresAuth: Boolean(uid),
+          timeoutMs: 8000,
         });
-        return items.slice(0, safeLimit);
-      } catch (err) {
-        console.error("[notificationService] fetchUserNotifications error:", err);
+        const readSet = loadReadNotifIds();
+        const rawList = Array.isArray(res?.notifications) ? res.notifications : [];
+        return rawList.slice(0, safeLimit).map((item) => ({
+          id: item.id,
+          recipientUid: item.recipientUid || "all",
+          title: item.title,
+          content: item.message || "",
+          type: (item.type || "info") as SystemNotification["type"],
+          link: item.route && item.route !== "/" ? item.route : undefined,
+          read: Boolean(item.read) || readSet.has(item.id),
+          createdAt: item.createdAt || new Date().toISOString(),
+        }));
+      } catch {
         return [];
       }
     },
-    60 * 1000, // 60s TTL
+    5 * 60 * 1000, // 5 min TTL
     forceRefresh
   );
 }
 
+/**
+ * Marks a notification as read locally (0 Firestore writes!).
+ */
 export async function markNotificationAsRead(notificationId: string): Promise<void> {
-  try {
-    await FirestoreRepository.updateDocument(
-      NOTIF_COLLECTION,
-      notificationId,
-      { read: true },
-      { purpose: "markNotificationAsRead" }
-    );
-    FirestoreCache.invalidate(/^notifications:/);
-  } catch (err) {
-    console.error("[notificationService] markNotificationAsRead error:", err);
-  }
+  saveReadNotifId(notificationId);
+  FirestoreCache.invalidate(/^notifications:/);
 }
 
+/**
+ * Publishes a notification through the RTDB-backed admin broadcast endpoint (0 Firestore writes!).
+ */
 export async function createSystemNotification(
   notif: Omit<SystemNotification, "id">
 ): Promise<string> {
-  const notifRef = doc(collection(db, NOTIF_COLLECTION));
-  await FirestoreRepository.setDocument(
-    NOTIF_COLLECTION,
-    notifRef.id,
-    {
-      ...notif,
-      id: notifRef.id,
-      createdAt: new Date().toISOString(),
-      read: false,
-    },
-    {},
-    { purpose: "createSystemNotification" }
-  );
-  FirestoreCache.invalidate(/^notifications:/);
-  return notifRef.id;
+  try {
+    const res = await api.post<{ success: boolean; notification?: { id: string } }>(
+      "/api/admin/notifications/broadcast",
+      {
+        title: notif.title || "Thông báo DkTEST",
+        message: notif.content || "",
+        route: notif.link || "/",
+        type: "system",
+        recipientUid: notif.recipientUid || "all",
+      }
+    );
+    FirestoreCache.invalidate(/^notifications:/);
+    return res?.notification?.id || `notif_${Date.now()}`;
+  } catch {
+    return `notif_${Date.now()}`;
+  }
 }

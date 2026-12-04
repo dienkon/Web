@@ -44,12 +44,15 @@ const COL_PAYMENTS = "ai_payments";
 const COL_AUDIT_LOGS = "ai_audit_logs";
 const COL_IDEMPOTENCY = "ai_idempotency_keys";
 
-const BOOTSTRAP_CACHE_TTL_MS = 30 * 1000;
+const BOOTSTRAP_CACHE_TTL_MS = 5 * 60 * 1000;
+const SERVICES_CATALOG_CACHE_TTL_MS = 5 * 60 * 1000;
 let bootstrapCache: { data: AiShopBootstrapPayload; ts: number } | null = null;
+let servicesCatalogCache: { data: AiServiceItem[]; ts: number } | null = null;
 const inFlightIdempotency = new Map<string, Promise<any>>();
 
 export function invalidateAiShopCache() {
   bootstrapCache = null;
+  servicesCatalogCache = null;
 }
 
 // ---------------------------------------------------------------------------
@@ -377,9 +380,14 @@ export async function ensureInitialServicesSeeded(
   actorUid = "system",
   actorName = "Hệ thống"
 ): Promise<AiServiceItem[]> {
+  if (servicesCatalogCache && Date.now() - servicesCatalogCache.ts < SERVICES_CATALOG_CACHE_TTL_MS) {
+    return servicesCatalogCache.data;
+  }
   const existing = await listCollection<AiServiceItem>(COL_SERVICES);
   if (existing.length > 0) {
-    return existing.sort((a, b) => (a.sortOrder ?? 99) - (b.sortOrder ?? 99));
+    const sorted = existing.sort((a, b) => (a.sortOrder ?? 99) - (b.sortOrder ?? 99));
+    servicesCatalogCache = { data: sorted, ts: Date.now() };
+    return sorted;
   }
 
   const now = new Date().toISOString();
@@ -394,6 +402,7 @@ export async function ensureInitialServicesSeeded(
     summary: `Khởi tạo danh mục ban đầu (${seeds.length} dịch vụ AI).`,
   });
   invalidateAiShopCache();
+  servicesCatalogCache = { data: seeds, ts: Date.now() };
   return seeds;
 }
 

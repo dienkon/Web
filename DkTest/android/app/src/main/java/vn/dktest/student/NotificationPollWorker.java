@@ -37,7 +37,7 @@ public class NotificationPollWorker extends Worker {
             .build();
         PeriodicWorkRequest request = new PeriodicWorkRequest.Builder(
             NotificationPollWorker.class,
-            15,
+            60,
             TimeUnit.MINUTES
         ).setConstraints(constraints).build();
 

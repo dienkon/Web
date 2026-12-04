@@ -27,6 +27,8 @@ export interface CourseEditorSnapshotData {
   unlockFullPolicy: CourseUnlockFullPolicy;
   freePreviewCount: number;
   allowSingleLessonPurchase: boolean;
+  paidVideoPreviewEnabled: boolean;
+  paidVideoPreviewSeconds: number;
   unlockResourcesWithVideo: boolean;
   unlockMaterialsWithVideo: boolean;
   unlockExamsWithVideo: boolean;

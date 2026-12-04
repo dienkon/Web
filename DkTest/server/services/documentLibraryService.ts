@@ -21,6 +21,7 @@ import {
   invalidateVouchersCache,
   invalidateVoucherUsagesCache,
 } from "./voucherService.js";
+import { publishDeviceNotification } from "./notificationPushService.js";
 import { validateUrlForSsrf } from "./webImporter/ssrfGuard.js";
 import {
   expandCompactSeedDocument,
@@ -1309,30 +1310,19 @@ export async function moderateLibraryDocument(
   }
 
   if (patch.status && patch.status !== existing.status && existing.authorUid) {
-    const notifId = `notif_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
     const isApproved = patch.status === "published";
-    const notifDoc = {
-      id: notifId,
-      userId: existing.authorUid,
+    publishDeviceNotification({
       recipientUid: existing.authorUid,
       title: isApproved
         ? `✅ Tài liệu "${existing.title}" đã được duyệt!`
         : `⚠️ Tài liệu "${existing.title}" cần chỉnh sửa`,
-      content: isApproved
+      message: isApproved
         ? `Tài liệu của bạn đã xuất hiện công khai trên Kho Tài Liệu DkTEST.`
         : `Lý do: ${patch.rejectionReason || "Nội dung chưa phù hợp tiêu chuẩn cộng đồng."}`,
       type: "system",
-      read: false,
-      link: `/student/documents/${encodeURIComponent(docId)}`,
-      createdAt: now,
-    };
-    try {
-      if (adminDb) {
-        await adminDb.collection("notifications").doc(notifId).set(notifDoc);
-      } else {
-        await setFirestoreRestDoc("notifications", notifId, notifDoc);
-      }
-    } catch {}
+      route: `/student/documents/${encodeURIComponent(docId)}`,
+      actorName: "Kho Tài Liệu DkTEST",
+    }).catch(() => {});
   }
 
   invalidateDocumentLibraryCache();
@@ -1719,19 +1709,6 @@ export async function unlockLibraryDocument(
           createdAt: now,
         };
         transaction.set(adminDb!.collection("wallet_transactions").doc(txCreditId), creditTx);
-
-        const notifId = `notif_docrev_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
-        transaction.set(adminDb!.collection("notifications").doc(notifId), {
-          id: notifId,
-          userId: doc.authorUid,
-          recipientUid: doc.authorUid,
-          title: `🎉 Tài liệu của bạn vừa có người mua! (+${creatorShareVnd.toLocaleString("vi-VN")}đ)`,
-          content: `Bạn nhận được +${creatorShareVnd.toLocaleString("vi-VN")}đ vào Ví DkTEST từ lượt mở khóa tài liệu "${doc.title}".`,
-          type: "system",
-          read: false,
-          link: "/student/documents?tab=mine",
-          createdAt: now,
-        });
       }
 
       const entDoc: DocumentEntitlement = {
@@ -1796,6 +1773,16 @@ export async function unlockLibraryDocument(
       invalidateVoucherUsagesCache();
     }
     invalidateDocumentLibraryCache();
+    if (!txRes.alreadyUnlocked && doc.authorUid && doc.authorUid !== uid && creatorShareVnd > 0) {
+      publishDeviceNotification({
+        recipientUid: doc.authorUid,
+        title: `🎉 Tài liệu của bạn vừa có người mua! (+${creatorShareVnd.toLocaleString("vi-VN")}đ)`,
+        message: `Bạn nhận được +${creatorShareVnd.toLocaleString("vi-VN")}đ vào Ví DkTEST từ lượt mở khóa tài liệu "${doc.title}".`,
+        type: "system",
+        route: "/student/documents?tab=mine",
+        actorName: "Kho Tài Liệu DkTEST",
+      }).catch(() => {});
+    }
     invalidateWalletOverviewCache();
     invalidateStudentDetailsCache(uid);
     if (doc.authorUid) invalidateStudentDetailsCache(doc.authorUid);

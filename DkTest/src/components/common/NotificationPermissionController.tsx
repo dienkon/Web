@@ -1,8 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import { BellRing, X, ExternalLink, Sparkles } from "lucide-react";
-import { collection, limit, onSnapshot, query, where } from "firebase/firestore";
 import { useAuth } from "../../context/AuthContext";
-import { db } from "../../services/firebase/config";
 import { api } from "../../services/apiClient";
 import {
   checkDeviceNotificationPermission,
@@ -16,7 +14,9 @@ import {
 const PROMPT_DISMISSED_KEY = "dktest_notif_prompt_dismissed_at";
 const DELIVERED_IDS_KEY = "dktest_delivered_device_notif_ids";
 const LAST_SYNC_MS_KEY = "dktest_device_notif_last_ms";
-const PROMPT_COOLDOWN_MS = 3 * 24 * 60 * 60 * 1000; // Re-ask only after 3 days if user tapped "Để sau"
+const LAST_FETCH_AT_KEY = "dktest_device_notif_last_fetch_at";
+const PROMPT_COOLDOWN_MS = 3 * 24 * 60 * 60 * 1000;
+const SESSION_FETCH_COOLDOWN_MS = 5 * 60 * 1000; // Check at most once every 5 minutes (RTDB 0 Firestore reads!)
 
 interface LiveAlertItem {
   id: string;
@@ -43,21 +43,11 @@ function saveDeliveredIds(set: Set<string>) {
   } catch {}
 }
 
-function toMillis(val: any): number {
-  if (!val) return 0;
-  if (typeof val === "number") return val < 1e11 ? val * 1000 : val;
-  if (typeof val?.toMillis === "function") return val.toMillis();
-  if (typeof val?.seconds === "number") return val.seconds * 1000;
-  const ms = new Date(val).getTime();
-  return Number.isFinite(ms) ? ms : 0;
-}
-
 /**
- * Global real-time Web & Android Device Notification Controller:
- * 1. Gently requests OS notification permission when entering Web/App for the first time.
- * 2. Configures Android WorkManager background polling for status-bar alerts even when minimized.
- * 3. Listens for newly published events, feature launches, Minigame rewards, & completed AI Shop orders,
- *    firing BOTH real OS/Phone notifications AND clickable in-app heads-up banners.
+ * Zero-Firestore-Read Web & Android Device Notification Controller:
+ * - Zero Firestore `onSnapshot` listeners and zero aggressive 35s polling timers.
+ * - Uses `/api/notifications/feed` (backed by Firebase RTDB + RAM cache = 0 Firestore reads)
+ *   at most once per 5-minute cooldown window on session start.
  */
 export default function NotificationPermissionController() {
   const { user } = useAuth();
@@ -120,7 +110,6 @@ export default function NotificationPermissionController() {
       deliveredRef.current.add(item.id);
       if (item.createdAtMs > maxMs) maxMs = item.createdAtMs;
 
-      // Fire real OS / Android phone notification
       void showRealDeviceNotification({
         id: item.id,
         title: item.title,
@@ -128,7 +117,6 @@ export default function NotificationPermissionController() {
         route: item.route,
       });
 
-      // Also display clickable in-app heads-up notification
       setLiveToast(item);
     }
 
@@ -139,54 +127,26 @@ export default function NotificationPermissionController() {
     } catch {}
   };
 
-  // Auto-dismiss in-app heads-up banner after 9 seconds
   useEffect(() => {
     if (!liveToast) return;
     const t = setTimeout(() => setLiveToast(null), 9000);
     return () => clearTimeout(t);
   }, [liveToast]);
 
-  // 3. Real-time Firestore listener + resilient API feed poll fallback
+  // 3. Single lightweight RTDB-backed check on mount (0 Firestore reads, no polling loop!)
   useEffect(() => {
     let stopped = false;
-    const recipients = user?.uid ? [user.uid, "all"] : ["all"];
-    let unsubFirestore: (() => void) | null = null;
-
-    if (db) {
-      try {
-        const q = query(
-          collection(db, "notifications"),
-          where("recipientUid", "in", recipients),
-          limit(5)
-        );
-        unsubFirestore = onSnapshot(
-          q,
-          (snap) => {
-            if (stopped) return;
-            const mapped: LiveAlertItem[] = snap.docs.map((d) => {
-              const data = d.data() as any;
-              return {
-                id: d.id,
-                title: String(data.title || "Thông báo mới từ DkTEST"),
-                message: String(data.message || data.body || ""),
-                route: typeof data.route === "string" && data.route.startsWith("/") ? data.route : "/",
-                createdAtMs: Number(data.createdAtMs) || toMillis(data.createdAt),
-              };
-            });
-            handleIncomingItems(mapped);
-          },
-          () => {
-            // Silent fallback to HTTP feed poll below
-          }
-        );
-      } catch {
-        // Silent fallback
+    if (typeof navigator !== "undefined" && navigator.onLine === false) return;
+    try {
+      const lastFetchAt = Number(sessionStorage.getItem(LAST_FETCH_AT_KEY) || 0);
+      if (lastFetchAt > 0 && Date.now() - lastFetchAt < SESSION_FETCH_COOLDOWN_MS) {
+        return;
       }
-    }
+      sessionStorage.setItem(LAST_FETCH_AT_KEY, String(Date.now()));
+    } catch {}
 
-    // Background-safe HTTP feed poll every 35s (catches server REST-written notifications too)
-    const pollFeed = async () => {
-      if (stopped || (typeof navigator !== "undefined" && navigator.onLine === false)) return;
+    const timer = setTimeout(async () => {
+      if (stopped) return;
       try {
         const res = await api.get<{
           success: boolean;
@@ -199,7 +159,7 @@ export default function NotificationPermissionController() {
           }>;
         }>(`/api/notifications/feed?since=${sessionStartRef.current}&limit=5`, {
           requiresAuth: Boolean(user),
-          timeoutMs: 10000,
+          timeoutMs: 8000,
         });
         if (!stopped && Array.isArray(res?.notifications)) {
           handleIncomingItems(
@@ -215,13 +175,11 @@ export default function NotificationPermissionController() {
       } catch {
         // Ignore transient offline errors
       }
-    };
+    }, 3000);
 
-    const pollTimer = setInterval(pollFeed, 35_000);
     return () => {
       stopped = true;
-      if (unsubFirestore) unsubFirestore();
-      clearInterval(pollTimer);
+      clearTimeout(timer);
     };
   }, [user?.uid]);
 
@@ -237,7 +195,7 @@ export default function NotificationPermissionController() {
         void showRealDeviceNotification({
           id: `welcome_${Date.now()}`,
           title: "🔔 Đã bật thông báo DkTEST thành công!",
-          body: "Bạn sẽ nhận thông báo ngay khi có Minigame phát quà, đơn Acc AI hoàn tất hoặc tính năng mới.",
+          body: "Bạn sẽ nhận thông báo khi có Minigame phát quà, đơn Acc AI hoàn tất hoặc tính năng mới.",
           route: "/student/minigame",
         });
       }
@@ -255,7 +213,6 @@ export default function NotificationPermissionController() {
 
   return (
     <>
-      {/* First-Visit Notification Permission Prompt */}
       {showPromptBanner && permission === "prompt" && (
         <div className="fixed bottom-20 md:bottom-5 left-4 right-4 md:left-auto md:right-5 md:max-w-sm z-[70] bg-white dark:bg-slate-900 rounded-2xl border-2 border-blue-500/70 shadow-2xl p-4 animate-in fade-in slide-in-from-bottom-4">
           <div className="flex items-start gap-3">
@@ -267,7 +224,7 @@ export default function NotificationPermissionController() {
                 Bật thông báo trực tiếp DkTEST?
               </h4>
               <p className="text-[11px] text-slate-500 dark:text-slate-400 leading-relaxed">
-                Nhận thông báo ngay trên điện thoại & trình duyệt khi có <b>Minigame phát quà</b>, <b>đơn Acc AI xử lý xong</b> hoặc <b>tính năng mới</b>!
+                Nhận thông báo khi có <b>Minigame phát quà</b>, <b>đơn Acc AI xử lý xong</b> hoặc <b>tính năng mới</b>!
               </p>
               <div className="flex items-center gap-2 pt-2">
                 <button
@@ -298,7 +255,6 @@ export default function NotificationPermissionController() {
         </div>
       )}
 
-      {/* Real-time Clickable Heads-Up Notification Toast */}
       {liveToast && (
         <div className="fixed top-4 right-4 left-4 sm:left-auto sm:max-w-sm z-[80] bg-slate-900/95 text-white rounded-2xl border border-amber-400/70 shadow-2xl p-4 animate-in fade-in slide-in-from-top-3 backdrop-blur-md">
           <div className="flex items-start gap-3">

@@ -1,5 +1,6 @@
 import {
   adminDb,
+  getAdminRtdb,
   getFirestoreRestDoc,
   queryFirestoreRestDocs,
   queryOrderedFirestoreRestDocs,
@@ -58,6 +59,119 @@ const courseBuyerMetaCache = new Map<
   string,
   { fullName?: string; currentClass?: string; email?: string; username?: string; ts: number }
 >();
+const coursePreviewConsumedCache = new Map<string, { consumedSeconds: number; ts: number }>();
+const COURSE_PREVIEW_CACHE_TTL_MS = 5 * 60 * 1000;
+const DEFAULT_PAID_VIDEO_PREVIEW_SECONDS = 180;
+
+function normalizePaidVideoPreviewConfigServer(course?: Course | null): {
+  enabled: boolean;
+  limitSeconds: number;
+} {
+  const enabled = Boolean(course?.paidVideoPreviewEnabled);
+  const raw = Math.floor(Number(course?.paidVideoPreviewSeconds));
+  const limitSeconds =
+    Number.isFinite(raw) && raw > 0
+      ? Math.max(30, Math.min(1800, raw))
+      : DEFAULT_PAID_VIDEO_PREVIEW_SECONDS;
+  return { enabled, limitSeconds };
+}
+
+function sanitizeRtdbKeySegment(raw: string): string {
+  return String(raw || "")
+    .trim()
+    .replace(/[.#$/[\]]/g, "_")
+    .slice(0, 140);
+}
+
+async function readServerPreviewConsumedSeconds(
+  uid: string,
+  courseId: string,
+  lessonId: string
+): Promise<number> {
+  if (!uid || !courseId || !lessonId) return 0;
+  const cacheKey = `${uid}::${courseId}::${lessonId}`;
+  const now = Date.now();
+  const cached = coursePreviewConsumedCache.get(cacheKey);
+  if (cached && now - cached.ts < COURSE_PREVIEW_CACHE_TTL_MS) {
+    return cached.consumedSeconds;
+  }
+
+  let consumed = cached?.consumedSeconds || 0;
+  try {
+    const rtdb = getAdminRtdb();
+    if (rtdb) {
+      const path = `course_video_previews/${sanitizeRtdbKeySegment(uid)}/${sanitizeRtdbKeySegment(courseId)}/${sanitizeRtdbKeySegment(lessonId)}`;
+      const snap = await rtdb.ref(path).get();
+      const val = snap.exists() ? snap.val() : null;
+      const remoteSec =
+        typeof val === "number"
+          ? Math.floor(val)
+          : val && typeof val === "object"
+          ? Math.floor(Number((val as any).consumedSeconds) || 0)
+          : 0;
+      consumed = Math.max(consumed, Math.max(0, remoteSec));
+    }
+  } catch {
+    // Graceful fallback to RAM cache when RTDB is unavailable
+  }
+
+  coursePreviewConsumedCache.set(cacheKey, { consumedSeconds: consumed, ts: now });
+  return consumed;
+}
+
+export async function recordServerPreviewProgress(
+  uid: string,
+  courseId: string,
+  lessonId: string,
+  consumedSeconds: number
+): Promise<{
+  consumedSeconds: number;
+  remainingSeconds: number;
+  limitSeconds: number;
+  expired: boolean;
+}> {
+  if (!uid) throw new Error("Chưa đăng nhập.");
+  if (!courseId || !lessonId) throw new Error("Thiếu mã khóa học hoặc bài giảng.");
+  const course = await fetchCourseDoc(courseId);
+  if (!course) throw new Error("Không tìm thấy khóa học.");
+
+  const cfg = normalizePaidVideoPreviewConfigServer(course);
+  const existing = await readServerPreviewConsumedSeconds(uid, courseId, lessonId);
+  const requested = Math.max(0, Math.floor(Number(consumedSeconds) || 0));
+  // Monotonic progression only — never allow lowering consumed preview seconds
+  const nextConsumed = Math.min(cfg.limitSeconds, Math.max(existing, requested));
+  const now = Date.now();
+  const cacheKey = `${uid}::${courseId}::${lessonId}`;
+  coursePreviewConsumedCache.set(cacheKey, { consumedSeconds: nextConsumed, ts: now });
+
+  if (nextConsumed > existing) {
+    try {
+      const rtdb = getAdminRtdb();
+      if (rtdb) {
+        const path = `course_video_previews/${sanitizeRtdbKeySegment(uid)}/${sanitizeRtdbKeySegment(courseId)}/${sanitizeRtdbKeySegment(lessonId)}`;
+        await rtdb.ref(path).set({
+          consumedSeconds: nextConsumed,
+          limitSeconds: cfg.limitSeconds,
+          updatedAt: now,
+        });
+      }
+    } catch {
+      // Best-effort RTDB persistence (0 Firestore writes)
+    }
+  }
+
+  const remainingSeconds = Math.max(0, cfg.limitSeconds - nextConsumed);
+  return {
+    consumedSeconds: nextConsumed,
+    remainingSeconds,
+    limitSeconds: cfg.limitSeconds,
+    expired: remainingSeconds <= 0,
+  };
+}
+
+export function clearServerPreviewCacheForTests(): void {
+  coursePreviewConsumedCache.clear();
+}
 
 export function invalidateCoursePurchasesCache(courseId?: string): void {
   if (!courseId) {
@@ -200,6 +314,7 @@ export async function checkCourseAccess(
   const freePreviewCount = Math.max(0, Math.floor(Number(course.freePreviewCount) || 0));
   const allowSingleLessonPurchase =
     accessMode === "per_video" ? true : Boolean(course.allowSingleLessonPurchase);
+  const paidPreviewCfg = normalizePaidVideoPreviewConfigServer(course);
 
   // Short-circuit 0 entitlement/wallet reads for completely free courses or admins
   if (isAdminRole(role) || isFreeCourse) {
@@ -214,6 +329,8 @@ export async function checkCourseAccess(
       unlockFullPolicy,
       freePreviewCount,
       allowSingleLessonPurchase,
+      paidVideoPreviewEnabled: paidPreviewCfg.enabled,
+      paidVideoPreviewSeconds: paidPreviewCfg.limitSeconds,
       userBalance: 0,
       missingVnd: 0,
       canUnlockCourse: false,
@@ -281,6 +398,8 @@ export async function checkCourseAccess(
     unlockFullPolicy,
     freePreviewCount,
     allowSingleLessonPurchase,
+    paidVideoPreviewEnabled: paidPreviewCfg.enabled,
+    paidVideoPreviewSeconds: paidPreviewCfg.limitSeconds,
     userBalance,
     missingVnd,
     canUnlockCourse,
@@ -1668,6 +1787,44 @@ export async function getAuthorizedLessonContent(
   const canAccessExam = evaluateServerCourseResourceAccess(course, lesson, access, "exam");
 
   if (!canWatchVideo) {
+    const paidPreviewCfg = normalizePaidVideoPreviewConfigServer(course);
+    const hasVideoSource = Boolean(lesson.videoUrl && String(lesson.videoUrl).trim());
+    if (paidPreviewCfg.enabled && hasVideoSource && uid) {
+      const consumedSeconds = await readServerPreviewConsumedSeconds(uid, courseId, lessonId);
+      const remainingSeconds = Math.max(0, paidPreviewCfg.limitSeconds - consumedSeconds);
+      if (remainingSeconds > 0) {
+        // Grant timed preview for the video ONLY; locked materials/exams remain strictly stripped!
+        return {
+          ...lesson,
+          materials: canAccessMaterials ? lesson.materials : [],
+          linkedExamId: canAccessExam ? lesson.linkedExamId : undefined,
+          previewOnly: true,
+          previewLimitSeconds: paidPreviewCfg.limitSeconds,
+          previewConsumedSeconds: consumedSeconds,
+          previewRemainingSeconds: remainingSeconds,
+        };
+      }
+      if (canAccessMaterials || canAccessExam) {
+        return {
+          ...lesson,
+          videoUrl: "",
+          materials: canAccessMaterials ? lesson.materials : [],
+          linkedExamId: canAccessExam ? lesson.linkedExamId : undefined,
+          previewOnly: true,
+          previewLimitSeconds: paidPreviewCfg.limitSeconds,
+          previewConsumedSeconds: paidPreviewCfg.limitSeconds,
+          previewRemainingSeconds: 0,
+        };
+      }
+      const minsLabel =
+        paidPreviewCfg.limitSeconds % 60 === 0
+          ? `${paidPreviewCfg.limitSeconds / 60} phút`
+          : `${paidPreviewCfg.limitSeconds} giây`;
+      throw new Error(
+        `PREVIEW_LIMIT_REACHED:Bạn đã xem hết ${minsLabel} xem trước miễn phí của bài giảng này. Vui lòng mở khóa bài giảng để tiếp tục xem.`
+      );
+    }
+
     if (canAccessMaterials || canAccessExam) {
       // Strictly strip videoUrl so paid video source NEVER leaks when only topic materials/exam are unlocked.
       return {
@@ -1684,6 +1841,7 @@ export async function getAuthorizedLessonContent(
     ...lesson,
     materials: canAccessMaterials ? lesson.materials : [],
     linkedExamId: canAccessExam ? lesson.linkedExamId : undefined,
+    previewOnly: false,
   };
 }
 

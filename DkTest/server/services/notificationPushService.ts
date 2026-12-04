@@ -1,10 +1,6 @@
 import crypto from "node:crypto";
 import { z } from "zod";
-import {
-  adminDb,
-  getFirestoreRestDocs,
-  setFirestoreRestDoc,
-} from "../firebaseAdmin.js";
+import { getAdminRtdb } from "../firebaseAdmin.js";
 
 export interface PushNotificationItem {
   id: string;
@@ -19,9 +15,17 @@ export interface PushNotificationItem {
   actorName?: string;
 }
 
-const COL_NOTIFS = "notifications";
-const FEED_CACHE_TTL_MS = 10_000;
+/**
+ * ZERO-FIRESTORE-READ notification feed backed by Firebase Admin Realtime Database
+ * (`system_notifications/feed`) + 60-second in-memory cache ring buffer (max 20 items).
+ * Completely eliminates the `/notifications` Firestore read spike even for older clients/APKs.
+ */
+const RTDB_NOTIF_FEED_PATH = "system_notifications/feed";
+const MAX_FEED_ITEMS = 20;
+const FEED_CACHE_TTL_MS = 60_000;
+
 let feedCache: { items: PushNotificationItem[]; ts: number } | null = null;
+let fallbackMemoryRing: PushNotificationItem[] = [];
 
 export function invalidateNotificationFeedCache() {
   feedCache = null;
@@ -37,6 +41,35 @@ export const broadcastNotificationSchema = z.object({
     .default("feature_release"),
   recipientUid: z.string().trim().max(128).optional().default("all"),
 });
+
+function toMillis(val: any): number {
+  if (!val) return 0;
+  if (typeof val === "number") return val < 1e11 ? val * 1000 : val;
+  if (typeof val?.toMillis === "function") return val.toMillis();
+  if (typeof val?.seconds === "number") return val.seconds * 1000;
+  const ms = new Date(val).getTime();
+  return Number.isFinite(ms) ? ms : 0;
+}
+
+function normalizeNotificationItem(d: any, fallbackNow: number): PushNotificationItem | null {
+  if (!d || typeof d !== "object") return null;
+  const id = String(d.id || "").trim();
+  const title = String(d.title || "").trim();
+  if (!id || !title) return null;
+  const ms = Number(d.createdAtMs) || toMillis(d.createdAt) || fallbackNow;
+  return {
+    id,
+    recipientUid: String(d.recipientUid || "all"),
+    type: (d.type || "system") as PushNotificationItem["type"],
+    title,
+    message: String(d.message || d.body || ""),
+    route: typeof d.route === "string" && d.route.startsWith("/") ? d.route : "/",
+    read: Boolean(d.read),
+    createdAt: typeof d.createdAt === "string" ? d.createdAt : new Date(ms).toISOString(),
+    createdAtMs: ms,
+    actorName: d.actorName ? String(d.actorName) : "DkTEST",
+  };
+}
 
 export async function publishDeviceNotification(params: {
   recipientUid: string;
@@ -62,37 +95,51 @@ export async function publishDeviceNotification(params: {
     actorName: params.actorName || "DkTEST",
   };
 
+  // Update in-memory ring immediately (0 Firestore writes)
+  fallbackMemoryRing = [item, ...fallbackMemoryRing.filter((x) => x.id !== id)].slice(
+    0,
+    MAX_FEED_ITEMS
+  );
+
+  // Persist to Firebase Admin Realtime Database (0 Firestore reads/writes)
   try {
-    if (adminDb) {
-      await adminDb.collection(COL_NOTIFS).doc(id).set(item);
-    } else {
-      await setFirestoreRestDoc(COL_NOTIFS, id, item);
+    const rtdb = getAdminRtdb();
+    if (rtdb) {
+      const ref = rtdb.ref(RTDB_NOTIF_FEED_PATH);
+      const snap = await ref.get();
+      const raw = snap.exists() ? snap.val() : null;
+      const existingList: PushNotificationItem[] = Array.isArray(raw)
+        ? raw
+            .map((r) => normalizeNotificationItem(r, now.getTime()))
+            .filter((x): x is PushNotificationItem => x !== null)
+        : raw && typeof raw === "object"
+        ? Object.values(raw)
+            .map((r) => normalizeNotificationItem(r, now.getTime()))
+            .filter((x): x is PushNotificationItem => x !== null)
+        : [];
+      const merged = [item, ...existingList.filter((x) => x.id !== id)]
+        .sort((a, b) => b.createdAtMs - a.createdAtMs)
+        .slice(0, MAX_FEED_ITEMS);
+      await ref.set(merged);
+      fallbackMemoryRing = merged;
     }
-    invalidateNotificationFeedCache();
   } catch (err) {
-    console.warn("[notificationPushService] Failed to persist notification:", err);
+    console.warn("[notificationPushService] RTDB notification persist fallback to RAM:", err);
   }
 
+  feedCache = { items: [...fallbackMemoryRing], ts: Date.now() };
   return item;
 }
 
-function toMillis(val: any): number {
-  if (!val) return 0;
-  if (typeof val === "number") return val < 1e11 ? val * 1000 : val;
-  if (typeof val?.toMillis === "function") return val.toMillis();
-  if (typeof val?.seconds === "number") return val.seconds * 1000;
-  const ms = new Date(val).getTime();
-  return Number.isFinite(ms) ? ms : 0;
-}
-
 /**
- * Fetches recent notifications addressed to `uid` (or `"all"` if anonymous / background worker)
- * created strictly after `sinceMs`. Zero composite index required.
+ * Fetches recent notifications addressed to `uid` (or `"all"` / `"admin"`)
+ * strictly from RTDB + RAM cache — GUARANTEED 0 Firestore reads!
  */
 export async function fetchNotificationFeed(params: {
   uid?: string | null;
   sinceMs?: number;
   limitCount?: number;
+  includeAdmin?: boolean;
 }): Promise<PushNotificationItem[]> {
   const now = Date.now();
   let allItems: PushNotificationItem[];
@@ -100,33 +147,31 @@ export async function fetchNotificationFeed(params: {
   if (feedCache && now - feedCache.ts < FEED_CACHE_TTL_MS) {
     allItems = feedCache.items;
   } else {
-    let raw: any[] = [];
-    if (adminDb) {
-      const snap = await adminDb.collection(COL_NOTIFS).orderBy("createdAtMs", "desc").limit(15).get();
-      raw = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
-    } else {
-      raw = await getFirestoreRestDocs(COL_NOTIFS, 15, false);
+    let loaded: PushNotificationItem[] = [];
+    try {
+      const rtdb = getAdminRtdb();
+      if (rtdb) {
+        const snap = await rtdb.ref(RTDB_NOTIF_FEED_PATH).get();
+        const raw = snap.exists() ? snap.val() : null;
+        if (Array.isArray(raw)) {
+          loaded = raw
+            .map((r) => normalizeNotificationItem(r, now))
+            .filter((x): x is PushNotificationItem => x !== null);
+        } else if (raw && typeof raw === "object") {
+          loaded = Object.values(raw)
+            .map((r) => normalizeNotificationItem(r, now))
+            .filter((x): x is PushNotificationItem => x !== null);
+        }
+      }
+    } catch {
+      loaded = [];
     }
 
-    allItems = raw
-      .map((d) => {
-        const ms = Number(d.createdAtMs) || toMillis(d.createdAt);
-        return {
-          id: String(d.id || ""),
-          recipientUid: String(d.recipientUid || "all"),
-          type: (d.type || "system") as PushNotificationItem["type"],
-          title: String(d.title || "Thông báo DkTEST"),
-          message: String(d.message || d.body || ""),
-          route: typeof d.route === "string" && d.route.startsWith("/") ? d.route : "/",
-          read: Boolean(d.read),
-          createdAt: typeof d.createdAt === "string" ? d.createdAt : new Date(ms || now).toISOString(),
-          createdAtMs: ms,
-          actorName: d.actorName ? String(d.actorName) : "DkTEST",
-        };
-      })
-      .filter((n) => n.id && n.title)
-      .sort((a, b) => b.createdAtMs - a.createdAtMs);
+    if (loaded.length === 0 && fallbackMemoryRing.length > 0) {
+      loaded = [...fallbackMemoryRing];
+    }
 
+    allItems = loaded.sort((a, b) => b.createdAtMs - a.createdAtMs).slice(0, MAX_FEED_ITEMS);
     feedCache = { items: allItems, ts: now };
   }
 
@@ -136,7 +181,10 @@ export async function fetchNotificationFeed(params: {
 
   return allItems
     .filter((item) => {
-      const targetOk = item.recipientUid === "all" || (uid && item.recipientUid === uid);
+      const targetOk =
+        item.recipientUid === "all" ||
+        (uid && item.recipientUid === uid) ||
+        (params.includeAdmin && item.recipientUid === "admin");
       if (!targetOk) return false;
       if (sinceMs > 0 && item.createdAtMs <= sinceMs) return false;
       return true;

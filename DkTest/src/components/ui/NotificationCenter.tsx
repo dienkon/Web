@@ -37,7 +37,7 @@ export default function NotificationCenter() {
 
     try {
       setLoading(true);
-      const list = await fetchUserNotifications(targetUid, forceRefresh, isAdmin, 20);
+      const list = await fetchUserNotifications(targetUid, forceRefresh, isAdmin, 5);
       setNotifications(list);
       setUnreadCount(list.filter((n) => !n.read).length);
       setHasLoaded(true);

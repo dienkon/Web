@@ -9,7 +9,7 @@ import type {
 import type { BuiltinCourseSeedPayload } from "./lichSuHuongSenCourseSeed.js";
 
 export const TOAN_DO_VAN_DUC_COURSE_ID = "course_toan_do_van_duc_2k9";
-export const TOAN_DO_VAN_DUC_SEED_VERSION = "2.1.5";
+export const TOAN_DO_VAN_DUC_SEED_VERSION = "2.1.7";
 export const TOAN_DO_VAN_DUC_VIDEO_PRICE_VND = 49;
 
 interface RawSeedDoc {
@@ -4508,7 +4508,7 @@ const RAW_TOAN_DUC_GROUPS: RawSeedGroup[] = [
             "title": "HƯỚNG DẪN HỌC VÀ THÔNG TIN QUAN TRỌNG",
             "topicTitle": "HƯỚNG DẪN HỌC VÀ THÔNG TIN QUAN TRỌNG",
             "videoId": "1Ab918ysevz3LP8vmAkfVE3bVNTfRGUC6",
-            "durationSeconds": 0,
+            "durationSeconds": 4473,
             "docs": []
           }
         ]
@@ -4622,7 +4622,7 @@ const RAW_TOAN_DUC_GROUPS: RawSeedGroup[] = [
             "title": "Chương T1-A1 – Phần 1.1 - Lý thuyết+ví dụ - T1-A1",
             "topicTitle": "T1-A1 – Nền tảng về tính đơn điệu và cực trị của hàm số",
             "videoId": "1-x_ejpkBxUqYiW54if-jNidLspYPUFAU",
-            "durationSeconds": 0,
+            "durationSeconds": 5650,
             "docs": [
               {
                 "label": "Bản viết tay - T1-A1 - Phần 1.2+1.3",
@@ -4643,7 +4643,7 @@ const RAW_TOAN_DUC_GROUPS: RawSeedGroup[] = [
             "title": "Chương T1-A1 – Phần 2 - Bổ trợ 1 - Định nghĩa đạo hàm - T1-A1",
             "topicTitle": "T1-A1 – Nền tảng về tính đơn điệu và cực trị của hàm số",
             "videoId": "1gsSXbkfx9p7Ffk2EHn8lIcbPVSOirvsi",
-            "durationSeconds": 0,
+            "durationSeconds": 5613,
             "docs": [
               {
                 "label": "Bản viết tay - T1-A1 - Phần 1.2+1.3",
@@ -4664,7 +4664,7 @@ const RAW_TOAN_DUC_GROUPS: RawSeedGroup[] = [
             "title": "Chương T1-A1 – Phần 3 - Bổ trợ 2 - Các quy tắc tính đạo hàm - T1-A1",
             "topicTitle": "T1-A1 – Nền tảng về tính đơn điệu và cực trị của hàm số",
             "videoId": "1AtcfN_kHTgAMaYmHfjMpD-CP6-IhAOVj",
-            "durationSeconds": 0,
+            "durationSeconds": 4430,
             "docs": [
               {
                 "label": "Bản viết tay - T1-A1 - Phần 1.2+1.3",
@@ -4685,7 +4685,7 @@ const RAW_TOAN_DUC_GROUPS: RawSeedGroup[] = [
             "title": "Chương T1-A1 – Phần 4 - Bổ trợ 3 - Kĩ năng xét dấu đạo hàm - T1-A1",
             "topicTitle": "T1-A1 – Nền tảng về tính đơn điệu và cực trị của hàm số",
             "videoId": "1nLTg6RzIvuiMqKkthkR0IbKMvmLWHr7l",
-            "durationSeconds": 0,
+            "durationSeconds": 1452,
             "docs": [
               {
                 "label": "Bản viết tay - T1-A1 - Phần 1.2+1.3",
@@ -4748,7 +4748,7 @@ const RAW_TOAN_DUC_GROUPS: RawSeedGroup[] = [
             "title": "Chương T1-A2 – Bổ trợ - Kĩ năng chọn điểm rơi trong bất đẳng thức AM-GM - T1-A2",
             "topicTitle": "T1-A2 – Nền tảng về Min Max của hàm số",
             "videoId": "1PfQCs2HGSdWgZWo5zmElMeIDCF9UOPBB",
-            "durationSeconds": 0,
+            "durationSeconds": 2725,
             "docs": [
               {
                 "label": "Bản viết tay - Bổ trợ",
@@ -4773,7 +4773,7 @@ const RAW_TOAN_DUC_GROUPS: RawSeedGroup[] = [
             "title": "Chương T1-A2 – Phần 1 - Lý thuyết - T1-A2",
             "topicTitle": "T1-A2 – Nền tảng về Min Max của hàm số",
             "videoId": "1bQ2ZtRyHf__zg1vzsF0vGMZqKbJXfTlh",
-            "durationSeconds": 0,
+            "durationSeconds": 2699,
             "docs": [
               {
                 "label": "Bản viết tay - Bổ trợ",
@@ -4798,7 +4798,7 @@ const RAW_TOAN_DUC_GROUPS: RawSeedGroup[] = [
             "title": "Chương T1-A2 – Phần 2 - Câu 1-6 - T1-A2",
             "topicTitle": "T1-A2 – Nền tảng về Min Max của hàm số",
             "videoId": "1cNTOmt2QTObgQ-mZlbPeYrUrhO--Kh50",
-            "durationSeconds": 0,
+            "durationSeconds": 2824,
             "docs": [
               {
                 "label": "Bản viết tay - Bổ trợ",
@@ -4823,7 +4823,7 @@ const RAW_TOAN_DUC_GROUPS: RawSeedGroup[] = [
             "title": "Chương T1-A2 – Phần 3 - Câu 7-12 - T1-A2",
             "topicTitle": "T1-A2 – Nền tảng về Min Max của hàm số",
             "videoId": "1XBHRHmhsLFboHuDPuFe9T5nvmiXaBorR",
-            "durationSeconds": 0,
+            "durationSeconds": 3653,
             "docs": [
               {
                 "label": "Bản viết tay - Bổ trợ",
@@ -4848,7 +4848,7 @@ const RAW_TOAN_DUC_GROUPS: RawSeedGroup[] = [
             "title": "Chương T1-A3 – Phần 1 - Lý thuyết - T1-A3",
             "topicTitle": "T1-A3 – Nền tảng về tiệm cận của đồ thị hàm số",
             "videoId": "1h79KtVoGVlXNCy23TfWsmZ59JY6htJYE",
-            "durationSeconds": 0,
+            "durationSeconds": 3589,
             "docs": [
               {
                 "label": "Bản viết tay - T1-A3",
@@ -4865,7 +4865,7 @@ const RAW_TOAN_DUC_GROUPS: RawSeedGroup[] = [
             "title": "Chương T1-A3 – Phần 2 - Bài tập - T1-A3",
             "topicTitle": "T1-A3 – Nền tảng về tiệm cận của đồ thị hàm số",
             "videoId": "1rwi_izPrRHB25DXFgllSBB5w4lIUoKlo",
-            "durationSeconds": 0,
+            "durationSeconds": 4503,
             "docs": [
               {
                 "label": "Bản viết tay - T1-A3",
@@ -4882,7 +4882,7 @@ const RAW_TOAN_DUC_GROUPS: RawSeedGroup[] = [
             "title": "Chương T1-A4 – Phần 1 - Lý thuyết - T1-A4",
             "topicTitle": "T1-A4 – Khảo sát sự biến thiên và vẽ đồ thị hàm số",
             "videoId": "1YqlQtM4ZK0u8x_N6dAagEi6Noc-FcXOF",
-            "durationSeconds": 0,
+            "durationSeconds": 4648,
             "docs": [
               {
                 "label": "Bản viết tay - T1-A4",
@@ -4950,7 +4950,7 @@ const RAW_TOAN_DUC_GROUPS: RawSeedGroup[] = [
             "title": "T1-A5 – Phần 1 - Lý thuyết + câu 1-2 - T1-A5",
             "topicTitle": "T1-A5 - Ứng dụng đạo hàm giải toán thực tiễn",
             "videoId": "1wVBYyTGvRwqUpUlNptayiD-ORu3F6BF-",
-            "durationSeconds": 0,
+            "durationSeconds": 3827,
             "docs": [
               {
                 "label": "Bản viết tay - T1-A5",
@@ -5648,7 +5648,7 @@ const RAW_TOAN_DUC_GROUPS: RawSeedGroup[] = [
             "title": "T1-X1 - Test đơn điệu, cực trị, Min Max",
             "topicTitle": "T1-X1 - Test đơn điệu, cực trị, Min Max",
             "videoId": "1iuQ4tz36XyvOAkHCUiZIy0ufhhHh4GYH",
-            "durationSeconds": 0,
+            "durationSeconds": 2248,
             "docs": [
               {
                 "label": "Bản viết tay - T1-X1",
@@ -5948,7 +5948,7 @@ const RAW_TOAN_DUC_GROUPS: RawSeedGroup[] = [
             "title": "Chương T1-A1 – Phần 1.1 - Lý thuyết+ví dụ - T1-A1",
             "topicTitle": "T1-A1 – Nền tảng về tính đơn điệu và cực trị của hàm số",
             "videoId": "1GWO8jiZ7PJwmKq6BFAGgs66vxG3j78e6",
-            "durationSeconds": 0,
+            "durationSeconds": 5650,
             "docs": [
               {
                 "label": "Bản viết tay - T1-A1 - Phần 1.2+1.3",
@@ -5969,7 +5969,7 @@ const RAW_TOAN_DUC_GROUPS: RawSeedGroup[] = [
             "title": "Chương T1-A1 – Phần 2 - Bổ trợ 1 - Định nghĩa đạo hàm - T1-A1",
             "topicTitle": "T1-A1 – Nền tảng về tính đơn điệu và cực trị của hàm số",
             "videoId": "1zFG3TUh_T3T-2q2XFdo7lFy5hu4DMnAL",
-            "durationSeconds": 0,
+            "durationSeconds": 5613,
             "docs": [
               {
                 "label": "Bản viết tay - T1-A1 - Phần 1.2+1.3",
@@ -5990,7 +5990,7 @@ const RAW_TOAN_DUC_GROUPS: RawSeedGroup[] = [
             "title": "Chương T1-A1 – Phần 3 - Bổ trợ 2 - Các quy tắc tính đạo hàm - T1-A1",
             "topicTitle": "T1-A1 – Nền tảng về tính đơn điệu và cực trị của hàm số",
             "videoId": "1edRi7VFTwMJjBw3mT9YkKFEa7Mhns3vX",
-            "durationSeconds": 0,
+            "durationSeconds": 4430,
             "docs": [
               {
                 "label": "Bản viết tay - T1-A1 - Phần 1.2+1.3",
@@ -6011,7 +6011,7 @@ const RAW_TOAN_DUC_GROUPS: RawSeedGroup[] = [
             "title": "Chương T1-A1 – Phần 4 - Bổ trợ 3 - Kĩ năng xét dấu đạo hàm - T1-A1",
             "topicTitle": "T1-A1 – Nền tảng về tính đơn điệu và cực trị của hàm số",
             "videoId": "1vwhJT42pwleTKdcFAMeymjxNj5GKMUEq",
-            "durationSeconds": 0,
+            "durationSeconds": 1452,
             "docs": [
               {
                 "label": "Bản viết tay - T1-A1 - Phần 1.2+1.3",
@@ -6074,7 +6074,7 @@ const RAW_TOAN_DUC_GROUPS: RawSeedGroup[] = [
             "title": "Chương T1-A2 – Bổ trợ - Kĩ năng chọn điểm rơi trong bất đẳng thức AM-GM - T1-A2",
             "topicTitle": "T1-A2 – Nền tảng về Min Max của hàm số",
             "videoId": "18mDolyEiCQZBjNMo1WjpyJHI9pU7hytp",
-            "durationSeconds": 0,
+            "durationSeconds": 2725,
             "docs": [
               {
                 "label": "Bản viết tay - Bổ trợ",
@@ -6099,7 +6099,7 @@ const RAW_TOAN_DUC_GROUPS: RawSeedGroup[] = [
             "title": "Chương T1-A2 – Phần 1 - Lý thuyết - T1-A2",
             "topicTitle": "T1-A2 – Nền tảng về Min Max của hàm số",
             "videoId": "1jNk8eUaM2kslt8gLz-eMgzRln9-9jgfb",
-            "durationSeconds": 0,
+            "durationSeconds": 2699,
             "docs": [
               {
                 "label": "Bản viết tay - Bổ trợ",
@@ -6124,7 +6124,7 @@ const RAW_TOAN_DUC_GROUPS: RawSeedGroup[] = [
             "title": "Chương T1-A2 – Phần 2 - Câu 1-6 - T1-A2",
             "topicTitle": "T1-A2 – Nền tảng về Min Max của hàm số",
             "videoId": "13sxdxcRP0ovUqVwtn9UL5YnsVwffDTdS",
-            "durationSeconds": 0,
+            "durationSeconds": 2824,
             "docs": [
               {
                 "label": "Bản viết tay - Bổ trợ",
@@ -6149,7 +6149,7 @@ const RAW_TOAN_DUC_GROUPS: RawSeedGroup[] = [
             "title": "Chương T1-A2 – Phần 3 - Câu 7-12 - T1-A2",
             "topicTitle": "T1-A2 – Nền tảng về Min Max của hàm số",
             "videoId": "1wfGeRjkeOBUsFyacG4cDLc015_0YAao1",
-            "durationSeconds": 0,
+            "durationSeconds": 3653,
             "docs": [
               {
                 "label": "Bản viết tay - Bổ trợ",
@@ -6174,7 +6174,7 @@ const RAW_TOAN_DUC_GROUPS: RawSeedGroup[] = [
             "title": "Chương T1-A3 – Phần 1 - Lý thuyết - T1-A3",
             "topicTitle": "T1-A3 – Nền tảng về tiệm cận của đồ thị hàm số",
             "videoId": "1rxaudAlQQ_W2moZVQIDoZu4r8dfWJLbE",
-            "durationSeconds": 0,
+            "durationSeconds": 3589,
             "docs": [
               {
                 "label": "Bản viết tay - T1-A3",
@@ -6191,7 +6191,7 @@ const RAW_TOAN_DUC_GROUPS: RawSeedGroup[] = [
             "title": "Chương T1-A3 – Phần 2 - Bài tập - T1-A3",
             "topicTitle": "T1-A3 – Nền tảng về tiệm cận của đồ thị hàm số",
             "videoId": "1oZKvzmlaFGeQyzdHWSfV3sAfCMJJasRG",
-            "durationSeconds": 0,
+            "durationSeconds": 4503,
             "docs": [
               {
                 "label": "Bản viết tay - T1-A3",
@@ -6208,7 +6208,7 @@ const RAW_TOAN_DUC_GROUPS: RawSeedGroup[] = [
             "title": "Chương T1-A4 – Phần 1 - Lý thuyết - T1-A4",
             "topicTitle": "T1-A4 – Khảo sát sự biến thiên và vẽ đồ thị hàm số",
             "videoId": "102ADHL65mK2POZzKxXaTiZn8K4kSxHaz",
-            "durationSeconds": 0,
+            "durationSeconds": 4648,
             "docs": [
               {
                 "label": "Bản viết tay - T1-A4",
@@ -6276,7 +6276,7 @@ const RAW_TOAN_DUC_GROUPS: RawSeedGroup[] = [
             "title": "T1-A5 – Phần 1 - Lý thuyết + câu 1-2 - T1-A5",
             "topicTitle": "T1-A5 - Ứng dụng đạo hàm giải toán thực tiễn",
             "videoId": "1CiBKXyXdtr_v6cBXlkR6OMdkjdLc0Wed",
-            "durationSeconds": 0,
+            "durationSeconds": 3827,
             "docs": [
               {
                 "label": "Bản viết tay - T1-A5",
@@ -6906,7 +6906,7 @@ const RAW_TOAN_DUC_GROUPS: RawSeedGroup[] = [
             "title": "T1-X1 - Test đơn điệu, cực trị, Min Max",
             "topicTitle": "T1-X1 - Test đơn điệu, cực trị, Min Max",
             "videoId": "1FfMq1uREMMwuAsSkyToYJ93MI60Fp_Li",
-            "durationSeconds": 0,
+            "durationSeconds": 2248,
             "docs": [
               {
                 "label": "Bản viết tay - T1-X1",
@@ -9477,7 +9477,7 @@ const RAW_TOAN_DUC_GROUPS: RawSeedGroup[] = [
             "title": "E1-B8-Buổi 1 – Phần 1 - Lý thuyết",
             "topicTitle": "E1-B8-Buổi 1 - Kỹ năng tìm khoảng cách từ chân đường vuông góc tới mặt bên và kỹ năng đổi điểm",
             "videoId": "12haA-Er8dCVLkMXTRjgcDmSD_BiAIHQW",
-            "durationSeconds": 0,
+            "durationSeconds": 3356,
             "docs": [
               {
                 "label": "E1-B8-Buổi 1",
@@ -9494,7 +9494,7 @@ const RAW_TOAN_DUC_GROUPS: RawSeedGroup[] = [
             "title": "E1-B8-Buổi 1 – Phần 2 - Câu 1-8",
             "topicTitle": "E1-B8-Buổi 1 - Kỹ năng tìm khoảng cách từ chân đường vuông góc tới mặt bên và kỹ năng đổi điểm",
             "videoId": "1meKckYPV4IYZ-EuLKuy_awKlFq93KtFR",
-            "durationSeconds": 0,
+            "durationSeconds": 2073,
             "docs": [
               {
                 "label": "E1-B8-Buổi 1",
@@ -9511,7 +9511,7 @@ const RAW_TOAN_DUC_GROUPS: RawSeedGroup[] = [
             "title": "E1-B8-Buổi 1 – Phần 3 - Câu 9-20",
             "topicTitle": "E1-B8-Buổi 1 - Kỹ năng tìm khoảng cách từ chân đường vuông góc tới mặt bên và kỹ năng đổi điểm",
             "videoId": "1L9GsjDuiatb6__NgFxzHAHl1t9YN6P1E",
-            "durationSeconds": 0,
+            "durationSeconds": 4623,
             "docs": [
               {
                 "label": "E1-B8-Buổi 1",
@@ -9528,7 +9528,7 @@ const RAW_TOAN_DUC_GROUPS: RawSeedGroup[] = [
             "title": "E1-B8-Buổi 2 - Tạo mặt phẳng song song tìm khoảng cách giữa hai đường thẳng chéo nhau",
             "topicTitle": "E1-B8-Buổi 2 - Tạo mặt phẳng song song tìm khoảng cách giữa hai đường thẳng chéo nhau",
             "videoId": "10BTkw9UlrAUdHIyzNN3drs9TCbcPL-Gx",
-            "durationSeconds": 0,
+            "durationSeconds": 3099,
             "docs": [
               {
                 "label": "E1-B8-Buổi 2",
@@ -9579,7 +9579,7 @@ const RAW_TOAN_DUC_GROUPS: RawSeedGroup[] = [
             "title": "E1-B8-Buổi 3 – Phần 1 - Lý thuyết + câu 1-9",
             "topicTitle": "E1-B8-Buổi 3 - Sơ đồ ĐKH và công thức ĐKH",
             "videoId": "1N7EGzxdVO-vuzoRgaraEtmW3oNhFpypU",
-            "durationSeconds": 0,
+            "durationSeconds": 4992,
             "docs": [
               {
                 "label": "E1-B8-Buổi 3",
@@ -9613,7 +9613,7 @@ const RAW_TOAN_DUC_GROUPS: RawSeedGroup[] = [
             "title": "E1-B8-Buổi 4 – Phần 1 - Lý thuyết + câu 1",
             "topicTitle": "E1-B8-Buổi 4 - Kỹ năng tìm góc qua khoảng cách",
             "videoId": "1ypWvUPOtKUb0vaC5Jj0KORgKfugP_Pba",
-            "durationSeconds": 0,
+            "durationSeconds": 3296,
             "docs": [
               {
                 "label": "E1-B8-Buổi 4",
@@ -9681,7 +9681,7 @@ const RAW_TOAN_DUC_GROUPS: RawSeedGroup[] = [
             "title": "E1-B8-Buổi 5 - Góc nhị diện và tính số đo góc nhị diện",
             "topicTitle": "E1-B8-Buổi 5 - Góc nhị diện và tính số đo góc nhị diện",
             "videoId": "16RLEfBpjrW37CPU6EuLFjODcRLsfn0wX",
-            "durationSeconds": 0,
+            "durationSeconds": 3250,
             "docs": [
               {
                 "label": "E1-B8-Buổi 5",

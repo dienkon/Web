@@ -42,6 +42,8 @@ export interface MutableCourseState {
   unlockFullPolicy: CourseUnlockFullPolicy;
   freePreviewCount: number;
   allowSingleLessonPurchase: boolean;
+  paidVideoPreviewEnabled?: boolean;
+  paidVideoPreviewSeconds?: number;
   chapters: CourseChapter[];
   lessons: CourseLesson[];
   deletedLessonIds: string[];
@@ -274,6 +276,13 @@ export async function applyCourseOperationToState(
     }
     if (u.freePreviewCount !== undefined) {
       next.freePreviewCount = Math.max(0, Math.floor(Number(u.freePreviewCount) || 0));
+    }
+    if (u.paidVideoPreviewEnabled !== undefined) {
+      next.paidVideoPreviewEnabled = Boolean(u.paidVideoPreviewEnabled);
+    }
+    if (u.paidVideoPreviewSeconds !== undefined) {
+      const rawSec = Math.floor(Number(u.paidVideoPreviewSeconds) || 0);
+      next.paidVideoPreviewSeconds = rawSec > 0 ? Math.max(30, Math.min(1800, rawSec)) : 180;
     }
     if (u.unlockFullPolicy === "unlock_all_videos" || u.unlockFullPolicy === "unlock_course_only") {
       next.unlockFullPolicy = u.unlockFullPolicy;
@@ -938,6 +947,11 @@ export async function saveMutableCourseStateToFirestore(
       salesEnabled: state.salesEnabled,
       unlockFullPolicy: state.unlockFullPolicy,
       freePreviewCount: Math.max(0, Math.floor(Number(state.freePreviewCount) || 0)),
+      paidVideoPreviewEnabled: Boolean(state.paidVideoPreviewEnabled),
+      paidVideoPreviewSeconds:
+        state.paidVideoPreviewSeconds && state.paidVideoPreviewSeconds > 0
+          ? Math.max(30, Math.min(1800, Math.floor(state.paidVideoPreviewSeconds)))
+          : 180,
       allowSingleLessonPurchase:
         state.accessMode === "per_video" ? true : state.allowSingleLessonPurchase,
       chapters: state.chapters.map((c, idx) => ({
@@ -979,6 +993,11 @@ export function courseDocToMutableState(
     salesEnabled: course.salesEnabled !== false,
     unlockFullPolicy: course.unlockFullPolicy || "unlock_all_videos",
     freePreviewCount: Math.max(0, Number(course.freePreviewCount) || 0),
+    paidVideoPreviewEnabled: Boolean(course.paidVideoPreviewEnabled),
+    paidVideoPreviewSeconds:
+      course.paidVideoPreviewSeconds && course.paidVideoPreviewSeconds > 0
+        ? Math.max(30, Math.min(1800, Math.floor(course.paidVideoPreviewSeconds)))
+        : 180,
     allowSingleLessonPurchase:
       mode === "per_video" ? true : Boolean(course.allowSingleLessonPurchase),
     chapters: [...(course.chapters || [])].sort((a, b) => (a.order ?? 0) - (b.order ?? 0)),

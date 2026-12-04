@@ -160,6 +160,13 @@ export async function createDepositRequest(
     "/api/wallet/deposit-requests",
     { amountVnd, idempotencyKey, voucherCode }
   );
+  // Invalidate cached student deposit list immediately on new deposit
+  if (typeof sessionStorage !== "undefined") {
+    try {
+      const uid = getResolvedStudentUid();
+      sessionStorage.removeItem(`wallet_reqs_${uid || "guest"}`);
+    } catch (_) {}
+  }
   return res.depositRequest;
 }
 
@@ -171,7 +178,7 @@ export async function getMyDepositRequests(force = false): Promise<DepositReques
       const stored = sessionStorage.getItem(cacheKey);
       if (stored) {
         const parsed = JSON.parse(stored);
-        if (Date.now() - parsed.timestamp < 120000 && Array.isArray(parsed.items)) {
+        if (Date.now() - parsed.timestamp < 300000 && Array.isArray(parsed.items)) {
           return parsed.items;
         }
       }
@@ -179,11 +186,15 @@ export async function getMyDepositRequests(force = false): Promise<DepositReques
   }
 
   let items: DepositRequest[] = [];
+  let fetchedSuccessfully = false;
   try {
     const res = await api.get<{ success: boolean; items: DepositRequest[] }>(
       `/api/wallet/deposit-requests${force ? "?force=true" : ""}`
     );
-    if (Array.isArray(res?.items)) items = res.items;
+    if (Array.isArray(res?.items)) {
+      items = res.items;
+      fetchedSuccessfully = true;
+    }
   } catch (err) {
     console.warn("[walletClientService] API getMyDepositRequests failed, trying direct Firestore query:", err);
     if (currentUid) {
@@ -194,24 +205,26 @@ export async function getMyDepositRequests(force = false): Promise<DepositReques
             collection(db, "deposit_requests"),
             where("uid", "==", currentUid),
             orderBy("createdAt", "desc"),
-            limit(50)
+            limit(5)
           );
           snap = await getDocs(q);
         } catch {
           const fallbackQ = query(
             collection(db, "deposit_requests"),
             where("uid", "==", currentUid),
-            limit(50)
+            limit(5)
           );
           snap = await getDocs(fallbackQ);
         }
         items = snap.docs.map((d) => ({ id: d.id, ...d.data() } as DepositRequest));
         items.sort((a, b) => getTimestampMillis(b.createdAt) - getTimestampMillis(a.createdAt));
+        fetchedSuccessfully = true;
       } catch (_) {}
     }
   }
 
-  if (typeof sessionStorage !== "undefined" && items.length > 0) {
+  // Cache EVEN empty [] results for 5 minutes so users with 0 deposits don't re-query Firestore on every visit!
+  if (typeof sessionStorage !== "undefined" && fetchedSuccessfully) {
     try {
       sessionStorage.setItem(cacheKey, JSON.stringify({ items, timestamp: Date.now() }));
     } catch (_) {}
@@ -228,7 +241,7 @@ export async function getMyTransactions(force = false): Promise<WalletTransactio
       const stored = sessionStorage.getItem(cacheKey);
       if (stored) {
         const parsed = JSON.parse(stored);
-        if (Date.now() - parsed.timestamp < 120000 && Array.isArray(parsed.items)) {
+        if (Date.now() - parsed.timestamp < 300000 && Array.isArray(parsed.items)) {
           return parsed.items;
         }
       }
@@ -236,11 +249,15 @@ export async function getMyTransactions(force = false): Promise<WalletTransactio
   }
 
   let items: WalletTransaction[] = [];
+  let fetchedSuccessfully = false;
   try {
     const res = await api.get<{ success: boolean; items: WalletTransaction[] }>(
       `/api/wallet/transactions${force ? "?force=true" : ""}`
     );
-    if (Array.isArray(res?.items)) items = res.items;
+    if (Array.isArray(res?.items)) {
+      items = res.items;
+      fetchedSuccessfully = true;
+    }
   } catch (err) {
     console.warn("[walletClientService] API getMyTransactions failed, trying direct Firestore query:", err);
     if (currentUid) {
@@ -251,24 +268,25 @@ export async function getMyTransactions(force = false): Promise<WalletTransactio
             collection(db, "wallet_transactions"),
             where("uid", "==", currentUid),
             orderBy("createdAt", "desc"),
-            limit(50)
+            limit(10)
           );
           snap = await getDocs(q);
         } catch {
           const fallbackQ = query(
             collection(db, "wallet_transactions"),
             where("uid", "==", currentUid),
-            limit(50)
+            limit(10)
           );
           snap = await getDocs(fallbackQ);
         }
         items = snap.docs.map((d) => ({ id: d.id, ...d.data() } as WalletTransaction));
         items.sort((a, b) => getTimestampMillis(b.createdAt) - getTimestampMillis(a.createdAt));
+        fetchedSuccessfully = true;
       } catch (_) {}
     }
   }
 
-  if (typeof sessionStorage !== "undefined" && items.length > 0) {
+  if (typeof sessionStorage !== "undefined" && fetchedSuccessfully) {
     try {
       sessionStorage.setItem(cacheKey, JSON.stringify({ items, timestamp: Date.now() }));
     } catch (_) {}
@@ -318,14 +336,14 @@ export async function getMyDebtSummary(force = false): Promise<{
             collection(db, "debt_records"),
             where("uid", "==", currentUid),
             orderBy("createdAt", "desc"),
-            limit(50)
+            limit(10)
           );
           snap = await getDocs(q);
         } catch {
           const fallbackQ = query(
             collection(db, "debt_records"),
             where("uid", "==", currentUid),
-            limit(50)
+            limit(10)
           );
           snap = await getDocs(fallbackQ);
         }
@@ -655,9 +673,9 @@ export async function getAdminWalletOverview(force = false): Promise<AdminWallet
     }
 
     const [walletsSnap, reqsSnap, debtsSnap] = await Promise.all([
-      getDocs(query(collection(db, "wallets"), limit(30))),
-      getDocs(query(collection(db, "deposit_requests"), limit(30))),
-      getDocs(query(collection(db, "debt_records"), limit(30))),
+      getDocs(query(collection(db, "wallets"), limit(15))),
+      getDocs(query(collection(db, "deposit_requests"), limit(15))),
+      getDocs(query(collection(db, "debt_records"), limit(15))),
     ]);
 
     let totalWallets = walletsSnap.size;
@@ -784,15 +802,15 @@ export async function getAdminStudentDebtList(params?: {
     let debtsSnap: any;
     let entsSnap: any;
 
-    if (!params?.force && adminDebtFallbackCache && now - adminDebtFallbackCache.timestamp < 30000) {
+    if (!params?.force && adminDebtFallbackCache && now - adminDebtFallbackCache.timestamp < 120000) {
       walletsSnap = adminDebtFallbackCache.walletsSnap;
       debtsSnap = adminDebtFallbackCache.debtsSnap;
       entsSnap = adminDebtFallbackCache.entsSnap;
     } else {
       [walletsSnap, debtsSnap, entsSnap] = await Promise.all([
-        getDocs(query(collection(db, "wallets"), limit(50))),
-        getDocs(query(collection(db, "debt_records"), limit(50))),
-        getDocs(query(collection(db, "exam_entitlements"), limit(50))),
+        getDocs(query(collection(db, "wallets"), limit(25))),
+        getDocs(query(collection(db, "debt_records"), limit(25))),
+        getDocs(query(collection(db, "exam_entitlements"), limit(25))),
       ]);
       adminDebtFallbackCache = {
         walletsSnap,
@@ -955,30 +973,78 @@ export async function updateAdminStudentWalletProfileApi(
   return res;
 }
 
+const ADMIN_DEPOSIT_REQUESTS_TTL_MS = 120 * 1000;
+const adminDepositRequestsCache = new Map<string, { items: DepositRequest[]; timestamp: number }>();
+
+export function invalidateAdminDepositRequestsCache(): void {
+  adminDepositRequestsCache.clear();
+  if (typeof sessionStorage !== "undefined") {
+    try {
+      for (let i = sessionStorage.length - 1; i >= 0; i--) {
+        const key = sessionStorage.key(i);
+        if (key && key.startsWith("admin_deposits_")) {
+          sessionStorage.removeItem(key);
+        }
+      }
+    } catch (_) {}
+  }
+}
+
 export async function getAdminDepositRequests(params?: {
   status?: string;
   search?: string;
   limit?: number;
   force?: boolean;
 }): Promise<DepositRequest[]> {
-  try {
-    const searchParams = new URLSearchParams();
-    if (params?.status) searchParams.set("status", params.status);
-    if (params?.search) searchParams.set("search", params.search);
-    if (params?.limit) searchParams.set("limit", String(params.limit));
-    if (params?.force) searchParams.set("force", "true");
+  const searchParams = new URLSearchParams();
+  if (params?.status) searchParams.set("status", params.status);
+  if (params?.search) searchParams.set("search", params.search);
+  const effectiveLimit = params?.limit ? Math.min(params.limit, 30) : 15;
+  searchParams.set("limit", String(effectiveLimit));
+  if (params?.force) searchParams.set("force", "true");
 
+  const cacheKey = `admin_deposits_${params?.status || "all"}_${params?.search || ""}_${effectiveLimit}`;
+  const now = Date.now();
+
+  if (!params?.force) {
+    const mem = adminDepositRequestsCache.get(cacheKey);
+    if (mem && now - mem.timestamp < ADMIN_DEPOSIT_REQUESTS_TTL_MS) {
+      return mem.items;
+    }
+    if (typeof sessionStorage !== "undefined") {
+      try {
+        const stored = sessionStorage.getItem(cacheKey);
+        if (stored) {
+          const parsed = JSON.parse(stored);
+          if (now - parsed.timestamp < ADMIN_DEPOSIT_REQUESTS_TTL_MS && Array.isArray(parsed.items)) {
+            adminDepositRequestsCache.set(cacheKey, { items: parsed.items, timestamp: parsed.timestamp });
+            return parsed.items;
+          }
+        }
+      } catch (_) {}
+    }
+  }
+
+  try {
     const qs = searchParams.toString();
     const endpoint = `/api/admin/wallet/deposit-requests${qs ? `?${qs}` : ""}`;
     const res = await api.get<{ success: boolean; items: DepositRequest[] }>(endpoint);
-    if (Array.isArray(res?.items)) return res.items;
+    if (Array.isArray(res?.items)) {
+      adminDepositRequestsCache.set(cacheKey, { items: res.items, timestamp: now });
+      if (typeof sessionStorage !== "undefined") {
+        try {
+          sessionStorage.setItem(cacheKey, JSON.stringify({ items: res.items, timestamp: now }));
+        } catch (_) {}
+      }
+      return res.items;
+    }
   } catch (err) {
     console.warn("[walletClientService] API getAdminDepositRequests error, attempting direct Firestore query:", err);
   }
 
-  // Direct Firestore fallback
+  // Direct Firestore fallback (bounded to protect Firestore read budget)
   try {
-    const safeLimit = params?.limit ? Math.min(params.limit, 100) : 50;
+    const safeLimit = effectiveLimit;
     let snap;
     try {
       let reqQ;
@@ -1016,6 +1082,12 @@ export async function getAdminDepositRequests(params?: {
     }
     items.sort((a, b) => getTimestampMillis(b.createdAt) - getTimestampMillis(a.createdAt));
     if (params?.limit) items = items.slice(0, params.limit);
+    adminDepositRequestsCache.set(cacheKey, { items, timestamp: Date.now() });
+    if (typeof sessionStorage !== "undefined") {
+      try {
+        sessionStorage.setItem(cacheKey, JSON.stringify({ items, timestamp: Date.now() }));
+      } catch (_) {}
+    }
     return items;
   } catch (fsErr) {
     console.error("[walletClientService] Direct Firestore fallback for deposit requests failed:", fsErr);
@@ -1031,6 +1103,8 @@ export async function approveDepositRequest(
     `/api/admin/wallet/deposit-requests/${requestId}/approve`,
     { externalCollectionNote }
   );
+  invalidateAdminDepositRequestsCache();
+  invalidateClientWalletOverviewCache();
   return res;
 }
 
@@ -1042,6 +1116,8 @@ export async function rejectDepositRequest(
     `/api/admin/wallet/deposit-requests/${requestId}/reject`,
     { reason }
   );
+  invalidateAdminDepositRequestsCache();
+  invalidateClientWalletOverviewCache();
   return res;
 }
 

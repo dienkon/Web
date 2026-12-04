@@ -62,6 +62,8 @@ function makeSampleSnapshot(
     unlockFullPolicy: "unlock_all_videos",
     freePreviewCount: 2,
     allowSingleLessonPurchase: true,
+    paidVideoPreviewEnabled: false,
+    paidVideoPreviewSeconds: 180,
     unlockResourcesWithVideo: true,
     unlockMaterialsWithVideo: true,
     unlockExamsWithVideo: true,

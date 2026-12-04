@@ -57,6 +57,13 @@ import {
   recordCourseMaterialOpened,
   recordCourseWatchActivity,
 } from "../../services/courseAnalyticsService";
+import {
+  formatPreviewCountdown,
+  formatPreviewDurationLabelVi,
+  readLocalPreviewMapForCourse,
+  recordLocalPreviewConsumedSeconds,
+  syncLessonPreviewProgressApi,
+} from "../../services/coursePreviewService";
 import { CourseStudyTrackerAndStats } from "../../components/course/CourseStudyAnalyticsPanel";
 import { isPdfDocumentUrl, openDkPdfViewer } from "../../services/pdfService";
 import { safeCopyText, safeShare } from "../../utils/mobileCompat";
@@ -133,6 +140,9 @@ export default function CourseDetail() {
     lessonId: string;
     seconds: number;
   } | null>(null);
+  const [previewConsumedMap, setPreviewConsumedMap] = useState<Record<string, number>>({});
+  const [previewExpiredIds, setPreviewExpiredIds] = useState<Record<string, boolean>>({});
+  const lastPreviewSyncAtRef = useRef<Record<string, number>>({});
 
   // Theater layout & overview accordion states
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
@@ -222,6 +232,16 @@ export default function CourseDetail() {
     if (!courseId) return;
     setWatchedIds(readWatchedLessonIdsForCourse(uid, courseId));
     setWatchedSecondsMap(readWatchSecondsMapForCourse(uid, courseId));
+    setPreviewConsumedMap(readLocalPreviewMapForCourse(uid, courseId));
+    setPreviewExpiredIds({});
+    lastPreviewSyncAtRef.current = {};
+    try {
+      const rawDet = localStorage.getItem(`dktest_course_detected_dur_v1_${courseId}`);
+      const parsedDet = rawDet ? JSON.parse(rawDet) : {};
+      setDetectedDurationMap(parsedDet && typeof parsedDet === "object" ? parsedDet : {});
+    } catch {
+      setDetectedDurationMap({});
+    }
   }, [courseId, uid]);
 
   const persistWatchedIds = useCallback(
@@ -260,11 +280,18 @@ export default function CourseDetail() {
     (durationSeconds: number) => {
       const targetId = activeLesson?.id || selectedOutlineItem?.id;
       if (!targetId || durationSeconds <= 0) return;
-      setDetectedDurationMap((prev) =>
-        prev[targetId] === durationSeconds ? prev : { ...prev, [targetId]: durationSeconds }
-      );
+      setDetectedDurationMap((prev) => {
+        if (prev[targetId] === durationSeconds) return prev;
+        const next = { ...prev, [targetId]: durationSeconds };
+        if (courseId) {
+          try {
+            localStorage.setItem(`dktest_course_detected_dur_v1_${courseId}`, JSON.stringify(next));
+          } catch {}
+        }
+        return next;
+      });
     },
-    [activeLesson?.id, selectedOutlineItem?.id]
+    [activeLesson?.id, selectedOutlineItem?.id, courseId]
   );
 
   const handleWatchProgress = useCallback(
@@ -683,9 +710,78 @@ export default function CourseDetail() {
     return allTopics[0];
   }, [allTopics, selectedTopicId, selectedOutlineItem]);
 
-  // Load authorized video content whenever selectedOutlineItem or watch permission changes
-  const canWatchSelected = Boolean(
-    course && selectedOutlineItem && computeLessonAccessState(course, selectedOutlineItem, access).canWatch
+  // Load authorized video content whenever selectedOutlineItem, watch permission, or paid preview eligibility changes
+  const selectedAccessMemo = useMemo(
+    () =>
+      course && selectedOutlineItem
+        ? computeLessonAccessState(course, selectedOutlineItem, access)
+        : null,
+    [course, selectedOutlineItem, access]
+  );
+  const canWatchSelected = Boolean(selectedAccessMemo?.canWatch);
+  const canPreviewSelected = Boolean(selectedAccessMemo?.canPreviewPaidVideo);
+  const selectedPreviewLimit = selectedAccessMemo?.previewLimitSeconds || 180;
+  const selectedPreviewConsumed = selectedOutlineItem
+    ? Math.max(
+        previewConsumedMap[selectedOutlineItem.id] || 0,
+        activeLesson?.id === selectedOutlineItem.id ? activeLesson.previewConsumedSeconds || 0 : 0
+      )
+    : 0;
+  const selectedPreviewExpired = Boolean(
+    selectedOutlineItem &&
+      canPreviewSelected &&
+      (previewExpiredIds[selectedOutlineItem.id] ||
+        selectedPreviewConsumed >= selectedPreviewLimit)
+  );
+  const isWatchingSelectedInPreview = Boolean(
+    !canWatchSelected &&
+      canPreviewSelected &&
+      !selectedPreviewExpired &&
+      uid &&
+      activeLesson?.id === selectedOutlineItem?.id &&
+      activeLesson?.videoUrl
+  );
+
+  const handlePreviewTick = useCallback(
+    (consumedSeconds: number, remainingSeconds: number) => {
+      const targetId = activeLesson?.id || selectedOutlineItem?.id;
+      if (!targetId || !courseId || !uid) return;
+      const clean = Math.max(0, Math.floor(consumedSeconds));
+      setPreviewConsumedMap((prev) =>
+        (prev[targetId] || 0) >= clean ? prev : { ...prev, [targetId]: clean }
+      );
+      if (clean % 3 === 0 || remainingSeconds <= 5) {
+        recordLocalPreviewConsumedSeconds(uid, courseId, targetId, clean);
+      }
+      const nowMs = Date.now();
+      const lastSync = lastPreviewSyncAtRef.current[targetId] || 0;
+      if (nowMs - lastSync >= 15000 || remainingSeconds <= 0) {
+        lastPreviewSyncAtRef.current[targetId] = nowMs;
+        void syncLessonPreviewProgressApi(courseId, targetId, clean);
+      }
+    },
+    [activeLesson?.id, selectedOutlineItem?.id, courseId, uid]
+  );
+
+  const handlePreviewLimitReached = useCallback(
+    (consumedSeconds: number) => {
+      const targetId = activeLesson?.id || selectedOutlineItem?.id;
+      if (!targetId || !courseId) return;
+      const finalSec = Math.max(selectedPreviewLimit, Math.floor(consumedSeconds || 0));
+      recordLocalPreviewConsumedSeconds(uid, courseId, targetId, finalSec);
+      setPreviewConsumedMap((prev) => ({ ...prev, [targetId]: finalSec }));
+      setPreviewExpiredIds((prev) => ({ ...prev, [targetId]: true }));
+      // Immediately clear activeLesson so any embedded video/Drive iframe unmounts from DOM
+      setActiveLesson((prev) => (prev?.id === targetId ? null : prev));
+      if (uid) {
+        lastPreviewSyncAtRef.current[targetId] = Date.now();
+        void syncLessonPreviewProgressApi(courseId, targetId, finalSec);
+      }
+      showErrorToast(
+        `Đã hết ${formatPreviewDurationLabelVi(selectedPreviewLimit)} xem thử miễn phí. Mở khóa video để tiếp tục xem!`
+      );
+    },
+    [activeLesson?.id, selectedOutlineItem?.id, courseId, uid, selectedPreviewLimit, showErrorToast]
   );
 
   useEffect(() => {
@@ -695,7 +791,8 @@ export default function CourseDetail() {
       return;
     }
 
-    if (!canWatchSelected) {
+    const eligibleForPreview = canPreviewSelected && !selectedPreviewExpired;
+    if (!canWatchSelected && !eligibleForPreview) {
       setActiveLesson(null);
       setLessonError(null);
       setLoadingLesson(false);
@@ -704,14 +801,18 @@ export default function CourseDetail() {
 
     if (!uid) {
       setActiveLesson(null);
-      setLessonError("Vui lòng đăng nhập tài khoản học sinh để phát video bài giảng.");
+      setLessonError(
+        eligibleForPreview
+          ? null
+          : "Vui lòng đăng nhập tài khoản học sinh để phát video bài giảng."
+      );
       setLoadingLesson(false);
       return;
     }
 
     const lessonId = selectedOutlineItem.id;
     const cached = authorizedLessonsCacheRef.current[lessonId];
-    if (cached) {
+    if (cached && (!cached.previewOnly || !canWatchSelected) && !eligibleForPreview) {
       setActiveLesson(cached);
       setLessonError(null);
       setLoadingLesson(false);
@@ -730,9 +831,34 @@ export default function CourseDetail() {
 
     (async () => {
       try {
-        const content = await getAuthorizedCourseLesson(course.id, lessonId);
+        const content = await getAuthorizedCourseLesson(
+          course.id,
+          lessonId,
+          Boolean(cached?.previewOnly && canWatchSelected)
+        );
         if (cancelled) return;
         window.clearTimeout(guardTimer);
+        if (content?.previewOnly) {
+          const serverConsumed = Math.max(0, Math.floor(Number(content.previewConsumedSeconds) || 0));
+          const mergedConsumed = recordLocalPreviewConsumedSeconds(
+            uid,
+            course.id,
+            lessonId,
+            serverConsumed
+          );
+          setPreviewConsumedMap((prev) => ({
+            ...prev,
+            [lessonId]: Math.max(prev[lessonId] || 0, mergedConsumed),
+          }));
+          const effectiveLimit = content.previewLimitSeconds || selectedPreviewLimit;
+          if (mergedConsumed >= effectiveLimit || (content.previewRemainingSeconds ?? 1) <= 0) {
+            setPreviewExpiredIds((prev) => ({ ...prev, [lessonId]: true }));
+            setActiveLesson(null);
+            return;
+          }
+          setActiveLesson(content);
+          return;
+        }
         setActiveLesson(content);
         if (content) {
           authorizedLessonsCacheRef.current[lessonId] = content;
@@ -742,7 +868,19 @@ export default function CourseDetail() {
         if (cancelled) return;
         window.clearTimeout(guardTimer);
         setActiveLesson(null);
-        setLessonError(err?.message || "Bạn chưa có quyền xem nội dung video này.");
+        const errMsg = String(err?.message || "");
+        if (
+          err?.code === "preview_limit_reached" ||
+          errMsg.toLowerCase().includes("xem hết") ||
+          errMsg.includes("PREVIEW_LIMIT_REACHED")
+        ) {
+          recordLocalPreviewConsumedSeconds(uid, course.id, lessonId, selectedPreviewLimit);
+          setPreviewConsumedMap((prev) => ({ ...prev, [lessonId]: selectedPreviewLimit }));
+          setPreviewExpiredIds((prev) => ({ ...prev, [lessonId]: true }));
+          setLessonError(null);
+        } else {
+          setLessonError(errMsg || "Bạn chưa có quyền xem nội dung video này.");
+        }
       } finally {
         if (!cancelled) setLoadingLesson(false);
       }
@@ -752,7 +890,15 @@ export default function CourseDetail() {
       cancelled = true;
       window.clearTimeout(guardTimer);
     };
-  }, [course?.id, selectedOutlineItem?.id, canWatchSelected, uid]);
+  }, [
+    course?.id,
+    selectedOutlineItem?.id,
+    canWatchSelected,
+    canPreviewSelected,
+    selectedPreviewExpired,
+    selectedPreviewLimit,
+    uid,
+  ]);
 
   // Prefetch authorized material links for unlocked lessons in activeTopic when opening the "Tài liệu" tab
   // so mobile WebViews render direct <a> links without async popup-blocker issues.
@@ -1596,7 +1742,10 @@ export default function CourseDetail() {
             <div className="w-8 h-8 border-4 border-blue-500 border-t-transparent rounded-full animate-spin" />
             <p className="text-xs font-bold">Đang xác thực quyền &amp; tải bài giảng...</p>
           </div>
-        ) : selectedOutlineItem && selectedAccessState && !selectedAccessState.canWatch ? (
+        ) : selectedOutlineItem &&
+          selectedAccessState &&
+          !selectedAccessState.canWatch &&
+          !isWatchingSelectedInPreview ? (
           <div
             className={`aspect-video flex flex-col items-center justify-center p-4 sm:p-8 text-center space-y-3 sm:space-y-4 ${
               isDark
@@ -1606,20 +1755,46 @@ export default function CourseDetail() {
           >
             <div
               className={`w-12 h-12 sm:w-14 sm:h-14 rounded-2xl border flex items-center justify-center ${
-                isDark
+                selectedAccessState.canPreviewPaidVideo && selectedPreviewExpired
+                  ? isDark
+                    ? "bg-rose-500/15 border-rose-400/35 text-rose-300"
+                    : "bg-rose-50 border-rose-200 text-rose-600"
+                  : selectedAccessState.canPreviewPaidVideo && !uid
+                  ? isDark
+                    ? "bg-amber-500/15 border-amber-400/35 text-amber-300"
+                    : "bg-amber-50 border-amber-200 text-amber-600"
+                  : isDark
                   ? "bg-blue-500/15 border-blue-400/30 text-blue-300"
                   : "bg-blue-50 border-blue-200 text-blue-600"
               }`}
             >
-              <Lock className="w-6 h-6 sm:w-7 sm:h-7" />
+              {selectedAccessState.canPreviewPaidVideo && !selectedPreviewExpired && !uid ? (
+                <Clock className="w-6 h-6 sm:w-7 sm:h-7" />
+              ) : (
+                <Lock className="w-6 h-6 sm:w-7 sm:h-7" />
+              )}
             </div>
             <div className="max-w-md space-y-1">
               <span
                 className={`text-[10px] sm:text-[11px] font-black uppercase tracking-wider ${
-                  isDark ? "text-blue-400" : "text-blue-600"
+                  selectedAccessState.canPreviewPaidVideo && selectedPreviewExpired
+                    ? isDark
+                      ? "text-rose-400"
+                      : "text-rose-600"
+                    : selectedAccessState.canPreviewPaidVideo && !uid
+                    ? isDark
+                      ? "text-amber-400"
+                      : "text-amber-600"
+                    : isDark
+                    ? "text-blue-400"
+                    : "text-blue-600"
                 }`}
               >
-                Video bài giảng trả phí
+                {selectedAccessState.canPreviewPaidVideo && selectedPreviewExpired
+                  ? `Đã hết ${formatPreviewDurationLabelVi(selectedPreviewLimit)} xem trước miễn phí`
+                  : selectedAccessState.canPreviewPaidVideo && !uid
+                  ? `Hỗ trợ xem trước miễn phí ${formatPreviewDurationLabelVi(selectedPreviewLimit)}`
+                  : "Video bài giảng trả phí"}
               </span>
               <h3
                 className={`text-sm sm:text-lg font-black line-clamp-2 ${
@@ -1633,7 +1808,11 @@ export default function CourseDetail() {
                   isDark ? "text-slate-300" : "text-slate-600"
                 }`}
               >
-                {mode === "per_video"
+                {selectedAccessState.canPreviewPaidVideo && selectedPreviewExpired
+                  ? `Bạn đã xem hết ${formatPreviewDurationLabelVi(selectedPreviewLimit)} xem thử của video này. Vui lòng mở khóa bài giảng để xem trọn vẹn video và tài liệu đính kèm.`
+                  : selectedAccessState.canPreviewPaidVideo && !uid
+                  ? `Đăng nhập tài khoản DkTEST để xem thử miễn phí ${formatPreviewDurationLabelVi(selectedPreviewLimit)} bài giảng này (tính theo thời gian thực xem), hoặc mở khóa trọn vẹn bằng Ví DkTEST.`
+                  : mode === "per_video"
                   ? "Mở khóa riêng video này bằng Ví DkTEST để xem ngay bài giảng và tài liệu đính kèm."
                   : selectedOutlineItem.includedInCourseUnlock === false &&
                     course.unlockFullPolicy === "unlock_course_only"
@@ -1643,6 +1822,17 @@ export default function CourseDetail() {
             </div>
 
             <div className="flex flex-wrap items-center justify-center gap-2.5 pt-1">
+              {selectedAccessState.canPreviewPaidVideo && !selectedPreviewExpired && !uid && (
+                <Link
+                  to="/login"
+                  className="px-4 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-black shadow-lg flex items-center gap-1.5"
+                >
+                  <Play className="w-3.5 h-3.5 fill-current" />
+                  <span>
+                    Đăng nhập để xem thử {formatPreviewDurationLabelVi(selectedPreviewLimit)}
+                  </span>
+                </Link>
+              )}
               {selectedAccessState.canBuySingle && course.salesEnabled && (
                 <button
                   type="button"
@@ -1764,6 +1954,18 @@ export default function CourseDetail() {
             autoPlay={activeLesson.id === autoPlayLessonId}
             onDetectedDuration={handleDetectedDuration}
             onWatchProgress={handleWatchProgress}
+            previewLimitSeconds={
+              isWatchingSelectedInPreview
+                ? activeLesson.previewLimitSeconds || selectedPreviewLimit
+                : undefined
+            }
+            previewInitialConsumedSeconds={
+              isWatchingSelectedInPreview ? selectedPreviewConsumed : 0
+            }
+            onPreviewTick={isWatchingSelectedInPreview ? handlePreviewTick : undefined}
+            onPreviewLimitReached={
+              isWatchingSelectedInPreview ? handlePreviewLimitReached : undefined
+            }
           />
         ) : activeLesson?.materials && activeLesson.materials.length > 0 ? (
           <div
@@ -1881,6 +2083,14 @@ export default function CourseDetail() {
               <span className="px-2.5 py-0.5 rounded-full bg-indigo-50 dark:bg-indigo-950/60 border border-indigo-200 dark:border-indigo-800 text-indigo-700 dark:text-indigo-300 text-[10px] sm:text-[11px] font-black flex items-center gap-1">
                 <Coins className="w-3 h-3" />
                 <span>Khóa miễn phí • Trả phí từng video</span>
+              </span>
+            )}
+            {Boolean(course.paidVideoPreviewEnabled) && mode !== "free" && (
+              <span className="px-2.5 py-0.5 rounded-full bg-amber-50 dark:bg-amber-950/60 border border-amber-300 dark:border-amber-800 text-amber-800 dark:text-amber-300 text-[10px] sm:text-[11px] font-black flex items-center gap-1">
+                <Clock className="w-3 h-3" />
+                <span>
+                  Xem thử {formatPreviewDurationLabelVi(course.paidVideoPreviewSeconds || 180)} mọi video trả phí
+                </span>
               </span>
             )}
             {mode === "free" && (
@@ -2896,34 +3106,85 @@ export default function CourseDetail() {
                                                         <span>{isDocOnlyLesson ? "Xem Tài liệu" : "Xem Video"}</span>
                                                       </button>
                                                     ) : st.canBuySingle && course.salesEnabled ? (
-                                                      <button
-                                                        type="button"
-                                                        onClick={() =>
-                                                          void openUnlockModal({
-                                                            kind: "lesson",
-                                                            lesson,
-                                                            priceVnd: st.effectiveSinglePriceVnd,
-                                                            title: lesson.title,
-                                                          })
-                                                        }
-                                                        className="px-3 py-1.5 rounded-full bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold flex items-center gap-1.5 shadow-2xs cursor-pointer"
-                                                      >
-                                                        <Lock className="w-3 h-3" />
-                                                        <span>
-                                                          Mở khóa{" "}
-                                                          {st.effectiveSinglePriceVnd > 0
-                                                            ? `${st.effectiveSinglePriceVnd.toLocaleString("vi-VN")}đ`
-                                                            : ""}
-                                                        </span>
-                                                      </button>
+                                                      <div className="flex items-center gap-1.5 flex-wrap justify-end">
+                                                        {st.canPreviewPaidVideo &&
+                                                          !previewExpiredIds[lesson.id] &&
+                                                          (previewConsumedMap[lesson.id] || 0) <
+                                                            st.previewLimitSeconds && (
+                                                            <button
+                                                              type="button"
+                                                              onClick={() =>
+                                                                handleSelectLessonAndPlay(lesson, topic.id)
+                                                              }
+                                                              className="px-2.5 py-1.5 rounded-full bg-amber-50 hover:bg-amber-100 dark:bg-amber-950/50 text-amber-800 dark:text-amber-300 border border-amber-300 dark:border-amber-700 text-xs font-extrabold flex items-center gap-1 cursor-pointer"
+                                                              title={`Xem thử miễn phí ${formatPreviewDurationLabelVi(st.previewLimitSeconds)}`}
+                                                            >
+                                                              <Play className="w-3 h-3 fill-current" />
+                                                              <span>
+                                                                {(previewConsumedMap[lesson.id] || 0) > 0
+                                                                  ? `Thử (${formatPreviewCountdown(
+                                                                      st.previewLimitSeconds -
+                                                                        (previewConsumedMap[lesson.id] || 0)
+                                                                    )})`
+                                                                  : `Xem thử ${formatPreviewDurationLabelVi(
+                                                                      st.previewLimitSeconds
+                                                                    )}`}
+                                                              </span>
+                                                            </button>
+                                                          )}
+                                                        <button
+                                                          type="button"
+                                                          onClick={() =>
+                                                            void openUnlockModal({
+                                                              kind: "lesson",
+                                                              lesson,
+                                                              priceVnd: st.effectiveSinglePriceVnd,
+                                                              title: lesson.title,
+                                                            })
+                                                          }
+                                                          className="px-3 py-1.5 rounded-full bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold flex items-center gap-1.5 shadow-2xs cursor-pointer"
+                                                        >
+                                                          <Lock className="w-3 h-3" />
+                                                          <span>
+                                                            Mở khóa{" "}
+                                                            {st.effectiveSinglePriceVnd > 0
+                                                              ? `${st.effectiveSinglePriceVnd.toLocaleString("vi-VN")}đ`
+                                                              : ""}
+                                                          </span>
+                                                        </button>
+                                                      </div>
                                                     ) : (
                                                       <button
                                                         type="button"
                                                         onClick={() => handleSelectLessonAndPlay(lesson, topic.id)}
-                                                        className="px-3 py-1.5 rounded-full bg-blue-50 dark:bg-blue-950/50 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-800 text-xs font-bold flex items-center gap-1.5 cursor-pointer"
+                                                        className={`px-3 py-1.5 rounded-full text-xs font-bold flex items-center gap-1.5 cursor-pointer border ${
+                                                          st.canPreviewPaidVideo &&
+                                                          !previewExpiredIds[lesson.id] &&
+                                                          (previewConsumedMap[lesson.id] || 0) <
+                                                            st.previewLimitSeconds
+                                                            ? "bg-amber-50 hover:bg-amber-100 dark:bg-amber-950/50 text-amber-800 dark:text-amber-300 border-amber-300 dark:border-amber-700"
+                                                            : "bg-blue-50 dark:bg-blue-950/50 text-blue-700 dark:text-blue-300 border-blue-200 dark:border-blue-800"
+                                                        }`}
                                                       >
-                                                        <Lock className="w-3 h-3" />
-                                                        <span>Chưa mở</span>
+                                                        {st.canPreviewPaidVideo &&
+                                                        !previewExpiredIds[lesson.id] &&
+                                                        (previewConsumedMap[lesson.id] || 0) <
+                                                          st.previewLimitSeconds ? (
+                                                          <>
+                                                            <Play className="w-3 h-3 fill-current" />
+                                                            <span>
+                                                              Xem thử{" "}
+                                                              {formatPreviewDurationLabelVi(
+                                                                st.previewLimitSeconds
+                                                              )}
+                                                            </span>
+                                                          </>
+                                                        ) : (
+                                                          <>
+                                                            <Lock className="w-3 h-3" />
+                                                            <span>Chưa mở</span>
+                                                          </>
+                                                        )}
                                                       </button>
                                                     )}
                                                   </div>
@@ -3384,6 +3645,64 @@ export default function CourseDetail() {
             {/* Video Player Stage */}
             {renderVideoPlayerStage("light")}
 
+            {/* Active Paid-Video Preview Upgrade Banner */}
+            {isWatchingSelectedInPreview && selectedOutlineItem && selectedAccessState && (
+              <div className="rounded-2xl border border-amber-300 bg-gradient-to-r from-amber-50 via-orange-50/70 to-amber-50 px-3.5 sm:px-4 py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 shadow-2xs">
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <div className="w-8 h-8 rounded-xl bg-amber-500 text-white flex items-center justify-center shrink-0">
+                    <Clock className="w-4 h-4" />
+                  </div>
+                  <div className="min-w-0 text-xs">
+                    <div className="font-black text-amber-950 flex items-center gap-1.5 flex-wrap">
+                      <span>Chế độ Xem thử miễn phí</span>
+                      <span className="px-1.5 py-0.5 rounded-md bg-amber-200/80 text-amber-950 font-mono text-[11px] tabular-nums">
+                        Còn {formatPreviewCountdown(Math.max(0, selectedPreviewLimit - selectedPreviewConsumed))} /{" "}
+                        {formatPreviewCountdown(selectedPreviewLimit)}
+                      </span>
+                    </div>
+                    <p className="text-[11px] text-amber-900/80">
+                      Hết thời gian xem thử hệ thống sẽ tự khóa video. Mở khóa ngay để xem trọn vẹn bài giảng &amp; tải tài liệu PDF.
+                    </p>
+                  </div>
+                </div>
+                {selectedAccessState.canBuySingle && course.salesEnabled ? (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      void openUnlockModal({
+                        kind: "lesson",
+                        lesson: selectedOutlineItem,
+                        priceVnd: selectedAccessState.effectiveSinglePriceVnd,
+                        title: selectedOutlineItem.title,
+                      })
+                    }
+                    className="shrink-0 px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-black flex items-center justify-center gap-1.5 shadow-xs cursor-pointer"
+                  >
+                    <Unlock className="w-3.5 h-3.5" />
+                    <span>
+                      Mở khóa video •{" "}
+                      {selectedAccessState.effectiveSinglePriceVnd.toLocaleString("vi-VN")}đ
+                    </span>
+                  </button>
+                ) : mode === "paid" && coursePrice > 0 && course.salesEnabled ? (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      void openUnlockModal({
+                        kind: "course",
+                        priceVnd: coursePrice,
+                        title: course.title,
+                      })
+                    }
+                    className="shrink-0 px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-black flex items-center justify-center gap-1.5 shadow-xs cursor-pointer"
+                  >
+                    <Unlock className="w-3.5 h-3.5" />
+                    <span>Mở trọn khóa ({coursePrice.toLocaleString("vi-VN")}đ)</span>
+                  </button>
+                ) : null}
+              </div>
+            )}
+
             {/* 3 Segmented Tabs Below Video Player: Video (N) | Tài liệu (M) | Bài kiểm tra (K) */}
             <div className="bg-white p-1.5 rounded-2xl border border-slate-200 shadow-2xs grid grid-cols-3 gap-1.5">
               <button
@@ -3574,34 +3893,76 @@ export default function CourseDetail() {
                                 )}
                               </button>
                             ) : st.canBuySingle && course.salesEnabled ? (
-                              <button
-                                type="button"
-                                onClick={() =>
-                                  void openUnlockModal({
-                                    kind: "lesson",
-                                    lesson,
-                                    priceVnd: st.effectiveSinglePriceVnd,
-                                    title: lesson.title,
-                                  })
-                                }
-                                className="px-3.5 py-2 rounded-full bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-extrabold flex items-center gap-1.5 shadow-2xs cursor-pointer"
-                              >
-                                <Lock className="w-3 h-3" />
-                                <span>
-                                  Mở khóa
-                                  {st.effectiveSinglePriceVnd > 0
-                                    ? ` • ${st.effectiveSinglePriceVnd.toLocaleString("vi-VN")}đ`
-                                    : ""}
-                                </span>
-                              </button>
+                              <div className="flex items-center gap-1.5 shrink-0">
+                                {st.canPreviewPaidVideo &&
+                                  !previewExpiredIds[lesson.id] &&
+                                  (previewConsumedMap[lesson.id] || 0) < st.previewLimitSeconds && (
+                                    <button
+                                      type="button"
+                                      onClick={() => handleSelectLessonAndPlay(lesson, activeTopic?.id)}
+                                      className="px-3 py-2 rounded-full bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-300 text-xs font-extrabold flex items-center gap-1 cursor-pointer"
+                                    >
+                                      <Play className="w-3 h-3 fill-current" />
+                                      <span>
+                                        {(previewConsumedMap[lesson.id] || 0) > 0
+                                          ? formatPreviewCountdown(
+                                              st.previewLimitSeconds -
+                                                (previewConsumedMap[lesson.id] || 0)
+                                            )
+                                          : `Thử ${formatPreviewDurationLabelVi(
+                                              st.previewLimitSeconds
+                                            )}`}
+                                      </span>
+                                    </button>
+                                  )}
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    void openUnlockModal({
+                                      kind: "lesson",
+                                      lesson,
+                                      priceVnd: st.effectiveSinglePriceVnd,
+                                      title: lesson.title,
+                                    })
+                                  }
+                                  className="px-3.5 py-2 rounded-full bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-extrabold flex items-center gap-1.5 shadow-2xs cursor-pointer"
+                                >
+                                  <Lock className="w-3 h-3" />
+                                  <span>
+                                    Mở khóa
+                                    {st.effectiveSinglePriceVnd > 0
+                                      ? ` • ${st.effectiveSinglePriceVnd.toLocaleString("vi-VN")}đ`
+                                      : ""}
+                                  </span>
+                                </button>
+                              </div>
                             ) : (
                               <button
                                 type="button"
                                 onClick={() => handleSelectLessonAndPlay(lesson, activeTopic?.id)}
-                                className="px-3.5 py-2 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 border border-slate-200 text-xs font-bold flex items-center gap-1.5 cursor-pointer"
+                                className={`px-3.5 py-2 rounded-full border text-xs font-bold flex items-center gap-1.5 cursor-pointer ${
+                                  st.canPreviewPaidVideo &&
+                                  !previewExpiredIds[lesson.id] &&
+                                  (previewConsumedMap[lesson.id] || 0) < st.previewLimitSeconds
+                                    ? "bg-amber-50 hover:bg-amber-100 text-amber-800 border-amber-300"
+                                    : "bg-slate-100 hover:bg-slate-200 text-slate-600 border-slate-200"
+                                }`}
                               >
-                                <Lock className="w-3 h-3" />
-                                <span>Chưa mở</span>
+                                {st.canPreviewPaidVideo &&
+                                !previewExpiredIds[lesson.id] &&
+                                (previewConsumedMap[lesson.id] || 0) < st.previewLimitSeconds ? (
+                                  <>
+                                    <Play className="w-3 h-3 fill-current" />
+                                    <span>
+                                      Xem thử {formatPreviewDurationLabelVi(st.previewLimitSeconds)}
+                                    </span>
+                                  </>
+                                ) : (
+                                  <>
+                                    <Lock className="w-3 h-3" />
+                                    <span>Chưa mở</span>
+                                  </>
+                                )}
                               </button>
                             )}
                           </div>
