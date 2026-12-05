@@ -18,8 +18,10 @@ import {
   buildCourseHierarchy,
   buildCourseOutlineAndStats,
   BUILTIN_COURSE_IDS,
+  canonicalMaterialUrlKey,
   computeCourseTotalCostSummary,
   isLessonEffectivelyFree,
+  normalizeMaterialLabelKey,
 } from "../src/services/courseService";
 
 function estimateFirestoreDocBytes(val: any): number {
@@ -38,9 +40,9 @@ function estimateFirestoreDocBytes(val: any): number {
   return 8;
 }
 
-describe("ĐGNL V-ACT 2K9 EMPIRE TEAM built-in seed & security boundaries (v2.1.10)", () => {
+describe("ĐGNL V-ACT 2K9 EMPIRE TEAM built-in seed & security boundaries (v2.1.11)", () => {
   it("registers all 4 built-in courses consistently on server and client", () => {
-    expect(DGNL_VACT_EMPIRE_SEED_VERSION).toBe("2.1.10");
+    expect(DGNL_VACT_EMPIRE_SEED_VERSION).toBe("2.1.11");
     expect(BUILTIN_COURSE_SEED_IDS).toEqual([
       LICH_SU_HUONG_SEN_COURSE_ID,
       TOAN_DO_VAN_DUC_COURSE_ID,
@@ -70,13 +72,28 @@ describe("ĐGNL V-ACT 2K9 EMPIRE TEAM built-in seed & security boundaries (v2.1.
     expect(seed.stats.lessonCount).toBe(631);
     expect(seed.stats.videoLessonCount).toBe(603);
     expect(seed.stats.docOnlyLessonCount).toBe(28);
-    expect(seed.stats.materialsCount).toBe(7954);
+    expect(seed.stats.materialsCount).toBe(4122);
     expect(seed.stats.totalFullCourseCostVnd).toBe(603 * DGNL_VACT_EMPIRE_VIDEO_PRICE_VND);
 
-    // Every single lesson must have a non-empty title and either videoUrl or PDF materials
+    // Every single lesson must have a non-empty title, either videoUrl or PDF materials,
+    // and ZERO duplicate material URLs or duplicate normalized labels within the same lesson!
     for (const lesson of seed.lessons) {
       expect(lesson.title.trim().length).toBeGreaterThan(2);
       expect(Boolean(lesson.videoUrl) || (lesson.materials?.length || 0) > 0).toBe(true);
+      const seenUrl = new Set<string>();
+      const seenLbl = new Set<string>();
+      for (const m of lesson.materials || []) {
+        const uKey = canonicalMaterialUrlKey(m.url);
+        const lKey = normalizeMaterialLabelKey(m.label || m.fileName);
+        if (uKey) {
+          expect(seenUrl.has(uKey)).toBe(false);
+          seenUrl.add(uKey);
+        }
+        if (lKey) {
+          expect(seenLbl.has(`${m.type}::${lKey}`)).toBe(false);
+          seenLbl.add(`${m.type}::${lKey}`);
+        }
+      }
     }
 
     // Exact 7 clean top-level groups matching the Empire syllabus layout
@@ -197,5 +214,19 @@ describe("ĐGNL V-ACT 2K9 EMPIRE TEAM built-in seed & security boundaries (v2.1.
 
     const groups = buildCourseHierarchy(seed.course, null, []);
     expect(groups).toHaveLength(7);
+
+    // Verify ZERO ghost "Tài liệu bài N (#i)" rows and exact deduplicated topic material count
+    let totalHierarchyMaterials = 0;
+    for (const g of groups) {
+      for (const ch of g.chapters) {
+        for (const tp of ch.topics) {
+          totalHierarchyMaterials += tp.materials.length;
+          for (const mat of tp.materials) {
+            expect(mat.label).not.toMatch(/^Tài liệu bài \d+/);
+          }
+        }
+      }
+    }
+    expect(totalHierarchyMaterials).toBe(602);
   });
 });

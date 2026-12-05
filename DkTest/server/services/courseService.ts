@@ -1786,6 +1786,43 @@ export async function getAuthorizedLessonContent(
   const canAccessMaterials = evaluateServerCourseResourceAccess(course, lesson, access, "material");
   const canAccessExam = evaluateServerCourseResourceAccess(course, lesson, access, "exam");
 
+  const safeMaterials = (() => {
+    if (!canAccessMaterials || !Array.isArray(lesson.materials)) return [];
+    const seenUrls = new Set<string>();
+    const seenLabels = new Set<string>();
+    const out: typeof lesson.materials = [];
+    for (const m of lesson.materials) {
+      if (!m) continue;
+      const rawUrl = String(m.url || "").trim();
+      const driveMatch =
+        rawUrl.match(/\/file\/d\/([A-Za-z0-9_-]{20,})/) ||
+        rawUrl.match(/[?&]id=([A-Za-z0-9_-]{20,})/) ||
+        rawUrl.match(/\/d\/([A-Za-z0-9_-]{20,})/);
+      const urlKey = driveMatch?.[1]
+        ? `drive:${driveMatch[1]}`
+        : rawUrl
+            .replace(/#.*$/, "")
+            .replace(/[?&](usp|export|rm|resourcekey|authuser)=[^&]*/gi, "")
+            .replace(/[?&]+$/, "")
+            .replace(/\/+$/, "")
+            .toLowerCase();
+      const labelKey = String(m.label || m.fileName || "")
+        .replace(/[đĐ]/g, "d")
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .toLowerCase()
+        .replace(/\.(pdf|docx?|xlsx?|pptx?|zip|rar)$/i, "")
+        .replace(/[^a-z0-9]+/g, " ")
+        .trim();
+      if (urlKey && seenUrls.has(urlKey)) continue;
+      if (labelKey && seenLabels.has(`${m.type || "file"}::${labelKey}`)) continue;
+      if (urlKey) seenUrls.add(urlKey);
+      if (labelKey) seenLabels.add(`${m.type || "file"}::${labelKey}`);
+      out.push(m);
+    }
+    return out;
+  })();
+
   if (!canWatchVideo) {
     const paidPreviewCfg = normalizePaidVideoPreviewConfigServer(course);
     const hasVideoSource = Boolean(lesson.videoUrl && String(lesson.videoUrl).trim());
@@ -1796,7 +1833,7 @@ export async function getAuthorizedLessonContent(
         // Grant timed preview for the video ONLY; locked materials/exams remain strictly stripped!
         return {
           ...lesson,
-          materials: canAccessMaterials ? lesson.materials : [],
+          materials: safeMaterials,
           linkedExamId: canAccessExam ? lesson.linkedExamId : undefined,
           previewOnly: true,
           previewLimitSeconds: paidPreviewCfg.limitSeconds,
@@ -1808,7 +1845,7 @@ export async function getAuthorizedLessonContent(
         return {
           ...lesson,
           videoUrl: "",
-          materials: canAccessMaterials ? lesson.materials : [],
+          materials: safeMaterials,
           linkedExamId: canAccessExam ? lesson.linkedExamId : undefined,
           previewOnly: true,
           previewLimitSeconds: paidPreviewCfg.limitSeconds,
@@ -1830,7 +1867,7 @@ export async function getAuthorizedLessonContent(
       return {
         ...lesson,
         videoUrl: "",
-        materials: canAccessMaterials ? lesson.materials : [],
+        materials: safeMaterials,
         linkedExamId: canAccessExam ? lesson.linkedExamId : undefined,
       };
     }
@@ -1839,7 +1876,7 @@ export async function getAuthorizedLessonContent(
 
   return {
     ...lesson,
-    materials: canAccessMaterials ? lesson.materials : [],
+    materials: safeMaterials,
     linkedExamId: canAccessExam ? lesson.linkedExamId : undefined,
     previewOnly: false,
   };

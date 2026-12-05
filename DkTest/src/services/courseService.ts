@@ -29,6 +29,7 @@ import type {
   CourseChapter,
   CourseEntitlement,
   CourseLesson,
+  CourseLessonMaterial,
   CourseLessonOutlineItem,
   CourseOutlineMaterialItem,
   CoursePurchaseDetailItem,
@@ -828,6 +829,124 @@ export function computeCourseTotalCostSummary(
   };
 }
 
+export function canonicalMaterialUrlKey(rawUrl?: string): string {
+  const url = String(rawUrl || "").trim();
+  if (!url) return "";
+  const driveMatch =
+    url.match(/\/file\/d\/([A-Za-z0-9_-]{20,})/) ||
+    url.match(/[?&]id=([A-Za-z0-9_-]{20,})/) ||
+    url.match(/\/d\/([A-Za-z0-9_-]{20,})/);
+  if (driveMatch?.[1]) {
+    return `drive:${driveMatch[1]}`;
+  }
+  return url
+    .replace(/#.*$/, "")
+    .replace(/[?&](usp|export|rm|resourcekey|authuser)=[^&]*/gi, "")
+    .replace(/[?&]+$/, "")
+    .replace(/\/+$/, "")
+    .toLowerCase();
+}
+
+export function normalizeMaterialLabelKey(rawLabel?: string): string {
+  return String(rawLabel || "")
+    .replace(/[đĐ]/g, "d")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/\.(pdf|docx?|xlsx?|pptx?|zip|rar)$/i, "")
+    .replace(/[^a-z0-9]+/g, " ")
+    .trim();
+}
+
+/**
+ * Deduplicates materials within a single lesson by BOTH canonical URL/Drive ID
+ * AND normalized document title (Vietnamese-insensitive, punctuation-insensitive).
+ */
+export function deduplicateLessonMaterials(
+  materials?: CourseLessonMaterial[]
+): CourseLessonMaterial[] {
+  if (!Array.isArray(materials) || materials.length <= 1) {
+    return Array.isArray(materials) ? materials : [];
+  }
+  const seenUrlKeys = new Set<string>();
+  const seenLabelKeys = new Set<string>();
+  const out: CourseLessonMaterial[] = [];
+
+  for (const m of materials) {
+    if (!m) continue;
+    const urlKey = canonicalMaterialUrlKey(m.url);
+    const labelKey = normalizeMaterialLabelKey(m.label || m.fileName);
+    if (urlKey && seenUrlKeys.has(urlKey)) continue;
+    if (labelKey && seenLabelKeys.has(`${m.type || "file"}::${labelKey}`)) continue;
+    if (urlKey) seenUrlKeys.add(urlKey);
+    if (labelKey) seenLabelKeys.add(`${m.type || "file"}::${labelKey}`);
+    out.push(m);
+  }
+  return out;
+}
+
+/**
+ * Cleans duplicate materials across an entire course's lesson list.
+ * - Always removes duplicates within each lesson by canonical URL/Drive ID and normalized name.
+ * - When `dedupeAcrossTopic` is true, also removes repeated shared PDFs on subsequent lessons
+ *   within the same (chapterId + topicTitle) bucket so each topic carries each PDF once.
+ */
+export function deduplicateCourseLessonsMaterials(
+  lessons: CourseLesson[],
+  options?: { dedupeAcrossTopic?: boolean }
+): {
+  lessons: CourseLesson[];
+  removedCount: number;
+  affectedLessonCount: number;
+} {
+  const dedupeAcrossTopic = Boolean(options?.dedupeAcrossTopic);
+  const seenTopicUrlKeys = new Map<string, Set<string>>();
+  const seenTopicLabelKeys = new Map<string, Set<string>>();
+  let removedCount = 0;
+  let affectedLessonCount = 0;
+
+  const cleaned = lessons.map((lesson) => {
+    const original = Array.isArray(lesson.materials) ? lesson.materials : [];
+    if (original.length === 0) return lesson;
+
+    let nextMats = deduplicateLessonMaterials(original);
+    if (dedupeAcrossTopic && nextMats.length > 0) {
+      const topicBucketKey = `${lesson.chapterId || "__none__"}::${normalizeMaterialLabelKey(
+        lesson.topicTitle || lesson.title
+      )}`;
+      let topicUrls = seenTopicUrlKeys.get(topicBucketKey);
+      let topicLabels = seenTopicLabelKeys.get(topicBucketKey);
+      if (!topicUrls) {
+        topicUrls = new Set<string>();
+        seenTopicUrlKeys.set(topicBucketKey, topicUrls);
+      }
+      if (!topicLabels) {
+        topicLabels = new Set<string>();
+        seenTopicLabelKeys.set(topicBucketKey, topicLabels);
+      }
+      nextMats = nextMats.filter((m) => {
+        const uKey = canonicalMaterialUrlKey(m.url);
+        const lKey = normalizeMaterialLabelKey(m.label || m.fileName);
+        if (uKey && topicUrls!.has(uKey)) return false;
+        if (lKey && topicLabels!.has(`${m.type || "file"}::${lKey}`)) return false;
+        if (uKey) topicUrls!.add(uKey);
+        if (lKey) topicLabels!.add(`${m.type || "file"}::${lKey}`);
+        return true;
+      });
+    }
+
+    const diff = original.length - nextMats.length;
+    if (diff > 0) {
+      removedCount += diff;
+      affectedLessonCount += 1;
+      return { ...lesson, materials: nextMats };
+    }
+    return lesson;
+  });
+
+  return { lessons: cleaned, removedCount, affectedLessonCount };
+}
+
 /**
  * Builds sanitized public lessonOutline (ZERO videoUrl or material URLs) and summary stats for courses/{courseId}.
  */
@@ -856,6 +975,7 @@ export function buildCourseOutlineAndStats(
         durationSeconds > 0
           ? Math.max(1, Math.round(durationSeconds / 60))
           : Math.max(0, Math.floor(Number(l.durationMinutes) || 0));
+      const cleanMaterials = deduplicateLessonMaterials(l.materials);
       return {
         ...l,
         order: idx,
@@ -864,6 +984,7 @@ export function buildCourseOutlineAndStats(
         priceVnd: Math.max(0, Math.floor(Number(l.priceVnd) || 0)),
         includedInCourseUnlock: l.includedInCourseUnlock !== false,
         accessType: l.accessType || "inherit_first_n",
+        materials: cleanMaterials,
       };
     });
 
@@ -873,7 +994,7 @@ export function buildCourseOutlineAndStats(
   let totalDurationSeconds = 0;
   let minPaidPrice = Infinity;
   const shouldCompactOutline = orderedLessons.length > 150;
-  const seenTopicMatIds = new Map<string, Set<string>>();
+  const seenTopicMatKeys = new Map<string, Set<string>>();
 
   const lessonOutline: CourseLessonOutlineItem[] = orderedLessons.map((l) => {
     const isFreeEffective = isLessonEffectivelyFree(course, l);
@@ -896,20 +1017,29 @@ export function buildCourseOutlineAndStats(
       type: m.type || "file",
     }));
 
+    // Always deduplicate repeated topic-level materials by BOTH canonical URL/Drive ID AND normalized label
     let outlineMaterialItems = allMaterials;
-    if (shouldCompactOutline && allMaterials.length > 0) {
+    if (allMaterials.length > 0) {
       const topicDedupKey = `${l.chapterId || "__none__"}__${(l.topicTitle || l.title || "").trim().toLowerCase()}`;
-      let seenSet = seenTopicMatIds.get(topicDedupKey);
+      let seenSet = seenTopicMatKeys.get(topicDedupKey);
       if (!seenSet) {
         seenSet = new Set<string>();
-        seenTopicMatIds.set(topicDedupKey, seenSet);
+        seenTopicMatKeys.set(topicDedupKey, seenSet);
       }
       outlineMaterialItems = allMaterials.filter((m, mIdx) => {
-        const rawUrl = String(rawMaterials[mIdx]?.url || "").trim();
-        const dedupeToken = rawUrl || `${m.label.trim().toLowerCase()}::${m.type}`;
-        if (seenSet!.has(dedupeToken) || seenSet!.has(m.id)) return false;
-        seenSet!.add(dedupeToken);
-        seenSet!.add(m.id);
+        const urlKey = canonicalMaterialUrlKey(rawMaterials[mIdx]?.url);
+        const labelKey = normalizeMaterialLabelKey(m.label);
+        const typeLabelKey = labelKey ? `lbl::${m.type}::${labelKey}` : "";
+        if (
+          seenSet!.has(`id::${m.id}`) ||
+          (urlKey && seenSet!.has(`url::${urlKey}`)) ||
+          (typeLabelKey && seenSet!.has(typeLabelKey))
+        ) {
+          return false;
+        }
+        seenSet!.add(`id::${m.id}`);
+        if (urlKey) seenSet!.add(`url::${urlKey}`);
+        if (typeLabelKey) seenSet!.add(typeLabelKey);
         return true;
       });
     }
@@ -1092,12 +1222,19 @@ export function buildCourseHierarchy(
       topicBuckets.set(topicKey, existing);
     }
 
+    const courseHasExplicitMaterialItems = outline.some(
+      (o) => Array.isArray(o.materialItems) && o.materialItems.length > 0
+    );
+
     const topics: CourseHierarchyTopic[] = [];
     for (const [key, items] of topicBuckets.entries()) {
       const title = key.startsWith("__single_") ? items[0].title : key;
       const materials: CourseHierarchyTopicMaterial[] = [];
-      const materialIdxByRawId = new Map<string, number>();
+      const materialIdxByKey = new Map<string, number>();
       const exams: CourseHierarchyTopicExam[] = [];
+      const topicHasExplicitMaterialItems = items.some(
+        (it) => Array.isArray(it.materialItems) && it.materialItems.length > 0
+      );
       let completedCount = 0;
 
       let totalSec = 0;
@@ -1126,9 +1263,14 @@ export function buildCourseHierarchy(
           });
         }
         for (const m of lesson.materialItems || []) {
-          const existingIdx = materialIdxByRawId.get(m.id);
+          const idKey = `id::${m.id}`;
+          const normLbl = normalizeMaterialLabelKey(m.label);
+          const lblKey = normLbl ? `lbl::${m.type || "file"}::${normLbl}` : "";
+          const existingIdx =
+            materialIdxByKey.get(idKey) ?? (lblKey ? materialIdxByKey.get(lblKey) : undefined);
           if (existingIdx !== undefined) {
-            // Deduplicate identical shared file within the same topic, promoting access if any lesson unlocks it
+            // Deduplicate identical shared file within the same topic (by ID OR normalized label),
+            // promoting access if any lesson unlocks it!
             const prevMat = materials[existingIdx];
             if (!prevMat.canAccess && matAccess.canAccess) {
               materials[existingIdx] = {
@@ -1144,7 +1286,9 @@ export function buildCourseHierarchy(
             }
             continue;
           }
-          materialIdxByRawId.set(m.id, materials.length);
+          const nextIdx = materials.length;
+          materialIdxByKey.set(idKey, nextIdx);
+          if (lblKey) materialIdxByKey.set(lblKey, nextIdx);
           materials.push({
             id: `${lesson.id}_${m.id}`,
             label: m.label,
@@ -1156,8 +1300,15 @@ export function buildCourseHierarchy(
             unlockedByPolicy: matAccess.unlockedByPolicy,
           });
         }
-        // Backward compatibility for older outline items without materialItems
-        if ((!lesson.materialItems || lesson.materialItems.length === 0) && lesson.hasMaterials) {
+        // Backward compatibility ONLY for pre-v2.0 legacy courses that NEVER stored materialItems anywhere.
+        // Compacted multi-lesson topics intentionally omit repeated materialItems on subsequent lessons
+        // and MUST NOT synthesize ghost "Tài liệu bài N (#i)" rows!
+        if (
+          !topicHasExplicitMaterialItems &&
+          !courseHasExplicitMaterialItems &&
+          (!lesson.materialItems || lesson.materialItems.length === 0) &&
+          lesson.hasMaterials
+        ) {
           const fallbackCount = lesson.materialsCount || 1;
           for (let i = 0; i < fallbackCount; i++) {
             materials.push({

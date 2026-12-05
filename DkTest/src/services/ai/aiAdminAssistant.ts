@@ -72,6 +72,7 @@ export type AdminActionType =
   | "DELETE_UNASSIGNED_LESSONS"
   | "BULK_DELETE_COURSE_LESSONS"
   | "DELETE_COURSE_LESSONS"
+  | "DEDUPLICATE_COURSE_MATERIALS"
   | "MANAGE_COURSE_GROUP"
   | "MANAGE_COURSE_CHAPTER"
   | "REORDER_COURSE_CHAPTERS"
@@ -556,6 +557,9 @@ BẠN LÀ MỘT AUTONOMOUS WORKFLOW AGENT (như Agent của Make.com / Zapier Ce
       "filter": { "unassignedOnly"?: true, "groupTitle"?: "...", "chapterTitle"?: "...", "topicTitle"?: "...", "query"?: "...", "lessonNumbers"?: [1,2,3], "lessonIds"?: ["..."], "onlyVideo"?: true, "onlyDocumentOnly"?: true }
     }
 
+35d. "DEDUPLICATE_COURSE_MATERIALS": Tự động quét và loại bỏ toàn bộ tài liệu PDF/Link bị trùng đường dẫn (Google Drive ID / URL) hoặc trùng tên chuẩn hóa trên từng bài học (và truyền "dedupeAcrossTopic": true nếu muốn gom chỉ giữ 1 bản duy nhất trong cả chuyên đề).
+    Thuộc tính: "params": { "courseId"?: "...", "courseTitle"?: "...", "dedupeAcrossTopic"?: false }
+
 36. "MANAGE_COURSE_CHAPTER": Thêm, đổi tên, cập nhật Nhóm tầng 1, sắp xếp hoặc xóa Chương trong khóa học (truyền "deleteLessons": true khi xóa để xóa luôn toàn bộ bài giảng bên trong chương thay vì chuyển thành bài chưa gắn chương).
     Thuộc tính: "params": {
       "courseId"?: "...",
@@ -928,6 +932,7 @@ export function interpolateWorkflowParams(
     cloned.type === "DELETE_UNASSIGNED_LESSONS" ||
     cloned.type === "BULK_DELETE_COURSE_LESSONS" ||
     cloned.type === "DELETE_COURSE_LESSONS" ||
+    cloned.type === "DEDUPLICATE_COURSE_MATERIALS" ||
     cloned.type === "MANAGE_COURSE_GROUP" ||
     cloned.type === "MANAGE_COURSE_CHAPTER" ||
     cloned.type === "REORDER_COURSE_CHAPTERS" ||

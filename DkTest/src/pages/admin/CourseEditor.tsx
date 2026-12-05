@@ -67,6 +67,7 @@ import {
   cleanDetectedVideoTitle,
   computeCourseTotalCostSummary,
   COURSE_RESOURCE_SCOPE_META,
+  deduplicateCourseLessonsMaterials,
   ensureBuiltinCoursesSyncedAsAdmin,
   formatDurationClock,
   getCourse,
@@ -2798,20 +2799,45 @@ export default function CourseEditor() {
               </div>
               <div className="flex items-center gap-1.5 flex-wrap">
                 {outlineStats.orderedLessons.length > 0 && (
-                  <button
-                    type="button"
-                    disabled={bulkProbing}
-                    onClick={() => void handleBulkProbeAllLessons()}
-                    title="Tự động đo chuẩn thời lượng từ URL video cho các bài chưa đo"
-                    className="px-2.5 py-2 rounded-xl border border-blue-200 dark:border-blue-800 bg-blue-50/70 hover:bg-blue-100 dark:bg-blue-950/40 text-blue-700 dark:text-blue-300 text-[11px] font-bold flex items-center gap-1 cursor-pointer disabled:opacity-50"
-                  >
-                    {bulkProbing ? (
-                      <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                    ) : (
-                      <Clock className="w-3.5 h-3.5" />
-                    )}
-                    <span>Đo thời lượng</span>
-                  </button>
+                  <>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const res = deduplicateCourseLessonsMaterials(lessons, {
+                          dedupeAcrossTopic: false,
+                        });
+                        if (res.removedCount === 0) {
+                          showSuccessToast(
+                            "Không còn tài liệu trùng link hoặc trùng tên trên từng bài học!"
+                          );
+                          return;
+                        }
+                        setLessons(res.lessons);
+                        showSuccessToast(
+                          `Đã dọn sạch ${res.removedCount} tài liệu trùng link/tên trên ${res.affectedLessonCount} bài (Ctrl+Z để hoàn tác, nhớ bấm Lưu khóa học)!`
+                        );
+                      }}
+                      title="Tự động nhận diện chung link Drive/URL hoặc trùng tên tài liệu trên mỗi bài để loại bỏ"
+                      className="px-2.5 py-2 rounded-xl border border-amber-200 dark:border-amber-800 bg-amber-50/80 hover:bg-amber-100 dark:bg-amber-950/40 text-amber-800 dark:text-amber-300 text-[11px] font-bold flex items-center gap-1 cursor-pointer"
+                    >
+                      <Sparkles className="w-3.5 h-3.5" />
+                      <span>Dọn trùng TL</span>
+                    </button>
+                    <button
+                      type="button"
+                      disabled={bulkProbing}
+                      onClick={() => void handleBulkProbeAllLessons()}
+                      title="Tự động đo chuẩn thời lượng từ URL video cho các bài chưa đo"
+                      className="px-2.5 py-2 rounded-xl border border-blue-200 dark:border-blue-800 bg-blue-50/70 hover:bg-blue-100 dark:bg-blue-950/40 text-blue-700 dark:text-blue-300 text-[11px] font-bold flex items-center gap-1 cursor-pointer disabled:opacity-50"
+                    >
+                      {bulkProbing ? (
+                        <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                      ) : (
+                        <Clock className="w-3.5 h-3.5" />
+                      )}
+                      <span>Đo thời lượng</span>
+                    </button>
+                  </>
                 )}
                 <button
                   type="button"

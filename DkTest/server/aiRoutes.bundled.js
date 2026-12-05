@@ -2759,6 +2759,9 @@ B\u1EA0N L\xC0 M\u1ED8T AUTONOMOUS WORKFLOW AGENT (nh\u01B0 Agent c\u1EE7a Make.
       "filter": { "unassignedOnly"?: true, "groupTitle"?: "...", "chapterTitle"?: "...", "topicTitle"?: "...", "query"?: "...", "lessonNumbers"?: [1,2,3], "lessonIds"?: ["..."], "onlyVideo"?: true, "onlyDocumentOnly"?: true }
     }
 
+35d. "DEDUPLICATE_COURSE_MATERIALS": T\u1EF1 \u0111\u1ED9ng qu\xE9t v\xE0 lo\u1EA1i b\u1ECF to\xE0n b\u1ED9 t\xE0i li\u1EC7u PDF/Link b\u1ECB tr\xF9ng \u0111\u01B0\u1EDDng d\u1EABn (Google Drive ID / URL) ho\u1EB7c tr\xF9ng t\xEAn chu\u1EA9n h\xF3a tr\xEAn t\u1EEBng b\xE0i h\u1ECDc (v\xE0 truy\u1EC1n "dedupeAcrossTopic": true n\u1EBFu mu\u1ED1n gom ch\u1EC9 gi\u1EEF 1 b\u1EA3n duy nh\u1EA5t trong c\u1EA3 chuy\xEAn \u0111\u1EC1).
+    Thu\u1ED9c t\xEDnh: "params": { "courseId"?: "...", "courseTitle"?: "...", "dedupeAcrossTopic"?: false }
+
 36. "MANAGE_COURSE_CHAPTER": Th\xEAm, \u0111\u1ED5i t\xEAn, c\u1EADp nh\u1EADt Nh\xF3m t\u1EA7ng 1, s\u1EAFp x\u1EBFp ho\u1EB7c x\xF3a Ch\u01B0\u01A1ng trong kh\xF3a h\u1ECDc (truy\u1EC1n "deleteLessons": true khi x\xF3a \u0111\u1EC3 x\xF3a lu\xF4n to\xE0n b\u1ED9 b\xE0i gi\u1EA3ng b\xEAn trong ch\u01B0\u01A1ng thay v\xEC chuy\u1EC3n th\xE0nh b\xE0i ch\u01B0a g\u1EAFn ch\u01B0\u01A1ng).
     Thu\u1ED9c t\xEDnh: "params": {
       "courseId"?: "...",

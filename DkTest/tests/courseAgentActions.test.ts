@@ -259,4 +259,67 @@ describe("courseAgentActions mutation engine", () => {
     expect(delGrp.nextState.lessons).toHaveLength(0);
     expect(delGrp.nextState.deletedLessonIds).toEqual(expect.arrayContaining(["les_en_1", "les_1"]));
   });
+
+  it("deduplicates lesson materials by canonical Drive URL and normalized Vietnamese title via DEDUPLICATE_COURSE_MATERIALS", async () => {
+    const base = makeBaseCourseState();
+    base.lessons[0].materials = [
+      {
+        id: "m1",
+        label: "FILE ĐỀ HS IN",
+        type: "file",
+        url: "https://drive.google.com/file/d/1AbCdEfGhIjKlMnOpQrStUvWx/view",
+      },
+      {
+        id: "m2",
+        label: "Bản sao khác tên nhưng chung Drive ID",
+        type: "file",
+        url: "https://drive.google.com/file/d/1AbCdEfGhIjKlMnOpQrStUvWx/preview?usp=sharing",
+      },
+      {
+        id: "m3",
+        label: "file đề hs in.pdf",
+        type: "file",
+        url: "https://drive.google.com/file/d/1DifferentMirrorDriveCopyId999/view",
+      },
+      {
+        id: "m4",
+        label: "HANDOUT HS GHI",
+        type: "file",
+        url: "https://drive.google.com/file/d/1HandoutUniqueFileId123456/view",
+      },
+    ];
+    base.lessons.push({
+      ...base.lessons[0],
+      id: "les_2",
+      title: "Bài 2: Bài tập đơn điệu",
+      order: 1,
+      materials: [
+        {
+          id: "m5",
+          label: "FILE ĐỀ HS IN",
+          type: "file",
+          url: "https://drive.google.com/file/d/1AbCdEfGhIjKlMnOpQrStUvWx/view",
+        },
+        {
+          id: "m6",
+          label: "Đáp án chi tiết",
+          type: "file",
+          url: "https://drive.google.com/file/d/1DapAnUniqueFileId987654/view",
+        },
+      ],
+    });
+
+    // Per-lesson dedupe removes m2 (same Drive ID) and m3 (same normalized label)
+    const perLesson = await applyCourseOperationToState(base, "DEDUPLICATE_COURSE_MATERIALS", {});
+    expect(perLesson.data.removedCount).toBe(2);
+    expect(perLesson.nextState.lessons[0].materials?.map((m) => m.id)).toEqual(["m1", "m4"]);
+    expect(perLesson.nextState.lessons[1].materials?.map((m) => m.id)).toEqual(["m5", "m6"]);
+
+    // Topic-level dedupe also removes repeated m5 on lesson 2 in same topic
+    const acrossTopic = await applyCourseOperationToState(base, "DEDUPLICATE_COURSE_MATERIALS", {
+      dedupeAcrossTopic: true,
+    });
+    expect(acrossTopic.data.removedCount).toBe(3);
+    expect(acrossTopic.nextState.lessons[1].materials?.map((m) => m.id)).toEqual(["m6"]);
+  });
 });

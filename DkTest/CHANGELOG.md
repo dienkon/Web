@@ -1,5 +1,13 @@
 # DkTEST changelog
 
+## 2.1.11 — 2026-12-05 (Android versionCode 45)
+
+- **Sửa triệt để lỗi nhân bản & sinh tài liệu ảo (`Chỉ Tài liệu (15.898)` → `602` tệp PDF chuẩn duy nhất) và khử trùng lặp theo cả Link Google Drive/URL lẫn Tên tài liệu chuẩn hóa (`server/data/dgnlVactEmpireCourseSeed.ts`, `src/services/courseService.ts`, `server/services/courseService.ts`, `src/pages/admin/CourseEditor.tsx`, `src/services/courseAgentActions.ts`, `src/services/ai/aiAdminAssistant.ts`, `src/components/admin/AdminAIAssistant.tsx`, `src/pages/admin/CourseManager.tsx`)**:
+  - **Khử sạch tài liệu trùng khi gộp khóa V-ACT Empire (`DGNL_VACT_EMPIRE_SEED_VERSION = "2.1.11"`)**: sửa hàm gộp mirror chỉ bổ sung tài liệu khi không trùng cả **mã tệp Google Drive / URL** lẫn **tên tài liệu chuẩn hóa**, loại bỏ **521 tệp PDF bản sao trùng tên** (`1.191 → 670` tệp gốc duy nhất, `7.954 → 4.122` lượt đính kèm, **`0` tài liệu trùng link và `0` tài liệu trùng tên trên mỗi bài học**; dung lượng tài liệu Firestore giảm còn **`328.528` bytes ~ 321 KB**).
+  - **Sửa tận gốc lỗi sinh tài liệu ảo trong `buildCourseHierarchy` (`src/services/courseService.ts`)**: trước đây các bài thứ 2..N trong cùng chuyên đề bị bỏ trống `materialItems` khi nén outline nhưng vẫn mang cờ `hasMaterials: true` khiến nhánh tương thích cũ tự đẻ thêm hàng nghìn mục giả *"Tài liệu bài N (#1..#K)"* (đẩy bộ đếm tab **Chỉ Tài liệu** lên 15.898). Đã chặn hoàn toàn nhánh sinh giả khi khóa/chuyên đề đã có `materialItems` thật và khử trùng trong từng chuyên đề theo cả `id` lẫn tên chuẩn hóa + loại tệp (giảm `Chỉ Tài liệu` của V-ACT từ **15.898 xuống đúng `602` tài liệu duy nhất**).
+  - **Bộ lọc khử trùng tự động toàn hệ thống + nút 1 chạm & AI Agent**: bổ sung bộ hàm `canonicalMaterialUrlKey`, `normalizeMaterialLabelKey`, `deduplicateLessonMaterials` và `deduplicateCourseLessonsMaterials` — tự động chạy khi lưu khóa (`saveCourseWithLessons` / `buildCourseOutlineAndStats`) và ngay trên API trả bài học phía máy chủ (`server/services/courseService.ts`), kèm nút **`✨ Dọn trùng TL`** 1 chạm trong `CourseEditor.tsx` và lệnh AI Agent **`DEDUPLICATE_COURSE_MATERIALS`**.
+- Audit: [2.1.11](docs/audits/2.1.11.md).
+
 ## 2.1.10 — 2026-12-05 (Android versionCode 44)
 
 - **Sửa triệt để lỗi sót các bài giảng cũ nằm ở mục "Bài giảng chưa gắn Chương" khi nâng cấp khóa học tích hợp (`server/services/courseSeedService.ts`, `src/services/courseService.ts`, `server/data/dgnlVactEmpireCourseSeed.ts`, `src/pages/admin/CourseManager.tsx`)**:

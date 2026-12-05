@@ -2124,6 +2124,7 @@ export default function AdminAIAssistant() {
           case "DELETE_UNASSIGNED_LESSONS":
           case "BULK_DELETE_COURSE_LESSONS":
           case "DELETE_COURSE_LESSONS":
+          case "DEDUPLICATE_COURSE_MATERIALS":
           case "MANAGE_COURSE_GROUP":
           case "MANAGE_COURSE_CHAPTER":
           case "REORDER_COURSE_CHAPTERS":
@@ -2552,6 +2553,7 @@ export default function AdminAIAssistant() {
       case "DELETE_UNASSIGNED_LESSONS":
       case "BULK_DELETE_COURSE_LESSONS":
       case "DELETE_COURSE_LESSONS":
+      case "DEDUPLICATE_COURSE_MATERIALS":
       case "MOVE_COURSE_LESSONS":
       case "REORDER_COURSE_LESSONS":
       case "BULK_UPDATE_COURSE_LESSONS":
@@ -2682,6 +2684,7 @@ export default function AdminAIAssistant() {
       action.type === "DELETE_UNASSIGNED_LESSONS" ||
       action.type === "BULK_DELETE_COURSE_LESSONS" ||
       action.type === "DELETE_COURSE_LESSONS" ||
+      action.type === "DEDUPLICATE_COURSE_MATERIALS" ||
       action.type === "MANAGE_COURSE_GROUP" ||
       action.type === "MANAGE_COURSE_CHAPTER" ||
       action.type === "REORDER_COURSE_CHAPTERS" ||
@@ -3143,6 +3146,7 @@ export default function AdminAIAssistant() {
         action.type === "DELETE_UNASSIGNED_LESSONS" ||
         action.type === "BULK_DELETE_COURSE_LESSONS" ||
         action.type === "DELETE_COURSE_LESSONS" ||
+        action.type === "DEDUPLICATE_COURSE_MATERIALS" ||
         action.type === "MANAGE_COURSE_GROUP" ||
         action.type === "MANAGE_COURSE_CHAPTER" ||
         action.type === "REORDER_COURSE_CHAPTERS" ||

@@ -71,7 +71,7 @@ export default function CourseManager() {
 
       const needsSessionBuiltinSync =
         typeof sessionStorage === "undefined" ||
-        sessionStorage.getItem("dktest_builtin_sync_ver_2_1_10") !== "1";
+        sessionStorage.getItem("dktest_builtin_sync_ver_2_1_11") !== "1";
 
       if (
         !autoBuiltinSyncAttemptedRef.current &&
@@ -86,7 +86,7 @@ export default function CourseManager() {
             existingCourseIds: list.map((c) => c.id),
           });
           try {
-            sessionStorage.setItem("dktest_builtin_sync_ver_2_1_10", "1");
+            sessionStorage.setItem("dktest_builtin_sync_ver_2_1_11", "1");
           } catch {}
           if (syncRes.synced) {
             list = await getAdminCoursesList(true);

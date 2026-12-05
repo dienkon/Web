@@ -1,5 +1,6 @@
 import {
   buildCourseOutlineAndStats,
+  deduplicateCourseLessonsMaterials,
   ensureBuiltinCoursesSyncedAsAdmin,
   formatDurationClock,
   getAdminCoursesList,
@@ -536,6 +537,30 @@ export async function applyCourseOperationToState(
   const chapterIdSet = new Set(next.chapters.map((c) => c.id));
   const isLessonUnassigned = (l: CourseLesson): boolean =>
     !l.chapterId || !chapterIdSet.has(l.chapterId);
+
+  if (
+    actionType === "DEDUPLICATE_COURSE_MATERIALS" ||
+    actionType === "CLEANUP_DUPLICATE_MATERIALS"
+  ) {
+    const dedupeAcrossTopic = Boolean(
+      params.dedupeAcrossTopic || params.acrossTopic || params.topicLevel
+    );
+    const res = deduplicateCourseLessonsMaterials(next.lessons, { dedupeAcrossTopic });
+    next.lessons = res.lessons;
+    return {
+      nextState: next,
+      message:
+        res.removedCount > 0
+          ? `Đã dọn sạch ${res.removedCount} tài liệu trùng link/tên trên ${res.affectedLessonCount} bài học trong khóa "${next.title}"`
+          : `Không tìm thấy tài liệu trùng link hoặc trùng tên trong khóa "${next.title}".`,
+      data: {
+        courseId: next.courseId,
+        removedCount: res.removedCount,
+        affectedLessonCount: res.affectedLessonCount,
+        dedupeAcrossTopic,
+      },
+    };
+  }
 
   if (
     actionType === "DELETE_UNASSIGNED_LESSONS" ||
