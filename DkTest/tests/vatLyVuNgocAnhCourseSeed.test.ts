@@ -8,6 +8,7 @@ import {
 import { getToanDoVanDucCourseSeed, TOAN_DO_VAN_DUC_COURSE_ID } from "../server/data/toanDoVanDucCourseSeed";
 import { LICH_SU_HUONG_SEN_COURSE_ID } from "../server/data/lichSuHuongSenCourseSeed";
 import { DGNL_VACT_EMPIRE_COURSE_ID } from "../server/data/dgnlVactEmpireCourseSeed";
+import { SINH_HOC_TRUONG_CONG_KIEN_COURSE_ID } from "../server/data/sinhHocTruongCongKienCourseSeed";
 import {
   BUILTIN_COURSE_SEED_IDS,
   getBuiltinCourseSeedById,
@@ -44,12 +45,14 @@ describe("Vật lý 12 Thầy Vũ Ngọc Anh (MAPSTUDY) built-in seed & Thầy �
       TOAN_DO_VAN_DUC_COURSE_ID,
       VAT_LY_VU_NGOC_ANH_COURSE_ID,
       DGNL_VACT_EMPIRE_COURSE_ID,
+      SINH_HOC_TRUONG_CONG_KIEN_COURSE_ID,
     ]);
     expect(BUILTIN_COURSE_IDS).toEqual([
       LICH_SU_HUONG_SEN_COURSE_ID,
       TOAN_DO_VAN_DUC_COURSE_ID,
       VAT_LY_VU_NGOC_ANH_COURSE_ID,
       DGNL_VACT_EMPIRE_COURSE_ID,
+      SINH_HOC_TRUONG_CONG_KIEN_COURSE_ID,
     ]);
 
     const seed = getBuiltinCourseSeedById(VAT_LY_VU_NGOC_ANH_COURSE_ID);

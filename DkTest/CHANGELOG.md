@@ -1,5 +1,16 @@
 # DkTEST changelog
 
+## 2.1.13 — 2026-12-05 (Android versionCode 47)
+
+- **Tích hợp trọn bộ Khóa học Sinh học 12 2K9 — Thầy Trương Công Kiên (QANDA) & Đồng bộ 5 khóa học tích hợp lên Firebase (`server/data/sinhHocTruongCongKienCourseSeed.ts`, `server/services/courseSeedService.ts`, `src/services/courseService.ts`, `src/pages/admin/CourseManager.tsx`, `package.json`)**:
+  - **Quét đầy đủ khóa đã mở khóa của Thầy Trương Công Kiên từ `school.unizvn.com/giao-vien/sinh-hoc-qanda/`**: khóa **`GIAI ĐOẠN 1: XUẤT PHÁT SỚM (Thầy Trương Công Kiên)`** (tách riêng và bỏ qua lộ trình *Cô Trà My* cùng 3 khóa *Chưa Khai Giảng* của Thầy Trương Công Kiên đúng theo yêu cầu).
+  - **Tổng quy mô xác minh `171/171` bài (`0` bài sót index, `0` tiêu đề trống, `0` bài rỗng)** sắp xếp gọn chuẩn **3 nhóm lớn • 12 chương • 171 bài học** (**169 video bài giảng Google Drive giá `49đ/video` = tổng trọn bộ `8.281đ` + 2 mục chỉ tài liệu PDF miễn phí `0đ`** là *HOÁN VỊ GENE TỔNG ÔN P1* và *DẠY LẠI NHIỄM SẮC THỂ*, tổng **101 lượt đính kèm từ 96 tệp PDF gốc** và **82 tài liệu chuẩn hóa theo chuyên đề**, đã tự động làm sạch nhãn nút mặc định *"Mở file PDF bản gốc..."* thành tên tài liệu theo từng bài giảng):
+    1. **`1. KHỞI ĐỘNG & LẤY GỐC SINH HỌC 12 (2K9)`**: `[LIVE NGOÀI] SINH LẠI TỪ ĐẦU` (4 bài), `[XPS2K9] KHỞI ĐỘNG (2K9) LẤY GỐC` (21 bài), `DẠY LẠI TỪ ĐẦU (LỚP MỚI — KHAI GIẢNG THÁNG 8/2026)` (28 bài).
+    2. **`2. CHUYÊN ĐỀ DI TRUYỀN HỌC & TIẾN HÓA (XPS2K9)`**: `CHUYÊN ĐỀ I: DI TRUYỀN HỌC PHÂN TỬ` (13 bài), `CHUYÊN ĐỀ II: DI TRUYỀN HỌC TẾ BÀO` (12 bài), `CHƯƠNG 3: QUY LUẬT DI TRUYỀN` (46 bài), `TIẾN HÓA` (3 bài), `[LIVE NGOÀI] CHUỖI 21 NGÀY PHÁ ĐẢO DI TRUYỀN BIẾN DỊ` (4 bài).
+    3. **`3. PHÁC ĐỒ SINH, VẬN DỤNG CAO & CHỮA ĐỀ`**: `CHỮA BÀI TẬP SÁCH PHÁC ĐỒ SINH TẬP 1 + 2` (20 bài), `VẬN DỤNG CAO` (13 bài), `TỔNG HỢP CHỮA ĐỀ` (5 bài), `BÀI HỌC & TÀI LIỆU CHUNG` (2 bài).
+  - **Dung lượng Firestore siêu gọn `89.270` bytes (~87 KB)**, tuyệt đối không rò rỉ link Google Drive vào tài liệu công khai/bundle client, đăng ký đồng bộ tự động cùng 4 khóa tích hợp sẵn có trên `/admin/courses` (`dktest_builtin_sync_ver_2_1_13`) và bổ sung lệnh `npm run push:sinh-tck-course`.
+- Audit: [2.1.13](docs/audits/2.1.13.md).
+
 ## 2.1.12 — 2026-12-05 (Android versionCode 46)
 
 - **Sửa triệt để lỗi `Failed to load module script: Expected a JavaScript-or-Wasm module script but the server responded with a MIME type of "text/html"` sau khi triển khai bản mới (`vercel.json`, `api/social-meta.ts`, `api/exam-meta.ts`, `server.ts`, `index.html`, `src/main.tsx`, `src/utils/lazyWithRetry.ts`)**:

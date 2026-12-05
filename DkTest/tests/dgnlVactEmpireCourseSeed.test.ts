@@ -7,6 +7,7 @@ import {
   getSanitizedDgnlVactEmpireCourse,
 } from "../server/data/dgnlVactEmpireCourseSeed";
 import { LICH_SU_HUONG_SEN_COURSE_ID } from "../server/data/lichSuHuongSenCourseSeed";
+import { SINH_HOC_TRUONG_CONG_KIEN_COURSE_ID } from "../server/data/sinhHocTruongCongKienCourseSeed";
 import { TOAN_DO_VAN_DUC_COURSE_ID } from "../server/data/toanDoVanDucCourseSeed";
 import { VAT_LY_VU_NGOC_ANH_COURSE_ID } from "../server/data/vatLyVuNgocAnhCourseSeed";
 import {
@@ -48,12 +49,14 @@ describe("ĐGNL V-ACT 2K9 EMPIRE TEAM built-in seed & security boundaries (v2.1.
       TOAN_DO_VAN_DUC_COURSE_ID,
       VAT_LY_VU_NGOC_ANH_COURSE_ID,
       DGNL_VACT_EMPIRE_COURSE_ID,
+      SINH_HOC_TRUONG_CONG_KIEN_COURSE_ID,
     ]);
     expect(BUILTIN_COURSE_IDS).toEqual([
       LICH_SU_HUONG_SEN_COURSE_ID,
       TOAN_DO_VAN_DUC_COURSE_ID,
       VAT_LY_VU_NGOC_ANH_COURSE_ID,
       DGNL_VACT_EMPIRE_COURSE_ID,
+      SINH_HOC_TRUONG_CONG_KIEN_COURSE_ID,
     ]);
 
     const seed = getBuiltinCourseSeedById(DGNL_VACT_EMPIRE_COURSE_ID);

@@ -51,11 +51,13 @@ export const BUILTIN_LICH_SU_COURSE_ID = "course_lich_su_huong_sen_2k9";
 export const BUILTIN_TOAN_DUC_COURSE_ID = "course_toan_do_van_duc_2k9";
 export const BUILTIN_VAT_LY_VNA_COURSE_ID = "course_vat_ly_vu_ngoc_anh_2k9";
 export const BUILTIN_DGNL_VACT_EMPIRE_COURSE_ID = "course_dgnl_vact_empire_2k9";
+export const BUILTIN_SINH_TCK_COURSE_ID = "course_sinh_hoc_truong_cong_kien_2k9";
 export const BUILTIN_COURSE_IDS = [
   BUILTIN_LICH_SU_COURSE_ID,
   BUILTIN_TOAN_DUC_COURSE_ID,
   BUILTIN_VAT_LY_VNA_COURSE_ID,
   BUILTIN_DGNL_VACT_EMPIRE_COURSE_ID,
+  BUILTIN_SINH_TCK_COURSE_ID,
 ] as const;
 
 export function isBuiltinCourseId(courseId?: string | null): boolean {
