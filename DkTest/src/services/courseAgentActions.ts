@@ -533,7 +533,167 @@ export async function applyCourseOperationToState(
     };
   }
 
+  const chapterIdSet = new Set(next.chapters.map((c) => c.id));
+  const isLessonUnassigned = (l: CourseLesson): boolean =>
+    !l.chapterId || !chapterIdSet.has(l.chapterId);
+
+  if (
+    actionType === "DELETE_UNASSIGNED_LESSONS" ||
+    actionType === "DELETE_ORPHAN_LESSONS" ||
+    actionType === "CLEANUP_ORPHAN_LESSONS"
+  ) {
+    const toDelete = next.lessons.filter(isLessonUnassigned);
+    if (toDelete.length === 0) {
+      return {
+        nextState: next,
+        message: "Khóa học không có bài giảng nào chưa gắn chương.",
+        data: { courseId: next.courseId, deletedCount: 0, remainingCount: next.lessons.length },
+      };
+    }
+    const delSet = new Set(toDelete.map((l) => l.id));
+    next.lessons = next.lessons
+      .filter((l) => !delSet.has(l.id))
+      .map((l, idx) => ({ ...l, order: idx }));
+    next.deletedLessonIds = Array.from(new Set([...next.deletedLessonIds, ...delSet]));
+    if (next.selectedLessonId && delSet.has(next.selectedLessonId)) {
+      next.selectedLessonId = next.lessons[0]?.id || null;
+    }
+
+    return {
+      nextState: next,
+      message: `Đã xóa sạch ${toDelete.length} bài giảng chưa phân chương khỏi khóa "${next.title}" (còn ${next.lessons.length} bài)`,
+      data: {
+        courseId: next.courseId,
+        deletedCount: toDelete.length,
+        deletedLessonIds: Array.from(delSet),
+        remainingCount: next.lessons.length,
+      },
+    };
+  }
+
+  if (
+    actionType === "BULK_DELETE_COURSE_LESSONS" ||
+    actionType === "DELETE_COURSE_LESSONS"
+  ) {
+    const filter = params.filter && typeof params.filter === "object" ? params.filter : params;
+    const unassignedOnly = Boolean(
+      filter.unassignedOnly ||
+        filter.onlyUnassigned ||
+        filter.orphanOnly ||
+        filter.allUnassigned ||
+        filter.noChapter
+    );
+
+    let filterChapterId: string | null = null;
+    if (filter.chapterId) {
+      filterChapterId = String(filter.chapterId);
+    } else if (filter.chapterTitle) {
+      const ch = findBestFuzzyChapter(next.chapters, String(filter.chapterTitle), filter.groupTitle);
+      if (ch) filterChapterId = ch.id;
+    }
+
+    const filterGroupChapterIds = filter.groupTitle
+      ? new Set(
+          next.chapters
+            .filter(
+              (c) =>
+                c.groupTitle &&
+                scoreFuzzyViMatch(c.groupTitle, String(filter.groupTitle)) >= 65
+            )
+            .map((c) => c.id)
+        )
+      : null;
+
+    const filterLessonNums = Array.isArray(filter.lessonNumbers)
+      ? new Set(filter.lessonNumbers.map((n: any) => Math.floor(Number(n)) - 1))
+      : null;
+    const filterLessonIds = Array.isArray(filter.lessonIds)
+      ? new Set(filter.lessonIds.map(String))
+      : null;
+
+    const hasAnyFilter = Boolean(
+      unassignedOnly ||
+        filterChapterId ||
+        filterGroupChapterIds ||
+        filterLessonNums ||
+        filterLessonIds ||
+        filter.topicTitle ||
+        filter.query ||
+        filter.onlyVideo ||
+        filter.onlyDocumentOnly
+    );
+
+    if (!hasAnyFilter) {
+      throw new Error(
+        "Cần chỉ rõ điều kiện lọc bài giảng cần xóa (ví dụ unassignedOnly: true, chapterTitle, groupTitle, topicTitle, query hoặc lessonIds)."
+      );
+    }
+
+    const matchedIds = new Set<string>();
+    next.lessons.forEach((l, idx) => {
+      if (unassignedOnly && !isLessonUnassigned(l)) return;
+      if (filterLessonIds && !filterLessonIds.has(l.id)) return;
+      if (filterLessonNums && !filterLessonNums.has(idx)) return;
+      if (filterChapterId && l.chapterId !== filterChapterId) return;
+      if (filterGroupChapterIds && (!l.chapterId || !filterGroupChapterIds.has(l.chapterId))) return;
+      if (
+        filter.topicTitle &&
+        (!l.topicTitle || scoreFuzzyViMatch(l.topicTitle, String(filter.topicTitle)) < 65)
+      ) {
+        return;
+      }
+      if (filter.query && scoreFuzzyViMatch(l.title, String(filter.query)) < 60) return;
+      const isDocOnly = !l.videoUrl?.trim();
+      if (filter.onlyVideo && isDocOnly) return;
+      if (filter.onlyDocumentOnly && !isDocOnly) return;
+      matchedIds.add(l.id);
+    });
+
+    if (matchedIds.size === 0) {
+      throw new Error("Không có bài học nào khớp điều kiện lọc để xóa hàng loạt.");
+    }
+
+    next.lessons = next.lessons
+      .filter((l) => !matchedIds.has(l.id))
+      .map((l, idx) => ({ ...l, order: idx }));
+    next.deletedLessonIds = Array.from(new Set([...next.deletedLessonIds, ...matchedIds]));
+    if (next.selectedLessonId && matchedIds.has(next.selectedLessonId)) {
+      next.selectedLessonId = next.lessons[0]?.id || null;
+    }
+
+    return {
+      nextState: next,
+      message: unassignedOnly
+        ? `Đã xóa ${matchedIds.size} bài giảng chưa phân chương khỏi khóa "${next.title}" (còn ${next.lessons.length} bài)`
+        : `Đã xóa hàng loạt ${matchedIds.size} bài học khỏi khóa "${next.title}" (còn ${next.lessons.length} bài)`,
+      data: {
+        courseId: next.courseId,
+        deletedCount: matchedIds.size,
+        deletedLessonIds: Array.from(matchedIds),
+        remainingCount: next.lessons.length,
+      },
+    };
+  }
+
   if (actionType === "DELETE_COURSE_LESSON" || actionType === "DELETE_COURSE_VIDEO") {
+    // Graceful fallback: if AI calls DELETE_COURSE_LESSON with bulk/unassigned filter params, handle it cleanly!
+    const wantsBulkFallback = Boolean(
+      params.unassignedOnly ||
+        params.onlyUnassigned ||
+        params.orphanOnly ||
+        params.allUnassigned ||
+        params.noChapter ||
+        (Array.isArray(params.lessonIds) && params.lessonIds.length > 0) ||
+        (Array.isArray(params.lessonNumbers) && params.lessonNumbers.length > 0) ||
+        params.chapterTitle ||
+        params.groupTitle ||
+        params.topicTitle ||
+        (params.filter && typeof params.filter === "object")
+    );
+    if (wantsBulkFallback) {
+      return applyCourseOperationToState(state, "BULK_DELETE_COURSE_LESSONS", params);
+    }
+
     const target = resolveTargetLesson(next.lessons, params, next.selectedLessonId);
     if (!target) {
       throw new Error("Không tìm thấy video bài giảng cần xóa.");
@@ -553,6 +713,131 @@ export async function applyCourseOperationToState(
       message: `Đã xóa video "${target.title}" khỏi khóa học`,
       data: { courseId: next.courseId, deletedLessonId: target.id, lessonTitle: target.title },
     };
+  }
+
+  if (actionType === "MANAGE_COURSE_GROUP") {
+    const op = String(params.action || "rename").toLowerCase();
+    const fallbackGroup = next.subject?.trim() || "NỘI DUNG KHÓA HỌC";
+    const groupQuery = String(params.groupTitle || params.title || "").trim();
+    if (!groupQuery) {
+      throw new Error("Thiếu tên Nhóm tầng 1 (groupTitle) cần thao tác.");
+    }
+
+    const distinctGroups = Array.from(
+      new Set(next.chapters.map((c) => c.groupTitle?.trim() || fallbackGroup))
+    );
+    let matchedGroup: string | null = null;
+    let bestScore = 0;
+    for (const g of distinctGroups) {
+      const score = scoreFuzzyViMatch(g, groupQuery);
+      if (score > bestScore) {
+        bestScore = score;
+        matchedGroup = g;
+      }
+    }
+    if (!matchedGroup || bestScore < 60) {
+      throw new Error(`Không tìm thấy Nhóm "${groupQuery}" trong khóa học.`);
+    }
+
+    if (op === "rename" || op === "update") {
+      const newGroupTitle = String(params.newGroupTitle || params.newTitle || "").trim();
+      if (!newGroupTitle) throw new Error("Thiếu tên nhóm mới (newGroupTitle).");
+      let updatedChaps = 0;
+      next.chapters = next.chapters.map((c) => {
+        const g = c.groupTitle?.trim() || fallbackGroup;
+        if (g === matchedGroup) {
+          updatedChaps += 1;
+          return { ...c, groupTitle: newGroupTitle };
+        }
+        return c;
+      });
+      return {
+        nextState: next,
+        message: `Đã đổi tên nhóm "${matchedGroup}" thành "${newGroupTitle}" (${updatedChaps} chương)`,
+        data: { courseId: next.courseId, oldGroupTitle: matchedGroup, newGroupTitle, updatedChaps },
+      };
+    }
+
+    if (op === "delete") {
+      const deleteLessons = params.keepLessons ? false : params.deleteLessons !== false;
+      const targetChapIds = new Set(
+        next.chapters
+          .filter((c) => (c.groupTitle?.trim() || fallbackGroup) === matchedGroup)
+          .map((c) => c.id)
+      );
+      next.chapters = next.chapters
+        .filter((c) => !targetChapIds.has(c.id))
+        .map((c, idx) => ({ ...c, order: idx }));
+
+      let deletedLessonCount = 0;
+      if (deleteLessons) {
+        const delIds = next.lessons
+          .filter((l) => l.chapterId && targetChapIds.has(l.chapterId))
+          .map((l) => l.id);
+        const delSet = new Set(delIds);
+        deletedLessonCount = delSet.size;
+        next.lessons = next.lessons
+          .filter((l) => !delSet.has(l.id))
+          .map((l, idx) => ({ ...l, order: idx }));
+        next.deletedLessonIds = Array.from(new Set([...next.deletedLessonIds, ...delSet]));
+        if (next.selectedLessonId && delSet.has(next.selectedLessonId)) {
+          next.selectedLessonId = next.lessons[0]?.id || null;
+        }
+      } else {
+        next.lessons = next.lessons.map((l) =>
+          l.chapterId && targetChapIds.has(l.chapterId) ? { ...l, chapterId: null } : l
+        );
+      }
+
+      return {
+        nextState: next,
+        message: deleteLessons
+          ? `Đã xóa nhóm "${matchedGroup}" (${targetChapIds.size} chương & ${deletedLessonCount} bài học)`
+          : `Đã xóa nhóm "${matchedGroup}" (${targetChapIds.size} chương, giữ nguyên bài học)`,
+        data: {
+          courseId: next.courseId,
+          deletedGroupTitle: matchedGroup,
+          deletedChapterCount: targetChapIds.size,
+          deletedLessonCount,
+        },
+      };
+    }
+
+    if (op === "reorder") {
+      const groupBuckets: Array<{ title: string; chapters: CourseChapter[] }> = [];
+      const bucketMap = new Map<string, CourseChapter[]>();
+      for (const ch of next.chapters) {
+        const g = ch.groupTitle?.trim() || fallbackGroup;
+        if (!bucketMap.has(g)) {
+          const arr: CourseChapter[] = [];
+          bucketMap.set(g, arr);
+          groupBuckets.push({ title: g, chapters: arr });
+        }
+        bucketMap.get(g)!.push(ch);
+      }
+      const curIdx = groupBuckets.findIndex((b) => b.title === matchedGroup);
+      let targetIdx = curIdx;
+      if (params.order !== undefined && Number.isFinite(Number(params.order))) {
+        targetIdx = Math.max(0, Math.min(groupBuckets.length - 1, Math.floor(Number(params.order))));
+      } else if (params.direction === "up" || Number(params.delta) < 0) {
+        targetIdx = Math.max(0, curIdx - 1);
+      } else if (params.direction === "down" || Number(params.delta) > 0) {
+        targetIdx = Math.min(groupBuckets.length - 1, curIdx + 1);
+      }
+      const [moved] = groupBuckets.splice(curIdx, 1);
+      groupBuckets.splice(targetIdx, 0, moved);
+      next.chapters = groupBuckets
+        .flatMap((b) => b.chapters)
+        .map((c, idx) => ({ ...c, order: idx }));
+
+      return {
+        nextState: next,
+        message: `Đã di chuyển nhóm "${matchedGroup}" sang vị trí #${targetIdx + 1}`,
+        data: { courseId: next.courseId, groupTitle: matchedGroup, newOrder: targetIdx },
+      };
+    }
+
+    throw new Error(`Thao tác nhóm không hợp lệ: ${op}`);
   }
 
   if (actionType === "MANAGE_COURSE_CHAPTER") {
@@ -583,9 +868,36 @@ export async function applyCourseOperationToState(
     if (!matchChap) throw new Error("Không tìm thấy chương cần chỉnh sửa.");
 
     if (op === "delete") {
+      const deleteLessons = Boolean(
+        params.deleteLessons || params.includeLessons || params.removeLessons
+      );
       next.chapters = next.chapters
         .filter((c) => c.id !== matchChap.id)
         .map((c, idx) => ({ ...c, order: idx }));
+
+      if (deleteLessons) {
+        const delIds = next.lessons
+          .filter((l) => l.chapterId === matchChap.id)
+          .map((l) => l.id);
+        const delSet = new Set(delIds);
+        next.lessons = next.lessons
+          .filter((l) => !delSet.has(l.id))
+          .map((l, idx) => ({ ...l, order: idx }));
+        next.deletedLessonIds = Array.from(new Set([...next.deletedLessonIds, ...delSet]));
+        if (next.selectedLessonId && delSet.has(next.selectedLessonId)) {
+          next.selectedLessonId = next.lessons[0]?.id || null;
+        }
+        return {
+          nextState: next,
+          message: `Đã xóa chương "${matchChap.title}" cùng ${delSet.size} bài giảng bên trong`,
+          data: {
+            courseId: next.courseId,
+            chapterId: matchChap.id,
+            deletedLessonCount: delSet.size,
+          },
+        };
+      }
+
       next.lessons = next.lessons.map((l) =>
         l.chapterId === matchChap.id ? { ...l, chapterId: null } : l
       );

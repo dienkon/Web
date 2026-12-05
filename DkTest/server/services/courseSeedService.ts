@@ -223,7 +223,8 @@ export async function syncBuiltinCourseToFirestore(
         const untouchedByAdmin =
           !existingDoc?.updatedBy ||
           existingDoc.updatedBy === "builtin_seed" ||
-          existingDoc.updatedBy === "admin_builtin_sync";
+          existingDoc.updatedBy === "admin_builtin_sync" ||
+          existingDoc.updatedBy === "server_builtin_sync";
 
         if (untouchedByAdmin) {
           if (!adminDb) {
@@ -424,10 +425,14 @@ export async function syncBuiltinCourseToFirestore(
       if (courseDoc[k] === undefined) delete courseDoc[k];
     });
 
-    type BatchWriteOp = { ref: any; data: Record<string, any>; merge: boolean };
-    const ops: BatchWriteOp[] = [{ ref: courseRef, data: courseDoc, merge: true }];
+    type BatchWriteOp =
+      | { kind: "set"; ref: any; data: Record<string, any>; merge: boolean }
+      | { kind: "delete"; ref: any };
+    const ops: BatchWriteOp[] = [{ kind: "set", ref: courseRef, data: courseDoc, merge: true }];
 
+    const seedLessonIdSet = new Set<string>();
     for (const lesson of seed.lessons) {
+      seedLessonIdSet.add(lesson.id);
       const lessonRef = courseRef.collection("lessons").doc(lesson.id);
       const cleanLesson: Record<string, any> = {
         ...lesson,
@@ -439,13 +444,31 @@ export async function syncBuiltinCourseToFirestore(
       Object.keys(cleanLesson).forEach((k) => {
         if (cleanLesson[k] === undefined) delete cleanLesson[k];
       });
-      ops.push({ ref: lessonRef, data: cleanLesson, merge: true });
+      ops.push({ kind: "set", ref: lessonRef, data: cleanLesson, merge: true });
+    }
+
+    // Prune stale/orphaned lessons from previous seed versions (e.g. v2.1.8 -> v2.1.9/v2.1.10 deduplication)
+    if (exists) {
+      try {
+        const existingSnap = await courseRef.collection("lessons").select().get();
+        for (const docSnap of existingSnap.docs) {
+          if (!seedLessonIdSet.has(docSnap.id)) {
+            ops.push({ kind: "delete", ref: docSnap.ref });
+          }
+        }
+      } catch (pruneErr: any) {
+        console.warn(
+          `[courseSeedService] Could not inspect stale lessons for "${courseId}":`,
+          pruneErr?.message || pruneErr
+        );
+      }
     }
 
     const markerRef = adminDb
       .collection(BUILTIN_SEED_SETTINGS_COLLECTION)
       .doc(BUILTIN_SEED_SETTINGS_DOC_ID);
     ops.push({
+      kind: "set",
       ref: markerRef,
       data: {
         [courseId]: {
@@ -464,7 +487,11 @@ export async function syncBuiltinCourseToFirestore(
       const chunk = ops.slice(i, i + FIRESTORE_BATCH_CHUNK_SIZE);
       const batch = adminDb.batch();
       for (const op of chunk) {
-        batch.set(op.ref, op.data, { merge: op.merge });
+        if (op.kind === "delete") {
+          batch.delete(op.ref);
+        } else {
+          batch.set(op.ref, op.data, { merge: op.merge });
+        }
       }
       await batch.commit();
     }

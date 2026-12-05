@@ -2121,6 +2121,10 @@ export default function AdminAIAssistant() {
           case "UPDATE_COURSE_VIDEO":
           case "DELETE_COURSE_LESSON":
           case "DELETE_COURSE_VIDEO":
+          case "DELETE_UNASSIGNED_LESSONS":
+          case "BULK_DELETE_COURSE_LESSONS":
+          case "DELETE_COURSE_LESSONS":
+          case "MANAGE_COURSE_GROUP":
           case "MANAGE_COURSE_CHAPTER":
           case "REORDER_COURSE_CHAPTERS":
           case "REORDER_COURSE_LESSONS":
@@ -2533,15 +2537,24 @@ export default function AdminAIAssistant() {
       case "GET_COURSE_DETAILS":
       case "CREATE_COURSE":
       case "UPDATE_COURSE":
+      case "MANAGE_COURSE_GROUP":
       case "MANAGE_COURSE_CHAPTER":
+      case "REORDER_COURSE_CHAPTERS":
         return <PlayCircle className="w-3.5 h-3.5 text-blue-600 shrink-0" />;
       case "ADD_COURSE_LESSONS":
       case "ADD_COURSE_LESSON":
+      case "ADD_COURSE_DOCUMENT_LESSON":
       case "CREATE_COURSE_VIDEO":
       case "UPDATE_COURSE_LESSON":
       case "UPDATE_COURSE_VIDEO":
       case "DELETE_COURSE_LESSON":
       case "DELETE_COURSE_VIDEO":
+      case "DELETE_UNASSIGNED_LESSONS":
+      case "BULK_DELETE_COURSE_LESSONS":
+      case "DELETE_COURSE_LESSONS":
+      case "MOVE_COURSE_LESSONS":
+      case "REORDER_COURSE_LESSONS":
+      case "BULK_UPDATE_COURSE_LESSONS":
         return <Video className="w-3.5 h-3.5 text-indigo-600 shrink-0" />;
       case "PROBE_COURSE_DURATIONS":
         return <Clock className="w-3.5 h-3.5 text-blue-600 shrink-0" />;
@@ -2666,13 +2679,27 @@ export default function AdminAIAssistant() {
       action.type === "UPDATE_COURSE_VIDEO" ||
       action.type === "DELETE_COURSE_LESSON" ||
       action.type === "DELETE_COURSE_VIDEO" ||
+      action.type === "DELETE_UNASSIGNED_LESSONS" ||
+      action.type === "BULK_DELETE_COURSE_LESSONS" ||
+      action.type === "DELETE_COURSE_LESSONS" ||
+      action.type === "MANAGE_COURSE_GROUP" ||
       action.type === "MANAGE_COURSE_CHAPTER" ||
+      action.type === "REORDER_COURSE_CHAPTERS" ||
+      action.type === "REORDER_COURSE_LESSONS" ||
+      action.type === "MOVE_COURSE_LESSONS" ||
+      action.type === "BULK_UPDATE_COURSE_LESSONS" ||
       action.type === "PROBE_COURSE_DURATIONS"
     ) {
       if (p.courseTitle) chips.push({ label: "Khóa", val: String(p.courseTitle) });
       else if (p.courseId) chips.push({ label: "ID khóa", val: String(p.courseId).slice(0, 10) });
+      if (p.groupTitle) chips.push({ label: "Nhóm", val: String(p.groupTitle) });
       if (p.chapterTitle) chips.push({ label: "Chương", val: String(p.chapterTitle) });
       if (p.topicTitle) chips.push({ label: "Chuyên đề", val: String(p.topicTitle) });
+      if (p.filter?.unassignedOnly || p.unassignedOnly) {
+        chips.push({ label: "Lọc", val: "Bài chưa gắn chương" });
+      }
+      if (p.filter?.chapterTitle) chips.push({ label: "Lọc chương", val: String(p.filter.chapterTitle) });
+      if (p.filter?.groupTitle) chips.push({ label: "Lọc nhóm", val: String(p.filter.groupTitle) });
       if (p.title) chips.push({ label: "Tiêu đề", val: String(p.title) });
       if (p.lessonNumber !== undefined) chips.push({ label: "Bài", val: `#${p.lessonNumber}` });
       else if (p.lessonTitle) chips.push({ label: "Bài", val: String(p.lessonTitle) });
@@ -3113,7 +3140,15 @@ export default function AdminAIAssistant() {
         action.type === "UPDATE_COURSE_VIDEO" ||
         action.type === "DELETE_COURSE_LESSON" ||
         action.type === "DELETE_COURSE_VIDEO" ||
+        action.type === "DELETE_UNASSIGNED_LESSONS" ||
+        action.type === "BULK_DELETE_COURSE_LESSONS" ||
+        action.type === "DELETE_COURSE_LESSONS" ||
+        action.type === "MANAGE_COURSE_GROUP" ||
         action.type === "MANAGE_COURSE_CHAPTER" ||
+        action.type === "REORDER_COURSE_CHAPTERS" ||
+        action.type === "REORDER_COURSE_LESSONS" ||
+        action.type === "MOVE_COURSE_LESSONS" ||
+        action.type === "BULK_UPDATE_COURSE_LESSONS" ||
         action.type === "PROBE_COURSE_DURATIONS" ||
         action.type === "LIST_COURSES" ||
         action.type === "GET_COURSE_DETAILS") &&

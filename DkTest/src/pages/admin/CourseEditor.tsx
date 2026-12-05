@@ -17,6 +17,7 @@ import {
   verticalListSortingStrategy,
 } from "@dnd-kit/sortable";
 import {
+  AlertTriangle,
   ArrowDown,
   ArrowLeft,
   ArrowUp,
@@ -29,9 +30,11 @@ import {
   ChevronsUpDown,
   Clock,
   Coins,
+  Edit3,
   Eye,
   EyeOff,
   FileText,
+  FolderInput,
   FolderPlus,
   History,
   Image as ImageIcon,
@@ -219,6 +222,17 @@ export default function CourseEditor() {
   const [bulkTargetChapterId, setBulkTargetChapterId] = useState<string>("");
   const [bulkPriceInput, setBulkPriceInput] = useState<string>("");
   const [batchMaterialLinksText, setBatchMaterialLinksText] = useState("");
+  // Ergonomic hierarchy editing & 1-click inline delete states
+  const [editingGroupKey, setEditingGroupKey] = useState<string | null>(null);
+  const [editingGroupDraft, setEditingGroupDraft] = useState("");
+  const [confirmDeleteGroupKey, setConfirmDeleteGroupKey] = useState<string | null>(null);
+  const [confirmDeleteChapterId, setConfirmDeleteChapterId] = useState<string | null>(null);
+  const [editingTopicKey, setEditingTopicKey] = useState<string | null>(null);
+  const [editingTopicDraft, setEditingTopicDraft] = useState("");
+  const [confirmDeleteTopicKey, setConfirmDeleteTopicKey] = useState<string | null>(null);
+  const [orphanSectionExpanded, setOrphanSectionExpanded] = useState(false);
+  const [confirmDeleteAllOrphans, setConfirmDeleteAllOrphans] = useState(false);
+  const [orphanMoveTargetChapterId, setOrphanMoveTargetChapterId] = useState("");
   const [lessonModeOverrideMap, setLessonModeOverrideMap] = useState<
     Record<string, LessonContentModeOverride>
   >({});
@@ -604,6 +618,26 @@ export default function CourseEditor() {
   };
 
   useEffect(() => {
+    const validChapIds = new Set(chapters.map((c) => c.id));
+    const lessonCountByChap = new Map<string, number>();
+    let unassignedLessonCount = 0;
+    for (const l of outlineStats.orderedLessons) {
+      if (l.chapterId && validChapIds.has(l.chapterId)) {
+        lessonCountByChap.set(l.chapterId, (lessonCountByChap.get(l.chapterId) || 0) + 1);
+      } else {
+        unassignedLessonCount += 1;
+      }
+    }
+    const fallbackGrp = subject.trim() || "NỘI DUNG KHÓA HỌC";
+    const groupSummaryMap = new Map<string, { chapterCount: number; lessonCount: number }>();
+    for (const c of chapters) {
+      const g = c.groupTitle?.trim() || fallbackGrp;
+      const prev = groupSummaryMap.get(g) || { chapterCount: 0, lessonCount: 0 };
+      prev.chapterCount += 1;
+      prev.lessonCount += lessonCountByChap.get(c.id) || 0;
+      groupSummaryMap.set(g, prev);
+    }
+
     setCourseEditorContextSnapshot({
       isNewCourse: !courseId,
       courseId: courseId || null,
@@ -626,7 +660,14 @@ export default function CourseEditor() {
         title: c.title,
         groupTitle: c.groupTitle,
         order: idx,
+        lessonCount: lessonCountByChap.get(c.id) || 0,
       })),
+      groupSummaries: Array.from(groupSummaryMap.entries()).map(([groupTitle, stats]) => ({
+        groupTitle,
+        chapterCount: stats.chapterCount,
+        lessonCount: stats.lessonCount,
+      })),
+      unassignedLessonCount,
       lessons: outlineStats.orderedLessons.map((l, idx) => ({
         id: l.id,
         order: idx,
@@ -1169,12 +1210,203 @@ export default function CourseEditor() {
     setChapters(next.map((c, i) => ({ ...c, order: i })));
   };
 
-  const handleDeleteChapter = (chapterId: string) => {
+  const handleDeleteChapter = (chapterId: string, deleteLessons = false) => {
+    const chap = chapters.find((c) => c.id === chapterId);
     setChapters((prev) =>
       prev.filter((c) => c.id !== chapterId).map((c, i) => ({ ...c, order: i }))
     );
+    if (deleteLessons) {
+      const removedIds = lessons.filter((l) => l.chapterId === chapterId).map((l) => l.id);
+      const removedSet = new Set(removedIds);
+      setLessons((prev) =>
+        prev
+          .filter((l) => !removedSet.has(l.id))
+          .sort((a, b) => (a.order ?? 0) - (b.order ?? 0))
+          .map((l, i) => ({ ...l, order: i }))
+      );
+      if (removedIds.length > 0) {
+        setDeletedLessonIds((prev) => Array.from(new Set([...prev, ...removedIds])));
+      }
+      if (selectedLessonId && removedSet.has(selectedLessonId)) {
+        setSelectedLessonId(null);
+      }
+      showSuccessToast(
+        `Đã xóa chương "${chap?.title || ""}" và ${removedIds.length} bài giảng bên trong (Ctrl+Z để hoàn tác).`
+      );
+    } else {
+      setLessons((prev) =>
+        prev.map((l) => (l.chapterId === chapterId ? { ...l, chapterId: null } : l))
+      );
+      showSuccessToast(
+        `Đã xóa vỏ chương "${chap?.title || ""}" (các bài giảng được giữ ở mục Chưa gắn Chương).`
+      );
+    }
+    setConfirmDeleteChapterId(null);
+  };
+
+  const handleRenameGroup = (oldGroupTitle: string, nextTitleRaw: string) => {
+    const nextTitle = nextTitleRaw.trim();
+    setEditingGroupKey(null);
+    if (!nextTitle || nextTitle === oldGroupTitle) return;
+    const fallbackGroup = subject.trim() || "NỘI DUNG KHÓA HỌC";
+    setChapters((prev) =>
+      prev.map((c) =>
+        (c.groupTitle?.trim() || fallbackGroup) === oldGroupTitle
+          ? { ...c, groupTitle: nextTitle }
+          : c
+      )
+    );
+    showSuccessToast(`Đã đổi tên nhóm thành "${nextTitle}".`);
+  };
+
+  const handleMoveGroup = (groupTitle: string, dir: -1 | 1) => {
+    const fallbackGroup = subject.trim() || "NỘI DUNG KHÓA HỌC";
+    const sorted = [...chapters].sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
+    const buckets: Array<{ title: string; items: CourseChapter[] }> = [];
+    const map = new Map<string, CourseChapter[]>();
+    for (const c of sorted) {
+      const g = c.groupTitle?.trim() || fallbackGroup;
+      if (!map.has(g)) {
+        const arr: CourseChapter[] = [];
+        map.set(g, arr);
+        buckets.push({ title: g, items: arr });
+      }
+      map.get(g)!.push(c);
+    }
+    const idx = buckets.findIndex((b) => b.title === groupTitle);
+    const target = idx + dir;
+    if (idx < 0 || target < 0 || target >= buckets.length) return;
+    const [moved] = buckets.splice(idx, 1);
+    buckets.splice(target, 0, moved);
+    setChapters(buckets.flatMap((b) => b.items).map((c, i) => ({ ...c, order: i })));
+  };
+
+  const handleQuickAddChapterInGroup = (groupTitle: string, grpId: string) => {
+    const existingCount = chapters.filter(
+      (c) => (c.groupTitle?.trim() || subject.trim() || "NỘI DUNG KHÓA HỌC") === groupTitle
+    ).length;
+    const newCh: CourseChapter = {
+      id: generateItemId("ch"),
+      groupTitle,
+      title: `${existingCount + 1}. CHƯƠNG MỚI`,
+      order: chapters.length,
+    };
+    setChapters((prev) => [...prev, newCh]);
+    setExpandedAdminGroups((prev) => ({ ...prev, [grpId]: true }));
+    setExpandedAdminChapters((prev) => ({ ...prev, [newCh.id]: true }));
+    showSuccessToast(`Đã thêm chương mới vào nhóm "${groupTitle}".`);
+  };
+
+  const handleDeleteGroup = (groupTitle: string, deleteLessons: boolean) => {
+    const fallbackGroup = subject.trim() || "NỘI DUNG KHÓA HỌC";
+    const targetChapIds = new Set(
+      chapters
+        .filter((c) => (c.groupTitle?.trim() || fallbackGroup) === groupTitle)
+        .map((c) => c.id)
+    );
+    setChapters((prev) =>
+      prev.filter((c) => !targetChapIds.has(c.id)).map((c, i) => ({ ...c, order: i }))
+    );
+    if (deleteLessons) {
+      const removedIds = lessons
+        .filter((l) => l.chapterId && targetChapIds.has(l.chapterId))
+        .map((l) => l.id);
+      const removedSet = new Set(removedIds);
+      setLessons((prev) =>
+        prev
+          .filter((l) => !removedSet.has(l.id))
+          .sort((a, b) => (a.order ?? 0) - (b.order ?? 0))
+          .map((l, i) => ({ ...l, order: i }))
+      );
+      if (removedIds.length > 0) {
+        setDeletedLessonIds((prev) => Array.from(new Set([...prev, ...removedIds])));
+      }
+      if (selectedLessonId && removedSet.has(selectedLessonId)) {
+        setSelectedLessonId(null);
+      }
+      showSuccessToast(
+        `Đã xóa nhóm "${groupTitle}" (${targetChapIds.size} chương & ${removedIds.length} bài, Ctrl+Z để hoàn tác).`
+      );
+    } else {
+      setLessons((prev) =>
+        prev.map((l) => (l.chapterId && targetChapIds.has(l.chapterId) ? { ...l, chapterId: null } : l))
+      );
+      showSuccessToast(`Đã xóa vỏ nhóm "${groupTitle}" (${targetChapIds.size} chương).`);
+    }
+    setConfirmDeleteGroupKey(null);
+  };
+
+  const handleRenameTopic = (chapterId: string, lessonIds: string[], nextTopicRaw: string) => {
+    const nextTopic = nextTopicRaw.trim();
+    setEditingTopicKey(null);
+    if (!nextTopic || lessonIds.length === 0) return;
+    const idSet = new Set(lessonIds);
     setLessons((prev) =>
-      prev.map((l) => (l.chapterId === chapterId ? { ...l, chapterId: null } : l))
+      prev.map((l) => (l.chapterId === chapterId && idSet.has(l.id) ? { ...l, topicTitle: nextTopic } : l))
+    );
+    showSuccessToast(`Đã đổi tên chuyên đề thành "${nextTopic}" (${lessonIds.length} bài).`);
+  };
+
+  const handleDeleteTopic = (lessonIds: string[], topicLabel: string) => {
+    if (lessonIds.length === 0) return;
+    const idSet = new Set(lessonIds);
+    setLessons((prev) =>
+      prev
+        .filter((l) => !idSet.has(l.id))
+        .sort((a, b) => (a.order ?? 0) - (b.order ?? 0))
+        .map((l, i) => ({ ...l, order: i }))
+    );
+    setDeletedLessonIds((prev) => Array.from(new Set([...prev, ...lessonIds])));
+    if (selectedLessonId && idSet.has(selectedLessonId)) {
+      setSelectedLessonId(null);
+    }
+    setConfirmDeleteTopicKey(null);
+    showSuccessToast(`Đã xóa chuyên đề "${topicLabel}" (${lessonIds.length} bài, Ctrl+Z để hoàn tác).`);
+  };
+
+  const handleDeleteAllOrphanLessons = () => {
+    const validChapIds = new Set(chapters.map((c) => c.id));
+    const orphanIds = lessons
+      .filter((l) => !l.chapterId || !validChapIds.has(l.chapterId))
+      .map((l) => l.id);
+    if (orphanIds.length === 0) return;
+    const delSet = new Set(orphanIds);
+    setLessons((prev) =>
+      prev
+        .filter((l) => !delSet.has(l.id))
+        .sort((a, b) => (a.order ?? 0) - (b.order ?? 0))
+        .map((l, i) => ({ ...l, order: i }))
+    );
+    setDeletedLessonIds((prev) => Array.from(new Set([...prev, ...orphanIds])));
+    if (selectedLessonId && delSet.has(selectedLessonId)) {
+      setSelectedLessonId(null);
+    }
+    setConfirmDeleteAllOrphans(false);
+    setOrphanSectionExpanded(false);
+    showSuccessToast(
+      `Đã xóa sạch ${orphanIds.length} bài giảng chưa phân chương! Bấm "Lưu khóa học" để cập nhật lên Firebase (hoặc Ctrl+Z để hoàn tác).`
+    );
+  };
+
+  const handleMoveAllOrphanLessons = (targetChapterId: string) => {
+    if (!targetChapterId) return;
+    const targetChap = chapters.find((c) => c.id === targetChapterId);
+    const validChapIds = new Set(chapters.map((c) => c.id));
+    let movedCount = 0;
+    setLessons((prev) =>
+      prev.map((l) => {
+        if (!l.chapterId || !validChapIds.has(l.chapterId)) {
+          movedCount += 1;
+          return { ...l, chapterId: targetChapterId };
+        }
+        return l;
+      })
+    );
+    setOrphanMoveTargetChapterId("");
+    setOrphanSectionExpanded(false);
+    setExpandedAdminChapters((prev) => ({ ...prev, [targetChapterId]: true }));
+    showSuccessToast(
+      `Đã chuyển toàn bộ ${movedCount} bài chưa phân chương vào "${targetChap?.title || "chương đích"}".`
     );
   };
 
@@ -2609,17 +2841,23 @@ export default function CourseEditor() {
               <div className="grid grid-cols-1 sm:grid-cols-12 gap-2">
                 <input
                   type="text"
+                  list="course-editor-group-suggestions"
                   value={newChapterGroup}
                   onChange={(e) => setNewChapterGroup(e.target.value)}
-                  placeholder={`Nhóm (VD: ${subject || "TOÁN HỌC"})`}
-                  className="sm:col-span-5 px-2.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs"
+                  placeholder={`Nhóm tầng 1 (VD: ${subject || "TOÁN HỌC"})`}
+                  className="sm:col-span-5 px-2.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-semibold"
                 />
+                <datalist id="course-editor-group-suggestions">
+                  {adminHierarchy.groups.map((g) => (
+                    <option key={g.id} value={g.title} />
+                  ))}
+                </datalist>
                 <input
                   type="text"
                   value={newChapterTitle}
                   onChange={(e) => setNewChapterTitle(e.target.value)}
                   onKeyDown={(e) => e.key === "Enter" && handleAddChapter()}
-                  placeholder="Tên Chương (VD: BỔ TRỢ NỀN TẢNG)"
+                  placeholder="Tên Chương (VD: 1. CHUYÊN ĐỀ NỀN TẢNG)"
                   className="sm:col-span-7 px-2.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs"
                 />
               </div>
@@ -2785,7 +3023,211 @@ export default function CourseEditor() {
                     </div>
                   ) : (
                     <>
-                      {adminHierarchy.groups.map((grp) => {
+                      {/* Prominent Quick-Cleanup Banner for Unassigned / Orphan Lessons */}
+                      {adminHierarchy.orphanLessonCount > 0 && (
+                        <div className="rounded-2xl border border-rose-300 dark:border-rose-800/80 bg-rose-50/90 dark:bg-rose-950/35 p-3 space-y-2.5 shadow-xs">
+                          <div className="flex items-start justify-between gap-2">
+                            <button
+                              type="button"
+                              onClick={() => setOrphanSectionExpanded((v) => !v)}
+                              className="flex items-center gap-2 text-left min-w-0 flex-1 cursor-pointer"
+                            >
+                              <AlertTriangle className="w-4 h-4 text-rose-600 dark:text-rose-400 shrink-0" />
+                              <div className="min-w-0">
+                                <div className="text-xs font-black text-rose-900 dark:text-rose-200 flex items-center gap-1.5 flex-wrap">
+                                  <span>Bài giảng chưa phân chương ({adminHierarchy.orphanLessonCount})</span>
+                                  <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-rose-200/80 dark:bg-rose-900/70 text-rose-800 dark:text-rose-200">
+                                    {orphanSectionExpanded ? "Thu gọn" : "Xem danh sách"}
+                                  </span>
+                                </div>
+                                <p className="text-[10px] text-rose-700/90 dark:text-rose-300/85 mt-0.5">
+                                  Các bài cũ hoặc bài chưa gắn chương. Có thể xóa sạch 1 chạm hoặc chuyển nhanh vào chương (luôn Ctrl+Z được).
+                                </p>
+                              </div>
+                            </button>
+                            <div className="flex items-center gap-1 shrink-0">
+                              {confirmDeleteAllOrphans ? (
+                                <>
+                                  <button
+                                    type="button"
+                                    onClick={handleDeleteAllOrphanLessons}
+                                    className="px-2.5 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-[10px] font-black shadow-xs cursor-pointer whitespace-nowrap"
+                                  >
+                                    Xác nhận xóa {adminHierarchy.orphanLessonCount} bài
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => setConfirmDeleteAllOrphans(false)}
+                                    className="px-2 py-1.5 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 text-[10px] font-bold cursor-pointer"
+                                  >
+                                    Hủy
+                                  </button>
+                                </>
+                              ) : (
+                                <button
+                                  type="button"
+                                  onClick={() => setConfirmDeleteAllOrphans(true)}
+                                  className="px-2.5 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-[10px] font-black flex items-center gap-1 shadow-xs cursor-pointer whitespace-nowrap"
+                                >
+                                  <Trash2 className="w-3 h-3" />
+                                  <span>Xóa sạch ({adminHierarchy.orphanLessonCount})</span>
+                                </button>
+                              )}
+                            </div>
+                          </div>
+
+                          {chapters.length > 0 && (
+                            <div className="flex items-center gap-1.5 pt-1 border-t border-rose-200/70 dark:border-rose-900/60">
+                              <FolderInput className="w-3.5 h-3.5 text-rose-600 dark:text-rose-400 shrink-0" />
+                              <select
+                                value={orphanMoveTargetChapterId}
+                                onChange={(e) => setOrphanMoveTargetChapterId(e.target.value)}
+                                className="flex-1 min-w-0 px-2 py-1 rounded-lg border border-rose-200 dark:border-rose-800 bg-white dark:bg-slate-900 text-[11px] font-bold text-slate-800 dark:text-slate-100"
+                              >
+                                <option value="">Chuyển tất cả vào chương...</option>
+                                {chapters.map((c) => (
+                                  <option key={c.id} value={c.id}>
+                                    {c.groupTitle ? `[${c.groupTitle}] ` : ""}
+                                    {c.title}
+                                  </option>
+                                ))}
+                              </select>
+                              <button
+                                type="button"
+                                disabled={!orphanMoveTargetChapterId}
+                                onClick={() => handleMoveAllOrphanLessons(orphanMoveTargetChapterId)}
+                                className="px-2.5 py-1 rounded-lg bg-blue-600 hover:bg-blue-700 disabled:opacity-40 text-white text-[10px] font-bold cursor-pointer whitespace-nowrap"
+                              >
+                                Chuyển tất cả
+                              </button>
+                            </div>
+                          )}
+
+                          {orphanSectionExpanded && (
+                            <div className="space-y-1.5 pt-1.5 max-h-[300px] overflow-y-auto pr-0.5">
+                              {bulkSelectMode && (
+                                <div className="flex items-center justify-between px-1">
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      const orphanIds = adminHierarchy.orphanTopics.flatMap((t) =>
+                                        t.lessons.map((e) => e.lesson.id)
+                                      );
+                                      setSelectedBulkIds((prev) =>
+                                        Array.from(new Set([...prev, ...orphanIds]))
+                                      );
+                                    }}
+                                    className="text-[10px] font-black text-amber-700 dark:text-amber-300 underline cursor-pointer"
+                                  >
+                                    Chọn toàn bộ {adminHierarchy.orphanLessonCount} bài chưa phân chương
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => handleAddLesson(null)}
+                                    className="px-2 py-0.5 rounded bg-blue-600 text-white text-[10px] font-bold cursor-pointer"
+                                  >
+                                    + Video
+                                  </button>
+                                </div>
+                              )}
+                              {adminHierarchy.orphanTopics.map((topic) => (
+                                <div
+                                  key={topic.id}
+                                  className="rounded-xl border border-rose-200/80 dark:border-slate-800 bg-white dark:bg-slate-900 divide-y divide-slate-100 dark:divide-slate-800"
+                                >
+                                  {topic.lessons.map(({ lesson, globalIdx }) => {
+                                    const isSelected = lesson.id === selectedLessonId;
+                                    const isFreeEff = isLessonEffectivelyFree(
+                                      {
+                                        accessMode,
+                                        priceVnd: accessMode === "paid" ? priceVnd : 0,
+                                        freePreviewCount,
+                                      },
+                                      lesson
+                                    );
+                                    return (
+                                      <div
+                                        key={lesson.id}
+                                        onClick={() => {
+                                          if (bulkSelectMode) {
+                                            toggleBulkLessonId(lesson.id);
+                                            return;
+                                          }
+                                          setSelectedLessonId(lesson.id);
+                                          setShowVideoPreview(false);
+                                        }}
+                                        className={`p-2 flex items-start justify-between gap-2 cursor-pointer transition-colors ${
+                                          isSelected
+                                            ? "bg-blue-50/80 dark:bg-blue-950/30"
+                                            : "hover:bg-slate-50 dark:hover:bg-slate-800/40"
+                                        }`}
+                                      >
+                                        <div className="flex items-start gap-1.5 min-w-0 flex-1">
+                                          {bulkSelectMode && (
+                                            <button
+                                              type="button"
+                                              onClick={(e) => {
+                                                e.stopPropagation();
+                                                toggleBulkLessonId(lesson.id);
+                                              }}
+                                              className="mt-0.5 text-amber-600 shrink-0 cursor-pointer"
+                                            >
+                                              {selectedBulkIds.includes(lesson.id) ? (
+                                                <CheckSquare className="w-4 h-4" />
+                                              ) : (
+                                                <Square className="w-4 h-4 text-slate-400" />
+                                              )}
+                                            </button>
+                                          )}
+                                          <div className="min-w-0 flex-1 space-y-0.5">
+                                            <div className="flex items-center gap-1.5 flex-wrap">
+                                              <span className="px-1.5 py-0.5 rounded bg-slate-900 text-white text-[10px] font-black">
+                                                #{globalIdx + 1}
+                                              </span>
+                                              <span
+                                                className={`px-1.5 py-0.5 rounded-full text-[9px] font-black uppercase ${
+                                                  isFreeEff
+                                                    ? "bg-emerald-100 text-emerald-700"
+                                                    : "bg-indigo-100 text-indigo-800"
+                                                }`}
+                                              >
+                                                {isFreeEff
+                                                  ? "Miễn phí"
+                                                  : `${(lesson.priceVnd || 0).toLocaleString("vi-VN")}đ`}
+                                              </span>
+                                              <span className="text-[10px] text-slate-500">
+                                                ⏱ {formatDurationClock(lesson.durationSeconds, lesson.durationMinutes || 0)}
+                                              </span>
+                                            </div>
+                                            <div className="text-xs font-bold text-slate-900 dark:text-white line-clamp-2">
+                                              {lesson.title}
+                                            </div>
+                                          </div>
+                                        </div>
+                                        <div
+                                          className="flex items-center gap-1 shrink-0"
+                                          onClick={(e) => e.stopPropagation()}
+                                        >
+                                          <button
+                                            type="button"
+                                            onClick={() => handleDeleteLesson(lesson.id)}
+                                            title="Xóa bài giảng này (Ctrl+Z hoàn tác)"
+                                            className="p-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 dark:bg-rose-950/50 text-rose-600 dark:text-rose-400 cursor-pointer"
+                                          >
+                                            <Trash2 className="w-3.5 h-3.5" />
+                                          </button>
+                                        </div>
+                                      </div>
+                                    );
+                                  })}
+                                </div>
+                              ))}
+                            </div>
+                          )}
+                        </div>
+                      )}
+
+                      {adminHierarchy.groups.map((grp, grpIdx) => {
                         const q = curriculumSearch.trim().toLowerCase();
                         const grpChaptersFiltered = q
                           ? grp.chapters.filter(
@@ -2804,32 +3246,153 @@ export default function CourseEditor() {
                         if (q && grpChaptersFiltered.length === 0) return null;
 
                         const isGrpExpanded = Boolean(q) || Boolean(expandedAdminGroups[grp.id]);
+                        const isEditingThisGroup = editingGroupKey === grp.id;
+                        const isConfirmingDeleteGrp = confirmDeleteGroupKey === grp.id;
+
                         return (
                           <div key={grp.id} className="space-y-2">
-                            {/* Level 1 Group Header */}
-                            <div className="rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 text-white px-3 py-2 flex items-center justify-between gap-2 shadow-xs">
-                              <button
-                                type="button"
-                                onClick={() =>
-                                  setExpandedAdminGroups((prev) => ({
-                                    ...prev,
-                                    [grp.id]: !isGrpExpanded,
-                                  }))
-                                }
-                                className="flex items-center gap-2 min-w-0 flex-1 text-left cursor-pointer"
-                              >
-                                {isGrpExpanded ? (
-                                  <ChevronUp className="w-3.5 h-3.5 shrink-0" />
+                            {/* Level 1 Group Header (Rename, Reorder Group, Quick +Chapter, Delete Group) */}
+                            <div className="rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 text-white px-2.5 py-2 shadow-xs space-y-1.5">
+                              <div className="flex items-center justify-between gap-1.5">
+                                {isEditingThisGroup ? (
+                                  <div className="flex items-center gap-1 flex-1 min-w-0">
+                                    <input
+                                      type="text"
+                                      autoFocus
+                                      value={editingGroupDraft}
+                                      onChange={(e) => setEditingGroupDraft(e.target.value)}
+                                      onKeyDown={(e) => {
+                                        if (e.key === "Enter") handleRenameGroup(grp.title, editingGroupDraft);
+                                        if (e.key === "Escape") setEditingGroupKey(null);
+                                      }}
+                                      className="flex-1 min-w-0 px-2 py-0.5 rounded bg-white text-slate-900 text-xs font-black"
+                                    />
+                                    <button
+                                      type="button"
+                                      onClick={() => handleRenameGroup(grp.title, editingGroupDraft)}
+                                      className="p-1 rounded bg-emerald-500 hover:bg-emerald-600 text-white cursor-pointer"
+                                      title="Lưu tên nhóm"
+                                    >
+                                      <Check className="w-3.5 h-3.5" />
+                                    </button>
+                                    <button
+                                      type="button"
+                                      onClick={() => setEditingGroupKey(null)}
+                                      className="p-1 rounded bg-white/20 hover:bg-white/30 text-white cursor-pointer"
+                                      title="Hủy"
+                                    >
+                                      <X className="w-3.5 h-3.5" />
+                                    </button>
+                                  </div>
                                 ) : (
-                                  <ChevronDown className="w-3.5 h-3.5 shrink-0" />
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      setExpandedAdminGroups((prev) => ({
+                                        ...prev,
+                                        [grp.id]: !isGrpExpanded,
+                                      }))
+                                    }
+                                    className="flex items-center gap-1.5 min-w-0 flex-1 text-left cursor-pointer"
+                                  >
+                                    {isGrpExpanded ? (
+                                      <ChevronUp className="w-3.5 h-3.5 shrink-0" />
+                                    ) : (
+                                      <ChevronDown className="w-3.5 h-3.5 shrink-0" />
+                                    )}
+                                    <span className="text-[11px] font-black uppercase tracking-wide truncate">
+                                      {grp.title}
+                                    </span>
+                                    <span className="text-[10px] font-bold bg-white/20 px-1.5 py-0.5 rounded-full shrink-0">
+                                      {grpChaptersFiltered.length}c • {grp.totalLessons}b
+                                    </span>
+                                  </button>
                                 )}
-                                <span className="text-[11px] font-black uppercase tracking-wide truncate">
-                                  {grp.title}
-                                </span>
-                              </button>
-                              <span className="text-[10px] font-bold bg-white/20 px-2 py-0.5 rounded-full shrink-0">
-                                {grpChaptersFiltered.length} chương • {grp.totalLessons} bài
-                              </span>
+
+                                {!isEditingThisGroup && (
+                                  <div className="flex items-center gap-0.5 shrink-0">
+                                    <button
+                                      type="button"
+                                      onClick={() => handleQuickAddChapterInGroup(grp.title, grp.id)}
+                                      title="Thêm chương mới trực tiếp vào nhóm này"
+                                      className="px-1.5 py-0.5 rounded-lg bg-white/20 hover:bg-white/30 text-white text-[10px] font-bold flex items-center gap-0.5 cursor-pointer"
+                                    >
+                                      <Plus className="w-3 h-3" />
+                                      <span className="hidden sm:inline">Chương</span>
+                                    </button>
+                                    <button
+                                      type="button"
+                                      onClick={() => {
+                                        setEditingGroupKey(grp.id);
+                                        setEditingGroupDraft(grp.title);
+                                      }}
+                                      title="Đổi tên nhóm tầng 1"
+                                      className="p-1 rounded-lg hover:bg-white/20 text-white/90 cursor-pointer"
+                                    >
+                                      <Edit3 className="w-3 h-3" />
+                                    </button>
+                                    <button
+                                      type="button"
+                                      disabled={grpIdx === 0}
+                                      onClick={() => handleMoveGroup(grp.title, -1)}
+                                      title="Đưa cả nhóm lên trên"
+                                      className="p-1 rounded-lg hover:bg-white/20 text-white/90 disabled:opacity-30 cursor-pointer"
+                                    >
+                                      <ArrowUp className="w-3 h-3" />
+                                    </button>
+                                    <button
+                                      type="button"
+                                      disabled={grpIdx === adminHierarchy.groups.length - 1}
+                                      onClick={() => handleMoveGroup(grp.title, 1)}
+                                      title="Đưa cả nhóm xuống dưới"
+                                      className="p-1 rounded-lg hover:bg-white/20 text-white/90 disabled:opacity-30 cursor-pointer"
+                                    >
+                                      <ArrowDown className="w-3 h-3" />
+                                    </button>
+                                    <button
+                                      type="button"
+                                      onClick={() =>
+                                        setConfirmDeleteGroupKey(isConfirmingDeleteGrp ? null : grp.id)
+                                      }
+                                      title="Xóa nhóm này"
+                                      className="p-1 rounded-lg hover:bg-rose-500/80 text-white/90 cursor-pointer"
+                                    >
+                                      <Trash2 className="w-3 h-3" />
+                                    </button>
+                                  </div>
+                                )}
+                              </div>
+
+                              {isConfirmingDeleteGrp && (
+                                <div className="pt-1.5 border-t border-white/20 flex flex-wrap items-center justify-between gap-1.5 text-[10px]">
+                                  <span className="font-bold text-white/95">
+                                    Xóa nhóm ({grp.chapters.length} chương, {grp.totalLessons} bài)?
+                                  </span>
+                                  <div className="flex items-center gap-1">
+                                    <button
+                                      type="button"
+                                      onClick={() => handleDeleteGroup(grp.title, true)}
+                                      className="px-2 py-1 rounded bg-rose-600 hover:bg-rose-700 text-white font-black cursor-pointer"
+                                    >
+                                      Xóa nhóm + {grp.totalLessons} bài
+                                    </button>
+                                    <button
+                                      type="button"
+                                      onClick={() => handleDeleteGroup(grp.title, false)}
+                                      className="px-2 py-1 rounded bg-amber-500 hover:bg-amber-600 text-white font-bold cursor-pointer"
+                                    >
+                                      Chỉ xóa vỏ
+                                    </button>
+                                    <button
+                                      type="button"
+                                      onClick={() => setConfirmDeleteGroupKey(null)}
+                                      className="px-2 py-1 rounded bg-white/20 hover:bg-white/30 text-white font-bold cursor-pointer"
+                                    >
+                                      Hủy
+                                    </button>
+                                  </div>
+                                </div>
+                              )}
                             </div>
 
                             {isGrpExpanded && (
@@ -2838,6 +3401,7 @@ export default function CourseEditor() {
                                   const { chapter, chapterIdx, topics, lessonCount } = chNode;
                                   const isChapExpanded =
                                     Boolean(q) || Boolean(expandedAdminChapters[chapter.id]);
+                                  const isConfirmingDeleteChap = confirmDeleteChapterId === chapter.id;
                                   return (
                                     <SortableDndItem
                                       key={chapter.id}
@@ -2854,7 +3418,7 @@ export default function CourseEditor() {
                                               : "border-blue-200 dark:border-blue-800/60 bg-blue-50/40 dark:bg-slate-900"
                                           }`}
                                         >
-                                          {/* Level 2 Chapter Bar (Drag Handle + Inline Editable Title + Quick Add Video/Doc) */}
+                                          {/* Level 2 Chapter Bar */}
                                           <div className="px-2.5 py-2 bg-blue-50 dark:bg-blue-950/50 border-b border-blue-100 dark:border-blue-900/50 space-y-1.5">
                                             <div className="flex items-center justify-between gap-1">
                                               <DragHandleButton
@@ -2933,30 +3497,46 @@ export default function CourseEditor() {
                                                 </button>
                                                 <button
                                                   type="button"
-                                                  onClick={() => handleDeleteChapter(chapter.id)}
-                                                  className="p-1 text-rose-500 hover:bg-rose-50 rounded-lg cursor-pointer"
-                                                  title="Xóa chương (giữ lại bài giảng)"
+                                                  onClick={() => {
+                                                    if (lessonCount === 0) {
+                                                      handleDeleteChapter(chapter.id, true);
+                                                    } else {
+                                                      setConfirmDeleteChapterId(
+                                                        isConfirmingDeleteChap ? null : chapter.id
+                                                      );
+                                                    }
+                                                  }}
+                                                  className="p-1 text-rose-500 hover:bg-rose-100 dark:hover:bg-rose-950/50 rounded-lg cursor-pointer"
+                                                  title="Xóa chương (tùy chọn xóa luôn bài giảng bên trong)"
                                                 >
                                                   <Trash2 className="w-3 h-3" />
                                                 </button>
                                               </div>
                                             </div>
-                                            <div className="flex items-center gap-2 pl-7">
-                                              <input
-                                                type="text"
-                                                value={chapter.groupTitle || ""}
-                                                onChange={(e) =>
+
+                                            {/* Quick Group Switcher + Stats */}
+                                            <div className="flex items-center gap-1.5 pl-7">
+                                              <select
+                                                value={chapter.groupTitle?.trim() || grp.title}
+                                                onChange={(e) => {
+                                                  const chosen = e.target.value;
                                                   setChapters((prev) =>
                                                     prev.map((item) =>
                                                       item.id === chapter.id
-                                                        ? { ...item, groupTitle: e.target.value }
+                                                        ? { ...item, groupTitle: chosen }
                                                         : item
                                                     )
-                                                  )
-                                                }
-                                                placeholder={`Nhóm tầng 1 (mặc định: ${subject || "Nội dung khóa học"})`}
-                                                className="flex-1 bg-white/80 dark:bg-slate-900 px-2 py-0.5 rounded border border-blue-200/70 dark:border-slate-700 text-[10px] font-bold text-blue-700 dark:text-blue-300"
-                                              />
+                                                  );
+                                                }}
+                                                title="Chuyển nhanh chương này sang Nhóm tầng 1 khác"
+                                                className="flex-1 min-w-0 bg-white/90 dark:bg-slate-900 px-2 py-0.5 rounded border border-blue-200/80 dark:border-slate-700 text-[10px] font-bold text-blue-700 dark:text-blue-300"
+                                              >
+                                                {adminHierarchy.groups.map((gOpt) => (
+                                                  <option key={gOpt.id} value={gOpt.title}>
+                                                    Nhóm: {gOpt.title}
+                                                  </option>
+                                                ))}
+                                              </select>
                                               <span className="text-[10px] font-bold text-slate-500 shrink-0">
                                                 {lessonCount} bài
                                                 {chNode.chapterCostVnd > 0
@@ -2964,6 +3544,38 @@ export default function CourseEditor() {
                                                   : ""}
                                               </span>
                                             </div>
+
+                                            {/* Inline 2-option Chapter Delete Bar (no surprise orphan dumping!) */}
+                                            {isConfirmingDeleteChap && (
+                                              <div className="ml-7 p-2 rounded-xl bg-rose-50 dark:bg-rose-950/50 border border-rose-200 dark:border-rose-800 flex flex-wrap items-center justify-between gap-1.5 text-[10px]">
+                                                <span className="font-bold text-rose-800 dark:text-rose-200">
+                                                  Xóa chương này ({lessonCount} bài)?
+                                                </span>
+                                                <div className="flex items-center gap-1">
+                                                  <button
+                                                    type="button"
+                                                    onClick={() => handleDeleteChapter(chapter.id, true)}
+                                                    className="px-2 py-1 rounded bg-rose-600 hover:bg-rose-700 text-white font-black cursor-pointer"
+                                                  >
+                                                    Xóa chương + {lessonCount} bài
+                                                  </button>
+                                                  <button
+                                                    type="button"
+                                                    onClick={() => handleDeleteChapter(chapter.id, false)}
+                                                    className="px-2 py-1 rounded bg-amber-500 hover:bg-amber-600 text-white font-bold cursor-pointer"
+                                                  >
+                                                    Chỉ xóa vỏ
+                                                  </button>
+                                                  <button
+                                                    type="button"
+                                                    onClick={() => setConfirmDeleteChapterId(null)}
+                                                    className="px-2 py-1 rounded bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 font-bold cursor-pointer"
+                                                  >
+                                                    Hủy
+                                                  </button>
+                                                </div>
+                                              </div>
+                                            )}
                                           </div>
 
                                           {/* Level 3 Topics inside Chapter */}
@@ -3015,65 +3627,205 @@ export default function CourseEditor() {
                                                     Boolean(expandedAdminTopics[topic.id]);
                                                   const defaultTopicName =
                                                     topic.lessons[0]?.lesson.topicTitle?.trim() || "";
+                                                  const topicLessonIds = topic.lessons.map((e) => e.lesson.id);
+                                                  const isEditingThisTopic = editingTopicKey === topic.id;
+                                                  const isConfirmingDeleteTopic =
+                                                    confirmDeleteTopicKey === topic.id;
+                                                  const allTopicSelected =
+                                                    topicLessonIds.length > 0 &&
+                                                    topicLessonIds.every((id) =>
+                                                      selectedBulkIds.includes(id)
+                                                    );
+
                                                   return (
                                                     <div
                                                       key={topic.id}
                                                       className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 overflow-hidden"
                                                     >
-                                                      <div className="px-2.5 py-2 bg-slate-50/80 dark:bg-slate-800/50 flex items-center justify-between gap-1.5">
-                                                        <button
-                                                          type="button"
-                                                          onClick={() =>
-                                                            setExpandedAdminTopics((prev) => ({
-                                                              ...prev,
-                                                              [topic.id]: !isTopicExpanded,
-                                                            }))
-                                                          }
-                                                          className="flex items-center gap-1.5 min-w-0 flex-1 text-left cursor-pointer"
-                                                        >
-                                                          {isTopicExpanded ? (
-                                                            <ChevronUp className="w-3 h-3 text-slate-400 shrink-0" />
+                                                      <div className="px-2.5 py-2 bg-slate-50/80 dark:bg-slate-800/50 space-y-1.5">
+                                                        <div className="flex items-center justify-between gap-1">
+                                                          {isEditingThisTopic ? (
+                                                            <div className="flex items-center gap-1 flex-1 min-w-0">
+                                                              <input
+                                                                type="text"
+                                                                autoFocus
+                                                                value={editingTopicDraft}
+                                                                onChange={(e) =>
+                                                                  setEditingTopicDraft(e.target.value)
+                                                                }
+                                                                onKeyDown={(e) => {
+                                                                  if (e.key === "Enter") {
+                                                                    handleRenameTopic(
+                                                                      chapter.id,
+                                                                      topicLessonIds,
+                                                                      editingTopicDraft
+                                                                    );
+                                                                  }
+                                                                  if (e.key === "Escape") {
+                                                                    setEditingTopicKey(null);
+                                                                  }
+                                                                }}
+                                                                className="flex-1 min-w-0 px-2 py-0.5 rounded border border-blue-400 bg-white dark:bg-slate-900 text-[11px] font-bold"
+                                                              />
+                                                              <button
+                                                                type="button"
+                                                                onClick={() =>
+                                                                  handleRenameTopic(
+                                                                    chapter.id,
+                                                                    topicLessonIds,
+                                                                    editingTopicDraft
+                                                                  )
+                                                                }
+                                                                className="p-1 rounded bg-emerald-600 text-white cursor-pointer"
+                                                              >
+                                                                <Check className="w-3 h-3" />
+                                                              </button>
+                                                              <button
+                                                                type="button"
+                                                                onClick={() => setEditingTopicKey(null)}
+                                                                className="p-1 rounded bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-200 cursor-pointer"
+                                                              >
+                                                                <X className="w-3 h-3" />
+                                                              </button>
+                                                            </div>
                                                           ) : (
-                                                            <ChevronDown className="w-3 h-3 text-slate-400 shrink-0" />
+                                                            <div className="flex items-center gap-1.5 min-w-0 flex-1">
+                                                              {bulkSelectMode && (
+                                                                <button
+                                                                  type="button"
+                                                                  title="Chọn/Bỏ chọn cả chuyên đề này"
+                                                                  onClick={() => {
+                                                                    setSelectedBulkIds((prev) =>
+                                                                      allTopicSelected
+                                                                        ? prev.filter(
+                                                                            (id) =>
+                                                                              !topicLessonIds.includes(id)
+                                                                          )
+                                                                        : Array.from(
+                                                                            new Set([
+                                                                              ...prev,
+                                                                              ...topicLessonIds,
+                                                                            ])
+                                                                          )
+                                                                    );
+                                                                  }}
+                                                                  className="text-amber-600 shrink-0 cursor-pointer"
+                                                                >
+                                                                  {allTopicSelected ? (
+                                                                    <CheckSquare className="w-3.5 h-3.5" />
+                                                                  ) : (
+                                                                    <Square className="w-3.5 h-3.5 text-slate-400" />
+                                                                  )}
+                                                                </button>
+                                                              )}
+                                                              <button
+                                                                type="button"
+                                                                onClick={() =>
+                                                                  setExpandedAdminTopics((prev) => ({
+                                                                    ...prev,
+                                                                    [topic.id]: !isTopicExpanded,
+                                                                  }))
+                                                                }
+                                                                className="flex items-center gap-1.5 min-w-0 flex-1 text-left cursor-pointer"
+                                                              >
+                                                                {isTopicExpanded ? (
+                                                                  <ChevronUp className="w-3 h-3 text-slate-400 shrink-0" />
+                                                                ) : (
+                                                                  <ChevronDown className="w-3 h-3 text-slate-400 shrink-0" />
+                                                                )}
+                                                                <BookOpen className="w-3.5 h-3.5 text-blue-600 shrink-0" />
+                                                                <span className="text-[11px] font-bold text-slate-800 dark:text-slate-100 truncate">
+                                                                  {topic.title}
+                                                                </span>
+                                                                <span className="text-[10px] font-bold text-slate-400 shrink-0">
+                                                                  ({topicLessonsFiltered.length})
+                                                                </span>
+                                                              </button>
+                                                            </div>
                                                           )}
-                                                          <BookOpen className="w-3.5 h-3.5 text-blue-600 shrink-0" />
-                                                          <span className="text-[11px] font-bold text-slate-800 dark:text-slate-100 truncate">
-                                                            {topic.title}
-                                                          </span>
-                                                          <span className="text-[10px] font-bold text-slate-400 shrink-0">
-                                                            ({topicLessonsFiltered.length})
-                                                          </span>
-                                                        </button>
-                                                        <div className="flex items-center gap-1 shrink-0">
-                                                          <button
-                                                            type="button"
-                                                            onClick={() =>
-                                                              handleAddLesson(
-                                                                chapter.id,
-                                                                defaultTopicName,
-                                                                "document_only"
-                                                              )
-                                                            }
-                                                            title="Thêm mục chỉ Tài liệu vào chuyên đề này"
-                                                            className="px-1.5 py-0.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 text-[10px] font-bold cursor-pointer"
-                                                          >
-                                                            + Tài liệu
-                                                          </button>
-                                                          <button
-                                                            type="button"
-                                                            onClick={() =>
-                                                              handleAddLesson(
-                                                                chapter.id,
-                                                                defaultTopicName,
-                                                                "video"
-                                                              )
-                                                            }
-                                                            title="Thêm video cùng chuyên đề"
-                                                            className="px-1.5 py-0.5 rounded-lg bg-blue-50 hover:bg-blue-100 dark:bg-blue-950/50 text-blue-700 dark:text-blue-300 text-[10px] font-bold cursor-pointer"
-                                                          >
-                                                            + Video
-                                                          </button>
+
+                                                          {!isEditingThisTopic && (
+                                                            <div className="flex items-center gap-0.5 shrink-0">
+                                                              <button
+                                                                type="button"
+                                                                onClick={() => {
+                                                                  setEditingTopicKey(topic.id);
+                                                                  setEditingTopicDraft(defaultTopicName || topic.title);
+                                                                }}
+                                                                title="Đổi tên chuyên đề cho cả nhóm bài"
+                                                                className="p-1 rounded-lg hover:bg-slate-200/80 dark:hover:bg-slate-700 text-slate-500 cursor-pointer"
+                                                              >
+                                                                <Edit3 className="w-3 h-3" />
+                                                              </button>
+                                                              <button
+                                                                type="button"
+                                                                onClick={() =>
+                                                                  handleAddLesson(
+                                                                    chapter.id,
+                                                                    defaultTopicName,
+                                                                    "document_only"
+                                                                  )
+                                                                }
+                                                                title="Thêm mục chỉ Tài liệu vào chuyên đề này"
+                                                                className="px-1.5 py-0.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 text-[10px] font-bold cursor-pointer"
+                                                              >
+                                                                + TL
+                                                              </button>
+                                                              <button
+                                                                type="button"
+                                                                onClick={() =>
+                                                                  handleAddLesson(
+                                                                    chapter.id,
+                                                                    defaultTopicName,
+                                                                    "video"
+                                                                  )
+                                                                }
+                                                                title="Thêm video cùng chuyên đề"
+                                                                className="px-1.5 py-0.5 rounded-lg bg-blue-50 hover:bg-blue-100 dark:bg-blue-950/50 text-blue-700 dark:text-blue-300 text-[10px] font-bold cursor-pointer"
+                                                              >
+                                                                + Video
+                                                              </button>
+                                                              <button
+                                                                type="button"
+                                                                onClick={() =>
+                                                                  setConfirmDeleteTopicKey(
+                                                                    isConfirmingDeleteTopic ? null : topic.id
+                                                                  )
+                                                                }
+                                                                title="Xóa toàn bộ bài trong chuyên đề này"
+                                                                className="p-1 rounded-lg hover:bg-rose-100 dark:hover:bg-rose-950/50 text-rose-500 cursor-pointer"
+                                                              >
+                                                                <Trash2 className="w-3 h-3" />
+                                                              </button>
+                                                            </div>
+                                                          )}
                                                         </div>
+
+                                                        {isConfirmingDeleteTopic && (
+                                                          <div className="p-1.5 rounded-lg bg-rose-50 dark:bg-rose-950/50 border border-rose-200 dark:border-rose-800 flex items-center justify-between gap-2 text-[10px]">
+                                                            <span className="font-bold text-rose-800 dark:text-rose-200">
+                                                              Xóa chuyên đề ({topicLessonIds.length} bài)?
+                                                            </span>
+                                                            <div className="flex items-center gap-1">
+                                                              <button
+                                                                type="button"
+                                                                onClick={() =>
+                                                                  handleDeleteTopic(topicLessonIds, topic.title)
+                                                                }
+                                                                className="px-2 py-0.5 rounded bg-rose-600 text-white font-black cursor-pointer"
+                                                              >
+                                                                Xóa {topicLessonIds.length} bài
+                                                              </button>
+                                                              <button
+                                                                type="button"
+                                                                onClick={() => setConfirmDeleteTopicKey(null)}
+                                                                className="px-2 py-0.5 rounded bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 font-bold cursor-pointer"
+                                                              >
+                                                                Hủy
+                                                              </button>
+                                                            </div>
+                                                          </div>
+                                                        )}
                                                       </div>
 
                                                       {isTopicExpanded && (
@@ -3224,38 +3976,54 @@ export default function CourseEditor() {
                                                                           e.stopPropagation()
                                                                         }
                                                                       >
-                                                                        <button
-                                                                          type="button"
-                                                                          onClick={() =>
-                                                                            handleMoveLesson(
-                                                                              lesson.id,
-                                                                              -1
-                                                                            )
-                                                                          }
-                                                                          disabled={globalIdx === 0}
-                                                                          className="p-1 rounded bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 disabled:opacity-30 cursor-pointer"
-                                                                        >
-                                                                          <ArrowUp className="w-3 h-3" />
-                                                                        </button>
-                                                                        <button
-                                                                          type="button"
-                                                                          onClick={() =>
-                                                                            handleMoveLesson(
-                                                                              lesson.id,
-                                                                              1
-                                                                            )
-                                                                          }
-                                                                          disabled={
-                                                                            globalIdx ===
-                                                                            outlineStats
-                                                                              .orderedLessons
-                                                                              .length -
-                                                                              1
-                                                                          }
-                                                                          className="p-1 rounded bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 disabled:opacity-30 cursor-pointer"
-                                                                        >
-                                                                          <ArrowDown className="w-3 h-3" />
-                                                                        </button>
+                                                                        <div className="flex items-center gap-0.5">
+                                                                          <button
+                                                                            type="button"
+                                                                            onClick={() =>
+                                                                              handleMoveLesson(
+                                                                                lesson.id,
+                                                                                -1
+                                                                              )
+                                                                            }
+                                                                            disabled={globalIdx === 0}
+                                                                            className="p-1 rounded bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 disabled:opacity-30 cursor-pointer"
+                                                                            title="Đưa lên"
+                                                                          >
+                                                                            <ArrowUp className="w-3 h-3" />
+                                                                          </button>
+                                                                          <button
+                                                                            type="button"
+                                                                            onClick={() =>
+                                                                              handleMoveLesson(
+                                                                                lesson.id,
+                                                                                1
+                                                                              )
+                                                                            }
+                                                                            disabled={
+                                                                              globalIdx ===
+                                                                              outlineStats
+                                                                                .orderedLessons
+                                                                                .length -
+                                                                                1
+                                                                            }
+                                                                            className="p-1 rounded bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 disabled:opacity-30 cursor-pointer"
+                                                                            title="Đưa xuống"
+                                                                          >
+                                                                            <ArrowDown className="w-3 h-3" />
+                                                                          </button>
+                                                                          <button
+                                                                            type="button"
+                                                                            onClick={() =>
+                                                                              handleDeleteLesson(
+                                                                                lesson.id
+                                                                              )
+                                                                            }
+                                                                            className="p-1 rounded bg-rose-50 hover:bg-rose-100 dark:bg-rose-950/50 border border-rose-200/70 dark:border-rose-800 text-rose-600 dark:text-rose-400 cursor-pointer"
+                                                                            title="Xóa nhanh bài này (Ctrl+Z hoàn tác)"
+                                                                          >
+                                                                            <Trash2 className="w-3 h-3" />
+                                                                          </button>
+                                                                        </div>
                                                                       </div>
                                                                     </div>
                                                                   )}
@@ -3281,96 +4049,7 @@ export default function CourseEditor() {
                           </div>
                         );
                       })}
-
-                  {/* Orphan / Unassigned Chapter Lessons */}
-                  {adminHierarchy.orphanLessonCount > 0 && (
-                    <div className="rounded-2xl border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-900 overflow-hidden">
-                      <div className="px-3 py-2 bg-slate-200/70 dark:bg-slate-800 flex items-center justify-between text-xs font-black text-slate-700 dark:text-slate-200">
-                        <span>Bài giảng chưa gắn Chương ({adminHierarchy.orphanLessonCount})</span>
-                        <button
-                          type="button"
-                          onClick={() => handleAddLesson(null)}
-                          className="px-2 py-0.5 rounded bg-blue-600 text-white text-[10px] font-bold cursor-pointer"
-                        >
-                          + Video
-                        </button>
-                      </div>
-                      <div className="p-2 space-y-2">
-                        {adminHierarchy.orphanTopics.map((topic) => (
-                          <div
-                            key={topic.id}
-                            className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 divide-y divide-slate-100 dark:divide-slate-800"
-                          >
-                            {topic.lessons.map(({ lesson, globalIdx }) => {
-                              const isSelected = lesson.id === selectedLessonId;
-                              const isFreeEff = isLessonEffectivelyFree(
-                                {
-                                  accessMode,
-                                  priceVnd: accessMode === "paid" ? priceVnd : 0,
-                                  freePreviewCount,
-                                },
-                                lesson
-                              );
-                              return (
-                                <div
-                                  key={lesson.id}
-                                  onClick={() => {
-                                    setSelectedLessonId(lesson.id);
-                                    setShowVideoPreview(false);
-                                  }}
-                                  className={`p-2.5 flex items-start justify-between gap-2 cursor-pointer ${
-                                    isSelected ? "bg-blue-50/80 dark:bg-blue-950/30" : ""
-                                  }`}
-                                >
-                                  <div className="min-w-0 flex-1 space-y-1">
-                                    <div className="flex items-center gap-1.5 flex-wrap">
-                                      <span className="px-1.5 py-0.5 rounded bg-slate-900 text-white text-[10px] font-black">
-                                        #{globalIdx + 1}
-                                      </span>
-                                      <span
-                                        className={`px-2 py-0.5 rounded-full text-[9px] font-black uppercase ${
-                                          isFreeEff
-                                            ? "bg-emerald-100 text-emerald-700"
-                                            : "bg-indigo-100 text-indigo-800"
-                                        }`}
-                                      >
-                                        {isFreeEff ? "Miễn phí" : `Trả phí ${(lesson.priceVnd || 0).toLocaleString("vi-VN")}đ`}
-                                      </span>
-                                      <span className="text-[10px] text-slate-500">
-                                        ⏱ {formatDurationClock(lesson.durationSeconds, lesson.durationMinutes || 0)}
-                                      </span>
-                                    </div>
-                                    <div className="text-xs font-bold text-slate-900 dark:text-white line-clamp-2">
-                                      {lesson.title}
-                                    </div>
-                                  </div>
-                                  <div className="flex flex-col gap-1 shrink-0" onClick={(e) => e.stopPropagation()}>
-                                    <button
-                                      type="button"
-                                      onClick={() => handleMoveLesson(lesson.id, -1)}
-                                      disabled={globalIdx === 0}
-                                      className="p-1 rounded bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 disabled:opacity-30"
-                                    >
-                                      <ArrowUp className="w-3 h-3" />
-                                    </button>
-                                    <button
-                                      type="button"
-                                      onClick={() => handleMoveLesson(lesson.id, 1)}
-                                      disabled={globalIdx === outlineStats.orderedLessons.length - 1}
-                                      className="p-1 rounded bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 disabled:opacity-30"
-                                    >
-                                      <ArrowDown className="w-3 h-3" />
-                                    </button>
-                                  </div>
-                                </div>
-                              );
-                            })}
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-                  )}
-                </>
+                    </>
               )}
             </div>
               </SortableContext>

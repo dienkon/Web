@@ -429,14 +429,14 @@ export const PRODUCTION_HTML_TEMPLATE = `<!doctype html>
         100% { left: 100%; }
       }
     </style>
-    <script type="module" crossorigin src="/assets/index-xAHWBtSS.js"></script>
+    <script type="module" crossorigin src="/assets/index-BmcpXOpU.js"></script>
     <link rel="modulepreload" crossorigin href="/assets/vendor-react-DwTgIoel.js">
     <link rel="modulepreload" crossorigin href="/assets/vendor-firebase-C4q9dwo5.js">
     <link rel="modulepreload" crossorigin href="/assets/vendor-charts-gcUDkv3-.js">
     <link rel="modulepreload" crossorigin href="/assets/vendor-icons-CeOwQZs8.js">
     <link rel="modulepreload" crossorigin href="/assets/vendor-katex-T051Jbj4.js">
     <link rel="stylesheet" crossorigin href="/assets/vendor-katex-Ddr6Z9Sf.css">
-    <link rel="stylesheet" crossorigin href="/assets/index-D2yTjC2G.css">
+    <link rel="stylesheet" crossorigin href="/assets/index-2KaOZPuw.css">
   </head>
 
   <body>

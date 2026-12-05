@@ -9,7 +9,7 @@ import type {
 import type { BuiltinCourseSeedPayload } from "./lichSuHuongSenCourseSeed.js";
 
 export const DGNL_VACT_EMPIRE_COURSE_ID = "course_dgnl_vact_empire_2k9";
-export const DGNL_VACT_EMPIRE_SEED_VERSION = "2.1.9";
+export const DGNL_VACT_EMPIRE_SEED_VERSION = "2.1.10";
 export const DGNL_VACT_EMPIRE_VIDEO_PRICE_VND = 49;
 
 /** Interned [label, driveIdOrUrl] table for deduplicated PDF attachments across all lessons. */

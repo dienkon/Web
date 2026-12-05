@@ -69,6 +69,10 @@ export type AdminActionType =
   | "UPDATE_COURSE_VIDEO"
   | "DELETE_COURSE_LESSON"
   | "DELETE_COURSE_VIDEO"
+  | "DELETE_UNASSIGNED_LESSONS"
+  | "BULK_DELETE_COURSE_LESSONS"
+  | "DELETE_COURSE_LESSONS"
+  | "MANAGE_COURSE_GROUP"
   | "MANAGE_COURSE_CHAPTER"
   | "REORDER_COURSE_CHAPTERS"
   | "REORDER_COURSE_LESSONS"
@@ -539,10 +543,20 @@ BẠN LÀ MỘT AUTONOMOUS WORKFLOW AGENT (như Agent của Make.com / Zapier Ce
       "updates": { "title"?: "...", "videoUrl"?: "...", "chapterTitle"?: "...", "topicTitle"?: "...", "durationMinutes"?: 45, "durationSeconds"?: 2700, "accessType"?: "free" | "paid" | "inherit_first_n", "priceVnd"?: 20000, "includedInCourseUnlock"?: true, "description"?: "...", "linkedExamId"?: "...", "order"?: 0, "addMaterials"?: [{ "label": "...", "type": "link", "url": "https://..." }] }
     }
 
-35. "DELETE_COURSE_LESSON" (cũng hỗ trợ "DELETE_COURSE_VIDEO"): Xóa một video bài giảng khỏi khóa học.
+35. "DELETE_COURSE_LESSON" (cũng hỗ trợ "DELETE_COURSE_VIDEO"): Xóa một video bài giảng khỏi khóa học (nếu truyền filter/unassignedOnly/chapterTitle/groupTitle sẽ tự động chuyển sang xóa hàng loạt).
     Thuộc tính: "params": { "courseId"?: "...", "courseTitle"?: "...", "lessonId"?: "...", "lessonNumber"?: 3, "lessonTitle"?: "..." }
 
-36. "MANAGE_COURSE_CHAPTER": Thêm, đổi tên, cập nhật Nhóm tầng 1, sắp xếp hoặc xóa Chương trong khóa học.
+35b. "DELETE_UNASSIGNED_LESSONS": XÓA TOÀN BỘ các bài giảng chưa phân chương / chưa gắn chương ("Bài giảng chưa gắn Chương" / orphan lessons) trong khóa học chỉ bằng 1 lệnh duy nhất.
+    Thuộc tính: "params": { "courseId"?: "...", "courseTitle"?: "..." }
+
+35c. "BULK_DELETE_COURSE_LESSONS" (cũng hỗ trợ "DELETE_COURSE_LESSONS"): Xóa hàng loạt nhiều bài giảng khớp điều kiện lọc (theo bài chưa gắn chương, theo Nhóm tầng 1, Chương, Chuyên đề, từ khóa tiêu đề, danh sách lessonIds hoặc lessonNumbers).
+    Thuộc tính: "params": {
+      "courseId"?: "...",
+      "courseTitle"?: "...",
+      "filter": { "unassignedOnly"?: true, "groupTitle"?: "...", "chapterTitle"?: "...", "topicTitle"?: "...", "query"?: "...", "lessonNumbers"?: [1,2,3], "lessonIds"?: ["..."], "onlyVideo"?: true, "onlyDocumentOnly"?: true }
+    }
+
+36. "MANAGE_COURSE_CHAPTER": Thêm, đổi tên, cập nhật Nhóm tầng 1, sắp xếp hoặc xóa Chương trong khóa học (truyền "deleteLessons": true khi xóa để xóa luôn toàn bộ bài giảng bên trong chương thay vì chuyển thành bài chưa gắn chương).
     Thuộc tính: "params": {
       "courseId"?: "...",
       "courseTitle"?: "...",
@@ -551,6 +565,20 @@ BẠN LÀ MỘT AUTONOMOUS WORKFLOW AGENT (như Agent của Make.com / Zapier Ce
       "title"?: "Tên chương",
       "newTitle"?: "Tên chương mới",
       "groupTitle"?: "Nhóm tầng 1",
+      "deleteLessons"?: true,
+      "order"?: 0
+    }
+
+36b. "MANAGE_COURSE_GROUP": Đổi tên, sắp xếp vị trí lên/xuống hoặc xóa cả một Nhóm tầng 1 (xóa luôn toàn bộ chương & bài giảng bên trong trừ khi truyền "keepLessons": true).
+    Thuộc tính: "params": {
+      "courseId"?: "...",
+      "courseTitle"?: "...",
+      "action": "rename" | "delete" | "reorder",
+      "groupTitle": "Tên nhóm hiện tại",
+      "newGroupTitle"?: "Tên nhóm mới",
+      "deleteLessons"?: true,
+      "keepLessons"?: false,
+      "direction"?: "up" | "down",
       "order"?: 0
     }
 
@@ -674,7 +702,38 @@ BỐI CẢNH TRANG HIỆN TẠI MÀ ADMIN ĐANG ĐỨNG:
       instruction += `\nTHỐNG KÊ NHANH HỆ THỐNG:\n${JSON.stringify(context.statsSummary, null, 2)}\n`;
     }
     if (context.selectedItem) {
-      instruction += `\nTHỰC THỂ ĐANG ĐƯỢC CHỌN / XEM CHI TIẾT:\n${JSON.stringify(context.selectedItem, null, 2)}\n`;
+      let itemForPrompt = context.selectedItem;
+      // Compact huge CourseEditor snapshots (e.g. 600-886 lessons) so AI gets crystal-clear hierarchy + unassigned counts without token bloat
+      if (
+        itemForPrompt &&
+        typeof itemForPrompt === "object" &&
+        Array.isArray(itemForPrompt.lessons) &&
+        Array.isArray(itemForPrompt.chapters) &&
+        itemForPrompt.lessons.length > 60
+      ) {
+        const chapIds = new Set(itemForPrompt.chapters.map((c: any) => c.id));
+        const unassigned = itemForPrompt.lessons.filter(
+          (l: any) => !l.chapterId || !chapIds.has(l.chapterId)
+        );
+        const selectedLes = itemForPrompt.selectedLessonId
+          ? itemForPrompt.lessons.find((l: any) => l.id === itemForPrompt.selectedLessonId)
+          : null;
+        itemForPrompt = {
+          ...itemForPrompt,
+          totalLessonsCount: itemForPrompt.lessons.length,
+          unassignedLessonCount: unassigned.length,
+          selectedLesson: selectedLes || null,
+          sampleUnassignedLessons: unassigned.slice(0, 15).map((l: any) => ({
+            id: l.id,
+            lessonNumber: l.lessonNumber,
+            title: l.title,
+            topicTitle: l.topicTitle,
+          })),
+          lessons: itemForPrompt.lessons.slice(0, 35),
+          _note: `Khóa có tổng ${itemForPrompt.lessons.length} bài (trong đó ${unassigned.length} bài chưa gắn chương). Dùng DELETE_UNASSIGNED_LESSONS để xóa toàn bộ bài chưa gắn chương, hoặc BULK_DELETE_COURSE_LESSONS / MANAGE_COURSE_GROUP / MANAGE_COURSE_CHAPTER để thao tác hàng loạt.`,
+        };
+      }
+      instruction += `\nTHỰC THỂ ĐANG ĐƯỢC CHỌN / XEM CHI TIẾT:\n${JSON.stringify(itemForPrompt, null, 2)}\n`;
     }
     if (context.existingFoldersSummary) {
       instruction += `\nCÂY THƯ MỤC HIỆN CÓ TRONG HỆ THỐNG (ƯU TIÊN DÙNG ĐÚNG folderId / TÊN CÓ SẴN KHI DI CHUYỂN ĐỀ THI, KHÔNG TẠO TRÙNG):\n${context.existingFoldersSummary}\n`;
@@ -866,7 +925,15 @@ export function interpolateWorkflowParams(
     cloned.type === "UPDATE_COURSE_VIDEO" ||
     cloned.type === "DELETE_COURSE_LESSON" ||
     cloned.type === "DELETE_COURSE_VIDEO" ||
+    cloned.type === "DELETE_UNASSIGNED_LESSONS" ||
+    cloned.type === "BULK_DELETE_COURSE_LESSONS" ||
+    cloned.type === "DELETE_COURSE_LESSONS" ||
+    cloned.type === "MANAGE_COURSE_GROUP" ||
     cloned.type === "MANAGE_COURSE_CHAPTER" ||
+    cloned.type === "REORDER_COURSE_CHAPTERS" ||
+    cloned.type === "REORDER_COURSE_LESSONS" ||
+    cloned.type === "MOVE_COURSE_LESSONS" ||
+    cloned.type === "BULK_UPDATE_COURSE_LESSONS" ||
     cloned.type === "PROBE_COURSE_DURATIONS"
   ) {
     if (!cloned.params.courseId || String(cloned.params.courseId).startsWith("{{")) {

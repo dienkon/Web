@@ -1,5 +1,19 @@
 # DkTEST changelog
 
+## 2.1.10 — 2026-12-05 (Android versionCode 44)
+
+- **Sửa triệt để lỗi sót các bài giảng cũ nằm ở mục "Bài giảng chưa gắn Chương" khi nâng cấp khóa học tích hợp (`server/services/courseSeedService.ts`, `src/services/courseService.ts`, `server/data/dgnlVactEmpireCourseSeed.ts`, `src/pages/admin/CourseManager.tsx`)**:
+  - Sửa tận gốc lỗi `syncBuiltinCourseToFirestore` (Admin SDK) và `syncSingleBuiltinCourseAsAdmin` (REST fallback phía client) chỉ ghi đè 631 bài mới mà không xóa 255+ tài liệu bài cũ thừa trong subcollection `courses/<id>/lessons` khi nâng cấp V-ACT Empire từ `v2.1.8` → `v2.1.9`, dẫn tới các bài cũ hiện lơ lửng ở mục *"Bài giảng chưa gắn Chương"*.
+  - Tự động đối chiếu danh sách bài hiện có trên Firestore và **dọn sạch toàn bộ tài liệu bài thừa (`batch.delete`)** khi đồng bộ hoặc nâng cấp phiên bản seed (`DGNL_VACT_EMPIRE_SEED_VERSION = "2.1.10"`, khóa phiên `dktest_builtin_sync_ver_2_1_10`).
+- **Nâng cấp toàn diện giao diện Cài đặt & Phân cấp 3 Tầng + Xóa siêu nhanh trong `CourseEditor` (`src/pages/admin/CourseEditor.tsx`)**:
+  - **Khung cảnh báo & dọn nhanh `Bài giảng chưa phân chương` đặt ngay đầu cây**: hỗ trợ **xóa sạch toàn bộ chỉ với 1 chạm** (có xác nhận gọn + hoàn tác `Ctrl+Z`), chọn **chuyển toàn bộ vào 1 chương bất kỳ**, thu gọn/mở rộng danh sách, chọn nhiều checkbox và xóa lẻ từng bài ngay trên dòng.
+  - **Thao tác phân cấp Tầng 1 (Nhóm lớn)**: đổi tên nhóm tại chỗ cho toàn bộ chương thuộc nhóm, đưa cả khối nhóm lên/xuống 1 chạm, thêm nhanh **`+ Chương`** trực tiếp vào nhóm và **Xóa cả Nhóm (+ toàn bộ bài bên trong hoặc chỉ xóa vỏ)**.
+  - **Thao tác Tầng 2 (Chương) & Tầng 3 (Chuyên đề)**: đổi nhóm tầng 1 bằng menu chọn 1 chạm (`<select>` + gợi ý `<datalist>` khi tạo chương mới), xóa chương cho phép chọn **`Xóa chương + N bài`** thay vì tự đẩy bài ra ngoài chương, đổi tên chuyên đề hàng loạt, chọn cả chuyên đề trong chế độ chọn nhiều, xóa cả chuyên đề 1 chạm và nút thùng rác xóa nhanh ngay trên mỗi dòng bài học (tất cả đều hoàn tác được bằng `Ctrl+Z`).
+- **Nâng cấp Admin AI Agent xóa sạch bài chưa phân chương, xóa hàng loạt & quản trị Nhóm/Chương (`src/services/courseAgentActions.ts`, `src/services/ai/aiAdminAssistant.ts`, `src/components/admin/AdminAIAssistant.tsx`, `src/utils/courseAiBridge.ts`)**:
+  - Bổ sung 3 lệnh chuyên dụng cho AI Agent: **`DELETE_UNASSIGNED_LESSONS`** (xóa sạch toàn bộ bài chưa phân chương trong 1 lệnh), **`BULK_DELETE_COURSE_LESSONS`** (xóa hàng loạt theo bộ lọc nhóm/chương/chuyên đề/từ khóa/chưa gắn chương) và **`MANAGE_COURSE_GROUP`** (đổi tên, sắp xếp lên/xuống, xóa nhóm kèm toàn bộ bài).
+  - Nâng cấp **`MANAGE_COURSE_CHAPTER`** hỗ trợ `deleteLessons: true`, nâng cấp **`DELETE_COURSE_LESSON`** tự động chuyển sang xóa hàng loạt nếu AI truyền điều kiện lọc/chưa phân chương thay vì báo lỗi, và tối ưu nén ngữ cảnh `CourseEditorContextSnapshot` kèm `unassignedLessonCount` & `groupSummaries` để AI nhận diện chính xác khóa lớn 600–886 bài mà không quá tải token.
+- Audit: [2.1.10](docs/audits/2.1.10.md).
+
 ## 2.1.9 — 2026-12-05 (Android versionCode 43)
 
 - **Sắp xếp lại & Khử trùng lặp hoàn chỉnh Cây danh mục Khóa học ĐGNL V-ACT 2K9 — EMPIRE TEAM thành 7 Nhóm chuẩn lồng nhau (`server/data/dgnlVactEmpireCourseSeed.ts`, `server/services/courseSeedService.ts`, `src/pages/admin/CourseManager.tsx`)**:

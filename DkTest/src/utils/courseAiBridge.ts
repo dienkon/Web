@@ -46,7 +46,14 @@ export interface CourseEditorContextSnapshot {
     title: string;
     groupTitle?: string;
     order: number;
+    lessonCount?: number;
   }>;
+  groupSummaries?: Array<{
+    groupTitle: string;
+    chapterCount: number;
+    lessonCount: number;
+  }>;
+  unassignedLessonCount?: number;
   lessons: CourseEditorSnapshotLesson[];
 }
 

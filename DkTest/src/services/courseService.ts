@@ -1717,6 +1717,19 @@ async function syncSingleBuiltinCourseAsAdmin(
         ...restCourseData
       } = seedCourse;
 
+      const seedLessonIdSet = new Set(seedLessons.map((l) => l.id));
+      let staleLessonIds: string[] = [];
+      try {
+        const existingLessonsSnap = await getDocs(
+          collection(db, COURSES_COLLECTION, targetCourseId, "lessons")
+        );
+        staleLessonIds = existingLessonsSnap.docs
+          .map((d) => d.id)
+          .filter((id) => !seedLessonIdSet.has(id));
+      } catch (pruneErr) {
+        console.warn("[courseService] Could not inspect stale builtin lessons for cleanup:", pruneErr);
+      }
+
       await saveCourseWithLessons({
         courseId: targetCourseId,
         courseData: {
@@ -1725,6 +1738,7 @@ async function syncSingleBuiltinCourseAsAdmin(
           updatedBy: "admin_builtin_sync",
         },
         lessons: seedLessons,
+        deletedLessonIds: staleLessonIds,
       });
 
       const now = new Date().toISOString();

@@ -38,9 +38,9 @@ function estimateFirestoreDocBytes(val: any): number {
   return 8;
 }
 
-describe("ĐGNL V-ACT 2K9 EMPIRE TEAM built-in seed & security boundaries (v2.1.9)", () => {
+describe("ĐGNL V-ACT 2K9 EMPIRE TEAM built-in seed & security boundaries (v2.1.10)", () => {
   it("registers all 4 built-in courses consistently on server and client", () => {
-    expect(DGNL_VACT_EMPIRE_SEED_VERSION).toBe("2.1.9");
+    expect(DGNL_VACT_EMPIRE_SEED_VERSION).toBe("2.1.10");
     expect(BUILTIN_COURSE_SEED_IDS).toEqual([
       LICH_SU_HUONG_SEN_COURSE_ID,
       TOAN_DO_VAN_DUC_COURSE_ID,

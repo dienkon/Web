@@ -147,4 +147,116 @@ describe("courseAgentActions mutation engine", () => {
     expect(nextState.lessons[1].durationSeconds).toBe(2400);
     expect(nextState.lessons[1].durationMinutes).toBe(40);
   });
+
+  it("deletes all unassigned/orphan lessons (both chapterId=null and dangling old chapterId) via DELETE_UNASSIGNED_LESSONS", async () => {
+    const base = makeBaseCourseState();
+    base.lessons.push(
+      {
+        ...base.lessons[0],
+        id: "les_orphan_null",
+        chapterId: null,
+        title: "Bài cũ không chương",
+        order: 1,
+      },
+      {
+        ...base.lessons[0],
+        id: "les_orphan_dangling",
+        chapterId: "ch_removed_v218",
+        title: "Bài cũ v2.1.8 sót lại",
+        order: 2,
+      }
+    );
+
+    const { nextState, data } = await applyCourseOperationToState(base, "DELETE_UNASSIGNED_LESSONS", {});
+    expect(data.deletedCount).toBe(2);
+    expect(nextState.lessons.map((l) => l.id)).toEqual(["les_1"]);
+    expect(nextState.deletedLessonIds).toEqual(
+      expect.arrayContaining(["les_orphan_null", "les_orphan_dangling"])
+    );
+  });
+
+  it("bulk-deletes lessons by filter and gracefully falls back when DELETE_COURSE_LESSON receives unassignedOnly/chapterTitle", async () => {
+    const base = makeBaseCourseState();
+    base.chapters.push({ id: "ch_2", title: "Chương 2: Hình học", groupTitle: "TOÁN HỌC", order: 1 });
+    base.lessons.push(
+      {
+        ...base.lessons[0],
+        id: "les_2",
+        chapterId: "ch_2",
+        topicTitle: "Oxyz",
+        title: "Bài 2: Tọa độ Oxyz",
+        order: 1,
+      },
+      {
+        ...base.lessons[0],
+        id: "les_3",
+        chapterId: null,
+        title: "Bài rác chưa gắn chương",
+        order: 2,
+      }
+    );
+
+    // Fallback via DELETE_COURSE_LESSON with unassignedOnly: true
+    const step1 = await applyCourseOperationToState(base, "DELETE_COURSE_LESSON", {
+      unassignedOnly: true,
+    });
+    expect(step1.data.deletedCount).toBe(1);
+    expect(step1.nextState.lessons.map((l) => l.id)).toEqual(["les_1", "les_2"]);
+
+    // BULK_DELETE_COURSE_LESSONS by chapterTitle
+    const step2 = await applyCourseOperationToState(step1.nextState, "BULK_DELETE_COURSE_LESSONS", {
+      filter: { chapterTitle: "Hình học" },
+    });
+    expect(step2.data.deletedCount).toBe(1);
+    expect(step2.nextState.lessons.map((l) => l.id)).toEqual(["les_1"]);
+    expect(step2.nextState.deletedLessonIds).toEqual(expect.arrayContaining(["les_3", "les_2"]));
+  });
+
+  it("manages Level-1 groups (rename, reorder, delete with lessons) and chapter deleteLessons=true", async () => {
+    const base = makeBaseCourseState();
+    base.chapters.push({ id: "ch_2", title: "1. Ngữ pháp", groupTitle: "TIẾNG ANH", order: 1 });
+    base.lessons.push({
+      ...base.lessons[0],
+      id: "les_en_1",
+      chapterId: "ch_2",
+      title: "Thì hiện tại đơn",
+      order: 1,
+    });
+
+    // Rename group
+    const renamed = await applyCourseOperationToState(base, "MANAGE_COURSE_GROUP", {
+      action: "rename",
+      groupTitle: "TIENG ANH",
+      newGroupTitle: "2. TIẾNG ANH",
+    });
+    expect(renamed.nextState.chapters[1].groupTitle).toBe("2. TIẾNG ANH");
+
+    // Reorder group up
+    const reordered = await applyCourseOperationToState(renamed.nextState, "MANAGE_COURSE_GROUP", {
+      action: "reorder",
+      groupTitle: "2. TIẾNG ANH",
+      direction: "up",
+    });
+    expect(reordered.nextState.chapters[0].groupTitle).toBe("2. TIẾNG ANH");
+
+    // Delete chapter WITH its lessons
+    const delChap = await applyCourseOperationToState(reordered.nextState, "MANAGE_COURSE_CHAPTER", {
+      action: "delete",
+      chapterId: "ch_2",
+      deleteLessons: true,
+    });
+    expect(delChap.nextState.chapters.map((c) => c.id)).toEqual(["ch_1"]);
+    expect(delChap.nextState.lessons.map((l) => l.id)).toEqual(["les_1"]);
+    expect(delChap.nextState.deletedLessonIds).toContain("les_en_1");
+
+    // Delete entire remaining group WITH its lessons
+    const delGrp = await applyCourseOperationToState(delChap.nextState, "MANAGE_COURSE_GROUP", {
+      action: "delete",
+      groupTitle: "TOÁN HỌC",
+      deleteLessons: true,
+    });
+    expect(delGrp.nextState.chapters).toHaveLength(0);
+    expect(delGrp.nextState.lessons).toHaveLength(0);
+    expect(delGrp.nextState.deletedLessonIds).toEqual(expect.arrayContaining(["les_en_1", "les_1"]));
+  });
 });

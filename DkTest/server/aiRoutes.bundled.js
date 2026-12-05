@@ -2746,10 +2746,20 @@ B\u1EA0N L\xC0 M\u1ED8T AUTONOMOUS WORKFLOW AGENT (nh\u01B0 Agent c\u1EE7a Make.
       "updates": { "title"?: "...", "videoUrl"?: "...", "chapterTitle"?: "...", "topicTitle"?: "...", "durationMinutes"?: 45, "durationSeconds"?: 2700, "accessType"?: "free" | "paid" | "inherit_first_n", "priceVnd"?: 20000, "includedInCourseUnlock"?: true, "description"?: "...", "linkedExamId"?: "...", "order"?: 0, "addMaterials"?: [{ "label": "...", "type": "link", "url": "https://..." }] }
     }
 
-35. "DELETE_COURSE_LESSON" (c\u0169ng h\u1ED7 tr\u1EE3 "DELETE_COURSE_VIDEO"): X\xF3a m\u1ED9t video b\xE0i gi\u1EA3ng kh\u1ECFi kh\xF3a h\u1ECDc.
+35. "DELETE_COURSE_LESSON" (c\u0169ng h\u1ED7 tr\u1EE3 "DELETE_COURSE_VIDEO"): X\xF3a m\u1ED9t video b\xE0i gi\u1EA3ng kh\u1ECFi kh\xF3a h\u1ECDc (n\u1EBFu truy\u1EC1n filter/unassignedOnly/chapterTitle/groupTitle s\u1EBD t\u1EF1 \u0111\u1ED9ng chuy\u1EC3n sang x\xF3a h\xE0ng lo\u1EA1t).
     Thu\u1ED9c t\xEDnh: "params": { "courseId"?: "...", "courseTitle"?: "...", "lessonId"?: "...", "lessonNumber"?: 3, "lessonTitle"?: "..." }
 
-36. "MANAGE_COURSE_CHAPTER": Th\xEAm, \u0111\u1ED5i t\xEAn, c\u1EADp nh\u1EADt Nh\xF3m t\u1EA7ng 1, s\u1EAFp x\u1EBFp ho\u1EB7c x\xF3a Ch\u01B0\u01A1ng trong kh\xF3a h\u1ECDc.
+35b. "DELETE_UNASSIGNED_LESSONS": X\xD3A TO\xC0N B\u1ED8 c\xE1c b\xE0i gi\u1EA3ng ch\u01B0a ph\xE2n ch\u01B0\u01A1ng / ch\u01B0a g\u1EAFn ch\u01B0\u01A1ng ("B\xE0i gi\u1EA3ng ch\u01B0a g\u1EAFn Ch\u01B0\u01A1ng" / orphan lessons) trong kh\xF3a h\u1ECDc ch\u1EC9 b\u1EB1ng 1 l\u1EC7nh duy nh\u1EA5t.
+    Thu\u1ED9c t\xEDnh: "params": { "courseId"?: "...", "courseTitle"?: "..." }
+
+35c. "BULK_DELETE_COURSE_LESSONS" (c\u0169ng h\u1ED7 tr\u1EE3 "DELETE_COURSE_LESSONS"): X\xF3a h\xE0ng lo\u1EA1t nhi\u1EC1u b\xE0i gi\u1EA3ng kh\u1EDBp \u0111i\u1EC1u ki\u1EC7n l\u1ECDc (theo b\xE0i ch\u01B0a g\u1EAFn ch\u01B0\u01A1ng, theo Nh\xF3m t\u1EA7ng 1, Ch\u01B0\u01A1ng, Chuy\xEAn \u0111\u1EC1, t\u1EEB kh\xF3a ti\xEAu \u0111\u1EC1, danh s\xE1ch lessonIds ho\u1EB7c lessonNumbers).
+    Thu\u1ED9c t\xEDnh: "params": {
+      "courseId"?: "...",
+      "courseTitle"?: "...",
+      "filter": { "unassignedOnly"?: true, "groupTitle"?: "...", "chapterTitle"?: "...", "topicTitle"?: "...", "query"?: "...", "lessonNumbers"?: [1,2,3], "lessonIds"?: ["..."], "onlyVideo"?: true, "onlyDocumentOnly"?: true }
+    }
+
+36. "MANAGE_COURSE_CHAPTER": Th\xEAm, \u0111\u1ED5i t\xEAn, c\u1EADp nh\u1EADt Nh\xF3m t\u1EA7ng 1, s\u1EAFp x\u1EBFp ho\u1EB7c x\xF3a Ch\u01B0\u01A1ng trong kh\xF3a h\u1ECDc (truy\u1EC1n "deleteLessons": true khi x\xF3a \u0111\u1EC3 x\xF3a lu\xF4n to\xE0n b\u1ED9 b\xE0i gi\u1EA3ng b\xEAn trong ch\u01B0\u01A1ng thay v\xEC chuy\u1EC3n th\xE0nh b\xE0i ch\u01B0a g\u1EAFn ch\u01B0\u01A1ng).
     Thu\u1ED9c t\xEDnh: "params": {
       "courseId"?: "...",
       "courseTitle"?: "...",
@@ -2758,6 +2768,20 @@ B\u1EA0N L\xC0 M\u1ED8T AUTONOMOUS WORKFLOW AGENT (nh\u01B0 Agent c\u1EE7a Make.
       "title"?: "T\xEAn ch\u01B0\u01A1ng",
       "newTitle"?: "T\xEAn ch\u01B0\u01A1ng m\u1EDBi",
       "groupTitle"?: "Nh\xF3m t\u1EA7ng 1",
+      "deleteLessons"?: true,
+      "order"?: 0
+    }
+
+36b. "MANAGE_COURSE_GROUP": \u0110\u1ED5i t\xEAn, s\u1EAFp x\u1EBFp v\u1ECB tr\xED l\xEAn/xu\u1ED1ng ho\u1EB7c x\xF3a c\u1EA3 m\u1ED9t Nh\xF3m t\u1EA7ng 1 (x\xF3a lu\xF4n to\xE0n b\u1ED9 ch\u01B0\u01A1ng & b\xE0i gi\u1EA3ng b\xEAn trong tr\u1EEB khi truy\u1EC1n "keepLessons": true).
+    Thu\u1ED9c t\xEDnh: "params": {
+      "courseId"?: "...",
+      "courseTitle"?: "...",
+      "action": "rename" | "delete" | "reorder",
+      "groupTitle": "T\xEAn nh\xF3m hi\u1EC7n t\u1EA1i",
+      "newGroupTitle"?: "T\xEAn nh\xF3m m\u1EDBi",
+      "deleteLessons"?: true,
+      "keepLessons"?: false,
+      "direction"?: "up" | "down",
       "order"?: 0
     }
 
@@ -2888,9 +2912,31 @@ ${JSON.stringify(context.statsSummary, null, 2)}
 `;
     }
     if (context.selectedItem) {
+      let itemForPrompt = context.selectedItem;
+      if (itemForPrompt && typeof itemForPrompt === "object" && Array.isArray(itemForPrompt.lessons) && Array.isArray(itemForPrompt.chapters) && itemForPrompt.lessons.length > 60) {
+        const chapIds = new Set(itemForPrompt.chapters.map((c) => c.id));
+        const unassigned = itemForPrompt.lessons.filter(
+          (l) => !l.chapterId || !chapIds.has(l.chapterId)
+        );
+        const selectedLes = itemForPrompt.selectedLessonId ? itemForPrompt.lessons.find((l) => l.id === itemForPrompt.selectedLessonId) : null;
+        itemForPrompt = {
+          ...itemForPrompt,
+          totalLessonsCount: itemForPrompt.lessons.length,
+          unassignedLessonCount: unassigned.length,
+          selectedLesson: selectedLes || null,
+          sampleUnassignedLessons: unassigned.slice(0, 15).map((l) => ({
+            id: l.id,
+            lessonNumber: l.lessonNumber,
+            title: l.title,
+            topicTitle: l.topicTitle
+          })),
+          lessons: itemForPrompt.lessons.slice(0, 35),
+          _note: `Kh\xF3a c\xF3 t\u1ED5ng ${itemForPrompt.lessons.length} b\xE0i (trong \u0111\xF3 ${unassigned.length} b\xE0i ch\u01B0a g\u1EAFn ch\u01B0\u01A1ng). D\xF9ng DELETE_UNASSIGNED_LESSONS \u0111\u1EC3 x\xF3a to\xE0n b\u1ED9 b\xE0i ch\u01B0a g\u1EAFn ch\u01B0\u01A1ng, ho\u1EB7c BULK_DELETE_COURSE_LESSONS / MANAGE_COURSE_GROUP / MANAGE_COURSE_CHAPTER \u0111\u1EC3 thao t\xE1c h\xE0ng lo\u1EA1t.`
+        };
+      }
       instruction += `
 TH\u1EF0C TH\u1EC2 \u0110ANG \u0110\u01AF\u1EE2C CH\u1ECCN / XEM CHI TI\u1EBET:
-${JSON.stringify(context.selectedItem, null, 2)}
+${JSON.stringify(itemForPrompt, null, 2)}
 `;
     }
     if (context.existingFoldersSummary) {
