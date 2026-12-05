@@ -1,5 +1,16 @@
 # DkTEST changelog
 
+## 2.1.8 — 2026-12-05 (Android versionCode 42)
+
+- **Tích hợp trọn bộ Khóa học ĐGNL V-ACT 2K9 — EMPIRE TEAM (ĐHQG TP.HCM) gồm đúng 2 phần yêu cầu & Đồng bộ 4 khóa tích hợp lên Firebase (`server/data/dgnlVactEmpireCourseSeed.ts`, `server/services/courseSeedService.ts`, `server/services/courseService.ts`, `src/services/courseService.ts`, `src/pages/admin/CourseManager.tsx`, `package.json`)**:
+  - **Quét đầy đủ 17 khóa con thuộc đúng 2 phần từ `school.unizvn.com/giao-vien/dgnl-v-act-2k9-empire-team-luyen-thi-dgnl-tp-hcm-2027/`** (loại bỏ toàn bộ 22 khóa thuộc 5 mục còn lại gồm *THPT Quốc gia*, *Z. THPT*, *Z. Bổ trợ nhân bản*, *HSCA/SPT/BCA/QDA/HSG* và *Các khóa bổ trợ Casio/Thi thử/HK2 Lớp 11*):
+    - **Phần 1 — `KHÓA HỌC ĐGNL V-ACT 2K9 KHÓA 1` (12 môn · 683 bài)**: Tư vấn học viên (9), Tiếng Việt (63), Tiếng Anh (135), Toán (232), Toán Logic (32), Tư duy Khoa học (145), Phân tích Số liệu (28), Vật lý (9), Hoá học (9), Kinh tế Pháp luật (11), Địa lý (8), Chữa đề ĐGNL các năm (2).
+    - **Phần 2 — `BỔ TRỢ KIẾN THỨC CHUNG HSA-VACT EMPIRE` (5 môn · 203 bài)**: Toán học (107), Tiếng Việt (16), Tiếng Anh (7), Tư duy Khoa học (4), Bổ trợ Cô Quỳnh (69).
+  - **Tổng quy mô xác minh `886/886` bài (`0` bài sót index, `0` tiêu đề trống, `0` bài rỗng)**: **17 phần, 93 chương, 853 video bài giảng Google Drive giá `49đ/video` (tổng trọn bộ `41.797đ`) + 33 mục chỉ tài liệu PDF miễn phí `0đ`, tổng `7.974` lượt đính kèm từ `1.192` tệp PDF**.
+  - **Kiểm tra thời lượng từ HTML & máy chủ nguồn**: đã kiểm tra toàn bộ 17 trang tổng quan `/khoa/<slug>/` và ngăn bài `/hoc/` (`.kp-lesson-time` đều rỗng trên HTML gốc của `school.unizvn.com`), đồng thời quét cả `800` mã Drive qua `/drive/<id>.mp4?check=1` (`ready: false`) và kiểm tra Range MP4 (`Google Drive - Quota exceeded`); vì vậy thời lượng giữ `0` để trung thực dữ liệu (bộ đếm `Đã học MM:SS` v2.1.6 và Xem thử 3 phút v2.1.7 vẫn chạy chính xác 100%, đồng thời hỗ trợ tự điền khi cấu hình `GOOGLE_DRIVE_API_KEY`).
+  - **Tối ưu cấu trúc & mở khóa trọn bộ**: dùng bảng từ điển PDF dùng chung (`RAW_VACT_DOC_POOL`) và khử trùng lặp tài liệu theo chuyên đề trong `lessonOutline` để giữ tài liệu `courses/course_dgnl_vact_empire_2k9` gọn an toàn dưới trần 1 MiB của Firestore; nâng trần mở khóa gói `unlockCourseBundle` từ `800` lên `1.200` video; bổ sung lệnh `npm run push:dgnl-vact-course` và tự động đồng bộ 4 khóa tích hợp trên `/admin/courses`.
+- Audit: [2.1.8](docs/audits/2.1.8.md).
+
 ## 2.1.7 — 2026-12-04 (Android versionCode 41)
 
 - **Tích hợp trọn bộ Khóa học Vật lý 12 2K9 — Thầy Vũ Ngọc Anh (MAPSTUDY) kèm Thời lượng thực tế & Đồng bộ 3 khóa tích hợp lên Firebase (`server/data/vatLyVuNgocAnhCourseSeed.ts`, `server/services/courseSeedService.ts`, `src/services/courseService.ts`, `src/pages/admin/CourseManager.tsx`, `package.json`)**:

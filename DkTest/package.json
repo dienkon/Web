@@ -25,6 +25,7 @@
     "push:lich-su-course": "tsx scripts/push-lich-su-huong-sen-course.ts course_lich_su_huong_sen_2k9",
     "push:toan-duc-course": "tsx scripts/push-lich-su-huong-sen-course.ts course_toan_do_van_duc_2k9",
     "push:vat-ly-vna-course": "tsx scripts/push-lich-su-huong-sen-course.ts course_vat_ly_vu_ngoc_anh_2k9",
+    "push:dgnl-vact-course": "tsx scripts/push-lich-su-huong-sen-course.ts course_dgnl_vact_empire_2k9",
     "push:builtin-courses": "tsx scripts/push-lich-su-huong-sen-course.ts"
   },
   "dependencies": {

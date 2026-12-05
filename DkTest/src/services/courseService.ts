@@ -49,10 +49,12 @@ const COURSES_COLLECTION = "courses";
 export const BUILTIN_LICH_SU_COURSE_ID = "course_lich_su_huong_sen_2k9";
 export const BUILTIN_TOAN_DUC_COURSE_ID = "course_toan_do_van_duc_2k9";
 export const BUILTIN_VAT_LY_VNA_COURSE_ID = "course_vat_ly_vu_ngoc_anh_2k9";
+export const BUILTIN_DGNL_VACT_EMPIRE_COURSE_ID = "course_dgnl_vact_empire_2k9";
 export const BUILTIN_COURSE_IDS = [
   BUILTIN_LICH_SU_COURSE_ID,
   BUILTIN_TOAN_DUC_COURSE_ID,
   BUILTIN_VAT_LY_VNA_COURSE_ID,
+  BUILTIN_DGNL_VACT_EMPIRE_COURSE_ID,
 ] as const;
 
 export function isBuiltinCourseId(courseId?: string | null): boolean {
@@ -887,7 +889,8 @@ export function buildCourseOutlineAndStats(
     totalDurationSeconds += sec;
     totalDurationMinutes += Math.max(0, Math.floor(Number(l.durationMinutes) || 0));
 
-    const allMaterials: CourseOutlineMaterialItem[] = (l.materials || []).map((m) => ({
+    const rawMaterials = l.materials || [];
+    const allMaterials: CourseOutlineMaterialItem[] = rawMaterials.map((m) => ({
       id: m.id,
       label: m.label || m.fileName || "Tài liệu",
       type: m.type || "file",
@@ -901,8 +904,11 @@ export function buildCourseOutlineAndStats(
         seenSet = new Set<string>();
         seenTopicMatIds.set(topicDedupKey, seenSet);
       }
-      outlineMaterialItems = allMaterials.filter((m) => {
-        if (seenSet!.has(m.id)) return false;
+      outlineMaterialItems = allMaterials.filter((m, mIdx) => {
+        const rawUrl = String(rawMaterials[mIdx]?.url || "").trim();
+        const dedupeToken = rawUrl || `${m.label.trim().toLowerCase()}::${m.type}`;
+        if (seenSet!.has(dedupeToken) || seenSet!.has(m.id)) return false;
+        seenSet!.add(dedupeToken);
         seenSet!.add(m.id);
         return true;
       });

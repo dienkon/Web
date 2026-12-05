@@ -7,6 +7,7 @@ import {
 } from "../server/data/vatLyVuNgocAnhCourseSeed";
 import { getToanDoVanDucCourseSeed, TOAN_DO_VAN_DUC_COURSE_ID } from "../server/data/toanDoVanDucCourseSeed";
 import { LICH_SU_HUONG_SEN_COURSE_ID } from "../server/data/lichSuHuongSenCourseSeed";
+import { DGNL_VACT_EMPIRE_COURSE_ID } from "../server/data/dgnlVactEmpireCourseSeed";
 import {
   BUILTIN_COURSE_SEED_IDS,
   getBuiltinCourseSeedById,
@@ -37,16 +38,18 @@ function estimateFirestoreDocBytes(val: any): number {
 }
 
 describe("Vật lý 12 Thầy Vũ Ngọc Anh (MAPSTUDY) built-in seed & Thầy Đức duration backfill (v2.1.7)", () => {
-  it("registers all 3 built-in courses consistently on server and client", () => {
+  it("registers all 4 built-in courses consistently on server and client", () => {
     expect(BUILTIN_COURSE_SEED_IDS).toEqual([
       LICH_SU_HUONG_SEN_COURSE_ID,
       TOAN_DO_VAN_DUC_COURSE_ID,
       VAT_LY_VU_NGOC_ANH_COURSE_ID,
+      DGNL_VACT_EMPIRE_COURSE_ID,
     ]);
     expect(BUILTIN_COURSE_IDS).toEqual([
       LICH_SU_HUONG_SEN_COURSE_ID,
       TOAN_DO_VAN_DUC_COURSE_ID,
       VAT_LY_VU_NGOC_ANH_COURSE_ID,
+      DGNL_VACT_EMPIRE_COURSE_ID,
     ]);
 
     const seed = getBuiltinCourseSeedById(VAT_LY_VU_NGOC_ANH_COURSE_ID);

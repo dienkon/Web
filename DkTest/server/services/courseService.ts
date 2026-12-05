@@ -1224,7 +1224,7 @@ export async function unlockCourseBundle(
     ...options,
     bundleType,
   });
-  const uniqueCandidateIds = Array.from(new Set(candidateIds)).slice(0, 800);
+  const uniqueCandidateIds = Array.from(new Set(candidateIds)).slice(0, 1200);
   if (uniqueCandidateIds.length === 0) {
     throw new Error("Không tìm thấy video bài giảng hợp lệ trong lựa chọn này.");
   }

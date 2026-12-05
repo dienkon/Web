@@ -16,12 +16,17 @@ import {
   getVatLyVuNgocAnhCourseSeed,
   VAT_LY_VU_NGOC_ANH_COURSE_ID,
 } from "../data/vatLyVuNgocAnhCourseSeed.js";
+import {
+  DGNL_VACT_EMPIRE_COURSE_ID,
+  getDgnlVactEmpireCourseSeed,
+} from "../data/dgnlVactEmpireCourseSeed.js";
 import type { Course, CourseLesson } from "../../src/types/course.js";
 
 export const BUILTIN_COURSE_SEED_IDS = [
   LICH_SU_HUONG_SEN_COURSE_ID,
   TOAN_DO_VAN_DUC_COURSE_ID,
   VAT_LY_VU_NGOC_ANH_COURSE_ID,
+  DGNL_VACT_EMPIRE_COURSE_ID,
 ] as const;
 export const BUILTIN_SEED_SETTINGS_COLLECTION = "system_settings";
 export const BUILTIN_SEED_SETTINGS_DOC_ID = "builtin_course_seeds";
@@ -64,6 +69,9 @@ export function getBuiltinCourseSeedById(courseId: string): BuiltinCourseSeedPay
   }
   if (cleanId === VAT_LY_VU_NGOC_ANH_COURSE_ID) {
     return getVatLyVuNgocAnhCourseSeed();
+  }
+  if (cleanId === DGNL_VACT_EMPIRE_COURSE_ID) {
+    return getDgnlVactEmpireCourseSeed();
   }
   return null;
 }

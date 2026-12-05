@@ -809,7 +809,7 @@ var PRODUCTION_HTML_TEMPLATE = `<!doctype html>
         100% { left: 100%; }
       }
     </style>
-    <script type="module" crossorigin src="/assets/index-DTRG1ERs.js"></script>
+    <script type="module" crossorigin src="/assets/index-PbKpoLoT.js"></script>
     <link rel="modulepreload" crossorigin href="/assets/vendor-react-DwTgIoel.js">
     <link rel="modulepreload" crossorigin href="/assets/vendor-firebase-C4q9dwo5.js">
     <link rel="modulepreload" crossorigin href="/assets/vendor-charts-gcUDkv3-.js">

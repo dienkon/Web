@@ -71,7 +71,7 @@ export default function CourseManager() {
 
       const needsSessionBuiltinSync =
         typeof sessionStorage === "undefined" ||
-        sessionStorage.getItem("dktest_builtin_sync_ver_2_1_7") !== "1";
+        sessionStorage.getItem("dktest_builtin_sync_ver_2_1_8") !== "1";
 
       if (
         !autoBuiltinSyncAttemptedRef.current &&
@@ -86,7 +86,7 @@ export default function CourseManager() {
             existingCourseIds: list.map((c) => c.id),
           });
           try {
-            sessionStorage.setItem("dktest_builtin_sync_ver_2_1_7", "1");
+            sessionStorage.setItem("dktest_builtin_sync_ver_2_1_8", "1");
           } catch {}
           if (syncRes.synced) {
             list = await getAdminCoursesList(true);
@@ -121,10 +121,10 @@ export default function CourseManager() {
         const updated = await getAdminCoursesList(true);
         setCourses(updated);
         showSuccessToast(
-          `Đã đồng bộ ${syncRes.syncedCourseIds?.length || BUILTIN_COURSE_IDS.length} khóa học tích hợp (${syncRes.lessonCount || 1332} bài, 49đ/video) lên Firebase!`
+          `Đã đồng bộ ${syncRes.syncedCourseIds?.length || BUILTIN_COURSE_IDS.length} khóa học tích hợp (${syncRes.lessonCount || 2218} bài, 49đ/video) lên Firebase!`
         );
       } else if (syncRes.alreadyExists) {
-        showSuccessToast("Toàn bộ khóa học tích hợp (Sử Cô Hương Sen & Toán Thầy Đức) đã có trên Firebase.");
+        showSuccessToast("Toàn bộ 4 khóa học tích hợp (Sử Cô Sen, Toán Thầy Đức, Lý Thầy VNA & ĐGNL V-ACT Empire) đã có trên Firebase.");
       }
     } catch (err: any) {
       showErrorToast(err?.message || "Không thể đồng bộ khóa học tích hợp lên Firebase.");
