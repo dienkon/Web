@@ -1,5 +1,13 @@
 # DkTEST changelog
 
+## 2.1.12 — 2026-12-05 (Android versionCode 46)
+
+- **Sửa triệt để lỗi `Failed to load module script: Expected a JavaScript-or-Wasm module script but the server responded with a MIME type of "text/html"` sau khi triển khai bản mới (`vercel.json`, `api/social-meta.ts`, `api/exam-meta.ts`, `server.ts`, `index.html`, `src/main.tsx`, `src/utils/lazyWithRetry.ts`)**:
+  - **Chặn tuyệt đối rewrite SPA trả `index.html` cho tệp tài nguyên tĩnh bị thiếu**: cập nhật luật rewrite cuối trong `vercel.json` và `app.get("*")` trong `server.ts` để loại trừ `/assets/`, `/images/` và toàn bộ tệp `.js`, `.mjs`, `.css`, `.map`, `.wasm`, ảnh/font — trả `404` chuẩn thay vì `200 text/html` bị CDN cache 1 năm.
+  - **Triệt tiêu cache HTML cũ trên Vercel CDN cho trình duyệt người dùng**: đặt `Cache-Control: no-cache, no-store, must-revalidate` cho `/`, `/index.html`, `/sw-notifications.js` và các trang HTML động trả từ `api/social-meta.ts` / `api/exam-meta.ts` khi người truy cập là trình duyệt thường (chỉ giữ `s-maxage=60` cho bot chia sẻ mạng xã hội).
+  - **Tự động phục hồi tức thì nếu tab cũ gọi chunk cũ**: bổ sung nhận diện chính xác chuỗi lỗi MIME `text/html` / `Failed to load module script` / `Unable to preload CSS` trong `isChunkLoadError`, gắn sự kiện `vite:preloadError` trong `src/main.tsx` và gắn listener pha capture (`true`) bắt lỗi `<script type="module" src="/assets/...">` ngay trong `index.html` (có khóa chống lặp 30 giây).
+- Audit: [2.1.12](docs/audits/2.1.12.md).
+
 ## 2.1.11 — 2026-12-05 (Android versionCode 45)
 
 - **Sửa triệt để lỗi nhân bản & sinh tài liệu ảo (`Chỉ Tài liệu (15.898)` → `602` tệp PDF chuẩn duy nhất) và khử trùng lặp theo cả Link Google Drive/URL lẫn Tên tài liệu chuẩn hóa (`server/data/dgnlVactEmpireCourseSeed.ts`, `src/services/courseService.ts`, `server/services/courseService.ts`, `src/pages/admin/CourseEditor.tsx`, `src/services/courseAgentActions.ts`, `src/services/ai/aiAdminAssistant.ts`, `src/components/admin/AdminAIAssistant.tsx`, `src/pages/admin/CourseManager.tsx`)**:

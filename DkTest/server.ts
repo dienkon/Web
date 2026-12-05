@@ -434,6 +434,16 @@ async function startServer() {
     app.use(express.static(distPath));
 
     app.get("*", (req, res) => {
+      // Never return index.html for missing static assets/chunks (avoids strict MIME text/html module errors)
+      if (
+        req.path.startsWith("/assets/") ||
+        /\.(?:js|mjs|css|map|wasm|png|jpg|jpeg|gif|webp|svg|ico|woff|woff2|ttf|json|xml|txt|pdf|webmanifest)$/i.test(
+          req.path
+        )
+      ) {
+        res.setHeader("Cache-Control", "no-store");
+        return res.status(404).type("text/plain").send("Asset not found");
+      }
       const userAgent = req.headers["user-agent"] || "";
       // If a social crawler requests ANY page or if query has voucher/code, render dynamic OG tags
       const hasVoucherQuery = Boolean(
@@ -442,6 +452,7 @@ async function startServer() {
       if (isSocialCrawler(userAgent) || hasVoucherQuery) {
         return handleSocialMetaRoute(req, res);
       }
+      res.setHeader("Cache-Control", "no-cache, no-store, must-revalidate");
       res.sendFile(path.join(distPath, "index.html"));
     });
   }

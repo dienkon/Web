@@ -57,6 +57,16 @@ if (isNativeAndroid()) {
   };
 }
 
+// Vite 6 dedicated preload failure hook (fires immediately when a stale hashed JS/CSS chunk 404s after a deploy)
+window.addEventListener("vite:preloadError", (event: any) => {
+  if (typeof event?.preventDefault === "function") {
+    event.preventDefault();
+  }
+  const err = event?.payload || new Error("vite:preloadError");
+  reportError(err, { source: "chunk_load", action: "vite_preload_error" });
+  triggerChunkRecovery(err);
+});
+
 // Global JavaScript error listener
 window.addEventListener("error", (event) => {
   const error = event.error || new Error(event.message || "Unknown window error");

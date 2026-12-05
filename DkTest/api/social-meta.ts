@@ -207,7 +207,9 @@ export default async function handler(req: any, res: any) {
     res.setHeader("Content-Type", "text/html; charset=utf-8");
     res.setHeader(
       "Cache-Control",
-      "public, s-maxage=60, stale-while-revalidate=300"
+      isCrawler
+        ? "public, s-maxage=60, stale-while-revalidate=300"
+        : "no-cache, no-store, must-revalidate"
     );
     return res.status(status).send(html);
   } catch (err: any) {

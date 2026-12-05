@@ -12,6 +12,13 @@ export function isChunkLoadError(error: any): boolean {
   const msg = String(error.message || error).toLowerCase();
   return (
     msg.includes("failed to fetch dynamically imported module") ||
+    msg.includes("failed to load module script") ||
+    msg.includes("expected a javascript") ||
+    msg.includes("strict mime type") ||
+    msg.includes("mime type of \"text/html\"") ||
+    msg.includes("mime type of 'text/html'") ||
+    msg.includes("unable to preload css") ||
+    msg.includes("vite:preloaderror") ||
     msg.includes("loading chunk") ||
     msg.includes("chunkloaderror") ||
     msg.includes("importing a module script failed") ||
