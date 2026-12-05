@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   DGNL_VACT_EMPIRE_COURSE_ID,
+  DGNL_VACT_EMPIRE_SEED_VERSION,
   DGNL_VACT_EMPIRE_VIDEO_PRICE_VND,
   getDgnlVactEmpireCourseSeed,
   getSanitizedDgnlVactEmpireCourse,
@@ -37,8 +38,9 @@ function estimateFirestoreDocBytes(val: any): number {
   return 8;
 }
 
-describe("ĐGNL V-ACT 2K9 EMPIRE TEAM built-in seed & security boundaries (v2.1.8)", () => {
+describe("ĐGNL V-ACT 2K9 EMPIRE TEAM built-in seed & security boundaries (v2.1.9)", () => {
   it("registers all 4 built-in courses consistently on server and client", () => {
+    expect(DGNL_VACT_EMPIRE_SEED_VERSION).toBe("2.1.9");
     expect(BUILTIN_COURSE_SEED_IDS).toEqual([
       LICH_SU_HUONG_SEN_COURSE_ID,
       TOAN_DO_VAN_DUC_COURSE_ID,
@@ -61,15 +63,15 @@ describe("ĐGNL V-ACT 2K9 EMPIRE TEAM built-in seed & security boundaries (v2.1.
     expect(firstLesson!.videoUrl).toContain("https://drive.google.com/file/d/");
   });
 
-  it("contains exact verified V-ACT Empire structure (17 groups, 93 chapters, 886 lessons: 853 videos @ 49đ + 33 doc-only @ 0đ) and strictly excludes non-requested sections", () => {
+  it("contains exact deduplicated V-ACT Empire v2.1.9 hierarchy (7 groups, 22 chapters, 631 unique lessons: 603 videos @ 49đ + 28 doc-only @ 0đ)", () => {
     const seed = getDgnlVactEmpireCourseSeed();
-    expect(seed.stats.groupCount).toBe(17);
-    expect(seed.stats.chapterCount).toBe(93);
-    expect(seed.stats.lessonCount).toBe(886);
-    expect(seed.stats.videoLessonCount).toBe(853);
-    expect(seed.stats.docOnlyLessonCount).toBe(33);
-    expect(seed.stats.materialsCount).toBe(7974);
-    expect(seed.stats.totalFullCourseCostVnd).toBe(853 * DGNL_VACT_EMPIRE_VIDEO_PRICE_VND);
+    expect(seed.stats.groupCount).toBe(7);
+    expect(seed.stats.chapterCount).toBe(22);
+    expect(seed.stats.lessonCount).toBe(631);
+    expect(seed.stats.videoLessonCount).toBe(603);
+    expect(seed.stats.docOnlyLessonCount).toBe(28);
+    expect(seed.stats.materialsCount).toBe(7954);
+    expect(seed.stats.totalFullCourseCostVnd).toBe(603 * DGNL_VACT_EMPIRE_VIDEO_PRICE_VND);
 
     // Every single lesson must have a non-empty title and either videoUrl or PDF materials
     for (const lesson of seed.lessons) {
@@ -77,13 +79,17 @@ describe("ĐGNL V-ACT 2K9 EMPIRE TEAM built-in seed & security boundaries (v2.1.
       expect(Boolean(lesson.videoUrl) || (lesson.materials?.length || 0) > 0).toBe(true);
     }
 
-    // Strictly verify ONLY the 2 requested sections are included (12 under KHÓA 1 + 5 under BỔ TRỢ HSA-VACT)
+    // Exact 7 clean top-level groups matching the Empire syllabus layout
     const groupTitles = Array.from(new Set(seed.course.chapters.map((c) => c.groupTitle || "")));
-    expect(groupTitles).toHaveLength(17);
-    const k1Groups = groupTitles.filter((g) => g.startsWith("KHÓA 1 V-ACT 2K9 — "));
-    const btGroups = groupTitles.filter((g) => g.startsWith("BỔ TRỢ HSA-VACT — "));
-    expect(k1Groups).toHaveLength(12);
-    expect(btGroups).toHaveLength(5);
+    expect(groupTitles).toEqual([
+      "TƯ VẤN HỌC VIÊN",
+      "1. TIẾNG VIỆT",
+      "2. TIẾNG ANH",
+      "3. TOÁN HỌC",
+      "4. TƯ DUY KHOA HỌC",
+      "5. CHỮA ĐỀ ĐÁNH GIÁ NĂNG LỰC CÁC NĂM",
+      "6. BỔ TRỢ KIẾN THỨC CHUNG HSA-VACT EMPIRE",
+    ]);
 
     for (const gt of groupTitles) {
       const low = gt.toLowerCase();
@@ -94,16 +100,62 @@ describe("ĐGNL V-ACT 2K9 EMPIRE TEAM built-in seed & security boundaries (v2.1.
       expect(low).not.toContain("hk2 lớp 11");
     }
 
+    // Verify exact Tiếng Việt topic order
+    const tvChapter = seed.course.chapters.find((c) => c.groupTitle === "1. TIẾNG VIỆT");
+    expect(tvChapter?.title).toBe("1. CHUYÊN ĐỀ NỀN TẢNG");
+    const tvTopics = Array.from(
+      new Set(seed.lessons.filter((l) => l.chapterId === tvChapter?.id).map((l) => l.topicTitle || ""))
+    );
+    expect(tvTopics).toEqual([
+      "PHÂN TÍCH CẤU TRÚC ĐỀ THI",
+      "CHUYÊN ĐỀ 1 TỪ VÀ CÂU",
+      "CHUYÊN ĐỀ 2 TIẾNG VIỆT MỞ RỘNG",
+      "CHUYÊN ĐỀ 3 VĂN HỌC DÂN GIAN VÀ SÂN KHẤU DÂN GIAN",
+      "CHUYÊN ĐỀ 4 VĂN HỌC TRUNG ĐẠI VIỆT NAM",
+      "CHUYÊN ĐỀ 5 VĂN HỌC VIỆT NAM HIỆN ĐẠI",
+      "ĐỀ LUYỆN TỔNG HỢP",
+    ]);
+
+    // Verify Toán Nền tảng has 20 topics strictly ordered CHỦ ĐỀ 1 .. CHỦ ĐỀ 20
+    const toanCh1 = seed.course.chapters.find((c) => c.groupTitle === "3. TOÁN HỌC");
+    const toanTopics = Array.from(
+      new Set(seed.lessons.filter((l) => l.chapterId === toanCh1?.id).map((l) => l.topicTitle || ""))
+    );
+    expect(toanTopics).toHaveLength(20);
+    expect(toanTopics[0]).toMatch(/^CHỦ ĐỀ 1\b/i);
+    expect(toanTopics[19]).toMatch(/^CHỦ ĐỀ 20\b/i);
+
+    // Verify Tư duy Khoa học has exact 8 subject chapters and Hóa học has all 8 video lessons rescued
+    const tdkhChapters = seed.course.chapters
+      .filter((c) => c.groupTitle === "4. TƯ DUY KHOA HỌC")
+      .map((c) => c.title);
+    expect(tdkhChapters).toEqual([
+      "1. TOÁN LOGIC",
+      "2. TOÁN PTSL",
+      "3. VẬT LÝ",
+      "4. HÓA HỌC",
+      "5. SINH HỌC",
+      "6. LỊCH SỬ",
+      "7. ĐỊA LÝ",
+      "8. KINH TẾ PHÁP LUẬT",
+    ]);
+    const hoaChapter = seed.course.chapters.find(
+      (c) => c.groupTitle === "4. TƯ DUY KHOA HỌC" && c.title === "4. HÓA HỌC"
+    );
+    const hoaLessons = seed.lessons.filter((l) => l.chapterId === hoaChapter?.id);
+    expect(hoaLessons).toHaveLength(8);
+    expect(hoaLessons.every((l) => Boolean(l.videoUrl))).toBe(true);
+
     expect(seed.course.accessMode).toBe("per_video");
     expect(seed.course.defaultLessonPriceVnd).toBe(49);
     expect(seed.course.paidVideoPreviewEnabled).toBe(false);
     expect(seed.course.paidVideoPreviewSeconds).toBe(180);
 
     const cost = computeCourseTotalCostSummary(seed.course, seed.lessons);
-    expect(cost.totalFullCourseCostVnd).toBe(853 * 49);
+    expect(cost.totalFullCourseCostVnd).toBe(603 * 49);
 
     const docOnly = seed.lessons.filter((l) => !l.videoUrl);
-    expect(docOnly).toHaveLength(33);
+    expect(docOnly).toHaveLength(28);
     for (const d of docOnly) {
       expect(d.priceVnd).toBe(0);
       expect(d.accessType).toBe("free");
@@ -132,18 +184,18 @@ describe("ĐGNL V-ACT 2K9 EMPIRE TEAM built-in seed & security boundaries (v2.1.
   it("stays comfortably under Firestore's 1 MiB document size ceiling both in seed and after CourseEditor saveCourseWithLessons compaction", () => {
     const seed = getDgnlVactEmpireCourseSeed();
     const seedDocBytes = estimateFirestoreDocBytes(seed.course);
-    expect(seedDocBytes).toBeLessThan(850_000);
+    expect(seedDocBytes).toBeLessThan(600_000);
 
     const rebuilt = buildCourseOutlineAndStats(seed.course, seed.lessons);
     const rebuiltDocBytes = estimateFirestoreDocBytes({
       ...seed.course,
       lessonOutline: rebuilt.lessonOutline,
     });
-    expect(rebuiltDocBytes).toBeLessThan(850_000);
-    expect(rebuilt.lessonCount).toBe(886);
-    expect(rebuilt.totalFullCourseCostVnd).toBe(853 * 49);
+    expect(rebuiltDocBytes).toBeLessThan(600_000);
+    expect(rebuilt.lessonCount).toBe(631);
+    expect(rebuilt.totalFullCourseCostVnd).toBe(603 * 49);
 
     const groups = buildCourseHierarchy(seed.course, null, []);
-    expect(groups).toHaveLength(17);
+    expect(groups).toHaveLength(7);
   });
 });

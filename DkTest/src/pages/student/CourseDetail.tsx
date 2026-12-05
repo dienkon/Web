@@ -2744,41 +2744,47 @@ export default function CourseDetail() {
             const isGroupExpanded =
               Boolean(normalizedSyllabusSearch) || Boolean(expandedGroups[group.id]);
             return (
-              <div key={group.id} className="space-y-2.5">
+              <div key={group.id} className="space-y-2">
+                {/* Level 1: Bold Full-Width Section/Subject Header Bar */}
                 <button
                   type="button"
                   onClick={() =>
                     setExpandedGroups((prev) => ({ ...prev, [group.id]: !isGroupExpanded }))
                   }
-                  className="w-full px-3.5 sm:px-4 py-2.5 sm:py-3 rounded-xl sm:rounded-2xl bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white font-black text-xs sm:text-sm uppercase tracking-wide flex items-center justify-between gap-2 shadow-xs transition-all cursor-pointer text-left"
+                  className="w-full px-4 py-3 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 active:scale-[0.995] text-white font-black text-xs sm:text-sm uppercase tracking-wide flex items-center justify-between gap-3 shadow-xs transition-all cursor-pointer text-left"
                 >
-                  <span className="line-clamp-2">{group.title}</span>
+                  <span className="line-clamp-2 leading-snug">{group.title}</span>
                   <div className="flex items-center gap-2 shrink-0">
-                    <span className="text-[11px] font-bold bg-white/20 px-2 py-0.5 rounded-full">
+                    <span className="hidden sm:inline-flex text-[11px] font-bold bg-white/15 px-2.5 py-0.5 rounded-full">
+                      {group.chapters.length} mục
+                    </span>
+                    <span className="text-[11px] font-bold bg-white/20 px-2.5 py-0.5 rounded-full">
                       {group.totalLessons} bài
                     </span>
                     {isGroupExpanded ? (
-                      <ChevronUp className="w-4 h-4" />
+                      <ChevronUp className="w-4 h-4 shrink-0" />
                     ) : (
-                      <ChevronDown className="w-4 h-4" />
+                      <ChevronDown className="w-4 h-4 shrink-0" />
                     )}
                   </div>
                 </button>
 
                 {isGroupExpanded && (
-                  <div className="space-y-2.5 pl-0 sm:pl-3">
+                  <div className="space-y-2 pl-2 sm:pl-4">
                     {group.chapters.map((chapter) => {
                       const isChapExpanded =
                         Boolean(normalizedSyllabusSearch) || Boolean(expandedChapters[chapter.id]);
                       const chapterLocked = canUseBundlePurchase
                         ? getChapterLockedStats(chapter)
                         : { locked: [], totalVnd: 0 };
+                      const isSingleTopicChapter = chapter.topics.length === 1;
                       return (
                         <div
                           key={chapter.id}
-                          className="rounded-xl sm:rounded-2xl border border-blue-200 dark:border-blue-800/60 bg-blue-50/40 dark:bg-slate-900 overflow-hidden shadow-2xs"
+                          className="rounded-xl border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-slate-900 overflow-hidden shadow-2xs"
                         >
-                          <div className="px-3.5 sm:px-5 py-2.5 sm:py-3 bg-blue-50 dark:bg-blue-950/50 hover:bg-blue-100/80 dark:hover:bg-blue-950/70 flex flex-wrap items-center justify-between gap-2 transition-colors">
+                          {/* Level 2: Clean Soft-Tinted Chapter Bar */}
+                          <div className="px-3.5 sm:px-4 py-2.5 bg-blue-50/85 dark:bg-blue-950/40 hover:bg-blue-100/75 dark:hover:bg-blue-950/60 flex items-center justify-between gap-2 transition-colors">
                             <button
                               type="button"
                               onClick={() =>
@@ -2787,17 +2793,20 @@ export default function CourseDetail() {
                                   [chapter.id]: !isChapExpanded,
                                 }))
                               }
-                              className="flex-1 min-w-0 flex items-center justify-between gap-2 text-left cursor-pointer"
+                              className="flex-1 min-w-0 flex items-center justify-between gap-2 text-left cursor-pointer py-0.5"
                             >
-                              <span className="font-black text-xs sm:text-sm uppercase text-blue-950 dark:text-blue-100">
+                              <span className="font-extrabold text-xs sm:text-[13px] uppercase text-slate-900 dark:text-blue-100 leading-snug">
                                 {chapter.title}
                               </span>
-                              <div className="flex items-center gap-2 shrink-0 text-xs font-bold text-blue-700 dark:text-blue-300">
-                                <span>({chapter.lessonCount} bài)</span>
+                              <div className="flex items-center gap-1.5 shrink-0 text-[11px] font-bold text-blue-700 dark:text-blue-300">
+                                <span className="whitespace-nowrap">
+                                  ({chapter.topics.length > 1 ? `${chapter.topics.length} chủ đề • ` : ""}
+                                  {chapter.lessonCount} bài)
+                                </span>
                                 {isChapExpanded ? (
-                                  <ChevronUp className="w-4 h-4" />
+                                  <ChevronUp className="w-4 h-4 shrink-0" />
                                 ) : (
-                                  <ChevronDown className="w-4 h-4" />
+                                  <ChevronDown className="w-4 h-4 shrink-0" />
                                 )}
                               </div>
                             </button>
@@ -2812,22 +2821,23 @@ export default function CourseDetail() {
                                     chapterLocked.totalVnd
                                   );
                                 }}
-                                className="px-2.5 sm:px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] font-black flex items-center gap-1.5 shadow-2xs shrink-0 cursor-pointer transition-colors"
+                                title={`Mua trọn chương (${chapterLocked.locked.length} video • ${chapterLocked.totalVnd.toLocaleString("vi-VN")}đ)`}
+                                className="px-2.5 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-[10px] sm:text-[11px] font-black flex items-center gap-1 shadow-2xs shrink-0 cursor-pointer transition-colors whitespace-nowrap"
                               >
-                                <ShoppingBag className="w-3.5 h-3.5" />
-                                <span>
-                                  Mua chương ({chapterLocked.locked.length} bài •{" "}
-                                  {chapterLocked.totalVnd.toLocaleString("vi-VN")}đ)
-                                </span>
+                                <ShoppingBag className="w-3 h-3 shrink-0" />
+                                <span className="hidden sm:inline">Mua chương •</span>
+                                <span>{chapterLocked.totalVnd.toLocaleString("vi-VN")}đ</span>
                               </button>
                             )}
                           </div>
 
+                          {/* Level 3: Clean Flat Divided Topic Rows (zero clunky nested boxes) */}
                           {isChapExpanded && (
-                            <div className="p-2 sm:p-3.5 space-y-2 bg-white/85 dark:bg-slate-900/90">
+                            <div className="divide-y divide-slate-100 dark:divide-slate-800/80 bg-white dark:bg-slate-900">
                               {chapter.topics.map((topic) => {
                                 const isTopicExpanded =
                                   Boolean(normalizedSyllabusSearch) ||
+                                  isSingleTopicChapter ||
                                   Boolean(expandedTopics[topic.id]);
                                 const activeTopicTab = topicTabs[topic.id] || "videos";
                                 const topicLocked = canUseBundlePurchase
@@ -2835,11 +2845,8 @@ export default function CourseDetail() {
                                   : { locked: [], totalVnd: 0 };
 
                                 return (
-                                  <div
-                                    key={topic.id}
-                                    className="rounded-xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900 overflow-hidden"
-                                  >
-                                    <div className="px-3 sm:px-4 py-2.5 sm:py-3 flex flex-wrap items-center justify-between gap-2 hover:bg-slate-50 dark:hover:bg-slate-800/40 transition-colors">
+                                  <div key={topic.id}>
+                                    {!isSingleTopicChapter && (
                                       <button
                                         type="button"
                                         onClick={() =>
@@ -2848,16 +2855,20 @@ export default function CourseDetail() {
                                             [topic.id]: !isTopicExpanded,
                                           }))
                                         }
-                                        className="flex-1 min-w-0 flex items-center justify-between gap-2 text-left cursor-pointer"
+                                        className={`w-full px-3.5 sm:px-4 py-2.5 flex items-center justify-between gap-2.5 text-left transition-colors cursor-pointer ${
+                                          isTopicExpanded
+                                            ? "bg-blue-50/45 dark:bg-blue-950/20"
+                                            : "hover:bg-slate-50 dark:hover:bg-slate-800/40"
+                                        }`}
                                       >
-                                        <div className="flex items-center gap-2 min-w-0 flex-1">
-                                          <BookOpen className="w-4 h-4 text-blue-600 shrink-0" />
-                                          <span className="font-bold text-xs sm:text-sm text-slate-900 dark:text-white line-clamp-2 sm:truncate">
+                                        <div className="flex items-center gap-2.5 min-w-0 flex-1">
+                                          <BookOpen className="w-3.5 h-3.5 text-blue-600 dark:text-blue-400 shrink-0" />
+                                          <span className="font-bold text-xs sm:text-[13px] text-slate-800 dark:text-slate-100 line-clamp-2 sm:truncate">
                                             {topic.title}
                                           </span>
                                         </div>
 
-                                        <div className="flex items-center gap-2.5 sm:gap-4 shrink-0">
+                                        <div className="flex items-center gap-2.5 sm:gap-3.5 shrink-0">
                                           <div className="flex items-center gap-2 text-[11px] font-bold text-blue-600 dark:text-blue-400">
                                             <span className="flex items-center gap-0.5" title="Số video">
                                               <span>{topic.videoCount}</span>
@@ -2890,82 +2901,85 @@ export default function CourseDetail() {
                                           </div>
 
                                           {isTopicExpanded ? (
-                                            <ChevronUp className="w-4 h-4 text-slate-400" />
+                                            <ChevronUp className="w-4 h-4 text-slate-400 shrink-0" />
                                           ) : (
-                                            <ChevronDown className="w-4 h-4 text-slate-400" />
+                                            <ChevronDown className="w-4 h-4 text-slate-400 shrink-0" />
                                           )}
                                         </div>
                                       </button>
-                                      {topicLocked.locked.length >= 2 && (
-                                        <button
-                                          type="button"
-                                          onClick={(e) => {
-                                            e.stopPropagation();
-                                            openTopicBundleModal(
-                                              chapter.id,
-                                              topic,
-                                              topicLocked.locked,
-                                              topicLocked.totalVnd
-                                            );
-                                          }}
-                                          className="px-2.5 py-1 rounded-lg bg-blue-50 hover:bg-blue-100 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-800 text-[10px] font-black flex items-center gap-1 shrink-0 cursor-pointer"
-                                        >
-                                          <ShoppingBag className="w-3 h-3" />
-                                          <span>
-                                            Mua chuyên đề ({topicLocked.locked.length} bài •{" "}
-                                            {topicLocked.totalVnd.toLocaleString("vi-VN")}đ)
-                                          </span>
-                                        </button>
-                                      )}
-                                    </div>
+                                    )}
 
                                     {isTopicExpanded && (
-                                      <div className="border-t border-slate-100 dark:border-slate-800 p-2.5 sm:p-3.5 bg-slate-50/60 dark:bg-slate-950/30 space-y-2.5">
-                                        <div className="flex flex-wrap items-center gap-2">
-                                          <button
-                                            type="button"
-                                            onClick={() =>
-                                              setTopicTabs((prev) => ({ ...prev, [topic.id]: "videos" }))
-                                            }
-                                            className={`px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer ${
-                                              activeTopicTab === "videos"
-                                                ? "bg-white dark:bg-slate-800 text-blue-700 dark:text-blue-300 shadow-xs border border-blue-200 dark:border-blue-800"
-                                                : "text-slate-500 hover:text-slate-800"
-                                            }`}
-                                          >
-                                            <Video className="w-3.5 h-3.5 text-blue-600" />
-                                            <span>Videos ({topic.videoCount})</span>
-                                          </button>
-
-                                          <button
-                                            type="button"
-                                            onClick={() =>
-                                              setTopicTabs((prev) => ({ ...prev, [topic.id]: "materials" }))
-                                            }
-                                            className={`px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer ${
-                                              activeTopicTab === "materials"
-                                                ? "bg-white dark:bg-slate-800 text-blue-700 dark:text-blue-300 shadow-xs border border-blue-200 dark:border-blue-800"
-                                                : "text-slate-500 hover:text-slate-800"
-                                            }`}
-                                          >
-                                            <FileText className="w-3.5 h-3.5 text-blue-600" />
-                                            <span>Tài liệu ({topic.materialsCount})</span>
-                                          </button>
-
-                                          {topic.examsCount > 0 && (
+                                      <div className="border-t border-slate-100 dark:border-slate-800 px-3 sm:px-4 py-2.5 sm:py-3 bg-slate-50/70 dark:bg-slate-950/35 space-y-2.5">
+                                        <div className="flex flex-wrap items-center justify-between gap-2">
+                                          <div className="flex flex-wrap items-center gap-2">
                                             <button
                                               type="button"
                                               onClick={() =>
-                                                setTopicTabs((prev) => ({ ...prev, [topic.id]: "exams" }))
+                                                setTopicTabs((prev) => ({ ...prev, [topic.id]: "videos" }))
                                               }
                                               className={`px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer ${
-                                                activeTopicTab === "exams"
+                                                activeTopicTab === "videos"
                                                   ? "bg-white dark:bg-slate-800 text-blue-700 dark:text-blue-300 shadow-xs border border-blue-200 dark:border-blue-800"
                                                   : "text-slate-500 hover:text-slate-800"
                                               }`}
                                             >
-                                              <ClipboardCheck className="w-3.5 h-3.5 text-blue-600" />
-                                              <span>Bài kiểm tra ({topic.examsCount})</span>
+                                              <Video className="w-3.5 h-3.5 text-blue-600" />
+                                              <span>Videos ({topic.videoCount})</span>
+                                            </button>
+
+                                            <button
+                                              type="button"
+                                              onClick={() =>
+                                                setTopicTabs((prev) => ({ ...prev, [topic.id]: "materials" }))
+                                              }
+                                              className={`px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer ${
+                                                activeTopicTab === "materials"
+                                                  ? "bg-white dark:bg-slate-800 text-blue-700 dark:text-blue-300 shadow-xs border border-blue-200 dark:border-blue-800"
+                                                  : "text-slate-500 hover:text-slate-800"
+                                              }`}
+                                            >
+                                              <FileText className="w-3.5 h-3.5 text-blue-600" />
+                                              <span>Tài liệu ({topic.materialsCount})</span>
+                                            </button>
+
+                                            {topic.examsCount > 0 && (
+                                              <button
+                                                type="button"
+                                                onClick={() =>
+                                                  setTopicTabs((prev) => ({ ...prev, [topic.id]: "exams" }))
+                                                }
+                                                className={`px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer ${
+                                                  activeTopicTab === "exams"
+                                                    ? "bg-white dark:bg-slate-800 text-blue-700 dark:text-blue-300 shadow-xs border border-blue-200 dark:border-blue-800"
+                                                    : "text-slate-500 hover:text-slate-800"
+                                                }`}
+                                              >
+                                                <ClipboardCheck className="w-3.5 h-3.5 text-blue-600" />
+                                                <span>Bài kiểm tra ({topic.examsCount})</span>
+                                              </button>
+                                            )}
+                                          </div>
+
+                                          {topicLocked.locked.length >= 2 && (
+                                            <button
+                                              type="button"
+                                              onClick={(e) => {
+                                                e.stopPropagation();
+                                                openTopicBundleModal(
+                                                  chapter.id,
+                                                  topic,
+                                                  topicLocked.locked,
+                                                  topicLocked.totalVnd
+                                                );
+                                              }}
+                                              className="px-2.5 py-1 rounded-lg bg-blue-50 hover:bg-blue-100 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-800 text-[10px] font-black flex items-center gap-1 shrink-0 cursor-pointer"
+                                            >
+                                              <ShoppingBag className="w-3 h-3" />
+                                              <span>
+                                                Mua chuyên đề ({topicLocked.locked.length} bài •{" "}
+                                                {topicLocked.totalVnd.toLocaleString("vi-VN")}đ)
+                                              </span>
                                             </button>
                                           )}
                                         </div>

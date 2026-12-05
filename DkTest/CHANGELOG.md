@@ -1,5 +1,22 @@
 # DkTEST changelog
 
+## 2.1.9 — 2026-12-05 (Android versionCode 43)
+
+- **Sắp xếp lại & Khử trùng lặp hoàn chỉnh Cây danh mục Khóa học ĐGNL V-ACT 2K9 — EMPIRE TEAM thành 7 Nhóm chuẩn lồng nhau (`server/data/dgnlVactEmpireCourseSeed.ts`, `server/services/courseSeedService.ts`, `src/pages/admin/CourseManager.tsx`)**:
+  - Tái cấu trúc hoàn toàn từ **17 phần rải rác bị trùng bản nhân bản (886 bài)** xuống còn đúng **7 nhóm lớn • 22 chương • 631 bài học duy nhất (`603` video Google Drive giá `49đ/video` = tổng trọn bộ giảm từ `41.797đ` xuống `29.547đ` + `28` mục chỉ tài liệu PDF miễn phí `0đ`, `7.954` lượt đính kèm từ `1.191` tệp PDF)** khớp chuẩn thứ tự lồng nhau theo bố cục khóa học gốc:
+    1. **`TƯ VẤN HỌC VIÊN`**: `1. GIỚI THIỆU & TALKSHOW EMPIRE` (2 bài), `2. TƯ VẤN HỌC VIÊN ĐỊNH KỲ` (7 bài).
+    2. **`1. TIẾNG VIỆT`**: `1. CHUYÊN ĐỀ NỀN TẢNG` (**7 chủ đề** chuẩn thứ tự: *Phân tích cấu trúc đề thi*, *Chuyên đề 1..5*, *Đề luyện tổng hợp* · 63 bài).
+    3. **`2. TIẾNG ANH`**: `1. CHUYÊN ĐỀ NGỮ PHÁP` (**16 chủ đề** · 59 bài, đã gộp bỏ bản nhân bản 59 bài), `2. CHUYÊN ĐỀ TỪ VỰNG` (**10 chủ đề** · 14 bài, đã gộp bản nhân bản *Life Stories*).
+    4. **`3. TOÁN HỌC`**: `1. CHUYÊN ĐỀ NỀN TẢNG (HỆ THỐNG KIẾN THỨC THPT)` (**20 chủ đề** sắp đúng thứ tự `CHỦ ĐỀ 1` → `CHỦ ĐỀ 20` · 112 bài, đã loại bỏ bản trùng 19 chủ đề tách rời), `2. 25 CHUYÊN ĐỀ TRỌNG TÂM TOÁN V-ACT` (7 chủ đề · 24 bài).
+    5. **`4. TƯ DUY KHOA HỌC`**: gộp gọn **8 chương môn** (`1. TOÁN LOGIC`, `2. TOÁN PTSL`, `3. VẬT LÝ`, `4. HÓA HỌC`, `5. SINH HỌC`, `6. LỊCH SỬ`, `7. ĐỊA LÝ`, `8. KINH TẾ PHÁP LUẬT` · 145 bài), đồng thời **khôi phục 2 video bài giảng (`buổi 2`, `buổi 3`) + 5 PDF cho `4. HÓA HỌC`** từ bản nhân bản nên toàn bộ 8/8 bài Hóa học đều có video đầy đủ.
+    6. **`5. CHỮA ĐỀ ĐÁNH GIÁ NĂNG LỰC CÁC NĂM`**: `1. CHỮA ĐỀ MINH HỌA ĐGNL 2025 & 2026` (2 bài).
+    7. **`6. BỔ TRỢ KIẾN THỨC CHUNG HSA-VACT EMPIRE`**: `1. TOÁN HỌC — BỔ TRỢ CHUYÊN ĐỀ NỀN TẢNG` (74 bài), `2. TOÁN HỌC — BỔ TRỢ THẦY DŨNG` (33 bài), `3. TIẾNG VIỆT (V-ACT & HSA)` (16 bài), `4. TIẾNG ANH (V-ACT & HSA)` (7 bài), `5. TƯ DUY KHOA HỌC (BỔ TRỢ)` (4 bài), `6. BỔ TRỢ CÔ QUỲNH` (69 bài).
+  - **Thu nhỏ dung lượng tài liệu Firestore từ ~562 KB xuống `379.913` bytes (~371 KB)** và bổ sung cơ chế **tự động nâng cấp cấu trúc an toàn** khi `seedVersion` tăng (`2.1.8` → `2.1.9`) chỉ khi tài liệu trên Firebase vẫn do hệ thống tạo (`updatedBy` là `"builtin_seed"` / `"admin_builtin_sync"`), tuyệt đối không ghi đè khóa đã được Admin chỉnh sửa thủ công.
+- **Nâng cấp Giao diện Danh sách Bài học 3 Cấp Gọn Gàng, Thoáng & Dễ Bấm (`src/pages/student/CourseDetail.tsx`)**:
+  - Thiết kế lại cấu trúc sổ xuống 3 tầng (`Nhóm lớn → Chương → Chuyên đề`): thanh Nhóm lớn nổi bật gọn gàng (`N mục · M bài`), thanh Chương nền dịu hiển thị `(N chủ đề • M bài)` kèm nút `Mua chương • XXđ` gọn một dòng không vỡ hàng, danh sách Chuyên đề dạng hàng phẳng ngăn cách mảnh thay cho các khung viền chồng chéo khó bấm.
+  - Đưa nút `Mua chuyên đề` vào gọn trong thanh tab `Videos / Tài liệu` sau khi mở chuyên đề, và **tự động mở thẳng bài học cho các chương chỉ có 1 chuyên đề duy nhất** để học sinh không phải bấm thêm một tầng tiêu đề trùng lặp.
+- Audit: [2.1.9](docs/audits/2.1.9.md).
+
 ## 2.1.8 — 2026-12-05 (Android versionCode 42)
 
 - **Tích hợp trọn bộ Khóa học ĐGNL V-ACT 2K9 — EMPIRE TEAM (ĐHQG TP.HCM) gồm đúng 2 phần yêu cầu & Đồng bộ 4 khóa tích hợp lên Firebase (`server/data/dgnlVactEmpireCourseSeed.ts`, `server/services/courseSeedService.ts`, `server/services/courseService.ts`, `src/services/courseService.ts`, `src/pages/admin/CourseManager.tsx`, `package.json`)**:
