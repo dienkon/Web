@@ -1,0 +1,1430 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>KAV Video Pro — Tải & Hướng Dẫn Cài Đặt (PC • Android • iOS)</title>
+  <meta name="description" content="Trang tải chính thức & hướng dẫn cài đặt chi tiết KAV Video Pro — Tự động xem Video Toán Lớp 6–12 trên Khan Academy chuẩn 100% thật cho Máy tính, Android và iPhone/iPad." />
+  <meta name="theme-color" content="#064e3b" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #070d19;
+      --bg-soft: #0c1628;
+      --surface: rgba(15, 23, 42, 0.86);
+      --surface-solid: #111c33;
+      --surface-2: rgba(30, 41, 59, 0.65);
+      --border: rgba(148, 163, 184, 0.16);
+      --border-strong: rgba(16, 185, 129, 0.42);
+      --text: #f1f5f9;
+      --text-muted: #94a3b8;
+      --text-dim: #64748b;
+      --emerald: #10b981;
+      --emerald-light: #34d399;
+      --emerald-glow: rgba(16, 185, 129, 0.22);
+      --cyan: #06b6d4;
+      --amber: #f59e0b;
+      --amber-soft: rgba(245, 158, 11, 0.14);
+      --rose: #fb7185;
+      --rose-soft: rgba(244, 63, 94, 0.14);
+      --radius-lg: 20px;
+      --radius-md: 14px;
+      --radius-sm: 10px;
+      --shadow-card: 0 18px 45px rgba(2, 6, 23, 0.55);
+      --max-w: 1080px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+    body {
+      font-family: 'Be Vietnam Pro', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background-color: var(--bg);
+      background-image:
+        radial-gradient(ellipse 80% 50% at 15% -10%, rgba(16, 185, 129, 0.2), transparent 60%),
+        radial-gradient(ellipse 65% 45% at 90% 10%, rgba(6, 182, 212, 0.15), transparent 55%),
+        radial-gradient(ellipse 50% 40% at 50% 100%, rgba(16, 185, 129, 0.08), transparent 65%);
+      color: var(--text);
+      line-height: 1.65;
+      min-height: 100vh;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    a { color: inherit; text-decoration: none; }
+    button { font-family: inherit; cursor: pointer; border: none; background: none; color: inherit; }
+    code {
+      font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+      background: rgba(15, 23, 42, 0.9);
+      border: 1px solid rgba(148, 163, 184, 0.22);
+      padding: 2px 7px;
+      border-radius: 6px;
+      font-size: 0.88em;
+      color: #6ee7b7;
+      word-break: break-all;
+    }
+
+    .container {
+      width: 100%;
+      max-width: var(--max-w);
+      margin: 0 auto;
+      padding: 0 20px;
+    }
+
+    /* Sticky Topbar */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background: rgba(7, 13, 25, 0.82);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border-bottom: 1px solid var(--border);
+    }
+    .topbar-inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      height: 64px;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 800;
+      font-size: 1.04rem;
+      letter-spacing: -0.01em;
+    }
+    .brand-icon {
+      width: 38px;
+      height: 38px;
+      border-radius: 11px;
+      background: linear-gradient(135deg, #10b981, #06b6d4);
+      display: grid;
+      place-items: center;
+      font-size: 1.2rem;
+      box-shadow: 0 6px 20px rgba(16, 185, 129, 0.35);
+      flex-shrink: 0;
+    }
+    .brand-ver {
+      font-size: 0.72rem;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: rgba(16, 185, 129, 0.16);
+      border: 1px solid rgba(52, 211, 153, 0.38);
+      color: #6ee7b7;
+    }
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .nav-links a {
+      font-size: 0.88rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      padding: 7px 12px;
+      border-radius: 10px;
+      transition: background 0.18s, color 0.18s;
+    }
+    .nav-links a:hover {
+      background: rgba(148, 163, 184, 0.1);
+      color: #fff;
+    }
+    .nav-drive-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 14px;
+      border-radius: 10px;
+      font-size: 0.85rem;
+      font-weight: 700;
+      background: linear-gradient(135deg, #059669, #0891b2);
+      color: #fff;
+      box-shadow: 0 6px 18px rgba(16, 185, 129, 0.25);
+      transition: transform 0.15s, filter 0.15s;
+      white-space: nowrap;
+    }
+    .nav-drive-btn:hover { transform: translateY(-1px); filter: brightness(1.08); }
+
+    /* Hero */
+    .hero {
+      padding: 46px 0 34px;
+      text-align: center;
+    }
+    .hero-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 14px;
+      border-radius: 999px;
+      background: rgba(16, 185, 129, 0.12);
+      border: 1px solid rgba(52, 211, 153, 0.34);
+      color: #a7f3d0;
+      font-size: 0.83rem;
+      font-weight: 700;
+      margin-bottom: 18px;
+    }
+    .pulse-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--emerald-light);
+      box-shadow: 0 0 0 4px rgba(52, 211, 153, 0.25);
+    }
+    .hero h1 {
+      font-size: clamp(1.85rem, 4.4vw, 3rem);
+      font-weight: 800;
+      line-height: 1.2;
+      letter-spacing: -0.025em;
+      max-width: 820px;
+      margin: 0 auto 14px;
+    }
+    .hero h1 span {
+      background: linear-gradient(95deg, #34d399, #22d3ee);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+    .hero-desc {
+      max-width: 680px;
+      margin: 0 auto 24px;
+      color: var(--text-muted);
+      font-size: clamp(0.95rem, 1.8vw, 1.06rem);
+    }
+    .detected-bar {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 14px;
+      border-radius: 10px;
+      background: rgba(30, 41, 59, 0.72);
+      border: 1px solid var(--border);
+      font-size: 0.84rem;
+      color: #cbd5e1;
+      margin-bottom: 20px;
+    }
+    .hero-cta {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 12px;
+      margin-bottom: 32px;
+    }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 9px;
+      padding: 13px 22px;
+      border-radius: 13px;
+      font-weight: 700;
+      font-size: 0.96rem;
+      transition: transform 0.16s, box-shadow 0.16s, filter 0.16s, border-color 0.16s;
+      text-align: center;
+    }
+    .btn-primary {
+      background: linear-gradient(135deg, #10b981, #0891b2);
+      color: #fff;
+      box-shadow: 0 10px 28px rgba(16, 185, 129, 0.32);
+    }
+    .btn-primary:hover { transform: translateY(-2px); filter: brightness(1.07); }
+    .btn-secondary {
+      background: rgba(30, 41, 59, 0.85);
+      border: 1px solid rgba(148, 163, 184, 0.28);
+      color: #e2e8f0;
+    }
+    .btn-secondary:hover {
+      transform: translateY(-2px);
+      border-color: rgba(52, 211, 153, 0.55);
+      background: rgba(30, 41, 59, 1);
+    }
+    .btn-sm {
+      padding: 8px 14px;
+      border-radius: 10px;
+      font-size: 0.84rem;
+      font-weight: 700;
+    }
+    .btn-copy {
+      background: rgba(16, 185, 129, 0.14);
+      border: 1px solid rgba(52, 211, 153, 0.36);
+      color: #6ee7b7;
+    }
+    .btn-copy:hover { background: rgba(16, 185, 129, 0.24); }
+
+    /* Stats Strip */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+      max-width: 860px;
+      margin: 0 auto;
+    }
+    .stat-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 15px 12px;
+      text-align: center;
+    }
+    .stat-val {
+      font-size: 1.22rem;
+      font-weight: 800;
+      color: #6ee7b7;
+      margin-bottom: 3px;
+    }
+    .stat-lbl {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+    }
+
+    /* Section Commons */
+    section { padding: 34px 0; }
+    .section-head {
+      text-align: center;
+      margin-bottom: 24px;
+    }
+    .section-kicker {
+      display: inline-block;
+      font-size: 0.78rem;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--emerald-light);
+      margin-bottom: 6px;
+    }
+    .section-title {
+      font-size: clamp(1.35rem, 3vw, 1.95rem);
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      margin-bottom: 6px;
+    }
+    .section-sub {
+      color: var(--text-muted);
+      font-size: 0.94rem;
+      max-width: 660px;
+      margin: 0 auto;
+    }
+
+    /* Feature Cards */
+    .features-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 14px;
+    }
+    .feat-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 20px;
+      transition: border-color 0.2s, transform 0.2s;
+    }
+    .feat-card:hover {
+      border-color: var(--border-strong);
+      transform: translateY(-2px);
+    }
+    .feat-ico {
+      width: 42px;
+      height: 42px;
+      border-radius: 12px;
+      background: rgba(16, 185, 129, 0.14);
+      border: 1px solid rgba(52, 211, 153, 0.28);
+      display: grid;
+      place-items: center;
+      font-size: 1.25rem;
+      margin-bottom: 12px;
+    }
+    .feat-card h3 {
+      font-size: 1rem;
+      font-weight: 700;
+      margin-bottom: 6px;
+      color: #fff;
+    }
+    .feat-card p {
+      font-size: 0.88rem;
+      color: var(--text-muted);
+    }
+
+    /* Interactive Install Hub */
+    .install-shell {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-card);
+      overflow: hidden;
+    }
+    .os-tabs {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      background: rgba(2, 6, 23, 0.65);
+      border-bottom: 1px solid var(--border);
+      padding: 8px;
+      gap: 8px;
+    }
+    .os-tab {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 9px;
+      padding: 13px 10px;
+      border-radius: 13px;
+      font-weight: 700;
+      font-size: 0.94rem;
+      color: var(--text-muted);
+      border: 1px solid transparent;
+      transition: all 0.18s;
+      position: relative;
+    }
+    .os-tab:hover { color: #fff; background: rgba(148, 163, 184, 0.08); }
+    .os-tab.active {
+      color: #fff;
+      background: linear-gradient(135deg, rgba(16, 185, 129, 0.24), rgba(6, 182, 212, 0.2));
+      border-color: rgba(52, 211, 153, 0.55);
+      box-shadow: 0 6px 20px rgba(16, 185, 129, 0.15);
+    }
+    .os-badge {
+      font-size: 0.68rem;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: rgba(16, 185, 129, 0.22);
+      color: #6ee7b7;
+      display: none;
+    }
+    .os-tab.is-yours .os-badge { display: inline-block; }
+
+    .os-pane { display: none; padding: 26px; }
+    .os-pane.active { display: block; animation: fadeIn 0.22s ease; }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .dl-banner {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 18px 20px;
+      border-radius: var(--radius-md);
+      background: linear-gradient(135deg, rgba(6, 78, 59, 0.42), rgba(14, 116, 144, 0.26));
+      border: 1px solid rgba(52, 211, 153, 0.4);
+      margin-bottom: 22px;
+    }
+    .dl-meta h3 {
+      font-size: 1.08rem;
+      font-weight: 800;
+      margin-bottom: 4px;
+      color: #fff;
+    }
+    .dl-meta p {
+      font-size: 0.86rem;
+      color: #cbd5e1;
+    }
+    .dl-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .install-layout {
+      display: grid;
+      grid-template-columns: 1.12fr 0.88fr;
+      gap: 22px;
+      align-items: start;
+    }
+
+    /* Interactive Step Checklist */
+    .steps-progress {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 12px;
+      font-size: 0.85rem;
+      color: var(--text-muted);
+    }
+    .steps-progress b { color: #6ee7b7; }
+    .step-list {
+      display: flex;
+      flex-direction: column;
+      gap: 11px;
+    }
+    .step-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 13px;
+      padding: 15px 16px;
+      border-radius: var(--radius-md);
+      background: rgba(15, 23, 42, 0.72);
+      border: 1px solid var(--border);
+      transition: border-color 0.18s, background 0.18s;
+    }
+    .step-item.done {
+      border-color: rgba(52, 211, 153, 0.48);
+      background: rgba(6, 78, 59, 0.2);
+    }
+    .step-check {
+      width: 28px;
+      height: 28px;
+      border-radius: 9px;
+      background: rgba(30, 41, 59, 0.95);
+      border: 1.5px solid rgba(148, 163, 184, 0.4);
+      display: grid;
+      place-items: center;
+      font-size: 0.82rem;
+      font-weight: 800;
+      color: #94a3b8;
+      flex-shrink: 0;
+      margin-top: 1px;
+      transition: all 0.16s;
+    }
+    .step-item.done .step-check {
+      background: var(--emerald);
+      border-color: var(--emerald);
+      color: #022c22;
+    }
+    .step-body { flex: 1; min-width: 0; }
+    .step-body h4 {
+      font-size: 0.95rem;
+      font-weight: 700;
+      color: #fff;
+      margin-bottom: 4px;
+    }
+    .step-item.done .step-body h4 {
+      color: #a7f3d0;
+    }
+    .step-body p {
+      font-size: 0.86rem;
+      color: #cbd5e1;
+      line-height: 1.58;
+    }
+    .step-tools {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 9px;
+    }
+
+    /* Media Embed Card (Google Drive Video / Image) */
+    .media-card {
+      background: rgba(2, 6, 23, 0.78);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      overflow: hidden;
+    }
+    .media-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 12px 15px;
+      border-bottom: 1px solid var(--border);
+      background: rgba(15, 23, 42, 0.9);
+    }
+    .media-head span {
+      font-size: 0.88rem;
+      font-weight: 700;
+      color: #e2e8f0;
+    }
+    .media-head a {
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: #6ee7b7;
+      padding: 4px 9px;
+      border-radius: 7px;
+      background: rgba(16, 185, 129, 0.14);
+      white-space: nowrap;
+    }
+    .media-head a:hover { background: rgba(16, 185, 129, 0.26); }
+    .video-frame-wrap {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16 / 10;
+      background: #020617;
+    }
+    .video-frame-wrap.portrait {
+      aspect-ratio: 9 / 14;
+      max-height: 490px;
+    }
+    .video-frame-wrap iframe {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      border: 0;
+    }
+    .img-guide-wrap {
+      position: relative;
+      background: #020617;
+      padding: 12px;
+      text-align: center;
+    }
+    .img-guide-wrap img {
+      max-width: 100%;
+      max-height: 460px;
+      border-radius: 10px;
+      object-fit: contain;
+      cursor: zoom-in;
+      border: 1px solid var(--border);
+      transition: transform 0.2s;
+    }
+    .img-guide-wrap img:hover { transform: scale(1.015); }
+    .media-foot {
+      padding: 11px 14px;
+      font-size: 0.81rem;
+      color: var(--text-muted);
+      border-top: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    /* Rules & Warnings */
+    .rules-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 14px;
+    }
+    .rule-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 20px;
+    }
+    .rule-card.danger {
+      border-color: rgba(251, 113, 133, 0.42);
+      background: linear-gradient(180deg, rgba(136, 19, 55, 0.22), rgba(15, 23, 42, 0.9));
+    }
+    .rule-card.warn {
+      border-color: rgba(245, 158, 11, 0.4);
+      background: linear-gradient(180deg, rgba(120, 53, 15, 0.2), rgba(15, 23, 42, 0.9));
+    }
+    .rule-card h3 {
+      font-size: 1rem;
+      font-weight: 800;
+      margin-bottom: 10px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .rule-card ul {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      font-size: 0.88rem;
+      color: #cbd5e1;
+    }
+    .rule-card li {
+      padding-left: 18px;
+      position: relative;
+    }
+    .rule-card li::before {
+      content: '•';
+      position: absolute;
+      left: 4px;
+      color: var(--emerald-light);
+      font-weight: 800;
+    }
+    .rule-card.danger li::before { color: var(--rose); }
+    .rule-card.warn li::before { color: var(--amber); }
+
+    /* FAQ */
+    .faq-list {
+      max-width: 840px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .faq-item {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      overflow: hidden;
+    }
+    .faq-item summary {
+      padding: 15px 18px;
+      font-weight: 700;
+      font-size: 0.94rem;
+      cursor: pointer;
+      list-style: none;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      color: #fff;
+    }
+    .faq-item summary::-webkit-details-marker { display: none; }
+    .faq-item summary::after {
+      content: '+';
+      font-size: 1.2rem;
+      color: var(--emerald-light);
+      font-weight: 700;
+      transition: transform 0.2s;
+    }
+    .faq-item[open] summary::after { transform: rotate(45deg); }
+    .faq-ans {
+      padding: 0 18px 16px;
+      font-size: 0.88rem;
+      color: #cbd5e1;
+      border-top: 1px solid rgba(148, 163, 184, 0.1);
+      padding-top: 12px;
+    }
+
+    /* Footer */
+    footer {
+      border-top: 1px solid var(--border);
+      padding: 28px 0 42px;
+      text-align: center;
+      color: var(--text-dim);
+      font-size: 0.84rem;
+      margin-top: 24px;
+    }
+    footer strong { color: #cbd5e1; }
+
+    /* Lightbox Modal for iOS Guide Image */
+    .lightbox {
+      position: fixed;
+      inset: 0;
+      z-index: 90;
+      background: rgba(2, 6, 23, 0.92);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+    .lightbox.open { display: flex; }
+    .lightbox img {
+      max-width: 96vw;
+      max-height: 90vh;
+      border-radius: 12px;
+      box-shadow: 0 25px 60px rgba(0, 0, 0, 0.7);
+    }
+    .lightbox-close {
+      position: fixed;
+      top: 16px;
+      right: 18px;
+      width: 42px;
+      height: 42px;
+      border-radius: 50%;
+      background: rgba(30, 41, 59, 0.95);
+      border: 1px solid rgba(148, 163, 184, 0.35);
+      color: #fff;
+      font-size: 1.3rem;
+      display: grid;
+      place-items: center;
+    }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      bottom: 22px;
+      left: 50%;
+      transform: translateX(-50%) translateY(16px);
+      background: #064e3b;
+      border: 1px solid #34d399;
+      color: #ecfdf5;
+      padding: 10px 18px;
+      border-radius: 12px;
+      font-size: 0.88rem;
+      font-weight: 700;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.5);
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.22s ease;
+      z-index: 95;
+      max-width: 92vw;
+      text-align: center;
+    }
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    @media (max-width: 880px) {
+      .nav-links { display: none; }
+      .features-grid { grid-template-columns: 1fr; }
+      .install-layout { grid-template-columns: 1fr; }
+      .rules-grid { grid-template-columns: 1fr; }
+      .stats-grid { grid-template-columns: repeat(2, 1fr); }
+      .os-tabs { grid-template-columns: 1fr; }
+      .os-pane { padding: 18px; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Top Navigation -->
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <a href="#top" class="brand">
+        <span class="brand-icon">🎬</span>
+        <span>KAV Video Pro</span>
+        <span class="brand-ver">v2.10</span>
+      </a>
+      <nav class="nav-links" aria-label="Điều hướng chính">
+        <a href="#features">Tính năng</a>
+        <a href="#install">Tải &amp; Cài đặt</a>
+        <a href="#rules">Lưu ý &amp; Quy định</a>
+        <a href="#faq">Hỏi đáp</a>
+      </nav>
+      <a class="nav-drive-btn" href="https://drive.google.com/drive/folders/1gYSRnfWO2N-iDqsOvueDpLETvKPfMJ0L?usp=drive_link" target="_blank" rel="noopener">
+        📂 Thư mục Drive
+      </a>
+    </div>
+  </header>
+
+  <main id="top">
+    <!-- Hero Section -->
+    <section class="hero">
+      <div class="container">
+        <div class="hero-pill">
+          <span class="pulse-dot"></span>
+          <span>Phiên bản mới nhất v2.10 • Cập nhật 07/12/2026</span>
+        </div>
+
+        <h1>
+          Tự động xem Video <span>Khan Academy</span><br />
+          chuẩn 100% thật • Siêu dễ cài đặt
+        </h1>
+
+        <p class="hero-desc">
+          Công cụ chuyên dụng hỗ trợ học sinh tự động xem trọn bộ <strong>770 video Toán Lớp 6 → Lớp 12</strong> ở tốc độ <strong>x2 tắt tiếng</strong>, chỉ chuyển bài khi hệ thống Khan Academy xác nhận đủ <strong>100% thật</strong> — chạy mượt trên cả Máy tính, Android và iPhone/iPad.
+        </p>
+
+        <div class="detected-bar" id="detected-device-bar">
+          🧭 Đang nhận diện thiết bị của bạn...
+        </div>
+
+        <div class="hero-cta">
+          <a href="#install" class="btn btn-primary" id="hero-smart-btn">
+            ⬇️ Tải &amp; Cài Đặt Ngay
+          </a>
+          <a href="https://drive.google.com/drive/folders/1gYSRnfWO2N-iDqsOvueDpLETvKPfMJ0L?usp=drive_link" target="_blank" rel="noopener" class="btn btn-secondary">
+            📂 Mở Kho Tải Google Drive
+          </a>
+        </div>
+
+        <div class="stats-grid">
+          <div class="stat-card">
+            <div class="stat-val">770 Video</div>
+            <div class="stat-lbl">Đủ 7 khối Toán Lớp 6 – 12</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-val">x2.0 🔇</div>
+            <div class="stat-lbl">Nhanh gấp đôi, tắt tiếng êm</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-val">100% KAV</div>
+            <div class="stat-lbl">Bắt tiến độ thật, không ảo</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-val">🌙 OLED 1%</div>
+            <div class="stat-lbl">Treo đêm mát máy, tiết kiệm pin</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Core Features -->
+    <section id="features">
+      <div class="container">
+        <div class="section-head">
+          <span class="section-kicker">Giới thiệu nhanh</span>
+          <h2 class="section-title">Gọn nhẹ, dễ dùng &amp; ổn định vượt trội</h2>
+          <p class="section-sub">Thiết kế tối ưu cho cả điện thoại lẫn máy tính — chỉ cần chọn lớp, bật chạy và để máy tự hoàn thành 100%.</p>
+        </div>
+
+        <div class="features-grid">
+          <article class="feat-card">
+            <div class="feat-ico">🎯</div>
+            <h3>Bắt đúng 100% tiến độ KAV thật</h3>
+            <p>Đọc trực tiếp số giây &amp; điểm năng lượng từ máy chủ Khan Academy. Tự phát bồi (tối đa 3 lượt) nếu tốc độ x2 chưa đủ 100%, tuyệt đối không báo ảo.</p>
+          </article>
+
+          <article class="feat-card">
+            <div class="feat-ico">🎓</div>
+            <h3>Chọn Lớp 6 → 12 &amp; tự bỏ qua bài xong</h3>
+            <p>Tự động nhảy vào đúng lớp bạn đã chọn ngay khi kích hoạt, tự bỏ qua những bài đã đủ 100% và tự bấm qua video kế tiếp liên tục.</p>
+          </article>
+
+          <article class="feat-card">
+            <div class="feat-ico">📱</div>
+            <h3>Mượt trên điện thoại &amp; Treo đêm OLED</h3>
+            <p>Hỗ trợ App Android cài thẳng không cần trình duyệt phụ và bản iPhone/iPad qua Stay. Nút <strong>🌙 Treo đêm</strong> hạ sáng 1% giúp treo qua đêm siêu mát máy.</p>
+          </article>
+
+          <article class="feat-card">
+            <div class="feat-ico">⏰</div>
+            <h3>Hẹn giờ tự dừng thông minh</h3>
+            <p>Đặt chạy theo thời lượng (30 phút, 1 giờ, 2 giờ, 6 giờ...) hoặc hẹn mốc ngày/giờ chính xác — đến giờ công cụ tự tạm dừng video an toàn.</p>
+          </article>
+
+          <article class="feat-card">
+            <div class="feat-ico">🔐</div>
+            <h3>An toàn mật khẩu &amp; bảo vệ chính chủ</h3>
+            <p>Mật khẩu Khan Academy chỉ lưu mã hóa cục bộ trên chính máy của bạn để tự đăng nhập khi cần — không bao giờ gửi ra ngoài. Bảo vệ chống dùng chung, chống cày thuê.</p>
+          </article>
+
+          <article class="feat-card">
+            <div class="feat-ico">🚀</div>
+            <h3>Tự động báo bản cập nhật mới</h3>
+            <p>Khi có bản nâng cấp tối ưu hơn, công cụ sẽ tự hiện thông báo kèm nút mở thẳng thư mục Google Drive để bạn tải bản mới trong 1 chạm.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- Interactive Install & Download Hub -->
+    <section id="install">
+      <div class="container">
+        <div class="section-head">
+          <span class="section-kicker">Cài đặt qua web — Cực dễ thao tác</span>
+          <h2 class="section-title">Chọn thiết bị của bạn để tải &amp; làm theo từng bước</h2>
+          <p class="section-sub">Tích vào từng bước khi làm xong để không bỏ sót. Có sẵn video &amp; ảnh hướng dẫn trực tiếp từ Google Drive ngay bên cạnh!</p>
+        </div>
+
+        <div class="install-shell">
+          <div class="os-tabs" role="tablist" aria-label="Chọn nền tảng cài đặt">
+            <button type="button" class="os-tab active" data-os="pc" role="tab" aria-selected="true">
+              <span>💻 Máy tính (PC / Laptop)</span>
+              <span class="os-badge">Máy của bạn</span>
+            </button>
+            <button type="button" class="os-tab" data-os="android" role="tab" aria-selected="false">
+              <span>🤖 Điện thoại Android</span>
+              <span class="os-badge">Máy của bạn</span>
+            </button>
+            <button type="button" class="os-tab" data-os="ios" role="tab" aria-selected="false">
+              <span>🍎 iPhone / iPad (iOS)</span>
+              <span class="os-badge">Máy của bạn</span>
+            </button>
+          </div>
+
+          <!-- TAB 1: PC -->
+          <div class="os-pane active" id="pane-pc" role="tabpanel">
+            <div class="dl-banner">
+              <div class="dl-meta">
+                <h3>💻 Bản Máy Tính (Chrome • Edge • Cốc Cốc • Brave)</h3>
+                <p>File: <code>KAV_Video_Only_PC_v2.10.zip</code> (~380 KB) • Chạy mượt nhất, hỗ trợ đủ Lớp 6–12</p>
+              </div>
+              <div class="dl-actions">
+                <a class="btn btn-primary" href="https://drive.google.com/uc?export=download&id=1cY8_jEELK7HdVA5qiwih_St5NNbRQE4e" target="_blank" rel="noopener">
+                  ⬇️ Tải Bản PC v2.10 (.ZIP)
+                </a>
+                <a class="btn btn-secondary" href="https://drive.google.com/drive/folders/1gYSRnfWO2N-iDqsOvueDpLETvKPfMJ0L?usp=drive_link" target="_blank" rel="noopener">
+                  📂 Mở Drive Dự Phòng
+                </a>
+              </div>
+            </div>
+
+            <div class="install-layout">
+              <div>
+                <div class="steps-progress">
+                  <span>✅ Tiến độ cài đặt trên Máy tính (bấm vào số bước để đánh dấu)</span>
+                  <b id="prog-pc">0 / 4 bước</b>
+                </div>
+                <div class="step-list" data-group="pc">
+                  <div class="step-item" data-step="pc-1">
+                    <button type="button" class="step-check" aria-label="Đánh dấu bước 1">1</button>
+                    <div class="step-body">
+                      <h4>Tải &amp; giải nén file ZIP</h4>
+                      <p>Bấm nút <strong>⬇️ Tải Bản PC v2.10 (.ZIP)</strong> phía trên. Tải xong nhấp chuột phải vào file ZIP → chọn <strong>Giải nén tất cả (Extract All...)</strong> ra 1 thư mục riêng (ví dụ: <code>C:\KAV_Video_Pro</code>) — <em>không xóa thư mục này sau khi cài</em>.</p>
+                    </div>
+                  </div>
+
+                  <div class="step-item" data-step="pc-2">
+                    <button type="button" class="step-check" aria-label="Đánh dấu bước 2">2</button>
+                    <div class="step-body">
+                      <h4>Mở trang Tiện ích &amp; bật "Chế độ dành cho nhà phát triển"</h4>
+                      <p>Mở tab mới trên Chrome / Edge / Cốc Cốc, dán địa chỉ bên dưới vào thanh tìm kiếm rồi nhấn <strong>Enter</strong>. Sau đó gạt <strong>BẬT</strong> công tắc <strong>Chế độ dành cho nhà phát triển (Developer mode)</strong> ở góc phải trên cùng.</p>
+                      <div class="step-tools">
+                        <button type="button" class="btn btn-sm btn-copy" data-copy="chrome://extensions">📋 Copy chrome://extensions</button>
+                        <button type="button" class="btn btn-sm btn-copy" data-copy="edge://extensions">📋 Copy edge://extensions</button>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div class="step-item" data-step="pc-3">
+                    <button type="button" class="step-check" aria-label="Đánh dấu bước 3">3</button>
+                    <div class="step-body">
+                      <h4>Nạp thư mục vừa giải nén vào trình duyệt</h4>
+                      <p>Bấm nút <strong>Tải tiện ích đã giải nén (Load unpacked)</strong> ở góc trái → chọn đúng thư mục vừa giải nén (bên trong có file <code>manifest.json</code>) → bấm <strong>Select Folder</strong>. Khi thấy thẻ <strong>KAV Video Pro v2.10</strong> bật xanh là xong!</p>
+                    </div>
+                  </div>
+
+                  <div class="step-item" data-step="pc-4">
+                    <button type="button" class="step-check" aria-label="Đánh dấu bước 4">4</button>
+                    <div class="step-body">
+                      <h4>Vào Khan Academy, nhập Mã bản quyền &amp; chạy Auto</h4>
+                      <p>Mở trang Khan Academy Việt Nam, khung kích hoạt sẽ tự hiện: nhập <strong>Mã kích hoạt</strong>, <strong>chọn Lớp</strong> muốn học, nhập <strong>Tài khoản KAV chính chủ</strong> (hoặc giữ phiên đã đăng nhập sẵn) → tích đồng ý Điều khoản → bấm <strong>Kích hoạt</strong>!</p>
+                      <div class="step-tools">
+                        <a class="btn btn-sm btn-primary" href="https://vi.khanacademy.org/math/toan-lop-12-viet-nam" target="_blank" rel="noopener">🌐 Mở Khan Academy Việt Nam</a>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="media-card">
+                <div class="media-head">
+                  <span>🎥 Video Hướng Dẫn Cài Đặt Trên PC</span>
+                  <a href="https://drive.google.com/file/d/1n8oNDgMK7OxWjNJNVlT6eHqCyXaBDcxA/view?usp=drive_link" target="_blank" rel="noopener">↗ Mở trên Drive</a>
+                </div>
+                <div class="video-frame-wrap">
+                  <iframe
+                    src="https://drive.google.com/file/d/1n8oNDgMK7OxWjNJNVlT6eHqCyXaBDcxA/preview"
+                    title="Video hướng dẫn cài đặt KAV Video Pro trên Máy tính PC"
+                    allow="autoplay; fullscreen"
+                    allowfullscreen
+                    loading="lazy">
+                  </iframe>
+                </div>
+                <div class="media-foot">
+                  <span>Nguồn: Google Drive (HƯỚNG DẪN PC.mp4)</span>
+                  <a href="https://drive.google.com/file/d/12grDYwS4iOyCXpVEfDqa3mxL9nK-dEh0/view?usp=drive_link" target="_blank" rel="noopener" style="color:#6ee7b7; font-weight:700;">📄 Đọc file hướng dẫn chữ</a>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- TAB 2: ANDROID -->
+          <div class="os-pane" id="pane-android" role="tabpanel">
+            <div class="dl-banner">
+              <div class="dl-meta">
+                <h3>🤖 Bản Ứng Dụng Android (File cài thẳng .APK)</h3>
+                <p>File: <code>KAV_Video_Only_Android_v2.10.apk</code> (~513 KB) • Có nút 🌙 Treo đêm OLED 1% siêu mát máy</p>
+              </div>
+              <div class="dl-actions">
+                <a class="btn btn-primary" href="https://drive.google.com/uc?export=download&id=1u_HWaIpAK1-XdVzTmWXwQxLNYRvWVLB_" target="_blank" rel="noopener">
+                  ⬇️ Tải App Android v2.10 (.APK)
+                </a>
+                <a class="btn btn-secondary" href="https://drive.google.com/drive/folders/1gYSRnfWO2N-iDqsOvueDpLETvKPfMJ0L?usp=drive_link" target="_blank" rel="noopener">
+                  📂 Mở Drive Dự Phòng
+                </a>
+              </div>
+            </div>
+
+            <div class="install-layout">
+              <div>
+                <div class="steps-progress">
+                  <span>✅ Tiến độ cài đặt trên Android (bấm vào số bước để đánh dấu)</span>
+                  <b id="prog-android">0 / 4 bước</b>
+                </div>
+                <div class="step-list" data-group="android">
+                  <div class="step-item" data-step="and-1">
+                    <button type="button" class="step-check" aria-label="Đánh dấu bước 1">1</button>
+                    <div class="step-body">
+                      <h4>Gỡ bản cũ (nếu có) &amp; tải file APK mới nhất</h4>
+                      <p>Bấm nút <strong>⬇️ Tải App Android v2.10 (.APK)</strong> phía trên. Nếu trình duyệt báo <em>"Tệp có thể gây hại"</em> → chọn <strong>Vẫn tải xuống (Download anyway)</strong> vì đây là app cài trực tiếp ngoài CH Play.</p>
+                    </div>
+                  </div>
+
+                  <div class="step-item" data-step="and-2">
+                    <button type="button" class="step-check" aria-label="Đánh dấu bước 2">2</button>
+                    <div class="step-body">
+                      <h4>Cấp quyền cài ứng dụng &amp; bấm Cài đặt</h4>
+                      <p>Mở file <code>.apk</code> vừa tải → nếu điện thoại hỏi quyền <em>"Cài đặt ứng dụng không rõ nguồn gốc"</em>, bấm <strong>Cài đặt → Cho phép từ nguồn này</strong> → quay lại bấm <strong>Cài đặt (Install)</strong>. Nếu Google Play Protect hiện nhắc, chọn <em>Chi tiết thêm → Vẫn cài đặt</em>.</p>
+                    </div>
+                  </div>
+
+                  <div class="step-item" data-step="and-3">
+                    <button type="button" class="step-check" aria-label="Đánh dấu bước 3">3</button>
+                    <div class="step-body">
+                      <h4>Mở app KAV Video Pro &amp; kích hoạt bản quyền</h4>
+                      <p>Mở biểu tượng <strong>KAV Video</strong> trên màn hình chính. Nhập <strong>Mã kích hoạt</strong>, <strong>Chọn Lớp</strong> muốn xem, nhập <strong>Email/Tên đăng nhập + Mật khẩu Khan Academy chính chủ</strong> → tích đồng ý Điều khoản → bấm <strong>Kích hoạt</strong>. App sẽ tự đăng nhập &amp; vào đúng lớp!</p>
+                    </div>
+                  </div>
+
+                  <div class="step-item" data-step="and-4">
+                    <button type="button" class="step-check" aria-label="Đánh dấu bước 4">4</button>
+                    <div class="step-body">
+                      <h4>Bật "🌙 Treo đêm" khi treo máy (KHÔNG bấm nút nguồn!)</h4>
+                      <p>Khi thấy video bắt đầu phát, bấm nút <strong>🌙 Treo đêm</strong> ngay trên thanh xanh đầu màn hình để hạ độ sáng 1% mát máy suốt đêm. Khi muốn bật sáng lại, chỉ cần <strong>chạm đúp 2 lần</strong> vào màn hình đen!</p>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="media-card">
+                <div class="media-head">
+                  <span>📱 Video Hướng Dẫn Cài Đặt Trên Android</span>
+                  <a href="https://drive.google.com/file/d/1NF1A15WetJbIEkmY6xBLDhTAUSIgL55I/view?usp=drive_link" target="_blank" rel="noopener">↗ Mở trên Drive</a>
+                </div>
+                <div class="video-frame-wrap portrait">
+                  <iframe
+                    src="https://drive.google.com/file/d/1NF1A15WetJbIEkmY6xBLDhTAUSIgL55I/preview"
+                    title="Video hướng dẫn cài đặt KAV Video Pro trên Android"
+                    allow="autoplay; fullscreen"
+                    allowfullscreen
+                    loading="lazy">
+                  </iframe>
+                </div>
+                <div class="media-foot">
+                  <span>Nguồn: Google Drive (HƯỚNG DẪN ADR.mp4)</span>
+                  <a href="https://drive.google.com/file/d/1bEhr3VOnXEFOZ8Wp5GwhpCFDd7ISc8Zp/view?usp=drive_link" target="_blank" rel="noopener" style="color:#6ee7b7; font-weight:700;">⚠️ Xem lưu ý treo máy</a>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- TAB 3: iOS -->
+          <div class="os-pane" id="pane-ios" role="tabpanel">
+            <div class="dl-banner">
+              <div class="dl-meta">
+                <h3>🍎 Bản iPhone / iPad (Chạy trực tiếp trên Safari qua app Stay)</h3>
+                <p>File: <code>KAV_Video_Only_iOS_v2.10.user.js</code> (~866 KB) • Không cần Jailbreak</p>
+              </div>
+              <div class="dl-actions">
+                <a class="btn btn-primary" href="https://drive.google.com/uc?export=download&id=1Qle4o2G-LYd4vznWRhHE1bm4O-JeZFM9" target="_blank" rel="noopener">
+                  ⬇️ Tải Bản iOS v2.10 (.user.js)
+                </a>
+                <a class="btn btn-secondary" href="https://apps.apple.com/app/stay-for-safari/id1591620171" target="_blank" rel="noopener">
+                  📲 Tải App Stay (App Store)
+                </a>
+              </div>
+            </div>
+
+            <div class="install-layout">
+              <div>
+                <div class="steps-progress">
+                  <span>✅ Tiến độ cài đặt trên iPhone/iPad (bấm vào số bước để đánh dấu)</span>
+                  <b id="prog-ios">0 / 5 bước</b>
+                </div>
+                <div class="step-list" data-group="ios">
+                  <div class="step-item" data-step="ios-1">
+                    <button type="button" class="step-check" aria-label="Đánh dấu bước 1">1</button>
+                    <div class="step-body">
+                      <h4>Cài ứng dụng Stay for Safari (miễn phí trên App Store)</h4>
+                      <p>Tải app <strong>Stay for Safari</strong> bằng nút ở trên (hoặc tìm <code>Stay for Safari</code> trên App Store).</p>
+                    </div>
+                  </div>
+
+                  <div class="step-item" data-step="ios-2">
+                    <button type="button" class="step-check" aria-label="Đánh dấu bước 2">2</button>
+                    <div class="step-body">
+                      <h4>Bật quyền mở rộng Stay trong Cài đặt iPhone</h4>
+                      <p>Vào <strong>Cài đặt (Settings) → Ứng dụng → Safari → Phần mở rộng (Extensions) → Stay</strong> → Bật <strong>Cho phép Phần mở rộng</strong> và mục <strong>Tất cả các trang web (All Websites)</strong> chuyển sang <strong>Cho phép (Allow)</strong>.</p>
+                    </div>
+                  </div>
+
+                  <div class="step-item" data-step="ios-3">
+                    <button type="button" class="step-check" aria-label="Đánh dấu bước 3">3</button>
+                    <div class="step-body">
+                      <h4>Tải file Userscript iOS v2.10 từ Google Drive</h4>
+                      <p>Bấm nút <strong>⬇️ Tải Bản iOS v2.10 (.user.js)</strong> ở trên bằng trình duyệt <strong>Safari</strong> (hoặc mở <a href="https://drive.google.com/drive/folders/1gYSRnfWO2N-iDqsOvueDpLETvKPfMJ0L?usp=drive_link" target="_blank" rel="noopener" style="color:#6ee7b7; text-decoration:underline;">thư mục Drive</a> rồi tải file <code>KAV_Video_Only_iOS_v2.10.user.js</code> về ứng dụng <strong>Tệp / Files</strong>).</p>
+                    </div>
+                  </div>
+
+                  <div class="step-item" data-step="ios-4">
+                    <button type="button" class="step-check" aria-label="Đánh dấu bước 4">4</button>
+                    <div class="step-body">
+                      <h4>Nhập file vào ứng dụng Stay</h4>
+                      <p>Mở ứng dụng <strong>Stay</strong> → bấm dấu <strong>+</strong> ở góc trên → chọn <strong>Import from File (Nhập từ Tệp)</strong> → chọn file <code>KAV_Video_Only_iOS_v2.10.user.js</code> vừa tải → bấm <strong>Create / Save</strong> và bật công tắc xanh lên.</p>
+                    </div>
+                  </div>
+
+                  <div class="step-item" data-step="ios-5">
+                    <button type="button" class="step-check" aria-label="Đánh dấu bước 5">5</button>
+                    <div class="step-body">
+                      <h4>Mở Khan Academy trên Safari &amp; kích hoạt</h4>
+                      <p>Mở <strong>Safari</strong> vào Khan Academy Việt Nam (nên vào Cài đặt iPhone → Màn hình &amp; Độ sáng → Tự động khóa: <strong>Không</strong> khi treo máy). Chạm biểu tượng <strong>🌙</strong> trên bảng công cụ để tối màn hình tiết kiệm pin!</p>
+                      <div class="step-tools">
+                        <a class="btn btn-sm btn-primary" href="https://vi.khanacademy.org/math/toan-lop-12-viet-nam" target="_blank" rel="noopener">🌐 Mở Khan Academy trên Safari</a>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="media-card">
+                <div class="media-head">
+                  <span>🖼️ Ảnh Hướng Dẫn Cài Đặt Trên iOS</span>
+                  <a href="https://drive.google.com/file/d/1GUZqmp12hAYNPpRzO-1CR6IL_0jZvzvX/view?usp=drive_link" target="_blank" rel="noopener">↗ Mở ảnh gốc</a>
+                </div>
+                <div class="img-guide-wrap">
+                  <img
+                    id="ios-guide-img"
+                    src="https://drive.google.com/thumbnail?id=1GUZqmp12hAYNPpRzO-1CR6IL_0jZvzvX&sz=w1600"
+                    alt="Ảnh hướng dẫn cài đặt KAV Video Pro trên iOS iPhone/iPad"
+                    loading="lazy"
+                  />
+                </div>
+                <div class="media-foot">
+                  <span>Bấm trực tiếp vào ảnh để phóng to rõ chữ</span>
+                  <button type="button" class="btn btn-sm btn-copy" id="btn-zoom-ios">🔍 Phóng to ảnh</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Important Rules & Usage Notes -->
+    <section id="rules">
+      <div class="container">
+        <div class="section-head">
+          <span class="section-kicker">Bắt buộc đọc kỹ trước khi treo máy</span>
+          <h2 class="section-title">Lưu ý quan trọng &amp; Quy định bản quyền</h2>
+          <p class="section-sub">Giúp bạn giữ tiến độ KAV lên đủ 100% ổn định và tránh bị khóa mã đáng tiếc.</p>
+        </div>
+
+        <div class="rules-grid">
+          <article class="rule-card danger">
+            <h3>🚨 Chính chủ &amp; Nghiêm cấm cày thuê</h3>
+            <ul>
+              <li>Tài khoản Khan Academy (KAV) đăng nhập dùng công cụ <strong>BẮT BUỘC phải là tài khoản học tập chính chủ, trùng khớp với người mua</strong>.</li>
+              <li>Nếu phát hiện tài khoản KAV <strong>không trùng người mua (do nghi vấn cày thuê, chạy hộ hoặc dùng chung mã)</strong>, tài khoản công cụ sẽ bị <strong>TẠM KHÓA NGAY LẬP TỨC</strong> để xác minh.</li>
+              <li><strong>01 Mã = 01 Thiết bị + 01 Mạng (IP) + 01 Tài khoản KAV</strong>. Tuyệt đối không tự ý đăng xuất đổi sang tài khoản KAV khác.</li>
+              <li>Cần đổi máy hoặc đổi Wi-Fi/4G vì lý do chính đáng? Hãy nhắn Quản trị viên hỗ trợ đặt lại trước khi chạy.</li>
+            </ul>
+          </article>
+
+          <article class="rule-card warn">
+            <h3>📱 Lưu ý bắt buộc khi treo máy (PC &amp; Điện thoại)</h3>
+            <ul>
+              <li><strong>Trên Máy tính (PC):</strong> KHÔNG thu nhỏ cửa sổ trình duyệt xuống thanh tác vụ và KHÔNG chuyển ẩn tab (trình duyệt sẽ ngủ đông video). Tắt chế độ tự ngủ (Sleep) của Windows khi treo lâu.</li>
+              <li><strong>Trên Điện thoại (Android / iOS):</strong> KHÔNG thoát app ra màn hình chính, KHÔNG chia đôi màn hình, KHÔNG để bong bóng chat đè lên và <strong>KHÔNG bấm nút nguồn tắt màn hình</strong>.</li>
+              <li>Hãy dùng nút <strong>🌙 Treo đêm (OLED 1%)</strong> ngay trong công cụ: màn hình hạ tối siêu mát, tiết kiệm pin mà video vẫn chạy mượt 100%.</li>
+            </ul>
+          </article>
+
+          <article class="rule-card">
+            <h3>🎯 Cách theo dõi tiến độ KAV thật ở v2.10</h3>
+            <ul>
+              <li>Trong <strong>15–30 giây đầu</strong> khi mở bài mới, thanh KAV hiển thị trung thực <code>0% (Đang xem • chờ KAV đồng bộ...)</code> — đây là chu kỳ ghi nhận tự nhiên của Khan Academy.</li>
+              <li>Ngay khi máy chủ KAV trả dữ liệu, thanh sẽ hiện chính xác số giây &amp; điểm thật (VD: <code>28% • KAV ghi 30s • 190/750đ</code> → <code>✅ 100% KAV Đã chốt</code>), hoàn toàn không báo ảo.</li>
+              <li>Khi xem ở tốc độ <strong>x2</strong>, hết lượt 1 thường mới tích lũy ~50% thời gian thực nên công cụ <strong>tự phát bồi thêm 1 lượt là hoàn toàn bình thường</strong> (giới hạn tối đa 3 lượt, không bao giờ lặp vô tận).</li>
+            </ul>
+          </article>
+
+          <article class="rule-card">
+            <h3>🔄 Xử lý nhanh &amp; Cập nhật phiên bản mới</h3>
+            <ul>
+              <li>Nếu mạng yếu khiến 1 video bị đứng hoặc xem qua lượt 2 chưa thấy nửa thanh xanh bên cột trái: bấm nút <strong>↻ Tải lại</strong> (Android) hoặc <strong>F5</strong> (PC), hoặc bấm <strong>⏭ Video kế</strong> để qua bài.</li>
+              <li>Khi có bản cập nhật mới, công cụ sẽ tự hiện popup thông báo kèm nút vào thẳng Google Drive. Bạn chỉ cần quay lại trang web này hoặc thư mục Drive để tải bản có số phiên bản cao nhất.</li>
+              <li>Đọc đầy đủ file quy định &amp; hướng dẫn văn bản gốc trên Drive: <a href="https://drive.google.com/file/d/1bEhr3VOnXEFOZ8Wp5GwhpCFDd7ISc8Zp/view?usp=drive_link" target="_blank" rel="noopener" style="color:#6ee7b7; text-decoration:underline;">LƯU Ý KHI DÙNG.txt</a>.</li>
+            </ul>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- FAQ -->
+    <section id="faq">
+      <div class="container">
+        <div class="section-head">
+          <span class="section-kicker">Giải đáp nhanh</span>
+          <h2 class="section-title">Câu hỏi thường gặp</h2>
+        </div>
+
+        <div class="faq-list">
+          <details class="faq-item" open>
+            <summary>Mật khẩu Khan Academy tôi nhập có bị gửi về máy chủ không?</summary>
+            <div class="faq-ans">
+              <strong>Tuyệt đối KHÔNG.</strong> Mật khẩu bạn nhập chỉ được mã hóa và lưu cục bộ ngay trên chính thiết bị của bạn để công cụ hỗ trợ tự đăng nhập lại khi bị hết phiên. Nếu bạn đăng nhập bằng Google / Classroom, bạn có thể đăng nhập KAV sẵn trước rồi tick chọn <em>"Dùng luôn tài khoản đang đăng nhập này"</em> mà không cần nhập mật khẩu.
+            </div>
+          </details>
+
+          <details class="faq-item">
+            <summary>Tại sao video YouTube chạy hết 100% rồi mà công cụ vẫn phát lại lượt 2?</summary>
+            <div class="faq-ans">
+              Vì ở tốc độ <strong>x2</strong> (nhanh gấp đôi), thời gian thực bạn xem chỉ bằng một nửa thời lượng gốc nên Khan Academy đôi khi mới ghi khoảng 50%–70%. Công cụ sẽ <strong>chủ động phát bồi thêm</strong> cho tới khi máy chủ Khan Academy xác nhận đủ <strong>100% thật</strong> (và tối đa chỉ 3 lượt để không bao giờ kẹt lặp vô tận).
+            </div>
+          </details>
+
+          <details class="faq-item">
+            <summary>Tôi đổi sang Wi-Fi khác, chuyển sang 4G hoặc đổi điện thoại thì bị báo lỗi mạng/thiết bị?</summary>
+            <div class="faq-ans">
+              Mỗi mã kích hoạt mặc định khóa chặt 1 thiết bị &amp; 1 mạng để chống lộ mã. Khi bạn đổi máy hoặc đổi mạng vì lý do chính đáng, chỉ cần nhắn cho Quản trị viên để đặt lại (Reset mạng/thiết bị) trong vài giây rồi bấm <strong>🔄 Kiểm tra lại trạng thái</strong> là chạy tiếp bình thường.
+            </div>
+          </details>
+
+          <details class="faq-item">
+            <summary>Tại sao trên iPhone cài file xong mà vào Khan Academy chưa thấy bảng công cụ?</summary>
+            <div class="faq-ans">
+              Hãy kiểm tra lại 2 chỗ trên iPhone: (1) Vào <strong>Cài đặt → Safari → Phần mở rộng → Stay</strong> phải đang <strong>BẬT</strong> và mục <strong>Tất cả các trang web</strong> đặt là <strong>Cho phép</strong>; (2) Mở app <strong>Stay</strong> kiểm tra công tắc bên cạnh script <em>KAV Video Pro</em> đã bật xanh rồi tải lại trang <code>vi.khanacademy.org</code> trên Safari.
+            </div>
+          </details>
+
+          <details class="faq-item">
+            <summary>Khi có bản mới (ví dụ v2.11, v3.0) thì tải ở đâu?</summary>
+            <div class="faq-ans">
+              Bạn chỉ cần bấm nút <a href="https://drive.google.com/drive/folders/1gYSRnfWO2N-iDqsOvueDpLETvKPfMJ0L?usp=drive_link" target="_blank" rel="noopener" style="color:#6ee7b7; text-decoration:underline;"><strong>📂 Mở Kho Tải Google Drive</strong></a> ở đầu trang — thư mục Drive luôn chứa phiên bản mới nhất, sạch bản cũ, kèm đầy đủ video hướng dẫn.
+            </div>
+          </details>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="container">
+      <p><strong>KAV Video Pro v2.10</strong> • Trang tải &amp; hướng dẫn cài đặt chính thức cho học sinh Toán Lớp 6 – 12.</p>
+      <p style="margin-top:6px;">Toàn bộ tệp cài đặt và video hướng dẫn được lưu trữ an toàn trên Google Drive chính chủ.</p>
+    </div>
+  </footer>
+
+  <!-- Lightbox for iOS Guide Image -->
+  <div class="lightbox" id="lightbox" aria-hidden="true">
+    <button type="button" class="lightbox-close" id="lightbox-close" aria-label="Đóng ảnh">✕</button>
+    <img src="https://drive.google.com/thumbnail?id=1GUZqmp12hAYNPpRzO-1CR6IL_0jZvzvX&sz=w2000" alt="Ảnh hướng dẫn iOS phóng to" />
+  </div>
+
+  <!-- Toast Notification -->
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      const OS_INFO = {
+        pc: {
+          label: 'Máy tính (Windows / Mac)',
+          cta: '⬇️ Tải Bản PC v2.10 & Xem 4 Bước Cài'
+        },
+        android: {
+          label: 'Điện thoại Android',
+          cta: '⬇️ Tải App Android v2.10 (.APK) Ngay'
+        },
+        ios: {
+          label: 'iPhone / iPad (iOS)',
+          cta: '⬇️ Tải Bản iOS v2.10 & Hướng Dẫn Safari'
+        }
+      };
+
+      function detectOS() {
+        const ua = navigator.userAgent || '';
+        if (/Android/i.test(ua)) return 'android';
+        if (/iPhone|iPad|iPod/i.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)) return 'ios';
+        return 'pc';
+      }
+
+      const detected = detectOS();
+      const tabs = Array.from(document.querySelectorAll('.os-tab'));
+      const panes = Array.from(document.querySelectorAll('.os-pane'));
+      const detectedBar = document.getElementById('detected-device-bar');
+      const heroSmartBtn = document.getElementById('hero-smart-btn');
+
+      function switchOs(os) {
+        tabs.forEach((btn) => {
+          const active = btn.dataset.os === os;
+          btn.classList.toggle('active', active);
+          btn.setAttribute('aria-selected', active ? 'true' : 'false');
+        });
+        panes.forEach((p) => p.classList.toggle('active', p.id === 'pane-' + os));
+      }
+
+      // Highlight user's detected device
+      tabs.forEach((btn) => {
+        if (btn.dataset.os === detected) btn.classList.add('is-yours');
+        btn.addEventListener('click', () => switchOs(btn.dataset.os));
+      });
+      switchOs(detected);
+
+      if (detectedBar) {
+        detectedBar.innerHTML = '🧭 Nhận diện thiết bị của bạn: <strong style="color:#6ee7b7;">' + OS_INFO[detected].label + '</strong> — đã tự chọn đúng tab bên dưới!';
+      }
+      if (heroSmartBtn) {
+        heroSmartBtn.textContent = OS_INFO[detected].cta;
+        heroSmartBtn.addEventListener('click', () => switchOs(detected));
+      }
+
+      // Interactive checklist state persisted locally in browser
+      const STORAGE_KEY = 'kavVideoGuideSteps_v210';
+      let savedSteps = {};
+      try {
+        savedSteps = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}') || {};
+      } catch (_) {}
+
+      function updateGroupProgress(groupEl) {
+        const groupName = groupEl.dataset.group;
+        const items = Array.from(groupEl.querySelectorAll('.step-item'));
+        let doneCount = 0;
+        items.forEach((item, idx) => {
+          const id = item.dataset.step;
+          const isDone = Boolean(savedSteps[id]);
+          item.classList.toggle('done', isDone);
+          const checkBtn = item.querySelector('.step-check');
+          if (checkBtn) checkBtn.textContent = isDone ? '✓' : String(idx + 1);
+          if (isDone) doneCount++;
+        });
+        const progEl = document.getElementById('prog-' + groupName);
+        if (progEl) {
+          progEl.textContent = doneCount === items.length
+            ? '🎉 Hoàn tất ' + doneCount + ' / ' + items.length + ' bước!'
+            : doneCount + ' / ' + items.length + ' bước';
+        }
+      }
+
+      document.querySelectorAll('.step-list').forEach((groupEl) => {
+        updateGroupProgress(groupEl);
+        groupEl.querySelectorAll('.step-item').forEach((item) => {
+          const btn = item.querySelector('.step-check');
+          if (!btn) return;
+          btn.addEventListener('click', () => {
+            const id = item.dataset.step;
+            savedSteps[id] = !savedSteps[id];
+            try { localStorage.setItem(STORAGE_KEY, JSON.stringify(savedSteps)); } catch (_) {}
+            updateGroupProgress(groupEl);
+          });
+        });
+      });
+
+      // Toast helper
+      const toastEl = document.getElementById('toast');
+      let toastTimer = null;
+      function showToast(msg) {
+        if (!toastEl) return;
+        toastEl.textContent = msg;
+        toastEl.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => toastEl.classList.remove('show'), 2600);
+      }
+
+      // Copy buttons (chrome://extensions, edge://extensions)
+      document.querySelectorAll('[data-copy]').forEach((btn) => {
+        btn.addEventListener('click', async () => {
+          const txt = btn.dataset.copy || '';
+          try {
+            await navigator.clipboard.writeText(txt);
+            showToast('✅ Đã copy "' + txt + '" — dán lên thanh địa chỉ rồi bấm Enter!');
+          } catch (_) {
+            const ta = document.createElement('textarea');
+            ta.value = txt;
+            document.body.appendChild(ta);
+            ta.select();
+            document.execCommand('copy');
+            ta.remove();
+            showToast('✅ Đã copy "' + txt + '"!');
+          }
+        });
+      });
+
+      // iOS image lightbox
+      const lightbox = document.getElementById('lightbox');
+      const openLightbox = () => {
+        if (!lightbox) return;
+        lightbox.classList.add('open');
+        lightbox.setAttribute('aria-hidden', 'false');
+      };
+      const closeLightbox = () => {
+        if (!lightbox) return;
+        lightbox.classList.remove('open');
+        lightbox.setAttribute('aria-hidden', 'true');
+      };
+      document.getElementById('ios-guide-img')?.addEventListener('click', openLightbox);
+      document.getElementById('btn-zoom-ios')?.addEventListener('click', openLightbox);
+      document.getElementById('lightbox-close')?.addEventListener('click', closeLightbox);
+      lightbox?.addEventListener('click', (e) => { if (e.target === lightbox) closeLightbox(); });
+      document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeLightbox(); });
+    })();
+  </script>
+</body>
+</html>
