@@ -347,6 +347,131 @@
       color: var(--text-muted);
     }
 
+    /* Pricing Section */
+    .pricing-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 18px;
+      max-width: 900px;
+      margin: 0 auto;
+      align-items: stretch;
+    }
+    .price-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 24px 24px 22px;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      box-shadow: var(--shadow-card);
+    }
+    .price-card.featured {
+      border-color: rgba(245, 158, 11, 0.65);
+      background: linear-gradient(180deg, rgba(120, 53, 15, 0.24) 0%, rgba(15, 23, 42, 0.94) 48%);
+      box-shadow: 0 20px 50px rgba(245, 158, 11, 0.14);
+    }
+    .price-ribbon {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      align-self: flex-start;
+      padding: 4px 11px;
+      border-radius: 999px;
+      font-size: 0.74rem;
+      font-weight: 800;
+      letter-spacing: 0.03em;
+      margin-bottom: 12px;
+      background: rgba(148, 163, 184, 0.15);
+      border: 1px solid rgba(148, 163, 184, 0.35);
+      color: #e2e8f0;
+    }
+    .price-card.featured .price-ribbon {
+      background: rgba(245, 158, 11, 0.22);
+      border-color: rgba(251, 191, 36, 0.6);
+      color: #fde68a;
+    }
+    .price-name {
+      font-size: 1.24rem;
+      font-weight: 800;
+      color: #fff;
+      margin-bottom: 4px;
+    }
+    .price-sub {
+      font-size: 0.87rem;
+      color: var(--text-muted);
+      margin-bottom: 16px;
+    }
+    .price-amount {
+      display: flex;
+      align-items: baseline;
+      gap: 8px;
+      margin-bottom: 6px;
+      flex-wrap: wrap;
+    }
+    .price-num {
+      font-size: 2.15rem;
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      color: #6ee7b7;
+      line-height: 1.1;
+    }
+    .price-card.featured .price-num { color: #fde68a; }
+    .price-unit {
+      font-size: 0.88rem;
+      font-weight: 600;
+      color: var(--text-muted);
+    }
+    .price-alt {
+      font-size: 0.82rem;
+      color: #cbd5e1;
+      margin-bottom: 16px;
+      padding-bottom: 14px;
+      border-bottom: 1px solid var(--border);
+    }
+    .price-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      font-size: 0.88rem;
+      color: #e2e8f0;
+      margin-bottom: 18px;
+      flex: 1;
+    }
+    .price-list li {
+      display: flex;
+      align-items: flex-start;
+      gap: 9px;
+      line-height: 1.5;
+    }
+    .price-list li .pi { flex-shrink: 0; font-size: 0.96rem; margin-top: 1px; }
+    .price-list li.no { color: #94a3b8; }
+    .price-foot-note {
+      font-size: 0.81rem;
+      color: var(--text-muted);
+      background: rgba(2, 6, 23, 0.55);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 10px 12px;
+      line-height: 1.5;
+    }
+    .ios-pricing-note {
+      max-width: 900px;
+      margin: 16px auto 0;
+      background: linear-gradient(135deg, rgba(14, 116, 144, 0.2), rgba(15, 23, 42, 0.9));
+      border: 1px solid rgba(56, 189, 248, 0.42);
+      border-radius: var(--radius-md);
+      padding: 15px 18px;
+      font-size: 0.88rem;
+      color: #e0f2fe;
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      line-height: 1.6;
+    }
+    .ios-pricing-note .ico { font-size: 1.35rem; flex-shrink: 0; margin-top: 2px; }
+
     /* Interactive Install Hub */
     .install-shell {
       background: var(--surface);
@@ -750,6 +875,7 @@
     @media (max-width: 880px) {
       .nav-links { display: none; }
       .features-grid { grid-template-columns: 1fr; }
+      .pricing-grid { grid-template-columns: 1fr; }
       .install-layout { grid-template-columns: 1fr; }
       .rules-grid { grid-template-columns: 1fr; }
       .stats-grid { grid-template-columns: repeat(2, 1fr); }
@@ -766,10 +892,11 @@
       <a href="#top" class="brand">
         <span class="brand-icon">🎬</span>
         <span>KAV Video Pro</span>
-        <span class="brand-ver">v3.0</span>
+        <span class="brand-ver">v3.1</span>
       </a>
       <nav class="nav-links" aria-label="Điều hướng chính">
         <a href="#features">Tính năng</a>
+        <a href="#pricing">Bảng giá</a>
         <a href="#install">Tải &amp; Cài đặt</a>
         <a href="#rules">Lưu ý &amp; Quy định</a>
         <a href="#faq">Hỏi đáp</a>
@@ -786,7 +913,7 @@
       <div class="container">
         <div class="hero-pill">
           <span class="pulse-dot"></span>
-          <span>Phiên bản lớn v3.0 • Chạy nền PC &amp; Android 👻 • Lưu 100% DS Video • Đếm ngược ETA</span>
+          <span>Phiên bản v3.1 • Gói Cơ bản 15k • 👑 Nâng Pre Chạy nền +5k (PC &amp; Android)</span>
         </div>
 
         <h1>
@@ -806,8 +933,11 @@
           <a href="#install" class="btn btn-primary" id="hero-smart-btn">
             ⬇️ Tải &amp; Cài Đặt Ngay
           </a>
+          <a href="#pricing" class="btn btn-secondary">
+            💎 Xem Bảng Giá (15k / +5k Pre)
+          </a>
           <a href="https://drive.google.com/drive/folders/1gYSRnfWO2N-iDqsOvueDpLETvKPfMJ0L?usp=drive_link" target="_blank" rel="noopener" class="btn btn-secondary">
-            📂 Mở Kho Tải Google Drive
+            📂 Mở Kho Drive
           </a>
         </div>
 
@@ -817,16 +947,16 @@
             <div class="stat-lbl">Đủ 7 khối Toán Lớp 6 – 12</div>
           </div>
           <div class="stat-card">
-            <div class="stat-val">x2.0 🔇</div>
-            <div class="stat-lbl">Nhanh gấp đôi, tắt tiếng êm</div>
+            <div class="stat-val">15.000đ</div>
+            <div class="stat-lbl">Unlock đầy đủ chức năng cơ bản</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-val">+5.000đ 👑</div>
+            <div class="stat-lbl">Nâng Pre mở Chạy nền PC &amp; ADR</div>
           </div>
           <div class="stat-card">
             <div class="stat-val">100% KAV</div>
-            <div class="stat-lbl">Bắt tiến độ thật, không ảo</div>
-          </div>
-          <div class="stat-card">
-            <div class="stat-val">👻 Chạy nền</div>
-            <div class="stat-lbl">PC ẩn tab + Android tắt màn</div>
+            <div class="stat-lbl">Bắt tiến độ thật, không báo ảo</div>
           </div>
         </div>
       </div>
@@ -856,8 +986,8 @@
 
           <article class="feat-card">
             <div class="feat-ico">👻</div>
-            <h3>Chạy nền thật trên cả PC &amp; Android (Mới v3.0)</h3>
-            <p>Trên PC ẩn tab / thu nhỏ Chrome vẫn chạy mượt; trên Android APK bật <strong>👻 Nền</strong> có thể thoát ra dùng app khác hoặc <strong>tắt màn hình</strong>, theo dõi tiến độ ngay trên thanh thông báo!</p>
+            <h3>Chạy nền thật PC &amp; Android (Gói Premium +5k)</h3>
+            <p>Khi nâng cấp <strong>👑 Premium (+5k)</strong>: trên PC ẩn tab / thu nhỏ Chrome vẫn chạy mượt; trên Android APK bật <strong>👻 Nền</strong> có thể thoát ra dùng app khác hoặc <strong>tắt màn hình</strong>!</p>
           </article>
 
           <article class="feat-card">
@@ -875,8 +1005,74 @@
           <article class="feat-card">
             <div class="feat-ico">🚀</div>
             <h3>Tự động báo bản cập nhật mới</h3>
-            <p>Khi có bản nâng cấp tối ưu hơn, công cụ sẽ tự hiện thông báo kèm nút mở thẳng thư mục Google Drive để bạn tải bản mới trong 1 chạm.</p>
+            <p>Khi có bản nâng cấp tối ưu hơn, công cụ sẽ tự hiện thông báo kèm nút mở thẳng Trang Web chính thức này để bạn tải bản mới chỉ trong 1 chạm.</p>
           </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- Transparent Pricing Table -->
+    <section id="pricing">
+      <div class="container">
+        <div class="section-head">
+          <span class="section-kicker">Bảng giá công khai &amp; minh bạch</span>
+          <h2 class="section-title">Chọn gói phù hợp với nhu cầu học tập của bạn</h2>
+          <p class="section-sub">Chi phí học sinh cực mềm — dùng thử Gói Cơ Bản 15k trước, lúc nào cần Chạy nền chỉ cần nâng thêm 5k (mở tự động sau 3 giây, không cần đổi Key!).</p>
+        </div>
+
+        <div class="pricing-grid">
+          <!-- Basic 15k -->
+          <article class="price-card">
+            <span class="price-ribbon">⚡ GÓI CƠ BẢN • PHỔ THÔNG</span>
+            <h3 class="price-name">Unlock Gói Cơ Bản</h3>
+            <p class="price-sub">Mở khóa toàn bộ tính năng xem video tự động (trừ chế độ Chạy nền).</p>
+            <div class="price-amount">
+              <span class="price-num">15.000đ</span>
+              <span class="price-unit">/ mã kích hoạt</span>
+            </div>
+            <div class="price-alt">Dùng được trên <strong>PC, Android &amp; iPhone/iPad (iOS)</strong> • 01 Thiết bị + 01 TK KAV chính chủ</div>
+            <ul class="price-list">
+              <li><span class="pi">✅</span><span>Tự động xem trọn bộ <strong>770 video Toán Lớp 6 → 12</strong> tốc độ <strong>x2 tắt tiếng 🔇</strong>.</span></li>
+              <li><span class="pi">✅</span><span>Bắt chuẩn tiến độ <strong>100% thật</strong> từ máy chủ Khan Academy (tự phát bồi tối đa 3 lượt).</span></li>
+              <li><span class="pi">✅</span><span>Lưu vĩnh viễn danh sách video 100% theo tài khoản, lọc <em>Chưa xong / Đã 100%</em> &amp; nút Quét KAV.</span></li>
+              <li><span class="pi">✅</span><span>Đồng hồ đếm ngược <strong>ETA</strong> ước tính giờ hoàn thành cả lớp &amp; Hẹn giờ tự dừng.</span></li>
+              <li><span class="pi">✅</span><span>Giữ sáng màn hình + chế độ <strong>🌙 Treo đêm OLED 1%</strong> siêu mát, tiết kiệm pin.</span></li>
+              <li><span class="pi">✅</span><span>Tự đăng nhập chính chủ, lưu mật khẩu mã hóa 100% cục bộ &amp; cập nhật bản mới miễn phí.</span></li>
+              <li class="no"><span class="pi">❌</span><span><strong>Không gồm chế độ 👻 Chạy nền</strong> (ẩn tab PC / thoát app &amp; tắt màn hình Android).</span></li>
+            </ul>
+            <div class="price-foot-note">
+              💡 <strong>Khuyên dùng cho iPhone / iPad</strong> và các bạn để mở cửa sổ treo máy trực tiếp. Có thể nâng cấp lên Premium (+5.000đ) bất cứ lúc nào!
+            </div>
+          </article>
+
+          <!-- Premium +5k / 20k -->
+          <article class="price-card featured">
+            <span class="price-ribbon">👑 NÂNG CẤP PREMIUM • KHUYÊN DÙNG PC &amp; ANDROID</span>
+            <h3 class="price-name">Mở Khóa Chạy Nền (Premium)</h3>
+            <p class="price-sub">Thêm chế độ chạy nền hoàn toàn tự do cho Máy tính &amp; Điện thoại Android.</p>
+            <div class="price-amount">
+              <span class="price-num">+5.000đ</span>
+              <span class="price-unit">(hoặc 20.000đ đăng ký trọn gói)</span>
+            </div>
+            <div class="price-alt">Áp dụng cho <strong>PC / Laptop (Chrome, Edge)</strong> và <strong>App Android (.APK v3.1)</strong></div>
+            <ul class="price-list">
+              <li><span class="pi">✅</span><span><strong>Bao gồm 100% toàn bộ tính năng của Gói Cơ Bản (15.000đ)</strong> ở bên cạnh.</span></li>
+              <li><span class="pi">👑</span><span><strong>Chạy nền PC / Laptop:</strong> chuyển sang tab khác làm bài, lướt web, chơi game hoặc thu nhỏ cửa sổ Chrome — video vẫn tự phát &amp; chốt 100% KAV.</span></li>
+              <li><span class="pi">👑</span><span><strong>Chạy nền Android APK:</strong> bật <strong>👻 Nền</strong> để bấm Home thoát app ra dùng app khác hoặc <strong>tắt màn hình điện thoại</strong> xuyên đêm.</span></li>
+              <li><span class="pi">👑</span><span><strong>Thanh thông báo trực tiếp trên Android:</strong> theo dõi % KAV, số video đã xong &amp; đồng hồ ETA ngay ngoài màn hình khóa.</span></li>
+              <li><span class="pi">⚡</span><span><strong>Kích hoạt từ xa tức thì (&lt; 3 giây):</strong> đang dùng gói 15k chỉ cần nhắn Admin bật Pre trong Key Manager — tool tự mở khóa ngay, <strong>không cần đổi Key</strong>!</span></li>
+            </ul>
+            <div class="price-foot-note" style="border-color: rgba(245, 158, 11, 0.35); color: #fde68a;">
+              🔥 <strong>Đăng ký trọn gói từ đầu:</strong> 15k (Gói Cơ Bản) + 5k (Mở Chạy nền) = <strong>20.000đ</strong>. Hoặc mua 15k trước rồi nâng +5k sau đều giữ nguyên Key!
+            </div>
+          </article>
+        </div>
+
+        <div class="ios-pricing-note" role="note">
+          <span class="ico">🍎</span>
+          <div>
+            <strong>Lưu ý minh bạch cho người dùng iPhone / iPad (iOS Safari):</strong> Do hệ điều hành iOS của Apple đóng băng hoàn toàn JavaScript và khung YouTube nhúng khi thoát Safari hoặc khóa màn hình, từ phiên bản <strong>v3.1</strong> công cụ <strong>khóa sẵn mục Chạy nền trên iOS</strong> để bạn không tốn tiền mua nhầm gói +5k. Trên iPhone/iPad bạn <strong>chỉ cần Gói Cơ Bản 15.000đ</strong> — mở Safari và chạm nút <strong>🌙 (Treo đêm OLED 1%)</strong> là công cụ chạy x2 mượt mà, mát máy và giữ màn hình ổn định 100%!
+          </div>
         </div>
       </div>
     </section>
@@ -911,11 +1107,11 @@
             <div class="dl-banner">
               <div class="dl-meta">
                 <h3>💻 Bản Máy Tính (Chrome • Edge • Cốc Cốc • Brave)</h3>
-                <p>File: <code>KAV_Video_Only_PC_v3.0.zip</code> (~396 KB) • Chạy nền ẩn tab 👻, lưu 100% DS Video &amp; ETA</p>
+                <p>File: <code>KAV_Video_Only_PC_v3.1.zip</code> (~400 KB) • Gói Cơ bản 15k • 👑 Pre +5k mở Chạy nền ẩn tab</p>
               </div>
               <div class="dl-actions">
-                <a class="btn btn-primary" href="https://drive.google.com/uc?export=download&id=1KjxzTtb09h8wGM7F7RknvPmYauyf3XF9" target="_blank" rel="noopener">
-                  ⬇️ Tải Bản PC v3.0 (.ZIP)
+                <a class="btn btn-primary" href="https://drive.google.com/uc?export=download&id=1Ij90NzD_nn881M9Y-S-vEq0-_uE4_-QW" target="_blank" rel="noopener">
+                  ⬇️ Tải Bản PC v3.1 (.ZIP)
                 </a>
                 <a class="btn btn-secondary" href="https://drive.google.com/drive/folders/1gYSRnfWO2N-iDqsOvueDpLETvKPfMJ0L?usp=drive_link" target="_blank" rel="noopener">
                   📂 Mở Drive Dự Phòng
@@ -934,7 +1130,7 @@
                     <button type="button" class="step-check" aria-label="Đánh dấu bước 1">1</button>
                     <div class="step-body">
                       <h4>Tải &amp; giải nén file ZIP</h4>
-                      <p>Bấm nút <strong>⬇️ Tải Bản PC v3.0 (.ZIP)</strong> phía trên. Tải xong nhấp chuột phải vào file ZIP → chọn <strong>Giải nén tất cả (Extract All...)</strong> ra 1 thư mục riêng (ví dụ: <code>C:\KAV_Video_Pro</code>) — <em>không xóa thư mục này sau khi cài</em>.</p>
+                      <p>Bấm nút <strong>⬇️ Tải Bản PC v3.1 (.ZIP)</strong> phía trên. Tải xong nhấp chuột phải vào file ZIP → chọn <strong>Giải nén tất cả (Extract All...)</strong> ra 1 thư mục riêng (ví dụ: <code>C:\KAV_Video_Pro</code>) — <em>không xóa thư mục này sau khi cài</em>.</p>
                     </div>
                   </div>
 
@@ -954,7 +1150,7 @@
                     <button type="button" class="step-check" aria-label="Đánh dấu bước 3">3</button>
                     <div class="step-body">
                       <h4>Nạp thư mục vừa giải nén vào trình duyệt</h4>
-                      <p>Bấm nút <strong>Tải tiện ích đã giải nén (Load unpacked)</strong> ở góc trái → chọn đúng thư mục vừa giải nén (bên trong có file <code>manifest.json</code>) → bấm <strong>Select Folder</strong>. Khi thấy thẻ <strong>KAV Video Pro v3.0</strong> bật xanh là xong!</p>
+                      <p>Bấm nút <strong>Tải tiện ích đã giải nén (Load unpacked)</strong> ở góc trái → chọn đúng thư mục vừa giải nén (bên trong có file <code>manifest.json</code>) → bấm <strong>Select Folder</strong>. Khi thấy thẻ <strong>KAV Video Pro v3.1</strong> bật xanh là xong!</p>
                     </div>
                   </div>
 
@@ -987,7 +1183,7 @@
                 </div>
                 <div class="media-foot">
                   <span>Nguồn: Google Drive (HƯỚNG DẪN PC.mp4)</span>
-                  <a href="https://drive.google.com/file/d/1BsYhvaldMftEiZJKV648yLeMWDIEU-NT/view?usp=drive_link" target="_blank" rel="noopener" style="color:#6ee7b7; font-weight:700;">📄 Đọc file hướng dẫn chữ</a>
+                  <a href="https://drive.google.com/file/d/13mtGUHQHqvWKpGt6fSPrpKThESxejb6m/view?usp=drive_link" target="_blank" rel="noopener" style="color:#6ee7b7; font-weight:700;">📄 Đọc file hướng dẫn chữ</a>
                 </div>
               </div>
             </div>
@@ -998,11 +1194,11 @@
             <div class="dl-banner">
               <div class="dl-meta">
                 <h3>🤖 Bản Ứng Dụng Android (File cài thẳng .APK)</h3>
-                <p>File: <code>KAV_Video_Only_Android_v3.0.apk</code> (~537 KB) • MỚI: Chạy nền thoát app / tắt màn 👻 + Thông báo ETA + 🌙 OLED 1%</p>
+                <p>File: <code>KAV_Video_Only_Android_v3.1.apk</code> (~545 KB) • Cơ bản 15k (🌙 OLED 1%) • 👑 Pre +5k mở Chạy nền thoát app / tắt màn</p>
               </div>
               <div class="dl-actions">
-                <a class="btn btn-primary" href="https://drive.google.com/uc?export=download&id=1yJ0sGqnUcTYvD3pLGXVjqZfIK07tFrb1" target="_blank" rel="noopener">
-                  ⬇️ Tải App Android v3.0 (.APK)
+                <a class="btn btn-primary" href="https://drive.google.com/uc?export=download&id=1zbUqnioSiNjenYQTMRUYlT-FO6ysQcUR" target="_blank" rel="noopener">
+                  ⬇️ Tải App Android v3.1 (.APK)
                 </a>
                 <a class="btn btn-secondary" href="https://drive.google.com/drive/folders/1gYSRnfWO2N-iDqsOvueDpLETvKPfMJ0L?usp=drive_link" target="_blank" rel="noopener">
                   📂 Mở Drive Dự Phòng
@@ -1020,8 +1216,8 @@
                   <div class="step-item" data-step="and-1">
                     <button type="button" class="step-check" aria-label="Đánh dấu bước 1">1</button>
                     <div class="step-body">
-                      <h4>Cài đè cập nhật (không mất Key!) &amp; tải file APK v3.0</h4>
-                      <p>Bấm nút <strong>⬇️ Tải App Android v3.0 (.APK)</strong> phía trên. Nếu trình duyệt báo <em>"Tệp có thể gây hại"</em> → chọn <strong>Vẫn tải xuống (Download anyway)</strong> vì đây là app cài trực tiếp ngoài CH Play.</p>
+                      <h4>Cài đè cập nhật (không mất Key!) &amp; tải file APK v3.1</h4>
+                      <p>Bấm nút <strong>⬇️ Tải App Android v3.1 (.APK)</strong> phía trên. Nếu trình duyệt báo <em>"Tệp có thể gây hại"</em> → chọn <strong>Vẫn tải xuống (Download anyway)</strong> vì đây là app cài trực tiếp ngoài CH Play.</p>
                     </div>
                   </div>
 
@@ -1044,8 +1240,8 @@
                   <div class="step-item" data-step="and-4">
                     <button type="button" class="step-check" aria-label="Đánh dấu bước 4">4</button>
                     <div class="step-body">
-                      <h4>Bật "👻 Nền" &amp; "⚡ Bỏ giới hạn pin" để chạy nền kể cả khi tắt màn!</h4>
-                      <p>Từ bản <strong>v3.0</strong>, chỉ cần giữ bật nút <strong>👻 Nền</strong> trên thanh xanh và bấm <strong>⚡ Bỏ giới hạn pin</strong> trong bảng điều khiển (cho phép Thông báo). Bạn có thể bấm Home dùng app khác hoặc bấm nút nguồn <strong>tắt màn hình</strong> (không vuốt tắt app trong Đa nhiệm), hoặc bật <strong>🌙 Đêm</strong> hạ sáng 1%!</p>
+                      <h4>Treo đêm OLED 1% (Gói 15k) hoặc bật "👻 Nền" (Gói Pre +5k)</h4>
+                      <p>Với <strong>Gói Cơ bản (15k)</strong>, chạm nút <strong>🌙 Đêm</strong> trên thanh xanh để tối màn OLED 1% siêu mát. Nếu bạn đã nâng <strong>👑 Premium (+5k)</strong>, chạm nút <strong>👻 Nền</strong> &amp; bấm <strong>⚡ Bỏ giới hạn pin</strong> — bạn có thể thoát app dùng việc khác hoặc <strong>tắt màn hình</strong> mà app vẫn chạy ngầm!</p>
                     </div>
                   </div>
                 </div>
@@ -1078,11 +1274,11 @@
             <div class="dl-banner">
               <div class="dl-meta">
                 <h3>🍎 Bản iPhone / iPad (Chạy trực tiếp trên Safari qua app Stay)</h3>
-                <p>File: <code>KAV_Video_Only_iOS_v3.0.user.js</code> (~912 KB) • Lưu 100% DS Video, đếm ngược ETA, không cần Jailbreak</p>
+                <p>File: <code>KAV_Video_Only_iOS_v3.1.user.js</code> (~923 KB) • Chỉ cần <strong>Gói Cơ Bản 15k</strong> • Xem mở Safari + 🌙 OLED mượt 100% (chạy nền khóa sẵn trên iOS)</p>
               </div>
               <div class="dl-actions">
-                <a class="btn btn-primary" href="https://drive.google.com/uc?export=download&id=1ZVCwC_iilLzYYLbDMqkKu2nGoz7C5xQD" target="_blank" rel="noopener">
-                  ⬇️ Tải Bản iOS v3.0 (.user.js)
+                <a class="btn btn-primary" href="https://drive.google.com/uc?export=download&id=12RYjChoVGfpQOZQmkocp9KYh04vEj4J7" target="_blank" rel="noopener">
+                  ⬇️ Tải Bản iOS v3.1 (.user.js)
                 </a>
                 <a class="btn btn-secondary" href="https://apps.apple.com/app/stay-for-safari/id1591620171" target="_blank" rel="noopener">
                   📲 Tải App Stay (App Store)
@@ -1116,8 +1312,8 @@
                   <div class="step-item" data-step="ios-3">
                     <button type="button" class="step-check" aria-label="Đánh dấu bước 3">3</button>
                     <div class="step-body">
-                      <h4>Tải file Userscript iOS v3.0 từ Google Drive</h4>
-                      <p>Bấm nút <strong>⬇️ Tải Bản iOS v3.0 (.user.js)</strong> ở trên bằng trình duyệt <strong>Safari</strong> (hoặc mở <a href="https://drive.google.com/drive/folders/1gYSRnfWO2N-iDqsOvueDpLETvKPfMJ0L?usp=drive_link" target="_blank" rel="noopener" style="color:#6ee7b7; text-decoration:underline;">thư mục Drive</a> rồi tải file <code>KAV_Video_Only_iOS_v3.0.user.js</code> về ứng dụng <strong>Tệp / Files</strong>).</p>
+                      <h4>Tải file Userscript iOS v3.1 từ Google Drive</h4>
+                      <p>Bấm nút <strong>⬇️ Tải Bản iOS v3.1 (.user.js)</strong> ở trên bằng trình duyệt <strong>Safari</strong> (hoặc mở <a href="https://drive.google.com/drive/folders/1gYSRnfWO2N-iDqsOvueDpLETvKPfMJ0L?usp=drive_link" target="_blank" rel="noopener" style="color:#6ee7b7; text-decoration:underline;">thư mục Drive</a> rồi tải file <code>KAV_Video_Only_iOS_v3.1.user.js</code> về ứng dụng <strong>Tệp / Files</strong>).</p>
                     </div>
                   </div>
 
@@ -1125,15 +1321,15 @@
                     <button type="button" class="step-check" aria-label="Đánh dấu bước 4">4</button>
                     <div class="step-body">
                       <h4>Nhập file vào ứng dụng Stay</h4>
-                      <p>Mở ứng dụng <strong>Stay</strong> → bấm dấu <strong>+</strong> ở góc trên → chọn <strong>Import from File (Nhập từ Tệp)</strong> → chọn file <code>KAV_Video_Only_iOS_v3.0.user.js</code> vừa tải → bấm <strong>Create / Save</strong> và bật công tắc xanh lên.</p>
+                      <p>Mở ứng dụng <strong>Stay</strong> → bấm dấu <strong>+</strong> ở góc trên → chọn <strong>Import from File (Nhập từ Tệp)</strong> → chọn file <code>KAV_Video_Only_iOS_v3.1.user.js</code> vừa tải → bấm <strong>Create / Save</strong> và bật công tắc xanh lên.</p>
                     </div>
                   </div>
 
                   <div class="step-item" data-step="ios-5">
                     <button type="button" class="step-check" aria-label="Đánh dấu bước 5">5</button>
                     <div class="step-body">
-                      <h4>Mở Khan Academy trên Safari &amp; kích hoạt</h4>
-                      <p>Mở <strong>Safari</strong> vào Khan Academy Việt Nam (nên vào Cài đặt iPhone → Màn hình &amp; Độ sáng → Tự động khóa: <strong>Không</strong> khi treo máy). Chạm biểu tượng <strong>🌙</strong> trên bảng công cụ để tối màn hình tiết kiệm pin!</p>
+                      <h4>Mở Khan Academy trên Safari &amp; treo màn OLED 1%</h4>
+                      <p>Mở <strong>Safari</strong> vào Khan Academy Việt Nam (nên đặt <em>Cài đặt iPhone → Màn hình &amp; Độ sáng → Tự động khóa: Không</em> khi treo máy). Giữ Safari mở + chạm nút <strong>🌙</strong> để tối màn OLED tiết kiệm pin &amp; xem x2 chuẩn 100%!</p>
                       <div class="step-tools">
                         <a class="btn btn-sm btn-primary" href="https://vi.khanacademy.org/math/toan-lop-12-viet-nam" target="_blank" rel="noopener">🌐 Mở Khan Academy trên Safari</a>
                       </div>
@@ -1187,16 +1383,16 @@
           </article>
 
           <article class="rule-card warn">
-            <h3>👻 Chạy nền trên Máy tính &amp; Điện thoại Android (MỚI v3.0!)</h3>
+            <h3>👑 Chế độ Chạy nền (Gói Premium +5k) &amp; Lưu ý iOS</h3>
             <ul>
-              <li><strong>Trên Máy tính (PC):</strong> Bật sẵn chế độ <strong>Chạy nền ẩn tab / thu nhỏ cửa sổ</strong>! Chuyển sang tab khác hoặc thu nhỏ Chrome mà video vẫn tự phát &amp; KAV tính đủ 100% (chỉ cần không bấm dấu X đóng tab và tắt Windows Sleep khi treo đêm).</li>
-              <li><strong>Trên Android APK (MỚI v3.0):</strong> Tích hợp <strong>Foreground Service + BackgroundWebView</strong> cho phép bạn bấm Home sang app khác hoặc <strong>tắt màn hình</strong> vẫn chạy nền &amp; hiển thị thanh thông báo tiến độ + ETA! Hãy bấm <strong>⚡ Bỏ giới hạn pin</strong> và không vuốt tắt app khỏi Đa nhiệm.</li>
-              <li><strong>Trên iPhone/iPad (Safari):</strong> Do Apple Safari khóa tiến trình khi tắt màn hình, trên iOS vẫn giữ mở Safari &amp; bật nút <strong>🌙 OLED 1%</strong> siêu mát.</li>
+              <li><strong>Gói Cơ bản (15.000đ):</strong> Dùng đầy đủ mọi tính năng tự xem x2, 100% KAV thật, DS Video, ETA, Hẹn giờ &amp; <strong>🌙 Treo đêm OLED 1%</strong> (chưa mở Chạy nền).</li>
+              <li><strong>Nâng cấp Premium (+5.000đ):</strong> Mở khóa <strong>👻 Chạy nền</strong> trên PC (chuyển tab / thu nhỏ cửa sổ) và Android APK (thoát app / tắt màn hình, kèm thanh thông báo tiến độ + ETA — nhớ bấm <strong>⚡ Bỏ giới hạn pin</strong>).</li>
+              <li><strong>Trên iPhone/iPad (Safari):</strong> Apple iOS khóa tiến trình nền trên Safari nên từ v3.1 mục chạy nền bị khóa sẵn trên iOS — bạn chỉ cần mua Gói 15k, giữ Safari mở &amp; bật <strong>🌙 OLED 1%</strong> là chạy mượt 100%!</li>
             </ul>
           </article>
 
           <article class="rule-card">
-            <h3>🎯 Tiến độ KAV trực tiếp, Lưu 100% DS Video &amp; ETA (v3.0)</h3>
+            <h3>🎯 Tiến độ KAV trực tiếp, Lưu 100% DS Video &amp; ETA</h3>
             <ul>
               <li>Thanh tiến độ KAV cập nhật trực tiếp từng giây ngay sau khi KAV báo <em>"Đã bắt đầu"</em>, tự khớp đúng số giây &amp; điểm máy chủ xác nhận (VD: <code>54% • KAV ghi 60s • 340/750đ</code> → <code>✅ 100% KAV Đã chốt</code>) — tuyệt đối không báo ảo 100%.</li>
               <li>Tab <strong>📋 DS Video</strong> tự lưu vĩnh viễn mọi bài 100% theo tài khoản KAV (không mất dấu khi đổi chương/mở lại app!), có bộ lọc <strong>Chưa xong / Đã 100%</strong>, nút <strong>🔄 Quét KAV</strong> và <strong>đồng hồ đếm ngược ETA</strong> dự kiến giờ xong cả lớp!</li>
@@ -1208,8 +1404,8 @@
             <h3>🔄 Xử lý nhanh &amp; Cập nhật phiên bản mới</h3>
             <ul>
               <li>Nếu mạng yếu khiến 1 video bị đứng hoặc xem qua lượt 2 chưa thấy nửa thanh xanh bên cột trái: bấm nút <strong>↻ Tải lại</strong> (Android) hoặc <strong>F5</strong> (PC), hoặc bấm <strong>⏭ Video kế</strong> để qua bài.</li>
-              <li>Khi có bản cập nhật mới, công cụ sẽ tự hiện popup thông báo kèm nút vào thẳng Google Drive. Bạn chỉ cần quay lại trang web này hoặc thư mục Drive để tải bản có số phiên bản cao nhất.</li>
-              <li>Đọc đầy đủ file quy định &amp; hướng dẫn văn bản gốc trên Drive: <a href="https://drive.google.com/file/d/1bEhr3VOnXEFOZ8Wp5GwhpCFDd7ISc8Zp/view?usp=drive_link" target="_blank" rel="noopener" style="color:#6ee7b7; text-decoration:underline;">LƯU Ý KHI DÙNG.txt</a>.</li>
+              <li>Khi có bản cập nhật mới, công cụ sẽ tự hiện popup thông báo dẫn thẳng về <strong>Trang Web chính thức này</strong> để bạn bấm tải bản mới nhất chỉ trong 1 chạm.</li>
+              <li>Đọc đầy đủ file quy định &amp; bảng giá văn bản gốc trên Drive: <a href="https://drive.google.com/file/d/1bEhr3VOnXEFOZ8Wp5GwhpCFDd7ISc8Zp/view?usp=drive_link" target="_blank" rel="noopener" style="color:#6ee7b7; text-decoration:underline;">LƯU Ý KHI DÙNG.txt</a>.</li>
             </ul>
           </article>
         </div>
@@ -1226,6 +1422,13 @@
 
         <div class="faq-list">
           <details class="faq-item" open>
+            <summary>Gói Cơ bản 15k và Nâng cấp Premium +5k khác nhau thế nào? iPhone có cần mua +5k không?</summary>
+            <div class="faq-ans">
+              <strong>Gói Cơ bản (15.000đ)</strong> mở khóa toàn bộ chức năng chính (770 video Lớp 6–12, x2 tắt tiếng, bắt tiến độ 100% KAV thật, lưu 100% DS Video, đếm ngược ETA, hẹn giờ, 🌙 Treo đêm OLED 1%), <strong>chỉ trừ chế độ Chạy nền</strong>. Nếu bạn dùng <strong>PC hoặc Android</strong> và muốn ẩn tab / thoát app / tắt màn hình vẫn chạy, bạn chỉ cần nâng thêm <strong>+5.000đ</strong> (hoặc mua trọn gói 20.000đ) — Admin bật Pre trên hệ thống là tool tự mở ngay sau 3 giây, không cần đổi key! Riêng <strong>iPhone/iPad (iOS)</strong> không hỗ trợ chạy nền do giới hạn Apple Safari nên bạn <strong>chỉ cần mua Gói 15.000đ</strong>.
+            </div>
+          </details>
+
+          <details class="faq-item">
             <summary>Mật khẩu Khan Academy tôi nhập có bị gửi về máy chủ không?</summary>
             <div class="faq-ans">
               <strong>Tuyệt đối KHÔNG.</strong> Mật khẩu bạn nhập chỉ được mã hóa và lưu cục bộ ngay trên chính thiết bị của bạn để công cụ hỗ trợ tự đăng nhập lại khi bị hết phiên. Nếu bạn đăng nhập bằng Google / Classroom, bạn có thể đăng nhập KAV sẵn trước rồi tick chọn <em>"Dùng luôn tài khoản đang đăng nhập này"</em> mà không cần nhập mật khẩu.
@@ -1254,9 +1457,9 @@
           </details>
 
           <details class="faq-item">
-            <summary>Khi có bản mới (ví dụ v3.0, v3.1) thì tải ở đâu?</summary>
+            <summary>Khi có bản mới (ví dụ v3.1, v3.2) thì tải ở đâu?</summary>
             <div class="faq-ans">
-              Bạn chỉ cần bấm nút <a href="https://drive.google.com/drive/folders/1gYSRnfWO2N-iDqsOvueDpLETvKPfMJ0L?usp=drive_link" target="_blank" rel="noopener" style="color:#6ee7b7; text-decoration:underline;"><strong>📂 Mở Kho Tải Google Drive</strong></a> ở đầu trang — thư mục Drive luôn chứa phiên bản mới nhất, sạch bản cũ, kèm đầy đủ video hướng dẫn.
+              Bạn chỉ cần mở lại đúng <strong>Trang Web chính thức này</strong> hoặc bấm nút <a href="https://drive.google.com/drive/folders/1gYSRnfWO2N-iDqsOvueDpLETvKPfMJ0L?usp=drive_link" target="_blank" rel="noopener" style="color:#6ee7b7; text-decoration:underline;"><strong>📂 Mở Kho Drive</strong></a> ở đầu trang — luôn có sẵn phiên bản mới nhất kèm đầy đủ video hướng dẫn.
             </div>
           </details>
         </div>
@@ -1266,7 +1469,7 @@
 
   <footer>
     <div class="container">
-      <p><strong>KAV Video Pro v3.0</strong> • Trang tải &amp; hướng dẫn cài đặt chính thức cho học sinh Toán Lớp 6 – 12.</p>
+      <p><strong>KAV Video Pro v3.1</strong> • Trang tải, bảng giá &amp; hướng dẫn cài đặt chính thức cho học sinh Toán Lớp 6 – 12.</p>
       <p style="margin-top:6px;">Toàn bộ tệp cài đặt và video hướng dẫn được lưu trữ an toàn trên Google Drive chính chủ.</p>
     </div>
   </footer>
@@ -1287,15 +1490,15 @@
       const OS_INFO = {
         pc: {
           label: 'Máy tính (Windows / Mac)',
-          cta: '⬇️ Tải Bản PC v3.0 & Xem 4 Bước Cài'
+          cta: '⬇️ Tải Bản PC v3.1 & Xem 4 Bước Cài'
         },
         android: {
           label: 'Điện thoại Android',
-          cta: '⬇️ Tải App Android v3.0 (.APK) Ngay'
+          cta: '⬇️ Tải App Android v3.1 (.APK) Ngay'
         },
         ios: {
           label: 'iPhone / iPad (iOS)',
-          cta: '⬇️ Tải Bản iOS v3.0 & Hướng Dẫn Safari'
+          cta: '⬇️ Tải Bản iOS v3.1 & Hướng Dẫn Safari'
         }
       };
 
@@ -1337,7 +1540,7 @@
       }
 
       // Interactive checklist state persisted locally in browser
-      const STORAGE_KEY = 'kavVideoGuideSteps_v30';
+      const STORAGE_KEY = 'kavVideoGuideSteps_v31';
       let savedSteps = {};
       try {
         savedSteps = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}') || {};
