@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { createCatalogIndex, searchReactions, analyzeChain, findChain,
   type CatalogIndex, type ChainResult, type ReactionCatalog, type ReactionEntry } from '../../../shared/chemistry/reaction-catalog.mjs';
 import { reactionGuide } from '../../../shared/chemistry/reaction-guide.mjs';
+import { ChemicalEquationCard, ChemicalFormula } from './ChemicalEquationView';
 
 const PAGE_SIZE = 40;
 const ReactionChainExamples = React.lazy(() => import('./ReactionChainExamples'));
@@ -47,8 +48,14 @@ export default function ReactionCatalogPanel() {
     {mode === 'catalog' && (selected ? <article className="space-y-3 rounded border bg-white p-3">
       <button className={button} onClick={() => setSelected(null)}>← Kết quả tra cứu</button>
       <h4 className="font-bold">{selected.title_vi}</h4>
-      <p className="break-words font-mono" data-testid="catalog-equation">{selected.equation}</p>
-      <p className="break-words font-mono text-slate-600">Ion rút gọn: {selected.ionic.equation}</p>
+      <ChemicalEquationCard
+        equation={selected.equation}
+        ionicEquation={selected.ionic.equation}
+        language="vi"
+        theme="light"
+      />
+      <p className="break-words font-mono text-[11px] text-slate-500" data-testid="catalog-equation">{selected.equation}</p>
+      <p className="break-words font-mono text-[11px] text-slate-600">Ion rút gọn: {selected.ionic.equation}</p>
       <p><strong>Điều kiện: </strong>{selected.conditions.description_vi}</p>
       <p><strong>Quan sát: </strong>{selected.observation_vi}</p>
       <p>{selected.explanation_vi}</p>
@@ -96,11 +103,19 @@ export default function ReactionCatalogPanel() {
       </form>
       {chain && <div className="space-y-3" aria-live="polite">
         {chain.error ? <p role="alert" className="rounded border border-amber-300 bg-white p-2">{chain.error}</p> : <>
-          <p className="break-words font-semibold">{chain.substances?.join(' → ')}</p>
+          <p className="flex flex-wrap items-center gap-1 font-semibold">
+            {chain.substances?.map((sub, idx) => (
+              <React.Fragment key={`${sub}-${idx}`}>
+                {idx > 0 && <span className="text-teal-600">→</span>}
+                <span className="rounded bg-white px-1.5 py-0.5 border border-teal-200"><ChemicalFormula formula={sub} /></span>
+              </React.Fragment>
+            ))}
+          </p>
           <p>Các bước có thể cần tách, rửa và đổi môi trường; không mặc định trộn tất cả trong cùng một bình.</p>
-          {chain.steps.map((step, position) => <article className="space-y-2 rounded border bg-white p-2" key={`${step.reactionId}:${position}`}>
-            <strong>Bước {position + 1}: {step.from} → {step.to}</strong>
-            <p className="break-words font-mono">{step.equation}</p><p>{step.condition}</p><p>{step.explanation}</p>
+          {chain.steps.map((step, position) => <article className="space-y-2 rounded border bg-white p-2.5" key={`${step.reactionId}:${position}`}>
+            <strong>Bước {position + 1}: <ChemicalFormula formula={step.from} /> → <ChemicalFormula formula={step.to} /></strong>
+            <ChemicalEquationCard equation={step.equation} condition={step.condition} compact language="vi" theme="light" />
+            <p>{step.condition}</p><p>{step.explanation}</p>
             <ul className="space-y-1">{step.sourceReferences.map(source => <li key={source.url}><a href={source.url} target="_blank" rel="noreferrer" className="text-teal-800 underline">{source.title}</a></li>)}</ul>
           </article>)}
         </>}

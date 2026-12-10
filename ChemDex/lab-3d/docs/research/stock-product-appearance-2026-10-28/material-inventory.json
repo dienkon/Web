@@ -1,7 +1,7 @@
 {
-  "generatedAt": "2026-10-28T14:50:34.879Z",
+  "generatedAt": "2026-11-21T03:46:48.677Z",
   "stockCount": 94,
-  "productCount": 38,
+  "productCount": 39,
   "scope": "Current shelf stock definitions and renderer appearance profiles, not an assertion that all reference-catalog reactions run in 3D.",
   "limitations": [
     "RGB and PBR coefficients are illustrative, not measured spectra.",
@@ -101,18 +101,21 @@
       "molarMass_g_mol": 55.845,
       "catalogDensity_g_ml": 7.87,
       "catalogConcentration_M": null,
-      "color_sRGB": "#73767b",
-      "form": "FILINGS",
+      "color_sRGB": "#4a4f54",
+      "form": "POWDER",
       "material": {
-        "color": "#73767b",
-        "metalness": 0.88,
-        "roughness": 0.48
+        "color": "#4a4f54",
+        "metalness": 0.15,
+        "roughness": 0.98,
+        "anisotropy": 0,
+        "specularIntensity": 0.5,
+        "flatShading": false
       },
-      "unitMeshVolume": 0.9999999961771958
+      "unitMeshVolume": 1.000000058427915
     },
     {
       "formula": "Cu",
-      "name": "Đồng (Phôi kim loại)",
+      "name": "Đồng Kim Loại",
       "stockPhase": "s",
       "molarMass_g_mol": 63.546,
       "catalogDensity_g_ml": 8.96,
@@ -122,7 +125,10 @@
       "material": {
         "color": "#b87346",
         "metalness": 0.88,
-        "roughness": 0.28
+        "roughness": 0.28,
+        "anisotropy": 0.35,
+        "specularIntensity": 0.5,
+        "flatShading": false
       },
       "unitMeshVolume": 1.0000000174293686
     },
@@ -138,7 +144,10 @@
       "material": {
         "color": "#9ca2a5",
         "metalness": 0.88,
-        "roughness": 0.28
+        "roughness": 0.28,
+        "anisotropy": 0,
+        "specularIntensity": 0.5,
+        "flatShading": false
       },
       "unitMeshVolume": 1.0000000462019756
     },
@@ -154,13 +163,16 @@
       "material": {
         "color": "#bdc1c4",
         "metalness": 0.88,
-        "roughness": 0.28
+        "roughness": 0.28,
+        "anisotropy": 0.35,
+        "specularIntensity": 0.5,
+        "flatShading": false
       },
       "unitMeshVolume": 0.9999999934392304
     },
     {
       "formula": "CaCO3",
-      "name": "Canxi Cacbonat (Đá vôi)",
+      "name": "Canxi Cacbonat (Bột)",
       "stockPhase": "s",
       "molarMass_g_mol": 100.086,
       "catalogDensity_g_ml": 2.71,
@@ -170,7 +182,10 @@
       "material": {
         "color": "#f8fafc",
         "metalness": 0,
-        "roughness": 0.93
+        "roughness": 0.93,
+        "anisotropy": 0,
+        "specularIntensity": 0.5,
+        "flatShading": false
       },
       "unitMeshVolume": 1.000000058427915
     },
@@ -186,7 +201,10 @@
       "material": {
         "color": "#ffffff",
         "metalness": 0,
-        "roughness": 0.27
+        "roughness": 0.27,
+        "anisotropy": 0,
+        "specularIntensity": 0.9,
+        "flatShading": true
       },
       "unitMeshVolume": 1
     },
@@ -298,7 +316,10 @@
       "material": {
         "color": "#29272a",
         "metalness": 0,
-        "roughness": 0.93
+        "roughness": 0.93,
+        "anisotropy": 0,
+        "specularIntensity": 0.5,
+        "flatShading": false
       },
       "unitMeshVolume": 1.000000058427915
     },
@@ -326,7 +347,10 @@
       "material": {
         "color": "#322637",
         "metalness": 0,
-        "roughness": 0.27
+        "roughness": 0.27,
+        "anisotropy": 0,
+        "specularIntensity": 0.9,
+        "flatShading": true
       },
       "unitMeshVolume": 0.9999999194794527
     },
@@ -354,7 +378,10 @@
       "material": {
         "color": "#d96b28",
         "metalness": 0,
-        "roughness": 0.27
+        "roughness": 0.27,
+        "anisotropy": 0,
+        "specularIntensity": 0.9,
+        "flatShading": true
       },
       "unitMeshVolume": 1.0000000268263853
     },
@@ -394,7 +421,10 @@
       "material": {
         "color": "#302e36",
         "metalness": 0.35,
-        "roughness": 0.28
+        "roughness": 0.28,
+        "anisotropy": 0,
+        "specularIntensity": 0.5,
+        "flatShading": true
       },
       "unitMeshVolume": 0.9999999929663438
     },
@@ -410,7 +440,10 @@
       "material": {
         "color": "#cbd5e1",
         "metalness": 0.88,
-        "roughness": 0.28
+        "roughness": 0.28,
+        "anisotropy": 0,
+        "specularIntensity": 0.5,
+        "flatShading": false
       },
       "unitMeshVolume": 1.0000000332072154
     },
@@ -426,7 +459,10 @@
       "material": {
         "color": "#c6c9cb",
         "metalness": 0.88,
-        "roughness": 0.28
+        "roughness": 0.28,
+        "anisotropy": 0.35,
+        "specularIntensity": 0.5,
+        "flatShading": false
       },
       "unitMeshVolume": 1.0000002302964384
     },
@@ -442,7 +478,10 @@
       "material": {
         "color": "#242424",
         "metalness": 0,
-        "roughness": 0.93
+        "roughness": 0.93,
+        "anisotropy": 0,
+        "specularIntensity": 0.5,
+        "flatShading": false
       },
       "unitMeshVolume": 1.000000058427915
     },
@@ -458,7 +497,10 @@
       "material": {
         "color": "#ecd967",
         "metalness": 0,
-        "roughness": 0.93
+        "roughness": 0.93,
+        "anisotropy": 0,
+        "specularIntensity": 0.5,
+        "flatShading": false
       },
       "unitMeshVolume": 1.000000058427915
     },
@@ -594,7 +636,10 @@
       "material": {
         "color": "#e2e8f0",
         "metalness": 0.88,
-        "roughness": 0.28
+        "roughness": 0.28,
+        "anisotropy": 0,
+        "specularIntensity": 0.5,
+        "flatShading": false
       },
       "unitMeshVolume": 1.0000000332072154
     },
@@ -610,7 +655,10 @@
       "material": {
         "color": "#bdc1c4",
         "metalness": 0.88,
-        "roughness": 0.28
+        "roughness": 0.28,
+        "anisotropy": 0.35,
+        "specularIntensity": 0.5,
+        "flatShading": false
       },
       "unitMeshVolume": 0.9999999934392304
     },
@@ -626,7 +674,10 @@
       "material": {
         "color": "#94979a",
         "metalness": 0.15,
-        "roughness": 0.98
+        "roughness": 0.98,
+        "anisotropy": 0,
+        "specularIntensity": 0.5,
+        "flatShading": false
       },
       "unitMeshVolume": 1.000000058427915
     },
@@ -642,7 +693,10 @@
       "material": {
         "color": "#9ca2a5",
         "metalness": 0.88,
-        "roughness": 0.28
+        "roughness": 0.28,
+        "anisotropy": 0,
+        "specularIntensity": 0.5,
+        "flatShading": false
       },
       "unitMeshVolume": 1.0000000462019756
     },
@@ -658,7 +712,10 @@
       "material": {
         "color": "#737a7e",
         "metalness": 0.15,
-        "roughness": 0.98
+        "roughness": 0.98,
+        "anisotropy": 0,
+        "specularIntensity": 0.5,
+        "flatShading": false
       },
       "unitMeshVolume": 1.000000058427915
     },
@@ -674,9 +731,12 @@
       "material": {
         "color": "#62666b",
         "metalness": 0.88,
-        "roughness": 0.48
+        "roughness": 0.48,
+        "anisotropy": 0.35,
+        "specularIntensity": 0.5,
+        "flatShading": false
       },
-      "unitMeshVolume": 0.9999999961771958
+      "unitMeshVolume": 1.0000000306736931
     },
     {
       "formula": "Fe (nail)",
@@ -690,7 +750,10 @@
       "material": {
         "color": "#85888c",
         "metalness": 0.88,
-        "roughness": 0.28
+        "roughness": 0.28,
+        "anisotropy": 0.35,
+        "specularIntensity": 0.5,
+        "flatShading": false
       },
       "unitMeshVolume": 0.9999998898020837
     },
@@ -706,7 +769,10 @@
       "material": {
         "color": "#b87346",
         "metalness": 0.88,
-        "roughness": 0.28
+        "roughness": 0.28,
+        "anisotropy": 0.35,
+        "specularIntensity": 0.5,
+        "flatShading": false
       },
       "unitMeshVolume": 1.0000000174293686
     },
@@ -722,7 +788,10 @@
       "material": {
         "color": "#c6c9cb",
         "metalness": 0.88,
-        "roughness": 0.28
+        "roughness": 0.28,
+        "anisotropy": 0.35,
+        "specularIntensity": 0.5,
+        "flatShading": false
       },
       "unitMeshVolume": 1.0000002302964384
     },
@@ -738,7 +807,10 @@
       "material": {
         "color": "#302e36",
         "metalness": 0.35,
-        "roughness": 0.28
+        "roughness": 0.28,
+        "anisotropy": 0,
+        "specularIntensity": 0.5,
+        "flatShading": true
       },
       "unitMeshVolume": 0.9999999929663438
     },
@@ -886,7 +958,10 @@
       "material": {
         "color": "#ffffff",
         "metalness": 0,
-        "roughness": 0.93
+        "roughness": 0.93,
+        "anisotropy": 0,
+        "specularIntensity": 0.5,
+        "flatShading": false
       },
       "unitMeshVolume": 1.000000058427915
     },
@@ -926,7 +1001,10 @@
       "material": {
         "color": "#ffffff",
         "metalness": 0,
-        "roughness": 0.93
+        "roughness": 0.93,
+        "anisotropy": 0,
+        "specularIntensity": 0.5,
+        "flatShading": false
       },
       "unitMeshVolume": 1.000000058427915
     },
@@ -942,7 +1020,10 @@
       "material": {
         "color": "#ffffff",
         "metalness": 0,
-        "roughness": 0.93
+        "roughness": 0.93,
+        "anisotropy": 0,
+        "specularIntensity": 0.5,
+        "flatShading": false
       },
       "unitMeshVolume": 1.0000000462019756
     },
@@ -958,7 +1039,10 @@
       "material": {
         "color": "#ffffff",
         "metalness": 0,
-        "roughness": 0.93
+        "roughness": 0.93,
+        "anisotropy": 0,
+        "specularIntensity": 0.5,
+        "flatShading": false
       },
       "unitMeshVolume": 1.000000058427915
     },
@@ -986,7 +1070,10 @@
       "material": {
         "color": "#2589c5",
         "metalness": 0,
-        "roughness": 0.27
+        "roughness": 0.27,
+        "anisotropy": 0,
+        "specularIntensity": 0.9,
+        "flatShading": true
       },
       "unitMeshVolume": 0.9999999863451898
     },
@@ -1002,7 +1089,10 @@
       "material": {
         "color": "#38bdf8",
         "metalness": 0,
-        "roughness": 0.93
+        "roughness": 0.93,
+        "anisotropy": 0,
+        "specularIntensity": 0.5,
+        "flatShading": false
       },
       "unitMeshVolume": 1.000000058427915
     },
@@ -1018,7 +1108,10 @@
       "material": {
         "color": "#242225",
         "metalness": 0,
-        "roughness": 0.93
+        "roughness": 0.93,
+        "anisotropy": 0,
+        "specularIntensity": 0.5,
+        "flatShading": false
       },
       "unitMeshVolume": 1.000000058427915
     },
@@ -1034,7 +1127,10 @@
       "material": {
         "color": "#f1f5f9",
         "metalness": 0,
-        "roughness": 0.93
+        "roughness": 0.93,
+        "anisotropy": 0,
+        "specularIntensity": 0.5,
+        "flatShading": false
       },
       "unitMeshVolume": 1.0000000070795663
     },
@@ -1050,13 +1146,16 @@
       "material": {
         "color": "#ffffff",
         "metalness": 0,
-        "roughness": 0.93
+        "roughness": 0.93,
+        "anisotropy": 0,
+        "specularIntensity": 0.5,
+        "flatShading": false
       },
       "unitMeshVolume": 1.000000058427915
     },
     {
       "formula": "PbI2",
-      "name": "Chì(II) Iotua (Mưa Vàng Tinh Thể)",
+      "name": "Chì(II) Iotua (Chất Rắn Vàng)",
       "stockPhase": "s",
       "molarMass_g_mol": 461.01,
       "catalogDensity_g_ml": 6.16,
@@ -1066,7 +1165,10 @@
       "material": {
         "color": "#eab308",
         "metalness": 0,
-        "roughness": 0.93
+        "roughness": 0.93,
+        "anisotropy": 0,
+        "specularIntensity": 0.5,
+        "flatShading": false
       },
       "unitMeshVolume": 1.000000058427915
     },
@@ -1082,7 +1184,10 @@
       "material": {
         "color": "#ffffff",
         "metalness": 0,
-        "roughness": 0.93
+        "roughness": 0.93,
+        "anisotropy": 0,
+        "specularIntensity": 0.5,
+        "flatShading": false
       },
       "unitMeshVolume": 1.000000058427915
     },
@@ -1098,7 +1203,10 @@
       "material": {
         "color": "#8e3c2e",
         "metalness": 0,
-        "roughness": 0.93
+        "roughness": 0.93,
+        "anisotropy": 0,
+        "specularIntensity": 0.5,
+        "flatShading": false
       },
       "unitMeshVolume": 1.000000058427915
     },
@@ -1114,7 +1222,10 @@
       "material": {
         "color": "#f8fafc",
         "metalness": 0,
-        "roughness": 0.93
+        "roughness": 0.93,
+        "anisotropy": 0,
+        "specularIntensity": 0.5,
+        "flatShading": false
       },
       "unitMeshVolume": 1.000000058427915
     },
@@ -1130,7 +1241,10 @@
       "material": {
         "color": "#ffffff",
         "metalness": 0,
-        "roughness": 0.93
+        "roughness": 0.93,
+        "anisotropy": 0,
+        "specularIntensity": 0.5,
+        "flatShading": false
       },
       "unitMeshVolume": 1.0000000332072154
     },
@@ -1146,7 +1260,10 @@
       "material": {
         "color": "#ffffff",
         "metalness": 0,
-        "roughness": 0.93
+        "roughness": 0.93,
+        "anisotropy": 0,
+        "specularIntensity": 0.5,
+        "flatShading": false
       },
       "unitMeshVolume": 1.0000000332072154
     },
@@ -1162,7 +1279,10 @@
       "material": {
         "color": "#be6686",
         "metalness": 0,
-        "roughness": 0.27
+        "roughness": 0.27,
+        "anisotropy": 0,
+        "specularIntensity": 0.9,
+        "flatShading": true
       },
       "unitMeshVolume": 0.9999999996849444
     },
@@ -1178,7 +1298,10 @@
       "material": {
         "color": "#459f82",
         "metalness": 0,
-        "roughness": 0.27
+        "roughness": 0.27,
+        "anisotropy": 0,
+        "specularIntensity": 0.9,
+        "flatShading": true
       },
       "unitMeshVolume": 0.9999999326916156
     },
@@ -1194,7 +1317,10 @@
       "material": {
         "color": "#a1bd9c",
         "metalness": 0,
-        "roughness": 0.27
+        "roughness": 0.27,
+        "anisotropy": 0,
+        "specularIntensity": 0.9,
+        "flatShading": true
       },
       "unitMeshVolume": 1.000000032726872
     },
@@ -1210,7 +1336,10 @@
       "material": {
         "color": "#ffffff",
         "metalness": 0,
-        "roughness": 0.93
+        "roughness": 0.93,
+        "anisotropy": 0,
+        "specularIntensity": 0.5,
+        "flatShading": false
       },
       "unitMeshVolume": 1.000000058427915
     },
@@ -1226,7 +1355,10 @@
       "material": {
         "color": "#f5f3ed",
         "metalness": 0,
-        "roughness": 0.93
+        "roughness": 0.93,
+        "anisotropy": 0,
+        "specularIntensity": 0.5,
+        "flatShading": false
       },
       "unitMeshVolume": 1.000000058427915
     },
@@ -1316,6 +1448,16 @@
     }
   ],
   "products": [
+    {
+      "formula": "NaCl",
+      "morphology": "crystalline",
+      "color_sRGB": "#ffffff",
+      "particleDensity_g_cm3": 2.16,
+      "illustrativePackingFraction": 0.35,
+      "physicalRadiusInput_mm": 0.001,
+      "explicitGlyphRadius_scene": 0.001,
+      "transportCalibration": "illustrative; no species-specific measured size distribution or settling calibration"
+    },
     {
       "formula": "PbCl2",
       "morphology": "fine_powder",
@@ -1412,8 +1554,8 @@
       "color_sRGB": "#f8fafc",
       "particleDensity_g_cm3": 4.5,
       "illustrativePackingFraction": 0.35,
-      "physicalRadiusInput_mm": 0.06,
-      "explicitGlyphRadius_scene": null,
+      "physicalRadiusInput_mm": 0.0005,
+      "explicitGlyphRadius_scene": 0.001,
       "transportCalibration": "illustrative; no species-specific measured size distribution or settling calibration"
     },
     {
@@ -1422,8 +1564,8 @@
       "color_sRGB": "#f1f5f9",
       "particleDensity_g_cm3": 5.56,
       "illustrativePackingFraction": 0.15,
-      "physicalRadiusInput_mm": 0.12,
-      "explicitGlyphRadius_scene": null,
+      "physicalRadiusInput_mm": 0.002,
+      "explicitGlyphRadius_scene": 0.0015,
       "transportCalibration": "illustrative; no species-specific measured size distribution or settling calibration"
     },
     {
@@ -1432,8 +1574,8 @@
       "color_sRGB": "#f5edcd",
       "particleDensity_g_cm3": 6.47,
       "illustrativePackingFraction": 0.15,
-      "physicalRadiusInput_mm": 0.12,
-      "explicitGlyphRadius_scene": null,
+      "physicalRadiusInput_mm": 0.002,
+      "explicitGlyphRadius_scene": 0.0015,
       "transportCalibration": "illustrative; no species-specific measured size distribution or settling calibration"
     },
     {
@@ -1442,8 +1584,8 @@
       "color_sRGB": "#f6e58d",
       "particleDensity_g_cm3": 5.67,
       "illustrativePackingFraction": 0.15,
-      "physicalRadiusInput_mm": 0.12,
-      "explicitGlyphRadius_scene": null,
+      "physicalRadiusInput_mm": 0.002,
+      "explicitGlyphRadius_scene": 0.0015,
       "transportCalibration": "illustrative; no species-specific measured size distribution or settling calibration"
     },
     {
@@ -1452,8 +1594,8 @@
       "color_sRGB": "#eab308",
       "particleDensity_g_cm3": 6.16,
       "illustrativePackingFraction": 0.3,
-      "physicalRadiusInput_mm": 0.08,
-      "explicitGlyphRadius_scene": null,
+      "physicalRadiusInput_mm": 0.001,
+      "explicitGlyphRadius_scene": 0.001,
       "transportCalibration": "illustrative; no species-specific measured size distribution or settling calibration"
     },
     {
@@ -1462,8 +1604,8 @@
       "color_sRGB": "#f8fafc",
       "particleDensity_g_cm3": 2.42,
       "illustrativePackingFraction": 0.08,
-      "physicalRadiusInput_mm": 0.12,
-      "explicitGlyphRadius_scene": null,
+      "physicalRadiusInput_mm": 0.0005,
+      "explicitGlyphRadius_scene": 0.0015,
       "transportCalibration": "illustrative; no species-specific measured size distribution or settling calibration"
     },
     {
@@ -1472,8 +1614,8 @@
       "color_sRGB": "#f8fafc",
       "particleDensity_g_cm3": 3.05,
       "illustrativePackingFraction": 0.08,
-      "physicalRadiusInput_mm": 0.12,
-      "explicitGlyphRadius_scene": null,
+      "physicalRadiusInput_mm": 0.0005,
+      "explicitGlyphRadius_scene": 0.0015,
       "transportCalibration": "illustrative; no species-specific measured size distribution or settling calibration"
     },
     {
@@ -1542,8 +1684,8 @@
       "color_sRGB": "#6eadd2",
       "particleDensity_g_cm3": 3.37,
       "illustrativePackingFraction": 0.08,
-      "physicalRadiusInput_mm": 0.28,
-      "explicitGlyphRadius_scene": null,
+      "physicalRadiusInput_mm": 0.0005,
+      "explicitGlyphRadius_scene": 0.0015,
       "transportCalibration": "illustrative; no species-specific measured size distribution or settling calibration"
     },
     {
@@ -1552,8 +1694,8 @@
       "color_sRGB": "#9a3412",
       "particleDensity_g_cm3": 3.4,
       "illustrativePackingFraction": 0.05,
-      "physicalRadiusInput_mm": 0.25,
-      "explicitGlyphRadius_scene": null,
+      "physicalRadiusInput_mm": 0.0005,
+      "explicitGlyphRadius_scene": 0.0015,
       "transportCalibration": "illustrative; no species-specific measured size distribution or settling calibration"
     },
     {
@@ -1562,8 +1704,8 @@
       "color_sRGB": "#e2e8f0",
       "particleDensity_g_cm3": 2.71,
       "illustrativePackingFraction": 0.4,
-      "physicalRadiusInput_mm": 0.15,
-      "explicitGlyphRadius_scene": null,
+      "physicalRadiusInput_mm": 0.001,
+      "explicitGlyphRadius_scene": 0.001,
       "transportCalibration": "illustrative; no species-specific measured size distribution or settling calibration"
     },
     {
@@ -1692,8 +1834,8 @@
       "color_sRGB": "#0f172a",
       "particleDensity_g_cm3": 6.31,
       "illustrativePackingFraction": 0.35,
-      "physicalRadiusInput_mm": 0.08,
-      "explicitGlyphRadius_scene": null,
+      "physicalRadiusInput_mm": 0.001,
+      "explicitGlyphRadius_scene": 0.001,
       "transportCalibration": "illustrative; no species-specific measured size distribution or settling calibration"
     }
   ]

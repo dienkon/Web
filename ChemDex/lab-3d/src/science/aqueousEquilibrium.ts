@@ -30,6 +30,8 @@ export interface AqueousEquilibrium {
   idealSolution: true;
 }
 
+const IGNORED_SOLIDS_IN_EQ = new Set(['caco3', 'ca(oh)2', 'h2o', 'na', 'k', 'li', 'ca', 'mg', 'al', 'zn', 'fe', 'cu', 'ag']);
+
 export function indicatorKey(formula: string): string | null {
   const token = formula.toLowerCase().replace(/[\s_-]/g, '');
   if (token === 'phenolphthalein') return 'phenolphthalein';
@@ -59,8 +61,7 @@ export function solveAqueousEquilibrium(contents: readonly SubstanceContent[], v
     const phase = item.phase ?? item.state ?? identity.phase;
     if (phase === 'g') continue;
     if (phase === 's') {
-      if (['caco3', 'ca(oh)2', 'h2o', 'na', 'k', 'li', 'ca', 'mg', 'al', 'zn', 'fe', 'cu', 'ag']
-        .includes(identity.formula.toLowerCase())) continue;
+      if (IGNORED_SOLIDS_IN_EQ.has(identity.formula.toLowerCase())) continue;
       return null;
     }
     const concentration = item.moles / liters;

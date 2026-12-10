@@ -28,7 +28,7 @@ export function InstrumentRinseAnimation() {
       </mesh>)}
       {waterHeight > 0 && <mesh name="instrument-rinse-collected-water" position={[0, waterHeight / 2 + 0.002, 0]}>
         <boxGeometry args={[TRAY_WIDTH, waterHeight, TRAY_DEPTH]} />
-        <meshPhysicalMaterial color="#bae6fd" transparent opacity={0.6} transmission={0.45} roughness={0.12} depthWrite={false} />
+        <meshPhysicalMaterial color="#bae6fd" transparent opacity={0.55} roughness={0.08} clearcoat={0.9} depthWrite={false} />
       </mesh>}
     </group>
     <ContinuousLiquidStream name="instrument-rinse-stream" fromPos={rinseNozzleTarget(session, bottle)}

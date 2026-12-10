@@ -18,6 +18,8 @@ import { useSpeech } from '../hooks/useSpeech';
 import { getRecommendationsForDoc } from '../utils/recommendations';
 const SubstanceVisuals = React.lazy(() => import('./SubstanceVisuals').then(m => ({ default: m.SubstanceVisuals })));
 import remarkStudyLinks from '../utils/remarkStudyLinks';
+import { ArticleQuickQuiz } from './ArticleQuickQuiz';
+const READING_PROGRESS_KEY = 'chemdex:reading-progress:v1';
 
 interface ReaderViewProps {
   doc: DocFull | null;
@@ -65,6 +67,33 @@ export function ReaderView({ doc, onBack, isBookmarked, onToggleBookmark, onTagC
     return true;
   });
   const [showSpeechSettings, setShowSpeechSettings] = useState(false);
+  const [readPct, setReadPct] = useState(0);
+  useEffect(() => {
+    if (!doc) return;
+    try {
+      const map = JSON.parse(localStorage.getItem(READING_PROGRESS_KEY) || '{}');
+      const saved = map[doc.id];
+      if (saved && saved.scrollY > 120 && saved.pct < 98) {
+        setTimeout(() => window.scrollTo({ top: saved.scrollY, behavior: 'smooth' }), 260);
+      }
+    } catch {}
+    let raf = 0;
+    const onScroll = () => {
+      cancelAnimationFrame(raf);
+      raf = requestAnimationFrame(() => {
+        const maxScroll = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+        const pct = Math.min(100, Math.max(0, Math.round((window.scrollY / maxScroll) * 100)));
+        setReadPct(pct);
+        try {
+          const map = JSON.parse(localStorage.getItem(READING_PROGRESS_KEY) || '{}');
+          map[doc.id] = { id: doc.id, title: doc.title, pct, scrollY: Math.round(window.scrollY), updatedAt: Date.now() };
+          localStorage.setItem(READING_PROGRESS_KEY, JSON.stringify(map));
+        } catch {}
+      });
+    };
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => { cancelAnimationFrame(raf); window.removeEventListener('scroll', onScroll); };
+  }, [doc?.id]);
   const settingsRef = useRef<HTMLDivElement>(null);
 
   const { 
@@ -538,6 +567,9 @@ export function ReaderView({ doc, onBack, isBookmarked, onToggleBookmark, onTagC
             </button>
           ))}
         </div>
+
+        {/* Survey #15: Quick 5-Question Quiz at bottom of every article */}
+        <div className="no-print"><ArticleQuickQuiz doc={doc} /></div>
 
         {/* Intelligent Recommendation Widget */}
         <div className="mt-14 reader-suggestions rounded-3xl overflow-hidden no-print shadow-sm">

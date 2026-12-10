@@ -531,6 +531,209 @@ export const REACTION_VFX_RECIPES: Record<string, ReactionVfxRecipe> = {
     layers: [
       { kind: 'light', t: [0.0, 1.0], color: '#c084fc', intensity: 1.8, flicker: 0.2 }
     ]
+  },
+
+  // 31. CuSO4·5H2O Thermal Dehydration (Sapphire Blue -> Anhydrous Chalky White + Steam)
+  'cuso4_thermal_dehydration': {
+    id: 'cuso4_thermal_dehydration',
+    name: 'Copper(II) Sulfate Pentahydrate Thermal Dehydration',
+    duration: 9.0,
+    layers: [
+      { kind: 'colorFront', t: [0.1, 0.9], from: '#0284c7', to: '#e2e8f0', origin: 'bottom', speed: 0.9 },
+      { kind: 'steam', t: [0.15, 0.95], density: 0.42 },
+      { kind: 'sound', at: 0.15, id: 'boil' }
+    ],
+    steam: { active: true, rate: 22 },
+    soundEffect: 'boil'
+  },
+
+  // 32. Limewater + CO2 -> Milky CaCO3 Suspension
+  'limewater_co2_milky': {
+    id: 'limewater_co2_milky',
+    name: 'Limewater Carbon Dioxide Milky Turbidity',
+    duration: 8.5,
+    layers: [
+      { kind: 'bubbles', t: [0.0, 0.7], rate: 16, emitter: 'bottom', color: '#f8fafc', gasType: 'CO2' },
+      { kind: 'turbidity', t: [0.08, 0.85], color: '#f8fafc', peak: 0.88 },
+      { kind: 'precipitate', t: [0.1, 1.0], style: 'milky', color: '#f8fafc', settleTime: 9.0, substance: 'CaCO3' },
+      { kind: 'sound', at: 0.05, id: 'fizz' }
+    ],
+    bubbles: { rate: 16, gasType: 'CO2', color: '#f8fafc', emitter: 'bottom' },
+    precipitate: { substance: 'CaCO3', color: '#f8fafc', morphology: 'powder', rate: 26, settleTime: 9.0 },
+    soundEffect: 'fizz'
+  },
+
+  // 33. CaCO3 + excess CO2 + H2O -> Clear Ca(HCO3)2
+  'caco3_co2_excess_clearing': {
+    id: 'caco3_co2_excess_clearing',
+    name: 'Calcium Carbonate Excess CO2 Redissolution Clearing',
+    duration: 7.5,
+    layers: [
+      { kind: 'bubbles', t: [0.0, 0.75], rate: 12, emitter: 'bottom', color: '#f8fafc', gasType: 'CO2' },
+      { kind: 'solidDissolve', target: 'CaCO3', style: 'shrink' },
+      { kind: 'colorFront', t: [0.1, 0.95], from: '#f1f5f9', to: '#f8fafc', origin: 'bottom', speed: 1.2 },
+      { kind: 'sound', at: 0.05, id: 'fizz' }
+    ],
+    bubbles: { rate: 12, gasType: 'CO2', color: '#f8fafc', emitter: 'bottom' },
+    soundEffect: 'fizz'
+  },
+
+  // 34. AlCl3 + 3NaOH -> Al(OH)3 Gelatinous White Precipitate
+  'alcl3_naoh_precipitate': {
+    id: 'alcl3_naoh_precipitate',
+    name: 'Aluminum Hydroxide Translucent Gelatinous Precipitation',
+    duration: 10.5,
+    layers: [
+      { kind: 'turbidity', t: [0.0, 0.55], color: '#f1f5f9', peak: 0.74 },
+      { kind: 'precipitate', t: [0.04, 1.0], style: 'gel', color: '#f1f5f9', settleTime: 14.0, substance: 'Al(OH)3' },
+      { kind: 'colorFront', t: [0.0, 0.45], to: '#f1f5f9', origin: 'pourPoint', speed: 1.3 },
+      { kind: 'sound', at: 0.03, id: 'pour' }
+    ],
+    precipitate: { substance: 'Al(OH)3', color: '#f1f5f9', morphology: 'gel', rate: 24, settleTime: 14.0 },
+    soundEffect: 'pour'
+  },
+
+  // 35. AlCl3 + 4NaOH -> Clear Sodium Tetrahydroxoaluminate (Amphoteric Excess)
+  'alcl3_naoh_aluminate': {
+    id: 'alcl3_naoh_aluminate',
+    name: 'Aluminum Hydroxide Amphoteric Clearing to Aluminate',
+    duration: 6.5,
+    layers: [
+      { kind: 'turbidity', t: [0.0, 0.3], color: '#f1f5f9', peak: 0.42 },
+      { kind: 'solidDissolve', target: 'Al(OH)3', style: 'shrink' },
+      { kind: 'colorFront', t: [0.18, 0.85], from: '#f1f5f9', to: '#f8fafc', origin: 'pourPoint', speed: 1.8 },
+      { kind: 'sound', at: 0.03, id: 'pour' }
+    ],
+    soundEffect: 'pour'
+  },
+
+  // 36. Al(OH)3 + NaOH -> Na[Al(OH)4] Amphoteric Dissolution
+  'aloh3_naoh_dissolution': {
+    id: 'aloh3_naoh_dissolution',
+    name: 'Aluminum Hydroxide Dissolution in Excess Alkali',
+    duration: 6.0,
+    layers: [
+      { kind: 'solidDissolve', target: 'Al(OH)3', style: 'shrink' },
+      { kind: 'colorFront', t: [0.08, 0.88], from: '#e2e8f0', to: '#f8fafc', origin: 'pourPoint', speed: 1.6 },
+      { kind: 'sound', at: 0.04, id: 'pour' }
+    ],
+    soundEffect: 'pour'
+  },
+
+  // 37. AgCl + 2NH3 -> [Ag(NH3)2]+ Complexation Clearing
+  'agcl_nh3_complex': {
+    id: 'agcl_nh3_complex',
+    name: 'Silver Chloride Complexation Clearing in Aqueous Ammonia',
+    duration: 6.5,
+    layers: [
+      { kind: 'solidDissolve', target: 'AgCl', style: 'shrink' },
+      { kind: 'colorFront', t: [0.06, 0.9], from: '#f1f5f9', to: '#f8fafc', origin: 'pourPoint', speed: 1.7 },
+      { kind: 'sound', at: 0.04, id: 'pour' }
+    ],
+    soundEffect: 'pour'
+  },
+
+  // 38. HNO3 + NaOH -> NaNO3 + H2O (Strong Acid-Base Exothermic Neutralization)
+  'hno3_naoh_neutralization': {
+    id: 'hno3_naoh_neutralization',
+    name: 'Nitric Acid + Sodium Hydroxide Neutralization',
+    duration: 4.5,
+    layers: [
+      { kind: 'colorFront', t: [0.0, 0.45], to: '#f8fafc', origin: 'pourPoint', speed: 2.3 },
+      { kind: 'steam', t: [0.2, 0.72], density: 0.14 },
+      { kind: 'sound', at: 0.04, id: 'pour' }
+    ],
+    steam: { active: true, rate: 8 },
+    soundEffect: 'pour'
+  },
+
+  // 39. AgNO3 + HCl -> AgCl(s) Curdy White Precipitate
+  'agno3_hcl_precipitate': {
+    id: 'agno3_hcl_precipitate',
+    name: 'Silver Chloride Instant Curdy Precipitation (HCl)',
+    duration: 7.5,
+    layers: [
+      { kind: 'precipitate', t: [0.0, 0.85], style: 'curdy', color: '#f8fafc', settleTime: 6.0, substance: 'AgCl' },
+      { kind: 'turbidity', t: [0.0, 0.5], color: '#ffffff', peak: 0.86 },
+      { kind: 'sound', at: 0.02, id: 'pour' }
+    ],
+    precipitate: { substance: 'AgCl', color: '#f8fafc', morphology: 'curd', rate: 36, settleTime: 6.0 },
+    soundEffect: 'pour'
+  },
+
+  // 40. KIO3 + 5KI + 3H2SO4 -> 3I2 + 3K2SO4 + 3H2O (Amber-Mahogany Triiodide Bloom)
+  'iodate_iodide_acid': {
+    id: 'iodate_iodide_acid',
+    name: 'Iodate-Iodide Acidic Triiodide Redox Bloom',
+    duration: 6.0,
+    layers: [
+      { kind: 'colorFront', t: [0.0, 0.65], from: '#fef08a', to: '#78350f', origin: 'pourPoint', speed: 2.2 },
+      { kind: 'turbidity', t: [0.08, 0.6], color: '#92400e', peak: 0.42 },
+      { kind: 'sound', at: 0.03, id: 'pour' }
+    ],
+    soundEffect: 'pour'
+  },
+
+  // 41. CH3COOH + NaOH -> CH3COONa + H2O (Weak Acid Neutralization)
+  'ch3cooh_naoh_aqueous': {
+    id: 'ch3cooh_naoh_aqueous',
+    name: 'Acetic Acid + Sodium Hydroxide Aqueous Neutralization',
+    duration: 4.0,
+    layers: [
+      { kind: 'colorFront', t: [0.0, 0.45], to: '#f8fafc', origin: 'pourPoint', speed: 1.8 },
+      { kind: 'sound', at: 0.04, id: 'pour' }
+    ],
+    soundEffect: 'pour'
+  },
+
+  // 42. CH3COOH + KOH -> CH3COOK + H2O (Weak Acid Neutralization)
+  'ch3cooh_koh_aqueous': {
+    id: 'ch3cooh_koh_aqueous',
+    name: 'Acetic Acid + Potassium Hydroxide Aqueous Neutralization',
+    duration: 4.0,
+    layers: [
+      { kind: 'colorFront', t: [0.0, 0.45], to: '#f8fafc', origin: 'pourPoint', speed: 1.8 },
+      { kind: 'sound', at: 0.04, id: 'pour' }
+    ],
+    soundEffect: 'pour'
+  },
+
+  // 43. CH3COONa + HCl -> CH3COOH + NaCl (Acetate Protonation)
+  'sodium_acetate_hcl': {
+    id: 'sodium_acetate_hcl',
+    name: 'Sodium Acetate + HCl Protonation Equilibrium',
+    duration: 4.0,
+    layers: [
+      { kind: 'colorFront', t: [0.0, 0.45], to: '#f8fafc', origin: 'pourPoint', speed: 1.7 },
+      { kind: 'sound', at: 0.04, id: 'pour' }
+    ],
+    soundEffect: 'pour'
+  },
+
+  // 44. CH3COOK + HCl -> CH3COOH + KCl (Acetate Protonation)
+  'potassium_acetate_hcl': {
+    id: 'potassium_acetate_hcl',
+    name: 'Potassium Acetate + HCl Protonation Equilibrium',
+    duration: 4.0,
+    layers: [
+      { kind: 'colorFront', t: [0.0, 0.45], to: '#f8fafc', origin: 'pourPoint', speed: 1.7 },
+      { kind: 'sound', at: 0.04, id: 'pour' }
+    ],
+    soundEffect: 'pour'
+  },
+
+  // 45. NH4Cl + NaOH -> NH3(g) + NaCl + H2O (Colorless Ammonia Release)
+  'nh4cl_naoh_aqueous': {
+    id: 'nh4cl_naoh_aqueous',
+    name: 'Ammonium Chloride + Sodium Hydroxide Ammonia Release',
+    duration: 6.5,
+    layers: [
+      { kind: 'bubbles', t: [0.1, 0.85], rate: 14, emitter: 'bulk', color: '#f0f9ff', gasType: 'NH3' },
+      { kind: 'colorFront', t: [0.0, 0.45], to: '#f8fafc', origin: 'pourPoint', speed: 1.6 },
+      { kind: 'sound', at: 0.1, id: 'fizz' }
+    ],
+    bubbles: { rate: 14, gasType: 'NH3', color: '#f0f9ff', emitter: 'bulk' },
+    soundEffect: 'fizz'
   }
 };
 
@@ -554,6 +757,7 @@ export function programToRecipe(program: ReactionProgram): ReactionVfxRecipe {
   let sparksActive = false;
   let sparksColor = '#f59e0b';
   let sparksRate = 30;
+  let specialEffect: ReactionVfxRecipe['specialEffect'];
   let soundEffect: 'fizz' | 'boil' | 'pop' | 'alarm' | 'pour' | undefined;
 
   for (const atom of program.visual.timeline) {
@@ -605,11 +809,20 @@ export function programToRecipe(program: ReactionProgram): ReactionVfxRecipe {
       }
       case 'precipitateNucleation':
       case 'curdyPrecipitation':
+      case 'curdyClumps':
       case 'finePowderPrecipitation':
+      case 'fineMilkyPowder':
       case 'flocculentPrecipitation':
+      case 'rustFloc':
       case 'gelationNetwork':
+      case 'blueGel':
+      case 'whiteGelatinousAmphoteric':
       case 'crystallinePlates':
-      case 'crystallineNeedles': {
+      case 'goldenHexPlates':
+      case 'crystallineNeedles':
+      case 'blackFineColloid':
+      case 'yellowDensePowder':
+      case 'colloidalSulfurHaze': {
         const sub = (p.substance as string) || program.visual.after.precipitate?.substance || 'precipitate';
         const col = (p.colorHex as string) || (p.color as string) || program.visual.after.precipitate?.color || '#ffffff';
         const rawMorph = (p.morphology as string) || program.visual.after.precipitate?.morphology || 'curd';
@@ -638,6 +851,17 @@ export function programToRecipe(program: ReactionProgram): ReactionVfxRecipe {
         const col = (p.colorHex as string) || '#fef08a';
         const intensity = (p.peakLuminance as number) || 3.0;
         layers.push({ kind: 'flash', at: w[0], color: col, intensity, duration: 0.4 });
+        break;
+      }
+      case 'flareLightCast':
+      case 'flameColorByElement': {
+        const col = (p.colorHex as string) || (p.flameColor as string) || (p.color as string) || '#fbbf24';
+        const intensity = (p.intensity as number) || 2.4;
+        layers.push({ kind: 'light', t: w, color: col, intensity, flicker: 0.2 });
+        break;
+      }
+      case 'endothermicFrost': {
+        specialEffect = 'frost';
         break;
       }
       case 'cameraShake': {
@@ -705,9 +929,12 @@ export function programToRecipe(program: ReactionProgram): ReactionVfxRecipe {
     precipitate: precipitateSubstance ? { substance: precipitateSubstance, color: precipitateColor, morphology: precipitateMorphology } : undefined,
     foam: foamActive ? { active: true, growthMultiplier: 1.5 } : undefined,
     sparks: sparksActive ? { active: true, color: sparksColor, rate: sparksRate } : undefined,
+    specialEffect,
     soundEffect
   };
 }
+
+const PROGRAM_RECIPE_CACHE = new Map<string, ReactionVfxRecipe>();
 
 /**
  * Returns matching recipe by exact ID or canonical aliases
@@ -720,10 +947,15 @@ export function getReactionVfxRecipe(reactionId?: string): ReactionVfxRecipe | n
   if (REACTION_VFX_RECIPES[rawLower]) return REACTION_VFX_RECIPES[rawLower];
   if (REACTION_VFX_RECIPES[normalized]) return REACTION_VFX_RECIPES[normalized];
 
-  // Check 100+ program library
+  // Check 100+ program library (cached O(1) projection)
   const prog = getProgramById(reactionId) || getProgramById(rawLower) || getProgramById(normalized);
   if (prog) {
-    return programToRecipe(prog);
+    let cached = PROGRAM_RECIPE_CACHE.get(prog.id);
+    if (!cached) {
+      cached = programToRecipe(prog);
+      PROGRAM_RECIPE_CACHE.set(prog.id, cached);
+    }
+    return cached;
   }
 
   // Canonical alias checks

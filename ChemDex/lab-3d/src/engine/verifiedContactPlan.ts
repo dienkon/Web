@@ -1,6 +1,7 @@
 import type { VesselState } from '../types/chemistry';
 import type { ActiveKineticsState, Language } from '../store/useAppStore';
 import type { MixResult } from '../shared/schemas';
+import type { ReactionProgram } from '../shared/programSchema';
 import { findHandcraftedProgram } from '../vfx/programs/resolver';
 import { planStudioProgram } from './studioProgram';
 import { copperAmmoniaInventory } from '../science/copperAmmoniaEquilibrium';
@@ -24,11 +25,16 @@ export function planVerifiedContact(vessel: VesselState, language: Language, isH
     || !program.chemistry.species.some(item => item.role === 'product')) return null;
   if (conditionedOnly && !copperAmmonia && !clock && program.chemistry.kinetics.model !== 'heat_activated'
     && !program.chemistry.species.some(item => item.role === 'catalyst')) return null;
+  return planKnownContact(program, vessel, language, copperAmmonia ? COPPER_AMMONIA_EQUATION : undefined);
+}
+
+/** Rebase a known reaction on the current material, including product rows. */
+export function planKnownContact(program: ReactionProgram, vessel: VesselState, language: Language, equation?: string) {
   const baseline = { ...vessel, contents: vessel.contents.map(item => ({ ...item })) };
   const plan = planStudioProgram(program, baseline, language);
   if (!plan.kinetics) return null;
   const kinetics: ActiveKineticsState = plan.kinetics;
-  if (copperAmmonia) kinetics.equation = COPPER_AMMONIA_EQUATION;
+  if (equation) kinetics.equation = equation;
   const mixResult: MixResult = { reaction_id: program.id, summary: kinetics.reactionName, equation: kinetics.equation,
     reactants: program.chemistry.species.filter(item => item.role === 'reactant').map(item => item.formula),
     products: program.chemistry.species.filter(item => item.role === 'product').map(item => item.formula),

@@ -13,7 +13,7 @@ import { Phase, PrecipMorphology, GasSpecies, GAS_SPECIES_TABLE } from '../vfx/c
 import { assessProgramConditions } from '../science/conditions';
 import { identifySpecies, sameMolecularFormula } from '../science/speciesIdentity';
 import { availableReagent, reagentPhase, bulkInventory } from '../science/reagentAvailability';
-import { solveAqueousEquilibrium, aqueousModelFields } from '../science/aqueousEquilibrium';
+import { solveAqueousEquilibrium, cachedAqueousEquilibrium, aqueousModelFields } from '../science/aqueousEquilibrium';
 import { projectAqueousSolution } from './aqueousProjection';
 import { applyThermalEnergy } from './thermalState';
 import { ensureHeadspaceReference, gasPressurePatch } from './headspacePressure';
@@ -86,14 +86,14 @@ export const ATOMIC_WEIGHTS: Record<string, number> = {
   Bi: 208.9804,
 };
 
-/**
- * Parses a chemical formula into its constitutive elemental atom counts.
- * Handles:
- * - Parentheses: Ca(OH)2 -> { Ca: 1, O: 2, H: 2 }, Al2(SO4)3 -> { Al: 2, S: 3, O: 12 }
- * - Brackets: [Cu(NH3)4]SO4 -> { Cu: 1, N: 4, H: 12, S: 1, O: 4 }
- * - Hydrates: CuSO4·5H2O or FeSO4.7H2O -> { Cu: 1, S: 1, O: 9, H: 10 }
- */
-export function parseChemicalFormula(formula: string): Record<string, number> {
+const FORMULA_ATOMS_CACHE = new Map<string, Readonly<Record<string, number>>>();
+const MOLAR_MASS_CACHE = new Map<string, number>();
+const FORMULA_CACHE_MAX = 2048;
+
+function parseChemicalFormulaCached(formula: string): Readonly<Record<string, number>> {
+  const cached = FORMULA_ATOMS_CACHE.get(formula);
+  if (cached) return cached;
+
   const result: Record<string, number> = {};
   if (!formula || typeof formula !== 'string') return result;
 
@@ -153,20 +153,45 @@ export function parseChemicalFormula(formula: string): Record<string, number> {
     }
   }
 
-  return result;
+  const frozen = Object.freeze(result);
+  if (FORMULA_ATOMS_CACHE.size >= FORMULA_CACHE_MAX) {
+    FORMULA_ATOMS_CACHE.clear();
+  }
+  FORMULA_ATOMS_CACHE.set(formula, frozen);
+  return frozen;
+}
+
+/**
+ * Parses a chemical formula into its constitutive elemental atom counts.
+ * Handles:
+ * - Parentheses: Ca(OH)2 -> { Ca: 1, O: 2, H: 2 }, Al2(SO4)3 -> { Al: 2, S: 3, O: 12 }
+ * - Brackets: [Cu(NH3)4]SO4 -> { Cu: 1, N: 4, H: 12, S: 1, O: 4 }
+ * - Hydrates: CuSO4·5H2O or FeSO4.7H2O -> { Cu: 1, S: 1, O: 9, H: 10 }
+ */
+export function parseChemicalFormula(formula: string): Record<string, number> {
+  if (!formula || typeof formula !== 'string') return {};
+  return { ...parseChemicalFormulaCached(formula) };
 }
 
 /**
  * Computes standard molar mass in g/mol from a formula string.
  */
 export function computeMolarMass(formula: string): number {
-  const atoms = parseChemicalFormula(formula);
+  if (!formula || typeof formula !== 'string') return 18.015;
+  const cached = MOLAR_MASS_CACHE.get(formula);
+  if (cached !== undefined) return cached;
+  const atoms = parseChemicalFormulaCached(formula);
   let totalMass = 0;
-  for (const [el, count] of Object.entries(atoms)) {
+  for (const el in atoms) {
     const weight = ATOMIC_WEIGHTS[el] || 1.0;
-    totalMass += weight * count;
+    totalMass += weight * atoms[el];
   }
-  return totalMass > 0 ? totalMass : 18.015;
+  const mm = totalMass > 0 ? totalMass : 18.015;
+  if (MOLAR_MASS_CACHE.size >= FORMULA_CACHE_MAX) {
+    MOLAR_MASS_CACHE.clear();
+  }
+  MOLAR_MASS_CACHE.set(formula, mm);
+  return mm;
 }
 
 // -------------------------------------------------------------
@@ -734,7 +759,7 @@ export function applyProgramToLedger(
     && term.colorHex && currentContents.some(c => availableReagent(c, term.formula, 'aq')))?.colorHex : undefined;
   const afterColor = molesOfReaction <= 0 ? vessel.liquidColor ?? '#f8fafc'
     : formsSolid ? dissolvedColor ?? '#f8fafc' : program.visual.after.liquidColor;
-  const equilibrium = solveAqueousEquilibrium(currentContents, vessel.volume_ml, vessel.temperature_c);
+  const equilibrium = cachedAqueousEquilibrium(currentContents, vessel.volume_ml, vessel.temperature_c);
   const ph = equilibrium?.ph ?? vessel.ph;
   const dyeColor = equilibrium ? solutionIndicatorColor(currentContents, ph) : null;
   const observedIndicator = program.chemistry.representation === 'indicator' ? indicatorColor(program.id, ph) : null;

@@ -37,6 +37,7 @@ import { NEUTRALIZATION_PRACTICE, captureNeutralizationProbe, neutralizationSour
 import { MASS_CONSERVATION, captureConservationWeighing, massConservationCups, massConservationPourPending,
   massConservationSourceAttempt, newMassConservationReceipt, recordConservationTransfer,
   type MassConservationCup, type WeighingStage } from '../engine/massConservationPractice';
+import { IRON_COPPER_PRACTICE, hasPreparedIronCopperReactants, ironCopperReceipt, recordIronCopperDose } from '../engine/ironCopperPractice';
 import { reactionStockContactFraction } from '../physical/stockLiquidContact';
 import { resolveReactionProgram } from '../vfx/programs/resolver';
 import { ReactionProgram } from '../shared/programSchema';
@@ -46,9 +47,18 @@ import { stepAlcoholBurner, allocateBurnerHeat, burnerIntensity, burnerIsBurning
 import { pointInAlcoholFlame } from '../science/flameGeometry';
 import { vesselLocalToWorld } from '../science/vesselScale';
 import { vesselInterior } from '../science/vesselDimensions';
+import { vesselLiquidSurfaceY } from '../science/vesselGeometry';
+import { resolveContactPlumeColor, resolveReactionAcousticStyle } from '../vfx/substanceReactionEffects';
 import { assessProgramConditions } from '../science/conditions';
 import { advanceReaction } from '../engine/advanceReaction';
 import { createFlameEmission, advanceFlameEmission } from '../engine/flameEmission';
+import {
+  resolveBurnerChemicalReaction,
+  advanceBurnerReaction,
+  type ActiveBurnerReaction,
+  type BurnerReactionSpec,
+} from '../engine/burnerFlameReactions';
+import { useLabSkillsStore } from '../engine/labSkills';
 import { createStudioSample, planStudioProgram } from '../engine/studioProgram';
 import { createStudioMorphologySample, PRECIPITATE_MORPHOLOGIES } from '../engine/studioMorphology';
 import { stageStockContact, resolveStockContact, acknowledgeStockContacts, pendingStockContacts } from '../physical/stockContacts';
@@ -64,6 +74,8 @@ import { stepWorkbenchSpills } from '../engine/spillChemistry';
 import { stepFoamInventory } from '../engine/foamInventory';
 import { createIceWaterSample } from '../engine/waterPhase';
 import { partitionLeadIodide } from '../engine/leadIodidePhase';
+import { stepPrecipitateOxidation } from '../engine/precipitateOxidation';
+import { stepHydrateTransitions, stepSolidSublimation, stepSolventExtraction } from '../science/phaseTransitions';
 import { partitionSodiumChloride } from '../engine/sodiumChloridePhase';
 import { partitionCalcite } from '../engine/calcitePhase';
 import { partitionBarite } from '../engine/baritePhase';
@@ -96,7 +108,7 @@ import { BURETTE_STOCKS, type BuretteStockId } from '../handling/buretteStocks';
 import { liquidContactFailure } from '../handling/liquidContact';
 import { sampleMeasurement } from '../science/sampleMeasurement';
 import { planMetalAcid, advanceMetalAcidProgress } from '../engine/metalAcidPlan';
-import { planVerifiedContact, planConditionedContact } from '../engine/verifiedContactPlan';
+import { planVerifiedContact, planConditionedContact, planKnownContact } from '../engine/verifiedContactPlan';
 import { advancePourParcel, scalePourSample, pourContactLocal, type PourParcel, type PourArrival } from '../engine/pourTransport';
 import { createWallFilm, advanceWallFilm, detachWallFilm } from '../engine/wallFilm';
 import { createOverflowParcel, advanceOverflowParcel, reconcileOverflowSupport, overflowLocationFractions, overflowImpactSites, type OverflowRelease } from '../engine/overflowTransport';
@@ -159,6 +171,12 @@ function currentBenchObstacles(state: Pick<AppState, 'vessels' | 'burners' | 'bu
     ...(state.instrumentRinse ? [{ x: state.instrumentRinse.anchor[0], z: state.instrumentRinse.anchor[2],
       radius: state.vessels[state.instrumentRinse.bottleId] ? rinseStationRadius(state.vessels[state.instrumentRinse.bottleId]) : 1 }] : []),
   ]);
+}
+
+function planPreparedIronCopper(vessel: VesselState, language: Language) {
+  if (!hasPreparedIronCopperReactants(vessel)) return null;
+  const program = getProgramById('fe_cuso4');
+  return program ? planKnownContact(program, vessel, language) : null;
 }
 
 const BENCH_FULL = 'Bàn không còn chỗ trống phù hợp. Di chuyển hoặc cất bớt dụng cụ trước khi thêm.';
@@ -531,11 +549,23 @@ export interface AppState {
   // Burners
   burners: Record<string, BurnerState>;
   burnerIds: string[];
+  hoveredBurnerId: string | null;
+  setHoveredBurnerId: (id: string | null) => void;
+  selectedBurnerId: string | null;
+  setSelectedBurnerId: (id: string | null) => void;
+  cobaltGlassActive: boolean;
+  toggleCobaltGlass: () => void;
+  lastBurnerReaction: { burnerId: string; reaction: BurnerReactionSpec; timestamp: number } | null;
   addBurner: () => void;
   removeBurner: (id: string) => void;
   updateBurnerPosition: (id: string, pos: [number, number, number]) => void;
   toggleBurner: (id: string) => void;
   setBurnerIntensity: (id: string, intensity: number) => void;
+  refillBurner: (id: string, amount_ml?: number) => boolean;
+  applyChemicalToBurner: (burnerId: string, chemical: string, options?: { source?: 'drop' | 'quick' | 'spatula' }) => BurnerReactionSpec | null;
+  clearBurnerReaction: (burnerId: string) => void;
+  focusBurner: (id: string) => void;
+  placeVesselOnBurner: (vesselId: string, burnerId?: string) => boolean;
   startFlameTest: (burnerId: string, element: string, duration_s?: number) => boolean;
   prepareStudioProgram: (programId: string, variant?: 'oxygen_foam', targetId?: string) => string | null;
   prepareStudioIceSample: (targetId?: string) => string | null;
@@ -630,7 +660,7 @@ export interface AppState {
   setTimeScale: (scale: number) => void;
 
   mixSubstances: (targetId: string, newChemical: string, addedVolume_ml?: number, onAccepted?: () => void,
-    options?: { revealInspector?: boolean }) => Promise<void>;
+    options?: { revealInspector?: boolean; doseId?: number; isFirstSlice?: boolean; isFinalSlice?: boolean }) => Promise<void>;
   pourVessel: (fromId: string, toId: string, customAmount_ml?: number, options?: { revealInspector?: boolean }) => Promise<void>;
   resetWorkbench: () => void;
 }
@@ -691,6 +721,7 @@ for (const [k, b] of Object.entries(rawBurners)) {
   sanitizedBurners[k] = {
     ...b,
     flameEmission: undefined, // Monotonic timestamps are local to the current page session.
+    activeReaction: undefined,
     intensity,
     flameState: b.flameState || (b.isOn ? (intensity === 1 ? 'LOW_FLAME' : (intensity >= 4 ? 'HIGH_FLAME' : 'MEDIUM_FLAME')) : 'UNLIT'),
     fuelLevel_ml: b.fuelLevel_ml !== undefined ? b.fuelLevel_ml : 120,
@@ -708,6 +739,7 @@ let _stockDoseId = 0;
 export const useAppStore = create<AppState>((set, get) => {
   let stirringSequence = 0;
   let lastSpillCheckpoint = -Infinity;
+  let lastIronCheckpoint = -Infinity;
   const materials = (): LabMaterialSnapshot => {
     const s = get();
     return { inFlightPours: s.inFlightPours, spills: s.spills, wasteMass_g: s.wasteMass_g, wasteContents: s.wasteContents, workbenchEscapedGas_g: s.workbenchEscapedGas_g, surfaceWaterExchange: s.surfaceWaterExchange,
@@ -739,6 +771,8 @@ export const useAppStore = create<AppState>((set, get) => {
   // A cancelled animation may still have a contacted resolver in flight.
   // Keep only its receiver stationary; do not cancel or replay its finite dose.
   const resolvingStockReceivers = new Map<number, string>();
+  const doseSliceCounts = new Map<number, number>();
+  const doseLastCheckpointAt = new Map<number, number>();
   const stockDoseBlocksRelocation = (state: AppState, updated: Record<string, VesselState>) => {
     const active = state.pouringChemical?.targetId;
     return (!!active && relocationMovesVessel(state.vessels, updated, active))
@@ -761,9 +795,19 @@ export const useAppStore = create<AppState>((set, get) => {
       const target = get().vessels[job.targetId];
       if (get().pourEpoch !== epoch || get().isSimulationPaused || get().pouringChemical?.id !== job.id || !target || target.isSealed || target.isShattered) return false;
       const receipt = stageStockContact(job.targetId, job.chemical, job.contacts);
+      const sliceIndex = doseSliceCounts.get(job.id) ?? 0;
+      doseSliceCounts.set(job.id, sliceIndex + 1);
+      const liveDose = get().pouringChemical;
+      const isFinalSlice = !liveDose || liveDose.id !== job.id
+        || !liveDose.awaitingContact || liveDose.releasedAmount >= liveDose.amount - 1e-12;
       let accepted = false;
       try {
-        await get().mixSubstances(job.targetId, job.chemical, job.amount, () => { accepted = true; });
+        await get().mixSubstances(job.targetId, job.chemical, job.amount, () => { accepted = true; }, {
+          revealInspector: get().activeExperimentId !== IRON_COPPER_PRACTICE.id || !ironCopperReceipt(target),
+          doseId: job.id,
+          isFirstSlice: sliceIndex === 0,
+          isFinalSlice,
+        });
         return accepted;
       } catch (error) {
         // A later visual/resolver error cannot refund matter already committed.
@@ -788,6 +832,7 @@ export const useAppStore = create<AppState>((set, get) => {
   );
   const invalidateStockDoses = () => {
     animatedDoses.reset(); spatulaDoses.clear();
+    doseSliceCounts.clear(); doseLastCheckpointAt.clear();
     acknowledgeStockContacts(pendingStockContacts().map(contact => contact.id));
     set({ pouringChemical: null, isMixing: false, spatulaState: { chemical: null, mass_g: 0, color: '#cbd5e1' } });
   };
@@ -850,7 +895,15 @@ export const useAppStore = create<AppState>((set, get) => {
     labMode: 'free',
     setLabMode: (mode) => set({ labMode: mode }),
     activeExperimentId: null,
-    setActiveExperimentId: (id) => set({ activeExperimentId: id, activeStepIndex: 0, selfConfirmedSteps: [], examReport: null }),
+    setActiveExperimentId: id => set(state => {
+      const selection = { activeExperimentId: id, activeStepIndex: 0, selfConfirmedSteps: [], examReport: null };
+      const receiverId = IRON_COPPER_PRACTICE.receiverId;
+      const sample = state.vessels[receiverId];
+      if (id !== IRON_COPPER_PRACTICE.id || !sample || state.activeKinetics[receiverId]) return selection;
+      const plan = planPreparedIronCopper(sample, state.language);
+      return plan ? { ...selection, lastMixResult: plan.mixResult,
+        activeKinetics: { ...state.activeKinetics, [receiverId]: plan.kinetics } } : selection;
+    }),
     activeStepIndex: 0,
     selfConfirmedSteps: [],
     toggleStepConfirmation: (stepNumber) => set(state => {
@@ -939,6 +992,8 @@ export const useAppStore = create<AppState>((set, get) => {
       const isPrecipitationPractice = experimentId === AGCL_PRACTICE.id && context === 'practice';
       const isNeutralizationPractice = experimentId === NEUTRALIZATION_PRACTICE.id && context === 'practice';
       const isConservationPractice = experimentId === MASS_CONSERVATION.id && context === 'practice';
+      const isIronCopperLesson = experimentId === IRON_COPPER_PRACTICE.id;
+      const isIronCopperPractice = isIronCopperLesson && context === 'practice';
       if (isAcidBaseTitration) {
         const acidMoles = titration.acidVolume_ml * titration.acidConcentration_M / 1000;
         const observationStockVolume_ml = 50;
@@ -1078,20 +1133,26 @@ export const useAppStore = create<AppState>((set, get) => {
           isBoiling: false,
           hasGas: false
         };
-      } else if (experimentId === 'iron_copper_redox' || experimentId === 'single_displacement_copper') {
+      } else if (experimentId === 'iron_copper_redox' || isIronCopperLesson) {
+        const volume_ml = isIronCopperLesson ? IRON_COPPER_PRACTICE.volume_ml : 50;
+        const capacity_ml = isIronCopperLesson ? 100 : 250;
+        const copperMoles = isIronCopperLesson ? volume_ml * IRON_COPPER_PRACTICE.concentration_M / 1000 : 0.04;
+        const ironMass = isIronCopperLesson ? IRON_COPPER_PRACTICE.ironTarget_g : 5.6;
         vessels['beaker_1'] = {
           id: 'beaker_1',
           name: 'Beaker 1 (CuSO4)',
           type: 'beaker',
-          capacity_ml: 250,
-          position: [-1.4, -0.135, 0],
+          capacity_ml,
+          position: [-1.4, restingVesselHeight('beaker', capacity_ml), 0],
           rotationY: 0,
           isLocked: false,
           substances: ['CuSO4'],
-          contents: [{ formula: 'CuSO4', moles: 0.04, mass_g: 6.4 }],
-          volume_ml: 50,
-          volume: 50 / 250,
-          mass_g: 50,
+          contents: [{ formula: 'CuSO4', moles: copperMoles,
+            mass_g: isIronCopperLesson ? copperMoles * computeMolarMass('CuSO4') : 6.4 }],
+          ...(isIronCopperPractice ? { ironCopperPractice: { sampleRevision: 0, enteredIron_g: 0 } } : {}),
+          volume_ml,
+          volume: volume_ml / capacity_ml,
+          mass_g: volume_ml,
           density_g_ml: 1.0,
           foam_ml: 0,
           liquidColor: '#0284c7',
@@ -1101,7 +1162,7 @@ export const useAppStore = create<AppState>((set, get) => {
           isBoiling: false,
           hasGas: false
         };
-        vessels['beaker_2'] = {
+        if (!isIronCopperPractice) vessels['beaker_2'] = {
           id: 'beaker_2',
           name: 'Beaker 2 (Fe metal)',
           type: 'beaker',
@@ -1110,10 +1171,10 @@ export const useAppStore = create<AppState>((set, get) => {
           rotationY: 0,
           isLocked: false,
           substances: ['Fe'],
-          contents: [{ formula: 'Fe', moles: 0.1, mass_g: 5.6 }],
+          contents: [{ formula: 'Fe', moles: ironMass / computeMolarMass('Fe'), mass_g: ironMass }],
           volume_ml: 0,
           volume: 0,
-          mass_g: 5.6,
+          mass_g: ironMass,
           density_g_ml: 7.87,
           foam_ml: 0,
           temperature_c: 25,
@@ -1844,7 +1905,7 @@ export const useAppStore = create<AppState>((set, get) => {
         examReport: null,
         spills: {}
       });
-      if (isPrecipitationPractice || isNeutralizationPractice || isConservationPractice) {
+      if (isPrecipitationPractice || isNeutralizationPractice || isConservationPractice || isIronCopperPractice) {
         const prepared = get();
         pushHistorySnapshot('RESET', prepared.vessels, prepared.burners, 'Prepared the practice samples', 'Đã chuẩn bị mẫu thực hành');
         set({ canUndo: checkCanUndo(), canRedo: checkCanRedo() });
@@ -1972,7 +2033,7 @@ export const useAppStore = create<AppState>((set, get) => {
       const hasPendingReactions = Object.keys(state.pendingReactions).length > 0;
       const anyBurnerOn = burners.some(b => b.isOn);
       const anyHotPlateOn = Object.values(state.vessels).some(v => v.type === 'hot_plate' && v.hotPlate?.isOn);
-      const anyFlameEmission = burners.some(b => b.flameEmission !== undefined);
+      const anyFlameEmission = burners.some(b => b.flameEmission !== undefined || b.activeReaction !== undefined);
       const environment = useLabEnvironment.getState().conditions;
       const anyVesselHot = Object.values(state.vessels).some(v => v.environment !== environment || Math.abs(v.temperature_c - environment.temperature_c) > 1e-5 || v.isBoiling || (v.evaporationRate_g_s ?? 0) > 0 || v.contents.some(item => item.phase === 'g' && item.moles > 1e-12));
       const anyFoam = Object.values(state.vessels).some(v => (v.foam_ml || 0) > 0
@@ -1992,7 +2053,11 @@ export const useAppStore = create<AppState>((set, get) => {
           || partitionSodiumChloride(v, 1 / 60, vesselAgitation(v, state) > 0) !== null
           || partitionCalcite(v, 1 / 60, vesselAgitation(v, state) > 0) !== null
           || partitionBarite(v, 1 / 60) !== null || partitionCalciumHydroxide(v, 1 / 60) !== null
-          || partitionSilverHalide(v, 1 / 60) !== null || partitionMagnesiumHydroxide(v, 1 / 60) !== null));
+          || partitionSilverHalide(v, 1 / 60) !== null || partitionMagnesiumHydroxide(v, 1 / 60) !== null
+          || stepPrecipitateOxidation(v, 1 / 60, vesselAgitation(v, state)).changed
+          || stepHydrateTransitions(v, 1 / 60) !== null
+          || stepSolidSublimation(v, 1 / 60) !== null
+          || stepSolventExtraction(v, 1 / 60, vesselAgitation(v, state)) !== null));
       const anyAqueousChange = Object.values(state.vessels).some(v => projectAqueousSolution(v) !== null);
       const anyLiquidMotion = Object.values(state.vessels).some(v => hasVesselLiquidMotion(v) || vesselAgitation(v, state) > 0);
 
@@ -2007,7 +2072,7 @@ export const useAppStore = create<AppState>((set, get) => {
         !anyFoam && 
         !anyStopcockDraining && 
         !anyFuming && 
-        !anyMist && !anySurfaceExchange
+        !anyMist && !anySurfaceExchange && !state.inFlightPours.some(p => p.stage === 'surface')
         && !anyPhaseChange
         && !anyAqueousChange
         && !anyFunnelFlow && !anyLiquidMotion
@@ -2031,6 +2096,13 @@ export const useAppStore = create<AppState>((set, get) => {
       const vaporEnergyBudgets = new Map<string, number>();
       const vaporTemperatureBudgets = new Map<string, number>();
       const wallThermalHandoffs = new Map<string, { includedDryHeat_J: number; enabled: boolean }>();
+      const surfaceByVessel = new Map<string, PourParcel[]>();
+      for (const p of state.inFlightPours) if (p.stage === 'surface' && p.targetId) {
+        const held = surfaceByVessel.get(p.targetId) ?? [];
+        held.push(p); surfaceByVessel.set(p.targetId, held);
+      }
+      const surfaceUpdates = new Map<string, PourParcel | null>();
+      let surfaceWaterExchange = state.surfaceWaterExchange ?? emptySurfaceWaterExchange();
 
       let completedPracticeStir = false;
       // Accept liquid motion once before any chemistry/contact projection.
@@ -2051,8 +2123,8 @@ export const useAppStore = create<AppState>((set, get) => {
       const heatByVessel_J = new Map<string, number>();
       for (const [bId, burner] of Object.entries(newBurners)) {
         if (!burner.isOn) {
-          if (burner.flameEmission) {
-            newBurners[bId] = { ...burner, flameEmission: undefined };
+          if (burner.flameEmission || burner.activeReaction) {
+            newBurners[bId] = { ...burner, flameEmission: undefined, activeReaction: undefined };
             burnersUpdated = true;
           }
           continue;
@@ -2062,6 +2134,7 @@ export const useAppStore = create<AppState>((set, get) => {
         for (const [id, energy] of allocation.energyByVessel_J) heatByVessel_J.set(id, (heatByVessel_J.get(id) ?? 0) + energy);
         newBurners[bId] = { ...step.burner,
           flameEmission: step.burner.isOn ? advanceFlameEmission(burner.flameEmission, effectiveDt, performance.now()) : undefined,
+          activeReaction: step.burner.isOn ? advanceBurnerReaction(burner.activeReaction, effectiveDt) : undefined,
           deliveredHeat_J: (burner.deliveredHeat_J ?? 0) + allocation.deliveredHeat_J,
           heatLost_J: (burner.heatLost_J ?? 0) + step.energy_J - allocation.deliveredHeat_J };
         burnersUpdated = true;
@@ -2086,7 +2159,7 @@ export const useAppStore = create<AppState>((set, get) => {
         const totalHeatingPower = (heatByVessel_J.get(vId) ?? 0) / effectiveDt
           + (v.isShattered ? 0 : Math.max(0, v.effectHeatInput_W ?? 0));
 
-        const thermal = stepVesselThermal(v, effectiveDt, totalHeatingPower);
+        const thermal = stepVesselThermal(v, effectiveDt, totalHeatingPower, undefined, surfaceByVessel.get(vId));
         wallThermalHandoffs.set(vId, { includedDryHeat_J: thermal.wallThermalDryCredit_J ?? 0,
           enabled: thermal.wallThermalEligible ?? false });
         let currentVol = thermal.volume_ml;
@@ -2507,6 +2580,28 @@ export const useAppStore = create<AppState>((set, get) => {
           vessel = newVessels[id] = { ...vessel, ...limePhase };
           vesselsUpdated = true;
         }
+        if (!newKinetics[id] && !id.startsWith('lesson_vessel_')) {
+          const oxStep = stepPrecipitateOxidation(vessel, effectiveDt, vesselAgitation(vessel, state));
+          if (oxStep.changed) {
+            vessel = newVessels[id] = { ...vessel, contents: oxStep.contents };
+            vesselsUpdated = true;
+          }
+          const hydPatch = stepHydrateTransitions(vessel, effectiveDt);
+          if (hydPatch) {
+            vessel = newVessels[id] = { ...vessel, ...hydPatch };
+            vesselsUpdated = true;
+          }
+          const subPatch = stepSolidSublimation(vessel, effectiveDt);
+          if (subPatch) {
+            vessel = newVessels[id] = { ...vessel, ...subPatch };
+            vesselsUpdated = true;
+          }
+          const extPatch = stepSolventExtraction(vessel, effectiveDt, vesselAgitation(vessel, state));
+          if (extPatch) {
+            vessel = newVessels[id] = { ...vessel, ...extPatch };
+            vesselsUpdated = true;
+          }
+        }
         const silverPhase = !newKinetics[id] && !id.startsWith('lesson_vessel_')
           ? partitionSilverHalide(vessel, effectiveDt) : null;
         if (silverPhase) {
@@ -2534,7 +2629,10 @@ export const useAppStore = create<AppState>((set, get) => {
         const finalGas = projectEscapedGas(current);
         if (finalGas) current = { ...current, ...finalGas };
         current = { ...current, gasFlux: measureGasFlux(current, state.vessels[id] ?? current, effectiveDt) };
-        const routed = routeWaterVaporToWall(current, state.vessels[id] ?? current, effectiveDt, wallThermalHandoffs.get(id));
+        const caps = surfaceByVessel.get(id) ?? [];
+        const routed = routeWaterVaporToWall(current, state.vessels[id] ?? current, effectiveDt, wallThermalHandoffs.get(id), caps);
+        for (const p of caps) surfaceUpdates.set(p.id, routed.surfaceCaps.find(next => next.id === p.id) ?? null);
+        surfaceWaterExchange = addSurfaceWaterExchange(surfaceWaterExchange, routed.surfaceExchange);
         newVessels[id] = routed.vessel;
         vaporBudgets.set(id, routed.availableVapor_g);
         vaporEnergyBudgets.set(id, routed.availableVaporEnergy_J);
@@ -2583,6 +2681,8 @@ export const useAppStore = create<AppState>((set, get) => {
           vesselsUpdated = true;
         }
       }
+      const thermallyUpdatedPours = get().inFlightPours.flatMap(p => surfaceUpdates.has(p.id)
+        ? surfaceUpdates.get(p.id) ? [surfaceUpdates.get(p.id)!] : [] : [p]);
       const spillStep = stepWorkbenchSpills(get().spills, effectiveDt, environment), advancedSpills = spillStep.spills;
       const spillChanged = advancedSpills !== get().spills;
       const workbenchEscapedGas_g = { ...get().workbenchEscapedGas_g };
@@ -2595,7 +2695,8 @@ export const useAppStore = create<AppState>((set, get) => {
         set({
           vessels: newVessels,
           inFlightPours: funnelParcels.length || condensationDrainages.length
-            ? [...get().inFlightPours, ...funnelParcels, ...createWallDrainageParcels(condensationDrainages, newVessels, effectiveDt)] : get().inFlightPours,
+            ? [...thermallyUpdatedPours, ...funnelParcels, ...createWallDrainageParcels(condensationDrainages, newVessels, effectiveDt)] : thermallyUpdatedPours,
+          surfaceWaterExchange,
           // Preserve spills committed by reaction/shatter handlers during this tick.
           spills: advancedSpills,
           burners: newBurners,
@@ -2604,11 +2705,17 @@ export const useAppStore = create<AppState>((set, get) => {
           pendingReactions: newPending,
           dissolvingSubstances: newDissolving
         });
+        if (surfaceUpdates.size) debounceSaveLocalState(get().vessels, get().burners);
         if (spillChanged && now - lastSpillCheckpoint >= 2000) {
           lastSpillCheckpoint = now;
           debounceSaveLocalState(get().vessels, get().burners);
         }
-        if (completedPracticeStir) debounceSaveLocalState(get().vessels, get().burners);
+        const ironId = IRON_COPPER_PRACTICE.receiverId;
+        const ironSample = newVessels[ironId];
+        const ironCheckpoint = state.activeKinetics[ironId]?.program?.id === 'fe_cuso4' && !!ironCopperReceipt(ironSample)
+          && ironSample.contents !== state.vessels[ironId]?.contents && (!newKinetics[ironId] || now - lastIronCheckpoint >= 350);
+        if (ironCheckpoint) lastIronCheckpoint = now;
+        if (completedPracticeStir || ironCheckpoint) debounceSaveLocalState(get().vessels, get().burners);
       }
       // Failure consumes the committed, already-reacted sample. Calling it
       // before the frame commit would restore the broken vessel's old contents.
@@ -2823,6 +2930,7 @@ export const useAppStore = create<AppState>((set, get) => {
       if (cleanedAny) {
         const collected = collectSpillWaste(state.wasteContents, cleanedSpills);
         labSound.playSpongeWipe();
+        useLabSkillsStore.getState().recordAction('spill_clean');
         set(s => ({
           spills: newSpills,
           wasteMass_g: (s.wasteMass_g || 0) + collected.addedMass_g,
@@ -3588,6 +3696,30 @@ export const useAppStore = create<AppState>((set, get) => {
         };
       });
     },
+    hoveredBurnerId: null,
+    setHoveredBurnerId: (id) => {
+      if (get().hoveredBurnerId === id) return;
+      set({ hoveredBurnerId: id });
+    },
+    selectedBurnerId: null,
+    setSelectedBurnerId: (id) => {
+      if (get().selectedBurnerId === id) return;
+      set({ selectedBurnerId: id });
+    },
+    cobaltGlassActive: false,
+    toggleCobaltGlass: () => {
+      const next = !get().cobaltGlassActive;
+      set({ cobaltGlassActive: next });
+      if (next) {
+        const hasActiveFlameTest = Object.values(get().burners).some(
+          b => b.isOn && (b.flameEmission !== undefined || b.activeReaction?.flameTestElement !== undefined)
+        );
+        if (hasActiveFlameTest) {
+          useLabSkillsStore.getState().recordAction('cobalt_glass_flame');
+        }
+      }
+    },
+    lastBurnerReaction: null,
     removeBurner: (id) => {
       set(s => {
         const updated = { ...s.burners };
@@ -3595,7 +3727,9 @@ export const useAppStore = create<AppState>((set, get) => {
         debounceSaveLocalState(s.vessels, updated);
         return { 
           burners: updated,
-          burnerIds: Object.keys(updated)
+          burnerIds: Object.keys(updated),
+          selectedBurnerId: s.selectedBurnerId === id ? null : s.selectedBurnerId,
+          hoveredBurnerId: s.hoveredBurnerId === id ? null : s.hoveredBurnerId,
         };
       });
     },
@@ -3605,33 +3739,335 @@ export const useAppStore = create<AppState>((set, get) => {
       debounceSaveLocalState(s.vessels, updated);
       return { burners: updated };
     }),
-    toggleBurner: (id) => set(s => {
-      const b = s.burners[id];
-      if (!b) return s;
-      const turningOn = !b.isOn;
-      if (turningOn && !stepAlcoholBurner({ ...b, isOn: true }, 0).burner.isOn) {
-        return {
-          globalWarning: s.language === 'en' ? 'Alcohol burner is out of fuel! Refill ethanol to ignite.' : 'Đèn cồn đã hết nhiên liệu! Cần nạp cồn để đánh lửa.',
-          burners: { ...s.burners, [id]: { ...b, isOn: false, flameState: 'OUT_OF_FUEL', flameEmission: undefined } }
+    toggleBurner: (id) => {
+      let primedToIgnite: string | undefined;
+      let didTurnOn = false;
+      let didTurnOff = false;
+      let burnerPos: [number, number, number] = [0, 0, 0];
+      let nextIntensity = 3;
+
+      set(s => {
+        const b = s.burners[id];
+        if (!b) return s;
+        burnerPos = b.position;
+        const turningOn = !b.isOn;
+        if (turningOn && !stepAlcoholBurner({ ...b, isOn: true }, 0).burner.isOn) {
+          return {
+            globalWarning: s.language === 'en' ? 'Alcohol burner is out of fuel! Refill ethanol to ignite.' : uiText('Đèn cồn đã hết nhiên liệu! Hãy nạp thêm cồn (khi đèn tắt) để đánh lửa.'),
+            burners: { ...s.burners, [id]: { ...b, isOn: false, flameState: 'OUT_OF_FUEL', flameEmission: undefined, activeReaction: undefined } }
+          };
+        }
+        const intensity = burnerIntensity(b.intensity);
+        nextIntensity = intensity;
+        const flameState: BurnerFlameState = turningOn 
+          ? (intensity === 1 ? 'LOW_FLAME' : (intensity >= 4 ? 'HIGH_FLAME' : 'MEDIUM_FLAME')) 
+          : 'EXTINGUISHED';
+        if (turningOn) {
+          didTurnOn = true;
+          primedToIgnite = b.primedChemical;
+        } else {
+          didTurnOff = true;
+        }
+        const updated = { 
+          ...s.burners, 
+          [id]: { 
+            ...b, 
+            isOn: turningOn,
+            flameEmission: undefined,
+            activeReaction: undefined,
+            primedChemical: turningOn ? undefined : b.primedChemical,
+            lastExtinguishedAt_ms: turningOn ? b.lastExtinguishedAt_ms : performance.now(),
+            flameState,
+            tempOutput_c: turningOn ? 320 + intensity * 45 : 25
+          } 
         };
+        debounceSaveLocalState(s.vessels, updated);
+        return { burners: updated, selectedBurnerId: id };
+      });
+
+      if (didTurnOn) {
+        labSound.playBurnerIgnite();
+        vfxBus.emit('burner:ignite', { burnerId: id, position: burnerPos, intensity: nextIntensity });
+        useLabSkillsStore.getState().recordAction('burner_ignite');
+        if (primedToIgnite) {
+          get().applyChemicalToBurner(id, primedToIgnite, { source: 'drop' });
+        }
+      } else if (didTurnOff) {
+        labSound.playBurnerSnuff();
+        vfxBus.emit('burner:snuff', { burnerId: id, position: burnerPos });
+        useLabSkillsStore.getState().recordAction('burner_snuff');
       }
-      const intensity = burnerIntensity(b.intensity);
-      const flameState: BurnerFlameState = turningOn 
-        ? (intensity === 1 ? 'LOW_FLAME' : (intensity >= 4 ? 'HIGH_FLAME' : 'MEDIUM_FLAME')) 
-        : 'EXTINGUISHED';
-      const updated = { 
-        ...s.burners, 
-        [id]: { 
-          ...b, 
-          isOn: turningOn,
-          flameEmission: undefined,
-          flameState,
-          tempOutput_c: turningOn ? 320 + intensity * 45 : 25
-        } 
+    },
+    refillBurner: (id, amount_ml = 60) => {
+      const state = get();
+      const b = state.burners[id];
+      if (!b || !Number.isFinite(amount_ml) || amount_ml <= 0) return false;
+      const vi = state.language !== 'en';
+      if (burnerIsBurning(b)) {
+        labSound.playWarningAlarm();
+        state.showToast(
+          vi
+            ? uiText('⚠️ Không thể châm cồn khi đèn đang cháy! Hãy đậy nắp tắt đèn cồn trước.')
+            : '⚠️ Cannot refuel a lit alcohol burner! Snuff the flame first.',
+          'warning'
+        );
+        return false;
+      }
+      const maxFuel = b.maxFuel_ml ?? 150;
+      const current = Number.isFinite(b.fuelLevel_ml) ? Math.max(0, b.fuelLevel_ml!) : 120;
+      const nextFuel = Math.min(maxFuel, current + amount_ml);
+      const added = nextFuel - current;
+      const updated = {
+        ...state.burners,
+        [id]: {
+          ...b,
+          fuelLevel_ml: nextFuel,
+          ethanolVolumeFraction: b.ethanolVolumeFraction ?? 0.96,
+          flameState: b.flameState === 'OUT_OF_FUEL' ? 'UNLIT' as const : (b.flameState ?? 'UNLIT' as const),
+        },
       };
-      debounceSaveLocalState(s.vessels, updated);
-      return { burners: updated };
+      set({ burners: updated, selectedBurnerId: id, globalWarning: null });
+      debounceSaveLocalState(state.vessels, updated);
+      labSound.playLiquidPour(0.75);
+      useLabSkillsStore.getState().recordAction('burner_refuel_safe');
+      state.showToast(
+        vi
+          ? (added > 0.1 ? uiText(`⛽ Đã nạp thêm ${added.toFixed(0)} mL cồn 96° an toàn (${nextFuel.toFixed(0)}/${maxFuel} mL).`) : uiText('⛽ Bầu đèn cồn đã đầy!'))
+          : (added > 0.1 ? `⛽ Safely refilled +${added.toFixed(0)} mL ethanol (${nextFuel.toFixed(0)}/${maxFuel} mL).` : '⛽ Alcohol burner reservoir is full!'),
+        'success'
+      );
+      return true;
+    },
+    applyChemicalToBurner: (burnerId, chemical, options) => {
+      const state = get();
+      const b = state.burners[burnerId];
+      if (!b || !chemical) return null;
+      const chemDef = getChemical(chemical);
+      const isLit = burnerIsBurning(b);
+      const currentFuel = Number.isFinite(b.fuelLevel_ml) ? Math.max(0, b.fuelLevel_ml!) : 120;
+      const maxFuel = b.maxFuel_ml ?? 150;
+      const spec = resolveBurnerChemicalReaction(chemical, isLit, currentFuel, maxFuel);
+      const vi = state.language !== 'en';
+
+      // Trigger falling reagent visual stream into the burner
+      vfxBus.emit('burner:drop', {
+        burnerId,
+        position: b.position,
+        chemical,
+        color: chemDef.color || spec.primaryColor,
+        isSolid: chemDef.type === 'solid',
+      });
+
+      // Case 1: Safe refueling on unlit burner
+      if (spec.kind === 'refuel_safe') {
+        const added = Math.max(0, spec.fuelDelta_ml ?? 0);
+        const nextFuel = Math.min(maxFuel, currentFuel + added);
+        const updated = {
+          ...state.burners,
+          [burnerId]: {
+            ...b,
+            fuelLevel_ml: nextFuel,
+            ethanolVolumeFraction: b.ethanolVolumeFraction ?? 0.96,
+            flameState: b.flameState === 'OUT_OF_FUEL' ? 'UNLIT' as const : (b.flameState ?? 'UNLIT' as const),
+          },
+        };
+        set({
+          burners: updated,
+          selectedBurnerId: burnerId,
+          globalWarning: null,
+          lastBurnerReaction: { burnerId, reaction: spec, timestamp: Date.now() },
+        });
+        debounceSaveLocalState(state.vessels, updated);
+        labSound.playLiquidPour(0.8);
+        useLabSkillsStore.getState().recordAction('burner_refuel_safe');
+        state.showToast(vi ? spec.observation_vi : spec.observation_en, 'success');
+        return spec;
+      }
+
+      // Case 2: Priming chemical on unlit burner
+      if (spec.kind === 'prime_unlit') {
+        const updated = {
+          ...state.burners,
+          [burnerId]: {
+            ...b,
+            primedChemical: chemical,
+          },
+        };
+        set({
+          burners: updated,
+          selectedBurnerId: burnerId,
+          lastBurnerReaction: { burnerId, reaction: spec, timestamp: Date.now() },
+        });
+        debounceSaveLocalState(state.vessels, updated);
+        labSound.playSolidDrop();
+        state.showToast(vi ? spec.observation_vi : spec.observation_en, 'info');
+        return spec;
+      }
+
+      // Case 3: Active flame reaction on lit burner!
+      const now = performance.now();
+      const activeReaction: ActiveBurnerReaction = {
+        ...spec,
+        startedAt_ms: now,
+        elapsed_s: 0,
+      };
+      const syncedEmission = spec.flameTestElement
+        ? createFlameEmission(spec.flameTestElement, now, spec.duration_s)
+        : null;
+      const nextFuel = spec.fuelDelta_ml
+        ? Math.max(0.05, Math.min(maxFuel, currentFuel + spec.fuelDelta_ml))
+        : currentFuel;
+      const updated = {
+        ...state.burners,
+        [burnerId]: {
+          ...b,
+          fuelLevel_ml: nextFuel,
+          activeReaction,
+          flameEmission: syncedEmission ? { ...syncedEmission, elapsed_s: 0 } : b.flameEmission,
+          tempOutput_c: Math.max(b.tempOutput_c ?? 450, spec.peakTemp_c),
+        },
+      };
+      set({
+        burners: updated,
+        selectedBurnerId: burnerId,
+        lastBurnerReaction: { burnerId, reaction: spec, timestamp: Date.now() },
+      });
+
+      // Emit rich 3D VFX events
+      const flamePos: [number, number, number] = [b.position[0], b.position[1] + 1.15, b.position[2]];
+      vfxBus.emit('burner:reaction', {
+        burnerId,
+        position: b.position,
+        chemical,
+        primaryColor: spec.primaryColor,
+        secondaryColor: spec.secondaryColor,
+        sparkColor: spec.sparkColor,
+        sparkCount: spec.sparkCount,
+        smokeColor: spec.smokeColor,
+        smokeDensity: spec.smokeDensity,
+        flashIntensity: spec.flashIntensity,
+        flareBoost: spec.flareBoost,
+        isDangerous: spec.isDangerous,
+      });
+      if (syncedEmission && spec.flameTestElement) {
+        vfxBus.emit('flame:test', {
+          burnerId,
+          element: spec.flameTestElement,
+          color: syncedEmission.color,
+          cobaltFilter: state.cobaltGlassActive,
+        });
+      }
+      if (spec.sparkCount > 0) {
+        vfxBus.emit('sparks', {
+          position: flamePos,
+          count: Math.min(40, spec.sparkCount),
+          color: spec.sparkColor || spec.primaryColor,
+          speed: spec.kind === 'combustion_sparks' ? 5.2 : 3.0,
+        });
+      }
+      if (spec.cameraShake > 0) {
+        vfxBus.emit('camera:shake', { intensity: spec.cameraShake, decay_s: 0.45 });
+      }
+
+      // Procedural reaction sound effects
+      if (spec.soundKind === 'whoosh') {
+        labSound.playFlameFlare(1.4);
+      } else if (spec.soundKind === 'flare') {
+        labSound.playFlameFlare(0.85);
+      } else if (spec.soundKind === 'crackle') {
+        labSound.playSparkCrackle(1.8, Math.min(1.6, spec.flareBoost * 0.7));
+      } else if (spec.soundKind === 'pop') {
+        labSound.playPop();
+        labSound.playSparkCrackle(1.5, 1.15);
+      } else if (spec.soundKind === 'sizzle') {
+        labSound.playFlameSizzle(0.8);
+      }
+      if (spec.isDangerous) {
+        labSound.playWarningAlarm();
+      }
+
+      // Record Lab Skills & Flame Spectrum Atlas discoveries
+      const skills = useLabSkillsStore.getState();
+      if (spec.kind === 'flame_test') {
+        skills.recordAction('flame_test_reaction', { discoveryKey: spec.discoveryKey });
+      } else if (spec.kind === 'combustion_sparks') {
+        skills.recordAction('combustion_reaction', { discoveryKey: spec.discoveryKey });
+      } else if (spec.kind === 'gas_sublimation') {
+        skills.recordAction('sublimation_reaction', { discoveryKey: spec.discoveryKey });
+      }
+      if (options?.source === 'spatula') {
+        skills.recordAction('spatula_flame_dip');
+      }
+      if (state.cobaltGlassActive && spec.flameTestElement) {
+        skills.recordAction('cobalt_glass_flame');
+      }
+
+      state.showToast(
+        vi ? `${spec.isDangerous ? '⚠️ ' : '🔥 '}${spec.name_vi}` : `${spec.isDangerous ? '⚠️ ' : '🔥 '}${spec.name_en}`,
+        spec.isDangerous ? 'warning' : 'success'
+      );
+      return spec;
+    },
+    clearBurnerReaction: (burnerId) => set(s => {
+      const b = s.burners[burnerId];
+      if (!b) return s;
+      return {
+        burners: { ...s.burners, [burnerId]: { ...b, activeReaction: undefined, flameEmission: undefined } },
+      };
     }),
+    focusBurner: (id) => {
+      const b = get().burners[id];
+      if (!b) return;
+      set({
+        selectedBurnerId: id,
+        cameraFocusPosition: [b.position[0], b.position[1] + 0.55, b.position[2]],
+      });
+    },
+    placeVesselOnBurner: (vesselId, burnerId) => {
+      const state = get();
+      const vessel = state.vessels[vesselId];
+      const bId = burnerId || state.selectedBurnerId || state.burnerIds[0];
+      const burner = bId ? state.burners[bId] : undefined;
+      const heatableTypes: VesselType[] = ['beaker', 'flask', 'test_tube', 'crucible', 'evaporating_dish', 'watch_glass'];
+      if (!vessel || !burner || vessel.isShattered || vessel.isLocked || vessel.heldByTongsId
+        || vesselId.startsWith('lesson_vessel_') || !heatableTypes.includes(vessel.type)) {
+        return false;
+      }
+      const onThisBurner = Math.hypot(vessel.position[0] - burner.position[0], vessel.position[2] - burner.position[2]) < 0.4
+        && vessel.position[1] - burner.position[1] > 1.5;
+
+      let nextPos: [number, number, number];
+      if (onThisBurner) {
+        // Safely lift off the tripod back onto the bench beside the burner
+        const otherVessels = { ...state.vessels };
+        delete otherVessels[vesselId];
+        const benchPos = findBenchPosition(vessel.type, vessel.capacity_ml, currentBenchObstacles({ ...state, vessels: otherVessels }));
+        nextPos = benchPos
+          ? [benchPos[0], restingVesselHeight(vessel.type, vessel.capacity_ml), benchPos[2]]
+          : [Math.min(12, burner.position[0] + 2.2), restingVesselHeight(vessel.type, vessel.capacity_ml), burner.position[2]];
+      } else {
+        const occupied = Object.values(state.vessels).some(other => other.id !== vesselId
+          && Math.hypot(other.position[0] - burner.position[0], other.position[2] - burner.position[2]) < 0.5
+          && other.position[1] - burner.position[1] > 1.5);
+        if (occupied) {
+          state.showToast(
+            state.language === 'en' ? 'Another vessel is already on this tripod!' : uiText('Trên kiềng đèn cồn đã có bình khác!'),
+            'warning'
+          );
+          return false;
+        }
+        const targetY = burner.position[1] + (vessel.type === 'test_tube' ? 2.31 : 2.49);
+        nextPos = [burner.position[0], targetY, burner.position[2]];
+      }
+
+      let vessels = { ...state.vessels, [vesselId]: { ...vessel, position: nextPos, rotationZ: 0, physicalMotion: undefined } };
+      if (stockDoseBlocksRelocation(state, vessels)) return false;
+      vessels = relocateVesselStocks(state.vessels, vessels, moveCarriedVesselIds(state));
+      set({ vessels, selectedBurnerId: bId, globalWarning: null });
+      debounceSaveLocalState(vessels, state.burners);
+      labSound.playGlassClink();
+      return true;
+    },
     setHotPlate: (id, options) => {
       const state = get(), plate = state.vessels[id];
       if (!plate || plate.type !== 'hot_plate' || plate.isShattered) return false;
@@ -3782,25 +4218,30 @@ export const useAppStore = create<AppState>((set, get) => {
       return true;
     },
 
-    setBurnerIntensity: (id, intensity) => set(s => {
-      const b = s.burners[id];
-      if (!b) return s;
-      const clamped = burnerIntensity(intensity);
-      const flameState: BurnerFlameState = b.isOn
-        ? (clamped === 1 ? 'LOW_FLAME' : (clamped >= 4 ? 'HIGH_FLAME' : 'MEDIUM_FLAME'))
-        : b.flameState || 'UNLIT';
-      const updated = { 
-        ...s.burners, 
-        [id]: { 
-          ...b, 
-          intensity: clamped,
-          flameState,
-          tempOutput_c: b.isOn ? 320 + clamped * 45 : 25
-        } 
-      };
-      debounceSaveLocalState(s.vessels, updated);
-      return { burners: updated };
-    }),
+    setBurnerIntensity: (id, intensity) => {
+      let changed = false;
+      set(s => {
+        const b = s.burners[id];
+        if (!b) return s;
+        const clamped = burnerIntensity(intensity);
+        changed = clamped !== b.intensity;
+        const flameState: BurnerFlameState = b.isOn
+          ? (clamped === 1 ? 'LOW_FLAME' : (clamped >= 4 ? 'HIGH_FLAME' : 'MEDIUM_FLAME'))
+          : b.flameState || 'UNLIT';
+        const updated = { 
+          ...s.burners, 
+          [id]: { 
+            ...b, 
+            intensity: clamped,
+            flameState,
+            tempOutput_c: b.isOn ? 320 + clamped * 45 : 25
+          } 
+        };
+        debounceSaveLocalState(s.vessels, updated);
+        return { burners: updated };
+      });
+      if (changed) useLabSkillsStore.getState().recordAction('burner_intensity');
+    },
 
     burette: initialBurette,
     updateBurette: (updates) => {
@@ -3981,6 +4422,7 @@ export const useAppStore = create<AppState>((set, get) => {
       const v = get().vessels[id];
       if (!v || !canStirVessel(v) || v.contents.length === 0 || get().isSimulationPaused || get().moveMode) return;
       labSound.playStir();
+      useLabSkillsStore.getState().recordAction('vessel_stir');
       // Trigger 3D stirring rod visual effect
       const sequence = ++stirringSequence;
       set({ stirringVesselId: id });
@@ -4062,7 +4504,26 @@ export const useAppStore = create<AppState>((set, get) => {
       if (doseId !== undefined && get().pouringChemical?.id !== doseId) return;
       const dose = get().pouringChemical;
       set({ pouringChemical: null });
-      if (dose) returnSpatulaSample(spatulaDoses.close(dose.id));
+      if (dose) {
+        const hadDelivered = (doseSliceCounts.get(dose.id) ?? 0) > 0;
+        doseSliceCounts.delete(dose.id);
+        doseLastCheckpointAt.delete(dose.id);
+        if (hadDelivered && dose.type === 'liquid') {
+          const s = get();
+          const v = s.vessels[dose.targetId];
+          pushHistorySnapshot(
+            'POUR',
+            s.vessels,
+            s.burners,
+            `Added ${dose.chemical} to ${v?.name ?? 'vessel'}`,
+            `Đã thêm ${dose.chemical} vào ${v?.name ?? 'bình'}`,
+            `stock-dose:${dose.id}`,
+          );
+          debounceSaveLocalState(s.vessels, s.burners);
+          set({ canUndo: checkCanUndo(), canRedo: checkCanRedo() });
+        }
+        returnSpatulaSample(spatulaDoses.close(dose.id));
+      }
     },
 
     vesselPourAnimation: null,
@@ -4642,12 +5103,19 @@ export const useAppStore = create<AppState>((set, get) => {
       if (Number.isFinite(scale) && scale >= 0.1 && scale <= 8) set({ timeScale: scale });
     },
 
-    mixSubstances: async (targetId, newChemical, addedVolume_ml = 20, onAccepted, { revealInspector = true } = {}) => {
+    mixSubstances: async (
+      targetId,
+      newChemical,
+      addedVolume_ml = 20,
+      onAccepted,
+      { revealInspector = true, doseId, isFirstSlice = true, isFinalSlice = true } = {},
+    ) => {
       if (get().instrumentRinse?.bottleId === targetId) {
         set({ mixError: uiText('Dừng rửa dụng cụ trước khi thêm hóa chất vào bình cấp nước.') }); return;
       }
       const mixEpoch = get().pourEpoch;
-      const inspectorPatch = revealInspector ? { rightSidebarOpen: true } : {};
+      const isAnimatedDose = doseId !== undefined;
+      const inspectorPatch = revealInspector && (!isAnimatedDose || isFirstSlice) ? { rightSidebarOpen: true } : {};
       let acknowledged = false;
       const accept = () => { if (!acknowledged) { acknowledged = true; onAccepted?.(); } };
       const contactDoseId = onAccepted ? get().pouringChemical?.id : undefined;
@@ -4655,6 +5123,31 @@ export const useAppStore = create<AppState>((set, get) => {
       if (!original || targetId.startsWith('lesson_vessel_') || original.isSealed || original.isShattered
         || !Number.isFinite(addedVolume_ml) || addedVolume_ml <= 0) return;
       const chemData = findChemical(newChemical);
+      const isCoalescedLiquidDose = isAnimatedDose && chemData.type === 'liquid';
+      const historyCoalesceKey = isCoalescedLiquidDose ? `stock-dose:${doseId}` : undefined;
+      const shouldCommitCheckpoint = () => {
+        if (!isCoalescedLiquidDose || isFirstSlice || isFinalSlice) return true;
+        const nowMs = typeof performance !== 'undefined' ? performance.now() : Date.now();
+        const lastMs = doseLastCheckpointAt.get(doseId!) ?? 0;
+        if (nowMs - lastMs >= 350) {
+          doseLastCheckpointAt.set(doseId!, nowMs);
+          return true;
+        }
+        return false;
+      };
+      const recordDoseCheckpoint = (
+        vessels: Record<string, VesselState>,
+        burners: Record<string, BurnerState>,
+        en: string,
+        vi: string,
+      ) => {
+        if (!shouldCommitCheckpoint()) return;
+        if (isCoalescedLiquidDose) {
+          doseLastCheckpointAt.set(doseId!, typeof performance !== 'undefined' ? performance.now() : Date.now());
+        }
+        pushHistorySnapshot('POUR', vessels, burners, en, vi, historyCoalesceKey);
+        debounceSaveLocalState(vessels, burners);
+      };
       const receiverProblem = stockReceiverProblem(original, chemData.type);
       if (receiverProblem) { set({ mixError: uiText(receiverProblem) }); return; }
       let prepared: ReturnType<typeof prepareStockAddition>;
@@ -4667,6 +5160,8 @@ export const useAppStore = create<AppState>((set, get) => {
       }
       if (!prepared) return;
       const isSolid = chemData.type === 'solid';
+      const meteredVessel = isSolid
+        ? recordIronCopperDose(original, prepared.vessel, newChemical, prepared.contactedAmount) : prepared.vessel;
       const stockFailure = prepared.incoming && liquidContactFailure(original, prepared.incoming, prepared.contactedAmount);
       if (!isSolid && stockFailure) {
         // Breaking the receiver cannot erase the incoming dose.
@@ -4682,18 +5177,26 @@ export const useAppStore = create<AppState>((set, get) => {
         // The retained stock and displaced solvent share one observable commit.
         get().addSpill(original.position, spill.volume_ml, spill.substances, spill.color,
           original.name, spill.mass_g, spill.contents, targetId, { temperature_c: spill.temperature_c, optics: spill.optics,
-            retainedReceiver: prepared.contactedAmount > 0 ? prepared.vessel : undefined });
+            retainedReceiver: prepared.contactedAmount > 0 ? meteredVessel : undefined });
         // addSpill commits the retained receiver together with displaced solvent.
         accept();
       }
       if (prepared.contactedAmount <= 0) return;
-      const vessel = { ...prepared.vessel, outerWallCoating_ml: get().vessels[targetId].outerWallCoating_ml,
+      const surfaceLocalY = vesselLiquidSurfaceY(meteredVessel);
+      const contactPlumeColor = resolveContactPlumeColor(newChemical, original, prepared.incoming?.color);
+      const shouldSetContact = !isSolid
+        || (meteredVessel.volume_ml > 0.4 && !!contactPlumeColor && contactPlumeColor !== '#ffffff' && contactPlumeColor !== '#f8fafc');
+      const vessel = { ...meteredVessel, outerWallCoating_ml: get().vessels[targetId].outerWallCoating_ml,
         outerWallCoatingMass_g: get().vessels[targetId].outerWallCoatingMass_g,
-        ...(!isSolid ? { recentPourContact: { point: [0, 0, 0] as [number, number, number],
-          expiresAt_ms: Date.now() + 1500, remaining_s: 1.5, color: prepared.incoming?.color } } : {}) };
-      const burners = Object.values(get().burners);
+        ...(shouldSetContact ? { recentPourContact: { point: [0, surfaceLocalY, 0] as [number, number, number],
+          expiresAt_ms: Date.now() + 1800, remaining_s: 1.8, color: contactPlumeColor } } : {}) };
       const isHeated = vesselHasBurnerHeat(vessel, get().burners);
-      vfxBus.emit('surface:ripple', { x: 0, z: 0, vesselId: targetId, intensity: 0.95 });
+      // Direct (non-animated) additions emit an immediate calibrated surface ripple;
+      // animated bottle/dropper/spatula doses emit continuous world-space ripples + splash droplets directly.
+      if (!isAnimatedDose || isFirstSlice) {
+        const rippleIntensity = Math.min(0.85, 0.24 + Math.sqrt(Math.max(0.05, prepared.contactedAmount)) * 0.16);
+        vfxBus.emit('surface:ripple', { localPoint: [0, surfaceLocalY, 0], vesselId: targetId, intensity: rippleIntensity });
+      }
       const newTotalVolume_ml = vessel.volume_ml;
       const newTotalMass_g = vessel.mass_g;
       const newDensity = vessel.density_g_ml;
@@ -4709,31 +5212,61 @@ export const useAppStore = create<AppState>((set, get) => {
         set({ globalWarning: get().language === 'en' ? criticalViolation.message_en : criticalViolation.message_vi });
       }
 
-      // Trigger realistic procedural audio tailored to state & morphology
-      if (chemData.type === 'solid') {
-        const morph = getSolidMorphology(newChemical);
-        const hasWater = vessel.volume_ml > 0.05;
-        if (morph === 'GRANULES' || morph === 'CHIPS') {
-          if (hasWater) {
-            labSound.playDroplet();
+      // Trigger realistic procedural audio tailored to state & morphology (skip mid-stream slices to eliminate distortion)
+      if (!isAnimatedDose || isFirstSlice) {
+        if (chemData.type === 'solid') {
+          const morph = getSolidMorphology(newChemical);
+          const hasWater = vessel.volume_ml > 0.05;
+          if (morph === 'GRANULES' || morph === 'CHIPS') {
+            if (hasWater) {
+              labSound.playLiquidPlunge?.(0.55);
+            } else {
+              labSound.playTap();
+            }
+          } else if (morph === 'RIBBON' || morph === 'TURNINGS' || morph === 'FILINGS') {
+            if (hasWater) labSound.playLiquidPlunge?.(0.45);
+            else labSound.playTap();
+          } else if (morph === 'PELLET') {
+            if (hasWater && (newChemical === 'Na' || newChemical === 'K')) {
+              labSound.playLiquidPlunge?.(0.65);
+              labSound.playSodiumSizzlePop(0.35);
+            } else if (hasWater) {
+              labSound.playLiquidPlunge?.(0.5);
+            } else {
+              labSound.playTap();
+            }
           } else {
-            labSound.playTap();
+            if (hasWater) labSound.playLiquidPlunge?.(0.35);
+            labSound.playPowder();
           }
-        } else if (morph === 'RIBBON' || morph === 'TURNINGS' || morph === 'FILINGS') {
-          labSound.playTap();
-        } else if (morph === 'PELLET') {
-          if (hasWater && (newChemical === 'Na' || newChemical === 'K')) {
-            labSound.playDroplet();
-            labSound.playSodiumSizzlePop(0.35);
-          } else {
-            labSound.playTap();
-          }
-        } else {
-          labSound.playPowder();
+        } else if (!isAnimatedDose) {
+          labSound.playPour();
         }
-      } else {
-        labSound.playPour();
       }
+
+      const playReactionAcoustic = (reactionId?: string, hasGas?: boolean, hasPrecipitate?: boolean, isBoiling?: boolean) => {
+        const prevRxId = get().activeKinetics[targetId]?.reactionId;
+        if (isAnimatedDose && !isFirstSlice && prevRxId === reactionId) return;
+        const style = resolveReactionAcousticStyle(vessel, reactionId, hasGas, hasPrecipitate);
+        const rxLow = (reactionId ?? '').toLowerCase();
+        if (rxLow.includes('na2so3') || rxLow.includes('cu_conc_h2so4') || rxLow.includes('fes_hcl')) {
+          labSound.playEffervescence?.('so2_simmer', 1.6);
+        } else if (rxLow.includes('cac2') || rxLow.includes('kmno4_hcl') || rxLow.includes('naclo_hcl')) {
+          labSound.playEffervescence?.('acetylene_fierce', 1.7);
+        } else if (rxLow.includes('fermentation') || rxLow.includes('limewater') || rxLow.includes('caoh2_co2')) {
+          labSound.playEffervescence?.('fermentation_gentle', 1.6);
+        } else if (style === 'fine_h2' || style === 'vigorous_mg' || style === 'co2_foam' || style === 'o2_catalytic' || style === 'acid_dilution_hiss') {
+          labSound.playEffervescence?.(style, style === 'vigorous_mg' ? 1.8 : 1.5);
+        } else if (rxLow.includes('pbi2') || rxLow.includes('golden_rain') || rxLow.includes('agno3_k2cro4') || rxLow.includes('cu_agno3') || rxLow.includes('zn_agno3') || rxLow.includes('tollens') || rxLow.includes('silver_mirror')) {
+          labSound.playCrystallineChime?.();
+        } else if (style === 'complex_swirl') {
+          labSound.playPrecipitateBloom?.(true);
+        } else if (style === 'precipitate_bloom') {
+          labSound.playPrecipitateBloom?.(false);
+        } else if (hasGas || isBoiling) {
+          labSound.playFizz();
+        }
+      };
 
       // Determine liquid color: only set if actual liquid solvent is present!
       const hasLiquidInVessel = newTotalVolume_ml > 0.05 && (
@@ -4775,16 +5308,22 @@ export const useAppStore = create<AppState>((set, get) => {
         environment: useLabEnvironment.getState().conditions };
       const contactPlan = planSodiumWater(contactMixture, get().language)
         ?? planMetalAcid(contactMixture, get().language)
-        ?? planConditionedContact(contactMixture, get().language, isHeated);
+        ?? planConditionedContact(contactMixture, get().language, isHeated)
+        ?? (isSolid && sameMolecularFormula(newChemical, 'Fe') ? planPreparedIronCopper(contactMixture, get().language) : null);
       const publishContact = (plan: { vessel: VesselState; kinetics: ActiveKineticsState; mixResult: MixResult }) => {
+        playReactionAcoustic(plan.kinetics.reactionId, plan.kinetics.hasGas, plan.kinetics.hasPrecipitate, plan.vessel.isBoiling);
         set(s => {
+          const prevKin = s.activeKinetics[targetId];
+          const continuousKinetics = isAnimatedDose && prevKin && prevKin.reactionId === plan.kinetics.reactionId && prevKin.progress < 0.92
+            ? { ...plan.kinetics, startTime: prevKin.startTime }
+            : plan.kinetics;
           const updated = { ...s.vessels, [targetId]: plan.vessel };
-          pushHistorySnapshot('POUR', updated, s.burners, 'Reagents contact; reaction begins', 'Thuốc thử tiếp xúc; bắt đầu phản ứng');
-          debounceSaveLocalState(updated, s.burners);
-          return { vessels: updated, activeKinetics: { ...s.activeKinetics, [targetId]: plan.kinetics },
+          recordDoseCheckpoint(updated, s.burners, 'Reagents contact; reaction begins', 'Thuốc thử tiếp xúc; bắt đầu phản ứng');
+          return { vessels: updated, activeKinetics: { ...s.activeKinetics, [targetId]: continuousKinetics },
             lastMixResult: plan.mixResult, selectedVesselId: targetId, ...inspectorPatch,
             canUndo: checkCanUndo(), canRedo: checkCanRedo() };
         });
+        if (!isAnimatedDose || isFirstSlice) useLabSkillsStore.getState().recordAction('vessel_mix');
         accept();
       };
       if (contactPlan) {
@@ -4829,22 +5368,25 @@ export const useAppStore = create<AppState>((set, get) => {
           });
           labSound.playExplosion();
           labSound.playAlarm();
-        } else if (multiStep.hasGas || multiStep.isBoiling) {
-          labSound.playFizz();
-        } else if (localResult.is_dangerous) {
-          labSound.playAlarm();
+        } else {
+          playReactionAcoustic(primaryRx.reactionId, multiStep.hasGas, multiStep.hasPrecipitate, multiStep.isBoiling);
+          if (localResult.is_dangerous && (!isAnimatedDose || isFirstSlice)) {
+            labSound.playAlarm();
+          }
         }
 
         const vfxRecipe = primaryRx.reactionId ? getReactionVfxRecipe(primaryRx.reactionId) : null;
+        const prevKin = get().activeKinetics[targetId];
+        const preserveMultiStepRun = isAnimatedDose && !!prevKin && prevKin.reactionId === primaryRx.reactionId && prevKin.progress < 0.92;
         const kineticsItem: ActiveKineticsState = {
           vesselId: targetId,
           reactionId: primaryRx.reactionId,
-          startTime: Date.now(),
+          startTime: preserveMultiStepRun ? prevKin.startTime : Date.now(),
           duration: vfxRecipe?.duration || (multiStep.isExplosion ? 2.2 : 5.0),
-          progress: 0,
+          progress: preserveMultiStepRun ? Math.min(0.65, prevKin.progress) : 0,
           reactionName: localResult.summary,
           equation: localResult.equation,
-          initialLiquidColor: vessel.liquidColor || chemData.color,
+          initialLiquidColor: preserveMultiStepRun ? prevKin.initialLiquidColor : (vessel.liquidColor || chemData.color),
           targetLiquidColor: multiStep.finalLiquidColor || vessel.liquidColor || chemData.color,
           hasGas: multiStep.hasGas,
           gasColor: multiStep.gasColor,
@@ -4885,8 +5427,7 @@ export const useAppStore = create<AppState>((set, get) => {
         set(s => {
           const updated = { ...s.vessels, [targetId]: updatedVessel };
           const activeKinetics = { ...s.activeKinetics, [targetId]: kineticsItem };
-          pushHistorySnapshot('POUR', updated, s.burners, `Added ${newChemical} to ${vessel.name}`, `Đã thêm ${newChemical} vào ${vessel.name}`);
-          debounceSaveLocalState(updated, s.burners);
+          recordDoseCheckpoint(updated, s.burners, `Added ${newChemical} to ${vessel.name}`, `Đã thêm ${newChemical} vào ${vessel.name}`);
           return {
             lastMixResult: localResult,
             vessels: updated,
@@ -4929,8 +5470,7 @@ export const useAppStore = create<AppState>((set, get) => {
           const dissolvingSubstances = { ...s.dissolvingSubstances };
           delete activeKinetics[targetId];
           delete dissolvingSubstances[targetId];
-          pushHistorySnapshot('POUR', updated, s.burners, 'Mixed aqueous solution', 'Trộn dung dịch và cập nhật cân bằng');
-          debounceSaveLocalState(updated, s.burners);
+          recordDoseCheckpoint(updated, s.burners, 'Mixed aqueous solution', 'Trộn dung dịch và cập nhật cân bằng');
           return { vessels: updated, activeKinetics, dissolvingSubstances, lastMixResult: null,
             selectedVesselId: targetId, ...inspectorPatch, canUndo: checkCanUndo(), canRedo: checkCanRedo() };
         });
@@ -4939,7 +5479,11 @@ export const useAppStore = create<AppState>((set, get) => {
       }
 
       // 2. Resolve program via 5-tier resolution pipeline and apply Conservation Ledger
-      set({ isMixing: true, mixError: null });
+      // Delay flipping isMixing by 120ms so instant local library lookups never cause sidebar flicker during smooth pouring.
+      if (get().mixError !== null) set({ mixError: null });
+      let mixingTimer: ReturnType<typeof setTimeout> | undefined = setTimeout(() => {
+        if (get().pourEpoch === mixEpoch) set({ isMixing: true });
+      }, 120);
       try {
         const { program: resolvedProgram, provenance } = await resolveReactionProgram(
           newSubstances,
@@ -4963,8 +5507,7 @@ export const useAppStore = create<AppState>((set, get) => {
               dissolvingSubstances = { ...s.dissolvingSubstances };
             delete activeKinetics[targetId]; delete pendingReactions[targetId]; delete dissolvingSubstances[targetId];
             const updated = { ...s.vessels, [targetId]: { ...vessel, liquidColor: newLiquidColor } };
-            pushHistorySnapshot('POUR', updated, s.burners, 'Mixed solution', 'Pha trộn dung dịch');
-            debounceSaveLocalState(updated, s.burners);
+            recordDoseCheckpoint(updated, s.burners, 'Mixed solution', 'Pha trộn dung dịch');
             return { vessels: updated, activeKinetics, pendingReactions, dissolvingSubstances,
               lastMixResult: null, selectedVesselId: targetId, ...inspectorPatch,
               canUndo: checkCanUndo(), canRedo: checkCanRedo() };
@@ -5019,10 +5562,12 @@ export const useAppStore = create<AppState>((set, get) => {
         const reactantFormulas = hasProducts
           ? resolvedProgram.chemistry.species.filter(s => s.role === 'reactant').map(s => s.formula)
           : [];
+        const prevProgramKin = get().activeKinetics[targetId];
+        const keepSessionStart = isAnimatedDose && !!prevProgramKin && prevProgramKin.reactionId === resolvedProgram.id && prevProgramKin.progress < 0.92;
         const kineticsItem: ActiveKineticsState = {
           vesselId: targetId,
           reactionId: resolvedProgram.id,
-          startTime: Date.now(),
+          startTime: keepSessionStart ? prevProgramKin.startTime : Date.now(),
           duration: resolvedProgram.visual?.duration_s || 5.0,
           progress: 0,
           reactionName: get().language === 'vi' ? resolvedProgram.explain.observation_vi : resolvedProgram.explain.observation_en,
@@ -5051,15 +5596,14 @@ export const useAppStore = create<AppState>((set, get) => {
           });
           labSound.playExplosion();
           labSound.playAlarm();
-        } else if (finalLedger.hasGas || finalLedger.isBoiling) {
-          labSound.playFizz();
+        } else {
+          playReactionAcoustic(resolvedProgram.id, finalLedger.hasGas, finalLedger.hasPrecipitate, finalLedger.isBoiling);
         }
 
         set(s => {
           const updated = { ...s.vessels, [targetId]: startingVessel };
           const activeKinetics = { ...s.activeKinetics, [targetId]: kineticsItem };
-          pushHistorySnapshot('POUR', updated, s.burners, `Added ${newChemical} to ${vessel.name}`, `Đã thêm ${newChemical} vào ${vessel.name}`);
-          debounceSaveLocalState(updated, s.burners);
+          recordDoseCheckpoint(updated, s.burners, `Added ${newChemical} to ${vessel.name}`, `Đã thêm ${newChemical} vào ${vessel.name}`);
           return {
             lastMixResult: {
               reaction_detected: true,
@@ -5087,7 +5631,8 @@ export const useAppStore = create<AppState>((set, get) => {
       } catch (e: any) {
         if (get().pourEpoch === mixEpoch) set({ mixError: e.message });
       } finally {
-        if (get().pourEpoch === mixEpoch) set({ isMixing: false });
+        if (mixingTimer) { clearTimeout(mixingTimer); mixingTimer = undefined; }
+        if (get().pourEpoch === mixEpoch && get().isMixing) set({ isMixing: false });
       }
     },
 
@@ -5139,6 +5684,10 @@ export const useAppStore = create<AppState>((set, get) => {
         surfaceWaterExchange: emptySurfaceWaterExchange(),
         selectedVesselId: null,
         hoveredVesselId: null,
+        hoveredBurnerId: null,
+        selectedBurnerId: null,
+        cobaltGlassActive: false,
+        lastBurnerReaction: null,
         draggingVesselId: null,
         lastMixResult: null,
         isMixing: false,

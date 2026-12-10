@@ -196,7 +196,7 @@ export const SeparatoryFunnelSvg: React.FC<SeparatoryFunnelSvgProps> = ({
         }}
         role="button"
         tabIndex={0}
-        className="cursor-pointer group"
+        className="cursor-pointer group outline-none focus:outline-none"
       >
         <ellipse cx="65" cy="198" rx="10" ry="6" fill="#0284c7" stroke="#0369a1" strokeWidth="1" />
         {/* Handle bar rotates when open */}
@@ -219,11 +219,10 @@ export const SeparatoryFunnelSvg: React.FC<SeparatoryFunnelSvgProps> = ({
       <rect x="62.5" y="206" width="5" height="36" fill="#f1f5f9" stroke="#94a3b8" strokeWidth="1" />
       <polygon points="62.5,242 67.5,242 66,246 62.5,246" fill="#cbd5e1" stroke="#64748b" strokeWidth="0.8" />
 
-      {/* Draining Drops when Stopcock is open */}
-      {stopcockOpen && (
+      {/* Draining Drop Tip Bead only when Stopcock is open AND liquid remains */}
+      {stopcockOpen && totalVol > 0.05 && (
         <g className="animate-pulse">
-          <circle cx="64.5" cy="250" r="2" fill={liquidColorHex} />
-          <circle cx="64.5" cy="256" r="1.5" fill={liquidColorHex} />
+          <ellipse cx="64.5" cy="249" rx="1.8" ry="2.6" fill={liquidColorHex} />
         </g>
       )}
 

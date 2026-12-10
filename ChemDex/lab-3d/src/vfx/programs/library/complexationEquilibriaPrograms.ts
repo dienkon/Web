@@ -29,7 +29,8 @@ export const COMPLEXATION_EQUILIBRIA_PROGRAMS: ReactionProgram[] = [
       duration_s: 4.5,
       timeline: [
         { id: 'fade', atom: 'beerLambertFade', anchor: 'bulk', window: [0, 0.55], intensity: 1.5, params: { startColor: '#ca8a04', endColor: '#7f1d1d', opticalPath_cm: 4.5 } },
-        { id: 'swirl', atom: 'liquidSwirl', anchor: 'pourPoint', window: [0, 0.45], intensity: 1.2, params: { speed: 1.6, color: '#991b1b' } }
+        { id: 'swirl', atom: 'liquidSwirl', anchor: 'pourPoint', window: [0, 0.45], intensity: 1.2, params: { speed: 1.6, color: '#991b1b' } },
+        { id: 'front', atom: 'reactionDiffusionFront', anchor: 'bulk', window: [0, 0.65], intensity: 1.1, params: { finalColor: '#7f1d1d' } }
       ],
       after: {
         liquidColor: '#7f1d1d',
@@ -69,7 +70,8 @@ export const COMPLEXATION_EQUILIBRIA_PROGRAMS: ReactionProgram[] = [
       duration_s: 6.0,
       timeline: [
         { id: 'fade', atom: 'beerLambertFade', anchor: 'bulk', window: [0.1, 0.7], intensity: 1.4, params: { startColor: '#0284c7', endColor: '#1e3a8a', opticalPath_cm: 5.0 } },
-        { id: 'swirl', atom: 'liquidSwirl', anchor: 'pourPoint', window: [0, 0.5], intensity: 1.2, params: { speed: 1.5, color: '#172554' } }
+        { id: 'swirl', atom: 'liquidSwirl', anchor: 'pourPoint', window: [0, 0.5], intensity: 1.2, params: { speed: 1.5, color: '#172554' } },
+        { id: 'front', atom: 'reactionDiffusionFront', anchor: 'pourPoint', window: [0.05, 0.75], intensity: 1.1, params: { finalColor: '#1e3a8a' } }
       ],
       after: {
         liquidColor: '#1e3a8a',
@@ -111,7 +113,9 @@ export const COMPLEXATION_EQUILIBRIA_PROGRAMS: ReactionProgram[] = [
     visual: {
       duration_s: 4.5,
       timeline: [
-        { id: 'fade', atom: 'beerLambertFade', anchor: 'bulk', window: [0, 0.6], intensity: 1.2, params: { startColor: '#ea580c', endColor: '#facc15', opticalPath_cm: 4.5 } }
+        { id: 'fade', atom: 'beerLambertFade', anchor: 'bulk', window: [0, 0.6], intensity: 1.2, params: { startColor: '#ea580c', endColor: '#facc15', opticalPath_cm: 4.5 } },
+        { id: 'swirl', atom: 'liquidSwirl', anchor: 'pourPoint', window: [0, 0.55], intensity: 1.0, params: { speed: 1.5, color: '#facc15' } },
+        { id: 'front', atom: 'reactionDiffusionFront', anchor: 'pourPoint', window: [0.02, 0.6], intensity: 1.0, params: { finalColor: '#facc15' } }
       ],
       after: {
         liquidColor: '#facc15',
@@ -151,7 +155,9 @@ export const COMPLEXATION_EQUILIBRIA_PROGRAMS: ReactionProgram[] = [
     visual: {
       duration_s: 4.5,
       timeline: [
-        { id: 'fade', atom: 'beerLambertFade', anchor: 'bulk', window: [0, 0.6], intensity: 1.2, params: { startColor: '#facc15', endColor: '#ea580c', opticalPath_cm: 4.5 } }
+        { id: 'fade', atom: 'beerLambertFade', anchor: 'bulk', window: [0, 0.6], intensity: 1.2, params: { startColor: '#facc15', endColor: '#ea580c', opticalPath_cm: 4.5 } },
+        { id: 'swirl', atom: 'liquidSwirl', anchor: 'pourPoint', window: [0, 0.55], intensity: 1.0, params: { speed: 1.5, color: '#ea580c' } },
+        { id: 'front', atom: 'reactionDiffusionFront', anchor: 'pourPoint', window: [0.02, 0.6], intensity: 1.0, params: { finalColor: '#ea580c' } }
       ],
       after: {
         liquidColor: '#ea580c',
@@ -190,7 +196,8 @@ export const COMPLEXATION_EQUILIBRIA_PROGRAMS: ReactionProgram[] = [
     visual: {
       duration_s: 6.0,
       timeline: [
-        { id: 'swirl', atom: 'liquidSwirl', anchor: 'pourPoint', window: [0, 0.5], intensity: 1.0, params: { speed: 1.4, color: '#f8fafc' } }
+        { id: 'swirl', atom: 'liquidSwirl', anchor: 'pourPoint', window: [0, 0.5], intensity: 1.0, params: { speed: 1.4, color: '#f8fafc' } },
+        { id: 'schlieren', atom: 'schlierenStreaks', anchor: 'bulk', window: [0.05, 0.72], intensity: 0.62, params: { intensity: 0.62, streakScale: 0.14, lifespan_s: 2.6 } }
       ],
       after: {
         liquidColor: '#ffffff',

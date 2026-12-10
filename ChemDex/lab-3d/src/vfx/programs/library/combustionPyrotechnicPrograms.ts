@@ -154,7 +154,9 @@ export const COMBUSTION_PYROTECHNIC_PROGRAMS: ReactionProgram[] = [
     visual: {
       duration_s: 5.0,
       timeline: [
-        { id: 'flame', atom: 'flameCone', anchor: 'flame', window: [0.1, 0.85], intensity: 1.4, params: { flameColor: '#10b981', tipColor: '#06b6d4', height_cm: 8.0, turbulent: true } }
+        { id: 'flame', atom: 'flameCone', anchor: 'flame', window: [0.1, 0.85], intensity: 1.4, params: { flameColor: '#10b981', tipColor: '#06b6d4', height_cm: 8.0, turbulent: true } },
+        { id: 'light', atom: 'flareLightCast', anchor: 'flame', window: [0.08, 0.88], intensity: 1.3, params: { colorHex: '#10b981', intensity: 2.4 } },
+        { id: 'haze', atom: 'heatHazeShimmer', anchor: 'flame', window: [0.1, 0.9], intensity: 0.7, params: { shimmerAmplitude: 0.35 } }
       ],
       after: { liquidColor: '#ffffff', liquidOpacity: 0.0, turbidity: 0.0, gasesOffgassed: [] }
     },
@@ -185,7 +187,9 @@ export const COMBUSTION_PYROTECHNIC_PROGRAMS: ReactionProgram[] = [
     visual: {
       duration_s: 5.0,
       timeline: [
-        { id: 'flame', atom: 'flameCone', anchor: 'flame', window: [0.1, 0.85], intensity: 1.6, params: { flameColor: '#f59e0b', tipColor: '#fbbf24', height_cm: 8.0, turbulent: false } }
+        { id: 'flame', atom: 'flameCone', anchor: 'flame', window: [0.1, 0.85], intensity: 1.6, params: { flameColor: '#f59e0b', tipColor: '#fbbf24', height_cm: 8.0, turbulent: false } },
+        { id: 'light', atom: 'flareLightCast', anchor: 'flame', window: [0.08, 0.88], intensity: 1.5, params: { colorHex: '#f59e0b', intensity: 3.1 } },
+        { id: 'haze', atom: 'heatHazeShimmer', anchor: 'flame', window: [0.1, 0.9], intensity: 0.75, params: { shimmerAmplitude: 0.38 } }
       ],
       after: { liquidColor: '#ffffff', liquidOpacity: 0.0, turbidity: 0.0, gasesOffgassed: [] }
     },
@@ -216,7 +220,9 @@ export const COMBUSTION_PYROTECHNIC_PROGRAMS: ReactionProgram[] = [
     visual: {
       duration_s: 5.0,
       timeline: [
-        { id: 'flame', atom: 'flameCone', anchor: 'flame', window: [0.1, 0.85], intensity: 1.1, params: { flameColor: '#c084fc', tipColor: '#e879f9', height_cm: 6.5, turbulent: false } }
+        { id: 'flame', atom: 'flameCone', anchor: 'flame', window: [0.1, 0.85], intensity: 1.1, params: { flameColor: '#c084fc', tipColor: '#e879f9', height_cm: 6.5, turbulent: false } },
+        { id: 'light', atom: 'flareLightCast', anchor: 'flame', window: [0.08, 0.88], intensity: 1.1, params: { colorHex: '#c084fc', intensity: 2.0 } },
+        { id: 'haze', atom: 'heatHazeShimmer', anchor: 'flame', window: [0.1, 0.9], intensity: 0.65, params: { shimmerAmplitude: 0.3 } }
       ],
       after: { liquidColor: '#ffffff', liquidOpacity: 0.0, turbidity: 0.0, gasesOffgassed: [] }
     },

@@ -1,0 +1,227 @@
+{
+  "surveyDateRange": "2026-11-15 to 2026-11-19",
+  "generatedAt": "2026-11-21",
+  "rawRecords": 91,
+  "excludedRecords": {
+    "emptyRows": 1,
+    "declinedConsent": 1
+  },
+  "validResponses": 89,
+  "anonymized": true,
+  "demographics": {
+    "grade": {
+      "Học sinh Lớp 10": 31,
+      "Học sinh Lớp 11": 22,
+      "Học sinh Lớp 12": 35,
+      "Khác (Học sinh THCS / Sinh viên / Giáo viên Hóa học)": 1
+    },
+    "chemistryTrack": {
+      "Có học trong tổ hợp tự chọn ở trường nhưng không dùng làm môn xét tuyển chính": 13,
+      "Có, môn Hóa là môn trọng tâm xét tuyển (A00, B00, D07, Đánh giá năng lực...)": 65,
+      "Không học tổ hợp có môn Hóa học": 11
+    },
+    "gpaBand": {
+      "Từ 5.0 đến dưới 6.5 (Đạt / Trung bình)": 11,
+      "Từ 8.0 đến dưới 9.0 (Giỏi)": 26,
+      "Từ 6.5 đến dưới 8.0 (Khá)": 36,
+      "Từ 9.0 đến 10.0 (Xuất sắc)": 14,
+      "Dưới 5.0 (Chưa đạt)": 2
+    },
+    "primaryDevice": {
+      "Điện thoại thông minh (Smartphone)": 71,
+      "Sử dụng kết hợp cả Điện thoại và Máy tính": 11,
+      "Máy tính xách tay (Laptop) / Máy tính để bàn (PC)": 5,
+      "Máy tính bảng (Tablet / iPad)": 2
+    },
+    "mobileSharePct": 92.1
+  },
+  "interestComparison": {
+    "beforeQ7": {
+      "n": 89,
+      "mean": 3.51,
+      "sd": 1.01,
+      "median": 3,
+      "top2_pct": 47.2,
+      "low2_pct": 9.0
+    },
+    "afterQ53": {
+      "n": 89,
+      "mean": 3.7,
+      "sd": 1.06,
+      "median": 4,
+      "top2_pct": 58.4,
+      "low2_pct": 10.1
+    },
+    "meanDiff": 0.191,
+    "sdDiff": 0.903,
+    "pairedT": 1.996,
+    "df": 88,
+    "increasedCount": 24,
+    "unchangedCount": 56,
+    "decreasedCount": 9
+  },
+  "timeEfficiency": {
+    "beforeQ14": {
+      "Từ 2 – 5 phút": 23,
+      "Trên 10 phút (hoặc nhiều khi không tìm được lời giải thỏa đáng)": 29,
+      "Dưới 2 phút": 16,
+      "Từ 5 – 10 phút": 21
+    },
+    "afterQ54": {
+      "Rút ngắn xuống còn khoảng 1 – 2 phút (nhanh hơn khoảng 2 lần)": 39,
+      "Mất nhiều thời gian hơn do chưa quen giao diện": 12,
+      "Tương đương với trước đây": 16,
+      "Rút ngắn xuống chỉ còn dưới 30 giây – 1 phút (nhanh hơn gấp 3 – 5 lần so với cách tra cứu cũ)": 22
+    }
+  },
+  "overallUXQ52": {
+    "Giao diện & Thẩm mỹ: Thiết kế hiện đại (Dark Mode, Tailwind CSS), màu sắc khoa học, hợp thị hiếu và dịu mắt": {
+      "n": 89,
+      "mean": 4.0,
+      "sd": 0.69,
+      "median": 4,
+      "top2_pct": 82.0,
+      "low2_pct": 1.1
+    },
+    "Tính dễ sử dụng: Điều hướng giữa 8 phân hệ rõ ràng, dễ làm quen ngay từ lần đầu truy cập": {
+      "n": 89,
+      "mean": 4.01,
+      "sd": 0.7,
+      "median": 4,
+      "top2_pct": 82.0,
+      "low2_pct": 1.1
+    },
+    "Hiển thị chuẩn xác: Công thức hóa học, phương trình, chỉ số và toán học sắc nét nhờ thư viện KaTeX (mhchem)": {
+      "n": 89,
+      "mean": 3.94,
+      "sd": 0.86,
+      "median": 4,
+      "top2_pct": 77.5,
+      "low2_pct": 3.4
+    },
+    "Tốc độ & Tương thích: Tải trang và phản hồi nhanh, hoạt động ổn định trên cả máy tính và điện thoại thông minh": {
+      "n": 89,
+      "mean": 3.98,
+      "sd": 0.75,
+      "median": 4,
+      "top2_pct": 82.0,
+      "low2_pct": 2.2
+    },
+    "Giá trị tích hợp (All-in-One): Kết hợp tra cứu, học liệu, cộng đồng, AI, Lab 2D/3D, an toàn lab và luyện tập trên một nền tảng": {
+      "n": 89,
+      "mean": 4.0,
+      "sd": 0.75,
+      "median": 4,
+      "top2_pct": 83.1,
+      "low2_pct": 2.2
+    }
+  },
+  "learningImpactQ55": {
+    "Giảm tâm lý e ngại, sợ hãi trước các phương trình phản ứng dài và các bài toán hóa học phức tạp": {
+      "n": 89,
+      "mean": 3.52,
+      "sd": 0.88,
+      "median": 3,
+      "top2_pct": 49.4,
+      "low2_pct": 6.7
+    },
+    "Chuyển đổi cách học từ \"học vẹt lý thuyết trên giấy 2D\" sang \"hiểu bản chất hiện tượng 2D và cấu trúc không gian 3D\"": {
+      "n": 89,
+      "mean": 3.51,
+      "sd": 0.87,
+      "median": 3,
+      "top2_pct": 48.3,
+      "low2_pct": 7.9
+    },
+    "Tự tin hơn khi đọc, viết và tra cứu danh pháp quốc tế IUPAC theo Chương trình GDPT 2018": {
+      "n": 89,
+      "mean": 3.44,
+      "sd": 0.89,
+      "median": 3,
+      "top2_pct": 44.9,
+      "low2_pct": 9.0
+    },
+    "Nâng cao ý thức về an toàn hóa chất (biển báo GHS/MSDS) và sự tự tin trước khi vào phòng thí nghiệm thực tế": {
+      "n": 89,
+      "mean": 3.56,
+      "sd": 0.89,
+      "median": 4,
+      "top2_pct": 55.1,
+      "low2_pct": 7.9
+    },
+    "Tăng tính chủ động tự học tại nhà và sẵn sàng giới thiệu nền tảng ChemDex cho bạn bè, thầy cô cùng sử dụng": {
+      "n": 89,
+      "mean": 3.55,
+      "sd": 1.0,
+      "median": 3,
+      "top2_pct": 47.2,
+      "low2_pct": 7.9
+    }
+  },
+  "moduleUX": {
+    "periodicTable": {
+      "n": 85,
+      "mean": 3.82,
+      "sd": 0.76,
+      "median": 4,
+      "top2_pct": 67.1,
+      "low2_pct": 1.2
+    },
+    "digitalLibrary": {
+      "n": 79,
+      "mean": 4.01,
+      "sd": 0.76,
+      "median": 4,
+      "top2_pct": 78.5,
+      "low2_pct": 1.3
+    },
+    "community": {
+      "n": 80,
+      "mean": 4.19,
+      "sd": 0.81,
+      "median": 4.0,
+      "top2_pct": 81.2,
+      "low2_pct": 1.2
+    },
+    "toolsAndChemAI": {
+      "n": 79,
+      "mean": 3.99,
+      "sd": 0.78,
+      "median": 4,
+      "top2_pct": 72.2,
+      "low2_pct": 1.3
+    },
+    "lab2D": {
+      "n": 76,
+      "mean": 3.93,
+      "sd": 0.87,
+      "median": 4.0,
+      "top2_pct": 64.5,
+      "low2_pct": 2.6
+    },
+    "lab3D": {
+      "n": 77,
+      "mean": 4.13,
+      "sd": 0.73,
+      "median": 4,
+      "top2_pct": 79.2,
+      "low2_pct": 0.0
+    },
+    "labSafety": {
+      "n": 74,
+      "mean": 4.16,
+      "sd": 0.76,
+      "median": 4.0,
+      "top2_pct": 78.4,
+      "low2_pct": 0.0
+    },
+    "arenaPractice": {
+      "n": 77,
+      "mean": 4.14,
+      "sd": 0.79,
+      "median": 4,
+      "top2_pct": 80.5,
+      "low2_pct": 2.6
+    }
+  }
+}

@@ -7,8 +7,8 @@ interface ThermometerSvgProps {
 }
 
 export const ThermometerSvg: React.FC<ThermometerSvgProps> = ({ equipment, isSelected }) => {
+  const { id } = equipment;
   const temp = Math.max(-10, Math.min(130, equipment.temperature_c ?? 25.0));
-  // Temperature 0°C -> y = 180, 100°C -> y = 40 (span of 140px for 100°C, i.e., 1.4px per °C)
   const fluidTopY = Math.max(30, Math.min(190, 180 - temp * 1.4));
 
   return (
@@ -19,30 +19,26 @@ export const ThermometerSvg: React.FC<ThermometerSvgProps> = ({ equipment, isSel
       className="overflow-visible select-none drop-shadow-sm"
     >
       <defs>
-        {/* Glass tube reflection */}
-        <linearGradient id="thermoGlass" x1="0%" y1="0%" x2="100%" y2="0%">
+        <linearGradient id={`thermoGlass-${id}`} x1="0%" y1="0%" x2="100%" y2="0%">
           <stop offset="0%" stopColor="#ffffff" stopOpacity="0.7" />
           <stop offset="25%" stopColor="#e2e8f0" stopOpacity="0.2" />
           <stop offset="70%" stopColor="#cbd5e1" stopOpacity="0.3" />
           <stop offset="100%" stopColor="#ffffff" stopOpacity="0.8" />
         </linearGradient>
 
-        {/* Thermometer Red Spirit / Kerosene Gradient */}
-        <linearGradient id="thermoFluid" x1="0%" y1="0%" x2="100%" y2="0%">
+        <linearGradient id={`thermoFluid-${id}`} x1="0%" y1="0%" x2="100%" y2="0%">
           <stop offset="0%" stopColor="#dc2626" />
           <stop offset="50%" stopColor="#ef4444" />
           <stop offset="100%" stopColor="#b91c1c" />
         </linearGradient>
 
-        {/* Bulb Glow Gradient */}
-        <radialGradient id="bulbGlow" cx="40%" cy="40%" r="60%">
+        <radialGradient id={`bulbGlow-${id}`} cx="40%" cy="40%" r="60%">
           <stop offset="0%" stopColor="#fca5a5" />
           <stop offset="45%" stopColor="#ef4444" />
           <stop offset="100%" stopColor="#991b1b" />
         </radialGradient>
       </defs>
 
-      {/* Selection Glow */}
       {isSelected && (
         <rect
           x="4"
@@ -58,20 +54,17 @@ export const ThermometerSvg: React.FC<ThermometerSvgProps> = ({ equipment, isSel
         />
       )}
 
-      {/* Outer Glass Stem Contour */}
       <rect
         x="17"
         y="12"
         width="12"
         height="188"
         rx="6"
-        fill="#f8fafc"
-        fillOpacity="0.4"
+        fill={`url(#thermoGlass-${id})`}
         stroke="#94a3b8"
         strokeWidth="1.2"
       />
 
-      {/* Glass Bulb Chamber at Bottom */}
       <circle
         cx="23"
         cy="216"
@@ -82,42 +75,11 @@ export const ThermometerSvg: React.FC<ThermometerSvgProps> = ({ equipment, isSel
         strokeWidth="1.2"
       />
 
-      {/* Inner Capillary Channel Background */}
-      <rect
-        x="21"
-        y="25"
-        width="4"
-        height="175"
-        fill="#e2e8f0"
-        stroke="#cbd5e1"
-        strokeWidth="0.5"
-      />
+      <rect x="21" y="25" width="4" height="175" fill="#e2e8f0" stroke="#cbd5e1" strokeWidth="0.5" />
 
-      {/* Dynamic Red Liquid Column */}
-      <rect
-        x="21"
-        y={fluidTopY}
-        width="4"
-        height={Math.max(4, 205 - fluidTopY)}
-        fill="url(#thermoFluid)"
-      />
-
-      {/* Curved Meniscus Top */}
-      <ellipse
-        cx="23"
-        cy={fluidTopY}
-        rx="2"
-        ry="1"
-        fill="#fca5a5"
-      />
-
-      {/* Reservoir Bulb Liquid */}
-      <circle
-        cx="23"
-        cy="216"
-        r="12.5"
-        fill="url(#bulbGlow)"
-      />
+      <rect x="21" y={fluidTopY} width="4" height={Math.max(4, 205 - fluidTopY)} fill={`url(#thermoFluid-${id})`} />
+      <ellipse cx="23" cy={fluidTopY} rx="2" ry="1" fill="#fca5a5" />
+      <circle cx="23" cy="216" r="12.5" fill={`url(#bulbGlow-${id})`} />
       {/* Bulb Specular Highlight */}
       <ellipse
         cx="19"

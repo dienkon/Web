@@ -51,6 +51,8 @@ import { verticalDropFlight, AUTO_DROPPER_TIP_LOCAL_Y, AUTO_DROPPER_SCALE } from
 import { liquidDropAmount } from '../../handling/liquidDosePlan';
 import { automaticDonors, type AutoDonor, type AutoLiquidDrop } from './autoDonors';
 import { partitionLeadIodide } from '../../engine/leadIodidePhase';
+import { stepPrecipitateOxidation } from '../../engine/precipitateOxidation';
+import { stepHydrateTransitions, stepSolidSublimation, stepSolventExtraction } from '../../science/phaseTransitions';
 import { createGoldenRainSample, goldenRainInventory, GOLDEN_RAIN_PROTOCOL } from '../../science/goldenRainProtocol';
 import { routeWaterVaporToWall, finalizeWaterVaporOutflow } from '../../engine/waterVaporRouting';
 import { stepFoamInventory } from '../../engine/foamInventory';
@@ -557,6 +559,14 @@ export class AutoExperiment {
         const patch = partition(this.sample, dt);
         if (patch) this.sample = { ...this.sample, ...patch };
       }
+      const oxStep = stepPrecipitateOxidation(this.sample, dt, this.stirringDrive);
+      if (oxStep.changed) this.sample = { ...this.sample, contents: oxStep.contents };
+      const hydPatch = stepHydrateTransitions(this.sample, dt);
+      if (hydPatch) this.sample = { ...this.sample, ...hydPatch };
+      const subPatch = stepSolidSublimation(this.sample, dt);
+      if (subPatch) this.sample = { ...this.sample, ...subPatch };
+      const extPatch = stepSolventExtraction(this.sample, dt, this.stirringDrive);
+      if (extPatch) this.sample = { ...this.sample, ...extPatch };
     }
     const combustion = stepHydrogenExhaustCombustion(this.sample, previous, dt,
       isSodiumWaterReaction(this.renderKinetics?.reactionId), sodiumExternalIgnition(this.sample, { [this.lamp.id]: this.lamp }),

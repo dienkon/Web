@@ -71,7 +71,13 @@ function compileLessonEffect(effect: LessonEffect, index: number, definition: Le
         params: { color: '#e2e8f0', density: 0.2 },
       };
     case 'invisible':
-      return null;
+      return {
+        ...common,
+        atom: 'schlierenStreaks',
+        anchor: 'bulk',
+        intensity: 0.45,
+        params: { intensity: 0.45, streakScale: 0.16, lifespan_s: 3.0 },
+      };
   }
 }
 
@@ -128,9 +134,81 @@ export function compileLessonProgram(definition: LessonDefinition): ReactionProg
     },
     visual: {
       duration_s: definition.duration_s,
-      timeline: definition.effects
-        .map((effect, index) => compileLessonEffect(effect, index, definition))
-        .filter((effect): effect is AtomInstance => effect !== null),
+      timeline: (() => {
+        const atoms = definition.effects
+          .map((effect, index) => compileLessonEffect(effect, index, definition))
+          .filter((effect): effect is AtomInstance => effect !== null);
+        const kinds = new Set(definition.effects.map(e => e.kind));
+        const hasColor = kinds.has('color');
+        const hasPrecip = kinds.has('precipitation');
+        const hasBubbles = kinds.has('bubbles');
+        const hasFlame = kinds.has('flame');
+        const hasDissolution = kinds.has('dissolution');
+        const hasInvisible = kinds.has('invisible');
+
+        if (hasColor && definition.finalColor) {
+          atoms.push({
+            id: `${definition.id}_front`,
+            atom: 'reactionDiffusionFront',
+            anchor: 'pourPoint',
+            window: [0.04, 0.85],
+            intensity: 0.9,
+            params: { finalColor: definition.finalColor },
+          });
+        }
+        if (hasPrecip && precipitate) {
+          atoms.push({
+            id: `${definition.id}_sed`,
+            atom: 'stokesSedimentation',
+            anchor: 'bottom',
+            window: [0.35, 1.0],
+            intensity: 0.9,
+            params: { stokesRadius_um: 2.2, sedimentColor: precipitate.color, bedHeight_mm: 4.5 },
+          });
+        }
+        if (hasBubbles) {
+          atoms.push({
+            id: `${definition.id}_sound`,
+            atom: 'proceduralAcoustics',
+            anchor: 'bulk',
+            window: [0.05, 0.85],
+            intensity: 0.7,
+            params: { soundProfile: 'fizz_effervescence', volume: 0.55 },
+          });
+        }
+        if (hasFlame) {
+          const flameEff = definition.effects.find(e => e.kind === 'flame');
+          atoms.push({
+            id: `${definition.id}_light`,
+            atom: 'flareLightCast',
+            anchor: 'flame',
+            window: [0.05, 0.9],
+            intensity: 1.15,
+            params: { colorHex: flameEff?.color ?? '#fb923c', intensity: 2.2 },
+          });
+        }
+        if ((hasDissolution || hasInvisible) && !hasColor && !hasFlame) {
+          atoms.push({
+            id: `${definition.id}_swirl`,
+            atom: 'liquidSwirl',
+            anchor: 'pourPoint',
+            window: [0, 0.65],
+            intensity: 0.75,
+            params: { speed: 1.25, color: definition.finalColor || '#f8fafc' },
+          });
+        }
+        if (hasDissolution && !hasInvisible) {
+          atoms.push({
+            id: `${definition.id}_schlieren`,
+            atom: 'schlierenStreaks',
+            anchor: 'bulk',
+            window: [0.05, 0.78],
+            intensity: 0.6,
+            params: { intensity: 0.6, streakScale: 0.14, lifespan_s: 2.8 },
+          });
+        }
+        return atoms;
+      })(),
       after: {
         liquidColor: definition.finalColor,
         liquidOpacity: 0.15,

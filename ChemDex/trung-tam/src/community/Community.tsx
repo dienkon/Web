@@ -245,6 +245,46 @@ export function Community({
   const [selectedPostId, setSelectedPostId] = useState<string | null>(null);
   const [selectedPost, setSelectedPost] = useState<Post | null>(null);
 
+  // Survey #22: Inline ChemAI hint for community questions
+  const [postAiHints, setPostAiHints] = useState<Record<string, { loading: boolean; text?: string; error?: string }>>({});
+  const handleAskAiHintForPost = async (post: Post) => {
+    if (postAiHints[post.id]?.loading) return;
+    setPostAiHints((prev) => ({ ...prev, [post.id]: { loading: true } }));
+    try {
+      const res = await callCommunityApi<CommunityChatResponse>('chat', {
+        message: `Hãy gợi ý ngắn gọn hướng giải bài hóa học sau (nêu bước chính, công thức/phương trình cần dùng theo danh pháp IUPAC GDPT 2018, không dài dòng):\n\n${post.content}`,
+      });
+      setPostAiHints((prev) => ({ ...prev, [post.id]: { loading: false, text: res.text || 'ChemAI chưa có gợi ý cho câu này.' } }));
+    } catch (err: any) {
+      setPostAiHints((prev) => ({ ...prev, [post.id]: { loading: false, error: err?.message || 'Không kết nối được ChemAI. Hãy thử mở tab Trợ lý AI.' } }));
+    }
+  };
+
+  // Survey #20: Top Contributors Leaderboard & Academic Badges computed live from posts
+  const topContributors = React.useMemo(() => {
+    const scoreMap = new Map<string, { id: string; name: string; photo: string; score: number; answers: number; upvotes: number }>();
+    const touch = (id: string, name: string, photo: string) => {
+      if (!id) return null;
+      if (!scoreMap.has(id)) scoreMap.set(id, { id, name: name || 'Thành viên', photo: photo || '', score: 0, answers: 0, upvotes: 0 });
+      return scoreMap.get(id)!;
+    };
+    for (const post of posts) {
+      const author = touch(post.authorId, post.authorName, post.authorPhoto);
+      if (author) { author.score += 5 + (post.likes?.length || 0); author.upvotes += (post.likes?.length || 0); }
+      for (const c of post.comments || []) {
+        const ca = touch(c.authorId, c.authorName, c.authorPhoto);
+        if (ca) { ca.answers += 1; ca.upvotes += (c.likes?.length || 0); ca.score += 3 + (c.likes?.length || 0) * 2; }
+      }
+    }
+    return [...scoreMap.values()].sort((a, b) => b.score - a.score).slice(0, 5).map((u) => ({
+      ...u,
+      badge: u.score >= 30 ? '🏆 Thủ lĩnh ChemDex' : u.score >= 15 ? '🏅 Cố vấn Hóa học' : u.answers >= 2 ? '⚗️ Người giải đáp' : '🧪 Tân binh tích cực',
+    }));
+  }, [posts]);
+
+  const sortCommentsBestFirst = (list: Comment[] = []) =>
+    [...list].sort((a, b) => (b.likes?.length || 0) - (a.likes?.length || 0));
+
   const handleClosePostDetail = () => {
     setSelectedPostId(null);
     setSelectedPost(null);
@@ -1786,6 +1826,30 @@ export function Community({
           </div>
         )}
 
+        {/* Survey #20: Top Contributors & Academic Badges */}
+        {topContributors.length > 0 && (
+          <div className="bg-slate-800/60 border border-slate-700/70 rounded-2xl p-4 mb-4">
+            <div className="flex items-center justify-between gap-2 mb-3">
+              <div className="flex items-center gap-2 text-xs font-extrabold uppercase tracking-wider text-amber-300">
+                <Sparkles size={15} /> Bảng Vinh Danh Đóng Góp &amp; Huy Hiệu Học Thuật
+              </div>
+              <span className="text-[11px] text-slate-400">Tính theo bài hỏi, lời giải &amp; bình chọn</span>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5">
+              {topContributors.map((u, idx) => (
+                <div key={u.id} className="flex items-center gap-2.5 rounded-xl bg-slate-900/70 border border-slate-700/60 p-2.5">
+                  <span className="text-xs font-black text-amber-400 w-4 shrink-0">#{idx + 1}</span>
+                  <img src={u.photo || `https://i.pravatar.cc/80?u=${u.id}`} alt={u.name} className="w-7 h-7 rounded-full shrink-0 object-cover" />
+                  <div className="min-w-0 flex-1">
+                    <div className="text-xs font-bold text-white truncate">{u.name}</div>
+                    <div className="text-[10px] text-emerald-300 truncate">{u.badge} · {u.score}đ</div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
         {/* Feed Posts Stream */}
         {isLoadingPosts ? (
           <div className="space-y-4">
@@ -2159,6 +2223,16 @@ export function Community({
                     </button>
 
                     <button
+                      type="button"
+                      onClick={() => handleAskAiHintForPost(post)}
+                      className="flex items-center gap-1 text-xs font-bold text-amber-300 hover:text-amber-200 transition px-2.5 py-1.5 rounded-lg bg-amber-500/10 border border-amber-500/30 hover:bg-amber-500/20"
+                      title="Gọi ChemAI gợi ý hướng giải nhanh"
+                    >
+                      <Sparkles size={14} />
+                      <span className="hidden sm:inline">{postAiHints[post.id]?.loading ? 'Đang gợi ý...' : 'Gợi ý ChemAI'}</span>
+                    </button>
+
+                    <button
                       onClick={() => handleSharePost(post.id)}
                       className="flex items-center gap-1.5 hover:text-blue-400 transition p-1.5 rounded-lg hover:bg-slate-800"
                       title="Chia sẻ"
@@ -2167,6 +2241,24 @@ export function Community({
                     </button>
                   </div>
                 </div>
+
+                {postAiHints[post.id] && (
+                  <div className="mt-2 rounded-xl border border-amber-500/35 bg-amber-500/10 p-3 text-xs text-slate-100 space-y-1.5">
+                    <div className="flex items-center justify-between gap-2 font-bold text-amber-300">
+                      <span className="flex items-center gap-1.5"><Bot size={14} /> Gợi ý hướng giải từ ChemAI</span>
+                      <button type="button" onClick={() => setPostAiHints((prev) => { const next = { ...prev }; delete next[post.id]; return next; })} className="text-slate-400 hover:text-white"><X size={13} /></button>
+                    </div>
+                    {postAiHints[post.id].loading ? (
+                      <div className="text-slate-300 animate-pulse">ChemAI đang phân tích đề bài và lập hướng giải...</div>
+                    ) : postAiHints[post.id].error ? (
+                      <div className="text-rose-300">{postAiHints[post.id].error}</div>
+                    ) : (
+                      <div className="prose prose-invert prose-xs max-w-none leading-relaxed">
+                        <Markdown remarkPlugins={[remarkGfm, remarkMath]} rehypePlugins={[rehypeKatex]}>{postAiHints[post.id].text || ''}</Markdown>
+                      </div>
+                    )}
+                  </div>
+                )}
 
                 {/* Comments Section (Toggled) */}
                 <AnimatePresence>
@@ -2180,11 +2272,17 @@ export function Community({
                       {/* List Comments */}
                       {post.comments && post.comments.length > 0 && (
                         <div className="space-y-3 max-h-80 overflow-y-auto no-scrollbar pr-1">
-                          {post.comments.map((c) => {
+                          {sortCommentsBestFirst(post.comments).map((c, cIdx) => {
+                            const isBestAnswer = cIdx === 0 && (c.likes?.length || 0) > 0;
                             const isCollapsed =
                               collapsedReplies[c.id] !== false;
                             return (
-                              <div key={c.id} className="space-y-2">
+                              <div key={c.id} className={`space-y-2 ${isBestAnswer ? 'rounded-2xl border border-emerald-500/40 bg-emerald-500/10 p-2.5' : ''}`}>
+                                {isBestAnswer && (
+                                  <div className="inline-flex items-center gap-1 rounded-full bg-emerald-500/20 border border-emerald-400/40 px-2.5 py-0.5 text-[10px] font-extrabold text-emerald-300">
+                                    <CheckCircle2 size={12} /> Lời giải chuẩn xác nhất ({c.likes?.length} bình chọn)
+                                  </div>
+                                )}
                                 <div className="flex gap-2.5 items-start">
                                   <img
                                     src={

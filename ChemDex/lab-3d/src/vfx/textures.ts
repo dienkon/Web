@@ -535,3 +535,104 @@ export function getSparkTexture(): THREE.CanvasTexture {
   return texture;
 }
 
+/**
+ * Procedural Laboratory Safety & GHS Reference Wall Poster
+ */
+export function getSafetyPosterTexture(): THREE.CanvasTexture {
+  const key = 'lab_safety_poster_v1';
+  if (textureCache.has(key)) return textureCache.get(key)!;
+
+  const width = 512;
+  const height = 640;
+  const canvas = document.createElement('canvas');
+  canvas.width = width;
+  canvas.height = height;
+  const ctx = canvas.getContext('2d');
+
+  if (ctx) {
+    ctx.fillStyle = '#f8fafc';
+    ctx.fillRect(0, 0, width, height);
+
+    ctx.strokeStyle = '#cbd5e1';
+    ctx.lineWidth = 6;
+    ctx.strokeRect(10, 10, width - 20, height - 20);
+
+    const hdr = ctx.createLinearGradient(0, 20, width, 130);
+    hdr.addColorStop(0, '#0f172a');
+    hdr.addColorStop(1, '#1e3a8a');
+    ctx.fillStyle = hdr;
+    ctx.fillRect(24, 24, width - 48, 108);
+
+    ctx.fillStyle = '#38bdf8';
+    ctx.font = 'bold 18px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('CHEMDEX LABORATORY STANDARDS', width / 2, 60);
+    ctx.fillStyle = '#ffffff';
+    ctx.font = 'bold 28px sans-serif';
+    ctx.fillText('AN TOÀN PHÒNG THÍ NGHIỆM', width / 2, 104);
+
+    const diamonds = [
+      { x: 94, label: 'ĂN MÒN', sym: '!', tint: '#dc2626' },
+      { x: 202, label: 'DỄ CHÁY', sym: '▲', tint: '#ea580c' },
+      { x: 310, label: 'OXI HÓA', sym: 'O', tint: '#d97706' },
+      { x: 418, label: 'ĐỘC HẠI', sym: '×', tint: '#7c3aed' },
+    ];
+    for (const d of diamonds) {
+      ctx.save();
+      ctx.translate(d.x, 198);
+      ctx.rotate(Math.PI / 4);
+      ctx.fillStyle = '#ffffff';
+      ctx.strokeStyle = '#dc2626';
+      ctx.lineWidth = 5;
+      ctx.fillRect(-30, -30, 60, 60);
+      ctx.strokeRect(-30, -30, 60, 60);
+      ctx.restore();
+
+      ctx.fillStyle = d.tint;
+      ctx.font = 'bold 28px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(d.sym, d.x, 208);
+
+      ctx.fillStyle = '#334155';
+      ctx.font = 'bold 13px sans-serif';
+      ctx.fillText(d.label, d.x, 260);
+    }
+
+    const rules = [
+      '1. Luôn đeo kính bảo hộ & găng tay khi pha axit/kiềm.',
+      '2. Pha loãng H₂SO₄ đặc: Rót từ từ AXIT vào NƯỚC.',
+      '3. Đun ống nghiệm: Hơ đều trước, hướng miệng ra xa.',
+      '4. Không dùng tay trần cầm bình nóng (> 45 °C).',
+      '5. Thu gom chất thải & lau vũng tràn chuẩn GHS.',
+    ];
+    ctx.fillStyle = '#e2e8f0';
+    ctx.fillRect(32, 286, width - 64, 2);
+
+    ctx.textAlign = 'left';
+    let y = 328;
+    for (const rule of rules) {
+      ctx.fillStyle = '#0f172a';
+      ctx.font = '600 16px sans-serif';
+      ctx.fillText(rule, 38, y, width - 76);
+      y += 46;
+    }
+
+    ctx.fillStyle = '#eff6ff';
+    ctx.fillRect(28, height - 86, width - 56, 54);
+    ctx.strokeStyle = '#93c5fd';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(28, height - 86, width - 56, 54);
+    ctx.fillStyle = '#1d4ed8';
+    ctx.font = 'bold 16px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('GDPT 2018 · IUPAC · GHS COMPLIANT', width / 2, height - 53);
+  }
+
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  texture.generateMipmaps = true;
+  texture.needsUpdate = true;
+  textureCache.set(key, texture);
+  return texture;
+}
+

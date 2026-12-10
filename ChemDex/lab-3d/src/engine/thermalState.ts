@@ -6,6 +6,7 @@ import { waterBoilingPointAtPressure, DEFAULT_LAB_ENVIRONMENT } from '../science
 import { exposedWaterAreaM2, supportsWaterSurface, waterMassFluxG_M2_S } from '../science/waterSurface';
 import { evaporativeCooling } from '../science/evaporativeCooling';
 import { wallThermalPaths } from './wallThermalPaths';
+import type { PourParcel } from './pourTransport';
 import { aqueousWaterBoundary } from '../science/aqueousWaterBoundary';
 import { boilDiluteSolution } from '../science/solutionBoiling';
 import { integrateThermalHeat } from '../science/thermalHeatIntegration';
@@ -225,13 +226,13 @@ export function applyThermalEnergy(vessel: VesselState, netEnergy: number, dt = 
 
 export function stepVesselThermal(vessel: VesselState, dt: number, absorbedPower_W = 0,
   ambient_c = vessel.effectsEnvironment?.temperature_c ?? vessel.environment?.temperature_c
-    ?? DEFAULT_LAB_ENVIRONMENT.temperature_c): ThermalStep {
+    ?? DEFAULT_LAB_ENVIRONMENT.temperature_c, surfaceCaps: readonly PourParcel[] = []): ThermalStep {
   if (!Number.isFinite(dt) || dt <= 0 || !Number.isFinite(absorbedPower_W) || !Number.isFinite(ambient_c)) return {
     temperature_c: vessel.temperature_c, volume_ml: vessel.volume_ml, mass_g: vessel.mass_g,
     boilingPoint_c: aqueousBoilingPoint(vessel), evaporatedStep_g: 0, sensibleEnergy_J: 0, latentEnergy_J: 0,
     vaporSensibleEnergy_J: 0, storedSensibleEnergyChange_J: 0 };
   const capacity = sampleHeatCapacity(vessel);
-  const paths = wallThermalPaths(vessel, ambient_c), cooling = paths.baseline_W_K;
+  const paths = wallThermalPaths(vessel, ambient_c, surfaceCaps), cooling = paths.baseline_W_K;
   const exponent = cooling * dt / capacity;
   const temperature = vessel.temperature_c + (ambient_c - vessel.temperature_c) * -Math.expm1(-exponent)
     + Math.max(0, absorbedPower_W) * dt / capacity * (exponent === 0 ? 1 : -Math.expm1(-exponent) / exponent);
@@ -273,7 +274,7 @@ export function stepVesselThermal(vessel: VesselState, dt: number, absorbedPower
   return { ...result,
     thermalHeatingPower_W: Math.max(0, absorbedPower_W),
     thermalHeatingEnergy_J: (vessel.thermalHeatingEnergy_J ?? 0) + Math.max(0, absorbedPower_W) * dt,
-    wallThermalEligible: paths.patches.length > 0,
+    wallThermalEligible: paths.patches.length > 0 || paths.surfacePatches.length > 0,
     wallThermalDryCredit_J: cooling > 0 ? (Math.max(0, absorbedPower_W) * dt - heat)
       * (cooling - paths.dry_W_K) / cooling : 0 };
 }

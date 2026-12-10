@@ -58,10 +58,10 @@ Mức `estimated` không có nghĩa đã hiệu chuẩn thực nghiệm.
 | stock:Phenolphthalein | Chỉ thị Phenolphtalein | chemical | estimated | mass, geometry, contact, thermal |
 | stock:CuSO4 | Đồng(II) Sunfat (0.5M) | chemical | estimated | mass, geometry, contact, thermal |
 | stock:Fe | Sắt (Bột mịn) | chemical | estimated | mass, geometry, contact, thermal |
-| stock:Cu | Đồng (Phôi kim loại) | chemical | estimated | mass, geometry, contact, thermal |
+| stock:Cu | Đồng Kim Loại | chemical | estimated | mass, geometry, contact, thermal |
 | stock:Zn | Kẽm (Hạt kim loại) | chemical | estimated | mass, geometry, contact, thermal |
 | stock:Mg | Magiê (Dải kim loại) | chemical | estimated | mass, geometry, contact, thermal |
-| stock:CaCO3 | Canxi Cacbonat (Đá vôi) | chemical | estimated | mass, geometry, contact, thermal |
+| stock:CaCO3 | Canxi Cacbonat (Bột) | chemical | estimated | mass, geometry, contact, thermal |
 | stock:NaCl | Natri Clorua (Muối ăn) | chemical | estimated | mass, geometry, contact, thermal |
 | stock:NaNO3 | Natri Nitrat (1M) | chemical | estimated | mass, geometry, contact, thermal |
 | stock:AgNO3 | Bạc Nitrat (0.1M) | chemical | estimated | mass, geometry, contact, thermal |
@@ -126,7 +126,7 @@ Mức `estimated` không có nghĩa đã hiệu chuẩn thực nghiệm.
 | stock:CuO | Đồng(II) Oxit (Bột Đen Tenorit) | chemical | estimated | mass, geometry, contact, thermal |
 | stock:CaCO3 (chips) | Đá Vôi (Đá Marble Hạt) | chemical | estimated | mass, geometry, contact, thermal |
 | stock:BaSO4 | Bari Sunfat (Bột Trắng Không Tan) | chemical | estimated | mass, geometry, contact, thermal |
-| stock:PbI2 | Chì(II) Iotua (Mưa Vàng Tinh Thể) | chemical | estimated | mass, geometry, contact, thermal |
+| stock:PbI2 | Chì(II) Iotua (Chất Rắn Vàng) | chemical | estimated | mass, geometry, contact, thermal |
 | stock:AgCl | Bạc Clorua (Kết Tủa Trắng Vón) | chemical | estimated | mass, geometry, contact, thermal |
 | stock:Fe2O3 | Sắt(III) Oxit (Bột Đỏ Nâu) | chemical | estimated | mass, geometry, contact, thermal |
 | stock:Al(OH)3 | Nhôm Hiđroxit (Bột Trắng Keo) | chemical | estimated | mass, geometry, contact, thermal |
@@ -144,6 +144,7 @@ Mức `estimated` không có nghĩa đã hiệu chuẩn thực nghiệm.
 | stock:NH4Cl(aq) | Amoni clorua dung dịch (0,1 M) | chemical | estimated | mass, geometry, contact, thermal |
 | stock:Methyl_Orange | Chỉ thị metyl da cam (0,0001 M) | chemical | estimated | mass, geometry, contact, thermal |
 | stock:Bromothymol_Blue | Chỉ thị bromothymol xanh (0,0001 M) | chemical | estimated | mass, geometry, contact, thermal |
+| product:NaCl | NaCl | product | estimated | mass, geometry, contact, thermal |
 | product:PbCl2 | PbCl2 | product | estimated | mass, geometry, contact, thermal |
 | product:Ag2S | Ag2S | product | estimated | mass, geometry, contact, thermal |
 | product:Pb | Pb | product | estimated | mass, geometry, contact, thermal |

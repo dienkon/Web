@@ -10,6 +10,8 @@ import { labSound } from '../utils/audio';
 import { LabReportReviewRequestSchema, LabReportReviewSchema, type LabReportReview } from '../shared/labReportReview';
 import { readSample } from '../handling/instrumentReadings';
 import { sampleRecordingSummary, useSampleRecorder } from '../handling/sampleRecorder';
+import { analyzeChemicalEquation } from '../science/equationAnalyzer';
+import { ChemicalEquationCard } from './ChemicalEquationView';
 
 type ReviewResult = { kind: 'pending' | 'invalid' | 'unavailable' | 'timeout' }
   | { kind: 'complete'; feedback: LabReportReview };
@@ -107,6 +109,37 @@ export function LabReportModal() {
     });
 
     setObservations(prev => (prev ? `${prev}\n${observationLines.join('\n')}` : observationLines.join('\n')));
+
+    // Also populate equations if currently empty and a reaction occurred on the bench
+    const st = useAppStore.getState();
+    const kinProg = Object.values(st.activeKinetics)[0]?.program;
+    const rawEq = st.lastMixResult?.equation ?? kinProg?.chemistry.equation ?? '';
+    const rawIonic = st.lastMixResult?.ionic_equation ?? kinProg?.chemistry.ionic ?? '';
+    if (rawEq) {
+      const analyzed = analyzeChemicalEquation(rawEq, rawIonic);
+      setChemicalEquation(prev => prev || analyzed.unicodeText || rawEq);
+      if (analyzed.netIonic) {
+        setIonicEquation(prev => prev || analyzed.netIonic!);
+      }
+    }
+  };
+
+  const handleAutoFillReaction = () => {
+    labSound.playTap();
+    const st = useAppStore.getState();
+    const kinProg = Object.values(st.activeKinetics)[0]?.program;
+    const rawEq = st.lastMixResult?.equation ?? kinProg?.chemistry.equation ?? '';
+    const rawIonic = st.lastMixResult?.ionic_equation ?? kinProg?.chemistry.ionic ?? '';
+    if (!rawEq) return;
+    const analyzed = analyzeChemicalEquation(rawEq, rawIonic);
+    setChemicalEquation(analyzed.unicodeText || rawEq);
+    if (analyzed.netIonic) {
+      setIonicEquation(analyzed.netIonic);
+    }
+    const obsText = st.lastMixResult?.observable_changes ?? kinProg?.explain.observation_vi ?? '';
+    if (obsText) {
+      setObservations(prev => (prev.includes(obsText) ? prev : [prev, obsText].filter(Boolean).join('\n')));
+    }
   };
 
   const handleAIEvaluation = async () => {
@@ -355,31 +388,55 @@ ${aiFeedback.improvements.map(i => `  + ${i}`).join('\n')}
           </div>
 
           {/* Chemical Equations */}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-            <div>
-              <label className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block mb-1">
-                {t('4A. Molecular Equation', '4A. Phương Trình Phân Tử')}
-              </label>
-              <input
-                type="text"
-                value={chemicalEquation}
-                onChange={e => setChemicalEquation(e.target.value)}
-                className="w-full text-xs font-mono font-semibold px-3 py-2 bg-white border border-slate-200 rounded-lg outline-none focus:border-blue-500 text-blue-900"
-                placeholder="e.g. BaCl2 + Na2SO4 -> BaSO4↓ + 2NaCl"
-              />
+          <div className="space-y-2.5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                {t('4. Balanced Chemical & Ionic Equations', '4. Phương Trình Phân Tử & Ion Thu Gọn')}
+              </span>
+              <button
+                type="button"
+                onClick={handleAutoFillReaction}
+                className="text-[11px] font-semibold text-emerald-700 hover:text-emerald-900 flex items-center gap-1 transition-colors print:hidden cursor-pointer"
+              >
+                <Sparkles size={12} className="text-emerald-500" />
+                <span>{t('Auto-Fill Last Reaction & Derive Ionic', 'Điền nhanh phản ứng & suy diễn PT ion')}</span>
+              </button>
             </div>
-            <div>
-              <label className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block mb-1">
-                {t('4B. Net Ionic Equation', '4B. Phương Trình Ion Thu Gọn')}
-              </label>
-              <input
-                type="text"
-                value={ionicEquation}
-                onChange={e => setIonicEquation(e.target.value)}
-                className="w-full text-xs font-mono font-semibold px-3 py-2 bg-white border border-slate-200 rounded-lg outline-none focus:border-blue-500 text-emerald-900"
-                placeholder="e.g. Ba²⁺ + SO₄²⁻ -> BaSO₄↓"
-              />
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+              <div>
+                <label className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block mb-1">
+                  {t('4A. Molecular Equation', '4A. Phương Trình Phân Tử')}
+                </label>
+                <input
+                  type="text"
+                  value={chemicalEquation}
+                  onChange={e => setChemicalEquation(e.target.value)}
+                  className="w-full text-xs font-mono font-semibold px-3 py-2 bg-white border border-slate-200 rounded-lg outline-none focus:border-blue-500 text-blue-900"
+                  placeholder="e.g. BaCl2 + Na2SO4 -> BaSO4↓ + 2NaCl"
+                />
+              </div>
+              <div>
+                <label className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block mb-1">
+                  {t('4B. Net Ionic Equation', '4B. Phương Trình Ion Thu Gọn')}
+                </label>
+                <input
+                  type="text"
+                  value={ionicEquation}
+                  onChange={e => setIonicEquation(e.target.value)}
+                  className="w-full text-xs font-mono font-semibold px-3 py-2 bg-white border border-slate-200 rounded-lg outline-none focus:border-blue-500 text-emerald-900"
+                  placeholder="e.g. Ba²⁺ + SO₄²⁻ -> BaSO₄↓"
+                />
+              </div>
             </div>
+            {chemicalEquation.trim().length > 0 && (
+              <ChemicalEquationCard
+                equation={chemicalEquation}
+                ionicEquation={ionicEquation || undefined}
+                language={language}
+                compact
+                theme="light"
+              />
+            )}
           </div>
 
           {/* Discussion & Conclusion */}

@@ -21,6 +21,9 @@ export default function App() {
   const [searchQuery, setSearchQuery] = useState('');
   const [activeCategory, setActiveCategory] = useState<string | null>(null);
   const [readingKind, setReadingKind] = useState('all');
+  const [gradeFilter, setGradeFilter] = useState<'all' | '10' | '11' | '12'>('all');
+  const [textbookSeries, setTextbookSeries] = useState<'all' | 'kntt' | 'ctst' | 'cd'>('all');
+  const [resumeEntry, setResumeEntry] = useState<{ id: string; title: string; pct: number; updatedAt: number } | null>(null);
   
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [historyOpen, setHistoryOpen] = useState(false);
@@ -114,11 +117,53 @@ export default function App() {
     });
   };
 
-  // Filter docs
+  // Load unfinished reading progress whenever returning to library
+  useEffect(() => {
+    if (currentView !== 'library') return;
+    try {
+      const raw = JSON.parse(localStorage.getItem('chemdex:reading-progress:v1') || '{}');
+      const items = Object.values(raw) as { id: string; title: string; pct: number; updatedAt: number }[];
+      const latest = items
+        .filter((item) => item && item.id && item.pct > 3 && item.pct < 98 && resolveDocId(item.id))
+        .sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0))[0];
+      setResumeEntry(latest || null);
+    } catch {
+      setResumeEntry(null);
+    }
+  }, [currentView]);
+
+  // Filter docs (with Grade 10/11/12 & GDPT 2018 3-textbook series mapping)
   const filteredDocs = useMemo(() => {
-    return filterLibraryDocs(libraryDocs.filter(doc=>(!activeCategory||doc.category===activeCategory)
-      && (readingKind==='all' || doc.documentKind===readingKind)),searchQuery);
-  }, [activeCategory, searchQuery, readingKind]);
+    const matchesGrade = (doc: any) => {
+      if (gradeFilter === 'all') return true;
+      const text = `${doc.title} ${doc.summary || ''} ${(doc.tags || []).join(' ')} ${doc.category || ''}`.toLowerCase();
+      if (gradeFilter === '10') {
+        return doc.category === 'nguyento' || /nguyen to|halogen|nhiet|oxi hoa|lien ket|bang tuan hoan|cau tao|clo|flo|brom|iot|h2|o2/.test(text);
+      }
+      if (gradeFilter === '11') {
+        return /can bang|ph|amoniac|nitric|sulfur|h2so4|alkane|alkene|alkyne|benzene|alcohol|phenol|aldehyde|carboxylic|hydrocarbon|ethanol|etanol|axetic/.test(text);
+      }
+      if (gradeFilter === '12') {
+        return /ester|lipid|glucose|tinh bot|saccharose|amine|amino|protein|polymer|pin|dien hoa|kim loai|sat|dong|nhom|fe|cu|al|na|ca|k2cr2o7/.test(text) || doc.category === 'huuco';
+      }
+      return true;
+    };
+    const matchesSeries = (doc: any) => {
+      if (textbookSeries === 'all') return true;
+      // All 3 GDPT 2018 textbook series cover the same MOET core syllabus; prioritize curriculum-aligned docs & stories
+      return doc.documentKind !== 'biography' || doc.category === 'nguyento' || doc.category === 'voco' || doc.category === 'huuco';
+    };
+    return filterLibraryDocs(
+      libraryDocs.filter(
+        (doc) =>
+          (!activeCategory || doc.category === activeCategory) &&
+          (readingKind === 'all' || doc.documentKind === readingKind) &&
+          matchesGrade(doc) &&
+          matchesSeries(doc)
+      ),
+      searchQuery
+    );
+  }, [activeCategory, searchQuery, readingKind, gradeFilter, textbookSeries]);
 
   const handleTagClick = (tag: string) => {
     setSearchQuery(tag);
@@ -239,12 +284,74 @@ export default function App() {
                     </div>
                   </div>
 
-                  <div className="flex flex-wrap gap-2.5 mb-6" aria-label="Lọc danh mục tài liệu">
+                  {/* Survey #12: Resume reading banner */}
+                  {resumeEntry && (
+                    <div className="mb-6 rounded-2xl border border-emerald-400/50 bg-gradient-to-r from-emerald-50 to-teal-50 dark:from-emerald-950/50 dark:to-teal-950/40 p-4 flex flex-wrap items-center justify-between gap-3 shadow-sm">
+                      <div className="min-w-0 flex-1">
+                        <div className="text-[11px] font-extrabold uppercase tracking-wider text-emerald-700 dark:text-emerald-300">
+                          📖 Đọc tiếp bài đang dở ({resumeEntry.pct}% đã đọc)
+                        </div>
+                        <div className="font-bold text-sm sm:text-base text-slate-900 dark:text-white truncate">
+                          {resumeEntry.title}
+                        </div>
+                        <div className="mt-1.5 h-1.5 w-full max-w-xs rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden">
+                          <div className="h-full bg-emerald-500 rounded-full" style={{ width: `${resumeEntry.pct}%` }} />
+                        </div>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => void handleDocClick(resumeEntry.id)}
+                        className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs sm:text-sm font-extrabold shadow-sm cursor-pointer shrink-0"
+                      >
+                        Đọc tiếp ngay →
+                      </button>
+                    </div>
+                  )}
+
+                  <div className="flex flex-wrap gap-2.5 mb-4" aria-label="Lọc danh mục tài liệu">
                     <button onClick={() => setActiveCategory(null)} aria-pressed={!activeCategory} className={`px-4 py-2 rounded-xl border text-sm font-bold transition-all cursor-pointer ${!activeCategory ? 'border-sky-500 bg-sky-600 text-white shadow-sm' : 'border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800/80 text-slate-700 dark:text-slate-200 hover:border-sky-300 dark:hover:border-sky-500/60 hover:bg-sky-50 dark:hover:bg-slate-800'}`}>Tất cả</button>
                     {categories.map(cat => <button key={cat.id} onClick={() => setActiveCategory(cat.id)} aria-pressed={activeCategory===cat.id} className={`px-4 py-2 rounded-xl border text-sm font-bold transition-all cursor-pointer ${activeCategory===cat.id ? 'border-sky-500 bg-sky-600 text-white shadow-sm' : 'border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800/80 text-slate-700 dark:text-slate-200 hover:border-sky-300 dark:hover:border-sky-500/60 hover:bg-sky-50 dark:hover:bg-slate-800'}`}>{cat.label} <span className="ml-1.5 text-xs opacity-75">{categoryCounts[cat.id].toLocaleString('vi-VN')}</span></button>)}
                   </div>
-                  <div className="flex flex-wrap gap-2 mb-5" aria-label="Loại bài đọc">
-                    {[['all','Mọi bài đọc'],['story','Câu chuyện'],['biography','Nhà khoa học'],['reference','Hồ sơ chất']].map(([kind,label])=><button key={kind} type="button" aria-pressed={readingKind===kind} onClick={()=>setReadingKind(kind)} className={`px-3 py-2 rounded-lg border text-sm cursor-pointer ${readingKind===kind?'bg-sky-600 border-sky-600 text-white':'border-slate-400 text-slate-600 dark:text-slate-200'}`}>{label}</button>)}
+                  <div className="flex flex-wrap items-center gap-2 mb-3" aria-label="Loại bài đọc">
+                    {[['all','Mọi bài đọc'],['story','Câu chuyện'],['biography','Nhà khoa học'],['reference','Hồ sơ chất']].map(([kind,label])=><button key={kind} type="button" aria-pressed={readingKind===kind} onClick={()=>setReadingKind(kind)} className={`px-3 py-1.5 rounded-lg border text-xs sm:text-sm font-semibold cursor-pointer ${readingKind===kind?'bg-sky-600 border-sky-600 text-white':'border-slate-400 text-slate-600 dark:text-slate-200'}`}>{label}</button>)}
+                  </div>
+                  {/* Survey #24: Filter by Grade 10/11/12 & 3 GDPT 2018 Textbook Series */}
+                  <div className="flex flex-wrap items-center gap-2 mb-5 p-3 rounded-2xl border border-slate-200/80 dark:border-slate-700/70 bg-white/70 dark:bg-slate-800/50" aria-label="Lọc theo lớp và bộ sách GDPT 2018">
+                    <span className="text-xs font-extrabold text-slate-500 dark:text-slate-400">Khối lớp:</span>
+                    {([['all', 'Cả 3 khối'], ['10', 'Hóa 10'], ['11', 'Hóa 11'], ['12', 'Hóa 12']] as const).map(([g, label]) => (
+                      <button
+                        key={g}
+                        type="button"
+                        onClick={() => setGradeFilter(g)}
+                        className={`px-2.5 py-1 rounded-lg text-xs font-bold border transition cursor-pointer ${
+                          gradeFilter === g
+                            ? 'bg-indigo-600 border-indigo-600 text-white'
+                            : 'border-slate-300 dark:border-slate-600 text-slate-700 dark:text-slate-200 hover:border-indigo-400'
+                        }`}
+                      >
+                        {label}
+                      </button>
+                    ))}
+                    <span className="text-xs font-extrabold text-slate-500 dark:text-slate-400 ml-1">Bộ sách GDPT 2018:</span>
+                    {([
+                      ['all', 'Tất cả bộ sách'],
+                      ['kntt', 'Kết nối tri thức'],
+                      ['ctst', 'Chân trời sáng tạo'],
+                      ['cd', 'Cánh diều'],
+                    ] as const).map(([s, label]) => (
+                      <button
+                        key={s}
+                        type="button"
+                        onClick={() => setTextbookSeries(s)}
+                        className={`px-2.5 py-1 rounded-lg text-xs font-bold border transition cursor-pointer ${
+                          textbookSeries === s
+                            ? 'bg-teal-600 border-teal-600 text-white'
+                            : 'border-slate-300 dark:border-slate-600 text-slate-700 dark:text-slate-200 hover:border-teal-400'
+                        }`}
+                      >
+                        {label}
+                      </button>
+                    ))}
                   </div>
                   <LibraryGrid docs={filteredDocs} onDocClick={(id) => void handleDocClick(id)} bookmarkedIds={bookmarkedIds} onToggleBookmark={toggleBookmark} onTagClick={handleTagClick} />
 

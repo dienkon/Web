@@ -1,6 +1,6 @@
 {
   "schema": "chemdex.studio-sample-audit/1",
-  "checkedAt": "2026-11-14T00:47:16.873Z",
+  "checkedAt": "2026-11-21T04:16:37.347Z",
   "scope": "Mass/formula/phase audit only; model eligibility is not experimental validation.",
   "sampleCount": 112,
   "samples": [
@@ -1825,7 +1825,7 @@
     },
     {
       "programId": "iodine_clock",
-      "equation": "IO3-(aq) + 3HSO3-(aq) -> I-(aq) + 3SO4(2-)(aq) + 3H+(aq)",
+      "equation": "IO3-(aq) + 3HSO3-(aq) -> I-(aq) + 3SO4(2-)(aq) + 3H+(aq); IO3-(aq) + 5I-(aq) + 6H+(aq) -> 3I2(aq) + 3H2O(l); I2(aq) + HSO3-(aq) + H2O(l) -> 2I-(aq) + SO4(2-)(aq) + 3H+(aq)",
       "quantityPolicy": "authored_virtual_sample_not_real_lab_protocol",
       "volume_ml": 30,
       "mass_g": 30,
@@ -1843,10 +1843,10 @@
         {
           "formula": "NaHSO3",
           "phase": "aq",
-          "moles": 0.003,
-          "initialMoles": 0.003,
-          "mass_g": 0.312165,
-          "concentration_M": 0.1
+          "moles": 0.0015,
+          "initialMoles": 0.0015,
+          "mass_g": 0.1560825,
+          "concentration_M": 0.05
         },
         {
           "formula": "Starch",
@@ -1859,8 +1859,8 @@
         {
           "formula": "H2O",
           "phase": "l",
-          "mass_g": 29.4722146,
-          "moles": 1.6359819372744935
+          "mass_g": 29.6282971,
+          "moles": 1.6446459672495144
         }
       ],
       "readyUnderDeclaredModelConditions": true,
@@ -2122,8 +2122,8 @@
       "programId": "k_h2o",
       "equation": "2K(s) + 2H2O(l) -> 2KOH(aq) + H2(g)",
       "quantityPolicy": "authored_virtual_sample_not_real_lab_protocol",
-      "volume_ml": 0.03603,
-      "mass_g": 0.114226,
+      "volume_ml": 30,
+      "mass_g": 30.078196,
       "temperature_c": 25,
       "isSealed": false,
       "contents": [
@@ -2137,9 +2137,9 @@
         {
           "formula": "H2O",
           "phase": "l",
-          "moles": 0.002,
-          "initialMoles": 0.002,
-          "mass_g": 0.03603
+          "moles": 1.665278934221482,
+          "initialMoles": 1.665278934221482,
+          "mass_g": 30
         }
       ],
       "readyUnderDeclaredModelConditions": true,
@@ -2231,7 +2231,7 @@
       "isSealed": false,
       "contents": [
         {
-          "formula": "H2SO4 (conc) (conc)",
+          "formula": "H2SO4 (conc)",
           "phase": "l",
           "moles": 0.01,
           "initialMoles": 0.01,

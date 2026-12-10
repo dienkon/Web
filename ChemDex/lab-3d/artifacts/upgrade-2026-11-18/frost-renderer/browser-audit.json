@@ -1,0 +1,30 @@
+{
+  "errors": [],
+  "samples": [
+    {
+      "temperature": -1.5,
+      "opacity": 0.25,
+      "materialId": "dee8cfbf-c4f5-48d6-823a-74864e9084d4",
+      "geometryId": "362b32fe-426d-486f-8f12-92d4056dc002",
+      "programId": 50
+    },
+    {
+      "temperature": -5,
+      "opacity": 0.5,
+      "materialId": "dee8cfbf-c4f5-48d6-823a-74864e9084d4",
+      "geometryId": "362b32fe-426d-486f-8f12-92d4056dc002",
+      "programId": 50
+    },
+    {
+      "temperature": -12,
+      "opacity": 1,
+      "materialId": "dee8cfbf-c4f5-48d6-823a-74864e9084d4",
+      "geometryId": "362b32fe-426d-486f-8f12-92d4056dc002",
+      "programId": 50
+    }
+  ],
+  "disposed": [
+    "geometry",
+    "material"
+  ]
+}

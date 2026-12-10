@@ -1,6 +1,6 @@
 # Kiểm kê từng mẫu thuốc thử và profile chất rắn
 
-Tạo từ mã nguồn hiện tại: 94 mục thuốc thử, 38 profile sản phẩm. Đây là bảng kiểm dữ liệu và renderer; xem giới hạn và nguồn trong [báo cáo chính](../stock-and-product-appearance.vi.md).
+Tạo từ mã nguồn hiện tại: 94 mục thuốc thử, 39 profile sản phẩm. Đây là bảng kiểm dữ liệu và renderer; xem giới hạn và nguồn trong [báo cáo chính](../stock-and-product-appearance.vi.md).
 
 | Mẫu trong kho | Trạng thái khi cấp | Dạng model | Màu sRGB | M (g/mol) | ρ nhập (g/mL) | C nhập (mol/L) |
 |---|---|---|---|---:|---:|---:|
@@ -11,7 +11,7 @@ Tạo từ mã nguồn hiện tại: 94 mục thuốc thử, 38 profile sản ph
 | NaOH | dung dịch | thể tích chất lỏng | #ffffff | 39.997 | 1.04 | 1 |
 | Phenolphthalein | dung dịch | thể tích chất lỏng | #ffffff | 318.32 | 0.95 | 0.05 |
 | CuSO4 | dung dịch | thể tích chất lỏng | #2563eb | 159.609 | 1.05 | 0.5 |
-| Fe | rắn | FILINGS | #73767b | 55.845 | 7.87 | — |
+| Fe | rắn | POWDER | #4a4f54 | 55.845 | 7.87 | — |
 | Cu | rắn | TURNINGS | #b87346 | 63.546 | 8.96 | — |
 | Zn | rắn | GRANULES | #9ca2a5 | 65.38 | 7.14 | — |
 | Mg | rắn | RIBBON | #bdc1c4 | 24.305 | 1.74 | — |
@@ -101,6 +101,7 @@ Tạo từ mã nguồn hiện tại: 94 mục thuốc thử, 38 profile sản ph
 
 | Sản phẩm | Hình thái mới sinh | Màu sRGB | ρ vật liệu (g/cm³) | φ lớp lắng (giả định) |
 |---|---|---|---:|---:|
+| NaCl | crystalline | #ffffff | 2.16 | 0.35 |
 | PbCl2 | fine_powder | #f8fafc | 5.85 | 0.3 |
 | Ag2S | fine_powder | #242225 | 7.2 | 0.2 |
 | Pb | granular | #8e9397 | 11.34 | 0.3 |

@@ -1652,3 +1652,988 @@ kbd { font: 500 10px system-ui, sans-serif; border: 1px solid var(--line); borde
     transform: none !important;
   }
 }
+
+/* ==========================================================================
+   Survey Upgrades: 3D Loading Spinner, Molecule Builder & Orbital Viewer
+   ========================================================================== */
+.viewer-loading-overlay {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  background: rgba(15, 23, 42, 0.85);
+  color: #bae6fd;
+  font-size: 13px;
+  font-weight: 600;
+  z-index: 6;
+}
+.viewer-spinner {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: 3px solid rgba(56, 189, 248, 0.25);
+  border-top-color: #38bdf8;
+  animation: cdSpin 0.8s linear infinite;
+}
+@keyframes cdSpin {
+  to { transform: rotate(360deg); }
+}
+
+.structure-mode-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+.mode-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 9px 16px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: var(--panel);
+  color: var(--muted);
+  font-size: 13.5px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.18s ease;
+}
+.mode-tab:hover {
+  color: var(--text);
+  border-color: rgba(56, 189, 248, 0.55);
+}
+.mode-tab.is-active {
+  background: linear-gradient(135deg, rgba(14, 165, 233, 0.22), rgba(37, 99, 235, 0.22));
+  border-color: #38bdf8;
+  color: #ffffff;
+  box-shadow: 0 6px 20px -10px rgba(56, 189, 248, 0.65);
+}
+.mode-tab-pill {
+  padding: 2px 7px;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 800;
+  background: #10b981;
+  color: #022c22;
+}
+
+.mb-shell, .orb-shell {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.mb-challenges-bar, .orb-selector, .orb-aufbau {
+  padding: 14px 16px;
+}
+.mb-bar-head, .orb-head, .mb-info-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.mb-bar-head h3, .orb-head h3 {
+  margin: 4px 0 0;
+  font-size: 1.05rem;
+}
+.mb-challenge-chips, .orb-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 10px;
+}
+.mb-challenge-chips .chip.is-active,
+.orb-buttons .chip.is-active {
+  border-color: #38bdf8;
+  background: rgba(56, 189, 248, 0.2);
+  color: #fff;
+}
+.mb-challenge-chips .chip.is-done {
+  border-color: #22c55e;
+  color: #86efac;
+}
+
+.mb-grid, .orb-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+  gap: 14px;
+  align-items: start;
+}
+@media (max-width: 960px) {
+  .mb-grid, .orb-grid {
+    grid-template-columns: 1fr;
+  }
+}
+.mb-workspace, .mb-viewer-card, .orb-stage-card, .orb-info-card {
+  padding: 14px;
+}
+.mb-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+.mb-group {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+}
+.mb-group-label {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--muted);
+  margin-right: 2px;
+}
+.mb-atom-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 10px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: rgba(15, 23, 42, 0.6);
+  color: var(--text);
+  font-weight: 800;
+  font-size: 13px;
+  cursor: pointer;
+}
+.mb-atom-btn.is-active {
+  border-color: #38bdf8;
+  background: rgba(56, 189, 248, 0.24);
+  box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.25);
+}
+.mb-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+}
+.mb-canvas-wrap {
+  border-radius: 14px;
+  overflow: hidden;
+  border: 1px solid rgba(148, 163, 184, 0.25);
+  background: #0b1220;
+}
+.mb-svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  touch-action: none;
+  user-select: none;
+}
+.mb-canvas-tip {
+  padding: 7px 10px;
+  font-size: 11.5px;
+  color: #94a3b8;
+  border-top: 1px solid rgba(148, 163, 184, 0.14);
+  background: rgba(15, 23, 42, 0.85);
+}
+.mb-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 10px;
+}
+.mb-quick-presets {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+  margin-left: auto;
+}
+.mb-validation-box {
+  margin-top: 10px;
+}
+.mb-status {
+  padding: 10px 12px;
+  border-radius: 10px;
+  font-size: 12.5px;
+  line-height: 1.5;
+}
+.mb-status.ok {
+  background: rgba(16, 185, 129, 0.14);
+  border: 1px solid rgba(52, 211, 153, 0.4);
+  color: #a7f3d0;
+}
+.mb-status.warn {
+  background: rgba(245, 158, 11, 0.14);
+  border: 1px solid rgba(251, 191, 36, 0.4);
+  color: #fde68a;
+}
+.mb-status.neutral {
+  background: rgba(51, 65, 85, 0.4);
+  border: 1px solid rgba(148, 163, 184, 0.25);
+  color: var(--muted);
+}
+.mb-info-strip {
+  padding-bottom: 10px;
+  margin-bottom: 10px;
+  border-bottom: 1px solid var(--line);
+}
+.mb-vsepr-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+  margin-top: 8px;
+  font-size: 12.5px;
+  color: #bae6fd;
+}
+
+.orb-canvas {
+  width: 100%;
+  height: auto;
+  display: block;
+  border-radius: 12px;
+  background: #0b1220;
+  border: 1px solid rgba(148, 163, 184, 0.2);
+  touch-action: none;
+  cursor: grab;
+}
+.orb-canvas:active { cursor: grabbing; }
+.orb-badge-gdpt {
+  background: rgba(16, 185, 129, 0.2) !important;
+  color: #6ee7b7 !important;
+  border: 1px solid rgba(52, 211, 153, 0.4);
+}
+.orb-badge-ext {
+  background: rgba(245, 158, 11, 0.2) !important;
+  color: #fcd34d !important;
+  border: 1px solid rgba(251, 191, 36, 0.4);
+}
+.orb-detail-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  font-size: 13.5px;
+  line-height: 1.55;
+}
+.orb-aufbau-strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-top: 10px;
+  font-family: "JetBrains Mono", monospace;
+}
+.orb-aufbau-strip span {
+  padding: 5px 10px;
+  border-radius: 8px;
+  background: rgba(56, 189, 248, 0.14);
+  border: 1px solid rgba(56, 189, 248, 0.35);
+  color: #e0f2fe;
+  font-weight: 700;
+  font-size: 13px;
+}
+.orb-aufbau-strip i {
+  font-style: normal;
+  color: var(--muted);
+}
+
+/* Study GDPT 2018 Formats, Weakness Tracker & 1v1 Duel */
+.study-weakness-box {
+  padding: 12px 16px;
+  margin-bottom: 14px;
+  border-color: rgba(251, 191, 36, 0.45) !important;
+  background: linear-gradient(135deg, rgba(245, 158, 11, 0.12), rgba(239, 68, 68, 0.08)) !important;
+}
+.study-weakness-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.tf-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 12px;
+}
+.tf-row {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 10px 14px;
+  align-items: center;
+  padding: 12px 14px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: rgba(15, 23, 42, 0.45);
+}
+.tf-row.is-correct {
+  border-color: rgba(34, 197, 94, 0.55);
+  background: rgba(16, 185, 129, 0.12);
+}
+.tf-row.is-wrong {
+  border-color: rgba(244, 63, 94, 0.55);
+  background: rgba(244, 63, 94, 0.12);
+}
+.tf-statement {
+  font-size: 14px;
+  line-height: 1.5;
+}
+.tf-toggle-group {
+  display: flex;
+  gap: 6px;
+}
+.tf-btn {
+  min-width: 66px;
+  min-height: 38px;
+}
+.tf-explain {
+  grid-column: 1 / -1;
+  font-size: 12.5px;
+  color: #cbd5e1;
+  padding-top: 8px;
+  border-top: 1px dashed rgba(148, 163, 184, 0.25);
+  line-height: 1.5;
+}
+@media (max-width: 640px) {
+  .tf-row {
+    grid-template-columns: 1fr;
+  }
+}
+
+.sa-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 10px;
+  margin-top: 14px;
+}
+.sa-input-group {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  font-size: 13px;
+  font-weight: 600;
+}
+.sa-input-group input,
+.mock-sa-input {
+  width: 150px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: var(--bg);
+  color: var(--text);
+  font-family: "JetBrains Mono", monospace;
+  font-size: 16px;
+  font-weight: 700;
+}
+.sa-unit {
+  font-weight: 700;
+  color: #38bdf8;
+}
+
+.duel-lobby {
+  padding: 22px;
+}
+.duel-stats-pill {
+  display: inline-block;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: rgba(245, 158, 11, 0.16);
+  border: 1px solid rgba(251, 191, 36, 0.4);
+  color: #fde68a;
+  font-size: 13px;
+  margin-bottom: 16px;
+}
+.duel-difficulty-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 12px;
+}
+.duel-card {
+  padding: 16px;
+  text-align: left;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  cursor: pointer;
+}
+.duel-card:hover {
+  border-color: #38bdf8;
+  transform: translateY(-2px);
+}
+.duel-scoreboard {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 10px;
+}
+.duel-player {
+  padding: 10px 14px;
+  border-radius: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.duel-player.me {
+  background: rgba(14, 165, 233, 0.16);
+  border: 1px solid rgba(56, 189, 248, 0.45);
+}
+.duel-player.bot {
+  background: rgba(244, 63, 94, 0.14);
+  border: 1px solid rgba(251, 113, 133, 0.45);
+  text-align: right;
+}
+.duel-player span { font-size: 12px; color: var(--muted); font-weight: 700; }
+.duel-player strong { font-size: 1.5rem; font-family: "JetBrains Mono", monospace; }
+.duel-center, .duel-vs {
+  text-align: center;
+  font-weight: 900;
+}
+.duel-timer {
+  font-family: "JetBrains Mono", monospace;
+  font-size: 1.35rem;
+  color: #fbbf24;
+  margin-top: 4px;
+}
+.duel-tugbar {
+  height: 10px;
+  border-radius: 999px;
+  background: rgba(244, 63, 94, 0.55);
+  overflow: hidden;
+}
+.duel-tugbar span {
+  display: block;
+  height: 100%;
+  background: linear-gradient(90deg, #0ea5e9, #38bdf8);
+  transition: width 0.35s ease;
+}
+
+.mock-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.mock-item {
+  padding: 12px 14px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: rgba(15, 23, 42, 0.35);
+}
+.mock-opt-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 8px;
+  margin-top: 8px;
+}
+
+/* Tools OCR Spotlight & Rich Formula Output */
+.ocr-spotlight {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 16px 20px;
+  margin-bottom: 14px;
+  border-color: rgba(56, 189, 248, 0.42) !important;
+  background: linear-gradient(135deg, rgba(14, 165, 233, 0.14), rgba(99, 102, 241, 0.12)) !important;
+}
+.ocr-spotlight-body {
+  flex: 1 1 320px;
+}
+.ocr-spotlight-body h2 {
+  margin: 4px 0 4px;
+  font-size: 1.15rem;
+}
+.ocr-spotlight-body p {
+  margin: 0;
+  font-size: 13px;
+}
+.ocr-spotlight-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+.eq-balanced-rich {
+  font-family: "JetBrains Mono", monospace;
+  font-size: 1rem;
+  font-weight: 700;
+  color: #6ee7b7;
+  line-height: 1.7;
+  display: inline-block;
+  overflow-wrap: anywhere;
+}
+.eq-balanced-rich .eq-coeff {
+  color: #fde047;
+  margin-right: 1px;
+}
+.eq-balanced-rich sub {
+  font-size: 0.72em;
+  vertical-align: sub;
+}
+
+/* ==========================================================================
+   BRIGHT-WHITE PROFESSIONAL UTILITIES HUB REMAKE (body[data-page="tools"])
+   Crisp daylight white canvas, colorful SVG icon squircles, clean hierarchy
+   ========================================================================== */
+html.chemdex-shell body[data-page="tools"] {
+  background:
+    radial-gradient(circle at 10% 0%, rgba(14, 165, 233, 0.08), transparent 36%),
+    radial-gradient(circle at 90% 4%, rgba(99, 102, 241, 0.07), transparent 38%),
+    #f8fafc !important;
+  color: #0f172a !important;
+}
+html.chemdex-shell body[data-page="tools"] #site-header {
+  background: rgba(255, 255, 255, 0.92) !important;
+  border-bottom: 1px solid #e2e8f0 !important;
+  backdrop-filter: blur(12px);
+}
+html.chemdex-shell body[data-page="tools"] .shell-breadcrumb {
+  color: #475569;
+}
+html.chemdex-shell body[data-page="tools"] .shell-breadcrumb > span {
+  color: #94a3b8;
+}
+html.chemdex-shell body[data-page="tools"] .shell-home {
+  color: #0284c7;
+  font-weight: 700;
+}
+html.chemdex-shell body[data-page="tools"] .page {
+  max-width: 1440px;
+  padding: 20px 28px 40px;
+}
+html.chemdex-shell body[data-page="tools"] .panel {
+  background: #ffffff !important;
+  border: 1px solid #e2e8f0 !important;
+  box-shadow: 0 8px 24px -16px rgba(15, 23, 42, 0.14), 0 1px 2px rgba(15, 23, 42, 0.04) !important;
+  color: #0f172a;
+}
+
+/* Bright White Hero Header */
+html.chemdex-shell body[data-page="tools"] .tools-heading {
+  background:
+    radial-gradient(circle at 95% 10%, rgba(14, 165, 233, 0.1), transparent 42%),
+    radial-gradient(circle at 6% 95%, rgba(139, 92, 246, 0.07), transparent 40%),
+    #ffffff !important;
+  border: 1px solid #e2e8f0 !important;
+  box-shadow: 0 12px 32px -18px rgba(15, 23, 42, 0.12) !important;
+  padding: 22px 26px;
+  border-radius: 20px;
+  margin-bottom: 16px;
+}
+html.chemdex-shell body[data-page="tools"] .tools-heading .eyebrow {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: #e0f2fe;
+  color: #0369a1;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 1.2px;
+}
+html.chemdex-shell body[data-page="tools"] .tools-heading h1 {
+  color: #0f172a;
+  font-size: clamp(22px, 2.4vw, 30px);
+  letter-spacing: -0.6px;
+  margin: 10px 0 6px;
+}
+html.chemdex-shell body[data-page="tools"] .tools-heading p {
+  color: #475569;
+  font-size: 13.5px;
+  line-height: 1.6;
+}
+html.chemdex-shell body[data-page="tools"] .tools-stat-pill {
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 16px;
+  min-width: 112px;
+  padding: 12px 14px;
+}
+html.chemdex-shell body[data-page="tools"] .tools-stat-pill.stat-sky {
+  background: #f0f9ff;
+  border-color: #bae6fd;
+}
+html.chemdex-shell body[data-page="tools"] .tools-stat-pill.stat-sky strong {
+  color: #0284c7;
+}
+html.chemdex-shell body[data-page="tools"] .tools-stat-pill.stat-violet {
+  background: #f5f3ff;
+  border-color: #ddd6fe;
+}
+html.chemdex-shell body[data-page="tools"] .tools-stat-pill.stat-violet strong {
+  color: #7c3aed;
+}
+html.chemdex-shell body[data-page="tools"] .tools-stat-pill.stat-emerald {
+  background: #ecfdf5;
+  border-color: #a7f3d0;
+}
+html.chemdex-shell body[data-page="tools"] .tools-stat-pill.stat-emerald strong {
+  color: #059669;
+}
+html.chemdex-shell body[data-page="tools"] .tools-stat-pill span {
+  color: #475569;
+  font-size: 9px;
+  font-weight: 800;
+}
+
+/* OCR Spotlight Banner */
+.ocr-spotlight-left {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex: 1 1 360px;
+  min-width: 0;
+}
+.ocr-spotlight-badge-icon {
+  width: 48px;
+  height: 48px;
+  flex-shrink: 0;
+  border-radius: 14px;
+  display: grid;
+  place-items: center;
+  color: #ffffff;
+  background: linear-gradient(135deg, #f43f5e, #ec4899);
+  box-shadow: 0 10px 20px -8px rgba(244, 63, 94, 0.45);
+}
+.ocr-spotlight-badge-icon svg {
+  width: 24px;
+  height: 24px;
+}
+html.chemdex-shell body[data-page="tools"] .ocr-spotlight {
+  background: linear-gradient(135deg, #f0f9ff 0%, #ffffff 55%, #fdf2f8 100%) !important;
+  border: 1px solid #bae6fd !important;
+  border-radius: 18px;
+  padding: 16px 20px;
+  margin-bottom: 16px;
+}
+html.chemdex-shell body[data-page="tools"] .ocr-spotlight-body h2 {
+  color: #0f172a;
+  font-size: 16px;
+  font-weight: 800;
+}
+html.chemdex-shell body[data-page="tools"] .ocr-spotlight-body p {
+  color: #475569;
+  font-size: 12.5px;
+}
+html.chemdex-shell body[data-page="tools"] .ocr-spotlight-actions .button {
+  border-radius: 11px;
+  font-size: 12px;
+  font-weight: 700;
+  padding: 8px 14px;
+  min-height: 36px;
+}
+html.chemdex-shell body[data-page="tools"] .ocr-spotlight-actions .chip-amber {
+  background: #fffbeb;
+  color: #b45309;
+  border: 1px solid #fde68a;
+}
+html.chemdex-shell body[data-page="tools"] .ocr-spotlight-actions .chip-amber:hover {
+  background: #fef3c7;
+  border-color: #f59e0b;
+}
+html.chemdex-shell body[data-page="tools"] .ocr-spotlight-actions .chip-teal {
+  background: #f0fdfa;
+  color: #0f766e;
+  border: 1px solid #99f6e4;
+}
+html.chemdex-shell body[data-page="tools"] .ocr-spotlight-actions .chip-teal:hover {
+  background: #ccfbf1;
+  border-color: #14b8a6;
+}
+
+/* Quick Workbench Cards (Balancer & Chain Solver) */
+html.chemdex-shell body[data-page="tools"] .quick-tools {
+  gap: 16px;
+  margin-bottom: 18px;
+}
+html.chemdex-shell body[data-page="tools"] .quick-tool {
+  border-radius: 18px;
+  padding: 20px;
+  overflow: hidden;
+}
+html.chemdex-shell body[data-page="tools"] .quick-tool-balance {
+  border-top: 3px solid #0ea5e9 !important;
+  background: #ffffff !important;
+}
+html.chemdex-shell body[data-page="tools"] .quick-tool-chain {
+  border-top: 3px solid #8b5cf6 !important;
+  background: #ffffff !important;
+}
+html.chemdex-shell body[data-page="tools"] .quick-tool-badge {
+  color: #0284c7;
+  font-size: 9.5px;
+  letter-spacing: 1.1px;
+}
+html.chemdex-shell body[data-page="tools"] .quick-tool-chain .quick-tool-badge {
+  color: #7c3aed;
+}
+html.chemdex-shell body[data-page="tools"] .quick-tool h2 {
+  color: #0f172a;
+  font-size: 16px;
+}
+html.chemdex-shell body[data-page="tools"] .quick-tool-icon {
+  background: linear-gradient(135deg, #0ea5e9, #2563eb);
+  color: #ffffff;
+  border: none;
+  border-radius: 12px;
+  box-shadow: 0 8px 16px -6px rgba(14, 165, 233, 0.45);
+}
+html.chemdex-shell body[data-page="tools"] .quick-tool-chain .quick-tool-icon {
+  background: linear-gradient(135deg, #8b5cf6, #6366f1);
+  color: #ffffff;
+  border: none;
+  box-shadow: 0 8px 16px -6px rgba(139, 92, 246, 0.45);
+}
+html.chemdex-shell body[data-page="tools"] .quick-tool input {
+  background: #f8fafc !important;
+  color: #0f172a !important;
+  border: 1.5px solid #cbd5e1 !important;
+  border-radius: 11px;
+  font-weight: 600;
+}
+html.chemdex-shell body[data-page="tools"] .quick-tool input:focus {
+  background: #ffffff !important;
+  border-color: #0ea5e9 !important;
+  box-shadow: 0 0 0 3px rgba(14, 165, 233, 0.14);
+}
+html.chemdex-shell body[data-page="tools"] .quick-presets {
+  color: #64748b;
+  font-weight: 600;
+}
+html.chemdex-shell body[data-page="tools"] .preset-chip {
+  background: #f1f5f9;
+  border: 1px solid #e2e8f0;
+  color: #334155;
+  font-weight: 700;
+}
+html.chemdex-shell body[data-page="tools"] .preset-chip:hover {
+  background: #e0f2fe;
+  border-color: #7dd3fc;
+  color: #0369a1;
+}
+html.chemdex-shell body[data-page="tools"] .quick-tool-actions a,
+html.chemdex-shell body[data-page="tools"] .quick-tool-actions > span {
+  color: #475569;
+}
+html.chemdex-shell body[data-page="tools"] .quick-tool-actions a:hover {
+  color: #0284c7;
+}
+html.chemdex-shell body[data-page="tools"] .chain-submit-btn {
+  background: linear-gradient(115deg, #7c3aed, #4f46e5) !important;
+  border-color: transparent !important;
+  box-shadow: 0 6px 16px -4px rgba(124, 58, 237, 0.4) !important;
+}
+html.chemdex-shell body[data-page="tools"] #balance-result {
+  background: #ecfdf5;
+  border: 1px solid #a7f3d0;
+  color: #065f46;
+}
+html.chemdex-shell body[data-page="tools"] .eq-balanced-rich {
+  color: #065f46;
+}
+html.chemdex-shell body[data-page="tools"] .eq-balanced-rich .eq-coeff {
+  color: #0284c7;
+}
+
+/* Search & Category Filter Bar */
+.tools-filter-bar {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+.cat-dot {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  margin-right: 6px;
+}
+html.chemdex-shell body[data-page="tools"] .tools-toolbar {
+  background: #ffffff !important;
+  border: 1.5px solid #cbd5e1 !important;
+  border-radius: 14px;
+  margin-bottom: 0 !important;
+  padding: 2px 6px !important;
+}
+html.chemdex-shell body[data-page="tools"] .tools-toolbar:focus-within {
+  border-color: #0ea5e9 !important;
+  box-shadow: 0 0 0 3px rgba(14, 165, 233, 0.14) !important;
+}
+html.chemdex-shell body[data-page="tools"] .tools-toolbar .search svg {
+  color: #0284c7;
+}
+html.chemdex-shell body[data-page="tools"] .tools-toolbar input {
+  background: transparent !important;
+  color: #0f172a !important;
+  border: 0 !important;
+}
+html.chemdex-shell body[data-page="tools"] .tools-toolbar input::placeholder {
+  color: #64748b;
+}
+html.chemdex-shell body[data-page="tools"] .tool-categories {
+  margin-bottom: 0;
+}
+html.chemdex-shell body[data-page="tools"] .tool-categories .button {
+  background: #ffffff;
+  color: #334155;
+  border: 1px solid #cbd5e1;
+  font-weight: 700;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+}
+html.chemdex-shell body[data-page="tools"] .tool-categories .button:hover {
+  border-color: #0ea5e9;
+  color: #0284c7;
+  background: #f0f9ff;
+}
+html.chemdex-shell body[data-page="tools"] .tool-categories .button[aria-pressed="true"] {
+  background: linear-gradient(115deg, #0284c7, #2563eb);
+  color: #ffffff;
+  border-color: transparent;
+  box-shadow: 0 6px 16px -4px rgba(37, 99, 235, 0.42);
+}
+html.chemdex-shell body[data-page="tools"] .tool-categories .button[aria-pressed="true"] .cat-dot {
+  background: #ffffff !important;
+}
+html.chemdex-shell body[data-page="tools"] .results-meta {
+  color: #475569;
+  font-weight: 600;
+  margin-bottom: 12px;
+}
+
+/* Tool Cards Grid — Crisp Bright White Cards with Vibrant Colorful SVG Squircles */
+.tool-mark-svg {
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  border-radius: 15px;
+  color: #ffffff !important;
+  border: none !important;
+}
+.tool-mark-svg svg {
+  width: 25px;
+  height: 25px;
+}
+html.chemdex-shell body[data-page="tools"] .tools-grid {
+  gap: 16px;
+}
+html.chemdex-shell body[data-page="tools"] .tool-card {
+  background: #ffffff !important;
+  border: 1px solid #e2e8f0 !important;
+  border-radius: 18px;
+  padding: 18px 20px;
+  min-height: 158px;
+  transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+}
+html.chemdex-shell body[data-page="tools"] .tool-card:hover {
+  transform: translateY(-3px);
+  border-color: #38bdf8 !important;
+  box-shadow: 0 18px 34px -18px rgba(14, 165, 233, 0.32), 0 4px 10px -4px rgba(15, 23, 42, 0.06) !important;
+}
+html.chemdex-shell body[data-page="tools"] .tool-card.is-pinned {
+  border-color: #fbbf24 !important;
+  background: linear-gradient(180deg, #fffbeb 0%, #ffffff 36%) !important;
+}
+html.chemdex-shell body[data-page="tools"] .tool-group-pill {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #f1f5f9;
+  color: #475569;
+  font-size: 9.5px;
+  font-weight: 800;
+  margin-bottom: 6px;
+}
+html.chemdex-shell body[data-page="tools"] [data-tool-group="Phương trình & Phản ứng"] .tool-group-pill {
+  background: #fdf2f8;
+  color: #be185d;
+}
+html.chemdex-shell body[data-page="tools"] [data-tool-group="Bảng tra cứu"] .tool-group-pill {
+  background: #fffbeb;
+  color: #b45309;
+}
+html.chemdex-shell body[data-page="tools"] [data-tool-group="Tính toán nhanh"] .tool-group-pill {
+  background: #ecfdf5;
+  color: #047857;
+}
+html.chemdex-shell body[data-page="tools"] [data-tool-group="Mô hình 3D"] .tool-group-pill {
+  background: #f5f3ff;
+  color: #6d28d9;
+}
+html.chemdex-shell body[data-page="tools"] [data-tool-group="Thực hành & Ôn tập"] .tool-group-pill {
+  background: #f0f9ff;
+  color: #0369a1;
+}
+html.chemdex-shell body[data-page="tools"] .tool-card h2 {
+  color: #0f172a;
+  font-size: 15.5px;
+  font-weight: 800;
+  margin: 0 20px 5px 0;
+}
+html.chemdex-shell body[data-page="tools"] .tool-card p {
+  color: #475569;
+  font-size: 12.5px;
+  line-height: 1.55;
+  margin: 0 0 12px;
+}
+html.chemdex-shell body[data-page="tools"] .tool-open {
+  background: #f0f9ff;
+  border: 1px solid #bae6fd;
+  color: #0284c7;
+  font-weight: 800;
+  padding: 5px 12px;
+  border-radius: 9px;
+}
+html.chemdex-shell body[data-page="tools"] .tool-card:hover .tool-open {
+  background: linear-gradient(115deg, #0284c7, #2563eb);
+  border-color: transparent;
+  color: #ffffff;
+}
+html.chemdex-shell body[data-page="tools"] .tool-star {
+  color: #94a3b8;
+}
+html.chemdex-shell body[data-page="tools"] .tool-star[aria-pressed="true"] {
+  color: #f59e0b;
+  background: #fef3c7;
+  border-radius: 8px;
+}
+html.chemdex-shell body[data-page="tools"] footer {
+  color: #64748b;
+  border-top: 1px solid #e2e8f0;
+  background: #ffffff;
+}
+@media (max-width: 640px) {
+  html.chemdex-shell body[data-page="tools"] .page {
+    padding: 14px 14px 32px;
+  }
+  html.chemdex-shell body[data-page="tools"] .tools-heading {
+    padding: 16px;
+  }
+  html.chemdex-shell body[data-page="tools"] .tools-stats {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    width: 100%;
+    gap: 8px;
+  }
+  html.chemdex-shell body[data-page="tools"] .tools-stat-pill {
+    min-width: 0;
+    padding: 10px 6px;
+    border-radius: 13px;
+  }
+  html.chemdex-shell body[data-page="tools"] .tools-stat-pill strong {
+    font-size: 18px;
+  }
+  html.chemdex-shell body[data-page="tools"] .tools-stat-pill span {
+    font-size: 8.5px;
+    line-height: 1.25;
+  }
+  html.chemdex-shell body[data-page="tools"] .ocr-spotlight {
+    padding: 14px 16px;
+  }
+  html.chemdex-shell body[data-page="tools"] .quick-tool {
+    padding: 16px;
+  }
+}

@@ -1,11 +1,11 @@
 {
   "schema": "chemdex.thermochemistry-audit/1",
-  "checkedAt": "2026-11-06T14:37:57.397Z",
+  "checkedAt": "2026-12-10T04:31:53.709Z",
   "counts": {
-    "programs": 149,
-    "sourcedReferences": 96,
-    "legacyValuesNeedReview": 24,
-    "missing": 29
+    "programs": 204,
+    "sourcedReferences": 146,
+    "legacyValuesNeedReview": 25,
+    "missing": 33
   },
   "scope": "Data completeness and stated basis only. No pass claim for concentration-dependent calorimetry.",
   "entries": [
@@ -132,13 +132,42 @@
     {
       "id": "ch3cooh_naoh",
       "equation": "CH3COOH(aq) + NaOH(aq) -> CH3COONa(aq) + H2O(l)",
-      "deltaH_kJ_per_mol_reaction": -55.8,
+      "deltaH_kJ_per_mol_reaction": -56.08,
       "basis": "coefficients_as_written",
-      "referenceTemperature_K": null,
-      "sourceUrls": [],
-      "note_vi": null,
-      "hessDerivation": null,
-      "review": "legacy_value_not_source_reviewed",
+      "referenceTemperature_K": 298.15,
+      "sourceUrls": [
+        "https://chemlab.truman.edu/formationnote/",
+        "https://srd.nist.gov/JPCRD/jpcrdS2Vol11.pdf#page=104",
+        "https://openstax.org/books/chemistry-2e/pages/g-standard-thermodynamic-properties-for-selected-substances"
+      ],
+      "note_vi": "Tính theo định luật Hess từ enthalpy tạo thành và pha như phương trình viết; chất điện ly dùng ion ở giới hạn dung dịch loãng. Chưa hiệu chuẩn nhiệt pha loãng, nồng độ hoặc nhiệt độ của mẫu thực.",
+      "hessDerivation": [
+        {
+          "formula": "CH3COOH",
+          "phase": "aq",
+          "coefficient": -1,
+          "formation_kJ_mol": -485.76
+        },
+        {
+          "formula": "NaOH",
+          "phase": "aq",
+          "coefficient": -1,
+          "formation_kJ_mol": -470.1
+        },
+        {
+          "formula": "CH3COONa",
+          "phase": "aq",
+          "coefficient": 1,
+          "formation_kJ_mol": -726.11
+        },
+        {
+          "formula": "H2O",
+          "phase": "l",
+          "coefficient": 1,
+          "formation_kJ_mol": -285.83
+        }
+      ],
+      "review": "sourced_reference_not_sample_calibration",
       "experimentallyCalibratedForSample": false
     },
     {
@@ -1679,25 +1708,119 @@
     {
       "id": "kmno4_oxalic",
       "equation": "2KMnO4(aq) + 5H2C2O4(aq) + 3H2SO4(aq) -> K2SO4(aq) + 2MnSO4(aq) + 10CO2(g) + 8H2O(l)",
-      "deltaH_kJ_per_mol_reaction": -680,
+      "deltaH_kJ_per_mol_reaction": -1486.54,
       "basis": "coefficients_as_written",
-      "referenceTemperature_K": null,
-      "sourceUrls": [],
-      "note_vi": null,
-      "hessDerivation": null,
-      "review": "legacy_value_not_source_reviewed",
+      "referenceTemperature_K": 298.15,
+      "sourceUrls": [
+        "https://chemlab.truman.edu/formationnote/",
+        "https://openstax.org/books/chemistry-2e/pages/g-standard-thermodynamic-properties-for-selected-substances",
+        "https://srd.nist.gov/JPCRD/jpcrdS2Vol11.pdf#page=103"
+      ],
+      "note_vi": "Tính theo định luật Hess từ enthalpy tạo thành và pha như phương trình viết; chất điện ly dùng ion ở giới hạn dung dịch loãng. Chưa hiệu chuẩn nhiệt pha loãng, nồng độ hoặc nhiệt độ của mẫu thực.",
+      "hessDerivation": [
+        {
+          "formula": "KMnO4",
+          "phase": "aq",
+          "coefficient": -2,
+          "formation_kJ_mol": -793.8
+        },
+        {
+          "formula": "H2C2O4",
+          "phase": "aq",
+          "coefficient": -5,
+          "formation_kJ_mol": -818.8
+        },
+        {
+          "formula": "H2SO4",
+          "phase": "aq",
+          "coefficient": -3,
+          "formation_kJ_mol": -909.3
+        },
+        {
+          "formula": "MnSO4",
+          "phase": "aq",
+          "coefficient": 2,
+          "formation_kJ_mol": -1130.1
+        },
+        {
+          "formula": "CO2",
+          "phase": "g",
+          "coefficient": 10,
+          "formation_kJ_mol": -393.51
+        },
+        {
+          "formula": "K2SO4",
+          "phase": "aq",
+          "coefficient": 1,
+          "formation_kJ_mol": -1414.1
+        },
+        {
+          "formula": "H2O",
+          "phase": "l",
+          "coefficient": 8,
+          "formation_kJ_mol": -285.83
+        }
+      ],
+      "review": "sourced_reference_not_sample_calibration",
       "experimentallyCalibratedForSample": false
     },
     {
       "id": "k2cr2o7_feso4",
       "equation": "K2Cr2O7(aq) + 6FeSO4(aq) + 7H2SO4(aq) -> K2SO4(aq) + Cr2(SO4)3(aq) + 3Fe2(SO4)3(aq) + 7H2O(l)",
-      "deltaH_kJ_per_mol_reaction": -490,
+      "deltaH_kJ_per_mol_reaction": -779.11,
       "basis": "coefficients_as_written",
-      "referenceTemperature_K": null,
-      "sourceUrls": [],
-      "note_vi": null,
-      "hessDerivation": null,
-      "review": "legacy_value_not_source_reviewed",
+      "referenceTemperature_K": 298.15,
+      "sourceUrls": [
+        "https://chemlab.truman.edu/formationnote/",
+        "https://openstax.org/books/chemistry-2e/pages/g-standard-thermodynamic-properties-for-selected-substances",
+        "https://srd.nist.gov/JPCRD/jpcrdS2Vol11.pdf#page=206"
+      ],
+      "note_vi": "Tính theo định luật Hess từ enthalpy tạo thành và pha như phương trình viết; chất điện ly dùng ion ở giới hạn dung dịch loãng. Chưa hiệu chuẩn nhiệt pha loãng, nồng độ hoặc nhiệt độ của mẫu thực.",
+      "hessDerivation": [
+        {
+          "formula": "K2Cr2O7",
+          "phase": "aq",
+          "coefficient": -1,
+          "formation_kJ_mol": -1995.1
+        },
+        {
+          "formula": "FeSO4",
+          "phase": "aq",
+          "coefficient": -6,
+          "formation_kJ_mol": -998.4
+        },
+        {
+          "formula": "H2SO4",
+          "phase": "aq",
+          "coefficient": -7,
+          "formation_kJ_mol": -909.3
+        },
+        {
+          "formula": "Cr2(SO4)3",
+          "phase": "aq",
+          "coefficient": 1,
+          "formation_kJ_mol": -3240.0999999999995
+        },
+        {
+          "formula": "Fe2(SO4)3",
+          "phase": "aq",
+          "coefficient": 3,
+          "formation_kJ_mol": -2824.8999999999996
+        },
+        {
+          "formula": "K2SO4",
+          "phase": "aq",
+          "coefficient": 1,
+          "formation_kJ_mol": -1414.1
+        },
+        {
+          "formula": "H2O",
+          "phase": "l",
+          "coefficient": 7,
+          "formation_kJ_mol": -285.83
+        }
+      ],
+      "review": "sourced_reference_not_sample_calibration",
       "experimentallyCalibratedForSample": false
     },
     {
@@ -1791,7 +1914,7 @@
     },
     {
       "id": "iodine_clock",
-      "equation": "IO3-(aq) + 3HSO3-(aq) -> I-(aq) + 3SO4(2-)(aq) + 3H+(aq)",
+      "equation": "IO3-(aq) + 3HSO3-(aq) -> I-(aq) + 3SO4(2-)(aq) + 3H+(aq); IO3-(aq) + 5I-(aq) + 6H+(aq) -> 3I2(aq) + 3H2O(l); I2(aq) + HSO3-(aq) + H2O(l) -> 2I-(aq) + SO4(2-)(aq) + 3H+(aq)",
       "deltaH_kJ_per_mol_reaction": null,
       "basis": "coefficients_as_written",
       "referenceTemperature_K": null,
@@ -1815,14 +1938,38 @@
     },
     {
       "id": "cuso4_nh3",
-      "equation": "CuSO4(aq) + 4NH3(aq) -> [Cu(NH3)4]SO4(aq)",
-      "deltaH_kJ_per_mol_reaction": -88,
+      "equation": "CuSO4(aq) + 4NH3(aq) ⇌ [Cu(NH3)4]SO4(aq)",
+      "deltaH_kJ_per_mol_reaction": -92.11,
       "basis": "coefficients_as_written",
-      "referenceTemperature_K": null,
-      "sourceUrls": [],
-      "note_vi": null,
-      "hessDerivation": null,
-      "review": "legacy_value_not_source_reviewed",
+      "referenceTemperature_K": 298.15,
+      "sourceUrls": [
+        "https://chemlab.truman.edu/formationnote/",
+        "https://openstax.org/books/chemistry-2e/pages/g-standard-thermodynamic-properties-for-selected-substances",
+        "https://srd.nist.gov/JPCRD/jpcrdS2Vol11.pdf#page=72",
+        "https://srd.nist.gov/JPCRD/jpcrdS2Vol11.pdf#page=165"
+      ],
+      "note_vi": "Tính theo định luật Hess từ enthalpy tạo thành và pha như phương trình viết; chất điện ly dùng ion ở giới hạn dung dịch loãng. Chưa hiệu chuẩn nhiệt pha loãng, nồng độ hoặc nhiệt độ của mẫu thực.",
+      "hessDerivation": [
+        {
+          "formula": "CuSO4",
+          "phase": "aq",
+          "coefficient": -1,
+          "formation_kJ_mol": -844.53
+        },
+        {
+          "formula": "NH3",
+          "phase": "aq",
+          "coefficient": -4,
+          "formation_kJ_mol": -80.29
+        },
+        {
+          "formula": "[Cu(NH3)4]SO4",
+          "phase": "aq",
+          "coefficient": 1,
+          "formation_kJ_mol": -1257.8
+        }
+      ],
+      "review": "sourced_reference_not_sample_calibration",
       "experimentallyCalibratedForSample": false
     },
     {
@@ -2235,13 +2382,37 @@
     {
       "id": "niso4_nh3",
       "equation": "NiSO4(aq) + 6NH3(aq) -> [Ni(NH3)6]SO4(aq)",
-      "deltaH_kJ_per_mol_reaction": -78,
+      "deltaH_kJ_per_mol_reaction": -84.36,
       "basis": "coefficients_as_written",
-      "referenceTemperature_K": null,
-      "sourceUrls": [],
-      "note_vi": null,
-      "hessDerivation": null,
-      "review": "legacy_value_not_source_reviewed",
+      "referenceTemperature_K": 298.15,
+      "sourceUrls": [
+        "https://chemlab.truman.edu/formationnote/",
+        "https://openstax.org/books/chemistry-2e/pages/g-standard-thermodynamic-properties-for-selected-substances",
+        "https://srd.nist.gov/JPCRD/jpcrdS2Vol11.pdf#page=72",
+        "https://srd.nist.gov/JPCRD/jpcrdS2Vol11.pdf#page=202"
+      ],
+      "note_vi": "Tính theo định luật Hess từ enthalpy tạo thành và pha như phương trình viết; chất điện ly dùng ion ở giới hạn dung dịch loãng. Chưa hiệu chuẩn nhiệt pha loãng, nồng độ hoặc nhiệt độ của mẫu thực.",
+      "hessDerivation": [
+        {
+          "formula": "NiSO4",
+          "phase": "aq",
+          "coefficient": -1,
+          "formation_kJ_mol": -973.3
+        },
+        {
+          "formula": "NH3",
+          "phase": "aq",
+          "coefficient": -6,
+          "formation_kJ_mol": -80.29
+        },
+        {
+          "formula": "[Ni(NH3)6]SO4",
+          "phase": "aq",
+          "coefficient": 1,
+          "formation_kJ_mol": -1539.4
+        }
+      ],
+      "review": "sourced_reference_not_sample_calibration",
       "experimentallyCalibratedForSample": false
     },
     {
@@ -2372,25 +2543,83 @@
     {
       "id": "niso4_naoh",
       "equation": "NiSO4(aq) + 2NaOH(aq) -> Ni(OH)2(s) + Na2SO4(aq)",
-      "deltaH_kJ_per_mol_reaction": -32,
+      "deltaH_kJ_per_mol_reaction": -5.7,
       "basis": "coefficients_as_written",
-      "referenceTemperature_K": null,
-      "sourceUrls": [],
-      "note_vi": null,
-      "hessDerivation": null,
-      "review": "legacy_value_not_source_reviewed",
+      "referenceTemperature_K": 298.15,
+      "sourceUrls": [
+        "https://chemlab.truman.edu/formationnote/",
+        "https://openstax.org/books/chemistry-2e/pages/g-standard-thermodynamic-properties-for-selected-substances",
+        "https://srd.nist.gov/JPCRD/jpcrdS2Vol11.pdf#page=201"
+      ],
+      "note_vi": "Tính theo định luật Hess từ enthalpy tạo thành và pha như phương trình viết; chất điện ly dùng ion ở giới hạn dung dịch loãng. Chưa hiệu chuẩn nhiệt pha loãng, nồng độ hoặc nhiệt độ của mẫu thực.",
+      "hessDerivation": [
+        {
+          "formula": "NiSO4",
+          "phase": "aq",
+          "coefficient": -1,
+          "formation_kJ_mol": -973.3
+        },
+        {
+          "formula": "NaOH",
+          "phase": "aq",
+          "coefficient": -2,
+          "formation_kJ_mol": -470.1
+        },
+        {
+          "formula": "Ni(OH)2",
+          "phase": "s",
+          "coefficient": 1,
+          "formation_kJ_mol": -529.7
+        },
+        {
+          "formula": "Na2SO4",
+          "phase": "aq",
+          "coefficient": 1,
+          "formation_kJ_mol": -1389.5
+        }
+      ],
+      "review": "sourced_reference_not_sample_calibration",
       "experimentallyCalibratedForSample": false
     },
     {
       "id": "cocl2_naoh",
       "equation": "CoCl2(aq) + 2NaOH(aq) -> Co(OH)2(s) + 2NaCl(aq)",
-      "deltaH_kJ_per_mol_reaction": -28,
+      "deltaH_kJ_per_mol_reaction": -12.3,
       "basis": "coefficients_as_written",
-      "referenceTemperature_K": null,
-      "sourceUrls": [],
-      "note_vi": null,
-      "hessDerivation": null,
-      "review": "legacy_value_not_source_reviewed",
+      "referenceTemperature_K": 298.15,
+      "sourceUrls": [
+        "https://chemlab.truman.edu/formationnote/",
+        "https://openstax.org/books/chemistry-2e/pages/g-standard-thermodynamic-properties-for-selected-substances",
+        "https://srd.nist.gov/JPCRD/jpcrdS2Vol11.pdf#page=195"
+      ],
+      "note_vi": "Tính theo định luật Hess từ enthalpy tạo thành và pha như phương trình viết; chất điện ly dùng ion ở giới hạn dung dịch loãng. Chưa hiệu chuẩn nhiệt pha loãng, nồng độ hoặc nhiệt độ của mẫu thực.",
+      "hessDerivation": [
+        {
+          "formula": "CoCl2",
+          "phase": "aq",
+          "coefficient": -1,
+          "formation_kJ_mol": -401.79999999999995
+        },
+        {
+          "formula": "NaOH",
+          "phase": "aq",
+          "coefficient": -2,
+          "formation_kJ_mol": -470.1
+        },
+        {
+          "formula": "Co(OH)2",
+          "phase": "s",
+          "coefficient": 1,
+          "formation_kJ_mol": -539.7
+        },
+        {
+          "formula": "NaCl",
+          "phase": "aq",
+          "coefficient": 2,
+          "formation_kJ_mol": -407.29999999999995
+        }
+      ],
+      "review": "sourced_reference_not_sample_calibration",
       "experimentallyCalibratedForSample": false
     },
     {
@@ -2823,13 +3052,66 @@
     {
       "id": "kmno4_na2c2o4_titration",
       "equation": "2KMnO4(aq) + 5Na2C2O4(aq) + 8H2SO4(aq) -> K2SO4(aq) + 2MnSO4(aq) + 5Na2SO4(aq) + 10CO2(g) + 8H2O(l)",
-      "deltaH_kJ_per_mol_reaction": -280,
+      "deltaH_kJ_per_mol_reaction": -1455.04,
       "basis": "coefficients_as_written",
-      "referenceTemperature_K": null,
-      "sourceUrls": [],
-      "note_vi": null,
-      "hessDerivation": null,
-      "review": "legacy_value_not_source_reviewed",
+      "referenceTemperature_K": 298.15,
+      "sourceUrls": [
+        "https://chemlab.truman.edu/formationnote/",
+        "https://openstax.org/books/chemistry-2e/pages/g-standard-thermodynamic-properties-for-selected-substances",
+        "https://srd.nist.gov/JPCRD/jpcrdS2Vol11.pdf#page=104"
+      ],
+      "note_vi": "Tính theo định luật Hess từ enthalpy tạo thành và pha như phương trình viết; chất điện ly dùng ion ở giới hạn dung dịch loãng. Chưa hiệu chuẩn nhiệt pha loãng, nồng độ hoặc nhiệt độ của mẫu thực.",
+      "hessDerivation": [
+        {
+          "formula": "KMnO4",
+          "phase": "aq",
+          "coefficient": -2,
+          "formation_kJ_mol": -793.8
+        },
+        {
+          "formula": "Na2C2O4",
+          "phase": "aq",
+          "coefficient": -5,
+          "formation_kJ_mol": -1305.3
+        },
+        {
+          "formula": "H2SO4",
+          "phase": "aq",
+          "coefficient": -8,
+          "formation_kJ_mol": -909.3
+        },
+        {
+          "formula": "K2SO4",
+          "phase": "aq",
+          "coefficient": 1,
+          "formation_kJ_mol": -1414.1
+        },
+        {
+          "formula": "MnSO4",
+          "phase": "aq",
+          "coefficient": 2,
+          "formation_kJ_mol": -1130.1
+        },
+        {
+          "formula": "Na2SO4",
+          "phase": "aq",
+          "coefficient": 5,
+          "formation_kJ_mol": -1389.5
+        },
+        {
+          "formula": "CO2",
+          "phase": "g",
+          "coefficient": 10,
+          "formation_kJ_mol": -393.51
+        },
+        {
+          "formula": "H2O",
+          "phase": "l",
+          "coefficient": 8,
+          "formation_kJ_mol": -285.83
+        }
+      ],
+      "review": "sourced_reference_not_sample_calibration",
       "experimentallyCalibratedForSample": false
     },
     {
@@ -3113,13 +3395,62 @@
     {
       "id": "k2cr2o7_c2h5oh_h2so4",
       "equation": "K2Cr2O7(aq) + 3C2H5OH(aq) + 4H2SO4(aq) -> Cr2(SO4)3(aq) + 3CH3CHO(aq) + K2SO4(aq) + 7H2O(l)",
-      "deltaH_kJ_per_mol_reaction": -450,
+      "deltaH_kJ_per_mol_reaction": -794.5,
       "basis": "coefficients_as_written",
-      "referenceTemperature_K": null,
-      "sourceUrls": [],
-      "note_vi": null,
-      "hessDerivation": null,
-      "review": "legacy_value_not_source_reviewed",
+      "referenceTemperature_K": 298.15,
+      "sourceUrls": [
+        "https://chemlab.truman.edu/formationnote/",
+        "https://openstax.org/books/chemistry-2e/pages/g-standard-thermodynamic-properties-for-selected-substances",
+        "https://srd.nist.gov/JPCRD/jpcrdS2Vol11.pdf#page=104",
+        "https://srd.nist.gov/JPCRD/jpcrdS2Vol11.pdf#page=206",
+        "https://srd.nist.gov/JPCRD/jpcrdS2Vol11.pdf#page=101"
+      ],
+      "note_vi": "Tính theo định luật Hess từ enthalpy tạo thành và pha như phương trình viết; chất điện ly dùng ion ở giới hạn dung dịch loãng. Chưa hiệu chuẩn nhiệt pha loãng, nồng độ hoặc nhiệt độ của mẫu thực.",
+      "hessDerivation": [
+        {
+          "formula": "K2Cr2O7",
+          "phase": "aq",
+          "coefficient": -1,
+          "formation_kJ_mol": -1995.1
+        },
+        {
+          "formula": "C2H5OH",
+          "phase": "aq",
+          "coefficient": -3,
+          "formation_kJ_mol": -288.3
+        },
+        {
+          "formula": "H2SO4",
+          "phase": "aq",
+          "coefficient": -4,
+          "formation_kJ_mol": -909.3
+        },
+        {
+          "formula": "Cr2(SO4)3",
+          "phase": "aq",
+          "coefficient": 1,
+          "formation_kJ_mol": -3240.0999999999995
+        },
+        {
+          "formula": "CH3CHO",
+          "phase": "aq",
+          "coefficient": 3,
+          "formation_kJ_mol": -212.23
+        },
+        {
+          "formula": "K2SO4",
+          "phase": "aq",
+          "coefficient": 1,
+          "formation_kJ_mol": -1414.1
+        },
+        {
+          "formula": "H2O",
+          "phase": "l",
+          "coefficient": 7,
+          "formation_kJ_mol": -285.83
+        }
+      ],
+      "review": "sourced_reference_not_sample_calibration",
       "experimentallyCalibratedForSample": false
     },
     {
@@ -3324,25 +3655,88 @@
     {
       "id": "cac2_h2o",
       "equation": "CaC2(s) + 2H2O(l) -> Ca(OH)2(s) + C2H2(g)",
-      "deltaH_kJ_per_mol_reaction": -128,
+      "deltaH_kJ_per_mol_reaction": -126.34,
       "basis": "coefficients_as_written",
-      "referenceTemperature_K": null,
-      "sourceUrls": [],
-      "note_vi": null,
-      "hessDerivation": null,
-      "review": "legacy_value_not_source_reviewed",
+      "referenceTemperature_K": 298.15,
+      "sourceUrls": [
+        "https://chemlab.truman.edu/formationnote/",
+        "https://openstax.org/books/chemistry-2e/pages/g-standard-thermodynamic-properties-for-selected-substances"
+      ],
+      "note_vi": "Tính theo định luật Hess từ enthalpy tạo thành và pha như phương trình viết; chất điện ly dùng ion ở giới hạn dung dịch loãng. Chưa hiệu chuẩn nhiệt pha loãng, nồng độ hoặc nhiệt độ của mẫu thực.",
+      "hessDerivation": [
+        {
+          "formula": "CaC2",
+          "phase": "s",
+          "coefficient": -1,
+          "formation_kJ_mol": -59.8
+        },
+        {
+          "formula": "H2O",
+          "phase": "l",
+          "coefficient": -2,
+          "formation_kJ_mol": -285.83
+        },
+        {
+          "formula": "Ca(OH)2",
+          "phase": "s",
+          "coefficient": 1,
+          "formation_kJ_mol": -985.2
+        },
+        {
+          "formula": "C2H2",
+          "phase": "g",
+          "coefficient": 1,
+          "formation_kJ_mol": 227.4
+        }
+      ],
+      "review": "sourced_reference_not_sample_calibration",
       "experimentallyCalibratedForSample": false
     },
     {
       "id": "al_naoh_h2",
       "equation": "2Al(s) + 2NaOH(aq) + 2H2O(l) -> 2NaAlO2(aq) + 3H2(g)",
-      "deltaH_kJ_per_mol_reaction": -415,
+      "deltaH_kJ_per_mol_reaction": -830.14,
       "basis": "coefficients_as_written",
-      "referenceTemperature_K": null,
-      "sourceUrls": [],
-      "note_vi": null,
-      "hessDerivation": null,
-      "review": "legacy_value_not_source_reviewed",
+      "referenceTemperature_K": 298.15,
+      "sourceUrls": [
+        "https://chemlab.truman.edu/formationnote/",
+        "https://openstax.org/books/chemistry-2e/pages/g-standard-thermodynamic-properties-for-selected-substances",
+        "https://srd.nist.gov/JPCRD/jpcrdS2Vol11.pdf#page=126"
+      ],
+      "note_vi": "Tính theo định luật Hess từ enthalpy tạo thành và pha như phương trình viết; chất điện ly dùng ion ở giới hạn dung dịch loãng. Chưa hiệu chuẩn nhiệt pha loãng, nồng độ hoặc nhiệt độ của mẫu thực.",
+      "hessDerivation": [
+        {
+          "formula": "Al",
+          "phase": "s",
+          "coefficient": -2,
+          "formation_kJ_mol": 0
+        },
+        {
+          "formula": "NaOH",
+          "phase": "aq",
+          "coefficient": -2,
+          "formation_kJ_mol": -470.1
+        },
+        {
+          "formula": "H2O",
+          "phase": "l",
+          "coefficient": -2,
+          "formation_kJ_mol": -285.83
+        },
+        {
+          "formula": "NaAlO2",
+          "phase": "aq",
+          "coefficient": 2,
+          "formation_kJ_mol": -1171
+        },
+        {
+          "formula": "H2",
+          "phase": "g",
+          "coefficient": 3,
+          "formation_kJ_mol": 0
+        }
+      ],
+      "review": "sourced_reference_not_sample_calibration",
       "experimentallyCalibratedForSample": false
     },
     {
@@ -3453,13 +3847,54 @@
     {
       "id": "kmno4_hcl",
       "equation": "2KMnO4(s) + 16HCl(aq) -> 2KCl(aq) + 2MnCl2(aq) + 5Cl2(g) + 8H2O(l)",
-      "deltaH_kJ_per_mol_reaction": -440,
+      "deltaH_kJ_per_mol_reaction": 113.36,
       "basis": "coefficients_as_written",
-      "referenceTemperature_K": null,
-      "sourceUrls": [],
-      "note_vi": null,
-      "hessDerivation": null,
-      "review": "legacy_value_not_source_reviewed",
+      "referenceTemperature_K": 298.15,
+      "sourceUrls": [
+        "https://chemlab.truman.edu/formationnote/",
+        "https://srd.nist.gov/JPCRD/jpcrdS2Vol11.pdf#page=300",
+        "https://openstax.org/books/chemistry-2e/pages/g-standard-thermodynamic-properties-for-selected-substances"
+      ],
+      "note_vi": "Tính theo định luật Hess từ enthalpy tạo thành và pha như phương trình viết; chất điện ly dùng ion ở giới hạn dung dịch loãng. Chưa hiệu chuẩn nhiệt pha loãng, nồng độ hoặc nhiệt độ của mẫu thực.",
+      "hessDerivation": [
+        {
+          "formula": "KMnO4",
+          "phase": "s",
+          "coefficient": -2,
+          "formation_kJ_mol": -837.2
+        },
+        {
+          "formula": "HCl",
+          "phase": "aq",
+          "coefficient": -16,
+          "formation_kJ_mol": -167.2
+        },
+        {
+          "formula": "KCl",
+          "phase": "aq",
+          "coefficient": 2,
+          "formation_kJ_mol": -419.6
+        },
+        {
+          "formula": "MnCl2",
+          "phase": "aq",
+          "coefficient": 2,
+          "formation_kJ_mol": -555.2
+        },
+        {
+          "formula": "Cl2",
+          "phase": "g",
+          "coefficient": 5,
+          "formation_kJ_mol": 0
+        },
+        {
+          "formula": "H2O",
+          "phase": "l",
+          "coefficient": 8,
+          "formation_kJ_mol": -285.83
+        }
+      ],
+      "review": "sourced_reference_not_sample_calibration",
       "experimentallyCalibratedForSample": false
     },
     {
@@ -3827,13 +4262,48 @@
     {
       "id": "ethanol_cuo",
       "equation": "C2H5OH + CuO -> CH3CHO + Cu + H2O",
-      "deltaH_kJ_per_mol_reaction": null,
+      "deltaH_kJ_per_mol_reaction": -63.16,
       "basis": "coefficients_as_written",
-      "referenceTemperature_K": null,
-      "sourceUrls": [],
-      "note_vi": null,
-      "hessDerivation": null,
-      "review": "missing",
+      "referenceTemperature_K": 298.15,
+      "sourceUrls": [
+        "https://chemlab.truman.edu/formationnote/",
+        "https://openstax.org/books/chemistry-2e/pages/g-standard-thermodynamic-properties-for-selected-substances",
+        "https://srd.nist.gov/JPCRD/jpcrdS2Vol11.pdf#page=101"
+      ],
+      "note_vi": "Tính theo định luật Hess từ enthalpy tạo thành và pha như phương trình viết; chất điện ly dùng ion ở giới hạn dung dịch loãng. Chưa hiệu chuẩn nhiệt pha loãng, nồng độ hoặc nhiệt độ của mẫu thực.",
+      "hessDerivation": [
+        {
+          "formula": "C2H5OH",
+          "phase": "l",
+          "coefficient": -1,
+          "formation_kJ_mol": -277.6
+        },
+        {
+          "formula": "CuO",
+          "phase": "s",
+          "coefficient": -1,
+          "formation_kJ_mol": -157.3
+        },
+        {
+          "formula": "CH3CHO",
+          "phase": "aq",
+          "coefficient": 1,
+          "formation_kJ_mol": -212.23
+        },
+        {
+          "formula": "Cu",
+          "phase": "s",
+          "coefficient": 1,
+          "formation_kJ_mol": 0
+        },
+        {
+          "formula": "H2O",
+          "phase": "l",
+          "coefficient": 1,
+          "formation_kJ_mol": -285.83
+        }
+      ],
+      "review": "sourced_reference_not_sample_calibration",
       "experimentallyCalibratedForSample": false
     },
     {
@@ -3909,61 +4379,222 @@
     {
       "id": "acetic_carbonate",
       "equation": "2CH3COOH + Na2CO3 -> 2CH3COONa + CO2 + H2O",
-      "deltaH_kJ_per_mol_reaction": null,
+      "deltaH_kJ_per_mol_reaction": -2.74,
       "basis": "coefficients_as_written",
-      "referenceTemperature_K": null,
-      "sourceUrls": [],
-      "note_vi": null,
-      "hessDerivation": null,
-      "review": "missing",
+      "referenceTemperature_K": 298.15,
+      "sourceUrls": [
+        "https://chemlab.truman.edu/formationnote/",
+        "https://srd.nist.gov/JPCRD/jpcrdS2Vol11.pdf#page=104",
+        "https://openstax.org/books/chemistry-2e/pages/g-standard-thermodynamic-properties-for-selected-substances"
+      ],
+      "note_vi": "Tính theo định luật Hess từ enthalpy tạo thành và pha như phương trình viết; chất điện ly dùng ion ở giới hạn dung dịch loãng. Chưa hiệu chuẩn nhiệt pha loãng, nồng độ hoặc nhiệt độ của mẫu thực.",
+      "hessDerivation": [
+        {
+          "formula": "CH3COOH",
+          "phase": "aq",
+          "coefficient": -2,
+          "formation_kJ_mol": -485.76
+        },
+        {
+          "formula": "Na2CO3",
+          "phase": "aq",
+          "coefficient": -1,
+          "formation_kJ_mol": -1157.3
+        },
+        {
+          "formula": "CH3COONa",
+          "phase": "aq",
+          "coefficient": 2,
+          "formation_kJ_mol": -726.11
+        },
+        {
+          "formula": "CO2",
+          "phase": "g",
+          "coefficient": 1,
+          "formation_kJ_mol": -393.51
+        },
+        {
+          "formula": "H2O",
+          "phase": "l",
+          "coefficient": 1,
+          "formation_kJ_mol": -285.83
+        }
+      ],
+      "review": "sourced_reference_not_sample_calibration",
       "experimentallyCalibratedForSample": false
     },
     {
       "id": "acetic_bicarbonate",
       "equation": "CH3COOH + NaHCO3 -> CH3COONa + CO2 + H2O",
-      "deltaH_kJ_per_mol_reaction": null,
+      "deltaH_kJ_per_mol_reaction": 28.01,
       "basis": "coefficients_as_written",
-      "referenceTemperature_K": null,
-      "sourceUrls": [],
-      "note_vi": null,
-      "hessDerivation": null,
-      "review": "missing",
+      "referenceTemperature_K": 298.15,
+      "sourceUrls": [
+        "https://chemlab.truman.edu/formationnote/",
+        "https://srd.nist.gov/JPCRD/jpcrdS2Vol11.pdf#page=104",
+        "https://chemphys.uconn.edu/~chem12x/127fall2004/exam_3.html",
+        "https://openstax.org/books/chemistry-2e/pages/g-standard-thermodynamic-properties-for-selected-substances"
+      ],
+      "note_vi": "Tính theo định luật Hess từ enthalpy tạo thành và pha như phương trình viết; chất điện ly dùng ion ở giới hạn dung dịch loãng. Chưa hiệu chuẩn nhiệt pha loãng, nồng độ hoặc nhiệt độ của mẫu thực.",
+      "hessDerivation": [
+        {
+          "formula": "CH3COOH",
+          "phase": "aq",
+          "coefficient": -1,
+          "formation_kJ_mol": -485.76
+        },
+        {
+          "formula": "NaHCO3",
+          "phase": "s",
+          "coefficient": -1,
+          "formation_kJ_mol": -947.7
+        },
+        {
+          "formula": "CH3COONa",
+          "phase": "aq",
+          "coefficient": 1,
+          "formation_kJ_mol": -726.11
+        },
+        {
+          "formula": "CO2",
+          "phase": "g",
+          "coefficient": 1,
+          "formation_kJ_mol": -393.51
+        },
+        {
+          "formula": "H2O",
+          "phase": "l",
+          "coefficient": 1,
+          "formation_kJ_mol": -285.83
+        }
+      ],
+      "review": "sourced_reference_not_sample_calibration",
       "experimentallyCalibratedForSample": false
     },
     {
       "id": "ethyl_acetate_synthesis",
       "equation": "CH3COOH + C2H5OH <-> CH3COOC2H5 + H2O",
-      "deltaH_kJ_per_mol_reaction": null,
+      "deltaH_kJ_per_mol_reaction": 14.33,
       "basis": "coefficients_as_written",
-      "referenceTemperature_K": null,
-      "sourceUrls": [],
-      "note_vi": null,
-      "hessDerivation": null,
-      "review": "missing",
+      "referenceTemperature_K": 298.15,
+      "sourceUrls": [
+        "https://chemlab.truman.edu/formationnote/",
+        "https://srd.nist.gov/JPCRD/jpcrdS2Vol11.pdf#page=104",
+        "https://openstax.org/books/chemistry-2e/pages/g-standard-thermodynamic-properties-for-selected-substances",
+        "https://webbook.nist.gov/cgi/cbook.cgi?ID=C141786&Mask=2"
+      ],
+      "note_vi": "Tính theo định luật Hess từ enthalpy tạo thành và pha như phương trình viết; chất điện ly dùng ion ở giới hạn dung dịch loãng. Chưa hiệu chuẩn nhiệt pha loãng, nồng độ hoặc nhiệt độ của mẫu thực.",
+      "hessDerivation": [
+        {
+          "formula": "CH3COOH",
+          "phase": "aq",
+          "coefficient": -1,
+          "formation_kJ_mol": -485.76
+        },
+        {
+          "formula": "C2H5OH",
+          "phase": "l",
+          "coefficient": -1,
+          "formation_kJ_mol": -277.6
+        },
+        {
+          "formula": "CH3COOC2H5",
+          "phase": "l",
+          "coefficient": 1,
+          "formation_kJ_mol": -463.2
+        },
+        {
+          "formula": "H2O",
+          "phase": "l",
+          "coefficient": 1,
+          "formation_kJ_mol": -285.83
+        }
+      ],
+      "review": "sourced_reference_not_sample_calibration",
       "experimentallyCalibratedForSample": false
     },
     {
       "id": "ethyl_acetate_saponification",
       "equation": "CH3COOC2H5 + NaOH -> CH3COONa + C2H5OH",
-      "deltaH_kJ_per_mol_reaction": null,
+      "deltaH_kJ_per_mol_reaction": -70.41,
       "basis": "coefficients_as_written",
-      "referenceTemperature_K": null,
-      "sourceUrls": [],
-      "note_vi": null,
-      "hessDerivation": null,
-      "review": "missing",
+      "referenceTemperature_K": 298.15,
+      "sourceUrls": [
+        "https://chemlab.truman.edu/formationnote/",
+        "https://webbook.nist.gov/cgi/cbook.cgi?ID=C141786&Mask=2",
+        "https://openstax.org/books/chemistry-2e/pages/g-standard-thermodynamic-properties-for-selected-substances",
+        "https://srd.nist.gov/JPCRD/jpcrdS2Vol11.pdf#page=104"
+      ],
+      "note_vi": "Tính theo định luật Hess từ enthalpy tạo thành và pha như phương trình viết; chất điện ly dùng ion ở giới hạn dung dịch loãng. Chưa hiệu chuẩn nhiệt pha loãng, nồng độ hoặc nhiệt độ của mẫu thực.",
+      "hessDerivation": [
+        {
+          "formula": "CH3COOC2H5",
+          "phase": "l",
+          "coefficient": -1,
+          "formation_kJ_mol": -463.2
+        },
+        {
+          "formula": "NaOH",
+          "phase": "aq",
+          "coefficient": -1,
+          "formation_kJ_mol": -470.1
+        },
+        {
+          "formula": "CH3COONa",
+          "phase": "aq",
+          "coefficient": 1,
+          "formation_kJ_mol": -726.11
+        },
+        {
+          "formula": "C2H5OH",
+          "phase": "l",
+          "coefficient": 1,
+          "formation_kJ_mol": -277.6
+        }
+      ],
+      "review": "sourced_reference_not_sample_calibration",
       "experimentallyCalibratedForSample": false
     },
     {
       "id": "methyl_acetate_saponification",
       "equation": "CH3COOCH3 + NaOH -> CH3COONa + CH3OH",
-      "deltaH_kJ_per_mol_reaction": null,
+      "deltaH_kJ_per_mol_reaction": -53.31,
       "basis": "coefficients_as_written",
-      "referenceTemperature_K": null,
-      "sourceUrls": [],
-      "note_vi": null,
-      "hessDerivation": null,
-      "review": "missing",
+      "referenceTemperature_K": 298.15,
+      "sourceUrls": [
+        "https://chemlab.truman.edu/formationnote/",
+        "https://webbook.nist.gov/cgi/cbook.cgi?ID=C141786&Mask=2",
+        "https://openstax.org/books/chemistry-2e/pages/g-standard-thermodynamic-properties-for-selected-substances",
+        "https://srd.nist.gov/JPCRD/jpcrdS2Vol11.pdf#page=104"
+      ],
+      "note_vi": "Tính theo định luật Hess từ enthalpy tạo thành và pha như phương trình viết; chất điện ly dùng ion ở giới hạn dung dịch loãng. Chưa hiệu chuẩn nhiệt pha loãng, nồng độ hoặc nhiệt độ của mẫu thực.",
+      "hessDerivation": [
+        {
+          "formula": "CH3COOCH3",
+          "phase": "l",
+          "coefficient": -1,
+          "formation_kJ_mol": -441.9
+        },
+        {
+          "formula": "NaOH",
+          "phase": "aq",
+          "coefficient": -1,
+          "formation_kJ_mol": -470.1
+        },
+        {
+          "formula": "CH3COONa",
+          "phase": "aq",
+          "coefficient": 1,
+          "formation_kJ_mol": -726.11
+        },
+        {
+          "formula": "CH3OH",
+          "phase": "l",
+          "coefficient": 1,
+          "formation_kJ_mol": -239.2
+        }
+      ],
+      "review": "sourced_reference_not_sample_calibration",
       "experimentallyCalibratedForSample": false
     },
     {
@@ -4267,13 +4898,42 @@
     {
       "id": "aloh3_hcl",
       "equation": "Al(OH)3 + 3HCl -> AlCl3 + 3H2O",
-      "deltaH_kJ_per_mol_reaction": null,
+      "deltaH_kJ_per_mol_reaction": -112.49,
       "basis": "coefficients_as_written",
-      "referenceTemperature_K": null,
-      "sourceUrls": [],
-      "note_vi": null,
-      "hessDerivation": null,
-      "review": "missing",
+      "referenceTemperature_K": 298.15,
+      "sourceUrls": [
+        "https://chemlab.truman.edu/formationnote/",
+        "https://srd.nist.gov/JPCRD/jpcrdS2Vol11.pdf#page=126",
+        "https://openstax.org/books/chemistry-2e/pages/g-standard-thermodynamic-properties-for-selected-substances"
+      ],
+      "note_vi": "Tính theo định luật Hess từ enthalpy tạo thành và pha như phương trình viết; chất điện ly dùng ion ở giới hạn dung dịch loãng. Chưa hiệu chuẩn nhiệt pha loãng, nồng độ hoặc nhiệt độ của mẫu thực.",
+      "hessDerivation": [
+        {
+          "formula": "Al(OH)3",
+          "phase": "s",
+          "coefficient": -1,
+          "formation_kJ_mol": -1276
+        },
+        {
+          "formula": "HCl",
+          "phase": "aq",
+          "coefficient": -3,
+          "formation_kJ_mol": -167.2
+        },
+        {
+          "formula": "AlCl3",
+          "phase": "aq",
+          "coefficient": 1,
+          "formation_kJ_mol": -1032.6
+        },
+        {
+          "formula": "H2O",
+          "phase": "l",
+          "coefficient": 3,
+          "formation_kJ_mol": -285.83
+        }
+      ],
+      "review": "sourced_reference_not_sample_calibration",
       "experimentallyCalibratedForSample": false
     },
     {
@@ -4411,6 +5071,1579 @@
       "note_vi": "Suy từ đường cân bằng ion WATEQ4F của Al(OH)3 vô định hình, thủy phân Al và Kw. Nhiệt pha loãng, gel già hóa và nhiệt tái phân bố phức theo nồng độ chưa hiệu chuẩn.",
       "hessDerivation": null,
       "review": "sourced_reference_not_sample_calibration",
+      "experimentallyCalibratedForSample": false
+    },
+    {
+      "id": "fe_agno3",
+      "equation": "Fe(s) + 2AgNO3(aq) -> Fe(NO3)2(aq) + 2Ag(s)",
+      "deltaH_kJ_per_mol_reaction": -300.3,
+      "basis": "coefficients_as_written",
+      "referenceTemperature_K": null,
+      "sourceUrls": [],
+      "note_vi": null,
+      "hessDerivation": null,
+      "review": "legacy_value_not_source_reviewed",
+      "experimentallyCalibratedForSample": false
+    },
+    {
+      "id": "fe_cucl2",
+      "equation": "Fe(s) + CuCl2(aq) -> FeCl2(aq) + Cu(s)",
+      "deltaH_kJ_per_mol_reaction": -153.87,
+      "basis": "coefficients_as_written",
+      "referenceTemperature_K": 298.15,
+      "sourceUrls": [
+        "https://chemlab.truman.edu/formationnote/",
+        "https://openstax.org/books/chemistry-2e/pages/g-standard-thermodynamic-properties-for-selected-substances"
+      ],
+      "note_vi": "Tính theo định luật Hess từ enthalpy tạo thành và pha như phương trình viết; chất điện ly dùng ion ở giới hạn dung dịch loãng. Chưa hiệu chuẩn nhiệt pha loãng, nồng độ hoặc nhiệt độ của mẫu thực.",
+      "hessDerivation": [
+        {
+          "formula": "Fe",
+          "phase": "s",
+          "coefficient": -1,
+          "formation_kJ_mol": 0
+        },
+        {
+          "formula": "CuCl2",
+          "phase": "aq",
+          "coefficient": -1,
+          "formation_kJ_mol": -269.63
+        },
+        {
+          "formula": "FeCl2",
+          "phase": "aq",
+          "coefficient": 1,
+          "formation_kJ_mol": -423.5
+        },
+        {
+          "formula": "Cu",
+          "phase": "s",
+          "coefficient": 1,
+          "formation_kJ_mol": 0
+        }
+      ],
+      "review": "sourced_reference_not_sample_calibration",
+      "experimentallyCalibratedForSample": false
+    },
+    {
+      "id": "al_cuso4",
+      "equation": "2Al(s) + 3CuSO4(aq) -> Al2(SO4)3(aq) + 3Cu(s)",
+      "deltaH_kJ_per_mol_reaction": -1256.3,
+      "basis": "coefficients_as_written",
+      "referenceTemperature_K": null,
+      "sourceUrls": [],
+      "note_vi": null,
+      "hessDerivation": null,
+      "review": "legacy_value_not_source_reviewed",
+      "experimentallyCalibratedForSample": false
+    },
+    {
+      "id": "al_cucl2",
+      "equation": "2Al(s) + 3CuCl2(aq) -> 2AlCl3(aq) + 3Cu(s)",
+      "deltaH_kJ_per_mol_reaction": -1256.31,
+      "basis": "coefficients_as_written",
+      "referenceTemperature_K": 298.15,
+      "sourceUrls": [
+        "https://chemlab.truman.edu/formationnote/",
+        "https://openstax.org/books/chemistry-2e/pages/g-standard-thermodynamic-properties-for-selected-substances"
+      ],
+      "note_vi": "Tính theo định luật Hess từ enthalpy tạo thành và pha như phương trình viết; chất điện ly dùng ion ở giới hạn dung dịch loãng. Chưa hiệu chuẩn nhiệt pha loãng, nồng độ hoặc nhiệt độ của mẫu thực.",
+      "hessDerivation": [
+        {
+          "formula": "Al",
+          "phase": "s",
+          "coefficient": -2,
+          "formation_kJ_mol": 0
+        },
+        {
+          "formula": "CuCl2",
+          "phase": "aq",
+          "coefficient": -3,
+          "formation_kJ_mol": -269.63
+        },
+        {
+          "formula": "AlCl3",
+          "phase": "aq",
+          "coefficient": 2,
+          "formation_kJ_mol": -1032.6
+        },
+        {
+          "formula": "Cu",
+          "phase": "s",
+          "coefficient": 3,
+          "formation_kJ_mol": 0
+        }
+      ],
+      "review": "sourced_reference_not_sample_calibration",
+      "experimentallyCalibratedForSample": false
+    },
+    {
+      "id": "al_agno3",
+      "equation": "Al(s) + 3AgNO3(aq) -> Al(NO3)3(aq) + 3Ag(s)",
+      "deltaH_kJ_per_mol_reaction": -847.8,
+      "basis": "coefficients_as_written",
+      "referenceTemperature_K": null,
+      "sourceUrls": [],
+      "note_vi": null,
+      "hessDerivation": null,
+      "review": "legacy_value_not_source_reviewed",
+      "experimentallyCalibratedForSample": false
+    },
+    {
+      "id": "zn_cucl2",
+      "equation": "Zn(s) + CuCl2(aq) -> ZnCl2(aq) + Cu(s)",
+      "deltaH_kJ_per_mol_reaction": -218.67,
+      "basis": "coefficients_as_written",
+      "referenceTemperature_K": 298.15,
+      "sourceUrls": [
+        "https://chemlab.truman.edu/formationnote/",
+        "https://openstax.org/books/chemistry-2e/pages/g-standard-thermodynamic-properties-for-selected-substances"
+      ],
+      "note_vi": "Tính theo định luật Hess từ enthalpy tạo thành và pha như phương trình viết; chất điện ly dùng ion ở giới hạn dung dịch loãng. Chưa hiệu chuẩn nhiệt pha loãng, nồng độ hoặc nhiệt độ của mẫu thực.",
+      "hessDerivation": [
+        {
+          "formula": "Zn",
+          "phase": "s",
+          "coefficient": -1,
+          "formation_kJ_mol": 0
+        },
+        {
+          "formula": "CuCl2",
+          "phase": "aq",
+          "coefficient": -1,
+          "formation_kJ_mol": -269.63
+        },
+        {
+          "formula": "ZnCl2",
+          "phase": "aq",
+          "coefficient": 1,
+          "formation_kJ_mol": -488.29999999999995
+        },
+        {
+          "formula": "Cu",
+          "phase": "s",
+          "coefficient": 1,
+          "formation_kJ_mol": 0
+        }
+      ],
+      "review": "sourced_reference_not_sample_calibration",
+      "experimentallyCalibratedForSample": false
+    },
+    {
+      "id": "zn_feso4",
+      "equation": "Zn(s) + FeSO4(aq) -> ZnSO4(aq) + Fe(s)",
+      "deltaH_kJ_per_mol_reaction": -64.8,
+      "basis": "coefficients_as_written",
+      "referenceTemperature_K": 298.15,
+      "sourceUrls": [
+        "https://chemlab.truman.edu/formationnote/",
+        "https://openstax.org/books/chemistry-2e/pages/g-standard-thermodynamic-properties-for-selected-substances"
+      ],
+      "note_vi": "Tính theo định luật Hess từ enthalpy tạo thành và pha như phương trình viết; chất điện ly dùng ion ở giới hạn dung dịch loãng. Chưa hiệu chuẩn nhiệt pha loãng, nồng độ hoặc nhiệt độ của mẫu thực.",
+      "hessDerivation": [
+        {
+          "formula": "Zn",
+          "phase": "s",
+          "coefficient": -1,
+          "formation_kJ_mol": 0
+        },
+        {
+          "formula": "FeSO4",
+          "phase": "aq",
+          "coefficient": -1,
+          "formation_kJ_mol": -998.4
+        },
+        {
+          "formula": "ZnSO4",
+          "phase": "aq",
+          "coefficient": 1,
+          "formation_kJ_mol": -1063.2
+        },
+        {
+          "formula": "Fe",
+          "phase": "s",
+          "coefficient": 1,
+          "formation_kJ_mol": 0
+        }
+      ],
+      "review": "sourced_reference_not_sample_calibration",
+      "experimentallyCalibratedForSample": false
+    },
+    {
+      "id": "mg_feso4",
+      "equation": "Mg(s) + FeSO4(aq) -> MgSO4(aq) + Fe(s)",
+      "deltaH_kJ_per_mol_reaction": -377.8,
+      "basis": "coefficients_as_written",
+      "referenceTemperature_K": 298.15,
+      "sourceUrls": [
+        "https://chemlab.truman.edu/formationnote/",
+        "https://openstax.org/books/chemistry-2e/pages/g-standard-thermodynamic-properties-for-selected-substances"
+      ],
+      "note_vi": "Tính theo định luật Hess từ enthalpy tạo thành và pha như phương trình viết; chất điện ly dùng ion ở giới hạn dung dịch loãng. Chưa hiệu chuẩn nhiệt pha loãng, nồng độ hoặc nhiệt độ của mẫu thực.",
+      "hessDerivation": [
+        {
+          "formula": "Mg",
+          "phase": "s",
+          "coefficient": -1,
+          "formation_kJ_mol": 0
+        },
+        {
+          "formula": "FeSO4",
+          "phase": "aq",
+          "coefficient": -1,
+          "formation_kJ_mol": -998.4
+        },
+        {
+          "formula": "MgSO4",
+          "phase": "aq",
+          "coefficient": 1,
+          "formation_kJ_mol": -1376.1999999999998
+        },
+        {
+          "formula": "Fe",
+          "phase": "s",
+          "coefficient": 1,
+          "formation_kJ_mol": 0
+        }
+      ],
+      "review": "sourced_reference_not_sample_calibration",
+      "experimentallyCalibratedForSample": false
+    },
+    {
+      "id": "mg_agno3",
+      "equation": "Mg(s) + 2AgNO3(aq) -> Mg(NO3)2(aq) + 2Ag(s)",
+      "deltaH_kJ_per_mol_reaction": -678.1,
+      "basis": "coefficients_as_written",
+      "referenceTemperature_K": null,
+      "sourceUrls": [],
+      "note_vi": null,
+      "hessDerivation": null,
+      "review": "legacy_value_not_source_reviewed",
+      "experimentallyCalibratedForSample": false
+    },
+    {
+      "id": "zn_pbno32",
+      "equation": "Zn(s) + Pb(NO3)2(aq) -> Zn(NO3)2(aq) + Pb(s)",
+      "deltaH_kJ_per_mol_reaction": -152.2,
+      "basis": "coefficients_as_written",
+      "referenceTemperature_K": 298.15,
+      "sourceUrls": [
+        "https://chemlab.truman.edu/formationnote/",
+        "https://openstax.org/books/chemistry-2e/pages/g-standard-thermodynamic-properties-for-selected-substances"
+      ],
+      "note_vi": "Tính theo định luật Hess từ enthalpy tạo thành và pha như phương trình viết; chất điện ly dùng ion ở giới hạn dung dịch loãng. Chưa hiệu chuẩn nhiệt pha loãng, nồng độ hoặc nhiệt độ của mẫu thực.",
+      "hessDerivation": [
+        {
+          "formula": "Zn",
+          "phase": "s",
+          "coefficient": -1,
+          "formation_kJ_mol": 0
+        },
+        {
+          "formula": "Pb(NO3)2",
+          "phase": "aq",
+          "coefficient": -1,
+          "formation_kJ_mol": -411.7
+        },
+        {
+          "formula": "Zn(NO3)2",
+          "phase": "aq",
+          "coefficient": 1,
+          "formation_kJ_mol": -563.9
+        },
+        {
+          "formula": "Pb",
+          "phase": "s",
+          "coefficient": 1,
+          "formation_kJ_mol": 0
+        }
+      ],
+      "review": "sourced_reference_not_sample_calibration",
+      "experimentallyCalibratedForSample": false
+    },
+    {
+      "id": "fe_fecl3",
+      "equation": "Fe(s) + 2FeCl3(aq) -> 3FeCl2(aq)",
+      "deltaH_kJ_per_mol_reaction": -170.3,
+      "basis": "coefficients_as_written",
+      "referenceTemperature_K": 298.15,
+      "sourceUrls": [
+        "https://chemlab.truman.edu/formationnote/",
+        "https://openstax.org/books/chemistry-2e/pages/g-standard-thermodynamic-properties-for-selected-substances"
+      ],
+      "note_vi": "Tính theo định luật Hess từ enthalpy tạo thành và pha như phương trình viết; chất điện ly dùng ion ở giới hạn dung dịch loãng. Chưa hiệu chuẩn nhiệt pha loãng, nồng độ hoặc nhiệt độ của mẫu thực.",
+      "hessDerivation": [
+        {
+          "formula": "Fe",
+          "phase": "s",
+          "coefficient": -1,
+          "formation_kJ_mol": 0
+        },
+        {
+          "formula": "FeCl3",
+          "phase": "aq",
+          "coefficient": -2,
+          "formation_kJ_mol": -550.0999999999999
+        },
+        {
+          "formula": "FeCl2",
+          "phase": "aq",
+          "coefficient": 3,
+          "formation_kJ_mol": -423.5
+        }
+      ],
+      "review": "sourced_reference_not_sample_calibration",
+      "experimentallyCalibratedForSample": false
+    },
+    {
+      "id": "cu_fecl3",
+      "equation": "Cu(s) + 2FeCl3(aq) -> CuCl2(aq) + 2FeCl2(aq)",
+      "deltaH_kJ_per_mol_reaction": -16.43,
+      "basis": "coefficients_as_written",
+      "referenceTemperature_K": 298.15,
+      "sourceUrls": [
+        "https://chemlab.truman.edu/formationnote/",
+        "https://openstax.org/books/chemistry-2e/pages/g-standard-thermodynamic-properties-for-selected-substances"
+      ],
+      "note_vi": "Tính theo định luật Hess từ enthalpy tạo thành và pha như phương trình viết; chất điện ly dùng ion ở giới hạn dung dịch loãng. Chưa hiệu chuẩn nhiệt pha loãng, nồng độ hoặc nhiệt độ của mẫu thực.",
+      "hessDerivation": [
+        {
+          "formula": "Cu",
+          "phase": "s",
+          "coefficient": -1,
+          "formation_kJ_mol": 0
+        },
+        {
+          "formula": "FeCl3",
+          "phase": "aq",
+          "coefficient": -2,
+          "formation_kJ_mol": -550.0999999999999
+        },
+        {
+          "formula": "CuCl2",
+          "phase": "aq",
+          "coefficient": 1,
+          "formation_kJ_mol": -269.63
+        },
+        {
+          "formula": "FeCl2",
+          "phase": "aq",
+          "coefficient": 2,
+          "formation_kJ_mol": -423.5
+        }
+      ],
+      "review": "sourced_reference_not_sample_calibration",
+      "experimentallyCalibratedForSample": false
+    },
+    {
+      "id": "li_h2o",
+      "equation": "2Li(s) + 2H2O(l) -> 2LiOH(aq) + H2(g)",
+      "deltaH_kJ_per_mol_reaction": -445.34,
+      "basis": "coefficients_as_written",
+      "referenceTemperature_K": 298.15,
+      "sourceUrls": [
+        "https://chemlab.truman.edu/formationnote/",
+        "https://openstax.org/books/chemistry-2e/pages/g-standard-thermodynamic-properties-for-selected-substances"
+      ],
+      "note_vi": "Tính theo định luật Hess từ enthalpy tạo thành và pha như phương trình viết; chất điện ly dùng ion ở giới hạn dung dịch loãng. Chưa hiệu chuẩn nhiệt pha loãng, nồng độ hoặc nhiệt độ của mẫu thực.",
+      "hessDerivation": [
+        {
+          "formula": "Li",
+          "phase": "s",
+          "coefficient": -2,
+          "formation_kJ_mol": 0
+        },
+        {
+          "formula": "H2O",
+          "phase": "l",
+          "coefficient": -2,
+          "formation_kJ_mol": -285.83
+        },
+        {
+          "formula": "LiOH",
+          "phase": "aq",
+          "coefficient": 2,
+          "formation_kJ_mol": -508.5
+        },
+        {
+          "formula": "H2",
+          "phase": "g",
+          "coefficient": 1,
+          "formation_kJ_mol": 0
+        }
+      ],
+      "review": "sourced_reference_not_sample_calibration",
+      "experimentallyCalibratedForSample": false
+    },
+    {
+      "id": "ca_h2o",
+      "equation": "Ca(s) + 2H2O(l) -> Ca(OH)2(s) + H2(g)",
+      "deltaH_kJ_per_mol_reaction": -413.54,
+      "basis": "coefficients_as_written",
+      "referenceTemperature_K": 298.15,
+      "sourceUrls": [
+        "https://chemlab.truman.edu/formationnote/",
+        "https://openstax.org/books/chemistry-2e/pages/g-standard-thermodynamic-properties-for-selected-substances"
+      ],
+      "note_vi": "Tính theo định luật Hess từ enthalpy tạo thành và pha như phương trình viết; chất điện ly dùng ion ở giới hạn dung dịch loãng. Chưa hiệu chuẩn nhiệt pha loãng, nồng độ hoặc nhiệt độ của mẫu thực.",
+      "hessDerivation": [
+        {
+          "formula": "Ca",
+          "phase": "s",
+          "coefficient": -1,
+          "formation_kJ_mol": 0
+        },
+        {
+          "formula": "H2O",
+          "phase": "l",
+          "coefficient": -2,
+          "formation_kJ_mol": -285.83
+        },
+        {
+          "formula": "Ca(OH)2",
+          "phase": "s",
+          "coefficient": 1,
+          "formation_kJ_mol": -985.2
+        },
+        {
+          "formula": "H2",
+          "phase": "g",
+          "coefficient": 1,
+          "formation_kJ_mol": 0
+        }
+      ],
+      "review": "sourced_reference_not_sample_calibration",
+      "experimentallyCalibratedForSample": false
+    },
+    {
+      "id": "cao_h2o_slaking",
+      "equation": "CaO(s) + H2O(l) -> Ca(OH)2(s)",
+      "deltaH_kJ_per_mol_reaction": -64.47,
+      "basis": "coefficients_as_written",
+      "referenceTemperature_K": 298.15,
+      "sourceUrls": [
+        "https://chemlab.truman.edu/formationnote/",
+        "https://openstax.org/books/chemistry-2e/pages/g-standard-thermodynamic-properties-for-selected-substances"
+      ],
+      "note_vi": "Tính theo định luật Hess từ enthalpy tạo thành và pha như phương trình viết; chất điện ly dùng ion ở giới hạn dung dịch loãng. Chưa hiệu chuẩn nhiệt pha loãng, nồng độ hoặc nhiệt độ của mẫu thực.",
+      "hessDerivation": [
+        {
+          "formula": "CaO",
+          "phase": "s",
+          "coefficient": -1,
+          "formation_kJ_mol": -634.9
+        },
+        {
+          "formula": "H2O",
+          "phase": "l",
+          "coefficient": -1,
+          "formation_kJ_mol": -285.83
+        },
+        {
+          "formula": "Ca(OH)2",
+          "phase": "s",
+          "coefficient": 1,
+          "formation_kJ_mol": -985.2
+        }
+      ],
+      "review": "sourced_reference_not_sample_calibration",
+      "experimentallyCalibratedForSample": false
+    },
+    {
+      "id": "cuo_hcl_dissolve",
+      "equation": "CuO(s) + 2HCl(aq) -> CuCl2(aq) + H2O(l)",
+      "deltaH_kJ_per_mol_reaction": -63.76,
+      "basis": "coefficients_as_written",
+      "referenceTemperature_K": 298.15,
+      "sourceUrls": [
+        "https://chemlab.truman.edu/formationnote/",
+        "https://openstax.org/books/chemistry-2e/pages/g-standard-thermodynamic-properties-for-selected-substances"
+      ],
+      "note_vi": "Tính theo định luật Hess từ enthalpy tạo thành và pha như phương trình viết; chất điện ly dùng ion ở giới hạn dung dịch loãng. Chưa hiệu chuẩn nhiệt pha loãng, nồng độ hoặc nhiệt độ của mẫu thực.",
+      "hessDerivation": [
+        {
+          "formula": "CuO",
+          "phase": "s",
+          "coefficient": -1,
+          "formation_kJ_mol": -157.3
+        },
+        {
+          "formula": "HCl",
+          "phase": "aq",
+          "coefficient": -2,
+          "formation_kJ_mol": -167.2
+        },
+        {
+          "formula": "CuCl2",
+          "phase": "aq",
+          "coefficient": 1,
+          "formation_kJ_mol": -269.63
+        },
+        {
+          "formula": "H2O",
+          "phase": "l",
+          "coefficient": 1,
+          "formation_kJ_mol": -285.83
+        }
+      ],
+      "review": "sourced_reference_not_sample_calibration",
+      "experimentallyCalibratedForSample": false
+    },
+    {
+      "id": "cuo_h2so4_dissolve",
+      "equation": "CuO(s) + H2SO4(aq) -> CuSO4(aq) + H2O(l)",
+      "deltaH_kJ_per_mol_reaction": -63.76,
+      "basis": "coefficients_as_written",
+      "referenceTemperature_K": 298.15,
+      "sourceUrls": [
+        "https://chemlab.truman.edu/formationnote/",
+        "https://openstax.org/books/chemistry-2e/pages/g-standard-thermodynamic-properties-for-selected-substances"
+      ],
+      "note_vi": "Tính theo định luật Hess từ enthalpy tạo thành và pha như phương trình viết; chất điện ly dùng ion ở giới hạn dung dịch loãng. Chưa hiệu chuẩn nhiệt pha loãng, nồng độ hoặc nhiệt độ của mẫu thực.",
+      "hessDerivation": [
+        {
+          "formula": "CuO",
+          "phase": "s",
+          "coefficient": -1,
+          "formation_kJ_mol": -157.3
+        },
+        {
+          "formula": "H2SO4",
+          "phase": "aq",
+          "coefficient": -1,
+          "formation_kJ_mol": -909.3
+        },
+        {
+          "formula": "CuSO4",
+          "phase": "aq",
+          "coefficient": 1,
+          "formation_kJ_mol": -844.53
+        },
+        {
+          "formula": "H2O",
+          "phase": "l",
+          "coefficient": 1,
+          "formation_kJ_mol": -285.83
+        }
+      ],
+      "review": "sourced_reference_not_sample_calibration",
+      "experimentallyCalibratedForSample": false
+    },
+    {
+      "id": "fe2o3_hcl_dissolve",
+      "equation": "Fe2O3(s) + 6HCl(aq) -> 2FeCl3(aq) + 3H2O(l)",
+      "deltaH_kJ_per_mol_reaction": -130.29,
+      "basis": "coefficients_as_written",
+      "referenceTemperature_K": 298.15,
+      "sourceUrls": [
+        "https://chemlab.truman.edu/formationnote/",
+        "https://openstax.org/books/chemistry-2e/pages/g-standard-thermodynamic-properties-for-selected-substances"
+      ],
+      "note_vi": "Tính theo định luật Hess từ enthalpy tạo thành và pha như phương trình viết; chất điện ly dùng ion ở giới hạn dung dịch loãng. Chưa hiệu chuẩn nhiệt pha loãng, nồng độ hoặc nhiệt độ của mẫu thực.",
+      "hessDerivation": [
+        {
+          "formula": "Fe2O3",
+          "phase": "s",
+          "coefficient": -1,
+          "formation_kJ_mol": -824.2
+        },
+        {
+          "formula": "HCl",
+          "phase": "aq",
+          "coefficient": -6,
+          "formation_kJ_mol": -167.2
+        },
+        {
+          "formula": "FeCl3",
+          "phase": "aq",
+          "coefficient": 2,
+          "formation_kJ_mol": -550.0999999999999
+        },
+        {
+          "formula": "H2O",
+          "phase": "l",
+          "coefficient": 3,
+          "formation_kJ_mol": -285.83
+        }
+      ],
+      "review": "sourced_reference_not_sample_calibration",
+      "experimentallyCalibratedForSample": false
+    },
+    {
+      "id": "fe2o3_h2so4_dissolve",
+      "equation": "Fe2O3(s) + 3H2SO4(aq) -> Fe2(SO4)3(aq) + 3H2O(l)",
+      "deltaH_kJ_per_mol_reaction": -130.29,
+      "basis": "coefficients_as_written",
+      "referenceTemperature_K": 298.15,
+      "sourceUrls": [
+        "https://chemlab.truman.edu/formationnote/",
+        "https://openstax.org/books/chemistry-2e/pages/g-standard-thermodynamic-properties-for-selected-substances"
+      ],
+      "note_vi": "Tính theo định luật Hess từ enthalpy tạo thành và pha như phương trình viết; chất điện ly dùng ion ở giới hạn dung dịch loãng. Chưa hiệu chuẩn nhiệt pha loãng, nồng độ hoặc nhiệt độ của mẫu thực.",
+      "hessDerivation": [
+        {
+          "formula": "Fe2O3",
+          "phase": "s",
+          "coefficient": -1,
+          "formation_kJ_mol": -824.2
+        },
+        {
+          "formula": "H2SO4",
+          "phase": "aq",
+          "coefficient": -3,
+          "formation_kJ_mol": -909.3
+        },
+        {
+          "formula": "Fe2(SO4)3",
+          "phase": "aq",
+          "coefficient": 1,
+          "formation_kJ_mol": -2824.8999999999996
+        },
+        {
+          "formula": "H2O",
+          "phase": "l",
+          "coefficient": 3,
+          "formation_kJ_mol": -285.83
+        }
+      ],
+      "review": "sourced_reference_not_sample_calibration",
+      "experimentallyCalibratedForSample": false
+    },
+    {
+      "id": "mgo_hcl",
+      "equation": "MgO(s) + 2HCl(aq) -> MgCl2(aq) + H2O(l)",
+      "deltaH_kJ_per_mol_reaction": -151.13,
+      "basis": "coefficients_as_written",
+      "referenceTemperature_K": 298.15,
+      "sourceUrls": [
+        "https://chemlab.truman.edu/formationnote/",
+        "https://webbook.nist.gov/cgi/cbook.cgi?ID=C1309484&Mask=2",
+        "https://openstax.org/books/chemistry-2e/pages/g-standard-thermodynamic-properties-for-selected-substances"
+      ],
+      "note_vi": "Tính theo định luật Hess từ enthalpy tạo thành và pha như phương trình viết; chất điện ly dùng ion ở giới hạn dung dịch loãng. Chưa hiệu chuẩn nhiệt pha loãng, nồng độ hoặc nhiệt độ của mẫu thực.",
+      "hessDerivation": [
+        {
+          "formula": "MgO",
+          "phase": "s",
+          "coefficient": -1,
+          "formation_kJ_mol": -601.6
+        },
+        {
+          "formula": "HCl",
+          "phase": "aq",
+          "coefficient": -2,
+          "formation_kJ_mol": -167.2
+        },
+        {
+          "formula": "MgCl2",
+          "phase": "aq",
+          "coefficient": 1,
+          "formation_kJ_mol": -801.3
+        },
+        {
+          "formula": "H2O",
+          "phase": "l",
+          "coefficient": 1,
+          "formation_kJ_mol": -285.83
+        }
+      ],
+      "review": "sourced_reference_not_sample_calibration",
+      "experimentallyCalibratedForSample": false
+    },
+    {
+      "id": "cuoh2_hcl_dissolve",
+      "equation": "Cu(OH)2(s) + 2HCl(aq) -> CuCl2(aq) + 2H2O(l)",
+      "deltaH_kJ_per_mol_reaction": -56.52,
+      "basis": "coefficients_as_written",
+      "referenceTemperature_K": 298.15,
+      "sourceUrls": [
+        "https://chemlab.truman.edu/formationnote/",
+        "https://webbook.nist.gov/cgi/cbook.cgi?ID=C20427592&Mask=2",
+        "https://openstax.org/books/chemistry-2e/pages/g-standard-thermodynamic-properties-for-selected-substances"
+      ],
+      "note_vi": "Tính theo định luật Hess từ enthalpy tạo thành và pha như phương trình viết; chất điện ly dùng ion ở giới hạn dung dịch loãng. Chưa hiệu chuẩn nhiệt pha loãng, nồng độ hoặc nhiệt độ của mẫu thực.",
+      "hessDerivation": [
+        {
+          "formula": "Cu(OH)2",
+          "phase": "s",
+          "coefficient": -1,
+          "formation_kJ_mol": -450.37
+        },
+        {
+          "formula": "HCl",
+          "phase": "aq",
+          "coefficient": -2,
+          "formation_kJ_mol": -167.2
+        },
+        {
+          "formula": "CuCl2",
+          "phase": "aq",
+          "coefficient": 1,
+          "formation_kJ_mol": -269.63
+        },
+        {
+          "formula": "H2O",
+          "phase": "l",
+          "coefficient": 2,
+          "formation_kJ_mol": -285.83
+        }
+      ],
+      "review": "sourced_reference_not_sample_calibration",
+      "experimentallyCalibratedForSample": false
+    },
+    {
+      "id": "cuoh2_h2so4_dissolve",
+      "equation": "Cu(OH)2(s) + H2SO4(aq) -> CuSO4(aq) + 2H2O(l)",
+      "deltaH_kJ_per_mol_reaction": -56.52,
+      "basis": "coefficients_as_written",
+      "referenceTemperature_K": 298.15,
+      "sourceUrls": [
+        "https://chemlab.truman.edu/formationnote/",
+        "https://webbook.nist.gov/cgi/cbook.cgi?ID=C20427592&Mask=2",
+        "https://openstax.org/books/chemistry-2e/pages/g-standard-thermodynamic-properties-for-selected-substances"
+      ],
+      "note_vi": "Tính theo định luật Hess từ enthalpy tạo thành và pha như phương trình viết; chất điện ly dùng ion ở giới hạn dung dịch loãng. Chưa hiệu chuẩn nhiệt pha loãng, nồng độ hoặc nhiệt độ của mẫu thực.",
+      "hessDerivation": [
+        {
+          "formula": "Cu(OH)2",
+          "phase": "s",
+          "coefficient": -1,
+          "formation_kJ_mol": -450.37
+        },
+        {
+          "formula": "H2SO4",
+          "phase": "aq",
+          "coefficient": -1,
+          "formation_kJ_mol": -909.3
+        },
+        {
+          "formula": "CuSO4",
+          "phase": "aq",
+          "coefficient": 1,
+          "formation_kJ_mol": -844.53
+        },
+        {
+          "formula": "H2O",
+          "phase": "l",
+          "coefficient": 2,
+          "formation_kJ_mol": -285.83
+        }
+      ],
+      "review": "sourced_reference_not_sample_calibration",
+      "experimentallyCalibratedForSample": false
+    },
+    {
+      "id": "aloh3_hcl_dissolve",
+      "equation": "Al(OH)3(s) + 3HCl(aq) -> AlCl3(aq) + 3H2O(l)",
+      "deltaH_kJ_per_mol_reaction": -112.49,
+      "basis": "coefficients_as_written",
+      "referenceTemperature_K": 298.15,
+      "sourceUrls": [
+        "https://chemlab.truman.edu/formationnote/",
+        "https://srd.nist.gov/JPCRD/jpcrdS2Vol11.pdf#page=126",
+        "https://openstax.org/books/chemistry-2e/pages/g-standard-thermodynamic-properties-for-selected-substances"
+      ],
+      "note_vi": "Tính theo định luật Hess từ enthalpy tạo thành và pha như phương trình viết; chất điện ly dùng ion ở giới hạn dung dịch loãng. Chưa hiệu chuẩn nhiệt pha loãng, nồng độ hoặc nhiệt độ của mẫu thực.",
+      "hessDerivation": [
+        {
+          "formula": "Al(OH)3",
+          "phase": "s",
+          "coefficient": -1,
+          "formation_kJ_mol": -1276
+        },
+        {
+          "formula": "HCl",
+          "phase": "aq",
+          "coefficient": -3,
+          "formation_kJ_mol": -167.2
+        },
+        {
+          "formula": "AlCl3",
+          "phase": "aq",
+          "coefficient": 1,
+          "formation_kJ_mol": -1032.6
+        },
+        {
+          "formula": "H2O",
+          "phase": "l",
+          "coefficient": 3,
+          "formation_kJ_mol": -285.83
+        }
+      ],
+      "review": "sourced_reference_not_sample_calibration",
+      "experimentallyCalibratedForSample": false
+    },
+    {
+      "id": "fe_h2so4_dil",
+      "equation": "Fe(s) + H2SO4(aq) -> FeSO4(aq) + H2(g)",
+      "deltaH_kJ_per_mol_reaction": -89.1,
+      "basis": "coefficients_as_written",
+      "referenceTemperature_K": 298.15,
+      "sourceUrls": [
+        "https://chemlab.truman.edu/formationnote/",
+        "https://openstax.org/books/chemistry-2e/pages/g-standard-thermodynamic-properties-for-selected-substances"
+      ],
+      "note_vi": "Tính theo định luật Hess từ enthalpy tạo thành và pha như phương trình viết; chất điện ly dùng ion ở giới hạn dung dịch loãng. Chưa hiệu chuẩn nhiệt pha loãng, nồng độ hoặc nhiệt độ của mẫu thực.",
+      "hessDerivation": [
+        {
+          "formula": "Fe",
+          "phase": "s",
+          "coefficient": -1,
+          "formation_kJ_mol": 0
+        },
+        {
+          "formula": "H2SO4 (dil)",
+          "phase": "aq",
+          "coefficient": -1,
+          "formation_kJ_mol": -909.3
+        },
+        {
+          "formula": "FeSO4",
+          "phase": "aq",
+          "coefficient": 1,
+          "formation_kJ_mol": -998.4
+        },
+        {
+          "formula": "H2",
+          "phase": "g",
+          "coefficient": 1,
+          "formation_kJ_mol": 0
+        }
+      ],
+      "review": "sourced_reference_not_sample_calibration",
+      "experimentallyCalibratedForSample": false
+    },
+    {
+      "id": "mg_h2so4_dil",
+      "equation": "Mg(s) + H2SO4(aq) -> MgSO4(aq) + H2(g)",
+      "deltaH_kJ_per_mol_reaction": -466.9,
+      "basis": "coefficients_as_written",
+      "referenceTemperature_K": 298.15,
+      "sourceUrls": [
+        "https://chemlab.truman.edu/formationnote/",
+        "https://openstax.org/books/chemistry-2e/pages/g-standard-thermodynamic-properties-for-selected-substances"
+      ],
+      "note_vi": "Tính theo định luật Hess từ enthalpy tạo thành và pha như phương trình viết; chất điện ly dùng ion ở giới hạn dung dịch loãng. Chưa hiệu chuẩn nhiệt pha loãng, nồng độ hoặc nhiệt độ của mẫu thực.",
+      "hessDerivation": [
+        {
+          "formula": "Mg",
+          "phase": "s",
+          "coefficient": -1,
+          "formation_kJ_mol": 0
+        },
+        {
+          "formula": "H2SO4 (dil)",
+          "phase": "aq",
+          "coefficient": -1,
+          "formation_kJ_mol": -909.3
+        },
+        {
+          "formula": "MgSO4",
+          "phase": "aq",
+          "coefficient": 1,
+          "formation_kJ_mol": -1376.1999999999998
+        },
+        {
+          "formula": "H2",
+          "phase": "g",
+          "coefficient": 1,
+          "formation_kJ_mol": 0
+        }
+      ],
+      "review": "sourced_reference_not_sample_calibration",
+      "experimentallyCalibratedForSample": false
+    },
+    {
+      "id": "al_h2so4_dil",
+      "equation": "2Al(s) + 3H2SO4(aq) -> Al2(SO4)3(aq) + 3H2(g)",
+      "deltaH_kJ_per_mol_reaction": -1062,
+      "basis": "coefficients_as_written",
+      "referenceTemperature_K": null,
+      "sourceUrls": [],
+      "note_vi": null,
+      "hessDerivation": null,
+      "review": "legacy_value_not_source_reviewed",
+      "experimentallyCalibratedForSample": false
+    },
+    {
+      "id": "fe_hno3_dil",
+      "equation": "Fe(s) + 4HNO3(aq) -> Fe(NO3)3(aq) + NO(g) + 2H2O(l)",
+      "deltaH_kJ_per_mol_reaction": -324.9,
+      "basis": "coefficients_as_written",
+      "referenceTemperature_K": null,
+      "sourceUrls": [],
+      "note_vi": null,
+      "hessDerivation": null,
+      "review": "legacy_value_not_source_reviewed",
+      "experimentallyCalibratedForSample": false
+    },
+    {
+      "id": "zn_naoh_h2",
+      "equation": "Zn(s) + 2NaOH(aq) + 2H2O(l) -> Na2[Zn(OH)4](aq) + H2(g)",
+      "deltaH_kJ_per_mol_reaction": null,
+      "basis": "coefficients_as_written",
+      "referenceTemperature_K": null,
+      "sourceUrls": [],
+      "note_vi": null,
+      "hessDerivation": null,
+      "review": "missing",
+      "experimentallyCalibratedForSample": false
+    },
+    {
+      "id": "ch3cooh_mg",
+      "equation": "Mg(s) + 2CH3COOH(aq) -> (CH3COO)2Mg(aq) + H2(g)",
+      "deltaH_kJ_per_mol_reaction": -467.4,
+      "basis": "coefficients_as_written",
+      "referenceTemperature_K": null,
+      "sourceUrls": [],
+      "note_vi": null,
+      "hessDerivation": null,
+      "review": "legacy_value_not_source_reviewed",
+      "experimentallyCalibratedForSample": false
+    },
+    {
+      "id": "ch3cooh_zn",
+      "equation": "Zn(s) + 2CH3COOH(aq) -> (CH3COO)2Zn(aq) + H2(g)",
+      "deltaH_kJ_per_mol_reaction": -154.4,
+      "basis": "coefficients_as_written",
+      "referenceTemperature_K": null,
+      "sourceUrls": [],
+      "note_vi": null,
+      "hessDerivation": null,
+      "review": "legacy_value_not_source_reviewed",
+      "experimentallyCalibratedForSample": false
+    },
+    {
+      "id": "ch3cooh_cuoh2",
+      "equation": "Cu(OH)2(s) + 2CH3COOH(aq) -> (CH3COO)2Cu(aq) + 2H2O(l)",
+      "deltaH_kJ_per_mol_reaction": -57,
+      "basis": "coefficients_as_written",
+      "referenceTemperature_K": null,
+      "sourceUrls": [],
+      "note_vi": null,
+      "hessDerivation": null,
+      "review": "legacy_value_not_source_reviewed",
+      "experimentallyCalibratedForSample": false
+    },
+    {
+      "id": "ch3cooh_koh",
+      "equation": "CH3COOH(aq) + KOH(aq) -> CH3COOK(aq) + H2O(l)",
+      "deltaH_kJ_per_mol_reaction": -56.1,
+      "basis": "coefficients_as_written",
+      "referenceTemperature_K": null,
+      "sourceUrls": [],
+      "note_vi": null,
+      "hessDerivation": null,
+      "review": "legacy_value_not_source_reviewed",
+      "experimentallyCalibratedForSample": false
+    },
+    {
+      "id": "cuso4_bacl2",
+      "equation": "CuSO4(aq) + BaCl2(aq) -> BaSO4(s) + CuCl2(aq)",
+      "deltaH_kJ_per_mol_reaction": -26.3,
+      "basis": "coefficients_as_written",
+      "referenceTemperature_K": 298.15,
+      "sourceUrls": [
+        "https://chemlab.truman.edu/formationnote/",
+        "https://openstax.org/books/chemistry-2e/pages/g-standard-thermodynamic-properties-for-selected-substances"
+      ],
+      "note_vi": "Tính theo định luật Hess từ enthalpy tạo thành và pha như phương trình viết; chất điện ly dùng ion ở giới hạn dung dịch loãng. Chưa hiệu chuẩn nhiệt pha loãng, nồng độ hoặc nhiệt độ của mẫu thực.",
+      "hessDerivation": [
+        {
+          "formula": "CuSO4",
+          "phase": "aq",
+          "coefficient": -1,
+          "formation_kJ_mol": -844.53
+        },
+        {
+          "formula": "BaCl2",
+          "phase": "aq",
+          "coefficient": -1,
+          "formation_kJ_mol": -872
+        },
+        {
+          "formula": "BaSO4",
+          "phase": "s",
+          "coefficient": 1,
+          "formation_kJ_mol": -1473.2
+        },
+        {
+          "formula": "CuCl2",
+          "phase": "aq",
+          "coefficient": 1,
+          "formation_kJ_mol": -269.63
+        }
+      ],
+      "review": "sourced_reference_not_sample_calibration",
+      "experimentallyCalibratedForSample": false
+    },
+    {
+      "id": "agno3_hcl",
+      "equation": "AgNO3(aq) + HCl(aq) -> AgCl(s) + HNO3(aq)",
+      "deltaH_kJ_per_mol_reaction": -65.4,
+      "basis": "coefficients_as_written",
+      "referenceTemperature_K": 298.15,
+      "sourceUrls": [
+        "https://chemlab.truman.edu/formationnote/",
+        "https://openstax.org/books/chemistry-2e/pages/g-standard-thermodynamic-properties-for-selected-substances"
+      ],
+      "note_vi": "Tính theo định luật Hess từ enthalpy tạo thành và pha như phương trình viết; chất điện ly dùng ion ở giới hạn dung dịch loãng. Chưa hiệu chuẩn nhiệt pha loãng, nồng độ hoặc nhiệt độ của mẫu thực.",
+      "hessDerivation": [
+        {
+          "formula": "AgNO3",
+          "phase": "aq",
+          "coefficient": -1,
+          "formation_kJ_mol": -99.4
+        },
+        {
+          "formula": "HCl",
+          "phase": "aq",
+          "coefficient": -1,
+          "formation_kJ_mol": -167.2
+        },
+        {
+          "formula": "AgCl",
+          "phase": "s",
+          "coefficient": 1,
+          "formation_kJ_mol": -127
+        },
+        {
+          "formula": "HNO3",
+          "phase": "aq",
+          "coefficient": 1,
+          "formation_kJ_mol": -205
+        }
+      ],
+      "review": "sourced_reference_not_sample_calibration",
+      "experimentallyCalibratedForSample": false
+    },
+    {
+      "id": "agno3_fecl3",
+      "equation": "3AgNO3(aq) + FeCl3(aq) -> 3AgCl(s) + Fe(NO3)3(aq)",
+      "deltaH_kJ_per_mol_reaction": -196.2,
+      "basis": "coefficients_as_written",
+      "referenceTemperature_K": null,
+      "sourceUrls": [],
+      "note_vi": null,
+      "hessDerivation": null,
+      "review": "legacy_value_not_source_reviewed",
+      "experimentallyCalibratedForSample": false
+    },
+    {
+      "id": "fecl3_nh3",
+      "equation": "FeCl3(aq) + 3NH3(aq) + 3H2O(l) -> Fe(OH)3(s) + 3NH4Cl(aq)",
+      "deltaH_kJ_per_mol_reaction": -73.64,
+      "basis": "coefficients_as_written",
+      "referenceTemperature_K": 298.15,
+      "sourceUrls": [
+        "https://chemlab.truman.edu/formationnote/",
+        "https://openstax.org/books/chemistry-2e/pages/g-standard-thermodynamic-properties-for-selected-substances",
+        "https://srd.nist.gov/JPCRD/jpcrdS2Vol11.pdf#page=72"
+      ],
+      "note_vi": "Tính theo định luật Hess từ enthalpy tạo thành và pha như phương trình viết; chất điện ly dùng ion ở giới hạn dung dịch loãng. Chưa hiệu chuẩn nhiệt pha loãng, nồng độ hoặc nhiệt độ của mẫu thực.",
+      "hessDerivation": [
+        {
+          "formula": "FeCl3",
+          "phase": "aq",
+          "coefficient": -1,
+          "formation_kJ_mol": -550.0999999999999
+        },
+        {
+          "formula": "NH3",
+          "phase": "aq",
+          "coefficient": -3,
+          "formation_kJ_mol": -80.29
+        },
+        {
+          "formula": "H2O",
+          "phase": "l",
+          "coefficient": -3,
+          "formation_kJ_mol": -285.83
+        },
+        {
+          "formula": "Fe(OH)3",
+          "phase": "s",
+          "coefficient": 1,
+          "formation_kJ_mol": -823
+        },
+        {
+          "formula": "NH4Cl",
+          "phase": "aq",
+          "coefficient": 3,
+          "formation_kJ_mol": -299.7
+        }
+      ],
+      "review": "sourced_reference_not_sample_calibration",
+      "experimentallyCalibratedForSample": false
+    },
+    {
+      "id": "alcl3_nh3",
+      "equation": "AlCl3(aq) + 3NH3(aq) + 3H2O(l) -> Al(OH)3(s) + 3NH4Cl(aq)",
+      "deltaH_kJ_per_mol_reaction": -44.14,
+      "basis": "coefficients_as_written",
+      "referenceTemperature_K": 298.15,
+      "sourceUrls": [
+        "https://chemlab.truman.edu/formationnote/",
+        "https://openstax.org/books/chemistry-2e/pages/g-standard-thermodynamic-properties-for-selected-substances",
+        "https://srd.nist.gov/JPCRD/jpcrdS2Vol11.pdf#page=72",
+        "https://srd.nist.gov/JPCRD/jpcrdS2Vol11.pdf#page=126"
+      ],
+      "note_vi": "Tính theo định luật Hess từ enthalpy tạo thành và pha như phương trình viết; chất điện ly dùng ion ở giới hạn dung dịch loãng. Chưa hiệu chuẩn nhiệt pha loãng, nồng độ hoặc nhiệt độ của mẫu thực.",
+      "hessDerivation": [
+        {
+          "formula": "AlCl3",
+          "phase": "aq",
+          "coefficient": -1,
+          "formation_kJ_mol": -1032.6
+        },
+        {
+          "formula": "NH3",
+          "phase": "aq",
+          "coefficient": -3,
+          "formation_kJ_mol": -80.29
+        },
+        {
+          "formula": "H2O",
+          "phase": "l",
+          "coefficient": -3,
+          "formation_kJ_mol": -285.83
+        },
+        {
+          "formula": "Al(OH)3",
+          "phase": "s",
+          "coefficient": 1,
+          "formation_kJ_mol": -1276
+        },
+        {
+          "formula": "NH4Cl",
+          "phase": "aq",
+          "coefficient": 3,
+          "formation_kJ_mol": -299.7
+        }
+      ],
+      "review": "sourced_reference_not_sample_calibration",
+      "experimentallyCalibratedForSample": false
+    },
+    {
+      "id": "i2_starch",
+      "equation": "I2(aq) + Starch(aq) <-> [I2·Starch](aq)",
+      "deltaH_kJ_per_mol_reaction": null,
+      "basis": "coefficients_as_written",
+      "referenceTemperature_K": null,
+      "sourceUrls": [],
+      "note_vi": null,
+      "hessDerivation": null,
+      "review": "missing",
+      "experimentallyCalibratedForSample": false
+    },
+    {
+      "id": "kclo3_decomp",
+      "equation": "2KClO3(s) -> 2KCl(s) + 3O2(g)",
+      "deltaH_kJ_per_mol_reaction": -89.4,
+      "basis": "coefficients_as_written",
+      "referenceTemperature_K": null,
+      "sourceUrls": [],
+      "note_vi": null,
+      "hessDerivation": null,
+      "review": "legacy_value_not_source_reviewed",
+      "experimentallyCalibratedForSample": false
+    },
+    {
+      "id": "nh42cr2o7_volcano",
+      "equation": "(NH4)2Cr2O7(s) -> Cr2O3(s) + N2(g) + 4H2O(g)",
+      "deltaH_kJ_per_mol_reaction": -429.1,
+      "basis": "coefficients_as_written",
+      "referenceTemperature_K": null,
+      "sourceUrls": [],
+      "note_vi": null,
+      "hessDerivation": null,
+      "review": "legacy_value_not_source_reviewed",
+      "experimentallyCalibratedForSample": false
+    },
+    {
+      "id": "kmno4_na2so3_h2so4",
+      "equation": "2KMnO4(aq) + 5Na2SO3(aq) + 3H2SO4(aq) -> K2SO4(aq) + 2MnSO4(aq) + 5Na2SO4(aq) + 3H2O(l)",
+      "deltaH_kJ_per_mol_reaction": -1585.29,
+      "basis": "coefficients_as_written",
+      "referenceTemperature_K": 298.15,
+      "sourceUrls": [
+        "https://chemlab.truman.edu/formationnote/",
+        "https://openstax.org/books/chemistry-2e/pages/g-standard-thermodynamic-properties-for-selected-substances",
+        "https://srd.nist.gov/JPCRD/jpcrdS2Vol11.pdf#page=65"
+      ],
+      "note_vi": "Tính theo định luật Hess từ enthalpy tạo thành và pha như phương trình viết; chất điện ly dùng ion ở giới hạn dung dịch loãng. Chưa hiệu chuẩn nhiệt pha loãng, nồng độ hoặc nhiệt độ của mẫu thực.",
+      "hessDerivation": [
+        {
+          "formula": "KMnO4",
+          "phase": "aq",
+          "coefficient": -2,
+          "formation_kJ_mol": -793.8
+        },
+        {
+          "formula": "Na2SO3",
+          "phase": "aq",
+          "coefficient": -5,
+          "formation_kJ_mol": -1115.7
+        },
+        {
+          "formula": "H2SO4",
+          "phase": "aq",
+          "coefficient": -3,
+          "formation_kJ_mol": -909.3
+        },
+        {
+          "formula": "K2SO4",
+          "phase": "aq",
+          "coefficient": 1,
+          "formation_kJ_mol": -1414.1
+        },
+        {
+          "formula": "MnSO4",
+          "phase": "aq",
+          "coefficient": 2,
+          "formation_kJ_mol": -1130.1
+        },
+        {
+          "formula": "Na2SO4",
+          "phase": "aq",
+          "coefficient": 5,
+          "formation_kJ_mol": -1389.5
+        },
+        {
+          "formula": "H2O",
+          "phase": "l",
+          "coefficient": 3,
+          "formation_kJ_mol": -285.83
+        }
+      ],
+      "review": "sourced_reference_not_sample_calibration",
+      "experimentallyCalibratedForSample": false
+    },
+    {
+      "id": "na2co3_caoh2",
+      "equation": "Na2CO3(aq) + Ca(OH)2(aq) -> CaCO3(s) + 2NaOH(aq)",
+      "deltaH_kJ_per_mol_reaction": 13.16,
+      "basis": "coefficients_as_written",
+      "referenceTemperature_K": 298.15,
+      "sourceUrls": [
+        "https://chemlab.truman.edu/formationnote/",
+        "https://openstax.org/books/chemistry-2e/pages/g-standard-thermodynamic-properties-for-selected-substances",
+        "https://ch301.cm.utexas.edu/worksheets13/thermo/enthalpy-wkst-KEY.pdf"
+      ],
+      "note_vi": "Tính theo định luật Hess từ enthalpy tạo thành và pha như phương trình viết; chất điện ly dùng ion ở giới hạn dung dịch loãng. Chưa hiệu chuẩn nhiệt pha loãng, nồng độ hoặc nhiệt độ của mẫu thực.",
+      "hessDerivation": [
+        {
+          "formula": "Na2CO3",
+          "phase": "aq",
+          "coefficient": -1,
+          "formation_kJ_mol": -1157.3
+        },
+        {
+          "formula": "Ca(OH)2",
+          "phase": "aq",
+          "coefficient": -1,
+          "formation_kJ_mol": -1002.96
+        },
+        {
+          "formula": "CaCO3",
+          "phase": "s",
+          "coefficient": 1,
+          "formation_kJ_mol": -1206.9
+        },
+        {
+          "formula": "NaOH",
+          "phase": "aq",
+          "coefficient": 2,
+          "formation_kJ_mol": -470.1
+        }
+      ],
+      "review": "sourced_reference_not_sample_calibration",
+      "experimentallyCalibratedForSample": false
+    },
+    {
+      "id": "na2co3_h2so4",
+      "equation": "Na2CO3(aq) + H2SO4(aq) -> Na2SO4(aq) + H2O(l) + CO2(g)",
+      "deltaH_kJ_per_mol_reaction": -2.24,
+      "basis": "coefficients_as_written",
+      "referenceTemperature_K": 298.15,
+      "sourceUrls": [
+        "https://chemlab.truman.edu/formationnote/",
+        "https://openstax.org/books/chemistry-2e/pages/g-standard-thermodynamic-properties-for-selected-substances"
+      ],
+      "note_vi": "Tính theo định luật Hess từ enthalpy tạo thành và pha như phương trình viết; chất điện ly dùng ion ở giới hạn dung dịch loãng. Chưa hiệu chuẩn nhiệt pha loãng, nồng độ hoặc nhiệt độ của mẫu thực.",
+      "hessDerivation": [
+        {
+          "formula": "Na2CO3",
+          "phase": "aq",
+          "coefficient": -1,
+          "formation_kJ_mol": -1157.3
+        },
+        {
+          "formula": "H2SO4",
+          "phase": "aq",
+          "coefficient": -1,
+          "formation_kJ_mol": -909.3
+        },
+        {
+          "formula": "Na2SO4",
+          "phase": "aq",
+          "coefficient": 1,
+          "formation_kJ_mol": -1389.5
+        },
+        {
+          "formula": "H2O",
+          "phase": "l",
+          "coefficient": 1,
+          "formation_kJ_mol": -285.83
+        },
+        {
+          "formula": "CO2",
+          "phase": "g",
+          "coefficient": 1,
+          "formation_kJ_mol": -393.51
+        }
+      ],
+      "review": "sourced_reference_not_sample_calibration",
+      "experimentallyCalibratedForSample": false
+    },
+    {
+      "id": "glucose_tollens_mirror",
+      "equation": "C6H12O6(aq) + 2AgNO3(aq) + 3NH3(aq) + H2O(l) -> C6H11O7NH4(aq) + 2Ag(s) + 2NH4NO3(aq)",
+      "deltaH_kJ_per_mol_reaction": null,
+      "basis": "coefficients_as_written",
+      "referenceTemperature_K": null,
+      "sourceUrls": [],
+      "note_vi": null,
+      "hessDerivation": null,
+      "review": "missing",
+      "experimentallyCalibratedForSample": false
+    },
+    {
+      "id": "ch3cho_tollens_mirror",
+      "equation": "CH3CHO(aq) + 2AgNO3(aq) + 3NH3(aq) + H2O(l) -> CH3COONH4(aq) + 2Ag(s) + 2NH4NO3(aq)",
+      "deltaH_kJ_per_mol_reaction": null,
+      "basis": "coefficients_as_written",
+      "referenceTemperature_K": null,
+      "sourceUrls": [],
+      "note_vi": null,
+      "hessDerivation": null,
+      "review": "missing",
+      "experimentallyCalibratedForSample": false
+    },
+    {
+      "id": "hcho_tollens_mirror",
+      "equation": "HCHO(aq) + 4AgNO3(aq) + 6NH3(aq) + 2H2O(l) -> (NH4)2CO3(aq) + 4Ag(s) + 4NH4NO3(aq)",
+      "deltaH_kJ_per_mol_reaction": null,
+      "basis": "coefficients_as_written",
+      "referenceTemperature_K": null,
+      "sourceUrls": [],
+      "note_vi": null,
+      "hessDerivation": null,
+      "review": "missing",
+      "experimentallyCalibratedForSample": false
+    },
+    {
+      "id": "glucose_cuoh2_complex",
+      "equation": "2C6H12O6(aq) + Cu(OH)2(s) -> (C6H11O6)2Cu(aq) + 2H2O(l)",
+      "deltaH_kJ_per_mol_reaction": null,
+      "basis": "coefficients_as_written",
+      "referenceTemperature_K": null,
+      "sourceUrls": [],
+      "note_vi": null,
+      "hessDerivation": null,
+      "review": "missing",
+      "experimentallyCalibratedForSample": false
+    },
+    {
+      "id": "glycerol_cuoh2_complex",
+      "equation": "2C3H5(OH)3(l) + Cu(OH)2(s) -> (C3H7O3)2Cu(aq) + 2H2O(l)",
+      "deltaH_kJ_per_mol_reaction": null,
+      "basis": "coefficients_as_written",
+      "referenceTemperature_K": null,
+      "sourceUrls": [],
+      "note_vi": null,
+      "hessDerivation": null,
+      "review": "missing",
+      "experimentallyCalibratedForSample": false
+    },
+    {
+      "id": "saccharose_cuoh2_complex",
+      "equation": "2C12H22O11(aq) + Cu(OH)2(s) -> (C12H21O11)2Cu(aq) + 2H2O(l)",
+      "deltaH_kJ_per_mol_reaction": null,
+      "basis": "coefficients_as_written",
+      "referenceTemperature_K": null,
+      "sourceUrls": [],
+      "note_vi": null,
+      "hessDerivation": null,
+      "review": "missing",
+      "experimentallyCalibratedForSample": false
+    },
+    {
+      "id": "ethanol_na_sandbox",
+      "equation": "2C2H5OH(l) + 2Na(s) -> 2C2H5ONa(aq) + H2(g)",
+      "deltaH_kJ_per_mol_reaction": null,
+      "basis": "coefficients_as_written",
+      "referenceTemperature_K": null,
+      "sourceUrls": [],
+      "note_vi": null,
+      "hessDerivation": null,
+      "review": "missing",
+      "experimentallyCalibratedForSample": false
+    },
+    {
+      "id": "esterification_ethyl_acetate_sandbox",
+      "equation": "CH3COOH(l) + C2H5OH(l) <-> CH3COOC2H5(l) + H2O(l)",
+      "deltaH_kJ_per_mol_reaction": 13.07,
+      "basis": "coefficients_as_written",
+      "referenceTemperature_K": 298.15,
+      "sourceUrls": [
+        "https://chemlab.truman.edu/formationnote/",
+        "https://srd.nist.gov/JPCRD/jpcrdS2Vol11.pdf#page=104",
+        "https://openstax.org/books/chemistry-2e/pages/g-standard-thermodynamic-properties-for-selected-substances",
+        "https://webbook.nist.gov/cgi/cbook.cgi?ID=C141786&Mask=2"
+      ],
+      "note_vi": "Tính theo định luật Hess từ enthalpy tạo thành và pha như phương trình viết; chất điện ly dùng ion ở giới hạn dung dịch loãng. Chưa hiệu chuẩn nhiệt pha loãng, nồng độ hoặc nhiệt độ của mẫu thực.",
+      "hessDerivation": [
+        {
+          "formula": "CH3COOH",
+          "phase": "l",
+          "coefficient": -1,
+          "formation_kJ_mol": -484.5
+        },
+        {
+          "formula": "C2H5OH",
+          "phase": "l",
+          "coefficient": -1,
+          "formation_kJ_mol": -277.6
+        },
+        {
+          "formula": "CH3COOC2H5",
+          "phase": "l",
+          "coefficient": 1,
+          "formation_kJ_mol": -463.2
+        },
+        {
+          "formula": "H2O",
+          "phase": "l",
+          "coefficient": 1,
+          "formation_kJ_mol": -285.83
+        }
+      ],
+      "review": "sourced_reference_not_sample_calibration",
+      "experimentallyCalibratedForSample": false
+    },
+    {
+      "id": "phenol_br2_sandbox",
+      "equation": "C6H5OH(aq) + 3Br2(aq) -> C6H2Br3OH(s) + 3HBr(aq)",
+      "deltaH_kJ_per_mol_reaction": null,
+      "basis": "coefficients_as_written",
+      "referenceTemperature_K": null,
+      "sourceUrls": [],
+      "note_vi": null,
+      "hessDerivation": null,
+      "review": "missing",
+      "experimentallyCalibratedForSample": false
+    },
+    {
+      "id": "br2_ki",
+      "equation": "Br2(aq) + 2KI(aq) -> 2KBr(aq) + I2(aq)",
+      "deltaH_kJ_per_mol_reaction": -106.23,
+      "basis": "coefficients_as_written",
+      "referenceTemperature_K": 298.15,
+      "sourceUrls": [
+        "https://chemlab.truman.edu/formationnote/",
+        "https://srd.nist.gov/JPCRD/jpcrdS2Vol11.pdf#page=58",
+        "https://openstax.org/books/chemistry-2e/pages/g-standard-thermodynamic-properties-for-selected-substances",
+        "https://srd.nist.gov/JPCRD/jpcrdS2Vol11.pdf#page=60"
+      ],
+      "note_vi": "Tính theo định luật Hess từ enthalpy tạo thành và pha như phương trình viết; chất điện ly dùng ion ở giới hạn dung dịch loãng. Chưa hiệu chuẩn nhiệt pha loãng, nồng độ hoặc nhiệt độ của mẫu thực.",
+      "hessDerivation": [
+        {
+          "formula": "Br2",
+          "phase": "aq",
+          "coefficient": -1,
+          "formation_kJ_mol": -2.59
+        },
+        {
+          "formula": "KI",
+          "phase": "aq",
+          "coefficient": -2,
+          "formation_kJ_mol": -307.59000000000003
+        },
+        {
+          "formula": "KBr",
+          "phase": "aq",
+          "coefficient": 2,
+          "formation_kJ_mol": -373.3
+        },
+        {
+          "formula": "I2",
+          "phase": "aq",
+          "coefficient": 1,
+          "formation_kJ_mol": 22.6
+        }
+      ],
+      "review": "sourced_reference_not_sample_calibration",
+      "experimentallyCalibratedForSample": false
+    },
+    {
+      "id": "br2_na2so3",
+      "equation": "Br2(aq) + Na2SO3(aq) + H2O(l) -> 2HBr(aq) + Na2SO4(aq)",
+      "deltaH_kJ_per_mol_reaction": -227.18,
+      "basis": "coefficients_as_written",
+      "referenceTemperature_K": 298.15,
+      "sourceUrls": [
+        "https://chemlab.truman.edu/formationnote/",
+        "https://srd.nist.gov/JPCRD/jpcrdS2Vol11.pdf#page=58",
+        "https://openstax.org/books/chemistry-2e/pages/g-standard-thermodynamic-properties-for-selected-substances",
+        "https://srd.nist.gov/JPCRD/jpcrdS2Vol11.pdf#page=65"
+      ],
+      "note_vi": "Tính theo định luật Hess từ enthalpy tạo thành và pha như phương trình viết; chất điện ly dùng ion ở giới hạn dung dịch loãng. Chưa hiệu chuẩn nhiệt pha loãng, nồng độ hoặc nhiệt độ của mẫu thực.",
+      "hessDerivation": [
+        {
+          "formula": "Br2",
+          "phase": "aq",
+          "coefficient": -1,
+          "formation_kJ_mol": -2.59
+        },
+        {
+          "formula": "Na2SO3",
+          "phase": "aq",
+          "coefficient": -1,
+          "formation_kJ_mol": -1115.7
+        },
+        {
+          "formula": "H2O",
+          "phase": "l",
+          "coefficient": -1,
+          "formation_kJ_mol": -285.83
+        },
+        {
+          "formula": "HBr",
+          "phase": "aq",
+          "coefficient": 2,
+          "formation_kJ_mol": -120.9
+        },
+        {
+          "formula": "Na2SO4",
+          "phase": "aq",
+          "coefficient": 1,
+          "formation_kJ_mol": -1389.5
+        }
+      ],
+      "review": "sourced_reference_not_sample_calibration",
+      "experimentallyCalibratedForSample": false
+    },
+    {
+      "id": "glucose_br2",
+      "equation": "C6H12O6(aq) + Br2(aq) + H2O(l) -> C6H12O7(aq) + 2HBr(aq)",
+      "deltaH_kJ_per_mol_reaction": null,
+      "basis": "coefficients_as_written",
+      "referenceTemperature_K": null,
+      "sourceUrls": [],
+      "note_vi": null,
+      "hessDerivation": null,
+      "review": "missing",
       "experimentallyCalibratedForSample": false
     }
   ]

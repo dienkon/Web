@@ -5,13 +5,27 @@ import { identifySpecies, sameMolecularFormula } from './speciesIdentity';
 const routes: Record<string, { id: string; substrate: string; product: string; color: string }> = {
   zn_agno3: { id: 'zn_agno3', substrate: 'Zn', product: 'Ag', color: '#cbd5e1' },
   cu_agno3: { id: 'cu_agno3', substrate: 'Cu', product: 'Ag', color: '#cbd5e1' },
+  fe_agno3: { id: 'fe_agno3', substrate: 'Fe', product: 'Ag', color: '#cbd5e1' },
+  al_agno3: { id: 'al_agno3', substrate: 'Al', product: 'Ag', color: '#cbd5e1' },
+  mg_agno3: { id: 'mg_agno3', substrate: 'Mg', product: 'Ag', color: '#cbd5e1' },
   fe_cuso4: { id: 'fe_cuso4', substrate: 'Fe', product: 'Cu', color: '#b87346' },
+  fe_cucl2: { id: 'fe_cucl2', substrate: 'Fe', product: 'Cu', color: '#b87346' },
   zn_cuso4: { id: 'zn_cuso4', substrate: 'Zn', product: 'Cu', color: '#b87346' },
+  zn_cucl2: { id: 'zn_cucl2', substrate: 'Zn', product: 'Cu', color: '#b87346' },
   mg_cuso4: { id: 'mg_cuso4', substrate: 'Mg', product: 'Cu', color: '#b87346' },
+  al_cuso4: { id: 'al_cuso4', substrate: 'Al', product: 'Cu', color: '#b87346' },
+  al_cucl2: { id: 'al_cucl2', substrate: 'Al', product: 'Cu', color: '#b87346' },
+  zn_feso4: { id: 'zn_feso4', substrate: 'Zn', product: 'Fe', color: '#64748b' },
+  mg_feso4: { id: 'mg_feso4', substrate: 'Mg', product: 'Fe', color: '#64748b' },
+  zn_pbno32: { id: 'zn_pbno32', substrate: 'Zn', product: 'Pb', color: '#676b70' },
   'zn+pb(no3)2': { id: 'zn+pb(no3)2', substrate: 'Zn', product: 'Pb', color: '#676b70' },
 };
 const aliases: Record<string, string> = { fe_cuso4_displacement: 'fe_cuso4', zn_cuso4_displacement: 'zn_cuso4',
-  cu_agno3_displacement: 'cu_agno3', zn_agno3_displacement: 'zn_agno3', mg_cuso4_displacement: 'mg_cuso4' };
+  cu_agno3_displacement: 'cu_agno3', zn_agno3_displacement: 'zn_agno3', mg_cuso4_displacement: 'mg_cuso4',
+  fe_agno3_displacement: 'fe_agno3', fe_cucl2_displacement: 'fe_cucl2', al_cuso4_displacement: 'al_cuso4',
+  al_cucl2_displacement: 'al_cucl2', al_agno3_displacement: 'al_agno3', zn_cucl2_displacement: 'zn_cucl2',
+  zn_feso4_displacement: 'zn_feso4', mg_feso4_displacement: 'mg_feso4', mg_agno3_displacement: 'mg_agno3',
+  zn_pbno32_displacement: 'zn_pbno32' };
 export const metalDepositionRoute = (id?: string) => id ? routes[aliases[id] ?? id] ?? null : null;
 export function supportedMetalDepositProducts(substrate: string): string[] {
   return [...new Set(Object.values(routes).filter(route => sameMolecularFormula(route.substrate, substrate)).map(route => route.product))];
@@ -83,7 +97,7 @@ export function unresolvedMetalMassForSubstrate(vessel: VesselState, substrate: 
 
 /** Reference bulk metal densities in g/mL; the deposited porosity and its
  * hydrodynamic envelope are not resolved by this material-volume budget. */
-export const DEPOSIT_DENSITY_G_ML: Readonly<Record<string, number>> = { Cu: 8.96, Ag: 10.5, Pb: 11.34 };
+export const DEPOSIT_DENSITY_G_ML: Readonly<Record<string, number>> = { Cu: 8.96, Ag: 10.5, Pb: 11.34, Fe: 7.87 };
 export function attachedMetalForCarrier(vessel: VesselState, carrierId: string): { mass_g: number; volume_ml: number } {
   let mass_g = 0, volume_ml = 0;
   for (const [product, density] of Object.entries(DEPOSIT_DENSITY_G_ML)) {
@@ -106,7 +120,7 @@ export function metalSurfaceAppearances(vessel: VesselState): MetalSurfaceAppear
     const substrate = metalDepositCarrierFormula(row) ?? legacy!.substrate, product = identifySpecies(row.formula).formula;
     const key = `${substrate}|${product}`, old = groups.get(key);
     if (old) old.attachedMass_g += attached;
-    else groups.set(key, { substrate, product, color: product === 'Ag' ? '#cbd5e1' : product === 'Pb' ? '#676b70' : '#b87346',
+    else groups.set(key, { substrate, product, color: product === 'Ag' ? '#cbd5e1' : product === 'Pb' ? '#676b70' : product === 'Fe' ? '#64748b' : '#b87346',
       substrateMass_g: substrateMass(vessel.contents, substrate, vessel.precipitateSubstance), attachedMass_g: attached, colorFraction: 0 });
   }
   return [...groups.values()].map(group => ({ ...group,

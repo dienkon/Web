@@ -15,16 +15,16 @@ export interface BubbleGasInventory {
 /** Single gas/liquid interface: P_inside=P_external+2sigma/R.
  * This is not the two-interface 4sigma/R soap-bubble equation. */
 export function bubbleMechanicalRadius(gas_Pa_m3: number, externalPressure_Pa: number, surfaceTension_N_m: number): number {
-  if (![gas_Pa_m3, externalPressure_Pa, surfaceTension_N_m].every(Number.isFinite)
+  if (!Number.isFinite(gas_Pa_m3) || !Number.isFinite(externalPressure_Pa) || !Number.isFinite(surfaceTension_N_m)
     || gas_Pa_m3 <= 0 || externalPressure_Pa <= 0 || surfaceTension_N_m < 0) return 0;
   const upper = Math.cbrt(gas_Pa_m3 / externalPressure_Pa);
   if (surfaceTension_N_m === 0) return upper;
   let low = 0, high = upper;
   for (let i = 0; i < 40; i++) {
-    const r = (low + high) / 2;
-    if (externalPressure_Pa * r ** 3 + 2 * surfaceTension_N_m * r ** 2 > gas_Pa_m3) high = r; else low = r;
+    const r = (low + high) * 0.5;
+    if (externalPressure_Pa * r * r * r + 2 * surfaceTension_N_m * r * r > gas_Pa_m3) high = r; else low = r;
   }
-  return (low + high) / 2;
+  return (low + high) * 0.5;
 }
 
 /** Quasi-steady liquid conduction, Nu=2. No random deletion of a whole bubble.
@@ -35,11 +35,14 @@ export function condenseBubbleVapor(gas: BubbleGasInventory, externalPressure_Pa
   surfaceTension_N_m: number, liquidTemperature_c: number, dt: number,
   conductivity_W_m_K?: number, latentHeat_J_kg?: number) {
   const unchanged = { ...gas, condensedMass_kg: 0, latentHeat_J: 0 };
-  if (![gas.vapor_Pa_m3, gas.noncondensable_Pa_m3, gas.temperature_c, externalPressure_Pa,
-    surfaceTension_N_m, liquidTemperature_c, dt, conductivity_W_m_K ?? 0.6].every(Number.isFinite)
+  const condCheck = conductivity_W_m_K ?? 0.6;
+  if (!Number.isFinite(gas.vapor_Pa_m3) || !Number.isFinite(gas.noncondensable_Pa_m3)
+    || !Number.isFinite(gas.temperature_c) || !Number.isFinite(externalPressure_Pa)
+    || !Number.isFinite(surfaceTension_N_m) || !Number.isFinite(liquidTemperature_c)
+    || !Number.isFinite(dt) || !Number.isFinite(condCheck)
     || gas.vapor_Pa_m3 <= 0 || gas.noncondensable_Pa_m3 < 0 || gas.temperature_c <= -273.15
     || externalPressure_Pa <= 0 || surfaceTension_N_m < 0 || liquidTemperature_c < 0 || liquidTemperature_c > 200
-    || dt <= 0 || (conductivity_W_m_K ?? 0.6) <= 0) return unchanged;
+    || dt <= 0 || condCheck <= 0) return unchanged;
   const radius = bubbleMechanicalRadius(gas.vapor_Pa_m3 + gas.noncondensable_Pa_m3, externalPressure_Pa, surfaceTension_N_m);
   const partialPressure = gas.vapor_Pa_m3 / radius ** 3;
   const saturation = waterSaturationPressurePa(liquidTemperature_c);

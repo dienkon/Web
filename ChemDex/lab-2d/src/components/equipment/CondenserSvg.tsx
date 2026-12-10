@@ -72,15 +72,27 @@ export const CondenserSvg: React.FC<CondenserSvgProps> = ({ equipment, isSelecte
       <path d="M 62 52 L 80 52" stroke="#bae6fd" strokeWidth="2.5" strokeLinecap="round" />
       <circle cx="79" cy="52" r="3.5" fill={isCooling && (condenserCoolingPower_W ?? 0) > 2 ? '#f97316' : '#0ea5e9'} />
 
-      {/* Condensation beads & cooling swirl inside jacket when active */}
+      {/* Animated Coolant Flow Arrows & Reflux Condensate Drops when active */}
       {isCooling && (
-        <g opacity="0.8">
-          <circle cx="29" cy="68" r="2.2" fill="#38bdf8" />
-          <circle cx="55" cy="84" r="2.5" fill="#38bdf8" />
-          <circle cx="29" cy="108" r="2.0" fill="#38bdf8" />
-          <circle cx="55" cy="126" r="2.4" fill="#38bdf8" />
-          <ellipse cx="42" cy="118" rx="3" ry="1.8" fill="#bae6fd" />
-          <ellipse cx="42" cy="86" rx="2.8" ry="1.5" fill="#bae6fd" />
+        <g opacity="0.88">
+          {/* Rising coolant streamlines inside jacket */}
+          <line x1="28" y1="138" x2="28" y2="54" stroke="#38bdf8" strokeWidth="1.6" strokeDasharray="5 7" strokeLinecap="round">
+            <animate attributeName="stroke-dashoffset" from="0" to="12" dur="0.7s" repeatCount="indefinite" />
+          </line>
+          <line x1="56" y1="138" x2="56" y2="54" stroke="#38bdf8" strokeWidth="1.6" strokeDasharray="5 7" strokeLinecap="round">
+            <animate attributeName="stroke-dashoffset" from="6" to="18" dur="0.7s" repeatCount="indefinite" />
+          </line>
+          {/* Falling reflux condensate drops inside center vapor tube */}
+          {(condenserCoolingPower_W ?? 0) > 1 && (
+            <>
+              <ellipse cx="42" cy="70" rx="2.1" ry="3.2" fill="#e0f2fe" stroke="#38bdf8" strokeWidth="0.5">
+                <animate attributeName="cy" values="55;168" dur="1.1s" repeatCount="indefinite" />
+              </ellipse>
+              <ellipse cx="42" cy="110" rx="1.8" ry="2.8" fill="#e0f2fe" stroke="#38bdf8" strokeWidth="0.5">
+                <animate attributeName="cy" values="55;168" dur="1.1s" begin="0.55s" repeatCount="indefinite" />
+              </ellipse>
+            </>
+          )}
         </g>
       )}
 

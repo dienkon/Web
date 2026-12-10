@@ -9,6 +9,7 @@ import { pourAudio } from '../audio/PourAudio';
 import { SCENE_GRAVITY, METERS_PER_SCENE_UNIT, streamRadiusForFlow, liquidDropRadius } from '../../science/sceneUnits';
 import { NOMINAL_DROP_ML } from '../../handling/doseTiming';
 import { occupiedLiquidVolume } from '../../handling/solidOccupancy';
+import { liquidOpacity } from '../../science/liquidOptics';
 import { PourTransitRenderer } from './PourTransitRenderer';
 
 interface StreamDroplet {
@@ -235,7 +236,8 @@ export const PhysicalStreamRenderer = React.memo(function PhysicalStreamRenderer
       const mat = streamMeshRef.current.material as THREE.MeshPhysicalMaterial;
       if (mat) {
         mat.color.set(liquidColorHex);
-        mat.opacity = sourceVessel.liquidOpacity || 0.88;
+        const streamAlpha = Math.max(0.32, Math.min(0.9, liquidOpacity(liquidColorHex, sourceVessel.turbidity ?? 0, true) + 0.14));
+        mat.opacity = sourceVessel.liquidOpacity ?? streamAlpha;
       }
     } else if (streamMeshRef.current) {
       streamMeshRef.current.visible = false;
@@ -355,14 +357,14 @@ export const PhysicalStreamRenderer = React.memo(function PhysicalStreamRenderer
       >
         <meshPhysicalMaterial
           color="#ffffff"
-          roughness={0.06}
-          metalness={0.02}
+          roughness={0.04}
+          metalness={0.0}
+          specularIntensity={0.95}
           clearcoat={1.0}
-          clearcoatRoughness={0.04}
-          transmission={0.45}
+          clearcoatRoughness={0.03}
           ior={1.333}
           transparent
-          opacity={0.92}
+          opacity={0.42}
           depthWrite={false}
         />
       </mesh>
@@ -378,11 +380,12 @@ export const PhysicalStreamRenderer = React.memo(function PhysicalStreamRenderer
         <sphereGeometry args={[1, 12, 12]} />
         <meshPhysicalMaterial
           color="#ffffff"
-          roughness={0.08}
-          clearcoat={0.9}
-          transmission={0.4}
+          roughness={0.05}
+          specularIntensity={0.95}
+          clearcoat={0.95}
+          ior={1.333}
           transparent
-          opacity={0.9}
+          opacity={0.58}
           depthWrite={false}
         />
       </instancedMesh>

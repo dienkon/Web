@@ -359,13 +359,18 @@ export const AutoShowcaseWorkspace: React.FC = () => {
   const scenario = SCENARIOS[scenarioIndex] ?? SCENARIOS[0];
   const currentStep = stepIndex >= 0 ? scenario.steps[stepIndex] : null;
 
+  const playingRef = useRef(playing);
+  playingRef.current = playing;
+
   const scheduleNext = useCallback(
     (sIdx: number, nextStepIdx: number) => {
       if (timerRef.current) window.clearTimeout(timerRef.current);
+      if (!playingRef.current) return;
       const sc = SCENARIOS[sIdx];
       if (!sc || nextStepIdx >= sc.steps.length) return;
       const step = sc.steps[nextStepIdx];
       timerRef.current = window.setTimeout(() => {
+        if (!playingRef.current) return;
         step.run(ctxRef.current);
         setStepIndex(nextStepIdx);
         if (nextStepIdx === 0) {
@@ -379,6 +384,7 @@ export const AutoShowcaseWorkspace: React.FC = () => {
     []
   );
 
+  // Start scenario cleanly ONLY when showcase opens or user switches scenario (never reset on pause/play!)
   useEffect(() => {
     if (!isShowcaseActive) {
       if (timerRef.current) window.clearTimeout(timerRef.current);
@@ -386,13 +392,26 @@ export const AutoShowcaseWorkspace: React.FC = () => {
     }
     ctxRef.current = {};
     setStepIndex(-1);
-    if (playing) {
-      scheduleNext(scenarioIndex, 0);
-    }
+    setPlaying(true);
+    playingRef.current = true;
+    useLabStore.getState().setSimulationPaused(false);
+    scheduleNext(scenarioIndex, 0);
     return () => {
       if (timerRef.current) window.clearTimeout(timerRef.current);
     };
-  }, [isShowcaseActive, scenarioIndex, playing, scheduleNext]);
+  }, [isShowcaseActive, scenarioIndex, scheduleNext]);
+
+  const handleTogglePlay = () => {
+    const next = !playingRef.current;
+    playingRef.current = next;
+    setPlaying(next);
+    useLabStore.getState().setSimulationPaused(!next);
+    if (!next) {
+      if (timerRef.current) window.clearTimeout(timerRef.current);
+    } else {
+      scheduleNext(scenarioIndex, stepIndex + 1);
+    }
+  };
 
   if (!isShowcaseActive) return null;
 
@@ -415,7 +434,7 @@ export const AutoShowcaseWorkspace: React.FC = () => {
         <div className="flex items-center gap-1.5 shrink-0">
           <button
             type="button"
-            onClick={() => setPlaying((p) => !p)}
+            onClick={handleTogglePlay}
             className="p-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-emerald-400 cursor-pointer"
             title={playing ? (vi ? 'Tạm dừng' : 'Pause') : (vi ? 'Phát tiếp' : 'Play')}
           >
@@ -427,6 +446,8 @@ export const AutoShowcaseWorkspace: React.FC = () => {
               ctxRef.current = {};
               setStepIndex(-1);
               setPlaying(true);
+              playingRef.current = true;
+              useLabStore.getState().setSimulationPaused(false);
               scheduleNext(scenarioIndex, 0);
             }}
             className="p-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 cursor-pointer"

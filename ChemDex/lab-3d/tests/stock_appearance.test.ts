@@ -37,7 +37,7 @@ describe('Individual stock state and appearance coverage', () => {
     expect(geometryVolume(geometry)).toBeCloseTo(1, 5);
     expect(geometry.boundingSphere!.radius).toBeGreaterThan(0);
     const material = stockSolidMaterial(c, morphology);
-    if (!['Fe', 'Cu', 'Zn', 'Mg', 'Al', 'Na', 'K'].some(m => c.formula === m || c.formula.startsWith(m + ' ('))
+    if (!['Fe', 'Cu', 'Zn', 'Mg', 'Al', 'Na', 'K', 'Li', 'Ca'].some(m => c.formula === m || c.formula.startsWith(m + ' ('))
       && morphology !== 'LUSTROUS_PLATES') expect(material.metalness).toBe(0);
     geometry.dispose();
   });

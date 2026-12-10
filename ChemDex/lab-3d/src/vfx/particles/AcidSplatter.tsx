@@ -121,6 +121,7 @@ export const AcidSplatter = React.memo(function AcidSplatter() {
   const _up = useMemo(() => new THREE.Vector3(0, 1, 0), []);
   const _vDir = useMemo(() => new THREE.Vector3(), []);
   const _color = useMemo(() => new THREE.Color(), []);
+  const _whiteColor = useMemo(() => new THREE.Color('#ffffff'), []);
   const lastSoundTime = useRef(-Infinity);
 
   // Initialize instanced meshes
@@ -338,7 +339,7 @@ export const AcidSplatter = React.memo(function AcidSplatter() {
 
         if (trailMeshRef.current) {
           trailMeshRef.current.setMatrixAt(trailIndex, _mat4);
-          _color.setRGB(p.r, p.g, p.b).lerp(new THREE.Color('#ffffff'), 0.45);
+          _color.setRGB(p.r, p.g, p.b).lerp(_whiteColor, 0.45);
           trailMeshRef.current.setColorAt(trailIndex, _color);
         }
         trailIndex++;
@@ -427,13 +428,11 @@ export const AcidSplatter = React.memo(function AcidSplatter() {
       >
         <cylinderGeometry args={[0.012, 0.024, 0.12, 8]} />
         <meshPhysicalMaterial
-          roughness={0.08}
-          transmission={0.45}
-          ior={1.38}
-          clearcoat={0.9}
-          clearcoatRoughness={0.05}
+          roughness={0.06}
+          clearcoat={1.0}
+          clearcoatRoughness={0.04}
           transparent
-          opacity={0.88}
+          opacity={0.76}
           depthWrite={false}
         />
       </instancedMesh>

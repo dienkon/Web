@@ -8,7 +8,8 @@ const harness = vi.hoisted(() => ({ frame: null as null | ((state: unknown, delt
 vi.mock('react', async () => {
   const actual = await vi.importActual<typeof import('react')>('react');
   const hooks = { memo: (fn: unknown) => fn, useRef: (current: unknown) => ({ current }),
-    useMemo: (factory: () => unknown) => factory(), useState: (value: unknown) => [value, vi.fn()] };
+    useMemo: (factory: () => unknown) => factory(), useState: (value: unknown) => [value, vi.fn()],
+    useEffect: () => {} };
   return { ...actual, ...hooks, default: { ...actual, ...hooks } };
 });
 vi.mock('@react-three/fiber', () => ({ useFrame: (frame: typeof harness.frame) => { harness.frame = frame; } }));

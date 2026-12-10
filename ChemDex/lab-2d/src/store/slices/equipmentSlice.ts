@@ -15,7 +15,14 @@ export type EquipmentSlice = Pick<
   | 'removeEquipment'
   | 'updatePosition'
   | 'toggleHeat'
+  | 'setHotPlateSetpoint'
+  | 'toggleHotPlateStir'
+  | 'toggleBurnerFlameMode'
+  | 'refuelBurner'
   | 'tareEquipment'
+  | 'zeroEquipment'
+  | 'togglePhMeterPower'
+  | 'calibratePhMeter'
   | 'emptyEquipment'
   | 'toggleStir'
   | 'toggleSeal'
@@ -64,7 +71,14 @@ export const createEquipmentSlice: LabSliceCreator<EquipmentSlice> = (set, get) 
       mass_g: type === 'wash_bottle' ? spec.tare_g + 250 : spec.tare_g,
       tare_g: spec.tare_g,
       ph: 7.0,
-      isOn: false,
+      isOn: type === 'ph_meter' ? true : false,
+      isCalibrated: type === 'ph_meter' ? true : undefined,
+      isStirred: type === 'hot_plate' ? true : false,
+      stirringSpeed: type === 'hot_plate' ? 0.85 : 0,
+      setPoint_c: type === 'hot_plate' ? 120.0 : undefined,
+      burnerFlameMode: type === 'bunsen_burner' ? 'roaring' : undefined,
+      heatIntensity: type === 'bunsen_burner' ? 0.9 : undefined,
+      fuelLevel_ml: type === 'bunsen_burner' ? 120 : undefined,
       paperColorHex: type === 'ph_paper' ? '#fbbf24' : undefined,
       condenserCooling:
         type === 'condenser'
@@ -185,10 +199,11 @@ export const createEquipmentSlice: LabSliceCreator<EquipmentSlice> = (set, get) 
     }
 
     if (eq.type === 'hot_plate') {
+      soundEngine.click();
       set(state => ({
         equipment: {
           ...state.equipment,
-          [id]: { ...eq, isOn: nextIsOn, setPoint_c: 120.0 },
+          [id]: { ...eq, isOn: nextIsOn, setPoint_c: eq.setPoint_c ?? 120.0 },
         },
         history: [
           ...state.history,
@@ -196,8 +211,8 @@ export const createEquipmentSlice: LabSliceCreator<EquipmentSlice> = (set, get) 
             id: `log_${Date.now()}`,
             timestamp: Date.now(),
             actionType: 'HEAT',
-            details_en: nextIsOn ? `Switched on Hot Plate heater` : `Switched off Hot Plate`,
-            details_vi: nextIsOn ? `Bật bếp gia nhiệt` : `Tắt bếp gia nhiệt`,
+            details_en: nextIsOn ? `Switched on Hot Plate heater (${Math.round(eq.setPoint_c ?? 120)}°C)` : `Switched off Hot Plate`,
+            details_vi: nextIsOn ? `Bật bếp gia nhiệt (${Math.round(eq.setPoint_c ?? 120)}°C)` : `Tắt bếp gia nhiệt`,
             vesselId: id,
           },
         ],
@@ -266,9 +281,73 @@ export const createEquipmentSlice: LabSliceCreator<EquipmentSlice> = (set, get) 
     get().checkStepProgress();
   },
 
+  setHotPlateSetpoint: (id, setPoint_c) => {
+    const eq = get().equipment[id];
+    if (!eq || eq.type !== 'hot_plate') return;
+    const clamped = Math.max(30, Math.min(350, Math.round(setPoint_c)));
+    set(state => ({
+      equipment: {
+        ...state.equipment,
+        [id]: { ...eq, setPoint_c: clamped },
+      },
+    }));
+  },
+
+  toggleHotPlateStir: (id) => {
+    const eq = get().equipment[id];
+    if (!eq || eq.type !== 'hot_plate') return;
+    const nextStir = !(eq.isStirred ?? false);
+    soundEngine.click();
+    set(state => ({
+      equipment: {
+        ...state.equipment,
+        [id]: {
+          ...eq,
+          isStirred: nextStir,
+          stirringSpeed: nextStir ? 0.85 : 0,
+        },
+      },
+    }));
+  },
+
+  toggleBurnerFlameMode: (id) => {
+    const eq = get().equipment[id];
+    if (!eq || eq.type !== 'bunsen_burner') return;
+    const nextMode = eq.burnerFlameMode === 'luminous' ? 'roaring' : 'luminous';
+    soundEngine.click();
+    set(state => ({
+      equipment: {
+        ...state.equipment,
+        [id]: {
+          ...eq,
+          burnerFlameMode: nextMode,
+          heatIntensity: nextMode === 'roaring' ? 0.95 : 0.55,
+          flameState: eq.isOn ? (nextMode === 'roaring' ? 'HIGH_FLAME' : 'LOW_FLAME') : 'UNLIT',
+        },
+      },
+    }));
+  },
+
+  refuelBurner: (id) => {
+    const eq = get().equipment[id];
+    if (!eq || eq.type !== 'bunsen_burner') return;
+    soundEngine.pour(0.35);
+    set(state => ({
+      equipment: {
+        ...state.equipment,
+        [id]: {
+          ...eq,
+          fuelLevel_ml: 120,
+          flameState: eq.isOn ? 'HIGH_FLAME' : 'UNLIT',
+        },
+      },
+    }));
+  },
+
   tareEquipment: (id) => {
     const eq = get().equipment[id];
     if (!eq) return;
+    soundEngine.click();
 
     if (eq.type === 'analytical_balance') {
       const allEq = Object.values(get().equipment);
@@ -299,6 +378,53 @@ export const createEquipmentSlice: LabSliceCreator<EquipmentSlice> = (set, get) 
         },
       }));
     }
+  },
+
+  zeroEquipment: (id) => {
+    const eq = get().equipment[id];
+    if (!eq) return;
+    soundEngine.click();
+    set(state => ({
+      equipment: {
+        ...state.equipment,
+        [id]: {
+          ...eq,
+          tare_g: 0,
+        },
+      },
+    }));
+  },
+
+  togglePhMeterPower: (id) => {
+    const eq = get().equipment[id];
+    if (!eq || eq.type !== 'ph_meter') return;
+    soundEngine.click();
+    set(state => ({
+      equipment: {
+        ...state.equipment,
+        [id]: {
+          ...eq,
+          isOn: !(eq.isOn ?? true),
+        },
+      },
+    }));
+  },
+
+  calibratePhMeter: (id) => {
+    const eq = get().equipment[id];
+    if (!eq || eq.type !== 'ph_meter') return;
+    soundEngine.success();
+    set(state => ({
+      equipment: {
+        ...state.equipment,
+        [id]: {
+          ...eq,
+          isOn: true,
+          isCalibrated: true,
+          ph: eq.isSubmerged ? eq.ph : 7.0,
+        },
+      },
+    }));
   },
 
   emptyEquipment: (id) => {
@@ -365,7 +491,12 @@ export const createEquipmentSlice: LabSliceCreator<EquipmentSlice> = (set, get) 
 
   toggleStir: (id) => {
     const eq = get().equipment[id];
-    if (!eq || !eq.isContainer) return;
+    if (!eq) return;
+    if (eq.type === 'hot_plate') {
+      get().toggleHotPlateStir(id);
+      return;
+    }
+    if (!eq.isContainer) return;
 
     const nextStirred = !eq.isStirred;
     soundEngine.drip();
@@ -375,6 +506,7 @@ export const createEquipmentSlice: LabSliceCreator<EquipmentSlice> = (set, get) 
         [id]: {
           ...eq,
           isStirred: nextStirred,
+          manualStir: nextStirred,
           stirringSpeed: nextStirred ? 0.85 : 0,
           stirIntensity: nextStirred ? 1.0 : 0,
         },

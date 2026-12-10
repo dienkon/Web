@@ -18,19 +18,27 @@ export interface SurfaceWaterExchange {
   released_g: number;
   receivedEnergy_J: number;
   releasedEnergy_J: number;
+  /** Signed conductive heat received by caps; dry credit reverses their share
+   * of the already integrated dry-vessel cooling, not a second heat source. */
+  heatFromSupport_J?: number;
+  heatFromAir_J?: number;
+  dryHeatReplaced_J?: number;
 }
 export const emptySurfaceWaterExchange = (): SurfaceWaterExchange => ({ collected_g: 0, released_g: 0,
-  receivedEnergy_J: 0, releasedEnergy_J: 0 });
+  receivedEnergy_J: 0, releasedEnergy_J: 0, heatFromSupport_J: 0, heatFromAir_J: 0, dryHeatReplaced_J: 0 });
 export function addSurfaceWaterExchange(a: SurfaceWaterExchange, b: SurfaceWaterExchange): SurfaceWaterExchange {
   return { collected_g: a.collected_g + b.collected_g, released_g: a.released_g + b.released_g,
-    receivedEnergy_J: a.receivedEnergy_J + b.receivedEnergy_J, releasedEnergy_J: a.releasedEnergy_J + b.releasedEnergy_J };
+    receivedEnergy_J: a.receivedEnergy_J + b.receivedEnergy_J, releasedEnergy_J: a.releasedEnergy_J + b.releasedEnergy_J,
+    heatFromSupport_J: (a.heatFromSupport_J ?? 0) + (b.heatFromSupport_J ?? 0),
+    heatFromAir_J: (a.heatFromAir_J ?? 0) + (b.heatFromAir_J ?? 0),
+    dryHeatReplaced_J: (a.dryHeatReplaced_J ?? 0) + (b.dryHeatReplaced_J ?? 0) };
 }
 
 /** Finite water/room exchange, operator-split from motion. Evaporation uses
  * the shrinking cap; condensation uses its start-of-step area. The retained
- * water supplies/receives latent enthalpy. Conductive support/air heating,
- * freezing, vapor shielding by nearby caps and room humidity depletion are
- * not solved here; this is the same adiabatic segment used by wall films. */
+ * water supplies/receives latent enthalpy. Support/air conduction is advanced
+ * separately by stepWetWallThermal on the accepted thermal clock. Freezing,
+ * vapor shielding and room humidity depletion are outside this segment. */
 export function exchangeSurfaceDropWater(parcel: PourParcel, dt: number, target?: VesselState | null) {
   const receipt = emptySurfaceWaterExchange(), s = parcel.surfaceDrop;
   const unchanged = { parcel, receipt };

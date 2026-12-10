@@ -58,14 +58,28 @@ export class SuspensionDensityField {
       };
       const bounds = system.renderBounds;
       let wetCount = 0;
-      for (let y = 0; y < n; y++) for (let z = 0; z < n; z++) for (let x = 0; x < n; x++) {
-        const point = { x: (2 * x / (n - 1) - 1) * radius, y: baseY + y / (n - 1) * depth,
-          z: (2 * z / (n - 1) - 1) * radius };
-        const wall = bounds?.vesselProfile?.r(point.y) ?? radius;
-        const wet = Math.hypot(point.x, point.z) <= wall
-          && (!bounds || pointPlaneDepth(point, bounds.surfaceY, bounds.surfacePlane) >= 0);
-        this.wet[y * n * n + z * n + x] = wet ? 1 : 0;
-        if (wet) wetCount++;
+      const point = { x: 0, y: 0, z: 0 };
+      const invNm1 = 1 / (n - 1);
+      for (let y = 0; y < n; y++) {
+        const py = baseY + y * invNm1 * depth;
+        const wall = bounds?.vesselProfile?.r(py) ?? radius;
+        const wallSq = wall * wall;
+        point.y = py;
+        const yOff = y * n * n;
+        for (let z = 0; z < n; z++) {
+          const pz = (2 * z * invNm1 - 1) * radius;
+          point.z = pz;
+          const pzSq = pz * pz;
+          const yzOff = yOff + z * n;
+          for (let x = 0; x < n; x++) {
+            const px = (2 * x * invNm1 - 1) * radius;
+            point.x = px;
+            const wet = px * px + pzSq <= wallSq
+              && (!bounds || pointPlaneDepth(point, bounds.surfaceY, bounds.surfacePlane) >= 0);
+            this.wet[yzOff + x] = wet ? 1 : 0;
+            if (wet) wetCount++;
+          }
+        }
       }
       if (wetCount === 0) {
         // A thin tilted liquid wedge may fall between every coarse grid node.
@@ -81,14 +95,37 @@ export class SuspensionDensityField {
       this.density.fill(0);
       let mass = 0;
       for (const p of system.particles) {
-        if (![p.x, p.y, p.z, p.mass_ug].every(Number.isFinite) || !(p.mass_ug > 0)) continue;
+        if (!Number.isFinite(p.x) || !Number.isFinite(p.y) || !Number.isFinite(p.z) || !Number.isFinite(p.mass_ug) || !(p.mass_ug > 0)) continue;
         const gx = Math.max(0, Math.min(n - 1.000001, (p.x / radius + 1) * 0.5 * (n - 1)));
         const gy = Math.max(0, Math.min(n - 1.000001, (p.y - baseY) / depth * (n - 1)));
         const gz = Math.max(0, Math.min(n - 1.000001, (p.z / radius + 1) * 0.5 * (n - 1)));
         const x = Math.floor(gx), y = Math.floor(gy), z = Math.floor(gz);
+        let wetWeight = 0;
         for (let dy = 0; dy < 2; dy++) for (let dz = 0; dz < 2; dz++) for (let dx = 0; dx < 2; dx++) {
-          this.density[(y + dy) * n * n + (z + dz) * n + x + dx] += p.mass_ug
-            * (dx ? gx - x : 1 - gx + x) * (dy ? gy - y : 1 - gy + y) * (dz ? gz - z : 1 - gz + z);
+          const idx = (y + dy) * n * n + (z + dz) * n + x + dx;
+          if (!this.wet[idx]) continue;
+          wetWeight += (dx ? gx - x : 1 - gx + x) * (dy ? gy - y : 1 - gy + y) * (dz ? gz - z : 1 - gz + z);
+        }
+        if (wetWeight > 0) {
+          const inv = p.mass_ug / wetWeight;
+          for (let dy = 0; dy < 2; dy++) for (let dz = 0; dz < 2; dz++) for (let dx = 0; dx < 2; dx++) {
+            const idx = (y + dy) * n * n + (z + dz) * n + x + dx;
+            if (!this.wet[idx]) continue;
+            this.density[idx] += inv
+              * (dx ? gx - x : 1 - gx + x) * (dy ? gy - y : 1 - gy + y) * (dz ? gz - z : 1 - gz + z);
+          }
+        } else {
+          // Fallback to nearest wet cell if a parcel sits right against a curved glass shoulder
+          let bestIdx = -1, bestDist = Infinity;
+          for (let dy = -1; dy <= 2; dy++) for (let dz = -1; dz <= 2; dz++) for (let dx = -1; dx <= 2; dx++) {
+            const xx = x + dx, yy = y + dy, zz = z + dz;
+            if (xx < 0 || yy < 0 || zz < 0 || xx >= n || yy >= n || zz >= n) continue;
+            const idx = yy * n * n + zz * n + xx;
+            if (!this.wet[idx]) continue;
+            const d2 = (xx - gx) ** 2 + (yy - gy) ** 2 + (zz - gz) ** 2;
+            if (d2 < bestDist) { bestDist = d2; bestIdx = idx; }
+          }
+          if (bestIdx >= 0) this.density[bestIdx] += p.mass_ug;
         }
         mass += p.mass_ug;
       }
@@ -99,12 +136,15 @@ export class SuspensionDensityField {
         continue;
       }
       // Two separable passes suppress sampling speckles without filling the
-      // whole vessel. Reflecting edges conserve the represented parcel weight.
+      // whole vessel. Reflecting at the actual curved wet boundary conserves
+      // parcel mass and prevents artificial wall clearing around the outer rim.
       for (let pass = 0; pass < 2; pass++) for (const stride of [1, n, n * n]) {
         for (let i = 0; i < count; i++) {
+          if (!this.wet[i]) { this.scratch[i] = 0; continue; }
           const axis = Math.floor(i / stride) % n;
-          this.scratch[i] = (this.density[axis > 0 ? i - stride : i] + 2 * this.density[i]
-            + this.density[axis < n - 1 ? i + stride : i]) * 0.25;
+          const left = axis > 0 && this.wet[i - stride] ? i - stride : i;
+          const right = axis < n - 1 && this.wet[i + stride] ? i + stride : i;
+          this.scratch[i] = (this.density[left] + 2 * this.density[i] + this.density[right]) * 0.25;
         }
         [this.density, this.scratch] = [this.scratch, this.density];
       }

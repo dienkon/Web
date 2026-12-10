@@ -22,6 +22,8 @@ const FEATURE_MARKS = {
   "chuan-do-axit-bazo": "📈",
   "so-oxi-hoa": "±n",
   "dien-phan": "⊕⊖",
+  "bao-toan-electron": "e⁻",
+  "pho-ir-ms": "IR",
 };
 
 export const tools = [

@@ -228,6 +228,63 @@ for (const id of ['sodium_acetate_hcl', 'potassium_acetate_hcl']) {
 }
 review('nh4cl_naoh_aqueous', ['aqueousEquilibria'], 'NH4+ nhận OH− tạo NH3 hòa tan và nước; không mặc định toàn bộ NH3 đã thoát khí. pH từ cân bằng NH3/NH4+; trao đổi khí và nhiệt chưa tham số hóa đầy đủ.', 'family_context');
 
+// Expanded curriculum-wide sandbox reactions (KHTN 8-9 & Hoa hoc 10-12 GDPT 2018)
+review('fe_agno3', ['displacement', 'silverTree'], 'Sắt khử Ag+ tạo lớp bạc tinh thể bám trên nền Fe; dung dịch chuyển xanh lục rất nhạt của Fe(II).', 'family_context');
+review('fe_cucl2', ['displacement'], 'Sắt đẩy đồng từ CuCl2 tạo lớp đồng đỏ cam trên nền Fe và dung dịch FeCl2 xanh nhạt.', 'family_context');
+review('al_cuso4', ['displacement'], 'Nhôm đẩy đồng khỏi CuSO4 sau khi màng oxit bị phá; không mô phỏng riêng tốc độ phá màng theo nồng độ Cl−.', 'family_context');
+review('al_cucl2', ['displacement'], 'Ion Cl− phá nhanh màng Al2O3 khiến Al khử Cu2+ tỏa nhiệt mạnh tạo đồng xốp đỏ nâu.', 'family_context');
+review('al_agno3', ['displacement', 'silverTree'], 'Nhôm khử Ag+ tạo nhánh bạc ánh kim bám bề mặt; dung dịch Al(NO3)3 không màu.', 'family_context');
+review('zn_cucl2', ['displacement'], 'Kẽm đẩy đồng khỏi CuCl2 tạo đồng xốp nâu đỏ và dung dịch ZnCl2 không màu.', 'family_context');
+review('zn_feso4', ['displacement'], 'Kẽm hoạt động mạnh hơn sắt nên khử chậm Fe2+ thành lớp sắt mịn trên bề mặt Zn.', 'family_context');
+review('mg_feso4', ['displacement'], 'Magie khử Fe2+ tạo sắt bám bề mặt và muối MgSO4 tan; có thể kèm khí H2 phụ do thủy phân yếu.', 'family_context');
+review('mg_agno3', ['displacement', 'silverTree'], 'Magie khử mạnh Ag+ tạo tinh thể bạc nhánh trên nền Mg và tỏa nhiệt rõ.', 'family_context');
+review('zn_pbno32', ['displacement'], 'Cây chì (Lead Tree): Zn khử Pb2+ tạo tinh thể chì nhánh xám ánh kim bám trên kẽm.', 'specific_observation');
+review('fe_fecl3', ['transition', 'reduction'], 'Fe3+ oxi hóa Fe thành Fe2+, làm phai màu vàng hổ phách FeCl3 sang xanh lục nhạt FeCl2.', 'family_context');
+review('cu_fecl3', ['transition', 'reduction'], 'FeCl3 oxi hóa đồng kim loại tạo CuCl2 xanh lục lam và FeCl2 (ứng dụng ăn mòn mạch PCB).', 'specific_observation');
+review('li_h2o', ['sodiumWashington'], 'Liti nổi nhẹ trên nước, sủi khí H2 đều tạo LiOH; êm hơn Na và K, thường không tự bốc cháy.', 'specific_observation');
+review('ca_h2o', ['sodiumWashington'], 'Canxi chìm và phản ứng mạnh với nước lạnh sinh H2 và vẩn trắng Ca(OH)2 ít tan.', 'specific_observation');
+review('cao_h2o_slaking', ['carbonate'], 'Tôi vôi tỏa nhiệt mạnh tạo Ca(OH)2 ít tan màu trắng sữa; nhiệt thực tế phụ thuộc tỷ lệ nước/CaO.', 'family_context');
+review('cuo_hcl_dissolve', ['neutral'], 'CuO đen tan trong HCl tạo dung dịch CuCl2 xanh ngọc lam, không sinh khí.', 'family_context');
+review('cuo_h2so4_dissolve', ['neutral'], 'CuO đen tan trong H2SO4 loãng tạo dung dịch CuSO4 xanh lam đặc trưng.', 'family_context');
+review('fe2o3_hcl_dissolve', ['neutral'], 'Fe2O3 đỏ nâu tan trong HCl tạo dung dịch FeCl3 vàng hổ phách.', 'family_context');
+review('fe2o3_h2so4_dissolve', ['neutral'], 'Fe2O3 tan trong H2SO4 loãng tạo dung dịch Fe2(SO4)3 vàng nhạt.', 'family_context');
+review('mgo_hcl', ['neutral'], 'MgO trắng tan hoàn toàn trong HCl loãng tạo dung dịch MgCl2 không màu.', 'family_context');
+review('cuoh2_hcl_dissolve', ['neutral'], 'Kết tủa Cu(OH)2 tan nhanh trong HCl tạo dung dịch CuCl2 xanh ngọc trong suốt.', 'family_context');
+review('cuoh2_h2so4_dissolve', ['neutral'], 'Kết tủa Cu(OH)2 tan nhanh trong H2SO4 tạo dung dịch CuSO4 xanh lam.', 'family_context');
+review('aloh3_hcl_dissolve', ['salts'], 'Al(OH)3 lưỡng tính tan hoàn toàn trong HCl tạo dung dịch AlCl3 không màu.', 'family_context');
+review('fe_h2so4_dil', ['displacement'], 'Sắt phản ứng với H2SO4 loãng tạo FeSO4 xanh lục nhạt và khí H2 không màu.', 'family_context');
+review('mg_h2so4_dil', ['displacement'], 'Magie phản ứng mạnh và tỏa nhiệt với H2SO4 loãng tạo MgSO4 và nhiều khí H2.', 'family_context');
+review('al_h2so4_dil', ['displacement'], 'Nhôm có thời gian cảm ứng phá màng oxit rồi giải phóng mạnh khí H2 trong H2SO4 loãng.', 'family_context');
+review('fe_hno3_dil', ['nitric'], 'HNO3 loãng oxi hóa Fe lên Fe(III) và sinh khí NO không màu hóa nâu nhẹ khi gặp O2 không khí.', 'family_context');
+review('zn_naoh_h2', ['salts'], 'Kẽm tan trong dung dịch kiềm mạnh NaOH giải phóng H2 và tạo phức tan tetrahydroxozincate(II).', 'family_context');
+review('ch3cooh_mg', ['neutral'], 'Axit axetic yếu phản ứng với Mg chậm hơn HCl cùng nồng độ, giải phóng khí H2 đều đặn.', 'family_context');
+review('ch3cooh_zn', ['neutral'], 'Kẽm tác dụng nhẹ với CH3COOH giải phóng bọt khí H2 mịn và muối kẽm axetat.', 'family_context');
+review('ch3cooh_cuoh2', ['neutral'], 'Axit axetic hòa tan Cu(OH)2 tạo dung dịch đồng(II) axetat màu xanh lam.', 'family_context');
+review('ch3cooh_koh', ['aqueousEquilibria'], 'Trung hòa CH3COOH bằng KOH tạo muối CH3COOK tan và nước.', 'family_context');
+review('cuso4_bacl2', ['salts'], 'Ba2+ kết tủa SO4(2-) thành BaSO4 trắng mịn trong nền dung dịch vẫn giữ sắc xanh lam của Cu2+.', 'specific_observation');
+review('agno3_hcl', ['halides'], 'Ag+ kết hợp Cl− từ HCl tạo kết tủa trắng vón AgCl bền trong axit nitric.', 'specific_observation');
+review('agno3_fecl3', ['halides'], 'FeCl3 cung cấp Cl− tạo kết tủa trắng AgCl trong nền dung dịch Fe(NO3)3 ánh vàng nhạt.', 'family_context');
+review('fecl3_nh3', ['salts'], 'NH3 tạo kết tủa bông nâu đỏ Fe(OH)3 không tan trong NH3 dư.', 'family_context');
+review('alcl3_nh3', ['salts', 'aluminumEquilibrium'], 'NH3 kết tủa keo trắng Al(OH)3 bền vững, không tan lại khi dư NH3.', 'specific_observation');
+review('i2_starch', ['iodineClock'], 'Phức hấp phụ giữa chuỗi polyiodide và amylozơ trong hồ tinh bột tạo màu xanh tím đậm đặc trưng.', 'specific_observation');
+review('kclo3_decomp', ['transition'], 'Nhiệt phân KClO3 có xúc tác MnO2 ở ≥ 180 °C điều chế khí O2 tinh khiết trong phòng thí nghiệm.', 'specific_observation');
+review('nh42cr2o7_volcano', ['transition'], 'Phản ứng núi lửa amoni đicromat tự oxi hóa khử tạo Cr2O3 xanh rêu xốp, N2 và hơi nước khi đun nóng.', 'specific_observation');
+review('kmno4_na2so3_h2so4', ['reduction'], 'SO3(2-) khử nhanh MnO4− tím thành Mn2+ không màu trong môi trường axit.', 'family_context');
+review('na2co3_caoh2', ['salts'], 'Phản ứng trao đổi tạo kết tủa trắng mịn CaCO3 và dung dịch kiềm NaOH.', 'family_context');
+review('na2co3_h2so4', ['neutral'], 'H2SO4 mạnh đẩy khí CO2 không màu sủi bọt dữ dội từ dung dịch Na2CO3.', 'family_context');
+review('glucose_tollens_mirror', ['sugar'], 'Glucozơ khử phức [Ag(NH3)2]+ khi đun ấm nhẹ tạo lớp gương bạc sáng bóng trên thành bình.', 'specific_observation');
+review('ch3cho_tollens_mirror', ['sugar'], 'Anđehit axetic tham gia phản ứng tráng gương bạc (1:2) khi đun nhẹ với AgNO3/NH3.', 'specific_observation');
+review('hcho_tollens_mirror', ['sugar'], 'Anđehit fomic đặc biệt tạo tới 4 mol Ag trên 1 mol HCHO trong phản ứng tráng gương bạc.', 'specific_observation');
+review('glucose_cuoh2_complex', ['sugar'], 'Glucozơ hòa tan Cu(OH)2 ở nhiệt độ thường tạo phức chất đồng–glucozơ màu xanh lam thẫm.', 'specific_observation');
+review('glycerol_cuoh2_complex', ['sugar'], 'Glixerol hòa tan Cu(OH)2 tạo dung dịch phức đồng(II) glixerat xanh lam thẫm (nhận biết ancol đa chức).', 'specific_observation');
+review('saccharose_cuoh2_complex', ['sugar'], 'Saccarozơ hòa tan Cu(OH)2 tạo phức xanh lam thẫm ở nhiệt độ thường nhưng không tráng bạc.', 'specific_observation');
+review('ethanol_na_sandbox', ['sodiumWashington'], 'Na chìm và tác dụng êm với etanol sinh khí H2 đều đặn, không bùng lửa như với nước.', 'specific_observation');
+review('esterification_ethyl_acetate_sandbox', ['ester'], 'Este hóa thuận nghịch CH3COOH + C2H5OH có xúc tác H2SO4 đặc và đun nóng tạo lớp este nổi trên mặt.', 'specific_observation');
+review('phenol_br2_sandbox', ['phenol'], 'Phenol làm mất màu nước brom ngay lập tức và tạo kết tủa trắng 2,4,6-tribromphenol.', 'specific_observation');
+review('br2_ki', ['halides'], 'Nước brom oxi hóa I− thành I2 màu nâu vàng, chứng minh tính oxi hóa Br2 > I2.', 'specific_observation');
+review('br2_na2so3', ['reduction'], 'Nước brom mất màu nhanh khi oxi hóa ion sunfit SO3(2-) thành sunfat SO4(2-).', 'family_context');
+review('glucose_br2', ['sugar'], 'Glucozơ làm mất màu nước brom thành axit gluconic (phân biệt glucozơ và fructozơ).', 'specific_observation');
+
 export const REACTION_REVIEWS: ReadonlyMap<string, ReactionReview> = new Map(rows.map(row => [row.id, row]));
 
 export const DETERMINISTIC_PROGRAM_ALIASES: Record<string, string> = {

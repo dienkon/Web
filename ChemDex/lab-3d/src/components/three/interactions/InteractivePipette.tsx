@@ -15,12 +15,15 @@ import { pipetteHasRinseSample } from '../../../handling/instrumentRinse';
 import { SCENE_GRAVITY, streamRadiusForFlow } from '../../../science/sceneUnits';
 
 const glassMaterial = new THREE.MeshPhysicalMaterial({
-  roughness: 0.05,
-  transmission: 0.94,
-  thickness: 0.15,
-  ior: 1.5,
+  color: '#f8fafc',
+  roughness: 0.04,
+  metalness: 0.02,
+  clearcoat: 1.0,
+  clearcoatRoughness: 0.03,
+  envMapIntensity: 2.0,
   transparent: true,
-  opacity: 0.85,
+  opacity: 0.26,
+  depthWrite: false,
 });
 
 export const InteractivePipette = React.memo(function InteractivePipette({
@@ -50,7 +53,7 @@ export const InteractivePipette = React.memo(function InteractivePipette({
   const dropsRef = useRef<THREE.InstancedMesh>(null);
   const receiptMotion = useRef<{ id: number; from: THREE.Vector3; rotation: THREE.Quaternion } | null>(null);
   const scratch = useMemo(() => ({ start: new THREE.Vector3(), end: new THREE.Vector3(), target: new THREE.Vector3(),
-    rotation: new THREE.Quaternion(), dummy: new THREE.Object3D() }), []);
+    rotation: new THREE.Quaternion(), euler: new THREE.Euler(), dummy: new THREE.Object3D() }), []);
   const targetId = targetVesselId ?? selectedVesselId;
   const targetVessel = useAppStore(state => targetId ? state.vessels[targetId] : undefined);
 
@@ -112,7 +115,8 @@ export const InteractivePipette = React.memo(function InteractivePipette({
     }, dt, app.pourEpoch)) { group.visible = true; return; }
     group.visible = dock.visible;
     group.position.lerp(targetWorldPos, 1 - Math.exp(-dt * 8));
-    scratch.rotation.setFromEuler(new THREE.Euler(isActive && targetVessel ? 0 : -Math.PI / 2, 0, 0));
+    scratch.euler.set(isActive && targetVessel ? 0 : -Math.PI / 2, 0, 0);
+    scratch.rotation.setFromEuler(scratch.euler);
     group.quaternion.slerp(scratch.rotation, 1 - Math.exp(-dt * 12));
   }, -1);
 
@@ -234,11 +238,11 @@ export const InteractivePipette = React.memo(function InteractivePipette({
       {createPortal(<group ref={effectRef} name="pipette-stream" visible={false}>
         <mesh ref={jetRef} name="pipette-stream-jet" visible={false}>
           <cylinderGeometry args={[1, 1, 1, 16, 1, true]} />
-          <meshPhysicalMaterial transparent opacity={0.82} transmission={0.4} roughness={0.06} ior={1.38} depthWrite={false} side={THREE.DoubleSide} />
+          <meshPhysicalMaterial transparent opacity={0.68} roughness={0.05} clearcoat={1.0} clearcoatRoughness={0.03} depthWrite={false} side={THREE.DoubleSide} />
         </mesh>
         <instancedMesh ref={dropsRef} name="pipette-transfer-drops" args={[undefined, undefined, 4]} frustumCulled={false} visible={false}>
           <sphereGeometry args={[1, 12, 10]} />
-          <meshPhysicalMaterial transparent opacity={0.85} transmission={0.4} roughness={0.08} ior={1.38} depthWrite={false} />
+          <meshPhysicalMaterial transparent opacity={0.72} roughness={0.06} clearcoat={1.0} clearcoatRoughness={0.03} depthWrite={false} />
         </instancedMesh>
         <mesh ref={rippleRef} name="pipette-transfer-ripple" visible={false} rotation={[-Math.PI / 2, 0, 0]}>
           <ringGeometry args={[0.75, 1, 20]} />

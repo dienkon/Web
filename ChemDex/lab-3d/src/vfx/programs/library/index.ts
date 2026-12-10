@@ -22,6 +22,7 @@ import { LESSON_PROGRAMS } from '../../../lesson/programCompiler';
 import { THIOSULFATE_ACID_PROGRAM } from './thiosulfateProgram';
 import { FERRIC_HYDROXIDE_ACID_PROGRAM } from './ferricHydroxideAcidProgram';
 import { ALUMINUM_HYDROXIDE_PROGRAMS } from './aluminumHydroxidePrograms';
+import { CURRICULUM_EXPANDED_PROGRAMS } from './curriculumExpandedPrograms';
 import { sourceProgramThermochemistry } from '../../../science/formationEnthalpy';
 
 export const ALL_HANDCRAFTED_PROGRAMS: ReactionProgram[] = [
@@ -40,7 +41,8 @@ export const ALL_HANDCRAFTED_PROGRAMS: ReactionProgram[] = [
   ...LESSON_PROGRAMS,
   THIOSULFATE_ACID_PROGRAM,
   FERRIC_HYDROXIDE_ACID_PROGRAM,
-  ...ALUMINUM_HYDROXIDE_PROGRAMS
+  ...ALUMINUM_HYDROXIDE_PROGRAMS,
+  ...CURRICULUM_EXPANDED_PROGRAMS,
 ];
 
 export const PROGRAMS_BY_ID = new Map<string, ReactionProgram>();

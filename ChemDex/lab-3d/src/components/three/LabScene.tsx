@@ -6,7 +6,7 @@ import { ContactShadows } from '../../render/ContactShadows';
 import * as THREE from 'three';
 import { PostFX } from '../../vfx/post/PostFX';
 import { useQualityStore, getQualitySettings, QualityTier } from '../../vfx/quality';
-import { getLaboratoryTileTexture, getSkyGradientTexture, getSunbeamTexture } from '../../vfx/textures';
+import { getLaboratoryTileTexture, getSkyGradientTexture, getSunbeamTexture, getSafetyPosterTexture } from '../../vfx/textures';
 import { getBenchNormalTexture } from '../../vfx/materials/benchNormal';
 import { SunbeamDust } from '../../vfx/environment/SunbeamDust';
 import { 
@@ -53,7 +53,9 @@ import { instrumentHome } from '../../handling/instrumentCatalog';
 import { useSampleRecorder } from '../../handling/sampleRecorder';
 import { FrameTelemetry } from '../../render/FrameTelemetry';
 import { RenderActivity } from '../../render/RenderActivity';
+import { ShaderPrewarmer } from '../../render/ShaderPrewarmer';
 import { useRenderDpr } from '../../render/renderResolution';
+import { labSound } from '../../utils/audio';
 import { LessonScene } from '../../lesson/LessonScene';
 import { PhysicsScene } from '../../physical/PhysicsScene';
 import { StockMechanicsScene } from '../../physical/StockMechanicsScene';
@@ -63,17 +65,23 @@ import { LAB_GEOMETRY, CABINET_CENTER_Y_SCENE, CABINET_HEIGHT_SCENE } from '../.
 function DragDropRaycaster() {
   const { camera, gl } = useThree();
   const setHoveredVesselId = useAppStore(state => state.setHoveredVesselId);
+  const setHoveredBurnerId = useAppStore(state => state.setHoveredBurnerId);
   const setPendingDispense = useAppStore(state => state.setPendingDispense);
+  const applyChemicalToBurner = useAppStore(state => state.applyChemicalToBurner);
   const setIsDraggingChemical = useAppStore(state => state.setIsDraggingChemical);
 
   useEffect(() => {
     const canvasEl = gl.domElement;
     const raycaster = new THREE.Raycaster();
-    // Table plane is at Y = -0.135 (table top surface is -1.175, vessel base sits at -0.135)
-    const tablePlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0.135);
+    // Table plane at canonical default vessel rest origin
+    const tablePlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), -LAB_GEOMETRY.defaultVesselOrigin_scene);
     const intersectPoint = new THREE.Vector3();
+    const mouse = new THREE.Vector2();
+    const projVec = new THREE.Vector3();
 
-    const getNearestVessel = (clientX: number, clientY: number) => {
+    type DropTarget = { kind: 'vessel' | 'burner'; id: string } | null;
+
+    const getNearestDropTarget = (clientX: number, clientY: number): DropTarget => {
       const rect = canvasEl.getBoundingClientRect();
       if (
         clientX < rect.left ||
@@ -85,65 +93,133 @@ function DragDropRaycaster() {
       }
 
       // Convert client coordinates to normalized device coordinates (-1 to +1)
-      const mouse = new THREE.Vector2(
+      mouse.set(
         ((clientX - rect.left) / rect.width) * 2 - 1,
         -((clientY - rect.top) / rect.height) * 2 + 1
       );
 
       raycaster.setFromCamera(mouse, camera);
 
-      let closestId: string | null = null;
-      let minDistance3D = 2.4; // 3D distance radius around vessel mouth
+      const state = useAppStore.getState();
+      const vessels = state.vessels;
+      const burners = state.burners;
+
+      // 1. Check 2D screen proximity to burner flame zone first so aiming right at the flame always hits the burner
+      let bestScreenBurner: { id: string; px: number } | null = null;
+      for (const [id, burner] of Object.entries(burners)) {
+        // Test both the flame center (y + 1.15) and glass lamp body (y + 0.45)
+        for (const yOff of [1.15, 0.45]) {
+          projVec.set(burner.position[0], burner.position[1] + yOff, burner.position[2]);
+          projVec.project(camera);
+          if (projVec.z > 1) continue;
+          const sx = ((projVec.x + 1) / 2) * rect.width + rect.left;
+          const sy = ((-projVec.y + 1) / 2) * rect.height + rect.top;
+          const px = Math.hypot(clientX - sx, clientY - sy);
+          if (px < 88 && (!bestScreenBurner || px < bestScreenBurner.px)) {
+            bestScreenBurner = { id, px };
+          }
+        }
+      }
+
+      // Check 2D screen proximity to vessels to resolve overlap accurately
+      let bestScreenVessel: { id: string; px: number } | null = null;
+      for (const [id, vessel] of Object.entries(vessels)) {
+        if (id.startsWith('lesson_vessel_')) continue;
+        projVec.set(vessel.position[0], vessel.position[1] + 0.6, vessel.position[2]);
+        projVec.project(camera);
+        if (projVec.z > 1) continue;
+        const sx = ((projVec.x + 1) / 2) * rect.width + rect.left;
+        const sy = ((-projVec.y + 1) / 2) * rect.height + rect.top;
+        const px = Math.hypot(clientX - sx, clientY - sy);
+        if (px < 95 && (!bestScreenVessel || px < bestScreenVessel.px)) {
+          bestScreenVessel = { id, px };
+        }
+      }
+
+      if (bestScreenBurner && (!bestScreenVessel || bestScreenBurner.px <= bestScreenVessel.px + 12)) {
+        return { kind: 'burner', id: bestScreenBurner.id };
+      }
+
+      // 2. 3D bench plane intersection for vessels and burners
+      let closestTarget: DropTarget = null;
+      let minDistance3D = 2.4;
 
       const hasIntersect = raycaster.ray.intersectPlane(tablePlane, intersectPoint);
-      const vessels = useAppStore.getState().vessels;
-
       if (hasIntersect) {
         for (const [id, vessel] of Object.entries(vessels)) {
-          // Compare (X, Z) coordinates of intersection point with vessel position
+          if (id.startsWith('lesson_vessel_')) continue;
           const dx = vessel.position[0] - intersectPoint.x;
           const dz = vessel.position[2] - intersectPoint.z;
           const dist3D = Math.hypot(dx, dz);
           if (dist3D < minDistance3D) {
             minDistance3D = dist3D;
-            closestId = id;
+            closestTarget = { kind: 'vessel', id };
+          }
+        }
+        for (const [id, burner] of Object.entries(burners)) {
+          const dx = burner.position[0] - intersectPoint.x;
+          const dz = burner.position[2] - intersectPoint.z;
+          const dist3D = Math.hypot(dx, dz);
+          if (dist3D < Math.min(minDistance3D, 2.0)) {
+            minDistance3D = dist3D;
+            closestTarget = { kind: 'burner', id };
           }
         }
       }
 
-      // 2D screen projection verification if raycast missed plane boundary
-      if (!closestId) {
+      // 3. Fallback 2D screen projection if raycast missed plane boundary
+      if (!closestTarget) {
         let minPixelDist = 130;
-        const projVec = new THREE.Vector3();
         for (const [id, vessel] of Object.entries(vessels)) {
+          if (id.startsWith('lesson_vessel_')) continue;
           projVec.set(vessel.position[0], vessel.position[1] + 0.6, vessel.position[2]);
           projVec.project(camera);
-          if (projVec.z > 1) continue; // Behind camera
-
+          if (projVec.z > 1) continue;
           const screenX = ((projVec.x + 1) / 2) * rect.width + rect.left;
           const screenY = ((-projVec.y + 1) / 2) * rect.height + rect.top;
-
           const dist = Math.hypot(clientX - screenX, clientY - screenY);
           if (dist < minPixelDist) {
             minPixelDist = dist;
-            closestId = id;
+            closestTarget = { kind: 'vessel', id };
+          }
+        }
+        for (const [id, burner] of Object.entries(burners)) {
+          projVec.set(burner.position[0], burner.position[1] + 1.0, burner.position[2]);
+          projVec.project(camera);
+          if (projVec.z > 1) continue;
+          const screenX = ((projVec.x + 1) / 2) * rect.width + rect.left;
+          const screenY = ((-projVec.y + 1) / 2) * rect.height + rect.top;
+          const dist = Math.hypot(clientX - screenX, clientY - screenY);
+          if (dist < minPixelDist) {
+            minPixelDist = dist;
+            closestTarget = { kind: 'burner', id };
           }
         }
       }
 
-      return closestId;
+      return closestTarget;
     };
 
-    let lastHoveredId: string | null = null;
+    let lastHoveredKey: string | null = null;
     const handleDragOver = (e: DragEvent) => {
       e.preventDefault();
       if (e.dataTransfer) {
         e.dataTransfer.dropEffect = 'copy';
       }
-      const nearestId = getNearestVessel(e.clientX, e.clientY);
-      if (nearestId !== lastHoveredId) {
-        lastHoveredId = nearestId;
-        setHoveredVesselId(nearestId);
+      const target = getNearestDropTarget(e.clientX, e.clientY);
+      const key = target ? `${target.kind}:${target.id}` : null;
+      if (key !== lastHoveredKey) {
+        lastHoveredKey = key;
+        if (target?.kind === 'burner') {
+          setHoveredBurnerId(target.id);
+          setHoveredVesselId(null);
+        } else if (target?.kind === 'vessel') {
+          setHoveredVesselId(target.id);
+          setHoveredBurnerId(null);
+        } else {
+          setHoveredVesselId(null);
+          setHoveredBurnerId(null);
+        }
       }
     };
 
@@ -152,21 +228,24 @@ function DragDropRaycaster() {
       const formula = e.dataTransfer?.getData('chemical') || useAppStore.getState().isDraggingChemical;
       if (!formula) return;
 
-      // STRICT SPATIAL MATCHING: ONLY assign to vessel where mouse was actually dropped!
-      const targetId = getNearestVessel(e.clientX, e.clientY);
+      const target = getNearestDropTarget(e.clientX, e.clientY);
 
-      if (targetId) {
-        setPendingDispense({ chemical: formula, targetVesselId: targetId });
+      if (target?.kind === 'burner') {
+        applyChemicalToBurner(target.id, formula, { source: 'drop' });
+      } else if (target?.kind === 'vessel') {
+        setPendingDispense({ chemical: formula, targetVesselId: target.id });
       }
-      lastHoveredId = null;
+      lastHoveredKey = null;
       setHoveredVesselId(null);
+      setHoveredBurnerId(null);
       setIsDraggingChemical(null);
     };
 
     const handleDragLeave = () => {
-      if (lastHoveredId !== null) {
-        lastHoveredId = null;
+      if (lastHoveredKey !== null) {
+        lastHoveredKey = null;
         setHoveredVesselId(null);
+        setHoveredBurnerId(null);
       }
     };
 
@@ -179,7 +258,7 @@ function DragDropRaycaster() {
       canvasEl.removeEventListener('drop', handleDrop);
       canvasEl.removeEventListener('dragleave', handleDragLeave);
     };
-  }, [camera, gl, setHoveredVesselId, setPendingDispense, setIsDraggingChemical]);
+  }, [camera, gl, setHoveredVesselId, setHoveredBurnerId, setPendingDispense, applyChemicalToBurner, setIsDraggingChemical]);
 
   return null;
 }
@@ -607,6 +686,7 @@ export function LabScene() {
   const skyMap = useMemo(() => getSkyGradientTexture(), []);
   const sunbeamMap = useMemo(() => getSunbeamTexture(), []);
   const noiseNormalMap = useMemo(() => getBenchNormalTexture(), []);
+  const safetyPosterMap = useMemo(() => getSafetyPosterTexture(), []);
 
   const touchRecognizer = useMemo(() => new TouchGestureRecognizer({
     onTiltChange: (deltaRad) => {
@@ -713,6 +793,21 @@ export function LabScene() {
     return () => window.removeEventListener('mousedown', onMouseDown);
   }, []);
 
+  // Passively pre-warm WebAudio on first user gesture to prevent audio init stalls during pouring/dropping
+  useEffect(() => {
+    const warmAudio = () => {
+      labSound.warmup();
+      window.removeEventListener('pointerdown', warmAudio);
+      window.removeEventListener('keydown', warmAudio);
+    };
+    window.addEventListener('pointerdown', warmAudio, { passive: true });
+    window.addEventListener('keydown', warmAudio, { passive: true });
+    return () => {
+      window.removeEventListener('pointerdown', warmAudio);
+      window.removeEventListener('keydown', warmAudio);
+    };
+  }, []);
+
   return (
     <div 
       ref={containerRef}
@@ -726,7 +821,7 @@ export function LabScene() {
       <PerformanceHUD />
 
       <Canvas 
-        shadows={qualitySettings.shadowBudget > 0 ? 'percentage' : false}
+        shadows={qualitySettings.shadowBudget > 0 ? true : false}
         dpr={renderDpr}
         camera={{ position: [0, 5.2, 12], fov: 45, near: 0.1, far: 120 }}
         gl={{
@@ -751,6 +846,7 @@ export function LabScene() {
         onContextMenu={(e) => e.preventDefault()}
       >
         <SceneEnvironmentSetup tier={effectiveTier} />
+        <ShaderPrewarmer />
         <PhysicsScene />
         <StockMechanicsScene />
         <RenderActivity />
@@ -785,7 +881,7 @@ export function LabScene() {
         {(moveMode || !!draggingVesselId) && (
           <mesh 
             rotation={[-Math.PI / 2, 0, 0]} 
-            position={[0, -0.135, 0]} 
+            position={[0, LAB_GEOMETRY.defaultVesselOrigin_scene, 0]} 
             onPointerMove={handlePointerMove}
             onPointerUp={handlePointerUp}
           >
@@ -800,7 +896,6 @@ export function LabScene() {
           <mesh
             name="workbench-top"
             receiveShadow
-            castShadow
             position={[0, 0, 0]}
             onPointerDown={(e) => {
               const state = useAppStore.getState();
@@ -848,7 +943,7 @@ export function LabScene() {
 
         {/* Snap-to-Grid visual guide on table */}
         {snapToGrid && (
-          <group position={[0, -1.16, 0]}>
+          <group position={[0, LAB_GEOMETRY.tableTop_scene + 0.015, 0]}>
             <Grid 
               args={[30, 12]} 
               cellSize={0.5} 
@@ -876,41 +971,49 @@ export function LabScene() {
             />
           </mesh>
           
-          {/* Laboratory Window with bright sunny sky gradient and sunbeam */}
-          <group position={[-9, 5.5, 0.1]}>
-            <mesh>
+          {/* Laboratory Window with bright sunny sky gradient and open perimeter frame */}
+          <group position={[-9, 5.2, 0.08]}>
+            <mesh position={[0, 0, 0.01]}>
               <planeGeometry args={[7.2, 5.2]} />
               <meshBasicMaterial map={skyMap} toneMapped={false} />
             </mesh>
-            {/* Window Outer Metallic Frame */}
-            <mesh position={[0, 0, 0.06]}>
-              <boxGeometry args={[7.4, 5.4, 0.12]} />
-              <meshStandardMaterial color="#94a3b8" roughness={0.3} metalness={0.7} />
+            {/* Window Perimeter Aluminum Frame (4 open border bars so sky pane shines through) */}
+            <mesh position={[0, 2.66, 0.07]}>
+              <boxGeometry args={[7.56, 0.16, 0.14]} />
+              <meshStandardMaterial color="#94a3b8" roughness={0.32} metalness={0.68} />
+            </mesh>
+            <mesh position={[0, -2.66, 0.10]}>
+              <boxGeometry args={[7.64, 0.18, 0.22]} />
+              <meshStandardMaterial color="#cbd5e1" roughness={0.3} metalness={0.55} />
+            </mesh>
+            <mesh position={[-3.68, 0, 0.07]}>
+              <boxGeometry args={[0.16, 5.44, 0.14]} />
+              <meshStandardMaterial color="#94a3b8" roughness={0.32} metalness={0.68} />
+            </mesh>
+            <mesh position={[3.68, 0, 0.07]}>
+              <boxGeometry args={[0.16, 5.44, 0.14]} />
+              <meshStandardMaterial color="#94a3b8" roughness={0.32} metalness={0.68} />
             </mesh>
             {/* Window Cross Muntins */}
-            <mesh position={[0, 0, 0.08]}>
+            <mesh position={[0, 0, 0.06]}>
               <boxGeometry args={[0.08, 5.2, 0.08]} />
               <meshStandardMaterial color="#64748b" roughness={0.3} metalness={0.7} />
             </mesh>
-            <mesh position={[0, 0, 0.08]}>
+            <mesh position={[0, 0, 0.06]}>
               <boxGeometry args={[7.2, 0.08, 0.08]} />
               <meshStandardMaterial color="#64748b" roughness={0.3} metalness={0.7} />
             </mesh>
           </group>
 
-          {/* Safety & Standards Poster */}
-          <group position={[6.5, 5.2, 0.1]}>
-            <mesh>
-              <planeGeometry args={[3.4, 4.4]} />
-              <meshStandardMaterial color="#ffffff" roughness={0.3} />
+          {/* Safety & GHS Standards Poster */}
+          <group position={[6.5, 2.8, 0.08]}>
+            <mesh position={[0, 0, 0.01]}>
+              <boxGeometry args={[2.95, 3.62, 0.04]} />
+              <meshStandardMaterial color="#334155" roughness={0.4} metalness={0.3} />
             </mesh>
-            <mesh position={[0, 1.5, 0.02]}>
-              <planeGeometry args={[3.0, 0.8]} />
-              <meshBasicMaterial color="#3b82f6" />
-            </mesh>
-            <mesh position={[0, -0.6, 0.02]}>
-              <planeGeometry args={[3.0, 2.6]} />
-              <meshBasicMaterial color="#f1f5f9" />
+            <mesh position={[0, 0, 0.036]}>
+              <planeGeometry args={[2.78, 3.45]} />
+              <meshStandardMaterial map={safetyPosterMap} roughness={0.45} metalness={0.02} />
             </mesh>
           </group>
 
@@ -926,7 +1029,7 @@ export function LabScene() {
           <planeGeometry args={[80, 80]} />
           <meshStandardMaterial color="#d5dce4" roughness={0.85} />
         </mesh>
-        <mesh position={[-9, 2.2, -6.0]} receiveShadow castShadow>
+        <mesh position={[-9, 2.2, -6.0]} receiveShadow>
           <boxGeometry args={[7.5, 0.2, 1.2]} />
           <meshStandardMaterial color="#e2e8f0" roughness={0.35} metalness={0.4} />
         </mesh>

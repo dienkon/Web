@@ -11,7 +11,8 @@ export interface BubbleAcousticMedium {
 export function bubbleNaturalFrequencyHz(radius_m: number, medium: BubbleAcousticMedium = {}): number {
   const { pressure_Pa: p = 101325, density_kg_m3: rho = 1000,
     surfaceTension_N_m: sigma = 0, polytropicExponent: kappa = 1.4 } = medium;
-  if (![radius_m, p, rho, sigma, kappa].every(Number.isFinite)
+  if (!Number.isFinite(radius_m) || !Number.isFinite(p) || !Number.isFinite(rho)
+    || !Number.isFinite(sigma) || !Number.isFinite(kappa)
     || radius_m <= 0 || p <= 0 || rho <= 0 || sigma < 0 || kappa < 1 || kappa > 5 / 3) return NaN;
   return Math.sqrt((3 * kappa * p + (3 * kappa - 1) * 2 * sigma / radius_m) / rho) / (2 * Math.PI * radius_m);
 }

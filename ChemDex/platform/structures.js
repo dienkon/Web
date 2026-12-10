@@ -9,6 +9,7 @@ import {
   structureFormula,
 } from "../shared/chemistry/structure-generator.mjs";
 import "./viewer.js";
+import { mountMoleculeBuilder, mountOrbitalViewer } from "./molecule-builder.js";
 import {
   shell,
   normalize,
@@ -81,8 +82,14 @@ document.querySelector("#app").innerHTML = `${
           <span>MÔ HÌNH CẤU TRÚC 3D</span>
           <div class="hero-stat-sub">${records.filter(r=>r.structure?.dimension === '3d').length} bộ tọa độ có nguồn</div>
         </div>
-      </section>`
+      </section>
+      <div class="structure-mode-tabs" role="tablist" aria-label="Chế độ học cấu trúc 3D">
+        <button type="button" class="mode-tab is-active" role="tab" aria-selected="true" data-struct-tab="library">🧬 Thư viện 3D (${records.length})</button>
+        <button type="button" class="mode-tab" role="tab" aria-selected="false" data-struct-tab="builder">🧩 Tự lắp ghép phân tử 3D <span class="mode-tab-pill">Mới</span></button>
+        <button type="button" class="mode-tab" role="tab" aria-selected="false" data-struct-tab="orbitals">⚛️ Orbital &amp; Phân lớp 3D</button>
+      </div>`
 }
+<div id="struct-pane-library">
 <div class="toolbar panel structure-toolbar">
   <label class="search">
     <span class="sr-only">Tìm cấu trúc</span>
@@ -126,9 +133,45 @@ document.querySelector("#app").innerHTML = `${
     <div class="empty">Chọn một chất trong thư viện để khám phá cấu trúc.</div>
   </section>
 </div>
-<div id="comparison"></div>`;
+<div id="comparison"></div>
+</div>
+<div id="struct-pane-builder" hidden></div>
+<div id="struct-pane-orbitals" hidden></div>`;
 
 const $ = (id) => document.getElementById(id);
+
+let builderMounted = false;
+let orbitalsMounted = false;
+function switchStructureTab(tab) {
+  const panes = {
+    library: $("struct-pane-library"),
+    builder: $("struct-pane-builder"),
+    orbitals: $("struct-pane-orbitals"),
+  };
+  document.querySelectorAll("[data-struct-tab]").forEach((btn) => {
+    const active = btn.dataset.structTab === tab;
+    btn.classList.toggle("is-active", active);
+    btn.setAttribute("aria-selected", String(active));
+  });
+  Object.entries(panes).forEach(([key, el]) => {
+    if (el) el.hidden = key !== tab;
+  });
+  if (tab === "builder" && !builderMounted && panes.builder) {
+    builderMounted = true;
+    mountMoleculeBuilder(panes.builder);
+  }
+  if (tab === "orbitals" && !orbitalsMounted && panes.orbitals) {
+    orbitalsMounted = true;
+    mountOrbitalViewer(panes.orbitals);
+  }
+}
+document.querySelectorAll("[data-struct-tab]").forEach((btn) => {
+  btn.onclick = () => switchStructureTab(btn.dataset.structTab);
+});
+if (!embedded) {
+  const initTab = params.get("tab");
+  if (initTab === "builder" || initTab === "orbitals") switchStructureTab(initTab);
+}
 
 document.querySelectorAll(".showcase-chip").forEach((btn) => {
   btn.onclick = () => {

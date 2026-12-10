@@ -6,8 +6,8 @@
  * each 2D vessel, then blits with bilinear hardware smoothing onto Canvas 2D at 60 FPS.
  */
 
-export const FIELD_COLS = 18;
-export const FIELD_ROWS = 14;
+export const FIELD_COLS = 24;
+export const FIELD_ROWS = 18;
 const FIELD_CELLS = FIELD_COLS * FIELD_ROWS;
 
 export function hexToRgbBytes(hex: string): [number, number, number] {
@@ -86,14 +86,20 @@ export class LiquidAppearanceField2D {
 
   public syncTarget(hex: string, alpha = 0.72): void {
     const [cr, cg, cb] = hexToRgbBytes(hex);
+    const clampedAlpha = Math.max(0.16, Math.min(0.96, alpha));
     if (!this.initialized) {
-      this.reset(hex, alpha);
+      this.reset(hex, clampedAlpha);
       return;
     }
+    const targetDelta =
+      Math.abs(cr - this.targetR) + Math.abs(cg - this.targetG) + Math.abs(cb - this.targetB);
     this.targetR = cr;
     this.targetG = cg;
     this.targetB = cb;
-    this.targetA = Math.max(0.16, Math.min(0.96, alpha));
+    this.targetA = clampedAlpha;
+    if (targetDelta > 2.5) {
+      this.activeDiffusing = true;
+    }
   }
 
   /**
@@ -163,7 +169,7 @@ export class LiquidAppearanceField2D {
    * and gentle relaxation toward thermodynamic optical equilibrium.
    */
   public step(dt: number, opts: LiquidFieldStepOptions): void {
-    if (!this.initialized) return;
+    if (!this.initialized || !this.activeDiffusing) return;
     const clampedDt = Math.min(0.05, Math.max(0.001, dt));
 
     const viscFactor = 0.89 / Math.max(0.35, opts.viscosity_mPa_s || 0.89);

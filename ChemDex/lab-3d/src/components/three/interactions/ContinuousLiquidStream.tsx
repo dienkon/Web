@@ -165,11 +165,10 @@ export const ContinuousLiquidStream = React.memo(function ContinuousLiquidStream
         <meshPhysicalMaterial
           color={color}
           transparent
-          opacity={0.82}
-          roughness={0.06}
-          transmission={0.4}
-          ior={1.38}
-          clearcoat={0.9}
+          opacity={0.72}
+          roughness={0.05}
+          clearcoat={1.0}
+          clearcoatRoughness={0.03}
           depthWrite={false}
           side={THREE.DoubleSide}
         />

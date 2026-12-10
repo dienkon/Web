@@ -28,8 +28,9 @@ export function settlingHindrance(radius_m: number, solidDensity_kg_m3: number,
   solidVolume_ml: number, liquidVolume_ml: number, compact = true): SettlingHindrance {
   const result: SettlingHindrance = { model: 'isolated-particle', factor: 1, volumeFraction: 0,
     reynolds: 0, peclet: 0, exponent: null, limit: null };
-  if (![radius_m, solidDensity_kg_m3, fluidDensity_kg_m3, viscosity_Pa_s, temperature_c,
-    solidVolume_ml, liquidVolume_ml].every(Number.isFinite) || !(radius_m > 0)
+  if (!Number.isFinite(radius_m) || !Number.isFinite(solidDensity_kg_m3) || !Number.isFinite(fluidDensity_kg_m3)
+    || !Number.isFinite(viscosity_Pa_s) || !Number.isFinite(temperature_c)
+    || !Number.isFinite(solidVolume_ml) || !Number.isFinite(liquidVolume_ml) || !(radius_m > 0)
     || !(solidDensity_kg_m3 > 0) || !(fluidDensity_kg_m3 > 0) || !(viscosity_Pa_s > 0)
     || temperature_c <= -273.15 || solidVolume_ml < 0 || !(liquidVolume_ml > 0)) {
     return { ...result, limit: 'invalid-input' };

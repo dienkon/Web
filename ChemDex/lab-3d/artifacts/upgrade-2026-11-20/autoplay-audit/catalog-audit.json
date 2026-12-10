@@ -1,0 +1,100 @@
+{
+  "total": 7,
+  "passed": 7,
+  "failed": [],
+  "results": [
+    {
+      "id": "fe_hcl",
+      "ok": true,
+      "phase": "complete",
+      "error": null,
+      "seconds": 43.59999999999881,
+      "initialMass_g": 30.055845,
+      "finalMass_g": 30.055844999999966,
+      "peakParticles": 0,
+      "peakCloudParticles": 0,
+      "particleBudget": 550,
+      "workbenchUnchanged": true
+    },
+    {
+      "id": "cu_hno3_conc",
+      "ok": true,
+      "phase": "complete",
+      "error": null,
+      "seconds": 62.299999999997745,
+      "initialMass_g": 4.342048235294118,
+      "finalMass_g": 4.342048235294118,
+      "peakParticles": 0,
+      "peakCloudParticles": 121,
+      "particleBudget": 550,
+      "workbenchUnchanged": true
+    },
+    {
+      "id": "agcl_nh3",
+      "ok": true,
+      "phase": "complete",
+      "error": null,
+      "seconds": 41.59999999999892,
+      "initialMass_g": 30.143318000000004,
+      "finalMass_g": 30.143318000000054,
+      "peakParticles": 0,
+      "peakCloudParticles": 0,
+      "particleBudget": 550,
+      "workbenchUnchanged": true
+    },
+    {
+      "id": "agi_na2s2o3",
+      "ok": true,
+      "phase": "complete",
+      "error": null,
+      "seconds": 42.09999999999889,
+      "initialMass_g": 30.234772,
+      "finalMass_g": 30.234771999999985,
+      "peakParticles": 0,
+      "peakCloudParticles": 0,
+      "particleBudget": 550,
+      "workbenchUnchanged": true
+    },
+    {
+      "id": "cac2_h2o",
+      "ok": true,
+      "phase": "complete",
+      "error": null,
+      "seconds": 35.399999999999274,
+      "initialMass_g": 30.0641,
+      "finalMass_g": 30.064100000000092,
+      "peakParticles": 128,
+      "peakCloudParticles": 0,
+      "particleBudget": 550,
+      "workbenchUnchanged": true
+    },
+    {
+      "id": "cu_hno3_dilute",
+      "ok": true,
+      "phase": "complete",
+      "error": null,
+      "seconds": 36.099999999999234,
+      "initialMass_g": 30.190638,
+      "finalMass_g": 30.19063799999996,
+      "peakParticles": 0,
+      "peakCloudParticles": 0,
+      "particleBudget": 550,
+      "workbenchUnchanged": true
+    },
+    {
+      "id": "feoh3_hcl",
+      "ok": true,
+      "phase": "complete",
+      "error": null,
+      "seconds": 53.19999999999826,
+      "initialMass_g": 30.106866,
+      "finalMass_g": 30.106865999999993,
+      "peakParticles": 0,
+      "peakCloudParticles": 0,
+      "particleBudget": 550,
+      "workbenchUnchanged": true
+    }
+  ],
+  "workbenchUnchanged": true,
+  "measuredRealWorldKinetics": false
+}

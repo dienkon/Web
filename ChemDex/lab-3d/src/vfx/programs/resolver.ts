@@ -54,12 +54,14 @@ export function canonicalProgramKey(substances: string[]): string {
  */
 const HANDCRAFTED_BY_KEY = new Map<string, ReactionProgram>();
 const HANDCRAFTED_BY_REACTANT_SET = new Map<string, ReactionProgram[]>();
+const HANDCRAFTED_BY_SPECIES = new Map<string, ReactionProgram[]>();
 for (const program of ALL_HANDCRAFTED_PROGRAMS) {
   if (LESSON_PROGRAM_IDS.has(program.id)) continue;
   const reactants = program.chemistry.species.filter(species => species.role === 'reactant').map(species => species.formula);
   const key = canonicalProgramKey(reactants);
   if (key && !HANDCRAFTED_BY_KEY.has(key)) HANDCRAFTED_BY_KEY.set(key, program);
-  const setKey = [...new Set(reactants.map(formula => identifySpecies(formula).formula.toLowerCase()))].sort().join('+');
+  const normReactants = [...new Set(reactants.map(formula => identifySpecies(formula).formula.toLowerCase()))];
+  const setKey = [...normReactants].sort().join('+');
   const catalysts = program.chemistry.species.filter(species => species.role === 'catalyst').map(species => species.formula);
   if (program.chemistry.conditions?.catalyst) catalysts.push(program.chemistry.conditions.catalyst);
   // A real inventory lists its catalyst as well as its reactants. Index both
@@ -67,6 +69,13 @@ for (const program of ALL_HANDCRAFTED_PROGRAMS) {
   const withCatalysts = [...new Set([...reactants, ...catalysts].map(formula => identifySpecies(formula).formula.toLowerCase()))].sort().join('+');
   for (const candidateKey of new Set([setKey, withCatalysts])) {
     if (candidateKey) HANDCRAFTED_BY_REACTANT_SET.set(candidateKey, [...(HANDCRAFTED_BY_REACTANT_SET.get(candidateKey) ?? []), program]);
+  }
+  // Also index by individual non-water reactant species so ongoing multi-slice pours/drops
+  // (where products like Cu(NO3)2 + Ag already coexist with reactants Cu + AgNO3) still resolve cleanly!
+  const nonWaterReactants = normReactants.filter(f => f !== 'h2o');
+  const anchorSpecies = nonWaterReactants.length > 0 ? nonWaterReactants[0] : normReactants[0];
+  if (anchorSpecies) {
+    HANDCRAFTED_BY_SPECIES.set(anchorSpecies, [...(HANDCRAFTED_BY_SPECIES.get(anchorSpecies) ?? []), program]);
   }
 }
 
@@ -164,6 +173,11 @@ export function deriveProgramFromRules(substances: string[], env: ResolveEnv): R
   if (has('na2s') || has('k2s')) {
     if (has('cuso4') || has('cucl2')) return getProgramById('na2s_cuso4') || null;
     if (has('pb(no3)2')) return getProgramById('na2s_pbno32') || null;
+  }
+
+  // 8. Classic Iodine + Starch indicator complex
+  if (has('i2') && has('starch')) {
+    return getProgramById('i2_starch') || null;
   }
 
   return null;
@@ -314,33 +328,76 @@ export function findHandcraftedProgram(substances: string[], contents: Substance
     return exact;
   }
 
-  // Check indexed reactant sets instead of scanning the complete library.
+  // Check indexed reactant sets first, then species-anchored candidates when reaction products
+  // already coexist with remaining reactants (e.g. during multi-chunk solid drops or continuous pours).
   const normInput = substances.map(s => identifySpecies(s).formula.toLowerCase());
-  const inputWithWater = [...new Set(normInput)].sort().join('+');
-  const inputWithoutWater = [...new Set(normInput.filter(input => input !== 'h2o'))].sort().join('+');
-  const candidates = new Set([
+  const uniqueNorm = [...new Set(normInput)];
+  const inputWithWater = [...uniqueNorm].sort().join('+');
+  const inputWithoutWater = uniqueNorm.filter(input => input !== 'h2o').sort().join('+');
+  const candidates = new Set<ReactionProgram>([
     ...(HANDCRAFTED_BY_REACTANT_SET.get(inputWithWater) ?? []),
     ...(HANDCRAFTED_BY_REACTANT_SET.get(inputWithoutWater) ?? []),
   ]);
+  for (const sp of uniqueNorm) {
+    const bySp = HANDCRAFTED_BY_SPECIES.get(sp);
+    if (bySp) for (const prog of bySp) candidates.add(prog);
+  }
   for (const prog of candidates) {
     if (!assessProgramConditions(prog, contents, env).ready) continue;
     const progSubs = prog.chemistry.species
       .filter(s => s.role === 'reactant')
       .map(s => identifySpecies(s.formula).formula.toLowerCase());
+    const progProducts = prog.chemistry.species
+      .filter(s => s.role === 'product')
+      .map(s => identifySpecies(s.formula).formula.toLowerCase());
     // Tracking stock solvent may be omitted unless the program consumes water.
     const relevantInput = [...new Set(normInput.filter(input => input !== 'h2o' || progSubs.includes('h2o')))];
     const auxiliary = prog.chemistry.species.filter(s => s.role === 'catalyst').map(s => identifySpecies(s.formula).formula.toLowerCase());
     if (prog.chemistry.conditions?.catalyst) auxiliary.push(identifySpecies(prog.chemistry.conditions.catalyst).formula.toLowerCase());
-    if (progSubs.every(ps => relevantInput.includes(ps))
-      && relevantInput.every(input => progSubs.includes(input) || auxiliary.includes(input))) return prog;
+    if (
+      progSubs.every(ps => relevantInput.includes(ps)) &&
+      relevantInput.every(input => progSubs.includes(input) || auxiliary.includes(input) || progProducts.includes(input))
+    ) {
+      // If actual mole inventory is supplied, confirm all reactants still have available moles > 0
+      // so already-exhausted reactions don't falsely re-match when products remain.
+      if (contents.length > 0) {
+        const hasAllReactantMoles = progSubs.every(ps =>
+          contents.some(row => identifySpecies(row.formula).formula.toLowerCase() === ps && (row.moles ?? 0) > 1e-12)
+        );
+        if (!hasAllReactantMoles) continue;
+      }
+      return prog;
+    }
   }
 
   return null;
 }
 
+let remoteApiUnavailableUntil = 0;
+
 async function resolveRemoteOrFallback(substances: string[], contents: SubstanceContent[], env: ResolveEnv, key: string): Promise<ResolveResult> {
+  // Never spam remote AI API for single-substance dilution/dissolution (unheated), offline mode,
+  // or immediately after the remote API proved unreachable/unavailable (30s circuit breaker).
+  const nonWaterCount = new Set(
+    substances.map(s => identifySpecies(s).formula.toLowerCase()).filter(f => f && f !== 'h2o')
+  ).size;
+  const isOffline =
+    (typeof navigator !== 'undefined' && navigator.onLine === false) ||
+    (typeof window !== 'undefined' && (
+      Boolean((window as unknown as Record<string, unknown>).__CHEMDEX_OFFLINE__) ||
+      window.location?.hostname === 'appassets.androidplatform.net' ||
+      window.location?.protocol === 'chemdex:' ||
+      window.location?.protocol === 'file:'
+    ));
+  const now = typeof performance !== 'undefined' ? performance.now() : Date.now();
+  const canQueryRemote =
+    typeof fetch === 'function' &&
+    !isOffline &&
+    now >= remoteApiUnavailableUntil &&
+    (nonWaterCount >= 2 || Boolean(env.isHeated));
+
   // 4. AI resolution (Gemini via /api/experiment/mix)
-  if (typeof fetch === 'function') {
+  if (canQueryRemote) {
     try {
       const res = await fetch('/api/experiment/mix', {
         method: 'POST',
@@ -369,9 +426,12 @@ async function resolveRemoteOrFallback(substances: string[], contents: Substance
           }
           return { program: fallback, provenance: 'fallback' };
         }
+      } else if (res.status === 404 || res.status >= 500) {
+        remoteApiUnavailableUntil = now + 30000;
       }
     } catch {
-      // Offline fallback
+      // Offline fallback: engage circuit breaker so rapid pour slices don't stall on network timeouts
+      remoteApiUnavailableUntil = now + 30000;
     }
   }
 

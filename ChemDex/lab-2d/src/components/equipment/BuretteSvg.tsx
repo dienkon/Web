@@ -224,7 +224,7 @@ export const BuretteSvg: React.FC<BuretteSvgProps> = ({
       {/* Rotating Stopcock Valve & Handle */}
       <g
         data-interactive-control="true"
-        className="cursor-pointer transition-transform hover:scale-105 active:scale-95"
+        className="cursor-pointer transition-transform hover:scale-105 active:scale-95 outline-none focus:outline-none"
         onPointerDown={e => e.stopPropagation()}
         onClick={e => {
           e.stopPropagation();
@@ -272,18 +272,10 @@ export const BuretteSvg: React.FC<BuretteSvgProps> = ({
         strokeWidth="1.5"
       />
 
-      {/* Animated Falling Droplets when Stopcock is Open */}
-      {stopcockOpen && (
+      {/* Animated Falling Droplets when Stopcock is Open AND liquid remains */}
+      {stopcockOpen && volume_ml > 0.05 && (
         <g className="animate-pulse">
-          {/* Jet droplet 1 */}
-          <circle cx="55" cy="282" r="2.2" fill={liquidColorHex} stroke="#475569" strokeWidth="0.5" />
-          {/* Falling drop 2 */}
-          <ellipse cx="55" cy="296" rx="2" ry="3.5" fill={liquidColorHex} stroke="#475569" strokeWidth="0.5" />
-          {/* Falling drop 3 */}
-          <ellipse cx="55" cy="312" rx="2.2" ry="4" fill={liquidColorHex} stroke="#475569" strokeWidth="0.5" />
-
-          {/* Tiny ripple wave at landing */}
-          <ellipse cx="55" cy="320" rx="7" ry="2" fill="none" stroke={liquidColorHex} strokeWidth="1.2" className="animate-ping" />
+          <ellipse cx="55" cy="278" rx="1.8" ry="2.6" fill={liquidColorHex} stroke="#475569" strokeWidth="0.4" />
         </g>
       )}
     </svg>

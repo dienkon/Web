@@ -6,7 +6,6 @@ import * as THREE from 'three';
 import { getChemical } from '../../store/useAppStore';
 import { useVesselVisualRuntime, useVesselVisualStore } from '../../simulation/render/VesselVisualContext';
 import { useQualityStore } from '../quality';
-import { NOISE_GLSL } from '../glsl/noise.glsl';
 import { getVesselInnerRadius } from './glass';
 import { getCausticTexture } from '../textures';
 import { SimulationEngine } from '../../simulation/core/SimulationEngine';
@@ -26,7 +25,8 @@ import { isSodiumWaterReaction } from '../../science/sodiumWater';
 import { currentMixedPrecipitateTurbidity } from '../../simulation/render/precipitateTurbidity';
 import { supernatantColor } from '../../science/supernatantAppearance';
 import { pourContactRemaining } from '../../science/pourContactActivity';
-import { liquidOpacity, suspensionColorWeight } from '../../science/liquidOptics';
+import { liquidOpacity, suspensionColorWeight, multiChromophoreBeerLambertColor } from '../../science/liquidOptics';
+import { getVesselVisualChannels } from '../visualChannels';
 import { createLiquidVolumeGeometry, liquidMeshLayout, liquidMeshOrigin } from './liquidGeometry';
 import { LIQUID_SURFACE_GLSL } from './liquidSurfaceShader';
 import { impactRippleStrength, MAX_SURFACE_RIPPLES, SurfaceRipples } from './surfaceRipples';
@@ -56,6 +56,14 @@ const _localPlane = new THREE.Plane();
 const _scratchTargetColor = new THREE.Color();
 const _scratchQuat = new THREE.Quaternion();
 const _ripplePoint = new THREE.Vector3();
+const _invContainerQuat = new THREE.Quaternion();
+const _worldGravityNormal = new THREE.Vector3();
+const _negWorldGravity = new THREE.Vector3();
+const _localUpNormal = new THREE.Vector3();
+const _localSurfPt = new THREE.Vector3();
+const _worldSurfPt = new THREE.Vector3();
+const _bottomPoint = new THREE.Vector3();
+const _zAxis = new THREE.Vector3(0, 0, 1);
 
 export const RealisticLiquid = React.memo(function RealisticLiquid({
   vesselId,
@@ -207,7 +215,7 @@ export const RealisticLiquid = React.memo(function RealisticLiquid({
       depthWrite: false,
     });
 
-    mat.customProgramCacheKey = () => `chemlab_spatial_liquid_v9_${appearance}`;
+    mat.customProgramCacheKey = () => `chemlab_spatial_liquid_v11_${appearance}`;
 
     mat.onBeforeCompile = (shader) => {
       shader.uniforms.uTime = uniforms.uTime;
@@ -266,7 +274,6 @@ export const RealisticLiquid = React.memo(function RealisticLiquid({
         uniform vec4 uBodyPlane;
         uniform vec4 uBodyLowerPlane;
         ${VORTEX_GLSL}
-        ${NOISE_GLSL}
         ${shader.fragmentShader}
       `;
 
@@ -288,6 +295,14 @@ export const RealisticLiquid = React.memo(function RealisticLiquid({
         vec3 vDir = normalize(vViewPosition);
         float rim = 1.0 - abs(dot(vDir, normal));
         rim = pow(rim, 2.0);
+
+        // Crisp liquid-liquid interfacial refraction highlight when an immiscible bottom phase exists
+        if (uBodyLowerPlane.w > -1e10) {
+          float interfaceDist = abs(dot(uBodyLowerPlane.xyz, vLiquidModelPosition) - uBodyLowerPlane.w);
+          float interfaceBand = 1.0 - smoothstep(0.0, 0.0085, interfaceDist);
+          gl_FragColor.rgb = mix(gl_FragColor.rgb, vec3(0.96, 0.99, 1.0), interfaceBand * 0.28);
+          gl_FragColor.a = min(0.98, gl_FragColor.a + interfaceBand * 0.14);
+        }
 
         // A small reflected edge, never an opaque or emissive volume of water.
         gl_FragColor.a = min(0.98, gl_FragColor.a + rim * 0.08);
@@ -347,7 +362,6 @@ export const RealisticLiquid = React.memo(function RealisticLiquid({
         uniform float uSloshSpeed;
         uniform float uSloshAngle;
         uniform float uPourAgitation;
-        ${NOISE_GLSL}
         ${LIQUID_SURFACE_GLSL}
         ${shader.vertexShader}
       `;
@@ -372,16 +386,26 @@ export const RealisticLiquid = React.memo(function RealisticLiquid({
         vec3 capLocal = (uWorldToVessel * vec4(vCapWorld, 1.0)).xyz;
         if (capLocal.y < uInterior[0].y - 0.0001 || capLocal.y > uInterior[uInteriorCount - 1].y + 0.0001) discard;
         float wallRadius = 0.0;
-        for (int i = 1; i < 32; i++) {
-          if (i >= uInteriorCount) break;
-          vec2 a = uInterior[i - 1], b = uInterior[i];
-          if (b.y <= a.y) { if (capLocal.y >= b.y) wallRadius = b.x; continue; }
-          if (capLocal.y >= a.y && capLocal.y <= b.y) {
-            wallRadius = mix(a.x, b.x, (capLocal.y - a.y) / (b.y - a.y));
-            break;
+        if (uInteriorCount >= 2) {
+          int lo = 0;
+          int hi = uInteriorCount - 1;
+          for (int k = 0; k < 5; k++) {
+            int mid = (lo + hi) / 2;
+            if (uInterior[mid].y <= capLocal.y) lo = mid; else hi = mid;
           }
+          vec2 a = uInterior[lo];
+          vec2 b = uInterior[min(lo + 1, uInteriorCount - 1)];
+          float dy = b.y - a.y;
+          wallRadius = dy > 0.000001 ? mix(a.x, b.x, clamp((capLocal.y - a.y) / dy, 0.0, 1.0)) : b.x;
         }
         if (length(capLocal.xz) > wallRadius + 0.0001) discard;
+        float wallRadialNorm = wallRadius > 0.001 ? clamp(length(capLocal.xz) / wallRadius, 0.0, 1.0) : 0.0;
+      `).replace('#include <tonemapping_fragment>', `
+        // Capillary glass-wetting contact meniscus highlight along the inner vessel wall
+        float meniscusRim = smoothstep(0.84, 0.995, wallRadialNorm);
+        gl_FragColor.rgb = mix(gl_FragColor.rgb, min(vec3(1.0), gl_FragColor.rgb * 1.16 + vec3(0.14)), meniscusRim * 0.35);
+        gl_FragColor.a = min(0.96, gl_FragColor.a + meniscusRim * 0.14);
+        #include <tonemapping_fragment>
       `);
 
       shader.vertexShader = shader.vertexShader.replace(
@@ -394,7 +418,7 @@ export const RealisticLiquid = React.memo(function RealisticLiquid({
       if (appearance === 'foam') shadeFoamCells(shader, uniforms.uFoamCellScale, uniforms.uFoamCapRadius, true);
       else shadeSpatialLiquid(shader, spatialAppearance.uniforms, '(uWorldToVessel * vec4(vCapWorld, 1.0)).xyz', true);
     };
-    mat.customProgramCacheKey = () => `chemlab_meniscus_spatial_v6_ripples_${appearance}`;
+    mat.customProgramCacheKey = () => `chemlab_meniscus_spatial_v8_ripples_${appearance}`;
 
     return mat;
   }, [uniforms, initialColor, appearance, spatialAppearance]);
@@ -468,8 +492,9 @@ export const RealisticLiquid = React.memo(function RealisticLiquid({
     const surfaceR = getVesselInnerRadius(vesselType, fillY - baseY);
     uniforms.uSurfaceRadius.value = surfaceR;
 
-    // Update liquid color and turbidity
-    const dissolvedColor = supernatantColor(vessel.contents, vessel.volume_ml);
+    // Update liquid color and turbidity (with Beer-Lambert subtractive mixing for multi-chromophore solutions)
+    const dissolvedColor = supernatantColor(vessel.contents, vessel.volume_ml)
+      ?? multiChromophoreBeerLambertColor(vessel.contents, vessel.volume_ml);
     const liquidColorHex = colorOverride || dissolvedColor || vessel.liquidColor || '#38bdf8';
     _scratchTargetColor.set(liquidColorHex);
     const replacedSample = colorSampleRevision.current !== (vessel.effectSampleRevision ?? 0);
@@ -525,7 +550,21 @@ export const RealisticLiquid = React.memo(function RealisticLiquid({
           ? Math.LN2 / Math.max(0.05, kinetics.program?.chemistry.kinetics.halfTime_s || 1) : 0,
         vortex, agitation: Math.min(1, Math.abs(vortex?.angularSpeed_rad_s ?? 0) / 48) });
       meshGroupRef.current.updateWorldMatrix(true, false);
-      spatialAppearance.update(simMgr?.suspensionColor ?? liquidColorHex, meshGroupRef.current.matrixWorld, suspensionBounds);
+      const channels = getVesselVisualChannels(vesselId);
+      const tempDelta = Math.abs((vessel.temperature_c ?? 25) - (vessel.environment?.temperature_c ?? 25));
+      const thermalSchlieren = tempDelta > 16 ? Math.min(0.65, (tempDelta - 16) / 65) : 0;
+      spatialAppearance.update(
+        simMgr?.suspensionColor ?? liquidColorHex,
+        meshGroupRef.current.matrixWorld,
+        suspensionBounds,
+        simulationTime.current,
+        {
+          schlierenIntensity: Math.max(channels.schlierenIntensity, thermalSchlieren),
+          tyndallOpalescence: channels.tyndallOpalescence,
+          reactionFrontWave: channels.reactionFrontWave,
+          reactionFrontColor: channels.reactionFrontColor,
+        },
+      );
     }
     uniforms.uTurbidity.value = isPaused || replacedSample || appearance === 'foam' ? targetTurbidity
       : THREE.MathUtils.lerp(uniforms.uTurbidity.value, targetTurbidity, 1 - Math.exp(-5 * dt));
@@ -594,12 +633,12 @@ export const RealisticLiquid = React.memo(function RealisticLiquid({
     // A vortex already defines the physical free surface. Tilting its cap
     // again would detach it from body clipping and chemistry after movement;
     // slosh remains visible through the bounded optical waves above.
-    const worldGravityNormal = new THREE.Vector3(vortex ? 0 : sl.x, -1.0, vortex ? 0 : sl.z).normalize();
+    const worldGravityNormal = _worldGravityNormal.set(vortex ? 0 : sl.x, -1.0, vortex ? 0 : sl.z).normalize();
     
     // Solve the plane inside the rotated reservoir, keeping geometric volume.
     meshGroupRef.current.getWorldQuaternion(_scratchQuat);
-    const invContainerQuat = _scratchQuat.clone().invert();
-    const localUpNormal = worldGravityNormal.clone().negate().applyQuaternion(invContainerQuat).normalize();
+    const invContainerQuat = _invContainerQuat.copy(_scratchQuat).invert();
+    const localUpNormal = _localUpNormal.copy(worldGravityNormal).negate().applyQuaternion(invContainerQuat).normalize();
     const tilt = Math.atan2(Math.hypot(localUpNormal.x, localUpNormal.z), localUpNormal.y);
     const profile = getVesselProfile(vesselType, capacity);
     const cached = planeCache.current;
@@ -643,12 +682,12 @@ export const RealisticLiquid = React.memo(function RealisticLiquid({
     else uniforms.uBodyLowerPlane.value.set(0, 0, 0, -1e20);
     uniforms.uSurfaceWaveLimit.value = Math.max(0, Math.min(profile.H * 0.025,
       (bottomVolume_ml > 0 ? plane.offset - plane.lowerOffset : plane.depth) * 0.05));
-    const localSurfPt = localUpNormal.clone().multiplyScalar(plane.offset);
-    const worldSurfPt = localSurfPt.clone().applyMatrix4(meshGroupRef.current.matrixWorld);
+    const localSurfPt = _localSurfPt.copy(localUpNormal).multiplyScalar(plane.offset);
+    const worldSurfPt = _worldSurfPt.copy(localSurfPt).applyMatrix4(meshGroupRef.current.matrixWorld);
     clippingPlane.setFromNormalAndCoplanarPoint(worldGravityNormal, worldSurfPt);
     if (bottomVolume_ml > 0) {
-      const bottomPoint = localUpNormal.clone().multiplyScalar(plane.lowerOffset).applyMatrix4(meshGroupRef.current.matrixWorld);
-      bottomPlane.setFromNormalAndCoplanarPoint(worldGravityNormal.clone().negate(), bottomPoint);
+      const bottomPoint = _bottomPoint.copy(localUpNormal).multiplyScalar(plane.lowerOffset).applyMatrix4(meshGroupRef.current.matrixWorld);
+      bottomPlane.setFromNormalAndCoplanarPoint(_negWorldGravity.copy(worldGravityNormal).negate(), bottomPoint);
     } else bottomPlane.constant = 1e6;
     uniforms.uWorldToVessel.value.copy(meshGroupRef.current.matrixWorld).invert();
 
@@ -667,7 +706,7 @@ export const RealisticLiquid = React.memo(function RealisticLiquid({
         uniforms.uFoamCapRadius.value = capRadius;
 
         // World up (0, 1, 0) transformed into local container space
-        _scratchQuat.setFromUnitVectors(new THREE.Vector3(0, 0, 1), localUpNormal);
+        _scratchQuat.setFromUnitVectors(_zAxis, localUpNormal);
         meniscusMeshRef.current.quaternion.copy(_scratchQuat);
         if (surfaceRipples.count > 0) meniscusMeshRef.current.updateMatrix();
         surfaceRipples.write(uniforms.uSurfaceRipples.value, meniscusMeshRef.current.matrix);

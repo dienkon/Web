@@ -242,7 +242,14 @@ export class ChemStructureViewer extends HTMLElement {
       let raw,
         generated,
         source = record.structure;
-      if (!source || source.dimension !== "3d") {
+      const shellEl = this.querySelector(".canvas-shell");
+      if (shellEl) {
+        shellEl.innerHTML = `<div class="viewer-loading-overlay" role="status"><div class="viewer-spinner" aria-hidden="true"></div><span>Đang dựng mô hình 3D…</span></div>`;
+      }
+      if (record.inlineSDF) {
+        raw = record.inlineSDF;
+        generated = record.inlineModel ?? readSDF(raw);
+      } else if (!source || source.dimension !== "3d") {
         generated = generateStructure(record);
         raw = toSDF(generated, record.name_vi ?? record.formula);
       }
@@ -308,6 +315,7 @@ export class ChemStructureViewer extends HTMLElement {
       }
 
       const shell = this.querySelector(".canvas-shell");
+      shell?.querySelector(".viewer-loading-overlay")?.remove();
       try {
         this.viewer = mol.createViewer(shell, {
           backgroundColor:

@@ -1,0 +1,15 @@
+{
+  "checks": [
+    "First visit opens a native modal with introduction",
+    "Vietnamese and English content switches in place",
+    "Equipment action opens correct tab; modal traps focus and blocks lab shortcuts, including Escape side effects",
+    "The documented first exercise adds 10 mL of water through the actual UI",
+    "Dismissal survives reload; relaunch resumes the saved step",
+    "Observation and lesson actions open the intended panels",
+    "Automatic demonstration runs; practice can return from auto to the correct manual catalog tab",
+    "Completed guide stays dismissed and can be replayed from the start",
+    "Guide and navigation fit phone, small-phone and landscape viewports",
+    "Onboarding remains usable when browser storage is unavailable"
+  ],
+  "errors": []
+}

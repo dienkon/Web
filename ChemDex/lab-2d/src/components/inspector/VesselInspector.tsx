@@ -61,6 +61,17 @@ export const VesselInspector: React.FC = () => {
     toggleStir,
     addDistilledWater,
     toggleSeal,
+    setHotPlateSetpoint,
+    toggleHotPlateStir,
+    toggleBurnerFlameMode,
+    refuelBurner,
+    tareEquipment,
+    zeroEquipment,
+    toggleBuretteStopcock,
+    setBuretteRate,
+    dispenseBuretteIncrement,
+    togglePhMeterPower,
+    calibratePhMeter,
     setMobilePanel,
     language,
     catalogReady,
@@ -83,6 +94,17 @@ export const VesselInspector: React.FC = () => {
       toggleStir: s.toggleStir,
       addDistilledWater: s.addDistilledWater,
       toggleSeal: s.toggleSeal,
+      setHotPlateSetpoint: s.setHotPlateSetpoint,
+      toggleHotPlateStir: s.toggleHotPlateStir,
+      toggleBurnerFlameMode: s.toggleBurnerFlameMode,
+      refuelBurner: s.refuelBurner,
+      tareEquipment: s.tareEquipment,
+      zeroEquipment: s.zeroEquipment,
+      toggleBuretteStopcock: s.toggleBuretteStopcock,
+      setBuretteRate: s.setBuretteRate,
+      dispenseBuretteIncrement: s.dispenseBuretteIncrement,
+      togglePhMeterPower: s.togglePhMeterPower,
+      calibratePhMeter: s.calibratePhMeter,
       setMobilePanel: s.setMobilePanel,
       language: s.language,
       catalogReady: s.catalogReady,
@@ -161,12 +183,12 @@ export const VesselInspector: React.FC = () => {
   if (!selectedItem) {
     return (
       <div className="w-full h-full bg-white border-l border-slate-200 flex flex-col select-none">
-        <div className="lg:hidden flex items-center justify-between px-3 py-2 border-b border-slate-200 bg-slate-50">
+        <div className="flex items-center justify-between px-3 py-2 border-b border-slate-200 bg-slate-50">
           <span className="text-xs font-bold text-slate-700">{vi ? 'Thông số bình' : 'Inspector'}</span>
           <button
             type="button"
             onClick={() => setMobilePanel(null)}
-            className="p-1 rounded-lg text-slate-500 hover:bg-slate-200"
+            className="p-1 rounded-lg text-slate-500 hover:bg-slate-200 cursor-pointer"
             aria-label="Close inspector"
           >
             <X size={15} />
@@ -247,7 +269,7 @@ export const VesselInspector: React.FC = () => {
           <button
             type="button"
             onClick={() => setMobilePanel(null)}
-            className="lg:hidden p-1.5 text-slate-400 hover:bg-slate-200 rounded-lg"
+            className="p-1.5 text-slate-400 hover:text-slate-700 hover:bg-slate-200 rounded-lg cursor-pointer"
             aria-label="Close inspector"
           >
             <X className="w-4 h-4" />
@@ -362,61 +384,240 @@ export const VesselInspector: React.FC = () => {
               </div>
             )}
 
-            {/* Quick Vessel Controls */}
+            {/* Smart Unmet Condition Diagnostic Banner (Passivation, Dry Solid, Heat Needed, Inert Atm) */}
+            {(selectedItem.unmetConditionHint_vi || selectedItem.unmetConditionHint_en) && (
+              <div className="p-2.5 rounded-xl bg-amber-50 border border-amber-300 text-xs font-semibold text-amber-900 leading-snug">
+                {vi
+                  ? selectedItem.unmetConditionHint_vi || selectedItem.unmetConditionHint_en
+                  : selectedItem.unmetConditionHint_en || selectedItem.unmetConditionHint_vi}
+              </div>
+            )}
+
+            {/* Quick Vessel & Specialized Apparatus Controls */}
             {selectedItem.isContainer ? (
-              <div className="grid grid-cols-4 gap-1.5">
+              <div className="space-y-2">
+                <div className="grid grid-cols-4 gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => toggleStir(selectedItem.id)}
+                    className={`flex flex-col items-center justify-center py-2 px-1.5 rounded-xl text-[11px] font-semibold border transition-colors cursor-pointer ${
+                      selectedItem.isStirred
+                        ? 'bg-blue-600 text-white border-blue-600'
+                        : 'bg-slate-50 hover:bg-slate-100 text-slate-700 border-slate-200'
+                    }`}
+                  >
+                    <RotateCw className={`w-4 h-4 mb-0.5 ${selectedItem.isStirred ? 'animate-spin' : ''}`} />
+                    <span>{vi ? 'Khuấy' : 'Stir'}</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => addDistilledWater(selectedItem.id, 25)}
+                    className="flex flex-col items-center justify-center py-2 px-1.5 rounded-xl text-[11px] font-semibold bg-slate-50 hover:bg-sky-50 text-slate-700 border border-slate-200 transition-colors cursor-pointer"
+                  >
+                    <Droplet className="w-4 h-4 mb-0.5 text-sky-500" />
+                    <span>+25mL</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => toggleSeal(selectedItem.id)}
+                    className={`flex flex-col items-center justify-center py-2 px-1.5 rounded-xl text-[11px] font-semibold border transition-colors cursor-pointer ${
+                      selectedItem.isSealed
+                        ? 'bg-amber-600 text-white border-amber-600'
+                        : 'bg-slate-50 hover:bg-slate-100 text-slate-700 border-slate-200'
+                    }`}
+                  >
+                    {selectedItem.isSealed ? <Lock className="w-4 h-4 mb-0.5" /> : <Unlock className="w-4 h-4 mb-0.5" />}
+                    <span>{selectedItem.isSealed ? (vi ? 'Mở nút' : 'Unseal') : (vi ? 'Đậy nút' : 'Seal')}</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => emptyEquipment(selectedItem.id)}
+                    className="flex flex-col items-center justify-center py-2 px-1.5 rounded-xl text-[11px] font-semibold bg-slate-50 hover:bg-rose-50 text-slate-700 hover:text-rose-700 border border-slate-200 transition-colors cursor-pointer"
+                  >
+                    <Eraser className="w-4 h-4 mb-0.5 text-amber-600" />
+                    <span>{vi ? 'Rửa' : 'Rinse'}</span>
+                  </button>
+                </div>
+
+                {/* Burette Precision Titration Controls */}
+                {selectedItem.type === 'burette' && (
+                  <div className="p-2.5 rounded-xl bg-sky-50/80 border border-sky-200 space-y-2">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-[11px] font-bold text-sky-900">
+                        {vi ? 'Điều khiển khóa buret' : 'Burette Stopcock'}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => toggleBuretteStopcock(selectedItem.id)}
+                        className={`px-2.5 py-1 rounded-lg text-[11px] font-bold text-white cursor-pointer transition-colors ${
+                          selectedItem.stopcockOpen ? 'bg-rose-600 hover:bg-rose-700' : 'bg-emerald-600 hover:bg-emerald-700'
+                        }`}
+                      >
+                        {selectedItem.stopcockOpen ? (vi ? 'Khóa vòi' : 'Close Valve') : (vi ? 'Mở nhỏ giọt' : 'Open Drip')}
+                      </button>
+                    </div>
+                    <div className="grid grid-cols-3 gap-1.5">
+                      {[
+                        { ml: 0.05, label: vi ? '+1 giọt (0.05)' : '+1 drop' },
+                        { ml: 0.5, label: '+0.5 mL' },
+                        { ml: 1.0, label: '+1.0 mL' },
+                      ].map(opt => (
+                        <button
+                          key={opt.ml}
+                          type="button"
+                          onClick={() => dispenseBuretteIncrement(selectedItem.id, opt.ml)}
+                          disabled={selectedItem.volume_ml <= 0.01}
+                          className="py-1 px-1.5 rounded-lg bg-white hover:bg-sky-100 disabled:opacity-40 border border-sky-200 text-[10.5px] font-bold text-sky-900 cursor-pointer"
+                        >
+                          {opt.label}
+                        </button>
+                      ))}
+                    </div>
+                    <div>
+                      <div className="flex justify-between text-[10.5px] text-sky-800 font-semibold mb-0.5">
+                        <span>{vi ? 'Tốc độ chảy:' : 'Drip rate:'}</span>
+                        <span className="font-mono">{(selectedItem.dispenseRate_ml_s ?? 0.35).toFixed(2)} mL/s</span>
+                      </div>
+                      <input
+                        type="range"
+                        min={0.1}
+                        max={2.5}
+                        step={0.05}
+                        value={selectedItem.dispenseRate_ml_s ?? 0.35}
+                        onChange={(e) => setBuretteRate(selectedItem.id, Number(e.target.value))}
+                        className="w-full accent-sky-600 cursor-pointer"
+                      />
+                    </div>
+                  </div>
+                )}
+              </div>
+            ) : selectedItem.type === 'hot_plate' ? (
+              <div className="p-3 rounded-xl bg-orange-50/70 border border-orange-200 space-y-2.5">
+                <div className="grid grid-cols-2 gap-2">
+                  <button
+                    type="button"
+                    onClick={() => toggleHeat(selectedItem.id)}
+                    className={`flex items-center justify-center gap-1.5 font-bold text-xs py-2 rounded-xl transition-colors cursor-pointer ${
+                      selectedItem.isOn ? 'bg-red-600 hover:bg-red-700 text-white' : 'bg-emerald-600 hover:bg-emerald-700 text-white'
+                    }`}
+                  >
+                    <Flame className="w-3.5 h-3.5" />
+                    <span>{selectedItem.isOn ? (vi ? 'Tắt nhiệt' : 'Heat OFF') : (vi ? 'Bật nhiệt' : 'Heat ON')}</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => toggleHotPlateStir(selectedItem.id)}
+                    className={`flex items-center justify-center gap-1.5 font-bold text-xs py-2 rounded-xl border transition-colors cursor-pointer ${
+                      selectedItem.isStirred
+                        ? 'bg-sky-600 text-white border-sky-600'
+                        : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-50'
+                    }`}
+                  >
+                    <RotateCw className={`w-3.5 h-3.5 ${selectedItem.isStirred ? 'animate-spin' : ''}`} />
+                    <span>{selectedItem.isStirred ? (vi ? 'Khuấy từ ON' : 'Stir ON') : (vi ? 'Khuấy từ OFF' : 'Stir OFF')}</span>
+                  </button>
+                </div>
+                <div>
+                  <div className="flex justify-between text-[11px] font-semibold text-orange-900 mb-1">
+                    <span>{vi ? 'Mức nhiệt đặt (SP):' : 'Setpoint (SP):'}</span>
+                    <span className="font-mono font-bold">{(selectedItem.setPoint_c ?? 120).toFixed(0)}°C</span>
+                  </div>
+                  <input
+                    type="range"
+                    min={40}
+                    max={300}
+                    step={5}
+                    value={selectedItem.setPoint_c ?? 120}
+                    onChange={(e) => setHotPlateSetpoint(selectedItem.id, Number(e.target.value))}
+                    className="w-full accent-orange-600 cursor-pointer"
+                  />
+                </div>
+              </div>
+            ) : selectedItem.type === 'bunsen_burner' ? (
+              <div className="p-3 rounded-xl bg-amber-50/80 border border-amber-200 space-y-2.5">
+                <div className="grid grid-cols-2 gap-2">
+                  <button
+                    type="button"
+                    onClick={() => toggleHeat(selectedItem.id)}
+                    className={`flex items-center justify-center gap-1.5 font-bold text-xs py-2 rounded-xl transition-colors cursor-pointer ${
+                      selectedItem.isOn ? 'bg-red-600 hover:bg-red-700 text-white' : 'bg-emerald-600 hover:bg-emerald-700 text-white'
+                    }`}
+                  >
+                    <Flame className="w-3.5 h-3.5" />
+                    <span>{selectedItem.isOn ? (vi ? 'Tắt lửa' : 'Extinguish') : (vi ? 'Đánh lửa' : 'Ignite')}</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => toggleBurnerFlameMode(selectedItem.id)}
+                    className={`flex items-center justify-center gap-1.5 font-bold text-xs py-2 rounded-xl border transition-colors cursor-pointer ${
+                      selectedItem.burnerFlameMode === 'luminous'
+                        ? 'bg-amber-500 text-white border-amber-600'
+                        : 'bg-sky-600 text-white border-sky-700'
+                    }`}
+                  >
+                    <span>
+                      {selectedItem.burnerFlameMode === 'luminous'
+                        ? (vi ? '🟡 Lửa vàng dịu' : '🟡 Luminous')
+                        : (vi ? '🔵 Lửa xanh mạnh' : '🔵 Roaring Blue')}
+                    </span>
+                  </button>
+                </div>
+                <div className="flex items-center justify-between gap-2 text-[11px]">
+                  <span className="font-semibold text-amber-900">
+                    {vi ? 'Nhiên liệu gas:' : 'Gas fuel:'}{' '}
+                    <strong className="font-mono">{Math.round(selectedItem.fuelLevel_ml ?? 120)} / 120 mL</strong>
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => refuelBurner(selectedItem.id)}
+                    className="px-2 py-1 rounded-lg bg-white hover:bg-amber-100 border border-amber-300 text-amber-900 font-bold text-[10.5px] cursor-pointer"
+                  >
+                    {vi ? 'Nạp đầy gas' : 'Refuel'}
+                  </button>
+                </div>
+              </div>
+            ) : selectedItem.type === 'analytical_balance' ? (
+              <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
+                <div className="flex justify-between text-[11px] font-semibold text-slate-600">
+                  <span>{vi ? 'Mốc trừ bì (Tare):' : 'Tare Offset:'}</span>
+                  <span className="font-mono font-bold text-slate-900">{(selectedItem.tare_g ?? 0).toFixed(3)} g</span>
+                </div>
+                <div className="grid grid-cols-2 gap-2">
+                  <button
+                    type="button"
+                    onClick={() => tareEquipment(selectedItem.id)}
+                    className="py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold cursor-pointer"
+                  >
+                    TARE ({vi ? 'Trừ bì' : 'Set 0'})
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => zeroEquipment(selectedItem.id)}
+                    className="py-2 rounded-xl bg-slate-600 hover:bg-slate-700 text-white text-xs font-bold cursor-pointer"
+                  >
+                    ZERO ({vi ? 'Đặt lại' : 'Reset'})
+                  </button>
+                </div>
+              </div>
+            ) : selectedItem.type === 'ph_meter' ? (
+              <div className="grid grid-cols-2 gap-2">
                 <button
                   type="button"
-                  onClick={() => toggleStir(selectedItem.id)}
-                  className={`flex flex-col items-center justify-center py-2 px-1.5 rounded-xl text-[11px] font-semibold border transition-colors cursor-pointer ${
-                    selectedItem.isStirred
-                      ? 'bg-blue-600 text-white border-blue-600'
-                      : 'bg-slate-50 hover:bg-slate-100 text-slate-700 border-slate-200'
+                  onClick={() => togglePhMeterPower(selectedItem.id)}
+                  className={`py-2 rounded-xl text-xs font-bold text-white cursor-pointer ${
+                    selectedItem.isOn ?? true ? 'bg-emerald-600 hover:bg-emerald-700' : 'bg-slate-600 hover:bg-slate-700'
                   }`}
                 >
-                  <RotateCw className={`w-4 h-4 mb-0.5 ${selectedItem.isStirred ? 'animate-spin' : ''}`} />
-                  <span>{vi ? 'Khuấy' : 'Stir'}</span>
+                  ⏻ {selectedItem.isOn ?? true ? (vi ? 'Đang bật' : 'Power ON') : (vi ? 'Đang tắt' : 'Power OFF')}
                 </button>
                 <button
                   type="button"
-                  onClick={() => addDistilledWater(selectedItem.id, 25)}
-                  className="flex flex-col items-center justify-center py-2 px-1.5 rounded-xl text-[11px] font-semibold bg-slate-50 hover:bg-sky-50 text-slate-700 border border-slate-200 transition-colors cursor-pointer"
+                  onClick={() => calibratePhMeter(selectedItem.id)}
+                  className="py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold cursor-pointer"
                 >
-                  <Droplet className="w-4 h-4 mb-0.5 text-sky-500" />
-                  <span>+25mL</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => toggleSeal(selectedItem.id)}
-                  className={`flex flex-col items-center justify-center py-2 px-1.5 rounded-xl text-[11px] font-semibold border transition-colors cursor-pointer ${
-                    selectedItem.isSealed
-                      ? 'bg-amber-600 text-white border-amber-600'
-                      : 'bg-slate-50 hover:bg-slate-100 text-slate-700 border-slate-200'
-                  }`}
-                >
-                  {selectedItem.isSealed ? <Lock className="w-4 h-4 mb-0.5" /> : <Unlock className="w-4 h-4 mb-0.5" />}
-                  <span>{selectedItem.isSealed ? (vi ? 'Mở nút' : 'Unseal') : (vi ? 'Đậy nút' : 'Seal')}</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => emptyEquipment(selectedItem.id)}
-                  className="flex flex-col items-center justify-center py-2 px-1.5 rounded-xl text-[11px] font-semibold bg-slate-50 hover:bg-rose-50 text-slate-700 hover:text-rose-700 border border-slate-200 transition-colors cursor-pointer"
-                >
-                  <Eraser className="w-4 h-4 mb-0.5 text-amber-600" />
-                  <span>{vi ? 'Rửa' : 'Rinse'}</span>
+                  CAL ({vi ? 'Chuẩn 7.00' : 'Calibrate'})
                 </button>
               </div>
-            ) : (selectedItem.type === 'bunsen_burner' || selectedItem.type === 'hot_plate') ? (
-              <button
-                type="button"
-                onClick={() => toggleHeat(selectedItem.id)}
-                className={`w-full flex items-center justify-center gap-2 font-semibold text-xs py-2.5 rounded-xl transition-colors ${
-                  selectedItem.isOn ? 'bg-red-600 hover:bg-red-700 text-white' : 'bg-emerald-600 hover:bg-emerald-700 text-white'
-                }`}
-              >
-                <Flame className="w-4 h-4" />
-                <span>{selectedItem.isOn ? (vi ? 'Tắt nguồn nhiệt' : 'Turn Off') : (vi ? 'Bật gia nhiệt' : 'Turn On')}</span>
-              </button>
             ) : null}
 
             {/* Litmus Test, Escaped Gas & Waste Mass Parity Bar */}

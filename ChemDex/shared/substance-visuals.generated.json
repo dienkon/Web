@@ -11456,6 +11456,54 @@
     "provenance": "PubChem computed 3D conformer",
     "crystals": []
   },
+  "kali-feroxyanua-k4-fe-cn-6-0-1m-k4-fe-cn-6": {
+    "formula": "K4[Fe(CN)6]",
+    "modelId": "lab3d-341",
+    "kind": "composition",
+    "source": null,
+    "provenance": null,
+    "crystals": []
+  },
+  "kali-ferixyanua-k3-fe-cn-6-0-1m-k3-fe-cn-6": {
+    "formula": "K3[Fe(CN)6]",
+    "modelId": "lab3d-342",
+    "kind": "composition",
+    "source": null,
+    "provenance": null,
+    "crystals": []
+  },
+  "canxi-cacbua-dat-den-cuc-xam-cac2": {
+    "formula": "CaC2",
+    "modelId": "lab3d-343",
+    "kind": "composition",
+    "source": null,
+    "provenance": null,
+    "crystals": []
+  },
+  "nuoc-javen-naclo-0-5m-naclo": {
+    "formula": "NaClO",
+    "modelId": "lab3d-344",
+    "kind": "composition",
+    "source": null,
+    "provenance": null,
+    "crystals": []
+  },
+  "kali-clorat-kclo3-tinh-the-trang-kclo3": {
+    "formula": "KClO3",
+    "modelId": "lab3d-345",
+    "kind": "composition",
+    "source": null,
+    "provenance": null,
+    "crystals": []
+  },
+  "amoni-dicromat-tinh-the-cam-nui-lua-nh4-2cr2o7": {
+    "formula": "(NH4)2Cr2O7",
+    "modelId": "lab3d-346",
+    "kind": "composition",
+    "source": null,
+    "provenance": null,
+    "crystals": []
+  },
   "heli-he-atom": {
     "formula": "He",
     "modelId": "atom-He",

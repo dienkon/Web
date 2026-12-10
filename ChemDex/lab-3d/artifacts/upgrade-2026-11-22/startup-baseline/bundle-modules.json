@@ -1,0 +1,1236 @@
+[
+  {
+    "file": "assets/StockWorld-DXtH1Df6.js",
+    "startup": false,
+    "bytes": 4355841,
+    "gzipBytes": 1652103,
+    "dependencies": [
+      "assets/vendor-three-BbncVmtY.js",
+      "assets/ErrorBoundary-DT6IRPDs.js",
+      "assets/vendor-react-v6kLcHwN.js",
+      "assets/vfx-programs-DeiCIwjO.js",
+      "assets/vendor-r3f-oJhfAAlC.js",
+      "assets/vendor-ui-BguxdA4T.js"
+    ],
+    "topModules": [
+      {
+        "name": "node_modules/@dimforge/rapier3d-compat/dist/rapier.mjs",
+        "renderedBytesBeforeMinify": 4338190
+      },
+      {
+        "name": "src/physical/StockWorld.ts",
+        "renderedBytesBeforeMinify": 33396
+      },
+      {
+        "name": "src/physical/stockFluidMotion.ts",
+        "renderedBytesBeforeMinify": 880
+      }
+    ]
+  },
+  {
+    "file": "assets/reaction-catalog.generated-DNSRkZp9.js",
+    "startup": false,
+    "bytes": 2523095,
+    "gzipBytes": 108653,
+    "dependencies": [],
+    "topModules": [
+      {
+        "name": "../shared/reaction-catalog.generated.json",
+        "renderedBytesBeforeMinify": 2616039
+      }
+    ]
+  },
+  {
+    "file": "assets/ErrorBoundary-DT6IRPDs.js",
+    "startup": true,
+    "bytes": 1378074,
+    "gzipBytes": 414110,
+    "dependencies": [
+      "assets/vendor-react-v6kLcHwN.js",
+      "assets/vendor-three-BbncVmtY.js",
+      "assets/vfx-programs-DeiCIwjO.js",
+      "assets/vendor-r3f-oJhfAAlC.js",
+      "assets/vendor-ui-BguxdA4T.js"
+    ],
+    "topModules": [
+      {
+        "name": "src/store/useAppStore.ts",
+        "renderedBytesBeforeMinify": 227678
+      },
+      {
+        "name": "src/components/three/Vessels.tsx",
+        "renderedBytesBeforeMinify": 133867
+      },
+      {
+        "name": "src/engine/chemistryEngine.ts",
+        "renderedBytesBeforeMinify": 77796
+      },
+      {
+        "name": "src/data/chemicals.ts",
+        "renderedBytesBeforeMinify": 53601
+      },
+      {
+        "name": "src/vfx/catalog/atoms/solidAtoms.ts",
+        "renderedBytesBeforeMinify": 48875
+      },
+      {
+        "name": "src/vfx/recipes/reactionVfx.ts",
+        "renderedBytesBeforeMinify": 36771
+      },
+      {
+        "name": "src/vfx/catalog/atoms/liquidOptics.ts",
+        "renderedBytesBeforeMinify": 35114
+      },
+      {
+        "name": "src/vfx/catalog/atoms/gasAtoms.ts",
+        "renderedBytesBeforeMinify": 33578
+      },
+      {
+        "name": "src/simulation/effects/PrecipitationSystem.ts",
+        "renderedBytesBeforeMinify": 29835
+      },
+      {
+        "name": "src/vfx/materials/liquid.tsx",
+        "renderedBytesBeforeMinify": 29437
+      },
+      {
+        "name": "src/vfx/catalog/atoms/fumeAtoms.ts",
+        "renderedBytesBeforeMinify": 28683
+      },
+      {
+        "name": "src/components/three/SolidContentsRenderer.tsx",
+        "renderedBytesBeforeMinify": 24725
+      },
+      {
+        "name": "src/utils/audio.ts",
+        "renderedBytesBeforeMinify": 24659
+      },
+      {
+        "name": "src/science/reviewCatalog.ts",
+        "renderedBytesBeforeMinify": 23847
+      },
+      {
+        "name": "src/pour/controller/PourController.ts",
+        "renderedBytesBeforeMinify": 22142
+      },
+      {
+        "name": "src/vfx/catalog/atoms/combustionAtoms.ts",
+        "renderedBytesBeforeMinify": 22041
+      },
+      {
+        "name": "src/vfx/catalog/atoms/thermalAtoms.ts",
+        "renderedBytesBeforeMinify": 21202
+      },
+      {
+        "name": "src/simulation/core/SimulationEngine.ts",
+        "renderedBytesBeforeMinify": 20588
+      }
+    ]
+  },
+  {
+    "file": "assets/reaction-chains.generated-DWHagLmP.js",
+    "startup": false,
+    "bytes": 937125,
+    "gzipBytes": 128601,
+    "dependencies": [],
+    "topModules": [
+      {
+        "name": "../shared/reaction-chains.generated.json",
+        "renderedBytesBeforeMinify": 1063317
+      }
+    ]
+  },
+  {
+    "file": "assets/vendor-three-BbncVmtY.js",
+    "startup": true,
+    "bytes": 742049,
+    "gzipBytes": 192216,
+    "dependencies": [],
+    "topModules": [
+      {
+        "name": "node_modules/three/build/three.core.js",
+        "renderedBytesBeforeMinify": 1435086
+      },
+      {
+        "name": "node_modules/three/build/three.module.js",
+        "renderedBytesBeforeMinify": 639129
+      },
+      {
+        "name": "node_modules/three/examples/jsm/utils/BufferGeometryUtils.js",
+        "renderedBytesBeforeMinify": 7634
+      },
+      {
+        "name": "node_modules/three/examples/jsm/geometries/RoundedBoxGeometry.js",
+        "renderedBytesBeforeMinify": 6391
+      },
+      {
+        "name": "node_modules/three/examples/jsm/shaders/HorizontalBlurShader.js",
+        "renderedBytesBeforeMinify": 1632
+      },
+      {
+        "name": "node_modules/three/examples/jsm/shaders/VerticalBlurShader.js",
+        "renderedBytesBeforeMinify": 1606
+      },
+      {
+        "name": "node_modules/three/examples/jsm/postprocessing/Pass.js",
+        "renderedBytesBeforeMinify": 487
+      }
+    ]
+  },
+  {
+    "file": "assets/reactions.vi-Bb0wbi8t.js",
+    "startup": false,
+    "bytes": 738935,
+    "gzipBytes": 77015,
+    "dependencies": [],
+    "topModules": [
+      {
+        "name": "src/data/curriculum/reactions.vi.json",
+        "renderedBytesBeforeMinify": 720490
+      }
+    ]
+  },
+  {
+    "file": "assets/vendor-r3f-oJhfAAlC.js",
+    "startup": true,
+    "bytes": 729113,
+    "gzipBytes": 295192,
+    "dependencies": [
+      "assets/vendor-react-v6kLcHwN.js",
+      "assets/vendor-three-BbncVmtY.js"
+    ],
+    "topModules": [
+      {
+        "name": "node_modules/@react-three/fiber/dist/events-9ce18a08.esm.js",
+        "renderedBytesBeforeMinify": 303051
+      },
+      {
+        "name": "node_modules/postprocessing/build/index.js",
+        "renderedBytesBeforeMinify": 291156
+      },
+      {
+        "name": "node_modules/n8ao/dist/N8AO.js",
+        "renderedBytesBeforeMinify": 188872
+      },
+      {
+        "name": "node_modules/troika-three-text/dist/troika-three-text.esm.js",
+        "renderedBytesBeforeMinify": 169921
+      },
+      {
+        "name": "node_modules/three-stdlib/loaders/EXRLoader.js",
+        "renderedBytesBeforeMinify": 50876
+      },
+      {
+        "name": "node_modules/bidi-js/dist/bidi.mjs",
+        "renderedBytesBeforeMinify": 43349
+      },
+      {
+        "name": "node_modules/webgl-sdf-generator/dist/webgl-sdf-generator.mjs",
+        "renderedBytesBeforeMinify": 32607
+      },
+      {
+        "name": "node_modules/three-stdlib/controls/OrbitControls.js",
+        "renderedBytesBeforeMinify": 32231
+      },
+      {
+        "name": "node_modules/@monogrid/gainmap-js/dist/Loader-DLI-_JDP.js",
+        "renderedBytesBeforeMinify": 18940
+      },
+      {
+        "name": "node_modules/troika-three-utils/dist/troika-three-utils.esm.js",
+        "renderedBytesBeforeMinify": 18892
+      },
+      {
+        "name": "node_modules/@monogrid/gainmap-js/dist/decode.js",
+        "renderedBytesBeforeMinify": 17559
+      },
+      {
+        "name": "node_modules/@react-three/drei/core/MeshTransmissionMaterial.js",
+        "renderedBytesBeforeMinify": 17179
+      },
+      {
+        "name": "node_modules/@react-three/postprocessing/dist/index.js",
+        "renderedBytesBeforeMinify": 14912
+      },
+      {
+        "name": "node_modules/@react-three/drei/web/Html.js",
+        "renderedBytesBeforeMinify": 14589
+      },
+      {
+        "name": "node_modules/three-stdlib/node_modules/fflate/esm/browser.js",
+        "renderedBytesBeforeMinify": 12698
+      },
+      {
+        "name": "node_modules/@react-three/fiber/node_modules/scheduler/cjs/scheduler.production.js",
+        "renderedBytesBeforeMinify": 11134
+      },
+      {
+        "name": "node_modules/@monogrid/gainmap-js/dist/QuadRenderer-Bj1xl_EK.js",
+        "renderedBytesBeforeMinify": 11097
+      },
+      {
+        "name": "node_modules/troika-worker-utils/dist/troika-worker-utils.esm.js",
+        "renderedBytesBeforeMinify": 10031
+      }
+    ]
+  },
+  {
+    "file": "assets/App-DDnBbua2.js",
+    "startup": true,
+    "bytes": 516824,
+    "gzipBytes": 161335,
+    "dependencies": [
+      "assets/vendor-r3f-oJhfAAlC.js",
+      "assets/vendor-react-v6kLcHwN.js",
+      "assets/ErrorBoundary-DT6IRPDs.js",
+      "assets/vendor-three-BbncVmtY.js",
+      "assets/vendor-ui-BguxdA4T.js",
+      "assets/vfx-programs-DeiCIwjO.js"
+    ],
+    "topModules": [
+      {
+        "name": "src/data/experiments.ts",
+        "renderedBytesBeforeMinify": 128003
+      },
+      {
+        "name": "src/components/VesselInspector.tsx",
+        "renderedBytesBeforeMinify": 50778
+      },
+      {
+        "name": "src/App.tsx",
+        "renderedBytesBeforeMinify": 47475
+      },
+      {
+        "name": "src/components/three/LabScene.tsx",
+        "renderedBytesBeforeMinify": 42248
+      },
+      {
+        "name": "src/components/three/PouringBottle.tsx",
+        "renderedBytesBeforeMinify": 27848
+      },
+      {
+        "name": "src/components/LabTour.tsx",
+        "renderedBytesBeforeMinify": 24384
+      },
+      {
+        "name": "src/components/DosageModal.tsx",
+        "renderedBytesBeforeMinify": 19862
+      },
+      {
+        "name": "src/components/AIReactionQueryModal.tsx",
+        "renderedBytesBeforeMinify": 19478
+      },
+      {
+        "name": "src/data/labTour.ts",
+        "renderedBytesBeforeMinify": 16968
+      },
+      {
+        "name": "src/components/WorkbenchToolbar.tsx",
+        "renderedBytesBeforeMinify": 14855
+      },
+      {
+        "name": "src/pour/render/PhysicalStreamRenderer.tsx",
+        "renderedBytesBeforeMinify": 14510
+      },
+      {
+        "name": "src/vfx/director.tsx",
+        "renderedBytesBeforeMinify": 13326
+      },
+      {
+        "name": "src/physical/StockMechanicsScene.tsx",
+        "renderedBytesBeforeMinify": 13259
+      },
+      {
+        "name": "src/simulation/render/PhysicalSimulationRenderer.tsx",
+        "renderedBytesBeforeMinify": 12839
+      },
+      {
+        "name": "src/lesson/LessonScene.tsx",
+        "renderedBytesBeforeMinify": 12342
+      },
+      {
+        "name": "src/physical/catalog.ts",
+        "renderedBytesBeforeMinify": 12245
+      },
+      {
+        "name": "src/data/labOnboarding.ts",
+        "renderedBytesBeforeMinify": 12052
+      },
+      {
+        "name": "src/physical/PhysicsScene.tsx",
+        "renderedBytesBeforeMinify": 10389
+      }
+    ]
+  },
+  {
+    "file": "assets/vendor-charts-D2NwhiSh.js",
+    "startup": false,
+    "bytes": 359167,
+    "gzipBytes": 105371,
+    "dependencies": [
+      "assets/vendor-react-v6kLcHwN.js"
+    ],
+    "topModules": [
+      {
+        "name": "node_modules/recharts/es6/state/selectors/axisSelectors.js",
+        "renderedBytesBeforeMinify": 59209
+      },
+      {
+        "name": "node_modules/decimal.js-light/decimal.mjs",
+        "renderedBytesBeforeMinify": 49561
+      },
+      {
+        "name": "node_modules/@reduxjs/toolkit/dist/redux-toolkit.modern.mjs",
+        "renderedBytesBeforeMinify": 28126
+      },
+      {
+        "name": "node_modules/immer/dist/immer.mjs",
+        "renderedBytesBeforeMinify": 24284
+      },
+      {
+        "name": "node_modules/recharts/es6/cartesian/Line.js",
+        "renderedBytesBeforeMinify": 20522
+      },
+      {
+        "name": "node_modules/recharts/es6/cartesian/CartesianAxis.js",
+        "renderedBytesBeforeMinify": 20259
+      },
+      {
+        "name": "node_modules/d3-time-format/src/locale.js",
+        "renderedBytesBeforeMinify": 18405
+      },
+      {
+        "name": "node_modules/recharts/es6/util/ChartUtils.js",
+        "renderedBytesBeforeMinify": 17384
+      },
+      {
+        "name": "node_modules/recharts/es6/cartesian/CartesianGrid.js",
+        "renderedBytesBeforeMinify": 17170
+      },
+      {
+        "name": "node_modules/recharts/es6/chart/RechartsWrapper.js",
+        "renderedBytesBeforeMinify": 15639
+      },
+      {
+        "name": "node_modules/recharts/es6/component/Label.js",
+        "renderedBytesBeforeMinify": 14315
+      },
+      {
+        "name": "node_modules/recharts/es6/synchronisation/useChartSynchronisation.js",
+        "renderedBytesBeforeMinify": 14090
+      },
+      {
+        "name": "node_modules/recharts/es6/shape/Rectangle.js",
+        "renderedBytesBeforeMinify": 12536
+      },
+      {
+        "name": "node_modules/recharts/es6/util/scale/getNiceTickValues.js",
+        "renderedBytesBeforeMinify": 12514
+      },
+      {
+        "name": "node_modules/recharts/es6/component/ResponsiveContainer.js",
+        "renderedBytesBeforeMinify": 12446
+      },
+      {
+        "name": "node_modules/recharts/es6/state/selectors/tooltipSelectors.js",
+        "renderedBytesBeforeMinify": 11560
+      },
+      {
+        "name": "node_modules/recharts/es6/component/Text.js",
+        "renderedBytesBeforeMinify": 11094
+      },
+      {
+        "name": "node_modules/d3-color/src/color.js",
+        "renderedBytesBeforeMinify": 10973
+      }
+    ]
+  },
+  {
+    "file": "assets/vfx-programs-DeiCIwjO.js",
+    "startup": true,
+    "bytes": 259611,
+    "gzipBytes": 61891,
+    "dependencies": [],
+    "topModules": [
+      {
+        "name": "src/vfx/programs/library/precipitationPrograms.ts",
+        "renderedBytesBeforeMinify": 31208
+      },
+      {
+        "name": "src/vfx/programs/library/gasEvolutionPrograms.ts",
+        "renderedBytesBeforeMinify": 26817
+      },
+      {
+        "name": "src/vfx/programs/library/inorganicAnalysisPrograms.ts",
+        "renderedBytesBeforeMinify": 24250
+      },
+      {
+        "name": "src/vfx/programs/library/gasGenerationPrograms.ts",
+        "renderedBytesBeforeMinify": 21915
+      },
+      {
+        "name": "src/vfx/programs/library/redoxTitrationPrograms.ts",
+        "renderedBytesBeforeMinify": 21014
+      },
+      {
+        "name": "src/vfx/programs/library/acidBasePrograms.ts",
+        "renderedBytesBeforeMinify": 19785
+      },
+      {
+        "name": "src/vfx/programs/library/redoxDisplacementPrograms.ts",
+        "renderedBytesBeforeMinify": 15994
+      },
+      {
+        "name": "src/vfx/programs/library/coordinationPrograms.ts",
+        "renderedBytesBeforeMinify": 15456
+      },
+      {
+        "name": "src/lesson/catalog/hydrocarbons.ts",
+        "renderedBytesBeforeMinify": 11355
+      },
+      {
+        "name": "src/vfx/programs/library/combustionPyrotechnicPrograms.ts",
+        "renderedBytesBeforeMinify": 11322
+      },
+      {
+        "name": "src/science/formationEnthalpy.ts",
+        "renderedBytesBeforeMinify": 10487
+      },
+      {
+        "name": "src/vfx/programs/library/thermalDecompositionSafetyPrograms.ts",
+        "renderedBytesBeforeMinify": 10196
+      },
+      {
+        "name": "src/science/aluminumHydroxideEquilibrium.ts",
+        "renderedBytesBeforeMinify": 9975
+      },
+      {
+        "name": "src/vfx/programs/library/complexationEquilibriaPrograms.ts",
+        "renderedBytesBeforeMinify": 9289
+      },
+      {
+        "name": "src/lesson/catalog/alcohols.ts",
+        "renderedBytesBeforeMinify": 8665
+      },
+      {
+        "name": "src/lesson/catalog/inorganic.ts",
+        "renderedBytesBeforeMinify": 8442
+      },
+      {
+        "name": "src/lesson/catalog/carbohydrates.ts",
+        "renderedBytesBeforeMinify": 7772
+      },
+      {
+        "name": "src/science/landoltClock.ts",
+        "renderedBytesBeforeMinify": 7617
+      }
+    ]
+  },
+  {
+    "file": "assets/vendor-react-v6kLcHwN.js",
+    "startup": true,
+    "bytes": 198437,
+    "gzipBytes": 62330,
+    "dependencies": [],
+    "topModules": [
+      {
+        "name": "node_modules/react-dom/cjs/react-dom-client.production.js",
+        "renderedBytesBeforeMinify": 552879
+      },
+      {
+        "name": "node_modules/react/cjs/react.production.js",
+        "renderedBytesBeforeMinify": 18321
+      },
+      {
+        "name": "node_modules/scheduler/cjs/scheduler.production.js",
+        "renderedBytesBeforeMinify": 11134
+      },
+      {
+        "name": "node_modules/react-dom/cjs/react-dom.production.js",
+        "renderedBytesBeforeMinify": 7216
+      },
+      {
+        "name": "node_modules/use-sync-external-store/cjs/use-sync-external-store-shim/with-selector.production.js",
+        "renderedBytesBeforeMinify": 2977
+      },
+      {
+        "name": "node_modules/use-sync-external-store/cjs/use-sync-external-store-shim.production.js",
+        "renderedBytesBeforeMinify": 2342
+      },
+      {
+        "name": "node_modules/zustand/esm/vanilla/shallow.mjs",
+        "renderedBytesBeforeMinify": 1630
+      },
+      {
+        "name": "node_modules/react/cjs/react-jsx-runtime.production.js",
+        "renderedBytesBeforeMinify": 1294
+      },
+      {
+        "name": "node_modules/zustand/esm/vanilla.mjs",
+        "renderedBytesBeforeMinify": 975
+      },
+      {
+        "name": "node_modules/zustand/esm/traditional.mjs",
+        "renderedBytesBeforeMinify": 878
+      },
+      {
+        "name": "node_modules/zustand/esm/react.mjs",
+        "renderedBytesBeforeMinify": 633
+      },
+      {
+        "name": "node_modules/react-dom/index.js",
+        "renderedBytesBeforeMinify": 520
+      },
+      {
+        "name": "node_modules/react-dom/client.js",
+        "renderedBytesBeforeMinify": 512
+      },
+      {
+        "name": "node_modules/use-sync-external-store/shim/with-selector.js",
+        "renderedBytesBeforeMinify": 250
+      },
+      {
+        "name": "node_modules/react/jsx-runtime.js",
+        "renderedBytesBeforeMinify": 239
+      },
+      {
+        "name": "node_modules/scheduler/index.js",
+        "renderedBytesBeforeMinify": 226
+      },
+      {
+        "name": "node_modules/zustand/esm/react/shallow.mjs",
+        "renderedBytesBeforeMinify": 208
+      },
+      {
+        "name": "node_modules/use-sync-external-store/shim/index.js",
+        "renderedBytesBeforeMinify": 206
+      }
+    ]
+  },
+  {
+    "file": "assets/VfxGallery-B6VokfAR.js",
+    "startup": false,
+    "bytes": 140395,
+    "gzipBytes": 34676,
+    "dependencies": [
+      "assets/vendor-react-v6kLcHwN.js",
+      "assets/ErrorBoundary-DT6IRPDs.js",
+      "assets/basicScenarios-BHC_v_Yk.js",
+      "assets/vfx-programs-DeiCIwjO.js",
+      "assets/App-DDnBbua2.js",
+      "assets/AutoExperimentMode-GJR7Vhxp.js",
+      "assets/vendor-ui-BguxdA4T.js",
+      "assets/vendor-three-BbncVmtY.js",
+      "assets/vendor-r3f-oJhfAAlC.js"
+    ],
+    "topModules": [
+      {
+        "name": "src/vfx/dev/VfxGallery.tsx",
+        "renderedBytesBeforeMinify": 127034
+      },
+      {
+        "name": "src/chem/substances.ts",
+        "renderedBytesBeforeMinify": 30965
+      },
+      {
+        "name": "src/chem/reactions.ts",
+        "renderedBytesBeforeMinify": 30058
+      },
+      {
+        "name": "src/sim/vessel.ts",
+        "renderedBytesBeforeMinify": 11321
+      },
+      {
+        "name": "src/engine/studioAtom.ts",
+        "renderedBytesBeforeMinify": 7658
+      },
+      {
+        "name": "src/audio/procedural.ts",
+        "renderedBytesBeforeMinify": 6590
+      },
+      {
+        "name": "src/vfx/dev/contactScenarios.ts",
+        "renderedBytesBeforeMinify": 5727
+      },
+      {
+        "name": "src/adapters/legacy.ts",
+        "renderedBytesBeforeMinify": 4752
+      },
+      {
+        "name": "src/chem/optics.ts",
+        "renderedBytesBeforeMinify": 1492
+      },
+      {
+        "name": "src/engine/studioInventoryReading.ts",
+        "renderedBytesBeforeMinify": 967
+      },
+      {
+        "name": "src/vfx/dev/useStudioSnapshot.ts",
+        "renderedBytesBeforeMinify": 896
+      },
+      {
+        "name": "src/ui/overlays.ts",
+        "renderedBytesBeforeMinify": 767
+      }
+    ]
+  },
+  {
+    "file": "assets/vendor-ui-BguxdA4T.js",
+    "startup": true,
+    "bytes": 110178,
+    "gzipBytes": 27938,
+    "dependencies": [
+      "assets/vendor-react-v6kLcHwN.js"
+    ],
+    "topModules": [
+      {
+        "name": "node_modules/zod/v4/core/schemas.js",
+        "renderedBytesBeforeMinify": 59554
+      },
+      {
+        "name": "node_modules/zod/v4/classic/schemas.js",
+        "renderedBytesBeforeMinify": 31536
+      },
+      {
+        "name": "node_modules/zod/v4/core/to-json-schema.js",
+        "renderedBytesBeforeMinify": 16732
+      },
+      {
+        "name": "node_modules/zod/v4/core/util.js",
+        "renderedBytesBeforeMinify": 14335
+      },
+      {
+        "name": "node_modules/zod/v4/core/checks.js",
+        "renderedBytesBeforeMinify": 14196
+      },
+      {
+        "name": "node_modules/zod/v4/core/json-schema-processors.js",
+        "renderedBytesBeforeMinify": 14117
+      },
+      {
+        "name": "node_modules/zod/v4/core/api.js",
+        "renderedBytesBeforeMinify": 12535
+      },
+      {
+        "name": "node_modules/zod/v4/core/regexes.js",
+        "renderedBytesBeforeMinify": 4883
+      },
+      {
+        "name": "node_modules/zod/v4/core/parse.js",
+        "renderedBytesBeforeMinify": 3401
+      },
+      {
+        "name": "node_modules/zod/v4/core/errors.js",
+        "renderedBytesBeforeMinify": 2713
+      },
+      {
+        "name": "node_modules/zod/v4/core/core.js",
+        "renderedBytesBeforeMinify": 2206
+      },
+      {
+        "name": "node_modules/zod/v4/core/registries.js",
+        "renderedBytesBeforeMinify": 1404
+      },
+      {
+        "name": "node_modules/zod/v4/classic/errors.js",
+        "renderedBytesBeforeMinify": 1365
+      },
+      {
+        "name": "node_modules/zod/v4/core/doc.js",
+        "renderedBytesBeforeMinify": 1080
+      },
+      {
+        "name": "node_modules/lucide-react/dist/esm/icons/cpu.js",
+        "renderedBytesBeforeMinify": 956
+      },
+      {
+        "name": "node_modules/lucide-react/dist/esm/Icon.js",
+        "renderedBytesBeforeMinify": 920
+      },
+      {
+        "name": "node_modules/zod/v4/classic/iso.js",
+        "renderedBytesBeforeMinify": 919
+      },
+      {
+        "name": "node_modules/lucide-react/dist/esm/shared/src/utils.js",
+        "renderedBytesBeforeMinify": 918
+      }
+    ]
+  },
+  {
+    "file": "assets/AutoExperimentMode-GJR7Vhxp.js",
+    "startup": false,
+    "bytes": 55515,
+    "gzipBytes": 18578,
+    "dependencies": [
+      "assets/vendor-r3f-oJhfAAlC.js",
+      "assets/vendor-react-v6kLcHwN.js",
+      "assets/vfx-programs-DeiCIwjO.js",
+      "assets/ErrorBoundary-DT6IRPDs.js",
+      "assets/vendor-three-BbncVmtY.js",
+      "assets/App-DDnBbua2.js",
+      "assets/vendor-ui-BguxdA4T.js"
+    ],
+    "topModules": [
+      {
+        "name": "src/vfx/autoplay/AutoExperiment.ts",
+        "renderedBytesBeforeMinify": 47373
+      },
+      {
+        "name": "src/vfx/autoplay/AutoExperimentMode.tsx",
+        "renderedBytesBeforeMinify": 21465
+      },
+      {
+        "name": "src/vfx/autoplay/autoDonors.ts",
+        "renderedBytesBeforeMinify": 5798
+      },
+      {
+        "name": "src/vfx/autoplay/AutoStockDynamics.ts",
+        "renderedBytesBeforeMinify": 3651
+      },
+      {
+        "name": "src/science/goldenRainProtocol.ts",
+        "renderedBytesBeforeMinify": 2670
+      },
+      {
+        "name": "src/vfx/autoplay/autoSolid.ts",
+        "renderedBytesBeforeMinify": 2234
+      },
+      {
+        "name": "src/vfx/autoplay/gasDelivery.ts",
+        "renderedBytesBeforeMinify": 1485
+      },
+      {
+        "name": "src/vfx/autoplay/receiverFrame.ts",
+        "renderedBytesBeforeMinify": 557
+      }
+    ]
+  },
+  {
+    "file": "assets/GuidedExperimentPanel-Dqi2LS_o.js",
+    "startup": false,
+    "bytes": 46448,
+    "gzipBytes": 13164,
+    "dependencies": [
+      "assets/vendor-r3f-oJhfAAlC.js",
+      "assets/vendor-react-v6kLcHwN.js",
+      "assets/ErrorBoundary-DT6IRPDs.js",
+      "assets/App-DDnBbua2.js",
+      "assets/vfx-programs-DeiCIwjO.js",
+      "assets/InstrumentRinseStatus-C1UNKAzw.js",
+      "assets/downloadText-DIN6nEe1.js",
+      "assets/vendor-ui-BguxdA4T.js",
+      "assets/vendor-three-BbncVmtY.js"
+    ],
+    "topModules": [
+      {
+        "name": "src/components/GuidedExperimentPanel.tsx",
+        "renderedBytesBeforeMinify": 69200
+      },
+      {
+        "name": "src/engine/observation.ts",
+        "renderedBytesBeforeMinify": 6896
+      },
+      {
+        "name": "src/components/ObservationPanel.tsx",
+        "renderedBytesBeforeMinify": 4196
+      }
+    ]
+  },
+  {
+    "file": "assets/AutoExperimentScene-CYGKfmQd.js",
+    "startup": false,
+    "bytes": 29368,
+    "gzipBytes": 9298,
+    "dependencies": [
+      "assets/vendor-react-v6kLcHwN.js",
+      "assets/vendor-r3f-oJhfAAlC.js",
+      "assets/AutoExperimentMode-GJR7Vhxp.js",
+      "assets/ErrorBoundary-DT6IRPDs.js",
+      "assets/vendor-three-BbncVmtY.js",
+      "assets/vfx-programs-DeiCIwjO.js",
+      "assets/App-DDnBbua2.js",
+      "assets/vendor-ui-BguxdA4T.js"
+    ],
+    "topModules": [
+      {
+        "name": "src/vfx/autoplay/AutoExperimentScene.tsx",
+        "renderedBytesBeforeMinify": 37067
+      },
+      {
+        "name": "src/vfx/autoplay/AutoGasApparatus.tsx",
+        "renderedBytesBeforeMinify": 10527
+      },
+      {
+        "name": "src/vfx/autoplay/AutoSolidContents.tsx",
+        "renderedBytesBeforeMinify": 2290
+      },
+      {
+        "name": "src/vfx/autoplay/autoVisualRuntime.ts",
+        "renderedBytesBeforeMinify": 1488
+      }
+    ]
+  },
+  {
+    "file": "assets/ReactionCatalogPanel-fuvNw0Yy.js",
+    "startup": false,
+    "bytes": 29134,
+    "gzipBytes": 10596,
+    "dependencies": [
+      "assets/vendor-r3f-oJhfAAlC.js",
+      "assets/vendor-react-v6kLcHwN.js",
+      "assets/vendor-three-BbncVmtY.js"
+    ],
+    "topModules": [
+      {
+        "name": "src/components/ReactionCatalogPanel.tsx",
+        "renderedBytesBeforeMinify": 15780
+      },
+      {
+        "name": "../shared/chemistry/reaction-guide.mjs",
+        "renderedBytesBeforeMinify": 10540
+      },
+      {
+        "name": "../shared/chemistry/reaction-catalog.mjs",
+        "renderedBytesBeforeMinify": 9898
+      },
+      {
+        "name": "../shared/chemistry/formula.mjs",
+        "renderedBytesBeforeMinify": 696
+      }
+    ]
+  },
+  {
+    "file": "assets/AssetBrowser-DsU6H9Ip.js",
+    "startup": false,
+    "bytes": 28443,
+    "gzipBytes": 10214,
+    "dependencies": [
+      "assets/vendor-react-v6kLcHwN.js",
+      "assets/vendor-r3f-oJhfAAlC.js",
+      "assets/vendor-three-BbncVmtY.js",
+      "assets/ErrorBoundary-DT6IRPDs.js",
+      "assets/vendor-ui-BguxdA4T.js",
+      "assets/vfx-programs-DeiCIwjO.js"
+    ],
+    "topModules": [
+      {
+        "name": "src/assets-browser/AssetBrowser.tsx",
+        "renderedBytesBeforeMinify": 27091
+      },
+      {
+        "name": "src/assets-browser/AssetViewport.tsx",
+        "renderedBytesBeforeMinify": 12548
+      },
+      {
+        "name": "src/assets-browser/catalog.ts",
+        "renderedBytesBeforeMinify": 7189
+      },
+      {
+        "name": "src/assets-browser/asset-browser.css",
+        "renderedBytesBeforeMinify": 0
+      }
+    ]
+  },
+  {
+    "file": "assets/LessonPanel-Cjh2G2cU.js",
+    "startup": false,
+    "bytes": 23170,
+    "gzipBytes": 7324,
+    "dependencies": [
+      "assets/vendor-react-v6kLcHwN.js",
+      "assets/vfx-programs-DeiCIwjO.js",
+      "assets/ErrorBoundary-DT6IRPDs.js",
+      "assets/downloadText-DIN6nEe1.js",
+      "assets/vendor-three-BbncVmtY.js",
+      "assets/vendor-r3f-oJhfAAlC.js",
+      "assets/vendor-ui-BguxdA4T.js"
+    ],
+    "topModules": [
+      {
+        "name": "src/lesson/LessonPanel.tsx",
+        "renderedBytesBeforeMinify": 19011
+      },
+      {
+        "name": "src/lesson/LessonDiagnostics.tsx",
+        "renderedBytesBeforeMinify": 9770
+      },
+      {
+        "name": "src/lesson/diagnostics.ts",
+        "renderedBytesBeforeMinify": 5340
+      },
+      {
+        "name": "src/lesson/LessonChart.tsx",
+        "renderedBytesBeforeMinify": 3735
+      },
+      {
+        "name": "src/lesson/report.ts",
+        "renderedBytesBeforeMinify": 1577
+      }
+    ]
+  },
+  {
+    "file": "assets/LabReportModal-BHd-wXCV.js",
+    "startup": false,
+    "bytes": 17695,
+    "gzipBytes": 5942,
+    "dependencies": [
+      "assets/vendor-react-v6kLcHwN.js",
+      "assets/ErrorBoundary-DT6IRPDs.js",
+      "assets/App-DDnBbua2.js",
+      "assets/vendor-ui-BguxdA4T.js",
+      "assets/vendor-three-BbncVmtY.js",
+      "assets/vfx-programs-DeiCIwjO.js",
+      "assets/vendor-r3f-oJhfAAlC.js"
+    ],
+    "topModules": [
+      {
+        "name": "src/components/LabReportModal.tsx",
+        "renderedBytesBeforeMinify": 29924
+      },
+      {
+        "name": "src/shared/labReportReview.ts",
+        "renderedBytesBeforeMinify": 739
+      }
+    ]
+  },
+  {
+    "file": "assets/AutoLabWorkspace-CCFw82BY.js",
+    "startup": false,
+    "bytes": 14729,
+    "gzipBytes": 4819,
+    "dependencies": [
+      "assets/vendor-react-v6kLcHwN.js",
+      "assets/AutoExperimentMode-GJR7Vhxp.js",
+      "assets/AutoExperimentScene-CYGKfmQd.js",
+      "assets/App-DDnBbua2.js",
+      "assets/ErrorBoundary-DT6IRPDs.js",
+      "assets/vfx-programs-DeiCIwjO.js",
+      "assets/vendor-ui-BguxdA4T.js",
+      "assets/vendor-r3f-oJhfAAlC.js",
+      "assets/vendor-three-BbncVmtY.js"
+    ],
+    "topModules": [
+      {
+        "name": "src/vfx/autoplay/AutoLabWorkspace.tsx",
+        "renderedBytesBeforeMinify": 22036
+      }
+    ]
+  },
+  {
+    "file": "assets/SimulationDebugPanel-DlqCiJVJ.js",
+    "startup": false,
+    "bytes": 14477,
+    "gzipBytes": 3933,
+    "dependencies": [
+      "assets/vendor-react-v6kLcHwN.js",
+      "assets/ErrorBoundary-DT6IRPDs.js",
+      "assets/App-DDnBbua2.js",
+      "assets/basicScenarios-BHC_v_Yk.js",
+      "assets/vendor-three-BbncVmtY.js",
+      "assets/vfx-programs-DeiCIwjO.js",
+      "assets/vendor-r3f-oJhfAAlC.js",
+      "assets/vendor-ui-BguxdA4T.js"
+    ],
+    "topModules": [
+      {
+        "name": "src/simulation/ui/SimulationDebugPanel.tsx",
+        "renderedBytesBeforeMinify": 24912
+      }
+    ]
+  },
+  {
+    "file": "assets/ReactionLibraryPanel-DsxiUHXA.js",
+    "startup": false,
+    "bytes": 13731,
+    "gzipBytes": 5036,
+    "dependencies": [
+      "assets/vendor-r3f-oJhfAAlC.js",
+      "assets/vendor-react-v6kLcHwN.js",
+      "assets/App-DDnBbua2.js",
+      "assets/vendor-ui-BguxdA4T.js",
+      "assets/vendor-three-BbncVmtY.js",
+      "assets/ErrorBoundary-DT6IRPDs.js",
+      "assets/vfx-programs-DeiCIwjO.js"
+    ],
+    "topModules": [
+      {
+        "name": "src/components/ReactionLibraryPanel.tsx",
+        "renderedBytesBeforeMinify": 13334
+      },
+      {
+        "name": "src/components/ReactionQuickStartPanel.tsx",
+        "renderedBytesBeforeMinify": 4290
+      },
+      {
+        "name": "src/data/reactionQuickStarts.ts",
+        "renderedBytesBeforeMinify": 2606
+      }
+    ]
+  },
+  {
+    "file": "assets/TitrationPanel-ChTK3skd.js",
+    "startup": false,
+    "bytes": 12121,
+    "gzipBytes": 4666,
+    "dependencies": [
+      "assets/vendor-react-v6kLcHwN.js",
+      "assets/ErrorBoundary-DT6IRPDs.js",
+      "assets/App-DDnBbua2.js",
+      "assets/downloadText-DIN6nEe1.js",
+      "assets/vendor-ui-BguxdA4T.js",
+      "assets/vendor-charts-D2NwhiSh.js",
+      "assets/vendor-three-BbncVmtY.js",
+      "assets/vfx-programs-DeiCIwjO.js",
+      "assets/vendor-r3f-oJhfAAlC.js"
+    ],
+    "topModules": [
+      {
+        "name": "src/components/TitrationPanel.tsx",
+        "renderedBytesBeforeMinify": 17758
+      },
+      {
+        "name": "src/handling/titrationSeries.ts",
+        "renderedBytesBeforeMinify": 2294
+      }
+    ]
+  },
+  {
+    "file": "assets/InstrumentPanel-mGeMJEq5.js",
+    "startup": false,
+    "bytes": 10205,
+    "gzipBytes": 3589,
+    "dependencies": [
+      "assets/vendor-r3f-oJhfAAlC.js",
+      "assets/vendor-react-v6kLcHwN.js",
+      "assets/ErrorBoundary-DT6IRPDs.js",
+      "assets/InstrumentRinseStatus-C1UNKAzw.js",
+      "assets/vendor-ui-BguxdA4T.js",
+      "assets/vendor-three-BbncVmtY.js",
+      "assets/vfx-programs-DeiCIwjO.js"
+    ],
+    "topModules": [
+      {
+        "name": "src/components/InstrumentPanel.tsx",
+        "renderedBytesBeforeMinify": 17768
+      }
+    ]
+  },
+  {
+    "file": "assets/basicScenarios-BHC_v_Yk.js",
+    "startup": false,
+    "bytes": 7582,
+    "gzipBytes": 3013,
+    "dependencies": [
+      "assets/ErrorBoundary-DT6IRPDs.js"
+    ],
+    "topModules": [
+      {
+        "name": "src/vfx/vesselEffects.ts",
+        "renderedBytesBeforeMinify": 9204
+      },
+      {
+        "name": "src/vfx/dev/basicScenarios.ts",
+        "renderedBytesBeforeMinify": 1488
+      }
+    ]
+  },
+  {
+    "file": "assets/SampleRecorderPanel-B77ErPPB.js",
+    "startup": false,
+    "bytes": 6394,
+    "gzipBytes": 2707,
+    "dependencies": [
+      "assets/vendor-react-v6kLcHwN.js",
+      "assets/ErrorBoundary-DT6IRPDs.js",
+      "assets/App-DDnBbua2.js",
+      "assets/downloadText-DIN6nEe1.js",
+      "assets/vendor-ui-BguxdA4T.js",
+      "assets/vendor-charts-D2NwhiSh.js",
+      "assets/vendor-three-BbncVmtY.js",
+      "assets/vfx-programs-DeiCIwjO.js",
+      "assets/vendor-r3f-oJhfAAlC.js"
+    ],
+    "topModules": [
+      {
+        "name": "src/components/SampleRecorderPanel.tsx",
+        "renderedBytesBeforeMinify": 10191
+      }
+    ]
+  },
+  {
+    "file": "assets/ReactionChainExamples-DmhpJMgP.js",
+    "startup": false,
+    "bytes": 2212,
+    "gzipBytes": 1226,
+    "dependencies": [
+      "assets/vendor-r3f-oJhfAAlC.js",
+      "assets/vendor-react-v6kLcHwN.js",
+      "assets/vendor-three-BbncVmtY.js"
+    ],
+    "topModules": [
+      {
+        "name": "src/components/ReactionChainExamples.tsx",
+        "renderedBytesBeforeMinify": 3154
+      }
+    ]
+  },
+  {
+    "file": "assets/InstrumentRinseStatus-C1UNKAzw.js",
+    "startup": false,
+    "bytes": 1483,
+    "gzipBytes": 864,
+    "dependencies": [
+      "assets/vendor-react-v6kLcHwN.js",
+      "assets/ErrorBoundary-DT6IRPDs.js"
+    ],
+    "topModules": [
+      {
+        "name": "src/components/InstrumentRinseStatus.tsx",
+        "renderedBytesBeforeMinify": 2016
+      }
+    ]
+  },
+  {
+    "file": "assets/main-Q41AApA9.js",
+    "startup": true,
+    "bytes": 1426,
+    "gzipBytes": 831,
+    "dependencies": [
+      "assets/vendor-r3f-oJhfAAlC.js",
+      "assets/vendor-react-v6kLcHwN.js",
+      "assets/vendor-three-BbncVmtY.js"
+    ],
+    "topModules": [
+      {
+        "name": "\u0000vite/modulepreload-polyfill.js",
+        "renderedBytesBeforeMinify": 1280
+      },
+      {
+        "name": "src/main.tsx",
+        "renderedBytesBeforeMinify": 922
+      },
+      {
+        "name": "src/index.css",
+        "renderedBytesBeforeMinify": 0
+      },
+      {
+        "name": "index.source.html",
+        "renderedBytesBeforeMinify": 0
+      }
+    ]
+  },
+  {
+    "file": "assets/downloadText-DIN6nEe1.js",
+    "startup": false,
+    "bytes": 249,
+    "gzipBytes": 211,
+    "dependencies": [],
+    "topModules": [
+      {
+        "name": "src/utils/downloadText.ts",
+        "renderedBytesBeforeMinify": 365
+      }
+    ]
+  }
+]

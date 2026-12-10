@@ -4,6 +4,7 @@ import { WATER_CP_J_G_K, ICE_CP_J_G_K, WATER_FUSION_J_G, ICE_DENSITY_G_ML, VESSE
 import { occupiedLiquidVolume } from '../handling/solidOccupancy';
 import { neutralPhAtTemperature } from '../science/aqueousTemperature';
 import { uiText } from '../utils/uiText';
+export { cryoscopicFreezingPoint_c, equilibrateCryoscopicBrine } from '../science/phaseTransitions';
 
 export function waterPhaseMasses(vessel: Pick<VesselState, 'contents'>) {
   let liquid_g = 0, ice_g = 0;

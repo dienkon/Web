@@ -181,8 +181,51 @@ export const EXPERIMENT_QUIZZES: ExperimentQuiz[] = [
   },
 ];
 
+const ORGANIC_EXPERIMENT_QUIZZES: Record<string, QuizQuestion[]> = {
+  'exp-organic-glucose-cuoh2': [
+    {
+      id: 'org-gluc-1',
+      question_en: 'What color complex forms when Glucose reacts with Cu(OH)₂ at room temperature?',
+      question_vi: 'Dung dịch phức chất tạo thành khi Glucose hòa tan Cu(OH)₂ ở nhiệt độ thường có màu gì?',
+      options_en: ['Deep royal blue', 'Brick red precipitate', 'Violet', 'Colorless'],
+      options_vi: ['Xanh lam đậm', 'Kết tủa đỏ gạch', 'Tím đặc trưng', 'Không màu'],
+      correctIndex: 0,
+      explanation_en: 'Polyalcohols with adjacent -OH groups like glucose dissolve Cu(OH)₂ at room temperature to form a deep blue copper complex.',
+      explanation_vi: 'Glucose có nhiều nhóm -OH liền kề nên hòa tan kết tủa Cu(OH)₂ ngay ở nhiệt độ thường tạo dung dịch phức màu xanh lam đậm.',
+    },
+  ],
+  'exp-organic-starch-iodine': [
+    {
+      id: 'org-starch-1',
+      question_en: 'Which characteristic color appears when iodine solution (I₂) is added to starch paste?',
+      question_vi: 'Khi nhỏ dung dịch Iodine (I₂) vào hồ tinh bột ở nhiệt độ thường xuất hiện màu đặc trưng nào?',
+      options_en: ['Blue-violet', 'Bright yellow', 'Brick red', 'Emerald green'],
+      options_vi: ['Xanh tím đậm', 'Vàng tươi', 'Đỏ gạch', 'Xanh lục'],
+      correctIndex: 0,
+      explanation_en: 'Iodine molecules fit inside the helical amylose chain of starch, creating a deep blue-violet inclusion complex.',
+      explanation_vi: 'Phân tử I₂ chui vào lòng mạch xoắn amylose của tinh bột tạo phức hợp màu xanh tím đặc trưng.',
+    },
+  ],
+  'exp-organic-ester-acetic': [
+    {
+      id: 'org-ester-1',
+      question_en: 'What dual role does concentrated H₂SO₄ play in esterification between acetic acid and ethanol?',
+      question_vi: 'H₂SO₄ đặc đóng vai trò kép nào trong phản ứng ester hóa giữa CH₃COOH và C₂H₅OH?',
+      options_en: ['Catalyst and dehydrating agent', 'Oxidizing agent and indicator', 'Solvent and neutralizer', 'Reducing agent and catalyst'],
+      options_vi: ['Vừa làm xúc tác vừa hút nước tăng hiệu suất', 'Chất oxi hóa và chất chỉ thị', 'Dung môi hòa tan và trung hòa', 'Chất khử và chất xúc tác'],
+      correctIndex: 0,
+      explanation_en: 'Concentrated H₂SO₄ catalyzes esterification and absorbs H₂O to shift equilibrium toward ethyl acetate.',
+      explanation_vi: 'H₂SO₄ đặc vừa làm xúc tác tăng tốc độ phản ứng vừa hút nước để chuyển dịch cân bằng theo chiều tạo ester.',
+    },
+  ],
+};
+
 for (const [i,experiment] of ADVANCED_EXPERIMENTS.entries()) {
  const indices=[[1,2,3],[4],[5],[6,7],[8],[9,10]][i];
- const source=indices.map(index=>questions.find(q=>q.id===`practical-${index}`)!).filter(Boolean);
- EXPERIMENT_QUIZZES.push({experimentId:experiment.id,title_en:experiment.title_en,title_vi:experiment.title_vi,questions:source.map(q=>({id:q.id,question_en:q.question,question_vi:q.question,options_en:q.options,options_vi:q.options,correctIndex:q.answer,explanation_en:q.explanation,explanation_vi:q.explanation}))});
+ if (indices) {
+  const source=indices.map(index=>questions.find(q=>q.id===`practical-${index}`)!).filter(Boolean);
+  EXPERIMENT_QUIZZES.push({experimentId:experiment.id,title_en:experiment.title_en,title_vi:experiment.title_vi,questions:source.map(q=>({id:q.id,question_en:q.question,question_vi:q.question,options_en:q.options,options_vi:q.options,correctIndex:q.answer,explanation_en:q.explanation,explanation_vi:q.explanation}))});
+ } else if (ORGANIC_EXPERIMENT_QUIZZES[experiment.id]) {
+  EXPERIMENT_QUIZZES.push({experimentId:experiment.id,title_en:experiment.title_en,title_vi:experiment.title_vi,questions:ORGANIC_EXPERIMENT_QUIZZES[experiment.id]});
+ }
 }

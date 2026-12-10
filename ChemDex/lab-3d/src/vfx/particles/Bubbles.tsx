@@ -8,6 +8,7 @@ import { getBubbleSpriteTexture } from '../textures';
 import { vfxBus } from '../bus';
 import { labSound } from '../../utils/audio';
 import { useAppStore } from '../../store/useAppStore';
+import { vesselLocalToWorld } from '../../science/vesselScale';
 
 export interface BubblesProps {
   vesselId?: string;
@@ -131,10 +132,15 @@ export const Bubbles = React.memo(function Bubbles({
           const burstProb = isVigorous ? 0.38 : 0.24;
 
           if (Math.random() < burstProb) {
-            // Worthington micro-jet and droplet ejecta
+            // Worthington micro-jet and droplet ejecta (emit in world coordinates when attached to a vessel)
             const ejectaColor = gasType === 'H2' ? '#fef08a' : (gasType === 'NO2' ? '#b45309' : '#f8fafc');
+            const liveVessel = vesselId ? useAppStore.getState().vessels[vesselId] : undefined;
+            const burstPos: [number, number, number] = liveVessel
+              ? vesselLocalToWorld(liveVessel, [p.x, surfaceY + 0.005, p.z])
+              : [p.x, surfaceY + 0.005, p.z];
             vfxBus.emit('particle:burst', {
-              position: [p.x, surfaceY + 0.005, p.z],
+              vesselId,
+              position: burstPos,
               count: isVigorous ? 4 : 2,
               color: ejectaColor,
               speed: isVigorous ? 0.95 : 0.65,

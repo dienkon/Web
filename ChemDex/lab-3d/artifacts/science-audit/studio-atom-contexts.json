@@ -1,6 +1,6 @@
 {
   "schema": "chemdex.studio-atom-contexts/1",
-  "checkedAt": "2026-11-06T15:43:13.075Z",
+  "checkedAt": "2026-11-21T04:16:40.666Z",
   "scope": "Program contexts and supported controls, not validation of every independent atom renderer or gallery parameter.",
   "atomCount": 175,
   "presetCount": 350,
@@ -2200,7 +2200,7 @@
         "label": "Thay mẫu và chạy trong bình đích",
         "note": "Thay mẫu trong bình đích; mẫu chạy theo lượng chất và điều kiện của chương trình. Các tham số hạt, thời gian, tuổi cặn và hình học trong preset chưa tự được áp vào mẫu này."
       },
-      "equation": "CuSO4(aq) + 4NH3(aq) -> [Cu(NH3)4]SO4(aq)"
+      "equation": "CuSO4(aq) + 4NH3(aq) ⇌ [Cu(NH3)4]SO4(aq)"
     },
     {
       "atom": "precipitateRedissolving",
@@ -2849,7 +2849,7 @@
       "action": {
         "kind": "ice_water",
         "label": "Thay mẫu nước–đá trong bình đích",
-        "note": "Thay mẫu trong bình đích; mẫu 20 g nước và 5 g đá ở 0 °C. Nhiệt làm tan lượng đá hữu hạn trước khi làm ấm toàn bộ nước; chưa có bể làm lạnh cho bình khác."
+        "note": "Mẫu trong bình đích gồm 20 g nước và 5 g đá ở 0 °C. Nhiệt làm tan đá trước khi làm ấm nước. Lab chưa có bể làm lạnh cho bình khác."
       }
     },
     {
@@ -3481,7 +3481,7 @@
         "label": "Thay mẫu và chạy trong bình đích",
         "note": "Thay mẫu trong bình đích; mẫu chạy theo lượng chất và điều kiện của chương trình. Các tham số hạt, thời gian, tuổi cặn và hình học trong preset chưa tự được áp vào mẫu này."
       },
-      "equation": "IO3-(aq) + 3HSO3-(aq) -> I-(aq) + 3SO4(2-)(aq) + 3H+(aq)"
+      "equation": "IO3-(aq) + 3HSO3-(aq) -> I-(aq) + 3SO4(2-)(aq) + 3H+(aq); IO3-(aq) + 5I-(aq) + 6H+(aq) -> 3I2(aq) + 3H2O(l); I2(aq) + HSO3-(aq) + H2O(l) -> 2I-(aq) + SO4(2-)(aq) + 3H+(aq)"
     },
     {
       "atom": "iodineClockSwitch",

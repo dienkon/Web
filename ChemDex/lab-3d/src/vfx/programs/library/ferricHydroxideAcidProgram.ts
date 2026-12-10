@@ -16,8 +16,11 @@ export const FERRIC_HYDROXIDE_ACID_PROGRAM: ReactionProgram = {
   },
   visual: {
     duration_s: 6,
-    timeline: [{ id: 'mix', atom: 'liquidSwirl', anchor: 'pourPoint', window: [0, 0.6],
-      intensity: 0.4, params: { speed: 0.7, color: '#fef3c7' } }],
+    timeline: [
+      { id: 'mix', atom: 'liquidSwirl', anchor: 'pourPoint', window: [0, 0.6], intensity: 0.4, params: { speed: 0.7, color: '#fef3c7' } },
+      { id: 'erode', atom: 'solidErosion', anchor: 'bottom', window: [0.05, 0.9], intensity: 0.75, params: { initialShape: 'floc', erosionRate: 0.25 } },
+      { id: 'chroma', atom: 'beerLambertFade', anchor: 'bulk', window: [0.1, 0.95], intensity: 0.85, params: { startColor: '#f8fafc', endColor: '#fef3c7', opticalPath_cm: 4.5 } }
+    ],
     after: { liquidColor: '#fef3c7', liquidOpacity: 0.95, turbidity: 0, gasesOffgassed: [] },
   },
   explain: {

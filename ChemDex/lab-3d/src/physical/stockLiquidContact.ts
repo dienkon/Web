@@ -22,6 +22,8 @@ import { vortexHeight } from '../science/liquidVortex';
 
 const geometries = new Map<string, BufferGeometry>();
 const powderSurfaces = new Map<string, StockSurfaceSample[]>();
+const _contactScaleVec = new Vector3();
+const _contactPointVec = new Vector3();
 // A transient participating-pool view still occupies the original vessel.
 // Inert stock in an organic layer displaces fluid even though it cannot react
 // with the aqueous phase. Symbol metadata survives local spreads, is omitted
@@ -135,18 +137,18 @@ export function stockLiquidContactFraction(vessel: VesselState, formula: string,
   const interior = vesselInterior(vessel.type);
   let wetArea = 0, totalArea = 0;
   const append = (points: readonly number[][], area: number, matrix: Matrix4) => {
-    const scale = new Vector3().setFromMatrixScale(matrix).x, weight = area * scale * scale / points.length;
-    const point = new Vector3();
-    for (const sample of points) {
-      point.set(sample[0], sample[1], sample[2]).applyMatrix4(matrix);
-      totalArea += weight; if (inside(point)) wetArea += weight;
+    const scale = _contactScaleVec.setFromMatrixScale(matrix).x, weight = area * scale * scale / points.length;
+    for (let i = 0; i < points.length; i++) {
+      const sample = points[i];
+      _contactPointVec.set(sample[0], sample[1], sample[2]).applyMatrix4(matrix);
+      totalArea += weight; if (inside(_contactPointVec)) wetArea += weight;
     }
   };
   const poses = vessel.stockMotion?.grains.filter(pose => pose.mass_g > 0 && sameMolecularFormula(pose.formula, formula)) ?? [];
   const mass = rows.reduce((sum, row) => sum + row.mass_g, 0), represented = poses.reduce((sum, pose) => sum + pose.mass_g, 0);
   if (represented > 0) {
     for (const pose of poses) {
-      const surface = stockSurfacePoints(formula, pose.powder || !!vessel.isPulverized);
+      const surface = stockSurfacePoints(pose.formula, pose.powder || !!vessel.isPulverized);
       const ratio = Math.min(1, mass / represented), previousWet = wetArea, previousTotal = totalArea;
       append(surface.points, surface.area, stockLocalMatrix(vessel, { ...pose, scale_m: pose.scale_m * Math.cbrt(ratio) }));
       const area = totalArea - previousTotal, wet = wetArea - previousWet;
@@ -188,6 +190,15 @@ export function stockLiquidContactFraction(vessel: VesselState, formula: string,
   return (stockFraction * mass + wettedSuspensionMass) / (mass + suspensionMass);
 }
 
+function hasUprightAqueousFloorContact(vessel: VesselState): boolean {
+  if (vessel.isShattered || !(vessel.volume_ml > 0)) return false;
+  if (vessel.physicalMotion || Math.abs(vessel.rotationZ ?? 0) > 1e-6) return false;
+  const layers = phaseVolumes(vessel);
+  if (!(layers.aqueous > 0) || layers.organic > 0) return false;
+  if (vesselVortexSurface(vessel)) return false;
+  return true;
+}
+
 /** Split aggregate stock rows by whole carrier eligibility. A partly immersed
  * carrier exposes its whole finite inventory, with its rate weighted by wet
  * area; a wholly dry carrier is protected. Metadata survives both portions.
@@ -197,11 +208,18 @@ export function partitionDryStock(vessel: VesselState) {
   const stockRows = vessel.contents.filter(row => ['s', 'solid'].includes(row.phase ?? row.state ?? '')
     && (!row.location || row.location === 'bulk') && row.mass_g > 0
     && !isContactSuspensionRow(vessel, row));
+  const stockRowSet = new Set(stockRows);
   const dryFractions = new Map<string, number>(), excluded = new Set<string>();
   const effectiveMasses = new Map<string, number>();
-  for (const formula of new Set(stockRows.map(row => row.formula))) {
-    const stockView = { ...vessel, contents: vessel.contents.filter(row => !isContactSuspensionRow(vessel, row)) };
-    const mass = stockRows.filter(row => sameMolecularFormula(row.formula, formula)).reduce((sum, row) => sum + row.mass_g, 0);
+  const uprightFloorWet = hasUprightAqueousFloorContact(vessel);
+  const stockView = stockRows.length > 0 ? { ...vessel, contents: vessel.contents.filter(row => !isContactSuspensionRow(vessel, row)) } : vessel;
+  const seenCanon = new Set<string>();
+  for (const row of stockRows) {
+    const canon = identifySpecies(row.formula).formula;
+    if (seenCanon.has(canon)) continue;
+    seenCanon.add(canon);
+    const formula = row.formula;
+    const mass = stockRows.filter(item => sameMolecularFormula(item.formula, formula)).reduce((sum, item) => sum + item.mass_g, 0);
     const contacts = stockGrainContacts(stockView, formula);
     let dryMass = 0;
     for (const contact of contacts) {
@@ -209,18 +227,33 @@ export function partitionDryStock(vessel: VesselState) {
       if (!(contact.wetArea > 0)) { dryMass += contact.mass_g; excluded.add(contact.id); }
     }
     if (!contacts.length) {
-      if (stockLiquidContactFraction(stockView, formula) <= 0) dryMass = mass;
+      if (!uprightFloorWet && stockLiquidContactFraction(stockView, formula) <= 0) dryMass = mass;
     } else {
       const looseMass = Math.max(0, mass - contacts.reduce((sum, contact) => sum + contact.mass_g, 0));
-      if (looseMass > 1e-12 && stockLiquidContactFraction({ ...stockView, stockMotion: undefined }, formula) <= 0) dryMass += looseMass;
+      if (looseMass > 1e-12 && !uprightFloorWet && stockLiquidContactFraction({ ...stockView, stockMotion: undefined }, formula) <= 0) dryMass += looseMass;
     }
-    dryFractions.set(formula, Math.min(1, dryMass / mass));
+    dryFractions.set(canon, Math.min(1, dryMass / mass));
   }
   const reactiveContents: SubstanceContent[] = [], inertContents: SubstanceContent[] = [];
   const protectedMolesByRow = new Map<SubstanceContent, number>();
   for (const row of vessel.contents) {
-    const coatingContact = attachedContactFraction(vessel, row);
-    const dry = stockRows.includes(row) ? dryFractions.get(row.formula) ?? 0 : coatingContact === 0 ? 1 : 0;
+    let dry = 0;
+    if (stockRowSet.has(row)) {
+      dry = dryFractions.get(identifySpecies(row.formula).formula) ?? 0;
+    } else {
+      const carrierFormula = metalDepositCarrierFormula(row);
+      if (carrierFormula && !row.depositCarrierId && !sameMolecularFormula(carrierFormula, row.formula)
+        && attachedMetalMassForRow(vessel, row) > 0) {
+        const carrierDry = dryFractions.get(identifySpecies(carrierFormula).formula);
+        if (carrierDry !== undefined) {
+          dry = carrierDry >= 1 ? 1 : 0;
+        } else {
+          dry = attachedContactFraction(vessel, row) === 0 ? 1 : 0;
+        }
+      } else {
+        dry = attachedContactFraction(vessel, row) === 0 ? 1 : 0;
+      }
+    }
     if (dry > 0) {
       protectedMolesByRow.set(row, row.moles * dry);
       inertContents.push(dry === 1 ? row : { ...row, mass_g: row.mass_g * dry, moles: row.moles * dry });
@@ -242,6 +275,11 @@ export function partitionDryStock(vessel: VesselState) {
  * dry thermolysis remain eligible under their existing activation conditions. */
 export function reactionStockContactFraction(program: ReactionProgram | undefined, vessel: VesselState): number {
   if (!program) return 1;
+  // The guided iron dose waits for a carrier pose. Generic static specimens
+  // still use the existing bulk-contact approximation.
+  const ironDose = vessel.ironCopperPractice;
+  if (program.id === 'fe_cuso4' && ironDose?.sampleRevision === (vessel.effectSampleRevision ?? 0)
+    && ironDose.enteredIron_g > 0 && !vessel.stockMotion?.grains.some(grain => grain.mass_g > 0 && sameMolecularFormula(grain.formula, 'Fe'))) return 0;
   const reactants = program.chemistry.species.filter(species => species.role === 'reactant');
   const dissolution = reactants.some(solid => solid.phase === 's' && program.chemistry.species.some(product =>
     product.role === 'product' && product.phase === 'aq' && sameMolecularFormula(product.formula, solid.formula)));
@@ -257,7 +295,8 @@ export function reactionStockContactFraction(program: ReactionProgram | undefine
     if (!aqueousCopper && vessel.contents.some(row => row.phase === 's' && row.mass_g > 0
       && (!row.location || row.location === 'bulk') && sameMolecularFormula(row.formula, 'Cu(OH)2'))) formulas.push('Cu(OH)2');
   }
-  return formulas.reduce((fraction, formula) => Math.min(fraction, stockLiquidContactFraction(vessel, formula)), 1);
+  const aqueousOnly = dissolution || reactants.some(species => species.phase === 'aq' || sameMolecularFormula(species.formula, 'H2O'));
+  return formulas.reduce((fraction, formula) => Math.min(fraction, stockLiquidContactFraction(vessel, formula, aqueousOnly)), 1);
 }
 
 const identifyCopper = (formula: string) => /^(?:\[?Cu(?:\(|SO4|\[|$))/.test(formula.replace(/\s+/g, ''));

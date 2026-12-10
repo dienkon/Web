@@ -32,6 +32,12 @@ export interface ActivePourVfxState {
   endX: number;
   endY: number;
   liquidColorHex: string;
+  pourSide?: 'left' | 'right';
+  viscosity_mPa_s?: number;
+  flowRate_ml_s?: number;
+  isSolidStream?: boolean;
+  solidColorHex?: string;
+  landingKind?: 'liquid' | 'wall_inner' | 'rim' | 'table';
 }
 
 export type LabSnapshot = Pick<
@@ -146,7 +152,8 @@ export interface LabStoreState {
   addSpillPuddle: (x: number, y: number, volume_ml: number, colorHex: string, formula: string, ph?: number) => void;
   toggleMute: () => void;
   setDraggedChemicalId: (id: string | null) => void;
-  triggerDirectPour: (sourceId: string, targetId: string) => void;
+  triggerDirectPour: (sourceId: string, targetId: string, amount_ml?: number, transferAll?: boolean) => void;
+  scoopSolidFromVessel: (vesselId: string, mass_g?: number) => boolean;
   triggerGeminiReactionCheck: (vesselId: string) => Promise<boolean>;
   tickSimulation: (dt: number) => void;
   clearTitrationTrace: () => void;
@@ -186,8 +193,17 @@ export interface LabStoreState {
   ) => void;
 
   toggleHeat: (id: string) => void;
+  setHotPlateSetpoint: (id: string, setPoint_c: number) => void;
+  toggleHotPlateStir: (id: string) => void;
+  toggleBurnerFlameMode: (id: string) => void;
+  refuelBurner: (id: string) => void;
   tareEquipment: (id: string) => void;
+  zeroEquipment: (id: string) => void;
   toggleBuretteStopcock: (id: string) => void;
+  setBuretteRate: (id: string, rate_ml_s: number) => void;
+  dispenseBuretteIncrement: (id: string, amount_ml: number) => void;
+  togglePhMeterPower: (id: string) => void;
+  calibratePhMeter: (id: string) => void;
   emptyEquipment: (id: string) => void;
   toggleStir: (id: string) => void;
   addDistilledWater: (id: string, amount_ml?: number) => void;

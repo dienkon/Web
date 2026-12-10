@@ -22,17 +22,24 @@ import { vesselLiquidSurfaceY, vesselWorldLiquidSurfaceY } from '../../science/v
 const visibleSpecies = [...Object.entries(GAS_FUME_TABLE).filter(([s, info]) => s !== 'H2O' && info.visible).map(([s]) => s), 'MgO'];
 
 /** One room clock, independent of the conditional per-vessel VFX tree. */
+const _gasPointScratch = new THREE.Vector3();
+const _gasVesselMatrices = new Map<string, THREE.Matrix4>();
+
 export function GasClouds() {
   const previous = useRef(new Map<string, { vessel: VesselState; receipt: object | undefined }>());
   const epoch = useRef<number | undefined>(undefined);
   useFrame((_, delta) => {
     const state = useAppStore.getState(); roomGasClouds.syncEpoch(state.pourEpoch);
-    if (epoch.current !== state.pourEpoch) { previous.current.clear(); epoch.current = state.pourEpoch; }
+    if (epoch.current !== state.pourEpoch) { previous.current.clear(); _gasVesselMatrices.clear(); epoch.current = state.pourEpoch; }
     const dt = simulationFrameDt(delta, state); if (!(dt > 0)) return;
     const sources: GasCloudSource[] = [];
     for (const v of Object.values(state.vessels)) {
       if (v.id.startsWith('lesson_vessel_') || !v.gasFlux) continue;
-      const body = renderedVesselBody(v.id), matrix = body?.matrixWorld.clone() ?? new THREE.Matrix4().makeTranslation(...v.position);
+      let matrix = _gasVesselMatrices.get(v.id);
+      if (!matrix) { matrix = new THREE.Matrix4(); _gasVesselMatrices.set(v.id, matrix); }
+      const body = renderedVesselBody(v.id);
+      if (body) matrix.copy(body.matrixWorld);
+      else matrix.makeTranslation(v.position[0], v.position[1], v.position[2]);
       const shape = body ? getVesselProfile(v.type, v.capacity_ml) : getWorldVesselProfile(v.type, v.capacity_ml);
       const env = { ...DEFAULT_LAB_ENVIRONMENT, ...v.environment, ...v.effectsEnvironment };
       const old = previous.current.get(v.id);
@@ -52,7 +59,10 @@ export function GasClouds() {
         input: { rate: gas.rate, mol_s: gas.mol_s, temperature_c: v.temperature_c, ambient_c: env.temperature_c,
           molarMass: gas.molarMass, mouthY: shape.baseY + shape.H, mouthRadius: shape.mouthR,
           floorY: LAB_PHYSICS.TABLE_SURFACE_Y, wind_m_s: env.airSpeed_m_s,
-          sourceToWorld: point => new THREE.Vector3(...point).applyMatrix4(matrix).toArray(),
+          sourceToWorld: point => {
+            _gasPointScratch.set(point[0], point[1], point[2]).applyMatrix4(matrix);
+            return [_gasPointScratch.x, _gasPointScratch.y, _gasPointScratch.z];
+          },
           chamber: { profile: shape, sealed: !!v.isSealed,
             bottomY: body ? vesselLiquidSurfaceY(v) : vesselWorldLiquidSurfaceY(v) - v.position[1],
             sourcePoint: body ? v.recentPourContact?.point : undefined } } });

@@ -1,5 +1,5 @@
 export type ToolSlot = 'extinguisher' | 'spillKit' | 'waste';
-export type ViewState = 'start' | 'game' | 'certificate';
+export type ViewState = 'start' | 'game' | 'rescue3d' | 'certificate';
 export type GameMode = 'learn' | 'challenge' | 'exam';
 export type GameRunState = 'RUNNING' | 'PAUSED';
 export type CinematicId = 'fire' | 'electrical' | 'fume' | 'evacuation' | `scenario:${string}`;

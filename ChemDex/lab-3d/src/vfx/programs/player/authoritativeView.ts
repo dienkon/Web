@@ -15,6 +15,15 @@ export function buildProgramLedgerView(vessel: VesselState, kinetics: ActiveKine
   }
   const env = { ...DEFAULT_LAB_ENVIRONMENT, ...vessel.environment, ...vessel.effectsEnvironment };
   const water = waterVisualState(vessel);
+  const speciesRates: Record<string, number> = {};
+  if (vessel.gasFlux?.generated_mol_s) {
+    for (const [sp, r] of Object.entries(vessel.gasFlux.generated_mol_s)) {
+      if (Number.isFinite(r) && r > 0) speciesRates[sp] = r;
+    }
+  }
+  if (kinetics.duration > 0 && kinetics.progress < 1) {
+    speciesRates.reactionExtent_s = Math.max(0, 1 / kinetics.duration);
+  }
   return {
     reactionProgress: kinetics.progress,
     time_s: kinetics.progress * kinetics.duration,
@@ -26,8 +35,8 @@ export function buildProgramLedgerView(vessel: VesselState, kinetics: ActiveKine
     gasHoldup: 0, // no resolved dispersed-gas volume field; unknown is not 20%
     foam_ml: vessel.foam_ml ?? 0,
     speciesAmounts,
-    speciesRates: {}, // visual bubble rates are not chemical mol/s
-    heatRate_W: 0, // no instantaneous reaction-power ledger available here
+    speciesRates,
+    heatRate_W: Math.max(0, vessel.effectHeatInput_W ?? 0),
     isBoiling: water.isBoiling,
     evaporationRate_g_s: Math.max(0, vessel.evaporationRate_g_s ?? 0),
     waterVaporOutflow_g_s: water.rate_g_s,

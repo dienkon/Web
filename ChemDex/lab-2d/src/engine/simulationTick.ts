@@ -25,6 +25,7 @@ import {
   waterBoilingPointAtPressure,
   waterMassFluxG_M2_S,
 } from '../chemistry/physical/environmentPhysics';
+import { getRotatedSpoutBench, getVesselMouthBench } from './vesselGeometry2D';
 
 // ─── Physical Constants ────────────────────────────────────────────
 export const WATER_CP_J_G_K = 4.184;
@@ -274,20 +275,56 @@ export function burnerHeatToVessel(
   const radial = Math.hypot(normDx, Math.max(0, normDy - 0.12));
   if (radial >= 1) return 0;
   const falloff = 1 - radial;
-  const intensity = Math.max(0.2, Math.min(1, burner.heatIntensity ?? 0.8));
+  const modeScale = burner.burnerFlameMode === 'luminous' ? 0.55 : 1.0;
+  const intensity = Math.max(0.2, Math.min(1, burner.heatIntensity ?? 0.85)) * modeScale;
   return BURNER_PEAK_POWER_W * intensity * (falloff * falloff * (3 - 2 * falloff)); // smooth hermite falloff
+}
+
+/**
+ * Advances a Hot Plate's ceramic surface temperature with thermal inertia (400 J/K, 600 W element).
+ * Heats smoothly toward setPoint_c when ON and cools exponentially toward ambient when OFF.
+ */
+export function stepHotPlateThermal(
+  plate: EquipmentState,
+  dt: number,
+  ambient_c = AMBIENT_TEMP_C
+): number {
+  if (plate.type !== 'hot_plate' || dt <= 0) return plate.temperature_c ?? ambient_c;
+  const cur = Number.isFinite(plate.temperature_c) ? plate.temperature_c : ambient_c;
+  const setPoint = Math.max(ambient_c, Math.min(350, plate.setPoint_c ?? 120));
+  if (plate.isOn) {
+    if (cur < setPoint) {
+      const rate_c_s = (PLATE_POWER_W / PLATE_HEAT_CAPACITY_J_K) * 4.2; // ~6.3 °C/s responsive ceramic top
+      return Math.min(setPoint, Math.round((cur + rate_c_s * dt) * 10) / 10);
+    }
+    // Gentle cooling down if user lowered setPoint below current plate temp
+    const cool = cur + (setPoint - cur) * Math.min(1, dt * 0.25);
+    return Math.round(cool * 10) / 10;
+  }
+  const cooled = ambient_c + (cur - ambient_c) * Math.exp((-14 * dt) / PLATE_HEAT_CAPACITY_J_K);
+  return Math.abs(cooled - ambient_c) < 0.15 ? ambient_c : Math.round(cooled * 10) / 10;
 }
 
 /** Hot plate conductive coupling: plate must physically touch the vessel. */
 export function hotPlateHeatToVessel(plate: EquipmentState, eq: EquipmentState): number {
-  if (plate.type !== 'hot_plate' || !plate.isOn) return 0;
+  if (plate.type !== 'hot_plate') return 0;
   if (!HOT_PLATE_RECEIVERS.includes(eq.type)) return 0;
   const dx = Math.abs(eq.x + eq.width / 2 - (plate.x + plate.width / 2));
-  const dy = Math.abs(eq.y + eq.height - plate.y);
-  if (dx > plate.width * 0.55 || dy > 24) return 0;
-  const diff = (plate.setPoint_c ?? 100) - eq.temperature_c;
-  if (diff <= 0) return 0;
-  return PLATE_CONTACT_W_K * diff; // watts proportional to ΔT
+  const dy = Math.abs(eq.y + eq.height - (plate.y + 14));
+  const legacyDy = Math.abs(eq.y + eq.height - plate.y);
+  if (dx > plate.width * 0.55 || Math.min(dy, legacyDy) > 26) return 0;
+  if (plate.isOn) {
+    const effectivePlateTemp = Math.max(plate.temperature_c ?? AMBIENT_TEMP_C, plate.setPoint_c ?? 120);
+    const diff = effectivePlateTemp - eq.temperature_c;
+    if (diff <= 0) return 0;
+    return PLATE_CONTACT_W_K * diff; // watts proportional to ΔT
+  }
+  // Residual heat conduction while ceramic plate is still hot (> 45°C) after turning off
+  const residualTemp = plate.temperature_c ?? AMBIENT_TEMP_C;
+  if (residualTemp > 45 && residualTemp > eq.temperature_c + 1) {
+    return PLATE_CONTACT_W_K * 0.45 * (residualTemp - eq.temperature_c);
+  }
+  return 0;
 }
 
 /** Compute mixing / dissolution progress for a vessel. */
@@ -314,13 +351,20 @@ export function stepPour(
   target: EquipmentState,
   dt: number,
   rate_ml_s = DEFAULT_POUR_RATE_ML_S,
+  pourSide?: 'left' | 'right',
 ): { moved_ml: number; spill_ml: number; done: boolean } {
   if (source.volume_ml <= 0) return { moved_ml: 0, spill_ml: 0, done: true };
-  // Spill when horizontally misaligned beyond target mouth width
-  const srcMouth = source.x + source.width * 0.8; // pours from spout edge
-  const tgtMouthLeft = target.x + target.width * 0.15;
-  const tgtMouthRight = target.x + target.width * 0.85;
-  const spillFrac = srcMouth < tgtMouthLeft || srcMouth > tgtMouthRight ? 0.15 : 0;
+  // Compute exact pouring lip X (rotated if actively pouring) vs target opening span
+  const tgtMouth = getVesselMouthBench(target);
+  const srcMouth =
+    source.isPouring && typeof source.tilt_deg === 'number' && Math.abs(source.tilt_deg) > 1
+      ? getRotatedSpoutBench(source, source.tilt_deg, pourSide ?? (source.tilt_deg >= 0 ? 'right' : 'left')).x
+      : source.x + source.width * 0.8;
+  const mouthTolerance = Math.max(12, tgtMouth.width * 0.2);
+  const spillFrac =
+    srcMouth < tgtMouth.leftX - mouthTolerance || srcMouth > tgtMouth.rightX + mouthTolerance
+      ? 0.15
+      : 0;
   const visc = Math.max(0.35, source.viscosity_mPa_s ?? 0.9);
   const viscFactor = Math.min(1.15, Math.max(0.28, Math.pow(0.9 / visc, 0.35)));
   const capSpace = Math.max(0, target.capacity_ml - target.volume_ml);

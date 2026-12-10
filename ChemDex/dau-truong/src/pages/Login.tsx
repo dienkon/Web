@@ -51,16 +51,31 @@ export default function Login() {
           </div>
         )}
 
-        <button
-          onClick={handleLogin}
-          className="w-full bg-white hover:bg-slate-50 text-slate-800 font-semibold py-3 px-4 rounded-xl flex items-center justify-center gap-3 transition-colors shadow-sm"
-        >
-          <img src="https://www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg" alt="Google" className="w-6 h-6" />
-          Tiếp tục với Google
-        </button>
+        <div className="space-y-3">
+          <button
+            onClick={handleGuestLogin}
+            className="w-full bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-white font-extrabold py-3.5 px-4 rounded-xl flex items-center justify-center gap-2 transition-all shadow-lg shadow-cyan-500/25 cursor-pointer"
+          >
+            ⚡ Vào chơi ngay không cần tài khoản (Chế độ Khách)
+          </button>
 
-        <div className="mt-8 text-center text-sm text-slate-500">
-          Chơi thử ở chế độ <button onClick={handleGuestLogin} className="text-cyan-400 hover:underline cursor-pointer font-bold">Khách (Luyện tập)</button>
+          <p className="text-xs text-center text-slate-500 dark:text-slate-400">
+            Trải nghiệm ngay 14 chế độ luyện tập, thử thách hằng ngày &amp; sổ tay câu sai chỉ với 1 chạm.
+          </p>
+
+          <div className="relative py-2 flex items-center">
+            <div className="flex-grow border-t border-slate-200 dark:border-slate-800" />
+            <span className="px-3 text-xs text-slate-400">hoặc đồng bộ bảng xếp hạng</span>
+            <div className="flex-grow border-t border-slate-200 dark:border-slate-800" />
+          </div>
+
+          <button
+            onClick={handleLogin}
+            className="w-full bg-white hover:bg-slate-50 dark:bg-slate-900 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-100 font-semibold py-3 px-4 rounded-xl flex items-center justify-center gap-3 transition-colors shadow-sm cursor-pointer"
+          >
+            <img src="https://www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg" alt="Google" className="w-5 h-5" />
+            Đăng nhập bằng Google
+          </button>
         </div>
       </div>
     </div>

@@ -58,11 +58,11 @@ Thực hành và thi thử dùng dung sai ±0,25 mL cho thể tích và ±0,20 p
 
 ## Chấm theo bằng chứng và phiếu tự thực hành
 
-Chương trình có 19 bài và 44 bước. Mười hai bước thuộc bốn bài chuẩn độ, AgCl, nhiệt trung hòa và bảo toàn khối lượng được kiểm tra từ mẫu, lượng vật chất đã chuyển hoặc số đọc dụng cụ. Khi mở báo cáo, bộ chấm kiểm tra lại từng bước trên trạng thái hiện tại của bàn. Giao diện và bộ chấm dùng cùng tiêu chí.
+Chương trình có 19 bài và 45 bước. Mười lăm bước thuộc năm bài chuẩn độ, AgCl, nhiệt trung hòa, bảo toàn khối lượng và phản ứng thế Fe–CuSO₄ được kiểm tra từ mẫu, lượng vật chất đã chuyển hoặc số đọc dụng cụ. Khi mở báo cáo, bộ chấm kiểm tra lại từng bước trên trạng thái hiện tại của bàn. Giao diện và bộ chấm dùng cùng tiêu chí.
 
-Ở 15 bài còn lại, người học có thể xem qua các bước và đánh dấu **Tự xác nhận đã thực hiện bước này** cho 32 bước còn dựa vào quan sát. **Xem phiếu tự thực hành** hiển thị số bước tự xác nhận và số câu trắc nghiệm đúng. JSON lưu trạng thái từng bước, phân biệt bước tự xác nhận với bước phòng lab kiểm tra và có thể dùng cho bài kết hợp cả hai loại. Phiếu lưu tiến độ trong phiên khi đóng bảng bài học hoặc chuyển sang thẻ dụng cụ. Nút **Tự động bày bàn thí nghiệm** bắt đầu lượt mới và xóa các xác nhận cùng câu trả lời của lượt trước.
+Ở 14 bài còn lại, người học có thể xem qua các bước và đánh dấu **Tự xác nhận đã thực hiện bước này** cho 30 bước còn dựa vào quan sát. **Xem phiếu tự thực hành** hiển thị số bước tự xác nhận và số câu trắc nghiệm đúng. JSON lưu trạng thái từng bước, phân biệt bước tự xác nhận với bước phòng lab kiểm tra và có thể dùng cho bài kết hợp cả hai loại. Phiếu lưu tiến độ trong phiên khi đóng bảng bài học hoặc chuyển sang thẻ dụng cụ. Nút **Tự động bày bàn thí nghiệm** bắt đầu lượt mới và xóa các xác nhận cùng câu trả lời của lượt trước.
 
-Kiểm tra bàn trống xác nhận cả 44 bước đều chưa đạt. Kiểm tra phiếu tự thực hành bao phủ chuyển bước, đóng mở bảng, hủy xác nhận, làm lại và xuất JSON.
+Kiểm tra bàn trống xác nhận cả 45 bước đều chưa đạt. Kiểm tra phiếu tự thực hành bao phủ chuyển bước, đóng mở bảng, hủy xác nhận, làm lại và xuất JSON.
 
 ## Điểm tựa của cân điện tử
 
@@ -79,6 +79,14 @@ Kiểm tra trên Chrome ở khung nhìn 390 px đọc 110,800 g cho cốc mẫu 
 Các số đo gắn với đúng hai cốc của một lượt. Khi thêm vật chất sau lần cân cuối, bộ chấm yêu cầu cân lại. Lượt quan sát tự động không cấp số đo thực hành. Kiểm thử engine bao phủ rót qua không khí, phần còn lại trong cốc nguồn, phần tràn kể cả sau khi lau, bay hơi tự nhiên, TARE, hoàn tác sau khi làm rỗng cốc và bắt đầu lượt mới.
 
 Ở Chrome production khung nhìn 390 px, bài ghi 27/40 điểm quy trình và 0/25 điểm số đo khi còn thiếu một lần cân cuối. Sau khi cân đủ, quy trình đạt 40/40. Tổng khối lượng hiển thị sau khi rót đủ là 221,600 g. JSON ghi riêng lượng nước bay hơi và sai lệch đối chiếu trong phạm vi 0,002 g.
+
+## Bài thực hành copper bám trên iron
+
+Iron thế Cu²⁺ trong dung dịch copper sulfate. Quan sát lớp copper trên đinh và sự nhạt màu của dung dịch để liên hệ hiện tượng với phản ứng. [NIOS, Hoạt động 4.5](https://digital.nios.ac.in/content/212en/Chapter-4.pdf)
+
+1. Bày bàn trong **Phản ứng thế kim loại**. Mẫu mô phỏng gồm 30,00 mL CuSO₄ 0,10 M. Chọn **Thêm 0,500 g iron** để cấp đinh qua luồng thả chất rắn của phòng lab. Dung sai lượng iron là ±0,050 g ở Hướng dẫn, ±0,020 g ở Tiêu chuẩn và ±0,010 g ở Thực hành hoặc Thi thử.
+2. Theo dõi copper bám trên iron và copper còn hòa tan. Phản ứng chờ mô phỏng ghi vị trí vật rắn và chỉ tiến triển khi vật chạm dung dịch. Diện tích tiếp xúc dùng hình học của vật thực tế, kể cả khi phương trình dùng công thức Fe chung cho nhiều hình thái.
+3. Thi thử yêu cầu lớp copper còn trên vật mang đạt ít nhất 95% mốc lý thuyết khoảng 0,191 g và lượng Cu, Fe trong mẫu khớp với lượng đã đưa vào. Báo cáo JSON ghi lượng iron, copper còn bám, copper rời và copper hòa tan. Thời gian phản ứng dùng tốc độ mô phỏng của bài.
 
 ## Phạm vi 5 giai đoạn
 

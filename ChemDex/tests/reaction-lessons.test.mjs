@@ -70,7 +70,7 @@ test('only supported, balanced equations receive a lab observation link; unspeci
 test('all generated study guides keep reaction evidence tied to the actual selected entries and omit fabricated family history',()=>{
   const entries=new Map(catalog.entries.map(r=>[r.id,r]));
   const docs=json('trung-tam/src/data/reference-index.generated.json');
-  const guides=docs.filter(d=>d.lessonKind==='substance-guide');assert.equal(guides.length,457);
+  const guides=docs.filter(d=>d.lessonKind==='substance-guide');assert.equal(guides.length,463);
   for(const meta of guides){
     const full=json(documentFile(meta));
     if(full.chemicalEvidence.material){assert.equal(meta.chemicalFormula,'Hỗn hợp',meta.id);assert.equal(full.chemicalEvidence.mass,null,meta.id);}

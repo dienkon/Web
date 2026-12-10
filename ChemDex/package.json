@@ -11,6 +11,8 @@
     "preview": "node scripts/preview.mjs",
     "build": "node scripts/build-platform.mjs",
     "build:static": "node scripts/build-platform.mjs --static-only",
+    "build:desktop": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/build-rust-desktop.ps1",
+    "build:android": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/build-android-apk.ps1",
     "copy": "node scripts/build-platform.mjs --static-only",
     "build-pthh": "cd tien-ich/phuong-trinh/nhan-dien-pthh-thong-minh && npm ci && npm run build",
     "build-chuoi-phan-ung": "cd tien-ich/phuong-trinh/chuoi-phan-ung && npm ci && npm run build",

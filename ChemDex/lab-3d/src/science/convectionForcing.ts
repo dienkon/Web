@@ -21,7 +21,8 @@ export function convectionForcing(params: ConvectionForcingParams) {
   const empty = { model: 'prescribed-water-density-circulation' as const, fluidModel,
     referencePressure_Pa: 100000, strength_scene_s: 0, densityContrast: null as number | null,
     thermalExpansion_per_K: null as number | null };
-  if (![temp_c, ambientTemp_c, heatPower_W, viscosity_mPa_s].every(Number.isFinite)
+  if (!Number.isFinite(temp_c) || !Number.isFinite(ambientTemp_c)
+    || !Number.isFinite(heatPower_W) || !Number.isFinite(viscosity_mPa_s)
     || heatPower_W < 0 || !(viscosity_mPa_s > 0)) return { ...empty, status: 'invalid-input' as const };
   if (fluidModel !== 'pure-water-reference' && fluidModel !== 'aqueous-water-proxy') {
     return { ...empty, status: 'fluid-unavailable' as const };

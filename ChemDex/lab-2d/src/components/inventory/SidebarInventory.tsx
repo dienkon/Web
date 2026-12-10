@@ -306,17 +306,38 @@ export const SidebarInventory: React.FC = () => {
                     type="button"
                     onClick={() => {
                       if (suppressNextClickRef.current) return;
+                      const state = useLabStore.getState();
+                      const isLiquid = ['aqueous', 'liquid'].includes(chem.phase_STP);
+                      let targetId = state.selectedEquipmentId;
+                      const vessel = targetId ? state.equipment[targetId] : null;
+                      if (!vessel?.isContainer) targetId = state.addEquipment('beaker');
+                      state.triggerExternalChemicalPour(
+                        targetId!,
+                        chem.id,
+                        isLiquid ? 20 : 0,
+                        isLiquid ? 0 : 2,
+                        0
+                      );
+                      soundEngine.click();
+                      setMobilePanel(null);
+                    }}
+                    className="flex-1 min-h-[38px] sm:min-h-[32px] flex items-center justify-center gap-1 py-1.5 px-2.5 rounded-lg bg-blue-600 hover:bg-blue-700 active:scale-[0.98] text-white text-[11.5px] font-bold transition-all"
+                    title={vi ? 'Chạm 1 lần để rót trực tiếp vào bình đang chọn (không cần kéo thả)' : 'One-tap pour into active vessel'}
+                  >
+                    <span>💧 {['aqueous', 'liquid'].includes(chem.phase_STP) ? (vi ? 'Rót nhanh 20 mL' : 'Pour 20 mL') : (vi ? 'Thêm 2 g' : 'Add 2 g')}</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (suppressNextClickRef.current) return;
                       window.dispatchEvent(new CustomEvent('chemdex:dose', { detail: chem.id }));
                       setMobilePanel(null);
                     }}
-                    className="flex-1 flex items-center justify-center gap-1 py-1 px-2.5 rounded-lg bg-slate-50 hover:bg-blue-600 hover:text-white text-slate-700 text-[11px] font-semibold transition-colors"
+                    className="min-h-[38px] sm:min-h-[32px] flex items-center justify-center gap-1 py-1.5 px-2.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-semibold transition-colors shrink-0"
+                    title={vi ? 'Tùy chỉnh lượng mL / g chính xác' : 'Custom amount'}
                   >
-                    <Plus className="w-3 h-3" />
-                    <span>
-                      {selectedEquipmentId
-                        ? vi ? 'Thêm vào bình đã chọn' : 'Add to selected'
-                        : vi ? 'Tạo cốc với chất này' : 'Spawn beaker + chemical'}
-                    </span>
+                    <Plus className="w-3.5 h-3.5" />
+                    <span>{vi ? 'Tùy lượng' : 'Dose'}</span>
                   </button>
                   {chem.phase_STP === 'solid' && (
                     <button
@@ -336,7 +357,7 @@ export const SidebarInventory: React.FC = () => {
                         setMobilePanel(null);
                       }}
                       title={vi ? 'Xúc 2g chất rắn lên muỗng để rắc vào bình' : 'Scoop 2g solid onto spatula'}
-                      className="py-1 px-2 rounded-lg bg-indigo-50 hover:bg-indigo-600 hover:text-white text-indigo-700 text-[11px] font-semibold shrink-0 transition-colors"
+                      className="min-h-[38px] sm:min-h-[32px] py-1.5 px-2.5 rounded-lg bg-indigo-50 hover:bg-indigo-600 hover:text-white text-indigo-700 text-[11px] font-semibold shrink-0 transition-colors"
                     >
                       🥄 {vi ? 'Xúc' : 'Scoop'}
                     </button>
@@ -421,6 +442,30 @@ export const SidebarInventory: React.FC = () => {
       {/* Tab 3: Guided Experiments */}
       {activeSidebarTab === 'experiments' && (
         <div className="flex-1 overflow-y-auto p-2.5 space-y-2">
+          <button
+            type="button"
+            onClick={() => {
+              window.dispatchEvent(new CustomEvent('chemdex:unknown-challenge'));
+              setMobilePanel(null);
+            }}
+            className="w-full flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl border border-amber-300 bg-gradient-to-r from-amber-50 to-orange-50 hover:from-amber-100 hover:to-orange-100 text-amber-950 shadow-xs transition-all cursor-pointer group"
+          >
+            <span className="flex items-center gap-2 min-w-0">
+              <span className="text-base shrink-0" aria-hidden="true">🔍</span>
+              <span className="text-left min-w-0">
+                <span className="block text-[11.5px] font-extrabold leading-tight truncate">
+                  {vi ? 'Thử thách Nhận biết Lọ mất nhãn' : 'Unlabeled Bottles Challenge'}
+                </span>
+                <span className="block text-[10px] text-amber-800/85 truncate">
+                  {vi ? '6 chặng Vô cơ & Hữu cơ (Tráng bạc, Biuret, I₂...)' : '6 Inorganic & Organic identification stages'}
+                </span>
+              </span>
+            </span>
+            <span className="text-[10px] font-extrabold px-2 py-0.5 rounded-md bg-amber-600 text-white shrink-0">
+              {vi ? 'Chơi' : 'Play'}
+            </span>
+          </button>
+
           <button
             type="button"
             onClick={() => {

@@ -47,6 +47,7 @@ export const Sparks = React.memo(function Sparks({
   const sparkTexture = useMemo(() => getSparkTexture(), []);
   const spawnTimer = useRef(0);
   const sparkColor = useMemo(() => new THREE.Color(color), [color]);
+  const eventTintScratch = useMemo(() => new THREE.Color(), []);
   const emission = useRef({ origin, sparkColor, multiplier });
   emission.current.origin = origin;
   emission.current.sparkColor = sparkColor;
@@ -61,7 +62,7 @@ export const Sparks = React.memo(function Sparks({
   useEffect(() => {
     if (!listenToEvents) return;
     return vfxBus.on('sparks', event => {
-      const tint = new THREE.Color(event.color || '#fbbf24');
+      const tint = eventTintScratch.set(event.color || '#fbbf24');
       const count = Math.min(maxCount, Math.max(0, Math.floor(event.count * multiplier)));
       for (let i = 0; i < count; i++) {
         const angle = rng.next() * Math.PI * 2, elevation = 0.3 + rng.next() * 0.7;

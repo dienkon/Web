@@ -44,12 +44,19 @@ export const residueStainAtom: EffectAtom = {
   budget: { shaderCost: 1 },
   anchorsAllowed: ['wall', 'wallLower', 'meniscus', 'bottom'],
   mount(ctx, p) {
-    return { atom: 'residueStain', instanceId: `stain_${Date.now()}`, alive: true, custom: { ...p } };
+    return { atom: 'residueStain', instanceId: `stain_${Date.now()}`, alive: true, custom: { ...p, writtenResidue: false } };
   },
   update() {},
   writeBack(h, vessel) {
     if (!vessel.residues) vessel.residues = [];
-    vessel.residues.push({ where: 'wall', kind: 'stain', color: h.custom?.stainColor || '#78350f', amount: 0.05 });
+    const color = h.custom?.stainColor || '#78350f';
+    const existing = vessel.residues.find(r => r.where === 'wall' && r.kind === 'stain' && r.color === color);
+    if (existing) {
+      existing.amount = Math.min(1.0, Math.max(existing.amount, 0.05));
+    } else {
+      vessel.residues.push({ where: 'wall', kind: 'stain', color, amount: 0.05 });
+    }
+    if (h.custom) h.custom.writtenResidue = true;
   },
   dispose(h) { h.alive = false; },
   gallery: [

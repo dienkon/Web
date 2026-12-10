@@ -19,41 +19,43 @@ import { CondenserCoolingControls } from './CondenserCoolingControls';
 import { CopperAmmoniaReadout } from './CopperAmmoniaReadout';
 import { LandoltClockReadout } from './LandoltClockReadout';
 import { LibrarySpecimenControls } from './LibrarySpecimenControls';
+import { ChemicalEquationCard, ChemicalFormula } from './ChemicalEquationView';
+import { uiText } from '../utils/uiText';
 
 export function VesselInspector() {
-  const { 
-    selectedVesselId, 
-    setSelectedVesselId, 
-    vessels, 
-    vesselIds,
-    setVesselState, 
-    duplicateVessel, 
-    removeVessel, 
-    toggleLockVessel, 
-    focusVessel, 
-    replaceShatteredVessel,
-    cleanGlassDebris,
-    grindMortar,
-    toggleStopcock,
-    emptyVessel,
-    cleanVesselStain,
-    squirtWashBottle,
-    invertVolumetricFlask,
-    toggleCondenserWater,
-    sealVessel,
-    toggleGripWithTongs,
-    placeTestTubeInRack,
-    removeTestTubeFromRack,
-    language 
-  } = useAppStore();
+  const selectedVesselId = useAppStore(s => s.selectedVesselId);
+  const vessel = useAppStore(s => (s.selectedVesselId ? s.vessels[s.selectedVesselId] : null));
+  const vesselIds = useAppStore(s => s.vesselIds);
+  const burnerIds = useAppStore(s => s.burnerIds);
+  const selectedBurnerId = useAppStore(s => s.selectedBurnerId);
+  const activeKineticsEntry = useAppStore(s => (s.selectedVesselId ? s.activeKinetics[s.selectedVesselId] : undefined));
+  const language = useAppStore(s => s.language);
+  const setSelectedVesselId = useAppStore(s => s.setSelectedVesselId);
+  const setVesselState = useAppStore(s => s.setVesselState);
+  const duplicateVessel = useAppStore(s => s.duplicateVessel);
+  const removeVessel = useAppStore(s => s.removeVessel);
+  const toggleLockVessel = useAppStore(s => s.toggleLockVessel);
+  const focusVessel = useAppStore(s => s.focusVessel);
+  const replaceShatteredVessel = useAppStore(s => s.replaceShatteredVessel);
+  const cleanGlassDebris = useAppStore(s => s.cleanGlassDebris);
+  const grindMortar = useAppStore(s => s.grindMortar);
+  const toggleStopcock = useAppStore(s => s.toggleStopcock);
+  const emptyVessel = useAppStore(s => s.emptyVessel);
+  const cleanVesselStain = useAppStore(s => s.cleanVesselStain);
+  const squirtWashBottle = useAppStore(s => s.squirtWashBottle);
+  const invertVolumetricFlask = useAppStore(s => s.invertVolumetricFlask);
+  const toggleCondenserWater = useAppStore(s => s.toggleCondenserWater);
+  const sealVessel = useAppStore(s => s.sealVessel);
+  const toggleGripWithTongs = useAppStore(s => s.toggleGripWithTongs);
+  const placeTestTubeInRack = useAppStore(s => s.placeTestTubeInRack);
+  const removeTestTubeFromRack = useAppStore(s => s.removeTestTubeFromRack);
+  const vessels = useAppStore.getState().vessels;
 
   const [isEditingName, setIsEditingName] = useState(false);
   const [editedName, setEditedName] = useState('');
   const [isAIModalOpen, setIsAIModalOpen] = useState(false);
 
   const t = (en: string, vi: string) => language === 'en' ? en : vi;
-
-  const vessel = selectedVesselId ? vessels[selectedVesselId] : null;
 
   // Empty state if no vessel is selected
   if (!vessel) {
@@ -665,6 +667,36 @@ export function VesselInspector() {
         </div>
       )}
 
+      {/* Live Active Reaction Progress & Equation on Selected Vessel */}
+      {activeKineticsEntry?.program && (
+        <div className="p-2.5 bg-slate-900 rounded-xl border border-slate-800 space-y-2">
+          <div className="flex items-center justify-between text-[10px]">
+            <span className="font-bold uppercase tracking-wider text-cyan-300 flex items-center gap-1.5">
+              <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-ping" />
+              {t('Active Reaction in Vessel', 'Phản ứng đang diễn ra')}
+            </span>
+            <span className="font-mono font-bold text-emerald-300">
+              {Math.round(Math.min(100, Math.max(0, (activeKineticsEntry.progress ?? 0) * 100)))}%
+            </span>
+          </div>
+          <div className="h-1 w-full rounded-full bg-slate-800 overflow-hidden">
+            <div
+              className="h-full bg-gradient-to-r from-cyan-400 to-emerald-400 transition-all duration-150"
+              style={{ width: `${Math.min(100, Math.max(2, (activeKineticsEntry.progress ?? 0) * 100))}%` }}
+            />
+          </div>
+          <ChemicalEquationCard
+            equation={activeKineticsEntry.program.chemistry.equation}
+            ionicEquation={activeKineticsEntry.program.chemistry.ionic}
+            deltaH_kJ={activeKineticsEntry.program.chemistry.deltaH_kJ_per_mol}
+            vessel={vessel}
+            language={language}
+            compact
+            theme="dark"
+          />
+        </div>
+      )}
+
       {/* Dissolved Substances List */}
       <div className="space-y-1.5">
         <div className="flex items-center justify-between text-[11px] text-slate-500 font-bold uppercase tracking-wider px-0.5">
@@ -677,7 +709,7 @@ export function VesselInspector() {
             {t('Vessel is currently empty', 'Bình hiện đang rỗng')}
           </div>
         ) : (
-          <div className="space-y-1 max-h-36 overflow-y-auto pr-0.5">
+          <div className="space-y-1 max-h-40 overflow-y-auto pr-0.5">
             {vessel.substances.map(formula => {
               const chem = getChemical(formula);
               const concentration = concentrations.get(formula);
@@ -686,6 +718,9 @@ export function VesselInspector() {
                   notation: concentration < 1e-4 ? 'scientific' : 'standard',
                   maximumSignificantDigits: 4,
                 });
+              const ledgerEntries = vessel.contents.filter(c => c.formula === formula && c.mass_g > 1e-6);
+              const totalMass_g = ledgerEntries.reduce((s, c) => s + c.mass_g, 0);
+              const totalMoles = ledgerEntries.reduce((s, c) => s + c.moles, 0);
               return (
                 <div 
                   key={formula}
@@ -697,10 +732,21 @@ export function VesselInspector() {
                       style={{ backgroundColor: chem.color || '#3b82f6' }}
                     />
                     <div className="min-w-0">
-                      <span className="font-bold text-slate-800 block truncate">{chem.formula}</span><a className="text-[10px] text-teal-700 underline" href={`/tien-ich/cau-truc-3d/?q=${encodeURIComponent(chem.formula)}`} target="_blank" rel="noreferrer">{t('View structure 3D', 'Xem cấu trúc 3D')}</a>
+                      <div className="flex items-center gap-2">
+                        <span className="font-bold text-slate-800 truncate">
+                          <ChemicalFormula formula={chem.formula} />
+                        </span>
+                        <a className="text-[10px] text-teal-700 underline shrink-0" href={`/tien-ich/cau-truc-3d/?q=${encodeURIComponent(chem.formula)}`} target="_blank" rel="noreferrer">{t('View structure 3D', 'Xem cấu trúc 3D')}</a>
+                      </div>
                       {formatted && <span className="block font-mono text-[10px] text-slate-700">
                         {t('Aqueous sample concentration', 'Nồng độ mẫu')} · {formatted} mol/L
                       </span>}
+                      {totalMass_g > 1e-5 && (
+                        <span className="block font-mono text-[10px] text-slate-500">
+                          {totalMass_g < 0.01 ? `${(totalMass_g * 1000).toFixed(1)} mg` : `${totalMass_g.toFixed(2)} g`}
+                          {totalMoles > 1e-7 ? ` · ${(totalMoles * 1000).toFixed(2)} mmol` : ''}
+                        </span>
+                      )}
                       <span className="text-[10px] text-slate-400 block truncate">
                         {chem.defaultConcentration !== undefined && <>{t('Stock', 'Kho')} · </>}
                         {language === 'en' ? chem.name_en : chem.name_vi}
@@ -728,7 +774,7 @@ export function VesselInspector() {
           <span>{t('Query AI Details (Kinetics & Steps)', 'Truy vấn AI (Thông số & Thao tác)')}</span>
         </button>
 
-        {/* Primary Lab Tools: Litmus & Stir */}
+        {/* Primary Lab Tools: Litmus, Stir & Burner Heating */}
         <div className="flex gap-2">
           <button
             onClick={() => useAppStore.getState().setActiveLitmusVesselId(vessel.id)}
@@ -750,6 +796,29 @@ export function VesselInspector() {
             <span>{t('Stir Rod', 'Khuấy đều')}</span>
           </button>
         </div>
+
+        {['beaker', 'flask', 'test_tube', 'crucible', 'evaporating_dish', 'watch_glass'].includes(vessel.type) && !vessel.isShattered && (() => {
+          const st = useAppStore.getState();
+          const bId = (selectedBurnerId && st.burners[selectedBurnerId] ? selectedBurnerId : burnerIds[0]) ?? undefined;
+          const b = bId ? st.burners[bId] : undefined;
+          const isOnBurner = Boolean(b && Math.hypot(vessel.position[0] - b.position[0], vessel.position[2] - b.position[2]) < 0.4 && vessel.position[1] - b.position[1] > 1.5);
+          return (
+            <button
+              type="button"
+              disabled={!b || vessel.isLocked}
+              onClick={() => useAppStore.getState().placeVesselOnBurner(vessel.id, bId)}
+              className={`w-full flex items-center justify-center gap-1.5 py-2 px-2.5 rounded-xl border text-xs font-bold transition-all disabled:opacity-40 cursor-pointer ${
+                isOnBurner
+                  ? 'bg-orange-500 text-white border-orange-600 hover:bg-orange-600'
+                  : 'bg-amber-50 hover:bg-amber-100 text-amber-800 border-amber-200'
+              }`}
+              title={t('Place vessel onto or take off alcohol burner tripod', uiText('Đặt bình lên kiềng đèn cồn để đun hoặc hạ xuống bàn'))}
+            >
+              <Flame size={13} className={isOnBurner ? 'text-amber-100' : 'text-orange-500'} />
+              <span>{isOnBurner ? t('Remove from Alcohol Burner', uiText('Hạ bình khỏi kiềng đèn cồn')) : t('Place on Alcohol Burner', uiText('Đặt lên kiềng đèn cồn đun nóng'))}</span>
+            </button>
+          );
+        })()}
 
         <label className="flex items-center justify-between gap-2 text-xs text-slate-600">
           <span>{t('Stirring strength', 'Mức khuấy')}</span>

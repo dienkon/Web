@@ -25,6 +25,10 @@ export const BeakerSvg: React.FC<BeakerSvgProps> = ({ equipment, isSelected }) =
   } = equipment;
   const showOpenFlame = hasOpenFlame ?? Boolean(isBeingHeated && hasTripod);
   const mirrorOpacity = Math.max(0, Math.min(1, silverMirrorProgress ?? (hasSilverMirror ? 1 : 0)));
+  const tiltDeg = equipment.tilt_deg ?? 0;
+  const isTilted = Math.abs(tiltDeg) > 0.5;
+  const pressureAtm = equipment.internalPressure_atm ?? 1.0;
+  const pressureColor = pressureAtm > 1.6 ? '#ef4444' : pressureAtm > 1.2 ? '#f59e0b' : '#38bdf8';
 
   const fillRatio = Math.min(1.0, Math.max(0, volume_ml / capacity_ml));
   const maxLiquidHeight = 112; // Max liquid height inside beaker
@@ -156,74 +160,92 @@ export const BeakerSvg: React.FC<BeakerSvgProps> = ({ equipment, isSelected }) =
       {/* Bench Shadow Beneath Beaker */}
       <ellipse cx="70" cy="148" rx="50" ry="6" fill="#0f172a" fillOpacity="0.12" />
 
-      {/* Liquid Contents Clipped to Glass Interior */}
+      {/* Liquid Contents Clipped to Glass Interior (Gravity-Compensated When Tilted!) */}
       <g clipPath={`url(#beakerClip-${id})`}>
         {totalLiquidHeight > 0 && (
           <g>
-            {/* Aqueous Phase Body */}
-            <rect
-              x="20"
-              y={aqueousY}
-              width="100"
-              height={aqueousHeight + 10}
-              fill={`url(#beakerLiquidGrad-${id})`}
-              fillOpacity={liquidOpacity}
-            />
+            <g transform={isTilted ? `rotate(${(-tiltDeg).toFixed(1)} 70 ${liquidY.toFixed(1)})` : undefined}>
+              {/* Aqueous Phase Body */}
+              <rect
+                x={isTilted ? -120 : 20}
+                y={aqueousY}
+                width={isTilted ? 380 : 100}
+                height={aqueousHeight + (isTilted ? 180 : 10)}
+                fill={`url(#beakerLiquidGrad-${id})`}
+                fillOpacity={liquidOpacity}
+              />
 
-            {/* Aqueous Meniscus */}
-            <ellipse
-              cx="70"
-              cy={aqueousY}
-              rx="48"
-              ry="4.5"
-              fill={liquidColorHex}
-              fillOpacity={Math.min(0.95, liquidOpacity * 1.05)}
-            />
-            <path
-              d={`M 22 ${aqueousY} Q 70 ${aqueousY + 3.5} 118 ${aqueousY}`}
-              fill="none"
-              stroke="#ffffff"
-              strokeWidth="1.2"
-              strokeOpacity="0.6"
-            />
-
-            {/* Immiscible Organic Layer (if ester/oil present) */}
-            {hasPhaseSeparation && organicHeight > 0 && (
-              <g>
-                <rect
-                  x="20"
-                  y={liquidY}
-                  width="100"
-                  height={organicHeight + 2}
-                  fill={`url(#beakerOrganicGrad-${id})`}
-                />
-                {/* Organic Upper Meniscus */}
-                <ellipse
-                  cx="70"
-                  cy={liquidY}
-                  rx="48"
-                  ry="4.5"
-                  fill="#ffffff"
-                  fillOpacity="0.4"
-                />
-                <path
-                  d={`M 22 ${liquidY} Q 70 ${liquidY + 3.5} 118 ${liquidY}`}
-                  fill="none"
+              {/* Aqueous Meniscus */}
+              {!isTilted ? (
+                <>
+                  <ellipse
+                    cx="70"
+                    cy={aqueousY}
+                    rx="48"
+                    ry="4.5"
+                    fill={liquidColorHex}
+                    fillOpacity={Math.min(0.95, liquidOpacity * 1.05)}
+                  />
+                  <path
+                    d={`M 22 ${aqueousY} Q 70 ${aqueousY + 3.5} 118 ${aqueousY}`}
+                    fill="none"
+                    stroke="#ffffff"
+                    strokeWidth="1.2"
+                    strokeOpacity="0.65"
+                  />
+                </>
+              ) : (
+                <line
+                  x1="-120"
+                  y1={aqueousY}
+                  x2="260"
+                  y2={aqueousY}
                   stroke="#ffffff"
-                  strokeWidth="1.5"
-                  strokeOpacity="0.75"
+                  strokeWidth="1.8"
+                  strokeOpacity="0.7"
                 />
-                {/* Interface Boundary Line */}
-                <path
-                  d={`M 22 ${liquidY + organicHeight} Q 70 ${liquidY + organicHeight + 2.5} 118 ${liquidY + organicHeight}`}
-                  fill="none"
-                  stroke="#94a3b8"
-                  strokeWidth="1"
-                  strokeOpacity="0.5"
-                  strokeDasharray="2 1"
-                />
-              </g>
-            )}
+              )}
+
+              {/* Immiscible Organic Layer (if ester/oil present) */}
+              {hasPhaseSeparation && organicHeight > 0 && (
+                <g>
+                  <rect
+                    x={isTilted ? -120 : 20}
+                    y={liquidY}
+                    width={isTilted ? 380 : 100}
+                    height={organicHeight + 2}
+                    fill={`url(#beakerOrganicGrad-${id})`}
+                  />
+                  {!isTilted && (
+                    <>
+                      <ellipse
+                        cx="70"
+                        cy={liquidY}
+                        rx="48"
+                        ry="4.5"
+                        fill="#ffffff"
+                        fillOpacity="0.4"
+                      />
+                      <path
+                        d={`M 22 ${liquidY} Q 70 ${liquidY + 3.5} 118 ${liquidY}`}
+                        fill="none"
+                        stroke="#ffffff"
+                        strokeWidth="1.5"
+                        strokeOpacity="0.75"
+                      />
+                      <path
+                        d={`M 22 ${liquidY + organicHeight} Q 70 ${liquidY + organicHeight + 2.5} 118 ${liquidY + organicHeight}`}
+                        fill="none"
+                        stroke="#94a3b8"
+                        strokeWidth="1"
+                        strokeOpacity="0.5"
+                        strokeDasharray="2 1"
+                      />
+                    </>
+                  )}
+                </g>
+              )}
+            </g>
 
             {/* Specular Silver Mirror Metallic Coating (Tollens test) */}
             {(hasSilverMirror || mirrorOpacity > 0.04) && (
@@ -289,10 +311,12 @@ export const BeakerSvg: React.FC<BeakerSvgProps> = ({ equipment, isSelected }) =
         clipPathId={`beakerClip-${id}`}
       />
       {equipment.isSealed && (
-        <g>
-          <polygon points="20,16 120,16 116,25 24,25" fill="#78350f" stroke="#451a03" strokeWidth="1.5" />
-          <text x="70" y="12" textAnchor="middle" fontSize="7.5" fontWeight="bold" fill="#fbbf24" fontFamily="monospace">
-            {(equipment.internalPressure_atm ?? 1.0).toFixed(2)} atm
+        <g className={pressureAtm > 1.6 ? 'animate-pulse' : ''}>
+          <polygon points="19,15 121,15 116,26 24,26" fill="#44403c" stroke="#1c1917" strokeWidth="1.5" />
+          <line x1="25" y1="18" x2="115" y2="18" stroke="#a8a29e" strokeWidth="1.2" opacity="0.6" />
+          <rect x="44" y="2" width="52" height="11" rx="4" fill="#0f172a" fillOpacity="0.88" stroke={pressureColor} strokeWidth="0.9" />
+          <text x="70" y="10" textAnchor="middle" fontSize="7.2" fontWeight="bold" fill={pressureColor} fontFamily="monospace">
+            {pressureAtm.toFixed(2)} atm
           </text>
         </g>
       )}

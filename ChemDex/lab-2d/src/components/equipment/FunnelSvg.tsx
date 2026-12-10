@@ -8,6 +8,7 @@ interface FunnelSvgProps {
 
 export const FunnelSvg: React.FC<FunnelSvgProps> = ({ equipment, isSelected }) => {
   const {
+    id,
     hasFilterPaper = true,
     filterResidueFormula,
     volume_ml = 0,
@@ -15,7 +16,7 @@ export const FunnelSvg: React.FC<FunnelSvgProps> = ({ equipment, isSelected }) =
     liquidColorHex = '#38bdf8',
     liquidOpacity = 0.78,
   } = equipment;
-  const isFiltering = volume_ml > 0;
+  const isFiltering = volume_ml > 0.05;
 
   return (
     <svg
@@ -25,16 +26,14 @@ export const FunnelSvg: React.FC<FunnelSvgProps> = ({ equipment, isSelected }) =
       className="overflow-visible select-none drop-shadow-sm"
     >
       <defs>
-        {/* Conical Glass Funnel Gradient */}
-        <linearGradient id="funnelGlass" x1="0%" y1="0%" x2="100%" y2="0%">
+        <linearGradient id={`funnelGlass-${id}`} x1="0%" y1="0%" x2="100%" y2="0%">
           <stop offset="0%" stopColor="#ffffff" stopOpacity="0.8" />
           <stop offset="35%" stopColor="#e2e8f0" stopOpacity="0.25" />
           <stop offset="70%" stopColor="#cbd5e1" stopOpacity="0.3" />
           <stop offset="100%" stopColor="#ffffff" stopOpacity="0.85" />
         </linearGradient>
 
-        {/* Filter Paper Texture Gradient */}
-        <linearGradient id="filterPaperGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+        <linearGradient id={`filterPaperGrad-${id}`} x1="0%" y1="0%" x2="100%" y2="0%">
           <stop offset="0%" stopColor="#f8fafc" />
           <stop offset="45%" stopColor="#ffffff" />
           <stop offset="75%" stopColor="#f1f5f9" />
@@ -42,7 +41,6 @@ export const FunnelSvg: React.FC<FunnelSvgProps> = ({ equipment, isSelected }) =
         </linearGradient>
       </defs>
 
-      {/* Selection Glow */}
       {isSelected && (
         <rect
           x="6"
@@ -58,15 +56,13 @@ export const FunnelSvg: React.FC<FunnelSvgProps> = ({ equipment, isSelected }) =
         />
       )}
 
-      {/* Main Conical Glass Funnel Body */}
       <polygon
         points="10,20 90,20 54,75 46,75"
-        fill="url(#funnelGlass)"
+        fill={`url(#funnelGlass-${id})`}
         stroke="#94a3b8"
         strokeWidth="1.5"
       />
 
-      {/* Flanged Top Rim */}
       <ellipse
         cx="50"
         cy="20"
@@ -78,20 +74,18 @@ export const FunnelSvg: React.FC<FunnelSvgProps> = ({ equipment, isSelected }) =
         strokeWidth="1.5"
       />
 
-      {/* Funnel Stem Long Delivery Tube (Beveled at Bottom) */}
       <polygon
         points="46,75 54,75 53,130 47,136"
-        fill="url(#funnelGlass)"
+        fill={`url(#funnelGlass-${id})`}
         stroke="#94a3b8"
         strokeWidth="1.2"
       />
 
-      {/* Pleated Fluted Filter Paper Cone */}
       {hasFilterPaper && (
         <g>
           <polygon
             points="18,24 82,24 50,70"
-            fill="url(#filterPaperGrad)"
+            fill={`url(#filterPaperGrad-${id})`}
             stroke="#cbd5e1"
             strokeWidth="1"
           />

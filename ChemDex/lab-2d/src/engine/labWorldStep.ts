@@ -6,10 +6,12 @@ import {
   applyChemicalDoseDeltaOnVessel,
   applySimResultToEquipment,
   mergeEscapedGasMaps,
+  updateInitialSolidMapOnAdd,
 } from '../store/labStoreHelpers';
 import { findChemicalById } from '../data/chemicals';
 import { runSimulationCycle } from '../chemistry/reactions/engine';
 import { prepareVesselSimulation, stepVesselKineticTick } from '../chemistry/reactions/kineticsSolver';
+import { computeCalorimetricMixTemp } from '../chemistry/reactions/reactionIntelligence';
 import { getIndicatorColor } from '../chemistry/equilibrium/acidBase';
 import {
   appendBuretteTrace,
@@ -34,11 +36,17 @@ import {
   hotPlateHeatToVessel,
   probeDipCoupling,
   separatoryFunnelDrain,
+  stepHotPlateThermal,
   stepMixing,
   stepPour,
   stepTemperatureSolubility,
   stepVesselThermal,
 } from './simulationTick';
+import {
+  computeBallisticStream2D,
+  computeTargetPourTiltDeg,
+  getRotatedSpoutBench,
+} from './vesselGeometry2D';
 import { stepVesselPressureAndDamage } from './headspacePressure2D';
 import { stepSpillPuddles } from './spillChemistry2D';
 import {
@@ -76,6 +84,8 @@ const DEFAULT_EFFECTS: LabWorldEffects = {
   sound: soundEngine,
   vfx: reactionRuntime2D,
 };
+
+const lastH2PopByVessel = new Map<string, number>();
 
 export interface LabWorldStepInput {
   equipment: Record<string, EquipmentState>;
@@ -138,10 +148,25 @@ export function stepLabWorld(
 
   const allEqList = Object.values(currentEquipment);
   const activeBurners = allEqList.filter(e => e.type === 'bunsen_burner' && e.isOn);
-  const activeHotPlates = allEqList.filter(e => e.type === 'hot_plate' && e.isOn);
+  const allHotPlates = allEqList.filter(e => e.type === 'hot_plate');
   const activeCondensers = allEqList.filter(e => e.type === 'condenser' && e.condenserCooling?.coolingEnabled);
   const openBurettes = allEqList.filter(e => e.type === 'burette' && e.stopcockOpen && e.volume_ml > 0);
   const newlyCreatedSpills: SpillPuddle[] = [];
+
+  // Step hot plate ceramic surface thermal inertia (heating when ON, slow residual cooling when OFF)
+  for (const plate of allHotPlates) {
+    const nextPlateTemp = stepHotPlateThermal(plate, dt, env.temperature_c);
+    if (Math.abs(nextPlateTemp - plate.temperature_c) > 0.05) {
+      nextEquipment[plate.id] = {
+        ...plate,
+        temperature_c: nextPlateTemp,
+      };
+      hasChanged = true;
+    }
+  }
+  const activeHotPlates = allHotPlates
+    .map(p => nextEquipment[p.id] || p)
+    .filter(p => p.isOn || p.temperature_c > 45);
 
   // Extinguish flames automatically under Inert (0% O2) atmosphere
   if (!isOxygenSupportingAtmosphere(env)) {
@@ -151,24 +176,265 @@ export function stepLabWorld(
     }
   }
 
-  // 0. Process Continuous Drag/Button Pour Stream
+  // 0. Process 3-Phase Exact-Position Pour Stream (approach -> pouring -> return)
   if (nextActivePour) {
     const srcEq = nextEquipment[nextActivePour.sourceId];
     const tgtEq = nextEquipment[nextActivePour.targetId];
-    if (
-      !srcEq ||
-      !tgtEq ||
-      !tgtEq.isContainer ||
-      srcEq.volume_ml <= 0.05 ||
-      (nextActivePour.remaining_ml !== undefined && nextActivePour.remaining_ml <= 0.05)
-    ) {
+    const phase = nextActivePour.pourPhase ?? 'pouring';
+    const hasOriginPose =
+      nextActivePour.originX !== undefined &&
+      nextActivePour.originY !== undefined &&
+      nextActivePour.poseX !== undefined &&
+      nextActivePour.poseY !== undefined;
+
+    if (!srcEq || !tgtEq || !tgtEq.isContainer) {
+      if (srcEq) {
+        nextEquipment[srcEq.id] = {
+          ...srcEq,
+          x: nextActivePour.originX ?? srcEq.x,
+          y: nextActivePour.originY ?? srcEq.y,
+          tilt_deg: 0,
+          isPouring: false,
+        };
+      }
       nextActivePour = null;
       nextActivePourVfx = null;
       hasChanged = true;
+    } else if (phase === 'approach' && hasOriginPose) {
+      const nextProg = Math.min(1, (nextActivePour.phaseProgress ?? 0) + dt / 0.22);
+      const ease = 1 - Math.pow(1 - nextProg, 3);
+      const curX = nextActivePour.originX! + (nextActivePour.poseX! - nextActivePour.originX!) * ease;
+      const curY = nextActivePour.originY! + (nextActivePour.poseY! - nextActivePour.originY!) * ease;
+      const curTilt = (nextActivePour.targetTiltDeg ?? 46) * ease;
+      nextEquipment[srcEq.id] = {
+        ...srcEq,
+        x: Math.round(curX * 10) / 10,
+        y: Math.round(curY * 10) / 10,
+        tilt_deg: Math.round(curTilt * 10) / 10,
+        isPouring: true,
+      };
+      hasChanged = true;
+
+      if (nextProg >= 1) {
+        if (nextActivePour.isSolidPour) effects.sound.playSolidDrop();
+        else effects.sound.pour(0.65);
+        nextActivePour = {
+          ...nextActivePour,
+          pourPhase: 'pouring',
+          phaseProgress: 0,
+          tilt_deg: curTilt,
+        };
+      } else {
+        nextActivePour = {
+          ...nextActivePour,
+          phaseProgress: nextProg,
+          tilt_deg: curTilt,
+        };
+      }
+      nextActivePourVfx = null;
+    } else if (phase === 'return' && hasOriginPose) {
+      const nextProg = Math.min(1, (nextActivePour.phaseProgress ?? 0) + dt / 0.22);
+      const ease = nextProg < 0.5 ? 2 * nextProg * nextProg : 1 - Math.pow(-2 * nextProg + 2, 2) / 2;
+      const startX = nextActivePour.poseX!;
+      const startY = nextActivePour.poseY!;
+      const curX = startX + (nextActivePour.originX! - startX) * ease;
+      const curY = startY + (nextActivePour.originY! - startY) * ease;
+      const curTilt = (nextActivePour.tilt_deg || 0) * (1 - ease);
+      hasChanged = true;
+      nextActivePourVfx = null;
+
+      if (nextProg >= 1) {
+        nextEquipment[srcEq.id] = {
+          ...srcEq,
+          x: nextActivePour.originX!,
+          y: nextActivePour.originY!,
+          tilt_deg: 0,
+          isPouring: false,
+        };
+        nextActivePour = null;
+      } else {
+        nextEquipment[srcEq.id] = {
+          ...srcEq,
+          x: Math.round(curX * 10) / 10,
+          y: Math.round(curY * 10) / 10,
+          tilt_deg: Math.round(curTilt * 10) / 10,
+          isPouring: true,
+        };
+        nextActivePour = {
+          ...nextActivePour,
+          phaseProgress: nextProg,
+        };
+      }
+    } else if (nextActivePour.isSolidPour) {
+      // Solid-only transfer animation & step delivery
+      const totalSolidSrc = srcEq.contents
+        .filter(c => c.state === 's')
+        .reduce((sum, c) => sum + Math.max(0, c.mass_g), 0);
+      const remTargetG = nextActivePour.remainingSolid_g ?? totalSolidSrc;
+      if (totalSolidSrc <= 0.005 || remTargetG <= 0.005) {
+        if (hasOriginPose) {
+          nextActivePour = { ...nextActivePour, pourPhase: 'return', phaseProgress: 0 };
+        } else {
+          nextEquipment[srcEq.id] = { ...srcEq, tilt_deg: 0, isPouring: false };
+          nextActivePour = null;
+        }
+        nextActivePourVfx = null;
+        hasChanged = true;
+      } else {
+        const pourSide =
+          nextActivePour.pourSide ??
+          (srcEq.x + srcEq.width / 2 <= tgtEq.x + tgtEq.width / 2 ? 'right' : 'left');
+        const desiredTiltMag = computeTargetPourTiltDeg(srcEq, true);
+        const desiredTilt = pourSide === 'right' ? desiredTiltMag : -desiredTiltMag;
+        const curTilt = nextActivePour.targetTiltDeg !== undefined
+          ? nextActivePour.tilt_deg + (desiredTilt - nextActivePour.tilt_deg) * Math.min(1, dt * 6)
+          : desiredTilt;
+        const solidRate_g_s = Math.max(0.8, totalSolidSrc / 0.65);
+        const stepG = Math.min(totalSolidSrc, remTargetG, solidRate_g_s * dt);
+        const frac = Math.min(1, stepG / Math.max(1e-6, totalSolidSrc));
+
+        const remSrcContents: SubstanceQuantity[] = [];
+        const movedSolids: SubstanceQuantity[] = [];
+        for (const item of srcEq.contents) {
+          if (item.state !== 's') {
+            remSrcContents.push({ ...item });
+            continue;
+          }
+          const gMove = item.mass_g * frac;
+          const mMove = item.moles * frac;
+          if (mMove > 1e-9) movedSolids.push({ ...item, moles: mMove, mass_g: gMove });
+          if (item.mass_g - gMove > 1e-4) {
+            remSrcContents.push({ ...item, moles: item.moles - mMove, mass_g: item.mass_g - gMove });
+          }
+        }
+
+        const srcMass = (srcEq.tare_g || 0) + remSrcContents.reduce((s, c) => s + c.mass_g, 0);
+        const updatedSrc: EquipmentState = {
+          ...srcEq,
+          mass_g: Math.round(srcMass * 100) / 100,
+          contents: remSrcContents,
+          hasPrecipitate: remSrcContents.some(c => c.state === 's'),
+          tilt_deg: Math.round(curTilt * 10) / 10,
+          isPouring: true,
+        };
+        nextEquipment[srcEq.id] = updatedSrc;
+
+        const mergedTgt = tgtEq.contents.map(c => ({ ...c }));
+        let nextInitSolidMap = tgtEq.initialSolidMassByFormula;
+        for (const item of movedSolids) {
+          nextInitSolidMap = updateInitialSolidMapOnAdd(nextInitSolidMap, mergedTgt, item.formula, item.mass_g, true);
+          const ex = mergedTgt.find(c => c.formula.toUpperCase() === item.formula.toUpperCase() && c.state === 's');
+          if (ex) {
+            ex.moles += item.moles;
+            ex.mass_g += item.mass_g;
+          } else {
+            mergedTgt.push({ ...item });
+          }
+        }
+
+        const prevTgtMass = tgtEq.contents.reduce((s, c) => s + c.mass_g, 0);
+        const mixedTemp = computeCalorimetricMixTemp(
+          prevTgtMass,
+          tgtEq.temperature_c,
+          tgtEq.mixtureCp_J_kgK ?? 4184,
+          stepG,
+          srcEq.temperature_c,
+          850
+        );
+        const prevTgtColor = tgtEq.liquidColorHex || '#f8fafc';
+        const tgtPrep = prepareVesselSimulation(
+          { ...tgtEq, initialSolidMassByFormula: nextInitSolidMap },
+          mergedTgt,
+          tgtEq.volume_ml,
+          mixedTemp,
+          tgtEq.isOn || false,
+          !tgtEq.isSealed,
+          { oxygenFraction: env.oxygenFraction },
+          state.realtimeKinetics
+        );
+        const tgtSim = tgtPrep.simResult;
+        const tgtMass = (tgtEq.tare_g || 0) + tgtSim.updatedContents.reduce((s, c) => s + c.mass_g, 0);
+        const contactX = nextActivePour.contactXNorm ?? 0;
+        const updatedTgt = applySimResultToEquipment(tgtEq, tgtEq.volume_ml, tgtMass, tgtSim, {
+          initialSolidMassByFormula: nextInitSolidMap,
+          pourContactX: contactX,
+          mixedness: Math.min(tgtEq.mixedness ?? 0.65, 0.35),
+          activeReactionLabel: tgtPrep.activeReactionLabel,
+          activeReactionProgress: tgtPrep.activeReactionProgress,
+          silverMirrorProgress: tgtPrep.silverMirrorProgress,
+          unmetConditionHint_vi: tgtPrep.unmetCondition?.label_vi,
+          unmetConditionHint_en: tgtPrep.unmetCondition?.label_en,
+        });
+        nextEquipment[tgtEq.id] = updatedTgt;
+        if (tgtSim.finalLiquidColorHex !== prevTgtColor) {
+          effects.vfx.triggerColorMixing(updatedTgt, prevTgtColor, tgtSim.finalLiquidColorHex, contactX, nextActivePour.solidColorHex || '#e2e8f0');
+        }
+        if (tgtSim.activeControllerIds?.length) {
+          const hasPhenol = mergedTgt.some(c => c.formula.toLowerCase().includes('phenolphthalein'));
+          for (const cid of tgtSim.activeControllerIds) {
+            effects.vfx.triggerController(updatedTgt, cid, {
+              hasPhenolphthalein: hasPhenol,
+              targetColorHex: tgtSim.finalLiquidColorHex,
+            });
+          }
+        }
+
+        const spout = getRotatedSpoutBench(updatedSrc, curTilt, pourSide);
+        const ballistic = computeBallisticStream2D(spout.x, spout.y, updatedTgt, pourSide, { contactXNorm: contactX });
+        const nextRemG = Math.max(0, remTargetG - stepG);
+        hasChanged = true;
+
+        if (nextRemG <= 0.005 || totalSolidSrc - stepG <= 0.005) {
+          if (hasOriginPose) {
+            nextActivePour = { ...nextActivePour, pourPhase: 'return', phaseProgress: 0, remainingSolid_g: 0, tilt_deg: curTilt };
+          } else {
+            nextEquipment[srcEq.id] = { ...updatedSrc, tilt_deg: 0, isPouring: false };
+            nextActivePour = null;
+          }
+          nextActivePourVfx = null;
+        } else {
+          nextActivePour = { ...nextActivePour, remainingSolid_g: nextRemG, tilt_deg: curTilt };
+          nextActivePourVfx = {
+            sourceId: srcEq.id,
+            targetId: tgtEq.id,
+            startX: spout.x,
+            startY: spout.y,
+            endX: ballistic.endX,
+            endY: ballistic.endY,
+            liquidColorHex: nextActivePour.solidColorHex || '#e2e8f0',
+            pourSide,
+            isSolidStream: true,
+            solidColorHex: nextActivePour.solidColorHex || '#e2e8f0',
+            landingKind: ballistic.landingKind,
+          };
+        }
+      }
+    } else if (
+      srcEq.volume_ml <= 0.05 ||
+      (nextActivePour.remaining_ml !== undefined && nextActivePour.remaining_ml <= 0.05)
+    ) {
+      if (hasOriginPose) {
+        nextActivePour = { ...nextActivePour, pourPhase: 'return', phaseProgress: 0 };
+      } else {
+        nextEquipment[srcEq.id] = { ...srcEq, tilt_deg: 0, isPouring: false };
+        nextActivePour = null;
+      }
+      nextActivePourVfx = null;
+      hasChanged = true;
     } else {
+      const pourSide =
+        nextActivePour.pourSide ??
+        (srcEq.x + srcEq.width / 2 <= tgtEq.x + tgtEq.width / 2 ? 'right' : 'left');
+      const desiredTiltMag = computeTargetPourTiltDeg(srcEq, false);
+      const desiredTilt = pourSide === 'right' ? desiredTiltMag : -desiredTiltMag;
+      const curTilt = hasOriginPose
+        ? (nextActivePour.tilt_deg || desiredTilt) + (desiredTilt - (nextActivePour.tilt_deg || desiredTilt)) * Math.min(1, dt * 4.5)
+        : nextActivePour.tilt_deg || desiredTilt;
+
+      const srcAtTilt: EquipmentState = { ...srcEq, tilt_deg: curTilt, isPouring: true };
       const capRemaining = nextActivePour.remaining_ml ?? srcEq.volume_ml;
       const maxStepRate = Math.min(nextActivePour.rate_ml_s, capRemaining / Math.max(0.005, dt));
-      const { moved_ml, spill_ml, done } = stepPour(srcEq, tgtEq, dt, maxStepRate);
+      const { moved_ml, spill_ml, done } = stepPour(srcAtTilt, tgtEq, dt, maxStepRate);
       const totalRemoved = moved_ml + spill_ml;
       if (totalRemoved > 1e-4 && srcEq.volume_ml > 0) {
         hasChanged = true;
@@ -196,7 +462,7 @@ export function stepLabWorld(
 
         const srcProps = calculateMixturePhysicalProperties(remSrcContents, newSrcVol, srcEq.temperature_c);
         const srcMass = (srcEq.tare_g || 0) + remSrcContents.reduce((s, c) => s + c.mass_g, 0);
-        nextEquipment[srcEq.id] = {
+        const updatedSrc: EquipmentState = {
           ...srcEq,
           volume_ml: Math.round(newSrcVol * 10) / 10,
           mass_g: Math.round(srcMass * 100) / 100,
@@ -204,12 +470,17 @@ export function stepLabWorld(
           viscosity_mPa_s: srcProps.viscosity_mPa_s,
           surfaceTension_N_m: srcProps.surfaceTension_N_m,
           density_g_ml: srcProps.density_g_ml,
+          tilt_deg: Math.round(curTilt * 10) / 10,
+          isPouring: true,
         };
+        nextEquipment[srcEq.id] = updatedSrc;
+
+        const spout = getRotatedSpoutBench(updatedSrc, curTilt, pourSide);
 
         if (spill_ml > 0.15) {
           newlyCreatedSpills.push({
             id: `spill_pour_${nowMs}_${Math.random().toString(36).slice(2, 5)}`,
-            x: srcEq.x + srcEq.width * 0.78,
+            x: spout.x,
             y: tgtEq.y + tgtEq.height - 4,
             volume_ml: spill_ml,
             colorHex: srcEq.liquidColorHex || '#38bdf8',
@@ -219,6 +490,12 @@ export function stepLabWorld(
             timestamp: nowMs,
           });
         }
+
+        let updatedTgt = tgtEq;
+        const contactX = nextActivePour.contactXNorm ?? Math.max(
+          -0.85,
+          Math.min(0.85, (spout.x - (tgtEq.x + tgtEq.width / 2)) / Math.max(20, tgtEq.width * 0.45))
+        );
 
         if (moved_ml > 1e-4) {
           const newTgtVol = Math.min(tgtEq.capacity_ml, tgtEq.volume_ml + moved_ml);
@@ -232,12 +509,22 @@ export function stepLabWorld(
               mergedTgt.push({ ...item });
             }
           }
+          const prevTgtMass = tgtEq.contents.reduce((s, c) => s + c.mass_g, 0);
+          const transferredMass = transferred.reduce((s, c) => s + c.mass_g, 0);
+          const mixedTemp = computeCalorimetricMixTemp(
+            prevTgtMass,
+            tgtEq.temperature_c,
+            tgtEq.mixtureCp_J_kgK ?? 4184,
+            transferredMass,
+            srcEq.temperature_c,
+            srcEq.mixtureCp_J_kgK ?? 4184
+          );
           const prevTgtColor = tgtEq.liquidColorHex || '#f8fafc';
           const tgtPrep = prepareVesselSimulation(
             tgtEq,
             mergedTgt,
             newTgtVol,
-            tgtEq.temperature_c,
+            mixedTemp,
             tgtEq.isOn || false,
             !tgtEq.isSealed,
             { oxygenFraction: env.oxygenFraction },
@@ -245,16 +532,14 @@ export function stepLabWorld(
           );
           const tgtSim = tgtPrep.simResult;
           const tgtMass = (tgtEq.tare_g || 0) + tgtSim.updatedContents.reduce((s, c) => s + c.mass_g, 0);
-          const contactX = Math.max(
-            -0.85,
-            Math.min(0.85, (srcEq.x + srcEq.width / 2 - (tgtEq.x + tgtEq.width / 2)) / Math.max(40, tgtEq.width * 0.5))
-          );
-          const updatedTgt = applySimResultToEquipment(tgtEq, newTgtVol, tgtMass, tgtSim, {
+          updatedTgt = applySimResultToEquipment(tgtEq, newTgtVol, tgtMass, tgtSim, {
             pourContactX: contactX,
             mixedness: Math.min(tgtEq.mixedness ?? 0.65, 0.3),
             activeReactionLabel: tgtPrep.activeReactionLabel,
             activeReactionProgress: tgtPrep.activeReactionProgress,
             silverMirrorProgress: tgtPrep.silverMirrorProgress,
+            unmetConditionHint_vi: tgtPrep.unmetCondition?.label_vi,
+            unmetConditionHint_en: tgtPrep.unmetCondition?.label_en,
           });
           nextEquipment[tgtEq.id] = updatedTgt;
           effects.vfx.triggerColorMixing(
@@ -278,18 +563,29 @@ export function stepLabWorld(
         const remTarget =
           nextActivePour.remaining_ml !== undefined ? Math.max(0, nextActivePour.remaining_ml - totalRemoved) : undefined;
         if (done || (remTarget !== undefined && remTarget <= 0.05) || newSrcVol <= 0.05) {
-          nextActivePour = null;
+          if (hasOriginPose) {
+            nextActivePour = { ...nextActivePour, pourPhase: 'return', phaseProgress: 0, remaining_ml: 0, tilt_deg: curTilt };
+          } else {
+            nextEquipment[srcEq.id] = { ...updatedSrc, tilt_deg: 0, isPouring: false };
+            nextActivePour = null;
+          }
           nextActivePourVfx = null;
         } else {
-          nextActivePour = { ...nextActivePour, remaining_ml: remTarget };
+          const ballistic = computeBallisticStream2D(spout.x, spout.y, updatedTgt, pourSide, { contactXNorm: contactX });
+          nextActivePour = { ...nextActivePour, remaining_ml: remTarget, tilt_deg: curTilt };
           nextActivePourVfx = {
             sourceId: srcEq.id,
             targetId: tgtEq.id,
-            startX: srcEq.x + srcEq.width / 2,
-            startY: srcEq.y + 15,
-            endX: tgtEq.x + tgtEq.width / 2,
-            endY: tgtEq.y + Math.max(24, tgtEq.height * 0.35),
+            startX: spout.x,
+            startY: spout.y,
+            endX: ballistic.endX,
+            endY: ballistic.endY,
             liquidColorHex: srcEq.liquidColorHex || '#38bdf8',
+            pourSide,
+            viscosity_mPa_s: srcProps.viscosity_mPa_s,
+            flowRate_ml_s: totalRemoved / Math.max(0.01, dt),
+            isSolidStream: false,
+            landingKind: ballistic.landingKind,
           };
         }
       }
@@ -461,6 +757,7 @@ export function stepLabWorld(
         volume_ml: Math.round(newBurVol * 1000) / 1000,
         mass_g: Math.round(burMass * 100) / 100,
         contents: remBurContents,
+        stopcockOpen: newBurVol > 0.05 ? burette.stopcockOpen : false,
       };
 
       // Find receiving vessel placed underneath burette
@@ -483,12 +780,22 @@ export function stepLabWorld(
           }
         }
 
+        const prevTgtMass = tgtEq.contents.reduce((s, c) => s + c.mass_g, 0);
+        const dropMass = transferred.reduce((s, c) => s + c.mass_g, 0);
+        const mixedTemp = computeCalorimetricMixTemp(
+          prevTgtMass,
+          tgtEq.temperature_c,
+          tgtEq.mixtureCp_J_kgK ?? 4184,
+          dropMass,
+          burette.temperature_c,
+          burette.mixtureCp_J_kgK ?? 4184
+        );
         const prevTgtColor = tgtEq.liquidColorHex || '#f8fafc';
         const tgtPrep = prepareVesselSimulation(
           tgtEq,
           mergedTgt,
           newTgtVol,
-          tgtEq.temperature_c,
+          mixedTemp,
           tgtEq.isOn || false,
           !tgtEq.isSealed,
           { oxygenFraction: env.oxygenFraction },
@@ -502,6 +809,8 @@ export function stepLabWorld(
           activeReactionLabel: tgtPrep.activeReactionLabel,
           activeReactionProgress: tgtPrep.activeReactionProgress,
           silverMirrorProgress: tgtPrep.silverMirrorProgress,
+          unmetConditionHint_vi: tgtPrep.unmetCondition?.label_vi,
+          unmetConditionHint_en: tgtPrep.unmetCondition?.label_en,
         });
         nextEquipment[target.id] = updatedTgt;
 
@@ -883,26 +1192,90 @@ export function stepLabWorld(
     }
   }
 
-  // 3. Process hot plate magnetic stirring & acceleration
+  // 2c. H2 Ignition "Pop Test" when a lit Bunsen burner is held close to an active H2-evolving vessel
+  if (activeBurners.length > 0 && isOxygenSupportingAtmosphere(env)) {
+    for (const eq of allEqList) {
+      if (!eq.isContainer) continue;
+      const curEq = nextEquipment[eq.id] || eq;
+      const hasActiveH2 =
+        Boolean(curEq.hasGas) &&
+        !curEq.isSealed &&
+        ((curEq.escapedGas_g?.H2 ?? 0) > 1e-4 ||
+          curEq.contents.some(c => c.formula.toUpperCase() === 'H2'));
+      if (!hasActiveH2) continue;
+
+      const lastPop = lastH2PopByVessel.get(curEq.id) ?? 0;
+      if (nowMs - lastPop < 3500) continue;
+
+      const mouthX = curEq.x + curEq.width / 2;
+      const mouthY = curEq.y + 8;
+      const nearBurner = activeBurners.some(b => {
+        const bCur = nextEquipment[b.id] || b;
+        if (!bCur.isOn) return false;
+        const flameX = bCur.x + bCur.width / 2;
+        const flameY = bCur.y + 18;
+        return Math.abs(flameX - mouthX) < 92 && Math.abs(flameY - mouthY) < 115;
+      });
+
+      if (nearBurner) {
+        lastH2PopByVessel.set(curEq.id, nowMs);
+        effects.vfx.triggerController(curEq, 'h2_pop_flash', { targetColorHex: '#60a5fa' });
+        effects.sound.ignite();
+        newLogs.push({
+          id: `log_h2_pop_${nowMs}_${Math.random().toString(36).slice(2, 5)}`,
+          timestamp: nowMs,
+          actionType: 'REACTION',
+          details_en: `🔥 Hydrogen pop test! H₂ gas ignited at mouth of ${curEq.name} (2H₂ + O₂ → 2H₂O).`,
+          details_vi: `🔥 Tiếng nổ "bụp" đặc trưng! Khí H₂ bốc cháy tại miệng ${curEq.name_vi} (2H₂ + O₂ → 2H₂O).`,
+          vesselId: curEq.id,
+        });
+        hasChanged = true;
+      }
+    }
+  }
+
+  // 3. Process unified stirring: manual stir + magnetic hot plate stir + submerged glass stirring rod
+  const rodStirredVesselIds = new Set<string>();
+  const containersForRodCheck = Object.values(nextEquipment).filter(e => e.isContainer);
+  for (const rod of allEqList) {
+    if (rod.type !== 'stirring_rod') continue;
+    const dip = probeDipCoupling(nextEquipment[rod.id] || rod, containersForRodCheck, dt);
+    if (dip.triggerStir && dip.submergedInVesselId) {
+      rodStirredVesselIds.add(dip.submergedInVesselId);
+    }
+  }
+
   for (const eq of allEqList) {
     if (!eq.isContainer) continue;
     const currentEq = nextEquipment[eq.id] || eq;
-    let onHotPlate = false;
-    for (const plate of activeHotPlates) {
-      const dx = Math.abs(currentEq.x + currentEq.width / 2 - (plate.x + plate.width / 2));
-      const dy = Math.abs(currentEq.y + currentEq.height - plate.y);
-      if (dx <= plate.width * 0.55 && dy <= 30) {
-        onHotPlate = true;
+    let onHotPlateStir = false;
+    for (const plate of allHotPlates) {
+      const curPlate = nextEquipment[plate.id] || plate;
+      const plateStirEnabled = curPlate.isStirred !== undefined ? curPlate.isStirred && (curPlate.isOn || (curPlate.stirringSpeed ?? 0) > 0) : Boolean(curPlate.isOn);
+      if (!plateStirEnabled) continue;
+      const dx = Math.abs(currentEq.x + currentEq.width / 2 - (curPlate.x + curPlate.width / 2));
+      const dy = Math.abs(currentEq.y + currentEq.height - curPlate.y);
+      if (dx <= curPlate.width * 0.55 && dy <= 34) {
+        onHotPlateStir = true;
         break;
       }
     }
 
-    if (Boolean(currentEq.isStirred) !== onHotPlate) {
+    const effectiveStir = Boolean(currentEq.manualStir || onHotPlateStir || rodStirredVesselIds.has(eq.id));
+    const targetSpeed = rodStirredVesselIds.has(eq.id)
+      ? 1.0
+      : onHotPlateStir
+        ? 0.85
+        : currentEq.manualStir
+          ? Math.max(0.75, currentEq.stirringSpeed ?? 0.85)
+          : 0;
+
+    if (Boolean(currentEq.isStirred) !== effectiveStir || (effectiveStir && Math.abs((currentEq.stirringSpeed ?? 0) - targetSpeed) > 0.05)) {
       hasChanged = true;
       nextEquipment[eq.id] = {
         ...currentEq,
-        isStirred: onHotPlate,
-        stirringSpeed: onHotPlate ? 0.85 : 0,
+        isStirred: effectiveStir,
+        stirringSpeed: targetSpeed,
       };
     }
   }
@@ -958,11 +1331,21 @@ export function stepLabWorld(
             mergedTgt.push({ ...item });
           }
         }
+        const prevTgtMass = tgt.contents.reduce((s, c) => s + c.mass_g, 0);
+        const passMass = filtratePassed.reduce((s, c) => s + c.mass_g, 0);
+        const mixedTemp = computeCalorimetricMixTemp(
+          prevTgtMass,
+          tgt.temperature_c,
+          tgt.mixtureCp_J_kgK ?? 4184,
+          passMass,
+          currentFunnel.temperature_c,
+          currentFunnel.mixtureCp_J_kgK ?? 4184
+        );
         const tgtPrep = prepareVesselSimulation(
           tgt,
           mergedTgt,
           newTgtVol,
-          tgt.temperature_c,
+          mixedTemp,
           tgt.isOn || false,
           !tgt.isSealed,
           { oxygenFraction: env.oxygenFraction },
@@ -975,6 +1358,8 @@ export function stepLabWorld(
           activeReactionLabel: tgtPrep.activeReactionLabel,
           activeReactionProgress: tgtPrep.activeReactionProgress,
           silverMirrorProgress: tgtPrep.silverMirrorProgress,
+          unmetConditionHint_vi: tgtPrep.unmetCondition?.label_vi,
+          unmetConditionHint_en: tgtPrep.unmetCondition?.label_en,
         });
       }
     }
@@ -1029,11 +1414,21 @@ export function stepLabWorld(
             mergedTgt.push({ ...item });
           }
         }
+        const prevTgtMass = tgt.contents.reduce((s, c) => s + c.mass_g, 0);
+        const drainedMass = drainedContents.reduce((s, c) => s + c.mass_g, 0);
+        const mixedTemp = computeCalorimetricMixTemp(
+          prevTgtMass,
+          tgt.temperature_c,
+          tgt.mixtureCp_J_kgK ?? 4184,
+          drainedMass,
+          currentSep.temperature_c,
+          currentSep.mixtureCp_J_kgK ?? 4184
+        );
         const tgtPrep = prepareVesselSimulation(
           tgt,
           mergedTgt,
           newTgtVol,
-          tgt.temperature_c,
+          mixedTemp,
           tgt.isOn || false,
           !tgt.isSealed,
           { oxygenFraction: env.oxygenFraction },
@@ -1046,6 +1441,8 @@ export function stepLabWorld(
           activeReactionLabel: tgtPrep.activeReactionLabel,
           activeReactionProgress: tgtPrep.activeReactionProgress,
           silverMirrorProgress: tgtPrep.silverMirrorProgress,
+          unmetConditionHint_vi: tgtPrep.unmetCondition?.label_vi,
+          unmetConditionHint_en: tgtPrep.unmetCondition?.label_en,
         });
       }
     }

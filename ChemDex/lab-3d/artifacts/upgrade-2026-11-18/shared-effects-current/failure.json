@@ -1,0 +1,294 @@
+{
+  "error": "TimeoutError: page.screenshot: Timeout 30000ms exceeded.\nCall log:\n\u001b[2m  - taking page screenshot\u001b[22m\n\u001b[2m  - waiting for fonts to load...\u001b[22m\n\u001b[2m  - fonts loaded\u001b[22m\n",
+  "errors": [],
+  "resources": [],
+  "stages": [
+    {
+      "label": "Vi lượng ≤0,2 mL tách giọt",
+      "id": "hno3_koh",
+      "phase": "dose",
+      "elapsed_s": 11.800000000000166,
+      "temperature_c": 24.983052705121768,
+      "transfer": {
+        "formula": "HNO3",
+        "amount_ml": 0.06666666666666667,
+        "mode": "dropper",
+        "fraction": 0,
+        "startedAt_s": 10.950000000000124,
+        "phaseTime_s": 0.850000000000001,
+        "streamVisible": false,
+        "streamCount": 0,
+        "dropsVisible": true,
+        "dropsCount": 1
+      },
+      "paused": true,
+      "progress": 0,
+      "sample": {
+        "volume_ml": 28.854799874574176,
+        "mass_g": 28.854799874574162,
+        "foam_ml": 0,
+        "contents": [
+          {
+            "formula": "H2O",
+            "phase": "l",
+            "mass_g": 28.854799874574162,
+            "moles": 1.601709679410167,
+            "concentration_M": 55.50929780738266
+          }
+        ]
+      },
+      "inventory": {
+        "water_g": 28.854799874574162,
+        "total_g": 0,
+        "solid_g": 0,
+        "dissolved_g": 0,
+        "plates_g": 0,
+        "dissolvedCapacity_g": 0.028192365408969078,
+        "clear": false,
+        "expectedColdSolid_g": 0
+      },
+      "settledFraction": 0,
+      "bodyFrame": {
+        "position": [
+          0,
+          1.0490434836652889,
+          0
+        ],
+        "scale": [
+          1.0090434836652888,
+          1.0090434836652888,
+          1.0090434836652888
+        ],
+        "expectedPosition": [
+          0,
+          1.0490434836652889,
+          0
+        ],
+        "expectedScale": 1.0090434836652888
+      },
+      "physical": [],
+      "evaporation": 0,
+      "nodes": [
+        {
+          "name": "auto_shared_body_auto_receiver",
+          "visible": true,
+          "ownVisible": true,
+          "position": [
+            0,
+            1.0490434836652889,
+            0
+          ],
+          "bounds": null,
+          "material": null
+        },
+        {
+          "name": "liquid_volume_auto_receiver",
+          "visible": true,
+          "ownVisible": true,
+          "count": 1,
+          "position": [
+            0,
+            0.08036173934661162,
+            0
+          ],
+          "geometry": "LatheGeometry",
+          "bounds": {
+            "min": [
+              -0.9649999737739563,
+              0,
+              -0.9649999737739563
+            ],
+            "max": [
+              0.9649999737739563,
+              1.940000057220459,
+              0.9649999737739563
+            ]
+          },
+          "material": {
+            "type": "MeshPhysicalMaterial",
+            "color": "f8fafc",
+            "opacity": 0.13019607843137257,
+            "transparent": true,
+            "roughness": 0.08,
+            "metalness": 0,
+            "uniforms": []
+          }
+        },
+        {
+          "name": "liquid_surface_auto_receiver",
+          "visible": true,
+          "ownVisible": true,
+          "count": 1,
+          "position": [
+            0,
+            0.30629994216523493,
+            0
+          ],
+          "geometry": "RingGeometry",
+          "bounds": {
+            "min": [
+              -1,
+              -1,
+              0
+            ],
+            "max": [
+              1,
+              1,
+              0
+            ]
+          },
+          "material": {
+            "type": "MeshPhysicalMaterial",
+            "color": "f8fafc",
+            "opacity": 0.19019607843137257,
+            "transparent": true,
+            "roughness": 0.06,
+            "metalness": 0,
+            "uniforms": []
+          }
+        },
+        {
+          "name": "physical_sim_auto_receiver",
+          "visible": true,
+          "ownVisible": true,
+          "position": [
+            0,
+            1.0490434836652889,
+            0
+          ],
+          "bounds": null,
+          "material": null
+        },
+        {
+          "name": "physical_bubbles_auto_receiver",
+          "visible": false,
+          "ownVisible": false,
+          "count": 0,
+          "position": [
+            0,
+            1.0490434836652889,
+            0
+          ],
+          "geometry": "PlaneGeometry",
+          "bounds": {
+            "min": [
+              -0.5,
+              -0.5,
+              0
+            ],
+            "max": [
+              0.5,
+              0.5,
+              0
+            ]
+          },
+          "material": {
+            "type": "MeshBasicMaterial",
+            "color": "f8fafc",
+            "opacity": 1,
+            "transparent": true,
+            "uniforms": []
+          }
+        },
+        {
+          "name": "sediment_bed_auto_receiver",
+          "visible": false,
+          "ownVisible": false,
+          "count": 1,
+          "position": [
+            0,
+            1.0490434836652889,
+            0
+          ],
+          "geometry": "BufferGeometry",
+          "bounds": {
+            "min": [
+              null,
+              null,
+              null
+            ],
+            "max": [
+              null,
+              null,
+              null
+            ]
+          },
+          "material": {
+            "type": "MeshStandardMaterial",
+            "color": "f8fafc",
+            "opacity": 0,
+            "transparent": true,
+            "roughness": 0.85,
+            "metalness": 0.08,
+            "uniforms": []
+          }
+        },
+        {
+          "name": "physical_mist_auto_receiver",
+          "visible": false,
+          "ownVisible": false,
+          "count": 0,
+          "position": [
+            0,
+            0,
+            0
+          ],
+          "geometry": "PlaneGeometry",
+          "bounds": {
+            "min": [
+              -0.5,
+              -0.5,
+              0
+            ],
+            "max": [
+              0.5,
+              0.5,
+              0
+            ]
+          },
+          "material": {
+            "type": "MeshBasicMaterial",
+            "color": "f8fafc",
+            "opacity": 1,
+            "transparent": true,
+            "uniforms": []
+          }
+        },
+        {
+          "name": "vessel-transient-effects-auto_receiver",
+          "visible": true,
+          "ownVisible": true,
+          "position": [
+            0,
+            1.0490434836652889,
+            0
+          ],
+          "bounds": null,
+          "material": null
+        }
+      ],
+      "runtime": {
+        "matchingSample": true,
+        "managerSame": true,
+        "appearanceSame": true
+      },
+      "manualUnchanged": true,
+      "oldRendererMounted": false,
+      "render": {
+        "calls": 27,
+        "triangles": 5612,
+        "frame": 63
+      },
+      "screenshot": "00-microdose-drops.png"
+    }
+  ],
+  "assertions": {},
+  "sourceBefore": {
+    "src/vfx/autoplay/AutoExperiment.ts": "63875adc974909d1bf91d4867047558796b380061a31e40ee847f578437d126b",
+    "src/vfx/autoplay/AutoExperimentScene.tsx": "54d4c6706d3b82b41799288dfd454f5376dbd583d5f3c4ee27ac10f0cc7c3f30",
+    "src/vfx/autoplay/autoVisualRuntime.ts": "1f150eb37b713f728294238652601a1171190a6968f6db9016c22a02b7ca826f",
+    "src/simulation/render/PhysicalSimulationRenderer.tsx": "4fd3144df4bba54fec7d07657ed365c6daae2077273bc7f8ee8ac0af5f8c5210",
+    "src/vfx/SharedVesselTransientEffects.tsx": "8a45c8722cc2ff94e1a32f987c5720a306ebadd50d4fb5dda0ace74231b2429c",
+    "src/vfx/materials/liquid.tsx": "e16101d5c47260b69cc459a60f0d9295acd8e7a3185b0231e1edfec1636008e2"
+  }
+}

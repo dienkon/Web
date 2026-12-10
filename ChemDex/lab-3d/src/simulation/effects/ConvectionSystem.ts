@@ -19,6 +19,8 @@ export interface ConvectionCurrentParams {
   fluidModel?: ConvectionFluidModel;
 }
 
+const ZERO_VEC: [number, number, number] = [0, 0, 0];
+
 export class ConvectionSystem {
   // Pure numeric memo only: no particle/vessel history, no temperature rounding.
   private static lastForcing?: { params: [number, number, number, number, ConvectionFluidModel | undefined]; speed: number };
@@ -33,9 +35,27 @@ export class ConvectionSystem {
   ): [number, number, number] {
     const { temp_c, ambientTemp_c, heatPower_W, viscosity_mPa_s, radius, liquidBottomY, surfaceY } = params;
 
-    if (![x, y, z, temp_c, ambientTemp_c, heatPower_W, viscosity_mPa_s,
-      radius, liquidBottomY, surfaceY].every(Number.isFinite)
-      || !(radius > 0) || !(surfaceY > liquidBottomY) || !(viscosity_mPa_s > 0)) return [0, 0, 0];
+    if (
+      !Number.isFinite(x) || !Number.isFinite(y) || !Number.isFinite(z) ||
+      !Number.isFinite(temp_c) || !Number.isFinite(ambientTemp_c) ||
+      !Number.isFinite(heatPower_W) || !Number.isFinite(viscosity_mPa_s) ||
+      !Number.isFinite(radius) || !Number.isFinite(liquidBottomY) || !Number.isFinite(surfaceY) ||
+      !(radius > 0) || !(surfaceY > liquidBottomY) || !(viscosity_mPa_s > 0)
+    ) {
+      return ZERO_VEC;
+    }
+
+    const previous = this.lastForcing;
+    if (!previous || previous.params[0] !== temp_c || previous.params[1] !== ambientTemp_c
+      || previous.params[2] !== heatPower_W || previous.params[3] !== viscosity_mPa_s
+      || previous.params[4] !== params.fluidModel) {
+      this.lastForcing = {
+        params: [temp_c, ambientTemp_c, heatPower_W, viscosity_mPa_s, params.fluidModel],
+        speed: convectionForcing(params).strength_scene_s
+      };
+    }
+    const baseSpeed = this.lastForcing!.speed;
+    if (baseSpeed === 0) return ZERO_VEC;
 
     const height = surfaceY - liquidBottomY;
     const profile = params.vesselProfile;
@@ -45,7 +65,7 @@ export class ConvectionSystem {
       // Radius is piecewise linear in the same interior contour used for
       // glass/particle containment. Its derivative is needed for continuity.
       const points = profile.contour;
-      if (y <= points[0][1] || y >= points[points.length - 1][1]) return [0, 0, 0];
+      if (y <= points[0][1] || y >= points[points.length - 1][1]) return ZERO_VEC;
       for (let i = 1; i < points.length; i++) {
         const [r0, y0] = points[i - 1], [r1, y1] = points[i];
         if (y >= y0 && y <= y1 && y1 > y0) {
@@ -54,20 +74,11 @@ export class ConvectionSystem {
         }
       }
     }
-    if (!(localRadius > 0) || !Number.isFinite(localRadius) || !Number.isFinite(radiusSlope)) return [0, 0, 0];
+    if (!(localRadius > 0) || !Number.isFinite(localRadius) || !Number.isFinite(radiusSlope)) return ZERO_VEC;
     const radialSquared = (x * x + z * z) / (localRadius * localRadius);
-    if (y <= liquidBottomY || y >= surfaceY || radialSquared >= 1) return [0, 0, 0];
+    if (y <= liquidBottomY || y >= surfaceY || radialSquared >= 1) return ZERO_VEC;
 
     const normY = (y - liquidBottomY) / height;
-    const previous = this.lastForcing;
-    if (!previous || previous.params[0] !== temp_c || previous.params[1] !== ambientTemp_c
-      || previous.params[2] !== heatPower_W || previous.params[3] !== viscosity_mPa_s
-      || previous.params[4] !== params.fluidModel) {
-      this.lastForcing = { params: [temp_c, ambientTemp_c, heatPower_W, viscosity_mPa_s, params.fluidModel],
-        speed: convectionForcing(params).strength_scene_s };
-    }
-    const baseSpeed = this.lastForcing!.speed;
-    if (baseSpeed === 0) return [0, 0, 0];
 
     // Axisymmetric stream function:
     // psi = (U/2) r^2 (1-r^2/R(h)^2)^2 sin^2(pi h/H).
@@ -77,11 +88,11 @@ export class ConvectionSystem {
     // Cartesian radial components avoid an axis singularity.
     const wallFactor = 1 - radialSquared;
     const verticalShape = Math.sin(normY * Math.PI);
-    const vy = baseSpeed * wallFactor * (1 - 3 * radialSquared) * verticalShape ** 2;
+    const vy = baseSpeed * wallFactor * (1 - 3 * radialSquared) * verticalShape * verticalShape;
 
-    const radialFactor = -baseSpeed * 0.5 * (wallFactor ** 2 * Math.PI / height
+    const radialFactor = -baseSpeed * 0.5 * (wallFactor * wallFactor * Math.PI / height
       * Math.sin(2 * Math.PI * normY)
-      + 4 * wallFactor * radialSquared * radiusSlope / localRadius * verticalShape ** 2);
+      + 4 * wallFactor * radialSquared * radiusSlope / localRadius * verticalShape * verticalShape);
     return [radialFactor * x, vy, radialFactor * z];
   }
 }

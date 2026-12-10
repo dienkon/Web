@@ -2,7 +2,7 @@ import React, { useMemo, useRef, useEffect, useLayoutEffect } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import type { PrecipitationSystem } from '../effects/PrecipitationSystem';
-import { getPrecipitateProfile } from '../core/SimulationConfig';
+import { getPrecipitateProfile, resolvePrecipitateVisualHabit } from '../core/SimulationConfig';
 import { FRAME_ORDER } from '../core/frameOrder';
 import { createPrecipitateGeometry } from './precipitateGeometry';
 import { useVesselVisualRuntime, useVesselVisualState, useVesselVisualStore } from './VesselVisualContext';
@@ -20,9 +20,10 @@ export function PrecipitateParticleLayer({ vesselId, formula, cohortKey = formul
 }) {
   const runtime = useVesselVisualRuntime(), store = useVesselVisualStore();
   const mesh = useRef<THREE.InstancedMesh>(null);
-  const uploaded = useRef<{ mesh: THREE.InstancedMesh; geometry: THREE.BufferGeometry; particles: unknown; count: number; time: number; profile: unknown; readable: boolean } | undefined>(undefined);
+  const uploaded = useRef<{ mesh: THREE.InstancedMesh; geometry: THREE.BufferGeometry; particles: unknown; count: number; time: number; profile: unknown; color: string; readable: boolean } | undefined>(undefined);
   const profile = getPrecipitateProfile(system.profile.id, formation);
   const morphology = profile.morphology;
+  const visualHabit = resolvePrecipitateVisualHabit(profile);
   const reduced = useQualityStore(state => !['high', 'ultra'].includes(state.effectiveTier));
   const readable = useQualityStore(state => state.readablePrecipitates);
   const vesselType = useVesselVisualState(state => state.vessels[vesselId]?.type ?? 'beaker');
@@ -30,10 +31,10 @@ export function PrecipitateParticleLayer({ vesselId, formula, cohortKey = formul
     const result = createPrecipitateGeometry(profile, reduced ? 'reduced' : 'full');
     result.setAttribute('aParticleOpacity', new THREE.InstancedBufferAttribute(new Float32Array(capacity), 1).setUsage(THREE.DynamicDrawUsage));
     return result;
-  }, [profile.id, morphology, reduced, capacity]);
+  }, [profile.id, morphology, visualHabit, reduced, capacity]);
   const material = useMemo(() => withParticleOpacity(new THREE.MeshPhysicalMaterial({
     ...precipitateFinish(profile), color: profile.color, transparent: true, opacity: 1, depthWrite: false,
-  })), [profile.id, morphology]);
+  }), { glintIntensity: profile.glintIntensity, tyndallFactor: profile.tyndallFactor }), [profile.id, morphology, visualHabit]);
   useEffect(() => () => geometry.dispose(), [geometry]);
   useEffect(() => () => material.dispose(), [material]);
   useLayoutEffect(() => {
@@ -43,7 +44,8 @@ export function PrecipitateParticleLayer({ vesselId, formula, cohortKey = formul
       Math.hypot(interior.maximumRadius, half));
   }, [vesselType, capacity]);
   const scratch = useMemo(() => ({ position: new THREE.Vector3(), scale: new THREE.Vector3(),
-    quaternion: new THREE.Quaternion(), euler: new THREE.Euler(), matrix: new THREE.Matrix4() }), []);
+    quaternion: new THREE.Quaternion(), euler: new THREE.Euler(), matrix: new THREE.Matrix4(),
+    dir: new THREE.Vector3(), upAxis: new THREE.Vector3(0, 1, 0) }), []);
 
   useFrame(() => {
     if (!mesh.current) return;
@@ -55,33 +57,69 @@ export function PrecipitateParticleLayer({ vesselId, formula, cohortKey = formul
     // the live population; a retained prop must never animate an orphan system.
     const liveSystem = (runtime?.manager ?? SimulationEngine.findManager(vesselId))?.precipitationSystems.get(cohortKey);
     if (!liveSystem) { mesh.current.visible = false; mesh.current.count = 0; return; }
-    // Upload the retained snapshot while paused too: a moved vessel, a
-    // remounted quality tier or an externally prepared specimen still renders.
     const particles = liveSystem.particles;
     mesh.current.visible = particles.length > 0;
     mesh.current.count = Math.min(capacity, liveSystem.maxParticles, particles.length);
     if (!particles.length) return;
+    const liveColor = liveSystem.effectiveColor;
     const last = uploaded.current;
     if (app.isSimulationPaused && last?.mesh === mesh.current && last.geometry === geometry && last.particles === particles
-      && last.count === mesh.current.count && last.time === liveSystem.integratedTime_s && last.profile === liveSystem.profile && last.readable === readable) return;
-    const material = mesh.current.material as THREE.MeshPhysicalMaterial;
-    material.color.set(liveSystem.profile.color);
-    material.roughness = liveSystem.profile.roughness;
-    material.metalness = liveSystem.profile.metalness ?? 0;
-    material.specularIntensity = liveSystem.profile.specularReflectivity;
+      && last.count === mesh.current.count && last.time === liveSystem.integratedTime_s && last.profile === liveSystem.profile
+      && last.color === liveColor && last.readable === readable) return;
+    const mat = mesh.current.material as THREE.MeshPhysicalMaterial;
+    mat.color.set(liveColor);
+    mat.roughness = liveSystem.profile.roughness;
+    mat.metalness = liveSystem.profile.metalness ?? 0;
+    mat.specularIntensity = liveSystem.profile.specularReflectivity;
+    const liveHabit = resolvePrecipitateVisualHabit(liveSystem.profile);
     for (let i = 0; i < mesh.current.count; i++) {
       const p = particles[precipitateDisplayIndex(i, mesh.current.count, particles.length)];
       scratch.position.set(p.x, p.y, p.z);
-      if (morphology === 'crystalline' || morphology === 'gel_like') {
-        scratch.euler.set(p.age * 0.65 + p.brownianSeed, p.age * 0.85, Math.sin(p.age * 1.1 + p.brownianSeed) * 0.6);
+      const tumble = p.tumblePhase ?? 0;
+      if (liveHabit === 'crystal_plate') {
+        // Hexagonal platelets settle broadside with hydrodynamic flutter, catching light flashes
+        scratch.euler.set(
+          Math.sin(tumble * 1.4 + p.brownianSeed) * 0.48,
+          tumble * 0.85 + p.brownianSeed,
+          Math.cos(tumble * 1.15 + p.brownianSeed * 1.7) * 0.48
+        );
+        scratch.quaternion.setFromEuler(scratch.euler);
+      } else if (liveHabit === 'crystal_needle') {
+        // Slender acicular needles align partially with fluid shear/velocity
+        const speed = Math.hypot(p.vx, p.vy, p.vz);
+        if (speed > 1e-4) {
+          scratch.dir.set(p.vx / speed, p.vy / speed, p.vz / speed);
+          scratch.quaternion.setFromUnitVectors(scratch.upAxis, scratch.dir);
+        } else {
+          scratch.euler.set(p.brownianSeed * 0.7 + tumble * 0.3, p.brownianSeed * 1.9, p.brownianSeed * 0.5);
+          scratch.quaternion.setFromEuler(scratch.euler);
+        }
+      } else if (liveHabit === 'crystal_cubic') {
+        scratch.euler.set(tumble * 0.45 + p.brownianSeed, tumble * 0.6 + p.brownianSeed * 1.3, tumble * 0.3);
+        scratch.quaternion.setFromEuler(scratch.euler);
+      } else if (liveHabit === 'curd' || liveHabit === 'floc') {
+        scratch.euler.set(
+          p.brownianSeed + Math.sin(tumble * 0.5) * 0.18,
+          p.brownianSeed * 2.4 + tumble * 0.22,
+          p.brownianSeed * 0.7 + Math.cos(tumble * 0.4) * 0.15
+        );
         scratch.quaternion.setFromEuler(scratch.euler);
       } else {
+        // Hydrogels ('gel'), powders, granules, dendrites, and colloids NEVER spin rigidly on age;
+        // in frozen-matrix (ice) tumble === 0 so every grain stays completely immobilized!
         scratch.euler.set(p.brownianSeed, p.brownianSeed * 2.4, p.brownianSeed * 0.7);
         scratch.quaternion.setFromEuler(scratch.euler);
       }
-      // Representative display enlargement has its own containment bound;
-      // it never feeds back into the carrier's physical radius or motion.
-      scratch.scale.setScalar(readablePrecipitateRadius(p, liveSystem.profile, liveSystem.renderBounds, readable));
+      const boundRadius = readablePrecipitateRadius(p, liveSystem.profile, liveSystem.renderBounds, readable);
+      if (liveHabit === 'gel' || liveHabit === 'floc' || liveHabit === 'curd') {
+        const s = p.brownianSeed;
+        const sx = 0.70 + 0.30 * Math.abs(Math.sin(s * 1.3));
+        const sy = 0.60 + 0.40 * Math.abs(Math.cos(s * 0.9));
+        const sz = 0.70 + 0.30 * Math.abs(Math.sin(s * 2.1));
+        scratch.scale.set(boundRadius * sx, boundRadius * sy, boundRadius * sz);
+      } else {
+        scratch.scale.setScalar(boundRadius);
+      }
       (geometry.getAttribute('aParticleOpacity') as THREE.InstancedBufferAttribute).setX(i, immersedPrecipitateOpacity(p, liveSystem.profile, liveSystem.renderBounds, liveSystem.cloudiness));
       scratch.matrix.compose(scratch.position, scratch.quaternion, scratch.scale);
       mesh.current.setMatrixAt(i, scratch.matrix);
@@ -92,7 +130,7 @@ export function PrecipitateParticleLayer({ vesselId, formula, cohortKey = formul
     mesh.current.instanceMatrix.needsUpdate = true;
     const opacity = geometry.getAttribute('aParticleOpacity') as THREE.InstancedBufferAttribute;
     opacity.clearUpdateRanges(); opacity.addUpdateRange(0, mesh.current.count); opacity.needsUpdate = true;
-    uploaded.current = { mesh: mesh.current, geometry, particles, count: mesh.current.count, time: liveSystem.integratedTime_s, profile: liveSystem.profile, readable };
+    uploaded.current = { mesh: mesh.current, geometry, particles, count: mesh.current.count, time: liveSystem.integratedTime_s, profile: liveSystem.profile, color: liveColor, readable };
   }, FRAME_ORDER.particles);
 
   return <instancedMesh ref={mesh} name={`physical_precipitate_${vesselId}_${cohortKey}`} args={[undefined, undefined, capacity]}

@@ -6,7 +6,7 @@ const emptyBench: ExperimentValidationState = {
   vessels: {}, burners: {}, activeTool: 'none', spatulaState: { chemical: null, mass_g: 0 },
   contaminatedTools: {}, recentActions: [],
 };
-const manualLesson = EXPERIMENT_CURRICULUM.find(lesson => lesson.id === 'single_displacement_copper')!;
+const manualLesson = EXPERIMENT_CURRICULUM.find(lesson => lesson.id === 'co2_gas_production')!;
 const initialAttempt = {
   experimentId: manualLesson.id,
   mode: 'exam' as const,
@@ -26,8 +26,8 @@ describe('guided practice evidence', () => {
     const steps = EXPERIMENT_CURRICULUM.flatMap(lesson => lesson.steps);
     const validation = steps.map(step => engine.validateStep(step, emptyBench, 'exam'));
     expect(validation.filter(step => step.isValid)).toHaveLength(0);
-    expect(validation.filter(step => step.requiresSelfConfirmation)).toHaveLength(32);
-    expect(validation.filter(step => !step.requiresSelfConfirmation)).toHaveLength(12);
+    expect(validation.filter(step => step.requiresSelfConfirmation)).toHaveLength(30);
+    expect(validation.filter(step => !step.requiresSelfConfirmation)).toHaveLength(15);
   });
 
   it('reports partial self-confirmation and never turns it into a grade', () => {

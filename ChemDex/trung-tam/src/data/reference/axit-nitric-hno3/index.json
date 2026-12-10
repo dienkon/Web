@@ -24,7 +24,10 @@
     "Nitric Acid",
     "HNO3 (conc)",
     "Axit Nitric (Đặc 68%)",
-    "Nitric Acid (Conc 68%)"
+    "Nitric Acid (Conc 68%)",
+    "HNO3 (dil)",
+    "Axit Nitric (Loãng 2M)",
+    "Nitric Acid (Dilute, 2M)"
   ],
   "substanceIds": [
     "cid-944",

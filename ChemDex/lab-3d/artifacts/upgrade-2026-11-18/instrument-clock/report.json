@@ -1,0 +1,123 @@
+{
+  "probes": [
+    {
+      "tool": "thermometer",
+      "paused": {
+        "position": [
+          -6.244641485727059,
+          -0.8162620348983405,
+          1.6011901245453999
+        ],
+        "rotation": [
+          0,
+          0,
+          0,
+          "XYZ"
+        ],
+        "text": [
+          "25.8°C"
+        ]
+      },
+      "resumed": {
+        "position": [
+          -0.2545453500129735,
+          0.19946202285926984,
+          0.06526803846486517
+        ],
+        "rotation": [
+          0,
+          0,
+          0,
+          "XYZ"
+        ],
+        "text": [
+          "36.6°C"
+        ]
+      },
+      "freezeVerified": true
+    },
+    {
+      "tool": "ph_meter",
+      "paused": {
+        "position": [
+          -0.2267948832235312,
+          0.060341344780005884,
+          0.18143590657882497
+        ],
+        "rotation": [
+          0,
+          0,
+          0,
+          "XYZ"
+        ],
+        "text": [
+          "pH 6.30",
+          "Mô hình 80.0 °C"
+        ]
+      },
+      "resumed": {
+        "position": [
+          -0.009244659291207324,
+          0.168036268919695,
+          0.0073957274329658484
+        ],
+        "rotation": [
+          0,
+          0,
+          0,
+          "XYZ"
+        ],
+        "text": [
+          "pH 6.30",
+          "Mô hình 80.0 °C"
+        ]
+      },
+      "freezeVerified": true
+    }
+  ],
+  "assertions": {
+    "probePauseAndResume": true,
+    "balancePause": true,
+    "balanceSettlesAt8x": true,
+    "noRuntimeOrShaderErrors": true
+  },
+  "errors": [],
+  "balance": {
+    "paused": {
+      "position": [
+        7.5,
+        -1.175,
+        -2.5
+      ],
+      "rotation": [
+        0,
+        0,
+        0,
+        "XYZ"
+      ],
+      "text": [
+        "129.41 g",
+        "TARE",
+        "LAB-200g"
+      ]
+    },
+    "settled": {
+      "position": [
+        7.5,
+        -1.175,
+        -2.5
+      ],
+      "rotation": [
+        0,
+        0,
+        0,
+        "XYZ"
+      ],
+      "text": [
+        "235.00 g",
+        "TARE",
+        "LAB-200g"
+      ]
+    }
+  }
+}

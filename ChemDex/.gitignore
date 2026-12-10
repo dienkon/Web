@@ -17,3 +17,6 @@ artifacts/platform/
 
 /artifacts/
 .vercel
+src-rust/target/
+android/build/
+android/*.jks

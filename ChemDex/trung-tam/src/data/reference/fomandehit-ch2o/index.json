@@ -18,10 +18,14 @@
   "aliases": [
     "Fomanđehit",
     "formaldehyde",
-    "CH2O"
+    "CH2O",
+    "Anđehit Fomic HCHO (Fomalin 1M)",
+    "Formaldehyde / Formalin (1M)",
+    "HCHO"
   ],
   "substanceIds": [
-    "cid-712"
+    "cid-712",
+    "lab3d-348"
   ],
   "documentKind": "reference",
   "lessonKind": "substance-guide",

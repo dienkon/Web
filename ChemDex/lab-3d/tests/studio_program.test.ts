@@ -33,8 +33,8 @@ function conservation(initial: VesselState, current: VesselState) {
 }
 
 describe('Quantitative Studio specimens and playback', () => {
-  it('builds all 112 non-lesson, non-emission specimens with explicit consistent masses/phases', () => {
-    expect(ordinary).toHaveLength(112);
+  it('builds all 167 non-lesson, non-emission specimens with explicit consistent masses/phases', () => {
+    expect(ordinary).toHaveLength(167);
     for (const program of ordinary) {
       const sample = createStudioSample(program, shell);
       expect(sample.contents.length, program.id).toBeGreaterThan(0);

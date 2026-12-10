@@ -15,6 +15,8 @@ export interface SplashProps {
   active?: boolean;
 }
 
+const _splashColorScratch = new THREE.Color();
+
 export const Splash = React.memo(function Splash({
   color = '#38bdf8',
   active = true,
@@ -36,34 +38,35 @@ export const Splash = React.memo(function Splash({
     if (meshRef.current) pool.init(meshRef.current);
 
     const unsub = vfxBus.on('pour:impact', (e) => {
-      const burstCount = Math.floor((6 + Math.random() * 8) * multiplier);
-      const splashC = e.color ? new THREE.Color(e.color) : splashColor;
+      const volScale = Math.max(0.45, Math.min(1.6, Math.sqrt(Math.max(0.15, e.volume_ml ?? 1.0))));
+      const burstCount = Math.max(2, Math.floor((4 + Math.random() * 5) * volScale * multiplier));
+      const splashC = e.color ? _splashColorScratch.set(e.color) : splashColor;
 
       for (let i = 0; i < burstCount; i++) {
         const theta = Math.random() * Math.PI * 2;
-        const speed = 0.6 + Math.random() * 0.9;
-        const elevation = 0.5 + Math.random() * 0.5;
+        const speed = (0.38 + Math.random() * 0.65) * Math.min(1.35, 0.7 + volScale * 0.45);
+        const elevation = 0.55 + Math.random() * 0.42;
 
-        const vx = Math.cos(theta) * speed * (1 - elevation * 0.5);
-        const vy = speed * elevation * 1.4;
-        const vz = Math.sin(theta) * speed * (1 - elevation * 0.5);
+        const vx = Math.cos(theta) * speed * (1 - elevation * 0.45);
+        const vy = speed * elevation * 1.35;
+        const vz = Math.sin(theta) * speed * (1 - elevation * 0.45);
 
-        const baseSize = 0.02 + Math.random() * 0.025;
+        const baseSize = (0.014 + Math.random() * 0.018) * Math.min(1.3, 0.75 + volScale * 0.35);
 
         pool.spawn({
-          x: e.position[0] + (Math.random() - 0.5) * 0.04,
-          y: e.position[1],
-          z: e.position[2] + (Math.random() - 0.5) * 0.04,
+          x: e.position[0] + (Math.random() - 0.5) * 0.035,
+          y: e.position[1] + 0.008,
+          z: e.position[2] + (Math.random() - 0.5) * 0.035,
           vx,
           vy,
           vz,
           baseSize,
           size: baseSize,
-          life: 0.45 + Math.random() * 0.35,
+          life: 0.34 + Math.random() * 0.28,
           r: splashC.r,
           g: splashC.g,
           b: splashC.b,
-          alpha: 0.95,
+          alpha: 0.92,
         });
       }
     });

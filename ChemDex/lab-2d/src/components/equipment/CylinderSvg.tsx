@@ -21,6 +21,8 @@ export const CylinderSvg: React.FC<CylinderSvgProps> = ({ equipment, isSelected 
   const maxLiquidHeight = 162;
   const liquidHeight = fillRatio * maxLiquidHeight;
   const liquidY = 192 - liquidHeight;
+  const tiltDeg = equipment.tilt_deg ?? 0;
+  const isTilted = Math.abs(tiltDeg) > 0.5;
 
   return (
     <svg
@@ -79,36 +81,40 @@ export const CylinderSvg: React.FC<CylinderSvgProps> = ({ equipment, isSelected 
       />
       <rect x="27" y="191" width="16" height="6" fill="#64748b" rx="1" />
 
-      {/* Clipped Liquid Column */}
+      {/* Clipped Liquid Column (Gravity-Compensated When Tilted!) */}
       <g clipPath={`url(#cylClip-${id})`}>
         {liquidHeight > 0 && (
-          <g>
+          <g transform={isTilted ? `rotate(${(-tiltDeg).toFixed(1)} 35 ${liquidY.toFixed(1)})` : undefined}>
             <rect
-              x="20"
+              x={isTilted ? -160 : 20}
               y={liquidY}
-              width="30"
-              height={liquidHeight + 10}
+              width={isTilted ? 390 : 30}
+              height={liquidHeight + (isTilted ? 220 : 10)}
               fill={`url(#cylLiquidGrad-${id})`}
             />
 
             {/* Meniscus */}
-            <ellipse
-              cx="35"
-              cy={liquidY}
-              rx="15"
-              ry="3"
-              fill={liquidColorHex}
-              fillOpacity="0.9"
-            />
-            <path
-              d={`M 20 ${liquidY} Q 35 ${liquidY + 2.5} 50 ${liquidY}`}
-              fill="none"
-              stroke="#ffffff"
-              strokeWidth="1.2"
-              strokeOpacity="0.6"
-            />
-
-            {/* Precipitates, turbidity, and spatial mixing rendered by VesselPhysicsOverlay */}
+            {!isTilted ? (
+              <>
+                <ellipse
+                  cx="35"
+                  cy={liquidY}
+                  rx="15"
+                  ry="3"
+                  fill={liquidColorHex}
+                  fillOpacity="0.9"
+                />
+                <path
+                  d={`M 20 ${liquidY} Q 35 ${liquidY + 2.5} 50 ${liquidY}`}
+                  fill="none"
+                  stroke="#ffffff"
+                  strokeWidth="1.2"
+                  strokeOpacity="0.65"
+                />
+              </>
+            ) : (
+              <line x1="-160" y1={liquidY} x2="230" y2={liquidY} stroke="#ffffff" strokeWidth="1.5" strokeOpacity="0.72" />
+            )}
           </g>
         )}
       </g>

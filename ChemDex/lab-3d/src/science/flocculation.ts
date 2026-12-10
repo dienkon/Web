@@ -99,7 +99,8 @@ export class FlocculationPopulation {
   step(dt_s: number, volume_ml: number, temperature_c: number, viscosity_Pa_s: number,
     shear_s_1: number, model: FlocculationModel) {
     if (!(dt_s > 0) || !(volume_ml > 0) || !(viscosity_Pa_s > 0) || temperature_c <= -273.15 || shear_s_1 < 0
-      || ![dt_s, volume_ml, temperature_c, viscosity_Pa_s, shear_s_1].every(Number.isFinite)
+      || !Number.isFinite(dt_s) || !Number.isFinite(volume_ml) || !Number.isFinite(temperature_c)
+      || !Number.isFinite(viscosity_Pa_s) || !Number.isFinite(shear_s_1)
       || !(this.moments.primaryCount > 0)) return;
     const n0 = this.moments.primaryCount / (volume_ml * 1e-6);
     const brownian = brownianCollisionKernel(temperature_c, viscosity_Pa_s);

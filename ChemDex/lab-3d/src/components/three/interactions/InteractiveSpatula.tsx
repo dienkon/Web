@@ -32,6 +32,10 @@ export const InteractiveSpatula = React.memo(function InteractiveSpatula({
   const activeTool = useAppStore(state => state.activeTool);
   const setActiveTool = useAppStore(state => state.setActiveTool);
   const targetVessel = useAppStore(state => state.selectedVesselId ? state.vessels[state.selectedVesselId] : undefined);
+  const targetBurner = useAppStore(state => {
+    const id = state.hoveredBurnerId || (!state.selectedVesselId ? state.selectedBurnerId : null);
+    return id ? state.burners[id] : undefined;
+  });
   const spatulaState = useAppStore(state => state.spatulaState);
   const transferring = useAppStore(state => state.pouringChemical?.source?.kind === 'spatula');
   const rinsing = useAppStore(state => state.instrumentRinse?.tool === 'spatula');
@@ -40,8 +44,15 @@ export const InteractiveSpatula = React.memo(function InteractiveSpatula({
   const rinseMotion = useRef(new RinsePoseMotion());
   const isActive = activeTool === 'spatula' && !dock.moveMode && !rinsing;
 
-  // Target world position: hovering slightly above selected vessel or resting in rack
+  // Target world position: hovering above hovered/selected burner for flame-dipping, above selected vessel, or resting in rack
   const targetPos = useMemo(() => {
+    if (isActive && targetBurner && spatulaState.chemical && spatulaState.mass_g > 0) {
+      return new THREE.Vector3(
+        targetBurner.position[0] - 0.12,
+        targetBurner.position[1] + 1.65,
+        targetBurner.position[2] + 0.14
+      );
+    }
     if (isActive && targetVessel) {
       return new THREE.Vector3(
         targetVessel.position[0] - 0.2,
@@ -50,7 +61,7 @@ export const InteractiveSpatula = React.memo(function InteractiveSpatula({
       );
     }
     return new THREE.Vector3(...position);
-  }, [isActive, targetVessel, position]);
+  }, [isActive, targetBurner, targetVessel, position, spatulaState.chemical, spatulaState.mass_g]);
 
   // The loaded dock tool gives way to the finite contact animation during transfer.
   useFrame((_, delta) => {

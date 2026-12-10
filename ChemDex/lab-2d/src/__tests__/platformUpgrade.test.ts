@@ -22,7 +22,7 @@ describe('AI reaction conservation gate',()=>{
  });
 });
 describe('New guided experiments',()=>{
- it('has 20 unique experiments and unique deterministic reaction IDs',()=>{expect(EXPERIMENTS_CATALOG).toHaveLength(20);expect(new Set(EXPERIMENTS_CATALOG.map(e=>e.id)).size).toBe(20);expect(new Set(REACTION_DATABASE.map(r=>r.id)).size).toBe(REACTION_DATABASE.length);});
+ it('has 23 unique experiments and unique deterministic reaction IDs',()=>{expect(EXPERIMENTS_CATALOG).toHaveLength(23);expect(new Set(EXPERIMENTS_CATALOG.map(e=>e.id)).size).toBe(23);expect(new Set(REACTION_DATABASE.map(r=>r.id)).size).toBe(REACTION_DATABASE.length);});
  it('identifies AgCl, AgBr and AgI in separate vessels',()=>{state().selectExperiment('exp-halide-identification');for(const chemical of ['chem-nacl','chem-nabr','chem-ki']){const id=state().addEquipment('test_tube');add(id,'chem-agno3');add(id,chemical);check();}});
  it('precipitates aluminium hydroxide then dissolves it in excess base',()=>{state().selectExperiment('exp-aluminium-amphoteric');const id=state().addEquipment('beaker');add(id,'chem-alcl3');check();add(id,'chem-naoh',30);check();add(id,'chem-naoh',30);check();});
  it('forms copper ammonia complex after hydroxide precipitation',()=>{state().selectExperiment('exp-copper-ammonia');const id=state().addEquipment('beaker');add(id,'chem-cuso4');add(id,'chem-naoh',20);check();add(id,'chem-nh3',60);check();});

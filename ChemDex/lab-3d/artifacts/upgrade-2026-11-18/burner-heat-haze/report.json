@@ -1,0 +1,18 @@
+{
+  "errors": [],
+  "paused": {
+    "haze_s": 0.30500000000000005,
+    "flame_s": 0.30500000000000005,
+    "renderedFrames": 212
+  },
+  "held": {
+    "haze_s": 0.30500000000000005,
+    "flame_s": 0.30500000000000005,
+    "renderedFrames": 238
+  },
+  "resumed": {
+    "haze_s": 0.4223000000000466,
+    "flame_s": 0.4223000000000466,
+    "renderedFrames": 420
+  }
+}

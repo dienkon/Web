@@ -29,7 +29,7 @@ try {
   await toggle.tap();
   await lessons.tap();
   await catalog.getByRole('button', { name: 'Thi thử', exact: true }).tap();
-  await catalog.getByText(/^Phản ứng thế kim loại: .*\(Fe\).*\(CuSO4\)$/).tap();
+  await catalog.getByText(/CaCO3 \+ HCl\)$/).tap();
   await expect(catalog.getByText('Tự thực hành', { exact: true })).toBeVisible();
   await expect(catalog.getByText('Hợp lệ', { exact: true })).toHaveCount(0);
   await expect(confirmation).not.toBeChecked();
@@ -42,7 +42,7 @@ try {
   await previous.tap();
   await confirmation.tap();
   await expect(catalog.getByText('Đã tự xác nhận', { exact: true })).toBeVisible();
-  await catalog.getByRole('button', { name: /\(Fe\)$/ }).tap();
+  await catalog.getByRole('button', { name: /Ca\(OH\)2/ }).tap();
   await toggle.tap();
   await expect(toggle).toHaveAttribute('aria-expanded', 'false');
   await toggle.tap();
@@ -57,7 +57,7 @@ try {
     page.waitForEvent('download'),
     dialog.getByRole('button', { name: 'Xuất JSON' }).tap(),
   ]);
-  assert.equal(download.suggestedFilename(), 'chemdex-practice-single_displacement_copper.json');
+  assert.equal(download.suggestedFilename(), 'chemdex-practice-co2_gas_production.json');
   const json = JSON.parse(await readFile(await download.path(), 'utf8'));
   assert.equal(json.kind, 'practice');
   assert.equal(json.mode, 'exam');

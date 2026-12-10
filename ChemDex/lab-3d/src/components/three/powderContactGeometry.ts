@@ -8,47 +8,92 @@ import { vesselInterior } from '../../science/vesselDimensions';
 export function createPowderContactGeometry(type: string, bulkVolume: number,
   anchors: { x: number; y: number; z: number; radius: number }[]) {
   if (!(bulkVolume > 0) || !anchors.length) return null;
-  const interior = vesselInterior(type), radius = interior.maximumRadius * 0.98, rings = 24, sides = 64;
-  const points = [{ x: 0, z: 0 }];
-  for (let r = 1; r <= rings; r++) for (let a = 0; a < sides; a++) {
-    const angle = a / sides * Math.PI * 2;
-    points.push({ x: radius * r / rings * Math.cos(angle), z: radius * r / rings * Math.sin(angle) });
+  const interior = vesselInterior(type), radius = interior.maximumRadius * 0.98, rings = 14, sides = 32;
+  const n = 1 + rings * sides;
+  const px = new Float32Array(n), pz = new Float32Array(n);
+  let idx = 1;
+  for (let r = 1; r <= rings; r++) {
+    const rad = radius * r / rings;
+    for (let a = 0; a < sides; a++) {
+      const angle = a / sides * Math.PI * 2;
+      px[idx] = rad * Math.cos(angle);
+      pz[idx] = rad * Math.sin(angle);
+      idx++;
+    }
   }
-  const triangles: number[] = [];
-  for (let a = 0; a < sides; a++) triangles.push(0, 1 + (a + 1) % sides, 1 + a);
-  for (let r = 1; r < rings; r++) for (let a = 0; a < sides; a++) {
-    const i = 1 + (r - 1) * sides + a, j = 1 + (r - 1) * sides + (a + 1) % sides;
-    triangles.push(i, j + sides, i + sides, i, j, j + sides);
+  const triCount = sides + (rings - 1) * sides * 2;
+  const triangles = new Uint32Array(triCount * 3);
+  let ti = 0;
+  for (let a = 0; a < sides; a++) {
+    triangles[ti++] = 0; triangles[ti++] = 1 + (a + 1) % sides; triangles[ti++] = 1 + a;
+  }
+  for (let r = 1; r < rings; r++) {
+    const row = 1 + (r - 1) * sides;
+    for (let a = 0; a < sides; a++) {
+      const i = row + a, j = row + (a + 1) % sides;
+      triangles[ti++] = i; triangles[ti++] = j + sides; triangles[ti++] = i + sides;
+      triangles[ti++] = i; triangles[ti++] = j; triangles[ti++] = j + sides;
+    }
   }
   const slope = Math.tan(28 * Math.PI / 180);
-  const columns = points.map(p => {
-    const intervals = solidColumnIntervals(type, Math.hypot(p.x, p.z), undefined, true), first = intervals[0];
-    const floor = first?.[0] ?? interior.topY, ceiling = first?.[1] ?? interior.topY;
-    const peak = Math.max(...anchors.map(a => a.y + a.radius - slope * Math.hypot(p.x - a.x, p.z - a.z)));
-    return { ...p, floor, ceiling, peak };
-  });
-  const weights = new Float64Array(points.length);
-  for (let i = 0; i < triangles.length; i += 3) {
-    const [a, b, c] = triangles.slice(i, i + 3), p = points[a], q = points[b], r = points[c];
-    const area = Math.abs((q.x - p.x) * (r.z - p.z) - (q.z - p.z) * (r.x - p.x)) / 2;
-    weights[a] += area / 3; weights[b] += area / 3; weights[c] += area / 3;
+  const floors = new Float32Array(n), ceilings = new Float32Array(n), peaks = new Float32Array(n);
+  for (let i = 0; i < n; i++) {
+    const x = px[i], z = pz[i];
+    const intervals = solidColumnIntervals(type, Math.hypot(x, z), undefined, true), first = intervals[0];
+    floors[i] = first?.[0] ?? interior.topY;
+    ceilings[i] = first?.[1] ?? interior.topY;
+    let peak = -Infinity;
+    for (let k = 0; k < anchors.length; k++) {
+      const a = anchors[k];
+      const h = a.y + a.radius - slope * Math.hypot(x - a.x, z - a.z);
+      if (h > peak) peak = h;
+    }
+    peaks[i] = peak;
   }
-  const height = (i: number, shift: number) => Math.max(columns[i].floor, Math.min(columns[i].ceiling, columns[i].peak + shift));
-  const volume = (shift: number) => columns.reduce((sum, c, i) => sum + (height(i, shift) - c.floor) * weights[i], 0);
+  const weights = new Float64Array(n);
+  for (let i = 0; i < triangles.length; i += 3) {
+    const a = triangles[i], b = triangles[i + 1], c = triangles[i + 2];
+    const area = Math.abs((px[b] - px[a]) * (pz[c] - pz[a]) - (pz[b] - pz[a]) * (px[c] - px[a])) * (1 / 6);
+    weights[a] += area; weights[b] += area; weights[c] += area;
+  }
+  const volume = (shift: number) => {
+    let sum = 0;
+    for (let i = 0; i < n; i++) {
+      const h = Math.max(floors[i], Math.min(ceilings[i], peaks[i] + shift));
+      sum += (h - floors[i]) * weights[i];
+    }
+    return sum;
+  };
   let low = -interior.height * 4, high = interior.height;
   for (let i = 0; i < 16 && volume(high) < bulkVolume; i++) high *= 2;
-  for (let i = 0; i < 48; i++) { const middle = (low + high) / 2; if (volume(middle) < bulkVolume) low = middle; else high = middle; }
-  const shift = (low + high) / 2, vertices: number[] = [];
-  for (const [i, p] of columns.entries()) vertices.push(p.x, height(i, shift), p.z);
-  for (const p of columns) vertices.push(p.x, p.floor, p.z);
-  const n = points.length, indices = [...triangles];
-  for (let i = 0; i < triangles.length; i += 3) indices.push(triangles[i] + n, triangles[i + 2] + n, triangles[i + 1] + n);
-  for (let a = 0; a < sides; a++) {
-    const i = 1 + (rings - 1) * sides + a, j = 1 + (rings - 1) * sides + (a + 1) % sides;
-    indices.push(i, j + n, i + n, i, j, j + n);
+  for (let i = 0; i < 36; i++) { const middle = (low + high) * 0.5; if (volume(middle) < bulkVolume) low = middle; else high = middle; }
+  const shift = (low + high) * 0.5;
+  const vertices = new Float32Array(n * 2 * 3);
+  const uv = new Float32Array(n * 2 * 2);
+  for (let i = 0; i < n; i++) {
+    const h = Math.max(floors[i], Math.min(ceilings[i], peaks[i] + shift));
+    const vTop = i * 3, vBot = (i + n) * 3;
+    vertices[vTop] = px[i]; vertices[vTop + 1] = h; vertices[vTop + 2] = pz[i];
+    vertices[vBot] = px[i]; vertices[vBot + 1] = floors[i]; vertices[vBot + 2] = pz[i];
+    const uTop = i * 2, uBot = (i + n) * 2;
+    uv[uTop] = px[i] * 8; uv[uTop + 1] = pz[i] * 8;
+    uv[uBot] = px[i] * 8; uv[uBot + 1] = pz[i] * 8;
   }
-  const geometry = new BufferGeometry(); geometry.setAttribute('position', new Float32BufferAttribute(vertices, 3)); geometry.setIndex(indices);
-  const uv = vertices.flatMap((_, i) => i % 3 === 0 ? [vertices[i] * 8, vertices[i + 2] * 8] : []);
+  const indices = new Uint32Array(triangles.length * 2 + sides * 6);
+  indices.set(triangles, 0);
+  let ii = triangles.length;
+  for (let i = 0; i < triangles.length; i += 3) {
+    indices[ii++] = triangles[i] + n; indices[ii++] = triangles[i + 2] + n; indices[ii++] = triangles[i + 1] + n;
+  }
+  const outerRow = 1 + (rings - 1) * sides;
+  for (let a = 0; a < sides; a++) {
+    const i = outerRow + a, j = outerRow + (a + 1) % sides;
+    indices[ii++] = i; indices[ii++] = j + n; indices[ii++] = i + n;
+    indices[ii++] = i; indices[ii++] = j; indices[ii++] = j + n;
+  }
+  const geometry = new BufferGeometry();
+  geometry.setAttribute('position', new Float32BufferAttribute(vertices, 3));
+  geometry.setIndex(Array.from(indices));
   geometry.setAttribute('uv', new Float32BufferAttribute(uv, 2));
   geometry.computeVertexNormals(); geometry.computeBoundingSphere();
   geometry.userData.powder = { bulkVolume, representedVolume: volume(shift), reposeAngle_deg: 28, poseBasis: 'contact-carriers' };

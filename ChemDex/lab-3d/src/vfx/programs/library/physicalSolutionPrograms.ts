@@ -25,6 +25,7 @@ export const PHYSICAL_SOLUTION_PROGRAMS: ReactionProgram[] = [
       duration_s: 5.5,
       timeline: [
         { id: 'swirl', atom: 'liquidSwirl', anchor: 'pourPoint', window: [0.05, 0.55], intensity: 1.0, params: { speed: 1.4, color: '#f0f9ff' } },
+        { id: 'schlieren', atom: 'schlierenStreaks', anchor: 'bulk', window: [0.05, 0.7], intensity: 1.0, params: { intensity: 0.9, streakScale: 0.16, lifespan_s: 3.5 } },
         { id: 'frost', atom: 'endothermicFrost', anchor: 'outside', window: [0.2, 0.95], intensity: 1.6, params: { frostThickness_mm: 0.8, flaskTemperature_c: 2.0 } }
       ],
       after: {
@@ -63,6 +64,7 @@ export const PHYSICAL_SOLUTION_PROGRAMS: ReactionProgram[] = [
       duration_s: 5.0,
       timeline: [
         { id: 'swirl', atom: 'liquidSwirl', anchor: 'pourPoint', window: [0.05, 0.5], intensity: 1.0, params: { speed: 1.8 } },
+        { id: 'schlieren', atom: 'dissolutionHeat', anchor: 'bulk', window: [0.05, 0.75], intensity: 1.15, params: { intensity: 1.1 } },
         { id: 'steam', atom: 'thermalSteam', anchor: 'rim', window: [0.2, 0.85], intensity: 0.8, params: { steamDensity: 0.65, temperature_c: 55 } }
       ],
       after: {
@@ -100,6 +102,7 @@ export const PHYSICAL_SOLUTION_PROGRAMS: ReactionProgram[] = [
       duration_s: 4.5,
       timeline: [
         { id: 'swirl', atom: 'liquidSwirl', anchor: 'pourPoint', window: [0.05, 0.5], intensity: 1.0, params: { speed: 1.5 } },
+        { id: 'schlieren', atom: 'dissolutionHeat', anchor: 'bulk', window: [0.05, 0.7], intensity: 1.05, params: { intensity: 1.0 } },
         { id: 'steam', atom: 'thermalSteam', anchor: 'rim', window: [0.25, 0.75], intensity: 0.7, params: { steamDensity: 0.5, temperature_c: 48 } }
       ],
       after: {
@@ -139,6 +142,7 @@ export const PHYSICAL_SOLUTION_PROGRAMS: ReactionProgram[] = [
       duration_s: 5.0,
       timeline: [
         { id: 'swirl', atom: 'schlierenStreaks', anchor: 'bulk', window: [0.0, 0.5], intensity: 1.5, params: { intensity: 1.5, streakScale: 0.15, lifespan_s: 4.0 } },
+        { id: 'mix', atom: 'liquidSwirl', anchor: 'pourPoint', window: [0.0, 0.55], intensity: 1.0, params: { speed: 1.4, color: '#f8fafc' } },
         { id: 'steam', atom: 'thermalSteam', anchor: 'rim', window: [0.15, 0.85], intensity: 1.2, params: { steamDensity: 1.2, temperature_c: 85 } }
       ],
       after: {

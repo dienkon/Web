@@ -60,8 +60,7 @@ function matchingStock(formula: string) {
   const exact = candidates.find(candidate => candidate.formula.trim().toLowerCase() === formula.trim().toLowerCase());
   if (exact) return exact;
   const ungraded = graded.find(candidate => identifySpecies(candidate.formula).concentration === null);
-  const dilute = candidates.find(candidate => identifySpecies(candidate.formula).concentration === 'dilute');
-  return ungraded ?? graded[0] ?? dilute ?? candidates[0];
+  return ungraded ?? graded[0] ?? candidates[0];
 }
 
 function mergeContents(contents: readonly SubstanceContent[]) {

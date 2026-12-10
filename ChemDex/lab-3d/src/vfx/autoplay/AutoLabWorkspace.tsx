@@ -9,6 +9,7 @@ import { useAppStore } from '../../store/useAppStore';
 import { getLessonDefinition } from '../../lesson/catalog';
 import { CopperAmmoniaReadout } from '../../components/CopperAmmoniaReadout';
 import { LandoltClockReadout } from '../../components/LandoltClockReadout';
+import { ChemicalEquationCard, ChemicalFormula } from '../../components/ChemicalEquationView';
 
 // Only the small readouts refresh. The catalog and canvas remain outside this clock.
 function useReadout() {
@@ -22,10 +23,17 @@ function Timeline({ experiment: e }: { experiment: AutoExperiment }) {
   useReadout();
   const lesson = getLessonDefinition(e.program.id);
   return <div className="space-y-5 p-4 text-xs" data-testid="auto-timeline">
-    <section className="rounded-xl border border-cyan-200 bg-cyan-50 p-3">
+    <section className="space-y-2 rounded-xl border border-cyan-200 bg-cyan-50/70 p-3">
       <p className="text-[10px] font-bold uppercase tracking-wider text-cyan-700">Phương trình phản ứng</p>
-      <p className="mt-2 break-words font-mono leading-relaxed text-slate-800">{e.program.chemistry.equation}</p>
-      <p className="mt-2 leading-relaxed text-slate-500">{e.conditionText}</p>
+      <ChemicalEquationCard
+        equation={e.program.chemistry.equation}
+        ionicEquation={e.program.chemistry.ionic}
+        deltaH_kJ={e.program.chemistry.deltaH_kJ_per_mol}
+        vessel={e.sample}
+        language="vi"
+        theme="light"
+      />
+      <p className="leading-relaxed text-slate-600">{e.conditionText}</p>
     </section>
     <section><h3 className="mb-3 font-semibold text-slate-800">Trình tự tự động</h3>
       <ol className="space-y-3">{e.steps.map((step, i) => <li key={i} aria-current={i === e.stepIndex ? 'step' : undefined}
@@ -43,7 +51,7 @@ function Timeline({ experiment: e }: { experiment: AutoExperiment }) {
     <LandoltClockReadout vessel={e.sample} />
     <section><h3 className="mb-2 font-semibold">{e.program.id === 'cuso4_nh3' ? 'Lượng thành phần quy đổi' : 'Chất đã tiếp xúc bình nhận'}</h3>
       <div className="space-y-1.5">{e.sample.contents.filter(c => c.mass_g > 1e-8).map((c, i) => <p key={i} className="flex justify-between gap-2 text-[11px]">
-        <span>{c.formula} <span className="text-slate-400">({c.phase})</span></span><span className="font-mono">{c.mass_g.toPrecision(3)} g</span></p>)}
+        <span><ChemicalFormula formula={c.formula} /> <span className="text-slate-400">({c.phase})</span></span><span className="font-mono">{c.mass_g.toPrecision(3)} g · {(c.moles * 1000).toPrecision(3)} mmol</span></p>)}
         {!e.sample.mass_g && <p className="text-slate-400">Bình nhận đang rỗng.</p>}</div>
     </section>
     <section className="border-t border-slate-100 pt-3"><h3 className="mb-2 font-semibold">Hiện tượng</h3>

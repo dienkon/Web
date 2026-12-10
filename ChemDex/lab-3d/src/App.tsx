@@ -30,6 +30,16 @@ import { Toast } from './components/Toast';
 import { RadialMenu } from './ui/RadialMenu';
 import { handleLabKeyDown } from './input/KeyMap';
 import { EXPERIMENT_CURRICULUM } from './data/experiments';
+import { ChemicalEquationCard, ChemicalFormula } from './components/ChemicalEquationView';
+import { ContextualLabGuideHUD } from './components/ContextualLabGuideHUD';
+import { BurnerControlBar } from './components/BurnerControlBar';
+import { CobaltGlassOverlay } from './components/CobaltGlassOverlay';
+import { SkillUnlockBanner } from './components/SkillUnlockBanner';
+import { getFlameCatalogHighlight } from './engine/burnerFlameReactions';
+import { burnerIsBurning } from './engine/burnerEnergy';
+import { NOMINAL_DROP_ML } from './handling/doseTiming';
+import { stockReceiverProblem } from './handling/stockDoseTarget';
+import { uiText } from './utils/uiText';
 import {
   Beaker, FlaskConical, AlertTriangle, Info, X, Plus, Move,
   Search, ShieldAlert, Sparkles, Droplet, Flame, TestTube, Scale, BookOpen,
@@ -48,9 +58,11 @@ function LeftSidebar({ activeTab, setActiveTab, guidedStep, onOpenTitration }: {
   const language = useAppStore(state => state.language);
   const addVessel = useAppStore(state => state.addVessel);
   const isMixing = useAppStore(state => state.isMixing);
+  const isPouringDose = useAppStore(state => Boolean(state.pouringChemical));
   const [search, setSearch] = useState('');
   const [equipSearch, setEquipSearch] = useState('');
-  const [filterType, setFilterType] = useState<'all' | 'liquid' | 'solid' | 'indicator'>('all');
+  const [filterType, setFilterType] = useState<'all' | 'liquid' | 'solid' | 'indicator' | 'flame'>('all');
+  const hasBurnerOnBench = useAppStore(state => state.burnerIds.length > 0);
   useEffect(() => {
     if (guidedStep === 'add-beaker') setEquipSearch('');
     if (guidedStep === 'search-water') { setSearch(''); setFilterType('all'); }
@@ -67,16 +79,21 @@ function LeftSidebar({ activeTab, setActiveTab, guidedStep, onOpenTitration }: {
       if (!matchesSearch) return false;
       if (filterType === 'all') return true;
       if (filterType === 'indicator') return c.category === 'indicator';
+      if (filterType === 'flame') return getFlameCatalogHighlight(c.formula) !== null;
       return c.type === filterType;
     });
   }, [search, filterType, language]);
 
+  const safetySubstancesKey = useAppStore(state =>
+    activeTab === 'safety'
+      ? Array.from(new Set(Object.values(state.vessels).flatMap(v => v.substances))).sort().join('\u0001')
+      : ''
+  );
+
   if (!leftSidebarOpen && !keepPractice) return null;
 
   // Current active chemicals on workbench for safety tab
-  const allWorkbenchSubstances = Array.from(new Set(
-    Object.values(useAppStore.getState().vessels).flatMap(v => v.substances)
-  ));
+  const allWorkbenchSubstances = safetySubstancesKey ? safetySubstancesKey.split('\u0001') : [];
   const safetyInfo = getChemicalHazardsAndPpe(allWorkbenchSubstances);
 
   return (
@@ -144,28 +161,46 @@ function LeftSidebar({ activeTab, setActiveTab, guidedStep, onOpenTitration }: {
               />
             </div>
 
-            <div className="flex gap-1">
-              {(['all', 'liquid', 'solid', 'indicator'] as const).map(ft => (
+            <div className="flex flex-wrap gap-1">
+              {(['all', 'liquid', 'solid', 'indicator', 'flame'] as const).map(ft => (
                 <button
                   key={ft}
                   onClick={() => setFilterType(ft)}
-                  className={`px-2 py-0.5 rounded text-[9px] font-semibold uppercase transition-colors ${
-                    filterType === ft ? 'bg-blue-600 text-white shadow-xs' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                  className={`px-2 py-0.5 rounded text-[9px] font-semibold uppercase transition-colors cursor-pointer ${
+                    filterType === ft
+                      ? (ft === 'flame' ? 'bg-orange-500 text-white shadow-xs' : 'bg-blue-600 text-white shadow-xs')
+                      : (ft === 'flame' ? 'bg-orange-50 text-orange-700 hover:bg-orange-100 border border-orange-200/80' : 'bg-slate-100 text-slate-600 hover:bg-slate-200')
                   }`}
                 >
-                  {ft === 'all' ? t('All', 'Tất cả') : ft === 'liquid' ? t('Liquid', 'Lỏng') : ft === 'solid' ? t('Solid', 'Rắn') : t('Indicator', 'Chỉ thị')}
+                  {ft === 'all' ? t('All', 'Tất cả') : ft === 'liquid' ? t('Liquid', 'Lỏng') : ft === 'solid' ? t('Solid', 'Rắn') : ft === 'indicator' ? t('Indicator', 'Chỉ thị') : t('🔥 Flame', uiText('🔥 Thử lửa'))}
                 </button>
               ))}
             </div>
 
             <p className="text-[10px] text-slate-400 leading-tight">
-              {t('💡 Drag into vessel to weigh (g) or measure (mL).', '💡 Kéo vào bình để cân (g) hoặc đong (mL).')}
+              {t('💡 Click to measure, press + for instant smart pour, or drag onto a vessel / burner!', uiText('💡 Nhấn để đong/cân, bấm + để rót nhanh 1 chạm, hoặc kéo thả vào bình / đèn cồn!'))}
             </p>
           </div>
 
           {/* Chemical List */}
           <div className="flex-1 overflow-y-auto p-2.5 space-y-1.5">
-            {filteredChemicals.map((chem, idx) => (
+            {filteredChemicals.map((chem, idx) => {
+              const flameMeta = getFlameCatalogHighlight(chem.formula);
+              const quickAmount = chem.formula === 'Na'
+                ? 0.1
+                : chem.type === 'solid'
+                  ? 1.0
+                  : chem.category === 'indicator' || chem.formula === 'Phenolphthalein'
+                    ? 2 * NOMINAL_DROP_ML
+                    : 10;
+              const quickLabel = chem.formula === 'Na'
+                ? '0.1g'
+                : chem.type === 'solid'
+                  ? '1g'
+                  : chem.category === 'indicator' || chem.formula === 'Phenolphthalein'
+                    ? t('2 drops', '2 giọt')
+                    : '10mL';
+              return (
               <div
                 key={`${chem.formula}_${idx}`}
                 data-tour={`chemical-${chem.formula}`}
@@ -183,18 +218,24 @@ function LeftSidebar({ activeTab, setActiveTab, guidedStep, onOpenTitration }: {
                 }}
                 onDragEnd={() => {
                   useAppStore.getState().setIsDraggingChemical(null);
+                  useAppStore.getState().setHoveredBurnerId(null);
                 }}
                 onClick={() => {
                   if (isMixing) return;
                   const state = useAppStore.getState();
-                  const target = state.selectedVesselId || Object.keys(state.vessels)[0];
+                  const selected = state.selectedVesselId ? state.vessels[state.selectedVesselId] : null;
+                  const target = (selected && !stockReceiverProblem(selected, chem.type))
+                    ? selected.id
+                    : (Object.values(state.vessels).find(v => !stockReceiverProblem(v, chem.type))?.id
+                      || state.selectedVesselId
+                      || Object.keys(state.vessels)[0]);
                   if (target) {
                     state.setPendingDispense({ chemical: chem.formula, targetVesselId: target });
                   }
                 }}
                 className={`flex items-center justify-between p-2 rounded-lg transition-all border border-slate-200/70 select-none group
                   ${isMixing ? 'opacity-50 cursor-not-allowed bg-slate-50' : 'hover:bg-blue-50/60 hover:border-blue-300 cursor-grab bg-white shadow-xs active:cursor-grabbing'}`}
-                title={t('Click to measure or drag into vessel', 'Nhấn để đong/cân hoặc kéo vào bình')}
+                title={t('Click to measure into vessel, or drag onto vessel / alcohol burner', uiText('Nhấn để đong/cân vào bình, hoặc kéo thả vào bình / đèn cồn'))}
               >
                 <div className="flex items-center gap-2 min-w-0">
                   <div
@@ -202,8 +243,15 @@ function LeftSidebar({ activeTab, setActiveTab, guidedStep, onOpenTitration }: {
                     style={{ backgroundColor: chem.color }}
                   />
                   <div className="flex flex-col min-w-0">
-                    <span className="text-xs font-bold text-slate-900 group-hover:text-blue-700 transition-colors leading-tight">
-                      {chem.formula}
+                    <span className="text-xs font-bold text-slate-900 group-hover:text-blue-700 transition-colors leading-tight flex items-center gap-1">
+                      <ChemicalFormula formula={chem.formula} />
+                      {flameMeta && (
+                        <span
+                          className="inline-block w-2 h-2 rounded-full shrink-0"
+                          style={{ backgroundColor: flameMeta.badgeColor, boxShadow: `0 0 5px ${flameMeta.badgeColor}` }}
+                          title={language === 'en' ? `Flame: ${flameMeta.label_en}` : uiText(`Thử lửa: ${flameMeta.label_vi}`)}
+                        />
+                      )}
                     </span>
                     <span className="text-[10px] text-slate-500 font-medium truncate">
                       {language === 'en' ? chem.name_en : chem.name_vi}
@@ -212,6 +260,49 @@ function LeftSidebar({ activeTab, setActiveTab, guidedStep, onOpenTitration }: {
                 </div>
 
                 <div className="flex items-center gap-1 shrink-0">
+                  {!isMixing && (
+                    <button
+                      type="button"
+                      disabled={isPouringDose}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        const st = useAppStore.getState();
+                        if (st.pouringChemical) return;
+                        const selected = st.selectedVesselId ? st.vessels[st.selectedVesselId] : null;
+                        const target = (selected && !stockReceiverProblem(selected, chem.type))
+                          ? selected.id
+                          : Object.values(st.vessels).find(v => !stockReceiverProblem(v, chem.type))?.id;
+                        if (target) {
+                          st.triggerPour(chem.formula, target, quickAmount);
+                        }
+                      }}
+                      className={`p-1 rounded-md transition-all cursor-pointer ${
+                        isPouringDose
+                          ? 'text-slate-300 cursor-not-allowed'
+                          : 'text-blue-600 hover:bg-blue-100 hover:text-blue-700 opacity-65 group-hover:opacity-100'
+                      }`}
+                      title={t(`Quick add ${quickLabel} to vessel`, uiText(`Cho nhanh ${quickLabel} vào bình`))}
+                      aria-label={t(`Quick add ${chem.formula}`, uiText(`Cho nhanh ${chem.formula}`))}
+                    >
+                      <Plus size={12} />
+                    </button>
+                  )}
+                  {hasBurnerOnBench && !isMixing && (
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        const st = useAppStore.getState();
+                        const bId = st.selectedBurnerId || st.burnerIds[0];
+                        if (bId) st.applyChemicalToBurner(bId, chem.formula, { source: 'quick' });
+                      }}
+                      className="p-1 rounded-md text-orange-500 hover:bg-orange-100 hover:text-orange-600 opacity-60 group-hover:opacity-100 transition-all cursor-pointer"
+                      title={t('Drop directly into alcohol burner', uiText('Thả trực tiếp vào đèn cồn'))}
+                      aria-label={t(`Drop ${chem.formula} into burner`, uiText(`Thả ${chem.formula} vào đèn cồn`))}
+                    >
+                      <Flame size={12} />
+                    </button>
+                  )}
                   <span className={`text-[8px] font-bold px-1.5 py-0.5 rounded uppercase ${
                     chem.type === 'solid' ? 'bg-amber-100 text-amber-800' : (chem.category === 'indicator' ? 'bg-pink-100 text-pink-700' : 'bg-blue-100 text-blue-800')
                   }`}>
@@ -224,7 +315,8 @@ function LeftSidebar({ activeTab, setActiveTab, guidedStep, onOpenTitration }: {
                   )}
                 </div>
               </div>
-            ))}
+              );
+            })}
           </div>
         </div>
       )}
@@ -445,6 +537,9 @@ const RightSidebar = React.memo(function RightSidebar({ activeTab, setActiveTab 
   const mixError = useAppStore(state => state.mixError);
   const language = useAppStore(state => state.language);
   const selectedVesselId = useAppStore(state => state.selectedVesselId);
+  const selectedReactionVessel = useAppStore(state =>
+    activeTab === 'reaction' && state.selectedVesselId ? state.vessels[state.selectedVesselId] : null
+  );
 
   // While titrating, vessel changes should leave the alignment controls visible.
   useEffect(() => {
@@ -557,17 +652,16 @@ const RightSidebar = React.memo(function RightSidebar({ activeTab, setActiveTab 
                 </section>
 
                 {/* Balanced Chemical Equation */}
-                <section className="space-y-1">
+                <section className="space-y-1.5">
                   <h3 className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">{t('Balanced Chemical Equation', 'Phương trình hóa học')}</h3>
-                  <div className="bg-slate-900 text-emerald-400 p-2.5 rounded-lg font-mono text-xs shadow-inner break-words">
-                    {lastMixResult.equation}
-                  </div>
-                  {lastMixResult.ionic_equation && (
-                    <div className="bg-slate-100 p-2 rounded-lg font-mono text-[11px] text-slate-700 border border-slate-200 break-words">
-                      <div className="text-[9px] text-slate-400 uppercase font-bold mb-0.5">{t('Net Ionic Equation', 'Phương trình ion thu gọn')}</div>
-                      {lastMixResult.ionic_equation}
-                    </div>
-                  )}
+                  <ChemicalEquationCard
+                    equation={lastMixResult.equation}
+                    ionicEquation={lastMixResult.ionic_equation}
+                    deltaH_kJ={(lastMixResult as any).deltaH_kJ}
+                    vessel={selectedReactionVessel}
+                    language={language}
+                    theme="dark"
+                  />
                 </section>
 
                 {/* Physical Observations */}
@@ -601,11 +695,39 @@ const RightSidebar = React.memo(function RightSidebar({ activeTab, setActiveTab 
 const TargetRecognitionHUD = React.memo(function TargetRecognitionHUD() {
   const nearestPourTargetId = useAppStore(state => state.nearestPourTargetId);
   const hoveredVesselId = useAppStore(state => state.hoveredVesselId);
-  const isDraggingChemical = useAppStore(state => !!state.isDraggingChemical);
+  const hoveredBurnerId = useAppStore(state => state.hoveredBurnerId);
+  const draggingChemical = useAppStore(state => state.isDraggingChemical);
+  const isDraggingChemical = !!draggingChemical;
   const language = useAppStore(state => state.language);
 
+  const burnerTarget = useAppStore(state => (isDraggingChemical && hoveredBurnerId ? state.burners[hoveredBurnerId] : null));
   const targetId = nearestPourTargetId || (isDraggingChemical ? hoveredVesselId : null);
   const target = useAppStore(state => targetId ? state.vessels[targetId] : null);
+
+  if (burnerTarget && draggingChemical) {
+    const lit = burnerIsBurning(burnerTarget);
+    const isRefuel = !lit && draggingChemical === 'C2H5OH';
+    return (
+      <div className="lab-target-hud absolute top-16 left-1/2 -translate-x-1/2 z-20 pointer-events-none max-w-[calc(100%-1.5rem)]">
+        <div className={`backdrop-blur-md text-white text-xs font-bold px-4 py-2 rounded-full shadow-xl border flex items-center gap-2 ${
+          isRefuel
+            ? 'bg-sky-600/92 border-sky-300/60'
+            : lit
+              ? 'bg-gradient-to-r from-orange-600/95 to-amber-600/95 border-amber-300/70'
+              : 'bg-slate-800/95 border-amber-400/60'
+        }`}>
+          <span className="w-2 h-2 rounded-full bg-white animate-ping" />
+          <span>
+            {isRefuel
+              ? (language === 'en' ? '⛽ Drop to safely refuel Alcohol Burner' : uiText('⛽ Thả để châm cồn an toàn vào Đèn cồn'))
+              : lit
+                ? (language === 'en' ? `🔥 Drop ${draggingChemical} into Flame — Trigger Flame Reaction!` : uiText(`🔥 Thả ${draggingChemical} vào ngọn lửa Đèn cồn — Phản ứng cháy!`))
+                : (language === 'en' ? `🧪 Prime ${draggingChemical} on Unlit Burner (Press B to ignite)` : uiText(`🧪 Đặt mẫu ${draggingChemical} lên Đèn cồn (Bấm B để châm lửa)`))}
+          </span>
+        </div>
+      </div>
+    );
+  }
 
   if (!target) return null;
 
@@ -632,6 +754,10 @@ export default function App() {
   const [inspectorTab, setInspectorTab] = useState<InspectorTab>('vessel');
   const openTitration = React.useCallback(() => {
     setInspectorTab('titration');
+    useAppStore.getState().setRightSidebarOpen(true);
+  }, []);
+  const openReactionInspector = React.useCallback(() => {
+    setInspectorTab('reaction');
     useAppStore.getState().setRightSidebarOpen(true);
   }, []);
   const [guideDestination, setGuideDestination] = useState<GuideDestination | null>(null);
@@ -765,6 +891,18 @@ export default function App() {
 
           {/* Dynamic Pour & Drop Target Recognition HUD */}
           <TargetRecognitionHUD />
+
+          {/* Cobalt Blue Glass Optical Viewing Lens */}
+          <CobaltGlassOverlay />
+
+          {/* Skill & Flame Spectrum Unlock Micro-Banner */}
+          <SkillUnlockBanner />
+
+          {/* Easy-Access Alcohol Burner Control Dock & Quick Flame Lab */}
+          <BurnerControlBar />
+
+          {/* Smart Contextual Lab Guidance & Live Equation HUD */}
+          <ContextualLabGuideHUD onOpenReactionInspector={openReactionInspector} />
 
           {/* 3D Scene Viewport */}
           <div className="flex-1 min-h-0 min-w-0 relative z-0">

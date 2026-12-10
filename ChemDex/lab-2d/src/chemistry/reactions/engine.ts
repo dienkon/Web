@@ -20,6 +20,11 @@ import {
   resolveControllerIdForReaction,
   bariteExtent2D,
 } from './instantRuleSolver';
+import {
+  checkKspPrecipitationThreshold,
+  hasOxidizingAcidForH2Guard,
+  isMetalPassivatedInColdConcAcid,
+} from './reactionIntelligence';
 
 export function runSimulationCycle(
   initialContents: SubstanceQuantity[],
@@ -113,6 +118,33 @@ function getEffectiveAcidMolarity(item: SubstanceQuantity, currentVolume_ml: num
         // Check atmospheric oxygen requirement for open-air combustion
         if (!supportsCombustion && (rx.id.includes('combustion') || rx.id.includes('burn'))) {
           continue;
+        }
+        // Passive oxide film inhibition: Al, Fe, Cr do not react in cold conc. HNO3 / H2SO4 (< 45°C)
+        const passivation = isMetalPassivatedInColdConcAcid(workingContents, volume_ml, temp_c, isHeated);
+        if (
+          passivation.passivated &&
+          passivation.metal &&
+          rx.reactants.some(r => canonicalFormulaKey(r.formula) === passivation.metal!.toUpperCase())
+        ) {
+          continue;
+        }
+        // Oxidizing acids (HNO3, conc. H2SO4) never liberate H2 gas with metals
+        if (
+          rx.products.some(p => canonicalFormulaKey(p.formula) === 'H2' && p.state === 'g') &&
+          rx.reactants.some(r => ['FE', 'ZN', 'MG', 'AL', 'CU', 'CA', 'CR'].includes(canonicalFormulaKey(r.formula)) && r.state === 's') &&
+          hasOxidizingAcidForH2Guard(workingContents, volume_ml)
+        ) {
+          continue;
+        }
+        // Ksp precipitation supersaturation check for sparingly soluble ionic precipitates
+        if (volume_ml > 0.5 && !rx.requiresHeating && rx.reactants.every(r => r.state === 'aq' || canonicalFormulaKey(r.formula) === 'H2O')) {
+          const solidProducts = rx.products.filter(p => p.state === 's');
+          if (
+            solidProducts.length > 0 &&
+            solidProducts.every(p => !checkKspPrecipitationThreshold(p.formula, workingContents, volume_ml, temp_c).supersaturated)
+          ) {
+            continue;
+          }
         }
         // Check temperature / heating prerequisites
         if (rx.requiresHeating && !isHeated && temp_c < (rx.minTemp_c || 60)) {
@@ -317,15 +349,34 @@ function getEffectiveAcidMolarity(item: SubstanceQuantity, currentVolume_ml: num
   tryExecuteReactionPass(getReactionCandidates);
 
   // PASS 2: TIER 1 MULTI-STAGE EQUILIBRIA & HAZARD CHECKS
-  const ruleOutput = resolveInstantRulesAndEquilibria(
-    workingContents,
-    reactionsOccurred,
-    volume_ml,
-    temp_c,
-    isHeated,
-    isOpenVessel,
-    { includeTier2Fallback: false }
-  );
+  const passivatedNow = isMetalPassivatedInColdConcAcid(workingContents, volume_ml, temp_c, isHeated).passivated;
+  const ruleOutput = passivatedNow
+    ? {
+        reactionsOccurred,
+        temperature_c: temp_c,
+        isBoiling,
+        hasGas: hasGasOccurred,
+        gasInfo: gasInfoFinal,
+        escapedGas_g: {} as Record<string, number>,
+        activeControllerIds: reactionsOccurred.map(r => r.controllerId).filter((id): id is string => Boolean(id)),
+        precipitateOverride: undefined,
+        surfacePlating: undefined,
+        hasSublimation: false,
+        sublimationColorHex: undefined,
+        isExplosion: false,
+        isDangerous: false,
+        warning_en: undefined,
+        warning_vi: undefined,
+      }
+    : resolveInstantRulesAndEquilibria(
+        workingContents,
+        reactionsOccurred,
+        volume_ml,
+        temp_c,
+        isHeated,
+        isOpenVessel,
+        { includeTier2Fallback: false }
+      );
   temp_c = ruleOutput.temperature_c;
   if (ruleOutput.isBoiling) isBoiling = true;
   if (ruleOutput.hasGas && ruleOutput.gasInfo) {
@@ -366,7 +417,7 @@ function getEffectiveAcidMolarity(item: SubstanceQuantity, currentVolume_ml: num
   }
 
   // PASS 4: Tier 2 rule-derived fallback when neither catalog nor curriculum reactions matched
-  if (ruleOutput.reactionsOccurred.length === 0 && !hasWaitingHeatedReaction) {
+  if (ruleOutput.reactionsOccurred.length === 0 && !hasWaitingHeatedReaction && !passivatedNow) {
     const tier2Output = resolveInstantRulesAndEquilibria(
       workingContents,
       ruleOutput.reactionsOccurred,
@@ -406,7 +457,7 @@ function getEffectiveAcidMolarity(item: SubstanceQuantity, currentVolume_ml: num
   }
 
   // Apply the remaining balanced acid/base families if neither database matched.
-  const extendedOutput = hasWaitingHeatedReaction
+  const extendedOutput = hasWaitingHeatedReaction || passivatedNow
     ? { temperature_c: temp_c, isBoiling: false, hasGas: false, gasInfo: undefined, escapedGas_g: {}, activeControllerIds: [] }
     : resolveExtendedCatalogFamilies(
         workingContents,
@@ -682,6 +733,11 @@ function getEffectiveAcidMolarity(item: SubstanceQuantity, currentVolume_ml: num
     hasFumes = true;
     fumeType = 'no2';
     fumeColorHex = '#b45309'; // Red-brown NO2 gas
+  } else if (gasInfoFinal?.formula === 'NO' && isOpenVessel && supportsCombustion) {
+    // Colorless NO rapidly oxidizes with atmospheric O2 at the vessel mouth (2NO + O2 -> 2NO2)
+    hasFumes = true;
+    fumeType = 'no2';
+    fumeColorHex = '#d97706';
   } else if (ruleOutput.reactionsOccurred.some(r => r.reactionId === 'rx_nh3_hcl_smoke')) {
     hasFumes = true;
     fumeType = 'nh4cl';

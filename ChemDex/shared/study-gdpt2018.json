@@ -1,0 +1,323 @@
+{
+  "version": "2026-gdpt2018",
+  "scoringRule": {
+    "tf": { "1": 0.1, "2": 0.25, "3": 0.5, "4": 1.0 },
+    "shortAnswer": 0.25
+  },
+  "trueFalse": [
+    {
+      "id": "tf-01",
+      "grade": 10,
+      "difficulty": "Cơ bản",
+      "topic": "Bảng tuần hoàn & Cấu tạo nguyên tử",
+      "stem": "Cho nguyên tố X có số hiệu nguyên tử Z = 17 (Chlorine). Xét các phát biểu sau:",
+      "statements": [
+        { "key": "a", "text": "Cấu hình electron của nguyên tử X là 1s²2s²2p⁶3s²3p⁵.", "answer": true, "explanation": "Z = 17 có 17 electron phân bố vào 3 lớp: 2, 8, 7 → 1s²2s²2p⁶3s²3p⁵." },
+        { "key": "b", "text": "X thuộc chu kì 3, nhóm VIIA và là một kim loại điển hình.", "answer": false, "explanation": "X có 7 electron lớp ngoài cùng nên là phi kim điển hình (nhóm halogen VIIA), không phải kim loại." },
+        { "key": "c", "text": "Oxide cao nhất của X có công thức là Cl₂O₇ và là acidic oxide mạnh.", "answer": true, "explanation": "Nhóm VIIA nên hóa trị cao nhất với O là VII → Cl₂O₇, tương ứng với acid mạnh HClO₄." },
+        { "key": "d", "text": "Bán kính nguyên tử của X lớn hơn bán kính nguyên tử của Sodium (Z = 11).", "answer": false, "explanation": "Trong cùng chu kì 3, đi từ trái sang phải (Na → Cl) điện tích hạt nhân tăng nên bán kính nguyên tử giảm dần." }
+      ]
+    },
+    {
+      "id": "tf-02",
+      "grade": 10,
+      "difficulty": "Cơ bản",
+      "topic": "Nhiệt hóa học (Enthalpy)",
+      "stem": "Cho phương trình nhiệt hóa học của phản ứng đốt cháy methane: CH₄(g) + 2O₂(g) → CO₂(g) + 2H₂O(l) có ΔᵣH°₂₉₈ = -890,4 kJ. Xét các phát biểu sau:",
+      "statements": [
+        { "key": "a", "text": "Phản ứng đốt cháy methane là phản ứng tỏa nhiệt.", "answer": true, "explanation": "Vì ΔᵣH°₂₉₈ = -890,4 kJ < 0 nên phản ứng giải phóng nhiệt lượng ra môi trường (tỏa nhiệt)." },
+        { "key": "b", "text": "Tổng năng lượng của các chất sản phẩm lớn hơn tổng năng lượng của các chất đầu.", "answer": false, "explanation": "Trong phản ứng tỏa nhiệt, năng lượng chất sản phẩm thấp hơn chất đầu một lượng bằng |ΔᵣH°₂₉₈|." },
+        { "key": "c", "text": "Đốt cháy hoàn toàn 0,5 mol CH₄(g) ở điều kiện chuẩn tỏa ra 445,2 kJ nhiệt lượng.", "answer": true, "explanation": "Nhiệt tỏa ra tỉ lệ thuận với số mol: 0,5 × 890,4 = 445,2 kJ." },
+        { "key": "d", "text": "Phản ứng cần mồi lửa ban đầu nên thuộc loại phản ứng thu nhiệt.", "answer": false, "explanation": "Mồi lửa chỉ cung cấp năng lượng hoạt hóa để khởi phát; xét toàn bộ quá trình ΔᵣH° < 0 vẫn là phản ứng tỏa nhiệt." }
+      ]
+    },
+    {
+      "id": "tf-03",
+      "grade": 10,
+      "difficulty": "Trung bình",
+      "topic": "Nhóm Halogen (VIIA)",
+      "stem": "Xét tính chất của các đơn chất halogen (F₂, Cl₂, Br₂, I₂) và hydrogen halide (HF, HCl, HBr, HI):",
+      "statements": [
+        { "key": "a", "text": "Tính oxi hóa của các đơn chất halogen giảm dần từ F₂ đến I₂.", "answer": true, "explanation": "Bán kính nguyên tử tăng dần từ F đến I làm khả năng nhận electron giảm dần → tính oxi hóa giảm." },
+        { "key": "b", "text": "Trong phòng thí nghiệm, nước bromine (Br₂) có thể oxi hóa ion I⁻ trong dung dịch KI tạo I₂.", "answer": true, "explanation": "Br₂ có tính oxi hóa mạnh hơn I₂: Br₂ + 2KI → 2KBr + I₂." },
+        { "key": "c", "text": "Dung dịch HF là acid mạnh nhất trong dãy HF, HCl, HBr, HI.", "answer": false, "explanation": "HF là acid yếu do năng lượng liên kết H–F rất lớn; tính acid tăng dần từ HF < HCl < HBr < HI." },
+        { "key": "d", "text": "Dung dịch AgNO₃ tạo kết tủa trắng với NaCl, vàng nhạt với NaBr và vàng đậm với KI.", "answer": true, "explanation": "AgCl (trắng), AgBr (vàng nhạt), AgI (vàng đậm); riêng AgF tan tốt trong nước." }
+      ]
+    },
+    {
+      "id": "tf-04",
+      "grade": 11,
+      "difficulty": "Trung bình",
+      "topic": "Cân bằng hóa học & pH",
+      "stem": "Xét hệ cân bằng tổng hợp ammonia (quy trình Haber-Bosch): N₂(g) + 3H₂(g) ⇌ 2NH₃(g), ΔᵣH°₂₉₈ = -91,8 kJ.",
+      "statements": [
+        { "key": "a", "text": "Khi tăng áp suất chung của hệ ở nhiệt độ không đổi, cân bằng chuyển dịch theo chiều thuận.", "answer": true, "explanation": "Vế trái có 1 + 3 = 4 mol khí, vế phải có 2 mol khí; tăng áp suất cân bằng dịch chuyển theo chiều giảm số mol khí (chiều thuận)." },
+        { "key": "b", "text": "Khi tăng nhiệt độ của hệ, cân bằng chuyển dịch theo chiều thuận để tăng hiệu suất tạo NH₃.", "answer": false, "explanation": "Chiều thuận tỏa nhiệt (ΔH < 0), nên tăng nhiệt độ làm cân bằng dịch chuyển theo chiều thu nhiệt (chiều nghịch)." },
+        { "key": "c", "text": "Thêm chất xúc tác bột sắt (Fe) làm cân bằng chuyển dịch mạnh về phía tạo NH₃.", "answer": false, "explanation": "Chất xúc tác chỉ tăng tốc độ cả chiều thuận và nghịch như nhau, giúp hệ nhanh đạt cân bằng chứ không làm chuyển dịch cân bằng." },
+        { "key": "d", "text": "Biểu thức hằng số cân bằng nồng độ là Kc = [NH₃]² / ([N₂]·[H₂]³).", "answer": true, "explanation": "Theo định luật tác dụng khối lượng, tích nồng độ sản phẩm chia cho chất tham gia với số mũ là hệ số tỉ lượng." }
+      ]
+    },
+    {
+      "id": "tf-05",
+      "grade": 11,
+      "difficulty": "Cơ bản",
+      "topic": "Sulfuric acid & An toàn thí nghiệm",
+      "stem": "Xét tính chất và quy tắc sử dụng sulfuric acid (H₂SO₄) trong phòng thí nghiệm:",
+      "statements": [
+        { "key": "a", "text": "Khi pha loãng H₂SO₄ đặc, ta rót từ từ acid đặc vào nước lạnh và khuấy nhẹ.", "answer": true, "explanation": "H₂SO₄ đặc nặng hơn nước và tỏa nhiệt mạnh khi tan, nên phải rót chậm acid vào nước để tản nhiệt an toàn." },
+        { "key": "b", "text": "H₂SO₄ đặc có tính háo nước mạnh nên làm hóa đen đường saccharose (C₁₂H₂₂O₁₁).", "answer": true, "explanation": "H₂SO₄ đặc tách nước khỏi saccharose tạo carbon (màu đen), sau đó oxi hóa một phần C tạo CO₂ và SO₂ làm bọt đen dâng trào." },
+        { "key": "c", "text": "Nhôm (Al) và Sắt (Fe) phản ứng mãnh liệt với H₂SO₄ đặc nguội.", "answer": false, "explanation": "Al, Fe, Cr bị thụ động hóa trong H₂SO₄ đặc nguội và HNO₃ đặc nguội." },
+        { "key": "d", "text": "Thuốc thử đặc trưng để nhận biết ion SO₄²⁻ trong dung dịch là dung dịch BaCl₂.", "answer": true, "explanation": "Ba²⁺ + SO₄²⁻ → BaSO₄↓ (trắng, không tan trong acid mạnh)." }
+      ]
+    },
+    {
+      "id": "tf-06",
+      "grade": 11,
+      "difficulty": "Trung bình",
+      "topic": "Danh pháp IUPAC & Hydrocarbon",
+      "stem": "Xét hai hydrocarbon không no X: CH₂=CH–CH₂–CH₃ và Y: CH₃–CH=CH–CH₃.",
+      "statements": [
+        { "key": "a", "text": "Tên thay thế IUPAC của X là but-1-ene và của Y là but-2-ene.", "answer": true, "explanation": "Mạch chính 4 carbon chứa liên kết đôi ở vị trí C1 (but-1-ene) và C2 (but-2-ene)." },
+        { "key": "b", "text": "Cả X và Y đều có đồng phân hình học cis-trans.", "answer": false, "explanation": "But-1-ene có đầu CH₂= chứa hai nguyên tử H giống nhau nên KHÔNG có đồng phân hình học; chỉ but-2-ene có đồng phân cis-trans." },
+        { "key": "c", "text": "Cả X và Y đều làm mất màu dung dịch nước bromine ở điều kiện thường.", "answer": true, "explanation": "Liên kết π kém bền trong alkene tham gia phản ứng cộng Br₂ dễ dàng ở điều kiện thường." },
+        { "key": "d", "text": "Khi cộng HBr vào but-1-ene theo quy tắc Markovnikov, sản phẩm chính là 2-bromobutane.", "answer": true, "explanation": "Nguyên tử H ưu tiên cộng vào carbon nối đôi có nhiều H hơn (C1), còn Br cộng vào C2 → CH₃–CH(Br)–CH₂–CH₃." }
+      ]
+    },
+    {
+      "id": "tf-07",
+      "grade": 11,
+      "difficulty": "Trung bình",
+      "topic": "Alcohol, Phenol & Phổ hồng ngoại (IR)",
+      "stem": "So sánh tính chất hóa học giữa Ethanol (C₂H₅OH) và Phenol (C₆H₅OH):",
+      "statements": [
+        { "key": "a", "text": "Cả ethanol và phenol đều phản ứng với kim loại Sodium (Na) giải phóng khí H₂.", "answer": true, "explanation": "Cả hai đều có nguyên tử H linh động trong nhóm –OH." },
+        { "key": "b", "text": "Cả ethanol và phenol đều phản ứng với dung dịch NaOH ở điều kiện thường.", "answer": false, "explanation": "Chỉ phenol phản ứng với NaOH (C₆H₅OH + NaOH → C₆H₅ONa + H₂O) do vòng benzene hút electron làm tăng tính acid của –OH; ethanol không phản ứng với NaOH." },
+        { "key": "c", "text": "Phenol phản ứng với nước bromine ở điều kiện thường tạo kết tủa trắng 2,4,6-tribromophenol.", "answer": true, "explanation": "Nhóm –OH đẩy electron vào vòng benzene làm tăng mật độ electron tại vị trí ortho và para." },
+        { "key": "d", "text": "Trên phổ hồng ngoại (IR), nhóm –OH của alcohol xuất hiện tín hiệu tù rộng đặc trưng trong vùng 3200–3600 cm⁻¹.", "answer": true, "explanation": "Liên kết hydrogen liên phân tử tạo dải hấp thụ rộng đặc trưng cho nhóm –OH ở 3200–3600 cm⁻¹." }
+      ]
+    },
+    {
+      "id": "tf-08",
+      "grade": 12,
+      "difficulty": "Cơ bản",
+      "topic": "Ester – Lipid & Phản ứng xà phòng hóa",
+      "stem": "Đun nóng ethyl acetate (CH₃COOC₂H₅) với dung dịch NaOH dư. Xét các phát biểu sau:",
+      "statements": [
+        { "key": "a", "text": "Phản ứng thủy phân ester trong môi trường kiềm là phản ứng một chiều (phản ứng xà phòng hóa).", "answer": true, "explanation": "Khác với thủy phân trong môi trường acid (thuận nghịch), phản ứng với NaOH tạo muối sodium carboxylate là phản ứng một chiều." },
+        { "key": "b", "text": "Sản phẩm thu được gồm CH₃COONa (sodium ethanoate) và C₂H₅OH (ethanol).", "answer": true, "explanation": "CH₃COOC₂H₅ + NaOH —(t°)→ CH₃COONa + C₂H₅OH." },
+        { "key": "c", "text": "Ethyl acetate có nhiệt độ sôi cao hơn acetic acid (CH₃COOH) có cùng phân tử khối gần tương đương.", "answer": false, "explanation": "Ester không tạo được liên kết hydrogen giữa các phân tử như carboxylic acid và alcohol nên nhiệt độ sôi thấp hơn rõ rệt." },
+        { "key": "d", "text": "Trong công thức ethyl acetate có tổng số nguyên tử carbon là 4 (C₄H₈O₂).", "answer": true, "explanation": "CH₃COOC₂H₅ có 1 + 1 + 2 = 4 nguyên tử C, công thức phân tử C₄H₈O₂." }
+      ]
+    },
+    {
+      "id": "tf-09",
+      "grade": 12,
+      "difficulty": "Trung bình",
+      "topic": "Carbohydrate (Glucose, Saccharose, Tinh bột)",
+      "stem": "Xét các tính chất quan trọng của Glucose (C₆H₁₂O₆), Saccharose (C₁₂H₂₂O₁₁) và Tinh bột:",
+      "statements": [
+        { "key": "a", "text": "Cả glucose và saccharose đều hòa tan Cu(OH)₂ ở nhiệt độ thường tạo dung dịch xanh lam đậm.", "answer": true, "explanation": "Cả hai phân tử đều có nhiều nhóm –OH kề nhau." },
+        { "key": "b", "text": "Cả glucose và saccharose đều tham gia phản ứng tráng bạc với thuốc thử Tollens.", "answer": false, "explanation": "Saccharose không có nhóm –OH hemiacetal tự do nên KHÔNG mở vòng tạo nhóm aldehyde → không tráng bạc." },
+        { "key": "c", "text": "Nhỏ dung dịch iodine (I₂) vào hồ tinh bột tạo màu xanh tím đặc trưng.", "answer": true, "explanation": "Phân tử I₂ nằm trong lòng mạch xoắn amylose tạo phức xanh tím." },
+        { "key": "d", "text": "Thủy phân hoàn toàn tinh bột trong môi trường acid chỉ thu được glucose.", "answer": true, "explanation": "(C₆H₁₀O₅)ₙ + nH₂O —(H⁺, t°)→ nC₆H₁₂O₆ (glucose)." }
+      ]
+    },
+    {
+      "id": "tf-10",
+      "grade": 12,
+      "difficulty": "Trung bình",
+      "topic": "Amine – Amino acid – Peptide & Protein",
+      "stem": "Xét các hợp chất chứa nitrogen: Methylamine (CH₃NH₂), Glycine (H₂N–CH₂–COOH) và Albumin (lòng trắng trứng).",
+      "statements": [
+        { "key": "a", "text": "Dung dịch methylamine làm quỳ tím chuyển sang màu xanh.", "answer": true, "explanation": "Methylamine có tính base mạnh hơn ammonia do nhóm –CH₃ đẩy electron làm tăng mật độ electron trên nguyên tử N." },
+        { "key": "b", "text": "Glycine là hợp chất lưỡng tính, phản ứng được với cả dung dịch HCl và dung dịch NaOH.", "answer": true, "explanation": "Glycine vừa có nhóm –NH₂ (tính base) vừa có nhóm –COOH (tính acid)." },
+        { "key": "c", "text": "Dung dịch glycine làm quỳ tím chuyển sang màu đỏ rõ rệt.", "answer": false, "explanation": "Glycine có 1 nhóm –NH₂ và 1 nhóm –COOH cân bằng nhau nên dung dịch gần trung tính, không làm đổi màu quỳ tím." },
+        { "key": "d", "text": "Albumin phản ứng với Cu(OH)₂ trong môi trường kiềm tạo hợp chất màu tím đặc trưng (phản ứng màu Biuret).", "answer": true, "explanation": "Protein và các peptide từ tripeptide trở lên (có từ 2 liên kết peptide trở lên) đều cho phản ứng màu Biuret màu tím." }
+      ]
+    },
+    {
+      "id": "tf-11",
+      "grade": 12,
+      "difficulty": "Nâng cao",
+      "topic": "Pin điện hóa & Thế điện cực chuẩn",
+      "stem": "Cho thế điện cực chuẩn: E°(Zn²⁺/Zn) = -0,762 V và E°(Cu²⁺/Cu) = +0,340 V. Xét pin Galvani Zn–Cu hoạt động ở điều kiện chuẩn:",
+      "statements": [
+        { "key": "a", "text": "Điện cực kẽm (Zn) đóng vai trò là anode (cực âm), nơi xảy ra quá trình oxi hóa Zn → Zn²⁺ + 2e.", "answer": true, "explanation": "Cặp có thế điện cực chuẩn nhỏ hơn (-0,762 V < +0,340 V) đóng vai trò anode (cực âm) và bị oxi hóa." },
+        { "key": "b", "text": "Sức điện động chuẩn của pin Galvani Zn–Cu bằng +1,102 V.", "answer": true, "explanation": "E°pin = E°cathode - E°anode = +0,340 - (-0,762) = +1,102 V." },
+        { "key": "c", "text": "Trong quá trình pin hoạt động, dòng electron đi từ điện cực đồng (Cu) sang điện cực kẽm (Zn) qua dây dẫn ngoài.", "answer": false, "explanation": "Electron luôn di chuyển ở mạch ngoài từ cực âm (anode Zn) sang cực dương (cathode Cu)." },
+        { "key": "d", "text": "Khối lượng thanh đồng (Cu) tăng dần theo thời gian do ion Cu²⁺ bị khử bám lên bề mặt điện cực.", "answer": true, "explanation": "Tại cathode xảy ra quá trình khử: Cu²⁺ + 2e → Cu↓ bám vào điện cực Cu." }
+      ]
+    },
+    {
+      "id": "tf-12",
+      "grade": 12,
+      "difficulty": "Nâng cao",
+      "topic": "Đại cương kim loại & Ăn mòn điện hóa",
+      "stem": "Nhúng một thanh sắt (Fe) nguyên chất và một thanh hợp kim sắt–đồng (Fe–Cu) vào hai cốc riêng biệt đựng dung dịch HCl loãng cùng nồng độ.",
+      "statements": [
+        { "key": "a", "text": "Ở cốc nhúng hợp kim Fe–Cu, tốc độ thoát bọt khí H₂ xảy ra nhanh hơn rõ rệt so với cốc nhúng Fe nguyên chất.", "answer": true, "explanation": "Hợp kim Fe–Cu trong dung dịch điện li HCl tạo vô số pin điện hóa nhỏ khiến sắt bị ăn mòn điện hóa nhanh hơn nhiều so với ăn mòn hóa học." },
+        { "key": "b", "text": "Trong ăn mòn điện hóa của hợp kim Fe–Cu, đồng (Cu) đóng vai trò cực âm và bị oxi hóa trước.", "answer": false, "explanation": "Fe hoạt động mạnh hơn Cu nên Fe đóng vai trò cực âm (anode) bị oxi hóa: Fe → Fe²⁺ + 2e; còn ion H⁺ nhận e trên bề mặt Cu (cathode)." },
+        { "key": "c", "text": "Để bảo vệ vỏ tàu biển bằng thép theo phương pháp điện hóa, người ta thường gắn các khối kẽm (Zn) lên phần vỏ chìm trong nước biển.", "answer": true, "explanation": "Zn có tính khử mạnh hơn Fe nên Zn đóng vai trò anode hy sinh bị ăn mòn thay cho vỏ tàu thép." },
+        { "key": "d", "text": "Sắt có thể đẩy được đồng ra khỏi dung dịch CuSO₄ theo phản ứng Fe + Cu²⁺ → Fe²⁺ + Cu.", "answer": true, "explanation": "Vì E°(Fe²⁺/Fe) = -0,44 V < E°(Cu²⁺/Cu) = +0,34 V nên Fe khử được Cu²⁺." }
+      ]
+    }
+  ],
+  "shortAnswer": [
+    {
+      "id": "sa-01",
+      "grade": 10,
+      "difficulty": "Cơ bản",
+      "topic": "Cấu tạo nguyên tử",
+      "question": "Nguyên tử Copper (Cu, Z = 29) có cấu hình electron [Ar]3d¹⁰4s¹. Số electron lớp ngoài cùng của nguyên tử Cu là bao nhiêu?",
+      "answer": "1",
+      "unit": "electron",
+      "solution": "Lớp ngoài cùng của Cu là lớp thứ 4 (phân lớp 4s¹) nên có đúng 1 electron lớp ngoài cùng."
+    },
+    {
+      "id": "sa-02",
+      "grade": 10,
+      "difficulty": "Cơ bản",
+      "topic": "Phản ứng Oxi hóa – Khử",
+      "question": "Xác định số oxi hóa dương của nguyên tử Manganese (Mn) trong hợp chất Potassium permanganate (KMnO₄). Chỉ nhập chữ số dương.",
+      "answer": "7",
+      "unit": "",
+      "solution": "Gọi số oxi hóa của Mn là x. Ta có: (+1) + x + 4·(-2) = 0 ⇒ x = +7."
+    },
+    {
+      "id": "sa-03",
+      "grade": 10,
+      "difficulty": "Trung bình",
+      "topic": "Phản ứng Oxi hóa – Khử",
+      "question": "Cân bằng phương trình hóa học sau với các hệ số nguyên tối giản: aFe + bHNO₃(loãng) → cFe(NO₃)₃ + dNO + eH₂O. Tính tổng các hệ số (a + b + c + d + e).",
+      "answer": "9",
+      "unit": "",
+      "solution": "Fe⁰ → Fe⁺³ + 3e và N⁺⁵ + 3e → N⁺². Hệ số cân bằng: 1Fe + 4HNO₃ → 1Fe(NO₃)₃ + 1NO + 2H₂O. Tổng = 1 + 4 + 1 + 1 + 2 = 9."
+    },
+    {
+      "id": "sa-04",
+      "grade": 10,
+      "difficulty": "Trung bình",
+      "topic": "Nhiệt hóa học (Enthalpy)",
+      "question": "Cho enthalpy tạo thành chuẩn (kJ/mol): CO₂(g) = -393,5; CaO(s) = -635,1; CaCO₃(s) = -1206,9. Tính biến thiên enthalpy chuẩn ΔᵣH°₂₉₈ (kJ, làm tròn đến hàng phần mười) của phản ứng nung vôi: CaCO₃(s) → CaO(s) + CO₂(g).",
+      "answer": "178.3",
+      "accept": ["178.3", "178,3"],
+      "unit": "kJ",
+      "solution": "ΔᵣH°₂₉₈ = ΔfH°(CaO) + ΔfH°(CO₂) - ΔfH°(CaCO₃) = (-635,1) + (-393,5) - (-1206,9) = +178,3 kJ."
+    },
+    {
+      "id": "sa-05",
+      "grade": 11,
+      "difficulty": "Cơ bản",
+      "topic": "Cân bằng hóa học & pH",
+      "question": "Tính pH của dung dịch HCl có nồng độ 0,01 M ở 25 °C (coi HCl phân li hoàn toàn).",
+      "answer": "2",
+      "unit": "",
+      "solution": "HCl → H⁺ + Cl⁻ ⇒ [H⁺] = 0,01 M = 10⁻² M ⇒ pH = -log(10⁻²) = 2."
+    },
+    {
+      "id": "sa-06",
+      "grade": 11,
+      "difficulty": "Trung bình",
+      "topic": "Chuẩn độ Acid – Base",
+      "question": "Chuẩn độ 20 mL dung dịch HCl chưa biết nồng độ cần dùng vừa đủ 25 mL dung dịch NaOH 0,10 M. Tính nồng độ mol (M) của dung dịch HCl (làm tròn 3 chữ số thập phân).",
+      "answer": "0.125",
+      "accept": ["0.125", "0,125"],
+      "unit": "M",
+      "solution": "HCl + NaOH → NaCl + H₂O ⇒ C(HCl)·20 = 0,10·25 ⇒ C(HCl) = 2,5 / 20 = 0,125 M."
+    },
+    {
+      "id": "sa-07",
+      "grade": 11,
+      "difficulty": "Cơ bản",
+      "topic": "Hydrocarbon & Đồng phân",
+      "question": "Ứng với công thức phân tử C₅H₁₂ (pentane và các đồng phân) có tất cả bao nhiêu đồng phân cấu tạo alkane?",
+      "answer": "3",
+      "unit": "đồng phân",
+      "solution": "C₅H₁₂ có 3 đồng phân alkane: pentane (mạch thẳng), 2-methylbutane (isopentane) và 2,2-dimethylpropane (neopentane)."
+    },
+    {
+      "id": "sa-08",
+      "grade": 11,
+      "difficulty": "Trung bình",
+      "topic": "Phổ khối lượng (MS) & Công thức phân tử",
+      "question": "Một hydrocarbon no, mạch hở X (alkane) có peak ion phân tử [M⁺] trên phổ khối lượng MS ứng với giá trị m/z = 58. Xác định số nguyên tử carbon trong phân tử X.",
+      "answer": "4",
+      "unit": "nguyên tử C",
+      "solution": "Alkane có công thức CₙH₂ₙ₊₂ ⇒ 14n + 2 = 58 ⇒ 14n = 56 ⇒ n = 4 (C₄H₁₀, butane)."
+    },
+    {
+      "id": "sa-09",
+      "grade": 11,
+      "difficulty": "Trung bình",
+      "topic": "Alkene & Phản ứng cộng",
+      "question": "Dẫn 0,25 mol khí ethene (C₂H₄) lội chậm qua dung dịch bromine (Br₂) dư thì khối lượng bromine đã phản ứng là bao nhiêu gam? (Cho Br = 80).",
+      "answer": "40",
+      "unit": "g",
+      "solution": "C₂H₄ + Br₂ → C₂H₄Br₂ ⇒ n(Br₂) = n(C₂H₄) = 0,25 mol ⇒ m(Br₂) = 0,25 × 160 = 40 g."
+    },
+    {
+      "id": "sa-10",
+      "grade": 12,
+      "difficulty": "Cơ bản",
+      "topic": "Ester – Lipid",
+      "question": "Ứng với công thức phân tử C₄H₈O₂ có bao nhiêu đồng phân cấu tạo là ester đơn chức, mạch hở?",
+      "answer": "4",
+      "unit": "đồng phân",
+      "solution": "Gồm 4 ester: HCOOCH₂CH₂CH₃, HCOOCH(CH₃)₂, CH₃COOC₂H₅, và C₂H₅COOCH₃."
+    },
+    {
+      "id": "sa-11",
+      "grade": 12,
+      "difficulty": "Trung bình",
+      "topic": "Carbohydrate",
+      "question": "Cho 18 gam glucose (C₆H₁₂O₆, M = 180) tác dụng hoàn toàn với lượng dư thuốc thử Tollens đun nóng. Tính khối lượng bạc (Ag, M = 108) kim loại thu được theo gam.",
+      "answer": "21.6",
+      "accept": ["21.6", "21,6"],
+      "unit": "g",
+      "solution": "n(glucose) = 18 / 180 = 0,1 mol. 1 mol glucose tạo 2 mol Ag ⇒ n(Ag) = 0,2 mol ⇒ m(Ag) = 0,2 × 108 = 21,6 g."
+    },
+    {
+      "id": "sa-12",
+      "grade": 12,
+      "difficulty": "Trung bình",
+      "topic": "Amino acid & Peptide",
+      "question": "Thủy phân hoàn toàn 1 mol tetrapeptide mạch hở Gly–Ala–Val–Gly cần dùng tối thiểu bao nhiêu mol H₂O?",
+      "answer": "3",
+      "unit": "mol",
+      "solution": "Tetrapeptide có 4 mắt xích amino acid nên chứa 4 - 1 = 3 liên kết peptide → cần 3 mol H₂O để thủy phân hoàn toàn."
+    },
+    {
+      "id": "sa-13",
+      "grade": 12,
+      "difficulty": "Trung bình",
+      "topic": "Pin điện hóa",
+      "question": "Cho E°(Mg²⁺/Mg) = -2,356 V và E°(Ag⁺/Ag) = +0,799 V. Tính sức điện động chuẩn E°pin (V, làm tròn đến phần trăm) của pin điện hóa Mg–Ag.",
+      "answer": "3.16",
+      "accept": ["3.16", "3,16", "3.155", "3,155"],
+      "unit": "V",
+      "solution": "E°pin = E°(Ag⁺/Ag) - E°(Mg²⁺/Mg) = 0,799 - (-2,356) = 3,155 V ≈ 3,16 V."
+    },
+    {
+      "id": "sa-14",
+      "grade": 12,
+      "difficulty": "Nâng cao",
+      "topic": "Bảo toàn Electron",
+      "question": "Hòa tan hoàn toàn 5,6 gam sắt (Fe, M = 56) trong dung dịch HNO₃ đặc nóng dư thu được khí NO₂ là sản phẩm khử duy nhất. Tính số mol khí NO₂ sinh ra.",
+      "answer": "0.3",
+      "accept": ["0.3", "0,3"],
+      "unit": "mol",
+      "solution": "n(Fe) = 5,6 / 56 = 0,1 mol. Bảo toàn e: Fe⁰ → Fe⁺³ + 3e (cho 0,3 mol e); N⁺⁵ + 1e → N⁺⁴ (NO₂) ⇒ n(NO₂) = 0,3 mol."
+    },
+    {
+      "id": "sa-15",
+      "grade": 12,
+      "difficulty": "Nâng cao",
+      "topic": "Điện phân dung dịch",
+      "question": "Điện phân dung dịch CuSO₄ với điện cực trơ bằng dòng điện cường độ I = 5 A trong thời gian t = 1930 giây (F = 96500 C/mol). Tính khối lượng Cu (M = 64) bám trên cathode theo gam.",
+      "answer": "3.2",
+      "accept": ["3.2", "3,2"],
+      "unit": "g",
+      "solution": "n(e) = I·t / F = (5 × 1930) / 96500 = 0,1 mol. Cu²⁺ + 2e → Cu ⇒ n(Cu) = 0,05 mol ⇒ m(Cu) = 0,05 × 64 = 3,2 g."
+    }
+  ]
+}

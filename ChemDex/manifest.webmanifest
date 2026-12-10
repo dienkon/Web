@@ -1,0 +1,41 @@
+{
+  "name": "ChemDex — Nền Tảng Hóa Học Tương Tác",
+  "short_name": "ChemDex",
+  "description": "Bảng tuần hoàn tương tác 118 nguyên tố, mô hình phân tử 3D, phòng thí nghiệm ảo 2D/3D, an toàn phòng lab, bộ tiện ích & ôn tập chuẩn GDPT 2018.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#0f172a",
+  "theme_color": "#0f172a",
+  "lang": "vi",
+  "icons": [
+    {
+      "src": "/assets/icon/logo.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Bảng Tuần Hoàn",
+      "short_name": "Bảng TH",
+      "url": "/"
+    },
+    {
+      "name": "Tiện Ích & Cân Bằng",
+      "short_name": "Tiện ích",
+      "url": "/tien-ich/"
+    },
+    {
+      "name": "Ôn Tập GDPT 2018",
+      "short_name": "Ôn tập",
+      "url": "/on-tap/"
+    },
+    {
+      "name": "An Toàn Phòng Lab",
+      "short_name": "An toàn",
+      "url": "/lab-safety/"
+    }
+  ]
+}

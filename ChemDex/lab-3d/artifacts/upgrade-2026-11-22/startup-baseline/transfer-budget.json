@@ -1,0 +1,46 @@
+{
+  "files": [
+    {
+      "file": "main-Q41AApA9.js",
+      "bytes": 1787,
+      "gzipBytes": 969
+    },
+    {
+      "file": "vendor-react-v6kLcHwN.js",
+      "bytes": 198437,
+      "gzipBytes": 62330
+    },
+    {
+      "file": "vendor-three-BbncVmtY.js",
+      "bytes": 742049,
+      "gzipBytes": 192216
+    },
+    {
+      "file": "vendor-r3f-oJhfAAlC.js",
+      "bytes": 729113,
+      "gzipBytes": 295192
+    },
+    {
+      "file": "App-DDnBbua2.js",
+      "bytes": 517643,
+      "gzipBytes": 161741
+    },
+    {
+      "file": "ErrorBoundary-DT6IRPDs.js",
+      "bytes": 1378074,
+      "gzipBytes": 414110
+    },
+    {
+      "file": "vfx-programs-DeiCIwjO.js",
+      "bytes": 259611,
+      "gzipBytes": 61891
+    },
+    {
+      "file": "vendor-ui-BguxdA4T.js",
+      "bytes": 110178,
+      "gzipBytes": 27938
+    }
+  ],
+  "bytes": 3936892,
+  "gzipBytes": 1216387
+}

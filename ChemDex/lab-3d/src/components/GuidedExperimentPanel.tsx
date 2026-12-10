@@ -11,11 +11,13 @@ import { experimentEngine, type ExperimentDifficultyMode } from '../engine/exper
 import { ACID_BASE_TITRATION, acidBaseReportedPh, assessAcidBaseTitration } from '../engine/acidBaseTitration';
 import { AGCL_PRACTICE, assessAgClPractice } from '../engine/agclPractice';
 import { MASS_CONSERVATION, assessMassConservation, massConservationPourPending, type MassConservationCup } from '../engine/massConservationPractice';
+import { IRON_COPPER_PRACTICE, assessIronCopper } from '../engine/ironCopperPractice';
 import { NEUTRALIZATION_PRACTICE, assessNeutralizationPractice, neutralizationProbeAttempt,
   type PracticeProbe } from '../engine/neutralizationPractice';
 import { labSound } from '../utils/audio';
 import { ObservationPanel } from './ObservationPanel';
 import { InstrumentRinseStatus } from './InstrumentRinseStatus';
+import { ChemicalFormula } from './ChemicalEquationView';
 import { activateInstrument, alignSelectedVessel, rinseInstrument, stirSelectedVessel } from '../handling/instrumentOperations';
 import { useInstrumentStore } from '../handling/instrumentState';
 import { currentBalanceObservation } from '../handling/balanceObservation';
@@ -49,6 +51,7 @@ export function GuidedExperimentPanel({ onOpenTitration, visible }: { onOpenTitr
     buretteOpen,
     isMixing,
     stockDosePending,
+    ironDoseActive,
     isSimulationPaused,
     moveMode,
     inFlightPours,
@@ -77,6 +80,7 @@ export function GuidedExperimentPanel({ onOpenTitration, visible }: { onOpenTitr
     buretteOpen: state.burette.isDispensing,
     isMixing: state.isMixing,
     stockDosePending: state.stockDosePending,
+    ironDoseActive: state.pouringChemical?.targetId === IRON_COPPER_PRACTICE.receiverId,
     isSimulationPaused: state.isSimulationPaused,
     moveMode: state.moveMode,
     inFlightPours: visible && state.activeExperimentId === MASS_CONSERVATION.id ? state.inFlightPours : undefined,
@@ -105,6 +109,7 @@ export function GuidedExperimentPanel({ onOpenTitration, visible }: { onOpenTitr
   const isAgClPractice = currentExperiment?.id === AGCL_PRACTICE.id;
   const isNeutralizationPractice = currentExperiment?.id === NEUTRALIZATION_PRACTICE.id;
   const isConservationPractice = currentExperiment?.id === MASS_CONSERVATION.id;
+  const isIronCopperPractice = currentExperiment?.id === IRON_COPPER_PRACTICE.id;
   const conservationPending = massConservationPourPending(inFlightPours ?? []);
   const titrationVessel = vessels[ACID_BASE_TITRATION.vesselId];
   const acidBaseAssessment = useMemo(() => isAcidBaseTitration
@@ -118,7 +123,12 @@ export function GuidedExperimentPanel({ onOpenTitration, visible }: { onOpenTitr
     ? assessMassConservation(vessels, experimentDifficulty, conservationPending) : null,
   [isConservationPractice, vessels, experimentDifficulty, conservationPending]);
   const weighingStage = activeStepIndex === 0 ? 'before' : 'after';
-  const practiceAssessment = acidBaseAssessment ?? agclAssessment ?? neutralizationAssessment;
+  const ironSample = vessels[IRON_COPPER_PRACTICE.receiverId];
+  const ironDosing = stockDosePending || ironDoseActive;
+  const ironCopperAssessment = useMemo(() => isIronCopperPractice
+    ? assessIronCopper(ironSample, experimentDifficulty, ironDosing) : null,
+  [isIronCopperPractice, ironSample, experimentDifficulty, ironDosing]);
+  const practiceAssessment = acidBaseAssessment ?? agclAssessment ?? neutralizationAssessment ?? ironCopperAssessment;
   const probeTool: PracticeProbe | null = isNeutralizationPractice && activeStepIndex !== 1
     ? activeStepIndex === 0 ? 'thermometer' : 'ph_meter' : null;
   const practiceProbe = useInstrumentStore(state => visible && isNeutralizationPractice ? state.practiceProbe : null);
@@ -159,8 +169,9 @@ export function GuidedExperimentPanel({ onOpenTitration, visible }: { onOpenTitr
     spatulaState,
     contaminatedTools: toolContamination,
     inFlightPours,
+    stockDosePending: ironDosing,
     recentActions: []
-  }), [vessels, burners, activeTool, spatulaState, toolContamination, inFlightPours]);
+  }), [vessels, burners, activeTool, spatulaState, toolContamination, inFlightPours, ironDosing]);
 
   // Validate current step
   const currentStep = currentExperiment ? currentExperiment.steps[activeStepIndex] : null;
@@ -184,8 +195,11 @@ export function GuidedExperimentPanel({ onOpenTitration, visible }: { onOpenTitr
     const liveNeutralization = isNeutralizationPractice ? assessNeutralizationPractice(state.vessels, experimentDifficulty) : null;
     const liveConservation = isConservationPractice
       ? assessMassConservation(state.vessels, experimentDifficulty, massConservationPourPending(state.inFlightPours)) : null;
+    const stockActive = state.stockDosePending || state.pouringChemical?.targetId === IRON_COPPER_PRACTICE.receiverId;
+    const liveIron = isIronCopperPractice
+      ? assessIronCopper(state.vessels[IRON_COPPER_PRACTICE.receiverId], experimentDifficulty, stockActive) : null;
     const liveAssessment = isAcidBaseTitration ? assessAcidBaseTitration(sample, experimentDifficulty)
-      : liveAgCl ?? liveNeutralization ?? liveConservation;
+      : liveAgCl ?? liveNeutralization ?? liveConservation ?? liveIron;
     const massError = liveConservation?.metrics.conservationError_g;
     const report = experimentEngine.generateGuidedReport({
       experimentId: currentExperiment.id,
@@ -193,7 +207,8 @@ export function GuidedExperimentPanel({ onOpenTitration, visible }: { onOpenTitr
       steps: currentExperiment.steps,
       state: {
         vessels: state.vessels, burners: state.burners, activeTool: state.activeTool,
-        spatulaState: state.spatulaState, contaminatedTools: state.toolContamination, recentActions: [], inFlightPours: state.inFlightPours,
+        spatulaState: state.spatulaState, contaminatedTools: state.toolContamination, recentActions: [],
+        inFlightPours: state.inFlightPours, stockDosePending: stockActive,
       },
       selfConfirmedSteps: state.selfConfirmedSteps,
       contaminationCount: Object.values(state.toolContamination).filter(chemical => chemical !== null).length,
@@ -202,8 +217,10 @@ export function GuidedExperimentPanel({ onOpenTitration, visible }: { onOpenTitr
       durationSeconds: experimentDifficulty === 'exam' ? Math.floor((Date.now() - examStartTime.current) / 1000) : 0,
       toleranceErrors: liveAgCl ? [liveAgCl.metrics.agclError_ml]
         : liveNeutralization ? [liveNeutralization.metrics.neutralizationError_ml]
-          : liveConservation && massError !== undefined ? [massError / liveConservation.tolerance] : liveAssessment ? [] : undefined,
-      measurementPending: isConservationPractice && massError === undefined,
+          : liveConservation && massError !== undefined ? [massError / liveConservation.tolerance]
+            : liveIron ? [liveIron.metrics.ironCopperDoseError_g / liveIron.tolerance] : liveAssessment ? [] : undefined,
+      measurementPending: isConservationPractice && massError === undefined
+        || !!liveIron && (stockActive || liveIron.metrics.ironCopperDose_g === 0),
       quantitativeMetrics: {
         ...liveAssessment?.metrics,
         finalPh: isAcidBaseTitration ? acidBaseReportedPh(sample)
@@ -376,6 +393,50 @@ export function GuidedExperimentPanel({ onOpenTitration, visible }: { onOpenTitr
         <p className="text-xs text-slate-600 leading-relaxed">
           {language === 'en' ? currentExperiment.objective_en : currentExperiment.objective_vi}
         </p>
+
+        {/* Visual Step Progress Bar & Allowed Reagent Chips */}
+        {!isObserving && totalSteps > 0 && (
+          <div className="space-y-1.5 pt-0.5">
+            <div className="h-1.5 w-full rounded-full bg-slate-100 overflow-hidden">
+              <div
+                className="h-full rounded-full bg-gradient-to-r from-blue-500 to-emerald-500 transition-all duration-300"
+                style={{
+                  width: `${Math.min(
+                    100,
+                    Math.round(
+                      ((activeStepIndex + (validationResult?.isValid || selfConfirmed ? 1 : 0.2)) / totalSteps) * 100
+                    )
+                  )}%`,
+                }}
+              />
+            </div>
+            {currentExperiment.allowedChemicals.length > 0 && (
+              <div className="flex flex-wrap items-center gap-1 pt-0.5">
+                <span className="text-[10px] font-semibold text-slate-400 mr-0.5">
+                  {t('Reagents:', 'Hóa chất:')}
+                </span>
+                {currentExperiment.allowedChemicals.map(formula => (
+                  <button
+                    key={formula}
+                    type="button"
+                    onClick={() => {
+                      const st = useAppStore.getState();
+                      const target = st.selectedVesselId || st.vesselIds[0];
+                      if (target) {
+                        st.setPendingDispense({ chemical: formula, targetVesselId: target });
+                      }
+                    }}
+                    title={t('Click to dispense into selected vessel', 'Nhấn để đong vào bình đang chọn')}
+                    className="px-1.5 py-0.5 rounded-md bg-slate-100 hover:bg-blue-50 border border-slate-200/80 hover:border-blue-300 text-[10px] text-slate-700 hover:text-blue-700 transition-colors cursor-pointer"
+                  >
+                    <ChemicalFormula formula={formula} />
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+
         {hasManualSteps && <p className="text-[11px] text-slate-600">
           {t('This lesson records self-confirmed steps in a practice summary.', 'Bài này ghi các bước bạn tự xác nhận vào phiếu thực hành.')}
         </p>}
@@ -672,6 +733,24 @@ export function GuidedExperimentPanel({ onOpenTitration, visible }: { onOpenTitr
               undefined, { revealInspector: false })}
             className="rounded bg-blue-50 px-2.5 py-2 text-xs font-semibold text-blue-700 hover:bg-blue-100 disabled:opacity-40"
           >{t('Pour from source into receiver', 'Rót từ cốc nguồn vào cốc nhận')}</button>}
+          {ironCopperAssessment && activeStepIndex === 1 && <button type="button"
+            disabled={!ironCopperAssessment.steps[0].isValid || ironDosing || isMixing || moveMode || isSimulationPaused
+              || ironCopperAssessment.metrics.ironCopperDose_g >= IRON_COPPER_PRACTICE.ironTarget_g}
+            onClick={() => {
+              const { receiverId, ironStock, ironTarget_g } = IRON_COPPER_PRACTICE;
+              const state = useAppStore.getState();
+              const actual_g = assessIronCopper(state.vessels[receiverId], experimentDifficulty).metrics.ironCopperDose_g;
+              state.triggerPour(ironStock, receiverId, ironTarget_g - actual_g);
+            }}
+            className="rounded bg-blue-50 px-2.5 py-2 text-xs font-semibold text-blue-700 hover:bg-blue-100 disabled:opacity-40"
+          >{ironCopperAssessment.metrics.ironCopperDose_g > 0 ? t('Add the remaining iron dose', 'Thêm phần iron còn thiếu')
+            : t('Add 0.500 g of iron', 'Thêm 0,500 g iron')}</button>}
+          {ironCopperAssessment && activeStepIndex === 2 && <dl className="space-y-1 rounded-lg bg-slate-50 p-2.5 text-xs">
+            <div className="flex justify-between gap-2"><dt>{t('Copper attached to iron', 'Copper bám trên iron')}</dt>
+              <dd className="font-mono">{ironCopperAssessment.metrics.ironCopperAttached_g.toFixed(3)} g</dd></div>
+            <div className="flex justify-between gap-2"><dt>{t('Dissolved copper remaining', 'Copper còn hòa tan')}</dt>
+              <dd className="font-mono">{ironCopperAssessment.metrics.ironCopperRemainingCu_mmol.toFixed(3)} mmol</dd></div>
+          </dl>}
 
           {/* Tolerance & Real-time Sensor Feedback */}
           {validationResult && validationResult.targetValue !== undefined && (
@@ -907,6 +986,12 @@ export function GuidedExperimentPanel({ onOpenTitration, visible }: { onOpenTitr
                   <dt>{label}</dt><dd className="shrink-0 font-bold">{value === undefined ? '—' : `${value.toFixed(3)} g`}</dd>
                 </div>)}
               </dl>}
+              {gradeReport.quantitativeMetrics?.ironCopperDose_g !== undefined && <div className="space-y-1 rounded-lg bg-slate-50 p-2.5 text-xs text-slate-700">
+                <p>{t('Iron received', 'Iron đã vào cốc')} <strong>{gradeReport.quantitativeMetrics.ironCopperDose_g.toFixed(3)} g</strong></p>
+                <p>{t('Copper attached to iron', 'Copper bám trên iron')} <strong>{gradeReport.quantitativeMetrics.ironCopperAttached_g?.toFixed(3)} / {gradeReport.quantitativeMetrics.ironCopperTarget_g?.toFixed(3)} g</strong></p>
+                <p>{t('Loose copper', 'Copper rời')} <strong>{gradeReport.quantitativeMetrics.ironCopperReleased_g?.toFixed(3)} g</strong></p>
+                <p>{t('Dissolved copper remaining', 'Copper còn hòa tan')} <strong>{gradeReport.quantitativeMetrics.ironCopperRemainingCu_mmol?.toFixed(3)} mmol</strong></p>
+              </div>}
 
               {/* Instructor Feedback */}
               <div className="bg-slate-50 border border-slate-200 rounded-xl p-3 text-xs space-y-1">

@@ -19,7 +19,7 @@ test('substance-named directories and canonical URLs preserve all former documen
     assert.equal(documentURL(doc),`/trung-tam/tai-lieu-so/${doc.slug}/`);
     for(const alias of [doc.id,...(doc.legacyIds??[])])assert.equal(routes[alias],doc.slug);
   }
-  assert.equal(Object.keys(routes).filter(id=>id.startsWith('ho-so-')).length,468);
+  assert.equal(Object.keys(routes).filter(id=>id.startsWith('ho-so-')).length,474);
 });
 test('library metadata, files and explicit chemical identities stay in sync',()=>{
   const report=auditLibrary();assert.deepEqual(report.errors,[]);

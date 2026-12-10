@@ -21,6 +21,10 @@ export const TestTubeSvg: React.FC<TestTubeSvgProps> = ({ equipment, isSelected 
   } = equipment;
   const showOpenFlame = hasOpenFlame ?? Boolean(isBeingHeated);
   const mirrorOpacity = Math.max(0, Math.min(1, silverMirrorProgress ?? (hasSilverMirror ? 1 : 0)));
+  const tiltDeg = equipment.tilt_deg ?? 0;
+  const isTilted = Math.abs(tiltDeg) > 0.5;
+  const pressureAtm = equipment.internalPressure_atm ?? 1.0;
+  const pressureColor = pressureAtm > 1.6 ? '#ef4444' : pressureAtm > 1.2 ? '#f59e0b' : '#38bdf8';
 
   const fillRatio = Math.min(1.0, Math.max(0, volume_ml / capacity_ml));
   const maxLiquidHeight = 135;
@@ -108,35 +112,43 @@ export const TestTubeSvg: React.FC<TestTubeSvgProps> = ({ equipment, isSelected 
       {/* Contact Shadow */}
       <ellipse cx="26" cy="172" rx="14" ry="4" fill="#0f172a" fillOpacity="0.12" />
 
-      {/* Clipped Liquid Contents */}
+      {/* Clipped Liquid Contents (Gravity-Compensated When Tilted!) */}
       <g clipPath={`url(#tubeClip-${id})`}>
         {totalLiquidHeight > 0 && (
           <g>
-            <rect
-              x="10"
-              y={liquidY}
-              width="32"
-              height={totalLiquidHeight + 20}
-              fill={`url(#tubeLiquidGrad-${id})`}
-              fillOpacity={liquidOpacity}
-            />
+            <g transform={isTilted ? `rotate(${(-tiltDeg).toFixed(1)} 26 ${liquidY.toFixed(1)})` : undefined}>
+              <rect
+                x={isTilted ? -140 : 10}
+                y={liquidY}
+                width={isTilted ? 330 : 32}
+                height={totalLiquidHeight + (isTilted ? 200 : 20)}
+                fill={`url(#tubeLiquidGrad-${id})`}
+                fillOpacity={liquidOpacity}
+              />
 
-            {/* Meniscus */}
-            <ellipse
-              cx="26"
-              cy={liquidY}
-              rx="14"
-              ry="3"
-              fill={liquidColorHex}
-              fillOpacity={Math.min(0.95, liquidOpacity * 1.05)}
-            />
-            <path
-              d={`M 12 ${liquidY} Q 26 ${liquidY + 2.5} 40 ${liquidY}`}
-              fill="none"
-              stroke="#ffffff"
-              strokeWidth="1.2"
-              strokeOpacity="0.6"
-            />
+              {/* Meniscus */}
+              {!isTilted ? (
+                <>
+                  <ellipse
+                    cx="26"
+                    cy={liquidY}
+                    rx="14"
+                    ry="3"
+                    fill={liquidColorHex}
+                    fillOpacity={Math.min(0.95, liquidOpacity * 1.05)}
+                  />
+                  <path
+                    d={`M 12 ${liquidY} Q 26 ${liquidY + 2.5} 40 ${liquidY}`}
+                    fill="none"
+                    stroke="#ffffff"
+                    strokeWidth="1.2"
+                    strokeOpacity="0.65"
+                  />
+                </>
+              ) : (
+                <line x1="-140" y1={liquidY} x2="190" y2={liquidY} stroke="#ffffff" strokeWidth="1.5" strokeOpacity="0.72" />
+              )}
+            </g>
 
             {/* Specular Silver Mirror Coating (Tollens test inside tube) */}
             {(hasSilverMirror || mirrorOpacity > 0.04) && (
@@ -163,10 +175,12 @@ export const TestTubeSvg: React.FC<TestTubeSvgProps> = ({ equipment, isSelected 
         clipPathId={`tubeClip-${id}`}
       />
       {equipment.isSealed && (
-        <g>
-          <polygon points="10,8 42,8 39,20 13,20" fill="#78350f" stroke="#451a03" strokeWidth="1.2" />
-          <text x="26" y="5" textAnchor="middle" fontSize="6.5" fontWeight="bold" fill="#fbbf24" fontFamily="monospace">
-            {(equipment.internalPressure_atm ?? 1.0).toFixed(2)}atm
+        <g className={pressureAtm > 1.6 ? 'animate-pulse' : ''}>
+          <polygon points="10,8 42,8 39,20 13,20" fill="#44403c" stroke="#1c1917" strokeWidth="1.2" />
+          <line x1="13" y1="11" x2="39" y2="11" stroke="#a8a29e" strokeWidth="1" opacity="0.6" />
+          <rect x="4" y="-5" width="44" height="10" rx="3.5" fill="#0f172a" fillOpacity="0.88" stroke={pressureColor} strokeWidth="0.8" />
+          <text x="26" y="2.5" textAnchor="middle" fontSize="6.2" fontWeight="bold" fill={pressureColor} fontFamily="monospace">
+            {pressureAtm.toFixed(2)}atm
           </text>
         </g>
       )}

@@ -172,16 +172,49 @@ const TOOL_SPECS: Record<string, [string, Vec3, number]> = {
   pipette_bulb: ['rubber', [0.035, 0.05, 0.035], 0.015], water_bath: ['steel', [0.22, 0.14, 0.18], 1.8],
   gas_collector: ['borosilicate', [0.035, 0.20, 0.035], 0.08],
 };
+const CYLINDRICAL_TOOL_IDS = new Set([
+  'pipette', 'burette', 'thermometer', 'stirring_rod', 'stopper', 'cork_stopper',
+  'alcohol_burner', 'bunsen_burner', 'reagent_bottle', 'amber_bottle', 'force_meter', 'gas_collector',
+]);
+
+function buildToolColliders(id: string, d: Vec3): ColliderShape[] {
+  if (id === 'retort_stand') {
+    // Cast-iron flat base plate + vertical cylindrical steel mast
+    return [
+      { kind: 'box', halfExtents_m: [d[0] / 2, 0.008, d[2] / 2], center_m: [0, -d[1] / 2 + 0.008, 0] },
+      { kind: 'cylinder', radius_m: 0.006, halfHeight_m: d[1] / 2 - 0.008, center_m: [-d[0] * 0.32, 0.008, 0] },
+    ];
+  }
+  if (id === 'pipette_bulb') {
+    const r = Math.min(d[0], d[2]) / 2;
+    return [
+      { kind: 'ball', radius_m: r, center_m: [0, 0.004, 0] },
+      { kind: 'cylinder', radius_m: r * 0.35, halfHeight_m: d[1] * 0.25, center_m: [0, -d[1] * 0.25, 0] },
+    ];
+  }
+  if (CYLINDRICAL_TOOL_IDS.has(id)) {
+    return [{ kind: 'cylinder', radius_m: Math.min(d[0], d[2]) / 2, halfHeight_m: d[1] / 2, center_m: [0, 0, 0] }];
+  }
+  return [{ kind: 'box', halfExtents_m: d.map(v => v / 2) as Vec3, center_m: [0, 0, 0] }];
+}
+
 export function toolDefinition(id: string): PhysicalObjectDefinition {
   const spec = TOOL_SPECS[id];
   if (!spec) throw new Error(`Unknown physical object ${id}`);
   const [materialId, d, mass] = spec;
+  const colliders = buildToolColliders(id, d);
+  const isCyl = CYLINDRICAL_TOOL_IDS.has(id);
+  const r = Math.min(d[0], d[2]) / 2;
+  const h = d[1];
+  const inertia: Vec3 = isCyl
+    ? [mass * (3 * r * r + h * h) / 12, 0.5 * mass * r * r, mass * (3 * r * r + h * h) / 12]
+    : [mass * (d[1] ** 2 + d[2] ** 2) / 12, mass * (d[0] ** 2 + d[2] ** 2) / 12, mass * (d[0] ** 2 + d[1] ** 2) / 12];
   return { id: `tool:${id}`, name: id, category: 'tool', materialId, mass_kg: mass, centerOfMass_m: [0, 0, 0],
-    inertia_kg_m2: [mass * (d[1] ** 2 + d[2] ** 2) / 12, mass * (d[0] ** 2 + d[2] ** 2) / 12, mass * (d[0] ** 2 + d[1] ** 2) / 12],
-    dimensions_m: [...d], colliders: [{ kind: 'box', halfExtents_m: d.map(v => v / 2) as Vec3, center_m: [0, 0, 0] }],
+    inertia_kg_m2: inertia,
+    dimensions_m: [...d], colliders,
     fixed: false, grip_m: [0, 0, 0], ports: [],
     behaviors: ['gravity', 'collision', 'grip', 'contact', 'measurement'],
-    validation: { ...estimatedRecord(`tool:${id}`), limitations: ['Bounding box proxy: not contact-validated against rendered apparatus.', 'Dimensions, mass, calibration and mechanical interfaces need a selected instrument specification.'] } };
+    validation: { ...estimatedRecord(`tool:${id}`), limitations: ['Shape-matched analytic collider (cylinder/compound/box); mechanical interfaces remain simplified.', 'Dimensions, mass, calibration and mechanical interfaces need a selected instrument specification.'] } };
 }
 export function sampleDefinition(materialId: string, volume_m3 = 1e-6): PhysicalObjectDefinition {
   const m = MATERIALS[materialId];

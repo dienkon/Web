@@ -29,7 +29,8 @@ export const COORDINATION_PROGRAMS: ReactionProgram[] = [
       duration_s: 5.0,
       timeline: [
         { id: 'chroma', atom: 'beerLambertFade', anchor: 'bulk', window: [0, 0.7], intensity: 1.2, params: { startColor: '#f472b6', endColor: '#1d4ed8', opticalPath_cm: 4.5 } },
-        { id: 'swirl', atom: 'liquidSwirl', anchor: 'bulk', window: [0, 0.6], intensity: 0.9, params: { speed: 1.5, color: '#2563eb' } }
+        { id: 'swirl', atom: 'liquidSwirl', anchor: 'bulk', window: [0, 0.6], intensity: 0.9, params: { speed: 1.5, color: '#2563eb' } },
+        { id: 'front', atom: 'reactionDiffusionFront', anchor: 'bulk', window: [0, 0.75], intensity: 1.0, params: { finalColor: '#1d4ed8' } }
       ],
       after: {
         liquidColor: '#1e40af',
@@ -68,7 +69,8 @@ export const COORDINATION_PROGRAMS: ReactionProgram[] = [
       duration_s: 6.0,
       timeline: [
         { id: 'chroma', atom: 'beerLambertFade', anchor: 'bulk', window: [0, 0.75], intensity: 1.1, params: { startColor: '#10b981', endColor: '#4338ca', opticalPath_cm: 4.5 } },
-        { id: 'swirl', atom: 'liquidSwirl', anchor: 'bulk', window: [0, 0.5], intensity: 0.8, params: { speed: 1.2, color: '#6366f1' } }
+        { id: 'swirl', atom: 'liquidSwirl', anchor: 'bulk', window: [0, 0.5], intensity: 0.8, params: { speed: 1.2, color: '#6366f1' } },
+        { id: 'front', atom: 'reactionDiffusionFront', anchor: 'pourPoint', window: [0.02, 0.75], intensity: 1.0, params: { finalColor: '#4338ca' } }
       ],
       after: {
         liquidColor: '#3730a3',
@@ -109,7 +111,8 @@ export const COORDINATION_PROGRAMS: ReactionProgram[] = [
       duration_s: 5.5,
       timeline: [
         { id: 'chroma', atom: 'beerLambertFade', anchor: 'bulk', window: [0, 0.4], intensity: 1.3, params: { startColor: '#fbbf24', endColor: '#7f1d1d', opticalPath_cm: 4.5 } },
-        { id: 'diffusion', atom: 'liquidSwirl', anchor: 'pourPoint', window: [0, 0.8], intensity: 1.1, params: { speed: 2.8, color: '#991b1b' } }
+        { id: 'diffusion', atom: 'liquidSwirl', anchor: 'pourPoint', window: [0, 0.8], intensity: 1.1, params: { speed: 2.8, color: '#991b1b' } },
+        { id: 'front', atom: 'reactionDiffusionFront', anchor: 'pourPoint', window: [0, 0.65], intensity: 1.1, params: { finalColor: '#7f1d1d' } }
       ],
       after: {
         liquidColor: '#7f1d1d',
@@ -150,6 +153,7 @@ export const COORDINATION_PROGRAMS: ReactionProgram[] = [
       timeline: [
         { id: 'precip', atom: 'precipitateNucleation', anchor: 'bulk', window: [0, 0.4], intensity: 1.25, params: { morphology: 'colloidal', color: '#0c4a6e', nucleationRate: 95 } },
         { id: 'turb', atom: 'turbidityShift', anchor: 'bulk', window: [0, 0.5], intensity: 1.1, params: { maxTurbidity: 0.98, hazeColor: '#0369a1' } },
+        { id: 'tyndall', atom: 'tyndallBeam', anchor: 'bulk', window: [0.05, 0.95], intensity: 0.95, params: { scatterColor: '#0284c7' } },
         { id: 'sed', atom: 'stokesSedimentation', anchor: 'bottom', window: [0.3, 1.0], intensity: 0.9, params: { stokesRadius_um: 0.8, sedimentColor: '#075985', bedHeight_mm: 6.0 } }
       ],
       after: {
@@ -191,7 +195,9 @@ export const COORDINATION_PROGRAMS: ReactionProgram[] = [
       duration_s: 7.0,
       timeline: [
         { id: 'precip', atom: 'precipitateNucleation', anchor: 'bulk', window: [0, 0.4], intensity: 1.2, params: { morphology: 'colloid', color: '#0369a1', nucleationRate: 90 } },
-        { id: 'turb', atom: 'turbidityShift', anchor: 'bulk', window: [0, 0.5], intensity: 1.0, params: { maxTurbidity: 0.95, hazeColor: '#0284c7' } }
+        { id: 'turb', atom: 'turbidityShift', anchor: 'bulk', window: [0, 0.5], intensity: 1.0, params: { maxTurbidity: 0.95, hazeColor: '#0284c7' } },
+        { id: 'tyndall', atom: 'tyndallBeam', anchor: 'bulk', window: [0.05, 0.95], intensity: 0.92, params: { scatterColor: '#0284c7' } },
+        { id: 'sed', atom: 'stokesSedimentation', anchor: 'bottom', window: [0.35, 1.0], intensity: 0.9, params: { stokesRadius_um: 0.85, sedimentColor: '#0369a1', bedHeight_mm: 5.5 } }
       ],
       after: {
         liquidColor: '#f8fafc',
@@ -273,7 +279,8 @@ export const COORDINATION_PROGRAMS: ReactionProgram[] = [
       duration_s: 6.0,
       timeline: [
         { id: 'erosion', atom: 'solidErosion', anchor: 'bottom', window: [0, 0.8], intensity: 1.1, params: { initialShape: 'sediment', erosionRate: 0.4 } },
-        { id: 'turb_clear', atom: 'turbidityShift', anchor: 'bulk', window: [0.1, 0.9], intensity: 1.0, params: { maxTurbidity: 0.05, hazeColor: '#ffffff' } }
+        { id: 'turb_clear', atom: 'turbidityShift', anchor: 'bulk', window: [0.1, 0.9], intensity: 1.0, params: { maxTurbidity: 0.05, hazeColor: '#ffffff' } },
+        { id: 'swirl', atom: 'liquidSwirl', anchor: 'pourPoint', window: [0, 0.7], intensity: 0.8, params: { speed: 1.2, color: '#f8fafc' } }
       ],
       after: {
         liquidColor: '#f8fafc',
@@ -313,7 +320,8 @@ export const COORDINATION_PROGRAMS: ReactionProgram[] = [
       duration_s: 6.5,
       timeline: [
         { id: 'erosion', atom: 'solidErosion', anchor: 'bottom', window: [0, 0.85], intensity: 1.0, params: { initialShape: 'sediment', erosionRate: 0.35 } },
-        { id: 'turb', atom: 'turbidityShift', anchor: 'bulk', window: [0.1, 0.95], intensity: 0.9, params: { maxTurbidity: 0.05, hazeColor: '#fef08a' } }
+        { id: 'turb', atom: 'turbidityShift', anchor: 'bulk', window: [0.1, 0.95], intensity: 0.9, params: { maxTurbidity: 0.05, hazeColor: '#fef08a' } },
+        { id: 'swirl', atom: 'liquidSwirl', anchor: 'pourPoint', window: [0, 0.75], intensity: 0.8, params: { speed: 1.15, color: '#fef9c3' } }
       ],
       after: {
         liquidColor: '#f8fafc',

@@ -21,6 +21,31 @@ export interface VfxEventMap {
     position: [number, number, number];
     intensity: number;
   };
+  'burner:snuff': {
+    burnerId: string;
+    position: [number, number, number];
+  };
+  'burner:drop': {
+    burnerId: string;
+    position: [number, number, number];
+    chemical: string;
+    color: string;
+    isSolid: boolean;
+  };
+  'burner:reaction': {
+    burnerId: string;
+    position: [number, number, number];
+    chemical: string;
+    primaryColor: string;
+    secondaryColor: string;
+    sparkColor?: string;
+    sparkCount: number;
+    smokeColor?: string;
+    smokeDensity: number;
+    flashIntensity: number;
+    flareBoost: number;
+    isDangerous: boolean;
+  };
   'explosion': {
     kind?: 'fragmentation' | 'pressure' | 'combustion';
     /** Explicit emitted light budget; mechanical rupture alone has none. */

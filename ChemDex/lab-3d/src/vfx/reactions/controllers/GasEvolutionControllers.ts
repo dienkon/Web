@@ -13,7 +13,16 @@
  */
 
 import { ReactionVisualController, ReactionContext, ReactionZone } from '../types';
-import { liquidGeometry } from '../../../science/vesselGeometry';
+import { liquidGeometry, vesselLiquidSurfaceY } from '../../../science/vesselGeometry';
+
+function floorZoneY(context: ReactionContext | undefined, offset: number, fallback: number): number {
+  return context?.vessel?.type ? liquidGeometry(context.vessel.type).floorY + offset : fallback;
+}
+
+function surfaceZoneY(context: ReactionContext | undefined, offset: number, fallback: number): number {
+  if (!context?.vessel?.type) return fallback;
+  return vesselLiquidSurfaceY(context.vessel) + offset;
+}
 
 function updateMeteredMetalAcid({ runtime, vessel }: ReactionContext, particleLimit: number): boolean {
   if (typeof runtime.customData.chemistryProgress !== 'number') return false;
@@ -53,8 +62,8 @@ export class CaCo3HclGasController implements ReactionVisualController {
     runtime.gasGenerationRate = runtime.reactionRate * 40.0;
   }
 
-  public getReactionZone(): ReactionZone {
-    return { origin: 'solidSurface', position: [0, -0.6, 0], radius: 0.25 };
+  public getReactionZone(context?: ReactionContext): ReactionZone {
+    return { origin: 'solidSurface', position: [0, floorZoneY(context, 0.04, -0.6), 0], radius: 0.25 };
   }
 
   public finalize(context: ReactionContext): void {
@@ -164,17 +173,18 @@ export class H2o2Mno2CatalyticController implements ReactionVisualController {
 
   public update(context: ReactionContext): void {
     const { runtime, dt } = context;
+    if (!Number.isFinite(dt) || dt <= 0) return;
     runtime.elapsed += dt;
     runtime.progress = Math.min(1.0, runtime.elapsed / runtime.duration);
 
-    // Oxygen bubbles nucleate strictly from black MnO2 powder surface
+    // Oxygen bubbles nucleate strictly from black MnO2 powder surface; thermal solver owns temperature
     runtime.reactionRate = Math.max(0, 1.0 - runtime.progress);
     runtime.gasGenerationRate = runtime.reactionRate * 60.0;
-    runtime.temperature = 25.0 + 22.0 * runtime.progress;
+    runtime.temperature = context.vessel?.temperature_c ?? runtime.temperature;
   }
 
-  public getReactionZone(): ReactionZone {
-    return { origin: 'solidSurface', position: [0, -0.7, 0], radius: 0.22 };
+  public getReactionZone(context?: ReactionContext): ReactionZone {
+    return { origin: 'solidSurface', position: [0, floorZoneY(context, 0.03, -0.7), 0], radius: 0.22 };
   }
 
   public finalize(context: ReactionContext): void {
@@ -267,18 +277,18 @@ export class CuHno3ConcController implements ReactionVisualController {
     runtime.elapsed += dt;
     runtime.progress = Math.min(1.0, runtime.elapsed / runtime.duration);
 
-    // Vigorous red-brown NO2 gas billowing upward
+    // Vigorous red-brown NO2 gas billowing upward; thermal solver owns temperature
     runtime.reactionRate = Math.max(0, 1.0 - Math.pow(runtime.progress, 1.5));
     runtime.gasGenerationRate = runtime.reactionRate * 50.0;
-    runtime.temperature = 25.0 + 35.0 * runtime.progress;
+    runtime.temperature = context.vessel?.temperature_c ?? runtime.temperature;
 
-    if (runtime.reactionRate > 0.15) {
+    if (dt > 0 && runtime.reactionRate > 0.15) {
       addSurfaceImpulse(0, 0, 0.0022 * runtime.reactionRate, 0.16);
     }
   }
 
-  public getReactionZone(): ReactionZone {
-    return { origin: 'metalSurface', position: [0, -0.6, 0], radius: 0.2 };
+  public getReactionZone(context?: ReactionContext): ReactionZone {
+    return { origin: 'metalSurface', position: [0, floorZoneY(context, 0.04, -0.6), 0], radius: 0.2 };
   }
 
   public finalize(context: ReactionContext): void {
@@ -313,8 +323,8 @@ export class CuConcH2so4HeatedController implements ReactionVisualController {
     runtime.gasGenerationRate = runtime.reactionRate * 25.0;
   }
 
-  public getReactionZone(): ReactionZone {
-    return { origin: 'metalSurface', position: [0, -0.55, 0], radius: 0.2 };
+  public getReactionZone(context?: ReactionContext): ReactionZone {
+    return { origin: 'metalSurface', position: [0, floorZoneY(context, 0.04, -0.55), 0], radius: 0.2 };
   }
 
   public finalize(context: ReactionContext): void {

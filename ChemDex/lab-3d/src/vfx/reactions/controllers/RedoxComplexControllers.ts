@@ -15,6 +15,11 @@
 import { ReactionVisualController, ReactionContext, ReactionZone } from '../types';
 import { landoltInventory } from '../../../science/landoltClock';
 import { landoltColor } from '../../../engine/landoltClockLedger';
+import { liquidGeometry } from '../../../science/vesselGeometry';
+
+function floorZoneY(context: ReactionContext | undefined, offset: number, fallback: number): number {
+  return context?.vessel?.type ? liquidGeometry(context.vessel.type).floorY + offset : fallback;
+}
 
 /**
  * 07. Fe + CuSO4 -> Cu Plating
@@ -39,8 +44,8 @@ export class FeCuSo4DisplacementController implements ReactionVisualController {
     runtime.reactionRate = Math.max(0, 1.0 - runtime.progress);
   }
 
-  public getReactionZone(): ReactionZone {
-    return { origin: 'metalSurface', position: [0, -0.6, 0], radius: 0.15 };
+  public getReactionZone(context?: ReactionContext): ReactionZone {
+    return { origin: 'metalSurface', position: [0, floorZoneY(context, 0.04, -0.6), 0], radius: 0.15 };
   }
 
   public finalize(context: ReactionContext): void {
@@ -72,8 +77,8 @@ export class CuOh2ThermalDecompositionController implements ReactionVisualContro
     runtime.reactionRate = Math.min(1.0, runtime.progress * 1.5);
   }
 
-  public getReactionZone(): ReactionZone {
-    return { origin: 'bottom', position: [0, -0.85, 0], radius: 0.3 };
+  public getReactionZone(context?: ReactionContext): ReactionZone {
+    return { origin: 'bottom', position: [0, floorZoneY(context, 0.02, -0.85), 0], radius: 0.3 };
   }
 
   public finalize(context: ReactionContext): void {

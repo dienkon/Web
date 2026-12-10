@@ -1,11 +1,25 @@
 import * as THREE from 'three';
-import { NOISE_GLSL } from '../glsl/noise.glsl';
 
-export function createProceduralFlameMaterial(): THREE.ShaderMaterial {
+export interface ProceduralFlamePalette {
+  baseColor?: [number, number, number];
+  coreColor?: [number, number, number];
+  tipColor?: [number, number, number];
+  alphaScale?: number;
+}
+
+export function createProceduralFlameMaterial(palette?: ProceduralFlamePalette): THREE.ShaderMaterial {
+  const base = palette?.baseColor ?? [0.12, 0.35, 0.75];
+  const core = palette?.coreColor ?? [0.35, 0.58, 0.9];
+  const tip = palette?.tipColor ?? [0.5, 0.65, 0.9];
+  const alphaScale = palette?.alphaScale ?? 0.22;
   return new THREE.ShaderMaterial({
     uniforms: {
       uTime: { value: 0 },
       uIntensity: { value: 1.0 },
+      uBaseColor: { value: new THREE.Vector3(...base) },
+      uCoreColor: { value: new THREE.Vector3(...core) },
+      uTipColor: { value: new THREE.Vector3(...tip) },
+      uAlphaScale: { value: alphaScale },
     },
     vertexShader: /* glsl */ `
       uniform float uTime;
@@ -13,22 +27,29 @@ export function createProceduralFlameMaterial(): THREE.ShaderMaterial {
       varying vec3 vPosition;
       varying vec2 vUv;
       varying float vNoise;
-      ${NOISE_GLSL}
+
+      float fastFlameNoise(vec3 p) {
+        float w1 = sin(p.x * 1.15 + p.y * 0.95 + cos(p.z * 1.3 + p.y * 0.6));
+        float w2 = cos(p.z * 1.45 - p.y * 1.25 + sin(p.x * 1.1 - p.y * 0.8));
+        float w3 = sin((p.x + p.z) * 1.9 + p.y * 1.7);
+        return (w1 * 0.5 + w2 * 0.35 + w3 * 0.15);
+      }
 
       void main() {
         vUv = uv;
         vPosition = position;
 
-        // Displace vertices with ascending 3D simplex noise
+        // Displace vertices with fast analytical ascending flame turbulence
         float heightFactor = clamp((position.y + 0.2) / 0.8, 0.0, 1.0);
         vec3 noiseCoord = vec3(position.x * 5.0, position.y * 4.0 - uTime * 7.5, position.z * 5.0);
-        float n = snoise(noiseCoord);
+        float n = fastFlameNoise(noiseCoord);
         vNoise = n;
 
         vec3 transformed = position;
-        float wobble = n * pow(heightFactor, 1.5) * 0.14 * uIntensity;
+        float hPow = pow(heightFactor, 1.5);
+        float wobble = n * hPow * 0.14 * uIntensity;
         transformed.x += wobble;
-        transformed.z += snoise(noiseCoord + 12.5) * pow(heightFactor, 1.5) * 0.12 * uIntensity;
+        transformed.z += fastFlameNoise(noiseCoord + vec3(12.5, 7.3, 4.1)) * hPow * 0.12 * uIntensity;
 
         // Natural tapering elongation towards tip
         transformed.y += n * 0.05 * heightFactor;
@@ -39,6 +60,10 @@ export function createProceduralFlameMaterial(): THREE.ShaderMaterial {
     fragmentShader: /* glsl */ `
       uniform float uTime;
       uniform float uIntensity;
+      uniform vec3 uBaseColor;
+      uniform vec3 uCoreColor;
+      uniform vec3 uTipColor;
+      uniform float uAlphaScale;
       varying vec3 vPosition;
       varying vec2 vUv;
       varying float vNoise;
@@ -47,18 +72,13 @@ export function createProceduralFlameMaterial(): THREE.ShaderMaterial {
         // Height parameter normalized from base (0.0) to flame tip (1.0)
         float h = clamp((vPosition.y + 0.15) / 0.65, 0.0, 1.0);
 
-        // Illustrative faint H2 flame. Sodium aerosol emission is not modeled.
-        vec3 blueBase = vec3(0.12, 0.35, 0.75);
-        vec3 paleCore = vec3(0.35, 0.58, 0.9);
-        vec3 faintTip = vec3(0.5, 0.65, 0.9);
-
         vec3 color;
         if (h < 0.25) {
           float t = h / 0.25;
-          color = mix(blueBase, paleCore, t);
+          color = mix(uBaseColor, uCoreColor, t);
         } else {
           float t = (h - 0.25) / 0.75;
-          color = mix(paleCore, faintTip, t);
+          color = mix(uCoreColor, uTipColor, t);
         }
 
         // Core brightness boost
@@ -69,7 +89,7 @@ export function createProceduralFlameMaterial(): THREE.ShaderMaterial {
         float alpha = clamp(1.0 - edgeDist + vNoise * 0.35, 0.0, 1.0);
         alpha *= (1.0 - pow(h, 2.5));
 
-        gl_FragColor = vec4(color * uIntensity, alpha * 0.22);
+        gl_FragColor = vec4(color * uIntensity, alpha * uAlphaScale);
       }
     `,
     transparent: true,

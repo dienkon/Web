@@ -1,6 +1,7 @@
 import { EquipmentState, EquipmentType } from '../types/equipment';
 import { ChemicalDefinition, SimulationResult, SubstanceQuantity } from '../types/chemistry';
 import { prepareVesselSimulation } from '../chemistry/reactions/kineticsSolver';
+import { computeCalorimetricMixTemp } from '../chemistry/reactions/reactionIntelligence';
 import { computeMolarMass } from '../chemistry/core/formula';
 import { chemicalStockPhase } from '../data/chemicals';
 import { reactionRuntime2D } from '../vfx/ReactionRuntime2D';
@@ -291,11 +292,24 @@ export function applyChemicalDoseDeltaOnVessel(
   };
 
   const prevColor = eq.liquidColorHex || '#f8fafc';
+  const prevContentMass = eq.contents.reduce((sum, c) => sum + c.mass_g, 0);
+  const ambientTemp_c = 25.0;
+  const mixedInitTemp_c =
+    massAdded > 0.01 && prevContentMass > 0.01 && Math.abs(eq.temperature_c - ambientTemp_c) > 0.3
+      ? computeCalorimetricMixTemp(
+          prevContentMass,
+          eq.temperature_c,
+          eq.mixtureCp_J_kgK ?? 4184,
+          massAdded,
+          ambientTemp_c,
+          isLiquid ? 4184 : 850
+        )
+      : eq.temperature_c;
   const addPrep = prepareVesselSimulation(
     vesselWithInitMap,
     newContents,
     newVolume,
-    eq.temperature_c,
+    mixedInitTemp_c,
     eq.isOn || false,
     !eq.isSealed,
     { oxygenFraction: env.oxygenFraction },
@@ -321,6 +335,8 @@ export function applyChemicalDoseDeltaOnVessel(
     activeReactionLabel: addPrep.activeReactionLabel,
     activeReactionProgress: addPrep.activeReactionProgress,
     silverMirrorProgress: addPrep.silverMirrorProgress,
+    unmetConditionHint_vi: addPrep.unmetCondition?.label_vi,
+    unmetConditionHint_en: addPrep.unmetCondition?.label_en,
   });
 
   if (triggerVisualBurst || simResult.finalLiquidColorHex !== prevColor) {

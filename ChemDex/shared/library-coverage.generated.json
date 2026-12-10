@@ -1,9 +1,9 @@
 {
   "schema": "chemdex.library-coverage/1",
   "scope": "Mọi định danh trong kho cấu trúc hiện tại; nhiều định danh có thể cùng một chất. Có bài liên kết không đồng nghĩa nội dung đã được đối chiếu độc lập.",
-  "subjectCount": 498,
-  "documentCount": 487,
-  "linkedSubjectCount": 498,
+  "subjectCount": 506,
+  "documentCount": 493,
+  "linkedSubjectCount": 506,
   "missingSubjectCount": 0,
   "errors": [],
   "articles": [
@@ -374,14 +374,18 @@
     },
     {
       "id": "axit-axetic-c2h4o2",
-      "title": "Axit axetic (C₂H₄O₂): thành phần, mô hình và phản ứng",
+      "title": "Axit axetic (C₂H₄O₂) — Acid trong giấm và cuộc cải tiến âm thầm trong nhà máy",
       "subjectIds": [
         "cid-176",
         "chem-ch3cooh"
       ],
-      "sections": 7,
-      "characters": 7992,
+      "sections": 9,
+      "characters": 11441,
       "externalSources": [
+        "https://www.sciencedirect.com/science/article/pii/S0920586100002637",
+        "https://www.ineos-pcg.com/CATIVA.html",
+        "https://ifl.ineos.com/globalassets/investor-quattro-ir/public/annual-reports/ineos-quattro-holdings-limited---annual-report-2025.pdf",
+        "https://www.sec.gov/Archives/edgar/data/1513331/000162828025010254/celanese-euronotesx424b5.htm",
         "https://www.crystallography.net/cod/2008187.html",
         "https://openstax.org/books/organic-chemistry/pages/17-6-reactions-of-alcohols",
         "https://openstax.org/books/chemistry-2e/pages/4-2-classifying-chemical-reactions",
@@ -398,13 +402,18 @@
     },
     {
       "id": "nito-n2",
-      "title": "Nitơ (N₂): thành phần, mô hình và phản ứng",
+      "title": "Nitơ (N₂) — Giữ một khu rừng tương lai trong hơi lạnh của nitơ",
       "subjectIds": [
         "cid-947"
       ],
-      "sections": 7,
-      "characters": 5162,
+      "sections": 9,
+      "characters": 8955,
       "externalSources": [
+        "https://commons.wikimedia.org/wiki/File:Cryopreservation_Dewar_(5544588680",
+        "https://creativecommons.org/publicdomain/mark/1.0/",
+        "https://www.kew.org/read-and-watch/cyropreservation-in-pictures",
+        "https://www.kew.org/science/collections-and-resources/research-facilities/laboratories/in-vitro-laboratory",
+        "https://brahmsonline.kew.org/content/projects/msbp/resources/training/12-cold-room-design.pdf",
         "https://rruff.geo.arizona.edu/AMS/amcsd.php",
         "https://openstax.org/books/chemistry-2e/pages/4-2-classifying-chemical-reactions",
         "https://pubchem.ncbi.nlm.nih.gov/compound/947",
@@ -465,13 +474,16 @@
     },
     {
       "id": "cacbon-monoxit-co",
-      "title": "Cacbon monoxit (CO): thành phần, mô hình và phản ứng",
+      "title": "Cacbon monoxit (CO) — Theo dấu khói cháy rừng bằng phân tử carbon monoxide",
       "subjectIds": [
         "cid-281"
       ],
-      "sections": 7,
-      "characters": 6128,
+      "sections": 9,
+      "characters": 9192,
       "externalSources": [
+        "https://www.asc-csa.gc.ca/eng/satellites/mopitt.asp",
+        "https://mopitt.physics.utoronto.ca/",
+        "https://www2.acom.ucar.edu/mopitt",
         "https://rruff.geo.arizona.edu/AMS/amcsd.php",
         "https://openstax.org/books/chemistry-2e/pages/4-2-classifying-chemical-reactions",
         "https://pubchem.ncbi.nlm.nih.gov/compound/281",
@@ -547,13 +559,17 @@
     },
     {
       "id": "propan-c3h8",
-      "title": "Propan (C₃H₈): thành phần, mô hình và phản ứng",
+      "title": "Propan (C₃H₈) — Đưa khí vào bình: bước đổi trạng thái đã thay cách dùng propane",
       "subjectIds": [
         "cid-6334"
       ],
-      "sections": 6,
-      "characters": 5185,
+      "sections": 8,
+      "characters": 8451,
       "externalSources": [
+        "https://www.eia.gov/kids/energy-sources/propane/",
+        "https://www.energy.gov/sites/default/files/2023-08/Propane%20Supply%20Chain%20Backgrounder_v3-Formatted_041723_508.pdf",
+        "https://www.eia.gov/energyexplained/hydrocarbon-gas-liquids/uses-of-hydrocarbon-gas-liquids.php",
+        "https://afdc.energy.gov/fuels/propane-basics",
         "https://openstax.org/books/chemistry-2e/pages/4-1-writing-and-balancing-chemical-equations",
         "https://pubchem.ncbi.nlm.nih.gov/compound/6334",
         "https://openstax.org/books/chemistry-2e/pages/3-1-formula-mass-and-the-mole-concept",
@@ -625,13 +641,19 @@
     },
     {
       "id": "benzen-c6h6",
-      "title": "Benzen (C₆H₆): thành phần, mô hình và phản ứng",
+      "title": "Benzen (C₆H₆) — Lọ chất lỏng của Faraday và cuộc đời thứ hai của benzen",
       "subjectIds": [
         "cid-241"
       ],
-      "sections": 7,
-      "characters": 5849,
+      "sections": 9,
+      "characters": 9913,
       "externalSources": [
+        "https://commons.wikimedia.org/wiki/File:Plate_I-_Benzol_-_DPLA_-_825bbb8e4e23040efb22e4021b757f16.jpg",
+        "https://creativecommons.org/publicdomain/mark/1.0/",
+        "https://www.rigb.org/explore-science/explore/collection/michael-faradays-sample-benzene",
+        "https://www.dcceew.gov.au/environment/protection/npi/substances/benzene",
+        "https://www.epa.gov/sites/default/files/2014-03/documents/benzene_toxicological_profile_tp3_3v.pdf",
+        "https://openstax.org/books/organic-chemistry/pages/15-2-structure-and-stability-of-benzene",
         "https://www.crystallography.net/cod/7238223.html",
         "https://openstax.org/books/chemistry-2e/pages/4-1-writing-and-balancing-chemical-equations",
         "https://pubchem.ncbi.nlm.nih.gov/compound/241",
@@ -706,7 +728,8 @@
       "id": "fomandehit-ch2o",
       "title": "Fomanđehit (CH₂O) — Từ khối nhựa cứng đầu đến chiếc vỏ điện thoại",
       "subjectIds": [
-        "cid-712"
+        "cid-712",
+        "lab3d-348"
       ],
       "sections": 8,
       "characters": 5070,
@@ -743,14 +766,18 @@
     },
     {
       "id": "axit-fomic-ch2o2",
-      "title": "Axit fomic (CH₂O₂): thành phần, mô hình và phản ứng",
+      "title": "Axit fomic (CH₂O₂) — Cất hydrogen trong một chất lỏng: acid formic ở giữa hai chiều phản ứng",
       "subjectIds": [
         "cid-284",
         "chem-hcooh"
       ],
-      "sections": 6,
-      "characters": 7490,
+      "sections": 8,
+      "characters": 10829,
       "externalSources": [
+        "https://www.bnl.gov/newsroom/news.php?a=111400",
+        "https://www.aist.go.jp/aist_e/list/latest_research/2012/20120518/20120518.html",
+        "https://www.netl.doe.gov/projects/files/LifeCycleAssessmentofFormicAcidasLiquidHydrogenCarrier_121324.pdf",
+        "https://pubmed.ncbi.nlm.nih.gov/21940890/",
         "https://openstax.org/books/chemistry-2e/pages/4-2-classifying-chemical-reactions",
         "https://openstax.org/books/chemistry-2e/pages/4-1-writing-and-balancing-chemical-equations",
         "https://openstax.org/books/organic-chemistry/pages/21-6-chemistry-of-esters",
@@ -870,7 +897,8 @@
       "id": "saccarozo-c12h22o11",
       "title": "Saccarozơ (C₁₂H₂₂O₁₁) — Đằng sau hạt đường là một cách tiết kiệm hơi nước",
       "subjectIds": [
-        "cid-5988"
+        "cid-5988",
+        "lab3d-347"
       ],
       "sections": 9,
       "characters": 5552,
@@ -888,14 +916,19 @@
     },
     {
       "id": "glixerol-c3h8o3",
-      "title": "Glixerol (C₃H₈O₃): thành phần, mô hình và phản ứng",
+      "title": "Glixerol (C₃H₈O₃) — Giọt glycerol mở một khoảng dừng cho tế bào sống",
       "subjectIds": [
         "cid-753",
         "chem-c3h5oh3"
       ],
-      "sections": 6,
-      "characters": 4093,
+      "sections": 8,
+      "characters": 7794,
       "externalSources": [
+        "https://commons.wikimedia.org/wiki/File:Cryopreservation_Dewar_(5544588680",
+        "https://creativecommons.org/publicdomain/mark/1.0/",
+        "https://www.nature.com/articles/164666a0",
+        "https://www.nature.com/articles/169626b0",
+        "https://www.kew.org/read-and-watch/a-day-in-the-life-cyropreservation-scientist",
         "https://pubchem.ncbi.nlm.nih.gov/compound/753",
         "https://openstax.org/books/chemistry-2e/pages/3-1-formula-mass-and-the-mole-concept",
         "https://openstax.org/books/chemistry-2e/pages/3-2-determining-empirical-and-molecular-formulas",
@@ -949,14 +982,17 @@
     },
     {
       "id": "luu-huynh-dioxit-o2s",
-      "title": "Lưu huỳnh đioxit (O₂S): thành phần, mô hình và phản ứng",
+      "title": "Lưu huỳnh đioxit (O₂S) — Từ màn khói Donora đến công đoạn cuối của nhà máy nước",
       "subjectIds": [
         "cid-1119",
         "formula-SO2"
       ],
-      "sections": 7,
-      "characters": 6808,
+      "sections": 9,
+      "characters": 9933,
       "externalSources": [
+        "https://hero.epa.gov/reference/4041520/",
+        "https://nepis.epa.gov/Exe/ZyPURL.cgi?Dockey=P1017QFO.txt",
+        "https://www.ontario.ca/document/design-guidelines-drinking-water-systems/treatment-and-chemical-application",
         "https://rruff.geo.arizona.edu/AMS/amcsd.php",
         "https://openstax.org/books/chemistry-2e/pages/4-2-classifying-chemical-reactions",
         "https://pubchem.ncbi.nlm.nih.gov/compound/1119",
@@ -1053,14 +1089,18 @@
     },
     {
       "id": "hidro-sunfua-h2s",
-      "title": "Hiđro sunfua (H₂S): thành phần, mô hình và phản ứng",
+      "title": "Hiđro sunfua (H₂S) — Trong một hang tối, hydrogen sulfide nuôi cả một câu hỏi về sự sống",
       "subjectIds": [
         "cid-402",
         "chem-h2s"
       ],
-      "sections": 6,
-      "characters": 5598,
+      "sections": 8,
+      "characters": 8929,
       "externalSources": [
+        "https://digitalcommons.usf.edu/kip_articles/1259/",
+        "https://www.jsg.utexas.edu/chemhydro/research/karst/active-sulfidic-cave-systems/",
+        "https://www.paquesglobal.com/applications/gas-desulfurization",
+        "https://research.wur.nl/en/publications/biocrystallization-for-elemental-sulfur-recovery/",
         "https://openstax.org/books/chemistry-2e/pages/4-2-classifying-chemical-reactions",
         "https://pubchem.ncbi.nlm.nih.gov/compound/402",
         "https://openstax.org/books/chemistry-2e/pages/3-1-formula-mass-and-the-mole-concept",
@@ -1348,13 +1388,16 @@
     },
     {
       "id": "tinh-the-xesi-clorua-cscl",
-      "title": "Tinh thể xesi clorua (CsCl): thành phần, mô hình và phản ứng",
+      "title": "Tinh thể xesi clorua (CsCl) — Ống muối giúp nhìn thấy cách ADN tự sao chép",
       "subjectIds": [
         "crystal-cscl"
       ],
-      "sections": 7,
-      "characters": 4692,
+      "sections": 9,
+      "characters": 7824,
       "externalSources": [
+        "https://pmc.ncbi.nlm.nih.gov/articles/PMC528642/",
+        "https://pmc.ncbi.nlm.nih.gov/articles/PMC539797/",
+        "https://www.beckman.com/resources/technologies/centrifugation/density-gradient-centrifugation/media-and-materials/cesium-chloride-gradient",
         "https://rruff.geo.arizona.edu/AMS/amcsd.php",
         "https://openstax.org/books/chemistry-2e/pages/3-1-formula-mass-and-the-mole-concept",
         "https://openstax.org/books/chemistry-2e/pages/3-2-determining-empirical-and-molecular-formulas",
@@ -1366,13 +1409,17 @@
     },
     {
       "id": "tinh-the-canxi-florua-caf2",
-      "title": "Tinh thể canxi florua (CaF₂): thành phần, mô hình và phản ứng",
+      "title": "Tinh thể canxi florua (CaF₂) — Muốn chụp ảnh sắc nét, người ta đã học cách nuôi một tinh thể",
       "subjectIds": [
         "crystal-caf2"
       ],
-      "sections": 8,
-      "characters": 7306,
+      "sections": 10,
+      "characters": 10513,
       "externalSources": [
+        "https://global.canon/en/c-museum/product/fl117.html",
+        "https://optron.canon/en/domain/fluorite/history.html",
+        "https://global.canon/en/news/2019/20191107.html",
+        "https://openstax.org/books/university-physics-volume-3/pages/1-5-dispersion",
         "https://rruff.geo.arizona.edu/AMS/amcsd.php",
         "https://openstax.org/books/chemistry-2e/pages/4-2-classifying-chemical-reactions",
         "https://chemed.chem.purdue.edu/genchem/topicreview/bp/ch18/soluble.php",
@@ -1409,13 +1456,16 @@
     },
     {
       "id": "kali-hidroxit-koh",
-      "title": "Kali hiđroxit (KOH): thành phần, mô hình và phản ứng",
+      "title": "Kali hiđroxit (KOH) — Dung dịch KOH nối hai điện cực trong nguồn điện Apollo",
       "subjectIds": [
         "chem-koh"
       ],
-      "sections": 7,
-      "characters": 7657,
+      "sections": 9,
+      "characters": 10890,
       "externalSources": [
+        "https://ntrs.nasa.gov/api/citations/20070021785/downloads/20070021785.pdf",
+        "https://ntrs.nasa.gov/api/citations/19720007373/downloads/19720007373.pdf",
+        "https://www.energy.gov/cmei/fuels/types-fuel-cells",
         "https://chem.washington.edu/lecture-demos/activity-series-alkali-metals-water",
         "https://openstax.org/books/chemistry-2e/pages/4-2-classifying-chemical-reactions",
         "https://openstax.org/books/chemistry-2e/pages/14-7-acid-base-titrations",
@@ -1446,13 +1496,20 @@
     },
     {
       "id": "bac-nitrat-agno3",
-      "title": "Bạc nitrat (AgNO₃): thành phần, mô hình và phản ứng",
+      "title": "Bạc nitrat (AgNO₃) — Khi dấu tay trên giấy được hiện ra nhờ một muối bạc",
       "subjectIds": [
         "chem-agno3"
       ],
-      "sections": 8,
-      "characters": 8623,
+      "sections": 10,
+      "characters": 12294,
       "externalSources": [
+        "https://commons.wikimedia.org/wiki/File:January_2018_Barker-Karpis_Gang_%26_Russell_Gibson%E2%80%99s_Notebook_(28004642419",
+        "https://commons.wikimedia.org/wiki/Template:PD-USGov-FBI",
+        "https://www.fbi.gov/history/artifacts/barker-karpis-gang-and-russell-gibsons-notebook",
+        "https://archives.fbi.gov/archives/about-us/lab/forensic-science-communications/fsc/oct2007/research/2007_10_research01_test2a.htm",
+        "https://assets.publishing.service.gov.uk/media/5a7b695f40f0b64646935fae/fsb-chap5-alt-development.pdf",
+        "https://pubmed.ncbi.nlm.nih.gov/21661253/",
+        "https://pmc.ncbi.nlm.nih.gov/articles/PMC5873944/",
         "https://www.crystallography.net/cod/2105348.html",
         "https://openstax.org/books/chemistry-2e/pages/4-2-classifying-chemical-reactions",
         "https://chemed.chem.purdue.edu/genchem/topicreview/bp/ch18/soluble.php",
@@ -1704,13 +1761,18 @@
     },
     {
       "id": "chi-thi-phenolphtalein-c20h14o4",
-      "title": "Chỉ thị Phenolphtalein (C₂₀H₁₄O₄): thành phần, mô hình và phản ứng",
+      "title": "Chỉ thị Phenolphtalein (C₂₀H₁₄O₄) — Vệt hồng trên bê tông kể điều gì về một công trình?",
       "subjectIds": [
         "chem-phenolphthalein"
       ],
-      "sections": 6,
-      "characters": 4131,
+      "sections": 8,
+      "characters": 7746,
       "externalSources": [
+        "https://commons.wikimedia.org/wiki/File:Phenolphthalein_Pr%C3%BCfung_auf_Beton.jpg",
+        "https://creativecommons.org/licenses/by-sa/4.0",
+        "https://doi.org/10.1617/s11527-024-02424-9",
+        "https://doi.org/10.1617/s11527-026-02966-0",
+        "https://rosap.ntl.bts.gov/view/dot/50239/dot_50239_DS1.pdf",
         "https://pubchem.ncbi.nlm.nih.gov/compound/4764",
         "https://openstax.org/books/chemistry-2e/pages/3-1-formula-mass-and-the-mole-concept",
         "https://openstax.org/books/chemistry-2e/pages/3-2-determining-empirical-and-molecular-formulas",
@@ -2403,13 +2465,16 @@
     },
     {
       "id": "dung-dich-magie-sunfat-muoi-epsom-mgso4",
-      "title": "Dung dịch Magie sunfat (Muối Epsom) (MgSO₄): thành phần, mô hình và phản ứng",
+      "title": "Dung dịch Magie sunfat (Muối Epsom) (MgSO₄) — Muối Epsom trong bài toán giữ nhiệt qua mùa",
       "subjectIds": [
         "chem-mgso4"
       ],
-      "sections": 8,
-      "characters": 8726,
+      "sections": 10,
+      "characters": 11666,
       "externalSources": [
+        "https://www.sciencedirect.com/science/article/pii/S0017931010004679",
+        "https://pegoretti.dii.unitn.it/resources/Untitled-Folder/Papers/282-Zambotti-magnesium-sulfate-TES_JAC-2021.pdf",
+        "https://doi.org/10.1016/j.enconman.2023.118000",
         "https://rruff.geo.arizona.edu/AMS/amcsd.php",
         "https://openstax.org/books/chemistry-2e/pages/4-2-classifying-chemical-reactions",
         "https://openstax.org/books/chemistry-2e/pages/17-3-electrode-and-cell-potentials",
@@ -2470,13 +2535,17 @@
     },
     {
       "id": "amoni-sunfat-phan-dam-sa-nh4-2so4",
-      "title": "Amoni sunfat (Phân đạm SA) ((NH₄)₂SO₄): thành phần, mô hình và phản ứng",
+      "title": "Amoni sunfat (Phân đạm SA) ((NH₄)₂SO₄) — Một đường đi từ khí thải tới hạt phân bón",
       "subjectIds": [
         "chem-nh42so4"
       ],
-      "sections": 8,
-      "characters": 7756,
+      "sections": 10,
+      "characters": 11132,
       "externalSources": [
+        "https://www.netl.doe.gov/sites/default/files/netl-file/GTC01010.pdf",
+        "https://www.dakotagas.com/Products/fertilizers/ammonium-sulfate-dak-sul-45",
+        "https://blog-crop-news.extension.umn.edu/2023/06/field-notes-session-talks-soil-moisture.html",
+        "https://www.nrcs.usda.gov/sites/default/files/2022-10/National-Agronomy-Manual.pdf",
         "https://rruff.geo.arizona.edu/AMS/amcsd.php",
         "https://openstax.org/books/chemistry-2e/pages/4-2-classifying-chemical-reactions",
         "https://openstax.org/books/chemistry-2e/pages/14-7-acid-base-titrations",
@@ -2670,13 +2739,17 @@
     },
     {
       "id": "dung-dich-kali-cacbonat-tro-bep-k2co3",
-      "title": "Dung dịch Kali cacbonat (Tro bếp) (K₂CO₃): thành phần, mô hình và phản ứng",
+      "title": "Dung dịch Kali cacbonat (Tro bếp) (K₂CO₃) — Bằng sáng chế đầu tiên của Hoa Kỳ bắt đầu từ tro",
       "subjectIds": [
         "chem-k2co3"
       ],
-      "sections": 8,
-      "characters": 7628,
+      "sections": 10,
+      "characters": 10937,
       "externalSources": [
+        "https://www.uspto.gov/about-us/history/freedom-250/history-presidentially-signed-patents",
+        "https://invention.si.edu/invention-stories/licensing-first-us-patent",
+        "https://www.agc-chemicals.com/jp/en/products/detail/index.html?pCode=JP-EN-C003",
+        "https://openstax.org/books/chemistry-2e/pages/14-4-hydrolysis-of-salts",
         "https://rruff.geo.arizona.edu/AMS/amcsd.php",
         "https://openstax.org/books/chemistry-2e/pages/4-2-classifying-chemical-reactions",
         "https://chemed.chem.purdue.edu/genchem/topicreview/bp/ch18/soluble.php",
@@ -2788,13 +2861,19 @@
     },
     {
       "id": "sat-iii-oxit-gi-sat-fe2o3",
-      "title": "Sắt(III) oxit (Gỉ sắt) (Fe₂O₃): thành phần, mô hình và phản ứng",
+      "title": "Sắt(III) oxit (Gỉ sắt) (Fe₂O₃) — Những viên đá nhỏ khiến Sao Hỏa kể lại chuyện nước",
       "subjectIds": [
         "chem-fe2o3"
       ],
-      "sections": 8,
-      "characters": 8223,
+      "sections": 10,
+      "characters": 11850,
       "externalSources": [
+        "https://commons.wikimedia.org/wiki/File:Esferulas_marcianas.jpg",
+        "https://creativecommons.org/publicdomain/mark/1.0/",
+        "https://science.nasa.gov/resource/meridiani-planum-2/",
+        "https://science.nasa.gov/resource/discovery-served-up-in-a-bowl/",
+        "https://science.nasa.gov/resource/martian-blueberries-2/",
+        "https://openstax.org/books/chemistry-2e/pages/17-6-corrosion",
         "https://rruff.geo.arizona.edu/AMS/amcsd.php",
         "https://openstax.org/books/chemistry-2e/pages/18-9-occurrence-preparation-and-compounds-of-oxygen",
         "https://openstax.org/books/chemistry-2e/pages/4-2-classifying-chemical-reactions",
@@ -2901,13 +2980,18 @@
     },
     {
       "id": "dung-dich-natri-axetat-0-1-m-ch3coona",
-      "title": "Dung dịch natri axetat 0.1 M (CH₃COONa): thành phần, mô hình và phản ứng",
+      "title": "Dung dịch natri axetat 0.1 M (CH₃COONa) — Chiếc túi ấm lên khi chất lỏng bắt đầu kết tinh",
       "subjectIds": [
         "chem-ch3coona"
       ],
-      "sections": 8,
-      "characters": 8488,
+      "sections": 10,
+      "characters": 12022,
       "externalSources": [
+        "https://commons.wikimedia.org/wiki/File:Acetato-di-sodio_01.jpg",
+        "https://creativecommons.org/licenses/by/4.0",
+        "https://www.instituteofmaking.org.uk/materials-library/library/sodium-acetate-and-distilled-water",
+        "https://edu.rsc.org/exhibition-chemistry/hot-ice/2000049.article",
+        "https://openstax.org/books/chemistry-2e/pages/14-6-buffers",
         "https://www.crystallography.net/cod/1549467.html",
         "https://openstax.org/books/chemistry-2e/pages/4-2-classifying-chemical-reactions",
         "https://openstax.org/books/chemistry-2e/pages/14-7-acid-base-titrations",
@@ -5315,13 +5399,16 @@
     },
     {
       "id": "kali-bromua-kbr",
-      "title": "kali bromua (KBr): thành phần, mô hình và phản ứng",
+      "title": "kali bromua (KBr) — Một viên muối phải im tiếng để mẫu vật được lên tiếng",
       "subjectIds": [
         "formula-KBr"
       ],
-      "sections": 8,
-      "characters": 8077,
+      "sections": 10,
+      "characters": 11313,
       "externalSources": [
+        "https://www.usgs.gov/publications/potassium-bromide-method-infrared-sampling",
+        "https://www.shimadzu.eu/service-support/technical-support/ftir/analysis_targets/powder.html",
+        "https://www.shimadzu.com/an/sites/shimadzu.com.an/files/pim/pim_document_file/applications/application_note/10477/jpa218034.pdf",
         "https://rruff.geo.arizona.edu/AMS/amcsd.php",
         "https://openstax.org/books/chemistry-2e/pages/4-2-classifying-chemical-reactions",
         "https://openstax.org/books/chemistry-2e/pages/14-7-acid-base-titrations",
@@ -5487,13 +5574,17 @@
     },
     {
       "id": "liti-clorua-licl",
-      "title": "liti clorua (LiCl): thành phần, mô hình và phản ứng",
+      "title": "liti clorua (LiCl) — Muối hút ẩm bước vào một kiểu máy điều hòa khác",
       "subjectIds": [
         "formula-LiCl"
       ],
-      "sections": 8,
-      "characters": 8098,
+      "sections": 10,
+      "characters": 11380,
       "externalSources": [
+        "https://docs.nlr.gov/docs/fy12osti/54755.pdf",
+        "https://www.energy.gov/sites/default/files/2014/03/f12/Non-Vapor%20Compression%20HVAC%20Report.pdf",
+        "https://www.epa.gov/natural-gas-star-program/desiccant-dehydrators",
+        "https://www.ailresearchinnovate.com/our-technologies",
         "https://rruff.geo.arizona.edu/AMS/amcsd.php",
         "https://openstax.org/books/chemistry-2e/pages/4-2-classifying-chemical-reactions",
         "https://openstax.org/books/chemistry-2e/pages/14-7-acid-base-titrations",
@@ -5506,13 +5597,16 @@
     },
     {
       "id": "liti-florua-lif",
-      "title": "liti florua (LiF): thành phần, mô hình và phản ứng",
+      "title": "liti florua (LiF) — Một gói bột đi qua bưu điện để kiểm tra liều bức xạ",
       "subjectIds": [
         "formula-LiF"
       ],
-      "sections": 8,
-      "characters": 6970,
+      "sections": 10,
+      "characters": 9984,
       "externalSources": [
+        "https://www.iaea.org/sites/default/files/15205084043.pdf",
+        "https://www-pub.iaea.org/MTCD/Publications/PDF/Pub1196_web.pdf",
+        "https://pubmed.ncbi.nlm.nih.gov/16581929/",
         "https://rruff.geo.arizona.edu/AMS/amcsd.php",
         "https://openstax.org/books/chemistry-2e/pages/4-2-classifying-chemical-reactions",
         "https://chemed.chem.purdue.edu/genchem/topicreview/bp/ch18/soluble.php",
@@ -6159,13 +6253,17 @@
     },
     {
       "id": "natri-iodua-nai",
-      "title": "natri iodua (NaI): thành phần, mô hình và phản ứng",
+      "title": "natri iodua (NaI) — Tinh thể biến một tia gamma thành chớp sáng có thể đếm",
       "subjectIds": [
         "formula-NaI"
       ],
-      "sections": 8,
-      "characters": 8076,
+      "sections": 10,
+      "characters": 11318,
       "externalSources": [
+        "https://ehs.usc.edu/research/rad/rad-instruments/",
+        "https://www-pub.iaea.org/MTCD/publications/PDF/te_602_web.pdf",
+        "https://arxiv.org/abs/2112.11688",
+        "https://arxiv.org/abs/2110.03306",
         "https://rruff.geo.arizona.edu/AMS/amcsd.php",
         "https://openstax.org/books/chemistry-2e/pages/4-2-classifying-chemical-reactions",
         "https://openstax.org/books/chemistry-2e/pages/14-7-acid-base-titrations",
@@ -7324,13 +7422,16 @@
     },
     {
       "id": "kali-iodat-0-05m-kio3",
-      "title": "Kali Iodat (0.05M) (KIO₃): thành phần, mô hình và phản ứng",
+      "title": "Kali Iodat (0.05M) (KIO₃) — Giữ iod trong hạt muối: công việc thầm lặng của potassium iodate",
       "subjectIds": [
         "lab3d-331"
       ],
-      "sections": 6,
-      "characters": 3971,
+      "sections": 8,
+      "characters": 7258,
       "externalSources": [
+        "https://pmc.ncbi.nlm.nih.gov/articles/PMC2542096/",
+        "https://iris.who.int/bitstream/handle/10665/136908/9789241507929_eng.pdf",
+        "https://downloads.unido.org/ot/46/88/4688493/00001-10000_05048.pdf",
         "https://openstax.org/books/chemistry-2e/pages/3-1-formula-mass-and-the-mole-concept",
         "https://openstax.org/books/chemistry-2e/pages/3-2-determining-empirical-and-molecular-formulas",
         "https://openstax.org/books/chemistry-2e/pages/2-6-ionic-and-molecular-compounds",
@@ -7468,6 +7569,96 @@
       "characters": 4210,
       "externalSources": [
         "https://pubchem.ncbi.nlm.nih.gov/compound/6450",
+        "https://openstax.org/books/chemistry-2e/pages/3-1-formula-mass-and-the-mole-concept",
+        "https://openstax.org/books/chemistry-2e/pages/3-2-determining-empirical-and-molecular-formulas",
+        "https://openstax.org/books/chemistry-2e/pages/2-6-ionic-and-molecular-compounds",
+        "https://openstax.org/books/chemistry-2e/pages/10-6-lattice-structures-in-crystalline-solids"
+      ]
+    },
+    {
+      "id": "kali-feroxyanua-k4-fe-cn-6-0-1m-k4-fe-cn-6",
+      "title": "Kali Feroxyanua K4[Fe(CN)6] (0,1M) (K₄[Fe(CN)₆]): thành phần, mô hình và phản ứng",
+      "subjectIds": [
+        "lab3d-341"
+      ],
+      "sections": 6,
+      "characters": 3912,
+      "externalSources": [
+        "https://openstax.org/books/chemistry-2e/pages/3-1-formula-mass-and-the-mole-concept",
+        "https://openstax.org/books/chemistry-2e/pages/3-2-determining-empirical-and-molecular-formulas",
+        "https://openstax.org/books/chemistry-2e/pages/2-6-ionic-and-molecular-compounds",
+        "https://openstax.org/books/chemistry-2e/pages/10-6-lattice-structures-in-crystalline-solids"
+      ]
+    },
+    {
+      "id": "kali-ferixyanua-k3-fe-cn-6-0-1m-k3-fe-cn-6",
+      "title": "Kali Ferixyanua K3[Fe(CN)6] (0,1M) (K₃[Fe(CN)₆]): thành phần, mô hình và phản ứng",
+      "subjectIds": [
+        "lab3d-342"
+      ],
+      "sections": 6,
+      "characters": 3912,
+      "externalSources": [
+        "https://openstax.org/books/chemistry-2e/pages/3-1-formula-mass-and-the-mole-concept",
+        "https://openstax.org/books/chemistry-2e/pages/3-2-determining-empirical-and-molecular-formulas",
+        "https://openstax.org/books/chemistry-2e/pages/2-6-ionic-and-molecular-compounds",
+        "https://openstax.org/books/chemistry-2e/pages/10-6-lattice-structures-in-crystalline-solids"
+      ]
+    },
+    {
+      "id": "canxi-cacbua-dat-den-cuc-xam-cac2",
+      "title": "Canxi Cacbua - Đất Đèn (Cục Xám) (CaC₂): thành phần, mô hình và phản ứng",
+      "subjectIds": [
+        "lab3d-343"
+      ],
+      "sections": 6,
+      "characters": 3736,
+      "externalSources": [
+        "https://openstax.org/books/chemistry-2e/pages/3-1-formula-mass-and-the-mole-concept",
+        "https://openstax.org/books/chemistry-2e/pages/3-2-determining-empirical-and-molecular-formulas",
+        "https://openstax.org/books/chemistry-2e/pages/2-6-ionic-and-molecular-compounds",
+        "https://openstax.org/books/chemistry-2e/pages/10-6-lattice-structures-in-crystalline-solids"
+      ]
+    },
+    {
+      "id": "nuoc-javen-naclo-0-5m-naclo",
+      "title": "Nước Javen NaClO (0,5M) (NaClO): thành phần, mô hình và phản ứng",
+      "subjectIds": [
+        "lab3d-344"
+      ],
+      "sections": 6,
+      "characters": 3798,
+      "externalSources": [
+        "https://openstax.org/books/chemistry-2e/pages/3-1-formula-mass-and-the-mole-concept",
+        "https://openstax.org/books/chemistry-2e/pages/3-2-determining-empirical-and-molecular-formulas",
+        "https://openstax.org/books/chemistry-2e/pages/2-6-ionic-and-molecular-compounds",
+        "https://openstax.org/books/chemistry-2e/pages/10-6-lattice-structures-in-crystalline-solids"
+      ]
+    },
+    {
+      "id": "kali-clorat-kclo3-tinh-the-trang-kclo3",
+      "title": "Kali Clorat KClO3 (Tinh Thể Trắng) (KClO₃): thành phần, mô hình và phản ứng",
+      "subjectIds": [
+        "lab3d-345"
+      ],
+      "sections": 6,
+      "characters": 3852,
+      "externalSources": [
+        "https://openstax.org/books/chemistry-2e/pages/3-1-formula-mass-and-the-mole-concept",
+        "https://openstax.org/books/chemistry-2e/pages/3-2-determining-empirical-and-molecular-formulas",
+        "https://openstax.org/books/chemistry-2e/pages/2-6-ionic-and-molecular-compounds",
+        "https://openstax.org/books/chemistry-2e/pages/10-6-lattice-structures-in-crystalline-solids"
+      ]
+    },
+    {
+      "id": "amoni-dicromat-tinh-the-cam-nui-lua-nh4-2cr2o7",
+      "title": "Amoni Đicromat (Tinh Thể Cam - Núi Lửa) ((NH₄)₂Cr₂O₇): thành phần, mô hình và phản ứng",
+      "subjectIds": [
+        "lab3d-346"
+      ],
+      "sections": 6,
+      "characters": 3893,
+      "externalSources": [
         "https://openstax.org/books/chemistry-2e/pages/3-1-formula-mass-and-the-mole-concept",
         "https://openstax.org/books/chemistry-2e/pages/3-2-determining-empirical-and-molecular-formulas",
         "https://openstax.org/books/chemistry-2e/pages/2-6-ionic-and-molecular-compounds",
@@ -12885,6 +13076,78 @@
       "primaryArticleId": "chi-thi-bromothymol-xanh-0-0001-m-c27h28br2o5s",
       "articleIds": [
         "chi-thi-bromothymol-xanh-0-0001-m-c27h28br2o5s"
+      ]
+    },
+    {
+      "id": "lab3d-341",
+      "formula": "K4[Fe(CN)6]",
+      "name": "Kali Feroxyanua K4[Fe(CN)6] (0,1M)",
+      "primaryArticleId": "kali-feroxyanua-k4-fe-cn-6-0-1m-k4-fe-cn-6",
+      "articleIds": [
+        "kali-feroxyanua-k4-fe-cn-6-0-1m-k4-fe-cn-6"
+      ]
+    },
+    {
+      "id": "lab3d-342",
+      "formula": "K3[Fe(CN)6]",
+      "name": "Kali Ferixyanua K3[Fe(CN)6] (0,1M)",
+      "primaryArticleId": "kali-ferixyanua-k3-fe-cn-6-0-1m-k3-fe-cn-6",
+      "articleIds": [
+        "kali-ferixyanua-k3-fe-cn-6-0-1m-k3-fe-cn-6"
+      ]
+    },
+    {
+      "id": "lab3d-343",
+      "formula": "CaC2",
+      "name": "Canxi Cacbua - Đất Đèn (Cục Xám)",
+      "primaryArticleId": "canxi-cacbua-dat-den-cuc-xam-cac2",
+      "articleIds": [
+        "canxi-cacbua-dat-den-cuc-xam-cac2"
+      ]
+    },
+    {
+      "id": "lab3d-344",
+      "formula": "NaClO",
+      "name": "Nước Javen NaClO (0,5M)",
+      "primaryArticleId": "nuoc-javen-naclo-0-5m-naclo",
+      "articleIds": [
+        "nuoc-javen-naclo-0-5m-naclo"
+      ]
+    },
+    {
+      "id": "lab3d-345",
+      "formula": "KClO3",
+      "name": "Kali Clorat KClO3 (Tinh Thể Trắng)",
+      "primaryArticleId": "kali-clorat-kclo3-tinh-the-trang-kclo3",
+      "articleIds": [
+        "kali-clorat-kclo3-tinh-the-trang-kclo3"
+      ]
+    },
+    {
+      "id": "lab3d-346",
+      "formula": "(NH4)2Cr2O7",
+      "name": "Amoni Đicromat (Tinh Thể Cam - Núi Lửa)",
+      "primaryArticleId": "amoni-dicromat-tinh-the-cam-nui-lua-nh4-2cr2o7",
+      "articleIds": [
+        "amoni-dicromat-tinh-the-cam-nui-lua-nh4-2cr2o7"
+      ]
+    },
+    {
+      "id": "lab3d-347",
+      "formula": "C12H22O11",
+      "name": "Saccarozơ C12H22O11 (0,5M)",
+      "primaryArticleId": "saccarozo-c12h22o11",
+      "articleIds": [
+        "saccarozo-c12h22o11"
+      ]
+    },
+    {
+      "id": "lab3d-348",
+      "formula": "HCHO",
+      "name": "Anđehit Fomic HCHO (Fomalin 1M)",
+      "primaryArticleId": "fomandehit-ch2o",
+      "articleIds": [
+        "fomandehit-ch2o"
       ]
     },
     {

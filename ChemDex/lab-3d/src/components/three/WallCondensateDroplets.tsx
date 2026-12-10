@@ -28,8 +28,8 @@ export const WallCondensateDroplets = React.memo(function WallCondensateDroplets
   }, [innerFlags]);
   const layer = useMemo(() => {
     const clip = createWallCondensateLiquidClip(vessel);
-    const material = new THREE.MeshPhysicalMaterial({ color: '#e8f5ff', roughness: .07, transmission: .9,
-      ior: 1.333, transparent: true, opacity: .8, depthWrite: false, clearcoat: 1 });
+    const material = new THREE.MeshPhysicalMaterial({ color: '#e8f5ff', roughness: .05,
+      transparent: true, opacity: .48, depthWrite: false, clearcoat: 1, clearcoatRoughness: 0.03, envMapIntensity: 1.8 });
     material.customProgramCacheKey = () => 'chemdex-wall-condensate-drops-liquid-clip-v1';
     material.onBeforeCompile = shader => {
       Object.assign(shader.uniforms, clip.uniforms);

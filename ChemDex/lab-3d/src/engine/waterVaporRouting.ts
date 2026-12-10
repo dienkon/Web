@@ -10,6 +10,8 @@ import { returnWallWater, stepWallCondensation } from './wallCondensation';
 import { WATER_CP_J_G_K, waterLatentHeatJ_G } from './waterProperties';
 import { stepWetWallThermal } from './wetWallThermal';
 import { wallDrainageDeliveries } from './wallDrainage';
+import type { PourParcel } from './pourTransport';
+import { emptySurfaceWaterExchange } from './surfaceDropExchange';
 
 const escapedWater = (v: VesselState) => Object.entries(v.escapedGas_g ?? {})
   .reduce((sum, [formula, mass]) => sum + (sameMolecularFormula(formula, 'H2O') ? mass : 0), 0);
@@ -20,13 +22,13 @@ const escapedWater = (v: VesselState) => Object.entries(v.escapedGas_g ?? {})
  * Headspace carrier gas is a fresh-stream mixing approximation, not a solved
  * retained gas inventory or diffusion/residence-time model. */
 export function routeWaterVaporToWall(current: VesselState, previous: VesselState, dt: number,
-  wallThermalHandoff?: { includedDryHeat_J: number; enabled: boolean }) {
+  wallThermalHandoff?: { includedDryHeat_J: number; enabled: boolean }, surfaceCaps: readonly PourParcel[] = []) {
   current = ensureHeadspaceReference(current);
   if (!Number.isFinite(dt) || dt <= 0 || current.id.startsWith('lesson_vessel_') || current.type === 'hot_plate') {
     return { vessel: current, availableVapor_g: 0, availableVaporEnergy_J: 0, availableVaporTemperatureMass_c_g: 0,
-      drainedOutside_g: 0, wallDrainages: wallDrainageDeliveries(current, []) };
+      drainedOutside_g: 0, wallDrainages: wallDrainageDeliveries(current, []), surfaceCaps, surfaceExchange: emptySurfaceWaterExchange() };
   }
-  const wetWall = stepWetWallThermal(current, dt, wallThermalHandoff?.includedDryHeat_J ?? 0, wallThermalHandoff?.enabled ?? true);
+  const wetWall = stepWetWallThermal(current, dt, wallThermalHandoff?.includedDryHeat_J ?? 0, wallThermalHandoff?.enabled ?? true, surfaceCaps);
   current = wetWall.vessel;
   const thermal_g = Math.max(0, (current.evaporated_ml ?? 0) - (previous.evaporated_ml ?? 0));
   const chemical_g = Math.max(0, escapedWater(current) - escapedWater(previous));
@@ -109,7 +111,8 @@ export function routeWaterVaporToWall(current: VesselState, previous: VesselStat
     availableVaporEnergy_J,
     availableVaporTemperatureMass_c_g,
     drainedOutside_g: condensation.drainedStep_g,
-    wallDrainages: wallDrainageDeliveries(current, condensation.outsideDrainReceipts) };
+    wallDrainages: wallDrainageDeliveries(current, condensation.outsideDrainReceipts),
+    surfaceCaps: wetWall.surfaceCaps, surfaceExchange: wetWall.surfaceExchange };
 }
 
 export function waterVaporReleasedHistoryG(vessel: VesselState): number {

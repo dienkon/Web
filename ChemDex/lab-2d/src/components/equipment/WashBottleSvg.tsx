@@ -7,9 +7,10 @@ interface WashBottleSvgProps {
 }
 
 export const WashBottleSvg: React.FC<WashBottleSvgProps> = ({ equipment, isSelected }) => {
+  const { id } = equipment;
   const vol = equipment.volume_ml ?? 250;
   const maxVol = equipment.capacity_ml || 250;
-  const fillPct = Math.min(1.0, Math.max(0.1, vol / maxVol));
+  const fillPct = Math.min(1.0, Math.max(0, vol / maxVol));
   const waterY = 175 - fillPct * 95;
 
   return (
@@ -20,30 +21,26 @@ export const WashBottleSvg: React.FC<WashBottleSvgProps> = ({ equipment, isSelec
       className="overflow-visible select-none drop-shadow-md"
     >
       <defs>
-        {/* Translucent LDPE Polymer Body Gradient */}
-        <linearGradient id="washBottleBody" x1="0%" y1="0%" x2="100%" y2="0%">
+        <linearGradient id={`washBottleBody-${id}`} x1="0%" y1="0%" x2="100%" y2="0%">
           <stop offset="0%" stopColor="#ffffff" stopOpacity="0.9" />
           <stop offset="30%" stopColor="#f8fafc" stopOpacity="0.75" />
           <stop offset="70%" stopColor="#e2e8f0" stopOpacity="0.6" />
           <stop offset="100%" stopColor="#cbd5e1" stopOpacity="0.85" />
         </linearGradient>
 
-        {/* Water Liquid Gradient */}
-        <linearGradient id="washWaterGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+        <linearGradient id={`washWaterGrad-${id}`} x1="0%" y1="0%" x2="100%" y2="0%">
           <stop offset="0%" stopColor="#bae6fd" stopOpacity="0.6" />
           <stop offset="50%" stopColor="#38bdf8" stopOpacity="0.5" />
           <stop offset="100%" stopColor="#0284c7" stopOpacity="0.65" />
         </linearGradient>
 
-        {/* Screw Cap Gradient */}
-        <linearGradient id="capGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+        <linearGradient id={`capGrad-${id}`} x1="0%" y1="0%" x2="100%" y2="0%">
           <stop offset="0%" stopColor="#0284c7" />
           <stop offset="50%" stopColor="#38bdf8" />
           <stop offset="100%" stopColor="#0369a1" />
         </linearGradient>
       </defs>
 
-      {/* Selection Glow */}
       {isSelected && (
         <rect
           x="10"
@@ -59,67 +56,35 @@ export const WashBottleSvg: React.FC<WashBottleSvgProps> = ({ equipment, isSelec
         />
       )}
 
-      {/* Curved Swan-neck Delivery Tube & Nozzle */}
-      <path
-        d="M45,60 L45,28 Q45,10 60,10 Q78,10 82,24 L84,38"
-        fill="none"
-        stroke="#e2e8f0"
-        strokeWidth="6"
-        strokeLinecap="round"
-      />
-      <path
-        d="M45,60 L45,28 Q45,10 60,10 Q78,10 82,24 L84,38"
-        fill="none"
-        stroke="#64748b"
-        strokeWidth="1.2"
-        strokeLinecap="round"
-      />
-      {/* Precision Tapered Nozzle Tip */}
+      <path d="M45,60 L45,28 Q45,10 60,10 Q78,10 82,24 L84,38" fill="none" stroke="#e2e8f0" strokeWidth="6" strokeLinecap="round" />
+      <path d="M45,60 L45,28 Q45,10 60,10 Q78,10 82,24 L84,38" fill="none" stroke="#64748b" strokeWidth="1.2" strokeLinecap="round" />
       <polygon points="82,36 86,38 83,44 81,42" fill="#0284c7" stroke="#0369a1" strokeWidth="0.8" />
-      {/* Water droplet hanging from tip */}
-      <circle cx="82" cy="48" r="2.5" fill="#38bdf8" fillOpacity="0.85" />
+      {vol > 0.5 && <circle cx="82" cy="48" r="2.2" fill="#38bdf8" fillOpacity="0.85" />}
 
-      {/* Bottle Shoulder and Main Cylinder Body */}
       <path
         d="M32,66 L58,66 C68,72 74,80 74,92 L74,172 C74,178 68,182 58,182 L32,182 C22,182 16,178 16,172 L16,92 C16,80 22,72 32,66 Z"
-        fill="url(#washBottleBody)"
+        fill={`url(#washBottleBody-${id})`}
         stroke="#94a3b8"
         strokeWidth="1.5"
       />
 
-      {/* Internal Distilled Water Fluid */}
-      <path
-        d={`M18,${waterY} L72,${waterY} L72,170 C72,176 66,180 56,180 L34,180 C24,180 18,176 18,170 Z`}
-        fill="url(#washWaterGrad)"
-      />
+      {fillPct > 0.01 && (
+        <path
+          d={`M18,${waterY} L72,${waterY} L72,170 C72,176 66,180 56,180 L34,180 C24,180 18,176 18,170 Z`}
+          fill={`url(#washWaterGrad-${id})`}
+        />
+      )}
 
-      {/* Inner Suction Dip Tube extending to the bottom */}
-      <line
-        x1="45"
-        y1="65"
-        x2="45"
-        y2="176"
-        stroke="#ffffff"
-        strokeWidth="4"
-        strokeOpacity="0.7"
-      />
-      <line
-        x1="45"
-        y1="65"
-        x2="45"
-        y2="176"
-        stroke="#94a3b8"
-        strokeWidth="0.75"
-      />
+      <line x1="45" y1="65" x2="45" y2="176" stroke="#ffffff" strokeWidth="4" strokeOpacity="0.7" />
+      <line x1="45" y1="65" x2="45" y2="176" stroke="#94a3b8" strokeWidth="0.75" />
 
-      {/* Blue Threaded Screw Cap with Grip Ridges */}
       <rect
         x="30"
         y="58"
         width="30"
         height="12"
         rx="2"
-        fill="url(#capGrad)"
+        fill={`url(#capGrad-${id})`}
         stroke="#0c4a6e"
         strokeWidth="1"
       />

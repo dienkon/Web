@@ -1,0 +1,100 @@
+{
+  "before": {
+    "files": [
+      {
+        "file": "main-Q41AApA9.js",
+        "bytes": 1787,
+        "gzipBytes": 969
+      },
+      {
+        "file": "vendor-react-v6kLcHwN.js",
+        "bytes": 198437,
+        "gzipBytes": 62330
+      },
+      {
+        "file": "vendor-three-BbncVmtY.js",
+        "bytes": 742049,
+        "gzipBytes": 192216
+      },
+      {
+        "file": "vendor-r3f-oJhfAAlC.js",
+        "bytes": 729113,
+        "gzipBytes": 295192
+      },
+      {
+        "file": "App-DDnBbua2.js",
+        "bytes": 517643,
+        "gzipBytes": 161741
+      },
+      {
+        "file": "ErrorBoundary-DT6IRPDs.js",
+        "bytes": 1378074,
+        "gzipBytes": 414110
+      },
+      {
+        "file": "vfx-programs-DeiCIwjO.js",
+        "bytes": 259611,
+        "gzipBytes": 61891
+      },
+      {
+        "file": "vendor-ui-BguxdA4T.js",
+        "bytes": 110178,
+        "gzipBytes": 27938
+      }
+    ],
+    "bytes": 3936892,
+    "gzipBytes": 1216387
+  },
+  "after": {
+    "files": [
+      {
+        "file": "main-BZUv6Cqo.js",
+        "bytes": 1787,
+        "gzipBytes": 968
+      },
+      {
+        "file": "vendor-react-v6kLcHwN.js",
+        "bytes": 198437,
+        "gzipBytes": 62330
+      },
+      {
+        "file": "vendor-r3f-BMnj3_C2.js",
+        "bytes": 399074,
+        "gzipBytes": 134444
+      },
+      {
+        "file": "vendor-three-BbncVmtY.js",
+        "bytes": 742049,
+        "gzipBytes": 192216
+      },
+      {
+        "file": "App-BMAO1yRj.js",
+        "bytes": 517516,
+        "gzipBytes": 161684
+      },
+      {
+        "file": "ErrorBoundary-DrLiL_a0.js",
+        "bytes": 1378074,
+        "gzipBytes": 414112
+      },
+      {
+        "file": "vfx-programs-DeiCIwjO.js",
+        "bytes": 259611,
+        "gzipBytes": 61891
+      },
+      {
+        "file": "vendor-ui-BguxdA4T.js",
+        "bytes": 110178,
+        "gzipBytes": 27938
+      }
+    ],
+    "bytes": 3606726,
+    "gzipBytes": 1055583
+  },
+  "reduction": {
+    "bytes": 330166,
+    "gzipBytes": 160804,
+    "percentBytes": 8.386463230385798,
+    "percentGzipBytes": 13.219805867704936
+  }
+}

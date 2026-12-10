@@ -20,10 +20,13 @@ export const THIOSULFATE_ACID_PROGRAM: ReactionProgram = {
   visual: {
     duration_s: 10,
     timeline: [
+      { id: 'cross', atom: 'thiosulfateCrossDisappear', anchor: 'bottom', window: [0, 1], intensity: 1.0, params: {} },
       { id: 'sulfur', atom: 'precipitateNucleation', anchor: 'bulk', window: [0.1, 0.9], intensity: 0.7,
         params: { morphology: 'fine_powder', color: '#fef08a', nucleationRate: 30 } },
       { id: 'cloud', atom: 'turbidityShift', anchor: 'bulk', window: [0.1, 1], intensity: 0.7,
         params: { maxTurbidity: 0.8, hazeColor: '#fff7c2' } },
+      { id: 'tyndall', atom: 'colloidalSulfurHaze', anchor: 'bulk', window: [0.12, 1], intensity: 0.85,
+        params: { color: '#fef08a' } },
     ],
     after: { liquidColor: '#f8fafc', liquidOpacity: 0.2, turbidity: 0.8,
       precipitate: { substance: 'S', morphology: 'fine_powder', color: '#fef08a', mass_g: 'fromLedger' },

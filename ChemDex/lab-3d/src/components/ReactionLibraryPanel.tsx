@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { LibraryProgramLauncher, ReactionQuickStartPanel } from './ReactionQuickStartPanel';
+import { ChemicalEquationCard } from './ChemicalEquationView';
 import type { ReactionObservationGuide } from '../science/reactionObservationGuide';
 const DynamicLessonPanel = React.lazy(() => import('../lesson/LessonPanel').then(module => ({ default: module.LessonPanel })));
 const ReactionCatalogPanel = React.lazy(() => import('./ReactionCatalogPanel'));
@@ -85,7 +86,12 @@ export default function ReactionLibraryPanel() {
       </div>
     </> : <article className="space-y-3">
       <button onClick={() => setSelectedId(null)} className="font-semibold text-teal-800">← Danh mục</button>
-      <p className="font-mono break-words rounded bg-white p-2">{selected.equation}</p>
+      <ChemicalEquationCard
+        equation={selected.equation}
+        condition={selected.conditions.catalyst || (selected.conditions.minTemp_c !== undefined ? `${selected.conditions.minTemp_c} °C` : undefined)}
+        language="vi"
+        theme="light"
+      />
       {selected.runtime === 'existing_program' && selected.programId && <LibraryProgramLauncher key={selected.id} programId={selected.programId} />}
       {selected.runtime === 'lesson_simulation' && <React.Suspense fallback={<p>Đang tải bài mô phỏng…</p>}>
         <DynamicLessonPanel key={selected.id} reactionId={selected.id} />

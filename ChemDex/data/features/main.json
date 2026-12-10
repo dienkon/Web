@@ -235,6 +235,26 @@
       "icon": "fa-robot",
       "color": "emerald",
       "keywords": ["đọc danh pháp", "danh pháp", "tên gọi", "ai", "iupac", "thường", "hữu cơ", "vô cơ"]
+    },
+    {
+      "id": "bao-toan-electron",
+      "title": "Bảo toàn Electron & Quy đổi hỗn hợp",
+      "description": "Giải chi tiết từng bước bài toán quy đổi hỗn hợp sắt/oxide (Fe, FeO, Fe₂O₃, Fe₃O₄) và kim loại tác dụng HNO₃, H₂SO₄ đặc.",
+      "href": "/tien-ich/phuong-trinh/bao-toan-electron/",
+      "category": "Phương trình",
+      "icon": "fa-bolt-lightning",
+      "color": "pink",
+      "keywords": ["bảo toàn electron", "quy đổi", "oxi hóa khử", "hỗn hợp sắt", "hno3", "h2so4 đặc", "mol e"]
+    },
+    {
+      "id": "pho-ir-ms",
+      "title": "Phân tích Phổ hồng ngoại (IR) & MS",
+      "description": "Tra cứu số sóng nhóm chức trên phổ IR và suy luận công thức phân tử từ mảnh ion [M⁺] trên phổ khối lượng MS (Hóa 11 GDPT 2018).",
+      "href": "/tien-ich/hoa-ly/pho-ir-ms/",
+      "category": "Hóa Lý & Phân tích",
+      "icon": "fa-wave-square",
+      "color": "amber",
+      "keywords": ["phổ hồng ngoại", "ir", "phổ khối lượng", "ms", "số sóng", "nhóm chức", "hóa 11", "hữu cơ"]
     }
   ]
 }

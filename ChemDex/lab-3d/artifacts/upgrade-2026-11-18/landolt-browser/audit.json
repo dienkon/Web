@@ -1,0 +1,32 @@
+{
+  "checkedAt": "2026-11-18T13:00:21.522Z",
+  "early": {
+    "phase": "dose",
+    "elapsed_s": 4.466666666666656,
+    "color": "#f8fafc"
+  },
+  "final": {
+    "phase": "complete",
+    "error": null,
+    "color": "#0f172a",
+    "readout": {
+      "label": "I₂ quy đổi",
+      "value": "0.300 mmol"
+    }
+  },
+  "autoQuantities": {
+    "iodate": 0.0004000999923894283,
+    "sulfite": 0,
+    "iodide": 4.99961947140723e-7,
+    "iodine": 0.00029970002283171793
+  },
+  "manualQuantities": {
+    "iodate": 0.0004000999923894283,
+    "sulfite": 0,
+    "iodide": 4.99961947140723e-7,
+    "iodine": 0.00029970002283171793
+  },
+  "errors": [],
+  "browser": "Chromium + SwiftShader",
+  "experimentalClockTimesValidated": false
+}

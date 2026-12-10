@@ -18,10 +18,13 @@
   "aliases": [
     "Saccarozơ",
     "sucrose",
-    "C12H22O11"
+    "C12H22O11",
+    "Saccarozơ C12H22O11 (0,5M)",
+    "Sucrose Solution (0.5M)"
   ],
   "substanceIds": [
-    "cid-5988"
+    "cid-5988",
+    "lab3d-347"
   ],
   "documentKind": "reference",
   "lessonKind": "substance-guide",

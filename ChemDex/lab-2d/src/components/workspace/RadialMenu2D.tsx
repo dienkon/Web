@@ -91,7 +91,7 @@ export const RadialMenu2D: React.FC<RadialMenu2DProps> = ({
   const actions: RadialAction[] = [];
 
   if (equipment.isContainer) {
-    if (equipment.volume_ml > 0) {
+    if (equipment.volume_ml > 0 || equipment.contents.length > 0) {
       actions.push({
         id: 'pour',
         label: vi ? 'Rót sang' : 'Pour',
@@ -147,7 +147,7 @@ export const RadialMenu2D: React.FC<RadialMenu2DProps> = ({
       onClick: () => toggleSeal(equipment.id),
       tone: equipment.isSealed ? 'bg-amber-600 text-white' : 'hover:bg-amber-600 hover:text-white',
     });
-    if (equipment.volume_ml > 0) {
+    if (equipment.volume_ml > 0 || equipment.contents.length > 0) {
       actions.push({
         id: 'rinse',
         label: vi ? 'Tráng rửa' : 'Rinse',

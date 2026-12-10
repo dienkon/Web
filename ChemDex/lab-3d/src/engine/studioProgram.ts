@@ -59,6 +59,7 @@ export function createStudioSample(program: ReactionProgram, shell: VesselState,
     // authored 30 mL specimen), rather than assuming 4 equivalents clears gel.
     const moles = program.id === 'iodine_clock' && species.formula === 'KIO3' ? 0.001
       : program.id === 'cuso4_nh3' && species.formula === 'NH3' ? 0.06
+      : program.id === 'ethanol_na_sandbox' && species.formula === 'C2H5OH' ? 0.25
       : indicator ? 1e-7 : species.role === 'reactant' || program.chemistry.representation === 'indicator' ? species.coeff * extent : 1e-5;
     if (!Number.isFinite(moles) || moles <= 0) throw new Error('Lượng mẫu không hợp lệ.');
     let formula = species.formula;
@@ -93,7 +94,8 @@ export function createStudioSample(program: ReactionProgram, shell: VesselState,
     addWater(acid.mass_g * (1 / fraction - 1));
   }
   else if (contents.some(item => item.phase === 'aq') || program.id.endsWith('_dissolution')
-    || program.id === 'na_h2o' || program.id === 'k_h2o' || program.id === 'cac2_h2o') {
+    || program.id === 'na_h2o' || program.id === 'k_h2o' || program.id === 'li_h2o'
+    || program.id === 'ca_h2o' || program.id === 'cao_h2o_slaking' || program.id === 'cac2_h2o') {
     const fluidMass = contents.filter(item => item.phase === 'l' || item.phase === 'aq').reduce((sum, item) => sum + item.mass_g, 0);
     if (fluidMass >= 30) throw new Error('Mẫu vượt ngân sách dung môi của ví dụ.');
     addWater(30 - fluidMass);

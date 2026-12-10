@@ -82,8 +82,33 @@ fs.mkdirSync(path.join(output, 'vendor/katex'), { recursive: true });
 fs.copyFileSync('node_modules/katex/dist/katex.min.css', path.join(output, 'vendor/katex/katex.min.css'));
 fs.cpSync('node_modules/katex/dist/fonts', path.join(output, 'vendor/katex/fonts'), { recursive: true });
 fs.copyFileSync('node_modules/katex/dist/katex.mjs', path.join(output, 'vendor/katex/katex.mjs'));
+fs.copyFileSync('node_modules/katex/dist/katex.min.js', path.join(output, 'vendor/katex/katex.min.js'));
 fs.mkdirSync(path.join(output, 'vendor/katex/contrib'), { recursive: true });
 fs.copyFileSync('node_modules/katex/dist/contrib/mhchem.mjs', path.join(output, 'vendor/katex/contrib/mhchem.mjs'));
+fs.copyFileSync('node_modules/katex/dist/contrib/mhchem.min.js', path.join(output, 'vendor/katex/contrib/mhchem.min.js'));
+// Bundle local FontAwesome & Lucide icons so desktop & Android builds work 100% offline
+if (fs.existsSync(path.join(root, 'vendor/fontawesome'))) {
+  fs.cpSync(path.join(root, 'vendor/fontawesome'), path.join(output, 'vendor/fontawesome'), { recursive: true });
+}
+if (fs.existsSync(path.join(root, 'vendor/lucide.min.js'))) {
+  fs.copyFileSync(path.join(root, 'vendor/lucide.min.js'), path.join(output, 'vendor/lucide.min.js'));
+}
+fs.mkdirSync(path.join(output, 'css'), { recursive: true });
+fs.writeFileSync(
+  path.join(output, 'css/offline-fonts.css'),
+  `/* Local offline-safe font fallbacks (zero external network fetches) */
+:root {
+  --font-sans: "Inter", "Segoe UI", "Roboto", system-ui, -apple-system, sans-serif;
+  --font-mono: "JetBrains Mono", "Cascadia Mono", "Consolas", ui-monospace, monospace;
+}
+body {
+  font-family: var(--font-sans);
+}
+code, pre, .font-mono {
+  font-family: var(--font-mono);
+}
+`
+);
 // Ensure library visual assets (category SVGs & substance SVGs) are fully synced across public, root assets and dist
 const librarySrc = path.join(root, "trung-tam/public/assets/library");
 if (fs.existsSync(librarySrc)) {
@@ -133,6 +158,12 @@ function copyStatic(directory, relative = "") {
   }
 }
 copyStatic(root);
+if (fs.existsSync(path.join(root, "sw.js"))) {
+  fs.copyFileSync(path.join(root, "sw.js"), path.join(output, "sw.js"));
+}
+if (fs.existsSync(path.join(root, "manifest.webmanifest"))) {
+  fs.copyFileSync(path.join(root, "manifest.webmanifest"), path.join(output, "manifest.webmanifest"));
+}
 fs.mkdirSync(path.join(output, 'vendor'), { recursive: true });
 fs.copyFileSync('node_modules/three/build/three.module.js', path.join(output, 'vendor/three.module.js'));
 await build({
@@ -199,16 +230,54 @@ function cleanHtml(dir) {
           /<script[^>]*src=["']https:\/\/cdn\.tailwindcss\.com[^"']*["'][^>]*><\/script>/g,
           '<link rel="stylesheet" href="/css/utilities.css">',
         )
-        .replace(/<script>\s*tailwind\.config\s*=[\s\S]*?<\/script>/g, "");
+        .replace(/<script>\s*tailwind\.config\s*=[\s\S]*?<\/script>/g, "")
+        // Rewrite external CDN assets to local bundled offline assets
+        .replace(
+          /https:\/\/cdnjs\.cloudflare\.com\/ajax\/libs\/font-awesome\/[^"']+\/css\/all\.min\.css/g,
+          "/vendor/fontawesome/css/all.min.css",
+        )
+        .replace(
+          /https:\/\/cdn\.jsdelivr\.net\/npm\/katex@[^"']+\/dist\/katex\.min\.css/g,
+          "/vendor/katex/katex.min.css",
+        )
+        .replace(
+          /https:\/\/cdn\.jsdelivr\.net\/npm\/katex@[^"']+\/dist\/katex\.min\.js/g,
+          "/vendor/katex/katex.min.js",
+        )
+        .replace(
+          /https:\/\/cdn\.jsdelivr\.net\/npm\/katex@[^"']+\/dist\/contrib\/mhchem\.min\.js/g,
+          "/vendor/katex/contrib/mhchem.min.js",
+        )
+        .replace(
+          /https:\/\/unpkg\.com\/lucide@[^"']*/g,
+          "/vendor/lucide.min.js",
+        )
+        .replace(
+          /<link[^>]*href=["']https:\/\/fonts\.(?:googleapis|gstatic)\.com[^"']*["'][^>]*>/g,
+          "",
+        )
+        .replace(
+          /<script[^>]*src=["']https:\/\/cdn\.jsdelivr\.net\/npm\/mathjax@[^"']*["'][^>]*><\/script>/g,
+          "",
+        );
+      if (!s.includes('href="/css/offline-fonts.css"')) {
+        s = s.replace("</head>", '<link rel="stylesheet" href="/css/offline-fonts.css"></head>');
+      }
       if (!/404|test-3d/.test(e.name)) {
         if (p.includes(`${path.sep}tien-ich${path.sep}`) && !s.includes('id="app"') && !s.includes('id="root"'))
           s = s.replace('<body', '<body data-cd-standalone="true"');
         if (!s.includes('href="/platform/sidebar.css"'))
           s = s.replace('</head>', '<link rel="stylesheet" href="/platform/sidebar.css"></head>');
+        if (!s.includes('rel="manifest"'))
+          s = s.replace('</head>', '<link rel="manifest" href="/manifest.webmanifest"></head>');
         if (!s.includes('src="/platform/sidebar.js"'))
           s = s.replace('</body>', '<script type="module" src="/platform/sidebar.js"></script></body>');
       }
       fs.writeFileSync(p, chemicalHtml(s));
+    } else if (e.name.endsWith('.css')) {
+      const original = fs.readFileSync(p, 'utf8');
+      const cleaned = original.replace(/@import\s+url\(["']?https:\/\/fonts\.googleapis\.com[^)]*\)\s*;?/g, '');
+      if (cleaned !== original) fs.writeFileSync(p, cleaned);
     } else if (e.name.endsWith('.svg')) {
       const original=fs.readFileSync(p,'utf8'), normalized=chemicalText(original);
       if (normalized!==original) fs.writeFileSync(p,normalized);

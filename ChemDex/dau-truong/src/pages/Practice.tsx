@@ -105,22 +105,22 @@ export default function Practice() {
 
   return (
     <div className="max-w-6xl mx-auto flex flex-col h-full space-y-8">
-      {/* Top Banner: Thử thách hằng ngày & Sổ tay câu sai */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+      {/* Top Banner: Thử thách hằng ngày, Sổ tay câu sai & Đề chuẩn GDPT 2018 */}
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
         <Link
           to="/daily"
           className="p-5 rounded-3xl bg-gradient-to-r from-amber-500/15 via-orange-500/15 to-rose-500/15 border border-amber-300/80 dark:border-amber-800/60 flex items-center justify-between hover:scale-[1.01] transition-all shadow-xs group"
         >
           <div className="flex items-center gap-3.5">
-            <div className="w-12 h-12 rounded-2xl bg-amber-500 text-white flex items-center justify-center shadow-md">
+            <div className="w-12 h-12 rounded-2xl bg-amber-500 text-white flex items-center justify-center shadow-md shrink-0">
               <Flame className="w-6 h-6 fill-white" />
             </div>
             <div>
               <div className="text-xs font-bold uppercase tracking-wider text-amber-600 dark:text-amber-400">Mỗi ngày 5 câu</div>
-              <div className="text-base font-extrabold text-slate-900 dark:text-white">Thử Thách Hằng Ngày (Streak)</div>
+              <div className="text-base font-extrabold text-slate-900 dark:text-white">Thử Thách Hằng Ngày</div>
             </div>
           </div>
-          <ArrowRight className="w-5 h-5 text-amber-500 group-hover:translate-x-1 transition-transform" />
+          <ArrowRight className="w-5 h-5 text-amber-500 group-hover:translate-x-1 transition-transform shrink-0" />
         </Link>
 
         <Link
@@ -128,16 +128,32 @@ export default function Practice() {
           className="p-5 rounded-3xl bg-gradient-to-r from-rose-500/15 via-pink-500/15 to-purple-500/15 border border-rose-300/80 dark:border-rose-800/60 flex items-center justify-between hover:scale-[1.01] transition-all shadow-xs group"
         >
           <div className="flex items-center gap-3.5">
-            <div className="w-12 h-12 rounded-2xl bg-rose-500 text-white flex items-center justify-center shadow-md">
+            <div className="w-12 h-12 rounded-2xl bg-rose-500 text-white flex items-center justify-center shadow-md shrink-0">
               <BookOpen className="w-6 h-6" />
             </div>
             <div>
               <div className="text-xs font-bold uppercase tracking-wider text-rose-600 dark:text-rose-400">Ôn lại điểm yếu</div>
-              <div className="text-base font-extrabold text-slate-900 dark:text-white">Sổ Tay Câu Sai & Lời Giải</div>
+              <div className="text-base font-extrabold text-slate-900 dark:text-white">Sổ Tay Câu Sai</div>
             </div>
           </div>
-          <ArrowRight className="w-5 h-5 text-rose-500 group-hover:translate-x-1 transition-transform" />
+          <ArrowRight className="w-5 h-5 text-rose-500 group-hover:translate-x-1 transition-transform shrink-0" />
         </Link>
+
+        <a
+          href="/on-tap/?tab=tf"
+          className="p-5 rounded-3xl bg-gradient-to-r from-emerald-500/15 via-teal-500/15 to-cyan-500/15 border border-emerald-300/80 dark:border-emerald-800/60 flex items-center justify-between hover:scale-[1.01] transition-all shadow-xs group"
+        >
+          <div className="flex items-center gap-3.5">
+            <div className="w-12 h-12 rounded-2xl bg-emerald-500 text-white flex items-center justify-center shadow-md shrink-0">
+              <CheckSquare className="w-6 h-6" />
+            </div>
+            <div>
+              <div className="text-xs font-bold uppercase tracking-wider text-emerald-600 dark:text-emerald-400">Định dạng Bộ GD 2018</div>
+              <div className="text-base font-extrabold text-slate-900 dark:text-white">Đúng/Sai 4 ý &amp; Trả lời ngắn</div>
+            </div>
+          </div>
+          <ArrowRight className="w-5 h-5 text-emerald-500 group-hover:translate-x-1 transition-transform shrink-0" />
+        </a>
       </div>
 
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">

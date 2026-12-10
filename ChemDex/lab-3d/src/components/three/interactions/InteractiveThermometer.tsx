@@ -14,12 +14,15 @@ import { useInstrumentStore } from '../../../handling/instrumentState';
 import { probeDisplayKey, probeStatusText, type ProbeStatus } from '../../../handling/probeDisplay';
 
 const stemGlassMaterial = new THREE.MeshPhysicalMaterial({
-  roughness: 0.08,
-  transmission: 0.94,
-  thickness: 0.2,
-  ior: 1.5,
+  color: '#f8fafc',
+  roughness: 0.05,
+  metalness: 0.02,
+  clearcoat: 1.0,
+  clearcoatRoughness: 0.03,
+  envMapIntensity: 1.9,
   transparent: true,
-  opacity: 0.85,
+  opacity: 0.28,
+  depthWrite: false,
 });
 
 export const InteractiveThermometer = React.memo(function InteractiveThermometer({

@@ -43,22 +43,31 @@ const DoseDialog = lazy(() =>
 const ReactionLibraryModal = lazy(() =>
   import('./components/reactions/ReactionLibraryModal').then((m) => ({ default: m.ReactionLibraryModal }))
 );
+const UnknownChallengeModal = lazy(() =>
+  import('./components/experiments/UnknownChallengeModal').then((m) => ({ default: m.UnknownChallengeModal }))
+);
 
 export const App: React.FC = () => {
   const [structure, setStructure] = useState<{ chemical?: string; formula?: string } | null>(null);
   const [dose, setDose] = useState<string | null>(null);
+  const [isUnknownOpen, setIsUnknownOpen] = useState<boolean>(
+    () => new URLSearchParams(location.search).get('mode') === 'unknown'
+  );
   const { activeDrag, clientX, clientY, isDraggingMoved } = usePointerDragStore();
 
   useEffect(() => {
     const structureHandler = (event: Event) => setStructure((event as CustomEvent).detail);
     const doseHandler = (event: Event) => setDose((event as CustomEvent).detail);
+    const unknownHandler = () => setIsUnknownOpen(true);
     window.addEventListener('chemdex:structure', structureHandler);
     window.addEventListener('chemdex:dose', doseHandler);
+    window.addEventListener('chemdex:unknown-challenge', unknownHandler);
     const chemical = new URLSearchParams(location.search).get('chemical');
     if (chemical) setDose(chemical);
     return () => {
       window.removeEventListener('chemdex:structure', structureHandler);
       window.removeEventListener('chemdex:dose', doseHandler);
+      window.removeEventListener('chemdex:unknown-challenge', unknownHandler);
     };
   }, []);
 
@@ -265,6 +274,9 @@ export const App: React.FC = () => {
           )}
           {isQuizModalOpen && (
             <ExperimentQuizModal isOpen={isQuizModalOpen} onClose={() => toggleQuizModal(false)} />
+          )}
+          {isUnknownOpen && (
+            <UnknownChallengeModal isOpen={isUnknownOpen} onClose={() => setIsUnknownOpen(false)} />
           )}
         </Suspense>
       </ErrorBoundary>

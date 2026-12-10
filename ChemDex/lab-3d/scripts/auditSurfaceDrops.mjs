@@ -23,14 +23,14 @@ try {
       import(resource('/src/science/vesselScale.ts')),
     ]);
     const id = 'surface-drop-audit';
-    window.surfaceDropAudit = { app, setup(lid, capTemperature = 25, empty = false) {
+    window.surfaceDropAudit = { app, setup(lid, capTemperature = 25, empty = false, dropMass) {
       const v = { id, name: 'Surface drop', type: 'beaker', capacity_ml: 100, position: [0, .7, 0], rotationY: 0,
         isLocked: true, isSealed: lid, mass_g: empty ? 0 : 30, volume_ml: empty ? 0 : 30, volume: empty ? 0 : .3, temperature_c: 25, ph: 7,
         contents: empty ? [] : [{ formula: 'H2O', phase: 'l', mass_g: 30, moles: 30 / 18.015 }], substances: ['H2O'],
         hasGas: false, hasPrecipitate: false, isBoiling: false,
         environment: { temperature_c: 25, relativeHumidity: 1, airSpeed_m_s: 0, pressure_atm: 1 },
         effectsEnvironment: { temperature_c: 25, relativeHumidity: 1, airSpeed_m_s: 0 } };
-      const mass = lid ? .001 : .1, dimensions = vesselWorldDimensions(v);
+      const mass = dropMass ?? (lid ? .001 : .1), dimensions = vesselWorldDimensions(v);
       const parcel = createWallDrainageParcels([{ sourceId: 'source', sourceName: 'Water drop',
         position: lid ? [0, 4, 0] : [dimensions.rimRadius + .3, v.position[1] + dimensions.topY - .1, 0],
         velocity: lid ? [0, 0, 0] : [-4, 0, 0], outward: lid ? [0, 1, 0] : [1, 0, 0],
@@ -56,6 +56,7 @@ try {
       const spillMass = Object.values(state.spills).reduce((sum, s) => sum + s.mass_g, 0);
       return { stage: parcel?.stage, kind: parcel?.surfaceDrop?.kind, capMass_g: parcel?.sample.mass_g ?? 0,
         capTemperature_c: parcel?.sample.temperature_c, volume_ml: Math.abs(volume) * 3.5 ** 3,
+        thermalStatus: parcel?.surfaceDrop?.thermalStatus, bulkTemperature_c: v?.temperature_c,
         frame, count, version: geometry?.attributes.position?.version, elapsed_s: parcel?.elapsed_s,
         load_g: v?.outerWallCoatingMass_g ?? 0, bulkMass_g: v?.mass_g, spillMass_g: spillMass,
         exchange: state.surfaceWaterExchange,
@@ -132,9 +133,29 @@ try {
     assert.ok(Math.abs(r.volume_ml - r.capMass_g) < 1e-7);
     assert.ok(Math.abs(r.load_g - r.capMass_g) < 1e-12);
     assert.ok(Math.abs(r.total_g + e.released_g - e.collected_g - .001) < 1e-10);
-    assert.ok(Math.abs(r.capMass_g * 4.184 * r.capTemperature_c + e.releasedEnergy_J - e.receivedEnergy_J - .001 * 4.184 * temperature) < 1e-8);
+    assert.ok(Math.abs(r.capMass_g * 4.184 * r.capTemperature_c + e.releasedEnergy_J - e.receivedEnergy_J
+      - (e.heatFromSupport_J ?? 0) - (e.heatFromAir_J ?? 0) - .001 * 4.184 * temperature) < 1e-8);
+    assert.ok(temperature === 40 ? e.heatFromSupport_J < 0 : e.heatFromSupport_J > 0);
     exchangeCases.push(r);
   }
+  await page.evaluate(() => {
+    const { app, setup } = window.surfaceDropAudit;
+    setup(true, 90, true, 1e-6);
+    app.setState(s => ({ vessels: { 'surface-drop-audit': { ...s.vessels['surface-drop-audit'], temperature_c: 200,
+      effectHeatInput_W: .18 * (200 - 25) } }, isSimulationPaused: false, timeScale: 8 }));
+  });
+  await page.waitForFunction(() => {
+    const r = window.surfaceDropAudit.read();
+    return r.thermalStatus === 'finite-boiling' && r.count > 0;
+  }, { timeout: 60000 });
+  await page.waitForFunction(() => {
+    const r = window.surfaceDropAudit.read();
+    return !r.stage && r.count === 0 && r.exchange.released_g > .999e-6;
+  }, { timeout: 60000 });
+  await page.evaluate(() => window.surfaceDropAudit.app.setState({ isSimulationPaused: true }));
+  const dryout = await page.evaluate(() => window.surfaceDropAudit.read());
+  assert.equal(dryout.load_g, 0); assert.equal(dryout.spillMass_g, 0);
+  assert.ok(Math.abs(dryout.exchange.released_g - 1e-6) < 1e-12);
   assert.deepEqual(errors, []);
-  console.log(JSON.stringify({ outer, moved, landed, lid, reloaded, opened, exchangeCases, pageErrors: errors }, null, 2));
+  console.log(JSON.stringify({ outer, moved, landed, lid, reloaded, opened, exchangeCases, dryout, pageErrors: errors }, null, 2));
 } finally { await browser.close(); }

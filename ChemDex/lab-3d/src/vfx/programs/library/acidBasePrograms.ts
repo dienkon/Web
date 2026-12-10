@@ -29,7 +29,8 @@ export const ACID_BASE_PROGRAMS: ReactionProgram[] = [
     visual: {
       duration_s: 4.0,
       timeline: [
-        { id: 'swirl', atom: 'liquidSwirl', anchor: 'pourPoint', window: [0, 0.4], intensity: 1.0, params: { speed: 1.5, color: '#e0f2fe' } }
+        { id: 'swirl', atom: 'liquidSwirl', anchor: 'pourPoint', window: [0, 0.4], intensity: 1.0, params: { speed: 1.5, color: '#e0f2fe' } },
+        { id: 'schlieren', atom: 'schlierenStreaks', anchor: 'bulk', window: [0.04, 0.65], intensity: 0.68, params: { intensity: 0.68, streakScale: 0.14, lifespan_s: 2.6 } }
       ],
       after: { liquidColor: '#f8fafc', liquidOpacity: 0.95, turbidity: 0.0, gasesOffgassed: [] }
     },
@@ -64,7 +65,8 @@ export const ACID_BASE_PROGRAMS: ReactionProgram[] = [
     visual: {
       duration_s: 5.0,
       timeline: [
-        { id: 'swirl', atom: 'liquidSwirl', anchor: 'pourPoint', window: [0, 0.5], intensity: 1.2, params: { speed: 1.8, color: '#e0f2fe' } }
+        { id: 'swirl', atom: 'liquidSwirl', anchor: 'pourPoint', window: [0, 0.5], intensity: 1.2, params: { speed: 1.8, color: '#e0f2fe' } },
+        { id: 'schlieren', atom: 'schlierenStreaks', anchor: 'bulk', window: [0, 0.7], intensity: 0.9, params: { intensity: 0.9, streakScale: 0.16, lifespan_s: 3.2 } }
       ],
       after: { liquidColor: '#f8fafc', liquidOpacity: 0.95, turbidity: 0.0, gasesOffgassed: [] }
     },
@@ -98,7 +100,8 @@ export const ACID_BASE_PROGRAMS: ReactionProgram[] = [
     visual: {
       duration_s: 4.0,
       timeline: [
-        { id: 'swirl', atom: 'liquidSwirl', anchor: 'pourPoint', window: [0, 0.4], intensity: 1.0, params: { speed: 1.4, color: '#ffffff' } }
+        { id: 'swirl', atom: 'liquidSwirl', anchor: 'pourPoint', window: [0, 0.4], intensity: 1.0, params: { speed: 1.4, color: '#ffffff' } },
+        { id: 'schlieren', atom: 'schlierenStreaks', anchor: 'bulk', window: [0.04, 0.65], intensity: 0.66, params: { intensity: 0.66, streakScale: 0.14, lifespan_s: 2.5 } }
       ],
       after: { liquidColor: '#ffffff', liquidOpacity: 0.95, turbidity: 0.0, gasesOffgassed: [] }
     },
@@ -132,7 +135,8 @@ export const ACID_BASE_PROGRAMS: ReactionProgram[] = [
     visual: {
       duration_s: 4.0,
       timeline: [
-        { id: 'swirl', atom: 'liquidSwirl', anchor: 'pourPoint', window: [0, 0.45], intensity: 1.0, params: { speed: 1.2, color: '#f1f5f9' } }
+        { id: 'swirl', atom: 'liquidSwirl', anchor: 'pourPoint', window: [0, 0.45], intensity: 1.0, params: { speed: 1.2, color: '#f1f5f9' } },
+        { id: 'schlieren', atom: 'schlierenStreaks', anchor: 'bulk', window: [0.05, 0.6], intensity: 0.52, params: { intensity: 0.52, streakScale: 0.12, lifespan_s: 2.2 } }
       ],
       after: { liquidColor: '#f8fafc', liquidOpacity: 0.95, turbidity: 0.0, gasesOffgassed: [] }
     },
@@ -165,7 +169,8 @@ export const ACID_BASE_PROGRAMS: ReactionProgram[] = [
     visual: {
       duration_s: 6.0,
       timeline: [
-        { id: 'fumes', atom: 'headspaceFog', anchor: 'headspace', window: [0, 0.9], intensity: 1.5, params: { fogColor: '#ffffff', density: 0.95 } }
+        { id: 'fumes', atom: 'headspaceFog', anchor: 'headspace', window: [0, 0.9], intensity: 1.5, params: { fogColor: '#ffffff', density: 0.95 } },
+        { id: 'subl_frost', atom: 'sublimation', anchor: 'wallUpper', window: [0.3, 1.0], intensity: 0.72, params: { substance: 'NH4Cl', vaporColor: '#f8fafc' } }
       ],
       after: { liquidColor: '#ffffff', liquidOpacity: 0.9, turbidity: 0.5, gasesOffgassed: [] }
     },
@@ -197,7 +202,8 @@ export const ACID_BASE_PROGRAMS: ReactionProgram[] = [
     visual: {
       duration_s: 4.5,
       timeline: [
-        { id: 'swirl', atom: 'liquidSwirl', anchor: 'pourPoint', window: [0, 0.4], intensity: 1.0, params: { speed: 1.3, color: '#f8fafc' } }
+        { id: 'swirl', atom: 'liquidSwirl', anchor: 'pourPoint', window: [0, 0.4], intensity: 1.0, params: { speed: 1.3, color: '#f8fafc' } },
+        { id: 'schlieren', atom: 'schlierenStreaks', anchor: 'bulk', window: [0.04, 0.68], intensity: 0.82, params: { intensity: 0.82, streakScale: 0.15, lifespan_s: 2.8 } }
       ],
       after: { liquidColor: '#ffffff', liquidOpacity: 0.95, turbidity: 0.0, gasesOffgassed: [] }
     },
@@ -230,7 +236,8 @@ export const ACID_BASE_PROGRAMS: ReactionProgram[] = [
     visual: {
       duration_s: 4.5,
       timeline: [
-        { id: 'swirl', atom: 'liquidSwirl', anchor: 'pourPoint', window: [0, 0.5], intensity: 1.1, params: { speed: 1.4, color: '#f8fafc' } }
+        { id: 'swirl', atom: 'liquidSwirl', anchor: 'pourPoint', window: [0, 0.5], intensity: 1.1, params: { speed: 1.4, color: '#f8fafc' } },
+        { id: 'schlieren', atom: 'schlierenStreaks', anchor: 'bulk', window: [0, 0.65], intensity: 0.85, params: { intensity: 0.85, streakScale: 0.16, lifespan_s: 3.0 } }
       ],
       after: { liquidColor: '#ffffff', liquidOpacity: 0.95, turbidity: 0.0, gasesOffgassed: [] }
     },
@@ -263,7 +270,8 @@ export const ACID_BASE_PROGRAMS: ReactionProgram[] = [
     visual: {
       duration_s: 4.0,
       timeline: [
-        { id: 'swirl', atom: 'liquidSwirl', anchor: 'pourPoint', window: [0, 0.4], intensity: 1.0, params: { speed: 1.3, color: '#f8fafc' } }
+        { id: 'swirl', atom: 'liquidSwirl', anchor: 'pourPoint', window: [0, 0.4], intensity: 1.0, params: { speed: 1.3, color: '#f8fafc' } },
+        { id: 'schlieren', atom: 'schlierenStreaks', anchor: 'bulk', window: [0.04, 0.68], intensity: 0.82, params: { intensity: 0.82, streakScale: 0.15, lifespan_s: 2.8 } }
       ],
       after: { liquidColor: '#ffffff', liquidOpacity: 0.95, turbidity: 0.0, gasesOffgassed: [] }
     },
@@ -338,7 +346,8 @@ export const ACID_BASE_PROGRAMS: ReactionProgram[] = [
     visual: {
       duration_s: 4.0,
       timeline: [
-        { id: 'swirl', atom: 'liquidSwirl', anchor: 'pourPoint', window: [0, 0.4], intensity: 1.0, params: { speed: 1.3, color: '#f8fafc' } }
+        { id: 'swirl', atom: 'liquidSwirl', anchor: 'pourPoint', window: [0, 0.4], intensity: 1.0, params: { speed: 1.3, color: '#f8fafc' } },
+        { id: 'schlieren', atom: 'schlierenStreaks', anchor: 'bulk', window: [0.04, 0.68], intensity: 0.82, params: { intensity: 0.82, streakScale: 0.15, lifespan_s: 2.8 } }
       ],
       after: { liquidColor: '#f8fafc', liquidOpacity: 0.95, turbidity: 0.0, gasesOffgassed: [] }
     },
@@ -371,7 +380,8 @@ export const ACID_BASE_PROGRAMS: ReactionProgram[] = [
       duration_s: 3.5,
       timeline: [
         { id: 'fade', atom: 'beerLambertFade', anchor: 'bulk', window: [0, 0.6], intensity: 1.2, params: { startColor: '#ffffff', endColor: '#f43f5e', opticalPath_cm: 5.0 } },
-        { id: 'swirl', atom: 'liquidSwirl', anchor: 'pourPoint', window: [0, 0.5], intensity: 1.0, params: { speed: 1.6, color: '#fb7185' } }
+        { id: 'swirl', atom: 'liquidSwirl', anchor: 'pourPoint', window: [0, 0.5], intensity: 1.0, params: { speed: 1.6, color: '#fb7185' } },
+        { id: 'front', atom: 'reactionDiffusionFront', anchor: 'pourPoint', window: [0.02, 0.55], intensity: 1.0, params: { finalColor: '#f43f5e' } }
       ],
       after: { liquidColor: '#f43f5e', liquidOpacity: 0.92, turbidity: 0.0, gasesOffgassed: [] }
     },
@@ -403,7 +413,9 @@ export const ACID_BASE_PROGRAMS: ReactionProgram[] = [
     visual: {
       duration_s: 3.5,
       timeline: [
-        { id: 'fade', atom: 'beerLambertFade', anchor: 'bulk', window: [0, 0.6], intensity: 1.0, params: { startColor: '#facc15', endColor: '#ef4444', opticalPath_cm: 4.5 } }
+        { id: 'fade', atom: 'beerLambertFade', anchor: 'bulk', window: [0, 0.6], intensity: 1.0, params: { startColor: '#facc15', endColor: '#ef4444', opticalPath_cm: 4.5 } },
+        { id: 'swirl', atom: 'liquidSwirl', anchor: 'pourPoint', window: [0, 0.5], intensity: 1.0, params: { speed: 1.6, color: '#ef4444' } },
+        { id: 'front', atom: 'reactionDiffusionFront', anchor: 'pourPoint', window: [0.02, 0.55], intensity: 1.0, params: { finalColor: '#ef4444' } }
       ],
       after: { liquidColor: '#ef4444', liquidOpacity: 0.95, turbidity: 0.0, gasesOffgassed: [] }
     },
@@ -435,7 +447,9 @@ export const ACID_BASE_PROGRAMS: ReactionProgram[] = [
     visual: {
       duration_s: 3.5,
       timeline: [
-        { id: 'fade', atom: 'beerLambertFade', anchor: 'bulk', window: [0, 0.6], intensity: 1.0, params: { startColor: '#22c55e', endColor: '#1d4ed8', opticalPath_cm: 4.5 } }
+        { id: 'fade', atom: 'beerLambertFade', anchor: 'bulk', window: [0, 0.6], intensity: 1.0, params: { startColor: '#22c55e', endColor: '#1d4ed8', opticalPath_cm: 4.5 } },
+        { id: 'swirl', atom: 'liquidSwirl', anchor: 'pourPoint', window: [0, 0.5], intensity: 1.0, params: { speed: 1.6, color: '#2563eb' } },
+        { id: 'front', atom: 'reactionDiffusionFront', anchor: 'pourPoint', window: [0.02, 0.55], intensity: 1.0, params: { finalColor: '#1d4ed8' } }
       ],
       after: { liquidColor: '#1d4ed8', liquidOpacity: 0.95, turbidity: 0.0, gasesOffgassed: [] }
     },

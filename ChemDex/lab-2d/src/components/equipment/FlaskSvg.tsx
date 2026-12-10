@@ -25,6 +25,10 @@ export const FlaskSvg: React.FC<FlaskSvgProps> = ({ equipment, isSelected }) => 
   } = equipment;
   const showOpenFlame = hasOpenFlame ?? Boolean(isBeingHeated && hasTripod);
   const mirrorOpacity = Math.max(0, Math.min(1, silverMirrorProgress ?? (hasSilverMirror ? 1 : 0)));
+  const tiltDeg = equipment.tilt_deg ?? 0;
+  const isTilted = Math.abs(tiltDeg) > 0.5;
+  const pressureAtm = equipment.internalPressure_atm ?? 1.0;
+  const pressureColor = pressureAtm > 1.6 ? '#ef4444' : pressureAtm > 1.2 ? '#f59e0b' : '#38bdf8';
 
   const fillRatio = Math.min(1.0, Math.max(0, volume_ml / capacity_ml));
   // In conical flask, height increases as roughly fillRatio^0.7 for realistic liquid level
@@ -140,65 +144,76 @@ export const FlaskSvg: React.FC<FlaskSvgProps> = ({ equipment, isSelected }) => 
       {/* Tabletop Contact Shadow */}
       <ellipse cx="75" cy="168" rx="55" ry="6" fill="#0f172a" fillOpacity="0.14" />
 
-      {/* Clipped Liquid Contents */}
+      {/* Clipped Liquid Contents (Gravity-Compensated When Tilted!) */}
       <g clipPath={`url(#flaskClip-${id})`}>
         {totalLiquidHeight > 0 && (
           <g>
-            {/* Aqueous Liquid Body */}
-            <rect
-              x="10"
-              y={aqueousY}
-              width="130"
-              height={aqueousHeight + 15}
-              fill={`url(#flaskLiquidGrad-${id})`}
-              fillOpacity={liquidOpacity}
-            />
+            <g transform={isTilted ? `rotate(${(-tiltDeg).toFixed(1)} 75 ${liquidY.toFixed(1)})` : undefined}>
+              {/* Aqueous Liquid Body */}
+              <rect
+                x={isTilted ? -120 : 10}
+                y={aqueousY}
+                width={isTilted ? 390 : 130}
+                height={aqueousHeight + (isTilted ? 200 : 15)}
+                fill={`url(#flaskLiquidGrad-${id})`}
+                fillOpacity={liquidOpacity}
+              />
 
-            {/* Aqueous Meniscus Ellipse */}
-            <ellipse
-              cx="75"
-              cy={aqueousY}
-              rx={halfWidthAtAqueous}
-              ry="4.5"
-              fill={liquidColorHex}
-              fillOpacity={Math.min(0.95, liquidOpacity * 1.05)}
-            />
-            <path
-              d={`M ${75 - halfWidthAtAqueous} ${aqueousY} Q 75 ${aqueousY + 3.5} ${75 + halfWidthAtAqueous} ${aqueousY}`}
-              fill="none"
-              stroke="#ffffff"
-              strokeWidth="1.2"
-              strokeOpacity="0.6"
-            />
+              {/* Aqueous Meniscus Ellipse */}
+              {!isTilted ? (
+                <>
+                  <ellipse
+                    cx="75"
+                    cy={aqueousY}
+                    rx={halfWidthAtAqueous}
+                    ry="4.5"
+                    fill={liquidColorHex}
+                    fillOpacity={Math.min(0.95, liquidOpacity * 1.05)}
+                  />
+                  <path
+                    d={`M ${75 - halfWidthAtAqueous} ${aqueousY} Q 75 ${aqueousY + 3.5} ${75 + halfWidthAtAqueous} ${aqueousY}`}
+                    fill="none"
+                    stroke="#ffffff"
+                    strokeWidth="1.2"
+                    strokeOpacity="0.65"
+                  />
+                </>
+              ) : (
+                <line x1="-120" y1={aqueousY} x2="270" y2={aqueousY} stroke="#ffffff" strokeWidth="1.8" strokeOpacity="0.7" />
+              )}
 
-            {/* Immiscible Organic Layer (Ester / Oil) */}
-            {hasPhaseSeparation && organicHeight > 0 && (
-              <g>
-                <rect
-                  x="10"
-                  y={liquidY}
-                  width="130"
-                  height={organicHeight + 2}
-                  fill={`url(#flaskOrganicGrad-${id})`}
-                />
-                {/* Upper Meniscus */}
-                <ellipse
-                  cx="75"
-                  cy={liquidY}
-                  rx={halfWidthAtMeniscus}
-                  ry="4"
-                  fill="#ffffff"
-                  fillOpacity="0.45"
-                />
-                <path
-                  d={`M ${75 - halfWidthAtMeniscus} ${liquidY} Q 75 ${liquidY + 3} ${75 + halfWidthAtMeniscus} ${liquidY}`}
-                  fill="none"
-                  stroke="#ffffff"
-                  strokeWidth="1.5"
-                  strokeOpacity="0.8"
-                />
-              </g>
-            )}
+              {/* Immiscible Organic Layer (Ester / Oil) */}
+              {hasPhaseSeparation && organicHeight > 0 && (
+                <g>
+                  <rect
+                    x={isTilted ? -120 : 10}
+                    y={liquidY}
+                    width={isTilted ? 390 : 130}
+                    height={organicHeight + 2}
+                    fill={`url(#flaskOrganicGrad-${id})`}
+                  />
+                  {!isTilted && (
+                    <>
+                      <ellipse
+                        cx="75"
+                        cy={liquidY}
+                        rx={halfWidthAtMeniscus}
+                        ry="4"
+                        fill="#ffffff"
+                        fillOpacity="0.45"
+                      />
+                      <path
+                        d={`M ${75 - halfWidthAtMeniscus} ${liquidY} Q 75 ${liquidY + 3} ${75 + halfWidthAtMeniscus} ${liquidY}`}
+                        fill="none"
+                        stroke="#ffffff"
+                        strokeWidth="1.5"
+                        strokeOpacity="0.8"
+                      />
+                    </>
+                  )}
+                </g>
+              )}
+            </g>
 
             {/* Specular Silver Mirror Coating (Tollens test) */}
             {(hasSilverMirror || mirrorOpacity > 0.04) && (
@@ -255,10 +270,12 @@ export const FlaskSvg: React.FC<FlaskSvgProps> = ({ equipment, isSelected }) => 
         clipPathId={`flaskClip-${id}`}
       />
       {equipment.isSealed && (
-        <g>
-          <polygon points="59,12 91,12 88,26 62,26" fill="#78350f" stroke="#451a03" strokeWidth="1.5" />
-          <text x="75" y="9" textAnchor="middle" fontSize="7.5" fontWeight="bold" fill="#fbbf24" fontFamily="monospace">
-            {(equipment.internalPressure_atm ?? 1.0).toFixed(2)} atm
+        <g className={pressureAtm > 1.6 ? 'animate-pulse' : ''}>
+          <polygon points="58,12 92,12 88,26 62,26" fill="#44403c" stroke="#1c1917" strokeWidth="1.5" />
+          <line x1="62" y1="15" x2="88" y2="15" stroke="#a8a29e" strokeWidth="1.2" opacity="0.6" />
+          <rect x="49" y="-2" width="52" height="11" rx="4" fill="#0f172a" fillOpacity="0.88" stroke={pressureColor} strokeWidth="0.9" />
+          <text x="75" y="6" textAnchor="middle" fontSize="7.2" fontWeight="bold" fill={pressureColor} fontFamily="monospace">
+            {pressureAtm.toFixed(2)} atm
           </text>
         </g>
       )}

@@ -1,11 +1,11 @@
 {
-  "count": 184,
+  "count": 185,
   "counts": {
     "vessel": 15,
     "tool": 24,
     "sample": 7,
     "chemical": 94,
-    "product": 38,
+    "product": 39,
     "environment": 6
   },
   "entries": [
@@ -497,7 +497,7 @@
           "thermal"
         ],
         "limitations": [
-          "Bounding box proxy: not contact-validated against rendered apparatus.",
+          "Shape-matched analytic collider (cylinder/compound/box); mechanical interfaces remain simplified.",
           "Dimensions, mass, calibration and mechanical interfaces need a selected instrument specification."
         ]
       }
@@ -525,7 +525,7 @@
           "thermal"
         ],
         "limitations": [
-          "Bounding box proxy: not contact-validated against rendered apparatus.",
+          "Shape-matched analytic collider (cylinder/compound/box); mechanical interfaces remain simplified.",
           "Dimensions, mass, calibration and mechanical interfaces need a selected instrument specification."
         ]
       }
@@ -553,7 +553,7 @@
           "thermal"
         ],
         "limitations": [
-          "Bounding box proxy: not contact-validated against rendered apparatus.",
+          "Shape-matched analytic collider (cylinder/compound/box); mechanical interfaces remain simplified.",
           "Dimensions, mass, calibration and mechanical interfaces need a selected instrument specification."
         ]
       }
@@ -581,7 +581,7 @@
           "thermal"
         ],
         "limitations": [
-          "Bounding box proxy: not contact-validated against rendered apparatus.",
+          "Shape-matched analytic collider (cylinder/compound/box); mechanical interfaces remain simplified.",
           "Dimensions, mass, calibration and mechanical interfaces need a selected instrument specification."
         ]
       }
@@ -609,7 +609,7 @@
           "thermal"
         ],
         "limitations": [
-          "Bounding box proxy: not contact-validated against rendered apparatus.",
+          "Shape-matched analytic collider (cylinder/compound/box); mechanical interfaces remain simplified.",
           "Dimensions, mass, calibration and mechanical interfaces need a selected instrument specification."
         ]
       }
@@ -637,7 +637,7 @@
           "thermal"
         ],
         "limitations": [
-          "Bounding box proxy: not contact-validated against rendered apparatus.",
+          "Shape-matched analytic collider (cylinder/compound/box); mechanical interfaces remain simplified.",
           "Dimensions, mass, calibration and mechanical interfaces need a selected instrument specification."
         ]
       }
@@ -665,7 +665,7 @@
           "thermal"
         ],
         "limitations": [
-          "Bounding box proxy: not contact-validated against rendered apparatus.",
+          "Shape-matched analytic collider (cylinder/compound/box); mechanical interfaces remain simplified.",
           "Dimensions, mass, calibration and mechanical interfaces need a selected instrument specification."
         ]
       }
@@ -693,7 +693,7 @@
           "thermal"
         ],
         "limitations": [
-          "Bounding box proxy: not contact-validated against rendered apparatus.",
+          "Shape-matched analytic collider (cylinder/compound/box); mechanical interfaces remain simplified.",
           "Dimensions, mass, calibration and mechanical interfaces need a selected instrument specification."
         ]
       }
@@ -721,7 +721,7 @@
           "thermal"
         ],
         "limitations": [
-          "Bounding box proxy: not contact-validated against rendered apparatus.",
+          "Shape-matched analytic collider (cylinder/compound/box); mechanical interfaces remain simplified.",
           "Dimensions, mass, calibration and mechanical interfaces need a selected instrument specification."
         ]
       }
@@ -749,7 +749,7 @@
           "thermal"
         ],
         "limitations": [
-          "Bounding box proxy: not contact-validated against rendered apparatus.",
+          "Shape-matched analytic collider (cylinder/compound/box); mechanical interfaces remain simplified.",
           "Dimensions, mass, calibration and mechanical interfaces need a selected instrument specification."
         ]
       }
@@ -777,7 +777,7 @@
           "thermal"
         ],
         "limitations": [
-          "Bounding box proxy: not contact-validated against rendered apparatus.",
+          "Shape-matched analytic collider (cylinder/compound/box); mechanical interfaces remain simplified.",
           "Dimensions, mass, calibration and mechanical interfaces need a selected instrument specification."
         ]
       }
@@ -805,7 +805,7 @@
           "thermal"
         ],
         "limitations": [
-          "Bounding box proxy: not contact-validated against rendered apparatus.",
+          "Shape-matched analytic collider (cylinder/compound/box); mechanical interfaces remain simplified.",
           "Dimensions, mass, calibration and mechanical interfaces need a selected instrument specification."
         ]
       }
@@ -833,7 +833,7 @@
           "thermal"
         ],
         "limitations": [
-          "Bounding box proxy: not contact-validated against rendered apparatus.",
+          "Shape-matched analytic collider (cylinder/compound/box); mechanical interfaces remain simplified.",
           "Dimensions, mass, calibration and mechanical interfaces need a selected instrument specification."
         ]
       }
@@ -861,7 +861,7 @@
           "thermal"
         ],
         "limitations": [
-          "Bounding box proxy: not contact-validated against rendered apparatus.",
+          "Shape-matched analytic collider (cylinder/compound/box); mechanical interfaces remain simplified.",
           "Dimensions, mass, calibration and mechanical interfaces need a selected instrument specification."
         ]
       }
@@ -889,7 +889,7 @@
           "thermal"
         ],
         "limitations": [
-          "Bounding box proxy: not contact-validated against rendered apparatus.",
+          "Shape-matched analytic collider (cylinder/compound/box); mechanical interfaces remain simplified.",
           "Dimensions, mass, calibration and mechanical interfaces need a selected instrument specification."
         ]
       }
@@ -917,7 +917,7 @@
           "thermal"
         ],
         "limitations": [
-          "Bounding box proxy: not contact-validated against rendered apparatus.",
+          "Shape-matched analytic collider (cylinder/compound/box); mechanical interfaces remain simplified.",
           "Dimensions, mass, calibration and mechanical interfaces need a selected instrument specification."
         ]
       }
@@ -945,7 +945,7 @@
           "thermal"
         ],
         "limitations": [
-          "Bounding box proxy: not contact-validated against rendered apparatus.",
+          "Shape-matched analytic collider (cylinder/compound/box); mechanical interfaces remain simplified.",
           "Dimensions, mass, calibration and mechanical interfaces need a selected instrument specification."
         ]
       }
@@ -973,7 +973,7 @@
           "thermal"
         ],
         "limitations": [
-          "Bounding box proxy: not contact-validated against rendered apparatus.",
+          "Shape-matched analytic collider (cylinder/compound/box); mechanical interfaces remain simplified.",
           "Dimensions, mass, calibration and mechanical interfaces need a selected instrument specification."
         ]
       }
@@ -1001,7 +1001,7 @@
           "thermal"
         ],
         "limitations": [
-          "Bounding box proxy: not contact-validated against rendered apparatus.",
+          "Shape-matched analytic collider (cylinder/compound/box); mechanical interfaces remain simplified.",
           "Dimensions, mass, calibration and mechanical interfaces need a selected instrument specification."
         ]
       }
@@ -1029,7 +1029,7 @@
           "thermal"
         ],
         "limitations": [
-          "Bounding box proxy: not contact-validated against rendered apparatus.",
+          "Shape-matched analytic collider (cylinder/compound/box); mechanical interfaces remain simplified.",
           "Dimensions, mass, calibration and mechanical interfaces need a selected instrument specification."
         ]
       }
@@ -1057,7 +1057,7 @@
           "thermal"
         ],
         "limitations": [
-          "Bounding box proxy: not contact-validated against rendered apparatus.",
+          "Shape-matched analytic collider (cylinder/compound/box); mechanical interfaces remain simplified.",
           "Dimensions, mass, calibration and mechanical interfaces need a selected instrument specification."
         ]
       }
@@ -1085,7 +1085,7 @@
           "thermal"
         ],
         "limitations": [
-          "Bounding box proxy: not contact-validated against rendered apparatus.",
+          "Shape-matched analytic collider (cylinder/compound/box); mechanical interfaces remain simplified.",
           "Dimensions, mass, calibration and mechanical interfaces need a selected instrument specification."
         ]
       }
@@ -1113,7 +1113,7 @@
           "thermal"
         ],
         "limitations": [
-          "Bounding box proxy: not contact-validated against rendered apparatus.",
+          "Shape-matched analytic collider (cylinder/compound/box); mechanical interfaces remain simplified.",
           "Dimensions, mass, calibration and mechanical interfaces need a selected instrument specification."
         ]
       }
@@ -1141,7 +1141,7 @@
           "thermal"
         ],
         "limitations": [
-          "Bounding box proxy: not contact-validated against rendered apparatus.",
+          "Shape-matched analytic collider (cylinder/compound/box); mechanical interfaces remain simplified.",
           "Dimensions, mass, calibration and mechanical interfaces need a selected instrument specification."
         ]
       }
@@ -1579,7 +1579,7 @@
     },
     {
       "id": "stock:Cu",
-      "name": "Đồng (Phôi kim loại)",
+      "name": "Đồng Kim Loại",
       "kind": "chemical",
       "behaviors": [
         "phase",
@@ -1663,7 +1663,7 @@
     },
     {
       "id": "stock:CaCO3",
-      "name": "Canxi Cacbonat (Đá vôi)",
+      "name": "Canxi Cacbonat (Bột)",
       "kind": "chemical",
       "behaviors": [
         "phase",
@@ -3483,7 +3483,7 @@
     },
     {
       "id": "stock:PbI2",
-      "name": "Chì(II) Iotua (Mưa Vàng Tinh Thể)",
+      "name": "Chì(II) Iotua (Chất Rắn Vàng)",
       "kind": "chemical",
       "behaviors": [
         "phase",
@@ -3982,6 +3982,33 @@
         "limitations": [
           "Friction, restitution and generic material grades are estimates.",
           "Source properties do not certify an apparatus or a dynamic experiment."
+        ]
+      }
+    },
+    {
+      "id": "product:NaCl",
+      "name": "NaCl",
+      "kind": "product",
+      "behaviors": [
+        "precipitation",
+        "sedimentation",
+        "suspension",
+        "transport"
+      ],
+      "validation": {
+        "id": "product:NaCl",
+        "status": "estimated",
+        "sourceUrls": [],
+        "domain": "Reference conditions near 293.15 K, 101325 Pa; not a fitted apparatus model",
+        "scenarios": [
+          "mass",
+          "geometry",
+          "contact",
+          "thermal"
+        ],
+        "limitations": [
+          "Transport model: uncalibrated_transport",
+          "No independent experimental calibration."
         ]
       }
     },

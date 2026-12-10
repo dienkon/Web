@@ -24,11 +24,11 @@ export const PneumaticTrough: React.FC<PneumaticTroughProps> = React.memo(functi
         <boxGeometry args={[1.8, 0.6, 1.2]} />
         <meshPhysicalMaterial 
           color="#e0f2fe" 
-          transmission={0.88} 
-          roughness={0.08} 
-          ior={1.49} 
+          roughness={0.06} 
+          clearcoat={1.0}
           transparent 
-          opacity={0.8} 
+          opacity={0.28} 
+          depthWrite={false}
         />
       </mesh>
 
@@ -37,11 +37,11 @@ export const PneumaticTrough: React.FC<PneumaticTroughProps> = React.memo(functi
         <boxGeometry args={[1.72, 0.48, 1.12]} />
         <meshPhysicalMaterial 
           color="#38bdf8" 
-          transmission={0.85} 
           roughness={0.05} 
-          ior={1.33} 
+          clearcoat={0.9}
           transparent 
-          opacity={0.7} 
+          opacity={0.42} 
+          depthWrite={false}
         />
       </mesh>
 
@@ -64,10 +64,11 @@ export const PneumaticTrough: React.FC<PneumaticTroughProps> = React.memo(functi
             <cylinderGeometry args={[0.12, 0.12, 1.4, 20]} />
             <meshPhysicalMaterial 
               color="#f8fafc" 
-              transmission={0.92} 
-              roughness={0.08} 
-              ior={1.48} 
+              roughness={0.05} 
+              clearcoat={1.0}
+              opacity={0.26}
               transparent 
+              depthWrite={false}
             />
           </mesh>
 
@@ -76,10 +77,11 @@ export const PneumaticTrough: React.FC<PneumaticTroughProps> = React.memo(functi
             <cylinderGeometry args={[0.11, 0.11, 0.8, 16]} />
             <meshPhysicalMaterial 
               color="#38bdf8" 
-              transmission={0.85} 
               roughness={0.05} 
+              clearcoat={0.8}
               transparent 
-              opacity={0.65} 
+              opacity={0.42} 
+              depthWrite={false}
             />
           </mesh>
         </group>

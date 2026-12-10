@@ -1,0 +1,15 @@
+{
+  "error": "TimeoutError: locator.click: Timeout 30000ms exceeded.\nCall log:\n\u001b[2m  - waiting for getByRole('button', { name: 'Hiện danh mục tự động', exact: true })\u001b[22m\n\u001b[2m    - locator resolved to <button aria-expanded=\"false\" title=\"Mở kho phản ứng\" aria-controls=\"lab-left-panel\" data-tour=\"auto-catalog-toggle\" aria-label=\"Hiện danh mục tự động\" class=\"rounded-lg p-2 hover:bg-white/10 \">…</button>\u001b[22m\n\u001b[2m  - attempting click action\u001b[22m\n\u001b[2m    2 × waiting for element to be visible, enabled and stable\u001b[22m\n\u001b[2m      - element is visible, enabled and stable\u001b[22m\n\u001b[2m      - scrolling into view if needed\u001b[22m\n\u001b[2m      - done scrolling\u001b[22m\n\u001b[2m      - <div aria-hidden=\"true\" class=\"lab-tour-mask\"></div> from <div class=\"lab-tour-layer\" data-tour-step=\"welcome\" data-lab-tour-active=\"true\">…</div> subtree intercepts pointer events\u001b[22m\n\u001b[2m    - retrying click action\u001b[22m\n\u001b[2m    - waiting 20ms\u001b[22m\n\u001b[2m    2 × waiting for element to be visible, enabled and stable\u001b[22m\n\u001b[2m      - element is visible, enabled and stable\u001b[22m\n\u001b[2m      - scrolling into view if needed\u001b[22m\n\u001b[2m      - done scrolling\u001b[22m\n\u001b[2m      - <div aria-hidden=\"true\" class=\"lab-tour-mask\"></div> from <div class=\"lab-tour-layer\" data-tour-step=\"welcome\" data-lab-tour-active=\"true\">…</div> subtree intercepts pointer events\u001b[22m\n\u001b[2m    - retrying click action\u001b[22m\n\u001b[2m      - waiting 100ms\u001b[22m\n\u001b[2m    50 × waiting for element to be visible, enabled and stable\u001b[22m\n\u001b[2m       - element is visible, enabled and stable\u001b[22m\n\u001b[2m       - scrolling into view if needed\u001b[22m\n\u001b[2m       - done scrolling\u001b[22m\n\u001b[2m       - <div aria-hidden=\"true\" class=\"lab-tour-mask\"></div> from <div class=\"lab-tour-layer\" data-tour-step=\"welcome\" data-lab-tour-active=\"true\">…</div> subtree intercepts pointer events\u001b[22m\n\u001b[2m     - retrying click action\u001b[22m\n\u001b[2m       - waiting 500ms\u001b[22m\n",
+  "errors": [],
+  "resources": [],
+  "stages": [],
+  "assertions": {},
+  "sourceBefore": {
+    "src/vfx/autoplay/AutoExperiment.ts": "63875adc974909d1bf91d4867047558796b380061a31e40ee847f578437d126b",
+    "src/vfx/autoplay/AutoExperimentScene.tsx": "54d4c6706d3b82b41799288dfd454f5376dbd583d5f3c4ee27ac10f0cc7c3f30",
+    "src/vfx/autoplay/autoVisualRuntime.ts": "1f150eb37b713f728294238652601a1171190a6968f6db9016c22a02b7ca826f",
+    "src/simulation/render/PhysicalSimulationRenderer.tsx": "292a29281e6b9c8abe886c678f18d7b385b6a152f64ed24a2d4f19d05b7d6661",
+    "src/vfx/SharedVesselTransientEffects.tsx": "5f77ef9031774140753e94cbc04d90dc3fa8c97de95fc976ac24d2ceb4088e71",
+    "src/vfx/materials/liquid.tsx": "67d5b09b5985ecaad0a44ff11edcf89053d5507fe04a5f7e2d93466b09b6db3b"
+  }
+}

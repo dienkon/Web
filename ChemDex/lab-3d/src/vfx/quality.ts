@@ -57,7 +57,7 @@ export const QUALITY_CONFIGS: Record<QualityTier, QualitySettings> = {
     usePostFX: true,
     useN8AO: false,
     useBloom: true,
-    useSMAA: false,
+    useSMAA: true,
     useVignette: false,
     particleMultiplier: 0.5,
     maxLiveParticles: 1000,
@@ -124,26 +124,43 @@ interface QualityStoreState {
   handlePerformanceIncline: () => void;
 }
 
+function isMobileOrLowPowerDevice(): boolean {
+  if (typeof navigator === 'undefined') return false;
+  const ua = navigator.userAgent || '';
+  return /Android|iPhone|iPad|iPod|Mobile/i.test(ua);
+}
+
+function defaultAutoTier(rendererClass: 'unknown' | 'software' | 'hardware'): QualityTier {
+  if (rendererClass === 'software') return 'potato';
+  if (isMobileOrLowPowerDevice()) return 'low';
+  return 'medium';
+}
+
 export const useQualityStore = create<QualityStoreState>((set, get) => ({
   readablePrecipitates: true,
   setReadablePrecipitates: readablePrecipitates => set({ readablePrecipitates }),
   rendererClass: 'unknown',
   configureRenderer: (renderer) => {
     const software = /SwiftShader|llvmpipe|software|Microsoft Basic/i.test(renderer);
+    const mobileGpu = /Mali|Adreno|PowerVR|Apple GPU/i.test(renderer) || isMobileOrLowPowerDevice();
     const { preference } = get();
     set({
       rendererClass: software ? 'software' : 'hardware',
-      ...(preference === 'auto' && software ? { effectiveTier: 'potato' as const } : {}),
+      ...(preference === 'auto' && software
+        ? { effectiveTier: 'potato' as const }
+        : preference === 'auto' && mobileGpu
+          ? { effectiveTier: 'low' as const }
+          : {}),
     });
   },
   preference: getInitialPreference(),
-  effectiveTier: getInitialPreference() === 'auto' ? 'medium' : getInitialPreference() as QualityTier,
+  effectiveTier: getInitialPreference() === 'auto' ? defaultAutoTier('unknown') : getInitialPreference() as QualityTier,
   setPreference: (preference: QualityPreference) => {
     try {
       localStorage.setItem(STORAGE_KEY, preference);
     } catch {}
     if (preference === 'auto') {
-      set({ preference, effectiveTier: get().rendererClass === 'software' ? 'potato' : 'medium' });
+      set({ preference, effectiveTier: defaultAutoTier(get().rendererClass) });
     } else {
       set({ preference, effectiveTier: preference });
     }

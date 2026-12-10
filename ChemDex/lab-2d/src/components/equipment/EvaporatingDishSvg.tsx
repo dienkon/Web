@@ -37,23 +37,20 @@ export const EvaporatingDishSvg: React.FC<EvaporatingDishSvgProps> = ({ equipmen
       className="overflow-visible select-none drop-shadow-md"
     >
       <defs>
-        {/* Porcelain Glaze Gradient */}
-        <radialGradient id="porcelainDish" cx="50%" cy="80%" r="70%">
+        <radialGradient id={`porcelainDish-${id}`} cx="50%" cy="80%" r="70%">
           <stop offset="0%" stopColor="#ffffff" />
           <stop offset="60%" stopColor="#f8fafc" />
           <stop offset="85%" stopColor="#e2e8f0" />
           <stop offset="100%" stopColor="#cbd5e1" />
         </radialGradient>
 
-        {/* Inner Basin Depth Shadow */}
-        <radialGradient id="basinInnerShadow" cx="50%" cy="30%" r="65%">
+        <radialGradient id={`basinInnerShadow-${id}`} cx="50%" cy="30%" r="65%">
           <stop offset="0%" stopColor="#f1f5f9" />
           <stop offset="70%" stopColor="#e2e8f0" />
           <stop offset="100%" stopColor="#94a3b8" />
         </radialGradient>
 
-        {/* Liquid Gradient */}
-        <linearGradient id="dishLiquidGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+        <linearGradient id={`dishLiquidGrad-${id}`} x1="0%" y1="0%" x2="0%" y2="100%">
           <stop offset="0%" stopColor={liquidColorHex} stopOpacity="0.8" />
           <stop offset="100%" stopColor={liquidColorHex} stopOpacity="0.95" />
         </linearGradient>
@@ -103,7 +100,7 @@ export const EvaporatingDishSvg: React.FC<EvaporatingDishSvgProps> = ({ equipmen
       {/* Outer Basin Body (Spherical Cap with Pouring Spout on left) */}
       <path
         d="M12,24 C14,48 35,68 65,68 C95,68 116,48 118,24 C118,16 12,16 12,24 Z"
-        fill="url(#porcelainDish)"
+        fill={`url(#porcelainDish-${id})`}
         stroke="#94a3b8"
         strokeWidth="1.5"
       />
@@ -122,7 +119,7 @@ export const EvaporatingDishSvg: React.FC<EvaporatingDishSvgProps> = ({ equipmen
         cy="25"
         rx="51"
         ry="13"
-        fill="url(#basinInnerShadow)"
+        fill={`url(#basinInnerShadow-${id})`}
       />
 
       {/* Liquid Contents inside Basin */}
@@ -131,7 +128,7 @@ export const EvaporatingDishSvg: React.FC<EvaporatingDishSvgProps> = ({ equipmen
           {/* Liquid Body filling spherical hollow */}
           <path
             d={`M${65 - liquidRx},${liquidY} Q65,${66} ${65 + liquidRx},${liquidY} Z`}
-            fill="url(#dishLiquidGrad)"
+            fill={`url(#dishLiquidGrad-${id})`}
           />
           {/* Meniscus Elliptical Surface */}
           <ellipse

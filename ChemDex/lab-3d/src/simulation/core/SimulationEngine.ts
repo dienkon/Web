@@ -6,6 +6,7 @@ import { VesselState } from '../../types/chemistry';
 import { getVesselProfile } from '../../pour/physics/profiles';
 import { vesselLiquidSurfaceY } from '../../science/vesselGeometry';
 import { pourContactRemaining } from '../../science/pourContactActivity';
+import { getVesselVisualChannels } from '../../vfx/visualChannels';
 import { vesselLocalToWorld } from '../../science/vesselScale';
 import { liquidSurfaceVolume } from '../../engine/waterPhase';
 import { liquidInventoryMass } from '../../handling/solidOccupancy';
@@ -36,6 +37,10 @@ import { supportsVesselVortex, vesselVortexSurface } from '../../science/vesselL
 import { supportsCompactHindrance } from '../../science/hinderedSettling';
 import type { ReactionProgram } from '../../shared/programSchema';
 import { reactionGasSources } from '../../science/reactionGasSources';
+
+const _simSampleColor = new THREE.Color();
+const _simUprightUp = new THREE.Vector3(0, 1, 0);
+const _simUprightUpArr: [number, number, number] = [0, 1, 0];
 
 export interface SimulationStepResult extends Partial<VesselState> {
   /** Water lost during THIS step; evaporated_ml is the cumulative vessel counter. */
@@ -226,9 +231,12 @@ export class VesselSimulationManager {
         toWorld: xyz => point.fromArray(xyz).applyMatrix4(matrix).toArray() as [number, number, number] };
     }
     const bodyMatrix = elements ? this.bodyFrame!.matrix : undefined;
+    const isTriviallyUpright = !bodyMatrix && !vessel.physicalMotion && !(vessel.rotationZ);
     const localUp = bodyMatrix ? this.bodyFrame!.up
       : vessel.physicalMotion ? new THREE.Vector3(0, 1, 0).applyQuaternion(new THREE.Quaternion(...vessel.physicalMotion.rotation).invert())
-      : new THREE.Vector3(Math.sin(vessel.rotationZ ?? 0), Math.cos(vessel.rotationZ ?? 0), 0);
+      : vessel.rotationZ ? new THREE.Vector3(Math.sin(vessel.rotationZ), Math.cos(vessel.rotationZ), 0)
+      : _simUprightUp;
+    const localUpArr: [number, number, number] = isTriviallyUpright ? _simUprightUpArr : [localUp.x, localUp.y, localUp.z];
     const localToWorld = bodyMatrix ? this.bodyFrame!.toWorld
       : (point: [number, number, number]) => vesselLocalToWorld(vessel, point);
     const surfaceVolume = liquidSurfaceVolume({ ...vessel, volume_ml: thermal?.volume_ml ?? vessel.volume_ml,
@@ -240,9 +248,9 @@ export class VesselSimulationManager {
     if (!cached || cached.profile !== profile || cached.volume !== surfaceVolume
       || cached.stock !== stock
       || cached.up[0] !== localUp.x || cached.up[1] !== localUp.y || cached.up[2] !== localUp.z) {
-      const solved = stock ? solveStockLiquidSurface(surfaceVessel, localUp.toArray(), stockDensity) : null;
-      this.surfaceFrameCache = { profile, volume: surfaceVolume, up: localUp.toArray(), stock,
-        plane: solved ? { normal: localUp.toArray(), offset: solved.c } : liquidParticlePlane(profile, surfaceVolume, localUp.toArray()) };
+      const solved = stock ? solveStockLiquidSurface(surfaceVessel, localUpArr, stockDensity) : null;
+      this.surfaceFrameCache = { profile, volume: surfaceVolume, up: [localUp.x, localUp.y, localUp.z], stock,
+        plane: solved ? { normal: [localUp.x, localUp.y, localUp.z], offset: solved.c } : liquidParticlePlane(profile, surfaceVolume, localUpArr) };
     }
     if (fluid.carrierMode !== 'liquid') this.vortex.reset();
     else if (!this.syncLiquidMotion(surfaceVessel, fluid, localUp.y > 1 - 1e-8, options.liquidMotionAuthoritative)) this.vortex.advance(dt, agitation, profile, fillY, viscosity_mPa_s, density_g_ml,
@@ -295,13 +303,13 @@ export class VesselSimulationManager {
     }
     let transmission = 1, suspendedTotal = 0, bedVolume = 0, bedMass = 0;
     let sr = 0, sg = 0, sb = 0, br = 0, bg = 0, bb = 0, roughness = 0, metalness = 0;
-    const sampleColor = new THREE.Color();
+    const sampleColor = _simSampleColor;
     const support = components.map(c => {
       const system = this.getPrecipitationSystem(c.formula, c.formation);
       return { mass_g: Math.min(c.mass_g, system.sedimentBed.amount_g), profile: system.profile };
     });
     const priorBedVolume = support.reduce((sum, c) => sum + c.mass_g / (c.profile.particleDensity_g_cm3 * precipitatePackingFraction(c.profile)), 0);
-    this.bedSurface.advance(dt, localUp.toArray(), 2 * vesselInterior(vessel.type).maximumRadius * metersPerModelUnit(profile),
+    this.bedSurface.advance(dt, localUpArr, 2 * vesselInterior(vessel.type).maximumRadius * metersPerModelUnit(profile),
       density_g_ml * 1000, viscosity_mPa_s * 0.001, support, fluid.carrierMode === 'liquid');
     const sharedSedimentPlane = this.bedPlane(profile, priorBedVolume)
       ?? sedimentSupportPlane(profile, this.bedSurface.normal);
@@ -311,6 +319,13 @@ export class VesselSimulationManager {
       return sum + (supportsCompactHindrance(material)
         ? Math.max(0, component.mass_g - system.sedimentBed.amount_g) / material.particleDensity_g_cm3 : 0);
     }, 0);
+    const envRecord = vessel.environment as unknown as Record<string, unknown> | undefined;
+    const chBoost = getVesselVisualChannels(vessel.id).photodarkeningBoost;
+    const lightIntensity = Math.max(
+      chBoost,
+      (Boolean(envRecord?.uvLight) || Boolean(envRecord?.light)) ? 1.0 : 0,
+    );
+    const rawStrata: Array<{ formula: string; color: string; roughness: number; metalness: number; packedVolume_ml: number; bulkDensity: number }> = [];
     for (let index = 0; index < components.length; index++) {
       const component = components[index];
       const system = this.getPrecipitationSystem(component.formula, component.formation);
@@ -346,16 +361,31 @@ export class VesselSimulationManager {
       agitation,
       // The same surface bounds and angular flow drive suspended solids.
       heatPower_W,
+      lightIntensity,
       });
       this.suspensionOutflowApplied_g.set(component.key, outflow);
       transmission *= 1 - system.cloudiness;
       const suspended = Math.max(0, component.mass_g - system.sedimentBed.amount_g);
-      sampleColor.set(system.profile.color);
+      const cohortColor = system.effectiveColor;
+      sampleColor.set(cohortColor);
       sr += sampleColor.r * suspended; sg += sampleColor.g * suspended; sb += sampleColor.b * suspended;
       suspendedTotal += suspended;
       const settled = system.sedimentBed.amount_g;
       bedMass += settled;
-      bedVolume += settled / (system.profile.particleDensity_g_cm3 * precipitatePackingFraction(system.profile));
+      const packing = precipitatePackingFraction(system.profile);
+      const bulkDensity = system.profile.particleDensity_g_cm3 * packing;
+      const cohortVol = settled / bulkDensity;
+      bedVolume += cohortVol;
+      if (settled > 1e-9 && cohortVol > 1e-9) {
+        rawStrata.push({
+          formula: system.profile.id,
+          color: cohortColor,
+          roughness: system.profile.roughness,
+          metalness: system.profile.metalness ?? 0,
+          packedVolume_ml: cohortVol,
+          bulkDensity,
+        });
+      }
       br += sampleColor.r * settled; bg += sampleColor.g * settled; bb += sampleColor.b * settled;
       roughness += system.profile.roughness * settled;
       metalness += (system.profile.metalness ?? 0) * settled;
@@ -378,6 +408,27 @@ export class VesselSimulationManager {
       this.sedimentBed.color = '#' + sampleColor.setRGB(br / bedMass, bg / bedMass, bb / bedMass).getHexString();
       this.sedimentBed.roughness = roughness / bedMass;
       this.sedimentBed.metalness = metalness / bedMass;
+      if (rawStrata.length > 1 && bedVolume > 0) {
+        rawStrata.sort((a, b) => b.bulkDensity - a.bulkDensity || a.formula.localeCompare(b.formula));
+        let cum = 0;
+        this.sedimentBed.strata = rawStrata.map(s => {
+          const frac = s.packedVolume_ml / bedVolume;
+          cum = Math.min(1, cum + frac);
+          return {
+            formula: s.formula,
+            color: s.color,
+            roughness: s.roughness,
+            metalness: s.metalness,
+            packedVolume_ml: s.packedVolume_ml,
+            volumeFraction: frac,
+            cumulativeFractionTop: cum,
+          };
+        });
+      } else {
+        this.sedimentBed.strata = undefined;
+      }
+    } else {
+      this.sedimentBed.strata = undefined;
     }
     this.precipitationSystem = (activeSubstance ? this.precipitationSystems.get(identifySpecies(activeSubstance).formula) : undefined)
       ?? (activeSubstance ? [...this.precipitationSystems.values()].find(s => sameMolecularFormula(s.profile.id, activeSubstance)) : undefined)

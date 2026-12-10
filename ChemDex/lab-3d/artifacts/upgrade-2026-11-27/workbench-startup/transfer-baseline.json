@@ -1,0 +1,56 @@
+{
+  "bytes": 4459634,
+  "gzipBytes": 1168277,
+  "files": [
+    {
+      "file": "main-C-hQOIf5.js",
+      "bytes": 1854,
+      "gzipBytes": 1009
+    },
+    {
+      "file": "vendor-react-v6kLcHwN.js",
+      "bytes": 198437,
+      "gzipBytes": 62330
+    },
+    {
+      "file": "vendor-r3f-lAY_GiAx.js",
+      "bytes": 399074,
+      "gzipBytes": 134444
+    },
+    {
+      "file": "vendor-three-BTtqOHAP.js",
+      "bytes": 742049,
+      "gzipBytes": 192216
+    },
+    {
+      "file": "App-CJ5u-V-_.js",
+      "bytes": 459466,
+      "gzipBytes": 143115
+    },
+    {
+      "file": "ErrorBoundary-aA_2wdDs.js",
+      "bytes": 944840,
+      "gzipBytes": 287931
+    },
+    {
+      "file": "data-curriculum-CK1FAtLV.js",
+      "bytes": 1122976,
+      "gzipBytes": 200836
+    },
+    {
+      "file": "vfx-programs-_zVkn75E.js",
+      "bytes": 260099,
+      "gzipBytes": 62028
+    },
+    {
+      "file": "vfx-atoms-KDPv0ytj.js",
+      "bytes": 219760,
+      "gzipBytes": 56220
+    },
+    {
+      "file": "vendor-ui-HrahmpVC.js",
+      "bytes": 111079,
+      "gzipBytes": 28148
+    }
+  ]
+}

@@ -1,0 +1,74 @@
+{
+  "total": 5,
+  "passed": 5,
+  "failed": [],
+  "results": [
+    {
+      "id": "fe_hcl",
+      "ok": true,
+      "phase": "complete",
+      "error": null,
+      "seconds": 43.59999999999881,
+      "initialMass_g": 30.055845,
+      "finalMass_g": 30.055844999999962,
+      "peakParticles": 0,
+      "peakCloudParticles": 0,
+      "particleBudget": 550,
+      "workbenchUnchanged": true
+    },
+    {
+      "id": "agcl_nh3",
+      "ok": true,
+      "phase": "complete",
+      "error": null,
+      "seconds": 41.59999999999892,
+      "initialMass_g": 30.143318000000004,
+      "finalMass_g": 30.143318000000047,
+      "peakParticles": 0,
+      "peakCloudParticles": 0,
+      "particleBudget": 550,
+      "workbenchUnchanged": true
+    },
+    {
+      "id": "agi_na2s2o3",
+      "ok": true,
+      "phase": "complete",
+      "error": null,
+      "seconds": 42.09999999999889,
+      "initialMass_g": 30.234772,
+      "finalMass_g": 30.23477199999999,
+      "peakParticles": 0,
+      "peakCloudParticles": 0,
+      "particleBudget": 550,
+      "workbenchUnchanged": true
+    },
+    {
+      "id": "cac2_h2o",
+      "ok": true,
+      "phase": "complete",
+      "error": null,
+      "seconds": 35.399999999999274,
+      "initialMass_g": 30.0641,
+      "finalMass_g": 30.06410000000004,
+      "peakParticles": 128,
+      "peakCloudParticles": 0,
+      "particleBudget": 550,
+      "workbenchUnchanged": true
+    },
+    {
+      "id": "feoh3_hcl",
+      "ok": true,
+      "phase": "complete",
+      "error": null,
+      "seconds": 53.19999999999826,
+      "initialMass_g": 30.106866,
+      "finalMass_g": 30.106866000000014,
+      "peakParticles": 0,
+      "peakCloudParticles": 0,
+      "particleBudget": 550,
+      "workbenchUnchanged": true
+    }
+  ],
+  "workbenchUnchanged": true,
+  "measuredRealWorldKinetics": false
+}

@@ -278,4 +278,93 @@ export const ADVANCED_EXPERIMENTS: GuidedExperiment[] = [
     ],
     "Hệ đệm gồm axit yếu và bazơ liên hợp. pH phụ thuộc chủ yếu vào tỉ số hai thành phần; khả năng đệm giảm khi pha loãng.",
   ),
+  experiment(
+    "exp-organic-glucose-cuoh2",
+    "Hữu cơ 12: Phản ứng màu của Glucose với Cu(OH)₂",
+    ["chem-cuso4", "chem-naoh", "chem-c6h12o6"],
+    [
+      step(
+        1,
+        "Điều chế kết tủa Cu(OH)₂ xanh lam",
+        "Trong ống nghiệm hoặc cốc, trộn 10 mL CuSO₄ 0.1 M với 20 mL NaOH 0.1 M để thu kết tủa Cu(OH)₂.",
+        {
+          targetEquipment: "test_tube",
+          precipitateFormula: "Cu(OH)2",
+          mustHavePrecipitate: true,
+        },
+        "CuSO₄ + 2NaOH → Cu(OH)₂↓ (xanh lam) + Na₂SO₄.",
+      ),
+      step(
+        2,
+        "Hòa tan kết tủa bằng Glucose ở nhiệt độ thường",
+        "Thêm 15 mL dung dịch Glucose (C₆H₁₂O₆) vào ống nghiệm chứa Cu(OH)₂ và lắc nhẹ để quan sát dung dịch phức xanh lam đậm.",
+        {
+          targetEquipment: "test_tube",
+          requiredFormulas: ["C6H12O6"],
+          minVolume_ml: 40,
+        },
+        "Glucose có nhiều nhóm -OH liền kề nên hòa tan Cu(OH)₂ tạo dung dịch phức đồng xanh lam đậm: 2C₆H₁₂O₆ + Cu(OH)₂ → (C₆H₁₁O₆)₂Cu + 2H₂O.",
+      ),
+    ],
+    "Phản ứng với Cu(OH)₂ ở nhiệt độ thường chứng minh phân tử Glucose có nhiều nhóm hydroxyl (-OH) kề nhau (tính chất polyalcohol).",
+  ),
+  experiment(
+    "exp-organic-starch-iodine",
+    "Hữu cơ 12: Nhận biết Hồ tinh bột bằng dung dịch Iodine (I₂)",
+    ["chem-starch", "chem-i2"],
+    [
+      step(
+        1,
+        "Chuẩn bị mẫu hồ tinh bột",
+        "Đặt ống nghiệm lên bàn và rót vào 20 mL dung dịch hồ tinh bột.",
+        {
+          targetEquipment: "test_tube",
+          minVolume_ml: 18,
+        },
+        "Tinh bột gồm amylose (mạch xoắn) và amylopectin.",
+      ),
+      step(
+        2,
+        "Nhỏ dung dịch Iodine (I₂)",
+        "Thêm 5 mL dung dịch I₂ vào ống nghiệm chứa hồ tinh bột để quan sát màu xanh tím đặc trưng.",
+        {
+          targetEquipment: "test_tube",
+          requiredFormulas: ["I2"],
+          minVolume_ml: 22,
+        },
+        "Phân tử I₂ chui vào lòng mạch xoắn amylose tạo hợp chất bọc có màu xanh tím đặc trưng; màu mất đi khi đun nóng và xuất hiện lại khi để nguội.",
+      ),
+    ],
+    "Dung dịch Iodine là thuốc thử đặc trưng kinh điển dùng để nhận biết tinh bột trong hóa hữu cơ GDPT 2018.",
+  ),
+  experiment(
+    "exp-organic-ester-acetic",
+    "Hữu cơ 12: Khảo sát Acetic acid và Ethanol (Phản ứng ester hóa)",
+    ["chem-ch3cooh", "chem-c2h5oh", "chem-h2so4"],
+    [
+      step(
+        1,
+        "Trộn Acetic acid và Ethanol",
+        "Cho 15 mL CH₃COOH và 15 mL C₂H₅OH vào cốc thủy tinh.",
+        {
+          targetEquipment: "beaker",
+          requiredFormulas: ["CH3COOH", "C2H5OH"],
+          minVolume_ml: 28,
+        },
+        "Phản ứng ester hóa giữa carboxylic acid và alcohol là phản ứng thuận nghịch cần xúc tác H₂SO₄ đặc và đun nóng.",
+      ),
+      step(
+        2,
+        "Thêm xúc tác acid và gia nhiệt nhẹ",
+        "Thêm 5 mL H₂SO₄ làm xúc tác hút nước để chuyển dịch cân bằng về phía tạo ethyl acetate (CH₃COOC₂H₅) mùi thơm hoa quả.",
+        {
+          targetEquipment: "beaker",
+          requiredFormulas: ["CH3COOH", "C2H5OH", "H2SO4"],
+          minVolume_ml: 32,
+        },
+        "CH₃COOH + C₂H₅OH ⇌ (H₂SO₄ đặc, t°) CH₃COOC₂H₅ + H₂O.",
+      ),
+    ],
+    "Ethyl acetate là ester nhẹ hơn nước, ít tan trong nước và có mùi thơm dễ chịu đặc trưng; H₂SO₄ đặc vừa xúc tác vừa hút nước tăng hiệu suất.",
+  ),
 ];

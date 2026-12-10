@@ -890,7 +890,9 @@
       "C6H6O",
       "Dung dịch Phenol",
       "Phenol Solution",
-      "C6H5OH"
+      "C6H5OH",
+      "Phenol C6H5OH (Dung Dịch)",
+      "Phenol Solution (0.5M)"
     ],
     "substanceIds": [
       "cid-996",
@@ -995,10 +997,14 @@
     "aliases": [
       "Fomanđehit",
       "formaldehyde",
-      "CH2O"
+      "CH2O",
+      "Anđehit Fomic HCHO (Fomalin 1M)",
+      "Formaldehyde / Formalin (1M)",
+      "HCHO"
     ],
     "substanceIds": [
-      "cid-712"
+      "cid-712",
+      "lab3d-348"
     ],
     "documentKind": "reference",
     "lessonKind": "substance-guide",
@@ -1051,7 +1057,9 @@
       "C2H4O",
       "Dung dịch Axetanđehit",
       "Acetaldehyde Solution",
-      "CH3CHO"
+      "CH3CHO",
+      "Anđehit Axetic CH3CHO (1M)",
+      "Acetaldehyde Solution (1M)"
     ],
     "substanceIds": [
       "cid-177",
@@ -1413,10 +1421,13 @@
     "aliases": [
       "Saccarozơ",
       "sucrose",
-      "C12H22O11"
+      "C12H22O11",
+      "Saccarozơ C12H22O11 (0,5M)",
+      "Sucrose Solution (0.5M)"
     ],
     "substanceIds": [
-      "cid-5988"
+      "cid-5988",
+      "lab3d-347"
     ],
     "documentKind": "reference",
     "lessonKind": "substance-guide",
@@ -1467,7 +1478,8 @@
       "C3H8O3",
       "Glixerol (Glixerin)",
       "Glycerol (Glycerin)",
-      "C3H5(OH)3"
+      "C3H5(OH)3",
+      "Glixerol C3H5(OH)3"
     ],
     "substanceIds": [
       "cid-753",
@@ -1962,7 +1974,10 @@
       "Nitric Acid",
       "HNO3 (conc)",
       "Axit Nitric (Đặc 68%)",
-      "Nitric Acid (Conc 68%)"
+      "Nitric Acid (Conc 68%)",
+      "HNO3 (dil)",
+      "Axit Nitric (Loãng 2M)",
+      "Nitric Acid (Dilute, 2M)"
     ],
     "substanceIds": [
       "cid-944",
@@ -2074,7 +2089,9 @@
       "H3O4P",
       "Axit photphoric",
       "Phosphoric Acid",
-      "H3PO4"
+      "H3PO4",
+      "Axit Photphoric (1M)",
+      "Phosphoric Acid (1M)"
     ],
     "substanceIds": [
       "cid-1004",
@@ -2878,7 +2895,9 @@
     "aliases": [
       "Bari hiđroxit",
       "Barium Hydroxide",
-      "Ba(OH)2"
+      "Ba(OH)2",
+      "Bari Hiđroxit (0,1M)",
+      "Barium Hydroxide Solution (0.1M)"
     ],
     "substanceIds": [
       "chem-baoh2"
@@ -4255,7 +4274,9 @@
     "aliases": [
       "Nhôm clorua",
       "Aluminium Chloride",
-      "AlCl3"
+      "AlCl3",
+      "Nhôm Clorua (0,5M)",
+      "Aluminum Chloride Solution (0.5M)"
     ],
     "substanceIds": [
       "chem-alcl3"
@@ -4308,7 +4329,9 @@
     "aliases": [
       "Kẽm sunfat",
       "Zinc Sulfate",
-      "ZnSO4"
+      "ZnSO4",
+      "Kẽm Sunfat (0,5M)",
+      "Zinc Sulfate Solution (0.5M)"
     ],
     "substanceIds": [
       "chem-znso4"
@@ -4355,7 +4378,9 @@
     "aliases": [
       "Natri sunfua",
       "Sodium Sulfide",
-      "Na2S"
+      "Na2S",
+      "Natri Sunfua (0,5M)",
+      "Sodium Sulfide Solution (0.5M)"
     ],
     "substanceIds": [
       "chem-na2s"
@@ -4410,7 +4435,9 @@
     "aliases": [
       "Natri sunfit",
       "Sodium Sulfite",
-      "Na2SO3"
+      "Na2SO3",
+      "Natri Sunfit (0,5M)",
+      "Sodium Sulfite Solution (0.5M)"
     ],
     "substanceIds": [
       "chem-na2so3"
@@ -4566,7 +4593,9 @@
     "aliases": [
       "Nước Brom (Br2)",
       "Bromine Water",
-      "Br2"
+      "Br2",
+      "Nước Brom Br2 (Nâu Cam)",
+      "Bromine Water (0.05M, Orange)"
     ],
     "substanceIds": [
       "chem-br2"
@@ -5470,7 +5499,9 @@
     "aliases": [
       "Dung dịch Magie clorua",
       "Magnesium Chloride Solution",
-      "MgCl2"
+      "MgCl2",
+      "Magie Clorua (0,5M)",
+      "Magnesium Chloride Solution (0.5M)"
     ],
     "substanceIds": [
       "chem-mgcl2"
@@ -5582,7 +5613,9 @@
     "aliases": [
       "Amoni sunfat (Phân đạm SA)",
       "Ammonium Sulfate",
-      "(NH4)2SO4"
+      "(NH4)2SO4",
+      "Amoni Sunfat (0,5M)",
+      "Ammonium Sulfate Solution (0.5M)"
     ],
     "substanceIds": [
       "chem-nh42so4"
@@ -5793,7 +5826,9 @@
     "aliases": [
       "Sắt(II) sunfua",
       "Iron(II) Sulfide",
-      "FeS"
+      "FeS",
+      "Sắt(II) Sunfua (Hạt Đen)",
+      "Iron(II) Sulfide (Black Granules)"
     ],
     "substanceIds": [
       "chem-fes"
@@ -9010,7 +9045,9 @@
       "Tổng hợp"
     ],
     "aliases": [
-      "Ca"
+      "Ca",
+      "Canxi Kim Loại (Hạt)",
+      "Calcium Metal (Granules)"
     ],
     "substanceIds": [
       "formula-Ca"
@@ -10420,7 +10457,9 @@
       "Tổng hợp"
     ],
     "aliases": [
-      "Cl2"
+      "Cl2",
+      "Nước Clo Cl2 (Vàng Lục Nhạt)",
+      "Chlorine Water (0.05M, Pale Yellow-Green)"
     ],
     "substanceIds": [
       "formula-Cl2"
@@ -12729,7 +12768,9 @@
     ],
     "aliases": [
       "kali bromua",
-      "KBr"
+      "KBr",
+      "Kali Bromua (0,5M)",
+      "Potassium Bromide Solution (0.5M)"
     ],
     "substanceIds": [
       "formula-KBr"
@@ -12919,7 +12960,9 @@
       "Tổng hợp"
     ],
     "aliases": [
-      "Li"
+      "Li",
+      "Liti Kim Loại (Viên)",
+      "Lithium Metal (Pellet)"
     ],
     "substanceIds": [
       "formula-Li"
@@ -13787,7 +13830,9 @@
       "Nhiệt phân"
     ],
     "aliases": [
-      "MgO"
+      "MgO",
+      "Magie Oxit (Bột Trắng)",
+      "Magnesium Oxide (White Powder)"
     ],
     "substanceIds": [
       "formula-MgO"
@@ -14441,7 +14486,9 @@
     ],
     "aliases": [
       "mangan(II) sunfat",
-      "MnSO4"
+      "MnSO4",
+      "Mangan(II) Sunfat (0,5M)",
+      "Manganese(II) Sulfate Solution (0.5M)"
     ],
     "substanceIds": [
       "formula-MnSO4"
@@ -14487,7 +14534,9 @@
     ],
     "aliases": [
       "natri oxalat",
-      "Na2C2O4"
+      "Na2C2O4",
+      "Natri Oxalat (0,25M)",
+      "Sodium Oxalate Solution (0.25M)"
     ],
     "substanceIds": [
       "formula-Na2C2O4"
@@ -18039,6 +18088,276 @@
         "status": "missing",
         "sources": [],
         "reason": "Chưa có câu chuyện và ứng dụng được đối chiếu riêng cho Chỉ thị bromothymol xanh (0,0001 M) (C27H28Br2O5S); giữ nguyên bài tra cứu, không gán lịch sử hay công dụng của nguyên tố thành phần cho hợp chất."
+      }
+    }
+  },
+  {
+    "id": "kali-feroxyanua-k4-fe-cn-6-0-1m-k4-fe-cn-6",
+    "slug": "kali-feroxyanua-k4-fe-cn-6-0-1m-k4-fe-cn-6",
+    "documentPath": "reference/kali-feroxyanua-k4-fe-cn-6-0-1m-k4-fe-cn-6/index.json",
+    "legacyIds": [
+      "ho-so-31852bd883c8"
+    ],
+    "title": "Kali Feroxyanua K4[Fe(CN)6] (0,1M) (K₄[Fe(CN)₆]): thành phần, mô hình và phản ứng",
+    "author": "ChemDex · Học cấu trúc",
+    "category": "hopchat",
+    "summary": "Kali Feroxyanua K4[Fe(CN)6] (0,1M): phân tử / cấu tạo, cách đọc mô hình và nguồn dữ liệu. Phản ứng đi kèm điều kiện; câu hỏi có lời giải.",
+    "image": "/assets/library/photos/topic-default.jpg",
+    "chemicalFormula": "K₄[Fe(CN)₆]",
+    "tags": [
+      "Cấu trúc & Phản ứng",
+      "K4[Fe(CN)6]"
+    ],
+    "aliases": [
+      "Kali Feroxyanua K4[Fe(CN)6] (0,1M)",
+      "Potassium Ferrocyanide (0.1M)",
+      "K4[Fe(CN)6]"
+    ],
+    "substanceIds": [
+      "lab3d-341"
+    ],
+    "documentKind": "reference",
+    "lessonKind": "substance-guide",
+    "readingMinutes": 5,
+    "editorialEvidence": {
+      "language": "vi",
+      "scope": "substance",
+      "contextLabel": "Kali Feroxyanua K4[Fe(CN)6] (0,1M)",
+      "reviewBasis": "editorial-audit-2026-11-15",
+      "story": {
+        "status": "missing",
+        "sources": [],
+        "reason": "Chưa có câu chuyện và ứng dụng được đối chiếu riêng cho Kali Feroxyanua K4[Fe(CN)6] (0,1M) (K4[Fe(CN)6]); giữ nguyên bài tra cứu, không gán lịch sử hay công dụng của nguyên tố thành phần cho hợp chất."
+      },
+      "application": {
+        "status": "missing",
+        "sources": [],
+        "reason": "Chưa có câu chuyện và ứng dụng được đối chiếu riêng cho Kali Feroxyanua K4[Fe(CN)6] (0,1M) (K4[Fe(CN)6]); giữ nguyên bài tra cứu, không gán lịch sử hay công dụng của nguyên tố thành phần cho hợp chất."
+      }
+    }
+  },
+  {
+    "id": "kali-ferixyanua-k3-fe-cn-6-0-1m-k3-fe-cn-6",
+    "slug": "kali-ferixyanua-k3-fe-cn-6-0-1m-k3-fe-cn-6",
+    "documentPath": "reference/kali-ferixyanua-k3-fe-cn-6-0-1m-k3-fe-cn-6/index.json",
+    "legacyIds": [
+      "ho-so-82eda2cd5a56"
+    ],
+    "title": "Kali Ferixyanua K3[Fe(CN)6] (0,1M) (K₃[Fe(CN)₆]): thành phần, mô hình và phản ứng",
+    "author": "ChemDex · Học cấu trúc",
+    "category": "hopchat",
+    "summary": "Kali Ferixyanua K3[Fe(CN)6] (0,1M): phân tử / cấu tạo, cách đọc mô hình và nguồn dữ liệu. Phản ứng đi kèm điều kiện; câu hỏi có lời giải.",
+    "image": "/assets/library/photos/topic-default.jpg",
+    "chemicalFormula": "K₃[Fe(CN)₆]",
+    "tags": [
+      "Cấu trúc & Phản ứng",
+      "K3[Fe(CN)6]"
+    ],
+    "aliases": [
+      "Kali Ferixyanua K3[Fe(CN)6] (0,1M)",
+      "Potassium Ferricyanide (0.1M)",
+      "K3[Fe(CN)6]"
+    ],
+    "substanceIds": [
+      "lab3d-342"
+    ],
+    "documentKind": "reference",
+    "lessonKind": "substance-guide",
+    "readingMinutes": 5,
+    "editorialEvidence": {
+      "language": "vi",
+      "scope": "substance",
+      "contextLabel": "Kali Ferixyanua K3[Fe(CN)6] (0,1M)",
+      "reviewBasis": "editorial-audit-2026-11-15",
+      "story": {
+        "status": "missing",
+        "sources": [],
+        "reason": "Chưa có câu chuyện và ứng dụng được đối chiếu riêng cho Kali Ferixyanua K3[Fe(CN)6] (0,1M) (K3[Fe(CN)6]); giữ nguyên bài tra cứu, không gán lịch sử hay công dụng của nguyên tố thành phần cho hợp chất."
+      },
+      "application": {
+        "status": "missing",
+        "sources": [],
+        "reason": "Chưa có câu chuyện và ứng dụng được đối chiếu riêng cho Kali Ferixyanua K3[Fe(CN)6] (0,1M) (K3[Fe(CN)6]); giữ nguyên bài tra cứu, không gán lịch sử hay công dụng của nguyên tố thành phần cho hợp chất."
+      }
+    }
+  },
+  {
+    "id": "canxi-cacbua-dat-den-cuc-xam-cac2",
+    "slug": "canxi-cacbua-dat-den-cuc-xam-cac2",
+    "documentPath": "reference/canxi-cacbua-dat-den-cuc-xam-cac2/index.json",
+    "legacyIds": [
+      "ho-so-e8cc045c0a09"
+    ],
+    "title": "Canxi Cacbua - Đất Đèn (Cục Xám) (CaC₂): thành phần, mô hình và phản ứng",
+    "author": "ChemDex · Học cấu trúc",
+    "category": "hopchat",
+    "summary": "Canxi Cacbua - Đất Đèn (Cục Xám): thành phần theo công thức, cách đọc mô hình và nguồn dữ liệu. Phản ứng đi kèm điều kiện; câu hỏi có lời giải.",
+    "image": "/assets/library/photos/topic-default.jpg",
+    "chemicalFormula": "CaC₂",
+    "tags": [
+      "Cấu trúc & Phản ứng",
+      "CaC2"
+    ],
+    "aliases": [
+      "Canxi Cacbua - Đất Đèn (Cục Xám)",
+      "Calcium Carbide (Gray Lumps)",
+      "CaC2"
+    ],
+    "substanceIds": [
+      "lab3d-343"
+    ],
+    "documentKind": "reference",
+    "lessonKind": "substance-guide",
+    "readingMinutes": 4,
+    "editorialEvidence": {
+      "language": "vi",
+      "scope": "substance",
+      "contextLabel": "Canxi Cacbua - Đất Đèn (Cục Xám)",
+      "reviewBasis": "editorial-audit-2026-11-15",
+      "story": {
+        "status": "missing",
+        "sources": [],
+        "reason": "Chưa có câu chuyện và ứng dụng được đối chiếu riêng cho Canxi Cacbua - Đất Đèn (Cục Xám) (CaC2); giữ nguyên bài tra cứu, không gán lịch sử hay công dụng của nguyên tố thành phần cho hợp chất."
+      },
+      "application": {
+        "status": "missing",
+        "sources": [],
+        "reason": "Chưa có câu chuyện và ứng dụng được đối chiếu riêng cho Canxi Cacbua - Đất Đèn (Cục Xám) (CaC2); giữ nguyên bài tra cứu, không gán lịch sử hay công dụng của nguyên tố thành phần cho hợp chất."
+      }
+    }
+  },
+  {
+    "id": "nuoc-javen-naclo-0-5m-naclo",
+    "slug": "nuoc-javen-naclo-0-5m-naclo",
+    "documentPath": "reference/nuoc-javen-naclo-0-5m-naclo/index.json",
+    "legacyIds": [
+      "ho-so-c0d1f0b54a9e"
+    ],
+    "title": "Nước Javen NaClO (0,5M) (NaClO): thành phần, mô hình và phản ứng",
+    "author": "ChemDex · Học cấu trúc",
+    "category": "hopchat",
+    "summary": "Nước Javen NaClO (0,5M): phân tử / cấu tạo, cách đọc mô hình và nguồn dữ liệu. Phản ứng đi kèm điều kiện; câu hỏi có lời giải.",
+    "image": "/assets/library/photos/topic-default.jpg",
+    "chemicalFormula": "NaClO",
+    "tags": [
+      "Cấu trúc & Phản ứng",
+      "NaClO"
+    ],
+    "aliases": [
+      "Nước Javen NaClO (0,5M)",
+      "Sodium Hypochlorite / Bleach (0.5M)",
+      "NaClO"
+    ],
+    "substanceIds": [
+      "lab3d-344"
+    ],
+    "documentKind": "reference",
+    "lessonKind": "substance-guide",
+    "readingMinutes": 4,
+    "editorialEvidence": {
+      "language": "vi",
+      "scope": "substance",
+      "contextLabel": "Nước Javen NaClO (0,5M)",
+      "reviewBasis": "editorial-audit-2026-11-15",
+      "story": {
+        "status": "missing",
+        "sources": [],
+        "reason": "Chưa có câu chuyện và ứng dụng được đối chiếu riêng cho Nước Javen NaClO (0,5M) (NaClO); giữ nguyên bài tra cứu, không gán lịch sử hay công dụng của nguyên tố thành phần cho hợp chất."
+      },
+      "application": {
+        "status": "missing",
+        "sources": [],
+        "reason": "Chưa có câu chuyện và ứng dụng được đối chiếu riêng cho Nước Javen NaClO (0,5M) (NaClO); giữ nguyên bài tra cứu, không gán lịch sử hay công dụng của nguyên tố thành phần cho hợp chất."
+      }
+    }
+  },
+  {
+    "id": "kali-clorat-kclo3-tinh-the-trang-kclo3",
+    "slug": "kali-clorat-kclo3-tinh-the-trang-kclo3",
+    "documentPath": "reference/kali-clorat-kclo3-tinh-the-trang-kclo3/index.json",
+    "legacyIds": [
+      "ho-so-de1b2564a7c7"
+    ],
+    "title": "Kali Clorat KClO3 (Tinh Thể Trắng) (KClO₃): thành phần, mô hình và phản ứng",
+    "author": "ChemDex · Học cấu trúc",
+    "category": "hopchat",
+    "summary": "Kali Clorat KClO3 (Tinh Thể Trắng): phân tử / cấu tạo, cách đọc mô hình và nguồn dữ liệu. Phản ứng đi kèm điều kiện; câu hỏi có lời giải.",
+    "image": "/assets/library/photos/topic-default.jpg",
+    "chemicalFormula": "KClO₃",
+    "tags": [
+      "Cấu trúc & Phản ứng",
+      "KClO3"
+    ],
+    "aliases": [
+      "Kali Clorat KClO3 (Tinh Thể Trắng)",
+      "Potassium Chlorate (White Crystals)",
+      "KClO3"
+    ],
+    "substanceIds": [
+      "lab3d-345"
+    ],
+    "documentKind": "reference",
+    "lessonKind": "substance-guide",
+    "readingMinutes": 4,
+    "editorialEvidence": {
+      "language": "vi",
+      "scope": "substance",
+      "contextLabel": "Kali Clorat KClO3 (Tinh Thể Trắng)",
+      "reviewBasis": "editorial-audit-2026-11-15",
+      "story": {
+        "status": "missing",
+        "sources": [],
+        "reason": "Chưa có câu chuyện và ứng dụng được đối chiếu riêng cho Kali Clorat KClO3 (Tinh Thể Trắng) (KClO3); giữ nguyên bài tra cứu, không gán lịch sử hay công dụng của nguyên tố thành phần cho hợp chất."
+      },
+      "application": {
+        "status": "missing",
+        "sources": [],
+        "reason": "Chưa có câu chuyện và ứng dụng được đối chiếu riêng cho Kali Clorat KClO3 (Tinh Thể Trắng) (KClO3); giữ nguyên bài tra cứu, không gán lịch sử hay công dụng của nguyên tố thành phần cho hợp chất."
+      }
+    }
+  },
+  {
+    "id": "amoni-dicromat-tinh-the-cam-nui-lua-nh4-2cr2o7",
+    "slug": "amoni-dicromat-tinh-the-cam-nui-lua-nh4-2cr2o7",
+    "documentPath": "reference/amoni-dicromat-tinh-the-cam-nui-lua-nh4-2cr2o7/index.json",
+    "legacyIds": [
+      "ho-so-f3a91064c069"
+    ],
+    "title": "Amoni Đicromat (Tinh Thể Cam - Núi Lửa) ((NH₄)₂Cr₂O₇): thành phần, mô hình và phản ứng",
+    "author": "ChemDex · Học cấu trúc",
+    "category": "hopchat",
+    "summary": "Amoni Đicromat (Tinh Thể Cam - Núi Lửa): thành phần theo công thức, cách đọc mô hình và nguồn dữ liệu. Phản ứng đi kèm điều kiện; câu hỏi có lời giải.",
+    "image": "/assets/library/photos/topic-default.jpg",
+    "chemicalFormula": "(NH₄)₂Cr₂O₇",
+    "tags": [
+      "Cấu trúc & Phản ứng",
+      "(NH4)2Cr2O7"
+    ],
+    "aliases": [
+      "Amoni Đicromat (Tinh Thể Cam - Núi Lửa)",
+      "Ammonium Dichromate (Orange Volcano Crystals)",
+      "(NH4)2Cr2O7"
+    ],
+    "substanceIds": [
+      "lab3d-346"
+    ],
+    "documentKind": "reference",
+    "lessonKind": "substance-guide",
+    "readingMinutes": 5,
+    "editorialEvidence": {
+      "language": "vi",
+      "scope": "substance",
+      "contextLabel": "Amoni Đicromat (Tinh Thể Cam - Núi Lửa)",
+      "reviewBasis": "editorial-audit-2026-11-15",
+      "story": {
+        "status": "missing",
+        "sources": [],
+        "reason": "Chưa có câu chuyện và ứng dụng được đối chiếu riêng cho Amoni Đicromat (Tinh Thể Cam - Núi Lửa) ((NH4)2Cr2O7); giữ nguyên bài tra cứu, không gán lịch sử hay công dụng của nguyên tố thành phần cho hợp chất."
+      },
+      "application": {
+        "status": "missing",
+        "sources": [],
+        "reason": "Chưa có câu chuyện và ứng dụng được đối chiếu riêng cho Amoni Đicromat (Tinh Thể Cam - Núi Lửa) ((NH4)2Cr2O7); giữ nguyên bài tra cứu, không gán lịch sử hay công dụng của nguyên tố thành phần cho hợp chất."
       }
     }
   },

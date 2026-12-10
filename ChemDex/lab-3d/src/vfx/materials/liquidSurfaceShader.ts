@@ -15,7 +15,14 @@ float liquidSurfaceHeight(vec2 point) {
     height += sin(r * 32.0 - uTime * 18.0) * (1.0 - r) * uPourAgitation * 0.035;
   }
   if (uBoilingIntensity > 0.05) {
-    height += snoise(vec3(point * 8.0, uTime * 6.0)) * uBoilingIntensity * 0.035;
+    vec2 bp = point * 8.0;
+    float t = uTime * 6.0;
+    float boilWave = (
+      sin(bp.x * 1.35 + bp.y * 0.75 + t * 1.25) * 0.45 +
+      cos(bp.x * 0.85 - bp.y * 1.55 - t * 1.45) * 0.35 +
+      sin((bp.x - bp.y) * 2.1 + t * 1.85) * 0.20
+    );
+    height += boilWave * uBoilingIntensity * 0.035;
   }
   for (int i = 0; i < ${MAX_SURFACE_RIPPLES}; i++) {
     if (i >= uSurfaceRippleCount) break;

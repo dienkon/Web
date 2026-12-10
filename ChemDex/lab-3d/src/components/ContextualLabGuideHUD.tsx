@@ -1,0 +1,524 @@
+import React, { useMemo, useState } from 'react';
+import { Flame, Sparkles, ShieldAlert, RefreshCw, FileText, ChevronRight, X, Zap } from 'lucide-react';
+import { useAppStore } from '../store/useAppStore';
+import { useLabTour } from '../store/useLabTour';
+import { identifySpecies, sameMolecularFormula } from '../science/speciesIdentity';
+import { analyzeChemicalEquation } from '../science/equationAnalyzer';
+import { ChemicalFormula } from './ChemicalEquationView';
+import type { VesselState } from '../types/chemistry';
+
+export type GuidanceKind =
+  | 'passivation'
+  | 'heat_required'
+  | 'catalyst_hint'
+  | 'extraction_hint'
+  | 'acid_dilution_safety';
+
+export interface WorkbenchGuidanceItem {
+  id: string;
+  kind: GuidanceKind;
+  vesselId: string;
+  vesselName: string;
+  title: string;
+  detail: string;
+  targetTemp_c?: number;
+  suggestChemical?: string;
+}
+
+function hasSpecies(vessel: Pick<VesselState, 'contents' | 'substances'>, formula: string): boolean {
+  return (
+    vessel.contents.some(c => c.moles > 1e-6 && sameMolecularFormula(c.formula, formula)) ||
+    vessel.substances.some(s => sameMolecularFormula(s, formula))
+  );
+}
+
+function hasConcentratedAcid(
+  vessel: Pick<VesselState, 'contents' | 'substances'>,
+  acidFormula: 'H2SO4' | 'HNO3'
+): boolean {
+  return (
+    vessel.contents.some(c => {
+      if (c.moles <= 1e-6) return false;
+      const id = identifySpecies(c.formula);
+      return id.formula === acidFormula && id.concentration === 'concentrated';
+    }) ||
+    vessel.substances.some(s => {
+      const id = identifySpecies(s);
+      return id.formula === acidFormula && id.concentration === 'concentrated';
+    })
+  );
+}
+
+/**
+ * Pure diagnostic engine inspecting workbench vessels to explain *why* a mixture is dormant
+ * (e.g., cold-acid passivation, thermal activation threshold) or suggest high-value actions.
+ */
+export function diagnoseWorkbenchGuidance(
+  vessels: Record<string, VesselState>,
+  activeKinetics: Record<string, { reactionId?: string; progress: number }>,
+  language: 'en' | 'vi' = 'vi'
+): WorkbenchGuidanceItem[] {
+  const t = (en: string, vi: string) => (language === 'en' ? en : vi);
+  const items: WorkbenchGuidanceItem[] = [];
+
+  for (const vessel of Object.values(vessels)) {
+    if (!vessel || vessel.isShattered) continue;
+    const isActivelyReacting = Boolean(activeKinetics[vessel.id] && activeKinetics[vessel.id].progress < 0.98);
+    if (isActivelyReacting) continue;
+
+    const temp = vessel.temperature_c ?? 25;
+    const hasConcHno3 = hasConcentratedAcid(vessel, 'HNO3');
+    const hasConcH2so4 = hasConcentratedAcid(vessel, 'H2SO4');
+
+    // 1. Cold Concentrated Oxidizing Acid Passivation (Fe, Al, Cr)
+    const passivatedMetal = ['Fe', 'Al', 'Cr'].find(m =>
+      vessel.contents.some(c => c.phase === 's' && c.mass_g > 1e-4 && sameMolecularFormula(c.formula, m))
+    );
+    if (passivatedMetal && (hasConcHno3 || hasConcH2so4) && temp < 45) {
+      const acidLabel = hasConcHno3 ? 'HNO₃ đặc nguội' : 'H₂SO₄ đặc nguội';
+      const acidLabelEn = hasConcHno3 ? 'cold conc. HNO₃' : 'cold conc. H₂SO₄';
+      items.push({
+        id: `passivation-${vessel.id}`,
+        kind: 'passivation',
+        vesselId: vessel.id,
+        vesselName: vessel.name,
+        targetTemp_c: 55,
+        title: t(
+          `${passivatedMetal} is passivated in ${acidLabelEn}`,
+          `${passivatedMetal} bị thụ động hóa trong ${acidLabel}`
+        ),
+        detail: t(
+          `A dense protective oxide film prevents gas evolution below 45 °C. Heat above 50 °C to break passivation.`,
+          `Màng oxit bảo vệ bền chắc ngăn kim loại tan và sủi bọt ở nhiệt độ thường. Đun nóng > 50 °C để phá màng thụ động.`
+        ),
+      });
+      continue;
+    }
+
+    // 2. Cu + H2SO4 (conc) needing heat (>= 65-80 °C)
+    const hasSolidCu = vessel.contents.some(
+      c => c.phase === 's' && c.mass_g > 1e-4 && sameMolecularFormula(c.formula, 'Cu')
+    );
+    if (hasSolidCu && hasConcH2so4 && temp < 65) {
+      items.push({
+        id: `heat-cu-h2so4-${vessel.id}`,
+        kind: 'heat_required',
+        vesselId: vessel.id,
+        vesselName: vessel.name,
+        targetTemp_c: 80,
+        title: t(
+          `Cu + conc. H₂SO₄ requires heating (> 65 °C)`,
+          `Cu + H₂SO₄ đặc cần đun nóng (> 65 °C)`
+        ),
+        detail: t(
+          `Copper sits below H in the activity series and only reduces concentrated H₂SO₄ to SO₂↑ when heated.`,
+          `Đồng đứng sau H nên không phản ứng ở nhiệt độ thường; hãy dùng đèn cồn hoặc bếp gia nhiệt đun nóng để giải phóng khí SO₂↑.`
+        ),
+      });
+      continue;
+    }
+
+    // 3. Tollens / Glucose + Cu(OH)2 thermal activation
+    const hasGlucoseOrAldehyde = hasSpecies(vessel, 'C6H12O6') || hasSpecies(vessel, 'CH3CHO') || hasSpecies(vessel, 'HCOOH');
+    const hasTollensOrCuOh2 = hasSpecies(vessel, '[Ag(NH3)2]OH') || hasSpecies(vessel, '[Ag(NH3)2]NO3') || hasSpecies(vessel, 'Cu(OH)2');
+    if (hasGlucoseOrAldehyde && hasTollensOrCuOh2 && temp < 55) {
+      items.push({
+        id: `heat-aldehyde-${vessel.id}`,
+        kind: 'heat_required',
+        vesselId: vessel.id,
+        vesselName: vessel.name,
+        targetTemp_c: 65,
+        title: t(
+          `Warm gently (> 60 °C) to trigger redox precipitation`,
+          `Đun nóng nhẹ (> 60 °C) để phản ứng tráng bạc / tạo Cu₂O đỏ gạch`
+        ),
+        detail: t(
+          `At room temperature only coordination occurs; gentle warming reduces Ag⁺ to a silver mirror or Cu(OH)₂ to brick-red Cu₂O↓.`,
+          `Ở nhiệt độ phòng chỉ tạo dung dịch xanh lam; đun nóng nhẹ mới khử tạo lớp bạc sáng bóng hoặc kết tủa Cu₂O↓ đỏ gạch.`
+        ),
+      });
+      continue;
+    }
+
+    // 4. Dry CuSO4·5H2O dehydration or dry I2(s) sublimation
+    const hasDryHydrate =
+      vessel.volume_ml < 0.5 &&
+      vessel.contents.some(c => c.phase === 's' && c.mass_g > 1e-3 && c.formula.includes('CuSO4·5H2O'));
+    if (hasDryHydrate && temp < 105) {
+      items.push({
+        id: `heat-hydrate-${vessel.id}`,
+        kind: 'heat_required',
+        vesselId: vessel.id,
+        vesselName: vessel.name,
+        targetTemp_c: 160,
+        title: t(
+          `Heat blue CuSO₄·5H₂O crystals (> 110 °C) to dehydrate`,
+          `Đun nóng tinh thể CuSO₄·5H₂O (> 110 °C) để tách nước kết tinh`
+        ),
+        detail: t(
+          `Heating drives off water of crystallization, turning blue pentahydrate crystals into white anhydrous CuSO₄.`,
+          `Khi nung nóng, muối ngậm nước màu xanh lam mất dần H₂O chuyển thành bột CuSO₄ khan màu trắng.`
+        ),
+      });
+      continue;
+    }
+
+    const hasDryIodine =
+      vessel.volume_ml < 0.5 &&
+      vessel.contents.some(c => c.phase === 's' && c.mass_g > 1e-3 && sameMolecularFormula(c.formula, 'I2'));
+    if (hasDryIodine && temp < 45) {
+      items.push({
+        id: `heat-iodine-${vessel.id}`,
+        kind: 'heat_required',
+        vesselId: vessel.id,
+        vesselName: vessel.name,
+        targetTemp_c: 55,
+        title: t(
+          `Warm solid I₂ (> 50 °C) to observe violet sublimation`,
+          `Đun nhẹ tinh thể I₂ (> 50 °C) để quan sát thăng hoa hơi tím`
+        ),
+        detail: t(
+          `Iodine crystals sublime into violet vapor and re-deposit as glittery platelets on the cooler upper glass wall.`,
+          `Tinh thể I₂ sẽ thăng hoa thành luồng hơi tím hoa cà và kết tinh lại trên thành bình phía trên nguội hơn.`
+        ),
+      });
+      continue;
+    }
+
+    // 5. Immiscible liquid-liquid extraction hint (I2 / Br2 with organic solvent)
+    if ((vessel.immiscibleOrganicVolume_ml ?? 0) > 0.2 && (hasSpecies(vessel, 'I2') || hasSpecies(vessel, 'Br2'))) {
+      items.push({
+        id: `extract-${vessel.id}`,
+        kind: 'extraction_hint',
+        vesselId: vessel.id,
+        vesselName: vessel.name,
+        title: t(
+          `Two immiscible layers detected — Stir to accelerate extraction`,
+          `Hệ 2 lớp dung môi phân tách — Khuấy để tăng tốc chiết halogen`
+        ),
+        detail: t(
+          `Nonpolar I₂/Br₂ partitions strongly into the organic phase (K_D ≫ 1). Stir or agitate to reach Nernst equilibrium faster.`,
+          `I₂/Br₂ tan tốt gấp hàng chục lần trong dung môi hữu cơ không phân cực. Nhấn Khuấy để đạt cân bằng phân bố nhanh hơn.`
+        ),
+      });
+      continue;
+    }
+
+    // 6. H2O2 alone -> suggest MnO2 catalyst
+    if (
+      hasSpecies(vessel, 'H2O2') &&
+      !hasSpecies(vessel, 'MnO2') &&
+      !hasSpecies(vessel, 'KI') &&
+      !hasSpecies(vessel, 'KMnO4') &&
+      !hasSpecies(vessel, 'FeCl3')
+    ) {
+      items.push({
+        id: `catalyst-h2o2-${vessel.id}`,
+        kind: 'catalyst_hint',
+        vesselId: vessel.id,
+        vesselName: vessel.name,
+        suggestChemical: 'MnO2',
+        title: t(
+          `H₂O₂ decomposes very slowly without a catalyst`,
+          `H₂O₂ tự phân hủy rất chậm khi chưa có chất xúc tác`
+        ),
+        detail: t(
+          `Add a pinch of solid MnO₂ catalyst to lower activation energy and trigger vigorous O₂↑ effervescence.`,
+          `Thêm một ít bột MnO₂ làm xúc tác giúp giảm năng lượng hoạt hóa, giải phóng khí O₂↑ sủi bọt mạnh ngay lập tức.`
+        ),
+      });
+      continue;
+    }
+
+    // 7. Concentrated H2SO4 alone -> safety rule reminder
+    if (hasConcH2so4 && vessel.substances.length === 1) {
+      items.push({
+        id: `safety-h2so4-${vessel.id}`,
+        kind: 'acid_dilution_safety',
+        vesselId: vessel.id,
+        vesselName: vessel.name,
+        title: t(
+          `Safety Rule: Never pour water into concentrated H₂SO₄`,
+          `Quy tắc vàng: Tuyệt đối KHÔNG đổ nước vào H₂SO₄ đặc`
+        ),
+        detail: t(
+          `Always pour concentrated acid slowly into water while stirring to dissipate hydration heat safely.`,
+          `Khi pha loãng, luôn rót từ từ axit đặc vào bình chứa sẵn nước và khuấy đều để tản nhiệt an toàn.`
+        ),
+      });
+    }
+  }
+
+  return items;
+}
+
+export const ContextualLabGuideHUD = React.memo(function ContextualLabGuideHUD({
+  onOpenReactionInspector,
+}: {
+  onOpenReactionInspector: () => void;
+}) {
+  const tourActive = useLabTour(s => s.active);
+  const isPresentationMode = useAppStore(s => s.isPresentationMode);
+  const language = useAppStore(s => s.language);
+  const lastMixResult = useAppStore(s => s.lastMixResult);
+
+  // Coarse diagnostic signature prevents 60 Hz thermal/kinetics ticks from triggering React re-renders
+  const diagnosticSignature = useAppStore(s => {
+    if (s.isPresentationMode) return '';
+    const parts: string[] = [];
+    for (const id of s.vesselIds) {
+      const v = s.vessels[id];
+      if (!v || v.isShattered) continue;
+      const tempBucket = Math.floor((v.temperature_c ?? 25) / 5);
+      const hasOrg = (v.immiscibleOrganicVolume_ml ?? 0) > 0.2 ? '1' : '0';
+      const dryFlag = v.volume_ml < 0.5 ? 'd' : 'w';
+      const kin = s.activeKinetics[id];
+      const kinBucket = kin ? `${kin.reactionId}:${Math.round((kin.progress ?? 0) * 20)}` : '';
+      parts.push(`${id}|${v.substances.join(',')}|${tempBucket}|${hasOrg}|${dryFlag}|${kinBucket}`);
+    }
+    return parts.join(';');
+  });
+
+  const [dismissedIds, setDismissedIds] = useState<Record<string, boolean>>({});
+  const [dismissedEquation, setDismissedEquation] = useState<string | null>(null);
+
+  const guidanceItems = useMemo(() => {
+    if (tourActive || isPresentationMode) return [];
+    const st = useAppStore.getState();
+    return diagnoseWorkbenchGuidance(st.vessels, st.activeKinetics, language);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [diagnosticSignature, tourActive, isPresentationMode, language]);
+
+  const activeKinInfo = useMemo(() => {
+    if (tourActive || isPresentationMode) return null;
+    const st = useAppStore.getState();
+    const entries = Object.entries(st.activeKinetics);
+    for (const [vesselId, kin] of entries) {
+      if (kin?.program && (kin.progress ?? 0) < 0.995) {
+        return {
+          vesselId,
+          vesselName: st.vessels[vesselId]?.name ?? vesselId,
+          equation: kin.program.chemistry.equation,
+          deltaH: kin.program.chemistry.deltaH_kJ_per_mol ?? null,
+          progress: kin.progress ?? 0,
+        };
+      }
+    }
+    return null;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [diagnosticSignature, tourActive, isPresentationMode]);
+
+  if (tourActive || isPresentationMode) return null;
+
+  const t = (en: string, vi: string) => (language === 'en' ? en : vi);
+  const topGuidance = guidanceItems.find(item => !dismissedIds[item.id]) ?? null;
+
+  const displayEquation = activeKinInfo?.equation ?? lastMixResult?.equation ?? null;
+  const showReactionBanner = Boolean(displayEquation && dismissedEquation !== displayEquation);
+  const analyzedBanner = displayEquation ? analyzeChemicalEquation(displayEquation, lastMixResult?.ionic_equation) : null;
+
+  return (
+    <>
+      {/* Top-Right Contextual Scientific Hint Pill */}
+      {topGuidance && (
+        <div
+          data-testid="contextual-lab-guide"
+          className="absolute top-14 right-3 z-20 max-w-xs sm:max-w-sm pointer-events-auto animate-in fade-in duration-200"
+        >
+          <div
+            className={`rounded-xl border backdrop-blur-md p-3 shadow-lg text-xs space-y-2 ${
+              topGuidance.kind === 'passivation'
+                ? 'bg-indigo-950/90 border-indigo-400/40 text-indigo-100'
+                : topGuidance.kind === 'acid_dilution_safety'
+                  ? 'bg-amber-950/90 border-amber-400/50 text-amber-100'
+                  : 'bg-slate-900/90 border-cyan-400/40 text-slate-100'
+            }`}
+          >
+            <div className="flex items-start justify-between gap-2">
+              <div className="flex items-center gap-1.5 font-bold leading-snug">
+                {topGuidance.kind === 'passivation' ? (
+                  <ShieldAlert size={14} className="text-indigo-300 shrink-0" />
+                ) : topGuidance.kind === 'heat_required' ? (
+                  <Flame size={14} className="text-amber-400 shrink-0" />
+                ) : topGuidance.kind === 'extraction_hint' ? (
+                  <RefreshCw size={14} className="text-emerald-300 shrink-0" />
+                ) : topGuidance.kind === 'acid_dilution_safety' ? (
+                  <ShieldAlert size={14} className="text-amber-300 shrink-0" />
+                ) : (
+                  <Sparkles size={14} className="text-cyan-300 shrink-0" />
+                )}
+                <span>{topGuidance.title}</span>
+              </div>
+              <button
+                type="button"
+                aria-label={t('Dismiss hint', 'Ẩn gợi ý')}
+                onClick={() => setDismissedIds(prev => ({ ...prev, [topGuidance.id]: true }))}
+                className="text-slate-400 hover:text-white p-0.5 rounded cursor-pointer"
+              >
+                <X size={13} />
+              </button>
+            </div>
+
+            <p className="text-[11px] leading-relaxed text-slate-300">{topGuidance.detail}</p>
+
+            <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5">
+              <span className="text-[10px] font-mono text-slate-400 truncate">
+                📍 {topGuidance.vesselName}
+              </span>
+
+              {(topGuidance.kind === 'heat_required' || topGuidance.kind === 'passivation') && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    const st = useAppStore.getState();
+                    st.openVesselInfo(topGuidance.vesselId);
+                    st.focusVessel(topGuidance.vesselId);
+                    if (st.burnerIds.length === 0) {
+                      st.addBurner();
+                    }
+                  }}
+                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-[10px] transition-colors cursor-pointer"
+                >
+                  <Flame size={11} />
+                  <span>
+                    {t(
+                      `Bring Burner (> ${topGuidance.targetTemp_c ?? 75} °C)`,
+                      `Đặt đèn cồn (> ${topGuidance.targetTemp_c ?? 75} °C)`
+                    )}
+                  </span>
+                </button>
+              )}
+
+              {topGuidance.kind === 'catalyst_hint' && topGuidance.suggestChemical && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    const st = useAppStore.getState();
+                    st.setSelectedVesselId(topGuidance.vesselId);
+                    st.setPendingDispense({
+                      chemical: topGuidance.suggestChemical!,
+                      targetVesselId: topGuidance.vesselId,
+                    });
+                  }}
+                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-cyan-400 hover:bg-cyan-300 text-slate-950 font-bold text-[10px] transition-colors cursor-pointer"
+                >
+                  <Sparkles size={11} />
+                  <span>{t('Add MnO₂ catalyst', '+ Thêm xúc tác MnO₂')}</span>
+                </button>
+              )}
+
+              {topGuidance.kind === 'extraction_hint' && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    const st = useAppStore.getState();
+                    st.setSelectedVesselId(topGuidance.vesselId);
+                    st.stirVessel(topGuidance.vesselId);
+                  }}
+                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-400 hover:bg-emerald-300 text-slate-950 font-bold text-[10px] transition-colors cursor-pointer"
+                >
+                  <RefreshCw size={11} />
+                  <span>{t('Stir to extract', 'Khuấy chiết ngay')}</span>
+                </button>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Bottom-Center Live Reaction Equation & Quick-Action Floating Pill */}
+      {showReactionBanner && analyzedBanner && (
+        <div
+          data-testid="live-reaction-hud"
+          className="absolute bottom-16 left-1/2 -translate-x-1/2 z-20 w-[min(94%,34rem)] pointer-events-auto"
+        >
+          <div className="rounded-2xl border border-slate-700/80 bg-slate-950/90 backdrop-blur-md px-3.5 py-2.5 text-slate-100 shadow-2xl space-y-1.5">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex flex-wrap items-center gap-1.5 text-[10px]">
+                <span className="inline-flex items-center gap-1 font-bold uppercase tracking-wider text-emerald-300">
+                  <span className={`w-1.5 h-1.5 rounded-full bg-emerald-400 ${activeKinInfo ? 'animate-ping' : ''}`} />
+                  {language === 'en' ? analyzedBanner.classification_en : analyzedBanner.classification_vi}
+                </span>
+                {analyzedBanner.isRedox && (
+                  <span className="inline-flex items-center gap-0.5 px-1.5 py-0.2 rounded bg-amber-500/20 text-amber-300 font-semibold">
+                    <Zap size={9} /> e⁻
+                  </span>
+                )}
+                {lastMixResult?.new_vessel_state?.has_precipitate && (
+                  <span className="px-1.5 py-0.2 rounded bg-amber-400/15 text-amber-200 font-semibold">
+                    ↓ {t('Precipitate', 'Kết tủa')}
+                  </span>
+                )}
+                {lastMixResult?.new_vessel_state?.has_gas && (
+                  <span className="px-1.5 py-0.2 rounded bg-sky-400/15 text-sky-200 font-semibold">
+                    ↑ {t('Gas', 'Khí')}
+                  </span>
+                )}
+              </div>
+
+              <div className="flex items-center gap-1">
+                <button
+                  type="button"
+                  onClick={onOpenReactionInspector}
+                  className="inline-flex items-center gap-0.5 px-2 py-0.5 rounded-md bg-cyan-500/20 hover:bg-cyan-500/30 text-cyan-200 text-[10px] font-semibold transition-colors cursor-pointer"
+                >
+                  <span>{t('Ion & Redox', 'Ion & Cân bằng e')}</span>
+                  <ChevronRight size={11} />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => useAppStore.getState().setLabReportOpen(true)}
+                  className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-slate-800 hover:bg-slate-700 text-slate-200 text-[10px] font-semibold transition-colors cursor-pointer"
+                  title={t('Insert into Lab Report', 'Ghi vào Báo cáo thí nghiệm')}
+                >
+                  <FileText size={10} />
+                  <span className="hidden sm:inline">{t('Report', 'Báo cáo')}</span>
+                </button>
+                <button
+                  type="button"
+                  aria-label={t('Dismiss reaction banner', 'Đóng thanh phương trình')}
+                  onClick={() => setDismissedEquation(displayEquation)}
+                  className="p-0.5 text-slate-400 hover:text-white rounded cursor-pointer"
+                >
+                  <X size={13} />
+                </button>
+              </div>
+            </div>
+
+            {/* Formatted Compact Molecular Equation */}
+            <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs text-emerald-200 leading-snug">
+              {analyzedBanner.reactants.map((r, i) => (
+                <React.Fragment key={`br-${i}`}>
+                  {i > 0 && <span className="text-slate-500">+</span>}
+                  <span>
+                    {r.coeffText && <b className="text-cyan-300 mr-0.5">{r.coeffText}</b>}
+                    <ChemicalFormula formula={`${r.formula}${r.symbol ?? ''}`} />
+                  </span>
+                </React.Fragment>
+              ))}
+              <span className="text-cyan-400 font-bold mx-0.5">{analyzedBanner.isReversible ? '⇌' : '→'}</span>
+              {analyzedBanner.products.map((p, i) => (
+                <React.Fragment key={`bp-${i}`}>
+                  {i > 0 && <span className="text-slate-500">+</span>}
+                  <span>
+                    {p.coeffText && <b className="text-cyan-300 mr-0.5">{p.coeffText}</b>}
+                    <ChemicalFormula formula={`${p.formula}${p.symbol ?? ''}`} />
+                  </span>
+                </React.Fragment>
+              ))}
+            </div>
+
+            {activeKinInfo && (
+              <div className="h-1 w-full rounded-full bg-slate-800 overflow-hidden">
+                <div
+                  className="h-full bg-gradient-to-r from-cyan-400 to-emerald-400 transition-all duration-150"
+                  style={{ width: `${Math.min(100, Math.max(3, activeKinInfo.progress * 100))}%` }}
+                />
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+    </>
+  );
+});

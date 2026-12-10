@@ -4,7 +4,7 @@ import { useLabStore } from '../../store/useLabStore';
 import { useLabEnvironment } from '../../store/useLabEnvironment';
 import { PointerDragPayload, usePointerDragStore } from '../../store/usePointerDragStore';
 import { EquipmentRenderer } from '../equipment/EquipmentRenderer';
-import { PourStreamVfx } from '../vfx/PourStreamVfx';
+import { ApparatusDripStreamVfx, PourStreamVfx } from '../vfx/PourStreamVfx';
 import { PouringBottle2D, ChemicalGhostCursor } from '../vfx/PouringBottle2D';
 import { LitmusTestModal2D } from '../modals/LitmusTestModal2D';
 import { SafetyPpeBar } from './SafetyPpeBar';
@@ -15,6 +15,8 @@ import { EquipmentState, EquipmentType } from '../../types/equipment';
 import { findChemicalById } from '../../data/chemicals';
 import { soundEngine } from '../../services/soundEngine';
 import { reactionRuntime2D } from '../../vfx/ReactionRuntime2D';
+import { getTestTubeRackSlotBench, getVesselMouthBench } from '../../engine/vesselGeometry2D';
+import { calculateSolutionConductivity } from '../../chemistry/equilibrium/analyticalTelemetry';
 import {
   buildLiveAnnouncementText,
   formatEquipmentAriaLabel,
@@ -32,8 +34,13 @@ export const Workbench: React.FC = () => {
     selectEquipment,
     updatePosition,
     toggleHeat,
+    toggleHotPlateStir,
+    toggleBurnerFlameMode,
     tareEquipment,
+    zeroEquipment,
     toggleBuretteStopcock,
+    togglePhMeterPower,
+    calibratePhMeter,
     tickSimulation,
     language,
     activePourVfx,
@@ -43,6 +50,8 @@ export const Workbench: React.FC = () => {
     triggerExternalChemicalPour,
     spatulaScoop,
     dispenseSpatulaToVessel,
+    scoopSolidFromVessel,
+    squirtWashBottle,
     activeLitmusVesselId,
     setActiveLitmusVesselId,
     addEquipment,
@@ -61,6 +70,10 @@ export const Workbench: React.FC = () => {
     fitTriggerCount,
     history,
     safetyAlerts,
+    setActiveSidebarTab,
+    setMobilePanel,
+    studentNotes,
+    setStudentNotes,
   } = useLabStore(
     useShallow((s) => ({
       equipment: s.equipment,
@@ -68,8 +81,13 @@ export const Workbench: React.FC = () => {
       selectEquipment: s.selectEquipment,
       updatePosition: s.updatePosition,
       toggleHeat: s.toggleHeat,
+      toggleHotPlateStir: s.toggleHotPlateStir,
+      toggleBurnerFlameMode: s.toggleBurnerFlameMode,
       tareEquipment: s.tareEquipment,
+      zeroEquipment: s.zeroEquipment,
       toggleBuretteStopcock: s.toggleBuretteStopcock,
+      togglePhMeterPower: s.togglePhMeterPower,
+      calibratePhMeter: s.calibratePhMeter,
       tickSimulation: s.tickSimulation,
       language: s.language,
       activePourVfx: s.activePourVfx,
@@ -79,6 +97,8 @@ export const Workbench: React.FC = () => {
       triggerExternalChemicalPour: s.triggerExternalChemicalPour,
       spatulaScoop: s.spatulaScoop,
       dispenseSpatulaToVessel: s.dispenseSpatulaToVessel,
+      scoopSolidFromVessel: s.scoopSolidFromVessel,
+      squirtWashBottle: s.squirtWashBottle,
       activeLitmusVesselId: s.activeLitmusVesselId,
       setActiveLitmusVesselId: s.setActiveLitmusVesselId,
       addEquipment: s.addEquipment,
@@ -97,6 +117,10 @@ export const Workbench: React.FC = () => {
       fitTriggerCount: s.fitTriggerCount,
       history: s.history,
       safetyAlerts: s.safetyAlerts,
+      setActiveSidebarTab: s.setActiveSidebarTab,
+      setMobilePanel: s.setMobilePanel,
+      studentNotes: s.studentNotes,
+      setStudentNotes: s.setStudentNotes,
     }))
   );
 
@@ -127,9 +151,10 @@ export const Workbench: React.FC = () => {
   const lastViewportSizeRef = useRef<{ w: number; h: number }>({ w: 0, h: 0 });
   const [hoverTargetId, setHoverTargetId] = useState<string | null>(null);
   const [radialTarget, setRadialTarget] = useState<{ id: string; x: number; y: number } | null>(null);
+  const [probedVesselId, setProbedVesselId] = useState<string | null>(null);
 
   const [activeSnapGuide, setActiveSnapGuide] = useState<{
-    type: 'burner' | 'burette' | 'balance';
+    type: 'burner' | 'hot_plate' | 'burette' | 'funnel' | 'condenser' | 'balance';
     targetX: number;
     targetY: number;
     label_vi: string;
@@ -235,6 +260,7 @@ export const Workbench: React.FC = () => {
           dt * storeState.simTimeScale,
           env
         );
+        reactionRuntime2D.notifyRenderFrame();
 
         storeAccum += dt;
         if (storeAccum >= 0.08) {
@@ -346,6 +372,7 @@ export const Workbench: React.FC = () => {
       } else if (e.key === 'Escape') {
         selectEquipment(null);
         setRadialTarget(null);
+        setProbedVesselId(null);
       } else if ((e.key === 'h' || e.key === 'H') && selectedEquipmentId) {
         toggleHeat(selectedEquipmentId);
       } else if ((e.key === 's' || e.key === 'S') && selectedEquipmentId) {
@@ -359,7 +386,8 @@ export const Workbench: React.FC = () => {
 
   const handleEquipmentPointerDown = (id: string, e: React.PointerEvent) => {
     const targetEl = e.target as HTMLElement | null;
-    if (targetEl?.closest('button, [role="button"], [data-interactive-control="true"]')) {
+    const interactiveEl = targetEl?.closest('button, [role="button"], [data-interactive-control="true"]');
+    if (interactiveEl && interactiveEl !== e.currentTarget) {
       e.stopPropagation();
       selectEquipment(id);
       return;
@@ -401,7 +429,12 @@ export const Workbench: React.FC = () => {
       if (spatulaScoop) {
         dispenseSpatulaToVessel(id, spatulaScoop.mass_g, contactX);
       } else {
-        soundEngine.click();
+        const scooped = scoopSolidFromVessel(id, 1.0);
+        if (!scooped) {
+          setActiveSidebarTab('chemicals');
+          setMobilePanel('inventory');
+          soundEngine.click();
+        }
       }
       return;
     }
@@ -414,6 +447,7 @@ export const Workbench: React.FC = () => {
 
     if (activeTool === 'probe') {
       soundEngine.click();
+      setProbedVesselId(id);
       return;
     }
 
@@ -617,20 +651,88 @@ export const Workbench: React.FC = () => {
             };
             break;
           }
+        } else if (other.type === 'hot_plate' && draggingEq.isContainer) {
+          const plateCenterX = other.x + other.width / 2;
+          const plateTopY = other.y + 14;
+          const dx = Math.abs(draggingCenterX - plateCenterX);
+          const dy = Math.abs(draggingBottom - plateTopY);
+
+          if (dx <= other.width * 0.48 && dy <= 34) {
+            newX = plateCenterX - draggingEq.width / 2;
+            newY = plateTopY - draggingEq.height;
+            detectedGuide = {
+              type: 'hot_plate',
+              targetX: plateCenterX,
+              targetY: plateTopY,
+              label_vi: other.isOn ? '🔥 Đặt lên bếp gia nhiệt & khuấy từ' : '🍳 Đặt lên bếp điện (Chưa bật)',
+              label_en: other.isOn ? '🔥 Seated on Hot Plate & Stirrer' : '🍳 Placed on Hot Plate (Off)',
+            };
+            break;
+          }
+        } else if (other.type === 'funnel' && draggingEq.isContainer) {
+          const funnelCenterX = other.x + other.width / 2;
+          const funnelTipY = other.y + other.height;
+          const dx = Math.abs(draggingCenterX - funnelCenterX);
+          if (dx < 34 && newY > other.y + 65 && newY < other.y + other.height + 55) {
+            newX = funnelCenterX - draggingEq.width / 2;
+            detectedGuide = {
+              type: 'funnel',
+              targetX: funnelCenterX,
+              targetY: funnelTipY,
+              label_vi: '🧪 Hứng dịch lọc từ phễu',
+              label_en: '🧪 Aligned for Filtrate Collection',
+            };
+            break;
+          }
+        } else if (draggingEq.type === 'funnel' && other.isContainer) {
+          const mouth = getVesselMouthBench(other);
+          const dx = Math.abs(draggingCenterX - mouth.centerX);
+          const dy = Math.abs(draggingBottom - (mouth.y + 38));
+          if (dx < 34 && dy < 45) {
+            newX = mouth.centerX - draggingEq.width / 2;
+            newY = mouth.y - draggingEq.height + 36;
+            detectedGuide = {
+              type: 'funnel',
+              targetX: mouth.centerX,
+              targetY: mouth.y,
+              label_vi: '🫧 Lắp phễu lọc lên miệng bình',
+              label_en: '🫧 Mounted Funnel over Mouth',
+            };
+            break;
+          }
+        } else if (draggingEq.type === 'condenser' && other.isContainer) {
+          const mouth = getVesselMouthBench(other);
+          const dx = Math.abs(draggingCenterX - mouth.centerX);
+          const dy = Math.abs(draggingBottom - (mouth.y + 12));
+          if (dx < 36 && dy < 50) {
+            newX = mouth.centerX - draggingEq.width / 2;
+            newY = mouth.y - draggingEq.height + 10;
+            detectedGuide = {
+              type: 'condenser',
+              targetX: mouth.centerX,
+              targetY: mouth.y,
+              label_vi: '❄️ Lắp ống sinh hàn hồi lưu',
+              label_en: '❄️ Mounted Reflux Condenser',
+            };
+            break;
+          }
         } else if (other.type === 'test_tube_rack' && draggingEq.type === 'test_tube') {
           const rackCenterX = other.x + other.width / 2;
           const rackTopY = other.y + 10;
           const dx = Math.abs(draggingCenterX - rackCenterX);
           const dy = Math.abs(draggingBottom - (other.y + other.height - 10));
 
-          if (dx < other.width * 0.55 && dy < 60) {
-            const relX = draggingCenterX - (other.x + 25);
-            const slotIdx = Math.max(0, Math.min(5, Math.round(relX / 28)));
-            newX = other.x + 25 + slotIdx * 28 - draggingEq.width / 2;
-            newY = other.y - 45;
+          if (dx < other.width * 0.55 && dy < 65) {
+            const scaleX = other.width / 200;
+            const firstHoleX = other.x + 32 * scaleX;
+            const slotSpacing = 26 * scaleX;
+            const slotIdx = Math.max(0, Math.min(5, Math.round((draggingCenterX - firstHoleX) / slotSpacing)));
+            const slotPos = getTestTubeRackSlotBench(other, slotIdx);
+            newX = slotPos.x - draggingEq.width / 2;
+            newY = slotPos.wellBottomY - draggingEq.height;
             detectedGuide = {
               type: 'balance',
-              targetX: newX + draggingEq.width / 2,
+              targetX: slotPos.x,
               targetY: rackTopY,
               label_vi: `🪜 Giá ống nghiệm (Lỗ ${slotIdx + 1})`,
               label_en: `🪜 Tube Rack (Slot ${slotIdx + 1})`,
@@ -640,8 +742,23 @@ export const Workbench: React.FC = () => {
         }
       }
 
+      // Live sponge dragging wipes chemical spill puddles immediately on contact
+      if (draggingEq.type === 'sponge' && spillPuddles.length > 0) {
+        const scx = newX + draggingEq.width / 2;
+        const scy = newY + draggingEq.height / 2;
+        for (const sp of spillPuddles) {
+          if (Math.hypot(scx - sp.x, scy - sp.y) < (sp.radius_px ?? 35) + 32) {
+            cleanSpill(sp.id);
+            soundEngine.playSpongeWipe();
+          }
+        }
+      }
+
       let foundTarget: string | null = null;
-      if (draggingEq.isContainer && draggingEq.contents.length > 0) {
+      const canTransferOnDrop =
+        (draggingEq.isContainer && draggingEq.contents.length > 0) ||
+        (draggingEq.type === 'wash_bottle' && draggingEq.volume_ml > 0.5);
+      if (canTransferOnDrop) {
         const dragCx = newX + draggingEq.width / 2;
         const dragCy = newY + draggingEq.height / 2;
         for (const [otherId, otherEq] of Object.entries(equipment)) {
@@ -674,7 +791,10 @@ export const Workbench: React.FC = () => {
     isStirDraggingRef.current = false;
 
     if (draggingId) {
-      if (hoverTargetId && equipment[draggingId]?.contents.length > 0) {
+      const draggedItem = equipment[draggingId];
+      if (hoverTargetId && draggedItem?.type === 'wash_bottle' && draggedItem.volume_ml > 0.5) {
+        squirtWashBottle(draggingId, hoverTargetId);
+      } else if (hoverTargetId && draggedItem && draggedItem.contents.length > 0) {
         triggerDirectPour(draggingId, hoverTargetId);
       } else {
         soundEngine.glassClink();
@@ -801,11 +921,17 @@ export const Workbench: React.FC = () => {
         {liveAnnouncement}
       </div>
 
-      {/* Top-Left Minimal Safety Chip + Responsive Tool Bar (Bottom-Center on Mobile, Top-Right on Desktop) */}
-      <div className="absolute top-2.5 left-2.5 z-20 pointer-events-none">
+      {/* Top-Left Minimal Safety Chip + Responsive Tool Bar (Stop pointerDown bubbling so clicks never deselect or pan!) */}
+      <div
+        className="absolute top-2.5 left-2.5 z-20 pointer-events-none"
+        onPointerDown={(e) => e.stopPropagation()}
+      >
         <SafetyPpeBar />
       </div>
-      <div className="absolute bottom-2 inset-x-2 flex justify-center sm:inset-x-auto sm:bottom-auto sm:top-2.5 sm:left-24 sm:right-2.5 sm:justify-end z-20 pointer-events-none">
+      <div
+        className="absolute bottom-2 inset-x-2 flex justify-center sm:inset-x-auto sm:bottom-auto sm:top-2.5 sm:left-24 sm:right-2.5 sm:justify-end z-20 pointer-events-none"
+        onPointerDown={(e) => e.stopPropagation()}
+      >
         <MeasurementHUD />
       </div>
 
@@ -851,9 +977,9 @@ export const Workbench: React.FC = () => {
           >
             <div
               className={`w-0.5 h-36 mx-auto ${
-                activeSnapGuide.type === 'burner'
+                activeSnapGuide.type === 'burner' || activeSnapGuide.type === 'hot_plate'
                   ? 'bg-gradient-to-b from-orange-500 via-amber-400 to-transparent'
-                  : activeSnapGuide.type === 'burette'
+                  : activeSnapGuide.type === 'burette' || activeSnapGuide.type === 'funnel' || activeSnapGuide.type === 'condenser'
                   ? 'bg-gradient-to-b from-blue-500 via-sky-400 to-transparent'
                   : 'bg-gradient-to-b from-emerald-500 via-emerald-400 to-transparent'
               }`}
@@ -871,6 +997,7 @@ export const Workbench: React.FC = () => {
               hoverTargetId && draggingId && equipment[hoverTargetId]
                 ? equipment[hoverTargetId]
                 : externalDragHoverVessel!;
+            const isWashDrop = Boolean(hoverTargetId && draggingId && equipment[draggingId]?.type === 'wash_bottle');
             return (
               <div
                 className="absolute pointer-events-none z-40 px-2.5 py-1 rounded-xl bg-blue-600/95 text-white text-[11px] font-semibold shadow-lg border border-blue-300"
@@ -880,7 +1007,9 @@ export const Workbench: React.FC = () => {
                   transform: 'translateX(-50%)',
                 }}
               >
-                {hoverTargetId
+                {isWashDrop
+                  ? language === 'vi' ? '💦 Thả để xịt nước cất' : '💦 Release to Squirt H₂O'
+                  : hoverTargetId
                   ? language === 'vi' ? '⚡ Thả để rót sang' : '⚡ Release to Pour'
                   : language === 'vi' ? '💧 Thả để thêm hóa chất' : '💧 Release to Dispense'}
               </div>
@@ -904,7 +1033,7 @@ export const Workbench: React.FC = () => {
           </svg>
         )}
 
-        {/* Active Pouring Stream VFX */}
+        {/* Active Pouring Stream VFX (True Gravity Parabola + Solid Stream Mode) */}
         {activePourVfx && (
           <PourStreamVfx
             startX={activePourVfx.startX}
@@ -912,8 +1041,15 @@ export const Workbench: React.FC = () => {
             endX={activePourVfx.endX}
             endY={activePourVfx.endY}
             liquidColorHex={activePourVfx.liquidColorHex}
+            viscosity_mPa_s={activePourVfx.viscosity_mPa_s}
+            flowRate_ml_s={activePourVfx.flowRate_ml_s}
+            isSolidStream={activePourVfx.isSolidStream}
+            solidColorHex={activePourVfx.solidColorHex}
           />
         )}
+
+        {/* Live Tip-to-Meniscus Falling Stream / Drops for Burettes, Separatory Funnels & Filter Funnels */}
+        <ApparatusDripStreamVfx equipmentList={allEquipmentList} />
 
         {/* Chemical Spill Puddles */}
         {spillPuddles.map((puddle) => (
@@ -986,7 +1122,7 @@ export const Workbench: React.FC = () => {
         {allEquipmentList.map((item) => {
           const isDragging = draggingId === item.id;
           const isHoverTarget = hoverTargetId === item.id || externalDragHoverVessel?.id === item.id;
-          const isPouring = activePourVfx?.sourceId === item.id;
+          const isPouring = Boolean(item.isPouring || activePourVfx?.sourceId === item.id);
 
           const balanceVessel =
             item.type === 'analytical_balance'
@@ -1008,11 +1144,13 @@ export const Workbench: React.FC = () => {
               aria-label={formatEquipmentAriaLabel(item, language)}
               aria-pressed={selectedEquipmentId === item.id}
               className={`workbench-equipment pointer-events-auto absolute transition-shadow focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-500 rounded-2xl ${
-                isDragging ? 'z-40 opacity-95 scale-[1.03]' : 'z-10'
+                isDragging ? 'z-40 opacity-95 scale-[1.03]' : isPouring ? 'z-30' : 'z-10'
               } ${isHoverTarget ? 'ring-4 ring-emerald-400/80 rounded-2xl' : ''}`}
               style={{
                 left: `${item.x}px`,
                 top: `${item.y}px`,
+                width: `${item.width}px`,
+                height: `${item.height}px`,
                 touchAction: 'none',
               }}
               onKeyDown={(e) => {
@@ -1062,8 +1200,13 @@ export const Workbench: React.FC = () => {
                 isPouring={isPouring}
                 onSelect={() => selectEquipment(item.id)}
                 onToggleHeat={() => toggleHeat(item.id)}
+                onToggleStir={() => toggleHotPlateStir(item.id)}
+                onToggleFlameMode={() => toggleBurnerFlameMode(item.id)}
                 onTare={() => tareEquipment(item.id)}
+                onZero={() => zeroEquipment(item.id)}
                 onToggleBurette={() => toggleBuretteStopcock(item.id)}
+                onTogglePower={() => togglePhMeterPower(item.id)}
+                onCalibrate={() => calibratePhMeter(item.id)}
                 onOpenRadialMenu={(cx, cy) => setRadialTarget({ id: item.id, x: cx, y: cy })}
                 targetVesselForBalance={balanceVessel}
                 language={language}
@@ -1072,6 +1215,83 @@ export const Workbench: React.FC = () => {
           );
         })}
       </div>
+
+      {/* Digital Probe (T · pH · κ · ρ · P) Live Telemetry Popover */}
+      {probedVesselId && equipment[probedVesselId] && (() => {
+        const pv = equipment[probedVesselId];
+        const cond =
+          pv.isContainer && pv.volume_ml > 0.05
+            ? calculateSolutionConductivity(pv.contents, pv.volume_ml, pv.temperature_c)
+            : null;
+        return (
+          <div
+            data-probe-popover="true"
+            onPointerDown={(e) => e.stopPropagation()}
+            className="absolute top-14 right-3 z-30 w-64 rounded-2xl bg-slate-900/95 text-white border border-sky-400/50 shadow-2xl backdrop-blur-md p-3.5 text-xs select-none"
+          >
+            <div className="flex items-center justify-between gap-2 pb-2 border-b border-slate-700/80">
+              <div className="min-w-0">
+                <div className="text-[10px] font-bold uppercase tracking-wider text-sky-400">
+                  {language === 'vi' ? '🌡️ Đầu dò kỹ thuật số' : '🌡️ Digital Telemetry Probe'}
+                </div>
+                <div className="font-bold text-sm truncate mt-0.5">
+                  {language === 'vi' ? pv.name_vi : pv.name}
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setProbedVesselId(null)}
+                className="p-1 rounded-lg hover:bg-slate-800 text-slate-400 hover:text-white cursor-pointer"
+                aria-label="Close probe readout"
+              >
+                ✕
+              </button>
+            </div>
+            <div className="grid grid-cols-2 gap-2 pt-2.5 font-mono">
+              <div className="p-2 rounded-xl bg-slate-800/85 border border-slate-700/70">
+                <div className="text-[10px] text-slate-400 font-sans">{language === 'vi' ? 'Nhiệt độ' : 'Temp'}</div>
+                <div className="text-sm font-bold text-orange-300">{pv.temperature_c.toFixed(1)} °C</div>
+              </div>
+              <div className="p-2 rounded-xl bg-slate-800/85 border border-slate-700/70">
+                <div className="text-[10px] text-slate-400 font-sans">pH</div>
+                <div className="text-sm font-bold text-emerald-300">{pv.ph.toFixed(2)}</div>
+              </div>
+              <div className="p-2 rounded-xl bg-slate-800/85 border border-slate-700/70">
+                <div className="text-[10px] text-slate-400 font-sans">{language === 'vi' ? 'Độ dẫn κ' : 'Cond. κ'}</div>
+                <div className="text-xs font-bold text-sky-300">
+                  {cond
+                    ? cond.conductivity_mS_cm >= 1
+                      ? `${cond.conductivity_mS_cm.toFixed(2)} mS/cm`
+                      : `${cond.conductivity_uS_cm.toFixed(1)} µS/cm`
+                    : '0.0 µS/cm'}
+                </div>
+              </div>
+              <div className="p-2 rounded-xl bg-slate-800/85 border border-slate-700/70">
+                <div className="text-[10px] text-slate-400 font-sans">{language === 'vi' ? 'Áp suất · ρ' : 'Press · ρ'}</div>
+                <div className="text-xs font-bold text-slate-200">
+                  {(pv.internalPressure_atm ?? 1.0).toFixed(2)} atm · {(pv.density_g_ml ?? 1.0).toFixed(2)}
+                </div>
+              </div>
+            </div>
+            <div className="mt-2.5 flex items-center justify-between gap-2">
+              <span className="text-[10.5px] font-mono text-slate-300">
+                V = {pv.volume_ml.toFixed(1)} mL · η = {(pv.viscosity_mPa_s ?? 0.89).toFixed(2)}
+              </span>
+              <button
+                type="button"
+                onClick={() => {
+                  const line = `[${language === 'vi' ? pv.name_vi : pv.name}] T=${pv.temperature_c.toFixed(1)}°C, pH=${pv.ph.toFixed(2)}, V=${pv.volume_ml.toFixed(1)}mL${cond ? `, κ=${cond.conductivity_mS_cm.toFixed(2)} mS/cm` : ''}`;
+                  setStudentNotes(studentNotes ? `${studentNotes}\n${line}` : line);
+                  soundEngine.success();
+                }}
+                className="px-2.5 py-1 rounded-lg bg-sky-600 hover:bg-sky-500 text-[11px] font-bold text-white cursor-pointer"
+              >
+                {language === 'vi' ? 'Ghi sổ tay' : 'Log Note'}
+              </button>
+            </div>
+          </div>
+        );
+      })()}
 
       {/* Pointer Drag Chemical Ghost Bottle / Dropper / Spatula Badge */}
       {isDraggingMoved && activeDrag?.kind === 'chemical' && (

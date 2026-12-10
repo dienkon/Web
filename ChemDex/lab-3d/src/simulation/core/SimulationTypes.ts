@@ -4,6 +4,8 @@
  * phase transitions, nucleation, precipitation, and evaporation.
  */
 
+import type { PrecipMorphology } from '../../vfx/catalog/vocab';
+
 export type MatterPhase = 
   | 'SOLID' 
   | 'LIQUID' 
@@ -47,6 +49,19 @@ export interface PrecipitateProfile {
   specularReflectivity: number;  // 0.0 to 1.0 (PbI2 glittering vs matte chalk)
   roughness: number;             // surface roughness of bottom sediment bed
   metalness?: number;            // PBR conductor fraction, separate from specular reflection
+  /** Vertical buoyancy regime: dense sinking, hydrated gel suspension, or partial hydrophobic surface flotation. */
+  buoyancyRegime?: 'sink' | 'gel_suspend' | 'surface_float';
+  /** Canonical 12-class 3D visual habit (kept separate from transport `morphology` for strict backward compatibility). */
+  visualHabit?: PrecipMorphology;
+  /** Photochemical darkening sensitivity under UV/light (e.g. AgCl -> violet-slate Ag0 specks). */
+  photodarkeningRate?: number;
+  photodarkenedColor?: string;
+  /** Specular crystal-facet glint boost (e.g. PbI2 golden rain platelets). */
+  glintIntensity?: number;
+  /** Rayleigh/Tyndall colloidal opalescence factor (e.g. colloidal S, KFe[Fe(CN)6]). */
+  tyndallFactor?: number;
+  /** Granular angle of repose in degrees for non-cohesive beds. */
+  angleOfRepose_deg?: number;
 }
 
 export interface PhysicalBubble {
@@ -99,7 +114,11 @@ export interface PhysicalPrecipitateParticle {
   brownianSeed: number;
   opacity: number;
   age: number;
+  /** Hydrodynamic tumble/flutter phase integrated only in liquid carrier (frozen at 0 in ice or settled). */
+  tumblePhase?: number;
   settled: boolean;
+  /** Hydrophobic or micro-gas-buoyed fraction that floats near the upper liquid meniscus. */
+  buoyant?: boolean;
 }
 
 export interface PhysicalEvaporationParticle {
@@ -122,6 +141,17 @@ export interface PhysicalEvaporationParticle {
   metersPerUnit?: number;
 }
 
+export interface SedimentStratum {
+  formula: string;
+  color: string;
+  roughness: number;
+  metalness: number;
+  packedVolume_ml: number;
+  volumeFraction: number;
+  /** Cumulative normalized height [0..1] of the top of this stratum from the vessel floor. */
+  cumulativeFractionTop: number;
+}
+
 export interface SedimentBedState {
   surfacePlane?: import('../effects/liquidParticleFrame').LiquidPlane;
   packedVolume_ml?: number;
@@ -134,6 +164,8 @@ export interface SedimentBedState {
   color: string;
   morphology: PrecipitationMorphology;
   resuspensionTurbidity: number; // transient cloudiness released when agitated
+  /** Ordered bottom-to-top sediment strata when multiple precipitates co-settle. */
+  strata?: SedimentStratum[];
 }
 
 export interface VesselSimulationState {

@@ -76,9 +76,15 @@ export const PhysicalSimulationRenderer = React.memo(function PhysicalSimulation
     geometry.setAttribute('aParticleOpacity', new THREE.InstancedBufferAttribute(new Float32Array(mgr.boilingSystem.maxBubbles), 1).setUsage(THREE.DynamicDrawUsage));
     return geometry;
   }, [mgr]);
+  const bubbleTint = useMemo(() => {
+    const base = new THREE.Color('#f8fafc');
+    if (!color || color.toLowerCase() === '#ffffff' || color.toLowerCase() === '#f8fafc') return base;
+    // Real gas bubbles remain bright via total internal reflection, picking up only a subtle tint from colored gases (NO2, Cl2)
+    return base.lerp(new THREE.Color(color), 0.32);
+  }, [color]);
   const bubbleMaterial = useMemo(() => withParticleOpacity(new THREE.MeshBasicMaterial({
-    map: bubbleTexture, color: '#f8fafc', transparent: true, opacity: 1, depthWrite: false, side: THREE.DoubleSide,
-  })), [bubbleTexture]);
+    map: bubbleTexture, color: bubbleTint, transparent: true, opacity: 1, depthWrite: false, side: THREE.DoubleSide,
+  })), [bubbleTexture, bubbleTint]);
   useEffect(() => () => { bubbleGeometry.dispose(); }, [bubbleGeometry]);
   useEffect(() => () => { bubbleMaterial.dispose(); }, [bubbleMaterial]);
   useEffect(() => () => { vaporGeometry.dispose(); }, [vaporGeometry]);

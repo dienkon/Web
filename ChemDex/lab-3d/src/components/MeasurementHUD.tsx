@@ -6,9 +6,8 @@ import { readSample } from '../handling/instrumentReadings';
 import { calculateVesselMass } from '../engine/interactionEngine';
 import { solutionAcidity } from '../science/aqueousTemperature';
 
-export function MeasurementHUD() {
-  const selectedVesselId = useAppStore(state => state.selectedVesselId);
-  const vessels = useAppStore(state => state.vessels);
+export const MeasurementHUD = React.memo(function MeasurementHUD() {
+  const vessel = useAppStore(state => (state.selectedVesselId ? state.vessels[state.selectedVesselId] : null));
   const language = useAppStore(state => state.language);
   const activeTool = useAppStore(state => state.activeTool);
   const palette = useRef<HTMLDetailsElement>(null);
@@ -16,11 +15,9 @@ export function MeasurementHUD() {
     useAppStore.getState().setActiveTool(tool);
     if (palette.current) palette.current.open = false;
   };
-  const spills = useAppStore(state => state.spills);
+  const spillCount = useAppStore(state => Object.keys(state.spills || {}).length);
   const timeScale = useAppStore(state => state.timeScale);
-  const spillCount = Object.keys(spills || {}).length;
 
-  const vessel = selectedVesselId ? vessels[selectedVesselId] : null;
   const t = (en: string, vi: string) => language === 'en' ? en : vi;
 
   const observation = readSample(vessel), temp = observation.temperature_c ?? NaN, ph = observation.ph ?? NaN;
@@ -151,4 +148,4 @@ export function MeasurementHUD() {
       </div>
     </details>
   );
-}
+});

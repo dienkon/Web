@@ -101,6 +101,8 @@ export interface EquipmentState {
   activeReactionLabel?: string; // active reaction stage label for telemetry pill
   activeReactionProgress?: number; // 0..1 reaction completion ratio
   isAiUnverifiedReaction?: boolean; // true when last reaction came from unverified AI fallback
+  unmetConditionHint_vi?: string; // smart diagnostic when reactants wait for heat/catalyst/water/passivation
+  unmetConditionHint_en?: string;
 
   // Real-time heating telemetry from spatial burner/plate coupling
   isBeingHeated?: boolean;
@@ -110,14 +112,17 @@ export interface EquipmentState {
 
   // Mixing / stirring
   isStirred?: boolean;
+  manualStir?: boolean; // true when user explicitly enabled stir button / tool (never overwritten by hot-plate check)
   stirringSpeed?: number; // 0..1, accelerates dissolution & homogenization
   mixedness?: number; // 0..1 — 0 = layers/stratified, 1 = homogeneous
   dissolvingRate?: number; // visual solute dissolving indicator 0..1
 
   // Active tool settings
-  isOn?: boolean; // For burner / hot plate
+  isOn?: boolean; // For burner / hot plate / pH meter
   heatIntensity?: number; // 0 to 1
+  burnerFlameMode?: 'luminous' | 'roaring'; // Bunsen air collar: yellow safety flame vs roaring blue flame
   setPoint_c?: number; // For hot plate temperature setpoint
+  isCalibrated?: boolean; // For digital pH meter calibration badge
   stopcockOpen?: boolean; // For burette
   dispenseRate_ml_s?: number; // For burette/dropper
   cumulativeTitrated_ml?: number; // Cumulative volume dispensed for titration curve trace
@@ -222,6 +227,19 @@ export interface ActivePour {
   remaining_ml?: number;
   startedAt: number;
   tilt_deg: number;
+  /** Smooth 3-phase kinematics: glide to rim -> tilt & stream -> untilt & return */
+  pourPhase?: 'approach' | 'pouring' | 'return';
+  phaseProgress?: number;
+  pourSide?: 'left' | 'right';
+  originX?: number;
+  originY?: number;
+  poseX?: number;
+  poseY?: number;
+  targetTiltDeg?: number;
+  contactXNorm?: number;
+  isSolidPour?: boolean;
+  remainingSolid_g?: number;
+  solidColorHex?: string;
 }
 
 /** An animated external reagent delivery (bottle, dropper, or spatula) into a bench vessel. */

@@ -28,7 +28,7 @@ vi.mock('../src/vfx/quality', async () => {
 });
 vi.mock('../src/render/renderResolution', () => ({ useRenderDpr: () => 1 }));
 vi.mock('../src/vfx/textures', () => ({ getLaboratoryTileTexture: () => ({}),
-  getSkyGradientTexture: () => null, getSunbeamTexture: () => null }));
+  getSkyGradientTexture: () => null, getSunbeamTexture: () => null, getSafetyPosterTexture: () => null }));
 vi.mock('../src/vfx/materials/benchNormal', () => ({ getBenchNormalTexture: () => null }));
 import { InteractiveSponge } from '../src/components/three/interactions/InteractiveSponge';
 import { LabScene } from '../src/components/three/LabScene';

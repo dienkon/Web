@@ -22,7 +22,7 @@ function defineSolid(formula: string, product: boolean) {
     : chemical?.density ?? profile.particleDensity_g_cm3;
   const material = stockSolidMaterial(chemical, morphology);
   if (product) Object.assign(material, { color: profile.color, roughness: profile.roughness, metalness: profile.metalness ?? 0 });
-  return { morphology, density, material, fixedCount: ['Na', 'K', 'H2O'].includes(formula) ? 1 : undefined,
+  return { morphology, density, material, fixedCount: ['Li', 'Na', 'K', 'H2O'].includes(formula) ? 1 : undefined,
     geometry: createStockSolidGeometry(morphology, formula) };
 }
 

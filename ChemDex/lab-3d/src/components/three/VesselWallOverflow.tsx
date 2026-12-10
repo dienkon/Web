@@ -62,14 +62,13 @@ export const VesselWallOverflow = React.memo(function VesselWallOverflow({ vesse
   const fluidMaterial = useMemo(() => {
     return new THREE.MeshPhysicalMaterial({
       color: '#38bdf8',
-      transmission: 0.92,
-      roughness: 0.03,
+      roughness: 0.04,
       metalness: 0.01,
-      ior: 1.333,
       clearcoat: 1.0,
       clearcoatRoughness: 0.02,
+      envMapIntensity: 1.8,
       transparent: true,
-      opacity: 0.92,
+      opacity: 0.65,
       depthWrite: false,
       side: THREE.DoubleSide,
     });
@@ -319,10 +318,9 @@ export const VesselWallOverflow = React.memo(function VesselWallOverflow({ vesse
     }
     opacityRef.current = THREE.MathUtils.lerp(opacityRef.current, targetOpacity, 1 - Math.exp(-dt * 13.4));
 
-    const fluidColor = new THREE.Color(currentOverflow.color || vessel.liquidColor || '#38bdf8');
     fluidMaterial.opacity = opacityRef.current;
-    fluidMaterial.color.copy(fluidColor);
-    splashMaterial.color.copy(fluidColor);
+    fluidMaterial.color.set(currentOverflow.color || vessel.liquidColor || '#38bdf8');
+    splashMaterial.color.copy(fluidMaterial.color);
 
     const time = now / 1000;
     const topY = dimensions.topY;
@@ -618,7 +616,7 @@ export const VesselWallOverflow = React.memo(function VesselWallOverflow({ vesse
           const mat = ring.material as THREE.MeshBasicMaterial;
           if (mat) {
             mat.opacity = ringOpacity;
-            mat.color.copy(fluidColor);
+            mat.color.copy(fluidMaterial.color);
           }
         }
       }

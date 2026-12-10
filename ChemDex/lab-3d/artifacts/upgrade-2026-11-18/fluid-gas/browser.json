@@ -1,0 +1,105 @@
+{
+  "weak": {
+    "program": "cuso4_naoh",
+    "phase": "condition",
+    "omega": 12.648111189995234,
+    "center": -0.7451097705660786,
+    "mean": -0.728401439688582,
+    "amplitude": 0.021030485284034055,
+    "precipitates": [
+      {
+        "formula": "Cu(OH)2",
+        "morphology": "gel_like",
+        "color": "#6eadd2",
+        "particles": 128,
+        "represented_g": 0.097522983652248,
+        "ledger_g": 0.097522983652248,
+        "positiveAngularMomentum": 128,
+        "submerged": true
+      }
+    ]
+  },
+  "strong": {
+    "program": "cuso4_naoh",
+    "phase": "condition",
+    "omega": 41.3843800653973,
+    "center": -0.9072784901803158,
+    "mean": -0.728401439688582,
+    "amplitude": 0.2251494302811801,
+    "precipitates": [
+      {
+        "formula": "Cu(OH)2",
+        "morphology": "gel_like",
+        "color": "#6eadd2",
+        "particles": 128,
+        "represented_g": 0.097522983652248,
+        "ledger_g": 0.097522983652248,
+        "positiveAngularMomentum": 128,
+        "submerged": true
+      }
+    ]
+  },
+  "coasting": {
+    "program": "cuso4_naoh",
+    "phase": "observe",
+    "omega": 21.193274224028364,
+    "center": -0.7753164658599759,
+    "mean": -0.728405126504513,
+    "amplitude": 0.05904648640266842,
+    "precipitates": [
+      {
+        "formula": "Cu(OH)2",
+        "morphology": "gel_like",
+        "color": "#6eadd2",
+        "particles": 128,
+        "represented_g": 0.097522983652248,
+        "ledger_g": 0.097522983652248,
+        "positiveAngularMomentum": 128,
+        "submerged": true
+      }
+    ]
+  },
+  "rested": {
+    "program": "cuso4_naoh",
+    "phase": "complete",
+    "omega": 9.402348236924606,
+    "center": -0.7376468653450083,
+    "mean": -0.7284136198708412,
+    "amplitude": 0.011621725383106619,
+    "precipitates": [
+      {
+        "formula": "Cu(OH)2",
+        "morphology": "gel_like",
+        "color": "#6eadd2",
+        "particles": 128,
+        "represented_g": 0.097522983652248,
+        "ledger_g": 0.097522983652248,
+        "positiveAngularMomentum": 128,
+        "submerged": true
+      }
+    ]
+  },
+  "gas": {
+    "pose": {
+      "position": [
+        -3.6,
+        0.68,
+        -1.6
+      ],
+      "tilt": 0
+    },
+    "source": true,
+    "tube": true,
+    "valve": true,
+    "inlet": true,
+    "pouring": false,
+    "flow_ml_s": 14.7127499904062
+  },
+  "gasSubmerged": {
+    "submerged": true,
+    "water_ml": 29.998942652263416
+  },
+  "manualIntensityAndPause": true,
+  "noShaderErrors": true,
+  "errors": []
+}

@@ -21,7 +21,6 @@ import {
   SubstanceQuantity,
 } from '../../types/chemistry';
 import { runSimulationCycle } from './engine';
-import { REACTION_DATABASE } from './reactionDatabase';
 import {
   buildPhysicalSolidAndPrecipitateStates,
   resolveControllerIdForReaction,
@@ -30,6 +29,7 @@ import { calculateSolutionPh, getIndicatorColor } from '../equilibrium/acidBase'
 import { blendHexLinear, calculateMixtureOptics } from '../optics/liquidOptics';
 import { calculateMixturePhysicalProperties } from '../physical/substanceProps';
 import { computeMolarMass, normalizeFormula } from '../core/formula';
+import { diagnoseSmartUnmetReactionConditions } from './reactionIntelligence';
 
 export type KineticClass =
   | 'aqueous_fast'
@@ -313,41 +313,26 @@ export function classifyKineticProfile(sim: SimulationResult): KineticProfile {
  */
 export function detectUnmetReactionRequirement(
   contents: SubstanceQuantity[],
-  temperature_c: number
+  temperature_c: number,
+  volume_ml = 50,
+  isHeated = false,
+  oxygenFraction = 0.2095
 ): KineticPreparationOutput['unmetCondition'] | undefined {
-  const presentMap = new Map<string, number>();
-  for (const item of contents) {
-    if (item.moles <= 1e-6) continue;
-    const norm = normalizeFormula(item.formula);
-    presentMap.set(norm, (presentMap.get(norm) ?? 0) + item.moles);
-  }
-
-  for (const rx of REACTION_DATABASE) {
-    const reqTemp = rx.minTemp_c ?? (rx.requiresHeating ? 60 : undefined);
-    if (!reqTemp || temperature_c >= reqTemp) continue;
-
-    let allPresent = true;
-    for (const r of rx.reactants) {
-      const norm = normalizeFormula(r.formula);
-      if (norm === 'H2O') continue;
-      if ((presentMap.get(norm) ?? 0) < 1e-5) {
-        allPresent = false;
-        break;
-      }
-    }
-
-    if (allPresent) {
-      return {
-        reactionId: rx.id,
-        equation: rx.equation,
-        minTemp_c: reqTemp,
-        label_vi: `⏳ Cần đun ≥ ${reqTemp}°C (hiện ${temperature_c.toFixed(0)}°C) · ${rx.equation}`,
-        label_en: `⏳ Heat to ≥ ${reqTemp}°C (now ${temperature_c.toFixed(0)}°C) · ${rx.equation}`,
-      };
-    }
-  }
-
-  return undefined;
+  const diag = diagnoseSmartUnmetReactionConditions(
+    contents,
+    volume_ml,
+    temperature_c,
+    isHeated,
+    oxygenFraction
+  );
+  if (!diag) return undefined;
+  return {
+    reactionId: diag.reactionId ?? diag.code,
+    equation: diag.equation ?? '',
+    minTemp_c: diag.minTemp_c ?? 0,
+    label_vi: diag.label_vi,
+    label_en: diag.label_en,
+  };
 }
 
 function interpolateContentsLinear(
@@ -508,7 +493,13 @@ export function prepareVesselSimulation(
 
   if (probeSim.reactionsOccurred.length === 0) {
     kineticRuntime2D.clearVessel(vessel.id);
-    const unmetCondition = detectUnmetReactionRequirement(nextContents, nextTemp_c);
+    const unmetCondition = detectUnmetReactionRequirement(
+      nextContents,
+      nextTemp_c,
+      nextVolume_ml,
+      isHeating,
+      envContext?.oxygenFraction ?? 0.2095
+    );
     return {
       simResult: probeSim,
       activeReactionLabel: unmetCondition?.label_vi,
@@ -742,13 +733,27 @@ export function stepVesselKineticTick(
       };
       kineticRuntime2D.setJob(job);
     } else {
-      const unmet = detectUnmetReactionRequirement(eq.contents, eq.temperature_c);
+      const unmet = detectUnmetReactionRequirement(
+        eq.contents,
+        eq.temperature_c,
+        eq.volume_ml,
+        Boolean(eq.isOn || eq.isBeingHeated),
+        envContext?.oxygenFraction ?? 0.2095
+      );
       const nextLabel = unmet?.label_vi;
-      if (eq.activeReactionLabel !== nextLabel || eq.activeReactionProgress !== undefined) {
+      const nextHintEn = unmet?.label_en;
+      if (
+        eq.activeReactionLabel !== nextLabel ||
+        eq.unmetConditionHint_vi !== nextLabel ||
+        eq.unmetConditionHint_en !== nextHintEn ||
+        eq.activeReactionProgress !== undefined
+      ) {
         return {
           changed: true,
           simPartial: {
             activeReactionLabel: nextLabel,
+            unmetConditionHint_vi: nextLabel,
+            unmetConditionHint_en: nextHintEn,
             activeReactionProgress: undefined,
           },
           completedReactions: [],
@@ -949,6 +954,8 @@ export function stepVesselKineticTick(
     totalEscapedGas_g: (eq.totalEscapedGas_g ?? 0) + addedGas_g,
     activeReactionLabel: isDone ? undefined : stageLabel,
     activeReactionProgress: isDone ? undefined : nextProgress,
+    unmetConditionHint_vi: undefined,
+    unmetConditionHint_en: undefined,
     mass_g: Math.round(((eq.tare_g || 0) + nextContents.reduce((s, c) => s + c.mass_g, 0)) * 100) / 100,
   };
 

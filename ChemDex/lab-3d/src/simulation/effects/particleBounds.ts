@@ -107,8 +107,14 @@ function containTiltedParticle(p: { x: number; y: number; z: number; radius: num
   const profile = bounds.vesselProfile;
   const bottom = bounds.liquidBottomY, top = profile ? profile.baseY + profile.H : bounds.surfaceY;
   const plane = bounds.surfacePlane!;
-  if (![p.x, p.y, p.z, p.radius, bottom, top, ...plane.normal, plane.offset].every(Number.isFinite)
-    || !(p.radius > 0) || !(top > bottom) || Math.abs(Math.hypot(...plane.normal) - 1) > 1e-8) return false;
+  const nx = plane.normal[0], ny = plane.normal[1], nz = plane.normal[2];
+  if (
+    !Number.isFinite(p.x) || !Number.isFinite(p.y) || !Number.isFinite(p.z) ||
+    !Number.isFinite(p.radius) || !Number.isFinite(bottom) || !Number.isFinite(top) ||
+    !Number.isFinite(nx) || !Number.isFinite(ny) || !Number.isFinite(nz) ||
+    !Number.isFinite(plane.offset) ||
+    !(p.radius > 0) || !(top > bottom) || Math.abs(Math.hypot(nx, ny, nz) - 1) > 1e-8
+  ) return false;
   let extent = Math.min(p.radius * factor, (top - bottom) / 2);
   for (let attempt = 0; attempt < 16; attempt++, extent *= 0.5) {
     for (let iteration = 0; iteration < 24; iteration++) {

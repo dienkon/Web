@@ -5,17 +5,28 @@ import { useAppStore } from '../store/useAppStore';
 import { MAX_SAMPLE_MARKERS, useSampleRecorder } from '../handling/sampleRecorder';
 import { useShallow } from 'zustand/react/shallow';
 import { LabEnvironmentControls } from './LabEnvironmentControls';
+import { burnerIsBurning } from '../engine/burnerEnergy';
+import { useLabSkillsStore, FLAME_ATLAS_ENTRIES } from '../engine/labSkills';
+import { uiText } from '../utils/uiText';
 import {
   Undo2, Redo2, Move, Pause, Play,
   RotateCcw, Globe, Presentation, BookOpen, Compass, Volume2, VolumeX,
-  Lock, Unlock, FileText, Wrench, SlidersHorizontal, X, Flag
+  Lock, Unlock, FileText, Wrench, SlidersHorizontal, X, Flag, Flame, Award
 } from 'lucide-react';
 
 const InstrumentPanel = lazy(() => import('./InstrumentPanel'));
+const LabSkillsModal = lazy(() => import('./LabSkillsHUD').then(m => ({ default: m.LabSkillsModal })));
 
 export function WorkbenchToolbar() {
   const [instrumentsOpen, setInstrumentsOpen] = useState(false);
+  const [skillsOpen, setSkillsOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const discoveredCount = useLabSkillsStore(s => s.discoveredFlames.length);
+  const primaryBurnerId = useAppStore(s => (s.selectedBurnerId && s.burners[s.selectedBurnerId] ? s.selectedBurnerId : s.burnerIds[0] ?? null));
+  const primaryBurnerOn = useAppStore(s => {
+    const id = s.selectedBurnerId && s.burners[s.selectedBurnerId] ? s.selectedBurnerId : s.burnerIds[0];
+    return id && s.burners[id] ? burnerIsBurning(s.burners[id]) : false;
+  });
   const markerCount = useSampleRecorder(state => state.recording?.status === 'recording' ? state.recording.markers.length : null);
   const settingsRoot = useRef<HTMLDivElement>(null);
   const settingsButton = useRef<HTMLButtonElement>(null);
@@ -104,6 +115,40 @@ export function WorkbenchToolbar() {
       {selectedVessel?.isLocked ? <Lock size={15} /> : <Unlock size={15} />}
       <span className="hidden md:inline">{selectedVessel?.isLocked ? t('Unlock', 'Mở khóa') : t('Lock', 'Khóa')}</span>
     </button>
+    <button
+      type="button"
+      data-testid="toolbar-burner-toggle"
+      aria-pressed={primaryBurnerOn}
+      onClick={() => {
+        const st = useAppStore.getState();
+        if (primaryBurnerId && st.burners[primaryBurnerId]) {
+          st.toggleBurner(primaryBurnerId);
+        } else {
+          st.addBurner();
+          const addedId = useAppStore.getState().burnerIds[0];
+          if (addedId) useAppStore.getState().toggleBurner(addedId);
+        }
+      }}
+      className={`${button} ${primaryBurnerOn ? 'bg-orange-500 text-white hover:bg-orange-600 shadow-sm' : ''}`}
+      title={t('Toggle alcohol burner flame (B)', uiText('Bật / tắt đèn cồn nhanh (Phím B)'))}
+    >
+      <Flame size={15} className={primaryBurnerOn ? 'animate-pulse text-amber-100' : 'text-orange-500'} />
+      <span className="hidden md:inline">{primaryBurnerOn ? t('Burner On', uiText('Đèn đang cháy')) : t('Burner', uiText('Đèn cồn'))}</span>
+    </button>
+    <button
+      type="button"
+      data-testid="toolbar-skills-btn"
+      onClick={() => { setSkillsOpen(true); setSettingsOpen(false); }}
+      className={button}
+      title={t('Lab skills & Flame Spectrum Atlas', uiText('Kĩ năng Lab 3D & Bộ sưu tập phổ ngọn lửa'))}
+    >
+      <Award size={15} className="text-amber-500" />
+      <span className="hidden lg:inline">{t('Skills', uiText('Kĩ năng'))}</span>
+      <span className="rounded-full bg-amber-100 px-1.5 py-0.2 text-[9px] font-bold text-amber-800">
+        {discoveredCount}/{FLAME_ATLAS_ENTRIES.length}
+      </span>
+    </button>
+    {skillsOpen && createPortal(<Suspense fallback={null}><LabSkillsModal onClose={() => setSkillsOpen(false)} /></Suspense>, document.body)}
     <div className="ml-auto flex shrink-0 items-center gap-1">
       <button onClick={() => setSimulationPaused(!isSimulationPaused)} className={`${button} ${isSimulationPaused ? 'bg-amber-100 text-amber-800' : ''}`}
         data-tour="simulation-pause"

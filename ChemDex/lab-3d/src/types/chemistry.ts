@@ -132,6 +132,7 @@ export interface VesselState {
   agclPractice?: import('../engine/agclPractice').AgClPracticeReceipt;
   neutralizationPractice?: import('../engine/neutralizationPractice').NeutralizationPracticeReceipt;
   massConservationPractice?: import('../engine/massConservationPractice').MassConservationReceipt;
+  ironCopperPractice?: import('../engine/ironCopperPractice').IronCopperPracticeReceipt;
   environment?: import('../science/labEnvironment').LabEnvironment;
   hotPlate?: { isOn: boolean; setPoint_c: number; electricalEnergy_J?: number; deliveredHeat_J?: number; heatLost_J?: number };
   escapedGas_g?: Record<string, number>;
@@ -283,6 +284,9 @@ export interface FlameEmissionState {
 
 export interface BurnerState {
   flameEmission?: FlameEmissionState;
+  activeReaction?: import('../engine/burnerFlameReactions').ActiveBurnerReaction;
+  primedChemical?: string;
+  lastExtinguishedAt_ms?: number;
   id: string;
   position: [number, number, number];
   isOn: boolean;

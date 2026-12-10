@@ -24,8 +24,10 @@ function aluminateProgram(sulfate: boolean): ReactionProgram {
       ],
       ...aluminumThermochemistry(id), kinetics: { model: 'instant', halfTime_s: 0.15 }, hazards: ['GHS05_corrosive'],
     },
-    visual: { duration_s: 5, timeline: [{ id: 'mix', atom: 'liquidSwirl', anchor: 'pourPoint',
-      window: [0, 0.6], intensity: 0.4, params: { speed: 0.7, color: '#f8fafc' } }],
+    visual: { duration_s: 5, timeline: [
+      { id: 'mix', atom: 'liquidSwirl', anchor: 'pourPoint', window: [0, 0.6], intensity: 0.4, params: { speed: 0.7, color: '#f8fafc' } },
+      { id: 'schlieren', atom: 'schlierenStreaks', anchor: 'bulk', window: [0.04, 0.65], intensity: 0.62, params: { intensity: 0.62, streakScale: 0.14, lifespan_s: 2.5 } }
+    ],
       after: { liquidColor: '#f8fafc', liquidOpacity: 0.95, turbidity: 0, gasesOffgassed: [] } },
     explain: {
       observation_vi: 'Khi kiềm đủ dư, nhôm tồn tại chủ yếu dưới dạng aluminate hòa tan. Không tự tạo đám keo trắng hoặc bọt khí.',
@@ -50,8 +52,10 @@ export const ALUMINUM_HYDROXIDE_PROGRAMS: ReactionProgram[] = [
       ],
       ...aluminumThermochemistry('al2so43_naoh'), kinetics: { model: 'instant', halfTime_s: 0.15 },
     },
-    visual: { duration_s: 6.5, timeline: [{ id: 'mix', atom: 'liquidSwirl', anchor: 'pourPoint',
-      window: [0, 0.6], intensity: 0.4, params: { speed: 0.7, color: '#f8fafc' } }],
+    visual: { duration_s: 6.5, timeline: [
+      { id: 'mix', atom: 'liquidSwirl', anchor: 'pourPoint', window: [0, 0.6], intensity: 0.4, params: { speed: 0.7, color: '#f8fafc' } },
+      { id: 'tyndall', atom: 'tyndallBeam', anchor: 'bulk', window: [0.06, 0.85], intensity: 0.72, params: { color: '#f1f5f9' } }
+    ],
       after: { liquidColor: '#f8fafc', liquidOpacity: 0.95, turbidity: 0.55,
         precipitate: { substance: 'Al(OH)3', morphology: 'gel', color: '#ffffff', mass_g: 'fromLedger' }, gasesOffgassed: [] } },
     explain: {

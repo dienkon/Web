@@ -9,8 +9,10 @@ import type { PhysicalPrecipitateParticle, PrecipitateProfile } from '../core/Si
 export function readablePrecipitateRadius(p: Pick<PhysicalPrecipitateParticle, 'x' | 'y' | 'z' | 'radius'>,
   profile: Pick<PrecipitateProfile, 'morphology'>, bounds?: ParticleBounds, enlarge = true) {
   if (!bounds) return p.radius;
-  const factor = profile.morphology === 'crystalline' ? 0.015
-    : ['gel_like', 'flocculent'].includes(profile.morphology) ? 0.025 : 0;
+  const factor = profile.morphology === 'crystalline' ? 0.020
+    : profile.morphology === 'gel_like' ? 0.036
+    : profile.morphology === 'flocculent' ? 0.030
+    : profile.morphology === 'granular' ? 0.012 : 0;
   const target = enlarge && factor > 0 ? Math.max(p.radius, Math.min(factor, bounds.radius * factor)) : p.radius;
   const vessel = bounds.vesselProfile, top = vessel ? vessel.baseY + vessel.H : bounds.surfaceY;
   const vortex = bounds.surfacePlane?.vortex;

@@ -12,7 +12,7 @@ export const Toast: React.FC = () => {
   const isSuccess = toast.type === 'success';
 
   return (
-    <div className="fixed top-5 right-5 z-[9999] pointer-events-auto transition-all duration-300 animate-in fade-in slide-in-from-top-4">
+    <div className="fixed top-[104px] right-4 z-[9999] pointer-events-auto transition-all duration-300 animate-in fade-in slide-in-from-top-4">
       <div className={`flex items-center gap-3 px-4 py-2.5 rounded-xl border shadow-lg backdrop-blur-md max-w-sm ${
         isWarning 
           ? 'bg-amber-50/95 border-amber-200 text-amber-900 shadow-amber-500/10' 

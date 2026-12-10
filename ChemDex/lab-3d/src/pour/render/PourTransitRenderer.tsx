@@ -105,20 +105,20 @@ export const PourTransitRenderer = React.memo(function PourTransitRenderer() {
 
   return <group name="finite_pour_transport">
     <mesh name="finite_surface_drops" ref={surface} geometry={surfaceGeometry} visible={false} frustumCulled={false} renderOrder={7}>
-      <meshPhysicalMaterial color="#ffffff" vertexColors roughness={.06} clearcoat={1}
-        transmission={.65} ior={1.333} transparent opacity={.9} depthWrite={false} side={THREE.DoubleSide} />
+      <meshPhysicalMaterial color="#ffffff" vertexColors roughness={.05} clearcoat={1}
+        clearcoatRoughness={.03} transparent opacity={.68} depthWrite={false} side={THREE.DoubleSide} />
     </mesh>
     <mesh name="finite_air_stream" ref={stream} geometry={geometry} visible={false} frustumCulled={false} renderOrder={6}>
-      <meshPhysicalMaterial color="#ffffff" vertexColors roughness={0.06} clearcoat={1}
-        transmission={0.45} ior={1.333} transparent opacity={0.9} depthWrite={false} side={THREE.DoubleSide} />
+      <meshPhysicalMaterial color="#ffffff" vertexColors roughness={0.05} clearcoat={1}
+        clearcoatRoughness={0.03} transparent opacity={0.72} depthWrite={false} side={THREE.DoubleSide} />
     </mesh>
     <mesh ref={wall} geometry={wallGeometry} visible={false} frustumCulled={false} renderOrder={6}>
-      <meshPhysicalMaterial color="#ffffff" vertexColors roughness={0.08} clearcoat={1}
-        transmission={0.65} ior={1.333} transparent opacity={0.7} depthWrite={false} side={THREE.DoubleSide} />
+      <meshPhysicalMaterial color="#ffffff" vertexColors roughness={0.06} clearcoat={1}
+        clearcoatRoughness={0.04} transparent opacity={0.55} depthWrite={false} side={THREE.DoubleSide} />
     </mesh>
     <mesh name="finite_exterior_film" ref={exterior} geometry={exteriorGeometry} visible={false} frustumCulled={false} renderOrder={7}>
-      <meshPhysicalMaterial color="#ffffff" vertexColors roughness={0.06} clearcoat={1}
-        transmission={0.65} ior={1.333} transparent opacity={0.85} depthWrite={false} side={THREE.DoubleSide} />
+      <meshPhysicalMaterial color="#ffffff" vertexColors roughness={0.05} clearcoat={1}
+        clearcoatRoughness={0.03} transparent opacity={0.62} depthWrite={false} side={THREE.DoubleSide} />
     </mesh>
     {Array.from({ length: RIPPLE_COUNT }, (_, i) => <mesh key={i} ref={node => { rings.current[i] = node; }}
       rotation={[-Math.PI / 2, 0, 0]} visible={false} renderOrder={5}>

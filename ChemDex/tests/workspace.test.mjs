@@ -76,7 +76,7 @@ test("global search ranks exact identities and finds tools and structure formula
   assert.ok(searchRecords("").every((r) => r.kind === "Tiện ích"));
 });
 test("the complete tool directory has unique IDs and packaged destinations", () => {
-  assert.equal(tools.length, 25);
+  assert.equal(tools.length, 27);
   assert.equal(new Set(tools.map((t) => t.id)).size, tools.length);
   for (const tool of tools) {
     assert.ok(tool.href.startsWith("/"));

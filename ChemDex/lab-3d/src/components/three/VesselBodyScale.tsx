@@ -8,6 +8,8 @@ import { useFrame } from '@react-three/fiber';
 import { usePhysicsStore } from '../../physical/usePhysicsStore';
 import { siPointToScene } from '../../science/sceneUnits';
 import { Quaternion, Vector3 } from 'three';
+import { PourController } from '../../pour/controller/PourController';
+import { useAppStore } from '../../store/useAppStore';
 
 /** One shared transform for the glass and EVERYTHING expressed in its local
  * model coordinates: liquid, graduations, solids and physical effects. */
@@ -17,7 +19,13 @@ export function VesselBodyScale({ vessel, children, presentationDriven }: { vess
   const body = useRef<THREE.Group>(null);
   const scratch = useRef({ position: new Vector3(), a: new Quaternion(), b: new Quaternion() });
   useFrame(() => {
-    if (presentationDriven?.()) return;
+    const app = useAppStore.getState();
+    if (
+      presentationDriven?.() ||
+      PourController.getSession()?.sourceId === vessel.id ||
+      app.draggingVesselId === vessel.id ||
+      app.vesselPourAnimation?.fromId === vessel.id
+    ) return;
     const state = usePhysicsStore.getState(), parent = body.current?.parent;
     if (!state.enabled || state.status !== 'running' || !parent) return;
     const current = state.snapshot?.objects.find(o => o.id === vessel.id);

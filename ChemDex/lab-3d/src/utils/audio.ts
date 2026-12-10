@@ -5,9 +5,38 @@ import { bubbleNaturalFrequencyHz, canRenderBubbleFrequency, type BubbleAcoustic
 class SoundEngine {
   private ctx: AudioContext | null = null;
   public enabled: boolean = true;
+  private lastPlayedMs: Record<string, number> = {};
+  private cachedPinkNoise: AudioBuffer | null = null;
+
+  private canTrigger(channel: string, cooldownMs: number): boolean {
+    const now = typeof performance !== 'undefined' ? performance.now() : Date.now();
+    const prev = this.lastPlayedMs[channel] ?? -Infinity;
+    if (now - prev < cooldownMs) return false;
+    this.lastPlayedMs[channel] = now;
+    return true;
+  }
+
+  private getPinkNoiseBuffer(): AudioBuffer | null {
+    if (!this.ctx) return null;
+    if (this.cachedPinkNoise && this.cachedPinkNoise.sampleRate === this.ctx.sampleRate) {
+      return this.cachedPinkNoise;
+    }
+    const durationSec = 2.0;
+    const bufferSize = Math.floor(this.ctx.sampleRate * durationSec);
+    const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+    const data = buffer.getChannelData(0);
+    let lastOut = 0.0;
+    for (let i = 0; i < bufferSize; i++) {
+      const white = Math.random() * 2 - 1;
+      data[i] = (lastOut + 0.02 * white) / 1.02;
+      lastOut = data[i];
+    }
+    this.cachedPinkNoise = buffer;
+    return buffer;
+  }
 
   private initCtx() {
-    if (!this.ctx) {
+    if (!this.ctx && typeof window !== 'undefined') {
       const AudioCtx = window.AudioContext || (window as any).webkitAudioContext;
       if (AudioCtx) {
         this.ctx = new AudioCtx();
@@ -18,47 +47,51 @@ class SoundEngine {
     }
   }
 
-  // Liquid pouring / water stream sound
+  /** Pre-warm AudioContext & procedural noise buffer on first user gesture to eliminate audio stutter during pours/drops. */
+  public warmup() {
+    if (!this.enabled || this.cachedPinkNoise) return;
+    try {
+      this.initCtx();
+      if (this.ctx) this.getPinkNoiseBuffer();
+    } catch {
+      // Ignore if blocked before gesture
+    }
+  }
+
+  // Liquid pouring / water stream sound (zero-allocation cached buffer + smooth anti-spam cooldown)
   public playLiquidPour(durationSec: number = 1.2) {
-    if (!this.enabled) return;
+    if (!this.enabled || !this.canTrigger('pour', 650)) return;
     try {
       this.initCtx();
       if (!this.ctx) return;
 
-      const bufferSize = Math.floor(this.ctx.sampleRate * durationSec);
-      const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
-      const data = buffer.getChannelData(0);
-
-      // White noise with soft pink-like slope
-      let lastOut = 0.0;
-      for (let i = 0; i < bufferSize; i++) {
-        const white = Math.random() * 2 - 1;
-        data[i] = (lastOut + 0.02 * white) / 1.02;
-        lastOut = data[i];
-      }
+      const buffer = this.getPinkNoiseBuffer();
+      if (!buffer) return;
+      const clampedDuration = Math.max(0.25, Math.min(2.0, durationSec));
+      const now = this.ctx.currentTime;
 
       const noise = this.ctx.createBufferSource();
       noise.buffer = buffer;
 
-      // Resonant bandpass filter sweeping downward like water filling
+      // Resonant bandpass filter sweeping upward smoothly like a glass vessel filling
       const filter = this.ctx.createBiquadFilter();
       filter.type = 'bandpass';
-      filter.frequency.setValueAtTime(900, this.ctx.currentTime);
-      filter.frequency.exponentialRampToValueAtTime(1400, this.ctx.currentTime + durationSec);
-      filter.Q.value = 4.0;
+      filter.frequency.setValueAtTime(860, now);
+      filter.frequency.exponentialRampToValueAtTime(1480, now + clampedDuration);
+      filter.Q.value = 3.8;
 
       const gain = this.ctx.createGain();
-      gain.gain.setValueAtTime(0.01, this.ctx.currentTime);
-      gain.gain.linearRampToValueAtTime(0.18, this.ctx.currentTime + 0.1);
-      gain.gain.linearRampToValueAtTime(0.12, this.ctx.currentTime + durationSec - 0.2);
-      gain.gain.linearRampToValueAtTime(0.001, this.ctx.currentTime + durationSec);
+      gain.gain.setValueAtTime(0.008, now);
+      gain.gain.linearRampToValueAtTime(0.16, now + 0.12);
+      gain.gain.linearRampToValueAtTime(0.11, now + Math.max(0.16, clampedDuration - 0.18));
+      gain.gain.linearRampToValueAtTime(0.001, now + clampedDuration);
 
       noise.connect(filter);
       filter.connect(gain);
       gain.connect(this.ctx.destination);
 
-      noise.start();
-      noise.stop(this.ctx.currentTime + durationSec);
+      noise.start(now);
+      noise.stop(now + clampedDuration + 0.02);
     } catch {
       // Ignore audio failure
     }
@@ -66,7 +99,7 @@ class SoundEngine {
 
   // Solid powder / crystal drop (gentle muffled taps)
   public playSolidDrop() {
-    if (!this.enabled) return;
+    if (!this.enabled || !this.canTrigger('solid_drop', 140)) return;
     try {
       this.initCtx();
       if (!this.ctx) return;
@@ -94,14 +127,14 @@ class SoundEngine {
 
   // Effervescent bubbling / fizzing reaction sound
   public playFizzBubble(durationSec: number = 2.0) {
-    if (!this.enabled) return;
+    if (!this.enabled || !this.canTrigger('fizz', 520)) return;
     try {
       this.initCtx();
       if (!this.ctx) return;
 
       // Burst of tiny randomized high-frequency pops
       const now = this.ctx.currentTime;
-      const popCount = Math.floor(durationSec * 22);
+      const popCount = Math.min(36, Math.floor(durationSec * 18));
 
       for (let i = 0; i < popCount; i++) {
         const t = now + (i / popCount) * durationSec + (Math.random() * 0.05);
@@ -113,7 +146,7 @@ class SoundEngine {
         osc.frequency.setValueAtTime(startFreq, t);
         osc.frequency.exponentialRampToValueAtTime(startFreq + 500, t + 0.025);
 
-        gain.gain.setValueAtTime(0.04, t);
+        gain.gain.setValueAtTime(0.036, t);
         gain.gain.exponentialRampToValueAtTime(0.001, t + 0.025);
 
         osc.connect(gain);
@@ -127,7 +160,7 @@ class SoundEngine {
 
   // Glass clink / tap sound
   public playGlassClink() {
-    if (!this.enabled) return;
+    if (!this.enabled || !this.canTrigger('clink', 95)) return;
     try {
       this.initCtx();
       if (!this.ctx) return;
@@ -232,30 +265,204 @@ class SoundEngine {
     } catch {}
   }
 
-  // Alcohol burner / Bunsen burner ignition click & soft whoosh
+  // Alcohol burner / Bunsen burner ignition click & warm ethanol whoosh
   public playBurnerIgnite() {
     if (!this.enabled) return;
     try {
       this.initCtx();
       if (!this.ctx) return;
 
-      // Click snap
+      const t = this.ctx.currentTime;
+      // 1. Flint striker click snap
       const osc = this.ctx.createOscillator();
       const gain = this.ctx.createGain();
-      const t = this.ctx.currentTime;
-
       osc.type = 'triangle';
-      osc.frequency.setValueAtTime(1200, t);
-      osc.frequency.exponentialRampToValueAtTime(140, t + 0.04);
-
-      gain.gain.setValueAtTime(0.2, t);
-      gain.gain.exponentialRampToValueAtTime(0.001, t + 0.05);
-
+      osc.frequency.setValueAtTime(1450, t);
+      osc.frequency.exponentialRampToValueAtTime(160, t + 0.045);
+      gain.gain.setValueAtTime(0.22, t);
+      gain.gain.exponentialRampToValueAtTime(0.001, t + 0.055);
       osc.connect(gain);
       gain.connect(this.ctx.destination);
-
       osc.start(t);
       osc.stop(t + 0.06);
+
+      // 2. Soft ethanol vapor ignition whoosh
+      const dur = 0.28;
+      const bufSize = Math.floor(this.ctx.sampleRate * dur);
+      const buffer = this.ctx.createBuffer(1, bufSize, this.ctx.sampleRate);
+      const data = buffer.getChannelData(0);
+      for (let i = 0; i < bufSize; i++) {
+        const p = i / bufSize;
+        const env = Math.sin(Math.pow(p, 0.55) * Math.PI);
+        data[i] = (Math.random() * 2 - 1) * env * 0.35;
+      }
+      const noise = this.ctx.createBufferSource();
+      noise.buffer = buffer;
+      const bp = this.ctx.createBiquadFilter();
+      bp.type = 'bandpass';
+      bp.frequency.setValueAtTime(320, t + 0.02);
+      bp.frequency.exponentialRampToValueAtTime(760, t + 0.14);
+      bp.frequency.exponentialRampToValueAtTime(240, t + dur);
+      bp.Q.value = 1.4;
+      const wGain = this.ctx.createGain();
+      wGain.gain.setValueAtTime(0.01, t + 0.02);
+      wGain.gain.linearRampToValueAtTime(0.16, t + 0.08);
+      wGain.gain.exponentialRampToValueAtTime(0.001, t + dur);
+      noise.connect(bp);
+      bp.connect(wGain);
+      wGain.connect(this.ctx.destination);
+      noise.start(t + 0.02);
+      noise.stop(t + dur + 0.02);
+    } catch {}
+  }
+
+  // Snuffer cap ceramic clack & soft flame extinguish puff
+  public playBurnerSnuff() {
+    if (!this.enabled) return;
+    try {
+      this.initCtx();
+      if (!this.ctx) return;
+
+      const t = this.ctx.currentTime;
+      // Ceramic/glass cap clack
+      const osc = this.ctx.createOscillator();
+      const gain = this.ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(920, t);
+      osc.frequency.exponentialRampToValueAtTime(420, t + 0.06);
+      gain.gain.setValueAtTime(0.11, t);
+      gain.gain.exponentialRampToValueAtTime(0.001, t + 0.07);
+      osc.connect(gain);
+      gain.connect(this.ctx.destination);
+      osc.start(t);
+      osc.stop(t + 0.08);
+
+      // Gentle extinguish puff
+      const dur = 0.18;
+      const bufSize = Math.floor(this.ctx.sampleRate * dur);
+      const buffer = this.ctx.createBuffer(1, bufSize, this.ctx.sampleRate);
+      const data = buffer.getChannelData(0);
+      for (let i = 0; i < bufSize; i++) {
+        data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (this.ctx.sampleRate * 0.055)) * 0.25;
+      }
+      const noise = this.ctx.createBufferSource();
+      noise.buffer = buffer;
+      const lp = this.ctx.createBiquadFilter();
+      lp.type = 'lowpass';
+      lp.frequency.setValueAtTime(650, t + 0.02);
+      lp.frequency.exponentialRampToValueAtTime(180, t + dur);
+      const nGain = this.ctx.createGain();
+      nGain.gain.setValueAtTime(0.12, t + 0.02);
+      nGain.gain.exponentialRampToValueAtTime(0.001, t + dur);
+      noise.connect(lp);
+      lp.connect(nGain);
+      nGain.connect(this.ctx.destination);
+      noise.start(t + 0.02);
+      noise.stop(t + dur + 0.02);
+    } catch {}
+  }
+
+  // Roaring flame flare / fireball whoosh (flammable solvents, Mg flare, O2 boost)
+  public playFlameFlare(intensity: number = 1.0) {
+    if (!this.enabled) return;
+    try {
+      this.initCtx();
+      if (!this.ctx) return;
+
+      const t = this.ctx.currentTime;
+      const dur = Math.min(1.4, 0.55 + intensity * 0.32);
+      const bufSize = Math.floor(this.ctx.sampleRate * dur);
+      const buffer = this.ctx.createBuffer(1, bufSize, this.ctx.sampleRate);
+      const data = buffer.getChannelData(0);
+      let lastOut = 0;
+      for (let i = 0; i < bufSize; i++) {
+        const white = Math.random() * 2 - 1;
+        lastOut = (lastOut + 0.06 * white) / 1.06;
+        const p = i / bufSize;
+        const env = Math.sin(Math.pow(p, 0.45) * Math.PI);
+        data[i] = lastOut * env * 2.4;
+      }
+      const noise = this.ctx.createBufferSource();
+      noise.buffer = buffer;
+      const bp = this.ctx.createBiquadFilter();
+      bp.type = 'bandpass';
+      bp.frequency.setValueAtTime(220, t);
+      bp.frequency.exponentialRampToValueAtTime(520 + intensity * 180, t + dur * 0.25);
+      bp.frequency.exponentialRampToValueAtTime(160, t + dur);
+      bp.Q.value = 1.2;
+
+      const gain = this.ctx.createGain();
+      const peak = Math.min(0.32, 0.14 + intensity * 0.09);
+      gain.gain.setValueAtTime(0.01, t);
+      gain.gain.linearRampToValueAtTime(peak, t + 0.08);
+      gain.gain.exponentialRampToValueAtTime(0.001, t + dur);
+
+      noise.connect(bp);
+      bp.connect(gain);
+      gain.connect(this.ctx.destination);
+      noise.start(t);
+      noise.stop(t + dur);
+    } catch {}
+  }
+
+  // Crisp pyrotechnic sparkler crackle (Fe filings, Mg ribbon, KMnO4, Al, Na/K)
+  public playSparkCrackle(durationSec: number = 1.6, intensity: number = 1.0) {
+    if (!this.enabled) return;
+    try {
+      this.initCtx();
+      if (!this.ctx) return;
+
+      const now = this.ctx.currentTime;
+      const count = Math.max(8, Math.min(48, Math.floor(durationSec * (14 + intensity * 10))));
+      for (let i = 0; i < count; i++) {
+        const t = now + Math.pow(Math.random(), 1.2) * durationSec;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = i % 3 === 0 ? 'sawtooth' : 'triangle';
+        const freq = 1800 + Math.random() * 3400;
+        osc.frequency.setValueAtTime(freq, t);
+        osc.frequency.exponentialRampToValueAtTime(freq * 0.28, t + 0.018);
+
+        const amp = Math.min(0.11, (0.035 + Math.random() * 0.05) * intensity);
+        gain.gain.setValueAtTime(amp, t);
+        gain.gain.exponentialRampToValueAtTime(0.0005, t + 0.022);
+
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(t);
+        osc.stop(t + 0.025);
+      }
+    } catch {}
+  }
+
+  // Sharp steam sizzle when water or aqueous salt solutions strike the flame
+  public playFlameSizzle(durationSec: number = 0.75) {
+    if (!this.enabled) return;
+    try {
+      this.initCtx();
+      if (!this.ctx) return;
+
+      const t = this.ctx.currentTime;
+      const bufSize = Math.floor(this.ctx.sampleRate * durationSec);
+      const buffer = this.ctx.createBuffer(1, bufSize, this.ctx.sampleRate);
+      const data = buffer.getChannelData(0);
+      for (let i = 0; i < bufSize; i++) {
+        data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (this.ctx.sampleRate * durationSec * 0.42)) * 0.35;
+      }
+      const noise = this.ctx.createBufferSource();
+      noise.buffer = buffer;
+      const hp = this.ctx.createBiquadFilter();
+      hp.type = 'highpass';
+      hp.frequency.setValueAtTime(3200, t);
+      const gain = this.ctx.createGain();
+      gain.gain.setValueAtTime(0.14, t);
+      gain.gain.exponentialRampToValueAtTime(0.001, t + durationSec);
+
+      noise.connect(hp);
+      hp.connect(gain);
+      gain.connect(this.ctx.destination);
+      noise.start(t);
+      noise.stop(t + durationSec);
     } catch {}
   }
 
@@ -669,16 +876,8 @@ class SoundEngine {
       if (!this.ctx) return;
 
       const durationSec = 0.55;
-      const bufferSize = Math.floor(this.ctx.sampleRate * durationSec);
-      const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
-      const data = buffer.getChannelData(0);
-
-      let lastOut = 0.0;
-      for (let i = 0; i < bufferSize; i++) {
-        const white = Math.random() * 2 - 1;
-        data[i] = (lastOut + 0.03 * white) / 1.03;
-        lastOut = data[i];
-      }
+      const buffer = this.getPinkNoiseBuffer();
+      if (!buffer) return;
 
       const noise = this.ctx.createBufferSource();
       noise.buffer = buffer;
@@ -716,15 +915,9 @@ class SoundEngine {
       const t = this.ctx.currentTime;
       const durationSec = Math.min(1.4, 0.6 + Math.min(1.0, (volume_ml - 12) / 38) * 0.6);
 
-      // 1. Turbulent rushing waterfall roar
-      const bufferSize = Math.floor(this.ctx.sampleRate * durationSec);
-      const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
-      const data = buffer.getChannelData(0);
-      for (let i = 0; i < bufferSize; i++) {
-        const progress = i / bufferSize;
-        const envelope = Math.sin(Math.pow(progress, 0.6) * Math.PI);
-        data[i] = (Math.random() * 2 - 1) * envelope * 0.35;
-      }
+      // 1. Turbulent rushing waterfall roar (reuses cached pink noise buffer)
+      const buffer = this.getPinkNoiseBuffer();
+      if (!buffer) return;
 
       const noise = this.ctx.createBufferSource();
       noise.buffer = buffer;
@@ -774,6 +967,209 @@ class SoundEngine {
     } else {
       this.playSurgeRushSplatter(volume_ml);
     }
+  }
+
+  // Crisp water-surface plunge when a solid chunk or drop enters liquid
+  public playLiquidPlunge(intensity: number = 0.5) {
+    if (!this.enabled || !this.canTrigger('plunge', 85)) return;
+    try {
+      this.initCtx();
+      if (!this.ctx) return;
+      const t = this.ctx.currentTime;
+      const amp = Math.max(0.03, Math.min(0.16, 0.05 + intensity * 0.08));
+
+      // Upward cavity collapse chirp (Minnaert splash plop)
+      const osc = this.ctx.createOscillator();
+      const gain = this.ctx.createGain();
+      osc.type = 'sine';
+      const f0 = 320 + Math.random() * 140;
+      osc.frequency.setValueAtTime(f0, t);
+      osc.frequency.exponentialRampToValueAtTime(f0 * 2.25, t + 0.065);
+      gain.gain.setValueAtTime(amp, t);
+      gain.gain.exponentialRampToValueAtTime(0.001, t + 0.075);
+      osc.connect(gain);
+      gain.connect(this.ctx.destination);
+      osc.start(t);
+      osc.stop(t + 0.08);
+    } catch {}
+  }
+
+  // Distinct per-substance effervescence texture (fine H2, fierce Mg hiss, frothy CO2, hot O2, acid hiss, SO2 simmer, fierce C2H2/Cl2, gentle fermentation)
+  public playEffervescence(
+    style:
+      | 'fine_h2'
+      | 'vigorous_mg'
+      | 'co2_foam'
+      | 'o2_catalytic'
+      | 'acid_dilution_hiss'
+      | 'so2_simmer'
+      | 'acetylene_fierce'
+      | 'fermentation_gentle',
+    durationSec: number = 1.6,
+  ) {
+    if (!this.enabled || !this.canTrigger(`eff_${style}`, 620)) return;
+    try {
+      this.initCtx();
+      if (!this.ctx) return;
+      const now = this.ctx.currentTime;
+      const dur = Math.max(0.4, Math.min(2.0, durationSec));
+      const buffer = this.getPinkNoiseBuffer();
+
+      const hasHiss =
+        style === 'vigorous_mg' ||
+        style === 'o2_catalytic' ||
+        style === 'acid_dilution_hiss' ||
+        style === 'so2_simmer' ||
+        style === 'acetylene_fierce';
+
+      if (buffer && hasHiss) {
+        const noise = this.ctx.createBufferSource();
+        noise.buffer = buffer;
+        const filter = this.ctx.createBiquadFilter();
+        filter.type = 'bandpass';
+        const startHz =
+          style === 'acid_dilution_hiss'
+            ? 3200
+            : style === 'acetylene_fierce'
+              ? 2800
+              : style === 'vigorous_mg'
+                ? 2400
+                : style === 'so2_simmer'
+                  ? 980
+                  : 1550;
+        const endHz =
+          style === 'acid_dilution_hiss'
+            ? 1900
+            : style === 'so2_simmer'
+              ? 680
+              : 1100;
+        filter.frequency.setValueAtTime(startHz, now);
+        filter.frequency.exponentialRampToValueAtTime(endHz, now + dur);
+        filter.Q.value = style === 'acid_dilution_hiss' ? 2.2 : style === 'so2_simmer' ? 2.6 : 1.6;
+
+        const gain = this.ctx.createGain();
+        const peak =
+          style === 'acetylene_fierce'
+            ? 0.17
+            : style === 'o2_catalytic'
+              ? 0.16
+              : style === 'vigorous_mg'
+                ? 0.14
+                : style === 'so2_simmer'
+                  ? 0.09
+                  : 0.12;
+        gain.gain.setValueAtTime(0.005, now);
+        gain.gain.linearRampToValueAtTime(peak, now + 0.08);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+
+        noise.connect(filter);
+        filter.connect(gain);
+        gain.connect(this.ctx.destination);
+        noise.start(now);
+        noise.stop(now + dur + 0.02);
+      }
+
+      // Micro-bubble sparkle layer calibrated per gas density & bubble radius
+      const count =
+        style === 'acetylene_fierce'
+          ? 30
+          : style === 'vigorous_mg'
+            ? 28
+            : style === 'co2_foam'
+              ? 24
+              : style === 'fine_h2'
+                ? 20
+                : style === 'fermentation_gentle'
+                  ? 10
+                  : style === 'so2_simmer'
+                    ? 14
+                    : 16;
+      const freqBase =
+        style === 'fermentation_gentle'
+          ? 2600
+          : style === 'fine_h2'
+            ? 2100
+            : style === 'so2_simmer'
+              ? 760
+              : style === 'co2_foam'
+                ? 980
+                : style === 'o2_catalytic'
+                  ? 1300
+                  : 1750;
+      const freqSpan =
+        style === 'fermentation_gentle'
+          ? 1200
+          : style === 'fine_h2'
+            ? 1700
+            : style === 'so2_simmer'
+              ? 520
+              : style === 'co2_foam'
+                ? 850
+                : 1200;
+      for (let i = 0; i < count; i++) {
+        const t = now + (i / count) * dur + Math.random() * 0.04;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'sine';
+        const f = freqBase + Math.random() * freqSpan;
+        osc.frequency.setValueAtTime(f, t);
+        osc.frequency.exponentialRampToValueAtTime(f * 1.32, t + 0.022);
+        const popGain = style === 'fermentation_gentle' ? 0.018 : style === 'co2_foam' ? 0.042 : 0.03;
+        gain.gain.setValueAtTime(popGain, t);
+        gain.gain.exponentialRampToValueAtTime(0.001, t + 0.024);
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(t);
+        osc.stop(t + 0.028);
+      }
+    } catch {}
+  }
+
+  // Delicate crystalline vitreous shimmer for crystal rain, silver tree & Tollens mirror
+  public playCrystallineChime() {
+    if (!this.enabled || !this.canTrigger('crystal_chime', 580)) return;
+    try {
+      this.initCtx();
+      if (!this.ctx) return;
+      const now = this.ctx.currentTime;
+      const freqs = [1568, 2349, 3136];
+      for (let i = 0; i < freqs.length; i++) {
+        const t = now + i * 0.055;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(freqs[i] * (0.98 + Math.random() * 0.04), t);
+        gain.gain.setValueAtTime(0.001, t);
+        gain.gain.linearRampToValueAtTime(0.022 / (i + 1), t + 0.025);
+        gain.gain.exponentialRampToValueAtTime(0.0004, t + 0.36);
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(t);
+        osc.stop(t + 0.38);
+      }
+    } catch {}
+  }
+
+  // Subtle silky fluid shimmer when precipitate cloud or coordination complex blooms
+  public playPrecipitateBloom(isComplex: boolean = false) {
+    if (!this.enabled || !this.canTrigger('precip_bloom', 450)) return;
+    try {
+      this.initCtx();
+      if (!this.ctx) return;
+      const t = this.ctx.currentTime;
+      const osc = this.ctx.createOscillator();
+      const gain = this.ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(isComplex ? 520 : 420, t);
+      osc.frequency.exponentialRampToValueAtTime(isComplex ? 780 : 320, t + 0.22);
+      gain.gain.setValueAtTime(0.003, t);
+      gain.gain.linearRampToValueAtTime(0.035, t + 0.05);
+      gain.gain.exponentialRampToValueAtTime(0.0008, t + 0.24);
+      osc.connect(gain);
+      gain.connect(this.ctx.destination);
+      osc.start(t);
+      osc.stop(t + 0.26);
+    } catch {}
   }
 
   // Convenient aliases

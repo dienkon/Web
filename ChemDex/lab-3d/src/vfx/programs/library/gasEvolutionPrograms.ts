@@ -76,6 +76,7 @@ export const GAS_EVOLUTION_PROGRAMS: ReactionProgram[] = [
       duration_s: 5.5,
       timeline: [
         { id: 'eff', atom: 'effervescenceBurst', anchor: 'pourPoint', window: [0, 0.65], intensity: 1.5, params: { intensity: 3.0, churnRadius: 0.5, gasSpecies: 'CO2' } },
+        { id: 'bubbles', atom: 'nucleateBubbles', anchor: 'bulk', window: [0.02, 0.85], intensity: 1.15, params: { bubbleRate: 52, meanRadius_mm: 2.0, color: '#f1f5f9', gasSpecies: 'CO2' } },
         { id: 'sound', atom: 'proceduralAcoustics', anchor: 'bulk', window: [0, 0.6], intensity: 1.0, params: { soundProfile: 'fizz_effervescence', volume: 0.8 } }
       ],
       after: {
@@ -117,6 +118,7 @@ export const GAS_EVOLUTION_PROGRAMS: ReactionProgram[] = [
       duration_s: 5.0,
       timeline: [
         { id: 'eff', atom: 'effervescenceBurst', anchor: 'bulk', window: [0, 0.6], intensity: 1.2, params: { intensity: 2.2, churnRadius: 0.4, gasSpecies: 'CO2' } },
+        { id: 'erosion', atom: 'solidErosion', anchor: 'bottom', window: [0, 0.75], intensity: 0.9, params: { initialShape: 'powder', erosionRate: 0.35 } },
         { id: 'sound', atom: 'proceduralAcoustics', anchor: 'bulk', window: [0, 0.5], intensity: 0.9, params: { soundProfile: 'fizz_effervescence', volume: 0.7 } }
       ],
       after: {
@@ -200,7 +202,9 @@ export const GAS_EVOLUTION_PROGRAMS: ReactionProgram[] = [
       duration_s: 6.0,
       timeline: [
         { id: 'eff', atom: 'effervescenceBurst', anchor: 'bottom', window: [0, 0.7], intensity: 1.8, params: { intensity: 3.5, churnRadius: 0.5, gasSpecies: 'H2' } },
-        { id: 'erosion', atom: 'solidErosion', anchor: 'bottom', window: [0, 0.8], intensity: 1.5, params: { initialShape: 'ribbon', erosionRate: 0.35 } }
+        { id: 'erosion', atom: 'solidErosion', anchor: 'bottom', window: [0, 0.8], intensity: 1.5, params: { initialShape: 'ribbon', erosionRate: 0.35 } },
+        { id: 'schlieren', atom: 'schlierenStreaks', anchor: 'bulk', window: [0.05, 0.8], intensity: 1.0, params: { intensity: 1.0, streakScale: 0.17, lifespan_s: 3.4 } },
+        { id: 'sound', atom: 'proceduralAcoustics', anchor: 'bulk', window: [0, 0.75], intensity: 1.0, params: { soundProfile: 'fizz_effervescence', volume: 0.85 } }
       ],
       after: {
         liquidColor: '#ffffff',
@@ -238,7 +242,9 @@ export const GAS_EVOLUTION_PROGRAMS: ReactionProgram[] = [
       duration_s: 8.0,
       timeline: [
         { id: 'bubbles', atom: 'nucleateBubbles', anchor: 'bottom', window: [0, 0.8], intensity: 0.9, params: { bubbleRate: 22, meanRadius_mm: 1.6, color: '#e0f2fe', gasSpecies: 'H2' } },
-        { id: 'fade', atom: 'beerLambertFade', anchor: 'bulk', window: [0.2, 0.9], intensity: 0.8, params: { startColor: '#ffffff', endColor: '#d1fae5', opticalPath_cm: 4.5 } }
+        { id: 'erosion', atom: 'solidErosion', anchor: 'bottom', window: [0.05, 0.95], intensity: 0.75, params: { initialShape: 'nail', erosionRate: 0.1 } },
+        { id: 'fade', atom: 'beerLambertFade', anchor: 'bulk', window: [0.2, 0.9], intensity: 0.8, params: { startColor: '#ffffff', endColor: '#d1fae5', opticalPath_cm: 4.5 } },
+        { id: 'sound', atom: 'proceduralAcoustics', anchor: 'bulk', window: [0.05, 0.75], intensity: 0.55, params: { soundProfile: 'fizz_effervescence', volume: 0.42 } }
       ],
       after: {
         liquidColor: '#d1fae5',
@@ -279,7 +285,9 @@ export const GAS_EVOLUTION_PROGRAMS: ReactionProgram[] = [
       timeline: [
         { id: 'bubbles', atom: 'nucleateBubbles', anchor: 'bottom', window: [0.1, 0.4], intensity: 0.5, params: { bubbleRate: 15, meanRadius_mm: 1.2, gasSpecies: 'H2' } },
         { id: 'eff', atom: 'effervescenceBurst', anchor: 'bottom', window: [0.4, 0.9], intensity: 2.0, params: { intensity: 3.8, churnRadius: 0.55, gasSpecies: 'H2' } },
-        { id: 'steam', atom: 'thermalSteam', anchor: 'rim', window: [0.45, 0.95], intensity: 1.2, params: { steamDensity: 1.1, temperature_c: 75 } }
+        { id: 'erosion', atom: 'solidErosion', anchor: 'bottom', window: [0.35, 0.95], intensity: 1.3, params: { initialShape: 'foil', erosionRate: 0.3 } },
+        { id: 'steam', atom: 'thermalSteam', anchor: 'rim', window: [0.45, 0.95], intensity: 1.2, params: { steamDensity: 1.1, temperature_c: 75 } },
+        { id: 'sound', atom: 'proceduralAcoustics', anchor: 'bulk', window: [0.35, 0.92], intensity: 1.0, params: { soundProfile: 'fizz_effervescence', volume: 0.85 } }
       ],
       after: {
         liquidColor: '#ffffff',
@@ -321,7 +329,8 @@ export const GAS_EVOLUTION_PROGRAMS: ReactionProgram[] = [
       duration_s: 6.0,
       timeline: [
         { id: 'eff', atom: 'effervescenceBurst', anchor: 'bulk', window: [0, 0.6], intensity: 1.2, params: { intensity: 2.2, churnRadius: 0.45, gasSpecies: 'SO2' } },
-        { id: 'plume', atom: 'heavyVaporPour', anchor: 'rim', window: [0.1, 0.8], intensity: 0.9, params: { color: '#f8fafc', densityMultiplier: 2.2, spillRate: 25 } }
+        { id: 'plume', atom: 'heavyVaporPour', anchor: 'rim', window: [0.1, 0.8], intensity: 0.9, params: { color: '#f8fafc', densityMultiplier: 2.2, spillRate: 25 } },
+        { id: 'sound', atom: 'proceduralAcoustics', anchor: 'bulk', window: [0, 0.65], intensity: 0.8, params: { soundProfile: 'fizz_effervescence', volume: 0.6 } }
       ],
       after: {
         liquidColor: '#ffffff',
@@ -362,7 +371,9 @@ export const GAS_EVOLUTION_PROGRAMS: ReactionProgram[] = [
       duration_s: 7.0,
       timeline: [
         { id: 'bubbles', atom: 'nucleateBubbles', anchor: 'bottom', window: [0, 0.75], intensity: 1.0, params: { bubbleRate: 30, meanRadius_mm: 1.8, gasSpecies: 'H2S' } },
-        { id: 'erosion', atom: 'solidErosion', anchor: 'bottom', window: [0, 0.9], intensity: 1.0, params: { initialShape: 'granule', erosionRate: 0.15 } }
+        { id: 'erosion', atom: 'solidErosion', anchor: 'bottom', window: [0, 0.9], intensity: 1.0, params: { initialShape: 'granule', erosionRate: 0.15 } },
+        { id: 'fade', atom: 'beerLambertFade', anchor: 'bulk', window: [0.2, 0.95], intensity: 0.75, params: { startColor: '#ffffff', endColor: '#d1fae5', opticalPath_cm: 4.5 } },
+        { id: 'sound', atom: 'proceduralAcoustics', anchor: 'bulk', window: [0.05, 0.75], intensity: 0.65, params: { soundProfile: 'fizz_effervescence', volume: 0.5 } }
       ],
       after: {
         liquidColor: '#d1fae5',
@@ -402,7 +413,8 @@ export const GAS_EVOLUTION_PROGRAMS: ReactionProgram[] = [
       duration_s: 6.0,
       timeline: [
         { id: 'bubbles', atom: 'nucleateBubbles', anchor: 'bulk', window: [0.1, 0.6], intensity: 0.7, params: { bubbleRate: 18, meanRadius_mm: 1.5, gasSpecies: 'NH3' } },
-        { id: 'plume', atom: 'buoyantGasPlume', anchor: 'rim', window: [0.2, 0.8], intensity: 0.8, params: { riseSpeed: 1.4, color: '#ffffff', opacity: 0.2 } }
+        { id: 'plume', atom: 'buoyantGasPlume', anchor: 'rim', window: [0.2, 0.8], intensity: 0.8, params: { riseSpeed: 1.4, color: '#ffffff', opacity: 0.2 } },
+        { id: 'schlieren', atom: 'schlierenStreaks', anchor: 'bulk', window: [0.05, 0.65], intensity: 0.55, params: { intensity: 0.55, streakScale: 0.14, lifespan_s: 2.6 } }
       ],
       after: {
         liquidColor: '#ffffff',
@@ -446,6 +458,8 @@ export const GAS_EVOLUTION_PROGRAMS: ReactionProgram[] = [
       duration_s: 7.0,
       timeline: [
         { id: 'eff', atom: 'effervescenceBurst', anchor: 'bottom', window: [0, 0.75], intensity: 1.6, params: { intensity: 3.2, churnRadius: 0.5, gasSpecies: 'O2' } },
+        { id: 'bubbles', atom: 'nucleateBubbles', anchor: 'bottom', window: [0.05, 0.9], intensity: 1.2, params: { bubbleRate: 50, meanRadius_mm: 2.1, color: '#f0f9ff', gasSpecies: 'O2' } },
+        { id: 'steam', atom: 'thermalSteam', anchor: 'rim', window: [0.2, 0.9], intensity: 0.95, params: { steamDensity: 0.75, temperature_c: 68 } },
         { id: 'sound', atom: 'proceduralAcoustics', anchor: 'bulk', window: [0, 0.75], intensity: 1.0, params: { soundProfile: 'fizz_effervescence', volume: 0.8 } }
       ],
       after: {
@@ -492,7 +506,9 @@ export const GAS_EVOLUTION_PROGRAMS: ReactionProgram[] = [
       timeline: [
         { id: 'eff', atom: 'effervescenceBurst', anchor: 'bottom', window: [0, 0.7], intensity: 1.4, params: { intensity: 2.8, churnRadius: 0.45, gasSpecies: 'NO2' } },
         { id: 'plume', atom: 'heavyVaporPour', anchor: 'rim', window: [0.1, 0.9], intensity: 1.8, params: { color: '#9a3412', densityMultiplier: 1.58, spillRate: 40 } },
-        { id: 'fade', atom: 'beerLambertFade', anchor: 'bulk', window: [0.2, 0.9], intensity: 1.3, params: { startColor: '#ffffff', endColor: '#0284c7', opticalPath_cm: 4.5 } }
+        { id: 'erosion', atom: 'solidErosion', anchor: 'bottom', window: [0.05, 0.9], intensity: 1.1, params: { initialShape: 'turning', erosionRate: 0.25 } },
+        { id: 'fade', atom: 'beerLambertFade', anchor: 'bulk', window: [0.2, 0.9], intensity: 1.3, params: { startColor: '#ffffff', endColor: '#0284c7', opticalPath_cm: 4.5 } },
+        { id: 'sound', atom: 'proceduralAcoustics', anchor: 'bulk', window: [0, 0.75], intensity: 0.9, params: { soundProfile: 'fizz_effervescence', volume: 0.75 } }
       ],
       after: {
         liquidColor: '#0284c7',
@@ -533,6 +549,7 @@ export const GAS_EVOLUTION_PROGRAMS: ReactionProgram[] = [
       timeline: [
         { id: 'bubbles', atom: 'nucleateBubbles', anchor: 'bottom', window: [0, 0.75], intensity: 1.0, params: { bubbleRate: 25, meanRadius_mm: 1.8, gasSpecies: 'NO' } },
         { id: 'plume', atom: 'buoyantGasPlume', anchor: 'rim', window: [0.25, 0.85], intensity: 0.9, params: { riseSpeed: 1.2, color: '#b45309', opacity: 0.45 } },
+        { id: 'erosion', atom: 'solidErosion', anchor: 'bottom', window: [0.05, 0.9], intensity: 0.8, params: { initialShape: 'turning', erosionRate: 0.14 } },
         { id: 'fade', atom: 'beerLambertFade', anchor: 'bulk', window: [0.2, 0.9], intensity: 1.0, params: { startColor: '#ffffff', endColor: '#0284c7', opticalPath_cm: 4.5 } }
       ],
       after: {

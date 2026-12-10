@@ -38,10 +38,11 @@ export const Stopper: React.FC<StopperProps> = React.memo(function Stopper({
             <cylinderGeometry args={[0.02, 0.02, 0.36, 12]} />
             <meshPhysicalMaterial 
               color="#f8fafc" 
-              transmission={0.9} 
-              roughness={0.1} 
-              ior={1.48} 
+              roughness={0.06} 
+              clearcoat={1.0}
+              opacity={0.32}
               transparent 
+              depthWrite={false}
             />
           </mesh>
 
@@ -50,10 +51,11 @@ export const Stopper: React.FC<StopperProps> = React.memo(function Stopper({
             <cylinderGeometry args={[0.02, 0.02, 0.5, 12]} />
             <meshPhysicalMaterial 
               color="#f8fafc" 
-              transmission={0.9} 
-              roughness={0.1} 
-              ior={1.48} 
+              roughness={0.06} 
+              clearcoat={1.0}
+              opacity={0.32}
               transparent 
+              depthWrite={false}
             />
           </mesh>
         </group>

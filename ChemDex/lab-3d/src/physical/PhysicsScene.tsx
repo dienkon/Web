@@ -19,6 +19,11 @@ import { shardManager } from '../damage/Shards';
 import { gravityPour } from './gravityPour';
 import { PhysicsRequestClock } from './PhysicsRequestClock';
 
+const _snapQuat = new Quaternion();
+const _snapEuler = new Euler();
+const _holdQuat = new Quaternion();
+const _holdEuler = new Euler();
+
 /** Only the bridge mutates persisted poses; renderers read/interpolate them. */
 export function PhysicsScene() {
   const enabled = usePhysicsStore(s => s.enabled), revision = usePhysicsStore(s => s.revision);
@@ -41,7 +46,7 @@ export function PhysicsScene() {
       let changed = false;
       for (const o of snapshot.objects) {
         const v = vessels[o.id]; if (!v || v.isShattered) continue;
-        const e = new Euler().setFromQuaternion(new Quaternion(...o.rotation), 'YXZ');
+        const e = _snapEuler.setFromQuaternion(_snapQuat.set(...o.rotation), 'YXZ');
         const position = siPointToScene(o.position_m);
         const manipulating = app.draggingVesselId === o.id || PourController.getSession()?.sourceId === o.id;
         const dynamicSolids = (snapshot.fluidForces ?? []).filter(f => f.ownerId === o.id && f.solid).map(f => f.solid!);
@@ -114,9 +119,9 @@ export function PhysicsScene() {
       if (existingTarget && pose && app.draggingVesselId !== input.id && session?.sourceId !== input.id
         && Math.hypot(...pose.position_m.map((x, i) => x - existingTarget.position[i])) < 0.0005) targets.current.delete(input.id);
       if (app.draggingVesselId === input.id || session?.sourceId === input.id || (previousKey !== undefined && previousKey !== poseKey)) {
-        const q = new Quaternion().setFromEuler(new Euler(0, v.rotationY ?? 0, v.rotationZ ?? 0, 'YXZ'));
+        const q = _holdQuat.setFromEuler(_holdEuler.set(0, v.rotationY ?? 0, v.rotationZ ?? 0, 'YXZ'));
         const p = session?.sourceId === input.id && session.sourcePos ? session.sourcePos : v.position;
-        if (session?.sourceId === input.id) q.setFromEuler(new Euler(0, v.rotationY ?? 0, session.sourceRotationZ ?? -session.tilt, 'YXZ'));
+        if (session?.sourceId === input.id) q.setFromEuler(_holdEuler.set(0, v.rotationY ?? 0, session.sourceRotationZ ?? -session.tilt, 'YXZ'));
         targets.current.set(input.id, { position: scenePointToSI([p[0], p[1] + (app.draggingVesselId === input.id ? 0.35 : 0), p[2]]), rotation: q.toArray() as Quat });
         lastPositions.current.set(input.id, poseKey);
       }

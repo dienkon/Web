@@ -131,10 +131,30 @@ function InstrumentActions({ id, disabled }: { id: InstrumentId; disabled: boole
     <button className={BUTTON} disabled={disabled} onClick={stirSelectedVessel}>Khuấy / dừng khuấy bài học</button>
     <button className={BUTTON} onClick={() => rinseInstrument('stirring_rod')}>Rửa đũa</button>
   </div>;
-  if (id === 'spatula') return <div className="flex flex-wrap gap-2">
-    <button className={BUTTON} disabled={disabled} onClick={() => void depositSpatula()}>Cho mẫu vào bình</button>
-    <button className={BUTTON} onClick={() => rinseInstrument('spatula')}>Rửa thìa</button>
-  </div>;
+  if (id === 'spatula') {
+    const spatula = useAppStore.getState().spatulaState;
+    const hasSolid = Boolean(spatula.chemical && spatula.mass_g > 0);
+    const burnerId = useAppStore.getState().selectedBurnerId || useAppStore.getState().burnerIds[0];
+    return <div className="flex flex-wrap gap-2">
+      <button className={BUTTON} disabled={disabled} onClick={() => void depositSpatula()}>Cho mẫu vào bình</button>
+      <button
+        className={BUTTON}
+        disabled={!hasSolid || !burnerId}
+        onClick={() => {
+          const st = useAppStore.getState();
+          const bId = st.selectedBurnerId || st.burnerIds[0];
+          if (!bId || !st.spatulaState.chemical || st.spatulaState.mass_g <= 0) return;
+          st.applyChemicalToBurner(bId, st.spatulaState.chemical, { source: 'spatula' });
+          const left = st.spatulaState.mass_g - 0.25;
+          if (left <= 0.1) st.setSpatulaScoop(null, 0);
+          else st.setSpatulaScoop(st.spatulaState.chemical, Math.round(left * 100) / 100, st.spatulaState.color);
+        }}
+      >
+        Thử mẫu trên đèn cồn
+      </button>
+      <button className={BUTTON} onClick={() => rinseInstrument('spatula')}>Rửa thìa</button>
+    </div>;
+  }
   if (id === 'sponge') return <div className="flex flex-wrap gap-2">
     <button className={BUTTON} onClick={cleanAllSpills}>Thu gom tất cả vết tràn</button>
     <button className={BUTTON} onClick={() => useAppStore.getState().cleanGlassDebris()}>Chổi/hót rác: thu gom kính đã rơi trên bàn</button>

@@ -197,3 +197,23 @@ export function evaluateThermalShock(
     reason_vi: `Chịu được biến thiên nhiệt độ (ΔT = ${Math.round(dT_K)} K).`
   };
 }
+
+/**
+ * Evaluates asymmetric dry-wall vs quenched-wet-wall thermal shock when cold liquid
+ * is poured into a dry or near-empty (< 1.5 mL) heated vessel over a live heat source.
+ */
+export function evaluateDryWallQuenchShock(
+  vesselBulkTemp_c: number,
+  incomingLiquidTemp_c: number,
+  priorLiquidVolume_ml: number,
+  activeHeatPower_W: number,
+  material: VesselMaterial = 'borosilicate',
+  seed: number = 42,
+): DamageEvaluationResult {
+  const dryWallFactor = priorLiquidVolume_ml < 1.5 ? Math.max(0, 1 - priorLiquidVolume_ml / 1.5) : 0;
+  // Unwetted lower glass directly above a burner/hotplate accumulates localized superheat above bulk reading
+  const drySuperheat_K = dryWallFactor * Math.min(220, Math.max(0, activeHeatPower_W) * 0.55);
+  const effectiveWallTemp_c = vesselBulkTemp_c + drySuperheat_K;
+  const dT_K = Math.abs(effectiveWallTemp_c - incomingLiquidTemp_c);
+  return evaluateThermalShock(dT_K, material, seed);
+}

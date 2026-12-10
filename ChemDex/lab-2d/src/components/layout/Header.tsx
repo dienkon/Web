@@ -94,6 +94,16 @@ export const Header: React.FC = () => {
       <div className="flex items-center gap-1 sm:gap-1.5 shrink-0">
         <button
           type="button"
+          onClick={() => window.dispatchEvent(new CustomEvent('chemdex:unknown-challenge'))}
+          className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-amber-300 bg-gradient-to-r from-amber-50 to-orange-50 hover:from-amber-100 hover:to-orange-100 text-amber-800 text-[11px] font-extrabold transition-colors cursor-pointer"
+          title={vi ? 'Thử thách nhận biết Lọ mất nhãn (Vô cơ & Hữu cơ)' : 'Unlabeled Bottles Challenge'}
+        >
+          <span aria-hidden="true">🔍</span>
+          <span>{vi ? 'Lọ mất nhãn' : 'Unknowns'}</span>
+        </button>
+
+        <button
+          type="button"
           onClick={() => toggleReactionLibrary(true)}
           className="flex items-center gap-1 px-2 py-1 rounded-lg border border-emerald-200/80 bg-white hover:bg-emerald-50 text-emerald-700 text-[11px] font-semibold transition-colors cursor-pointer"
           title={vi ? 'Kho Phương trình & 131 Thí nghiệm SGK' : 'Reaction Library & 131+ Experiments'}

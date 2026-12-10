@@ -10,10 +10,12 @@ import { liquidGeometry } from '../../science/vesselDimensions';
 import { vesselLiquidSurfaceY } from '../../science/vesselGeometry';
 import { ICE_DENSITY_G_ML } from '../../engine/waterProperties';
 import { SodiumWaterPellet } from './SodiumWaterPellet';
+import { AlkaliWaterPellet } from './AlkaliWaterPellet';
 import { attachedMetalMassForRow, DEPOSIT_DENSITY_G_ML, metalSurfaceAppearances, unresolvedMetalMassForSubstrate } from '../../science/metalSurfaceAppearance';
 import { MetalDepositLayers } from './MetalDepositLayer';
 import { isSuspensionRow } from '../../science/precipitateInventory';
 import { stockSolidMaterial } from '../../science/stockAppearance';
+import { deliquescenceGlossFactor } from '../../science/phaseTransitions';
 import { createStockSolidGeometry, stockSolidChunkCount } from './stockSolidGeometry';
 import { createStockSolidLayout, type StockSolidLayout } from './stockSolidLayout';
 import { createPowderPileGeometry } from './powderPileGeometry';
@@ -81,17 +83,11 @@ export const SolidContentsRenderer = React.memo(function SolidContentsRenderer({
       {solidSubstances.map((sub, idx) => {
         if (sub === 'H2O') return <WaterIceMesh key="water-ice" vesselId={vesselId} />;
         if (sub === 'Na') return <SodiumWaterPellet key={sub} vesselId={vesselId} />;
-        if (sub === 'K') {
-          return (
-            <FloatingAlkaliMetalPellet
-              key={`${sub}_${idx}`}
-              substance={sub}
-              vesselId={vesselId}
-              vesselRadius={radius}
-              baseY={baseY}
-              dissolveProgress={dissolving[sub] || 0}
-            />
-          );
+        if (sub === 'Li' || sub === 'K') {
+          return <AlkaliWaterPellet key={`${sub}_${idx}`} vesselId={vesselId} species={sub} />;
+        }
+        if (sub === 'Ca' && vessel.volume_ml > 0.4 && vessel.contents.some(c => c.phase === 'l' && sameMolecularFormula(c.formula, 'H2O') && c.mass_g > 0.05)) {
+          return <AlkaliWaterPellet key={`${sub}_${idx}`} vesselId={vesselId} species="Ca" />;
         }
         return (
           <SolidSubstanceMesh
@@ -121,9 +117,9 @@ function WaterIceMesh({ vesselId }: { vesselId: string }) {
   const finish = iceSurfaceFinish(vessel.temperature_c, liquid_g);
   return <mesh name="water-ice" position={[0, y, 0]} scale={[chunk.width, chunk.height, chunk.width]}
     geometry={iceShape().geometry} castShadow>
-    <meshPhysicalMaterial color="#dbeef5" transmission={reduced ? 0 : 0.62} opacity={reduced ? 0.62 : 0.8} transparent
+    <meshPhysicalMaterial color="#dbeef5" opacity={reduced ? 0.62 : 0.74} transparent
       roughness={finish.roughness} clearcoat={finish.clearcoat} clearcoatRoughness={finish.clearcoatRoughness}
-      thickness={Math.min(chunk.width, chunk.height) * vesselBodyTransform(vessel).scale} ior={1.31}
+      envMapIntensity={1.6}
       depthWrite={false} onBeforeCompile={shadeIceInterior} customProgramCacheKey={() => 'ice-interior-v1'} />
   </mesh>;
 }
@@ -468,8 +464,12 @@ export const SolidSubstanceMesh = React.memo(function SolidSubstanceMesh({
     ? product.particleDensity_g_cm3 : chemical?.type === 'solid' ? chemical.density : undefined;
   const pulverized = vessel?.isPulverized;
   const morphology: SolidMorphology = pulverized || product ? 'POWDER' : getSolidMorphology(substance);
-  const material = stockSolidMaterial(chemical, morphology);
+  const material = stockSolidMaterial(chemical, morphology, substance);
   if (product) { material.color = product.color; material.roughness = product.roughness; material.metalness = product.metalness ?? 0; }
+  const deliquescence = vessel ? deliquescenceGlossFactor(substance, vessel) : 0;
+  if (deliquescence > 0) {
+    material.roughness = material.roughness * (1 - 0.78 * deliquescence);
+  }
   const attachments = vessel ? metalSurfaceAppearances(vessel).filter(coating => sameMolecularFormula(coating.substrate, substance)) : [];
   const staticAttachments = attachments.map(coating => {
     const assigned = unresolvedMetalMassForSubstrate(vessel!, substance, coating.product) * mass / coating.substrateMass_g;
@@ -560,6 +560,7 @@ export const SolidSubstanceMesh = React.memo(function SolidSubstanceMesh({
     </mesh> : <instancedMesh ref={chunksRef} name={`stock_solid_${vesselId}_${substance}`} args={[geometry, undefined, count]} renderOrder={3}>
       <meshPhysicalMaterial color={color} roughness={material.roughness} metalness={material.metalness}
         specularIntensity={material.specularIntensity} anisotropy={reduced ? 0 : material.anisotropy}
+        clearcoat={deliquescence * 0.92} clearcoatRoughness={0.06}
         flatShading={material.flatShading} />
     </instancedMesh>}
     {!powder && <MetalDepositLayers substrate={substance} readFrame={coatingFrame} capacity={count} />}

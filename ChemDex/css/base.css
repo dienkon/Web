@@ -1076,3 +1076,111 @@
     animation: none !important;
   }
 }
+
+/* ==========================================================================
+   Survey-driven Periodic Table Upgrades: Heatmap, Mobile Card View, Touch Legends
+   ========================================================================== */
+.pt-chip {
+  padding: 5px 10px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+  color: #cbd5e1;
+  background: rgba(30, 41, 59, 0.85);
+  border: 1px solid rgba(148, 163, 184, 0.25);
+  cursor: pointer;
+  transition: all 0.18s ease;
+  white-space: nowrap;
+}
+.pt-chip:hover {
+  color: #fff;
+  border-color: rgba(56, 189, 248, 0.6);
+}
+.pt-chip.is-active {
+  color: #fff;
+  background: linear-gradient(135deg, rgba(14, 165, 233, 0.35), rgba(37, 99, 235, 0.35));
+  border-color: #38bdf8;
+  box-shadow: 0 0 12px rgba(56, 189, 248, 0.25);
+}
+
+.pt-segmented {
+  display: inline-flex;
+  background: rgba(15, 23, 42, 0.9);
+  border: 1px solid rgba(148, 163, 184, 0.25);
+  border-radius: 10px;
+  padding: 2px;
+  gap: 2px;
+}
+.pt-seg-btn {
+  padding: 5px 10px;
+  border-radius: 8px;
+  font-size: 11px;
+  font-weight: 600;
+  color: #94a3b8;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  cursor: pointer;
+  transition: all 0.18s ease;
+  white-space: nowrap;
+}
+.pt-seg-btn.is-active {
+  background: #2563eb;
+  color: #ffffff;
+}
+
+.pt-legend-chip.is-selected {
+  background: rgba(56, 189, 248, 0.18);
+  border-color: rgba(56, 189, 248, 0.7) !important;
+  color: #ffffff !important;
+}
+
+.el-heat-val {
+  font-size: 0.62rem;
+  font-family: "JetBrains Mono", monospace;
+  font-weight: 700;
+  color: #fef08a;
+  line-height: 1;
+}
+
+.element.heatmap-cell {
+  background: var(--heat-bg, #334155) !important;
+  border-color: rgba(255, 255, 255, 0.22);
+}
+.element.heatmap-cell::before {
+  opacity: 0.25;
+}
+.element.heatmap-cell .el-number,
+.element.heatmap-cell .el-name {
+  color: rgba(255, 255, 255, 0.92);
+}
+.element.heatmap-cell.heatmap-missing {
+  background: rgba(30, 41, 59, 0.45) !important;
+  opacity: 0.42;
+}
+
+.pt-mobile-card {
+  box-shadow: 0 10px 24px -12px rgba(2, 6, 23, 0.7);
+}
+.line-clamp-2 {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+@media (max-width: 768px) {
+  .periodic-table-wrapper {
+    padding: 12px 14px 28px 14px;
+    -webkit-overflow-scrolling: touch;
+  }
+  .periodic-table {
+    grid-template-columns: 18px repeat(18, minmax(54px, 1fr));
+    grid-template-rows: 18px repeat(10, minmax(60px, 1fr));
+    gap: 4px;
+    min-width: 1050px;
+  }
+  .el-symbol {
+    font-size: 1.15rem;
+  }
+}

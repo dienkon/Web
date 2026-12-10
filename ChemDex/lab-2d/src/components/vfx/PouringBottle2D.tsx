@@ -1,71 +1,67 @@
 import React from 'react';
 import { ActiveExternalPour2D, EquipmentState } from '../../types/equipment';
 import { findChemicalById } from '../../data/chemicals';
+import {
+  getMouthContactBench,
+  getVesselLiquidSurfaceYBench,
+} from '../../engine/vesselGeometry2D';
 
 interface PouringBottle2DProps {
   dose: ActiveExternalPour2D;
   targetEq: EquipmentState;
 }
 
+const AMBER_GLASS_FORMULAS = new Set([
+  'AGNO3',
+  'HNO3',
+  'KMNO4',
+  'H2O2',
+  'BR2',
+  'I2',
+  'K2CR2O7',
+  'CL2',
+  'KI',
+]);
+
 /**
- * Animated 2D Reagent Bottle / Dropper / Spatula & Parabolic Pouring VFX overlay
- * positioned at the mouth of a target vessel during sidebar drags or dose commits.
+ * Animated 2D Reagent Bottle / Pasteur Dropper / Stainless Spatula overlay.
+ *
+ * Uses EXACT tip-pinned local `(0, 0)` geometry anchored directly to `getMouthContactBench(targetEq)`
+ * and `getVesselLiquidSurfaceYBench(targetEq)`, so tilting by any angle keeps the bottle lip,
+ * dropper tip, or spatula blade locked pixel-accurately onto the stream origin!
  */
 export const PouringBottle2D: React.FC<PouringBottle2DProps> = ({ dose, targetEq }) => {
   const approach = Math.max(0, Math.min(1, dose.approachProgress));
   const frac = Math.max(0, Math.min(1, dose.deliveredFraction));
   const easeOut = 1 - Math.pow(1 - approach, 3);
+  // Smooth ease-back at the very end (frac > 0.92)
+  const retract = frac > 0.92 ? (frac - 0.92) / 0.08 : 0;
 
-  const mouthX = targetEq.x + targetEq.width * (0.5 + dose.contactXNorm * 0.28);
-  const mouthY = targetEq.y + 6;
+  const mouthPt = getMouthContactBench(targetEq, dose.contactXNorm);
+  const mouthX = mouthPt.x;
+  const mouthY = mouthPt.y;
+  const hitY = Math.max(mouthY + 12, getVesselLiquidSurfaceYBench(targetEq));
 
-  const fillFrac = Math.max(0.06, Math.min(0.94, targetEq.volume_ml / Math.max(1, targetEq.capacity_ml)));
-  const hitY = Math.min(
-    targetEq.y + targetEq.height - 10,
-    Math.max(mouthY + 12, targetEq.y + targetEq.height * (0.88 - fillFrac * 0.72))
-  );
-
-  // Position of the tool (raised/angled to the right of the mouth)
-  const toolX = mouthX + 34 - easeOut * 8;
-  const toolY = mouthY - 56 + easeOut * 12;
-  const isFlowing = approach >= 0.85 && frac < 0.98;
+  const isFlowing = approach >= 0.85 && frac < 0.96;
   const phase = frac * 18;
+  const safeId = dose.id.replace(/[^a-zA-Z0-9_-]/g, '');
 
+  // ── 1. SPATULA MODE: Tip pinned at local (0, 0), positioned directly over target mouth ──
   if (dose.deliveryMode === 'spatula') {
-    const tiltDeg = -18 - easeOut * 28;
-    const remMoundScale = Math.max(0, 1 - frac * 1.1);
+    const tipX = mouthX + (1 - easeOut) * 28 + retract * 18;
+    const tipY = mouthY - 16 - (1 - easeOut) * 22 - retract * 14;
+    const tiltDeg = -8 - easeOut * (28 + frac * 18) * (1 - retract * 0.7);
+    const remMoundScale = Math.max(0, 1 - frac * 1.08);
+    const solidColor = dose.colorHex || '#cbd5e1';
 
     return (
       <g style={{ pointerEvents: 'none' }}>
-        <g transform={`translate(${toolX}, ${toolY + 8}) rotate(${tiltDeg})`}>
-          {/* Stainless steel spatula handle & scoop blade */}
-          <rect x="6" y="-3.5" width="54" height="7" rx="3.5" fill="#475569" stroke="#1e293b" strokeWidth="1" />
-          <path
-            d="M -26 -2.5 L 10 -2 L 10 2 L -26 4 Q -32 3.5 -31 -1 Z"
-            fill="#e2e8f0"
-            stroke="#64748b"
-            strokeWidth="1"
-          />
-          {remMoundScale > 0.05 && (
-            <ellipse
-              cx="-21"
-              cy="-2.5"
-              rx={7 * remMoundScale}
-              ry={3.8 * remMoundScale}
-              fill={dose.colorHex || '#cbd5e1'}
-              stroke="#64748b"
-              strokeWidth="0.6"
-            />
-          )}
-        </g>
-
-        {/* Falling solid grains / crystals / powder into target vessel */}
+        {/* Falling faceted solid grains / crystals right off spatula blade tip (tipX, tipY) */}
         {isFlowing &&
-          Array.from({ length: 12 }).map((_, idx) => {
-            const pT = ((frac * 4.5 + idx / 12) % 1);
-            const dropStartY = mouthY - 22;
-            const py = dropStartY + pT * Math.max(24, hitY - dropStartY);
-            const px = mouthX + Math.sin(idx * 2.1 + pT * 5) * 7;
+          Array.from({ length: 14 }).map((_, idx) => {
+            const pT = (frac * 4.8 + idx / 14) % 1;
+            const py = tipY + 2 + pT * pT * Math.max(22, hitY - tipY);
+            const px = tipX - pT * 5 + Math.sin(idx * 2.3 + pT * 4) * (2.5 + pT * 4.5);
             const size = 2.0 + (idx % 3) * 0.85;
             return (
               <rect
@@ -74,126 +70,194 @@ export const PouringBottle2D: React.FC<PouringBottle2DProps> = ({ dose, targetEq
                 y={py - size * 0.5}
                 width={size}
                 height={size}
-                rx={idx % 2 === 0 ? 0.5 : 1.5}
-                transform={`rotate(${idx * 35 + pT * 180} ${px} ${py})`}
-                fill={dose.colorHex || '#e2e8f0'}
+                rx={idx % 2 === 0 ? 0.4 : 1.3}
+                transform={`rotate(${idx * 37 + pT * 210} ${px} ${py})`}
+                fill={solidColor}
                 stroke="#475569"
-                strokeWidth="0.4"
-                opacity={1 - pT * 0.35}
+                strokeWidth="0.45"
+                opacity={1 - pT * 0.3}
               />
             );
           })}
+
+        {/* Stainless Steel Spatula with scoop tip anchored at EXACT local (0, 0) */}
+        <g transform={`translate(${tipX.toFixed(1)}, ${tipY.toFixed(1)}) rotate(${tiltDeg.toFixed(1)})`}>
+          {/* Chamfered stainless steel scoop blade extending right from (0,0) */}
+          <path
+            d="M 0 0 Q 2 -4 9 -4.5 L 36 -2.6 L 36 2.2 L 9 3.6 Q 2 3.2 0 0 Z"
+            fill="#e2e8f0"
+            stroke="#475569"
+            strokeWidth="1.05"
+          />
+          <line x1="5" y1="-2.2" x2="32" y2="-1.2" stroke="#ffffff" strokeWidth="0.9" opacity="0.8" />
+          {/* Ergonomic handle */}
+          <rect x="34" y="-4" width="52" height="8" rx="4" fill="#334155" stroke="#0f172a" strokeWidth="1" />
+          <line x1="38" y1="-1.8" x2="80" y2="-1.8" stroke="#64748b" strokeWidth="1.2" strokeLinecap="round" />
+          {/* Shrinking solid chemical heap resting inside scoop */}
+          {remMoundScale > 0.05 && (
+            <path
+              d={`M ${3} ${-2.5} Q ${11} ${-2.5 - 8.5 * remMoundScale} ${20 * Math.max(0.45, remMoundScale)} ${-2.2} Z`}
+              fill={solidColor}
+              stroke="#475569"
+              strokeWidth="0.6"
+            />
+          )}
+        </g>
       </g>
     );
   }
 
+  // ── 2. DROPPER MODE: Capillary nozzle tip pinned at local (0, 0) straight above mouthX ──
   if (dose.deliveryMode === 'dropper') {
-    const tiltDeg = -14 - easeOut * 16;
-    const pulse = isFlowing ? 0.88 + 0.12 * Math.sin(phase * 1.4) : 1;
+    const tipX = mouthX + (1 - easeOut) * 20;
+    const tipY = mouthY - 14 - (1 - easeOut) * 24 - retract * 16;
+    const tiltDeg = -4 - (1 - easeOut) * 14;
+    const squeezePulse = isFlowing ? 0.84 + 0.14 * Math.sin(phase * 1.8) : 1;
+    const dropColor = dose.colorHex && dose.colorHex !== '#f8fafc' ? dose.colorHex : '#38bdf8';
+    const pendantR = isFlowing ? 1.4 + 1.5 * ((phase * 0.65) % 1) : 0;
 
     return (
       <g style={{ pointerEvents: 'none' }}>
-        <g transform={`translate(${mouthX + 12}, ${mouthY - 46}) rotate(${tiltDeg})`}>
-          {/* Rubber pipette bulb */}
-          <ellipse cx="4" cy="-22" rx={7 * pulse} ry={12 / pulse} fill="#e11d48" stroke="#9f1239" strokeWidth="1" />
-          {/* Glass dropper barrel & tapered tip */}
-          <path
-            d="M -2.5 -12 L 10.5 -12 L 8 10 L 5.5 22 L 2.5 22 L 0 10 Z"
-            fill="rgba(241, 245, 249, 0.85)"
-            stroke="#475569"
-            strokeWidth="1.2"
-          />
-          <path
-            d="M 1 -2 L 7 -2 L 5 18 L 3 18 Z"
-            fill={dose.colorHex || '#38bdf8'}
-            opacity={Math.max(0.2, 1 - frac * 0.75)}
-          />
-        </g>
-
-        {/* Discrete falling liquid droplets */}
+        {/* Gravity-accelerated falling droplets directly from tip (tipX, tipY) to hitY */}
         {isFlowing &&
           [0, 0.33, 0.66].map((offset, idx) => {
             const pT = (frac * 3.8 + offset) % 1;
-            const startY = mouthY - 18;
-            const py = startY + pT * pT * Math.max(20, hitY - startY);
+            const py = tipY + 2 + pT * pT * Math.max(16, hitY - tipY - 2);
+            const stretch = 1 + pT * 0.35;
             return (
               <path
                 key={idx}
-                d={`M ${mouthX} ${py - 4} Q ${mouthX + 3.5} ${py + 1.5} ${mouthX} ${py + 4} Q ${mouthX - 3.5} ${py + 1.5} ${mouthX} ${py - 4} Z`}
-                fill={dose.colorHex || '#38bdf8'}
-                stroke="rgba(255,255,255,0.65)"
-                strokeWidth="0.6"
+                d={`M ${tipX} ${py - 3.8 * stretch} Q ${tipX + 3.0} ${py + 1.4} ${tipX} ${py + 3.6} Q ${tipX - 3.0} ${py + 1.4} ${tipX} ${py - 3.8 * stretch} Z`}
+                fill={dropColor}
+                stroke="rgba(255,255,255,0.72)"
+                strokeWidth="0.55"
               />
             );
           })}
 
         {isFlowing && (
           <ellipse
-            cx={mouthX}
+            cx={tipX}
             cy={hitY}
-            rx={6 + ((phase * 3) % 10)}
-            ry={1.8 + ((phase * 1) % 3)}
+            rx={5 + ((phase * 3.5) % 11)}
+            ry={1.5 + ((phase * 1.1) % 3)}
             fill="none"
-            stroke={dose.colorHex || '#38bdf8'}
+            stroke={dropColor}
             strokeWidth="1.2"
-            opacity={0.75 - ((phase % 3) / 3) * 0.55}
+            opacity={Math.max(0.1, 0.8 - ((phase % 3) / 3) * 0.6)}
           />
         )}
+
+        {/* Pasteur Glass Dropper anchored with tapered nozzle tip at EXACT local (0, 0) */}
+        <g transform={`translate(${tipX.toFixed(1)}, ${tipY.toFixed(1)}) rotate(${tiltDeg.toFixed(1)})`}>
+          {/* Pendant drop clinging to tip */}
+          {pendantR > 0.5 && (
+            <ellipse cx="0" cy={pendantR * 0.9} rx={pendantR * 0.85} ry={pendantR * 1.1} fill={dropColor} opacity="0.92" />
+          )}
+          {/* Inner reagent column */}
+          <path
+            d={`M -1.5 -3 L -4.2 ${-14 - 16 * Math.max(0.12, 1 - frac * 0.8)} L 4.2 ${-14 - 16 * Math.max(0.12, 1 - frac * 0.8)} L 1.5 -3 Z`}
+            fill={dropColor}
+            opacity="0.82"
+          />
+          {/* Borosilicate glass pipette barrel */}
+          <path
+            d="M -1.4 0 L -4.8 -14 L -5.4 -36 L 5.4 -36 L 4.8 -14 L 1.4 0 Z"
+            fill="rgba(241, 245, 249, 0.55)"
+            stroke="#475569"
+            strokeWidth="1.15"
+            strokeLinejoin="round"
+          />
+          {/* Glass specular highlight */}
+          <line x1="-2.8" y1="-34" x2="-2.2" y2="-13" stroke="#ffffff" strokeWidth="1.2" opacity="0.8" strokeLinecap="round" />
+          {/* Graduated marks */}
+          <line x1="1.2" y1="-20" x2="4.2" y2="-20" stroke="#64748b" strokeWidth="0.7" />
+          <line x1="1.2" y1="-26" x2="4.2" y2="-26" stroke="#64748b" strokeWidth="0.7" />
+          <line x1="1.2" y1="-32" x2="4.2" y2="-32" stroke="#64748b" strokeWidth="0.7" />
+          {/* Squeezing red rubber bulb */}
+          <path
+            d={`M -6 -36 L 6 -36 C ${8.5 * squeezePulse} -42, ${8 * squeezePulse} -58, 0 -61 C ${-8 * squeezePulse} -58, ${-8.5 * squeezePulse} -42, -6 -36 Z`}
+            fill="#e11d48"
+            stroke="#9f1239"
+            strokeWidth="1.1"
+          />
+          <ellipse cx={-2.5 * squeezePulse} cy="-48" rx="1.6" ry="5" fill="#fda4af" opacity="0.55" />
+        </g>
       </g>
     );
   }
 
-  // Default: 'bottle' tilting reagent bottle + continuous liquid arc stream
-  const tiltDeg = -18 - easeOut * 92;
-  const remainingFluidScale = Math.max(0.12, 1 - frac * 0.82);
-  const spoutX = mouthX + 6;
-  const spoutY = mouthY - 22;
+  // ── 3. REAGENT BOTTLE MODE: Left pouring lip pinned at EXACT local (0, 0) ──
+  // Bottle approaches from the right of target mouth and tilts counter-clockwise so lip at (0,0) pours right into mouthX!
+  const lipX = mouthX + 6 + (1 - easeOut) * 32 + retract * 20;
+  const lipY = mouthY - 22 - (1 - easeOut) * 20 - retract * 14;
+  // Smooth tilt: -14° approach -> -108° pouring -> steeper as bottle drains (-118°) -> retract
+  const tiltDeg = (-14 - easeOut * (94 + frac * 12)) * (1 - retract * 0.65);
+  const remainingFluidFrac = Math.max(0.14, 1 - frac * 0.8);
   const streamColor = dose.colorHex && dose.colorHex !== '#f8fafc' ? dose.colorHex : '#93c5fd';
+  const isAmberBottle = AMBER_GLASS_FORMULAS.has(dose.formula.toUpperCase());
+  const bottleGlassFill = isAmberBottle ? 'rgba(146, 64, 14, 0.72)' : 'rgba(241, 245, 249, 0.68)';
+  const bottleStroke = isAmberBottle ? '#78350f' : '#475569';
+  const clipId = `ext-bottle-clip-${safeId}`;
+
+  // True downward gravity parabola from exact lip (lipX, lipY) down to (mouthX, hitY)
+  const ctrlX = lipX + (mouthX - lipX) * 0.68;
+  const ctrlY = lipY + (hitY - lipY) * 0.24;
+  const streamTopW = Math.max(2.6, 5.0 - frac * 1.3);
 
   return (
     <g style={{ pointerEvents: 'none' }}>
-      {/* Parabolic pouring liquid jet */}
+      <defs>
+        <clipPath id={clipId}>
+          {/* Inner bottle cavity in local lip-pinned coords (neck center x=+7, body x=[-9..+23], y=[17..73]) */}
+          <path d="M 1.5 2 L 12.5 2 L 13.5 16 Q 22 20 22 27 L 22 68 Q 22 73 17 73 L -3 73 Q -8 73 -8 68 L -8 27 Q -8 20 0.5 16 Z" />
+        </clipPath>
+      </defs>
+
+      {/* True Gravity-Accelerated Pouring Liquid Stream starting EXACTLY at lip (lipX, lipY) */}
       {isFlowing && (
         <g>
           <path
-            d={`M ${spoutX} ${spoutY} Q ${mouthX - 2} ${mouthY + (hitY - mouthY) * 0.35} ${mouthX} ${hitY}`}
+            d={`M ${lipX} ${lipY} Q ${ctrlX} ${ctrlY} ${mouthX} ${hitY}`}
             fill="none"
             stroke={streamColor}
-            strokeWidth={Math.max(3.2, 5.2 - frac * 1.4)}
+            strokeWidth={streamTopW}
             strokeLinecap="round"
-            opacity="0.88"
+            opacity="0.9"
           />
           <path
-            d={`M ${spoutX - 0.8} ${spoutY} Q ${mouthX - 2.6} ${mouthY + (hitY - mouthY) * 0.35} ${mouthX - 0.6} ${hitY}`}
+            d={`M ${lipX - 0.6} ${lipY} Q ${ctrlX - 0.6} ${ctrlY} ${mouthX - 0.5} ${hitY}`}
             fill="none"
             stroke="#ffffff"
-            strokeWidth="1.3"
+            strokeWidth="1.25"
             strokeLinecap="round"
-            strokeDasharray="10 5"
-            strokeDashoffset={-phase * 14}
-            opacity="0.72"
+            strokeDasharray="9 6"
+            strokeDashoffset={-phase * 15}
+            opacity="0.74"
           />
-          {/* Splash ripples & mist droplets on liquid surface */}
+          <circle cx={lipX} cy={lipY} r={streamTopW * 0.52} fill={streamColor} opacity="0.9" />
+          {/* Impact ripples & crown droplets at live liquid surface hitY */}
           <ellipse
             cx={mouthX}
             cy={hitY}
-            rx={8 + ((phase * 4) % 12)}
-            ry={2.2 + ((phase * 1.2) % 3)}
+            rx={6 + ((phase * 4) % 13)}
+            ry={1.9 + ((phase * 1.1) % 3)}
             fill="none"
             stroke={streamColor}
             strokeWidth="1.4"
-            opacity="0.75"
+            opacity="0.78"
           />
-          {[-1, 1].map((dir) => {
-            const pT = (phase * 0.7 + (dir > 0 ? 0.5 : 0)) % 1;
-            const dx = mouthX + dir * (4 + pT * 10);
-            const dy = hitY - Math.sin(pT * Math.PI) * 10;
+          <ellipse cx={mouthX} cy={hitY} rx="5.5" ry="1.8" fill={streamColor} opacity="0.52" />
+          {[-1, 1].map(dir => {
+            const pT = (phase * 0.72 + (dir > 0 ? 0.45 : 0)) % 1;
+            const dx = mouthX + dir * (3.5 + pT * 10);
+            const dy = hitY - Math.sin(pT * Math.PI) * 9.5;
             return (
               <circle
                 key={dir}
                 cx={dx}
                 cy={dy}
-                r={1.8 * (1 - pT * 0.5)}
+                r={1.65 * (1 - pT * 0.45)}
                 fill={streamColor}
                 opacity={0.85 * (1 - pT)}
               />
@@ -202,38 +266,51 @@ export const PouringBottle2D: React.FC<PouringBottle2DProps> = ({ dose, targetEq
         </g>
       )}
 
-      {/* Tilting Amber/Glass Reagent Bottle */}
-      <g transform={`translate(${spoutX + 18}, ${spoutY - 12}) rotate(${tiltDeg})`}>
-        {/* Bottle body */}
+      {/* Reagent Bottle anchored with left pouring rim at EXACT local (0, 0) */}
+      <g transform={`translate(${lipX.toFixed(1)}, ${lipY.toFixed(1)}) rotate(${tiltDeg.toFixed(1)})`}>
+        {/* Gravity-horizontal inner reagent liquid (counter-rotated by -tiltDeg around bottle center (7, 45)) */}
+        <g clipPath={`url(#${clipId})`}>
+          <g transform={`rotate(${(-tiltDeg).toFixed(1)} 7 45)`}>
+            <rect
+              x="-60"
+              y={78 - remainingFluidFrac * 74}
+              width="140"
+              height="110"
+              fill={streamColor}
+              opacity={isAmberBottle ? '0.62' : '0.84'}
+            />
+            <line
+              x1="-60"
+              y1={78 - remainingFluidFrac * 74}
+              x2="80"
+              y2={78 - remainingFluidFrac * 74}
+              stroke="#ffffff"
+              strokeWidth="1.4"
+              opacity="0.65"
+            />
+          </g>
+        </g>
+
+        {/* Outer glass bottle silhouette (left rim sits precisely at (0, 0)) */}
         <path
-          d="M -16 -38 L 16 -38 L 16 14 Q 16 20 10 20 L -10 20 Q -16 20 -16 14 Z"
-          fill="rgba(241, 245, 249, 0.9)"
-          stroke="#475569"
-          strokeWidth="1.6"
-        />
-        {/* Bottle neck */}
-        <path
-          d="M -7 -54 L 7 -54 L 8 -38 L -8 -38 Z"
-          fill="rgba(226, 232, 240, 0.92)"
-          stroke="#475569"
+          d="M 0 0 L 14 0 L 14 4 L 13 4 L 14 16 Q 24 20 24 27 L 24 69 Q 24 75 18 75 L -4 75 Q -10 75 -10 69 L -10 27 Q -10 20 0 16 L 1 4 L 0 4 Z"
+          fill={bottleGlassFill}
+          stroke={bottleStroke}
           strokeWidth="1.5"
+          strokeLinejoin="round"
         />
-        <rect x="-9" y="-57" width="18" height="4" rx="2" fill="#334155" />
-        {/* Reagent liquid column inside bottle */}
-        <rect
-          x="-14"
-          y={20 - 52 * remainingFluidScale}
-          width="28"
-          height={52 * remainingFluidScale}
-          rx="2"
-          fill={streamColor}
-          opacity="0.78"
-        />
-        {/* Chemical label on bottle */}
-        <rect x="-13" y="-22" width="26" height="22" rx="3" fill="#ffffff" stroke="#cbd5e1" strokeWidth="0.9" />
+        {/* Rolled glass lip flange */}
+        <rect x="-1.5" y="-2" width="17" height="4" rx="2" fill={isAmberBottle ? '#92400e' : '#64748b'} />
+        {/* Borosilicate vertical specular sheen */}
+        <path d="M -6.5 27 L -6.5 67" stroke="#ffffff" strokeWidth="2.2" strokeLinecap="round" opacity={isAmberBottle ? '0.32' : '0.72'} />
+        <path d="M 19.5 29 L 19.5 65" stroke="#ffffff" strokeWidth="1.1" strokeLinecap="round" opacity="0.32" />
+
+        {/* Authentic laboratory reagent label */}
+        <rect x="-7" y="32" width="28" height="24" rx="2.5" fill="#ffffff" stroke="#cbd5e1" strokeWidth="0.9" />
+        <rect x="-7" y="32" width="28" height="4.2" rx="1" fill={isAmberBottle ? '#d97706' : '#0284c7'} />
         <text
-          x="0"
-          y="-8"
+          x="7"
+          y="47"
           textAnchor="middle"
           fontSize="7.5"
           fontWeight="800"
@@ -241,6 +318,16 @@ export const PouringBottle2D: React.FC<PouringBottle2DProps> = ({ dose, targetEq
           fontFamily="monospace"
         >
           {dose.formula.slice(0, 7)}
+        </text>
+        <text
+          x="7"
+          y="53.5"
+          textAnchor="middle"
+          fontSize="4.6"
+          fontWeight="700"
+          fill="#64748b"
+        >
+          {isAmberBottle ? 'AMBER AR' : 'REAGENT'}
         </text>
       </g>
     </g>

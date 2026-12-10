@@ -67,6 +67,7 @@ export interface ExperimentValidationState {
   contaminatedTools: Record<string, string | null>;
   recentActions: string[];
   inFlightPours?: readonly { sourceId: string; targetId: string | null }[];
+  stockDosePending?: boolean;
 }
 
 export interface ToolContaminationRecord {
@@ -112,6 +113,13 @@ export interface QuantitativeRubricMetrics {
   conservationWaterVapor_g?: number;
   conservationError_g?: number;
   conservationPrecipitate_g?: number;
+  ironCopperDose_g?: number;
+  ironCopperDoseTarget_g?: number;
+  ironCopperDoseError_g?: number;
+  ironCopperAttached_g?: number;
+  ironCopperTarget_g?: number;
+  ironCopperReleased_g?: number;
+  ironCopperRemainingCu_mmol?: number;
   finalPh?: number;
   maxTemperature_c?: number;
   wasteCollected_g?: number;

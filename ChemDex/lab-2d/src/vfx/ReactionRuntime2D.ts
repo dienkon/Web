@@ -140,7 +140,9 @@ export interface VesselRuntimeVisualState2D {
   ripplePhase: number;
   rippleAmplitude_px: number;
   vortexDepth_px: number;
+  causticPhase: number;
   lastVesselX: number;
+  lastVesselVx: number;
   lastVolume_ml: number;
 
   // Dynamic particle pools
@@ -162,6 +164,7 @@ export interface VesselRuntimeVisualState2D {
   copperPlatingProgress: number; // 0..1
   iodineFrostProgress: number; // 0..1 on upper glass wall
   mgFlashIntensity: number; // 0..1 blinding white bloom
+  h2PopFlashIntensity: number; // 0..1 blue H2 ignition flash at vessel mouth
   thermalDecompProgress: number; // 0..1 bottom-up blackening for Cu(OH)2 -> CuO
   schlierenIntensity: number; // 0..1 refractive thermal/mixing convection shimmer
   lastSizzleSoundAt: number;
@@ -170,6 +173,64 @@ export interface VesselRuntimeVisualState2D {
 
 class ReactionRuntimeEngine2D {
   private states = new Map<string, VesselRuntimeVisualState2D>();
+  private renderListeners = new Set<() => void>();
+
+  public subscribeRender(listener: () => void): () => void {
+    this.renderListeners.add(listener);
+    return () => {
+      this.renderListeners.delete(listener);
+    };
+  }
+
+  public notifyRenderFrame(): void {
+    for (const listener of this.renderListeners) {
+      listener();
+    }
+  }
+
+  /**
+   * Returns true if the vessel has any live motion, animation, particles, thermal convection,
+   * or transient state requiring a 60Hz canvas redraw. Calm vessels sleep at 0% CPU.
+   */
+  public isVesselVisuallyActive(eq: EquipmentState, st: VesselRuntimeVisualState2D): boolean {
+    if (eq.isShattered && st.shards.length > 0) return true;
+    if (
+      st.bubbles.length > 0 ||
+      st.fumes.length > 0 ||
+      st.sparks.length > 0 ||
+      st.plumes.length > 0 ||
+      st.activeTimers.size > 0 ||
+      st.alkaliPellet !== null ||
+      st.colorField.activeDiffusing ||
+      st.mgFlashIntensity > 0.01 ||
+      st.h2PopFlashIntensity > 0.01 ||
+      st.schlierenIntensity > 0.04 ||
+      Math.abs(st.meniscusAngle_deg) > 0.15 ||
+      Math.abs(st.meniscusAngularVel) > 0.2 ||
+      st.rippleAmplitude_px > 0.12 ||
+      st.vortexDepth_px > 0.12
+    ) {
+      return true;
+    }
+    if (st.precipitates.some(p => !p.settled || p.morphology === 'plates' || p.buoyancy === 'suspend')) {
+      return true;
+    }
+    if (
+      eq.hasGas ||
+      eq.isBoiling ||
+      eq.hasFumes ||
+      eq.isBeingHeated ||
+      eq.isStirred ||
+      eq.isPouring ||
+      eq.hasSublimation ||
+      eq.temperature_c > 48 ||
+      (eq.foamHead_mm ?? 0) > 0.4 ||
+      eq.contents.some(c => c.formula.toUpperCase() === 'H2O' && c.state === 's')
+    ) {
+      return true;
+    }
+    return false;
+  }
 
   public getOrCreateState(eq: EquipmentState): VesselRuntimeVisualState2D {
     let st = this.states.get(eq.id);
@@ -186,7 +247,9 @@ class ReactionRuntimeEngine2D {
         ripplePhase: 0,
         rippleAmplitude_px: 0,
         vortexDepth_px: 0,
+        causticPhase: Math.random() * Math.PI * 2,
         lastVesselX: eq.x,
+        lastVesselVx: 0,
         lastVolume_ml: eq.volume_ml,
         bubbles: [],
         precipitates: [],
@@ -202,6 +265,7 @@ class ReactionRuntimeEngine2D {
         copperPlatingProgress: 0,
         iodineFrostProgress: eq.sublimationFrostProgress ?? 0,
         mgFlashIntensity: 0,
+        h2PopFlashIntensity: 0,
         thermalDecompProgress: 0,
         schlierenIntensity: 0,
         lastSizzleSoundAt: 0,
@@ -285,6 +349,24 @@ class ReactionRuntimeEngine2D {
         wakeTrail: [],
       };
       st.rippleAmplitude_px = Math.max(st.rippleAmplitude_px, 5.2);
+    } else if (controllerId === 'h2_pop_flash') {
+      duration_s = 1.2;
+      st.h2PopFlashIntensity = 1.0;
+      st.rippleAmplitude_px = Math.max(st.rippleAmplitude_px, 4.5);
+      for (let i = 0; i < 20; i++) {
+        const angle = -Math.PI * (0.15 + Math.random() * 0.7);
+        const speed = 0.45 + Math.random() * 1.15;
+        st.sparks.push({
+          x: 0.35 + Math.random() * 0.3,
+          y: -0.04,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed,
+          life: 0,
+          maxLife: 0.28 + Math.random() * 0.25,
+          colorHex: i % 3 === 0 ? '#ffffff' : i % 3 === 1 ? '#60a5fa' : '#fb923c',
+          size_px: 2.0 + Math.random() * 2.0,
+        });
+      }
     } else if (controllerId === 'mg_blinding_flash') {
       duration_s = 3.5;
       st.mgFlashIntensity = 1.0;
@@ -538,14 +620,17 @@ class ReactionRuntimeEngine2D {
       const visc = Math.max(0.35, eq.viscosity_mPa_s ?? 0.89);
       const viscMobility = Math.max(0.18, Math.min(1.25, 0.89 / visc));
 
-      // 1. Damped Spring Meniscus Wave Oscillator (responds to dragging, pouring, stirring, boiling)
+      // 1. Damped Spring Meniscus Wave Oscillator (responds to drag acceleration, pouring impact, stirring, boiling)
       const dx = eq.x - st.lastVesselX;
       st.lastVesselX = eq.x;
+      const vx = dx / clampedDt;
+      const ax = (vx - st.lastVesselVx) / clampedDt;
+      st.lastVesselVx = vx;
       const dVol = eq.volume_ml - st.lastVolume_ml;
       st.lastVolume_ml = eq.volume_ml;
 
-      const dragImpulse = -dx * 1.8;
-      const pourImpulse = Math.abs(dVol) > 0.05 ? (Math.random() - 0.5) * 18 : 0;
+      const dragImpulse = Math.max(-28, Math.min(28, -dx * 1.6 - ax * 0.0018));
+      const pourImpulse = Math.abs(dVol) > 0.04 ? (Math.random() - 0.5) * Math.min(26, 12 + Math.abs(dVol) * 6) : 0;
       const omega0 = 14.0;
       const zeta = 0.22 + Math.min(0.35, (visc - 0.89) * 0.04); // Higher viscosity damps slosh faster
       const accel =
@@ -555,14 +640,20 @@ class ReactionRuntimeEngine2D {
 
       st.meniscusAngularVel += accel * clampedDt;
       st.meniscusAngle_deg = Math.max(-18, Math.min(18, st.meniscusAngle_deg + st.meniscusAngularVel * clampedDt));
+      if (Math.abs(st.meniscusAngle_deg) < 0.04 && Math.abs(st.meniscusAngularVel) < 0.08 && Math.abs(dx) < 0.01) {
+        st.meniscusAngle_deg = 0;
+        st.meniscusAngularVel = 0;
+      }
 
+      st.causticPhase += clampedDt * (1.8 + (eq.isBeingHeated ? 1.6 : 0) + (eq.isStirred ? 2.4 : 0));
       st.ripplePhase += clampedDt * (eq.isBoiling ? 18 : eq.hasGas ? 14 : 8);
       const targetRipple =
         (eq.isBoiling ? 3.5 * Math.max(0.3, eq.boilingIntensity ?? 0.6) : 0) +
         (eq.hasGas ? (eq.effervescenceSpeed === 'instant' ? 3.2 : 1.8) : 0) +
-        (eq.isPouring || Math.abs(dVol) > 0.02 ? 2.5 : 0) +
+        (eq.isPouring || Math.abs(dVol) > 0.02 ? 2.8 : 0) +
         (st.alkaliPellet ? 3.8 : 0);
       st.rippleAmplitude_px += (targetRipple - st.rippleAmplitude_px) * Math.min(1, clampedDt * 6);
+      if (targetRipple === 0 && st.rippleAmplitude_px < 0.05) st.rippleAmplitude_px = 0;
 
       const stirStrength = eq.isStirred ? Math.max(0.45, eq.stirringSpeed ?? 0.8) : Math.max(0, eq.stirIntensity ?? 0);
       const targetVortex = stirStrength > 0.05 ? 8.5 * stirStrength : 0;
@@ -622,6 +713,9 @@ class ReactionRuntimeEngine2D {
 
       if (st.mgFlashIntensity > 0) {
         st.mgFlashIntensity = Math.max(0, st.mgFlashIntensity - clampedDt * 0.45);
+      }
+      if (st.h2PopFlashIntensity > 0) {
+        st.h2PopFlashIntensity = Math.max(0, st.h2PopFlashIntensity - clampedDt * 1.9);
       }
       st.schlierenIntensity = Math.max(
         eq.isBeingHeated ? 0.35 : 0,

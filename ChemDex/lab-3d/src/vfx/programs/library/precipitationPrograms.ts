@@ -121,6 +121,7 @@ export const PRECIPITATION_PROGRAMS: ReactionProgram[] = [
       timeline: [
         { id: 'precip', atom: 'precipitateNucleation', anchor: 'pourPoint', window: [0, 0.4], intensity: 1.3, params: { morphology: 'curd', color: '#f8fafc', nucleationRate: 95 } },
         { id: 'turb', atom: 'turbidityShift', anchor: 'bulk', window: [0, 0.4], intensity: 1.0, params: { maxTurbidity: 0.88, hazeColor: '#f8fafc' } },
+        { id: 'curds', atom: 'curdyClumps', anchor: 'bulk', window: [0.1, 0.95], intensity: 0.9, params: { photodarkeningRate: 0.45 } },
         { id: 'stokes', atom: 'stokesSedimentation', anchor: 'bottom', window: [0.35, 1.0], intensity: 1.2, params: { stokesRadius_um: 4.5, sedimentColor: '#f1f5f9', bedHeight_mm: 7.0 } }
       ],
       after: {
@@ -161,6 +162,7 @@ export const PRECIPITATION_PROGRAMS: ReactionProgram[] = [
       duration_s: 6.5,
       timeline: [
         { id: 'precip', atom: 'precipitateNucleation', anchor: 'pourPoint', window: [0, 0.4], intensity: 1.2, params: { morphology: 'curd', color: '#fef3c7', nucleationRate: 90 } },
+        { id: 'curds', atom: 'curdyClumps', anchor: 'bulk', window: [0.1, 0.95], intensity: 0.85, params: { photodarkeningRate: 0.42 } },
         { id: 'stokes', atom: 'stokesSedimentation', anchor: 'bottom', window: [0.35, 1.0], intensity: 1.1, params: { stokesRadius_um: 4.0, sedimentColor: '#fef3c7', bedHeight_mm: 6.5 } }
       ],
       after: {
@@ -202,6 +204,7 @@ export const PRECIPITATION_PROGRAMS: ReactionProgram[] = [
       duration_s: 6.5,
       timeline: [
         { id: 'precip', atom: 'precipitateNucleation', anchor: 'pourPoint', window: [0, 0.4], intensity: 1.3, params: { morphology: 'curd', color: '#fef08a', nucleationRate: 95 } },
+        { id: 'curds', atom: 'curdyClumps', anchor: 'bulk', window: [0.08, 0.92], intensity: 0.85, params: { photodarkeningRate: 0.35 } },
         { id: 'stokes', atom: 'stokesSedimentation', anchor: 'bottom', window: [0.35, 1.0], intensity: 1.2, params: { stokesRadius_um: 5.0, sedimentColor: '#fde047', bedHeight_mm: 7.0 } }
       ],
       after: {
@@ -244,6 +247,7 @@ export const PRECIPITATION_PROGRAMS: ReactionProgram[] = [
       duration_s: 8.5,
       timeline: [
         { id: 'precip', atom: 'precipitateNucleation', anchor: 'pourPoint', window: [0, 0.4], intensity: 1.2, params: { morphology: 'fine_powder', color: '#facc15', nucleationRate: 90 } },
+        { id: 'turb', atom: 'turbidityShift', anchor: 'bulk', window: [0, 0.55], intensity: 0.9, params: { maxTurbidity: 0.78, hazeColor: '#fef08a' } },
         { id: 'stokes', atom: 'stokesSedimentation', anchor: 'bottom', window: [0.35, 1.0], intensity: 1.3, params: { stokesRadius_um: 12.0, sedimentColor: '#eab308', bedHeight_mm: 7.5 } }
       ],
       after: {
@@ -367,6 +371,7 @@ export const PRECIPITATION_PROGRAMS: ReactionProgram[] = [
       duration_s: 7.0,
       timeline: [
         { id: 'precip', atom: 'precipitateNucleation', anchor: 'pourPoint', window: [0, 0.45], intensity: 1.3, params: { morphology: 'gel', color: '#38bdf8', nucleationRate: 85 } },
+        { id: 'turb', atom: 'turbidityShift', anchor: 'bulk', window: [0, 0.5], intensity: 0.9, params: { maxTurbidity: 0.82, hazeColor: '#7dd3fc' } },
         { id: 'stokes', atom: 'stokesSedimentation', anchor: 'bottom', window: [0.35, 1.0], intensity: 1.0, params: { stokesRadius_um: 6.0, sedimentColor: '#0284c7', bedHeight_mm: 8.5 } }
       ],
       after: {
@@ -408,6 +413,7 @@ export const PRECIPITATION_PROGRAMS: ReactionProgram[] = [
       duration_s: 7.0,
       timeline: [
         { id: 'precip', atom: 'precipitateNucleation', anchor: 'pourPoint', window: [0, 0.45], intensity: 1.3, params: { morphology: 'floc', color: '#9a3412', nucleationRate: 90 } },
+        { id: 'turb', atom: 'turbidityShift', anchor: 'bulk', window: [0, 0.5], intensity: 0.95, params: { maxTurbidity: 0.88, hazeColor: '#b45309' } },
         { id: 'stokes', atom: 'stokesSedimentation', anchor: 'bottom', window: [0.35, 1.0], intensity: 1.1, params: { stokesRadius_um: 3.5, sedimentColor: '#7c2d12', bedHeight_mm: 7.5 } }
       ],
       after: {
@@ -448,6 +454,7 @@ export const PRECIPITATION_PROGRAMS: ReactionProgram[] = [
       duration_s: 7.0,
       timeline: [
         { id: 'precip', atom: 'precipitateNucleation', anchor: 'pourPoint', window: [0, 0.45], intensity: 1.2, params: { morphology: 'gel', color: '#65826a', nucleationRate: 80 } },
+        { id: 'ageing', atom: 'precipitateAgeing', anchor: 'bulk', window: [0.25, 1.0], intensity: 0.85, params: { photodarkeningRate: 0.28 } },
         { id: 'stokes', atom: 'stokesSedimentation', anchor: 'bottom', window: [0.35, 1.0], intensity: 1.0, params: { stokesRadius_um: 4.5, sedimentColor: '#65826a', bedHeight_mm: 6.5 } }
       ],
       after: {
@@ -487,7 +494,8 @@ export const PRECIPITATION_PROGRAMS: ReactionProgram[] = [
     visual: {
       duration_s: 6.5,
       timeline: [
-        { id: 'mix', atom: 'liquidSwirl', anchor: 'pourPoint', window: [0, 0.6], intensity: 0.4, params: { speed: 0.7, color: '#f8fafc' } }
+        { id: 'mix', atom: 'liquidSwirl', anchor: 'pourPoint', window: [0, 0.6], intensity: 0.4, params: { speed: 0.7, color: '#f8fafc' } },
+        { id: 'tyndall', atom: 'tyndallBeam', anchor: 'bulk', window: [0.06, 0.85], intensity: 0.72, params: { color: '#f1f5f9' } }
       ],
       after: {
         liquidColor: '#f8fafc',
@@ -528,6 +536,7 @@ export const PRECIPITATION_PROGRAMS: ReactionProgram[] = [
       timeline: [
         { id: 'precip', atom: 'precipitateNucleation', anchor: 'pourPoint', window: [0, 0.4], intensity: 1.5, params: { morphology: 'amorphous_black', color: '#18181b', nucleationRate: 110 } },
         { id: 'turb', atom: 'turbidityShift', anchor: 'bulk', window: [0, 0.4], intensity: 1.2, params: { maxTurbidity: 0.99, hazeColor: '#09090b' } },
+        { id: 'colloid', atom: 'blackFineColloid', anchor: 'bulk', window: [0.05, 0.85], intensity: 0.9, params: { color: '#18181b' } },
         { id: 'stokes', atom: 'stokesSedimentation', anchor: 'bottom', window: [0.3, 1.0], intensity: 1.2, params: { stokesRadius_um: 5.0, sedimentColor: '#18181b', bedHeight_mm: 6.5 } }
       ],
       after: {
@@ -568,6 +577,7 @@ export const PRECIPITATION_PROGRAMS: ReactionProgram[] = [
       duration_s: 6.0,
       timeline: [
         { id: 'precip', atom: 'precipitateNucleation', anchor: 'pourPoint', window: [0, 0.4], intensity: 1.4, params: { morphology: 'amorphous_black', color: '#18181b', nucleationRate: 100 } },
+        { id: 'colloid', atom: 'blackFineColloid', anchor: 'bulk', window: [0.05, 0.85], intensity: 0.92, params: { color: '#09090b' } },
         { id: 'stokes', atom: 'stokesSedimentation', anchor: 'bottom', window: [0.3, 1.0], intensity: 1.2, params: { stokesRadius_um: 6.0, sedimentColor: '#18181b', bedHeight_mm: 7.0 } }
       ],
       after: {
@@ -608,6 +618,7 @@ export const PRECIPITATION_PROGRAMS: ReactionProgram[] = [
       duration_s: 6.5,
       timeline: [
         { id: 'precip', atom: 'precipitateNucleation', anchor: 'pourPoint', window: [0, 0.4], intensity: 1.2, params: { morphology: 'fine_powder', color: '#fef08a', nucleationRate: 85 } },
+        { id: 'turb', atom: 'turbidityShift', anchor: 'bulk', window: [0, 0.5], intensity: 0.92, params: { maxTurbidity: 0.9, hazeColor: '#fef08a' } },
         { id: 'stokes', atom: 'stokesSedimentation', anchor: 'bottom', window: [0.35, 1.0], intensity: 1.0, params: { stokesRadius_um: 2.0, sedimentColor: '#facc15', bedHeight_mm: 5.5 } }
       ],
       after: {
@@ -648,6 +659,7 @@ export const PRECIPITATION_PROGRAMS: ReactionProgram[] = [
       duration_s: 6.5,
       timeline: [
         { id: 'precip', atom: 'precipitateNucleation', anchor: 'pourPoint', window: [0, 0.4], intensity: 1.3, params: { morphology: 'fine_powder', color: '#991b1b', nucleationRate: 90 } },
+        { id: 'turb', atom: 'turbidityShift', anchor: 'bulk', window: [0, 0.5], intensity: 0.95, params: { maxTurbidity: 0.92, hazeColor: '#b91c1c' } },
         { id: 'stokes', atom: 'stokesSedimentation', anchor: 'bottom', window: [0.35, 1.0], intensity: 1.1, params: { stokesRadius_um: 3.5, sedimentColor: '#7f1d1d', bedHeight_mm: 6.0 } }
       ],
       after: {

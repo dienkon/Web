@@ -250,6 +250,40 @@ export class StockWorld {
         return;
       }
     }
+    if (group.powder && mass_g > 1e-12 && g.colliders.length === 1) {
+      const scale = Math.cbrt(mass_g / 1000 / group.density_kg_m3 / group.unitVolume);
+      const coating = group.carrierCoatings?.[g.pose.id] ?? { mass_g: 0, volume_ml: 0 };
+      const coreVolume = mass_g / 1000 / group.density_kg_m3;
+      const volume_m3 = coreVolume + coating.volume_ml * 1e-6;
+      const newRadius = Math.cbrt(volume_m3 * 3 / (4 * Math.PI));
+      const oldRadius = Math.cbrt(g.volume_m3 * 3 / (4 * Math.PI));
+      const collider = g.colliders[0];
+      if (Math.abs(newRadius - oldRadius) > 0.000005) {
+        const desc = RAPIER.ColliderDesc.ball(newRadius * S);
+        collider.setShape(desc.shape);
+        g.collisionShapes = [{ desc, weight: 1 }];
+      }
+      collider.setMass((mass_g + coating.mass_g) / 1000);
+      g.body.recomputeMassPropertiesFromColliders();
+      g.pose = { ...g.pose, mass_g, scale_m: scale };
+      g.coating = coating; g.group = group; g.volume_m3 = volume_m3;
+      return;
+    }
+    if (!group.powder && !group.wire && !group.convexParts?.length && mass_g > 1e-12 && g.colliders.length === 1) {
+      const scale = Math.cbrt(mass_g / 1000 / group.density_kg_m3 / group.unitVolume);
+      const coating = group.carrierCoatings?.[g.pose.id] ?? { mass_g: 0, volume_ml: 0 };
+      const coreVolume = mass_g / 1000 / group.density_kg_m3;
+      const volume_m3 = coreVolume + coating.volume_ml * 1e-6;
+      const relVolDiff = Math.abs(volume_m3 - g.volume_m3) / Math.max(1e-15, g.volume_m3);
+      if (relVolDiff <= 0.015) {
+        // Keep Rapier rigid body & resting contacts alive across micro-steps of reaction consumption/plating.
+        g.colliders[0].setMass((mass_g + coating.mass_g) / 1000);
+        g.body.recomputeMassPropertiesFromColliders();
+        g.pose = { ...g.pose, mass_g, scale_m: scale };
+        g.coating = coating; g.group = group; g.volume_m3 = volume_m3;
+        return;
+      }
+    }
     const p = this.pose(g);
     this.world.removeRigidBody(g.body); this.grains.delete(p.id);
     if (mass_g > 1e-12) this.create(g.owner, group, mass_g, p.position_m, p.rotation,

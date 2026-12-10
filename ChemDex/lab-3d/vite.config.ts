@@ -44,6 +44,7 @@ export default defineConfig(() => {
             // The reaction library is opened by a dynamic import in the lessons panel.
             if (norm.endsWith('/src/data/curriculum/reactions.vi.json')) return 'data-reaction-library';
             if (norm.includes('node_modules')) {
+              if (norm.includes('/node_modules/@dimforge/rapier3d') || norm.includes('/node_modules/@react-three/rapier')) return 'vendor-rapier';
               if (norm.includes('/node_modules/three/')) return 'vendor-three';
               if (norm.includes('/node_modules/@react-three/postprocessing/') || norm.includes('/node_modules/postprocessing/') || norm.includes('/node_modules/n8ao/')) return 'vendor-postfx';
               if (norm.includes('/node_modules/@react-three/') || norm.includes('/node_modules/three-stdlib/') || norm.includes('/node_modules/troika-')) return 'vendor-r3f';
@@ -53,6 +54,9 @@ export default defineConfig(() => {
               if (norm.includes('/node_modules/lucide-react/') || norm.includes('/node_modules/zod/') || norm.includes('/node_modules/@google/genai/')) return 'vendor-ui';
               if (norm.includes('/node_modules/react/') || norm.includes('/node_modules/react-dom/') || norm.includes('/node_modules/scheduler/') || norm.includes('/node_modules/zustand/')) return 'vendor-react';
             }
+            if (norm.includes('reaction-catalog.generated') || norm.includes('reaction-chains.generated')) return 'data-reaction-catalog';
+            if (norm.includes('/data/curriculum/') || norm.includes('/src/data/experiments')) return 'data-curriculum';
+            if (norm.includes('/src/vfx/catalog/atoms/')) return 'vfx-atoms';
             if (norm.includes('/src/vfx/programs/library/')) return 'vfx-programs';
           },
         },

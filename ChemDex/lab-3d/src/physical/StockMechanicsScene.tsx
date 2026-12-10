@@ -28,6 +28,40 @@ import { publishStockPresentation, clearStockPresentation } from './stockPresent
 import { queueStockBoundaryFrame } from './stockBoundaryQueue';
 import { moveCarriedVesselIds } from './carriedVessels';
 
+const _worldQuat = new Quaternion();
+const _worldPos = new Vector3();
+const _fallbackEuler = new Euler();
+const _fallbackQuat = new Quaternion();
+
+function compactContentsSignature(contents: VesselState['contents']): string {
+  let out = '';
+  for (let i = 0; i < contents.length; i++) {
+    const c = contents[i];
+    out += `${c.formula}:${c.phase ?? ''}:${Math.round(c.mass_g * 1e6)};`;
+  }
+  return out;
+}
+
+function grainsVisuallyUnchanged(
+  prev: VesselState['stockMotion'] | undefined,
+  next: NonNullable<VesselState['stockMotion']>['grains'],
+): boolean {
+  if (!prev || prev.grains.length !== next.length) return false;
+  for (let i = 0; i < next.length; i++) {
+    const a = prev.grains[i], b = next[i];
+    if (a.id !== b.id || a.formula !== b.formula || a.sleeping !== b.sleeping || a.contacting !== b.contacting) return false;
+    if (Math.abs(a.mass_g - b.mass_g) > 1e-7 || Math.abs(a.scale_m - b.scale_m) > 1e-6) return false;
+    if (Math.abs(a.position_m[0] - b.position_m[0]) > 1e-4
+      || Math.abs(a.position_m[1] - b.position_m[1]) > 1e-4
+      || Math.abs(a.position_m[2] - b.position_m[2]) > 1e-4) return false;
+    if (Math.abs(a.rotation[0] - b.rotation[0]) > 1e-3
+      || Math.abs(a.rotation[1] - b.rotation[1]) > 1e-3
+      || Math.abs(a.rotation[2] - b.rotation[2]) > 1e-3
+      || Math.abs(a.rotation[3] - b.rotation[3]) > 1e-3) return false;
+  }
+  return true;
+}
+
 /** A lazy Worker owns stock contacts. This bridge uploads commands/snapshots;
  * it does not integrate grain motion in a render callback. */
 export function StockMechanicsScene() {
@@ -97,6 +131,7 @@ export function StockMechanicsScene() {
           const grains = reconcileStockReplyPoses(snapshot.grains
             .filter(g => g.vesselId === id && !spills[`stock_spill_${g.pose.id}`]).map(g => g.pose), expected, v);
           if (!grains.length && !v.stockMotion) continue;
+          if (v.stockMotion && grainsVisuallyUnchanged(v.stockMotion, grains)) continue;
           const motion = { tick: snapshot.tick, grains }; last.current.set(id, motion);
           vessels[id] = { ...v, stockMotion: motion }; changed = true;
         }
@@ -160,8 +195,8 @@ export function StockMechanicsScene() {
     const posedVessels = Object.values(app.vessels).map(v => {
       const parent = renderedVesselBody(v.id)?.parent;
       if (!parent) return v;
-      const rotation = parent.getWorldQuaternion(new Quaternion()).toArray() as Quat;
-      return { ...v, position: parent.getWorldPosition(new Vector3()).toArray() as Vec3,
+      const rotation = parent.getWorldQuaternion(_worldQuat).toArray() as Quat;
+      return { ...v, position: parent.getWorldPosition(_worldPos).toArray() as Vec3,
         physicalMotion: { tick: v.physicalMotion?.tick ?? 0, velocity_m_s: v.physicalMotion?.velocity_m_s ?? [0, 0, 0] as Vec3,
           angularVelocity_rad_s: v.physicalMotion?.angularVelocity_rad_s ?? [0, 0, 0] as Vec3, rotation } };
     });
@@ -170,18 +205,23 @@ export function StockMechanicsScene() {
     const carryIds = [...new Set([...activelyCarried, ...previouslyCarried])];
     const boundaryPoses = posedVessels.map(v => ({ id: v.id,
       position_m: scenePointToSI(v.position), rotation: v.physicalMotion?.rotation
-        ?? new Quaternion().setFromEuler(new Euler(0, v.rotationY ?? 0, v.rotationZ ?? 0, 'YXZ')).toArray() as Quat,
+        ?? _fallbackQuat.setFromEuler(_fallbackEuler.set(0, v.rotationY ?? 0, v.rotationZ ?? 0, 'YXZ')).toArray() as Quat,
       carryStock: activelyCarried.has(v.id) || previouslyCarried.has(v.id),
       releaseStock: previouslyCarried.has(v.id) && !activelyCarried.has(v.id) }));
     queueStockBoundaryFrame(state, { seconds: acceptedFrameSeconds(delta) * app.timeScale,
       containers: boundaryPoses }, app.isSimulationPaused);
     lastCarriedVessels.current = activelyCarried;
     if (state.busy || !app.isSimulationPaused && state.pending < 1 / 30) return;
-    const signature = JSON.stringify([posedVessels.map(v => [v.id, v.type, v.capacity_ml, v.position, v.rotationY, v.rotationZ,
-      v.physicalMotion?.rotation, v.effectSampleRevision, v.contents, v.stockMotion && v.stockMotion !== last.current.get(v.id) ? v.stockMotion.tick : null]),
-      carryIds, Object.values(app.spills).map(s => [s.id, s.stockMotion?.mass_g,
-        s.stockMotion && !sameTrajectory(s.stockMotion, lastSpills.current.get(s.stockMotion.id)) ? s.stockMotion : null]), pendingStockContacts(), PourController.getSession()?.sourcePos,
-      PourController.getSession()?.sourceRotationZ, PourController.getSession()?.tilt]);
+    const pourSession = PourController.getSession();
+    const signature = [
+      posedVessels.map(v => `${v.id}|${v.type}|${v.capacity_ml}|${v.position.join(',')}|${v.rotationY ?? 0}|${v.rotationZ ?? 0}|${v.physicalMotion?.rotation?.join(',') ?? ''}|${v.effectSampleRevision ?? 0}|${compactContentsSignature(v.contents)}|${v.stockMotion && v.stockMotion !== last.current.get(v.id) ? v.stockMotion.tick : ''}`).join('~'),
+      carryIds.join(','),
+      Object.values(app.spills).map(s => `${s.id}|${s.stockMotion?.mass_g ?? ''}|${s.stockMotion && !sameTrajectory(s.stockMotion, lastSpills.current.get(s.stockMotion.id)) ? s.stockMotion.position_m.join(',') : ''}`).join('~'),
+      pendingStockContacts().length,
+      pourSession?.sourcePos?.join(',') ?? '',
+      pourSession?.sourceRotationZ ?? '',
+      pourSession?.tilt ?? '',
+    ].join('#');
     if (app.isSimulationPaused && signature === state.signature && state.path.length === 0) return;
     state.signature = signature;
     const containers = posedVessels.map(v => {

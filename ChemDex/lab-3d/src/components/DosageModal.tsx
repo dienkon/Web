@@ -1,6 +1,5 @@
 import React, { useState, useEffect } from 'react';
 import { useAppStore, getChemical } from '../store/useAppStore';
-import { labSound } from '../utils/audio';
 import { Scale, Droplet, Beaker, Check, X, Sparkles, TestTube, ArrowRight, AlertTriangle } from 'lucide-react';
 import { NOMINAL_DROP_ML } from '../handling/doseTiming';
 import { liquidDosePlan } from '../handling/liquidDosePlan';
@@ -41,17 +40,11 @@ function DosageModalDialog({ pendingDispense, guidedAmount }: InnerProps) {
       setPendingDispense(null);
       return;
     }
-    // Play realistic procedural audio
-    if (isSolid) {
-      labSound.playSolidDrop();
-    } else if (dosePlan.mode === 'pour') {
-      labSound.playLiquidPour(1.4);
-    }
 
-    // Trigger pour animation and store amount with appropriate scale
+    // Trigger pour animation (audio is synchronized precisely with spout exit & liquid impact)
     triggerPour(chemical, targetVesselId, isIndicator ? amount * NOMINAL_DROP_ML : amount);
     setPendingDispense(null);
-  }, [isSolid, chemical, targetVesselId, isIndicator, amount, triggerPour, setPendingDispense, activeTool, chemDef.color, dosePlan.mode]);
+  }, [isSolid, chemical, targetVesselId, isIndicator, amount, triggerPour, setPendingDispense, activeTool, chemDef.color]);
 
   const confirmRef = React.useRef(handleConfirm);
   confirmRef.current = handleConfirm;

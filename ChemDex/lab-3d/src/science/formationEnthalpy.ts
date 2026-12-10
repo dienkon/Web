@@ -74,6 +74,22 @@ const FORMATION: Record<string, Datum> = {
   ...data({ '[Ag(NH3)2]+|aq': -111.29 }, NBS + '#page=170'),
   ...data({ '[Ag(S2O3)2]^3-|aq': -1285.7 }, NBS + '#page=169'),
   ...data({ 'H2O2|aq': -190.75 }, 'https://atct.anl.gov/Thermochemical%20Data/version%201.122/reaction/?c1=-1&c2=1&species_number%5B%5D=1155&species_number%5B%5D=847'),
+  // Additional Wagman et al. (1982) NBS 298.15 K standard formation enthalpies:
+  // Al(OH)3(cr, gibbsite), CaC2(cr), CH3COOH(aq/l), CH3COO-(aq), AlO2-(aq),
+  // C2O4^2-(aq), C2H5OH(aq), CH3COOC2H5(l), CH3COOCH3(l).
+  ...data({ 'CaC2|s': -59.8 }, OPENSTAX),
+  ...data({ 'Al(OH)3|s': -1276.0 }, NBS + '#page=126'),
+  ...data({ 'AlO2-|aq': -930.9 }, NBS + '#page=126'),
+  ...data({ 'CH3COOH|l': -484.5, 'CH3COOH|aq': -485.76, 'CH3COO-|aq': -486.01, 'C2O4^2-|aq': -825.1, 'C2H5OH|aq': -288.3 }, NBS + '#page=104'),
+  ...data({ 'H2C2O4|aq': -818.8 }, NBS + '#page=103'),
+  ...data({ 'CH3CHO|aq': -212.23, 'CH3CHO|g': -166.19 }, NBS + '#page=101'),
+  ...data({ 'Co(OH)2|s': -539.7 }, NBS + '#page=195'),
+  ...data({ 'Ni(OH)2|s': -529.7 }, NBS + '#page=201'),
+  ...data({ '[Ni(NH3)6]^2+|aq': -630.1 }, NBS + '#page=202'),
+  ...data({ '[Cu(NH3)4]^2+|aq': -348.5 }, NBS + '#page=165'),
+  ...data({ 'Cr^3+|aq': -256.1 }, NBS + '#page=206'),
+  ...data({ 'KMnO4|s': -837.2 }, NBS + '#page=300'),
+  ...data({ 'CH3COOC2H5|l': -463.2, 'CH3COOCH3|l': -441.9 }, 'https://webbook.nist.gov/cgi/cbook.cgi?ID=C141786&Mask=2'),
 };
 
 // Explicit dissociation only. No regex that guesses the charge of an unknown
@@ -104,14 +120,19 @@ const AQUEOUS_IONS: Record<string, Record<string, number>> = {
   CuSO4: { 'Cu^2+': 1, 'SO4^2-': 1 }, FeSO4: { 'Fe^2+': 1, 'SO4^2-': 1 },
   ZnSO4: { 'Zn^2+': 1, 'SO4^2-': 1 }, MgSO4: { 'Mg^2+': 1, 'SO4^2-': 1 },
   MnSO4: { 'Mn^2+': 1, 'SO4^2-': 1 }, NiSO4: { 'Ni^2+': 1, 'SO4^2-': 1 },
-  'Fe2(SO4)3': { 'Fe^3+': 2, 'SO4^2-': 3 },
+  'Fe2(SO4)3': { 'Fe^3+': 2, 'SO4^2-': 3 }, 'Cr2(SO4)3': { 'Cr^3+': 2, 'SO4^2-': 3 },
   NH4Cl: { 'NH4+': 1, 'Cl-': 1 }, NH4NO3: { 'NH4+': 1, 'NO3-': 1 },
   '(NH4)2SO4': { 'NH4+': 2, 'SO4^2-': 1 },
   Na2S: { 'Na+': 2, 'S^2-': 1 }, Na2S2O3: { 'Na+': 2, 'S2O3^2-': 1 },
   KMnO4: { 'K+': 1, 'MnO4-': 1 }, K2CrO4: { 'K+': 2, 'CrO4^2-': 1 },
   Na2CrO4: { 'Na+': 2, 'CrO4^2-': 1 }, K2Cr2O7: { 'K+': 2, 'Cr2O7^2-': 1 },
   '[Ag(NH3)2]Cl': { '[Ag(NH3)2]+': 1, 'Cl-': 1 },
+  '[Cu(NH3)4]SO4': { '[Cu(NH3)4]^2+': 1, 'SO4^2-': 1 },
+  '[Ni(NH3)6]SO4': { '[Ni(NH3)6]^2+': 1, 'SO4^2-': 1 },
   'Na3[Ag(S2O3)2]': { 'Na+': 3, '[Ag(S2O3)2]^3-': 1 },
+  CH3COONa: { 'Na+': 1, 'CH3COO-': 1 },
+  NaAlO2: { 'Na+': 1, 'AlO2-': 1 },
+  Na2C2O4: { 'Na+': 2, 'C2O4^2-': 1 },
 };
 const ELEMENT_REFERENCES = new Set(['Na|s', 'K|s', 'Li|s', 'Ca|s', 'Mg|s', 'Zn|s', 'Fe|s',
   'Cu|s', 'Ag|s', 'Al|s', 'Pb|s', 'S|s', 'S8|s', 'C|s', 'I2|s', 'Br2|l',

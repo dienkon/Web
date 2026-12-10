@@ -1,0 +1,12 @@
+{
+  "checkedAt": "2026-11-18T12:45:49.816Z",
+  "scenario": "Three vessel logic/physics, high tier, 120 steps at dt=1/60",
+  "webglRenderingIncluded": false,
+  "browserFpsVerified": false,
+  "averageStep_ms": 3.15634666666662,
+  "p95Step_ms": 6.959799999999632,
+  "maximumStep_ms": 32.8095000000003,
+  "heapDelta_MB": 4.317085266113281,
+  "heapMeasurement": "retained-after-full-gc",
+  "rawHeapDelta_MB": 7.924507141113281
+}

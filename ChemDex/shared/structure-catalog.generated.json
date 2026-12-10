@@ -148,7 +148,10 @@
       "HNO3",
       "HNO3 (conc)",
       "Axit Nitric (Đặc 68%)",
-      "Nitric Acid (Conc 68%)"
+      "Nitric Acid (Conc 68%)",
+      "HNO3 (dil)",
+      "Axit Nitric (Loãng 2M)",
+      "Nitric Acid (Dilute, 2M)"
     ]
   },
   {
@@ -307,7 +310,10 @@
       }
     ],
     "aliases": [
-      "Ba(OH)2"
+      "Ba(OH)2",
+      "Ba(OH)2",
+      "Bari Hiđroxit (0,1M)",
+      "Barium Hydroxide Solution (0.1M)"
     ],
     "atomCount": 5
   },
@@ -1282,7 +1288,10 @@
       }
     ],
     "aliases": [
-      "AlCl3"
+      "AlCl3",
+      "AlCl3",
+      "Nhôm Clorua (0,5M)",
+      "Aluminum Chloride Solution (0.5M)"
     ],
     "atomCount": 4
   },
@@ -1320,7 +1329,10 @@
       }
     ],
     "aliases": [
-      "ZnSO4"
+      "ZnSO4",
+      "ZnSO4",
+      "Kẽm Sunfat (0,5M)",
+      "Zinc Sulfate Solution (0.5M)"
     ],
     "atomCount": 6
   },
@@ -1353,7 +1365,10 @@
       }
     ],
     "aliases": [
-      "Na2S"
+      "Na2S",
+      "Na2S",
+      "Natri Sunfua (0,5M)",
+      "Sodium Sulfide Solution (0.5M)"
     ],
     "atomCount": 3
   },
@@ -1386,7 +1401,10 @@
       }
     ],
     "aliases": [
-      "Na2SO3"
+      "Na2SO3",
+      "Na2SO3",
+      "Natri Sunfit (0,5M)",
+      "Sodium Sulfite Solution (0.5M)"
     ],
     "atomCount": 6
   },
@@ -1511,7 +1529,10 @@
     "kind": "composition",
     "family": "inorganic",
     "aliases": [
-      "Br2"
+      "Br2",
+      "Br2",
+      "Nước Brom Br2 (Nâu Cam)",
+      "Bromine Water (0.05M, Orange)"
     ],
     "atomCount": 2
   },
@@ -1658,7 +1679,10 @@
     "cid": 996,
     "atomCount": 13,
     "aliases": [
-      "C6H5OH"
+      "C6H5OH",
+      "C6H5OH",
+      "Phenol C6H5OH (Dung Dịch)",
+      "Phenol Solution (0.5M)"
     ]
   },
   {
@@ -1688,7 +1712,10 @@
     "cid": 1004,
     "atomCount": 8,
     "aliases": [
-      "H3PO4"
+      "H3PO4",
+      "H3PO4",
+      "Axit Photphoric (1M)",
+      "Phosphoric Acid (1M)"
     ]
   },
   {
@@ -2308,7 +2335,10 @@
       }
     ],
     "aliases": [
-      "MgCl2"
+      "MgCl2",
+      "MgCl2",
+      "Magie Clorua (0,5M)",
+      "Magnesium Chloride Solution (0.5M)"
     ],
     "atomCount": 3
   },
@@ -2377,7 +2407,10 @@
       }
     ],
     "aliases": [
-      "(NH4)2SO4"
+      "(NH4)2SO4",
+      "(NH4)2SO4",
+      "Amoni Sunfat (0,5M)",
+      "Ammonium Sulfate Solution (0.5M)"
     ],
     "atomCount": 15
   },
@@ -2497,7 +2530,10 @@
       }
     ],
     "aliases": [
-      "FeS"
+      "FeS",
+      "FeS",
+      "Sắt(II) Sunfua (Hạt Đen)",
+      "Iron(II) Sulfide (Black Granules)"
     ],
     "atomCount": 2
   },
@@ -2985,7 +3021,10 @@
     "cid": 753,
     "atomCount": 14,
     "aliases": [
-      "C3H5(OH)3"
+      "C3H5(OH)3",
+      "C3H5(OH)3",
+      "Glixerol C3H5(OH)3",
+      "Glycerol (Glycerin)"
     ]
   },
   {
@@ -3015,7 +3054,10 @@
     "cid": 177,
     "atomCount": 7,
     "aliases": [
-      "CH3CHO"
+      "CH3CHO",
+      "CH3CHO",
+      "Anđehit Axetic CH3CHO (1M)",
+      "Acetaldehyde Solution (1M)"
     ]
   },
   {
@@ -4124,9 +4166,13 @@
     "kind": "composition",
     "family": "inorganic",
     "aliases": [
-      "Ca"
+      "Ca",
+      "Ca",
+      "Canxi Kim Loại (Hạt)",
+      "Calcium Metal (Granules)"
     ],
-    "atomCount": 1
+    "atomCount": 1,
+    "lab": true
   },
   {
     "formula": "Ca(CH3COO)2",
@@ -4798,9 +4844,13 @@
     "kind": "composition",
     "family": "inorganic",
     "aliases": [
-      "Cl2"
+      "Cl2",
+      "Cl2",
+      "Nước Clo Cl2 (Vàng Lục Nhạt)",
+      "Chlorine Water (0.05M, Pale Yellow-Green)"
     ],
-    "atomCount": 2
+    "atomCount": 2,
+    "lab": true
   },
   {
     "formula": "Co",
@@ -5886,9 +5936,13 @@
     "kind": "components",
     "family": "inorganic",
     "aliases": [
-      "KBr"
+      "KBr",
+      "KBr",
+      "Kali Bromua (0,5M)",
+      "Potassium Bromide Solution (0.5M)"
     ],
-    "atomCount": 2
+    "atomCount": 2,
+    "lab": true
   },
   {
     "formula": "KF",
@@ -5958,9 +6012,13 @@
     "kind": "composition",
     "family": "inorganic",
     "aliases": [
-      "Li"
+      "Li",
+      "Li",
+      "Liti Kim Loại (Viên)",
+      "Lithium Metal (Pellet)"
     ],
-    "atomCount": 1
+    "atomCount": 1,
+    "lab": true
   },
   {
     "formula": "Li2CO3",
@@ -6366,9 +6424,13 @@
     "kind": "composition",
     "family": "inorganic",
     "aliases": [
-      "MgO"
+      "MgO",
+      "MgO",
+      "Magie Oxit (Bột Trắng)",
+      "Magnesium Oxide (White Powder)"
     ],
-    "atomCount": 2
+    "atomCount": 2,
+    "lab": true
   },
   {
     "formula": "MgSO3",
@@ -6678,9 +6740,13 @@
     "kind": "components",
     "family": "inorganic",
     "aliases": [
-      "MnSO4"
+      "MnSO4",
+      "MnSO4",
+      "Mangan(II) Sunfat (0,5M)",
+      "Manganese(II) Sulfate Solution (0.5M)"
     ],
-    "atomCount": 6
+    "atomCount": 6,
+    "lab": true
   },
   {
     "formula": "Na2C2O4",
@@ -6702,9 +6768,13 @@
     "kind": "components",
     "family": "inorganic",
     "aliases": [
-      "Na2C2O4"
+      "Na2C2O4",
+      "Na2C2O4",
+      "Natri Oxalat (0,25M)",
+      "Sodium Oxalate Solution (0.25M)"
     ],
-    "atomCount": 8
+    "atomCount": 8,
+    "lab": true
   },
   {
     "formula": "Na2CrO4",
@@ -8485,6 +8555,263 @@
       "provenance": "PubChem computed 3D conformer"
     },
     "atomCount": 63
+  },
+  {
+    "formula": "K4[Fe(CN)6]",
+    "name_en": "Potassium Ferrocyanide (0.1M)",
+    "name_vi": "Kali Feroxyanua K4[Fe(CN)6] (0,1M)",
+    "type": "liquid",
+    "category": "salt",
+    "color": "#fef9c3",
+    "molarMass": 368.34,
+    "density": 1.02,
+    "defaultConcentration": 0.1,
+    "ph": 7.5,
+    "hazards": [
+      "irritant"
+    ],
+    "ppe": [
+      "goggles",
+      "gloves"
+    ],
+    "safetyNotes_en": "Classic analytical reagent for Fe3+ forming intensely vivid Prussian Blue.",
+    "safetyNotes_vi": "Thuốc thử nhận biết ion Fe3+ tạo kết tủa xanh Phổ (Prussian Blue) cực đẹp.",
+    "id": "lab3d-341",
+    "lab": true,
+    "kind": "composition",
+    "family": "inorganic",
+    "aliases": [
+      "K4[Fe(CN)6]"
+    ],
+    "atomCount": 17
+  },
+  {
+    "formula": "K3[Fe(CN)6]",
+    "name_en": "Potassium Ferricyanide (0.1M)",
+    "name_vi": "Kali Ferixyanua K3[Fe(CN)6] (0,1M)",
+    "type": "liquid",
+    "category": "salt",
+    "color": "#fde047",
+    "molarMass": 329.24,
+    "density": 1.02,
+    "defaultConcentration": 0.1,
+    "ph": 7,
+    "hazards": [
+      "irritant"
+    ],
+    "ppe": [
+      "goggles",
+      "gloves"
+    ],
+    "safetyNotes_en": "Classic analytical reagent for Fe2+ forming deep Turnbull Blue.",
+    "safetyNotes_vi": "Thuốc thử nhận biết ion Fe2+ tạo màu xanh Turnbull thẫm.",
+    "id": "lab3d-342",
+    "lab": true,
+    "kind": "composition",
+    "family": "inorganic",
+    "aliases": [
+      "K3[Fe(CN)6]"
+    ],
+    "atomCount": 16
+  },
+  {
+    "formula": "CaC2",
+    "name_en": "Calcium Carbide (Gray Lumps)",
+    "name_vi": "Canxi Cacbua - Đất Đèn (Cục Xám)",
+    "type": "solid",
+    "solidMorphology": "CHIPS",
+    "category": "salt",
+    "color": "#52525b",
+    "molarMass": 64.099,
+    "density": 2.22,
+    "hazards": [
+      "flammable",
+      "reactive_water"
+    ],
+    "ppe": [
+      "goggles",
+      "gloves",
+      "fume_hood"
+    ],
+    "safetyNotes_en": "Reacts violently with water generating flammable acetylene gas (C2H2) and Ca(OH)2.",
+    "safetyNotes_vi": "Đất đèn: phản ứng mạnh với nước sinh khí axetilen (C2H2) dễ cháy và vẩn đục Ca(OH)2.",
+    "id": "lab3d-343",
+    "lab": true,
+    "kind": "composition",
+    "family": "inorganic",
+    "aliases": [
+      "CaC2"
+    ],
+    "atomCount": 3
+  },
+  {
+    "formula": "NaClO",
+    "name_en": "Sodium Hypochlorite / Bleach (0.5M)",
+    "name_vi": "Nước Javen NaClO (0,5M)",
+    "type": "liquid",
+    "category": "salt",
+    "color": "#fefce8",
+    "molarMass": 74.44,
+    "density": 1.06,
+    "defaultConcentration": 0.5,
+    "ph": 11.5,
+    "hazards": [
+      "corrosive",
+      "oxidizer",
+      "toxic"
+    ],
+    "ppe": [
+      "goggles",
+      "gloves",
+      "fume_hood"
+    ],
+    "safetyNotes_en": "Never mix bleach with acids: liberates toxic yellow-green chlorine (Cl2) gas!",
+    "safetyNotes_vi": "Cảnh báo an toàn: trộn nước Javen với axit HCl giải phóng khí Clo (Cl2) vàng lục cực độc!",
+    "id": "lab3d-344",
+    "lab": true,
+    "kind": "composition",
+    "family": "inorganic",
+    "aliases": [
+      "NaClO"
+    ],
+    "atomCount": 3
+  },
+  {
+    "formula": "KClO3",
+    "name_en": "Potassium Chlorate (White Crystals)",
+    "name_vi": "Kali Clorat KClO3 (Tinh Thể Trắng)",
+    "type": "solid",
+    "solidMorphology": "PRISMATIC_CRYSTAL",
+    "category": "salt",
+    "color": "#f8fafc",
+    "molarMass": 122.55,
+    "density": 2.32,
+    "hazards": [
+      "oxidizer",
+      "toxic"
+    ],
+    "ppe": [
+      "goggles",
+      "gloves",
+      "lab_coat"
+    ],
+    "safetyNotes_en": "Strong oxidizer. Thermally decomposes with MnO2 catalyst to produce laboratory O2 gas.",
+    "safetyNotes_vi": "Chất oxi hóa mạnh. Nhiệt phân với xúc tác MnO2 là phương pháp điều chế khí O2 kinh điển trong phòng thí nghiệm.",
+    "id": "lab3d-345",
+    "lab": true,
+    "kind": "composition",
+    "family": "inorganic",
+    "aliases": [
+      "KClO3"
+    ],
+    "atomCount": 5
+  },
+  {
+    "formula": "(NH4)2Cr2O7",
+    "name_en": "Ammonium Dichromate (Orange Volcano Crystals)",
+    "name_vi": "Amoni Đicromat (Tinh Thể Cam - Núi Lửa)",
+    "type": "solid",
+    "solidMorphology": "PRISMATIC_CRYSTAL",
+    "category": "salt",
+    "color": "#ea580c",
+    "molarMass": 252.07,
+    "density": 2.15,
+    "hazards": [
+      "oxidizer",
+      "toxic",
+      "health_hazard"
+    ],
+    "ppe": [
+      "goggles",
+      "gloves",
+      "fume_hood"
+    ],
+    "safetyNotes_en": "Heated above 180 °C decomposes exothermically into fluffy dark-green Cr2O3 ash, N2, and steam (\"Chemical Volcano\").",
+    "safetyNotes_vi": "Thí nghiệm Núi Lửa Hóa Học: khi đun nóng tự phân hủy phát tia lửa cam, giải phóng N2, hơi nước và tro xốp màu xanh rêu Cr2O3.",
+    "id": "lab3d-346",
+    "lab": true,
+    "kind": "composition",
+    "family": "inorganic",
+    "aliases": [
+      "(NH4)2Cr2O7"
+    ],
+    "atomCount": 19
+  },
+  {
+    "formula": "C12H22O11",
+    "name_en": "Sucrose Solution (0.5M)",
+    "name_vi": "Saccarozơ C12H22O11 (0,5M)",
+    "type": "liquid",
+    "category": "organic",
+    "color": "#ffffff",
+    "molarMass": 342.3,
+    "density": 1.06,
+    "defaultConcentration": 0.5,
+    "ph": 7,
+    "hazards": [],
+    "ppe": [
+      "lab_coat"
+    ],
+    "safetyNotes_en": "Disaccharide with adjacent -OH groups: dissolves Cu(OH)2 to deep blue complex, no Tollens silver mirror.",
+    "safetyNotes_vi": "Đisaccarit hòa tan Cu(OH)2 tạo dung dịch xanh lam thẫm nhưng không tham gia phản ứng tráng bạc.",
+    "id": "lab3d-347",
+    "lab": true,
+    "kind": "molecule",
+    "family": "organic",
+    "structure": {
+      "format": "sdf",
+      "url": "/shared/structures/5988.sdf",
+      "dimension": "3d",
+      "provenance": "NCI/CADD CACTVS computed coordinates",
+      "retrievedAt": "2026-10-26",
+      "source": "https://cactus.nci.nih.gov/chemical/structure/sucrose/file?format=sdf&get3d=true"
+    },
+    "cid": 5988,
+    "atomCount": 45,
+    "aliases": [
+      "C12H22O11"
+    ]
+  },
+  {
+    "formula": "HCHO",
+    "name_en": "Formaldehyde / Formalin (1M)",
+    "name_vi": "Anđehit Fomic HCHO (Fomalin 1M)",
+    "type": "liquid",
+    "category": "organic",
+    "color": "#ffffff",
+    "molarMass": 30.03,
+    "density": 1.01,
+    "defaultConcentration": 1,
+    "ph": 6.5,
+    "hazards": [
+      "toxic",
+      "irritant",
+      "health_hazard"
+    ],
+    "ppe": [
+      "goggles",
+      "gloves",
+      "fume_hood"
+    ],
+    "safetyNotes_en": "Unique aldehyde yielding 4 mol Ag per mol HCHO in Tollens silver mirror reaction!",
+    "safetyNotes_vi": "Anđehit đặc biệt tạo tỉ lệ 1 HCHO : 4 Ag trong phản ứng tráng bạc (Hóa 11 GDPT 2018).",
+    "id": "lab3d-348",
+    "lab": true,
+    "kind": "molecule",
+    "family": "organic",
+    "structure": {
+      "format": "sdf",
+      "url": "/shared/structures/712.sdf",
+      "dimension": "3d",
+      "provenance": "NCI/CADD CACTVS computed coordinates",
+      "retrievedAt": "2026-10-26",
+      "source": "https://cactus.nci.nih.gov/chemical/structure/formaldehyde/file?format=sdf&get3d=true"
+    },
+    "cid": 712,
+    "atomCount": 4,
+    "aliases": [
+      "HCHO"
+    ]
   },
   {
     "id": "atom-H",

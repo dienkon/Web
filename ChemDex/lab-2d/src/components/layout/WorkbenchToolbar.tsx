@@ -70,6 +70,8 @@ export const WorkbenchToolbar: React.FC = () => {
     resetWorkbench,
     mobilePanel,
     setMobilePanel,
+    setActiveSidebarTab,
+    activeExperiment,
     catalogReady,
   } = useLabStore(
     useShallow((s) => ({
@@ -95,6 +97,8 @@ export const WorkbenchToolbar: React.FC = () => {
       resetWorkbench: s.resetWorkbench,
       mobilePanel: s.mobilePanel,
       setMobilePanel: s.setMobilePanel,
+      setActiveSidebarTab: s.setActiveSidebarTab,
+      activeExperiment: s.activeExperiment,
       catalogReady: s.catalogReady,
     }))
   );
@@ -176,6 +180,10 @@ export const WorkbenchToolbar: React.FC = () => {
               setActiveMode('guided');
               setShowcaseActive(false);
               setPresentationMode(false);
+              setActiveSidebarTab('experiments');
+              if (!activeExperiment) {
+                setMobilePanel('inventory');
+              }
             }}
             className={`flex items-center gap-1 px-2.5 py-1.5 rounded-md text-xs font-semibold transition-all cursor-pointer ${
               activeMode === 'guided' && !isShowcaseActive && !isPresentationMode

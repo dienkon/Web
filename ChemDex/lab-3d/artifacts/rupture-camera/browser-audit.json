@@ -21,7 +21,7 @@
       "oxygenFraction": 0,
       "bursts": [
         {
-          "vesselId": "beaker_1793979941812_s5d3d",
+          "vesselId": "beaker_1795361164183_vaoxs",
           "position": [
             0,
             -0.135,
@@ -43,7 +43,7 @@
       "flashVisible": false,
       "flashIntensity": 0,
       "liveSparkInstances": 0,
-      "spillMass_g": 50.77167100377608
+      "spillMass_g": 50.76492165675572
     },
     {
       "name": "explicit-synthetic-radiant-packet-can-illuminate",

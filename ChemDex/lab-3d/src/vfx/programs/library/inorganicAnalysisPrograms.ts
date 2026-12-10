@@ -30,7 +30,8 @@ export const INORGANIC_ANALYSIS_PROGRAMS: ReactionProgram[] = [
       duration_s: 7.0,
       timeline: [
         { id: 'precip', atom: 'precipitateNucleation', anchor: 'bulk', window: [0, 0.4], intensity: 1.1, params: { morphology: 'gel', color: '#4ade80', nucleationRate: 75 } },
-        { id: 'turb', atom: 'turbidityShift', anchor: 'bulk', window: [0, 0.5], intensity: 1.0, params: { maxTurbidity: 0.92, hazeColor: '#86efac' } }
+        { id: 'turb', atom: 'turbidityShift', anchor: 'bulk', window: [0, 0.5], intensity: 1.0, params: { maxTurbidity: 0.92, hazeColor: '#86efac' } },
+        { id: 'sed', atom: 'stokesSedimentation', anchor: 'bottom', window: [0.4, 1.0], intensity: 0.9, params: { stokesRadius_um: 1.8, sedimentColor: '#4ade80', bedHeight_mm: 5.5 } }
       ],
       after: {
         liquidColor: '#f8fafc',
@@ -70,7 +71,9 @@ export const INORGANIC_ANALYSIS_PROGRAMS: ReactionProgram[] = [
     visual: {
       duration_s: 7.5,
       timeline: [
-        { id: 'precip', atom: 'precipitateNucleation', anchor: 'bulk', window: [0, 0.35], intensity: 1.2, params: { morphology: 'gel', color: '#d68ca9', nucleationRate: 80 } }
+        { id: 'precip', atom: 'precipitateNucleation', anchor: 'bulk', window: [0, 0.35], intensity: 1.2, params: { morphology: 'gel', color: '#d68ca9', nucleationRate: 80 } },
+        { id: 'turb', atom: 'turbidityShift', anchor: 'bulk', window: [0, 0.5], intensity: 0.95, params: { maxTurbidity: 0.86, hazeColor: '#f5d0de' } },
+        { id: 'sed', atom: 'stokesSedimentation', anchor: 'bottom', window: [0.38, 1.0], intensity: 0.95, params: { stokesRadius_um: 1.6, sedimentColor: '#d68ca9', bedHeight_mm: 5.0 } }
       ],
       after: {
         liquidColor: '#f8fafc',
@@ -111,7 +114,8 @@ export const INORGANIC_ANALYSIS_PROGRAMS: ReactionProgram[] = [
       duration_s: 6.5,
       timeline: [
         { id: 'precip', atom: 'precipitateNucleation', anchor: 'bulk', window: [0, 0.4], intensity: 1.15, params: { morphology: 'gel', color: '#ffffff', nucleationRate: 85 } },
-        { id: 'turb', atom: 'turbidityShift', anchor: 'bulk', window: [0, 0.5], intensity: 1.0, params: { maxTurbidity: 0.9, hazeColor: '#ffffff' } }
+        { id: 'turb', atom: 'turbidityShift', anchor: 'bulk', window: [0, 0.5], intensity: 1.0, params: { maxTurbidity: 0.9, hazeColor: '#ffffff' } },
+        { id: 'sed', atom: 'stokesSedimentation', anchor: 'bottom', window: [0.42, 1.0], intensity: 0.9, params: { stokesRadius_um: 1.4, sedimentColor: '#ffffff', bedHeight_mm: 5.0 } }
       ],
       after: {
         liquidColor: '#ffffff',
@@ -152,7 +156,8 @@ export const INORGANIC_ANALYSIS_PROGRAMS: ReactionProgram[] = [
       duration_s: 6.5,
       timeline: [
         { id: 'precip', atom: 'precipitateNucleation', anchor: 'bulk', window: [0, 0.45], intensity: 1.1, params: { morphology: 'gel', color: '#ffffff', nucleationRate: 75 } },
-        { id: 'turb', atom: 'turbidityShift', anchor: 'bulk', window: [0, 0.55], intensity: 1.0, params: { maxTurbidity: 0.88, hazeColor: '#f8fafc' } }
+        { id: 'turb', atom: 'turbidityShift', anchor: 'bulk', window: [0, 0.55], intensity: 1.0, params: { maxTurbidity: 0.88, hazeColor: '#f8fafc' } },
+        { id: 'sed', atom: 'stokesSedimentation', anchor: 'bottom', window: [0.45, 1.0], intensity: 0.85, params: { stokesRadius_um: 1.2, sedimentColor: '#ffffff', bedHeight_mm: 4.5 } }
       ],
       after: {
         liquidColor: '#ffffff',
@@ -192,7 +197,9 @@ export const INORGANIC_ANALYSIS_PROGRAMS: ReactionProgram[] = [
     visual: {
       duration_s: 7.5,
       timeline: [
-        { id: 'precip', atom: 'precipitateNucleation', anchor: 'bulk', window: [0, 0.35], intensity: 1.15, params: { morphology: 'floc', color: '#f3eee9', nucleationRate: 75 } }
+        { id: 'precip', atom: 'precipitateNucleation', anchor: 'bulk', window: [0, 0.35], intensity: 1.15, params: { morphology: 'floc', color: '#f3eee9', nucleationRate: 75 } },
+        { id: 'turb', atom: 'turbidityShift', anchor: 'bulk', window: [0, 0.5], intensity: 0.95, params: { maxTurbidity: 0.85, hazeColor: '#f3eee9' } },
+        { id: 'sed', atom: 'stokesSedimentation', anchor: 'bottom', window: [0.38, 1.0], intensity: 0.95, params: { stokesRadius_um: 2.0, sedimentColor: '#f3eee9', bedHeight_mm: 5.0 } }
       ],
       after: {
         liquidColor: '#f8fafc',
@@ -233,7 +240,9 @@ export const INORGANIC_ANALYSIS_PROGRAMS: ReactionProgram[] = [
       duration_s: 7.0,
       timeline: [
         { id: 'precip', atom: 'precipitateNucleation', anchor: 'bulk', window: [0, 0.4], intensity: 1.25, params: { morphology: 'fine_powder', color: '#27272a', nucleationRate: 90 } },
-        { id: 'turb', atom: 'turbidityShift', anchor: 'bulk', window: [0, 0.5], intensity: 1.0, params: { maxTurbidity: 0.96, hazeColor: '#3f3f46' } }
+        { id: 'turb', atom: 'turbidityShift', anchor: 'bulk', window: [0, 0.5], intensity: 1.0, params: { maxTurbidity: 0.96, hazeColor: '#3f3f46' } },
+        { id: 'colloid', atom: 'blackFineColloid', anchor: 'bulk', window: [0.05, 0.65], intensity: 1.0, params: { color: '#18181b' } },
+        { id: 'sed', atom: 'stokesSedimentation', anchor: 'bottom', window: [0.35, 1.0], intensity: 1.05, params: { stokesRadius_um: 2.2, sedimentColor: '#18181b', bedHeight_mm: 5.0 } }
       ],
       after: {
         liquidColor: '#f8fafc',
@@ -316,7 +325,9 @@ export const INORGANIC_ANALYSIS_PROGRAMS: ReactionProgram[] = [
       duration_s: 6.5,
       timeline: [
         { id: 'precip', atom: 'precipitateNucleation', anchor: 'bulk', window: [0, 0.35], intensity: 1.3, params: { morphology: 'crystal_plate', color: '#991b1b', nucleationRate: 90 } },
-        { id: 'turb', atom: 'turbidityShift', anchor: 'bulk', window: [0, 0.45], intensity: 1.0, params: { maxTurbidity: 0.95, hazeColor: '#b91c1c' } }
+        { id: 'turb', atom: 'turbidityShift', anchor: 'bulk', window: [0, 0.45], intensity: 1.0, params: { maxTurbidity: 0.95, hazeColor: '#b91c1c' } },
+        { id: 'glint', atom: 'crystalGlitter', anchor: 'bulk', window: [0.15, 0.85], intensity: 0.9, params: { color: '#dc2626' } },
+        { id: 'sed', atom: 'stokesSedimentation', anchor: 'bottom', window: [0.35, 1.0], intensity: 1.05, params: { stokesRadius_um: 2.6, sedimentColor: '#991b1b', bedHeight_mm: 5.0 } }
       ],
       after: {
         liquidColor: '#f8fafc',
@@ -357,7 +368,8 @@ export const INORGANIC_ANALYSIS_PROGRAMS: ReactionProgram[] = [
       duration_s: 6.5,
       timeline: [
         { id: 'precip', atom: 'precipitateNucleation', anchor: 'bulk', window: [0, 0.4], intensity: 1.2, params: { morphology: 'fine_powder', color: '#facc15', nucleationRate: 85 } },
-        { id: 'turb', atom: 'turbidityShift', anchor: 'bulk', window: [0, 0.5], intensity: 1.0, params: { maxTurbidity: 0.92, hazeColor: '#fde047' } }
+        { id: 'turb', atom: 'turbidityShift', anchor: 'bulk', window: [0, 0.5], intensity: 1.0, params: { maxTurbidity: 0.92, hazeColor: '#fde047' } },
+        { id: 'sed', atom: 'stokesSedimentation', anchor: 'bottom', window: [0.35, 1.0], intensity: 1.0, params: { stokesRadius_um: 1.6, sedimentColor: '#facc15', bedHeight_mm: 5.0 } }
       ],
       after: {
         liquidColor: '#f8fafc',
@@ -398,7 +410,8 @@ export const INORGANIC_ANALYSIS_PROGRAMS: ReactionProgram[] = [
       duration_s: 7.0,
       timeline: [
         { id: 'precip', atom: 'precipitateNucleation', anchor: 'bulk', window: [0, 0.4], intensity: 1.25, params: { morphology: 'fine_powder', color: '#eab308', nucleationRate: 90 } },
-        { id: 'turb', atom: 'turbidityShift', anchor: 'bulk', window: [0, 0.5], intensity: 1.0, params: { maxTurbidity: 0.95, hazeColor: '#facc15' } }
+        { id: 'turb', atom: 'turbidityShift', anchor: 'bulk', window: [0, 0.5], intensity: 1.0, params: { maxTurbidity: 0.95, hazeColor: '#facc15' } },
+        { id: 'sed', atom: 'stokesSedimentation', anchor: 'bottom', window: [0.32, 1.0], intensity: 1.1, params: { stokesRadius_um: 2.0, sedimentColor: '#eab308', bedHeight_mm: 5.5 } }
       ],
       after: {
         liquidColor: '#f8fafc',
@@ -482,7 +495,9 @@ export const INORGANIC_ANALYSIS_PROGRAMS: ReactionProgram[] = [
       duration_s: 7.0,
       timeline: [
         { id: 'precip', atom: 'precipitateNucleation', anchor: 'bulk', window: [0, 0.4], intensity: 1.25, params: { morphology: 'curd', color: '#f2f0e9', nucleationRate: 85 } },
-        { id: 'chroma', atom: 'beerLambertFade', anchor: 'bulk', window: [0, 0.5], intensity: 1.2, params: { startColor: '#38bdf8', endColor: '#78350f', opticalPath_cm: 4.5 } }
+        { id: 'chroma', atom: 'beerLambertFade', anchor: 'bulk', window: [0, 0.5], intensity: 1.2, params: { startColor: '#38bdf8', endColor: '#78350f', opticalPath_cm: 4.5 } },
+        { id: 'turb', atom: 'turbidityShift', anchor: 'bulk', window: [0.05, 0.65], intensity: 1.0, params: { maxTurbidity: 0.88, hazeColor: '#92400e' } },
+        { id: 'sed', atom: 'stokesSedimentation', anchor: 'bottom', window: [0.4, 1.0], intensity: 1.0, params: { stokesRadius_um: 1.8, sedimentColor: '#f2f0e9', bedHeight_mm: 4.5 } }
       ],
       after: {
         liquidColor: '#78350f',

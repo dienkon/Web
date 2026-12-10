@@ -8,7 +8,7 @@ interface WatchGlassSvgProps {
 }
 
 export const WatchGlassSvg: React.FC<WatchGlassSvgProps> = ({ equipment, isSelected }) => {
-  const { contents = [] } = equipment;
+  const { id, contents = [] } = equipment;
   const solidItem = contents.find(c => c.state === 's' && c.mass_g > 0.01);
   const solidColor = (solidItem && findChemicalByFormula(solidItem.formula)?.colorHex) || '#e2e8f0';
 
@@ -20,8 +20,7 @@ export const WatchGlassSvg: React.FC<WatchGlassSvgProps> = ({ equipment, isSelec
       className="overflow-visible select-none drop-shadow-sm"
     >
       <defs>
-        {/* Watch Glass Pyrex Gradient */}
-        <radialGradient id="watchGlassGrad" cx="50%" cy="30%" r="65%">
+        <radialGradient id={`watchGlassGrad-${id}`} cx="50%" cy="30%" r="65%">
           <stop offset="0%" stopColor="#ffffff" stopOpacity="0.75" />
           <stop offset="40%" stopColor="#f0f9ff" stopOpacity="0.3" />
           <stop offset="85%" stopColor="#cbd5e1" stopOpacity="0.45" />
@@ -29,7 +28,6 @@ export const WatchGlassSvg: React.FC<WatchGlassSvgProps> = ({ equipment, isSelec
         </radialGradient>
       </defs>
 
-      {/* Selection Glow */}
       {isSelected && (
         <rect
           x="4"
@@ -45,13 +43,11 @@ export const WatchGlassSvg: React.FC<WatchGlassSvgProps> = ({ equipment, isSelec
         />
       )}
 
-      {/* Drop Shadow Base */}
       <ellipse cx="55" cy="38" rx="42" ry="6" fill="#64748b" fillOpacity="0.15" />
 
-      {/* Spherical Concave Glass Dish Body */}
       <path
         d="M10,18 C15,36 40,42 55,42 C70,42 95,36 100,18 C95,12 15,12 10,18 Z"
-        fill="url(#watchGlassGrad)"
+        fill={`url(#watchGlassGrad-${id})`}
         stroke="#94a3b8"
         strokeWidth="1.2"
       />

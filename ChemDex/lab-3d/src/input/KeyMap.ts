@@ -18,6 +18,9 @@ export interface KeyBindingHelp {
 }
 
 export const LAB_KEY_BINDINGS: KeyBindingHelp[] = [
+  { key: 'B', action_en: 'Ignite / snuff alcohol burner', action_vi: 'Bật / tắt đèn cồn nhanh', category: 'tools' },
+  { key: '[ / ]', action_en: 'Adjust burner wick intensity', action_vi: 'Giảm / tăng cường độ lửa đèn cồn', category: 'tools' },
+  { key: 'C', action_en: 'Toggle Cobalt Glass optical filter', action_vi: 'Bật / tắt kính lọc Coban (soi quang phổ K⁺)', category: 'view' },
   { key: 'Q / E', action_en: 'Tilt vessel ∓', action_vi: 'Nghiêng bình ∓', category: 'manipulation' },
   { key: 'R / F', action_en: 'Lift / lower vessel', action_vi: 'Nâng / hạ bình', category: 'manipulation' },
   { key: 'Z / X', action_en: 'Rotate yaw ∓', action_vi: 'Xoay bình ngang ∓', category: 'manipulation' },
@@ -33,7 +36,10 @@ export const LAB_KEY_BINDINGS: KeyBindingHelp[] = [
 ];
 
 export function handleLabKeyDown(e: KeyboardEvent): boolean {
-  if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) {
+  if (
+    (typeof HTMLInputElement !== 'undefined' && e.target instanceof HTMLInputElement) ||
+    (typeof HTMLTextAreaElement !== 'undefined' && e.target instanceof HTMLTextAreaElement)
+  ) {
     return false;
   }
 
@@ -43,6 +49,49 @@ export function handleLabKeyDown(e: KeyboardEvent): boolean {
   const session = PourController.getSession();
 
   switch (e.key) {
+    // Quick toggle primary alcohol burner (B)
+    case 'b':
+    case 'B': {
+      const targetBurnerId = store.hoveredBurnerId || store.selectedBurnerId || store.burnerIds[0];
+      if (targetBurnerId && store.burners[targetBurnerId]) {
+        store.toggleBurner(targetBurnerId);
+        return true;
+      }
+      break;
+    }
+
+    // Decrease burner wick intensity ([)
+    case '[': {
+      const targetBurnerId = store.hoveredBurnerId || store.selectedBurnerId || store.burnerIds[0];
+      const burner = targetBurnerId ? store.burners[targetBurnerId] : null;
+      if (burner) {
+        store.setBurnerIntensity(burner.id, burner.intensity - 1);
+        return true;
+      }
+      break;
+    }
+
+    // Increase burner wick intensity (])
+    case ']': {
+      const targetBurnerId = store.hoveredBurnerId || store.selectedBurnerId || store.burnerIds[0];
+      const burner = targetBurnerId ? store.burners[targetBurnerId] : null;
+      if (burner) {
+        store.setBurnerIntensity(burner.id, burner.intensity + 1);
+        return true;
+      }
+      break;
+    }
+
+    // Toggle Cobalt Glass optical filter (C)
+    case 'c':
+    case 'C': {
+      if (!e.ctrlKey && !e.metaKey && !e.altKey) {
+        store.toggleCobaltGlass();
+        return true;
+      }
+      break;
+    }
+
     // Tilt Left / More (Q)
     case 'q':
     case 'Q': {

@@ -13,6 +13,7 @@ import { applySodiumPelletShape, sodiumPelletPlacement } from '../../vfx/geometr
 import { sodiumWaterGasMolesPerSecond } from '../../engine/sodiumWaterPlan';
 import { createProceduralFlameMaterial } from '../../vfx/materials/flameShader';
 import { labSound } from '../../utils/audio';
+import { vfxBus } from '../../vfx/bus';
 
 const TRAIL_COUNT = 60;
 const BUBBLE_COUNT = 24;
@@ -28,7 +29,7 @@ export function SodiumWaterPellet({ vesselId }: { vesselId: string }) {
   const bubbles = useRef<THREE.InstancedMesh>(null);
   const flame = useRef<THREE.Mesh>(null);
   const light = useRef<THREE.PointLight>(null);
-  const motion = useRef({ x: 0, z: 0, time: 0, lastDrop: 0, lastSound: 0,
+  const motion = useRef({ x: 0, z: 0, time: 0, lastDrop: 0, lastSound: 0, lastRipple: 0, lastMelt: -1,
     recoil: createSodiumMotion(vesselId),
     sampleRevision: -1,
     gasCredit: 0, nextBubble: 0,
@@ -96,7 +97,10 @@ export function SodiumWaterPellet({ vesselId }: { vesselId: string }) {
     pellet.current.position.set(m.x, body.centerY, m.z);
     pellet.current.scale.setScalar(radius);
     pellet.current.rotation.y = active ? m.time * (1 + melt * 4) : 0;
-    applySodiumPelletShape(geometry, body.shape);
+    if (Math.abs(melt - m.lastMelt) > 1e-3) {
+      applySodiumPelletShape(geometry, body.shape);
+      m.lastMelt = melt;
+    }
     const material = pellet.current.material as THREE.MeshStandardMaterial;
     material.roughness = 0.32 - melt * 0.23;
     // Molten sodium at ~98 °C is silvery, without visible incandescence.
@@ -106,6 +110,14 @@ export function SodiumWaterPellet({ vesselId }: { vesselId: string }) {
       meniscus.current.visible = hasWater && mass > 1e-10;
       meniscus.current.position.set(m.x, surface + 0.002, m.z);
       meniscus.current.scale.setScalar(radius * 1.5);
+    }
+    if (active && hasWater && dt > 0 && !visualRuntime?.externallyStepped && m.time - m.lastRipple >= 0.14) {
+      m.lastRipple = m.time;
+      vfxBus.emit('surface:ripple', {
+        vesselId,
+        localPoint: [m.x, surface, m.z],
+        intensity: Math.min(0.65, 0.24 + melt * 0.28),
+      });
     }
     if (active && hasWater && hasIndicator && m.time - m.lastDrop >= 0.06 && dt > 0) {
       m.lastDrop = m.time;

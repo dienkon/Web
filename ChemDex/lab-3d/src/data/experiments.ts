@@ -2,6 +2,7 @@ import type { ProceduralStep } from '../engine/experimentEngine';
 import { ACID_BASE_EQUIVALENCE_ML, ACID_BASE_TITRATION, assessAcidBaseTitration } from '../engine/acidBaseTitration';
 import { AGCL_PRACTICE, assessAgClPractice } from '../engine/agclPractice';
 import { MASS_CONSERVATION, assessMassConservation, massConservationPourPending } from '../engine/massConservationPractice';
+import { IRON_COPPER_PRACTICE, assessIronCopper } from '../engine/ironCopperPractice';
 import { NEUTRALIZATION_PRACTICE, assessNeutralizationPractice } from '../engine/neutralizationPractice';
 
 export interface LabStep extends ProceduralStep {
@@ -318,7 +319,7 @@ export const EXPERIMENT_CURRICULUM: ExperimentGuide[] = [
     ]
   },
   {
-    id: 'single_displacement_copper',
+    id: IRON_COPPER_PRACTICE.id,
     title_en: 'Single Displacement: Iron (Fe) in Copper Sulfate (CuSO4)',
     title_vi: 'Phản ứng thế kim loại: Sắt (Fe) trong Đồng Sunfat (CuSO4)',
     category: 'redox',
@@ -329,26 +330,22 @@ export const EXPERIMENT_CURRICULUM: ExperimentGuide[] = [
     theory_vi: 'Sắt đứng trước đồng trong dãy điện hóa kim loại: Fe + CuSO₄ → FeSO₄ + Cu↓. Kim loại đồng màu đỏ giải phóng bám ngoài thanh sắt, màu xanh lam của Cu2+ nhạt dần.',
     safetyAdvisory_en: 'CuSO4 is an environmental irritant. Dispose properly.',
     safetyAdvisory_vi: 'Dung dịch đồng sunfat có hại cho môi trường, rửa tay sau khi làm thí nghiệm.',
-    requiredEquipment: ['Beaker', 'Test Tube'],
-    allowedChemicals: ['CuSO4', 'Fe', 'H2O'],
-    simulationAlgorithm_en: `Electrochemical Displacement & Dendritic Crystal Deposition:
-1. Mixed-Potential Cementation: Fe + Cu2+ -> Fe2+ + Cu (Delta E° = +0.78 V).
-2. Diffusion-Limited Aggregation (DLA):
-   Cu atoms aggregate on the Fe surface forming a porous, fractal red-orange crust.
-3. Chromatic Solution Transition:
-   Beer-Lambert absorption shift from Cu2+ blue (lambda_max = 810 nm) to pale green hydrated Fe2+.`,
-    simulationAlgorithm_vi: `Thuật toán Thế Điện Hóa & Kết Tủa Tinh Thể Nhánh:
-1. Phản ứng thế điện hóa tự phát với suất điện động tiêu chuẩn Delta E° = +0.78 V.
-2. Mô hình tập hợp giới hạn khuếch tán (DLA) hình thành lớp đồng xốp màu đỏ cam bám quanh sắt.
-3. Chuyển dịch quang phổ dung dịch từ xanh lam đậm của Cu2+ sang xanh lục nhạt của Fe2+.`,
+    requiredEquipment: ['Beaker'],
+    allowedChemicals: ['CuSO4', IRON_COPPER_PRACTICE.ironStock, 'H2O'],
+    simulationAlgorithm_en: `1. Measure the iron dose when it enters the prepared cup.
+2. Advance Fe(s) + Cu²⁺(aq) → Fe²⁺(aq) + Cu(s) when tracked iron touches the solution.
+3. Use the reaction inventory to separate copper still attached to the carrier from loose copper.`,
+    simulationAlgorithm_vi: `1. Ghi khối lượng iron đã vào cốc mẫu.
+2. Tiến hành Fe(s) + Cu²⁺(aq) → Fe²⁺(aq) + Cu(s) khi bề mặt iron chạm dung dịch.
+3. Dựa trên lượng chất đã phản ứng để phân biệt copper còn bám với copper rời.`,
     phenomenologyCases: [
       {
         id: 'copper_cementation_coating',
         name_en: 'Case 1: Spontaneous Metallic Copper Coating',
         name_vi: 'Trường hợp 1: Đồng kim loại kết tủa bám phủ ngoài mặt sắt',
-        description_en: 'Submerged iron surfaces instantaneously darken and turn reddish-brown as high-affinity copper atoms electroplate across the iron surface.',
-        description_vi: 'Bề mặt thanh sắt sẫm màu tức thì rồi chuyển sang màu đỏ gạch do đồng kim loại sinh ra bám chặt bên ngoài.',
-        algorithm: 'Electrodeposition current i_corr = n*F*k_mass*([Cu2+] - [Cu2+]_surf); rapid dendritic deposition.'
+        description_en: 'As the iron touches the solution, metallic copper builds up on the iron surface.',
+        description_vi: 'Khi iron chạm vào dung dịch, copper kim loại dần bám trên bề mặt.',
+        algorithm: 'Fe(s) + Cu²⁺(aq) → Fe²⁺(aq) + Cu(s)'
       },
       {
         id: 'copper_solution_bleaching',
@@ -356,35 +353,48 @@ export const EXPERIMENT_CURRICULUM: ExperimentGuide[] = [
         name_vi: 'Trường hợp 2: Dung dịch nhạt màu xanh lam hóa xanh lục rêu',
         description_en: 'As Cu2+ is depleted and Fe2+ dissolves into solution, the azure-blue color fades steadily into a pale translucent green.',
         description_vi: 'Khi Cu2+ bị tiêu thụ hết và Fe2+ tan vào nước, màu xanh lam nhạt dần rồi chuyển sang màu xanh rêu nhạt của FeSO4.',
-        algorithm: 'Absorbance A_total = eps_Cu*[Cu2+] + eps_Fe*[Fe2+]; smooth color gradient.'
+        algorithm: 'n(Cu²⁺ consumed) = n(Fe²⁺ formed)'
       },
       {
         id: 'copper_spongy_crust_flaking',
-        name_en: 'Case 3: Porous Flake Detachment & Sedimentation',
-        name_vi: 'Trường hợp 3: Lớp đồng xốp bong tróc và lắng xuống đáy',
-        description_en: 'As the copper deposit thickens, structural stress detaches porous spongy copper flakes which drift down to form a red sediment bed.',
-        description_vi: 'Khi lớp đồng bám dày lên, màng kim loại xốp bong ra thành từng vảy nhỏ và rơi xuống lắng đọng dưới đáy cốc.',
-        algorithm: 'Mechanical shear stress threshold; solid particle detachment and gravity settling.'
+        name_en: 'Case 3 — Copper retained on the iron',
+        name_vi: 'Trường hợp 3 — Copper còn bám trên iron',
+        description_en: 'The copper on surviving iron is recorded as coating. Any loose copper is reported separately.',
+        description_vi: 'Copper còn bám trên iron được ghi là lớp phủ. Copper rời được ghi riêng.',
+        algorithm: 'm(Cu solid) = m(Cu attached) + m(Cu loose)'
       }
     ],
     steps: [
       {
         stepNumber: 1,
-        title_en: 'Add Blue CuSO4 Solution',
-        title_vi: 'Rót dung dịch Đồng Sunfat',
-        instruction_en: 'Pour 30 mL of blue CuSO4 solution into Beaker 1.',
-        instruction_vi: 'Rót 30 mL dung dịch CuSO4 màu xanh lam vào Cốc mỏ 1.',
-        expectedResult_en: 'Deep royal blue solution.',
-        expectedResult_vi: 'Dung dịch có màu xanh lam trong suốt đặc trưng.'
+        title_en: 'Prepare the copper sulfate sample',
+        title_vi: 'Chuẩn bị mẫu copper sulfate',
+        instruction_en: 'Set up the workbench to prepare 30.00 mL of 0.10 M CuSO₄ in the beaker.',
+        instruction_vi: 'Bày bàn để chuẩn bị 30,00 mL dung dịch CuSO₄ 0,10 M trong cốc.',
+        expectedResult_en: 'The copper sulfate solution is blue.',
+        expectedResult_vi: 'Dung dịch copper sulfate có màu xanh lam.',
+        validate: (state, mode) => assessIronCopper(state.vessels[IRON_COPPER_PRACTICE.receiverId], mode).steps[0],
       },
       {
         stepNumber: 2,
-        title_en: 'Add Iron Filings',
-        title_vi: 'Cho bột hoặc đinh Sắt vào',
-        instruction_en: 'Add iron (Fe) into the copper sulfate solution.',
-        instruction_vi: 'Cho bột sắt (Fe) vào cốc chứa dung dịch CuSO4.',
-        expectedResult_en: 'Reddish-brown copper coats the iron; solution color fades to pale green.',
-        expectedResult_vi: 'Lớp đồng màu đỏ cam bám quanh hạt sắt; dung dịch chuyển sang xanh rêu nhạt của FeSO4.'
+        title_en: 'Deliver the iron dose',
+        title_vi: 'Thêm lượng iron đã định',
+        instruction_en: 'Add 0.500 g of iron to the prepared beaker. Wait for the dose to enter the sample.',
+        instruction_vi: 'Thêm 0,500 g iron vào cốc đã bày và chờ lượng mẫu vào cốc.',
+        expectedResult_en: 'The iron reaches the liquid and its surface starts to react.',
+        expectedResult_vi: 'Iron chạm dung dịch và bắt đầu phản ứng trên bề mặt.',
+        unit: 'g',
+        validate: (state, mode) => assessIronCopper(state.vessels[IRON_COPPER_PRACTICE.receiverId], mode, state.stockDosePending).steps[1],
+      },
+      {
+        stepNumber: 3,
+        title_en: 'Check the copper coating',
+        title_vi: 'Kiểm tra lớp copper bám',
+        instruction_en: 'Watch the attached copper mass rise and the dissolved copper amount fall.',
+        instruction_vi: 'Theo dõi khối lượng copper bám tăng và lượng copper hòa tan giảm.',
+        expectedResult_en: 'The iron retains the copper coating while the solution loses its blue color.',
+        expectedResult_vi: 'Copper bám trên phần iron còn lại. Màu xanh lam của dung dịch nhạt dần.',
+        validate: (state, mode) => assessIronCopper(state.vessels[IRON_COPPER_PRACTICE.receiverId], mode, state.stockDosePending).steps[2],
       }
     ],
     quizzes: [

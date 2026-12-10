@@ -1,0 +1,16 @@
+[
+  {
+    "checks": [
+      "stale filters cleared",
+      "real 3D vessel click",
+      "paused-lab recovery",
+      "320px measurement",
+      "landscape confirmation",
+      "automatic-runtime recovery",
+      "focus and shortcut isolation",
+      "outside clicks blocked",
+      "cleanup"
+    ],
+    "errors": []
+  }
+]

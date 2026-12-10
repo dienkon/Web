@@ -14,37 +14,58 @@ export function parcelNumberWeight(particle: PhysicalPrecipitateParticle, fallba
  * mean radius does not resolve a full size distribution within that parcel. */
 export function compactPrecipitateParcels(particles: PhysicalPrecipitateParticle[], capacity: number,
   constrain: (particle: PhysicalPrecipitateParticle) => void) {
-  if (particles.length <= capacity) return;
-  const radiusCohort = (particle: PhysicalPrecipitateParticle) => Math.round(Math.log(particle.physicalRadius_m!) / 1e-6);
-  particles.sort((a, b) => radiusCohort(a) - radiusCohort(b) || a.x - b.x || a.y - b.y || a.z - b.z || a.id - b.id);
-  while (particles.length > capacity) {
+  const n0 = particles.length;
+  if (n0 <= capacity) return;
+  const invLogStep = 1 / 1e-6;
+  const cohortMap = new Map<PhysicalPrecipitateParticle, number>();
+  for (let i = 0; i < n0; i++) {
+    const p = particles[i];
+    cohortMap.set(p, Math.round(Math.log(p.physicalRadius_m!) * invLogStep));
+  }
+  particles.sort((a, b) =>
+    (cohortMap.get(a)! - cohortMap.get(b)!) || a.x - b.x || a.y - b.y || a.z - b.z || a.id - b.id);
+  const cohorts = new Float64Array(n0);
+  for (let i = 0; i < n0; i++) cohorts[i] = cohortMap.get(particles[i])!;
+  let len = n0;
+  while (len > capacity) {
     let nearest = 0, distance = Infinity, sizeDifference = Infinity;
     // Adjacent sorted candidates bound the work; this is not a claim of an
     // exact nearest-neighbor search or a physical collision criterion.
-    for (let i = 0; i < particles.length - 1; i++) {
+    for (let i = 0; i < len - 1; i++) {
       const a = particles[i], b = particles[i + 1];
-      const d = (a.x - b.x) ** 2 + (a.y - b.y) ** 2 + (a.z - b.z) ** 2;
+      const dx = a.x - b.x, dy = a.y - b.y, dz = a.z - b.z;
+      const d = dx * dx + dy * dy + dz * dz;
       // Prefer equal grain-size cohorts. Spatial proximity alone would mix
       // old dissolved grains with fresh large grains and bias settling flux.
-      const size = Math.abs(radiusCohort(a) - radiusCohort(b));
-      if (size < sizeDifference || size === sizeDifference && d < distance) {
+      const size = Math.abs(cohorts[i] - cohorts[i + 1]);
+      if (size < sizeDifference || (size === sizeDifference && d < distance)) {
         sizeDifference = size; distance = d; nearest = i;
       }
     }
     const a = particles[nearest], b = particles[nearest + 1];
     const total = a.mass_ug + b.mass_ug, fraction = b.mass_ug / total;
     const radiusA = a.physicalRadius_m!, radiusB = b.physicalRadius_m!;
-    const radius = Math.cbrt(total / (a.mass_ug / radiusA ** 3 + b.mass_ug / radiusB ** 3));
-    for (const key of ['x', 'y', 'z', 'vx', 'vy', 'vz', 'age', 'density'] as const) a[key] += (b[key] - a[key]) * fraction;
+    const radius = Math.cbrt(total / (a.mass_ug / (radiusA * radiusA * radiusA) + b.mass_ug / (radiusB * radiusB * radiusB)));
+    a.x += (b.x - a.x) * fraction;
+    a.y += (b.y - a.y) * fraction;
+    a.z += (b.z - a.z) * fraction;
+    a.vx += (b.vx - a.vx) * fraction;
+    a.vy += (b.vy - a.vy) * fraction;
+    a.vz += (b.vz - a.vz) * fraction;
+    a.age += (b.age - a.age) * fraction;
+    a.density += (b.density - a.density) * fraction;
     a.radius *= radius / radiusA;
     if (a.primaryDisplayRadius_scene !== undefined && b.primaryDisplayRadius_scene !== undefined)
       a.primaryDisplayRadius_scene += (b.primaryDisplayRadius_scene - a.primaryDisplayRadius_scene) * fraction;
     a.physicalRadius_m = radius;
     a.mass_ug = total;
+    cohorts[nearest] = Math.round(Math.log(radius) * invLogStep);
     // A centroid can leave a nonconvex wet domain (neck/tilted vortex). Only
     // position is projected back; mass, size moment and momentum remain intact.
     constrain(a);
     particles.splice(nearest + 1, 1);
+    cohorts.copyWithin(nearest + 1, nearest + 2, len);
+    len--;
   }
 }
 

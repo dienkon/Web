@@ -31,7 +31,8 @@ export const REDOX_TITRATION_PROGRAMS: ReactionProgram[] = [
       timeWarp: { physical_s: 600, note_en: 'Silver crystal arbor grows over ~10 minutes', note_vi: 'Cây tinh thể bạc lớn dần trong ~10 phút' },
       timeline: [
         { id: 'plating', atom: 'surfaceDendriteGrowth', anchor: 'bottom', window: [0.1, 0.9], intensity: 1.3, params: { metalColor: '#cbd5e1', growthSpeed: 0.8 } },
-        { id: 'erosion', atom: 'solidErosion', anchor: 'bottom', window: [0, 0.8], intensity: 0.9, params: { initialShape: 'granule', erosionRate: 0.25 } }
+        { id: 'erosion', atom: 'solidErosion', anchor: 'bottom', window: [0, 0.8], intensity: 0.9, params: { initialShape: 'granule', erosionRate: 0.25 } },
+        { id: 'glint', atom: 'crystalGlitter', anchor: 'bottom', window: [0.2, 0.95], intensity: 1.0, params: { color: '#e2e8f0' } }
       ],
       after: {
         liquidColor: '#f8fafc',
@@ -77,6 +78,7 @@ export const REDOX_TITRATION_PROGRAMS: ReactionProgram[] = [
       duration_s: 7.0,
       timeline: [
         { id: 'chroma', atom: 'beerLambertFade', anchor: 'bulk', window: [0, 0.75], intensity: 1.25, params: { startColor: '#701a75', endColor: '#fdf2f8', opticalPath_cm: 4.5 } },
+        { id: 'front', atom: 'autocatalysisFront', anchor: 'bulk', window: [0.08, 0.78], intensity: 1.0, params: { finalColor: '#fdf2f8' } },
         { id: 'bubbles', atom: 'nucleateBubbles', anchor: 'bottom', window: [0.1, 0.8], intensity: 0.9, params: { bubbleRate: 25, meanRadius_mm: 1.4, gasSpecies: 'CO2' } }
       ],
       after: {
@@ -160,7 +162,8 @@ export const REDOX_TITRATION_PROGRAMS: ReactionProgram[] = [
       duration_s: 5.5,
       timeline: [
         { id: 'chroma', atom: 'beerLambertFade', anchor: 'bulk', window: [0, 0.45], intensity: 1.3, params: { startColor: '#f8fafc', endColor: '#78350f', opticalPath_cm: 4.5 } },
-        { id: 'diff', atom: 'liquidSwirl', anchor: 'pourPoint', window: [0, 0.75], intensity: 1.1, params: { speed: 2.5, color: '#78350f' } }
+        { id: 'diff', atom: 'liquidSwirl', anchor: 'pourPoint', window: [0, 0.75], intensity: 1.1, params: { speed: 2.5, color: '#78350f' } },
+        { id: 'front', atom: 'reactionDiffusionFront', anchor: 'pourPoint', window: [0.02, 0.65], intensity: 1.0, params: { finalColor: '#78350f' } }
       ],
       after: {
         liquidColor: '#78350f',
@@ -199,7 +202,9 @@ export const REDOX_TITRATION_PROGRAMS: ReactionProgram[] = [
     visual: {
       duration_s: 5.5,
       timeline: [
-        { id: 'chroma', atom: 'beerLambertFade', anchor: 'bulk', window: [0, 0.45], intensity: 1.2, params: { startColor: '#f8fafc', endColor: '#c2410c', opticalPath_cm: 4.5 } }
+        { id: 'chroma', atom: 'beerLambertFade', anchor: 'bulk', window: [0, 0.45], intensity: 1.2, params: { startColor: '#f8fafc', endColor: '#c2410c', opticalPath_cm: 4.5 } },
+        { id: 'swirl', atom: 'liquidSwirl', anchor: 'pourPoint', window: [0, 0.55], intensity: 1.0, params: { speed: 1.6, color: '#c2410c' } },
+        { id: 'front', atom: 'reactionDiffusionFront', anchor: 'pourPoint', window: [0.02, 0.6], intensity: 0.95, params: { finalColor: '#c2410c' } }
       ],
       after: {
         liquidColor: '#c2410c',
@@ -238,7 +243,9 @@ export const REDOX_TITRATION_PROGRAMS: ReactionProgram[] = [
     visual: {
       duration_s: 5.0,
       timeline: [
-        { id: 'chroma', atom: 'beerLambertFade', anchor: 'bulk', window: [0, 0.4], intensity: 1.3, params: { startColor: '#78350f', endColor: '#f8fafc', opticalPath_cm: 4.5 } }
+        { id: 'chroma', atom: 'beerLambertFade', anchor: 'bulk', window: [0, 0.4], intensity: 1.3, params: { startColor: '#78350f', endColor: '#f8fafc', opticalPath_cm: 4.5 } },
+        { id: 'front', atom: 'reactionDiffusionFront', anchor: 'bulk', window: [0, 0.5], intensity: 1.1, params: { finalColor: '#f8fafc' } },
+        { id: 'swirl', atom: 'liquidSwirl', anchor: 'pourPoint', window: [0, 0.5], intensity: 0.95, params: { speed: 1.6, color: '#f8fafc' } }
       ],
       after: {
         liquidColor: '#f8fafc',
@@ -279,7 +286,9 @@ export const REDOX_TITRATION_PROGRAMS: ReactionProgram[] = [
     visual: {
       duration_s: 6.5,
       timeline: [
-        { id: 'chroma', atom: 'beerLambertFade', anchor: 'bulk', window: [0.1, 0.85], intensity: 1.2, params: { startColor: '#f8fafc', endColor: '#78350f', opticalPath_cm: 4.5 } }
+        { id: 'chroma', atom: 'beerLambertFade', anchor: 'bulk', window: [0.1, 0.85], intensity: 1.2, params: { startColor: '#f8fafc', endColor: '#78350f', opticalPath_cm: 4.5 } },
+        { id: 'swirl', atom: 'liquidSwirl', anchor: 'bulk', window: [0.05, 0.75], intensity: 0.9, params: { speed: 1.4, color: '#92400e' } },
+        { id: 'front', atom: 'reactionDiffusionFront', anchor: 'bulk', window: [0.1, 0.85], intensity: 0.95, params: { finalColor: '#78350f' } }
       ],
       after: {
         liquidColor: '#78350f',
@@ -321,7 +330,9 @@ export const REDOX_TITRATION_PROGRAMS: ReactionProgram[] = [
     visual: {
       duration_s: 6.0,
       timeline: [
-        { id: 'chroma', atom: 'beerLambertFade', anchor: 'bulk', window: [0, 0.5], intensity: 1.25, params: { startColor: '#7e22ce', endColor: '#fef08a', opticalPath_cm: 4.5 } }
+        { id: 'chroma', atom: 'beerLambertFade', anchor: 'bulk', window: [0, 0.5], intensity: 1.25, params: { startColor: '#7e22ce', endColor: '#fef08a', opticalPath_cm: 4.5 } },
+        { id: 'front', atom: 'autocatalysisFront', anchor: 'bulk', window: [0, 0.55], intensity: 1.1, params: { finalColor: '#fef9c3' } },
+        { id: 'swirl', atom: 'liquidSwirl', anchor: 'pourPoint', window: [0, 0.5], intensity: 0.95, params: { speed: 1.5, color: '#fef9c3' } }
       ],
       after: {
         liquidColor: '#fef9c3',
@@ -363,7 +374,9 @@ export const REDOX_TITRATION_PROGRAMS: ReactionProgram[] = [
     visual: {
       duration_s: 7.0,
       timeline: [
-        { id: 'chroma', atom: 'beerLambertFade', anchor: 'bulk', window: [0.1, 0.85], intensity: 1.2, params: { startColor: '#ea580c', endColor: '#059669', opticalPath_cm: 4.5 } }
+        { id: 'chroma', atom: 'beerLambertFade', anchor: 'bulk', window: [0.1, 0.85], intensity: 1.2, params: { startColor: '#ea580c', endColor: '#059669', opticalPath_cm: 4.5 } },
+        { id: 'front', atom: 'reactionDiffusionFront', anchor: 'bulk', window: [0.05, 0.85], intensity: 1.1, params: { finalColor: '#059669' } },
+        { id: 'swirl', atom: 'liquidSwirl', anchor: 'pourPoint', window: [0.05, 0.65], intensity: 0.95, params: { speed: 1.4, color: '#059669' } }
       ],
       after: {
         liquidColor: '#047857',

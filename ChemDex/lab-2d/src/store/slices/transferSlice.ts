@@ -5,6 +5,8 @@ import { chemicalStockPhase, findChemicalByFormula, findChemicalById } from '../
 import { computeMolarMass } from '../../chemistry/core/formula';
 import { appendBuretteTrace } from '../../chemistry/equilibrium/titrationEngine';
 import { prepareVesselSimulation } from '../../chemistry/reactions/kineticsSolver';
+import { computeCalorimetricMixTemp } from '../../chemistry/reactions/reactionIntelligence';
+import { computeOptimalPourPose } from '../../engine/vesselGeometry2D';
 import { checkAcidDilutionHazard } from '../../engine/safetyEngine2D';
 import { soundEngine } from '../../services/soundEngine';
 import { reactionRuntime2D } from '../../vfx/ReactionRuntime2D';
@@ -42,8 +44,11 @@ export type TransferSlice = Pick<
   | 'triggerExternalChemicalPour'
   | 'squirtWashBottle'
   | 'dispenseSpatulaToVessel'
+  | 'scoopSolidFromVessel'
   | 'transferMaterial'
   | 'toggleBuretteStopcock'
+  | 'setBuretteRate'
+  | 'dispenseBuretteIncrement'
   | 'addDistilledWater'
 >;
 
@@ -143,12 +148,22 @@ export const createTransferSlice: LabSliceCreator<TransferSlice> = (set, get) =>
       }
     }
     const newTgtVol = Math.min(tgt.capacity_ml, tgt.volume_ml + dispenseVol);
+    const addedMass = buf.contents.reduce((s, c) => s + c.mass_g * frac, 0);
+    const prevTgtMass = tgt.contents.reduce((s, c) => s + c.mass_g, 0);
+    const mixedTemp = computeCalorimetricMixTemp(
+      prevTgtMass,
+      tgt.temperature_c,
+      tgt.mixtureCp_J_kgK ?? 4184,
+      addedMass,
+      25.0,
+      4184
+    );
     const env = useLabEnvironment.getState().environment;
     const tgtPrep = prepareVesselSimulation(
       tgt,
       mergedTgt,
       newTgtVol,
-      tgt.temperature_c,
+      mixedTemp,
       tgt.isOn || false,
       !tgt.isSealed,
       { oxygenFraction: env.oxygenFraction },
@@ -164,6 +179,8 @@ export const createTransferSlice: LabSliceCreator<TransferSlice> = (set, get) =>
       activeReactionLabel: tgtPrep.activeReactionLabel,
       activeReactionProgress: tgtPrep.activeReactionProgress,
       silverMirrorProgress: tgtPrep.silverMirrorProgress,
+      unmetConditionHint_vi: tgtPrep.unmetCondition?.label_vi,
+      unmetConditionHint_en: tgtPrep.unmetCondition?.label_en,
     });
     reactionRuntime2D.triggerColorMixing(updatedTarget, prevColor, nextColor, contactX, buf.colorHex);
     if (tgtSim.activeControllerIds?.length) {
@@ -185,33 +202,69 @@ export const createTransferSlice: LabSliceCreator<TransferSlice> = (set, get) =>
     get().checkStepProgress();
   },
 
-  triggerDirectPour: (sourceId, targetId) => {
+  triggerDirectPour: (sourceId, targetId, amount_ml, transferAll = false) => {
     const src = get().equipment[sourceId];
     const tgt = get().equipment[targetId];
-    if (!src || !tgt || !tgt.isContainer || src.volume_ml <= 0) return;
+    if (!src || !tgt || sourceId === targetId || !tgt.isContainer) return;
 
-    const pourAmount = Math.min(src.volume_ml, 25);
-    const contactX = Math.max(-0.75, Math.min(0.75, (src.x + src.width / 2 - (tgt.x + tgt.width / 2)) / Math.max(40, tgt.width * 0.5)));
-    set({
+    const totalSolid_g = src.contents
+      .filter(c => c.state === 's')
+      .reduce((sum, c) => sum + Math.max(0, c.mass_g), 0);
+    const hasLiquid = src.volume_ml > 0.05;
+    const isSolidOnly = !hasLiquid && totalSolid_g > 0.005;
+    if (!hasLiquid && !isSolidOnly) return;
+
+    const pourAmount = hasLiquid
+      ? transferAll
+        ? src.volume_ml
+        : Math.min(src.volume_ml, Math.max(0.5, amount_ml ?? Math.min(src.volume_ml, 25)))
+      : 0;
+    const solidAmount = isSolidOnly
+      ? transferAll
+        ? totalSolid_g
+        : Math.min(totalSolid_g, Math.max(0.05, amount_ml ?? totalSolid_g))
+      : 0;
+
+    const pose = computeOptimalPourPose(src, tgt, isSolidOnly);
+    const solidFormula = src.contents.find(c => c.state === 's')?.formula;
+    const solidChem = solidFormula ? findChemicalByFormula(solidFormula) : undefined;
+    const solidColorHex = src.precipitateColorHex || solidChem?.colorHex || '#e2e8f0';
+
+    // Scale pour rate smoothly by amount so small pours take ~0.7s and large pours feel crisp (1-2.5s)
+    const rate_ml_s = hasLiquid ? Math.max(16, Math.min(68, pourAmount / 1.1)) : 28;
+
+    set(state => ({
+      ...pushSnapshot(state),
+      simulationPaused: false,
       activePour: {
         sourceId,
         targetId,
-        rate_ml_s: 36,
+        rate_ml_s,
         remaining_ml: pourAmount,
         startedAt: Date.now(),
-        tilt_deg: 56,
+        tilt_deg: 0,
+        pourPhase: 'approach',
+        phaseProgress: 0,
+        pourSide: pose.pourSide,
+        originX: src.x,
+        originY: src.y,
+        poseX: pose.poseX,
+        poseY: pose.poseY,
+        targetTiltDeg: pose.targetTiltDeg,
+        contactXNorm: pose.contactXNorm,
+        isSolidPour: isSolidOnly,
+        remainingSolid_g: isSolidOnly ? solidAmount : undefined,
+        solidColorHex: isSolidOnly ? solidColorHex : undefined,
       },
-      activePourVfx: {
-        sourceId,
-        targetId,
-        startX: src.x + src.width / 2,
-        startY: src.y + 15,
-        endX: tgt.x + tgt.width / 2 + contactX * tgt.width * 0.28,
-        endY: tgt.y + Math.max(24, tgt.height * 0.35),
-        liquidColorHex: src.liquidColorHex || '#38bdf8',
+      activePourVfx: null,
+      equipment: {
+        ...state.equipment,
+        [sourceId]: {
+          ...src,
+          isPouring: true,
+        },
       },
-    });
-    soundEngine.pour(0.7);
+    }));
   },
 
   injectCustomSubstance: (equipmentId, formula, phaseState, amount_ml = 20, amount_g = 1.0, colorHex = '#f8fafc') => {
@@ -500,6 +553,69 @@ export const createTransferSlice: LabSliceCreator<TransferSlice> = (set, get) =>
     });
   },
 
+  scoopSolidFromVessel: (vesselId, maxMass_g = 1.0) => {
+    const eq = get().equipment[vesselId];
+    if (!eq || !eq.isContainer) return false;
+    const solid = eq.contents.find(c => c.state === 's' && c.mass_g > 0.01);
+    if (!solid) return false;
+
+    const scoopMass = Math.min(solid.mass_g, Math.max(0.05, maxMass_g));
+    const chem = findChemicalByFormula(solid.formula);
+    const fracRem = Math.max(0, (solid.mass_g - scoopMass) / Math.max(1e-6, solid.mass_g));
+    const remContents: SubstanceQuantity[] = [];
+    for (const c of eq.contents) {
+      if (c === solid) {
+        if (solid.mass_g - scoopMass > 0.005) {
+          remContents.push({
+            ...c,
+            mass_g: solid.mass_g - scoopMass,
+            moles: solid.moles * fracRem,
+          });
+        }
+      } else {
+        remContents.push({ ...c });
+      }
+    }
+
+    const env = useLabEnvironment.getState().environment;
+    const prep = prepareVesselSimulation(
+      eq,
+      remContents,
+      eq.volume_ml,
+      eq.temperature_c,
+      eq.isOn || false,
+      !eq.isSealed,
+      { oxygenFraction: env.oxygenFraction },
+      get().realtimeKinetics
+    );
+    const sim = prep.simResult;
+    const nextMass = (eq.tare_g || 0) + sim.updatedContents.reduce((s, c) => s + c.mass_g, 0);
+    soundEngine.playSolidDrop();
+
+    set(state => ({
+      ...pushSnapshot(state),
+      spatulaScoop: {
+        chemicalId: chem?.id || `chem-${solid.formula.toLowerCase()}`,
+        formula: solid.formula,
+        name_vi: chem?.name_vi || solid.formula,
+        name_en: chem?.name_en || solid.formula,
+        colorHex: chem?.colorHex || eq.precipitateColorHex || '#e2e8f0',
+        mass_g: Math.round(scoopMass * 100) / 100,
+      },
+      equipment: {
+        ...state.equipment,
+        [vesselId]: applySimResultToEquipment(eq, eq.volume_ml, nextMass, sim, {
+          activeReactionLabel: prep.activeReactionLabel,
+          activeReactionProgress: prep.activeReactionProgress,
+          silverMirrorProgress: prep.silverMirrorProgress,
+          unmetConditionHint_vi: prep.unmetCondition?.label_vi,
+          unmetConditionHint_en: prep.unmetCondition?.label_en,
+        }),
+      },
+    }));
+    return true;
+  },
+
   transferMaterial: (sourceId, targetId, amount_ml, _amount_g, transferAll = false) => {
     const src = get().equipment[sourceId];
     const tgt = get().equipment[targetId];
@@ -509,9 +625,17 @@ export const createTransferSlice: LabSliceCreator<TransferSlice> = (set, get) =>
       ? src.volume_ml
       : Math.min(src.volume_ml, amount_ml !== undefined ? amount_ml : src.volume_ml);
 
-    if (transferVol <= 0 && src.contents.every(c => c.state === 'aq')) return;
+    const totalSolidMass = src.contents.filter(c => c.state === 's').reduce((s, c) => s + c.mass_g, 0);
+    if (transferVol <= 0 && totalSolidMass <= 1e-4) return;
 
-    const fraction = src.volume_ml > 0 ? Math.min(1.0, transferVol / src.volume_ml) : 1.0;
+    const fraction =
+      src.volume_ml > 0
+        ? Math.min(1.0, transferVol / src.volume_ml)
+        : transferAll
+          ? 1.0
+          : _amount_g !== undefined && totalSolidMass > 0
+            ? Math.min(1.0, Math.max(0.01, _amount_g) / totalSolidMass)
+            : 1.0;
 
     const transferredItems: SubstanceQuantity[] = [];
     const remainingSrcItems: SubstanceQuantity[] = [];
@@ -576,11 +700,21 @@ export const createTransferSlice: LabSliceCreator<TransferSlice> = (set, get) =>
 
     const env = useLabEnvironment.getState().environment;
     const prevTgtColor = tgt.liquidColorHex || '#f8fafc';
+    const prevTgtMass = tgt.contents.reduce((s, c) => s + c.mass_g, 0);
+    const transferredMass = transferredItems.reduce((s, c) => s + c.mass_g, 0);
+    const mixedTemp = computeCalorimetricMixTemp(
+      prevTgtMass,
+      tgt.temperature_c,
+      tgt.mixtureCp_J_kgK ?? 4184,
+      transferredMass,
+      src.temperature_c,
+      src.mixtureCp_J_kgK ?? 4184
+    );
     const tgtPrep = prepareVesselSimulation(
       tgt,
       mergedTgtContents,
       newTgtVol,
-      tgt.temperature_c,
+      mixedTemp,
       tgt.isOn || false,
       !tgt.isSealed,
       { oxygenFraction: env.oxygenFraction },
@@ -595,6 +729,8 @@ export const createTransferSlice: LabSliceCreator<TransferSlice> = (set, get) =>
       activeReactionLabel: tgtPrep.activeReactionLabel,
       activeReactionProgress: tgtPrep.activeReactionProgress,
       silverMirrorProgress: tgtPrep.silverMirrorProgress,
+      unmetConditionHint_vi: tgtPrep.unmetCondition?.label_vi,
+      unmetConditionHint_en: tgtPrep.unmetCondition?.label_en,
     });
 
     reactionRuntime2D.triggerColorMixing(updatedTargetEq, prevTgtColor, tgtSim.finalLiquidColorHex, contactX, src.liquidColorHex || '#38bdf8');
@@ -665,8 +801,12 @@ export const createTransferSlice: LabSliceCreator<TransferSlice> = (set, get) =>
             id: `log_${Date.now()}`,
             timestamp: Date.now(),
             actionType: 'TRANSFER',
-            details_en: `Poured ${transferVol.toFixed(1)} mL from ${src.name} to ${tgt.name}`,
-            details_vi: `Đã rót ${transferVol.toFixed(1)} mL từ ${src.name_vi} sang ${tgt.name_vi}`,
+            details_en: transferVol > 0
+              ? `Poured ${transferVol.toFixed(1)} mL from ${src.name} to ${tgt.name}`
+              : `Transferred ${transferredMass.toFixed(2)} g solid from ${src.name} to ${tgt.name}`,
+            details_vi: transferVol > 0
+              ? `Đã rót ${transferVol.toFixed(1)} mL từ ${src.name_vi} sang ${tgt.name_vi}`
+              : `Đã chuyển ${transferredMass.toFixed(2)} g chất rắn từ ${src.name_vi} sang ${tgt.name_vi}`,
             vesselId: targetId,
             measurements: {
               volume_ml: newTgtVol,
@@ -690,15 +830,18 @@ export const createTransferSlice: LabSliceCreator<TransferSlice> = (set, get) =>
     if (!item || (item.type !== 'burette' && item.type !== 'separatory_funnel')) return;
 
     const nextOpen = !item.stopcockOpen;
-    if (nextOpen) soundEngine.drip();
+    if (nextOpen) {
+      soundEngine.drip();
+      const allEq = Object.values(get().equipment);
+      const target = allEq.find(
+        e => e.id !== id && e.isContainer && Math.abs(e.x + e.width / 2 - (item.x + item.width / 2)) < 80 && e.y > item.y
+      );
 
-    const allEq = Object.values(get().equipment);
-    const target = allEq.find(
-      e => e.id !== id && e.isContainer && Math.abs(e.x + e.width / 2 - (item.x + item.width / 2)) < 80 && e.y > item.y
-    );
-
-    if (target && item.volume_ml > 0 && item.type === 'burette') {
-      get().transferMaterial(id, target.id, 1.0, undefined, false);
+      if (target && item.volume_ml > 0.05 && item.type === 'burette') {
+        get().transferMaterial(id, target.id, Math.min(1.0, item.volume_ml), undefined, false);
+      }
+    } else {
+      soundEngine.click();
     }
 
     set(state => ({
@@ -706,10 +849,38 @@ export const createTransferSlice: LabSliceCreator<TransferSlice> = (set, get) =>
         ...state.equipment,
         [id]: {
           ...state.equipment[id],
-          stopcockOpen: nextOpen,
+          stopcockOpen: nextOpen && (state.equipment[id]?.volume_ml ?? 0) > 0.05,
         },
       },
     }));
+  },
+
+  setBuretteRate: (id, rate_ml_s) => {
+    const item = get().equipment[id];
+    if (!item || item.type !== 'burette') return;
+    const clamped = Math.round(Math.max(0.05, Math.min(5.0, rate_ml_s)) * 100) / 100;
+    set(state => ({
+      equipment: {
+        ...state.equipment,
+        [id]: {
+          ...state.equipment[id],
+          dispenseRate_ml_s: clamped,
+        },
+      },
+    }));
+  },
+
+  dispenseBuretteIncrement: (id, amount_ml) => {
+    const item = get().equipment[id];
+    if (!item || item.type !== 'burette' || item.volume_ml <= 0.01) return;
+    const allEq = Object.values(get().equipment);
+    const target = allEq.find(
+      e => e.id !== id && e.isContainer && Math.abs(e.x + e.width / 2 - (item.x + item.width / 2)) < 85 && e.y > item.y
+    );
+    if (!target) return;
+    const dose = Math.min(item.volume_ml, Math.max(0.05, amount_ml));
+    soundEngine.drip();
+    get().transferMaterial(id, target.id, dose, undefined, false);
   },
 
   addDistilledWater: (id, amount_ml = 25) => {

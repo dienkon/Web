@@ -8,7 +8,7 @@ import { Quaternion, Vector3 } from 'three';
 import { getWorldVesselProfile } from '../pour/physics/profiles';
 import { solveLevel } from '../pour/physics/retained';
 import { METERS_PER_SCENE_UNIT } from '../science/sceneUnits';
-import { submergedBoxVolume, buoyancyForce_N, viscousDragImpulse } from './fluids';
+import { submergedBoxVolume, submergedColliderVolume, buoyancyForce_N, viscousDragImpulse } from './fluids';
 import { stepReferenceExperiment, isReferenceExperiment, type ReferenceExperiment } from './ReferenceExperiments';
 import { liquidLevelForVolume } from '../science/vesselDimensions';
 import { vesselBodyTransform } from '../science/vesselScale';
@@ -295,8 +295,8 @@ export class PhysicsRuntime {
       for (let i = 0; i < 8; i++) {
         let displaced = 0;
         for (const sample of inside) {
-          const p = sample.body.translation(), q = sample.body.rotation();
-          displaced += submergedBoxVolume(sample.input.definition.dimensions_m, [p.x, p.y, p.z], [q.x, q.y, q.z, q.w], level);
+          const d = sample.input.definition, p = sample.body.translation(), q = sample.body.rotation();
+          displaced += submergedColliderVolume(d.colliders, d.dimensions_m, [p.x, p.y, p.z], [q.x, q.y, q.z, q.w], level);
         }
         const next = surface(Math.min(fluid.capacity_ml, base_ml + displaced * 1e6));
         if (Math.abs(next - level) < 1e-8) { level = next; break; }
@@ -308,8 +308,13 @@ export class PhysicsRuntime {
       const vesselLinvel = vessel.body.linvel();
       for (const sample of inside) {
         const d = sample.input.definition, p = sample.body.translation(), q = sample.body.rotation();
-        const volume = d.dimensions_m[0] * d.dimensions_m[1] * d.dimensions_m[2];
-        const submerged = submergedBoxVolume(d.dimensions_m, [p.x, p.y, p.z], [q.x, q.y, q.z, q.w], level);
+        const firstCol = d.colliders.length === 1 ? d.colliders[0] : null;
+        const volume = firstCol?.kind === 'ball'
+          ? (4 / 3) * Math.PI * firstCol.radius_m ** 3
+          : firstCol?.kind === 'cylinder'
+            ? Math.PI * firstCol.radius_m ** 2 * (2 * firstCol.halfHeight_m)
+            : d.dimensions_m[0] * d.dimensions_m[1] * d.dimensions_m[2];
+        const submerged = submergedColliderVolume(d.colliders, d.dimensions_m, [p.x, p.y, p.z], [q.x, q.y, q.z, q.w], level);
         SCRATCH_LOCAL.set(p.x - vp.x, p.y - vp.y, p.z - vp.z).applyQuaternion(SCRATCH_INV);
         SCRATCH_REL_Q.copy(SCRATCH_INV).multiply(SCRATCH_SAMPLE_Q.set(q.x, q.y, q.z, q.w));
         const solid = { id: sample.input.id, dimensions_m: d.dimensions_m,

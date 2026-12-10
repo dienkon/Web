@@ -11,6 +11,16 @@
  */
 
 import { ReactionVisualController, ReactionContext, ReactionZone } from '../types';
+import { liquidGeometry, vesselLiquidSurfaceY, sodiumSurfaceRadius } from '../../../science/vesselGeometry';
+import { supernatantColor } from '../../../science/supernatantAppearance';
+
+function floorZoneY(context: ReactionContext | undefined, offset: number, fallback: number): number {
+  return context?.vessel?.type ? liquidGeometry(context.vessel.type).floorY + offset : fallback;
+}
+
+function surfaceZoneY(context: ReactionContext | undefined, offset: number, fallback: number): number {
+  return context?.vessel?.type ? vesselLiquidSurfaceY(context.vessel) + offset : fallback;
+}
 
 /**
  * 1. CaCl2 + Na2CO3 -> CaCO3(s) + 2NaCl(aq)
@@ -152,25 +162,32 @@ export class ZnCuSo4DisplacementController implements ReactionVisualController {
   public initialize(context: ReactionContext): void {
     const { runtime } = context;
     runtime.duration = 10.0;
-    runtime.currentColor = '#0284c7'; // Sky blue Cu2+
-    runtime.targetColor = '#f8fafc';  // Colorless Zn2+
+    const ledgerColor = context.vessel?.contents?.length
+      ? supernatantColor(context.vessel.contents, context.vessel.volume_ml)
+      : null;
+    runtime.currentColor = ledgerColor ?? '#0284c7'; // Sky blue Cu2+
+    runtime.targetColor = '#f8fafc';  // Colorless Zn2+ when Cu2+ is exhausted
     runtime.turbidity = 0.0;
-    runtime.precipitateRate = 0.0;
+    runtime.precipitateRate = 0.0; // Copper plates onto zinc via MetalDepositLayer, not bulk precipitate
   }
 
   public update(context: ReactionContext): void {
     const { runtime, dt } = context;
+    if (!Number.isFinite(dt) || dt <= 0) return;
     runtime.elapsed += dt;
-    runtime.progress = Math.min(1.0, runtime.elapsed / runtime.duration);
+    runtime.progress = runtime.chemistryProgress ?? Math.min(1.0, runtime.elapsed / runtime.duration);
+    runtime.precipitateRate = 0.0;
 
-    // Spongy reddish-black copper deposition on zinc surface
-    if (runtime.progress < 0.6) {
-      runtime.precipitateRate = (1.0 - runtime.progress / 0.6) * 1.5;
-    } else {
-      runtime.precipitateRate = 0;
+    const ledgerColor = context.vessel?.contents?.length
+      ? supernatantColor(context.vessel.contents, context.vessel.volume_ml)
+      : null;
+    if (ledgerColor) {
+      runtime.currentColor = ledgerColor;
+      runtime.targetColor = ledgerColor;
+      return;
     }
 
-    // Color transition from blue to colorless
+    // Fallback color transition when driven without a live species ledger
     const t = runtime.progress;
     const r = Math.round(2 + t * (248 - 2));
     const g = Math.round(132 + t * (250 - 132));
@@ -178,13 +195,16 @@ export class ZnCuSo4DisplacementController implements ReactionVisualController {
     runtime.currentColor = `#${r.toString(16).padStart(2, '0')}${g.toString(16).padStart(2, '0')}${b.toString(16).padStart(2, '0')}`;
   }
 
-  public getReactionZone(): ReactionZone {
-    return { origin: 'bottom', position: [0, -0.4, 0], radius: 0.18 };
+  public getReactionZone(context?: ReactionContext): ReactionZone {
+    return { origin: 'bottom', position: [0, floorZoneY(context, 0.04, -0.4), 0], radius: 0.18 };
   }
 
   public finalize(context: ReactionContext): void {
     const { runtime } = context;
-    runtime.currentColor = '#f8fafc';
+    const ledgerColor = context.vessel?.contents?.length
+      ? supernatantColor(context.vessel.contents, context.vessel.volume_ml)
+      : null;
+    runtime.currentColor = ledgerColor ?? '#f8fafc';
     runtime.precipitateRate = 0;
   }
 }
@@ -203,37 +223,70 @@ export class PotassiumWaterController implements ReactionVisualController {
     runtime.currentColor = '#ffffff';
     runtime.targetColor = '#ffffff';
     runtime.gasGenerationRate = 0.0;
-    runtime.temperature = 25.0;
+    runtime.temperature = context.vessel?.temperature_c ?? 25.0;
+    runtime.customData = {
+      ...runtime.customData,
+      sparkAccum_s: 0,
+      popAccum_s: 0,
+      orbitPhase: 0,
+    };
   }
 
   public update(context: ReactionContext): void {
-    const { runtime, dt, emitSparks, playSound } = context;
+    const { runtime, dt, emitSparks, playSound, addSurfaceImpulse } = context;
+    if (!Number.isFinite(dt) || dt <= 0) return;
     runtime.elapsed += dt;
-    runtime.progress = Math.min(1.0, runtime.elapsed / runtime.duration);
+    runtime.progress = runtime.chemistryProgress ?? Math.min(1.0, runtime.elapsed / runtime.duration);
+    runtime.temperature = context.vessel?.temperature_c ?? runtime.temperature;
 
-    if (runtime.progress < 0.8) {
-      runtime.gasGenerationRate = 3.5 * (1.0 - runtime.progress / 0.8);
-      runtime.temperature = 25.0 + 85.0 * runtime.progress;
+    if (runtime.progress < 0.92) {
+      const activity = Math.max(0, 1.0 - runtime.progress / 0.92);
+      runtime.gasGenerationRate = 3.8 * activity;
+      runtime.surfaceActivity = activity;
+      const surfaceY = surfaceZoneY(context, 0.01, 0.05);
+      const maxR = context.vessel ? Math.max(0.02, sodiumSurfaceRadius(context.vessel) * 0.68) : 0.12;
+      const phase = (runtime.customData.orbitPhase ?? 0) + dt * (7.5 + 4.0 * activity);
+      runtime.customData.orbitPhase = phase;
+      const px = Math.cos(phase) * maxR * Math.sin(phase * 0.63);
+      const pz = Math.sin(phase * 1.17) * maxR * Math.cos(phase * 0.41);
+      runtime.customData.pelletPosition = [px, surfaceY, pz];
 
-      // Lilac sparks & crackling hiss
-      if (Math.random() < 0.65) {
-        emitSparks([0, 0.05, 0], 12, '#c084fc');
+      addSurfaceImpulse(px / Math.max(0.05, maxR), pz / Math.max(0.05, maxR), 0.0028 * activity, 0.14);
+
+      const sparkAccum = (runtime.customData.sparkAccum_s ?? 0) + dt;
+      if (sparkAccum >= 0.11) {
+        runtime.customData.sparkAccum_s = sparkAccum % 0.11;
+        emitSparks([px, surfaceY + 0.02, pz], Math.max(2, Math.round(5 * activity)), '#c084fc');
+      } else {
+        runtime.customData.sparkAccum_s = sparkAccum;
       }
-      if (Math.random() < 0.25) {
+
+      const popAccum = (runtime.customData.popAccum_s ?? 0) + dt;
+      if (popAccum >= 0.45) {
+        runtime.customData.popAccum_s = popAccum % 0.45;
         playSound('pop');
+      } else {
+        runtime.customData.popAccum_s = popAccum;
       }
     } else {
       runtime.gasGenerationRate = 0;
+      runtime.surfaceActivity = 0;
     }
   }
 
-  public getReactionZone(): ReactionZone {
-    return { origin: 'airLiquidInterface', position: [0, 0.05, 0], radius: 0.35 };
+  public getReactionZone(context?: ReactionContext): ReactionZone {
+    const pos = context?.runtime?.customData?.pelletPosition as [number, number, number] | undefined;
+    return {
+      origin: 'airLiquidInterface',
+      position: pos ?? [0, surfaceZoneY(context, 0.01, 0.05), 0],
+      radius: 0.32,
+    };
   }
 
   public finalize(context: ReactionContext): void {
     const { runtime } = context;
     runtime.gasGenerationRate = 0;
+    runtime.surfaceActivity = 0;
   }
 }
 
@@ -251,25 +304,33 @@ export class NaHCo3HclGasController implements ReactionVisualController {
     runtime.currentColor = '#ffffff';
     runtime.targetColor = '#ffffff';
     runtime.gasGenerationRate = 0.0;
+    runtime.customData = { ...runtime.customData, fizzAccum_s: 0 };
+    context.playSound('fizz');
   }
 
   public update(context: ReactionContext): void {
     const { runtime, dt, playSound } = context;
+    if (!Number.isFinite(dt) || dt <= 0) return;
     runtime.elapsed += dt;
-    runtime.progress = Math.min(1.0, runtime.elapsed / runtime.duration);
+    runtime.progress = runtime.chemistryProgress ?? Math.min(1.0, runtime.elapsed / runtime.duration);
+    runtime.temperature = context.vessel?.temperature_c ?? runtime.temperature;
 
-    if (runtime.progress < 0.65) {
-      runtime.gasGenerationRate = 2.8 * (1.0 - runtime.progress / 0.65);
-      if (Math.random() < 0.3) {
+    if (runtime.progress < 0.75) {
+      runtime.gasGenerationRate = 2.8 * (1.0 - runtime.progress / 0.75);
+      const fizzAccum = (runtime.customData.fizzAccum_s ?? 0) + dt;
+      if (fizzAccum >= 0.85) {
+        runtime.customData.fizzAccum_s = fizzAccum % 0.85;
         playSound('fizz');
+      } else {
+        runtime.customData.fizzAccum_s = fizzAccum;
       }
     } else {
       runtime.gasGenerationRate = 0;
     }
   }
 
-  public getReactionZone(): ReactionZone {
-    return { origin: 'bottom', position: [0, -0.3, 0], radius: 0.28 };
+  public getReactionZone(context?: ReactionContext): ReactionZone {
+    return { origin: 'bottom', position: [0, floorZoneY(context, 0.03, -0.3), 0], radius: 0.28 };
   }
 
   public finalize(context: ReactionContext): void {

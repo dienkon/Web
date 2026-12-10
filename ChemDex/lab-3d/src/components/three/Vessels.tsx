@@ -7,7 +7,7 @@ import { MeshPhysicalMaterial, MeshStandardMaterial, DoubleSide } from 'three';
 import * as THREE from 'three';
 import { useAppStore, getChemical } from '../../store/useAppStore';
 import { labSound } from '../../utils/audio';
-import { getReagentBottleLabelTexture, getVesselGraduationTexture } from '../../vfx/textures';
+import { getReagentBottleLabelTexture, getVesselGraduationTexture, getSoftParticleTexture } from '../../vfx/textures';
 import { useQualityStore, getQualitySettings } from '../../vfx/quality';
 import { getGlassMaterials, getCeramicMaterials, createVesselLatheGeometry } from '../../vfx/materials/glass';
 import { RealisticLiquid } from '../../vfx/materials/liquid';
@@ -18,7 +18,6 @@ import { VesselState } from '../../types/chemistry';
 import { openRadialMenu } from '../../ui/RadialMenu';
 import { separatedLayers } from '../../engine/funnelFlow';
 import { vesselInterior, liquidLevelForVolume, contourRadius } from '../../science/vesselDimensions';
-import { NOISE_GLSL } from '../../vfx/glsl/noise.glsl';
 import { WallCondensateDroplets } from './WallCondensateDroplets';
 import { WallCondensateHaze } from './WallCondensateHaze';
 import { vesselContours } from '../../science/vesselContours';
@@ -59,17 +58,21 @@ const _particleQuat = new THREE.Quaternion();
 const _particleScale = new THREE.Vector3();
 const _particleEuler = new THREE.Euler();
 
-// Authentic etched volumetric graduation scale decal
+// Authentic etched volumetric graduation scale decal (conforms to conical & cylindrical outer walls)
 export const VesselGraduations = React.memo(function VesselGraduations({
   type,
   capacity_ml,
   radius,
+  topRadius,
+  bottomRadius,
   height,
   yOffset = 0,
 }: {
   type: 'beaker' | 'flask' | 'test_tube' | 'cylinder';
   capacity_ml: number;
   radius: number;
+  topRadius?: number;
+  bottomRadius?: number;
   height: number;
   yOffset?: number;
 }) {
@@ -78,10 +81,23 @@ export const VesselGraduations = React.memo(function VesselGraduations({
     [capacity_ml, type]
   );
 
+  const [resolvedTopR, resolvedBottomR] = useMemo(() => {
+    if (topRadius !== undefined && bottomRadius !== undefined) {
+      return [topRadius + 0.004, bottomRadius + 0.004];
+    }
+    if (type === 'flask') {
+      const outer = vesselContours('flask').outer;
+      const rTop = contourRadius(outer, yOffset + height / 2);
+      const rBot = contourRadius(outer, yOffset - height / 2);
+      return [rTop + 0.005, rBot + 0.005];
+    }
+    return [radius + 0.003, radius + 0.003];
+  }, [type, radius, topRadius, bottomRadius, height, yOffset]);
+
   return (
     <mesh position={[0, yOffset, 0]} renderOrder={4}>
       <cylinderGeometry
-        args={[radius + 0.003, radius + 0.003, height, 32, 1, true, -Math.PI * 0.45, Math.PI * 0.9]}
+        args={[resolvedTopR, resolvedBottomR, height, 32, 1, true, -Math.PI * 0.45, Math.PI * 0.9]}
       />
       <meshBasicMaterial
         map={gradTexture}
@@ -280,38 +296,38 @@ export const Bottle = React.memo(function Bottle({
 
   return (
     <group position={position}>
-      {/* Bottle Glass Body */}
-      <mesh castShadow receiveShadow>
-        <cylinderGeometry args={[0.32, 0.38, 1.25, 20]} />
+      {/* Bottle Glass Body (lightweight clearcoat glass, zero transmission render pass) */}
+      <mesh>
+        <cylinderGeometry args={[0.32, 0.38, 1.25, 16]} />
         <meshPhysicalMaterial
           color={glassColor}
-          roughness={isAmber ? 0.16 : 0.08}
-          transmission={transmission ? (isAmber ? 0.35 : 0.88) : 0}
-          thickness={0.2}
-          ior={1.5}
+          roughness={isAmber ? 0.14 : 0.06}
+          clearcoat={1.0}
+          clearcoatRoughness={0.04}
+          envMapIntensity={1.6}
           transparent
-          opacity={isAmber ? 0.92 : 0.65}
+          opacity={isAmber ? 0.56 : 0.28}
           depthWrite={false}
         />
       </mesh>
 
       {/* Shoulder & Neck */}
-      <mesh position={[0, 0.72, 0]} castShadow receiveShadow>
-        <cylinderGeometry args={[0.13, 0.32, 0.35, 20]} />
+      <mesh position={[0, 0.72, 0]}>
+        <cylinderGeometry args={[0.13, 0.32, 0.35, 16]} />
         <meshPhysicalMaterial
           color={glassColor}
-          roughness={isAmber ? 0.16 : 0.08}
-          transmission={transmission ? (isAmber ? 0.35 : 0.88) : 0}
-          thickness={0.2}
-          ior={1.5}
+          roughness={isAmber ? 0.14 : 0.06}
+          clearcoat={1.0}
+          clearcoatRoughness={0.04}
+          envMapIntensity={1.6}
           transparent
-          opacity={isAmber ? 0.92 : 0.65}
+          opacity={isAmber ? 0.56 : 0.28}
           depthWrite={false}
         />
       </mesh>
 
       {/* Ground Glass Stopper / Cap */}
-      <mesh position={[0, 0.96, 0]} castShadow>
+      <mesh position={[0, 0.96, 0]}>
         <cylinderGeometry args={[0.16, 0.12, 0.22, 16]} />
         <meshStandardMaterial
           color={isAmber ? '#451a03' : '#334155'}
@@ -342,6 +358,8 @@ export const Bottle = React.memo(function Bottle({
   );
 });
 
+
+const _vesselLiquidTargetColor = new THREE.Color();
 
 // HIGH-FIDELITY LIQUID RENDERER WITH MENISCUS, FLUID LERP, AND REFRACTION
 export const VesselLiquid = React.memo(function VesselLiquid({
@@ -375,10 +393,10 @@ export const VesselLiquid = React.memo(function VesselLiquid({
 
   useFrame((state, delta) => {
     const volDiff = Math.abs(currentVolume.current - targetVolume);
-    const targetColorObj = new THREE.Color(targetColor);
-    const colDiff = Math.abs(currentColor.current.r - targetColorObj.r) +
-      Math.abs(currentColor.current.g - targetColorObj.g) +
-      Math.abs(currentColor.current.b - targetColorObj.b);
+    _vesselLiquidTargetColor.set(targetColor);
+    const colDiff = Math.abs(currentColor.current.r - _vesselLiquidTargetColor.r) +
+      Math.abs(currentColor.current.g - _vesselLiquidTargetColor.g) +
+      Math.abs(currentColor.current.b - _vesselLiquidTargetColor.b);
 
     const dt = simulationFrameDt(delta, useAppStore.getState());
 
@@ -389,7 +407,7 @@ export const VesselLiquid = React.memo(function VesselLiquid({
     }
 
     if (colDiff > 0.002) {
-      currentColor.current.lerp(targetColorObj, 1 - Math.exp(-dt * 5.0));
+      currentColor.current.lerp(_vesselLiquidTargetColor, 1 - Math.exp(-dt * 5.0));
     }
 
     const v = currentVolume.current;
@@ -461,6 +479,47 @@ export const VesselLiquid = React.memo(function VesselLiquid({
   );
 });
 
+function LayeredVesselLiquid({
+  vessel,
+  vesselId,
+  vesselType,
+  defaultCapacity_ml,
+}: {
+  vessel: VesselState;
+  vesselId: string;
+  vesselType: VesselState['type'];
+  defaultCapacity_ml: number;
+}) {
+  const cap = vessel.capacity_ml || defaultCapacity_ml;
+  if ((vessel.immiscibleOrganicVolume_ml ?? 0) <= 0) {
+    return <RealisticLiquid vesselId={vesselId} vesselType={vesselType} capacity_ml={cap} />;
+  }
+  const layers = separatedLayers(vessel);
+  const lowerColor = layers.lower === 'organic' ? vessel.immiscibleOrganicColor : vessel.liquidColor;
+  const upperColor = layers.lower === 'organic' ? vessel.liquidColor : vessel.immiscibleOrganicColor;
+  return (
+    <>
+      <RealisticLiquid
+        vesselId={vesselId}
+        vesselType={vesselType}
+        volumeOverride_ml={layers.lowerVolume_ml}
+        colorOverride={lowerColor}
+        capacity_ml={cap}
+      />
+      {layers.upperVolume_ml > 0 && (
+        <RealisticLiquid
+          vesselId={vesselId}
+          vesselType={vesselType}
+          volumeOverride_ml={layers.lowerVolume_ml + layers.upperVolume_ml}
+          bottomVolume_ml={layers.lowerVolume_ml}
+          colorOverride={upperColor || '#f8fafc'}
+          capacity_ml={cap}
+        />
+      )}
+    </>
+  );
+}
+
 // BEAKER (Standard 100mL or 250mL)
 export const Beaker = React.memo(function Beaker({ position, id }: { position: [number, number, number], id: string }) {
   const isSelected = useAppStore(state => state.selectedVesselId === id);
@@ -487,6 +546,7 @@ export const Beaker = React.memo(function Beaker({ position, id }: { position: [
   const effectiveTier = useQualityStore(state => state.effectiveTier);
   const glassMats = useMemo(() => getGlassMaterials(effectiveTier), [effectiveTier]);
   const latheGeom = useMemo(() => createVesselLatheGeometry('beaker', 36), []);
+  useEffect(() => () => { latheGeom.outer.dispose(); latheGeom.inner.dispose(); }, [latheGeom]);
 
   useFrame((_, delta) => {
     // Auto-return upright if not actively hovered or selected
@@ -502,7 +562,7 @@ export const Beaker = React.memo(function Beaker({ position, id }: { position: [
       } else {
         const renderPos = isDragging ? [position[0], position[1] + 0.35, position[2]] : position;
         groupRef.current.position.set(renderPos[0], renderPos[1], renderPos[2]);
-        groupRef.current.rotation.set(tiltAngle, vessel?.rotationY || 0, 0);
+        groupRef.current.rotation.set(tiltAngle, vessel?.rotationY || 0, vessel?.rotationZ || 0);
       }
     }
   }, FRAME_ORDER.vesselPose);
@@ -558,13 +618,13 @@ export const Beaker = React.memo(function Beaker({ position, id }: { position: [
           )}
 
           {/* 2. Physics-based Sloshing Liquid with Meniscus & Caustics */}
-          <RealisticLiquid vesselId={id} vesselType="beaker" capacity_ml={vessel.capacity_ml || 250} />
+          <LayeredVesselLiquid vessel={vessel} vesselId={id} vesselType="beaker" defaultCapacity_ml={250} />
 
           {/* 3. Authentic Printed Graduation Decal */}
           <VesselGraduations type="beaker" capacity_ml={vessel.capacity_ml || 250} radius={1.0} height={1.7} yOffset={0} />
 
-          {/* 4. Front Glass Outer Surface (renderOrder 6 - sits on top without occluding liquid) */}
-          <mesh geometry={latheGeom.outer} material={glassMats.front} renderOrder={6} castShadow receiveShadow />
+          {/* 4. Front Glass Outer Surface (renderOrder 6 - crystal-clear without dark self-shadowing) */}
+          <mesh geometry={latheGeom.outer} material={glassMats.front} renderOrder={6} />
 
           {/* Realistic 3D Solid Contents: Powder Mounds, Metal Chunks, Crystal Facets */}
           <SolidContentsRenderer vesselId={id} radius={0.82} baseY={-0.95} />
@@ -625,6 +685,7 @@ export const Flask = React.memo(function Flask({ position, id }: { position: [nu
   const effectiveTier = useQualityStore(state => state.effectiveTier);
   const glassMats = useMemo(() => getGlassMaterials(effectiveTier), [effectiveTier]);
   const latheGeom = useMemo(() => createVesselLatheGeometry('flask', 36), []);
+  useEffect(() => () => { latheGeom.outer.dispose(); latheGeom.inner.dispose(); }, [latheGeom]);
 
   useFrame((_, delta) => {
     if (tiltAngle > 0 && !isSelected && !isHovered) {
@@ -639,7 +700,7 @@ export const Flask = React.memo(function Flask({ position, id }: { position: [nu
       } else {
         const renderPos = isDragging ? [position[0], position[1] + 0.35, position[2]] : position;
         groupRef.current.position.set(renderPos[0], renderPos[1], renderPos[2]);
-        groupRef.current.rotation.set(tiltAngle, vessel?.rotationY || 0, 0);
+        groupRef.current.rotation.set(tiltAngle, vessel?.rotationY || 0, vessel?.rotationZ || 0);
       }
     }
   }, FRAME_ORDER.vesselPose);
@@ -695,13 +756,13 @@ export const Flask = React.memo(function Flask({ position, id }: { position: [nu
           )}
 
           {/* 2. Physics-based Sloshing Liquid with Meniscus & Absorption */}
-          <RealisticLiquid vesselId={id} vesselType="flask" capacity_ml={vessel.capacity_ml || 250} />
+          <LayeredVesselLiquid vessel={vessel} vesselId={id} vesselType="flask" defaultCapacity_ml={250} />
 
-          {/* 3. Authentic Printed Graduation Decal */}
-          <VesselGraduations type="flask" capacity_ml={vessel.capacity_ml || 250} radius={1.22} height={1.4} yOffset={-0.2} />
+          {/* 3. Authentic Printed Graduation Decal (tapered frustum hugging Erlenmeyer cone) */}
+          <VesselGraduations type="flask" capacity_ml={vessel.capacity_ml || 250} radius={1.22} height={1.32} yOffset={-0.24} />
 
-          {/* 4. Front Glass Outer Surface (renderOrder 6 - sits on top without occluding liquid) */}
-          <mesh geometry={latheGeom.outer} material={glassMats.front} renderOrder={6} castShadow receiveShadow />
+          {/* 4. Front Glass Outer Surface (renderOrder 6 - crystal-clear without dark self-shadowing) */}
+          <mesh geometry={latheGeom.outer} material={glassMats.front} renderOrder={6} />
 
           {/* Realistic 3D Solid Contents: Powder Mounds, Metal Chunks, Crystal Facets */}
           <SolidContentsRenderer vesselId={id} radius={0.92} baseY={-0.96} />
@@ -762,6 +823,7 @@ export const TestTube = React.memo(function TestTube({ position, id }: { positio
   const effectiveTier = useQualityStore(state => state.effectiveTier);
   const glassMats = useMemo(() => getGlassMaterials(effectiveTier), [effectiveTier]);
   const latheGeom = useMemo(() => createVesselLatheGeometry('test_tube', 28), []);
+  useEffect(() => () => { latheGeom.outer.dispose(); latheGeom.inner.dispose(); }, [latheGeom]);
 
   useFrame((_, delta) => {
     if (tiltAngle > 0 && !isSelected && !isHovered) {
@@ -776,7 +838,7 @@ export const TestTube = React.memo(function TestTube({ position, id }: { positio
       } else {
         const renderPos = isDragging ? [position[0], position[1] + 0.35, position[2]] : position;
         groupRef.current.position.set(renderPos[0], renderPos[1], renderPos[2]);
-        groupRef.current.rotation.set(tiltAngle, vessel?.rotationY || 0, 0);
+        groupRef.current.rotation.set(tiltAngle, vessel?.rotationY || 0, vessel?.rotationZ || 0);
       }
     }
   }, FRAME_ORDER.vesselPose);
@@ -842,13 +904,13 @@ export const TestTube = React.memo(function TestTube({ position, id }: { positio
           )}
 
           {/* 2. Physics-based Sloshing Liquid with Meniscus & Absorption */}
-          <RealisticLiquid vesselId={id} vesselType="test_tube" capacity_ml={vessel.capacity_ml || 50} />
+          <LayeredVesselLiquid vessel={vessel} vesselId={id} vesselType="test_tube" defaultCapacity_ml={50} />
 
           {/* 3. Authentic Printed Graduation Decal */}
           <VesselGraduations type="test_tube" capacity_ml={vessel.capacity_ml || 50} radius={0.22} height={1.6} yOffset={0.2} />
 
-          {/* 4. Front Glass Outer Surface (renderOrder 6 - sits on top without occluding liquid) */}
-          <mesh geometry={latheGeom.outer} material={glassMats.front} renderOrder={6} castShadow receiveShadow />
+          {/* 4. Front Glass Outer Surface (renderOrder 6 - crystal-clear without dark self-shadowing) */}
+          <mesh geometry={latheGeom.outer} material={glassMats.front} renderOrder={6} />
 
           {/* Realistic 3D Solid Contents: Powder Mounds, Metal Chunks, Crystal Facets */}
           <SolidContentsRenderer vesselId={id} radius={0.16} baseY={-0.58} />
@@ -908,6 +970,7 @@ export const GraduatedCylinder = React.memo(function GraduatedCylinder({ positio
   const effectiveTier = useQualityStore(state => state.effectiveTier);
   const glassMats = useMemo(() => getGlassMaterials(effectiveTier), [effectiveTier]);
   const latheGeom = useMemo(() => createVesselLatheGeometry('cylinder', 32), []);
+  useEffect(() => () => { latheGeom.outer.dispose(); latheGeom.inner.dispose(); }, [latheGeom]);
 
   useFrame((_, delta) => {
     if (tiltAngle > 0 && !isSelected && !isHovered) {
@@ -922,7 +985,7 @@ export const GraduatedCylinder = React.memo(function GraduatedCylinder({ positio
       } else {
         const renderPos = isDragging ? [position[0], position[1] + 0.35, position[2]] : position;
         groupRef.current.position.set(renderPos[0], renderPos[1], renderPos[2]);
-        groupRef.current.rotation.set(tiltAngle, vessel?.rotationY || 0, 0);
+        groupRef.current.rotation.set(tiltAngle, vessel?.rotationY || 0, vessel?.rotationZ || 0);
       }
     }
   }, FRAME_ORDER.vesselPose);
@@ -989,8 +1052,8 @@ export const GraduatedCylinder = React.memo(function GraduatedCylinder({ positio
           {/* 3. Authentic Printed Graduation Decal */}
           <VesselGraduations type="cylinder" capacity_ml={vessel.capacity_ml || 100} radius={0.352} height={2.4} yOffset={0.3} />
 
-          {/* 4. Front Glass Outer Surface (renderOrder 6 - sits on top without occluding liquid) */}
-          <mesh geometry={latheGeom.outer} material={glassMats.front} renderOrder={6} castShadow receiveShadow />
+          {/* 4. Front Glass Outer Surface (renderOrder 6 - crystal-clear without dark self-shadowing) */}
+          <mesh geometry={latheGeom.outer} material={glassMats.front} renderOrder={6} />
 
           {/* Laboratory Stirring Rod when active */}
 
@@ -1042,6 +1105,7 @@ export const WatchGlass = React.memo(function WatchGlass({ position, id }: { pos
   const effectiveTier = useQualityStore(state => state.effectiveTier);
   const glassMats = useMemo(() => getGlassMaterials(effectiveTier), [effectiveTier]);
   const latheGeom = useMemo(() => createVesselLatheGeometry('watch_glass', 32), []);
+  useEffect(() => () => { latheGeom.outer.dispose(); latheGeom.inner.dispose(); }, [latheGeom]);
 
   useFrame((_, delta) => {
     if (tiltAngle > 0 && !isSelected && !isHovered) {
@@ -1056,7 +1120,7 @@ export const WatchGlass = React.memo(function WatchGlass({ position, id }: { pos
       } else {
         const renderPos = isDragging ? [position[0], position[1] + 0.35, position[2]] : position;
         groupRef.current.position.set(renderPos[0], renderPos[1], renderPos[2]);
-        groupRef.current.rotation.set(tiltAngle, vessel?.rotationY || 0, 0);
+        groupRef.current.rotation.set(tiltAngle, vessel?.rotationY || 0, vessel?.rotationZ || 0);
       }
     }
   }, FRAME_ORDER.vesselPose);
@@ -1119,7 +1183,7 @@ export const WatchGlass = React.memo(function WatchGlass({ position, id }: { pos
           />
 
           {/* 3. Front Glass Outer Surface */}
-          <mesh geometry={latheGeom.outer} material={glassMats.front} renderOrder={6} castShadow receiveShadow />
+          <mesh geometry={latheGeom.outer} material={glassMats.front} renderOrder={6} />
 
           {/* 4. Precipitate & Solid crystals */}
           {/* Suspended particles are owned by the single physical renderer. */}
@@ -1168,6 +1232,7 @@ export const EvaporatingDish = React.memo(function EvaporatingDish({ position, i
   const effectiveTier = useQualityStore(state => state.effectiveTier);
   const ceramicMats = useMemo(() => getCeramicMaterials(effectiveTier), [effectiveTier]);
   const latheGeom = useMemo(() => createVesselLatheGeometry('evaporating_dish', 36), []);
+  useEffect(() => () => { latheGeom.outer.dispose(); latheGeom.inner.dispose(); }, [latheGeom]);
 
   useFrame((_, delta) => {
     if (tiltAngle > 0 && !isSelected && !isHovered) {
@@ -1182,7 +1247,7 @@ export const EvaporatingDish = React.memo(function EvaporatingDish({ position, i
       } else {
         const renderPos = isDragging ? [position[0], position[1] + 0.35, position[2]] : position;
         groupRef.current.position.set(renderPos[0], renderPos[1], renderPos[2]);
-        groupRef.current.rotation.set(tiltAngle, vessel?.rotationY || 0, 0);
+        groupRef.current.rotation.set(tiltAngle, vessel?.rotationY || 0, vessel?.rotationZ || 0);
       }
     }
   }, FRAME_ORDER.vesselPose);
@@ -1291,6 +1356,7 @@ export const Crucible = React.memo(function Crucible({ position, id }: { positio
   const effectiveTier = useQualityStore(state => state.effectiveTier);
   const ceramicMats = useMemo(() => getCeramicMaterials(effectiveTier), [effectiveTier]);
   const latheGeom = useMemo(() => createVesselLatheGeometry('crucible', 32), []);
+  useEffect(() => () => { latheGeom.outer.dispose(); latheGeom.inner.dispose(); }, [latheGeom]);
 
   useFrame((_, delta) => {
     if (tiltAngle > 0 && !isSelected && !isHovered) {
@@ -1305,7 +1371,7 @@ export const Crucible = React.memo(function Crucible({ position, id }: { positio
       } else {
         const renderPos = isDragging ? [position[0], position[1] + 0.35, position[2]] : position;
         groupRef.current.position.set(renderPos[0], renderPos[1], renderPos[2]);
-        groupRef.current.rotation.set(tiltAngle, vessel?.rotationY || 0, 0);
+        groupRef.current.rotation.set(tiltAngle, vessel?.rotationY || 0, vessel?.rotationZ || 0);
       }
     }
   }, FRAME_ORDER.vesselPose);
@@ -1420,6 +1486,7 @@ export const PetriDish = React.memo(function PetriDish({ position, id }: { posit
   const effectiveTier = useQualityStore(state => state.effectiveTier);
   const glassMats = useMemo(() => getGlassMaterials(effectiveTier), [effectiveTier]);
   const latheGeom = useMemo(() => createVesselLatheGeometry('petri_dish', 36), []);
+  useEffect(() => () => { latheGeom.outer.dispose(); latheGeom.inner.dispose(); }, [latheGeom]);
 
   useFrame((_, delta) => {
     if (tiltAngle > 0 && !isSelected && !isHovered) {
@@ -1434,7 +1501,7 @@ export const PetriDish = React.memo(function PetriDish({ position, id }: { posit
       } else {
         const renderPos = isDragging ? [position[0], position[1] + 0.35, position[2]] : position;
         groupRef.current.position.set(renderPos[0], renderPos[1], renderPos[2]);
-        groupRef.current.rotation.set(tiltAngle, vessel?.rotationY || 0, 0);
+        groupRef.current.rotation.set(tiltAngle, vessel?.rotationY || 0, vessel?.rotationZ || 0);
       }
     }
   }, FRAME_ORDER.vesselPose);
@@ -1497,7 +1564,7 @@ export const PetriDish = React.memo(function PetriDish({ position, id }: { posit
           />
 
           {/* 3. Front Glass Outer Surface */}
-          <mesh geometry={latheGeom.outer} material={glassMats.front} renderOrder={6} castShadow receiveShadow />
+          <mesh geometry={latheGeom.outer} material={glassMats.front} renderOrder={6} />
 
           {/* 4. Glass Petri Dish Lid (offset to show dish interior) */}
           <mesh position={[0.22, 0.24, 0.12]} rotation={[0.08, 0.12, 0]} material={glassMats.front} renderOrder={7}>
@@ -1743,7 +1810,11 @@ export const CondensationFog = React.memo(function CondensationFog({
         uniform float uTime;
         varying vec3 vLocalPos;
         varying vec3 vWorldPos;
-        ${NOISE_GLSL}
+        float fastMistNoise(vec3 p) {
+          float a = sin(p.x * 1.3 + cos(p.y * 1.15 + p.z * 1.4));
+          float b = cos(p.z * 2.1 - sin(p.x * 1.85 - p.y * 1.6));
+          return 0.55 * a + 0.45 * b;
+        }
         ${shader.fragmentShader}
       `;
 
@@ -1761,10 +1832,10 @@ export const CondensationFog = React.memo(function CondensationFog({
         // Soft top fade: dissolves smoothly before the vessel rim bead
         float topFade = 1.0 - smoothstep(0.72, 1.0, vNorm);
 
-        // Organic micro-droplet mist variation using procedural noise
+        // Organic micro-droplet mist variation using fast analytical procedural noise
         vec3 nPos = vec3(vWorldPos.xz * 12.0, vWorldPos.y * 8.0);
-        float mistNoise = snoise(nPos) * 0.22 + snoise(nPos * 2.8) * 0.12;
-        float streakNoise = sin(vWorldPos.y * 30.0 + snoise(vWorldPos * 5.0) * 2.0) * 0.06;
+        float mistNoise = fastMistNoise(nPos) * 0.22 + fastMistNoise(nPos * 2.4 + vec3(4.1, 1.7, 2.9)) * 0.12;
+        float streakNoise = sin(vWorldPos.y * 30.0 + fastMistNoise(vWorldPos * 5.0) * 2.0) * 0.06;
         float dropletVariation = clamp(0.85 + mistNoise + streakNoise, 0.2, 1.35);
 
         // Final soft mist alpha
@@ -1779,7 +1850,7 @@ export const CondensationFog = React.memo(function CondensationFog({
       );
     };
 
-    mat.customProgramCacheKey = () => 'chemlab_condensation_fog_v1';
+    mat.customProgramCacheKey = () => 'chemlab_condensation_fog_v2';
     return mat;
   }, [uniforms]);
 
@@ -1798,21 +1869,30 @@ export const CondensationFog = React.memo(function CondensationFog({
   );
 });
 
-// 3. Wall Staining Evaporative Waterline Ring (for dried solute deposits)
+// 3. Wall Staining Evaporative Waterline Ring (conforms to conical/curved vessel walls)
 export const WallStainRing = React.memo(function WallStainRing({
+  vesselType,
   radius = 0.95,
   y = 0.0,
   color = '#0284c7',
   intensity = 0.6
 }: {
+  vesselType?: string;
   radius?: number;
   y?: number;
   color?: string;
   intensity?: number;
 }) {
+  const resolvedRadius = useMemo(() => {
+    if (!vesselType) return radius;
+    const interior = vesselInterior(vesselType);
+    const contourR = contourRadius(interior.points, y);
+    return contourR > 0.02 ? contourR : radius;
+  }, [vesselType, y, radius]);
+
   return (
-    <mesh position={[0, y, 0]} rotation={[Math.PI / 2, 0, 0]}>
-      <ringGeometry args={[radius * 0.96, radius * 1.01, 32]} />
+    <mesh position={[0, y, 0]} rotation={[Math.PI / 2, 0, 0]} renderOrder={4}>
+      <ringGeometry args={[resolvedRadius * 0.94, resolvedRadius * 0.995, 36]} />
       <meshBasicMaterial 
         color={color}
         transparent
@@ -1824,7 +1904,7 @@ export const WallStainRing = React.memo(function WallStainRing({
   );
 });
 
-// 4. Acid/Base Fuming Aerosol Plume (for open conc HCl, HNO3, NH3)
+// 4. Acid/Base Fuming Aerosol Plume (soft curling mist sprites for open conc HCl, HNO3, NH3)
 export const AcidBaseFume = React.memo(function AcidBaseFume({
   yOffset = 1.0,
   color = '#f8fafc',
@@ -1836,27 +1916,46 @@ export const AcidBaseFume = React.memo(function AcidBaseFume({
 }) {
   const visualStore = useVesselVisualStore(), visualRuntime = useVesselVisualRuntime();
   const elapsed = useRef(0);
-  const plumeRef = useRef<THREE.Group>(null);
+  const spriteRefs = useRef<(THREE.Sprite | null)[]>([]);
+  const mistTexture = useMemo(() => getSoftParticleTexture(128), []);
+
   useFrame((_, delta) => {
-    if (plumeRef.current) {
-      const t = (visualRuntime?.elapsed?.() ?? (elapsed.current += simulationFrameDt(delta, visualStore.getState()))) * 1.5;
-      plumeRef.current.position.y = yOffset + Math.sin(t) * 0.04;
-      plumeRef.current.rotation.y = t * 0.2;
+    const t = (visualRuntime?.elapsed?.() ?? (elapsed.current += simulationFrameDt(delta, visualStore.getState()))) * 0.75;
+    for (let idx = 0; idx < 5; idx++) {
+      const sprite = spriteRefs.current[idx];
+      if (!sprite) continue;
+      const phase = (t + idx * 0.2) % 1.0;
+      const driftAngle = t * 1.4 + idx * 1.3;
+      const sway = (0.04 + phase * 0.14);
+      sprite.position.set(
+        Math.cos(driftAngle) * sway,
+        yOffset + phase * 0.72,
+        Math.sin(driftAngle) * sway
+      );
+      const size = 0.26 + phase * 0.48;
+      sprite.scale.set(size, size, 1);
+      const envelope = Math.sin(phase * Math.PI);
+      (sprite.material as THREE.SpriteMaterial).opacity = Math.min(0.42, Math.max(0.02, envelope * 0.36 * intensity));
     }
   });
 
   return (
-    <group ref={plumeRef} position={[0, yOffset, 0]}>
-      {[0, 0.22, 0.48].map((y, idx) => (
-        <mesh key={idx} position={[Math.sin(idx * 2) * 0.03, y, Math.cos(idx * 2) * 0.03]}>
-          <sphereGeometry args={[0.10 + idx * 0.09, 12, 12]} />
-          <meshBasicMaterial 
+    <group name="acid-base-fume">
+      {[0, 1, 2, 3, 4].map((idx) => (
+        <sprite
+          key={idx}
+          ref={(el) => { spriteRefs.current[idx] = el; }}
+          position={[0, yOffset + idx * 0.14, 0]}
+          renderOrder={6}
+        >
+          <spriteMaterial
+            map={mistTexture}
             color={color}
             transparent
-            opacity={Math.min(0.45, Math.max(0.05, (0.45 - idx * 0.12) * intensity))}
+            opacity={Math.min(0.4, Math.max(0.05, 0.3 * intensity))}
             depthWrite={false}
           />
-        </mesh>
+        </sprite>
       ))}
     </group>
   );
@@ -1888,10 +1987,10 @@ export const BoilingBumpingBurst = React.memo(function BoilingBumpingBurst({
         <sphereGeometry args={[radius * 0.7, 16, 16]} />
         <meshPhysicalMaterial 
           color="#bae6fd" 
-          transmission={0.85} 
-          roughness={0.1} 
+          clearcoat={0.9}
+          roughness={0.08} 
           transparent 
-          opacity={0.7} 
+          opacity={0.48} 
           depthWrite={false} 
         />
       </mesh>
@@ -1937,6 +2036,7 @@ export const VesselPhysicalEffects = React.memo(function VesselPhysicalEffects({
       )}
       {(vessel.stainIntensity || 0) > 0 && (
         <WallStainRing 
+          vesselType={vessel.type}
           radius={stainRadius} 
           y={stainBaseY + stainHeightRange * (vessel.stainHeight || 0.4)} 
           color={vessel.stainColor || '#0284c7'} 
@@ -2007,6 +2107,7 @@ export const VolumetricFlask = React.memo(function VolumetricFlask({ position, i
   const effectiveTier = useQualityStore(state => state.effectiveTier);
   const glassMats = useMemo(() => getGlassMaterials(effectiveTier), [effectiveTier]);
   const latheGeom = useMemo(() => createVesselLatheGeometry('volumetric_flask', 36), []);
+  useEffect(() => () => { latheGeom.outer.dispose(); latheGeom.inner.dispose(); }, [latheGeom]);
 
   useFrame((_, delta) => {
     const state = useAppStore.getState();
@@ -2070,7 +2171,7 @@ export const VolumetricFlask = React.memo(function VolumetricFlask({ position, i
             capacity_ml={vessel.capacity_ml || 100} 
           />
 
-          <mesh geometry={latheGeom.outer} material={glassMats.front} renderOrder={6} castShadow receiveShadow />
+          <mesh geometry={latheGeom.outer} material={glassMats.front} renderOrder={6} />
 
           {/* 100mL Etched Ring Calibration Mark */}
           <mesh position={[0, 1.35, 0]} rotation={[Math.PI / 2, 0, 0]}>
@@ -2148,6 +2249,7 @@ export const SeparatoryFunnel = React.memo(function SeparatoryFunnel({ position,
   const effectiveTier = useQualityStore(state => state.effectiveTier);
   const glassMats = useMemo(() => getGlassMaterials(effectiveTier), [effectiveTier]);
   const latheGeom = useMemo(() => createVesselLatheGeometry('separatory_funnel', 36), []);
+  useEffect(() => () => { latheGeom.outer.dispose(); latheGeom.inner.dispose(); }, [latheGeom]);
 
   useFrame((_, delta) => {
     if (tiltAngle > 0 && !isSelected && !isHovered) {
@@ -2162,7 +2264,7 @@ export const SeparatoryFunnel = React.memo(function SeparatoryFunnel({ position,
       } else {
         const renderPos = isDragging ? [position[0], position[1] + 0.35, position[2]] : position;
         groupRef.current.position.set(renderPos[0], renderPos[1], renderPos[2]);
-        groupRef.current.rotation.set(tiltAngle, vessel?.rotationY || 0, 0);
+        groupRef.current.rotation.set(tiltAngle, vessel?.rotationY || 0, vessel?.rotationZ || 0);
       }
     }
   }, FRAME_ORDER.vesselPose);
@@ -2214,7 +2316,7 @@ export const SeparatoryFunnel = React.memo(function SeparatoryFunnel({ position,
 
           <SolidContentsRenderer vesselId={id} radius={0.8} baseY={-0.45} />
 
-          <mesh geometry={latheGeom.outer} material={glassMats.front} renderOrder={6} castShadow receiveShadow />
+          <mesh geometry={latheGeom.outer} material={glassMats.front} renderOrder={6} />
 
           {/* Authentic Cast Iron Retort Stand & Ring Clamp Support */}
           <group position={[0, 0, 0]}>
@@ -2339,6 +2441,7 @@ export const FilterFunnel = React.memo(function FilterFunnel({ position, id }: {
   const effectiveTier = useQualityStore(state => state.effectiveTier);
   const glassMats = useMemo(() => getGlassMaterials(effectiveTier), [effectiveTier]);
   const latheGeom = useMemo(() => createVesselLatheGeometry('filter_funnel', 36), []);
+  useEffect(() => () => { latheGeom.outer.dispose(); latheGeom.inner.dispose(); }, [latheGeom]);
 
   useFrame((_, delta) => {
     if (tiltAngle > 0 && !isSelected && !isHovered) {
@@ -2353,7 +2456,7 @@ export const FilterFunnel = React.memo(function FilterFunnel({ position, id }: {
       } else {
         const renderPos = isDragging ? [position[0], position[1] + 0.35, position[2]] : position;
         groupRef.current.position.set(renderPos[0], renderPos[1], renderPos[2]);
-        groupRef.current.rotation.set(tiltAngle, vessel?.rotationY || 0, 0);
+        groupRef.current.rotation.set(tiltAngle, vessel?.rotationY || 0, vessel?.rotationZ || 0);
       }
     }
   }, FRAME_ORDER.vesselPose);
@@ -2382,7 +2485,7 @@ export const FilterFunnel = React.memo(function FilterFunnel({ position, id }: {
             <mesh geometry={latheGeom.inner} material={glassMats.back} renderOrder={1} />
           )}
 
-          <mesh geometry={latheGeom.outer} material={glassMats.front} renderOrder={6} castShadow receiveShadow />
+          <mesh geometry={latheGeom.outer} material={glassMats.front} renderOrder={6} />
 
           {/* Standalone Retort Support Ring Stand when resting on workbench table */}
           {position[1] < 0.35 && (
@@ -2499,6 +2602,7 @@ export const MortarPestle = React.memo(function MortarPestle({ position, id }: {
   const effectiveTier = useQualityStore(state => state.effectiveTier);
   const ceramicMats = useMemo(() => getCeramicMaterials(effectiveTier), [effectiveTier]);
   const latheGeom = useMemo(() => createVesselLatheGeometry('mortar_pestle', 36), []);
+  useEffect(() => () => { latheGeom.outer.dispose(); latheGeom.inner.dispose(); }, [latheGeom]);
 
   useFrame((_, delta) => {
     const dt = simulationFrameDt(delta, useAppStore.getState());
@@ -2516,7 +2620,7 @@ export const MortarPestle = React.memo(function MortarPestle({ position, id }: {
       } else {
         const renderPos = isDragging ? [position[0], position[1] + 0.35, position[2]] : position;
         groupRef.current.position.set(renderPos[0], renderPos[1], renderPos[2]);
-        groupRef.current.rotation.set(tiltAngle, vessel?.rotationY || 0, 0);
+        groupRef.current.rotation.set(tiltAngle, vessel?.rotationY || 0, vessel?.rotationZ || 0);
       }
     }
 
@@ -2657,6 +2761,7 @@ export const LiebigCondenser = React.memo(function LiebigCondenser({ position, i
   const effectiveTier = useQualityStore(state => state.effectiveTier);
   const glassMats = useMemo(() => getGlassMaterials(effectiveTier), [effectiveTier]);
   const latheGeom = useMemo(() => createVesselLatheGeometry('condenser', 36), []);
+  useEffect(() => () => { latheGeom.outer.dispose(); latheGeom.inner.dispose(); }, [latheGeom]);
 
   useFrame((_, delta) => {
     if (tiltAngle > 0 && !isSelected && !isHovered) {
@@ -2666,7 +2771,7 @@ export const LiebigCondenser = React.memo(function LiebigCondenser({ position, i
     if (groupRef.current) {
       const renderPos = isDragging ? [position[0], position[1] + 0.35, position[2]] : position;
       groupRef.current.position.set(renderPos[0], renderPos[1], renderPos[2]);
-      groupRef.current.rotation.set(tiltAngle, vessel?.rotationY || 0, 0);
+      groupRef.current.rotation.set(tiltAngle, vessel?.rotationY || 0, vessel?.rotationZ || 0);
     }
   }, FRAME_ORDER.vesselPose);
 
@@ -2694,7 +2799,7 @@ export const LiebigCondenser = React.memo(function LiebigCondenser({ position, i
             <mesh geometry={latheGeom.inner} material={glassMats.back} renderOrder={1} />
           )}
 
-          <mesh geometry={latheGeom.outer} material={glassMats.front} renderOrder={6} castShadow receiveShadow />
+          <mesh geometry={latheGeom.outer} material={glassMats.front} renderOrder={6} />
 
           {/* Shimmering Cooling Water Sleeve */}
           <mesh 
@@ -2706,11 +2811,11 @@ export const LiebigCondenser = React.memo(function LiebigCondenser({ position, i
             <cylinderGeometry args={[0.34, 0.34, 2.05, 32, 1, true]} />
             <meshPhysicalMaterial 
               color={vessel.coolingWaterActive ? "#38bdf8" : "#bae6fd"} 
-              transmission={vessel.coolingWaterActive ? 0.72 : 0.92} 
+              clearcoat={1.0}
               roughness={vessel.coolingWaterActive ? 0.08 : 0.05} 
               transparent 
-              opacity={vessel.coolingWaterActive ? 0.75 : 0.35} 
-              ior={1.33} 
+              opacity={vessel.coolingWaterActive ? 0.45 : 0.24} 
+              depthWrite={false}
             />
           </mesh>
 
@@ -2794,7 +2899,6 @@ export const TestTubeRack = React.memo(function TestTubeRack({ position, id }: {
   const placeTestTubeInRack = useAppStore(state => state.placeTestTubeInRack);
   const removeTestTubeFromRack = useAppStore(state => state.removeTestTubeFromRack);
   const selectedVesselId = useAppStore(state => state.selectedVesselId);
-  const vessels = useAppStore(state => state.vessels);
 
   const groupRef = useRef<THREE.Group>(null);
   const effectiveTier = useQualityStore(state => state.effectiveTier);
@@ -2852,7 +2956,7 @@ export const TestTubeRack = React.memo(function TestTubeRack({ position, id }: {
               e.stopPropagation();
               if (slottedTubeId) {
                 removeTestTubeFromRack(id, slottedTubeId);
-              } else if (selectedVesselId && vessels[selectedVesselId]?.type === 'test_tube') {
+              } else if (selectedVesselId && useAppStore.getState().vessels[selectedVesselId]?.type === 'test_tube') {
                 placeTestTubeInRack(id, selectedVesselId);
               }
             }}
@@ -2912,6 +3016,7 @@ export const WashBottle = React.memo(function WashBottle({ position, id }: { pos
   const groupRef = useRef<THREE.Group>(null);
   const rinseMotion = useRef(new RinsePoseMotion());
   const latheGeom = useMemo(() => createVesselLatheGeometry('wash_bottle', 36), []);
+  useEffect(() => () => { latheGeom.outer.dispose(); latheGeom.inner.dispose(); }, [latheGeom]);
 
   useFrame((_, delta) => {
     if (groupRef.current && vessel) {
@@ -2928,7 +3033,7 @@ export const WashBottle = React.memo(function WashBottle({ position, id }: { pos
     if (groupRef.current) {
       const renderPos = isDragging ? [position[0], position[1] + 0.35, position[2]] : position;
       groupRef.current.position.set(renderPos[0], renderPos[1], renderPos[2]);
-      groupRef.current.rotation.set(tiltAngle, vessel?.rotationY || 0, 0);
+      groupRef.current.rotation.set(tiltAngle, vessel?.rotationY || 0, vessel?.rotationZ || 0);
     }
   }, FRAME_ORDER.vesselPose);
 
@@ -2951,11 +3056,11 @@ export const WashBottle = React.memo(function WashBottle({ position, id }: { pos
       <mesh geometry={latheGeom.outer} castShadow receiveShadow>
         <meshPhysicalMaterial 
           color="#f8fafc"
-          roughness={0.35}
-          transmission={0.75}
-          ior={1.5}
+          roughness={0.32}
+          clearcoat={0.5}
           transparent
-          opacity={0.78}
+          opacity={0.44}
+          depthWrite={false}
         />
       </mesh>
 
@@ -2986,7 +3091,7 @@ export const WashBottle = React.memo(function WashBottle({ position, id }: { pos
       {/* Internal Siphon Tube */}
       <mesh position={[0.04, 0.15, 0]}>
         <cylinderGeometry args={[0.035, 0.035, 2.1, 12]} />
-        <meshPhysicalMaterial color="#e2e8f0" transmission={0.9} roughness={0.2} transparent opacity={0.6} />
+        <meshPhysicalMaterial color="#e2e8f0" roughness={0.2} clearcoat={0.6} transparent opacity={0.45} depthWrite={false} />
       </mesh>
 
       {/* Angled Curved Swan-Neck Dispensing Tube */}
@@ -2998,11 +3103,11 @@ export const WashBottle = React.memo(function WashBottle({ position, id }: { pos
       >
         <mesh position={[0, 0.22, 0]}>
           <cylinderGeometry args={[0.045, 0.045, 0.44, 16]} />
-          <meshPhysicalMaterial color="#f8fafc" transmission={0.8} roughness={0.2} transparent opacity={0.8} />
+          <meshPhysicalMaterial color="#f8fafc" roughness={0.2} clearcoat={0.6} transparent opacity={0.55} depthWrite={false} />
         </mesh>
         <mesh position={[0.18, 0.42, 0]} rotation={[0, 0, -Math.PI / 3]}>
           <cylinderGeometry args={[0.04, 0.045, 0.45, 16]} />
-          <meshPhysicalMaterial color="#f8fafc" transmission={0.8} roughness={0.2} transparent opacity={0.8} />
+          <meshPhysicalMaterial color="#f8fafc" roughness={0.2} clearcoat={0.6} transparent opacity={0.55} depthWrite={false} />
         </mesh>
         <mesh position={[0.34, 0.48, 0]} rotation={[0, 0, -Math.PI / 2.5]} castShadow>
           <coneGeometry args={[0.045, 0.18, 16]} />

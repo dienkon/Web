@@ -2301,6 +2301,63 @@ const REACTION_ENTRIES: ReactionDefinition[] = [
     observable_en: 'White Zn(OH)2 dissolves completely in excess aqueous ammonia to form a clear zinc-ammine complex.',
     observable_vi: 'Kết tủa trắng Zn(OH)2 tan hoàn toàn trong NH3 dư tạo dung dịch phức chất không màu.',
   },
+
+  // 90. Hot Concentrated HNO3 Oxidizing Passivated Metals (Al, Fe) -> NO2 Brown Fumes
+  {
+    id: 'rx_al_hno3_hot_conc',
+    name_en: 'Aluminum Oxidation in Hot Concentrated Nitric Acid',
+    name_vi: 'Nhôm tan trong axit HNO3 đặc nóng (phá lớp thụ động)',
+    equation: 'Al + 6HNO₃(đặc, t°) → Al(NO₃)₃ + 3NO₂↑ + 3H₂O',
+    ionic_equation: 'Al(s) + 6H⁺(aq) + 3NO₃⁻(aq) → Al³⁺(aq) + 3NO₂(g) + 3H₂O(l)',
+    reactants: [
+      { formula: 'Al', coefficient: 1, state: 's' },
+      { formula: 'HNO3', coefficient: 6, state: 'aq' },
+    ],
+    products: [
+      { formula: 'Al(NO3)3', coefficient: 1, state: 'aq' },
+      { formula: 'NO2', coefficient: 3, state: 'g' },
+      { formula: 'H2O', coefficient: 3, state: 'l' },
+    ],
+    requiresHeating: true,
+    minTemp_c: 45,
+    deltaH_kJ_mol: -420.0,
+    archetype: 'gas_evolution',
+    controllerId: 'cu_hno3_no2_fumes',
+    visual: {
+      colorChange: { resultingColorHex: '#f8fafc' },
+      gas: { formula: 'NO2', colorHex: '#b45309', effervescenceSpeed: 'vigorous' },
+    },
+    observable_en: 'Heated concentrated HNO3 breaks Al passivation, dissolving aluminum vigorously with dense reddish-brown NO2 fumes.',
+    observable_vi: 'Đun nóng phá vỡ màng oxit thụ động: Al tan mạnh trong HNO3 đặc nóng, tỏa khí NO2 màu nâu đỏ.',
+  },
+
+  {
+    id: 'rx_fe_hno3_hot_conc',
+    name_en: 'Iron Oxidation in Hot Concentrated Nitric Acid',
+    name_vi: 'Sắt tan trong axit HNO3 đặc nóng tạo muối sắt(III) và khí NO2',
+    equation: 'Fe + 6HNO₃(đặc, t°) → Fe(NO₃)₃ + 3NO₂↑ + 3H₂O',
+    ionic_equation: 'Fe(s) + 6H⁺(aq) + 3NO₃⁻(aq) → Fe³⁺(aq) + 3NO₂(g) + 3H₂O(l)',
+    reactants: [
+      { formula: 'Fe', coefficient: 1, state: 's' },
+      { formula: 'HNO3', coefficient: 6, state: 'aq' },
+    ],
+    products: [
+      { formula: 'Fe(NO3)3', coefficient: 1, state: 'aq' },
+      { formula: 'NO2', coefficient: 3, state: 'g' },
+      { formula: 'H2O', coefficient: 3, state: 'l' },
+    ],
+    requiresHeating: true,
+    minTemp_c: 45,
+    deltaH_kJ_mol: -365.0,
+    archetype: 'gas_evolution',
+    controllerId: 'cu_hno3_no2_fumes',
+    visual: {
+      colorChange: { resultingColorHex: '#fde68a' },
+      gas: { formula: 'NO2', colorHex: '#b45309', effervescenceSpeed: 'vigorous' },
+    },
+    observable_en: 'Heated concentrated HNO3 dissolves Fe into yellow-amber Fe(NO3)3 with vigorous reddish-brown NO2 gas.',
+    observable_vi: 'Đun nóng phá vỡ màng thụ động: Fe tan trong HNO3 đặc nóng tạo dung dịch Fe(NO3)3 vàng nâu và khí NO2 nâu đỏ.',
+  },
 ];
 
 function reactantSignature(reaction: ReactionDefinition): string {

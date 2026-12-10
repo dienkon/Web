@@ -1,0 +1,17 @@
+{
+  "errors": [],
+  "assets": [],
+  "initialChunks": [
+    "main-BZUv6Cqo.js",
+    "vendor-react-v6kLcHwN.js",
+    "vendor-r3f-BMnj3_C2.js",
+    "vendor-three-BbncVmtY.js",
+    "App-BMAO1yRj.js",
+    "ErrorBoundary-DrLiL_a0.js",
+    "vfx-programs-DeiCIwjO.js",
+    "vendor-ui-BguxdA4T.js"
+  ],
+  "manual": true,
+  "automatic": true,
+  "paused": true
+}

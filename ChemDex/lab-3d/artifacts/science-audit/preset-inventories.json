@@ -1,10 +1,10 @@
 {
-  "checkedAt": "2026-11-06T14:37:56.512Z",
+  "checkedAt": "2026-11-25T12:17:51.291Z",
   "scope": "Every authored preset identifier, including aliases; not a real-lab dosing protocol.",
   "solventBasis": "Residual already-declared sample mass is materialized as water only for the authored aqueous presets.",
   "counts": {
     "presetIds": 21,
-    "vesselDefinitions": 41,
+    "vesselDefinitions": 40,
     "massFailures": 0
   },
   "failures": [],
@@ -18,21 +18,21 @@
           "volume_ml": 20,
           "mass_g": 20,
           "trackedMass_g": 20,
-          "waterMass_g": 19.27,
+          "waterMass_g": 19.927084,
           "contents": [
             {
               "formula": "HCl (dil)",
-              "moles": 0.02002304021065335,
-              "mass_g": 0.73,
+              "moles": 0.002,
+              "mass_g": 0.07291600000000001,
               "phase": "aq",
-              "concentration_M": 1.0011520105326674,
+              "concentration_M": 0.1,
               "amountBasis": "formula_unit"
             },
             {
               "formula": "H2O",
               "phase": "l",
-              "mass_g": 19.27,
-              "moles": 1.0696641687482653,
+              "mass_g": 19.927084,
+              "moles": 1.1061384401887315,
               "amountBasis": "formula_unit"
             }
           ]
@@ -43,21 +43,21 @@
           "volume_ml": 50,
           "mass_g": 50,
           "trackedMass_g": 50,
-          "waterMass_g": 48,
+          "waterMass_g": 49.800015,
           "contents": [
             {
               "formula": "NaOH",
-              "moles": 0.050003750281271096,
-              "mass_g": 2,
+              "moles": 0.005,
+              "mass_g": 0.199985,
               "phase": "aq",
-              "concentration_M": 1.000075005625422,
+              "concentration_M": 0.09999999999999999,
               "amountBasis": "formula_unit"
             },
             {
               "formula": "H2O",
               "phase": "l",
-              "mass_g": 48,
-              "moles": 2.6644462947543714,
+              "mass_g": 49.800015,
+              "moles": 2.7643638634471275,
               "amountBasis": "formula_unit"
             }
           ]
@@ -266,41 +266,24 @@
         {
           "id": "beaker_1",
           "name": "Beaker 1 (CuSO4)",
-          "volume_ml": 50,
-          "mass_g": 50,
-          "trackedMass_g": 50,
-          "waterMass_g": 43.6,
+          "volume_ml": 30,
+          "mass_g": 30,
+          "trackedMass_g": 30,
+          "waterMass_g": 29.521194,
           "contents": [
             {
               "formula": "CuSO4",
-              "moles": 0.0400997481234571,
-              "mass_g": 6.4,
+              "moles": 0.003,
+              "mass_g": 0.478806,
               "phase": "aq",
-              "concentration_M": 0.801994962469142,
+              "concentration_M": 0.1,
               "amountBasis": "formula_unit"
             },
             {
               "formula": "H2O",
               "phase": "l",
-              "mass_g": 43.6,
-              "moles": 2.4202053844018874,
-              "amountBasis": "formula_unit"
-            }
-          ]
-        },
-        {
-          "id": "beaker_2",
-          "name": "Beaker 2 (Fe metal)",
-          "volume_ml": 0,
-          "mass_g": 5.6,
-          "trackedMass_g": 5.6,
-          "waterMass_g": 0,
-          "contents": [
-            {
-              "formula": "Fe",
-              "moles": 0.100277553943952,
-              "mass_g": 5.6,
-              "phase": "s",
+              "mass_g": 29.521194,
+              "moles": 1.6387007493755203,
               "amountBasis": "formula_unit"
             }
           ]
@@ -588,21 +571,21 @@
           "volume_ml": 25,
           "mass_g": 25,
           "trackedMass_g": 25,
-          "waterMass_g": 20.75,
+          "waterMass_g": 24.57532,
           "contents": [
             {
               "formula": "AgNO3",
-              "moles": 0.02501883771310163,
-              "mass_g": 4.25,
+              "moles": 0.0025000000000000005,
+              "mass_g": 0.4246800000000001,
               "phase": "aq",
-              "concentration_M": 1.000753508524065,
+              "concentration_M": 0.10000000000000002,
               "amountBasis": "formula_unit"
             },
             {
               "formula": "H2O",
               "phase": "l",
-              "mass_g": 20.75,
-              "moles": 1.1518179295031918,
+              "mass_g": 24.57532,
+              "moles": 1.3641587565917292,
               "amountBasis": "formula_unit"
             }
           ]
@@ -613,21 +596,21 @@
           "volume_ml": 25,
           "mass_g": 25,
           "trackedMass_g": 25,
-          "waterMass_g": 23.54,
+          "waterMass_g": 24.8539,
           "contents": [
             {
               "formula": "NaCl",
-              "moles": 0.024982888432580425,
-              "mass_g": 1.46,
+              "moles": 0.002500000000000001,
+              "mass_g": 0.14610000000000004,
               "phase": "aq",
-              "concentration_M": 0.999315537303217,
+              "concentration_M": 0.10000000000000003,
               "amountBasis": "formula_unit"
             },
             {
               "formula": "H2O",
               "phase": "l",
-              "mass_g": 23.54,
-              "moles": 1.3066888703857895,
+              "mass_g": 24.8539,
+              "moles": 1.3796225367749098,
               "amountBasis": "formula_unit"
             }
           ]
@@ -643,21 +626,21 @@
           "volume_ml": 40,
           "mass_g": 40,
           "trackedMass_g": 40,
-          "waterMass_g": 37.08,
+          "waterMass_g": 37.08336,
           "contents": [
             {
               "formula": "HCl (dil)",
-              "moles": 0.0800921608426134,
-              "mass_g": 2.92,
+              "moles": 0.08,
+              "mass_g": 2.9166400000000006,
               "phase": "aq",
-              "concentration_M": 2.002304021065335,
+              "concentration_M": 2,
               "amountBasis": "formula_unit"
             },
             {
               "formula": "H2O",
               "phase": "l",
-              "mass_g": 37.08,
-              "moles": 2.0582847626977516,
+              "mass_g": 37.08336,
+              "moles": 2.0584712739383844,
               "amountBasis": "formula_unit"
             }
           ]
@@ -668,21 +651,21 @@
           "volume_ml": 40,
           "mass_g": 40,
           "trackedMass_g": 40,
-          "waterMass_g": 36.8,
+          "waterMass_g": 36.80024,
           "contents": [
             {
               "formula": "NaOH",
-              "moles": 0.08000600045003375,
-              "mass_g": 3.2,
+              "moles": 0.08,
+              "mass_g": 3.19976,
               "phase": "aq",
-              "concentration_M": 2.000150011250844,
+              "concentration_M": 2,
               "amountBasis": "formula_unit"
             },
             {
               "formula": "H2O",
               "phase": "l",
-              "mass_g": 36.8,
-              "moles": 2.0427421593116843,
+              "mass_g": 36.80024,
+              "moles": 2.0427554815431583,
               "amountBasis": "formula_unit"
             }
           ]

@@ -1,6 +1,6 @@
 {
   "schema": "chemdex.reaction-fidelity-audit/1",
-  "generatedAt": "2026-11-15T07:35:14.642Z",
+  "generatedAt": "2026-11-21T03:46:45.450Z",
   "evidenceScope": "Complete current-ID inventory, strict definitions and initial ledger probes. No full reaction playback, external experimental calibration or renderer equivalence certificate.",
   "counts": {
     "programs": 149,
@@ -42,13 +42,13 @@
     "src/lesson/catalog/species.ts": "3f4a2be45be290ad7c545d9c76decfb752a9ecf10eae2140abae7c048e0c88e1",
     "src/lesson/catalog/validate.ts": "d71dd703de9cd7e881ed231c242e19ac5f560c58ca0ffd99e8b564f0b71c67c2",
     "src/engine/studioProgram.ts": "478dfa423f9763e1a600eda9dbdebd9d06801b8d15bd0a5f8642ee5f9a085114",
-    "src/engine/advanceReaction.ts": "d2e97db46935b2d53968a954b157d51f50daa5ec6953cd839405e70960a626b3",
+    "src/engine/advanceReaction.ts": "da83c75b57eacf67d674eb8f327adcbdfe144dd0a87c6cec2b276ddd21327f47",
     "src/engine/contactKinetics.ts": "b9e5581e7ea40ffe79cf2b75645d00a8bd42bd31d25cd50973c555981ca27264",
     "src/engine/heatActivatedProgress.ts": "340c48393dc0e3a5f92631273141e1a8fcb2d359979bf0dd850ba624c5ad8c82",
-    "src/vfx/autoplay/AutoExperiment.ts": "e7d70e76e7f7a0c19c24b0e076d3f9c7f08605ef77d8b3bbc9b518d2b5a12c22",
-    "src/vfx/autoplay/AutoExperimentScene.tsx": "bb7d71386ecf91f67c6404fc3e428b7fe6bfe4843bade7326be3cd289203244e",
-    "src/handling/instrumentCatalog.ts": "88978acf8c6f80fe2123973f5e97ff26d6136cd06eb51a054c27c4af71829500",
-    "src/handling/instrumentOperations.ts": "186f3fe08e248a84c76a0370fceb9378a0004ec07d3590978ed13183d19191de",
+    "src/vfx/autoplay/AutoExperiment.ts": "63875adc974909d1bf91d4867047558796b380061a31e40ee847f578437d126b",
+    "src/vfx/autoplay/AutoExperimentScene.tsx": "54d4c6706d3b82b41799288dfd454f5376dbd583d5f3c4ee27ac10f0cc7c3f30",
+    "src/handling/instrumentCatalog.ts": "1e5c6ea036b4f08b831b65135fb14fce115650ba1c0b0fa44bd2dafff6f95328",
+    "src/handling/instrumentOperations.ts": "cce44f22502b9878b1bb7cb3df5d6328a108cec07f3d7a8499a4127abd526dcc",
     "src/science/reviewCatalog.ts": "0d372765d45e7b445c6a5e4f69d10ce5af1446f020fc21e7c839f0329f633429",
     "src/lesson/chemistry/kinetics.ts": "4e982fbf8920e9c94a2d98e55b707627bdd74b59720913fce37aee5003338afa"
   },
@@ -195,8 +195,9 @@
         "files": [
           "tests/aliquot_contact_chemistry.test.ts",
           "tests/aqueous_temperature.test.ts",
-          "tests/auto_transfer_dosing.test.ts",
+          "tests/auto_receiver_frame.test.ts",
           "tests/contact_kinetics.test.ts",
+          "tests/drop_flight.test.ts",
           "tests/formation_enthalpy.test.ts",
           "tests/layered_metal_deposition.test.ts",
           "tests/library_launch.test.ts",
@@ -532,6 +533,8 @@
       "testReferences": {
         "meaning": "Literal ID matches only; not coverage and not test execution results.",
         "files": [
+          "tests/auto_delivery_volume.test.ts",
+          "tests/auto_transfer_dosing.test.ts",
           "tests/formation_enthalpy.test.ts",
           "tests/visual_fidelity_regressions.test.ts"
         ],
@@ -851,7 +854,9 @@
       "testReferences": {
         "meaning": "Literal ID matches only; not coverage and not test execution results.",
         "files": [
+          "tests/auto_captions.test.ts",
           "tests/auto_gas_delivery.test.ts",
+          "tests/auto_receiver_frame.test.ts",
           "tests/contact_kinetics.test.ts",
           "tests/formation_enthalpy.test.ts",
           "tests/reagent_compartment_conditions.test.ts",
@@ -3825,13 +3830,16 @@
         "files": [
           "tests/auto_experiment.test.ts",
           "tests/auto_gas_delivery.test.ts",
+          "tests/auto_receiver_frame.test.ts",
           "tests/auto_transfer_dosing.test.ts",
+          "tests/auto_visual_runtime.test.ts",
           "tests/basic_vessel_effects.test.ts",
           "tests/contact_effects.test.ts",
           "tests/copper_hydroxide_saturation.test.ts",
           "tests/formation_enthalpy.test.ts",
           "tests/library_launch.test.ts",
           "tests/mixed_precipitate_systems.test.ts",
+          "tests/remove_vessel_cleanup.test.ts",
           "tests/spill_thermal.test.ts"
         ],
         "catalogWideFiles": [
@@ -5851,6 +5859,7 @@
       "testReferences": {
         "meaning": "Literal ID matches only; not coverage and not test execution results.",
         "files": [
+          "tests/auto_receiver_frame.test.ts",
           "tests/contact_kinetics.test.ts",
           "tests/foam_inventory.test.ts",
           "tests/metal_acid_progress.test.ts",
@@ -7138,6 +7147,7 @@
         "files": [
           "tests/auto_experiment.test.ts",
           "tests/auto_manual_core_parity.test.ts",
+          "tests/auto_visual_runtime.test.ts",
           "tests/catalyst_identity_and_timing.test.ts",
           "tests/foam_inventory.test.ts",
           "tests/library_launch.test.ts",
@@ -7346,6 +7356,7 @@
         "meaning": "Literal ID matches only; not coverage and not test execution results.",
         "files": [
           "tests/auto_experiment.test.ts",
+          "tests/phase3_chemistry_and_vle.test.ts",
           "tests/reaction_activation.test.ts",
           "tests/reaction_controllers.test.ts",
           "tests/reagent_compartment_conditions.test.ts",
@@ -7715,9 +7726,12 @@
       "testReferences": {
         "meaning": "Literal ID matches only; not coverage and not test execution results.",
         "files": [
+          "tests/empty_vessel_inventory.test.ts",
+          "tests/filter_cake_provenance.test.ts",
           "tests/layered_metal_deposition.test.ts",
           "tests/library_launch.test.ts",
           "tests/metal_deposition_provenance.test.ts",
+          "tests/metal_renderer_allocation.test.ts",
           "tests/metal_surface_appearance.test.ts",
           "tests/mixed_precipitate_systems.test.ts",
           "tests/spill_stock_contact.test.ts",
@@ -7897,6 +7911,7 @@
       "testReferences": {
         "meaning": "Literal ID matches only; not coverage and not test execution results.",
         "files": [
+          "tests/filter_cake_provenance.test.ts",
           "tests/metal_deposition_provenance.test.ts",
           "tests/metal_surface_appearance.test.ts",
           "tests/performance.smoke.test.ts",
@@ -8077,6 +8092,7 @@
       "testReferences": {
         "meaning": "Literal ID matches only; not coverage and not test execution results.",
         "files": [
+          "tests/auto_captions.test.ts",
           "tests/layered_metal_deposition.test.ts",
           "tests/metal_auto_contact.test.ts",
           "tests/metal_deposition_provenance.test.ts",
@@ -9985,6 +10001,7 @@
       "testReferences": {
         "meaning": "Literal ID matches only; not coverage and not test execution results.",
         "files": [
+          "tests/auto_delivery_volume.test.ts",
           "tests/auto_experiment.test.ts",
           "tests/auto_manual_core_parity.test.ts",
           "tests/auto_solid_parity.test.ts",
@@ -10823,6 +10840,7 @@
         "files": [
           "tests/contact_kinetics.test.ts",
           "tests/formation_enthalpy.test.ts",
+          "tests/library_launch.test.ts",
           "tests/material_transport.test.ts",
           "tests/stock_liquid_contact.test.ts",
           "tests/studio_program.test.ts",
@@ -16307,6 +16325,7 @@
       "testReferences": {
         "meaning": "Literal ID matches only; not coverage and not test execution results.",
         "files": [
+          "tests/auto_delivery_volume.test.ts",
           "tests/catalyst_identity_and_timing.test.ts"
         ],
         "catalogWideFiles": [
@@ -18584,6 +18603,7 @@
       "testReferences": {
         "meaning": "Literal ID matches only; not coverage and not test execution results.",
         "files": [
+          "tests/phase3_chemistry_and_vle.test.ts",
           "tests/scientific_catalog_regressions.test.ts",
           "tests/stock_grain_consumption.test.ts"
         ],
@@ -18794,7 +18814,8 @@
       "testReferences": {
         "meaning": "Literal ID matches only; not coverage and not test execution results.",
         "files": [
-          "tests/reaction_activation.test.ts"
+          "tests/reaction_activation.test.ts",
+          "tests/reaction_trace_completion.test.ts"
         ],
         "catalogWideFiles": [
           "tests/auto_experiment.test.ts",
@@ -19403,6 +19424,7 @@
         "files": [
           "tests/aliquot_contact_chemistry.test.ts",
           "tests/auto_donors.test.ts",
+          "tests/experiment_engine.test.ts",
           "tests/formation_enthalpy.test.ts",
           "tests/reagent_compartment_conditions.test.ts"
         ],
@@ -20751,6 +20773,7 @@
       "testReferences": {
         "meaning": "Literal ID matches only; not coverage and not test execution results.",
         "files": [
+          "tests/auto_delivery_volume.test.ts",
           "tests/auto_gas_delivery.test.ts"
         ],
         "catalogWideFiles": [
@@ -24803,6 +24826,7 @@
         "meaning": "Literal ID matches only; not coverage and not test execution results.",
         "files": [
           "tests/ferric_hydroxide_dissolution.test.ts",
+          "tests/reaction_trace_completion.test.ts",
           "tests/studio_program.test.ts"
         ],
         "catalogWideFiles": [
@@ -25758,6 +25782,7 @@
       },
       "testReferences": [
         "tests/auto_experiment.test.ts",
+        "tests/phase3_chemistry_and_vle.test.ts",
         "tests/reaction_activation.test.ts",
         "tests/reaction_controllers.test.ts",
         "tests/reagent_compartment_conditions.test.ts",
@@ -26179,6 +26204,7 @@
         "minimum_c": null
       },
       "testReferences": [
+        "tests/phase3_chemistry_and_vle.test.ts",
         "tests/scientific_catalog_regressions.test.ts",
         "tests/stock_grain_consumption.test.ts"
       ],
@@ -26333,6 +26359,7 @@
       "testReferences": {
         "meaning": "Literal ID references; no inference of behavior or visual coverage.",
         "files": [
+          "tests/guided_practice_report.test.ts",
           "tests/handling_core.test.ts",
           "tests/instrument_operations.test.ts",
           "tests/tool_drag.test.ts"
@@ -26361,11 +26388,14 @@
       "testReferences": {
         "meaning": "Literal ID references; no inference of behavior or visual coverage.",
         "files": [
+          "tests/acid_base_titration.test.ts",
           "tests/apparatus_and_mechanisms.test.ts",
+          "tests/burette_delivery.test.ts",
           "tests/handling_limits.test.ts",
           "tests/instrument_operations.test.ts",
           "tests/lab_transfer_measurements.test.ts",
-          "tests/pour_gesture_regressions.test.ts"
+          "tests/pour_gesture_regressions.test.ts",
+          "tests/stock_relocation.test.ts"
         ]
       },
       "openReview": [
@@ -26392,8 +26422,10 @@
         "meaning": "Literal ID references; no inference of behavior or visual coverage.",
         "files": [
           "tests/aqueous_equilibrium.test.ts",
+          "tests/instrument_animation_clock.test.ts",
           "tests/instrument_operations.test.ts",
           "tests/lab_transfer_measurements.test.ts",
+          "tests/neutralization_practice.test.ts",
           "tests/tool_drag.test.ts"
         ]
       },
@@ -26420,9 +26452,13 @@
       "testReferences": {
         "meaning": "Literal ID references; no inference of behavior or visual coverage.",
         "files": [
+          "tests/empty_vessel_inventory.test.ts",
           "tests/experiment_engine.test.ts",
           "tests/instrument_operations.test.ts",
+          "tests/instrument_rinse.test.ts",
+          "tests/instrument_rinse_visual.test.ts",
           "tests/lab_transfer_measurements.test.ts",
+          "tests/pipette_presentation.test.ts",
           "tests/sodium_water_realism.test.ts",
           "tests/tool_drag.test.ts"
         ]
@@ -26452,6 +26488,9 @@
         "meaning": "Literal ID references; no inference of behavior or visual coverage.",
         "files": [
           "tests/experiment_engine.test.ts",
+          "tests/instrument_rinse.test.ts",
+          "tests/instrument_rinse_visual.test.ts",
+          "tests/spatula_dose.test.ts",
           "tests/tool_drag.test.ts"
         ]
       },
@@ -26477,7 +26516,9 @@
       "behaviors": [],
       "testReferences": {
         "meaning": "Literal ID references; no inference of behavior or visual coverage.",
-        "files": []
+        "files": [
+          "tests/sponge_gesture_inventory.test.ts"
+        ]
       },
       "openReview": [
         "Verify cleaning follows finite collected stock and never destroys unrelated inventory.",
@@ -26502,8 +26543,11 @@
       "testReferences": {
         "meaning": "Literal ID references; no inference of behavior or visual coverage.",
         "files": [
+          "tests/agcl_practice.test.ts",
           "tests/experiment_engine.test.ts",
           "tests/flocculation.test.ts",
+          "tests/instrument_rinse.test.ts",
+          "tests/instrument_rinse_visual.test.ts",
           "tests/renderer_heat_source.test.ts",
           "tests/solid.persistence.test.ts",
           "tests/stirred_stock_contact.test.ts",
@@ -26535,7 +26579,11 @@
         "meaning": "Literal ID references; no inference of behavior or visual coverage.",
         "files": [
           "tests/bench_placement.test.ts",
+          "tests/burette_delivery.test.ts",
+          "tests/instrument_animation_clock.test.ts",
           "tests/instrument_operations.test.ts",
+          "tests/neutralization_practice.test.ts",
+          "tests/pipette_presentation.test.ts",
           "tests/tool_drag.test.ts"
         ]
       },

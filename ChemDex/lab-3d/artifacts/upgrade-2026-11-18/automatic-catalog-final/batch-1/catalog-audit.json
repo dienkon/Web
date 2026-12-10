@@ -1,0 +1,22 @@
+{
+  "total": 1,
+  "passed": 1,
+  "failed": [],
+  "results": [
+    {
+      "id": "golden_rain",
+      "ok": true,
+      "phase": "complete",
+      "error": null,
+      "seconds": 2220.600000000664,
+      "initialMass_g": 50.20725375,
+      "finalMass_g": 50.20725374999995,
+      "peakParticles": 128,
+      "peakCloudParticles": 0,
+      "particleBudget": 550,
+      "workbenchUnchanged": true
+    }
+  ],
+  "workbenchUnchanged": true,
+  "measuredRealWorldKinetics": false
+}

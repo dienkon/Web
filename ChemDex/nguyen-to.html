@@ -66,7 +66,6 @@
     <link rel="stylesheet" href="./css/app.css" />
     <link rel="stylesheet" href="/platform/sidebar.css" />
     <script type="module" src="/platform/sidebar.js"></script>
-    <script src="https://www.youtube.com/iframe_api"></script>
   <link rel="stylesheet" href="/vendor/katex/katex.min.css">
 </head>
   <body class="flex h-screen text-slate-200 overflow-hidden">
@@ -150,6 +149,19 @@
                   <option value="per-1">Chu kỳ 1</option>
                   <option value="per-2">Chu kỳ 2</option>
                   <option value="per-3">Chu kỳ 3</option>
+                  <option value="per-4">Chu kỳ 4</option>
+                  <option value="per-5">Chu kỳ 5</option>
+                  <option value="per-6">Chu kỳ 6</option>
+                  <option value="per-7">Chu kỳ 7</option>
+                </optgroup>
+                <optgroup label="Phân lớp (Block)">
+                  <option value="block-s">Nguyên tố họ s</option>
+                  <option value="block-p">Nguyên tố họ p</option>
+                  <option value="block-d">Nguyên tố họ d</option>
+                  <option value="block-f">Nguyên tố họ f</option>
+                </optgroup>
+                <optgroup label="Chương trình học">
+                  <option value="tier-gdpt2018">Trọng tâm GDPT 2018 (36 nguyên tố)</option>
                 </optgroup>
               </select>
             </div>
@@ -166,132 +178,187 @@
       <!-- CONTENT AREA -->
       <div
         id="content-container"
-        class="flex-1 overflow-y-auto relative bg-[url('https://www.transparenttextures.com/patterns/stardust.png')]"
+        class="flex-1 overflow-y-auto relative"
       >
         <!-- VIEW: PERIODIC TABLE -->
 <div id="view-periodic" class="h-full flex flex-col relative">
-  <div
-    class="px-4 pt-4 pb-2 flex flex-nowrap gap-3 overflow-x-auto lg:overflow-visible lg:flex-wrap lg:justify-center text-xs z-3 sticky top-0 bg-slate-900/80 backdrop-blur-sm border-b border-slate-700/50 shadow-md scrollbar-hide"
-  >
-    <!-- Legends -->
-    <span
-      class="flex-shrink-0 flex items-center gap-1 cursor-pointer hover:text-white transition-colors"
-      onmouseenter="highlightCategory('phi-kim')"
-      onmouseleave="removeHighlight()"
-    >
-      <span
-        class="w-3 h-3 rounded-sm bg-green-500 shadow-[0_0_5px_#22c55e]"
-      ></span>
-      Phi kim
-    </span>
+  <!-- Survey-driven Toolbar: Heatmap, Mobile Card View & Zoom -->
+  <div class="pt-toolbar px-3 md:px-4 py-2.5 bg-slate-900/90 backdrop-blur-sm border-b border-slate-700/60 flex flex-wrap items-center justify-between gap-2 z-10">
+    <div class="flex flex-wrap items-center gap-1.5" id="heatmap-controls" role="group" aria-label="Chế độ bản đồ nhiệt">
+      <span class="text-[11px] font-semibold text-slate-400 mr-1 hidden sm:inline"><i class="fa-solid fa-fire text-amber-400 mr-1"></i>Bản đồ nhiệt:</span>
+      <button type="button" class="pt-chip is-active" data-heatmap="category" onclick="setHeatmapMode('category')">Phân nhóm</button>
+      <button type="button" class="pt-chip" data-heatmap="electronegativity" onclick="setHeatmapMode('electronegativity')">Độ âm điện</button>
+      <button type="button" class="pt-chip" data-heatmap="atomicRadius" onclick="setHeatmapMode('atomicRadius')">Bán kính</button>
+      <button type="button" class="pt-chip" data-heatmap="ionizationEnergy" onclick="setHeatmapMode('ionizationEnergy')">Năng lượng ion hóa</button>
+      <button type="button" class="pt-chip" data-heatmap="meltingPoint" onclick="setHeatmapMode('meltingPoint')">Nóng chảy (°C)</button>
+    </div>
 
-    <span
-      class="flex-shrink-0 flex items-center gap-1 cursor-pointer hover:text-white transition-colors"
-      onmouseenter="highlightCategory('khi-hiem')"
-      onmouseleave="removeHighlight()"
-    >
-      <span
-        class="w-3 h-3 rounded-sm bg-purple-500 shadow-[0_0_5px_#a855f7]"
-      ></span>
-      Khí hiếm
-    </span>
+    <div class="flex items-center gap-2 ml-auto">
+      <div class="pt-segmented" role="group" aria-label="Kiểu hiển thị">
+        <button type="button" id="btn-view-grid" class="pt-seg-btn is-active" onclick="setPeriodicViewMode('grid')" title="Xem dạng bảng 18 cột">
+          <i class="fa-solid fa-table-cells"></i> <span class="hidden sm:inline">Bảng 18 cột</span>
+        </button>
+        <button type="button" id="btn-view-cards" class="pt-seg-btn" onclick="setPeriodicViewMode('cards')" title="Xem dạng thẻ lớn cho điện thoại">
+          <i class="fa-solid fa-grip"></i> <span>Thẻ di động</span>
+        </button>
+      </div>
 
-    <span
-      class="flex-shrink-0 flex items-center gap-1 cursor-pointer hover:text-white transition-colors"
-      onmouseenter="highlightCategory('kiem')"
-      onmouseleave="removeHighlight()"
-    >
-      <span
-        class="w-3 h-3 rounded-sm bg-orange-500 shadow-[0_0_5px_#f97316]"
-      ></span>
-      KL kiềm
-    </span>
+      <div id="pt-zoom-controls" class="hidden sm:flex items-center gap-1 bg-slate-800/80 border border-slate-700 rounded-lg px-1.5 py-1 text-xs">
+        <button type="button" onclick="adjustTableZoom(-0.1)" class="w-6 h-6 rounded hover:bg-slate-700 text-slate-300" aria-label="Thu nhỏ bảng" title="Thu nhỏ">-</button>
+        <span id="pt-zoom-label" class="min-w-[38px] text-center font-mono text-slate-300">100%</span>
+        <button type="button" onclick="adjustTableZoom(0.1)" class="w-6 h-6 rounded hover:bg-slate-700 text-slate-300" aria-label="Phóng to bảng" title="Phóng to">+</button>
+      </div>
+    </div>
+  </div>
 
-    <span
-      class="flex-shrink-0 flex items-center gap-1 cursor-pointer hover:text-white transition-colors"
-      onmouseenter="highlightCategory('kiem-tho')"
-      onmouseleave="removeHighlight()"
-    >
-      <span
-        class="w-3 h-3 rounded-sm bg-yellow-500 shadow-[0_0_5px_#eab308]"
-      ></span>
-      KL kiềm thổ
-    </span>
-
-    <span
-      class="flex-shrink-0 flex items-center gap-1 cursor-pointer hover:text-white transition-colors"
-      onmouseenter="highlightCategory('chuyen-tiep')"
-      onmouseleave="removeHighlight()"
-    >
-      <span
-        class="w-3 h-3 rounded-sm bg-red-500 shadow-[0_0_5px_#ef4444]"
-      ></span>
-      KL chuyển tiếp
-    </span>
-
-    <span
-      class="flex-shrink-0 flex items-center gap-1 cursor-pointer hover:text-white transition-colors"
-      onmouseenter="highlightCategory('kim-loai-yeu')"
-      onmouseleave="removeHighlight()"
-    >
-      <span
-        class="w-3 h-3 rounded-sm bg-rose-500 shadow-[0_0_5px_#fb7185]"
-      ></span>
-      KL yếu
-    </span>
-
-    <span
-      class="flex-shrink-0 flex items-center gap-1 cursor-pointer hover:text-white transition-colors"
-      onmouseenter="highlightCategory('a-kim')"
-      onmouseleave="removeHighlight()"
-    >
-      <span
-        class="w-3 h-3 rounded-sm bg-cyan-400 shadow-[0_0_5px_#22d3ee]"
-      ></span>
-      Á kim
-    </span>
-
-    <span
-      class="flex-shrink-0 flex items-center gap-1 cursor-pointer hover:text-white transition-colors"
-      onmouseenter="highlightCategory('halogen')"
-      onmouseleave="removeHighlight()"
-    >
-      <span
-        class="w-3 h-3 rounded-sm bg-teal-400 shadow-[0_0_5px_#2dd4bf]"
-      ></span>
-      Halogen
-    </span>
-
-    <span
-      class="flex-shrink-0 flex items-center gap-1 cursor-pointer hover:text-white transition-colors"
-      onmouseenter="highlightCategory('lanthanide')"
-      onmouseleave="removeHighlight()"
-    >
-      <span
-        class="w-3 h-3 rounded-sm bg-pink-500 shadow-[0_0_5px_#ec4899]"
-      ></span>
-      Họ Lantan
-    </span>
-
-    <span
-      class="flex-shrink-0 flex items-center gap-1 cursor-pointer hover:text-white transition-colors"
-      onmouseenter="highlightCategory('actinide')"
-      onmouseleave="removeHighlight()"
-    >
-      <span
-        class="w-3 h-3 rounded-sm bg-fuchsia-500 shadow-[0_0_5px_#d946ef]"
-      ></span>
-      Họ Actini
-    </span>
+  <!-- Heatmap scale & trend hint (shown when heatmap active) -->
+  <div id="heatmap-legend" class="hidden px-4 py-2 bg-slate-900/75 border-b border-slate-700/50 text-xs flex flex-wrap items-center justify-between gap-3">
+    <div class="flex items-center gap-2">
+      <span id="heatmap-min" class="font-mono text-sky-300 font-semibold">Thấp</span>
+      <span id="heatmap-gradient" class="w-32 sm:w-44 h-2.5 rounded-full inline-block border border-slate-600"></span>
+      <span id="heatmap-max" class="font-mono text-rose-300 font-semibold">Cao</span>
+    </div>
+    <p id="heatmap-trend-note" class="text-slate-300 text-[11px] sm:text-xs"></p>
   </div>
 
   <div
-    class="periodic-table-wrapper flex-1 flex items-start overflow-x-auto overflow-y-hidden"
+    id="category-legend-bar"
+    class="px-3 md:px-4 pt-2.5 pb-2 flex flex-nowrap gap-2 overflow-x-auto lg:overflow-visible lg:flex-wrap lg:justify-center text-xs z-3 sticky top-0 bg-slate-900/80 backdrop-blur-sm border-b border-slate-700/50 shadow-md scrollbar-hide"
+  >
+    <!-- Legends (click/tap toggles filter for mobile, hover previews on desktop) -->
+    <button
+      type="button"
+      data-legend-cat="phi-kim"
+      class="pt-legend-chip flex-shrink-0 flex items-center gap-1.5 px-2 py-1 rounded-full border border-transparent cursor-pointer hover:text-white transition-colors"
+      onmouseenter="highlightCategory('phi-kim')"
+      onmouseleave="removeHighlight()"
+      onclick="toggleCategoryFilter('phi-kim')"
+    >
+      <span class="w-3 h-3 rounded-sm bg-green-500 shadow-[0_0_5px_#22c55e]"></span>
+      Phi kim
+    </button>
+
+    <button
+      type="button"
+      data-legend-cat="khi-hiem"
+      class="pt-legend-chip flex-shrink-0 flex items-center gap-1.5 px-2 py-1 rounded-full border border-transparent cursor-pointer hover:text-white transition-colors"
+      onmouseenter="highlightCategory('khi-hiem')"
+      onmouseleave="removeHighlight()"
+      onclick="toggleCategoryFilter('khi-hiem')"
+    >
+      <span class="w-3 h-3 rounded-sm bg-purple-500 shadow-[0_0_5px_#a855f7]"></span>
+      Khí hiếm
+    </button>
+
+    <button
+      type="button"
+      data-legend-cat="kiem"
+      class="pt-legend-chip flex-shrink-0 flex items-center gap-1.5 px-2 py-1 rounded-full border border-transparent cursor-pointer hover:text-white transition-colors"
+      onmouseenter="highlightCategory('kiem')"
+      onmouseleave="removeHighlight()"
+      onclick="toggleCategoryFilter('kiem')"
+    >
+      <span class="w-3 h-3 rounded-sm bg-orange-500 shadow-[0_0_5px_#f97316]"></span>
+      KL kiềm
+    </button>
+
+    <button
+      type="button"
+      data-legend-cat="kiem-tho"
+      class="pt-legend-chip flex-shrink-0 flex items-center gap-1.5 px-2 py-1 rounded-full border border-transparent cursor-pointer hover:text-white transition-colors"
+      onmouseenter="highlightCategory('kiem-tho')"
+      onmouseleave="removeHighlight()"
+      onclick="toggleCategoryFilter('kiem-tho')"
+    >
+      <span class="w-3 h-3 rounded-sm bg-yellow-500 shadow-[0_0_5px_#eab308]"></span>
+      KL kiềm thổ
+    </button>
+
+    <button
+      type="button"
+      data-legend-cat="chuyen-tiep"
+      class="pt-legend-chip flex-shrink-0 flex items-center gap-1.5 px-2 py-1 rounded-full border border-transparent cursor-pointer hover:text-white transition-colors"
+      onmouseenter="highlightCategory('chuyen-tiep')"
+      onmouseleave="removeHighlight()"
+      onclick="toggleCategoryFilter('chuyen-tiep')"
+    >
+      <span class="w-3 h-3 rounded-sm bg-red-500 shadow-[0_0_5px_#ef4444]"></span>
+      KL chuyển tiếp
+    </button>
+
+    <button
+      type="button"
+      data-legend-cat="kim-loai-sau-chuyen-tiep"
+      class="pt-legend-chip flex-shrink-0 flex items-center gap-1.5 px-2 py-1 rounded-full border border-transparent cursor-pointer hover:text-white transition-colors"
+      onmouseenter="highlightCategory('kim-loai-sau-chuyen-tiep')"
+      onmouseleave="removeHighlight()"
+      onclick="toggleCategoryFilter('kim-loai-sau-chuyen-tiep')"
+    >
+      <span class="w-3 h-3 rounded-sm bg-blue-400 shadow-[0_0_5px_#60a5fa]"></span>
+      KL hậu chuyển tiếp
+    </button>
+
+    <button
+      type="button"
+      data-legend-cat="a-kim"
+      class="pt-legend-chip flex-shrink-0 flex items-center gap-1.5 px-2 py-1 rounded-full border border-transparent cursor-pointer hover:text-white transition-colors"
+      onmouseenter="highlightCategory('a-kim')"
+      onmouseleave="removeHighlight()"
+      onclick="toggleCategoryFilter('a-kim')"
+    >
+      <span class="w-3 h-3 rounded-sm bg-cyan-400 shadow-[0_0_5px_#22d3ee]"></span>
+      Á kim
+    </button>
+
+    <button
+      type="button"
+      data-legend-cat="halogen"
+      class="pt-legend-chip flex-shrink-0 flex items-center gap-1.5 px-2 py-1 rounded-full border border-transparent cursor-pointer hover:text-white transition-colors"
+      onmouseenter="highlightCategory('halogen')"
+      onmouseleave="removeHighlight()"
+      onclick="toggleCategoryFilter('halogen')"
+    >
+      <span class="w-3 h-3 rounded-sm bg-teal-400 shadow-[0_0_5px_#2dd4bf]"></span>
+      Halogen
+    </button>
+
+    <button
+      type="button"
+      data-legend-cat="lanthanide"
+      class="pt-legend-chip flex-shrink-0 flex items-center gap-1.5 px-2 py-1 rounded-full border border-transparent cursor-pointer hover:text-white transition-colors"
+      onmouseenter="highlightCategory('lanthanide')"
+      onmouseleave="removeHighlight()"
+      onclick="toggleCategoryFilter('lanthanide')"
+    >
+      <span class="w-3 h-3 rounded-sm bg-pink-500 shadow-[0_0_5px_#ec4899]"></span>
+      Họ Lanthanide
+    </button>
+
+    <button
+      type="button"
+      data-legend-cat="actinide"
+      class="pt-legend-chip flex-shrink-0 flex items-center gap-1.5 px-2 py-1 rounded-full border border-transparent cursor-pointer hover:text-white transition-colors"
+      onmouseenter="highlightCategory('actinide')"
+      onmouseleave="removeHighlight()"
+      onclick="toggleCategoryFilter('actinide')"
+    >
+      <span class="w-3 h-3 rounded-sm bg-fuchsia-500 shadow-[0_0_5px_#d946ef]"></span>
+      Họ Actinide
+    </button>
+  </div>
+
+  <div
+    class="periodic-table-wrapper flex-1 flex items-start overflow-x-auto overflow-y-auto"
     id="dragContainer"
   >
     <div id="periodic-table" class="periodic-table relative mx-auto">
       <!-- Grid Header Labels & Elements render by JS -->
     </div>
+  </div>
+
+  <!-- Mobile-Optimized Card View -->
+  <div id="periodic-cards-view" class="periodic-cards-view hidden flex-1 overflow-y-auto p-3 sm:p-5">
+    <!-- Rendered by JS -->
   </div>
 </div>
 

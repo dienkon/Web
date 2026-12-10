@@ -7,7 +7,7 @@ import { containParticle, slideParticleAlongWall, particleSupportOffset, PARTICL
 import { pointPlaneDepth, projectToLiquidPlane, type LiquidPlane } from './liquidParticleFrame';
 import { sedimentLevel, cylinderSedimentThickness } from './sedimentGeometry';
 import { precipitatePackingFraction } from '../../science/precipitatePacking';
-import { sphereSettlingSpeed, sphereDragResponseTime, particleResponseFactors } from '../../science/particleSettling';
+import { sphereSettlingSpeed, sphereDragResponseTime, particleResponseFactorsInto, type ParticleResponseFactors } from '../../science/particleSettling';
 import { metersPerModelUnit } from '../../science/sceneUnits';
 import { suspensionOpticalDepth } from '../../science/suspensionCloudiness';
 import { opacityFromOpticalDepth } from '../../science/opticalDepth';
@@ -48,6 +48,8 @@ export interface PrecipitationSimulationParams extends ParticleBounds {
   /** Compact suspended material across all species, excluding settled bed.
    * Omitted standalone callers use this species' own suspended inventory. */
   sharedCompactSuspendedVolume_ml?: number;
+  /** Incident light / UV intensity (0..1) driving photochemical darkening on photosensitive halides (AgCl, AgBr). */
+  lightIntensity?: number;
 }
 
 export class PrecipitationSystem {
@@ -80,6 +82,30 @@ export class PrecipitationSystem {
   private flocculationActive = false;
   private fluidDensity_kg_m3 = 1000;
   private appliedShear_s_1 = 0;
+  /** Dimensionless decaying pour-jet recirculation energy (0..1) driving
+   * horizontal eddy dispersion after a plunging stream enters the vessel. */
+  private pourTurbulence = 0;
+  /** Accumulated incident light dose (seconds * intensity) for photosensitive precipitates (AgCl, AgBr). */
+  public lightExposure_s = 0;
+  private _photoBaseColor = new THREE.Color();
+  private _photoMidColor = new THREE.Color('#c4b5fd');
+  private _photoTargetColor = new THREE.Color();
+
+  public get effectiveColor(): string {
+    const rate = this.profile.photodarkeningRate ?? 0;
+    if (!(rate > 0) || !(this.lightExposure_s > 0) || !this.profile.photodarkenedColor) {
+      return this.profile.color;
+    }
+    const extent = 1 - Math.exp(-rate * this.lightExposure_s);
+    this._photoBaseColor.set(this.profile.color);
+    this._photoTargetColor.set(this.profile.photodarkenedColor);
+    if (extent < 0.45 && this.profile.id === 'AgCl') {
+      this._photoBaseColor.lerp(this._photoMidColor, extent / 0.45 * 0.55);
+      return '#' + this._photoBaseColor.getHexString();
+    }
+    this._photoBaseColor.lerp(this._photoTargetColor, extent);
+    return '#' + this._photoBaseColor.getHexString();
+  }
   private declaredSubstance: string;
   private declaredFormation?: string;
   private declaredColor?: string;
@@ -225,21 +251,38 @@ export class PrecipitationSystem {
     this.nextId = 1;
     this.lastInputMass_g = null;
     this.suspendedPopulation.reset(); this.settledPopulation.reset(); this.populationInitialized = false; this.appliedShear_s_1 = 0;
+    this.pourTurbulence = 0;
+    this.lightExposure_s = 0;
   }
 
   public update(dt: number, params: PrecipitationSimulationParams): void {
-    if (![dt,params.precipitateAmount_g,params.temp_c,params.viscosity_mPa_s,params.density_g_ml,
-      params.radius,params.liquidBottomY,params.surfaceY,params.ambientTemp_c ?? 25,params.agitation ?? 0,
-      params.heatPower_W ?? 0,params.withdrawnSuspension_g ?? 0,params.sharedSedimentThickness ?? 0,
-      params.volume_ml ?? 0, params.velocityGradient_s_1 ?? 0, params.sharedCompactSuspendedVolume_ml ?? 0,...(params.entryPoint ?? [])].every(Number.isFinite)
-      || dt<=0 || params.precipitateAmount_g<0 || params.temp_c<=-273.15 || !(params.viscosity_mPa_s>0)
-      || !(params.density_g_ml>0) || !(params.radius>0) || params.surfaceY<params.liquidBottomY
-      || (params.agitation ?? 0)<0 || (params.agitation ?? 0)>1 || (params.heatPower_W ?? 0)<0
-      || (params.withdrawnSuspension_g ?? 0)<0 || (params.sharedSedimentThickness ?? 0)<0 || (params.volume_ml ?? 0)<0
-      || (params.velocityGradient_s_1 ?? 0)<0
-      || (params.sharedCompactSuspendedVolume_ml ?? 0)<0
-      || params.carrierMode!==undefined && !['liquid','dry-residue','frozen-matrix'].includes(params.carrierMode)
-      || !Number.isFinite(this.acceptedTime_s+dt)) return;
+    const ambientTemp_c = params.ambientTemp_c ?? 25;
+    const agitation = params.agitation ?? 0;
+    const heatPower_W = params.heatPower_W ?? 0;
+    const withdrawnSuspension_g = params.withdrawnSuspension_g ?? 0;
+    const sharedSedimentThickness = params.sharedSedimentThickness ?? 0;
+    const volume_ml = params.volume_ml ?? 0;
+    const velocityGradient_s_1 = params.velocityGradient_s_1 ?? 0;
+    const sharedCompactSuspendedVolume_ml = params.sharedCompactSuspendedVolume_ml ?? 0;
+    const ep = params.entryPoint;
+    if (
+      !Number.isFinite(dt) || !Number.isFinite(params.precipitateAmount_g) ||
+      !Number.isFinite(params.temp_c) || !Number.isFinite(params.viscosity_mPa_s) ||
+      !Number.isFinite(params.density_g_ml) || !Number.isFinite(params.radius) ||
+      !Number.isFinite(params.liquidBottomY) || !Number.isFinite(params.surfaceY) ||
+      !Number.isFinite(ambientTemp_c) || !Number.isFinite(agitation) ||
+      !Number.isFinite(heatPower_W) || !Number.isFinite(withdrawnSuspension_g) ||
+      !Number.isFinite(sharedSedimentThickness) || !Number.isFinite(volume_ml) ||
+      !Number.isFinite(velocityGradient_s_1) || !Number.isFinite(sharedCompactSuspendedVolume_ml) ||
+      (ep !== undefined && (!Number.isFinite(ep[0]) || !Number.isFinite(ep[1]) || !Number.isFinite(ep[2]))) ||
+      dt <= 0 || params.precipitateAmount_g < 0 || params.temp_c <= -273.15 || !(params.viscosity_mPa_s > 0) ||
+      !(params.density_g_ml > 0) || !(params.radius > 0) || params.surfaceY < params.liquidBottomY ||
+      agitation < 0 || agitation > 1 || heatPower_W < 0 ||
+      withdrawnSuspension_g < 0 || sharedSedimentThickness < 0 || volume_ml < 0 ||
+      velocityGradient_s_1 < 0 || sharedCompactSuspendedVolume_ml < 0 ||
+      (params.carrierMode !== undefined && params.carrierMode !== 'liquid' && params.carrierMode !== 'dry-residue' && params.carrierMode !== 'frozen-matrix') ||
+      !Number.isFinite(this.acceptedTime_s + dt)
+    ) return;
     const ratio=dt/this.fixedDt, nearest=Math.round(ratio);
     // Consume ALL accepted seconds, including floating endpoint residue, in
     // the last step. Avoid an extra RNG tick for an ulp above an integer ratio.
@@ -331,6 +374,10 @@ export class PrecipitationSystem {
       return;
     }
     this.lastInputMass_g = targetMass;
+    if (params.lightIntensity && params.lightIntensity > 0 && (this.profile.photodarkeningRate ?? 0) > 0) {
+      this.lightExposure_s += dt * Math.min(2, params.lightIntensity);
+      this.sedimentBed.color = this.effectiveColor;
+    }
     if(this.carrierMode==='dry-residue'){
       this.hindrance = null;
       if (flocculationModel) this.settledPopulation.receive(this.suspendedPopulation.withdraw(this.suspendedPopulation.snapshot.solidMass_g));
@@ -357,6 +404,12 @@ export class PrecipitationSystem {
     // Phenomenological entrainment, not a measured shear/erosion law. Transfer
     // existing bed mass into the emission reservoir; never create new solid.
     const stirring = Math.max(0, Math.min(1, agitation));
+    if (params.entryPoint) {
+      this.pourTurbulence = Math.min(1, this.pourTurbulence + (1 - this.pourTurbulence) * -Math.expm1(-dt / 0.65));
+    } else if (this.pourTurbulence > 0) {
+      this.pourTurbulence *= Math.exp(-dt / 3.5);
+      if (this.pourTurbulence < 1e-4) this.pourTurbulence = 0;
+    }
     const entrainmentRate = height > 1e-8 ? Math.max(0, stirring - 0.1) * 1.5 : 0;
     const entrainedMass = this.sedimentBed.amount_g * -Math.expm1(-entrainmentRate * dt);
     const entrainedNumber = this.sedimentBed.amount_g > 0
@@ -409,38 +462,44 @@ export class PrecipitationSystem {
         const sceneSedSpeed = this.settlingSpeed(rPhys, rho_p, rho_f, viscosity_mPa_s * 0.001, METERS_PER_SCENE_UNIT)
           * this.hindranceFactor(rPhys, rho_p, rho_f, viscosity_mPa_s * 0.001, temp_c, compactVolume_ml, volume_ml);
 
-        // Mixing front nucleation: spawn at entryPoint or upper liquid mixing zone (P4.1-lite)
+        // Mixing front nucleation: spawn at entryPoint or across the full wet cross-section
         let px: number, py: number, pz: number, initVx: number, initVy: number, initVz: number;
         if (fromBed) {
           const angle = this.rng.next() * Math.PI * 2;
-          const r = Math.sqrt(this.rng.next()) * radius * 0.65;
-          px = Math.cos(angle) * r;
-          pz = Math.sin(angle) * r;
           // Entrainment is a transfer into an illustrative finite mixing
           // layer. Do not rely on an artificial long-lived particle impulse
           // to lift material: physical drag removes that impulse rapidly.
           const mixingLayer = Math.min(height * 0.25, 0.1) * stirring;
           py = liquidBottomY + bedThickness + rPhys / METERS_PER_SCENE_UNIT * 3 + 0.02 + mixingLayer;
+          const localBedR = params.vesselProfile ? params.vesselProfile.r(Math.min(surfaceY, py)) : radius;
+          const r = Math.sqrt(this.rng.next()) * localBedR * 0.94;
+          px = Math.cos(angle) * r;
+          pz = Math.sin(angle) * r;
           initVx = Math.cos(angle) * stirring * 0.05;
           initVz = Math.sin(angle) * stirring * 0.05;
           initVy = stirring * 0.15;
         } else if (params.entryPoint) {
           const ep = params.entryPoint;
-          const spreadR = (this.rng.next() - 0.5) * (radius * 0.4);
-          const spreadZ = (this.rng.next() - 0.5) * (radius * 0.4);
-          px = THREE.MathUtils.clamp(ep[0] + spreadR, -radius * 0.7, radius * 0.7);
-          pz = THREE.MathUtils.clamp(ep[2] + spreadZ, -radius * 0.7, radius * 0.7);
+          const spreadR = (this.rng.next() - 0.5) * (radius * 0.32);
+          const spreadZ = (this.rng.next() - 0.5) * (radius * 0.32);
+          px = THREE.MathUtils.clamp(ep[0] + spreadR, -radius * 0.85, radius * 0.85);
+          pz = THREE.MathUtils.clamp(ep[2] + spreadZ, -radius * 0.85, radius * 0.85);
           py = Math.min(surfaceY - 0.01, ep[1] - this.rng.next() * 0.04);
           initVy = -(sceneSedSpeed * 1.6 + 0.05);
           initVx = spreadR * 0.4;
           initVz = spreadZ * 0.4;
         } else {
-          // Fallback: spawn in top upper liquid mixing layer with downward convective plume
+          // Bulk nucleation across the full wet cross-section with regime-appropriate vertical depth
           const angle = this.rng.next() * Math.PI * 2;
-          const rRatio = Math.sqrt(this.rng.next()) * 0.55;
-          px = Math.cos(angle) * (rRatio * radius);
-          pz = Math.sin(angle) * (rRatio * radius);
-          py = surfaceY - this.rng.next() * height * (crystalline ? 0.85 : 0.35);
+          const depthSpan = crystalline ? 0.85
+            : this.profile.buoyancyRegime === 'gel_suspend' ? 0.72
+            : this.profile.buoyancyRegime === 'surface_float' ? 0.55
+            : this.profile.particleDensity_g_cm3 >= 4.5 ? 0.80 : 0.55;
+          py = surfaceY - this.rng.next() * height * depthSpan;
+          const localR = params.vesselProfile ? params.vesselProfile.r(py) : radius;
+          const rRatio = Math.sqrt(this.rng.next()) * 0.94;
+          px = Math.cos(angle) * (rRatio * localR);
+          pz = Math.sin(angle) * (rRatio * localR);
           initVy = -up[1] * sceneSedSpeed;
           // No horizontal impulse without an entry stream or stirring.
           // Quiescent motion comes from Brownian diffusion and sampled fluid.
@@ -455,6 +514,7 @@ export class PrecipitationSystem {
           [px, py, pz] = [point.x, point.y, point.z];
         }
         const primaryGlyphRadius = baseRad * (0.8 + this.rng.next() * 0.4);
+        const isHydrophobicFloater = !fromBed && this.profile.buoyancyRegime === 'surface_float' && (this.nextId % 5) < 2;
         this.particles.push({
           id: this.nextId++,
           x: px,
@@ -473,7 +533,9 @@ export class PrecipitationSystem {
           brownianSeed: this.rng.next() * 20.0,
           opacity: 0.92,
           age: 0,
-          settled: false
+          tumblePhase: 0,
+          settled: false,
+          buoyant: isHydrophobicFloater || undefined
         });
       }
       this.pendingNumberWeight = this.pendingBedNumberWeight = 0;
@@ -507,90 +569,156 @@ export class PrecipitationSystem {
         && up[0] * p.x + up[1] * p.y + up[2] * p.z <= supportOffset + PARTICLE_WALL_CLEARANCE;
     };
 
+    // Scratch buffers reused across all particles in this substep (zero per-particle allocations)
+    const contact = { x: 0, y: 0, z: 0, radius: 0 };
+    const halfResp: ParticleResponseFactors = { relaxation: 0, initialTime_s: 0, targetTime_s: 0 };
+    const fullResp: ParticleResponseFactors = { relaxation: 0, initialTime_s: 0, targetTime_s: 0 };
+    const basePhysRadius_m = this.profile.baseParticleRadius_mm * 1e-3;
+    const fluidDensity_kg_m3 = density_g_ml * 1000;
+    const fluidViscosity_Pa_s = viscosity_mPa_s * 0.001;
+    const eddyDiffusivity_scene2_s = (this.pourTurbulence * this.pourTurbulence * 0.24 + stirring * 0.20) * radius * radius;
+    const eddySigma = eddyDiffusivity_scene2_s > 0 ? Math.sqrt(2 * eddyDiffusivity_scene2_s * dt) : 0;
+    const upHorizLen = eddySigma > 0 ? Math.hypot(up[0], up[2]) : 0;
+    const hasTiltedEddy = eddySigma > 0 && upHorizLen > 1e-8;
+    const t1x = hasTiltedEddy ? -up[2] / upHorizLen : 0;
+    const t1z = hasTiltedEddy ? up[0] / upHorizLen : 0;
+    const t2x = hasTiltedEddy ? up[1] * t1z : 0;
+    const t2y = hasTiltedEddy ? up[2] * t1x - up[0] * t1z : 0;
+    const t2z = hasTiltedEddy ? -up[1] * t1x : 0;
+    let cachedBrownianR = -1, cachedBrownianSigma = 0, cachedHorizSigma = 0;
+    let cachedTauR = -1, cachedTauRho = -1, cachedTauSlip = -1, cachedTau = 0;
+
     for (let i = 0; i < this.particles.length; i++) {
       const p = this.particles[i];
       if (aggregate && aggregate.radius_m > 0) {
         p.primaryDisplayRadius_scene ??= p.radius;
         p.physicalRadius_m = aggregate.radius_m;
         p.density = aggregate.effectiveDensity_kg_m3;
-        p.radius = p.primaryDisplayRadius_scene * aggregate.radius_m / (this.profile.baseParticleRadius_mm * 1e-3);
+        p.radius = p.primaryDisplayRadius_scene * aggregate.radius_m / basePhysRadius_m;
         p.aggregationLevel = Math.min(5, 1 + Math.log2(aggregate.meanPrimaryCount));
       }
       // The source snapshot owns this full substep; later queued material is
       // not sampled until its own accepted interval reaches the integrator.
       const particleDt = dt;
       p.age += particleDt;
+      const pPhysRadius = p.physicalRadius_m ?? basePhysRadius_m;
+      const pExtent = pPhysRadius / METERS_PER_SCENE_UNIT;
       if (p.physicalRadius_m !== undefined) {
         p.sedimentationSpeed = this.settlingSpeed(p.physicalRadius_m, p.density,
-          density_g_ml * 1000, viscosity_mPa_s * 0.001, METERS_PER_SCENE_UNIT)
-          * this.hindranceFactor(p.physicalRadius_m, p.density, density_g_ml * 1000,
-            viscosity_mPa_s * 0.001, temp_c, compactVolume_ml, volume_ml);
+          fluidDensity_kg_m3, fluidViscosity_Pa_s, METERS_PER_SCENE_UNIT)
+          * this.hindranceFactor(p.physicalRadius_m, p.density, fluidDensity_kg_m3,
+            fluidViscosity_Pa_s, temp_c, compactVolume_ml, volume_ml);
       }
       // Contact is absorbing until explicit bed entrainment. Do not let the
       // next Brownian draw lift an already supported grain back off the glass.
-      if (p.sedimentationSpeed > 0 && (reachesBed(p, physicalExtent(p)) || reachesSupport(p, physicalExtent(p)))) {
+      if (!p.buoyant && p.sedimentationSpeed > 0 && (reachesBed(p, pExtent) || reachesSupport(p, pExtent))) {
         p.settled = true;
         newlySettledMass_g += p.mass_ug / 1e6;
-        this.bedNumberWeight += parcelNumberWeight(p, this.profile.baseParticleRadius_mm * 1e-3);
+        this.bedNumberWeight += parcelNumberWeight(p, basePhysRadius_m);
         continue;
       }
 
       // Sample fluid convection current
-      const [cvx, cvy, cvz] = LiquidMotionSystem.sampleVelocity(p.x, p.y, p.z, motionParams);
+      const velA = LiquidMotionSystem.sampleVelocity(p.x, p.y, p.z, motionParams);
+      const cvx = velA[0], cvy = velA[1], cvz = velA[2];
 
-      // Overdamped Brownian POSITION increments, variance 2 D dt per axis.
-      // Use physical radius, never magnified glyph size, and do not integrate
-      // thermal noise through a second velocity damping filter.
-      const diffusion = brownianDiffusivity(p.physicalRadius_m ?? this.profile.baseParticleRadius_mm * 1e-3,
-        viscosity_mPa_s * 0.001, temp_c);
-      const brownianSigma = Math.sqrt(2 * diffusion * particleDt) / METERS_PER_SCENE_UNIT;
+      // Overdamped Brownian POSITION increments, variance 2 D dt per axis, plus
+      // strictly horizontal turbulent eddy dispersion driven by stirring or
+      // plunging pour-jet recirculation (orthogonal to gravity so vertical
+      // gravitational settling is never weakened or levitated).
+      if (pPhysRadius !== cachedBrownianR) {
+        cachedBrownianR = pPhysRadius;
+        const diffusion = brownianDiffusivity(pPhysRadius, fluidViscosity_Pa_s, temp_c);
+        cachedBrownianSigma = Math.sqrt(2 * diffusion * particleDt) / METERS_PER_SCENE_UNIT;
+        cachedHorizSigma = eddySigma > 0 ? Math.hypot(cachedBrownianSigma, eddySigma) : cachedBrownianSigma;
+      }
+      const brownianSigma = cachedBrownianSigma;
+      const horizSigma = cachedHorizSigma;
 
-      // Carrier advection and gravitational slip are separate. Stirring does
-      // not reduce gravity or change the particle's terminal slip law.
-      const initialTargetX = cvx - up[0] * p.sedimentationSpeed;
-      const initialTargetY = cvy - up[1] * p.sedimentationSpeed;
-      const initialTargetZ = cvz - up[2] * p.sedimentationSpeed;
+      // Carrier advection and gravitational slip are separate. Hydrophobic
+      // surface-floating flakes (S, tribromophenol/aniline) experience gentle
+      // capillary/buoyant creaming toward the sub-meniscus band while dense
+      // fractions continue sinking by Stokes/Schiller-Naumann law.
+      let effectiveSlip = p.sedimentationSpeed;
+      if (p.buoyant && height > 1e-6) {
+        const subMeniscusY = surfaceY - Math.max(pExtent * 3, height * 0.08);
+        const distanceBelow = subMeniscusY - p.y;
+        effectiveSlip = distanceBelow > 0 ? -Math.min(height * 0.14, distanceBelow * 0.55) : 0;
+      }
+      const initialTargetX = cvx - up[0] * effectiveSlip;
+      const initialTargetY = cvy - up[1] * effectiveSlip;
+      const initialTargetZ = cvz - up[2] * effectiveSlip;
 
       // Freeze the nonlinear drag multiplier over this step, using at least
       // the terminal slip. In the small-Re limit this is exact Stokes response.
       const slip = Math.max(Math.abs(p.sedimentationSpeed),
         Math.hypot(p.vx - cvx, p.vy - cvy, p.vz - cvz)) * METERS_PER_SCENE_UNIT;
-      const tau = sphereDragResponseTime(p.physicalRadius_m ?? this.profile.baseParticleRadius_mm * 1e-3,
-        p.density, density_g_ml * 1000, viscosity_mPa_s * 0.001, slip);
+      if (pPhysRadius !== cachedTauR || p.density !== cachedTauRho || slip !== cachedTauSlip) {
+        cachedTauR = pPhysRadius;
+        cachedTauRho = p.density;
+        cachedTauSlip = slip;
+        cachedTau = sphereDragResponseTime(pPhysRadius, p.density, fluidDensity_kg_m3, fluidViscosity_Pa_s, slip);
+        particleResponseFactorsInto(particleDt * 0.5, cachedTau, halfResp);
+        particleResponseFactorsInto(particleDt, cachedTau, fullResp);
+      }
       // Sample spatially varying carrier motion at a deterministic midpoint.
       // Sampling only at the old position makes a short-response tracer spiral
       // outward numerically even in a purely tangential stirring field.
-      const half = particleResponseFactors(particleDt / 2, tau);
-      const [fluidX, fluidY, fluidZ] = LiquidMotionSystem.sampleVelocity(
-        p.x + p.vx * half.initialTime_s + initialTargetX * half.targetTime_s,
-        p.y + p.vy * half.initialTime_s + initialTargetY * half.targetTime_s,
-        p.z + p.vz * half.initialTime_s + initialTargetZ * half.targetTime_s, motionParams);
-      const netVx = fluidX - up[0] * p.sedimentationSpeed;
-      const netVy = fluidY - up[1] * p.sedimentationSpeed;
-      const netVz = fluidZ - up[2] * p.sedimentationSpeed;
-      const response = particleResponseFactors(particleDt, tau);
+      const velB = LiquidMotionSystem.sampleVelocity(
+        p.x + p.vx * halfResp.initialTime_s + initialTargetX * halfResp.targetTime_s,
+        p.y + p.vy * halfResp.initialTime_s + initialTargetY * halfResp.targetTime_s,
+        p.z + p.vz * halfResp.initialTime_s + initialTargetZ * halfResp.targetTime_s, motionParams);
+      const netVx = velB[0] - up[0] * effectiveSlip;
+      const netVy = velB[1] - up[1] * effectiveSlip;
+      const netVz = velB[2] - up[2] * effectiveSlip;
 
       // Integrate the deterministic velocity analytically before updating it;
       // terminal-only Euler positions would erase the finite entry impulse.
-      p.x += p.vx * response.initialTime_s + netVx * response.targetTime_s + this.rng.gaussian(0, brownianSigma);
-      p.y += p.vy * response.initialTime_s + netVy * response.targetTime_s + this.rng.gaussian(0, brownianSigma);
-      p.z += p.vz * response.initialTime_s + netVz * response.targetTime_s + this.rng.gaussian(0, brownianSigma);
-      p.vx += (netVx - p.vx) * response.relaxation;
-      p.vy += (netVy - p.vy) * response.relaxation;
-      p.vz += (netVz - p.vz) * response.relaxation;
+      let noiseX: number, noiseY: number, noiseZ: number;
+      if (hasTiltedEddy) {
+        const n1 = this.rng.gaussian(0, horizSigma);
+        const nUp = this.rng.gaussian(0, brownianSigma);
+        const n2 = this.rng.gaussian(0, horizSigma);
+        noiseX = t1x * n1 + up[0] * nUp + t2x * n2;
+        noiseY = up[1] * nUp + t2y * n2;
+        noiseZ = t1z * n1 + up[2] * nUp + t2z * n2;
+      } else {
+        noiseX = this.rng.gaussian(0, horizSigma);
+        noiseY = this.rng.gaussian(0, brownianSigma);
+        noiseZ = this.rng.gaussian(0, horizSigma);
+      }
+      p.x += p.vx * fullResp.initialTime_s + netVx * fullResp.targetTime_s + noiseX;
+      p.y += p.vy * fullResp.initialTime_s + netVy * fullResp.targetTime_s + noiseY;
+      p.z += p.vz * fullResp.initialTime_s + netVz * fullResp.targetTime_s + noiseZ;
+      if (eddySigma > 0 && !params.surfacePlane) {
+        const localWall = (params.vesselProfile ? params.vesselProfile.r(Math.max(liquidBottomY, Math.min(surfaceY, p.y))) : radius)
+          - pExtent - PARTICLE_WALL_CLEARANCE;
+        const radial = Math.hypot(p.x, p.z);
+        if (localWall > 1e-6 && radial > localWall) {
+          const reflected = Math.max(0, 2 * localWall - radial);
+          const scale = Math.min(localWall, reflected) / radial;
+          p.x *= scale; p.z *= scale;
+        }
+      }
+      p.vx += (netVx - p.vx) * fullResp.relaxation;
+      p.vy += (netVy - p.vy) * fullResp.relaxation;
+      p.vz += (netVz - p.vz) * fullResp.relaxation;
+      const localSpeed = Math.hypot(p.vx, p.vy, p.vz);
+      const tumbleRate = Math.min(3.2, localSpeed * 6.5 + stirring * 1.8 + (crystalline ? 0.55 : 0));
+      p.tumblePhase = (p.tumblePhase ?? 0) + particleDt * tumbleRate;
 
       // Check if reached floor sediment bed
       // Contact and transport use the physical grain. Magnified glyphs are
       // clipped by the renderer; their size cannot turn suspension into a bed.
-      const contact = { x: p.x, y: p.y, z: p.z, radius: physicalExtent(p) };
+      contact.x = p.x; contact.y = p.y; contact.z = p.z; contact.radius = pExtent;
       slideParticleAlongWall(contact, params);
       const contained = containParticle(contact, params);
-      if (reachesBed(p, physicalExtent(p)) || !contained
-        || reachesBed(contact, physicalExtent(p)) || reachesSupport(contact, physicalExtent(p))) {
+      if (!p.buoyant && (reachesBed(p, pExtent) || !contained
+        || reachesBed(contact, pExtent) || reachesSupport(contact, pExtent))) {
         p.settled = true;
         // Transfer individual particle mass into the bottom sediment bed
         newlySettledMass_g += p.mass_ug / 1e6;
-        this.bedNumberWeight += parcelNumberWeight(p, this.profile.baseParticleRadius_mm * 1e-3);
+        this.bedNumberWeight += parcelNumberWeight(p, basePhysRadius_m);
         continue;
       }
 

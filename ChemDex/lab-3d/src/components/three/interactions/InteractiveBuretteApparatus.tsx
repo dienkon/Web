@@ -14,12 +14,15 @@ import { useInstrumentStore } from '../../../handling/instrumentState';
 import { BURETTE_BASE_SIZE, BURETTE_POST_Z, buretteStandSupport } from '../../../handling/burettePlacement';
 
 const glassMaterial = new THREE.MeshPhysicalMaterial({
-  roughness: 0.05,
-  transmission: 0.94,
-  thickness: 0.2,
-  ior: 1.52,
+  color: '#f8fafc',
+  roughness: 0.04,
+  metalness: 0.02,
+  clearcoat: 1.0,
+  clearcoatRoughness: 0.03,
+  envMapIntensity: 2.0,
   transparent: true,
-  opacity: 0.82,
+  opacity: 0.26,
+  depthWrite: false,
 });
 
 const lightweightGlass=new THREE.MeshStandardMaterial({color:'#e6f4ef',transparent:true,opacity:.18,roughness:.12,depthWrite:false});
@@ -226,7 +229,7 @@ export const InteractiveBuretteApparatus = React.memo(function InteractiveBurett
       {createPortal(<group name="burette-delivery-effects">
         <instancedMesh ref={dropsRef} name="burette-delivery-drops" args={[undefined, undefined, MAX_BURETTE_PRESENTATIONS]} frustumCulled={false} visible={false}>
           <sphereGeometry args={[1, 12, 10]} />
-          <meshPhysicalMaterial transparent opacity={0.85} transmission={0.4} roughness={0.08} ior={1.38} depthWrite={false} />
+          <meshPhysicalMaterial transparent opacity={0.72} roughness={0.06} clearcoat={1.0} clearcoatRoughness={0.03} depthWrite={false} />
         </instancedMesh>
         <instancedMesh ref={ripplesRef} name="burette-delivery-ripples" args={[undefined, undefined, MAX_BURETTE_PRESENTATIONS]} frustumCulled={false} visible={false}>
           <ringGeometry args={[0.75, 1, 20]} />

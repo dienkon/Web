@@ -69,7 +69,8 @@ export const THERMAL_SAFETY_PROGRAMS: ReactionProgram[] = [
       duration_s: 7.0,
       timeline: [
         { id: 'steam', atom: 'thermalSteam', anchor: 'rim', window: [0.15, 0.85], intensity: 0.9, params: { steamDensity: 0.8, temperature_c: 90 } },
-        { id: 'fog', atom: 'wallCondensationDroplets', anchor: 'wallUpper', window: [0.2, 0.9], intensity: 1.0, params: { condensationRate: 0.8, maxDropletSize_mm: 2.2 } }
+        { id: 'fog', atom: 'wallCondensationDroplets', anchor: 'wallUpper', window: [0.2, 0.9], intensity: 1.0, params: { condensationRate: 0.8, maxDropletSize_mm: 2.2 } },
+        { id: 'erosion', atom: 'solidErosion', anchor: 'bottom', window: [0.1, 0.9], intensity: 0.6, params: { initialShape: 'powder', erosionRate: 0.15 } }
       ],
       after: {
         liquidColor: '#ffffff',
@@ -108,7 +109,9 @@ export const THERMAL_SAFETY_PROGRAMS: ReactionProgram[] = [
     visual: {
       duration_s: 7.5,
       timeline: [
-        { id: 'vapor', atom: 'heavyVaporPour', anchor: 'headspace', window: [0.1, 0.9], intensity: 1.4, params: { color: '#7e22ce', densityMultiplier: 8.7, spillRate: 35 } }
+        { id: 'vapor', atom: 'heavyVaporPour', anchor: 'headspace', window: [0.1, 0.9], intensity: 1.4, params: { color: '#7e22ce', densityMultiplier: 8.7, spillRate: 35 } },
+        { id: 'subl', atom: 'sublimation', anchor: 'wallUpper', window: [0.2, 1.0], intensity: 1.1, params: { vaporColor: '#7e22ce', substance: 'I2' } },
+        { id: 'glint', atom: 'crystalGlitter', anchor: 'wallUpper', window: [0.35, 1.0], intensity: 0.9, params: { color: '#a855f7' } }
       ],
       after: {
         liquidColor: '#ffffff',
@@ -151,7 +154,8 @@ export const THERMAL_SAFETY_PROGRAMS: ReactionProgram[] = [
     visual: {
       duration_s: 5.5,
       timeline: [
-        { id: 'mix', atom: 'liquidSwirl', anchor: 'bulk', window: [0, 0.5], intensity: 0.5, params: { speed: 0.6 } }
+        { id: 'mix', atom: 'liquidSwirl', anchor: 'bulk', window: [0, 0.5], intensity: 0.5, params: { speed: 0.6 } },
+        { id: 'schlieren', atom: 'schlierenStreaks', anchor: 'bulk', window: [0, 0.75], intensity: 1.35, params: { intensity: 1.35, streakScale: 0.14, lifespan_s: 4.0 } }
       ],
       after: {
         liquidColor: '#f8fafc',
@@ -193,7 +197,9 @@ export const THERMAL_SAFETY_PROGRAMS: ReactionProgram[] = [
       duration_s: 7.0,
       timeline: [
         { id: 'eff', atom: 'effervescenceBurst', anchor: 'bulk', window: [0, 0.65], intensity: 1.3, params: { intensity: 2.5, churnRadius: 0.45, gasSpecies: 'Cl2' } },
-        { id: 'plume', atom: 'heavyVaporPour', anchor: 'rim', window: [0.1, 0.85], intensity: 1.6, params: { color: '#d9f99d', densityMultiplier: 2.45, spillRate: 38 } }
+        { id: 'plume', atom: 'heavyVaporPour', anchor: 'rim', window: [0.1, 0.85], intensity: 1.6, params: { color: '#d9f99d', densityMultiplier: 2.45, spillRate: 38 } },
+        { id: 'fade', atom: 'beerLambertFade', anchor: 'bulk', window: [0.05, 0.7], intensity: 0.85, params: { startColor: '#f8fafc', endColor: '#fef08a', opticalPath_cm: 4.5 } },
+        { id: 'sound', atom: 'proceduralAcoustics', anchor: 'bulk', window: [0, 0.7], intensity: 0.85, params: { soundProfile: 'fizz_effervescence', volume: 0.72 } }
       ],
       after: {
         liquidColor: '#fef08a',

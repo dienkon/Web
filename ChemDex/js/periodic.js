@@ -27,11 +27,330 @@ import {
 import { mountMediaBlocks } from "./model-media.js";
 
 const tableContainer = document.getElementById("periodic-table");
-// Keep Vietnamese search aliases alongside the English display names.
-const elementSearchNames = await fetch(new URL('../shared/elements.json', import.meta.url))
+const cardsContainer = document.getElementById("periodic-cards-view");
+// Keep Vietnamese search aliases and numeric heatmap properties alongside English display names.
+const elementRows = await fetch(new URL('../shared/elements.json', import.meta.url))
   .then(response => response.ok ? response.json() : [])
-  .then(rows => new Map(rows.map(row => [row.symbol, [row.name_vi,...(row.aliases??[])].join(' ')])))
-  .catch(() => new Map());
+  .catch(() => []);
+const elementSearchNames = new Map(elementRows.map(row => [row.symbol, [row.name_vi, ...(row.aliases ?? [])].join(' ')]));
+const elementMetaMap = new Map(elementRows.map(row => [row.symbol, row]));
+const elementMnemonicsMap = await fetch(new URL('../shared/element-mnemonics.json', import.meta.url))
+  .then(response => response.ok ? response.json() : {})
+  .catch(() => ({}));
+
+const HEATMAP_CONFIG = {
+  category: {
+    label: "Phân nhóm hóa học",
+    unit: "",
+    gradient: "",
+    trend: "",
+  },
+  electronegativity: {
+    label: "Độ âm điện (Pauling)",
+    unit: "",
+    gradient: "linear-gradient(90deg, #0ea5e9, #22c55e, #facc15, #f97316, #ef4444)",
+    trend: "Quy luật: Trong chu kì tăng từ trái sang phải; trong nhóm A giảm từ trên xuống dưới (F lớn nhất: 3.98).",
+    minText: "0.70 (Fr)",
+    maxText: "3.98 (F)",
+  },
+  atomicRadius: {
+    label: "Bán kính nguyên tử",
+    unit: "pm",
+    gradient: "linear-gradient(90deg, #38bdf8, #818cf8, #c084fc, #f472b6, #fb7185)",
+    trend: "Quy luật: Trong chu kì giảm từ trái sang phải (điện tích hạt nhân hút mạnh hơn); trong nhóm A tăng từ trên xuống dưới.",
+    minText: "25 pm",
+    maxText: "260+ pm",
+  },
+  ionizationEnergy: {
+    label: "Năng lượng ion hóa thứ nhất",
+    unit: "kJ/mol",
+    gradient: "linear-gradient(90deg, #14b8a6, #22d3ee, #3b82f6, #8b5cf6, #ec4899)",
+    trend: "Quy luật: Trong chu kì tăng dần về phía khí hiếm (He cao nhất: 2372 kJ/mol); kim loại kiềm thấp nhất.",
+    minText: "375 kJ/mol",
+    maxText: "2372 kJ/mol",
+  },
+  meltingPoint: {
+    label: "Nhiệt độ nóng chảy",
+    unit: "°C",
+    gradient: "linear-gradient(90deg, #0284c7, #38bdf8, #f59e0b, #ea580c, #dc2626)",
+    trend: "Quy luật: Khí hiếm & halogen nhẹ rất thấp; kim loại chuyển tiếp (W: 3422 °C) và Carbon (C) cực cao.",
+    minText: "-259 °C",
+    maxText: "3550 °C",
+  },
+};
+
+const periodicUiState = {
+  heatmap: "category",
+  viewMode: "grid",
+  zoom: 1,
+  activeLegendCat: null,
+};
+
+function speakElementIUPAC(nameEn, symbol = "") {
+  const spoken = String(nameEn || elementMnemonicsMap[symbol]?.iupac || elementMetaMap.get(symbol)?.name_en || symbol || "").trim();
+  if (!spoken) return;
+  if (typeof window === "undefined" || !("speechSynthesis" in window)) {
+    showToast(`Phát âm IUPAC: ${spoken}`);
+    return;
+  }
+  try {
+    window.speechSynthesis.cancel();
+    const utter = new SpeechSynthesisUtterance(spoken);
+    utter.lang = "en-US";
+    utter.rate = 0.88;
+    const voices = window.speechSynthesis.getVoices ? window.speechSynthesis.getVoices() : [];
+    const enVoice = voices.find((v) => /^en[-_](US|GB)/i.test(v.lang)) || voices.find((v) => /^en/i.test(v.lang));
+    if (enVoice) utter.voice = enVoice;
+    window.speechSynthesis.speak(utter);
+    const ipa = elementMnemonicsMap[symbol]?.ipa || "";
+    showToast(`🔊 ${spoken}${ipa ? ` ${ipa}` : ""}`);
+  } catch {
+    showToast(`Phát âm IUPAC: ${spoken}`);
+  }
+}
+
+function interpolateHeatmapColor(t, mode) {
+  const clamped = Math.max(0, Math.min(1, t));
+  if (mode === "atomicRadius") {
+    const hue = Math.round(200 + clamped * 145);
+    return `hsl(${hue}, 78%, 42%)`;
+  }
+  if (mode === "ionizationEnergy") {
+    const hue = Math.round(175 + clamped * 150);
+    return `hsl(${hue}, 76%, 44%)`;
+  }
+  if (mode === "meltingPoint") {
+    const hue = Math.round(205 - clamped * 200);
+    return `hsl(${hue}, 82%, 44%)`;
+  }
+  // Electronegativity: sky -> emerald -> amber -> red
+  const hue = Math.round(200 - clamped * 195);
+  return `hsl(${hue}, 80%, 42%)`;
+}
+
+function formatHeatValue(val, mode) {
+  if (val === null || val === undefined || Number.isNaN(Number(val))) return "—";
+  const num = Number(val);
+  if (mode === "electronegativity") return num.toFixed(2);
+  if (mode === "atomicRadius") return `${Math.round(num)}`;
+  if (mode === "ionizationEnergy") return `${Math.round(num)}`;
+  if (mode === "meltingPoint") return `${Math.round(num)}°`;
+  return String(num);
+}
+
+function getHeatmapRange(mode) {
+  const vals = elementRows
+    .map((r) => r[mode])
+    .filter((v) => typeof v === "number" && Number.isFinite(v));
+  if (!vals.length) return { min: 0, max: 1 };
+  return { min: Math.min(...vals), max: Math.max(...vals) };
+}
+
+function applyHeatmapToTable() {
+  const mode = periodicUiState.heatmap;
+  const cells = document.querySelectorAll("#periodic-table .el-cell[data-symbol]");
+  const legend = document.getElementById("heatmap-legend");
+  const minEl = document.getElementById("heatmap-min");
+  const maxEl = document.getElementById("heatmap-max");
+  const gradEl = document.getElementById("heatmap-gradient");
+  const noteEl = document.getElementById("heatmap-trend-note");
+
+  document.querySelectorAll("#heatmap-controls .pt-chip").forEach((btn) => {
+    btn.classList.toggle("is-active", btn.dataset.heatmap === mode);
+  });
+
+  if (mode === "category") {
+    if (legend) legend.classList.add("hidden");
+    cells.forEach((cell) => {
+      cell.classList.remove("heatmap-cell", "heatmap-missing");
+      cell.style.removeProperty("--heat-bg");
+      const valSpan = cell.querySelector(".el-heat-val");
+      if (valSpan) valSpan.textContent = "";
+    });
+    if (periodicUiState.viewMode === "cards") renderPeriodicCards();
+    return;
+  }
+
+  const cfg = HEATMAP_CONFIG[mode];
+  const range = getHeatmapRange(mode);
+  if (legend && cfg) {
+    legend.classList.remove("hidden");
+    if (minEl) minEl.textContent = cfg.minText || `${range.min}`;
+    if (maxEl) maxEl.textContent = cfg.maxText || `${range.max}`;
+    if (gradEl) gradEl.style.background = cfg.gradient;
+    if (noteEl) noteEl.textContent = cfg.trend;
+  }
+
+  cells.forEach((cell) => {
+    const meta = elementMetaMap.get(cell.dataset.symbol);
+    const val = meta ? meta[mode] : null;
+    const valSpan = cell.querySelector(".el-heat-val");
+    if (typeof val === "number" && Number.isFinite(val)) {
+      const ratio = range.max > range.min ? (val - range.min) / (range.max - range.min) : 0.5;
+      cell.classList.add("heatmap-cell");
+      cell.classList.remove("heatmap-missing");
+      cell.style.setProperty("--heat-bg", interpolateHeatmapColor(ratio, mode));
+      if (valSpan) valSpan.textContent = formatHeatValue(val, mode);
+    } else {
+      cell.classList.add("heatmap-cell", "heatmap-missing");
+      cell.style.removeProperty("--heat-bg");
+      if (valSpan) valSpan.textContent = "—";
+    }
+  });
+
+  if (periodicUiState.viewMode === "cards") renderPeriodicCards();
+}
+
+function setHeatmapMode(mode) {
+  periodicUiState.heatmap = HEATMAP_CONFIG[mode] ? mode : "category";
+  applyHeatmapToTable();
+}
+
+function adjustTableZoom(delta) {
+  const next = Math.max(0.65, Math.min(1.25, Math.round((periodicUiState.zoom + delta) * 100) / 100));
+  periodicUiState.zoom = next;
+  if (tableContainer) {
+    tableContainer.style.transform = next === 1 ? "" : `scale(${next})`;
+    tableContainer.style.transformOrigin = "top left";
+  }
+  const label = document.getElementById("pt-zoom-label");
+  if (label) label.textContent = `${Math.round(next * 100)}%`;
+}
+
+function matchesElementFilter(el, filterVal, searchMatchesSet, hasQuery) {
+  const okSearch = !hasQuery || searchMatchesSet.has(el.symbol);
+  if (!okSearch) return false;
+  if (!filterVal || filterVal === "all") return true;
+
+  const meta = elementMetaMap.get(el.symbol);
+  const mnem = elementMnemonicsMap[el.symbol];
+  if (filterVal.startsWith("per-")) {
+    const p = Number(filterVal.replace("per-", ""));
+    return (meta?.period || el.general?.period) == p;
+  }
+  if (filterVal.startsWith("block-")) {
+    const b = filterVal.replace("block-", "");
+    return String(meta?.block || "").toLowerCase() === b;
+  }
+  if (filterVal === "tier-gdpt2018") {
+    return mnem?.tier === "gdpt2018";
+  }
+  const catMap = {
+    "cat-kiem": ["kiem"],
+    "cat-kiem-tho": ["kiem-tho"],
+    "cat-chuyen-tiep": ["chuyen-tiep"],
+    "cat-kim-loai-sau-chuyen-tiep": ["kim-loai-sau-chuyen-tiep"],
+    "cat-phi-kim": ["phi-kim"],
+    "cat-a-kim": ["a-kim"],
+    "cat-halogen": ["halogen"],
+    "cat-khi-hiem": ["khi-hiem"],
+    "cat-lanthanide": ["lanthanide"],
+    "cat-actinide": ["actinide"],
+  };
+  return (catMap[filterVal] || []).includes(el.category);
+}
+
+function renderPeriodicCards() {
+  if (!cardsContainer) return;
+  const hasQuery = searchState.query && searchState.query.trim().length > 0;
+  const searchMatchesSet = new Set(hasQuery ? getSearchMatches(searchState.query).map((e) => e.symbol) : []);
+  const activeFilter = periodicUiState.activeLegendCat ? `cat-${periodicUiState.activeLegendCat}` : searchState.filter;
+  const filtered = allElements.filter((el) => matchesElementFilter(el, activeFilter, searchMatchesSet, hasQuery));
+  const heatMode = periodicUiState.heatmap;
+  const heatCfg = HEATMAP_CONFIG[heatMode];
+
+  if (!filtered.length) {
+    cardsContainer.innerHTML = `<div class="text-center py-12 text-slate-400">Không tìm thấy nguyên tố phù hợp với bộ lọc hiện tại.</div>`;
+    return;
+  }
+
+  cardsContainer.innerHTML = `
+    <div class="mb-3 flex items-center justify-between text-xs text-slate-400">
+      <span>Hiển thị <strong class="text-white">${filtered.length}</strong> / ${allElements.length} nguyên tố</span>
+      <span>Chạm vào 🔊 để nghe chuẩn IUPAC · Chạm thẻ để mở hồ sơ</span>
+    </div>
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3">
+      ${filtered.map((el) => {
+        const meta = elementMetaMap.get(el.symbol) || {};
+        const mnem = elementMnemonicsMap[el.symbol] || {};
+        const color = categories[el.category]?.color || "#64748b";
+        const iupacName = mnem.iupac || meta.name_en || el.nameVi;
+        const heatVal = heatMode !== "category" ? meta[heatMode] : null;
+        return `
+          <article class="pt-mobile-card rounded-2xl border border-slate-700/80 bg-slate-900/80 p-3.5 flex flex-col gap-2.5 transition-all hover:border-sky-400/70" style="border-top: 3px solid ${color}">
+            <div class="flex items-start justify-between gap-2">
+              <button type="button" onclick="interlinkElement('${escapeHtml(el.symbol)}')" class="flex items-center gap-3 text-left flex-1 min-w-0">
+                <div class="w-12 h-12 rounded-xl flex flex-col items-center justify-center font-mono font-bold shrink-0 bg-slate-800/90 border" style="border-color:${color}; color:${color}">
+                  <span class="text-[10px] leading-none text-slate-400">${el.number}</span>
+                  <span class="text-xl leading-tight text-white">${escapeHtml(el.symbol)}</span>
+                </div>
+                <div class="min-w-0">
+                  <div class="flex items-center gap-1.5 flex-wrap">
+                    <h4 class="font-bold text-white text-base leading-tight truncate">${escapeHtml(iupacName)}</h4>
+                    ${mnem.tier === "gdpt2018" ? `<span class="text-[10px] px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 font-semibold">GDPT</span>` : ""}
+                  </div>
+                  <p class="text-xs text-slate-400 truncate">${escapeHtml(mnem.ipa || "")}${mnem.viRef && mnem.viRef.toLowerCase() !== iupacName.toLowerCase() ? ` · ${escapeHtml(mnem.viRef)}` : ""}</p>
+                </div>
+              </button>
+              <button type="button" onclick="speakElementIUPAC('${escapeHtml(iupacName)}','${escapeHtml(el.symbol)}')" class="w-9 h-9 rounded-full bg-slate-800 hover:bg-sky-600/30 border border-slate-600 text-sky-300 flex items-center justify-center shrink-0" title="Nghe phát âm IUPAC" aria-label="Nghe phát âm ${escapeHtml(iupacName)}">
+                <i class="fa-solid fa-volume-high text-xs"></i>
+              </button>
+            </div>
+            <div class="flex flex-wrap gap-1.5 text-[11px] font-mono text-slate-300">
+              <span class="px-2 py-0.5 rounded bg-slate-800/90">M ≈ ${escapeHtml(meta.mass ?? el.mass ?? "?")}</span>
+              <span class="px-2 py-0.5 rounded bg-slate-800/90">CK ${escapeHtml(meta.period ?? "?")} · Họ ${escapeHtml(meta.block ?? "?")}</span>
+              ${heatMode !== "category" ? `<span class="px-2 py-0.5 rounded bg-amber-500/20 text-amber-200 border border-amber-500/30">${escapeHtml(heatCfg.label)}: ${escapeHtml(formatHeatValue(heatVal, heatMode))}${heatCfg.unit ? ` ${heatCfg.unit}` : ""}</span>` : `<span class="px-2 py-0.5 rounded bg-slate-800/90">${escapeHtml(meta.electronConfig || "")}</span>`}
+            </div>
+            ${mnem.everyday ? `<p class="text-xs text-slate-300 line-clamp-2 leading-relaxed">${escapeHtml(mnem.everyday)}</p>` : ""}
+          </article>
+        `;
+      }).join("")}
+    </div>
+  `;
+}
+
+function setPeriodicViewMode(mode) {
+  periodicUiState.viewMode = mode === "cards" ? "cards" : "grid";
+  const gridWrap = document.getElementById("dragContainer");
+  const btnGrid = document.getElementById("btn-view-grid");
+  const btnCards = document.getElementById("btn-view-cards");
+  const zoomBox = document.getElementById("pt-zoom-controls");
+  if (periodicUiState.viewMode === "cards") {
+    gridWrap?.classList.add("hidden");
+    cardsContainer?.classList.remove("hidden");
+    btnGrid?.classList.remove("is-active");
+    btnCards?.classList.add("is-active");
+    zoomBox?.classList.add("opacity-40", "pointer-events-none");
+    renderPeriodicCards();
+  } else {
+    gridWrap?.classList.remove("hidden");
+    cardsContainer?.classList.add("hidden");
+    btnGrid?.classList.add("is-active");
+    btnCards?.classList.remove("is-active");
+    zoomBox?.classList.remove("opacity-40", "pointer-events-none");
+  }
+}
+
+function toggleCategoryFilter(catCode) {
+  if (periodicUiState.activeLegendCat === catCode) {
+    periodicUiState.activeLegendCat = null;
+    const select = document.getElementById("filter-select");
+    if (select) select.value = "all";
+  } else {
+    periodicUiState.activeLegendCat = catCode;
+    const select = document.getElementById("filter-select");
+    if (select) {
+      const targetOpt = `cat-${catCode}`;
+      if ([...select.options].some((o) => o.value === targetOpt)) {
+        select.value = targetOpt;
+      }
+    }
+  }
+  document.querySelectorAll(".pt-legend-chip").forEach((chip) => {
+    chip.classList.toggle("is-selected", chip.dataset.legendCat === periodicUiState.activeLegendCat);
+  });
+  applyFilter();
+}
 const GROUP_LABELS = {
   1: "IA",
   2: "IIA",
@@ -260,9 +579,13 @@ function renderPeriodicTable() {
     if (el.category === "actinide") extraClasses = "el-actinide hidden-series";
 
     div.className = `element el-cell ${el.hasData ? "" : "no-data"} cat-${el.category} ${extraClasses}`;
+    const meta = elementMetaMap.get(el.symbol) || {};
     div.dataset.col = el.xpos;
     div.dataset.row = el.ypos;
     div.dataset.cat = el.category;
+    div.dataset.symbol = el.symbol;
+    div.dataset.block = String(meta.block || "").toLowerCase();
+    div.dataset.period = String(meta.period || "");
 
     div.style.gridColumn = el.xpos;
     div.style.gridRow = el.ypos;
@@ -271,7 +594,10 @@ function renderPeriodicTable() {
     div.style.setProperty("--color", color);
 
     div.innerHTML = `
-                      <div class="el-number">${el.number}</div>
+                      <div class="flex items-center justify-between w-full">
+                        <div class="el-number">${el.number}</div>
+                        <div class="el-heat-val"></div>
+                      </div>
                       <div class="el-symbol">${el.symbol}</div>
                       <div class="el-name" title="${el.nameVi}">${el.nameVi}</div>
                   `;
@@ -282,6 +608,7 @@ function renderPeriodicTable() {
     });
     tableContainer.appendChild(div);
   });
+  applyHeatmapToTable();
 
   const initialElement =
     typeof window !== "undefined"
@@ -325,8 +652,13 @@ function highlightCategory(catCode) {
 
 function removeHighlight() {
   document.querySelectorAll(".el-cell").forEach((c) => {
-    c.classList.remove("dimmed", "highlight-active");
+    c.classList.remove("highlight-active");
   });
+  if (periodicUiState.activeLegendCat || searchState.filter !== "all" || (searchState.query && searchState.query.trim())) {
+    applyFilter();
+  } else {
+    document.querySelectorAll(".el-cell").forEach((c) => c.classList.remove("dimmed"));
+  }
 }
 
 // --- LOGIC GIAO DIỆN CHUNG & ĐIỀU HƯỚNG ---
@@ -522,6 +854,13 @@ function showElementDetails(el) {
   const catColor = categories[el.category]?.color || "#475569";
   const sectionMedia = (key) => renderDetailMediaBlocks(el, key);
 
+  const mnem = elementMnemonicsMap[el.symbol] || {};
+  const meta = elementMetaMap.get(el.symbol) || {};
+  const iupacName = mnem.iupac || el.general?.englishName || meta.name_en || el.nameVi;
+  const tierBadgeHtml = mnem.tier === "gdpt2018"
+    ? `<span class="px-3 py-1 rounded-full text-xs font-bold border border-emerald-400/50 text-emerald-300 bg-emerald-500/15 inline-flex items-center gap-1.5"><i class="fa-solid fa-graduation-cap"></i> Chuẩn GDPT 2018 (THPT)</span>`
+    : `<span class="px-3 py-1 rounded-full text-xs font-bold border border-amber-400/50 text-amber-300 bg-amber-500/15 inline-flex items-center gap-1.5"><i class="fa-solid fa-flask"></i> Mở rộng · HSG / Đại học</span>`;
+
   const hero = document.getElementById("detail-hero");
   hero.innerHTML = `
           <div class="absolute inset-0 bg-gradient-to-b from-[${catColor}20] to-transparent" style="background: linear-gradient(to bottom, ${catColor}30, transparent);"></div>
@@ -532,10 +871,21 @@ function showElementDetails(el) {
               <span class="text-6xl font-bold font-mono text-white">${el.symbol}</span>
             </div>
             <div class="flex-1 text-center md:text-left">
-              <span class="px-3 py-1 rounded-full text-xs font-bold border inline-block mb-3" style="color: ${catColor}; border-color: ${catColor}; background: rgba(0,0,0,0.3)">
-                ${categories[el.category]?.name.toUpperCase() || "CHƯA XÁC ĐỊNH"}
-              </span>
-              <h2 class="text-5xl font-bold text-white mb-2">${el.nameVi}</h2>
+              <div class="flex flex-wrap items-center justify-center md:justify-start gap-2 mb-3">
+                <span class="px-3 py-1 rounded-full text-xs font-bold border inline-block" style="color: ${catColor}; border-color: ${catColor}; background: rgba(0,0,0,0.3)">
+                  ${categories[el.category]?.name.toUpperCase() || "CHƯA XÁC ĐỊNH"}
+                </span>
+                ${tierBadgeHtml}
+              </div>
+              <div class="flex flex-wrap items-center justify-center md:justify-start gap-3 mb-2">
+                <h2 class="text-4xl md:text-5xl font-bold text-white">${el.nameVi}</h2>
+                <button type="button" onclick="speakElementIUPAC('${escapeHtml(iupacName)}','${escapeHtml(el.symbol)}')" class="inline-flex items-center gap-2 px-3.5 py-2 rounded-full bg-sky-500/20 hover:bg-sky-500/35 border border-sky-400/50 text-sky-200 text-sm font-semibold transition-colors" title="Nghe phát âm tiếng Anh chuẩn IUPAC">
+                  <i class="fa-solid fa-volume-high"></i>
+                  <span>Phát âm IUPAC</span>
+                  ${mnem.ipa ? `<span class="font-mono text-xs text-sky-300/90">${escapeHtml(mnem.ipa)}</span>` : ""}
+                </button>
+              </div>
+              ${mnem.viRef && mnem.viRef.toLowerCase() !== String(iupacName).toLowerCase() ? `<p class="text-sm text-slate-400 mb-1">Tên tiếng Việt truyền thống (đối chiếu): <strong class="text-slate-200">${escapeHtml(mnem.viRef)}</strong></p>` : ""}
               <p class="text-xl text-slate-300">${el.massKind === 'reference-isotope-mass-number' ? `Số khối tham chiếu: [${escapeHtml(el.mass)}]` : `Nguyên tử khối: ${escapeHtml(el.massStandardText ?? el.mass ?? "Chưa có dữ liệu")}`}</p>
               ${el.massKind === 'reference-isotope-mass-number' ? '<p class="element-fact-note">Không có nguyên tử khối chuẩn; số trong ngoặc là số khối một đồng vị tham chiếu.</p>' : ''}
               ${el.massStandardSource ? `<a class="text-sm text-cyan-300" href="${escapeHtml(el.massStandardSource)}" target="_blank" rel="noreferrer">${el.massKind === 'reference-isotope-mass-number' ? 'Nguồn đồng vị tham chiếu' : 'Nguồn: CIAAW 2024'} ↗</a>` : ""}
@@ -663,6 +1013,24 @@ function showElementDetails(el) {
               <div class="glass p-4 rounded-xl border border-slate-700/50"><p class="text-slate-400 text-sm mb-1">Độ âm điện · Pauling</p><p class="text-lg text-white">${escapeHtml(el.general?.electronegativity ?? "Chưa xác định")}</p><p class="element-fact-note">${escapeHtml(el.general?.electronegativityNote || '')}</p></div>
             </div>
             ${el.review ? `<dl class="element-fact-strip">${[['Trạng thái',el.general.state],['Khối lượng riêng',el.general.density],['Nóng chảy',el.general.meltingPoint],['Sôi',el.general.boilingPoint]].map(([label,value])=>`<div><dt>${label}</dt><dd>${escapeHtml(value || 'Chưa xác định')}</dd></div>`).join('')}</dl>` : ''}
+            ${(mnem.mnemonic || mnem.everyday) ? `
+              <div class="mt-5 grid md:grid-cols-2 gap-4">
+                <div class="rounded-2xl border border-amber-500/35 bg-amber-500/10 p-5">
+                  <h4 class="text-amber-200 font-bold text-sm uppercase tracking-wider mb-2 flex items-center gap-2">
+                    <i class="fa-solid fa-lightbulb"></i> Mẹo ghi nhớ nhanh
+                  </h4>
+                  <p class="text-slate-200 text-sm leading-relaxed">${escapeHtml(mnem.mnemonic || "")}</p>
+                  ${mnem.groupPoem && mnem.groupPoem !== mnem.mnemonic ? `<p class="mt-2 text-xs text-amber-200/90 border-t border-amber-500/20 pt-2"><strong>Câu thơ nhóm:</strong> ${escapeHtml(mnem.groupPoem)}</p>` : ""}
+                </div>
+                <div class="rounded-2xl border border-sky-500/35 bg-sky-500/10 p-5">
+                  <h4 class="text-sky-200 font-bold text-sm uppercase tracking-wider mb-2 flex items-center gap-2">
+                    <i class="fa-solid fa-earth-asia"></i> Ứng dụng đời sống nổi bật
+                  </h4>
+                  <p class="text-slate-200 text-sm leading-relaxed">${escapeHtml(mnem.everyday || "")}</p>
+                  <p class="mt-2 text-[11px] text-slate-400">Phân loại mức học: <strong class="text-slate-200">${escapeHtml(mnem.tierLabel || "GDPT 2018")}</strong> (các chỉ số chuyên sâu như 4 số lượng tử thuộc mức mở rộng HSG).</p>
+                </div>
+              </div>
+            ` : ""}
             ${sectionMedia("general")}
           </section>
         `;
@@ -900,6 +1268,11 @@ Object.assign(window, {
   clearSearch,
   highlightCategory,
   removeHighlight,
+  toggleCategoryFilter,
+  setHeatmapMode,
+  setPeriodicViewMode,
+  adjustTableZoom,
+  speakElementIUPAC,
   scrollToSection,
   copyElementLink,
   openChatbot,
@@ -1188,6 +1561,10 @@ function applyFilter() {
   const select = document.getElementById("filter-select");
   const val = select?.value || "all";
   searchState.filter = val;
+  if (!val.startsWith("cat-")) {
+    periodicUiState.activeLegendCat = null;
+    document.querySelectorAll(".pt-legend-chip").forEach((chip) => chip.classList.remove("is-selected"));
+  }
 
   const cells = document.querySelectorAll(".el-cell");
   cells.forEach((c) => c.classList.remove("dimmed"));
@@ -1200,45 +1577,57 @@ function applyFilter() {
   if (val === "all") {
     if (hasQuery) {
       cells.forEach((c) => {
-        if (
-          !searchMatches.has(c.querySelector(".el-symbol")?.textContent?.trim())
-        ) {
+        if (!searchMatches.has(c.dataset.symbol || c.querySelector(".el-symbol")?.textContent?.trim())) {
           c.classList.add("dimmed");
         }
       });
     }
+    if (periodicUiState.viewMode === "cards") renderPeriodicCards();
     return;
   }
 
   const map = {
     "cat-kiem": ["kiem"],
     "cat-kiem-tho": ["kiem-tho"],
-    "cat-chuyen-tiep": ["chuyen-tiep", "kim-loai-yeu"],
+    "cat-chuyen-tiep": ["chuyen-tiep"],
+    "cat-kim-loai-sau-chuyen-tiep": ["kim-loai-sau-chuyen-tiep"],
     "cat-phi-kim": ["phi-kim"],
     "cat-a-kim": ["a-kim"],
     "cat-halogen": ["halogen"],
     "cat-khi-hiem": ["khi-hiem"],
     "cat-lanthanide": ["lanthanide"],
     "cat-actinide": ["actinide"],
-    "per-1": ["row:2"],
-    "per-2": ["row:3"],
-    "per-3": ["row:4"],
-    "per-4": ["row:5"],
-    "per-5": ["row:6"],
-    "per-6": ["row:7"],
-    "per-7": ["row:8"],
+    "per-1": ["1"],
+    "per-2": ["2"],
+    "per-3": ["3"],
+    "per-4": ["4"],
+    "per-5": ["5"],
+    "per-6": ["6"],
+    "per-7": ["7"],
+    "block-s": ["s"],
+    "block-p": ["p"],
+    "block-d": ["d"],
+    "block-f": ["f"],
   };
 
   const accepted = map[val] || [];
   cells.forEach((c) => {
-    const okByFilter = val.startsWith("per-")
-      ? accepted.includes(`row:${c.dataset.row}`)
-      : accepted.includes(c.dataset.cat);
-    const okBySearch =
-      !hasQuery ||
-      searchMatches.has(c.querySelector(".el-symbol")?.textContent?.trim());
+    const sym = c.dataset.symbol || c.querySelector(".el-symbol")?.textContent?.trim();
+    let okByFilter = false;
+    if (val.startsWith("per-")) {
+      okByFilter = accepted.includes(c.dataset.period);
+    } else if (val.startsWith("block-")) {
+      okByFilter = accepted.includes(c.dataset.block);
+    } else if (val === "tier-gdpt2018") {
+      okByFilter = elementMnemonicsMap[sym]?.tier === "gdpt2018";
+    } else {
+      okByFilter = accepted.includes(c.dataset.cat);
+    }
+    const okBySearch = !hasQuery || searchMatches.has(sym);
     if (!(okByFilter && okBySearch)) c.classList.add("dimmed");
   });
+
+  if (periodicUiState.viewMode === "cards") renderPeriodicCards();
 }
 // --- TÌM KIẾM ---
 const searchInput = document.getElementById("searchInput");
@@ -1401,6 +1790,11 @@ export {
   highlightGrid,
   highlightCategory,
   removeHighlight,
+  toggleCategoryFilter,
+  setHeatmapMode,
+  setPeriodicViewMode,
+  adjustTableZoom,
+  speakElementIUPAC,
   nav,
   toggleSidebar,
   toggleLabMenu,

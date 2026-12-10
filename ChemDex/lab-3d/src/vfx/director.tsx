@@ -7,6 +7,7 @@ import { isSodiumWaterReaction, sodiumMetalMass } from '../science/sodiumWater';
 import { sodiumWaterGasMolesPerSecond } from '../engine/sodiumWaterPlan';
 import { vesselLiquidSurfaceY, vesselWorldLiquidSurfaceY } from '../science/vesselGeometry';
 import { getVesselProfile, getWorldVesselProfile } from '../pour/physics/profiles';
+import { METERS_PER_SCENE_UNIT } from '../science/sceneUnits';
 import { VesselEffectsFrame } from '../simulation/render/VesselEffectsFrame';
 import { vfxBus } from './bus';
 import { getReactionVfxRecipe, sampleRecipeProgress, ReactionVfxRecipe } from './recipes/reactionVfx';
@@ -27,6 +28,11 @@ import { gasVisualState } from './gasVisualState';
 import { LAB_PHYSICS } from '../engine/interactionEngine';
 import { precipitateComponents } from '../science/precipitateInventory';
 import { SharedVesselTransientEffects } from './SharedVesselTransientEffects';
+import { decayVesselVisualChannels, clearVesselVisualChannels, updateVesselVisualChannels } from './visualChannels';
+import { computeSubstanceOpticalSignature } from './substanceReactionEffects';
+import { getEquationVisualProfile } from './equationVisualProfiles';
+import { pourContactRemaining } from '../science/pourContactActivity';
+import { detectDissolutionPlumeState } from '../components/three/DissolutionPlumeLayer';
 
 // Expanding shockwave ripple on table surface
 interface ShockwaveSlot {
@@ -39,17 +45,41 @@ interface ShockwaveSlot {
 }
 
 export const VfxDirector = React.memo(function VfxDirector() {
-  const vessels = useAppStore((state) => state.vessels);
-  const activeKinetics = useAppStore((state) => state.activeKinetics);
-  const stirringVesselId = useAppStore(state => state.stirringVesselId);
-  const activeTool = useAppStore(state => state.activeTool);
-  const selectedVesselId = useAppStore(state => state.selectedVesselId);
-  const addSpill = useAppStore((state) => state.addSpill);
+  // Structural subscription: only re-render VfxDirector when a vessel's mount/VFX-layer topology
+  // actually changes, avoiding 20–60 Hz React reconciliation storms during reaction ticks.
+  const vfxTopologyKey = useAppStore((state) => {
+    let key = `${state.stirringVesselId ?? ''}|${state.activeTool}|${state.selectedVesselId ?? ''}|${state.isSimulationPaused ? 1 : 0}|`;
+    for (const id of state.vesselIds) {
+      if (id.startsWith('lesson_vessel_')) continue;
+      const v = state.vessels[id];
+      if (!v) continue;
+      const kin = state.activeKinetics[id];
+      const mgr = SimulationEngine.findManager(id);
+      const hasPrecip = v.volume_ml > 0.05 && (v.hasPrecipitate || (v.precipitateAmount_g ?? 0) > 1e-12 || (mgr?.precipitationSystems.size ?? 0) > 0);
+      const hasLiquid = (v.volume_ml ?? 0) > 0.5;
+      const gasBucket = v.hasGas || Object.values(v.gasFlux?.generated_mol_s ?? {}).some(r => r > 1e-9) ? 1 : 0;
+      const tempBucket = (v.temperature_c ?? 25) <= 15 ? -1 : (v.temperature_c ?? 25) >= 52 ? 1 : 0;
+      const pourActive = pourContactRemaining(v.recentPourContact) > 0 ? 1 : 0;
+      const evapActive = (v.evaporationRate_g_s ?? 0) > 1e-8 || (mgr?.evaporationSystem.particles.length ?? 0) > 0 ? 1 : 0;
+      const kinProgressBucket = kin ? Math.floor(kin.progress * 10) : -1;
+      key += `${id}:${Math.round(v.position[0] * 100)},${Math.round(v.position[1] * 100)},${Math.round(v.position[2] * 100)}:${v.isShattered ? 1 : 0}:${hasLiquid ? 1 : 0}:${v.isBoiling ? 1 : 0}:${gasBucket}:${hasPrecip ? 1 : 0}:${v.precipitateSubstance ?? ''}:${(v.foam_ml ?? 0) > 0.05 ? 1 : 0}:${tempBucket}:${pourActive}:${evapActive}:${v.lastReactionId ?? ''}:${kin?.reactionId ?? ''}:${kinProgressBucket};`;
+    }
+    return key;
+  });
+  const liveSnapshot = useAppStore.getState();
+  const vessels = liveSnapshot.vessels;
+  const activeKinetics = liveSnapshot.activeKinetics;
+  const stirringVesselId = liveSnapshot.stirringVesselId;
+  const activeTool = liveSnapshot.activeTool;
+  const selectedVesselId = liveSnapshot.selectedVesselId;
+  const addSpill = liveSnapshot.addSpill;
   const startedRuns = useRef(new Map<string, string>());
-  const liveVesselIds = Object.keys(vessels).join('\u0000');
+  const lastOpticalCommitAt = useRef(0);
+  const liveVesselIds = liveSnapshot.vesselIds.join('\u0000');
   useEffect(() => {
     SimulationEngine.pruneManagers(new Set(Object.keys(useAppStore.getState().vessels)));
   }, [liveVesselIds]);
+  void vfxTopologyKey;
 
   // Flash flare light for intense reactions (Mg burning, explosions)
   const flashLightRef = useRef<THREE.PointLight>(null);
@@ -98,9 +128,29 @@ export const VfxDirector = React.memo(function VfxDirector() {
       flashPositionRef.current.set(...e.position);
     });
 
+    const unsubBurnerReaction = vfxBus.on('burner:reaction', (e) => {
+      if (e.flashIntensity > 0.2) {
+        flashIntensityRef.current = Math.max(flashIntensityRef.current, Math.min(4.2, e.flashIntensity));
+        flashColorRef.current.set(e.primaryColor || '#fffbeb');
+        flashPositionRef.current.set(e.position[0], e.position[1] + 1.25, e.position[2]);
+      }
+      if (e.isDangerous && e.flareBoost >= 2.0) {
+        const slot = shockwavesPool.current.find(s => !s.active) || shockwavesPool.current[0];
+        if (slot) {
+          slot.active = true;
+          slot.x = e.position[0];
+          slot.z = e.position[2];
+          slot.radius = 0.25;
+          slot.maxRadius = 2.4;
+          slot.opacity = 0.65;
+        }
+      }
+    });
+
     return () => {
       unsubExplosion();
       unsubSparks();
+      unsubBurnerReaction();
     };
   }, [addSpill]);
 
@@ -112,6 +162,31 @@ export const VfxDirector = React.memo(function VfxDirector() {
     if (!Number.isFinite(dt) || dt <= 0) return;
     reactionSimulationEngine.retainVessels(new Set(Object.entries(activeKinetics)
       .filter(([, kinetics]) => kinetics.progress < 1).map(([id]) => id)));
+    decayVesselVisualChannels(dt);
+    const liveDissolving = live.dissolvingSubstances;
+    for (const [vid, v] of Object.entries(vessels)) {
+      if (vid.startsWith('lesson_vessel_')) continue;
+      if (v.isShattered) {
+        clearVesselVisualChannels(vid);
+        continue;
+      }
+      if ((v.volume_ml ?? 0) > 0.3 || (v.temperature_c ?? 25) <= 15 || activeKinetics[vid]) {
+        const sig = computeSubstanceOpticalSignature(v, activeKinetics[vid], liveDissolving?.[vid]);
+        const ch = sig.channels;
+        if (
+          (ch.schlierenIntensity ?? 0) > 0.01 ||
+          (ch.tyndallOpalescence ?? 0) > 0.01 ||
+          (ch.reactionFrontWave ?? 0) > 0.01 ||
+          (ch.photodarkeningBoost ?? 0) > 0.01 ||
+          (ch.wallCondensationFilm ?? 0) > 0.01 ||
+          (ch.wallSublimateCoverage ?? 0) > 0.01 ||
+          (ch.wallSaltCrustOpacity ?? 0) > 0.01 ||
+          (ch.blackbodyGlow ?? 0) > 0.01
+        ) {
+          updateVesselVisualChannels(vid, ch);
+        }
+      }
+    }
     for (const id of startedRuns.current.keys()) {
       if (!activeKinetics[id] || activeKinetics[id].progress >= 1) startedRuns.current.delete(id);
     }
@@ -160,12 +235,19 @@ export const VfxDirector = React.memo(function VfxDirector() {
       if (reactionIsEmitting(kinetics) && kinetics.program) {
         const runKey = `${kinetics.reactionId}:${kinetics.startTime}`;
         const v = vessels[vesselId];
+        const worldProfile = v ? getWorldVesselProfile(v.type, v.capacity_ml) : null;
+        const liquidHeightScene = v ? Math.max(0, vesselWorldLiquidSurfaceY(v) - (worldProfile?.baseY ?? 0)) : 0.5;
         programPlayer.ensureProgram(vesselId, kinetics.program, runKey, {
             position: v ? v.position : [0, 0, 0],
-            dimensions: {
+            dimensions: worldProfile ? {
+              radius: worldProfile.mouthR * METERS_PER_SCENE_UNIT,
+              height: worldProfile.H * METERS_PER_SCENE_UNIT,
+              liquidY: liquidHeightScene * METERS_PER_SCENE_UNIT,
+              mouthY: worldProfile.H * METERS_PER_SCENE_UNIT,
+            } : {
               radius: 0.045,
               height: 0.12,
-              liquidY: v ? 0.02 + 0.08 * (v.volume || 0.5) : 0.05,
+              liquidY: 0.05,
               mouthY: 0.12
             }
           });
@@ -178,18 +260,24 @@ export const VfxDirector = React.memo(function VfxDirector() {
       }
     }
     const patches = programPlayer.update(dt, ledgerViews);
-    const storeVessels = useAppStore.getState().vessels;
-    let opticalVessels = storeVessels;
-    for (const [vesselId, patch] of Object.entries(patches)) {
-      const vessel = storeVessels[vesselId], program = activeKinetics[vesselId]?.program;
-      if (!vessel || !program) continue;
-      const appearance = programAppearanceChanges(vessel, patch, program);
-      if (Object.keys(appearance).length) {
-        if (opticalVessels === storeVessels) opticalVessels = { ...storeVessels };
-        opticalVessels[vesselId] = { ...vessel, ...appearance };
+    const nowMs = performance.now();
+    if (nowMs - lastOpticalCommitAt.current >= 100) {
+      const storeVessels = useAppStore.getState().vessels;
+      let opticalVessels = storeVessels;
+      for (const [vesselId, patch] of Object.entries(patches)) {
+        const vessel = storeVessels[vesselId], program = activeKinetics[vesselId]?.program;
+        if (!vessel || !program) continue;
+        const appearance = programAppearanceChanges(vessel, patch, program);
+        if (Object.keys(appearance).length) {
+          if (opticalVessels === storeVessels) opticalVessels = { ...storeVessels };
+          opticalVessels[vesselId] = { ...vessel, ...appearance };
+        }
+      }
+      if (opticalVessels !== storeVessels) {
+        lastOpticalCommitAt.current = nowMs;
+        useAppStore.setState({ vessels: opticalVessels });
       }
     }
-    if (opticalVessels !== storeVessels) useAppStore.setState({ vessels: opticalVessels });
 
     // 3. Decay flash flare without React state dispatch
     if (flashLightRef.current) {
@@ -219,7 +307,7 @@ export const VfxDirector = React.memo(function VfxDirector() {
           mesh.visible = false;
         } else {
           mesh.visible = true;
-          mesh.position.set(sw.x, -1.155, sw.z);
+          mesh.position.set(sw.x, LAB_PHYSICS.TABLE_SURFACE_Y + 0.02, sw.z);
           mesh.scale.set(sw.radius, sw.radius, 1);
           mat.opacity = sw.opacity * 0.7;
         }
@@ -308,7 +396,21 @@ export const VfxDirector = React.memo(function VfxDirector() {
           && stirringTarget({ stirringVesselId, activeTool, selectedVesselId }) === vessel.id
           || inversionAgitation(vessel) > 0
           || (manager?.vortex.angularSpeed_rad_s ?? 0) !== 0);
-        if (!rawRecipe && !isHotOrActive && !hasAirborneTail && !hasSolidTail && !hasStirringFlow && measuredGas.visible.length === 0 && measuredGas.bubbleRate === 0) {
+        const persistentEqProfile = getEquationVisualProfile(vessel.lastReactionId ?? vessel.studioProgramId);
+        const hasPersistentEqEffect = Boolean(
+          persistentEqProfile && (
+            (hasLiquid && persistentEqProfile.phaseInterface?.mode === 'forming') ||
+            (hasLiquid && !vessel.isSealed && persistentEqProfile.meniscusOxidation) ||
+            persistentEqProfile.wallSublimate
+          )
+        );
+        const hasTransientOpticalEffect =
+          hasPersistentEqEffect ||
+          (hasLiquid && pourContactRemaining(vessel.recentPourContact) > 0) ||
+          (hasLiquid && detectDissolutionPlumeState(vessel, useAppStore.getState().dissolvingSubstances?.[vesselId]).active) ||
+          (vessel.temperature_c ?? 25) <= 15 ||
+          (hasLiquid && (vessel.temperature_c ?? 25) >= 52);
+        if (!rawRecipe && !isHotOrActive && !hasAirborneTail && !hasSolidTail && !hasStirringFlow && !hasTransientOpticalEffect && measuredGas.visible.length === 0 && measuredGas.bubbleRate === 0) {
           return null;
         }
 

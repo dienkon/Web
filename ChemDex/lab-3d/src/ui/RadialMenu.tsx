@@ -1,7 +1,10 @@
 import React, { useState, useEffect } from 'react';
 import { useAppStore } from '../store/useAppStore';
+import { burnerIsBurning } from '../engine/burnerEnergy';
+import { uiText } from '../utils/uiText';
 import { 
-  Hand, RotateCw, Eye, Tag, Trash2, Copy, Sparkles, Lock, Unlock, X 
+  Hand, RotateCw, Eye, Trash2, Copy, Sparkles, Lock, Unlock,
+  Flame, FlameKindling, Fuel, Plus, Minus, Focus
 } from 'lucide-react';
 
 export interface RadialMenuState {
@@ -27,6 +30,8 @@ export const RadialMenu: React.FC = () => {
   const [menu, setMenu] = useState<RadialMenuState | null>(null);
   const lang = useAppStore(state => state.language);
   const vessels = useAppStore(state => state.vessels);
+  const burners = useAppStore(state => state.burners);
+  const cobaltGlassActive = useAppStore(state => state.cobaltGlassActive);
   const removeVessel = useAppStore(state => state.removeVessel);
   const duplicateVessel = useAppStore(state => state.duplicateVessel);
   const rotateVessel = useAppStore(state => state.rotateVessel);
@@ -35,6 +40,12 @@ export const RadialMenu: React.FC = () => {
   const cleanVesselStain = useAppStore(state => state.cleanVesselStain);
   const setDraggingVesselId = useAppStore(state => state.setDraggingVesselId);
   const draggingVesselId = useAppStore(state => state.draggingVesselId);
+  const toggleBurner = useAppStore(state => state.toggleBurner);
+  const setBurnerIntensity = useAppStore(state => state.setBurnerIntensity);
+  const refillBurner = useAppStore(state => state.refillBurner);
+  const focusBurner = useAppStore(state => state.focusBurner);
+  const removeBurner = useAppStore(state => state.removeBurner);
+  const toggleCobaltGlass = useAppStore(state => state.toggleCobaltGlass);
 
   useEffect(() => {
     const onRadial = (s: RadialMenuState | null) => setMenu(s);
@@ -78,12 +89,77 @@ export const RadialMenu: React.FC = () => {
   if (!menu || !menu.isOpen) return null;
 
   const targetVessel = vessels[menu.targetVesselId];
-  if (!targetVessel) return null;
+  const targetBurner = burners[menu.targetVesselId];
+  if (!targetVessel && !targetBurner) return null;
 
-  const isLocked = targetVessel.isLocked;
   const isHeld = draggingVesselId === menu.targetVesselId;
 
-  const items = [
+  const items = targetBurner ? [
+    {
+      id: 'toggle_flame',
+      icon: burnerIsBurning(targetBurner) ? Flame : FlameKindling,
+      label_en: burnerIsBurning(targetBurner) ? 'Snuff' : 'Ignite',
+      label_vi: burnerIsBurning(targetBurner) ? uiText('Tắt đèn') : uiText('Bật đèn'),
+      action: () => { toggleBurner(targetBurner.id); setMenu(null); },
+      color: 'hover:bg-orange-500/20 text-orange-400',
+    },
+    {
+      id: 'wick_up',
+      icon: Plus,
+      label_en: 'Wick +',
+      label_vi: uiText('Tăng lửa'),
+      action: () => { setBurnerIntensity(targetBurner.id, targetBurner.intensity + 1); setMenu(null); },
+      color: 'hover:bg-amber-500/20 text-amber-400',
+    },
+    {
+      id: 'wick_down',
+      icon: Minus,
+      label_en: 'Wick -',
+      label_vi: uiText('Giảm lửa'),
+      action: () => { setBurnerIntensity(targetBurner.id, targetBurner.intensity - 1); setMenu(null); },
+      color: 'hover:bg-yellow-500/20 text-yellow-300',
+    },
+    {
+      id: 'refuel',
+      icon: Fuel,
+      label_en: 'Refill',
+      label_vi: uiText('Nạp cồn'),
+      action: () => { refillBurner(targetBurner.id, 60); setMenu(null); },
+      color: 'hover:bg-sky-500/20 text-sky-400',
+    },
+    {
+      id: 'cobalt',
+      icon: Eye,
+      label_en: cobaltGlassActive ? 'Cobalt Off' : 'Cobalt',
+      label_vi: cobaltGlassActive ? uiText('Tắt Coban') : uiText('Kính Coban'),
+      action: () => { toggleCobaltGlass(); setMenu(null); },
+      color: 'hover:bg-indigo-500/20 text-indigo-400',
+    },
+    {
+      id: 'focus_burner',
+      icon: Focus,
+      label_en: 'Focus',
+      label_vi: uiText('Tập trung'),
+      action: () => { focusBurner(targetBurner.id); setMenu(null); },
+      color: 'hover:bg-cyan-500/20 text-cyan-400',
+    },
+    {
+      id: 'move_burner',
+      icon: Hand,
+      label_en: isHeld ? 'Release' : 'Move',
+      label_vi: isHeld ? uiText('Đặt xuống') : uiText('Di chuyển'),
+      action: () => { setDraggingVesselId(isHeld ? null : targetBurner.id); setMenu(null); },
+      color: 'hover:bg-emerald-500/20 text-emerald-400',
+    },
+    {
+      id: 'discard_burner',
+      icon: Trash2,
+      label_en: 'Remove',
+      label_vi: uiText('Xóa đèn'),
+      action: () => { removeBurner(targetBurner.id); setMenu(null); },
+      color: 'hover:bg-rose-500/20 text-rose-400',
+    },
+  ] : [
     {
       id: 'grab',
       icon: Hand,
@@ -119,9 +195,9 @@ export const RadialMenu: React.FC = () => {
     },
     {
       id: 'lock',
-      icon: isLocked ? Unlock : Lock,
-      label_en: isLocked ? 'Unlock' : 'Lock',
-      label_vi: isLocked ? 'Mở khóa' : 'Khóa vị trí',
+      icon: targetVessel!.isLocked ? Unlock : Lock,
+      label_en: targetVessel!.isLocked ? 'Unlock' : 'Lock',
+      label_vi: targetVessel!.isLocked ? 'Mở khóa' : 'Khóa vị trí',
       action: () => {
         toggleLockVessel(menu.targetVesselId);
         setMenu(null);
@@ -177,10 +253,10 @@ export const RadialMenu: React.FC = () => {
       {/* Central target badge */}
       <div className="absolute -translate-x-1/2 -translate-y-1/2 w-14 h-14 rounded-full bg-slate-900/95 border border-slate-700/80 shadow-2xl flex flex-col items-center justify-center p-1 backdrop-blur-md">
         <span className="text-[10px] font-bold text-slate-200 truncate max-w-[48px]">
-          {targetVessel.name.split(' ')[0]}
+          {targetBurner ? (lang === 'vi' ? uiText('Đèn cồn') : 'Burner') : targetVessel!.name.split(' ')[0]}
         </span>
-        <span className="text-[8px] text-cyan-400 font-mono">
-          {targetVessel.volume_ml} mL
+        <span className={`text-[8px] font-mono ${targetBurner ? (burnerIsBurning(targetBurner) ? 'text-orange-400' : 'text-slate-400') : 'text-cyan-400'}`}>
+          {targetBurner ? `${(targetBurner.fuelLevel_ml ?? 120).toFixed(0)} mL` : `${targetVessel!.volume_ml} mL`}
         </span>
       </div>
 

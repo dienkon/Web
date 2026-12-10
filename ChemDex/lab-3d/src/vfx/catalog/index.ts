@@ -8,6 +8,7 @@
  */
 
 import { EffectAtom, AtomName } from './types';
+import { bindLiveAtomRuntime } from './atomChannelDispatcher';
 
 // Category 4.A: Liquid optics & color dynamics
 import {
@@ -431,6 +432,7 @@ export const EFFECT_ATOM_CATALOG = ALL_EFFECT_ATOMS;
 
 const ATOMS_BY_NAME = new Map<string, EffectAtom>();
 for (const atom of ALL_EFFECT_ATOMS) {
+  bindLiveAtomRuntime(atom);
   ATOMS_BY_NAME.set(atom.name, atom);
 }
 

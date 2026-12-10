@@ -37,7 +37,14 @@ export class ProgramPlayer {
 
   public ensureProgram(vesselId: string, program: ReactionProgram, runKey: string, ctx?: Partial<AtomCtx>): ProgramPlayerSession {
     const current = this.sessions.get(vesselId);
-    if (current?.program.id === program.id && current.runKey === runKey) return current;
+    if (current?.program.id === program.id && current.runKey === runKey) {
+      if (ctx) {
+        if (ctx.position) current.ctx.position = ctx.position;
+        if (ctx.dimensions) current.ctx.dimensions = { ...current.ctx.dimensions, ...ctx.dimensions };
+        if (ctx.timeScale !== undefined) current.ctx.timeScale = ctx.timeScale;
+      }
+      return current;
+    }
     return this.startProgram(vesselId, program, ctx, runKey);
   }
 

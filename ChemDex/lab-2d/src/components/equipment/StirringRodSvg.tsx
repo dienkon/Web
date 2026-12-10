@@ -7,6 +7,7 @@ interface StirringRodSvgProps {
 }
 
 export const StirringRodSvg: React.FC<StirringRodSvgProps> = ({ equipment, isSelected }) => {
+  const { id } = equipment;
   return (
     <svg
       viewBox="0 0 30 210"
@@ -15,8 +16,7 @@ export const StirringRodSvg: React.FC<StirringRodSvgProps> = ({ equipment, isSel
       className="overflow-visible select-none drop-shadow-sm"
     >
       <defs>
-        {/* Solid Glass Rod Cylinder Gradient */}
-        <linearGradient id="rodGlassGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+        <linearGradient id={`rodGlassGrad-${id}`} x1="0%" y1="0%" x2="100%" y2="0%">
           <stop offset="0%" stopColor="#ffffff" stopOpacity="0.85" />
           <stop offset="20%" stopColor="#e2e8f0" stopOpacity="0.4" />
           <stop offset="60%" stopColor="#cbd5e1" stopOpacity="0.25" />
@@ -25,7 +25,6 @@ export const StirringRodSvg: React.FC<StirringRodSvgProps> = ({ equipment, isSel
         </linearGradient>
       </defs>
 
-      {/* Selection Glow */}
       {isSelected && (
         <rect
           x="4"
@@ -41,14 +40,13 @@ export const StirringRodSvg: React.FC<StirringRodSvgProps> = ({ equipment, isSel
         />
       )}
 
-      {/* Solid Glass Cylinder Shaft */}
       <rect
         x="10"
         y="12"
         width="10"
         height="186"
         rx="5"
-        fill="url(#rodGlassGrad)"
+        fill={`url(#rodGlassGrad-${id})`}
         stroke="#94a3b8"
         strokeWidth="1.2"
       />

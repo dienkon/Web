@@ -11,9 +11,20 @@ await page.addInitScript(() => performance.setResourceTimingBufferSize(5000));
 const errors = [];
 page.on('pageerror', error => errors.push(error.stack ?? error.message));
 page.on('console', message => { if (message.type() === 'error' && /shader|webgl|THREE/i.test(message.text())) errors.push(message.text()); });
+async function openAutoCatalog() {
+  const legacyBtn = page.getByRole('button', { name: 'Hiện danh mục tự động', exact: true });
+  if (await legacyBtn.count()) {
+    await legacyBtn.click();
+    return;
+  }
+  const chooseBtn = page.getByRole('button', { name: 'Chọn phản ứng' }).first();
+  if (await chooseBtn.count()) {
+    await chooseBtn.click();
+  }
+}
 async function start(name, id, intensity = '0.65') {
   if (!(await page.locator('#automatic-lab [data-sidebar="left"]').count()))
-    await page.getByRole('button', { name: 'Hiện danh mục tự động', exact: true }).click();
+    await openAutoCatalog();
   await page.evaluate(() => { window.__fluidAudit = null; });
   await page.getByRole('button', { name, exact: true }).first().click();
   await page.waitForFunction(id => window.__fluidAudit?.program.id === id, id);
@@ -50,7 +61,7 @@ async function snapshot() {
 }
 try {
   await page.goto(`${origin}/?mode=auto`, { waitUntil: 'domcontentloaded', timeout: 60000 });
-  await page.getByRole('button', { name: 'Hiện danh mục tự động', exact: true }).click();
+  await openAutoCatalog();
   await page.getByRole('textbox', { name: 'Tìm thí nghiệm tự động' }).waitFor({ timeout: 60000 });
   await page.evaluate(async () => {
     const url = performance.getEntriesByType('resource').map(p => p.name).find(s => /\/AutoExperiment\.ts(\?|$)/.test(s));

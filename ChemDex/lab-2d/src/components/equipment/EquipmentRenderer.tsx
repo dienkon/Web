@@ -21,6 +21,7 @@ import { TestTubeRackSvg } from './TestTubeRackSvg';
 import { SeparatoryFunnelSvg } from './SeparatoryFunnelSvg';
 import { PhPaperSvg } from './PhPaperSvg';
 import { CondenserSvg } from './CondenserSvg';
+import { SpongeSvg } from './SpongeSvg';
 
 interface EquipmentRendererProps {
   equipment: EquipmentState;
@@ -28,8 +29,13 @@ interface EquipmentRendererProps {
   isPouring?: boolean;
   onSelect: () => void;
   onToggleHeat?: () => void;
+  onToggleStir?: () => void;
+  onToggleFlameMode?: () => void;
   onTare?: () => void;
+  onZero?: () => void;
   onToggleBurette?: () => void;
+  onTogglePower?: () => void;
+  onCalibrate?: () => void;
   onOpenRadialMenu?: (clientX: number, clientY: number) => void;
   targetVesselForBalance?: EquipmentState | null;
   language: 'vi' | 'en';
@@ -41,8 +47,13 @@ export const EquipmentRenderer: React.FC<EquipmentRendererProps> = ({
   isPouring = false,
   onSelect,
   onToggleHeat,
+  onToggleStir,
+  onToggleFlameMode,
   onTare,
+  onZero,
   onToggleBurette,
+  onTogglePower,
+  onCalibrate,
   onOpenRadialMenu,
   targetVesselForBalance,
   language,
@@ -73,6 +84,7 @@ export const EquipmentRenderer: React.FC<EquipmentRendererProps> = ({
             equipment={equipment}
             isSelected={isSelected}
             onTare={onTare}
+            onZero={onZero}
             targetVessel={targetVesselForBalance}
           />
         );
@@ -82,6 +94,7 @@ export const EquipmentRenderer: React.FC<EquipmentRendererProps> = ({
             equipment={equipment}
             isSelected={isSelected}
             onToggleFlame={onToggleHeat}
+            onToggleFlameMode={onToggleFlameMode}
           />
         );
       case 'hot_plate':
@@ -90,12 +103,20 @@ export const EquipmentRenderer: React.FC<EquipmentRendererProps> = ({
             equipment={equipment}
             isSelected={isSelected}
             onToggleHeat={onToggleHeat}
+            onToggleStir={onToggleStir}
           />
         );
       case 'thermometer':
         return <ThermometerSvg equipment={equipment} isSelected={isSelected} />;
       case 'ph_meter':
-        return <PhMeterSvg equipment={equipment} isSelected={isSelected} />;
+        return (
+          <PhMeterSvg
+            equipment={equipment}
+            isSelected={isSelected}
+            onTogglePower={onTogglePower}
+            onCalibrate={onCalibrate}
+          />
+        );
       case 'evaporating_dish':
         return <EvaporatingDishSvg equipment={equipment} isSelected={isSelected} />;
       case 'watch_glass':
@@ -124,15 +145,7 @@ export const EquipmentRenderer: React.FC<EquipmentRendererProps> = ({
       case 'condenser':
         return <CondenserSvg equipment={equipment} isSelected={isSelected} />;
       case 'sponge':
-        return (
-          <svg viewBox="0 0 60 40" width={equipment.width} height={equipment.height} className="drop-shadow-md select-none">
-            <rect x="4" y="8" width="52" height="26" rx="7" fill="#facc15" stroke="#ca8a04" strokeWidth="2" />
-            <rect x="4" y="8" width="52" height="7" rx="4" fill="#16a34a" />
-            <circle cx="16" cy="22" r="2.2" fill="#ca8a04" opacity="0.65" />
-            <circle cx="28" cy="26" r="2.8" fill="#ca8a04" opacity="0.65" />
-            <circle cx="42" cy="21" r="2.0" fill="#ca8a04" opacity="0.65" />
-          </svg>
-        );
+        return <SpongeSvg equipment={equipment} isSelected={isSelected} />;
       default:
         return <BeakerSvg equipment={equipment} isSelected={isSelected} />;
     }
@@ -146,6 +159,11 @@ export const EquipmentRenderer: React.FC<EquipmentRendererProps> = ({
     .slice(0, isSelected ? 18 : 13);
   const phColor = equipment.ph < 6 ? '#dc2626' : equipment.ph > 8 ? '#2563eb' : '#059669';
   const hasLiquid = equipment.isContainer && equipment.volume_ml > 0 && !equipment.isShattered;
+  const solidMass_g =
+    equipment.isContainer && !hasLiquid && !equipment.isShattered
+      ? equipment.contents.filter(c => c.state === 's').reduce((s, c) => s + c.mass_g, 0)
+      : 0;
+  const hasDrySolid = solidMass_g > 0.01;
 
   const statusTags: string[] = [];
   if (equipment.isShattered) statusTags.push('💥');
@@ -154,13 +172,22 @@ export const EquipmentRenderer: React.FC<EquipmentRendererProps> = ({
     else if (equipment.isBeingHeated) statusTags.push('🔥');
     if (equipment.hasGas && !equipment.isBoiling) statusTags.push('🫧');
     if (equipment.hasPrecipitate) statusTags.push('⬇');
+    if (equipment.isStirred && equipment.isContainer) statusTags.push('🌀');
     if (equipment.isSealed) statusTags.push('🔒');
     if (equipment.hasSilverMirror) statusTags.push('✨');
   }
 
+  const activelyPouring = Boolean(isPouring || equipment.isPouring);
+  const tiltDeg = equipment.tilt_deg ?? (activelyPouring ? 42 : 0);
+  const unmetHint = language === 'vi' ? equipment.unmetConditionHint_vi : equipment.unmetConditionHint_en;
+
   return (
     <div
-      className="relative flex flex-col items-center cursor-grab active:cursor-grabbing group"
+      className="relative cursor-grab active:cursor-grabbing group"
+      style={{
+        width: equipment.width,
+        height: equipment.height,
+      }}
       onClick={(e) => {
         e.stopPropagation();
         onSelect();
@@ -194,21 +221,32 @@ export const EquipmentRenderer: React.FC<EquipmentRendererProps> = ({
         }
       }}
     >
-      {/* Glassware SVG with dynamic pour tilt */}
+      {/* Glassware / Apparatus SVG with EXACT center pivot matching getRotatedSpoutBench() */}
       <div
-        className="relative pointer-events-auto transition-transform duration-300 ease-out"
+        className={`relative w-full h-full pointer-events-auto ${
+          activelyPouring ? '' : 'transition-transform duration-200 ease-out'
+        }`}
         style={{
-          transform: isPouring || equipment.isPouring
-            ? `rotate(${equipment.tilt_deg || 32}deg) translateY(-6px)`
-            : 'none',
-          transformOrigin: 'top right',
+          transform: Math.abs(tiltDeg) > 0.2 ? `rotate(${tiltDeg}deg)` : undefined,
+          transformOrigin: '50% 50%',
         }}
       >
         {renderSvg()}
       </div>
 
-      {/* Minimal Crisp Caption + Quick Menu Trigger */}
-      <div className="mt-1.5 flex items-center gap-1 select-none pointer-events-auto">
+      {/* Smart Unmet Condition Hint Chip (above selected vessel when chemistry requires heat / H2O / etc.) */}
+      {isSelected && unmetHint && !activelyPouring && (
+        <div
+          className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 z-20 px-2.5 py-1 rounded-lg bg-amber-50/95 border border-amber-300 text-[10px] font-semibold text-amber-900 shadow-sm whitespace-nowrap max-w-[240px] truncate pointer-events-none"
+          title={unmetHint}
+        >
+          {unmetHint}
+        </div>
+      )}
+
+      {/* Minimal Crisp Caption + Quick Menu Trigger (Hidden while pouring so stream stays 100% unobstructed) */}
+      {!activelyPouring && (
+      <div className="absolute top-full left-1/2 -translate-x-1/2 mt-1.5 flex items-center gap-1 select-none pointer-events-auto z-10">
         <div
           className={`flex items-center gap-1.5 px-2.5 py-0.5 rounded-full border text-[11px] shadow-xs transition-colors whitespace-nowrap ${
             isSelected
@@ -236,6 +274,15 @@ export const EquipmentRenderer: React.FC<EquipmentRendererProps> = ({
                   </span>
                 </>
               )}
+            </>
+          )}
+
+          {hasDrySolid && (
+            <>
+              <span className={isSelected ? 'text-slate-500' : 'text-slate-300'}>·</span>
+              <span className={`font-mono font-semibold ${isSelected ? 'text-amber-300' : 'text-amber-700'}`}>
+                {solidMass_g.toFixed(1)}g
+              </span>
             </>
           )}
 
@@ -271,6 +318,7 @@ export const EquipmentRenderer: React.FC<EquipmentRendererProps> = ({
           </button>
         )}
       </div>
+      )}
     </div>
   );
 };
