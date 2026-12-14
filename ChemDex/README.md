@@ -2,20 +2,34 @@
   <img src="assets/icon/logo.png" alt="Logo ChemDex" width="88">
   <h1>ChemDex</h1>
   <p><strong>Tra cứu hóa học · Khám phá cấu trúc · Thực hành mô phỏng · Ôn tập</strong></p>
-  <p>Bản tài liệu <strong>2026.11.08</strong> · Node.js <strong>22.x</strong> · <strong>7 ứng dụng con</strong></p>
+  <p>
+    <a href="#chạy-nhanh">Chạy thử</a> ·
+    <a href="#tính-năng-và-giao-diện">Khám phá</a> ·
+    <a href="docs/SOURCE_MAP.md">Bản đồ mã nguồn</a> ·
+    <a href="docs/VERSIONS.md">Thư viện</a>
+  </p>
+  <p>
+    <img alt="React 19" src="https://img.shields.io/badge/React-19-087EA4?logo=react&logoColor=white">
+    <img alt="Vite 6" src="https://img.shields.io/badge/Vite-6-646CFF?logo=vite&logoColor=white">
+    <img alt="Node.js 22" src="https://img.shields.io/badge/Node.js-22-417E38?logo=nodedotjs&logoColor=white">
+  </p>
 </div>
 
-ChemDex là nền tảng học hóa học bằng tiếng Việt, kết hợp bảng tuần hoàn 118 nguyên tố, hồ sơ chất, mô hình phân tử, công cụ tính toán, phòng thí nghiệm 2D/3D, huấn luyện an toàn và cộng đồng. Web chính dùng HTML/CSS/JavaScript; các phân hệ React được build riêng và ghép vào cùng website.
+**ChemDex** giúp học sinh tra cứu hóa học bằng tiếng Việt, quan sát cấu trúc và thử nghiệm trong phòng lab ảo. Bạn có thể bắt đầu từ ký hiệu `Cu`, xem hồ sơ đồng, tìm hợp chất chứa đồng trong thư viện rồi kiểm tra kiến thức ở phần ôn tập.
 
-![Bảng tuần hoàn ChemDex](docs/images/periodic.webp)
+![Bản đồ nhiệt độ âm điện trên bảng tuần hoàn React của ChemDex](docs/images/react-periodic.png)
 
-> **Phạm vi phiên bản:** `2026.11.08` là bản tài liệu ngày 08/11/2026. Package gốc chưa khai báo phiên bản ứng dụng chung. Xem [phiên bản từng phân hệ và toàn bộ dependency trực tiếp](docs/VERSIONS.md). Ảnh lấy từ bản build local; số liệu là snapshot dữ liệu trong source tại thời điểm cập nhật.
+| Bảng tuần hoàn | Tiện ích | Thực hành | Ôn tập |
+| --- | --- | --- | --- |
+| [118 nguyên tố](src/periodic/Home.jsx) | [22 công cụ chuyên biệt](data/features/main.json) | [Lab 2D](lab-2d/README.md) · [Lab 3D](lab-3d/README.md) · [An toàn](lab-safety/README.md) | [Trắc nghiệm](shared/study-questions.json) · [Đúng/sai và trả lời ngắn](shared/study-gdpt2018.json) |
+
+> Các số liệu dưới đây lấy từ bộ dữ liệu đi kèm phiên bản mã nguồn này, đối chiếu ngày 14/12/2026. Ảnh minh họa được chụp ở nhiều lần build. Xem [phiên bản đã khóa](docs/VERSIONS.md) khi cần tái lập môi trường.
 
 ## Mục lục
 
 - [Chạy nhanh](#chạy-nhanh)
 - [Tính năng và giao diện](#tính-năng-và-giao-diện)
-- [Danh sách 20 công cụ chuyên biệt](#danh-sách-20-công-cụ-chuyên-biệt)
+- [Danh sách 22 công cụ chuyên biệt](#danh-sách-22-công-cụ-chuyên-biệt)
 - [Phiên bản và công nghệ](#phiên-bản-và-công-nghệ)
 - [Kiến trúc và thư mục](#kiến-trúc-và-thư-mục)
 - [Phát triển, build và cấu hình](#phát-triển-build-và-cấu-hình)
@@ -25,7 +39,18 @@ ChemDex là nền tảng học hóa học bằng tiếng Việt, kết hợp b�
 
 ## Chạy nhanh
 
-Chạy tại thư mục `ChemDex/`, nơi có `package.json` gốc. Dùng **Node.js 22.x** theo `.nvmrc`; npm dùng bản tương thích đi kèm Node 22.
+Dùng **Node.js 22.12 trở lên thuộc nhánh 22** và npm. Mở terminal trong thư mục `ChemDex/` chứa [package.json](package.json). Các lệnh dưới đây dùng chung trên Windows, macOS và Linux.
+
+### Sửa giao diện chính
+
+```sh
+npm ci
+npm run dev
+```
+
+Mở [localhost cổng 5173](http://127.0.0.1:5173/). Vite cập nhật giao diện khi bạn lưu JSX và CSS. Trang chủ, tiện ích, ôn tập, trình xem cấu trúc và API local có thể chạy riêng. Các liên kết tới 7 ứng dụng con dùng bản đã đóng gói trong `dist/`.
+
+### Chạy toàn bộ website
 
 ```sh
 npm ci
@@ -33,16 +58,9 @@ npm run build
 npm run preview
 ```
 
-Mở **http://127.0.0.1:4173**. Build đầu tiên cần mạng để cài dependency ứng dụng con. `build` sinh catalog/thư viện, build 7 app và tạo output tổng hợp trong `dist/`. `preview` phục vụ output này cùng API local.
+Truy cập [ChemDex](http://127.0.0.1:4173/), [hồ sơ đồng](http://127.0.0.1:4173/nguyen-to.html?element=Cu), [tiện ích](http://127.0.0.1:4173/tien-ich/) và [trạng thái API](http://127.0.0.1:4173/api/health). Lần đầu cần mạng để tải các gói npm. Những lần sau, dòng `[reuse]` cho biết phần được dùng lại. Windows có thể mở `run-dev.bat` hoặc `build-and-run.bat` từ thư mục gốc.
 
-Khi chỉ sửa HTML/JS/CSS nền tảng và đã có `dist/` của **tất cả** ứng dụng con:
-
-```sh
-npm run build:static
-npm run preview
-```
-
-`build:static` vẫn tạo lại `dist/` gốc và sinh dữ liệu; nó dùng bản build con hiện có để đóng gói. Sau khi sửa React, build lại phân hệ hoặc build toàn bộ trước khi đóng gói. Không mở HTML qua `file://`: module, JSON và API cần HTTP.
+Nếu chỉ cần chạy lại bản đã ghép, dùng `npm run preview`. Sau khi thay đổi mã, chạy lại `npm run build` để cập nhật bản này. Các tính năng AI và đồng bộ tài khoản cần [cấu hình riêng](#biến-môi-trường).
 
 ## Tính năng và giao diện
 
@@ -54,7 +72,7 @@ Tra 118 nguyên tố theo tên, ký hiệu và số hiệu; mở hồ sơ có c�
 
 ![Hồ sơ nguyên tố đồng](docs/images/element.webp)
 
-**Source:** `nguyen-to.html`, `js/`, `css/`, `data/`, `shared/elements.json`. Build lấy `nguyen-to.html` làm `dist/index.html`.
+[Home.jsx](src/periodic/Home.jsx) điều khiển tìm kiếm, bộ lọc và bản đồ nhiệt. [Table.jsx](src/periodic/Table.jsx) hiển thị bảng và thẻ. [Article.jsx](src/periodic/Article.jsx) cung cấp khung hồ sơ cho [bộ hiển thị chi tiết](js/periodic.js). Hai địa chỉ trên dùng chung một bản React.
 
 ### 2. Điều hướng chung và tìm kiếm nhanh
 
@@ -68,11 +86,11 @@ Sidebar kết nối các phân hệ, hỗ trợ thu gọn và menu mobile. Nhấ
 
 **URL:** `/tien-ich/`.
 
-Danh mục **25 mục** gồm 20 công cụ chuyên biệt và 5 mục khám phá/thực hành: cấu trúc 3D, Lab 2D, Lab 3D, Lab Safety, ôn tập. Có tìm kiếm, lọc nhóm, ghim yêu thích, cân bằng phương trình nhanh và mở công cụ chuỗi phản ứng.
+Danh mục **27 mục** gồm 22 công cụ chuyên biệt và 5 mục khám phá/thực hành: cấu trúc 3D, Lab 2D, Lab 3D, Lab Safety, ôn tập. Có tìm kiếm, lọc nhóm, ghim yêu thích, cân bằng phương trình nhanh và mở công cụ chuỗi phản ứng.
 
 ![Danh mục tiện ích học tập](docs/images/tools.webp)
 
-**Source:** `platform/tools.js`, `platform/catalog.js`, `data/features/main.json`, `tien-ich/`.
+**Source:** [Tools.jsx](src/Tools.jsx), `platform/catalog.js`, `data/features/main.json`, `tien-ich/`.
 
 ### 4. Nhận diện phương trình và giải chuỗi phản ứng
 
@@ -84,7 +102,7 @@ Nhận diện phương trình từ văn bản/ảnh, hỗ trợ OCR và phân t�
 
 ![Tra cứu chuỗi phản ứng](docs/images/chuoi-phan-ung.webp)
 
-Catalog phiên bản **2** có **1.299 phản ứng**, **378 phương trình ion rút gọn**, **5.740 chuỗi** và **325 loài hóa học**, theo `shared/reaction-data-summary.json`. Số chuỗi là số bản ghi sinh trong catalog; cần xét điều kiện và việc tách mẫu giữa các bước khi diễn giải.
+Catalog phiên bản **2** có **1.300 phản ứng**, **379 phương trình ion rút gọn**, **5.740 chuỗi** và **326 loài hóa học**, theo [bảng tổng hợp phản ứng](shared/reaction-data-summary.json). Số chuỗi là số bản ghi sinh trong catalog; cần xét điều kiện và việc tách mẫu giữa các bước khi diễn giải.
 
 **Source:** hai app trong `tien-ich/phuong-trinh/`, `shared/chemistry/`, `shared/reaction-*.generated.json`, `server/routes/gemini/`.
 
@@ -96,9 +114,9 @@ Tìm theo tên, công thức hoặc CID; lọc loại cấu trúc/nhóm chất/c
 
 ![Viewer mô hình phân tử nước](docs/images/structures.webp)
 
-Kho có **498 định danh** trong snapshot, gồm cấu trúc tọa độ có nguồn và mô hình thành phần được sinh. Mô hình thành phần không xác lập hình học phân tử thực nghiệm; viewer ghi nguồn và giới hạn của bản ghi đang xem.
+Kho có **506 định danh** trong snapshot, gồm cấu trúc tọa độ có nguồn và mô hình thành phần được sinh. Mô hình thành phần không xác lập hình học phân tử thực nghiệm; viewer ghi nguồn và giới hạn của bản ghi đang xem.
 
-**Source:** `platform/structures.js`, `viewer.js`, `viewer-canvas.js`, `shared/structures/`, `shared/structure-*.json`.
+**Source:** [Structures.jsx](src/Structures.jsx), `platform/structures.js`, `platform/viewer.js`, `viewer-canvas.js`, `shared/structures/`, `shared/structure-*.json`.
 
 ### 6. Phòng thí nghiệm 2D
 
@@ -137,7 +155,7 @@ Huấn luyện nhận biết nguy cơ và xử lý tình huống trong phòng 3D
 
 **URL:** `/trung-tam/tai-lieu-so/`.
 
-Tìm, lọc và đọc tài liệu/hồ sơ chất, lưu dấu trang và lịch sử đọc. Nội dung có công thức, bảng, dữ liệu nguồn và liên kết sang mô hình/lab. Snapshot coverage ghi **489 tài liệu liên kết với 498 định danh**; nhiều định danh có thể cùng một chất. Có liên kết tài liệu không có nghĩa toàn bộ nội dung đã được đối chiếu khoa học độc lập.
+Tìm, lọc và đọc tài liệu/hồ sơ chất, lưu dấu trang và lịch sử đọc. Nội dung có công thức, bảng, dữ liệu nguồn và liên kết sang mô hình/lab. [Báo cáo liên kết](shared/library-coverage.generated.json) ghi **493 tài liệu liên kết với 506 định danh**; nhiều định danh có thể cùng một chất. Có liên kết tài liệu không có nghĩa toàn bộ nội dung đã được đối chiếu khoa học độc lập.
 
 ![Thư viện tài liệu và hồ sơ chất](docs/images/library.webp)
 
@@ -157,11 +175,11 @@ Trao đổi bài tập, chia sẻ nội dung, bài đăng/bình luận và thao 
 
 **URL:** `/on-tap/`.
 
-**60 câu hỏi** về thực hành, nguyên tố và cấu trúc/liên kết. Mỗi câu có giải thích; có lọc câu chưa làm, ôn lại câu sai và lưu tiến độ trên trình duyệt.
+**60 câu trắc nghiệm, 12 câu đúng/sai và 15 câu trả lời ngắn** về thực hành, nguyên tố và cấu trúc/liên kết. Mỗi câu có giải thích; có lọc câu chưa làm, ôn lại câu sai và lưu tiến độ trên trình duyệt.
 
 ![Ôn tập trắc nghiệm có giải thích](docs/images/study.webp)
 
-**Source:** `on-tap/index.html`, `platform/study.js`, `shared/study-questions.json`.
+**Source:** [Study.jsx](src/Study.jsx), `platform/study.js`, `shared/study-questions.json`.
 
 ### 12. ChemDex Arena
 
@@ -191,32 +209,34 @@ Visual CMS cho phép chọn nguyên tố, chỉnh trực quan hoặc JSON, xem t
 
 **Source:** `data-editor.html`, `edit.html`, `js/data-editor.js`, `js/data-editor/`.
 
-## Danh sách 20 công cụ chuyên biệt
+## Danh sách 22 công cụ chuyên biệt
 
-Các folder dưới đây nằm trong `tien-ich/`, có URL cùng cấu trúc. Mỗi công cụ có liên kết ảnh giao diện riêng.
+Các folder dưới đây nằm trong `tien-ich/`, có URL cùng cấu trúc. Mỗi đường dẫn tương ứng với một thư mục mã nguồn. Hai ứng dụng OCR và chuỗi phản ứng có cấu hình Vite riêng. 20 công cụ còn lại dùng `Page.jsx` do web chính nạp theo URL.
 
 | Nhóm | Công cụ / folder | Công dụng | Ảnh |
 | --- | --- | --- | --- |
-| Phương trình | `phuong-trinh/nhan-dien-pthh-thong-minh/` | Nhập text/ảnh, OCR và phân tích PTHH | [Xem](docs/images/nhan-dien-pthh-thong-minh.webp) |
-| Phương trình | `phuong-trinh/chuoi-phan-ung/` | Tra chuỗi chuyển hóa và điều kiện | [Xem](docs/images/chuoi-phan-ung.webp) |
-| Phương trình | `phuong-trinh/so-oxi-hoa/` | Xác định số oxi hóa | [Xem](docs/images/so-oxi-hoa.webp) |
-| Phương trình | `phuong-trinh/phuong-trinh-ion-rut-gon/` | Lập phương trình ion rút gọn | [Xem](docs/images/phuong-trinh-ion-rut-gon.webp) |
-| Phương trình | `phuong-trinh/tinh-theo-phuong-trinh/` | Tính theo hệ số PTHH | [Xem](docs/images/tinh-theo-phuong-trinh.webp) |
-| Đại cương | `dai-cuong/chuyen-doi-luong-chat/` | Đổi mol, khối lượng, thể tích, số hạt | [Xem](docs/images/chuyen-doi-luong-chat.webp) |
-| Đại cương | `dai-cuong/tinh-toan-dung-dich/` | Tính các đại lượng dung dịch | [Xem](docs/images/tinh-toan-dung-dich.webp) |
-| Đại cương | `dai-cuong/hieu-suat-phan-ung/` | Hiệu suất và chất giới hạn | [Xem](docs/images/hieu-suat-phan-ung.webp) |
-| Hóa lý | `hoa-ly/tinh-ph/` | Tính pH | [Xem](docs/images/tinh-ph.webp) |
-| Hóa lý | `hoa-ly/can-bang-hoa-hoc/` | Kc, Kp và cân bằng | [Xem](docs/images/can-bang-hoa-hoc.webp) |
-| Hóa lý | `hoa-ly/nhiet-dong-luc-hoc/` | Đại lượng nhiệt động | [Xem](docs/images/nhiet-dong-luc-hoc.webp) |
-| Hóa lý | `hoa-ly/dong-hoa-hoc/` | Tốc độ và động học | [Xem](docs/images/dong-hoa-hoc.webp) |
-| Hóa lý | `hoa-ly/dien-hoa-hoc/` | Phương trình Nernst | [Xem](docs/images/dien-hoa-hoc.webp) |
-| Hóa lý | `hoa-ly/quang-pho/` | Định luật Beer–Lambert | [Xem](docs/images/quang-pho.webp) |
-| Tra cứu | `tra-cuu/tinh-tan/` | Bảng tính tan | [Xem](docs/images/tinh-tan.webp) |
-| Tra cứu | `tra-cuu/day-dien-hoa/` | Dãy điện hóa/hoạt động hóa học | [Xem](docs/images/day-dien-hoa.webp) |
-| Tra cứu | `tra-cuu/mau-sac-nhan-biet/` | Màu sắc và dấu hiệu nhận biết | [Xem](docs/images/mau-sac-nhan-biet.webp) |
-| Tra cứu | `tra-cuu/danh-phap-huu-co/` | Danh pháp hữu cơ | [Xem](docs/images/danh-phap-huu-co.webp) |
-| Tra cứu | `tra-cuu/dieu-kien-phan-ung/` | Điều kiện phản ứng | [Xem](docs/images/dieu-kien-phan-ung.webp) |
-| Tra cứu | `tra-cuu/doc-danh-phap/` | Đọc danh pháp, có hỗ trợ AI | [Xem](docs/images/doc-danh-phap.webp) |
+| Phương trình | [`phuong-trinh/nhan-dien-pthh-thong-minh/`](tien-ich/phuong-trinh/nhan-dien-pthh-thong-minh/) | Nhập text/ảnh, OCR và phân tích PTHH | [Xem](docs/images/nhan-dien-pthh-thong-minh.webp) |
+| Phương trình | [`phuong-trinh/chuoi-phan-ung/`](tien-ich/phuong-trinh/chuoi-phan-ung/) | Tra chuỗi chuyển hóa và điều kiện | [Xem](docs/images/chuoi-phan-ung.webp) |
+| Phương trình | [`phuong-trinh/so-oxi-hoa/`](tien-ich/phuong-trinh/so-oxi-hoa/Page.jsx) | Xác định số oxi hóa | [Xem](docs/images/so-oxi-hoa.webp) |
+| Phương trình | [`phuong-trinh/phuong-trinh-ion-rut-gon/`](tien-ich/phuong-trinh/phuong-trinh-ion-rut-gon/Page.jsx) | Lập phương trình ion rút gọn | [Xem](docs/images/phuong-trinh-ion-rut-gon.webp) |
+| Phương trình | [`phuong-trinh/tinh-theo-phuong-trinh/`](tien-ich/phuong-trinh/tinh-theo-phuong-trinh/Page.jsx) | Tính theo hệ số PTHH | [Xem](docs/images/tinh-theo-phuong-trinh.webp) |
+| Phương trình | [Bảo toàn electron](tien-ich/phuong-trinh/bao-toan-electron/Page.jsx) | Quy đổi và giải bài toán kim loại | — |
+| Hóa lý | [Phổ IR và MS](tien-ich/hoa-ly/pho-ir-ms/Page.jsx) | Đối chiếu phổ và nhận diện nhóm chức | — |
+| Đại cương | [`dai-cuong/chuyen-doi-luong-chat/`](tien-ich/dai-cuong/chuyen-doi-luong-chat/Page.jsx) | Đổi mol, khối lượng, thể tích, số hạt | [Xem](docs/images/chuyen-doi-luong-chat.webp) |
+| Đại cương | [`dai-cuong/tinh-toan-dung-dich/`](tien-ich/dai-cuong/tinh-toan-dung-dich/Page.jsx) | Tính các đại lượng dung dịch | [Xem](docs/images/tinh-toan-dung-dich.webp) |
+| Đại cương | [`dai-cuong/hieu-suat-phan-ung/`](tien-ich/dai-cuong/hieu-suat-phan-ung/Page.jsx) | Hiệu suất và chất giới hạn | [Xem](docs/images/hieu-suat-phan-ung.webp) |
+| Hóa lý | [`hoa-ly/tinh-ph/`](tien-ich/hoa-ly/tinh-ph/Page.jsx) | Tính pH | [Xem](docs/images/tinh-ph.webp) |
+| Hóa lý | [`hoa-ly/can-bang-hoa-hoc/`](tien-ich/hoa-ly/can-bang-hoa-hoc/Page.jsx) | Kc, Kp và cân bằng | [Xem](docs/images/can-bang-hoa-hoc.webp) |
+| Hóa lý | [`hoa-ly/nhiet-dong-luc-hoc/`](tien-ich/hoa-ly/nhiet-dong-luc-hoc/Page.jsx) | Đại lượng nhiệt động | [Xem](docs/images/nhiet-dong-luc-hoc.webp) |
+| Hóa lý | [`hoa-ly/dong-hoa-hoc/`](tien-ich/hoa-ly/dong-hoa-hoc/Page.jsx) | Tốc độ và động học | [Xem](docs/images/dong-hoa-hoc.webp) |
+| Hóa lý | [`hoa-ly/dien-hoa-hoc/`](tien-ich/hoa-ly/dien-hoa-hoc/Page.jsx) | Phương trình Nernst | [Xem](docs/images/dien-hoa-hoc.webp) |
+| Hóa lý | [`hoa-ly/quang-pho/`](tien-ich/hoa-ly/quang-pho/Page.jsx) | Định luật Beer–Lambert | [Xem](docs/images/quang-pho.webp) |
+| Tra cứu | [`tra-cuu/tinh-tan/`](tien-ich/tra-cuu/tinh-tan/Page.jsx) | Bảng tính tan | [Xem](docs/images/tinh-tan.webp) |
+| Tra cứu | [`tra-cuu/day-dien-hoa/`](tien-ich/tra-cuu/day-dien-hoa/Page.jsx) | Dãy điện hóa/hoạt động hóa học | [Xem](docs/images/day-dien-hoa.webp) |
+| Tra cứu | [`tra-cuu/mau-sac-nhan-biet/`](tien-ich/tra-cuu/mau-sac-nhan-biet/Page.jsx) | Màu sắc và dấu hiệu nhận biết | [Xem](docs/images/mau-sac-nhan-biet.webp) |
+| Tra cứu | [`tra-cuu/danh-phap-huu-co/`](tien-ich/tra-cuu/danh-phap-huu-co/Page.jsx) | Danh pháp hữu cơ | [Xem](docs/images/danh-phap-huu-co.webp) |
+| Tra cứu | [`tra-cuu/dieu-kien-phan-ung/`](tien-ich/tra-cuu/dieu-kien-phan-ung/Page.jsx) | Điều kiện phản ứng | [Xem](docs/images/dieu-kien-phan-ung.webp) |
+| Tra cứu | [`tra-cuu/doc-danh-phap/`](tien-ich/tra-cuu/doc-danh-phap/Page.jsx) | Đọc danh pháp, có hỗ trợ AI | [Xem](docs/images/doc-danh-phap.webp) |
 
 ## Phiên bản và công nghệ
 
@@ -224,7 +244,7 @@ Phiên bản lấy từ **lockfile từng phân hệ**, không suy ra từ kho�
 
 | Phân hệ | Version package | React | Vite | TypeScript | Tailwind CSS | Three.js |
 | --- | --- | --- | --- | --- | --- | --- |
-| Web chính / API | Chưa khai báo | — | — | 5.9.3 | 3.4.19 | 0.165.0 |
+| Web chính / API | Chưa khai báo | 19.3.1 | 6.4.6 | 5.9.3 | 3.4.19 | 0.165.0 |
 | Lab 2D | 1.0.0 | 19.3.0 | 6.4.4 | 5.8.3 | 4.3.3 | — |
 | Lab 3D | 0.0.0 | 19.2.7 | 6.4.3 | 5.8.3 | 4.3.2 | 0.185.1 |
 | Lab Safety | 0.0.0 | 19.3.0 | 6.4.4 | 5.8.3 | 4.3.3 | 0.185.1 |
@@ -239,7 +259,7 @@ Web gốc còn khóa **3Dmol.js 2.5.5**, **esbuild 0.28.2**, **Playwright 1.64.1
 
 ```mermaid
 flowchart TD
-  Browser[Trình duyệt] --> Static[Web chính + platform + 7 ứng dụng React]
+  Browser[Trình duyệt] --> Static[React + Vite · web chính và 7 phân hệ]
   Static --> Data[JSON / SDF / CIF / media trong dist]
   Static --> Local[LocalStorage / IndexedDB]
   Static --> API[api/dispatch.ts]
@@ -253,6 +273,7 @@ flowchart TD
 | Folder | Dùng làm gì? |
 | --- | --- |
 | `api/`, `server/` | Entry API và xử lý phía server |
+| [src/](src/) | Điểm vào React, trang học tập, bố cục và bảng tuần hoàn |
 | `platform/` | Sidebar, tìm nhanh, tiện ích, viewer cấu trúc, ôn tập |
 | `js/`, `css/` | Bảng tuần hoàn, hồ sơ, chatbot và editor |
 | `data/` | Manifest, nội dung nguyên tố và danh mục tính năng |
@@ -267,35 +288,66 @@ flowchart TD
 | `scripts/` | Build, preview, sinh/audit dữ liệu, công cụ tài liệu |
 | `tests/` | Node tests và Playwright tests nền tảng |
 | `docs/` | Tài liệu và ảnh minh họa |
-| `Các nguyên tố hóa học trong bảng tuần hoàn/` | Tư liệu nội dung theo nguyên tố còn lưu trong source |
+| `DATA PERIOD TABLE/` | Tư liệu nội dung theo nguyên tố còn lưu trong source |
 | `dist/`, `node_modules/`, `.cache/`, `artifacts/` | Output, dependency, cache và kết quả kiểm tra |
 
 **[SOURCE_MAP.md](docs/SOURCE_MAP.md)** giải thích chi tiết từng folder con, file entry/config, nơi sửa từng chức năng và các thư mục được sinh tự động. Người mới đọc source nên bắt đầu từ tài liệu này.
 
 ## Phát triển, build và cấu hình
 
+### Tổ chức mã React
+
+[Điểm vào chính](src/main.jsx) chọn trang theo URL và chỉ nạp module cần dùng. [Vite](vite.config.mjs) lấy các trang từ cùng tập thư mục. Điều hướng giữa các trang vẫn dùng đường dẫn thật, nên người học có thể lưu liên kết hoặc tải lại trực tiếp.
+
+| Muốn thay đổi | Nơi bắt đầu | Kiểm tra nhanh |
+| --- | --- | --- |
+| Tìm kiếm, thẻ, bản đồ nhiệt | [src/periodic/](src/periodic/) | Tìm `dong`, mở Cu, tải lại trang |
+| Menu và tìm nhanh | [sidebar.js](platform/sidebar.js), [search-index.js](platform/search-index.js) | Nhấn Ctrl+K, nhập `H2O` |
+| Công cụ mới | Tạo `tien-ich/<nhóm>/<tên>/index.html` và `Page.jsx` xuất component mặc định, thêm mục trong [danh mục](data/features/main.json) | Khởi động lại Vite, mở trực tiếp URL mới và tìm trong danh mục |
+| Ôn tập | [Study.jsx](src/Study.jsx), [bộ chấm bài](platform/study.js) | Trả lời, tải lại và kiểm tra tiến độ |
+| Cấu trúc 3D | [Structures.jsx](src/Structures.jsx), [trình xem](platform/viewer.js) | Mở `/tien-ich/cau-truc-3d/?compound=cid-962` |
+| Tài liệu | [Dữ liệu Trung tâm](trung-tam/src/data/), [script sinh bài](scripts/build-library.mjs) | Kiểm tra đường dẫn, liên kết chất và nguồn trích dẫn |
+
+Phần hiển thị 3D, chấm bài và một số bộ tính vẫn dùng JavaScript thao tác trên DOM sau khi React gắn component. Khi thêm giao diện mới, nên quản lý trạng thái bằng React và đặt logic tính toán trong hàm độc lập. Trang biên tập, khảo sát, 404 và một số URL cũ còn dùng HTML riêng.
+
 ### Làm việc với một phân hệ
 
-Mỗi app có manifest/lockfile riêng, không dùng npm workspace chung. `npm ci` ở gốc chỉ cài dependency gốc. Build nền tảng cài app con khi thiếu `node_modules`; trong CI luôn chạy `npm ci` cho app con.
+[Danh sách ứng dụng](scripts/projects.mjs) quy định thư mục và tên dùng cho cache. Mỗi phân hệ giữ lockfile riêng để tái lập đúng phiên bản Three.js, Tailwind và các thư viện chuyên biệt. Ví dụ chạy Lab 2D từ gốc dự án
 
 ```sh
-# Ví dụ phát triển Lab 2D
 npm --prefix lab-2d ci
 npm --prefix lab-2d run dev
 ```
 
-Lab 2D dùng cổng `5174`, base `/lab-2d/`. Lab 3D có server development riêng cổng `6767`; Lab Safety mặc định cổng `3000`. Các app có thể trùng cổng, nên chạy riêng hoặc đổi cấu hình. Dùng preview tổng hợp `4173` để kiểm tra liên kết và API liên phân hệ.
+Lab 2D dùng cổng `5174`, Lab 3D dùng `6767`, Safety dùng `3000`. Dùng cổng `4173` khi kiểm tra kết nối giữa các phân hệ trên bản tổng hợp.
 
-| Lệnh tại gốc | Tác dụng |
+| Lệnh tại gốc | Khi nào dùng |
 | --- | --- |
-| `npm run build` | Build và ghép toàn bộ nền tảng |
-| `npm run build:static` / `npm run copy` | Đóng gói từ bản build con đã có |
-| `npm run build-lab-2d` | Build Lab 2D; cài dependency trước |
-| `npm run build-lab`, `npm run build-safety` | `npm ci` và build Lab 3D / Safety |
-| `npm run build-trung-tam`, `npm run build-dau-truong` | `npm ci` và build trung tâm / Arena |
-| `npm run build-pthh`, `npm run build-chuoi-phan-ung` | `npm ci` và build hai app phương trình |
-| `npm run dev-lab`, `npm run dev-safety` | Development Lab 3D / Safety sau khi cài dependency |
-| `npm run preview` | Phục vụ `dist/` và API local |
+| `npm run build` | Kiểm tra đầu vào, build các phân hệ thay đổi, kiểm tra thư viện và ghép vào `dist/` khi cần |
+| `npm run build:web` | Chỉ biên dịch các trang React chính vào `.cache/build/web/`. Cần bước ghép để xuất bản |
+| `npm run build:static` hoặc `npm run copy` | Ghép web với 7 bản build con sẵn có. Bỏ qua kiểm tra thay đổi mã nguồn con |
+| `npm run build:force` | Biên dịch lại cả 8 phần, bỏ qua kết quả build đã lưu |
+| `npm run setup:apps` | Cài lại phụ thuộc của cả 7 phân hệ theo lockfile, dùng sau `npm ci` ở gốc |
+| `npm run build-lab-2d` · `build-lab` · `build-safety` | Build riêng một trong ba phòng thực hành |
+| `npm run build-trung-tam` · `build-dau-truong` | Build riêng thư viện hoặc đấu trường |
+| `npm run build-pthh` · `build-chuoi-phan-ung` | Build riêng OCR hoặc chuỗi phản ứng |
+| `npm run build:data` | Tạo lại catalog, chuỗi, dữ liệu ion, cấu trúc và tài liệu khi sửa nguồn dữ liệu. Lệnh này ghi vào các thư mục được Git theo dõi |
+
+Sau khi sửa dữ liệu đầu vào, chạy `npm run build:data`, xem `git diff`, kiểm tra bằng `npm run test:platform` và build lại. Bản build thông thường đọc dữ liệu đã sinh để tránh viết lại hàng trăm hồ sơ mỗi lần sửa giao diện. Trên máy ít RAM, đặt `$env:CHEMDEX_JOBS=1` trong PowerShell trước khi build. Mặc định hai ứng dụng con được xử lý song song.
+
+### Cache và sản phẩm build
+
+| Trong `.cache/` | Nội dung |
+| --- | --- |
+| `build/` | Dấu kiểm tra đầu vào và đầu ra từng ứng dụng, bản web đã biên dịch, thư mục ghép tạm |
+| `vite/<ứng dụng>/` · `dev/` | Phụ thuộc tối ưu cho Vite và gói trình xem 3D dùng khi phát triển |
+| `vitest/<ứng dụng>/` · `tests/` | Cache module kiểm thử và bundle API tạm |
+| `playwright/results/` · `playwright/report/` | Trace khi lỗi và báo cáo HTML |
+| `api/` | Bundle server local do preview tạo khi có yêu cầu đầu tiên |
+| `python/` · `logs/` | Bytecode của script dữ liệu và nhật ký cục bộ |
+| `cod-research/` · `crystal-research/` · `periodic-table-review/` | Bản tải tham khảo cho các script nghiên cứu, có thể cần mạng để tạo lại |
+
+Git bỏ qua `.cache/`. Dừng server trước khi dọn cache. Có thể xóa riêng `.cache/build/` rồi chạy lại `npm run build`. Giữ bản tải nghiên cứu nếu còn cần phát lại dữ liệu ngoại tuyến. `node_modules/` chứa gói đã cài, `dist/` chứa sản phẩm triển khai. Ghi chú, tiến độ và phiên học nằm trong bộ nhớ trình duyệt của từng người dùng.
 
 ### Biến môi trường
 
@@ -308,17 +360,11 @@ Lab 2D dùng cổng `5174`, base `/lab-2d/`. Lab 3D có server development riên
 | `VITE_FIREBASE_*` | Cấu hình client Arena; xem `.env.example` của phân hệ |
 | `CHEMDEX_TEST_URL` | URL để browser test dùng server đã có |
 
-`scripts/preview.mjs` đọc biến process và **không tự nạp `.env`**. Với Node 22, dùng file local đã điền cấu hình:
-
-```sh
-node --env-file=.env.local scripts/preview.mjs
-```
-
-Tạo `.env.local` tại máy và chỉ điền biến cần dùng. Không đặt khóa Gemini vào `VITE_*`. Firebase của trung tâm/phân hệ có thể dùng file config/applet riêng: kiểm tra `services/`, `lib/`, `utils/` trước khi đổi môi trường. Tài khoản, Firestore rules và dữ liệu dịch vụ được cấu hình riêng với source.
+Máy chủ local nạp `.env.local` rồi `.env`. Biến đã có trong môi trường tiến trình được ưu tiên. Đặt khóa AI phía server trong `.env.local`, tránh đưa vào biến `VITE_*` vì Vite có thể đưa chúng vào mã tải xuống trình duyệt. Xem [hướng dẫn Arena](dau-truong/README.md) cho phần Firebase.
 
 ## API và triển khai
 
-Entry production: `api/dispatch.ts`; handler: `server/routes/`.
+[Bộ định tuyến API](api/dispatch.ts) chuyển yêu cầu tới các [hàm xử lý](server/routes/).
 
 | Nhóm API | Công dụng |
 | --- | --- |
@@ -328,11 +374,32 @@ Entry production: `api/dispatch.ts`; handler: `server/routes/`.
 | `/api/gemini/{chat,chain,generate,verify,community}` | Các endpoint chat, chuỗi, sinh/kiểm tra nội dung, cộng đồng |
 | `/api/generate-questions`, `/api/feedback` | Tạo câu hỏi, phản hồi |
 
-Vercel: **Root Directory `ChemDex`**, **Node 22**, **Build Command `npm run build`**, **Output Directory `dist`**. `vercel.json` khai báo redirect lab, rewrite API và fallback hai route trung tâm. Host tĩnh chỉ phục vụ `dist` cần bổ sung API/rewrite tương ứng để dùng các tính năng dịch vụ.
+Khi triển khai trên Vercel từ kho chung, chọn thư mục gốc `ChemDex`, Node 22, lệnh `npm run build` và đầu ra `dist`. `vercel.json` khai báo redirect lab, rewrite API và fallback hai route trung tâm. Host tĩnh chỉ phục vụ `dist` cần bổ sung API/rewrite tương ứng để dùng các tính năng dịch vụ.
 
 Server riêng có thể có API development bổ sung; endpoint trong `server.ts` không mặc nhiên được đăng ký ở dispatcher production. Xem [hướng dẫn nền tảng](docs/PLATFORM_UPGRADE.md), [xác nhận release](docs/RELEASE_VALIDATION.md).
 
+### Lỗi thường gặp
+
+| Dấu hiệu | Cách xử lý |
+| --- | --- |
+| Vite mở được trang chủ nhưng vào lab gặp 404 | Chạy `npm run build` để có bản ghép, hoặc khởi chạy riêng phân hệ cần sửa |
+| Lệnh ghép báo `Missing build` | Chạy `npm run build` thay cho `build:static` khi chưa có đủ 7 thư mục đầu ra |
+| Bản xem trước vẫn hiện nội dung cũ | Xác nhận đang mở đúng cổng, chạy lệnh build rồi tải lại trang. Dùng `build:force` nếu đã đổi môi trường biên dịch |
+| Bài viết hoặc mô hình thiếu liên kết | Xem [báo cáo cấu trúc](shared/structure-generation-report.json), chạy `npm run library:audit` và đối chiếu mã chất gốc |
+| API trả 404 trên host chỉ phục vụ file | Chạy `npm run preview` để kiểm tra cục bộ và đối chiếu [cấu hình định tuyến](vercel.json) trên máy chủ |
+| Máy yếu hoặc hết RAM khi build | Đặt `CHEMDEX_JOBS=1` để xử lý từng phân hệ |
+
 ## Kiểm tra và bảo trì tài liệu
+
+Để kiểm tra nhanh phần React vừa ghép trên Windows có sẵn Edge, chạy từ gốc sau khi build
+
+```sh
+npm run test:browser -- --project=edge tests/browser/react-pages.spec.mjs
+```
+
+Bộ kiểm tra này duyệt 20 tiện ích, thử tính số mol, chuyển giữa bảng và thẻ, bật bản đồ nhiệt và kiểm tra liên kết hồ sơ. Có thể thay `edge` bằng `chromium` sau khi cài trình duyệt của Playwright.
+
+### Kiểm tra từng phân hệ
 
 Chọn lệnh phù hợp phần thay đổi; không có `npm test` tổng hợp tại gốc.
 
@@ -364,12 +431,14 @@ Playwright tự khởi động preview nếu chưa chỉ định URL khác. Quy 
 Cập nhật phiên bản và ảnh:
 
 ```sh
-node scripts/generate-readme-versions.mjs 2026-11-08
+node scripts/generate-readme-versions.mjs 2026-12-14
 # Khi preview đang chạy, dùng terminal khác:
 node scripts/capture-readme.mjs
 ```
 
 Đổi ngày chốt khi tạo snapshot mới. Script chụp dùng Edge headless trên Windows, Chromium trên hệ khác; viewport **1440 × 960**, riêng bảng tuần hoàn **1920 × 1080** để hiển thị đủ các cột, xuất WebP ở `docs/images/`. Có thể chụp riêng bằng `node scripts/capture-readme.mjs periodic chatbot`. Đổi server bằng `CHEMDEX_SCREENSHOT_URL`. [Manifest ảnh](docs/images/manifest.json) ghi URL, kích thước và thời điểm chụp. Ảnh ở trạng thái chưa đăng nhập; nội dung cộng đồng có thể thay đổi. Khi đổi dependency, sinh lại [VERSIONS.md](docs/VERSIONS.md) và đồng bộ bảng tóm tắt README.
+
+Ảnh đầu trang [react-periodic.png](docs/images/react-periodic.png) chụp riêng ở kích thước 1440 × 960 với chế độ Độ âm điện.
 
 ## Dữ liệu, đóng góp và giấy phép
 

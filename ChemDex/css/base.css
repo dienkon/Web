@@ -46,7 +46,7 @@
       /* Draggable Periodic Table */
       .periodic-table-wrapper {
         overflow: auto;
-        padding: 20px 40px 40px 40px;
+        padding: 14px clamp(10px, 1.4vw, 24px) 32px;
         cursor: grab;
         user-select: none;
       }
@@ -57,10 +57,11 @@
       .periodic-table {
         display: grid;
         /* Thêm cột/hàng đầu tiên cho Header */
-        grid-template-columns: 20px repeat(18, minmax(65px, 1fr));
+        grid-template-columns: 20px repeat(18, minmax(0, 1fr));
         grid-template-rows: 20px repeat(10, minmax(70px, 1fr));
         gap: 6px;
-        min-width: 1250px;
+        width: 100%;
+        min-width: 1150px;
         pointer-events: none; /* Let wrapper handle drag */
       }
 

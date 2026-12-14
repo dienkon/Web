@@ -3,6 +3,7 @@ import react from '@vitejs/plugin-react';
 import path from 'path';
 
 export default defineConfig({
+  cacheDir: path.resolve(__dirname, "../.cache/vitest/lab-2d"),
   plugins: [react()],
   resolve: {
     alias: {
@@ -11,6 +12,7 @@ export default defineConfig({
     },
   },
   test: {
+    fsModuleCachePath: path.resolve(__dirname, '../.cache/vitest/lab-2d/modules'),
     globals: true,
     environment: 'node',
   },

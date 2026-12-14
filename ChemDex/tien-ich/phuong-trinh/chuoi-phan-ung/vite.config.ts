@@ -5,6 +5,7 @@ import path from "path";
 import { defineConfig } from "vite";
 
 export default defineConfig({
+    cacheDir: path.resolve(__dirname, "../../../.cache/vite/chain"),
   base: "/tien-ich/phuong-trinh/chuoi-phan-ung/",
 
   plugins: [chemicalNamesPlugin(),react(), tailwindcss()],

@@ -11,12 +11,13 @@ __pycache__/
 .vercel/
 playwright-report/
 test-results/
-artifacts/platform/
 
+# Dữ liệu tạm của từng công cụ nằm trong .cache/ ở gốc ChemDex
 .cache/
+*.tsbuildinfo
+*.py[cod]
 
 /artifacts/
-.vercel
 src-rust/target/
 android/build/
 android/*.jks

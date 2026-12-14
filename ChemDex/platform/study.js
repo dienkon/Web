@@ -1,8 +1,8 @@
 import bank from "../shared/study-questions.json";
 import gdpt from "../shared/study-gdpt2018.json";
-import { shell, escape, read, write, toast } from "./common.js";
+import { escape, read, write, toast } from "./common.js";
 
-shell("study");
+export function mountStudy() {
 
 const $ = (id) => document.getElementById(id);
 
@@ -95,32 +95,6 @@ function computeTopicWeakness() {
   }
   return [...map.values()].sort((a, b) => b.wrong / b.total - a.wrong / a.total || b.wrong - a.wrong);
 }
-
-document.querySelector("#app").innerHTML = `
-  <section class="hero">
-    <div>
-      <div class="eyebrow">ÔN TẬP &amp; THI THỬ CHUẨN GDPT 2018</div>
-      <h1>Luyện chắc kiến thức, sẵn sàng mọi dạng đề mới.</h1>
-      <p>Đầy đủ 3 định dạng đề Bộ GD&amp;ĐT (Trắc nghiệm 4 lựa chọn, Đúng/Sai 4 ý, Trả lời ngắn), đấu tốc độ 1v1 và hệ thống tự động thống kê lỗ hổng kiến thức.</p>
-    </div>
-    <div class="hero-stat">
-      <strong>${bank.length + gdpt.trueFalse.length + gdpt.shortAnswer.length}</strong>
-      <span>CÂU HỎI CÓ LỜI GIẢI</span>
-      <div class="hero-stat-sub">3 định dạng GDPT 2018 · Lưu tiến độ tự động</div>
-    </div>
-  </section>
-
-  <div class="structure-mode-tabs" role="tablist" aria-label="Chế độ ôn tập">
-    <button type="button" class="mode-tab" role="tab" data-study-tab="mcq">📘 Phần I · Trắc nghiệm (${bank.length})</button>
-    <button type="button" class="mode-tab" role="tab" data-study-tab="tf">✅ Phần II · Đúng/Sai 4 ý (${gdpt.trueFalse.length}) <span class="mode-tab-pill">GDPT 2018</span></button>
-    <button type="button" class="mode-tab" role="tab" data-study-tab="sa">🔢 Phần III · Trả lời ngắn (${gdpt.shortAnswer.length})</button>
-    <button type="button" class="mode-tab" role="tab" data-study-tab="duel">⚔️ Đấu 1v1 ChemBot</button>
-    <button type="button" class="mode-tab" role="tab" data-study-tab="mock">📝 Thi thử thang 10</button>
-  </div>
-
-  <div id="weakness-banner"></div>
-  <div id="study-workspace"></div>
-`;
 
 function renderWeaknessBanner() {
   const host = $("weakness-banner");
@@ -918,3 +892,5 @@ document.querySelectorAll("[data-study-tab]").forEach((btn) => {
 });
 
 renderAll();
+return stopDuelTimer;
+}

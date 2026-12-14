@@ -6,6 +6,7 @@ import {defineConfig} from 'vite';
 
 export default defineConfig(() => {
   return {
+    cacheDir: path.resolve(__dirname, "../.cache/vite/safety"),
     base: './',
     plugins: [chemicalNamesPlugin(),
       react(),

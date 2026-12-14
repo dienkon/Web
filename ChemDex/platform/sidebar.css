@@ -97,8 +97,8 @@
 #quick-search .sr-only { position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip:rect(0,0,0,0); white-space:nowrap; border:0; }
 .chemdex-shell body[data-cd-standalone]:not([data-light-tool]) { color:#e2e8f0; background:#1e293b; padding-right:20px; padding-top:24px; padding-bottom:24px; }
 .chemdex-shell body[data-cd-standalone][data-light-tool] { color:#0f172a; background:#f8fafc; padding-right:20px; padding-top:24px; padding-bottom:24px; }
-.chemdex-shell body[data-cd-standalone] > main { margin:auto; }
-.chemdex-shell body[data-cd-standalone] > a.fixed { display:none; }
+.chemdex-shell body[data-cd-standalone] :is(#root) > main { margin:auto; }
+.chemdex-shell body[data-cd-standalone] :is(#root) > a.fixed { display:none; }
 .chemdex-shell [data-cd-standalone]:not([data-light-tool]) .glass-effect,.chemdex-shell [data-cd-standalone]:not([data-light-tool]) .bg-white { background:#253348; border-color:#475569; color:#e2e8f0; }
 .chemdex-shell [data-cd-standalone]:not([data-light-tool]) .text-slate-800,.chemdex-shell [data-cd-standalone]:not([data-light-tool]) .text-slate-900 { color:#e2e8f0; }
 .chemdex-shell [data-cd-standalone]:not([data-light-tool]) .text-slate-500,.chemdex-shell [data-cd-standalone]:not([data-light-tool]) .text-slate-600,.chemdex-shell [data-cd-standalone]:not([data-light-tool]) .text-slate-700 { color:#b2c1d5; }
@@ -192,7 +192,7 @@ html.chemdex-shell:has(body[data-light-tool]) .cd-mobile-action {
   border-color: #e2e8f0;
   color: #475569;
 }
-html.chemdex-shell:has(body[data-page="tools"]) body > footer {
+html.chemdex-shell:has(body[data-page="tools"]) body :is(#root) > footer {
   background: #ffffff;
   border-top: 1px solid #e2e8f0;
   color: #64748b;

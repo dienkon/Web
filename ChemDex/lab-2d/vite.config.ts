@@ -6,6 +6,7 @@ import path from 'path';
 
 export default defineConfig(({ mode }) => {
   return {
+    cacheDir: path.resolve(__dirname, "../.cache/vite/lab-2d"),
     plugins: [chemicalNamesPlugin(),
       react(),
       tailwindcss(),

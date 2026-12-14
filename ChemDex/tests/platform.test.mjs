@@ -123,7 +123,7 @@ test("production package excludes development sources and missing assets are not
   );
 });
 test("serverless routes validate inputs and retain JSON errors", async () => {
-  const file = ".cache/test-api.mjs";
+  const file = ".cache/tests/test-api.mjs";
   await build({
     entryPoints: ["api/dispatch.ts"],
     bundle: true,

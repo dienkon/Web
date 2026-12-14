@@ -124,6 +124,7 @@ function openOnboardingGuide(triggerEl) {
 }
 
 function registerServiceWorker() {
+  if (import.meta.env?.DEV) return;
   if (typeof navigator === 'undefined' || !('serviceWorker' in navigator)) return;
   if (!['https:', 'http:'].includes(location.protocol)) return;
   window.addEventListener('load', () => {

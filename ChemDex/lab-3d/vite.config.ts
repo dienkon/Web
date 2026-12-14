@@ -6,6 +6,7 @@ import {defineConfig} from 'vite';
 
 export default defineConfig(() => {
   return {
+    cacheDir: path.resolve(__dirname, "../.cache/vite/lab-3d"),
     base: './',
     plugins: [chemicalNamesPlugin(),
       react(),
@@ -15,6 +16,10 @@ export default defineConfig(() => {
         apply: 'serve',
         configureServer(server) {
           server.middlewares.use((req, res, next) => {
+            // Existing browser audits import the optimized React Three Fiber module directly.
+            if (req.url?.startsWith('/node_modules/.vite/deps/')) {
+              req.url = req.url.replace('/node_modules/.vite/deps/', '/@fs/' + path.resolve(__dirname, '../.cache/vite/lab-3d/deps').replaceAll('\\','/') + '/');
+            }
             const rawUrl = req.url?.split('?')[0] || '';
             if (
               rawUrl === '/' ||
@@ -67,6 +72,7 @@ export default defineConfig(() => {
     },
     server: {
       port: 6767,
+      fs: { allow: [path.resolve(__dirname, "..")] },
       proxy: {
         '/api': {
           target: 'http://localhost:5500',

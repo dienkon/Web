@@ -1,16 +1,27 @@
 # Bản đồ mã nguồn ChemDex
 
-Cập nhật: **08/11/2026**. Đường dẫn trong bảng tính từ thư mục `ChemDex/`. Bảng tập trung vào thư mục source và tài nguyên có ý nghĩa; các thư mục chứa từng nguyên tố, từng ảnh nghiên cứu hoặc cache trình duyệt được giải thích theo nhóm.
+Cập nhật: **14/12/2026**. Đường dẫn trong bảng tính từ thư mục `ChemDex/`. Bảng tập trung vào thư mục source và tài nguyên có ý nghĩa; các thư mục chứa từng nguyên tố, từng ảnh nghiên cứu hoặc cache trình duyệt được giải thích theo nhóm.
 
 ## Đọc source theo thứ tự nào?
 
 1. [README](../README.md): chức năng, URL, ảnh và cách chạy.
 2. [package.json](../package.json) → [scripts/build-platform.mjs](../scripts/build-platform.mjs): biết ứng dụng nào được build, file nào được đưa ra `dist/`.
 3. [platform/sidebar.js](../platform/sidebar.js): bản đồ điều hướng thực tế của toàn website.
-4. [nguyen-to.html](../nguyen-to.html) → [js/main.js](../js/main.js), [js/app.js](../js/app.js): giao diện bảng tuần hoàn và trang chi tiết.
+4. [Điểm vào React](../src/main.jsx) → [trang chủ](../src/periodic/Home.jsx) → [bảng và thẻ](../src/periodic/Table.jsx) → [hồ sơ](../src/periodic/Article.jsx).
 5. Với ứng dụng React: `src/main.tsx` → `src/App.tsx` → `components/`, `store/`, engine hoặc services của phân hệ.
 6. Với dữ liệu: đọc `shared/`, `data/`, sau đó scripts sinh dữ liệu và tests liên quan.
 7. Với API: [api/dispatch.ts](../api/dispatch.ts) → handler trong `server/routes/`.
+
+## Web React
+
+| Đường dẫn | Vai trò |
+| --- | --- |
+| `src/main.jsx`, `vite.config.mjs` | Chọn trang theo URL và cấu hình đầu vào nhiều trang |
+| `src/Workspace.jsx`, `src/Tools.jsx` | Bố cục, tìm kiếm, ghim và công cụ nhanh |
+| `src/Structures.jsx`, `src/Study.jsx` | Giao diện trình xem và ôn tập, kết nối bộ xử lý trong `platform/` |
+| `tien-ich/*/*/Page.jsx` | Component của từng công cụ độc lập |
+| `scripts/projects.mjs` | Danh sách ứng dụng, kiểm tra thay đổi và giới hạn build song song |
+| `.cache/` | [Các nhóm cache](../README.md#cache-và-sản-phẩm-build) |
 
 ## Thư mục cấp cao
 
@@ -43,14 +54,14 @@ Cập nhật: **08/11/2026**. Đường dẫn trong bảng tính từ thư mục
 | `platform/sidebar.js`, `sidebar.css` | Sidebar chung, menu mobile, Ctrl/Cmd+K và trạng thái thu gọn |
 | `platform/common.js` | Hàm dựng shell, chuẩn hóa chuỗi, lưu tùy chọn và thông báo |
 | `platform/catalog.js` | Kết hợp 5 mục khám phá/thực hành với 20 công cụ trong manifest |
-| `platform/tools.js` | Tìm/lọc/ghim công cụ, cân bằng nhanh và chuyển tới chuỗi phản ứng |
+| `src/Tools.jsx` | Tìm/lọc/ghim công cụ, cân bằng nhanh và chuyển tới chuỗi phản ứng |
 | `platform/search.js`, `search-index.js` | Hộp tìm nhanh toàn web và chỉ mục tìm kiếm |
-| `platform/periodic.js`, `periodic-model.js` | Module bảng tuần hoàn của nền tảng và mô hình dữ liệu cho bảng; giao diện home hiện dùng HTML gốc `nguyen-to.html` |
+| `platform/periodic.js`, `periodic-model.js` | Module bảng tuần hoàn của nền tảng và mô hình dữ liệu cho bảng; trang chủ hiện dùng `src/periodic/Home.jsx` |
 | `platform/structures.js` | Danh mục phân tử/ion/tinh thể, lọc và liên kết hồ sơ/lab |
 | `platform/viewer.js`, `viewer-canvas.js` | Viewer cấu trúc, render canvas, đo hình học và xuất cấu trúc/ảnh |
 | `platform/study.js` | Bộ câu hỏi, giải thích đáp án và tiến độ ôn tập |
 | `platform/styles.css`, `tailwind.css` | Style nền tảng và đầu vào build utility CSS |
-| `js/main.js`, `app.js`, `core.js`, `periodic.js` | Khởi tạo và điều phối bảng tuần hoàn, nội dung và tương tác nguyên tố |
+| `src/main.jsx`, `js/core.js`, `js/periodic.js` | Khởi tạo và điều phối bảng tuần hoàn, nội dung và tương tác nguyên tố |
 | `js/model-media.js`, `js/three/` | Media mô hình và cấu trúc tinh thể Three.js |
 | `js/chatbot.js` | Chatbot, gợi ý câu hỏi theo ngữ cảnh và giao tiếp API |
 | `js/data-editor.js`, `js/data-editor/` | State editor, sửa JSON/dạng bảng/tài liệu, xem trước, diff, draft, export và tích hợp Firebase |
@@ -77,10 +88,12 @@ Các công cụ HTML dùng logic/style nền tảng hoặc script trong trang. H
 
 | Đường dẫn trong `tien-ich/` | Công dụng |
 | --- | --- |
-| `index.html` | Cổng 25 mục tiện ích, do `platform/tools.js` dựng |
+| `index.html` | Cổng 27 mục tiện ích, do `src/Tools.jsx` dựng |
 | `cau-truc-3d/` | Trang viewer cấu trúc phân tử, ion và tinh thể |
 | `phuong-trinh/nhan-dien-pthh-thong-minh/` | App React nhận diện phương trình từ văn bản/ảnh, OCR và phân tích |
 | `phuong-trinh/chuoi-phan-ung/` | App React tra cứu và giải chuỗi chuyển hóa |
+| `phuong-trinh/bao-toan-electron/` | Bảo toàn electron và quy đổi |
+| `hoa-ly/pho-ir-ms/` | Phổ IR và MS |
 | `phuong-trinh/so-oxi-hoa/` | Xác định số oxi hóa |
 | `phuong-trinh/phuong-trinh-ion-rut-gon/` | Viết phương trình ion rút gọn |
 | `phuong-trinh/tinh-theo-phuong-trinh/` | Tính lượng chất theo hệ số phản ứng |
@@ -231,7 +244,7 @@ Trong hai app React phương trình, `src/` chứa UI và logic, `server.ts` là
 | `server/routes/chemistry/` | Proxy tìm kiếm/cấu trúc PubChem và helper upstream |
 | `server/routes/experiment/` | Xử lý đề xuất AI và trộn hóa chất |
 | `server/routes/gemini/` | Chat, chuỗi phản ứng, generate, verify, cộng đồng và client AI phía server |
-| `scripts/build-platform.mjs` | Sinh dữ liệu, build 7 app, copy runtime, bundle nền tảng/vendor, dựng CSS và hoàn thiện HTML |
+| `scripts/build-platform.mjs` | Ghép 7 phân hệ và web React vào `dist/`. Dùng `npm run build:data` riêng để sinh dữ liệu |
 | `scripts/preview.mjs` | Phục vụ `dist/` và dispatch API local; có redirect lab và fallback trung tâm |
 | `scripts/build-reaction-data.mjs`, `generate-reaction-*`, `audit-reaction-catalog.mjs` | Sinh, tổng hợp và kiểm tra catalog phản ứng/chuỗi |
 | `scripts/build-library.mjs`, `audit-library.mjs` | Sinh và kiểm tra hồ sơ/thư viện |
@@ -255,8 +268,8 @@ Trong hai app React phương trình, `src/` chứa UI và logic, `server.ts` là
 | --- | --- |
 | `package.json`, `package-lock.json` | Lệnh cấp nền tảng và dependency gốc |
 | `.nvmrc` | Node 22 |
-| `nguyen-to.html` | Source HTML trang bảng tuần hoàn và hồ sơ nguyên tố; build copy thành `dist/index.html` |
-| `index.html` | HTML entry còn lưu tại gốc; khi build, home cuối cùng được lấy từ `nguyen-to.html` |
+| `dist/nguyen-to.html` | URL tương thích, được lấy từ cùng bản React với `dist/index.html` |
+| `index.html` | Điểm vào Vite của bảng tuần hoàn |
 | `tai-lieu-so.html` | Entry tài liệu tương thích |
 | `thi-nghiem.html` | Trang thí nghiệm cũ; preview/Vercel redirect sang `/lab-2d/` |
 | `edit.html`, `data-editor.html` | Hai entry phục vụ biên tập dữ liệu |

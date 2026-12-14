@@ -11,7 +11,6 @@ import {
 import "./viewer.js";
 import { mountMoleculeBuilder, mountOrbitalViewer } from "./molecule-builder.js";
 import {
-  shell,
   normalize,
   escape,
   display,
@@ -20,7 +19,7 @@ import {
   toast,
 } from "./common.js";
 
-shell("structures");
+export function mountStructures(){
 
 const params = new URLSearchParams(location.search),
   embedded = params.get("embed") === "1";
@@ -49,94 +48,6 @@ const KIND_LABELS = {
   atom: "ĐƠN NGUYÊN TỬ",
   unavailable: "CHẤT TRONG LAB",
 };
-
-const SHOWCASE_PRESETS = [
-  { id: "cid-962", label: "H₂O · Nước" },
-  { id: "cid-241", label: "C₆H₆ · Benzen" },
-  { id: "chem-cuso4", label: "CuSO₄ · Đồng(II) sunfat" },
-  { formula: "CuSO4·5H2O", label: "CuSO₄·5H₂O · Chất ngậm nước" },
-  { id: "chem-k2cr2o7", label: "K₂Cr₂O₇ · Kali đicromat" },
-  { id: "crystal-nacl", label: "NaCl · Tinh thể Halite" },
-  { id: "cid-2519", label: "C₈H₁₀N₄O₂ · Caffeine" },
-  { id: "chem-methyl-orange", label: "Metyl da cam · Azo 3D" },
-];
-
-document.querySelector("#app").innerHTML = `${
-  embedded
-    ? ""
-    : `<section class="hero structure-hero">
-        <div>
-          <div class="eyebrow">PHÒNG QUAN SÁT CẤU TRÚC & LIÊN KẾT 3D</div>
-          <h1>Khám phá cấu trúc hóa học trong không gian 3D.</h1>
-          <p>Khám phá phân tử, thành phần ion và mạng tinh thể; nguồn tọa độ và mức mô phỏng được ghi theo từng chất.</p>
-          <div class="showcase-strip" aria-label="Cấu trúc 3D tiêu biểu">
-            <span class="showcase-label">Khám phá nhanh:</span>
-            ${SHOWCASE_PRESETS.map(
-              (p) =>
-                `<button class="chip showcase-chip" type="button" data-showcase-id="${escape(p.id ?? "")}" data-showcase-formula="${escape(p.formula ?? "")}">${escape(p.label)}</button>`,
-            ).join("")}
-          </div>
-        </div>
-        <div class="hero-stat structure-hero-stat">
-          <strong>${records.length}</strong>
-          <span>MÔ HÌNH CẤU TRÚC 3D</span>
-          <div class="hero-stat-sub">${records.filter(r=>r.structure?.dimension === '3d').length} bộ tọa độ có nguồn</div>
-        </div>
-      </section>
-      <div class="structure-mode-tabs" role="tablist" aria-label="Chế độ học cấu trúc 3D">
-        <button type="button" class="mode-tab is-active" role="tab" aria-selected="true" data-struct-tab="library">🧬 Thư viện 3D (${records.length})</button>
-        <button type="button" class="mode-tab" role="tab" aria-selected="false" data-struct-tab="builder">🧩 Tự lắp ghép phân tử 3D <span class="mode-tab-pill">Mới</span></button>
-        <button type="button" class="mode-tab" role="tab" aria-selected="false" data-struct-tab="orbitals">⚛️ Orbital &amp; Phân lớp 3D</button>
-      </div>`
-}
-<div id="struct-pane-library">
-<div class="toolbar panel structure-toolbar">
-  <label class="search">
-    <span class="sr-only">Tìm cấu trúc</span>
-    <input id="search" type="search" placeholder="Tìm tên chất, công thức (VD: CuSO4, K2Cr2O7, C6H6) hoặc CID…" value="${escape(query)}">
-  </label>
-  <label>
-    <span class="sr-only">Loại cấu trúc</span>
-    <select id="kind">
-      <option value="">Tất cả loại cấu trúc</option>
-      <option value="molecule">Phân tử cộng hóa trị</option>
-      <option value="ion">Ion đa nguyên tử</option>
-      <option value="crystal">Mạng tinh thể</option>
-      <option value="components">Thành phần ion & Phức chất</option>
-      <option value="composition">Thành phần minh họa</option>
-      <option value="atom">Đơn nguyên tử</option>
-    </select>
-  </label>
-  <label>
-    <span class="sr-only">Nhóm chất</span>
-    <select id="family">
-      <option value="">Vô cơ & Hữu cơ</option>
-      <option value="organic">Hóa hữu cơ</option>
-      <option value="inorganic">Hóa vô cơ</option>
-    </select>
-  </label>
-  <label class="toolbar-check"><input type="checkbox" id="lab"> Có trong Lab</label>
-  <label class="toolbar-check"><input type="checkbox" id="favorites"> ★ Yêu thích</label>
-  <button class="button primary" id="remote" type="button">Tra PubChem ↗</button>
-  <button class="button" id="generate" type="button">Tự tạo từ công thức</button>
-</div>
-<div class="results-meta">
-  <span id="count" role="status"></span>
-  <span>Xoay 3D, đo khoảng cách và góc trên cấu dạng đang xem</span>
-</div>
-<div class="catalog-layout">
-  <section class="catalog-list">
-    <div class="cards" id="cards"></div>
-    <div id="remote-results"></div>
-  </section>
-  <section class="panel viewer-panel" id="selected">
-    <div class="empty">Chọn một chất trong thư viện để khám phá cấu trúc.</div>
-  </section>
-</div>
-<div id="comparison"></div>
-</div>
-<div id="struct-pane-builder" hidden></div>
-<div id="struct-pane-orbitals" hidden></div>`;
 
 const $ = (id) => document.getElementById(id);
 
@@ -544,3 +455,5 @@ if (params.get("formula")) {
     remote();
   }
 } else if (!embedded && !query && !params.get("element")) open(compounds[0]);
+
+}

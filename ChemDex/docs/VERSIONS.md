@@ -1,6 +1,6 @@
 # Phiên bản ChemDex và thư viện
 
-Snapshot tài liệu: **2026-11-08**. Nguồn: 8 cặp `package.json` / `package-lock.json` trong checkout.
+Snapshot tài liệu: **2026-12-14**. Nguồn: 8 cặp `package.json` / `package-lock.json` trong checkout.
 
 Đây là phiên bản khóa để tái lập cài đặt, không phải danh sách phiên bản mới nhất trên npm. Cột khai báo giữ nguyên khoảng semver; cột khóa là phiên bản npm chọn trong lockfile. Dependency gián tiếp không được liệt kê; xem từng lockfile để tra toàn bộ cây.
 
@@ -23,7 +23,7 @@ Web gốc chưa khai báo `version`. Một số ứng dụng còn dùng tên m�
 
 | Phân hệ | React | Vite | TypeScript | Tailwind CSS | Three.js | GenAI SDK |
 | --- | --- | --- | --- | --- | --- | --- |
-| Web chính / API | — | — | 5.9.3 | 3.4.19 | 0.165.0 | 1.52.0 |
+| Web chính / API | 19.3.1 | 6.4.6 | 5.9.3 | 3.4.19 | 0.165.0 | 1.52.0 |
 | Lab 2D | 19.3.0 | 6.4.4 | 5.8.3 | 4.3.3 | — | — |
 | Lab 3D | 19.2.7 | 6.4.3 | 5.8.3 | 4.3.2 | 0.185.1 | 2.10.0 |
 | Lab Safety | 19.3.0 | 6.4.4 | 5.8.3 | 4.3.3 | 0.185.1 | 2.27.0 |
@@ -44,13 +44,20 @@ Nguồn: [manifest](../package.json), [lockfile](../package-lock.json).
 | --- | --- | --- | --- |
 | `@google/genai` | runtime | `^1.17.0` | `1.52.0` |
 | `3dmol` | runtime | `2.5.5` | `2.5.5` |
+| `katex` | runtime | `0.18.1` | `0.18.1` |
+| `react` | runtime | `^19.3.1` | `19.3.1` |
+| `react-dom` | runtime | `^19.3.1` | `19.3.1` |
 | `three` | runtime | `0.165.0` | `0.165.0` |
 | `@playwright/test` | development | `1.64.1` | `1.64.1` |
 | `@types/node` | development | `^24.0.0` | `24.13.3` |
+| `@types/react` | development | `^19.3.3` | `19.3.3` |
+| `@types/react-dom` | development | `^19.3.0` | `19.3.0` |
+| `@vitejs/plugin-react` | development | `^5.2.0` | `5.2.0` |
 | `esbuild` | development | `0.28.2` | `0.28.2` |
 | `lighthouse` | development | `13.5.0` | `13.5.0` |
 | `tailwindcss` | development | `3.4.19` | `3.4.19` |
 | `typescript` | development | `^5.9.3` | `5.9.3` |
+| `vite` | development | `^6.4.6` | `6.4.6` |
 
 ### Lab 2D
 
@@ -62,7 +69,6 @@ Nguồn: [manifest](../lab-2d/package.json), [lockfile](../lab-2d/package-lock.j
 | `lucide-react` | runtime | `^0.546.0` | `0.546.0` |
 | `react` | runtime | `^19.0.0` | `19.3.0` |
 | `react-dom` | runtime | `^19.0.0` | `19.3.0` |
-| `recharts` | runtime | `^3.10.1` | `3.10.1` |
 | `tailwind-merge` | runtime | `^3.0.2` | `3.7.0` |
 | `zustand` | runtime | `^5.0.0` | `5.0.15` |
 | `@tailwindcss/vite` | development | `^4.1.14` | `4.3.3` |

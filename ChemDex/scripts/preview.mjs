@@ -12,13 +12,14 @@ for (const filename of ['.env.local', '.env']) {
 const root = path.resolve(import.meta.dirname, ".."),
   output = path.join(root, "dist"),
   port = Number(process.env.PORT) || 4173;
-if (
+const standalone = process.argv[1] && path.resolve(process.argv[1]) === import.meta.filename;
+if (standalone && (
   process.argv.includes("--rebuild") ||
   !fs.existsSync(path.join(output, "index.html"))
-) {
+)) {
   const res = spawnSync(
     process.execPath,
-    [path.join(root, "scripts/build-platform.mjs"), "--static-only"],
+    [path.join(root, "scripts/build-platform.mjs")],
     { cwd: root, stdio: "inherit" },
   );
   if (res.status !== 0) process.exit(res.status ?? 1);
@@ -44,7 +45,7 @@ const mime = {
 let api;
 async function apiHandler() {
   if (!api) {
-    const file = path.join(root, ".cache", "preview-api.mjs");
+    const file = path.join(root, ".cache", "api", "preview.mjs");
     await build({
       entryPoints: [path.join(root, "api/dispatch.ts")],
       bundle: true,
@@ -57,7 +58,7 @@ async function apiHandler() {
   }
   return api;
 }
-const server = http.createServer(async (req, res) => {
+export async function servePreview(req, res) {
   try {
     const url = new URL(req.url, "http://localhost");
     let pathname = decodeURIComponent(url.pathname);
@@ -154,8 +155,8 @@ const server = http.createServer(async (req, res) => {
     res.writeHead(500, { "Content-Type": "application/json" });
     res.end(JSON.stringify({ error: "Preview request failed" }));
   }
-});
-server.listen(port, "127.0.0.1", () => {
+}
+if(standalone) http.createServer(servePreview).listen(port, "127.0.0.1", () => {
   console.log(`ChemDex preview http://127.0.0.1:${port}`);
   console.log(`  • Bảng tuần hoàn : http://127.0.0.1:${port}/`);
   console.log(`  • Trung tâm Tiện ích : http://127.0.0.1:${port}/tien-ich/`);

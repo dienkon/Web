@@ -33,7 +33,7 @@ test('sidebar collapses, persists across routes and expands the laboratory group
 
 test('tool directory searches without accents, filters and saves pinned tools',async({page})=>{
   await page.goto('/tien-ich/');
-  await expect(page.locator('.tool-card')).toHaveCount(25);
+  await expect(page.locator('.tool-card')).toHaveCount(27);
   await page.locator('#tool-search').fill('tinh tan');
   await expect(page.locator('.tool-card')).toHaveCount(1);
   await page.locator('[data-favorite-tool="tinh-tan"]').click();
@@ -46,7 +46,7 @@ test('tool directory searches without accents, filters and saves pinned tools',a
   await expect(page.locator('#tool-cards')).toContainText('Chưa có công cụ phù hợp');
   await page.locator('#tool-empty-reset').click();
   await page.getByRole('button',{name:'Phương trình & Phản ứng',exact:true}).click();
-  await expect(page.locator('.tool-card')).toHaveCount(5);
+  await expect(page.locator('.tool-card')).toHaveCount(6);
 });
 
 test('quick equation balances atoms and reaction chain carries the entered sequence',async({page})=>{

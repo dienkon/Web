@@ -128,7 +128,7 @@ test('video questions reject bad timestamps, answer indices and unsupported URLs
 });
 
 test('API rejects unselected video URLs, serves prepared checkpoints and explains missing server configuration',async()=>{
-  const file='.cache/test-learning-api.mjs';
+  const file='.cache/tests/test-learning-api.mjs';
   await build({entryPoints:['api/dispatch.ts'],bundle:true,format:'esm',platform:'node',packages:'external',outfile:file});
   const {default:handler}=await import(pathToFileURL(process.cwd()+'/'+file));
   const oldGemini=process.env.GEMINI_API_KEY,oldGoogle=process.env.GOOGLE_API_KEY;

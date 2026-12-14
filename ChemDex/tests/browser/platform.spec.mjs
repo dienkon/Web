@@ -53,7 +53,7 @@ test("lab uses React build and saves an actual session", async ({ page }) => {
     .getByRole("button", { name: "Thêm vào bàn thí nghiệm", exact: true })
     .click();
   await expect(page.getByRole("dialog")).toHaveCount(0);
-  await page.getByRole("button", { name: "▣ Phiên lab", exact: true }).click();
+  await page.getByRole("button", { name: "Phiên", exact: true }).click();
   await page
     .getByRole("textbox", { name: "Tên phiên" })
     .fill("Browser integration");
@@ -71,7 +71,7 @@ test("lab uses React build and saves an actual session", async ({ page }) => {
     .getByRole("button", { name: "Mở", exact: true })
     .click();
   await expect(
-    page.getByRole("button", { name: "▶ Tiếp tục", exact: true }),
+    page.getByRole("button", { name: "Resume", exact: true }),
   ).toBeVisible();
 });
 test("known structures render or provide a meaningful WebGL fallback", async ({

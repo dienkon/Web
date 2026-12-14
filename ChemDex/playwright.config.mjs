@@ -1,11 +1,12 @@
 import { defineConfig, devices } from "@playwright/test";
 export default defineConfig({
   testDir: "tests/browser",
+  outputDir: ".cache/playwright/results",
   timeout: 45000,
   expect: { timeout: 15000 },
   fullyParallel: false,
   workers: 1,
-  reporter: [["list"], ["html", { open: "never" }]],
+  reporter: [["list"], ["html", { open: "never", outputFolder: ".cache/playwright/report" }]],
   use: {
     baseURL: process.env.CHEMDEX_TEST_URL ?? "http://127.0.0.1:4173",
     trace: "retain-on-failure",

@@ -6,6 +6,7 @@ import path from "path";
 
 export default defineConfig(() => {
   return {
+    cacheDir: path.resolve(__dirname, "../.cache/vite/library"),
     base: '/trung-tam/',
     plugins: [chemicalNamesPlugin(),react(), tailwindcss()],
     resolve: {

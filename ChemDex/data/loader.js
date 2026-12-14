@@ -1,4 +1,4 @@
-const manifestUrl = new URL("./manifest.json", import.meta.url);
+const manifestUrl = typeof window === "undefined" ? new URL("./manifest.json", import.meta.url) : new URL("/data/manifest.json", window.location.origin);
 const cache = {
   manifest: null,
   element: new Map(),
