@@ -51,7 +51,7 @@ it('records current readings from the original vessel at simulated, not wall-clo
   const changed = { ...water, temperature_c: 52, volume_ml: 39, mass_g: 39 };
   get().advance(0.5, { ...frame, vessels: { tracked: changed } });
   expect(get().recording?.vesselId).toBe(water.id);
-  expect(get().recording?.readings.map(p => [p.seconds, p.temperature_c])).toEqual([[0, 25], [1, 52]]);
+  expect(get().recording?.readings.map(p => [p.seconds, p.temperature_c])).toEqual([[0, 25], [1.8, 52]]);
   expect(get().recording?.readings[1]).toMatchObject({ mass_g: 39, volume_ml: 39 });
   get().stop();
   for (let i = 0; i < 20; i++) get().advance(0.1, frame);

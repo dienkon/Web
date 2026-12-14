@@ -132,9 +132,12 @@ describe('Physical visuals and finite pressure', () => {
       unsubscribe = useAppStore.subscribe(() => { commits++; });
       for (let frame = 0; frame < 13; frame++) {
         frameTime = 1e9 + frame * 16.67;
-        useAppStore.getState().tickSimulation(1 / 60);
+        useAppStore.getState().tickSimulation(1 / 60, true);
       }
-      const expected = stepVesselThermal(initial, 13 / 60).temperature_c;
+      expect(commits).toBe(4);
+      // The thirteenth frame is pending until the next 50 ms publication.
+      for (let i = 0; i < 2; i++) useAppStore.getState().tickSimulation(1 / 60, true);
+      const expected = stepVesselThermal(initial, 15 / 60).temperature_c;
       expect(useAppStore.getState().vessels[initial.id].temperature_c).toBeCloseTo(expected, 8);
       expect(commits).toBeLessThanOrEqual(5);
       expect(commits).toBeGreaterThan(1);

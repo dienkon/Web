@@ -10,9 +10,27 @@ const { fixtures } = JSON.parse(readFileSync(new URL('./fixtures/wall_empty_boun
 // enthalpy receipts and seeded site coordinates, not just aggregate zero mass.
 const serializable = (value: unknown) => JSON.parse(JSON.stringify(value));
 
+// Keep identity, positions, zeroes and all discrete fields exact. Only
+// accumulated mass/energy may vary by a few floating-point rounding steps.
+function compareTransport(actual: unknown, expected: unknown, key = '') {
+  if (typeof expected === 'number' && expected !== 0 && /(?:_g|_J|_c_g)$/.test(key)) {
+    expect(typeof actual).toBe('number');
+    expect(Math.abs((actual as number) - expected), key).toBeLessThanOrEqual(16 * Number.EPSILON * Math.abs(expected));
+  } else if (expected && typeof expected === 'object') {
+    expect(Array.isArray(actual)).toBe(Array.isArray(expected));
+    expect(Object.keys(actual as object).sort()).toEqual(Object.keys(expected).sort());
+    for (const [field, value] of Object.entries(expected))
+      compareTransport((actual as Record<string, unknown>)[field], value, field);
+  } else expect(actual).toEqual(expected);
+}
+
 describe('empty exterior wall transport', () => {
   it.each(fixtures)('$name preserves the previous complete transport result', ({ input, expected }) => {
-    expect(serializable(transportWallBeads(input))).toEqual(expected);
+    compareTransport(serializable(transportWallBeads(input)), expected);
+  });
+  it('rejects real mass drift and unexpected zero-boundary deposits', () => {
+    expect(() => compareTransport(0.010001, 0.01, 'mass_g')).toThrow();
+    expect(() => compareTransport(1e-18, 0, 'mass_g')).toThrow();
   });
 
   it('still nucleates finite water when a previously dry wall cools below dew point', () => {

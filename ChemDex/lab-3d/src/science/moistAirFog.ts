@@ -82,7 +82,10 @@ export function waterPlumeState(source_c: number, air_c: number, rh: number, pre
   const pressure = pressure_atm * 101325, boiling = waterSaturationTemperatureC(pressure);
   if (![source_c, air_c, rh, pressure, boiling].every(Number.isFinite) || source_c < 0 || air_c < 0
     || air_c > boiling || boiling > 150 || rh < 0 || rh > 1 || pressure <= 0) return empty;
-  const sourcePartial = sourceWaterPressure_Pa ?? (source_c >= boiling ? pressure : waterSaturationPressurePa(source_c));
+  const rawPartial = sourceWaterPressure_Pa ?? (source_c >= boiling ? pressure : waterSaturationPressurePa(source_c));
+  // A pure-vapor mass ratio can round one ULP above total pressure.
+  const sourcePartial = rawPartial > pressure && rawPartial - pressure <= Number.EPSILON * pressure
+    ? pressure : rawPartial;
   const airPartial = waterSaturationPressurePa(air_c) * rh;
   const sourceH = sourceWaterEnthalpy_J_g ?? plumeWaterEnthalpyJ_G(source_c, pressure);
   if (![sourcePartial, airPartial, sourceH].every(Number.isFinite) || sourcePartial < 0 || sourcePartial > pressure

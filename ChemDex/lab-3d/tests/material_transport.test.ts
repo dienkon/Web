@@ -1,3 +1,4 @@
+import { postRecoveryExhaustG } from '../src/engine/waterVaporRouting';
 import { stepVesselThermal } from '../src/engine/thermalState';
 import { describe, expect, it } from 'vitest';
 import { useAppStore } from '../src/store/useAppStore';
@@ -238,10 +239,10 @@ describe('Store flow and cleanup preserve sample mass', () => {
         const progressed = useAppStore.getState().vessels[target.id];
         expect(progressed.contents.some(item => item.formula === 'CuO' && item.phase === 's' && item.moles > 0)).toBe(true);
         const water = progressed.contents.filter(item => item.formula === 'H2O').reduce((sum, item) => sum + item.mass_g, 0)
-          + (progressed.escapedGas_g?.H2O ?? 0) + (progressed.wallCondensation?.inner_g ?? 0);
+          + (postRecoveryExhaustG(progressed).H2O ?? 0) + (progressed.wallCondensation?.inner_g ?? 0);
         const oxide = progressed.contents.find(item => item.formula === 'CuO')!;
         expect(water).toBeCloseTo(oxide.moles * computeMolarMass('H2O'), 10);
-        expect(progressed.mass_g + (progressed.wallCondensation?.inner_g ?? 0) + (progressed.escapedGas_g?.H2O ?? 0)
+        expect(progressed.mass_g + (progressed.wallCondensation?.inner_g ?? 0) + (postRecoveryExhaustG(progressed).H2O ?? 0)
           + state.vessels[source.id].mass_g).toBeCloseTo(11, 10);
       }
     } finally { useAppStore.setState(before, true); }

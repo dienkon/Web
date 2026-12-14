@@ -133,6 +133,12 @@ describe('Emission temperature and enthalpy reach both actual VFX paths', () => 
     v.waterVaporSpecificEnthalpy_J_g = hv; v.waterVaporTemperature_c = NaN;
     expect(waterVisualState(v).visibility).toBe(0);
   });
+  it('tolerates one rounding step at saturation, but rejects excess pressure', () => {
+    const exact = waterPlumeState(boiling, 25, 0.5, 1, 101325);
+    expect(exact.visibility).toBeGreaterThan(0);
+    expect(waterPlumeState(boiling, 25, 0.5, 1, 101325.00000000001)).toEqual(exact);
+    expect(waterPlumeState(boiling, 25, 0.5, 1, 101326).status).toBe('outside-model');
+  });
   it('allows wall-only steam in live VFX and reaction playback even with zero bulk evaporation', () => {
     const dry = sample({ temperature_c: 240, volume_ml: 0, mass_g: 0, contents: [] });
     const source = { ...dry, wallCondensation: { ...stepWallCondensation(dry, 0, 0).wall,
