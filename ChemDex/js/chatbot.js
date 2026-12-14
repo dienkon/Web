@@ -5,6 +5,9 @@ import { normalizeMathMarkdown } from '../shared/chemistry/math-markdown.mjs';
 
 let chatBusy = false;
 const conversation = [];
+let conversationContext;
+let retryMessage;
+const contextKey = () => location.pathname + location.search + "|" + (window.__currentChatElement?.symbol ?? "");
 
 const chatbotResponsesUrl = new URL(
   "../data/chatbot-responses.json",
@@ -516,12 +519,22 @@ async function sendChatMessage() {
   if (send) send.disabled = true;
   try {
 
-  appendChatMessage("user", userMsg);
+  const requestContext = contextKey();
+  if (conversationContext !== requestContext) {
+    conversationContext = requestContext;
+    conversation.length = 0;
+    retryMessage = null;
+  }
+  const retry = retryMessage?.text === userMsg && retryMessage.bubble?.isConnected;
+  if (retry) retryMessage.errorRow?.remove();
+  const bubble = retry ? retryMessage.bubble : appendChatMessage("user", userMsg);
+  retryMessage = null;
   input.value = "";
   appendTypingIndicator();
   output.scrollTop = output.scrollHeight;
 
   const suggestedAnswer = await getSuggestedAnswer(userMsg);
+  if (requestContext !== contextKey()) return;
   if (suggestedAnswer) {
     document.getElementById("chat-loading")?.remove();
     await typeChatAnswer(suggestedAnswer);
@@ -550,20 +563,30 @@ async function sendChatMessage() {
       body: JSON.stringify({ prompt: userMsg, systemPrompt, history }),
       signal: AbortSignal.timeout(60000),
     });
+    if (requestContext !== contextKey()) return;
+    if (res.status === 429) throw new Error("rate-limit");
     const data = await res.json();
+    if (requestContext !== contextKey()) return;
     if (!res.ok) {
       throw new Error(data?.error || `HTTP ${res.status}`);
     }
-    answer = data.text || "Mình chưa đọc được phản hồi từ Gemini API.";
+    if (typeof data?.text !== "string" || !data.text.trim()) throw new Error("empty-answer");
+    answer = data.text;
     conversation.push({ role: 'user', text: userMsg }, { role: 'model', text: answer });
     if (conversation.length > 16) conversation.splice(0, conversation.length - 16);
   } catch (err) {
-    answer = err.name === 'TimeoutError' ? 'AI phản hồi quá lâu. Bạn có thể gửi lại câu hỏi.' : 'Chưa kết nối được trợ lý. Bạn có thể thử lại sau; các câu hỏi gợi ý vẫn dùng được với dữ liệu có sẵn.';
+    if (requestContext !== contextKey()) return;
+    if (!input.value) input.value = userMsg;
+    retryMessage = { text: userMsg, bubble };
+    answer = err.message === "rate-limit" ? "Đã đạt giới hạn yêu cầu. Hãy thử lại sau."
+      : err.name === "TimeoutError" ? "AI phản hồi quá lâu. Bạn có thể gửi lại câu hỏi."
+      : "Chưa nhận được câu trả lời. Bạn có thể thử lại hoặc dùng gợi ý có sẵn.";
   }
 
   const loading = document.getElementById("chat-loading");
   if (loading) loading.remove();
   await typeChatAnswer(answer);
+  if (retryMessage) retryMessage.errorRow = output.lastElementChild;
   } finally {
     document.getElementById('chat-loading')?.remove();
     chatBusy = false;

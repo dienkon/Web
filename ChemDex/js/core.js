@@ -2222,7 +2222,7 @@ function createVideoQuizBlock(container, block, el) {
       <div id="video-controls-${el.symbol}-${block._idx}" class="absolute inset-x-0 bottom-0 z-40 pointer-events-none opacity-100 transition-all duration-300 ease-out">
         <div class="h-24 bg-gradient-to-t from-black/85 via-black/40 to-transparent"></div>
         <div class="absolute inset-x-0 bottom-0 px-3 md:px-4 pb-3 pointer-events-auto text-white">
-          <input id="video-seek-${el.symbol}-${block._idx}" type="range" min="0" max="1000" value="0" class="w-full accent-white mb-2" />
+          <input aria-label="Tua video ${el.symbol} · ${block._idx}" id="video-seek-${el.symbol}-${block._idx}" type="range" min="0" max="1000" value="0" class="w-full accent-white mb-2" />
           <div class="flex items-center justify-between gap-2 flex-wrap">
             <div class="flex items-center gap-2 flex-wrap">
               <button id="video-play-${el.symbol}-${block._idx}" class="rounded-full bg-white/10 hover:bg-white/20 w-10 h-10 inline-flex items-center justify-center" aria-label="Play">▶</button>
@@ -2233,7 +2233,7 @@ function createVideoQuizBlock(container, block, el) {
 
             <div class="flex items-center gap-2 flex-wrap">
               <label class="flex items-center gap-2 rounded-full bg-white/10 px-3 py-2">
-                <select id="video-speed-${el.symbol}-${block._idx}" class="rounded-lg bg-transparent border border-white/20 px-2 py-1 text-sm outline-none">
+                <select aria-label="Tốc độ phát video ${el.symbol} · ${block._idx}" id="video-speed-${el.symbol}-${block._idx}" class="rounded-lg bg-transparent border border-white/20 px-2 py-1 text-sm outline-none">
                   <option value="0.5">0.5x</option>
                   <option value="0.75">0.75x</option>
                   <option value="1" selected>1x</option>

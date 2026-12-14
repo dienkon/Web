@@ -37,7 +37,7 @@ export default function Page() {
 
             <form id="c-percent" className="tab-content space-y-4">
               <div>
-                <label className="block text-xs font-semibold text-slate-500 uppercase mb-2 ml-1">
+                <label htmlFor="cp-mct" className="block text-xs font-semibold text-slate-500 uppercase mb-2 ml-1">
                   Khối lượng chất tan (m_ct) (g)
                 </label>
                 <input
@@ -48,7 +48,7 @@ export default function Page() {
                 />
               </div>
               <div>
-                <label className="block text-xs font-semibold text-slate-500 uppercase mb-2 ml-1">
+                <label htmlFor="cp-mdd" className="block text-xs font-semibold text-slate-500 uppercase mb-2 ml-1">
                   Khối lượng dung dịch (m_dd) (g)
                 </label>
                 <input
@@ -59,7 +59,7 @@ export default function Page() {
                 />
               </div>
               <div>
-                <label className="block text-xs font-semibold text-slate-500 uppercase mb-2 ml-1">
+                <label htmlFor="cp-c" className="block text-xs font-semibold text-slate-500 uppercase mb-2 ml-1">
                   Nồng độ phần trăm (C%) (%)
                 </label>
                 <input
@@ -76,7 +76,7 @@ export default function Page() {
 
             <form id="c-molar" className="tab-content hidden space-y-4">
               <div>
-                <label className="block text-xs font-semibold text-slate-500 uppercase mb-2 ml-1">
+                <label htmlFor="cm-n" className="block text-xs font-semibold text-slate-500 uppercase mb-2 ml-1">
                   Số mol chất tan (n) (mol)
                 </label>
                 <input
@@ -87,7 +87,7 @@ export default function Page() {
                 />
               </div>
               <div>
-                <label className="block text-xs font-semibold text-slate-500 uppercase mb-2 ml-1">
+                <label htmlFor="cm-v" className="block text-xs font-semibold text-slate-500 uppercase mb-2 ml-1">
                   Thể tích dung dịch (V) (L)
                 </label>
                 <input
@@ -98,7 +98,7 @@ export default function Page() {
                 />
               </div>
               <div>
-                <label className="block text-xs font-semibold text-slate-500 uppercase mb-2 ml-1">
+                <label htmlFor="cm-c" className="block text-xs font-semibold text-slate-500 uppercase mb-2 ml-1">
                   Nồng độ Mol (CM) (M)
                 </label>
                 <input
@@ -116,7 +116,7 @@ export default function Page() {
             <form id="dilution" className="tab-content hidden space-y-4">
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-xs font-semibold text-slate-500 uppercase mb-2 ml-1">
+                  <label htmlFor="dl-c1" className="block text-xs font-semibold text-slate-500 uppercase mb-2 ml-1">
                     C1 (Ban đầu)
                   </label>
                   <input
@@ -127,7 +127,7 @@ export default function Page() {
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-slate-500 uppercase mb-2 ml-1">
+                  <label htmlFor="dl-v1" className="block text-xs font-semibold text-slate-500 uppercase mb-2 ml-1">
                     V1 (Ban đầu)
                   </label>
                   <input
@@ -138,7 +138,7 @@ export default function Page() {
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-slate-500 uppercase mb-2 ml-1">
+                  <label htmlFor="dl-c2" className="block text-xs font-semibold text-slate-500 uppercase mb-2 ml-1">
                     C2 (Lúc sau)
                   </label>
                   <input
@@ -149,7 +149,7 @@ export default function Page() {
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-slate-500 uppercase mb-2 ml-1">
+                  <label htmlFor="dl-v2" className="block text-xs font-semibold text-slate-500 uppercase mb-2 ml-1">
                     V2 (Lúc sau)
                   </label>
                   <input

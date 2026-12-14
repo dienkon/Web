@@ -19,7 +19,7 @@ export default function Page() {
             </p>
             <form id="calcForm" className="space-y-4">
               <div>
-                <label className="block text-xs font-semibold text-slate-500 uppercase mb-2 ml-1">
+                <label htmlFor="dh-k" className="block text-xs font-semibold text-slate-500 uppercase mb-2 ml-1">
                   Hằng số tốc độ (k)
                 </label>
                 <input
@@ -30,7 +30,7 @@ export default function Page() {
                 />
               </div>
               <div>
-                <label className="block text-xs font-semibold text-slate-500 uppercase mb-2 ml-1">
+                <label htmlFor="dh-A" className="block text-xs font-semibold text-slate-500 uppercase mb-2 ml-1">
                   Thừa số tiền mũ (A)
                 </label>
                 <input
@@ -41,7 +41,7 @@ export default function Page() {
                 />
               </div>
               <div>
-                <label className="block text-xs font-semibold text-slate-500 uppercase mb-2 ml-1">
+                <label htmlFor="dh-ea" className="block text-xs font-semibold text-slate-500 uppercase mb-2 ml-1">
                   Năng lượng hoạt hóa (Ea) (J/mol)
                 </label>
                 <input
@@ -52,7 +52,7 @@ export default function Page() {
                 />
               </div>
               <div>
-                <label className="block text-xs font-semibold text-slate-500 uppercase mb-2 ml-1">
+                <label htmlFor="dh-t" className="block text-xs font-semibold text-slate-500 uppercase mb-2 ml-1">
                   Nhiệt độ (T) (K)
                 </label>
                 <input

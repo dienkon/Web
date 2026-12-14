@@ -19,7 +19,7 @@ export default function Page() {
             </p>
             <form id="calcForm" className="space-y-4">
               <div>
-                <label className="block text-xs font-semibold text-slate-500 uppercase mb-2 ml-1">
+                <label htmlFor="bl-a" className="block text-xs font-semibold text-slate-500 uppercase mb-2 ml-1">
                   Độ hấp thụ (A)
                 </label>
                 <input
@@ -30,7 +30,7 @@ export default function Page() {
                 />
               </div>
               <div>
-                <label className="block text-xs font-semibold text-slate-500 uppercase mb-2 ml-1">
+                <label htmlFor="bl-e" className="block text-xs font-semibold text-slate-500 uppercase mb-2 ml-1">
                   Hệ số hấp thụ phân tử (ε) (L/(mol·cm))
                 </label>
                 <input
@@ -41,7 +41,7 @@ export default function Page() {
                 />
               </div>
               <div>
-                <label className="block text-xs font-semibold text-slate-500 uppercase mb-2 ml-1">
+                <label htmlFor="bl-l" className="block text-xs font-semibold text-slate-500 uppercase mb-2 ml-1">
                   Chiều dày cuvet (l) (cm)
                 </label>
                 <input
@@ -53,7 +53,7 @@ export default function Page() {
                 />
               </div>
               <div>
-                <label className="block text-xs font-semibold text-slate-500 uppercase mb-2 ml-1">
+                <label htmlFor="bl-c" className="block text-xs font-semibold text-slate-500 uppercase mb-2 ml-1">
                   Nồng độ (C) (mol/L)
                 </label>
                 <input
@@ -67,7 +67,7 @@ export default function Page() {
               <div className="h-px w-full bg-slate-100 my-4" />
 
               <div>
-                <label className="block text-xs font-semibold text-slate-500 uppercase mb-2 ml-1">
+                <label htmlFor="bl-t" className="block text-xs font-semibold text-slate-500 uppercase mb-2 ml-1">
                   Độ truyền qua (T) (%)
                 </label>
                 <input

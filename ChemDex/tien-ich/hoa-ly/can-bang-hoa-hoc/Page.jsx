@@ -20,7 +20,7 @@ export default function Page() {
 
             <div className="grid grid-cols-2 gap-4">
               <div>
-                <label className="block text-xs font-semibold text-slate-500 uppercase mb-2 ml-1">
+                <label htmlFor="cb-a" className="block text-xs font-semibold text-slate-500 uppercase mb-2 ml-1">
                   Hệ số a
                 </label>
                 <input
@@ -32,7 +32,7 @@ export default function Page() {
                 />
               </div>
               <div>
-                <label className="block text-xs font-semibold text-slate-500 uppercase mb-2 ml-1">
+                <label htmlFor="cb-ca" className="block text-xs font-semibold text-slate-500 uppercase mb-2 ml-1">
                   [A] lúc cân bằng
                 </label>
                 <input
@@ -44,7 +44,7 @@ export default function Page() {
                 />
               </div>
               <div>
-                <label className="block text-xs font-semibold text-slate-500 uppercase mb-2 ml-1">
+                <label htmlFor="cb-b" className="block text-xs font-semibold text-slate-500 uppercase mb-2 ml-1">
                   Hệ số b
                 </label>
                 <input
@@ -56,7 +56,7 @@ export default function Page() {
                 />
               </div>
               <div>
-                <label className="block text-xs font-semibold text-slate-500 uppercase mb-2 ml-1">
+                <label htmlFor="cb-cb" className="block text-xs font-semibold text-slate-500 uppercase mb-2 ml-1">
                   [B] lúc cân bằng
                 </label>
                 <input
@@ -68,7 +68,7 @@ export default function Page() {
                 />
               </div>
               <div>
-                <label className="block text-xs font-semibold text-slate-500 uppercase mb-2 ml-1">
+                <label htmlFor="cb-c" className="block text-xs font-semibold text-slate-500 uppercase mb-2 ml-1">
                   Hệ số c
                 </label>
                 <input
@@ -80,7 +80,7 @@ export default function Page() {
                 />
               </div>
               <div>
-                <label className="block text-xs font-semibold text-slate-500 uppercase mb-2 ml-1">
+                <label htmlFor="cb-cc" className="block text-xs font-semibold text-slate-500 uppercase mb-2 ml-1">
                   [C] lúc cân bằng
                 </label>
                 <input
@@ -92,7 +92,7 @@ export default function Page() {
                 />
               </div>
               <div>
-                <label className="block text-xs font-semibold text-slate-500 uppercase mb-2 ml-1">
+                <label htmlFor="cb-d" className="block text-xs font-semibold text-slate-500 uppercase mb-2 ml-1">
                   Hệ số d
                 </label>
                 <input
@@ -104,7 +104,7 @@ export default function Page() {
                 />
               </div>
               <div>
-                <label className="block text-xs font-semibold text-slate-500 uppercase mb-2 ml-1">
+                <label htmlFor="cb-cd" className="block text-xs font-semibold text-slate-500 uppercase mb-2 ml-1">
                   [D] lúc cân bằng
                 </label>
                 <input

@@ -19,7 +19,7 @@ export default function Page() {
             </p>
             <form id="calcForm" className="space-y-4">
               <div>
-                <label className="block text-xs font-semibold text-slate-500 uppercase mb-2 ml-1">
+                <label htmlFor="nd-h" className="block text-xs font-semibold text-slate-500 uppercase mb-2 ml-1">
                   Enthalpy (ΔH) (kJ/mol)
                 </label>
                 <input
@@ -30,7 +30,7 @@ export default function Page() {
                 />
               </div>
               <div>
-                <label className="block text-xs font-semibold text-slate-500 uppercase mb-2 ml-1">
+                <label htmlFor="nd-s" className="block text-xs font-semibold text-slate-500 uppercase mb-2 ml-1">
                   Entropy (ΔS) (J/K·mol)
                 </label>
                 <input
@@ -41,7 +41,7 @@ export default function Page() {
                 />
               </div>
               <div>
-                <label className="block text-xs font-semibold text-slate-500 uppercase mb-2 ml-1">
+                <label htmlFor="nd-t" className="block text-xs font-semibold text-slate-500 uppercase mb-2 ml-1">
                   Nhiệt độ (T) (K)
                 </label>
                 <input
@@ -53,7 +53,7 @@ export default function Page() {
                 />
               </div>
               <div>
-                <label className="block text-xs font-semibold text-slate-500 uppercase mb-2 ml-1">
+                <label htmlFor="nd-g" className="block text-xs font-semibold text-slate-500 uppercase mb-2 ml-1">
                   Năng lượng Gibbs (ΔG) (kJ/mol)
                 </label>
                 <input

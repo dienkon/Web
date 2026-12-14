@@ -19,7 +19,7 @@ export default function Page() {
             </p>
             <form id="calcForm" className="space-y-4">
               <div>
-                <label className="block text-xs font-semibold text-slate-500 uppercase mb-2 ml-1">
+                <label htmlFor="ne-e0" className="block text-xs font-semibold text-slate-500 uppercase mb-2 ml-1">
                   Sức điện động chuẩn (E°) (V)
                 </label>
                 <input
@@ -30,7 +30,7 @@ export default function Page() {
                 />
               </div>
               <div>
-                <label className="block text-xs font-semibold text-slate-500 uppercase mb-2 ml-1">
+                <label htmlFor="ne-n" className="block text-xs font-semibold text-slate-500 uppercase mb-2 ml-1">
                   Số electron trao đổi (n)
                 </label>
                 <input
@@ -41,7 +41,7 @@ export default function Page() {
                 />
               </div>
               <div>
-                <label className="block text-xs font-semibold text-slate-500 uppercase mb-2 ml-1">
+                <label htmlFor="ne-q" className="block text-xs font-semibold text-slate-500 uppercase mb-2 ml-1">
                   Thương số phản ứng (Q)
                 </label>
                 <input
@@ -52,7 +52,7 @@ export default function Page() {
                 />
               </div>
               <div>
-                <label className="block text-xs font-semibold text-slate-500 uppercase mb-2 ml-1">
+                <label htmlFor="ne-t" className="block text-xs font-semibold text-slate-500 uppercase mb-2 ml-1">
                   Nhiệt độ (T) (K)
                 </label>
                 <input

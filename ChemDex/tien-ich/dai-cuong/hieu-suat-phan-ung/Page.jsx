@@ -35,7 +35,7 @@ export default function Page() {
               </p>
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-xs font-semibold text-slate-500 uppercase mb-2 ml-1">
+                  <label htmlFor="lm-a" className="block text-xs font-semibold text-slate-500 uppercase mb-2 ml-1">
                     Hệ số a
                   </label>
                   <input
@@ -47,7 +47,7 @@ export default function Page() {
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-slate-500 uppercase mb-2 ml-1">
+                  <label htmlFor="lm-na" className="block text-xs font-semibold text-slate-500 uppercase mb-2 ml-1">
                     Mol A ban đầu
                   </label>
                   <input
@@ -59,7 +59,7 @@ export default function Page() {
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-slate-500 uppercase mb-2 ml-1">
+                  <label htmlFor="lm-b" className="block text-xs font-semibold text-slate-500 uppercase mb-2 ml-1">
                     Hệ số b
                   </label>
                   <input
@@ -71,7 +71,7 @@ export default function Page() {
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-slate-500 uppercase mb-2 ml-1">
+                  <label htmlFor="lm-nb" className="block text-xs font-semibold text-slate-500 uppercase mb-2 ml-1">
                     Mol B ban đầu
                   </label>
                   <input
@@ -99,7 +99,7 @@ export default function Page() {
 
             <form id="yield" className="tab-content hidden space-y-4">
               <div>
-                <label className="block text-xs font-semibold text-slate-500 uppercase mb-2 ml-1">
+                <label htmlFor="y-actual" className="block text-xs font-semibold text-slate-500 uppercase mb-2 ml-1">
                   Lượng thực tế thu được (m hoặc n)
                 </label>
                 <input
@@ -110,7 +110,7 @@ export default function Page() {
                 />
               </div>
               <div>
-                <label className="block text-xs font-semibold text-slate-500 uppercase mb-2 ml-1">
+                <label htmlFor="y-theoretical" className="block text-xs font-semibold text-slate-500 uppercase mb-2 ml-1">
                   Lượng lý thuyết (m hoặc n)
                 </label>
                 <input
@@ -121,7 +121,7 @@ export default function Page() {
                 />
               </div>
               <div>
-                <label className="block text-xs font-semibold text-slate-500 uppercase mb-2 ml-1">
+                <label htmlFor="y-h" className="block text-xs font-semibold text-slate-500 uppercase mb-2 ml-1">
                   Hiệu suất (H%) (%)
                 </label>
                 <input
