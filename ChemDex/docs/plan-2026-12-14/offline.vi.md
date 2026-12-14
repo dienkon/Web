@@ -21,7 +21,7 @@ node docs/plan-2026-12-14/probe-offline.mjs msedge
 | Thử lại B thành công | `ready=true`, đọc B và B | Phiên mới đọc B và B |
 | Xóa tệp thứ hai của B | `ready=true`, đọc B và lỗi | Hiển thị gói thiếu, cho sửa và xác minh lại |
 
-Chương trình chỉ ghi nhận kết quả, mã thoát 0 nghĩa là đã chạy hết. Khi thay giao thức kích hoạt hoặc cách đặt tên cache, cập nhật phần tạo tình huống của bài thử cùng lúc. Giữ nguyên yêu cầu về kết quả người học quan sát được.
+Sau khi triển khai, chương trình kiểm tra tự động cả hai phiên bản, lỗi mã băm và hai yêu cầu sửa đồng thời. Bảng trên giữ số liệu trước sửa. Khi thay giao thức kích hoạt hoặc cách đặt tên cache, cập nhật phần tạo tình huống của bài thử cùng lúc. Giữ nguyên yêu cầu về kết quả người học quan sát được.
 
 ## 2. Vì sao xảy ra
 

@@ -1,5 +1,7 @@
 // Local diagnostic for the plan. Uses a fresh browser context and synthetic data.
 // Run from ChemDex with node docs/plan-2026-12-14/probe-offline.mjs msedge
+import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
 import { chromium } from "playwright";
 import { readFileSync } from "node:fs";
 import { createServer } from "node:http";
@@ -9,16 +11,20 @@ const worker = readFileSync(new URL("../../sw.js", import.meta.url), "utf8");
 const urls = ["/first", "/second"];
 let version = "A";
 let fail = false;
+let corrupt = false;
+let downloads = 0;
 const server = createServer((req, res) => {
   res.setHeader("Cache-Control", "no-store");
   if (req.url === "/sw.js") {
     res.setHeader("Content-Type", "application/javascript");
-    const bundle = { version, bytes: 2, urls };
+    const digest = createHash("sha256").update(version).digest("hex");
+    const bundle = { version, bytes: 2, urls, checksums: Object.fromEntries(urls.map(url => [url, digest])) };
     return res.end("self.bundle=" + JSON.stringify(bundle) + ";\n" + worker);
   }
   res.setHeader("Content-Type", req.url === "/" ? "text/html" : "text/plain");
   if (fail && req.url === "/second") res.statusCode = 503;
-  res.end(version);
+  if (urls.includes(req.url)) downloads++;
+  res.end(corrupt && req.url === "/second" ? "X" : version);
 });
 
 let browser;
@@ -61,7 +67,15 @@ try {
     }
   };
 
-  console.log("A", await message("tools-download"), await readOffline());
+  assert.equal((await message("tools-download")).ready, true);
+  assert.deepEqual(await readOffline(), ["A", "A"]);
+  const oldTab = await context.newPage();
+  const documentUrl = new URL("/first", page.url()).href;
+  const lazy = tab => tab.evaluate(async () => (await fetch("/second")).text());
+  await context.setOffline(true);
+  await oldTab.goto(documentUrl);
+  assert.equal(await lazy(oldTab), "A");
+  await context.setOffline(false);
   version = "B";
   fail = true;
   await page.evaluate(async () => {
@@ -78,13 +92,37 @@ try {
   const interrupted = await message("tools-download");
   const oldFile = await page.evaluate(async () =>
     (await (await caches.open("chemdex-tools-A")).match("/second"))?.text());
-  console.log("B interrupted", interrupted, { oldFile }, await readOffline());
+  assert.ok(interrupted.error);
+  assert.equal(oldFile, "A");
+  assert.deepEqual(await readOffline(), ["A", "A"]);
   fail = false;
-  console.log("B retry", await message("tools-download"), await readOffline());
+  corrupt = true;
+  assert.ok((await message("tools-download")).error);
+  assert.deepEqual(await readOffline(), ["A", "A"]);
+  corrupt = false;
+  assert.equal((await message("tools-download")).ready, true);
+  assert.deepEqual(await readOffline(), ["B", "B"]);
+  await context.setOffline(true);
+  const newTab = await context.newPage();
+  await newTab.goto(documentUrl);
+  assert.equal(await lazy(oldTab), "A");
+  assert.equal(await lazy(newTab), "B");
+  await oldTab.close();
+  await newTab.close();
+  await context.setOffline(false);
   const removed = await page.evaluate(async () =>
     (await caches.open("chemdex-tools-B")).delete("/second"));
   if (!removed) throw Error("Missing B fixture before simulated cache loss");
-  console.log("B incomplete", await message("tools-status"), await readOffline());
+  const status = await message("tools-status");
+  assert.equal(status.ready, false);
+  assert.equal(status.incomplete, true);
+  downloads = 0;
+  const results = await Promise.all([message("tools-download"), message("tools-download")]);
+  assert.ok(results.every(result => result.ready));
+  assert.equal(downloads, 1);
+  assert.ok(!(await page.evaluate(() => caches.keys())).includes("chemdex-tools-A"));
+  assert.deepEqual(await readOffline(), ["B", "B"]);
+  console.log("PASS two tabs, collection, offline upgrade, corruption, rollback, partial repair, concurrent requests");
 } finally {
   await browser?.close();
   server.close();

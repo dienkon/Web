@@ -29,18 +29,21 @@ export function packageTools(dir) {
     }
   }
   const hash = createHash("sha256");
+  const checksums = {};
   let bytes = 0;
   const urls = files.sort().map((file) => {
     const data = fs.readFileSync(path.join(dir, file));
     hash.update(file).update(data);
     bytes += data.length;
-    return "/" + file.replace(/index\.html$/, "");
+    const url = "/" + file.replace(/index\.html$/, "");
+    checksums[url] = createHash("sha256").update(data).digest("hex");
+    return url;
   });
   const source = fs.readFileSync("sw.js", "utf8");
   const version = hash.update(source).digest("hex").slice(0, 20);
   fs.writeFileSync(
     path.join(dir, "sw.js"),
-    "self.bundle=" + JSON.stringify({ version, bytes, urls }) + ";\n" + source,
+    "self.bundle=" + JSON.stringify({ version, bytes, urls, checksums }) + ";\n" + source,
   );
   console.log("Offline tools", urls.length, bytes, "bytes");
 }
