@@ -1,5 +1,7 @@
 # Lộ Trình Phát Triển ChemDex (Roadmap)
 
+Xem [kế hoạch ngày 14/12/2026](plan-2026-12-14/README.md) để tra các lỗi đã tái hiện, thứ tự triển khai và tiêu chí nghiệm thu cho từng phân hệ. Các mốc bên dưới ghi lại những giai đoạn trước.
+
 ## Hoàn thành 27/10/2026 — web chính
 
 - [x] Không gian khám phá mới, giao diện sáng/tối và danh sách mobile theo đợt.

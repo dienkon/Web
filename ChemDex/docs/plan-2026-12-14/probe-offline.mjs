@@ -1,0 +1,92 @@
+// Local diagnostic for the plan. Uses a fresh browser context and synthetic data.
+// Run from ChemDex with node docs/plan-2026-12-14/probe-offline.mjs msedge
+import { chromium } from "playwright";
+import { readFileSync } from "node:fs";
+import { createServer } from "node:http";
+import { once } from "node:events";
+
+const worker = readFileSync(new URL("../../sw.js", import.meta.url), "utf8");
+const urls = ["/first", "/second"];
+let version = "A";
+let fail = false;
+const server = createServer((req, res) => {
+  res.setHeader("Cache-Control", "no-store");
+  if (req.url === "/sw.js") {
+    res.setHeader("Content-Type", "application/javascript");
+    const bundle = { version, bytes: 2, urls };
+    return res.end("self.bundle=" + JSON.stringify(bundle) + ";\n" + worker);
+  }
+  res.setHeader("Content-Type", req.url === "/" ? "text/html" : "text/plain");
+  if (fail && req.url === "/second") res.statusCode = 503;
+  res.end(version);
+});
+
+let browser;
+server.listen(0, "127.0.0.1");
+try {
+  await once(server, "listening");
+  browser = await chromium.launch({ channel: process.argv[2] || "msedge" });
+  const context = await browser.newContext();
+  const page = await context.newPage();
+  page.setDefaultTimeout(20000);
+  await page.goto("http://127.0.0.1:" + server.address().port);
+  await page.evaluate(async () => {
+    await navigator.serviceWorker.register("/sw.js");
+    await navigator.serviceWorker.ready;
+  });
+  await page.waitForFunction(() => navigator.serviceWorker.controller);
+  const message = (action) => page.evaluate((action) => new Promise((resolve, reject) => {
+    const channel = new MessageChannel();
+    const timeout = setTimeout(() => reject(Error("No worker reply")), 15000);
+    channel.port1.onmessage = ({ data }) => {
+      clearTimeout(timeout);
+      channel.port1.close();
+      resolve(data);
+    };
+    navigator.serviceWorker.controller.postMessage(action, [channel.port2]);
+  }), action);
+  const readOffline = async () => {
+    await context.setOffline(true);
+    try {
+      return await page.evaluate((urls) => Promise.all(urls.map(async (url) => {
+        try {
+          const response = await fetch(url);
+          return response.ok ? await response.text() : String(response.status);
+        } catch {
+          return "ERROR";
+        }
+      })), urls);
+    } finally {
+      await context.setOffline(false);
+    }
+  };
+
+  console.log("A", await message("tools-download"), await readOffline());
+  version = "B";
+  fail = true;
+  await page.evaluate(async () => {
+    const registration = await navigator.serviceWorker.ready;
+    const changed = new Promise((resolve, reject) => {
+      const timeout = setTimeout(() => reject(Error("No controller change")), 15000);
+      navigator.serviceWorker.addEventListener("controllerchange", () => {
+        clearTimeout(timeout);
+        resolve();
+      }, { once: true });
+    });
+    await Promise.all([registration.update(), changed]);
+  });
+  const interrupted = await message("tools-download");
+  const oldFile = await page.evaluate(async () =>
+    (await (await caches.open("chemdex-tools-A")).match("/second"))?.text());
+  console.log("B interrupted", interrupted, { oldFile }, await readOffline());
+  fail = false;
+  console.log("B retry", await message("tools-download"), await readOffline());
+  const removed = await page.evaluate(async () =>
+    (await caches.open("chemdex-tools-B")).delete("/second"));
+  if (!removed) throw Error("Missing B fixture before simulated cache loss");
+  console.log("B incomplete", await message("tools-status"), await readOffline());
+} finally {
+  await browser?.close();
+  server.close();
+  server.closeAllConnections();
+}
