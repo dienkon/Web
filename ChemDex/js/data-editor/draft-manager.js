@@ -10,6 +10,8 @@ const DRAFT_PREFIX = "chemdex_draft_";
 
 export class DraftManager {
   constructor() {
+    this.owned = new Map();
+    this.warned = new Set();
     this.initAutoSaver();
   }
 
@@ -23,26 +25,34 @@ export class DraftManager {
     });
 
     // Clear draft when element changes are committed or discarded
-    state.subscribe("dirty", () => {
-      // Any elements that are no longer dirty can have their local draft removed
-      state.elementsList.forEach((el) => {
-        if (!state.isDirty(el.symbol)) {
-          this.clearDraft(el.symbol);
-        }
-      });
+    state.subscribe("dirty", ({ symbol, isDirty }) => {
+      if (symbol && isDirty === false && this.owned.has(symbol)) this.clearDraft(symbol);
     });
   }
 
+  warn(symbol, message) {
+    if (this.warned.has(symbol)) return;
+    this.warned.add(symbol);
+    showToast(message + " Hãy xuất bản đang sửa để giữ dữ liệu.", "warning", 10000);
+  }
+
   saveDraft(symbol, data) {
+    const sym = symbol.toUpperCase();
+    const key = DRAFT_PREFIX + sym;
     try {
-      const payload = {
-        symbol: symbol.toUpperCase(),
-        timestamp: Date.now(),
-        data,
-      };
-      localStorage.setItem(`${DRAFT_PREFIX}${symbol.toUpperCase()}`, JSON.stringify(payload));
-    } catch (e) {
-      console.warn("Failed to write local draft", e);
+      const previous = localStorage.getItem(key);
+      if (previous && previous !== this.owned.get(sym)) {
+        this.warn(sym, "Có bản nháp khác của " + sym + ". Chưa ghi đè.");
+        return false;
+      }
+      const payload = JSON.stringify({ symbol: sym, timestamp: Date.now(), data });
+      localStorage.setItem(key, payload);
+      this.owned.set(sym, payload);
+      if (this.warned.delete(sym)) showToast("Đã lưu lại bản nháp " + sym, "success");
+      return true;
+    } catch {
+      this.warn(sym, "Không lưu được bản nháp " + sym + " trên máy.");
+      return false;
     }
   }
 
@@ -57,16 +67,23 @@ export class DraftManager {
     }
   }
 
-  clearDraft(symbol) {
+  clearDraft(symbol, expected = this.owned.get(symbol.toUpperCase())) {
+    const sym = symbol.toUpperCase();
     try {
-      localStorage.removeItem(`${DRAFT_PREFIX}${symbol.toUpperCase()}`);
-    } catch (e) {
-      console.warn("Failed to clear local draft", e);
+      if (expected && localStorage.getItem(DRAFT_PREFIX + sym) === expected) {
+        localStorage.removeItem(DRAFT_PREFIX + sym);
+        this.owned.delete(sym);
+        this.warned.delete(sym);
+        return true;
+      }
+    } catch {
+      this.warn(sym, "Không thể xóa bản nháp " + sym + ".");
     }
+    return false;
   }
 
   hasDraft(symbol) {
-    return localStorage.getItem(`${DRAFT_PREFIX}${symbol.toUpperCase()}`) !== null;
+    return !!this.getDraft(symbol);
   }
 
   /**
@@ -120,17 +137,22 @@ export class DraftManager {
     containerEl.insertBefore(banner, containerEl.firstChild);
 
     banner.querySelector("#draft-restore-btn").onclick = () => {
-      state.workingCopies[symbol.toUpperCase()] = draft.data;
-      state.dirtySet.add(symbol.toUpperCase());
-      state.notify("dataUpdate", { symbol: symbol.toUpperCase(), data: draft.data });
-      state.notify("dirty", { dirtyCount: state.dirtySet.size, dirtyList: Array.from(state.dirtySet) });
+      if (JSON.stringify(this.getDraft(symbol)) !== JSON.stringify(draft)) {
+        this.warn(symbol, "Bản nháp đã thay đổi. Hãy mở lại nguyên tố.");
+        return;
+      }
+      this.owned.set(symbol.toUpperCase(), JSON.stringify(draft));
+      state.setWorkingCopyDirect(symbol, draft.data);
       banner.remove();
       showToast(`Đã khôi phục bản nháp của ${symbol}`, "success");
       if (typeof onRestore === "function") onRestore();
     };
 
     banner.querySelector("#draft-discard-btn").onclick = () => {
-      this.clearDraft(symbol);
+      if (!this.clearDraft(symbol, JSON.stringify(draft))) {
+        this.warn(symbol, "Chưa xóa vì bản nháp đã thay đổi.");
+        return;
+      }
       banner.remove();
       showToast(`Đã xóa bản nháp của ${symbol}`, "info");
       if (typeof onDiscard === "function") onDiscard();

@@ -22,11 +22,28 @@ jobs:
       - run: npm --prefix lab-2d run lint && npm --prefix lab-2d test
       - run: npm --prefix lab-3d run lint && npm --prefix lab-3d test -- --maxWorkers=2
       - run: npm --prefix lab-safety test && npm --prefix lab-safety run test:practical
-      - run: npm run lint:api && npm run test:platform
+      - run: npm run lint:api
+      - run: node --test --test-concurrency=2 "tests/*.test.mjs"
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install gemmi==0.7.5
+      - run: python -m unittest discover -s tests -p '*test*.py'
+      - run: npm --prefix lab-safety run test:runtime
+      - run: npm --prefix dau-truong test && npm --prefix dau-truong run data:check
+      - name: Check remaining TypeScript applications
+        run: |
+          for app in lab-safety trung-tam dau-truong tien-ich/phuong-trinh/nhan-dien-pthh-thong-minh tien-ich/phuong-trinh/chuoi-phan-ung
+          do
+            npm --prefix "$app" run lint
+          done
       - run: npx playwright install --with-deps chromium firefox webkit
       - run: npx playwright test
       - uses: actions/upload-artifact@v4
         if: failure()
         with:
           name: browser-report
-          path: ChemDex/playwright-report/
+          include-hidden-files: true
+          path: |
+            ChemDex/.cache/playwright/report/
+            ChemDex/.cache/playwright/results/
