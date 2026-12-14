@@ -1,3 +1,4 @@
+import { jetSegment, streamPath } from './instrumentTransit';
 import { Euler, Quaternion, Vector3 } from 'three';
 import type { VesselState } from '../types/chemistry';
 import { getVesselProfile } from '../pour/physics/profiles';
@@ -97,6 +98,7 @@ export function makePipettePresentation(input: PipettePresentationInput, id: num
   const transfer_s = drops.length ? drops.at(-1)!.release_s + drops.at(-1)!.flight.flightTime
     : volume_ml / PIPETTE_FLOW_ML_S;
   const position_s = 0.25, drain_s = 0.1;
+  const tail_s = direction === 'dispense' && !drops.length ? streamPath({ outlet, surface }).flightTime : 0;
   const targetRotation = orientation;
   return { id, targetId: target.id, targetSignature: pipetteTargetSignature(target), targetType: target.type,
     targetCapacity_ml: target.capacity_ml,
@@ -105,7 +107,7 @@ export function makePipettePresentation(input: PipettePresentationInput, id: num
     before: { ...before, color: before.volume_ml > 1e-12 ? before.color : null },
     after: { ...after, color: after.volume_ml > 1e-12 ? after.color : null },
     toolPosition: new Vector3(...outlet).sub(new Vector3(0, HANDHELD_PIPETTE_TIP_LOCAL_Y, 0).applyQuaternion(targetRotation)).toArray() as DropPoint,
-    outlet, surface, position_s, transfer_s, drain_s, duration_s: position_s + transfer_s + drain_s, elapsed_s: 0, drops };
+    outlet, surface, position_s, transfer_s, drain_s, duration_s: position_s + transfer_s + tail_s + drain_s, elapsed_s: 0, drops };
 }
 
 function vesselOrientation(vessel: VesselState): Quaternion {
@@ -130,8 +132,9 @@ export function advancePipettePresentations(queue: readonly PipettePresentation[
           const arrival = active.position_s + drop.release_s + drop.flight.flightTime;
           if (active.elapsed_s < arrival && arrival <= end) onImpact(active, drop.volume_ml);
         }
-      } else if (active.elapsed_s < active.position_s && end >= active.position_s) {
-        onImpact(active, active.volume_ml);
+      } else {
+        const arrival = active.position_s + streamPath(active).flightTime;
+        if (active.elapsed_s < arrival && end >= arrival) onImpact(active, active.volume_ml);
       }
     }
     if (remaining + 1e-12 >= available) { remaining = Math.max(0, remaining - available); valid.shift(); }
@@ -142,14 +145,15 @@ export function advancePipettePresentations(queue: readonly PipettePresentation[
 
 export function pipettePresentationView(receipt: PipettePresentation) {
   const t = receipt.elapsed_s - receipt.position_s;
-  const phase = t < 0 ? 'positioning' : t < receipt.transfer_s ? 'transferring' : 'draining';
+  const jet = jetSegment(receipt);
+  const phase = t < 0 ? 'positioning' : jet || t < receipt.transfer_s ? 'transferring' : 'draining';
   const discrete = receipt.drops.length > 0;
   const released = discrete ? receipt.drops.reduce((sum, drop) => sum + (t >= drop.release_s ? drop.volume_ml : 0), 0)
     : receipt.volume_ml * Math.min(1, Math.max(0, t / receipt.transfer_s));
   const progress = Math.min(1, Math.max(0, released / receipt.volume_ml));
   const inventory_ml = receipt.before.volume_ml + (receipt.after.volume_ml - receipt.before.volume_ml) * progress;
   return { phase, progress, inventory: { volume_ml: Math.max(0, inventory_ml), color: inventory_ml > 1e-12 ? receipt.color : null },
-    stream: receipt.direction === 'dispense' && !discrete && phase === 'transferring',
+    stream: !!jet, jet,
     flowRate_ml_s: discrete ? 0 : receipt.volume_ml / receipt.transfer_s,
     drops: receipt.drops.map(drop => ({ volume_ml: drop.volume_ml, radius: dropRadius(drop.volume_ml),
       visible: t >= drop.release_s && t < drop.release_s + drop.flight.flightTime,

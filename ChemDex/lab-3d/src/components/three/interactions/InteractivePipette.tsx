@@ -124,8 +124,8 @@ export const InteractivePipette = React.memo(function InteractivePipette({
     const jet = jetRef.current, ripple = rippleRef.current, drops = dropsRef.current;
     if (jet) {
       jet.visible = view.stream;
-      if (view.stream) {
-        scratch.start.fromArray(receipt.outlet); scratch.end.fromArray(receipt.surface);
+      if (view.jet) {
+        scratch.start.fromArray(view.jet.start); scratch.end.fromArray(view.jet.end);
         jet.position.copy(scratch.start).add(scratch.end).multiplyScalar(0.5);
         jet.lookAt(scratch.end); jet.rotateX(Math.PI / 2);
         const length = scratch.start.distanceTo(scratch.end);
@@ -147,7 +147,7 @@ export const InteractivePipette = React.memo(function InteractivePipette({
       drops.instanceMatrix.needsUpdate = true;
     }
     if (ripple) {
-      const age = receipt.elapsed_s - receipt.position_s - receipt.transfer_s;
+      const age = receipt.elapsed_s - (receipt.duration_s - receipt.drain_s);
       ripple.visible = age >= 0 && age < receipt.drain_s;
       if (ripple.visible) {
         ripple.position.fromArray(receipt.surface); ripple.position.y += 0.002;
