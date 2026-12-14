@@ -2,7 +2,7 @@
 // Script kiểm định chất lượng toàn diện của ngân hàng câu hỏi (Data Quality Check)
 
 import { FALLBACK_QUESTIONS } from '../src/data/chemistryQuestions';
-import { cleanAllQuestions } from '../src/data/questionCleaner';
+import { cleanAllQuestions, explainMissingFormula } from '../src/data/questionCleaner';
 
 let totalErrors = 0;
 let totalWarnings = 0;
@@ -37,6 +37,14 @@ for (const mode of Object.keys(cleanedDb)) {
       if (!q.acceptedAnswers || q.acceptedAnswers.length === 0) {
         console.error(`  ❌ LỖI Câu ${qNum}: acceptedAnswers rỗng!`);
         totalErrors++;
+      }
+
+      if (mode === 'fill_blank') {
+        const actual = explainMissingFormula(q.equation, q.acceptedAnswers[0]);
+        if (!actual || actual.equation !== q.equation || !q.explanation.includes(q.equation.replace('___', q.acceptedAnswers[0]))) {
+          console.error('Sai hệ số, đáp án hoặc lời giải', diff, qNum, q.equation);
+          totalErrors++;
+        }
       }
 
       // 4. Kiểm tra oxidation_state có dấu (+/-) hoặc "0"

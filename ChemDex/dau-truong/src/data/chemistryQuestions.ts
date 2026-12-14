@@ -5289,2407 +5289,2407 @@ export const FALLBACK_QUESTIONS: Record<string, Record<string, any[]>> = {
   "fill_blank": {
     "easy": [
       {
-        "equation": "2 Mg + O2 ->[t°] ___",
+        "equation": "2 Mg + O2 -> [t°] 2 ___",
         "acceptedAnswers": [
           "MgO"
         ],
-        "explanation": "Đáp án cần điền là MgO. Khi thay MgO vào vị trí trống và giữ nguyên các hệ số đang hiển thị, số nguyên tử của từng nguyên tố ở hai vế được bảo toàn. Vì vậy MgO là chất còn thiếu duy nhất phù hợp với phản ứng đã cho.",
+        "explanation": "Sau khi trừ các chất đã biết, vế phải còn thiếu 2 Mg, 2 O. Điền MgO với hệ số 2.\n2 Mg + O2 -> [t°] 2 MgO",
         "timeLimitSec": 25
       },
       {
-        "equation": "2 Ca + O2 ->[t°] ___",
+        "equation": "2 Ca + O2 -> [t°] 2 ___",
         "acceptedAnswers": [
           "CaO"
         ],
-        "explanation": "Đáp án cần điền là CaO. Khi thay CaO vào vị trí trống và giữ nguyên các hệ số đang hiển thị, số nguyên tử của từng nguyên tố ở hai vế được bảo toàn. Vì vậy CaO là chất còn thiếu duy nhất phù hợp với phản ứng đã cho.",
+        "explanation": "Sau khi trừ các chất đã biết, vế phải còn thiếu 2 Ca, 2 O. Điền CaO với hệ số 2.\n2 Ca + O2 -> [t°] 2 CaO",
         "timeLimitSec": 25
       },
       {
-        "equation": "2 Ba + O2 ->[t°] ___",
+        "equation": "2 Ba + O2 -> [t°] 2 ___",
         "acceptedAnswers": [
           "BaO"
         ],
-        "explanation": "Đáp án cần điền là BaO. Khi thay BaO vào vị trí trống và giữ nguyên các hệ số đang hiển thị, số nguyên tử của từng nguyên tố ở hai vế được bảo toàn. Vì vậy BaO là chất còn thiếu duy nhất phù hợp với phản ứng đã cho.",
+        "explanation": "Sau khi trừ các chất đã biết, vế phải còn thiếu 2 Ba, 2 O. Điền BaO với hệ số 2.\n2 Ba + O2 -> [t°] 2 BaO",
         "timeLimitSec": 25
       },
       {
-        "equation": "2 Zn + O2 ->[t°] ___",
+        "equation": "2 Zn + O2 -> [t°] 2 ___",
         "acceptedAnswers": [
           "ZnO"
         ],
-        "explanation": "Đáp án cần điền là ZnO. Khi thay ZnO vào vị trí trống và giữ nguyên các hệ số đang hiển thị, số nguyên tử của từng nguyên tố ở hai vế được bảo toàn. Vì vậy ZnO là chất còn thiếu duy nhất phù hợp với phản ứng đã cho.",
+        "explanation": "Sau khi trừ các chất đã biết, vế phải còn thiếu 2 Zn, 2 O. Điền ZnO với hệ số 2.\n2 Zn + O2 -> [t°] 2 ZnO",
         "timeLimitSec": 25
       },
       {
-        "equation": "2 Fe + O2 ->[t°] ___",
+        "equation": "2 Fe + O2 -> [t°] 2 ___",
         "acceptedAnswers": [
           "FeO"
         ],
-        "explanation": "Đáp án cần điền là FeO. Khi thay FeO vào vị trí trống và giữ nguyên các hệ số đang hiển thị, số nguyên tử của từng nguyên tố ở hai vế được bảo toàn. Vì vậy FeO là chất còn thiếu duy nhất phù hợp với phản ứng đã cho.",
+        "explanation": "Sau khi trừ các chất đã biết, vế phải còn thiếu 2 Fe, 2 O. Điền FeO với hệ số 2.\n2 Fe + O2 -> [t°] 2 FeO",
         "timeLimitSec": 25
       },
       {
-        "equation": "2 Cu + O2 ->[t°] ___",
+        "equation": "2 Cu + O2 -> [t°] 2 ___",
         "acceptedAnswers": [
           "CuO"
         ],
-        "explanation": "Đáp án cần điền là CuO. Khi thay CuO vào vị trí trống và giữ nguyên các hệ số đang hiển thị, số nguyên tử của từng nguyên tố ở hai vế được bảo toàn. Vì vậy CuO là chất còn thiếu duy nhất phù hợp với phản ứng đã cho.",
+        "explanation": "Sau khi trừ các chất đã biết, vế phải còn thiếu 2 Cu, 2 O. Điền CuO với hệ số 2.\n2 Cu + O2 -> [t°] 2 CuO",
         "timeLimitSec": 25
       },
       {
-        "equation": "2 Hg + O2 ->[t°] ___",
+        "equation": "2 Hg + O2 -> [t°] 2 ___",
         "acceptedAnswers": [
           "HgO"
         ],
-        "explanation": "Đáp án cần điền là HgO. Khi thay HgO vào vị trí trống và giữ nguyên các hệ số đang hiển thị, số nguyên tử của từng nguyên tố ở hai vế được bảo toàn. Vì vậy HgO là chất còn thiếu duy nhất phù hợp với phản ứng đã cho.",
+        "explanation": "Sau khi trừ các chất đã biết, vế phải còn thiếu 2 Hg, 2 O. Điền HgO với hệ số 2.\n2 Hg + O2 -> [t°] 2 HgO",
         "timeLimitSec": 25
       },
       {
-        "equation": "2 Sr + O2 ->[t°] ___",
+        "equation": "2 Sr + O2 -> [t°] 2 ___",
         "acceptedAnswers": [
           "SrO"
         ],
-        "explanation": "Đáp án cần điền là SrO. Khi thay SrO vào vị trí trống và giữ nguyên các hệ số đang hiển thị, số nguyên tử của từng nguyên tố ở hai vế được bảo toàn. Vì vậy SrO là chất còn thiếu duy nhất phù hợp với phản ứng đã cho.",
+        "explanation": "Sau khi trừ các chất đã biết, vế phải còn thiếu 2 Sr, 2 O. Điền SrO với hệ số 2.\n2 Sr + O2 -> [t°] 2 SrO",
         "timeLimitSec": 25
       },
       {
-        "equation": "2 Be + O2 ->[t°] ___",
+        "equation": "2 Be + O2 -> [t°] 2 ___",
         "acceptedAnswers": [
           "BeO"
         ],
-        "explanation": "Đáp án cần điền là BeO. Khi thay BeO vào vị trí trống và giữ nguyên các hệ số đang hiển thị, số nguyên tử của từng nguyên tố ở hai vế được bảo toàn. Vì vậy BeO là chất còn thiếu duy nhất phù hợp với phản ứng đã cho.",
+        "explanation": "Sau khi trừ các chất đã biết, vế phải còn thiếu 2 Be, 2 O. Điền BeO với hệ số 2.\n2 Be + O2 -> [t°] 2 BeO",
         "timeLimitSec": 25
       },
       {
-        "equation": "2 Ni + O2 ->[t°] ___",
+        "equation": "2 Ni + O2 -> [t°] 2 ___",
         "acceptedAnswers": [
           "NiO"
         ],
-        "explanation": "Đáp án cần điền là NiO. Khi thay NiO vào vị trí trống và giữ nguyên các hệ số đang hiển thị, số nguyên tử của từng nguyên tố ở hai vế được bảo toàn. Vì vậy NiO là chất còn thiếu duy nhất phù hợp với phản ứng đã cho.",
+        "explanation": "Sau khi trừ các chất đã biết, vế phải còn thiếu 2 Ni, 2 O. Điền NiO với hệ số 2.\n2 Ni + O2 -> [t°] 2 NiO",
         "timeLimitSec": 25
       },
       {
-        "equation": "2 Co + O2 ->[t°] ___",
+        "equation": "2 Co + O2 -> [t°] 2 ___",
         "acceptedAnswers": [
           "CoO"
         ],
-        "explanation": "Đáp án cần điền là CoO. Khi thay CoO vào vị trí trống và giữ nguyên các hệ số đang hiển thị, số nguyên tử của từng nguyên tố ở hai vế được bảo toàn. Vì vậy CoO là chất còn thiếu duy nhất phù hợp với phản ứng đã cho.",
+        "explanation": "Sau khi trừ các chất đã biết, vế phải còn thiếu 2 Co, 2 O. Điền CoO với hệ số 2.\n2 Co + O2 -> [t°] 2 CoO",
         "timeLimitSec": 25
       },
       {
-        "equation": "4 Al + 3 O2 ->[t°] ___",
+        "equation": "4 Al + 3 O2 -> [t°] 2 ___",
         "acceptedAnswers": [
           "Al2O3"
         ],
-        "explanation": "Đáp án cần điền là Al2O3. Khi thay Al2O3 vào vị trí trống và giữ nguyên các hệ số đang hiển thị, số nguyên tử của từng nguyên tố ở hai vế được bảo toàn. Vì vậy Al2O3 là chất còn thiếu duy nhất phù hợp với phản ứng đã cho.",
+        "explanation": "Sau khi trừ các chất đã biết, vế phải còn thiếu 4 Al, 6 O. Điền Al2O3 với hệ số 2.\n4 Al + 3 O2 -> [t°] 2 Al2O3",
         "timeLimitSec": 25
       },
       {
-        "equation": "4 Fe + 3 O2 ->[t°] ___",
+        "equation": "4 Fe + 3 O2 -> [t°] 2 ___",
         "acceptedAnswers": [
           "Fe2O3"
         ],
-        "explanation": "Đáp án cần điền là Fe2O3. Khi thay Fe2O3 vào vị trí trống và giữ nguyên các hệ số đang hiển thị, số nguyên tử của từng nguyên tố ở hai vế được bảo toàn. Vì vậy Fe2O3 là chất còn thiếu duy nhất phù hợp với phản ứng đã cho.",
+        "explanation": "Sau khi trừ các chất đã biết, vế phải còn thiếu 4 Fe, 6 O. Điền Fe2O3 với hệ số 2.\n4 Fe + 3 O2 -> [t°] 2 Fe2O3",
         "timeLimitSec": 25
       },
       {
-        "equation": "4 Cr + 3 O2 ->[t°] ___",
+        "equation": "4 Cr + 3 O2 -> [t°] 2 ___",
         "acceptedAnswers": [
           "Cr2O3"
         ],
-        "explanation": "Đáp án cần điền là Cr2O3. Khi thay Cr2O3 vào vị trí trống và giữ nguyên các hệ số đang hiển thị, số nguyên tử của từng nguyên tố ở hai vế được bảo toàn. Vì vậy Cr2O3 là chất còn thiếu duy nhất phù hợp với phản ứng đã cho.",
+        "explanation": "Sau khi trừ các chất đã biết, vế phải còn thiếu 4 Cr, 6 O. Điền Cr2O3 với hệ số 2.\n4 Cr + 3 O2 -> [t°] 2 Cr2O3",
         "timeLimitSec": 25
       },
       {
-        "equation": "4 B + 3 O2 ->[t°] ___",
+        "equation": "4 B + 3 O2 -> [t°] 2 ___",
         "acceptedAnswers": [
           "B2O3"
         ],
-        "explanation": "Đáp án cần điền là B2O3. Khi thay B2O3 vào vị trí trống và giữ nguyên các hệ số đang hiển thị, số nguyên tử của từng nguyên tố ở hai vế được bảo toàn. Vì vậy B2O3 là chất còn thiếu duy nhất phù hợp với phản ứng đã cho.",
+        "explanation": "Sau khi trừ các chất đã biết, vế phải còn thiếu 4 B, 6 O. Điền B2O3 với hệ số 2.\n4 B + 3 O2 -> [t°] 2 B2O3",
         "timeLimitSec": 25
       },
       {
-        "equation": "4 P + 5 O2 ->[t°] ___",
+        "equation": "4 P + 5 O2 -> [t°] 2 ___",
         "acceptedAnswers": [
           "P2O5"
         ],
-        "explanation": "Đáp án cần điền là P2O5. Khi thay P2O5 vào vị trí trống và giữ nguyên các hệ số đang hiển thị, số nguyên tử của từng nguyên tố ở hai vế được bảo toàn. Vì vậy P2O5 là chất còn thiếu duy nhất phù hợp với phản ứng đã cho.",
+        "explanation": "Sau khi trừ các chất đã biết, vế phải còn thiếu 4 P, 10 O. Điền P2O5 với hệ số 2.\n4 P + 5 O2 -> [t°] 2 P2O5",
         "timeLimitSec": 25
       },
       {
-        "equation": "2 N2 + 5 O2 ->[t°] ___",
+        "equation": "2 N2 + 5 O2 -> [t°] 2 ___",
         "acceptedAnswers": [
           "N2O5"
         ],
-        "explanation": "Đáp án cần điền là N2O5. Khi thay N2O5 vào vị trí trống và giữ nguyên các hệ số đang hiển thị, số nguyên tử của từng nguyên tố ở hai vế được bảo toàn. Vì vậy N2O5 là chất còn thiếu duy nhất phù hợp với phản ứng đã cho.",
+        "explanation": "Sau khi trừ các chất đã biết, vế phải còn thiếu 4 N, 10 O. Điền N2O5 với hệ số 2.\n2 N2 + 5 O2 -> [t°] 2 N2O5",
         "timeLimitSec": 25
       },
       {
-        "equation": "4 As + 5 O2 ->[t°] ___",
+        "equation": "4 As + 5 O2 -> [t°] 2 ___",
         "acceptedAnswers": [
           "As2O5"
         ],
-        "explanation": "Đáp án cần điền là As2O5. Khi thay As2O5 vào vị trí trống và giữ nguyên các hệ số đang hiển thị, số nguyên tử của từng nguyên tố ở hai vế được bảo toàn. Vì vậy As2O5 là chất còn thiếu duy nhất phù hợp với phản ứng đã cho.",
+        "explanation": "Sau khi trừ các chất đã biết, vế phải còn thiếu 4 As, 10 O. Điền As2O5 với hệ số 2.\n4 As + 5 O2 -> [t°] 2 As2O5",
         "timeLimitSec": 25
       },
       {
-        "equation": "2 Na + Cl2 ->None ___",
+        "equation": "2 Na + Cl2 -> 2 ___",
         "acceptedAnswers": [
           "NaCl"
         ],
-        "explanation": "Đáp án cần điền là NaCl. Khi thay NaCl vào vị trí trống và giữ nguyên các hệ số đang hiển thị, số nguyên tử của từng nguyên tố ở hai vế được bảo toàn. Vì vậy NaCl là chất còn thiếu duy nhất phù hợp với phản ứng đã cho.",
+        "explanation": "Sau khi trừ các chất đã biết, vế phải còn thiếu 2 Na, 2 Cl. Điền NaCl với hệ số 2.\n2 Na + Cl2 -> 2 NaCl",
         "timeLimitSec": 25
       },
       {
-        "equation": "2 K + Cl2 ->None ___",
+        "equation": "2 K + Cl2 -> 2 ___",
         "acceptedAnswers": [
           "KCl"
         ],
-        "explanation": "Đáp án cần điền là KCl. Khi thay KCl vào vị trí trống và giữ nguyên các hệ số đang hiển thị, số nguyên tử của từng nguyên tố ở hai vế được bảo toàn. Vì vậy KCl là chất còn thiếu duy nhất phù hợp với phản ứng đã cho.",
+        "explanation": "Sau khi trừ các chất đã biết, vế phải còn thiếu 2 K, 2 Cl. Điền KCl với hệ số 2.\n2 K + Cl2 -> 2 KCl",
         "timeLimitSec": 25
       },
       {
-        "equation": "2 Li + Cl2 ->None ___",
+        "equation": "2 Li + Cl2 -> 2 ___",
         "acceptedAnswers": [
           "LiCl"
         ],
-        "explanation": "Đáp án cần điền là LiCl. Khi thay LiCl vào vị trí trống và giữ nguyên các hệ số đang hiển thị, số nguyên tử của từng nguyên tố ở hai vế được bảo toàn. Vì vậy LiCl là chất còn thiếu duy nhất phù hợp với phản ứng đã cho.",
+        "explanation": "Sau khi trừ các chất đã biết, vế phải còn thiếu 2 Li, 2 Cl. Điền LiCl với hệ số 2.\n2 Li + Cl2 -> 2 LiCl",
         "timeLimitSec": 25
       },
       {
-        "equation": "2 Ag + Cl2 ->None ___",
+        "equation": "2 Ag + Cl2 -> 2 ___",
         "acceptedAnswers": [
           "AgCl"
         ],
-        "explanation": "Đáp án cần điền là AgCl. Khi thay AgCl vào vị trí trống và giữ nguyên các hệ số đang hiển thị, số nguyên tử của từng nguyên tố ở hai vế được bảo toàn. Vì vậy AgCl là chất còn thiếu duy nhất phù hợp với phản ứng đã cho.",
+        "explanation": "Sau khi trừ các chất đã biết, vế phải còn thiếu 2 Ag, 2 Cl. Điền AgCl với hệ số 2.\n2 Ag + Cl2 -> 2 AgCl",
         "timeLimitSec": 25
       },
       {
-        "equation": "2 Cu + Cl2 ->None ___",
+        "equation": "2 Cu + Cl2 -> 2 ___",
         "acceptedAnswers": [
           "CuCl"
         ],
-        "explanation": "Đáp án cần điền là CuCl. Khi thay CuCl vào vị trí trống và giữ nguyên các hệ số đang hiển thị, số nguyên tử của từng nguyên tố ở hai vế được bảo toàn. Vì vậy CuCl là chất còn thiếu duy nhất phù hợp với phản ứng đã cho.",
+        "explanation": "Sau khi trừ các chất đã biết, vế phải còn thiếu 2 Cu, 2 Cl. Điền CuCl với hệ số 2.\n2 Cu + Cl2 -> 2 CuCl",
         "timeLimitSec": 25
       },
       {
-        "equation": "2 Ca + Cl2 ->None ___",
+        "equation": "2 Ca + Cl2 -> 2 ___",
         "acceptedAnswers": [
           "CaCl"
         ],
-        "explanation": "Đáp án cần điền là CaCl. Khi thay CaCl vào vị trí trống và giữ nguyên các hệ số đang hiển thị, số nguyên tử của từng nguyên tố ở hai vế được bảo toàn. Vì vậy CaCl là chất còn thiếu duy nhất phù hợp với phản ứng đã cho.",
+        "explanation": "Sau khi trừ các chất đã biết, vế phải còn thiếu 2 Ca, 2 Cl. Điền CaCl với hệ số 2.\n2 Ca + Cl2 -> 2 CaCl",
         "timeLimitSec": 25
       },
       {
-        "equation": "2 Mg + Cl2 ->None ___",
+        "equation": "2 Mg + Cl2 -> 2 ___",
         "acceptedAnswers": [
           "MgCl"
         ],
-        "explanation": "Đáp án cần điền là MgCl. Khi thay MgCl vào vị trí trống và giữ nguyên các hệ số đang hiển thị, số nguyên tử của từng nguyên tố ở hai vế được bảo toàn. Vì vậy MgCl là chất còn thiếu duy nhất phù hợp với phản ứng đã cho.",
+        "explanation": "Sau khi trừ các chất đã biết, vế phải còn thiếu 2 Mg, 2 Cl. Điền MgCl với hệ số 2.\n2 Mg + Cl2 -> 2 MgCl",
         "timeLimitSec": 25
       },
       {
-        "equation": "2 Zn + Cl2 ->None ___",
+        "equation": "2 Zn + Cl2 -> 2 ___",
         "acceptedAnswers": [
           "ZnCl"
         ],
-        "explanation": "Đáp án cần điền là ZnCl. Khi thay ZnCl vào vị trí trống và giữ nguyên các hệ số đang hiển thị, số nguyên tử của từng nguyên tố ở hai vế được bảo toàn. Vì vậy ZnCl là chất còn thiếu duy nhất phù hợp với phản ứng đã cho.",
+        "explanation": "Sau khi trừ các chất đã biết, vế phải còn thiếu 2 Zn, 2 Cl. Điền ZnCl với hệ số 2.\n2 Zn + Cl2 -> 2 ZnCl",
         "timeLimitSec": 25
       },
       {
-        "equation": "2 Ba + Cl2 ->None ___",
+        "equation": "2 Ba + Cl2 -> 2 ___",
         "acceptedAnswers": [
           "BaCl"
         ],
-        "explanation": "Đáp án cần điền là BaCl. Khi thay BaCl vào vị trí trống và giữ nguyên các hệ số đang hiển thị, số nguyên tử của từng nguyên tố ở hai vế được bảo toàn. Vì vậy BaCl là chất còn thiếu duy nhất phù hợp với phản ứng đã cho.",
+        "explanation": "Sau khi trừ các chất đã biết, vế phải còn thiếu 2 Ba, 2 Cl. Điền BaCl với hệ số 2.\n2 Ba + Cl2 -> 2 BaCl",
         "timeLimitSec": 25
       },
       {
-        "equation": "2 Al + 3 Cl2 ->None ___",
+        "equation": "2 Al + 3 Cl2 -> 2 ___",
         "acceptedAnswers": [
           "AlCl3"
         ],
-        "explanation": "Đáp án cần điền là AlCl3. Khi thay AlCl3 vào vị trí trống và giữ nguyên các hệ số đang hiển thị, số nguyên tử của từng nguyên tố ở hai vế được bảo toàn. Vì vậy AlCl3 là chất còn thiếu duy nhất phù hợp với phản ứng đã cho.",
+        "explanation": "Sau khi trừ các chất đã biết, vế phải còn thiếu 2 Al, 6 Cl. Điền AlCl3 với hệ số 2.\n2 Al + 3 Cl2 -> 2 AlCl3",
         "timeLimitSec": 25
       },
       {
-        "equation": "2 Fe + 3 Cl2 ->None ___",
+        "equation": "2 Fe + 3 Cl2 -> 2 ___",
         "acceptedAnswers": [
           "FeCl3"
         ],
-        "explanation": "Đáp án cần điền là FeCl3. Khi thay FeCl3 vào vị trí trống và giữ nguyên các hệ số đang hiển thị, số nguyên tử của từng nguyên tố ở hai vế được bảo toàn. Vì vậy FeCl3 là chất còn thiếu duy nhất phù hợp với phản ứng đã cho.",
+        "explanation": "Sau khi trừ các chất đã biết, vế phải còn thiếu 2 Fe, 6 Cl. Điền FeCl3 với hệ số 2.\n2 Fe + 3 Cl2 -> 2 FeCl3",
         "timeLimitSec": 25
       },
       {
-        "equation": "2 Cr + 3 Cl2 ->None ___",
+        "equation": "2 Cr + 3 Cl2 -> 2 ___",
         "acceptedAnswers": [
           "CrCl3"
         ],
-        "explanation": "Đáp án cần điền là CrCl3. Khi thay CrCl3 vào vị trí trống và giữ nguyên các hệ số đang hiển thị, số nguyên tử của từng nguyên tố ở hai vế được bảo toàn. Vì vậy CrCl3 là chất còn thiếu duy nhất phù hợp với phản ứng đã cho.",
+        "explanation": "Sau khi trừ các chất đã biết, vế phải còn thiếu 2 Cr, 6 Cl. Điền CrCl3 với hệ số 2.\n2 Cr + 3 Cl2 -> 2 CrCl3",
         "timeLimitSec": 25
       },
       {
-        "equation": "2 B + 3 Cl2 ->None ___",
+        "equation": "2 B + 3 Cl2 -> 2 ___",
         "acceptedAnswers": [
           "BCl3"
         ],
-        "explanation": "Đáp án cần điền là BCl3. Khi thay BCl3 vào vị trí trống và giữ nguyên các hệ số đang hiển thị, số nguyên tử của từng nguyên tố ở hai vế được bảo toàn. Vì vậy BCl3 là chất còn thiếu duy nhất phù hợp với phản ứng đã cho.",
+        "explanation": "Sau khi trừ các chất đã biết, vế phải còn thiếu 2 B, 6 Cl. Điền BCl3 với hệ số 2.\n2 B + 3 Cl2 -> 2 BCl3",
         "timeLimitSec": 25
       },
       {
-        "equation": "2 P + 3 Cl2 ->None ___",
+        "equation": "2 P + 3 Cl2 -> 2 ___",
         "acceptedAnswers": [
           "PCl3"
         ],
-        "explanation": "Đáp án cần điền là PCl3. Khi thay PCl3 vào vị trí trống và giữ nguyên các hệ số đang hiển thị, số nguyên tử của từng nguyên tố ở hai vế được bảo toàn. Vì vậy PCl3 là chất còn thiếu duy nhất phù hợp với phản ứng đã cho.",
+        "explanation": "Sau khi trừ các chất đã biết, vế phải còn thiếu 2 P, 6 Cl. Điền PCl3 với hệ số 2.\n2 P + 3 Cl2 -> 2 PCl3",
         "timeLimitSec": 25
       },
       {
-        "equation": "Fe + S ->[t°] ___",
+        "equation": "Fe + S -> [t°] ___",
         "acceptedAnswers": [
           "FeS"
         ],
-        "explanation": "Đáp án cần điền là FeS. Khi thay FeS vào vị trí trống và giữ nguyên các hệ số đang hiển thị, số nguyên tử của từng nguyên tố ở hai vế được bảo toàn. Vì vậy FeS là chất còn thiếu duy nhất phù hợp với phản ứng đã cho.",
+        "explanation": "Sau khi trừ các chất đã biết, vế phải còn thiếu 1 Fe, 1 S. Điền FeS với hệ số 1.\nFe + S -> [t°] FeS",
         "timeLimitSec": 25
       },
       {
-        "equation": "Zn + S ->[t°] ___",
+        "equation": "Zn + S -> [t°] ___",
         "acceptedAnswers": [
           "ZnS"
         ],
-        "explanation": "Đáp án cần điền là ZnS. Khi thay ZnS vào vị trí trống và giữ nguyên các hệ số đang hiển thị, số nguyên tử của từng nguyên tố ở hai vế được bảo toàn. Vì vậy ZnS là chất còn thiếu duy nhất phù hợp với phản ứng đã cho.",
+        "explanation": "Sau khi trừ các chất đã biết, vế phải còn thiếu 1 Zn, 1 S. Điền ZnS với hệ số 1.\nZn + S -> [t°] ZnS",
         "timeLimitSec": 25
       },
       {
-        "equation": "Mg + S ->[t°] ___",
+        "equation": "Mg + S -> [t°] ___",
         "acceptedAnswers": [
           "MgS"
         ],
-        "explanation": "Đáp án cần điền là MgS. Khi thay MgS vào vị trí trống và giữ nguyên các hệ số đang hiển thị, số nguyên tử của từng nguyên tố ở hai vế được bảo toàn. Vì vậy MgS là chất còn thiếu duy nhất phù hợp với phản ứng đã cho.",
+        "explanation": "Sau khi trừ các chất đã biết, vế phải còn thiếu 1 Mg, 1 S. Điền MgS với hệ số 1.\nMg + S -> [t°] MgS",
         "timeLimitSec": 25
       },
       {
-        "equation": "Ca + S ->[t°] ___",
+        "equation": "Ca + S -> [t°] ___",
         "acceptedAnswers": [
           "CaS"
         ],
-        "explanation": "Đáp án cần điền là CaS. Khi thay CaS vào vị trí trống và giữ nguyên các hệ số đang hiển thị, số nguyên tử của từng nguyên tố ở hai vế được bảo toàn. Vì vậy CaS là chất còn thiếu duy nhất phù hợp với phản ứng đã cho.",
+        "explanation": "Sau khi trừ các chất đã biết, vế phải còn thiếu 1 Ca, 1 S. Điền CaS với hệ số 1.\nCa + S -> [t°] CaS",
         "timeLimitSec": 25
       },
       {
-        "equation": "Cu + S ->[t°] ___",
+        "equation": "Cu + S -> [t°] ___",
         "acceptedAnswers": [
           "CuS"
         ],
-        "explanation": "Đáp án cần điền là CuS. Khi thay CuS vào vị trí trống và giữ nguyên các hệ số đang hiển thị, số nguyên tử của từng nguyên tố ở hai vế được bảo toàn. Vì vậy CuS là chất còn thiếu duy nhất phù hợp với phản ứng đã cho.",
+        "explanation": "Sau khi trừ các chất đã biết, vế phải còn thiếu 1 Cu, 1 S. Điền CuS với hệ số 1.\nCu + S -> [t°] CuS",
         "timeLimitSec": 25
       },
       {
-        "equation": "Na + S ->[t°] ___",
+        "equation": "Na + S -> [t°] ___",
         "acceptedAnswers": [
           "NaS"
         ],
-        "explanation": "Đáp án cần điền là NaS. Khi thay NaS vào vị trí trống và giữ nguyên các hệ số đang hiển thị, số nguyên tử của từng nguyên tố ở hai vế được bảo toàn. Vì vậy NaS là chất còn thiếu duy nhất phù hợp với phản ứng đã cho.",
+        "explanation": "Sau khi trừ các chất đã biết, vế phải còn thiếu 1 Na, 1 S. Điền NaS với hệ số 1.\nNa + S -> [t°] NaS",
         "timeLimitSec": 25
       },
       {
-        "equation": "K + S ->[t°] ___",
+        "equation": "K + S -> [t°] ___",
         "acceptedAnswers": [
           "KS"
         ],
-        "explanation": "Đáp án cần điền là KS. Khi thay KS vào vị trí trống và giữ nguyên các hệ số đang hiển thị, số nguyên tử của từng nguyên tố ở hai vế được bảo toàn. Vì vậy KS là chất còn thiếu duy nhất phù hợp với phản ứng đã cho.",
+        "explanation": "Sau khi trừ các chất đã biết, vế phải còn thiếu 1 K, 1 S. Điền KS với hệ số 1.\nK + S -> [t°] KS",
         "timeLimitSec": 25
       },
       {
-        "equation": "Ba + S ->[t°] ___",
+        "equation": "Ba + S -> [t°] ___",
         "acceptedAnswers": [
           "BaS"
         ],
-        "explanation": "Đáp án cần điền là BaS. Khi thay BaS vào vị trí trống và giữ nguyên các hệ số đang hiển thị, số nguyên tử của từng nguyên tố ở hai vế được bảo toàn. Vì vậy BaS là chất còn thiếu duy nhất phù hợp với phản ứng đã cho.",
+        "explanation": "Sau khi trừ các chất đã biết, vế phải còn thiếu 1 Ba, 1 S. Điền BaS với hệ số 1.\nBa + S -> [t°] BaS",
         "timeLimitSec": 25
       },
       {
-        "equation": "Ag + S ->[t°] ___",
+        "equation": "Ag + S -> [t°] ___",
         "acceptedAnswers": [
           "AgS"
         ],
-        "explanation": "Đáp án cần điền là AgS. Khi thay AgS vào vị trí trống và giữ nguyên các hệ số đang hiển thị, số nguyên tử của từng nguyên tố ở hai vế được bảo toàn. Vì vậy AgS là chất còn thiếu duy nhất phù hợp với phản ứng đã cho.",
+        "explanation": "Sau khi trừ các chất đã biết, vế phải còn thiếu 1 Ag, 1 S. Điền AgS với hệ số 1.\nAg + S -> [t°] AgS",
         "timeLimitSec": 25
       },
       {
-        "equation": "2 Al + 3 S ->[t°] ___",
+        "equation": "2 Al + 3 S -> [t°] ___",
         "acceptedAnswers": [
           "Al2S3"
         ],
-        "explanation": "Đáp án cần điền là Al2S3. Khi thay Al2S3 vào vị trí trống và giữ nguyên các hệ số đang hiển thị, số nguyên tử của từng nguyên tố ở hai vế được bảo toàn. Vì vậy Al2S3 là chất còn thiếu duy nhất phù hợp với phản ứng đã cho.",
+        "explanation": "Sau khi trừ các chất đã biết, vế phải còn thiếu 2 Al, 3 S. Điền Al2S3 với hệ số 1.\n2 Al + 3 S -> [t°] Al2S3",
         "timeLimitSec": 25
       },
       {
-        "equation": "2 Fe + 3 S ->[t°] ___",
+        "equation": "2 Fe + 3 S -> [t°] ___",
         "acceptedAnswers": [
           "Fe2S3"
         ],
-        "explanation": "Đáp án cần điền là Fe2S3. Khi thay Fe2S3 vào vị trí trống và giữ nguyên các hệ số đang hiển thị, số nguyên tử của từng nguyên tố ở hai vế được bảo toàn. Vì vậy Fe2S3 là chất còn thiếu duy nhất phù hợp với phản ứng đã cho.",
+        "explanation": "Sau khi trừ các chất đã biết, vế phải còn thiếu 2 Fe, 3 S. Điền Fe2S3 với hệ số 1.\n2 Fe + 3 S -> [t°] Fe2S3",
         "timeLimitSec": 25
       },
       {
-        "equation": "2 Cr + 3 S ->[t°] ___",
+        "equation": "2 Cr + 3 S -> [t°] ___",
         "acceptedAnswers": [
           "Cr2S3"
         ],
-        "explanation": "Đáp án cần điền là Cr2S3. Khi thay Cr2S3 vào vị trí trống và giữ nguyên các hệ số đang hiển thị, số nguyên tử của từng nguyên tố ở hai vế được bảo toàn. Vì vậy Cr2S3 là chất còn thiếu duy nhất phù hợp với phản ứng đã cho.",
+        "explanation": "Sau khi trừ các chất đã biết, vế phải còn thiếu 2 Cr, 3 S. Điền Cr2S3 với hệ số 1.\n2 Cr + 3 S -> [t°] Cr2S3",
         "timeLimitSec": 25
       },
       {
-        "equation": "H2 + Cl2 ->[t°] ___",
+        "equation": "H2 + Cl2 -> [t°] 2 ___",
         "acceptedAnswers": [
           "HCl"
         ],
-        "explanation": "Đáp án cần điền là HCl. Khi thay HCl vào vị trí trống và giữ nguyên các hệ số đang hiển thị, số nguyên tử của từng nguyên tố ở hai vế được bảo toàn. Vì vậy HCl là chất còn thiếu duy nhất phù hợp với phản ứng đã cho.",
+        "explanation": "Sau khi trừ các chất đã biết, vế phải còn thiếu 2 H, 2 Cl. Điền HCl với hệ số 2.\nH2 + Cl2 -> [t°] 2 HCl",
         "timeLimitSec": 25
       },
       {
-        "equation": "H2 + Br2 ->[t°] ___",
+        "equation": "H2 + Br2 -> [t°] 2 ___",
         "acceptedAnswers": [
           "HBr"
         ],
-        "explanation": "Đáp án cần điền là HBr. Khi thay HBr vào vị trí trống và giữ nguyên các hệ số đang hiển thị, số nguyên tử của từng nguyên tố ở hai vế được bảo toàn. Vì vậy HBr là chất còn thiếu duy nhất phù hợp với phản ứng đã cho.",
+        "explanation": "Sau khi trừ các chất đã biết, vế phải còn thiếu 2 H, 2 Br. Điền HBr với hệ số 2.\nH2 + Br2 -> [t°] 2 HBr",
         "timeLimitSec": 25
       },
       {
-        "equation": "H2 + I2 ->[t°] ___",
+        "equation": "H2 + I2 -> [t°] 2 ___",
         "acceptedAnswers": [
           "HI"
         ],
-        "explanation": "Đáp án cần điền là HI. Khi thay HI vào vị trí trống và giữ nguyên các hệ số đang hiển thị, số nguyên tử của từng nguyên tố ở hai vế được bảo toàn. Vì vậy HI là chất còn thiếu duy nhất phù hợp với phản ứng đã cho.",
+        "explanation": "Sau khi trừ các chất đã biết, vế phải còn thiếu 2 H, 2 I. Điền HI với hệ số 2.\nH2 + I2 -> [t°] 2 HI",
         "timeLimitSec": 25
       },
       {
-        "equation": "H2 + F2 ->[t°] ___",
+        "equation": "H2 + F2 -> [t°] 2 ___",
         "acceptedAnswers": [
           "HF"
         ],
-        "explanation": "Đáp án cần điền là HF. Khi thay HF vào vị trí trống và giữ nguyên các hệ số đang hiển thị, số nguyên tử của từng nguyên tố ở hai vế được bảo toàn. Vì vậy HF là chất còn thiếu duy nhất phù hợp với phản ứng đã cho.",
+        "explanation": "Sau khi trừ các chất đã biết, vế phải còn thiếu 2 H, 2 F. Điền HF với hệ số 2.\nH2 + F2 -> [t°] 2 HF",
         "timeLimitSec": 25
       },
       {
-        "equation": "C + O2 ->[t°] ___",
+        "equation": "C + O2 -> [t°] ___",
         "acceptedAnswers": [
           "CO2"
         ],
-        "explanation": "Đáp án cần điền là CO2. Khi thay CO2 vào vị trí trống và giữ nguyên các hệ số đang hiển thị, số nguyên tử của từng nguyên tố ở hai vế được bảo toàn. Vì vậy CO2 là chất còn thiếu duy nhất phù hợp với phản ứng đã cho.",
+        "explanation": "Sau khi trừ các chất đã biết, vế phải còn thiếu 1 C, 2 O. Điền CO2 với hệ số 1.\nC + O2 -> [t°] CO2",
         "timeLimitSec": 25
       },
       {
-        "equation": "2 C + O2 ->[thiếu O2] ___",
+        "equation": "2 C + O2 -> [thiếu O2] 2 ___",
         "acceptedAnswers": [
           "CO"
         ],
-        "explanation": "Đáp án cần điền là CO. Khi thay CO vào vị trí trống và giữ nguyên các hệ số đang hiển thị, số nguyên tử của từng nguyên tố ở hai vế được bảo toàn. Vì vậy CO là chất còn thiếu duy nhất phù hợp với phản ứng đã cho.",
+        "explanation": "Sau khi trừ các chất đã biết, vế phải còn thiếu 2 C, 2 O. Điền CO với hệ số 2.\n2 C + O2 -> [thiếu O2] 2 CO",
         "timeLimitSec": 25
       },
       {
-        "equation": "N2 + 3 H2 ->[xt, t°] ___",
+        "equation": "N2 + 3 H2 -> [xt, t°] 2 ___",
         "acceptedAnswers": [
           "NH3"
         ],
-        "explanation": "Đáp án cần điền là NH3. Khi thay NH3 vào vị trí trống và giữ nguyên các hệ số đang hiển thị, số nguyên tử của từng nguyên tố ở hai vế được bảo toàn. Vì vậy NH3 là chất còn thiếu duy nhất phù hợp với phản ứng đã cho.",
+        "explanation": "Sau khi trừ các chất đã biết, vế phải còn thiếu 2 N, 6 H. Điền NH3 với hệ số 2.\nN2 + 3 H2 -> [xt, t°] 2 NH3",
         "timeLimitSec": 25
       },
       {
-        "equation": "2 H2O ->[điện phân] 2 H2 + ___",
+        "equation": "2 H2O -> [điện phân] 2 H2 + ___",
         "acceptedAnswers": [
           "O2"
         ],
-        "explanation": "Đáp án cần điền là O2. Khi thay O2 vào vị trí trống và giữ nguyên các hệ số đang hiển thị, số nguyên tử của từng nguyên tố ở hai vế được bảo toàn. Vì vậy O2 là chất còn thiếu duy nhất phù hợp với phản ứng đã cho.",
+        "explanation": "Sau khi trừ các chất đã biết, vế phải còn thiếu 2 O. Điền O2 với hệ số 1.\n2 H2O -> [điện phân] 2 H2 + O2",
         "timeLimitSec": 25
       },
       {
-        "equation": "2 H2O2 ->[MnO2] 2 H2O + ___",
+        "equation": "2 H2O2 -> [MnO2] 2 H2O + ___",
         "acceptedAnswers": [
           "O2"
         ],
-        "explanation": "Đáp án cần điền là O2. Khi thay O2 vào vị trí trống và giữ nguyên các hệ số đang hiển thị, số nguyên tử của từng nguyên tố ở hai vế được bảo toàn. Vì vậy O2 là chất còn thiếu duy nhất phù hợp với phản ứng đã cho.",
+        "explanation": "Sau khi trừ các chất đã biết, vế phải còn thiếu 2 O. Điền O2 với hệ số 1.\n2 H2O2 -> [MnO2] 2 H2O + O2",
         "timeLimitSec": 25
       },
       {
-        "equation": "CaCO3 ->[t°] CaO + ___",
+        "equation": "CaCO3 -> [t°] CaO + ___",
         "acceptedAnswers": [
           "CO2"
         ],
-        "explanation": "Đáp án cần điền là CO2. Khi thay CO2 vào vị trí trống và giữ nguyên các hệ số đang hiển thị, số nguyên tử của từng nguyên tố ở hai vế được bảo toàn. Vì vậy CO2 là chất còn thiếu duy nhất phù hợp với phản ứng đã cho.",
+        "explanation": "Sau khi trừ các chất đã biết, vế phải còn thiếu 1 C, 2 O. Điền CO2 với hệ số 1.\nCaCO3 -> [t°] CaO + CO2",
         "timeLimitSec": 25
       },
       {
-        "equation": "MgCO3 ->[t°] MgO + ___",
+        "equation": "MgCO3 -> [t°] MgO + ___",
         "acceptedAnswers": [
           "CO2"
         ],
-        "explanation": "Đáp án cần điền là CO2. Khi thay CO2 vào vị trí trống và giữ nguyên các hệ số đang hiển thị, số nguyên tử của từng nguyên tố ở hai vế được bảo toàn. Vì vậy CO2 là chất còn thiếu duy nhất phù hợp với phản ứng đã cho.",
+        "explanation": "Sau khi trừ các chất đã biết, vế phải còn thiếu 1 C, 2 O. Điền CO2 với hệ số 1.\nMgCO3 -> [t°] MgO + CO2",
         "timeLimitSec": 25
       },
       {
-        "equation": "ZnCO3 ->[t°] ZnO + ___",
+        "equation": "ZnCO3 -> [t°] ZnO + ___",
         "acceptedAnswers": [
           "CO2"
         ],
-        "explanation": "Đáp án cần điền là CO2. Khi thay CO2 vào vị trí trống và giữ nguyên các hệ số đang hiển thị, số nguyên tử của từng nguyên tố ở hai vế được bảo toàn. Vì vậy CO2 là chất còn thiếu duy nhất phù hợp với phản ứng đã cho.",
+        "explanation": "Sau khi trừ các chất đã biết, vế phải còn thiếu 1 C, 2 O. Điền CO2 với hệ số 1.\nZnCO3 -> [t°] ZnO + CO2",
         "timeLimitSec": 25
       },
       {
-        "equation": "FeCO3 ->[t°] FeO + ___",
+        "equation": "FeCO3 -> [t°] FeO + ___",
         "acceptedAnswers": [
           "CO2"
         ],
-        "explanation": "Đáp án cần điền là CO2. Khi thay CO2 vào vị trí trống và giữ nguyên các hệ số đang hiển thị, số nguyên tử của từng nguyên tố ở hai vế được bảo toàn. Vì vậy CO2 là chất còn thiếu duy nhất phù hợp với phản ứng đã cho.",
+        "explanation": "Sau khi trừ các chất đã biết, vế phải còn thiếu 1 C, 2 O. Điền CO2 với hệ số 1.\nFeCO3 -> [t°] FeO + CO2",
         "timeLimitSec": 25
       },
       {
-        "equation": "CuCO3 ->[t°] CuO + ___",
+        "equation": "CuCO3 -> [t°] CuO + ___",
         "acceptedAnswers": [
           "CO2"
         ],
-        "explanation": "Đáp án cần điền là CO2. Khi thay CO2 vào vị trí trống và giữ nguyên các hệ số đang hiển thị, số nguyên tử của từng nguyên tố ở hai vế được bảo toàn. Vì vậy CO2 là chất còn thiếu duy nhất phù hợp với phản ứng đã cho.",
+        "explanation": "Sau khi trừ các chất đã biết, vế phải còn thiếu 1 C, 2 O. Điền CO2 với hệ số 1.\nCuCO3 -> [t°] CuO + CO2",
         "timeLimitSec": 25
       },
       {
-        "equation": "Ca(OH)2 ->[t°] CaO + ___",
+        "equation": "Ca(OH)2 -> [t°] CaO + ___",
         "acceptedAnswers": [
           "H2O"
         ],
-        "explanation": "Đáp án cần điền là H2O. Khi thay H2O vào vị trí trống và giữ nguyên các hệ số đang hiển thị, số nguyên tử của từng nguyên tố ở hai vế được bảo toàn. Vì vậy H2O là chất còn thiếu duy nhất phù hợp với phản ứng đã cho.",
+        "explanation": "Sau khi trừ các chất đã biết, vế phải còn thiếu 2 H, 1 O. Điền H2O với hệ số 1.\nCa(OH)2 -> [t°] CaO + H2O",
         "timeLimitSec": 25
       },
       {
-        "equation": "Mg(OH)2 ->[t°] MgO + ___",
+        "equation": "Mg(OH)2 -> [t°] MgO + ___",
         "acceptedAnswers": [
           "H2O"
         ],
-        "explanation": "Đáp án cần điền là H2O. Khi thay H2O vào vị trí trống và giữ nguyên các hệ số đang hiển thị, số nguyên tử của từng nguyên tố ở hai vế được bảo toàn. Vì vậy H2O là chất còn thiếu duy nhất phù hợp với phản ứng đã cho.",
+        "explanation": "Sau khi trừ các chất đã biết, vế phải còn thiếu 2 H, 1 O. Điền H2O với hệ số 1.\nMg(OH)2 -> [t°] MgO + H2O",
         "timeLimitSec": 25
       },
       {
-        "equation": "Cu(OH)2 ->[t°] CuO + ___",
+        "equation": "Cu(OH)2 -> [t°] CuO + ___",
         "acceptedAnswers": [
           "H2O"
         ],
-        "explanation": "Đáp án cần điền là H2O. Khi thay H2O vào vị trí trống và giữ nguyên các hệ số đang hiển thị, số nguyên tử của từng nguyên tố ở hai vế được bảo toàn. Vì vậy H2O là chất còn thiếu duy nhất phù hợp với phản ứng đã cho.",
+        "explanation": "Sau khi trừ các chất đã biết, vế phải còn thiếu 2 H, 1 O. Điền H2O với hệ số 1.\nCu(OH)2 -> [t°] CuO + H2O",
         "timeLimitSec": 25
       },
       {
-        "equation": "Zn(OH)2 ->[t°] ZnO + ___",
+        "equation": "Zn(OH)2 -> [t°] ZnO + ___",
         "acceptedAnswers": [
           "H2O"
         ],
-        "explanation": "Đáp án cần điền là H2O. Khi thay H2O vào vị trí trống và giữ nguyên các hệ số đang hiển thị, số nguyên tử của từng nguyên tố ở hai vế được bảo toàn. Vì vậy H2O là chất còn thiếu duy nhất phù hợp với phản ứng đã cho.",
+        "explanation": "Sau khi trừ các chất đã biết, vế phải còn thiếu 2 H, 1 O. Điền H2O với hệ số 1.\nZn(OH)2 -> [t°] ZnO + H2O",
         "timeLimitSec": 25
       },
       {
-        "equation": "Fe(OH)2 ->[t°] FeO + ___",
+        "equation": "Fe(OH)2 -> [t°] FeO + ___",
         "acceptedAnswers": [
           "H2O"
         ],
-        "explanation": "Đáp án cần điền là H2O. Khi thay H2O vào vị trí trống và giữ nguyên các hệ số đang hiển thị, số nguyên tử của từng nguyên tố ở hai vế được bảo toàn. Vì vậy H2O là chất còn thiếu duy nhất phù hợp với phản ứng đã cho.",
+        "explanation": "Sau khi trừ các chất đã biết, vế phải còn thiếu 2 H, 1 O. Điền H2O với hệ số 1.\nFe(OH)2 -> [t°] FeO + H2O",
         "timeLimitSec": 25
       },
       {
-        "equation": "2 KClO3 ->[MnO2, t°] 2 KCl + ___",
+        "equation": "2 KClO3 -> [MnO2, t°] 2 KCl + 3 ___",
         "acceptedAnswers": [
           "O2"
         ],
-        "explanation": "Đáp án cần điền là O2. Khi thay O2 vào vị trí trống và giữ nguyên các hệ số đang hiển thị, số nguyên tử của từng nguyên tố ở hai vế được bảo toàn. Vì vậy O2 là chất còn thiếu duy nhất phù hợp với phản ứng đã cho.",
+        "explanation": "Sau khi trừ các chất đã biết, vế phải còn thiếu 6 O. Điền O2 với hệ số 3.\n2 KClO3 -> [MnO2, t°] 2 KCl + 3 O2",
         "timeLimitSec": 25
       },
       {
-        "equation": "2 NaClO3 ->[MnO2, t°] 2 NaCl + ___",
+        "equation": "2 NaClO3 -> [MnO2, t°] 2 NaCl + 3 ___",
         "acceptedAnswers": [
           "O2"
         ],
-        "explanation": "Đáp án cần điền là O2. Khi thay O2 vào vị trí trống và giữ nguyên các hệ số đang hiển thị, số nguyên tử của từng nguyên tố ở hai vế được bảo toàn. Vì vậy O2 là chất còn thiếu duy nhất phù hợp với phản ứng đã cho.",
+        "explanation": "Sau khi trừ các chất đã biết, vế phải còn thiếu 6 O. Điền O2 với hệ số 3.\n2 NaClO3 -> [MnO2, t°] 2 NaCl + 3 O2",
         "timeLimitSec": 25
       },
       {
-        "equation": "NaOH + HCl ->None NaCl + ___",
+        "equation": "NaOH + HCl -> NaCl + ___",
         "acceptedAnswers": [
           "H2O"
         ],
-        "explanation": "Đáp án cần điền là H2O. Khi thay H2O vào vị trí trống và giữ nguyên các hệ số đang hiển thị, số nguyên tử của từng nguyên tố ở hai vế được bảo toàn. Vì vậy H2O là chất còn thiếu duy nhất phù hợp với phản ứng đã cho.",
+        "explanation": "Sau khi trừ các chất đã biết, vế phải còn thiếu 2 H, 1 O. Điền H2O với hệ số 1.\nNaOH + HCl -> NaCl + H2O",
         "timeLimitSec": 25
       },
       {
-        "equation": "KOH + HCl ->None KCl + ___",
+        "equation": "KOH + HCl -> KCl + ___",
         "acceptedAnswers": [
           "H2O"
         ],
-        "explanation": "Đáp án cần điền là H2O. Khi thay H2O vào vị trí trống và giữ nguyên các hệ số đang hiển thị, số nguyên tử của từng nguyên tố ở hai vế được bảo toàn. Vì vậy H2O là chất còn thiếu duy nhất phù hợp với phản ứng đã cho.",
+        "explanation": "Sau khi trừ các chất đã biết, vế phải còn thiếu 2 H, 1 O. Điền H2O với hệ số 1.\nKOH + HCl -> KCl + H2O",
         "timeLimitSec": 25
       },
       {
-        "equation": "LiOH + HNO3 ->None LiNO3 + ___",
+        "equation": "LiOH + HNO3 -> LiNO3 + ___",
         "acceptedAnswers": [
           "H2O"
         ],
-        "explanation": "Đáp án cần điền là H2O. Khi thay H2O vào vị trí trống và giữ nguyên các hệ số đang hiển thị, số nguyên tử của từng nguyên tố ở hai vế được bảo toàn. Vì vậy H2O là chất còn thiếu duy nhất phù hợp với phản ứng đã cho.",
+        "explanation": "Sau khi trừ các chất đã biết, vế phải còn thiếu 2 H, 1 O. Điền H2O với hệ số 1.\nLiOH + HNO3 -> LiNO3 + H2O",
         "timeLimitSec": 25
       },
       {
-        "equation": "NaOH + HNO3 ->None NaNO3 + ___",
+        "equation": "NaOH + HNO3 -> NaNO3 + ___",
         "acceptedAnswers": [
           "H2O"
         ],
-        "explanation": "Đáp án cần điền là H2O. Khi thay H2O vào vị trí trống và giữ nguyên các hệ số đang hiển thị, số nguyên tử của từng nguyên tố ở hai vế được bảo toàn. Vì vậy H2O là chất còn thiếu duy nhất phù hợp với phản ứng đã cho.",
+        "explanation": "Sau khi trừ các chất đã biết, vế phải còn thiếu 2 H, 1 O. Điền H2O với hệ số 1.\nNaOH + HNO3 -> NaNO3 + H2O",
         "timeLimitSec": 25
       },
       {
-        "equation": "Ca(OH)2 + 2 HCl ->None CaCl2 + ___",
+        "equation": "Ca(OH)2 + 2 HCl -> CaCl2 + 2 ___",
         "acceptedAnswers": [
           "H2O"
         ],
-        "explanation": "Đáp án cần điền là H2O. Khi thay H2O vào vị trí trống và giữ nguyên các hệ số đang hiển thị, số nguyên tử của từng nguyên tố ở hai vế được bảo toàn. Vì vậy H2O là chất còn thiếu duy nhất phù hợp với phản ứng đã cho.",
+        "explanation": "Sau khi trừ các chất đã biết, vế phải còn thiếu 4 H, 2 O. Điền H2O với hệ số 2.\nCa(OH)2 + 2 HCl -> CaCl2 + 2 H2O",
         "timeLimitSec": 25
       },
       {
-        "equation": "Ba(OH)2 + 2 HCl ->None BaCl2 + ___",
+        "equation": "Ba(OH)2 + 2 HCl -> BaCl2 + 2 ___",
         "acceptedAnswers": [
           "H2O"
         ],
-        "explanation": "Đáp án cần điền là H2O. Khi thay H2O vào vị trí trống và giữ nguyên các hệ số đang hiển thị, số nguyên tử của từng nguyên tố ở hai vế được bảo toàn. Vì vậy H2O là chất còn thiếu duy nhất phù hợp với phản ứng đã cho.",
+        "explanation": "Sau khi trừ các chất đã biết, vế phải còn thiếu 4 H, 2 O. Điền H2O với hệ số 2.\nBa(OH)2 + 2 HCl -> BaCl2 + 2 H2O",
         "timeLimitSec": 25
       },
       {
-        "equation": "Mg(OH)2 + 2 HCl ->None MgCl2 + ___",
+        "equation": "Mg(OH)2 + 2 HCl -> MgCl2 + 2 ___",
         "acceptedAnswers": [
           "H2O"
         ],
-        "explanation": "Đáp án cần điền là H2O. Khi thay H2O vào vị trí trống và giữ nguyên các hệ số đang hiển thị, số nguyên tử của từng nguyên tố ở hai vế được bảo toàn. Vì vậy H2O là chất còn thiếu duy nhất phù hợp với phản ứng đã cho.",
+        "explanation": "Sau khi trừ các chất đã biết, vế phải còn thiếu 4 H, 2 O. Điền H2O với hệ số 2.\nMg(OH)2 + 2 HCl -> MgCl2 + 2 H2O",
         "timeLimitSec": 25
       },
       {
-        "equation": "2 NaOH + H2SO4 ->None Na2SO4 + ___",
+        "equation": "2 NaOH + H2SO4 -> Na2SO4 + 2 ___",
         "acceptedAnswers": [
           "H2O"
         ],
-        "explanation": "Đáp án cần điền là H2O. Khi thay H2O vào vị trí trống và giữ nguyên các hệ số đang hiển thị, số nguyên tử của từng nguyên tố ở hai vế được bảo toàn. Vì vậy H2O là chất còn thiếu duy nhất phù hợp với phản ứng đã cho.",
+        "explanation": "Sau khi trừ các chất đã biết, vế phải còn thiếu 4 H, 2 O. Điền H2O với hệ số 2.\n2 NaOH + H2SO4 -> Na2SO4 + 2 H2O",
         "timeLimitSec": 25
       },
       {
-        "equation": "2 2KOH + H2SO4 ->None K2SO4 + ___",
+        "equation": "2 KOH + H2SO4 -> K2SO4 + 2 ___",
         "acceptedAnswers": [
           "H2O"
         ],
-        "explanation": "Đáp án cần điền là H2O. Khi thay H2O vào vị trí trống và giữ nguyên các hệ số đang hiển thị, số nguyên tử của từng nguyên tố ở hai vế được bảo toàn. Vì vậy H2O là chất còn thiếu duy nhất phù hợp với phản ứng đã cho.",
+        "explanation": "Sau khi trừ các chất đã biết, vế phải còn thiếu 4 H, 2 O. Điền H2O với hệ số 2.\n2 KOH + H2SO4 -> K2SO4 + 2 H2O",
         "timeLimitSec": 25
       },
       {
-        "equation": "CaCO3 + 2 HCl ->None CaCl2 + CO2 + ___",
+        "equation": "CaCO3 + 2 HCl -> CaCl2 + CO2 + ___",
         "acceptedAnswers": [
           "H2O"
         ],
-        "explanation": "Đáp án cần điền là H2O. Khi thay H2O vào vị trí trống và giữ nguyên các hệ số đang hiển thị, số nguyên tử của từng nguyên tố ở hai vế được bảo toàn. Vì vậy H2O là chất còn thiếu duy nhất phù hợp với phản ứng đã cho.",
+        "explanation": "Sau khi trừ các chất đã biết, vế phải còn thiếu 2 H, 1 O. Điền H2O với hệ số 1.\nCaCO3 + 2 HCl -> CaCl2 + CO2 + H2O",
         "timeLimitSec": 25
       },
       {
-        "equation": "MgCO3 + 2 HCl ->None MgCl2 + CO2 + ___",
+        "equation": "MgCO3 + 2 HCl -> MgCl2 + CO2 + ___",
         "acceptedAnswers": [
           "H2O"
         ],
-        "explanation": "Đáp án cần điền là H2O. Khi thay H2O vào vị trí trống và giữ nguyên các hệ số đang hiển thị, số nguyên tử của từng nguyên tố ở hai vế được bảo toàn. Vì vậy H2O là chất còn thiếu duy nhất phù hợp với phản ứng đã cho.",
+        "explanation": "Sau khi trừ các chất đã biết, vế phải còn thiếu 2 H, 1 O. Điền H2O với hệ số 1.\nMgCO3 + 2 HCl -> MgCl2 + CO2 + H2O",
         "timeLimitSec": 25
       },
       {
-        "equation": "ZnCO3 + 2 HCl ->None ZnCl2 + CO2 + ___",
+        "equation": "ZnCO3 + 2 HCl -> ZnCl2 + CO2 + ___",
         "acceptedAnswers": [
           "H2O"
         ],
-        "explanation": "Đáp án cần điền là H2O. Khi thay H2O vào vị trí trống và giữ nguyên các hệ số đang hiển thị, số nguyên tử của từng nguyên tố ở hai vế được bảo toàn. Vì vậy H2O là chất còn thiếu duy nhất phù hợp với phản ứng đã cho.",
+        "explanation": "Sau khi trừ các chất đã biết, vế phải còn thiếu 2 H, 1 O. Điền H2O với hệ số 1.\nZnCO3 + 2 HCl -> ZnCl2 + CO2 + H2O",
         "timeLimitSec": 25
       },
       {
-        "equation": "BaCO3 + 2 HCl ->None BaCl2 + CO2 + ___",
+        "equation": "BaCO3 + 2 HCl -> BaCl2 + CO2 + ___",
         "acceptedAnswers": [
           "H2O"
         ],
-        "explanation": "Đáp án cần điền là H2O. Khi thay H2O vào vị trí trống và giữ nguyên các hệ số đang hiển thị, số nguyên tử của từng nguyên tố ở hai vế được bảo toàn. Vì vậy H2O là chất còn thiếu duy nhất phù hợp với phản ứng đã cho.",
+        "explanation": "Sau khi trừ các chất đã biết, vế phải còn thiếu 2 H, 1 O. Điền H2O với hệ số 1.\nBaCO3 + 2 HCl -> BaCl2 + CO2 + H2O",
         "timeLimitSec": 25
       },
       {
-        "equation": "Na2CO3 + 2 HCl ->None 2 NaCl + CO2 + ___",
+        "equation": "Na2CO3 + 2 HCl -> 2 NaCl + CO2 + ___",
         "acceptedAnswers": [
           "H2O"
         ],
-        "explanation": "Đáp án cần điền là H2O. Khi thay H2O vào vị trí trống và giữ nguyên các hệ số đang hiển thị, số nguyên tử của từng nguyên tố ở hai vế được bảo toàn. Vì vậy H2O là chất còn thiếu duy nhất phù hợp với phản ứng đã cho.",
+        "explanation": "Sau khi trừ các chất đã biết, vế phải còn thiếu 2 H, 1 O. Điền H2O với hệ số 1.\nNa2CO3 + 2 HCl -> 2 NaCl + CO2 + H2O",
         "timeLimitSec": 25
       },
       {
-        "equation": "K2CO3 + 2 HCl ->None 2 KCl + CO2 + ___",
+        "equation": "K2CO3 + 2 HCl -> 2 KCl + CO2 + ___",
         "acceptedAnswers": [
           "H2O"
         ],
-        "explanation": "Đáp án cần điền là H2O. Khi thay H2O vào vị trí trống và giữ nguyên các hệ số đang hiển thị, số nguyên tử của từng nguyên tố ở hai vế được bảo toàn. Vì vậy H2O là chất còn thiếu duy nhất phù hợp với phản ứng đã cho.",
+        "explanation": "Sau khi trừ các chất đã biết, vế phải còn thiếu 2 H, 1 O. Điền H2O với hệ số 1.\nK2CO3 + 2 HCl -> 2 KCl + CO2 + H2O",
         "timeLimitSec": 25
       },
       {
-        "equation": "CaCO3 + 2 HNO3 ->None Ca(NO3)2 + CO2 + ___",
+        "equation": "CaCO3 + 2 HNO3 -> Ca(NO3)2 + CO2 + ___",
         "acceptedAnswers": [
           "H2O"
         ],
-        "explanation": "Đáp án cần điền là H2O. Khi thay H2O vào vị trí trống và giữ nguyên các hệ số đang hiển thị, số nguyên tử của từng nguyên tố ở hai vế được bảo toàn. Vì vậy H2O là chất còn thiếu duy nhất phù hợp với phản ứng đã cho.",
+        "explanation": "Sau khi trừ các chất đã biết, vế phải còn thiếu 2 H, 1 O. Điền H2O với hệ số 1.\nCaCO3 + 2 HNO3 -> Ca(NO3)2 + CO2 + H2O",
         "timeLimitSec": 25
       },
       {
-        "equation": "MgCO3 + 2 HNO3 ->None Mg(NO3)2 + CO2 + ___",
+        "equation": "MgCO3 + 2 HNO3 -> Mg(NO3)2 + CO2 + ___",
         "acceptedAnswers": [
           "H2O"
         ],
-        "explanation": "Đáp án cần điền là H2O. Khi thay H2O vào vị trí trống và giữ nguyên các hệ số đang hiển thị, số nguyên tử của từng nguyên tố ở hai vế được bảo toàn. Vì vậy H2O là chất còn thiếu duy nhất phù hợp với phản ứng đã cho.",
+        "explanation": "Sau khi trừ các chất đã biết, vế phải còn thiếu 2 H, 1 O. Điền H2O với hệ số 1.\nMgCO3 + 2 HNO3 -> Mg(NO3)2 + CO2 + H2O",
         "timeLimitSec": 25
       },
       {
-        "equation": "Na2CO3 + H2SO4 ->None Na2SO4 + CO2 + ___",
+        "equation": "Na2CO3 + H2SO4 -> Na2SO4 + CO2 + ___",
         "acceptedAnswers": [
           "H2O"
         ],
-        "explanation": "Đáp án cần điền là H2O. Khi thay H2O vào vị trí trống và giữ nguyên các hệ số đang hiển thị, số nguyên tử của từng nguyên tố ở hai vế được bảo toàn. Vì vậy H2O là chất còn thiếu duy nhất phù hợp với phản ứng đã cho.",
+        "explanation": "Sau khi trừ các chất đã biết, vế phải còn thiếu 2 H, 1 O. Điền H2O với hệ số 1.\nNa2CO3 + H2SO4 -> Na2SO4 + CO2 + H2O",
         "timeLimitSec": 25
       },
       {
-        "equation": "Mg + 2 HCl ->None MgCl2 + ___",
+        "equation": "Mg + 2 HCl -> MgCl2 + ___",
         "acceptedAnswers": [
           "H2"
         ],
-        "explanation": "Đáp án cần điền là H2. Khi thay H2 vào vị trí trống và giữ nguyên các hệ số đang hiển thị, số nguyên tử của từng nguyên tố ở hai vế được bảo toàn. Vì vậy H2 là chất còn thiếu duy nhất phù hợp với phản ứng đã cho.",
+        "explanation": "Sau khi trừ các chất đã biết, vế phải còn thiếu 2 H. Điền H2 với hệ số 1.\nMg + 2 HCl -> MgCl2 + H2",
         "timeLimitSec": 25
       },
       {
-        "equation": "Zn + 2 HCl ->None ZnCl2 + ___",
+        "equation": "Zn + 2 HCl -> ZnCl2 + ___",
         "acceptedAnswers": [
           "H2"
         ],
-        "explanation": "Đáp án cần điền là H2. Khi thay H2 vào vị trí trống và giữ nguyên các hệ số đang hiển thị, số nguyên tử của từng nguyên tố ở hai vế được bảo toàn. Vì vậy H2 là chất còn thiếu duy nhất phù hợp với phản ứng đã cho.",
+        "explanation": "Sau khi trừ các chất đã biết, vế phải còn thiếu 2 H. Điền H2 với hệ số 1.\nZn + 2 HCl -> ZnCl2 + H2",
         "timeLimitSec": 25
       },
       {
-        "equation": "Fe + 2 HCl ->None FeCl2 + ___",
+        "equation": "Fe + 2 HCl -> FeCl2 + ___",
         "acceptedAnswers": [
           "H2"
         ],
-        "explanation": "Đáp án cần điền là H2. Khi thay H2 vào vị trí trống và giữ nguyên các hệ số đang hiển thị, số nguyên tử của từng nguyên tố ở hai vế được bảo toàn. Vì vậy H2 là chất còn thiếu duy nhất phù hợp với phản ứng đã cho.",
+        "explanation": "Sau khi trừ các chất đã biết, vế phải còn thiếu 2 H. Điền H2 với hệ số 1.\nFe + 2 HCl -> FeCl2 + H2",
         "timeLimitSec": 25
       },
       {
-        "equation": "Ca + 2 HCl ->None CaCl2 + ___",
+        "equation": "Ca + 2 HCl -> CaCl2 + ___",
         "acceptedAnswers": [
           "H2"
         ],
-        "explanation": "Đáp án cần điền là H2. Khi thay H2 vào vị trí trống và giữ nguyên các hệ số đang hiển thị, số nguyên tử của từng nguyên tố ở hai vế được bảo toàn. Vì vậy H2 là chất còn thiếu duy nhất phù hợp với phản ứng đã cho.",
+        "explanation": "Sau khi trừ các chất đã biết, vế phải còn thiếu 2 H. Điền H2 với hệ số 1.\nCa + 2 HCl -> CaCl2 + H2",
         "timeLimitSec": 25
       },
       {
-        "equation": "2 Al + 6 HCl ->None 2 AlCl3 + ___",
+        "equation": "2 Al + 6 HCl -> 2 AlCl3 + 3 ___",
         "acceptedAnswers": [
           "H2"
         ],
-        "explanation": "Đáp án cần điền là H2. Khi thay H2 vào vị trí trống và giữ nguyên các hệ số đang hiển thị, số nguyên tử của từng nguyên tố ở hai vế được bảo toàn. Vì vậy H2 là chất còn thiếu duy nhất phù hợp với phản ứng đã cho.",
+        "explanation": "Sau khi trừ các chất đã biết, vế phải còn thiếu 6 H. Điền H2 với hệ số 3.\n2 Al + 6 HCl -> 2 AlCl3 + 3 H2",
         "timeLimitSec": 25
       },
       {
-        "equation": "Fe + CuSO4 ->None FeSO4 + ___",
+        "equation": "Fe + CuSO4 -> FeSO4 + ___",
         "acceptedAnswers": [
           "Cu"
         ],
-        "explanation": "Đáp án cần điền là Cu. Khi thay Cu vào vị trí trống và giữ nguyên các hệ số đang hiển thị, số nguyên tử của từng nguyên tố ở hai vế được bảo toàn. Vì vậy Cu là chất còn thiếu duy nhất phù hợp với phản ứng đã cho.",
+        "explanation": "Sau khi trừ các chất đã biết, vế phải còn thiếu 1 Cu. Điền Cu với hệ số 1.\nFe + CuSO4 -> FeSO4 + Cu",
         "timeLimitSec": 25
       },
       {
-        "equation": "Zn + CuSO4 ->None ZnSO4 + ___",
+        "equation": "Zn + CuSO4 -> ZnSO4 + ___",
         "acceptedAnswers": [
           "Cu"
         ],
-        "explanation": "Đáp án cần điền là Cu. Khi thay Cu vào vị trí trống và giữ nguyên các hệ số đang hiển thị, số nguyên tử của từng nguyên tố ở hai vế được bảo toàn. Vì vậy Cu là chất còn thiếu duy nhất phù hợp với phản ứng đã cho.",
+        "explanation": "Sau khi trừ các chất đã biết, vế phải còn thiếu 1 Cu. Điền Cu với hệ số 1.\nZn + CuSO4 -> ZnSO4 + Cu",
         "timeLimitSec": 25
       },
       {
-        "equation": "Cu + 2 AgNO3 ->None Cu(NO3)2 + ___",
+        "equation": "Cu + 2 AgNO3 -> Cu(NO3)2 + 2 ___",
         "acceptedAnswers": [
           "Ag"
         ],
-        "explanation": "Đáp án cần điền là Ag. Khi thay Ag vào vị trí trống và giữ nguyên các hệ số đang hiển thị, số nguyên tử của từng nguyên tố ở hai vế được bảo toàn. Vì vậy Ag là chất còn thiếu duy nhất phù hợp với phản ứng đã cho.",
+        "explanation": "Sau khi trừ các chất đã biết, vế phải còn thiếu 2 Ag. Điền Ag với hệ số 2.\nCu + 2 AgNO3 -> Cu(NO3)2 + 2 Ag",
         "timeLimitSec": 25
       },
       {
-        "equation": "2 Al + 3 CuCl2 ->None 2 AlCl3 + ___",
+        "equation": "2 Al + 3 CuCl2 -> 2 AlCl3 + 3 ___",
         "acceptedAnswers": [
           "Cu"
         ],
-        "explanation": "Đáp án cần điền là Cu. Khi thay Cu vào vị trí trống và giữ nguyên các hệ số đang hiển thị, số nguyên tử của từng nguyên tố ở hai vế được bảo toàn. Vì vậy Cu là chất còn thiếu duy nhất phù hợp với phản ứng đã cho.",
+        "explanation": "Sau khi trừ các chất đã biết, vế phải còn thiếu 3 Cu. Điền Cu với hệ số 3.\n2 Al + 3 CuCl2 -> 2 AlCl3 + 3 Cu",
         "timeLimitSec": 25
       },
       {
-        "equation": "Zn + 2 AgNO3 ->None Zn(NO3)2 + ___",
+        "equation": "Zn + 2 AgNO3 -> Zn(NO3)2 + 2 ___",
         "acceptedAnswers": [
-          "Cu"
+          "Ag"
         ],
-        "explanation": "Đáp án cần điền là Cu. Khi thay Cu vào vị trí trống và giữ nguyên các hệ số đang hiển thị, số nguyên tử của từng nguyên tố ở hai vế được bảo toàn. Vì vậy Cu là chất còn thiếu duy nhất phù hợp với phản ứng đã cho.",
+        "explanation": "Sau khi trừ các chất đã biết, vế phải còn thiếu 2 Ag. Điền Ag với hệ số 2.\nZn + 2 AgNO3 -> Zn(NO3)2 + 2 Ag",
         "timeLimitSec": 25
       },
       {
-        "equation": "Fe + 2 AgNO3 ->None Fe(NO3)2 + ___",
+        "equation": "Fe + 2 AgNO3 -> Fe(NO3)2 + 2 ___",
         "acceptedAnswers": [
-          "Cu"
+          "Ag"
         ],
-        "explanation": "Đáp án cần điền là Cu. Khi thay Cu vào vị trí trống và giữ nguyên các hệ số đang hiển thị, số nguyên tử của từng nguyên tố ở hai vế được bảo toàn. Vì vậy Cu là chất còn thiếu duy nhất phù hợp với phản ứng đã cho.",
+        "explanation": "Sau khi trừ các chất đã biết, vế phải còn thiếu 2 Ag. Điền Ag với hệ số 2.\nFe + 2 AgNO3 -> Fe(NO3)2 + 2 Ag",
         "timeLimitSec": 25
       },
       {
-        "equation": "AgNO3 + NaCl ->None NaNO3 + ___",
+        "equation": "AgNO3 + NaCl -> NaNO3 + ___",
         "acceptedAnswers": [
           "AgCl"
         ],
-        "explanation": "Đáp án cần điền là AgCl. Khi thay AgCl vào vị trí trống và giữ nguyên các hệ số đang hiển thị, số nguyên tử của từng nguyên tố ở hai vế được bảo toàn. Vì vậy AgCl là chất còn thiếu duy nhất phù hợp với phản ứng đã cho.",
+        "explanation": "Sau khi trừ các chất đã biết, vế phải còn thiếu 1 Ag, 1 Cl. Điền AgCl với hệ số 1.\nAgNO3 + NaCl -> NaNO3 + AgCl",
         "timeLimitSec": 25
       },
       {
-        "equation": "BaCl2 + Na2SO4 ->None 2 NaCl + ___",
+        "equation": "BaCl2 + Na2SO4 -> 2 NaCl + ___",
         "acceptedAnswers": [
           "BaSO4"
         ],
-        "explanation": "Đáp án cần điền là BaSO4. Khi thay BaSO4 vào vị trí trống và giữ nguyên các hệ số đang hiển thị, số nguyên tử của từng nguyên tố ở hai vế được bảo toàn. Vì vậy BaSO4 là chất còn thiếu duy nhất phù hợp với phản ứng đã cho.",
+        "explanation": "Sau khi trừ các chất đã biết, vế phải còn thiếu 1 Ba, 1 S, 4 O. Điền BaSO4 với hệ số 1.\nBaCl2 + Na2SO4 -> 2 NaCl + BaSO4",
         "timeLimitSec": 25
       },
       {
-        "equation": "CaCl2 + Na2CO3 ->None 2 NaCl + ___",
+        "equation": "CaCl2 + Na2CO3 -> 2 NaCl + ___",
         "acceptedAnswers": [
           "CaCO3"
         ],
-        "explanation": "Đáp án cần điền là CaCO3. Khi thay CaCO3 vào vị trí trống và giữ nguyên các hệ số đang hiển thị, số nguyên tử của từng nguyên tố ở hai vế được bảo toàn. Vì vậy CaCO3 là chất còn thiếu duy nhất phù hợp với phản ứng đã cho.",
+        "explanation": "Sau khi trừ các chất đã biết, vế phải còn thiếu 1 Ca, 1 C, 3 O. Điền CaCO3 với hệ số 1.\nCaCl2 + Na2CO3 -> 2 NaCl + CaCO3",
         "timeLimitSec": 25
       },
       {
-        "equation": "Pb(NO3)2 + 2 KI ->None 2 KNO3 + ___",
+        "equation": "Pb(NO3)2 + 2 KI -> 2 KNO3 + ___",
         "acceptedAnswers": [
           "PbI2"
         ],
-        "explanation": "Đáp án cần điền là PbI2. Khi thay PbI2 vào vị trí trống và giữ nguyên các hệ số đang hiển thị, số nguyên tử của từng nguyên tố ở hai vế được bảo toàn. Vì vậy PbI2 là chất còn thiếu duy nhất phù hợp với phản ứng đã cho.",
+        "explanation": "Sau khi trừ các chất đã biết, vế phải còn thiếu 1 Pb, 2 I. Điền PbI2 với hệ số 1.\nPb(NO3)2 + 2 KI -> 2 KNO3 + PbI2",
         "timeLimitSec": 25
       },
       {
-        "equation": "AgNO3 + KBr ->None KNO3 + ___",
+        "equation": "AgNO3 + KBr -> KNO3 + ___",
         "acceptedAnswers": [
           "AgBr"
         ],
-        "explanation": "Đáp án cần điền là AgBr. Khi thay AgBr vào vị trí trống và giữ nguyên các hệ số đang hiển thị, số nguyên tử của từng nguyên tố ở hai vế được bảo toàn. Vì vậy AgBr là chất còn thiếu duy nhất phù hợp với phản ứng đã cho.",
+        "explanation": "Sau khi trừ các chất đã biết, vế phải còn thiếu 1 Ag, 1 Br. Điền AgBr với hệ số 1.\nAgNO3 + KBr -> KNO3 + AgBr",
         "timeLimitSec": 25
       },
       {
-        "equation": "FeCl3 + 3 NaOH ->None 3 NaCl + ___",
+        "equation": "FeCl3 + 3 NaOH -> 3 NaCl + ___",
         "acceptedAnswers": [
           "Fe(OH)3"
         ],
-        "explanation": "Đáp án cần điền là Fe(OH)3. Khi thay Fe(OH)3 vào vị trí trống và giữ nguyên các hệ số đang hiển thị, số nguyên tử của từng nguyên tố ở hai vế được bảo toàn. Vì vậy Fe(OH)3 là chất còn thiếu duy nhất phù hợp với phản ứng đã cho.",
+        "explanation": "Sau khi trừ các chất đã biết, vế phải còn thiếu 1 Fe, 3 O, 3 H. Điền Fe(OH)3 với hệ số 1.\nFeCl3 + 3 NaOH -> 3 NaCl + Fe(OH)3",
         "timeLimitSec": 25
       }
     ],
     "medium": [
       {
-        "equation": "2 KNO3 ->[t°] 2 KNO2 + ___",
+        "equation": "2 KNO3 -> [t°] 2 KNO2 + ___",
         "acceptedAnswers": [
           "O2"
         ],
-        "explanation": "Đáp án cần điền là O2. Khi thay O2 vào vị trí trống và giữ nguyên các hệ số đang hiển thị, số nguyên tử của từng nguyên tố ở hai vế được bảo toàn. Vì vậy O2 là chất còn thiếu duy nhất phù hợp với phản ứng đã cho.",
+        "explanation": "Sau khi trừ các chất đã biết, vế phải còn thiếu 2 O. Điền O2 với hệ số 1.\n2 KNO3 -> [t°] 2 KNO2 + O2",
         "timeLimitSec": 25
       },
       {
-        "equation": "2 NaNO3 ->[t°] 2 NaNO2 + ___",
+        "equation": "2 NaNO3 -> [t°] 2 NaNO2 + ___",
         "acceptedAnswers": [
           "O2"
         ],
-        "explanation": "Đáp án cần điền là O2. Khi thay O2 vào vị trí trống và giữ nguyên các hệ số đang hiển thị, số nguyên tử của từng nguyên tố ở hai vế được bảo toàn. Vì vậy O2 là chất còn thiếu duy nhất phù hợp với phản ứng đã cho.",
+        "explanation": "Sau khi trừ các chất đã biết, vế phải còn thiếu 2 O. Điền O2 với hệ số 1.\n2 NaNO3 -> [t°] 2 NaNO2 + O2",
         "timeLimitSec": 25
       },
       {
-        "equation": "2 Cu(NO3)2 ->[t°] 2 CuO + 4 NO2 + ___",
+        "equation": "2 Cu(NO3)2 -> [t°] 2 CuO + 4 NO2 + ___",
         "acceptedAnswers": [
           "O2"
         ],
-        "explanation": "Đáp án cần điền là O2. Khi thay O2 vào vị trí trống và giữ nguyên các hệ số đang hiển thị, số nguyên tử của từng nguyên tố ở hai vế được bảo toàn. Vì vậy O2 là chất còn thiếu duy nhất phù hợp với phản ứng đã cho.",
+        "explanation": "Sau khi trừ các chất đã biết, vế phải còn thiếu 2 O. Điền O2 với hệ số 1.\n2 Cu(NO3)2 -> [t°] 2 CuO + 4 NO2 + O2",
         "timeLimitSec": 25
       },
       {
-        "equation": "2 Pb(NO3)2 ->[t°] 2 PbO + 4 NO2 + ___",
+        "equation": "2 Pb(NO3)2 -> [t°] 2 PbO + 4 NO2 + ___",
         "acceptedAnswers": [
           "O2"
         ],
-        "explanation": "Đáp án cần điền là O2. Khi thay O2 vào vị trí trống và giữ nguyên các hệ số đang hiển thị, số nguyên tử của từng nguyên tố ở hai vế được bảo toàn. Vì vậy O2 là chất còn thiếu duy nhất phù hợp với phản ứng đã cho.",
+        "explanation": "Sau khi trừ các chất đã biết, vế phải còn thiếu 2 O. Điền O2 với hệ số 1.\n2 Pb(NO3)2 -> [t°] 2 PbO + 4 NO2 + O2",
         "timeLimitSec": 25
       },
       {
-        "equation": "2 AgNO3 ->[t°] 2 Ag + 2 NO2 + ___",
+        "equation": "2 AgNO3 -> [t°] 2 Ag + 2 NO2 + ___",
         "acceptedAnswers": [
           "O2"
         ],
-        "explanation": "Đáp án cần điền là O2. Khi thay O2 vào vị trí trống và giữ nguyên các hệ số đang hiển thị, số nguyên tử của từng nguyên tố ở hai vế được bảo toàn. Vì vậy O2 là chất còn thiếu duy nhất phù hợp với phản ứng đã cho.",
+        "explanation": "Sau khi trừ các chất đã biết, vế phải còn thiếu 2 O. Điền O2 với hệ số 1.\n2 AgNO3 -> [t°] 2 Ag + 2 NO2 + O2",
         "timeLimitSec": 25
       },
       {
-        "equation": "NH4NO3 ->[t°] N2O + ___",
+        "equation": "NH4NO3 -> [t°] N2O + 2 ___",
         "acceptedAnswers": [
           "H2O"
         ],
-        "explanation": "Đáp án cần điền là H2O. Khi thay H2O vào vị trí trống và giữ nguyên các hệ số đang hiển thị, số nguyên tử của từng nguyên tố ở hai vế được bảo toàn. Vì vậy H2O là chất còn thiếu duy nhất phù hợp với phản ứng đã cho.",
+        "explanation": "Sau khi trừ các chất đã biết, vế phải còn thiếu 4 H, 2 O. Điền H2O với hệ số 2.\nNH4NO3 -> [t°] N2O + 2 H2O",
         "timeLimitSec": 25
       },
       {
-        "equation": "2 NaHCO3 ->[t°] Na2CO3 + CO2 + ___",
+        "equation": "2 NaHCO3 -> [t°] Na2CO3 + CO2 + ___",
         "acceptedAnswers": [
           "H2O"
         ],
-        "explanation": "Đáp án cần điền là H2O. Khi thay H2O vào vị trí trống và giữ nguyên các hệ số đang hiển thị, số nguyên tử của từng nguyên tố ở hai vế được bảo toàn. Vì vậy H2O là chất còn thiếu duy nhất phù hợp với phản ứng đã cho.",
+        "explanation": "Sau khi trừ các chất đã biết, vế phải còn thiếu 2 H, 1 O. Điền H2O với hệ số 1.\n2 NaHCO3 -> [t°] Na2CO3 + CO2 + H2O",
         "timeLimitSec": 25
       },
       {
-        "equation": "Ca(OH)2 ->[t°] CaO + ___",
+        "equation": "Ca(OH)2 -> [t°] CaO + ___",
         "acceptedAnswers": [
           "H2O"
         ],
-        "explanation": "Đáp án cần điền là H2O. Khi thay H2O vào vị trí trống và giữ nguyên các hệ số đang hiển thị, số nguyên tử của từng nguyên tố ở hai vế được bảo toàn. Vì vậy H2O là chất còn thiếu duy nhất phù hợp với phản ứng đã cho.",
+        "explanation": "Sau khi trừ các chất đã biết, vế phải còn thiếu 2 H, 1 O. Điền H2O với hệ số 1.\nCa(OH)2 -> [t°] CaO + H2O",
         "timeLimitSec": 25
       },
       {
-        "equation": "3 Fe + 4 H2O ->[t°] Fe3O4 + ___",
+        "equation": "3 Fe + 4 H2O -> [t°] Fe3O4 + 4 ___",
         "acceptedAnswers": [
           "H2"
         ],
-        "explanation": "Đáp án cần điền là H2. Khi thay H2 vào vị trí trống và giữ nguyên các hệ số đang hiển thị, số nguyên tử của từng nguyên tố ở hai vế được bảo toàn. Vì vậy H2 là chất còn thiếu duy nhất phù hợp với phản ứng đã cho.",
+        "explanation": "Sau khi trừ các chất đã biết, vế phải còn thiếu 8 H. Điền H2 với hệ số 4.\n3 Fe + 4 H2O -> [t°] Fe3O4 + 4 H2",
         "timeLimitSec": 25
       },
       {
-        "equation": "2 Al + 3 H2O ->[t°] Al2O3 + ___",
+        "equation": "2 Al + 3 H2O -> [t°] Al2O3 + 3 ___",
         "acceptedAnswers": [
           "H2"
         ],
-        "explanation": "Đáp án cần điền là H2. Khi thay H2 vào vị trí trống và giữ nguyên các hệ số đang hiển thị, số nguyên tử của từng nguyên tố ở hai vế được bảo toàn. Vì vậy H2 là chất còn thiếu duy nhất phù hợp với phản ứng đã cho.",
+        "explanation": "Sau khi trừ các chất đã biết, vế phải còn thiếu 6 H. Điền H2 với hệ số 3.\n2 Al + 3 H2O -> [t°] Al2O3 + 3 H2",
         "timeLimitSec": 25
       },
       {
-        "equation": "Ca + 2 H2O ->None Ca(OH)2 + ___",
+        "equation": "Ca + 2 H2O -> Ca(OH)2 + ___",
         "acceptedAnswers": [
           "H2"
         ],
-        "explanation": "Đáp án cần điền là H2. Khi thay H2 vào vị trí trống và giữ nguyên các hệ số đang hiển thị, số nguyên tử của từng nguyên tố ở hai vế được bảo toàn. Vì vậy H2 là chất còn thiếu duy nhất phù hợp với phản ứng đã cho.",
+        "explanation": "Sau khi trừ các chất đã biết, vế phải còn thiếu 2 H. Điền H2 với hệ số 1.\nCa + 2 H2O -> Ca(OH)2 + H2",
         "timeLimitSec": 25
       },
       {
-        "equation": "Fe2O3 + 3 CO ->[t°] 2 Fe + ___",
+        "equation": "Fe2O3 + 3 CO -> [t°] 2 Fe + 3 ___",
         "acceptedAnswers": [
           "CO2"
         ],
-        "explanation": "Đáp án cần điền là CO2. Khi thay CO2 vào vị trí trống và giữ nguyên các hệ số đang hiển thị, số nguyên tử của từng nguyên tố ở hai vế được bảo toàn. Vì vậy CO2 là chất còn thiếu duy nhất phù hợp với phản ứng đã cho.",
+        "explanation": "Sau khi trừ các chất đã biết, vế phải còn thiếu 3 C, 6 O. Điền CO2 với hệ số 3.\nFe2O3 + 3 CO -> [t°] 2 Fe + 3 CO2",
         "timeLimitSec": 25
       },
       {
-        "equation": "CuO + CO ->[t°] Cu + ___",
+        "equation": "CuO + CO -> [t°] Cu + ___",
         "acceptedAnswers": [
           "CO2"
         ],
-        "explanation": "Đáp án cần điền là CO2. Khi thay CO2 vào vị trí trống và giữ nguyên các hệ số đang hiển thị, số nguyên tử của từng nguyên tố ở hai vế được bảo toàn. Vì vậy CO2 là chất còn thiếu duy nhất phù hợp với phản ứng đã cho.",
+        "explanation": "Sau khi trừ các chất đã biết, vế phải còn thiếu 1 C, 2 O. Điền CO2 với hệ số 1.\nCuO + CO -> [t°] Cu + CO2",
         "timeLimitSec": 25
       },
       {
-        "equation": "PbO + CO ->[t°] Pb + ___",
+        "equation": "PbO + CO -> [t°] Pb + ___",
         "acceptedAnswers": [
           "CO2"
         ],
-        "explanation": "Đáp án cần điền là CO2. Khi thay CO2 vào vị trí trống và giữ nguyên các hệ số đang hiển thị, số nguyên tử của từng nguyên tố ở hai vế được bảo toàn. Vì vậy CO2 là chất còn thiếu duy nhất phù hợp với phản ứng đã cho.",
+        "explanation": "Sau khi trừ các chất đã biết, vế phải còn thiếu 1 C, 2 O. Điền CO2 với hệ số 1.\nPbO + CO -> [t°] Pb + CO2",
         "timeLimitSec": 25
       },
       {
-        "equation": "Fe2O3 + 3 H2 ->[t°] 2 Fe + ___",
+        "equation": "Fe2O3 + 3 H2 -> [t°] 2 Fe + 3 ___",
         "acceptedAnswers": [
           "H2O"
         ],
-        "explanation": "Đáp án cần điền là H2O. Khi thay H2O vào vị trí trống và giữ nguyên các hệ số đang hiển thị, số nguyên tử của từng nguyên tố ở hai vế được bảo toàn. Vì vậy H2O là chất còn thiếu duy nhất phù hợp với phản ứng đã cho.",
+        "explanation": "Sau khi trừ các chất đã biết, vế phải còn thiếu 6 H, 3 O. Điền H2O với hệ số 3.\nFe2O3 + 3 H2 -> [t°] 2 Fe + 3 H2O",
         "timeLimitSec": 25
       },
       {
-        "equation": "CuO + H2 ->[t°] Cu + ___",
+        "equation": "CuO + H2 -> [t°] Cu + ___",
         "acceptedAnswers": [
           "H2O"
         ],
-        "explanation": "Đáp án cần điền là H2O. Khi thay H2O vào vị trí trống và giữ nguyên các hệ số đang hiển thị, số nguyên tử của từng nguyên tố ở hai vế được bảo toàn. Vì vậy H2O là chất còn thiếu duy nhất phù hợp với phản ứng đã cho.",
+        "explanation": "Sau khi trừ các chất đã biết, vế phải còn thiếu 2 H, 1 O. Điền H2O với hệ số 1.\nCuO + H2 -> [t°] Cu + H2O",
         "timeLimitSec": 25
       },
       {
-        "equation": "WO3 + 3 H2 ->[t°] W + ___",
+        "equation": "WO3 + 3 H2 -> [t°] W + 3 ___",
         "acceptedAnswers": [
           "H2O"
         ],
-        "explanation": "Đáp án cần điền là H2O. Khi thay H2O vào vị trí trống và giữ nguyên các hệ số đang hiển thị, số nguyên tử của từng nguyên tố ở hai vế được bảo toàn. Vì vậy H2O là chất còn thiếu duy nhất phù hợp với phản ứng đã cho.",
+        "explanation": "Sau khi trừ các chất đã biết, vế phải còn thiếu 6 H, 3 O. Điền H2O với hệ số 3.\nWO3 + 3 H2 -> [t°] W + 3 H2O",
         "timeLimitSec": 25
       },
       {
-        "equation": "SnO2 + 2 CO ->[t°] Sn + ___",
+        "equation": "SnO2 + 2 CO -> [t°] Sn + 2 ___",
         "acceptedAnswers": [
           "CO2"
         ],
-        "explanation": "Đáp án cần điền là CO2. Khi thay CO2 vào vị trí trống và giữ nguyên các hệ số đang hiển thị, số nguyên tử của từng nguyên tố ở hai vế được bảo toàn. Vì vậy CO2 là chất còn thiếu duy nhất phù hợp với phản ứng đã cho.",
+        "explanation": "Sau khi trừ các chất đã biết, vế phải còn thiếu 2 C, 4 O. Điền CO2 với hệ số 2.\nSnO2 + 2 CO -> [t°] Sn + 2 CO2",
         "timeLimitSec": 25
       },
       {
-        "equation": "FeS + 2 HCl ->None FeCl2 + ___",
+        "equation": "FeS + 2 HCl -> FeCl2 + ___",
         "acceptedAnswers": [
           "H2S"
         ],
-        "explanation": "Đáp án cần điền là H2S. Khi thay H2S vào vị trí trống và giữ nguyên các hệ số đang hiển thị, số nguyên tử của từng nguyên tố ở hai vế được bảo toàn. Vì vậy H2S là chất còn thiếu duy nhất phù hợp với phản ứng đã cho.",
+        "explanation": "Sau khi trừ các chất đã biết, vế phải còn thiếu 2 H, 1 S. Điền H2S với hệ số 1.\nFeS + 2 HCl -> FeCl2 + H2S",
         "timeLimitSec": 25
       },
       {
-        "equation": "ZnS + 2 HCl ->None ZnCl2 + ___",
+        "equation": "ZnS + 2 HCl -> ZnCl2 + ___",
         "acceptedAnswers": [
           "H2S"
         ],
-        "explanation": "Đáp án cần điền là H2S. Khi thay H2S vào vị trí trống và giữ nguyên các hệ số đang hiển thị, số nguyên tử của từng nguyên tố ở hai vế được bảo toàn. Vì vậy H2S là chất còn thiếu duy nhất phù hợp với phản ứng đã cho.",
+        "explanation": "Sau khi trừ các chất đã biết, vế phải còn thiếu 2 H, 1 S. Điền H2S với hệ số 1.\nZnS + 2 HCl -> ZnCl2 + H2S",
         "timeLimitSec": 25
       },
       {
-        "equation": "Na2S + 2 HCl ->None 2 NaCl + ___",
+        "equation": "Na2S + 2 HCl -> 2 NaCl + ___",
         "acceptedAnswers": [
           "H2S"
         ],
-        "explanation": "Đáp án cần điền là H2S. Khi thay H2S vào vị trí trống và giữ nguyên các hệ số đang hiển thị, số nguyên tử của từng nguyên tố ở hai vế được bảo toàn. Vì vậy H2S là chất còn thiếu duy nhất phù hợp với phản ứng đã cho.",
+        "explanation": "Sau khi trừ các chất đã biết, vế phải còn thiếu 2 H, 1 S. Điền H2S với hệ số 1.\nNa2S + 2 HCl -> 2 NaCl + H2S",
         "timeLimitSec": 25
       },
       {
-        "equation": "CaS + 2 HCl ->None CaCl2 + ___",
+        "equation": "CaS + 2 HCl -> CaCl2 + ___",
         "acceptedAnswers": [
           "H2S"
         ],
-        "explanation": "Đáp án cần điền là H2S. Khi thay H2S vào vị trí trống và giữ nguyên các hệ số đang hiển thị, số nguyên tử của từng nguyên tố ở hai vế được bảo toàn. Vì vậy H2S là chất còn thiếu duy nhất phù hợp với phản ứng đã cho.",
+        "explanation": "Sau khi trừ các chất đã biết, vế phải còn thiếu 2 H, 1 S. Điền H2S với hệ số 1.\nCaS + 2 HCl -> CaCl2 + H2S",
         "timeLimitSec": 25
       },
       {
-        "equation": "MgS + 2 HCl ->None MgCl2 + ___",
+        "equation": "MgS + 2 HCl -> MgCl2 + ___",
         "acceptedAnswers": [
           "H2S"
         ],
-        "explanation": "Đáp án cần điền là H2S. Khi thay H2S vào vị trí trống và giữ nguyên các hệ số đang hiển thị, số nguyên tử của từng nguyên tố ở hai vế được bảo toàn. Vì vậy H2S là chất còn thiếu duy nhất phù hợp với phản ứng đã cho.",
+        "explanation": "Sau khi trừ các chất đã biết, vế phải còn thiếu 2 H, 1 S. Điền H2S với hệ số 1.\nMgS + 2 HCl -> MgCl2 + H2S",
         "timeLimitSec": 25
       },
       {
-        "equation": "Al2S3 + 6 HCl ->None 2 AlCl3 + ___",
+        "equation": "Al2S3 + 6 HCl -> 2 AlCl3 + 3 ___",
         "acceptedAnswers": [
           "H2S"
         ],
-        "explanation": "Đáp án cần điền là H2S. Khi thay H2S vào vị trí trống và giữ nguyên các hệ số đang hiển thị, số nguyên tử của từng nguyên tố ở hai vế được bảo toàn. Vì vậy H2S là chất còn thiếu duy nhất phù hợp với phản ứng đã cho.",
+        "explanation": "Sau khi trừ các chất đã biết, vế phải còn thiếu 6 H, 3 S. Điền H2S với hệ số 3.\nAl2S3 + 6 HCl -> 2 AlCl3 + 3 H2S",
         "timeLimitSec": 25
       },
       {
-        "equation": "CuS + 2 HCl ->None CuCl2 + ___",
+        "equation": "CuS + 2 HCl -> CuCl2 + ___",
         "acceptedAnswers": [
           "H2S"
         ],
-        "explanation": "Đáp án cần điền là H2S. Khi thay H2S vào vị trí trống và giữ nguyên các hệ số đang hiển thị, số nguyên tử của từng nguyên tố ở hai vế được bảo toàn. Vì vậy H2S là chất còn thiếu duy nhất phù hợp với phản ứng đã cho.",
+        "explanation": "Sau khi trừ các chất đã biết, vế phải còn thiếu 2 H, 1 S. Điền H2S với hệ số 1.\nCuS + 2 HCl -> CuCl2 + H2S",
         "timeLimitSec": 25
       },
       {
-        "equation": "PbS + 2 HCl ->None PbCl2 + ___",
+        "equation": "PbS + 2 HCl -> PbCl2 + ___",
         "acceptedAnswers": [
           "H2S"
         ],
-        "explanation": "Đáp án cần điền là H2S. Khi thay H2S vào vị trí trống và giữ nguyên các hệ số đang hiển thị, số nguyên tử của từng nguyên tố ở hai vế được bảo toàn. Vì vậy H2S là chất còn thiếu duy nhất phù hợp với phản ứng đã cho.",
+        "explanation": "Sau khi trừ các chất đã biết, vế phải còn thiếu 2 H, 1 S. Điền H2S với hệ số 1.\nPbS + 2 HCl -> PbCl2 + H2S",
         "timeLimitSec": 25
       },
       {
-        "equation": "CuO + H2SO4 ->None CuSO4 + ___",
+        "equation": "CuO + H2SO4 -> CuSO4 + ___",
         "acceptedAnswers": [
           "H2O"
         ],
-        "explanation": "Đáp án cần điền là H2O. Khi thay H2O vào vị trí trống và giữ nguyên các hệ số đang hiển thị, số nguyên tử của từng nguyên tố ở hai vế được bảo toàn. Vì vậy H2O là chất còn thiếu duy nhất phù hợp với phản ứng đã cho.",
+        "explanation": "Sau khi trừ các chất đã biết, vế phải còn thiếu 2 H, 1 O. Điền H2O với hệ số 1.\nCuO + H2SO4 -> CuSO4 + H2O",
         "timeLimitSec": 25
       },
       {
-        "equation": "Fe2O3 + 6 HCl ->None 2 FeCl3 + ___",
+        "equation": "Fe2O3 + 6 HCl -> 2 FeCl3 + 3 ___",
         "acceptedAnswers": [
           "H2O"
         ],
-        "explanation": "Đáp án cần điền là H2O. Khi thay H2O vào vị trí trống và giữ nguyên các hệ số đang hiển thị, số nguyên tử của từng nguyên tố ở hai vế được bảo toàn. Vì vậy H2O là chất còn thiếu duy nhất phù hợp với phản ứng đã cho.",
+        "explanation": "Sau khi trừ các chất đã biết, vế phải còn thiếu 6 H, 3 O. Điền H2O với hệ số 3.\nFe2O3 + 6 HCl -> 2 FeCl3 + 3 H2O",
         "timeLimitSec": 25
       },
       {
-        "equation": "Al2O3 + 3 H2SO4 ->None Al2(SO4)3 + ___",
+        "equation": "Al2O3 + 3 H2SO4 -> Al2(SO4)3 + 3 ___",
         "acceptedAnswers": [
           "H2O"
         ],
-        "explanation": "Đáp án cần điền là H2O. Khi thay H2O vào vị trí trống và giữ nguyên các hệ số đang hiển thị, số nguyên tử của từng nguyên tố ở hai vế được bảo toàn. Vì vậy H2O là chất còn thiếu duy nhất phù hợp với phản ứng đã cho.",
+        "explanation": "Sau khi trừ các chất đã biết, vế phải còn thiếu 6 H, 3 O. Điền H2O với hệ số 3.\nAl2O3 + 3 H2SO4 -> Al2(SO4)3 + 3 H2O",
         "timeLimitSec": 25
       },
       {
-        "equation": "CaO + 2 HNO3 ->None Ca(NO3)2 + ___",
+        "equation": "CaO + 2 HNO3 -> Ca(NO3)2 + ___",
         "acceptedAnswers": [
           "H2O"
         ],
-        "explanation": "Đáp án cần điền là H2O. Khi thay H2O vào vị trí trống và giữ nguyên các hệ số đang hiển thị, số nguyên tử của từng nguyên tố ở hai vế được bảo toàn. Vì vậy H2O là chất còn thiếu duy nhất phù hợp với phản ứng đã cho.",
+        "explanation": "Sau khi trừ các chất đã biết, vế phải còn thiếu 2 H, 1 O. Điền H2O với hệ số 1.\nCaO + 2 HNO3 -> Ca(NO3)2 + H2O",
         "timeLimitSec": 25
       },
       {
-        "equation": "MgO + 2 HCl ->None MgCl2 + ___",
+        "equation": "MgO + 2 HCl -> MgCl2 + ___",
         "acceptedAnswers": [
           "H2O"
         ],
-        "explanation": "Đáp án cần điền là H2O. Khi thay H2O vào vị trí trống và giữ nguyên các hệ số đang hiển thị, số nguyên tử của từng nguyên tố ở hai vế được bảo toàn. Vì vậy H2O là chất còn thiếu duy nhất phù hợp với phản ứng đã cho.",
+        "explanation": "Sau khi trừ các chất đã biết, vế phải còn thiếu 2 H, 1 O. Điền H2O với hệ số 1.\nMgO + 2 HCl -> MgCl2 + H2O",
         "timeLimitSec": 25
       },
       {
-        "equation": "ZnO + H2SO4 ->None ZnSO4 + ___",
+        "equation": "ZnO + H2SO4 -> ZnSO4 + ___",
         "acceptedAnswers": [
           "H2O"
         ],
-        "explanation": "Đáp án cần điền là H2O. Khi thay H2O vào vị trí trống và giữ nguyên các hệ số đang hiển thị, số nguyên tử của từng nguyên tố ở hai vế được bảo toàn. Vì vậy H2O là chất còn thiếu duy nhất phù hợp với phản ứng đã cho.",
+        "explanation": "Sau khi trừ các chất đã biết, vế phải còn thiếu 2 H, 1 O. Điền H2O với hệ số 1.\nZnO + H2SO4 -> ZnSO4 + H2O",
         "timeLimitSec": 25
       },
       {
-        "equation": "Na2O + 2 HCl ->None 2 NaCl + ___",
+        "equation": "Na2O + 2 HCl -> 2 NaCl + ___",
         "acceptedAnswers": [
           "H2O"
         ],
-        "explanation": "Đáp án cần điền là H2O. Khi thay H2O vào vị trí trống và giữ nguyên các hệ số đang hiển thị, số nguyên tử của từng nguyên tố ở hai vế được bảo toàn. Vì vậy H2O là chất còn thiếu duy nhất phù hợp với phản ứng đã cho.",
+        "explanation": "Sau khi trừ các chất đã biết, vế phải còn thiếu 2 H, 1 O. Điền H2O với hệ số 1.\nNa2O + 2 HCl -> 2 NaCl + H2O",
         "timeLimitSec": 25
       },
       {
-        "equation": "K2O + 2 HNO3 ->None 2 KNO3 + ___",
+        "equation": "K2O + 2 HNO3 -> 2 KNO3 + ___",
         "acceptedAnswers": [
           "H2O"
         ],
-        "explanation": "Đáp án cần điền là H2O. Khi thay H2O vào vị trí trống và giữ nguyên các hệ số đang hiển thị, số nguyên tử của từng nguyên tố ở hai vế được bảo toàn. Vì vậy H2O là chất còn thiếu duy nhất phù hợp với phản ứng đã cho.",
+        "explanation": "Sau khi trừ các chất đã biết, vế phải còn thiếu 2 H, 1 O. Điền H2O với hệ số 1.\nK2O + 2 HNO3 -> 2 KNO3 + H2O",
         "timeLimitSec": 25
       },
       {
-        "equation": "Al(OH)3 + 3 HCl ->None AlCl3 + ___",
+        "equation": "Al(OH)3 + 3 HCl -> AlCl3 + 3 ___",
         "acceptedAnswers": [
           "H2O"
         ],
-        "explanation": "Đáp án cần điền là H2O. Khi thay H2O vào vị trí trống và giữ nguyên các hệ số đang hiển thị, số nguyên tử của từng nguyên tố ở hai vế được bảo toàn. Vì vậy H2O là chất còn thiếu duy nhất phù hợp với phản ứng đã cho.",
+        "explanation": "Sau khi trừ các chất đã biết, vế phải còn thiếu 6 H, 3 O. Điền H2O với hệ số 3.\nAl(OH)3 + 3 HCl -> AlCl3 + 3 H2O",
         "timeLimitSec": 25
       },
       {
-        "equation": "Fe(OH)3 + 3 HCl ->None FeCl3 + ___",
+        "equation": "Fe(OH)3 + 3 HCl -> FeCl3 + 3 ___",
         "acceptedAnswers": [
           "H2O"
         ],
-        "explanation": "Đáp án cần điền là H2O. Khi thay H2O vào vị trí trống và giữ nguyên các hệ số đang hiển thị, số nguyên tử của từng nguyên tố ở hai vế được bảo toàn. Vì vậy H2O là chất còn thiếu duy nhất phù hợp với phản ứng đã cho.",
+        "explanation": "Sau khi trừ các chất đã biết, vế phải còn thiếu 6 H, 3 O. Điền H2O với hệ số 3.\nFe(OH)3 + 3 HCl -> FeCl3 + 3 H2O",
         "timeLimitSec": 25
       },
       {
-        "equation": "Cu(OH)2 + H2SO4 ->None CuSO4 + ___",
+        "equation": "Cu(OH)2 + H2SO4 -> CuSO4 + 2 ___",
         "acceptedAnswers": [
           "H2O"
         ],
-        "explanation": "Đáp án cần điền là H2O. Khi thay H2O vào vị trí trống và giữ nguyên các hệ số đang hiển thị, số nguyên tử của từng nguyên tố ở hai vế được bảo toàn. Vì vậy H2O là chất còn thiếu duy nhất phù hợp với phản ứng đã cho.",
+        "explanation": "Sau khi trừ các chất đã biết, vế phải còn thiếu 4 H, 2 O. Điền H2O với hệ số 2.\nCu(OH)2 + H2SO4 -> CuSO4 + 2 H2O",
         "timeLimitSec": 25
       },
       {
-        "equation": "2 Al(OH)3 + 3 H2SO4 ->None Al2(SO4)3 + ___",
+        "equation": "2 Al(OH)3 + 3 H2SO4 -> Al2(SO4)3 + 6 ___",
         "acceptedAnswers": [
           "H2O"
         ],
-        "explanation": "Đáp án cần điền là H2O. Khi thay H2O vào vị trí trống và giữ nguyên các hệ số đang hiển thị, số nguyên tử của từng nguyên tố ở hai vế được bảo toàn. Vì vậy H2O là chất còn thiếu duy nhất phù hợp với phản ứng đã cho.",
+        "explanation": "Sau khi trừ các chất đã biết, vế phải còn thiếu 12 H, 6 O. Điền H2O với hệ số 6.\n2 Al(OH)3 + 3 H2SO4 -> Al2(SO4)3 + 6 H2O",
         "timeLimitSec": 25
       },
       {
-        "equation": "Ba(OH)2 + H2SO4 ->None BaSO4 + ___",
+        "equation": "Ba(OH)2 + H2SO4 -> BaSO4 + 2 ___",
         "acceptedAnswers": [
           "H2O"
         ],
-        "explanation": "Đáp án cần điền là H2O. Khi thay H2O vào vị trí trống và giữ nguyên các hệ số đang hiển thị, số nguyên tử của từng nguyên tố ở hai vế được bảo toàn. Vì vậy H2O là chất còn thiếu duy nhất phù hợp với phản ứng đã cho.",
+        "explanation": "Sau khi trừ các chất đã biết, vế phải còn thiếu 4 H, 2 O. Điền H2O với hệ số 2.\nBa(OH)2 + H2SO4 -> BaSO4 + 2 H2O",
         "timeLimitSec": 25
       },
       {
-        "equation": "3 Ca(OH)2 + 2 H3PO4 ->None Ca3(PO4)2 + ___",
+        "equation": "3 Ca(OH)2 + 2 H3PO4 -> Ca3(PO4)2 + 6 ___",
         "acceptedAnswers": [
           "H2O"
         ],
-        "explanation": "Đáp án cần điền là H2O. Khi thay H2O vào vị trí trống và giữ nguyên các hệ số đang hiển thị, số nguyên tử của từng nguyên tố ở hai vế được bảo toàn. Vì vậy H2O là chất còn thiếu duy nhất phù hợp với phản ứng đã cho.",
+        "explanation": "Sau khi trừ các chất đã biết, vế phải còn thiếu 12 H, 6 O. Điền H2O với hệ số 6.\n3 Ca(OH)2 + 2 H3PO4 -> Ca3(PO4)2 + 6 H2O",
         "timeLimitSec": 25
       },
       {
-        "equation": "C2H4 + 3 O2 ->[t°] 2 CO2 + ___",
+        "equation": "C2H4 + 3 O2 -> [t°] 2 CO2 + 2 ___",
         "acceptedAnswers": [
           "H2O"
         ],
-        "explanation": "Đáp án cần điền là H2O. Khi thay H2O vào vị trí trống và giữ nguyên các hệ số đang hiển thị, số nguyên tử của từng nguyên tố ở hai vế được bảo toàn. Vì vậy H2O là chất còn thiếu duy nhất phù hợp với phản ứng đã cho.",
+        "explanation": "Sau khi trừ các chất đã biết, vế phải còn thiếu 4 H, 2 O. Điền H2O với hệ số 2.\nC2H4 + 3 O2 -> [t°] 2 CO2 + 2 H2O",
         "timeLimitSec": 25
       },
       {
-        "equation": "2 C2H6 + 7 O2 ->[t°] 4 CO2 + ___",
+        "equation": "2 C2H6 + 7 O2 -> [t°] 4 CO2 + 6 ___",
         "acceptedAnswers": [
           "H2O"
         ],
-        "explanation": "Đáp án cần điền là H2O. Khi thay H2O vào vị trí trống và giữ nguyên các hệ số đang hiển thị, số nguyên tử của từng nguyên tố ở hai vế được bảo toàn. Vì vậy H2O là chất còn thiếu duy nhất phù hợp với phản ứng đã cho.",
+        "explanation": "Sau khi trừ các chất đã biết, vế phải còn thiếu 12 H, 6 O. Điền H2O với hệ số 6.\n2 C2H6 + 7 O2 -> [t°] 4 CO2 + 6 H2O",
         "timeLimitSec": 25
       },
       {
-        "equation": "2 C3H6 + 9 O2 ->[t°] 6 CO2 + ___",
+        "equation": "2 C3H6 + 9 O2 -> [t°] 6 CO2 + 6 ___",
         "acceptedAnswers": [
           "H2O"
         ],
-        "explanation": "Đáp án cần điền là H2O. Khi thay H2O vào vị trí trống và giữ nguyên các hệ số đang hiển thị, số nguyên tử của từng nguyên tố ở hai vế được bảo toàn. Vì vậy H2O là chất còn thiếu duy nhất phù hợp với phản ứng đã cho.",
+        "explanation": "Sau khi trừ các chất đã biết, vế phải còn thiếu 12 H, 6 O. Điền H2O với hệ số 6.\n2 C3H6 + 9 O2 -> [t°] 6 CO2 + 6 H2O",
         "timeLimitSec": 25
       },
       {
-        "equation": "C4H8 + 6 O2 ->[t°] 4 CO2 + ___",
+        "equation": "C4H8 + 6 O2 -> [t°] 4 CO2 + 4 ___",
         "acceptedAnswers": [
           "H2O"
         ],
-        "explanation": "Đáp án cần điền là H2O. Khi thay H2O vào vị trí trống và giữ nguyên các hệ số đang hiển thị, số nguyên tử của từng nguyên tố ở hai vế được bảo toàn. Vì vậy H2O là chất còn thiếu duy nhất phù hợp với phản ứng đã cho.",
+        "explanation": "Sau khi trừ các chất đã biết, vế phải còn thiếu 8 H, 4 O. Điền H2O với hệ số 4.\nC4H8 + 6 O2 -> [t°] 4 CO2 + 4 H2O",
         "timeLimitSec": 25
       },
       {
-        "equation": "2 C4H10 + 13 O2 ->[t°] 8 CO2 + ___",
+        "equation": "2 C4H10 + 13 O2 -> [t°] 8 CO2 + 10 ___",
         "acceptedAnswers": [
           "H2O"
         ],
-        "explanation": "Đáp án cần điền là H2O. Khi thay H2O vào vị trí trống và giữ nguyên các hệ số đang hiển thị, số nguyên tử của từng nguyên tố ở hai vế được bảo toàn. Vì vậy H2O là chất còn thiếu duy nhất phù hợp với phản ứng đã cho.",
+        "explanation": "Sau khi trừ các chất đã biết, vế phải còn thiếu 20 H, 10 O. Điền H2O với hệ số 10.\n2 C4H10 + 13 O2 -> [t°] 8 CO2 + 10 H2O",
         "timeLimitSec": 25
       },
       {
-        "equation": "2 C5H10 + 15 O2 ->[t°] 10 CO2 + ___",
+        "equation": "2 C5H10 + 15 O2 -> [t°] 10 CO2 + 10 ___",
         "acceptedAnswers": [
           "H2O"
         ],
-        "explanation": "Đáp án cần điền là H2O. Khi thay H2O vào vị trí trống và giữ nguyên các hệ số đang hiển thị, số nguyên tử của từng nguyên tố ở hai vế được bảo toàn. Vì vậy H2O là chất còn thiếu duy nhất phù hợp với phản ứng đã cho.",
+        "explanation": "Sau khi trừ các chất đã biết, vế phải còn thiếu 20 H, 10 O. Điền H2O với hệ số 10.\n2 C5H10 + 15 O2 -> [t°] 10 CO2 + 10 H2O",
         "timeLimitSec": 25
       },
       {
-        "equation": "C5H12 + 8 O2 ->[t°] 5 CO2 + ___",
+        "equation": "C5H12 + 8 O2 -> [t°] 5 CO2 + 6 ___",
         "acceptedAnswers": [
           "H2O"
         ],
-        "explanation": "Đáp án cần điền là H2O. Khi thay H2O vào vị trí trống và giữ nguyên các hệ số đang hiển thị, số nguyên tử của từng nguyên tố ở hai vế được bảo toàn. Vì vậy H2O là chất còn thiếu duy nhất phù hợp với phản ứng đã cho.",
+        "explanation": "Sau khi trừ các chất đã biết, vế phải còn thiếu 12 H, 6 O. Điền H2O với hệ số 6.\nC5H12 + 8 O2 -> [t°] 5 CO2 + 6 H2O",
         "timeLimitSec": 25
       },
       {
-        "equation": "2 C6H6 + 15 O2 ->[t°] 12 CO2 + ___",
+        "equation": "2 C6H6 + 15 O2 -> [t°] 12 CO2 + 6 ___",
         "acceptedAnswers": [
           "H2O"
         ],
-        "explanation": "Đáp án cần điền là H2O. Khi thay H2O vào vị trí trống và giữ nguyên các hệ số đang hiển thị, số nguyên tử của từng nguyên tố ở hai vế được bảo toàn. Vì vậy H2O là chất còn thiếu duy nhất phù hợp với phản ứng đã cho.",
+        "explanation": "Sau khi trừ các chất đã biết, vế phải còn thiếu 12 H, 6 O. Điền H2O với hệ số 6.\n2 C6H6 + 15 O2 -> [t°] 12 CO2 + 6 H2O",
         "timeLimitSec": 25
       },
       {
-        "equation": "2 C6H14 + 19 O2 ->[t°] 12 CO2 + ___",
+        "equation": "2 C6H14 + 19 O2 -> [t°] 12 CO2 + 14 ___",
         "acceptedAnswers": [
           "H2O"
         ],
-        "explanation": "Đáp án cần điền là H2O. Khi thay H2O vào vị trí trống và giữ nguyên các hệ số đang hiển thị, số nguyên tử của từng nguyên tố ở hai vế được bảo toàn. Vì vậy H2O là chất còn thiếu duy nhất phù hợp với phản ứng đã cho.",
+        "explanation": "Sau khi trừ các chất đã biết, vế phải còn thiếu 28 H, 14 O. Điền H2O với hệ số 14.\n2 C6H14 + 19 O2 -> [t°] 12 CO2 + 14 H2O",
         "timeLimitSec": 25
       },
       {
-        "equation": "C7H16 + 11 O2 ->[t°] 7 CO2 + ___",
+        "equation": "C7H16 + 11 O2 -> [t°] 7 CO2 + 8 ___",
         "acceptedAnswers": [
           "H2O"
         ],
-        "explanation": "Đáp án cần điền là H2O. Khi thay H2O vào vị trí trống và giữ nguyên các hệ số đang hiển thị, số nguyên tử của từng nguyên tố ở hai vế được bảo toàn. Vì vậy H2O là chất còn thiếu duy nhất phù hợp với phản ứng đã cho.",
+        "explanation": "Sau khi trừ các chất đã biết, vế phải còn thiếu 16 H, 8 O. Điền H2O với hệ số 8.\nC7H16 + 11 O2 -> [t°] 7 CO2 + 8 H2O",
         "timeLimitSec": 25
       },
       {
-        "equation": "2 CH3OH + 3 O2 ->[t°] 2 CO2 + ___",
+        "equation": "2 CH3OH + 3 O2 -> [t°] 2 CO2 + 4 ___",
         "acceptedAnswers": [
           "H2O"
         ],
-        "explanation": "Đáp án cần điền là H2O. Khi thay H2O vào vị trí trống và giữ nguyên các hệ số đang hiển thị, số nguyên tử của từng nguyên tố ở hai vế được bảo toàn. Vì vậy H2O là chất còn thiếu duy nhất phù hợp với phản ứng đã cho.",
+        "explanation": "Sau khi trừ các chất đã biết, vế phải còn thiếu 8 H, 4 O. Điền H2O với hệ số 4.\n2 CH3OH + 3 O2 -> [t°] 2 CO2 + 4 H2O",
         "timeLimitSec": 25
       },
       {
-        "equation": "C2H5OH + 3 O2 ->[t°] 2 CO2 + ___",
+        "equation": "C2H5OH + 3 O2 -> [t°] 2 CO2 + 3 ___",
         "acceptedAnswers": [
           "H2O"
         ],
-        "explanation": "Đáp án cần điền là H2O. Khi thay H2O vào vị trí trống và giữ nguyên các hệ số đang hiển thị, số nguyên tử của từng nguyên tố ở hai vế được bảo toàn. Vì vậy H2O là chất còn thiếu duy nhất phù hợp với phản ứng đã cho.",
+        "explanation": "Sau khi trừ các chất đã biết, vế phải còn thiếu 6 H, 3 O. Điền H2O với hệ số 3.\nC2H5OH + 3 O2 -> [t°] 2 CO2 + 3 H2O",
         "timeLimitSec": 25
       },
       {
-        "equation": "2 C3H7OH + 9 O2 ->[t°] 6 CO2 + ___",
+        "equation": "2 C3H7OH + 9 O2 -> [t°] 6 CO2 + 8 ___",
         "acceptedAnswers": [
           "H2O"
         ],
-        "explanation": "Đáp án cần điền là H2O. Khi thay H2O vào vị trí trống và giữ nguyên các hệ số đang hiển thị, số nguyên tử của từng nguyên tố ở hai vế được bảo toàn. Vì vậy H2O là chất còn thiếu duy nhất phù hợp với phản ứng đã cho.",
+        "explanation": "Sau khi trừ các chất đã biết, vế phải còn thiếu 16 H, 8 O. Điền H2O với hệ số 8.\n2 C3H7OH + 9 O2 -> [t°] 6 CO2 + 8 H2O",
         "timeLimitSec": 25
       },
       {
-        "equation": "C4H9OH + 6 O2 ->[t°] 4 CO2 + ___",
+        "equation": "C4H9OH + 6 O2 -> [t°] 4 CO2 + 5 ___",
         "acceptedAnswers": [
           "H2O"
         ],
-        "explanation": "Đáp án cần điền là H2O. Khi thay H2O vào vị trí trống và giữ nguyên các hệ số đang hiển thị, số nguyên tử của từng nguyên tố ở hai vế được bảo toàn. Vì vậy H2O là chất còn thiếu duy nhất phù hợp với phản ứng đã cho.",
+        "explanation": "Sau khi trừ các chất đã biết, vế phải còn thiếu 10 H, 5 O. Điền H2O với hệ số 5.\nC4H9OH + 6 O2 -> [t°] 4 CO2 + 5 H2O",
         "timeLimitSec": 25
       },
       {
-        "equation": "2 C2H4O2 + 5 O2 ->[t°] 4 CO2 + ___",
+        "equation": "C2H4O2 + 2 O2 -> [t°] 2 CO2 + 2 ___",
         "acceptedAnswers": [
           "H2O"
         ],
-        "explanation": "Đáp án cần điền là H2O. Khi thay H2O vào vị trí trống và giữ nguyên các hệ số đang hiển thị, số nguyên tử của từng nguyên tố ở hai vế được bảo toàn. Vì vậy H2O là chất còn thiếu duy nhất phù hợp với phản ứng đã cho.",
+        "explanation": "Sau khi trừ các chất đã biết, vế phải còn thiếu 4 H, 2 O. Điền H2O với hệ số 2.\nC2H4O2 + 2 O2 -> [t°] 2 CO2 + 2 H2O",
         "timeLimitSec": 25
       },
       {
-        "equation": "2 C3H6O + 7 O2 ->[t°] 6 CO2 + ___",
+        "equation": "C3H6O + 4 O2 -> [t°] 3 CO2 + 3 ___",
         "acceptedAnswers": [
           "H2O"
         ],
-        "explanation": "Đáp án cần điền là H2O. Khi thay H2O vào vị trí trống và giữ nguyên các hệ số đang hiển thị, số nguyên tử của từng nguyên tố ở hai vế được bảo toàn. Vì vậy H2O là chất còn thiếu duy nhất phù hợp với phản ứng đã cho.",
+        "explanation": "Sau khi trừ các chất đã biết, vế phải còn thiếu 6 H, 3 O. Điền H2O với hệ số 3.\nC3H6O + 4 O2 -> [t°] 3 CO2 + 3 H2O",
         "timeLimitSec": 25
       },
       {
-        "equation": "Na2SO4 + BaCl2 ->None BaSO4 + ___",
+        "equation": "Na2SO4 + BaCl2 -> BaSO4 + 2 ___",
         "acceptedAnswers": [
           "NaCl"
         ],
-        "explanation": "Đáp án cần điền là NaCl. Khi thay NaCl vào vị trí trống và giữ nguyên các hệ số đang hiển thị, số nguyên tử của từng nguyên tố ở hai vế được bảo toàn. Vì vậy NaCl là chất còn thiếu duy nhất phù hợp với phản ứng đã cho.",
+        "explanation": "Sau khi trừ các chất đã biết, vế phải còn thiếu 2 Na, 2 Cl. Điền NaCl với hệ số 2.\nNa2SO4 + BaCl2 -> BaSO4 + 2 NaCl",
         "timeLimitSec": 25
       },
       {
-        "equation": "K2SO4 + BaCl2 ->None BaSO4 + ___",
+        "equation": "K2SO4 + BaCl2 -> BaSO4 + 2 ___",
         "acceptedAnswers": [
           "KCl"
         ],
-        "explanation": "Đáp án cần điền là KCl. Khi thay KCl vào vị trí trống và giữ nguyên các hệ số đang hiển thị, số nguyên tử của từng nguyên tố ở hai vế được bảo toàn. Vì vậy KCl là chất còn thiếu duy nhất phù hợp với phản ứng đã cho.",
+        "explanation": "Sau khi trừ các chất đã biết, vế phải còn thiếu 2 K, 2 Cl. Điền KCl với hệ số 2.\nK2SO4 + BaCl2 -> BaSO4 + 2 KCl",
         "timeLimitSec": 25
       },
       {
-        "equation": "Na2CO3 + CaCl2 ->None CaCO3 + ___",
+        "equation": "Na2CO3 + CaCl2 -> CaCO3 + 2 ___",
         "acceptedAnswers": [
           "NaCl"
         ],
-        "explanation": "Đáp án cần điền là NaCl. Khi thay NaCl vào vị trí trống và giữ nguyên các hệ số đang hiển thị, số nguyên tử của từng nguyên tố ở hai vế được bảo toàn. Vì vậy NaCl là chất còn thiếu duy nhất phù hợp với phản ứng đã cho.",
+        "explanation": "Sau khi trừ các chất đã biết, vế phải còn thiếu 2 Na, 2 Cl. Điền NaCl với hệ số 2.\nNa2CO3 + CaCl2 -> CaCO3 + 2 NaCl",
         "timeLimitSec": 25
       },
       {
-        "equation": "2 Na3PO4 + 3 CaCl2 ->None Ca3(PO4)2 + ___",
+        "equation": "2 Na3PO4 + 3 CaCl2 -> Ca3(PO4)2 + 6 ___",
         "acceptedAnswers": [
           "NaCl"
         ],
-        "explanation": "Đáp án cần điền là NaCl. Khi thay NaCl vào vị trí trống và giữ nguyên các hệ số đang hiển thị, số nguyên tử của từng nguyên tố ở hai vế được bảo toàn. Vì vậy NaCl là chất còn thiếu duy nhất phù hợp với phản ứng đã cho.",
+        "explanation": "Sau khi trừ các chất đã biết, vế phải còn thiếu 6 Na, 6 Cl. Điền NaCl với hệ số 6.\n2 Na3PO4 + 3 CaCl2 -> Ca3(PO4)2 + 6 NaCl",
         "timeLimitSec": 25
       },
       {
-        "equation": "2 AgNO3 + Na2CO3 ->None Ag2CO3 + ___",
+        "equation": "2 AgNO3 + Na2CO3 -> Ag2CO3 + 2 ___",
         "acceptedAnswers": [
           "NaNO3"
         ],
-        "explanation": "Đáp án cần điền là NaNO3. Khi thay NaNO3 vào vị trí trống và giữ nguyên các hệ số đang hiển thị, số nguyên tử của từng nguyên tố ở hai vế được bảo toàn. Vì vậy NaNO3 là chất còn thiếu duy nhất phù hợp với phản ứng đã cho.",
+        "explanation": "Sau khi trừ các chất đã biết, vế phải còn thiếu 2 Na, 2 N, 6 O. Điền NaNO3 với hệ số 2.\n2 AgNO3 + Na2CO3 -> Ag2CO3 + 2 NaNO3",
         "timeLimitSec": 25
       },
       {
-        "equation": "Ba(NO3)2 + Na2SO4 ->None BaSO4 + ___",
+        "equation": "Ba(NO3)2 + Na2SO4 -> BaSO4 + 2 ___",
         "acceptedAnswers": [
           "NaNO3"
         ],
-        "explanation": "Đáp án cần điền là NaNO3. Khi thay NaNO3 vào vị trí trống và giữ nguyên các hệ số đang hiển thị, số nguyên tử của từng nguyên tố ở hai vế được bảo toàn. Vì vậy NaNO3 là chất còn thiếu duy nhất phù hợp với phản ứng đã cho.",
+        "explanation": "Sau khi trừ các chất đã biết, vế phải còn thiếu 2 Na, 2 N, 6 O. Điền NaNO3 với hệ số 2.\nBa(NO3)2 + Na2SO4 -> BaSO4 + 2 NaNO3",
         "timeLimitSec": 25
       },
       {
-        "equation": "FeCl2 + 2 NaOH ->None Fe(OH)2 + ___",
+        "equation": "FeCl2 + 2 NaOH -> Fe(OH)2 + 2 ___",
         "acceptedAnswers": [
           "NaCl"
         ],
-        "explanation": "Đáp án cần điền là NaCl. Khi thay NaCl vào vị trí trống và giữ nguyên các hệ số đang hiển thị, số nguyên tử của từng nguyên tố ở hai vế được bảo toàn. Vì vậy NaCl là chất còn thiếu duy nhất phù hợp với phản ứng đã cho.",
+        "explanation": "Sau khi trừ các chất đã biết, vế phải còn thiếu 2 Na, 2 Cl. Điền NaCl với hệ số 2.\nFeCl2 + 2 NaOH -> Fe(OH)2 + 2 NaCl",
         "timeLimitSec": 25
       },
       {
-        "equation": "FeCl3 + 3 NaOH ->None Fe(OH)3 + ___",
+        "equation": "FeCl3 + 3 NaOH -> Fe(OH)3 + 3 ___",
         "acceptedAnswers": [
           "NaCl"
         ],
-        "explanation": "Đáp án cần điền là NaCl. Khi thay NaCl vào vị trí trống và giữ nguyên các hệ số đang hiển thị, số nguyên tử của từng nguyên tố ở hai vế được bảo toàn. Vì vậy NaCl là chất còn thiếu duy nhất phù hợp với phản ứng đã cho.",
+        "explanation": "Sau khi trừ các chất đã biết, vế phải còn thiếu 3 Na, 3 Cl. Điền NaCl với hệ số 3.\nFeCl3 + 3 NaOH -> Fe(OH)3 + 3 NaCl",
         "timeLimitSec": 25
       },
       {
-        "equation": "ZnSO4 + 2 NaOH ->None Zn(OH)2 + ___",
+        "equation": "ZnSO4 + 2 NaOH -> Zn(OH)2 + ___",
         "acceptedAnswers": [
           "Na2SO4"
         ],
-        "explanation": "Đáp án cần điền là Na2SO4. Khi thay Na2SO4 vào vị trí trống và giữ nguyên các hệ số đang hiển thị, số nguyên tử của từng nguyên tố ở hai vế được bảo toàn. Vì vậy Na2SO4 là chất còn thiếu duy nhất phù hợp với phản ứng đã cho.",
+        "explanation": "Sau khi trừ các chất đã biết, vế phải còn thiếu 2 Na, 1 S, 4 O. Điền Na2SO4 với hệ số 1.\nZnSO4 + 2 NaOH -> Zn(OH)2 + Na2SO4",
         "timeLimitSec": 25
       },
       {
-        "equation": "Al2(SO4)3 + 3 BaCl2 ->None 3 BaSO4 + ___",
+        "equation": "Al2(SO4)3 + 3 BaCl2 -> 3 BaSO4 + 2 ___",
         "acceptedAnswers": [
           "AlCl3"
         ],
-        "explanation": "Đáp án cần điền là AlCl3. Khi thay AlCl3 vào vị trí trống và giữ nguyên các hệ số đang hiển thị, số nguyên tử của từng nguyên tố ở hai vế được bảo toàn. Vì vậy AlCl3 là chất còn thiếu duy nhất phù hợp với phản ứng đã cho.",
+        "explanation": "Sau khi trừ các chất đã biết, vế phải còn thiếu 2 Al, 6 Cl. Điền AlCl3 với hệ số 2.\nAl2(SO4)3 + 3 BaCl2 -> 3 BaSO4 + 2 AlCl3",
         "timeLimitSec": 25
       },
       {
-        "equation": "CrCl3 + 3 NaOH ->None Cr(OH)3 + ___",
+        "equation": "CrCl3 + 3 NaOH -> Cr(OH)3 + 3 ___",
         "acceptedAnswers": [
           "NaCl"
         ],
-        "explanation": "Đáp án cần điền là NaCl. Khi thay NaCl vào vị trí trống và giữ nguyên các hệ số đang hiển thị, số nguyên tử của từng nguyên tố ở hai vế được bảo toàn. Vì vậy NaCl là chất còn thiếu duy nhất phù hợp với phản ứng đã cho.",
+        "explanation": "Sau khi trừ các chất đã biết, vế phải còn thiếu 3 Na, 3 Cl. Điền NaCl với hệ số 3.\nCrCl3 + 3 NaOH -> Cr(OH)3 + 3 NaCl",
         "timeLimitSec": 25
       },
       {
-        "equation": "2 SO2 + O2 ->[V2O5, t°] ___",
+        "equation": "2 SO2 + O2 -> [V2O5, t°] 2 ___",
         "acceptedAnswers": [
           "SO3"
         ],
-        "explanation": "Đáp án cần điền là SO3. Khi thay SO3 vào vị trí trống và giữ nguyên các hệ số đang hiển thị, số nguyên tử của từng nguyên tố ở hai vế được bảo toàn. Vì vậy SO3 là chất còn thiếu duy nhất phù hợp với phản ứng đã cho.",
+        "explanation": "Sau khi trừ các chất đã biết, vế phải còn thiếu 2 S, 6 O. Điền SO3 với hệ số 2.\n2 SO2 + O2 -> [V2O5, t°] 2 SO3",
         "timeLimitSec": 25
       },
       {
-        "equation": "4 FeS2 + 11 O2 ->[t°] 2 Fe2O3 + ___",
+        "equation": "4 FeS2 + 11 O2 -> [t°] 2 Fe2O3 + 8 ___",
         "acceptedAnswers": [
           "SO2"
         ],
-        "explanation": "Đáp án cần điền là SO2. Khi thay SO2 vào vị trí trống và giữ nguyên các hệ số đang hiển thị, số nguyên tử của từng nguyên tố ở hai vế được bảo toàn. Vì vậy SO2 là chất còn thiếu duy nhất phù hợp với phản ứng đã cho.",
+        "explanation": "Sau khi trừ các chất đã biết, vế phải còn thiếu 8 S, 16 O. Điền SO2 với hệ số 8.\n4 FeS2 + 11 O2 -> [t°] 2 Fe2O3 + 8 SO2",
         "timeLimitSec": 25
       },
       {
-        "equation": "4 NH3 + 5 O2 ->[Pt, t°] 4 NO + ___",
+        "equation": "4 NH3 + 5 O2 -> [Pt, t°] 4 NO + 6 ___",
         "acceptedAnswers": [
           "H2O"
         ],
-        "explanation": "Đáp án cần điền là H2O. Khi thay H2O vào vị trí trống và giữ nguyên các hệ số đang hiển thị, số nguyên tử của từng nguyên tố ở hai vế được bảo toàn. Vì vậy H2O là chất còn thiếu duy nhất phù hợp với phản ứng đã cho.",
+        "explanation": "Sau khi trừ các chất đã biết, vế phải còn thiếu 12 H, 6 O. Điền H2O với hệ số 6.\n4 NH3 + 5 O2 -> [Pt, t°] 4 NO + 6 H2O",
         "timeLimitSec": 25
       },
       {
-        "equation": "4 NH3 + 3 O2 ->[t°] 2 N2 + ___",
+        "equation": "4 NH3 + 3 O2 -> [t°] 2 N2 + 6 ___",
         "acceptedAnswers": [
           "H2O"
         ],
-        "explanation": "Đáp án cần điền là H2O. Khi thay H2O vào vị trí trống và giữ nguyên các hệ số đang hiển thị, số nguyên tử của từng nguyên tố ở hai vế được bảo toàn. Vì vậy H2O là chất còn thiếu duy nhất phù hợp với phản ứng đã cho.",
+        "explanation": "Sau khi trừ các chất đã biết, vế phải còn thiếu 12 H, 6 O. Điền H2O với hệ số 6.\n4 NH3 + 3 O2 -> [t°] 2 N2 + 6 H2O",
         "timeLimitSec": 25
       },
       {
-        "equation": "2 H2S + 3 O2 ->[t°] 2 SO2 + ___",
+        "equation": "2 H2S + 3 O2 -> [t°] 2 SO2 + 2 ___",
         "acceptedAnswers": [
           "H2O"
         ],
-        "explanation": "Đáp án cần điền là H2O. Khi thay H2O vào vị trí trống và giữ nguyên các hệ số đang hiển thị, số nguyên tử của từng nguyên tố ở hai vế được bảo toàn. Vì vậy H2O là chất còn thiếu duy nhất phù hợp với phản ứng đã cho.",
+        "explanation": "Sau khi trừ các chất đã biết, vế phải còn thiếu 4 H, 2 O. Điền H2O với hệ số 2.\n2 H2S + 3 O2 -> [t°] 2 SO2 + 2 H2O",
         "timeLimitSec": 25
       },
       {
-        "equation": "2 CO + O2 ->[t°] ___",
+        "equation": "2 CO + O2 -> [t°] 2 ___",
         "acceptedAnswers": [
           "CO2"
         ],
-        "explanation": "Đáp án cần điền là CO2. Khi thay CO2 vào vị trí trống và giữ nguyên các hệ số đang hiển thị, số nguyên tử của từng nguyên tố ở hai vế được bảo toàn. Vì vậy CO2 là chất còn thiếu duy nhất phù hợp với phản ứng đã cho.",
+        "explanation": "Sau khi trừ các chất đã biết, vế phải còn thiếu 2 C, 4 O. Điền CO2 với hệ số 2.\n2 CO + O2 -> [t°] 2 CO2",
         "timeLimitSec": 25
       },
       {
-        "equation": "2 NO + O2 ->None ___",
+        "equation": "2 NO + O2 -> 2 ___",
         "acceptedAnswers": [
           "NO2"
         ],
-        "explanation": "Đáp án cần điền là NO2. Khi thay NO2 vào vị trí trống và giữ nguyên các hệ số đang hiển thị, số nguyên tử của từng nguyên tố ở hai vế được bảo toàn. Vì vậy NO2 là chất còn thiếu duy nhất phù hợp với phản ứng đã cho.",
+        "explanation": "Sau khi trừ các chất đã biết, vế phải còn thiếu 2 N, 4 O. Điền NO2 với hệ số 2.\n2 NO + O2 -> 2 NO2",
         "timeLimitSec": 25
       },
       {
-        "equation": "P4 + 5 O2 ->[t°] ___",
+        "equation": "P4 + 5 O2 -> [t°] 2 ___",
         "acceptedAnswers": [
           "P2O5"
         ],
-        "explanation": "Đáp án cần điền là P2O5. Khi thay P2O5 vào vị trí trống và giữ nguyên các hệ số đang hiển thị, số nguyên tử của từng nguyên tố ở hai vế được bảo toàn. Vì vậy P2O5 là chất còn thiếu duy nhất phù hợp với phản ứng đã cho.",
+        "explanation": "Sau khi trừ các chất đã biết, vế phải còn thiếu 4 P, 10 O. Điền P2O5 với hệ số 2.\nP4 + 5 O2 -> [t°] 2 P2O5",
         "timeLimitSec": 25
       },
       {
-        "equation": "S8 + 8 O2 ->[t°] ___",
+        "equation": "S8 + 8 O2 -> [t°] 8 ___",
         "acceptedAnswers": [
           "SO2"
         ],
-        "explanation": "Đáp án cần điền là SO2. Khi thay SO2 vào vị trí trống và giữ nguyên các hệ số đang hiển thị, số nguyên tử của từng nguyên tố ở hai vế được bảo toàn. Vì vậy SO2 là chất còn thiếu duy nhất phù hợp với phản ứng đã cho.",
+        "explanation": "Sau khi trừ các chất đã biết, vế phải còn thiếu 8 S, 16 O. Điền SO2 với hệ số 8.\nS8 + 8 O2 -> [t°] 8 SO2",
         "timeLimitSec": 25
       },
       {
-        "equation": "Cl2 + 2 NaOH ->None NaCl + NaClO + ___",
+        "equation": "Cl2 + 2 NaOH -> NaCl + NaClO + ___",
         "acceptedAnswers": [
           "H2O"
         ],
-        "explanation": "Đáp án cần điền là H2O. Khi thay H2O vào vị trí trống và giữ nguyên các hệ số đang hiển thị, số nguyên tử của từng nguyên tố ở hai vế được bảo toàn. Vì vậy H2O là chất còn thiếu duy nhất phù hợp với phản ứng đã cho.",
+        "explanation": "Sau khi trừ các chất đã biết, vế phải còn thiếu 2 H, 1 O. Điền H2O với hệ số 1.\nCl2 + 2 NaOH -> NaCl + NaClO + H2O",
         "timeLimitSec": 25
       },
       {
-        "equation": "3 Cl2 + 6 NaOH ->[hot] 5 NaCl + NaClO3 + ___",
+        "equation": "3 Cl2 + 6 NaOH -> [hot] 5 NaCl + NaClO3 + 3 ___",
         "acceptedAnswers": [
           "H2O"
         ],
-        "explanation": "Đáp án cần điền là H2O. Khi thay H2O vào vị trí trống và giữ nguyên các hệ số đang hiển thị, số nguyên tử của từng nguyên tố ở hai vế được bảo toàn. Vì vậy H2O là chất còn thiếu duy nhất phù hợp với phản ứng đã cho.",
+        "explanation": "Sau khi trừ các chất đã biết, vế phải còn thiếu 6 H, 3 O. Điền H2O với hệ số 3.\n3 Cl2 + 6 NaOH -> [hot] 5 NaCl + NaClO3 + 3 H2O",
         "timeLimitSec": 25
       },
       {
-        "equation": "Br2 + 2 NaOH ->None NaBr + NaBrO + ___",
+        "equation": "Br2 + 2 NaOH -> NaBr + NaBrO + ___",
         "acceptedAnswers": [
           "H2O"
         ],
-        "explanation": "Đáp án cần điền là H2O. Khi thay H2O vào vị trí trống và giữ nguyên các hệ số đang hiển thị, số nguyên tử của từng nguyên tố ở hai vế được bảo toàn. Vì vậy H2O là chất còn thiếu duy nhất phù hợp với phản ứng đã cho.",
+        "explanation": "Sau khi trừ các chất đã biết, vế phải còn thiếu 2 H, 1 O. Điền H2O với hệ số 1.\nBr2 + 2 NaOH -> NaBr + NaBrO + H2O",
         "timeLimitSec": 25
       },
       {
-        "equation": "3 Br2 + 6 NaOH ->[hot] 5 NaBr + NaBrO3 + ___",
+        "equation": "3 Br2 + 6 NaOH -> [hot] 5 NaBr + NaBrO3 + 3 ___",
         "acceptedAnswers": [
           "H2O"
         ],
-        "explanation": "Đáp án cần điền là H2O. Khi thay H2O vào vị trí trống và giữ nguyên các hệ số đang hiển thị, số nguyên tử của từng nguyên tố ở hai vế được bảo toàn. Vì vậy H2O là chất còn thiếu duy nhất phù hợp với phản ứng đã cho.",
+        "explanation": "Sau khi trừ các chất đã biết, vế phải còn thiếu 6 H, 3 O. Điền H2O với hệ số 3.\n3 Br2 + 6 NaOH -> [hot] 5 NaBr + NaBrO3 + 3 H2O",
         "timeLimitSec": 25
       },
       {
-        "equation": "3 I2 + 6 NaOH ->[hot] 5 NaI + NaIO3 + ___",
+        "equation": "3 I2 + 6 NaOH -> [hot] 5 NaI + NaIO3 + 3 ___",
         "acceptedAnswers": [
           "H2O"
         ],
-        "explanation": "Đáp án cần điền là H2O. Khi thay H2O vào vị trí trống và giữ nguyên các hệ số đang hiển thị, số nguyên tử của từng nguyên tố ở hai vế được bảo toàn. Vì vậy H2O là chất còn thiếu duy nhất phù hợp với phản ứng đã cho.",
+        "explanation": "Sau khi trừ các chất đã biết, vế phải còn thiếu 6 H, 3 O. Điền H2O với hệ số 3.\n3 I2 + 6 NaOH -> [hot] 5 NaI + NaIO3 + 3 H2O",
         "timeLimitSec": 25
       },
       {
-        "equation": "Cl2 + Ca(OH)2 ->None CaCl2 + Ca(ClO)2 + ___",
+        "equation": "2 Cl2 + 2 Ca(OH)2 -> CaCl2 + Ca(ClO)2 + 2 ___",
         "acceptedAnswers": [
           "H2O"
         ],
-        "explanation": "Đáp án cần điền là H2O. Khi thay H2O vào vị trí trống và giữ nguyên các hệ số đang hiển thị, số nguyên tử của từng nguyên tố ở hai vế được bảo toàn. Vì vậy H2O là chất còn thiếu duy nhất phù hợp với phản ứng đã cho.",
+        "explanation": "Sau khi trừ các chất đã biết, vế phải còn thiếu 4 H, 2 O. Điền H2O với hệ số 2.\n2 Cl2 + 2 Ca(OH)2 -> CaCl2 + Ca(ClO)2 + 2 H2O",
         "timeLimitSec": 25
       },
       {
-        "equation": "3 Cl2 + 6 Ca(OH)2 ->[hot] 3 CaCl2 + Ca(ClO3)2 + ___",
+        "equation": "6 Cl2 + 6 Ca(OH)2 -> [hot] 5 CaCl2 + Ca(ClO3)2 + 6 ___",
         "acceptedAnswers": [
           "H2O"
         ],
-        "explanation": "Đáp án cần điền là H2O. Khi thay H2O vào vị trí trống và giữ nguyên các hệ số đang hiển thị, số nguyên tử của từng nguyên tố ở hai vế được bảo toàn. Vì vậy H2O là chất còn thiếu duy nhất phù hợp với phản ứng đã cho.",
+        "explanation": "Sau khi trừ các chất đã biết, vế phải còn thiếu 12 H, 6 O. Điền H2O với hệ số 6.\n6 Cl2 + 6 Ca(OH)2 -> [hot] 5 CaCl2 + Ca(ClO3)2 + 6 H2O",
         "timeLimitSec": 25
       },
       {
-        "equation": "CaCO3 + 2 HCl ->None CaCl2 + CO2 + ___",
+        "equation": "CaCO3 + 2 HCl -> CaCl2 + CO2 + ___",
         "acceptedAnswers": [
           "H2O"
         ],
-        "explanation": "Đáp án cần điền là H2O. Khi thay H2O vào vị trí trống và giữ nguyên các hệ số đang hiển thị, số nguyên tử của từng nguyên tố ở hai vế được bảo toàn. Vì vậy H2O là chất còn thiếu duy nhất phù hợp với phản ứng đã cho.",
+        "explanation": "Sau khi trừ các chất đã biết, vế phải còn thiếu 2 H, 1 O. Điền H2O với hệ số 1.\nCaCO3 + 2 HCl -> CaCl2 + CO2 + H2O",
         "timeLimitSec": 25
       },
       {
-        "equation": "NaHCO3 + HCl ->None NaCl + CO2",
+        "equation": "NaHCO3 + HCl -> NaCl + CO2 + ___",
         "acceptedAnswers": [
           "H2O"
         ],
-        "explanation": "Đáp án cần điền là H2O. Khi thay H2O vào vị trí trống và giữ nguyên các hệ số đang hiển thị, số nguyên tử của từng nguyên tố ở hai vế được bảo toàn. Vì vậy H2O là chất còn thiếu duy nhất phù hợp với phản ứng đã cho.",
+        "explanation": "Sau khi trừ các chất đã biết, vế phải còn thiếu 2 H, 1 O. Điền H2O với hệ số 1.\nNaHCO3 + HCl -> NaCl + CO2 + H2O",
         "timeLimitSec": 25
       },
       {
-        "equation": "2 KHCO3 + H2SO4 ->None K2SO4 + 2 CO2 + ___",
+        "equation": "2 KHCO3 + H2SO4 -> K2SO4 + 2 CO2 + 2 ___",
         "acceptedAnswers": [
           "H2O"
         ],
-        "explanation": "Đáp án cần điền là H2O. Khi thay H2O vào vị trí trống và giữ nguyên các hệ số đang hiển thị, số nguyên tử của từng nguyên tố ở hai vế được bảo toàn. Vì vậy H2O là chất còn thiếu duy nhất phù hợp với phản ứng đã cho.",
+        "explanation": "Sau khi trừ các chất đã biết, vế phải còn thiếu 4 H, 2 O. Điền H2O với hệ số 2.\n2 KHCO3 + H2SO4 -> K2SO4 + 2 CO2 + 2 H2O",
         "timeLimitSec": 25
       },
       {
-        "equation": "Ca(HCO3)2 + 2 HCl ->None CaCl2 + 2 CO2 + ___",
+        "equation": "Ca(HCO3)2 + 2 HCl -> CaCl2 + 2 CO2 + 2 ___",
         "acceptedAnswers": [
           "H2O"
         ],
-        "explanation": "Đáp án cần điền là H2O. Khi thay H2O vào vị trí trống và giữ nguyên các hệ số đang hiển thị, số nguyên tử của từng nguyên tố ở hai vế được bảo toàn. Vì vậy H2O là chất còn thiếu duy nhất phù hợp với phản ứng đã cho.",
+        "explanation": "Sau khi trừ các chất đã biết, vế phải còn thiếu 4 H, 2 O. Điền H2O với hệ số 2.\nCa(HCO3)2 + 2 HCl -> CaCl2 + 2 CO2 + 2 H2O",
         "timeLimitSec": 25
       },
       {
-        "equation": "MgCO3 + H2SO4 ->None MgSO4 + CO2 + ___",
+        "equation": "MgCO3 + H2SO4 -> MgSO4 + CO2 + ___",
         "acceptedAnswers": [
           "H2O"
         ],
-        "explanation": "Đáp án cần điền là H2O. Khi thay H2O vào vị trí trống và giữ nguyên các hệ số đang hiển thị, số nguyên tử của từng nguyên tố ở hai vế được bảo toàn. Vì vậy H2O là chất còn thiếu duy nhất phù hợp với phản ứng đã cho.",
+        "explanation": "Sau khi trừ các chất đã biết, vế phải còn thiếu 2 H, 1 O. Điền H2O với hệ số 1.\nMgCO3 + H2SO4 -> MgSO4 + CO2 + H2O",
         "timeLimitSec": 25
       },
       {
-        "equation": "FeCO3 + 2 HCl ->None FeCl2 + CO2 + ___",
+        "equation": "FeCO3 + 2 HCl -> FeCl2 + CO2 + ___",
         "acceptedAnswers": [
           "H2O"
         ],
-        "explanation": "Đáp án cần điền là H2O. Khi thay H2O vào vị trí trống và giữ nguyên các hệ số đang hiển thị, số nguyên tử của từng nguyên tố ở hai vế được bảo toàn. Vì vậy H2O là chất còn thiếu duy nhất phù hợp với phản ứng đã cho.",
+        "explanation": "Sau khi trừ các chất đã biết, vế phải còn thiếu 2 H, 1 O. Điền H2O với hệ số 1.\nFeCO3 + 2 HCl -> FeCl2 + CO2 + H2O",
         "timeLimitSec": 25
       },
       {
-        "equation": "2 Na2O2 + 2 H2O ->None 4 NaOH + ___",
+        "equation": "2 Na2O2 + 2 H2O -> 4 NaOH + ___",
         "acceptedAnswers": [
           "O2"
         ],
-        "explanation": "Đáp án cần điền là O2. Khi thay O2 vào vị trí trống và giữ nguyên các hệ số đang hiển thị, số nguyên tử của từng nguyên tố ở hai vế được bảo toàn. Vì vậy O2 là chất còn thiếu duy nhất phù hợp với phản ứng đã cho.",
+        "explanation": "Sau khi trừ các chất đã biết, vế phải còn thiếu 2 O. Điền O2 với hệ số 1.\n2 Na2O2 + 2 H2O -> 4 NaOH + O2",
         "timeLimitSec": 25
       },
       {
-        "equation": "2 K2O2 + 2 H2O ->None 4 KOH + ___",
+        "equation": "2 K2O2 + 2 H2O -> 4 KOH + ___",
         "acceptedAnswers": [
           "O2"
         ],
-        "explanation": "Đáp án cần điền là O2. Khi thay O2 vào vị trí trống và giữ nguyên các hệ số đang hiển thị, số nguyên tử của từng nguyên tố ở hai vế được bảo toàn. Vì vậy O2 là chất còn thiếu duy nhất phù hợp với phản ứng đã cho.",
+        "explanation": "Sau khi trừ các chất đã biết, vế phải còn thiếu 2 O. Điền O2 với hệ số 1.\n2 K2O2 + 2 H2O -> 4 KOH + O2",
         "timeLimitSec": 25
       },
       {
-        "equation": "H2O2 + 2 KI ->None 2 KOH + 2 I2",
+        "equation": "H2O2 + 2 KI -> 2 KOH + ___",
         "acceptedAnswers": [
-          "H2O"
+          "I2"
         ],
-        "explanation": "Đáp án cần điền là H2O. Khi thay H2O vào vị trí trống và giữ nguyên các hệ số đang hiển thị, số nguyên tử của từng nguyên tố ở hai vế được bảo toàn. Vì vậy H2O là chất còn thiếu duy nhất phù hợp với phản ứng đã cho.",
+        "explanation": "Sau khi trừ các chất đã biết, vế phải còn thiếu 2 I. Điền I2 với hệ số 1.\nH2O2 + 2 KI -> 2 KOH + I2",
         "timeLimitSec": 25
       },
       {
-        "equation": "3 CuO + 2 NH3 ->[t°] 3 Cu + 3 N2",
+        "equation": "3 CuO + 2 NH3 -> [t°] 3 Cu + N2 + 3 ___",
         "acceptedAnswers": [
           "H2O"
         ],
-        "explanation": "Đáp án cần điền là H2O. Khi thay H2O vào vị trí trống và giữ nguyên các hệ số đang hiển thị, số nguyên tử của từng nguyên tố ở hai vế được bảo toàn. Vì vậy H2O là chất còn thiếu duy nhất phù hợp với phản ứng đã cho.",
+        "explanation": "Sau khi trừ các chất đã biết, vế phải còn thiếu 6 H, 3 O. Điền H2O với hệ số 3.\n3 CuO + 2 NH3 -> [t°] 3 Cu + N2 + 3 H2O",
         "timeLimitSec": 25
       },
       {
-        "equation": "3 Fe2O3 + 2 NH3 ->[t°] 6 Fe + N2 + ___",
+        "equation": "Fe2O3 + 2 NH3 -> [t°] 2 Fe + N2 + 3 ___",
         "acceptedAnswers": [
           "H2O"
         ],
-        "explanation": "Đáp án cần điền là H2O. Khi thay H2O vào vị trí trống và giữ nguyên các hệ số đang hiển thị, số nguyên tử của từng nguyên tố ở hai vế được bảo toàn. Vì vậy H2O là chất còn thiếu duy nhất phù hợp với phản ứng đã cho.",
+        "explanation": "Sau khi trừ các chất đã biết, vế phải còn thiếu 6 H, 3 O. Điền H2O với hệ số 3.\nFe2O3 + 2 NH3 -> [t°] 2 Fe + N2 + 3 H2O",
         "timeLimitSec": 25
       },
       {
-        "equation": "PbO + H2 ->[t°] Pb + ___",
+        "equation": "PbO + H2 -> [t°] Pb + ___",
         "acceptedAnswers": [
           "H2O"
         ],
-        "explanation": "Đáp án cần điền là H2O. Khi thay H2O vào vị trí trống và giữ nguyên các hệ số đang hiển thị, số nguyên tử của từng nguyên tố ở hai vế được bảo toàn. Vì vậy H2O là chất còn thiếu duy nhất phù hợp với phản ứng đã cho.",
+        "explanation": "Sau khi trừ các chất đã biết, vế phải còn thiếu 2 H, 1 O. Điền H2O với hệ số 1.\nPbO + H2 -> [t°] Pb + H2O",
         "timeLimitSec": 25
       },
       {
-        "equation": "SiO2 + 2 NaOH ->None Na2SiO3 + ___",
+        "equation": "SiO2 + 2 NaOH -> Na2SiO3 + ___",
         "acceptedAnswers": [
           "H2O"
         ],
-        "explanation": "Đáp án cần điền là H2O. Khi thay H2O vào vị trí trống và giữ nguyên các hệ số đang hiển thị, số nguyên tử của từng nguyên tố ở hai vế được bảo toàn. Vì vậy H2O là chất còn thiếu duy nhất phù hợp với phản ứng đã cho.",
+        "explanation": "Sau khi trừ các chất đã biết, vế phải còn thiếu 2 H, 1 O. Điền H2O với hệ số 1.\nSiO2 + 2 NaOH -> Na2SiO3 + H2O",
         "timeLimitSec": 25
       },
       {
-        "equation": "CO2 + 2 NaOH ->None Na2CO3 + ___",
+        "equation": "CO2 + 2 NaOH -> Na2CO3 + ___",
         "acceptedAnswers": [
           "H2O"
         ],
-        "explanation": "Đáp án cần điền là H2O. Khi thay H2O vào vị trí trống và giữ nguyên các hệ số đang hiển thị, số nguyên tử của từng nguyên tố ở hai vế được bảo toàn. Vì vậy H2O là chất còn thiếu duy nhất phù hợp với phản ứng đã cho.",
+        "explanation": "Sau khi trừ các chất đã biết, vế phải còn thiếu 2 H, 1 O. Điền H2O với hệ số 1.\nCO2 + 2 NaOH -> Na2CO3 + H2O",
         "timeLimitSec": 25
       },
       {
-        "equation": "CO2 + Ca(OH)2 ->None CaCO3 + ___",
+        "equation": "CO2 + Ca(OH)2 -> CaCO3 + ___",
         "acceptedAnswers": [
           "H2O"
         ],
-        "explanation": "Đáp án cần điền là H2O. Khi thay H2O vào vị trí trống và giữ nguyên các hệ số đang hiển thị, số nguyên tử của từng nguyên tố ở hai vế được bảo toàn. Vì vậy H2O là chất còn thiếu duy nhất phù hợp với phản ứng đã cho.",
+        "explanation": "Sau khi trừ các chất đã biết, vế phải còn thiếu 2 H, 1 O. Điền H2O với hệ số 1.\nCO2 + Ca(OH)2 -> CaCO3 + H2O",
         "timeLimitSec": 25
       },
       {
-        "equation": "SO2 + 2 NaOH ->None Na2SO3 + ___",
+        "equation": "SO2 + 2 NaOH -> Na2SO3 + ___",
         "acceptedAnswers": [
           "H2O"
         ],
-        "explanation": "Đáp án cần điền là H2O. Khi thay H2O vào vị trí trống và giữ nguyên các hệ số đang hiển thị, số nguyên tử của từng nguyên tố ở hai vế được bảo toàn. Vì vậy H2O là chất còn thiếu duy nhất phù hợp với phản ứng đã cho.",
+        "explanation": "Sau khi trừ các chất đã biết, vế phải còn thiếu 2 H, 1 O. Điền H2O với hệ số 1.\nSO2 + 2 NaOH -> Na2SO3 + H2O",
         "timeLimitSec": 25
       },
       {
-        "equation": "SO3 + 2 NaOH ->None Na2SO4 + ___",
+        "equation": "SO3 + 2 NaOH -> Na2SO4 + ___",
         "acceptedAnswers": [
           "H2O"
         ],
-        "explanation": "Đáp án cần điền là H2O. Khi thay H2O vào vị trí trống và giữ nguyên các hệ số đang hiển thị, số nguyên tử của từng nguyên tố ở hai vế được bảo toàn. Vì vậy H2O là chất còn thiếu duy nhất phù hợp với phản ứng đã cho.",
+        "explanation": "Sau khi trừ các chất đã biết, vế phải còn thiếu 2 H, 1 O. Điền H2O với hệ số 1.\nSO3 + 2 NaOH -> Na2SO4 + H2O",
         "timeLimitSec": 25
       }
     ],
     "hard": [
       {
-        "equation": "2 KMnO4 + 16 HCl ->None 2 KCl + 2 MnCl2 + 5 Cl2 + ___",
+        "equation": "2 KMnO4 + 16 HCl -> 2 KCl + 2 MnCl2 + 5 Cl2 + 8 ___",
         "acceptedAnswers": [
           "H2O"
         ],
-        "explanation": "Đáp án cần điền là H2O. Khi thay H2O vào vị trí trống và giữ nguyên các hệ số đang hiển thị, số nguyên tử của từng nguyên tố ở hai vế được bảo toàn. Vì vậy H2O là chất còn thiếu duy nhất phù hợp với phản ứng đã cho.",
+        "explanation": "Sau khi trừ các chất đã biết, vế phải còn thiếu 16 H, 8 O. Điền H2O với hệ số 8.\n2 KMnO4 + 16 HCl -> 2 KCl + 2 MnCl2 + 5 Cl2 + 8 H2O",
         "timeLimitSec": 25
       },
       {
-        "equation": "2 KMnO4 + 10 FeCl2 + 16 HCl ->None 2 KCl + 10 MnCl2 + 8 FeCl3",
+        "equation": "KMnO4 + 5 FeCl2 + 8 HCl -> KCl + MnCl2 + 5 FeCl3 + 4 ___",
         "acceptedAnswers": [
           "H2O"
         ],
-        "explanation": "Đáp án cần điền là H2O. Khi thay H2O vào vị trí trống và giữ nguyên các hệ số đang hiển thị, số nguyên tử của từng nguyên tố ở hai vế được bảo toàn. Vì vậy H2O là chất còn thiếu duy nhất phù hợp với phản ứng đã cho.",
+        "explanation": "Sau khi trừ các chất đã biết, vế phải còn thiếu 8 H, 4 O. Điền H2O với hệ số 4.\nKMnO4 + 5 FeCl2 + 8 HCl -> KCl + MnCl2 + 5 FeCl3 + 4 H2O",
         "timeLimitSec": 25
       },
       {
-        "equation": "2 KMnO4 + 10 FeSO4 + 8 H2SO4 ->None K2SO4 + 5 MnSO4 + 8 Fe2(SO4)3",
+        "equation": "2 KMnO4 + 10 FeSO4 + 8 H2SO4 -> K2SO4 + 2 MnSO4 + 5 Fe2(SO4)3 + 8 ___",
         "acceptedAnswers": [
           "H2O"
         ],
-        "explanation": "Đáp án cần điền là H2O. Khi thay H2O vào vị trí trống và giữ nguyên các hệ số đang hiển thị, số nguyên tử của từng nguyên tố ở hai vế được bảo toàn. Vì vậy H2O là chất còn thiếu duy nhất phù hợp với phản ứng đã cho.",
+        "explanation": "Sau khi trừ các chất đã biết, vế phải còn thiếu 16 H, 8 O. Điền H2O với hệ số 8.\n2 KMnO4 + 10 FeSO4 + 8 H2SO4 -> K2SO4 + 2 MnSO4 + 5 Fe2(SO4)3 + 8 H2O",
         "timeLimitSec": 25
       },
       {
-        "equation": "2 KMnO4 + 5 H2O2 + 3 H2SO4 ->None 2 K2SO4 + 5 MnSO4 + 8 O2",
+        "equation": "2 KMnO4 + 5 H2O2 + 3 H2SO4 -> K2SO4 + 2 MnSO4 + 5 O2 + 8 ___",
         "acceptedAnswers": [
           "H2O"
         ],
-        "explanation": "Đáp án cần điền là H2O. Khi thay H2O vào vị trí trống và giữ nguyên các hệ số đang hiển thị, số nguyên tử của từng nguyên tố ở hai vế được bảo toàn. Vì vậy H2O là chất còn thiếu duy nhất phù hợp với phản ứng đã cho.",
+        "explanation": "Sau khi trừ các chất đã biết, vế phải còn thiếu 16 H, 8 O. Điền H2O với hệ số 8.\n2 KMnO4 + 5 H2O2 + 3 H2SO4 -> K2SO4 + 2 MnSO4 + 5 O2 + 8 H2O",
         "timeLimitSec": 25
       },
       {
-        "equation": "2 KMnO4 + 5 Na2C2O4 + 3 H2SO4 ->None K2SO4 + 10 MnSO4 + 8 Na2SO4",
+        "equation": "2 KMnO4 + 5 Na2C2O4 + 8 H2SO4 -> K2SO4 + 2 MnSO4 + 5 Na2SO4 + 10 CO2 + 8 ___",
         "acceptedAnswers": [
           "H2O"
         ],
-        "explanation": "Đáp án cần điền là H2O. Khi thay H2O vào vị trí trống và giữ nguyên các hệ số đang hiển thị, số nguyên tử của từng nguyên tố ở hai vế được bảo toàn. Vì vậy H2O là chất còn thiếu duy nhất phù hợp với phản ứng đã cho.",
+        "explanation": "Sau khi trừ các chất đã biết, vế phải còn thiếu 16 H, 8 O. Điền H2O với hệ số 8.\n2 KMnO4 + 5 Na2C2O4 + 8 H2SO4 -> K2SO4 + 2 MnSO4 + 5 Na2SO4 + 10 CO2 + 8 H2O",
         "timeLimitSec": 25
       },
       {
-        "equation": "K2Cr2O7 + 14 HCl ->None 2 KCl + 3 CrCl3 + 7 Cl2",
+        "equation": "K2Cr2O7 + 14 HCl -> 2 KCl + 2 CrCl3 + 3 Cl2 + 7 ___",
         "acceptedAnswers": [
           "H2O"
         ],
-        "explanation": "Đáp án cần điền là H2O. Khi thay H2O vào vị trí trống và giữ nguyên các hệ số đang hiển thị, số nguyên tử của từng nguyên tố ở hai vế được bảo toàn. Vì vậy H2O là chất còn thiếu duy nhất phù hợp với phản ứng đã cho.",
+        "explanation": "Sau khi trừ các chất đã biết, vế phải còn thiếu 14 H, 7 O. Điền H2O với hệ số 7.\nK2Cr2O7 + 14 HCl -> 2 KCl + 2 CrCl3 + 3 Cl2 + 7 H2O",
         "timeLimitSec": 25
       },
       {
-        "equation": "K2Cr2O7 + 6 FeCl2 + 14 HCl ->None 2 KCl + 6 CrCl3 + 7 FeCl3",
+        "equation": "K2Cr2O7 + 6 FeCl2 + 14 HCl -> 2 KCl + 2 CrCl3 + 6 FeCl3 + 7 ___",
         "acceptedAnswers": [
           "H2O"
         ],
-        "explanation": "Đáp án cần điền là H2O. Khi thay H2O vào vị trí trống và giữ nguyên các hệ số đang hiển thị, số nguyên tử của từng nguyên tố ở hai vế được bảo toàn. Vì vậy H2O là chất còn thiếu duy nhất phù hợp với phản ứng đã cho.",
+        "explanation": "Sau khi trừ các chất đã biết, vế phải còn thiếu 14 H, 7 O. Điền H2O với hệ số 7.\nK2Cr2O7 + 6 FeCl2 + 14 HCl -> 2 KCl + 2 CrCl3 + 6 FeCl3 + 7 H2O",
         "timeLimitSec": 25
       },
       {
-        "equation": "K2Cr2O7 + 6 FeSO4 + 7 H2SO4 ->None K2SO4 + 3 Cr2(SO4)3 + 7 Fe2(SO4)3",
+        "equation": "K2Cr2O7 + 6 FeSO4 + 7 H2SO4 -> K2SO4 + Cr2(SO4)3 + 3 Fe2(SO4)3 + 7 ___",
         "acceptedAnswers": [
           "H2O"
         ],
-        "explanation": "Đáp án cần điền là H2O. Khi thay H2O vào vị trí trống và giữ nguyên các hệ số đang hiển thị, số nguyên tử của từng nguyên tố ở hai vế được bảo toàn. Vì vậy H2O là chất còn thiếu duy nhất phù hợp với phản ứng đã cho.",
+        "explanation": "Sau khi trừ các chất đã biết, vế phải còn thiếu 14 H, 7 O. Điền H2O với hệ số 7.\nK2Cr2O7 + 6 FeSO4 + 7 H2SO4 -> K2SO4 + Cr2(SO4)3 + 3 Fe2(SO4)3 + 7 H2O",
         "timeLimitSec": 25
       },
       {
-        "equation": "K2Cr2O7 + 3 H2S + 4 H2SO4 ->None K2SO4 + 7 Cr2(SO4)3 + 4 S",
+        "equation": "K2Cr2O7 + 3 H2S + 4 H2SO4 -> K2SO4 + Cr2(SO4)3 + 3 S + 7 ___",
         "acceptedAnswers": [
           "H2O"
         ],
-        "explanation": "Đáp án cần điền là H2O. Khi thay H2O vào vị trí trống và giữ nguyên các hệ số đang hiển thị, số nguyên tử của từng nguyên tố ở hai vế được bảo toàn. Vì vậy H2O là chất còn thiếu duy nhất phù hợp với phản ứng đã cho.",
+        "explanation": "Sau khi trừ các chất đã biết, vế phải còn thiếu 14 H, 7 O. Điền H2O với hệ số 7.\nK2Cr2O7 + 3 H2S + 4 H2SO4 -> K2SO4 + Cr2(SO4)3 + 3 S + 7 H2O",
         "timeLimitSec": 25
       },
       {
-        "equation": "K2Cr2O7 + 6 KI + 7 H2SO4 ->None 3 K2SO4 + 7 Cr2(SO4)3 + 7 I2",
+        "equation": "K2Cr2O7 + 6 KI + 7 H2SO4 -> 4 K2SO4 + Cr2(SO4)3 + 3 I2 + 7 ___",
         "acceptedAnswers": [
           "H2O"
         ],
-        "explanation": "Đáp án cần điền là H2O. Khi thay H2O vào vị trí trống và giữ nguyên các hệ số đang hiển thị, số nguyên tử của từng nguyên tố ở hai vế được bảo toàn. Vì vậy H2O là chất còn thiếu duy nhất phù hợp với phản ứng đã cho.",
+        "explanation": "Sau khi trừ các chất đã biết, vế phải còn thiếu 14 H, 7 O. Điền H2O với hệ số 7.\nK2Cr2O7 + 6 KI + 7 H2SO4 -> 4 K2SO4 + Cr2(SO4)3 + 3 I2 + 7 H2O",
         "timeLimitSec": 25
       },
       {
-        "equation": "K2Cr2O7 + 3 Na2SO3 + 4 H2SO4 ->None K2SO4 + Cr2(SO4)3 + 4 Na2SO4",
+        "equation": "K2Cr2O7 + 3 Na2SO3 + 4 H2SO4 -> K2SO4 + Cr2(SO4)3 + 3 Na2SO4 + 4 ___",
         "acceptedAnswers": [
           "H2O"
         ],
-        "explanation": "Đáp án cần điền là H2O. Khi thay H2O vào vị trí trống và giữ nguyên các hệ số đang hiển thị, số nguyên tử của từng nguyên tố ở hai vế được bảo toàn. Vì vậy H2O là chất còn thiếu duy nhất phù hợp với phản ứng đã cho.",
+        "explanation": "Sau khi trừ các chất đã biết, vế phải còn thiếu 8 H, 4 O. Điền H2O với hệ số 4.\nK2Cr2O7 + 3 Na2SO3 + 4 H2SO4 -> K2SO4 + Cr2(SO4)3 + 3 Na2SO4 + 4 H2O",
         "timeLimitSec": 25
       },
       {
-        "equation": "2 KMnO4 + 5 Na2SO3 + 3 H2SO4 ->None K2SO4 + 2 MnSO4 + 5 Na2SO4",
+        "equation": "2 KMnO4 + 5 Na2SO3 + 3 H2SO4 -> K2SO4 + 2 MnSO4 + 5 Na2SO4 + 3 ___",
         "acceptedAnswers": [
           "H2O"
         ],
-        "explanation": "Đáp án cần điền là H2O. Khi thay H2O vào vị trí trống và giữ nguyên các hệ số đang hiển thị, số nguyên tử của từng nguyên tố ở hai vế được bảo toàn. Vì vậy H2O là chất còn thiếu duy nhất phù hợp với phản ứng đã cho.",
+        "explanation": "Sau khi trừ các chất đã biết, vế phải còn thiếu 6 H, 3 O. Điền H2O với hệ số 3.\n2 KMnO4 + 5 Na2SO3 + 3 H2SO4 -> K2SO4 + 2 MnSO4 + 5 Na2SO4 + 3 H2O",
         "timeLimitSec": 25
       },
       {
-        "equation": "2 KMnO4 + 5 KNO2 + 3 H2SO4 ->None K2SO4 + 5 MnSO4 + 3 KNO3",
+        "equation": "2 KMnO4 + 5 KNO2 + 3 H2SO4 -> K2SO4 + 2 MnSO4 + 5 KNO3 + 3 ___",
         "acceptedAnswers": [
           "H2O"
         ],
-        "explanation": "Đáp án cần điền là H2O. Khi thay H2O vào vị trí trống và giữ nguyên các hệ số đang hiển thị, số nguyên tử của từng nguyên tố ở hai vế được bảo toàn. Vì vậy H2O là chất còn thiếu duy nhất phù hợp với phản ứng đã cho.",
+        "explanation": "Sau khi trừ các chất đã biết, vế phải còn thiếu 6 H, 3 O. Điền H2O với hệ số 3.\n2 KMnO4 + 5 KNO2 + 3 H2SO4 -> K2SO4 + 2 MnSO4 + 5 KNO3 + 3 H2O",
         "timeLimitSec": 25
       },
       {
-        "equation": "2 KMnO4 + 5 NaNO2 + 3 H2SO4 ->None K2SO4 + 5 MnSO4 + 3 NaNO3",
+        "equation": "2 KMnO4 + 5 NaNO2 + 3 H2SO4 -> K2SO4 + 2 MnSO4 + 5 NaNO3 + 3 ___",
         "acceptedAnswers": [
           "H2O"
         ],
-        "explanation": "Đáp án cần điền là H2O. Khi thay H2O vào vị trí trống và giữ nguyên các hệ số đang hiển thị, số nguyên tử của từng nguyên tố ở hai vế được bảo toàn. Vì vậy H2O là chất còn thiếu duy nhất phù hợp với phản ứng đã cho.",
+        "explanation": "Sau khi trừ các chất đã biết, vế phải còn thiếu 6 H, 3 O. Điền H2O với hệ số 3.\n2 KMnO4 + 5 NaNO2 + 3 H2SO4 -> K2SO4 + 2 MnSO4 + 5 NaNO3 + 3 H2O",
         "timeLimitSec": 25
       },
       {
-        "equation": "2 KMnO4 + 5 H2C2O4 + 3 H2SO4 ->None K2SO4 + 10 MnSO4 + 8 CO2",
+        "equation": "2 KMnO4 + 5 H2C2O4 + 3 H2SO4 -> K2SO4 + 2 MnSO4 + 10 CO2 + 8 ___",
         "acceptedAnswers": [
           "H2O"
         ],
-        "explanation": "Đáp án cần điền là H2O. Khi thay H2O vào vị trí trống và giữ nguyên các hệ số đang hiển thị, số nguyên tử của từng nguyên tố ở hai vế được bảo toàn. Vì vậy H2O là chất còn thiếu duy nhất phù hợp với phản ứng đã cho.",
+        "explanation": "Sau khi trừ các chất đã biết, vế phải còn thiếu 16 H, 8 O. Điền H2O với hệ số 8.\n2 KMnO4 + 5 H2C2O4 + 3 H2SO4 -> K2SO4 + 2 MnSO4 + 10 CO2 + 8 H2O",
         "timeLimitSec": 25
       },
       {
-        "equation": "2 KMnO4 + 5 HCOOH + 3 H2SO4 ->None K2SO4 + 5 MnSO4 + 7 CO2",
+        "equation": "2 KMnO4 + 5 HCOOH + 3 H2SO4 -> K2SO4 + 2 MnSO4 + 5 CO2 + 8 ___",
         "acceptedAnswers": [
           "H2O"
         ],
-        "explanation": "Đáp án cần điền là H2O. Khi thay H2O vào vị trí trống và giữ nguyên các hệ số đang hiển thị, số nguyên tử của từng nguyên tố ở hai vế được bảo toàn. Vì vậy H2O là chất còn thiếu duy nhất phù hợp với phản ứng đã cho.",
+        "explanation": "Sau khi trừ các chất đã biết, vế phải còn thiếu 16 H, 8 O. Điền H2O với hệ số 8.\n2 KMnO4 + 5 HCOOH + 3 H2SO4 -> K2SO4 + 2 MnSO4 + 5 CO2 + 8 H2O",
         "timeLimitSec": 25
       },
       {
-        "equation": "MnO2 + 4 HCl ->None MnCl2 + Cl2 + ___",
+        "equation": "MnO2 + 4 HCl -> MnCl2 + Cl2 + 2 ___",
         "acceptedAnswers": [
           "H2O"
         ],
-        "explanation": "Đáp án cần điền là H2O. Khi thay H2O vào vị trí trống và giữ nguyên các hệ số đang hiển thị, số nguyên tử của từng nguyên tố ở hai vế được bảo toàn. Vì vậy H2O là chất còn thiếu duy nhất phù hợp với phản ứng đã cho.",
+        "explanation": "Sau khi trừ các chất đã biết, vế phải còn thiếu 4 H, 2 O. Điền H2O với hệ số 2.\nMnO2 + 4 HCl -> MnCl2 + Cl2 + 2 H2O",
         "timeLimitSec": 25
       },
       {
-        "equation": "PbO2 + 4 HCl ->None PbCl2 + Cl2 + ___",
+        "equation": "PbO2 + 4 HCl -> PbCl2 + Cl2 + 2 ___",
         "acceptedAnswers": [
           "H2O"
         ],
-        "explanation": "Đáp án cần điền là H2O. Khi thay H2O vào vị trí trống và giữ nguyên các hệ số đang hiển thị, số nguyên tử của từng nguyên tố ở hai vế được bảo toàn. Vì vậy H2O là chất còn thiếu duy nhất phù hợp với phản ứng đã cho.",
+        "explanation": "Sau khi trừ các chất đã biết, vế phải còn thiếu 4 H, 2 O. Điền H2O với hệ số 2.\nPbO2 + 4 HCl -> PbCl2 + Cl2 + 2 H2O",
         "timeLimitSec": 25
       },
       {
-        "equation": "3 Cu + 8 HNO3 ->[dilute] 3 Cu(NO3)2 + 2 NO + ___",
+        "equation": "3 Cu + 8 HNO3 -> [dilute] 3 Cu(NO3)2 + 2 NO + 4 ___",
         "acceptedAnswers": [
           "H2O"
         ],
-        "explanation": "Đáp án cần điền là H2O. Khi thay H2O vào vị trí trống và giữ nguyên các hệ số đang hiển thị, số nguyên tử của từng nguyên tố ở hai vế được bảo toàn. Vì vậy H2O là chất còn thiếu duy nhất phù hợp với phản ứng đã cho.",
+        "explanation": "Sau khi trừ các chất đã biết, vế phải còn thiếu 8 H, 4 O. Điền H2O với hệ số 4.\n3 Cu + 8 HNO3 -> [dilute] 3 Cu(NO3)2 + 2 NO + 4 H2O",
         "timeLimitSec": 25
       },
       {
-        "equation": "Cu + 4 HNO3 ->[concentrated] Cu(NO3)2 + 2 NO2 + ___",
+        "equation": "Cu + 4 HNO3 -> [concentrated] Cu(NO3)2 + 2 NO2 + 2 ___",
         "acceptedAnswers": [
           "H2O"
         ],
-        "explanation": "Đáp án cần điền là H2O. Khi thay H2O vào vị trí trống và giữ nguyên các hệ số đang hiển thị, số nguyên tử của từng nguyên tố ở hai vế được bảo toàn. Vì vậy H2O là chất còn thiếu duy nhất phù hợp với phản ứng đã cho.",
+        "explanation": "Sau khi trừ các chất đã biết, vế phải còn thiếu 4 H, 2 O. Điền H2O với hệ số 2.\nCu + 4 HNO3 -> [concentrated] Cu(NO3)2 + 2 NO2 + 2 H2O",
         "timeLimitSec": 25
       },
       {
-        "equation": "3 Ag + 4 HNO3 ->[dilute] 3 AgNO3 + NO + ___",
+        "equation": "3 Ag + 4 HNO3 -> [dilute] 3 AgNO3 + NO + 2 ___",
         "acceptedAnswers": [
           "H2O"
         ],
-        "explanation": "Đáp án cần điền là H2O. Khi thay H2O vào vị trí trống và giữ nguyên các hệ số đang hiển thị, số nguyên tử của từng nguyên tố ở hai vế được bảo toàn. Vì vậy H2O là chất còn thiếu duy nhất phù hợp với phản ứng đã cho.",
+        "explanation": "Sau khi trừ các chất đã biết, vế phải còn thiếu 4 H, 2 O. Điền H2O với hệ số 2.\n3 Ag + 4 HNO3 -> [dilute] 3 AgNO3 + NO + 2 H2O",
         "timeLimitSec": 25
       },
       {
-        "equation": "Ag + 2 HNO3 ->[concentrated] AgNO3 + NO2 + ___",
+        "equation": "Ag + 2 HNO3 -> [concentrated] AgNO3 + NO2 + ___",
         "acceptedAnswers": [
           "H2O"
         ],
-        "explanation": "Đáp án cần điền là H2O. Khi thay H2O vào vị trí trống và giữ nguyên các hệ số đang hiển thị, số nguyên tử của từng nguyên tố ở hai vế được bảo toàn. Vì vậy H2O là chất còn thiếu duy nhất phù hợp với phản ứng đã cho.",
+        "explanation": "Sau khi trừ các chất đã biết, vế phải còn thiếu 2 H, 1 O. Điền H2O với hệ số 1.\nAg + 2 HNO3 -> [concentrated] AgNO3 + NO2 + H2O",
         "timeLimitSec": 25
       },
       {
-        "equation": "Fe + 4 HNO3 ->[dilute] Fe(NO3)3 + NO + ___",
+        "equation": "Fe + 4 HNO3 -> [dilute] Fe(NO3)3 + NO + 2 ___",
         "acceptedAnswers": [
           "H2O"
         ],
-        "explanation": "Đáp án cần điền là H2O. Khi thay H2O vào vị trí trống và giữ nguyên các hệ số đang hiển thị, số nguyên tử của từng nguyên tố ở hai vế được bảo toàn. Vì vậy H2O là chất còn thiếu duy nhất phù hợp với phản ứng đã cho.",
+        "explanation": "Sau khi trừ các chất đã biết, vế phải còn thiếu 4 H, 2 O. Điền H2O với hệ số 2.\nFe + 4 HNO3 -> [dilute] Fe(NO3)3 + NO + 2 H2O",
         "timeLimitSec": 25
       },
       {
-        "equation": "4 Zn + 10 HNO3 ->[very dilute] 4 Zn(NO3)2 + NH4NO3 + ___",
+        "equation": "4 Zn + 10 HNO3 -> [very dilute] 4 Zn(NO3)2 + NH4NO3 + 3 ___",
         "acceptedAnswers": [
           "H2O"
         ],
-        "explanation": "Đáp án cần điền là H2O. Khi thay H2O vào vị trí trống và giữ nguyên các hệ số đang hiển thị, số nguyên tử của từng nguyên tố ở hai vế được bảo toàn. Vì vậy H2O là chất còn thiếu duy nhất phù hợp với phản ứng đã cho.",
+        "explanation": "Sau khi trừ các chất đã biết, vế phải còn thiếu 6 H, 3 O. Điền H2O với hệ số 3.\n4 Zn + 10 HNO3 -> [very dilute] 4 Zn(NO3)2 + NH4NO3 + 3 H2O",
         "timeLimitSec": 25
       },
       {
-        "equation": "C + 4 HNO3 ->[concentrated] CO2 + 4 NO2 + ___",
+        "equation": "C + 4 HNO3 -> [concentrated] CO2 + 4 NO2 + 2 ___",
         "acceptedAnswers": [
           "H2O"
         ],
-        "explanation": "Đáp án cần điền là H2O. Khi thay H2O vào vị trí trống và giữ nguyên các hệ số đang hiển thị, số nguyên tử của từng nguyên tố ở hai vế được bảo toàn. Vì vậy H2O là chất còn thiếu duy nhất phù hợp với phản ứng đã cho.",
+        "explanation": "Sau khi trừ các chất đã biết, vế phải còn thiếu 4 H, 2 O. Điền H2O với hệ số 2.\nC + 4 HNO3 -> [concentrated] CO2 + 4 NO2 + 2 H2O",
         "timeLimitSec": 25
       },
       {
-        "equation": "P + 5 HNO3 ->[concentrated] H3PO4 + 5 NO2 + ___",
+        "equation": "P + 5 HNO3 -> [concentrated] H3PO4 + 5 NO2 + ___",
         "acceptedAnswers": [
           "H2O"
         ],
-        "explanation": "Đáp án cần điền là H2O. Khi thay H2O vào vị trí trống và giữ nguyên các hệ số đang hiển thị, số nguyên tử của từng nguyên tố ở hai vế được bảo toàn. Vì vậy H2O là chất còn thiếu duy nhất phù hợp với phản ứng đã cho.",
+        "explanation": "Sau khi trừ các chất đã biết, vế phải còn thiếu 2 H, 1 O. Điền H2O với hệ số 1.\nP + 5 HNO3 -> [concentrated] H3PO4 + 5 NO2 + H2O",
         "timeLimitSec": 25
       },
       {
-        "equation": "S + 6 HNO3 ->[concentrated] H2SO4 + 6 NO2 + ___",
+        "equation": "S + 6 HNO3 -> [concentrated] H2SO4 + 6 NO2 + 2 ___",
         "acceptedAnswers": [
           "H2O"
         ],
-        "explanation": "Đáp án cần điền là H2O. Khi thay H2O vào vị trí trống và giữ nguyên các hệ số đang hiển thị, số nguyên tử của từng nguyên tố ở hai vế được bảo toàn. Vì vậy H2O là chất còn thiếu duy nhất phù hợp với phản ứng đã cho.",
+        "explanation": "Sau khi trừ các chất đã biết, vế phải còn thiếu 4 H, 2 O. Điền H2O với hệ số 2.\nS + 6 HNO3 -> [concentrated] H2SO4 + 6 NO2 + 2 H2O",
         "timeLimitSec": 25
       },
       {
-        "equation": "3 H2S + 2 HNO3 ->[dilute] 3 S + 2 NO + ___",
+        "equation": "3 H2S + 2 HNO3 -> [dilute] 3 S + 2 NO + 4 ___",
         "acceptedAnswers": [
           "H2O"
         ],
-        "explanation": "Đáp án cần điền là H2O. Khi thay H2O vào vị trí trống và giữ nguyên các hệ số đang hiển thị, số nguyên tử của từng nguyên tố ở hai vế được bảo toàn. Vì vậy H2O là chất còn thiếu duy nhất phù hợp với phản ứng đã cho.",
+        "explanation": "Sau khi trừ các chất đã biết, vế phải còn thiếu 8 H, 4 O. Điền H2O với hệ số 4.\n3 H2S + 2 HNO3 -> [dilute] 3 S + 2 NO + 4 H2O",
         "timeLimitSec": 25
       },
       {
-        "equation": "SO2 + H2O2 ->None ___",
+        "equation": "SO2 + H2O2 -> ___",
         "acceptedAnswers": [
           "H2SO4"
         ],
-        "explanation": "Đáp án cần điền là H2SO4. Khi thay H2SO4 vào vị trí trống và giữ nguyên các hệ số đang hiển thị, số nguyên tử của từng nguyên tố ở hai vế được bảo toàn. Vì vậy H2SO4 là chất còn thiếu duy nhất phù hợp với phản ứng đã cho.",
+        "explanation": "Sau khi trừ các chất đã biết, vế phải còn thiếu 2 H, 1 S, 4 O. Điền H2SO4 với hệ số 1.\nSO2 + H2O2 -> H2SO4",
         "timeLimitSec": 25
       },
       {
-        "equation": "SO2 + Cl2 + 2 H2O ->None H2SO4 + ___",
+        "equation": "SO2 + Cl2 + 2 H2O -> H2SO4 + 2 ___",
         "acceptedAnswers": [
           "HCl"
         ],
-        "explanation": "Đáp án cần điền là HCl. Khi thay HCl vào vị trí trống và giữ nguyên các hệ số đang hiển thị, số nguyên tử của từng nguyên tố ở hai vế được bảo toàn. Vì vậy HCl là chất còn thiếu duy nhất phù hợp với phản ứng đã cho.",
+        "explanation": "Sau khi trừ các chất đã biết, vế phải còn thiếu 2 H, 2 Cl. Điền HCl với hệ số 2.\nSO2 + Cl2 + 2 H2O -> H2SO4 + 2 HCl",
         "timeLimitSec": 25
       },
       {
-        "equation": "H2S + Cl2 ->None S + ___",
+        "equation": "H2S + Cl2 -> S + 2 ___",
         "acceptedAnswers": [
           "HCl"
         ],
-        "explanation": "Đáp án cần điền là HCl. Khi thay HCl vào vị trí trống và giữ nguyên các hệ số đang hiển thị, số nguyên tử của từng nguyên tố ở hai vế được bảo toàn. Vì vậy HCl là chất còn thiếu duy nhất phù hợp với phản ứng đã cho.",
+        "explanation": "Sau khi trừ các chất đã biết, vế phải còn thiếu 2 H, 2 Cl. Điền HCl với hệ số 2.\nH2S + Cl2 -> S + 2 HCl",
         "timeLimitSec": 25
       },
       {
-        "equation": "H2S + Br2 ->None S + ___",
+        "equation": "H2S + Br2 -> S + 2 ___",
         "acceptedAnswers": [
           "HBr"
         ],
-        "explanation": "Đáp án cần điền là HBr. Khi thay HBr vào vị trí trống và giữ nguyên các hệ số đang hiển thị, số nguyên tử của từng nguyên tố ở hai vế được bảo toàn. Vì vậy HBr là chất còn thiếu duy nhất phù hợp với phản ứng đã cho.",
+        "explanation": "Sau khi trừ các chất đã biết, vế phải còn thiếu 2 H, 2 Br. Điền HBr với hệ số 2.\nH2S + Br2 -> S + 2 HBr",
         "timeLimitSec": 25
       },
       {
-        "equation": "2 FeCl2 + Cl2 ->None ___",
+        "equation": "2 FeCl2 + Cl2 -> 2 ___",
         "acceptedAnswers": [
           "FeCl3"
         ],
-        "explanation": "Đáp án cần điền là FeCl3. Khi thay FeCl3 vào vị trí trống và giữ nguyên các hệ số đang hiển thị, số nguyên tử của từng nguyên tố ở hai vế được bảo toàn. Vì vậy FeCl3 là chất còn thiếu duy nhất phù hợp với phản ứng đã cho.",
+        "explanation": "Sau khi trừ các chất đã biết, vế phải còn thiếu 2 Fe, 6 Cl. Điền FeCl3 với hệ số 2.\n2 FeCl2 + Cl2 -> 2 FeCl3",
         "timeLimitSec": 25
       },
       {
-        "equation": "SnCl2 + Cl2 ->None ___",
+        "equation": "SnCl2 + Cl2 -> ___",
         "acceptedAnswers": [
           "SnCl4"
         ],
-        "explanation": "Đáp án cần điền là SnCl4. Khi thay SnCl4 vào vị trí trống và giữ nguyên các hệ số đang hiển thị, số nguyên tử của từng nguyên tố ở hai vế được bảo toàn. Vì vậy SnCl4 là chất còn thiếu duy nhất phù hợp với phản ứng đã cho.",
+        "explanation": "Sau khi trừ các chất đã biết, vế phải còn thiếu 1 Sn, 4 Cl. Điền SnCl4 với hệ số 1.\nSnCl2 + Cl2 -> SnCl4",
         "timeLimitSec": 25
       },
       {
-        "equation": "2 KI + Cl2 ->None I2 + ___",
+        "equation": "2 KI + Cl2 -> I2 + 2 ___",
         "acceptedAnswers": [
           "KCl"
         ],
-        "explanation": "Đáp án cần điền là KCl. Khi thay KCl vào vị trí trống và giữ nguyên các hệ số đang hiển thị, số nguyên tử của từng nguyên tố ở hai vế được bảo toàn. Vì vậy KCl là chất còn thiếu duy nhất phù hợp với phản ứng đã cho.",
+        "explanation": "Sau khi trừ các chất đã biết, vế phải còn thiếu 2 K, 2 Cl. Điền KCl với hệ số 2.\n2 KI + Cl2 -> I2 + 2 KCl",
         "timeLimitSec": 25
       },
       {
-        "equation": "2 Na2S2O3 + I2 ->None Na2S4O6 + ___",
+        "equation": "2 Na2S2O3 + I2 -> Na2S4O6 + 2 ___",
         "acceptedAnswers": [
           "NaI"
         ],
-        "explanation": "Đáp án cần điền là NaI. Khi thay NaI vào vị trí trống và giữ nguyên các hệ số đang hiển thị, số nguyên tử của từng nguyên tố ở hai vế được bảo toàn. Vì vậy NaI là chất còn thiếu duy nhất phù hợp với phản ứng đã cho.",
+        "explanation": "Sau khi trừ các chất đã biết, vế phải còn thiếu 2 Na, 2 I. Điền NaI với hệ số 2.\n2 Na2S2O3 + I2 -> Na2S4O6 + 2 NaI",
         "timeLimitSec": 25
       },
       {
-        "equation": "2 FeSO4 + H2O2 + H2SO4 ->None Fe2(SO4)3 + ___",
+        "equation": "2 FeSO4 + H2O2 + H2SO4 -> Fe2(SO4)3 + 2 ___",
         "acceptedAnswers": [
           "H2O"
         ],
-        "explanation": "Đáp án cần điền là H2O. Khi thay H2O vào vị trí trống và giữ nguyên các hệ số đang hiển thị, số nguyên tử của từng nguyên tố ở hai vế được bảo toàn. Vì vậy H2O là chất còn thiếu duy nhất phù hợp với phản ứng đã cho.",
+        "explanation": "Sau khi trừ các chất đã biết, vế phải còn thiếu 4 H, 2 O. Điền H2O với hệ số 2.\n2 FeSO4 + H2O2 + H2SO4 -> Fe2(SO4)3 + 2 H2O",
         "timeLimitSec": 25
       },
       {
-        "equation": "2 FeCl2 + H2O2 + 2 HCl ->None 2 FeCl3 + ___",
+        "equation": "2 FeCl2 + H2O2 + 2 HCl -> 2 FeCl3 + 2 ___",
         "acceptedAnswers": [
           "H2O"
         ],
-        "explanation": "Đáp án cần điền là H2O. Khi thay H2O vào vị trí trống và giữ nguyên các hệ số đang hiển thị, số nguyên tử của từng nguyên tố ở hai vế được bảo toàn. Vì vậy H2O là chất còn thiếu duy nhất phù hợp với phản ứng đã cho.",
+        "explanation": "Sau khi trừ các chất đã biết, vế phải còn thiếu 4 H, 2 O. Điền H2O với hệ số 2.\n2 FeCl2 + H2O2 + 2 HCl -> 2 FeCl3 + 2 H2O",
         "timeLimitSec": 25
       },
       {
-        "equation": "Cu + 2 FeCl3 ->None CuCl2 + ___",
+        "equation": "Cu + 2 FeCl3 -> CuCl2 + 2 ___",
         "acceptedAnswers": [
           "FeCl2"
         ],
-        "explanation": "Đáp án cần điền là FeCl2. Khi thay FeCl2 vào vị trí trống và giữ nguyên các hệ số đang hiển thị, số nguyên tử của từng nguyên tố ở hai vế được bảo toàn. Vì vậy FeCl2 là chất còn thiếu duy nhất phù hợp với phản ứng đã cho.",
+        "explanation": "Sau khi trừ các chất đã biết, vế phải còn thiếu 2 Fe, 4 Cl. Điền FeCl2 với hệ số 2.\nCu + 2 FeCl3 -> CuCl2 + 2 FeCl2",
         "timeLimitSec": 25
       },
       {
-        "equation": "2 FeCl3 + H2S ->None 2 FeCl2 + S + ___",
+        "equation": "2 FeCl3 + H2S -> 2 FeCl2 + S + 2 ___",
         "acceptedAnswers": [
           "HCl"
         ],
-        "explanation": "Đáp án cần điền là HCl. Khi thay HCl vào vị trí trống và giữ nguyên các hệ số đang hiển thị, số nguyên tử của từng nguyên tố ở hai vế được bảo toàn. Vì vậy HCl là chất còn thiếu duy nhất phù hợp với phản ứng đã cho.",
+        "explanation": "Sau khi trừ các chất đã biết, vế phải còn thiếu 2 H, 2 Cl. Điền HCl với hệ số 2.\n2 FeCl3 + H2S -> 2 FeCl2 + S + 2 HCl",
         "timeLimitSec": 25
       },
       {
-        "equation": "2 FeCl3 + SnCl2 ->None 2 FeCl2 + ___",
+        "equation": "2 FeCl3 + SnCl2 -> 2 FeCl2 + ___",
         "acceptedAnswers": [
           "SnCl4"
         ],
-        "explanation": "Đáp án cần điền là SnCl4. Khi thay SnCl4 vào vị trí trống và giữ nguyên các hệ số đang hiển thị, số nguyên tử của từng nguyên tố ở hai vế được bảo toàn. Vì vậy SnCl4 là chất còn thiếu duy nhất phù hợp với phản ứng đã cho.",
+        "explanation": "Sau khi trừ các chất đã biết, vế phải còn thiếu 1 Sn, 4 Cl. Điền SnCl4 với hệ số 1.\n2 FeCl3 + SnCl2 -> 2 FeCl2 + SnCl4",
         "timeLimitSec": 25
       },
       {
-        "equation": "2 FeCl3 + Cu ->None 2 FeCl2 + ___",
+        "equation": "2 FeCl3 + Cu -> 2 FeCl2 + ___",
         "acceptedAnswers": [
           "CuCl2"
         ],
-        "explanation": "Đáp án cần điền là CuCl2. Khi thay CuCl2 vào vị trí trống và giữ nguyên các hệ số đang hiển thị, số nguyên tử của từng nguyên tố ở hai vế được bảo toàn. Vì vậy CuCl2 là chất còn thiếu duy nhất phù hợp với phản ứng đã cho.",
+        "explanation": "Sau khi trừ các chất đã biết, vế phải còn thiếu 1 Cu, 2 Cl. Điền CuCl2 với hệ số 1.\n2 FeCl3 + Cu -> 2 FeCl2 + CuCl2",
         "timeLimitSec": 25
       },
       {
-        "equation": "2 FeCl3 + 2 KI ->None 2 FeCl2 + I2 + ___",
+        "equation": "2 FeCl3 + 2 KI -> 2 FeCl2 + I2 + 2 ___",
         "acceptedAnswers": [
           "KCl"
         ],
-        "explanation": "Đáp án cần điền là KCl. Khi thay KCl vào vị trí trống và giữ nguyên các hệ số đang hiển thị, số nguyên tử của từng nguyên tố ở hai vế được bảo toàn. Vì vậy KCl là chất còn thiếu duy nhất phù hợp với phản ứng đã cho.",
+        "explanation": "Sau khi trừ các chất đã biết, vế phải còn thiếu 2 K, 2 Cl. Điền KCl với hệ số 2.\n2 FeCl3 + 2 KI -> 2 FeCl2 + I2 + 2 KCl",
         "timeLimitSec": 25
       },
       {
-        "equation": "2 CuSO4 + 4 KI ->None 2 CuI + I2 + ___",
+        "equation": "2 CuSO4 + 4 KI -> 2 CuI + I2 + 2 ___",
         "acceptedAnswers": [
           "K2SO4"
         ],
-        "explanation": "Đáp án cần điền là K2SO4. Khi thay K2SO4 vào vị trí trống và giữ nguyên các hệ số đang hiển thị, số nguyên tử của từng nguyên tố ở hai vế được bảo toàn. Vì vậy K2SO4 là chất còn thiếu duy nhất phù hợp với phản ứng đã cho.",
+        "explanation": "Sau khi trừ các chất đã biết, vế phải còn thiếu 4 K, 2 S, 8 O. Điền K2SO4 với hệ số 2.\n2 CuSO4 + 4 KI -> 2 CuI + I2 + 2 K2SO4",
         "timeLimitSec": 25
       },
       {
-        "equation": "CuSO4 + Fe ->None FeSO4 + ___",
+        "equation": "CuSO4 + Fe -> FeSO4 + ___",
         "acceptedAnswers": [
           "Cu"
         ],
-        "explanation": "Đáp án cần điền là Cu. Khi thay Cu vào vị trí trống và giữ nguyên các hệ số đang hiển thị, số nguyên tử của từng nguyên tố ở hai vế được bảo toàn. Vì vậy Cu là chất còn thiếu duy nhất phù hợp với phản ứng đã cho.",
+        "explanation": "Sau khi trừ các chất đã biết, vế phải còn thiếu 1 Cu. Điền Cu với hệ số 1.\nCuSO4 + Fe -> FeSO4 + Cu",
         "timeLimitSec": 25
       },
       {
-        "equation": "2 AgNO3 + Cu ->None Cu(NO3)2 + ___",
+        "equation": "2 AgNO3 + Cu -> Cu(NO3)2 + 2 ___",
         "acceptedAnswers": [
           "Ag"
         ],
-        "explanation": "Đáp án cần điền là Ag. Khi thay Ag vào vị trí trống và giữ nguyên các hệ số đang hiển thị, số nguyên tử của từng nguyên tố ở hai vế được bảo toàn. Vì vậy Ag là chất còn thiếu duy nhất phù hợp với phản ứng đã cho.",
+        "explanation": "Sau khi trừ các chất đã biết, vế phải còn thiếu 2 Ag. Điền Ag với hệ số 2.\n2 AgNO3 + Cu -> Cu(NO3)2 + 2 Ag",
         "timeLimitSec": 25
       },
       {
-        "equation": "3 AgNO3 + Al ->None Al(NO3)3 + ___",
+        "equation": "3 AgNO3 + Al -> Al(NO3)3 + 3 ___",
         "acceptedAnswers": [
           "Ag"
         ],
-        "explanation": "Đáp án cần điền là Ag. Khi thay Ag vào vị trí trống và giữ nguyên các hệ số đang hiển thị, số nguyên tử của từng nguyên tố ở hai vế được bảo toàn. Vì vậy Ag là chất còn thiếu duy nhất phù hợp với phản ứng đã cho.",
+        "explanation": "Sau khi trừ các chất đã biết, vế phải còn thiếu 3 Ag. Điền Ag với hệ số 3.\n3 AgNO3 + Al -> Al(NO3)3 + 3 Ag",
         "timeLimitSec": 25
       },
       {
-        "equation": "3 CuO + 2 NH3 ->[t°] 3 Cu + 3 N2",
+        "equation": "3 CuO + 2 NH3 -> [t°] 3 Cu + N2 + 3 ___",
         "acceptedAnswers": [
           "H2O"
         ],
-        "explanation": "Đáp án cần điền là H2O. Khi thay H2O vào vị trí trống và giữ nguyên các hệ số đang hiển thị, số nguyên tử của từng nguyên tố ở hai vế được bảo toàn. Vì vậy H2O là chất còn thiếu duy nhất phù hợp với phản ứng đã cho.",
+        "explanation": "Sau khi trừ các chất đã biết, vế phải còn thiếu 6 H, 3 O. Điền H2O với hệ số 3.\n3 CuO + 2 NH3 -> [t°] 3 Cu + N2 + 3 H2O",
         "timeLimitSec": 25
       },
       {
-        "equation": "3 Fe2O3 + 2 NH3 ->[t°] 6 Fe + N2 + ___",
+        "equation": "Fe2O3 + 2 NH3 -> [t°] 2 Fe + N2 + 3 ___",
         "acceptedAnswers": [
           "H2O"
         ],
-        "explanation": "Đáp án cần điền là H2O. Khi thay H2O vào vị trí trống và giữ nguyên các hệ số đang hiển thị, số nguyên tử của từng nguyên tố ở hai vế được bảo toàn. Vì vậy H2O là chất còn thiếu duy nhất phù hợp với phản ứng đã cho.",
+        "explanation": "Sau khi trừ các chất đã biết, vế phải còn thiếu 6 H, 3 O. Điền H2O với hệ số 3.\nFe2O3 + 2 NH3 -> [t°] 2 Fe + N2 + 3 H2O",
         "timeLimitSec": 25
       },
       {
-        "equation": "4 CuO + CH4 ->[t°] 4 Cu + 2 CO2",
+        "equation": "4 CuO + CH4 -> [t°] 4 Cu + CO2 + 2 ___",
         "acceptedAnswers": [
           "H2O"
         ],
-        "explanation": "Đáp án cần điền là H2O. Khi thay H2O vào vị trí trống và giữ nguyên các hệ số đang hiển thị, số nguyên tử của từng nguyên tố ở hai vế được bảo toàn. Vì vậy H2O là chất còn thiếu duy nhất phù hợp với phản ứng đã cho.",
+        "explanation": "Sau khi trừ các chất đã biết, vế phải còn thiếu 4 H, 2 O. Điền H2O với hệ số 2.\n4 CuO + CH4 -> [t°] 4 Cu + CO2 + 2 H2O",
         "timeLimitSec": 25
       },
       {
-        "equation": "2 Al + Fe2O3 ->None Al2O3 + ___",
+        "equation": "2 Al + Fe2O3 -> Al2O3 + 2 ___",
         "acceptedAnswers": [
           "Fe"
         ],
-        "explanation": "Đáp án cần điền là Fe. Khi thay Fe vào vị trí trống và giữ nguyên các hệ số đang hiển thị, số nguyên tử của từng nguyên tố ở hai vế được bảo toàn. Vì vậy Fe là chất còn thiếu duy nhất phù hợp với phản ứng đã cho.",
+        "explanation": "Sau khi trừ các chất đã biết, vế phải còn thiếu 2 Fe. Điền Fe với hệ số 2.\n2 Al + Fe2O3 -> Al2O3 + 2 Fe",
         "timeLimitSec": 25
       },
       {
-        "equation": "2 Al + Cr2O3 ->None Al2O3 + ___",
+        "equation": "2 Al + Cr2O3 -> Al2O3 + 2 ___",
         "acceptedAnswers": [
           "Cr"
         ],
-        "explanation": "Đáp án cần điền là Cr. Khi thay Cr vào vị trí trống và giữ nguyên các hệ số đang hiển thị, số nguyên tử của từng nguyên tố ở hai vế được bảo toàn. Vì vậy Cr là chất còn thiếu duy nhất phù hợp với phản ứng đã cho.",
+        "explanation": "Sau khi trừ các chất đã biết, vế phải còn thiếu 2 Cr. Điền Cr với hệ số 2.\n2 Al + Cr2O3 -> Al2O3 + 2 Cr",
         "timeLimitSec": 25
       },
       {
-        "equation": "2 Mg + TiCl4 ->None Ti + ___",
+        "equation": "2 Mg + TiCl4 -> Ti + 2 ___",
         "acceptedAnswers": [
           "MgCl2"
         ],
-        "explanation": "Đáp án cần điền là MgCl2. Khi thay MgCl2 vào vị trí trống và giữ nguyên các hệ số đang hiển thị, số nguyên tử của từng nguyên tố ở hai vế được bảo toàn. Vì vậy MgCl2 là chất còn thiếu duy nhất phù hợp với phản ứng đã cho.",
+        "explanation": "Sau khi trừ các chất đã biết, vế phải còn thiếu 2 Mg, 4 Cl. Điền MgCl2 với hệ số 2.\n2 Mg + TiCl4 -> Ti + 2 MgCl2",
         "timeLimitSec": 25
       },
       {
-        "equation": "10 Al + 3 V2O5 ->None 5 Al2O3 + ___",
+        "equation": "10 Al + 3 V2O5 -> 5 Al2O3 + 6 ___",
         "acceptedAnswers": [
           "V"
         ],
-        "explanation": "Đáp án cần điền là V. Khi thay V vào vị trí trống và giữ nguyên các hệ số đang hiển thị, số nguyên tử của từng nguyên tố ở hai vế được bảo toàn. Vì vậy V là chất còn thiếu duy nhất phù hợp với phản ứng đã cho.",
+        "explanation": "Sau khi trừ các chất đã biết, vế phải còn thiếu 6 V. Điền V với hệ số 6.\n10 Al + 3 V2O5 -> 5 Al2O3 + 6 V",
         "timeLimitSec": 25
       },
       {
-        "equation": "4 Al + 3 MnO2 ->None 2 Al2O3 + ___",
+        "equation": "4 Al + 3 MnO2 -> 2 Al2O3 + 3 ___",
         "acceptedAnswers": [
           "Mn"
         ],
-        "explanation": "Đáp án cần điền là Mn. Khi thay Mn vào vị trí trống và giữ nguyên các hệ số đang hiển thị, số nguyên tử của từng nguyên tố ở hai vế được bảo toàn. Vì vậy Mn là chất còn thiếu duy nhất phù hợp với phản ứng đã cho.",
+        "explanation": "Sau khi trừ các chất đã biết, vế phải còn thiếu 3 Mn. Điền Mn với hệ số 3.\n4 Al + 3 MnO2 -> 2 Al2O3 + 3 Mn",
         "timeLimitSec": 25
       },
       {
-        "equation": "2 Mg + SiO2 ->None 2 MgO + ___",
+        "equation": "2 Mg + SiO2 -> 2 MgO + ___",
         "acceptedAnswers": [
           "Si"
         ],
-        "explanation": "Đáp án cần điền là Si. Khi thay Si vào vị trí trống và giữ nguyên các hệ số đang hiển thị, số nguyên tử của từng nguyên tố ở hai vế được bảo toàn. Vì vậy Si là chất còn thiếu duy nhất phù hợp với phản ứng đã cho.",
+        "explanation": "Sau khi trừ các chất đã biết, vế phải còn thiếu 1 Si. Điền Si với hệ số 1.\n2 Mg + SiO2 -> 2 MgO + Si",
         "timeLimitSec": 25
       },
       {
-        "equation": "2 C + SiO2 ->[t°] Si + ___",
+        "equation": "2 C + SiO2 -> [t°] Si + 2 ___",
         "acceptedAnswers": [
           "CO"
         ],
-        "explanation": "Đáp án cần điền là CO. Khi thay CO vào vị trí trống và giữ nguyên các hệ số đang hiển thị, số nguyên tử của từng nguyên tố ở hai vế được bảo toàn. Vì vậy CO là chất còn thiếu duy nhất phù hợp với phản ứng đã cho.",
+        "explanation": "Sau khi trừ các chất đã biết, vế phải còn thiếu 2 C, 2 O. Điền CO với hệ số 2.\n2 C + SiO2 -> [t°] Si + 2 CO",
         "timeLimitSec": 25
       },
       {
-        "equation": "C + 2 PbO ->None Pb + ___",
+        "equation": "C + 2 PbO -> 2 Pb + ___",
         "acceptedAnswers": [
           "CO2"
         ],
-        "explanation": "Đáp án cần điền là CO2. Khi thay CO2 vào vị trí trống và giữ nguyên các hệ số đang hiển thị, số nguyên tử của từng nguyên tố ở hai vế được bảo toàn. Vì vậy CO2 là chất còn thiếu duy nhất phù hợp với phản ứng đã cho.",
+        "explanation": "Sau khi trừ các chất đã biết, vế phải còn thiếu 1 C, 2 O. Điền CO2 với hệ số 1.\nC + 2 PbO -> 2 Pb + CO2",
         "timeLimitSec": 25
       },
       {
-        "equation": "2 C + SnO2 ->None Sn + ___",
+        "equation": "2 C + SnO2 -> Sn + 2 ___",
         "acceptedAnswers": [
           "CO"
         ],
-        "explanation": "Đáp án cần điền là CO. Khi thay CO vào vị trí trống và giữ nguyên các hệ số đang hiển thị, số nguyên tử của từng nguyên tố ở hai vế được bảo toàn. Vì vậy CO là chất còn thiếu duy nhất phù hợp với phản ứng đã cho.",
+        "explanation": "Sau khi trừ các chất đã biết, vế phải còn thiếu 2 C, 2 O. Điền CO với hệ số 2.\n2 C + SnO2 -> Sn + 2 CO",
         "timeLimitSec": 25
       },
       {
-        "equation": "2 ZnS + 3 O2 ->[t°] 2 ZnO + ___",
+        "equation": "2 ZnS + 3 O2 -> [t°] 2 ZnO + 2 ___",
         "acceptedAnswers": [
           "SO2"
         ],
-        "explanation": "Đáp án cần điền là SO2. Khi thay SO2 vào vị trí trống và giữ nguyên các hệ số đang hiển thị, số nguyên tử của từng nguyên tố ở hai vế được bảo toàn. Vì vậy SO2 là chất còn thiếu duy nhất phù hợp với phản ứng đã cho.",
+        "explanation": "Sau khi trừ các chất đã biết, vế phải còn thiếu 2 S, 4 O. Điền SO2 với hệ số 2.\n2 ZnS + 3 O2 -> [t°] 2 ZnO + 2 SO2",
         "timeLimitSec": 25
       },
       {
-        "equation": "4 FeS2 + 11 O2 ->[t°] 2 Fe2O3 + ___",
+        "equation": "4 FeS2 + 11 O2 -> [t°] 2 Fe2O3 + 8 ___",
         "acceptedAnswers": [
           "SO2"
         ],
-        "explanation": "Đáp án cần điền là SO2. Khi thay SO2 vào vị trí trống và giữ nguyên các hệ số đang hiển thị, số nguyên tử của từng nguyên tố ở hai vế được bảo toàn. Vì vậy SO2 là chất còn thiếu duy nhất phù hợp với phản ứng đã cho.",
+        "explanation": "Sau khi trừ các chất đã biết, vế phải còn thiếu 8 S, 16 O. Điền SO2 với hệ số 8.\n4 FeS2 + 11 O2 -> [t°] 2 Fe2O3 + 8 SO2",
         "timeLimitSec": 25
       },
       {
-        "equation": "2 Cu2S + 3 O2 ->[t°] 2 Cu2O + ___",
+        "equation": "2 Cu2S + 3 O2 -> [t°] 2 Cu2O + 2 ___",
         "acceptedAnswers": [
           "SO2"
         ],
-        "explanation": "Đáp án cần điền là SO2. Khi thay SO2 vào vị trí trống và giữ nguyên các hệ số đang hiển thị, số nguyên tử của từng nguyên tố ở hai vế được bảo toàn. Vì vậy SO2 là chất còn thiếu duy nhất phù hợp với phản ứng đã cho.",
+        "explanation": "Sau khi trừ các chất đã biết, vế phải còn thiếu 2 S, 4 O. Điền SO2 với hệ số 2.\n2 Cu2S + 3 O2 -> [t°] 2 Cu2O + 2 SO2",
         "timeLimitSec": 25
       },
       {
-        "equation": "2 Cu2O + C ->None 4 Cu + ___",
+        "equation": "2 Cu2O + C -> 4 Cu + ___",
         "acceptedAnswers": [
           "CO2"
         ],
-        "explanation": "Đáp án cần điền là CO2. Khi thay CO2 vào vị trí trống và giữ nguyên các hệ số đang hiển thị, số nguyên tử của từng nguyên tố ở hai vế được bảo toàn. Vì vậy CO2 là chất còn thiếu duy nhất phù hợp với phản ứng đã cho.",
+        "explanation": "Sau khi trừ các chất đã biết, vế phải còn thiếu 1 C, 2 O. Điền CO2 với hệ số 1.\n2 Cu2O + C -> 4 Cu + CO2",
         "timeLimitSec": 25
       },
       {
-        "equation": "2 PbS + 3 O2 ->[t°] 2 PbO + ___",
+        "equation": "2 PbS + 3 O2 -> [t°] 2 PbO + 2 ___",
         "acceptedAnswers": [
           "SO2"
         ],
-        "explanation": "Đáp án cần điền là SO2. Khi thay SO2 vào vị trí trống và giữ nguyên các hệ số đang hiển thị, số nguyên tử của từng nguyên tố ở hai vế được bảo toàn. Vì vậy SO2 là chất còn thiếu duy nhất phù hợp với phản ứng đã cho.",
+        "explanation": "Sau khi trừ các chất đã biết, vế phải còn thiếu 2 S, 4 O. Điền SO2 với hệ số 2.\n2 PbS + 3 O2 -> [t°] 2 PbO + 2 SO2",
         "timeLimitSec": 25
       },
       {
-        "equation": "2 HgS + 3 O2 ->[t°] 2 HgO + ___",
+        "equation": "2 HgS + 3 O2 -> [t°] 2 HgO + 2 ___",
         "acceptedAnswers": [
           "SO2"
         ],
-        "explanation": "Đáp án cần điền là SO2. Khi thay SO2 vào vị trí trống và giữ nguyên các hệ số đang hiển thị, số nguyên tử của từng nguyên tố ở hai vế được bảo toàn. Vì vậy SO2 là chất còn thiếu duy nhất phù hợp với phản ứng đã cho.",
+        "explanation": "Sau khi trừ các chất đã biết, vế phải còn thiếu 2 S, 4 O. Điền SO2 với hệ số 2.\n2 HgS + 3 O2 -> [t°] 2 HgO + 2 SO2",
         "timeLimitSec": 25
       },
       {
-        "equation": "2 SO2 + O2 ->[V2O5, t°] ___",
+        "equation": "2 SO2 + O2 -> [V2O5, t°] 2 ___",
         "acceptedAnswers": [
           "SO3"
         ],
-        "explanation": "Đáp án cần điền là SO3. Khi thay SO3 vào vị trí trống và giữ nguyên các hệ số đang hiển thị, số nguyên tử của từng nguyên tố ở hai vế được bảo toàn. Vì vậy SO3 là chất còn thiếu duy nhất phù hợp với phản ứng đã cho.",
+        "explanation": "Sau khi trừ các chất đã biết, vế phải còn thiếu 2 S, 6 O. Điền SO3 với hệ số 2.\n2 SO2 + O2 -> [V2O5, t°] 2 SO3",
         "timeLimitSec": 25
       },
       {
-        "equation": "4 NH3 + 5 O2 ->[Pt, t°] 4 NO + ___",
+        "equation": "4 NH3 + 5 O2 -> [Pt, t°] 4 NO + 6 ___",
         "acceptedAnswers": [
           "H2O"
         ],
-        "explanation": "Đáp án cần điền là H2O. Khi thay H2O vào vị trí trống và giữ nguyên các hệ số đang hiển thị, số nguyên tử của từng nguyên tố ở hai vế được bảo toàn. Vì vậy H2O là chất còn thiếu duy nhất phù hợp với phản ứng đã cho.",
+        "explanation": "Sau khi trừ các chất đã biết, vế phải còn thiếu 12 H, 6 O. Điền H2O với hệ số 6.\n4 NH3 + 5 O2 -> [Pt, t°] 4 NO + 6 H2O",
         "timeLimitSec": 25
       },
       {
-        "equation": "4 NH3 + 3 O2 ->None 2 N2 + ___",
+        "equation": "4 NH3 + 3 O2 -> 2 N2 + 6 ___",
         "acceptedAnswers": [
           "H2O"
         ],
-        "explanation": "Đáp án cần điền là H2O. Khi thay H2O vào vị trí trống và giữ nguyên các hệ số đang hiển thị, số nguyên tử của từng nguyên tố ở hai vế được bảo toàn. Vì vậy H2O là chất còn thiếu duy nhất phù hợp với phản ứng đã cho.",
+        "explanation": "Sau khi trừ các chất đã biết, vế phải còn thiếu 12 H, 6 O. Điền H2O với hệ số 6.\n4 NH3 + 3 O2 -> 2 N2 + 6 H2O",
         "timeLimitSec": 25
       },
       {
-        "equation": "2 H2S + 3 O2 ->None 2 SO2 + ___",
+        "equation": "2 H2S + 3 O2 -> 2 SO2 + 2 ___",
         "acceptedAnswers": [
           "H2O"
         ],
-        "explanation": "Đáp án cần điền là H2O. Khi thay H2O vào vị trí trống và giữ nguyên các hệ số đang hiển thị, số nguyên tử của từng nguyên tố ở hai vế được bảo toàn. Vì vậy H2O là chất còn thiếu duy nhất phù hợp với phản ứng đã cho.",
+        "explanation": "Sau khi trừ các chất đã biết, vế phải còn thiếu 4 H, 2 O. Điền H2O với hệ số 2.\n2 H2S + 3 O2 -> 2 SO2 + 2 H2O",
         "timeLimitSec": 25
       },
       {
-        "equation": "H2S + 4 O2 ->[excess O2] ___",
+        "equation": "H2S + 2 O2 -> [excess O2] ___",
         "acceptedAnswers": [
           "H2SO4"
         ],
-        "explanation": "Đáp án cần điền là H2SO4. Khi thay H2SO4 vào vị trí trống và giữ nguyên các hệ số đang hiển thị, số nguyên tử của từng nguyên tố ở hai vế được bảo toàn. Vì vậy H2SO4 là chất còn thiếu duy nhất phù hợp với phản ứng đã cho.",
+        "explanation": "Sau khi trừ các chất đã biết, vế phải còn thiếu 2 H, 1 S, 4 O. Điền H2SO4 với hệ số 1.\nH2S + 2 O2 -> [excess O2] H2SO4",
         "timeLimitSec": 25
       },
       {
-        "equation": "N2 + O2 ->[t°] ___",
+        "equation": "N2 + O2 -> [t°] 2 ___",
         "acceptedAnswers": [
           "NO"
         ],
-        "explanation": "Đáp án cần điền là NO. Khi thay NO vào vị trí trống và giữ nguyên các hệ số đang hiển thị, số nguyên tử của từng nguyên tố ở hai vế được bảo toàn. Vì vậy NO là chất còn thiếu duy nhất phù hợp với phản ứng đã cho.",
+        "explanation": "Sau khi trừ các chất đã biết, vế phải còn thiếu 2 N, 2 O. Điền NO với hệ số 2.\nN2 + O2 -> [t°] 2 NO",
         "timeLimitSec": 25
       },
       {
-        "equation": "2 NO + O2 ->None ___",
+        "equation": "2 NO + O2 -> 2 ___",
         "acceptedAnswers": [
           "NO2"
         ],
-        "explanation": "Đáp án cần điền là NO2. Khi thay NO2 vào vị trí trống và giữ nguyên các hệ số đang hiển thị, số nguyên tử của từng nguyên tố ở hai vế được bảo toàn. Vì vậy NO2 là chất còn thiếu duy nhất phù hợp với phản ứng đã cho.",
+        "explanation": "Sau khi trừ các chất đã biết, vế phải còn thiếu 2 N, 4 O. Điền NO2 với hệ số 2.\n2 NO + O2 -> 2 NO2",
         "timeLimitSec": 25
       },
       {
-        "equation": "NO2 + H2O ->None HNO3 + ___",
+        "equation": "2 NO2 + H2O -> HNO3 + ___",
         "acceptedAnswers": [
           "HNO2"
         ],
-        "explanation": "Đáp án cần điền là HNO2. Khi thay HNO2 vào vị trí trống và giữ nguyên các hệ số đang hiển thị, số nguyên tử của từng nguyên tố ở hai vế được bảo toàn. Vì vậy HNO2 là chất còn thiếu duy nhất phù hợp với phản ứng đã cho.",
+        "explanation": "Sau khi trừ các chất đã biết, vế phải còn thiếu 1 H, 1 N, 2 O. Điền HNO2 với hệ số 1.\n2 NO2 + H2O -> HNO3 + HNO2",
         "timeLimitSec": 25
       },
       {
-        "equation": "3 NO2 + H2O ->None 2 HNO3 + ___",
+        "equation": "3 NO2 + H2O -> 2 HNO3 + ___",
         "acceptedAnswers": [
           "NO"
         ],
-        "explanation": "Đáp án cần điền là NO. Khi thay NO vào vị trí trống và giữ nguyên các hệ số đang hiển thị, số nguyên tử của từng nguyên tố ở hai vế được bảo toàn. Vì vậy NO là chất còn thiếu duy nhất phù hợp với phản ứng đã cho.",
+        "explanation": "Sau khi trừ các chất đã biết, vế phải còn thiếu 1 N, 1 O. Điền NO với hệ số 1.\n3 NO2 + H2O -> 2 HNO3 + NO",
         "timeLimitSec": 25
       },
       {
-        "equation": "Cl2 + SO2 + 2 H2O ->None H2SO4 + ___",
+        "equation": "Cl2 + SO2 + 2 H2O -> H2SO4 + 2 ___",
         "acceptedAnswers": [
           "HCl"
         ],
-        "explanation": "Đáp án cần điền là HCl. Khi thay HCl vào vị trí trống và giữ nguyên các hệ số đang hiển thị, số nguyên tử của từng nguyên tố ở hai vế được bảo toàn. Vì vậy HCl là chất còn thiếu duy nhất phù hợp với phản ứng đã cho.",
+        "explanation": "Sau khi trừ các chất đã biết, vế phải còn thiếu 2 H, 2 Cl. Điền HCl với hệ số 2.\nCl2 + SO2 + 2 H2O -> H2SO4 + 2 HCl",
         "timeLimitSec": 25
       },
       {
-        "equation": "P4 + 6 Cl2 ->None ___",
+        "equation": "P4 + 6 Cl2 -> 4 ___",
         "acceptedAnswers": [
           "PCl3"
         ],
-        "explanation": "Đáp án cần điền là PCl3. Khi thay PCl3 vào vị trí trống và giữ nguyên các hệ số đang hiển thị, số nguyên tử của từng nguyên tố ở hai vế được bảo toàn. Vì vậy PCl3 là chất còn thiếu duy nhất phù hợp với phản ứng đã cho.",
+        "explanation": "Sau khi trừ các chất đã biết, vế phải còn thiếu 4 P, 12 Cl. Điền PCl3 với hệ số 4.\nP4 + 6 Cl2 -> 4 PCl3",
         "timeLimitSec": 25
       },
       {
-        "equation": "P4 + 10 Cl2 ->None ___",
+        "equation": "P4 + 10 Cl2 -> 4 ___",
         "acceptedAnswers": [
           "PCl5"
         ],
-        "explanation": "Đáp án cần điền là PCl5. Khi thay PCl5 vào vị trí trống và giữ nguyên các hệ số đang hiển thị, số nguyên tử của từng nguyên tố ở hai vế được bảo toàn. Vì vậy PCl5 là chất còn thiếu duy nhất phù hợp với phản ứng đã cho.",
+        "explanation": "Sau khi trừ các chất đã biết, vế phải còn thiếu 4 P, 20 Cl. Điền PCl5 với hệ số 4.\nP4 + 10 Cl2 -> 4 PCl5",
         "timeLimitSec": 25
       },
       {
-        "equation": "2 P + 3 Cl2 ->None ___",
+        "equation": "2 P + 3 Cl2 -> 2 ___",
         "acceptedAnswers": [
           "PCl3"
         ],
-        "explanation": "Đáp án cần điền là PCl3. Khi thay PCl3 vào vị trí trống và giữ nguyên các hệ số đang hiển thị, số nguyên tử của từng nguyên tố ở hai vế được bảo toàn. Vì vậy PCl3 là chất còn thiếu duy nhất phù hợp với phản ứng đã cho.",
+        "explanation": "Sau khi trừ các chất đã biết, vế phải còn thiếu 2 P, 6 Cl. Điền PCl3 với hệ số 2.\n2 P + 3 Cl2 -> 2 PCl3",
         "timeLimitSec": 25
       },
       {
-        "equation": "2 P + 5 Cl2 ->None ___",
+        "equation": "2 P + 5 Cl2 -> 2 ___",
         "acceptedAnswers": [
           "PCl5"
         ],
-        "explanation": "Đáp án cần điền là PCl5. Khi thay PCl5 vào vị trí trống và giữ nguyên các hệ số đang hiển thị, số nguyên tử của từng nguyên tố ở hai vế được bảo toàn. Vì vậy PCl5 là chất còn thiếu duy nhất phù hợp với phản ứng đã cho.",
+        "explanation": "Sau khi trừ các chất đã biết, vế phải còn thiếu 2 P, 10 Cl. Điền PCl5 với hệ số 2.\n2 P + 5 Cl2 -> 2 PCl5",
         "timeLimitSec": 25
       },
       {
-        "equation": "2 KClO3 ->[MnO2, t°] 2 KCl + ___",
+        "equation": "2 KClO3 -> [MnO2, t°] 2 KCl + 3 ___",
         "acceptedAnswers": [
           "O2"
         ],
-        "explanation": "Đáp án cần điền là O2. Khi thay O2 vào vị trí trống và giữ nguyên các hệ số đang hiển thị, số nguyên tử của từng nguyên tố ở hai vế được bảo toàn. Vì vậy O2 là chất còn thiếu duy nhất phù hợp với phản ứng đã cho.",
+        "explanation": "Sau khi trừ các chất đã biết, vế phải còn thiếu 6 O. Điền O2 với hệ số 3.\n2 KClO3 -> [MnO2, t°] 2 KCl + 3 O2",
         "timeLimitSec": 25
       },
       {
-        "equation": "2 KMnO4 ->[t°] K2MnO4 + MnO2 + ___",
+        "equation": "2 KMnO4 -> [t°] K2MnO4 + MnO2 + ___",
         "acceptedAnswers": [
           "O2"
         ],
-        "explanation": "Đáp án cần điền là O2. Khi thay O2 vào vị trí trống và giữ nguyên các hệ số đang hiển thị, số nguyên tử của từng nguyên tố ở hai vế được bảo toàn. Vì vậy O2 là chất còn thiếu duy nhất phù hợp với phản ứng đã cho.",
+        "explanation": "Sau khi trừ các chất đã biết, vế phải còn thiếu 2 O. Điền O2 với hệ số 1.\n2 KMnO4 -> [t°] K2MnO4 + MnO2 + O2",
         "timeLimitSec": 25
       },
       {
-        "equation": "2 K2Cr2O7 ->[t°] 2 K2CrO4 + Cr2O3 + ___",
+        "equation": "4 K2Cr2O7 -> [t°] 4 K2CrO4 + 2 Cr2O3 + 3 ___",
         "acceptedAnswers": [
           "O2"
         ],
-        "explanation": "Đáp án cần điền là O2. Khi thay O2 vào vị trí trống và giữ nguyên các hệ số đang hiển thị, số nguyên tử của từng nguyên tố ở hai vế được bảo toàn. Vì vậy O2 là chất còn thiếu duy nhất phù hợp với phản ứng đã cho.",
+        "explanation": "Sau khi trừ các chất đã biết, vế phải còn thiếu 6 O. Điền O2 với hệ số 3.\n4 K2Cr2O7 -> [t°] 4 K2CrO4 + 2 Cr2O3 + 3 O2",
         "timeLimitSec": 25
       },
       {
-        "equation": "2 NH4ClO4 ->None N2 + Cl2 + 4 O2 + ___",
+        "equation": "2 NH4ClO4 -> N2 + Cl2 + 2 O2 + 4 ___",
         "acceptedAnswers": [
           "H2O"
         ],
-        "explanation": "Đáp án cần điền là H2O. Khi thay H2O vào vị trí trống và giữ nguyên các hệ số đang hiển thị, số nguyên tử của từng nguyên tố ở hai vế được bảo toàn. Vì vậy H2O là chất còn thiếu duy nhất phù hợp với phản ứng đã cho.",
+        "explanation": "Sau khi trừ các chất đã biết, vế phải còn thiếu 8 H, 4 O. Điền H2O với hệ số 4.\n2 NH4ClO4 -> N2 + Cl2 + 2 O2 + 4 H2O",
         "timeLimitSec": 25
       },
       {
-        "equation": "Na2S2O3 + 2 HCl ->None 2 NaCl + SO2 + S",
+        "equation": "Na2S2O3 + 2 HCl -> 2 NaCl + SO2 + S + ___",
         "acceptedAnswers": [
           "H2O"
         ],
-        "explanation": "Đáp án cần điền là H2O. Khi thay H2O vào vị trí trống và giữ nguyên các hệ số đang hiển thị, số nguyên tử của từng nguyên tố ở hai vế được bảo toàn. Vì vậy H2O là chất còn thiếu duy nhất phù hợp với phản ứng đã cho.",
+        "explanation": "Sau khi trừ các chất đã biết, vế phải còn thiếu 2 H, 1 O. Điền H2O với hệ số 1.\nNa2S2O3 + 2 HCl -> 2 NaCl + SO2 + S + H2O",
         "timeLimitSec": 25
       },
       {
-        "equation": "Na2S2O3 + H2SO4 ->None Na2SO4 + SO2 + S",
+        "equation": "Na2S2O3 + H2SO4 -> Na2SO4 + SO2 + S + ___",
         "acceptedAnswers": [
           "H2O"
         ],
-        "explanation": "Đáp án cần điền là H2O. Khi thay H2O vào vị trí trống và giữ nguyên các hệ số đang hiển thị, số nguyên tử của từng nguyên tố ở hai vế được bảo toàn. Vì vậy H2O là chất còn thiếu duy nhất phù hợp với phản ứng đã cho.",
+        "explanation": "Sau khi trừ các chất đã biết, vế phải còn thiếu 2 H, 1 O. Điền H2O với hệ số 1.\nNa2S2O3 + H2SO4 -> Na2SO4 + SO2 + S + H2O",
         "timeLimitSec": 25
       },
       {
-        "equation": "K2Cr2O7 + 3 NaNO2 + 4 H2SO4 ->None K2SO4 + 3 Cr2(SO4)3 + 4 NaNO3",
+        "equation": "K2Cr2O7 + 3 NaNO2 + 4 H2SO4 -> K2SO4 + Cr2(SO4)3 + 3 NaNO3 + 4 ___",
         "acceptedAnswers": [
           "H2O"
         ],
-        "explanation": "Đáp án cần điền là H2O. Khi thay H2O vào vị trí trống và giữ nguyên các hệ số đang hiển thị, số nguyên tử của từng nguyên tố ở hai vế được bảo toàn. Vì vậy H2O là chất còn thiếu duy nhất phù hợp với phản ứng đã cho.",
+        "explanation": "Sau khi trừ các chất đã biết, vế phải còn thiếu 8 H, 4 O. Điền H2O với hệ số 4.\nK2Cr2O7 + 3 NaNO2 + 4 H2SO4 -> K2SO4 + Cr2(SO4)3 + 3 NaNO3 + 4 H2O",
         "timeLimitSec": 25
       },
       {
-        "equation": "K2Cr2O7 + 6 NaI + 7 H2SO4 ->None 4 K2SO4 + Cr2(SO4)3 + 3 I2 + ___",
+        "equation": "K2Cr2O7 + 6 NaI + 7 H2SO4 -> K2SO4 + 3 Na2SO4 + Cr2(SO4)3 + 3 I2 + 7 ___",
         "acceptedAnswers": [
           "H2O"
         ],
-        "explanation": "Đáp án cần điền là H2O. Khi thay H2O vào vị trí trống và giữ nguyên các hệ số đang hiển thị, số nguyên tử của từng nguyên tố ở hai vế được bảo toàn. Vì vậy H2O là chất còn thiếu duy nhất phù hợp với phản ứng đã cho.",
+        "explanation": "Sau khi trừ các chất đã biết, vế phải còn thiếu 14 H, 7 O. Điền H2O với hệ số 7.\nK2Cr2O7 + 6 NaI + 7 H2SO4 -> K2SO4 + 3 Na2SO4 + Cr2(SO4)3 + 3 I2 + 7 H2O",
         "timeLimitSec": 25
       },
       {
-        "equation": "2 KMnO4 + 10 KI + 8 H2SO4 ->None 6 K2SO4 + 2 MnSO4 + 5 I2 + ___",
+        "equation": "2 KMnO4 + 10 KI + 8 H2SO4 -> 6 K2SO4 + 2 MnSO4 + 5 I2 + 8 ___",
         "acceptedAnswers": [
           "H2O"
         ],
-        "explanation": "Đáp án cần điền là H2O. Khi thay H2O vào vị trí trống và giữ nguyên các hệ số đang hiển thị, số nguyên tử của từng nguyên tố ở hai vế được bảo toàn. Vì vậy H2O là chất còn thiếu duy nhất phù hợp với phản ứng đã cho.",
+        "explanation": "Sau khi trừ các chất đã biết, vế phải còn thiếu 16 H, 8 O. Điền H2O với hệ số 8.\n2 KMnO4 + 10 KI + 8 H2SO4 -> 6 K2SO4 + 2 MnSO4 + 5 I2 + 8 H2O",
         "timeLimitSec": 25
       },
       {
-        "equation": "2 KMnO4 + 10 NaCl + 8 H2SO4 ->None K2SO4 + 2 MnSO4 + 5 Cl2 + 8 Na2SO4",
+        "equation": "2 KMnO4 + 10 NaCl + 8 H2SO4 -> K2SO4 + 2 MnSO4 + 5 Cl2 + 5 Na2SO4 + 8 ___",
         "acceptedAnswers": [
           "H2O"
         ],
-        "explanation": "Đáp án cần điền là H2O. Khi thay H2O vào vị trí trống và giữ nguyên các hệ số đang hiển thị, số nguyên tử của từng nguyên tố ở hai vế được bảo toàn. Vì vậy H2O là chất còn thiếu duy nhất phù hợp với phản ứng đã cho.",
+        "explanation": "Sau khi trừ các chất đã biết, vế phải còn thiếu 16 H, 8 O. Điền H2O với hệ số 8.\n2 KMnO4 + 10 NaCl + 8 H2SO4 -> K2SO4 + 2 MnSO4 + 5 Cl2 + 5 Na2SO4 + 8 H2O",
         "timeLimitSec": 25
       },
       {
-        "equation": "2 KMnO4 + 10 KBr + 8 H2SO4 ->None 6 K2SO4 + 2 MnSO4 + 5 Br2 + ___",
+        "equation": "2 KMnO4 + 10 KBr + 8 H2SO4 -> 6 K2SO4 + 2 MnSO4 + 5 Br2 + 8 ___",
         "acceptedAnswers": [
           "H2O"
         ],
-        "explanation": "Đáp án cần điền là H2O. Khi thay H2O vào vị trí trống và giữ nguyên các hệ số đang hiển thị, số nguyên tử của từng nguyên tố ở hai vế được bảo toàn. Vì vậy H2O là chất còn thiếu duy nhất phù hợp với phản ứng đã cho.",
+        "explanation": "Sau khi trừ các chất đã biết, vế phải còn thiếu 16 H, 8 O. Điền H2O với hệ số 8.\n2 KMnO4 + 10 KBr + 8 H2SO4 -> 6 K2SO4 + 2 MnSO4 + 5 Br2 + 8 H2O",
         "timeLimitSec": 25
       },
       {
-        "equation": "K2Cr2O7 + 6 KBr + 7 H2SO4 ->None 4 K2SO4 + Cr2(SO4)3 + 3 Br2 + ___",
+        "equation": "K2Cr2O7 + 6 KBr + 7 H2SO4 -> 4 K2SO4 + Cr2(SO4)3 + 3 Br2 + 7 ___",
         "acceptedAnswers": [
           "H2O"
         ],
-        "explanation": "Đáp án cần điền là H2O. Khi thay H2O vào vị trí trống và giữ nguyên các hệ số đang hiển thị, số nguyên tử của từng nguyên tố ở hai vế được bảo toàn. Vì vậy H2O là chất còn thiếu duy nhất phù hợp với phản ứng đã cho.",
+        "explanation": "Sau khi trừ các chất đã biết, vế phải còn thiếu 14 H, 7 O. Điền H2O với hệ số 7.\nK2Cr2O7 + 6 KBr + 7 H2SO4 -> 4 K2SO4 + Cr2(SO4)3 + 3 Br2 + 7 H2O",
         "timeLimitSec": 25
       },
       {
-        "equation": "K2Cr2O7 + 3 H2O2 + 4 H2SO4 ->None K2SO4 + Cr2(SO4)3 + 3 O2 + ___",
+        "equation": "K2Cr2O7 + 3 H2O2 + 4 H2SO4 -> K2SO4 + Cr2(SO4)3 + 3 O2 + 7 ___",
         "acceptedAnswers": [
           "H2O"
         ],
-        "explanation": "Đáp án cần điền là H2O. Khi thay H2O vào vị trí trống và giữ nguyên các hệ số đang hiển thị, số nguyên tử của từng nguyên tố ở hai vế được bảo toàn. Vì vậy H2O là chất còn thiếu duy nhất phù hợp với phản ứng đã cho.",
+        "explanation": "Sau khi trừ các chất đã biết, vế phải còn thiếu 14 H, 7 O. Điền H2O với hệ số 7.\nK2Cr2O7 + 3 H2O2 + 4 H2SO4 -> K2SO4 + Cr2(SO4)3 + 3 O2 + 7 H2O",
         "timeLimitSec": 25
       },
       {
-        "equation": "2 KMnO4 + 5 H2O2 + 6 HCl ->None 2 KCl + 5 MnCl2 + 8 O2",
+        "equation": "2 FeCl3 + 2 KI -> 2 FeCl2 + 2 KCl + ___",
+        "acceptedAnswers": [
+          "I2"
+        ],
+        "explanation": "Sau khi trừ các chất đã biết, vế phải còn thiếu 2 I. Điền I2 với hệ số 1.\n2 FeCl3 + 2 KI -> 2 FeCl2 + 2 KCl + I2",
+        "timeLimitSec": 25
+      },
+      {
+        "equation": "2 KMnO4 + 5 H2S + 3 H2SO4 -> K2SO4 + 2 MnSO4 + 5 S + 8 ___",
         "acceptedAnswers": [
           "H2O"
         ],
-        "explanation": "Đáp án cần điền là H2O. Khi thay H2O vào vị trí trống và giữ nguyên các hệ số đang hiển thị, số nguyên tử của từng nguyên tố ở hai vế được bảo toàn. Vì vậy H2O là chất còn thiếu duy nhất phù hợp với phản ứng đã cho.",
+        "explanation": "Sau khi trừ các chất đã biết, vế phải còn thiếu 16 H, 8 O. Điền H2O với hệ số 8.\n2 KMnO4 + 5 H2S + 3 H2SO4 -> K2SO4 + 2 MnSO4 + 5 S + 8 H2O",
         "timeLimitSec": 25
       },
       {
-        "equation": "2 KMnO4 + 5 H2S + 3 H2SO4 ->None K2SO4 + 2 MnSO4 + 5 S + ___",
+        "equation": "K2Cr2O7 + 3 SO2 + H2SO4 -> K2SO4 + Cr2(SO4)3 + ___",
         "acceptedAnswers": [
           "H2O"
         ],
-        "explanation": "Đáp án cần điền là H2O. Khi thay H2O vào vị trí trống và giữ nguyên các hệ số đang hiển thị, số nguyên tử của từng nguyên tố ở hai vế được bảo toàn. Vì vậy H2O là chất còn thiếu duy nhất phù hợp với phản ứng đã cho.",
+        "explanation": "Sau khi trừ các chất đã biết, vế phải còn thiếu 2 H, 1 O. Điền H2O với hệ số 1.\nK2Cr2O7 + 3 SO2 + H2SO4 -> K2SO4 + Cr2(SO4)3 + H2O",
         "timeLimitSec": 25
       },
       {
-        "equation": "K2Cr2O7 + 3 SO2 + H2SO4 ->None K2SO4 + Cr2(SO4)3",
-        "acceptedAnswers": [
-          "H2O"
-        ],
-        "explanation": "Đáp án cần điền là H2O. Khi thay H2O vào vị trí trống và giữ nguyên các hệ số đang hiển thị, số nguyên tử của từng nguyên tố ở hai vế được bảo toàn. Vì vậy H2O là chất còn thiếu duy nhất phù hợp với phản ứng đã cho.",
-        "timeLimitSec": 25
-      },
-      {
-        "equation": "2 KMnO4 + 5 SO2 + 2 H2O ->None K2SO4 + 2 MnSO4 + ___",
+        "equation": "2 KMnO4 + 5 SO2 + 2 H2O -> K2SO4 + 2 MnSO4 + 2 ___",
         "acceptedAnswers": [
           "H2SO4"
         ],
-        "explanation": "Đáp án cần điền là H2SO4. Khi thay H2SO4 vào vị trí trống và giữ nguyên các hệ số đang hiển thị, số nguyên tử của từng nguyên tố ở hai vế được bảo toàn. Vì vậy H2SO4 là chất còn thiếu duy nhất phù hợp với phản ứng đã cho.",
+        "explanation": "Sau khi trừ các chất đã biết, vế phải còn thiếu 4 H, 2 S, 8 O. Điền H2SO4 với hệ số 2.\n2 KMnO4 + 5 SO2 + 2 H2O -> K2SO4 + 2 MnSO4 + 2 H2SO4",
         "timeLimitSec": 25
       },
       {
-        "equation": "10 FeSO4 + 2 KMnO4 + 8 H2SO4 ->[acidic] 5 Fe2(SO4)3 + K2SO4 + 8 MnSO4",
+        "equation": "10 FeSO4 + 2 KMnO4 + 8 H2SO4 -> [acidic] 5 Fe2(SO4)3 + K2SO4 + 2 MnSO4 + 8 ___",
         "acceptedAnswers": [
           "H2O"
         ],
-        "explanation": "Đáp án cần điền là H2O. Khi thay H2O vào vị trí trống và giữ nguyên các hệ số đang hiển thị, số nguyên tử của từng nguyên tố ở hai vế được bảo toàn. Vì vậy H2O là chất còn thiếu duy nhất phù hợp với phản ứng đã cho.",
+        "explanation": "Sau khi trừ các chất đã biết, vế phải còn thiếu 16 H, 8 O. Điền H2O với hệ số 8.\n10 FeSO4 + 2 KMnO4 + 8 H2SO4 -> [acidic] 5 Fe2(SO4)3 + K2SO4 + 2 MnSO4 + 8 H2O",
         "timeLimitSec": 25
       },
       {
-        "equation": "10 FeCl2 + 2 KMnO4 + 16 HCl ->[acidic] 10 FeCl3 + 2 KCl + 8 MnCl2",
+        "equation": "5 FeCl2 + KMnO4 + 8 HCl -> [acidic] 5 FeCl3 + KCl + MnCl2 + 4 ___",
         "acceptedAnswers": [
           "H2O"
         ],
-        "explanation": "Đáp án cần điền là H2O. Khi thay H2O vào vị trí trống và giữ nguyên các hệ số đang hiển thị, số nguyên tử của từng nguyên tố ở hai vế được bảo toàn. Vì vậy H2O là chất còn thiếu duy nhất phù hợp với phản ứng đã cho.",
+        "explanation": "Sau khi trừ các chất đã biết, vế phải còn thiếu 8 H, 4 O. Điền H2O với hệ số 4.\n5 FeCl2 + KMnO4 + 8 HCl -> [acidic] 5 FeCl3 + KCl + MnCl2 + 4 H2O",
         "timeLimitSec": 25
       },
       {
-        "equation": "Na2SO3 + Br2 + H2O ->None 2 Na2SO4",
+        "equation": "Na2SO3 + Br2 + H2O -> Na2SO4 + 2 ___",
         "acceptedAnswers": [
           "HBr"
         ],
-        "explanation": "Đáp án cần điền là HBr. Khi thay HBr vào vị trí trống và giữ nguyên các hệ số đang hiển thị, số nguyên tử của từng nguyên tố ở hai vế được bảo toàn. Vì vậy HBr là chất còn thiếu duy nhất phù hợp với phản ứng đã cho.",
+        "explanation": "Sau khi trừ các chất đã biết, vế phải còn thiếu 2 H, 2 Br. Điền HBr với hệ số 2.\nNa2SO3 + Br2 + H2O -> Na2SO4 + 2 HBr",
         "timeLimitSec": 25
       },
       {
-        "equation": "Na2SO3 + Cl2 + H2O ->None 2 Na2SO4",
+        "equation": "Na2SO3 + Cl2 + H2O -> Na2SO4 + 2 ___",
         "acceptedAnswers": [
           "HCl"
         ],
-        "explanation": "Đáp án cần điền là HCl. Khi thay HCl vào vị trí trống và giữ nguyên các hệ số đang hiển thị, số nguyên tử của từng nguyên tố ở hai vế được bảo toàn. Vì vậy HCl là chất còn thiếu duy nhất phù hợp với phản ứng đã cho.",
+        "explanation": "Sau khi trừ các chất đã biết, vế phải còn thiếu 2 H, 2 Cl. Điền HCl với hệ số 2.\nNa2SO3 + Cl2 + H2O -> Na2SO4 + 2 HCl",
         "timeLimitSec": 25
       }
     ]

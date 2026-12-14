@@ -1,3 +1,4 @@
+import { submitOnce } from '../features/gameplay/roundSubmission';
 import { useEffect, useState, useRef } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useAuthStore } from '../store/useAuthStore';
@@ -29,6 +30,7 @@ export default function MatchArea() {
   const { currentRoom, leaveRoom } = useRoomStore();
   const { profile, updateStats } = useAuthStore();
   
+  const [submissionError, setSubmissionError] = useState("");
   const [countdown, setCountdown] = useState(3);
   const [started, setStarted] = useState(false);
   const matchSavedRef = useRef(false);
@@ -273,6 +275,23 @@ export default function MatchArea() {
     if (!profile || !currentRoom || !currentQuestion || hasSubmitted) return;
     const { isCorrect, isPartialRatio } = validateGameAnswer(activeMode, currentQuestion, answer);
 
+    setSubmissionError('');
+    try {
+      const accepted = await submitOnce(currentRoom, profile.uid, async live => {
+        const result = await submitPlayerAnswer(live.id, profile.uid, live, answer, isCorrect, isPartialRatio);
+        return {
+          [`players.${profile.uid}.score`]: result.newTotalScore,
+          [`players.${profile.uid}.streak`]: result.newStreak,
+          [`players.${profile.uid}.submittedRound`]: live.currentRound,
+          [`players.${profile.uid}.lastAnswerCorrect`]: isCorrect,
+          [`players.${profile.uid}.lastAnswer`]: answer || '(Bỏ trống)',
+        };
+      });
+      if (!accepted) return;
+    } catch {
+      setSubmissionError('Chưa xác nhận được đáp án. Hãy thử lại khi có mạng.');
+      return;
+    }
     if (isCorrect) {
       playCorrectSound();
     } else {
@@ -287,28 +306,11 @@ export default function MatchArea() {
         acceptedAnswers: currentQuestion.acceptedAnswers || [String((currentQuestion as any).correctValue || '')],
       }, answer);
     }
-
-    const roomRef = doc(db, 'rooms', currentRoom.id);
-    const evalRes = await submitPlayerAnswer(
-      currentRoom.id,
-      profile.uid,
-      currentRoom,
-      answer,
-      isCorrect,
-      isPartialRatio
-    );
-
-    await updateDoc(roomRef, {
-      [`players.${profile.uid}.score`]: evalRes.newTotalScore,
-      [`players.${profile.uid}.streak`]: evalRes.newStreak,
-      [`players.${profile.uid}.submittedRound`]: currentRoom.currentRound,
-      [`players.${profile.uid}.lastAnswerCorrect`]: isCorrect,
-      [`players.${profile.uid}.lastAnswer`]: answer || '(Bỏ trống)',
-    });
   };
 
   return (
   <div className="flex-1 flex flex-col gap-4 min-h-0">
+    {submissionError && !hasSubmitted && <p role="alert">{submissionError}</p>}
     {/* Top Match Bar */}
     <div className="flex items-center justify-between gap-3 bg-slate-100/90 dark:bg-slate-800/90 backdrop-blur-md p-3 rounded-xl border border-slate-200 dark:border-slate-700 shadow-md">
       <div className="flex items-center gap-2">

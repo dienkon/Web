@@ -1,3 +1,4 @@
+import { parseFormula } from '../../../shared/chemistry/formula.mjs';
 // src/data/questionCleaner.ts
 // Module chuẩn hóa và nâng cấp ngân hàng câu hỏi Hóa học:
 // 1. Sửa lỗi triệt để 173 câu "->None"
@@ -106,17 +107,45 @@ export function inferGradeAndChapter(mode: string, difficulty: string, equation:
 /**
  * Xây dựng lời giải riêng biệt, trực quan cho câu điền khuyết
  */
+export function explainMissingFormula(equation: string, formula: string) {
+  if (!formula || equation.split('___').length !== 2) return null;
+  const sides = equation.replace(/->\s*\[[^\]]*\]/, '->').split('->');
+  if (sides.length !== 2) return null;
+  const deficit = new Map<string, number>();
+  let missingSide = -1;
+  try {
+    for (const [index, side] of sides.entries()) {
+      for (const term of side.split('+')) {
+        const match = /^(\d+)?\s*(.+)$/.exec(term.trim());
+        if (!match) return null;
+        if (match[2] === '___') { missingSide = index; continue; }
+        const n = Number(match[1] ?? 1);
+        for (const [element, count] of Object.entries(parseFormula(match[2]) as Record<string, number>))
+          deficit.set(element, (deficit.get(element) ?? 0) + (index ? -1 : 1) * n * count);
+      }
+    }
+    if (missingSide < 0) return null;
+    const atoms = Object.entries(parseFormula(formula) as Record<string, number>);
+    const sign = missingSide === 1 ? 1 : -1;
+    const n = sign * (deficit.get(atoms[0][0]) ?? 0) / atoms[0][1];
+    if (!Number.isSafeInteger(n) || n <= 0 || n > 10000) return null;
+    for (const [symbol, count] of atoms) {
+      if (deficit.get(symbol) !== sign * count * n) return null;
+      deficit.delete(symbol);
+    }
+    if ([...deficit.values()].some(v => v !== 0)) return null;
+    const fixed = equation.replace(/(?:\d+\s*)?___/, (n === 1 ? '' : n + ' ') + '___');
+    const counts = atoms.map(([symbol, count]) => (n * count) + ' ' + symbol).join(', ');
+    const side = missingSide === 1 ? 'phải' : 'trái';
+    const explanation = 'Sau khi trừ các chất đã biết, vế ' + side + ' còn thiếu ' + counts +
+      '. Điền ' + formula + ' với hệ số ' + n + '.\n' + fixed.replace('___', formula);
+    return { equation: fixed, explanation };
+  } catch { return null; }
+}
+
 function buildCustomFillBlankExplanation(equation: string, accepted: string[]): string {
-  const missing = accepted[0] || 'chất còn thiếu';
-  const cleanEq = equation.replace(/___/g, `[${missing}]`);
-
-  // Tìm thông tin hợp chất từ từ điển
-  const match = COMPOUND_DICTIONARY.find(c => c.formula.toLowerCase() === missing.toLowerCase());
-  const nameVn = match?.sgkVn[0] ? ` (${match.sgkVn[0]})` : '';
-
-  return `Chất cần điền vào chỗ trống là ${missing}${nameVn}.\n` +
-    `Phương trình hoàn chỉnh sau khi điền:\n${cleanEq}\n` +
-    `Giải thích: Điền ${missing} bảo toàn đầy đủ số lượng nguyên tử của từng nguyên tố ở cả 2 vế và đúng bản chất phản ứng hóa học.`;
+  return 'Đáp án theo ngân hàng câu hỏi là ' + accepted[0] +
+    '. Kiểm tra lại hệ số trong phương trình ' + equation.replace('___', accepted[0]) + '.';
 }
 
 /**
@@ -177,8 +206,10 @@ export function cleanAndUpgradeQuestion(rawQ: any, mode: string, difficulty: str
 
   // 4. Lời giải chi tiết
   let explanation = rawQ.explanation || '';
-  if (mode === 'fill_blank' && (explanation.includes('Đặt hệ số theo nguyên tắc') || explanation.length < 30)) {
-    explanation = buildCustomFillBlankExplanation(equation, accepted);
+  const check = mode === 'fill_blank' ? explainMissingFormula(equation, accepted[0]) : null;
+  if (check) equation = check.equation;
+  if (mode === 'fill_blank' && (explanation.startsWith('Đáp án cần điền là') || explanation.includes('Đặt hệ số theo nguyên tắc') || explanation.length < 30)) {
+    explanation = check?.explanation ?? buildCustomFillBlankExplanation(equation, accepted);
   } else if (mode === 'compound_name') {
     explanation = buildCustomCompoundExplanation(equation, accepted);
   }
