@@ -19,9 +19,9 @@ import { getRecommendationsForDoc } from '../utils/recommendations';
 const SubstanceVisuals = React.lazy(() => import('./SubstanceVisuals').then(m => ({ default: m.SubstanceVisuals })));
 import remarkStudyLinks from '../utils/remarkStudyLinks';
 import { ArticleQuickQuiz } from './ArticleQuickQuiz';
-const READING_PROGRESS_KEY = 'chemdex:reading-progress:v1';
 
 interface ReaderViewProps {
+  progressKey?: string;
   doc: DocFull | null;
   onBack: () => void;
   isBookmarked: boolean;
@@ -58,7 +58,7 @@ const colorBadgeStyles: Record<string, { badge: string; dot: string }> = {
   }
 };
 
-export function ReaderView({ doc, onBack, isBookmarked, onToggleBookmark, onTagClick, onDocClick, relatedDoc }: ReaderViewProps) {
+export function ReaderView({ progressKey = 'chemdex:reading-progress:v1', doc, onBack, isBookmarked, onToggleBookmark, onTagClick, onDocClick, relatedDoc }: ReaderViewProps) {
   const [fontSize, setFontSize] = useState<'normal' | 'large' | 'xlarge'>('normal');
   const [isLight, setIsLight] = useState(() => {
     if (typeof document !== 'undefined') {
@@ -71,7 +71,7 @@ export function ReaderView({ doc, onBack, isBookmarked, onToggleBookmark, onTagC
   useEffect(() => {
     if (!doc) return;
     try {
-      const map = JSON.parse(localStorage.getItem(READING_PROGRESS_KEY) || '{}');
+      const map = JSON.parse(localStorage.getItem(progressKey) || '{}');
       const saved = map[doc.id];
       if (saved && saved.scrollY > 120 && saved.pct < 98) {
         setTimeout(() => window.scrollTo({ top: saved.scrollY, behavior: 'smooth' }), 260);
@@ -85,9 +85,9 @@ export function ReaderView({ doc, onBack, isBookmarked, onToggleBookmark, onTagC
         const pct = Math.min(100, Math.max(0, Math.round((window.scrollY / maxScroll) * 100)));
         setReadPct(pct);
         try {
-          const map = JSON.parse(localStorage.getItem(READING_PROGRESS_KEY) || '{}');
+          const map = JSON.parse(localStorage.getItem(progressKey) || '{}');
           map[doc.id] = { id: doc.id, title: doc.title, pct, scrollY: Math.round(window.scrollY), updatedAt: Date.now() };
-          localStorage.setItem(READING_PROGRESS_KEY, JSON.stringify(map));
+          localStorage.setItem(progressKey, JSON.stringify(map));
         } catch {}
       });
     };

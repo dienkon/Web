@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef } from "react";
 import { auth, db, loginWithGoogle, logout } from "../lib/firebase";
 import {
   collection,
+  runTransaction,
   query,
   orderBy,
   onSnapshot,
@@ -117,11 +118,27 @@ interface CommunityProps {
   onClearSearch?: () => void;
 }
 
-export function Community({
+import { accountKey, readPostDraft, shouldCreatePost } from "../lib/accountState";
+import type { User as FirebaseUser } from "firebase/auth";
+
+export function Community(props: CommunityProps) {
+  const [user, loading] = useAuthState(auth);
+  if (loading) return <div role="status">Đang mở cộng đồng…</div>;
+  return <AccountCommunity key={user?.uid ?? "guest"} {...props} user={user ?? null} />;
+}
+
+function AccountCommunity({
+  user,
   externalSearchQuery = "",
   onClearSearch,
-}: CommunityProps) {
-  const [user, loading] = useAuthState(auth);
+}: CommunityProps & { user: FirebaseUser | null }) {
+  const chatKey = accountKey("chem_dex_ai_sessions:v2", user?.uid);
+  const draftKey = accountKey("chemdex:community-post:v1", user?.uid);
+  const current = useRef(true);
+  useEffect(() => {
+    current.current = true;
+    return () => { current.current = false; };
+  }, []);
 
   // =========================================================
   // COMMUNITY GEMINI API
@@ -176,7 +193,23 @@ export function Community({
   const [isLoadingPosts, setIsLoadingPosts] = useState(true);
 
   // Feed Post Creation States
-  const [newPostContent, setNewPostContent] = useState("");
+  const [draft] = useState(() => {
+    try { return user ? readPostDraft(localStorage, draftKey) : null; } catch { return null; }
+  });
+  const postId = useRef(draft?.id);
+  const posting = useRef(false);
+  const [newPostContent, setNewPostContent] = useState(draft?.text ?? "");
+  const [draftWarning, setDraftWarning] = useState("");
+  const editPost = (text: string) => {
+    if (!user || posting.current) return;
+    setNewPostContent(text);
+    postId.current = doc(collection(db, "posts")).id;
+    try {
+      if (text) localStorage.setItem(draftKey, JSON.stringify({ id: postId.current, text }));
+      else localStorage.removeItem(draftKey);
+      setDraftWarning("");
+    } catch { setDraftWarning("Không lưu được bản nháp. Hãy sao chép nội dung trước khi rời trang."); }
+  };
   const [postImages, setPostImages] = useState<File[]>([]);
   const [postFiles, setPostFiles] = useState<File[]>([]);
   const [isUploading, setIsUploading] = useState(false);
@@ -562,7 +595,7 @@ export function Community({
   // Gemini Chatbot States with Sessions & History
   const [chatSessions, setChatSessions] = useState<ChatSession[]>(() => {
     try {
-      const saved = localStorage.getItem("chem_dex_ai_sessions");
+      const saved = localStorage.getItem(chatKey);
       if (saved) return JSON.parse(saved);
     } catch (e) {
       console.error("Failed to parse chat sessions", e);
@@ -615,7 +648,7 @@ export function Community({
   useEffect(() => {
     try {
       localStorage.setItem(
-        "chem_dex_ai_sessions",
+        chatKey,
         JSON.stringify(chatSessions),
       );
     } catch (e) {
@@ -767,6 +800,13 @@ export function Community({
 
   // Create Post with AI Moderation
   const handleCreatePost = async () => {
+    if (posting.current || !user || auth.currentUser?.uid !== user.uid) return;
+    posting.current = true;
+    try { await submitPost(); }
+    finally { posting.current = false; setIsModerating(false); setIsUploading(false); }
+  };
+
+  const submitPost = async () => {
     if (
       !user ||
       (!newPostContent.trim() &&
@@ -785,7 +825,7 @@ export function Community({
         },
       );
 
-      if (!modData.approved) {
+      if (modData?.approved !== true) {
         setIsModerating(false);
         setModerationWarning({
           open: true,
@@ -796,25 +836,33 @@ export function Community({
         return;
       }
     } catch (e) {
-      console.warn("Moderation check skipped due to error", e);
+      if (current.current) setDraftWarning("Chưa kiểm tra được bài viết. Hãy thử lại sau.");
+      return;
     }
     setIsModerating(false);
 
+    const active = () => current.current && auth.currentUser?.uid === user.uid;
+    if (!active()) return;
     setIsUploading(true);
     try {
       const imageUrls: string[] = [];
       for (const img of postImages) {
+        if (!active()) return;
         const url = await uploadFileToCloudinary(img);
         imageUrls.push(url);
       }
 
       const attachedFiles: AttachedFile[] = [];
       for (const f of postFiles) {
+        if (!active()) return;
         const url = await uploadFileToCloudinary(f);
         attachedFiles.push({ url, name: f.name });
       }
 
-      await addDoc(collection(db, "posts"), {
+      if (!active()) return;
+      postId.current ??= doc(collection(db, "posts")).id;
+      const ref = doc(db, "posts", postId.current);
+      const payload = {
         authorId: user.uid,
         authorName: user.displayName || "Anonymous",
         authorPhoto: user.photoURL || "",
@@ -825,14 +873,24 @@ export function Community({
         comments: [],
         aiVerified: true,
         createdAt: serverTimestamp(),
+      };
+      await runTransaction(db, async transaction => {
+        const existing = await transaction.get(ref);
+        if (!active()) throw Error("Phiên đăng nhập đã thay đổi.");
+        if (shouldCreatePost(existing.data(), user.uid, newPostContent)) transaction.set(ref, payload);
       });
-
+      if (!active()) return;
+      try {
+        if (readPostDraft(localStorage, draftKey)?.id === postId.current) localStorage.removeItem(draftKey);
+      } catch { /* Keep the same id for safe recovery. */ }
+      postId.current = undefined;
+      setDraftWarning("");
       setNewPostContent("");
       setPostImages([]);
       setPostFiles([]);
     } catch (error) {
       console.error(error);
-      alert("Lỗi khi đăng bài viết. Vui lòng thử lại!");
+      if (active()) setDraftWarning("Chưa xác nhận được bài đăng. Hãy thử lại với cùng bản nháp.");
     }
     setIsUploading(false);
   };
@@ -1495,14 +1553,7 @@ export function Community({
     return true;
   });
 
-  if (loading) {
-    return (
-      <div className="p-12 text-center text-slate-400 space-y-4">
-        <RefreshCw className="animate-spin mx-auto text-blue-500" size={32} />
-        <p>Đang tải dữ liệu cộng đồng...</p>
-      </div>
-    );
-  }
+
 
   return (
     <div className="w-full max-w-full space-y-6 pb-20">
@@ -1691,12 +1742,15 @@ export function Community({
               />
               <textarea
                 value={newPostContent}
-                onChange={(e) => setNewPostContent(e.target.value)}
+                disabled={isUploading || isModerating}
+                onChange={(e) => editPost(e.target.value)}
                 placeholder={`${user.displayName?.split(" ")[0]} ơi, bạn muốn chia sẻ câu hỏi hay tài liệu hóa học gì?`}
                 className="flex-1 bg-slate-900/50 rounded-xl p-3 text-white placeholder-slate-400 focus:outline-none focus:ring-1 focus:ring-blue-500 resize-none min-h-[85px] text-sm"
               />
             </div>
 
+            {draftWarning && <p role="alert">{draftWarning}</p>}
+            {draft && newPostContent && <p role="status">Đã khôi phục phần chữ. Hãy kiểm tra lại tệp đính kèm.</p>}
             {/* Selected Images Preview */}
             {postImages.length > 0 && (
               <div className="ml-13 grid grid-cols-3 sm:grid-cols-4 gap-2 mt-2">
@@ -3150,7 +3204,9 @@ export function Community({
                               className="w-full bg-transparent text-xs text-white px-3 py-2 focus:outline-none resize-none min-h-[42px] max-h-[100px]"
                             />
 
-                            {/* Selected Images Preview */}
+                            {draftWarning && <p role="alert">{draftWarning}</p>}
+            {draft && newPostContent && <p role="status">Đã khôi phục phần chữ. Hãy kiểm tra lại tệp đính kèm.</p>}
+            {/* Selected Images Preview */}
                             {commentImages[post.id] &&
                               commentImages[post.id].length > 0 && (
                                 <div className="flex flex-wrap gap-1.5 px-3 mb-2">

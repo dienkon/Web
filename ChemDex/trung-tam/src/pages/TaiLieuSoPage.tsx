@@ -11,7 +11,18 @@ import { libraryDocs, fetchDocFull, getCategoryConfig, DocFull, categories, cate
 import { RefreshCw } from 'lucide-react';
 import { filterLibraryDocs } from '../utils/librarySearch';
 
+import { useAuthState } from 'react-firebase-hooks/auth';
+import { auth } from '../lib/firebase';
+import { accountKey } from '../lib/accountState';
+
 export default function App() {
+  const [user, loading] = useAuthState(auth);
+  if (loading) return <div role="status">Đang mở thư viện…</div>;
+  return <AccountLibrary key={user?.uid ?? 'guest'} uid={user?.uid} />;
+}
+
+function AccountLibrary({ uid }: { uid?: string }) {
+  const progressKey = accountKey('chemdex:reading-progress:v1', uid);
   const [currentView, setCurrentView] = useState<'library' | 'reader' | 'community'>('library');
   const [currentDocId, setCurrentDocId] = useState<string | null>(null);
   const [currentDoc, setCurrentDoc] = useState<DocFull | null>(null);
@@ -30,8 +41,8 @@ export default function App() {
   const [bookmarksOpen, setBookmarksOpen] = useState(false);
   const [isDesktopSidebarOpen, setIsDesktopSidebarOpen] = useState(false);
   
-  const [bookmarkedIds, setBookmarkedIds] = useLocalStorage<string[]>('bookmarks', []);
-  const [historyIds, setHistoryIds] = useLocalStorage<string[]>('history', []);
+  const [bookmarkedIds, setBookmarkedIds] = useLocalStorage<string[]>(accountKey('bookmarks', uid), []);
+  const [historyIds, setHistoryIds] = useLocalStorage<string[]>(accountKey('history', uid), []);
   
   const [toastMsg, setToastMsg] = useState('');
   const [toastVisible, setToastVisible] = useState(false);
@@ -121,7 +132,7 @@ export default function App() {
   useEffect(() => {
     if (currentView !== 'library') return;
     try {
-      const raw = JSON.parse(localStorage.getItem('chemdex:reading-progress:v1') || '{}');
+      const raw = JSON.parse(localStorage.getItem(progressKey) || '{}');
       const items = Object.values(raw) as { id: string; title: string; pct: number; updatedAt: number }[];
       const latest = items
         .filter((item) => item && item.id && item.pct > 3 && item.pct < 98 && resolveDocId(item.id))
@@ -367,7 +378,7 @@ export default function App() {
           <p className="text-slate-300 font-semibold text-sm animate-pulse">Đang tải nội dung tài liệu Hóa học...</p>
         </div>
       ) : (
-        <ReaderView 
+        <ReaderView progressKey={progressKey}
           doc={currentDoc} 
           onBack={() => {
             pendingDocRequest.current++;
