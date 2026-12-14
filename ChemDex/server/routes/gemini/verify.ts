@@ -1,3 +1,4 @@
+import { verifiedAnswer } from "../../../shared/chemistry/ocr-verification.mjs";
 import { Type } from "@google/genai";
 import {
   callWithGeminiFallback,
@@ -160,31 +161,17 @@ Rules:
       throw new Error("Không thể phân tích phản hồi JSON từ Gemini.");
     }
 
-    return res.status(200).json(parsedJSON);
+    return res.status(200).json(verifiedAnswer({ ...parsedJSON, source: "ai" }));
   } catch (err: any) {
     console.error("Gemini verify execution error:", err);
 
     // Provide graceful chemistry fallback if AI fails
-    const fallbackEquation = localBalanced || repairedText || rawOCR;
-    const fallbackResponse = {
+    return res.status(200).json(verifiedAnswer({
+      source: "fallback",
       originalOCR: rawOCR,
       correctedEquation: repairedText || rawOCR,
-      reactionType: localReactionType || (isVi ? "Phản ứng hóa học" : "Chemical reaction"),
-      productsPredicted: localInferredProducts || [],
-      balancedEquation: fallbackEquation,
-      confidence: 70,
-      corrections: [
-        isVi
-          ? "Phản hồi dự phòng tự động từ bộ phân tích cục bộ."
-          : "Automated fallback response from local analysis engine."
-      ],
-      reasoning: localInferenceReasoning || (isVi ? "Phân tích và cân bằng dựa trên mô hình hóa học cục bộ." : "Analyzed and balanced using local chemical rules."),
-      ionicEquation: isVi ? "Không áp dụng hoặc chưa xác định trong dung dịch." : "Not applicable or undetermined in solution.",
-      redoxAnalysis: isVi ? "Xác định theo số oxi hóa chuẩn của các nguyên tố." : "Determined by standard elemental oxidation numbers.",
-      detailedMechanism: isVi ? "Điều kiện phản ứng thông thường." : "Standard reaction conditions.",
-      practicalApplication: isVi ? "Ứng dụng trong thí nghiệm học tập." : "Educational lab application.",
-    };
-
-    return res.status(200).json(fallbackResponse);
+      balancedEquation: localBalanced,
+      corrections: [isVi ? "Chỉ có kết quả cục bộ." : "Local result only."],
+    }));
   }
 }

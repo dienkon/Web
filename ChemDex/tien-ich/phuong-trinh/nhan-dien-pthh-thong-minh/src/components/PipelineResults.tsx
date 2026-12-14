@@ -498,6 +498,9 @@ export const PipelineResults: React.FC<PipelineResultsProps> = ({
                 <h4 className="font-bold text-slate-850">{t.noAiAnalysis}</h4>
                 <p className="text-[11px] text-slate-500 mt-1 leading-relaxed">
                   {t.noAiAnalysisDesc} <br />
+                  {result.conflictingProposal && <strong className="block break-words">
+                    {result.geminiError} {result.conflictingProposal}
+                  </strong>}
                   <span className="text-amber-700 font-semibold mt-1 block bg-amber-50 px-2 py-1 rounded border border-amber-100">
                     {t.offlineFallbackActive} {t.chemistryDetailReasoning} "
                     {result.reasoning}"
@@ -605,7 +608,7 @@ export const PipelineResults: React.FC<PipelineResultsProps> = ({
           </div>
 
           {/* 5. Gemini */}
-          {result.geminiVerified &&
+          {result.geminiVerified && Number.isFinite(result.confidence.gemini) &&
             (() => {
               const displayedGemini = Math.min(80, result.confidence.gemini);
               return (

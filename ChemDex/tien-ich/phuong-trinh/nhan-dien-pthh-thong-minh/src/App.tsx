@@ -11,7 +11,8 @@ function Bank({choose}:{choose:(s:string)=>void}){
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import { useState, useEffect } from "react";
+import { mergeVerification, recheck } from "./utils/verification";
+import { useState, useEffect, useRef } from "react";
 import {
   History,
   Trash2,
@@ -39,7 +40,15 @@ export default function App() {
   const t = translations[language];
 
   const [imagePreview, setImagePreview] = useState<string | null>(null);
-  const [rawOCRText, setRawOCRText] = useState<string>("");
+  const [rawOCRText, updateText] = useState<string>("");
+  const generation = useRef(0);
+  const activeHistory = useRef<string | null>(null);
+  function setRawOCRText(value: Parameters<typeof updateText>[0]) {
+    generation.current++;
+    updateText(value);
+    setLoadingAI(false);
+    setCurrentResults([]);
+  }
   const [currentResults, setCurrentResults] = useState<PipelineResult[]>([]);
   const [selectedEquationIndex, setSelectedEquationIndex] = useState<number>(0);
   const currentResult = currentResults[selectedEquationIndex] || null;
@@ -91,6 +100,7 @@ export default function App() {
   ) => {
     if (!ocrText.trim()) return;
 
+    const request = ++generation.current;
     setLoadingAI(true);
     setSelectedEquationIndex(0);
 
@@ -113,12 +123,13 @@ export default function App() {
 
     // Step A: Run local pipeline first for all lines (immediate offline results)
     const localResults = lines.map((line) =>
-      runLocalPipeline(line, ocrConfidence),
+      recheck(runLocalPipeline(line, ocrConfidence)),
     );
     setCurrentResults(localResults);
 
     // Create a temporary history item to show local results immediately
     const tempHistoryId = Math.random().toString(36).substring(7);
+    activeHistory.current = tempHistoryId;
     const newHistoryItem: HistoryItem = {
       id: tempHistoryId,
       timestamp: new Date().toLocaleTimeString(
@@ -163,39 +174,7 @@ export default function App() {
           if (response.ok) {
             const geminiData = await response.json();
 
-            // Merge Gemini data back into the pipeline result
-            const mergedResult: PipelineResult = {
-              ...localRes,
-              geminiVerified: geminiData,
-              // Prefer Gemini's balanced equation if valid, else fall back to local
-              finalEquation:
-                geminiData.balancedEquation ||
-                geminiData.correctedEquation ||
-                localRes.finalEquation,
-              finalReactionType:
-                geminiData.reactionType || localRes.finalReactionType,
-              finalIsBalanced: !!geminiData.balancedEquation,
-              confidence: {
-                ...localRes.confidence,
-                gemini: Math.min(80, geminiData.confidence || 80),
-                overall: Math.min(
-                  80,
-                  Math.round(
-                    (localRes.confidence.overall +
-                      Math.min(80, geminiData.confidence || 80)) /
-                      2,
-                  ),
-                ),
-              },
-              correctionsMade: [
-                ...localRes.correctionsMade,
-                ...(geminiData.corrections || []).map(
-                  (c: string) => `AI: ${c}`,
-                ),
-              ],
-              reasoning: geminiData.reasoning || localRes.reasoning,
-            };
-            return mergedResult;
+            return mergeVerification(localRes, geminiData);
           } else {
             const errData = await response.json().catch(() => ({}));
             throw new Error(errData.error || "Không kết nối được dịch vụ AI.");
@@ -214,6 +193,7 @@ export default function App() {
       });
 
       const finalResults = await Promise.all(geminiPromises);
+      if (generation.current !== request) return;
       setCurrentResults(finalResults);
 
       // Update the history item with the merged results
@@ -232,7 +212,7 @@ export default function App() {
     } catch (err: any) {
       console.warn("Critical batch processing error:", err);
     } finally {
-      setLoadingAI(false);
+      if (generation.current === request) setLoadingAI(false);
     }
   };
 
@@ -240,6 +220,7 @@ export default function App() {
   const handleReanalyzeEquation = async (index: number) => {
     if (index < 0 || index >= currentResults.length) return;
 
+    const request = ++generation.current;
     setLoadingAI(true);
     const targetRes = currentResults[index];
 
@@ -261,64 +242,15 @@ export default function App() {
       if (response.ok) {
         const geminiData = await response.json();
 
-        const geminiConfidence = Math.min(80, geminiData.confidence || 80);
-        const overallConfidence = Math.min(
-          80,
-          Math.round((targetRes.confidence.overall + geminiConfidence) / 2),
-        );
-
-        const mergedResult: PipelineResult = {
-          ...targetRes,
-          geminiVerified: geminiData,
-          geminiError: null,
-          finalEquation:
-            geminiData.balancedEquation ||
-            geminiData.correctedEquation ||
-            targetRes.finalEquation,
-          finalReactionType:
-            geminiData.reactionType || targetRes.finalReactionType,
-          finalIsBalanced: !!geminiData.balancedEquation,
-          confidence: {
-            ...targetRes.confidence,
-            gemini: geminiConfidence,
-            overall: overallConfidence,
-          },
-          correctionsMade: [
-            ...targetRes.correctionsMade,
-            ...(geminiData.corrections || []).map((c: string) => `AI: ${c}`),
-          ],
-          reasoning: geminiData.reasoning || targetRes.reasoning,
-        };
-
-        setCurrentResults((prev) => {
-          const updated = [...prev];
-          updated[index] = mergedResult;
-
-          // Sync changes back into localStorage history log
-          setHistory((hPrev) => {
-            const hUpdated = hPrev.map((item) => {
-              if (
-                item.results &&
-                item.results.some((r) => r.rawOCR === targetRes.rawOCR)
-              ) {
-                return {
-                  ...item,
-                  results: item.results.map((r) =>
-                    r.rawOCR === targetRes.rawOCR ? mergedResult : r,
-                  ),
-                };
-              }
-              return item;
-            });
-            try {
-              localStorage.setItem(
-                "chem_ocr_history",
-                JSON.stringify(hUpdated),
-              );
-            } catch (_) {}
-            return hUpdated;
-          });
-
+        if (generation.current !== request) return;
+        const merged = mergeVerification(targetRes, geminiData);
+        const historyId = activeHistory.current;
+        setCurrentResults(prev => prev.map((r, i) => i === index ? merged : r));
+        setHistory(prev => {
+          const updated = prev.map(item => item.id === historyId
+            ? { ...item, results: (item.results || [targetRes]).map((r,i) => i === index ? merged : r) }
+            : item);
+          try { localStorage.setItem("chem_ocr_history", JSON.stringify(updated)); } catch {}
           return updated;
         });
       } else {
@@ -330,6 +262,7 @@ export default function App() {
         `AI verification re-analyze error for ${targetRes.rawOCR}:`,
         err.message,
       );
+      if (generation.current !== request) return;
       setCurrentResults((prev) => {
         const updated = [...prev];
         updated[index] = {
@@ -340,7 +273,7 @@ export default function App() {
         return updated;
       });
     } finally {
-      setLoadingAI(false);
+      if (generation.current === request) setLoadingAI(false);
     }
   };
 
@@ -365,7 +298,8 @@ export default function App() {
     const itemResults = item.results || (item.result ? [item.result] : []);
     const joinedRaw = itemResults.map((r) => r.rawOCR).join("\n");
     setRawOCRText(joinedRaw);
-    setCurrentResults(itemResults);
+    activeHistory.current = item.id;
+    setCurrentResults(itemResults.map(recheck));
     setSelectedEquationIndex(0);
   };
 

@@ -49,7 +49,7 @@ export function isLinkableStudyEquation(value) {
   if(sides.length!==2)return false;
   try{
     const totals=sides.map(side=>{
-      const terms=side.includes(' + ')?side.split(/\s+\+\s+/):side.split(/\s*\+\s*/);
+      const terms=side.split(/(?<!\^\d*)\+/);
       if(terms.length>30)throw Error('Too many terms');
       return terms.reduce((out,term)=>{
         let text=term.trim().replace(/\((?:aq|s|l|g)\)$/,'');

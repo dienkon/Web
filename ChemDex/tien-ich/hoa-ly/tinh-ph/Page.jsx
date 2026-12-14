@@ -35,9 +35,9 @@ export default function Page() {
               </button>
             </div>
 
-            <form id="strong" className="tab-content space-y-4">
+            <form noValidate id="strong" className="tab-content space-y-4">
               <div>
-                <label className="block text-xs font-semibold text-slate-500 uppercase mb-2 ml-1">
+                <label htmlFor="ph-strong-c" className="block text-xs font-semibold text-slate-500 uppercase mb-2 ml-1">
                   Nồng độ [H+] hoặc [OH-] (M)
                 </label>
                 <input
@@ -74,21 +74,21 @@ export default function Page() {
                 </label>
               </div>
               <button
-                type="button"
+                type="submit"
                 data-action="calcStrong"
                 className="w-full py-4 mt-2 bg-slate-900 hover:bg-slate-800 text-white font-semibold rounded-2xl shadow-lg transition-all active:scale-[0.98]"
               >
                 Tính pH
               </button>
               <div
-                id="res-strong"
+                role="status" id="res-strong"
                 className="hidden mt-4 bg-amber-50 border border-amber-100 rounded-2xl p-4 text-center"
               />
             </form>
 
-            <form id="weak" className="tab-content hidden space-y-4">
+            <form noValidate id="weak" className="tab-content hidden space-y-4">
               <div>
-                <label className="block text-xs font-semibold text-slate-500 uppercase mb-2 ml-1">
+                <label htmlFor="ph-weak-c" className="block text-xs font-semibold text-slate-500 uppercase mb-2 ml-1">
                   Nồng độ phân tích (C) (M)
                 </label>
                 <input
@@ -99,11 +99,11 @@ export default function Page() {
                 />
               </div>
               <div>
-                <label className="block text-xs font-semibold text-slate-500 uppercase mb-2 ml-1">
+                <label htmlFor="ph-weak-k" className="block text-xs font-semibold text-slate-500 uppercase mb-2 ml-1">
                   Hằng số Ka hoặc Kb (K)
                 </label>
                 <input
-                  type="text"
+                  type="number" step="any"
                   id="ph-weak-k"
                   placeholder="VD: 1.8e-5"
                   className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-2xl focus:outline-none focus:ring-2 focus:ring-amber-500/20"
@@ -135,24 +135,24 @@ export default function Page() {
                 </label>
               </div>
               <button
-                type="button"
+                type="submit"
                 data-action="calcWeak"
                 className="w-full py-4 mt-2 bg-slate-900 hover:bg-slate-800 text-white font-semibold rounded-2xl shadow-lg transition-all active:scale-[0.98]"
               >
                 Tính pH
               </button>
               <div
-                id="res-weak"
+                role="status" id="res-weak"
                 className="hidden mt-4 bg-amber-50 border border-amber-100 rounded-2xl p-4 text-center"
               />
             </form>
 
-            <form id="buffer" className="tab-content hidden space-y-4">
+            <form noValidate id="buffer" className="tab-content hidden space-y-4">
               <p className="text-xs text-slate-500 font-semibold mb-2">
                 Phương trình Henderson-Hasselbalch
               </p>
               <div>
-                <label className="block text-xs font-semibold text-slate-500 uppercase mb-2 ml-1">
+                <label htmlFor="ph-buf-pka" className="block text-xs font-semibold text-slate-500 uppercase mb-2 ml-1">
                   pKa của Axit
                 </label>
                 <input
@@ -164,7 +164,7 @@ export default function Page() {
               </div>
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-xs font-semibold text-slate-500 uppercase mb-2 ml-1">
+                  <label htmlFor="ph-buf-salt" className="block text-xs font-semibold text-slate-500 uppercase mb-2 ml-1">
                     Nồng độ Muối
                   </label>
                   <input
@@ -175,7 +175,7 @@ export default function Page() {
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-slate-500 uppercase mb-2 ml-1">
+                  <label htmlFor="ph-buf-acid" className="block text-xs font-semibold text-slate-500 uppercase mb-2 ml-1">
                     Nồng độ Axit
                   </label>
                   <input
@@ -187,14 +187,14 @@ export default function Page() {
                 </div>
               </div>
               <button
-                type="button"
+                type="submit"
                 data-action="calcBuffer"
                 className="w-full py-4 mt-2 bg-slate-900 hover:bg-slate-800 text-white font-semibold rounded-2xl shadow-lg transition-all active:scale-[0.98]"
               >
                 Tính pH Đệm
               </button>
               <div
-                id="res-buffer"
+                role="status" id="res-buffer"
                 className="hidden mt-4 bg-amber-50 border border-amber-100 rounded-2xl p-4 text-center"
               />
             </form>
@@ -234,13 +234,52 @@ function initialize() {
       document
         .querySelectorAll(".tab-content")
         .forEach((c) => c.classList.add("hidden"));
-      document.getElementById(btn.dataset.target).classList.remove("hidden");
+      const form = document.getElementById(btn.dataset.target);
+      invalidate(form);
+      form.classList.remove("hidden");
     });
   });
+
+  function invalidate(form) {
+    const result = form.querySelector('[role="status"]');
+    result.classList.add("hidden");
+    result.textContent = "";
+    for (const field of form.querySelectorAll("[aria-invalid]")) {
+      field.removeAttribute("aria-invalid");
+      field.removeAttribute("aria-describedby");
+    }
+  }
+
+  function validate(form, calculate) {
+    form.oninput = () => invalidate(form);
+    form.onsubmit = (event) => {
+      event.preventDefault();
+      invalidate(form);
+      for (const field of form.querySelectorAll('input[type="number"]')) {
+        const value = field.valueAsNumber;
+        if (Number.isFinite(value) && (field.id === "ph-buf-pka" || value > 0)) continue;
+        const result = form.querySelector('[role="status"]');
+        field.setAttribute("aria-invalid", "true");
+        field.setAttribute("aria-describedby", result.id);
+        result.textContent = field.id === "ph-buf-pka" ? "Nhập pKa hữu hạn."
+          : field.id === "ph-weak-k" ? "Hằng số phân ly phải lớn hơn 0."
+          : form.id === "buffer" ? "Công thức đệm cần cả axit và muối có nồng độ lớn hơn 0 M."
+          : "Nhập nồng độ lớn hơn 0 M.";
+        result.classList.remove("hidden");
+        field.focus();
+        return;
+      }
+      calculate();
+    };
+  }
 
   function displayResult(elId, ph) {
     const el = document.getElementById(elId);
     el.classList.remove("hidden");
+    if (!Number.isFinite(ph)) {
+      el.textContent = "Giá trị nằm ngoài phạm vi tính toán.";
+      return;
+    }
     let color =
       ph < 7 ? "text-red-600" : ph > 7 ? "text-blue-600" : "text-emerald-600";
     el.innerHTML = `<span class="text-sm font-semibold text-slate-500">Kết quả:</span><br><span class="text-3xl font-bold ${color}">pH = ${ph.toPrecision(4)}</span>`;
@@ -268,7 +307,7 @@ function initialize() {
     // delta = k^2 + 4kc
     // x = (-k + sqrt(delta)) / 2
     const delta = k * k + 4 * k * c;
-    const h_oh = (-k + Math.sqrt(delta)) / 2;
+    const h_oh = (2 * k * c) / (k + Math.sqrt(delta));
 
     let ph = isAcid ? -Math.log10(h_oh) : 14 + Math.log10(h_oh);
     displayResult("res-weak", ph);
@@ -281,11 +320,11 @@ function initialize() {
 
     if (isNaN(pka) || isNaN(salt) || isNaN(acid) || acid <= 0) return;
 
-    let ph = pka + Math.log10(salt / acid);
+    let ph = pka + Math.log10(salt) - Math.log10(acid);
     displayResult("res-buffer", ph);
   }
 
-  document.querySelector('[data-action="calcStrong"]').onclick = calcStrong;
-  document.querySelector('[data-action="calcWeak"]').onclick = calcWeak;
-  document.querySelector('[data-action="calcBuffer"]').onclick = calcBuffer;
+  validate(document.getElementById("strong"), calcStrong);
+  validate(document.getElementById("weak"), calcWeak);
+  validate(document.getElementById("buffer"), calcBuffer);
 }

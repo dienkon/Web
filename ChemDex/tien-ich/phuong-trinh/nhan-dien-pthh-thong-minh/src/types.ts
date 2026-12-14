@@ -42,6 +42,8 @@ export interface PipelineResult {
   // Gemini Verification (Optional)
   geminiVerified: GeminiResponse | null;
   geminiError: string | null;
+  conflictingProposal?: string;
+  verificationSource?: "local" | "fallback" | "ai";
 
   // Merged Result
   finalEquation: string;
