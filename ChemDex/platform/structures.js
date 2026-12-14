@@ -1,3 +1,4 @@
+import {solutes} from "../shared/structure-generation-report.json";
 import libraryRoutes from '../shared/library-routes.generated.json';
 import compounds from "../shared/compounds.json";
 import coverage from "../shared/lab-structure-coverage.json";
@@ -36,7 +37,7 @@ let query = params.get("q") ?? "",
   compare = [],
   request = null;
 
-const records = [...compounds, ...generatedCatalog];
+const records = [...compounds, ...generatedCatalog, ...solutes];
 let crystalWidget;
 
 const KIND_LABELS = {

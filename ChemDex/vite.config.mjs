@@ -8,7 +8,6 @@ import { apps } from "./scripts/projects.mjs";
 
 const inputs = [
   "index.html",
-  "on-tap/index.html",
   "tien-ich/index.html",
   "tien-ich/cau-truc-3d/index.html",
   ...fs

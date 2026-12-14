@@ -139,21 +139,6 @@ export default function Practice() {
           <ArrowRight className="w-5 h-5 text-rose-500 group-hover:translate-x-1 transition-transform shrink-0" />
         </Link>
 
-        <a
-          href="/on-tap/?tab=tf"
-          className="p-5 rounded-3xl bg-gradient-to-r from-emerald-500/15 via-teal-500/15 to-cyan-500/15 border border-emerald-300/80 dark:border-emerald-800/60 flex items-center justify-between hover:scale-[1.01] transition-all shadow-xs group"
-        >
-          <div className="flex items-center gap-3.5">
-            <div className="w-12 h-12 rounded-2xl bg-emerald-500 text-white flex items-center justify-center shadow-md shrink-0">
-              <CheckSquare className="w-6 h-6" />
-            </div>
-            <div>
-              <div className="text-xs font-bold uppercase tracking-wider text-emerald-600 dark:text-emerald-400">Định dạng Bộ GD 2018</div>
-              <div className="text-base font-extrabold text-slate-900 dark:text-white">Đúng/Sai 4 ý &amp; Trả lời ngắn</div>
-            </div>
-          </div>
-          <ArrowRight className="w-5 h-5 text-emerald-500 group-hover:translate-x-1 transition-transform shrink-0" />
-        </a>
       </div>
 
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">

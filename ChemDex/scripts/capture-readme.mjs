@@ -29,7 +29,6 @@ const screens = [
   ['community', '/trung-tam/cong-dong/', 'text=Diễn Đàn Hóa Học', async p => {
     await p.locator('main .animate-pulse.space-y-4').first().waitFor({ state: 'hidden', timeout: 30000 });
   }],
-  ['study', '/on-tap/', '#quiz h2'],
   ['arena', '/dau-truong/', 'text=Chơi thử ở chế độ Khách'],
   ['editor', '/data-editor.html', 'body'],
   ...manifest.features.map(f => [f.href.split('/').filter(Boolean).at(-1), f.href, 'body']),

@@ -1,3 +1,4 @@
+import { composition } from "../../../src/composition.mjs";
 import { useLayoutEffect } from "react";
 export default function Page() {
   useLayoutEffect(initialize, []);
@@ -11,6 +12,17 @@ export default function Page() {
       </a>
       <main className="w-full max-w-md">
         <div className="glass-effect rounded-[2rem] shadow-[0_8px_30px_rgb(0,0,0,0.04)] border border-white p-6 sm:p-8">
+          <label>
+            Công thức hóa học
+            <input
+              type="text"
+              id="mass-formula"
+              maxLength={160}
+              placeholder="Ca(OH)2 hoặc CuSO4·5H2O"
+              className="w-full px-4 py-3 mb-2 rounded-xl text-slate-800 bg-slate-50"
+            />
+          </label>
+          <p id="mass-info" role="status" className="text-sm mb-4" />
           <form id="calcForm" className="space-y-4">
             <div>
               <label
@@ -162,4 +174,28 @@ function initialize() {
     if (molInput.value) updateValues(molInput);
     else updateValues(massInput); // Nếu ko có số mol thì giữ khối lượng
   });
+  const formula = document.getElementById("mass-formula");
+  const info = document.getElementById("mass-info");
+  formula.oninput = () => {
+    const result = composition(formula.value);
+    info.textContent = result
+      ? "CIAAW 2024 · " +
+        result.atoms
+          .map((x) => x.symbol + " " + x.percent.toFixed(2) + "%")
+          .join(" · ")
+      : formula.value
+        ? "Công thức chưa hợp lệ hoặc thiếu khối lượng chuẩn. Có thể nhập M thủ công."
+        : "";
+    molarMassInput.value = result?.total ?? "";
+    molarMassInput.dispatchEvent(new Event("input"));
+  };
+  molarMassInput.oninput = (event) => {
+    if (event.isTrusted) {
+      formula.value = "";
+      info.textContent = "";
+    }
+  };
+  formula.value =
+    new URLSearchParams(location.search).get("formula")?.slice(0, 160) || "";
+  if (formula.value) formula.oninput();
 }

@@ -1,0 +1,74 @@
+[
+  {
+    "name": "Ankan",
+    "pattern": "CnH(2n+2)",
+    "minCarbon": 1,
+    "hOffset": 2,
+    "oxygen": 0,
+    "note": "Chỉ có liên kết đơn C–C và C–H. Từ C4 bắt đầu có đồng phân mạch carbon."
+  },
+  {
+    "name": "Anken",
+    "pattern": "CnH2n",
+    "minCarbon": 2,
+    "hOffset": 0,
+    "oxygen": 0,
+    "note": "Mạch hở, một liên kết đôi. Cùng công thức phân tử có thể là cycloankan từ C3."
+  },
+  {
+    "name": "Ankin",
+    "pattern": "CnH(2n−2)",
+    "minCarbon": 2,
+    "hOffset": -2,
+    "oxygen": 0,
+    "note": "Mạch hở, một liên kết ba. Chỉ công thức phân tử chưa xác định được vị trí liên kết ba."
+  },
+  {
+    "name": "Ancol",
+    "pattern": "CnH(2n+2)O",
+    "minCarbon": 1,
+    "hOffset": 2,
+    "oxygen": 1,
+    "note": "No, đơn chức, mạch hở. Từ hai carbon có thể có đồng phân ete."
+  },
+  {
+    "name": "Anđehit",
+    "pattern": "CnH2nO",
+    "minCarbon": 1,
+    "hOffset": 0,
+    "oxygen": 1,
+    "note": "No, đơn chức, mạch hở. Nhóm –CHO nằm ở đầu mạch."
+  },
+  {
+    "name": "Xeton",
+    "pattern": "CnH2nO",
+    "minCarbon": 3,
+    "hOffset": 0,
+    "oxygen": 1,
+    "note": "No, đơn chức, mạch hở. Carbon của nhóm C=O nối với hai nguyên tử carbon."
+  },
+  {
+    "name": "Axit cacboxylic",
+    "pattern": "CnH2nO2",
+    "minCarbon": 1,
+    "hOffset": 0,
+    "oxygen": 2,
+    "note": "No, đơn chức, mạch hở. Nhóm –COOH có một carbon được tính vào n."
+  },
+  {
+    "name": "Este",
+    "pattern": "CnH2nO2",
+    "minCarbon": 2,
+    "hOffset": 0,
+    "oxygen": 2,
+    "note": "No, đơn chức, mạch hở. Gồm phần axit và phần ancol, mỗi phần có ít nhất một carbon."
+  },
+  {
+    "name": "Ankanđiol",
+    "pattern": "CnH(2n+2)O2",
+    "minCarbon": 2,
+    "hOffset": 2,
+    "oxygen": 2,
+    "note": "No, mạch hở, hai nhóm –OH trên hai carbon khác nhau."
+  }
+]

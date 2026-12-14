@@ -1,4 +1,7 @@
 {
+  "Fe (wire)": {"formula":"Fe","note":"Dây sắt là mẫu kim loại, ký hiệu Fe chỉ thành phần nguyên tố."},
+  "SDS": {"id":"solute-sds","formula":"C12H25NaO4S","name_vi":"Natri dodecyl sulfat","name_en":"Sodium dodecyl sulfate","cid":3423265,"note":"Thành phần của muối SDS, không đại diện cho toàn bộ dung dịch chất hoạt động bề mặt.","source":"https://pubchem.ncbi.nlm.nih.gov/compound/3423265"},
+  "Luminol": {"id":"solute-luminol","formula":"C8H7N3O2","name_vi":"Luminol","name_en":"Luminol","cid":10638,"note":"Công thức luminol trung hòa, không mô tả trạng thái ion hóa trong dung dịch kiềm.","source":"https://pubchem.ncbi.nlm.nih.gov/compound/10638"},
   "Phenolphthalein": {"formula":"C20H14O4","cid":4764,"source":"https://pubchem.ncbi.nlm.nih.gov/compound/4764"},
   "Thymolphthalein": {"formula":"C28H30O4","cid":31316,"source":"https://pubchem.ncbi.nlm.nih.gov/compound/31316"},
   "Methyl_Orange": {"formula":"C14H14N3NaO3S","cid":23673835,"source":"https://pubchem.ncbi.nlm.nih.gov/compound/23673835"},

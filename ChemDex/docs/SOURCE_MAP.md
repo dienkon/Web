@@ -18,7 +18,8 @@ Cập nhật: **14/12/2026**. Đường dẫn trong bảng tính từ thư mục
 | --- | --- |
 | `src/main.jsx`, `vite.config.mjs` | Chọn trang theo URL và cấu hình đầu vào nhiều trang |
 | `src/Workspace.jsx`, `src/Tools.jsx` | Bố cục, tìm kiếm, ghim và công cụ nhanh |
-| `src/Structures.jsx`, `src/Study.jsx` | Giao diện trình xem và ôn tập, kết nối bộ xử lý trong `platform/` |
+| `src/OfflineTools.jsx`, `src/LocalIndex.jsx`, `src/composition.mjs` | Tải gói, tra kho và tính thành phần ngoại tuyến |
+| `src/Structures.jsx` | Giao diện trình xem, kết nối bộ xử lý trong `platform/` |
 | `tien-ich/*/*/Page.jsx` | Component của từng công cụ độc lập |
 | `scripts/projects.mjs` | Danh sách ứng dụng, kiểm tra thay đổi và giới hạn build song song |
 | `.cache/` | [Các nhóm cache](../README.md#cache-và-sản-phẩm-build) |
@@ -29,14 +30,13 @@ Cập nhật: **14/12/2026**. Đường dẫn trong bảng tính từ thư mục
 | --- | --- | --- |
 | `api/` | Entry serverless `dispatch.ts`, định tuyến API cùng origin, kiểm tra request và giới hạn tần suất trong bộ nhớ | Thêm route hoặc thay đổi cách API được gọi trên Vercel |
 | `server/` | Handler nghiệp vụ phía server; nằm ngoài output công khai | AI, PubChem, phản hồi, câu hỏi |
-| `platform/` | Các module web dùng chung: tiện ích, mô hình 3D, ôn tập, tìm nhanh, sidebar và CSS | Điều hướng và các trang nền tảng |
+| `platform/` | Các module web dùng chung: tiện ích, mô hình 3D, tìm nhanh, sidebar và CSS | Điều hướng và các trang nền tảng |
 | `js/` | Logic giao diện bảng tuần hoàn, hồ sơ nguyên tố, chatbot và trình biên tập | Tính năng trang nguyên tố hoặc editor |
 | `css/` | Stylesheet cho giao diện gốc và các trang HTML | Bố cục, màu, responsive của giao diện gốc |
 | `data/` | Manifest nguyên tố, dữ liệu chi tiết, danh mục tính năng, câu trả lời chatbot và loader | Nội dung nguyên tố hoặc danh mục công cụ |
 | `shared/` | Dataset và logic hóa học dùng giữa nhiều phân hệ | Dữ liệu chung, danh tính chất, cấu trúc, phản ứng |
 | `assets/` | Tài nguyên web công khai: ảnh nguyên tố, audio, font, icon, texture | Media hiển thị trên website |
 | `tien-ich/` | Các trang tính toán, tra cứu, viewer cấu trúc và hai ứng dụng React phương trình | Một công cụ học tập cụ thể |
-| `on-tap/` | Trang HTML vào chế độ trắc nghiệm; logic trong `platform/study.js` | Trang ôn tập độc lập |
 | `lab-2d/` | Ứng dụng React phòng thí nghiệm SVG 2D | Mô phỏng 2D, phiên thí nghiệm, báo cáo |
 | `lab-3d/` | Ứng dụng React/Three.js phòng thí nghiệm 3D và server phát triển riêng | Dụng cụ, tương tác, hóa học và hiệu ứng 3D |
 | `lab-safety/` | Mô phỏng an toàn 3D và học viện an toàn | Nhiệm vụ, nguy cơ, bài học, mini game |
@@ -59,7 +59,6 @@ Cập nhật: **14/12/2026**. Đường dẫn trong bảng tính từ thư mục
 | `platform/periodic.js`, `periodic-model.js` | Module bảng tuần hoàn của nền tảng và mô hình dữ liệu cho bảng; trang chủ hiện dùng `src/periodic/Home.jsx` |
 | `platform/structures.js` | Danh mục phân tử/ion/tinh thể, lọc và liên kết hồ sơ/lab |
 | `platform/viewer.js`, `viewer-canvas.js` | Viewer cấu trúc, render canvas, đo hình học và xuất cấu trúc/ảnh |
-| `platform/study.js` | Bộ câu hỏi, giải thích đáp án và tiến độ ôn tập |
 | `platform/styles.css`, `tailwind.css` | Style nền tảng và đầu vào build utility CSS |
 | `src/main.jsx`, `js/core.js`, `js/periodic.js` | Khởi tạo và điều phối bảng tuần hoàn, nội dung và tương tác nguyên tố |
 | `js/model-media.js`, `js/three/` | Media mô hình và cấu trúc tinh thể Three.js |
@@ -77,7 +76,7 @@ Cập nhật: **14/12/2026**. Đường dẫn trong bảng tính từ thư mục
 | `shared/chemistry/` | Parser công thức, cân bằng, ion, ràng buộc hóa học, catalog phản ứng và sinh mô hình thành phần |
 | `shared/*generated.json` | Catalog cấu trúc, phản ứng, chuỗi, liên kết và độ phủ thư viện được scripts sinh ra |
 | `shared/*audit*.json`, `*report*.json`, `*coverage*.json`, `*summary.json` | Kết quả audit, độ phủ và thống kê; dùng để kiểm tra khả năng hiển thị/dữ liệu |
-| `shared/study-questions.json` | Ngân hàng câu hỏi ôn tập nền tảng |
+| `shared/study-questions.json` | Câu hỏi dùng trong bài đọc |
 | `assets/elements/` | Media theo mã số/tên nguyên tố; các thư mục `img/`, model hoặc video bên trong phục vụ hồ sơ nguyên tố |
 | `assets/audio/`, `fonts/`, `icon/`, `texture/` | Âm thanh, font, logo/icon và texture |
 | `assets/source/` | Tài nguyên nguồn lưu cùng bộ media; kiểm tra tham chiếu trước khi đổi tên hoặc xóa |
@@ -88,7 +87,7 @@ Các công cụ HTML dùng logic/style nền tảng hoặc script trong trang. H
 
 | Đường dẫn trong `tien-ich/` | Công dụng |
 | --- | --- |
-| `index.html` | Cổng 27 mục tiện ích, do `src/Tools.jsx` dựng |
+| `index.html` | Cổng 26 mục tiện ích, do `src/Tools.jsx` dựng |
 | `cau-truc-3d/` | Trang viewer cấu trúc phân tử, ion và tinh thể |
 | `phuong-trinh/nhan-dien-pthh-thong-minh/` | App React nhận diện phương trình từ văn bản/ảnh, OCR và phân tích |
 | `phuong-trinh/chuoi-phan-ung/` | App React tra cứu và giải chuỗi chuyển hóa |

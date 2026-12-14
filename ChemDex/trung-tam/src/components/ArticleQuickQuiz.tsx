@@ -106,12 +106,6 @@ export const ArticleQuickQuiz: React.FC<{ doc: DocFull }> = ({ doc }) => {
                   <RefreshCw size={12} /> Làm lại
                 </button>
               )}
-              <a
-                href="/on-tap/?tab=tf"
-                className="text-emerald-400 hover:underline font-bold"
-              >
-                Mở đầy đủ đề GDPT 2018 ↗
-              </a>
             </div>
           </div>
 
@@ -190,15 +184,6 @@ export const ArticleQuickQuiz: React.FC<{ doc: DocFull }> = ({ doc }) => {
               <div className="text-base font-extrabold text-emerald-400">
                 🎉 Hoàn thành! Bạn đạt {correctCount}/{questions.length} câu đúng
               </div>
-              <p className="text-xs opacity-85">
-                Tiếp tục luyện thêm dạng Đúng/Sai 4 ý và Trả lời ngắn chuẩn GDPT 2018 tại khu vực Ôn tập.
-              </p>
-              <a
-                href="/on-tap/?tab=tf"
-                className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 px-4 py-2 text-xs font-extrabold text-slate-950"
-              >
-                Luyện đề GDPT 2018 ngay →
-              </a>
             </div>
           )}
         </div>

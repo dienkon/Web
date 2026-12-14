@@ -1,73 +1,91 @@
-// ChemDex Lightweight Offline Service Worker (Survey 2026-11-21)
-// Strategy: Network-first for HTML & API; Stale-While-Revalidate for static core assets.
-const CACHE_NAME = 'chemdex-core-v2';
-const CORE_PRECACHE = [
-  '/',
-  '/manifest.webmanifest',
-  '/platform/sidebar.css',
-  '/platform/sidebar.js',
-  '/platform/styles.css',
-  '/shared/elements.json',
-  '/shared/element-mnemonics.json',
-  '/assets/icon/logo.png',
-];
+// The build injects an inventory of public static files only.
+const bundle = self.bundle;
+const prefix = "chemdex-tools-";
+const key = prefix + bundle?.version;
+const marker = "/__tools_ready__";
+const urls = new Set(bundle?.urls);
+self.addEventListener("install", (event) =>
+  event.waitUntil(self.skipWaiting()),
+);
+self.addEventListener("activate", (event) =>
+  event.waitUntil(self.clients.claim()),
+);
 
-self.addEventListener('install', (event) => {
-  event.waitUntil(
-    caches
-      .open(CACHE_NAME)
-      .then((cache) => Promise.allSettled(CORE_PRECACHE.map((url) => cache.add(url))))
-      .then(() => self.skipWaiting()),
-  );
-});
-
-self.addEventListener('activate', (event) => {
-  event.waitUntil(
-    caches
-      .keys()
-      .then((keys) =>
-        Promise.all(keys.filter((k) => k.startsWith('chemdex-core-') && k !== CACHE_NAME).map((k) => caches.delete(k))),
-      )
-      .then(() => self.clients.claim()),
-  );
-});
-
-self.addEventListener('fetch', (event) => {
-  const req = event.request;
-  if (req.method !== 'GET') return;
-  const url = new URL(req.url);
-  if (url.origin !== self.location.origin) return;
-  if (url.pathname.startsWith('/api/')) return;
-
-  // HTML navigations: network-first, fallback to cache for offline support
-  if (req.mode === 'navigate' || req.headers.get('accept')?.includes('text/html')) {
-    event.respondWith(
-      fetch(req)
-        .then((res) => {
-          if (res.ok) {
-            const copy = res.clone();
-            caches.open(CACHE_NAME).then((c) => c.put(req, copy)).catch(() => {});
-          }
-          return res;
-        })
-        .catch(() => caches.match(req).then((hit) => hit || caches.match('/'))),
-    );
+let pending;
+async function download(cache) {
+  const queue = [...urls];
+  async function worker() {
+    while (queue.length) {
+      const url = queue.pop();
+      try {
+        const res = await fetch(url, { cache: "reload", credentials: "omit" });
+        if (
+          !res.ok ||
+          res.redirected ||
+          (!url.endsWith("/") &&
+            !url.endsWith(".html") &&
+            res.headers.get("content-type")?.includes("text/html"))
+        )
+          throw Error(url);
+        await cache.put(url, res);
+      } catch (error) {
+        queue.length = 0;
+        throw error;
+      }
+    }
+  }
+  const results = await Promise.allSettled(Array.from({ length: 6 }, worker));
+  const failure = results.find((x) => x.status === "rejected");
+  if (failure) throw failure.reason;
+  await cache.put(marker, new Response("ok"));
+  for (const name of await caches.keys()) {
+    if (
+      name !== key &&
+      (name.startsWith(prefix) || name.startsWith("chemdex-core-"))
+    )
+      await caches.delete(name);
+  }
+}
+self.addEventListener("message", (event) => {
+  if (!bundle || !["tools-status", "tools-download"].includes(event.data))
     return;
-  }
-
-  // Static JSON / JS / CSS / Fonts / SVG / PNG: stale-while-revalidate
-  if (/\.(?:json|js|mjs|css|woff2|svg|png|webp|ico)$/.test(url.pathname)) {
-    event.respondWith(
-      caches.open(CACHE_NAME).then(async (cache) => {
-        const cached = await cache.match(req);
-        const networkPromise = fetch(req)
-          .then((res) => {
-            if (res.ok) cache.put(req, res.clone()).catch(() => {});
-            return res;
-          })
-          .catch(() => null);
-        return cached || (await networkPromise) || Response.error();
-      }),
-    );
-  }
+  const port = event.ports[0];
+  event.waitUntil(
+    (async () => {
+      const cache = await caches.open(key);
+      if (event.data === "tools-download") {
+        pending ??= download(cache).finally(() => {
+          pending = null;
+        });
+        await pending;
+      }
+      port.postMessage({
+        ready: !!(await cache.match(marker)),
+        bytes: bundle.bytes,
+      });
+    })().catch((error) => port.postMessage({ error: String(error) })),
+  );
+});
+self.addEventListener("fetch", (event) => {
+  const req = event.request;
+  const url = new URL(req.url);
+  if (req.method !== "GET" || url.origin !== location.origin) return;
+  const file = url.pathname.replace(/\/index\.html$/, "/");
+  if (!urls.has(file)) return;
+  event.respondWith(
+    (async () => {
+      const cache = await caches.open(key);
+      if (req.mode !== "navigate") {
+        const hit = await cache.match(file);
+        if (hit) return hit;
+      }
+      try {
+        return await fetch(req);
+      } catch (error) {
+        const hit = await cache.match(file);
+        if (hit) return hit;
+        throw error;
+      }
+    })(),
+  );
 });

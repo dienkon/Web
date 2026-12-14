@@ -99,7 +99,7 @@ export function shell(active) {
   mountSidebar();
   document.body.dataset.page = active;
   const header = document.querySelector('#site-header');
-  if (header) header.innerHTML = `<span class="shell-breadcrumb">ChemDex <span>/</span> ${{tools:'Tiện ích học tập',structures:'Cấu trúc 3D',study:'Ôn tập hóa học',elements:'Bảng tuần hoàn'}[active] ?? 'Khám phá'}</span><a class="shell-home" href="/">Bảng tuần hoàn ↗</a>`;
+  if (header) header.innerHTML = `<span class="shell-breadcrumb">ChemDex <span>/</span> ${{tools:'Tiện ích học tập',structures:'Cấu trúc 3D',elements:'Bảng tuần hoàn'}[active] ?? 'Khám phá'}</span><a class="shell-home" href="/">Bảng tuần hoàn ↗</a>`;
 }
 export function focusDialog(dialog, previous = document.activeElement) {
   dialog.showModal();

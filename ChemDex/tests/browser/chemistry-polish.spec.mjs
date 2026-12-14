@@ -2,7 +2,7 @@ import {test,expect} from '@playwright/test';
 import fs from 'node:fs';
 
 const primaryRoutes=['/','/?element=N','/?element=Rf','/trung-tam/tai-lieu-so/','/trung-tam/tai-lieu-so/amoniac-nh3/','/tien-ich/','/tien-ich/cau-truc-3d/','/lab-2d/','/lab-3d/','/lab-3d/?view=assets','/lab-safety/','/dau-truong/','/tien-ich/phuong-trinh/chuoi-phan-ung/','/tien-ich/phuong-trinh/nhan-dien-pthh-thong-minh/'];
-const routes=[...new Set([...primaryRoutes,'/on-tap/','/trung-tam/cong-dong/',...JSON.parse(fs.readFileSync('data/features/main.json','utf8')).features.map(feature=>feature.href)])];
+const routes=[...new Set([...primaryRoutes,'/trung-tam/cong-dong/',...JSON.parse(fs.readFileSync('data/features/main.json','utf8')).features.map(feature=>feature.href)])];
 for(const width of [320,360,390,768,1366]) {
   test(`all application layouts fit ${width}px and element articles stay within their scroll container`,async({page})=>{
     test.setTimeout(180000);

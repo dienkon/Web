@@ -5,13 +5,11 @@ const routes = {
   "/": () => import("./periodic/Home"),
   "/nguyen-to.html": () => import("./periodic/Home"),
   "/tien-ich/": () => import("./Tools"),
-  "/on-tap/": () => import("./Study"),
   "/tien-ich/cau-truc-3d/": () => import("./Structures"),
 };
 const route = location.pathname.replace(/index\.html$/, "");
 const sections = {
   "/tien-ich/": "tools",
-  "/on-tap/": "study",
   "/tien-ich/cau-truc-3d/": "structures",
 };
 if (sections[route]) document.body.dataset.page = sections[route];

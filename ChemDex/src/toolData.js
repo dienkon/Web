@@ -13,7 +13,7 @@ const toolGroup = (t) =>
       : t.category === "Tra cứu Lý thuyết"
         ? groups[1]
         : t.category === "Khám phá & Thực hành"
-          ? "Thực hành & Ôn tập"
+          ? "Thực hành"
           : groups[2];
 
 const priority = [
@@ -39,7 +39,7 @@ const QUICK_KEYPAD_TOKENS = [
   { label: "C₆H₁₂O₆", insert: "C6H12O6" },
 ];
 
-/** Bespoke colorful gradient icon badges for all 27 chemistry tools */
+/** Bespoke colorful gradient icon badges for all 26 chemistry tools */
 const TOOL_VISUALS = {
   "nhan-dien-pthh-thong-minh": {
     bg: "linear-gradient(135deg,#f43f5e,#ec4899)",
@@ -171,11 +171,6 @@ const TOOL_VISUALS = {
     shadow: "rgba(225,29,72,.28)",
     svg: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v5.5c0 4.6-3 8.4-7 9.5-4-1.1-7-4.9-7-9.5V6l7-3z"/><path d="M9 12.2l2 2 4.2-4.2"/></svg>`,
   },
-  study: {
-    bg: "linear-gradient(135deg,#2563eb,#0ea5e9)",
-    shadow: "rgba(37,99,235,.28)",
-    svg: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 9.5L12 5l10 4.5L12 14 2 9.5z"/><path d="M6 11.5v4.8c0 1.4 2.7 2.7 6 2.7s6-1.3 6-2.7v-4.8"/><path d="M21 10v5.5"/></svg>`,
-  },
 };
 
 function getToolVisual(tool) {
@@ -205,7 +200,7 @@ const GROUP_DOT = {
   "Bảng tra cứu": "#f59e0b",
   "Tính toán nhanh": "#10b981",
   "Mô hình 3D": "#7c3aed",
-  "Thực hành & Ôn tập": "#0ea5e9",
+  "Thực hành": "#0ea5e9",
 };
 
 export {

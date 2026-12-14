@@ -7,5 +7,39 @@
     "chem-universal-indicator"
   ],
   "labIdentityCount": 95,
+  "solutes": [
+    {
+      "id": "solute-sds",
+      "formula": "C12H25NaO4S",
+      "name_vi": "Natri dodecyl sulfat",
+      "name_en": "Sodium dodecyl sulfate",
+      "aliases": [
+        "SDS",
+        "C12H25NaO4S"
+      ],
+      "note": "Thành phần của muối SDS, không đại diện cho toàn bộ dung dịch chất hoạt động bề mặt.",
+      "kind": "composition",
+      "family": "organic",
+      "modelNote": "Thành phần của muối SDS, không đại diện cho toàn bộ dung dịch chất hoạt động bề mặt.",
+      "identitySource": "https://pubchem.ncbi.nlm.nih.gov/compound/3423265",
+      "atomCount": 43
+    },
+    {
+      "id": "solute-luminol",
+      "formula": "C8H7N3O2",
+      "name_vi": "Luminol",
+      "name_en": "Luminol",
+      "aliases": [
+        "Luminol",
+        "C8H7N3O2"
+      ],
+      "note": "Công thức luminol trung hòa, không mô tả trạng thái ion hóa trong dung dịch kiềm.",
+      "kind": "composition",
+      "family": "organic",
+      "modelNote": "Công thức luminol trung hòa, không mô tả trạng thái ion hóa trong dung dịch kiềm.",
+      "identitySource": "https://pubchem.ncbi.nlm.nih.gov/compound/10638",
+      "atomCount": 20
+    }
+  ],
   "rejected": []
 }

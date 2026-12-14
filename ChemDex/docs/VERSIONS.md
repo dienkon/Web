@@ -239,6 +239,8 @@ Nguồn: [manifest](../tien-ich/phuong-trinh/nhan-dien-pthh-thong-minh/package.j
 | `motion` | runtime | `^12.23.24` | `12.43.0` |
 | `react` | runtime | `^19.0.1` | `19.2.8` |
 | `react-dom` | runtime | `^19.0.1` | `19.2.8` |
+| `@tesseract.js-data/eng` | runtime | `1.0.0` | `1.0.0` |
+| `@tesseract.js-data/vie` | runtime | `1.0.0` | `1.0.0` |
 | `tesseract.js` | runtime | `^7.0.0` | `7.0.0` |
 | `vite` | runtime | `^6.2.3` | `6.4.3` |
 | `@types/express` | development | `^4.17.21` | `4.17.25` |

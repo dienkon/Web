@@ -19,6 +19,12 @@ export async function recognizeImageText(
 ): Promise<{ text: string; confidence: number }> {
   // Create worker with English and Vietnamese language support
   const worker = await createWorker("eng+vie", 1, {
+    ...(import.meta.env.PROD && {
+      workerBlobURL: false,
+      workerPath: "./ocr/worker.min.js",
+      corePath: "./ocr/tesseract-core-lstm.wasm.js",
+      langPath: "./ocr",
+    }),
     logger: onProgress
       ? (m) => {
           let VietnameseStatus = m.status;

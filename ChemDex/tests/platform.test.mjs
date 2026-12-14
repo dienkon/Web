@@ -109,7 +109,6 @@ test("production package excludes development sources and missing assets are not
     "lab-3d/index.html",
     "lab-safety/index.html",
     "tien-ich/cau-truc-3d/index.html",
-    "on-tap/index.html",
     "platform/viewer.js",
   ])
     assert.ok(fs.existsSync(`dist/${filename}`), filename);

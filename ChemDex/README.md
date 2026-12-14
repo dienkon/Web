@@ -1,7 +1,7 @@
 <div align="center">
   <img src="assets/icon/logo.png" alt="Logo ChemDex" width="88">
   <h1>ChemDex</h1>
-  <p><strong>Tra cứu hóa học · Khám phá cấu trúc · Thực hành mô phỏng · Ôn tập</strong></p>
+  <p><strong>Tra cứu hóa học · Khám phá cấu trúc · Thực hành mô phỏng</strong></p>
   <p>
     <a href="#chạy-nhanh">Chạy thử</a> ·
     <a href="#tính-năng-và-giao-diện">Khám phá</a> ·
@@ -15,13 +15,13 @@
   </p>
 </div>
 
-**ChemDex** giúp học sinh tra cứu hóa học bằng tiếng Việt, quan sát cấu trúc và thử nghiệm trong phòng lab ảo. Bạn có thể bắt đầu từ ký hiệu `Cu`, xem hồ sơ đồng, tìm hợp chất chứa đồng trong thư viện rồi kiểm tra kiến thức ở phần ôn tập.
+**ChemDex** giúp học sinh tra cứu hóa học bằng tiếng Việt, quan sát cấu trúc và thử nghiệm trong phòng lab ảo. Bạn có thể bắt đầu từ ký hiệu `Cu`, xem hồ sơ đồng, tìm hợp chất chứa đồng trong thư viện.
 
 ![Bản đồ nhiệt độ âm điện trên bảng tuần hoàn React của ChemDex](docs/images/react-periodic.png)
 
-| Bảng tuần hoàn | Tiện ích | Thực hành | Ôn tập |
-| --- | --- | --- | --- |
-| [118 nguyên tố](src/periodic/Home.jsx) | [22 công cụ chuyên biệt](data/features/main.json) | [Lab 2D](lab-2d/README.md) · [Lab 3D](lab-3d/README.md) · [An toàn](lab-safety/README.md) | [Trắc nghiệm](shared/study-questions.json) · [Đúng/sai và trả lời ngắn](shared/study-gdpt2018.json) |
+| Bảng tuần hoàn | Tiện ích | Thực hành |
+| --- | --- | --- |
+| [118 nguyên tố](src/periodic/Home.jsx) | [22 công cụ chuyên biệt](data/features/main.json) | [Lab 2D](lab-2d/README.md) · [Lab 3D](lab-3d/README.md) · [An toàn](lab-safety/README.md) |
 
 > Các số liệu dưới đây lấy từ bộ dữ liệu đi kèm phiên bản mã nguồn này, đối chiếu ngày 14/12/2026. Ảnh minh họa được chụp ở nhiều lần build. Xem [phiên bản đã khóa](docs/VERSIONS.md) khi cần tái lập môi trường.
 
@@ -48,7 +48,7 @@ npm ci
 npm run dev
 ```
 
-Mở [localhost cổng 5173](http://127.0.0.1:5173/). Vite cập nhật giao diện khi bạn lưu JSX và CSS. Trang chủ, tiện ích, ôn tập, trình xem cấu trúc và API local có thể chạy riêng. Các liên kết tới 7 ứng dụng con dùng bản đã đóng gói trong `dist/`.
+Mở [localhost cổng 5173](http://127.0.0.1:5173/). Vite cập nhật giao diện khi bạn lưu JSX và CSS. Trang chủ, tiện ích, trình xem cấu trúc và API local có thể chạy riêng. Các liên kết tới 7 ứng dụng con dùng bản đã đóng gói trong `dist/`.
 
 ### Chạy toàn bộ website
 
@@ -86,7 +86,7 @@ Sidebar kết nối các phân hệ, hỗ trợ thu gọn và menu mobile. Nhấ
 
 **URL:** `/tien-ich/`.
 
-Danh mục **27 mục** gồm 22 công cụ chuyên biệt và 5 mục khám phá/thực hành: cấu trúc 3D, Lab 2D, Lab 3D, Lab Safety, ôn tập. Có tìm kiếm, lọc nhóm, ghim yêu thích, cân bằng phương trình nhanh và mở công cụ chuỗi phản ứng.
+Danh mục **26 mục** gồm 22 công cụ chuyên biệt và 4 mục khám phá/thực hành: cấu trúc 3D, Lab 2D, Lab 3D, Lab Safety. Có tìm kiếm, lọc nhóm, ghim yêu thích, cân bằng phương trình nhanh và mở công cụ chuỗi phản ứng.
 
 ![Danh mục tiện ích học tập](docs/images/tools.webp)
 
@@ -114,7 +114,7 @@ Tìm theo tên, công thức hoặc CID; lọc loại cấu trúc/nhóm chất/c
 
 ![Viewer mô hình phân tử nước](docs/images/structures.webp)
 
-Kho có **506 định danh** trong snapshot, gồm cấu trúc tọa độ có nguồn và mô hình thành phần được sinh. Mô hình thành phần không xác lập hình học phân tử thực nghiệm; viewer ghi nguồn và giới hạn của bản ghi đang xem.
+Kho có **508 định danh** (gồm hai hồ sơ chất tan bổ sung) trong snapshot, gồm cấu trúc tọa độ có nguồn và mô hình thành phần được sinh. Mô hình thành phần không xác lập hình học phân tử thực nghiệm; viewer ghi nguồn và giới hạn của bản ghi đang xem.
 
 **Source:** [Structures.jsx](src/Structures.jsx), `platform/structures.js`, `platform/viewer.js`, `viewer-canvas.js`, `shared/structures/`, `shared/structure-*.json`.
 
@@ -171,15 +171,17 @@ Trao đổi bài tập, chia sẻ nội dung, bài đăng/bình luận và thao 
 
 **Source:** `trung-tam/src/community/`, `pages/CongDongPage.tsx`, `server/routes/gemini/community.ts`.
 
-### 11. Ôn tập trắc nghiệm
+### 11. Kho hóa học ngoại tuyến
 
-**URL:** `/on-tap/`.
+Mở `/tien-ich/` trên HTTPS hoặc localhost sau khi chạy `npm run build` và `npm run preview`. Chọn **Tải gói ngoại tuyến** và đợi **Sẵn sàng ngoại tuyến**. Giữ nguyên trình duyệt và địa chỉ khi truy cập lại. Sau khi cập nhật phiên bản hoặc xóa dữ liệu trang, hãy tải lại gói. Dung lượng hiển thị theo bản build hiện tại.
 
-**60 câu trắc nghiệm, 12 câu đúng/sai và 15 câu trả lời ngắn** về thực hành, nguyên tố và cấu trúc/liên kết. Mỗi câu có giải thích; có lọc câu chưa làm, ôn lại câu sai và lưu tiến độ trên trình duyệt.
+- Tra `NaCl` để xem thành phần, tỉ lệ ion và các phản ứng có điều kiện, hiện tượng, giải thích. Tên chất hỗ trợ tìm không dấu. Công thức phân biệt `Co` và `CO`.
+- Thử `CuSO4·5H2O` để tính khối lượng mol và phần trăm khối lượng, sau đó chuyển sang công cụ tính số mol. Kết quả dùng nguyên tử khối chuẩn rút gọn CIAAW 2024 trong dự án. Bộ phân tích chỉ kiểm tra cú pháp và thành phần, không xác nhận chất tồn tại.
+- Bảng tính tan cho chọn riêng từng ion và xem phương trình minh họa. Kho đối chiếu thành phần với [9 nhóm hữu cơ](data/formula-series.json).
+- Tra `C4H8O2` để xem ba este mạch thẳng. Bộ sinh ghép 100 độ dài phần axit với 100 độ dài phần ancol thành 10.000 mô hình no, đơn chức, mạch thẳng. Đây là các cấu trúc lý thuyết, không phải số chất đã đo hay danh sách đầy đủ đồng phân.
+- Gói chứa giao diện 22 tiện ích, dữ liệu tra cứu, mô hình 3D cục bộ và OCR Tesseract tiếng Việt, tiếng Anh. Xác minh Gemini, tìm PubChem, đồng bộ và các ứng dụng lab nằm ngoài gói. Không lưu phản hồi API vào cache này.
 
-![Ôn tập trắc nghiệm có giải thích](docs/images/study.webp)
-
-**Source:** [Study.jsx](src/Study.jsx), `platform/study.js`, `shared/study-questions.json`.
+Kiểm tra bằng `node --test tests/offline.test.mjs` và `npm run test:browser -- --project=edge tests/browser/offline.spec.mjs`. [Bộ sinh công thức](src/composition.mjs) · [Tra cứu](src/LocalIndex.jsx) · [Đóng gói](scripts/offline.mjs) · [Service worker](sw.js)
 
 ### 12. ChemDex Arena
 
@@ -274,12 +276,12 @@ flowchart TD
 | --- | --- |
 | `api/`, `server/` | Entry API và xử lý phía server |
 | [src/](src/) | Điểm vào React, trang học tập, bố cục và bảng tuần hoàn |
-| `platform/` | Sidebar, tìm nhanh, tiện ích, viewer cấu trúc, ôn tập |
+| `platform/` | Sidebar, tìm nhanh, tiện ích, viewer cấu trúc |
 | `js/`, `css/` | Bảng tuần hoàn, hồ sơ, chatbot và editor |
 | `data/` | Manifest, nội dung nguyên tố và danh mục tính năng |
 | `shared/` | Dữ liệu/thuật toán hóa học, cấu trúc, catalog dùng chung |
 | `assets/` | Ảnh, mô hình, âm thanh, font, icon, texture |
-| `tien-ich/`, `on-tap/` | Công cụ chuyên biệt, cấu trúc 3D và ôn tập |
+| `tien-ich/` | Công cụ chuyên biệt, cấu trúc 3D |
 | `lab-2d/` | Ứng dụng thí nghiệm SVG 2D |
 | `lab-3d/` | Ứng dụng thí nghiệm 3D, engine khoa học và VFX |
 | `lab-safety/` | Huấn luyện an toàn 3D và học viện |
@@ -304,7 +306,6 @@ flowchart TD
 | Tìm kiếm, thẻ, bản đồ nhiệt | [src/periodic/](src/periodic/) | Tìm `dong`, mở Cu, tải lại trang |
 | Menu và tìm nhanh | [sidebar.js](platform/sidebar.js), [search-index.js](platform/search-index.js) | Nhấn Ctrl+K, nhập `H2O` |
 | Công cụ mới | Tạo `tien-ich/<nhóm>/<tên>/index.html` và `Page.jsx` xuất component mặc định, thêm mục trong [danh mục](data/features/main.json) | Khởi động lại Vite, mở trực tiếp URL mới và tìm trong danh mục |
-| Ôn tập | [Study.jsx](src/Study.jsx), [bộ chấm bài](platform/study.js) | Trả lời, tải lại và kiểm tra tiến độ |
 | Cấu trúc 3D | [Structures.jsx](src/Structures.jsx), [trình xem](platform/viewer.js) | Mở `/tien-ich/cau-truc-3d/?compound=cid-962` |
 | Tài liệu | [Dữ liệu Trung tâm](trung-tam/src/data/), [script sinh bài](scripts/build-library.mjs) | Kiểm tra đường dẫn, liên kết chất và nguồn trích dẫn |
 

@@ -50,6 +50,7 @@ export default function App() {
   useEffect(() => {
     async function checkGemini() {
       try {
+        if (!navigator.onLine) return setIsGeminiConnected(false);
         const res = await fetch("/api/health");
         if (res.ok) {
           setIsGeminiConnected(true);
@@ -128,7 +129,7 @@ export default function App() {
       return updated;
     });
 
-    if (skipAI) {
+    if (skipAI || !navigator.onLine) {
       setLoadingAI(false);
       return;
     }
@@ -399,7 +400,6 @@ export default function App() {
               onOCRComplete={handleOCRComplete}
               imagePreview={imagePreview}
               setImagePreview={setImagePreview}
-              rawOCRText={rawOCRText}
               setRawOCRText={setRawOCRText}
               t={t}
             />

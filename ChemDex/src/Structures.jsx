@@ -54,7 +54,9 @@ export default function Structures() {
               </div>
             </div>
             <div className="hero-stat structure-hero-stat">
-              <strong>{report.curated + report.additional}</strong>
+              <strong>
+                {report.curated + report.additional + report.solutes.length}
+              </strong>
               <span>MÔ HÌNH CẤU TRÚC 3D</span>
               <div className="hero-stat-sub">
                 {report.curated} mô hình tuyển chọn
@@ -73,7 +75,8 @@ export default function Structures() {
               aria-selected="true"
               data-struct-tab="library"
             >
-              🧬 Thư viện 3D ({report.curated + report.additional})
+              🧬 Thư viện 3D (
+              {report.curated + report.additional + report.solutes.length})
             </button>
             <button
               type="button"

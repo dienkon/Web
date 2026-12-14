@@ -19,19 +19,9 @@ test("canonical home retains the original periodic table and element links", asy
   await page.reload();
   await expect(page.locator('#detail-hero')).toContainText('Cu');
 });
-test("study answers and progress persist", async ({ page }) => {
-  await page.goto("/on-tap/");
-  await expect(page.locator("#quiz h2")).toBeVisible();
-  await page.locator("[data-answer]").first().click();
-  await expect(page.locator("#explanation")).not.toBeEmpty();
-  await page.reload();
-  await expect(page.locator("#stats")).toContainText("Đã làm 1/60");
-  await page.locator("#wrong").click();
-  await expect(page.locator("#quiz")).toBeVisible();
-});
 test("mobile layout remains within viewport", async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 800 });
-  for (const route of ["/", "/tien-ich/", "/on-tap/"]) {
+  for (const route of ["/", "/tien-ich/"]) {
     await page.goto(route);
     await expect(page.locator(".cd-mobile-toggle")).toBeVisible();
     expect(

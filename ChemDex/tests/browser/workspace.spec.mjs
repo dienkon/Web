@@ -33,7 +33,7 @@ test('sidebar collapses, persists across routes and expands the laboratory group
 
 test('tool directory searches without accents, filters and saves pinned tools',async({page})=>{
   await page.goto('/tien-ich/');
-  await expect(page.locator('.tool-card')).toHaveCount(27);
+  await expect(page.locator('.tool-card')).toHaveCount(26);
   await page.locator('#tool-search').fill('tinh tan');
   await expect(page.locator('.tool-card')).toHaveCount(1);
   await page.locator('[data-favorite-tool="tinh-tan"]').click();
@@ -104,7 +104,7 @@ test('software renderer rotates molecular coordinates when WebGL is unavailable'
 test('360px pages keep mobile menu, search and content inside the viewport',async({page})=>{
   await page.setViewportSize({width:360,height:800});
   const errors=[];page.on('pageerror',e=>errors.push(e.message));
-  for(const route of ['/','/tien-ich/','/on-tap/','/tien-ich/cau-truc-3d/']){
+  for(const route of ['/','/tien-ich/','/tien-ich/cau-truc-3d/']){
     await page.goto(route);
     await page.locator('.cd-mobile-toggle').click();
     await expect(page.locator('#chemdex-sidebar')).toBeInViewport();

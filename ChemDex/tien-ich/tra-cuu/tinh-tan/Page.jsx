@@ -1,3 +1,4 @@
+import IonLookup from "../../../src/IonLookup";
 import { useLayoutEffect } from "react";
 export default function Page() {
   useLayoutEffect(initialize, []);
@@ -82,46 +83,7 @@ export default function Page() {
             </div>
 
             <div id="table" className="tab-content hidden space-y-4">
-              <p className="text-xs text-slate-500 font-medium text-center">
-                Tra cứu tính tan nhanh bằng cách chọn Ion
-              </p>
-              <div className="grid grid-cols-2 gap-4">
-                <div>
-                  <label className="block text-xs font-semibold text-slate-500 uppercase mb-2 ml-1">
-                    Cation (Kim loại/NH4+)
-                  </label>
-                  <select
-                    id="cation"
-                    className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-2xl focus:outline-none focus:ring-2 focus:ring-emerald-500/20 font-medium text-slate-800"
-                  >
-                    <option value="Na">Na⁺, K⁺, NH₄⁺</option>
-                    <option value="Ag">Ag⁺</option>
-                    <option value="Ba">Ba²⁺</option>
-                    <option value="Ca">Ca²⁺</option>
-                    <option value="Cu">Cu²⁺, Fe²⁺, Zn²⁺...</option>
-                    <option value="Pb">Pb²⁺</option>
-                  </select>
-                </div>
-                <div>
-                  <label className="block text-xs font-semibold text-slate-500 uppercase mb-2 ml-1">
-                    Anion (Gốc axit/OH-)
-                  </label>
-                  <select
-                    id="anion"
-                    className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-2xl focus:outline-none focus:ring-2 focus:ring-emerald-500/20 font-medium text-slate-800"
-                  >
-                    <option value="NO3">NO₃⁻, CH₃COO⁻</option>
-                    <option value="Cl">Cl⁻, Br⁻, I⁻</option>
-                    <option value="SO4">SO₄²⁻</option>
-                    <option value="OH">OH⁻</option>
-                    <option value="CO3">CO₃²⁻, PO₄³⁻, S²⁻</option>
-                  </select>
-                </div>
-              </div>
-              <div
-                id="solubility-result"
-                className="mt-4 p-4 rounded-2xl border text-center font-bold text-lg"
-              />
+              <IonLookup />
             </div>
           </div>
         </div>
@@ -156,52 +118,4 @@ function initialize() {
       document.getElementById(btn.dataset.target).classList.remove("hidden");
     });
   });
-
-  // Simplified Solubility Logic
-  function checkSolubility() {
-    const cation = document.getElementById("cation").value;
-    const anion = document.getElementById("anion").value;
-    const res = document.getElementById("solubility-result");
-
-    let status = "Tan (T)";
-    let colorClass = "bg-emerald-50 border-emerald-200 text-emerald-600";
-
-    // Rule 1 & 2
-    if (cation === "Na" || anion === "NO3") {
-      status = "Tan (T)";
-    } else if (anion === "Cl") {
-      if (cation === "Ag" || cation === "Pb") {
-        status = "Không tan (K) / Kết tủa";
-        colorClass = "bg-red-50 border-red-200 text-red-600";
-      }
-    } else if (anion === "SO4") {
-      if (cation === "Ba" || cation === "Pb") {
-        status = "Không tan (K) / Kết tủa";
-        colorClass = "bg-red-50 border-red-200 text-red-600";
-      } else if (cation === "Ca" || cation === "Ag") {
-        status = "Ít tan (I)";
-        colorClass = "bg-amber-50 border-amber-200 text-amber-600";
-      }
-    } else if (anion === "OH") {
-      if (cation === "Ba") {
-        status = "Tan (T)";
-      } else if (cation === "Ca") {
-        status = "Ít tan (I)";
-        colorClass = "bg-amber-50 border-amber-200 text-amber-600";
-      } else {
-        status = "Không tan (K) / Kết tủa";
-        colorClass = "bg-red-50 border-red-200 text-red-600";
-      }
-    } else if (anion === "CO3") {
-      status = "Không tan (K) / Kết tủa";
-      colorClass = "bg-red-50 border-red-200 text-red-600";
-    }
-
-    res.className = `mt-4 p-4 rounded-2xl border text-center font-bold text-lg transition-all ${colorClass}`;
-    res.textContent = status;
-  }
-
-  document.getElementById("cation").addEventListener("change", checkSolubility);
-  document.getElementById("anion").addEventListener("change", checkSolubility);
-  checkSolubility(); // Init
 }

@@ -38,12 +38,21 @@ function add(row) {
 for(const c of coverage) add({...c,id:c.chemicalId,lab:true});
 for(const s of species) if(![...curated,...records].some(c=>c.formula===s.formula)) add({...s,id:`formula-${s.formula}`,name_vi:s.name_vi??s.formula});
 for(const s of CHEMICAL_DATABASE) {
+  if (identities[s.formula]?.id) continue; // Stable solute IDs are independent of lab inventory order.
   let formula;try{formula=identities[s.formula]?.formula??structureFormula(s.formula);compositionKey(formula);}catch{rejected.push({formula:s.formula,reason:'Nhãn vật liệu hoặc hỗn hợp, không phải công thức phân tử xác định.'});continue;}
   const existing=records.find(c=> identities[s.formula] ? c.aliases.includes(s.formula) : !c.material && c.formula===formula);
   if(existing) {existing.aliases.push(s.formula,s.name_vi,s.name_en);existing.lab=true;continue;}
   add({...s,id:`lab3d-${records.length}`,name_vi:s.name_vi,name_en:s.name_en,lab:true});
 }
 for(const e of json('shared/elements.json')) if(![...curated,...records].some(c=>c.formula===e.symbol)) add({id:`atom-${e.symbol}`,formula:e.symbol,name_vi:e.name_vi??e.nameVi??e.name,name_en:e.name_en??e.nameEn,kind:'atom',family:'inorganic'});
+// Solutes have formula models and source notes without a standalone library article.
+const libraryCount = records.length;
+for (const [label, identity] of Object.entries(identities)) {
+  if (!identity.id) continue;
+  add({id:identity.id, formula:label, name_vi:identity.name_vi, name_en:identity.name_en,
+    aliases:[identity.formula], note:identity.note});
+}
+const solutes = records.splice(libraryCount);
 fs.writeFileSync('shared/structure-catalog.generated.json',JSON.stringify(records,null,2)+'\n');
-fs.writeFileSync('shared/structure-generation-report.json',JSON.stringify({curated:curated.length,additional:records.length,formulaComplete:records.filter(r=>!r.material).length,materialIllustrations:records.filter(r=>r.material).map(r=>r.id),labIdentityCount:coverage.length,rejected},null,2)+'\n');
+fs.writeFileSync('shared/structure-generation-report.json',JSON.stringify({curated:curated.length,additional:records.length,formulaComplete:records.filter(r=>!r.material).length,materialIllustrations:records.filter(r=>r.material).map(r=>r.id),labIdentityCount:coverage.length,solutes,rejected},null,2)+'\n');
 console.log(`3D catalog: ${curated.length} sourced + ${records.length} additional records; ${rejected.length} material labels without a molecular formula.`);

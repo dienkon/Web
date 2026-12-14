@@ -1,3 +1,4 @@
+import OfflineTools from "./OfflineTools";
 import { useLayoutEffect, useRef, useState } from "react";
 import { tools } from "../platform/catalog.js";
 import { normalize, read, write, toast } from "../platform/common.js";
@@ -180,7 +181,7 @@ function QuickTools() {
     </section>
   );
 }
-const categories = [...groups, "Thực hành & Ôn tập"];
+const categories = [...groups, "Thực hành"];
 const rank = (t) => (priority.includes(t.id) ? priority.indexOf(t.id) : 99);
 export default function Tools() {
   const params = new URLSearchParams(location.search);
@@ -258,7 +259,9 @@ export default function Tools() {
             <span>CÔNG CỤ CHUYÊN SÂU</span>
           </div>
           <div className="tools-stat-pill stat-violet">
-            <strong>{report.curated + report.additional}</strong>
+            <strong>
+              {report.curated + report.additional + report.solutes.length}
+            </strong>
             <span>CẤU TRÚC 3D</span>
           </div>
           <div className="tools-stat-pill stat-emerald">
@@ -268,6 +271,7 @@ export default function Tools() {
         </div>
       </section>
 
+      <OfflineTools />
       <section
         className="panel ocr-spotlight"
         aria-label="Quét ảnh phương trình bằng AI"

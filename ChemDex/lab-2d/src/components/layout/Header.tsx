@@ -79,9 +79,6 @@ export const Header: React.FC = () => {
           <a href="/tien-ich/cau-truc-3d/" className="hover:underline whitespace-nowrap">
             {vi ? 'Cấu trúc 3D' : '3D Structures'}
           </a>
-          <a href="/on-tap/" className="hover:underline whitespace-nowrap">
-            {vi ? 'Ôn tập' : 'Practice'}
-          </a>
         </nav>
 
         <div className="hidden md:flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-600 text-[11px] font-semibold max-w-[230px] truncate">

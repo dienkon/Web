@@ -67,16 +67,6 @@ export const tools = [
     mark: "🛡️",
     keywords: ["lab", "an toàn", "safety"],
   },
-  {
-    id: "study",
-    title: "Ôn tập hóa học",
-    description:
-      "Hệ thống câu hỏi trắc nghiệm có giải thích chi tiết, lưu tiến độ và luyện lại những câu còn sai.",
-    href: "/on-tap/",
-    category: "Khám phá & Thực hành",
-    mark: "◉",
-    keywords: ["quiz", "câu hỏi", "kiểm tra", "ôn tập"],
-  },
   ...manifest.features.map((feature) => ({
     ...feature,
     mark:

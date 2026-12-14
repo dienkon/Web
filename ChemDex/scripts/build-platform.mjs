@@ -1,3 +1,4 @@
+import { packageTools } from "./offline.mjs";
 import fs from "node:fs";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
@@ -41,7 +42,6 @@ for (const app of projects) {
 }
 const inputs = [
   "index.html",
-  "on-tap",
   "src",
   "js",
   "data",
@@ -94,6 +94,7 @@ const baseKey =
     "scripts/3dmol-lifecycle.mjs",
     "scripts/audit-library.mjs",
     "sw.js",
+    "scripts/offline.mjs",
     "tailwind.config.cjs",
     "css",
     "tien-ich/tat-ca.html",
@@ -133,6 +134,7 @@ await cachedBuild(
       for (const name of oldFiles)
         if (!fs.existsSync(path.join(web, "web", name)))
           fs.unlinkSync(path.join(dist, "web", name));
+      packageTools(dist);
       console.log("[updated] React pages and utilities.css");
       return;
     }
@@ -273,7 +275,6 @@ code, pre, .font-mono {
             relative === "tien-ich" ||
             rel === "tien-ich" ||
             relative.startsWith("tien-ich/") ||
-            rel === "on-tap" ||
             rel === "ket-qua-khao-sat"
           )
             copyStatic(full, rel);
@@ -437,6 +438,7 @@ code, pre, .font-mono {
       path.join(output, "index.html"),
       path.join(output, "nguyen-to.html"),
     );
+    packageTools(output);
     // Publish only after all compilers and validation have succeeded.
     const backup = path.join(root, ".cache/build/previous");
     fs.rmSync(backup, { recursive: true, force: true });

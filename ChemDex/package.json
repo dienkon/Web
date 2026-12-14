@@ -23,7 +23,7 @@
     "build-lab-2d": "node scripts/apps.mjs build lab-2d",
     "dev-lab": "cd lab-3d && npm run dev",
     "dev-safety": "cd lab-safety && npm run dev",
-    "test:platform": "node --test tests/build-cache.test.mjs tests/chemical-names.test.mjs tests/science-pedagogy.test.mjs tests/platform.test.mjs tests/workspace.test.mjs tests/structure-generation.test.mjs tests/library.test.mjs tests/molecular-isomers.test.mjs tests/reference-geometries.test.mjs tests/reaction-lessons.test.mjs tests/library-equation-links.test.mjs",
+    "test:platform": "node --test tests/offline.test.mjs tests/build-cache.test.mjs tests/chemical-names.test.mjs tests/science-pedagogy.test.mjs tests/platform.test.mjs tests/workspace.test.mjs tests/structure-generation.test.mjs tests/library.test.mjs tests/molecular-isomers.test.mjs tests/reference-geometries.test.mjs tests/reaction-lessons.test.mjs tests/library-equation-links.test.mjs",
     "references:replay": "node scripts/fetch-nist-geometries.mjs && node scripts/apply-reference-geometries.mjs",
     "test:browser": "playwright test",
     "test:preview": "node scripts/test-preview.mjs",
