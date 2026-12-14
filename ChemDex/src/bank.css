@@ -1,0 +1,93 @@
+.cd-tool-bank {
+  margin: 0 auto 12px;
+  max-width: 100%;
+  font:
+    15px/1.5 system-ui,
+    sans-serif;
+  text-align: left;
+}
+.cd-tool-bank dialog {
+  margin: auto;
+  width: min(94vw, 650px);
+  max-height: 88dvh;
+  overflow: auto;
+  padding: 18px;
+  border: 1px solid #cbd5e1;
+  border-radius: 20px;
+  background: white;
+  color: #1e293b;
+  box-shadow: 0 15px 70px #0f172a33;
+  overflow-wrap: anywhere;
+}
+.cd-tool-bank dialog::backdrop {
+  background: #0f172a88;
+}
+.cd-tool-bank button,
+.cd-tool-bank a {
+  border-radius: 12px;
+  background: #e0f2fe;
+  color: #075985;
+  font-weight: 650;
+  padding: 7px 12px;
+  cursor: pointer;
+}
+.cd-tool-bank button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.cd-tool-bank button.bank-open {
+  display: block;
+  margin: auto;
+  background: #155e75;
+  color: #fff;
+}
+.cd-tool-bank .bank-head button {
+  float: right;
+}
+.cd-tool-bank h2 {
+  font-size: 19px;
+  line-height: 1.6;
+  font-weight: 700;
+}
+.cd-tool-bank p {
+  margin: 8px 0;
+  white-space: pre-line;
+  font-size: 14px;
+  color: #475569;
+}
+.cd-tool-bank .bank-fields,
+.cd-tool-bank .bank-nav {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  justify-content: space-between;
+  margin: 12px 0;
+  flex-wrap: wrap;
+}
+.cd-tool-bank input,
+.cd-tool-bank select {
+  border: 1px solid #94a3b8;
+  border-radius: 9px;
+  min-width: 0;
+  max-width: 100%;
+  flex: 1 1 150px;
+  padding: 9px;
+  background: white;
+  color: #0f172a;
+}
+.cd-tool-bank .bank-rows {
+  overflow: auto;
+  max-height: 46dvh;
+  overscroll-behavior: contain;
+}
+.cd-tool-bank article {
+  padding: 12px 0;
+  border-top: 1px solid #cbd5e1;
+}
+.cd-tool-bank small {
+  color: #0369a1;
+}
+.cd-tool-bank h3 {
+  font-weight: bold;
+  font-size: 16px;
+}

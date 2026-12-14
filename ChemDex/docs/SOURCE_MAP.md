@@ -301,3 +301,38 @@ Trong hai app React phương trình, `src/` chứa UI và logic, `server.ts` là
 Repo Git cha còn chứa dự án DkTest. Khi xem diff/stage/commit, giới hạn thay đổi vào `ChemDex/` và các file thuộc tác vụ.
 
 [Về README](../README.md) · [Phiên bản chi tiết](VERSIONS.md)
+
+## Kho dữ liệu từng tiện ích
+
+Mỗi tiện ích có dữ liệu hoặc bộ chọn riêng. Số mục dưới đây ứng với bản Git ngày 14/12/2026. Mỗi lần thay danh mục phản ứng hoặc cấu trúc, số lượng có thể đổi. Không cộng các hàng để tính số chất duy nhất.
+
+| Tiện ích và mã nguồn | Số mục | Nội dung |
+| --- | ---: | --- |
+| [Nhận diện phương trình hóa học thông minh](../tien-ich/phuong-trinh/nhan-dien-pthh-thong-minh/src/EquationBank.tsx) | 1300 | Phương trình có hệ số và mẫu bỏ hệ số |
+| [Chuỗi phản ứng hóa học](../tien-ich/phuong-trinh/chuoi-phan-ung/src/ChainBank.tsx) | 5740 | Ba bước, kiểm tra từng mã phản ứng theo cặp chất |
+| [Xác định số oxi hóa](../tien-ich/phuong-trinh/so-oxi-hoa/bank.mjs) | 360 | Nguyên tố và bài tính điện tích cation |
+| [Phương trình ion rút gọn](../tien-ich/phuong-trinh/phuong-trinh-ion-rut-gon/bank.mjs) | 279 | Gộp các biến đổi có cùng khóa ion |
+| [Tỉ lượng theo phương trình](../tien-ich/phuong-trinh/tinh-theo-phuong-trinh/bank.mjs) | 1300 | Hệ số và tỉ lệ mol |
+| [Chuyển đổi lượng chất](../tien-ich/dai-cuong/chuyen-doi-luong-chat/bank.mjs) | 326 | Khối lượng mol theo thành phần |
+| [Công cụ dung dịch](../tien-ich/dai-cuong/tinh-toan-dung-dich/bank.mjs) | 114 | Nồng độ phần trăm, mol và pha loãng |
+| [Hiệu suất & Chất giới hạn](../tien-ich/dai-cuong/hieu-suat-phan-ung/bank.mjs) | 127 | Chất giới hạn và hiệu suất |
+| [Máy tính pH toàn diện](../tien-ich/hoa-ly/tinh-ph/bank.mjs) | 97 | Axit, bazơ, hệ đệm |
+| [Hằng số cân bằng (Kc, Kp)](../tien-ich/hoa-ly/can-bang-hoa-hoc/bank.mjs) | 128 | Kc và Kp theo hệ số phản ứng |
+| [Nhiệt động lực học](../tien-ich/hoa-ly/nhiet-dong-luc-hoc/bank.mjs) | 180 | Dấu của ΔG theo ΔH, ΔS và nhiệt độ |
+| [Động hóa học](../tien-ich/hoa-ly/dong-hoa-hoc/bank.mjs) | 120 | Phương trình Arrhenius |
+| [Phương trình Nernst](../tien-ich/hoa-ly/dien-hoa-hoc/bank.mjs) | 225 | Phương trình Nernst |
+| [Đo quang (Beer-Lambert)](../tien-ich/hoa-ly/quang-pho/bank.mjs) | 100 | Beer–Lambert và phần trăm truyền qua |
+| [Bảng tính tan & Quy tắc](../tien-ich/tra-cuu/tinh-tan/bank.mjs) | 601 | Sản phẩm pha rắn của phản ứng kết tủa |
+| [Dãy điện hóa & HĐHH](../tien-ich/tra-cuu/day-dien-hoa/bank.mjs) | 132 | Phản ứng thế và ion liên quan |
+| [Màu sắc nhận biết](../tien-ich/tra-cuu/mau-sac-nhan-biet/bank.mjs) | 425 | Hiện tượng có mô tả màu trong danh mục |
+| [Danh pháp Hữu cơ](../tien-ich/tra-cuu/danh-phap-huu-co/bank.mjs) | 146 | Tên mạch thẳng đến 20 carbon và ví dụ đồng phân |
+| [Bảng điều kiện](../tien-ich/tra-cuu/dieu-kien-phan-ung/bank.mjs) | 1300 | Điều kiện, quan sát, giải thích, giới hạn |
+| [Đọc danh pháp (AI)](../tien-ich/tra-cuu/doc-danh-phap/dictionary.mjs) | 544 | Tên thường, thành phần ion, hydrat, nguyên tố và đồng phân |
+| [Bảo toàn Electron & Quy đổi hỗn hợp](../tien-ich/phuong-trinh/bao-toan-electron/bank.mjs) | 125 | Quy đổi lượng Fe, O và electron |
+| [Phân tích Phổ hồng ngoại (IR) & MS](../tien-ich/hoa-ly/pho-ir-ms/bank.mjs) | 151 | Dải IR và khối lượng danh định theo dãy đồng đẳng |
+
+[ToolBank](../src/ToolBank.jsx) tải kho khi người dùng mở hộp thoại. Mỗi dòng cần `title`, `group` và `detail`. Nếu hỗ trợ nạp mẫu, `values` ánh xạ ID trường sang giá trị, `tab` chọn thẻ và `action` chọn phép tính. [Bộ sinh mẫu số](../src/sampleGrid.mjs) kết hợp các giá trị do từng kho quy định.
+
+[Danh sách tên thường và ion](../tien-ich/tra-cuu/doc-danh-phap/names.json) giữ nguyên tiếng Việt. Tra công thức phân biệt hoa thường trước khi tìm tên không dấu. Các chuỗi dùng [chỉ mục đường đi](../shared/reaction-chains.generated.json) và [danh mục phản ứng](../shared/reaction-catalog.generated.json) để hiển thị từng bước.
+
+Chạy [kiểm tra dữ liệu](../tests/tool-banks.test.mjs) bằng `node --test tests/tool-banks.test.mjs`. Sau khi build, chạy [kiểm tra trình duyệt](../tests/browser/tool-banks.spec.mjs) bằng `npm run test:browser -- --project=edge tests/browser/tool-banks.spec.mjs`.

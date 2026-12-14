@@ -1,3 +1,11 @@
+import {lazy as lazyBank, Suspense as BankLoading, useState as useBankState} from "react";
+const ChainBank=lazyBank(()=>import("./ChainBank"));
+function Bank({choose}:{choose:(s:string)=>void}){
+ const [open,setOpen]=useBankState(false);
+ return <details className="rounded-2xl border p-4" onToggle={e=>setOpen(e.currentTarget.open)}>
+ <summary className="cursor-pointer font-bold">Kho chuỗi phản ứng</summary>
+ {open&&<BankLoading fallback={<p>Đang mở kho…</p>}><ChainBank choose={choose}/></BankLoading>}</details>
+}
 import React, { useState, useEffect, FormEvent } from "react";
 import { motion, AnimatePresence } from "motion/react";
 import {
@@ -1090,6 +1098,7 @@ export default function App() {
               )}
             </div>
 
+            <Bank choose={(s:string)=>{setActiveTab("analyze");handleSelectExampleTab1(s)}}/>
             {/* =================================================
                 EXAMPLES
             ================================================= */}

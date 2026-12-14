@@ -181,7 +181,16 @@ Mở `/tien-ich/` trên HTTPS hoặc localhost sau khi chạy `npm run build` v�
 - Tra `C4H8O2` để xem ba este mạch thẳng. Bộ sinh ghép 100 độ dài phần axit với 100 độ dài phần ancol thành 10.000 mô hình no, đơn chức, mạch thẳng. Đây là các cấu trúc lý thuyết, không phải số chất đã đo hay danh sách đầy đủ đồng phân.
 - Gói chứa giao diện 22 tiện ích, dữ liệu tra cứu, mô hình 3D cục bộ và OCR Tesseract tiếng Việt, tiếng Anh. Xác minh Gemini, tìm PubChem, đồng bộ và các ứng dụng lab nằm ngoài gói. Không lưu phản hồi API vào cache này.
 
-Kiểm tra bằng `node --test tests/offline.test.mjs` và `npm run test:browser -- --project=edge tests/browser/offline.spec.mjs`. [Bộ sinh công thức](src/composition.mjs) · [Tra cứu](src/LocalIndex.jsx) · [Đóng gói](scripts/offline.mjs) · [Service worker](sw.js)
+#### Kho riêng trong 22 tiện ích
+
+- **Đọc danh pháp** có 544 mục trong bản dữ liệu Git. Thử nhập `thuoc tim`, `sắt(III) clorua` hoặc `CuSO₄·5H₂O`. Với `C2H6O`, công cụ hiển thị cả ethanol và methoxymethane. Tên sản phẩm thường dùng chỉ gợi ý thành phần chính.
+- **Chuỗi phản ứng** → **Kho chuỗi phản ứng** → **Mở chỉ mục chuỗi**. Lọc 5.740 chuỗi ba bước theo chất đầu, chất trung gian, chất cuối hoặc chủ đề. Mở một hàng để xem ba phương trình, điều kiện, hiện tượng, giải thích và lưu ý khi chuyển bước. Chọn **Phân tích chuỗi này** để đưa chuỗi vào bộ giải.
+- **Nhận diện phương trình** → **Kho mẫu đối chiếu OCR**. Tìm theo công thức hoặc chủ đề trong 1.300 phương trình. Chọn **Nạp mẫu chưa cân bằng** để so sánh kết quả của bộ giải cục bộ với phương trình gốc. Mẫu chữ giúp kiểm tra bộ giải. Độ chính xác nhận ảnh cần kiểm tra riêng bằng ảnh.
+- **19 công cụ còn lại** có nút **Kho dữ liệu ngoại tuyến**. Tìm không dấu, lọc nhóm và chuyển trang. Các máy tính hỗ trợ **Dùng mẫu này** để nạp dữ kiện. Ví dụ trong phần nhiệt động, đối chiếu kết quả ΔG với phép đổi ΔS từ J sang kJ.
+
+Các mục trong nhiều kho có thể cùng tham chiếu một phản ứng. Các tình huống số được sinh từ công thức để luyện tính, không phải số đo thực nghiệm. Xem [nguồn dữ liệu từng công cụ](docs/SOURCE_MAP.md#kho-dữ-liệu-từng-tiện-ích). Khi đổi phiên bản, tải lại gói trước khi ngắt mạng.
+
+Kiểm tra bằng `node --test tests/tool-banks.test.mjs tests/offline.test.mjs` và `npm run test:browser -- --project=edge tests/browser/offline.spec.mjs tests/browser/tool-banks.spec.mjs`. [Bộ sinh công thức](src/composition.mjs) · [Tra cứu](src/LocalIndex.jsx) · [Đóng gói](scripts/offline.mjs) · [Service worker](sw.js)
 
 ### 12. ChemDex Arena
 

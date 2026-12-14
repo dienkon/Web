@@ -1,9 +1,11 @@
+import ToolBank from "../../../src/ToolBank";
 import { useLayoutEffect } from "react";
 export default function Page() {
   useLayoutEffect(initialize, []);
   return (
     <>
       <main className="max-w-5xl mx-auto space-y-6">
+        <ToolBank />
         <div className="flex flex-wrap items-center justify-between gap-3">
           <a
             href="/tien-ich/"

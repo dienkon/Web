@@ -1,3 +1,4 @@
+import ToolBank from "../../../src/ToolBank";
 import { useLayoutEffect } from "react";
 export default function Page() {
   useLayoutEffect(initialize, []);
@@ -23,6 +24,7 @@ export default function Page() {
       </a>
 
       <main className="flex-grow flex flex-col items-center pt-24 pb-12 px-4 sm:px-6 w-full max-w-4xl mx-auto">
+        <ToolBank />
         <div className="text-center mb-10 w-full">
           <h1 className="text-3xl sm:text-4xl font-bold tracking-tight mb-3 text-gray-900">
             Phân Tích Ion

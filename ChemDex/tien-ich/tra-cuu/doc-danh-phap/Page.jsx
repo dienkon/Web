@@ -1,109 +1,170 @@
+import { useState } from "react";
 import "./engine.js";
-import { useLayoutEffect } from "react";
+import raw from "./names.json?raw";
+import elements from "../../../shared/elements.json?raw";
+import components from "../../../shared/ionic-components.generated.json";
+import groups from "../../../shared/molecular-isomers.json";
+import { composition } from "../../../src/composition.mjs";
+import { dictionary, lookup } from "./dictionary.mjs";
+const engine = window.NomenclatureEngine;
+const rows = dictionary(
+  JSON.parse(raw),
+  JSON.parse(elements),
+  components.entries,
+  groups,
+  engine,
+);
+const categories = [...new Set(rows.map((x) => x.category))];
+
 export default function Page() {
-  useLayoutEffect(initialize, []);
-  return (
-    <>
-      <a
-        href="../../"
-        className="fixed top-4 left-4 md:top-6 md:left-6 z-50 flex items-center justify-center w-10 h-10 bg-white rounded-full shadow-[0_2px_10px_rgb(0,0,0,0.06)] border border-slate-100 text-slate-400 hover:text-slate-800 hover:scale-105 active:scale-95 transition-all duration-200"
-      >
-        <i className="fa-solid fa-arrow-left" />
-      </a>
-      <main className="w-full max-w-md">
-        <div className="glass-effect rounded-[2rem] shadow-[0_8px_30px_rgb(0,0,0,0.04)] border border-white p-6 sm:p-8">
-          <div className="text-center mb-8">
-            <div className="inline-flex items-center justify-center w-12 h-12 rounded-xl bg-emerald-50 text-emerald-600 mb-4">
-              <i className="fa-solid fa-spell-check text-xl" />
-            </div>
-            <h1 className="text-2xl font-bold tracking-tight text-slate-900">
-              Đọc danh pháp Hóa học
-            </h1>
-            <p className="text-sm text-slate-500 mt-2">
-              Nhập công thức hóa học (VD: NaCl, H2SO4) hoặc tên thường (VD:
-              Thuốc tím) để tra cứu.
-            </p>
-          </div>
-
-          <div className="space-y-6">
-            <div className="relative">
-              <input
-                type="text"
-                id="formulaInput"
-                placeholder="VD: KMnO4, Thuốc tím..."
-                className="w-full bg-slate-50 border border-slate-200 rounded-2xl px-4 py-4 pl-12 text-slate-800 font-medium placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 transition-all"
-                autoComplete="off"
-              />
-              <i className="fa-solid fa-flask absolute left-4 top-1/2 -translate-y-1/2 text-slate-400" />
-
-              <button
-                id="readBtn"
-                className="absolute right-2 top-2 bottom-2 px-4 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl font-medium transition-colors flex items-center justify-center gap-2"
-              >
-                <i className="fa-solid fa-search" />
-                <span>Tra cứu</span>
-              </button>
-            </div>
-
-            <div id="resultArea" className="hidden">
-              <div className="p-5 rounded-2xl border border-emerald-100 bg-emerald-50/50 relative overflow-hidden text-sm">
-                <div
-                  id="resultContent"
-                  className="text-slate-700 leading-relaxed space-y-3"
-                ></div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </main>
-    </>
+  const [query, search] = useState(
+    new URLSearchParams(location.search).get("formula") || "",
   );
-}
-function initialize() {
-  const input = document.getElementById("formulaInput");
-  const readBtn = document.getElementById("readBtn");
-  const resultArea = document.getElementById("resultArea");
-  const resultContent = document.getElementById("resultContent");
-
-  function processNomenclature() {
-    const query = input.value.trim();
-    if (!query) {
-      input.focus();
-      return;
-    }
-
-    resultArea.classList.remove("hidden");
-    resultContent.innerHTML = "";
-
-    try {
-      // Gọi hàm từ engine.js
-      const result = NomenclatureEngine.analyze(query);
-
-      let html = "";
-      if (result.found) {
-        html += `<div class="mb-3"><span class="text-xs font-bold text-emerald-600 uppercase tracking-wider">Công thức:</span> <div class="text-lg font-bold text-slate-900 mt-1">${result.formula}</div></div>`;
-        html += `<div class="mb-3"><span class="text-xs font-bold text-emerald-600 uppercase tracking-wider">Tên IUPAC:</span> <div class="font-medium text-slate-800 mt-1">${result.iupac}</div></div>`;
-        if (result.commonName) {
-          html += `<div class="mb-3"><span class="text-xs font-bold text-emerald-600 uppercase tracking-wider">Tên thường:</span> <div class="font-medium text-slate-800 mt-1">${result.commonName}</div></div>`;
-        }
-        html += `<div class="mb-1"><span class="text-xs font-bold text-emerald-600 uppercase tracking-wider">Phân loại:</span> <div class="inline-block bg-slate-200 text-slate-700 px-2 py-0.5 rounded text-xs ml-2">${result.type}</div></div>`;
-      } else {
-        html = `<div class="text-amber-600 font-medium flex items-start gap-2">
-                                <i class="fa-solid fa-circle-info mt-0.5"></i>
-                                <span>Chưa tìm thấy hoặc không thể phân tích danh pháp của "${query}". Vui lòng kiểm tra lại cú pháp (VD: H2SO4, Fe2(SO4)3, C2H5OH).</span>
-                            </div>`;
-      }
-
-      resultContent.innerHTML = html;
-    } catch (error) {
-      resultContent.innerHTML = `<div class='text-red-500 font-medium'><i class='fa-solid fa-triangle-exclamation mr-1'></i> Đã xảy ra lỗi khi phân tích.</div>`;
-    }
+  const [category, select] = useState("");
+  const [limit, show] = useState(6);
+  const matches = lookup(rows, query);
+  const results = matches.filter((r) => !category || category === r.category);
+  const calc = composition(query);
+  function change(q) {
+    search(q);
+    select("");
+    show(6);
   }
-
-  readBtn.addEventListener("click", processNomenclature);
-  input.addEventListener("keypress", (e) => {
-    if (e.key === "Enter") {
-      processNomenclature();
-    }
-  });
+  return (
+    <main
+      className="w-full max-w-2xl bg-white p-5 rounded-3xl shadow-lg text-slate-800 space-y-4"
+      style={{ margin: "24px auto", overflowWrap: "anywhere" }}
+    >
+      <a className="text-emerald-700" href="../../">
+        ← Tiện ích
+      </a>
+      <h1 className="font-bold text-2xl">Đọc danh pháp hóa học</h1>
+      <p className="text-sm">
+        Tra công thức, tên thường, tên tiếng Việt không dấu hoặc tên tiếng Anh.
+        Phân biệt chữ hoa trong CO và Co.
+      </p>
+      <form
+        className="flex gap-2"
+        onSubmit={(e) => {
+          e.preventDefault();
+          change(query.trim());
+        }}
+      >
+        <input
+          type="search"
+          aria-label="Công thức hoặc tên chất"
+          id="formulaInput"
+          maxLength={120}
+          autoComplete="off"
+          className="min-w-0 flex-1 border rounded-xl p-3"
+          placeholder="FeCl3, phèn chua, thuốc tím…"
+          value={query}
+          onChange={(e) => change(e.target.value)}
+        />
+        <button
+          id="readBtn"
+          className="rounded-xl px-4 bg-emerald-700 text-white"
+        >
+          Tra cứu
+        </button>
+      </form>
+      <div className="flex flex-wrap gap-2">
+        {["Thuốc tím", "FeCl3", "CuSO4·5H2O", "C2H6O", "CO", "Co"].map((x) => (
+          <button
+            key={x}
+            className="text-sm p-2 bg-emerald-50 rounded-xl text-emerald-800"
+            onClick={() => change(x)}
+          >
+            {x}
+          </button>
+        ))}
+      </div>
+      <select
+        aria-label="Loại tên"
+        className="border p-2 rounded-xl"
+        value={category}
+        onChange={(e) => {
+          select(e.target.value);
+          show(6);
+        }}
+      >
+        <option value="">Tất cả nhóm</option>
+        {categories.map((x) => (
+          <option key={x}>{x}</option>
+        ))}
+      </select>
+      <section id="resultArea">
+        <p role="status">
+          {results.length} / {rows.length} mục · Tra cứu tại máy
+        </p>
+        <div id="resultContent" className="space-y-3 mt-3">
+          {calc &&
+            (matches.length > 1 ||
+              (matches[0]?.sum &&
+                matches[0]?.category === "Hữu cơ mạch thẳng")) && (
+              <p className="text-amber-800">
+                Công thức phân tử có thể chưa xác định duy nhất cấu tạo. Danh
+                sách chỉ gồm các ví dụ đã lưu.
+              </p>
+            )}
+          {results.slice(0, limit).map((x) => {
+            const mass = composition(x.formula.replace(/[=≡]/g, ""));
+            return (
+              <article
+                key={x.formula + x.name}
+                className="bg-emerald-50 border border-emerald-100 rounded-2xl p-4 space-y-2"
+              >
+                <small>
+                  {x.category} {x.sum && " · " + x.sum}
+                </small>
+                <h2 className="text-lg font-bold">
+                  {x.formula} · {x.name}
+                </h2>
+                {x.aliases.length > 0 && (
+                  <p>{[...new Set(x.aliases)].join(" · ")}</p>
+                )}
+                <p>{x.note}</p>
+                {mass && (
+                  <p className="text-sm">
+                    {mass.total} g/mol ·{" "}
+                    {mass.atoms
+                      .map((a) => a.symbol + " × " + a.count)
+                      .join(", ")}
+                  </p>
+                )}
+                <a
+                  className="text-emerald-800 underline text-sm"
+                  href={
+                    "/tien-ich/?formula=" +
+                    encodeURIComponent(x.sum || x.formula)
+                  }
+                >
+                  Tra phản ứng và thành phần →
+                </a>
+              </article>
+            );
+          })}
+          {!results.length && (
+            <p>
+              Chưa có tên phù hợp. Kiểm tra tỉ lệ nguyên tử hoặc nhập thêm thông
+              tin cấu tạo.
+              {calc &&
+                " Khối lượng theo thành phần đã nhập là " +
+                  calc.total +
+                  " g/mol. Giá trị này không xác nhận chất tồn tại."}
+            </p>
+          )}
+          {limit < results.length && (
+            <button className="underline" onClick={() => show(limit + 10)}>
+              Xem thêm
+            </button>
+          )}
+        </div>
+      </section>
+      <small>
+        Tên thường của sản phẩm gợi ý thành phần chính. Nồng độ và độ tinh khiết
+        tùy mẫu.
+      </small>
+    </main>
+  );
 }

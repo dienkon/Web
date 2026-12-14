@@ -1,3 +1,11 @@
+import {lazy as lazyBank, Suspense as BankLoading, useState as useBankState} from "react";
+const EquationBank=lazyBank(()=>import("./EquationBank"));
+function Bank({choose}:{choose:(s:string)=>void}){
+ const [open,setOpen]=useBankState(false);
+ return <details className="rounded-2xl border p-4" onToggle={e=>setOpen(e.currentTarget.open)}>
+ <summary className="cursor-pointer font-bold">Kho mẫu đối chiếu OCR</summary>
+ {open&&<BankLoading fallback={<p>Đang mở kho…</p>}><EquationBank choose={choose}/></BankLoading>}</details>
+}
 /**
  * @license
  * SPDX-License-Identifier: Apache-2.0
@@ -431,6 +439,7 @@ export default function App() {
                 className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm font-mono text-slate-800 focus:outline-none focus:bg-white focus:border-blue-500 focus:ring-1 focus:ring-blue-500/25 transition-all resize-none shadow-inner leading-relaxed"
               />
 
+            <Bank choose={(s:string)=>{setRawOCRText(s);handleProcessEquation(s,90,true)}}/>
               {/* Quick Scientific Keyboard Keypad */}
               <div className="flex flex-wrap items-center gap-1.5 p-2 bg-slate-50 rounded-xl border border-slate-200/60">
                 <span className="text-[9px] font-bold text-slate-500 uppercase tracking-wider px-2 block mr-1">

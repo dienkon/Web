@@ -1,3 +1,4 @@
+import ToolBank from "../../../src/ToolBank";
 export default function Page() {
   return (
     <>
@@ -8,6 +9,7 @@ export default function Page() {
         <i className="fa-solid fa-arrow-left" />
       </a>
       <main className="w-full max-w-md">
+        <ToolBank />
         <div className="glass-effect rounded-[2rem] shadow-[0_8px_30px_rgb(0,0,0,0.04)] border border-white p-6 sm:p-8">
           <div className="space-y-4">
             <p className="text-xs text-slate-500 font-semibold mb-4 text-center">

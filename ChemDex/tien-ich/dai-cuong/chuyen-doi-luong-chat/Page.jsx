@@ -1,3 +1,4 @@
+import ToolBank from "../../../src/ToolBank";
 import { composition } from "../../../src/composition.mjs";
 import { useLayoutEffect } from "react";
 export default function Page() {
@@ -11,6 +12,7 @@ export default function Page() {
         <i className="fa-solid fa-arrow-left" />
       </a>
       <main className="w-full max-w-md">
+        <ToolBank />
         <div className="glass-effect rounded-[2rem] shadow-[0_8px_30px_rgb(0,0,0,0.04)] border border-white p-6 sm:p-8">
           <label>
             Công thức hóa học

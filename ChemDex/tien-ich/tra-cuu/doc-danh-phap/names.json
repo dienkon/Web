@@ -1,0 +1,640 @@
+{
+  "common": [
+    [
+      "KMnO4",
+      "potassium permanganate",
+      "thuốc tím",
+      "kali pemanganat"
+    ],
+    [
+      "NaCl",
+      "sodium chloride",
+      "muối ăn",
+      "natri clorua"
+    ],
+    [
+      "NaHCO3",
+      "sodium hydrogen carbonate",
+      "baking soda",
+      "muối nở",
+      "natri hiđrocacbonat",
+      "natri bicarbonat"
+    ],
+    [
+      "Na2CO3",
+      "sodium carbonate",
+      "soda khan",
+      "natri cacbonat"
+    ],
+    [
+      "CaCO3",
+      "calcium carbonate",
+      "đá vôi",
+      "canxi cacbonat"
+    ],
+    [
+      "CaO",
+      "calcium oxide",
+      "vôi sống",
+      "canxi oxit"
+    ],
+    [
+      "Ca(OH)2",
+      "calcium hydroxide",
+      "vôi tôi",
+      "nước vôi trong",
+      "canxi hiđroxit"
+    ],
+    [
+      "NaOH",
+      "sodium hydroxide",
+      "xút ăn da",
+      "xút",
+      "natri hiđroxit"
+    ],
+    [
+      "KOH",
+      "potassium hydroxide",
+      "kali hiđroxit",
+      "potash ăn da"
+    ],
+    [
+      "CuSO4·5H2O",
+      "copper(II) sulfate pentahydrate",
+      "phèn xanh",
+      "đồng sunfat ngậm năm nước"
+    ],
+    [
+      "CaSO4·2H2O",
+      "calcium sulfate dihydrate",
+      "thạch cao sống",
+      "thạch cao tự nhiên"
+    ],
+    [
+      "Na2CO3·10H2O",
+      "sodium carbonate decahydrate",
+      "soda tinh thể",
+      "washing soda"
+    ],
+    [
+      "MgSO4·7H2O",
+      "magnesium sulfate heptahydrate",
+      "muối epsom",
+      "muối đắng"
+    ],
+    [
+      "KAl(SO4)2·12H2O",
+      "potassium aluminium sulfate dodecahydrate",
+      "phèn chua",
+      "potassium alum"
+    ],
+    [
+      "FeSO4·7H2O",
+      "iron(II) sulfate heptahydrate",
+      "phèn sắt(II)",
+      "green vitriol"
+    ],
+    [
+      "H2O",
+      "water",
+      "nước"
+    ],
+    [
+      "H2O2",
+      "hydrogen peroxide",
+      "nước oxy già",
+      "oxi già",
+      "hiđro peoxit"
+    ],
+    [
+      "HCl",
+      "hydrogen chloride",
+      "hiđro clorua",
+      "hydrochloric acid",
+      "axit clohiđric"
+    ],
+    [
+      "H2SO4",
+      "sulfuric acid",
+      "axit sunfuric",
+      "axit sulfuric"
+    ],
+    [
+      "HNO3",
+      "nitric acid",
+      "axit nitric"
+    ],
+    [
+      "H3PO4",
+      "phosphoric acid",
+      "axit photphoric"
+    ],
+    [
+      "NH3",
+      "ammonia",
+      "amoniac"
+    ],
+    [
+      "CO",
+      "carbon monoxide",
+      "cacbon monoxit"
+    ],
+    [
+      "CO2",
+      "carbon dioxide",
+      "khí cacbonic",
+      "đá khô"
+    ],
+    [
+      "Fe2O3",
+      "iron(III) oxide",
+      "sắt(III) oxit"
+    ],
+    [
+      "Fe3O4",
+      "iron(II,III) oxide",
+      "oxit sắt từ",
+      "magnetit"
+    ],
+    [
+      "FeO",
+      "iron(II) oxide",
+      "sắt(II) oxit"
+    ],
+    [
+      "Cu2O",
+      "copper(I) oxide",
+      "đồng(I) oxit"
+    ],
+    [
+      "CuO",
+      "copper(II) oxide",
+      "đồng(II) oxit"
+    ],
+    [
+      "SiO2",
+      "silicon dioxide",
+      "thạch anh",
+      "silic đioxit"
+    ],
+    [
+      "NH4Cl",
+      "ammonium chloride",
+      "muối amoni clorua"
+    ],
+    [
+      "CH3COOH",
+      "ethanoic acid",
+      "axit axetic",
+      "acetic acid",
+      "giấm ăn"
+    ],
+    [
+      "C2H5OH",
+      "ethanol",
+      "rượu etylic",
+      "ancol etylic",
+      "ethyl alcohol"
+    ],
+    [
+      "CH3OCH3",
+      "methoxymethane",
+      "đimetyl ete",
+      "dimethyl ether"
+    ],
+    [
+      "HCOOCH3",
+      "methyl methanoate",
+      "metyl fomat"
+    ],
+    [
+      "CH3COCH3",
+      "propan-2-one",
+      "axeton",
+      "acetone"
+    ],
+    [
+      "CH3CH2CHO",
+      "propanal",
+      "anđehit propionic"
+    ],
+    [
+      "CH3OH",
+      "methanol",
+      "ancol metylic"
+    ],
+    [
+      "CH3COOC2H5",
+      "ethyl ethanoate",
+      "etyl axetat",
+      "ethyl acetate"
+    ],
+    [
+      "CO(NH2)2",
+      "urea",
+      "urê",
+      "phân đạm urê"
+    ],
+    [
+      "C12H22O11",
+      "sucrose",
+      "đường mía",
+      "saccarozơ"
+    ],
+    [
+      "C6H12O6",
+      "glucose",
+      "đường nho",
+      "glucozơ"
+    ],
+    [
+      "C6H12O6",
+      "fructose",
+      "fructozơ"
+    ],
+    [
+      "C12H22O11",
+      "maltose",
+      "mantozơ"
+    ],
+    [
+      "C12H22O11",
+      "lactose",
+      "lactozơ"
+    ],
+    [
+      "H2",
+      "dihydrogen",
+      "khí hiđro",
+      "hydrogen gas"
+    ],
+    [
+      "O2",
+      "dioxygen",
+      "khí oxi",
+      "khí oxy",
+      "oxygen gas"
+    ],
+    [
+      "N2",
+      "dinitrogen",
+      "khí nitơ",
+      "nitrogen gas"
+    ],
+    [
+      "O3",
+      "ozone",
+      "ozon"
+    ],
+    [
+      "Cl2",
+      "dichlorine",
+      "khí clo",
+      "chlorine gas"
+    ],
+    [
+      "F2",
+      "difluorine",
+      "khí flo"
+    ],
+    [
+      "I2",
+      "diiodine",
+      "iot phân tử"
+    ],
+    [
+      "Br2",
+      "dibromine",
+      "brom phân tử"
+    ],
+    [
+      "NO",
+      "nitrogen monoxide",
+      "nitric oxide",
+      "nitơ monoxit"
+    ],
+    [
+      "NO2",
+      "nitrogen dioxide",
+      "nitơ đioxit"
+    ],
+    [
+      "N2O",
+      "dinitrogen monoxide",
+      "nitrous oxide"
+    ],
+    [
+      "SO2",
+      "sulfur dioxide",
+      "lưu huỳnh đioxit",
+      "khí sunfurơ"
+    ],
+    [
+      "SO3",
+      "sulfur trioxide",
+      "lưu huỳnh trioxit"
+    ],
+    [
+      "CCl4",
+      "tetrachloromethane",
+      "carbon tetrachloride"
+    ],
+    [
+      "CHCl3",
+      "trichloromethane",
+      "chloroform"
+    ],
+    [
+      "CH2Cl2",
+      "dichloromethane",
+      "methylene chloride"
+    ],
+    [
+      "CH3Cl",
+      "chloromethane",
+      "methyl chloride"
+    ],
+    [
+      "AgNO3",
+      "silver nitrate",
+      "bạc nitrat"
+    ],
+    [
+      "CaOCl2",
+      "calcium chlorohypochlorite",
+      "clorua vôi"
+    ],
+    [
+      "K2Cr2O7",
+      "potassium dichromate",
+      "kali đicromat"
+    ],
+    [
+      "C4H10",
+      "butane",
+      "n-butane"
+    ],
+    [
+      "C4H10",
+      "2-methylpropane",
+      "isobutane"
+    ],
+    [
+      "C2H4O",
+      "ethanal",
+      "acetaldehyde"
+    ],
+    [
+      "C2H4O",
+      "oxirane",
+      "ethylene oxide"
+    ],
+    [
+      "C3H8O",
+      "propan-2-ol",
+      "isopropanol"
+    ],
+    [
+      "C3H8O",
+      "methoxyethane",
+      "ethyl methyl ether"
+    ],
+    [
+      "C3H8O",
+      "propan-1-ol",
+      "n-propanol"
+    ]
+  ],
+  "positive": [
+    [
+      "Na",
+      "1",
+      "sodium",
+      "natri"
+    ],
+    [
+      "K",
+      "1",
+      "potassium",
+      "kali"
+    ],
+    [
+      "Li",
+      "1",
+      "lithium",
+      "liti"
+    ],
+    [
+      "Ag",
+      "1",
+      "silver",
+      "bạc"
+    ],
+    [
+      "NH4",
+      "1",
+      "ammonium",
+      "amoni"
+    ],
+    [
+      "Ca",
+      "2",
+      "calcium",
+      "canxi"
+    ],
+    [
+      "Ba",
+      "2",
+      "barium",
+      "bari"
+    ],
+    [
+      "Mg",
+      "2",
+      "magnesium",
+      "magie"
+    ],
+    [
+      "Zn",
+      "2",
+      "zinc",
+      "kẽm"
+    ],
+    [
+      "Pb",
+      "2",
+      "lead(II)",
+      "chì(II)"
+    ],
+    [
+      "Fe",
+      "2",
+      "iron(II)",
+      "sắt(II)"
+    ],
+    [
+      "Fe",
+      "3",
+      "iron(III)",
+      "sắt(III)"
+    ],
+    [
+      "Cu",
+      "2",
+      "copper(II)",
+      "đồng(II)"
+    ],
+    [
+      "Al",
+      "3",
+      "aluminium",
+      "nhôm"
+    ],
+    [
+      "Cr",
+      "3",
+      "chromium(III)",
+      "crom(III)"
+    ],
+    [
+      "Co",
+      "2",
+      "cobalt(II)",
+      "coban(II)"
+    ],
+    [
+      "Ni",
+      "2",
+      "nickel(II)",
+      "niken(II)"
+    ],
+    [
+      "Mn",
+      "2",
+      "manganese(II)",
+      "mangan(II)"
+    ],
+    [
+      "Sr",
+      "2",
+      "strontium",
+      "stronti"
+    ],
+    [
+      "Sn",
+      "2",
+      "tin(II)",
+      "thiếc(II)"
+    ],
+    [
+      "Cd",
+      "2",
+      "cadmium",
+      "cadimi"
+    ]
+  ],
+  "negative": [
+    [
+      "Cl",
+      "1",
+      "chloride",
+      "clorua"
+    ],
+    [
+      "Br",
+      "1",
+      "bromide",
+      "bromua"
+    ],
+    [
+      "F",
+      "1",
+      "fluoride",
+      "florua"
+    ],
+    [
+      "I",
+      "1",
+      "iodide",
+      "iodua"
+    ],
+    [
+      "S",
+      "2",
+      "sulfide",
+      "sunfua"
+    ],
+    [
+      "SO4",
+      "2",
+      "sulfate",
+      "sunfat"
+    ],
+    [
+      "SO3",
+      "2",
+      "sulfite",
+      "sunfit"
+    ],
+    [
+      "NO3",
+      "1",
+      "nitrate",
+      "nitrat"
+    ],
+    [
+      "CO3",
+      "2",
+      "carbonate",
+      "cacbonat"
+    ],
+    [
+      "PO4",
+      "3",
+      "phosphate",
+      "photphat"
+    ],
+    [
+      "OH",
+      "1",
+      "hydroxide",
+      "hiđroxit"
+    ],
+    [
+      "C2O4",
+      "2",
+      "oxalate",
+      "oxalat"
+    ],
+    [
+      "CrO4",
+      "2",
+      "chromate",
+      "cromat"
+    ],
+    [
+      "HCO3",
+      "1",
+      "hydrogen carbonate",
+      "hiđrocacbonat"
+    ],
+    [
+      "HSO3",
+      "1",
+      "hydrogen sulfite",
+      "hiđrosunfit"
+    ],
+    [
+      "CH3COO",
+      "1",
+      "acetate",
+      "axetat"
+    ],
+    [
+      "HCOO",
+      "1",
+      "formate",
+      "fomat"
+    ]
+  ]
+}

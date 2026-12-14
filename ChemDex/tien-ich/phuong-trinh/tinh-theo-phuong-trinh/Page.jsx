@@ -1,3 +1,4 @@
+import ToolBank from "../../../src/ToolBank";
 import { useLayoutEffect } from "react";
 export default function Page() {
   useLayoutEffect(initialize, []);
@@ -18,6 +19,7 @@ export default function Page() {
       </div>
 
       <main className="w-full max-w-4xl bg-white rounded-2xl shadow-[0_8px_30px_rgb(0,0,0,0.04)] border border-borderLight p-6 sm:p-8">
+        <ToolBank />
         <header className="mb-8 text-center sm:text-left border-b border-borderLight pb-6">
           <h1 className="text-2xl sm:text-3xl font-semibold text-textMain tracking-tight">
             Máy Tính Tỉ Lượng
