@@ -10,14 +10,20 @@ import { parseCIF } from '../shared/chemistry/cif.mjs';
 import { parseFormula } from '../shared/chemistry/formula.mjs';
 const read = file => JSON.parse(fs.readFileSync(file,'utf8'));
 
-test('Lab links require atom conservation, exact substances and an implemented preset', () => {
-  const curriculum = fs.readFileSync('lab-3d/src/data/experiments.ts','utf8');
-  const presets = fs.readFileSync('lab-3d/src/store/useAppStore.ts','utf8');
+test('Lab links require atom conservation, exact substances and an implemented preset', async () => {
+  const { outputFiles } = await build({
+    stdin: { contents: `
+      export { EXPERIMENT_CURRICULUM as curriculum } from './lab-3d/src/data/experiments.ts';
+      export { LAB_PRESET_IDS as presets } from './lab-3d/src/engine/presetInventory.ts';
+    `, resolveDir: process.cwd() },
+    bundle: true, write: false, platform: 'node', format: 'esm',
+  });
+  const { curriculum, presets } = await import('data:text/javascript;base64,' + Buffer.from(outputFiles[0].contents).toString('base64'));
   for (const [id, equation] of LAB_REACTIONS) {
     assert.ok(parseStudyEquation(equation), equation);
     assert.equal(resolveLabExperiment(equation)?.id, id);
-    assert.ok(curriculum.includes(`id: '${id}'`),id);
-    assert.ok(presets.includes(`experimentId === '${id}'`),id);
+    assert.ok(curriculum.some(lesson => lesson.id === id),id);
+    assert.ok(presets.includes(id),id);
   }
   assert.equal(resolveLabExperiment('2NaOH(aq) + 2HCl(aq) → 2H2O(l) + 2NaCl(aq)')?.id, 'acid_base_titration');
   for (const invalid of ['H2 + O2 -> H2O','NaCl -> Na + Cl','HCl + NaOH -> KCl + H2O','H2O ⇌ H+ + OH-','2H2 + O2 -> 2H2O','Cu + HCl -> CuCl2 + H2']) assert.equal(resolveLabExperiment(invalid), null, invalid);

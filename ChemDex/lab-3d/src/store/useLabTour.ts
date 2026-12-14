@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import { LAB_TOUR_STEPS } from '../data/labTour';
+import { EXPERIMENT_CURRICULUM } from '../data/experiments';
 import { useAppStore } from './useAppStore';
 
 export const LAB_TOUR_STORAGE_KEY = 'chemdex_lab_interactive_tour_v2';
@@ -17,10 +18,9 @@ function load(): TourProgress | null {
 function save(progress: TourProgress) {
   try { localStorage.setItem(LAB_TOUR_STORAGE_KEY, JSON.stringify(progress)); } catch { /* Keep session progress. */ }
 }
-const initial = load();
 interface TourState extends TourProgress {
   active: boolean;
-  initialize: (autoOpen: boolean) => void;
+  initialize: (autoOpen: boolean, search?: string) => void;
   start: () => void;
   pause: () => void;
   next: () => void;
@@ -32,9 +32,13 @@ interface TourState extends TourProgress {
   restartFrom: (stepId: string) => void;
 }
 const progressOf = (s: TourState): TourProgress => ({ index: s.index, completed: s.completed, done: s.done, vesselId: s.vesselId });
-export const useLabTour = create<TourState>((set, get) => ({
+export const createLabTourStore = (initial = load()) => create<TourState>((set, get) => ({
   ...(initial ?? empty), active: false,
-  initialize: autoOpen => { if (autoOpen && !initial) set({ active: true }); },
+  initialize: (autoOpen, search = '') => {
+    if (!autoOpen || initial) return;
+    const id = new URLSearchParams(search).get('experiment');
+    if (!EXPERIMENT_CURRICULUM.some(item => item.id === id)) set({ active: true });
+  },
   start: () => {
     if (get().completed) { set({ ...empty, active: true }); save(empty); }
     else { get().recover(); set({ active: true }); }
@@ -65,3 +69,5 @@ export const useLabTour = create<TourState>((set, get) => ({
     }
   },
 }));
+
+export const useLabTour = createLabTourStore();

@@ -33,8 +33,17 @@ export function verifiedAnswer(data) {
   const fallback = data.source === "fallback";
   const valid = conservedEquation(data.balancedEquation);
   const strings = list => Array.isArray(list) ? list.filter(item => typeof item === "string") : [];
+  const field = key => typeof data[key] === "string" ? data[key] : "";
   return {
-    ...Object.fromEntries(Object.entries(data).filter(([, value]) => typeof value === "string")),
+    originalOCR: field("originalOCR"),
+    correctedEquation: field("correctedEquation"),
+    reactionType: field("reactionType"),
+    reasoning: field("reasoning"),
+    ionicEquation: field("ionicEquation"),
+    redoxAnalysis: field("redoxAnalysis"),
+    detailedMechanism: field("detailedMechanism"),
+    practicalApplication: field("practicalApplication"),
+    arrowConditions: strings(data.arrowConditions),
     corrections: strings(data.corrections),
     productsPredicted: strings(data.productsPredicted),
     source: fallback ? "fallback" : "ai",

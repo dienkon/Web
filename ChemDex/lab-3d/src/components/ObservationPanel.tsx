@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { ObservationSession, OBSERVATION_PLANS } from '../engine/observation';
+import { useLabTour } from '../store/useLabTour';
 import { useAppStore } from '../store/useAppStore';
 
 export function ObservationPanel({ experimentId, onModeChange }: { experimentId: string; onModeChange(active: boolean): void }) {
@@ -28,6 +29,12 @@ export function ObservationPanel({ experimentId, onModeChange }: { experimentId:
     },250);
     return () => { clearInterval(timer); document.removeEventListener('visibilitychange',resetClock); session.current?.stop(); session.current = null; automatic.current = false; };
   }, [experimentId]);
+  useEffect(() => useLabTour.subscribe((tour, previous) => {
+    if (!tour.active || previous.active || !session.current) return;
+    if (['preparing', 'transferring', 'observing'].includes(session.current.phase)) {
+      useAppStore.getState().setSimulationPaused(true);
+    }
+  }), []);
   if (!OBSERVATION_PLANS[experimentId]) return null;
   const running = ['preparing','transferring','observing'].includes(phase);
   const labels: Record<string,string> = { idle:'Xem cách thực hiện và hiện tượng trong mô phỏng.', preparing:'Đang chuẩn bị mẫu…',transferring:'Đang chuyển lượng hóa chất đã đo…',observing:'Quan sát màu, khí, kết tủa và số đo trên bình.',complete:'Đã chạy phản ứng. Tiếp tục quan sát hoặc chuyển sang tự thực hành.',stopped:'Đã dừng quan sát tự động.',error:error || 'Quy trình đã dừng. Kiểm tra mẫu và dụng cụ rồi thử lại.' };

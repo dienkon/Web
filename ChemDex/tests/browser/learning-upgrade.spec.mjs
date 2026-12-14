@@ -54,7 +54,7 @@ test('small screens fit formulas, controls, header and the chat panel',async({pa
   expect((await page.locator('.reader-toolbar').boundingBox()).y).toBe(48);
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);
   await page.locator('.reader-toolbar').getByTitle('Quay lại danh sách tài liệu').click();
-  await expect(page.getByRole('heading',{name:'Thư viện nguyên tố và hợp chất',exact:true})).toBeVisible();
+  await expect(page.getByRole('heading',{name:'Thư viện hóa học',exact:true})).toBeVisible();
 });
 
 test('library LaTeX repairs older doubled commands and renders fractions',async({page})=>{
@@ -92,7 +92,7 @@ test('video URL analysis installs timed questions, pauses at the scene and respe
 test('a linked equation prepares the matching Lab 3D preset and opens its guide',async({page})=>{
  test.setTimeout(90000);
  await page.goto('/lab-3d/?experiment=golden_rain_synthesis');
- await expect(page.getByText('Tổng hợp "Mưa Vàng" (Kết tủa Chì Iotua PbI2)',{exact:true}).first()).toBeVisible({timeout:60000});
+ await expect(page.getByRole('heading',{name:/Mưa Vàng.*PbI2/}).first()).toBeVisible({timeout:60000});
  await expect(page.getByRole('button',{name:/Tất cả thí nghiệm/})).toBeVisible();
  await expect(page.locator('canvas')).toBeAttached();
 });
@@ -114,6 +114,7 @@ test('linked observation starts its real reaction, pauses and finishes with prod
  await page.goto('/lab-3d/?experiment=agcl_curdy_precipitation&observe=1');
  const observation=page.getByRole('region',{name:'Quan sát tự động'});
  await expect(observation).toBeVisible({timeout:60000});
+ await expect(page.locator('[data-lab-tour-active=true]')).toHaveCount(0);
  // Navigation can finish after the automatic run has already progressed.
  // Begin a fresh user-controlled run before checking pause/resume actions.
  await observation.getByRole('button',{name:'Tự thực hành',exact:true}).click();
@@ -129,5 +130,5 @@ test('linked observation starts its real reaction, pauses and finishes with prod
  await observation.getByRole('button',{name:'Dừng',exact:true}).click();
  await expect(observation.getByRole('status')).toContainText('Đã dừng');
  await observation.getByRole('button',{name:'Tự thực hành',exact:true}).click();
- await expect(page.getByRole('heading',{name:'Đong dung dịch Bạc Nitrat vào ống đong',exact:true})).toBeVisible();
+ await expect(page.getByRole('heading',{name:'Chuẩn bị hai mẫu',exact:true})).toBeVisible();
 });

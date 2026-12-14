@@ -54,3 +54,10 @@ test("OCR keeps the identities and direction of the original equation", () => {
   assert.ok(!conservedEquation("Fe^3+→Fe^2+"));
   assert.ok(!conservedEquation("Fe^0+→Fe"));
 });
+
+test("AI explanations and conditions contain only displayable text", () => {
+  const result = verifiedAnswer({ reasoning: {}, arrowConditions: ["heat", 2], productsPredicted: [{}, "H2O"] });
+  assert.equal(result.reasoning, "");
+  assert.deepEqual(result.arrowConditions, ["heat"]);
+  assert.deepEqual(result.productsPredicted, ["H2O"]);
+});

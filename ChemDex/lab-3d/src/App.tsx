@@ -765,7 +765,9 @@ export default function App() {
   const tourActive = useLabTour(state => state.active);
   const tourIndex = useLabTour(state => state.index);
   const tourStep = LAB_TOUR_STEPS[tourIndex].id;
-  useEffect(() => { useLabTour.getState().initialize(!isDev && !useAppStore.getState().isPresentationMode); }, []);
+  useEffect(() => {
+    useLabTour.getState().initialize(!isDev && !useAppStore.getState().isPresentationMode, window.location.search);
+  }, []);
   const changeWorkspace = (mode: 'manual' | 'auto') => {
     setWorkspace(mode);
     const url = new URL(window.location.href);
