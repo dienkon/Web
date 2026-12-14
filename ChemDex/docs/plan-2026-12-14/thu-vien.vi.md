@@ -68,3 +68,11 @@ Khi chạy lại, lọc từng `article` có `story.status` hoặc `application.
 - Phân lớp hiển thị cho mô hình có nguồn, tọa độ xấp xỉ, thành phần ion, sơ đồ thành phần và vật liệu minh họa. Giữ thông tin trong ảnh xuất và dữ liệu tải xuống khi định dạng cho phép. Khi không có hình học đáng tin, giải thích giới hạn ngay cạnh nút đo.
 - Chạy `tests/structure-generation.test.mjs`, `reference-geometries.test.mjs`, `molecular-isomers.test.mjs` và `npm run test:crystals`. Thử mở từ lab, thư viện và URL trực tiếp. Kiểm tra không nhầm công thức trùng giữa nhiều đồng phân.
 - Báo cáo `shared/library-coverage.generated.json` ghi 644 định danh có liên kết qua 624 tài liệu. Đây là tập tài liệu gắn với cấu trúc. Tách chỉ số này khỏi số bài biên tập và khỏi số mô hình xác thực.
+
+## Cập nhật ngày 15/12/2026
+
+[Phiếu sơ bộ](duyet-thu.csv) có 20 bài cũ. [Đề cương](de-cuong.csv) có 20 ý tưởng, mỗi nhóm cần bổ sung có 5 ý tưởng. Các dòng này chưa phải bài đã duyệt. Cột giờ trống nghĩa là chưa đo. Bổ sung phiếu theo ID trong [danh sách gốc](bien-tap.csv), ghi giờ thực và bằng chứng riêng cho mỗi bài. Khi gộp bài, dùng ID còn tồn tại ở cột chuyển hướng.
+
+Chạy `python -B scripts/editorial-batches.py` từ thư mục ChemDex để tạo lại [lô công việc](lo-bien-tap.csv). Trình kiểm kê đọc bốn chỉ mục thư viện hiện có, từ chối ID trùng và chỉ giảm số bài cần duyệt khi trạng thái là “Đã duyệt”, người biên tập và người duyệt khác nhau và có bằng chứng. Cần người duyệt kiểm tra nội dung bằng chứng và nguồn. Số lượng bài cần bổ sung tính từ các chỉ mục, chưa tính đề cương chưa xuất bản.
+
+Lần chạy đầu có 490 bài cần duyệt lại, 1.392 bài cần bổ sung và 191 lô tối đa 10 bài. Kiểm thử bằng `python -B -m unittest discover -s tests -p test_editorial_batches.py`.
