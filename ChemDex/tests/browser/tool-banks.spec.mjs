@@ -13,25 +13,8 @@ test("every tool has its own usable offline bank", async ({
     timeout: 100000,
   });
   await context.setOffline(true);
-  await page.goto("/tien-ich/tra-cuu/doc-danh-phap/");
-  const field = page.locator("#formulaInput");
-  for (const [q, expected] of [
-    ["thuoc tim", "KMnO4"],
-    ["FeCl3", "iron(III) chloride"],
-    ["C2H6O", "methoxymethane"],
-    ["Co", "Cobalt"],
-    ["CO", "carbon monoxide"],
-    ["CuSO₄·5H₂O", "pentahydrate"],
-  ]) {
-    await field.fill(q);
-    await expect(page.locator("#resultContent")).toContainText(expected);
-  }
-  await field.fill("Na2Cl");
-  await expect(page.locator("#resultContent")).not.toContainText(
-    "sodium chloride",
-  );
-  await field.fill("sat III clorua");
-  await expect(page.locator("#resultContent")).toContainText("FeCl3");
+  await checkNames(page);
+  await checkReferences(page);
   await page.goto("/tien-ich/phuong-trinh/chuoi-phan-ung/");
   await page.getByText("Kho chuỗi phản ứng", { exact: true }).click();
   await page.getByText("Mở chỉ mục chuỗi", { exact: true }).click();
@@ -83,4 +66,86 @@ test("every tool has its own usable offline bank", async ({
       await expect(page.locator("#molarMass")).toHaveValue(/\d/);
     expect(errors, route).toEqual([]);
   }
+});
+
+test("nomenclature distinguishes elements, isomers and unknown formulas online", async ({page}) => {
+  await checkNames(page);
+});
+
+async function checkNames(page) {
+  await page.goto("/tien-ich/tra-cuu/doc-danh-phap/");
+  const field = page.locator("#formulaInput");
+  for (const [q, expected] of [
+    ["thuoc tim", "KMnO4"],
+    ["FeCl3", "iron(III) chloride"],
+    ["C2H6O", "methoxymethane"],
+    ["Co", "Cobalt"],
+    ["CO", "carbon monoxide"],
+    ["CuSO₄·5H₂O", "pentahydrate"],
+  ]) {
+    await field.fill(q);
+    await expect(page.locator("#resultContent")).toContainText(expected);
+  }
+  await field.fill("Na2Cl");
+  await expect(page.locator("#resultContent")).not.toContainText(
+    "sodium chloride",
+  );
+  await field.fill("sat III clorua");
+  await expect(page.locator("#resultContent")).toContainText("FeCl3");
+}
+
+const references = [
+  ['tinh-tan', 'AgCl', ['AgCl(s)', 'Ag^+(aq)', 'Cl^-(aq)']],
+  ['day-dien-hoa', 'Zn(s) CuSO4(aq)', ['ZnSO4(aq)', 'Cu(s)']],
+  ['mau-sac-nhan-biet', 'AgCl trắng', ['AgCl', 'trắng']],
+  ['danh-phap-huu-co', 'C3H4', ['prop-1-yne', 'cyclopropene']],
+  ['dieu-kien-phan-ung', 'CaCO3(s) CaO(s) CO2(g)', ['CaCO3(s)', 'nóng']],
+];
+
+async function checkReferences(page) {
+  for (const [slug, query, evidence] of references) {
+    await test.step(slug, async () => {
+      await page.goto('/tien-ich/tra-cuu/' + slug + '/');
+      if (slug === 'tinh-tan') {
+        await expect(page.locator('#rules li').filter({hasText:'Cl⁻'})).toContainText('Ag⁺');
+        await expect(page.locator('#rules li').first()).toContainText('Na⁺');
+      }
+      if (slug === 'day-dien-hoa') {
+        await page.locator('[data-target="electro"]').click();
+        const rows = page.locator('#electro tbody tr');
+        await expect(rows.filter({hasText:'Zn²⁺'})).toContainText('-0.76 V');
+        await expect(rows.filter({hasText:'Cu²⁺'})).toContainText('+0.34 V');
+      }
+      if (slug === 'danh-phap-huu-co') {
+        await expect(page.locator('#m-carbon')).toContainText('Meth-');
+        await page.locator('[data-target="group"]').click();
+        await expect(page.locator('#group')).toBeVisible();
+        await page.locator('[data-target="m-carbon"]').click();
+        await expect(page.locator('#m-carbon')).toContainText('Eth-');
+      }
+      await page.locator('.bank-open').click();
+      const bank = page.getByRole('dialog', {name:'Kho dữ liệu công cụ'});
+      const input = bank.getByRole('searchbox');
+      const results = bank.locator('.bank-rows');
+      for (const term of [query, 'no_such_chemical_9317', query]) {
+        await input.fill(term);
+        if (term === query) {
+          for (const text of evidence) await expect(results).toContainText(text);
+        } else {
+          await expect(results.locator('article')).toHaveCount(0);
+          await expect(results).toContainText('Không có kết quả');
+        }
+      }
+      // Native search inputs consume Escape to clear a nonempty query.
+      await input.press('Shift+Tab');
+      await expect(bank.getByRole('button',{name:/Đóng/})).toBeFocused();
+      await page.keyboard.press('Escape');
+      await expect(bank).not.toBeVisible();
+    });
+  }
+}
+
+test('five reference banks clear absent results and recover online', async ({page}) => {
+  test.setTimeout(120000);
+  await checkReferences(page);
 });

@@ -155,15 +155,30 @@ self.addEventListener("fetch", event => {
     const navigate = req.mode === "navigate";
     const pinned = !navigate && event.clientId ? await readRecord(pinPath(event.clientId)) : null;
     const active = pinned || await readRecord(pointer);
-    if (!active?.urls.includes(file)) return fetch(req);
+    if (!active?.urls.includes(file) && !(navigate && urls.has(file))) return fetch(req);
     if (navigate) {
       try {
         const online = await fetch(req);
-        if (online.ok || ![404, 503].includes(online.status)) return online;
+        if (online.ok) {
+          // A network document can already be B while A is still the last
+          // complete package. Never assign such a tab to A at promotion.
+          if (event.resultingClientId && active?.name !== key && urls.has(file)) {
+            const current = { name: key, urls: bundle.urls, network: true };
+            await saveRecord(pinPath(event.resultingClientId), current).catch(() => {});
+          }
+          return online;
+        }
+        if (!active?.urls.includes(file) || ![404, 503].includes(online.status)) return online;
         const saved = await (await caches.open(active.name)).match(file);
         if (!saved) return online;
       } catch { /* disconnected */ }
+      if (!active?.urls.includes(file)) return Response.error();
       if (event.resultingClientId) await saveRecord(pinPath(event.resultingClientId), active);
+    }
+    if (pinned?.network && pinned.name === key && pinned.name !== (await readRecord(pointer))?.name) {
+      // Before publication, only the network or this version's verified
+      // partial cache can supply a module for a network-opened document.
+      try { return await fetch(req); } catch { /* matching cached asset below */ }
     }
     // Online pages from a newer build must not load old unversioned resources.
     if (!navigate && !pinned && active.name !== key) {

@@ -9,6 +9,7 @@ import { once } from "node:events";
 
 const worker = readFileSync(new URL("../../sw.js", import.meta.url), "utf8");
 const urls = ["/first", "/second"];
+const modulePath = id => "/lazy-" + id + ".js";
 let version = "A";
 let fail = false;
 let corrupt = false;
@@ -18,12 +19,14 @@ const server = createServer((req, res) => {
   if (req.url === "/sw.js") {
     res.setHeader("Content-Type", "application/javascript");
     const digest = createHash("sha256").update(version).digest("hex");
-    const bundle = { version, bytes: 2, urls, checksums: Object.fromEntries(urls.map(url => [url, digest])) };
+    const paths = [...urls, modulePath(version)];
+    const bundle = { version, bytes: paths.length, urls: paths, checksums: Object.fromEntries(paths.map(url => [url, digest])) };
     return res.end("self.bundle=" + JSON.stringify(bundle) + ";\n" + worker);
   }
   res.setHeader("Content-Type", req.url === "/" ? "text/html" : "text/plain");
   if (fail && req.url === "/second") res.statusCode = 503;
-  if (urls.includes(req.url)) downloads++;
+  if (req.url.startsWith("/lazy-") && req.url !== modulePath(version)) res.statusCode = 404;
+  if (urls.includes(req.url) || req.url.startsWith("/lazy-")) downloads++;
   res.end(corrupt && req.url === "/second" ? "X" : version);
 });
 
@@ -71,7 +74,11 @@ try {
   assert.deepEqual(await readOffline(), ["A", "A"]);
   const oldTab = await context.newPage();
   const documentUrl = new URL("/first", page.url()).href;
-  const lazy = tab => tab.evaluate(async () => (await fetch("/second")).text());
+  const lazy = (tab, path = "/second") => tab.evaluate(async path => {
+    const response = await fetch(path);
+    if (!response.ok) throw Error("Missing " + path);
+    return response.text();
+  }, path);
   await context.setOffline(true);
   await oldTab.goto(documentUrl);
   assert.equal(await lazy(oldTab), "A");
@@ -100,6 +107,9 @@ try {
   assert.ok((await message("tools-download")).error);
   assert.deepEqual(await readOffline(), ["A", "A"]);
   corrupt = false;
+  const onlineB = await context.newPage();
+  await onlineB.goto(documentUrl);
+  assert.equal(await lazy(onlineB), "B");
   assert.equal((await message("tools-download")).ready, true);
   assert.deepEqual(await readOffline(), ["B", "B"]);
   await context.setOffline(true);
@@ -107,6 +117,11 @@ try {
   await newTab.goto(documentUrl);
   assert.equal(await lazy(oldTab), "A");
   assert.equal(await lazy(newTab), "B");
+  assert.equal(await lazy(oldTab, modulePath("A")), "A");
+  assert.equal(await lazy(newTab, modulePath("B")), "B");
+  assert.equal(await lazy(onlineB), "B", "online B opened before upgrade must not switch to A");
+  assert.equal(await lazy(onlineB, modulePath("B")), "B");
+  await onlineB.close();
   await oldTab.close();
   await newTab.close();
   await context.setOffline(false);
