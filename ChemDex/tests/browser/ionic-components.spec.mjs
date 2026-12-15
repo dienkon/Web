@@ -15,9 +15,10 @@ test('copper sulfate shows whole-ion charges and only internal sulfate bonds in 
  await expect(viewer.locator('.atom-readout')).toContainText('không phải số đo cấu trúc');await expect(viewer.locator('.atom-readout')).not.toContainText('Å');
  await viewer.evaluate(v=>{v.selected=[];const a=v.parsedModel.atoms;v.pick({...a[1],index:1});v.pick({...a[2],index:2});});
  await expect(viewer.locator('.atom-readout')).toContainText('Khoảng cách minh họa:');
- const pngEvent = page.waitForEvent('download');
- await viewer.locator('[data-png]').click();
- const png = await pngEvent;
+ const [png] = await Promise.all([
+   page.waitForEvent('download'),
+   viewer.locator('[data-png]').click(),
+ ]);
  expect(png.suggestedFilename()).toMatch(/\.png$/);
  const bytes = await readFile(await png.path());
  const ink = await page.evaluate(async data => {
@@ -26,13 +27,20 @@ test('copper sulfate shows whole-ion charges and only internal sulfate bonds in 
    await image.decode();
    const canvas = document.createElement('canvas');
    canvas.width = image.width;
-   canvas.height = 60;
+   canvas.height = image.height;
    const ctx = canvas.getContext('2d');
-   ctx.drawImage(image, 0, 60 - image.height);
-   return [0,30].map(y => ctx.getImageData(0,y,image.width,30).data.filter((n,i) => i%4===0 && n<150).length);
+   ctx.drawImage(image, 0, 0);
+   const frame = ctx.getImageData(0,0,image.width,image.height-60).data;
+   let colored = 0;
+   for (let i = 0; i < frame.length; i += 4) {
+     if (Math.abs(frame[i] - frame[i+2]) > 50) colored++;
+   }
+   const lines = [60,30].map(y => ctx.getImageData(0,image.height-y,image.width,30).data.filter((n,i) => i%4===0 && n<150).length);
+   return [...lines, colored];
  },bytes.toString('base64'));
  expect(ink[0]).toBeGreaterThan(20);
  expect(ink[1]).toBeGreaterThan(20);
+ expect(ink[2]).toBeGreaterThan(20);
  const download=page.waitForEvent('download');await viewer.getByRole('button',{name:'SDF / CIF ↓',exact:true}).click();expect((await download).suggestedFilename()).toBe('chem-cuso4-thanh-phan.sdf');
  await page.getByRole('group',{name:'Cách biểu diễn cấu trúc'}).getByRole('button',{name:'Tinh thể',exact:true}).click();
  const crystal=page.locator('.published-crystal').first();await expect(crystal.locator('[role=status]')).toHaveAttribute('data-state','ready');

@@ -14,12 +14,15 @@ test('editor can restore and export a local draft when cloud imports fail', asyn
   await page.locator('#draft-restore-btn').click();
   const toggle = page.getByRole('button',{name:'Xuất',exact:true});
   await toggle.click();
-  await expect(page.locator('#export-selected-btn')).toBeVisible();
+  const selected = page.getByRole('button', { name: 'Xuất nguyên tố đang chọn', exact: true });
+  await expect(selected).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Xuất các mục chưa lưu', exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Xuất toàn bộ 118 nguyên tố', exact: true })).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(toggle).toBeFocused();
   await toggle.press('Enter');
   const download = page.waitForEvent('download');
-  await page.locator('#export-selected-btn').click();
+  await selected.click();
   const file = await download;
   expect(file.suggestedFilename()).toBe('004_Be.json');
   expect(JSON.parse(await readFile(await file.path(),'utf8'))).toEqual(data);

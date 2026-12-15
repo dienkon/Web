@@ -120,11 +120,11 @@
 
         <!-- Import JSON -->
         <button
-          id="import-json-btn"
+          id="import-json-btn" aria-label="Nhập file JSON cho nguyên tố"
           class="tree-btn hover:bg-slate-800 text-slate-300 text-xs py-1.5 px-2.5"
           title="Nhập file JSON cho nguyên tố"
         >
-          <i class="fa-solid fa-file-import text-xs"></i>
+          <i aria-hidden="true" class="fa-solid fa-file-import text-xs"></i>
           <span class="hidden md:inline">Nhập</span>
         </button>
         <input type="file" id="import-file-input" accept=".json" class="hidden" />
@@ -134,9 +134,9 @@
           <button id="export-toggle" type="button" aria-expanded="false" aria-controls="export-options"
             class="tree-btn bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs py-1.5 px-3 flex items-center gap-1.5"
           >
-            <i class="fa-solid fa-file-export text-xs text-blue-400"></i>
+            <i aria-hidden="true" class="fa-solid fa-file-export text-xs text-blue-400"></i>
             <span>Xuất</span>
-            <i class="fa-solid fa-chevron-down text-[10px]"></i>
+            <i aria-hidden="true" class="fa-solid fa-chevron-down text-[10px]"></i>
           </button>
           <div
             id="export-options" hidden class="absolute right-0 top-full mt-1 w-56 de-glass rounded-xl shadow-2xl py-1.5 border border-slate-700/80 z-50 animate-fade-in"
@@ -145,14 +145,14 @@
               id="export-selected-btn"
               class="w-full text-left px-3 py-2 text-xs text-slate-200 hover:bg-slate-700/60 flex items-center gap-2"
             >
-              <i class="fa-solid fa-file-lines text-blue-400"></i>
+              <i aria-hidden="true" class="fa-solid fa-file-lines text-blue-400"></i>
               <span>Xuất nguyên tố đang chọn</span>
             </button>
             <button
               id="export-dirty-btn"
               class="w-full text-left px-3 py-2 text-xs text-amber-300 hover:bg-slate-700/60 flex items-center gap-2"
             >
-              <i class="fa-solid fa-pen-to-square text-amber-400"></i>
+              <i aria-hidden="true" class="fa-solid fa-pen-to-square text-amber-400"></i>
               <span>Xuất các mục chưa lưu</span>
             </button>
             <div class="my-1 border-t border-slate-700/60"></div>
@@ -160,7 +160,7 @@
               id="export-all-btn"
               class="w-full text-left px-3 py-2 text-xs text-emerald-300 hover:bg-slate-700/60 flex items-center gap-2 font-semibold"
             >
-              <i class="fa-solid fa-folder-tree text-emerald-400"></i>
+              <i aria-hidden="true" class="fa-solid fa-folder-tree text-emerald-400"></i>
               <span>Xuất toàn bộ 118 nguyên tố</span>
             </button>
           </div>

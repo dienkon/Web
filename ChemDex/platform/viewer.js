@@ -81,33 +81,37 @@ export class ChemStructureViewer extends HTMLElement {
       if (document.fullscreenElement) document.exitFullscreen();
       else panel.requestFullscreen?.().catch(() => {});
     };
-    this.querySelector("[data-png]").onclick = async () => {
-      if (!this.viewer && !this.fallback) return;
-      const image = new Image();
-      image.src = this.fallback?.pngURI() ?? this.viewer.pngURI();
+    this.querySelector("[data-png]").onclick = async ({ currentTarget: button }) => {
+      if (button.disabled || (!this.viewer && !this.fallback)) return;
+      button.disabled = true;
       const fileId = this.record?.id ?? "structure";
       const caption = this.geometry?.label ?? "";
       const name = this.record?.name_vi ?? this.record?.formula ?? "ChemDex";
       const provenance = this.geometry?.provenance ?? "";
       try {
-        await image.decode();
+        // Capture the displayed frame and its legend together. Avoid synchronous
+        // PNG encoding and decoding of a second, full-size WebGL snapshot.
+        const frame = this.fallback ? this.querySelector(".canvas-shell canvas") : this.viewer.getCanvas();
+        if (!frame?.width || !frame.height) throw new Error("Missing frame");
         const canvas = document.createElement("canvas");
-        canvas.width = Math.max(image.naturalWidth, 640);
-        canvas.height = image.naturalHeight + 60;
+        canvas.width = Math.max(frame.width, 640);
+        canvas.height = frame.height + 60;
         const context = canvas.getContext("2d");
         context.fillStyle = "#ffffff";
         context.fillRect(0, 0, canvas.width, canvas.height);
-        context.drawImage(image, (canvas.width - image.naturalWidth) / 2, 0);
+        context.drawImage(frame, (canvas.width - frame.width) / 2, 0);
         context.fillStyle = "#15394b";
         context.font = "bold 15px sans-serif";
         context.fillText([name, provenance].filter(Boolean).join(" · "), 12, canvas.height - 36, canvas.width - 24);
         context.font = "14px sans-serif";
         context.fillText(caption, 12, canvas.height - 13, canvas.width - 24);
-        Object.assign(document.createElement("a"), {
-          href: canvas.toDataURL("image/png"), download: fileId + ".png",
-        }).click();
+        const blob = await new Promise(resolve => canvas.toBlob(resolve, "image/png"));
+        if (!blob) throw new Error("PNG encoding failed");
+        download(fileId + ".png", blob, "image/png");
       } catch {
-        this.status("Không xuất được ảnh. Hãy thử lại sau khi mô hình tải xong.");
+        this.status("Không xuất được ảnh. Hãy thử lại sau khi mô hình tải xong.", true);
+      } finally {
+        button.disabled = false;
       }
     };
     this.querySelector("[data-file]").onclick = () => {
