@@ -3,7 +3,6 @@
  */
 import { state } from "./data-editor/state.js";
 import {
-  initFirebase,
   loadCloudDataOnce,
   ensureElementData,
   saveElementToCloud,
@@ -83,7 +82,6 @@ class DataEditorApp {
     this.bindState();
 
     // 5. Initialize Firebase in background
-    initFirebase();
     this.initCloud();
 
     // 6. Check URL query params for initial element, fallback to H
@@ -393,7 +391,29 @@ class DataEditorApp {
       };
     }
 
-    // 5. Export Dropdown Actions
+    // Keep the export actions reachable with a keyboard or touch screen.
+    const dropdown = document.getElementById("export-dropdown");
+    const toggle = document.getElementById("export-toggle");
+    const options = document.getElementById("export-options");
+    const showOptions = visible => {
+      options.hidden = !visible;
+      toggle.setAttribute("aria-expanded", String(visible));
+    };
+    toggle.onclick = () => showOptions(options.hidden);
+    dropdown.addEventListener("keydown", event => {
+      if (event.key === "Escape" && !options.hidden) {
+        event.stopPropagation();
+        showOptions(false);
+        toggle.focus();
+      }
+    });
+    document.addEventListener("click", event => {
+      if (!dropdown.contains(event.target) || options.contains(event.target)) showOptions(false);
+    });
+    dropdown.addEventListener("focusout", event => {
+      if (event.relatedTarget && !dropdown.contains(event.relatedTarget)) showOptions(false);
+    });
+
     const exportSelectedBtn = document.getElementById("export-selected-btn");
     if (exportSelectedBtn) {
       exportSelectedBtn.onclick = () => {

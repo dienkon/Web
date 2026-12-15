@@ -357,7 +357,7 @@ code, pre, .font-mono {
               /<script[^>]*src=["']https:\/\/cdn\.tailwindcss\.com[^"']*["'][^>]*><\/script>/g,
               '<link rel="stylesheet" href="/css/utilities.css">',
             )
-            .replace(/<script>\s*tailwind\.config\s*=[\s\S]*?<\/script>/g, "")
+            .replace(/<script>\s*(?:if \(window\.tailwind\) )?tailwind\.config\s*=[\s\S]*?<\/script>/g, "")
             // Rewrite external CDN assets to local bundled offline assets
             .replace(
               /https:\/\/cdnjs\.cloudflare\.com\/ajax\/libs\/font-awesome\/[^"']+\/css\/all\.min\.css/g,

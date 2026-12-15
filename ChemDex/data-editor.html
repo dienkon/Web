@@ -24,7 +24,7 @@
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
     <script>
-      tailwind.config = {
+      if (window.tailwind) tailwind.config = {
         darkMode: "class",
         theme: {
           extend: {
@@ -130,8 +130,8 @@
         <input type="file" id="import-file-input" accept=".json" class="hidden" />
 
         <!-- Export Dropdown -->
-        <div class="relative group">
-          <button
+        <div id="export-dropdown" class="relative">
+          <button id="export-toggle" type="button" aria-expanded="false" aria-controls="export-options"
             class="tree-btn bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs py-1.5 px-3 flex items-center gap-1.5"
           >
             <i class="fa-solid fa-file-export text-xs text-blue-400"></i>
@@ -139,9 +139,9 @@
             <i class="fa-solid fa-chevron-down text-[10px]"></i>
           </button>
           <div
-            class="absolute right-0 top-full mt-1 w-56 de-glass rounded-xl shadow-2xl py-1.5 border border-slate-700/80 hidden group-hover:block z-50 animate-fade-in"
+            id="export-options" hidden class="absolute right-0 top-full mt-1 w-56 de-glass rounded-xl shadow-2xl py-1.5 border border-slate-700/80 z-50 animate-fade-in"
           >
-            <button
+            <button type="button"
               id="export-selected-btn"
               class="w-full text-left px-3 py-2 text-xs text-slate-200 hover:bg-slate-700/60 flex items-center gap-2"
             >

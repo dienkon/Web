@@ -1,25 +1,8 @@
 /**
  * ChemDex Data Editor - Firebase & Firestore Service
  */
-import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
-import {
-  getAuth,
-  GoogleAuthProvider,
-  signInWithPopup,
-  signInAnonymously,
-  signOut,
-  onAuthStateChanged,
-} from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
-import {
-  getFirestore,
-  collection,
-  doc,
-  getDoc,
-  getDocs,
-  setDoc,
-  serverTimestamp,
-  writeBatch,
-} from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+// Loading the cloud SDK must never block opening local files or exporting drafts.
+let authSdk, storeSdk, initializing;
 import { state } from "./state.js";
 import { showToast } from "./utils.js";
 
@@ -41,20 +24,33 @@ let db = null;
 let googleProvider = null;
 let isInitialized = false;
 
-export function initFirebase() {
+export async function initFirebase() {
+  if (!initializing) initializing = connect().finally(() => { initializing = null; });
+  return initializing;
+}
+
+async function connect() {
   if (isInitialized) return { app, auth, db };
   try {
-    app = initializeApp(firebaseConfig);
-    auth = getAuth(app);
-    db = getFirestore(app);
-    googleProvider = new GoogleAuthProvider();
+    const [core, authentication, storage] = await Promise.all([
+      import("https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js"),
+      import("https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js"),
+      import("https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js"),
+    ]);
+    authSdk = authentication;
+    storeSdk = storage;
+    app = core.initializeApp(firebaseConfig);
+    auth = authSdk.getAuth(app);
+    db = storeSdk.getFirestore(app);
+    googleProvider = new authSdk.GoogleAuthProvider();
 
-    onAuthStateChanged(auth, (user) => {
+    authSdk.onAuthStateChanged(auth, (user) => {
       state.setCurrentUser(user);
     });
 
     isInitialized = true;
   } catch (err) {
+    auth = db = null;
     console.warn("Failed to initialize Firebase:", err);
     state.setCloudStatus("offline");
   }
@@ -62,9 +58,10 @@ export function initFirebase() {
 }
 
 export async function loginWithGoogle() {
-  if (!auth) initFirebase();
+  if (!auth) await initFirebase();
+  if (!auth) throw new Error("Chưa kết nối được dịch vụ đăng nhập.");
   try {
-    const res = await signInWithPopup(auth, googleProvider);
+    const res = await authSdk.signInWithPopup(auth, googleProvider);
     showToast(`Đăng nhập thành công: ${res.user.displayName || res.user.email}`, "success");
     return res.user;
   } catch (err) {
@@ -75,9 +72,10 @@ export async function loginWithGoogle() {
 }
 
 export async function loginAnonymouslyUser() {
-  if (!auth) initFirebase();
+  if (!auth) await initFirebase();
+  if (!auth) throw new Error("Chưa kết nối được dịch vụ đăng nhập.");
   try {
-    const res = await signInAnonymously(auth);
+    const res = await authSdk.signInAnonymously(auth);
     showToast("Đăng nhập ẩn danh thành công", "success");
     return res.user;
   } catch (err) {
@@ -90,7 +88,7 @@ export async function loginAnonymouslyUser() {
 export async function logoutUser() {
   if (!auth) return;
   try {
-    await signOut(auth);
+    await authSdk.signOut(auth);
     showToast("Đã đăng xuất", "info");
   } catch (err) {
     console.error("Logout failed:", err);
@@ -102,7 +100,7 @@ export async function logoutUser() {
  * Gracefully falls back to offline if network fails.
  */
 export async function loadCloudDataOnce() {
-  if (!db) initFirebase();
+  if (!db) await initFirebase();
   if (!db) {
     state.setCloudStatus("offline");
     return new Map();
@@ -110,7 +108,7 @@ export async function loadCloudDataOnce() {
 
   try {
     state.setCloudStatus("connecting");
-    const snapshot = await getDocs(collection(db, COLLECTION_NAME));
+    const snapshot = await storeSdk.getDocs(storeSdk.collection(db, COLLECTION_NAME));
     const cloudMap = new Map();
 
     snapshot.forEach((docSnap) => {
@@ -220,6 +218,7 @@ export async function ensureElementData(symbol) {
       const res = await fetch(`./data/${meta.file}`, { cache: "no-store" });
       if (res.ok) {
         const localData = await res.json();
+        if (state.workingCopies.has(sym)) return state.getWorkingCopy(sym);
         // Merge meta fields into data
         const merged = {
           ...localData,
@@ -238,6 +237,7 @@ export async function ensureElementData(symbol) {
     }
   }
 
+  if (state.workingCopies.has(sym)) return state.getWorkingCopy(sym);
   // 3. Create empty placeholder
   const placeholder = createEmptyElementPlaceholder(meta);
   state.setInitialElementData(sym, placeholder);
@@ -249,9 +249,10 @@ export async function ensureElementData(symbol) {
  * Crucial: Only invoked on explicit user save button click!
  */
 export async function saveElementToCloud(symbol) {
-  if (!db) initFirebase();
+  if (!db) await initFirebase();
+  if (!db) throw new Error("Không thể kết nối. Hãy xuất bản nháp để giữ dữ liệu.");
   const sym = symbol.toUpperCase();
-  const working = state.getWorkingCopy(sym);
+  const working = structuredClone(state.getWorkingCopy(sym));
   const meta = state.getElementMeta(sym);
 
   if (!working) {
@@ -259,18 +260,18 @@ export async function saveElementToCloud(symbol) {
   }
 
   const user = state.currentUser;
-  const docRef = doc(db, COLLECTION_NAME, sym);
+  const docRef = storeSdk.doc(db, COLLECTION_NAME, sym);
 
   const payload = {
     symbol: sym,
     number: working.number || meta?.number || 0,
     data: working,
-    updatedAt: serverTimestamp(),
+    updatedAt: storeSdk.serverTimestamp(),
     updatedBy: user ? user.email || user.uid : "anonymous_admin",
   };
 
-  await setDoc(docRef, payload, { merge: true });
-  state.markSaved(sym);
+  await storeSdk.setDoc(docRef, payload, { merge: true });
+  state.markSaved(sym, working);
   showToast(`Đã lưu ${sym} (${working.nameVi || working.nameEn || ""}) lên Firebase`, "success");
   return true;
 }
@@ -279,7 +280,8 @@ export async function saveElementToCloud(symbol) {
  * Saves all dirty elements to Firestore in batch.
  */
 export async function saveAllDirtyToCloud() {
-  if (!db) initFirebase();
+  if (!db) await initFirebase();
+  if (!db) throw new Error("Không thể kết nối. Hãy xuất bản nháp để giữ dữ liệu.");
   const dirtyList = state.getDirtyList();
   if (dirtyList.length === 0) {
     showToast("Không có thay đổi nào cần lưu", "info");
@@ -287,33 +289,33 @@ export async function saveAllDirtyToCloud() {
   }
 
   const user = state.currentUser;
-  const batch = writeBatch(db);
+  const batch = storeSdk.writeBatch(db);
   const savedSymbols = [];
 
   for (const sym of dirtyList) {
-    const working = state.getWorkingCopy(sym);
+    const working = structuredClone(state.getWorkingCopy(sym));
     const meta = state.getElementMeta(sym);
     if (!working) continue;
 
-    const docRef = doc(db, COLLECTION_NAME, sym);
+    const docRef = storeSdk.doc(db, COLLECTION_NAME, sym);
     batch.set(
       docRef,
       {
         symbol: sym,
         number: working.number || meta?.number || 0,
         data: working,
-        updatedAt: serverTimestamp(),
+        updatedAt: storeSdk.serverTimestamp(),
         updatedBy: user ? user.email || user.uid : "anonymous_admin",
       },
       { merge: true }
     );
-    savedSymbols.push(sym);
+    savedSymbols.push({sym, working});
   }
 
   await batch.commit();
 
-  savedSymbols.forEach((sym) => {
-    state.markSaved(sym);
+  savedSymbols.forEach(({sym, working}) => {
+    state.markSaved(sym, working);
   });
 
   showToast(`Đã lưu thành công ${savedSymbols.length} nguyên tố lên Firebase`, "success");
@@ -324,10 +326,11 @@ export async function saveAllDirtyToCloud() {
  * Reloads document from Firestore for a specific element.
  */
 export async function reloadElementFromCloud(symbol) {
-  if (!db) initFirebase();
+  if (!db) await initFirebase();
+  if (!db) throw new Error("Không thể kết nối. Hãy xuất bản nháp để giữ dữ liệu.");
   const sym = symbol.toUpperCase();
-  const docRef = doc(db, COLLECTION_NAME, sym);
-  const docSnap = await getDoc(docRef);
+  const docRef = storeSdk.doc(db, COLLECTION_NAME, sym);
+  const docSnap = await storeSdk.getDoc(docRef);
 
   if (docSnap.exists() && docSnap.data().data) {
     const cloudData = docSnap.data().data;

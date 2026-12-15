@@ -37,6 +37,16 @@ test("draft recovery uses the editable map, preserves other tabs and handles blo
   assert.equal(data.get("chemdex_draft_CU"), otherTab);
   state.cancelChanges("Cu");
   assert.equal(data.get("chemdex_draft_CU"), otherTab);
+  state.setWorkingCopyDirect("Fe", { name: "submitted" });
+  const submitted = structuredClone(state.getWorkingCopy("Fe"));
+  state.setWorkingCopyDirect("Fe", { name: "changed while waiting" });
+  state.markSaved("Fe", submitted);
+  assert.equal(state.isDirty("Fe"), true);
+  assert.equal(state.getWorkingCopy("Fe").name, "changed while waiting");
+  assert.equal(JSON.parse(data.get("chemdex_draft_FE")).data.name, "changed while waiting");
+  state.cancelChanges("Fe");
+  assert.deepEqual(state.getWorkingCopy("Fe"), submitted);
+  assert.equal(data.has("chemdex_draft_FE"), false);
   localStorage.setItem = () => { throw new Error("quota"); };
   state.setWorkingCopyDirect("Fe", { name: "kept" });
   assert.equal(state.getWorkingCopy("Fe").name, "kept");

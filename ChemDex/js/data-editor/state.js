@@ -251,21 +251,18 @@ class EditorState {
     const sym = symbol.toUpperCase();
     const savedData = newSnapshot ? deepClone(newSnapshot) : deepClone(this.workingCopies.get(sym));
     this.originalSnapshots.set(sym, deepClone(savedData));
-    this.workingCopies.set(sym, savedData);
-    this.dirtySet.delete(sym);
+    // A save acknowledges only the submitted snapshot. Later edits stay dirty.
+    const changedDuringSave = newSnapshot && this.workingCopies.has(sym) &&
+      JSON.stringify(this.workingCopies.get(sym)) !== JSON.stringify(savedData);
+    if (!changedDuringSave) this.workingCopies.set(sym, savedData);
+    this.checkDirty(sym);
     this.lastSaveTime = new Date();
 
     // Mark hasData as true for this element
     const meta = this.getElementMeta(sym);
     if (meta) meta.hasData = true;
 
-    this.notify("dirty", {
-      symbol: sym,
-      isDirty: false,
-      dirtyCount: this.dirtySet.size,
-      dirtyList: Array.from(this.dirtySet),
-    });
-    this.notify("dataUpdate", { symbol: sym, data: savedData });
+    this.notify("dataUpdate", { symbol: sym, data: this.workingCopies.get(sym) });
   }
 
   isDirty(symbol) {

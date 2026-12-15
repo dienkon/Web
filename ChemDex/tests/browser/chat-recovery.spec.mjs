@@ -45,3 +45,39 @@ test("recover chat input, retry once per click and ignore a late answer", async 
   await expect.poll(() => requests.length).toBe(6);
   expect(requests[5].history).toEqual([]);
 });
+
+test('chat timeout restores input and retries without duplicating the message', async ({page}) => {
+  const calls = [];
+  await page.route('**/api/gemini/chat/', async route => {
+    calls.push(route.request().postDataJSON());
+    const expired = calls.length === 1;
+    if (expired) await new Promise(resolve => setTimeout(resolve, 500));
+    await route.fulfill({json:{text:expired ? 'TOO_LATE' : 'RETRY_OK'}});
+  });
+  await page.goto('/?element=H');
+  await page.locator('#chat-fab').click();
+  await page.evaluate(() => {
+    const timeout = AbortSignal.timeout.bind(AbortSignal);
+    let shorten = true;
+    AbortSignal.timeout = ms => {
+      if (shorten && ms === 60000) {
+        shorten = false;
+        return timeout(150);
+      }
+      return timeout(ms);
+    };
+  });
+  const input = page.locator('#chat-input');
+  const send = page.locator('#chat-send-btn');
+  const question = 'So sánh hai đồng vị của hydrogen.';
+  await input.fill(question);
+  await send.click();
+  await expect(page.locator('#chat-messages')).toContainText('AI phản hồi quá lâu');
+  await expect(input).toHaveValue(question);
+  await expect(send).toBeEnabled();
+  await send.click();
+  await expect(page.locator('#chat-messages')).toContainText('RETRY_OK');
+  await expect(page.locator('#chat-messages')).not.toContainText('TOO_LATE');
+  await expect(page.locator('#chat-messages').getByText(question,{exact:true})).toHaveCount(1);
+  expect(calls.map(call => call.history)).toEqual([[],[]]);
+});
