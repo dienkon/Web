@@ -1,3 +1,4 @@
+import { geometryPolicy } from "../shared/chemistry/geometry-policy.mjs";
 import { escape, download, storage } from "./common.js";
 import { generateStructure, toSDF } from "../shared/chemistry/structure-generator.mjs";
 import { CPK_COLORS, readSDF, readCIF } from "./viewer-canvas.js";
@@ -73,20 +74,41 @@ export class ChemStructureViewer extends HTMLElement {
       else this.viewer?.zoomTo();
       this.viewer?.render();
       this.querySelector(".atom-readout").textContent =
-        "Đã đặt lại góc nhìn. Chọn nguyên tử để đo.";
+        this.geometry?.label ?? "Đã đặt lại góc nhìn.";
     };
     this.querySelector("[data-fullscreen]").onclick = () => {
       const panel = this.closest(".viewer-panel") ?? this;
       if (document.fullscreenElement) document.exitFullscreen();
       else panel.requestFullscreen?.().catch(() => {});
     };
-    this.querySelector("[data-png]").onclick = () => {
+    this.querySelector("[data-png]").onclick = async () => {
       if (!this.viewer && !this.fallback) return;
-      const a = Object.assign(document.createElement("a"), {
-        href: this.fallback?.pngURI() ?? this.viewer.pngURI(),
-        download: `${this.record?.id ?? "structure"}.png`,
-      });
-      a.click();
+      const image = new Image();
+      image.src = this.fallback?.pngURI() ?? this.viewer.pngURI();
+      const fileId = this.record?.id ?? "structure";
+      const caption = this.geometry?.label ?? "";
+      const name = this.record?.name_vi ?? this.record?.formula ?? "ChemDex";
+      const provenance = this.geometry?.provenance ?? "";
+      try {
+        await image.decode();
+        const canvas = document.createElement("canvas");
+        canvas.width = Math.max(image.naturalWidth, 640);
+        canvas.height = image.naturalHeight + 60;
+        const context = canvas.getContext("2d");
+        context.fillStyle = "#ffffff";
+        context.fillRect(0, 0, canvas.width, canvas.height);
+        context.drawImage(image, (canvas.width - image.naturalWidth) / 2, 0);
+        context.fillStyle = "#15394b";
+        context.font = "bold 15px sans-serif";
+        context.fillText([name, provenance].filter(Boolean).join(" · "), 12, canvas.height - 36, canvas.width - 24);
+        context.font = "14px sans-serif";
+        context.fillText(caption, 12, canvas.height - 13, canvas.width - 24);
+        Object.assign(document.createElement("a"), {
+          href: canvas.toDataURL("image/png"), download: fileId + ".png",
+        }).click();
+      } catch {
+        this.status("Không xuất được ảnh. Hãy thử lại sau khi mô hình tải xong.");
+      }
     };
     this.querySelector("[data-file]").onclick = () => {
       if (this.raw)
@@ -305,8 +327,13 @@ export class ChemStructureViewer extends HTMLElement {
               ? readCIF(raw)
               : generateStructure(record));
       } catch {
-        this.parsedModel = generated ?? generateStructure(record);
+        generated ??= generateStructure(record);
+        this.parsedModel = generated;
+        this.rawFormat = "sdf";
+        this.raw = raw = toSDF(generated, record.name_vi ?? record.formula);
       }
+      this.geometry = geometryPolicy(record, this.parsedModel);
+      this.querySelector('.atom-readout').textContent = this.geometry.label;
       this.renderBondPanel(this.parsedModel);
       if(!this.environmentUserSet){
         this.environmentEnabled=!this.parsedModel?.componentLayout;
@@ -493,15 +520,21 @@ export class ChemStructureViewer extends HTMLElement {
       const group=groups[groupIds.at(-1)];if(group)text+=` · thuộc nhóm ${this.componentLabel(group)}`;
       if(groupIds.some(id=>id!==groupIds[0])){this.querySelector('.atom-readout').textContent=text+' · Các nhóm được tách để quan sát; khoảng cách giữa chúng không phải số đo cấu trúc.';return;}
     }
+    if (this.geometry?.measure === 'none') {
+      this.querySelector('.atom-readout').textContent = text + ' · ' + this.geometry.label;
+      this.selected = [];
+      return;
+    }
+    const illustrative = groups || this.geometry?.measure === 'illustrative';
     if (atoms.length === 2)
-      text += ` · Khoảng cách${groups?' minh họa':''}: ${Math.hypot(atoms[0].x - atoms[1].x, atoms[0].y - atoms[1].y, atoms[0].z - atoms[1].z).toFixed(3)} Å`;
+      text += ` · Khoảng cách${illustrative?' minh họa':''}: ${Math.hypot(atoms[0].x - atoms[1].x, atoms[0].y - atoms[1].y, atoms[0].z - atoms[1].z).toFixed(3)} Å`;
     if (atoms.length === 3) {
       const [a, b, c] = atoms,
         u = [a.x - b.x, a.y - b.y, a.z - b.z],
         v = [c.x - b.x, c.y - b.y, c.z - b.z],
         den = Math.hypot(...u) * Math.hypot(...v);
       text += den
-        ? ` · Góc${groups?' minh họa':''} ${a.elem}–${b.elem}–${c.elem}: ${((Math.acos(Math.max(-1, Math.min(1, u.reduce((n, k, i) => n + k * v[i], 0) / den))) * 180) / Math.PI).toFixed(2)}°`
+        ? ` · Góc${illustrative?' minh họa':''} ${a.elem}–${b.elem}–${c.elem}: ${((Math.acos(Math.max(-1, Math.min(1, u.reduce((n, k, i) => n + k * v[i], 0) / den))) * 180) / Math.PI).toFixed(2)}°`
         : " · Chọn ba nguyên tử khác nhau để đo góc.";
     }
     this.querySelector(".atom-readout").textContent = text;

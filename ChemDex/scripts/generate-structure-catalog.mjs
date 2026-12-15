@@ -42,7 +42,7 @@ for(const s of CHEMICAL_DATABASE) {
   let formula;try{formula=identities[s.formula]?.formula??structureFormula(s.formula);compositionKey(formula);}catch{rejected.push({formula:s.formula,reason:'Nhãn vật liệu hoặc hỗn hợp, không phải công thức phân tử xác định.'});continue;}
   const existing=records.find(c=> identities[s.formula] ? c.aliases.includes(s.formula) : !c.material && c.formula===formula);
   if(existing) {existing.aliases.push(s.formula,s.name_vi,s.name_en);existing.lab=true;continue;}
-  add({...s,id:`lab3d-${records.length}`,name_vi:s.name_vi,name_en:s.name_en,lab:true});
+  add({...s,id:`lab3d-label-${encodeURIComponent(s.formula)}`,name_vi:s.name_vi,name_en:s.name_en,lab:true});
 }
 for(const e of json('shared/elements.json')) if(![...curated,...records].some(c=>c.formula===e.symbol)) add({id:`atom-${e.symbol}`,formula:e.symbol,name_vi:e.name_vi??e.nameVi??e.name,name_en:e.name_en??e.nameEn,kind:'atom',family:'inorganic'});
 // Solutes have formula models and source notes without a standalone library article.

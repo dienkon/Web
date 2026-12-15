@@ -1,3 +1,4 @@
+import { resolveStructure } from "./structure-links.mjs";
 import {solutes} from "../shared/structure-generation-report.json";
 import libraryRoutes from '../shared/library-routes.generated.json';
 import compounds from "../shared/compounds.json";
@@ -38,6 +39,9 @@ let query = params.get("q") ?? "",
   request = null;
 
 const records = [...compounds, ...generatedCatalog, ...solutes];
+favorites = Array.isArray(favorites)
+  ? [...new Set(favorites.map(id => resolveStructure(records, id)?.id ?? id))]
+  : [];
 let crystalWidget;
 
 const KIND_LABELS = {
@@ -172,6 +176,7 @@ async function open(record) {
   const isomerId=url.searchParams.get('compound')===record.id?url.searchParams.get('isomer'):null;
   url.searchParams.delete('isomer');
   url.searchParams.delete("cid");
+  url.searchParams.delete("chemical");
   url.searchParams.set("compound", record.id);
   if (record.id.startsWith("remote-") && record.cid) {
     url.searchParams.delete("compound");
@@ -441,12 +446,18 @@ const chemical = params.get("chemical"),
   cid = params.get("cid");
 if (params.get("formula")) {
   createFromFormula(params.get("formula"));
-} else if (chemical) {
-  $("lab").checked = true;
-  render();
-  open(records.find((c) => c.id === chemical) ?? compounds[0]);
-} else if (id) {
-  open(records.find((c) => c.id === id) ?? compounds[0]);
+} else if (chemical || id) {
+  if (chemical) {
+    $("lab").checked = true;
+    render();
+  }
+  const record = resolveStructure(records, chemical || id);
+  if (record) {
+    open(record);
+  } else {
+    $("selected").textContent = "Không tìm thấy cấu trúc theo mã này. Hãy chọn lại chất trong danh mục.";
+    $("selected").setAttribute("role", "status");
+  }
 } else if (cid) {
   const found = compounds.find((c) => c.cid === Number(cid));
   if (found) open(found);

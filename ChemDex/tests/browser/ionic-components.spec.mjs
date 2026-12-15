@@ -1,3 +1,4 @@
+import { readFile } from 'node:fs/promises';
 import {test,expect} from '@playwright/test';
 
 test('copper sulfate shows whole-ion charges and only internal sulfate bonds in component mode',async({page})=>{
@@ -14,6 +15,24 @@ test('copper sulfate shows whole-ion charges and only internal sulfate bonds in 
  await expect(viewer.locator('.atom-readout')).toContainText('không phải số đo cấu trúc');await expect(viewer.locator('.atom-readout')).not.toContainText('Å');
  await viewer.evaluate(v=>{v.selected=[];const a=v.parsedModel.atoms;v.pick({...a[1],index:1});v.pick({...a[2],index:2});});
  await expect(viewer.locator('.atom-readout')).toContainText('Khoảng cách minh họa:');
+ const pngEvent = page.waitForEvent('download');
+ await viewer.locator('[data-png]').click();
+ const png = await pngEvent;
+ expect(png.suggestedFilename()).toMatch(/\.png$/);
+ const bytes = await readFile(await png.path());
+ const ink = await page.evaluate(async data => {
+   const image = new Image();
+   image.src = 'data:image/png;base64,' + data;
+   await image.decode();
+   const canvas = document.createElement('canvas');
+   canvas.width = image.width;
+   canvas.height = 60;
+   const ctx = canvas.getContext('2d');
+   ctx.drawImage(image, 0, 60 - image.height);
+   return [0,30].map(y => ctx.getImageData(0,y,image.width,30).data.filter((n,i) => i%4===0 && n<150).length);
+ },bytes.toString('base64'));
+ expect(ink[0]).toBeGreaterThan(20);
+ expect(ink[1]).toBeGreaterThan(20);
  const download=page.waitForEvent('download');await viewer.getByRole('button',{name:'SDF / CIF ↓',exact:true}).click();expect((await download).suggestedFilename()).toBe('chem-cuso4-thanh-phan.sdf');
  await page.getByRole('group',{name:'Cách biểu diễn cấu trúc'}).getByRole('button',{name:'Tinh thể',exact:true}).click();
  const crystal=page.locator('.published-crystal').first();await expect(crystal.locator('[role=status]')).toHaveAttribute('data-state','ready');
@@ -41,4 +60,11 @@ test('hydrate component mode retains five separate waters and the source crystal
  for(const bond of invariant.bonds)expect(invariant.atoms[bond.a].componentGroup).toBe(invariant.atoms[bond.b].componentGroup);
  await expect(page.getByRole('group',{name:'Cách biểu diễn cấu trúc'}).getByRole('button',{name:'Tinh thể',exact:true})).toBeVisible();
  await viewer.locator('[data-style]').selectOption('stick');expect(await viewer.evaluate(v=>v.viewer.getModel().selectedAtoms({}).length)).toBe(21);
+});
+
+test('unknown structure links never substitute the first chemical', async ({page}) => {
+  await page.goto('/tien-ich/cau-truc-3d/?compound=lab3d-999999');
+  await expect(page.locator('#selected')).toContainText('Không tìm thấy cấu trúc');
+  await expect(page.locator('#selected chem-structure-viewer')).toHaveCount(0);
+  expect(new URL(page.url()).searchParams.get('compound')).toBe('lab3d-999999');
 });
