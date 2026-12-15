@@ -191,15 +191,15 @@ export const PipelineResults: React.FC<PipelineResultsProps> = ({
                       >
                         {t.row3Confidence} {overallVal}%
                       </span>
-                      {isBalanced ? (
-                        <span className="text-[10px] font-bold text-emerald-600 flex items-center gap-0.5">
-                          <Check className="w-3.5 h-3.5" />
-                        </span>
-                      ) : (
-                        <span className="text-[10px] font-bold text-amber-600 flex items-center gap-0.5">
-                          <AlertTriangle className="w-3.5 h-3.5" />
-                        </span>
-                      )}
+                      <span
+                        data-conserved={String(isBalanced)}
+                        className={`text-[10px] font-bold flex items-center gap-1 ${isBalanced ? "text-emerald-700" : "text-amber-700"}`}
+                      >
+                        {isBalanced ? <Check className="w-3.5 h-3.5" /> : <AlertTriangle className="w-3.5 h-3.5" />}
+                        {isBalanced
+                          ? language === "vi" ? "Bảo toàn nguyên tử và điện tích" : "Atoms and charge conserved"
+                          : language === "vi" ? "Chưa xác nhận cân bằng" : "Balance unverified"}
+                      </span>
                     </div>
                   </div>
                 </div>

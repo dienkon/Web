@@ -132,3 +132,22 @@ test('linked observation starts its real reaction, pauses and finishes with prod
  await observation.getByRole('button',{name:'Tự thực hành',exact:true}).click();
  await expect(page.getByRole('heading',{name:'Chuẩn bị hai mẫu',exact:true})).toBeVisible();
 });
+
+test('keyboard tour during a linked observation returns focus to its trigger', async ({page}) => {
+  test.setTimeout(120000);
+  await page.goto('/lab-3d/?experiment=agcl_curdy_precipitation&observe=1');
+  const observation = page.getByRole('region',{name:'Quan sát tự động'});
+  await expect(observation).toBeVisible({timeout:60000});
+  const trigger = page.getByRole('button',{name:'Mở hướng dẫn người mới'});
+  await trigger.focus();
+  await page.keyboard.press('Enter');
+  const coach = page.locator('[role=dialog][aria-labelledby=lab-tour-title]');
+  await expect(coach).toBeVisible();
+  await page.keyboard.press('Tab');
+  await expect(coach.locator('button:focus')).toHaveCount(1);
+  await page.keyboard.press('Escape');
+  await expect(coach).toBeHidden();
+  await expect(trigger).toBeFocused();
+  await expect(page.locator('.lab-tour-mask')).toHaveCount(0);
+  await expect(observation).toBeVisible();
+});
