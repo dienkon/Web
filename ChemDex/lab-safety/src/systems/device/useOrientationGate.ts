@@ -22,7 +22,9 @@ const readDeviceState = () => {
   const viewport = window.visualViewport;
   const width = viewport?.width ?? window.innerWidth;
   const height = viewport?.height ?? window.innerHeight;
-  const isTouchDevice = window.matchMedia('(pointer: coarse)').matches || navigator.maxTouchPoints > 0;
+  // A laptop can expose a touch screen while the primary pointer is a mouse.
+  const isTouchDevice = window.matchMedia('(pointer: coarse)').matches ||
+    (navigator.maxTouchPoints > 0 && !window.matchMedia('(pointer: fine)').matches);
   const isPortrait = window.matchMedia('(orientation: portrait)').matches || height > width;
 
   document.documentElement.style.setProperty('--vh', `${height * 0.01}px`);

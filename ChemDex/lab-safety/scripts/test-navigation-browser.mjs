@@ -27,7 +27,7 @@ try {
     });
     await page.goto(app, { waitUntil: 'domcontentloaded' });
     await page.locator('.start-shell').waitFor();
-    if (touch) await page.getByRole('button', { name: 'Mở toàn màn hình · xoay ngang' }).click();
+    if (touch) await page.getByRole('button', { name: 'Toàn màn hình & khoá ngang', exact:true }).click();
     await page.addStyleTag({ url: '/platform/sidebar.css' });
     await page.addScriptTag({ url: '/platform/sidebar.js', type: 'module' });
     await page.locator('.cd-mobile-toggle').waitFor();
@@ -42,6 +42,7 @@ try {
     assert.equal(bounds.buttonWidth, 44); assert.equal(bounds.buttonHeight, 44);
     await page.evaluate(async () => (await import('/src/store/useStore.ts')).useStore.getState().startGame());
     await page.waitForFunction(() => document.documentElement.classList.contains('game-active'));
+    await page.locator('.orientation-gate').waitFor({state:'detached'});
     await page.locator('.cd-mobile-toggle').click();
     await page.waitForFunction(() => document.getElementById('root').inert);
     if (!await page.locator('#chemdex-sidebar a[href="/lab-safety/"]').isVisible()) await page.locator('#chemdex-sidebar summary').click();
@@ -62,6 +63,7 @@ try {
     await page.locator('[data-academy-briefing]').waitFor();
     assert.equal(await page.locator('.academy-sidebar').count(), 0);
     await page.locator('[data-start-challenge]').click();
+    await page.locator('.orientation-gate').waitFor({state:'detached'});
     await page.locator('.cd-mobile-toggle').click();
     await page.waitForFunction(() => document.getElementById('root').inert);
     const platformPauseTime = await page.locator('.academy-round-counters time').textContent();

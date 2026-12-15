@@ -20,12 +20,14 @@ const MODES = [
 ] as const;
 
 interface StartScreenProps {
+  onEnterLandscape?: () => Promise<void>;
   onOpenRescue?: () => void;
   onOpenRescue2d?: () => void;
   onOpenIncompatible?: () => void;
 }
 
 export const StartScreen: React.FC<StartScreenProps> = ({
+  onEnterLandscape = requestLandscapeFullscreen,
   onOpenRescue,
   onOpenRescue2d,
   onOpenIncompatible,
@@ -233,7 +235,7 @@ export const StartScreen: React.FC<StartScreenProps> = ({
 
             <button
               type="button"
-              onClick={() => void requestLandscapeFullscreen()}
+              onClick={() => void onEnterLandscape()}
               className="mt-2.5 inline-flex min-h-10 items-center gap-2 rounded-xl border border-slate-200 bg-white/90 px-3.5 text-xs font-extrabold text-slate-700 transition hover:border-cyan-300 hover:text-cyan-800 active:scale-[0.98]"
             >
               <Maximize2 className="h-3.5 w-3.5 text-cyan-600" aria-hidden="true" />

@@ -117,6 +117,7 @@ export default function App() {
       {view === 'start' && (
         <>
           <StartScreen
+            onEnterLandscape={enterLandscape}
             onOpenRescue={() => setView('rescue3d')}
             onOpenRescue2d={() => setActive2dModal('rescue')}
             onOpenIncompatible={() => setActive2dModal('incompatible')}

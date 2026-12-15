@@ -26,6 +26,10 @@ html[data-lab-safety] #chemdex-sidebar .cd-nav-link,
 html[data-lab-safety] #chemdex-sidebar summary { justify-content: start; padding: 12px 10px; }
 html[data-lab-safety] #chemdex-sidebar .cd-quick-search { justify-content: start; padding: 9px 10px; }
 html[data-lab-safety] #chemdex-sidebar .cd-sidebar-bottom { display: none; }
+/* The shared toolbar hides its children at desktop widths. The lab uses
+   a floating menu at every width so the canvas keeps the full viewport. */
+html[data-lab-safety] .cd-mobile-bar { display: contents; }
+html[data-lab-safety] .cd-mobile-actions { display: none; }
 html[data-lab-safety] .cd-mobile-toggle {
   display: grid;
   place-items: center;
