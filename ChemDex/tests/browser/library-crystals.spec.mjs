@@ -2,6 +2,7 @@ import {test,expect} from '@playwright/test';
 import fs from 'node:fs';
 const refs=JSON.parse(fs.readFileSync('trung-tam/src/data/reference-index.generated.json','utf8'));
 const authored=JSON.parse(fs.readFileSync('trung-tam/src/data/index.json','utf8'));
+const editorial=JSON.parse(fs.readFileSync('trung-tam/src/data/editorial-index.generated.json','utf8'));
 const biographies=JSON.parse(fs.readFileSync('trung-tam/src/data/biography-index.generated.json','utf8'));
 
 test('substance URLs load directly, reload and resolve old opaque links and saved IDs',async({page})=>{
@@ -31,13 +32,14 @@ test('substance URLs load directly, reload and resolve old opaque links and save
 test('all named document chunks, including discovery profiles, load with a matching identity',async({page})=>{
   test.setTimeout(180000);
   await page.goto('/trung-tam/tai-lieu-so/');
-  await expect(page.getByRole('heading',{name:'Thư viện nguyên tố và hợp chất',exact:true})).toBeVisible();
+  await expect(page.getByRole('region',{name:'Kết quả thư viện'})).toBeVisible();
+  const documents = [...refs, ...authored, ...biographies, ...editorial];
   // Check all production chunks, including their lazy-import dependencies.
   const response=await page.request.get('/trung-tam/index.html');const html=await response.text();
   const entry=/src="([^\"]+\.js)"/.exec(html)?.[1];expect(entry).toBeTruthy();
   const script=await (await page.request.get(entry)).text();
   const chunks=[...new Set([...script.matchAll(/\.\/tai-lieu\/[a-z0-9-]+\/noi-dung-[A-Za-z0-9_-]+\.js/g)].map(m=>m[0]))];
-  expect(chunks.length).toBeGreaterThanOrEqual(487);
+  expect(chunks).toHaveLength(documents.length);
   const result=await page.evaluate(async paths=>{
     const found=[];
     for(let i=0;i<paths.length;i+=12)await Promise.all(paths.slice(i,i+12).map(async path=>{
@@ -47,12 +49,18 @@ test('all named document chunks, including discovery profiles, load with a match
     }));
     return found;
   },chunks);
-  expect(result).toHaveLength(refs.length+authored.length+biographies.length);
+  expect(result).toHaveLength(documents.length);
   const byId=new Map(result.map(d=>[d.id,d]));
-  for(const doc of [...refs,...authored]){
+  expect(byId.size).toBe(documents.length);
+  for(const doc of documents){
     expect(byId.get(doc.id)?.slug).toBe(doc.slug);
     expect(byId.get(doc.id)?.documentPath).toBe(doc.documentPath);
-    expect(byId.get(doc.id)?.characters).toBeGreaterThan(doc.lessonKind === 'substance-guide' ? 1200 : 2500);
+    const source=JSON.parse(fs.readFileSync('trung-tam/src/data/'+doc.documentPath,'utf8'));
+    expect(source.content.trim(),doc.id).not.toBe('');
+    expect(byId.get(doc.id)?.characters,doc.id).toBe(source.content.length);
+    if (!biographies.includes(doc)) {
+      expect(byId.get(doc.id)?.characters,doc.id).toBeGreaterThan(doc.lessonKind === 'substance-guide' ? 1200 : 2500);
+    }
   }
 });
 
@@ -89,6 +97,6 @@ test('bauxite has separate phases and mobile crystal panels stay inside viewport
   await mineral.locator('.crystal-evidence > summary').click();
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);
   await page.goto('/trung-tam/tai-lieu-so/nuoc-h2o/');
-  await expect(page.getByRole('heading',{level:1,name:/Nước/})).toBeVisible();
+  await expect(page.getByRole('heading',{level:1,name:/nước.*H₂O/i})).toBeVisible();
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);
 });
