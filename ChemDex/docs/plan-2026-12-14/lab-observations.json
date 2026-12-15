@@ -1,0 +1,111 @@
+{
+  "quantitativeCalibration": "not_validated",
+  "observations": {
+    "acid_base_titration": [
+      {
+        "drops": 0,
+        "volume_ml": 20.1,
+        "temperature_c": 25,
+        "pH": 1.002166061756069
+      },
+      {
+        "drops": 100,
+        "volume_ml": 25.100000000000072,
+        "temperature_c": 25.19666531370191,
+        "pH": 1.2235824624241234
+      },
+      {
+        "drops": 200,
+        "volume_ml": 30.100000000000144,
+        "temperature_c": 25.336125941137315,
+        "pH": 1.478566495589809
+      },
+      {
+        "drops": 300,
+        "volume_ml": 35.099999999999994,
+        "temperature_c": 25.441102287288807,
+        "pH": 1.8463371121076744
+      },
+      {
+        "drops": 399,
+        "volume_ml": 40.04999999999971,
+        "temperature_c": 25.52274518066116,
+        "pH": 3.903632226139993
+      },
+      {
+        "drops": 400,
+        "volume_ml": 40.09999999999971,
+        "temperature_c": 25.523482397231568,
+        "pH": 6.991354877474507
+      },
+      {
+        "drops": 401,
+        "volume_ml": 40.14999999999971,
+        "temperature_c": 25.52283040769709,
+        "pH": 10.078015979189399
+      }
+    ],
+    "agcl_curdy_precipitation": [
+      {
+        "pour": false,
+        "temperature_c": 24.97720537773188,
+        "volume_ml": 24.998700748569924,
+        "solid_g": 0
+      },
+      {
+        "pour": true,
+        "temperature_c": 25.657367819148316,
+        "volume_ml": 49.998677977994895,
+        "solid_g": 0.358199
+      }
+    ],
+    "single_displacement_copper": [
+      {
+        "y": 0.6,
+        "temperature_c": 24.98923511123646,
+        "attached_g": 0
+      },
+      {
+        "y": -0.85,
+        "temperature_c": 26.26005989171008,
+        "attached_g": 0.084098
+      }
+    ],
+    "PbI2": [
+      {
+        "heat": false,
+        "before_g": 0.11519999999999991,
+        "after_g": 0.11519999999999991,
+        "morphology": "FINE_POWDER"
+      },
+      {
+        "heat": true,
+        "before_g": 0,
+        "after_g": 0.057993373003229626,
+        "morphology": "CRYSTAL_PLATE"
+      }
+    ],
+    "iodine_clock": [
+      {
+        "sulfite_mol": 0.009,
+        "firstCrossing_s": null
+      },
+      {
+        "sulfite_mol": 0.003,
+        "firstCrossing_s": 0.49999999999999994
+      }
+    ],
+    "hot_plate": [
+      {
+        "contact": false,
+        "delivered_J": 0,
+        "plate_c": 149.96250562443754
+      },
+      {
+        "contact": true,
+        "delivered_J": 49.98500224977502,
+        "plate_c": 149.8375431188131
+      }
+    ]
+  }
+}
