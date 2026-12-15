@@ -1,0 +1,98 @@
+{
+  "sha256": {
+    "ChemDex.exe": "b4ba62bcc4fd8f86a99934eaa08e59af487331daeb4215ddfc272e297902317e",
+    "ChemDex-Setup-x64.exe": "92a48966e5b2207f78431bcb8174db49aaa95aef7e905febddcc0f11e4ac5ebf"
+  },
+  "checks": {
+    "desktop-smoke-report": {
+      "assetCount": 5385,
+      "engine": "rust-webview2",
+      "home": {
+        "bodyTextLen": 1682,
+        "elementNodes": 118,
+        "offlineFlag": true,
+        "origin": "http://127.0.0.1:47129",
+        "restored": false,
+        "stage": "home",
+        "title": "ChemDex · Bảng tuần hoàn và thư viện hóa học tương tác"
+      },
+      "lab3d": {
+        "canvasHeight": 795,
+        "canvasWidth": 1316,
+        "hasCanvas": true,
+        "offlineFlag": true,
+        "phPassed": true,
+        "renderer": "three.js r185",
+        "stage": "lab3d",
+        "storagePassed": true,
+        "title": "ChemDex - Phòng Thí Nghiệm Hóa Học Ảo (Virtual ChemLab)",
+        "webgl2": true
+      },
+      "ok": true,
+      "rustProcessWorkingSetMB": 33.34,
+      "startupMs": 3053,
+      "version": "2.0.0",
+      "webview2Version": "158.0.4370.61"
+    },
+    "installed-smoke-report": {
+      "assetCount": 5385,
+      "engine": "rust-webview2",
+      "home": {
+        "bodyTextLen": 1682,
+        "elementNodes": 118,
+        "offlineFlag": true,
+        "origin": "http://127.0.0.1:47129",
+        "restored": false,
+        "stage": "home",
+        "title": "ChemDex · Bảng tuần hoàn và thư viện hóa học tương tác"
+      },
+      "lab3d": {
+        "canvasHeight": 795,
+        "canvasWidth": 1316,
+        "hasCanvas": true,
+        "offlineFlag": true,
+        "phPassed": true,
+        "renderer": "three.js r185",
+        "stage": "lab3d",
+        "storagePassed": true,
+        "title": "ChemDex - Phòng Thí Nghiệm Hóa Học Ảo (Virtual ChemLab)",
+        "webgl2": true
+      },
+      "ok": true,
+      "rustProcessWorkingSetMB": 33.66,
+      "startupMs": 4678,
+      "version": "2.0.0",
+      "webview2Version": "158.0.4370.61"
+    },
+    "reopened-smoke-report": {
+      "assetCount": 5385,
+      "engine": "rust-webview2",
+      "home": {
+        "bodyTextLen": 1682,
+        "elementNodes": 118,
+        "offlineFlag": true,
+        "origin": "http://127.0.0.1:47129",
+        "restored": true,
+        "stage": "home",
+        "title": "ChemDex · Bảng tuần hoàn và thư viện hóa học tương tác"
+      },
+      "lab3d": {
+        "canvasHeight": 795,
+        "canvasWidth": 1316,
+        "hasCanvas": true,
+        "offlineFlag": true,
+        "phPassed": true,
+        "renderer": "three.js r185",
+        "stage": "lab3d",
+        "storagePassed": true,
+        "title": "ChemDex - Phòng Thí Nghiệm Hóa Học Ảo (Virtual ChemLab)",
+        "webgl2": true
+      },
+      "ok": true,
+      "rustProcessWorkingSetMB": 30.51,
+      "startupMs": 2512,
+      "version": "2.0.0",
+      "webview2Version": "158.0.4370.61"
+    }
+  }
+}
