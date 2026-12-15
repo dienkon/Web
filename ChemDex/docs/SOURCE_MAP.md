@@ -1,6 +1,6 @@
 # Bản đồ mã nguồn ChemDex
 
-Cập nhật: **14/12/2026**. Đường dẫn trong bảng tính từ thư mục `ChemDex/`. Bảng tập trung vào thư mục source và tài nguyên có ý nghĩa; các thư mục chứa từng nguyên tố, từng ảnh nghiên cứu hoặc cache trình duyệt được giải thích theo nhóm.
+Cập nhật ngày **15/12/2026**. Kiểm lại số lượng và đường dẫn bằng `node --test tests/catalog-inventory.test.mjs`. Đường dẫn trong bảng tính từ thư mục `ChemDex/`. Bảng tập trung vào thư mục source và tài nguyên có ý nghĩa; các thư mục chứa từng nguyên tố, từng ảnh nghiên cứu hoặc cache trình duyệt được giải thích theo nhóm.
 
 ## Đọc source theo thứ tự nào?
 
@@ -53,7 +53,7 @@ Cập nhật: **14/12/2026**. Đường dẫn trong bảng tính từ thư mục
 | --- | --- |
 | `platform/sidebar.js`, `sidebar.css` | Sidebar chung, menu mobile, Ctrl/Cmd+K và trạng thái thu gọn |
 | `platform/common.js` | Hàm dựng shell, chuẩn hóa chuỗi, lưu tùy chọn và thông báo |
-| `platform/catalog.js` | Kết hợp 5 mục khám phá/thực hành với 20 công cụ trong manifest |
+| `platform/catalog.js` | Kết hợp 4 mục khám phá/thực hành với 22 công cụ trong manifest |
 | `src/Tools.jsx` | Tìm/lọc/ghim công cụ, cân bằng nhanh và chuyển tới chuỗi phản ứng |
 | `platform/search.js`, `search-index.js` | Hộp tìm nhanh toàn web và chỉ mục tìm kiếm |
 | `platform/periodic.js`, `periodic-model.js` | Module bảng tuần hoàn của nền tảng và mô hình dữ liệu cho bảng; trang chủ hiện dùng `src/periodic/Home.jsx` |
@@ -66,8 +66,8 @@ Cập nhật: **14/12/2026**. Đường dẫn trong bảng tính từ thư mục
 | `js/data-editor.js`, `js/data-editor/` | State editor, sửa JSON/dạng bảng/tài liệu, xem trước, diff, draft, export và tích hợp Firebase |
 | `data/index.js`, `loader.js` | Nạp dữ liệu chi tiết theo manifest |
 | `data/manifest.json` | Chỉ mục 118 nguyên tố và cờ có dữ liệu chi tiết |
-| `data/elements/` | Payload JSON hồ sơ nguyên tố; snapshot có 68 file, mức độ nội dung khác nhau |
-| `data/features/` | `main.json`: tên, nhóm, mô tả và URL 20 công cụ |
+| `data/elements/` | 118 tệp JSON hồ sơ nguyên tố, mức độ nội dung khác nhau |
+| `data/features/` | `main.json` lưu tên, nhóm, mô tả và URL 22 công cụ |
 | `data/categories.json`, `chatbot-responses.json` | Phân loại nguyên tố và gợi ý nội dung chatbot |
 | `shared/elements.json`, `atomic-weights.json`, `element-properties.json`, `element-insights.json` | Dữ liệu nguyên tố chung, nguyên tử khối, tính chất có nguồn và nội dung mở rộng |
 | `shared/compound-seeds.json`, `compounds.json`, `crystals.json` | Chất nền, cấu trúc có tọa độ và mô hình ô mạng |
@@ -295,7 +295,7 @@ Trong hai app React phương trình, `src/` chứa UI và logic, `server.ts` là
 | `.vercel/` | Liên kết/cấu hình deployment local |
 | `.vscode/` | Thiết lập editor local |
 | `artifacts/`, `coverage/` | Kết quả audit, đo đạc hoặc độ phủ nếu đã chạy công cụ tương ứng |
-| `playwright-report/`, `test-results/` | Báo cáo, trace và ảnh do test tạo |
+| `.cache/playwright/report/`, `.cache/playwright/results/` | Báo cáo, trace và ảnh do test tạo |
 | `scripts/__pycache__/` | Bytecode cache Python |
 
 Repo Git cha còn chứa dự án DkTest. Khi xem diff/stage/commit, giới hạn thay đổi vào `ChemDex/` và các file thuộc tác vụ.

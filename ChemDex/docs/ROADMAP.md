@@ -2,6 +2,10 @@
 
 Xem [kế hoạch ngày 14/12/2026](plan-2026-12-14/README.md) để tra các lỗi đã tái hiện, thứ tự triển khai và tiêu chí nghiệm thu cho từng phân hệ. Các mốc bên dưới ghi lại những giai đoạn trước.
 
+## Kiểm kê ngày 15/12/2026
+
+Danh mục có 26 mục, gồm 22 công cụ chuyên biệt và 4 mục khám phá, thực hành. Thư mục dữ liệu có 118 hồ sơ nguyên tố. Xem [bản đồ mã nguồn](SOURCE_MAP.md) và [trạng thái theo từng việc](plan-2026-12-14/cong-viec.csv).
+
 ## Hoàn thành 27/10/2026 — web chính
 
 - [x] Không gian khám phá mới, giao diện sáng/tối và danh sách mobile theo đợt.

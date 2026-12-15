@@ -147,7 +147,8 @@ describe('Reaction replay preserves recovered water as a signed material flow', 
 });
 
 describe('Live reaction water reaches real receivers after chemistry', () => {
-  it('routes water vaporized by reaction heat in the same tick and never counts it as chemical H2O product', () => {
+  const profile = process.env.CHEMDEX_PROFILE_WATER === '1';
+  it.each(profile ? [1, 2, 3, 4, 5] : [1])('routes water vaporized by reaction heat in the same tick and never counts it as chemical H2O product (run %i)', run => {
     const source = sample({ temperature_c: 100, mass_g: 5.4598, volume_ml: 5, volume: 0.05,
       contents: [{ formula: 'Na', phase: 's', moles: 0.02, mass_g: 0.4598 },
         { formula: 'H2O', phase: 'l', mass_g: 5, moles: 5 / 18.015 }], substances: ['Na', 'H2O'] });
@@ -157,7 +158,10 @@ describe('Live reaction water reaches real receivers after chemistry', () => {
       activeKinetics: { source: plan.kinetics }, pendingReactions: {}, burners: {}, dissolvingSubstances: {},
       isSimulationPaused: false, timeScale: 1 });
     let firstVaporChecked = false;
-    for (let i = 0; i < 120; i++) {
+    const start = performance.now();
+    const cpu = process.cpuUsage();
+    const steps = 120;
+    for (let i = 0; i < steps; i++) {
       useAppStore.getState().tickSimulation(1 / 60);
       const vessels = Object.values(useAppStore.getState().vessels);
       const current = useAppStore.getState().vessels.source;
@@ -168,6 +172,11 @@ describe('Live reaction water reaches real receivers after chemistry', () => {
         expect((current.wallCondensation?.inner_g ?? 0) + (current.condensedTransfer_g ?? 0)).toBeGreaterThan(0);
         firstVaporChecked = true;
       }
+    }
+    if (profile) {
+      const {user, system} = process.cpuUsage(cpu);
+      console.log('WATER_PROFILE ' + JSON.stringify({ run, steps, wallMs: performance.now() - start,
+        cpuMs: (user + system) / 1000, node: process.version, platform: process.platform }));
     }
     expect(firstVaporChecked).toBe(true);
     expect(useAppStore.getState().vessels.receiver.condensateReceived_g).toBeGreaterThan(0);

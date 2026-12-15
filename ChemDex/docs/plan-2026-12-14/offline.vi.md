@@ -61,3 +61,18 @@ Sau khi triển khai, chương trình kiểm tra tự động cả hai phiên b�
 **Dung lượng cần điều tra sau khi ổn định.** Trong bản ghép này JSON catalog chiếm 6.058.560 byte. Hai tệp JavaScript chứa tên catalog ở web chính và chuỗi phản ứng lần lượt chiếm 3.893.849 và 3.902.277 byte. Đối chiếu dữ liệu thực được nhập trước khi tách phần chung. Tính phần tiết kiệm bằng kết quả đóng gói mới, đo cả thời gian mở tính năng đầu tiên, chi phí giải mã và RAM. Không lấy tổng ba kích thước làm mức tiết kiệm dự kiến.
 
 **Phương án lùi.** Duy trì trình đọc manifest cũ trong ít nhất đợt chuyển tiếp. Khi gặp hồi quy, dừng quảng bá bản B, giữ gói hoàn chỉnh đã xác minh và phục hồi đường đọc tương thích. Chạy O-T2 và O-T3 sau khi lùi. Không xóa toàn bộ dữ liệu của origin.
+
+## Kiểm tra lại tệp trước khi phát hành
+
+Chạy các lệnh sau từ thư mục ChemDex trên cùng phiên bản mã nguồn và cùng bộ đầu vào. Chọn tên báo cáo mới cho mỗi đợt vì trình kiểm không ghi đè kết quả cũ.
+
+```powershell
+npm run build -- --force
+node scripts/verify-release.mjs .cache/release-clean.json
+npm run build
+node scripts/verify-release.mjs .cache/release-cached.json .cache/release-clean.json
+```
+
+Lần đầu buộc biên dịch lại với các phụ thuộc đang có. CI bắt đầu bằng checkout mới và `npm ci`. Lần thứ hai cho phép dùng cache. Trình đối chiếu kiểm SHA-256 của từng URL ngoại tuyến, tổng byte, phiên bản gói và danh sách băm của toàn bộ tệp trong `dist`. Sai khác trả mã lỗi và giữ cả hai báo cáo để truy vết. Kiểm tra thêm nhật ký `[reuse]` để biết bước nào thực sự dùng cache. Các tệp JSON không chứa bản sao ứng dụng hoặc dữ liệu người học.
+
+Giữ riêng gói phát hành trước, bản kiểm kê tương ứng và bản sao dữ liệu thử. Khi lùi, phục vụ gói trước từ cùng đường dẫn trong môi trường thử, kiểm lại manifest với báo cáo gốc, chạy O-T2, O-T3 rồi kiểm bài đang học và bản nháp. Với Lab 3D, phải đợi mẫu đang chuyển đến nơi trước khi xuất phiên cho ứng dụng cũ. Không dùng kết quả khớp tệp để kết luận đã phục hồi được dữ liệu.

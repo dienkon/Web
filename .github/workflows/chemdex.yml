@@ -18,8 +18,17 @@ jobs:
           cache: npm
           cache-dependency-path: ChemDex/package-lock.json
       - run: npm ci
-      - run: npm run build
+      - name: Compare fresh build and cache reuse
+        run: |
+          npm run build
+          node scripts/verify-release.mjs .cache/release-clean.json
+          npm run build
+          node scripts/verify-release.mjs .cache/release-cached.json .cache/release-clean.json
       - run: npm --prefix lab-2d run lint && npm --prefix lab-2d test
+      - name: Profile water transport across five independent store resets
+        env:
+          CHEMDEX_PROFILE_WATER: '1'
+        run: npm --prefix lab-3d test -- tests/chemical_water_routing.test.ts --maxWorkers=1 --reporter=verbose -t "routes water vaporized"
       - run: npm --prefix lab-3d run lint && npm --prefix lab-3d test -- --maxWorkers=2
       - run: npm --prefix lab-safety test && npm --prefix lab-safety run test:practical
       - run: npm run lint:api
