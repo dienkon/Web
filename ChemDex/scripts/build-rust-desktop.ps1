@@ -1,6 +1,7 @@
 param(
   [switch]$SkipWebBuild,
-  [switch]$SkipSmoke
+  [switch]$SkipSmoke,
+  [string]$OutputDirectory
 )
 
 $ErrorActionPreference = 'Stop'
@@ -9,7 +10,7 @@ $env:PATH = "$env:USERPROFILE\.cargo\bin;$env:PATH"
 $root = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..'))
 $distDir = Join-Path $root 'dist'
 $rustDir = Join-Path $root 'src-rust'
-$outDir = Join-Path $distDir 'desktop'
+$outDir = if ($OutputDirectory) { [IO.Path]::GetFullPath($OutputDirectory) } else { Join-Path $distDir 'desktop' }
 $workDir = Join-Path $root 'src-rust\target\pkg-work'
 
 if (-not $SkipWebBuild) {
@@ -30,9 +31,9 @@ if (-not (Test-Path (Join-Path $distDir 'index.html'))) {
 Write-Host "==> Compiling Native Rust ChemDex Engine & Setup Installer (Release, LTO, Stripped)..."
 Push-Location $rustDir
 try {
-  cargo build --release --offline
+  cargo build --locked --release --offline
   if ($LASTEXITCODE -ne 0) {
-    cargo build --release
+    cargo build --locked --release
     if ($LASTEXITCODE -ne 0) { throw "Cargo release build failed." }
   }
 } finally {
@@ -145,6 +146,20 @@ try {
 
 Remove-Item $assetsPak, $setupPayloadZip -Force -ErrorAction SilentlyContinue
 
+function Remove-ChemDexSmokeFolder([string]$Folder) {
+  $rootPath = [IO.Path]::GetFullPath([IO.Path]::GetTempPath()).TrimEnd([IO.Path]::DirectorySeparatorChar)
+  $candidate = [IO.Path]::GetFullPath($Folder)
+  if ([IO.Path]::GetDirectoryName($candidate) -ne $rootPath -or
+      [IO.Path]::GetFileName($candidate) -notmatch '^chemdex-(smoke|inst|inst-prof)-[0-9a-f]{8}$') {
+    throw "Unexpected smoke directory."
+  }
+  if (Test-Path -LiteralPath $candidate) {
+    $item = Get-Item -LiteralPath $candidate -Force
+    if ($item.Attributes -band [IO.FileAttributes]::ReparsePoint) { throw "Smoke directory is a link." }
+    Remove-Item -LiteralPath $candidate -Recurse -Force -ErrorAction SilentlyContinue
+  }
+}
+
 # 4. Run live automated smoke tests on BOTH ChemDex.exe AND ChemDex-Setup-x64.exe
 if (-not $SkipSmoke) {
   Write-Host "==> Running live smoke test on portable ChemDex.exe (Home + Lab 3D WebGL2)..."
@@ -153,7 +168,7 @@ if (-not $SkipSmoke) {
   if (Test-Path $reportPath) { Remove-Item $reportPath -Force }
   try {
     $env:CHEMDEX_PROFILE_DIR = $tmpProf
-    $p = Start-Process -FilePath $portableExe -ArgumentList "--smoke-test `"$reportPath`"" -Wait -PassThru
+    $p = Start-Process -WindowStyle Hidden -FilePath $portableExe -ArgumentList "--smoke-test `"$reportPath`"" -Wait -PassThru
     if ($p.ExitCode -ne 0) {
       $body = if (Test-Path $reportPath) { Get-Content $reportPath -Raw } else { "No report generated" }
       throw "ChemDex.exe smoke test failed (exit $($p.ExitCode)): $body"
@@ -161,7 +176,7 @@ if (-not $SkipSmoke) {
     Write-Host (Get-Content $reportPath -Raw)
   } finally {
     Remove-Item Env:\CHEMDEX_PROFILE_DIR -ErrorAction SilentlyContinue
-    if (Test-Path $tmpProf) { Remove-Item $tmpProf -Recurse -Force -ErrorAction SilentlyContinue }
+    Remove-ChemDexSmokeFolder $tmpProf
   }
 
   Write-Host "==> Testing silent install -> launch -> uninstall of ChemDex-Setup-x64.exe..."
@@ -169,21 +184,38 @@ if (-not $SkipSmoke) {
   $tmpProf2 = Join-Path ([IO.Path]::GetTempPath()) ("chemdex-inst-prof-" + [Guid]::NewGuid().ToString("N").Substring(0,8))
   $reportPath2 = Join-Path $workDir 'installed-smoke-report.json'
   try {
-    $instProc = Start-Process -FilePath $setupExe -ArgumentList "--silent --dir `"$tmpInstall`" --no-shortcuts --no-registry" -Wait -PassThru
+    $instProc = Start-Process -WindowStyle Hidden -FilePath $setupExe -ArgumentList "--silent --dir `"$tmpInstall`" --no-shortcuts --no-registry" -Wait -PassThru
     if ($instProc.ExitCode -ne 0) { throw "Silent install failed with code $($instProc.ExitCode)" }
     $installedApp = Join-Path $tmpInstall 'ChemDex.exe'
     if (-not (Test-Path $installedApp)) { throw "Installed ChemDex.exe missing at $installedApp" }
     $env:CHEMDEX_PROFILE_DIR = $tmpProf2
-    $runProc = Start-Process -FilePath $installedApp -ArgumentList "--smoke-test `"$reportPath2`"" -Wait -PassThru
+    $runProc = Start-Process -WindowStyle Hidden -FilePath $installedApp -ArgumentList "--smoke-test `"$reportPath2`"" -Wait -PassThru
     if ($runProc.ExitCode -ne 0) { throw "Installed ChemDex.exe smoke failed with code $($runProc.ExitCode)" }
+    $first = Get-Content -LiteralPath $reportPath2 -Raw -ErrorAction Stop | ConvertFrom-Json
+    if (!$first.ok -or $first.home.restored) { throw "Fresh profile check failed." }
+    $repeatPath = Join-Path $workDir 'reopened-smoke-report.json'
+    $repeat = Start-Process -WindowStyle Hidden -FilePath $installedApp -ArgumentList "--smoke-test `"$repeatPath`"" -Wait -PassThru
+    if ($repeat.ExitCode -ne 0) { throw "Reopened app failed with code $($repeat.ExitCode)" }
+    $reopened = Get-Content -LiteralPath $repeatPath -Raw -ErrorAction Stop | ConvertFrom-Json
+    if (!$reopened.ok -or !$reopened.home.restored -or $first.home.origin -ne $reopened.home.origin) {
+      throw "App did not recover local storage from the same origin."
+    }
     Write-Host "    Installed ChemDex.exe verified OK!"
-    $uninstProc = Start-Process -FilePath $setupExe -ArgumentList "--uninstall --silent --dir `"$tmpInstall`"" -Wait -PassThru
+    $sentinel = Join-Path $tmpInstall 'student-notes.txt'
+    Set-Content -LiteralPath $sentinel -Value 'ChemDex smoke' -NoNewline
+    $uninstProc = Start-Process -WindowStyle Hidden -FilePath $setupExe -ArgumentList "--uninstall --silent --no-shortcuts --no-registry --dir `"$tmpInstall`"" -Wait -PassThru
     if ($uninstProc.ExitCode -ne 0) { throw "Silent uninstall failed with code $($uninstProc.ExitCode)" }
+    if ((Test-Path -LiteralPath $installedApp) -or (Test-Path -LiteralPath (Join-Path $tmpInstall 'Uninstall-ChemDex.exe'))) {
+      throw "Installed files remain after uninstall."
+    }
+    if ((Get-Content -LiteralPath $sentinel -Raw -ErrorAction Stop) -ne 'ChemDex smoke') {
+      throw "Uninstall changed an unrelated file."
+    }
     Write-Host "    Silent install + launch + uninstall verified cleanly!"
   } finally {
     Remove-Item Env:\CHEMDEX_PROFILE_DIR -ErrorAction SilentlyContinue
-    if (Test-Path $tmpInstall) { Remove-Item $tmpInstall -Recurse -Force -ErrorAction SilentlyContinue }
-    if (Test-Path $tmpProf2) { Remove-Item $tmpProf2 -Recurse -Force -ErrorAction SilentlyContinue }
+    Remove-ChemDexSmokeFolder $tmpInstall
+    Remove-ChemDexSmokeFolder $tmpProf2
   }
 }
 

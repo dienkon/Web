@@ -342,27 +342,57 @@ fn build_init_script(is_smoke: bool) -> String {
     if (path === '/' || path === '/index.html' || path === '/nguyen-to.html') {
       setTimeout(function() {
         var elements = document.querySelectorAll('.element-card, [data-atomic-number], .periodic-cell, [data-symbol]').length;
+        var prior = localStorage.getItem('chemdex:desktop:smoke') === 'saved';
+        localStorage.setItem('chemdex:desktop:smoke', 'saved');
+        sessionStorage.removeItem('chemdex:smoke:ph');
         send({
           stage: 'home',
+          restored: prior,
+          origin: location.origin,
           title: document.title,
           offlineFlag: !!window.__CHEMDEX_OFFLINE__,
           bodyTextLen: (document.body && document.body.innerText || '').length,
           elementNodes: elements
         });
-        window.location.href = '/lab-3d/';
+        window.location.href = '/tien-ich/hoa-ly/tinh-ph/';
       }, 900);
+    } else if (path.indexOf('/tien-ich/hoa-ly/tinh-ph/') === 0) {
+      var attempts = 0;
+      var poll = setInterval(function() {
+        var input = document.querySelector('#ph-strong-c');
+        var calculate = document.querySelector('#strong button[data-action]');
+        var output = document.querySelector('#res-strong');
+        if (input && calculate && output) {
+          input.value = '0.01';
+          input.dispatchEvent(new Event('input', { bubbles: true }));
+          calculate.click();
+          if (output.textContent.includes('2.000')) {
+            sessionStorage.setItem('chemdex:smoke:ph', 'passed');
+          }
+        }
+        if (sessionStorage.getItem('chemdex:smoke:ph') || ++attempts >= 20) {
+          clearInterval(poll);
+          window.location.href = '/lab-3d/';
+        }
+      }, 200);
     } else if (path.indexOf('/lab-3d') === 0) {
       var tries = 0;
       var timer = setInterval(function() {
         tries++;
-        var canvas = document.querySelector('canvas');
-        var hasCanvas = !!(canvas && canvas.width > 0 && canvas.height > 0);
-        if (hasCanvas || tries >= 40) {
+        var canvas = document.querySelector('canvas[data-engine^="three.js"]');
+        var gl = canvas && canvas.getContext('webgl2');
+        var hasCanvas = !!(gl && !gl.isContextLost() && gl.drawingBufferWidth > 0 &&
+          gl.drawingBufferHeight > 0 && canvas.clientWidth > 0 && canvas.clientHeight > 0);
+        if (hasCanvas || tries >= 64) {
           clearInterval(timer);
           send({
             stage: 'lab3d',
+            phPassed: sessionStorage.getItem('chemdex:smoke:ph') === 'passed',
+            storagePassed: localStorage.getItem('chemdex:desktop:smoke') === 'saved',
             title: document.title,
             hasCanvas: hasCanvas,
+            renderer: canvas && canvas.getAttribute('data-engine'),
+            webgl2: !!gl && !gl.isContextLost(),
             canvasWidth: canvas ? canvas.width : 0,
             canvasHeight: canvas ? canvas.height : 0,
             offlineFlag: !!window.__CHEMDEX_OFFLINE__
@@ -501,7 +531,7 @@ fn main() {
         let kind = val.get("type").and_then(|v| v.as_str()).unwrap_or("");
         if kind == "toggle_fullscreen" {
           let _ = ipc_proxy.send_event(UserEvent::ToggleFullscreen);
-        } else if kind == "smoke_step" && !ipc_done.load(Ordering::Relaxed) {
+        } else if is_smoke && kind == "smoke_step" && !ipc_done.load(Ordering::Relaxed) {
           let payload = val.get("payload").cloned().unwrap_or(serde_json::Value::Null);
           let stage = payload.get("stage").and_then(|v| v.as_str()).unwrap_or("");
           if stage == "home" {
@@ -514,8 +544,13 @@ fn main() {
               .get("hasCanvas")
               .and_then(|v| v.as_bool())
               .unwrap_or(false);
+            let passed = has_canvas && ipc_home_seen.load(Ordering::Relaxed)
+              && home_val["offlineFlag"] == true && payload["offlineFlag"] == true
+              && home_val["elementNodes"].as_u64().unwrap_or(0) >= 118
+              && home_val["bodyTextLen"].as_u64().unwrap_or(0) > 0
+              && payload["phPassed"] == true && payload["storagePassed"] == true;
             let report = json!({
-              "ok": has_canvas && ipc_home_seen.load(Ordering::Relaxed),
+              "ok": passed,
               "version": APP_VERSION,
               "engine": "rust-webview2",
               "webview2Version": detect_webview2_version().unwrap_or_default(),
@@ -526,7 +561,7 @@ fn main() {
               "lab3d": payload,
             });
             let text = serde_json::to_string_pretty(&report).unwrap_or_default();
-            if has_canvas {
+            if passed {
               let _ = ipc_proxy.send_event(UserEvent::SmokeReport(Ok(text)));
             } else {
               let _ = ipc_proxy.send_event(UserEvent::SmokeReport(Err(text)));

@@ -398,7 +398,54 @@ fn perform_install(
   Ok(app_exe)
 }
 
-fn perform_uninstall(target_dir: &Path, silent: bool) -> Result<(), String> {
+fn registered_here(target: &Path) -> bool {
+  let Ok(key) = RegKey::predef(HKEY_CURRENT_USER).open_subkey(UNINSTALL_REG_KEY) else {
+    return false;
+  };
+  let Ok(location) = key.get_value::<String, _>("InstallLocation") else {
+    return false;
+  };
+  matches!((fs::canonicalize(location), fs::canonicalize(target)), (Ok(a), Ok(b)) if a == b)
+}
+
+fn remove_installed_files(target: &Path, running: &Path) -> Result<(), String> {
+  let app = target.join("ChemDex.exe");
+  let uninstaller = target.join("Uninstall-ChemDex.exe");
+  if !app.is_file() || !uninstaller.is_file() {
+    return Err("Thư mục không chứa đủ tệp cài đặt ChemDex.".into());
+  }
+  let self_uninstall = fs::canonicalize(&uninstaller).map_err(|e| e.to_string())?
+    == fs::canonicalize(running).map_err(|e| e.to_string())?;
+  fs::remove_file(&app).map_err(|e| format!("Không thể gỡ ChemDex.exe: {e}"))?;
+  // Installed packages embed their assets. Preserve all other files, including user work.
+  if self_uninstall {
+    // The running executable remains locked until exit. Pass the path as data,
+    // never as shell source. Directory.Delete without recursion preserves nonempty folders.
+    let system = env::var_os("SystemRoot").ok_or("Không tìm thấy SystemRoot.")?;
+    Command::new(PathBuf::from(system).join(r"System32\WindowsPowerShell\v1.0\powershell.exe"))
+      .creation_flags(CREATE_NO_WINDOW)
+      .env("CHEMDEX_OWN_STUB", &uninstaller)
+      .env("CHEMDEX_UNINSTALL_PID", std::process::id().to_string())
+      .args(["-NoProfile", "-NonInteractive", "-Command", r#"
+        Wait-Process -Id ([int]$env:CHEMDEX_UNINSTALL_PID) -Timeout 60 -ErrorAction SilentlyContinue
+        $stub = $env:CHEMDEX_OWN_STUB
+        if ([IO.Path]::GetFileName($stub) -ne 'Uninstall-ChemDex.exe') { exit 1 }
+        $folder = [IO.Path]::GetDirectoryName($stub)
+        if (Test-Path -LiteralPath ([IO.Path]::Combine($folder, 'ChemDex.exe'))) { exit 1 }
+        Remove-Item -LiteralPath $stub -ErrorAction Stop
+        try { [IO.Directory]::Delete($folder) } catch [IO.IOException] {}
+      "#])
+      .spawn().map_err(|e| format!("Không thể hoàn tất gỡ cài đặt: {e}"))?;
+  } else {
+    fs::remove_file(&uninstaller).map_err(|e| e.to_string())?;
+    if let Err(e) = fs::remove_dir(target) {
+      if e.kind() != io::ErrorKind::DirectoryNotEmpty { return Err(e.to_string()); }
+    }
+  }
+  Ok(())
+}
+
+fn perform_uninstall(target_dir: &Path, silent: bool, no_shortcuts: bool, no_registry: bool) -> Result<(), String> {
   if !silent {
     let msg = HSTRING::from(format!(
       "Bạn có chắc chắn muốn gỡ cài đặt ChemDex khỏi:\n{}\nkhông?",
@@ -417,29 +464,21 @@ fn perform_uninstall(target_dir: &Path, silent: bool) -> Result<(), String> {
     }
   }
 
-  if let Some(desk) = dirs::desktop_dir() {
-    let _ = fs::remove_file(desk.join("ChemDex.lnk"));
-  }
-  if let Some(roaming) = dirs::data_dir() {
-    let _ = fs::remove_dir_all(roaming.join("Microsoft\\Windows\\Start Menu\\Programs\\ChemDex"));
-  }
-  let _ = RegKey::predef(HKEY_CURRENT_USER).delete_subkey_all(UNINSTALL_REG_KEY);
-
-  // Remove app files cleanly; schedule self-cleanup of install dir if running from inside it
-  let _ = fs::remove_file(target_dir.join("ChemDex.exe"));
-  let _ = fs::remove_file(target_dir.join("chemdex-assets.pak"));
-  let current = env::current_exe().unwrap_or_default();
-  if current.starts_with(target_dir) {
-    let cmd = format!(
-      "ping 127.0.0.1 -n 2 >nul & rmdir /s /q \"{}\"",
-      target_dir.display()
-    );
-    let _ = Command::new("cmd.exe")
-      .creation_flags(CREATE_NO_WINDOW)
-      .args(["/C", &cmd])
-      .spawn();
-  } else {
-    let _ = fs::remove_dir_all(target_dir);
+  let registered = !no_registry && registered_here(target_dir);
+  let current = env::current_exe().map_err(|e| e.to_string())?;
+  remove_installed_files(target_dir, &current)?;
+  if registered {
+    if !no_shortcuts {
+      if let Some(desk) = dirs::desktop_dir() {
+        let _ = fs::remove_file(desk.join("ChemDex.lnk"));
+      }
+      if let Some(roaming) = dirs::data_dir() {
+        let menu = roaming.join(r"Microsoft\Windows\Start Menu\Programs\ChemDex");
+        let _ = fs::remove_file(menu.join("ChemDex.lnk"));
+        let _ = fs::remove_dir(menu);
+      }
+    }
+    let _ = RegKey::predef(HKEY_CURRENT_USER).delete_subkey_all(UNINSTALL_REG_KEY);
   }
 
   if !silent {
@@ -642,7 +681,7 @@ fn main() {
         .and_then(|p| p.parent().map(|d| d.to_path_buf()))
         .unwrap_or_else(default_install_dir)
     });
-    if let Err(e) = perform_uninstall(&dir, silent) {
+    if let Err(e) = perform_uninstall(&dir, silent, no_shortcuts, no_registry) {
       if !silent {
         let m = HSTRING::from(e);
         unsafe {
