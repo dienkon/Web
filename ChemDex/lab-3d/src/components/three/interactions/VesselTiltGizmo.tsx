@@ -2,6 +2,7 @@ import React, { useRef, useState } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { Text } from '@react-three/drei';
 import * as THREE from 'three';
+import { LAB_3D_FONT } from '../../../render/labFont';
 
 interface VesselTiltGizmoProps {
   rimY: number;
@@ -97,6 +98,7 @@ export const VesselTiltGizmo = React.memo(function VesselTiltGizmo({
             <meshBasicMaterial color="#0f172a" transparent opacity={0.8} />
           </mesh>
           <Text
+            font={LAB_3D_FONT}
             fontSize={0.08}
             color="#ffffff"
             position={[0, 0, 0.02]}

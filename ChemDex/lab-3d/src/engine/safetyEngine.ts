@@ -15,14 +15,18 @@ export function checkSafetyViolations(
   substances: string[], 
   isHeated: boolean, 
   temp_c: number,
-  isVesselClosed: boolean = false
+  isVesselClosed: boolean = false,
+  orderHint?: { waterIntoConcAcid?: boolean },
 ): SafetyViolation[] {
   const violations: SafetyViolation[] = [];
 
   const lowerSubs = substances.map(s => s.toLowerCase());
 
   // 1. Check Water added into Concentrated Sulfuric Acid
-  if (lowerSubs.some(s => s.includes('h2so4 (conc)')) && lowerSubs.some(s => s === 'h2o' || s === 'distilled water')) {
+  const wrongAcidOrder = orderHint !== undefined
+    ? Boolean(orderHint.waterIntoConcAcid)
+    : (lowerSubs.some(s => s.includes('h2so4 (conc)')) && lowerSubs.some(s => s === 'h2o' || s === 'distilled water'));
+  if (wrongAcidOrder) {
     violations.push({
       level: 'CRITICAL',
       title_en: 'Severe Splatter Hazard: Water in Conc. Acid',

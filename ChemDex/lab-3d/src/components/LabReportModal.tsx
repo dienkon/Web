@@ -223,7 +223,7 @@ ${aiFeedback.improvements.map(i => `  + ${i}`).join('\n')}
 
   return (
     <div 
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-xs p-3 md:p-6 overflow-y-auto animate-in fade-in duration-150"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/25 backdrop-blur-xs p-3 md:p-6 overflow-y-auto animate-in fade-in duration-150"
       onClick={() => setLabReportOpen(false)}
     >
       <div 
@@ -231,16 +231,16 @@ ${aiFeedback.improvements.map(i => `  + ${i}`).join('\n')}
         onClick={e => e.stopPropagation()}
       >
         {/* Modal Top Header */}
-        <div className="bg-slate-900 text-white px-6 py-4 flex items-center justify-between shrink-0 print:hidden">
+        <div className="bg-slate-50/90 border-b border-slate-200 text-slate-900 px-6 py-4 flex items-center justify-between shrink-0 print:hidden">
           <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-lg bg-emerald-500 flex items-center justify-center text-white shadow-md">
+            <div className="w-8 h-8 rounded-lg bg-emerald-50 border border-emerald-200 flex items-center justify-center text-emerald-700 shadow-2xs">
               <FileText size={18} />
             </div>
             <div>
-              <h2 className="text-sm font-bold tracking-tight uppercase">
+              <h2 className="text-sm font-bold tracking-tight uppercase text-slate-900">
                 {t('Laboratory Experiment Report Worksheet', 'Phiếu Báo Cáo Thực Hành Thí Nghiệm')}
               </h2>
-              <p className="text-[10px] text-slate-400">
+              <p className="text-[10px] text-slate-500">
                 {t('Scientific record, quantitative data, and AI Teacher assessment', 'Biên bản thực nghiệm khoa học & Chấm điểm từ Trợ giảng AI')}
               </p>
             </div>
@@ -249,7 +249,7 @@ ${aiFeedback.improvements.map(i => `  + ${i}`).join('\n')}
           <div className="flex items-center gap-2">
             <button
               onClick={() => window.print()}
-              className="px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-200 hover:text-white rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-colors border border-slate-700"
+              className="px-3 py-1.5 bg-white hover:bg-slate-100 text-slate-700 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-colors border border-slate-200 shadow-2xs cursor-pointer"
               title={t('Print or Save PDF', 'In hoặc Xuất PDF')}
             >
               <Printer size={14} />
@@ -257,15 +257,15 @@ ${aiFeedback.improvements.map(i => `  + ${i}`).join('\n')}
             </button>
             <button
               onClick={handleCopyMarkdown}
-              className="px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-200 hover:text-white rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-colors border border-slate-700"
+              className="px-3 py-1.5 bg-white hover:bg-slate-100 text-slate-700 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-colors border border-slate-200 shadow-2xs cursor-pointer"
               title={t('Copy Markdown text', 'Sao chép Markdown')}
             >
-              {copied ? <Check size={14} className="text-emerald-400" /> : <Copy size={14} />}
+              {copied ? <Check size={14} className="text-emerald-600" /> : <Copy size={14} />}
               <span className="hidden sm:inline">{copied ? t('Copied!', 'Đã chép!') : t('Copy MD', 'Chép MD')}</span>
             </button>
             <button
               onClick={() => setLabReportOpen(false)}
-              className="p-1.5 text-slate-400 hover:text-white rounded-lg hover:bg-slate-800 transition-colors"
+              className="p-1.5 text-slate-400 hover:text-slate-700 rounded-lg hover:bg-slate-200/70 transition-colors cursor-pointer"
             >
               <X size={18} />
             </button>
@@ -554,7 +554,7 @@ ${aiFeedback.improvements.map(i => `  + ${i}`).join('\n')}
           <button
             type="button"
             onClick={() => setLabReportOpen(false)}
-            className="px-5 py-2 bg-slate-900 hover:bg-slate-800 text-white rounded-lg text-xs font-bold transition-colors shadow-xs"
+            className="px-5 py-2 bg-sky-600 hover:bg-sky-700 text-white rounded-lg text-xs font-bold transition-colors shadow-xs cursor-pointer"
           >
             {t('Close', 'Đóng')}
           </button>

@@ -5,13 +5,12 @@ import { createServer } from 'node:http';
 import { createHash } from 'node:crypto';
 import { mkdtemp, readFile, rm } from 'node:fs/promises';
 import { resolve, join } from 'node:path';
-import { chromium } from 'playwright';
+import { engine, options, recordBrowser } from './probe-engines.mjs';
 
 const worker = await readFile(new URL('../../sw.js', import.meta.url), 'utf8');
 const root = resolve('.cache');
 const profile = await mkdtemp(join(root, 'offline-check-'));
-const channel = process.argv[2] || 'msedge';
-const launch = () => chromium.launchPersistentContext(profile, {channel, headless:true});
+const launch = () => engine.launchPersistentContext(profile, options);
 const urls = ['/tool/', '/model.wasm', ...Array.from({length:18},(_,i) => '/chunk-' + i + '.js')];
 const digest = createHash('sha256').update('A').digest('hex');
 const bundle = {version:'A',bytes:urls.length,urls,checksums:Object.fromEntries(urls.map(p => [p,digest]))};
@@ -67,6 +66,7 @@ try {
   await once(server,'listening');
   const origin = 'http://127.0.0.1:' + server.address().port;
   context = await launch();
+  recordBrowser(context.browser());
   const page = await context.newPage();
   await page.goto(origin);
   await page.evaluate(async () => {

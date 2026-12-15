@@ -24,7 +24,7 @@ describe('Rapier SI runtime, independent of render frames', () => {
     expect(Math.abs((1 - p.position_m[1]) / (0.5 * CONSTANTS.g * 0.1 ** 2) - 1)).toBeLessThan(0.01);
     expect(p.velocity_m_s[1]).toBeCloseTo(-CONSTANTS.g * 0.1, 5);
   });
-  it.each([20, 30, 60, 120])('gives the same 120 physical steps at %i FPS', async fps => {
+  it.each([2, 4, 10, 20, 30, 60, 120])('gives the same 120 physical steps at %i FPS', async fps => {
     const r = await create(), send = controller(r); send({ kind: 'sync', bodies: [body()] });
     let s;
     for (let i = 0; i < fps; i++) s = send({ kind: 'advance', seconds: 1 / fps, paused: false, timeScale: 1 });

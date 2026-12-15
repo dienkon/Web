@@ -7,6 +7,7 @@ import { useQualityStore, QUALITY_CONFIGS } from '../quality';
 import { getSoftParticleTexture } from '../textures';
 import { useAppStore } from '../../store/useAppStore';
 import { waterVisualState } from '../waterVisualState';
+import { NOOP_RAYCAST } from '../../utils/raycast';
 
 export interface SteamProps {
   vesselId: string;
@@ -138,6 +139,7 @@ export const Steam = React.memo(function Steam({
       name={`water-vapor:${vesselId}`}
       ref={meshRef}
       args={[undefined, undefined, maxCount]}
+      raycast={NOOP_RAYCAST}
       frustumCulled={false}
       renderOrder={6}
       visible={false}

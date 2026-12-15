@@ -15,9 +15,10 @@ function setup() {
 }
 
 describe('Targeted finite flame color previews', () => {
-  it('keeps the six qualitative observed colors distinct without invented wavelengths', () => {
-    expect(Object.keys(FLAME_TEST_COLORS)).toHaveLength(6);
-    for (const element of ['Li', 'Na', 'K', 'Ca', 'Cu', 'Ba']) {
+  it('keeps the eight qualitative observed colors distinct without invented wavelengths', () => {
+    expect(Object.keys(FLAME_TEST_COLORS)).toHaveLength(8);
+    for (const element of ['Li', 'Na', 'K', 'Ca', 'Cu', 'Ba', 'Sr', 'B']) {
+      expect(FLAME_TEST_COLORS[element].observation).not.toMatch(/nm/);
       expect(createFlameEmission(element, 0)?.color).toMatch(/^#[0-9a-f]{6}$/);
     }
     expect(FLAME_TEST_COLORS.K.observation).toBe('Tím nhạt');

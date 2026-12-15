@@ -68,21 +68,22 @@ export const ReactionLibraryModal: React.FC<ReactionLibraryModalProps> = ({ isOp
     setMobileShowDetail(false);
   };
 
-  // Tab 1: 131 THPT curriculum
+  // Tab 1: 184 THPT curriculum
   const [currQuery, setCurrQuery] = useState('');
   const [currGrade, setCurrGrade] = useState<number | 'all'>('all');
   const [currCategory, setCurrCategory] = useState<string>('all');
   const [selectedCurrId, setSelectedCurrId] = useState<string>('hcl_naoh');
 
-  // Tab 2: 1,300 shared catalog
+  // Tab 2: 2,017 shared catalog
   const [catQuery, setCatQuery] = useState('');
   const [catFamily, setCatFamily] = useState<string>('all');
   const [catPage, setCatPage] = useState(0);
   const [selectedCatId, setSelectedCatId] = useState<string | null>(null);
 
-  // Tab 3: Chains
+  // Tab 3: 12,272 3-step Chains
   const [chainMode, setChainMode] = useState<'analyze' | 'find'>('analyze');
   const [chainInput, setChainInput] = useState('Cu -> CuSO4 -> Cu(OH)2 -> CuO -> Cu');
+  const [chainPresetQuery, setChainPresetQuery] = useState('');
   const [findStart, setFindStart] = useState('Fe');
   const [findEnd, setFindEnd] = useState('Fe2O3');
   const [findMinSteps, setFindMinSteps] = useState(3);
@@ -157,6 +158,23 @@ export const ReactionLibraryModal: React.FC<ReactionLibraryModalProps> = ({ isOp
       return null;
     }
   }, [bundle, selectedCatalogEntry]);
+
+  const filteredPresetChains = useMemo(() => {
+    if (!bundle) return { total: 0, items: [] as LoadedReactionHubBundle['chains'] };
+    const q = chainPresetQuery.trim().toLowerCase();
+    if (!q) {
+      return { total: bundle.chains.length, items: bundle.chains.slice(0, 12) };
+    }
+    const matched: LoadedReactionHubBundle['chains'] = [];
+    let total = 0;
+    for (const c of bundle.chains) {
+      if (c.substances.some((s) => s.toLowerCase().includes(q))) {
+        total++;
+        if (matched.length < 16) matched.push(c);
+      }
+    }
+    return { total, items: matched };
+  }, [bundle, chainPresetQuery]);
 
   if (!isOpen) return null;
 
@@ -259,8 +277,8 @@ export const ReactionLibraryModal: React.FC<ReactionLibraryModalProps> = ({ isOp
               <p className={`text-[11px] truncate ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
                 {bundle
                   ? vi
-                    ? `${bundle.curriculum.length} bài thực hành SGK · ${bundle.catalog.count.toLocaleString('vi-VN')} phương trình có nguồn`
-                    : `${bundle.curriculum.length} curriculum protocols · ${bundle.catalog.count.toLocaleString('en')} sourced equations`
+                    ? `${bundle.curriculum.length} bài thực hành SGK · ${bundle.catalog.count.toLocaleString('vi-VN')} phương trình có nguồn · ${bundle.chains.length.toLocaleString('vi-VN')} chuỗi 3 bước`
+                    : `${bundle.curriculum.length} curriculum protocols · ${bundle.catalog.count.toLocaleString('en')} sourced equations · ${bundle.chains.length.toLocaleString('en')} 3-step chains`
                   : vi
                     ? 'Đang tải kho dữ liệu phản ứng hóa học...'
                     : 'Loading chemistry reaction catalog...'}
@@ -316,20 +334,22 @@ export const ReactionLibraryModal: React.FC<ReactionLibraryModalProps> = ({ isOp
               id: 'curriculum' as const,
               icon: <FlaskConical className="w-3.5 h-3.5" />,
               label: vi
-                ? `Thí nghiệm SGK (${bundle?.curriculum.length ?? 131})`
-                : `Curriculum (${bundle?.curriculum.length ?? 131})`,
+                ? `Thí nghiệm SGK (${bundle?.curriculum.length ?? 184})`
+                : `Curriculum (${bundle?.curriculum.length ?? 184})`,
             },
             {
               id: 'catalog' as const,
               icon: <Compass className="w-3.5 h-3.5" />,
               label: vi
-                ? `Kho phương trình (${bundle?.catalog.count ?? 1300})`
-                : `Equations (${bundle?.catalog.count ?? 1300})`,
+                ? `Kho phương trình (${(bundle?.catalog.count ?? 2017).toLocaleString(vi ? 'vi-VN' : 'en')})`
+                : `Equations (${(bundle?.catalog.count ?? 2017).toLocaleString('en')})`,
             },
             {
               id: 'chains' as const,
               icon: <GitBranch className="w-3.5 h-3.5" />,
-              label: vi ? 'Chuỗi phản ứng & Tìm chuỗi' : 'Reaction Chains',
+              label: vi
+                ? `Chuỗi phản ứng (${(bundle?.chains.length ?? 12272).toLocaleString('vi-VN')})`
+                : `Chains (${(bundle?.chains.length ?? 12272).toLocaleString('en')})`,
             },
             {
               id: 'balancer' as const,
@@ -898,22 +918,41 @@ export const ReactionLibraryModal: React.FC<ReactionLibraryModalProps> = ({ isOp
                       {ex}
                     </button>
                   ))}
-                  {bundle.chains.slice(0, 4).map((preset) => {
-                    const str = preset.substances.join(' -> ');
-                    return (
-                      <button
-                        key={preset.id}
-                        type="button"
-                        onClick={() => {
-                          setChainInput(str);
-                          setChainResult(bundle.analyzeChain(bundle.index, str));
-                        }}
-                        className="px-2.5 py-1 rounded-lg text-[11px] font-mono border border-teal-500/30 text-teal-600 hover:bg-teal-500/10 cursor-pointer"
-                      >
-                        {preset.substances.join(' → ')}
-                      </button>
-                    );
-                  })}
+                </div>
+
+                <div className="pt-2 border-t border-slate-500/15 space-y-2">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="text-[11px] font-bold text-teal-600 dark:text-teal-400">
+                      {vi
+                        ? `Kho chuỗi mẫu 3 bước (${filteredPresetChains.total.toLocaleString('vi-VN')} / ${bundle.chains.length.toLocaleString('vi-VN')} chuỗi)`
+                        : `3-Step Chain Repository (${filteredPresetChains.total.toLocaleString('en')} / ${bundle.chains.length.toLocaleString('en')})`}
+                    </span>
+                    <input
+                      type="text"
+                      value={chainPresetQuery}
+                      onChange={(e) => setChainPresetQuery(e.target.value)}
+                      placeholder={vi ? 'Lọc theo chất (VD: Fe, Cu, Ag, NH3)...' : 'Filter by substance (e.g. Fe, Cu)...'}
+                      className={`px-2.5 py-1 rounded-lg border text-[11px] w-56 ${inputCls}`}
+                    />
+                  </div>
+                  <div className="flex flex-wrap gap-1.5">
+                    {filteredPresetChains.items.map((preset) => {
+                      const str = preset.substances.join(' -> ');
+                      return (
+                        <button
+                          key={preset.id}
+                          type="button"
+                          onClick={() => {
+                            setChainInput(str);
+                            setChainResult(bundle.analyzeChain(bundle.index, str));
+                          }}
+                          className="px-2.5 py-1 rounded-lg text-[11px] font-mono border border-teal-500/30 text-teal-600 dark:text-teal-300 hover:bg-teal-500/10 cursor-pointer"
+                        >
+                          {preset.substances.join(' → ')}
+                        </button>
+                      );
+                    })}
+                  </div>
                 </div>
               </div>
             ) : (

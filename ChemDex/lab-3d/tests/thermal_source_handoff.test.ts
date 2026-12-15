@@ -6,7 +6,7 @@ import { routeWaterVaporToWall } from '../src/engine/waterVaporRouting';
 import { useAppStore } from '../src/store/useAppStore';
 import { effects } from '../src/vfx/vesselEffects';
 import { DEFAULT_LAB_ENVIRONMENT } from '../src/science/labEnvironment';
-import { PLATE_TOP_Y } from '../src/engine/hotPlateEnergy';
+import { hotPlatePosition } from '../src/engine/hotPlateEnergy';
 import { waterLatentHeatJ_G, WATER_CP_J_G_K, WATER_FUSION_J_G, ICE_DENSITY_G_ML } from '../src/engine/waterProperties';
 import * as heatIntegration from '../src/science/thermalHeatIntegration';
 import { stepWetWallThermal } from '../src/engine/wetWallThermal';
@@ -138,7 +138,7 @@ describe('One metered heater input and complete thermal state handoff', () => {
     const plate = sample({ id: 'plate', type: 'hot_plate', position: [0, -0.135, 0],
       volume_ml: 0, mass_g: 0, contents: [], temperature_c: 150,
       hotPlate: { isOn: true, setPoint_c: 200 } });
-    const receiver = sample({ position: [0, plate.position[1] + PLATE_TOP_Y, 0], effectHeatInput_W: 25 });
+    const receiver = sample({ position: hotPlatePosition(plate, sample()), effectHeatInput_W: 25 });
     setup([plate, receiver]); useAppStore.getState().tickSimulation(0.1);
     const state = useAppStore.getState(), delivered = state.vessels.plate.hotPlate!.deliveredHeat_J!;
     expect(delivered).toBeGreaterThan(0);

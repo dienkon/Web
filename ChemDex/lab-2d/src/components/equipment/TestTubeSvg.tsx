@@ -184,13 +184,32 @@ export const TestTubeSvg: React.FC<TestTubeSvgProps> = ({ equipment, isSelected 
           </text>
         </g>
       )}
-      <path
-        d="M 12 18 L 12 150 Q 12 168 26 168 Q 40 168 40 150 L 40 18"
-        fill={`url(#tubeGlass-${id})`}
-        stroke="#475569"
-        strokeWidth="2.5"
-        strokeLinecap="round"
-      />
+      {equipment.isShattered ? (
+        <g>
+          <path
+            d="M 12 88 L 19 76 L 26 94 L 34 78 L 40 90 L 40 150 Q 40 168 26 168 Q 12 168 12 150 Z"
+            fill={`url(#tubeGlass-${id})`}
+            stroke="#64748b"
+            strokeWidth="2.2"
+            strokeLinejoin="round"
+          />
+          <path
+            d="M 19 76 L 24 128 L 16 156 M 34 78 L 28 122 L 36 154"
+            fill="none"
+            stroke="#e2e8f0"
+            strokeWidth="1.2"
+            strokeLinecap="round"
+          />
+        </g>
+      ) : (
+        <path
+          d="M 12 18 L 12 150 Q 12 168 26 168 Q 40 168 40 150 L 40 18"
+          fill={`url(#tubeGlass-${id})`}
+          stroke="#475569"
+          strokeWidth="2.5"
+          strokeLinecap="round"
+        />
+      )}
 
       {/* Flared Mouth Lip */}
       <ellipse

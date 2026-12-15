@@ -1,7 +1,7 @@
 {
   "schema": "chemdex.science-audit/1",
-  "checkedAt": "2026-12-10T04:55:35.523Z",
-  "scope": "All 204 program definitions, every deterministic rule, and all 34 lessons. Lesson programs are a subset of the programs, not additional unique experiments.",
+  "checkedAt": "2026-12-14T14:17:21.761Z",
+  "scope": "All 238 program definitions, every deterministic rule, and all 34 lessons. Lesson programs are a subset of the programs, not additional unique experiments.",
   "claims": {
     "balanceChecked": true,
     "qualitativeLiteratureReview": true,
@@ -12,14 +12,14 @@
   "counts": {
     "mixedEquilibriumChecks": 3,
     "mixedEquilibriumFailures": 0,
-    "programs": 204,
+    "programs": 238,
     "deterministic": 48,
     "equilibriumOnly": 4,
     "lessons": 34,
     "dynamicRules": 18,
-    "ionicEquations": 150,
+    "ionicEquations": 166,
     "ionicFailures": 0,
-    "nonStoichiometricObservations": 7,
+    "nonStoichiometricObservations": 8,
     "balanceFailures": 0,
     "visualProductMismatches": 0
   },
@@ -1428,7 +1428,7 @@
       },
       "visualIssues": [],
       "conditions": {},
-      "finding_vi": "Cu đỏ nâu bám trên Fe; ion Fe(II) ở dung dịch, không phải mưa hạt đồng vô tận.",
+      "finding_vi": "Cu tạo màng mạ vi tinh thể mịn (<1 µm) màu đỏ hồng/đỏ gạch satin bám khít phần Fe ngập dung dịch (ΔE° = +0.78 V); ion Fe(II) ở dung dịch, không phát tia lấp lánh trôi nổi.",
       "sourceScope": "specific_observation",
       "quantitativeCalibration": "not_validated",
       "references": [
@@ -1464,7 +1464,7 @@
       },
       "visualIssues": [],
       "conditions": {},
-      "finding_vi": "Zn khử Cu(II); màu xanh giảm theo Cu(II) còn lại, không bắt buộc biến mất nếu CuSO4 dư.",
+      "finding_vi": "Zn khử Cu(II) với quá thế cao (ΔE° = +1.10 V) tạo lớp đồng rêu xốp màu nâu đen bẫy ánh sáng (khác hẳn lớp mạ mịn trên sắt); màu xanh giảm theo Cu(II) còn lại.",
       "sourceScope": "specific_observation",
       "quantitativeCalibration": "not_validated",
       "references": [
@@ -1500,7 +1500,7 @@
       },
       "visualIssues": [],
       "conditions": {},
-      "finding_vi": "Ag phát triển trên bề mặt đồng; dung dịch chứa Cu(II), không tạo bong bóng H2.",
+      "finding_vi": "Ag kết tinh thành Cây Bạc (nhánh kim FCC góc ~60° trắng ánh kim) trên bề mặt đồng tại vùng quá thế vừa phải (ΔE° = +0.46 V); dung dịch chứa Cu(II), không tạo bong bóng H2.",
       "sourceScope": "specific_observation",
       "quantitativeCalibration": "not_validated",
       "references": [
@@ -5353,6 +5353,38 @@
       ]
     },
     {
+      "id": "glucose_complex_alkaline",
+      "equation": "2(C6H11O6)2Cu + NaOH + H2O -> C6H11O7Na + Cu2O + 3C6H12O6",
+      "ionicBalance": [],
+      "representation": "reaction",
+      "classification": [],
+      "balance": {
+        "valid": true,
+        "atomDifference": {},
+        "chargeDifference": 0,
+        "errors": []
+      },
+      "visualIssues": [],
+      "conditions": {
+        "minTemp_c": 65,
+        "medium": "alkaline"
+      },
+      "finding_vi": "Mô hình hai giai đoạn dùng phức Cu(II) và glucose giản lược. Trong kiềm nóng tạo Cu₂O, giải phóng phần glucose chưa bị oxi hóa.",
+      "sourceScope": "model_caveat",
+      "quantitativeCalibration": "not_validated",
+      "references": [
+        {
+          "title": "Polish public education platform: Glucose and fructose",
+          "url": "https://zpe.gov.pl/a/sugars---glucose-and-fructose/D19A4LKCS",
+          "scope": "teaching_text"
+        }
+      ],
+      "parameterLimits": [
+        "Kinetic time and RGB values are illustrative.",
+        "Enthalpy and activities are not experimentally calibrated for every reagent concentration."
+      ]
+    },
+    {
       "id": "thiosulfate_acid_clock",
       "equation": "Na2S2O3(aq) + 2HCl(aq) -> 2NaCl(aq) + SO2(g) + S(s) + H2O(l)",
       "ionicBalance": [
@@ -5553,7 +5585,7 @@
       },
       "visualIssues": [],
       "conditions": {},
-      "finding_vi": "Sắt khử Ag+ tạo lớp bạc tinh thể bám trên nền Fe; dung dịch chuyển xanh lục rất nhạt của Fe(II).",
+      "finding_vi": "Sắt khử Ag+ (ΔE° = +1.24 V) nhanh hơn đồng tạo lớp rêu bạc xám mịn dày ngắn (\"silver fur\") bám trên nền Fe; dung dịch chuyển xanh lục rất nhạt của Fe(II).",
       "sourceScope": "family_context",
       "quantitativeCalibration": "not_validated",
       "references": [
@@ -5594,7 +5626,7 @@
       },
       "visualIssues": [],
       "conditions": {},
-      "finding_vi": "Sắt đẩy đồng từ CuCl2 tạo lớp đồng đỏ cam trên nền Fe và dung dịch FeCl2 xanh nhạt.",
+      "finding_vi": "Ion Cl⁻ phá màng oxit và ăn mòn lỗ làm sắt đẩy đồng từ CuCl2 thành lớp vỏ đồng hạt thô (nodular crust) đỏ nâu sẫm, xốp và thô hơn trong CuSO4.",
       "sourceScope": "family_context",
       "quantitativeCalibration": "not_validated",
       "references": [
@@ -5630,7 +5662,7 @@
       },
       "visualIssues": [],
       "conditions": {},
-      "finding_vi": "Nhôm đẩy đồng khỏi CuSO4 sau khi màng oxit bị phá; không mô phỏng riêng tốc độ phá màng theo nồng độ Cl−.",
+      "finding_vi": "Ion SO4^2- khó xuyên màng Al2O3 nên đồng chỉ kết tinh cục bộ dạng cụm hạt cầu (globular 1–4 µm) tại điểm khuyết tật thay vì mạ đều toàn lá nhôm.",
       "sourceScope": "family_context",
       "quantitativeCalibration": "not_validated",
       "references": [
@@ -5666,8 +5698,8 @@
       },
       "visualIssues": [],
       "conditions": {},
-      "finding_vi": "Ion Cl− phá nhanh màng Al2O3 khiến Al khử Cu2+ tỏa nhiệt mạnh tạo đồng xốp đỏ nâu.",
-      "sourceScope": "family_context",
+      "finding_vi": "Ion Cl− phá nhanh màng Al2O3 khiến Al khử Cu2+ tỏa nhiệt mạnh tạo khối đồng xốp dạng san hô đỏ gạch (coral sponge) phồng thể tích kèm H2 phụ.",
+      "sourceScope": "specific_observation",
       "quantitativeCalibration": "not_validated",
       "references": [
         {
@@ -5702,7 +5734,7 @@
       },
       "visualIssues": [],
       "conditions": {},
-      "finding_vi": "Nhôm khử Ag+ tạo nhánh bạc ánh kim bám bề mặt; dung dịch Al(NO3)3 không màu.",
+      "finding_vi": "Khi màng Al2O3 bị phá cục bộ, quá thế cao (ΔE° = +2.46 V) kèm vi bọt H2 tạo cụm bột xốp bạc xám sẫm lốm đốm trên nhôm; dung dịch Al(NO3)3 không màu.",
       "sourceScope": "family_context",
       "quantitativeCalibration": "not_validated",
       "references": [
@@ -5743,7 +5775,7 @@
       },
       "visualIssues": [],
       "conditions": {},
-      "finding_vi": "Kẽm đẩy đồng khỏi CuCl2 tạo đồng xốp nâu đỏ và dung dịch ZnCl2 không màu.",
+      "finding_vi": "Kẽm đẩy đồng khỏi CuCl2 (ΔE° = +1.10 V) tạo đồng rêu xốp nâu đỏ sẫm đến nâu đen bám tơi và dung dịch ZnCl2 không màu.",
       "sourceScope": "family_context",
       "quantitativeCalibration": "not_validated",
       "references": [
@@ -5779,7 +5811,7 @@
       },
       "visualIssues": [],
       "conditions": {},
-      "finding_vi": "Kẽm hoạt động mạnh hơn sắt nên khử chậm Fe2+ thành lớp sắt mịn trên bề mặt Zn.",
+      "finding_vi": "Chênh lệch thế nhỏ (ΔE° = +0.32 V) nên kẽm khử chậm Fe2+ thành lớp màng sắt mịn màu xám than mờ bám sát làm xỉn bề mặt Zn.",
       "sourceScope": "family_context",
       "quantitativeCalibration": "not_validated",
       "references": [
@@ -5815,7 +5847,7 @@
       },
       "visualIssues": [],
       "conditions": {},
-      "finding_vi": "Magie khử Fe2+ tạo sắt bám bề mặt và muối MgSO4 tan; có thể kèm khí H2 phụ do thủy phân yếu.",
+      "finding_vi": "Magie khử mạnh Fe2+ (ΔE° = +1.93 V) tạo sắt bột xốp xám đen bám bề mặt và muối MgSO4 tan; kèm khí H2 phụ do thủy phân.",
       "sourceScope": "family_context",
       "quantitativeCalibration": "not_validated",
       "references": [
@@ -5851,7 +5883,7 @@
       },
       "visualIssues": [],
       "conditions": {},
-      "finding_vi": "Magie khử mạnh Ag+ tạo tinh thể bạc nhánh trên nền Mg và tỏa nhiệt rõ.",
+      "finding_vi": "Quá thế cực lớn (ΔE° = +3.17 V) kèm sủi khí H2 phá vỡ đối xứng tinh thể khiến bạc tách ra dạng bột xốp xám than mờ trên nền Mg và tỏa nhiệt rõ.",
       "sourceScope": "family_context",
       "quantitativeCalibration": "not_validated",
       "references": [
@@ -5892,7 +5924,7 @@
       },
       "visualIssues": [],
       "conditions": {},
-      "finding_vi": "Cây chì (Lead Tree): Zn khử Pb2+ tạo tinh thể chì nhánh xám ánh kim bám trên kẽm.",
+      "finding_vi": "Cây chì (Arbor Saturni): Zn khử Pb2+ (ΔE° = +0.63 V) kết tinh theo mặt FCC năng lượng thấp tạo các phiến lá phẳng hình lá dương xỉ răng cưa ánh kim xám xanh bám trên kẽm.",
       "sourceScope": "specific_observation",
       "quantitativeCalibration": "not_validated",
       "references": [
@@ -7436,6 +7468,1151 @@
         "Kinetic time and RGB values are illustrative.",
         "Enthalpy and activities are not experimentally calibrated for every reagent concentration."
       ]
+    },
+    {
+      "id": "cl2_naoh",
+      "equation": "Cl2(g) + 2NaOH(aq) -> NaCl(aq) + NaClO(aq) + H2O(l)",
+      "ionicBalance": [
+        {
+          "valid": true,
+          "atomDifference": {},
+          "chargeDifference": 0,
+          "errors": []
+        }
+      ],
+      "representation": "reaction",
+      "classification": [],
+      "balance": {
+        "valid": true,
+        "atomDifference": {},
+        "chargeDifference": 0,
+        "errors": []
+      },
+      "visualIssues": [],
+      "conditions": {},
+      "finding_vi": "Cl2 tự oxi hóa – khử trong NaOH loãng lạnh tạo nước Javen (NaCl + NaClO); đun nóng sẽ tạo NaClO3.",
+      "sourceScope": "family_context",
+      "quantitativeCalibration": "not_validated",
+      "references": [
+        {
+          "title": "RSC: Silver and lead halides",
+          "url": "https://edu.rsc.org/experiments/silver-and-lead-halides/1770.article",
+          "scope": "experiment"
+        }
+      ],
+      "parameterLimits": [
+        "Kinetic time and RGB values are illustrative.",
+        "Enthalpy and activities are not experimentally calibrated for every reagent concentration."
+      ]
+    },
+    {
+      "id": "h2s_cuso4",
+      "equation": "H2S(g) + CuSO4(aq) -> CuS(s) + H2SO4(aq)",
+      "ionicBalance": [
+        {
+          "valid": true,
+          "atomDifference": {},
+          "chargeDifference": 0,
+          "errors": []
+        }
+      ],
+      "representation": "reaction",
+      "classification": [],
+      "balance": {
+        "valid": true,
+        "atomDifference": {},
+        "chargeDifference": 0,
+        "errors": []
+      },
+      "visualIssues": [],
+      "conditions": {},
+      "finding_vi": "CuS có tích số tan cực nhỏ nên kết tủa đen ngay cả trong môi trường axit mạnh.",
+      "sourceScope": "specific_observation",
+      "quantitativeCalibration": "not_validated",
+      "references": [
+        {
+          "title": "RSC: Testing salts for anions and cations",
+          "url": "https://edu.rsc.org/experiments/testing-salts-for-anions-and-cations/464.article",
+          "scope": "experiment"
+        }
+      ],
+      "parameterLimits": [
+        "Kinetic time and RGB values are illustrative.",
+        "Enthalpy and activities are not experimentally calibrated for every reagent concentration."
+      ]
+    },
+    {
+      "id": "h2s_pbno32",
+      "equation": "H2S(g) + Pb(NO3)2(aq) -> PbS(s) + 2HNO3(aq)",
+      "ionicBalance": [
+        {
+          "valid": true,
+          "atomDifference": {},
+          "chargeDifference": 0,
+          "errors": []
+        }
+      ],
+      "representation": "reaction",
+      "classification": [],
+      "balance": {
+        "valid": true,
+        "atomDifference": {},
+        "chargeDifference": 0,
+        "errors": []
+      },
+      "visualIssues": [],
+      "conditions": {},
+      "finding_vi": "Phản ứng đặc trưng nhận biết H2S tạo kết tủa đen PbS bền với axit loãng.",
+      "sourceScope": "specific_observation",
+      "quantitativeCalibration": "not_validated",
+      "references": [
+        {
+          "title": "RSC: Testing salts for anions and cations",
+          "url": "https://edu.rsc.org/experiments/testing-salts-for-anions-and-cations/464.article",
+          "scope": "experiment"
+        }
+      ],
+      "parameterLimits": [
+        "Kinetic time and RGB values are illustrative.",
+        "Enthalpy and activities are not experimentally calibrated for every reagent concentration."
+      ]
+    },
+    {
+      "id": "h2s_agno3",
+      "equation": "H2S(g) + 2AgNO3(aq) -> Ag2S(s) + 2HNO3(aq)",
+      "ionicBalance": [
+        {
+          "valid": true,
+          "atomDifference": {},
+          "chargeDifference": 0,
+          "errors": []
+        }
+      ],
+      "representation": "reaction",
+      "classification": [],
+      "balance": {
+        "valid": true,
+        "atomDifference": {},
+        "chargeDifference": 0,
+        "errors": []
+      },
+      "visualIssues": [],
+      "conditions": {},
+      "finding_vi": "H2S kết tủa đen Ag2S từ dung dịch AgNO3 do tích số tan rất nhỏ.",
+      "sourceScope": "family_context",
+      "quantitativeCalibration": "not_validated",
+      "references": [
+        {
+          "title": "RSC: Testing salts for anions and cations",
+          "url": "https://edu.rsc.org/experiments/testing-salts-for-anions-and-cations/464.article",
+          "scope": "experiment"
+        }
+      ],
+      "parameterLimits": [
+        "Kinetic time and RGB values are illustrative.",
+        "Enthalpy and activities are not experimentally calibrated for every reagent concentration."
+      ]
+    },
+    {
+      "id": "so2_br2",
+      "equation": "SO2(g) + Br2(aq) + 2H2O(l) -> H2SO4(aq) + 2HBr(aq)",
+      "ionicBalance": [
+        {
+          "valid": true,
+          "atomDifference": {},
+          "chargeDifference": 0,
+          "errors": []
+        }
+      ],
+      "representation": "reaction",
+      "classification": [],
+      "balance": {
+        "valid": true,
+        "atomDifference": {},
+        "chargeDifference": 0,
+        "errors": []
+      },
+      "visualIssues": [],
+      "conditions": {},
+      "finding_vi": "SO2 khử mất màu nước brom tạo hỗn hợp axit H2SO4 và HBr (nhận biết SO2 với CO2).",
+      "sourceScope": "specific_observation",
+      "quantitativeCalibration": "not_validated",
+      "references": [
+        {
+          "title": "RSC: A visible reduction",
+          "url": "https://edu.rsc.org/exhibition-chemistry/a-visible-reduction/2000038.article",
+          "scope": "experiment"
+        }
+      ],
+      "parameterLimits": [
+        "Kinetic time and RGB values are illustrative.",
+        "Enthalpy and activities are not experimentally calibrated for every reagent concentration."
+      ]
+    },
+    {
+      "id": "so2_kmno4",
+      "equation": "5SO2(g) + 2KMnO4(aq) + 2H2O(l) -> K2SO4(aq) + 2MnSO4(aq) + 2H2SO4(aq)",
+      "ionicBalance": [
+        {
+          "valid": true,
+          "atomDifference": {},
+          "chargeDifference": 0,
+          "errors": []
+        }
+      ],
+      "representation": "reaction",
+      "classification": [],
+      "balance": {
+        "valid": true,
+        "atomDifference": {},
+        "chargeDifference": 0,
+        "errors": []
+      },
+      "visualIssues": [],
+      "conditions": {},
+      "finding_vi": "SO2 khử tím KMnO4 thành Mn2+ không màu trong môi trường nước.",
+      "sourceScope": "specific_observation",
+      "quantitativeCalibration": "not_validated",
+      "references": [
+        {
+          "title": "RSC: A visible reduction",
+          "url": "https://edu.rsc.org/exhibition-chemistry/a-visible-reduction/2000038.article",
+          "scope": "experiment"
+        }
+      ],
+      "parameterLimits": [
+        "Kinetic time and RGB values are illustrative.",
+        "Enthalpy and activities are not experimentally calibrated for every reagent concentration."
+      ]
+    },
+    {
+      "id": "so2_caoh2",
+      "equation": "SO2(g) + Ca(OH)2(aq) -> CaSO3(s) + H2O(l)",
+      "ionicBalance": [
+        {
+          "valid": true,
+          "atomDifference": {},
+          "chargeDifference": 0,
+          "errors": []
+        }
+      ],
+      "representation": "reaction",
+      "classification": [],
+      "balance": {
+        "valid": true,
+        "atomDifference": {},
+        "chargeDifference": 0,
+        "errors": []
+      },
+      "visualIssues": [],
+      "conditions": {},
+      "finding_vi": "SO2 làm đục nước vôi trong tạo CaSO3 trắng; dư SO2 kết tủa tan tạo Ca(HSO3)2.",
+      "sourceScope": "family_context",
+      "quantitativeCalibration": "not_validated",
+      "references": [
+        {
+          "title": "RSC: Thermal decomposition of calcium carbonate",
+          "url": "https://edu.rsc.org/experiments/thermal-decomposition-of-calcium-carbonate/704.article",
+          "scope": "experiment"
+        }
+      ],
+      "parameterLimits": [
+        "Kinetic time and RGB values are illustrative.",
+        "Enthalpy and activities are not experimentally calibrated for every reagent concentration."
+      ]
+    },
+    {
+      "id": "co2_baoh2",
+      "equation": "CO2(g) + Ba(OH)2(aq) -> BaCO3(s) + H2O(l)",
+      "ionicBalance": [
+        {
+          "valid": true,
+          "atomDifference": {},
+          "chargeDifference": 0,
+          "errors": []
+        }
+      ],
+      "representation": "reaction",
+      "classification": [],
+      "balance": {
+        "valid": true,
+        "atomDifference": {},
+        "chargeDifference": 0,
+        "errors": []
+      },
+      "visualIssues": [],
+      "conditions": {},
+      "finding_vi": "CO2 làm đục nước barit tạo kết tủa trắng BaCO3; dư CO2 kết tủa tan tạo Ba(HCO3)2.",
+      "sourceScope": "family_context",
+      "quantitativeCalibration": "not_validated",
+      "references": [
+        {
+          "title": "RSC: Thermal decomposition of calcium carbonate",
+          "url": "https://edu.rsc.org/experiments/thermal-decomposition-of-calcium-carbonate/704.article",
+          "scope": "experiment"
+        }
+      ],
+      "parameterLimits": [
+        "Kinetic time and RGB values are illustrative.",
+        "Enthalpy and activities are not experimentally calibrated for every reagent concentration."
+      ]
+    },
+    {
+      "id": "h2_o2_pop_test",
+      "equation": "2H2(g) + O2(g) -> 2H2O(g)",
+      "ionicBalance": [],
+      "representation": "reaction",
+      "classification": [],
+      "balance": {
+        "valid": true,
+        "atomDifference": {},
+        "chargeDifference": 0,
+        "errors": []
+      },
+      "visualIssues": [],
+      "conditions": {
+        "activation": "ignition",
+        "activationNote_vi": "Cần tia lửa hoặc que đóm/bật lửa mồi cháy hỗn hợp khí H₂ và O₂ (thử độ tinh khiết H₂ hoặc đốt bọt xà phòng H₂)."
+      },
+      "finding_vi": "Hỗn hợp khí H2 + O2 cần mồi cháy; phát tiếng nổ pop đặc trưng và ngưng tụ hơi nước sạch không muội.",
+      "sourceScope": "specific_observation",
+      "quantitativeCalibration": "not_validated",
+      "references": [
+        {
+          "title": "RSC: Displacement reactions of metals",
+          "url": "https://edu.rsc.org/download?ac=513064",
+          "scope": "experiment"
+        }
+      ],
+      "parameterLimits": [
+        "Kinetic time and RGB values are illustrative.",
+        "Enthalpy and activities are not experimentally calibrated for every reagent concentration."
+      ]
+    },
+    {
+      "id": "li_o2_crimson_burn",
+      "equation": "4Li(s) + O2(g) -> 2Li2O(s)",
+      "ionicBalance": [],
+      "representation": "reaction",
+      "classification": [],
+      "balance": {
+        "valid": true,
+        "atomDifference": {},
+        "chargeDifference": 0,
+        "errors": []
+      },
+      "visualIssues": [],
+      "conditions": {
+        "activation": "ignition",
+        "activationNote_vi": "Cần đốt mồi kim loại liti trong oxi/không khí."
+      },
+      "finding_vi": "Kim loại Li đốt cháy trong O2 phát xạ vạch đỏ son 670.8 nm rất đặc trưng và tạo khói trắng Li2O.",
+      "sourceScope": "specific_observation",
+      "quantitativeCalibration": "not_validated",
+      "references": [
+        {
+          "title": "University of Washington: Alkali metals in water",
+          "url": "https://chem.washington.edu/lecture-demos/activity-series-alkali-metals-water",
+          "scope": "experiment"
+        }
+      ],
+      "parameterLimits": [
+        "Kinetic time and RGB values are illustrative.",
+        "Enthalpy and activities are not experimentally calibrated for every reagent concentration."
+      ]
+    },
+    {
+      "id": "be_hcl_passivated",
+      "equation": "Be(s) + 2HCl(aq) -> BeCl2(aq) + H2(g)",
+      "ionicBalance": [
+        {
+          "valid": true,
+          "atomDifference": {},
+          "chargeDifference": 0,
+          "errors": []
+        }
+      ],
+      "representation": "reaction",
+      "classification": [],
+      "balance": {
+        "valid": true,
+        "atomDifference": {},
+        "chargeDifference": 0,
+        "errors": []
+      },
+      "visualIssues": [],
+      "conditions": {
+        "activation": "contact",
+        "activationNote_vi": "Dung dịch HCl loãng; độ trễ phụ thuộc trạng thái màng oxit BeO."
+      },
+      "finding_vi": "Màng oxit bền BeO tạo độ trễ cảm ứng ngắn trước khi Be giải phóng bọt H2 mịn trong HCl loãng; muối Be2+ độc.",
+      "sourceScope": "family_context",
+      "quantitativeCalibration": "not_validated",
+      "references": [
+        {
+          "title": "RSC: Displacement reactions of metals",
+          "url": "https://edu.rsc.org/download?ac=513064",
+          "scope": "experiment"
+        }
+      ],
+      "parameterLimits": [
+        "Kinetic time and RGB values are illustrative.",
+        "Enthalpy and activities are not experimentally calibrated for every reagent concentration."
+      ]
+    },
+    {
+      "id": "be_naoh_amphoteric",
+      "equation": "Be(s) + 2NaOH(aq) + 2H2O(l) -> Na2Be(OH)4(aq) + H2(g)",
+      "ionicBalance": [
+        {
+          "valid": true,
+          "atomDifference": {},
+          "chargeDifference": 0,
+          "errors": []
+        }
+      ],
+      "representation": "reaction",
+      "classification": [],
+      "balance": {
+        "valid": true,
+        "atomDifference": {},
+        "chargeDifference": 0,
+        "errors": []
+      },
+      "visualIssues": [],
+      "conditions": {
+        "activation": "contact",
+        "activationNote_vi": "Tính lưỡng tính đặc trưng giống Nhôm (quan hệ đường chéo Be–Al)."
+      },
+      "finding_vi": "Quan hệ đường chéo Be–Al: Beri là kim loại kiềm thổ duy nhất có tính lưỡng tính tan trong dung dịch NaOH giải phóng H2.",
+      "sourceScope": "family_context",
+      "quantitativeCalibration": "not_validated",
+      "references": [
+        {
+          "title": "RSC: Testing salts for anions and cations",
+          "url": "https://edu.rsc.org/experiments/testing-salts-for-anions-and-cations/464.article",
+          "scope": "experiment"
+        }
+      ],
+      "parameterLimits": [
+        "Kinetic time and RGB values are illustrative.",
+        "Enthalpy and activities are not experimentally calibrated for every reagent concentration."
+      ]
+    },
+    {
+      "id": "becl2_naoh_gel",
+      "equation": "BeCl2(aq) + 2NaOH(aq) -> Be(OH)2(s) + 2NaCl(aq)",
+      "ionicBalance": [
+        {
+          "valid": true,
+          "atomDifference": {},
+          "chargeDifference": 0,
+          "errors": []
+        }
+      ],
+      "representation": "reaction",
+      "classification": [],
+      "balance": {
+        "valid": true,
+        "atomDifference": {},
+        "chargeDifference": 0,
+        "errors": []
+      },
+      "visualIssues": [],
+      "conditions": {
+        "activation": "contact"
+      },
+      "finding_vi": "Be(OH)2 tạo kết tủa keo trắng bán trong suốt và tan lại trong kiềm dư tương tự Al(OH)3.",
+      "sourceScope": "family_context",
+      "quantitativeCalibration": "not_validated",
+      "references": [
+        {
+          "title": "RSC: Testing salts for anions and cations",
+          "url": "https://edu.rsc.org/experiments/testing-salts-for-anions-and-cations/464.article",
+          "scope": "experiment"
+        }
+      ],
+      "parameterLimits": [
+        "Kinetic time and RGB values are illustrative.",
+        "Enthalpy and activities are not experimentally calibrated for every reagent concentration."
+      ]
+    },
+    {
+      "id": "boron_methanol_green_flame",
+      "equation": "H3BO3(s) + 3CH3OH(l) -> B(OCH3)3(l) + 3H2O(l)",
+      "ionicBalance": [],
+      "representation": "reaction",
+      "classification": [],
+      "balance": {
+        "valid": true,
+        "atomDifference": {},
+        "chargeDifference": 0,
+        "errors": []
+      },
+      "visualIssues": [],
+      "conditions": {
+        "activation": "warming",
+        "minTemp_c": 55,
+        "activationNote_vi": "Đun ấm hoặc châm lửa hỗn hợp H₃BO₃ + CH₃OH tạo hơi trimetyl borat cháy màu xanh lục ngọc bích rực rỡ."
+      },
+      "finding_vi": "H3BO3 + CH3OH tạo este dễ bay hơi trimetyl borat B(OCH3)3 cháy ngọn lửa xanh lục ngọc lục bảo 546 nm không khói muội.",
+      "sourceScope": "specific_observation",
+      "quantitativeCalibration": "not_validated",
+      "references": [
+        {
+          "title": "RSC: Fermentation of glucose using yeast",
+          "url": "https://edu.rsc.org/experiments/fermentation-of-glucose-using-yeast-14-16-years/470.article",
+          "scope": "experiment"
+        }
+      ],
+      "parameterLimits": [
+        "Kinetic time and RGB values are illustrative.",
+        "Enthalpy and activities are not experimentally calibrated for every reagent concentration."
+      ]
+    },
+    {
+      "id": "carbon_snake_sucrose",
+      "equation": "C12H22O11(s) -> 12C(s) + 11H2O(g)",
+      "ionicBalance": [],
+      "representation": "reaction",
+      "classification": [],
+      "balance": {
+        "valid": true,
+        "atomDifference": {},
+        "chargeDifference": 0,
+        "errors": []
+      },
+      "visualIssues": [],
+      "conditions": {
+        "activation": "catalyst",
+        "catalyst": "H2SO4 (conc)",
+        "activationNote_vi": "H₂SO₄ đặc hút nước mãnh liệt từ đường saccarozơ (thực hiện trong tủ hút)."
+      },
+      "finding_vi": "H2SO4 đặc rút nước mãnh liệt từ đường saccarozơ sau 2–3 giây cảm ứng tạo cột than đen xốp và hơi nước nóng.",
+      "sourceScope": "specific_observation",
+      "quantitativeCalibration": "not_validated",
+      "references": [
+        {
+          "title": "Polish public education platform: Glucose and fructose",
+          "url": "https://zpe.gov.pl/a/sugars---glucose-and-fructose/D19A4LKCS",
+          "scope": "teaching_text"
+        }
+      ],
+      "parameterLimits": [
+        "Kinetic time and RGB values are illustrative.",
+        "Enthalpy and activities are not experimentally calibrated for every reagent concentration."
+      ]
+    },
+    {
+      "id": "c_o2_ember_burn",
+      "equation": "C(s) + O2(g) -> CO2(g)",
+      "ionicBalance": [],
+      "representation": "reaction",
+      "classification": [],
+      "balance": {
+        "valid": true,
+        "atomDifference": {},
+        "chargeDifference": 0,
+        "errors": []
+      },
+      "visualIssues": [],
+      "conditions": {
+        "activation": "ignition",
+        "activationNote_vi": "Đốt nóng đỏ mẩu than rồi đưa vào khí O₂ tinh khiết."
+      },
+      "finding_vi": "Mẩu than nóng đỏ bùng cháy sáng chói trong O2 tinh khiết kèm mưa tia lửa phân nhánh tạo CO2.",
+      "sourceScope": "specific_observation",
+      "quantitativeCalibration": "not_validated",
+      "references": [
+        {
+          "title": "RSC: Thermal decomposition of calcium carbonate",
+          "url": "https://edu.rsc.org/experiments/thermal-decomposition-of-calcium-carbonate/704.article",
+          "scope": "experiment"
+        }
+      ],
+      "parameterLimits": [
+        "Kinetic time and RGB values are illustrative.",
+        "Enthalpy and activities are not experimentally calibrated for every reagent concentration."
+      ]
+    },
+    {
+      "id": "luminol_chemiluminescence",
+      "equation": "C8H7N3O2(aq) + 2H2O2(aq) + 2OH-(aq) -> C8H5NO4(2-)(aq) + N2(g) + 4H2O(l) + hν (425 nm)",
+      "ionicBalance": [],
+      "representation": "emission",
+      "classification": [],
+      "balance": null,
+      "visualIssues": [],
+      "conditions": {
+        "activation": "contact",
+        "activationNote_vi": "Môi trường kiềm nhẹ + vết xúc tác ion Fe/Cu; phát quang lạnh không tỏa nhiệt mạnh."
+      },
+      "finding_vi": "Luminol bị oxi hóa bởi H2O2 trong môi trường kiềm có xúc tác Fe/Cu tạo phát quang lạnh màu xanh neon 425 nm.",
+      "sourceScope": "specific_observation",
+      "quantitativeCalibration": "not_validated",
+      "references": [
+        {
+          "title": "RSC: Chemiluminescence of luminol",
+          "url": "https://edu.rsc.org/resources/chemiluminescence-of-luminol-a-cold-light-experiment/823.article",
+          "scope": "experiment"
+        }
+      ],
+      "parameterLimits": [
+        "Kinetic time and RGB values are illustrative.",
+        "Enthalpy and activities are not experimentally calibrated for every reagent concentration."
+      ]
+    },
+    {
+      "id": "elephant_toothpaste_3d",
+      "equation": "2H2O2(aq) -> 2H2O(l) + O2(g)",
+      "ionicBalance": [],
+      "representation": "reaction",
+      "classification": [],
+      "balance": {
+        "valid": true,
+        "atomDifference": {},
+        "chargeDifference": 0,
+        "errors": []
+      },
+      "visualIssues": [],
+      "conditions": {
+        "activation": "catalyst",
+        "catalyst": "KI",
+        "activationNote_vi": "Ion I⁻ xúc tác phân hủy H₂O₂ cực nhanh; chất hoạt động bề mặt SDS giữ khí O₂ thành cột bọt lớn nóng ấm."
+      },
+      "finding_vi": "Ion I− từ KI xúc tác phân hủy H2O2 rất nhanh tỏa nhiệt mạnh; chất hoạt động bề mặt SDS bẫy O2 thành cột bọt lớn.",
+      "sourceScope": "specific_observation",
+      "quantitativeCalibration": "not_validated",
+      "references": [
+        {
+          "title": "RSC: Iodine clock reaction demonstration",
+          "url": "https://edu.rsc.org/experiments/iodine-clock-reaction-demonstration-method/744.article",
+          "scope": "experiment"
+        }
+      ],
+      "parameterLimits": [
+        "Kinetic time and RGB values are illustrative.",
+        "Enthalpy and activities are not experimentally calibrated for every reagent concentration."
+      ]
+    },
+    {
+      "id": "f2_water_hypergolic",
+      "equation": "2F2(g) + 2H2O(l) -> 4HF(aq) + O2(g)",
+      "ionicBalance": [],
+      "representation": "reaction",
+      "classification": [],
+      "balance": {
+        "valid": true,
+        "atomDifference": {},
+        "chargeDifference": 0,
+        "errors": []
+      },
+      "visualIssues": [],
+      "conditions": {
+        "activation": "contact",
+        "activationNote_vi": "Khí F₂ oxi hóa nước mãnh liệt ngay ở nhiệt độ phòng — phản ứng cực kỳ nguy hiểm chỉ mô phỏng an toàn."
+      },
+      "finding_vi": "Flo là phi kim hoạt động mạnh nhất, oxi hóa trực tiếp nước thành O2 và HF kèm lóe sáng mạnh; chỉ mô phỏng an toàn.",
+      "sourceScope": "specific_observation",
+      "quantitativeCalibration": "not_validated",
+      "references": [
+        {
+          "title": "RSC: Silver and lead halides",
+          "url": "https://edu.rsc.org/experiments/silver-and-lead-halides/1770.article",
+          "scope": "experiment"
+        }
+      ],
+      "parameterLimits": [
+        "Kinetic time and RGB values are illustrative.",
+        "Enthalpy and activities are not experimentally calibrated for every reagent concentration."
+      ]
+    },
+    {
+      "id": "hf_glass_etching",
+      "equation": "SiO2(s) + 4HF(aq) -> SiF4(g) + 2H2O(l)",
+      "ionicBalance": [],
+      "representation": "reaction",
+      "classification": [],
+      "balance": {
+        "valid": true,
+        "atomDifference": {},
+        "chargeDifference": 0,
+        "errors": []
+      },
+      "visualIssues": [],
+      "conditions": {
+        "activation": "contact",
+        "activationNote_vi": "Phản ứng đặc trưng dùng khắc mờ thủy tinh; thực tế phải chứa HF trong bình nhựa PTFE/PE."
+      },
+      "finding_vi": "Axit HF phá vỡ mạng tinh thể SiO2 tạo khí SiF4 và khắc mờ nhám thành thủy tinh.",
+      "sourceScope": "specific_observation",
+      "quantitativeCalibration": "not_validated",
+      "references": [
+        {
+          "title": "RSC: Silver and lead halides",
+          "url": "https://edu.rsc.org/experiments/silver-and-lead-halides/1770.article",
+          "scope": "experiment"
+        }
+      ],
+      "parameterLimits": [
+        "Kinetic time and RGB values are illustrative.",
+        "Enthalpy and activities are not experimentally calibrated for every reagent concentration."
+      ]
+    },
+    {
+      "id": "fescn3_naf_bleach",
+      "equation": "Fe(SCN)3(aq) + 6NaF(aq) -> Na3[FeF6](aq) + 3NaSCN(aq)",
+      "ionicBalance": [
+        {
+          "valid": true,
+          "atomDifference": {},
+          "chargeDifference": 0,
+          "errors": []
+        }
+      ],
+      "representation": "reaction",
+      "classification": [],
+      "balance": {
+        "valid": true,
+        "atomDifference": {},
+        "chargeDifference": 0,
+        "errors": []
+      },
+      "visualIssues": [],
+      "conditions": {
+        "activation": "contact"
+      },
+      "finding_vi": "Ion F− tạo phức không màu [FeF6]3− bền hơn [Fe(SCN)]2+, làm mất màu đỏ máu ngay lập tức.",
+      "sourceScope": "specific_observation",
+      "quantitativeCalibration": "not_validated",
+      "references": [
+        {
+          "title": "RSC: Testing salts for anions and cations",
+          "url": "https://edu.rsc.org/experiments/testing-salts-for-anions-and-cations/464.article",
+          "scope": "experiment"
+        }
+      ],
+      "parameterLimits": [
+        "Kinetic time and RGB values are illustrative.",
+        "Enthalpy and activities are not experimentally calibrated for every reagent concentration."
+      ]
+    },
+    {
+      "id": "na_cl2_synthesis",
+      "equation": "2Na(s) + Cl2(g) -> 2NaCl(s)",
+      "ionicBalance": [],
+      "representation": "reaction",
+      "classification": [],
+      "balance": {
+        "valid": true,
+        "atomDifference": {},
+        "chargeDifference": 0,
+        "errors": []
+      },
+      "visualIssues": [],
+      "conditions": {
+        "activation": "warming",
+        "minTemp_c": 95,
+        "activationNote_vi": "Đun nóng chảy mẩu Na rồi đưa vào bình khí Cl₂ màu vàng lục."
+      },
+      "finding_vi": "Na nóng chảy bùng cháy ánh vàng rực 589 nm trong khí Cl2 vàng lục tạo khói trắng dày tinh thể NaCl.",
+      "sourceScope": "specific_observation",
+      "quantitativeCalibration": "not_validated",
+      "references": [
+        {
+          "title": "RSC: Silver and lead halides",
+          "url": "https://edu.rsc.org/experiments/silver-and-lead-halides/1770.article",
+          "scope": "experiment"
+        },
+        {
+          "title": "University of Washington: Alkali metals in water",
+          "url": "https://chem.washington.edu/lecture-demos/activity-series-alkali-metals-water",
+          "scope": "experiment"
+        }
+      ],
+      "parameterLimits": [
+        "Kinetic time and RGB values are illustrative.",
+        "Enthalpy and activities are not experimentally calibrated for every reagent concentration."
+      ]
+    },
+    {
+      "id": "mg_co2_dry_ice_burn",
+      "equation": "2Mg(s) + CO2(g) -> 2MgO(s) + C(s)",
+      "ionicBalance": [],
+      "representation": "reaction",
+      "classification": [],
+      "balance": {
+        "valid": true,
+        "atomDifference": {},
+        "chargeDifference": 0,
+        "errors": []
+      },
+      "visualIssues": [],
+      "conditions": {
+        "activation": "ignition",
+        "activationNote_vi": "Châm cháy dải Mg trước khi đưa vào khí CO₂ / hốc đá khô; chứng minh không được dùng bình CO₂ dập đám cháy Mg!"
+      },
+      "finding_vi": "Mg có ái lực oxi cao hơn C nên vẫn tiếp tục cháy sáng chói trong khí CO2/đá khô, tạo tro trắng MgO và muội đen C.",
+      "sourceScope": "specific_observation",
+      "quantitativeCalibration": "not_validated",
+      "references": [
+        {
+          "title": "RSC: Thermal decomposition of calcium carbonate",
+          "url": "https://edu.rsc.org/experiments/thermal-decomposition-of-calcium-carbonate/704.article",
+          "scope": "experiment"
+        }
+      ],
+      "parameterLimits": [
+        "Kinetic time and RGB values are illustrative.",
+        "Enthalpy and activities are not experimentally calibrated for every reagent concentration."
+      ]
+    },
+    {
+      "id": "al_fe2o3_thermite",
+      "equation": "Fe2O3(s) + 2Al(s) -> Al2O3(s) + 2Fe(s)",
+      "ionicBalance": [],
+      "representation": "reaction",
+      "classification": [],
+      "balance": {
+        "valid": true,
+        "atomDifference": {},
+        "chargeDifference": 0,
+        "errors": []
+      },
+      "visualIssues": [],
+      "conditions": {
+        "activation": "ignition",
+        "activationNote_vi": "Cần năng lượng hoạt hóa rất cao (dây mồi Mg hoặc đốt nhiệt độ cao) để khởi phát phản ứng nhiệt nhôm."
+      },
+      "finding_vi": "Phản ứng nhiệt nhôm cần mồi nhiệt độ rất cao; tỏa nhiệt cực lớn (~2500 °C) tạo sắt nóng chảy và xỉ Al2O3.",
+      "sourceScope": "specific_observation",
+      "quantitativeCalibration": "not_validated",
+      "references": [
+        {
+          "title": "RSC: Displacement reactions of metals",
+          "url": "https://edu.rsc.org/download?ac=513064",
+          "scope": "experiment"
+        }
+      ],
+      "parameterLimits": [
+        "Kinetic time and RGB values are illustrative.",
+        "Enthalpy and activities are not experimentally calibrated for every reagent concentration."
+      ]
+    },
+    {
+      "id": "al_i2_water_catalyst",
+      "equation": "2Al(s) + 3I2(s) -> 2AlI3(s)",
+      "ionicBalance": [],
+      "representation": "reaction",
+      "classification": [],
+      "balance": {
+        "valid": true,
+        "atomDifference": {},
+        "chargeDifference": 0,
+        "errors": []
+      },
+      "visualIssues": [],
+      "conditions": {
+        "activation": "catalyst",
+        "catalyst": "H2O",
+        "activationNote_vi": "Hỗn hợp bột Al + I₂ khô hoàn toàn trơ; chỉ cần nhỏ 1–2 giọt nước xúc tác sẽ bùng cháy phun cột khói tím dày đặc!"
+      },
+      "finding_vi": "Hỗn hợp bột Al + I2 khô bền; một giọt nước xúc tác khởi phát phản ứng tỏa nhiệt mạnh làm thăng hoa cột khói tím I2 dày đặc.",
+      "sourceScope": "specific_observation",
+      "quantitativeCalibration": "not_validated",
+      "references": [
+        {
+          "title": "RSC: Silver and lead halides",
+          "url": "https://edu.rsc.org/experiments/silver-and-lead-halides/1770.article",
+          "scope": "experiment"
+        }
+      ],
+      "parameterLimits": [
+        "Kinetic time and RGB values are illustrative.",
+        "Enthalpy and activities are not experimentally calibrated for every reagent concentration."
+      ]
+    },
+    {
+      "id": "na2sio3_hcl_silica_gel",
+      "equation": "Na2SiO3(aq) + 2HCl(aq) -> H2SiO3(s) + 2NaCl(aq)",
+      "ionicBalance": [
+        {
+          "valid": true,
+          "atomDifference": {},
+          "chargeDifference": 0,
+          "errors": []
+        }
+      ],
+      "representation": "reaction",
+      "classification": [],
+      "balance": {
+        "valid": true,
+        "atomDifference": {},
+        "chargeDifference": 0,
+        "errors": []
+      },
+      "visualIssues": [],
+      "conditions": {
+        "activation": "contact"
+      },
+      "finding_vi": "Axit hóa dung dịch thủy tinh lỏng Na2SiO3 tạo khối keo bán trong suốt axit silixic H2SiO3 (silica gel).",
+      "sourceScope": "specific_observation",
+      "quantitativeCalibration": "not_validated",
+      "references": [
+        {
+          "title": "RSC: Testing salts for anions and cations",
+          "url": "https://edu.rsc.org/experiments/testing-salts-for-anions-and-cations/464.article",
+          "scope": "experiment"
+        }
+      ],
+      "parameterLimits": [
+        "Kinetic time and RGB values are illustrative.",
+        "Enthalpy and activities are not experimentally calibrated for every reagent concentration."
+      ]
+    },
+    {
+      "id": "chemical_garden_cuso4",
+      "equation": "Na2SiO3(aq) + CuSO4(s) -> CuSiO3(s) + Na2SO4(aq)",
+      "ionicBalance": [
+        {
+          "valid": true,
+          "atomDifference": {},
+          "chargeDifference": 0,
+          "errors": []
+        }
+      ],
+      "representation": "reaction",
+      "classification": [],
+      "balance": {
+        "valid": true,
+        "atomDifference": {},
+        "chargeDifference": 0,
+        "errors": []
+      },
+      "visualIssues": [],
+      "conditions": {
+        "activation": "contact"
+      },
+      "finding_vi": "Áp suất thẩm thấu làm vỡ đỉnh màng bán thấm CuSiO3 khiến các nhánh ống silicat xanh ngọc mọc thẳng đứng.",
+      "sourceScope": "specific_observation",
+      "quantitativeCalibration": "not_validated",
+      "references": [
+        {
+          "title": "RSC: Testing salts for anions and cations",
+          "url": "https://edu.rsc.org/experiments/testing-salts-for-anions-and-cations/464.article",
+          "scope": "experiment"
+        }
+      ],
+      "parameterLimits": [
+        "Kinetic time and RGB values are illustrative.",
+        "Enthalpy and activities are not experimentally calibrated for every reagent concentration."
+      ]
+    },
+    {
+      "id": "chemical_garden_cocl2",
+      "equation": "Na2SiO3(aq) + CoCl2(s) -> CoSiO3(s) + 2NaCl(aq)",
+      "ionicBalance": [
+        {
+          "valid": true,
+          "atomDifference": {},
+          "chargeDifference": 0,
+          "errors": []
+        }
+      ],
+      "representation": "reaction",
+      "classification": [],
+      "balance": {
+        "valid": true,
+        "atomDifference": {},
+        "chargeDifference": 0,
+        "errors": []
+      },
+      "visualIssues": [],
+      "conditions": {
+        "activation": "contact"
+      },
+      "finding_vi": "Tinh thể CoCl2 trong dung dịch Na2SiO3 mọc các chồi ống silicat màu xanh tím coban nhờ áp suất thẩm thấu.",
+      "sourceScope": "specific_observation",
+      "quantitativeCalibration": "not_validated",
+      "references": [
+        {
+          "title": "RSC: Testing salts for anions and cations",
+          "url": "https://edu.rsc.org/experiments/testing-salts-for-anions-and-cations/464.article",
+          "scope": "experiment"
+        }
+      ],
+      "parameterLimits": [
+        "Kinetic time and RGB values are illustrative.",
+        "Enthalpy and activities are not experimentally calibrated for every reagent concentration."
+      ]
+    },
+    {
+      "id": "si_naoh_h2",
+      "equation": "Si(s) + 2NaOH(aq) + H2O(l) -> Na2SiO3(aq) + 2H2(g)",
+      "ionicBalance": [
+        {
+          "valid": true,
+          "atomDifference": {},
+          "chargeDifference": 0,
+          "errors": []
+        }
+      ],
+      "representation": "reaction",
+      "classification": [],
+      "balance": {
+        "valid": true,
+        "atomDifference": {},
+        "chargeDifference": 0,
+        "errors": []
+      },
+      "visualIssues": [],
+      "conditions": {
+        "activation": "warming",
+        "minTemp_c": 45,
+        "activationNote_vi": "Đun ấm dung dịch NaOH để hòa tan tinh thể Silic."
+      },
+      "finding_vi": "Tinh thể Silic tan đều trong dung dịch kiềm ấm NaOH giải phóng 2 mol H2 trên mỗi mol Si.",
+      "sourceScope": "family_context",
+      "quantitativeCalibration": "not_validated",
+      "references": [
+        {
+          "title": "RSC: Testing salts for anions and cations",
+          "url": "https://edu.rsc.org/experiments/testing-salts-for-anions-and-cations/464.article",
+          "scope": "experiment"
+        }
+      ],
+      "parameterLimits": [
+        "Kinetic time and RGB values are illustrative.",
+        "Enthalpy and activities are not experimentally calibrated for every reagent concentration."
+      ]
+    },
+    {
+      "id": "red_p_o2_sun",
+      "equation": "4P(s) + 5O2(g) -> 2P2O5(s)",
+      "ionicBalance": [],
+      "representation": "reaction",
+      "classification": [],
+      "balance": {
+        "valid": true,
+        "atomDifference": {},
+        "chargeDifference": 0,
+        "errors": []
+      },
+      "visualIssues": [],
+      "conditions": {
+        "activation": "ignition",
+        "activationNote_vi": "Đốt nóng photpho đỏ trên muôi rồi đưa vào bình khí O₂."
+      },
+      "finding_vi": "Photpho đỏ bùng cháy trong O2 phát sáng vàng-trắng chói lòa như mặt trời kèm cột khói trắng dày đặc P4O10.",
+      "sourceScope": "specific_observation",
+      "quantitativeCalibration": "not_validated",
+      "references": [
+        {
+          "title": "RSC: A visible reduction",
+          "url": "https://edu.rsc.org/exhibition-chemistry/a-visible-reduction/2000038.article",
+          "scope": "experiment"
+        }
+      ],
+      "parameterLimits": [
+        "Kinetic time and RGB values are illustrative.",
+        "Enthalpy and activities are not experimentally calibrated for every reagent concentration."
+      ]
+    },
+    {
+      "id": "white_p4_autoignite",
+      "equation": "P4(s) + 5O2(g) -> P4O10(s)",
+      "ionicBalance": [],
+      "representation": "reaction",
+      "classification": [],
+      "balance": {
+        "valid": true,
+        "atomDifference": {},
+        "chargeDifference": 0,
+        "errors": []
+      },
+      "visualIssues": [],
+      "conditions": {
+        "activation": "contact",
+        "activationNote_vi": "Photpho trắng P₄ tự phát quang xanh lục và tự bốc cháy ngay ngoài không khí (>34 °C)."
+      },
+      "finding_vi": "Photpho trắng P4 phát quang lạnh xanh lục rồi tự bốc cháy mạnh trong không khí tạo khói trắng P4O10 rất độc.",
+      "sourceScope": "specific_observation",
+      "quantitativeCalibration": "not_validated",
+      "references": [
+        {
+          "title": "RSC: A visible reduction",
+          "url": "https://edu.rsc.org/exhibition-chemistry/a-visible-reduction/2000038.article",
+          "scope": "experiment"
+        }
+      ],
+      "parameterLimits": [
+        "Kinetic time and RGB values are illustrative.",
+        "Enthalpy and activities are not experimentally calibrated for every reagent concentration."
+      ]
+    },
+    {
+      "id": "p2o5_water_hiss",
+      "equation": "P2O5(s) + 3H2O(l) -> 2H3PO4(aq)",
+      "ionicBalance": [],
+      "representation": "reaction",
+      "classification": [],
+      "balance": {
+        "valid": true,
+        "atomDifference": {},
+        "chargeDifference": 0,
+        "errors": []
+      },
+      "visualIssues": [],
+      "conditions": {
+        "activation": "contact"
+      },
+      "finding_vi": "P2O5 hút nước cực mạnh, xèo sôi bốc hơi nước tạo dung dịch axit H3PO4.",
+      "sourceScope": "specific_observation",
+      "quantitativeCalibration": "not_validated",
+      "references": [
+        {
+          "title": "RSC: Preparing salts by neutralisation of oxides and carbonates",
+          "url": "https://edu.rsc.org/experiments/preparing-salts-by-neutralisation-of-oxides-and-carbonates/1762.article",
+          "scope": "experiment"
+        }
+      ],
+      "parameterLimits": [
+        "Kinetic time and RGB values are illustrative.",
+        "Enthalpy and activities are not experimentally calibrated for every reagent concentration."
+      ]
+    },
+    {
+      "id": "fe_cl2_burn",
+      "equation": "2Fe(s) + 3Cl2(g) -> 2FeCl3(s)",
+      "ionicBalance": [],
+      "representation": "reaction",
+      "classification": [],
+      "balance": {
+        "valid": true,
+        "atomDifference": {},
+        "chargeDifference": 0,
+        "errors": []
+      },
+      "visualIssues": [],
+      "conditions": {
+        "activation": "ignition",
+        "sealed": true,
+        "activationNote_vi": "Chỉ mô phỏng trong buồng kín. Khí clo độc."
+      },
+      "finding_vi": "Trong mô phỏng, đám khói nâu biểu diễn sản phẩm iron(III) chloride. Nguồn mô tả hiện tượng định tính, chưa xác nhận tốc độ hay cường độ phát sáng của mô hình.",
+      "sourceScope": "specific_observation",
+      "quantitativeCalibration": "not_validated",
+      "references": [
+        {
+          "title": "UW–Madison Demonstration Lab · Reaction of Chlorine with Iron",
+          "url": "https://demolab.chem.wisc.edu/types-of-chemical-reactions-reaction-of-chlorine-with-iron/",
+          "scope": "experiment"
+        }
+      ],
+      "parameterLimits": [
+        "Kinetic time and RGB values are illustrative.",
+        "Enthalpy and activities are not experimentally calibrated for every reagent concentration."
+      ]
     }
   ],
   "deterministic": [
@@ -8127,7 +9304,7 @@
         "concentrationGrades": "Explicit concentrated/dilute stock labels are matched; dilution-dependent activity is not calibrated.",
         "compatibility": "Historical unlabelled inventory retains phase inference; explicit phase/state metadata is checked."
       },
-      "finding_vi": "Cu đỏ nâu bám trên Fe; ion Fe(II) ở dung dịch, không phải mưa hạt đồng vô tận.",
+      "finding_vi": "Cu tạo màng mạ vi tinh thể mịn (<1 µm) màu đỏ hồng/đỏ gạch satin bám khít phần Fe ngập dung dịch (ΔE° = +0.78 V); ion Fe(II) ở dung dịch, không phát tia lấp lánh trôi nổi.",
       "sourceScope": "specific_observation",
       "quantitativeCalibration": "not_validated",
       "references": [
@@ -10080,7 +11257,7 @@
     {
       "id": "fecl3_kscn_complex",
       "equation": "FeCl₃ + KSCN ⇌ [Fe(SCN)]Cl₂ + KCl",
-      "observation_vi": "Vừa tiếp xúc, dung dịch màu vàng nâu lập tức bùng nổ chuyển sang màu đỏ máu thẫm tuyệt đẹp.",
+      "observation_vi": "Vệt đỏ xuất hiện tại điểm tiếp xúc. Độ đậm phụ thuộc nồng độ phức trong dung dịch.",
       "classification": [
         "Complex Ion Equilibrium (Blood-Red Test)",
         "Phản ứng tạo phức chất màu đỏ máu"
@@ -10814,7 +11991,7 @@
     {
       "id": "agcl_nh3_complex",
       "equation": "AgCl + 2NH₃ → [Ag(NH₃)₂]Cl (Tan trong suốt)",
-      "observation_vi": "Kết tủa trắng tan hết, dung dịch trở lại trong suốt hoàn toàn.",
+      "observation_vi": "Kết tủa trắng tan dần. Lượng còn lại phụ thuộc vào NH₃ tự do.",
       "classification": [
         "Complex Dissolution",
         "Hòa tan kết tủa bạc clorua trong amoniac"

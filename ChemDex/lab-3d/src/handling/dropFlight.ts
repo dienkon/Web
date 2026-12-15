@@ -1,6 +1,13 @@
 import { GRAVITY_M_S2, METERS_PER_SCENE_UNIT } from '../science/sceneUnits';
 
 export type DropPoint = [number, number, number];
+/** Ephemeral optical event. The equipment ledger already owns the metered volume. */
+export interface DropOptics {
+  before: string;
+  revision: number;
+  color?: string;
+  indicator: boolean;
+}
 export interface VerticalDropFlight {
   start: DropPoint;
   target: DropPoint;

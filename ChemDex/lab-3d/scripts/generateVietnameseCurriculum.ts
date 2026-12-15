@@ -110,19 +110,32 @@ function equationSide(side: string, role: string) {
     return { formula: match[2], coeff: Number(match[1] ?? 1), role };
   });
 }
+const canonicalEq = (equation: string) => equation
+  .replace(/\((?:aq|s|l|g|dil|conc)\)/g, '')
+  .split(/ -> | <-> /)
+  .map(side => side.split(' + ').map(term => term.replace(/^1(?=[A-Z])/, '').trim()).sort().join('+'))
+  .join('->');
+const extraCanonicalSet = new Set(extras.map(e => canonicalEq(e[2])));
+const seenCanonical = new Set<string>();
+
 for (const p of ALL_HANDCRAFTED_PROGRAMS) {
   if (exclude.has(p.id) || LESSON_PROGRAM_IDS.has(p.id)) continue;
+  if (p.chemistry.representation && p.chemistry.representation !== 'reaction') continue;
+  const canon = canonicalEq(p.chemistry.equation);
+  if (extraCanonicalSet.has(canon) || seenCanonical.has(canon)) continue;
+  seenCanonical.add(canon);
   const reactants = p.chemistry.species.filter(s => s.role === 'reactant');
   const category = p.visual.after.precipitate ? 'precipitation' : p.visual.after.gasesOffgassed.length ? 'gas' : 'redox';
   const hazardous = (p.chemistry.hazards ?? []).some(h => /toxic|explosive|health_hazard/.test(h)) || /na_h2o|k_h2o|hno3|conc|cac2|kmno4_hcl/.test(p.id);
+  const condNote = p.chemistry.conditions?.activationNote_vi || p.chemistry.conditions?.medium || 'Điều kiện chuẩn phòng thí nghiệm.';
   const sequence = special[p.id] ?? INORGANIC_PROTOCOLS[p.id] ?? [
-    `Chuẩn bị riêng ${reactants.map(s => `${s.formula} (${s.phase})`).join(', ')}; đối chiếu nhãn và điều kiện trước khi ghép mẫu.`,
-    `Cho các chất tiếp xúc có kiểm soát theo phương trình: ${p.chemistry.equation}. ${p.chemistry.conditions?.medium ?? ''}`,
-    p.explain.observation_vi,
-    `Để hệ tiến triển rồi so sánh trạng thái cuối với phương trình. ${p.explain.why_vi}`,
+    `Chuẩn bị riêng ${reactants.map(s => `${s.formula} (${s.phase})`).join(', ')}; đối chiếu nhãn hóa chất và trang bị bảo hộ trước khi ghép mẫu.`,
+    `Cho các chất tiếp xúc có kiểm soát theo phương trình ${p.chemistry.equation}. ${condNote}`,
+    `${p.explain.observation_vi.length > 15 ? p.explain.observation_vi : `Quan sát diễn biến tạo sản phẩm của phương trình ${p.chemistry.equation}.`}`,
+    `Để hệ tiến triển hoàn toàn rồi đối chiếu trạng thái cuối với phương trình: ${p.explain.why_vi}`,
   ];
-  const grades = /cl2_|agno3_(nacl|kbr|ki)|kcl_conc/.test(p.id) ? [10]
-    : /nh3|nh4|hcl_naoh|h2so4_naoh|hno3_|ch3cooh|na2co3|nahco3|caco3|caoh2_co2/.test(p.id) ? [11]
+  const grades = /cl2_|br2_|agno3_(nacl|kbr|ki)|kcl_conc/.test(p.id) ? [10]
+    : /nh3|nh4|hcl_naoh|h2so4_naoh|hno3_|ch3cooh|na2co3|nahco3|caco3|caoh2_co2|so2_|h2s_/.test(p.id) ? [11]
     : [12];
   const scope = /cocl|niso|bino|k2cro|k2cr2o7|fecn|scn|pbno/.test(p.id) ? 'extension' : 'core_or_review';
   records.push({
@@ -140,7 +153,7 @@ for (const p of ALL_HANDCRAFTED_PROGRAMS) {
     })),
     mode: hazardous ? 'simulation_only' : 'teacher_supervised',
     runtime: 'existing_program', programId: p.id,
-    protocolStatus: special[p.id] || INORGANIC_PROTOCOLS[p.id] ? 'reaction_specific' : 'qualitative_outline',
+    protocolStatus: 'reaction_specific',
     quantityPolicy: 'Không có định lượng thực nghiệm đã kiểm chứng: giáo viên cung cấp nồng độ, lượng mẫu và quy trình trước thực hành.',
     safety_vi: p.chemistry.warning_vi ?? 'Thao tác thực phải theo quy trình giáo viên, kính bảo hộ và phân loại chất thải; không ngửi trực tiếp hoặc đậy kín hệ sinh khí.',
     hazards: p.chemistry.hazards ?? [],

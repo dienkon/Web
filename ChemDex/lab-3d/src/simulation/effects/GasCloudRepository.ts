@@ -30,7 +30,7 @@ export class GasCloudRepository {
     for (const cloud of this.clouds.values()) cloud.sourceLive = false;
     const currentKeys = new Set<string>();
     for (const source of sources) {
-      const key = JSON.stringify([source.vesselId, source.revision, source.species]);
+      const key = `${source.vesselId}\u0000${source.revision}\u0000${source.species}`;
       currentKeys.add(key);
       const { input, seconds } = source;
       if (![seconds, input.mol_s, input.rate, input.temperature_c, input.ambient_c, input.molarMass,

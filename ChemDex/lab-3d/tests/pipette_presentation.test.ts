@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { advancePipettePresentations, makePipettePresentation, pipettePresentationView,
   pipetteTargetUnchanged, MAX_PIPETTE_PRESENTATIONS, type PipettePresentationInput } from '../src/handling/pipettePresentation';
 import { useInstrumentStore } from '../src/handling/instrumentState';
-import { HANDHELD_PIPETTE_TIP_LOCAL_Y } from '../src/handling/dropFlight';
+import { HANDHELD_PIPETTE_TIP_LOCAL_Y, verticalDropFlight } from '../src/handling/dropFlight';
 import type { VesselState } from '../src/types/chemistry';
 import { useAppStore } from '../src/store/useAppStore';
 import { aspiratePipette, dispensePipette } from '../src/handling/instrumentOperations';
@@ -174,6 +174,50 @@ describe('accepted pipette transfers and finite sample recovery', () => {
     useAppStore.getState().resetWorkbench(); useAppStore.setState(originalApp, true); clearHistory();
   });
 
+  it('delivers every impact in order even if a single tick spans the entire transfer', () => {
+    const app = useAppStore.getState();
+    app.setPipetteSample({ volume_ml: .12, mass_g: .12, temperature_c: 25, color: '#fff', substances: ['H2O'],
+      contents: [{ formula: 'H2O', phase: 'l', mass_g: .12, moles: .12 / 18.015 }] });
+    expect(dispensePipette(.12, 'receiverA').ok).toBe(true);
+    const arrivals: number[] = [];
+    const off = useAppStore.subscribe((state, previous) => {
+      const volume = state.vessels.receiverA.volume_ml;
+      if (volume !== previous.vessels.receiverA.volume_ml) arrivals.push(volume);
+    });
+    try { app.advancePipetteFlights(2); } finally { off(); }
+    expect(arrivals).toHaveLength(3);
+    [.05, .1, .12].forEach((volume, index) => expect(arrivals[index]).toBeCloseTo(volume, 12));
+    expect(useAppStore.getState().pipetteFlights).toHaveLength(0);
+  });
+
+  it.each([.02, .05, .12, .2, .21, 1, 10])('conserves %s mL during delivery, pause and redo', volume => {
+    const app = useAppStore.getState();
+    app.setPipetteSample({ volume_ml: volume, mass_g: volume, temperature_c: 25, color: '#b91c1c', substances: ['H2O'],
+      contents: [{ formula: 'H2O', phase: 'l', mass_g: volume, moles: volume / 18.015 }] });
+    expect(dispensePipette(volume, 'receiverA').ok).toBe(true);
+    app.undo();
+    expect(useAppStore.getState().pipetteSample?.volume_ml).toBeCloseTo(volume, 12);
+    expect(useAppStore.getState().pipetteFlights).toHaveLength(0);
+    app.redo();
+    expect(useInstrumentStore.getState().pipettePresentations).toHaveLength(1);
+    app.setSimulationPaused(true);
+    app.advancePipetteFlights(5);
+    expect(useAppStore.getState().vessels.receiverA.mass_g).toBe(0);
+    app.setSimulationPaused(false);
+    const receipt = useAppStore.getState().pipetteFlights[0].receipt;
+    const flight = receipt.drops[0]?.flight.flightTime ?? verticalDropFlight(receipt.outlet, receipt.surface[1]).flightTime;
+    app.advancePipetteFlights(receipt.position_s + flight / 2);
+    expect(useAppStore.getState().vessels.receiverA.mass_g).toBe(0);
+    for (let i = 0; i < 360 && useAppStore.getState().pipetteFlights.length; i++) {
+      app.advancePipetteFlights(1 / 60);
+      const now = useAppStore.getState();
+      expect(now.vessels.receiverA.mass_g + (now.pipetteFlights[0]?.sample.mass_g ?? 0)).toBeCloseTo(volume, 10);
+    }
+    expect(useAppStore.getState().pipetteFlights).toHaveLength(0);
+    expect(useAppStore.getState().vessels.receiverA.volume_ml).toBeCloseTo(volume, 10);
+    expect(useAppStore.getState().vessels.receiverB.mass_g).toBe(0);
+  });
+
   it('queues the actual emptied aliquot color and original target while selection and active tool change', () => {
     const app = useAppStore.getState();
     app.setPipetteSample({ volume_ml: .12, mass_g: .12, temperature_c: 25, color: '#b91c1c', substances: ['H2O'],
@@ -186,6 +230,12 @@ describe('accepted pipette transfers and finite sample recovery', () => {
     expect(useAppStore.getState().pipetteSample).toBeNull();
     app.setSelectedVesselId('receiverB'); app.setActiveTool('thermometer');
     expect(useInstrumentStore.getState().pipettePresentations[0]).toBe(receipt);
+    expect(useAppStore.getState().vessels.receiverA.volume_ml).toBe(0);
+    app.advancePipetteFlights(receipt.position_s + receipt.drops[0].flight.flightTime);
+    expect(useAppStore.getState().vessels.receiverA.volume_ml).toBeCloseTo(.05, 12);
+    expect(useAppStore.getState().pipetteFlights[0].sample.volume_ml).toBeCloseTo(.07, 12);
+    app.advancePipetteFlights(1);
+    expect(useAppStore.getState().pipetteFlights).toHaveLength(0);
     expect(useAppStore.getState().vessels.receiverA.volume_ml).toBeCloseTo(.12, 12);
     expect(useAppStore.getState().vessels.receiverB.volume_ml).toBe(0);
   });

@@ -85,6 +85,18 @@ export type ResolutionTier =
   | 'ai-synthesized'
   | 'fallback';
 
+export type SurfacePlatingHabit =
+  | 'conformal_film'
+  | 'nodular_crust'
+  | 'globular_rosette'
+  | 'spongy_moss'
+  | 'coral_sponge'
+  | 'dark_powder'
+  | 'acicular_dendrite'
+  | 'velvet_moss'
+  | 'feathery_bush'
+  | 'laminar_fern';
+
 export interface SolidChunkItem {
   id: string;
   formula: string;
@@ -93,7 +105,8 @@ export interface SolidChunkItem {
   mass_g: number;
   initialMass_g: number;
   xNormalized: number; // 0.15 .. 0.85 across vessel bottom
-  coatingColorHex?: string; // e.g., #b85d3b copper plating on Fe nail / Zn granule
+  coatingColorHex?: string; // e.g., #b85d3b copper plating on Fe nail / #5c2c1b spongy Cu on Zn
+  coatingHabit?: SurfacePlatingHabit;
   coatingProgress?: number; // 0..1
   isFloating?: boolean; // e.g., Na or K floating on meniscus
 }
@@ -200,6 +213,9 @@ export interface ReactionDefinition {
   };
   requiresHeating?: boolean;
   minTemp_c?: number;
+  requiresCatalyst?: boolean;
+  catalystFormula?: string;
+  requiresElectrolysis?: boolean;
   archetype?: ReactionArchetype;
   controllerId?: string;
   visual: {
@@ -224,6 +240,7 @@ export interface ReactionDefinition {
       substrateFormula: string;
       coatingFormula: string;
       coatingColorHex: string;
+      coatingHabit?: SurfacePlatingHabit;
     };
   };
   observable_en: string;
@@ -287,8 +304,27 @@ export interface SimulationResult {
   organicLayerVolume_ml?: number;
   organicLayerColorHex?: string;
   hasFumes?: boolean;
-  fumeType?: 'steam' | 'no2' | 'nh4cl' | 'iodine';
+  fumeType?:
+    | 'steam'
+    | 'no2'
+    | 'nh4cl'
+    | 'iodine'
+    | 'cl2'
+    | 'br2'
+    | 'so2'
+    | 'h2s'
+    | 'co2'
+    | 'hcl_mist'
+    | 'oxide_smoke'
+    | 'cryo_fog';
   fumeColorHex?: string;
+  hasChemiluminescence?: boolean;
+  chemiluminescenceColorHex?: string;
+  hasCarbonSnake?: boolean;
+  isEtchedGlass?: boolean;
+  hasChemicalGarden?: boolean;
+  chemicalGardenColorHex?: string;
+  hasElectrolysisPlume?: boolean;
   turbidity?: number; // 0 (crystal clear) to 1 (opaque milkiness)
   foamHead_mm?: number; // Evolving gas foam head height on meniscus
   flameTestColorHex?: string; // Characteristic emission flame test color
@@ -298,6 +334,7 @@ export interface SimulationResult {
     substrateFormula: string;
     coatingFormula: string;
     coatingColorHex: string;
+    coatingHabit?: SurfacePlatingHabit;
     progress: number;
   };
   hasSublimation?: boolean;

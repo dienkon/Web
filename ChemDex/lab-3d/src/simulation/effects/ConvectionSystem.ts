@@ -27,11 +27,12 @@ export class ConvectionSystem {
   /**
    * Computes the 3D convective velocity vector at a specific local point (x, y, z) inside the fluid.
    */
-  public static sampleVelocity(
+  public static sampleVelocityInto(
     x: number,
     y: number,
     z: number,
-    params: ConvectionCurrentParams
+    params: ConvectionCurrentParams,
+    out: [number, number, number]
   ): [number, number, number] {
     const { temp_c, ambientTemp_c, heatPower_W, viscosity_mPa_s, radius, liquidBottomY, surfaceY } = params;
 
@@ -42,7 +43,8 @@ export class ConvectionSystem {
       !Number.isFinite(radius) || !Number.isFinite(liquidBottomY) || !Number.isFinite(surfaceY) ||
       !(radius > 0) || !(surfaceY > liquidBottomY) || !(viscosity_mPa_s > 0)
     ) {
-      return ZERO_VEC;
+      out[0] = 0; out[1] = 0; out[2] = 0;
+      return out;
     }
 
     const previous = this.lastForcing;
@@ -55,17 +57,21 @@ export class ConvectionSystem {
       };
     }
     const baseSpeed = this.lastForcing!.speed;
-    if (baseSpeed === 0) return ZERO_VEC;
+    if (baseSpeed === 0) {
+      out[0] = 0; out[1] = 0; out[2] = 0;
+      return out;
+    }
 
     const height = surfaceY - liquidBottomY;
     const profile = params.vesselProfile;
     let localRadius = radius, radiusSlope = 0;
     if (profile?.contour?.length) {
       localRadius = profile.r(y);
-      // Radius is piecewise linear in the same interior contour used for
-      // glass/particle containment. Its derivative is needed for continuity.
       const points = profile.contour;
-      if (y <= points[0][1] || y >= points[points.length - 1][1]) return ZERO_VEC;
+      if (y <= points[0][1] || y >= points[points.length - 1][1]) {
+        out[0] = 0; out[1] = 0; out[2] = 0;
+        return out;
+      }
       for (let i = 1; i < points.length; i++) {
         const [r0, y0] = points[i - 1], [r1, y1] = points[i];
         if (y >= y0 && y <= y1 && y1 > y0) {
@@ -74,18 +80,17 @@ export class ConvectionSystem {
         }
       }
     }
-    if (!(localRadius > 0) || !Number.isFinite(localRadius) || !Number.isFinite(radiusSlope)) return ZERO_VEC;
+    if (!(localRadius > 0) || !Number.isFinite(localRadius) || !Number.isFinite(radiusSlope)) {
+      out[0] = 0; out[1] = 0; out[2] = 0;
+      return out;
+    }
     const radialSquared = (x * x + z * z) / (localRadius * localRadius);
-    if (y <= liquidBottomY || y >= surfaceY || radialSquared >= 1) return ZERO_VEC;
+    if (y <= liquidBottomY || y >= surfaceY || radialSquared >= 1) {
+      out[0] = 0; out[1] = 0; out[2] = 0;
+      return out;
+    }
 
     const normY = (y - liquidBottomY) / height;
-
-    // Axisymmetric stream function:
-    // psi = (U/2) r^2 (1-r^2/R(h)^2)^2 sin^2(pi h/H).
-    // u_r = -(1/r) dpsi/dh; u_h = (1/r) dpsi/dr.
-    // Consequently div(u)=0 and there is no flow through floor, surface or
-    // contour wall. Include R'(h) when differentiating the radial envelope.
-    // Cartesian radial components avoid an axis singularity.
     const wallFactor = 1 - radialSquared;
     const verticalShape = Math.sin(normY * Math.PI);
     const vy = baseSpeed * wallFactor * (1 - 3 * radialSquared) * verticalShape * verticalShape;
@@ -93,6 +98,24 @@ export class ConvectionSystem {
     const radialFactor = -baseSpeed * 0.5 * (wallFactor * wallFactor * Math.PI / height
       * Math.sin(2 * Math.PI * normY)
       + 4 * wallFactor * radialSquared * radiusSlope / localRadius * verticalShape * verticalShape);
-    return [radialFactor * x, vy, radialFactor * z];
+    out[0] = radialFactor * x;
+    out[1] = vy;
+    out[2] = radialFactor * z;
+    return out;
+  }
+
+  public static sampleVelocity(
+    x: number,
+    y: number,
+    z: number,
+    params: ConvectionCurrentParams,
+    out?: [number, number, number]
+  ): [number, number, number] {
+    if (out) {
+      return this.sampleVelocityInto(x, y, z, params, out);
+    }
+    const alloc: [number, number, number] = [0, 0, 0];
+    this.sampleVelocityInto(x, y, z, params, alloc);
+    return alloc[0] === 0 && alloc[1] === 0 && alloc[2] === 0 ? ZERO_VEC : alloc;
   }
 }

@@ -133,6 +133,89 @@ export interface EquationVisualProfile {
 }
 
 const PROFILES: Record<string, EquationVisualProfile> = {
+  // Qualitative views for element demonstrations. Chemical inventories and
+  // activation conditions remain the responsibility of the reaction program.
+  h2_o2_pop_test: {
+    family: 'combustion_flame', schlieren: 0.78, wallCondensation: 0.44, acoustic: 'none',
+  },
+  li_o2_crimson_burn: {
+    family: 'combustion_flame', blackbody: { glow: 0.62, color: '#fc5269' }, schlieren: 0.56, acoustic: 'none',
+  },
+  be_hcl_passivated: {
+    family: 'gas_evolution', schlieren: 0.12, acoustic: 'fine_h2',
+    effervescence: { style: 'fe_gentle', intensity: 0.2, bubbleColor: '#f9fafb', haloTint: '#dce4ef', delayedSurge: true },
+  },
+  be_naoh_amphoteric: {
+    family: 'gas_evolution', schlieren: 0.18, acoustic: 'fine_h2',
+    effervescence: { style: 'alkali_sizzle', intensity: 0.27, bubbleColor: '#f8fafc', haloTint: '#dbeafe', delayedSurge: true },
+  },
+  becl2_naoh_gel: {
+    family: 'precipitation', tyndall: 0.72, acoustic: 'precipitate_bloom',
+    plume: { style: 'precipitate_cloud', color: '#f1f5f9', secondaryColor: '#dce6ec', intensity: 0.7, swirlSpeed: 0.56 },
+  },
+  boron_methanol_green_flame: {
+    family: 'combustion_flame', schlieren: 0.44, blackbody: { glow: 0.45, color: '#80f885' }, acoustic: 'none',
+  },
+  carbon_snake_sucrose: {
+    family: 'thermal_safety', wave: { color: '#18181b', midColor: '#895327', strength: 0.9 },
+    wallCondensation: 0.57, schlieren: 0.71, acoustic: 'none',
+  },
+  c_o2_ember_burn: {
+    family: 'combustion_flame', blackbody: { glow: 0.62, color: '#f37237' }, schlieren: 0.42, acoustic: 'none',
+  },
+  luminol_chemiluminescence: {
+    family: 'organic_lesson', wave: { color: '#39adff', strength: 0.65 }, acoustic: 'none',
+    plume: { style: 'complex_tendril', color: '#209dff', secondaryColor: '#83e0ff', intensity: 0.67, swirlSpeed: 1.28 },
+  },
+  elephant_toothpaste_3d: {
+    family: 'gas_evolution', schlieren: 0.65, wallCondensation: 0.45, acoustic: 'o2_catalytic',
+    effervescence: { style: 'catalytic_o2', bubbleColor: '#ffffff', haloTint: '#fff5dd', intensity: 0.95 },
+  },
+  f2_water_hypergolic: {
+    family: 'thermal_safety', schlieren: 0.9, wallCondensation: 0.54, acoustic: 'none',
+  },
+  hf_glass_etching: {
+    family: 'thermal_safety', schlieren: 0.09, wallStain: { opacity: 0.52, color: '#dae4ea' }, acoustic: 'none',
+  },
+  fescn3_naf_bleach: {
+    family: 'coordination', wave: { color: '#f8fafc', midColor: '#e7b9a0', strength: 0.85 }, acoustic: 'complex_swirl',
+  },
+  na_cl2_synthesis: {
+    family: 'combustion_flame', blackbody: { glow: 0.88, color: '#ffbd29' }, wallSublimate: { coverage: 0.4, color: '#f8fafc' }, acoustic: 'none',
+  },
+  mg_co2_dry_ice_burn: {
+    family: 'combustion_flame', blackbody: { glow: 0.95, color: '#fcfdff' }, wallStain: { opacity: 0.45, color: '#36353b' }, acoustic: 'none',
+  },
+  al_fe2o3_thermite: {
+    family: 'thermal_safety', blackbody: { glow: 0.96, color: '#fff4cf' }, schlieren: 0.93, acoustic: 'none',
+  },
+  al_i2_water_catalyst: {
+    family: 'redox_displacement', wallSublimate: { coverage: 0.44, color: '#53346e' }, schlieren: 0.7, acoustic: 'none',
+  },
+  na2sio3_hcl_silica_gel: {
+    family: 'precipitation', tyndall: 0.74, wave: { color: '#e2e8f0', strength: 0.34 }, acoustic: 'precipitate_bloom',
+  },
+  chemical_garden_cuso4: {
+    family: 'precipitation', tyndall: 0.29, acoustic: 'precipitate_bloom',
+    bottomLeaching: { color: '#0891b2', secondaryColor: '#7dd3fc', intensity: 0.68, riseSpeed: 0.48 },
+  },
+  chemical_garden_cocl2: {
+    family: 'precipitation', tyndall: 0.32, acoustic: 'precipitate_bloom',
+    bottomLeaching: { color: '#5758ac', secondaryColor: '#b69ad6', intensity: 0.62, riseSpeed: 0.41 },
+  },
+  si_naoh_h2: {
+    family: 'gas_evolution', schlieren: 0.42, acoustic: 'fine_h2',
+    effervescence: { style: 'zn_sparkle', bubbleColor: '#edf6ff', haloTint: '#e3e9ec', intensity: 0.47 },
+  },
+  red_p_o2_sun: {
+    family: 'combustion_flame', blackbody: { glow: 0.76, color: '#ffda9b' }, wallSublimate: { coverage: 0.55, color: '#f5f7fd' }, acoustic: 'none',
+  },
+  white_p4_autoignite: {
+    family: 'combustion_flame', blackbody: { glow: 0.82, color: '#fff7d1' }, schlieren: 0.64, acoustic: 'none',
+  },
+  p2o5_water_hiss: {
+    family: 'thermal_safety', schlieren: 0.82, wallCondensation: 0.66, acoustic: 'none',
+  },
   // =========================================================================
   // 1. ACID-BASE NEUTRALIZATIONS & INDICATORS (13 handcrafted + aliases)
   // =========================================================================
@@ -797,26 +880,26 @@ const PROFILES: Record<string, EquationVisualProfile> = {
   fe_cuso4: {
     family: 'redox_displacement',
     schlieren: 0.24,
+    // Conformal satin salmon-copper plating directly on Fe nail; clear liquid fades blue -> pale green (no floating glitter)
     wave: { color: '#86efac', midColor: '#38bdf8', strength: 0.74 },
-    bottomLeaching: { color: '#86efac', secondaryColor: '#b45309', intensity: 0.76, riseSpeed: 0.78 },
-    glint: { color: '#d97706', density: 0.48, flutterSpeed: 0.55, habit: 'copper_spangle' },
+    bottomLeaching: { color: '#86efac', secondaryColor: '#b45309', intensity: 0.72, riseSpeed: 0.75 },
     acoustic: 'complex_swirl',
   },
   zn_cuso4: {
     family: 'redox_displacement',
-    schlieren: 0.28,
-    wave: { color: '#f8fafc', midColor: '#7dd3fc', strength: 0.76 },
-    bottomLeaching: { color: '#e0f2fe', secondaryColor: '#7c2d12', intensity: 0.74, riseSpeed: 0.85 },
-    glint: { color: '#b45309', density: 0.52, flutterSpeed: 0.62, habit: 'copper_spangle' },
+    schlieren: 0.30,
+    // Rapid spongy dark blackish-brown copper moss on Zn granules; solution decolorizes cleanly
+    wave: { color: '#f8fafc', midColor: '#7dd3fc', strength: 0.78 },
+    bottomLeaching: { color: '#e0f2fe', secondaryColor: '#5c2c1b', intensity: 0.74, riseSpeed: 0.88 },
     acoustic: 'complex_swirl',
   },
   mg_cuso4: {
     family: 'redox_displacement',
-    schlieren: 0.54,
+    schlieren: 0.56,
+    // Extreme driving force (2.71 V) + exothermic H2 co-evolution + dark brown-black powdery copper sponge
     wave: { color: '#f8fafc', midColor: '#38bdf8', strength: 0.84 },
-    bottomLeaching: { color: '#b45309', secondaryColor: '#f8fafc', intensity: 0.82, riseSpeed: 1.25 },
-    glint: { color: '#d97706', density: 0.65, flutterSpeed: 0.95, habit: 'copper_spangle' },
-    effervescence: { style: 'zn_sparkle', bubbleColor: '#ffffff', intensity: 0.54, haloTint: '#e0f2fe' },
+    bottomLeaching: { color: '#5c2c1b', secondaryColor: '#f8fafc', intensity: 0.78, riseSpeed: 1.25 },
+    effervescence: { style: 'zn_sparkle', bubbleColor: '#ffffff', intensity: 0.62, haloTint: '#e0f2fe' },
     thermalHint: 'exothermic_haze',
     wallCondensation: 0.46,
     acoustic: 'vigorous_mg',
@@ -824,17 +907,18 @@ const PROFILES: Record<string, EquationVisualProfile> = {
   cu_agno3: {
     family: 'redox_displacement',
     schlieren: 0.26,
-    // Iconic silver tree + azure blue Cu(NO3)2 radiating off the copper surface!
+    // Iconic Silver Tree (Arbor Dianae): mirror-bright 60° FCC needles + azure blue Cu(NO3)2 radiating off Cu!
     wave: { color: '#0284c7', strength: 0.82 },
     bottomLeaching: { color: '#0284c7', secondaryColor: '#38bdf8', intensity: 0.86, riseSpeed: 0.82 },
-    glint: { color: '#f8fafc', density: 0.88, flutterSpeed: 0.72, habit: 'silver_needle' },
+    glint: { color: '#f8fafc', density: 0.82, flutterSpeed: 0.68, habit: 'silver_needle' },
     acoustic: 'complex_swirl',
   },
   zn_agno3: {
     family: 'redox_displacement',
-    schlieren: 0.26,
+    schlieren: 0.28,
+    // Bushy feathery silver-grey dendritic whiskers on Zn
     bottomLeaching: { color: '#e2e8f0', secondaryColor: '#f8fafc', intensity: 0.64, riseSpeed: 0.82 },
-    glint: { color: '#f8fafc', density: 0.94, flutterSpeed: 0.76, habit: 'silver_needle' },
+    glint: { color: '#e2e8f0', density: 0.68, flutterSpeed: 0.72, habit: 'silver_needle' },
     acoustic: 'complex_swirl',
   },
   kmno4_oxalic: {
@@ -955,6 +1039,11 @@ const PROFILES: Record<string, EquationVisualProfile> = {
   // =========================================================================
   // 6. COMBUSTION, ALKALI METALS, FLAME TESTS & THERMAL SAFETY (16 handcrafted)
   // =========================================================================
+  fe_cl2_burn: {
+    family: 'combustion_flame', acoustic: 'none',
+    blackbody: { glow: 1.5, color: '#ff9b39' },
+    wallSublimate: { coverage: 0.35, color: '#703920' },
+  },
   mg_o2_burn: {
     family: 'combustion_flame',
     blackbody: { glow: 2.2, color: '#fffbeb' },
@@ -1176,14 +1265,11 @@ const PROFILES: Record<string, EquationVisualProfile> = {
   },
   glucose_cuoh2_hot: {
     family: 'organic_lesson',
-    schlieren: 0.48,
-    tyndall: 0.64,
-    // Iconic Fehling/Benedict cascade: deep blue -> golden yellow CuOH -> brick-red Cu2O!
-    wave: { color: '#b91c1c', midColor: '#eab308', strength: 0.94 },
-    plume: { style: 'precipitate_cloud', color: '#b91c1c', secondaryColor: '#f59e0b', intensity: 0.90, swirlSpeed: 1.48 },
-    glint: { color: '#dc2626', density: 0.56, flutterSpeed: 0.82, habit: 'copper_spangle' },
+    // A matte oxide cloud in a fading blue solution. The particle field owns its color.
+    schlieren: 0.25,
+    tyndall: 0.18,
+    plume: { style: 'precipitate_cloud', color: '#b84326', secondaryColor: '#c46334', intensity: 0.38, swirlSpeed: 0.82 },
     wallCondensation: 0.58,
-    thermalHint: 'exothermic_haze',
     acoustic: 'precipitate_bloom',
   },
   phenol_naoh: {
@@ -1333,75 +1419,85 @@ const PROFILES: Record<string, EquationVisualProfile> = {
   fe_agno3: {
     family: 'redox_displacement',
     schlieren: 0.34,
-    glint: { color: '#f8fafc', density: 0.92, flutterSpeed: 0.65, habit: 'silver_needle' },
-    bottomLeaching: { color: '#a7f3d0', secondaryColor: '#d1fae5', intensity: 0.65, riseSpeed: 0.88 },
-    plume: { style: 'leaching_rise', color: '#a7f3d0', secondaryColor: '#f1f5f9', intensity: 0.55, swirlSpeed: 0.95 },
+    // Dense velvety grey-silver moss on iron (matte/fuzzy, much less specular than Cu+AgNO3)
+    bottomLeaching: { color: '#a7f3d0', secondaryColor: '#94a3b8', intensity: 0.68, riseSpeed: 0.88 },
+    plume: { style: 'leaching_rise', color: '#a7f3d0', secondaryColor: '#cbd5e1', intensity: 0.52, swirlSpeed: 0.95 },
     acoustic: 'complex_swirl',
   },
   fe_cucl2: {
     family: 'redox_displacement',
-    schlieren: 0.42,
-    glint: { color: '#c26a3d', density: 0.72, flutterSpeed: 0.75, habit: 'copper_spangle' },
-    bottomLeaching: { color: '#6ee7b7', secondaryColor: '#0d9488', intensity: 0.72, riseSpeed: 1.05 },
+    schlieren: 0.44,
+    // Aggressive Cl⁻ depassivation & pitting -> rough dark brick-brown nodular copper crust
+    bottomLeaching: { color: '#6ee7b7', secondaryColor: '#8c3b22', intensity: 0.74, riseSpeed: 1.05 },
     plume: { style: 'leaching_rise', color: '#14b8a6', secondaryColor: '#d1fae5', intensity: 0.58, swirlSpeed: 1.1 },
     acoustic: 'complex_swirl',
   },
   al_cuso4: {
     family: 'redox_displacement',
-    schlieren: 0.58,
-    glint: { color: '#b45309', density: 0.78, flutterSpeed: 0.82, habit: 'copper_spangle' },
-    bottomLeaching: { color: '#38bdf8', secondaryColor: '#f8fafc', intensity: 0.65, riseSpeed: 1.18 },
-    plume: { style: 'leaching_rise', color: '#0284c7', secondaryColor: '#e0f2fe', intensity: 0.55, swirlSpeed: 1.15 },
+    schlieren: 0.46,
+    // Al₂O₃ passivation restricts reaction to localized globular copper rosettes at defects
+    bottomLeaching: { color: '#38bdf8', secondaryColor: '#a84a2a', intensity: 0.58, riseSpeed: 0.95 },
+    plume: { style: 'leaching_rise', color: '#0284c7', secondaryColor: '#e0f2fe', intensity: 0.48, swirlSpeed: 0.95 },
     acoustic: 'complex_swirl',
   },
   al_cucl2: {
     family: 'redox_displacement',
     schlieren: 0.82,
-    glint: { color: '#9a3412', density: 0.92, flutterSpeed: 1.05, habit: 'copper_spangle' },
-    bottomLeaching: { color: '#14b8a6', secondaryColor: '#f8fafc', intensity: 0.85, riseSpeed: 1.48 },
+    // Exothermic Cl⁻ breakdown of Al₂O₃ -> voluminous coral-like brick-red spongy copper + H₂ bubbles
+    bottomLeaching: { color: '#14b8a6', secondaryColor: '#9c3b1e', intensity: 0.85, riseSpeed: 1.48 },
     plume: { style: 'redox_wave', color: '#0d9488', secondaryColor: '#f8fafc', intensity: 0.74, swirlSpeed: 1.55 },
+    effervescence: { style: 'zn_sparkle', bubbleColor: '#ffffff', intensity: 0.66, haloTint: '#ccfbf1' },
+    thermalHint: 'exothermic_haze',
+    wallCondensation: 0.52,
     acoustic: 'vigorous_mg',
   },
   al_agno3: {
     family: 'redox_displacement',
-    schlieren: 0.44,
-    glint: { color: '#ffffff', density: 0.96, flutterSpeed: 0.72, habit: 'silver_needle' },
-    plume: { style: 'leaching_rise', color: '#e2e8f0', secondaryColor: '#f8fafc', intensity: 0.45, swirlSpeed: 0.95 },
+    schlieren: 0.48,
+    // Localized dark grey-silver spongy clumps at oxide breaches with micro-H₂ fizz
+    bottomLeaching: { color: '#94a3b8', secondaryColor: '#f8fafc', intensity: 0.54, riseSpeed: 0.95 },
+    plume: { style: 'leaching_rise', color: '#cbd5e1', secondaryColor: '#f8fafc', intensity: 0.44, swirlSpeed: 0.95 },
+    effervescence: { style: 'fe_gentle', bubbleColor: '#f8fafc', intensity: 0.34, haloTint: '#e2e8f0' },
     acoustic: 'complex_swirl',
   },
   zn_cucl2: {
     family: 'redox_displacement',
     schlieren: 0.54,
-    glint: { color: '#9a3412', density: 0.82, flutterSpeed: 0.88, habit: 'copper_spangle' },
-    bottomLeaching: { color: '#0d9488', secondaryColor: '#f8fafc', intensity: 0.7, riseSpeed: 1.2 },
+    // Fast dark reddish-brown spongy mossy copper tufts on etched Zn
+    bottomLeaching: { color: '#0d9488', secondaryColor: '#6b331e', intensity: 0.72, riseSpeed: 1.2 },
     plume: { style: 'leaching_rise', color: '#14b8a6', secondaryColor: '#ffffff', intensity: 0.56, swirlSpeed: 1.25 },
     acoustic: 'complex_swirl',
   },
   zn_feso4: {
     family: 'redox_displacement',
-    schlieren: 0.3,
-    glint: { color: '#94a3b8', density: 0.45, flutterSpeed: 0.6, habit: 'silky_flake' },
-    bottomLeaching: { color: '#a7f3d0', secondaryColor: '#f8fafc', intensity: 0.48, riseSpeed: 0.8 },
+    schlieren: 0.28,
+    // Slow thin dull matte charcoal-grey Fe film darkening Zn (no sparkle!)
+    bottomLeaching: { color: '#a7f3d0', secondaryColor: '#64748b', intensity: 0.46, riseSpeed: 0.75 },
     acoustic: 'none',
   },
   mg_feso4: {
     family: 'redox_displacement',
     schlieren: 0.48,
-    glint: { color: '#94a3b8', density: 0.62, flutterSpeed: 0.78, habit: 'silky_flake' },
-    bottomLeaching: { color: '#6ee7b7', secondaryColor: '#f8fafc', intensity: 0.6, riseSpeed: 1.1 },
+    // Vigorous Mg reduction + H₂ hydrolysis -> dark charcoal-black powdery Fe crust
+    bottomLeaching: { color: '#6ee7b7', secondaryColor: '#3f444c', intensity: 0.60, riseSpeed: 1.1 },
+    effervescence: { style: 'fe_gentle', bubbleColor: '#f8fafc', intensity: 0.42, haloTint: '#ecfdf5' },
     acoustic: 'fine_h2',
   },
   mg_agno3: {
     family: 'redox_displacement',
-    schlieren: 0.58,
-    glint: { color: '#ffffff', density: 0.98, flutterSpeed: 0.85, habit: 'silver_needle' },
-    plume: { style: 'leaching_rise', color: '#e2e8f0', secondaryColor: '#f8fafc', intensity: 0.52, swirlSpeed: 1.25 },
-    acoustic: 'complex_swirl',
+    schlieren: 0.62,
+    // Extreme ΔE° (3.17 V) + vigorous H₂ turbulence -> matte charcoal-grey powdery/spongy Ag
+    bottomLeaching: { color: '#64748b', secondaryColor: '#e2e8f0', intensity: 0.66, riseSpeed: 1.3 },
+    plume: { style: 'leaching_rise', color: '#94a3b8', secondaryColor: '#f8fafc', intensity: 0.52, swirlSpeed: 1.25 },
+    effervescence: { style: 'zn_sparkle', bubbleColor: '#ffffff', intensity: 0.58, haloTint: '#f1f5f9' },
+    thermalHint: 'exothermic_haze',
+    acoustic: 'vigorous_mg',
   },
   zn_pbno32: {
     family: 'redox_displacement',
     schlieren: 0.32,
-    glint: { color: '#cbd5e1', density: 0.88, flutterSpeed: 0.6, habit: 'silky_flake' },
+    // Lead Tree (Arbor Saturni): broad, flat lustrous blue-grey metallic fern blades catching soft metallic glints
+    glint: { color: '#94a3b8', density: 0.72, flutterSpeed: 0.52, habit: 'silky_flake' },
     plume: { style: 'leaching_rise', color: '#cbd5e1', secondaryColor: '#f8fafc', intensity: 0.44, swirlSpeed: 0.85 },
     acoustic: 'complex_swirl',
   },
@@ -1627,22 +1723,23 @@ const PROFILES: Record<string, EquationVisualProfile> = {
   glucose_tollens_mirror: {
     family: 'organic_lesson',
     schlieren: 0.42,
-    glint: { color: '#ffffff', density: 0.92, flutterSpeed: 0.75, habit: 'silver_needle' },
-    plume: { style: 'complex_tendril', color: '#e2e8f0', secondaryColor: '#cbd5e1', intensity: 0.55, swirlSpeed: 0.95 },
+    // Authentic Tollens progression: transient warm smoky-brown colloidal Ag haze -> smooth inner-wall chrome mirror
+    tyndall: 0.36,
+    plume: { style: 'precipitate_cloud', color: '#78716c', secondaryColor: '#cbd5e1', intensity: 0.52, swirlSpeed: 0.9 },
     acoustic: 'complex_swirl',
   },
   ch3cho_tollens_mirror: {
     family: 'organic_lesson',
     schlieren: 0.44,
-    glint: { color: '#ffffff', density: 0.95, flutterSpeed: 0.8, habit: 'silver_needle' },
-    plume: { style: 'complex_tendril', color: '#e2e8f0', secondaryColor: '#cbd5e1', intensity: 0.58, swirlSpeed: 1.0 },
+    tyndall: 0.38,
+    plume: { style: 'precipitate_cloud', color: '#78716c', secondaryColor: '#d6d3d1', intensity: 0.56, swirlSpeed: 0.95 },
     acoustic: 'complex_swirl',
   },
   hcho_tollens_mirror: {
     family: 'organic_lesson',
     schlieren: 0.48,
-    glint: { color: '#ffffff', density: 0.98, flutterSpeed: 0.88, habit: 'silver_needle' },
-    plume: { style: 'complex_tendril', color: '#f8fafc', secondaryColor: '#cbd5e1', intensity: 0.64, swirlSpeed: 1.1 },
+    tyndall: 0.42,
+    plume: { style: 'precipitate_cloud', color: '#6b6560', secondaryColor: '#e2e8f0', intensity: 0.60, swirlSpeed: 1.05 },
     acoustic: 'complex_swirl',
   },
   glucose_cuoh2_complex: {
@@ -1707,6 +1804,62 @@ const PROFILES: Record<string, EquationVisualProfile> = {
     plume: { style: 'redox_wave', color: '#f8fafc', secondaryColor: '#fb923c', intensity: 0.72, swirlSpeed: 1.18 },
     acoustic: 'complex_swirl',
   },
+  cl2_naoh: {
+    family: 'redox_titration',
+    schlieren: 0.42,
+    wave: { color: '#fef9c3', strength: 0.76 },
+    plume: { style: 'redox_wave', color: '#fef9c3', secondaryColor: '#bef264', intensity: 0.72, swirlSpeed: 1.3 },
+    acoustic: 'complex_swirl',
+  },
+  h2s_cuso4: {
+    family: 'precipitation',
+    tyndall: 0.88,
+    wave: { color: '#18181b', strength: 0.92 },
+    plume: { style: 'precipitate_cloud', color: '#18181b', secondaryColor: '#27272a', intensity: 0.92, swirlSpeed: 1.35 },
+    acoustic: 'precipitate_bloom',
+  },
+  h2s_pbno32: {
+    family: 'precipitation',
+    tyndall: 0.9,
+    wave: { color: '#18181b', strength: 0.94 },
+    plume: { style: 'precipitate_cloud', color: '#18181b', secondaryColor: '#3f3f46', intensity: 0.94, swirlSpeed: 1.4 },
+    acoustic: 'precipitate_bloom',
+  },
+  h2s_agno3: {
+    family: 'precipitation',
+    tyndall: 0.86,
+    wave: { color: '#27272a', strength: 0.9 },
+    plume: { style: 'precipitate_cloud', color: '#27272a', secondaryColor: '#18181b', intensity: 0.9, swirlSpeed: 1.35 },
+    acoustic: 'precipitate_bloom',
+  },
+  so2_br2: {
+    family: 'redox_titration',
+    schlieren: 0.48,
+    wave: { color: '#f8fafc', strength: 0.88 },
+    plume: { style: 'redox_wave', color: '#f8fafc', secondaryColor: '#ea580c', intensity: 0.82, swirlSpeed: 1.4 },
+    acoustic: 'complex_swirl',
+  },
+  so2_kmno4: {
+    family: 'redox_titration',
+    schlieren: 0.48,
+    wave: { color: '#fdf2f8', strength: 0.92 },
+    plume: { style: 'redox_wave', color: '#fdf2f8', secondaryColor: '#9333ea', intensity: 0.86, swirlSpeed: 1.45 },
+    acoustic: 'complex_swirl',
+  },
+  so2_caoh2: {
+    family: 'precipitation',
+    tyndall: 0.82,
+    wave: { color: '#f8fafc', strength: 0.82 },
+    plume: { style: 'precipitate_cloud', color: '#f8fafc', secondaryColor: '#e2e8f0', intensity: 0.82, swirlSpeed: 1.3 },
+    acoustic: 'precipitate_bloom',
+  },
+  co2_baoh2: {
+    family: 'precipitation',
+    tyndall: 0.84,
+    wave: { color: '#ffffff', strength: 0.84 },
+    plume: { style: 'precipitate_cloud', color: '#ffffff', secondaryColor: '#f1f5f9', intensity: 0.84, swirlSpeed: 1.3 },
+    acoustic: 'precipitate_bloom',
+  },
 };
 
 /**
@@ -1765,6 +1918,7 @@ const ALIASES: Record<string, string> = {
   kmno4_oxalic_redox: 'kmno4_oxalic',
   k2cr2o7_naoh_equilibrium: 'k2cr2o7_naoh',
   na2s2o3_hcl_turbidity: 'thiosulfate_acid_clock',
+  glucose_complex_alkaline: 'glucose_cuoh2_hot',
   burn_magnesium: 'mg_o2_burn',
   flame_test_copper: 'flame_cu',
   flame_test_sodium: 'flame_na',

@@ -5,12 +5,14 @@ import type { FlameEmissionState } from '../types/chemistry';
  * Copper flame colors include molecular emitters; K's near-IR doublet alone
  * does not explain its visible lilac appearance. RGB values are illustrative. */
 export const FLAME_TEST_COLORS: Record<string, { color: string; observation: string }> = {
-  Li: { color: '#ef4444', observation: 'Đỏ thẫm' },
-  Na: { color: '#f59e0b', observation: 'Vàng' },
+  Li: { color: '#ef4444', observation: 'Đỏ son' },
+  Na: { color: '#f59e0b', observation: 'Vàng rực' },
   K: { color: '#c084fc', observation: 'Tím nhạt' },
-  Ca: { color: '#ea580c', observation: 'Đỏ cam' },
+  Ca: { color: '#ea580c', observation: 'Đỏ cam gạch' },
+  Sr: { color: '#dc2626', observation: 'Đỏ thẫm' },
   Cu: { color: '#10b981', observation: 'Xanh lục–lam' },
-  Ba: { color: '#84cc16', observation: 'Xanh lục' },
+  Ba: { color: '#84cc16', observation: 'Xanh lục vàng táo' },
+  B: { color: '#22c55e', observation: 'Xanh ngọc lục bảo' },
 };
 
 export function createFlameEmission(element: string, startedAt_ms: number, duration_s = 7.5): FlameEmissionState | null {

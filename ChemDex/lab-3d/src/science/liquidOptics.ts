@@ -100,6 +100,7 @@ const AQUEOUS_CHROMOPHORE_REF: Record<string, { hex: string; refMolarity: number
   Na2Cr2O7: { hex: '#ea580c', refMolarity: 0.025 },
   KMnO4: { hex: '#701a75', refMolarity: 0.004 },
   'Fe(SCN)3': { hex: '#881337', refMolarity: 0.005 },
+  '[Fe(SCN)]Cl2': { hex: '#a6081d', refMolarity: 0.016 },
   '[Fe(SCN)]2+': { hex: '#881337', refMolarity: 0.005 },
   '[Cu(NH3)4]SO4': { hex: '#1d4ed8', refMolarity: 0.03 },
   '[Cu(NH3)4]2+': { hex: '#1d4ed8', refMolarity: 0.03 },

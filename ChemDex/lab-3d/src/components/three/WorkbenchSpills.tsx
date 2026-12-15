@@ -23,6 +23,7 @@ import { spillAbsorptionPerMeter } from '../../science/spillOptics';
 import { createSpillOpticalMaterials } from '../../vfx/materials/spillOpticalMaterial';
 import { spillSuspensionAppearance } from '../../science/spillSuspension';
 import { SpillPrecipitateBed, weightedSpillColor } from './SpillPrecipitateBed';
+import { NOOP_RAYCAST } from '../../utils/raycast';
 
 export const WorkbenchSpills = React.memo(function WorkbenchSpills() {
   const spills = useAppStore(state => state.spills);
@@ -57,9 +58,9 @@ function SpillPuddle({ spill }: { spill: SpillState }) {
     <SpillReactionBubbles spill={spill} drop={drop} pressure_atm={environment.pressure_atm} contact={sodiumContact} />
     {(spill.thermalVaporEnthalpy_J ?? 0) > 0 && <Steam vesselId={spill.id}
       surfaceY={(drop?.height_m ?? 0) / METERS_PER_SCENE_UNIT} radius={spill.radius} sourceState={vapor} />}
-    {geometry && <mesh name={`spill-optics:${spill.id}`} geometry={geometry} material={optical.volume} renderOrder={refractive ? 0 : -3} />}
-    {geometry && optical.cloudMaterial && appearance.scattering_per_m > 0 && <mesh name={`spill-cloud:${spill.id}`} geometry={geometry} material={optical.cloudMaterial} renderOrder={-2} />}
-    {geometry && optical.reflection && <mesh name={`spill-optics:reflection:${spill.id}`} geometry={geometry} material={optical.reflection} renderOrder={-1} />}
+    {geometry && <mesh name={`spill-optics:${spill.id}`} geometry={geometry} material={optical.volume} renderOrder={refractive ? 0 : -3} raycast={NOOP_RAYCAST} />}
+    {geometry && optical.cloudMaterial && appearance.scattering_per_m > 0 && <mesh name={`spill-cloud:${spill.id}`} geometry={geometry} material={optical.cloudMaterial} renderOrder={-2} raycast={NOOP_RAYCAST} />}
+    {geometry && optical.reflection && <mesh name={`spill-optics:reflection:${spill.id}`} geometry={geometry} material={optical.reflection} renderOrder={-1} raycast={NOOP_RAYCAST} />}
   </group>;
 }
 
@@ -68,13 +69,18 @@ function SpillReactionBubbles({ spill, drop, pressure_atm, contact }: { spill: S
   pressure_atm: number; contact: React.MutableRefObject<SpillSodiumContactPoint> }) {
   const mesh = useRef<THREE.InstancedMesh>(null);
   const transform = useMemo(() => new THREE.Object3D(), []);
-  const pool = useRef({ credit: 0, serial: 0, particles: Array.from({ length: 16 }, () => ({ age: 1, x: 0, z: 0, y: 0 })) });
+  const pool = useRef({ credit: 0, serial: 0, hasLiveBubbles: false, particles: Array.from({ length: 16 }, () => ({ age: 1, x: 0, z: 0, y: 0 })) });
   useFrame((_, delta) => {
     if (!mesh.current) return;
     const dt = simulationFrameDt(delta, useAppStore.getState()), p = pool.current;
     const ml_s = (Math.max(0, spill.gasRate_mol_s ?? 0) + Math.max(0, spill.vaporRate_g_s ?? 0) / 18.015)
       * 82.057 * ((spill.temperature_c ?? 25) + 273.15) / pressure_atm;
+    if (ml_s <= 0 && !p.hasLiveBubbles) {
+      if (mesh.current.visible) mesh.current.visible = false;
+      return;
+    }
     p.credit = ml_s > 0 ? Math.min(16, p.credit + ml_s * dt / 0.05) : 0;
+    let anyAlive = false;
     for (let i = 0; i < p.particles.length; i++) {
       const bubble = p.particles[i]; bubble.age += dt;
       if (bubble.age >= 0.4 && p.credit >= 1 && dt > 0) {
@@ -95,14 +101,18 @@ function SpillReactionBubbles({ spill, drop, pressure_atm, contact }: { spill: S
         }
         bubble.y = spillSurfaceY(drop, bubble.x, bubble.z);
       }
+      const alive = bubble.age < 0.4;
+      if (alive) anyAlive = true;
       const life = Math.min(1, bubble.age / 0.4);
       transform.position.set(bubble.x, bubble.y + 0.006 + life * 0.03, bubble.z);
-      transform.scale.setScalar(bubble.age < 0.4 ? 0.012 * Math.sin(Math.PI * life) : 0);
+      transform.scale.setScalar(alive ? 0.012 * Math.sin(Math.PI * life) : 0);
       transform.updateMatrix(); mesh.current.setMatrixAt(i, transform.matrix);
     }
+    p.hasLiveBubbles = anyAlive;
+    mesh.current.visible = anyAlive;
     mesh.current.instanceMatrix.needsUpdate = true;
   });
-  return <instancedMesh name={`spill-bubbles:${spill.id}`} ref={mesh} args={[undefined, undefined, 16]} frustumCulled={false}>
+  return <instancedMesh name={`spill-bubbles:${spill.id}`} ref={mesh} args={[undefined, undefined, 16]} frustumCulled={false} visible={false} raycast={NOOP_RAYCAST}>
     <sphereGeometry args={[1, 8, 6]} />
     <meshPhysicalMaterial color="#f8fafc" transparent opacity={0.45} roughness={0.05} depthWrite={false} />
   </instancedMesh>;

@@ -4,6 +4,8 @@ import { findChemical, getSolidMorphology } from '../data/chemicals';
 import { vesselDefinition, VESSEL_IDS } from './catalog';
 import { createStockSolidGeometry } from '../components/three/stockSolidGeometry';
 import { createStockSolidLayout } from '../components/three/stockSolidLayout';
+import { createShapedMetalGeometry } from '../science/solidMechanicalProfile';
+import { buildSlicedSpecimenGeometry } from '../science/specimenSlicer';
 import { solidSceneVolume, vesselInterior } from '../science/vesselDimensions';
 import { isContactSuspensionRow } from './stockLiquidContact';
 import { METERS_PER_SCENE_UNIT as U, scenePointToSI } from '../science/sceneUnits';
@@ -55,15 +57,50 @@ export function stockContainer(v: VesselState, restore: boolean, vortex?: import
   for (const formula of new Set(rows.map(r => r.formula))) {
     const group = stockGroup(formula, rows.filter(r => r.formula === formula).reduce((m, r) => m + r.mass_g, 0)); if (!group) continue;
     group.carrierCoatings = stockCarrierCoatings(v, formula);
-    const geometry = stockGeometry(formula), q = new Quaternion(), p = new Vector3(), scale = new Vector3();
-    const layout = createStockSolidLayout(v.type, getSolidMorphology(formula), geometry,
-      solidSceneVolume(v, group.mass_g / (group.density_kg_m3 / 1000)), undefined, vesselInterior(v.type).floorY, !v.isSealed);
+    const prepared = v.preparedSolidProfiles?.[formula];
+    const customShape = v.customSolidShapes?.[formula];
+    let geometry = stockGeometry(formula);
+    let tempGeo: BufferGeometry | null = null;
+    if (prepared?.polygon && prepared.cutEdges && prepared.polygon.length >= 3) {
+      tempGeo = buildSlicedSpecimenGeometry(prepared.polygon, prepared.cutEdges, prepared.thicknessRatio ?? 0.68, true);
+      geometry = tempGeo;
+      group.vertices = Array.from(tempGeo.getAttribute('position').array);
+      group.wire = undefined;
+      group.convexParts = undefined;
+    } else if (prepared && ((prepared.shape !== 'block' && prepared.shape !== 'straight') || (prepared.cutCount > 0 && prepared.shape === 'straight'))) {
+      tempGeo = createShapedMetalGeometry(getSolidMorphology(formula), prepared.shape, prepared.bendAmount, prepared.lengthScale ?? 1.0);
+      geometry = tempGeo;
+      group.vertices = Array.from(tempGeo.getAttribute('position').array);
+      group.wire = undefined;
+      group.convexParts = undefined;
+    } else if (customShape && customShape.shape !== 'block' && customShape.shape !== 'straight') {
+      tempGeo = createShapedMetalGeometry(getSolidMorphology(formula), customShape.shape, customShape.bendAmount);
+      geometry = tempGeo;
+      group.vertices = Array.from(tempGeo.getAttribute('position').array);
+      group.wire = undefined;
+      group.convexParts = undefined;
+    }
+    const q = new Quaternion(), p = new Vector3(), scale = new Vector3();
+    const isPreparedSingle = Boolean(
+      prepared || (customShape && customShape.shape !== 'block' && customShape.shape !== 'straight'),
+    );
+    const layout = createStockSolidLayout(
+      v.type,
+      isPreparedSingle ? 'NAIL' : getSolidMorphology(formula),
+      geometry,
+      solidSceneVolume(v, group.mass_g / (group.density_kg_m3 / 1000)),
+      undefined,
+      vesselInterior(v.type).floorY,
+      !v.isSealed,
+    );
     const bodyQ = new Quaternion(...rotation);
-    group.seed = layout.pieces.map(piece => {
+    const seedPieces = isPreparedSingle ? layout.pieces.slice(0, 1) : layout.pieces;
+    group.seed = seedPieces.map(piece => {
       piece.matrix.decompose(p, q, scale);
       const position_m = scenePointToSI(vesselLocalToWorld(v, p.toArray()));
       return { position_m, rotation: bodyQ.clone().multiply(q).toArray() as Quat };
     });
+    tempGeo?.dispose();
     groups.push(group);
   }
   let fluid: StockContainerInput['fluid'];

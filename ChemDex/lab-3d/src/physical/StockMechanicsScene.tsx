@@ -25,7 +25,7 @@ import { renderedVesselBody } from '../simulation/render/vesselBodyFrames';
 import { Euler, Quaternion, Vector3 } from 'three';
 import type { Quat, Vec3 } from './types';
 import { publishStockPresentation, clearStockPresentation } from './stockPresentation';
-import { queueStockBoundaryFrame } from './stockBoundaryQueue';
+import { discardPrePlacementPoses, queueStockBoundaryFrame } from './stockBoundaryQueue';
 import { moveCarriedVesselIds } from './carriedVessels';
 
 const _worldQuat = new Quaternion();
@@ -71,6 +71,7 @@ export function StockMechanicsScene() {
   const last = useRef(new Map<string, VesselState['stockMotion']>()), revisions = useRef(new Map<string, number>());
   const request = useRef(new Map<string, StockReplyRequest & { revision: number }>());
   const lastSpills = useRef(new Map<string, StockSpillPose>()), requestedSpills = useRef(new Map<string, StockSpillPose>());
+  const observedPlacements = useRef(new WeakSet<NonNullable<VesselState['stockMotion']>>());
   const lastCarriedVessels = useRef(new Set<string>());
   const sameTrajectory = (a: StockSpillPose | undefined, b: StockSpillPose | undefined) => a === b
     || !!a && !!b && a.position_m === b.position_m && a.rotation === b.rotation
@@ -192,7 +193,17 @@ export function StockMechanicsScene() {
     }
     // Both physics and legacy gestures display an interpolated/lifted pose.
     // Sample that boundary so the glass and its stock use the same frame.
+    const activelyCarried = moveCarriedVesselIds(app);
     const posedVessels = Object.values(app.vessels).map(v => {
+      const motion = v.stockMotion;
+      if (motion && !observedPlacements.current.has(motion)) {
+        observedPlacements.current.add(motion);
+        if (!sameStockKinematics(motion, last.current.get(v.id)) && !activelyCarried.has(v.id)) {
+          discardPrePlacementPoses(state.path, v.id);
+          // The Three parent can still be one render behind an atomic move.
+          return v;
+        }
+      }
       const parent = renderedVesselBody(v.id)?.parent;
       if (!parent) return v;
       const rotation = parent.getWorldQuaternion(_worldQuat).toArray() as Quat;
@@ -200,7 +211,6 @@ export function StockMechanicsScene() {
         physicalMotion: { tick: v.physicalMotion?.tick ?? 0, velocity_m_s: v.physicalMotion?.velocity_m_s ?? [0, 0, 0] as Vec3,
           angularVelocity_rad_s: v.physicalMotion?.angularVelocity_rad_s ?? [0, 0, 0] as Vec3, rotation } };
     });
-    const activelyCarried = moveCarriedVesselIds(app);
     const previouslyCarried = lastCarriedVessels.current;
     const carryIds = [...new Set([...activelyCarried, ...previouslyCarried])];
     const boundaryPoses = posedVessels.map(v => ({ id: v.id,
@@ -208,7 +218,7 @@ export function StockMechanicsScene() {
         ?? _fallbackQuat.setFromEuler(_fallbackEuler.set(0, v.rotationY ?? 0, v.rotationZ ?? 0, 'YXZ')).toArray() as Quat,
       carryStock: activelyCarried.has(v.id) || previouslyCarried.has(v.id),
       releaseStock: previouslyCarried.has(v.id) && !activelyCarried.has(v.id) }));
-    queueStockBoundaryFrame(state, { seconds: acceptedFrameSeconds(delta) * app.timeScale,
+    queueStockBoundaryFrame(state, { seconds: acceptedFrameSeconds(delta, app.timeScale) * app.timeScale,
       containers: boundaryPoses }, app.isSimulationPaused);
     lastCarriedVessels.current = activelyCarried;
     if (state.busy || !app.isSimulationPaused && state.pending < 1 / 30) return;

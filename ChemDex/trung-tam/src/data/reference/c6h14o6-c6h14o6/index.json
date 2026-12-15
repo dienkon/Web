@@ -1,0 +1,59 @@
+{
+  "id": "c6h14o6-c6h14o6",
+  "slug": "c6h14o6-c6h14o6",
+  "documentPath": "reference/c6h14o6-c6h14o6/index.json",
+  "legacyIds": [
+    "ho-so-89bbe132382d"
+  ],
+  "title": "C6H14O6 (C₆H₁₄O₆): thành phần, mô hình và phản ứng",
+  "author": "ChemDex · Học cấu trúc",
+  "category": "hopchat",
+  "summary": "C6H14O6: thành phần theo công thức, cách đọc mô hình và nguồn dữ liệu. Phản ứng đi kèm điều kiện; câu hỏi có lời giải.",
+  "image": "/assets/library/photos/topic-default.jpg",
+  "chemicalFormula": "C₆H₁₄O₆",
+  "tags": [
+    "Cấu trúc & Phản ứng",
+    "C6H14O6",
+    "Chuyển hóa hữu cơ"
+  ],
+  "aliases": [
+    "C6H14O6"
+  ],
+  "substanceIds": [
+    "formula-C6H14O6"
+  ],
+  "documentKind": "reference",
+  "lessonKind": "substance-guide",
+  "readingMinutes": 5,
+  "editorialEvidence": {
+    "language": "vi",
+    "scope": "substance",
+    "contextLabel": "C6H14O6",
+    "reviewBasis": "editorial-audit-2026-11-15",
+    "story": {
+      "status": "missing",
+      "sources": [],
+      "reason": "Chưa có câu chuyện và ứng dụng được đối chiếu riêng cho C6H14O6 (C6H14O6); giữ nguyên bài tra cứu, không gán lịch sử hay công dụng của nguyên tố thành phần cho hợp chất."
+    },
+    "application": {
+      "status": "missing",
+      "sources": [],
+      "reason": "Chưa có câu chuyện và ứng dụng được đối chiếu riêng cho C6H14O6 (C6H14O6); giữ nguyên bài tra cứu, không gán lịch sử hay công dụng của nguyên tố thành phần cho hợp chất."
+    }
+  },
+  "chemicalEvidence": {
+    "formula": "C6H14O6",
+    "representativeId": "formula-C6H14O6",
+    "counts": {
+      "C": 6,
+      "H": 14,
+      "O": 6
+    },
+    "mass": 182.172,
+    "material": false,
+    "reactionIds": [
+      "rx_f1a7d7f1bf6a3ffb"
+    ]
+  },
+  "content": "## Nhận diện C6H14O6\n\n![C6H14O6 (C₆H₁₄O₆)](/assets/library/photos/topic-default.jpg)\n\n**C6H14O6 (C₆H₁₄O₆)** được nhận diện bằng tên và công thức trong hồ sơ này.  Công thức cho biết thành phần; để đọc cách nối nguyên tử, hãy đối chiếu đúng tên chất và mô hình đang chọn.\n\n## Đọc công thức và tính khối lượng\n\nTheo một đơn vị công thức **C₆H₁₄O₆**, số đếm gồm **26 nguyên tử** thuộc **3 nguyên tố**:\n\n| Nguyên tố | Số nguyên tử | Giá trị khối lượng nguyên tử trong kho |\n| --- | --- | --- |\n| Cacbon (C) | 6 | 12,011 |\n| Hiđro (H) | 14 | 1,008 |\n| Oxi (O) | 6 | 15,999 |\n\nCộng số nguyên tử nhân với giá trị khối lượng nguyên tử tương ứng:\n\nM = 6 × 12,011 + 14 × 1,008 + 6 × 15,999 ≈ **182,172 g/mol**. Đây là phép tính theo công thức đã ghi, không phải số đo khối lượng của một mẫu cụ thể.\n\nVới mạng rắn, đơn vị công thức dùng để đọc tỉ lệ thành phần; không vì thế kết luận có một phân tử riêng lẻ gồm đúng các nguyên tử trong dòng công thức.\n\nVí dụ phần trăm khối lượng của C theo công thức:\n\n$$\nw(\\mathrm{C}) = \\frac{6 \\times 12.011}{182.172} \\times 100\\% \\approx 39.56\\%\n$$\n\nKết quả này xét thành phần theo công thức; dung dịch pha thêm dung môi có nồng độ khối lượng khác.\n\n## Đọc mô hình 3D\n\nMô hình hiện tại là **sơ đồ đếm thành phần**. Mô hình khung liên kết hóa trị 3D: kết nối đầy đủ tất cả nguyên tử của công thức theo hóa trị và bán kính cộng hóa trị chuẩn. Không gắn nhãn dữ liệu thực nghiệm cho các tọa độ được bố trí để minh họa.\n\n1. [Mở mô hình C6H14O6](/tien-ich/cau-truc-3d/?compound=formula-C6H14O6), đọc tên chất và cách biểu diễn đang chọn.\n2. Xoay để thấy các vị trí bị che; thử ẩn hydrogen hoặc nhãn khi cần nhìn khung rõ hơn.\n3. Nếu hồ sơ có mục Tinh thể, bật/tắt đường nối để so sánh vị trí nguyên tử với mạng lân cận. Que nối trong tinh thể giúp quan sát lân cận, không tự gán bậc liên kết.\n4. Nếu đo khoảng cách hoặc góc, ghi rõ mô hình và bộ tọa độ. Không đo khoảng cách giữa các nhóm được tách trong sơ đồ thành phần rồi xem đó là số đo của chất thật.\n\nBệ, lọ mẫu và các chi tiết cảnh là hình minh họa. Chúng không bổ sung nguyên tử, sửa tọa độ hay thay đổi tệp SDF/CIF tải xuống.\n\n## Phản ứng liên quan\n\nCác ví dụ dưới đây được chọn vì công thức trong hồ sơ xuất hiện ở vế chất phản ứng hoặc sản phẩm. Đọc cùng điều kiện và phạm vi nguồn; số lượng phương trình trong kho không phải số thí nghiệm đã được đo cho mẫu của bạn. Ký hiệu (s), (l), (g), (aq) lần lượt chỉ rắn, lỏng, khí và dung dịch nước.\n\n### 1. Chuyển hóa hữu cơ\n\n```text\nC6H12O6(aq) + H2(g) → C6H14O6(aq)\n```\n\n**Điều kiện:** Khử glucozơ bằng H2 (Ni, t°) thu được sobitol.\n\n**Quan sát theo hồ sơ:** Phương trình không có sản phẩm khí; không tự sinh bọt hoặc mây khí. Phương trình không có sản phẩm rắn; không tự tạo kết tủa.\n\nPhương trình mô tả biến đổi hóa học trong điều kiện đã ghi; các chất bổ sung và bước tách phải được xét riêng.\n\nNguồn quy tắc của họ phản ứng: [OpenStax Organic Chemistry — Aldehydes and Ketones](https://openstax.org/books/organic-chemistry/pages/19-3-oxidation-of-aldehydes-and-ketones). Đây là căn cứ cho quy tắc, không phải biên bản đo riêng phương trình này.\n\n## Tự kiểm tra\n\n**Câu 1.** Theo công thức C₆H₁₄O₆, có bao nhiêu nguyên tử C và bao nhiêu nguyên tử tất cả?\n\n**Câu 2.** Trong phương trình đầu tiên, chất của hồ sơ xuất hiện ở vế nào? Có thể bỏ điều kiện phản ứng và vẫn kết luận chắc chắn hiện tượng không?\n\n<details><summary>Xem lời giải</summary>\n\n**Câu 1:** Theo công thức có **6 nguyên tử C**, tổng số đếm là **26**. Cần đọc thêm cấu tạo để biết cách nối nguyên tử.\n\n**Câu 2:** Công thức xuất hiện ở vế sản phẩm trong ví dụ này. Điều kiện ảnh hưởng dạng tồn tại, chiều phản ứng và hiện tượng, nên phải đọc cùng phương trình.\n\n</details>\n\n## Nguồn và đọc tiếp\n\n- [Mô hình tương tác · C6H14O6](/tien-ich/cau-truc-3d/?compound=formula-C6H14O6)\n- [OpenStax · Khối lượng theo công thức và mol](https://openstax.org/books/chemistry-2e/pages/3-1-formula-mass-and-the-mole-concept)\n- [OpenStax · Thành phần phần trăm và công thức hóa học](https://openstax.org/books/chemistry-2e/pages/3-2-determining-empirical-and-molecular-formulas)\n- [OpenStax · Hợp chất ion và hợp chất phân tử](https://openstax.org/books/chemistry-2e/pages/2-6-ionic-and-molecular-compounds)\n- [OpenStax · Mạng tinh thể](https://openstax.org/books/chemistry-2e/pages/10-6-lattice-structures-in-crystalline-solids)\n\nPhân biệt dữ liệu định danh, tọa độ mô hình và quy tắc phản ứng. Mỗi nguồn hỗ trợ phần thông tin tương ứng; một đường dẫn không bảo đảm mọi tính chất ở mọi điều kiện."
+}

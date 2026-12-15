@@ -12,6 +12,7 @@ import { vesselInterior } from '../../science/vesselDimensions';
 import { readablePrecipitateRadius } from './precipitateReadability';
 import { SimulationEngine } from '../core/SimulationEngine';
 import { precipitateDisplayIndex } from '../../science/precipitateParcels';
+import { NOOP_RAYCAST } from '../../utils/raycast';
 
 /** One material/geometry batch per species: a new reaction cannot recolor or
  * reshape the representative particles of an older product in the same cup. */
@@ -63,7 +64,7 @@ export function PrecipitateParticleLayer({ vesselId, formula, cohortKey = formul
     if (!particles.length) return;
     const liveColor = liveSystem.effectiveColor;
     const last = uploaded.current;
-    if (app.isSimulationPaused && last?.mesh === mesh.current && last.geometry === geometry && last.particles === particles
+    if (last?.mesh === mesh.current && last.geometry === geometry && last.particles === particles
       && last.count === mesh.current.count && last.time === liveSystem.integratedTime_s && last.profile === liveSystem.profile
       && last.color === liveColor && last.readable === readable) return;
     const mat = mesh.current.material as THREE.MeshPhysicalMaterial;
@@ -72,8 +73,11 @@ export function PrecipitateParticleLayer({ vesselId, formula, cohortKey = formul
     mat.metalness = liveSystem.profile.metalness ?? 0;
     mat.specularIntensity = liveSystem.profile.specularReflectivity;
     const liveHabit = resolvePrecipitateVisualHabit(liveSystem.profile);
-    for (let i = 0; i < mesh.current.count; i++) {
-      const p = particles[precipitateDisplayIndex(i, mesh.current.count, particles.length)];
+    const opacityAttr = geometry.getAttribute('aParticleOpacity') as THREE.InstancedBufferAttribute;
+    const opacityArray = opacityAttr.array as Float32Array;
+    const count = mesh.current.count;
+    for (let i = 0; i < count; i++) {
+      const p = particles[precipitateDisplayIndex(i, count, particles.length)];
       scratch.position.set(p.x, p.y, p.z);
       const tumble = p.tumblePhase ?? 0;
       if (liveHabit === 'crystal_plate') {
@@ -120,19 +124,18 @@ export function PrecipitateParticleLayer({ vesselId, formula, cohortKey = formul
       } else {
         scratch.scale.setScalar(boundRadius);
       }
-      (geometry.getAttribute('aParticleOpacity') as THREE.InstancedBufferAttribute).setX(i, immersedPrecipitateOpacity(p, liveSystem.profile, liveSystem.renderBounds, liveSystem.cloudiness));
+      opacityArray[i] = immersedPrecipitateOpacity(p, liveSystem.profile, liveSystem.renderBounds, liveSystem.cloudiness);
       scratch.matrix.compose(scratch.position, scratch.quaternion, scratch.scale);
       mesh.current.setMatrixAt(i, scratch.matrix);
     }
     mesh.current.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     mesh.current.instanceMatrix.clearUpdateRanges();
-    mesh.current.instanceMatrix.addUpdateRange(0, mesh.current.count * 16);
+    mesh.current.instanceMatrix.addUpdateRange(0, count * 16);
     mesh.current.instanceMatrix.needsUpdate = true;
-    const opacity = geometry.getAttribute('aParticleOpacity') as THREE.InstancedBufferAttribute;
-    opacity.clearUpdateRanges(); opacity.addUpdateRange(0, mesh.current.count); opacity.needsUpdate = true;
-    uploaded.current = { mesh: mesh.current, geometry, particles, count: mesh.current.count, time: liveSystem.integratedTime_s, profile: liveSystem.profile, color: liveColor, readable };
+    opacityAttr.clearUpdateRanges(); opacityAttr.addUpdateRange(0, count); opacityAttr.needsUpdate = true;
+    uploaded.current = { mesh: mesh.current, geometry, particles, count, time: liveSystem.integratedTime_s, profile: liveSystem.profile, color: liveColor, readable };
   }, FRAME_ORDER.particles);
 
   return <instancedMesh ref={mesh} name={`physical_precipitate_${vesselId}_${cohortKey}`} args={[undefined, undefined, capacity]}
-    geometry={geometry} material={material} renderOrder={4} visible={false} />;
+    geometry={geometry} material={material} raycast={NOOP_RAYCAST} renderOrder={4} visible={false} />;
 }

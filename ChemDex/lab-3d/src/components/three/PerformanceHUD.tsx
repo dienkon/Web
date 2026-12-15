@@ -62,45 +62,58 @@ export const PerformanceHUD = React.memo(function PerformanceHUD() {
   // Quality feedback shares the complete-frame telemetry sampling window.
 
 
+  const ready = stats.samples >= 3;
+  const dotColor = !ready
+    ? 'bg-slate-400'
+    : stats.fps >= 50
+      ? 'bg-emerald-500'
+      : stats.fps >= 30
+        ? 'bg-amber-500'
+        : 'bg-rose-500';
+
   return (
     <details
       className={`lab-performance-hud absolute top-3 right-3 z-20 pointer-events-auto transition-opacity duration-300 ${
         isActive
-          ? 'opacity-90'
-          : 'opacity-60 hover:opacity-100'
+          ? 'opacity-95'
+          : 'opacity-75 hover:opacity-100'
       }`}
     >
-      <summary className="flex cursor-pointer list-none items-center gap-1.5 rounded-xl border border-slate-700/60 bg-slate-950/80 px-2.5 py-2 text-[10px] font-mono text-slate-200" aria-label="Hiệu năng và chất lượng đồ họa">
-        <Activity size={12} /><span>{stats.samples ? stats.fps : '…'} FPS</span>
+      <summary
+        className="flex cursor-pointer list-none items-center gap-1.5 rounded-full border border-slate-200/90 bg-white/88 backdrop-blur-md px-2.5 py-1.5 text-[11px] font-mono font-semibold text-slate-700 shadow-xs hover:bg-white transition-colors"
+        aria-label="Hiệu năng và chất lượng đồ họa"
+      >
+        <span className={`w-1.5 h-1.5 rounded-full ${dotColor}`} />
+        <span>{ready ? stats.fps : '…'} FPS</span>
       </summary>
-      <div className="lab-performance-details bg-slate-950/80 backdrop-blur-md border border-slate-700/60 rounded-full px-3 py-1 shadow-lg flex items-center gap-2.5 text-white">
+      <div className="lab-performance-details bg-white/95 backdrop-blur-md border border-slate-200/90 shadow-xl flex items-center gap-2.5 text-slate-700">
         <div className="flex items-center gap-1.5">
-          <span className={`w-2 h-2 rounded-full animate-pulse ${stats.fps >= 50 ? 'bg-emerald-400 shadow-emerald-400/50' : stats.fps >= 30 ? 'bg-amber-400' : 'bg-red-400'} shadow-sm`} />
-          <span className="text-[11px] font-mono font-bold tracking-tight">
-            {stats.samples ? stats.fps : '…'} <span className="text-[9px] font-normal text-slate-400">FPS</span>
+          <span className={`w-2 h-2 rounded-full ${dotColor}`} />
+          <span className="text-[11px] font-mono font-bold tracking-tight text-slate-900">
+            {ready ? stats.fps : '…'} <span className="text-[9px] font-normal text-slate-500">FPS</span>
           </span>
         </div>
 
-        <span className="w-px h-3 bg-slate-700/80" />
+        <span className="w-px h-3 bg-slate-200" />
 
-        <span className="text-[10px] font-mono text-slate-300" title={`P95: ${stats.p95_ms} ms · ${stats.drawCalls} draw calls · ${stats.triangles} triangles`}>
+        <span className="text-[10px] font-mono text-slate-600" title={`P95: ${stats.p95_ms} ms · ${stats.drawCalls} draw calls · ${stats.triangles} triangles`}>
           {stats.ms} <span className="text-[8px] text-slate-400">ms</span>
         </span>
 
-        <span className="w-px h-3 bg-slate-700/80" />
+        <span className="w-px h-3 bg-slate-200" />
 
-        <span className="text-[10px] font-medium text-slate-400 flex items-center gap-1">
-          <Activity size={10} className="text-blue-400" />
-          {vesselCount} {vesselCount === 1 ? 'vessel' : 'vessels'}
+        <span className="text-[10px] font-medium text-slate-500 flex items-center gap-1">
+          <Activity size={10} className="text-blue-500" />
+          {vesselCount} {vesselCount === 1 ? 'bình' : 'bình'}
         </span>
 
-        <span className="w-px h-3 bg-slate-700/80" />
+        <span className="w-px h-3 bg-slate-200" />
 
         <select
           aria-label="Chất lượng đồ họa"
           value={preference}
           onChange={event=>setPreference(event.target.value as typeof preference)}
-          className="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-800 text-sky-300 border border-slate-600 cursor-pointer"
+          className="text-[10px] font-semibold px-2 py-0.5 rounded-lg bg-slate-100 text-slate-800 border border-slate-200 cursor-pointer"
         >
           <option value="auto">Tự động ({effectiveTier})</option>
           <option value="potato">Tiết kiệm</option><option value="low">Nhẹ</option>

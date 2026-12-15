@@ -1,3 +1,9 @@
+import type { MovieCapture } from './AutoMovie';
+import type { ObservationPhotos } from './observationPhotos';
+import { AutoLaboratory, ReceiverScale } from './AutoLaboratory';
+import { AutoProductEffects, dryHeating } from './AutoProductEffects';
+import { oxideAerosols } from '../solidAerosolVisuals';
+import { liveBurns } from '../observations/observations';
 import React, { useEffect, useMemo, useRef } from 'react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { Environment, Lightformer, OrbitControls } from '@react-three/drei';
@@ -7,11 +13,12 @@ import { createVesselLatheGeometry, getGlassMaterials } from '../materials/glass
 import { vesselLiquidSurfaceY } from '../../science/vesselGeometry';
 import { GasCloudLayer } from '../particles/GasPlume';
 import { GAS_FUME_TABLE } from '../catalog/gasTable';
-import { AutoSolidDonor, AutoSolidFlights } from './AutoSolidContents';
+import { AutoSolidDonor, AutoSolidFlights, AutoSolidSpatulaDonor } from './AutoSolidContents';
 import { getLessonDefinition } from '../../lesson/catalog';
 import { useQualityStore } from '../quality';
 import { useRenderDpr } from '../../render/renderResolution';
 import { FrameTelemetry } from '../../render/FrameTelemetry';
+import { ShaderPrewarmer } from '../../render/ShaderPrewarmer';
 import { getSoftParticleTexture } from '../textures';
 import { getVesselProfile } from '../../pour/physics/profiles';
 import { solveLevel } from '../../pour/physics/retained';
@@ -29,7 +36,7 @@ import { VesselVisualProvider, useVesselVisualState } from '../../simulation/ren
 import { createAutoVisualRuntime } from './autoVisualRuntime';
 import { registerVesselBody } from '../../simulation/render/vesselBodyFrames';
 
-const gasSpecies = [...Object.entries(GAS_FUME_TABLE).filter(([s, v]) => s !== 'H2O' && v.visible).map(([s]) => s), 'MgO'];
+const gasSpecies = [...Object.entries(GAS_FUME_TABLE).filter(([s, v]) => s !== 'H2O' && v.visible).map(([s]) => s), ...oxideAerosols];
 const cameraPoses: Record<string, [[number, number, number], [number, number, number]]> = {
   wide: [[5.8, 4.3, 8.5], [-0.8, 1.1, 0]], transfer: [[4.2, 3.7, 6.1], [-0.5, 1.7, 0]],
   close: [[3.4, 2.7, 5.3], [0, 0.95, 0]], surface: [[3.1, 4.3, 4.6], [0, 1.5, 0]],
@@ -38,9 +45,9 @@ function ChemicalLabel({ text, position }: { text: string; position: [number, nu
   const texture = useMemo(() => {
     const canvas = document.createElement('canvas'); canvas.width = 384; canvas.height = 96;
     const ctx = canvas.getContext('2d')!;
-    ctx.fillStyle = '#071423'; ctx.beginPath(); ctx.roundRect(2, 2, 380, 92, 16); ctx.fill();
-    ctx.strokeStyle = '#66bacd'; ctx.lineWidth = 2; ctx.stroke();
-    ctx.fillStyle = '#e6faff'; ctx.font = '600 30px system-ui'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.94)'; ctx.beginPath(); ctx.roundRect(2, 2, 380, 92, 18); ctx.fill();
+    ctx.strokeStyle = '#cbd5e1'; ctx.lineWidth = 3; ctx.stroke();
+    ctx.fillStyle = '#0f172a'; ctx.font = '700 30px system-ui'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     ctx.fillText(text, 192, 48, 350);
     const result = new THREE.CanvasTexture(canvas); result.colorSpace = THREE.SRGBColorSpace; return result;
   }, [text]);
@@ -130,12 +137,15 @@ function Donor({ experiment: e, index }: { experiment: AutoExperiment; index: nu
   });
   const donor = e.donors[index];
   if (donor.row.phase === 'g') return <AutoGasApparatus experiment={e} index={index}><ChemicalLabel text={`${donor.row.formula} · ${gasVolumeMl(donor.row.moles).toFixed(1)} mL`} position={[0, 0, 0]} /></AutoGasApparatus>;
+  if (donor.row.phase === 's') return (
+    <AutoSolidSpatulaDonor experiment={e} index={index}>
+      <ChemicalLabel text={`${donor.row.formula} · ${donor.row.mass_g.toPrecision(3)} g`} position={[0, 0, 0]} />
+    </AutoSolidSpatulaDonor>
+  );
   return <group ref={group} scale={AUTO_DROPPER_SCALE} position={donorHome(index)} name={`auto_donor_${index}`}>
-    {donor.row.phase === 's' ? <Glass small><AutoSolidDonor experiment={e} index={index} /></Glass>
-      : donor.doseMode === 'dropper' ? <DropperDonor experiment={e} index={index} />
+    {donor.doseMode === 'dropper' ? <DropperDonor experiment={e} index={index} />
       : <Glass small><DonorLiquid experiment={e} index={index} /></Glass>}
     <ChemicalLabel text={donor.doseMode === 'dropper' ? `${donor.row.formula} · ${donor.solutionVolume_ml.toFixed(2)} mL` : donor.row.formula} position={[0, -0.1, 0.65]} />
-    {donor.row.phase === 'g' && <mesh position={[0, 1.55, 0]}><cylinderGeometry args={[0.2, 0.25, 0.12, 16]} /><meshStandardMaterial color="#537b88" metalness={0.8} roughness={0.25} /></mesh>}
   </group>;
 }
 
@@ -264,13 +274,16 @@ function ConditionTools({ experiment: e }: { experiment: AutoExperiment }) {
   const flame = useRef<THREE.Mesh>(null), heat = useRef<THREE.Mesh>(null), rod = useRef<THREE.Group>(null);
   const heating = e.protocol === 'golden-rain' || e.heatingRequested || (e.program.chemistry.conditions?.minTemp_c ?? 25) > 25
     || !!getLessonDefinition(e.program.id)?.conditions.some(c => c.kind === 'temperature' && (c.minimum ?? 25) > 25);
-  const hotplate = e.protocol === 'golden-rain';
-  const ignition = e.program.chemistry.conditions?.activation === 'ignition' || e.program.chemistry.representation === 'emission';
-  const stirring = e.program.chemistry.representation !== 'emission' && e.donors.some(d => d.row.phase === 'aq' || d.row.phase === 'l');
-  const flameColor = e.program.visual.timeline.find(a => a.atom === 'flameCone')?.params.flameColor;
+  const emission = e.flameTest;
+  const combustion = e.id.endsWith('_combustion');
+  const ignition = !emission && !combustion && e.id !== 'fe_cl2_burn' && e.program.chemistry.conditions?.activation === 'ignition';
+  const stirring = e.canStir;
+  const cone = e.program.visual.timeline.find(a => a.atom === 'flameCone')?.params;
+  const flameColor = cone?.flameColor ?? cone?.color;
   useFrame(() => {
     if (flame.current) {
-      flame.current.visible = e.flame && (ignition || heating);
+      flame.current.visible = e.id !== 'fe_cl2_burn' && e.flame && (ignition || heating)
+        && !(e.phase === 'react' && liveBurns.has(e.program.id));
       flame.current.scale.y = 1 + Math.sin(e.elapsed * 17) * 0.06;
       (flame.current.material as THREE.MeshBasicMaterial).color.set(e.lessonVisuals?.flameColor
         ?? (ignition ? e.program.id === 'mg_o2_burn' ? '#fff4e1' : typeof flameColor === 'string' ? flameColor : '#57c9ff' : '#ff9b42'));
@@ -279,19 +292,43 @@ function ConditionTools({ experiment: e }: { experiment: AutoExperiment }) {
       (heat.current.material as THREE.MeshBasicMaterial).opacity = e.flame ? 0.3 + 0.12 * Math.sin(e.elapsed * 5) : 0.05;
     }
     if (rod.current) {
-      const t = e.phase === 'condition' ? Math.min(1, e.phaseTime / 1.4) : e.phase === 'react' ? 1
-        : e.phase === 'observe' ? Math.max(0, 1 - e.phaseTime / 1.4) : 0;
-      const f = t * t * (3 - 2 * t), angle = e.physics.vortex.phase_rad;
+      const f = e.stirringIntensity ? e.stirringDrive / e.stirringIntensity : 0;
+      rod.current.visible = f > 0;
+      const t = f, angle = e.physics.vortex.phase_rad;
       rod.current.position.set(2.1 * (1 - f) + Math.cos(angle) * 0.16 * f, 0.07 + f * 1.2 + Math.sin(t * Math.PI), -1.3 * (1 - f) + Math.sin(angle) * 0.16 * f);
       rod.current.rotation.set(0, 0, (1 - f) * Math.PI / 2 + f * 0.12);
     }
   });
   return <>
-    {heating && (hotplate ? <HeatingPlate experiment={e} /> : <AlcoholBurner />)}
-    {(heating && !hotplate || ignition) && <mesh ref={heat} rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.028, 0]}><ringGeometry args={[0.29, 0.4, 48]} /><meshBasicMaterial color="#ff9b44" transparent opacity={0.05} depthWrite={false} /></mesh>}
-    {(heating && !hotplate || ignition) && <mesh ref={flame} name="auto_condition_flame" position={[ignition ? 0.5 : 0, ignition ? 0.38 : 0.72, 0]} visible={false}><coneGeometry args={[0.11, 0.42, 16]} /><meshBasicMaterial color={ignition ? '#38bdf8' : '#ff9b42'} transparent opacity={0.75} depthWrite={false} /></mesh>}
+    {(emission || combustion) && <EmissionFlame experiment={e} color={String(flameColor ?? '#60a5fa')} standalone={emission}/>}
+    {heating && !emission && !combustion && <HeatingPlate experiment={e} />}
+    {ignition && <mesh ref={heat} rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.028, 0]}><ringGeometry args={[0.29, 0.4, 48]} /><meshBasicMaterial color="#ff9b44" transparent opacity={0.05} depthWrite={false} /></mesh>}
+    {ignition && <mesh ref={flame} name="auto_condition_flame" position={[ignition ? 0.5 : 0, ignition ? 0.38 : 0.72, 0]} visible={false}><coneGeometry args={[0.11, 0.42, 16]} /><meshBasicMaterial color={ignition ? '#38bdf8' : '#ff9b42'} transparent opacity={0.75} depthWrite={false} /></mesh>}
     {stirring && <group ref={rod}><mesh><cylinderGeometry args={[0.025, 0.025, 1.95, 12]} /><meshPhysicalMaterial color="#d9eff8" transparent opacity={0.55} roughness={0.05} depthWrite={false} /></mesh></group>}
   </>;
+}
+function EmissionFlame({ experiment: e, color, standalone }: { experiment: AutoExperiment; color: string; standalone:boolean }) {
+  const root = useRef<THREE.Group>(null);
+  const texture = useMemo(() => getSoftParticleTexture(128), []);
+  useFrame(() => {
+    if (!root.current) return;
+    root.current.visible = standalone ? e.flame : e.phase === 'react' && e.progress > 0 && e.progress < 1;
+    if (!standalone) root.current.position.y = Math.max(.22, receiverSurfaceWorld(e.sample)[1]);
+    root.current.rotation.z = 0.04 * Math.sin(13 * e.elapsed);
+    root.current.scale.y = (1 + 0.08 * Math.sin(19 * e.elapsed) + 0.05 * Math.cos(27 * e.elapsed))
+      * (standalone ? 1 : Math.min(1.25, 14 * Math.sqrt(1-e.progress)));
+  });
+  return <>{standalone && <AlcoholBurner/>}<group ref={root} visible={false} position={[0,0.59,0]} name="emission_flame">
+    <pointLight color={color} intensity={1.1} distance={2.5} position={[0,0.52,0]}/>
+    {[0,1,2,3,4,5,6].map(i => <sprite key={i} position={[0,0.24 + i * 0.1,0]}
+      scale={[0.68 - 0.073 * i, 0.68, 1]} renderOrder={5}>
+      <spriteMaterial map={texture} color={i === 0 ? '#aadaff' : color} transparent depthWrite={false}
+        opacity={0.83 - i * 0.085} toneMapped={false}/>
+    </sprite>)}
+    <sprite position={[0,0.26,0.04]} scale={[0.18,0.5,1]} renderOrder={6}>
+      <spriteMaterial map={texture} color="#fffbdc" transparent depthWrite={false} opacity={0.76}/>
+    </sprite>
+  </group></>;
 }
 function HeatingPlate({ experiment }: { experiment: AutoExperiment }) {
   const indicator = useRef<THREE.Mesh>(null);
@@ -345,25 +382,109 @@ function Receiver({ experiment: e }: { experiment: AutoExperiment }) {
   return <group ref={root} position={sample.position}><group ref={body} name={`auto_shared_body_${sample.id}`}
     scale={transform.scale} position={[0, transform.offsetY, 0]}>
     <Glass>
+      <ReceiverScale/>
+      <AutoProductEffects experiment={e}/>
       <RealisticLiquid vesselId={sample.id} vesselType={sample.type} capacity_ml={sample.capacity_ml} />
-      <SolidContentsRenderer vesselId={sample.id} radius={0.82} baseY={-0.95} />
-      <VesselPhysicalEffects vessel={sample} fogRadius={0.96} fogHeight={1.1} fogY={0.4}
+      {!dryHeating.has(e.id) && <SolidContentsRenderer vesselId={sample.id} radius={0.82} baseY={-0.95} />}
+      <VesselPhysicalEffects externalCap={e.hasGasSupply} vessel={sample} fogRadius={0.96} fogHeight={1.1} fogY={0.4}
         stainRadius={0.95} stainBaseY={-0.95} stainHeightRange={1.8} fumeY={1.1} surgeRadius={0.65} surgeY={-0.3} />
       <PhysicalSimulationRenderer vesselId={sample.id} baseY={-0.96} mouthY={1} radius={0.965} mouthRadius={0.98} />
       <SharedVesselTransientEffects vesselId={sample.id} frame="body" />
     </Glass>
   </group></group>;
 }
-function Director({ experiment: e, publish }: { experiment: AutoExperiment; publish: () => void }) {
+// Take a second view only at a milestone. Keep one projection for the whole
+// run, including after a resize or a manual orbit. Read the completed scene
+// before the director advances, after React committed the new materials.
+function PhotoCamera({ experiment: e, photos }: { experiment: AutoExperiment; photos: ObservationPhotos }) {
+  const camera = useMemo(() => {
+    const view = new THREE.PerspectiveCamera(38, 16 / 9, .05, 70);
+    const full = e.hasGasSupply || e.id.endsWith('_combustion') || e.id === 'carbon_snake_sucrose'
+      || e.id === 'elephant_toothpaste_3d' || e.id === 'i2_sublimation';
+    const volume = e.donors.reduce((n, d) => n + (d.solutionVolume_ml || 0), 0);
+    if (e.flameTest || full) {
+      view.position.set(1.4, 1.8, 3.48);
+      view.lookAt(0, .98, 0);
+    } else if (dryHeating.has(e.id) || e.id === 'cuso4_hydration') {
+      view.position.set(.42, 1.55, 1.25);
+      view.lookAt(0, .1, 0);
+    } else {
+      const y = Math.max(.3, Math.min(1, .15 + volume / 230));
+      view.position.set(1.3, y + 1.12, 2.64);
+      view.lookAt(0, y, 0);
+    }
+    return view;
+  }, [e]);
+  const buffer = useRef<HTMLCanvasElement | null>(null);
+  useFrame(({ gl, scene }) => {
+    if (!document.hidden && !gl.getContext().isContextLost() && gl.domElement.width && gl.domElement.height) {
+      photos.sample(e, () => {
+        if (!buffer.current) {
+          buffer.current = document.createElement('canvas');
+          buffer.current.width = 960;
+          buffer.current.height = 540;
+        }
+        const canvas = buffer.current;
+        gl.render(scene, camera);
+        canvas.getContext('2d', { alpha: false })!.drawImage(gl.domElement, 0, 0, 960, 540);
+        return canvas.toDataURL('image/jpeg', .94);
+      });
+    }
+  }, -4);
+  return null;
+}
+function MovieFrames({ capture }: { capture: MovieCapture }) {
+  const gl = useThree(state => state.gl);
+  useEffect(() => {
+    const lost = () => capture.fail(new Error('Mất kết nối GPU trong khi dựng video.'));
+    gl.domElement.addEventListener('webglcontextlost', lost);
+    return () => gl.domElement.removeEventListener('webglcontextlost', lost);
+  }, [capture, gl]);
+  // Capture before the browser clears the default WebGL drawing buffer.
+  useFrame(({ scene, camera }) => {
+    if (!capture.ready || document.hidden) return;
+    try {
+      gl.render(scene, camera);
+      capture.frame(gl.domElement);
+    } catch (error) { capture.fail(error); }
+  }, 1);
+  return null;
+}
+function Director({ experiment: e, publish, capture, photos }: { experiment: AutoExperiment; publish: () => void; capture?: MovieCapture; photos?: ObservationPhotos }) {
   const controls = useRef<any>(null);
   const invalidate = useThree(s => s.invalidate);
   const position = useMemo(() => new THREE.Vector3(), []), target = useMemo(() => new THREE.Vector3(), []);
   useFrame(({ camera, size }, delta) => {
-    if (!document.hidden) e.tick(delta);
+    if (capture) {
+      if (!capture.ready || document.hidden) return;
+      delta = 1 / 30;
+      try { capture.advance(); } catch (err) { capture.ready = false; capture.fail(err); return; }
+    } else if (!document.hidden) e.tick(delta, photos ? () => photos.needsFrame(e) : undefined);
     publish();
     if (controls.current) controls.current.enabled = !e.automaticCamera;
     if (e.automaticCamera) {
       const pose = cameraPoses[e.camera]; position.set(...pose[0]); target.set(...pose[1]);
+      if (e.flameTest && ['condition','react','observe','complete'].includes(e.phase)) {
+        target.set(0, .9, 0); position.set(1.1,1.43,2.94);
+      } else if (e.camera !== 'wide' && e.camera !== 'transfer' && ['carbon_snake_sucrose','nh42cr2o7_volcano'].includes(e.id)) {
+        target.set(0, e.id === 'carbon_snake_sucrose' ? .81 : .43, 0);
+        position.set(1.28, 1.74, 3.44);
+      } else if (e.camera === 'close' && e.id === 'fe_cl2_burn') {
+        target.set(0, 0.85, 0);
+        position.set(1.6, 1.85, 3.6);
+      } else if (dryHeating.has(e.id) && (e.camera === 'surface' || e.camera === 'close')) {
+        target.set(0,.09,0);
+        position.set(.4,1.43,1.09);
+      } else if (e.id === 'cuso4_hydration' && e.donorIndex >= 1 && (e.camera !== 'wide' || e.phase === 'return')) {
+        target.set(0, 0.22, 0);
+        position.set(0.82, 2.35, 2.18);
+      } else if (e.camera !== 'wide' && e.camera !== 'transfer' && e.sample.volume_ml > .05 && !e.flame) {
+        const surface = receiverSurfaceWorld(e.sample)[1];
+        const settling = e.phase === 'settle' || e.physics.sedimentBed.amount_g > 0;
+        // Keep the meniscus AND the floor in the shot, even at a 30 mL fill.
+        target.set(0, Math.max(.29, surface * .62), 0);
+        position.set(1.35, target.y + (settling ? .86 : 1.35), settling ? 2.66 : 3.12);
+      }
       const portrait = size.width < size.height * 0.85;
       if (portrait) {
         position.set(2.5, e.camera === 'surface' ? 4.3 : 3.4, e.camera === 'wide' ? 12 : e.camera === 'transfer' ? 9.5 : 8);
@@ -401,38 +522,46 @@ function AutoRenderActivity({ experiment: e }: { experiment: AutoExperiment }) {
   }, [e, gl, setFrameloop, invalidate]);
   return null;
 }
-export const AutoExperimentScene = React.memo(function AutoExperimentScene({ experiment, runKey = experiment.program.id }: { experiment: AutoExperiment; runKey?: number | string }) {
+export const AutoExperimentScene = React.memo(function AutoExperimentScene({ experiment, runKey = experiment.program.id, capture, photos }: { experiment: AutoExperiment; runKey?: number | string; capture?: MovieCapture; photos?: ObservationPhotos }) {
   const visuals = useMemo(() => createAutoVisualRuntime(experiment), [experiment]);
   const container = useRef<HTMLDivElement>(null), tier = useQualityStore(s => s.effectiveTier);
   const dpr = useRenderDpr(container, tier);
   useEffect(() => {
     let active = true;
-    void experiment.stocks.initialize().catch(error => {
+    void experiment.stocks.initialize().then(() => {
+      if (active && capture) capture.ready = true;
+    }).catch(error => {
+      if (active && capture) capture.fail(error);
       if (active) { experiment.error = error instanceof Error ? error.message : 'Không thể khởi tạo vật lí chất rắn.'; experiment.phase = 'error'; }
     });
     return () => { active = false; experiment.stocks.dispose(); };
-  }, [experiment]);
+  }, [experiment, capture]);
   const species = useMemo(() => {
     const present = new Set([...experiment.program.chemistry.species.map(s => s.formula), ...experiment.program.visual.after.gasesOffgassed.map(g => g.species)]);
     return gasSpecies.filter(s => present.has(s));
   }, [experiment]);
-  return <div ref={container} className="h-full w-full"><Canvas camera={{ position: [5.8, 4.3, 8.5], fov: 38, near: 0.05, far: 70 }} dpr={dpr} gl={{ antialias: true, alpha: false }}
+  return <div ref={container} className="h-full w-full"><Canvas camera={{ position: [5.8, 4.3, 8.5], fov: 38, near: 0.05, far: 70 }} dpr={capture ? 1 : dpr} gl={{ antialias: true, alpha: false }}
     onCreated={({ gl }) => {
+      gl.debug.checkShaderErrors = false;
       gl.localClippingEnabled = true;
       const context = gl.getContext(), extension = context.getExtension('WEBGL_debug_renderer_info');
-      if (extension) useQualityStore.getState().configureRenderer(String(context.getParameter(extension.UNMASKED_RENDERER_WEBGL)));
+      if (!capture && extension) useQualityStore.getState().configureRenderer(String(context.getParameter(extension.UNMASKED_RENDERER_WEBGL)));
     }}>
-    <FrameTelemetry /><AutoRenderActivity experiment={experiment} />
-    <color attach="background" args={['#091321']} /><fog attach="fog" args={['#091321', 14, 30]} />
-    <ambientLight intensity={0.8} /><directionalLight position={[4, 8, 4]} intensity={3} color="#d7efff" />
-    <pointLight position={[-4, 4, -2]} intensity={40} color="#72d9ff" /><pointLight position={[3, 3, -4]} intensity={25} color="#ffc992" />
-    <Environment resolution={128} frames={1}><Lightformer intensity={4} position={[0, 5, -4]} scale={[8, 4, 1]} />
-      <Lightformer intensity={2} position={[-4, 2, 0]} rotation={[0, Math.PI / 2, 0]} scale={[3, 5, 1]} /></Environment>
-    <Director experiment={experiment} publish={visuals.publish} />
-    <mesh rotation={[-Math.PI / 2, 0, 0]} receiveShadow><planeGeometry args={[30, 30]} /><meshStandardMaterial color="#162637" metalness={0.2} roughness={0.42} /></mesh>
-    <gridHelper args={[16, 32, '#284254', '#1b3040']} position={[0, 0.002, 0]} />
+    {capture ? <MovieFrames capture={capture}/> : <><FrameTelemetry /><ShaderPrewarmer /><AutoRenderActivity experiment={experiment} /></>}
+    {!capture && photos && <PhotoCamera experiment={experiment} photos={photos} />}
+    <color attach="background" args={['#d8e3ef']} /><fog attach="fog" args={['#d8e3ef', 8, 30]} />
+    <ambientLight intensity={0.75} /><directionalLight position={[4, 9, 5]} intensity={1.85} color="#ffffff" />
+    <pointLight position={[-4, 5, -2]} intensity={16} color="#bae6fd" /><pointLight position={[3, 4, -4]} intensity={14} color="#ffedd5" />
+    <Environment resolution={128} frames={1}>
+      <mesh><sphereGeometry args={[24,24,16]}/><meshBasicMaterial side={THREE.BackSide} color="#87949e"/></mesh>
+      <Lightformer intensity={1.4} position={[2, 1, 6]} rotation={[0, Math.PI, 0]} scale={[1.5, 9, 1]} color="#f4fafc"/>
+      <Lightformer intensity={.11} position={[5, 0, 1]} rotation={[0, -Math.PI / 2, 0]} scale={[2, 9, 1]} color="#364663"/>
+      <Lightformer intensity={2.6} position={[0, 5, -4]} scale={[8, 4, 1]} color="#ffffff" />
+      <Lightformer intensity={2.2} position={[-4, 2, 0]} rotation={[0, Math.PI / 2, 0]} scale={[3, 5, 1]} color="#7dd3fc" /></Environment>
+    <Director experiment={experiment} publish={visuals.publish} capture={capture} photos={photos} />
+    <AutoLaboratory/>
     <group key={runKey}>
-    <VesselVisualProvider value={visuals.runtime}><Receiver experiment={experiment} /></VesselVisualProvider>
+    {!experiment.flameTest && <VesselVisualProvider value={visuals.runtime}><Receiver experiment={experiment} /></VesselVisualProvider>}
     <Choreography experiment={experiment} />
     <group>{species.map(species => <GasCloudLayer key={species} species={species} repository={experiment.clouds} />)}</group>
     </group>

@@ -9,6 +9,7 @@ import { vfxBus } from '../bus';
 import { labSound } from '../../utils/audio';
 import { useAppStore } from '../../store/useAppStore';
 import { vesselLocalToWorld } from '../../science/vesselScale';
+import { NOOP_RAYCAST } from '../../utils/raycast';
 
 export interface BubblesProps {
   vesselId?: string;
@@ -172,6 +173,7 @@ export const Bubbles = React.memo(function Bubbles({
     <instancedMesh
       ref={meshRef}
       args={[undefined, undefined, maxCount]}
+      raycast={NOOP_RAYCAST}
       frustumCulled={false}
       renderOrder={5}
       visible={false}

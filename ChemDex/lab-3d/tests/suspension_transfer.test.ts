@@ -165,6 +165,7 @@ describe('Finite suspended-solid sampling and pour transport', () => {
     expect(solidMass(useAppStore.getState().pipetteSample!.contents)).toBeCloseTo(
       Object.values(mobile).reduce((s, c) => s + c.suspendedMass_g * 0.1, 0), 12);
     expect(dispensePipette(10, target.id).ok).toBe(true);
+    useAppStore.getState().advancePipetteFlights(10);
     const state = useAppStore.getState();
     expectConservation(source.contents, [...state.vessels[source.id].contents, ...state.vessels[target.id].contents,
       ...(useAppStore.getState().pipetteSample?.contents ?? [])]);

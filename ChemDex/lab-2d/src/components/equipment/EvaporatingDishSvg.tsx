@@ -55,6 +55,9 @@ export const EvaporatingDishSvg: React.FC<EvaporatingDishSvgProps> = ({ equipmen
           <stop offset="100%" stopColor={liquidColorHex} stopOpacity="0.95" />
         </linearGradient>
 
+        <clipPath id={`dishClip-${id}`}>
+          <path d="M14,24 C16,46 36,65 65,65 C94,65 114,46 116,24 Z" />
+        </clipPath>
       </defs>
 
       {/* Laboratory Tripod Stand with Wire Gauze (When supported over burner) */}
@@ -71,11 +74,11 @@ export const EvaporatingDishSvg: React.FC<EvaporatingDishSvgProps> = ({ equipmen
       {/* Thermal Flame Licking & Heating Glow when positioned over active burner / hot plate */}
       {isBeingHeated && (
         <g className="flame-flicker">
-          <ellipse cx="65" cy="68" rx="46" ry="10" fill="#f97316" fillOpacity="0.45" />
+          <ellipse cx="65" cy="68" rx="46" ry="10" fill={equipment.flameLickColorHex || equipment.flameTestColorHex || '#f97316'} fillOpacity="0.45" />
           {showOpenFlame && (
             <>
-              <path d="M 16 66 C 10 58, 12 45, 18 38 C 20 48, 22 58, 22 66 Z" fill="#f59e0b" fillOpacity="0.85" />
-              <path d="M 114 66 C 120 58, 118 45, 112 38 C 110 48, 108 58, 108 66 Z" fill="#f59e0b" fillOpacity="0.85" />
+              <path d="M 16 66 C 10 58, 12 45, 18 38 C 20 48, 22 58, 22 66 Z" fill={equipment.flameLickColorHex || equipment.flameTestColorHex || '#f59e0b'} fillOpacity="0.85" />
+              <path d="M 114 66 C 120 58, 118 45, 112 38 C 110 48, 108 58, 108 66 Z" fill={equipment.flameLickColorHex || equipment.flameTestColorHex || '#f59e0b'} fillOpacity="0.85" />
             </>
           )}
         </g>
@@ -170,12 +173,13 @@ export const EvaporatingDishSvg: React.FC<EvaporatingDishSvgProps> = ({ equipmen
       {/* Porcelain Glaze Specular Highlight on Outer Front Rim */}
       <VesselPhysicsOverlay
         equipment={equipment}
-        innerX={20}
-        innerY={18}
-        innerWidth={90}
+        innerX={16}
+        innerY={20}
+        innerWidth={98}
         innerHeight={46}
         liquidSurfaceY={liquidY}
         liquidHeight={Math.max(0, 62 - liquidY)}
+        clipPathId={`dishClip-${id}`}
       />
       <path
         d="M20,26 C32,46 50,55 65,55 C80,55 98,46 110,26"

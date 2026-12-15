@@ -4,6 +4,7 @@ import type {
   ActivePour,
   EquipmentState,
   EquipmentType,
+  GasConnection2D,
   SpatulaScoopState,
   SpillPuddle,
 } from '../types/equipment';
@@ -38,6 +39,29 @@ export interface ActivePourVfxState {
   isSolidStream?: boolean;
   solidColorHex?: string;
   landingKind?: 'liquid' | 'wall_inner' | 'rim' | 'table';
+}
+
+export interface ActiveWashJet2D {
+  id: string;
+  washBottleId: string;
+  targetId: string;
+  startX: number;
+  startY: number;
+  endX: number;
+  endY: number;
+  expiresAt: number;
+}
+
+export interface LiveReactionBanner2D {
+  id: string;
+  vesselId: string;
+  equation: string;
+  name_vi: string;
+  name_en: string;
+  observable_vi: string;
+  observable_en: string;
+  deltaH_kJ?: number;
+  timestamp: number;
 }
 
 export type LabSnapshot = Pick<
@@ -83,7 +107,11 @@ export interface LabStoreState {
   dispenseFromPipette: (targetId: string, amount_ml?: number, contactX?: number) => void;
   clearPipette: () => void;
   equipment: Record<string, EquipmentState>;
+  gasConnections: GasConnection2D[];
   selectedEquipmentId: string | null;
+  cobaltGlassActive: boolean;
+  activeReactionBanner: LiveReactionBanner2D | null;
+  activeWashJet: ActiveWashJet2D | null;
   language: 'vi' | 'en';
   activeMode: 'free' | 'guided';
   isPresentationMode: boolean;
@@ -152,7 +180,25 @@ export interface LabStoreState {
   addSpillPuddle: (x: number, y: number, volume_ml: number, colorHex: string, formula: string, ph?: number) => void;
   toggleMute: () => void;
   setDraggedChemicalId: (id: string | null) => void;
-  triggerDirectPour: (sourceId: string, targetId: string, amount_ml?: number, transferAll?: boolean) => void;
+  triggerDirectPour: (
+    sourceId: string,
+    targetId: string,
+    amount_ml?: number,
+    transferAll?: boolean,
+    originPose?: { x: number; y: number }
+  ) => void;
+  aspirateBenchPipette: (pipetteId: string, sourceVesselId: string, amount_ml?: number) => void;
+  dispenseBenchPipette: (pipetteId: string, targetVesselId: string, amount_ml?: number) => void;
+  addGasConnection: (sourceId: string, targetId: string) => string | null;
+  removeGasConnection: (connectionId: string) => void;
+  setHotPlateRpm: (id: string, rpm: number) => void;
+  setBurnerIntensity: (id: string, intensity: number) => void;
+  refillWashBottle: (id: string) => void;
+  rinseProbeOrTool: (id: string) => void;
+  toggleCobaltGlass: () => void;
+  showReactionBanner: (banner: LiveReactionBanner2D | null) => void;
+  dismissReactionBanner: () => void;
+  clearExpiredWashJet: (nowMs?: number) => void;
   scoopSolidFromVessel: (vesselId: string, mass_g?: number) => boolean;
   triggerGeminiReactionCheck: (vesselId: string) => Promise<boolean>;
   tickSimulation: (dt: number) => void;

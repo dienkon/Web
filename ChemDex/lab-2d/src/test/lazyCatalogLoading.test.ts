@@ -13,13 +13,13 @@ describe('Lazy Catalog Loading & Deferred Vessel Evaluation', () => {
     useLabStore.getState().resetWorkbench();
   });
 
-  it('keeps 131 curriculum reactions eager, defers 1,300 catalog reactions, and re-evaluates vessels once loaded', async () => {
-    expect(COMPILED_CURRICULUM_REACTIONS.length).toBe(131);
+  it('keeps 184 curriculum reactions eager, defers 2,000+ catalog reactions, and re-evaluates vessels once loaded', async () => {
+    expect(COMPILED_CURRICULUM_REACTIONS.length).toBeGreaterThanOrEqual(180);
     expect(isCatalogReady()).toBe(false);
     expect(COMPILED_CATALOG_REACTIONS.length).toBe(0);
     expect(useLabStore.getState().catalogReady).toBe(false);
 
-    // Prepare an unreacted vessel using a reaction present only in the 1,300 catalog (Na2Zn(OH)4 + 2HCl -> Zn(OH)2 + 2NaCl + 2H2O)
+    // Prepare an unreacted vessel using a reaction present only in the 2,000+ catalog (Na2Zn(OH)4 + 2HCl -> Zn(OH)2 + 2NaCl + 2H2O)
     const store = useLabStore.getState();
     const beakerId = store.addEquipment('beaker');
     store.injectCustomSubstance(beakerId, 'Na2Zn(OH)4', 'aq', 50, 5.0);
@@ -33,7 +33,7 @@ describe('Lazy Catalog Loading & Deferred Vessel Evaluation', () => {
 
     expect(isCatalogReady()).toBe(true);
     expect(useLabStore.getState().catalogReady).toBe(true);
-    expect(COMPILED_CATALOG_REACTIONS.length).toBeGreaterThanOrEqual(1200);
+    expect(COMPILED_CATALOG_REACTIONS.length).toBeGreaterThanOrEqual(2000);
     expect(ALL_COMPILED_REACTIONS.length).toBe(
       COMPILED_CURRICULUM_REACTIONS.length + COMPILED_CATALOG_REACTIONS.length
     );

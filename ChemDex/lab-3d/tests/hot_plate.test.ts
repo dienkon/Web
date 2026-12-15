@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { stepHotPlate, onHotPlate, PLATE_TOP_Y, PLATE_HEAT_CAPACITY_J_K, PLATE_POWER_W } from '../src/engine/hotPlateEnergy';
+import { stepHotPlate, onHotPlate, hotPlatePosition, PLATE_HEAT_CAPACITY_J_K, PLATE_POWER_W } from '../src/engine/hotPlateEnergy';
 import { useAppStore } from '../src/store/useAppStore';
 import type { VesselState } from '../src/types/chemistry';
 
@@ -9,7 +9,7 @@ const shell: VesselState = { id: 'plate', name: 'Plate', type: 'hot_plate', capa
   hasPrecipitate: false, hasGas: false, isBoiling: false, hotPlate: { isOn: false, setPoint_c: 150 } };
 function sample(patch: Partial<VesselState> = {}): VesselState {
   return { ...shell, id: 'sample', name: 'Water', type: 'beaker', capacity_ml: 100, hotPlate: undefined,
-    position: [0, shell.position[1] + PLATE_TOP_Y, 0], mass_g: 5, volume_ml: 5, volume: 0.05,
+    position: hotPlatePosition(shell, { type: 'beaker', capacity_ml: 100 }), mass_g: 5, volume_ml: 5, volume: 0.05,
     contents: [{ formula: 'H2O', phase: 'l', mass_g: 5, moles: 5 / 18.015 }], substances: ['H2O'], ...patch };
 }
 const before = useAppStore.getState();

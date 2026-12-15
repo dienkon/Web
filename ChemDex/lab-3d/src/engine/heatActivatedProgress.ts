@@ -1,3 +1,4 @@
+import { materialProgress } from './materialRate';
 import type { ActiveKineticsState } from '../store/useAppStore';
 import type { VesselState } from '../types/chemistry';
 import { applyProgramWithThermalSinks } from './thermalLedger';
@@ -17,7 +18,7 @@ export function advanceHeatActivatedProgress(kinetics: ActiveKineticsState, curr
   if (!program || !baseline || !Number.isFinite(dt) || dt <= 0 || !Number.isFinite(kinetics.duration)
     || kinetics.duration <= 0 || !Number.isFinite(current.temperature_c)) return previous;
   if (minimum !== undefined && (!Number.isFinite(minimum) || current.temperature_c < minimum)) return previous;
-  const candidate = Math.min(1, previous + dt / kinetics.duration);
+  const candidate = materialProgress(kinetics, dt);
   const thermalLimit = minimum !== undefined && program.chemistry.deltaH_kJ_per_mol! > 0;
   const gasLimit = program.chemistry.species.some(s => s.role === 'reactant' && s.phase === 'g');
   if (!thermalLimit && !gasLimit) return candidate;

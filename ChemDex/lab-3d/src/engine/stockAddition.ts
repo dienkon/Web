@@ -1,5 +1,6 @@
 import type { ChemicalDefinition, SubstanceContent, VesselState } from '../types/chemistry';
 import { isImmiscibleOrganic } from '../data/chemicals';
+import { identifySpecies } from '../science/speciesIdentity';
 import { withdrawAliquot, type LiquidAliquot } from '../handling/aliquot';
 import { receivePourAliquot } from '../handling/pourReceiver';
 import { solidDisplacementAtSurface } from '../handling/solidOccupancy';
@@ -37,7 +38,42 @@ export function prepareStockAddition(input: VesselState, chemical: ChemicalDefin
   amount: number, temperature_c: number) {
   if (!Number.isFinite(amount) || amount <= 0 || input.isSealed || input.isShattered
     || !Number.isFinite(input.capacity_ml) || input.capacity_ml <= 0) return null;
-  if (chemical.type === 'gas') throw new Error('Cấp khí cần đường dẫn khí; không được quy đổi khí thành dung dịch.');
+  if (chemical.type === 'gas') {
+    if (!Number.isFinite(chemical.molarMass) || chemical.molarMass <= 0) return null;
+    // Finite ideal-gas molar delivery at 1 atm and vessel/room temperature (R = 82.057366 mL·atm/(mol·K))
+    const tempK = Math.max(200, (Number.isFinite(temperature_c) ? temperature_c : 25) + 273.15);
+    const moles = amount / (82.057366 * tempK);
+    const mass_g = moles * chemical.molarMass;
+    const baseFormula = identifySpecies(formula).formula;
+    const contents = input.contents.map(item => ({ ...item }));
+    const existing = contents.find(item => identifySpecies(item.formula).formula === baseFormula
+      && (item.phase ?? item.state) === 'g' && (item.location ?? 'bulk') === 'bulk');
+    if (existing) {
+      existing.initialMoles = (existing.initialMoles ?? existing.moles) + moles;
+      existing.initialMass_g = (existing.initialMass_g ?? existing.mass_g) + mass_g;
+      existing.moles += moles;
+      existing.mass_g += mass_g;
+    } else {
+      contents.push({ formula: baseFormula, phase: 'g', moles, mass_g, initialMoles: moles, initialMass_g: mass_g });
+    }
+    const nextSubstances = Array.from(new Set([...input.substances, baseFormula]));
+    const isColoredGas = ['Cl2', 'NO2'].includes(baseFormula);
+    const withGas: VesselState = {
+      ...input,
+      contents,
+      substances: nextSubstances,
+      mass_g: input.mass_g + mass_g,
+      hasGas: true,
+      gasColor: isColoredGas ? chemical.color : (input.gasColor || chemical.color),
+    };
+    return {
+      vessel: refreshFlowInventory(withGas),
+      incoming: undefined,
+      acceptedAmount: amount,
+      contactedAmount: amount,
+      spill: undefined,
+    };
+  }
   if (chemical.type === 'liquid') {
     const incoming = stockLiquidAliquot(chemical, formula, amount, temperature_c);
     const transfer = receivePourAliquot(input, incoming);

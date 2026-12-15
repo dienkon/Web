@@ -13,3 +13,12 @@ export function queueStockBoundaryFrame(queue: { pending: number; path: StockBou
     queue.pending += seconds;
   }
 }
+
+/** An instantaneous relocation restores the container and all grains at the
+ * new pose. Old boundary poses must never be played back on that restored
+ * sample, including poses still waiting beyond the next worker batch. */
+export function discardPrePlacementPoses(path: StockBoundaryFrame[], vesselId: string) {
+  for (const frame of path) {
+    frame.containers = frame.containers.filter(p => p.id !== vesselId);
+  }
+}

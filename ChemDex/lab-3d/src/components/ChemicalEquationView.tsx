@@ -143,7 +143,7 @@ export const ChemicalEquationCard = React.memo(function ChemicalEquationCard({
   vessel,
   language = 'vi',
   compact = false,
-  theme = 'dark',
+  theme = 'light',
 }: ChemicalEquationCardProps) {
   const [copiedMode, setCopiedMode] = useState<'unicode' | 'latex' | null>(null);
   const [activeSubView, setActiveSubView] = useState<'ionic' | 'redox' | 'stoich' | null>(null);
@@ -400,19 +400,19 @@ export const ChemicalEquationCard = React.memo(function ChemicalEquationCard({
             {analyzed.reducingAgent && (
               <span>
                 <strong>{t('Reducing agent:', 'Chất khử:')}</strong>{' '}
-                <span className="font-mono text-emerald-400 font-bold">{analyzed.reducingAgent}</span>
+                <span className={`font-mono font-bold ${dark ? 'text-emerald-400' : 'text-emerald-700'}`}>{analyzed.reducingAgent}</span>
               </span>
             )}
             {analyzed.oxidizingAgent && (
               <span>
                 <strong>{t('Oxidizing agent:', 'Chất oxi hóa:')}</strong>{' '}
-                <span className="font-mono text-rose-400 font-bold">{analyzed.oxidizingAgent}</span>
+                <span className={`font-mono font-bold ${dark ? 'text-rose-400' : 'text-rose-700'}`}>{analyzed.oxidizingAgent}</span>
               </span>
             )}
           </div>
           <div className="space-y-1 font-mono text-[10.5px]">
             {analyzed.redoxSteps.map((st, idx) => (
-              <div key={idx} className={st.role === 'oxidation' ? 'text-emerald-400' : 'text-amber-300'}>
+              <div key={idx} className={st.role === 'oxidation' ? (dark ? 'text-emerald-400' : 'text-emerald-700') : (dark ? 'text-amber-300' : 'text-amber-800')}>
                 • {language === 'en' ? st.display_en : st.display_vi}
               </div>
             ))}

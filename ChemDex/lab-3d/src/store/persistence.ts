@@ -1,3 +1,4 @@
+import { validInstrumentFlights } from '../handling/instrumentTransit';
 import { VesselState, BurnerState, LabActionHistory, LabMaterialSnapshot } from '../types/chemistry';
 import { normalizeSpillFootprints } from '../engine/spillInventory';
 import { capturePhysicalLab } from '../physical/usePhysicsStore';
@@ -7,6 +8,9 @@ const STORAGE_KEY_BURNERS = 'chemlab_burners_state_v2';
 const STORAGE_KEY_HISTORY = 'chemlab_action_history_v2';
 const STORAGE_KEY_PHYSICAL = 'chemlab_physical_state_v4';
 const STORAGE_KEY_PHYSICAL_LEGACY = 'chemlab_physical_state_v3';
+
+export let instrumentRecoveryWarning: string | null = null;
+let protectDamagedSave = false;
 
 export interface PersistedLabState {
   vessels: Record<string, VesselState>;
@@ -25,6 +29,19 @@ export function loadPersistedLabState(): PersistedLabState | null {
     if (physical) {
       const parsed = JSON.parse(physical) as PersistedLabState;
       if (parsed.vessels && parsed.burners) {
+        if (!validInstrumentFlights(parsed.materials)) {
+          const backup = STORAGE_KEY_PHYSICAL + '_recovery_' + Date.now();
+          protectDamagedSave = true;
+          instrumentRecoveryWarning = 'Phiên lưu bị lỗi chuyển mẫu. Đã giữ bản gốc và tạm dừng tự lưu.';
+          try {
+            localStorage.setItem(backup, physical);
+            protectDamagedSave = false;
+            instrumentRecoveryWarning = 'Phiên lưu bị lỗi chuyển mẫu. Bản gốc được giữ tại ' + backup;
+          } catch { /* Do not overwrite the only recoverable record. */ }
+          return null;
+        }
+        protectDamagedSave = false;
+        instrumentRecoveryWarning = null;
         if (parsed.materials?.spills) parsed.materials.spills = normalizeSpillFootprints(parsed.materials.spills);
         return parsed;
       }
@@ -56,7 +73,7 @@ function flushPendingSave() {
   idleSave = deadlineSave = undefined;
   const state = pendingSave;
   pendingSave = undefined;
-  if (!state || typeof window === 'undefined' || typeof localStorage === 'undefined' || !localStorage) return;
+  if (protectDamagedSave || !state || typeof window === 'undefined' || typeof localStorage === 'undefined' || !localStorage) return;
   try {
     // Source, target and readings share one record, even when the page leaves mid-flow.
     localStorage.setItem(STORAGE_KEY_PHYSICAL, JSON.stringify({ ...state, savedAt: Date.now() }));

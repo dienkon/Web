@@ -1,4 +1,7 @@
-import { ALL_HANDCRAFTED_PROGRAMS } from '../programs/library';
+import { copperHydration, flameComparisons } from '../programs/library/materialDemonstrations';
+import { acceptedFrameSeconds, MAX_SIMULATED_FRAME_SECONDS } from '../../core/clock';
+import { ironTip } from '../ironCoil';
+import { ALL_HANDCRAFTED_PROGRAMS, ION_GALLERY } from '../programs/library';
 import type { ReactionProgram } from '../../shared/programSchema';
 import type { VesselState, SubstanceContent } from '../../types/chemistry';
 import { advanceVesselLiquidMotion } from '../../science/vesselLiquidMotion';
@@ -16,6 +19,7 @@ import type { LiquidAliquot } from '../../handling/aliquot';
 import { planMetalAcid } from '../../engine/metalAcidPlan';
 import { planSodiumWater } from '../../engine/sodiumWaterPlan';
 import { applyProgramWithThermalSinks } from '../../engine/thermalLedger';
+import { stepObservation } from '../../engine/gasProbe';
 import { measureGasFlux } from '../../engine/gasFlux';
 import { gasVisualState, gasVolumeRateMl_s, retainedGasVisuals } from '../gasVisualState';
 import { vfxBus } from '../bus';
@@ -39,6 +43,7 @@ import { AutoStockDynamics } from './AutoStockDynamics';
 import { LiquidAppearanceField } from '../../simulation/effects/LiquidAppearanceField';
 import { blendLiquidOptics, liquidOptics } from '../../pour/physics/mixing';
 import { supernatantColor } from '../../science/supernatantAppearance';
+import { multiChromophoreBeerLambertColor } from '../../science/liquidOptics';
 import { pourContactRemaining } from '../../science/pourContactActivity';
 import { Quaternion, Vector3 } from 'three';
 import { autoSolid, autoSolidGravity, AUTO_DONOR_SCALE, solidFlightPosition } from './autoSolid';
@@ -69,14 +74,15 @@ import { isSodiumWaterReaction, sodiumMetalMass } from '../../science/sodiumWate
 export type AutoPhase = 'prepare' | 'carry' | 'dose' | 'return' | 'condition' | 'react' | 'cool' | 'settle' | 'observe' | 'complete' | 'error';
 export type AutoCamera = 'wide' | 'transfer' | 'close' | 'surface';
 type AutoProtocol = 'golden-rain';
-export const AUTO_EXPERIMENTS = [...ALL_HANDCRAFTED_PROGRAMS.map(program => ({
+export const AUTO_EXPERIMENTS = [...[...ALL_HANDCRAFTED_PROGRAMS, ...flameComparisons, ...ION_GALLERY].map(program => ({
   id: program.id, program, protocol: undefined as AutoProtocol | undefined,
-  title: getLessonDefinition(program.id)?.title_vi ?? (program.chemistry.representation === 'emission'
+  title: program.id === 'luminol_chemiluminescence' ? 'Luminol · Phát quang hóa học' : program.id === 'fe_cl2_burn' ? 'Đốt dây Fe trong khí Cl₂' : getLessonDefinition(program.id)?.title_vi ?? (program.chemistry.representation === 'emission'
     ? `Phép thử ngọn lửa · ${program.chemistry.species.map(s => s.formula).join(', ')}`
     : program.chemistry.species.filter(s => s.role === 'reactant').map(s => s.formula).join(' + ')),
-  category: getLessonDefinition(program.id) ? 'Bài học' : program.visual.after.gasesOffgassed.length ? 'Tạo khí / khói'
+  category: program.id === 'luminol_chemiluminescence' ? 'Phát quang' : program.chemistry.representation === 'emission' ? 'Màu ngọn lửa' : program.id.startsWith('ion_') ? 'So sánh kết tủa' : program.chemistry.conditions?.activation === 'ignition' ? 'Cháy sáng' : getLessonDefinition(program.id) ? 'Bài học' : program.visual.after.gasesOffgassed.length ? 'Tạo khí / khói'
     : program.visual.after.precipitate ? 'Kết tủa' : 'Đổi màu / cân bằng',
-})), { id: 'golden_rain', protocol: 'golden-rain' as const, program: ALL_HANDCRAFTED_PROGRAMS.find(program => program.id === 'pbno32_ki')!,
+})), { id: copperHydration.id, protocol: undefined, program: copperHydration,
+  title: 'CuSO₄ khan + H₂O · Bột trắng chuyển xanh', category: 'Ngậm nước' }, { id: 'golden_rain', protocol: 'golden-rain' as const, program: ALL_HANDCRAFTED_PROGRAMS.find(program => program.id === 'pbno32_ki')!,
   title: 'Mưa vàng PbI₂ · đun tan và làm nguội', category: 'Kết tinh' }];
 export const AUTO_TIMING = { prepare: 1.6, carry: 2, tilt: 0.55, flow: 2.4, flight: 0.28, upright: 0.55, return: 1.5 } as const;
 export const donorHome = (i: number): [number, number, number] => [-3.9 + i % 3 * 0.95, 0.63, 1.2 + Math.floor(i / 3) * 1.15];
@@ -122,10 +128,16 @@ export class AutoExperiment {
   error: string | null = null;
   flame = false;
   electricalHeat_J = 0;
-  stirringIntensity = 0.65;
+  stirringIntensity = 0;
+  /** Only the observation of sedimentation is time-compressed. */
+  settlingScale = 1;
+  get canStir() {
+    return !this.emission && !this.hasGasSupply && this.program !== copperHydration
+      && this.donors.some(d => d.row.phase === 'aq' || d.row.phase === 'l');
+  }
   get stirringDrive() {
-    if (this.sample.volume_ml <= 0.2 || this.emission) return 0;
-    if (this.protocol === 'golden-rain' && ['cool', 'settle', 'observe', 'complete'].includes(this.phase)) return 0;
+    if (!this.canStir || this.sample.volume_ml <= 0.2) return 0;
+    if (this.protocol === 'golden-rain' && this.goldenRainStage !== 'dissolve') return 0;
     const immersion = this.phase === 'condition' ? smooth((this.phaseTime - 0.5) / 0.9)
       : this.phase === 'react' ? 1 : this.phase === 'observe' ? 1 - smooth(this.phaseTime / 1.4) : 0;
     return this.stirringIntensity * immersion;
@@ -136,6 +148,8 @@ export class AutoExperiment {
   private baseline: VesselState;
   private lesson?: LessonSession;
   private emission: boolean;
+  get coldLight() { return this.id === 'luminol_chemiluminescence'; }
+  get flameTest() { return this.emission && !this.coldLight; }
   private heatTarget = 25;
   private goldenRainStage: 'mix' | 'dissolve' | 'cool' | 'settle' = 'mix';
   private reactionTime = 0;
@@ -165,13 +179,14 @@ export class AutoExperiment {
       this.applyThermalStep(dt, power);
       return;
     }
-    const ignition = this.program.chemistry.conditions?.activation === 'ignition' || this.emission;
+    const ignition = this.program.chemistry.conditions?.activation === 'ignition' || this.flameTest;
     const mouth = vesselLocalToWorld(this.sample, [0, vesselInterior(this.sample.type).topY, 0]);
     this.lamp = { ...this.lamp, position: ignition ? [mouth[0], mouth[1] - 1.1, mouth[2]] : [0, -0.21, 0],
       isOn: this.sourceEnabled && (this.heatTarget > 25 || ignition) && ['condition', 'react'].includes(this.phase) };
     const burn = stepAlcoholBurner(this.lamp, dt); this.lamp = burn.burner;
     this.flame = burnerIsBurning(this.lamp);
-    const energy = this.heatTarget > 25 ? allocateBurnerHeat(this.lamp, burn.capturableHeat_J, [this.sample]).energyByVessel_J.get(this.sample.id) ?? 0 : 0;
+    const energy = this.heatTarget > 25 && this.sample.temperature_c <= this.heatTarget + 1
+      ? allocateBurnerHeat(this.lamp, burn.capturableHeat_J, [this.sample]).energyByVessel_J.get(this.sample.id) ?? 0 : 0;
     this.applyThermalStep(dt, energy / dt);
   }
   private returnTilt = 0;
@@ -215,12 +230,13 @@ export class AutoExperiment {
     } else if (this.emission) {
       const contents = this.program.chemistry.species.filter(s => s.role === 'spectator').map(s => ({
         formula: s.formula, phase: s.phase, moles: s.coeff * 1e-5, mass_g: s.coeff * 1e-5 * computeMolarMass(s.formula) }));
+      if (this.coldLight) contents.push({formula:'H2O',phase:'l',mass_g:60,moles:60/18.015});
       this.baseline = { ...shell(), contents, mass_g: contents.reduce((sum, c) => sum + c.mass_g, 0), liquidColor: '#ffffff' };
     } else this.baseline = this.protocol === 'golden-rain'
       ? createGoldenRainSample(shell()) : createStudioSample(this.program, shell());
     this.baseline = { ...this.baseline, isSealed: this.program.chemistry.species.some(s => s.role === 'reactant' && s.phase === 'g') };
     const conditions = this.program.chemistry.conditions;
-    if (!definition && !this.emission && !this.program.chemistry.representation && conditions?.activation !== 'ignition'
+    if (id !== copperHydration.id && !definition && !this.emission && !this.program.chemistry.representation && conditions?.activation !== 'ignition'
       && !conditions?.light && (conditions?.minTemp_c ?? 25) <= 25) {
       const pivot = this.program.chemistry.species.find(s => s.role === 'reactant' && s.formula !== 'H2O');
       if (pivot) {
@@ -242,6 +258,9 @@ export class AutoExperiment {
         volume_ml: this.baseline.volume_ml + dosePlan.addedWater_g, volume: (this.baseline.volume_ml + dosePlan.addedWater_g) / this.baseline.capacity_ml };
     }
     this.donors = dosePlan.donors;
+    if (id === 'elephant_toothpaste_3d') this.donors.sort((a,b)=>Number(a.row.formula==='KI')-Number(b.row.formula==='KI'));
+    if (id === copperHydration.id) this.donors.reverse();
+    if (this.canStir && (this.protocol === 'golden-rain' || id.endsWith('_dissolution'))) this.stirringIntensity = 0.3;
     this.sample = { ...shell(),
       liquidColor: '#f1f5f9', isSealed: this.baseline.isSealed && this.donors.every(d => d.row.phase === 'g'), studioProgramId: this.program.id };
     const transferSteps = this.donors.map(d => {
@@ -269,17 +288,22 @@ export class AutoExperiment {
       : this.phase === 'condition' ? this.donors.length + 1 : this.phase === 'react' ? this.donors.length + 2 : this.steps.length - 1;
   }
   get caption() {
+    if (this.id === 'fe_cl2_burn' && this.phase === 'condition')
+      return 'Dây Fe đã ở trong buồng Cl₂ kín. Chuẩn bị mồi nhiệt ảo.';
+    if (this.id === 'fe_cl2_burn' && this.phase === 'prepare') return 'Buồng phản ứng ảo · Clo là khí độc. Chỉ quan sát trong mô phỏng.';
+    if (this.id === 'fe_cl2_burn' && this.phase === 'observe') return this.program.explain.observation_vi;
+    if (this.program === copperHydration && ['condition', 'observe'].includes(this.phase)) return this.program.explain.observation_vi;
     const d = this.donors[this.donorIndex];
     const amount = d?.row.phase === 's' ? d.row.mass_g : d?.row.phase === 'g' ? gasVolumeMl(d.row.moles) : d?.solutionVolume_ml ?? 0;
     const received = amount * (d?.fraction ?? 0);
     const quantity = `${received.toPrecision(3)} / ${amount.toPrecision(3)} ${d?.row.phase === 's' ? 'g' : 'mL'} đã vào bình.`;
     const observation = this.progress > 0.001 ? ' ' + this.program.explain.observation_vi : '';
     return this.error ?? (this.phase === 'prepare' ? 'Dọn bàn tự động, đặt bình nhận rỗng và sắp các chất cần dùng lên khay.'
-      : this.phase === 'carry' ? d?.row.phase === 'g' ? `Lắp ống dẫn ${d.row.formula}, nối đầu cấp khí vào bình phản ứng.` : d?.doseMode === 'dropper' ? `Đưa pipet chứa ${d.row.formula} đến phía trên mặt dung dịch.` : `Nhấc ${d?.row.formula} đến miệng bình nhận.`
+      : this.phase === 'carry' ? d?.row.phase === 'g' ? `Lắp ống dẫn ${d.row.formula}, nối đầu cấp khí vào bình phản ứng.` : d?.row.phase === 's' ? `Dùng thìa xúc chất rắn ${d.row.formula} đưa đến miệng bình nhận.` : d?.doseMode === 'dropper' ? `Đưa pipet chứa ${d.row.formula} đến phía trên mặt dung dịch.` : `Nhấc ${d?.row.formula} đến miệng bình nhận.`
       : this.phase === 'dose' ? d?.row.phase === 'g'
         ? `${this.phaseTime < AUTO_TIMING.tilt ? 'Kiểm tra đường ống kín trước khi mở van cấp' : this.gasValveOpen ? 'Dẫn khí qua ống' : 'Đóng van, chờ khí còn trong ống'} ${d.row.formula} · ${quantity}${observation}`
         : d?.doseMode === 'dropper' ? `Nhỏ từng giọt ${d.row.formula} bằng pipet · ${quantity}`
-        : this.phaseTime < AUTO_TIMING.tilt ? `Nghiêng dụng cụ ${d?.row.formula}, căn miệng vào bình nhận.`
+        : this.phaseTime < AUTO_TIMING.tilt ? (d?.row.phase === 's' ? `Nghiêng nhẹ thìa xúc ${d.row.formula} ngay trên miệng bình.` : `Nghiêng dụng cụ ${d?.row.formula}, căn miệng vào bình nhận.`)
         : `${d?.row.phase === 's' ? 'Thêm chất rắn' : 'Rót dung dịch'} ${d?.row.formula} · ${quantity}${observation}`
       : this.phase === 'return' ? d?.row.phase === 'g' ? `Đóng van cấp khí ${d.row.formula} · ${quantity} Giữ ống dẫn và chờ dòng trong ống ngừng.`
         : d?.row.phase === 's' ? `Đã chuyển ${amount.toPrecision(3)} g ${d.row.formula} vào bình; đặt dụng cụ về khay.` : 'Dựng thẳng, ngừng dòng và đặt dụng cụ về khay.'
@@ -288,9 +312,17 @@ export class AutoExperiment {
         : this.conditionText
       : this.phase === 'react' ? this.program.explain.observation_vi
       : this.phase === 'cool' ? `Tắt đế gia nhiệt điện, để dung dịch nguội tự nhiên. ${this.sample.temperature_c.toFixed(1)} °C; mầm và phiến PbI₂ sẽ phát triển theo độ tan.`
+      : this.phase === 'settle' && !this.protocol
+        ? `Để yên · Minh họa lắng ×${this.settlingScale}. ${Math.round(this.settledFraction * 100)}% khối lượng kết tủa đã lắng xuống đáy. Hạt mịn có thể còn phân tán.`
       : this.phase === 'settle' ? `Để yên, không khuấy. Theo dõi các phiến vàng lắng và phần dung dịch phía trên trong suốt dần. ${Math.round(this.settledFraction * 100)}% lượng rắn đã tới lớp cặn.`
-      : this.phase === 'observe' ? 'Theo dõi phần đuôi khói, bọt và hạt sau khi nguồn phản ứng giảm.'
+      : this.phase === 'observe' ? this.finalObservation
       : 'Đã hoàn tất trình tự. Có thể xem lại hoặc chọn thí nghiệm tiếp theo.');
+  }
+  get finalObservation() {
+    if (this.protocol === 'golden-rain') return 'Khi dung dịch nguội, PbI₂ kết tinh thành những phiến vàng rồi lắng dần xuống đáy.';
+    if (this.sample.volume_ml > .05 && this.physics.sedimentBed.amount_g > 1e-6 && this.settledFraction > .01)
+      return `Khoảng ${Math.round(this.settledFraction * 100)}% kết tủa đã lắng. So sánh lớp cặn ở đáy với phần dung dịch phía trên.`;
+    return this.program.explain.observation_vi;
   }
   get reactionReadout() {
     if (this.program.id === 'iodine_clock') {
@@ -307,11 +339,24 @@ export class AutoExperiment {
     const definition = getLessonDefinition(this.program.id);
     return [this.heatTarget > 25 ? `Gia nhiệt ảo đến ${this.heatTarget} °C.` : 'Mẫu ở nhiệt độ thường.',
       this.program.chemistry.conditions?.catalyst ? `Xác nhận xúc tác ${this.program.chemistry.conditions.catalyst}.` : '',
-      this.program.chemistry.conditions?.activation === 'ignition' || this.emission ? 'Đưa nguồn mồi vào mẫu.' : '',
+      this.coldLight ? 'Quan sát ánh sáng xanh trong dung dịch.' :
+        this.program.chemistry.conditions?.activation === 'ignition' || this.flameTest ? 'Đưa nguồn mồi vào mẫu.' : '',
       ...(definition?.conditions.filter(c => c.kind !== 'mixed').map(c => c.label_vi) ?? [])].filter(Boolean).join(' ');
   }
   private enter(phase: AutoPhase) {
     if (phase === 'return') this.returnTilt = this.donorPose.tilt;
+    if (phase === 'observe' && this.phase !== 'settle' && !this.protocol && this.simulateEffects && this.sample.volume_ml > 0.05) {
+      const grains = [...this.physics.precipitationSystems.values()].flatMap(s => s.particles)
+        .filter(p => !p.buoyant && !p.settled && p.sedimentationSpeed > 0);
+      if (grains.length && this.settledFraction < 0.9) {
+        // Use a representative fall time over one liquid depth. Keep the
+        // measured speed ratios and the existing wall/bed contact solver.
+        const speeds = grains.map(p => p.sedimentationSpeed).sort((a,b) => a-b);
+        const depth = vesselLiquidSurfaceY(this.sample) - getVesselProfile('beaker', this.sample.capacity_ml).baseY;
+        this.settlingScale = Math.min(86400, Math.max(1, Math.round(depth / (10 * speeds[Math.floor(speeds.length / 2)]))));
+        phase = 'settle';
+      }
+    }
     this.phase = phase; this.phaseTime = 0;
     if (['error', 'observe', 'complete'].includes(phase)) this.flame = false;
     if (phase === 'dose') {
@@ -328,21 +373,28 @@ export class AutoExperiment {
       if (this.donors[this.donorIndex].row.phase === 'g') this.sample.isSealed = true;
     }
     if (phase === 'condition') this.conditioningStartTemp = this.sample.temperature_c;
-    if (this.automaticCamera) this.camera = phase === 'carry' || phase === 'dose' ? this.donors[this.donorIndex]?.row.phase === 'g' ? 'wide' : 'transfer'
-      : phase === 'react' || (['return', 'condition'].includes(phase) && this.contactProgress > 0) ? 'close' : phase === 'observe' ? 'surface' : 'wide';
+    if (this.automaticCamera && this.id === 'fe_cl2_burn' && ['condition', 'react', 'observe'].includes(phase)) this.camera = 'close';
+    else if (this.automaticCamera && ((this.program === copperHydration && this.donorIndex >= 1) || phase === 'cool')) this.camera = 'close';
+    else if (this.automaticCamera && phase !== 'complete') this.camera = phase === 'carry' || phase === 'dose' ? this.donors[this.donorIndex]?.row.phase === 'g' ? 'wide' : 'transfer'
+      : phase === 'react' || (['return', 'condition'].includes(phase) && this.contactProgress > 0) ? 'close' : phase === 'settle' || (phase === 'observe' && this.physics.sedimentBed.amount_g > 0) ? 'close' : phase === 'observe' ? 'surface' : 'wide';
     this.log = [...this.log.slice(-11), this.caption];
   }
   /** Fixed 60 Hz director: render FPS changes neither dose nor sequence. */
   private accumulator = 0;
-  tick(delta: number) {
+  tick(delta: number, stopForFrame?: () => boolean) {
     if (this.paused || this.phase === 'error' || !Number.isFinite(delta) || delta <= 0
       || !Number.isFinite(this.speed) || this.speed <= 0) return;
-    this.accumulator += Math.min(delta, 0.1) * Math.min(8, this.speed);
-    while (this.accumulator >= 1 / 60 - 1e-12) {
+    const speed = Math.min(8, this.speed);
+    this.accumulator += acceptedFrameSeconds(delta, speed) * speed;
+    // On a slow GPU a single frame can span a whole short-lived effect.
+    // Keep the unused time for the next draw, with the same 2 s work limit.
+    let budget = MAX_SIMULATED_FRAME_SECONDS * 60;
+    while (this.accumulator >= 1 / 60 - 1e-12 && budget-- > 0) {
       this.accumulator = Math.max(0, this.accumulator - 1 / 60);
       try { this.step(1 / 60); } catch (e) {
         this.error = e instanceof Error ? e.message : 'Không thể tiếp tục mô phỏng.'; this.enter('error'); break;
       }
+      if (stopForFrame?.()) break;
     }
   }
   private step(dt: number) {
@@ -356,6 +408,12 @@ export class AutoExperiment {
     if (this.sample.recentPourContact) this.sample = { ...this.sample, recentPourContact: {
       ...this.sample.recentPourContact, remaining_s: Math.max(0, (this.sample.recentPourContact.remaining_s ?? 0) - dt),
     } };
+    if (this.program === copperHydration) {
+      const patch = stepHydrateTransitions(this.sample, dt);
+      if (patch) this.sample = { ...this.sample, ...patch };
+      const product = this.sample.contents.find(c => c.formula === 'CuSO4·5H2O');
+      this.progress = Math.min(1, (product?.moles ?? 0) / this.donors[0].row.moles);
+    }
     if (this.phase === 'prepare' && this.phaseTime >= AUTO_TIMING.prepare) this.enter(this.donors.length ? 'carry' : 'condition');
     else if (this.phase === 'carry' && this.phaseTime >= AUTO_TIMING.carry) this.enter('dose');
     else if (this.phase === 'dose') {
@@ -441,8 +499,10 @@ export class AutoExperiment {
         } else if (this.goldenRainStage === 'dissolve' && this.sample.temperature_c >= GOLDEN_RAIN_PROTOCOL.heatTarget_c && state.clear) {
           this.heatTarget = 25; this.flame = false; this.goldenRainStage = 'cool'; this.enter('cool');
         }
+      } else if (this.program === copperHydration) {
+        if (this.phaseTime >= 1) this.enter('react');
       } else if (this.phaseTime >= 4 && (this.lesson || this.heatTarget <= 25 || this.sample.temperature_c >= this.heatTarget)) {
-        if (!this.lesson && (this.program.chemistry.conditions?.activation === 'ignition' || this.emission)) {
+        if (!this.lesson && (this.program.chemistry.conditions?.activation === 'ignition' || this.flameTest)) {
           const mouth = vesselLocalToWorld(this.sample, [0, vesselInterior(this.sample.type).topY, 0]);
           if (!burnerIsBurning(this.lamp) || !pointInAlcoholFlame(mouth, this.lamp.position)) return;
         }
@@ -462,7 +522,7 @@ export class AutoExperiment {
             else if (c.kind === 'industrial' || c.kind === 'oxygen' || c.kind === 'ignition') applyLessonAction(this.lesson, definition, { type: c.kind, active: true });
           }
           applyLessonAction(this.lesson, definition, { type: 'mix' });
-          applyLessonAction(this.lesson, definition, { type: 'stir', active: true });
+          applyLessonAction(this.lesson, definition, { type: 'stir', active: this.stirringDrive > 0 });
         }
         if (!this.lesson && !this.emission && this.contactProgress < 0.9999) {
           const plan = planStudioProgram(this.program, this.sample, 'vi');
@@ -475,7 +535,11 @@ export class AutoExperiment {
     } else if (this.phase === 'react') {
       this.reactionTime += dt;
       const definition = getLessonDefinition(this.program.id);
-      if (definition && this.lesson) {
+      if (this.program === copperHydration) {
+        if (this.progress >= 0.99 || this.phaseTime >= 15) this.enter('observe');
+      } else if (definition && this.lesson) {
+        if (this.lesson.environment.stirring !== (this.stirringDrive > 0))
+          applyLessonAction(this.lesson, definition, { type: 'stir', active: this.stirringDrive > 0 });
         advanceLessonSession(definition, this.lesson, dt);
         this.progress = this.lesson.physicalProgress;
         const v = this.lesson.visuals;
@@ -501,6 +565,10 @@ export class AutoExperiment {
         this.flame = v.flame > 0;
         if (this.lesson.status === 'complete') this.enter('observe');
         if (this.lesson.status === 'stopped') throw new Error(this.lesson.events.at(-1)?.message_vi ?? 'Bài học đã dừng.');
+      } else if (this.coldLight) {
+        // Emission-only representation. Brightness does not imply a yield.
+        this.progress = Math.min(1, this.phaseTime / this.program.visual.duration_s);
+        if (this.progress >= 1) this.enter('observe');
       } else if (this.emission) {
         const mouth = vesselLocalToWorld(this.sample, [0, vesselInterior(this.sample.type).topY, 0]);
         if (!burnerIsBurning(this.lamp) || !pointInAlcoholFlame(mouth, this.lamp.position))
@@ -520,7 +588,12 @@ export class AutoExperiment {
         // An ignited specimen can sustain its own combustion while reactants
         // remain; a switched-off lamp alone does not extinguish magnesium.
         if (this.program.chemistry.conditions?.activation === 'ignition') this.flame = this.replayProgress > previousReplay;
-        if (this.replayProgress === 1) {
+        // A second-order tail can last hours. End the demonstration at
+        // 99.99% overall conversion, keeping the measured residue in the ledger.
+        if (this.progress >= 0.9999 && (this.program.chemistry.kinetics.model === 'second_order'
+          || (this.replayProgress === previousReplay && this.kinetics.unmetConditions?.length)))
+          this.enter('observe');
+        else if (this.replayProgress === 1) {
           this.progress = 1; this.flame = false;
           if (this.protocol === 'golden-rain' && this.goldenRainStage === 'mix') {
             this.goldenRainStage = 'dissolve'; this.heatTarget = GOLDEN_RAIN_PROTOCOL.heatTarget_c;
@@ -538,7 +611,9 @@ export class AutoExperiment {
         this.goldenRainStage = 'settle'; this.enter('settle');
       }
     } else if (this.phase === 'settle') {
-      if (this.settledFraction >= 0.9) this.enter('observe');
+      if (this.settledFraction >= 0.9 || (!this.protocol && this.phaseTime >= 16)) {
+        this.enter('observe');
+      }
     } else if (this.phase === 'observe' && this.phaseTime >= 8) this.enter('complete');
     if (this.phase === 'return' || this.phase === 'condition') this.advanceContact(dt);
     this.sample.gasFlux = measureGasFlux(this.sample, previous, dt);
@@ -546,6 +621,7 @@ export class AutoExperiment {
     // inlet bubbles are rendered at the tube tip, never emitted again at the floor.
     if (gasArrival) this.sample.gasFlux.generated_mol_s[gasArrival.formula] = Math.max(0,
       (this.sample.gasFlux.generated_mol_s[gasArrival.formula] ?? 0) - gasArrival.moles / dt);
+    this.sample = stepObservation(this.sample, previous, dt, this.hasGasSupply);
     const phasePatch = partitionLeadIodide(this.sample, dt);
     if (phasePatch) this.sample = { ...this.sample, ...phasePatch };
     const foam = stepFoamInventory(this.sample, previous, dt);
@@ -561,7 +637,7 @@ export class AutoExperiment {
       }
       const oxStep = stepPrecipitateOxidation(this.sample, dt, this.stirringDrive);
       if (oxStep.changed) this.sample = { ...this.sample, contents: oxStep.contents };
-      const hydPatch = stepHydrateTransitions(this.sample, dt);
+      const hydPatch = this.program === copperHydration ? null : stepHydrateTransitions(this.sample, dt);
       if (hydPatch) this.sample = { ...this.sample, ...hydPatch };
       const subPatch = stepSolidSublimation(this.sample, dt);
       if (subPatch) this.sample = { ...this.sample, ...subPatch };
@@ -593,18 +669,27 @@ export class AutoExperiment {
         molarMass: g.molarMass, mouthY: profile.baseY + profile.H, mouthRadius: profile.mouthR,
         floorY: 0.03, wind_m_s: 0.015, sourceToWorld: point => vesselLocalToWorld(receiver, point),
         chamber: { profile, bottomY: vesselLiquidSurfaceY(this.sample), sealed: !!this.sample.isSealed,
-          inletJet: this.hasGasSupply && this.sample.volume_ml < 0.01,
-          sourcePoint: this.sample.recentPourContact?.point,
-          ...(this.hasGasSupply ? { vent: [0, 1.42, -0.35] as const } : {}) } } })));
+          inletJet: this.hasGasSupply && this.sample.volume_ml < 0.01 && g.formula !== 'FeCl3',
+          sourcePoint: g.formula === 'FeCl3' && this.id === 'fe_cl2_burn'
+            ? ironTip(this.progress, vesselInterior(this.sample.type).floorY).toArray()
+            : g.formula === 'FeCl3' ? [0, profile.baseY + .78 * (1 - this.progress), 0]
+            : this.sample.recentPourContact?.point,
+          ...(this.hasGasSupply && this.id !== 'fe_cl2_burn' ? { vent: [0, 1.42, -0.35] as const } : {}) } } })));
     this.physics.step(this.sample, dt, { thermalStateAuthoritative: true, liquidMotionAuthoritative: true,
       agitation: this.stirringDrive,
       bodyMatrixWorld: receiverBodyMatrix(this.sample).elements,
+      settlingScale: this.phase === 'settle' ? this.settlingScale : 1,
       reactionProgram: this.program,
       reactionGasRate: gas.bubbleRate });
-    this.stocks.advance(this.sample, dt, this.physics.vortex.surface);
+    // Hydrating powder cakes in place. Rebuilding loose rigid grains for
+    // every fraction of newly bound water also destabilizes contact solving.
+    if (this.program === copperHydration && this.progress > 0) this.sample.stockMotion = undefined;
+    else this.stocks.advance(this.sample, dt, this.physics.vortex.surface);
     if (this.protocol === 'golden-rain' && this.phase === 'settle') this.goldenRainStage = 'settle';
     if (this.sample.volume_ml > 0.01) this.appearance.advance(dt, {
-      color: supernatantColor(this.sample.contents, this.sample.volume_ml) ?? this.sample.liquidColor ?? '#f8fafc',
+      color: supernatantColor(this.sample.contents, this.sample.volume_ml)
+        ?? multiChromophoreBeerLambertColor(this.sample.contents, this.sample.volume_ml)
+        ?? this.sample.liquidColor ?? '#f8fafc',
       turbidity: this.physics.cloudiness, radius: profile.r(vesselLiquidSurfaceY(this.sample)),
       suspensions: this.physics.precipitationSystems,
       baseY: profile.baseY, fillY: this.physics.vortex.surface
@@ -630,8 +715,12 @@ export class AutoExperiment {
     return this.donors.reduce((sum, d) => sum + (d.solid?.flights.reduce((mass, f) => mass + (f.arrived ? 0 : f.mass_g), 0) ?? 0)
       + (d.liquidDrops?.reduce((mass, drop) => mass + (drop.arrived ? 0 : drop.mass_g), 0) ?? 0), 0);
   }
+  get precipitatingMass_g() {
+    return this.protocol ? goldenRainInventory(this.sample).solid_g
+      : [...this.physics.precipitationSystems.values()].reduce((sum, system) => sum + system.lastInputMass_g, 0);
+  }
   get settledFraction() {
-    const state = goldenRainInventory(this.sample), total = state.solid_g;
+    const total = this.precipitatingMass_g;
     if (!(total > 1e-12)) return 0;
     return Math.max(0, Math.min(1, this.physics.sedimentBed.amount_g / total));
   }
@@ -754,14 +843,30 @@ export class AutoExperiment {
   donorPoseAt(time: number): { position: [number, number, number]; tilt: number } {
     if (this.donors[this.donorIndex]?.row.phase === 'g') return { position: gasSourceHome(this.gasOrdinal(this.donorIndex), this.donors[this.donorIndex].row.moles), tilt: 0 };
     const donor = this.donors[this.donorIndex];
-    const home = donorHome(this.donorIndex), hover: [number, number, number] = donor?.doseMode === 'dropper'
+    const isSolid = donor?.row.phase === 's';
+    const home = donorHome(this.donorIndex);
+    const hover: [number, number, number] = donor?.doseMode === 'dropper'
       ? [this.sample.position[0], receiverLipWorld(this.sample)[1] + 0.4 - AUTO_DROPPER_TIP_LOCAL_Y * AUTO_DROPPER_SCALE, this.sample.position[2]]
-      : [-1, 2.8, 0];
+      : isSolid
+        ? [this.sample.position[0] - 0.54, receiverLipWorld(this.sample)[1] + 0.52, this.sample.position[2]]
+        : [-1, 2.8, 0];
     const t = this.phase === 'carry' ? smooth(time / AUTO_TIMING.carry)
       : this.phase === 'return' ? 1 - smooth((time - AUTO_TIMING.upright) / AUTO_TIMING.return) : this.phase === 'dose' ? 1 : 0;
     const position = home.map((n, k) => n + (hover[k] - n) * t) as [number, number, number];
-    position[1] += Math.sin(t * Math.PI) * 0.8;
+    position[1] += Math.sin(t * Math.PI) * (isSolid ? 0.55 : 0.8);
     if (donor?.doseMode === 'dropper') return { position, tilt: 0 };
+    if (isSolid) {
+      // Natural laboratory spatula/scoopula tilt (~36 deg) with gentle tap instead of upside-down flask pouring
+      const tipProgress = smooth(time / AUTO_TIMING.tilt);
+      const tap = this.phase === 'dose' && time >= AUTO_TIMING.tilt
+        ? Math.sin((time - AUTO_TIMING.tilt) * 16) * 0.045 * Math.max(0, 1 - (time - AUTO_TIMING.tilt) / AUTO_TIMING.flow)
+        : 0;
+      return {
+        position,
+        tilt: this.phase === 'dose' ? -0.62 * tipProgress + tap
+          : this.phase === 'return' ? this.returnTilt * (1 - smooth(time / AUTO_TIMING.upright)) : 0,
+      };
+    }
     const remaining = this.phase === 'dose' ? 1 - smooth((time - AUTO_TIMING.tilt - AUTO_TIMING.flight) / AUTO_TIMING.flow) : 0;
     const pouringTilt = this.phase === 'dose' || this.phase === 'return' ? donorPouringTilt(remaining) : 0;
     return { position, tilt: this.phase === 'dose' ? -pouringTilt * smooth(time / AUTO_TIMING.tilt)
@@ -787,7 +892,13 @@ export class AutoExperiment {
   }
   donorLipAt(time: number): [number, number, number] {
     const { position, tilt } = this.donorPoseAt(time);
-    if (this.donors[this.donorIndex]?.doseMode === 'dropper') return [position[0], position[1] + AUTO_DROPPER_TIP_LOCAL_Y * AUTO_DROPPER_SCALE, position[2]];
+    const donor = this.donors[this.donorIndex];
+    if (donor?.doseMode === 'dropper') return [position[0], position[1] + AUTO_DROPPER_TIP_LOCAL_Y * AUTO_DROPPER_SCALE, position[2]];
+    if (donor?.row.phase === 's') {
+      const x = 0.54, y = 0.04;
+      return [position[0] + x * Math.cos(tilt) - y * Math.sin(tilt),
+        position[1] + x * Math.sin(tilt) + y * Math.cos(tilt), position[2]];
+    }
     const x = 0.35 * 0.6, y = 1.48 * 0.6;
     return [position[0] + x * Math.cos(tilt) - y * Math.sin(tilt),
       position[1] + x * Math.sin(tilt) + y * Math.cos(tilt), position[2]];

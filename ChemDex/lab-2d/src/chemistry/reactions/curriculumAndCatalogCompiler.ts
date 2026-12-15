@@ -6,6 +6,11 @@
 
 import curriculumData from '../../data/curriculum/curriculumCore.json';
 import {
+  SHARED_AQUEOUS_CHROMOPHORES,
+  SHARED_GAS_PROFILES,
+  SHARED_PRECIPITATE_PROFILES,
+} from '@shared/chemistry/lab-species-visuals.mjs';
+import {
   PhysicalState,
   PrecipitateMorphology,
   ReactionArchetype,
@@ -21,6 +26,7 @@ export interface CompiledReactionEntry extends ReactionDefinition {
   requiresCatalyst?: boolean;
   catalystFormula?: string;
   requiresLight?: boolean;
+  requiresElectrolysis?: boolean;
   requiresAlkaneExcess?: boolean;
   tags?: string[];
 }
@@ -232,9 +238,10 @@ function parseHeatingAndCatalystConditions(
     id !== 'glucose_fermentation' &&
     !lower.startsWith('men,');
   const isHighTempSolidOrBurn =
-    /(decomp|thermal|_heat|combustion|_burn$|_o2$|^mg_o2|^fe_o2|^cu_o2|^c_o2|^s_o2|^p_o2|^h2_o2|^n2_h2|^so2_o2|^fe_s|^zn_s|^cu_s|^al_s|^al_fe2o3|^cuo_h2|^cuo_c|^fe2o3_co|^kclo3|^kmno4)/i.test(
+    /(decomp|thermal|_heat|combustion|_burn$|_o2$|^mg_o2|^fe_o2|^cu_o2|^c_o2|^s_o2|^p_o2|^h2_o2|^n2_h2|^so2_o2|^fe_s|^zn_s|^cu_s|^al_s|^al_fe2o3|^cuo_h2|^cuo_c|^fe2o3_co|^kclo3_(?:decomp|thermal|heat)|^kmno4_(?:decomp|thermal|heat))/i.test(
       id
     );
+  const isTollensWarming = /tollens|silver_mirror/i.test(id);
   const isCombustion =
     id.includes('combustion') ||
     id.includes('_burn') ||
@@ -247,6 +254,7 @@ function parseHeatingAndCatalystConditions(
   const isMandatoryHeat =
     isThermalDecomp ||
     isHighTempSolidOrBurn ||
+    isTollensWarming ||
     isCombustion ||
     isDehydration ||
     isCalcination ||
@@ -266,7 +274,7 @@ function parseHeatingAndCatalystConditions(
   else if (isCalcination || family === 'thermal') minTemp_c = 85;
   else if (isCombustion) minTemp_c = 65;
   else if (isHotConcAcid || isThermalDecomp || isHighTempSolidOrBurn) minTemp_c = 65;
-  else if (lower.includes('bể nước') || lower.includes('làm ấm') || lower.includes('đun nhẹ')) minTemp_c = 50;
+  else if (isTollensWarming || lower.includes('bể nước') || lower.includes('làm ấm') || lower.includes('đun nhẹ')) minTemp_c = 50;
   else if (isMandatoryHeat) minTemp_c = 65;
 
   let catalystFormula = catalyst;
@@ -314,6 +322,29 @@ function inferDeltaH(
   return -32.0;
 }
 
+const SHARED_PRECIP_BY_NORM: Record<string, { colorHex: string; morphology: PrecipitateMorphology }> = Object.fromEntries(
+  Object.entries(SHARED_PRECIPITATE_PROFILES).map(([formula, prof]) => {
+    const morphMap: Record<string, PrecipitateMorphology> = {
+      fine_powder: 'powder',
+      curdy: 'curdy',
+      gel_like: 'gel',
+      flocculent: 'floc',
+      crystalline: 'crystalline',
+      plates: 'plates',
+      colloid: 'colloidal',
+      granular: 'powder',
+      amorphous_black: 'powder',
+    };
+    return [normalizeFormula(formula), { colorHex: prof.colorHex, morphology: morphMap[prof.morphology] ?? 'powder' }];
+  })
+);
+const SHARED_GAS_BY_NORM: Record<string, string> = Object.fromEntries(
+  Object.entries(SHARED_GAS_PROFILES).map(([formula, prof]) => [normalizeFormula(formula), prof.colorHex])
+);
+const SHARED_AQ_COLOR_BY_NORM: Record<string, string> = Object.fromEntries(
+  Object.entries(SHARED_AQUEOUS_CHROMOPHORES).map(([formula, hex]) => [normalizeFormula(formula), hex])
+);
+
 function buildVisualProfile(
   id: string,
   reactants: StoichiometricSpecies[],
@@ -334,7 +365,7 @@ function buildVisualProfile(
 
   if (solidProduct) {
     const key = normalizeFormula(solidProduct.formula);
-    const style = PRECIPITATE_STYLE_MAP[key] ?? {
+    const style = PRECIPITATE_STYLE_MAP[key] ?? SHARED_PRECIP_BY_NORM[key] ?? {
       colorHex: '#e2e8f0',
       morphology: 'powder' as PrecipitateMorphology,
     };
@@ -360,7 +391,7 @@ function buildVisualProfile(
 
   if (gasProduct) {
     const gKey = normalizeFormula(gasProduct.formula);
-    const colorHex = GAS_COLOR_MAP[gKey];
+    const colorHex = GAS_COLOR_MAP[gKey] ?? SHARED_GAS_BY_NORM[gKey];
     const hasAlkaliOrActive = reactants.some(r => ['NA', 'K', 'CA', 'MG', 'ZN'].includes(normalizeFormula(r.formula)));
     const isH2 = gKey === 'H2';
     visual.gas = {
@@ -396,10 +427,17 @@ function buildVisualProfile(
     controllerId = 'saponification_emulsion';
   }
 
-  // Aqueous optical coloration hints
+  // Aqueous optical coloration hints (shared chromophore registry + complexation)
   const normProducts = products.map(p => normalizeFormula(p.formula));
+  const sharedAqColor = normProducts.map(f => SHARED_AQ_COLOR_BY_NORM[f]).find(Boolean);
   if (explicitLiquidColor && explicitLiquidColor.startsWith('#')) {
     visual.colorChange = { resultingColorHex: explicitLiquidColor };
+  } else if (sharedAqColor) {
+    visual.colorChange = { resultingColorHex: sharedAqColor };
+    if (family === 'complexation') {
+      archetype = 'complexation';
+      controllerId = 'blue_copper_polyol_complex';
+    }
   } else if (normProducts.some(f => f.startsWith('CU(') || f === 'CUCL2' || f === 'CUSO4' || f === 'CU(NO3)2')) {
     const isComplex = normProducts.some(f => f.includes('NH3') || f.includes('C3H7O3') || f.includes('C6H11O6'));
     visual.colorChange = { resultingColorHex: isComplex ? '#184ba6' : '#0284c7' };
@@ -561,6 +599,7 @@ function compileCatalogReactions(entries: RawCatalogEntry[]): CompiledReactionEn
       provenance: 'catalog',
       family: raw.family,
       requiresLight: raw.conditions?.activation === 'light',
+      requiresElectrolysis: raw.family === 'electrolysis',
       name_en: raw.title_vi || raw.equation,
       name_vi: raw.title_vi || raw.equation,
       equation: raw.equation,

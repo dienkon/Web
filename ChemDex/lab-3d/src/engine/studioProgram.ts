@@ -1,3 +1,5 @@
+import { ironEquilibrium } from '../science/indicatorExperiments';
+import { silverAmmoniaExtent } from '../science/silverAmmonia';
 import type { ReactionProgram } from '../shared/programSchema';
 import type { SubstanceContent, VesselState } from '../types/chemistry';
 import type { ActiveKineticsState, Language } from '../store/useAppStore';
@@ -46,7 +48,7 @@ export function createStudioSample(program: ReactionProgram, shell: VesselState,
   if (variant && program.id !== 'h2o2_mno2') throw new Error('Biến thể bọt chỉ dành cho mẫu O2 đã khai báo.');
   const concentrated = ['cu_hno3_conc', 'cu_conc_h2so4', 'kcl_conc_h2so4', 'water_into_h2so4', 'h2so4_dilution'].includes(program.id);
   const aluminumSpecimen = isAluminumReaction(program.id);
-  const extent = concentrated ? 0.01 : aluminumSpecimen ? 0.0001 : program.id === 'iodine_clock' ? 0.0005 : 0.001;
+  const extent = program.id === 'cuso4_hydration' ? 0.01 : concentrated ? 0.01 : aluminumSpecimen ? 0.0001 : program.id === 'iodine_clock' ? 0.0005 : 0.001;
   const contents: SubstanceContent[] = [];
   for (const species of program.chemistry.species.filter(item => item.role !== 'product')) {
     if (program.chemistry.representation === 'indicator' && ['In_basic', 'HIn_acidic', 'In_blue'].includes(species.formula)) continue;
@@ -57,12 +59,25 @@ export function createStudioSample(program: ReactionProgram, shell: VesselState,
     const indicator = ['Phenolphthalein', 'Methyl_Orange', 'Bromothymol_Blue'].includes(species.formula);
     // The copper demonstration adds genuinely excess ammonia (2 M in the
     // authored 30 mL specimen), rather than assuming 4 equivalents clears gel.
-    const moles = program.id === 'iodine_clock' && species.formula === 'KIO3' ? 0.001
+    // Use finite carrier and catalyst stocks large enough to survive transfer,
+    // evaporation and product dilution throughout these virtual demonstrations.
+    const moles = program.id === 'cu_hno3_conc' && species.formula.startsWith('HNO3') ? 0.09
+      // In a 250 mL beaker the nominal film is shallower than the rigid
+      // grains' contact margin. Keep a finite liquid pool through conversion.
+      : program.id === 'kcl_conc_h2so4' && species.formula === 'H2SO4' ? 0.08
+      : program.id === 'boron_methanol_green_flame' && species.formula === 'CH3OH' ? 0.15
+      : program.id === 'elephant_toothpaste_3d' && species.formula === 'SDS' ? .0006
+      : program.id === 'elephant_toothpaste_3d' && species.formula === 'H2O2' ? .014
+      : program.id === 'carbon_snake_sucrose' && species.role === 'catalyst' ? 0.01
+      : program.id === 'al_i2_water_catalyst' && species.role === 'catalyst' ? 0.005
+      : program.id === 'iodine_clock' && species.formula === 'KIO3' ? 0.001
+      : program.id === 'agcl_nh3' && species.formula === 'NH3' ? 0.024
       : program.id === 'cuso4_nh3' && species.formula === 'NH3' ? 0.06
       : program.id === 'ethanol_na_sandbox' && species.formula === 'C2H5OH' ? 0.25
       : indicator ? 1e-7 : species.role === 'reactant' || program.chemistry.representation === 'indicator' ? species.coeff * extent : 1e-5;
     if (!Number.isFinite(moles) || moles <= 0) throw new Error('Lượng mẫu không hợp lệ.');
-    let formula = species.formula;
+    let formula = program.id === 'fe_cl2_burn' && species.formula === 'Fe' ? 'Fe (wire)'
+      : program.id === 'cuso4_hydration' && species.formula === 'CuSO4' ? 'CuSO4 (solid)' : species.formula;
     if (concentrated && ['HNO3', 'H2SO4'].some(acid => sameMolecularFormula(acid, formula))) {
       if (identifySpecies(formula).concentration !== 'concentrated') formula += ' (conc)';
     }
@@ -93,12 +108,12 @@ export function createStudioSample(program: ReactionProgram, shell: VesselState,
     const fraction = sameMolecularFormula(acid.formula, 'HNO3') ? 0.68 : 0.98;
     addWater(acid.mass_g * (1 / fraction - 1));
   }
-  else if (contents.some(item => item.phase === 'aq') || program.id.endsWith('_dissolution')
+  else if (contents.some(item => item.phase === 'aq') || program.id.endsWith('_dissolution') || program.id === 'glycerol_cuoh2_complex'
     || program.id === 'na_h2o' || program.id === 'k_h2o' || program.id === 'li_h2o'
-    || program.id === 'ca_h2o' || program.id === 'cao_h2o_slaking' || program.id === 'cac2_h2o') {
+    || program.id === 'ca_h2o' || program.id === 'cao_h2o_slaking' || program.id === 'cac2_h2o' || program.id === 'p2o5_water_hiss') {
     const fluidMass = contents.filter(item => item.phase === 'l' || item.phase === 'aq').reduce((sum, item) => sum + item.mass_g, 0);
     if (fluidMass >= 30) throw new Error('Mẫu vượt ngân sách dung môi của ví dụ.');
-    addWater(30 - fluidMass);
+    addWater((program.id.startsWith('chemical_garden_') ? 110 : 30) - fluidMass);
   }
   const liquid = contents.filter(item => item.phase === 'l' || item.phase === 'aq');
   const fluidMass = liquid.reduce((sum, item) => sum + item.mass_g, 0);
@@ -130,11 +145,20 @@ export function createStudioSample(program: ReactionProgram, shell: VesselState,
 
 export function planStudioProgram(program: ReactionProgram, vessel: VesselState, language: Language) {
   const reactionContents = bulkInventory(vessel.contents);
+  if (program.id === 'fecl3_kscn') {
+    const iron = ironEquilibrium(vessel);
+    if (iron && iron.delta <= 0) return { unmet: [language === 'vi'
+      ? 'Pha loãng làm giảm lượng phức ở cân bằng.' : 'Dilution favours dissociation of the complex.'], kinetics: null };
+  }
   const aluminumLimit = aluminumReactionExtent(program.id, reactionContents, vessel.volume_ml, vessel.temperature_c);
   if (aluminumLimit !== undefined && !(aluminumLimit !== null && aluminumLimit > 1e-12)) {
     return { unmet: [language === 'vi' ? aluminumLimit === null ? 'Mô hình hiện tại chưa hỗ trợ hỗn hợp nhôm này.'
       : 'Không có lượng phản ứng nhôm mới ở điều kiện hiện tại.'
       : aluminumLimit === null ? 'The current aluminum model does not support this mixture.' : 'No new aluminum reaction extent is available under the current conditions.'], kinetics: null };
+  }
+  if (program.id === 'agcl_nh3' && !silverAmmoniaExtent(reactionContents)) {
+    return { unmet: [language === 'vi' ? 'Không còn AgCl có thể tan thêm ở điều kiện này.'
+      : 'No further AgCl dissolution under these conditions.'], kinetics: null };
   }
   if (program.id === 'feoh3_hcl' && !((ferricHydroxideDissolutionExtent(reactionContents, vessel.volume_ml, vessel.temperature_c) ?? 0) > 0)) {
     return { unmet: [language === 'vi' ? 'Mẫu chưa có lượng hòa tan Fe(OH)₃ được hỗ trợ ở điều kiện hiện tại.'
@@ -168,7 +192,9 @@ export function planStudioProgram(program: ReactionProgram, vessel: VesselState,
   const end = applyProgramToLedger(program, vessel, 1);
   const kinetics: ActiveKineticsState = {
     vesselId: vessel.id, reactionId: program.id, progress: 0,
-    duration: program.id === 'na_h2o' ? sodiumReactionDuration(vessel) : program.visual.duration_s || 5,
+    duration: program.id === 'na_h2o' ? sodiumReactionDuration(vessel)
+      : program.chemistry.kinetics.model === 'heat_activated' ? 2 * program.chemistry.kinetics.halfTime_s
+      : program.visual.duration_s || 5,
     startTime: Date.now(), reactionName: language === 'vi' ? program.explain.observation_vi : program.explain.observation_en,
     equation: program.chemistry.equation, initialLiquidColor: vessel.liquidColor ?? '#f8fafc',
     targetLiquidColor: end.liquidColor ?? vessel.liquidColor ?? '#f8fafc', hasGas: end.hasGas ?? false,

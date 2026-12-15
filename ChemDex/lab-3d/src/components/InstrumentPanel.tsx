@@ -214,12 +214,12 @@ function InstrumentDetails({ id }: { id: InstrumentId }) {
   const latest = notices.filter(notice => notice.tool === id).at(-1);
   return <div className="space-y-4">
     <p className="text-xs text-slate-600">{definition.description}</p>
-    <div className="rounded-xl bg-slate-900 p-4 text-white">
+    <div className="rounded-xl border border-slate-200 bg-slate-50/90 p-4 text-slate-900 shadow-2xs">
       <div className="flex items-baseline gap-2">
-        <output aria-label={`Số đọc ${definition.name}`} className={`text-2xl font-mono ${reading.valid ? 'text-emerald-300' : 'text-slate-400'}`}>{reading.value}</output>
-        <span className="text-xs">{reading.unit}</span>
+        <output aria-label={`Số đọc ${definition.name}`} className={`text-2xl font-mono font-bold ${reading.valid ? 'text-emerald-700' : 'text-slate-400'}`}>{reading.value}</output>
+        <span className="text-xs font-medium text-slate-600">{reading.unit}</span>
       </div>
-      <p className="mt-1 text-xs text-slate-300">{reading.context}</p>
+      <p className="mt-1 text-xs text-slate-600">{reading.context}</p>
     </div>
     <dl className="space-y-2 text-xs">
       {reading.details.map(detail => <div key={detail.label} className="flex justify-between gap-3">

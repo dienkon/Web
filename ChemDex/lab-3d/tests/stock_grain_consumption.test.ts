@@ -162,7 +162,9 @@ describe('inventory assigned to individual stock carriers', () => {
 
   it('manual and automatic ticks accept the same finite wet-grain yield', () => {
     const sample = vessel(), program = getProgramById('zn_hcl')!, kinetics = planStudioProgram(program, sample, 'vi').kinetics!;
-    kinetics.duration = 0.0001;
+    // Accelerate only this specimen to reach the wet grain limit in one step.
+    kinetics.program = structuredClone(program);
+    kinetics.program.chemistry.kinetics.halfTime_s = 0.0001;
     const auto = new AutoExperiment(program.id, false);
     const internal = auto as unknown as { lesson: unknown; kinetics: typeof kinetics; baseline: VesselState };
     internal.lesson = undefined; internal.kinetics = structuredClone(kinetics); internal.baseline = structuredClone(sample);

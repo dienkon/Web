@@ -144,22 +144,62 @@ export function classifyKineticProfile(sim: SimulationResult): KineticProfile {
     };
   }
 
-  if (primaryId.includes('iodine_clock') || primaryId.includes('thiosulfate') || primaryId.includes('sulfur_clock')) {
+  if (primaryId.includes('iodine_clock')) {
+    return {
+      kineticClass: 'clock_induction',
+      baseDuration_s: 0.16, // Crisp <0.18s Landolt midnight-blue flash after induction delay!
+      inductionDelay_s: 2.6,
+      stageLabels_vi: [
+        'Giai đoạn cảm ứng Landolt (dung dịch trong suốt)',
+        'Chuyển màu xanh tím đột ngột (I₂ + tinh bột)!',
+        'Sắc xanh đen đồng hồ iốt lan tức thì',
+        'Hoàn tất đồng hồ hóa học Landolt',
+      ],
+      stageLabels_en: [
+        'Landolt induction countdown (crystal clear)',
+        'Instantaneous midnight-blue flash!',
+        'Bulk iodine-starch complex flash',
+        'Landolt clock complete',
+      ],
+    };
+  }
+
+  if (primaryId.includes('thiosulfate') || primaryId.includes('sulfur_clock')) {
     return {
       kineticClass: 'clock_induction',
       baseDuration_s: 5.5,
-      inductionDelay_s: primaryId.includes('iodine_clock') ? 2.6 : 1.6,
+      inductionDelay_s: 1.6,
       stageLabels_vi: [
-        'Giai đoạn cảm ứng (trao đổi điện tử chậm)',
-        'Tạo keo / iốt tự do đột ngột chuyển màu',
-        'Phát triển mật độ màu đặc trưng toàn bình',
-        'Ổn định hệ đồng hồ hóa học',
+        'Giai đoạn cảm ứng tạo mầm lưu huỳnh keo',
+        'Lưu huỳnh keo S⁰ bắt đầu làm đục dung dịch',
+        'Độ đục Tyndall vàng nhạt tăng mạnh',
+        'Ổn định hệ keo lưu huỳnh',
       ],
       stageLabels_en: [
-        'Induction delay phase',
-        'Sudden clock transition onset',
-        'Bulk optical density transition',
-        'Clock equilibrium reached',
+        'Sulfur colloid induction delay',
+        'Colloidal sulfur cloud onset',
+        'Tyndall turbidity intensifying',
+        'Colloidal sulfur equilibrium',
+      ],
+    };
+  }
+
+  if (primaryId.includes('chemical_chameleon')) {
+    return {
+      kineticClass: 'catalytic',
+      baseDuration_s: 7.0,
+      inductionDelay_s: 0.25,
+      stageLabels_vi: [
+        'MnO₄⁻ tím đậm bắt đầu bị khử trong kiềm',
+        'Chuyển sắc xanh lam → xanh lục ngọc MnO₄²⁻',
+        'Màu xanh lục ánh vàng hổ phách lan toàn bình',
+        'Hoàn tất chuyển màu Tắc kè hoa hóa học',
+      ],
+      stageLabels_en: [
+        'Deep purple MnO4- reduction onset',
+        'Sweeping royal blue -> emerald green MnO4^2-',
+        'Shifting toward golden-amber hue',
+        'Chemical Chameleon cascade complete',
       ],
     };
   }
@@ -474,6 +514,7 @@ export function prepareVesselSimulation(
   const simOptions = {
     oxygenFraction: envContext?.oxygenFraction,
     initialSolidMassByFormula: vessel.initialSolidMassByFormula,
+    allowElectrolysis: Boolean(vessel.has9VBatterySubmerged),
   };
   const probeSim = runSimulationCycle(
     nextContents,
@@ -703,6 +744,7 @@ export function stepVesselKineticTick(
   const simOptions = {
     oxygenFraction: envContext?.oxygenFraction,
     initialSolidMassByFormula: eq.initialSolidMassByFormula,
+    allowElectrolysis: Boolean(eq.has9VBatterySubmerged),
   };
   if (!job || job.completed) {
     const probe = runSimulationCycle(
@@ -816,7 +858,7 @@ export function stepVesselKineticTick(
     profile.kineticClass === 'surface_slow'
       ? Math.max(0.28, Math.pow(Math.max(0.02, 1 - job.progress), 0.35))
       : 1;
-  const rawStep = (dt / Math.max(0.45, profile.baseDuration_s)) * tempFactor * stirFactor * depletionFade;
+  const rawStep = (dt / Math.max(0.12, profile.baseDuration_s)) * tempFactor * stirFactor * depletionFade;
 
   const prevProgress = job.progress;
   const nextProgress = Math.min(1, prevProgress + rawStep);
@@ -946,6 +988,13 @@ export function stepVesselKineticTick(
     fumeColorHex: targetResult.hasFumes && nextProgress >= 0.12 ? targetResult.fumeColorHex : eq.fumeColorHex,
     hasSilverMirror: showSilverMirror,
     silverMirrorProgress: nextSilverMirrorProgress,
+    hasChemiluminescence: Boolean(eq.hasChemiluminescence || targetResult.hasChemiluminescence),
+    chemiluminescenceColorHex: targetResult.chemiluminescenceColorHex ?? eq.chemiluminescenceColorHex,
+    hasCarbonSnake: Boolean(eq.hasCarbonSnake || targetResult.hasCarbonSnake),
+    isEtchedGlass: Boolean(eq.isEtchedGlass || targetResult.isEtchedGlass),
+    hasChemicalGarden: Boolean(eq.hasChemicalGarden || targetResult.hasChemicalGarden),
+    chemicalGardenColorHex: targetResult.chemicalGardenColorHex ?? eq.chemicalGardenColorHex,
+    hasElectrolysisPlume: Boolean(eq.hasElectrolysisPlume || targetResult.hasElectrolysisPlume),
     flameTestColorHex: targetResult.flameTestColorHex ?? eq.flameTestColorHex,
     activeControllerIds: isDone ? [] : (targetResult.activeControllerIds ?? eq.activeControllerIds),
     solidChunks,
@@ -956,7 +1005,7 @@ export function stepVesselKineticTick(
     activeReactionProgress: isDone ? undefined : nextProgress,
     unmetConditionHint_vi: undefined,
     unmetConditionHint_en: undefined,
-    mass_g: Math.round(((eq.tare_g || 0) + nextContents.reduce((s, c) => s + c.mass_g, 0)) * 100) / 100,
+    mass_g: Math.round(((eq.tare_g || 0) + nextContents.reduce((s, c) => s + c.mass_g, 0)) * 1000) / 1000,
   };
 
   let completedReactions: ReactionExecutionRecord[] = [];

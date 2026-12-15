@@ -33,10 +33,12 @@ function conservation(initial: VesselState, current: VesselState) {
 }
 
 describe('Quantitative Studio specimens and playback', () => {
-  it('builds all 167 non-lesson, non-emission specimens with explicit consistent masses/phases', () => {
-    expect(ordinary).toHaveLength(167);
+  it('builds all 200 non-lesson, non-emission specimens with explicit consistent masses/phases', () => {
+    expect(ordinary).toHaveLength(200);
     for (const program of ordinary) {
-      const sample = createStudioSample(program, shell);
+      const garden = program.id.startsWith('chemical_garden_');
+      if (garden) expect(() => createStudioSample(program, shell)).toThrow(/sức chứa/);
+      const sample = createStudioSample(program, garden ? { ...shell, capacity_ml: 150 } : shell);
       expect(sample.contents.length, program.id).toBeGreaterThan(0);
       expect(sample.mass_g, program.id).toBeCloseTo(sample.contents.reduce((sum, item) => sum + item.mass_g, 0), 10);
       expect(sample.volume_ml, program.id).toBeLessThanOrEqual(sample.capacity_ml);

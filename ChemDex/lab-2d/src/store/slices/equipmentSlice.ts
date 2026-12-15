@@ -1,4 +1,4 @@
-import { EquipmentState } from '../../types/equipment';
+import { EquipmentState, GasConnection2D } from '../../types/equipment';
 import { prepareVesselSimulation } from '../../chemistry/reactions/kineticsSolver';
 import { kineticRuntime2D } from '../../chemistry/reactions/kineticsSolver';
 import { reactionRuntime2D } from '../../vfx/ReactionRuntime2D';
@@ -9,6 +9,7 @@ import type { LabSliceCreator, LabStoreState } from '../labStoreTypes';
 export type EquipmentSlice = Pick<
   LabStoreState,
   | 'equipment'
+  | 'gasConnections'
   | 'selectedEquipmentId'
   | 'selectEquipment'
   | 'addEquipment'
@@ -16,9 +17,15 @@ export type EquipmentSlice = Pick<
   | 'updatePosition'
   | 'toggleHeat'
   | 'setHotPlateSetpoint'
+  | 'setHotPlateRpm'
   | 'toggleHotPlateStir'
+  | 'setBurnerIntensity'
   | 'toggleBurnerFlameMode'
   | 'refuelBurner'
+  | 'refillWashBottle'
+  | 'rinseProbeOrTool'
+  | 'addGasConnection'
+  | 'removeGasConnection'
   | 'tareEquipment'
   | 'zeroEquipment'
   | 'togglePhMeterPower'
@@ -31,6 +38,7 @@ export type EquipmentSlice = Pick<
 
 export const createEquipmentSlice: LabSliceCreator<EquipmentSlice> = (set, get) => ({
   equipment: {},
+  gasConnections: [],
   selectedEquipmentId: null,
 
   selectEquipment: (id) => set({ selectedEquipmentId: id }),
@@ -73,8 +81,9 @@ export const createEquipmentSlice: LabSliceCreator<EquipmentSlice> = (set, get) 
       ph: 7.0,
       isOn: type === 'ph_meter' ? true : false,
       isCalibrated: type === 'ph_meter' ? true : undefined,
-      isStirred: type === 'hot_plate' ? true : false,
-      stirringSpeed: type === 'hot_plate' ? 0.85 : 0,
+      isStirred: false,
+      stirringSpeed: 0,
+      hotPlateRpm: type === 'hot_plate' ? 450 : undefined,
       setPoint_c: type === 'hot_plate' ? 120.0 : undefined,
       burnerFlameMode: type === 'bunsen_burner' ? 'roaring' : undefined,
       heatIntensity: type === 'bunsen_burner' ? 0.9 : undefined,
@@ -123,6 +132,7 @@ export const createEquipmentSlice: LabSliceCreator<EquipmentSlice> = (set, get) 
       return {
         ...pushSnapshot(state),
         equipment: next,
+        gasConnections: state.gasConnections.filter(c => c.sourceId !== id && c.targetId !== id),
         selectedEquipmentId: state.selectedEquipmentId === id ? null : state.selectedEquipmentId,
         history: [
           ...state.history,
@@ -297,6 +307,7 @@ export const createEquipmentSlice: LabSliceCreator<EquipmentSlice> = (set, get) 
     const eq = get().equipment[id];
     if (!eq || eq.type !== 'hot_plate') return;
     const nextStir = !(eq.isStirred ?? false);
+    const rpm = Math.max(150, eq.hotPlateRpm ?? 500);
     soundEngine.click();
     set(state => ({
       equipment: {
@@ -304,10 +315,139 @@ export const createEquipmentSlice: LabSliceCreator<EquipmentSlice> = (set, get) 
         [id]: {
           ...eq,
           isStirred: nextStir,
-          stirringSpeed: nextStir ? 0.85 : 0,
+          hotPlateRpm: nextStir ? rpm : eq.hotPlateRpm ?? 0,
+          stirringSpeed: nextStir ? Math.min(1, rpm / 1200) : 0,
         },
       },
     }));
+  },
+
+  setHotPlateRpm: (id, rpm) => {
+    const eq = get().equipment[id];
+    if (!eq || eq.type !== 'hot_plate') return;
+    const clamped = Math.max(0, Math.min(1200, Math.round(rpm / 50) * 50));
+    set(state => ({
+      equipment: {
+        ...state.equipment,
+        [id]: {
+          ...eq,
+          hotPlateRpm: clamped,
+          isStirred: clamped > 0,
+          stirringSpeed: clamped > 0 ? Math.max(0.15, clamped / 1200) : 0,
+        },
+      },
+    }));
+  },
+
+  setBurnerIntensity: (id, intensity) => {
+    const eq = get().equipment[id];
+    if (!eq || eq.type !== 'bunsen_burner') return;
+    const clamped = Math.round(Math.max(0.2, Math.min(1.0, intensity)) * 100) / 100;
+    set(state => ({
+      equipment: {
+        ...state.equipment,
+        [id]: {
+          ...eq,
+          heatIntensity: clamped,
+          flameState: !eq.isOn ? 'UNLIT' : clamped < 0.45 ? 'LOW_FLAME' : clamped < 0.78 ? 'MEDIUM_FLAME' : 'HIGH_FLAME',
+        },
+      },
+    }));
+  },
+
+  refillWashBottle: (id) => {
+    const eq = get().equipment[id];
+    if (!eq || eq.type !== 'wash_bottle') return;
+    soundEngine.pour(0.6);
+    set(state => ({
+      equipment: {
+        ...state.equipment,
+        [id]: {
+          ...eq,
+          volume_ml: eq.capacity_ml || 250,
+          mass_g: Math.round(((eq.tare_g || 60) + (eq.capacity_ml || 250)) * 1000) / 1000,
+          contents: [{ formula: 'H2O', moles: (eq.capacity_ml || 250) / 18.015, mass_g: eq.capacity_ml || 250, state: 'l' }],
+        },
+      },
+    }));
+  },
+
+  rinseProbeOrTool: (id) => {
+    const eq = get().equipment[id];
+    if (!eq) return;
+    soundEngine.drip();
+    set(state => ({
+      equipment: {
+        ...state.equipment,
+        [id]: {
+          ...eq,
+          isContaminated: false,
+          lastContactFormula: undefined,
+          loadedSaltFormula: undefined,
+          loadedFlameColorHex: undefined,
+        },
+      },
+    }));
+  },
+
+  addGasConnection: (sourceId, targetId) => {
+    const state = get();
+    const src = state.equipment[sourceId];
+    const tgt = state.equipment[targetId];
+    if (!src || !tgt || sourceId === targetId || !src.isContainer || !tgt.isContainer) return null;
+    const existing = state.gasConnections.find(
+      c => (c.sourceId === sourceId && c.targetId === targetId) || (c.sourceId === targetId && c.targetId === sourceId)
+    );
+    if (existing) return existing.id;
+    const id = `gas_tube_${Date.now()}_${Math.random().toString(36).slice(2, 5)}`;
+    const conn: GasConnection2D = {
+      id,
+      sourceId,
+      targetId,
+      createdAt: Date.now(),
+    };
+    soundEngine.click();
+    set(curr => ({
+      gasConnections: [...curr.gasConnections, conn],
+      equipment: {
+        ...curr.equipment,
+        [sourceId]: { ...src, isSealed: true },
+      },
+      history: [
+        ...curr.history,
+        {
+          id: `log_gas_conn_${Date.now()}`,
+          timestamp: Date.now(),
+          actionType: 'ADD_EQUIPMENT',
+          details_en: `Connected gas delivery tube: ${src.name} → ${tgt.name}`,
+          details_vi: `Đã nối ống dẫn khí: ${src.name_vi} → ${tgt.name_vi}`,
+          vesselId: sourceId,
+        },
+      ],
+    }));
+    return id;
+  },
+
+  removeGasConnection: (connectionId) => {
+    const conn = get().gasConnections.find(c => c.id === connectionId);
+    if (!conn) return;
+    soundEngine.click();
+    set(curr => {
+      const remaining = curr.gasConnections.filter(c => c.id !== connectionId);
+      const srcStillConnected = remaining.some(c => c.sourceId === conn.sourceId);
+      const src = curr.equipment[conn.sourceId];
+      return {
+        gasConnections: remaining,
+        ...(src && !srcStillConnected
+          ? {
+              equipment: {
+                ...curr.equipment,
+                [conn.sourceId]: { ...src, isSealed: false },
+              },
+            }
+          : {}),
+      };
+    });
   },
 
   toggleBurnerFlameMode: (id) => {
@@ -397,7 +537,7 @@ export const createEquipmentSlice: LabSliceCreator<EquipmentSlice> = (set, get) 
 
   togglePhMeterPower: (id) => {
     const eq = get().equipment[id];
-    if (!eq || eq.type !== 'ph_meter') return;
+    if (!eq || (eq.type !== 'ph_meter' && eq.type !== 'neon_tube')) return;
     soundEngine.click();
     set(state => ({
       equipment: {

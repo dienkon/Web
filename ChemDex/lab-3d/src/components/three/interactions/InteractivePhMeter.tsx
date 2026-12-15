@@ -10,6 +10,7 @@ import { simulationFrameDt } from '../../../core/clock';
 import { neutralizationProbeAttempt } from '../../../engine/neutralizationPractice';
 import { useInstrumentStore } from '../../../handling/instrumentState';
 import { probeDisplayKey, probeStatusText, type ProbeStatus } from '../../../handling/probeDisplay';
+import { LAB_3D_FONT } from '../../../render/labFont';
 
 /** Aqueous pH probe: the displayed value approaches the solution's chemistry
  * state. A dry probe has no valid pH measurement, rather than reading pH 7. */
@@ -92,13 +93,13 @@ export const InteractivePhMeter = React.memo(function InteractivePhMeter({ publi
       <planeGeometry args={[0.31, 0.22]} />
       <meshBasicMaterial color="#d9edce" />
     </mesh>
-    <Text ref={label} name="ph-probe-reading" position={[0, 0.55, 0.1]} fontSize={0.065} color="#18362c" anchorX="center" anchorY="middle">pH ---</Text>
-    {immersed && observation.basis && <Text position={[0, 0.47, 0.1]} fontSize={0.026} color="#36523a" anchorX="center" anchorY="middle">
+    <Text ref={label} font={LAB_3D_FONT} name="ph-probe-reading" position={[0, 0.55, 0.1]} fontSize={0.065} color="#18362c" anchorX="center" anchorY="middle">pH ---</Text>
+    {immersed && observation.basis && <Text font={LAB_3D_FONT} position={[0, 0.47, 0.1]} fontSize={0.026} color="#36523a" anchorX="center" anchorY="middle">
       {observation.basis === 'ideal_aqueous_25c' ? 'Mô hình 25 °C'
         : observation.basis === 'ideal_aqueous_temperature' ? `Mô hình ${observation.referenceTemperature_c!.toFixed(1)} °C`
           : observation.basis === 'scenario' ? 'Điều kiện kịch bản' : 'Chưa có mô hình pH'}
     </Text>}
-    <Text ref={statusLabel} name="ph-probe-status" position={[0, .36, .1]}
+    <Text ref={statusLabel} font={LAB_3D_FONT} name="ph-probe-status" position={[0, .36, .1]}
       fontSize={.028} maxWidth={.34} color="#36523a" anchorX="center" anchorY="middle">
       {useAppStore.getState().language === 'en' ? 'Probe outside sample' : 'Đầu đo ngoài mẫu'}
     </Text>

@@ -224,4 +224,30 @@ describe('ChemDex 2D — Lab-3D Reaction & Physics Parity Suite', () => {
     const workbenchAlerts = evaluateWorkbenchSafety([sealedHeated], DEFAULT_PPE_STATE);
     expect(workbenchAlerts.some(a => a.code === 'CLOSED_VESSEL_HEATING')).toBe(true);
   });
+
+  it('assigns distinct real electrochemical surface plating habits across Fe+CuSO4, Fe+CuCl2, Zn+CuSO4, Cu+AgNO3, and Zn+Pb(NO3)2', () => {
+    const run = (metal: string, salt: string) =>
+      runSimulationCycle(
+        [
+          { formula: metal, moles: 0.03, mass_g: 2.0, state: 's' },
+          { formula: salt, moles: 0.015, mass_g: 2.4, state: 'aq' },
+          { formula: 'H2O', moles: 2.5, mass_g: 45, state: 'l' },
+        ],
+        50,
+        25,
+      );
+
+    const feCuSO4 = run('Fe', 'CuSO4');
+    const feCuCl2 = run('Fe', 'CuCl2');
+    const znCuSO4 = run('Zn', 'CuSO4');
+    const cuAgNO3 = run('Cu', 'AgNO3');
+    const znPbNO32 = run('Zn', 'Pb(NO3)2');
+
+    expect(feCuSO4.surfacePlating?.coatingHabit).toBe('conformal_film');
+    expect(feCuCl2.surfacePlating?.coatingHabit).toBe('nodular_crust');
+    expect(znCuSO4.surfacePlating?.coatingHabit).toBe('spongy_moss');
+    expect(znCuSO4.surfacePlating?.coatingColorHex).not.toBe(feCuSO4.surfacePlating?.coatingColorHex);
+    expect(cuAgNO3.surfacePlating?.coatingHabit).toBe('acicular_dendrite');
+    expect(znPbNO32.surfacePlating?.coatingHabit).toBe('laminar_fern');
+  });
 });

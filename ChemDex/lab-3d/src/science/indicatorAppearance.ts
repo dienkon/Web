@@ -18,6 +18,10 @@ function blend(left: string, right: string, fraction: number): string {
 export function indicatorColor(indicator: string, ph: number): string | null {
   if (!Number.isFinite(ph)) return null;
   const token = indicator.toLowerCase();
+  if (token === 'litmus') {
+    return ph < 7 ? blend('#df3347', '#833bbd', (ph - 4.5) / 2.5)
+      : blend('#833bbd', '#225dcc', (ph - 7) / 1.3);
+  }
   if (token.includes('phenolphthalein')) {
     const fraction = 1 / (1 + 10 ** (9.4 - ph));
     return blend('#f8fafc', '#ec4899', fraction);
@@ -36,7 +40,7 @@ export function indicatorColor(indicator: string, ph: number): string | null {
 
 /** No stain from a zero-dose or gaseous indicator, or from labels alone. */
 export function solutionIndicatorColor(contents: readonly SubstanceContent[], ph: number): string | null {
-  const indicators = contents.filter(item => item.moles > 0 && item.phase !== 's' && item.phase !== 'g')
+  const indicators = contents.filter(item => item.moles > 0 && (!item.location || item.location === 'bulk') && item.phase !== 's' && item.phase !== 'g')
     .map(item => indicatorKey(item.formula)).filter((key): key is string => key !== null);
   // Mixing several dyes needs their concentrations and absorption spectra.
   if (new Set(indicators).size !== 1) return null;

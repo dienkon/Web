@@ -1,3 +1,4 @@
+import { MAX_SIMULATED_FRAME_SECONDS } from '../core/clock';
 import RAPIER from '@dimforge/rapier3d-compat';
 import { Quaternion, Vector3 } from 'three';
 import { CONSTANTS } from '../core/units';
@@ -8,7 +9,7 @@ import type { ColliderShape, Vec3, Quat } from './types';
 import type { StockBoundaryFrame, StockContainerInput, StockGrainPose, StockGroupInput, StockWorldInput, StockWorldSnapshot } from './stockTypes';
 
 const DT = 1 / 120;
-const MAX_STEPS = 120;
+const MAX_STEPS = MAX_SIMULATED_FRAME_SECONDS / DT;
 // Condition millimetre contacts for Rapier's f32 geometry routines. All public
 // inputs, force calculations and snapshots remain SI; only solver lengths use
 // centimetres. Mass stays kg, hence solver force/impulse scales with length.
@@ -56,6 +57,20 @@ const convexChange = (before: RAPIER.ColliderDesc, after: RAPIER.ColliderDesc) =
 type Grain = { body: RAPIER.RigidBody; colliders: RAPIER.Collider[]; owner: string; pose: StockGrainPose; group: StockGroupInput; escaped: boolean;
   carried: boolean; coating: { mass_g: number; volume_ml: number }; volume_m3: number; collisionShapes: GrainShape[] };
 let initialized: Promise<void> | undefined;
+
+/** Lowest signed offset (m) of a grain's finite mesh relative to its center along a unit world axis. */
+function grainMinExtentAlong(g: Grain, pose: StockGrainPose, worldAxis: Vector3): number {
+  const sphereR = Math.cbrt(g.volume_m3 * 3 / (4 * Math.PI));
+  if (g.group.powder || !g.group.vertices.length) return -sphereR;
+  const localAxis = worldAxis.clone().applyQuaternion(new Quaternion(...pose.rotation).invert());
+  const verts = g.group.vertices;
+  let minDot = Infinity;
+  for (let i = 0; i < verts.length; i += 3) {
+    const dot = verts[i] * localAxis.x + verts[i + 1] * localAxis.y + verts[i + 2] * localAxis.z;
+    if (dot < minDot) minDot = dot;
+  }
+  return Number.isFinite(minDot) ? minDot * pose.scale_m : -sphereR;
+}
 
 /** Actual SI rigid contacts for finite, mass-bearing stock pieces. Powder
  * bodies are coarse numerical carriers, not resolved primary dust grains. */
@@ -419,20 +434,27 @@ export class StockWorld {
   }
   advance(seconds: number, paused: boolean) {
     this.reactions.clear();
-    if (!paused && Number.isFinite(seconds)) this.accumulator += Math.min(1, Math.max(0, seconds));
+    if (!paused && Number.isFinite(seconds)) this.accumulator += Math.min(MAX_SIMULATED_FRAME_SECONDS, Math.max(0, seconds));
     const count = Math.min(MAX_STEPS, Math.floor((this.accumulator + 1e-12) / DT));
     const starts = new Map([...this.containers].map(([id, c]) => {
       const q = c.body.rotation();
       return [id, { position: new Vector3(...si(c.body.translation())), rotation: new Quaternion(q.x, q.y, q.z, q.w) }];
     }));
+    const _swTargetPos = new Vector3();
+    const _swTargetQuat = new Quaternion();
+    const _swLerpPos = new Vector3();
+    const _swLerpQuat = new Quaternion();
     for (let steps = 0; !paused && this.accumulator + 1e-12 >= DT && steps < MAX_STEPS; steps++) {
       const targets = new Map<string, { position: Vector3; rotation: Quaternion; fromPosition: Vector3; fromRotation: Quaternion }>();
       let sweep = 0;
       for (const [id, c] of this.containers) {
         const start = starts.get(id)!, t = (steps + 1) / count;
-        const p = start.position.clone().lerp(new Vector3(...c.input.position_m), t);
-        const q = start.rotation.clone().slerp(new Quaternion(...c.input.rotation), t);
-        const fromPosition = new Vector3(...si(c.body.translation())), rotation = c.body.rotation();
+        _swTargetPos.set(c.input.position_m[0], c.input.position_m[1], c.input.position_m[2]);
+        _swTargetQuat.set(c.input.rotation[0], c.input.rotation[1], c.input.rotation[2], c.input.rotation[3]);
+        const p = start.position.clone().lerp(_swTargetPos, t);
+        const q = start.rotation.clone().slerp(_swTargetQuat, t);
+        const curT = c.body.translation();
+        const fromPosition = new Vector3(curT.x / S, curT.y / S, curT.z / S), rotation = c.body.rotation();
         const fromRotation = new Quaternion(rotation.x, rotation.y, rotation.z, rotation.w);
         sweep = Math.max(sweep, fromPosition.distanceTo(p) + fromRotation.angleTo(q) * Math.hypot(c.radius, Math.max(Math.abs(c.min), Math.abs(c.max))));
         if (fromPosition.distanceToSquared(p) > 1e-16 || fromRotation.angleTo(q) > 1e-7) {
@@ -447,6 +469,25 @@ export class StockWorld {
         row.mass += mass; for (let i = 0; i < 3; i++) row.before[i] += mass * v[i]; momentum.set(g.owner, row);
       }
       for (const g of this.grains.values()) {
+        // A free grain can cross an entire moving grain in a single 120 Hz
+        // tick. Refine the existing contact step only near a loaded receiver.
+        if (g.escaped && momentum.size && !g.body.isSleeping()) {
+          const velocity = g.body.linvel();
+          const travel = DT * Math.hypot(velocity.x, velocity.y, velocity.z) / S;
+          if (travel > Math.max(sweep, 0.001)) {
+            const p = g.body.translation();
+            for (const id of momentum.keys()) {
+              const target = targets.get(id), c = this.containers.get(id);
+              if (!target || !c) continue;
+              const reach = Math.hypot(c.radius, Math.max(Math.abs(c.min), Math.abs(c.max))) + travel;
+              if (Math.hypot(p.x / S - target.position.x, p.y / S - target.position.y,
+                p.z / S - target.position.z) <= reach) {
+                sweep = travel;
+                break;
+              }
+            }
+          }
+        }
         if (g.escaped || g.carried) continue;
         const fluid = this.containers.get(g.owner)?.input.fluid; g.body.resetForces(false);
         if (fluid) {
@@ -482,8 +523,10 @@ export class StockWorld {
       for (let substep = 1; substep <= contactSteps; substep++) {
         for (const [id, target] of targets) {
           const body = this.containers.get(id)!.body, t = substep / contactSteps;
-          body.setNextKinematicTranslation(target.fromPosition.clone().lerp(target.position, t).multiplyScalar(S));
-          body.setNextKinematicRotation(target.fromRotation.clone().slerp(target.rotation, t));
+          _swLerpPos.copy(target.fromPosition).lerp(target.position, t).multiplyScalar(S);
+          _swLerpQuat.copy(target.fromRotation).slerp(target.rotation, t);
+          body.setNextKinematicTranslation(_swLerpPos);
+          body.setNextKinematicRotation(_swLerpQuat);
         }
         this.world.step();
       }
@@ -510,28 +553,42 @@ export class StockWorld {
       const pose = this.pose(g), container = this.containers.get(g.owner), v = container?.input;
       if (v && container && v.colliders.length && !g.escaped) {
         const q = container.body.rotation();
-        const local = new Vector3(...pose.position_m).sub(new Vector3(...si(container.body.translation()))).applyQuaternion(new Quaternion(q.x, q.y, q.z, q.w).invert());
+        const containerQuat = new Quaternion(q.x, q.y, q.z, q.w);
+        const local = new Vector3(...pose.position_m).sub(new Vector3(...si(container.body.translation()))).applyQuaternion(containerQuat.clone().invert());
+        const containerUp = new Vector3(0, 1, 0).applyQuaternion(containerQuat);
+        // For tall solids (e.g. an iron nail whose head protrudes above a 100 mL beaker rim
+        // while its lower shaft is submerged inside), only mark mouth escape once the entire
+        // solid clears the rim rather than when its center alone crosses max.
+        const lowestLocalY = local.y + grainMinExtentAlong(g, pose, containerUp);
         const { min, max, radius } = container;
-        if (local.y < min - 0.005 || local.y > max + 0.001
-          || Math.hypot(local.x, local.z) > radius + 0.005 && local.y < max) escapes.push({ vesselId: g.owner, pose });
+        if (local.y < min - 0.005 || lowestLocalY > max + 0.001
+          || Math.hypot(local.x, local.z) > radius + 0.005 && lowestLocalY < max) escapes.push({ vesselId: g.owner, pose });
       }
       if (g.escaped) for (const target of this.containers.values()) {
         if (target.input.sealed) continue;
         const cavity = target.input.cavity; if (!cavity) continue;
         const q = target.body.rotation();
-        const local = new Vector3(...pose.position_m).sub(new Vector3(...si(target.body.translation()))).applyQuaternion(new Quaternion(q.x, q.y, q.z, q.w).invert());
+        const targetQuat = new Quaternion(q.x, q.y, q.z, q.w);
+        const local = new Vector3(...pose.position_m).sub(new Vector3(...si(target.body.translation()))).applyQuaternion(targetQuat.clone().invert());
+        const targetUp = new Vector3(0, 1, 0).applyQuaternion(targetQuat);
+        const lowestLocalY = local.y + grainMinExtentAlong(g, pose, targetUp);
         const points = cavity.points;
-        if (local.y < points[0][1] || local.y > points.at(-1)![1]) continue;
+        const cavityBottom = points[0][1], cavityTop = points.at(-1)![1];
+        if (local.y < cavityBottom || lowestLocalY > cavityTop) continue;
+        const queryY = Math.max(cavityBottom, Math.min(cavityTop, local.y));
         let radius = 0;
-        for (let i = 1; i < points.length; i++) if (local.y >= points[i - 1][1] && local.y <= points[i][1]) {
-          const t = (local.y - points[i - 1][1]) / Math.max(1e-20, points[i][1] - points[i - 1][1]);
+        for (let i = 1; i < points.length; i++) if (queryY >= points[i - 1][1] && queryY <= points[i][1]) {
+          const t = (queryY - points[i - 1][1]) / Math.max(1e-20, points[i][1] - points[i - 1][1]);
           radius = points[i - 1][0] + t * (points[i][0] - points[i - 1][0]); break;
         }
         if (Math.hypot(local.x, local.z) > radius) continue;
         const fluid = target.input.fluid;
-        let contact = fluid && pose.position_m.reduce((s, x, i) => s + x * fluid.normal[i], 0) - fluid.offset_m
-          <= Math.cbrt(g.volume_m3 * 3 / (4 * Math.PI));
-        if (!fluid) for (const collider of g.colliders) this.world.contactPairsWith(collider, other => {
+        const lowestAlongFluid = fluid
+          ? pose.position_m.reduce((s, x, i) => s + x * fluid.normal[i], 0)
+            + grainMinExtentAlong(g, pose, new Vector3(...fluid.normal))
+          : Infinity;
+        let contact = Boolean(fluid && lowestAlongFluid <= fluid.offset_m);
+        if (!contact) for (const collider of g.colliders) this.world.contactPairsWith(collider, other => {
           const id = (other.parent()?.userData as { stockId?: string } | undefined)?.stockId;
           const support = id ? this.grains.get(id) : undefined;
           if (this.colliderContainer.get(other.handle) === target.input.id || support?.owner === target.input.id && !support.escaped) {

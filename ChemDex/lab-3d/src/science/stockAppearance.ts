@@ -35,8 +35,10 @@ const solidColors: Readonly<Record<string, string>> = {
   'CoCl2.6H2O': '#be6686', 'CoCl2·6H2O': '#be6686', 'CoCl2': '#38bdf8',
   'NiSO4.6H2O': '#459f82', 'NiSO4·6H2O': '#459f82',
   'FeSO4.7H2O': '#a1bd9c', 'FeSO4·7H2O': '#a1bd9c', 'FeSO4': '#f1f5f9',
-  Li: '#d1d5db', Ca: '#9ca3af', MgO: '#f8fafc', FeS: '#27272a',
-  CaC2: '#52525b', KClO3: '#f8fafc', '(NH4)2Cr2O7': '#ea580c',
+  'Li': '#d1d5db', 'Be': '#94a3b8', 'Ca': '#9ca3af', 'MgO': '#f8fafc', 'FeS': '#27272a',
+  'CaC2': '#52525b', 'KClO3': '#f8fafc', '(NH4)2Cr2O7': '#ea580c',
+  'Al (powder)': '#94a3b8', 'B': '#44403c', 'H3BO3': '#f8fafc', 'CO2 (s)': '#f1f5f9',
+  'Si': '#475569', 'SiO2': '#f8fafc', 'P4': '#fef08a', 'P2O5': '#ffffff', 'CaF2': '#f1f5f9',
 };
 
 /** Apply only known, full stock identities; unfamiliar chemicals keep their
@@ -50,7 +52,7 @@ export function applyStockAppearance(chemical: ChemicalDefinition): void {
 export function stockSolidMaterial(chemical: ChemicalDefinition | undefined, morphology: SolidMorphology, formulaFallback?: string) {
   const effectiveFormula = chemical?.formula ?? formulaFallback ?? '';
   const metal = chemical?.category === 'metal'
-    || /^(Fe|Cu|Zn|Mg|Al|Na|K|Li|Ca)(?: \([^)]*\))?$/.test(effectiveFormula);
+    || /^(Fe|Cu|Zn|Mg|Al|Na|K|Li|Be|Ca)(?: \([^)]*\))?$/.test(effectiveFormula);
   const iodine = morphology === 'LUSTROUS_PLATES';
   const crystal = ['CUBIC_CRYSTAL', 'PRISMATIC_CRYSTAL', 'TABULAR_CRYSTAL', 'HYDRATE_CRYSTAL'].includes(morphology);
   return {

@@ -80,7 +80,12 @@ export function appendMetalDeposit(contents: SubstanceContent[], generated: Subs
       add(amount, carrierFormula, undefined, true);
       continue;
     }
-    if (!attached && actualConsumption && contactVessel.stockMotion) {
+    const hasPosedCarrier = Boolean(
+      contactVessel.stockMotion?.grains.some(
+        pose => pose.mass_g > 0 && sameMolecularFormula(pose.formula, carrierFormula),
+      ),
+    );
+    if (!attached && actualConsumption && hasPosedCarrier) {
       if (!hasAllocation) { allocatedMotion = allocateStockConsumption(contactVessel, contents); hasAllocation = true; }
       const molarMass = source.mass_g / source.moles;
       const losses = contacts.map(contact => ({ contact, moles: Math.max(0, contact.mass_g
@@ -99,10 +104,9 @@ export function appendMetalDeposit(contents: SubstanceContent[], generated: Subs
     const area = contacts.reduce((sum, contact) => sum + contact.wetArea, 0);
     if (area > 0) for (const contact of contacts) add(amount * (contact.wetArea / area), carrierFormula, contact.id);
     else {
-      // Static old specimens have no carrier-resolved history. Keep their
-      // formula-host approximation, while never attaching to a known dry ID.
-      const known = contactVessel.stockMotion?.grains.some(pose => sameMolecularFormula(pose.formula, carrierFormula));
-      add(amount, carrierFormula, undefined, !!known);
+      // Static or freshly-added unposed specimens have no carrier-resolved history yet.
+      // Keep their formula-host attachment unless a known posed carrier of the same metal is dry.
+      add(amount, carrierFormula, undefined, hasPosedCarrier);
     }
   }
   if (!(total > 0)) add(extra, substrate, undefined, true);

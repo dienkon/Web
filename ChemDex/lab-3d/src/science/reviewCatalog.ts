@@ -5,6 +5,7 @@ export interface ScienceReference {
 }
 
 export const SCIENCE_REFERENCES: Record<string, ScienceReference> = {
+  ironChlorine: { title: 'UW–Madison Demonstration Lab · Reaction of Chlorine with Iron', url: 'https://demolab.chem.wisc.edu/types-of-chemical-reactions-reaction-of-chlorine-with-iron/', scope: 'experiment' },
   copperAmmoniaThermo: { title: 'SKB TR-00-13: selected Cu(II)-ammine constants and reaction enthalpies, section 7.7.1.2', url: 'https://skb.com/publication/17527/TR-00-13.pdf', scope: 'research' },
   copperCoupled: { title: 'Purdue: Combined solubility and complex-ion equilibria', url: 'https://chemed.chem.purdue.edu/genchem/topicreview/bp/ch18/combine.php', scope: 'teaching_text' },
   aluminumEquilibrium: { title: 'PHREEQC WATEQ4F: amorphous aluminum hydroxide, hydrolysis and sulfate complexes', url: 'https://github.com/phreeqc-dev/phreeqc3/blob/master/database/wateq4f.dat', scope: 'research' },
@@ -27,6 +28,7 @@ export const SCIENCE_REFERENCES: Record<string, ScienceReference> = {
   copperAmmonia: { title: 'RSC: Transition elements and complex compounds', url: 'https://edu.rsc.org/experiments/transition-elements-and-complex-compounds-microscale-experiment-16-18-years/518.article', scope: 'experiment' },
   cobalt: { title: 'RSC: Equilibrium between two coloured cobalt species', url: 'https://edu.rsc.org/experiments/the-equilibrium-between-two-coloured-cobalt-species/1.article', scope: 'experiment' },
   chromate: { title: 'University of Washington: Chromate–dichromate equilibrium', url: 'https://chem.washington.edu/lecture-demos/chromate-dichromate-equilibrium', scope: 'experiment' },
+  luminol: { title: 'RSC: Chemiluminescence of luminol', url: 'https://edu.rsc.org/resources/chemiluminescence-of-luminol-a-cold-light-experiment/823.article', scope: 'experiment' },
   thiocyanate: { title: 'Harvard: Equilibrium of iron(III) thiocyanate', url: 'https://sciencedemonstrations.fas.harvard.edu/presentations/equilibrium-iron-iii-thiocyanate', scope: 'experiment' },
   prussian: { title: 'Perls’ Prussian blue staining and chemistry of Prussian blue and Turnbull blue', url: 'https://pmc.ncbi.nlm.nih.gov/articles/PMC12275683/', scope: 'research' },
   clock: { title: 'RSC: Chemical stop-clock, iodate/hydrogensulfite variant', url: 'https://edu.rsc.org/in-search-of-more-solutions/a-chemical-stop-clock-iodine-clock-reaction/598.article', scope: 'experiment' },
@@ -115,9 +117,10 @@ review('nh4cl_naoh', ['salts'], 'NH4+ chuyển thành NH3; làm ấm giúp đu�
 review('h2o2_mno2', ['transition'], 'MnO2 là xúc tác, không bị tiêu thụ như chất đầu. O2 không màu; bọt bền cần chất hoạt động bề mặt.', 'family_context');
 review('cu_hno3_conc', ['nitric'], 'HNO3 đặc tạo NO2 nâu; phải phân biệt thuốc thử loãng và đặc.');
 review('cu_hno3_dil', ['nitric'], 'HNO3 loãng thường mô tả NO ban đầu không màu, sau đó hóa nâu trong không khí.', 'family_context');
-review('fe_cuso4', ['displacement'], 'Cu đỏ nâu bám trên Fe; ion Fe(II) ở dung dịch, không phải mưa hạt đồng vô tận.');
-review('zn_cuso4', ['displacement'], 'Zn khử Cu(II); màu xanh giảm theo Cu(II) còn lại, không bắt buộc biến mất nếu CuSO4 dư.');
-review('cu_agno3', ['silverTree'], 'Ag phát triển trên bề mặt đồng; dung dịch chứa Cu(II), không tạo bong bóng H2.');
+review('fe_cl2_burn', ['ironChlorine'], 'Trong mô phỏng, đám khói nâu biểu diễn sản phẩm iron(III) chloride. Nguồn mô tả hiện tượng định tính, chưa xác nhận tốc độ hay cường độ phát sáng của mô hình.', 'specific_observation');
+review('fe_cuso4', ['displacement'], 'Cu tạo màng mạ vi tinh thể mịn (<1 µm) màu đỏ hồng/đỏ gạch satin bám khít phần Fe ngập dung dịch (ΔE° = +0.78 V); ion Fe(II) ở dung dịch, không phát tia lấp lánh trôi nổi.');
+review('zn_cuso4', ['displacement'], 'Zn khử Cu(II) với quá thế cao (ΔE° = +1.10 V) tạo lớp đồng rêu xốp màu nâu đen bẫy ánh sáng (khác hẳn lớp mạ mịn trên sắt); màu xanh giảm theo Cu(II) còn lại.');
+review('cu_agno3', ['silverTree'], 'Ag kết tinh thành Cây Bạc (nhánh kim FCC góc ~60° trắng ánh kim) trên bề mặt đồng tại vùng quá thế vừa phải (ΔE° = +0.46 V); dung dịch chứa Cu(II), không tạo bong bóng H2.');
 review('kmno4_oxalic', ['transition'], 'Cần axit cho sản phẩm Mn(II); thiếu axit có thể tạo MnO2. Tốc độ có cảm ứng và tự xúc tác.', 'family_context');
 review('k2cr2o7_feso4', ['chromate'], 'Cr(VI) nhận electron của Fe(II) trong axit; phương trình có H2SO4, không chỉ đổi màu cam sang lục.', 'family_context');
 review('fecl3_ki', ['transition'], 'Fe(III) oxi hóa iodide tạo iot; iot nâu trong nước và tạo triiodide khi iodide dư.', 'family_context');
@@ -203,6 +206,7 @@ review('ethyl_acetate_synthesis', ['ester'], 'Thuận nghịch, xúc tác axit v
 review('ethyl_acetate_saponification', ['ester'], 'OH− bị tiêu thụ trong thủy phân kiềm; tốc độ/pha phụ thuộc nồng độ, tiếp xúc và nhiệt độ.', 'family_context');
 review('methyl_acetate_saponification', ['ester'], 'Sản phẩm methanol, không ethanol; kiềm là chất tham gia, không chỉ xúc tác.', 'family_context');
 review('glucose_cuoh2_cold', ['sugar'], 'Glucose tạo phức Cu(II) xanh khi lạnh; công thức phối tử là đại diện giản lược.');
+review('glucose_complex_alkaline', ['sugar'], 'Mô hình hai giai đoạn dùng phức Cu(II) và glucose giản lược. Trong kiềm nóng tạo Cu₂O, giải phóng phần glucose chưa bị oxi hóa.', 'model_caveat');
 review('glucose_cuoh2_hot', ['sugar'], 'Khi gia nhiệt trong kiềm tạo Cu2O đỏ gạch; không gán kết tủa đỏ cho phép thử lạnh.');
 review('sucrose_hydrolysis', ['hydrolysis'], 'Thủy phân tạo riêng glucose và fructose; chúng cùng công thức nhưng khác chất.');
 review('starch_hydrolysis', ['hydrolysis'], 'Polyme tính theo mol mắt xích; thực tế có dextrin và đường trung gian, không chỉ biến ngay thành glucose.');
@@ -229,16 +233,16 @@ for (const id of ['sodium_acetate_hcl', 'potassium_acetate_hcl']) {
 review('nh4cl_naoh_aqueous', ['aqueousEquilibria'], 'NH4+ nhận OH− tạo NH3 hòa tan và nước; không mặc định toàn bộ NH3 đã thoát khí. pH từ cân bằng NH3/NH4+; trao đổi khí và nhiệt chưa tham số hóa đầy đủ.', 'family_context');
 
 // Expanded curriculum-wide sandbox reactions (KHTN 8-9 & Hoa hoc 10-12 GDPT 2018)
-review('fe_agno3', ['displacement', 'silverTree'], 'Sắt khử Ag+ tạo lớp bạc tinh thể bám trên nền Fe; dung dịch chuyển xanh lục rất nhạt của Fe(II).', 'family_context');
-review('fe_cucl2', ['displacement'], 'Sắt đẩy đồng từ CuCl2 tạo lớp đồng đỏ cam trên nền Fe và dung dịch FeCl2 xanh nhạt.', 'family_context');
-review('al_cuso4', ['displacement'], 'Nhôm đẩy đồng khỏi CuSO4 sau khi màng oxit bị phá; không mô phỏng riêng tốc độ phá màng theo nồng độ Cl−.', 'family_context');
-review('al_cucl2', ['displacement'], 'Ion Cl− phá nhanh màng Al2O3 khiến Al khử Cu2+ tỏa nhiệt mạnh tạo đồng xốp đỏ nâu.', 'family_context');
-review('al_agno3', ['displacement', 'silverTree'], 'Nhôm khử Ag+ tạo nhánh bạc ánh kim bám bề mặt; dung dịch Al(NO3)3 không màu.', 'family_context');
-review('zn_cucl2', ['displacement'], 'Kẽm đẩy đồng khỏi CuCl2 tạo đồng xốp nâu đỏ và dung dịch ZnCl2 không màu.', 'family_context');
-review('zn_feso4', ['displacement'], 'Kẽm hoạt động mạnh hơn sắt nên khử chậm Fe2+ thành lớp sắt mịn trên bề mặt Zn.', 'family_context');
-review('mg_feso4', ['displacement'], 'Magie khử Fe2+ tạo sắt bám bề mặt và muối MgSO4 tan; có thể kèm khí H2 phụ do thủy phân yếu.', 'family_context');
-review('mg_agno3', ['displacement', 'silverTree'], 'Magie khử mạnh Ag+ tạo tinh thể bạc nhánh trên nền Mg và tỏa nhiệt rõ.', 'family_context');
-review('zn_pbno32', ['displacement'], 'Cây chì (Lead Tree): Zn khử Pb2+ tạo tinh thể chì nhánh xám ánh kim bám trên kẽm.', 'specific_observation');
+review('fe_agno3', ['displacement', 'silverTree'], 'Sắt khử Ag+ (ΔE° = +1.24 V) nhanh hơn đồng tạo lớp rêu bạc xám mịn dày ngắn ("silver fur") bám trên nền Fe; dung dịch chuyển xanh lục rất nhạt của Fe(II).', 'family_context');
+review('fe_cucl2', ['displacement'], 'Ion Cl⁻ phá màng oxit và ăn mòn lỗ làm sắt đẩy đồng từ CuCl2 thành lớp vỏ đồng hạt thô (nodular crust) đỏ nâu sẫm, xốp và thô hơn trong CuSO4.', 'family_context');
+review('al_cuso4', ['displacement'], 'Ion SO4^2- khó xuyên màng Al2O3 nên đồng chỉ kết tinh cục bộ dạng cụm hạt cầu (globular 1–4 µm) tại điểm khuyết tật thay vì mạ đều toàn lá nhôm.', 'family_context');
+review('al_cucl2', ['displacement'], 'Ion Cl− phá nhanh màng Al2O3 khiến Al khử Cu2+ tỏa nhiệt mạnh tạo khối đồng xốp dạng san hô đỏ gạch (coral sponge) phồng thể tích kèm H2 phụ.', 'specific_observation');
+review('al_agno3', ['displacement', 'silverTree'], 'Khi màng Al2O3 bị phá cục bộ, quá thế cao (ΔE° = +2.46 V) kèm vi bọt H2 tạo cụm bột xốp bạc xám sẫm lốm đốm trên nhôm; dung dịch Al(NO3)3 không màu.', 'family_context');
+review('zn_cucl2', ['displacement'], 'Kẽm đẩy đồng khỏi CuCl2 (ΔE° = +1.10 V) tạo đồng rêu xốp nâu đỏ sẫm đến nâu đen bám tơi và dung dịch ZnCl2 không màu.', 'family_context');
+review('zn_feso4', ['displacement'], 'Chênh lệch thế nhỏ (ΔE° = +0.32 V) nên kẽm khử chậm Fe2+ thành lớp màng sắt mịn màu xám than mờ bám sát làm xỉn bề mặt Zn.', 'family_context');
+review('mg_feso4', ['displacement'], 'Magie khử mạnh Fe2+ (ΔE° = +1.93 V) tạo sắt bột xốp xám đen bám bề mặt và muối MgSO4 tan; kèm khí H2 phụ do thủy phân.', 'family_context');
+review('mg_agno3', ['displacement', 'silverTree'], 'Quá thế cực lớn (ΔE° = +3.17 V) kèm sủi khí H2 phá vỡ đối xứng tinh thể khiến bạc tách ra dạng bột xốp xám than mờ trên nền Mg và tỏa nhiệt rõ.', 'family_context');
+review('zn_pbno32', ['displacement'], 'Cây chì (Arbor Saturni): Zn khử Pb2+ (ΔE° = +0.63 V) kết tinh theo mặt FCC năng lượng thấp tạo các phiến lá phẳng hình lá dương xỉ răng cưa ánh kim xám xanh bám trên kẽm.', 'specific_observation');
 review('fe_fecl3', ['transition', 'reduction'], 'Fe3+ oxi hóa Fe thành Fe2+, làm phai màu vàng hổ phách FeCl3 sang xanh lục nhạt FeCl2.', 'family_context');
 review('cu_fecl3', ['transition', 'reduction'], 'FeCl3 oxi hóa đồng kim loại tạo CuCl2 xanh lục lam và FeCl2 (ứng dụng ăn mòn mạch PCB).', 'specific_observation');
 review('li_h2o', ['sodiumWashington'], 'Liti nổi nhẹ trên nước, sủi khí H2 đều tạo LiOH; êm hơn Na và K, thường không tự bốc cháy.', 'specific_observation');
@@ -284,6 +288,40 @@ review('phenol_br2_sandbox', ['phenol'], 'Phenol làm mất màu nước brom ng
 review('br2_ki', ['halides'], 'Nước brom oxi hóa I− thành I2 màu nâu vàng, chứng minh tính oxi hóa Br2 > I2.', 'specific_observation');
 review('br2_na2so3', ['reduction'], 'Nước brom mất màu nhanh khi oxi hóa ion sunfit SO3(2-) thành sunfat SO4(2-).', 'family_context');
 review('glucose_br2', ['sugar'], 'Glucozơ làm mất màu nước brom thành axit gluconic (phân biệt glucozơ và fructozơ).', 'specific_observation');
+review('cl2_naoh', ['halides'], 'Cl2 tự oxi hóa – khử trong NaOH loãng lạnh tạo nước Javen (NaCl + NaClO); đun nóng sẽ tạo NaClO3.', 'family_context');
+review('h2s_cuso4', ['salts'], 'CuS có tích số tan cực nhỏ nên kết tủa đen ngay cả trong môi trường axit mạnh.', 'specific_observation');
+review('h2s_pbno32', ['salts'], 'Phản ứng đặc trưng nhận biết H2S tạo kết tủa đen PbS bền với axit loãng.', 'specific_observation');
+review('h2s_agno3', ['salts'], 'H2S kết tủa đen Ag2S từ dung dịch AgNO3 do tích số tan rất nhỏ.', 'family_context');
+review('so2_br2', ['reduction'], 'SO2 khử mất màu nước brom tạo hỗn hợp axit H2SO4 và HBr (nhận biết SO2 với CO2).', 'specific_observation');
+review('so2_kmno4', ['reduction'], 'SO2 khử tím KMnO4 thành Mn2+ không màu trong môi trường nước.', 'specific_observation');
+review('so2_caoh2', ['carbonate'], 'SO2 làm đục nước vôi trong tạo CaSO3 trắng; dư SO2 kết tủa tan tạo Ca(HSO3)2.', 'family_context');
+review('co2_baoh2', ['carbonate'], 'CO2 làm đục nước barit tạo kết tủa trắng BaCO3; dư CO2 kết tủa tan tạo Ba(HCO3)2.', 'family_context');
+
+// Real-world H -> P elemental demonstration programs
+review('h2_o2_pop_test', ['displacement'], 'Hỗn hợp khí H2 + O2 cần mồi cháy; phát tiếng nổ pop đặc trưng và ngưng tụ hơi nước sạch không muội.', 'specific_observation');
+review('li_o2_crimson_burn', ['sodiumWashington'], 'Kim loại Li đốt cháy trong O2 phát xạ vạch đỏ son 670.8 nm rất đặc trưng và tạo khói trắng Li2O.', 'specific_observation');
+review('be_hcl_passivated', ['displacement'], 'Màng oxit bền BeO tạo độ trễ cảm ứng ngắn trước khi Be giải phóng bọt H2 mịn trong HCl loãng; muối Be2+ độc.', 'family_context');
+review('be_naoh_amphoteric', ['salts'], 'Quan hệ đường chéo Be–Al: Beri là kim loại kiềm thổ duy nhất có tính lưỡng tính tan trong dung dịch NaOH giải phóng H2.', 'family_context');
+review('becl2_naoh_gel', ['salts'], 'Be(OH)2 tạo kết tủa keo trắng bán trong suốt và tan lại trong kiềm dư tương tự Al(OH)3.', 'family_context');
+review('boron_methanol_green_flame', ['fermentation'], 'H3BO3 + CH3OH tạo este dễ bay hơi trimetyl borat B(OCH3)3 cháy ngọn lửa xanh lục ngọc lục bảo 546 nm không khói muội.', 'specific_observation');
+review('carbon_snake_sucrose', ['sugar'], 'H2SO4 đặc rút nước mãnh liệt từ đường saccarozơ sau 2–3 giây cảm ứng tạo cột than đen xốp và hơi nước nóng.', 'specific_observation');
+review('c_o2_ember_burn', ['carbonate'], 'Mẩu than nóng đỏ bùng cháy sáng chói trong O2 tinh khiết kèm mưa tia lửa phân nhánh tạo CO2.', 'specific_observation');
+review('luminol_chemiluminescence', ['luminol'], 'Luminol bị oxi hóa bởi H2O2 trong môi trường kiềm có xúc tác Fe/Cu tạo phát quang lạnh màu xanh neon 425 nm.', 'specific_observation');
+review('elephant_toothpaste_3d', ['iodineClock'], 'Ion I− từ KI xúc tác phân hủy H2O2 rất nhanh tỏa nhiệt mạnh; chất hoạt động bề mặt SDS bẫy O2 thành cột bọt lớn.', 'specific_observation');
+review('f2_water_hypergolic', ['halides'], 'Flo là phi kim hoạt động mạnh nhất, oxi hóa trực tiếp nước thành O2 và HF kèm lóe sáng mạnh; chỉ mô phỏng an toàn.', 'specific_observation');
+review('hf_glass_etching', ['halides'], 'Axit HF phá vỡ mạng tinh thể SiO2 tạo khí SiF4 và khắc mờ nhám thành thủy tinh.', 'specific_observation');
+review('fescn3_naf_bleach', ['salts'], 'Ion F− tạo phức không màu [FeF6]3− bền hơn [Fe(SCN)]2+, làm mất màu đỏ máu ngay lập tức.', 'specific_observation');
+review('na_cl2_synthesis', ['halides', 'sodiumWashington'], 'Na nóng chảy bùng cháy ánh vàng rực 589 nm trong khí Cl2 vàng lục tạo khói trắng dày tinh thể NaCl.', 'specific_observation');
+review('mg_co2_dry_ice_burn', ['carbonate'], 'Mg có ái lực oxi cao hơn C nên vẫn tiếp tục cháy sáng chói trong khí CO2/đá khô, tạo tro trắng MgO và muội đen C.', 'specific_observation');
+review('al_fe2o3_thermite', ['displacement'], 'Phản ứng nhiệt nhôm cần mồi nhiệt độ rất cao; tỏa nhiệt cực lớn (~2500 °C) tạo sắt nóng chảy và xỉ Al2O3.', 'specific_observation');
+review('al_i2_water_catalyst', ['halides'], 'Hỗn hợp bột Al + I2 khô bền; một giọt nước xúc tác khởi phát phản ứng tỏa nhiệt mạnh làm thăng hoa cột khói tím I2 dày đặc.', 'specific_observation');
+review('na2sio3_hcl_silica_gel', ['salts'], 'Axit hóa dung dịch thủy tinh lỏng Na2SiO3 tạo khối keo bán trong suốt axit silixic H2SiO3 (silica gel).', 'specific_observation');
+review('chemical_garden_cuso4', ['salts'], 'Áp suất thẩm thấu làm vỡ đỉnh màng bán thấm CuSiO3 khiến các nhánh ống silicat xanh ngọc mọc thẳng đứng.', 'specific_observation');
+review('chemical_garden_cocl2', ['salts'], 'Tinh thể CoCl2 trong dung dịch Na2SiO3 mọc các chồi ống silicat màu xanh tím coban nhờ áp suất thẩm thấu.', 'specific_observation');
+review('si_naoh_h2', ['salts'], 'Tinh thể Silic tan đều trong dung dịch kiềm ấm NaOH giải phóng 2 mol H2 trên mỗi mol Si.', 'family_context');
+review('red_p_o2_sun', ['reduction'], 'Photpho đỏ bùng cháy trong O2 phát sáng vàng-trắng chói lòa như mặt trời kèm cột khói trắng dày đặc P4O10.', 'specific_observation');
+review('white_p4_autoignite', ['reduction'], 'Photpho trắng P4 phát quang lạnh xanh lục rồi tự bốc cháy mạnh trong không khí tạo khói trắng P4O10 rất độc.', 'specific_observation');
+review('p2o5_water_hiss', ['neutral'], 'P2O5 hút nước cực mạnh, xèo sôi bốc hơi nước tạo dung dịch axit H3PO4.', 'specific_observation');
 
 export const REACTION_REVIEWS: ReadonlyMap<string, ReactionReview> = new Map(rows.map(row => [row.id, row]));
 

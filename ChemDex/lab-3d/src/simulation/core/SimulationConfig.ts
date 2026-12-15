@@ -131,19 +131,89 @@ export const PRECIPITATE_PROFILES: Record<string, PrecipitateProfile> = {
     particleDensity_g_cm3: 2.35, baseParticleRadius_mm: 0.001, displayRadius_scene: 0.001,
     aggregationRate: 0.4, cloudinessFactor: 0.85, specularReflectivity: 0.05, roughness: 0.92,
   },
+  // Effective hydrated floc / porous fragment properties for display. These
+  // uncalibrated transport coefficients are not dry crystal densities.
+  'Be(OH)2': {
+    id: 'Be(OH)2', modelBasis: 'uncalibrated_transport', morphology: 'gel_like', visualHabit: 'gel',
+    color: '#f1f5f9', buoyancyRegime: 'gel_suspend', particleDensity_g_cm3: 1.05,
+    baseParticleRadius_mm: 0.006, aggregationRate: 0.7, cloudinessFactor: 0.65,
+    specularReflectivity: 0.08, roughness: 0.91,
+  },
+  'H2SiO3': {
+    id: 'H2SiO3', modelBasis: 'uncalibrated_transport', morphology: 'gel_like', visualHabit: 'gel',
+    color: '#e2e8f0', buoyancyRegime: 'gel_suspend', particleDensity_g_cm3: 1.02,
+    baseParticleRadius_mm: 0.008, aggregationRate: 0.85, cloudinessFactor: 0.72,
+    specularReflectivity: 0.09, roughness: 0.85,
+  },
+  'CuSiO3': {
+    id: 'CuSiO3', modelBasis: 'uncalibrated_transport', morphology: 'crystalline', visualHabit: 'crystal_needle',
+    color: '#06b6d4', particleDensity_g_cm3: 1.3, baseParticleRadius_mm: 0.03,
+    aggregationRate: 0.6, cloudinessFactor: 0.12, specularReflectivity: 0.1, roughness: 0.85,
+  },
+  'CoSiO3': {
+    id: 'CoSiO3', modelBasis: 'uncalibrated_transport', morphology: 'crystalline', visualHabit: 'crystal_needle',
+    color: '#4f46e5', particleDensity_g_cm3: 1.3, baseParticleRadius_mm: 0.03,
+    aggregationRate: 0.6, cloudinessFactor: 0.14, specularReflectivity: 0.1, roughness: 0.85,
+  },
+  'C': {
+    id: 'C', modelBasis: 'uncalibrated_transport', morphology: 'flocculent', visualHabit: 'amorphous_black',
+    color: '#111827', buoyancyRegime: 'surface_float', particleDensity_g_cm3: 0.65,
+    baseParticleRadius_mm: 0.02, aggregationRate: 0.85, cloudinessFactor: 0.96,
+    specularReflectivity: 0.02, roughness: 0.99,
+  },
   // Detached metal fragments only; attached material uses its substrate mesh.
   // Density: RSC periodic table. 10 um radii and optical coefficients are illustrative.
   'Ag': {
-    id: 'Ag', morphology: 'granular', visualHabit: 'dendrite', color: '#cbd5e1',
+    id: 'Ag', morphology: 'granular', visualHabit: 'dendrite', color: '#dce2e8',
     particleDensity_g_cm3: 10.5, baseParticleRadius_mm: 0.01, displayRadius_scene: 0.0015,
-    aggregationRate: 0.3, cloudinessFactor: 0.25, specularReflectivity: 0.7,
-    roughness: 0.4, metalness: 1,
+    aggregationRate: 0.3, cloudinessFactor: 0.25, specularReflectivity: 0.85,
+    roughness: 0.18, metalness: 1,
   },
   'Cu': {
-    id: 'Cu', morphology: 'granular', visualHabit: 'dendrite', color: '#b45309',
+    id: 'Cu', morphology: 'granular', visualHabit: 'granular', color: '#a34828',
     particleDensity_g_cm3: 8.96, baseParticleRadius_mm: 0.01, displayRadius_scene: 0.0015,
-    aggregationRate: 0.3, cloudinessFactor: 0.3, specularReflectivity: 0.6,
-    roughness: 0.65, metalness: 1,
+    aggregationRate: 0.35, cloudinessFactor: 0.35, specularReflectivity: 0.42,
+    roughness: 0.68, metalness: 1,
+  },
+  // Detached iron displacement powder (Zn + FeSO4, Mg + FeSO4)
+  'Fe': {
+    id: 'Fe', morphology: 'granular', visualHabit: 'granular', color: '#464d56',
+    particleDensity_g_cm3: 7.87, baseParticleRadius_mm: 0.01, displayRadius_scene: 0.0015,
+    aggregationRate: 0.35, cloudinessFactor: 0.35, specularReflectivity: 0.36,
+    roughness: 0.68, metalness: 1,
+  },
+  // Recrystallized hot-ice monoclinic needle hydrate (CH3COONa·3H2O)
+  'CH3COONa.3H2O': {
+    id: 'CH3COONa.3H2O', modelBasis: 'uncalibrated_transport', morphology: 'crystalline', visualHabit: 'crystal_needle', color: '#f1f5f9',
+    particleDensity_g_cm3: 1.45, baseParticleRadius_mm: 0.02, displayRadius_scene: 0.0022,
+    aggregationRate: 0.5, cloudinessFactor: 0.4, specularReflectivity: 0.65, roughness: 0.22,
+    glintIntensity: 0.65,
+  },
+  'KCl': {
+    id: 'KCl', modelBasis: 'uncalibrated_transport', morphology: 'crystalline', visualHabit: 'crystal_cubic', color: '#f8fafc',
+    particleDensity_g_cm3: 1.98, baseParticleRadius_mm: 0.001, displayRadius_scene: 0.001,
+    aggregationRate: 0.4, cloudinessFactor: 0.35, specularReflectivity: 0.45, roughness: 0.3,
+    glintIntensity: 0.4, angleOfRepose_deg: 34,
+  },
+  'CaSO3': {
+    id: 'CaSO3', modelBasis: 'uncalibrated_transport', morphology: 'fine_powder', visualHabit: 'fine_powder', color: '#f8fafc',
+    particleDensity_g_cm3: 2.50, baseParticleRadius_mm: 0.001, displayRadius_scene: 0.001,
+    aggregationRate: 0.4, cloudinessFactor: 0.88, specularReflectivity: 0.1, roughness: 0.9,
+  },
+  'BaCO3': {
+    id: 'BaCO3', modelBasis: 'uncalibrated_transport', morphology: 'fine_powder', visualHabit: 'fine_powder', color: '#f8fafc',
+    particleDensity_g_cm3: 4.29, baseParticleRadius_mm: 0.001, displayRadius_scene: 0.001,
+    aggregationRate: 0.4, cloudinessFactor: 0.92, specularReflectivity: 0.1, roughness: 0.9,
+  },
+  'Cr2O3': {
+    id: 'Cr2O3', modelBasis: 'uncalibrated_transport', morphology: 'flocculent', visualHabit: 'floc', color: '#3f6212',
+    particleDensity_g_cm3: 5.22, baseParticleRadius_mm: 0.002, displayRadius_scene: 0.0015,
+    aggregationRate: 0.55, cloudinessFactor: 0.94, specularReflectivity: 0.06, roughness: 0.94,
+  },
+  'MgO': {
+    id: 'MgO', modelBasis: 'uncalibrated_transport', morphology: 'fine_powder', visualHabit: 'fine_powder', color: '#f8fafc',
+    particleDensity_g_cm3: 3.58, baseParticleRadius_mm: 0.001, displayRadius_scene: 0.001,
+    aggregationRate: 0.4, cloudinessFactor: 0.92, specularReflectivity: 0.08, roughness: 0.92,
   },
   // BaSO4: Heavy fine milky-white micro-powder
   'BaSO4': {
@@ -196,13 +266,13 @@ export const PRECIPITATE_PROFILES: Record<string, PrecipitateProfile> = {
     id: 'PbI2',
     morphology: 'fine_powder',
     visualHabit: 'fine_powder',
-    color: '#eab308',
+    color: '#e5b822',
     particleDensity_g_cm3: 6.16,
     baseParticleRadius_mm: 0.001, displayRadius_scene: 0.001,
     aggregationRate: 0.35,
     cloudinessFactor: 0.85,
-    specularReflectivity: 0.20,
-    roughness: 0.85,
+    specularReflectivity: 0.25,
+    roughness: 0.80,
   },
   // Cu(OH)2: Azure sky-blue gelatinous fluffy curdy flocs
   // Material density is not the effective density of the hydrated gel network.
@@ -253,7 +323,7 @@ export const PRECIPITATE_PROFILES: Record<string, PrecipitateProfile> = {
     specularReflectivity: 0.05, roughness: 0.90,
   },
   'Fe(OH)2': {
-    id: 'Fe(OH)2', morphology: 'gel_like', visualHabit: 'gel', color: '#a1b39f', buoyancyRegime: 'gel_suspend',
+    id: 'Fe(OH)2', morphology: 'gel_like', visualHabit: 'gel', color: '#a6b294', buoyancyRegime: 'gel_suspend',
     particleDensity_g_cm3: 3.4, baseParticleRadius_mm: 0.001, displayRadius_scene: 0.0015,
     aggregationRate: 0.8, cloudinessFactor: 0.85,
     specularReflectivity: 0.05, roughness: 0.80,
@@ -278,7 +348,7 @@ export const PRECIPITATE_PROFILES: Record<string, PrecipitateProfile> = {
     morphology: 'flocculent',
     visualHabit: 'floc',
     buoyancyRegime: 'gel_suspend',
-    color: '#9a3412',
+    color: '#8e451b',
     particleDensity_g_cm3: 3.40,
     baseParticleRadius_mm: 0.0005, displayRadius_scene: 0.0015,
     aggregationRate: 0.80,

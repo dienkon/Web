@@ -2,20 +2,50 @@
  * SIMULATION CLOCK & FIXED-TIMESTEP ACCUMULATOR
  * Main Loop Specification (§2):
  * - Fixed physical substep DT_SIM = 1/120 s (~8.33 ms)
- * - Frame dt clamp: min(frameDt, 0.1 s)
+ * - Accept slow foreground frames down to 2 FPS at 1x, 4 FPS at 8x and cap long interruptions
  * - Bounded work per call; retain exceptional backlog instead of dropping it
  * - Supported application time scale 0.1x–8x
  * - Pausing support
  */
 
-export const MAX_FRAME_SECONDS = 0.1;
-export function acceptedFrameSeconds(frameDt: number): number {
-  return Number.isFinite(frameDt) && frameDt > 0 ? Math.min(frameDt, MAX_FRAME_SECONDS) : 0;
+// Bound the cost of a slow frame to 240 physics ticks at 120 Hz.
+export const MAX_FRAME_SECONDS = 0.5;
+export const MAX_SIMULATED_FRAME_SECONDS = 2;
+export function acceptedFrameSeconds(frameDt: number, timeScale = 1): number {
+  if (!Number.isFinite(frameDt) || frameDt <= 0 || !Number.isFinite(timeScale) || timeScale <= 0) return 0;
+  // A suspended tab / debugger stop is not time spent doing the experiment.
+  if (frameDt >= 1) return 0.1;
+  return Math.min(frameDt, MAX_FRAME_SECONDS, MAX_SIMULATED_FRAME_SECONDS / timeScale);
 }
 export function simulationFrameDt(frameDt: number, state: { timeScale: number; isSimulationPaused: boolean }): number {
   if (state.isSimulationPaused || !Number.isFinite(state.timeScale) || state.timeScale <= 0) return 0;
-  const dt = acceptedFrameSeconds(frameDt) * state.timeScale;
+  const dt = acceptedFrameSeconds(frameDt, state.timeScale) * state.timeScale;
   return Number.isFinite(dt) ? dt : 0;
+}
+
+/** Group rendering frames into chemistry commits at up to 20 Hz. We accumulate
+ * simulated seconds at the speed of each frame, before any slider change.
+ * A long foreground frame is integrated in bounded slices, never one giant dt. */
+export class BenchFrameClock {
+  private elapsed = 0;
+  private simulated = 0;
+  private epoch = -1;
+  advance(delta: number, state: { timeScale: number; isSimulationPaused: boolean; pourEpoch: number },
+    integrate: (seconds: number) => void) {
+    if (this.epoch !== state.pourEpoch) {
+      this.elapsed = this.simulated = 0;
+      this.epoch = state.pourEpoch;
+    }
+    const dt = simulationFrameDt(delta, state);
+    if (dt <= 0) return;
+    this.elapsed += dt / state.timeScale;
+    this.simulated += dt;
+    if (this.elapsed < 0.05 - 1e-10) return;
+    const total = this.simulated;
+    this.elapsed = this.simulated = 0;
+    const count = Math.max(1, Math.ceil(total / 0.25 - 1e-10));
+    for (let i = 0; i < count; i++) integrate(total / count);
+  }
 }
 
 export class SimClock {
@@ -54,7 +84,7 @@ export class SimClock {
     const delta = simulationFrameDt(frameDt, { timeScale: this.timeScale, isSimulationPaused: this.isPaused });
     if (delta <= 0) return 0;
 
-    // Clamp frameDt to 100ms to avoid spiral of death on background tab return
+    // The shared clock already limited the foreground frame budget.
     this.accumulator += delta;
 
     let stepsExecuted = 0;

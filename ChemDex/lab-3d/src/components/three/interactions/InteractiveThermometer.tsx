@@ -12,6 +12,7 @@ import { simulationFrameDt } from '../../../core/clock';
 import { neutralizationProbeAttempt } from '../../../engine/neutralizationPractice';
 import { useInstrumentStore } from '../../../handling/instrumentState';
 import { probeDisplayKey, probeStatusText, type ProbeStatus } from '../../../handling/probeDisplay';
+import { LAB_3D_FONT } from '../../../render/labFont';
 
 const stemGlassMaterial = new THREE.MeshPhysicalMaterial({
   color: '#f8fafc',
@@ -180,6 +181,7 @@ export const InteractiveThermometer = React.memo(function InteractiveThermometer
       {/* Live Temperature Text */}
       <Text
         ref={textRef}
+        font={LAB_3D_FONT}
         name="thermometer-probe-reading"
         position={[0, 1.35, 0.065]}
         fontSize={0.075}
@@ -189,7 +191,7 @@ export const InteractiveThermometer = React.memo(function InteractiveThermometer
       >
         {`${ambient.toFixed(1)}°C`}
       </Text>
-      <Text ref={statusRef} name="thermometer-probe-status" position={[0, 1.15, .07]}
+      <Text ref={statusRef} font={LAB_3D_FONT} name="thermometer-probe-status" position={[0, 1.15, .07]}
         fontSize={.045} maxWidth={1.3} color="#334155" anchorX="center" anchorY="middle">
         {useAppStore.getState().language === 'en' ? 'Room air' : 'Không khí phòng'}
       </Text>

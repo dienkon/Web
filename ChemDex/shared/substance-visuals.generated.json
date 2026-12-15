@@ -5343,6 +5343,134 @@
       }
     ]
   },
+  "c2h5nh3-2so4-c2h5nh3-2so4": {
+    "formula": "(C2H5NH3)2SO4",
+    "modelId": "formula-(C2H5NH3)2SO4",
+    "kind": "composition",
+    "source": null,
+    "provenance": null,
+    "crystals": []
+  },
+  "ch3coo-2fe-ch3coo-2fe": {
+    "formula": "(CH3COO)2Fe",
+    "modelId": "formula-(CH3COO)2Fe",
+    "kind": "composition",
+    "source": null,
+    "provenance": null,
+    "crystals": []
+  },
+  "ch3coo-2mg-ch3coo-2mg": {
+    "formula": "(CH3COO)2Mg",
+    "modelId": "formula-(CH3COO)2Mg",
+    "kind": "composition",
+    "source": null,
+    "provenance": null,
+    "crystals": []
+  },
+  "ch3coo-2zn-ch3coo-2zn": {
+    "formula": "(CH3COO)2Zn",
+    "modelId": "formula-(CH3COO)2Zn",
+    "kind": "composition",
+    "source": null,
+    "provenance": null,
+    "crystals": []
+  },
+  "ch3nh3-2so4-ch3nh3-2so4": {
+    "formula": "(CH3NH3)2SO4",
+    "modelId": "formula-(CH3NH3)2SO4",
+    "kind": "composition",
+    "source": null,
+    "provenance": null,
+    "crystals": []
+  },
+  "amoni-oxalat-nh4-2c2o4": {
+    "formula": "(NH4)2C2O4",
+    "modelId": "formula-(NH4)2C2O4",
+    "kind": "components",
+    "source": null,
+    "provenance": null,
+    "crystals": []
+  },
+  "amoni-cacbonat-nh4-2co3": {
+    "formula": "(NH4)2CO3",
+    "modelId": "formula-(NH4)2CO3",
+    "kind": "components",
+    "source": null,
+    "provenance": null,
+    "crystals": []
+  },
+  "nh4-2cr2o7-nh4-2cr2o7": {
+    "formula": "(NH4)2Cr2O7",
+    "modelId": "formula-(NH4)2Cr2O7",
+    "kind": "composition",
+    "source": null,
+    "provenance": null,
+    "crystals": []
+  },
+  "amoni-cromat-nh4-2cro4": {
+    "formula": "(NH4)2CrO4",
+    "modelId": "formula-(NH4)2CrO4",
+    "kind": "components",
+    "source": null,
+    "provenance": null,
+    "crystals": []
+  },
+  "amoni-sunfua-nh4-2s": {
+    "formula": "(NH4)2S",
+    "modelId": "formula-(NH4)2S",
+    "kind": "components",
+    "source": null,
+    "provenance": null,
+    "crystals": []
+  },
+  "amoni-photphat-nh4-3po4": {
+    "formula": "(NH4)3PO4",
+    "modelId": "formula-(NH4)3PO4",
+    "kind": "components",
+    "source": null,
+    "provenance": null,
+    "crystals": []
+  },
+  "ag-nh3-2-cl-ag-nh3-2-cl": {
+    "formula": "[Ag(NH3)2]Cl",
+    "modelId": "formula-[Ag(NH3)2]Cl",
+    "kind": "composition",
+    "source": null,
+    "provenance": null,
+    "crystals": []
+  },
+  "cu-nh3-4-oh-2-cu-nh3-4-oh-2": {
+    "formula": "[Cu(NH3)4](OH)2",
+    "modelId": "formula-[Cu(NH3)4](OH)2",
+    "kind": "composition",
+    "source": null,
+    "provenance": null,
+    "crystals": []
+  },
+  "cu-nh3-4-so4-cu-nh3-4-so4": {
+    "formula": "[Cu(NH3)4]SO4",
+    "modelId": "formula-[Cu(NH3)4]SO4",
+    "kind": "composition",
+    "source": null,
+    "provenance": null,
+    "crystals": []
+  },
+  "ni-nh3-6-oh-2-ni-nh3-6-oh-2": {
+    "formula": "[Ni(NH3)6](OH)2",
+    "modelId": "formula-[Ni(NH3)6](OH)2",
+    "kind": "composition",
+    "source": null,
+    "provenance": null,
+    "crystals": []
+  },
+  "zn-nh3-4-oh-2-zn-nh3-4-oh-2": {
+    "formula": "[Zn(NH3)4](OH)2",
+    "modelId": "formula-[Zn(NH3)4](OH)2",
+    "kind": "composition",
+    "source": null,
+    "provenance": null,
+    "crystals": []
+  },
   "bac-ag-composition": {
     "formula": "Ag",
     "modelId": "formula-Ag",
@@ -5389,6 +5517,14 @@
         "preview": "/assets/periodic-table/crystals/nguyen-to-ag.png"
       }
     ]
+  },
+  "ag2c2-ag2c2": {
+    "formula": "Ag2C2",
+    "modelId": "formula-Ag2C2",
+    "kind": "composition",
+    "source": null,
+    "provenance": null,
+    "crystals": []
   },
   "bac-cacbonat-ag2co3": {
     "formula": "Ag2CO3",
@@ -5493,6 +5629,67 @@
         "preview": "/assets/periodic-table/crystals/chat-silver-oxide.png"
       }
     ]
+  },
+  "bac-sunfua-ag2s": {
+    "formula": "Ag2S",
+    "modelId": "formula-Ag2S",
+    "kind": "components",
+    "source": null,
+    "provenance": null,
+    "crystals": [
+      {
+        "id": "acanthite",
+        "amcsdId": "0010584",
+        "mineralName": "Acanthite",
+        "formula": "Ag2 S",
+        "spaceGroup": "P 1 21/n 1",
+        "cell": {
+          "a": 4.23,
+          "b": 6.91,
+          "c": 7.87,
+          "alpha": 90,
+          "beta": 99.58,
+          "gamma": 90
+        },
+        "volume": 226.8265723633782,
+        "siteCount": 12,
+        "mixedSiteCount": 0,
+        "reference": {
+          "authors": [
+            "Frueh A J"
+          ],
+          "title": "The crystallography of silver sulfide, Ag2S",
+          "journal": "Zeitschrift fur Kristallographie",
+          "year": 1958,
+          "volume": "110",
+          "pages": "136–144"
+        },
+        "source": "https://rruff.geo.arizona.edu/AMS/amcsd.php",
+        "evidence": "published-structure",
+        "note": "",
+        "limitations": "",
+        "data": "/assets/periodic-table/crystals/acanthite.json",
+        "cif": "/assets/periodic-table/crystals/acanthite.cif",
+        "model": "/assets/periodic-table/crystals/acanthite.glb",
+        "preview": "/assets/periodic-table/crystals/acanthite.png"
+      }
+    ]
+  },
+  "bac-sunfit-ag2so3": {
+    "formula": "Ag2SO3",
+    "modelId": "formula-Ag2SO3",
+    "kind": "components",
+    "source": null,
+    "provenance": null,
+    "crystals": []
+  },
+  "ag2so4-ag2so4": {
+    "formula": "Ag2SO4",
+    "modelId": "formula-Ag2SO4",
+    "kind": "composition",
+    "source": null,
+    "provenance": null,
+    "crystals": []
   },
   "bac-photphat-ag3po4": {
     "formula": "Ag3PO4",
@@ -5646,6 +5843,22 @@
       }
     ]
   },
+  "al2s3-al2s3": {
+    "formula": "Al2S3",
+    "modelId": "formula-Al2S3",
+    "kind": "composition",
+    "source": null,
+    "provenance": null,
+    "crystals": []
+  },
+  "al4c3-al4c3": {
+    "formula": "Al4C3",
+    "modelId": "formula-Al4C3",
+    "kind": "composition",
+    "source": null,
+    "provenance": null,
+    "crystals": []
+  },
   "nhom-bromua-albr3": {
     "formula": "AlBr3",
     "modelId": "formula-AlBr3",
@@ -5766,9 +5979,72 @@
       }
     ]
   },
+  "nhom-photphat-alpo4": {
+    "formula": "AlPO4",
+    "modelId": "formula-AlPO4",
+    "kind": "components",
+    "source": null,
+    "provenance": null,
+    "crystals": []
+  },
+  "bari-ba": {
+    "formula": "Ba",
+    "modelId": "formula-Ba",
+    "kind": "composition",
+    "source": null,
+    "provenance": null,
+    "crystals": [
+      {
+        "id": "nguyen-to-ba",
+        "amcsdId": "0013145",
+        "mineralName": "Barium",
+        "formula": "Ba",
+        "spaceGroup": "I m 3 m",
+        "cell": {
+          "a": 5.013,
+          "b": 5.013,
+          "c": 5.013,
+          "alpha": 90,
+          "beta": 90,
+          "gamma": 90
+        },
+        "volume": 125.97753719699999,
+        "siteCount": 2,
+        "mixedSiteCount": 0,
+        "reference": {
+          "authors": [
+            "Hirst R G",
+            "King A J",
+            "Kanda F A"
+          ],
+          "title": "The barium-strontium equilibrium system\n Sample: at T = 25 C",
+          "journal": "Journal of Physical Chemistry",
+          "year": 1956,
+          "volume": "60",
+          "pages": "302–304"
+        },
+        "source": "https://rruff.geo.arizona.edu/AMS/amcsd.php",
+        "evidence": "published-structure",
+        "note": "",
+        "limitations": "",
+        "data": "/assets/periodic-table/crystals/nguyen-to-ba.json",
+        "cif": "/assets/periodic-table/crystals/nguyen-to-ba.cif",
+        "model": "/assets/periodic-table/crystals/nguyen-to-ba.glb",
+        "preview": "/assets/periodic-table/crystals/nguyen-to-ba.png"
+      }
+    ]
+  },
   "bari-axetat-ba-ch3coo-2": {
     "formula": "Ba(CH3COO)2",
     "modelId": "formula-Ba(CH3COO)2",
+    "kind": "components",
+    "source": null,
+    "provenance": null,
+    "crystals": []
+  },
+  "bari-hidrocacbonat-ba-hco3-2": {
+    "formula": "Ba(HCO3)2",
+    "modelId": "formula-Ba(HCO3)2",
     "kind": "components",
     "source": null,
     "provenance": null,
@@ -6018,6 +6294,30 @@
     "provenance": null,
     "crystals": []
   },
+  "c2h2br4-c2h2br4": {
+    "formula": "C2H2Br4",
+    "modelId": "formula-C2H2Br4",
+    "kind": "composition",
+    "source": null,
+    "provenance": null,
+    "crystals": []
+  },
+  "c2h4-oh-2-c2h4-oh-2": {
+    "formula": "C2H4(OH)2",
+    "modelId": "formula-C2H4(OH)2",
+    "kind": "composition",
+    "source": null,
+    "provenance": null,
+    "crystals": []
+  },
+  "c2h4br2-c2h4br2": {
+    "formula": "C2H4Br2",
+    "modelId": "formula-C2H4Br2",
+    "kind": "composition",
+    "source": null,
+    "provenance": null,
+    "crystals": []
+  },
   "c2h5cooc2h5-c2h5cooc2h5": {
     "formula": "C2H5COOC2H5",
     "modelId": "formula-C2H5COOC2H5",
@@ -6082,6 +6382,46 @@
     "provenance": null,
     "crystals": []
   },
+  "c2h5nh2-c2h5nh2": {
+    "formula": "C2H5NH2",
+    "modelId": "formula-C2H5NH2",
+    "kind": "composition",
+    "source": null,
+    "provenance": null,
+    "crystals": []
+  },
+  "c2h5nh3br-c2h5nh3br": {
+    "formula": "C2H5NH3Br",
+    "modelId": "formula-C2H5NH3Br",
+    "kind": "composition",
+    "source": null,
+    "provenance": null,
+    "crystals": []
+  },
+  "c2h5nh3cl-c2h5nh3cl": {
+    "formula": "C2H5NH3Cl",
+    "modelId": "formula-C2H5NH3Cl",
+    "kind": "composition",
+    "source": null,
+    "provenance": null,
+    "crystals": []
+  },
+  "c2h5nh3no3-c2h5nh3no3": {
+    "formula": "C2H5NH3NO3",
+    "modelId": "formula-C2H5NH3NO3",
+    "kind": "composition",
+    "source": null,
+    "provenance": null,
+    "crystals": []
+  },
+  "c2h5ona-c2h5ona": {
+    "formula": "C2H5ONa",
+    "modelId": "formula-C2H5ONa",
+    "kind": "composition",
+    "source": null,
+    "provenance": null,
+    "crystals": []
+  },
   "c3h4-c3h4": {
     "formula": "C3H4",
     "modelId": "formula-C3H4",
@@ -6089,6 +6429,30 @@
     "source": null,
     "provenance": null,
     "isomerGroup": "C3H4",
+    "crystals": []
+  },
+  "c3h5-ona-3-c3h5-ona-3": {
+    "formula": "C3H5(ONa)3",
+    "modelId": "formula-C3H5(ONa)3",
+    "kind": "composition",
+    "source": null,
+    "provenance": null,
+    "crystals": []
+  },
+  "c3h6br2-c3h6br2": {
+    "formula": "C3H6Br2",
+    "modelId": "formula-C3H6Br2",
+    "kind": "composition",
+    "source": null,
+    "provenance": null,
+    "crystals": []
+  },
+  "c3h7br-c3h7br": {
+    "formula": "C3H7Br",
+    "modelId": "formula-C3H7Br",
+    "kind": "composition",
+    "source": null,
+    "provenance": null,
     "crystals": []
   },
   "c3h7cooc2h5-c3h7cooc2h5": {
@@ -6155,6 +6519,22 @@
     "provenance": null,
     "crystals": []
   },
+  "c3h7oh-c3h7oh": {
+    "formula": "C3H7OH",
+    "modelId": "formula-C3H7OH",
+    "kind": "composition",
+    "source": null,
+    "provenance": null,
+    "crystals": []
+  },
+  "c4h10o-c4h10o": {
+    "formula": "C4H10O",
+    "modelId": "formula-C4H10O",
+    "kind": "composition",
+    "source": null,
+    "provenance": null,
+    "crystals": []
+  },
   "c4h6-c4h6": {
     "formula": "C4H6",
     "modelId": "formula-C4H6",
@@ -6164,6 +6544,14 @@
     "isomerGroup": "C4H6",
     "crystals": []
   },
+  "c4h6br4-c4h6br4": {
+    "formula": "C4H6Br4",
+    "modelId": "formula-C4H6Br4",
+    "kind": "composition",
+    "source": null,
+    "provenance": null,
+    "crystals": []
+  },
   "c4h8-c4h8": {
     "formula": "C4H8",
     "modelId": "formula-C4H8",
@@ -6171,6 +6559,62 @@
     "source": null,
     "provenance": null,
     "isomerGroup": "C4H8",
+    "crystals": []
+  },
+  "c4h9cooc2h5-c4h9cooc2h5": {
+    "formula": "C4H9COOC2H5",
+    "modelId": "formula-C4H9COOC2H5",
+    "kind": "composition",
+    "source": null,
+    "provenance": null,
+    "crystals": []
+  },
+  "c4h9cooc3h7-c4h9cooc3h7": {
+    "formula": "C4H9COOC3H7",
+    "modelId": "formula-C4H9COOC3H7",
+    "kind": "composition",
+    "source": null,
+    "provenance": null,
+    "crystals": []
+  },
+  "c4h9cooc4h9-c4h9cooc4h9": {
+    "formula": "C4H9COOC4H9",
+    "modelId": "formula-C4H9COOC4H9",
+    "kind": "composition",
+    "source": null,
+    "provenance": null,
+    "crystals": []
+  },
+  "c4h9cooch3-c4h9cooch3": {
+    "formula": "C4H9COOCH3",
+    "modelId": "formula-C4H9COOCH3",
+    "kind": "composition",
+    "source": null,
+    "provenance": null,
+    "crystals": []
+  },
+  "c4h9cooh-c4h9cooh": {
+    "formula": "C4H9COOH",
+    "modelId": "formula-C4H9COOH",
+    "kind": "composition",
+    "source": null,
+    "provenance": null,
+    "crystals": []
+  },
+  "c4h9cook-c4h9cook": {
+    "formula": "C4H9COOK",
+    "modelId": "formula-C4H9COOK",
+    "kind": "components",
+    "source": null,
+    "provenance": null,
+    "crystals": []
+  },
+  "c4h9coona-c4h9coona": {
+    "formula": "C4H9COONa",
+    "modelId": "formula-C4H9COONa",
+    "kind": "components",
+    "source": null,
+    "provenance": null,
     "crystals": []
   },
   "c5h10-c5h10": {
@@ -6200,6 +6644,30 @@
     "isomerGroup": "C5H8",
     "crystals": []
   },
+  "c6h11o7na-c6h11o7na": {
+    "formula": "C6H11O7Na",
+    "modelId": "formula-C6H11O7Na",
+    "kind": "composition",
+    "source": null,
+    "provenance": null,
+    "crystals": []
+  },
+  "c6h11o7nh4-c6h11o7nh4": {
+    "formula": "C6H11O7NH4",
+    "modelId": "formula-C6H11O7NH4",
+    "kind": "composition",
+    "source": null,
+    "provenance": null,
+    "crystals": []
+  },
+  "c6h12o7-c6h12o7": {
+    "formula": "C6H12O7",
+    "modelId": "formula-C6H12O7",
+    "kind": "composition",
+    "source": null,
+    "provenance": null,
+    "crystals": []
+  },
   "c6h14-c6h14": {
     "formula": "C6H14",
     "modelId": "formula-C6H14",
@@ -6207,6 +6675,118 @@
     "source": null,
     "provenance": null,
     "isomerGroup": "C6H14",
+    "crystals": []
+  },
+  "c6h14o6-c6h14o6": {
+    "formula": "C6H14O6",
+    "modelId": "formula-C6H14O6",
+    "kind": "composition",
+    "source": null,
+    "provenance": null,
+    "crystals": []
+  },
+  "c6h2br3nh2-c6h2br3nh2": {
+    "formula": "C6H2Br3NH2",
+    "modelId": "formula-C6H2Br3NH2",
+    "kind": "composition",
+    "source": null,
+    "provenance": null,
+    "crystals": []
+  },
+  "c6h2br3oh-c6h2br3oh": {
+    "formula": "C6H2Br3OH",
+    "modelId": "formula-C6H2Br3OH",
+    "kind": "composition",
+    "source": null,
+    "provenance": null,
+    "crystals": []
+  },
+  "c6h5br-c6h5br": {
+    "formula": "C6H5Br",
+    "modelId": "formula-C6H5Br",
+    "kind": "composition",
+    "source": null,
+    "provenance": null,
+    "crystals": []
+  },
+  "c6h5cooc2h5-c6h5cooc2h5": {
+    "formula": "C6H5COOC2H5",
+    "modelId": "formula-C6H5COOC2H5",
+    "kind": "composition",
+    "source": null,
+    "provenance": null,
+    "crystals": []
+  },
+  "c6h5cooc3h7-c6h5cooc3h7": {
+    "formula": "C6H5COOC3H7",
+    "modelId": "formula-C6H5COOC3H7",
+    "kind": "composition",
+    "source": null,
+    "provenance": null,
+    "crystals": []
+  },
+  "c6h5cooc4h9-c6h5cooc4h9": {
+    "formula": "C6H5COOC4H9",
+    "modelId": "formula-C6H5COOC4H9",
+    "kind": "composition",
+    "source": null,
+    "provenance": null,
+    "crystals": []
+  },
+  "c6h5cooch3-c6h5cooch3": {
+    "formula": "C6H5COOCH3",
+    "modelId": "formula-C6H5COOCH3",
+    "kind": "composition",
+    "source": null,
+    "provenance": null,
+    "crystals": []
+  },
+  "c6h5cooh-c6h5cooh": {
+    "formula": "C6H5COOH",
+    "modelId": "formula-C6H5COOH",
+    "kind": "composition",
+    "source": null,
+    "provenance": null,
+    "crystals": []
+  },
+  "c6h5cook-c6h5cook": {
+    "formula": "C6H5COOK",
+    "modelId": "formula-C6H5COOK",
+    "kind": "components",
+    "source": null,
+    "provenance": null,
+    "crystals": []
+  },
+  "c6h5coona-c6h5coona": {
+    "formula": "C6H5COONa",
+    "modelId": "formula-C6H5COONa",
+    "kind": "components",
+    "source": null,
+    "provenance": null,
+    "crystals": []
+  },
+  "c6h5nh3cl-c6h5nh3cl": {
+    "formula": "C6H5NH3Cl",
+    "modelId": "formula-C6H5NH3Cl",
+    "kind": "composition",
+    "source": null,
+    "provenance": null,
+    "crystals": []
+  },
+  "c6h5no2-c6h5no2": {
+    "formula": "C6H5NO2",
+    "modelId": "formula-C6H5NO2",
+    "kind": "composition",
+    "source": null,
+    "provenance": null,
+    "crystals": []
+  },
+  "c6h5ona-c6h5ona": {
+    "formula": "C6H5ONa",
+    "modelId": "formula-C6H5ONa",
+    "kind": "composition",
+    "source": null,
+    "provenance": null,
     "crystals": []
   },
   "c7h14-c7h14": {
@@ -6243,6 +6823,22 @@
     "source": null,
     "provenance": null,
     "isomerGroup": "C8H18",
+    "crystals": []
+  },
+  "c8h8-c8h8": {
+    "formula": "C8H8",
+    "modelId": "formula-C8H8",
+    "kind": "composition",
+    "source": null,
+    "provenance": null,
+    "crystals": []
+  },
+  "c8h8br2-c8h8br2": {
+    "formula": "C8H8Br2",
+    "modelId": "formula-C8H8Br2",
+    "kind": "composition",
+    "source": null,
+    "provenance": null,
     "crystals": []
   },
   "canxi-ca": {
@@ -6295,6 +6891,14 @@
   "canxi-axetat-ca-ch3coo-2": {
     "formula": "Ca(CH3COO)2",
     "modelId": "formula-Ca(CH3COO)2",
+    "kind": "components",
+    "source": null,
+    "provenance": null,
+    "crystals": []
+  },
+  "canxi-hidrocacbonat-ca-hco3-2": {
+    "formula": "Ca(HCO3)2",
+    "modelId": "formula-Ca(HCO3)2",
     "kind": "components",
     "source": null,
     "provenance": null,
@@ -6372,10 +6976,26 @@
     "provenance": null,
     "crystals": []
   },
+  "cac2-cac2": {
+    "formula": "CaC2",
+    "modelId": "formula-CaC2",
+    "kind": "composition",
+    "source": null,
+    "provenance": null,
+    "crystals": []
+  },
   "canxi-oxalat-cac2o4": {
     "formula": "CaC2O4",
     "modelId": "formula-CaC2O4",
     "kind": "components",
+    "source": null,
+    "provenance": null,
+    "crystals": []
+  },
+  "cah2-cah2": {
+    "formula": "CaH2",
+    "modelId": "formula-CaH2",
+    "kind": "composition",
     "source": null,
     "provenance": null,
     "crystals": []
@@ -6427,6 +7047,14 @@
       }
     ]
   },
+  "caocl2-caocl2": {
+    "formula": "CaOCl2",
+    "modelId": "formula-CaOCl2",
+    "kind": "composition",
+    "source": null,
+    "provenance": null,
+    "crystals": []
+  },
   "canxi-sunfit-caso3": {
     "formula": "CaSO3",
     "modelId": "formula-CaSO3",
@@ -6434,6 +7062,53 @@
     "source": null,
     "provenance": null,
     "crystals": []
+  },
+  "canxi-sunfat-caso4": {
+    "formula": "CaSO4",
+    "modelId": "formula-CaSO4",
+    "kind": "components",
+    "source": null,
+    "provenance": null,
+    "crystals": [
+      {
+        "id": "chat-anhydrite",
+        "amcsdId": "0019829",
+        "mineralName": "Anhydrite · CaSO₄",
+        "formula": "Ca S O4",
+        "spaceGroup": "B b m m",
+        "spaceGroupOriginal": "B b m m",
+        "spaceGroupNumber": 63,
+        "cell": {
+          "a": 6.23,
+          "b": 6.98,
+          "c": 6.97,
+          "alpha": 90,
+          "beta": 90,
+          "gamma": 90
+        },
+        "volume": 303.09323800000004,
+        "siteCount": 24,
+        "mixedSiteCount": 0,
+        "reference": {
+          "authors": [
+            "Hohne E"
+          ],
+          "title": "A more accurate determination of the\n crystal structure of anhydrite, CaSO4",
+          "journal": "Soviet Physics Crystallography",
+          "year": 1962,
+          "volume": "7",
+          "pages": "559–569"
+        },
+        "source": "https://rruff.geo.arizona.edu/AMS/amcsd.php",
+        "evidence": "published-structure",
+        "note": "Pha khan; không thay cho gypsum.",
+        "limitations": "",
+        "data": "/assets/periodic-table/crystals/chat-anhydrite.json",
+        "cif": "/assets/periodic-table/crystals/chat-anhydrite.cif",
+        "model": "/assets/periodic-table/crystals/chat-anhydrite.glb",
+        "preview": "/assets/periodic-table/crystals/chat-anhydrite.png"
+      }
+    ]
   },
   "cadmium-cd": {
     "formula": "Cd",
@@ -6508,6 +7183,14 @@
   "cadimi-hidroxit-cd-oh-2": {
     "formula": "Cd(OH)2",
     "modelId": "formula-Cd(OH)2",
+    "kind": "components",
+    "source": null,
+    "provenance": null,
+    "crystals": []
+  },
+  "cadimi-photphat-cd3-po4-2": {
+    "formula": "Cd3(PO4)2",
+    "modelId": "formula-Cd3(PO4)2",
     "kind": "components",
     "source": null,
     "provenance": null,
@@ -6837,6 +7520,14 @@
     "provenance": null,
     "crystals": []
   },
+  "ch3cooc2h5nh3-ch3cooc2h5nh3": {
+    "formula": "CH3COOC2H5NH3",
+    "modelId": "formula-CH3COOC2H5NH3",
+    "kind": "composition",
+    "source": null,
+    "provenance": null,
+    "crystals": []
+  },
   "ch3cooc3h7-ch3cooc3h7": {
     "formula": "CH3COOC3H7",
     "modelId": "formula-CH3COOC3H7",
@@ -6861,6 +7552,14 @@
     "provenance": null,
     "crystals": []
   },
+  "ch3cooch3nh3-ch3cooch3nh3": {
+    "formula": "CH3COOCH3NH3",
+    "modelId": "formula-CH3COOCH3NH3",
+    "kind": "composition",
+    "source": null,
+    "provenance": null,
+    "crystals": []
+  },
   "kali-axetat-ch3cook": {
     "formula": "CH3COOK",
     "modelId": "formula-CH3COOK",
@@ -6873,6 +7572,54 @@
     "formula": "CH3COOLi",
     "modelId": "formula-CH3COOLi",
     "kind": "components",
+    "source": null,
+    "provenance": null,
+    "crystals": []
+  },
+  "ch3coonh4-ch3coonh4": {
+    "formula": "CH3COONH4",
+    "modelId": "formula-CH3COONH4",
+    "kind": "composition",
+    "source": null,
+    "provenance": null,
+    "crystals": []
+  },
+  "ch3nh2-ch3nh2": {
+    "formula": "CH3NH2",
+    "modelId": "formula-CH3NH2",
+    "kind": "composition",
+    "source": null,
+    "provenance": null,
+    "crystals": []
+  },
+  "ch3nh3br-ch3nh3br": {
+    "formula": "CH3NH3Br",
+    "modelId": "formula-CH3NH3Br",
+    "kind": "composition",
+    "source": null,
+    "provenance": null,
+    "crystals": []
+  },
+  "ch3nh3cl-ch3nh3cl": {
+    "formula": "CH3NH3Cl",
+    "modelId": "formula-CH3NH3Cl",
+    "kind": "composition",
+    "source": null,
+    "provenance": null,
+    "crystals": []
+  },
+  "ch3nh3no3-ch3nh3no3": {
+    "formula": "CH3NH3NO3",
+    "modelId": "formula-CH3NH3NO3",
+    "kind": "composition",
+    "source": null,
+    "provenance": null,
+    "crystals": []
+  },
+  "ch3ona-ch3ona": {
+    "formula": "CH3ONa",
+    "modelId": "formula-CH3ONa",
+    "kind": "composition",
     "source": null,
     "provenance": null,
     "crystals": []
@@ -6925,6 +7672,14 @@
         "preview": "/assets/periodic-table/crystals/chat-solid-chlorine.png"
       }
     ]
+  },
+  "clh3nch2cooh-clh3nch2cooh": {
+    "formula": "ClH3NCH2COOH",
+    "modelId": "formula-ClH3NCH2COOH",
+    "kind": "composition",
+    "source": null,
+    "provenance": null,
+    "crystals": []
   },
   "coban-co": {
     "formula": "Co",
@@ -6999,6 +7754,14 @@
   "coban-ii-hidroxit-co-oh-2": {
     "formula": "Co(OH)2",
     "modelId": "formula-Co(OH)2",
+    "kind": "components",
+    "source": null,
+    "provenance": null,
+    "crystals": []
+  },
+  "coban-ii-photphat-co3-po4-2": {
+    "formula": "Co3(PO4)2",
+    "modelId": "formula-Co3(PO4)2",
     "kind": "components",
     "source": null,
     "provenance": null,
@@ -7256,6 +8019,51 @@
     "provenance": null,
     "crystals": []
   },
+  "crom-cr": {
+    "formula": "Cr",
+    "modelId": "formula-Cr",
+    "kind": "composition",
+    "source": null,
+    "provenance": null,
+    "crystals": [
+      {
+        "id": "nguyen-to-cr",
+        "amcsdId": "0011209",
+        "mineralName": "Chromium",
+        "formula": "Cr",
+        "spaceGroup": "I m 3 m",
+        "cell": {
+          "a": 2.8839,
+          "b": 2.8839,
+          "c": 2.8839,
+          "alpha": 90,
+          "beta": 90,
+          "gamma": 90
+        },
+        "volume": 23.985047953719004,
+        "siteCount": 2,
+        "mixedSiteCount": 0,
+        "reference": {
+          "authors": [
+            "Wyckoff R W G"
+          ],
+          "title": "Second edition. Interscience Publishers, New York, New York\n Body centered cubic, bcc, structure",
+          "journal": "Crystal Structures",
+          "year": 1963,
+          "volume": "1",
+          "pages": "7–83"
+        },
+        "source": "https://rruff.geo.arizona.edu/AMS/amcsd.php",
+        "evidence": "literature-compilation",
+        "note": "",
+        "limitations": "",
+        "data": "/assets/periodic-table/crystals/nguyen-to-cr.json",
+        "cif": "/assets/periodic-table/crystals/nguyen-to-cr.cif",
+        "model": "/assets/periodic-table/crystals/nguyen-to-cr.glb",
+        "preview": "/assets/periodic-table/crystals/nguyen-to-cr.png"
+      }
+    ]
+  },
   "crom-iii-nitrat-cr-no3-3": {
     "formula": "Cr(NO3)3",
     "modelId": "formula-Cr(NO3)3",
@@ -7431,9 +8239,105 @@
     "provenance": null,
     "crystals": []
   },
+  "crom-iii-photphat-crpo4": {
+    "formula": "CrPO4",
+    "modelId": "formula-CrPO4",
+    "kind": "components",
+    "source": null,
+    "provenance": null,
+    "crystals": []
+  },
+  "cu-c2h5o2-2-cu-c2h5o2-2": {
+    "formula": "Cu(C2H5O2)2",
+    "modelId": "formula-Cu(C2H5O2)2",
+    "kind": "composition",
+    "source": null,
+    "provenance": null,
+    "crystals": []
+  },
+  "cu-c3h7o3-2-cu-c3h7o3-2": {
+    "formula": "Cu(C3H7O3)2",
+    "modelId": "formula-Cu(C3H7O3)2",
+    "kind": "composition",
+    "source": null,
+    "provenance": null,
+    "crystals": []
+  },
   "dong-ii-axetat-cu-ch3coo-2": {
     "formula": "Cu(CH3COO)2",
     "modelId": "formula-Cu(CH3COO)2",
+    "kind": "components",
+    "source": null,
+    "provenance": null,
+    "crystals": []
+  },
+  "dong-ii-fomat-cu-hcoo-2": {
+    "formula": "Cu(HCOO)2",
+    "modelId": "formula-Cu(HCOO)2",
+    "kind": "components",
+    "source": null,
+    "provenance": null,
+    "crystals": []
+  },
+  "cu2-fe-cn-6-cu2-fe-cn-6": {
+    "formula": "Cu2[Fe(CN)6]",
+    "modelId": "formula-Cu2[Fe(CN)6]",
+    "kind": "composition",
+    "source": null,
+    "provenance": null,
+    "crystals": []
+  },
+  "cu2o-cu2o": {
+    "formula": "Cu2O",
+    "modelId": "formula-Cu2O",
+    "kind": "composition",
+    "source": null,
+    "provenance": null,
+    "crystals": [
+      {
+        "id": "chat-cuprite",
+        "amcsdId": "0007351",
+        "mineralName": "Cuprite · Cu₂O",
+        "formula": "Cu2 O",
+        "spaceGroup": "P n -3:1",
+        "spaceGroupOriginal": "P n 3",
+        "spaceGroupNumber": 201,
+        "cell": {
+          "a": 4.2696,
+          "b": 4.2696,
+          "c": 4.2696,
+          "alpha": 90,
+          "beta": 90,
+          "gamma": 90
+        },
+        "volume": 77.83260556953599,
+        "siteCount": 6,
+        "mixedSiteCount": 0,
+        "reference": {
+          "authors": [
+            "Hafner S S",
+            "Nagel S"
+          ],
+          "title": "The electric field gradient at the position of copper in\n Cu2O and electronic charge density analysis by means of K-factors",
+          "journal": "Physics and Chemistry of Minerals",
+          "year": 1983,
+          "volume": "9",
+          "pages": "19–22"
+        },
+        "source": "https://rruff.geo.arizona.edu/AMS/amcsd.php",
+        "evidence": "published-structure",
+        "note": "Phân tích mật độ điện tích Cu2O; pha cuprite, không phải CuO.",
+        "limitations": "",
+        "data": "/assets/periodic-table/crystals/chat-cuprite.json",
+        "cif": "/assets/periodic-table/crystals/chat-cuprite.cif",
+        "model": "/assets/periodic-table/crystals/chat-cuprite.glb",
+        "preview": "/assets/periodic-table/crystals/chat-cuprite.png"
+      }
+    ]
+  },
+  "dong-ii-photphat-cu3-po4-2": {
+    "formula": "Cu3(PO4)2",
+    "modelId": "formula-Cu3(PO4)2",
     "kind": "components",
     "source": null,
     "provenance": null,
@@ -7451,6 +8355,14 @@
     "formula": "CuC2O4",
     "modelId": "formula-CuC2O4",
     "kind": "components",
+    "source": null,
+    "provenance": null,
+    "crystals": []
+  },
+  "cui-cui": {
+    "formula": "CuI",
+    "modelId": "formula-CuI",
+    "kind": "composition",
     "source": null,
     "provenance": null,
     "crystals": []
@@ -7503,6 +8415,54 @@
       }
     ]
   },
+  "cuso4-5h2o-cuso4-5h2o": {
+    "formula": "CuSO4·5H2O",
+    "modelId": "formula-CuSO4·5H2O",
+    "kind": "composition",
+    "source": null,
+    "provenance": null,
+    "crystals": [
+      {
+        "id": "chat-chalcanthite",
+        "amcsdId": "0010779",
+        "mineralName": "Chalcanthite · CuSO₄·5H₂O",
+        "formula": "Cu S O9 H10",
+        "spaceGroup": "P -1",
+        "spaceGroupOriginal": "P -1",
+        "spaceGroupNumber": 2,
+        "cell": {
+          "a": 6.141,
+          "b": 10.736,
+          "c": 5.986,
+          "alpha": 82.27,
+          "beta": 107.43,
+          "gamma": 102.67
+        },
+        "volume": 366.3607338144434,
+        "siteCount": 42,
+        "mixedSiteCount": 0,
+        "reference": {
+          "authors": [
+            "Bacon G E",
+            "Titterton D H"
+          ],
+          "title": "Neutron-diffraction studies of CuSO4*5(H2O) and CuSO4*5(D2O)",
+          "journal": "Zeitschrift fur Kristallographie",
+          "year": 1975,
+          "volume": "141",
+          "pages": "330–341"
+        },
+        "source": "https://rruff.geo.arizona.edu/AMS/amcsd.php",
+        "evidence": "published-structure",
+        "note": "Mẫu hydrogen trong nghiên cứu neutron; không dùng mẫu thay thế deuterium.",
+        "limitations": "",
+        "data": "/assets/periodic-table/crystals/chat-chalcanthite.json",
+        "cif": "/assets/periodic-table/crystals/chat-chalcanthite.cif",
+        "model": "/assets/periodic-table/crystals/chat-chalcanthite.glb",
+        "preview": "/assets/periodic-table/crystals/chat-chalcanthite.png"
+      }
+    ]
+  },
   "sat-ii-axetat-fe-ch3coo-2": {
     "formula": "Fe(CH3COO)2",
     "modelId": "formula-Fe(CH3COO)2",
@@ -7531,6 +8491,38 @@
     "formula": "Fe(NO3)3",
     "modelId": "formula-Fe(NO3)3",
     "kind": "components",
+    "source": null,
+    "provenance": null,
+    "crystals": []
+  },
+  "fe-scn-3-fe-scn-3": {
+    "formula": "Fe(SCN)3",
+    "modelId": "formula-Fe(SCN)3",
+    "kind": "composition",
+    "source": null,
+    "provenance": null,
+    "crystals": []
+  },
+  "sat-ii-photphat-fe3-po4-2": {
+    "formula": "Fe3(PO4)2",
+    "modelId": "formula-Fe3(PO4)2",
+    "kind": "components",
+    "source": null,
+    "provenance": null,
+    "crystals": []
+  },
+  "fe3o4-fe3o4": {
+    "formula": "Fe3O4",
+    "modelId": "formula-Fe3O4",
+    "kind": "composition",
+    "source": null,
+    "provenance": null,
+    "crystals": []
+  },
+  "fe4-fe-cn-6-3-fe4-fe-cn-6-3": {
+    "formula": "Fe4[Fe(CN)6]3",
+    "modelId": "formula-Fe4[Fe(CN)6]3",
+    "kind": "composition",
     "source": null,
     "provenance": null,
     "crystals": []
@@ -7739,9 +8731,49 @@
       }
     ]
   },
+  "sat-iii-photphat-fepo4": {
+    "formula": "FePO4",
+    "modelId": "formula-FePO4",
+    "kind": "components",
+    "source": null,
+    "provenance": null,
+    "crystals": []
+  },
+  "h2-cocl4-h2-cocl4": {
+    "formula": "H2[CoCl4]",
+    "modelId": "formula-H2[CoCl4]",
+    "kind": "composition",
+    "source": null,
+    "provenance": null,
+    "crystals": []
+  },
+  "h2-cucl4-h2-cucl4": {
+    "formula": "H2[CuCl4]",
+    "modelId": "formula-H2[CuCl4]",
+    "kind": "composition",
+    "source": null,
+    "provenance": null,
+    "crystals": []
+  },
+  "h2c2o4-h2c2o4": {
+    "formula": "H2C2O4",
+    "modelId": "formula-H2C2O4",
+    "kind": "composition",
+    "source": null,
+    "provenance": null,
+    "crystals": []
+  },
   "hbr-hbr": {
     "formula": "HBr",
     "modelId": "formula-HBr",
+    "kind": "components",
+    "source": null,
+    "provenance": null,
+    "crystals": []
+  },
+  "bac-fomat-hcooag": {
+    "formula": "HCOOAg",
+    "modelId": "formula-HCOOAg",
     "kind": "components",
     "source": null,
     "provenance": null,
@@ -7860,6 +8892,14 @@
     "formula": "K2C2O4",
     "modelId": "formula-K2C2O4",
     "kind": "components",
+    "source": null,
+    "provenance": null,
+    "crystals": []
+  },
+  "k2mno4-k2mno4": {
+    "formula": "K2MnO4",
+    "modelId": "formula-K2MnO4",
+    "kind": "composition",
     "source": null,
     "provenance": null,
     "crystals": []
@@ -8013,10 +9053,42 @@
       }
     ]
   },
+  "k2zn-oh-4-k2zn-oh-4": {
+    "formula": "K2Zn(OH)4",
+    "modelId": "formula-K2Zn(OH)4",
+    "kind": "composition",
+    "source": null,
+    "provenance": null,
+    "crystals": []
+  },
+  "k3-fe-cn-6-k3-fe-cn-6": {
+    "formula": "K3[Fe(CN)6]",
+    "modelId": "formula-K3[Fe(CN)6]",
+    "kind": "composition",
+    "source": null,
+    "provenance": null,
+    "crystals": []
+  },
   "kali-photphat-k3po4": {
     "formula": "K3PO4",
     "modelId": "formula-K3PO4",
     "kind": "components",
+    "source": null,
+    "provenance": null,
+    "crystals": []
+  },
+  "k4-fe-cn-6-k4-fe-cn-6": {
+    "formula": "K4[Fe(CN)6]",
+    "modelId": "formula-K4[Fe(CN)6]",
+    "kind": "composition",
+    "source": null,
+    "provenance": null,
+    "crystals": []
+  },
+  "kal-oh-4-kal-oh-4": {
+    "formula": "KAl(OH)4",
+    "modelId": "formula-KAl(OH)4",
+    "kind": "composition",
     "source": null,
     "provenance": null,
     "crystals": []
@@ -8068,6 +9140,14 @@
       }
     ]
   },
+  "kclo3-kclo3": {
+    "formula": "KClO3",
+    "modelId": "formula-KClO3",
+    "kind": "composition",
+    "source": null,
+    "provenance": null,
+    "crystals": []
+  },
   "kali-florua-kf": {
     "formula": "KF",
     "modelId": "formula-KF",
@@ -8117,6 +9197,14 @@
       }
     ]
   },
+  "kfe-fe-cn-6-kfe-fe-cn-6": {
+    "formula": "KFe[Fe(CN)6]",
+    "modelId": "formula-KFe[Fe(CN)6]",
+    "kind": "composition",
+    "source": null,
+    "provenance": null,
+    "crystals": []
+  },
   "kali-hidrocacbonat-khco3": {
     "formula": "KHCO3",
     "modelId": "formula-KHCO3",
@@ -8165,6 +9253,30 @@
         "preview": "/assets/periodic-table/crystals/chat-kalicinite.png"
       }
     ]
+  },
+  "khso3-khso3": {
+    "formula": "KHSO3",
+    "modelId": "formula-KHSO3",
+    "kind": "components",
+    "source": null,
+    "provenance": null,
+    "crystals": []
+  },
+  "khso4-khso4": {
+    "formula": "KHSO4",
+    "modelId": "formula-KHSO4",
+    "kind": "components",
+    "source": null,
+    "provenance": null,
+    "crystals": []
+  },
+  "kio3-kio3": {
+    "formula": "KIO3",
+    "modelId": "formula-KIO3",
+    "kind": "composition",
+    "source": null,
+    "provenance": null,
+    "crystals": []
   },
   "kno2-kno2": {
     "formula": "KNO2",
@@ -8218,6 +9330,14 @@
         "preview": "/assets/periodic-table/crystals/nguyen-to-li.png"
       }
     ]
+  },
+  "liti-oxalat-li2c2o4": {
+    "formula": "Li2C2O4",
+    "modelId": "formula-Li2C2O4",
+    "kind": "components",
+    "source": null,
+    "provenance": null,
+    "crystals": []
   },
   "liti-cacbonat-li2co3": {
     "formula": "Li2CO3",
@@ -8316,6 +9436,14 @@
       }
     ]
   },
+  "liti-sunfit-li2so3": {
+    "formula": "Li2SO3",
+    "modelId": "formula-Li2SO3",
+    "kind": "components",
+    "source": null,
+    "provenance": null,
+    "crystals": []
+  },
   "liti-sunfat-li2so4": {
     "formula": "Li2SO4",
     "modelId": "formula-Li2SO4",
@@ -8362,6 +9490,14 @@
         "preview": "/assets/periodic-table/crystals/chat-lithium-sulfate.png"
       }
     ]
+  },
+  "liti-photphat-li3po4": {
+    "formula": "Li3PO4",
+    "modelId": "formula-Li3PO4",
+    "kind": "components",
+    "source": null,
+    "provenance": null,
+    "crystals": []
   },
   "liti-bromua-libr": {
     "formula": "LiBr",
@@ -8503,6 +9639,22 @@
         "preview": "/assets/periodic-table/crystals/chat-lithium-fluoride.png"
       }
     ]
+  },
+  "liti-hidrocacbonat-lihco3": {
+    "formula": "LiHCO3",
+    "modelId": "formula-LiHCO3",
+    "kind": "components",
+    "source": null,
+    "provenance": null,
+    "crystals": []
+  },
+  "lihso3-lihso3": {
+    "formula": "LiHSO3",
+    "modelId": "formula-LiHSO3",
+    "kind": "components",
+    "source": null,
+    "provenance": null,
+    "crystals": []
   },
   "liti-iodua-lii": {
     "formula": "LiI",
@@ -8653,6 +9805,14 @@
     "provenance": null,
     "crystals": []
   },
+  "magie-hidrocacbonat-mg-hco3-2": {
+    "formula": "Mg(HCO3)2",
+    "modelId": "formula-Mg(HCO3)2",
+    "kind": "components",
+    "source": null,
+    "provenance": null,
+    "crystals": []
+  },
   "magie-fomat-mg-hcoo-2": {
     "formula": "Mg(HCOO)2",
     "modelId": "formula-Mg(HCOO)2",
@@ -8664,6 +9824,14 @@
   "magie-nitrat-mg-no3-2": {
     "formula": "Mg(NO3)2",
     "modelId": "formula-Mg(NO3)2",
+    "kind": "components",
+    "source": null,
+    "provenance": null,
+    "crystals": []
+  },
+  "magie-photphat-mg3-po4-2": {
+    "formula": "Mg3(PO4)2",
+    "modelId": "formula-Mg3(PO4)2",
     "kind": "components",
     "source": null,
     "provenance": null,
@@ -9035,6 +10203,14 @@
   "mangan-ii-hidroxit-mn-oh-2": {
     "formula": "Mn(OH)2",
     "modelId": "formula-Mn(OH)2",
+    "kind": "components",
+    "source": null,
+    "provenance": null,
+    "crystals": []
+  },
+  "mangan-ii-photphat-mn3-po4-2": {
+    "formula": "Mn3(PO4)2",
+    "modelId": "formula-Mn3(PO4)2",
     "kind": "components",
     "source": null,
     "provenance": null,
@@ -9443,9 +10619,49 @@
       }
     ]
   },
+  "na2o2-na2o2": {
+    "formula": "Na2O2",
+    "modelId": "formula-Na2O2",
+    "kind": "composition",
+    "source": null,
+    "provenance": null,
+    "crystals": []
+  },
+  "na2pb-oh-4-na2pb-oh-4": {
+    "formula": "Na2Pb(OH)4",
+    "modelId": "formula-Na2Pb(OH)4",
+    "kind": "composition",
+    "source": null,
+    "provenance": null,
+    "crystals": []
+  },
+  "na2s4o6-na2s4o6": {
+    "formula": "Na2S4O6",
+    "modelId": "formula-Na2S4O6",
+    "kind": "composition",
+    "source": null,
+    "provenance": null,
+    "crystals": []
+  },
   "na2zn-oh-4-na2zn-oh-4": {
     "formula": "Na2Zn(OH)4",
     "modelId": "formula-Na2Zn(OH)4",
+    "kind": "composition",
+    "source": null,
+    "provenance": null,
+    "crystals": []
+  },
+  "na3-ag-s2o3-2-na3-ag-s2o3-2": {
+    "formula": "Na3[Ag(S2O3)2]",
+    "modelId": "formula-Na3[Ag(S2O3)2]",
+    "kind": "composition",
+    "source": null,
+    "provenance": null,
+    "crystals": []
+  },
+  "na3-fef6-na3-fef6": {
+    "formula": "Na3[FeF6]",
+    "modelId": "formula-Na3[FeF6]",
     "kind": "composition",
     "source": null,
     "provenance": null,
@@ -9471,6 +10687,46 @@
     "formula": "NaAlO2",
     "modelId": "formula-NaAlO2",
     "kind": "composition",
+    "source": null,
+    "provenance": null,
+    "crystals": []
+  },
+  "naclo-naclo": {
+    "formula": "NaClO",
+    "modelId": "formula-NaClO",
+    "kind": "composition",
+    "source": null,
+    "provenance": null,
+    "crystals": []
+  },
+  "nacr-oh-4-nacr-oh-4": {
+    "formula": "NaCr(OH)4",
+    "modelId": "formula-NaCr(OH)4",
+    "kind": "composition",
+    "source": null,
+    "provenance": null,
+    "crystals": []
+  },
+  "nah-nah": {
+    "formula": "NaH",
+    "modelId": "formula-NaH",
+    "kind": "composition",
+    "source": null,
+    "provenance": null,
+    "crystals": []
+  },
+  "nahso3-nahso3": {
+    "formula": "NaHSO3",
+    "modelId": "formula-NaHSO3",
+    "kind": "components",
+    "source": null,
+    "provenance": null,
+    "crystals": []
+  },
+  "nahso4-nahso4": {
+    "formula": "NaHSO4",
+    "modelId": "formula-NaHSO4",
+    "kind": "components",
     "source": null,
     "provenance": null,
     "crystals": []
@@ -9569,6 +10825,30 @@
       }
     ]
   },
+  "nascn-nascn": {
+    "formula": "NaSCN",
+    "modelId": "formula-NaSCN",
+    "kind": "composition",
+    "source": null,
+    "provenance": null,
+    "crystals": []
+  },
+  "nh2ch2cooh-nh2ch2cooh": {
+    "formula": "NH2CH2COOH",
+    "modelId": "formula-NH2CH2COOH",
+    "kind": "composition",
+    "source": null,
+    "provenance": null,
+    "crystals": []
+  },
+  "nh2ch2coona-nh2ch2coona": {
+    "formula": "NH2CH2COONa",
+    "modelId": "formula-NH2CH2COONa",
+    "kind": "composition",
+    "source": null,
+    "provenance": null,
+    "crystals": []
+  },
   "amoni-bromua-nh4br": {
     "formula": "NH4Br",
     "modelId": "formula-NH4Br",
@@ -9585,10 +10865,34 @@
     "provenance": null,
     "crystals": []
   },
+  "amoni-florua-nh4f": {
+    "formula": "NH4F",
+    "modelId": "formula-NH4F",
+    "kind": "components",
+    "source": null,
+    "provenance": null,
+    "crystals": []
+  },
+  "nh4hco3-nh4hco3": {
+    "formula": "NH4HCO3",
+    "modelId": "formula-NH4HCO3",
+    "kind": "composition",
+    "source": null,
+    "provenance": null,
+    "crystals": []
+  },
   "amoni-iodua-nh4i": {
     "formula": "NH4I",
     "modelId": "formula-NH4I",
     "kind": "components",
+    "source": null,
+    "provenance": null,
+    "crystals": []
+  },
+  "nh4no2-nh4no2": {
+    "formula": "NH4NO2",
+    "modelId": "formula-NH4NO2",
+    "kind": "composition",
     "source": null,
     "provenance": null,
     "crystals": []
@@ -9723,6 +11027,14 @@
         "preview": "/assets/periodic-table/crystals/cod-1548811.png"
       }
     ]
+  },
+  "niken-ii-photphat-ni3-po4-2": {
+    "formula": "Ni3(PO4)2",
+    "modelId": "formula-Ni3(PO4)2",
+    "kind": "components",
+    "source": null,
+    "provenance": null,
+    "crystals": []
   },
   "niken-ii-bromua-nibr2": {
     "formula": "NiBr2",
@@ -9979,6 +11291,14 @@
   "no-no": {
     "formula": "NO",
     "modelId": "formula-NO",
+    "kind": "composition",
+    "source": null,
+    "provenance": null,
+    "crystals": []
+  },
+  "p2o5-p2o5": {
+    "formula": "P2O5",
+    "modelId": "formula-P2O5",
     "kind": "composition",
     "source": null,
     "provenance": null,
@@ -10358,6 +11678,65 @@
       }
     ]
   },
+  "chi-ii-sunfua-pbs": {
+    "formula": "PbS",
+    "modelId": "formula-PbS",
+    "kind": "components",
+    "source": null,
+    "provenance": null,
+    "crystals": [
+      {
+        "id": "galena",
+        "amcsdId": "0010046",
+        "mineralName": "Galena",
+        "formula": "Pb S",
+        "spaceGroup": "F m 3 m",
+        "cell": {
+          "a": 5.9315,
+          "b": 5.9315,
+          "c": 5.9315,
+          "alpha": 90,
+          "beta": 90,
+          "gamma": 90
+        },
+        "volume": 208.68613908087497,
+        "siteCount": 8,
+        "mixedSiteCount": 0,
+        "reference": {
+          "authors": [
+            "Noda Y",
+            "Masumoto K",
+            "Ohba S",
+            "Saito Y",
+            "Toriumi K",
+            "Iwata Y",
+            "Shibuya I"
+          ],
+          "title": "Temperature dependence of atomic thermal parameters of lead chalcogenides, PbS,\n PbSe and PbTe\n Sample: T = 298 K",
+          "journal": "Acta Crystallographica, Section C",
+          "year": 1987,
+          "volume": "43",
+          "pages": "1443–1445"
+        },
+        "source": "https://rruff.geo.arizona.edu/AMS/amcsd.php",
+        "evidence": "published-structure",
+        "note": "",
+        "limitations": "",
+        "data": "/assets/periodic-table/crystals/galena.json",
+        "cif": "/assets/periodic-table/crystals/galena.cif",
+        "model": "/assets/periodic-table/crystals/galena.glb",
+        "preview": "/assets/periodic-table/crystals/galena.png"
+      }
+    ]
+  },
+  "chi-ii-sunfit-pbso3": {
+    "formula": "PbSO3",
+    "modelId": "formula-PbSO3",
+    "kind": "components",
+    "source": null,
+    "provenance": null,
+    "crystals": []
+  },
   "chi-ii-sunfat-pbso4": {
     "formula": "PbSO4",
     "modelId": "formula-PbSO4",
@@ -10405,6 +11784,61 @@
         "cif": "/assets/periodic-table/crystals/chat-anglesite.cif",
         "model": "/assets/periodic-table/crystals/chat-anglesite.glb",
         "preview": "/assets/periodic-table/crystals/chat-anglesite.png"
+      }
+    ]
+  },
+  "sif4-sif4": {
+    "formula": "SiF4",
+    "modelId": "formula-SiF4",
+    "kind": "composition",
+    "source": null,
+    "provenance": null,
+    "crystals": []
+  },
+  "sio2-sio2": {
+    "formula": "SiO2",
+    "modelId": "formula-SiO2",
+    "kind": "composition",
+    "source": null,
+    "provenance": null,
+    "crystals": [
+      {
+        "id": "quartz",
+        "amcsdId": "0000789",
+        "mineralName": "Quartz",
+        "formula": "Si O2",
+        "spaceGroup": "P 32 2 1",
+        "cell": {
+          "a": 4.916,
+          "b": 4.916,
+          "c": 5.4054,
+          "alpha": 90,
+          "beta": 90,
+          "gamma": 120
+        },
+        "volume": 113.13115406160388,
+        "siteCount": 9,
+        "mixedSiteCount": 0,
+        "reference": {
+          "authors": [
+            "Prewitt C T",
+            "Weidner D J",
+            "Levien L"
+          ],
+          "title": "Structure and elastic properties of quartz at pressure\n P = 1 atm",
+          "journal": "American Mineralogist",
+          "year": 1980,
+          "volume": "65",
+          "pages": "920–930"
+        },
+        "source": "https://rruff.geo.arizona.edu/AMS/amcsd.php",
+        "evidence": "published-structure",
+        "note": "",
+        "limitations": "",
+        "data": "/assets/periodic-table/crystals/quartz.json",
+        "cif": "/assets/periodic-table/crystals/quartz.cif",
+        "model": "/assets/periodic-table/crystals/quartz.glb",
+        "preview": "/assets/periodic-table/crystals/quartz.png"
       }
     ]
   },
@@ -10745,6 +12179,14 @@
       }
     ]
   },
+  "stronti-cromat-srcro4": {
+    "formula": "SrCrO4",
+    "modelId": "formula-SrCrO4",
+    "kind": "components",
+    "source": null,
+    "provenance": null,
+    "crystals": []
+  },
   "stronti-florua-srf2": {
     "formula": "SrF2",
     "modelId": "formula-SrF2",
@@ -10968,6 +12410,14 @@
   "kem-nitrat-zn-no3-2": {
     "formula": "Zn(NO3)2",
     "modelId": "formula-Zn(NO3)2",
+    "kind": "components",
+    "source": null,
+    "provenance": null,
+    "crystals": []
+  },
+  "kem-photphat-zn3-po4-2": {
+    "formula": "Zn3(PO4)2",
+    "modelId": "formula-Zn3(PO4)2",
     "kind": "components",
     "source": null,
     "provenance": null,
@@ -11262,89 +12712,17 @@
       }
     ]
   },
-  "axit-oxalic-0-1m-h2c2o4": {
-    "formula": "H2C2O4",
-    "modelId": "lab3d-330",
-    "kind": "composition",
-    "source": null,
-    "provenance": null,
-    "crystals": []
-  },
-  "kali-iodat-0-05m-kio3": {
-    "formula": "KIO3",
-    "modelId": "lab3d-331",
-    "kind": "composition",
-    "source": null,
-    "provenance": null,
-    "crystals": []
-  },
-  "natri-bisunfit-0-05m-nahso3": {
-    "formula": "NaHSO3",
-    "modelId": "lab3d-332",
-    "kind": "composition",
-    "source": null,
-    "provenance": null,
-    "crystals": []
-  },
   "hexan-dung-moi-huu-co-c6h14-c6h14": {
     "formula": "C6H14",
-    "modelId": "lab3d-335",
+    "modelId": "lab3d-476",
     "kind": "composition",
     "source": null,
     "provenance": null,
     "crystals": []
-  },
-  "dong-ii-sunfat-ngam-nuoc-tinh-the-lam-cuso4-5h2o": {
-    "formula": "CuSO4·5H2O",
-    "modelId": "lab3d-336",
-    "kind": "composition",
-    "source": null,
-    "provenance": null,
-    "crystals": [
-      {
-        "id": "chat-chalcanthite",
-        "amcsdId": "0010779",
-        "mineralName": "Chalcanthite · CuSO₄·5H₂O",
-        "formula": "Cu S O9 H10",
-        "spaceGroup": "P -1",
-        "spaceGroupOriginal": "P -1",
-        "spaceGroupNumber": 2,
-        "cell": {
-          "a": 6.141,
-          "b": 10.736,
-          "c": 5.986,
-          "alpha": 82.27,
-          "beta": 107.43,
-          "gamma": 102.67
-        },
-        "volume": 366.3607338144434,
-        "siteCount": 42,
-        "mixedSiteCount": 0,
-        "reference": {
-          "authors": [
-            "Bacon G E",
-            "Titterton D H"
-          ],
-          "title": "Neutron-diffraction studies of CuSO4*5(H2O) and CuSO4*5(D2O)",
-          "journal": "Zeitschrift fur Kristallographie",
-          "year": 1975,
-          "volume": "141",
-          "pages": "330–341"
-        },
-        "source": "https://rruff.geo.arizona.edu/AMS/amcsd.php",
-        "evidence": "published-structure",
-        "note": "Mẫu hydrogen trong nghiên cứu neutron; không dùng mẫu thay thế deuterium.",
-        "limitations": "",
-        "data": "/assets/periodic-table/crystals/chat-chalcanthite.json",
-        "cif": "/assets/periodic-table/crystals/chat-chalcanthite.cif",
-        "model": "/assets/periodic-table/crystals/chat-chalcanthite.glb",
-        "preview": "/assets/periodic-table/crystals/chat-chalcanthite.png"
-      }
-    ]
   },
   "coban-ii-clorua-ngam-6-nuoc-do-hong-cocl2-6h2o": {
     "formula": "CoCl2·6H2O",
-    "modelId": "lab3d-337",
+    "modelId": "lab3d-477",
     "kind": "composition",
     "source": null,
     "provenance": null,
@@ -11352,7 +12730,7 @@
   },
   "niken-ii-sunfat-ngam-6-nuoc-luc-bao-niso4-6h2o": {
     "formula": "NiSO4·6H2O",
-    "modelId": "lab3d-338",
+    "modelId": "lab3d-478",
     "kind": "composition",
     "source": null,
     "provenance": null,
@@ -11401,7 +12779,7 @@
   },
   "sat-ii-sunfat-ngam-7-nuoc-thanh-phan-feso4-7h2o": {
     "formula": "FeSO4·7H2O",
-    "modelId": "lab3d-339",
+    "modelId": "lab3d-479",
     "kind": "composition",
     "source": null,
     "provenance": null,
@@ -11450,55 +12828,15 @@
   },
   "chi-thi-bromothymol-xanh-0-0001-m-c27h28br2o5s": {
     "formula": "C27H28Br2O5S",
-    "modelId": "lab3d-340",
+    "modelId": "lab3d-480",
     "kind": "molecule",
     "source": "https://pubchem.ncbi.nlm.nih.gov/compound/6450",
     "provenance": "PubChem computed 3D conformer",
     "crystals": []
   },
-  "kali-feroxyanua-k4-fe-cn-6-0-1m-k4-fe-cn-6": {
-    "formula": "K4[Fe(CN)6]",
-    "modelId": "lab3d-341",
-    "kind": "composition",
-    "source": null,
-    "provenance": null,
-    "crystals": []
-  },
-  "kali-ferixyanua-k3-fe-cn-6-0-1m-k3-fe-cn-6": {
-    "formula": "K3[Fe(CN)6]",
-    "modelId": "lab3d-342",
-    "kind": "composition",
-    "source": null,
-    "provenance": null,
-    "crystals": []
-  },
-  "canxi-cacbua-dat-den-cuc-xam-cac2": {
-    "formula": "CaC2",
-    "modelId": "lab3d-343",
-    "kind": "composition",
-    "source": null,
-    "provenance": null,
-    "crystals": []
-  },
-  "nuoc-javen-naclo-0-5m-naclo": {
-    "formula": "NaClO",
-    "modelId": "lab3d-344",
-    "kind": "composition",
-    "source": null,
-    "provenance": null,
-    "crystals": []
-  },
-  "kali-clorat-kclo3-tinh-the-trang-kclo3": {
-    "formula": "KClO3",
-    "modelId": "lab3d-345",
-    "kind": "composition",
-    "source": null,
-    "provenance": null,
-    "crystals": []
-  },
-  "amoni-dicromat-tinh-the-cam-nui-lua-nh4-2cr2o7": {
-    "formula": "(NH4)2Cr2O7",
-    "modelId": "lab3d-346",
+  "dung-dich-xa-phong-natri-stearat-0-1m-c17h35coona": {
+    "formula": "C17H35COONa",
+    "modelId": "lab3d-488",
     "kind": "composition",
     "source": null,
     "provenance": null,
@@ -12124,51 +13462,6 @@
         "cif": "/assets/periodic-table/crystals/nguyen-to-v.cif",
         "model": "/assets/periodic-table/crystals/nguyen-to-v.glb",
         "preview": "/assets/periodic-table/crystals/nguyen-to-v.png"
-      }
-    ]
-  },
-  "crom-cr": {
-    "formula": "Cr",
-    "modelId": "atom-Cr",
-    "kind": "atom",
-    "source": null,
-    "provenance": null,
-    "crystals": [
-      {
-        "id": "nguyen-to-cr",
-        "amcsdId": "0011209",
-        "mineralName": "Chromium",
-        "formula": "Cr",
-        "spaceGroup": "I m 3 m",
-        "cell": {
-          "a": 2.8839,
-          "b": 2.8839,
-          "c": 2.8839,
-          "alpha": 90,
-          "beta": 90,
-          "gamma": 90
-        },
-        "volume": 23.985047953719004,
-        "siteCount": 2,
-        "mixedSiteCount": 0,
-        "reference": {
-          "authors": [
-            "Wyckoff R W G"
-          ],
-          "title": "Second edition. Interscience Publishers, New York, New York\n Body centered cubic, bcc, structure",
-          "journal": "Crystal Structures",
-          "year": 1963,
-          "volume": "1",
-          "pages": "7–83"
-        },
-        "source": "https://rruff.geo.arizona.edu/AMS/amcsd.php",
-        "evidence": "literature-compilation",
-        "note": "",
-        "limitations": "",
-        "data": "/assets/periodic-table/crystals/nguyen-to-cr.json",
-        "cif": "/assets/periodic-table/crystals/nguyen-to-cr.cif",
-        "model": "/assets/periodic-table/crystals/nguyen-to-cr.glb",
-        "preview": "/assets/periodic-table/crystals/nguyen-to-cr.png"
       }
     ]
   },
@@ -13219,53 +14512,6 @@
         "cif": "/assets/periodic-table/crystals/nguyen-to-cs.cif",
         "model": "/assets/periodic-table/crystals/nguyen-to-cs.glb",
         "preview": "/assets/periodic-table/crystals/nguyen-to-cs.png"
-      }
-    ]
-  },
-  "bari-ba": {
-    "formula": "Ba",
-    "modelId": "atom-Ba",
-    "kind": "atom",
-    "source": null,
-    "provenance": null,
-    "crystals": [
-      {
-        "id": "nguyen-to-ba",
-        "amcsdId": "0013145",
-        "mineralName": "Barium",
-        "formula": "Ba",
-        "spaceGroup": "I m 3 m",
-        "cell": {
-          "a": 5.013,
-          "b": 5.013,
-          "c": 5.013,
-          "alpha": 90,
-          "beta": 90,
-          "gamma": 90
-        },
-        "volume": 125.97753719699999,
-        "siteCount": 2,
-        "mixedSiteCount": 0,
-        "reference": {
-          "authors": [
-            "Hirst R G",
-            "King A J",
-            "Kanda F A"
-          ],
-          "title": "The barium-strontium equilibrium system\n Sample: at T = 25 C",
-          "journal": "Journal of Physical Chemistry",
-          "year": 1956,
-          "volume": "60",
-          "pages": "302–304"
-        },
-        "source": "https://rruff.geo.arizona.edu/AMS/amcsd.php",
-        "evidence": "published-structure",
-        "note": "",
-        "limitations": "",
-        "data": "/assets/periodic-table/crystals/nguyen-to-ba.json",
-        "cif": "/assets/periodic-table/crystals/nguyen-to-ba.cif",
-        "model": "/assets/periodic-table/crystals/nguyen-to-ba.glb",
-        "preview": "/assets/periodic-table/crystals/nguyen-to-ba.png"
       }
     ]
   },

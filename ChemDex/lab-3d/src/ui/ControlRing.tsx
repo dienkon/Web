@@ -13,21 +13,21 @@ export const ControlRing: React.FC = () => {
   if (!wheelState || !wheelState.active) return null;
 
   const colorClasses = {
-    safe: 'text-emerald-400 border-emerald-500/50 bg-emerald-950/80 shadow-emerald-500/20',
-    warning: 'text-amber-400 border-amber-500/50 bg-amber-950/80 shadow-amber-500/20',
-    danger: 'text-rose-400 border-rose-500/50 bg-rose-950/80 shadow-rose-500/20'
+    safe: 'text-emerald-700 border-emerald-200 bg-white/95 shadow-emerald-500/10',
+    warning: 'text-amber-700 border-amber-300 bg-white/95 shadow-amber-500/10',
+    danger: 'text-rose-700 border-rose-300 bg-white/95 shadow-rose-500/10'
   }[wheelState.warningLevel];
 
   const paramName = lang === 'vi' ? wheelState.paramName_vi : wheelState.paramName_en;
 
   return (
     <div className="fixed top-24 left-1/2 -translate-x-1/2 z-50 pointer-events-none transition-all duration-150 animate-in fade-in zoom-in-95">
-      <div className={`px-4 py-2.5 rounded-2xl border backdrop-blur-md shadow-2xl flex items-center gap-3 ${colorClasses}`}>
+      <div className={`px-4 py-2.5 rounded-2xl border backdrop-blur-xl shadow-lg flex items-center gap-3 ${colorClasses}`}>
         {/* Radial gauge pill */}
         <div className="relative w-8 h-8 flex items-center justify-center">
           <svg className="w-8 h-8 -rotate-90" viewBox="0 0 36 36">
             <path
-              className="text-slate-700/60"
+              className="text-slate-200"
               strokeWidth="3.5"
               stroke="currentColor"
               fill="none"
@@ -45,14 +45,14 @@ export const ControlRing: React.FC = () => {
         </div>
 
         <div className="flex flex-col">
-          <span className="text-[11px] font-medium tracking-wide uppercase opacity-80">
+          <span className="text-[11px] font-semibold tracking-wide uppercase opacity-80">
             {paramName}
           </span>
           <div className="flex items-baseline gap-1">
-            <span className="text-xl font-bold font-mono tracking-tight text-white">
+            <span className="text-xl font-bold font-mono tracking-tight text-slate-900">
               {wheelState.valueDisplay}
             </span>
-            <span className="text-xs font-semibold text-slate-300">
+            <span className="text-xs font-semibold text-slate-500">
               {wheelState.unit}
             </span>
           </div>

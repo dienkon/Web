@@ -104,6 +104,8 @@ export const VesselPhysicsOverlay: React.FC<VesselPhysicsOverlayProps> = ({
 
     const localMeniscusY = Math.max(2, Math.min(h - 2, surfY - topY));
     const localBottomY = Math.min(h, localMeniscusY + Math.max(0, liqH));
+    const vesselTiltDeg = eq.tilt_deg ?? 0;
+    const isVesselTilted = Math.abs(vesselTiltDeg) > 0.5;
 
     // ── 0. Silver Mirror Wall Plating with Animated Chrome Specular Sweep ──
     const mirrorRatio = Math.max(0, Math.min(1, eq.silverMirrorProgress ?? (eq.hasSilverMirror ? 1 : 0)));
@@ -192,10 +194,31 @@ export const VesselPhysicsOverlay: React.FC<VesselPhysicsOverlayProps> = ({
       ctx.globalAlpha = 1.0;
     }
 
-    // ── 4. Liquid Interior Effects ──
+    // ── 4. Liquid Interior Effects (gravity-aligned when vessel tilts!) ──
     if (liqH > 1.5 && !eq.isShattered) {
+      ctx.save();
+      if (isVesselTilted) {
+        ctx.translate(w * 0.5, localMeniscusY);
+        ctx.rotate((-vesselTiltDeg * Math.PI) / 180);
+        ctx.translate(-w * 0.5, -localMeniscusY);
+      }
       // 4-Pre. 24x18 2D Eulerian Spatial Color Spreading Field ("loang màu")
       st.colorField.drawToCanvas(ctx, 0, localMeniscusY, w, liqH);
+
+      // 4-Luminol. Cold Neon-Blue Chemiluminescence Interior Radiance
+      if (st.luminolGlowIntensity > 0.02 || eq.hasChemiluminescence) {
+        const glowAmt = Math.max(st.luminolGlowIntensity, eq.hasChemiluminescence ? 0.55 : 0);
+        const pulse = 0.88 + 0.12 * Math.sin(st.causticPhase * 2.2);
+        const lumGrad = ctx.createRadialGradient(w * 0.5, localMeniscusY + liqH * 0.5, 2, w * 0.5, localMeniscusY + liqH * 0.5, Math.max(w, liqH) * 0.72);
+        lumGrad.addColorStop(0, `rgba(186, 230, 253, ${(0.88 * glowAmt * pulse).toFixed(3)})`);
+        lumGrad.addColorStop(0.45, `rgba(56, 189, 248, ${(0.68 * glowAmt * pulse).toFixed(3)})`);
+        lumGrad.addColorStop(1, `rgba(14, 165, 233, ${(0.22 * glowAmt * pulse).toFixed(3)})`);
+        ctx.save();
+        ctx.globalCompositeOperation = 'screen';
+        ctx.fillStyle = lumGrad;
+        ctx.fillRect(0, localMeniscusY, w, liqH);
+        ctx.restore();
+      }
 
       // 4-Caustics. Optical Bottom Caustic Shimmer for clear / translucent solutions
       const turb = Math.max(eq.turbidity ?? 0, st.dynamicTurbidity);
@@ -307,26 +330,53 @@ export const VesselPhysicsOverlay: React.FC<VesselPhysicsOverlayProps> = ({
         ctx.restore();
       }
 
-      // 4D. Settled Precipitate Sediment Bed & Floating Meniscus Raft/Scum Collar
+      // 4D. Stratified Multi-Layer Precipitate Sediment Bed & Floating Meniscus Raft/Scum Collar
       if (eq.hasPrecipitate && st.sedimentBedRatio > 0.005) {
-        const bedH = Math.max(3, Math.min(20, liqH * st.sedimentBedRatio));
+        const totalBedH = Math.max(3, Math.min(24, liqH * st.sedimentBedRatio));
         const tiltOffset = Math.tan((st.meniscusAngle_deg * Math.PI) / 180) * (w * 0.35);
+        const sinkLayers = (eq.precipitateLayers ?? [])
+          .filter(l => l.buoyancy !== 'float' && l.mass_g > 1e-4)
+          .sort((a, b) => (b.density_g_cm3 ?? 2.5) - (a.density_g_cm3 ?? 2.5));
+
         ctx.save();
-        ctx.fillStyle =
-          st.thermalDecompProgress > 0.1
-            ? '#18181b'
-            : st.sedimentColorHex || eq.precipitateColorHex || '#ffffff';
-        ctx.globalAlpha = 0.9;
-        ctx.beginPath();
-        ctx.moveTo(0, localBottomY - bedH - tiltOffset);
-        ctx.quadraticCurveTo(w * 0.5, localBottomY - bedH * 1.18, w, localBottomY - bedH + tiltOffset);
-        ctx.lineTo(w, localBottomY + 2);
-        ctx.lineTo(0, localBottomY + 2);
-        ctx.closePath();
-        ctx.fill();
-        ctx.strokeStyle = 'rgba(255,255,255,0.28)';
-        ctx.lineWidth = 0.9;
-        ctx.stroke();
+        if (sinkLayers.length > 1 && st.thermalDecompProgress <= 0.1) {
+          const totalLayerMass = sinkLayers.reduce((s, l) => s + l.mass_g, 0) || 1;
+          let accBottom = localBottomY + 2;
+          for (let li = 0; li < sinkLayers.length; li++) {
+            const layer = sinkLayers[li];
+            const bandH = Math.max(2.2, totalBedH * (layer.mass_g / totalLayerMass));
+            const topYBand = accBottom - bandH;
+            ctx.fillStyle = layer.colorHex || '#ffffff';
+            ctx.globalAlpha = 0.92;
+            ctx.beginPath();
+            ctx.moveTo(0, topYBand - tiltOffset);
+            ctx.quadraticCurveTo(w * 0.5, topYBand - bandH * 0.16, w, topYBand + tiltOffset);
+            ctx.lineTo(w, accBottom);
+            ctx.lineTo(0, accBottom);
+            ctx.closePath();
+            ctx.fill();
+            ctx.strokeStyle = 'rgba(255,255,255,0.22)';
+            ctx.lineWidth = 0.7;
+            ctx.stroke();
+            accBottom = topYBand;
+          }
+        } else {
+          ctx.fillStyle =
+            st.thermalDecompProgress > 0.1
+              ? '#18181b'
+              : st.sedimentColorHex || eq.precipitateColorHex || '#ffffff';
+          ctx.globalAlpha = 0.9;
+          ctx.beginPath();
+          ctx.moveTo(0, localBottomY - totalBedH - tiltOffset);
+          ctx.quadraticCurveTo(w * 0.5, localBottomY - totalBedH * 1.18, w, localBottomY - totalBedH + tiltOffset);
+          ctx.lineTo(w, localBottomY + 2);
+          ctx.lineTo(0, localBottomY + 2);
+          ctx.closePath();
+          ctx.fill();
+          ctx.strokeStyle = 'rgba(255,255,255,0.28)';
+          ctx.lineWidth = 0.9;
+          ctx.stroke();
+        }
         ctx.restore();
       }
 
@@ -464,6 +514,7 @@ export const VesselPhysicsOverlay: React.FC<VesselPhysicsOverlayProps> = ({
         }
         ctx.restore();
       }
+      ctx.restore(); // End tilt-compensated liquid interior block
     }
 
     // ── 5. Submerged & Floating 2D Solid Chunks & Copper Plating / Silver Tree ──
@@ -486,6 +537,7 @@ export const VesselPhysicsOverlay: React.FC<VesselPhysicsOverlayProps> = ({
         ctx.translate(cx, cy);
         ctx.scale(scale, scale);
 
+        const habit = chunk.coatingHabit;
         if (chunk.morphology === 'nail') {
           ctx.rotate(-0.48);
           ctx.fillStyle = chunk.colorHex || '#64748b';
@@ -501,12 +553,24 @@ export const VesselPhysicsOverlay: React.FC<VesselPhysicsOverlayProps> = ({
           ctx.closePath();
           ctx.fill();
 
-          if (chunk.coatingColorHex || coatProg > 0.05) {
+          if ((chunk.coatingColorHex || coatProg > 0.05) && habit !== 'velvet_moss' && habit !== 'acicular_dendrite') {
             ctx.fillStyle = chunk.coatingColorHex || '#b85d3b';
             ctx.globalAlpha = Math.min(1, Math.max(0.68, coatProg));
-            ctx.fillRect(-12, -2.6, 26 * Math.min(1, Math.max(0.4, coatProg)), 5.2);
-            ctx.fillStyle = 'rgba(254, 215, 170, 0.45)';
-            ctx.fillRect(-11, -1.8, 24 * Math.min(1, Math.max(0.4, coatProg)), 1.1);
+            const coatLen = 26 * Math.min(1, Math.max(0.4, coatProg));
+            ctx.fillRect(-12, -2.6, coatLen, 5.2);
+            if (habit === 'nodular_crust') {
+              // Rougher pitted nodular bumps for Fe + CuCl2
+              for (let n = 0; n < 7; n++) {
+                const nx = -10 + n * (coatLen / 7);
+                ctx.beginPath();
+                ctx.arc(nx, (n % 2 === 0 ? -2.7 : 2.7), 1.45, 0, Math.PI * 2);
+                ctx.fill();
+              }
+            } else {
+              // Smooth satin metallic highlight for Fe + CuSO4 conformal film
+              ctx.fillStyle = 'rgba(254, 215, 170, 0.40)';
+              ctx.fillRect(-11, -1.8, Math.max(2, coatLen - 2), 1.0);
+            }
           }
         } else if (chunk.morphology === 'ribbon') {
           ctx.strokeStyle = chunk.colorHex || '#e2e8f0';
@@ -520,6 +584,132 @@ export const VesselPhysicsOverlay: React.FC<VesselPhysicsOverlayProps> = ({
           ctx.strokeStyle = 'rgba(255,255,255,0.65)';
           ctx.lineWidth = 0.8;
           ctx.stroke();
+
+          if (chunk.coatingColorHex && coatProg > 0.05) {
+            ctx.fillStyle = chunk.coatingColorHex;
+            ctx.globalAlpha = Math.min(0.95, 0.45 + coatProg * 0.5);
+            const knots = habit === 'coral_sponge' ? 9 : habit === 'globular_rosette' ? 4 : 7;
+            for (let k = 0; k < knots; k++) {
+              const kx = -9 + (k / Math.max(1, knots - 1)) * 21;
+              const ky = Math.sin(k * 1.9) * 3.5;
+              const kr = habit === 'coral_sponge' ? 2.6 : habit === 'globular_rosette' ? 1.8 : 2.1;
+              ctx.beginPath();
+              ctx.arc(kx, ky, kr * (0.65 + 0.35 * coatProg), 0, Math.PI * 2);
+              ctx.fill();
+            }
+          }
+        } else if (chunk.morphology === 'wire') {
+          // Metallic helical coil (Cu wire / Pt wire / Ag wire)
+          ctx.strokeStyle = chunk.colorHex || '#b85d3b';
+          ctx.lineWidth = 2.1;
+          ctx.lineCap = 'round';
+          ctx.beginPath();
+          for (let i = 0; i <= 18; i++) {
+            const t = i / 18;
+            const wx = -11 + t * 22;
+            const wy = Math.sin(t * Math.PI * 5) * 4.2 - 1.5;
+            if (i === 0) ctx.moveTo(wx, wy);
+            else ctx.lineTo(wx, wy);
+          }
+          ctx.stroke();
+          ctx.strokeStyle = 'rgba(255,255,255,0.48)';
+          ctx.lineWidth = 0.7;
+          ctx.stroke();
+          if (chunk.coatingColorHex && coatProg > 0.05 && habit !== 'acicular_dendrite') {
+            ctx.strokeStyle = chunk.coatingColorHex;
+            ctx.lineWidth = 2.6;
+            ctx.globalAlpha = Math.min(0.92, 0.45 + coatProg * 0.48);
+            ctx.stroke();
+          }
+        } else if (chunk.morphology === 'chip') {
+          // Sharp angular mineral/marble/metal turnings chips (CaCO3 marble chips, Al turnings)
+          const chipPts = [
+            [-9, 2, -6, -4.5, 1, -2.5, -1, 2.5],
+            [0, 2, 3, -5, 10, -1.5, 7, 2.5],
+            [-4, 1.5, 0, -2.2, 5, 0.2, 2, 3],
+          ];
+          for (const [x1, y1, x2, y2, x3, y3, x4, y4] of chipPts) {
+            ctx.fillStyle = chunk.colorHex || '#e2e8f0';
+            ctx.beginPath();
+            ctx.moveTo(x1, y1);
+            ctx.lineTo(x2, y2);
+            ctx.lineTo(x3, y3);
+            ctx.lineTo(x4, y4);
+            ctx.closePath();
+            ctx.fill();
+            ctx.strokeStyle = 'rgba(15,23,42,0.22)';
+            ctx.lineWidth = 0.65;
+            ctx.stroke();
+            ctx.fillStyle = 'rgba(255,255,255,0.34)';
+            ctx.beginPath();
+            ctx.moveTo(x1, y1);
+            ctx.lineTo(x2, y2);
+            ctx.lineTo((x2 + x3) * 0.5, (y2 + y3) * 0.5);
+            ctx.closePath();
+            ctx.fill();
+          }
+        } else if (chunk.morphology === 'crystal') {
+          // Faceted prismatic salt crystals (CuSO4·5H2O, KMnO4, K2Cr2O7, NaCl, I2)
+          const facets = [
+            { x: -6.5, y: -0.5, rx: 4.5, ry: 4.8, rot: -0.25 },
+            { x: 0.5, y: -2.0, rx: 5.2, ry: 5.8, rot: 0.18 },
+            { x: 7.0, y: 0.2, rx: 4.0, ry: 4.2, rot: 0.42 },
+          ];
+          for (const fc of facets) {
+            ctx.save();
+            ctx.translate(fc.x, fc.y);
+            ctx.rotate(fc.rot);
+            ctx.fillStyle = chunk.colorHex || '#38bdf8';
+            ctx.beginPath();
+            ctx.moveTo(0, -fc.ry);
+            ctx.lineTo(fc.rx, -fc.ry * 0.2);
+            ctx.lineTo(fc.rx * 0.65, fc.ry * 0.75);
+            ctx.lineTo(-fc.rx * 0.75, fc.ry * 0.75);
+            ctx.lineTo(-fc.rx, -fc.ry * 0.2);
+            ctx.closePath();
+            ctx.fill();
+            ctx.fillStyle = 'rgba(255,255,255,0.42)';
+            ctx.beginPath();
+            ctx.moveTo(0, -fc.ry);
+            ctx.lineTo(fc.rx, -fc.ry * 0.2);
+            ctx.lineTo(0, 0.2);
+            ctx.closePath();
+            ctx.fill();
+            ctx.strokeStyle = 'rgba(255,255,255,0.55)';
+            ctx.lineWidth = 0.6;
+            ctx.stroke();
+            ctx.restore();
+          }
+        } else if (chunk.morphology === 'powder') {
+          // Soft conical reagent powder mound (MnO2, CuO, S, MgO, Fe filings, CaO)
+          ctx.fillStyle = chunk.colorHex || '#cbd5e1';
+          ctx.beginPath();
+          ctx.moveTo(-13, 3);
+          ctx.quadraticCurveTo(-5, -5.5, 0, -6.2);
+          ctx.quadraticCurveTo(5, -5.5, 13, 3);
+          ctx.closePath();
+          ctx.fill();
+          ctx.fillStyle = 'rgba(255,255,255,0.22)';
+          for (let d = -8; d <= 8; d += 3.2) {
+            ctx.beginPath();
+            ctx.arc(d, -1.2 + Math.abs(d) * 0.25, 0.9, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        } else if (chunk.morphology === 'pellet') {
+          // Smooth hemispherical/cylindrical pellets (NaOH/KOH pellets, Zn/Ca pellets)
+          for (const px of [-6.5, 0.5, 7.2]) {
+            ctx.fillStyle = chunk.colorHex || '#f8fafc';
+            ctx.beginPath();
+            ctx.ellipse(px, 0, 3.6, 2.5, 0, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.strokeStyle = 'rgba(100,116,139,0.45)';
+            ctx.lineWidth = 0.7;
+            ctx.stroke();
+            ctx.fillStyle = 'rgba(255,255,255,0.72)';
+            ctx.beginPath();
+            ctx.ellipse(px - 1.0, -0.8, 1.3, 0.7, -0.3, 0, Math.PI * 2);
+            ctx.fill();
+          }
         } else {
           for (let g = -1; g <= 1; g++) {
             const gx = g * 7;
@@ -541,41 +731,115 @@ export const VesselPhysicsOverlay: React.FC<VesselPhysicsOverlayProps> = ({
             ctx.fill();
 
             if (chunk.coatingColorHex || coatProg > 0.05) {
-              ctx.strokeStyle = chunk.coatingColorHex || '#b85d3b';
-              ctx.lineWidth = 1.8;
-              ctx.stroke();
+              const cHex = chunk.coatingColorHex || '#b85d3b';
+              if (habit === 'spongy_moss' || habit === 'coral_sponge' || habit === 'dark_powder') {
+                // Porous spongy / mossy clusters clinging around the granule
+                ctx.fillStyle = cHex;
+                ctx.globalAlpha = Math.min(0.94, 0.48 + coatProg * 0.46);
+                const lobes = habit === 'coral_sponge' ? 6 : 5;
+                for (let l = 0; l < lobes; l++) {
+                  const la = (l / lobes) * Math.PI * 2 + g;
+                  const dist = habit === 'coral_sponge' ? 4.4 : 3.4;
+                  ctx.beginPath();
+                  ctx.arc(gx + Math.cos(la) * dist, gy + Math.sin(la) * dist * 0.78, 1.9 * (0.6 + 0.4 * coatProg), 0, Math.PI * 2);
+                  ctx.fill();
+                }
+              } else if (habit === 'globular_rosette') {
+                ctx.fillStyle = cHex;
+                ctx.beginPath();
+                ctx.arc(gx + 2.5, gy - 2.0, 1.8 * coatProg, 0, Math.PI * 2);
+                ctx.fill();
+              } else if (habit !== 'acicular_dendrite' && habit !== 'laminar_fern' && habit !== 'feathery_bush') {
+                ctx.strokeStyle = cHex;
+                ctx.lineWidth = 1.8;
+                ctx.stroke();
+              }
             }
           }
         }
 
+        const isFernLead = habit === 'laminar_fern';
+        const isVelvetMoss = habit === 'velvet_moss';
+        const isFeatheryBush = habit === 'feathery_bush';
         const hasDendriticTree =
-          coatProg > 0.1 &&
-          (eq.activeControllerIds?.includes('dendritic_metal_tree') ||
-            eq.activeControllerIds?.includes('cu_agno3_tree') ||
-            eq.contents.some(c => c.formula === 'Ag' && c.state === 's'));
+          coatProg > 0.08 &&
+          (habit === 'acicular_dendrite' ||
+            isFernLead ||
+            isVelvetMoss ||
+            isFeatheryBush ||
+            (!habit &&
+              (eq.activeControllerIds?.includes('dendritic_metal_tree') ||
+                eq.activeControllerIds?.includes('cu_agno3_tree') ||
+                eq.contents.some(c => c.formula === 'Ag' && c.state === 's'))));
         if (hasDendriticTree) {
-          const reach = Math.min(18, 5 + coatProg * 14);
-          ctx.strokeStyle = chunk.coatingColorHex || '#e2e8f0';
-          ctx.lineWidth = 1.15;
-          ctx.globalAlpha = Math.min(0.94, 0.38 + coatProg * 0.56);
-          for (let br = -2; br <= 2; br++) {
-            const ang = br * 0.48 - Math.PI / 2;
-            const bx = Math.cos(ang) * reach;
-            const by = Math.sin(ang) * reach;
-            ctx.beginPath();
-            ctx.moveTo(0, 0);
-            ctx.lineTo(bx, by);
-            ctx.moveTo(bx * 0.55, by * 0.55);
-            ctx.lineTo(
-              bx * 0.55 + Math.cos(ang - 0.55) * (reach * 0.42),
-              by * 0.55 + Math.sin(ang - 0.55) * (reach * 0.42)
-            );
-            ctx.moveTo(bx * 0.68, by * 0.68);
-            ctx.lineTo(
-              bx * 0.68 + Math.cos(ang + 0.55) * (reach * 0.38),
-              by * 0.68 + Math.sin(ang + 0.55) * (reach * 0.38)
-            );
-            ctx.stroke();
+          const baseColor = chunk.coatingColorHex || (isFernLead ? '#848e9e' : '#e2e8f0');
+          if (isFernLead) {
+            // Broad flat lustrous blue-grey metallic fern leaf blades (Lead Tree / Arbor Saturni)
+            const reach = Math.min(18, 6 + coatProg * 12);
+            ctx.fillStyle = baseColor;
+            ctx.strokeStyle = 'rgba(226, 232, 240, 0.75)';
+            ctx.lineWidth = 0.7;
+            ctx.globalAlpha = Math.min(0.95, 0.42 + coatProg * 0.53);
+            for (let br = -1; br <= 1; br++) {
+              const ang = br * 0.55 - Math.PI / 2;
+              ctx.save();
+              ctx.rotate(ang + Math.PI / 2);
+              for (let tier = 1; tier <= 3; tier++) {
+                const ty = -(tier / 3.4) * reach;
+                const lw = (4.6 - tier * 0.9) * (0.65 + 0.35 * coatProg);
+                for (const side of [-1, 1]) {
+                  ctx.beginPath();
+                  ctx.moveTo(0, ty);
+                  ctx.lineTo(side * lw, ty - 2.4);
+                  ctx.lineTo(side * (lw * 0.75), ty - 4.4);
+                  ctx.lineTo(0, ty - 2.0);
+                  ctx.closePath();
+                  ctx.fill();
+                  ctx.stroke();
+                }
+              }
+              ctx.restore();
+            }
+          } else if (isVelvetMoss) {
+            // Short dense fuzzy grey-silver moss ("silver fur" on Fe + AgNO3)
+            const reach = Math.min(9, 3 + coatProg * 6);
+            ctx.strokeStyle = baseColor;
+            ctx.lineWidth = 0.95;
+            ctx.globalAlpha = Math.min(0.9, 0.4 + coatProg * 0.5);
+            for (let br = -4; br <= 4; br++) {
+              const ang = br * 0.32 - Math.PI / 2;
+              const len = reach * (0.7 + 0.3 * ((br + 5) % 2));
+              ctx.beginPath();
+              ctx.moveTo(br * 1.4, -2);
+              ctx.lineTo(br * 1.4 + Math.cos(ang) * len, -2 + Math.sin(ang) * len);
+              ctx.stroke();
+            }
+          } else {
+            // Classic Silver Tree (Cu+AgNO3 crisp needles) or bushy Zn+AgNO3 feathery fronds
+            const reach = Math.min(18, 5 + coatProg * (isFeatheryBush ? 13 : 14));
+            ctx.strokeStyle = baseColor;
+            ctx.lineWidth = isFeatheryBush ? 1.05 : 1.15;
+            ctx.globalAlpha = Math.min(0.95, 0.40 + coatProg * 0.55);
+            const span = isFeatheryBush ? 3 : 2;
+            for (let br = -span; br <= span; br++) {
+              const ang = br * (isFeatheryBush ? 0.36 : 0.48) - Math.PI / 2;
+              const bx = Math.cos(ang) * reach;
+              const by = Math.sin(ang) * reach;
+              ctx.beginPath();
+              ctx.moveTo(0, 0);
+              ctx.lineTo(bx, by);
+              ctx.moveTo(bx * 0.50, by * 0.50);
+              ctx.lineTo(
+                bx * 0.50 + Math.cos(ang - 0.55) * (reach * 0.42),
+                by * 0.50 + Math.sin(ang - 0.55) * (reach * 0.42)
+              );
+              ctx.moveTo(bx * 0.68, by * 0.68);
+              ctx.lineTo(
+                bx * 0.68 + Math.cos(ang + 0.55) * (reach * 0.38),
+                by * 0.68 + Math.sin(ang + 0.55) * (reach * 0.38)
+              );
+              ctx.stroke();
+            }
           }
         }
         ctx.restore();
@@ -698,6 +962,112 @@ export const VesselPhysicsOverlay: React.FC<VesselPhysicsOverlayProps> = ({
         ctx.restore();
       }
 
+      // ── 6G. Chemical Garden Osmotic Silicate Towers (Na2SiO3 + Cu/Co/Ni/Fe salts) ──
+      const gardenProg = Math.max(st.chemicalGardenProgress, eq.hasChemicalGarden ? 0.85 : 0);
+      if (gardenProg > 0.03 && liqH > 12) {
+        const gCol = eq.chemicalGardenColorHex || st.chemicalGardenColorHex || '#06b6d4';
+        ctx.save();
+        const stems = [
+          { x: 0.22, maxH: 0.52, lean: -0.06, wPx: 4.4 },
+          { x: 0.36, maxH: 0.78, lean: 0.04, wPx: 5.2 },
+          { x: 0.52, maxH: 0.86, lean: -0.03, wPx: 5.8 },
+          { x: 0.67, maxH: 0.66, lean: 0.07, wPx: 4.8 },
+          { x: 0.80, maxH: 0.48, lean: -0.04, wPx: 4.0 },
+        ];
+        for (let idx = 0; idx < stems.length; idx++) {
+          const s = stems[idx];
+          const stemH = liqH * s.maxH * Math.min(1, gardenProg * (0.85 + idx * 0.08));
+          const bx = s.x * w;
+          const by = h - 1;
+          const tx = bx + s.lean * w + Math.sin(idx * 2.3 + gardenProg * 2) * 3;
+          const ty = Math.max(localMeniscusY + 6, by - stemH);
+          ctx.strokeStyle = gCol;
+          ctx.lineWidth = s.wPx;
+          ctx.lineCap = 'round';
+          ctx.beginPath();
+          ctx.moveTo(bx, by);
+          ctx.quadraticCurveTo(bx + (idx % 2 === 0 ? -5 : 5), (by + ty) * 0.52, tx, ty);
+          ctx.stroke();
+          // Translucent inner osmotic channel highlight
+          ctx.strokeStyle = 'rgba(255, 255, 255, 0.32)';
+          ctx.lineWidth = Math.max(1.1, s.wPx * 0.32);
+          ctx.beginPath();
+          ctx.moveTo(bx - 0.8, by);
+          ctx.quadraticCurveTo(bx + (idx % 2 === 0 ? -5.8 : 4.2), (by + ty) * 0.52, tx - 0.6, ty + 2);
+          ctx.stroke();
+          // Growing bulb apex
+          ctx.fillStyle = gCol;
+          ctx.beginPath();
+          ctx.arc(tx, ty, s.wPx * 0.62, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
+      }
+
+      // ── 6H. 9V Battery Electrolysis Plume & Stratified Magenta Upper Band (TikTok H #2) ──
+      const elecProg = Math.max(st.electrolysisPlumeProgress, eq.hasElectrolysisPlume ? 0.72 : 0);
+      if ((eq.has9VBatterySubmerged || elecProg > 0.04) && liqH > 18) {
+        const hasPhenol = eq.contents.some(c => c.formula.toLowerCase().includes('phenolphthalein'));
+        ctx.save();
+        if (elecProg > 0.04) {
+          // Pale milky-white hazy lower bulk
+          ctx.fillStyle = `rgba(241, 245, 249, ${(0.28 * elecProg).toFixed(2)})`;
+          ctx.fillRect(0, localMeniscusY + liqH * 0.28, w, liqH * 0.72);
+          if (hasPhenol) {
+            // Stratified deep magenta-pink upper band floating at top ~28% of liquid
+            const bandH = liqH * Math.min(0.32, 0.08 + elecProg * 0.24);
+            const bandGrad = ctx.createLinearGradient(0, localMeniscusY, 0, localMeniscusY + bandH + 10);
+            bandGrad.addColorStop(0, `rgba(192, 38, 211, ${(0.84 * elecProg).toFixed(2)})`);
+            bandGrad.addColorStop(0.68, `rgba(217, 70, 239, ${(0.66 * elecProg).toFixed(2)})`);
+            bandGrad.addColorStop(1, 'rgba(217, 70, 239, 0)');
+            ctx.fillStyle = bandGrad;
+            ctx.fillRect(0, localMeniscusY, w, bandH + 10);
+
+            // Swirling vertical magenta plume rising straight from cathode terminal to top layer
+            const cathX = w * 0.56;
+            const cathY = h - Math.min(46, liqH * 0.45);
+            const plumeW = 4.5 + elecProg * 6.5;
+            const sway = Math.sin(st.ripplePhase * 1.4) * 3.5;
+            const plGrad = ctx.createLinearGradient(cathX, cathY, cathX, localMeniscusY);
+            plGrad.addColorStop(0, 'rgba(192, 38, 211, 0.92)');
+            plGrad.addColorStop(0.6, 'rgba(217, 70, 239, 0.74)');
+            plGrad.addColorStop(1, 'rgba(217, 70, 239, 0.4)');
+            ctx.strokeStyle = plGrad;
+            ctx.lineWidth = plumeW;
+            ctx.lineCap = 'round';
+            ctx.beginPath();
+            ctx.moveTo(cathX, cathY);
+            ctx.bezierCurveTo(cathX + sway, cathY - liqH * 0.18, cathX - sway * 0.9, localMeniscusY + liqH * 0.22, cathX + sway * 0.4, localMeniscusY + 6);
+            ctx.stroke();
+          }
+        }
+        // Submerged upright yellow-and-black 9V battery resting on vessel floor
+        if (eq.has9VBatterySubmerged) {
+          const bw = Math.min(34, w * 0.42);
+          const bh = Math.min(48, liqH * 0.56);
+          const bx = w * 0.5 - bw * 0.5;
+          const by = h - bh - 2;
+          // Terminals on top (+ left, - right cathode)
+          ctx.fillStyle = '#cbd5e1';
+          ctx.fillRect(bx + bw * 0.18, by - 5, 6, 5);
+          ctx.fillStyle = '#94a3b8';
+          ctx.fillRect(bx + bw * 0.62, by - 5, 7, 5);
+          // Yellow lower body + black upper band
+          ctx.fillStyle = '#facc15';
+          ctx.fillRect(bx, by, bw, bh);
+          ctx.fillStyle = '#18181b';
+          ctx.fillRect(bx, by, bw, bh * 0.28);
+          ctx.strokeStyle = '#713f12';
+          ctx.lineWidth = 1;
+          ctx.strokeRect(bx, by, bw, bh);
+          ctx.fillStyle = '#18181b';
+          ctx.font = 'bold 9px sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText('9V', bx + bw * 0.5, by + bh * 0.68);
+        }
+        ctx.restore();
+      }
+
       // Dynamic capillary meniscus rim line
       ctx.save();
       ctx.strokeStyle = 'rgba(255, 255, 255, 0.82)';
@@ -716,6 +1086,26 @@ export const VesselPhysicsOverlay: React.FC<VesselPhysicsOverlayProps> = ({
         else ctx.lineTo(x, y);
       }
       ctx.stroke();
+      ctx.restore();
+    }
+
+    // ── 11A-0. HF Matte Frosted Glass Etching (SiO2 + 4HF -> SiF4 + 2H2O) ──
+    if (eq.isEtchedGlass && !eq.isShattered) {
+      ctx.save();
+      const frostGrad = ctx.createLinearGradient(0, 0, w, h);
+      frostGrad.addColorStop(0, 'rgba(226, 232, 240, 0.34)');
+      frostGrad.addColorStop(0.5, 'rgba(241, 245, 249, 0.46)');
+      frostGrad.addColorStop(1, 'rgba(203, 213, 225, 0.38)');
+      ctx.fillStyle = frostGrad;
+      ctx.fillRect(0, 0, w, h);
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.35)';
+      ctx.lineWidth = 1;
+      for (let i = 0; i < 6; i++) {
+        ctx.beginPath();
+        ctx.moveTo(w * 0.08, h * (0.18 + i * 0.13));
+        ctx.lineTo(w * 0.92, h * (0.21 + i * 0.13));
+        ctx.stroke();
+      }
       ctx.restore();
     }
 
@@ -743,9 +1133,27 @@ export const VesselPhysicsOverlay: React.FC<VesselPhysicsOverlayProps> = ({
     // ── Unclipped Exterior / Headspace Canvas Pass (Sprite-Accelerated) ──
     const hsCanvas = headspaceCanvasRef.current;
     const showThermalHaze = !eq.isShattered && (eq.isBeingHeated || eq.temperature_c > 52) && liqH > 1.5;
+    const hasElephantFoam = !eq.isShattered && (st.elephantFoamHeight_px > 2 || (eq.foamHead_mm ?? 0) > 14);
+    const hasCarbonSnake = !eq.isShattered && (st.carbonSnakeHeight_px > 2 || Boolean(eq.hasCarbonSnake));
+    const hasLuminolHalo = !eq.isShattered && (st.luminolGlowIntensity > 0.02 || Boolean(eq.hasChemiluminescence));
+    const hasVolcanoGlow = !eq.isShattered && st.volcanoIntensity > 0.02;
+    const hasBoronFlame = !eq.isShattered && st.boronFlameIntensity > 0.02;
+    const hasThermite = !eq.isShattered && st.thermiteIntensity > 0.02;
+    const hasPhosphorusSun = !eq.isShattered && st.phosphorusSunIntensity > 0.02;
+    const hasCombustionFlame = !eq.isShattered && st.combustionFlameIntensity > 0.02;
+    const hasSoapBubbleDome = !eq.isShattered && ((eq.soapBubbleDome ?? 0) > 0.04 || st.soapBubbleIgnitionIntensity > 0.02);
     const hasHeadspaceVfx =
       st.fumes.length > 0 ||
       showThermalHaze ||
+      hasElephantFoam ||
+      hasCarbonSnake ||
+      hasLuminolHalo ||
+      hasVolcanoGlow ||
+      hasBoronFlame ||
+      hasThermite ||
+      hasPhosphorusSun ||
+      hasCombustionFlame ||
+      hasSoapBubbleDome ||
       Boolean(st.alkaliPellet && liqH > 1.5 && !eq.isShattered) ||
       st.sparks.length > 0 ||
       st.mgFlashIntensity > 0.02 ||
@@ -826,33 +1234,301 @@ export const VesselPhysicsOverlay: React.FC<VesselPhysicsOverlayProps> = ({
             }
           }
 
-          // 8. Skittering Molten Alkali Pellet + Unclipped Flame Plume
+          // 7C. Unclipped Exterior Elephant Toothpaste Foam Eruption (Overflowing Mouth & Outer Walls!)
+          if (hasElephantFoam) {
+            const eruptH = Math.max(st.elephantFoamHeight_px, Math.min(68, ((eq.foamHead_mm ?? 0) - 10) * 1.8));
+            const foamSprite = getFoamBubbleSprite();
+            ctx2.save();
+            const pulse = Math.sin(st.ripplePhase * 0.9) * 1.8;
+            // Central rising foam column emerging above vessel mouth
+            const colGrad = ctx2.createLinearGradient(w * 0.15, -eruptH, w * 0.85, 22);
+            colGrad.addColorStop(0, 'rgba(255, 255, 255, 0.97)');
+            colGrad.addColorStop(0.55, 'rgba(241, 245, 249, 0.94)');
+            colGrad.addColorStop(1, 'rgba(226, 232, 240, 0.9)');
+            ctx2.fillStyle = colGrad;
+            ctx2.beginPath();
+            ctx2.moveTo(w * 0.12, 6);
+            ctx2.bezierCurveTo(-6, -eruptH * 0.35, w * 0.08, -eruptH - pulse, w * 0.5, -eruptH - 10 - pulse);
+            ctx2.bezierCurveTo(w * 0.92, -eruptH - pulse, w + 6, -eruptH * 0.35, w * 0.88, 6);
+            ctx2.closePath();
+            ctx2.fill();
+
+            // Overflowing foam tongues dripping down left & right outside glass walls
+            const spillDrop = Math.min(h * 0.58, eruptH * 0.88);
+            ctx2.beginPath();
+            ctx2.ellipse(-2, spillDrop * 0.45, 9, Math.max(8, spillDrop * 0.55), 0.1, 0, Math.PI * 2);
+            ctx2.ellipse(w + 2, spillDrop * 0.52, 9.5, Math.max(8, spillDrop * 0.58), -0.1, 0, Math.PI * 2);
+            ctx2.fill();
+
+            // Iridescent foam bubble texture domes across the eruption column
+            const domeCount = Math.min(20, Math.max(8, Math.floor(eruptH / 3.2)));
+            for (let i = 0; i < domeCount; i++) {
+              const frac = i / domeCount;
+              const bx = w * (0.14 + ((i * 37) % 72) / 100);
+              const by = 4 - frac * eruptH + Math.sin(st.ripplePhase + i) * 1.4;
+              const br = 5.5 + (i % 4) * 2.2;
+              if (foamSprite) {
+                ctx2.globalAlpha = 0.88;
+                ctx2.drawImage(foamSprite, bx - br, by - br, br * 2, br * 2);
+              }
+            }
+            ctx2.restore();
+          }
+
+          // 7D. Unclipped Exterior Carbon Snake (Sucrose + Conc. H2SO4 Towering Porous Charcoal Column)
+          if (hasCarbonSnake) {
+            const snakeH = Math.max(st.carbonSnakeHeight_px, eq.hasCarbonSnake ? 62 : 0);
+            ctx2.save();
+            const segs = 14;
+            for (let s = 0; s < segs; s++) {
+              const frac = s / segs;
+              const sy = localMeniscusY - frac * (localMeniscusY + snakeH);
+              const sway = Math.sin(frac * 4.2 + 0.6) * (w * 0.14) * frac;
+              const sx = w * 0.5 + sway;
+              const rx = Math.max(8, w * 0.24 * (1 - frac * 0.28));
+              const ry = Math.max(6, (snakeH / segs) * 1.15);
+              ctx2.fillStyle = s % 3 === 0 ? '#18181b' : s % 3 === 1 ? '#27272a' : '#09090b';
+              ctx2.beginPath();
+              ctx2.ellipse(sx, sy, rx, ry, sway * 0.02, 0, Math.PI * 2);
+              ctx2.fill();
+              // Porous sintered charcoal speckle highlights
+              ctx2.fillStyle = 'rgba(113, 113, 122, 0.35)';
+              ctx2.beginPath();
+              ctx2.arc(sx - rx * 0.32, sy - ry * 0.2, 1.5, 0, Math.PI * 2);
+              ctx2.arc(sx + rx * 0.25, sy + ry * 0.15, 1.1, 0, Math.PI * 2);
+              ctx2.fill();
+            }
+            ctx2.restore();
+          }
+
+          // 7E. Luminol Cold Neon-Blue Chemiluminescence Exterior Halo
+          if (hasLuminolHalo) {
+            const glowAmt = Math.max(st.luminolGlowIntensity, eq.hasChemiluminescence ? 0.55 : 0);
+            const lumSprite = getGlowSprite(eq.chemiluminescenceColorHex || '#38bdf8');
+            if (lumSprite) {
+              const pulse = 0.9 + 0.1 * Math.sin(st.causticPhase * 2.2);
+              const rad = Math.max(w, h) * 0.95;
+              ctx2.save();
+              ctx2.globalCompositeOperation = 'screen';
+              ctx2.globalAlpha = Math.min(0.85, glowAmt * 0.72 * pulse);
+              ctx2.drawImage(lumSprite, w * 0.5 - rad, localMeniscusY + liqH * 0.4 - rad, rad * 2, rad * 2);
+              ctx2.restore();
+            }
+          }
+
+          // 7F. Dichromate Volcano Glowing Crater & Ash Cone
+          if (hasVolcanoGlow) {
+            const emberSprite = getGlowSprite('#f97316');
+            ctx2.save();
+            // Dark green Cr2O3 ash mound growing at bottom
+            ctx2.fillStyle = '#14532d';
+            ctx2.beginPath();
+            ctx2.moveTo(w * 0.12, h - 2);
+            ctx2.lineTo(w * 0.42, h - 22 - (1 - st.volcanoIntensity) * 14);
+            ctx2.lineTo(w * 0.58, h - 22 - (1 - st.volcanoIntensity) * 14);
+            ctx2.lineTo(w * 0.88, h - 2);
+            ctx2.closePath();
+            ctx2.fill();
+            if (emberSprite) {
+              const er = 26 * (0.7 + 0.4 * st.volcanoIntensity);
+              ctx2.globalAlpha = Math.min(0.95, st.volcanoIntensity);
+              ctx2.drawImage(emberSprite, w * 0.5 - er, h - 24 - er, er * 2, er * 2);
+            }
+            ctx2.restore();
+          }
+
+          // 7G. H2 Soap-Bubble Mound & Orange-Yellow Teardrop Ignition Flame (TikTok H #1)
+          if (hasSoapBubbleDome) {
+            const domeAmt = Math.max(0, Math.min(1, eq.soapBubbleDome ?? 0));
+            const foamSprite = getFoamBubbleSprite();
+            if (domeAmt > 0.04) {
+              const domeH = 10 + domeAmt * 38;
+              ctx2.save();
+              const count = Math.max(7, Math.floor(domeAmt * 18));
+              for (let i = 0; i < count; i++) {
+                const frac = i / count;
+                const bx = w * (0.18 + ((i * 29) % 64) / 100);
+                const by = 4 - frac * domeH + Math.sin(st.ripplePhase + i * 1.3) * 1.2;
+                const br = 5.5 + (i % 3) * 2.8;
+                if (foamSprite) {
+                  ctx2.globalAlpha = 0.85;
+                  ctx2.drawImage(foamSprite, bx - br, by - br, br * 2, br * 2);
+                } else {
+                  ctx2.fillStyle = 'rgba(240, 253, 244, 0.78)';
+                  ctx2.strokeStyle = 'rgba(255, 255, 255, 0.9)';
+                  ctx2.beginPath();
+                  ctx2.arc(bx, by, br, 0, Math.PI * 2);
+                  ctx2.fill();
+                  ctx2.stroke();
+                }
+              }
+              ctx2.restore();
+            }
+            if (st.soapBubbleIgnitionIntensity > 0.02) {
+              const ig = st.soapBubbleIgnitionIntensity;
+              const flameH = 44 + ig * 54;
+              const sway = Math.sin(st.ripplePhase * 3.2) * 5;
+              ctx2.save();
+              const glow = getGlowSprite('#f97316');
+              if (glow) {
+                ctx2.globalCompositeOperation = 'screen';
+                ctx2.globalAlpha = Math.min(1, ig * 1.1);
+                ctx2.drawImage(glow, w * 0.5 - 48, -flameH - 18, 96, flameH + 54);
+              }
+              // Teardrop orange-yellow flame silhouette (exact TikTok H #1 ignition frame!)
+              ctx2.globalCompositeOperation = 'source-over';
+              ctx2.globalAlpha = Math.min(0.96, ig * 1.15);
+              const fGrad = ctx2.createLinearGradient(w * 0.5, 4, w * 0.5, -flameH);
+              fGrad.addColorStop(0, '#ffffff');
+              fGrad.addColorStop(0.28, '#fef08a');
+              fGrad.addColorStop(0.68, '#fb923c');
+              fGrad.addColorStop(1, 'rgba(234, 88, 12, 0.15)');
+              ctx2.fillStyle = fGrad;
+              ctx2.beginPath();
+              ctx2.moveTo(w * 0.5, -flameH);
+              ctx2.bezierCurveTo(w * 0.88 + sway, -flameH * 0.45, w * 0.84, 4, w * 0.5, 8);
+              ctx2.bezierCurveTo(w * 0.16, 4, w * 0.12 + sway, -flameH * 0.45, w * 0.5, -flameH);
+              ctx2.closePath();
+              ctx2.fill();
+              ctx2.restore();
+            }
+          }
+
+          // 7H. Emerald-Green Boron Flame (H3BO3 + CH3OH -> B(OCH3)3, 546 nm)
+          if (hasBoronFlame) {
+            const bi = Math.min(1.2, st.boronFlameIntensity);
+            const greenGlow = getGlowSprite('#22c55e');
+            ctx2.save();
+            if (greenGlow) {
+              ctx2.globalCompositeOperation = 'screen';
+              ctx2.globalAlpha = Math.min(0.92, bi * 0.85);
+              ctx2.drawImage(greenGlow, w * 0.5 - 52, localMeniscusY - 68, 104, 96);
+            }
+            ctx2.globalCompositeOperation = 'source-over';
+            for (let t = 0; t < 3; t++) {
+              const cx = w * (0.28 + t * 0.22);
+              const fh = (34 + (t === 1 ? 22 : 10)) * (0.85 + 0.18 * Math.sin(st.ripplePhase * 3.4 + t * 2.1)) * Math.min(1, bi);
+              const sway = Math.sin(st.ripplePhase * 2.7 + t * 1.7) * 4.5;
+              const grad = ctx2.createLinearGradient(cx, localMeniscusY, cx, localMeniscusY - fh);
+              grad.addColorStop(0, '#dcfce7');
+              grad.addColorStop(0.35, '#4ade80');
+              grad.addColorStop(0.75, '#16a34a');
+              grad.addColorStop(1, 'rgba(34, 197, 94, 0)');
+              ctx2.fillStyle = grad;
+              ctx2.beginPath();
+              ctx2.moveTo(cx + sway, localMeniscusY - fh);
+              ctx2.quadraticCurveTo(cx + 13, localMeniscusY - fh * 0.35, cx, localMeniscusY + 2);
+              ctx2.quadraticCurveTo(cx - 13, localMeniscusY - fh * 0.35, cx + sway, localMeniscusY - fh);
+              ctx2.closePath();
+              ctx2.fill();
+            }
+            ctx2.restore();
+          }
+
+          // 7I. Thermite 2500°C Molten Iron Blaze & Phosphorus Glowing Sun
+          if (hasThermite || hasPhosphorusSun) {
+            const intense = Math.max(st.thermiteIntensity, st.phosphorusSunIntensity);
+            const isTherm = hasThermite;
+            const sunSprite = getGlowSprite(isTherm ? '#fde047' : '#fef08a');
+            const whiteSprite = getGlowSprite('#ffffff');
+            const br = Math.max(w, h) * (0.72 + 0.38 * intense);
+            ctx2.save();
+            ctx2.globalCompositeOperation = 'screen';
+            if (sunSprite) {
+              ctx2.globalAlpha = Math.min(1, intense * 1.1);
+              ctx2.drawImage(sunSprite, w * 0.5 - br, h * 0.62 - br, br * 2, br * 2);
+            }
+            if (whiteSprite) {
+              const coreR = br * 0.48;
+              ctx2.globalAlpha = Math.min(1, intense * 1.15);
+              ctx2.drawImage(whiteSprite, w * 0.5 - coreR, h * 0.65 - coreR, coreR * 2, coreR * 2);
+            }
+            // Molten iron white-orange pool glowing at vessel bottom for Thermite
+            if (isTherm) {
+              ctx2.globalCompositeOperation = 'source-over';
+              ctx2.fillStyle = `rgba(254, 240, 138, ${Math.min(0.95, intense).toFixed(2)})`;
+              ctx2.beginPath();
+              ctx2.ellipse(w * 0.5, h - 8, w * 0.34, 9, 0, 0, Math.PI * 2);
+              ctx2.fill();
+            }
+            ctx2.restore();
+          }
+
+          // 7J. Wired Combustion Flame (Li Crimson 671 nm, Na+Cl2 Gold 589 nm, F2+H2O, Al+I2, C+O2)
+          if (hasCombustionFlame) {
+            const ci = Math.min(1, st.combustionFlameIntensity);
+            const cHex = st.combustionFlameColorHex || '#fb923c';
+            const fGlow = getGlowSprite(cHex);
+            const fh = 32 + ci * 36;
+            const sway = Math.sin(st.ripplePhase * 3.1) * 4;
+            ctx2.save();
+            if (fGlow) {
+              ctx2.globalCompositeOperation = 'screen';
+              ctx2.globalAlpha = ci * 0.9;
+              ctx2.drawImage(fGlow, w * 0.5 - 42, localMeniscusY - fh - 12, 84, fh + 38);
+            }
+            ctx2.globalCompositeOperation = 'source-over';
+            ctx2.globalAlpha = Math.min(0.94, ci * 1.05);
+            ctx2.fillStyle = cHex;
+            ctx2.beginPath();
+            ctx2.moveTo(w * 0.5 + sway, localMeniscusY - fh);
+            ctx2.quadraticCurveTo(w * 0.72, localMeniscusY - fh * 0.32, w * 0.5, localMeniscusY + 4);
+            ctx2.quadraticCurveTo(w * 0.28, localMeniscusY - fh * 0.32, w * 0.5 + sway, localMeniscusY - fh);
+            ctx2.closePath();
+            ctx2.fill();
+            ctx2.restore();
+          }
+
+          // 8. Skittering Alkali Pellet (Li unmelted chip / Na molten sphere w/ conditional bursts / K lilac flame)
           if (st.alkaliPellet && liqH > 1.5 && !eq.isShattered) {
             const p = st.alkaliPellet;
             const px = p.x * w;
             const py = localMeniscusY;
+            const flameAlpha = Math.max(0, Math.min(1, p.flameBurstAlpha));
             const fh = p.flameHeight_px * (0.85 + 0.35 * Math.sin(st.ripplePhase * 3));
-            const flameSprite = getGlowSprite(p.flameColorHex);
 
             ctx2.save();
-            if (flameSprite) {
-              ctx2.drawImage(flameSprite, px - p.radius_px * 2.3, py - fh * 1.15, p.radius_px * 4.6, fh * 1.45);
+            // Render flame ONLY when actively ignited (0 for Li, conditional bursts for Na, steady for K)
+            if (flameAlpha > 0.04 && fh > 2) {
+              const flameSprite = getGlowSprite(p.flameColorHex);
+              ctx2.globalAlpha = flameAlpha;
+              if (flameSprite) {
+                ctx2.drawImage(flameSprite, px - p.radius_px * 2.3, py - fh * 1.15, p.radius_px * 4.6, fh * 1.45);
+              }
+              const coreSprite = getGlowSprite('#ffffff');
+              if (coreSprite) {
+                ctx2.drawImage(coreSprite, px - p.radius_px * 1.1, py - fh * 0.65, p.radius_px * 2.2, fh * 0.72);
+              }
+              ctx2.globalAlpha = 1;
             }
-            const coreSprite = getGlowSprite('#ffffff');
-            if (coreSprite) {
-              ctx2.drawImage(coreSprite, px - p.radius_px * 1.1, py - fh * 0.65, p.radius_px * 2.2, fh * 0.72);
+            if (p.isMoltenSphere) {
+              // Molten silvery sphere for Na & K
+              ctx2.fillStyle = '#e2e8f0';
+              ctx2.strokeStyle = '#64748b';
+              ctx2.lineWidth = 0.8;
+              ctx2.beginPath();
+              ctx2.arc(px, py, p.radius_px, 0, Math.PI * 2);
+              ctx2.fill();
+              ctx2.stroke();
+              ctx2.fillStyle = '#ffffff';
+              ctx2.beginPath();
+              ctx2.arc(px - p.radius_px * 0.28, py - p.radius_px * 0.28, p.radius_px * 0.36, 0, Math.PI * 2);
+              ctx2.fill();
+            } else {
+              // Unmelted angular dark-silver floating metallic chunk for Li (mp 180.5°C)
+              ctx2.fillStyle = '#9ca3af';
+              ctx2.strokeStyle = '#475569';
+              ctx2.lineWidth = 0.9;
+              const r = p.radius_px;
+              ctx2.beginPath();
+              ctx2.moveTo(px - r * 1.1, py + r * 0.35);
+              ctx2.lineTo(px - r * 0.7, py - r * 0.75);
+              ctx2.lineTo(px + r * 0.85, py - r * 0.55);
+              ctx2.lineTo(px + r * 1.05, py + r * 0.45);
+              ctx2.closePath();
+              ctx2.fill();
+              ctx2.stroke();
             }
-            ctx2.fillStyle = '#e2e8f0';
-            ctx2.strokeStyle = '#64748b';
-            ctx2.lineWidth = 0.8;
-            ctx2.beginPath();
-            ctx2.arc(px, py, p.radius_px, 0, Math.PI * 2);
-            ctx2.fill();
-            ctx2.stroke();
-            ctx2.fillStyle = '#ffffff';
-            ctx2.beginPath();
-            ctx2.arc(px - p.radius_px * 0.28, py - p.radius_px * 0.28, p.radius_px * 0.36, 0, Math.PI * 2);
-            ctx2.fill();
             ctx2.restore();
           }
 
@@ -961,6 +1637,15 @@ export const VesselPhysicsOverlay: React.FC<VesselPhysicsOverlayProps> = ({
     equipment.foamHead_mm,
     equipment.temperature_c,
     equipment.solidChunks,
+    equipment.tilt_deg,
+    equipment.hasChemiluminescence,
+    equipment.hasCarbonSnake,
+    equipment.isEtchedGlass,
+    equipment.soapBubbleDome,
+    equipment.has9VBatterySubmerged,
+    equipment.hasElectrolysisPlume,
+    equipment.hasChemicalGarden,
+    equipment.chemicalGardenColorHex,
     liquidSurfaceY,
     liquidHeight,
   ]);

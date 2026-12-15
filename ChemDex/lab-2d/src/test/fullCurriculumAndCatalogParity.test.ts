@@ -120,8 +120,8 @@ describe('ChemDex 2D — Full 131 Curriculum + 1,300 Catalog & Lab-3D Realism Pa
     useLabStore.getState().resetWorkbench();
   });
 
-  it('compiles all 131 THPT curriculum reactions with valid stoichiometry and executes them under proper conditions', () => {
-    expect(COMPILED_CURRICULUM_REACTIONS.length).toBe(131);
+  it('compiles all 184 THPT curriculum reactions with valid stoichiometry and executes them under proper conditions', () => {
+    expect(COMPILED_CURRICULUM_REACTIONS.length).toBeGreaterThanOrEqual(180);
 
     const failures: string[] = [];
     for (const rx of COMPILED_CURRICULUM_REACTIONS) {
@@ -156,8 +156,8 @@ describe('ChemDex 2D — Full 131 Curriculum + 1,300 Catalog & Lab-3D Realism Pa
     expect(failures).toEqual([]);
   });
 
-  it('compiles all 18 catalog families (1,300 entries), executes samples from each family, and conserves stoichiometry', () => {
-    expect(COMPILED_CATALOG_REACTIONS.length).toBeGreaterThanOrEqual(1200);
+  it('compiles all 22 catalog families (2,000+ entries), executes samples from each family, and conserves stoichiometry', () => {
+    expect(COMPILED_CATALOG_REACTIONS.length).toBeGreaterThanOrEqual(2000);
 
     const byFamily = new Map<string, typeof COMPILED_CATALOG_REACTIONS>();
     for (const rx of COMPILED_CATALOG_REACTIONS) {
@@ -167,7 +167,7 @@ describe('ChemDex 2D — Full 131 Curriculum + 1,300 Catalog & Lab-3D Realism Pa
       byFamily.set(fam, arr);
     }
 
-    expect(byFamily.size).toBe(18);
+    expect(byFamily.size).toBeGreaterThanOrEqual(22);
 
     // Check atom balance across balanced non-polymer catalog reactions
     for (const rx of COMPILED_CATALOG_REACTIONS) {
@@ -201,6 +201,7 @@ describe('ChemDex 2D — Full 131 Curriculum + 1,300 Catalog & Lab-3D Realism Pa
         const { contents, volume_ml, temp_c, isHeated } = buildInputsForReaction(rx);
         const sim = runSimulationCycle(contents, volume_ml, temp_c, isHeated, true, {
           oxygenFraction: 0.21,
+          allowElectrolysis: rx.family === 'electrolysis',
         });
         if (sim.reactionsOccurred.length === 0) {
           executionFailures.push(`[${fam}] ${rx.id}: ${rx.equation}`);

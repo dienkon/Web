@@ -78,9 +78,13 @@ export function advanceReaction(kinetics: ActiveKineticsState, vessel: VesselSta
   }
   const limited = kinetics.program?.chemistry.kinetics.model === 'heat_activated'
     || kinetics.program?.chemistry.species.some(s => s.role === 'reactant' && s.phase === 'g');
+  const rate = kinetics.program?.chemistry.kinetics;
+  const mixingFactor = stirring && (rate?.model === 'diffusion_limited' || rate?.model === 'surface_limited')
+    ? 1 + (rate.stirSensitivity ?? 0) : 1;
   const candidate = !assessment.ready ? previous : kinetics.rateModel === 'metal_hcl'
     ? advanceMetalAcidProgress(kinetics, vessel, dt, stirring, contactFraction)
-    : limited ? advanceHeatActivatedProgress(kinetics, vessel, dt, contactFraction) : advanceCatalyticProgress(kinetics, vessel, dt, contactFraction);
+    : limited ? advanceHeatActivatedProgress(kinetics, vessel, dt * mixingFactor, contactFraction)
+    : advanceCatalyticProgress(kinetics, vessel, dt * mixingFactor, contactFraction);
   const baseline = kinetics.initialVesselBaseline, replayBase = kinetics.replayProgressBase ?? 0;
   const materialLimit = baseline && kinetics.materialStages ? aluminumStockProgressLimit(kinetics.materialStages, baseline, vessel)
     : baseline && kinetics.program ? programStockProgressLimit(kinetics.program, baseline, vessel) : 1;

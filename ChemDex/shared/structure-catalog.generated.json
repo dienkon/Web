@@ -44,7 +44,10 @@
       "HCl",
       "HCl (dil)",
       "Axit Clohiđric (Loãng 1M)",
-      "Hydrochloric Acid (Dilute, 1M)"
+      "Hydrochloric Acid (Dilute, 1M)",
+      "HCl (g)",
+      "Khí Hiđro Clorua HCl (Nặng hơn KK, d=1,26)",
+      "Hydrogen Chloride Gas (HCl · Heavy, d=1.26)"
     ]
   },
   {
@@ -372,7 +375,10 @@
       "Ammonia Solution (2M)",
       "NH3 (aq)",
       "Dung dịch amoniac (2 M)",
-      "Ammonia Aqueous Solution (2M)"
+      "Ammonia Aqueous Solution (2M)",
+      "NH3 (g)",
+      "Khí Amoniac NH3 (Nhẹ hơn KK, d=0,59)",
+      "Ammonia Gas (NH3 · Light, d=0.59)"
     ]
   },
   {
@@ -1177,7 +1183,10 @@
       }
     ],
     "aliases": [
-      "NaBr"
+      "NaBr",
+      "NaBr",
+      "Dung dịch Natri Bromua (0.5M)",
+      "Sodium Bromide (0.5M)"
     ],
     "atomCount": 2
   },
@@ -1775,7 +1784,10 @@
     "cid": 402,
     "atomCount": 3,
     "aliases": [
-      "H2S"
+      "H2S",
+      "H2S",
+      "Khí Hiđro Sunfua H2S (Nặng hơn KK, d=1,18)",
+      "Hydrogen Sulfide Gas (H2S · Heavy, d=1.18)"
     ]
   },
   {
@@ -1826,7 +1838,10 @@
     "cid": 284,
     "atomCount": 5,
     "aliases": [
-      "HCOOH"
+      "HCOOH",
+      "HCOOH",
+      "Dung dịch Axit Fomic (1M)",
+      "Formic Acid (1M)"
     ]
   },
   {
@@ -2065,7 +2080,10 @@
       }
     ],
     "aliases": [
-      "KCl"
+      "KCl",
+      "KCl",
+      "Dung dịch Kali Clorua (1M)",
+      "Potassium Chloride (1M)"
     ],
     "atomCount": 2
   },
@@ -2098,7 +2116,10 @@
       }
     ],
     "aliases": [
-      "KNO3"
+      "KNO3",
+      "KNO3",
+      "Dung dịch Kali Nitrat (1M)",
+      "Potassium Nitrate (1M)"
     ],
     "atomCount": 5
   },
@@ -2167,7 +2188,10 @@
       }
     ],
     "aliases": [
-      "FeCl2"
+      "FeCl2",
+      "FeCl2",
+      "Dung dịch Sắt(II) Clorua (0.5M)",
+      "Iron(II) Chloride (0.5M)"
     ],
     "atomCount": 3
   },
@@ -2200,7 +2224,10 @@
       }
     ],
     "aliases": [
-      "Fe2(SO4)3"
+      "Fe2(SO4)3",
+      "Fe2(SO4)3",
+      "Dung dịch Sắt(III) Sunfat (0.2M)",
+      "Iron(III) Sulfate (0.2M)"
     ],
     "atomCount": 17
   },
@@ -2269,7 +2296,10 @@
       }
     ],
     "aliases": [
-      "Cu(NO3)2"
+      "Cu(NO3)2",
+      "Cu(NO3)2",
+      "Dung dịch Đồng(II) Nitrat (0.5M)",
+      "Copper(II) Nitrate (0.5M)"
     ],
     "atomCount": 9
   },
@@ -2302,7 +2332,10 @@
       }
     ],
     "aliases": [
-      "MgSO4"
+      "MgSO4",
+      "MgSO4",
+      "Dung dịch Magie Sunfat (0.5M)",
+      "Magnesium Sulfate (0.5M)"
     ],
     "atomCount": 6
   },
@@ -2740,7 +2773,10 @@
       }
     ],
     "aliases": [
-      "K2CO3"
+      "K2CO3",
+      "K2CO3",
+      "Dung dịch Kali Cacbonat (1M)",
+      "Potassium Carbonate (1M)"
     ],
     "atomCount": 6
   },
@@ -2809,7 +2845,10 @@
     "kind": "composition",
     "family": "inorganic",
     "aliases": [
-      "P"
+      "P",
+      "P",
+      "Photpho Đỏ (Rắn)",
+      "Red Phosphorus (Crystals)"
     ],
     "atomCount": 1
   },
@@ -2991,7 +3030,10 @@
     "cid": 885,
     "atomCount": 14,
     "aliases": [
-      "CH3COOC2H5"
+      "CH3COOC2H5",
+      "CH3COOC2H5",
+      "Etyl Axetat (Este)",
+      "Ethyl Acetate (Liquid)"
     ]
   },
   {
@@ -3136,7 +3178,10 @@
     "kind": "composition",
     "family": "inorganic",
     "aliases": [
-      "Na2HPO4"
+      "Na2HPO4",
+      "Na2HPO4",
+      "Dung dịch Đinatri Hiđrophotphat (0.2M)",
+      "Disodium Phosphate (0.2M)"
     ],
     "atomCount": 8
   },
@@ -3172,7 +3217,10 @@
       }
     ],
     "aliases": [
-      "NaF"
+      "NaF",
+      "NaF",
+      "Dung dịch Natri Florua (0.5M)",
+      "Sodium Fluoride (0.5M)"
     ],
     "atomCount": 2
   },
@@ -3264,8 +3312,267 @@
       "CO2",
       "CO2(aq)",
       "Nước hòa tan CO2 tham chiếu (0,01 M)",
-      "Dissolved CO2 reference water (0.01 M)"
+      "Dissolved CO2 reference water (0.01 M)",
+      "CO2",
+      "Khí Cacbonic CO2 (Nặng hơn KK, d=1,52)",
+      "Carbon Dioxide Gas (CO2 · Heavy, d=1.52)"
     ]
+  },
+  {
+    "formula": "(C2H5NH3)2SO4",
+    "defaultPhase": "aq",
+    "id": "formula-(C2H5NH3)2SO4",
+    "name_vi": "(C2H5NH3)2SO4",
+    "kind": "composition",
+    "family": "organic",
+    "aliases": [
+      "(C2H5NH3)2SO4"
+    ],
+    "atomCount": 27
+  },
+  {
+    "formula": "(CH3COO)2Fe",
+    "defaultPhase": "aq",
+    "id": "formula-(CH3COO)2Fe",
+    "name_vi": "(CH3COO)2Fe",
+    "kind": "composition",
+    "family": "organic",
+    "aliases": [
+      "(CH3COO)2Fe"
+    ],
+    "atomCount": 15
+  },
+  {
+    "formula": "(CH3COO)2Mg",
+    "defaultPhase": "aq",
+    "id": "formula-(CH3COO)2Mg",
+    "name_vi": "(CH3COO)2Mg",
+    "kind": "composition",
+    "family": "organic",
+    "aliases": [
+      "(CH3COO)2Mg"
+    ],
+    "atomCount": 15
+  },
+  {
+    "formula": "(CH3COO)2Zn",
+    "defaultPhase": "aq",
+    "id": "formula-(CH3COO)2Zn",
+    "name_vi": "(CH3COO)2Zn",
+    "kind": "composition",
+    "family": "organic",
+    "aliases": [
+      "(CH3COO)2Zn"
+    ],
+    "atomCount": 15
+  },
+  {
+    "formula": "(CH3NH3)2SO4",
+    "defaultPhase": "aq",
+    "id": "formula-(CH3NH3)2SO4",
+    "name_vi": "(CH3NH3)2SO4",
+    "kind": "composition",
+    "family": "organic",
+    "aliases": [
+      "(CH3NH3)2SO4"
+    ],
+    "atomCount": 21
+  },
+  {
+    "formula": "(NH4)2C2O4",
+    "defaultPhase": "aq",
+    "name_vi": "amoni oxalat",
+    "ions": [
+      {
+        "formula": "NH4",
+        "charge": 1,
+        "count": 2
+      },
+      {
+        "formula": "C2O4",
+        "charge": -2,
+        "count": 1
+      }
+    ],
+    "id": "formula-(NH4)2C2O4",
+    "kind": "components",
+    "family": "organic",
+    "aliases": [
+      "(NH4)2C2O4"
+    ],
+    "atomCount": 16
+  },
+  {
+    "formula": "(NH4)2CO3",
+    "defaultPhase": "aq",
+    "name_vi": "amoni cacbonat",
+    "ions": [
+      {
+        "formula": "NH4",
+        "charge": 1,
+        "count": 2
+      },
+      {
+        "formula": "CO3",
+        "charge": -2,
+        "count": 1
+      }
+    ],
+    "id": "formula-(NH4)2CO3",
+    "kind": "components",
+    "family": "organic",
+    "aliases": [
+      "(NH4)2CO3"
+    ],
+    "atomCount": 14
+  },
+  {
+    "formula": "(NH4)2Cr2O7",
+    "defaultPhase": "s",
+    "id": "formula-(NH4)2Cr2O7",
+    "name_vi": "(NH4)2Cr2O7",
+    "kind": "composition",
+    "family": "inorganic",
+    "aliases": [
+      "(NH4)2Cr2O7",
+      "(NH4)2Cr2O7",
+      "Amoni Đicromat (Tinh Thể Cam - Núi Lửa)",
+      "Ammonium Dichromate (Orange Volcano Crystals)"
+    ],
+    "atomCount": 19,
+    "lab": true
+  },
+  {
+    "formula": "(NH4)2CrO4",
+    "defaultPhase": "aq",
+    "name_vi": "amoni cromat",
+    "ions": [
+      {
+        "formula": "NH4",
+        "charge": 1,
+        "count": 2
+      },
+      {
+        "formula": "CrO4",
+        "charge": -2,
+        "count": 1
+      }
+    ],
+    "id": "formula-(NH4)2CrO4",
+    "kind": "components",
+    "family": "inorganic",
+    "aliases": [
+      "(NH4)2CrO4"
+    ],
+    "atomCount": 15
+  },
+  {
+    "formula": "(NH4)2S",
+    "defaultPhase": "aq",
+    "name_vi": "amoni sunfua",
+    "ions": [
+      {
+        "formula": "NH4",
+        "charge": 1,
+        "count": 2
+      },
+      {
+        "formula": "S",
+        "charge": -2,
+        "count": 1
+      }
+    ],
+    "id": "formula-(NH4)2S",
+    "kind": "components",
+    "family": "inorganic",
+    "aliases": [
+      "(NH4)2S"
+    ],
+    "atomCount": 11
+  },
+  {
+    "formula": "(NH4)3PO4",
+    "defaultPhase": "aq",
+    "name_vi": "amoni photphat",
+    "ions": [
+      {
+        "formula": "NH4",
+        "charge": 1,
+        "count": 3
+      },
+      {
+        "formula": "PO4",
+        "charge": -3,
+        "count": 1
+      }
+    ],
+    "id": "formula-(NH4)3PO4",
+    "kind": "components",
+    "family": "inorganic",
+    "aliases": [
+      "(NH4)3PO4"
+    ],
+    "atomCount": 20
+  },
+  {
+    "formula": "[Ag(NH3)2]Cl",
+    "defaultPhase": "aq",
+    "id": "formula-[Ag(NH3)2]Cl",
+    "name_vi": "[Ag(NH3)2]Cl",
+    "kind": "composition",
+    "family": "inorganic",
+    "aliases": [
+      "[Ag(NH3)2]Cl"
+    ],
+    "atomCount": 10
+  },
+  {
+    "formula": "[Cu(NH3)4](OH)2",
+    "defaultPhase": "aq",
+    "id": "formula-[Cu(NH3)4](OH)2",
+    "name_vi": "[Cu(NH3)4](OH)2",
+    "kind": "composition",
+    "family": "inorganic",
+    "aliases": [
+      "[Cu(NH3)4](OH)2"
+    ],
+    "atomCount": 21
+  },
+  {
+    "formula": "[Cu(NH3)4]SO4",
+    "defaultPhase": "aq",
+    "id": "formula-[Cu(NH3)4]SO4",
+    "name_vi": "[Cu(NH3)4]SO4",
+    "kind": "composition",
+    "family": "inorganic",
+    "aliases": [
+      "[Cu(NH3)4]SO4"
+    ],
+    "atomCount": 22
+  },
+  {
+    "formula": "[Ni(NH3)6](OH)2",
+    "defaultPhase": "aq",
+    "id": "formula-[Ni(NH3)6](OH)2",
+    "name_vi": "[Ni(NH3)6](OH)2",
+    "kind": "composition",
+    "family": "inorganic",
+    "aliases": [
+      "[Ni(NH3)6](OH)2"
+    ],
+    "atomCount": 29
+  },
+  {
+    "formula": "[Zn(NH3)4](OH)2",
+    "defaultPhase": "aq",
+    "id": "formula-[Zn(NH3)4](OH)2",
+    "name_vi": "[Zn(NH3)4](OH)2",
+    "kind": "composition",
+    "family": "inorganic",
+    "aliases": [
+      "[Zn(NH3)4](OH)2"
+    ],
+    "atomCount": 21
   },
   {
     "formula": "Ag",
@@ -3278,6 +3585,18 @@
       "Ag"
     ],
     "atomCount": 1
+  },
+  {
+    "formula": "Ag2C2",
+    "defaultPhase": "s",
+    "id": "formula-Ag2C2",
+    "name_vi": "Ag2C2",
+    "kind": "composition",
+    "family": "inorganic",
+    "aliases": [
+      "Ag2C2"
+    ],
+    "atomCount": 4
   },
   {
     "formula": "Ag2CO3",
@@ -3338,6 +3657,66 @@
       "Ag2O"
     ],
     "atomCount": 3
+  },
+  {
+    "formula": "Ag2S",
+    "defaultPhase": "s",
+    "name_vi": "bạc sunfua",
+    "ions": [
+      {
+        "formula": "Ag",
+        "charge": 1,
+        "count": 2
+      },
+      {
+        "formula": "S",
+        "charge": -2,
+        "count": 1
+      }
+    ],
+    "id": "formula-Ag2S",
+    "kind": "components",
+    "family": "inorganic",
+    "aliases": [
+      "Ag2S"
+    ],
+    "atomCount": 3
+  },
+  {
+    "formula": "Ag2SO3",
+    "defaultPhase": "s",
+    "name_vi": "bạc sunfit",
+    "ions": [
+      {
+        "formula": "Ag",
+        "charge": 1,
+        "count": 2
+      },
+      {
+        "formula": "SO3",
+        "charge": -2,
+        "count": 1
+      }
+    ],
+    "id": "formula-Ag2SO3",
+    "kind": "components",
+    "family": "inorganic",
+    "aliases": [
+      "Ag2SO3"
+    ],
+    "atomCount": 6
+  },
+  {
+    "formula": "Ag2SO4",
+    "defaultPhase": "aq",
+    "id": "formula-Ag2SO4",
+    "name_vi": "Ag2SO4",
+    "kind": "composition",
+    "family": "inorganic",
+    "aliases": [
+      "Ag2SO4"
+    ],
+    "atomCount": 7
   },
   {
     "formula": "Ag3PO4",
@@ -3428,6 +3807,30 @@
     "atomCount": 5
   },
   {
+    "formula": "Al2S3",
+    "defaultPhase": "s",
+    "id": "formula-Al2S3",
+    "name_vi": "Al2S3",
+    "kind": "composition",
+    "family": "inorganic",
+    "aliases": [
+      "Al2S3"
+    ],
+    "atomCount": 5
+  },
+  {
+    "formula": "Al4C3",
+    "defaultPhase": "s",
+    "id": "formula-Al4C3",
+    "name_vi": "Al4C3",
+    "kind": "composition",
+    "family": "inorganic",
+    "aliases": [
+      "Al4C3"
+    ],
+    "atomCount": 7
+  },
+  {
     "formula": "AlBr3",
     "defaultPhase": "aq",
     "name_vi": "nhôm bromua",
@@ -3476,6 +3879,42 @@
     "atomCount": 4
   },
   {
+    "formula": "AlPO4",
+    "defaultPhase": "s",
+    "name_vi": "nhôm photphat",
+    "ions": [
+      {
+        "formula": "Al",
+        "charge": 3,
+        "count": 1
+      },
+      {
+        "formula": "PO4",
+        "charge": -3,
+        "count": 1
+      }
+    ],
+    "id": "formula-AlPO4",
+    "kind": "components",
+    "family": "inorganic",
+    "aliases": [
+      "AlPO4"
+    ],
+    "atomCount": 6
+  },
+  {
+    "formula": "Ba",
+    "defaultPhase": "s",
+    "id": "formula-Ba",
+    "name_vi": "Ba",
+    "kind": "composition",
+    "family": "inorganic",
+    "aliases": [
+      "Ba"
+    ],
+    "atomCount": 1
+  },
+  {
     "formula": "Ba(CH3COO)2",
     "defaultPhase": "aq",
     "name_vi": "bari axetat",
@@ -3498,6 +3937,30 @@
       "Ba(CH3COO)2"
     ],
     "atomCount": 15
+  },
+  {
+    "formula": "Ba(HCO3)2",
+    "defaultPhase": "aq",
+    "name_vi": "bari hiđrocacbonat",
+    "ions": [
+      {
+        "formula": "Ba",
+        "charge": 2,
+        "count": 1
+      },
+      {
+        "formula": "HCO3",
+        "charge": -1,
+        "count": 2
+      }
+    ],
+    "id": "formula-Ba(HCO3)2",
+    "kind": "components",
+    "family": "organic",
+    "aliases": [
+      "Ba(HCO3)2"
+    ],
+    "atomCount": 11
   },
   {
     "formula": "Ba(HCOO)2",
@@ -3543,9 +4006,13 @@
     "kind": "components",
     "family": "inorganic",
     "aliases": [
-      "Ba(NO3)2"
+      "Ba(NO3)2",
+      "Ba(NO3)2",
+      "Dung dịch Bari Nitrat (0.2M)",
+      "Barium Nitrate (0.2M)"
     ],
-    "atomCount": 9
+    "atomCount": 9,
+    "lab": true
   },
   {
     "formula": "Ba3(PO4)2",
@@ -3752,6 +4219,42 @@
     "atomCount": 5
   },
   {
+    "formula": "C2H2Br4",
+    "defaultPhase": "l",
+    "id": "formula-C2H2Br4",
+    "name_vi": "C2H2Br4",
+    "kind": "composition",
+    "family": "organic",
+    "aliases": [
+      "C2H2Br4"
+    ],
+    "atomCount": 8
+  },
+  {
+    "formula": "C2H4(OH)2",
+    "defaultPhase": "aq",
+    "id": "formula-C2H4(OH)2",
+    "name_vi": "C2H4(OH)2",
+    "kind": "composition",
+    "family": "organic",
+    "aliases": [
+      "C2H4(OH)2"
+    ],
+    "atomCount": 10
+  },
+  {
+    "formula": "C2H4Br2",
+    "defaultPhase": "l",
+    "id": "formula-C2H4Br2",
+    "name_vi": "C2H4Br2",
+    "kind": "composition",
+    "family": "organic",
+    "aliases": [
+      "C2H4Br2"
+    ],
+    "atomCount": 8
+  },
+  {
     "formula": "C2H5COOC2H5",
     "defaultPhase": "l",
     "id": "formula-C2H5COOC2H5",
@@ -3884,6 +4387,66 @@
     "atomCount": 11
   },
   {
+    "formula": "C2H5NH2",
+    "defaultPhase": "aq",
+    "id": "formula-C2H5NH2",
+    "name_vi": "C2H5NH2",
+    "kind": "composition",
+    "family": "organic",
+    "aliases": [
+      "C2H5NH2"
+    ],
+    "atomCount": 10
+  },
+  {
+    "formula": "C2H5NH3Br",
+    "defaultPhase": "aq",
+    "id": "formula-C2H5NH3Br",
+    "name_vi": "C2H5NH3Br",
+    "kind": "composition",
+    "family": "organic",
+    "aliases": [
+      "C2H5NH3Br"
+    ],
+    "atomCount": 12
+  },
+  {
+    "formula": "C2H5NH3Cl",
+    "defaultPhase": "aq",
+    "id": "formula-C2H5NH3Cl",
+    "name_vi": "C2H5NH3Cl",
+    "kind": "composition",
+    "family": "organic",
+    "aliases": [
+      "C2H5NH3Cl"
+    ],
+    "atomCount": 12
+  },
+  {
+    "formula": "C2H5NH3NO3",
+    "defaultPhase": "aq",
+    "id": "formula-C2H5NH3NO3",
+    "name_vi": "C2H5NH3NO3",
+    "kind": "composition",
+    "family": "organic",
+    "aliases": [
+      "C2H5NH3NO3"
+    ],
+    "atomCount": 15
+  },
+  {
+    "formula": "C2H5ONa",
+    "defaultPhase": "s",
+    "id": "formula-C2H5ONa",
+    "name_vi": "C2H5ONa",
+    "kind": "composition",
+    "family": "organic",
+    "aliases": [
+      "C2H5ONa"
+    ],
+    "atomCount": 9
+  },
+  {
     "formula": "C3H4",
     "defaultPhase": "g",
     "id": "formula-C3H4",
@@ -3895,6 +4458,42 @@
     ],
     "isomerGroup": "C3H4",
     "atomCount": 7
+  },
+  {
+    "formula": "C3H5(ONa)3",
+    "defaultPhase": "s",
+    "id": "formula-C3H5(ONa)3",
+    "name_vi": "C3H5(ONa)3",
+    "kind": "composition",
+    "family": "organic",
+    "aliases": [
+      "C3H5(ONa)3"
+    ],
+    "atomCount": 14
+  },
+  {
+    "formula": "C3H6Br2",
+    "defaultPhase": "l",
+    "id": "formula-C3H6Br2",
+    "name_vi": "C3H6Br2",
+    "kind": "composition",
+    "family": "organic",
+    "aliases": [
+      "C3H6Br2"
+    ],
+    "atomCount": 11
+  },
+  {
+    "formula": "C3H7Br",
+    "defaultPhase": "l",
+    "id": "formula-C3H7Br",
+    "name_vi": "C3H7Br",
+    "kind": "composition",
+    "family": "organic",
+    "aliases": [
+      "C3H7Br"
+    ],
+    "atomCount": 11
   },
   {
     "formula": "C3H7COOC2H5",
@@ -4029,6 +4628,30 @@
     "atomCount": 14
   },
   {
+    "formula": "C3H7OH",
+    "defaultPhase": "l",
+    "id": "formula-C3H7OH",
+    "name_vi": "C3H7OH",
+    "kind": "composition",
+    "family": "organic",
+    "aliases": [
+      "C3H7OH"
+    ],
+    "atomCount": 12
+  },
+  {
+    "formula": "C4H10O",
+    "defaultPhase": "l",
+    "id": "formula-C4H10O",
+    "name_vi": "C4H10O",
+    "kind": "composition",
+    "family": "organic",
+    "aliases": [
+      "C4H10O"
+    ],
+    "atomCount": 15
+  },
+  {
     "formula": "C4H6",
     "defaultPhase": "g",
     "id": "formula-C4H6",
@@ -4042,6 +4665,18 @@
     "atomCount": 10
   },
   {
+    "formula": "C4H6Br4",
+    "defaultPhase": "l",
+    "id": "formula-C4H6Br4",
+    "name_vi": "C4H6Br4",
+    "kind": "composition",
+    "family": "organic",
+    "aliases": [
+      "C4H6Br4"
+    ],
+    "atomCount": 14
+  },
+  {
     "formula": "C4H8",
     "defaultPhase": "g",
     "id": "formula-C4H8",
@@ -4053,6 +4688,114 @@
     ],
     "isomerGroup": "C4H8",
     "atomCount": 12
+  },
+  {
+    "formula": "C4H9COOC2H5",
+    "defaultPhase": "l",
+    "id": "formula-C4H9COOC2H5",
+    "name_vi": "C4H9COOC2H5",
+    "kind": "composition",
+    "family": "organic",
+    "aliases": [
+      "C4H9COOC2H5"
+    ],
+    "atomCount": 23
+  },
+  {
+    "formula": "C4H9COOC3H7",
+    "defaultPhase": "l",
+    "id": "formula-C4H9COOC3H7",
+    "name_vi": "C4H9COOC3H7",
+    "kind": "composition",
+    "family": "organic",
+    "aliases": [
+      "C4H9COOC3H7"
+    ],
+    "atomCount": 26
+  },
+  {
+    "formula": "C4H9COOC4H9",
+    "defaultPhase": "l",
+    "id": "formula-C4H9COOC4H9",
+    "name_vi": "C4H9COOC4H9",
+    "kind": "composition",
+    "family": "organic",
+    "aliases": [
+      "C4H9COOC4H9"
+    ],
+    "atomCount": 29
+  },
+  {
+    "formula": "C4H9COOCH3",
+    "defaultPhase": "l",
+    "id": "formula-C4H9COOCH3",
+    "name_vi": "C4H9COOCH3",
+    "kind": "composition",
+    "family": "organic",
+    "aliases": [
+      "C4H9COOCH3"
+    ],
+    "atomCount": 20
+  },
+  {
+    "formula": "C4H9COOH",
+    "defaultPhase": "s",
+    "id": "formula-C4H9COOH",
+    "name_vi": "C4H9COOH",
+    "kind": "composition",
+    "family": "organic",
+    "aliases": [
+      "C4H9COOH"
+    ],
+    "atomCount": 17
+  },
+  {
+    "formula": "C4H9COOK",
+    "defaultPhase": "aq",
+    "ions": [
+      {
+        "formula": "K",
+        "charge": 1,
+        "count": 1
+      },
+      {
+        "formula": "C4H9COO",
+        "charge": -1,
+        "count": 1
+      }
+    ],
+    "id": "formula-C4H9COOK",
+    "name_vi": "C4H9COOK",
+    "kind": "components",
+    "family": "organic",
+    "aliases": [
+      "C4H9COOK"
+    ],
+    "atomCount": 17
+  },
+  {
+    "formula": "C4H9COONa",
+    "defaultPhase": "aq",
+    "ions": [
+      {
+        "formula": "Na",
+        "charge": 1,
+        "count": 1
+      },
+      {
+        "formula": "C4H9COO",
+        "charge": -1,
+        "count": 1
+      }
+    ],
+    "id": "formula-C4H9COONa",
+    "name_vi": "C4H9COONa",
+    "kind": "components",
+    "family": "organic",
+    "aliases": [
+      "C4H9COONa"
+    ],
+    "atomCount": 17
   },
   {
     "formula": "C5H10",
@@ -4094,6 +4837,42 @@
     "atomCount": 13
   },
   {
+    "formula": "C6H11O7Na",
+    "defaultPhase": "aq",
+    "id": "formula-C6H11O7Na",
+    "name_vi": "C6H11O7Na",
+    "kind": "composition",
+    "family": "organic",
+    "aliases": [
+      "C6H11O7Na"
+    ],
+    "atomCount": 25
+  },
+  {
+    "formula": "C6H11O7NH4",
+    "defaultPhase": "aq",
+    "id": "formula-C6H11O7NH4",
+    "name_vi": "C6H11O7NH4",
+    "kind": "composition",
+    "family": "organic",
+    "aliases": [
+      "C6H11O7NH4"
+    ],
+    "atomCount": 29
+  },
+  {
+    "formula": "C6H12O7",
+    "defaultPhase": "aq",
+    "id": "formula-C6H12O7",
+    "name_vi": "C6H12O7",
+    "kind": "composition",
+    "family": "organic",
+    "aliases": [
+      "C6H12O7"
+    ],
+    "atomCount": 25
+  },
+  {
     "formula": "C6H14",
     "defaultPhase": "l",
     "id": "formula-C6H14",
@@ -4105,6 +4884,223 @@
     ],
     "isomerGroup": "C6H14",
     "atomCount": 20
+  },
+  {
+    "formula": "C6H14O6",
+    "defaultPhase": "aq",
+    "id": "formula-C6H14O6",
+    "name_vi": "C6H14O6",
+    "kind": "composition",
+    "family": "organic",
+    "aliases": [
+      "C6H14O6"
+    ],
+    "atomCount": 26
+  },
+  {
+    "formula": "C6H2Br3NH2",
+    "defaultPhase": "s",
+    "id": "formula-C6H2Br3NH2",
+    "name_vi": "C6H2Br3NH2",
+    "kind": "composition",
+    "family": "organic",
+    "aliases": [
+      "C6H2Br3NH2"
+    ],
+    "atomCount": 14
+  },
+  {
+    "formula": "C6H2Br3OH",
+    "defaultPhase": "s",
+    "id": "formula-C6H2Br3OH",
+    "name_vi": "C6H2Br3OH",
+    "kind": "composition",
+    "family": "organic",
+    "aliases": [
+      "C6H2Br3OH"
+    ],
+    "atomCount": 13
+  },
+  {
+    "formula": "C6H5Br",
+    "defaultPhase": "l",
+    "id": "formula-C6H5Br",
+    "name_vi": "C6H5Br",
+    "kind": "composition",
+    "family": "organic",
+    "aliases": [
+      "C6H5Br"
+    ],
+    "atomCount": 12
+  },
+  {
+    "formula": "C6H5COOC2H5",
+    "defaultPhase": "l",
+    "id": "formula-C6H5COOC2H5",
+    "name_vi": "C6H5COOC2H5",
+    "kind": "composition",
+    "family": "organic",
+    "aliases": [
+      "C6H5COOC2H5"
+    ],
+    "atomCount": 21
+  },
+  {
+    "formula": "C6H5COOC3H7",
+    "defaultPhase": "l",
+    "id": "formula-C6H5COOC3H7",
+    "name_vi": "C6H5COOC3H7",
+    "kind": "composition",
+    "family": "organic",
+    "aliases": [
+      "C6H5COOC3H7"
+    ],
+    "atomCount": 24
+  },
+  {
+    "formula": "C6H5COOC4H9",
+    "defaultPhase": "l",
+    "id": "formula-C6H5COOC4H9",
+    "name_vi": "C6H5COOC4H9",
+    "kind": "composition",
+    "family": "organic",
+    "aliases": [
+      "C6H5COOC4H9"
+    ],
+    "atomCount": 27
+  },
+  {
+    "formula": "C6H5COOCH3",
+    "defaultPhase": "l",
+    "id": "formula-C6H5COOCH3",
+    "name_vi": "C6H5COOCH3",
+    "kind": "composition",
+    "family": "organic",
+    "aliases": [
+      "C6H5COOCH3"
+    ],
+    "atomCount": 18
+  },
+  {
+    "formula": "C6H5COOH",
+    "defaultPhase": "s",
+    "id": "formula-C6H5COOH",
+    "name_vi": "C6H5COOH",
+    "kind": "composition",
+    "family": "organic",
+    "aliases": [
+      "C6H5COOH"
+    ],
+    "atomCount": 15
+  },
+  {
+    "formula": "C6H5COOK",
+    "defaultPhase": "aq",
+    "ions": [
+      {
+        "formula": "K",
+        "charge": 1,
+        "count": 1
+      },
+      {
+        "formula": "C6H5COO",
+        "charge": -1,
+        "count": 1
+      }
+    ],
+    "id": "formula-C6H5COOK",
+    "name_vi": "C6H5COOK",
+    "kind": "components",
+    "family": "organic",
+    "aliases": [
+      "C6H5COOK"
+    ],
+    "atomCount": 15
+  },
+  {
+    "formula": "C6H5COONa",
+    "defaultPhase": "aq",
+    "ions": [
+      {
+        "formula": "Na",
+        "charge": 1,
+        "count": 1
+      },
+      {
+        "formula": "C6H5COO",
+        "charge": -1,
+        "count": 1
+      }
+    ],
+    "id": "formula-C6H5COONa",
+    "name_vi": "C6H5COONa",
+    "kind": "components",
+    "family": "organic",
+    "aliases": [
+      "C6H5COONa"
+    ],
+    "atomCount": 15
+  },
+  {
+    "formula": "C6H5NH2",
+    "defaultPhase": "l",
+    "id": "formula-C6H5NH2",
+    "name_vi": "C6H5NH2",
+    "kind": "molecule",
+    "family": "organic",
+    "structure": {
+      "format": "sdf",
+      "url": "/shared/structures/6115.sdf",
+      "dimension": "3d",
+      "provenance": "NCI/CADD CACTVS computed coordinates",
+      "retrievedAt": "2026-10-26",
+      "source": "https://cactus.nci.nih.gov/chemical/structure/aniline/file?format=sdf&get3d=true"
+    },
+    "cid": 6115,
+    "atomCount": 14,
+    "aliases": [
+      "C6H5NH2",
+      "C6H5NH2",
+      "Anilin (C₆H₅NH₂)",
+      "Aniline (Liquid)"
+    ],
+    "lab": true
+  },
+  {
+    "formula": "C6H5NH3Cl",
+    "defaultPhase": "aq",
+    "id": "formula-C6H5NH3Cl",
+    "name_vi": "C6H5NH3Cl",
+    "kind": "composition",
+    "family": "organic",
+    "aliases": [
+      "C6H5NH3Cl"
+    ],
+    "atomCount": 16
+  },
+  {
+    "formula": "C6H5NO2",
+    "defaultPhase": "l",
+    "id": "formula-C6H5NO2",
+    "name_vi": "C6H5NO2",
+    "kind": "composition",
+    "family": "organic",
+    "aliases": [
+      "C6H5NO2"
+    ],
+    "atomCount": 14
+  },
+  {
+    "formula": "C6H5ONa",
+    "defaultPhase": "s",
+    "id": "formula-C6H5ONa",
+    "name_vi": "C6H5ONa",
+    "kind": "composition",
+    "family": "organic",
+    "aliases": [
+      "C6H5ONa"
+    ],
+    "atomCount": 13
   },
   {
     "formula": "C7H14",
@@ -4159,6 +5155,30 @@
     "atomCount": 26
   },
   {
+    "formula": "C8H8",
+    "defaultPhase": "l",
+    "id": "formula-C8H8",
+    "name_vi": "C8H8",
+    "kind": "composition",
+    "family": "organic",
+    "aliases": [
+      "C8H8"
+    ],
+    "atomCount": 16
+  },
+  {
+    "formula": "C8H8Br2",
+    "defaultPhase": "s",
+    "id": "formula-C8H8Br2",
+    "name_vi": "C8H8Br2",
+    "kind": "composition",
+    "family": "organic",
+    "aliases": [
+      "C8H8Br2"
+    ],
+    "atomCount": 18
+  },
+  {
     "formula": "Ca",
     "defaultPhase": "s",
     "id": "formula-Ca",
@@ -4197,6 +5217,34 @@
       "Ca(CH3COO)2"
     ],
     "atomCount": 15
+  },
+  {
+    "formula": "Ca(HCO3)2",
+    "defaultPhase": "aq",
+    "name_vi": "canxi hiđrocacbonat",
+    "ions": [
+      {
+        "formula": "Ca",
+        "charge": 2,
+        "count": 1
+      },
+      {
+        "formula": "HCO3",
+        "charge": -1,
+        "count": 2
+      }
+    ],
+    "id": "formula-Ca(HCO3)2",
+    "kind": "components",
+    "family": "organic",
+    "aliases": [
+      "Ca(HCO3)2",
+      "Ca(HCO3)2",
+      "Dung dịch Canxi Hiđrocacbonat (Nước cứng tạm thời)",
+      "Calcium Bicarbonate (0.05M · Hard Water)"
+    ],
+    "atomCount": 11,
+    "lab": true
   },
   {
     "formula": "Ca(HCOO)2",
@@ -4295,6 +5343,22 @@
     "atomCount": 3
   },
   {
+    "formula": "CaC2",
+    "defaultPhase": "s",
+    "id": "formula-CaC2",
+    "name_vi": "CaC2",
+    "kind": "composition",
+    "family": "inorganic",
+    "aliases": [
+      "CaC2",
+      "CaC2",
+      "Canxi Cacbua - Đất Đèn (Cục Xám)",
+      "Calcium Carbide (Gray Lumps)"
+    ],
+    "atomCount": 3,
+    "lab": true
+  },
+  {
     "formula": "CaC2O4",
     "defaultPhase": "s",
     "name_vi": "canxi oxalat",
@@ -4317,6 +5381,18 @@
       "CaC2O4"
     ],
     "atomCount": 7
+  },
+  {
+    "formula": "CaH2",
+    "defaultPhase": "s",
+    "id": "formula-CaH2",
+    "name_vi": "CaH2",
+    "kind": "composition",
+    "family": "inorganic",
+    "aliases": [
+      "CaH2"
+    ],
+    "atomCount": 3
   },
   {
     "formula": "CaI2",
@@ -4343,6 +5419,18 @@
     "atomCount": 3
   },
   {
+    "formula": "CaOCl2",
+    "defaultPhase": "s",
+    "id": "formula-CaOCl2",
+    "name_vi": "CaOCl2",
+    "kind": "composition",
+    "family": "inorganic",
+    "aliases": [
+      "CaOCl2"
+    ],
+    "atomCount": 4
+  },
+  {
     "formula": "CaSO3",
     "defaultPhase": "s",
     "name_vi": "canxi sunfit",
@@ -4365,6 +5453,30 @@
       "CaSO3"
     ],
     "atomCount": 5
+  },
+  {
+    "formula": "CaSO4",
+    "defaultPhase": "s",
+    "name_vi": "canxi sunfat",
+    "ions": [
+      {
+        "formula": "Ca",
+        "charge": 2,
+        "count": 1
+      },
+      {
+        "formula": "SO4",
+        "charge": -2,
+        "count": 1
+      }
+    ],
+    "id": "formula-CaSO4",
+    "kind": "components",
+    "family": "inorganic",
+    "aliases": [
+      "CaSO4"
+    ],
+    "atomCount": 6
   },
   {
     "formula": "Cd",
@@ -4473,6 +5585,30 @@
       "Cd(OH)2"
     ],
     "atomCount": 5
+  },
+  {
+    "formula": "Cd3(PO4)2",
+    "defaultPhase": "s",
+    "name_vi": "cadimi photphat",
+    "ions": [
+      {
+        "formula": "Cd",
+        "charge": 2,
+        "count": 3
+      },
+      {
+        "formula": "PO4",
+        "charge": -3,
+        "count": 2
+      }
+    ],
+    "id": "formula-Cd3(PO4)2",
+    "kind": "components",
+    "family": "inorganic",
+    "aliases": [
+      "Cd3(PO4)2"
+    ],
+    "atomCount": 13
   },
   {
     "formula": "CdBr2",
@@ -4679,6 +5815,31 @@
     "atomCount": 12
   },
   {
+    "formula": "CH3COCH3",
+    "defaultPhase": "l",
+    "id": "formula-CH3COCH3",
+    "name_vi": "CH3COCH3",
+    "kind": "molecule",
+    "family": "organic",
+    "structure": {
+      "format": "sdf",
+      "url": "/shared/structures/180.sdf",
+      "dimension": "3d",
+      "provenance": "NCI/CADD CACTVS computed coordinates",
+      "retrievedAt": "2026-10-26",
+      "source": "https://cactus.nci.nih.gov/chemical/structure/acetone/file?format=sdf&get3d=true"
+    },
+    "cid": 180,
+    "atomCount": 10,
+    "aliases": [
+      "CH3COCH3",
+      "CH3COCH3",
+      "Axeton Tinh Khiết",
+      "Propan-2-one"
+    ],
+    "lab": true
+  },
+  {
     "formula": "CH3COOAg",
     "defaultPhase": "aq",
     "name_vi": "bạc axetat",
@@ -4701,6 +5862,18 @@
       "CH3COOAg"
     ],
     "atomCount": 8
+  },
+  {
+    "formula": "CH3COOC2H5NH3",
+    "defaultPhase": "aq",
+    "id": "formula-CH3COOC2H5NH3",
+    "name_vi": "CH3COOC2H5NH3",
+    "kind": "composition",
+    "family": "organic",
+    "aliases": [
+      "CH3COOC2H5NH3"
+    ],
+    "atomCount": 18
   },
   {
     "formula": "CH3COOC3H7",
@@ -4737,6 +5910,18 @@
       "CH3COOCH3"
     ],
     "atomCount": 11
+  },
+  {
+    "formula": "CH3COOCH3NH3",
+    "defaultPhase": "aq",
+    "id": "formula-CH3COOCH3NH3",
+    "name_vi": "CH3COOCH3NH3",
+    "kind": "composition",
+    "family": "organic",
+    "aliases": [
+      "CH3COOCH3NH3"
+    ],
+    "atomCount": 15
   },
   {
     "formula": "CH3COOK",
@@ -4791,6 +5976,70 @@
     "atomCount": 8
   },
   {
+    "formula": "CH3COONH4",
+    "defaultPhase": "aq",
+    "id": "formula-CH3COONH4",
+    "name_vi": "CH3COONH4",
+    "kind": "composition",
+    "family": "organic",
+    "aliases": [
+      "CH3COONH4"
+    ],
+    "atomCount": 12
+  },
+  {
+    "formula": "CH3NH2",
+    "defaultPhase": "aq",
+    "id": "formula-CH3NH2",
+    "name_vi": "CH3NH2",
+    "kind": "composition",
+    "family": "organic",
+    "aliases": [
+      "CH3NH2",
+      "CH3NH2",
+      "Dung dịch Metylamin (1M)",
+      "Methylamine (1M)"
+    ],
+    "atomCount": 7,
+    "lab": true
+  },
+  {
+    "formula": "CH3NH3Br",
+    "defaultPhase": "aq",
+    "id": "formula-CH3NH3Br",
+    "name_vi": "CH3NH3Br",
+    "kind": "composition",
+    "family": "organic",
+    "aliases": [
+      "CH3NH3Br"
+    ],
+    "atomCount": 9
+  },
+  {
+    "formula": "CH3NH3Cl",
+    "defaultPhase": "aq",
+    "id": "formula-CH3NH3Cl",
+    "name_vi": "CH3NH3Cl",
+    "kind": "composition",
+    "family": "organic",
+    "aliases": [
+      "CH3NH3Cl"
+    ],
+    "atomCount": 9
+  },
+  {
+    "formula": "CH3NH3NO3",
+    "defaultPhase": "aq",
+    "id": "formula-CH3NH3NO3",
+    "name_vi": "CH3NH3NO3",
+    "kind": "composition",
+    "family": "organic",
+    "aliases": [
+      "CH3NH3NO3"
+    ],
+    "atomCount": 12
+  },
+  {
     "formula": "CH3OH",
     "defaultPhase": "l",
     "id": "formula-CH3OH",
@@ -4837,6 +6086,18 @@
     ]
   },
   {
+    "formula": "CH3ONa",
+    "defaultPhase": "s",
+    "id": "formula-CH3ONa",
+    "name_vi": "CH3ONa",
+    "kind": "composition",
+    "family": "organic",
+    "aliases": [
+      "CH3ONa"
+    ],
+    "atomCount": 6
+  },
+  {
     "formula": "Cl2",
     "defaultPhase": "g",
     "id": "formula-Cl2",
@@ -4847,10 +6108,25 @@
       "Cl2",
       "Cl2",
       "Nước Clo Cl2 (Vàng Lục Nhạt)",
-      "Chlorine Water (0.05M, Pale Yellow-Green)"
+      "Chlorine Water (0.05M, Pale Yellow-Green)",
+      "Cl2 (g)",
+      "Khí Clo Cl2 (màu vàng lục, nặng 2,5× KK)",
+      "Chlorine Gas (Cl2 · Yellow-Green, d=2.45)"
     ],
     "atomCount": 2,
     "lab": true
+  },
+  {
+    "formula": "ClH3NCH2COOH",
+    "defaultPhase": "aq",
+    "id": "formula-ClH3NCH2COOH",
+    "name_vi": "ClH3NCH2COOH",
+    "kind": "composition",
+    "family": "organic",
+    "aliases": [
+      "ClH3NCH2COOH"
+    ],
+    "atomCount": 12
   },
   {
     "formula": "Co",
@@ -4959,6 +6235,30 @@
       "Co(OH)2"
     ],
     "atomCount": 5
+  },
+  {
+    "formula": "Co3(PO4)2",
+    "defaultPhase": "s",
+    "name_vi": "coban(II) photphat",
+    "ions": [
+      {
+        "formula": "Co",
+        "charge": 2,
+        "count": 3
+      },
+      {
+        "formula": "PO4",
+        "charge": -3,
+        "count": 2
+      }
+    ],
+    "id": "formula-Co3(PO4)2",
+    "kind": "components",
+    "family": "inorganic",
+    "aliases": [
+      "Co3(PO4)2"
+    ],
+    "atomCount": 13
   },
   {
     "formula": "CoBr2",
@@ -5121,6 +6421,18 @@
     "atomCount": 6
   },
   {
+    "formula": "Cr",
+    "defaultPhase": "s",
+    "id": "formula-Cr",
+    "name_vi": "Cr",
+    "kind": "composition",
+    "family": "inorganic",
+    "aliases": [
+      "Cr"
+    ],
+    "atomCount": 1
+  },
+  {
     "formula": "Cr(NO3)3",
     "defaultPhase": "aq",
     "name_vi": "crom(III) nitrat",
@@ -5277,6 +6589,54 @@
     "atomCount": 4
   },
   {
+    "formula": "CrPO4",
+    "defaultPhase": "s",
+    "name_vi": "crom(III) photphat",
+    "ions": [
+      {
+        "formula": "Cr",
+        "charge": 3,
+        "count": 1
+      },
+      {
+        "formula": "PO4",
+        "charge": -3,
+        "count": 1
+      }
+    ],
+    "id": "formula-CrPO4",
+    "kind": "components",
+    "family": "inorganic",
+    "aliases": [
+      "CrPO4"
+    ],
+    "atomCount": 6
+  },
+  {
+    "formula": "Cu(C2H5O2)2",
+    "defaultPhase": "aq",
+    "id": "formula-Cu(C2H5O2)2",
+    "name_vi": "Cu(C2H5O2)2",
+    "kind": "composition",
+    "family": "organic",
+    "aliases": [
+      "Cu(C2H5O2)2"
+    ],
+    "atomCount": 19
+  },
+  {
+    "formula": "Cu(C3H7O3)2",
+    "defaultPhase": "aq",
+    "id": "formula-Cu(C3H7O3)2",
+    "name_vi": "Cu(C3H7O3)2",
+    "kind": "composition",
+    "family": "organic",
+    "aliases": [
+      "Cu(C3H7O3)2"
+    ],
+    "atomCount": 27
+  },
+  {
     "formula": "Cu(CH3COO)2",
     "defaultPhase": "aq",
     "name_vi": "đồng(II) axetat",
@@ -5299,6 +6659,78 @@
       "Cu(CH3COO)2"
     ],
     "atomCount": 15
+  },
+  {
+    "formula": "Cu(HCOO)2",
+    "defaultPhase": "aq",
+    "name_vi": "đồng(II) fomat",
+    "ions": [
+      {
+        "formula": "Cu",
+        "charge": 2,
+        "count": 1
+      },
+      {
+        "formula": "HCOO",
+        "charge": -1,
+        "count": 2
+      }
+    ],
+    "id": "formula-Cu(HCOO)2",
+    "kind": "components",
+    "family": "organic",
+    "aliases": [
+      "Cu(HCOO)2"
+    ],
+    "atomCount": 9
+  },
+  {
+    "formula": "Cu2[Fe(CN)6]",
+    "defaultPhase": "s",
+    "id": "formula-Cu2[Fe(CN)6]",
+    "name_vi": "Cu2[Fe(CN)6]",
+    "kind": "composition",
+    "family": "inorganic",
+    "aliases": [
+      "Cu2[Fe(CN)6]"
+    ],
+    "atomCount": 15
+  },
+  {
+    "formula": "Cu2O",
+    "defaultPhase": "s",
+    "id": "formula-Cu2O",
+    "name_vi": "Cu2O",
+    "kind": "composition",
+    "family": "inorganic",
+    "aliases": [
+      "Cu2O"
+    ],
+    "atomCount": 3
+  },
+  {
+    "formula": "Cu3(PO4)2",
+    "defaultPhase": "s",
+    "name_vi": "đồng(II) photphat",
+    "ions": [
+      {
+        "formula": "Cu",
+        "charge": 2,
+        "count": 3
+      },
+      {
+        "formula": "PO4",
+        "charge": -3,
+        "count": 2
+      }
+    ],
+    "id": "formula-Cu3(PO4)2",
+    "kind": "components",
+    "family": "inorganic",
+    "aliases": [
+      "Cu3(PO4)2"
+    ],
+    "atomCount": 13
   },
   {
     "formula": "CuBr2",
@@ -5349,6 +6781,18 @@
     "atomCount": 7
   },
   {
+    "formula": "CuI",
+    "defaultPhase": "s",
+    "id": "formula-CuI",
+    "name_vi": "CuI",
+    "kind": "composition",
+    "family": "inorganic",
+    "aliases": [
+      "CuI"
+    ],
+    "atomCount": 2
+  },
+  {
     "formula": "CuS",
     "defaultPhase": "s",
     "name_vi": "đồng(II) sunfua",
@@ -5371,6 +6815,22 @@
       "CuS"
     ],
     "atomCount": 2
+  },
+  {
+    "formula": "CuSO4·5H2O",
+    "defaultPhase": "s",
+    "id": "formula-CuSO4·5H2O",
+    "name_vi": "CuSO4·5H2O",
+    "kind": "composition",
+    "family": "inorganic",
+    "aliases": [
+      "CuSO4·5H2O",
+      "CuSO4·5H2O",
+      "Đồng(II) Sunfat Ngậm Nước (Tinh Thể Lam)",
+      "Copper(II) Sulfate Pentahydrate Crystals"
+    ],
+    "atomCount": 21,
+    "lab": true
   },
   {
     "formula": "Fe(CH3COO)2",
@@ -5467,6 +6927,66 @@
       "Fe(NO3)3"
     ],
     "atomCount": 13
+  },
+  {
+    "formula": "Fe(SCN)3",
+    "defaultPhase": "aq",
+    "id": "formula-Fe(SCN)3",
+    "name_vi": "Fe(SCN)3",
+    "kind": "composition",
+    "family": "inorganic",
+    "aliases": [
+      "Fe(SCN)3"
+    ],
+    "atomCount": 10
+  },
+  {
+    "formula": "Fe3(PO4)2",
+    "defaultPhase": "s",
+    "name_vi": "sắt(II) photphat",
+    "ions": [
+      {
+        "formula": "Fe",
+        "charge": 2,
+        "count": 3
+      },
+      {
+        "formula": "PO4",
+        "charge": -3,
+        "count": 2
+      }
+    ],
+    "id": "formula-Fe3(PO4)2",
+    "kind": "components",
+    "family": "inorganic",
+    "aliases": [
+      "Fe3(PO4)2"
+    ],
+    "atomCount": 13
+  },
+  {
+    "formula": "Fe3O4",
+    "defaultPhase": "s",
+    "id": "formula-Fe3O4",
+    "name_vi": "Fe3O4",
+    "kind": "composition",
+    "family": "inorganic",
+    "aliases": [
+      "Fe3O4"
+    ],
+    "atomCount": 7
+  },
+  {
+    "formula": "Fe4[Fe(CN)6]3",
+    "defaultPhase": "s",
+    "id": "formula-Fe4[Fe(CN)6]3",
+    "name_vi": "Fe4[Fe(CN)6]3",
+    "kind": "composition",
+    "family": "inorganic",
+    "aliases": [
+      "Fe4[Fe(CN)6]3"
+    ],
+    "atomCount": 43
   },
   {
     "formula": "FeBr2",
@@ -5601,6 +7121,70 @@
     "atomCount": 2
   },
   {
+    "formula": "FePO4",
+    "defaultPhase": "s",
+    "name_vi": "sắt(III) photphat",
+    "ions": [
+      {
+        "formula": "Fe",
+        "charge": 3,
+        "count": 1
+      },
+      {
+        "formula": "PO4",
+        "charge": -3,
+        "count": 1
+      }
+    ],
+    "id": "formula-FePO4",
+    "kind": "components",
+    "family": "inorganic",
+    "aliases": [
+      "FePO4"
+    ],
+    "atomCount": 6
+  },
+  {
+    "formula": "H2[CoCl4]",
+    "defaultPhase": "aq",
+    "id": "formula-H2[CoCl4]",
+    "name_vi": "H2[CoCl4]",
+    "kind": "composition",
+    "family": "inorganic",
+    "aliases": [
+      "H2[CoCl4]"
+    ],
+    "atomCount": 7
+  },
+  {
+    "formula": "H2[CuCl4]",
+    "defaultPhase": "aq",
+    "id": "formula-H2[CuCl4]",
+    "name_vi": "H2[CuCl4]",
+    "kind": "composition",
+    "family": "inorganic",
+    "aliases": [
+      "H2[CuCl4]"
+    ],
+    "atomCount": 7
+  },
+  {
+    "formula": "H2C2O4",
+    "defaultPhase": "aq",
+    "id": "formula-H2C2O4",
+    "name_vi": "H2C2O4",
+    "kind": "composition",
+    "family": "organic",
+    "aliases": [
+      "H2C2O4",
+      "H2C2O4",
+      "Axit Oxalic (0.1M)",
+      "Oxalic Acid (0.1M)"
+    ],
+    "atomCount": 8,
+    "lab": true
+  },
+  {
     "formula": "HBr",
     "defaultPhase": "aq",
     "ions": [
@@ -5623,6 +7207,55 @@
       "HBr"
     ],
     "atomCount": 2
+  },
+  {
+    "formula": "HCHO",
+    "defaultPhase": "aq",
+    "id": "formula-HCHO",
+    "name_vi": "HCHO",
+    "kind": "molecule",
+    "family": "organic",
+    "structure": {
+      "format": "sdf",
+      "url": "/shared/structures/712.sdf",
+      "dimension": "3d",
+      "provenance": "NCI/CADD CACTVS computed coordinates",
+      "retrievedAt": "2026-10-26",
+      "source": "https://cactus.nci.nih.gov/chemical/structure/formaldehyde/file?format=sdf&get3d=true"
+    },
+    "cid": 712,
+    "atomCount": 4,
+    "aliases": [
+      "HCHO",
+      "HCHO",
+      "Anđehit Fomic HCHO (Fomalin 1M)",
+      "Formaldehyde / Formalin (1M)"
+    ],
+    "lab": true
+  },
+  {
+    "formula": "HCOOAg",
+    "defaultPhase": "aq",
+    "name_vi": "bạc fomat",
+    "ions": [
+      {
+        "formula": "Ag",
+        "charge": 1,
+        "count": 1
+      },
+      {
+        "formula": "HCOO",
+        "charge": -1,
+        "count": 1
+      }
+    ],
+    "id": "formula-HCOOAg",
+    "kind": "components",
+    "family": "organic",
+    "aliases": [
+      "HCOOAg"
+    ],
+    "atomCount": 5
   },
   {
     "formula": "HCOOC2H5",
@@ -5809,6 +7442,18 @@
     "atomCount": 8
   },
   {
+    "formula": "K2MnO4",
+    "defaultPhase": "s",
+    "id": "formula-K2MnO4",
+    "name_vi": "K2MnO4",
+    "kind": "composition",
+    "family": "inorganic",
+    "aliases": [
+      "K2MnO4"
+    ],
+    "atomCount": 7
+  },
+  {
     "formula": "K2O",
     "defaultPhase": "s",
     "id": "formula-K2O",
@@ -5893,6 +7538,34 @@
     "atomCount": 7
   },
   {
+    "formula": "K2Zn(OH)4",
+    "defaultPhase": "aq",
+    "id": "formula-K2Zn(OH)4",
+    "name_vi": "K2Zn(OH)4",
+    "kind": "composition",
+    "family": "inorganic",
+    "aliases": [
+      "K2Zn(OH)4"
+    ],
+    "atomCount": 11
+  },
+  {
+    "formula": "K3[Fe(CN)6]",
+    "defaultPhase": "aq",
+    "id": "formula-K3[Fe(CN)6]",
+    "name_vi": "K3[Fe(CN)6]",
+    "kind": "composition",
+    "family": "inorganic",
+    "aliases": [
+      "K3[Fe(CN)6]",
+      "K3[Fe(CN)6]",
+      "Kali Ferixyanua K3[Fe(CN)6] (0,1M)",
+      "Potassium Ferricyanide (0.1M)"
+    ],
+    "atomCount": 16,
+    "lab": true
+  },
+  {
     "formula": "K3PO4",
     "defaultPhase": "aq",
     "name_vi": "kali photphat",
@@ -5915,6 +7588,34 @@
       "K3PO4"
     ],
     "atomCount": 8
+  },
+  {
+    "formula": "K4[Fe(CN)6]",
+    "defaultPhase": "aq",
+    "id": "formula-K4[Fe(CN)6]",
+    "name_vi": "K4[Fe(CN)6]",
+    "kind": "composition",
+    "family": "inorganic",
+    "aliases": [
+      "K4[Fe(CN)6]",
+      "K4[Fe(CN)6]",
+      "Kali Feroxyanua K4[Fe(CN)6] (0,1M)",
+      "Potassium Ferrocyanide (0.1M)"
+    ],
+    "atomCount": 17,
+    "lab": true
+  },
+  {
+    "formula": "KAl(OH)4",
+    "defaultPhase": "aq",
+    "id": "formula-KAl(OH)4",
+    "name_vi": "KAl(OH)4",
+    "kind": "composition",
+    "family": "inorganic",
+    "aliases": [
+      "KAl(OH)4"
+    ],
+    "atomCount": 10
   },
   {
     "formula": "KBr",
@@ -5945,6 +7646,22 @@
     "lab": true
   },
   {
+    "formula": "KClO3",
+    "defaultPhase": "s",
+    "id": "formula-KClO3",
+    "name_vi": "KClO3",
+    "kind": "composition",
+    "family": "inorganic",
+    "aliases": [
+      "KClO3",
+      "KClO3",
+      "Kali Clorat KClO3 (Tinh Thể Trắng)",
+      "Potassium Chlorate (White Crystals)"
+    ],
+    "atomCount": 5,
+    "lab": true
+  },
+  {
     "formula": "KF",
     "defaultPhase": "aq",
     "name_vi": "kali florua",
@@ -5969,6 +7686,18 @@
     "atomCount": 2
   },
   {
+    "formula": "KFe[Fe(CN)6]",
+    "defaultPhase": "s",
+    "id": "formula-KFe[Fe(CN)6]",
+    "name_vi": "KFe[Fe(CN)6]",
+    "kind": "composition",
+    "family": "inorganic",
+    "aliases": [
+      "KFe[Fe(CN)6]"
+    ],
+    "atomCount": 15
+  },
+  {
     "formula": "KHCO3",
     "defaultPhase": "aq",
     "name_vi": "kali hiđrocacbonat",
@@ -5991,6 +7720,75 @@
       "KHCO3"
     ],
     "atomCount": 6
+  },
+  {
+    "formula": "KHSO3",
+    "defaultPhase": "aq",
+    "ions": [
+      {
+        "formula": "K",
+        "charge": 1,
+        "count": 1
+      },
+      {
+        "formula": "HSO3",
+        "charge": -1,
+        "count": 1
+      }
+    ],
+    "id": "formula-KHSO3",
+    "name_vi": "KHSO3",
+    "kind": "components",
+    "family": "inorganic",
+    "aliases": [
+      "KHSO3"
+    ],
+    "atomCount": 6
+  },
+  {
+    "formula": "KHSO4",
+    "defaultPhase": "aq",
+    "ions": [
+      {
+        "formula": "K",
+        "charge": 1,
+        "count": 1
+      },
+      {
+        "formula": "H",
+        "charge": 1,
+        "count": 1
+      },
+      {
+        "formula": "SO4",
+        "charge": -2,
+        "count": 1
+      }
+    ],
+    "id": "formula-KHSO4",
+    "name_vi": "KHSO4",
+    "kind": "components",
+    "family": "inorganic",
+    "aliases": [
+      "KHSO4"
+    ],
+    "atomCount": 7
+  },
+  {
+    "formula": "KIO3",
+    "defaultPhase": "aq",
+    "id": "formula-KIO3",
+    "name_vi": "KIO3",
+    "kind": "composition",
+    "family": "inorganic",
+    "aliases": [
+      "KIO3",
+      "KIO3",
+      "Kali Iodat (0.05M)",
+      "Potassium Iodate (0.05M)"
+    ],
+    "atomCount": 5,
+    "lab": true
   },
   {
     "formula": "KNO2",
@@ -6019,6 +7817,30 @@
     ],
     "atomCount": 1,
     "lab": true
+  },
+  {
+    "formula": "Li2C2O4",
+    "defaultPhase": "s",
+    "name_vi": "liti oxalat",
+    "ions": [
+      {
+        "formula": "Li",
+        "charge": 1,
+        "count": 2
+      },
+      {
+        "formula": "C2O4",
+        "charge": -2,
+        "count": 1
+      }
+    ],
+    "id": "formula-Li2C2O4",
+    "kind": "components",
+    "family": "inorganic",
+    "aliases": [
+      "Li2C2O4"
+    ],
+    "atomCount": 8
   },
   {
     "formula": "Li2CO3",
@@ -6057,6 +7879,30 @@
     "atomCount": 3
   },
   {
+    "formula": "Li2SO3",
+    "defaultPhase": "aq",
+    "name_vi": "liti sunfit",
+    "ions": [
+      {
+        "formula": "Li",
+        "charge": 1,
+        "count": 2
+      },
+      {
+        "formula": "SO3",
+        "charge": -2,
+        "count": 1
+      }
+    ],
+    "id": "formula-Li2SO3",
+    "kind": "components",
+    "family": "inorganic",
+    "aliases": [
+      "Li2SO3"
+    ],
+    "atomCount": 6
+  },
+  {
     "formula": "Li2SO4",
     "defaultPhase": "aq",
     "name_vi": "liti sunfat",
@@ -6079,6 +7925,30 @@
       "Li2SO4"
     ],
     "atomCount": 7
+  },
+  {
+    "formula": "Li3PO4",
+    "defaultPhase": "s",
+    "name_vi": "liti photphat",
+    "ions": [
+      {
+        "formula": "Li",
+        "charge": 1,
+        "count": 3
+      },
+      {
+        "formula": "PO4",
+        "charge": -3,
+        "count": 1
+      }
+    ],
+    "id": "formula-Li3PO4",
+    "kind": "components",
+    "family": "inorganic",
+    "aliases": [
+      "Li3PO4"
+    ],
+    "atomCount": 8
   },
   {
     "formula": "LiBr",
@@ -6124,9 +7994,13 @@
     "kind": "components",
     "family": "inorganic",
     "aliases": [
-      "LiCl"
+      "LiCl",
+      "LiCl",
+      "Dung dịch Liti Clorua (0.5M)",
+      "Lithium Chloride (0.5M)"
     ],
-    "atomCount": 2
+    "atomCount": 2,
+    "lab": true
   },
   {
     "formula": "LiF",
@@ -6151,6 +8025,54 @@
       "LiF"
     ],
     "atomCount": 2
+  },
+  {
+    "formula": "LiHCO3",
+    "defaultPhase": "aq",
+    "name_vi": "liti hiđrocacbonat",
+    "ions": [
+      {
+        "formula": "Li",
+        "charge": 1,
+        "count": 1
+      },
+      {
+        "formula": "HCO3",
+        "charge": -1,
+        "count": 1
+      }
+    ],
+    "id": "formula-LiHCO3",
+    "kind": "components",
+    "family": "organic",
+    "aliases": [
+      "LiHCO3"
+    ],
+    "atomCount": 6
+  },
+  {
+    "formula": "LiHSO3",
+    "defaultPhase": "aq",
+    "ions": [
+      {
+        "formula": "Li",
+        "charge": 1,
+        "count": 1
+      },
+      {
+        "formula": "HSO3",
+        "charge": -1,
+        "count": 1
+      }
+    ],
+    "id": "formula-LiHSO3",
+    "name_vi": "LiHSO3",
+    "kind": "components",
+    "family": "inorganic",
+    "aliases": [
+      "LiHSO3"
+    ],
+    "atomCount": 6
   },
   {
     "formula": "LiI",
@@ -6249,6 +8171,30 @@
     "atomCount": 15
   },
   {
+    "formula": "Mg(HCO3)2",
+    "defaultPhase": "aq",
+    "name_vi": "magie hiđrocacbonat",
+    "ions": [
+      {
+        "formula": "Mg",
+        "charge": 2,
+        "count": 1
+      },
+      {
+        "formula": "HCO3",
+        "charge": -1,
+        "count": 2
+      }
+    ],
+    "id": "formula-Mg(HCO3)2",
+    "kind": "components",
+    "family": "organic",
+    "aliases": [
+      "Mg(HCO3)2"
+    ],
+    "atomCount": 11
+  },
+  {
     "formula": "Mg(HCOO)2",
     "defaultPhase": "aq",
     "name_vi": "magie fomat",
@@ -6295,6 +8241,30 @@
       "Mg(NO3)2"
     ],
     "atomCount": 9
+  },
+  {
+    "formula": "Mg3(PO4)2",
+    "defaultPhase": "s",
+    "name_vi": "magie photphat",
+    "ions": [
+      {
+        "formula": "Mg",
+        "charge": 2,
+        "count": 3
+      },
+      {
+        "formula": "PO4",
+        "charge": -3,
+        "count": 2
+      }
+    ],
+    "id": "formula-Mg3(PO4)2",
+    "kind": "components",
+    "family": "inorganic",
+    "aliases": [
+      "Mg3(PO4)2"
+    ],
+    "atomCount": 13
   },
   {
     "formula": "MgBr2",
@@ -6565,6 +8535,30 @@
     "atomCount": 5
   },
   {
+    "formula": "Mn3(PO4)2",
+    "defaultPhase": "s",
+    "name_vi": "mangan(II) photphat",
+    "ions": [
+      {
+        "formula": "Mn",
+        "charge": 2,
+        "count": 3
+      },
+      {
+        "formula": "PO4",
+        "charge": -3,
+        "count": 2
+      }
+    ],
+    "id": "formula-Mn3(PO4)2",
+    "kind": "components",
+    "family": "inorganic",
+    "aliases": [
+      "Mn3(PO4)2"
+    ],
+    "atomCount": 13
+  },
+  {
     "formula": "MnBr2",
     "defaultPhase": "aq",
     "name_vi": "mangan(II) bromua",
@@ -6813,6 +8807,42 @@
     "atomCount": 3
   },
   {
+    "formula": "Na2O2",
+    "defaultPhase": "s",
+    "id": "formula-Na2O2",
+    "name_vi": "Na2O2",
+    "kind": "composition",
+    "family": "inorganic",
+    "aliases": [
+      "Na2O2"
+    ],
+    "atomCount": 4
+  },
+  {
+    "formula": "Na2Pb(OH)4",
+    "defaultPhase": "aq",
+    "id": "formula-Na2Pb(OH)4",
+    "name_vi": "Na2Pb(OH)4",
+    "kind": "composition",
+    "family": "inorganic",
+    "aliases": [
+      "Na2Pb(OH)4"
+    ],
+    "atomCount": 11
+  },
+  {
+    "formula": "Na2S4O6",
+    "defaultPhase": "aq",
+    "id": "formula-Na2S4O6",
+    "name_vi": "Na2S4O6",
+    "kind": "composition",
+    "family": "inorganic",
+    "aliases": [
+      "Na2S4O6"
+    ],
+    "atomCount": 12
+  },
+  {
     "formula": "Na2Zn(OH)4",
     "defaultPhase": "aq",
     "id": "formula-Na2Zn(OH)4",
@@ -6823,6 +8853,30 @@
       "Na2Zn(OH)4"
     ],
     "atomCount": 11
+  },
+  {
+    "formula": "Na3[Ag(S2O3)2]",
+    "defaultPhase": "aq",
+    "id": "formula-Na3[Ag(S2O3)2]",
+    "name_vi": "Na3[Ag(S2O3)2]",
+    "kind": "composition",
+    "family": "inorganic",
+    "aliases": [
+      "Na3[Ag(S2O3)2]"
+    ],
+    "atomCount": 14
+  },
+  {
+    "formula": "Na3[FeF6]",
+    "defaultPhase": "aq",
+    "id": "formula-Na3[FeF6]",
+    "name_vi": "Na3[FeF6]",
+    "kind": "composition",
+    "family": "inorganic",
+    "aliases": [
+      "Na3[FeF6]"
+    ],
+    "atomCount": 10
   },
   {
     "formula": "Na3PO4",
@@ -6873,6 +8927,103 @@
     "atomCount": 4
   },
   {
+    "formula": "NaClO",
+    "defaultPhase": "aq",
+    "id": "formula-NaClO",
+    "name_vi": "NaClO",
+    "kind": "composition",
+    "family": "inorganic",
+    "aliases": [
+      "NaClO",
+      "NaClO",
+      "Nước Javen NaClO (0,5M)",
+      "Sodium Hypochlorite / Bleach (0.5M)"
+    ],
+    "atomCount": 3,
+    "lab": true
+  },
+  {
+    "formula": "NaCr(OH)4",
+    "defaultPhase": "aq",
+    "id": "formula-NaCr(OH)4",
+    "name_vi": "NaCr(OH)4",
+    "kind": "composition",
+    "family": "inorganic",
+    "aliases": [
+      "NaCr(OH)4"
+    ],
+    "atomCount": 10
+  },
+  {
+    "formula": "NaH",
+    "defaultPhase": "s",
+    "id": "formula-NaH",
+    "name_vi": "NaH",
+    "kind": "composition",
+    "family": "inorganic",
+    "aliases": [
+      "NaH"
+    ],
+    "atomCount": 2
+  },
+  {
+    "formula": "NaHSO3",
+    "defaultPhase": "aq",
+    "ions": [
+      {
+        "formula": "Na",
+        "charge": 1,
+        "count": 1
+      },
+      {
+        "formula": "HSO3",
+        "charge": -1,
+        "count": 1
+      }
+    ],
+    "id": "formula-NaHSO3",
+    "name_vi": "NaHSO3",
+    "kind": "components",
+    "family": "inorganic",
+    "aliases": [
+      "NaHSO3",
+      "NaHSO3",
+      "Natri Bisunfit (0.05M)",
+      "Sodium Bisulfite (0.05M)"
+    ],
+    "atomCount": 6,
+    "lab": true
+  },
+  {
+    "formula": "NaHSO4",
+    "defaultPhase": "aq",
+    "ions": [
+      {
+        "formula": "Na",
+        "charge": 1,
+        "count": 1
+      },
+      {
+        "formula": "H",
+        "charge": 1,
+        "count": 1
+      },
+      {
+        "formula": "SO4",
+        "charge": -2,
+        "count": 1
+      }
+    ],
+    "id": "formula-NaHSO4",
+    "name_vi": "NaHSO4",
+    "kind": "components",
+    "family": "inorganic",
+    "aliases": [
+      "NaHSO4"
+    ],
+    "atomCount": 7
+  },
+  {
     "formula": "NaI",
     "defaultPhase": "aq",
     "name_vi": "natri iodua",
@@ -6907,6 +9058,46 @@
       "NaNO2"
     ],
     "atomCount": 4
+  },
+  {
+    "formula": "NaSCN",
+    "defaultPhase": "aq",
+    "id": "formula-NaSCN",
+    "name_vi": "NaSCN",
+    "kind": "composition",
+    "family": "inorganic",
+    "aliases": [
+      "NaSCN"
+    ],
+    "atomCount": 4
+  },
+  {
+    "formula": "NH2CH2COOH",
+    "defaultPhase": "aq",
+    "id": "formula-NH2CH2COOH",
+    "name_vi": "NH2CH2COOH",
+    "kind": "composition",
+    "family": "organic",
+    "aliases": [
+      "NH2CH2COOH",
+      "NH2CH2COOH",
+      "Dung dịch Glyxin (0.5M)",
+      "Glycine (0.5M)"
+    ],
+    "atomCount": 10,
+    "lab": true
+  },
+  {
+    "formula": "NH2CH2COONa",
+    "defaultPhase": "aq",
+    "id": "formula-NH2CH2COONa",
+    "name_vi": "NH2CH2COONa",
+    "kind": "composition",
+    "family": "organic",
+    "aliases": [
+      "NH2CH2COONa"
+    ],
+    "atomCount": 10
   },
   {
     "formula": "NH4Br",
@@ -6957,6 +9148,42 @@
     "atomCount": 12
   },
   {
+    "formula": "NH4F",
+    "defaultPhase": "aq",
+    "name_vi": "amoni florua",
+    "ions": [
+      {
+        "formula": "NH4",
+        "charge": 1,
+        "count": 1
+      },
+      {
+        "formula": "F",
+        "charge": -1,
+        "count": 1
+      }
+    ],
+    "id": "formula-NH4F",
+    "kind": "components",
+    "family": "inorganic",
+    "aliases": [
+      "NH4F"
+    ],
+    "atomCount": 6
+  },
+  {
+    "formula": "NH4HCO3",
+    "defaultPhase": "s",
+    "id": "formula-NH4HCO3",
+    "name_vi": "NH4HCO3",
+    "kind": "composition",
+    "family": "organic",
+    "aliases": [
+      "NH4HCO3"
+    ],
+    "atomCount": 10
+  },
+  {
     "formula": "NH4I",
     "defaultPhase": "aq",
     "name_vi": "amoni iodua",
@@ -6979,6 +9206,18 @@
       "NH4I"
     ],
     "atomCount": 6
+  },
+  {
+    "formula": "NH4NO2",
+    "defaultPhase": "s",
+    "id": "formula-NH4NO2",
+    "name_vi": "NH4NO2",
+    "kind": "composition",
+    "family": "inorganic",
+    "aliases": [
+      "NH4NO2"
+    ],
+    "atomCount": 8
   },
   {
     "formula": "Ni",
@@ -7087,6 +9326,30 @@
       "Ni(OH)2"
     ],
     "atomCount": 5
+  },
+  {
+    "formula": "Ni3(PO4)2",
+    "defaultPhase": "s",
+    "name_vi": "niken(II) photphat",
+    "ions": [
+      {
+        "formula": "Ni",
+        "charge": 2,
+        "count": 3
+      },
+      {
+        "formula": "PO4",
+        "charge": -3,
+        "count": 2
+      }
+    ],
+    "id": "formula-Ni3(PO4)2",
+    "kind": "components",
+    "family": "inorganic",
+    "aliases": [
+      "Ni3(PO4)2"
+    ],
+    "atomCount": 13
   },
   {
     "formula": "NiBr2",
@@ -7259,6 +9522,18 @@
       "NO"
     ],
     "atomCount": 2
+  },
+  {
+    "formula": "P2O5",
+    "defaultPhase": "s",
+    "id": "formula-P2O5",
+    "name_vi": "P2O5",
+    "kind": "composition",
+    "family": "inorganic",
+    "aliases": [
+      "P2O5"
+    ],
+    "atomCount": 7
   },
   {
     "formula": "Pb",
@@ -7525,6 +9800,54 @@
     "atomCount": 2
   },
   {
+    "formula": "PbS",
+    "defaultPhase": "s",
+    "name_vi": "chì(II) sunfua",
+    "ions": [
+      {
+        "formula": "Pb",
+        "charge": 2,
+        "count": 1
+      },
+      {
+        "formula": "S",
+        "charge": -2,
+        "count": 1
+      }
+    ],
+    "id": "formula-PbS",
+    "kind": "components",
+    "family": "inorganic",
+    "aliases": [
+      "PbS"
+    ],
+    "atomCount": 2
+  },
+  {
+    "formula": "PbSO3",
+    "defaultPhase": "s",
+    "name_vi": "chì(II) sunfit",
+    "ions": [
+      {
+        "formula": "Pb",
+        "charge": 2,
+        "count": 1
+      },
+      {
+        "formula": "SO3",
+        "charge": -2,
+        "count": 1
+      }
+    ],
+    "id": "formula-PbSO3",
+    "kind": "components",
+    "family": "inorganic",
+    "aliases": [
+      "PbSO3"
+    ],
+    "atomCount": 5
+  },
+  {
     "formula": "PbSO4",
     "defaultPhase": "s",
     "name_vi": "chì(II) sunfat",
@@ -7547,6 +9870,30 @@
       "PbSO4"
     ],
     "atomCount": 6
+  },
+  {
+    "formula": "SiF4",
+    "defaultPhase": "g",
+    "id": "formula-SiF4",
+    "name_vi": "SiF4",
+    "kind": "composition",
+    "family": "inorganic",
+    "aliases": [
+      "SiF4"
+    ],
+    "atomCount": 5
+  },
+  {
+    "formula": "SiO2",
+    "defaultPhase": "s",
+    "id": "formula-SiO2",
+    "name_vi": "SiO2",
+    "kind": "composition",
+    "family": "inorganic",
+    "aliases": [
+      "SiO2"
+    ],
+    "atomCount": 3
   },
   {
     "formula": "Sn",
@@ -7650,8 +9997,12 @@
     "cid": 1119,
     "atomCount": 3,
     "aliases": [
-      "SO2"
-    ]
+      "SO2",
+      "SO2",
+      "Khí Lưu Huỳnh Đioxit SO2 (Nặng 2,2× KK)",
+      "Sulfur Dioxide Gas (SO2 · Heavy, d=2.21)"
+    ],
+    "lab": true
   },
   {
     "formula": "SO3",
@@ -7862,9 +10213,13 @@
     "kind": "components",
     "family": "inorganic",
     "aliases": [
-      "SrCl2"
+      "SrCl2",
+      "SrCl2",
+      "Dung dịch Stronti Clorua (0.5M)",
+      "Strontium Chloride (0.5M)"
     ],
-    "atomCount": 3
+    "atomCount": 3,
+    "lab": true
   },
   {
     "formula": "SrCO3",
@@ -7889,6 +10244,30 @@
       "SrCO3"
     ],
     "atomCount": 5
+  },
+  {
+    "formula": "SrCrO4",
+    "defaultPhase": "s",
+    "name_vi": "stronti cromat",
+    "ions": [
+      {
+        "formula": "Sr",
+        "charge": 2,
+        "count": 1
+      },
+      {
+        "formula": "CrO4",
+        "charge": -2,
+        "count": 1
+      }
+    ],
+    "id": "formula-SrCrO4",
+    "kind": "components",
+    "family": "inorganic",
+    "aliases": [
+      "SrCrO4"
+    ],
+    "atomCount": 6
   },
   {
     "formula": "SrF2",
@@ -8071,6 +10450,30 @@
     "atomCount": 9
   },
   {
+    "formula": "Zn3(PO4)2",
+    "defaultPhase": "s",
+    "name_vi": "kẽm photphat",
+    "ions": [
+      {
+        "formula": "Zn",
+        "charge": 2,
+        "count": 3
+      },
+      {
+        "formula": "PO4",
+        "charge": -3,
+        "count": 2
+      }
+    ],
+    "id": "formula-Zn3(PO4)2",
+    "kind": "components",
+    "family": "inorganic",
+    "aliases": [
+      "Zn3(PO4)2"
+    ],
+    "atomCount": 13
+  },
+  {
     "formula": "ZnBr2",
     "defaultPhase": "aq",
     "name_vi": "kẽm bromua",
@@ -8227,91 +10630,6 @@
     "atomCount": 2
   },
   {
-    "formula": "H2C2O4",
-    "name_en": "Oxalic Acid (0.1M)",
-    "name_vi": "Axit Oxalic (0.1M)",
-    "type": "liquid",
-    "color": "#ffffff",
-    "molarMass": 90.03,
-    "density": 1.01,
-    "defaultConcentration": 0.1,
-    "ph": 1.3,
-    "hazards": [
-      "toxic",
-      "corrosive"
-    ],
-    "ppe": [
-      "goggles",
-      "gloves"
-    ],
-    "safetyNotes_en": "Diprotic organic reducing agent. Decolorizes purple KMnO4 in an autocatalytic reaction.",
-    "safetyNotes_vi": "Axit hữu cơ hai nấc có tính khử. Làm mất màu tím của dung dịch KMnO4 theo cơ chế tự xúc tác.",
-    "id": "lab3d-330",
-    "lab": true,
-    "kind": "composition",
-    "family": "organic",
-    "aliases": [
-      "H2C2O4"
-    ],
-    "atomCount": 8
-  },
-  {
-    "formula": "KIO3",
-    "name_en": "Potassium Iodate (0.05M)",
-    "name_vi": "Kali Iodat (0.05M)",
-    "type": "liquid",
-    "color": "#ffffff",
-    "molarMass": 214,
-    "density": 1.02,
-    "defaultConcentration": 0.05,
-    "ph": 6.5,
-    "hazards": [
-      "oxidizer"
-    ],
-    "ppe": [
-      "goggles",
-      "gloves"
-    ],
-    "safetyNotes_en": "Reagent A in Landolt Iodine Clock reaction.",
-    "safetyNotes_vi": "Chất oxy hóa trong phản ứng đồng hồ Iốt Landolt.",
-    "id": "lab3d-331",
-    "lab": true,
-    "kind": "composition",
-    "family": "inorganic",
-    "aliases": [
-      "KIO3"
-    ],
-    "atomCount": 5
-  },
-  {
-    "formula": "NaHSO3",
-    "name_en": "Sodium Bisulfite (0.05M)",
-    "name_vi": "Natri Bisunfit (0.05M)",
-    "type": "liquid",
-    "color": "#ffffff",
-    "molarMass": 104.06,
-    "density": 1.02,
-    "defaultConcentration": 0.05,
-    "ph": 4.5,
-    "hazards": [
-      "irritant"
-    ],
-    "ppe": [
-      "goggles",
-      "gloves"
-    ],
-    "safetyNotes_en": "Reducing agent in Landolt Iodine Clock reaction.",
-    "safetyNotes_vi": "Chất khử trong phản ứng đồng hồ Iốt Landolt.",
-    "id": "lab3d-332",
-    "lab": true,
-    "kind": "composition",
-    "family": "inorganic",
-    "aliases": [
-      "NaHSO3"
-    ],
-    "atomCount": 6
-  },
-  {
     "formula": "C6H10O5",
     "name_en": "Starch Indicator Solution (1%)",
     "name_vi": "Hồ Tinh Bột Chỉ Thị (1%)",
@@ -8325,7 +10643,7 @@
     "ppe": [],
     "safetyNotes_en": "Forms an intense midnight-blue amylose-triiodide helical inclusion complex with I2.",
     "safetyNotes_vi": "Chỉ thị tạo phức chất màu xanh tím/đen đặc trưng với iot tự do.",
-    "id": "lab3d-333",
+    "id": "lab3d-475",
     "lab": true,
     "kind": "composition",
     "family": "organic",
@@ -8335,44 +10653,6 @@
     "modelNote": "Hiển thị thành phần của một đơn vị lặp C6H10O5. Tinh bột là polyme có độ dài chuỗi thay đổi; đây không phải toàn bộ đại phân tử.",
     "identitySource": "https://www.osha.gov/chemicaldata/734",
     "atomCount": 21
-  },
-  {
-    "formula": "CH3COCH3",
-    "name_en": "Propan-2-one",
-    "name_vi": "Axeton Tinh Khiết",
-    "type": "liquid",
-    "category": "organic",
-    "color": "#ffffff",
-    "molarMass": 58.08,
-    "density": 0.79,
-    "ph": 7,
-    "hazards": [
-      "flammable",
-      "irritant"
-    ],
-    "ppe": [
-      "goggles",
-      "gloves"
-    ],
-    "safetyNotes_en": "Highly volatile organic solvent with sweet odor.",
-    "safetyNotes_vi": "Dung môi hữu cơ bay hơi cực nhanh, hòa tan tốt các chất hữu cơ.",
-    "id": "lab3d-334",
-    "lab": true,
-    "kind": "molecule",
-    "family": "organic",
-    "structure": {
-      "format": "sdf",
-      "url": "/shared/structures/180.sdf",
-      "dimension": "3d",
-      "provenance": "NCI/CADD CACTVS computed coordinates",
-      "retrievedAt": "2026-10-26",
-      "source": "https://cactus.nci.nih.gov/chemical/structure/acetone/file?format=sdf&get3d=true"
-    },
-    "cid": 180,
-    "atomCount": 10,
-    "aliases": [
-      "CH3COCH3"
-    ]
   },
   {
     "formula": "C6H14",
@@ -8395,7 +10675,7 @@
     ],
     "safetyNotes_en": "Nonpolar immiscible organic solvent (density 0.66 g/mL). Floats as an upper phase above water in separatory funnel extraction.",
     "safetyNotes_vi": "Dung môi hữu cơ không phân cực, không tan trong nước (khối lượng riêng 0.66 g/mL). Nổi thành lớp trên trong phễu chiết.",
-    "id": "lab3d-335",
+    "id": "lab3d-476",
     "lab": true,
     "kind": "composition",
     "family": "organic",
@@ -8404,35 +10684,6 @@
     ],
     "identitySource": "https://pubchem.ncbi.nlm.nih.gov/compound/8058",
     "atomCount": 20
-  },
-  {
-    "formula": "CuSO4·5H2O",
-    "name_en": "Copper(II) Sulfate Pentahydrate Crystals",
-    "name_vi": "Đồng(II) Sunfat Ngậm Nước (Tinh Thể Lam)",
-    "type": "solid",
-    "solidMorphology": "HYDRATE_CRYSTAL",
-    "category": "salt",
-    "color": "#2589c5",
-    "molarMass": 249.677,
-    "density": 2.286,
-    "hazards": [
-      "toxic",
-      "irritant"
-    ],
-    "ppe": [
-      "goggles",
-      "gloves"
-    ],
-    "safetyNotes_en": "Vivid azure-blue vitriol crystals. Dehydrates into white anhydrous CuSO4 powder upon heating in crucible.",
-    "safetyNotes_vi": "Tinh thể đá xanh màu xanh lam thẫm. Bị mất nước kết tinh thành bột CuSO4 khan màu trắng khi nung trong chén sứ.",
-    "id": "lab3d-336",
-    "lab": true,
-    "kind": "composition",
-    "family": "inorganic",
-    "aliases": [
-      "CuSO4·5H2O"
-    ],
-    "atomCount": 21
   },
   {
     "formula": "CoCl2.6H2O",
@@ -8454,7 +10705,7 @@
     ],
     "safetyNotes_en": "Deep magenta/pink monoclinic hydrate crystals. Turns sky-blue when dehydrated.",
     "safetyNotes_vi": "Tinh thể ngậm nước màu hồng đào/đỏ thắm. Chuyển sang xanh da trời khi bị nung khan.",
-    "id": "lab3d-337",
+    "id": "lab3d-477",
     "lab": true,
     "kind": "composition",
     "family": "inorganic",
@@ -8483,7 +10734,7 @@
     ],
     "safetyNotes_en": "Vibrant emerald-green tetragonal crystals. Soluble in water giving green solution.",
     "safetyNotes_vi": "Tinh thể màu xanh lục bảo lấp lánh, tan trong nước tạo dung dịch màu xanh lá.",
-    "id": "lab3d-338",
+    "id": "lab3d-478",
     "lab": true,
     "kind": "composition",
     "family": "inorganic",
@@ -8511,7 +10762,7 @@
     ],
     "safetyNotes_en": "Pale blue-green monoclinic crystals (green vitriol). Slowly oxidizes in moist air.",
     "safetyNotes_vi": "Tinh thể màu xanh lam nhạt/xanh ngọc (phèn sắt). Dễ bị oxy hóa ngoài không khí ẩm.",
-    "id": "lab3d-339",
+    "id": "lab3d-479",
     "lab": true,
     "kind": "composition",
     "family": "inorganic",
@@ -8538,7 +10789,7 @@
       "lab_coat"
     ],
     "safetyNotes_vi": "Vàng trong axit, lục gần trung tính, lam trong kiềm. Mô hình lượng vết; RGB chưa phải phổ hấp thụ đo thực nghiệm.",
-    "id": "lab3d-340",
+    "id": "lab3d-480",
     "lab": true,
     "kind": "molecule",
     "family": "organic",
@@ -8557,187 +10808,6 @@
     "atomCount": 63
   },
   {
-    "formula": "K4[Fe(CN)6]",
-    "name_en": "Potassium Ferrocyanide (0.1M)",
-    "name_vi": "Kali Feroxyanua K4[Fe(CN)6] (0,1M)",
-    "type": "liquid",
-    "category": "salt",
-    "color": "#fef9c3",
-    "molarMass": 368.34,
-    "density": 1.02,
-    "defaultConcentration": 0.1,
-    "ph": 7.5,
-    "hazards": [
-      "irritant"
-    ],
-    "ppe": [
-      "goggles",
-      "gloves"
-    ],
-    "safetyNotes_en": "Classic analytical reagent for Fe3+ forming intensely vivid Prussian Blue.",
-    "safetyNotes_vi": "Thuốc thử nhận biết ion Fe3+ tạo kết tủa xanh Phổ (Prussian Blue) cực đẹp.",
-    "id": "lab3d-341",
-    "lab": true,
-    "kind": "composition",
-    "family": "inorganic",
-    "aliases": [
-      "K4[Fe(CN)6]"
-    ],
-    "atomCount": 17
-  },
-  {
-    "formula": "K3[Fe(CN)6]",
-    "name_en": "Potassium Ferricyanide (0.1M)",
-    "name_vi": "Kali Ferixyanua K3[Fe(CN)6] (0,1M)",
-    "type": "liquid",
-    "category": "salt",
-    "color": "#fde047",
-    "molarMass": 329.24,
-    "density": 1.02,
-    "defaultConcentration": 0.1,
-    "ph": 7,
-    "hazards": [
-      "irritant"
-    ],
-    "ppe": [
-      "goggles",
-      "gloves"
-    ],
-    "safetyNotes_en": "Classic analytical reagent for Fe2+ forming deep Turnbull Blue.",
-    "safetyNotes_vi": "Thuốc thử nhận biết ion Fe2+ tạo màu xanh Turnbull thẫm.",
-    "id": "lab3d-342",
-    "lab": true,
-    "kind": "composition",
-    "family": "inorganic",
-    "aliases": [
-      "K3[Fe(CN)6]"
-    ],
-    "atomCount": 16
-  },
-  {
-    "formula": "CaC2",
-    "name_en": "Calcium Carbide (Gray Lumps)",
-    "name_vi": "Canxi Cacbua - Đất Đèn (Cục Xám)",
-    "type": "solid",
-    "solidMorphology": "CHIPS",
-    "category": "salt",
-    "color": "#52525b",
-    "molarMass": 64.099,
-    "density": 2.22,
-    "hazards": [
-      "flammable",
-      "reactive_water"
-    ],
-    "ppe": [
-      "goggles",
-      "gloves",
-      "fume_hood"
-    ],
-    "safetyNotes_en": "Reacts violently with water generating flammable acetylene gas (C2H2) and Ca(OH)2.",
-    "safetyNotes_vi": "Đất đèn: phản ứng mạnh với nước sinh khí axetilen (C2H2) dễ cháy và vẩn đục Ca(OH)2.",
-    "id": "lab3d-343",
-    "lab": true,
-    "kind": "composition",
-    "family": "inorganic",
-    "aliases": [
-      "CaC2"
-    ],
-    "atomCount": 3
-  },
-  {
-    "formula": "NaClO",
-    "name_en": "Sodium Hypochlorite / Bleach (0.5M)",
-    "name_vi": "Nước Javen NaClO (0,5M)",
-    "type": "liquid",
-    "category": "salt",
-    "color": "#fefce8",
-    "molarMass": 74.44,
-    "density": 1.06,
-    "defaultConcentration": 0.5,
-    "ph": 11.5,
-    "hazards": [
-      "corrosive",
-      "oxidizer",
-      "toxic"
-    ],
-    "ppe": [
-      "goggles",
-      "gloves",
-      "fume_hood"
-    ],
-    "safetyNotes_en": "Never mix bleach with acids: liberates toxic yellow-green chlorine (Cl2) gas!",
-    "safetyNotes_vi": "Cảnh báo an toàn: trộn nước Javen với axit HCl giải phóng khí Clo (Cl2) vàng lục cực độc!",
-    "id": "lab3d-344",
-    "lab": true,
-    "kind": "composition",
-    "family": "inorganic",
-    "aliases": [
-      "NaClO"
-    ],
-    "atomCount": 3
-  },
-  {
-    "formula": "KClO3",
-    "name_en": "Potassium Chlorate (White Crystals)",
-    "name_vi": "Kali Clorat KClO3 (Tinh Thể Trắng)",
-    "type": "solid",
-    "solidMorphology": "PRISMATIC_CRYSTAL",
-    "category": "salt",
-    "color": "#f8fafc",
-    "molarMass": 122.55,
-    "density": 2.32,
-    "hazards": [
-      "oxidizer",
-      "toxic"
-    ],
-    "ppe": [
-      "goggles",
-      "gloves",
-      "lab_coat"
-    ],
-    "safetyNotes_en": "Strong oxidizer. Thermally decomposes with MnO2 catalyst to produce laboratory O2 gas.",
-    "safetyNotes_vi": "Chất oxi hóa mạnh. Nhiệt phân với xúc tác MnO2 là phương pháp điều chế khí O2 kinh điển trong phòng thí nghiệm.",
-    "id": "lab3d-345",
-    "lab": true,
-    "kind": "composition",
-    "family": "inorganic",
-    "aliases": [
-      "KClO3"
-    ],
-    "atomCount": 5
-  },
-  {
-    "formula": "(NH4)2Cr2O7",
-    "name_en": "Ammonium Dichromate (Orange Volcano Crystals)",
-    "name_vi": "Amoni Đicromat (Tinh Thể Cam - Núi Lửa)",
-    "type": "solid",
-    "solidMorphology": "PRISMATIC_CRYSTAL",
-    "category": "salt",
-    "color": "#ea580c",
-    "molarMass": 252.07,
-    "density": 2.15,
-    "hazards": [
-      "oxidizer",
-      "toxic",
-      "health_hazard"
-    ],
-    "ppe": [
-      "goggles",
-      "gloves",
-      "fume_hood"
-    ],
-    "safetyNotes_en": "Heated above 180 °C decomposes exothermically into fluffy dark-green Cr2O3 ash, N2, and steam (\"Chemical Volcano\").",
-    "safetyNotes_vi": "Thí nghiệm Núi Lửa Hóa Học: khi đun nóng tự phân hủy phát tia lửa cam, giải phóng N2, hơi nước và tro xốp màu xanh rêu Cr2O3.",
-    "id": "lab3d-346",
-    "lab": true,
-    "kind": "composition",
-    "family": "inorganic",
-    "aliases": [
-      "(NH4)2Cr2O7"
-    ],
-    "atomCount": 19
-  },
-  {
     "formula": "C12H22O11",
     "name_en": "Sucrose Solution (0.5M)",
     "name_vi": "Saccarozơ C12H22O11 (0,5M)",
@@ -8754,7 +10824,7 @@
     ],
     "safetyNotes_en": "Disaccharide with adjacent -OH groups: dissolves Cu(OH)2 to deep blue complex, no Tollens silver mirror.",
     "safetyNotes_vi": "Đisaccarit hòa tan Cu(OH)2 tạo dung dịch xanh lam thẫm nhưng không tham gia phản ứng tráng bạc.",
-    "id": "lab3d-347",
+    "id": "lab3d-481",
     "lab": true,
     "kind": "molecule",
     "family": "organic",
@@ -8773,45 +10843,365 @@
     ]
   },
   {
-    "formula": "HCHO",
-    "name_en": "Formaldehyde / Formalin (1M)",
-    "name_vi": "Anđehit Fomic HCHO (Fomalin 1M)",
-    "type": "liquid",
-    "category": "organic",
-    "color": "#ffffff",
-    "molarMass": 30.03,
-    "density": 1.01,
-    "defaultConcentration": 1,
-    "ph": 6.5,
+    "formula": "H2",
+    "name_en": "Hydrogen Gas (H2 · Light, d=0.07)",
+    "name_vi": "Khí Hiđro H2 (Nhẹ nhất, d/kk=0,07)",
+    "type": "gas",
+    "category": "gas",
+    "color": "#e0f2fe",
+    "molarMass": 2.016,
+    "hazards": [
+      "flammable",
+      "explosive"
+    ],
+    "ppe": [
+      "goggles",
+      "lab_coat"
+    ],
+    "safetyNotes_en": "Lightest gas (M=2, d/air=0.07). Rises rapidly; burns with pale blue flame and pop sound with O2.",
+    "safetyNotes_vi": "Khí nhẹ nhất trong tự nhiên (M=2, d/kk=0,07), bay lên rất nhanh; hỗn hợp với O2 dễ nổ khi gặp lửa.",
+    "id": "lab3d-482",
+    "lab": true,
+    "kind": "molecule",
+    "family": "inorganic",
+    "structure": {
+      "format": "sdf",
+      "url": "/shared/structures/783.sdf",
+      "dimension": "3d",
+      "provenance": "NIST CCCBDB SRD 101, experimental gas-phase reference geometry",
+      "retrievedAt": "2026-11-12",
+      "source": "https://cccbdb.nist.gov/expgeom2x.asp?casno=1333740&charge=0",
+      "coordinateType": "experimental",
+      "geometryNote": "Tọa độ tham chiếu pha khí do NIST tổng hợp; một hình học tĩnh, có làm tròn và ràng buộc đối xứng theo nguồn. Không dùng thay cấu trúc tinh thể hay khẳng định độ chính xác tuyệt đối.",
+      "referenceGeometry": {
+        "phase": "gas",
+        "pointGroup": "D∞h",
+        "atoms": [
+          "H1",
+          "H2"
+        ],
+        "topologySha256": "b176e2aceb13bb5ee85afc5bd7b6b0bf6ff00b957a5758dd1d016412c60aa413",
+        "parameterNotes": [
+          "rHH: re"
+        ],
+        "references": [
+          {
+            "id": "1979HUB/HER",
+            "citation": "Huber, K.P.; Herzberg, G., Molecular Spectra and Molecular Structure. IV. Constants of Diatomic Molecules, Van Nostrand Reinhold Co., 1979",
+            "doi": "10.1007/978-1-4757-0961-2"
+          }
+        ]
+      }
+    },
+    "cid": 783,
+    "atomCount": 2,
+    "aliases": [
+      "H2"
+    ]
+  },
+  {
+    "formula": "CH4",
+    "name_en": "Methane Gas (CH4 · Light, d=0.55)",
+    "name_vi": "Khí Metan CH4 (Nhẹ hơn KK, d=0,55)",
+    "type": "gas",
+    "category": "gas",
+    "color": "#f1f5f9",
+    "molarMass": 16.043,
+    "hazards": [
+      "flammable"
+    ],
+    "ppe": [
+      "goggles",
+      "fume_hood"
+    ],
+    "safetyNotes_en": "Light alkane gas (M=16, d/air=0.55). Main component of natural gas and biogas.",
+    "safetyNotes_vi": "Khí không màu, nhẹ hơn không khí (d=0,55), thành phần chính của khí thiên nhiên và khí bùn ao.",
+    "id": "lab3d-483",
+    "lab": true,
+    "kind": "molecule",
+    "family": "organic",
+    "structure": {
+      "format": "sdf",
+      "url": "/shared/structures/297.sdf",
+      "dimension": "3d",
+      "provenance": "NIST CCCBDB SRD 101, experimental gas-phase reference geometry",
+      "retrievedAt": "2026-11-12",
+      "source": "https://cccbdb.nist.gov/expgeom2x.asp?casno=74828&charge=0",
+      "coordinateType": "experimental",
+      "geometryNote": "Tọa độ tham chiếu pha khí do NIST tổng hợp; một hình học tĩnh, có làm tròn và ràng buộc đối xứng theo nguồn. Không dùng thay cấu trúc tinh thể hay khẳng định độ chính xác tuyệt đối.",
+      "referenceGeometry": {
+        "phase": "gas",
+        "pointGroup": "Td",
+        "atoms": [
+          "C1",
+          "H2",
+          "H3",
+          "H4",
+          "H5"
+        ],
+        "topologySha256": "3830d990a9f4f4e9a7d26a6d323c96165ad0c50b17ad97ca51bb8fb01129d33f",
+        "parameterNotes": [
+          "rCH: re"
+        ],
+        "references": [
+          {
+            "id": "1974sve/kov",
+            "citation": "L.M. Sverdlov, M. A. Kovner, E. P. Krainov, \"Vibrational Spectra of Polyatomic Molecules\" Wiley, New York 1974"
+          },
+          {
+            "id": "1979Hir:213",
+            "citation": "E Hirota \"Anharmonic Potential Function and Equilibrium Structure of Methane\" J. Mol. Spect. 77, 213-221 (1979)",
+            "doi": "10.1016/0022-2852(79)90103-6"
+          }
+        ]
+      }
+    },
+    "cid": 297,
+    "atomCount": 5,
+    "aliases": [
+      "CH4"
+    ]
+  },
+  {
+    "formula": "C2H2",
+    "name_en": "Acetylene Gas (C2H2 · Light, d=0.90)",
+    "name_vi": "Khí Axetilen C2H2 (Nhẹ hơn KK, d=0,90)",
+    "type": "gas",
+    "category": "gas",
+    "color": "#f8fafc",
+    "molarMass": 26.038,
+    "hazards": [
+      "flammable",
+      "explosive"
+    ],
+    "ppe": [
+      "goggles",
+      "fume_hood"
+    ],
+    "safetyNotes_en": "Alkyne gas slightly lighter than air (d=0.90). Decolorizes bromine water rapidly.",
+    "safetyNotes_vi": "Khí không màu, hơi nhẹ hơn không khí (d=0,90), làm mất màu dung dịch nước Brom nhanh chóng.",
+    "id": "lab3d-484",
+    "lab": true,
+    "kind": "molecule",
+    "family": "organic",
+    "structure": {
+      "format": "sdf",
+      "url": "/shared/structures/6326.sdf",
+      "dimension": "3d",
+      "provenance": "NIST CCCBDB SRD 101, experimental gas-phase reference geometry",
+      "retrievedAt": "2026-11-12",
+      "source": "https://cccbdb.nist.gov/expgeom2x.asp?casno=74862&charge=0",
+      "coordinateType": "experimental",
+      "geometryNote": "Tọa độ tham chiếu pha khí do NIST tổng hợp; một hình học tĩnh, có làm tròn và ràng buộc đối xứng theo nguồn. Không dùng thay cấu trúc tinh thể hay khẳng định độ chính xác tuyệt đối.",
+      "referenceGeometry": {
+        "phase": "gas",
+        "pointGroup": "D∞h",
+        "atoms": [
+          "C1",
+          "C2",
+          "H3",
+          "H4"
+        ],
+        "topologySha256": "750b4367f7bf04fdf0867fc55dc6e859b4558b9bee96b142d9b93efda2162b90",
+        "parameterNotes": [
+          "rCH: rm structure",
+          "rCC: rm structure"
+        ],
+        "references": [
+          {
+            "id": "1966Herzberg",
+            "citation": "Herzberg, G., Electronic spectra and electronic structure of polyatomic molecules,Van Nostrand,New York, 1966"
+          },
+          {
+            "id": "1998Kuc",
+            "citation": "K Kuchitsu(ed) \"Structure of Free Polyatomic Molecules - Basic Data\" Springer, Berlin, 1998",
+            "doi": "10.1007/978-3-642-45748-7"
+          }
+        ]
+      }
+    },
+    "cid": 6326,
+    "atomCount": 4,
+    "aliases": [
+      "C2H2"
+    ]
+  },
+  {
+    "formula": "C2H4",
+    "name_en": "Ethylene Gas (C2H4 · Light, d=0.97)",
+    "name_vi": "Khí Etilen C2H4 (Nhẹ hơn KK, d=0,97)",
+    "type": "gas",
+    "category": "gas",
+    "color": "#f8fafc",
+    "molarMass": 28.054,
+    "hazards": [
+      "flammable"
+    ],
+    "ppe": [
+      "goggles",
+      "fume_hood"
+    ],
+    "safetyNotes_en": "Alkene gas (d=0.97). Classic addition reaction decolorizing orange bromine water.",
+    "safetyNotes_vi": "Khí anken không màu (d=0,97), làm mất màu nước Brom ngay ở điều kiện thường (Hóa 9 & Hóa 11).",
+    "id": "lab3d-485",
+    "lab": true,
+    "kind": "molecule",
+    "family": "organic",
+    "structure": {
+      "format": "sdf",
+      "url": "/shared/structures/6325.sdf",
+      "dimension": "3d",
+      "provenance": "NIST CCCBDB SRD 101, experimental gas-phase reference geometry",
+      "retrievedAt": "2026-11-12",
+      "source": "https://cccbdb.nist.gov/expgeom2x.asp?casno=74851&charge=0",
+      "coordinateType": "experimental",
+      "geometryNote": "Tọa độ tham chiếu pha khí do NIST tổng hợp; một hình học tĩnh, có làm tròn và ràng buộc đối xứng theo nguồn. Không dùng thay cấu trúc tinh thể hay khẳng định độ chính xác tuyệt đối.",
+      "referenceGeometry": {
+        "phase": "gas",
+        "pointGroup": "D2h",
+        "atoms": [
+          "C1",
+          "C2",
+          "H3",
+          "H4",
+          "H5",
+          "H6"
+        ],
+        "topologySha256": "8b86ca1bddb1f6281ed2fff82d43ad6424ea23bd5cccb517951195b5850d3ead",
+        "parameterNotes": [],
+        "references": [
+          {
+            "id": "1966Herzberg",
+            "citation": "Herzberg, G., Electronic spectra and electronic structure of polyatomic molecules,Van Nostrand,New York, 1966"
+          }
+        ]
+      }
+    },
+    "cid": 6325,
+    "atomCount": 6,
+    "aliases": [
+      "C2H4"
+    ]
+  },
+  {
+    "formula": "O2",
+    "name_en": "Oxygen Gas (O2 · Heavy, d=1.10)",
+    "name_vi": "Khí Oxi O2 (Nặng hơn KK, d=1,10)",
+    "type": "gas",
+    "category": "gas",
+    "color": "#dbeafe",
+    "molarMass": 31.999,
+    "hazards": [
+      "oxidizer"
+    ],
+    "ppe": [
+      "goggles",
+      "lab_coat"
+    ],
+    "safetyNotes_en": "Slightly heavier than air (d=1.10). Collected by upward displacement of air; supports vigorous combustion.",
+    "safetyNotes_vi": "Khí duy trì sự cháy, nặng hơn không khí một chút (d=1,10), thu bằng cách đặt bình đứng ống dẫn sát đáy.",
+    "id": "lab3d-486",
+    "lab": true,
+    "kind": "molecule",
+    "family": "inorganic",
+    "structure": {
+      "format": "sdf",
+      "url": "/shared/structures/977.sdf",
+      "dimension": "3d",
+      "provenance": "NIST CCCBDB SRD 101, experimental gas-phase reference geometry",
+      "retrievedAt": "2026-11-12",
+      "source": "https://cccbdb.nist.gov/expgeom2x.asp?casno=7782447&charge=0",
+      "coordinateType": "experimental",
+      "geometryNote": "Tọa độ tham chiếu pha khí do NIST tổng hợp; một hình học tĩnh, có làm tròn và ràng buộc đối xứng theo nguồn. Không dùng thay cấu trúc tinh thể hay khẳng định độ chính xác tuyệt đối.",
+      "referenceGeometry": {
+        "phase": "gas",
+        "pointGroup": "D∞h",
+        "atoms": [
+          "O1",
+          "O2"
+        ],
+        "topologySha256": "fa6e4a09e47f247f57ad2d39966ee6f5a36d0cefb7bfcdb0672619280b29ea6d",
+        "parameterNotes": [
+          "rOO: re"
+        ],
+        "references": [
+          {
+            "id": "1979HUB/HER",
+            "citation": "Huber, K.P.; Herzberg, G., Molecular Spectra and Molecular Structure. IV. Constants of Diatomic Molecules, Van Nostrand Reinhold Co., 1979",
+            "doi": "10.1007/978-1-4757-0961-2"
+          }
+        ]
+      }
+    },
+    "cid": 977,
+    "atomCount": 2,
+    "aliases": [
+      "O2"
+    ]
+  },
+  {
+    "formula": "NO2",
+    "name_en": "Nitrogen Dioxide Gas (NO2 · Brown, d=1.59)",
+    "name_vi": "Khí Nitơ Đioxit NO2 (Nâu đỏ, d=1,59)",
+    "type": "gas",
+    "category": "gas",
+    "color": "#c2410c",
+    "molarMass": 46.006,
     "hazards": [
       "toxic",
-      "irritant",
-      "health_hazard"
+      "oxidizer",
+      "corrosive"
     ],
     "ppe": [
       "goggles",
       "gloves",
       "fume_hood"
     ],
-    "safetyNotes_en": "Unique aldehyde yielding 4 mol Ag per mol HCHO in Tollens silver mirror reaction!",
-    "safetyNotes_vi": "Anđehit đặc biệt tạo tỉ lệ 1 HCHO : 4 Ag trong phản ứng tráng bạc (Hóa 11 GDPT 2018).",
-    "id": "lab3d-348",
+    "safetyNotes_en": "Characteristic dense reddish-brown toxic gas (d=1.59) that pools at the bottom of vessels.",
+    "safetyNotes_vi": "Khí màu nâu đỏ rất đặc trưng, độc, nặng hơn không khí (d=1,59) nên lắng đọng rõ ở đáy bình.",
+    "id": "lab3d-487",
     "lab": true,
-    "kind": "molecule",
-    "family": "organic",
+    "kind": "ion",
+    "family": "inorganic",
     "structure": {
       "format": "sdf",
-      "url": "/shared/structures/712.sdf",
+      "url": "/shared/structures/946.sdf",
       "dimension": "3d",
       "provenance": "NCI/CADD CACTVS computed coordinates",
       "retrievedAt": "2026-10-26",
-      "source": "https://cactus.nci.nih.gov/chemical/structure/formaldehyde/file?format=sdf&get3d=true"
+      "source": "https://cactus.nci.nih.gov/chemical/structure/nitrite/file?format=sdf&get3d=true"
     },
-    "cid": 712,
-    "atomCount": 4,
+    "cid": 946,
+    "atomCount": 3,
     "aliases": [
-      "HCHO"
+      "NO2"
     ]
+  },
+  {
+    "formula": "C17H35COONa",
+    "name_en": "Sodium Stearate Soap (0.1M)",
+    "name_vi": "Dung dịch Xà Phòng Natri Stearat (0.1M)",
+    "type": "liquid",
+    "category": "organic",
+    "color": "#f8fafc",
+    "molarMass": 306.46,
+    "density": 1,
+    "defaultConcentration": 0.1,
+    "ph": 9.8,
+    "hazards": [],
+    "ppe": [
+      "goggles"
+    ],
+    "safetyNotes_en": "Precipitates floating white soap scum with hard water ions Ca2+/Mg2+.",
+    "safetyNotes_vi": "Tạo cặn kết tủa nổi màu trắng (soap scum) khi gặp nước cứng Ca²⁺/Mg²⁺.",
+    "id": "lab3d-488",
+    "lab": true,
+    "kind": "composition",
+    "family": "organic",
+    "aliases": [
+      "C17H35COONa"
+    ],
+    "atomCount": 56
   },
   {
     "id": "atom-H",
@@ -8978,18 +11368,6 @@
     "family": "inorganic",
     "aliases": [
       "V"
-    ],
-    "atomCount": 1
-  },
-  {
-    "id": "atom-Cr",
-    "formula": "Cr",
-    "name_vi": "Crom",
-    "name_en": "Chromium",
-    "kind": "atom",
-    "family": "inorganic",
-    "aliases": [
-      "Cr"
     ],
     "atomCount": 1
   },
@@ -9254,18 +11632,6 @@
     "family": "inorganic",
     "aliases": [
       "Cs"
-    ],
-    "atomCount": 1
-  },
-  {
-    "id": "atom-Ba",
-    "formula": "Ba",
-    "name_vi": "Bari",
-    "name_en": "Barium",
-    "kind": "atom",
-    "family": "inorganic",
-    "aliases": [
-      "Ba"
     ],
     "atomCount": 1
   },

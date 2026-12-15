@@ -143,6 +143,7 @@ describe('Native Al material and heat progress together', () => {
     const dose = stockLiquidAliquot(findChemical('NaOH'), 'NaOH', 1, 25);
     useAppStore.getState().setPipetteSample(dose);
     expect(dispensePipette(1, v.id).ok).toBe(true);
+    useAppStore.getState().advancePipetteFlights(10);
     const state = useAppStore.getState(), k = state.activeKinetics[v.id];
     expect(k).not.toBe(oldKinetics);
     expect(amount(k.initialVesselBaseline!, 'Al(OH)3')).toBeCloseTo(amount(before, 'Al(OH)3'), 12);

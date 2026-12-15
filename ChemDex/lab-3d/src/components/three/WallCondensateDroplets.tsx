@@ -9,6 +9,7 @@ import { vesselInterior } from '../../science/vesselDimensions';
 import { vesselBodyTransform } from '../../science/vesselScale';
 import { WALL_CONTACT_ANGLE, wallDropCap, wallSurfaceFrame } from '../../science/wallDropletGeometry';
 import { createWallCondensateLiquidClip, WALL_CONDENSATE_LIQUID_CLIP_GLSL } from '../../vfx/materials/wallCondensateLiquidClip';
+import { NOOP_RAYCAST } from '../../utils/raycast';
 
 /** Read-only projection of engine-owned finite beads. A spherical cap sits on
  * the local wall tangent plane; there is no modulo animation or drainage here. */
@@ -65,10 +66,18 @@ export const WallCondensateDroplets = React.memo(function WallCondensateDroplets
     if (!mesh.current) return;
     const live = visualStore.getState().vessels[vessel.id];
     if (!live || live.isShattered) { mesh.current.visible = false; return; }
+    const inner = live.wallCondensation?.innerBeads, outer = live.wallCondensation?.outerBeads;
+    const hasAnyBead = Boolean((inner && inner.length > 0) || (outer && outer.length > 0));
+    if (!hasAnyBead) {
+      mesh.current.count = 0;
+      mesh.current.visible = false;
+      layer.rendered.inner = inner;
+      layer.rendered.outer = outer;
+      return;
+    }
     mesh.current.updateWorldMatrix(true, false);
     layer.clip.update(live, mesh.current.matrixWorld);
     const scale = vesselBodyTransform(live).metersPerLocalUnit;
-    const inner = live.wallCondensation?.innerBeads, outer = live.wallCondensation?.outerBeads;
     if (layer.rendered.inner === inner && layer.rendered.outer === outer && layer.rendered.scale === scale) {
       mesh.current.visible = mesh.current.count > 0;
       return;
@@ -98,5 +107,5 @@ export const WallCondensateDroplets = React.memo(function WallCondensateDroplets
     layer.rendered.scale = scale;
   });
   return <instancedMesh ref={mesh} name={`wall_condensate_droplets_${vessel.id}`} args={[undefined, undefined, 96]}
-    geometry={geometry} material={layer.material} frustumCulled={false} renderOrder={5} />;
+    geometry={geometry} material={layer.material} frustumCulled={false} renderOrder={5} raycast={NOOP_RAYCAST} />;
 });

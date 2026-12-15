@@ -16,7 +16,7 @@
  * - Water into conc. H2SO4 violent boiling splatter & glass shatter shards
  */
 
-import { EquipmentState } from '../types/equipment';
+import { EquipmentState, FumeType2D } from '../types/equipment';
 import { PrecipitateMorphology } from '../types/chemistry';
 import { soundEngine } from '../services/soundEngine';
 import { LiquidAppearanceField2D } from './LiquidAppearanceField2D';
@@ -67,13 +67,14 @@ export interface FumePuff2D {
   x: number; // 0..1
   yOffsetPx: number; // negative px distance above meniscus
   vx: number;
-  vy: number; // px/s (negative rises, positive dense cascades slightly downward before dispersing)
+  vy: number; // px/s (negative rises, positive dense cascades downward over rim)
   radius_px: number;
   alpha: number;
   life: number;
   maxLife: number;
   colorHex: string;
-  fumeType: 'steam' | 'no2' | 'nh4cl' | 'iodine';
+  fumeType: FumeType2D;
+  densityRelAir: number;
   seed: number;
   rotation_rad: number;
   spin_rad_s: number;
@@ -81,6 +82,36 @@ export interface FumePuff2D {
   scaleX: number;
   scaleY: number;
 }
+
+const FUME_DENSITY_REL_AIR: Record<FumeType2D, number> = {
+  steam: 0.62,
+  nh4cl: 0.92,
+  oxide_smoke: 1.05,
+  h2s: 1.18,
+  hcl_mist: 1.26,
+  co2: 1.52,
+  no2: 1.59,
+  cryo_fog: 1.85,
+  so2: 2.21,
+  cl2: 2.45,
+  br2: 5.51,
+  iodine: 8.76,
+};
+
+const FUME_DEFAULT_COLORS: Record<FumeType2D, string> = {
+  steam: '#e2e8f0',
+  no2: '#b45309',
+  nh4cl: '#ffffff',
+  oxide_smoke: '#ffffff',
+  cryo_fog: '#e0f2fe',
+  iodine: '#9333ea',
+  cl2: '#a3e635',
+  br2: '#9a3412',
+  so2: '#e7e5e4',
+  h2s: '#fef9c3',
+  co2: '#f1f5f9',
+  hcl_mist: '#e0f2fe',
+};
 
 export interface AlkaliWakePoint2D {
   x: number; // 0..1
@@ -90,12 +121,14 @@ export interface AlkaliWakePoint2D {
 }
 
 export interface AlkaliPelletState2D {
-  metal: 'Na' | 'K';
+  metal: 'Li' | 'Na' | 'K';
+  isMoltenSphere: boolean; // false for Li (mp 180.5°C stays solid), true for Na/K
   x: number; // 0.15 .. 0.85 on meniscus
   vx: number;
   radius_px: number;
   flameColorHex: string;
   flameHeight_px: number;
+  flameBurstAlpha: number; // 0 for Li, conditional bursts for Na, steady ~1 for K
   progress: number; // 0..1 consumption
   hasPhenolphthalein: boolean;
   wakeTrail: AlkaliWakePoint2D[];
@@ -167,6 +200,20 @@ export interface VesselRuntimeVisualState2D {
   h2PopFlashIntensity: number; // 0..1 blue H2 ignition flash at vessel mouth
   thermalDecompProgress: number; // 0..1 bottom-up blackening for Cu(OH)2 -> CuO
   schlierenIntensity: number; // 0..1 refractive thermal/mixing convection shimmer
+  luminolGlowIntensity: number; // 0..1 neon-blue chemiluminescence glow
+  chameleonProgress: number; // 0..1 purple -> blue -> green -> amber sweep
+  elephantFoamHeight_px: number; // 0..76 unclipped exterior foam eruption height
+  carbonSnakeHeight_px: number; // 0..78 unclipped exterior black carbon column
+  volcanoIntensity: number; // 0..1 dichromate volcano ember & spark intensity
+  boronFlameIntensity: number; // 0..1 emerald-green 546 nm boron alcohol flame
+  thermiteIntensity: number; // 0..1 2500°C blinding molten iron thermite glow
+  phosphorusSunIntensity: number; // 0..1 yellow-white P/P4 glowing sun flare
+  combustionFlameIntensity: number; // 0..1 generic combustion flame (Li+O2, Na+Cl2, C+O2, F2+H2O, Al+I2)
+  combustionFlameColorHex: string;
+  chemicalGardenProgress: number; // 0..1 osmotic vertical silicate towers
+  chemicalGardenColorHex: string;
+  electrolysisPlumeProgress: number; // 0..1 9V cathode magenta plume + upper pink band (TikTok H #2)
+  soapBubbleIgnitionIntensity: number; // 0..1 tall orange-yellow teardrop flame popping H2 soap dome (TikTok H #1)
   lastSizzleSoundAt: number;
   lastBubbleSoundAt: number;
 }
@@ -204,6 +251,17 @@ class ReactionRuntimeEngine2D {
       st.colorField.activeDiffusing ||
       st.mgFlashIntensity > 0.01 ||
       st.h2PopFlashIntensity > 0.01 ||
+      st.luminolGlowIntensity > 0.02 ||
+      st.elephantFoamHeight_px > 1.5 ||
+      st.carbonSnakeHeight_px > 1.5 ||
+      st.volcanoIntensity > 0.02 ||
+      st.boronFlameIntensity > 0.02 ||
+      st.thermiteIntensity > 0.02 ||
+      st.phosphorusSunIntensity > 0.02 ||
+      st.combustionFlameIntensity > 0.02 ||
+      st.soapBubbleIgnitionIntensity > 0.02 ||
+      st.electrolysisPlumeProgress > 0.02 ||
+      (st.chemicalGardenProgress > 0.01 && st.chemicalGardenProgress < 0.99) ||
       st.schlierenIntensity > 0.04 ||
       Math.abs(st.meniscusAngle_deg) > 0.15 ||
       Math.abs(st.meniscusAngularVel) > 0.2 ||
@@ -223,6 +281,11 @@ class ReactionRuntimeEngine2D {
       eq.isStirred ||
       eq.isPouring ||
       eq.hasSublimation ||
+      eq.hasChemiluminescence ||
+      eq.hasCarbonSnake ||
+      eq.has9VBatterySubmerged ||
+      eq.hasElectrolysisPlume ||
+      (eq.soapBubbleDome ?? 0) > 0.02 ||
       eq.temperature_c > 48 ||
       (eq.foamHead_mm ?? 0) > 0.4 ||
       eq.contents.some(c => c.formula.toUpperCase() === 'H2O' && c.state === 's')
@@ -268,6 +331,20 @@ class ReactionRuntimeEngine2D {
         h2PopFlashIntensity: 0,
         thermalDecompProgress: 0,
         schlierenIntensity: 0,
+        luminolGlowIntensity: eq.hasChemiluminescence ? 0.95 : 0,
+        chameleonProgress: 0,
+        elephantFoamHeight_px: (eq.foamHead_mm ?? 0) > 14 ? Math.min(68, (eq.foamHead_mm ?? 0) * 1.45) : 0,
+        carbonSnakeHeight_px: eq.hasCarbonSnake ? 64 : 0,
+        volcanoIntensity: 0,
+        boronFlameIntensity: 0,
+        thermiteIntensity: 0,
+        phosphorusSunIntensity: 0,
+        combustionFlameIntensity: 0,
+        combustionFlameColorHex: '#fb923c',
+        chemicalGardenProgress: eq.hasChemicalGarden ? 0.85 : 0,
+        chemicalGardenColorHex: eq.chemicalGardenColorHex || '#06b6d4',
+        electrolysisPlumeProgress: eq.hasElectrolysisPlume ? 0.65 : 0,
+        soapBubbleIgnitionIntensity: 0,
         lastSizzleSoundAt: 0,
         lastBubbleSoundAt: 0,
       };
@@ -316,14 +393,19 @@ class ReactionRuntimeEngine2D {
     options?: { hasPhenolphthalein?: boolean; targetColorHex?: string }
   ): void {
     const st = this.getOrCreateState(eq);
+    // Guard against double-triggering from both store helper and kinetic tick in the same window
+    const existingTimer = st.activeTimers.get(controllerId);
+    if (existingTimer && existingTimer.elapsed_s < 0.25) {
+      return;
+    }
 
     // Configure controller duration & induction period
     let duration_s = 6.0;
     let inductionDelay_s = 0;
 
     if (controllerId === 'iodine_clock_flash') {
-      inductionDelay_s = 2.8;
-      duration_s = 3.2;
+      inductionDelay_s = 2.6;
+      duration_s = 2.85;
     } else if (controllerId === 'colloidal_sulfur_clock') {
       inductionDelay_s = 1.8;
       duration_s = 6.0;
@@ -331,24 +413,179 @@ class ReactionRuntimeEngine2D {
     } else if (controllerId === 'kmno4_autocatalytic') {
       inductionDelay_s = 1.2;
       duration_s = 5.0;
-    } else if (controllerId === 'na_water_skitter' || controllerId === 'k_water_skitter') {
-      duration_s = 7.5;
-      const isK = controllerId === 'k_water_skitter';
+    } else if (controllerId === 'luminol_glow') {
+      duration_s = 9.5;
+      st.luminolGlowIntensity = 1.0;
+      st.colorField.injectPlume(0.5, 0.45, 0.55, '#38bdf8', 0.95, 0.92);
+    } else if (controllerId === 'chemical_chameleon') {
+      duration_s = 7.2;
+      st.chameleonProgress = 0.02;
+      st.colorField.injectPlume(0.5, 0.45, 0.42, '#7e22ce', 0.85, 0.88);
+    } else if (controllerId === 'elephant_toothpaste') {
+      duration_s = 8.5;
+      st.elephantFoamHeight_px = Math.max(st.elephantFoamHeight_px, 8);
+      st.rippleAmplitude_px = Math.max(st.rippleAmplitude_px, 4.8);
+    } else if (controllerId === 'carbon_snake') {
+      duration_s = 8.0;
+      st.carbonSnakeHeight_px = Math.max(st.carbonSnakeHeight_px, 6);
+      st.schlierenIntensity = Math.max(st.schlierenIntensity, 0.75);
+    } else if (controllerId === 'dichromate_volcano') {
+      duration_s = 7.0;
+      st.volcanoIntensity = 1.0;
+      soundEngine.playSodiumSizzlePop(0.9);
+      for (let i = 0; i < 24; i++) {
+        const angle = -Math.PI * (0.2 + Math.random() * 0.6);
+        const speed = 0.45 + Math.random() * 1.1;
+        st.sparks.push({
+          x: 0.35 + Math.random() * 0.3,
+          y: 0.25,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed,
+          life: 0,
+          maxLife: 0.45 + Math.random() * 0.45,
+          colorHex: i % 3 === 0 ? '#fef08a' : '#f97316',
+          size_px: 2.0 + Math.random() * 2.2,
+        });
+      }
+    } else if (controllerId === 'cu_hno3_no2_fumes' || controllerId === 'cu_hno3_redox_plume') {
+      duration_s = 6.5;
+      st.rippleAmplitude_px = Math.max(st.rippleAmplitude_px, 3.2);
+      st.colorField.injectPlume(0.5, 0.75, 0.38, options?.targetColorHex || '#059669', 0.78, 0.85);
+    } else if (controllerId === 'amphoteric_znoh2_dissolve' || controllerId === 'amphoteric_complexation') {
+      duration_s = 3.2;
+      st.rippleAmplitude_px = Math.max(st.rippleAmplitude_px, 2.2);
+      st.schlierenIntensity = Math.max(st.schlierenIntensity, 0.55);
+      st.colorField.injectPlume(0.5, 0.5, 0.45, options?.targetColorHex || '#f8fafc', 0.65, 0.7);
+    } else if (
+      controllerId === 'li_water_skitter' ||
+      controllerId === 'na_water_skitter' ||
+      controllerId === 'k_water_skitter'
+    ) {
+      duration_s = controllerId === 'li_water_skitter' ? 8.5 : 7.5;
+      const metal: 'Li' | 'Na' | 'K' =
+        controllerId === 'k_water_skitter' ? 'K' : controllerId === 'li_water_skitter' ? 'Li' : 'Na';
       const hasPhenol =
         options?.hasPhenolphthalein ??
         eq.contents.some(c => c.formula.toLowerCase().includes('phenolphthalein'));
       st.alkaliPellet = {
-        metal: isK ? 'K' : 'Na',
+        metal,
+        isMoltenSphere: metal !== 'Li', // Real Li (mp 180.5°C) stays solid!
         x: 0.5,
-        vx: (Math.random() > 0.5 ? 1 : -1) * (isK ? 0.95 : 0.65),
-        radius_px: isK ? 7.2 : 6.0,
-        flameColorHex: isK ? '#c084fc' : '#fb923c',
-        flameHeight_px: isK ? 32 : 22,
+        vx: (Math.random() > 0.5 ? 1 : -1) * (metal === 'K' ? 0.95 : metal === 'Na' ? 0.65 : 0.42),
+        radius_px: metal === 'K' ? 7.2 : metal === 'Na' ? 6.0 : 5.8,
+        flameColorHex: metal === 'K' ? '#c084fc' : metal === 'Na' ? '#f59e0b' : '#dc2626',
+        flameHeight_px: metal === 'K' ? 32 : metal === 'Na' ? 20 : 0,
+        flameBurstAlpha: metal === 'K' ? 1.0 : 0.0, // Na ignites conditionally; Li never auto-ignites
         progress: 0,
         hasPhenolphthalein: hasPhenol,
         wakeTrail: [],
       };
-      st.rippleAmplitude_px = Math.max(st.rippleAmplitude_px, 5.2);
+      st.rippleAmplitude_px = Math.max(st.rippleAmplitude_px, metal === 'Li' ? 3.2 : 5.2);
+    } else if (controllerId === 'emerald_boron_flame') {
+      duration_s = 8.5;
+      st.boronFlameIntensity = 1.0;
+      st.rippleAmplitude_px = Math.max(st.rippleAmplitude_px, 2.5);
+    } else if (controllerId === 'thermite_eruption') {
+      duration_s = 8.0;
+      st.thermiteIntensity = 1.0;
+      soundEngine.playExplosion(0.75);
+      for (let i = 0; i < 42; i++) {
+        const angle = -Math.PI * (0.12 + Math.random() * 0.76);
+        const speed = 0.65 + Math.random() * 1.65;
+        st.sparks.push({
+          x: 0.38 + Math.random() * 0.24,
+          y: 0.4,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed,
+          life: 0,
+          maxLife: 0.45 + Math.random() * 0.55,
+          colorHex: i % 3 === 0 ? '#ffffff' : i % 3 === 1 ? '#fef08a' : '#f97316',
+          size_px: 2.2 + Math.random() * 2.6,
+        });
+      }
+    } else if (controllerId === 'al_i2_violet_fire') {
+      inductionDelay_s = 1.4;
+      duration_s = 7.5;
+      st.combustionFlameColorHex = '#f59e0b';
+      st.iodineFrostProgress = Math.max(st.iodineFrostProgress, 0.25);
+    } else if (controllerId === 'phosphorus_sun_smoke' || controllerId === 'white_p4_glow_ignite') {
+      inductionDelay_s = controllerId === 'white_p4_glow_ignite' ? 1.1 : 0;
+      duration_s = 7.8;
+      if (controllerId === 'white_p4_glow_ignite') {
+        st.luminolGlowIntensity = 0.9; // eerie pale-green chemiluminescent prelude
+      } else {
+        st.phosphorusSunIntensity = 1.0;
+      }
+      soundEngine.playSodiumSizzlePop(0.85);
+    } else if (controllerId === 'hypergolic_f2_flash') {
+      duration_s = 5.2;
+      st.combustionFlameColorHex = '#fb923c';
+      st.combustionFlameIntensity = 1.0;
+      st.rippleAmplitude_px = Math.max(st.rippleAmplitude_px, 6.0);
+      soundEngine.playExplosion(0.65);
+      for (let i = 0; i < 30; i++) {
+        const angle = -Math.PI * (0.1 + Math.random() * 0.8);
+        const speed = 0.5 + Math.random() * 1.3;
+        st.sparks.push({
+          x: 0.3 + Math.random() * 0.4,
+          y: 0.05,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed,
+          life: 0,
+          maxLife: 0.35 + Math.random() * 0.4,
+          colorHex: i % 2 === 0 ? '#fef08a' : '#fb923c',
+          size_px: 2.0 + Math.random() * 2.2,
+        });
+      }
+    } else if (controllerId === 'combustion_flame') {
+      duration_s = 6.0;
+      st.combustionFlameIntensity = 1.0;
+      st.combustionFlameColorHex = options?.targetColorHex || eq.flameTestColorHex || '#fb923c';
+      soundEngine.playSodiumSizzlePop(0.7);
+      for (let i = 0; i < 24; i++) {
+        const angle = -Math.PI * (0.15 + Math.random() * 0.7);
+        const speed = 0.45 + Math.random() * 1.15;
+        st.sparks.push({
+          x: 0.35 + Math.random() * 0.3,
+          y: 0.25,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed,
+          life: 0,
+          maxLife: 0.4 + Math.random() * 0.45,
+          colorHex: i % 3 === 0 ? '#ffffff' : st.combustionFlameColorHex,
+          size_px: 1.9 + Math.random() * 2.0,
+        });
+      }
+    } else if (controllerId === 'chemical_garden') {
+      duration_s = 9.5;
+      st.chemicalGardenProgress = Math.max(st.chemicalGardenProgress, 0.08);
+      st.chemicalGardenColorHex = options?.targetColorHex || eq.chemicalGardenColorHex || '#06b6d4';
+    } else if (controllerId === 'electrolysis_9v_plume') {
+      duration_s = 12.0;
+      st.electrolysisPlumeProgress = Math.max(st.electrolysisPlumeProgress, 0.12);
+      st.colorField.injectPlume(0.56, 0.62, 0.22, '#d946ef', 0.75, 0.88);
+    } else if (controllerId === 'h2_soap_dome_ignite') {
+      duration_s = 2.0;
+      st.soapBubbleIgnitionIntensity = 1.0;
+      st.rippleAmplitude_px = Math.max(st.rippleAmplitude_px, 5.5);
+      soundEngine.playExplosion(0.55);
+      for (let i = 0; i < 24; i++) {
+        const angle = -Math.PI * (0.18 + Math.random() * 0.64);
+        const speed = 0.45 + Math.random() * 1.15;
+        st.sparks.push({
+          x: 0.35 + Math.random() * 0.3,
+          y: -0.15,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed,
+          life: 0,
+          maxLife: 0.32 + Math.random() * 0.3,
+          colorHex: i % 2 === 0 ? '#fef08a' : '#f97316',
+          size_px: 2.2 + Math.random() * 2.0,
+        });
+      }
+    } else if (controllerId === 'hf_glass_etch') {
+      duration_s = 5.5;
+      st.schlierenIntensity = Math.max(st.schlierenIntensity, 0.55);
     } else if (controllerId === 'h2_pop_flash') {
       duration_s = 1.2;
       st.h2PopFlashIntensity = 1.0;
@@ -451,6 +688,7 @@ class ReactionRuntimeEngine2D {
       controllerId === 'cuoh2_gel' ||
       controllerId === 'feoh3_floc' ||
       controllerId === 'aloh3_amphoteric' ||
+      controllerId === 'amphoteric_aloh3_gel' ||
       controllerId === 'benedict_brick_red_cu2o' ||
       controllerId === 'feoh2_air_oxidation' ||
       controllerId === 'fe_oh_air_oxidation' ||
@@ -511,7 +749,7 @@ class ReactionRuntimeEngine2D {
           ? 'curdy'
           : controllerId === 'feoh3_floc' || isFeOxidation
             ? 'floc'
-            : controllerId === 'cuoh2_gel' || controllerId === 'aloh3_amphoteric'
+            : controllerId === 'cuoh2_gel' || controllerId === 'aloh3_amphoteric' || controllerId === 'amphoteric_aloh3_gel'
               ? 'gel'
               : (eq.precipitateMorphology ?? 'milky');
 
@@ -705,10 +943,164 @@ class ReactionRuntimeEngine2D {
         if (cid === 'cuoh2_thermal_decomp') {
           st.thermalDecompProgress = timer.progress;
         }
+        if (cid === 'luminol_glow') {
+          st.luminolGlowIntensity = Math.max(0.18, 1.0 - timer.progress * 0.72);
+          if (Math.random() < 0.28) {
+            st.colorField.injectPlume(0.25 + Math.random() * 0.5, 0.25 + Math.random() * 0.5, 0.34, '#38bdf8', 0.45, 0.86);
+          }
+        }
+        if (cid === 'chemical_chameleon') {
+          st.chameleonProgress = timer.progress;
+          const stageHex =
+            timer.progress < 0.25
+              ? '#4338ca'
+              : timer.progress < 0.58
+                ? '#16a34a'
+                : timer.progress < 0.82
+                  ? '#84cc16'
+                  : '#d97706';
+          if (Math.random() < 0.35) {
+            st.colorField.injectPlume(0.5, 0.45, 0.48, stageHex, 0.48, 0.84);
+          }
+        }
+        if (cid === 'elephant_toothpaste') {
+          const rise = Math.sin(Math.min(1, timer.progress * 1.15) * (Math.PI * 0.5));
+          const settle = timer.progress > 0.85 ? 1 - (timer.progress - 0.85) * 2.2 : 1;
+          st.elephantFoamHeight_px = Math.max(st.elephantFoamHeight_px * 0.96, 68 * rise * Math.max(0.45, settle));
+        }
+        if (cid === 'carbon_snake') {
+          st.carbonSnakeHeight_px = Math.max(st.carbonSnakeHeight_px, 74 * Math.pow(timer.progress, 0.75));
+          st.schlierenIntensity = Math.max(st.schlierenIntensity, 0.65 * (1 - timer.progress * 0.5));
+        }
+        if (cid === 'dichromate_volcano') {
+          st.volcanoIntensity = Math.max(0, 1 - timer.progress * 0.92);
+          if (st.sparks.length < 52 && Math.random() < 0.65 * st.volcanoIntensity) {
+            const angle = -Math.PI * (0.25 + Math.random() * 0.5);
+            const speed = 0.55 + Math.random() * 1.05;
+            st.sparks.push({
+              x: 0.42 + Math.random() * 0.16,
+              y: 0.35,
+              vx: Math.cos(angle) * speed,
+              vy: Math.sin(angle) * speed,
+              life: 0,
+              maxLife: 0.38 + Math.random() * 0.45,
+              colorHex: Math.random() < 0.3 ? '#fef08a' : '#f97316',
+              size_px: 1.8 + Math.random() * 2.2,
+            });
+          }
+        }
+        if (cid === 'emerald_boron_flame') {
+          st.boronFlameIntensity = Math.sin(Math.min(1, timer.progress) * Math.PI) * 1.15;
+        }
+        if (cid === 'thermite_eruption') {
+          st.thermiteIntensity = Math.max(0, 1 - timer.progress * 0.85);
+          if (st.sparks.length < 68 && Math.random() < 0.85 * st.thermiteIntensity) {
+            const angle = -Math.PI * (0.14 + Math.random() * 0.72);
+            const speed = 0.6 + Math.random() * 1.5;
+            st.sparks.push({
+              x: 0.4 + Math.random() * 0.2,
+              y: 0.42,
+              vx: Math.cos(angle) * speed,
+              vy: Math.sin(angle) * speed,
+              life: 0,
+              maxLife: 0.4 + Math.random() * 0.5,
+              colorHex: Math.random() < 0.35 ? '#ffffff' : '#fef08a',
+              size_px: 2.0 + Math.random() * 2.5,
+            });
+          }
+        }
+        if (cid === 'al_i2_violet_fire' && timer.progress > 0) {
+          st.combustionFlameIntensity = Math.sin(Math.min(1, timer.progress) * Math.PI) * 1.05;
+          st.iodineFrostProgress = Math.min(1, st.iodineFrostProgress + clampedDt * 0.25);
+          if (st.sparks.length < 44 && Math.random() < 0.55 * st.combustionFlameIntensity) {
+            st.sparks.push({
+              x: 0.38 + Math.random() * 0.24,
+              y: 0.45,
+              vx: (Math.random() - 0.5) * 1.2,
+              vy: -0.55 - Math.random() * 0.9,
+              life: 0,
+              maxLife: 0.35 + Math.random() * 0.35,
+              colorHex: Math.random() < 0.5 ? '#f59e0b' : '#c084fc',
+              size_px: 2.0 + Math.random() * 1.8,
+            });
+          }
+        }
+        if (cid === 'phosphorus_sun_smoke' || cid === 'white_p4_glow_ignite') {
+          if (timer.progress > 0) {
+            st.phosphorusSunIntensity = Math.sin(Math.min(1, timer.progress) * Math.PI) * 1.25;
+            if (st.sparks.length < 48 && Math.random() < 0.6 * st.phosphorusSunIntensity) {
+              st.sparks.push({
+                x: 0.4 + Math.random() * 0.2,
+                y: 0.4,
+                vx: (Math.random() - 0.5) * 1.35,
+                vy: -0.5 - Math.random() * 1.0,
+                life: 0,
+                maxLife: 0.35 + Math.random() * 0.4,
+                colorHex: '#fef08a',
+                size_px: 2.0 + Math.random() * 2.2,
+              });
+            }
+          }
+        }
+        if (cid === 'combustion_flame' || cid === 'hypergolic_f2_flash') {
+          st.combustionFlameIntensity = Math.max(0, 1 - timer.progress * 0.95);
+        }
+        if (cid === 'chemical_garden') {
+          st.chemicalGardenProgress = Math.max(st.chemicalGardenProgress, Math.min(1, 0.08 + timer.progress * 0.92));
+        }
+        if (cid === 'electrolysis_9v_plume') {
+          st.electrolysisPlumeProgress = Math.max(st.electrolysisPlumeProgress, Math.min(1, 0.12 + timer.progress * 0.88));
+          if (Math.random() < 0.42) {
+            // Rising swirling fuchsia-magenta cathode plume spreading into upper band (TikTok H #2)
+            st.colorField.injectPlume(0.55 + (Math.random() - 0.5) * 0.08, 0.58 - Math.random() * 0.35, 0.16, '#d946ef', 0.42, 0.9);
+            st.colorField.injectPlume(0.25 + Math.random() * 0.5, 0.12, 0.26, '#c026d3', 0.36, 0.92);
+          }
+        }
+        if (cid === 'h2_soap_dome_ignite') {
+          st.soapBubbleIgnitionIntensity = Math.max(0, 1 - timer.progress);
+        }
 
         if (timer.elapsed_s >= timer.duration_s + 2.0) {
           st.activeTimers.delete(cid);
         }
+      }
+
+      // Sync persistent showcase effects smoothly
+      if (!st.activeTimers.has('luminol_glow')) {
+        st.luminolGlowIntensity = eq.hasChemiluminescence
+          ? Math.max(0.35, st.luminolGlowIntensity - clampedDt * 0.06)
+          : Math.max(0, st.luminolGlowIntensity - clampedDt * 0.35);
+      }
+      if (!st.activeTimers.has('elephant_toothpaste')) {
+        const foamTarget = (eq.foamHead_mm ?? 0) > 14 ? Math.min(62, (eq.foamHead_mm ?? 0) * 1.35) : 0;
+        st.elephantFoamHeight_px += (foamTarget - st.elephantFoamHeight_px) * Math.min(1, clampedDt * 1.8);
+        if (foamTarget === 0 && st.elephantFoamHeight_px < 0.5) st.elephantFoamHeight_px = 0;
+      }
+      if (!st.activeTimers.has('carbon_snake') && !eq.hasCarbonSnake && st.carbonSnakeHeight_px > 0) {
+        st.carbonSnakeHeight_px = Math.max(0, st.carbonSnakeHeight_px - clampedDt * 24);
+      }
+      if (!st.activeTimers.has('dichromate_volcano') && st.volcanoIntensity > 0) {
+        st.volcanoIntensity = Math.max(0, st.volcanoIntensity - clampedDt * 0.45);
+      }
+      if (!st.activeTimers.has('emerald_boron_flame') && st.boronFlameIntensity > 0) {
+        st.boronFlameIntensity = Math.max(0, st.boronFlameIntensity - clampedDt * 0.55);
+      }
+      if (!st.activeTimers.has('thermite_eruption') && st.thermiteIntensity > 0) {
+        st.thermiteIntensity = Math.max(0, st.thermiteIntensity - clampedDt * 0.38);
+      }
+      if (!st.activeTimers.has('phosphorus_sun_smoke') && !st.activeTimers.has('white_p4_glow_ignite') && st.phosphorusSunIntensity > 0) {
+        st.phosphorusSunIntensity = Math.max(0, st.phosphorusSunIntensity - clampedDt * 0.5);
+      }
+      if (!st.activeTimers.has('combustion_flame') && !st.activeTimers.has('hypergolic_f2_flash') && !st.activeTimers.has('al_i2_violet_fire') && st.combustionFlameIntensity > 0) {
+        st.combustionFlameIntensity = Math.max(0, st.combustionFlameIntensity - clampedDt * 0.65);
+      }
+      if (!st.activeTimers.has('h2_soap_dome_ignite') && st.soapBubbleIgnitionIntensity > 0) {
+        st.soapBubbleIgnitionIntensity = Math.max(0, st.soapBubbleIgnitionIntensity - clampedDt * 1.2);
+      }
+      if (eq.has9VBatterySubmerged && eq.hasElectrolysisPlume) {
+        st.electrolysisPlumeProgress = Math.min(1, st.electrolysisPlumeProgress + clampedDt * 0.08);
+      } else if (!eq.hasElectrolysisPlume && !st.activeTimers.has('electrolysis_9v_plume')) {
+        st.electrolysisPlumeProgress = Math.max(0, st.electrolysisPlumeProgress - clampedDt * 0.35);
       }
 
       if (st.mgFlashIntensity > 0) {
@@ -731,9 +1123,9 @@ class ReactionRuntimeEngine2D {
         isHeated: Boolean(eq.isBeingHeated),
       });
 
-      // Step Alkali Metal (Na / K) Skittering on Water Surface — strictly bound to remaining alkali chunk & liquid
+      // Step Alkali Metal (Li / Na / K) Skittering on Water Surface — strictly bound to remaining alkali chunk & liquid
       const alkaliChunk = eq.solidChunks?.find(
-        c => (c.formula.toUpperCase() === 'NA' || c.formula.toUpperCase() === 'K') && c.mass_g > 0.0001
+        c => (c.formula.toUpperCase() === 'LI' || c.formula.toUpperCase() === 'NA' || c.formula.toUpperCase() === 'K') && c.mass_g > 0.0001
       );
       if (st.alkaliPellet && eq.volume_ml > 1) {
         const p = st.alkaliPellet;
@@ -741,12 +1133,29 @@ class ReactionRuntimeEngine2D {
           const remainingFrac = Math.max(0, Math.min(1, alkaliChunk.mass_g / Math.max(0.01, alkaliChunk.initialMass_g)));
           p.progress = Math.max(p.progress, 1 - remainingFrac);
         } else {
-          p.progress = Math.min(1, p.progress + clampedDt * (p.metal === 'K' ? 0.22 : 0.15));
+          p.progress = Math.min(1, p.progress + clampedDt * (p.metal === 'K' ? 0.22 : p.metal === 'Na' ? 0.15 : 0.11));
         }
         p.radius_px = Math.max(0.6, (p.metal === 'K' ? 6.5 : 5.5) * (1 - p.progress * 0.92));
 
-        p.vx += (Math.random() - 0.5) * 4.5 * clampedDt;
-        const maxSpeed = p.metal === 'K' ? 1.35 : 0.95;
+        // Authentic alkali flame behavior:
+        // - Li: stays unmelted solid, fizzes steadily, NEVER auto-ignites on cold water
+        // - Na: melts into silvery sphere, conditional brief golden 589 nm H2 air-pocket bursts when hot/large
+        // - K: melts instantly & burns steadily with vivid lilac flame
+        if (p.metal === 'Li') {
+          p.flameBurstAlpha = 0;
+        } else if (p.metal === 'K') {
+          p.flameBurstAlpha = 1.0;
+        } else {
+          const hotOrLarge = eq.temperature_c > 34 || (alkaliChunk?.initialMass_g ?? 0.5) >= 0.45;
+          if (hotOrLarge && Math.random() < 0.045) {
+            p.flameBurstAlpha = 0.85 + Math.random() * 0.25;
+          } else {
+            p.flameBurstAlpha = Math.max(0, p.flameBurstAlpha - clampedDt * 1.4);
+          }
+        }
+
+        p.vx += (Math.random() - 0.5) * (p.metal === 'Li' ? 2.6 : 4.5) * clampedDt;
+        const maxSpeed = p.metal === 'K' ? 1.35 : p.metal === 'Na' ? 0.95 : 0.58;
         p.vx = Math.max(-maxSpeed, Math.min(maxSpeed, p.vx));
         p.x += p.vx * clampedDt;
         if (p.x < 0.16) {
@@ -771,7 +1180,7 @@ class ReactionRuntimeEngine2D {
           }
         }
 
-        if (Math.random() < 0.55) {
+        if (p.flameBurstAlpha > 0.18 && Math.random() < 0.55 * p.flameBurstAlpha) {
           st.sparks.push({
             x: p.x,
             y: 0.0,
@@ -874,60 +1283,60 @@ class ReactionRuntimeEngine2D {
         }
       }
 
-      // 4B. Dynamic Headspace & Plume Fumes (steam gap, dense NO2 cascade, NH4Cl smoke, I2 vapor + wind/hood draft)
+      // 4B. Dynamic Headspace & Plume Fumes (all 10 types with true molar-density buoyancy & Fume Hood suction!)
       const steamVis = eq.isBoiling ? 1 : computeVaporPlumeVisibility(eq.temperature_c, env);
       const wantFumes = eq.hasFumes || eq.isBoiling || steamVis > 0.12;
       const hoodActive = (env.airSpeed_m_s ?? 0.1) > 0.35;
-      if (wantFumes && st.fumes.length < 56) {
-        const fType: FumePuff2D['fumeType'] = eq.fumeType || (eq.hasSublimation ? 'iodine' : 'steam');
+      if (wantFumes && st.fumes.length < 64) {
+        const fType: FumeType2D = eq.fumeType || (eq.hasSublimation ? 'iodine' : 'steam');
+        const densityRelAir = FUME_DENSITY_REL_AIR[fType] ?? 1.0;
+        const isHeavyGas = densityRelAir > 1.2;
         const spawnRate =
           fType === 'steam'
             ? (eq.isBoiling ? 22 : 13) * Math.max(0.3, steamVis)
-            : fType === 'no2' || fType === 'nh4cl'
+            : fType === 'no2' || fType === 'nh4cl' || fType === 'cl2' || fType === 'br2' || fType === 'iodine'
               ? 24
               : 18;
         const expectedFumes = spawnRate * clampedDt;
         const count = Math.floor(expectedFumes) + (Math.random() < expectedFumes % 1 ? 1 : 0);
         for (let i = 0; i < count; i++) {
           const startGap = fType === 'steam' ? -(10 + Math.random() * 7) : -(2 + Math.random() * 5);
-          const isNo2 = fType === 'no2';
           const upSpeed =
             fType === 'steam'
               ? 36 + Math.random() * 26
               : fType === 'nh4cl'
                 ? 32 + Math.random() * 20
-                : isNo2
-                  ? 26 + Math.random() * 14
-                  : 22 + Math.random() * 16;
+                : isHeavyGas
+                  ? Math.max(12, 26 - Math.min(12, (densityRelAir - 1.2) * 2.2)) + Math.random() * 10
+                  : 26 + Math.random() * 14;
           st.fumes.push({
-            x: 0.26 + Math.random() * 0.48,
+            x: 0.24 + Math.random() * 0.52,
             yOffsetPx: startGap,
-            vx: (Math.random() - 0.5) * 0.16 + (env.airSpeed_m_s ?? 0.1) * 0.24,
-            vy: -(upSpeed + (hoodActive ? 20 : 0)),
+            vx: (Math.random() - 0.5) * 0.18 + (env.airSpeed_m_s ?? 0.1) * (hoodActive ? 0.12 : 0.22),
+            vy: -(upSpeed + (hoodActive ? 26 : 0)),
             radius_px:
               fType === 'nh4cl'
                 ? 8.5 + Math.random() * 6.5
-                : isNo2
+                : isHeavyGas
                   ? 8.0 + Math.random() * 6.0
                   : 6.5 + Math.random() * 5.0,
             alpha:
               fType === 'steam'
                 ? (eq.isBoiling ? 0.56 : 0.42) * Math.max(0.42, steamVis)
-                : isNo2
-                  ? 0.84
-                  : 0.78,
+                : fType === 'no2' || fType === 'br2' || fType === 'iodine' || fType === 'cl2'
+                  ? 0.86
+                  : 0.74,
             life: 0,
-            maxLife: isNo2 ? 2.6 + Math.random() * 1.1 : 1.7 + Math.random() * 0.9,
-            colorHex:
-              eq.fumeColorHex ||
-              (isNo2 ? '#b45309' : fType === 'iodine' ? '#9333ea' : fType === 'nh4cl' ? '#ffffff' : '#e2e8f0'),
+            maxLife: isHeavyGas ? 2.7 + Math.random() * 1.1 : 1.7 + Math.random() * 0.9,
+            colorHex: eq.fumeColorHex || FUME_DEFAULT_COLORS[fType],
             fumeType: fType,
+            densityRelAir,
             seed: Math.random() * Math.PI * 2,
             rotation_rad: Math.random() * Math.PI * 2,
             spin_rad_s: (Math.random() - 0.5) * 1.6,
             curlFreq: 2.8 + Math.random() * 2.4,
-            scaleX: fType === 'steam' ? 0.85 + Math.random() * 0.45 : 1.0 + Math.random() * 0.45,
-            scaleY: fType === 'steam' ? 1.15 + Math.random() * 0.45 : 0.8 + Math.random() * 0.35,
+            scaleX: fType === 'steam' ? 0.85 + Math.random() * 0.45 : isHeavyGas ? 1.15 + Math.random() * 0.4 : 1.0 + Math.random() * 0.4,
+            scaleY: fType === 'steam' ? 1.15 + Math.random() * 0.45 : isHeavyGas ? 0.72 + Math.random() * 0.28 : 0.85 + Math.random() * 0.3,
           });
         }
       }
@@ -937,19 +1346,24 @@ class ReactionRuntimeEngine2D {
         const curlX =
           Math.sin(fm.life * fm.curlFreq + fm.seed) * 0.19 +
           Math.cos(fm.life * fm.curlFreq * 0.55 + fm.seed * 1.3) * 0.09;
-        fm.x = Math.max(-0.35, Math.min(1.35, fm.x + (fm.vx + curlX) * clampedDt));
-        if (fm.fumeType === 'no2') {
-          // Dense nitrogen dioxide rises warmly out of mouth then cools & spreads sideways
-          fm.vy = Math.min(hoodActive ? -14 : 9, fm.vy + 14 * clampedDt);
-          if (fm.vy > -4) {
-            fm.vx += (fm.x >= 0.5 ? 0.14 : -0.14) * clampedDt;
+        fm.x = Math.max(-0.55, Math.min(1.55, fm.x + (fm.vx + curlX) * clampedDt));
+        if (hoodActive) {
+          // Fume Hood active: brisk upward laminar suction captures even dense Cl2 / Br2 / I2 / NO2 plumes!
+          fm.vy = Math.max(-92, fm.vy - 28 * clampedDt);
+          fm.vx += (0.5 - fm.x) * 0.35 * clampedDt;
+        } else if (fm.densityRelAir > 1.2) {
+          // Dense gases (I2, Br2, Cl2, SO2, NO2, CO2, HCl): cool above rim, spread laterally, and cascade downward!
+          const gravityAccel = Math.min(34, 12 + (fm.densityRelAir - 1.2) * 5.2);
+          const maxSinkVy = Math.min(28, 10 + (fm.densityRelAir - 1.2) * 3.8);
+          fm.vy = Math.min(maxSinkVy, fm.vy + gravityAccel * clampedDt);
+          if (fm.vy > -5) {
+            const sideDir = fm.x >= 0.5 ? 1 : -1;
+            fm.vx += sideDir * (0.22 + Math.min(0.25, (fm.densityRelAir - 1.2) * 0.05)) * clampedDt;
           }
-        } else if (hoodActive) {
-          fm.vy -= 14 * clampedDt;
         }
         fm.yOffsetPx += fm.vy * clampedDt;
         fm.rotation_rad += fm.spin_rad_s * clampedDt;
-        fm.radius_px += clampedDt * (fm.fumeType === 'steam' ? 9.5 : 8.5);
+        fm.radius_px += clampedDt * (fm.fumeType === 'steam' ? 9.5 : 8.2);
         if (fm.life >= fm.maxLife) st.fumes.splice(i, 1);
       }
 

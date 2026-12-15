@@ -9,7 +9,14 @@ import type { ProbeDisplay, ProbeTool } from './probeDisplay';
 import { vfxBus } from '../vfx/bus';
 import { impactRippleStrength } from '../vfx/materials/surfaceRipples';
 
-function emitDropImpact(receipt: Pick<BurettePresentation, 'targetId' | 'surface'>, volume_ml: number) {
+type ImpactReceipt = Pick<BurettePresentation, 'targetId' | 'surface' | 'optics' | 'epoch'>;
+type ImpactSink = (receipt: ImpactReceipt, volume_ml: number) => void;
+// Keep functions out of presentation receipts so snapshots remain structured-cloneable.
+let impactSink: ImpactSink | undefined;
+export function bindInstrumentImpact(sink: ImpactSink) { impactSink = sink; }
+
+function emitDropImpact(receipt: ImpactReceipt, volume_ml: number) {
+  if (receipt.optics) impactSink?.(receipt, volume_ml);
   vfxBus.emit('surface:ripple', { vesselId: receipt.targetId, worldPoint: receipt.surface, intensity: impactRippleStrength(volume_ml) });
 }
 
@@ -149,3 +156,17 @@ export const useInstrumentStore = create<InstrumentState>((set, get) => ({
     }],
   })),
 }));
+
+/** Hold the pre-dose tint until the next real droplet lands. For a burst of
+ * overlapping flights, keep the earliest tint among the drops still in air. */
+export function inFlightTint(id: string, epoch: number): string | undefined {
+  const { burettePresentations, pipettePresentations } = useInstrumentStore.getState();
+  for (const r of burettePresentations) {
+    if (r.epoch === epoch && r.targetId === id && r.optics && r.elapsed_s < r.flight.flightTime)
+      return r.optics.before;
+  }
+  for (const r of pipettePresentations) {
+    if (r.epoch !== epoch || r.targetId !== id || !r.optics || r.direction !== 'dispense') continue;
+    if (r.elapsed_s < r.position_s + (r.drops[0]?.flight.flightTime ?? 0)) return r.optics.before;
+  }
+}

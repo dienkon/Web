@@ -18,15 +18,17 @@ export const WashBottleControls: React.FC<WashBottleControlsProps> = ({
   language,
 }) => {
   const squirtWashBottle = useLabStore((s) => s.squirtWashBottle);
+  const refillWashBottle = useLabStore((s) => s.refillWashBottle);
   const vi = language === 'vi';
+  const rinsableTypes = new Set(['ph_meter', 'thermometer', 'stirring_rod', 'pipette', 'dropper', 'flame_loop']);
+  const receivers = allContainers.filter((c) => c.id !== washBottle.id && (c.isContainer || rinsableTypes.has(c.type)));
   const [targetId, setTargetId] = React.useState<string>(
-    washBottle.washTargetId && allContainers.some((c) => c.id === washBottle.washTargetId)
+    washBottle.washTargetId && receivers.some((c) => c.id === washBottle.washTargetId)
       ? washBottle.washTargetId
-      : allContainers[0]?.id ?? ''
+      : receivers[0]?.id ?? ''
   );
   const [doseMl, setDoseMl] = React.useState<number>(washBottle.washDose_ml ?? 10);
 
-  const receivers = allContainers.filter((c) => c.id !== washBottle.id && c.isContainer);
   const activeTargetId = receivers.some((r) => r.id === targetId) ? targetId : receivers[0]?.id ?? '';
 
   return (
@@ -75,14 +77,24 @@ export const WashBottleControls: React.FC<WashBottleControlsProps> = ({
             />
           </label>
 
-          <button
-            type="button"
-            disabled={washBottle.volume_ml <= 0.1 || !activeTargetId}
-            onClick={() => squirtWashBottle(washBottle.id, activeTargetId, doseMl)}
-            className="w-full py-2 px-3 rounded-xl bg-cyan-600 hover:bg-cyan-700 disabled:opacity-45 text-white font-bold text-xs transition-colors shadow-xs cursor-pointer"
-          >
-            {vi ? `Phụt ${doseMl.toFixed(1)} mL H₂O` : `Squirt ${doseMl.toFixed(1)} mL H₂O`}
-          </button>
+          <div className="flex gap-2">
+            <button
+              type="button"
+              disabled={washBottle.volume_ml <= 0.1 || !activeTargetId}
+              onClick={() => squirtWashBottle(washBottle.id, activeTargetId, doseMl)}
+              className="flex-1 py-2 px-3 rounded-xl bg-cyan-600 hover:bg-cyan-700 disabled:opacity-45 text-white font-bold text-xs transition-colors shadow-xs cursor-pointer"
+            >
+              {vi ? `Phụt ${doseMl.toFixed(1)} mL H₂O` : `Squirt ${doseMl.toFixed(1)} mL H₂O`}
+            </button>
+            <button
+              type="button"
+              onClick={() => refillWashBottle(washBottle.id)}
+              className="px-2.5 py-2 rounded-xl bg-white hover:bg-cyan-100 border border-cyan-300 text-cyan-900 font-bold text-xs cursor-pointer"
+              title={vi ? 'Nạp đầy 250 mL nước cất' : 'Refill to 250 mL'}
+            >
+              {vi ? 'Nạp đầy' : 'Refill'}
+            </button>
+          </div>
         </>
       )}
     </div>

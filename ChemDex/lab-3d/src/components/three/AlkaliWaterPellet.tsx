@@ -7,7 +7,10 @@ import { reactionSimulationEngine } from '../../vfx/reactions/ReactionSimulation
 import { sodiumSurfaceRadius, vesselLiquidSurfaceY, liquidGeometry } from '../../science/vesselGeometry';
 import { solidSceneVolume } from '../../science/vesselDimensions';
 import { createSodiumMotion, stepSodiumMotion } from '../../science/sodiumMotion';
+import { createHydrogenAirMixTracker, stepSodiumHydrogenAirIgnition } from '../../science/sodiumHydrogenIgnition';
 import { applySodiumPelletShape, sodiumPelletShape } from '../../vfx/geometry/sodiumPellet';
+import { buildSlicedSpecimenGeometry } from '../../science/specimenSlicer';
+import { getSolidMechanicalProfile } from '../../science/solidMechanicalProfile';
 import { createProceduralFlameMaterial } from '../../vfx/materials/flameShader';
 import { sameMolecularFormula } from '../../science/speciesIdentity';
 import { labSound } from '../../utils/audio';
@@ -50,7 +53,7 @@ export const METAL_WATER_SPECS: Record<ReactiveMetalSpecies, MetalWaterSpec> = {
     meltingPoint_c: 63.5, // Melts almost immediately into a silvery globule & autoignites with lilac flame!
     sinks: false,
     autoIgnites: true,
-    recoilSpeed: 1.45,
+    recoilSpeed: 2.05,
     metalColor: '#d1d5db',
     roughnessSolid: 0.26,
     flamePalette: {
@@ -77,6 +80,7 @@ export const METAL_WATER_SPECS: Record<ReactiveMetalSpecies, MetalWaterSpec> = {
 
 const TRAIL_COUNT = 54;
 const BUBBLE_COUNT = 32;
+const SPARK_COUNT = 28;
 
 export function reactiveMetalMass_g(contents: Array<{ formula: string; phase?: string; mass_g: number }>, species: ReactiveMetalSpecies): number {
   let sum = 0;
@@ -107,11 +111,31 @@ export const AlkaliWaterPellet = React.memo(function AlkaliWaterPellet({
   const vessel = useVesselVisualState(state => state.vessels[vesselId]);
 
   const pelletRef = useRef<THREE.Mesh>(null);
+  const slicedRef = useRef<THREE.Mesh>(null);
   const meniscusRef = useRef<THREE.Mesh>(null);
   const trailRef = useRef<THREE.InstancedMesh>(null);
   const bubblesRef = useRef<THREE.InstancedMesh>(null);
+  const sparksRef = useRef<THREE.InstancedMesh>(null);
   const flameRef = useRef<THREE.Mesh>(null);
   const lightRef = useRef<THREE.PointLight>(null);
+
+  const preparedSpecies = vessel?.preparedSolidProfiles?.[species];
+  const slicedGeo = useMemo(() => {
+    if (!preparedSpecies?.polygon || !preparedSpecies.cutEdges || preparedSpecies.polygon.length < 3) return null;
+    return buildSlicedSpecimenGeometry(preparedSpecies.polygon, preparedSpecies.cutEdges, preparedSpecies.thicknessRatio ?? 0.72, true);
+  }, [preparedSpecies?.polygon, preparedSpecies?.cutEdges, preparedSpecies?.thicknessRatio]);
+  const slicedMats = useMemo(() => {
+    if (!slicedGeo) return null;
+    const prof = getSolidMechanicalProfile(species);
+    return [
+      new THREE.MeshStandardMaterial({ color: prof.oxidizedColor, roughness: 0.54, metalness: 0.56 }),
+      new THREE.MeshStandardMaterial({ color: prof.freshCutColor, roughness: 0.08, metalness: 0.96, envMapIntensity: 2.1 }),
+    ];
+  }, [slicedGeo, species]);
+  useEffect(() => () => {
+    slicedGeo?.dispose();
+    slicedMats?.forEach(m => m.dispose());
+  }, [slicedGeo, slicedMats]);
 
   const motion = useRef({
     x: 0,
@@ -119,13 +143,19 @@ export const AlkaliWaterPellet = React.memo(function AlkaliWaterPellet({
     time: 0,
     lastDrop: 0,
     lastSound: 0,
+    lastCrackle: 0,
     lastRipple: 0,
     lastMelt: -1,
     recoil: createSodiumMotion(`${vesselId}:${species}`),
+    airMix: createHydrogenAirMixTracker(`${vesselId}:${species}:h2o2`),
     sampleRevision: -1,
     gasCredit: 0,
     nextBubble: 0,
+    nextSpark: 0,
     gas: Array.from({ length: BUBBLE_COUNT }, () => ({ x: 0, z: 0, y: 0, size: 0, age: 0, life: 0 })),
+    sparks: Array.from({ length: SPARK_COUNT }, () => ({
+      x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, size: 0, age: 0, life: 0,
+    })),
     points: [] as Array<{ x: number; z: number; age: number }>,
   });
 
@@ -154,6 +184,7 @@ export const AlkaliWaterPellet = React.memo(function AlkaliWaterPellet({
       if (meniscusRef.current) meniscusRef.current.visible = false;
       if (flameRef.current) flameRef.current.visible = false;
       if (bubblesRef.current) bubblesRef.current.visible = false;
+      if (sparksRef.current) sparksRef.current.visible = false;
       if (trailRef.current) trailRef.current.visible = false;
       if (lightRef.current) lightRef.current.intensity = 0;
       return;
@@ -172,11 +203,13 @@ export const AlkaliWaterPellet = React.memo(function AlkaliWaterPellet({
     if (m.sampleRevision !== (v.effectSampleRevision ?? 0)) {
       m.sampleRevision = v.effectSampleRevision ?? 0;
       m.recoil = createSodiumMotion(`${vesselId}:${species}:${m.sampleRevision}`);
+      m.airMix = createHydrogenAirMixTracker(`${vesselId}:${species}:h2o2:${m.sampleRevision}`);
       m.x = 0;
       m.z = 0;
       m.points = [];
       m.gasCredit = 0;
       for (const b of m.gas) b.life = 0;
+      for (const s of m.sparks) s.life = 0;
     }
 
     m.time += dt;
@@ -236,7 +269,8 @@ export const AlkaliWaterPellet = React.memo(function AlkaliWaterPellet({
         ? Math.min(surfaceY - radius * 0.5, floorY + radius * 0.78)
         : Math.max(floorY + radius * 0.72, surfaceY + radius * (1 - 2 * submergence));
 
-    pelletRef.current.visible = mass > 1e-10;
+    const showSliced = Boolean(slicedRef.current && slicedGeo && mass > 1e-10 && melt < 0.28);
+    pelletRef.current.visible = mass > 1e-10 && !showSliced;
     pelletRef.current.position.set(m.x, centerY, m.z);
     if (melt > 0.25) {
       pelletRef.current.scale.set(radius * (1 + 0.14 * melt), radius * (1 - 0.16 * melt), radius * (1 + 0.14 * melt));
@@ -245,6 +279,14 @@ export const AlkaliWaterPellet = React.memo(function AlkaliWaterPellet({
     }
     if (isReacting && !spec.sinks) {
       pelletRef.current.rotation.y = m.time * (species === 'K' ? 5.5 : 1.8);
+    }
+    if (slicedRef.current) {
+      slicedRef.current.visible = showSliced;
+      if (showSliced) {
+        slicedRef.current.position.set(m.x, centerY, m.z);
+        slicedRef.current.scale.setScalar(radius * 1.612);
+        slicedRef.current.rotation.y = isReacting && !spec.sinks ? m.time * (species === 'K' ? 5.5 : 1.8) : 0.25;
+      }
     }
     const mat = pelletRef.current.material as THREE.MeshStandardMaterial;
     mat.roughness = spec.roughnessSolid - melt * 0.18;
@@ -326,21 +368,80 @@ export const AlkaliWaterPellet = React.memo(function AlkaliWaterPellet({
       bubblesRef.current.instanceMatrix.needsUpdate = true;
     }
 
-    // Potassium lilac autoignition flame & point light (strictly deterministic & frozen when paused)
-    const ignited = spec.autoIgnites && isReacting && !v.isSealed && m.time > 0.08;
+    // Potassium lilac autoignition flame, crackling H2+O2 sparks & point light
+    const o2Frac = v.effectsEnvironment?.oxygenFraction ?? v.environment?.oxygenFraction ?? 0.2095;
+    const airIgnition = species === 'K' && isReacting && dt > 0
+      ? stepSodiumHydrogenAirIgnition(m.airMix, v, {
+          dt,
+          h2Rate_mol_s: Math.max(0.0008, v.gasFlux?.generated_mol_s?.H2 ?? (mass / 39.098) * 0.22),
+          meltFactor: melt,
+          elapsed_s: m.time,
+          species: 'K',
+        })
+      : null;
+    const ignited = spec.autoIgnites && isReacting && !v.isSealed && o2Frac >= 0.12 && m.time > 0.08;
     if (flameRef.current && flameMaterial) {
       flameRef.current.visible = ignited;
       if (ignited) {
-        const flameScale = Math.max(0.18, radius * 4.8);
+        const pulse = 1 + (airIgnition?.cracklePulse ?? 0) * 0.45;
+        const flameScale = Math.max(0.18, radius * 4.8) * pulse;
         flameRef.current.position.set(m.x, surfaceY + 0.30 * flameScale, m.z);
         flameRef.current.scale.setScalar(flameScale);
         flameMaterial.uniforms.uTime.value = m.time;
-        flameMaterial.uniforms.uIntensity.value = 1.65;
+        flameMaterial.uniforms.uIntensity.value = 1.65 + (airIgnition?.cracklePulse ?? 0) * 0.85;
       }
+    }
+    if (sparksRef.current) {
+      if (airIgnition?.sparkBurst && dt > 0) {
+        const spawnCount = 5 + Math.min(5, airIgnition.burstCount % 4);
+        for (let k = 0; k < spawnCount; k++) {
+          const idx = m.nextSpark++ % SPARK_COUNT;
+          const sp = m.sparks[idx];
+          const az = idx * 2.39996 + m.time * 9.7;
+          const elev = 0.42 + ((idx * 37) % 100) / 130;
+          const spd = 0.32 + ((idx * 53) % 100) / 120;
+          sp.x = m.x + Math.cos(az) * radius * 0.7;
+          sp.y = surfaceY + radius * 0.4;
+          sp.z = m.z + Math.sin(az) * radius * 0.7;
+          sp.vx = Math.cos(az) * spd;
+          sp.vy = Math.sin(elev) * spd * 1.45;
+          sp.vz = Math.sin(az) * spd;
+          sp.size = 0.005 + ((idx * 19) % 10) * 0.0007;
+          sp.age = 0;
+          sp.life = 0.14 + ((idx * 23) % 10) * 0.018;
+        }
+        if (!state.isSimulationPaused && m.time - m.lastCrackle > 0.18) {
+          labSound.playHydrogenCracklingPop(0.52);
+          m.lastCrackle = m.time;
+        }
+      }
+      let anySpark = false;
+      for (let i = 0; i < SPARK_COUNT; i++) {
+        const sp = m.sparks[i];
+        if (sp.life > 0 && dt > 0) {
+          sp.age += dt;
+          sp.vy -= 2.4 * dt;
+          sp.x += sp.vx * dt;
+          sp.y += sp.vy * dt;
+          sp.z += sp.vz * dt;
+          if (sp.age >= sp.life || sp.y < surfaceY - 0.01) sp.life = 0;
+        }
+        const alive = sp.life > 0;
+        if (alive) anySpark = true;
+        const fade = alive ? 1 - sp.age / sp.life : 0;
+        scratch.position.set(sp.x, sp.y, sp.z);
+        scratch.rotation.set(0, Math.atan2(sp.vx, sp.vz), 0);
+        scratch.scale.set(sp.size * fade, sp.size * fade, sp.size * (2.6 + fade * 2.2));
+        scratch.updateMatrix();
+        sparksRef.current.setMatrixAt(i, scratch.matrix);
+      }
+      sparksRef.current.visible = anySpark;
+      sparksRef.current.instanceMatrix.needsUpdate = true;
     }
     if (lightRef.current) {
       lightRef.current.position.set(m.x, surfaceY + 0.12, m.z);
-      lightRef.current.intensity = ignited ? 1.4 * (1 + Math.sin(m.time * 34) * 0.14) : 0;
+      const sparkBoost = (airIgnition?.cracklePulse ?? 0) * 1.6;
+      lightRef.current.intensity = ignited ? 1.4 * (1 + Math.sin(m.time * 34) * 0.14) + sparkBoost : 0;
     }
 
     if (isReacting && !state.isSimulationPaused && !simRuntime && m.time - m.lastSound > 0.52) {
@@ -355,6 +456,9 @@ export const AlkaliWaterPellet = React.memo(function AlkaliWaterPellet({
       <mesh ref={pelletRef} name={`alkali-metal-${species}`} geometry={geometry} castShadow dispose={null}>
         <meshStandardMaterial color={spec.metalColor} metalness={0.88} roughness={spec.roughnessSolid} />
       </mesh>
+      {slicedGeo && slicedMats && (
+        <mesh ref={slicedRef} name={`alkali-metal-${species}-sliced`} geometry={slicedGeo} material={slicedMats} visible={false} castShadow dispose={null} />
+      )}
       <mesh ref={meniscusRef} rotation={[-Math.PI / 2, 0, 0]} visible={false}>
         <ringGeometry args={[0.55, 1, 32]} />
         <meshBasicMaterial color="#cbd5e1" transparent opacity={0.24} depthWrite={false} side={THREE.DoubleSide} />
@@ -366,6 +470,10 @@ export const AlkaliWaterPellet = React.memo(function AlkaliWaterPellet({
       <instancedMesh ref={bubblesRef} args={[undefined, undefined, BUBBLE_COUNT]} visible={false} frustumCulled={false}>
         <sphereGeometry args={[1, 8, 6]} />
         <meshPhysicalMaterial color="#f8fafc" transparent opacity={0.58} roughness={0.06} metalness={0.1} depthWrite={false} />
+      </instancedMesh>
+      <instancedMesh ref={sparksRef} name={`alkali-h2o2-sparks-${species}`} args={[undefined, undefined, SPARK_COUNT]} visible={false} frustumCulled={false} renderOrder={6}>
+        <octahedronGeometry args={[1, 0]} />
+        <meshBasicMaterial color="#f5d0fe" transparent opacity={0.96} blending={THREE.AdditiveBlending} depthWrite={false} toneMapped={false} />
       </instancedMesh>
       {flameMaterial && (
         <mesh ref={flameRef} name={`alkali-flame-${species}`} material={flameMaterial} visible={false} dispose={null}>

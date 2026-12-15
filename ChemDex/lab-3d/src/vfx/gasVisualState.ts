@@ -18,13 +18,33 @@ export function gasVisualState(v: VesselState) {
   const generated = Object.values(v.gasFlux?.generated_mol_s ?? {}).reduce((sum, rate) => sum + (Number.isFinite(rate) ? Math.max(0, rate) : 0), 0);
   const bubbleRate = !v.isShattered && v.volume_ml > 0
     ? gasPacketRate(generated, v.temperature_c, env.pressure_atm) : 0;
-  const visible = Object.entries(v.gasFlux?.escaped_mol_s ?? {}).flatMap(([formula, rate]) => {
-    const info = GAS_FUME_TABLE[formula];
-    if (!info?.visible || formula === 'H2O') return [];
+  const visibleMap = new Map<string, { formula: string; mol_s: number; color: string; molarMass: number }>();
+  for (const [rawFormula, rate] of Object.entries(v.gasFlux?.escaped_mol_s ?? {})) {
     const mol_s = !v.isShattered && !v.isSealed && Number.isFinite(rate) ? Math.max(0, rate) : 0;
-    return [{ formula, mol_s, color: info.colorHex ?? '#ffffff', molarMass: info.molarMass_g_mol,
-      rate: gasPacketRate(mol_s, v.temperature_c, env.pressure_atm, 1, 40) }];
-  });
+    // Chained atmospheric headspace oxidation: colorless NO(g) escaping into open O2 air
+    // oxidizes stoichiometrically (2NO + O2 -> 2NO2) into visible reddish-brown NO2 vapor.
+    let formula = rawFormula;
+    if (rawFormula === 'NO' && mol_s > 0 && !v.isSealed && !v.isShattered && env.oxygenFraction > 0.05) {
+      formula = 'NO2';
+    }
+    const info = GAS_FUME_TABLE[formula];
+    if (!info?.visible || formula === 'H2O') continue;
+    const prev = visibleMap.get(formula);
+    if (prev) {
+      prev.mol_s += mol_s;
+    } else {
+      visibleMap.set(formula, {
+        formula,
+        mol_s,
+        color: info.colorHex ?? '#ffffff',
+        molarMass: info.molarMass_g_mol,
+      });
+    }
+  }
+  const visible = Array.from(visibleMap.values()).map(entry => ({
+    ...entry,
+    rate: gasPacketRate(entry.mol_s, v.temperature_c, env.pressure_atm, 1, 40),
+  }));
   const requested = visible.reduce((s, gas) => s + gas.rate, 0);
   const share = requested > 40 ? 40 / requested : 1;
   return { bubbleRate, visible: visible.map(gas => ({ ...gas, rate: gas.rate * share })) };

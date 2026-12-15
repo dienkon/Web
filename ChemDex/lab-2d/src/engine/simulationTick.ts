@@ -15,6 +15,7 @@
 import { EquipmentState, ActivePour, SpillPuddle } from '../types/equipment';
 import { SubstanceQuantity } from '../types/chemistry';
 import { normalizeFormula, computeMolarMass } from '../chemistry/core/formula';
+import { getVesselLiquidSurfaceYBench } from './vesselGeometry2D';
 import { runSimulationCycle } from '../chemistry/reactions/engine';
 import { calculateMixturePhysicalProperties, solubilityAtTemperature_g_100ml } from '../chemistry/physical/substanceProps';
 import {
@@ -498,12 +499,19 @@ export function probeDipCoupling(
   const probeTipX = probe.x + probe.width / 2;
   const probeTipY = probe.y + probe.height - 12;
 
-  // Find a container vessel whose bounding box encloses the probe tip
+  // Find a container vessel whose liquid column (at or below meniscus with 10px capillary wetting) encloses the probe tip.
+  // Universal pH indicator paper strips also respond to volatile headspace vapors inside the vessel mouth.
   const vessel = vessels.find(v => {
     if (!v.isContainer || v.id === probe.id) return false;
     const insideX = probeTipX >= v.x + 5 && probeTipX <= v.x + v.width - 5;
-    const insideY = probeTipY >= v.y + 15 && probeTipY <= v.y + v.height + 5;
-    return insideX && insideY;
+    if (!insideX) return false;
+    if (v.volume_ml <= 0.05) return false;
+    if (probe.type === 'ph_paper') {
+      return probeTipY >= v.y + 15 && probeTipY <= v.y + v.height + 5;
+    }
+    const meniscusY = getVesselLiquidSurfaceYBench(v);
+    const insideLiquidY = probeTipY >= meniscusY - 18 && probeTipY <= v.y + v.height + 5;
+    return insideLiquidY;
   });
 
   if (!vessel || vessel.volume_ml <= 0) {

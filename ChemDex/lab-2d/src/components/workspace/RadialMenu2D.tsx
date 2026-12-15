@@ -10,6 +10,8 @@ import {
   Unlock,
   Trash2,
   Flame,
+  Wind,
+  RefreshCw,
 } from 'lucide-react';
 import { EquipmentState } from '../../types/equipment';
 import { useLabStore } from '../../store/useLabStore';
@@ -41,6 +43,12 @@ export const RadialMenu2D: React.FC<RadialMenu2DProps> = ({
     pipetteBuffer,
     toggleHeat,
     toggleBuretteStopcock,
+    equipmentMap,
+    gasConnections,
+    addGasConnection,
+    removeGasConnection,
+    refillWashBottle,
+    rinseProbeOrTool,
   } = useLabStore(
     useShallow((s) => ({
       language: s.language,
@@ -55,6 +63,12 @@ export const RadialMenu2D: React.FC<RadialMenu2DProps> = ({
       pipetteBuffer: s.pipetteBuffer,
       toggleHeat: s.toggleHeat,
       toggleBuretteStopcock: s.toggleBuretteStopcock,
+      equipmentMap: s.equipment,
+      gasConnections: s.gasConnections,
+      addGasConnection: s.addGasConnection,
+      removeGasConnection: s.removeGasConnection,
+      refillWashBottle: s.refillWashBottle,
+      rinseProbeOrTool: s.rinseProbeOrTool,
     }))
   );
 
@@ -147,6 +161,39 @@ export const RadialMenu2D: React.FC<RadialMenu2DProps> = ({
       onClick: () => toggleSeal(equipment.id),
       tone: equipment.isSealed ? 'bg-amber-600 text-white' : 'hover:bg-amber-600 hover:text-white',
     });
+    // 2-Vessel Gas Delivery Tube quick connect / disconnect
+    const existingTube = gasConnections.find(c => c.sourceId === equipment.id || c.targetId === equipment.id);
+    if (existingTube) {
+      actions.push({
+        id: 'gas_tube_disconnect',
+        label: vi ? 'Tháo ống khí' : 'Unlink Gas',
+        icon: <Wind size={14} />,
+        onClick: () => removeGasConnection(existingTube.id),
+        tone: 'bg-sky-600 text-white',
+      });
+    } else {
+      const nearestOther = Object.values(equipmentMap)
+        .filter(e => e.id !== equipment.id && e.isContainer)
+        .sort((a, b) => Math.hypot(a.x - equipment.x, a.y - equipment.y) - Math.hypot(b.x - equipment.x, b.y - equipment.y))[0];
+      if (nearestOther) {
+        actions.push({
+          id: 'gas_tube_connect',
+          label: vi ? 'Ống dẫn khí' : 'Gas Tube',
+          icon: <Wind size={14} className="text-sky-500" />,
+          onClick: () => addGasConnection(equipment.id, nearestOther.id),
+          tone: 'hover:bg-sky-600 hover:text-white',
+        });
+      }
+    }
+    if (equipment.type === 'wash_bottle') {
+      actions.push({
+        id: 'refill_wash',
+        label: vi ? 'Nạp H₂O' : 'Refill H₂O',
+        icon: <RefreshCw size={14} className="text-sky-500" />,
+        onClick: () => refillWashBottle(equipment.id),
+        tone: 'hover:bg-sky-600 hover:text-white',
+      });
+    }
     if (equipment.volume_ml > 0 || equipment.contents.length > 0) {
       actions.push({
         id: 'rinse',
@@ -163,6 +210,14 @@ export const RadialMenu2D: React.FC<RadialMenu2DProps> = ({
       icon: <Flame size={14} />,
       onClick: () => toggleHeat(equipment.id),
       tone: equipment.isOn ? 'bg-orange-600 text-white' : 'hover:bg-orange-600 hover:text-white',
+    });
+  } else if (['ph_meter', 'thermometer', 'flame_loop', 'stirring_rod'].includes(equipment.type)) {
+    actions.push({
+      id: 'rinse_probe',
+      label: vi ? 'Tráng H₂O' : 'Rinse',
+      icon: <Droplet size={14} className="text-sky-500" />,
+      onClick: () => rinseProbeOrTool(equipment.id),
+      tone: 'hover:bg-sky-600 hover:text-white',
     });
   }
 

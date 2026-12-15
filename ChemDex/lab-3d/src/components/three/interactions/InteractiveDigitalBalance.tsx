@@ -11,6 +11,7 @@ import { simulationFrameDt } from '../../../core/clock';
 import { inspectBalanceLoad } from '../../../handling/vesselRest';
 import { balanceLoadProblem, tareBalance } from '../../../handling/instrumentOperations';
 import { balanceTargetReading } from '../../../handling/balanceObservation';
+import { LAB_3D_FONT } from '../../../render/labFont';
 
 const { BALANCE_PAN_OFFSET_Z, BALANCE_PAN_RADIUS, BALANCE_PAN_TOP_OFFSET_Y } = LAB_PHYSICS;
 
@@ -155,6 +156,7 @@ export const InteractiveDigitalBalance = React.memo(function InteractiveDigitalB
           <Text
             name="balance-reading"
             ref={displayRef}
+            font={LAB_3D_FONT}
             position={[0, 0.03, 0]}
             fontSize={0.10}
             color="#4ade80"
@@ -163,7 +165,7 @@ export const InteractiveDigitalBalance = React.memo(function InteractiveDigitalB
           >
             0.00 g
           </Text>
-          <Text name="balance-status" ref={statusRef} position={[0, -0.055, 0.002]}
+          <Text name="balance-status" ref={statusRef} font={LAB_3D_FONT} position={[0, -0.055, 0.002]}
             fontSize={0.035} maxWidth={1} color="#cbd5e1" anchorX="center" anchorY="middle">
             {language === 'en' ? 'Pan empty' : 'Đĩa cân trống'}
           </Text>
@@ -193,6 +195,7 @@ export const InteractiveDigitalBalance = React.memo(function InteractiveDigitalB
             />
           </mesh>
           <Text
+            font={LAB_3D_FONT}
             fontSize={0.058}
             color="#ffffff"
             position={[0, 0, 0.016]}
@@ -206,6 +209,7 @@ export const InteractiveDigitalBalance = React.memo(function InteractiveDigitalB
         {/* Brand & Specification Plate */}
         <group position={[0.78, 0.01, 0.056]}>
           <Text
+            font={LAB_3D_FONT}
             fontSize={0.052}
             color="#475569"
             anchorX="center"

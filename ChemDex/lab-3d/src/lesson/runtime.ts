@@ -1,3 +1,4 @@
+import { acceptedFrameSeconds } from '../core/clock';
 import type {
   LessonAction,
   LessonDefinition,
@@ -26,7 +27,7 @@ import { deriveLessonVisuals, emptyLessonVisuals } from './chemistry/optics';
 
 const MAX_EVENTS = 200;
 const FIXED_STEP = 1 / 60;
-const MAX_SUBSTEPS = 8;
+const MAX_SUBSTEPS = 120;
 
 function recordLessonEvent(session: LessonSession, kind: LessonEvent['kind'], message_vi: string): void {
   session.events.push({
@@ -247,15 +248,17 @@ export class LessonRuntime {
 
   update(frameDelta: number, paused = false, timeScale = 1): void {
     if (paused || !Number.isFinite(frameDelta) || frameDelta <= 0 || !Number.isFinite(timeScale)) return;
-    const scaledDelta = Math.min(frameDelta, 0.1) * Math.max(0, Math.min(5, timeScale));
+    const speed = Math.max(0, Math.min(8, timeScale));
+    const scaledDelta = acceptedFrameSeconds(frameDelta, speed) * speed;
     for (const session of this.sessions.values()) {
       if (['paused', 'complete', 'stopped'].includes(session.status)) continue;
-      session.accumulator_s = Math.min(session.accumulator_s + scaledDelta, FIXED_STEP * MAX_SUBSTEPS);
+      // Avoid applying a long hidden-tab suspension to a classroom session.
+      session.accumulator_s += frameDelta >= 1 ? Math.min(8 * FIXED_STEP, scaledDelta) : scaledDelta;
       let steps = 0;
       const definition = requireLessonDefinition(session.definitionId);
-      while (session.accumulator_s >= FIXED_STEP && steps++ < MAX_SUBSTEPS) {
+      while (session.accumulator_s + 1e-12 >= FIXED_STEP && steps++ < MAX_SUBSTEPS) {
         advanceLessonSession(definition, session, FIXED_STEP);
-        session.accumulator_s -= FIXED_STEP;
+        session.accumulator_s = Math.max(0, session.accumulator_s - FIXED_STEP);
       }
     }
   }

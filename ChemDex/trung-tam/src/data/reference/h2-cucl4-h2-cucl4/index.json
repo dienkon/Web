@@ -1,0 +1,59 @@
+{
+  "id": "h2-cucl4-h2-cucl4",
+  "slug": "h2-cucl4-h2-cucl4",
+  "documentPath": "reference/h2-cucl4-h2-cucl4/index.json",
+  "legacyIds": [
+    "ho-so-a04afba07736"
+  ],
+  "title": "H2[CuCl4] (H₂[CuCl₄]): thành phần, mô hình và phản ứng",
+  "author": "ChemDex · Học cấu trúc",
+  "category": "hopchat",
+  "summary": "H2[CuCl4]: thành phần theo công thức, cách đọc mô hình và nguồn dữ liệu. Phản ứng đi kèm điều kiện; câu hỏi có lời giải.",
+  "image": "/assets/library/photos/topic-default.jpg",
+  "chemicalFormula": "H₂[CuCl₄]",
+  "tags": [
+    "Cấu trúc & Phản ứng",
+    "H2[CuCl4]",
+    "Tạo phức chất"
+  ],
+  "aliases": [
+    "H2[CuCl4]"
+  ],
+  "substanceIds": [
+    "formula-H2[CuCl4]"
+  ],
+  "documentKind": "reference",
+  "lessonKind": "substance-guide",
+  "readingMinutes": 5,
+  "editorialEvidence": {
+    "language": "vi",
+    "scope": "substance",
+    "contextLabel": "H2[CuCl4]",
+    "reviewBasis": "editorial-audit-2026-11-15",
+    "story": {
+      "status": "missing",
+      "sources": [],
+      "reason": "Chưa có câu chuyện và ứng dụng được đối chiếu riêng cho H2[CuCl4] (H2[CuCl4]); giữ nguyên bài tra cứu, không gán lịch sử hay công dụng của nguyên tố thành phần cho hợp chất."
+    },
+    "application": {
+      "status": "missing",
+      "sources": [],
+      "reason": "Chưa có câu chuyện và ứng dụng được đối chiếu riêng cho H2[CuCl4] (H2[CuCl4]); giữ nguyên bài tra cứu, không gán lịch sử hay công dụng của nguyên tố thành phần cho hợp chất."
+    }
+  },
+  "chemicalEvidence": {
+    "formula": "H2[CuCl4]",
+    "representativeId": "formula-H2[CuCl4]",
+    "counts": {
+      "H": 2,
+      "Cu": 1,
+      "Cl": 4
+    },
+    "mass": 207.36200000000002,
+    "material": false,
+    "reactionIds": [
+      "rx_040881637ab975fb"
+    ]
+  },
+  "content": "## Nhận diện H2[CuCl4]\n\n![H2CuCl4 (H₂CuCl₄)](/assets/library/photos/topic-default.jpg)\n\n**H2[CuCl4] (H₂[CuCl₄])** được nhận diện bằng tên và công thức trong hồ sơ này.  Công thức cho biết thành phần; để đọc cách nối nguyên tử, hãy đối chiếu đúng tên chất và mô hình đang chọn.\n\n## Đọc công thức và tính khối lượng\n\nTheo một đơn vị công thức **H₂[CuCl₄]**, số đếm gồm **7 nguyên tử** thuộc **3 nguyên tố**:\n\n| Nguyên tố | Số nguyên tử | Giá trị khối lượng nguyên tử trong kho |\n| --- | --- | --- |\n| Hiđro (H) | 2 | 1,008 |\n| Đồng (Cu) | 1 | 63,546 |\n| Clo (Cl) | 4 | 35,45 |\n\nCộng số nguyên tử nhân với giá trị khối lượng nguyên tử tương ứng:\n\nM = 2 × 1,008 + 1 × 63,546 + 4 × 35,45 ≈ **207,362 g/mol**. Đây là phép tính theo công thức đã ghi, không phải số đo khối lượng của một mẫu cụ thể.\n\nVới mạng rắn, đơn vị công thức dùng để đọc tỉ lệ thành phần; không vì thế kết luận có một phân tử riêng lẻ gồm đúng các nguyên tử trong dòng công thức.\n\nVí dụ phần trăm khối lượng của H theo công thức:\n\n$$\nw(\\mathrm{H}) = \\frac{2 \\times 1.008}{207.362} \\times 100\\% \\approx 0.97\\%\n$$\n\nKết quả này xét thành phần theo công thức; dung dịch pha thêm dung môi có nồng độ khối lượng khác.\n\n## Đọc mô hình 3D\n\nMô hình hiện tại là **sơ đồ đếm thành phần**. Mô hình khung liên kết hóa trị 3D: kết nối đầy đủ tất cả nguyên tử của công thức theo hóa trị và bán kính cộng hóa trị chuẩn. Không gắn nhãn dữ liệu thực nghiệm cho các tọa độ được bố trí để minh họa.\n\n1. [Mở mô hình H2[CuCl4]](/tien-ich/cau-truc-3d/?compound=formula-H2%5BCuCl4%5D), đọc tên chất và cách biểu diễn đang chọn.\n2. Xoay để thấy các vị trí bị che; thử ẩn hydrogen hoặc nhãn khi cần nhìn khung rõ hơn.\n3. Nếu hồ sơ có mục Tinh thể, bật/tắt đường nối để so sánh vị trí nguyên tử với mạng lân cận. Que nối trong tinh thể giúp quan sát lân cận, không tự gán bậc liên kết.\n4. Nếu đo khoảng cách hoặc góc, ghi rõ mô hình và bộ tọa độ. Không đo khoảng cách giữa các nhóm được tách trong sơ đồ thành phần rồi xem đó là số đo của chất thật.\n\nBệ, lọ mẫu và các chi tiết cảnh là hình minh họa. Chúng không bổ sung nguyên tử, sửa tọa độ hay thay đổi tệp SDF/CIF tải xuống.\n\n## Phản ứng liên quan\n\nCác ví dụ dưới đây được chọn vì công thức trong hồ sơ xuất hiện ở vế chất phản ứng hoặc sản phẩm. Đọc cùng điều kiện và phạm vi nguồn; số lượng phương trình trong kho không phải số thí nghiệm đã được đo cho mẫu của bạn. Ký hiệu (s), (l), (g), (aq) lần lượt chỉ rắn, lỏng, khí và dung dịch nước.\n\n### 1. Tạo phức chất\n\n```text\nCuCl2(aq) + 2HCl(aq) ⇌ H2[CuCl4](aq)\n```\n\n**Điều kiện:** HCl đặc dư chuyển màu dung dịch đồng(II) từ xanh lam sang xanh lục vàng của phức [CuCl4]2−.\n\n**Quan sát theo hồ sơ:** Dung dịch đổi từ xanh lam sang xanh lục vàng.\n\nPhương trình mô tả biến đổi hóa học trong điều kiện đã ghi; các chất bổ sung và bước tách phải được xét riêng.\n\n**Phương trình ion rút gọn:** `Cu^2+(aq) + 4Cl^-(aq) + 2H^+(aq) ⇌ H2[CuCl4](aq)`\n\nMũi tên ⇌ chỉ quá trình thuận nghịch; cân bằng phương trình không có nghĩa chất phản ứng chuyển hóa hoàn toàn.\n\nNguồn quy tắc của họ phản ứng: [OpenStax Chemistry 2e, 19.2 — Coordination Chemistry of Transition Metals](https://openstax.org/books/chemistry-2e/pages/19-2-coordination-chemistry-of-transition-metals). Đây là căn cứ cho quy tắc, không phải biên bản đo riêng phương trình này.\n\n## Tự kiểm tra\n\n**Câu 1.** Theo công thức H₂[CuCl₄], có bao nhiêu nguyên tử H và bao nhiêu nguyên tử tất cả?\n\n**Câu 2.** Trong phương trình đầu tiên, chất của hồ sơ xuất hiện ở vế nào? Có thể bỏ điều kiện phản ứng và vẫn kết luận chắc chắn hiện tượng không?\n\n<details><summary>Xem lời giải</summary>\n\n**Câu 1:** Theo công thức có **2 nguyên tử H**, tổng số đếm là **7**. Cần đọc thêm cấu tạo để biết cách nối nguyên tử.\n\n**Câu 2:** Công thức xuất hiện ở vế sản phẩm trong ví dụ này. Điều kiện ảnh hưởng dạng tồn tại, chiều phản ứng và hiện tượng, nên phải đọc cùng phương trình.\n\n</details>\n\n## Nguồn và đọc tiếp\n\n- [Mô hình tương tác · H2[CuCl4]](/tien-ich/cau-truc-3d/?compound=formula-H2%5BCuCl4%5D)\n- [OpenStax · Khối lượng theo công thức và mol](https://openstax.org/books/chemistry-2e/pages/3-1-formula-mass-and-the-mole-concept)\n- [OpenStax · Thành phần phần trăm và công thức hóa học](https://openstax.org/books/chemistry-2e/pages/3-2-determining-empirical-and-molecular-formulas)\n- [OpenStax · Hợp chất ion và hợp chất phân tử](https://openstax.org/books/chemistry-2e/pages/2-6-ionic-and-molecular-compounds)\n- [OpenStax · Mạng tinh thể](https://openstax.org/books/chemistry-2e/pages/10-6-lattice-structures-in-crystalline-solids)\n\nPhân biệt dữ liệu định danh, tọa độ mô hình và quy tắc phản ứng. Mỗi nguồn hỗ trợ phần thông tin tương ứng; một đường dẫn không bảo đảm mọi tính chất ở mọi điều kiện."
+}

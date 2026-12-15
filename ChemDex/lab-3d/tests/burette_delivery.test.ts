@@ -130,6 +130,7 @@ describe('burette delivery material and interaction guards', () => {
     state.redo();
     expect(useAppStore.getState().burette).toMatchObject({ reagentFormula: 'HCl (dil)', concentration_M: .05, currentVolume_ml: 50 });
     expect(dispenseOneBuretteDrop().transferred_ml).toBeCloseTo(.05, 12);
+    useAppStore.getState().advanceBuretteFlights(1);
     expect(useAppStore.getState().titrationHistory[0]).toMatchObject({ reagentFormula: 'HCl (dil)', concentration_M: .05, outcome: 'received' });
     expect(useAppStore.getState().vessels.receiverA.ph).toBeLessThan(2);
   });
@@ -137,6 +138,7 @@ describe('burette delivery material and interaction guards', () => {
   it('splits the volume series on concentration changes and a new sample, and clears only the chosen run', () => {
     function dose() {
       expect(dispenseOneBuretteDrop().ok).toBe(true);
+      useAppStore.getState().advanceBuretteFlights(1);
       useInstrumentStore.getState().clearBurettePresentations();
       return useAppStore.getState().titrationHistory.at(-1)!;
     }
@@ -174,6 +176,7 @@ describe('burette delivery material and interaction guards', () => {
       state.setupExperimentPreset('acid_base_titration');
       expect(alignSelectedVessel('burette').ok).toBe(true);
       expect(dispenseOneBuretteDrop().ok).toBe(true);
+      useAppStore.getState().advanceBuretteFlights(1);
       return useAppStore.getState().titrationHistory.at(-1)!;
     }
     const first = deliverToPresetFlask();
@@ -187,6 +190,7 @@ describe('burette delivery material and interaction guards', () => {
   it('does not append to an older curve after clearing the last run and reloading its former stock', () => {
     function dose() {
       expect(dispenseOneBuretteDrop().ok).toBe(true);
+      useAppStore.getState().advanceBuretteFlights(1);
       useInstrumentStore.getState().clearBurettePresentations();
       return useAppStore.getState().titrationHistory.at(-1)!;
     }
@@ -241,6 +245,21 @@ describe('burette delivery material and interaction guards', () => {
 
   it('couples the finite final source loss to target mass/moles, titration history and one presentation', () => {
     expect(dispenseOneBuretteDrop().transferred_ml).toBeCloseTo(.02, 12);
+    const released = useAppStore.getState();
+    expect(released.burette.currentVolume_ml).toBe(0);
+    expect(released.buretteFlights).toHaveLength(1);
+    const half = released.buretteFlights[0].receipt.flight.flightTime / 2;
+    released.advanceBuretteFlights(half);
+    expect(useAppStore.getState().vessels.receiverA.mass_g).toBe(0);
+    expect(useAppStore.getState().titrationHistory).toHaveLength(0);
+    expect(useAppStore.getState().buretteFlights[0].sample.mass_g).toBeCloseTo(.02, 12);
+    released.setSelectedVesselId('receiverB');
+    released.setSimulationPaused(true);
+    released.advanceBuretteFlights(1);
+    expect(useAppStore.getState().titrationHistory).toHaveLength(0);
+    released.setSimulationPaused(false);
+    released.advanceBuretteFlights(half);
+    expect(useAppStore.getState().buretteFlights).toHaveLength(0);
     const state = useAppStore.getState(), target = state.vessels.receiverA;
     expect(state.burette.currentVolume_ml).toBe(0); expect(target.volume_ml).toBeCloseTo(.02, 12);
     expect(target.mass_g).toBeCloseTo(.02, 12);
@@ -256,6 +275,73 @@ describe('burette delivery material and interaction guards', () => {
     expect(useAppStore.getState().vessels.receiverB.mass_g).toBe(0);
     expect(dispenseOneBuretteDrop().ok).toBe(false);
     expect(useInstrumentStore.getState().burettePresentations).toHaveLength(1);
+  });
+
+  it.each(['removed', 'locked', 'moved', 'sealed', 'replaced'])('keeps a missed drop after the target is %s', change => {
+    const state = useAppStore.getState();
+    state.dispenseBuretteDrop('receiverA');
+    const target = receiver();
+    if (change === 'locked') target.isLocked = true;
+    if (change === 'sealed') target.isSealed = true;
+    if (change === 'moved') target.position[0] += 2;
+    if (change === 'replaced') target.effectSampleRevision = 1;
+    useAppStore.setState({ vessels: change === 'removed' ? {} : { receiverA: target } });
+    state.advanceBuretteFlights(1);
+    state.advanceBuretteFlights(1);
+    const final = useAppStore.getState();
+    expect(final.titrationHistory).toHaveLength(0);
+    expect(final.buretteFlights).toHaveLength(0);
+    expect(target.volume_ml).toBe(0);
+    expect(Object.values(final.spills).reduce((sum, spill) => sum + spill.volume_ml, 0)).toBeCloseTo(.02, 12);
+  });
+
+  it('routes the excess over the rim when a receiver fills during flight', () => {
+    const state = useAppStore.getState();
+    state.updateBurette({ currentVolume_ml: .05 });
+    state.dispenseBuretteDrop('receiverA');
+    const v = receiver();
+    v.volume_ml = v.mass_g = 99.99;
+    v.contents = [{ formula: 'H2O', phase: 'l', mass_g: 99.99, moles: 99.99 / 18.015 }];
+    useAppStore.setState({ vessels: { receiverA: v } });
+    state.advanceBuretteFlights(1);
+    const final = useAppStore.getState();
+    expect(final.vessels.receiverA.volume_ml).toBeCloseTo(100, 10);
+    expect(final.titrationHistory[0].dispensedVolume_ml).toBeCloseTo(.01, 10);
+    expect(final.inFlightPours.reduce((n, p) => n + p.sample.volume_ml, 0)).toBeCloseTo(.04, 10);
+  });
+
+  it('uses each issued concentration once across a large step', () => {
+    const state = useAppStore.getState();
+    state.updateBurette({ currentVolume_ml: .1 });
+    state.dispenseBuretteDrop('receiverA');
+    state.updateBurette({ concentration_M: .1 });
+    state.dispenseBuretteDrop('receiverA');
+    state.advanceBuretteFlights(0);
+    expect(useAppStore.getState().titrationHistory).toHaveLength(0);
+    state.advanceBuretteFlights(2);
+    const readings = useAppStore.getState().titrationHistory;
+    expect(readings.map(p => p.concentration_M)).toEqual([.2, .1]);
+    expect(readings[0].runId).not.toBe(readings[1].runId);
+  });
+
+  it('persists a half-fallen drop and completes the restored dose once', () => {
+    vi.useFakeTimers();
+    const data = new Map<string, string>();
+    vi.stubGlobal('window', {}); vi.stubGlobal('localStorage', { getItem: (key: string) => data.get(key) ?? null,
+      setItem: (key: string, value: string) => { data.set(key, value); } });
+    const state = useAppStore.getState();
+    state.dispenseBuretteDrop('receiverA');
+    const half = useAppStore.getState().buretteFlights[0].receipt.flight.flightTime / 2;
+    state.advanceBuretteFlights(half);
+    vi.advanceTimersByTime(1100);
+    const restored = loadPersistedLabState()!;
+    expect(restored.materials?.buretteFlights?.[0].receipt.elapsed_s).toBeCloseTo(half, 12);
+    expect(restored.materials?.titrationHistory).toHaveLength(0);
+    useAppStore.setState({ vessels: restored.vessels, buretteFlights: restored.materials!.buretteFlights! });
+    state.advanceBuretteFlights(half);
+    state.advanceBuretteFlights(half);
+    expect(useAppStore.getState().titrationHistory).toHaveLength(1);
+    expect(useAppStore.getState().vessels.receiverA.mass_g).toBeCloseTo(.02, 12);
   });
 
   it('rejects an overflowing presentation queue before target or source matter changes', () => {
@@ -284,6 +370,7 @@ describe('burette delivery material and interaction guards', () => {
     pushHistorySnapshot('RESET', baseline.vessels, baseline.burners, 'Burette batch baseline', 'Bản gốc buret', {
       inFlightPours: [], spills: {}, wasteMass_g: 0, wasteContents: [], burette: baseline.burette, titrationHistory: [] });
     for (let i = 0; i < 3; i++) useAppStore.getState().dispenseBuretteDrop('receiverA');
+    useAppStore.getState().advanceBuretteFlights(1);
     expect(useAppStore.getState().vessels.receiverA.mass_g).toBeCloseTo(.12, 12);
     expect(useAppStore.getState().titrationHistory).toHaveLength(3);
     useAppStore.getState().undo();
@@ -298,7 +385,9 @@ describe('burette delivery material and interaction guards', () => {
 
   it('undoes and redoes source inventory, target material and titration history as one transaction', () => {
     const before = readLedger();
-    useAppStore.getState().dispenseBuretteDrop('receiverA'); const accepted = readLedger();
+    useAppStore.getState().dispenseBuretteDrop('receiverA');
+    useAppStore.getState().advanceBuretteFlights(1);
+    const accepted = readLedger();
     useAppStore.getState().undo(); expect(readLedger()).toEqual(before);
     expect(useInstrumentStore.getState().burettePresentations).toHaveLength(0);
     useAppStore.getState().redo(); expect(readLedger()).toEqual(accepted);
@@ -311,6 +400,7 @@ describe('burette delivery material and interaction guards', () => {
     vi.stubGlobal('window', {}); vi.stubGlobal('localStorage', { getItem: (key: string) => data.get(key) ?? null,
       setItem: (key: string, value: string) => { data.set(key, value); } });
     useAppStore.getState().dispenseBuretteDrop('receiverA');
+    useAppStore.getState().advanceBuretteFlights(1);
     vi.advanceTimersByTime(1100);
     const restored = loadPersistedLabState();
     expect(restored?.vessels.receiverA.mass_g).toBeCloseTo(.02, 12);

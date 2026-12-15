@@ -5,7 +5,7 @@ import { getVesselProfile } from '../pour/physics/profiles';
 import { vesselLiquidSurfaceY } from '../science/vesselGeometry';
 import { vesselLocalToWorld } from '../science/vesselScale';
 import { HANDHELD_PIPETTE_TIP_LOCAL_Y, dropFlightPosition, dropRadius, verticalDropFlight,
-  type DropPoint, type VerticalDropFlight } from './dropFlight';
+  type DropOptics, type DropPoint, type VerticalDropFlight } from './dropFlight';
 
 export const MAX_PIPETTE_PRESENTATIONS = 32;
 export const PIPETTE_DISCRETE_LIMIT_ML = 0.2;
@@ -16,6 +16,7 @@ export const PIPETTE_TARGET_ROTATION_TOLERANCE_RAD = 1e-5;
 
 export interface PipetteInventoryView { volume_ml: number; color: string | null }
 export interface PipettePresentationInput {
+  optics?: DropOptics;
   target: VesselState;
   epoch: number;
   direction: 'aspirate' | 'dispense';
@@ -24,6 +25,7 @@ export interface PipettePresentationInput {
   after: PipetteInventoryView;
 }
 export interface PipettePresentation {
+  optics?: DropOptics;
   id: number;
   targetId: string;
   targetSignature: string;
@@ -100,7 +102,7 @@ export function makePipettePresentation(input: PipettePresentationInput, id: num
   const position_s = 0.25, drain_s = 0.1;
   const tail_s = direction === 'dispense' && !drops.length ? streamPath({ outlet, surface }).flightTime : 0;
   const targetRotation = orientation;
-  return { id, targetId: target.id, targetSignature: pipetteTargetSignature(target), targetType: target.type,
+  return { id, optics: input.optics, targetId: target.id, targetSignature: pipetteTargetSignature(target), targetType: target.type,
     targetCapacity_ml: target.capacity_ml,
     targetPose: { position: [...target.position], rotation: targetRotation.toArray() as [number, number, number, number] },
     epoch, direction, volume_ml, color, toolRotation: targetRotation.toArray() as [number, number, number, number],

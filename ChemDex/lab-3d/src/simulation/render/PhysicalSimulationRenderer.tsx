@@ -15,6 +15,7 @@ import { physicalEffectsRuntime } from '../core/PhysicalEffectsRuntime';
 import { bubbleOpacity, withParticleOpacity } from './particleAppearance';
 import { activePrecipitateVessels, precipitateSceneBudget } from './precipitateBudget';
 import { studioProgramForReaction } from '../../engine/studioProgram';
+import { NOOP_RAYCAST } from '../../utils/raycast';
 
 
 export interface PhysicalSimulationRendererProps {
@@ -46,11 +47,25 @@ export const PhysicalSimulationRenderer = React.memo(function PhysicalSimulation
   const external = runtime?.externallyStepped ?? false;
   const componentSignature = useVesselVisualState(state => {
     const vessel = state.vessels[vesselId];
-    if (!vessel) return '[]';
+    if (!vessel) return '';
     const active = reactionPrecipitateSubstance || vessel.precipitateSubstance;
-    return JSON.stringify(freePrecipitateCohorts(vessel, active).map(c => [c.key, c.formula, c.formation]));
+    const cohorts = freePrecipitateCohorts(vessel, active);
+    if (!cohorts.length) return '';
+    let sig = '';
+    for (let i = 0; i < cohorts.length; i++) {
+      const c = cohorts[i];
+      if (i > 0) sig += '\u0001';
+      sig += `${c.key}\u0002${c.formula}\u0002${c.formation ?? ''}`;
+    }
+    return sig;
   });
-  const components = useMemo(() => JSON.parse(componentSignature) as [string, string, string | null][], [componentSignature]);
+  const components = useMemo<[string, string, string | null][]>(() => {
+    if (!componentSignature) return [];
+    return componentSignature.split('\u0001').map(part => {
+      const [key, formula, formation] = part.split('\u0002');
+      return [key, formula, formation || null];
+    });
+  }, [componentSignature]);
   const effectiveTier = useQualityStore((state) => state.effectiveTier);
   const mgr = useMemo(() => runtime?.manager ?? SimulationEngine.getManager(vesselId, effectiveTier), [runtime?.manager, vesselId, effectiveTier]);
   const activePrecipitates = useVesselVisualState(state => activePrecipitateVessels(state.vessels));
@@ -180,35 +195,31 @@ export const PhysicalSimulationRenderer = React.memo(function PhysicalSimulation
         }
       } else {
         bubbleMeshRef.current.visible = true;
-        bubbleMeshRef.current.count = bList.length;
-        for (let i = 0; i < bList.length; i++) {
-          if (i < bList.length) {
-            const b = bList[i];
-            (bubbleGeometry.getAttribute('aParticleOpacity') as THREE.InstancedBufferAttribute).setX(i, bubbleOpacity(b));
-            scratchPos.set(b.x, b.y, b.z);
-            scratchQuat.copy(inverseBodyQuat).multiply(cam.quaternion);
+        const bCount = Math.min(bList.length, mgr.boilingSystem.maxBubbles);
+        bubbleMeshRef.current.count = bCount;
+        const bubbleOpacityAttr = bubbleGeometry.getAttribute('aParticleOpacity') as THREE.InstancedBufferAttribute;
+        const bubbleOpacityArr = bubbleOpacityAttr.array as Float32Array;
+        scratchQuat.copy(inverseBodyQuat).multiply(cam.quaternion);
+        for (let i = 0; i < bCount; i++) {
+          const b = bList[i];
+          bubbleOpacityArr[i] = bubbleOpacity(b);
+          scratchPos.set(b.x, b.y, b.z);
 
-            // Volume-preserving oblate spheroidal deformation
-            const ar = Math.max(0.5, Math.min(1.2, b.aspectRatio));
-            const radY = b.radius * Math.pow(ar, 2 / 3);
-            const radH = b.radius / Math.pow(ar, 1 / 3);
-            scratchScale.set(radH * 2, radY * 2, radH * 2);
+          // Volume-preserving oblate spheroidal deformation
+          const ar = Math.max(0.5, Math.min(1.2, b.aspectRatio));
+          const radY = b.radius * Math.pow(ar, 2 / 3);
+          const radH = b.radius / Math.pow(ar, 1 / 3);
+          scratchScale.set(radH * 2, radY * 2, radH * 2);
 
-            scratchMat4.compose(scratchPos, scratchQuat, scratchScale);
-            bubbleMeshRef.current.setMatrixAt(i, scratchMat4);
-          } else {
-            scratchPos.set(0, -9999, 0);
-            scratchScale.set(0, 0, 0);
-            scratchMat4.compose(scratchPos, scratchQuat, scratchScale);
-            bubbleMeshRef.current.setMatrixAt(i, scratchMat4);
-          }
+          scratchMat4.compose(scratchPos, scratchQuat, scratchScale);
+          bubbleMeshRef.current.setMatrixAt(i, scratchMat4);
         }
         bubbleMeshRef.current.instanceMatrix.needsUpdate = true;
         bubbleMeshRef.current.instanceMatrix.clearUpdateRanges();
-        bubbleMeshRef.current.instanceMatrix.addUpdateRange(0, bList.length * 16);
-        (bubbleGeometry.getAttribute('aParticleOpacity') as THREE.InstancedBufferAttribute).clearUpdateRanges();
-        (bubbleGeometry.getAttribute('aParticleOpacity') as THREE.InstancedBufferAttribute).addUpdateRange(0, bList.length);
-        bubbleGeometry.getAttribute('aParticleOpacity').needsUpdate = true;
+        bubbleMeshRef.current.instanceMatrix.addUpdateRange(0, bCount * 16);
+        bubbleOpacityAttr.clearUpdateRanges();
+        bubbleOpacityAttr.addUpdateRange(0, bCount);
+        bubbleOpacityAttr.needsUpdate = true;
       }
     }
 
@@ -216,8 +227,6 @@ export const PhysicalSimulationRenderer = React.memo(function PhysicalSimulation
     if (evaporationMeshRef.current) {
       // Mist particles already live in world space once emitted. Cancel the
       // container transform while retaining the same React ownership/lifecycle.
-      if (bodyMatrix) evaporationMeshRef.current.matrix.copy(bodyMatrix).invert();
-      evaporationMeshRef.current.updateWorldMatrix(false, false);
       const eList = mgr.evaporationSystem.particles;
       if (eList.length === 0) {
         evaporationMeshRef.current.count = 0;
@@ -225,39 +234,43 @@ export const PhysicalSimulationRenderer = React.memo(function PhysicalSimulation
           evaporationMeshRef.current.visible = false;
         }
       } else {
+        if (bodyMatrix) evaporationMeshRef.current.matrix.copy(bodyMatrix).invert();
+        evaporationMeshRef.current.updateWorldMatrix(false, false);
         evaporationMeshRef.current.visible = true;
-        evaporationMeshRef.current.count = eList.length;
-        for (let i = 0; i < eList.length; i++) {
-          if (i < eList.length) {
-            const e = eList[i];
-            scratchPos.set(e.x, e.y, e.z);
-            scratchQuat.copy(cam.quaternion);
-            const appearance = mistParticleAppearance(e);
-            scratchScale.setScalar(appearance.diameter);
-            (vaporGeometry.getAttribute('aMistOpacity') as THREE.InstancedBufferAttribute).setX(i, appearance.opacity);
-            (vaporGeometry.getAttribute('aMistStructure') as THREE.InstancedBufferAttribute).setXY(i, e.curlSeed, e.age);
+        const eCount = Math.min(eList.length, mgr.evaporationSystem.maxParticles);
+        evaporationMeshRef.current.count = eCount;
+        const mistOpacityAttr = vaporGeometry.getAttribute('aMistOpacity') as THREE.InstancedBufferAttribute;
+        const mistStructAttr = vaporGeometry.getAttribute('aMistStructure') as THREE.InstancedBufferAttribute;
+        const mistOpacityArr = mistOpacityAttr.array as Float32Array;
+        const mistStructArr = mistStructAttr.array as Float32Array;
+        scratchQuat.copy(cam.quaternion);
+        for (let i = 0; i < eCount; i++) {
+          const e = eList[i];
+          scratchPos.set(e.x, e.y, e.z);
+          const appearance = mistParticleAppearance(e);
+          scratchScale.setScalar(appearance.diameter);
+          mistOpacityArr[i] = appearance.opacity;
+          mistStructArr[i * 2] = e.curlSeed;
+          mistStructArr[i * 2 + 1] = e.age;
 
-            scratchMat4.compose(scratchPos, scratchQuat, scratchScale);
-            evaporationMeshRef.current.setMatrixAt(i, scratchMat4);
-          } else {
-            scratchPos.set(0, -9999, 0);
-            scratchScale.set(0, 0, 0);
-            scratchMat4.compose(scratchPos, scratchQuat, scratchScale);
-            evaporationMeshRef.current.setMatrixAt(i, scratchMat4);
-          }
+          scratchMat4.compose(scratchPos, scratchQuat, scratchScale);
+          evaporationMeshRef.current.setMatrixAt(i, scratchMat4);
         }
         evaporationMeshRef.current.instanceMatrix.needsUpdate = true;
         evaporationMeshRef.current.instanceMatrix.clearUpdateRanges();
-        evaporationMeshRef.current.instanceMatrix.addUpdateRange(0, eList.length * 16);
-        (vaporGeometry.getAttribute('aMistOpacity') as THREE.InstancedBufferAttribute).clearUpdateRanges();
-        (vaporGeometry.getAttribute('aMistOpacity') as THREE.InstancedBufferAttribute).addUpdateRange(0, eList.length);
-        (vaporGeometry.getAttribute('aMistStructure') as THREE.InstancedBufferAttribute).clearUpdateRanges();
-        (vaporGeometry.getAttribute('aMistStructure') as THREE.InstancedBufferAttribute).addUpdateRange(0, eList.length * 2);
-        vaporGeometry.getAttribute('aMistOpacity').needsUpdate = true;
-        vaporGeometry.getAttribute('aMistStructure').needsUpdate = true;
+        evaporationMeshRef.current.instanceMatrix.addUpdateRange(0, eCount * 16);
+        mistOpacityAttr.clearUpdateRanges();
+        mistOpacityAttr.addUpdateRange(0, eCount);
+        mistStructAttr.clearUpdateRanges();
+        mistStructAttr.addUpdateRange(0, eCount * 2);
+        mistOpacityAttr.needsUpdate = true;
+        mistStructAttr.needsUpdate = true;
       }
     }
   }, FRAME_ORDER.physics);
+
+  const readOpticalCohorts = React.useCallback(() => [...mgr.precipitationSystems.values()].map(system => ({
+    mass_g: system.sedimentBed.amount_g, profile: system.profile })), [mgr]);
 
   return (
     <group ref={groupRef} name={`physical_sim_${vesselId}`}>
@@ -268,6 +281,7 @@ export const PhysicalSimulationRenderer = React.memo(function PhysicalSimulation
         args={[undefined, undefined, mgr.boilingSystem.maxBubbles]}
         geometry={bubbleGeometry}
         material={bubbleMaterial}
+        raycast={NOOP_RAYCAST}
         frustumCulled={false}
         renderOrder={5}
         visible={false}
@@ -284,8 +298,7 @@ export const PhysicalSimulationRenderer = React.memo(function PhysicalSimulation
         baseY={baseY}
         radius={radius}
         sedimentBed={mgr.sedimentBed}
-        readOpticalCohorts={() => [...mgr.precipitationSystems.values()].map(system => ({
-          mass_g: system.sedimentBed.amount_g, profile: system.profile }))}
+        readOpticalCohorts={readOpticalCohorts}
       />
 
       {/* 4. Surface Evaporation Vapor InstancedMesh */}
@@ -296,6 +309,7 @@ export const PhysicalSimulationRenderer = React.memo(function PhysicalSimulation
         args={[undefined, undefined, mgr.evaporationSystem.maxParticles]}
         geometry={vaporGeometry}
         material={vaporMaterial}
+        raycast={NOOP_RAYCAST}
         frustumCulled={false}
         renderOrder={6}
         visible={false}

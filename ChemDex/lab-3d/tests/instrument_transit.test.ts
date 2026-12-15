@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { VesselState } from '../src/types/chemistry';
 import { makeBurettePresentation } from '../src/handling/burettePresentation';
 import { advancePipettePresentations, makePipettePresentation } from '../src/handling/pipettePresentation';
-import { deliveryVolumes, jetSegment, streamPath } from '../src/handling/instrumentTransit';
+import { validInstrumentFlights, deliveryVolumes, jetSegment, streamPath } from '../src/handling/instrumentTransit';
 
 const target = { id: 'target', name: 'Target', type: 'beaker', capacity_ml: 100,
   position: [1.25, -.135, -.8], rotationY: 0, isLocked: false, volume_ml: 10,
@@ -44,6 +44,19 @@ describe('instrument flight and contact', () => {
         expect(previous).toBeCloseTo(volume, 12);
       }
     });
+
+  it('rejects incomplete, out-of-order and corrupt saved droplet paths', () => {
+    const valid = (receipt: ReturnType<typeof pipette>) => validInstrumentFlights({
+      pipetteFlights: [{ receipt, historyKey: 'test', revision: 0,
+        sample: { volume_ml: .12, mass_g: .12, temperature_c: 25, color: '#fff', substances: [], contents: [] } }],
+    } as Parameters<typeof validInstrumentFlights>[0]);
+    const r = pipette(.12);
+    expect(valid(r)).toBe(true);
+    expect(valid({ ...r, drops: r.drops.slice(1) })).toBe(false);
+    expect(valid({ ...r, drops: [...r.drops].reverse() })).toBe(false);
+    r.drops[0].flight.gravity = -1;
+    expect(valid(r)).toBe(false);
+  });
 
   it('moves both ends of a short stream and emits no ripple at release', () => {
     const r = pipette(.21), flight = streamPath(r).flightTime;

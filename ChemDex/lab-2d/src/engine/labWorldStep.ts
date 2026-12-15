@@ -1,8 +1,13 @@
 import { leadIodideLayers } from './leadIodideLayers';
-import type { ActiveExternalPour2D, ActivePour, EquipmentState, EquipmentType, SpillPuddle } from '../types/equipment';
+import type { ActiveExternalPour2D, ActivePour, EquipmentState, EquipmentType, GasConnection2D, SpillPuddle } from '../types/equipment';
 import type { SimulationResult, SubstanceQuantity } from '../types/chemistry';
 import type { LabLogEntry } from '../types/experiment';
-import type { ActivePourVfxState, SimTimeScale } from '../store/labStoreTypes';
+import type { ActivePourVfxState, LiveReactionBanner2D, SimTimeScale } from '../store/labStoreTypes';
+import {
+  SHARED_FLAME_TEST_SPECTRA,
+  SHARED_GAS_PROFILES,
+} from '@shared/chemistry/lab-species-visuals.mjs';
+import { computeMolarMass, parseChemicalFormula } from '../chemistry/core/formula';
 import {
   applyChemicalDoseDeltaOnVessel,
   applySimResultToEquipment,
@@ -100,6 +105,8 @@ export interface LabWorldStepInput {
   safetyAlerts: SafetyViolationAlert[];
   ppe: PPEState2D;
   titrationTrace?: TitrationTraceSample[];
+  gasConnections?: GasConnection2D[];
+  cobaltGlassActive?: boolean;
 }
 
 export interface LabWorldStepResult {
@@ -114,9 +121,11 @@ export interface LabWorldStepResult {
     spillPuddles: SpillPuddle[];
     safetyAlerts: SafetyViolationAlert[];
     titrationTrace?: TitrationTraceSample[];
+    gasConnections?: GasConnection2D[];
   };
   newLogs: LabLogEntry[];
   geminiCheckVesselIds: string[];
+  latestReactionBanner?: LiveReactionBanner2D | null;
 }
 
 /**
@@ -139,6 +148,27 @@ export function stepLabWorld(
   let nextActivePourVfx = state.activePourVfx;
   const prevExternalDoses = state.activeExternalDoses;
   const remainingExternalDoses: ActiveExternalPour2D[] = [];
+  let latestReactionBanner: LiveReactionBanner2D | null = null;
+  const recordReactionBanner = (
+    vesselId: string,
+    rx: { reactionId: string; equation: string; name_vi?: string; name_en?: string; observable_vi?: string; observable_en?: string; heatReleased_J?: number; extent_moles?: number }
+  ) => {
+    const deltaH_kJ =
+      rx.heatReleased_J !== undefined && rx.extent_moles && rx.extent_moles > 1e-8
+        ? Math.round((-rx.heatReleased_J / (rx.extent_moles * 1000)) * 10) / 10
+        : undefined;
+    latestReactionBanner = {
+      id: `banner_${rx.reactionId}_${nowMs}`,
+      vesselId,
+      equation: rx.equation,
+      name_vi: rx.name_vi || rx.equation,
+      name_en: rx.name_en || rx.equation,
+      observable_vi: rx.observable_vi || rx.name_vi || rx.equation,
+      observable_en: rx.observable_en || rx.name_en || rx.equation,
+      deltaH_kJ,
+      timestamp: nowMs,
+    };
+  };
   let externalDoseChanged = false;
   let nextWorkbenchEscapedGas = state.workbenchEscapedGas_g;
   let nextTitrationTrace = state.titrationTrace ?? [];
@@ -445,9 +475,32 @@ export function stepLabWorld(
         const remSrcContents: SubstanceQuantity[] = [];
         const transferred: SubstanceQuantity[] = [];
 
+        const precipSet = new Set(
+          (srcEq.precipitateLayers ?? []).map(l => l.formula.toUpperCase())
+        );
+        if (srcEq.precipitateSubstance) precipSet.add(srcEq.precipitateSubstance.toUpperCase());
+
         for (const item of srcEq.contents) {
           if (item.state === 's') {
-            remSrcContents.push({ ...item });
+            // Transfer suspended precipitates proportionally with liquid (especially when pouring into a filter funnel!),
+            // while keeping stationary metal nails/ribbons/chunks safely at the bottom of an unstirred beaker.
+            const isSuspendedPrecip =
+              precipSet.has(item.formula.toUpperCase()) ||
+              (tgtEq.type === 'funnel' && Boolean(srcEq.hasPrecipitate || srcEq.isStirred));
+            if (!isSuspendedPrecip) {
+              remSrcContents.push({ ...item });
+              continue;
+            }
+            const suspendFrac = Math.min(1, frac * (tgtEq.type === 'funnel' || srcEq.isStirred ? 1.0 : 0.78));
+            const totalItemMove = item.moles * suspendFrac;
+            const totalMassMove = item.mass_g * suspendFrac;
+            const tgtMoles = totalItemMove * movedFrac;
+            const tgtMass = totalMassMove * movedFrac;
+            if (tgtMoles > 1e-9) transferred.push({ ...item, moles: tgtMoles, mass_g: tgtMass });
+            const remM = item.moles - totalItemMove;
+            if (remM > 1e-8) {
+              remSrcContents.push({ ...item, moles: remM, mass_g: Math.max(0, item.mass_g - totalMassMove) });
+            }
             continue;
           }
           const totalItemMove = item.moles * frac;
@@ -465,8 +518,8 @@ export function stepLabWorld(
         const srcMass = (srcEq.tare_g || 0) + remSrcContents.reduce((s, c) => s + c.mass_g, 0);
         const updatedSrc: EquipmentState = {
           ...srcEq,
-          volume_ml: Math.round(newSrcVol * 10) / 10,
-          mass_g: Math.round(srcMass * 100) / 100,
+          volume_ml: Math.round(newSrcVol * 100) / 100,
+          mass_g: Math.round(srcMass * 1000) / 1000,
           contents: remSrcContents,
           viscosity_mPa_s: srcProps.viscosity_mPa_s,
           surfaceTension_N_m: srcProps.surfaceTension_N_m,
@@ -625,6 +678,19 @@ export function stepLabWorld(
         if (acidDilutionAlert) {
           effects.sound.playWarningAlarm();
           effects.vfx.triggerController(tgtEq, 'water_into_conc_h2so4_explosion');
+          for (const offset of [-64, -30, 32, 66]) {
+            newlyCreatedSpills.push({
+              id: `spill_h2so4_ext_${nowMs}_${offset}`,
+              x: tgtEq.x + tgtEq.width * 0.5 + offset,
+              y: tgtEq.y + tgtEq.height - 2,
+              volume_ml: 1.6,
+              colorHex: '#fef08a',
+              formula: 'H2SO4',
+              ph: 0.2,
+              radius_px: 19,
+              timestamp: nowMs,
+            });
+          }
           newlyTriggeredAlerts.push(acidDilutionAlert);
         }
       }
@@ -677,6 +743,7 @@ export function stepLabWorld(
 
         if (delivered.simResult.reactionsOccurred.length > 0) {
           for (const rx of delivered.simResult.reactionsOccurred) {
+            recordReactionBanner(tgtEq.id, rx);
             const alreadyLogged = newLogs.some(l => l.vesselId === tgtEq.id && l.reactionId === rx.reactionId);
             if (!alreadyLogged) {
               newLogs.push({
@@ -978,6 +1045,7 @@ export function stepLabWorld(
         // Check if any synchronous thermal reactions occurred during this tick
         if (sim && sim.reactionsOccurred.length > 0) {
           for (const rx of sim.reactionsOccurred) {
+            recordReactionBanner(eq.id, rx);
             newLogs.push({
               id: `log_thermal_rx_${nowMs}_${Math.random().toString(36).substr(2, 4)}`,
               timestamp: nowMs,
@@ -1001,6 +1069,12 @@ export function stepLabWorld(
         if (heatingBurnerId && flameColorHex) {
           activeBurnerFlameColors[heatingBurnerId] = flameColorHex;
         }
+        const heatingBurnerEq = heatingBurnerId ? (nextEquipment[heatingBurnerId] || state.equipment[heatingBurnerId]) : undefined;
+        const flameLickColorHex = heatingBurnerEq
+          ? (flameColorHex || (heatingBurnerEq.burnerFlameMode === 'luminous' ? '#f59e0b' : '#38bdf8'))
+          : isBeingHeated
+            ? '#f97316'
+            : undefined;
 
         const heatingRate = Math.round(((therm.temperature_c - currentEq.temperature_c) / Math.max(0.01, dt)) * 10) / 10;
         const showTripod =
@@ -1034,6 +1108,7 @@ export function stepLabWorld(
               fumeColorHex: sim.fumeColorHex || '#ffffff',
               isBeingHeated,
               hasOpenFlame,
+              flameLickColorHex,
               absorbedPower_W: isBeingHeated ? Math.round(heatPower_W) : 0,
               heatingRate_c_s: heatingRate,
               hasTripod: showTripod,
@@ -1056,6 +1131,7 @@ export function stepLabWorld(
               fumeColorHex: currentEq.fumeColorHex || '#ffffff',
               isBeingHeated,
               hasOpenFlame,
+              flameLickColorHex,
               absorbedPower_W: isBeingHeated ? Math.round(heatPower_W) : 0,
               heatingRate_c_s: heatingRate,
               hasTripod: showTripod,
@@ -1086,7 +1162,7 @@ export function stepLabWorld(
     }
   }
 
-  // 2a-condenser. Update Condenser cooling telemetry
+  // 2a-condenser. Update Condenser cooling telemetry (skip idle churn when no active heat load)
   for (const cond of activeCondensers) {
     const cfg = cond.condenserCooling!;
     const targetVessel = coupledCondenserVesselMap.get(cond.id);
@@ -1099,6 +1175,9 @@ export function stepLabWorld(
     const driveTemp = Math.max(0, vesselTemp - cfg.coolantInletTemp_c);
     const dutyScale = hotVessel?.isBoiling ? 0.85 : hotVessel && vesselTemp > cfg.coolantInletTemp_c + 5 ? 0.25 : 0;
     const coolingPower_W = Math.round(eps * Cmin * driveTemp * dutyScale * 10) / 10;
+    if (coolingPower_W <= 0.1 && (cond.condenserCoolingPower_W ?? 0) <= 0.1) {
+      continue;
+    }
     const outletTemp_c = Math.min(99, Math.round((cfg.coolantInletTemp_c + coolingPower_W / Math.max(0.1, Cmin)) * 10) / 10);
     const passedMl = (cond.coolantPassed_ml ?? 0) + cfg.flowRate_ml_s * dt;
     const heatReceivedJ = (cond.coolantHeatReceived_J ?? 0) + coolingPower_W * dt;
@@ -1148,6 +1227,7 @@ export function stepLabWorld(
 
         if (kTick.completedReactions.length > 0) {
           for (const rx of kTick.completedReactions) {
+            recordReactionBanner(eq.id, rx);
             newLogs.push({
               id: `log_kinetic_rx_${nowMs}_${Math.random().toString(36).substr(2, 4)}`,
               timestamp: nowMs,
@@ -1161,6 +1241,250 @@ export function stepLabWorld(
                 ph: nextEq.ph,
               },
             });
+          }
+        }
+      }
+    }
+  }
+
+  // 2b-gas. 2-Vessel Gas Delivery Tube Sparging (CO2->Ca(OH)2, Cl2->KI, SO2->KMnO4/Br2, H2S->CuSO4/Pb(NO3)2)
+  let nextGasConnections = state.gasConnections;
+  let gasConnectionsChanged = false;
+  if (state.gasConnections && state.gasConnections.length > 0) {
+    const updatedConns: GasConnection2D[] = [];
+    for (const conn of state.gasConnections) {
+      const src = nextEquipment[conn.sourceId];
+      const tgt = nextEquipment[conn.targetId];
+      if (!src || !tgt || !src.isContainer || !tgt.isContainer) {
+        gasConnectionsChanged = true;
+        continue;
+      }
+
+      // Find evolved or trapped gas in the generator vessel
+      const gasItemInContents = src.contents.find(c => c.state === 'g' && c.moles > 1e-6);
+      const escapedGasEntries = Object.entries(src.escapedGas_g ?? {}).filter(([, g]) => g > 1e-5);
+      const activeGasFormula = gasItemInContents?.formula ?? escapedGasEntries[0]?.[0];
+
+      if (activeGasFormula && !tgt.isShattered) {
+        const molarMass = Math.max(2, computeMolarMass(activeGasFormula));
+        const maxAvailableMoles = gasItemInContents
+          ? gasItemInContents.moles
+          : (escapedGasEntries[0]?.[1] ?? 0) / molarMass;
+        const flowRate_mol_s = Math.min(0.018, Math.max(0.004, maxAvailableMoles * 0.45));
+        const stepMoles = Math.min(maxAvailableMoles, flowRate_mol_s * dt);
+
+        if (stepMoles > 1e-6) {
+          const stepGrams = stepMoles * molarMass;
+          const gasProfile = SHARED_GAS_PROFILES[activeGasFormula];
+          const gasColorHex = gasProfile?.colorHex ?? src.gasColorHex ?? '#e2e8f0';
+
+          // Deduct transferred gas from generator
+          let nextSrcContents = src.contents;
+          let nextSrcEscaped = src.escapedGas_g;
+          if (gasItemInContents) {
+            nextSrcContents = src.contents
+              .map(c =>
+                c === gasItemInContents
+                  ? { ...c, moles: Math.max(0, c.moles - stepMoles), mass_g: Math.max(0, c.mass_g - stepGrams) }
+                  : c
+              )
+              .filter(c => c.moles > 1e-7 || c.formula.toUpperCase() === 'H2O');
+          } else if (src.escapedGas_g && src.escapedGas_g[activeGasFormula] !== undefined) {
+            nextSrcEscaped = {
+              ...src.escapedGas_g,
+              [activeGasFormula]: Math.max(0, src.escapedGas_g[activeGasFormula] - stepGrams),
+            };
+          }
+          nextEquipment[src.id] = {
+            ...src,
+            contents: nextSrcContents,
+            escapedGas_g: nextSrcEscaped,
+            freeGasMoles: Math.max(0, (src.freeGasMoles ?? 0) - stepMoles),
+          };
+
+          // Sparge gas into receiver vessel & run reaction cycle!
+          const mergedTgt = tgt.contents.map(c => ({ ...c }));
+          const existingGas = mergedTgt.find(
+            c => c.formula.toUpperCase() === activeGasFormula.toUpperCase() && c.state === 'g'
+          );
+          if (existingGas) {
+            existingGas.moles += stepMoles;
+            existingGas.mass_g += stepGrams;
+          } else {
+            mergedTgt.push({
+              formula: activeGasFormula,
+              moles: stepMoles,
+              mass_g: stepGrams,
+              state: 'g',
+            });
+          }
+
+          const tgtSim = runSimulationCycle(
+            mergedTgt,
+            tgt.volume_ml,
+            tgt.temperature_c,
+            tgt.isOn || false,
+            !tgt.isSealed,
+            { oxygenFraction: env.oxygenFraction }
+          );
+          // Filter unreacted sparged gas bubbles out of open receiver so gas doesn't accumulate infinitely
+          const cleanedContents = !tgt.isSealed
+            ? tgtSim.updatedContents.filter(c => !(c.state === 'g' && c.formula.toUpperCase() === activeGasFormula.toUpperCase()))
+            : tgtSim.updatedContents;
+          const tgtMass = (tgt.tare_g || 0) + cleanedContents.reduce((s, c) => s + c.mass_g, 0);
+          const prevTgtColor = tgt.liquidColorHex || '#f8fafc';
+          const hasSurfactantSoap = cleanedContents.some(c => {
+            const u = c.formula.toUpperCase();
+            return (u === 'SDS' || u === 'C17H35COONA') && c.moles > 1e-6;
+          });
+          const nextSoapDome =
+            activeGasFormula === 'H2' && hasSurfactantSoap
+              ? Math.min(1, (tgt.soapBubbleDome ?? 0) + Math.max(dt * 0.35, stepMoles * 28.0))
+              : tgt.soapBubbleDome;
+
+          const updatedTgt = applySimResultToEquipment(
+            tgt,
+            tgt.volume_ml,
+            tgtMass,
+            { ...tgtSim, updatedContents: cleanedContents, hasGas: true },
+            {
+              hasGas: true,
+              gasColorHex,
+              effervescenceSpeed: 'vigorous',
+              ...(nextSoapDome !== undefined ? { soapBubbleDome: nextSoapDome } : {}),
+            }
+          );
+          nextEquipment[tgt.id] = updatedTgt;
+          hasChanged = true;
+
+          if (tgtSim.reactionsOccurred.length > 0) {
+            effects.vfx.triggerColorMixing(updatedTgt, prevTgtColor, tgtSim.finalLiquidColorHex, 0, gasColorHex);
+            for (const rx of tgtSim.reactionsOccurred) {
+              recordReactionBanner(tgt.id, rx);
+              if (rx.controllerId) {
+                effects.vfx.triggerController(updatedTgt, rx.controllerId, {
+                  targetColorHex: tgtSim.finalLiquidColorHex,
+                });
+              }
+              newLogs.push({
+                id: `log_gas_tube_rx_${nowMs}_${Math.random().toString(36).slice(2, 5)}`,
+                timestamp: nowMs,
+                actionType: 'REACTION',
+                details_en: `Gas sparging (${activeGasFormula}): ${rx.equation}`,
+                details_vi: `Sục khí ${activeGasFormula}: ${rx.name_vi || rx.equation}`,
+                vesselId: tgt.id,
+                measurements: {
+                  volume_ml: updatedTgt.volume_ml,
+                  temperature_c: updatedTgt.temperature_c,
+                  ph: updatedTgt.ph,
+                },
+              });
+            }
+          }
+
+          if (
+            conn.activeGasFormula !== activeGasFormula ||
+            conn.activeGasColorHex !== gasColorHex ||
+            Math.abs((conn.flowRate_mol_s ?? 0) - flowRate_mol_s) > 0.001
+          ) {
+            gasConnectionsChanged = true;
+          }
+          updatedConns.push({
+            ...conn,
+            activeGasFormula,
+            activeGasColorHex: gasColorHex,
+            flowRate_mol_s,
+          });
+          continue;
+        }
+      }
+
+      if (conn.activeGasFormula !== undefined || (conn.flowRate_mol_s ?? 0) > 0) {
+        gasConnectionsChanged = true;
+        updatedConns.push({
+          ...conn,
+          activeGasFormula: undefined,
+          activeGasColorHex: undefined,
+          flowRate_mol_s: 0,
+        });
+      } else {
+        updatedConns.push(conn);
+      }
+    }
+    if (gasConnectionsChanged) {
+      nextGasConnections = updatedConns;
+    }
+  }
+
+  // 2b-loop. Flame Test Wire Loop dipping into salt solutions & exciting lit Bunsen burners (with Cobalt Glass filter!)
+  const flameLoops = allEqList.filter(e => e.type === 'flame_loop');
+  const loopContainers = Object.values(nextEquipment).filter(e => e.isContainer);
+  for (const loop of flameLoops) {
+    const curLoop = nextEquipment[loop.id] || loop;
+    const tipX = curLoop.x + curLoop.width * 0.5;
+    const tipY = curLoop.y + curLoop.height - 8;
+
+    // 1) Dip into a vessel to pick up characteristic flame-test metal ions
+    const dippedVessel = loopContainers.find(v => {
+      if (v.contents.length === 0) return false;
+      return tipX >= v.x + 4 && tipX <= v.x + v.width - 4 && tipY >= v.y + 14 && tipY <= v.y + v.height + 6;
+    });
+    if (dippedVessel) {
+      let bestColor: string | undefined;
+      let bestSalt: string | undefined;
+      const ions = new Set<string>();
+      for (const item of dippedVessel.contents) {
+        if (item.moles <= 1e-6 || item.formula.toUpperCase() === 'H2O') continue;
+        const parsed = parseChemicalFormula(item.formula);
+        for (const el of Object.keys(parsed)) ions.add(el);
+        if (!bestSalt) bestSalt = item.formula;
+      }
+      const order: Array<{ el: string; key: keyof typeof SHARED_FLAME_TEST_SPECTRA }> = [
+        { el: 'Li', key: 'Li' },
+        { el: 'Sr', key: 'Sr' },
+        { el: 'Cu', key: 'Cu' },
+        { el: 'B', key: 'B' },
+        { el: 'Ba', key: 'Ba' },
+        { el: 'Ca', key: 'Ca' },
+        { el: 'K', key: 'K' },
+        { el: 'Na', key: 'Na' },
+      ];
+      // If Cobalt glass is active, prioritize K+ lilac over masked Na+ yellow!
+      for (const { el, key } of order) {
+        if (ions.has(el)) {
+          if (state.cobaltGlassActive && key === 'Na' && ions.has('K')) continue;
+          bestColor = SHARED_FLAME_TEST_SPECTRA[key].colorHex;
+          break;
+        }
+      }
+      if (bestColor && (curLoop.loadedFlameColorHex !== bestColor || curLoop.loadedSaltFormula !== bestSalt)) {
+        nextEquipment[loop.id] = {
+          ...curLoop,
+          loadedFlameColorHex: bestColor,
+          loadedSaltFormula: bestSalt,
+          isSubmerged: true,
+          submergedInVesselId: dippedVessel.id,
+        };
+        hasChanged = true;
+      }
+    } else if (curLoop.isSubmerged) {
+      nextEquipment[loop.id] = { ...curLoop, isSubmerged: false, submergedInVesselId: undefined };
+      hasChanged = true;
+    }
+
+    // 2) Hold loaded loop in lit Bunsen burner flame zone -> excite spectroscopic flame color!
+    const liveLoop = nextEquipment[loop.id] || curLoop;
+    if (liveLoop.loadedFlameColorHex) {
+      for (const burner of activeBurners) {
+        const bCur = nextEquipment[burner.id] || burner;
+        if (!bCur.isOn) continue;
+        const flameX = bCur.x + bCur.width * 0.5;
+        const flameY = bCur.y + 24;
+        if (Math.abs(tipX - flameX) < 38 && Math.abs(tipY - flameY) < 46) {
+          const maskedByCobalt =
+            state.cobaltGlassActive && liveLoop.loadedFlameColorHex.toLowerCase() === '#eab308';
+          if (!maskedByCobalt) {
+            activeBurnerFlameColors[burner.id] = liveLoop.loadedFlameColorHex;
           }
         }
       }
@@ -1196,16 +1520,62 @@ export function stepLabWorld(
     }
   }
 
-  // 2c. H2 Ignition "Pop Test" when a lit Bunsen burner is held close to an active H2-evolving vessel
+  // 2b-battery. 9V Battery Immersion Electrolysis (TikTok H #2: NaCl + Phenolphthalein cathode magenta plume!)
+  const batteries9v = allEqList.filter(e => e.type === 'battery_9v');
+  if (batteries9v.length > 0) {
+    const containers = Object.values(nextEquipment).filter(e => e.isContainer && !e.isShattered);
+    const energizedVesselIds = new Set<string>();
+
+    for (const bat of batteries9v) {
+      const curBat = nextEquipment[bat.id] || bat;
+      const batCx = curBat.x + curBat.width / 2;
+      const batCy = curBat.y + curBat.height * 0.65;
+      const host = containers.find(
+        v =>
+          v.volume_ml > 12 &&
+          batCx >= v.x + 8 &&
+          batCx <= v.x + v.width - 8 &&
+          batCy >= v.y + 12 &&
+          batCy <= v.y + v.height + 16
+      );
+      if (host) {
+        energizedVesselIds.add(host.id);
+        if (!curBat.isSubmerged || curBat.submergedInVesselId !== host.id) {
+          nextEquipment[bat.id] = { ...curBat, isSubmerged: true, submergedInVesselId: host.id };
+          hasChanged = true;
+        }
+      } else if (curBat.isSubmerged) {
+        nextEquipment[bat.id] = { ...curBat, isSubmerged: false, submergedInVesselId: undefined };
+        hasChanged = true;
+      }
+    }
+
+    for (const v of containers) {
+      const curV = nextEquipment[v.id] || v;
+      const shouldEnergize = energizedVesselIds.has(v.id);
+      if (Boolean(curV.has9VBatterySubmerged) !== shouldEnergize) {
+        nextEquipment[v.id] = {
+          ...curV,
+          has9VBatterySubmerged: shouldEnergize,
+          ...(shouldEnergize ? {} : { hasElectrolysisPlume: false }),
+        };
+        hasChanged = true;
+      }
+    }
+  }
+
+  // 2c. H2 Ignition "Pop Test" & H2 Soap-Bubble Mound Ignition (TikTok H #1) when a lit Bunsen burner nears mouth
   if (activeBurners.length > 0 && isOxygenSupportingAtmosphere(env)) {
     for (const eq of allEqList) {
       if (!eq.isContainer) continue;
       const curEq = nextEquipment[eq.id] || eq;
+      const hasSoapDome = (curEq.soapBubbleDome ?? 0) > 0.12;
       const hasActiveH2 =
-        Boolean(curEq.hasGas) &&
-        !curEq.isSealed &&
-        ((curEq.escapedGas_g?.H2 ?? 0) > 1e-4 ||
-          curEq.contents.some(c => c.formula.toUpperCase() === 'H2'));
+        hasSoapDome ||
+        (Boolean(curEq.hasGas) &&
+          !curEq.isSealed &&
+          ((curEq.escapedGas_g?.H2 ?? 0) > 1e-4 ||
+            curEq.contents.some(c => c.formula.toUpperCase() === 'H2')));
       if (!hasActiveH2) continue;
 
       const lastPop = lastH2PopByVessel.get(curEq.id) ?? 0;
@@ -1218,21 +1588,35 @@ export function stepLabWorld(
         if (!bCur.isOn) return false;
         const flameX = bCur.x + bCur.width / 2;
         const flameY = bCur.y + 18;
-        return Math.abs(flameX - mouthX) < 92 && Math.abs(flameY - mouthY) < 115;
+        return Math.abs(flameX - mouthX) < 105 && Math.abs(flameY - mouthY) < 125;
       });
 
       if (nearBurner) {
         lastH2PopByVessel.set(curEq.id, nowMs);
-        effects.vfx.triggerController(curEq, 'h2_pop_flash', { targetColorHex: '#60a5fa' });
-        effects.sound.ignite();
-        newLogs.push({
-          id: `log_h2_pop_${nowMs}_${Math.random().toString(36).slice(2, 5)}`,
-          timestamp: nowMs,
-          actionType: 'REACTION',
-          details_en: `🔥 Hydrogen pop test! H₂ gas ignited at mouth of ${curEq.name} (2H₂ + O₂ → 2H₂O).`,
-          details_vi: `🔥 Tiếng nổ "bụp" đặc trưng! Khí H₂ bốc cháy tại miệng ${curEq.name_vi} (2H₂ + O₂ → 2H₂O).`,
-          vesselId: curEq.id,
-        });
+        if (hasSoapDome) {
+          nextEquipment[curEq.id] = { ...curEq, soapBubbleDome: 0 };
+          effects.vfx.triggerController(curEq, 'h2_soap_dome_ignite', { targetColorHex: '#f97316' });
+          effects.sound.ignite();
+          newLogs.push({
+            id: `log_h2_soap_ignite_${nowMs}_${Math.random().toString(36).slice(2, 5)}`,
+            timestamp: nowMs,
+            actionType: 'REACTION',
+            details_en: `🔥 Ignited H₂ soap-bubble dome on ${curEq.name}! Tall orange-yellow teardrop flame popped cleanly (2H₂ + O₂ → 2H₂O).`,
+            details_vi: `🔥 Đốt gò bọt xà phòng H₂ trên ${curEq.name_vi}! Ngọn lửa cam-vàng hình giọt nước bùng cao nổ gọn không khói muội (2H₂ + O₂ → 2H₂O).`,
+            vesselId: curEq.id,
+          });
+        } else {
+          effects.vfx.triggerController(curEq, 'h2_pop_flash', { targetColorHex: '#60a5fa' });
+          effects.sound.ignite();
+          newLogs.push({
+            id: `log_h2_pop_${nowMs}_${Math.random().toString(36).slice(2, 5)}`,
+            timestamp: nowMs,
+            actionType: 'REACTION',
+            details_en: `🔥 Hydrogen pop test! H₂ gas ignited at mouth of ${curEq.name} (2H₂ + O₂ → 2H₂O).`,
+            details_vi: `🔥 Tiếng nổ "bụp" đặc trưng! Khí H₂ bốc cháy tại miệng ${curEq.name_vi} (2H₂ + O₂ → 2H₂O).`,
+            vesselId: curEq.id,
+          });
+        }
         hasChanged = true;
       }
     }
@@ -1253,14 +1637,16 @@ export function stepLabWorld(
     if (!eq.isContainer) continue;
     const currentEq = nextEquipment[eq.id] || eq;
     let onHotPlateStir = false;
+    let hotPlateTargetSpeed = 0;
     for (const plate of allHotPlates) {
       const curPlate = nextEquipment[plate.id] || plate;
-      const plateStirEnabled = curPlate.isStirred !== undefined ? curPlate.isStirred && (curPlate.isOn || (curPlate.stirringSpeed ?? 0) > 0) : Boolean(curPlate.isOn);
+      const plateStirEnabled = Boolean(curPlate.isStirred);
       if (!plateStirEnabled) continue;
       const dx = Math.abs(currentEq.x + currentEq.width / 2 - (curPlate.x + curPlate.width / 2));
       const dy = Math.abs(currentEq.y + currentEq.height - curPlate.y);
       if (dx <= curPlate.width * 0.55 && dy <= 34) {
         onHotPlateStir = true;
+        hotPlateTargetSpeed = Math.max(0.2, curPlate.stirringSpeed ?? ((curPlate.hotPlateRpm ?? 500) / 1200));
         break;
       }
     }
@@ -1269,7 +1655,7 @@ export function stepLabWorld(
     const targetSpeed = rodStirredVesselIds.has(eq.id)
       ? 1.0
       : onHotPlateStir
-        ? 0.85
+        ? hotPlateTargetSpeed
         : currentEq.manualStir
           ? Math.max(0.75, currentEq.stirringSpeed ?? 0.85)
           : 0;
@@ -1470,6 +1856,28 @@ export function stepLabWorld(
       probeChanged = true;
     }
 
+    // Track cross-contamination when dipping an unrinsed pH meter or thermometer into a different chemical solution
+    if (
+      dip.isSubmerged &&
+      dip.submergedInVesselId &&
+      (currentProbe.type === 'ph_meter' || currentProbe.type === 'thermometer')
+    ) {
+      const dippedV = nextEquipment[dip.submergedInVesselId];
+      const primarySolute = dippedV?.contents.find(c => c.formula.toUpperCase() !== 'H2O' && c.moles > 1e-6)?.formula;
+      if (primarySolute) {
+        if (currentProbe.lastContactFormula && currentProbe.lastContactFormula.toUpperCase() !== primarySolute.toUpperCase()) {
+          if (!currentProbe.isContaminated) {
+            updatedProbe.isContaminated = true;
+            probeChanged = true;
+          }
+        }
+        if (currentProbe.lastContactFormula !== primarySolute) {
+          updatedProbe.lastContactFormula = primarySolute;
+          probeChanged = true;
+        }
+      }
+    }
+
     if (currentProbe.type === 'ph_meter' && dip.measuredPh !== undefined) {
       if (Math.abs((currentProbe.ph ?? 7.0) - dip.measuredPh) > 0.02) {
         updatedProbe.ph = dip.measuredPh;
@@ -1585,6 +1993,7 @@ export function stepLabWorld(
   const shouldApplyPatch =
     hasChanged ||
     pourChanged ||
+    gasConnectionsChanged ||
     newlyCreatedSpills.length > 0 ||
     steppedSpills.length !== prevSpills.length ||
     alertsChanged;
@@ -1601,8 +2010,10 @@ export function stepLabWorld(
       spillPuddles: steppedSpills,
       safetyAlerts: nextSafetyAlerts,
       ...(titrationTraceChanged ? { titrationTrace: nextTitrationTrace } : {}),
+      ...(gasConnectionsChanged ? { gasConnections: nextGasConnections } : {}),
     },
     newLogs,
     geminiCheckVesselIds: [...geminiCheckVesselIds],
+    latestReactionBanner,
   };
 }

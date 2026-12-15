@@ -33,6 +33,7 @@ import { computeSubstanceOpticalSignature } from './substanceReactionEffects';
 import { getEquationVisualProfile } from './equationVisualProfiles';
 import { pourContactRemaining } from '../science/pourContactActivity';
 import { detectDissolutionPlumeState } from '../components/three/DissolutionPlumeLayer';
+import { NOOP_RAYCAST } from '../utils/raycast';
 
 // Expanding shockwave ripple on table surface
 interface ShockwaveSlot {
@@ -57,12 +58,17 @@ export const VfxDirector = React.memo(function VfxDirector() {
       const mgr = SimulationEngine.findManager(id);
       const hasPrecip = v.volume_ml > 0.05 && (v.hasPrecipitate || (v.precipitateAmount_g ?? 0) > 1e-12 || (mgr?.precipitationSystems.size ?? 0) > 0);
       const hasLiquid = (v.volume_ml ?? 0) > 0.5;
-      const gasBucket = v.hasGas || Object.values(v.gasFlux?.generated_mol_s ?? {}).some(r => r > 1e-9) ? 1 : 0;
+      let gasBucket = v.hasGas ? 1 : 0;
+      if (!gasBucket && v.gasFlux?.generated_mol_s) {
+        for (const k in v.gasFlux.generated_mol_s) {
+          if (v.gasFlux.generated_mol_s[k] > 1e-9) { gasBucket = 1; break; }
+        }
+      }
       const tempBucket = (v.temperature_c ?? 25) <= 15 ? -1 : (v.temperature_c ?? 25) >= 52 ? 1 : 0;
       const pourActive = pourContactRemaining(v.recentPourContact) > 0 ? 1 : 0;
       const evapActive = (v.evaporationRate_g_s ?? 0) > 1e-8 || (mgr?.evaporationSystem.particles.length ?? 0) > 0 ? 1 : 0;
       const kinProgressBucket = kin ? Math.floor(kin.progress * 10) : -1;
-      key += `${id}:${Math.round(v.position[0] * 100)},${Math.round(v.position[1] * 100)},${Math.round(v.position[2] * 100)}:${v.isShattered ? 1 : 0}:${hasLiquid ? 1 : 0}:${v.isBoiling ? 1 : 0}:${gasBucket}:${hasPrecip ? 1 : 0}:${v.precipitateSubstance ?? ''}:${(v.foam_ml ?? 0) > 0.05 ? 1 : 0}:${tempBucket}:${pourActive}:${evapActive}:${v.lastReactionId ?? ''}:${kin?.reactionId ?? ''}:${kinProgressBucket};`;
+      key += `${id}:${v.isShattered ? 1 : 0}:${hasLiquid ? 1 : 0}:${v.isBoiling ? 1 : 0}:${gasBucket}:${hasPrecip ? 1 : 0}:${v.precipitateSubstance ?? ''}:${(v.foam_ml ?? 0) > 0.05 ? 1 : 0}:${tempBucket}:${pourActive}:${evapActive}:${v.lastReactionId ?? ''}:${kin?.reactionId ?? ''}:${kinProgressBucket};`;
     }
     return key;
   });
@@ -75,6 +81,7 @@ export const VfxDirector = React.memo(function VfxDirector() {
   const addSpill = liveSnapshot.addSpill;
   const startedRuns = useRef(new Map<string, string>());
   const lastOpticalCommitAt = useRef(0);
+  const lastChannelSyncAt = useRef(0);
   const liveVesselIds = liveSnapshot.vesselIds.join('\u0000');
   useEffect(() => {
     SimulationEngine.pruneManagers(new Set(Object.keys(useAppStore.getState().vessels)));
@@ -163,27 +170,31 @@ export const VfxDirector = React.memo(function VfxDirector() {
     reactionSimulationEngine.retainVessels(new Set(Object.entries(activeKinetics)
       .filter(([, kinetics]) => kinetics.progress < 1).map(([id]) => id)));
     decayVesselVisualChannels(dt);
-    const liveDissolving = live.dissolvingSubstances;
-    for (const [vid, v] of Object.entries(vessels)) {
-      if (vid.startsWith('lesson_vessel_')) continue;
-      if (v.isShattered) {
-        clearVesselVisualChannels(vid);
-        continue;
-      }
-      if ((v.volume_ml ?? 0) > 0.3 || (v.temperature_c ?? 25) <= 15 || activeKinetics[vid]) {
-        const sig = computeSubstanceOpticalSignature(v, activeKinetics[vid], liveDissolving?.[vid]);
-        const ch = sig.channels;
-        if (
-          (ch.schlierenIntensity ?? 0) > 0.01 ||
-          (ch.tyndallOpalescence ?? 0) > 0.01 ||
-          (ch.reactionFrontWave ?? 0) > 0.01 ||
-          (ch.photodarkeningBoost ?? 0) > 0.01 ||
-          (ch.wallCondensationFilm ?? 0) > 0.01 ||
-          (ch.wallSublimateCoverage ?? 0) > 0.01 ||
-          (ch.wallSaltCrustOpacity ?? 0) > 0.01 ||
-          (ch.blackbodyGlow ?? 0) > 0.01
-        ) {
-          updateVesselVisualChannels(vid, ch);
+    const channelNowMs = performance.now();
+    if (channelNowMs - lastChannelSyncAt.current >= 66) {
+      lastChannelSyncAt.current = channelNowMs;
+      const liveDissolving = live.dissolvingSubstances;
+      for (const [vid, v] of Object.entries(vessels)) {
+        if (vid.startsWith('lesson_vessel_')) continue;
+        if (v.isShattered) {
+          clearVesselVisualChannels(vid);
+          continue;
+        }
+        if ((v.volume_ml ?? 0) > 0.3 || (v.temperature_c ?? 25) <= 15 || activeKinetics[vid]) {
+          const sig = computeSubstanceOpticalSignature(v, activeKinetics[vid], liveDissolving?.[vid]);
+          const ch = sig.channels;
+          if (
+            (ch.schlierenIntensity ?? 0) > 0.01 ||
+            (ch.tyndallOpalescence ?? 0) > 0.01 ||
+            (ch.reactionFrontWave ?? 0) > 0.01 ||
+            (ch.photodarkeningBoost ?? 0) > 0.01 ||
+            (ch.wallCondensationFilm ?? 0) > 0.01 ||
+            (ch.wallSublimateCoverage ?? 0) > 0.01 ||
+            (ch.wallSaltCrustOpacity ?? 0) > 0.01 ||
+            (ch.blackbodyGlow ?? 0) > 0.01
+          ) {
+            updateVesselVisualChannels(vid, ch);
+          }
         }
       }
     }
@@ -219,8 +230,11 @@ export const VfxDirector = React.memo(function VfxDirector() {
             const vessel = vessels[vesselId];
             runtime.customData.chemistryProgress = kinetics.progress;
             runtime.customData.gasMolesPerSecond = sodiumWaterGasMolesPerSecond(kinetics);
-            if (kinetics.initialVesselBaseline) runtime.customData.initialMass_g = sodiumMetalMass(kinetics.initialVesselBaseline);
-
+            if (kinetics.surfaceReferenceMass_g && kinetics.surfaceReferenceMass_g > 0) {
+              runtime.customData.initialMass_g = kinetics.surfaceReferenceMass_g;
+            } else if (kinetics.initialVesselBaseline) {
+              runtime.customData.initialMass_g = sodiumMetalMass(kinetics.initialVesselBaseline);
+            }
           }
         }
       }
@@ -348,6 +362,7 @@ export const VfxDirector = React.memo(function VfxDirector() {
           position={[0, -9999, 0]}
           scale={[0, 0, 0]}
           visible={false}
+          raycast={NOOP_RAYCAST}
         >
           <ringGeometry args={[0.88, 1.0, 36]} />
           <meshBasicMaterial

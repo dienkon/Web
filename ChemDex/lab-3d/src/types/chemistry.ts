@@ -48,6 +48,8 @@ export interface ChemicalDefinition {
 }
 
 export interface SubstanceContent {
+  /** Indigo carmine optical state, carried with the dissolved dye. */
+  indigoOxidation?: number;
   /** Solid formed by chemistry, distinct from a separately added solid chunk. */
   solidOrigin?: 'precipitate';
   precipitateFormation?: string;
@@ -111,6 +113,8 @@ export interface VesselState {
   stirringDirection?: 1 | -1;
   inversionRemaining_s?: number; // stoppered-flask mixing, independent of the glass rod
   bubbleInterfaceMobility?: import('../science/bubbleRise').BubbleInterfaceMobility;
+  probeAir?: import('../engine/gasProbe').Tracer;
+  gasProbe?: import('../engine/gasProbe').Probe;
   gasFlux?: import('../engine/gasFlux').GasFlux;
   hydrogenCombustion?: import('../engine/hydrogenExhaustCombustion').HydrogenExhaustCombustion;
   wallCondensation?: import('../engine/wallCondensation').WallCondensationState;
@@ -134,8 +138,10 @@ export interface VesselState {
   massConservationPractice?: import('../engine/massConservationPractice').MassConservationReceipt;
   ironCopperPractice?: import('../engine/ironCopperPractice').IronCopperPracticeReceipt;
   environment?: import('../science/labEnvironment').LabEnvironment;
-  hotPlate?: { isOn: boolean; setPoint_c: number; electricalEnergy_J?: number; deliveredHeat_J?: number; heatLost_J?: number };
+  hotPlate?: { studyReceiverId?: string; isOn: boolean; setPoint_c: number; electricalEnergy_J?: number; deliveredHeat_J?: number; heatLost_J?: number };
   escapedGas_g?: Record<string, number>;
+  /** Cumulative atmospheric O2 mass absorbed at an open liquid meniscus (g). */
+  airOxygenAbsorbed_g?: number;
   id: string;
   name: string;
   type: VesselType;
@@ -156,7 +162,7 @@ export interface VesselState {
   // Mirrors of exterior parcels for weighing only; material stays in inFlightPours.
   outerWallCoating_ml?: number;
   outerWallCoatingMass_g?: number;
-  recentPourContact?: { point: [number, number, number]; expiresAt_ms: number; remaining_s?: number; color?: string };
+  recentPourContact?: { point: [number, number, number]; expiresAt_ms: number; remaining_s?: number; color?: string; impactId?: number; duration_s?: number };
   bodyRevision?: number;
   tare_g?: number; // tare weight of empty vessel in grams
   density_g_ml?: number; // density in g/mL (default ~1.0)
@@ -223,6 +229,8 @@ export interface VesselState {
   condensationMist?: number; // 0 to 1 fogging droplet condensation on cool headspace (T > 55°C)
   isSuperheated?: boolean; // Superheated beyond 100°C without nucleation
   bumpingSurge?: boolean; // Active violent ebullition surge (bumping)
+  /** Wall-clock expiry for transient violent bumping/fuming after wrong-order H2O->conc H2SO4 contact. */
+  acidSplatterUntil_ms?: number;
   isPulverized?: boolean; // Solid crystals in mortar ground into fine reactive powder
   immiscibleOrganicVolume_ml?: number; // Organic layer in separatory funnel
   immiscibleOrganicColor?: string;
@@ -241,6 +249,13 @@ export interface VesselState {
   fumingIntensity?: number; // Acid/base fuming aerosol smoke intensity (0 to 1)
   fumingColor?: string;
   solidMorphology?: SolidMorphology;
+  /** Custom bent/shaped metal form preserved when dropped from the 3D specimen prep bench. */
+  customSolidShapes?: Record<string, {
+    shape: import('../science/solidMechanicalProfile').SpecimenBendShape;
+    bendAmount: number;
+  }>;
+  /** Detailed post-cut / post-bend 3D profile preserved inside the vessel after drop from prep bench. */
+  preparedSolidProfiles?: Record<string, PreparedSolidProfile>;
   isFiltrating?: boolean; // Filter funnel active filtration
   filterPaperResidue_g?: number; // Precipitate cake retained on filter paper
   filterPaperResidueSubstance?: string;
@@ -322,6 +337,8 @@ export interface SpillState {
   reactionProgramId?: string;
   temperature_c?: number;
   escapedGas_g?: Record<string, number>;
+  /** Cumulative atmospheric O2 mass absorbed at an open liquid meniscus (g). */
+  airOxygenAbsorbed_g?: number;
   gasRate_mol_s?: number;
   chemistryLimit?: 'phase_boundary';
   contents?: SubstanceContent[];
@@ -390,7 +407,24 @@ export interface ReactionRecord {
   warning_vi?: string;
 }
 
+export interface PipetteFlight {
+  receipt: import('../handling/pipettePresentation').PipettePresentation;
+  sample: import('../handling/aliquot').LiquidAliquot;
+  revision: number;
+  historyKey: string;
+}
+
+export interface BuretteFlight {
+  receipt: import('../handling/burettePresentation').BurettePresentation;
+  sample: import('../handling/aliquot').LiquidAliquot;
+  source: BuretteState;
+  revision: number;
+  historyKey: string;
+}
+
 export interface LabMaterialSnapshot {
+  pipetteFlights?: PipetteFlight[];
+  buretteFlights?: BuretteFlight[];
   surfaceWaterExchange?: import('../engine/surfaceDropExchange').SurfaceWaterExchange;
   burette?: BuretteState;
   titrationHistory?: readonly TitrationPoint[];
@@ -417,4 +451,117 @@ export interface LabActionHistory {
     burners: Record<string, BurnerState>;
     materials?: LabMaterialSnapshot;
   };
+}
+
+export interface PreparedSolidProfile {
+  shape: import('../science/solidMechanicalProfile').SpecimenBendShape;
+  bendAmount: number;
+  polygon?: [number, number][];
+  cutEdges?: boolean[];
+  thicknessRatio?: number;
+  lengthScale?: number;
+  cutCount: number;
+  freshCutAt_ms: number | null;
+}
+
+export interface PendingBenchDrop {
+  id: string;
+  piece: BenchSpecimenPiece;
+  startWorldPos: [number, number, number];
+  targetVesselId: string;
+  createdAt_ms: number;
+}
+
+export interface BenchSpecimenPiece {
+  id: string;
+  formula: string;
+  mass_g: number;
+  localOffset: [number, number];
+  shape: import('../science/solidMechanicalProfile').SpecimenBendShape;
+  bendAmount: number;
+  cutCount: number;
+  freshCutAt_ms: number | null;
+  cutAxis: 'x' | 'z';
+  /** Convex 2D cross-section polygon in centered local XZ coordinates (soft metals & crystals). */
+  polygon?: [number, number][];
+  /** Parallel to polygon edges: true if edge was freshly sliced/cleaved. */
+  cutEdges?: boolean[];
+  thicknessRatio?: number;
+  /** Remaining proportional length (0.3..1.0) after cutting ductile strips/wires/foils. */
+  lengthScale?: number;
+  /** Orientation angle (rad) on the porcelain tile. */
+  rotationY?: number;
+  /** Tactile Fruit-Jelly-style separation pop impulse decaying smoothly after each slice. */
+  popImpulse?: [number, number];
+  popAt_ms?: number;
+}
+
+export interface BenchPrepState {
+  position: [number, number, number];
+  activeTool: 'scalpel' | 'bender' | 'forceps';
+  selectedPieceId: string | null;
+  pieces: BenchSpecimenPiece[];
+  undoStack?: BenchSpecimenPiece[][];
+  lastCutAnim?: {
+    pieceId: string;
+    at_ms: number;
+    position: [number, number];
+    kind: 'cut' | 'cleave' | 'bend';
+    cutAngleRad?: number;
+    lineStart?: [number, number];
+    lineEnd?: [number, number];
+    shavingsColor?: string;
+    shavingsKind?: 'metal_snip' | 'crystal_chips' | 'soft_slice';
+  } | null;
+}
+
+export interface GasTubeConnection {
+  id: string;
+  sourceKind: 'vessel' | 'cylinder';
+  sourceVesselId?: string;
+  cylinderGas?: string;
+  cylinderCapacity_ml?: number;
+  cylinderRemaining_ml?: number;
+  targetVesselId: string;
+  valveOpen: boolean;
+  flowRate_ml_s: number;
+  activeGasFormula?: string;
+  delivered_mol: number;
+  delivered_ml: number;
+  lastPulseAt_ms?: number;
+}
+
+export interface ReactionHistoryEntry {
+  id: string;
+  sequence: number;
+  timestamp: number;
+  vesselId: string;
+  vesselName: string;
+  reactionId: string;
+  equation: string;
+  ionicEquation?: string;
+  summary: string;
+  observableChanges: string;
+  deltaH_kJ?: number | null;
+  condition_vi?: string;
+  condition_en?: string;
+  mechanism_vi?: string;
+  mechanism_en?: string;
+  classification_vi?: string;
+  classification_en?: string;
+  reactants: string[];
+  products: string[];
+  hasGas: boolean;
+  gasColor?: string;
+  hasPrecipitate: boolean;
+  precipitateColor?: string;
+  precipitateSubstance?: string;
+  isDangerous?: boolean;
+  safetyNotes?: string;
+  phBefore?: number;
+  phAfter?: number;
+  tempBefore?: number;
+  tempAfter?: number;
+  source: 'manual' | 'chained' | 'gas_tube';
+  status: 'running' | 'completed';
 }

@@ -4,6 +4,16 @@
 
 Phạm vi là toàn bộ ChemDex trên nhánh `main`, gồm trang chính, 22 tiện ích, 7 ứng dụng con, dữ liệu, API và bản đóng gói. Tài liệu này đề xuất thứ tự triển khai. Mã sản phẩm chưa được sửa trong đợt nghiên cứu. Kết quả phản ánh cả thay đổi cục bộ trên nền `4ff5bbc3`. Có 769 mục trạng thái Git trong 5 nhóm thư mục trước khi thêm tài liệu, trong đó Git có thể gộp cả thư mục mới thành một mục.
 
+## Tiến độ triển khai ngày 15/12/2026
+
+[Bảng công việc](cong-viec.csv) ghi kết quả theo mã. Các nhận xét trong tài liệu nghiên cứu mô tả thời điểm trước khi sửa. Trạng thái đã kiểm cục bộ chỉ áp dụng cho các ca nêu trong cột kết quả. Chưa có xác nhận trên thiết bị thật, CI từ xa hoặc phê duyệt của giáo viên.
+
+[Sáu cặp mô phỏng và đối chứng](lab-observations.vi.md) có kèm số liệu thô và cách chạy lại. Các phép kiểm tra này bắt được sai khác giữa hai mô hình. Cần dữ liệu đo độc lập trước khi công nhận độ chính xác định lượng.
+
+Trong Lab 3D, trạng thái lưu có thêm hai danh sách `buretteFlights` và `pipetteFlights`. Bản cũ thiếu hai danh sách vẫn mở được. Không mở phiên đang chuyển mẫu bằng bản ứng dụng cũ vì bản đó không đọc phần vật chất đang bay. Khi lùi bản, đợi nhận xong mẫu và giữ bản sao dữ liệu trước khi chuyển phiên bản.
+
+Thư viện giữ danh sách chưa phân tài khoản cho khách trên trình duyệt đó. Người đăng nhập có vùng lưu riêng. Bản nháp cộng đồng chỉ phục hồi phần chữ. Cần chọn lại tệp đính kèm. Khi kiểm duyệt gián đoạn, giao diện giữ nháp và chờ người dùng thử lại.
+
 ## Chọn tài liệu theo việc cần làm
 
 | Cần quyết định | Tài liệu và sản phẩm bàn giao |

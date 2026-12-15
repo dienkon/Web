@@ -502,20 +502,20 @@ export function GuidedExperimentPanel({ onOpenTitration, visible }: { onOpenTitr
 
       {/* Physical Model & Simulation Algorithm Card */}
       {(currentExperiment.simulationAlgorithm_en || currentExperiment.phenomenologyCases) && (
-        <div className="bg-slate-900 text-slate-100 border border-slate-800 rounded-xl p-3.5 shadow-sm space-y-3">
+        <div className="bg-white text-slate-800 border border-slate-200 rounded-xl p-3.5 shadow-xs space-y-3">
           <button
             onClick={() => setShowAlgorithmDetails(!showAlgorithmDetails)}
             className="w-full flex items-center justify-between text-left group cursor-pointer"
           >
             <div className="flex items-center gap-2">
-              <div className="w-6 h-6 rounded-lg bg-indigo-500/20 text-indigo-400 flex items-center justify-center shrink-0">
+              <div className="w-6 h-6 rounded-lg bg-indigo-50 border border-indigo-200/80 text-indigo-600 flex items-center justify-center shrink-0">
                 <Cpu size={14} />
               </div>
               <div>
-                <h4 className="text-xs font-bold text-slate-200 group-hover:text-white transition-colors">
+                <h4 className="text-xs font-bold text-slate-900 group-hover:text-indigo-700 transition-colors">
                   {t('Physical Model & Simulation Algorithm', 'Mô hình Vật lý & Thuật toán mô phỏng')}
                 </h4>
-                <p className="text-[10px] text-slate-400">
+                <p className="text-[10px] text-slate-500">
                   {t('Governing ODEs, kinetics & phenomenological regime cases', 'Phương trình vi phân, động học & phân loại hiện tượng')}
                 </p>
               </div>
@@ -527,15 +527,15 @@ export function GuidedExperimentPanel({ onOpenTitration, visible }: { onOpenTitr
           </button>
 
           {showAlgorithmDetails && (
-            <div className="space-y-3 pt-2 border-t border-slate-800/80 animate-in fade-in duration-150">
+            <div className="space-y-3 pt-2 border-t border-slate-200/80 animate-in fade-in duration-150">
               {/* Simulation Algorithm */}
               {(currentExperiment.simulationAlgorithm_en || currentExperiment.simulationAlgorithm_vi) && (
                 <div className="space-y-1.5">
-                  <div className="flex items-center gap-1.5 text-[10px] font-bold text-indigo-400 uppercase tracking-wider">
+                  <div className="flex items-center gap-1.5 text-[10px] font-bold text-indigo-600 uppercase tracking-wider">
                     <Code2 size={12} />
                     <span>{t('Core Simulation Algorithm & Physical Laws', 'Thuật toán mô phỏng & Định luật chi phối')}</span>
                   </div>
-                  <pre className="p-2.5 rounded-lg bg-slate-950 border border-slate-800 text-[11px] font-mono text-emerald-400/90 whitespace-pre-wrap leading-relaxed max-h-48 overflow-y-auto">
+                  <pre className="p-2.5 rounded-lg bg-slate-50 border border-slate-200 text-[11px] font-mono text-emerald-800 whitespace-pre-wrap leading-relaxed max-h-48 overflow-y-auto">
                     {language === 'en' 
                       ? (currentExperiment.simulationAlgorithm_en || currentExperiment.simulationAlgorithm_vi)
                       : (currentExperiment.simulationAlgorithm_vi || currentExperiment.simulationAlgorithm_en)}
@@ -547,11 +547,11 @@ export function GuidedExperimentPanel({ onOpenTitration, visible }: { onOpenTitr
               {currentExperiment.phenomenologyCases && currentExperiment.phenomenologyCases.length > 0 && (
                 <div className="space-y-2">
                   <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-1.5 text-[10px] font-bold text-amber-400 uppercase tracking-wider">
+                    <div className="flex items-center gap-1.5 text-[10px] font-bold text-amber-700 uppercase tracking-wider">
                       <Layers size={12} />
                       <span>{t('Phenomenological Cases & Regime Classification', 'Phân loại các trường hợp & Hiện tượng vật lý')}</span>
                     </div>
-                    <span className="text-[10px] px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 font-mono font-semibold">
+                    <span className="text-[10px] px-1.5 py-0.5 rounded bg-amber-50 border border-amber-200 text-amber-800 font-mono font-semibold">
                       {currentExperiment.phenomenologyCases.length} {t('Cases', 'Trường hợp')}
                     </span>
                   </div>
@@ -565,29 +565,29 @@ export function GuidedExperimentPanel({ onOpenTitration, visible }: { onOpenTitr
                           onClick={() => setActiveCaseId(isSelected ? null : c.id)}
                           className={`cursor-pointer p-2.5 rounded-lg border transition-all ${
                             isSelected
-                              ? 'bg-slate-800/95 border-amber-500/50 shadow-inner'
-                              : 'bg-slate-950/60 border-slate-800 hover:bg-slate-800/50'
+                              ? 'bg-amber-50/60 border-amber-300 shadow-2xs'
+                              : 'bg-slate-50/80 border-slate-200 hover:bg-slate-100/70'
                           }`}
                         >
                           <div className="flex items-center justify-between">
-                            <span className="text-xs font-semibold text-slate-200 flex items-center gap-2">
-                              <span className="w-4 h-4 rounded-full bg-slate-800 border border-slate-700 text-[9px] font-mono font-bold flex items-center justify-center text-amber-400">
+                            <span className="text-xs font-semibold text-slate-800 flex items-center gap-2">
+                              <span className="w-4 h-4 rounded-full bg-white border border-amber-300 text-[9px] font-mono font-bold flex items-center justify-center text-amber-700">
                                 {idx + 1}
                               </span>
                               {language === 'en' ? c.name_en : c.name_vi}
                             </span>
                             <ChevronRight
                               size={12}
-                              className={`text-slate-500 transition-transform ${isSelected ? 'rotate-90 text-amber-400' : ''}`}
+                              className={`text-slate-400 transition-transform ${isSelected ? 'rotate-90 text-amber-600' : ''}`}
                             />
                           </div>
                           {isSelected && (
-                            <div className="mt-2 pt-2 border-t border-slate-700/60 space-y-1.5 text-[11px] animate-in fade-in duration-100">
-                              <p className="text-slate-300 leading-relaxed">
+                            <div className="mt-2 pt-2 border-t border-amber-200/70 space-y-1.5 text-[11px] animate-in fade-in duration-100">
+                              <p className="text-slate-600 leading-relaxed">
                                 {language === 'en' ? c.description_en : c.description_vi}
                               </p>
-                              <div className="p-2 rounded bg-slate-900 border border-slate-800 font-mono text-[10px] text-cyan-300 leading-snug">
-                                <span className="text-slate-500 block text-[9px] uppercase font-bold mb-0.5">{t('Governing Model:', 'Mô hình chi phối:')}</span>
+                              <div className="p-2 rounded bg-white border border-slate-200 font-mono text-[10px] text-sky-800 leading-snug">
+                                <span className="text-slate-400 block text-[9px] uppercase font-bold mb-0.5">{t('Governing Model:', 'Mô hình chi phối:')}</span>
                                 {c.algorithm}
                               </div>
                             </div>

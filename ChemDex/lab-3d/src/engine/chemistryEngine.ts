@@ -1,3 +1,5 @@
+import { ironEquilibrium, ironTint } from '../science/indicatorExperiments';
+import { silverAmmoniaExtent } from '../science/silverAmmonia';
 import { MixResult } from '../shared/schemas';
 import { ChemicalDefinition, VesselState, SubstanceContent } from '../types/chemistry';
 import { findChemical } from '../data/chemicals';
@@ -727,8 +729,8 @@ export const DETERMINISTIC_REACTIONS: DeterministicReaction[] = [
     reactionType_vi: 'Phản ứng tạo phức chất màu đỏ máu',
     summary_en: 'Sensitive analytical test for iron(III) generating intense blood-red iron thiocyanate complex.',
     summary_vi: 'Thuốc thử siêu nhạy tạo phức chất sắt(III) thioxianat màu đỏ máu kinh điển trong phân tích hóa học.',
-    observable_en: 'Upon contact, amber-yellow solution instantly turns dramatic deep blood-red like crimson wine.',
-    observable_vi: 'Vừa tiếp xúc, dung dịch màu vàng nâu lập tức bùng nổ chuyển sang màu đỏ máu thẫm tuyệt đẹp.',
+    observable_en: 'A red plume appears on contact. Its intensity depends on complex concentration.',
+    observable_vi: 'Vệt đỏ xuất hiện tại điểm tiếp xúc. Độ đậm phụ thuộc nồng độ phức trong dung dịch.',
     stoichiometry: { 'FeCl3': 1, 'KSCN': 1 },
     products: { '[Fe(SCN)]Cl2': { coeff: 1, state: 'aq' }, 'KCl': { coeff: 1, state: 'aq' } },
     deltaH_kJ: -31.0,
@@ -863,8 +865,8 @@ export const DETERMINISTIC_REACTIONS: DeterministicReaction[] = [
     reactionType_vi: 'Hòa tan kết tủa bạc clorua trong amoniac',
     summary_en: 'Curdy white silver chloride dissolves easily in aqueous ammonia forming diamminesilver(I) complex.',
     summary_vi: 'Kết tủa trắng AgCl tan trong dung dịch amoniac tạo phức bạc amoniac trong suốt.',
-    observable_en: 'White curds dissolve away, solution becomes completely clear.',
-    observable_vi: 'Kết tủa trắng tan hết, dung dịch trở lại trong suốt hoàn toàn.',
+    observable_en: 'White curds dissolve as free ammonia becomes available.',
+    observable_vi: 'Kết tủa trắng tan dần. Lượng còn lại phụ thuộc vào NH₃ tự do.',
     stoichiometry: { 'AgCl': 1, 'NH3': 2 },
     products: { '[Ag(NH3)2]Cl': { coeff: 1, state: 'aq' } },
     deltaH_kJ: -38.0,
@@ -1275,6 +1277,13 @@ export function executeMultiStepReactions(
       if (!matchesReactants(activeSubstances, r.reactants)) return false;
       if (r.id === 'h2o2_mno2_decomposition' && !workingContents.some(item =>
         availableReagent(item, 'MnO2', 's', reactionThreshold) && item.moles - (protectedMoles.get(item) ?? 0) > reactionThreshold)) return false;
+      if (r.id === 'water_into_conc_h2so4_explosion') {
+        // Commercial 96–98% H2SO4(conc) carries ~2–4% intrinsic H2O (mole ratio H2O/H2SO4 ~ 0.12–0.23).
+        // Do not trigger dilution reaction merely from pouring stock H2SO4(conc) into an empty vessel.
+        const h2so4Moles = reactionContents.filter(item => sameMolecularFormula(item.formula, 'H2SO4')).reduce((s, item) => s + item.moles, 0);
+        const h2oMoles = reactionContents.filter(item => sameMolecularFormula(item.formula, 'H2O')).reduce((s, item) => s + item.moles, 0);
+        if (!(h2so4Moles > 1e-9) || h2oMoles / h2so4Moles < 0.35) return false;
+      }
 
       if (!r.reactants.every(required => workingContents.some(item => availableForReaction(item, required, r)))) return false;
       if (volume_ml <= 0 && r.reactants.some(required => workingContents.some(item =>
@@ -1334,6 +1343,13 @@ export function executeMultiStepReactions(
     if (candidate.id === 'fecl3_naoh_precipitate') {
       const limit = ferricHydroxideExtent(reactionContents, volume_ml, currentTemp);
       if (limit !== null) minXi = Math.min(minXi, limit);
+    }
+    if (candidate.id === 'fecl3_kscn_complex') {
+      const iron = ironEquilibrium({ contents: reactionContents, volume_ml });
+      if (iron) minXi = Math.min(minXi, Math.max(0, iron.delta));
+    }
+    if (candidate.id === 'agcl_nh3_complex') {
+      minXi = Math.min(minXi, silverAmmoniaExtent(reactionContents) ?? 0);
     }
     if (candidate.id === 'feoh3_hcl_dissolution') {
       const limit = ferricHydroxideDissolutionExtent(reactionContents, volume_ml, currentTemp);
@@ -1566,6 +1582,8 @@ export function executeMultiStepReactions(
       ? '#f8fafc' : lastRx.resultingLiquidColor || '#f8fafc';
   }
 
+  const ferricTint = ironTint({ contents: updatedContents, volume_ml });
+  if (ferricTint && ironEquilibrium({ contents: updatedContents, volume_ml })) finalLiquidColor = ferricTint;
   const indicatorTint = aqueousEquilibrium ? solutionIndicatorColor(updatedContents, finalPh) : null;
   if (indicatorTint) finalLiquidColor = indicatorTint;
   if (copperState) finalLiquidColor = copperAmmoniaColor(copperProjectionContents, volume_ml);

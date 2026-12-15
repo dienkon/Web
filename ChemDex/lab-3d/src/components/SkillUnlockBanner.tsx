@@ -28,15 +28,15 @@ export const SkillUnlockBanner = React.memo(function SkillUnlockBanner() {
       data-testid="skill-unlock-banner"
       className="absolute top-14 left-3 z-[25] pointer-events-auto max-w-xs animate-in fade-in slide-in-from-left-4 duration-200"
     >
-      <div className="flex items-center gap-2.5 rounded-2xl border border-amber-400/50 bg-slate-950/92 px-3 py-2 text-white shadow-2xl backdrop-blur-md">
-        <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-amber-500/20 text-base shrink-0">
+      <div className="flex items-center gap-2.5 rounded-2xl border border-amber-300/90 bg-white/95 px-3 py-2 text-slate-900 shadow-[0_12px_30px_rgba(15,23,42,0.12)] backdrop-blur-xl">
+        <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-amber-50 border border-amber-200 text-base shrink-0">
           {recentUnlock.icon}
         </span>
         <div className="min-w-0 flex-1">
-          <div className="text-[11px] font-bold text-amber-300 leading-tight truncate">
+          <div className="text-[11px] font-bold text-amber-800 leading-tight truncate">
             {vi ? recentUnlock.title_vi : recentUnlock.title_en}
           </div>
-          <div className="text-[10px] text-slate-300 leading-snug truncate">
+          <div className="text-[10px] text-slate-600 leading-snug truncate">
             {vi ? recentUnlock.detail_vi : recentUnlock.detail_en}
           </div>
         </div>
@@ -44,7 +44,7 @@ export const SkillUnlockBanner = React.memo(function SkillUnlockBanner() {
           type="button"
           onClick={dismissUnlock}
           aria-label={vi ? uiText('Đóng thông báo kỹ năng') : 'Close skill notification'}
-          className="p-0.5 text-slate-400 hover:text-white cursor-pointer"
+          className="p-0.5 text-slate-400 hover:text-slate-700 hover:bg-slate-100 rounded cursor-pointer"
         >
           <X size={13} />
         </button>

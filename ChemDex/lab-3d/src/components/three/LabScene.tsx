@@ -17,6 +17,9 @@ import {
 import { AlcoholBurner } from './AlcoholBurner';
 import { AddingAnimation, VesselPourAnimation } from './PouringBottle';
 import { SodiumDoseAnimation } from './SodiumDoseAnimation';
+import { GasDeliveryAnimation } from './GasDeliveryAnimation';
+import { SpecimenPrepStation } from './SpecimenPrepStation';
+import { GasDeliveryTubeRenderer } from './GasDeliveryTubeRenderer';
 import { PerformanceHUD } from './PerformanceHUD';
 import { CameraControls } from './CameraControls';
 import { TourVesselFocus } from './TourVesselFocus';
@@ -28,7 +31,7 @@ import { InteractiveSpatula } from './interactions/InteractiveSpatula';
 import { InstrumentRinseAnimation } from './interactions/InstrumentRinseAnimation';
 import { InteractiveSponge } from './interactions/InteractiveSponge';
 import { WorkbenchSpills } from './WorkbenchSpills';
-import { useAppStore } from '../../store/useAppStore';
+import { useAppStore, getChemical } from '../../store/useAppStore';
 import { VfxDirector } from '../../vfx/director';
 import { PhysicalStreamRenderer } from '../../pour/render/PhysicalStreamRenderer';
 import { SimulationDebugGizmos } from '../../simulation/render/SimulationDebugGizmos';
@@ -61,6 +64,61 @@ import { PhysicsScene } from '../../physical/PhysicsScene';
 import { StockMechanicsScene } from '../../physical/StockMechanicsScene';
 import { physicalEffectsRuntime } from '../../simulation/core/PhysicalEffectsRuntime';
 import { LAB_GEOMETRY, CABINET_CENTER_Y_SCENE, CABINET_HEIGHT_SCENE } from '../../core/labGeometry';
+import { NOOP_RAYCAST } from '../../utils/raycast';
+
+const BENCH_NORMAL_SCALE = new THREE.Vector2(0.08, 0.08);
+const TILE_NORMAL_SCALE = new THREE.Vector2(0.3, 0.3);
+
+/** Gates directional shadow map updates so static & camera-orbit frames skip
+ * redundant full-scene shadow passes while moving/tilting/spawning vessels
+ * always refresh shadows smoothly on the next frame. */
+function ShadowMapUpdater() {
+  const gl = useThree(state => state.gl);
+  const lastSigRef = useRef('');
+  const warmupFramesRef = useRef(8);
+
+  useEffect(() => {
+    const prevAuto = gl.shadowMap.autoUpdate;
+    gl.shadowMap.autoUpdate = false;
+    gl.shadowMap.needsUpdate = true;
+    warmupFramesRef.current = 8;
+    return () => {
+      gl.shadowMap.autoUpdate = prevAuto;
+    };
+  }, [gl]);
+
+  useFrame(() => {
+    if (!gl.shadowMap.enabled) return;
+    if (warmupFramesRef.current > 0) {
+      warmupFramesRef.current--;
+      gl.shadowMap.needsUpdate = true;
+      return;
+    }
+    const s = useAppStore.getState();
+    // Always update during active dragging, pouring, or shattering animations
+    if (s.draggingVesselId || s.pouringChemical || s.vesselPourAnimation || s.inFlightPours.length > 0) {
+      gl.shadowMap.needsUpdate = true;
+      return;
+    }
+    let sig = `${s.vesselIds.length}|${s.burnerIds.length}|${s.activeTool ?? ''}|${s.spills.length}`;
+    for (const id of s.vesselIds) {
+      const v = s.vessels[id];
+      if (!v) continue;
+      sig += `;${id}:${v.position[0].toFixed(2)},${v.position[1].toFixed(2)},${v.position[2].toFixed(2)},${(v.rotationZ ?? 0).toFixed(2)},${v.isShattered ? 1 : 0}`;
+    }
+    for (const id of s.burnerIds) {
+      const b = s.burners[id];
+      if (!b) continue;
+      sig += `;b${id}:${b.position[0].toFixed(2)},${b.position[2].toFixed(2)}`;
+    }
+    if (sig !== lastSigRef.current) {
+      lastSigRef.current = sig;
+      gl.shadowMap.needsUpdate = true;
+    }
+  });
+
+  return null;
+}
 
 function DragDropRaycaster() {
   const { camera, gl } = useThree();
@@ -78,11 +136,17 @@ function DragDropRaycaster() {
     const intersectPoint = new THREE.Vector3();
     const mouse = new THREE.Vector2();
     const projVec = new THREE.Vector3();
+    let cachedRect = canvasEl.getBoundingClientRect();
+    const refreshRect = () => { cachedRect = canvasEl.getBoundingClientRect(); };
+    const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(refreshRect) : null;
+    ro?.observe(canvasEl);
+    window.addEventListener('scroll', refreshRect, { passive: true });
+    window.addEventListener('resize', refreshRect, { passive: true });
 
     type DropTarget = { kind: 'vessel' | 'burner'; id: string } | null;
 
     const getNearestDropTarget = (clientX: number, clientY: number): DropTarget => {
-      const rect = canvasEl.getBoundingClientRect();
+      const rect = cachedRect.width > 0 ? cachedRect : canvasEl.getBoundingClientRect();
       if (
         clientX < rect.left ||
         clientX > rect.right ||
@@ -234,6 +298,16 @@ function DragDropRaycaster() {
         applyChemicalToBurner(target.id, formula, { source: 'drop' });
       } else if (target?.kind === 'vessel') {
         setPendingDispense({ chemical: formula, targetVesselId: target.id });
+      } else if (getChemical(formula)?.type === 'solid') {
+        // Dropping a solid directly onto empty bench opens the 3D cutting & shaping prep station
+        const rect = canvasEl.getBoundingClientRect();
+        mouse.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+        mouse.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+        raycaster.setFromCamera(mouse, camera);
+        const dropPos: [number, number, number] | undefined = raycaster.ray.intersectPlane(tablePlane, intersectPoint)
+          ? [intersectPoint.x, LAB_PHYSICS.TABLE_SURFACE_Y, intersectPoint.z]
+          : undefined;
+        useAppStore.getState().placeSpecimenOnPrepBench(formula, undefined, dropPos);
       }
       lastHoveredKey = null;
       setHoveredVesselId(null);
@@ -254,6 +328,9 @@ function DragDropRaycaster() {
     canvasEl.addEventListener('dragleave', handleDragLeave);
 
     return () => {
+      ro?.disconnect();
+      window.removeEventListener('scroll', refreshRect);
+      window.removeEventListener('resize', refreshRect);
       canvasEl.removeEventListener('dragover', handleDragOver);
       canvasEl.removeEventListener('drop', handleDrop);
       canvasEl.removeEventListener('dragleave', handleDragLeave);
@@ -465,7 +542,7 @@ function SimulationTicker() {
   const tickInstrumentRinse = useAppStore(state => state.tickInstrumentRinse);
   useFrame((_, delta) => {
     tickInstrumentRinse(delta);
-    tickSimulation(delta);
+    tickSimulation(delta, true);
     const state = useAppStore.getState();
     PourController.tick(delta, state.vessels as any, state.isSimulationPaused, state.timeScale);
     useSampleRecorder.getState().advance(delta, useAppStore.getState());
@@ -825,12 +902,15 @@ export function LabScene() {
         dpr={renderDpr}
         camera={{ position: [0, 5.2, 12], fov: 45, near: 0.1, far: 120 }}
         gl={{
-          antialias: false,
+          antialias: true,
           powerPreference: 'high-performance',
           toneMapping: THREE.ACESFilmicToneMapping,
           stencil: false,
         }}
         onCreated={({ gl }) => {
+          // Disable synchronous gl.getProgramInfoLog/getShaderInfoLog pipeline flushes
+          // so ANGLE/D3D11 compiles shaders asynchronously without 1-3.5s main-thread freezes.
+          gl.debug.checkShaderErrors = false;
           const context = gl.getContext();
           const extension = context.getExtension('WEBGL_debug_renderer_info');
           if (extension) {
@@ -845,7 +925,9 @@ export function LabScene() {
         }}
         onContextMenu={(e) => e.preventDefault()}
       >
+        <React.Suspense fallback={null}>
         <SceneEnvironmentSetup tier={effectiveTier} />
+        <ShadowMapUpdater />
         <ShaderPrewarmer />
         <PhysicsScene />
         <StockMechanicsScene />
@@ -916,24 +998,24 @@ export function LabScene() {
               roughness={0.34}
               metalness={0.08}
               normalMap={noiseNormalMap}
-              normalScale={new THREE.Vector2(0.08, 0.08)}
+              normalScale={BENCH_NORMAL_SCALE}
               envMapIntensity={0.55}
             />
           </mesh>
           {/* Front Protective Stainless Steel Edge Trim */}
-          <mesh position={[0, 0, 6.78]}>
+          <mesh position={[0, 0, 6.78]} raycast={NOOP_RAYCAST}>
             <boxGeometry args={[32, 0.38, 0.08]} />
             <meshPhysicalMaterial color="#475569" roughness={0.25} metalness={0.8} clearcoat={0.3} />
           </mesh>
           {/* Under-counter Clean Laboratory Cabinetry */}
-          <mesh position={[0, CABINET_CENTER_Y_SCENE + 1.35, -0.2]} receiveShadow>
+          <mesh position={[0, CABINET_CENTER_Y_SCENE + 1.35, -0.2]} receiveShadow raycast={NOOP_RAYCAST}>
             <boxGeometry args={[31.6, CABINET_HEIGHT_SCENE, 12.8]} />
             <meshStandardMaterial color="#182230" roughness={0.45} metalness={0.15} />
           </mesh>
           {/* Cabinet Handles with authentic metallic highlight */}
           {[-10, -5, 0, 5, 10].map((xOffset, idx) => (
             <group key={idx} position={[xOffset, -1.8, 6.22]}>
-              <mesh position={[0, 0.4, 0.04]}>
+              <mesh position={[0, 0.4, 0.04]} raycast={NOOP_RAYCAST}>
                 <boxGeometry args={[1.2, 0.1, 0.08]} />
                 <meshStandardMaterial color="#cbd5e1" roughness={0.2} metalness={0.9} />
               </mesh>
@@ -959,12 +1041,12 @@ export function LabScene() {
         
         {/* Bright Background Walls & Lab Decor */}
         <group position={[0, 0, -7]}>
-          <mesh position={[0, 8, 0]} receiveShadow>
+          <mesh position={[0, 8, 0]} receiveShadow raycast={NOOP_RAYCAST}>
             <planeGeometry args={[44, 20]} />
             <meshStandardMaterial 
               map={tileMap} 
               normalMap={tileNormal}
-              normalScale={new THREE.Vector2(0.3, 0.3)}
+              normalScale={TILE_NORMAL_SCALE}
               roughness={0.3}
               metalness={0.04}
               envMapIntensity={0.7}
@@ -973,33 +1055,33 @@ export function LabScene() {
           
           {/* Laboratory Window with bright sunny sky gradient and open perimeter frame */}
           <group position={[-9, 5.2, 0.08]}>
-            <mesh position={[0, 0, 0.01]}>
+            <mesh position={[0, 0, 0.01]} raycast={NOOP_RAYCAST}>
               <planeGeometry args={[7.2, 5.2]} />
               <meshBasicMaterial map={skyMap} toneMapped={false} />
             </mesh>
             {/* Window Perimeter Aluminum Frame (4 open border bars so sky pane shines through) */}
-            <mesh position={[0, 2.66, 0.07]}>
+            <mesh position={[0, 2.66, 0.07]} raycast={NOOP_RAYCAST}>
               <boxGeometry args={[7.56, 0.16, 0.14]} />
               <meshStandardMaterial color="#94a3b8" roughness={0.32} metalness={0.68} />
             </mesh>
-            <mesh position={[0, -2.66, 0.10]}>
+            <mesh position={[0, -2.66, 0.10]} raycast={NOOP_RAYCAST}>
               <boxGeometry args={[7.64, 0.18, 0.22]} />
               <meshStandardMaterial color="#cbd5e1" roughness={0.3} metalness={0.55} />
             </mesh>
-            <mesh position={[-3.68, 0, 0.07]}>
+            <mesh position={[-3.68, 0, 0.07]} raycast={NOOP_RAYCAST}>
               <boxGeometry args={[0.16, 5.44, 0.14]} />
               <meshStandardMaterial color="#94a3b8" roughness={0.32} metalness={0.68} />
             </mesh>
-            <mesh position={[3.68, 0, 0.07]}>
+            <mesh position={[3.68, 0, 0.07]} raycast={NOOP_RAYCAST}>
               <boxGeometry args={[0.16, 5.44, 0.14]} />
               <meshStandardMaterial color="#94a3b8" roughness={0.32} metalness={0.68} />
             </mesh>
             {/* Window Cross Muntins */}
-            <mesh position={[0, 0, 0.06]}>
+            <mesh position={[0, 0, 0.06]} raycast={NOOP_RAYCAST}>
               <boxGeometry args={[0.08, 5.2, 0.08]} />
               <meshStandardMaterial color="#64748b" roughness={0.3} metalness={0.7} />
             </mesh>
-            <mesh position={[0, 0, 0.06]}>
+            <mesh position={[0, 0, 0.06]} raycast={NOOP_RAYCAST}>
               <boxGeometry args={[7.2, 0.08, 0.08]} />
               <meshStandardMaterial color="#64748b" roughness={0.3} metalness={0.7} />
             </mesh>
@@ -1007,29 +1089,29 @@ export function LabScene() {
 
           {/* Safety & GHS Standards Poster */}
           <group position={[6.5, 2.8, 0.08]}>
-            <mesh position={[0, 0, 0.01]}>
+            <mesh position={[0, 0, 0.01]} raycast={NOOP_RAYCAST}>
               <boxGeometry args={[2.95, 3.62, 0.04]} />
               <meshStandardMaterial color="#334155" roughness={0.4} metalness={0.3} />
             </mesh>
-            <mesh position={[0, 0, 0.036]}>
+            <mesh position={[0, 0, 0.036]} raycast={NOOP_RAYCAST}>
               <planeGeometry args={[2.78, 3.45]} />
               <meshStandardMaterial map={safetyPosterMap} roughness={0.45} metalness={0.02} />
             </mesh>
           </group>
 
           {/* Wall Baseboard Trim */}
-          <mesh position={[0, -1.0, 0.1]} receiveShadow>
+          <mesh position={[0, -1.0, 0.1]} receiveShadow raycast={NOOP_RAYCAST}>
             <boxGeometry args={[44, 0.4, 0.2]} />
             <meshStandardMaterial color="#cbd5e1" roughness={0.6} />
           </mesh>
         </group>
         
         {/* Reagent Shelf */}
-        <mesh position={[0, LAB_GEOMETRY.floor_scene, 0]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
+        <mesh position={[0, LAB_GEOMETRY.floor_scene, 0]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow raycast={NOOP_RAYCAST}>
           <planeGeometry args={[80, 80]} />
           <meshStandardMaterial color="#d5dce4" roughness={0.85} />
         </mesh>
-        <mesh position={[-9, 2.2, -6.0]} receiveShadow>
+        <mesh position={[-9, 2.2, -6.0]} receiveShadow raycast={NOOP_RAYCAST}>
           <boxGeometry args={[7.5, 0.2, 1.2]} />
           <meshStandardMaterial color="#e2e8f0" roughness={0.35} metalness={0.4} />
         </mesh>
@@ -1047,6 +1129,12 @@ export function LabScene() {
 
         {/* Burette Apparatus */}
         <BuretteApparatus />
+
+        {/* 3D Bench Solid Cutting & Shaping Station */}
+        <SpecimenPrepStation />
+
+        {/* Persistent 3D Interactive Gas Delivery Tubes & Pressurized Cylinders */}
+        <GasDeliveryTubeRenderer />
 
         {qualitySettings.shadowBudget >= 512 && (
           <ContactShadows resolution={qualitySettings.shadowBudget} />
@@ -1089,8 +1177,17 @@ export function LabScene() {
           <InteractiveSponge />
         )}
         
-        {/* Chemical Bottle/Dropper Pouring Animation */}
-          {pouringChemical?.chemical === 'Na' && pouringChemical.source?.kind !== 'spatula' ? (
+        {/* Chemical Bottle/Dropper/Gas Cylinder Delivery Animation */}
+        {pouringChemical?.type === 'gas' ? (
+          <GasDeliveryAnimation
+            key={pouringChemical.id}
+            doseId={pouringChemical.id}
+            chemical={pouringChemical.chemical}
+            targetId={pouringChemical.targetId}
+            amount={pouringChemical.amount}
+            onComplete={() => clearPour(pouringChemical.id)}
+          />
+        ) : pouringChemical?.chemical === 'Na' && pouringChemical.source?.kind !== 'spatula' ? (
           <SodiumDoseAnimation key={pouringChemical.id} doseId={pouringChemical.id} targetId={pouringChemical.targetId}
             amount={pouringChemical.amount} onComplete={() => clearPour(pouringChemical.id)} />
         ) : pouringChemical && (
@@ -1128,6 +1225,7 @@ export function LabScene() {
         <SimulationDebugGizmos />
         <VfxDirector />
         <PostFX />
+        </React.Suspense>
       </Canvas>
     </div>
   );

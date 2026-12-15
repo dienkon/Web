@@ -1,3 +1,4 @@
+import { createPlug } from '../../components/three/labGlassGeometry';
 import React, { useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
@@ -6,6 +7,8 @@ import { gasInlet, gasPort, gasSourceHome, gasSyringeSize, gasVolumeMl, inverseD
 import { vesselLiquidSurfaceY } from '../../science/vesselGeometry';
 import { vesselBodyTransform } from '../../science/vesselScale';
 import { receiverSurfaceWorld } from './receiverFrame';
+import { getGasCylinderMeta } from '../../science/gasDensity';
+import { findChemical } from '../../data/chemicals';
 
 const ease = (t: number) => { const x = Math.max(0, Math.min(1, t)); return x * x * (3 - 2 * x); };
 /** A metered gas syringe stays on its stand. A closed valve, flexible hose,
@@ -13,6 +16,10 @@ const ease = (t: number) => { const x = Math.max(0, Math.min(1, t)); return x * 
 export function AutoGasApparatus({ experiment: e, index, children }: { experiment: AutoExperiment; index: number; children?: React.ReactNode }) {
   const donor = e.donors[index], ordinal = e.gasOrdinal(index), home = gasSourceHome(ordinal, donor.row.moles), port = gasPort(ordinal, e.sample);
   const { radius, length } = gasSyringeSize(donor.row.moles), outletX = length / 2 + 0.15;
+  const gasMeta = useMemo(() => {
+    const chem = findChemical(donor.row.formula);
+    return getGasCylinderMeta(donor.row.formula, chem.molarMass, e.sample.volume_ml);
+  }, [donor.row.formula, e.sample.volume_ml]);
   const plunger = useRef<THREE.Group>(null), valve = useRef<THREE.Mesh>(null), pipe = useRef<THREE.Mesh>(null);
   const hose = useRef<THREE.InstancedMesh>(null), bubbles = useRef<THREE.InstancedMesh>(null);
   const scratch = useMemo(() => ({ object: new THREE.Object3D(), a: new THREE.Vector3(), b: new THREE.Vector3(), up: new THREE.Vector3(0, 1, 0), dir: new THREE.Vector3(),
@@ -66,13 +73,13 @@ export function AutoGasApparatus({ experiment: e, index, children }: { experimen
   return <>
     <group position={home} name={`auto_gas_supply_${donor.row.formula}`}>
       <group position={[0, radius + 0.15, 0]}>{children}</group>
-      <mesh rotation={[0, 0, -Math.PI / 2]}><cylinderGeometry args={[radius, radius, length, 24, 1, true]} /><meshPhysicalMaterial color="#d2e9ef" transparent opacity={0.22} roughness={0.06} metalness={0.05} side={THREE.DoubleSide} depthWrite={false} /></mesh>
-      <group ref={plunger}><mesh rotation={[0, 0, -Math.PI / 2]}><cylinderGeometry args={[radius * 0.97, radius * 0.97, 0.055, 20]} /><meshStandardMaterial color="#345366" roughness={0.3} /></mesh>
+      <mesh rotation={[0, 0, -Math.PI / 2]}><cylinderGeometry args={[radius, radius, length, 24, 1, true]} /><meshPhysicalMaterial color={gasMeta.plumeColor} transparent opacity={Math.max(0.24, gasMeta.plumeOpacity * 0.55)} roughness={0.06} metalness={0.05} side={THREE.DoubleSide} depthWrite={false} /></mesh>
+      <group ref={plunger}><mesh rotation={[0, 0, -Math.PI / 2]}><cylinderGeometry args={[radius * 0.97, radius * 0.97, 0.055, 20]} /><meshStandardMaterial color={gasMeta.cylinderColor} roughness={0.3} /></mesh>
         <mesh position={[-length / 2, 0, 0]} rotation={[0, 0, -Math.PI / 2]}><cylinderGeometry args={[0.035, 0.035, length, 12]} /><meshStandardMaterial color="#b2c6d0" metalness={0.7} roughness={0.2} /></mesh>
       </group>
-      <mesh position={[outletX - 0.075, 0, 0]} rotation={[0, 0, -Math.PI / 2]}><cylinderGeometry args={[0.045, radius, 0.15, 20]} /><meshStandardMaterial color="#87999e" metalness={0.8} roughness={0.25} /></mesh>
+      <mesh position={[outletX - 0.075, 0, 0]} rotation={[0, 0, -Math.PI / 2]}><cylinderGeometry args={[0.045, radius, 0.15, 20]} /><meshStandardMaterial color={gasMeta.cylinderColor} metalness={0.65} roughness={0.28} /></mesh>
       <mesh ref={valve} name={`auto_gas_valve_${donor.row.formula}`} position={[outletX, 0.1, 0]}><boxGeometry args={[0.16, 0.035, 0.035]} /><meshStandardMaterial color="#b88652" /></mesh>
-      <mesh rotation={[0, Math.PI / 2, 0]}><torusGeometry args={[radius + 0.025, 0.02, 8, 32]} /><meshStandardMaterial color="#71868f" metalness={0.7} roughness={0.3} /></mesh>
+      <mesh rotation={[0, Math.PI / 2, 0]}><torusGeometry args={[radius + 0.025, 0.02, 8, 32]} /><meshStandardMaterial color={gasMeta.collarColor} metalness={0.55} roughness={0.3} /></mesh>
       <mesh position={[0, -home[1] / 2, radius + 0.06]}><cylinderGeometry args={[0.025, 0.025, home[1], 12]} /><meshStandardMaterial color="#71868f" metalness={0.7} roughness={0.3} /></mesh>
       <mesh position={[0, 0.04 - home[1], 0]}><boxGeometry args={[Math.max(0.65, length * 0.6), 0.08, radius * 2]} /><meshStandardMaterial color="#334956" metalness={0.6} roughness={0.4} /></mesh>
     </group>
@@ -80,12 +87,14 @@ export function AutoGasApparatus({ experiment: e, index, children }: { experimen
       <cylinderGeometry args={[1, 1, 1, 8]} /><meshStandardMaterial color="#89a6ac" roughness={0.35} transparent opacity={0.8} /></instancedMesh>
     <mesh ref={pipe} name={`auto_gas_inlet_${donor.row.formula}`}><cylinderGeometry args={[0.025, 0.025, 1, 12]} /><meshPhysicalMaterial color="#d9edf3" transparent opacity={0.45} roughness={0.05} depthWrite={false} /></mesh>
     <instancedMesh ref={bubbles} name={`auto_feed_bubbles_${donor.row.formula}`} args={[undefined, undefined, 24]} visible={false} frustumCulled={false} renderOrder={4}>
-      <sphereGeometry args={[1, 10, 8]} /><meshPhysicalMaterial color="#e0eff5" transparent opacity={0.24} clearcoat={1} roughness={0.05} depthWrite={false} /></instancedMesh>
+      <sphereGeometry args={[1, 10, 8]} /><meshPhysicalMaterial color={gasMeta.plumeColor} transparent opacity={Math.max(0.28, gasMeta.plumeOpacity * 0.7)} clearcoat={1} roughness={0.05} depthWrite={false} /></instancedMesh>
   </>;
 }
 export function AutoGasReceiver({ experiment: e }: { experiment: AutoExperiment }) {
   const root = useRef<THREE.Group>(null), first = e.donors.findIndex(d => d.row.phase === 'g');
   const transform = vesselBodyTransform(e.sample);
+  const lid = useMemo(() => createPlug('beaker'), []);
+  React.useEffect(() => () => lid.dispose(), [lid]);
   useFrame(() => {
     if (!root.current) return;
     root.current.visible = first >= 0 && e.donorIndex >= first && e.phase !== 'prepare';
@@ -93,8 +102,14 @@ export function AutoGasReceiver({ experiment: e }: { experiment: AutoExperiment 
       + (e.donorIndex === first && e.phase === 'carry' ? (1 - ease(e.phaseTime / AUTO_TIMING.carry)) * 0.55 : 0), e.sample.position[2]);
   });
   return <group ref={root} visible={false} name="auto_gas_receiver_cap"><group scale={transform.scale} position={[0, transform.offsetY, 0]}>
-    <mesh position={[0, 1, 0]}><cylinderGeometry args={[1, 1, 0.08, 48]} /><meshStandardMaterial color="#50626b" roughness={0.5} transparent opacity={0.82} /></mesh>
-    <mesh position={[0, 1.07, 0]} rotation={[Math.PI / 2, 0, 0]}><torusGeometry args={[0.055, 0.015, 8, 16]} /><meshStandardMaterial color="#98abb1" /></mesh>
+    <mesh geometry={lid} position={[0,1,0]}><meshStandardMaterial color="#364d5a" roughness={.54} /></mesh>
+    {e.donors.map((d,i) => {
+      if (d.row.phase !== 'g') return null;
+      const [x,,z] = gasPort(e.gasOrdinal(i));
+      return <mesh key={i} position={[x,1.098,z]} rotation={[Math.PI/2,0,0]}>
+        <torusGeometry args={[.057,.014,8,24]} /><meshStandardMaterial color="#a5b5c4" metalness={.6} />
+      </mesh>;
+    })}
     <mesh position={[0, 1.21, -0.35]}><cylinderGeometry args={[0.035, 0.035, 0.42, 12]} /><meshPhysicalMaterial color="#d9edf3" transparent opacity={0.5} roughness={0.05} /></mesh>
   </group></group>;
 }

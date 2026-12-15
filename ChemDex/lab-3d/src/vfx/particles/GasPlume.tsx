@@ -15,11 +15,12 @@ import { renderedVesselBody } from '../../simulation/render/vesselBodyFrames';
 import { DEFAULT_LAB_ENVIRONMENT } from '../../science/labEnvironment';
 import { LAB_PHYSICS } from '../../engine/interactionEngine';
 import { FRAME_ORDER } from '../../simulation/core/frameOrder';
-import { solidAerosolVisuals } from '../solidAerosolVisuals';
+import { solidAerosolVisuals, oxideAerosols } from '../solidAerosolVisuals';
 import type { VesselState } from '../../types/chemistry';
 import { vesselLiquidSurfaceY, vesselWorldLiquidSurfaceY } from '../../science/vesselGeometry';
+import { NOOP_RAYCAST } from '../../utils/raycast';
 
-const visibleSpecies = [...Object.entries(GAS_FUME_TABLE).filter(([s, info]) => s !== 'H2O' && info.visible).map(([s]) => s), 'MgO'];
+const visibleSpecies = [...Object.entries(GAS_FUME_TABLE).filter(([s, info]) => s !== 'H2O' && info.visible).map(([s]) => s), ...oxideAerosols];
 
 /** One room clock, independent of the conditional per-vessel VFX tree. */
 const _gasPointScratch = new THREE.Vector3();
@@ -85,13 +86,17 @@ export function GasCloudLayer({ species, repository = roomGasClouds }: { species
   }, [maximum]);
   const texture = useMemo(() => getSoftParticleTexture(128), []);
   const material = useMemo(() => {
-    const m = createInstancedMistMaterial(texture); m.color.set(GAS_FUME_TABLE[species]?.colorHex ?? '#ffffff'); return m;
+    const m = createInstancedMistMaterial(texture); m.color.set(species === 'FeCl3' ? '#914521' : GAS_FUME_TABLE[species]?.colorHex ?? '#ffffff'); return m;
   }, [texture, species]);
   const scratch = useMemo(() => new THREE.Object3D(), []);
   useEffect(() => () => geometry.dispose(), [geometry]);
   useEffect(() => () => material.dispose(), [material]);
   useFrame(frame => {
     const target = mesh.current; if (!target) return;
+    if (repository.clouds.size === 0) {
+      if (target.visible) { target.count = 0; target.visible = false; }
+      return;
+    }
     const opacity = geometry.getAttribute('aMistOpacity') as THREE.InstancedBufferAttribute;
     const structure = geometry.getAttribute('aMistStructure') as THREE.InstancedBufferAttribute;
     const count = sampleGasCloudParticles(repository.clouds, species, maximum, (p, i, weight) => {
@@ -113,5 +118,5 @@ export function GasCloudLayer({ species, repository = roomGasClouds }: { species
   }, FRAME_ORDER.particles);
   return <instancedMesh ref={mesh} name={`gas_clouds_${species}`} matrixAutoUpdate={false}
     args={[undefined, undefined, maximum]} geometry={geometry} material={material} dispose={null}
-    frustumCulled={false} renderOrder={6} visible={false} />;
+    raycast={NOOP_RAYCAST} frustumCulled={false} renderOrder={6} visible={false} />;
 }

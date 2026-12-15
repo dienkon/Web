@@ -53,8 +53,11 @@ export const createSimulationSlice: LabSliceCreator<SimulationSlice> = (set, get
     if (!preset) return;
 
     get().resetWorkbench();
-    const buretteId = get().addEquipment('burette', 310, 30);
-    const flaskId = get().addEquipment('erlenmeyer_flask', 290, 270);
+    const buretteId = get().addEquipment('burette', 310, 24);
+    const hotPlateId = get().addEquipment('hot_plate', 275, 435);
+    const flaskId = get().addEquipment('erlenmeyer_flask', 290, 268);
+    // Enable magnetic stirring (500 RPM, heat OFF) on the titration stand hot plate
+    get().setHotPlateRpm(hotPlateId, 500);
 
     const doseAtTargetMolarity = (
       vesselId: string,
@@ -184,21 +187,27 @@ export const createSimulationSlice: LabSliceCreator<SimulationSlice> = (set, get
     if (Object.keys(state.equipment).length === 0) return;
 
     const env = useLabEnvironment.getState().environment;
-    const result = stepLabWorld(state, rawDt, env);
+    const nowMs = Date.now();
+    if (state.activeWashJet && nowMs >= state.activeWashJet.expiresAt) {
+      set({ activeWashJet: null });
+    }
+    const result = stepLabWorld(state, rawDt, env, undefined, nowMs);
 
     if (result.shouldApplyPatch) {
       set(curr => ({
         ...result.patch,
         titrationTrace: result.patch.titrationTrace ?? curr.titrationTrace,
+        ...(result.latestReactionBanner ? { activeReactionBanner: result.latestReactionBanner } : {}),
         ...(result.newLogs.length > 0 ? { history: [...curr.history, ...result.newLogs] } : {}),
       }));
       get().checkStepProgress();
       for (const vid of result.geminiCheckVesselIds) {
         get().triggerGeminiReactionCheck(vid);
       }
-    } else if (result.newLogs.length > 0 || result.spillsOnlyChanged) {
+    } else if (result.newLogs.length > 0 || result.spillsOnlyChanged || result.latestReactionBanner) {
       set(curr => ({
         ...(result.spillsOnlyChanged ? { spillPuddles: result.patch.spillPuddles } : {}),
+        ...(result.latestReactionBanner ? { activeReactionBanner: result.latestReactionBanner } : {}),
         ...(result.newLogs.length > 0 ? { history: [...curr.history, ...result.newLogs] } : {}),
       }));
       if (result.newLogs.length > 0) {

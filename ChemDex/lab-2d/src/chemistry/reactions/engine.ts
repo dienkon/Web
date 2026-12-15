@@ -5,9 +5,14 @@
  */
 
 import { ReactionDefinition, SubstanceQuantity, SimulationResult, ReactionExecutionRecord } from '../../types/chemistry';
+import type { FumeType2D } from '../../types/equipment';
+import {
+  SHARED_FLAME_TEST_SPECTRA,
+  SHARED_GAS_PROFILES,
+} from '@shared/chemistry/lab-species-visuals.mjs';
 import { getReactionCandidates, REACTION_DATABASE } from './reactionDatabase';
 import { getCompiledReactionCandidates } from './curriculumAndCatalogCompiler';
-import { normalizeFormula, computeMolarMass } from '../core/formula';
+import { normalizeFormula, computeMolarMass, parseChemicalFormula } from '../core/formula';
 import { calculateSolutionPh, getIndicatorColor } from '../equilibrium/acidBase';
 import { calculateReactionDeltaT } from '../thermodynamics/calorimetry';
 import { calculateMixtureOptics, computeLiquidOpacity } from '../optics/liquidOptics';
@@ -35,6 +40,7 @@ export function runSimulationCycle(
   options?: {
     oxygenFraction?: number;
     initialSolidMassByFormula?: Record<string, number>;
+    allowElectrolysis?: boolean;
   }
 ): SimulationResult {
   // Deep clone initial working contents
@@ -60,6 +66,7 @@ const FORMULA_CANONICAL_ALIAS: Record<string, string> = {
   'C3H5(OH)3': 'C3H8O3',
   CH3CH2OH: 'C2H5OH',
   '(CU(NH3)4)SO4': 'CU(NH3)4SO4',
+  LUMINOL: 'C8H7N3O2',
 };
 
 function canonicalFormulaKey(formula: string): string {
@@ -150,9 +157,15 @@ function getEffectiveAcidMolarity(item: SubstanceQuantity, currentVolume_ml: num
         if (rx.requiresHeating && !isHeated && temp_c < (rx.minTemp_c || 60)) {
           continue;
         }
-        // Check catalytic prerequisites (without consuming catalyst)
-        const extRx = rx as { requiresCatalyst?: boolean; catalystFormula?: string; requiresLight?: boolean };
+        // Check catalytic / light / electrolysis prerequisites (without consuming catalyst)
+        const extRx = rx as {
+          requiresCatalyst?: boolean;
+          catalystFormula?: string;
+          requiresLight?: boolean;
+          requiresElectrolysis?: boolean;
+        };
         if (extRx.requiresLight) continue;
+        if (extRx.requiresElectrolysis && !options?.allowElectrolysis) continue;
         if (extRx.requiresCatalyst && extRx.catalystFormula) {
           const catKey = canonicalFormulaKey(extRx.catalystFormula);
           const hasCat = workingContents.some(c => {
@@ -174,9 +187,10 @@ function getEffectiveAcidMolarity(item: SubstanceQuantity, currentVolume_ml: num
             continue;
           }
         }
-        if (rx.id === 'cu_conc_h2so4') {
+        if (rx.id === 'cu_conc_h2so4' || rx.id === 'rx_carbon_snake_sucrose') {
           const h2so4 = workingContents.find(c => canonicalFormulaKey(c.formula) === 'H2SO4' && c.moles > 1e-6);
-          if (h2so4 && getEffectiveAcidMolarity(h2so4, volume_ml) < 5.0) {
+          const minConc = rx.id === 'rx_carbon_snake_sucrose' ? 9.0 : 5.0;
+          if (!h2so4 || getEffectiveAcidMolarity(h2so4, volume_ml) < minConc) {
             continue;
           }
         }
@@ -190,8 +204,15 @@ function getEffectiveAcidMolarity(item: SubstanceQuantity, currentVolume_ml: num
             continue;
           }
         }
-        // Defer plain catalytic H2O2 decomposition when an acidic/redox H2O2 reaction partner is present (e.g. Landolt Iodine Clock)
-        if (rx.id === 'rx_h2o2_decomposition') {
+        // White phosphorus (P4) is stored safely under water — only auto-ignites when dry/exposed to air or O2 gas
+        if (rx.id === 'rx_white_p4_autoignite') {
+          const hasFreeO2 = workingContents.some(c => canonicalFormulaKey(c.formula) === 'O2' && c.moles > 1e-5);
+          if (volume_ml > 5 && !hasFreeO2) {
+            continue;
+          }
+        }
+        // Defer plain catalytic H2O2 decomposition when an acidic/redox/luminol H2O2 reaction partner is present
+        if (rx.id === 'rx_h2o2_decomposition' || rx.id === 'rx_h2o2_decomposition_o2') {
           const keys = new Set(
             workingContents.filter(c => c.moles > 1e-6).map(c => canonicalFormulaKey(c.formula))
           );
@@ -199,7 +220,8 @@ function getEffectiveAcidMolarity(item: SubstanceQuantity, currentVolume_ml: num
           const hasClockOrRedoxPartner =
             (hasAcid && (keys.has('KI') || keys.has('KMNO4') || keys.has('FESO4') || keys.has('NA2SO3'))) ||
             keys.has('H2SO3') ||
-            keys.has('NA2SO3');
+            keys.has('NA2SO3') ||
+            keys.has('C8H7N3O2');
           if (hasClockOrRedoxPartner) {
             continue;
           }
@@ -503,7 +525,7 @@ function getEffectiveAcidMolarity(item: SubstanceQuantity, currentVolume_ml: num
   if (!precipitateInfo) {
     for (const item of updatedContents) {
       const norm = normalizeFormula(item.formula);
-      if (['FE', 'ZN', 'MG', 'CU', 'AL', 'NA', 'K', 'CA'].includes(norm)) continue;
+      if (['FE', 'ZN', 'MG', 'CU', 'AL', 'NA', 'K', 'LI', 'BE', 'CA', 'B', 'C', 'SI', 'P', 'P4', 'CO2'].includes(norm)) continue;
       if (item.state === 's' && item.mass_g > 0.001) {
         hasPrecipitate = true;
         const matchedRx = REACTION_DATABASE.find(r =>
@@ -641,26 +663,34 @@ function getEffectiveAcidMolarity(item: SubstanceQuantity, currentVolume_ml: num
     finalLiquidColorHex = '#facc15'; // Yellow chromate
   }
 
-  // Characteristic flame test emission detection when heated over flame
+  // Characteristic 8-ion flame test emission detection via exact elemental parsing + shared spectroscopy table
   let flameTestColorHex: string | undefined = undefined;
-  const hasCu = updatedContents.some(c => c.formula.toUpperCase().includes('CU') && c.moles > 1e-5);
-  const hasNa = updatedContents.some(c => c.formula.toUpperCase().includes('NA') && c.moles > 1e-5);
-  const hasK = updatedContents.some(
-    c => c.formula.toUpperCase().includes('K') && c.moles > 1e-5 && normalizeFormula(c.formula) !== 'H2O'
-  );
-  const hasBa = updatedContents.some(c => c.formula.toUpperCase().includes('BA') && c.moles > 1e-5);
-  const hasCa = updatedContents.some(c => c.formula.toUpperCase().includes('CA') && c.moles > 1e-5);
-
-  if (hasCu) {
-    flameTestColorHex = '#10b981'; // Emerald green flame
-  } else if (hasNa) {
-    flameTestColorHex = '#eab308'; // Intense persistent yellow-orange flame
-  } else if (hasK) {
-    flameTestColorHex = '#c084fc'; // Lilac / violet flame
-  } else if (hasBa) {
-    flameTestColorHex = '#84cc16'; // Pale apple green flame
-  } else if (hasCa) {
-    flameTestColorHex = '#f97316'; // Brick-red flame
+  const presentFlameElements = new Set<string>();
+  for (const item of updatedContents) {
+    if (item.moles <= 1e-5) continue;
+    const norm = normalizeFormula(item.formula);
+    if (norm === 'H2O') continue;
+    const parsed = parseChemicalFormula(item.formula);
+    for (const el of Object.keys(parsed)) {
+      presentFlameElements.add(el);
+    }
+  }
+  // Priority order: bright transition/alkaline-earth/crimson lines before ubiquitous Na/K
+  const FLAME_ION_PRIORITY: Array<{ el: string; key: keyof typeof SHARED_FLAME_TEST_SPECTRA }> = [
+    { el: 'Cu', key: 'Cu' },
+    { el: 'Li', key: 'Li' },
+    { el: 'Sr', key: 'Sr' },
+    { el: 'B', key: 'B' },
+    { el: 'Ba', key: 'Ba' },
+    { el: 'Ca', key: 'Ca' },
+    { el: 'Na', key: 'Na' },
+    { el: 'K', key: 'K' },
+  ];
+  for (const { el, key } of FLAME_ION_PRIORITY) {
+    if (presentFlameElements.has(el)) {
+      flameTestColorHex = SHARED_FLAME_TEST_SPECTRA[key].colorHex;
+      break;
+    }
   }
 
   // Turbidity / milkiness index
@@ -682,13 +712,25 @@ function getEffectiveAcidMolarity(item: SubstanceQuantity, currentVolume_ml: num
   if (hasGasOccurred) {
     const gasMoles = Math.max(0, gasInfoFinal?.molesReleased ?? 0);
     if (hasSurfactant) {
-      foamHead_mm = Math.min(36, Math.max(12, 10 + gasMoles * 280));
+      foamHead_mm = Math.min(48, Math.max(16, 14 + gasMoles * 340));
+      if (!ruleOutput.activeControllerIds.includes('elephant_toothpaste')) {
+        ruleOutput.activeControllerIds.push('elephant_toothpaste');
+      }
     } else if (gasInfoFinal?.effervescenceSpeed === 'instant' || gasInfoFinal?.effervescenceSpeed === 'vigorous') {
       foamHead_mm = 7.5;
     } else {
       foamHead_mm = 3.0;
     }
   }
+
+  // Showcase optical flags (chemiluminescence & carbon snake)
+  const hasChemiluminescence = ruleOutput.reactionsOccurred.some(
+    r => r.reactionId === 'rx_luminol_chemiluminescence' || r.controllerId === 'luminol_glow'
+  );
+  const chemiluminescenceColorHex = hasChemiluminescence ? '#38bdf8' : undefined;
+  const hasCarbonSnake = ruleOutput.reactionsOccurred.some(
+    r => r.reactionId === 'rx_carbon_snake_sucrose' || r.controllerId === 'carbon_snake'
+  );
 
   // Tollen's test silver mirror coat
   const hasSilverMirror = ruleOutput.reactionsOccurred.some(
@@ -724,32 +766,99 @@ function getEffectiveAcidMolarity(item: SubstanceQuantity, currentVolume_ml: num
       ? '#a855f7'
       : '#f8fafc';
 
-  // Check for fumes / smoke effects
+  // Check for fumes / smoke effects — full 12-type plume coverage including oxide_smoke & cryo_fog
   let hasFumes = false;
-  let fumeType: 'steam' | 'no2' | 'nh4cl' | 'iodine' | undefined = undefined;
+  let fumeType: FumeType2D | undefined = undefined;
   let fumeColorHex = '#cbd5e1';
 
-  if (ruleOutput.hasSublimation) {
+  const hasDryIceCryo = updatedContents.some(c => normalizeFormula(c.formula) === 'CO2' && c.state === 's' && c.mass_g > 0.005);
+  const hasLiquidN2Cryo = updatedContents.some(c => normalizeFormula(c.formula) === 'N2' && c.state === 'l' && c.mass_g > 0.005);
+  const hasOxideSmokeRx = ruleOutput.reactionsOccurred.some(r =>
+    r.reactionId === 'rx_red_p_o2_sun' ||
+    r.reactionId === 'rx_white_p4_autoignite' ||
+    r.reactionId === 'rx_mg_combustion' ||
+    r.reactionId === 'rx_mg_co2_burn' ||
+    r.reactionId === 'rx_na_cl2_synthesis' ||
+    r.reactionId === 'rx_li_o2_burn'
+  );
+  const hasAlI2VioletRx = ruleOutput.reactionsOccurred.some(r => r.reactionId === 'rx_al_i2_water_catalyst');
+  const isEtchedGlass = ruleOutput.reactionsOccurred.some(
+    r => r.reactionId === 'rx_hf_sio2_etch' || r.reactionId === 'rx_f2_water_hypergolic'
+  );
+  const gardenRx = ruleOutput.reactionsOccurred.find(r => r.reactionId.startsWith('rx_chemical_garden_'));
+  const hasChemicalGarden = Boolean(gardenRx);
+  const chemicalGardenColorHex = gardenRx
+    ? (gardenRx.reactionId.includes('cuso4') ? '#06b6d4'
+      : gardenRx.reactionId.includes('cocl2') ? '#4f46e5'
+      : gardenRx.reactionId.includes('niso4') ? '#10b981'
+      : '#b45309')
+    : undefined;
+  const hasElectrolysisPlume = ruleOutput.reactionsOccurred.some(r => r.reactionId === 'rx_nacl_electrolysis_9v');
+
+  const evolvedGasFormula = gasInfoFinal?.formula;
+  const evolvedGasNorm = evolvedGasFormula ? normalizeFormula(evolvedGasFormula) : '';
+  const sharedGasProf = evolvedGasFormula
+    ? (SHARED_GAS_PROFILES[evolvedGasFormula] ??
+       Object.entries(SHARED_GAS_PROFILES).find(([k]) => normalizeFormula(k) === evolvedGasNorm)?.[1])
+    : undefined;
+
+  if (hasDryIceCryo || hasLiquidN2Cryo) {
+    hasFumes = true;
+    fumeType = 'cryo_fog';
+    fumeColorHex = '#e0f2fe';
+  } else if (hasAlI2VioletRx || ruleOutput.hasSublimation || evolvedGasNorm === 'I2') {
     hasFumes = true;
     fumeType = 'iodine';
-    fumeColorHex = ruleOutput.sublimationColorHex || '#9333ea';
-  } else if (gasInfoFinal?.formula === 'NO2') {
+    fumeColorHex = ruleOutput.sublimationColorHex || SHARED_GAS_PROFILES.I2.colorHex;
+  } else if (hasOxideSmokeRx) {
+    hasFumes = true;
+    fumeType = 'oxide_smoke';
+    fumeColorHex = '#ffffff';
+  } else if (evolvedGasNorm === 'NO2') {
     hasFumes = true;
     fumeType = 'no2';
-    fumeColorHex = '#b45309'; // Red-brown NO2 gas
-  } else if (gasInfoFinal?.formula === 'NO' && isOpenVessel && supportsCombustion) {
+    fumeColorHex = SHARED_GAS_PROFILES.NO2.colorHex;
+  } else if (evolvedGasNorm === 'NO' && isOpenVessel && supportsCombustion) {
     // Colorless NO rapidly oxidizes with atmospheric O2 at the vessel mouth (2NO + O2 -> 2NO2)
     hasFumes = true;
     fumeType = 'no2';
     fumeColorHex = '#d97706';
+  } else if (evolvedGasNorm === 'CL2') {
+    hasFumes = true;
+    fumeType = 'cl2';
+    fumeColorHex = SHARED_GAS_PROFILES.Cl2.colorHex;
+  } else if (evolvedGasNorm === 'BR2') {
+    hasFumes = true;
+    fumeType = 'br2';
+    fumeColorHex = SHARED_GAS_PROFILES.Br2.colorHex;
+  } else if (evolvedGasNorm === 'SO2') {
+    hasFumes = true;
+    fumeType = 'so2';
+    fumeColorHex = SHARED_GAS_PROFILES.SO2.colorHex;
+  } else if (evolvedGasNorm === 'H2S') {
+    hasFumes = true;
+    fumeType = 'h2s';
+    fumeColorHex = SHARED_GAS_PROFILES.H2S.colorHex;
+  } else if (evolvedGasNorm === 'HCL' || evolvedGasNorm === 'HBR') {
+    hasFumes = true;
+    fumeType = 'hcl_mist';
+    fumeColorHex = SHARED_GAS_PROFILES.HCl.colorHex;
+  } else if (evolvedGasNorm === 'CO2' && (gasInfoFinal?.effervescenceSpeed === 'vigorous' || gasInfoFinal?.effervescenceSpeed === 'instant')) {
+    hasFumes = true;
+    fumeType = 'co2';
+    fumeColorHex = '#f1f5f9';
   } else if (ruleOutput.reactionsOccurred.some(r => r.reactionId === 'rx_nh3_hcl_smoke')) {
     hasFumes = true;
     fumeType = 'nh4cl';
-    fumeColorHex = '#ffffff'; // Dense white smoke
-  } else if (isBoiling || temp_c >= 75.0) {
+    fumeColorHex = '#ffffff';
+  } else if (sharedGasProf?.fumeType) {
+    hasFumes = true;
+    fumeType = sharedGasProf.fumeType as FumeType2D;
+    fumeColorHex = sharedGasProf.colorHex;
+  } else if (isBoiling || temp_c >= 75.0 || hasCarbonSnake) {
     hasFumes = true;
     fumeType = 'steam';
-    fumeColorHex = '#e2e8f0'; // Steam wisps
+    fumeColorHex = '#e2e8f0';
   }
 
   const isExplosion =
@@ -797,6 +906,15 @@ function getEffectiveAcidMolarity(item: SubstanceQuantity, currentVolume_ml: num
     hasFumes,
     fumeType,
     fumeColorHex,
+    hasChemiluminescence: hasChemiluminescence || ruleOutput.reactionsOccurred.some(r => r.reactionId === 'rx_white_p4_autoignite'),
+    chemiluminescenceColorHex: ruleOutput.reactionsOccurred.some(r => r.reactionId === 'rx_white_p4_autoignite')
+      ? '#86efac'
+      : chemiluminescenceColorHex,
+    hasCarbonSnake,
+    isEtchedGlass,
+    hasChemicalGarden,
+    chemicalGardenColorHex,
+    hasElectrolysisPlume,
     turbidity,
     foamHead_mm,
     flameTestColorHex,

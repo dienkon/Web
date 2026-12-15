@@ -40,10 +40,10 @@ export const REDOX_DISPLACEMENT_PROGRAMS: ReactionProgram[] = [
       }
     },
     explain: {
-      observation_vi: 'Đinh sắt được phủ một lớp đồng màu đỏ cam sáng bóng, màu xanh lam của dung dịch nhạt dần chuyển sang xanh rêu nhạt.',
-      observation_en: 'Bright reddish-orange copper plates onto iron surface; blue solution fades to faint pale green.',
-      why_vi: 'Sắt có tính khử mạnh hơn đồng, khử ion Cu2+ thành kim loại đồng bám trên bề mặt.',
-      why_en: 'Iron has a more negative reduction potential than copper, displacing Cu2+ as metallic copper.'
+      observation_vi: 'Phần đinh sắt ngập trong dung dịch được phủ một lớp mạ đồng mịn màu đỏ hồng/đỏ gạch satin bám khít (vi tinh thể <1 µm), màu xanh lam của dung dịch nhạt dần chuyển sang xanh lục rất nhạt.',
+      observation_en: 'A smooth, conformal satin salmon-pink to terracotta copper film (<1 µm) plates over the submerged iron while the blue CuSO4 fades to pale green.',
+      why_vi: 'Chênh lệch thế điện cực vừa phải (ΔE° = +0.78 V) và ion SO₄²⁻ không gây ăn mòn lỗ cục bộ giúp nguyên tử Cu có thời gian sắp xếp thành lớp mạ đồng đều bám sát bề mặt Fe.',
+      why_en: 'Moderate driving force (ΔE° = +0.78 V) in inert sulfate media enables controlled nucleation and conformal fine-grained copper cementation on Fe.'
     },
     confidence: 1.0
   },
@@ -82,10 +82,10 @@ export const REDOX_DISPLACEMENT_PROGRAMS: ReactionProgram[] = [
       }
     },
     explain: {
-      observation_vi: 'Kẽm tan nhanh, bị phủ một lớp đồng xốp màu nâu đen, dung dịch xanh lam mất màu hoàn toàn thành không màu.',
-      observation_en: 'Zinc erodes quickly, coated with spongy dark reddish-black copper; blue color completely disappears.',
-      why_vi: 'Kẽm có thế điện cực chuẩn rất âm (-0.76V) so với Cu (+0.34V), phản ứng thế diễn ra mãnh liệt hơn sắt.',
-      why_en: 'Zinc (-0.76V) displaces Cu (+0.34V) with greater electromotive force and faster kinetics than iron.'
+      observation_vi: 'Kẽm tan nhanh, bề mặt lập tức sẫm đen rồi phủ lớp đồng rêu xốp (spongy moss) màu nâu đen bẫy ánh sáng dễ bong; dung dịch xanh lam nhạt dần thành không màu.',
+      observation_en: 'Zinc darkens immediately with a loose, porous, blackish-brown spongy/mossy copper deposit as the blue solution decolorizes.',
+      why_vi: 'Kẽm có thế điện cực chuẩn rất âm (-0.76 V) so với Cu (+0.34 V, ΔE° = 1.10 V): tốc độ tạo mầm quá nhanh tạo cấu trúc xốp siêu nhỏ hấp thụ ánh sáng nên có màu nâu đen thay vì đỏ hồng mịn như trên sắt.',
+      why_en: 'Zinc (-0.76 V) vs Cu (+0.34 V, ΔE° = 1.10 V) drives rapid diffusion-limited nucleation of light-trapping, dark porous spongy copper.'
     },
     confidence: 1.0
   },

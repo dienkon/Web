@@ -1,0 +1,64 @@
+{
+  "id": "h2c2o4-h2c2o4",
+  "slug": "h2c2o4-h2c2o4",
+  "documentPath": "reference/h2c2o4-h2c2o4/index.json",
+  "legacyIds": [
+    "ho-so-12992949a3df"
+  ],
+  "title": "H2C2O4 (H₂C₂O₄): thành phần, mô hình và phản ứng",
+  "author": "ChemDex · Học cấu trúc",
+  "category": "hopchat",
+  "summary": "H2C2O4: phân tử / cấu tạo, cách đọc mô hình và nguồn dữ liệu. Phản ứng đi kèm điều kiện; câu hỏi có lời giải.",
+  "image": "/assets/library/photos/topic-default.jpg",
+  "chemicalFormula": "H₂C₂O₄",
+  "tags": [
+    "Cấu trúc & Phản ứng",
+    "H2C2O4",
+    "Axit – bazơ",
+    "Axit – bazơ"
+  ],
+  "aliases": [
+    "H2C2O4",
+    "Axit Oxalic (0.1M)",
+    "Oxalic Acid (0.1M)"
+  ],
+  "substanceIds": [
+    "formula-H2C2O4"
+  ],
+  "documentKind": "reference",
+  "lessonKind": "substance-guide",
+  "readingMinutes": 6,
+  "editorialEvidence": {
+    "language": "vi",
+    "scope": "substance",
+    "contextLabel": "H2C2O4",
+    "reviewBasis": "editorial-audit-2026-11-15",
+    "story": {
+      "status": "missing",
+      "sources": [],
+      "reason": "Chưa có câu chuyện và ứng dụng được đối chiếu riêng cho H2C2O4 (H2C2O4); giữ nguyên bài tra cứu, không gán lịch sử hay công dụng của nguyên tố thành phần cho hợp chất."
+    },
+    "application": {
+      "status": "missing",
+      "sources": [],
+      "reason": "Chưa có câu chuyện và ứng dụng được đối chiếu riêng cho H2C2O4 (H2C2O4); giữ nguyên bài tra cứu, không gán lịch sử hay công dụng của nguyên tố thành phần cho hợp chất."
+    }
+  },
+  "chemicalEvidence": {
+    "formula": "H2C2O4",
+    "representativeId": "formula-H2C2O4",
+    "counts": {
+      "H": 2,
+      "C": 2,
+      "O": 4
+    },
+    "mass": 90.03399999999999,
+    "material": false,
+    "reactionIds": [
+      "rx_096924dfd0736323",
+      "rx_88deda6d450f52d9",
+      "rx_a3fcae0d8400407b"
+    ]
+  },
+  "content": "## Nhận diện H2C2O4\n\n![H2C2O4 (H₂C₂O₄)](/assets/library/photos/topic-default.jpg)\n\n**H2C2O4 (H₂C₂O₄)** được nhận diện bằng tên và công thức trong hồ sơ này.  Công thức cho biết thành phần; để đọc cách nối nguyên tử, hãy đối chiếu đúng tên chất và mô hình đang chọn.\n\n## Đọc công thức và tính khối lượng\n\nTheo một đơn vị công thức **H₂C₂O₄**, số đếm gồm **8 nguyên tử** thuộc **3 nguyên tố**:\n\n| Nguyên tố | Số nguyên tử | Giá trị khối lượng nguyên tử trong kho |\n| --- | --- | --- |\n| Hiđro (H) | 2 | 1,008 |\n| Cacbon (C) | 2 | 12,011 |\n| Oxi (O) | 4 | 15,999 |\n\nCộng số nguyên tử nhân với giá trị khối lượng nguyên tử tương ứng:\n\nM = 2 × 1,008 + 2 × 12,011 + 4 × 15,999 ≈ **90,034 g/mol**. Đây là phép tính theo công thức đã ghi, không phải số đo khối lượng của một mẫu cụ thể.\n\nCông thức phân tử không cho biết duy nhất mọi liên kết và cấu dạng. Xoay mô hình chỉ đổi góc nhìn, không làm thay đổi số nguyên tử.\n\nVí dụ phần trăm khối lượng của H theo công thức:\n\n$$\nw(\\mathrm{H}) = \\frac{2 \\times 1.008}{90.034} \\times 100\\% \\approx 2.24\\%\n$$\n\nKết quả này xét thành phần theo công thức; dung dịch pha thêm dung môi có nồng độ khối lượng khác.\n\n## Đọc mô hình 3D\n\nMô hình hiện tại là **cấu tạo và hình học minh họa**. Mô hình cấu trúc phân tử & cầu nối oxit/axit vô cơ 3D: thể hiện trực quan các liên kết đơn, liên kết đôi và cầu nối nguyên tử theo hóa trị thực tế. Không gắn nhãn dữ liệu thực nghiệm cho các tọa độ được bố trí để minh họa.\n\n1. [Mở mô hình H2C2O4](/tien-ich/cau-truc-3d/?compound=formula-H2C2O4), đọc tên chất và cách biểu diễn đang chọn.\n2. Xoay để thấy các vị trí bị che; thử ẩn hydrogen hoặc nhãn khi cần nhìn khung rõ hơn.\n3. Nếu hồ sơ có mục Tinh thể, bật/tắt đường nối để so sánh vị trí nguyên tử với mạng lân cận. Que nối trong tinh thể giúp quan sát lân cận, không tự gán bậc liên kết.\n4. Nếu đo khoảng cách hoặc góc, ghi rõ mô hình và bộ tọa độ. Không đo khoảng cách giữa các nhóm được tách trong sơ đồ thành phần rồi xem đó là số đo của chất thật.\n\nBệ, lọ mẫu và các chi tiết cảnh là hình minh họa. Chúng không bổ sung nguyên tử, sửa tọa độ hay thay đổi tệp SDF/CIF tải xuống.\n\n## Phản ứng liên quan\n\nCác ví dụ dưới đây được chọn vì công thức trong hồ sơ xuất hiện ở vế chất phản ứng hoặc sản phẩm. Đọc cùng điều kiện và phạm vi nguồn; số lượng phương trình trong kho không phải số thí nghiệm đã được đo cho mẫu của bạn. Ký hiệu (s), (l), (g), (aq) lần lượt chỉ rắn, lỏng, khí và dung dịch nước.\n\n### 1. Axit – bazơ\n\n```text\n2KOH(aq) + H2C2O4(aq) → K2C2O4(aq) + 2H2O(l)\n```\n\n**Điều kiện:** Dung dịch nước; axit oxalic trung hòa bazơ tạo muối oxalat.\n\n**Quan sát theo hồ sơ:** Phương trình không có sản phẩm khí; không tự sinh bọt hoặc mây khí. Phương trình không có sản phẩm rắn; không tự tạo kết tủa.\n\nAxit đicacboxylic H2C2O4 trung hòa KOH tạo K2C2O4 và nước.\n\n**Phương trình ion rút gọn:** `2OH^-(aq) + H2C2O4(aq) → C2O4^2-(aq) + 2H2O(l)`\n\nNguồn quy tắc của họ phản ứng: [OpenStax Chemistry 2e, 14.7 — Acid-Base Titrations](https://openstax.org/books/chemistry-2e/pages/14-7-acid-base-titrations). Đây là căn cứ cho quy tắc, không phải biên bản đo riêng phương trình này.\n\n### 2. Axit – bazơ\n\n```text\n2LiOH(aq) + H2C2O4(aq) → Li2C2O4(s) + 2H2O(l)\n```\n\n**Điều kiện:** Dung dịch nước; axit oxalic trung hòa bazơ tạo muối oxalat.\n\n**Quan sát theo hồ sơ:** Li2C2O4(s): chưa gán màu/hình thái riêng. Phương trình không có sản phẩm khí; không tự sinh bọt hoặc mây khí.\n\nAxit đicacboxylic H2C2O4 trung hòa LiOH tạo Li2C2O4 và nước.\n\n**Phương trình ion rút gọn:** `2Li^+(aq) + 2OH^-(aq) + H2C2O4(aq) → Li2C2O4(s) + 2H2O(l)`\n\nNguồn quy tắc của họ phản ứng: [OpenStax Chemistry 2e, 14.7 — Acid-Base Titrations](https://openstax.org/books/chemistry-2e/pages/14-7-acid-base-titrations). Đây là căn cứ cho quy tắc, không phải biên bản đo riêng phương trình này.\n\n### 3. Kết tủa\n\n```text\nBa(NO3)2(aq) + H2C2O4(aq) → BaC2O4(s) + 2HNO3(aq)\n```\n\n**Điều kiện:** Dung dịch nước; Q > Ksp của muối oxalat ít tan BaC2O4.\n\n**Quan sát theo hồ sơ:** BaC2O4(s): chưa gán màu/hình thái riêng. Phương trình không có sản phẩm khí; không tự sinh bọt hoặc mây khí.\n\nAxit oxalic kết tủa ion Ba(2+) thành BaC2O4.\n\n**Phương trình ion rút gọn:** `Ba^2+(aq) + H2C2O4(aq) → BaC2O4(s) + 2H^+(aq)`\n\nNguồn quy tắc của họ phản ứng: [Purdue University — Solubility and Complex-Ion Equilibria](https://chemed.chem.purdue.edu/genchem/topicreview/bp/ch18/soluble.php) · [Royal Society of Chemistry — Testing Salts for Anions and Cations](https://edu.rsc.org/experiments/testing-salts-for-anions-and-cations/464.article). Đây là căn cứ cho quy tắc, không phải biên bản đo riêng phương trình này.\n\n## Tự kiểm tra\n\n**Câu 1.** Theo công thức H₂C₂O₄, có bao nhiêu nguyên tử H và bao nhiêu nguyên tử tất cả?\n\n**Câu 2.** Trong phương trình đầu tiên, chất của hồ sơ xuất hiện ở vế nào? Có thể bỏ điều kiện phản ứng và vẫn kết luận chắc chắn hiện tượng không?\n\n<details><summary>Xem lời giải</summary>\n\n**Câu 1:** Theo công thức có **2 nguyên tử H**, tổng số đếm là **8**. Cần đọc thêm cấu tạo để biết cách nối nguyên tử.\n\n**Câu 2:** Công thức xuất hiện ở vế chất phản ứng trong ví dụ này. Điều kiện ảnh hưởng dạng tồn tại, chiều phản ứng và hiện tượng, nên phải đọc cùng phương trình.\n\n</details>\n\n## Nguồn và đọc tiếp\n\n- [Mô hình tương tác · H2C2O4](/tien-ich/cau-truc-3d/?compound=formula-H2C2O4)\n- [OpenStax · Khối lượng theo công thức và mol](https://openstax.org/books/chemistry-2e/pages/3-1-formula-mass-and-the-mole-concept)\n- [OpenStax · Thành phần phần trăm và công thức hóa học](https://openstax.org/books/chemistry-2e/pages/3-2-determining-empirical-and-molecular-formulas)\n- [OpenStax · Hợp chất ion và hợp chất phân tử](https://openstax.org/books/chemistry-2e/pages/2-6-ionic-and-molecular-compounds)\n- [OpenStax · Mạng tinh thể](https://openstax.org/books/chemistry-2e/pages/10-6-lattice-structures-in-crystalline-solids)\n\nPhân biệt dữ liệu định danh, tọa độ mô hình và quy tắc phản ứng. Mỗi nguồn hỗ trợ phần thông tin tương ứng; một đường dẫn không bảo đảm mọi tính chất ở mọi điều kiện."
+}

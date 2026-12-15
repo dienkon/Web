@@ -29,6 +29,9 @@ export const createHistorySlice: LabSliceCreator<HistorySlice> = (set, get) => (
       wasteMass_g: 0,
       titrationTrace: [],
       equipment: {},
+      gasConnections: [],
+      activeReactionBanner: null,
+      activeWashJet: null,
       selectedEquipmentId: null,
       history: [
         ...state.history,

@@ -1,3 +1,5 @@
+import { shardManager } from '../damage/Shards';
+import { ManualGasTest } from './GasProbeControls';
 import { solutionAcidity } from '../science/aqueousTemperature';
 import { canStirVessel } from '../science/stirring';
 import { readSample } from '../handling/instrumentReadings';
@@ -167,16 +169,16 @@ export function VesselInspector() {
   return (
     <div className="space-y-3.5 animate-in fade-in duration-200">
       {/* Vessel Header Card */}
-      <div className="bg-slate-900 text-white p-3 rounded-2xl border border-slate-800 shadow-sm">
+      <div className="bg-white text-slate-900 p-3 rounded-2xl border border-slate-200/95 shadow-xs">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2.5 min-w-0 flex-1">
-            <div className="w-8 h-8 rounded-xl bg-blue-600/30 border border-blue-500/40 flex items-center justify-center shrink-0">
+            <div className="w-8 h-8 rounded-xl bg-blue-50 border border-blue-200/80 flex items-center justify-center shrink-0">
               {vessel.type === 'flask' ? (
-                <FlaskConical size={17} className="text-blue-400" />
+                <FlaskConical size={17} className="text-blue-600" />
               ) : vessel.type === 'test_tube' ? (
-                <TestTube size={17} className="text-blue-400" />
+                <TestTube size={17} className="text-blue-600" />
               ) : (
-                <Beaker size={17} className="text-blue-400" />
+                <Beaker size={17} className="text-blue-600" />
               )}
             </div>
             
@@ -189,19 +191,19 @@ export function VesselInspector() {
                     onChange={e => setEditedName(e.target.value)}
                     onKeyDown={e => { if (e.key === 'Enter') handleSaveName(); }}
                     autoFocus
-                    className="w-full bg-slate-800 text-xs px-2 py-1 rounded border border-blue-500 outline-none text-white font-bold"
+                    className="w-full bg-slate-50 text-xs px-2 py-1 rounded border border-blue-400 outline-none text-slate-900 font-bold"
                   />
-                  <button onClick={handleSaveName} className="p-1 text-emerald-400 hover:text-emerald-300">
+                  <button onClick={handleSaveName} className="p-1 text-emerald-600 hover:text-emerald-700 cursor-pointer">
                     <Check size={14} />
                   </button>
                 </div>
               ) : (
                 <div className="flex items-center gap-1.5 group cursor-pointer" onClick={handleStartEditName}>
-                  <span className="text-xs font-bold tracking-wide truncate">{vessel.name}</span>
-                  <Edit2 size={11} className="text-slate-500 group-hover:text-slate-300 transition-colors shrink-0" />
+                  <span className="text-xs font-bold tracking-wide truncate text-slate-900">{vessel.name}</span>
+                  <Edit2 size={11} className="text-slate-400 group-hover:text-slate-600 transition-colors shrink-0" />
                 </div>
               )}
-              <span className="text-[10px] text-slate-400 block font-mono capitalize mt-0.5">
+              <span className="text-[10px] text-slate-500 block font-mono capitalize mt-0.5">
                 {vessel.type} • {vessel.capacity_ml} mL
               </span>
             </div>
@@ -210,7 +212,7 @@ export function VesselInspector() {
           <div className="flex items-center gap-1 shrink-0 ml-2">
             <button 
               onClick={() => focusVessel(vessel.id)} 
-              className="p-1.5 text-slate-400 hover:text-white rounded-lg hover:bg-slate-800 transition-colors"
+              className="p-1.5 text-slate-500 hover:text-blue-700 rounded-lg hover:bg-blue-50 transition-colors cursor-pointer"
               title={t('Focus camera on vessel', 'Tập trung camera vào bình')}
             >
               <Focus size={14} />
@@ -219,15 +221,16 @@ export function VesselInspector() {
         </div>
       </div>
 
+      <ManualGasTest key={vessel.id} v={vessel} />
       <LibrarySpecimenControls key={vessel.id} vesselId={vessel.id} />
 
-      {/* Shattered Glassware Critical Alert */}
-      <button
+      {/* Keep cleanup available after replacing a broken vessel. */}
+      {(vessel.isShattered || shardManager.getShards().some(piece => piece.sourceVesselId === vessel.id)) && <button
         onClick={() => cleanGlassDebris(vessel.id)}
         className="w-full py-1.5 px-3 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-xs font-semibold"
       >
         {t('Brush & dustpan: collect this vessel’s landed glass', 'Chổi/hót rác: thu gom kính đã rơi của dụng cụ này')}
-      </button>
+      </button>}
       {vessel.isShattered && (
         <div className="bg-red-500/10 border border-red-500/30 rounded-2xl p-3 text-red-700 space-y-2">
           <div className="flex items-start gap-2">
@@ -620,7 +623,7 @@ export function VesselInspector() {
                 }
               }}
               disabled={!selectedVesselId || selectedVesselId === vessel.id}
-              className="w-full py-1.5 px-3 bg-slate-700 hover:bg-slate-800 text-white rounded-lg text-xs font-bold flex items-center justify-center gap-1.5 transition-colors shadow-2xs disabled:opacity-40"
+              className="w-full py-1.5 px-3 bg-slate-100 hover:bg-slate-200 border border-slate-300 text-slate-800 rounded-lg text-xs font-bold flex items-center justify-center gap-1.5 transition-colors shadow-2xs disabled:opacity-40 cursor-pointer"
             >
               <Sliders size={13} />
               <span>{t('Grip Selected Target Vessel', 'Kẹp bình thí nghiệm đã chọn')}</span>
@@ -655,10 +658,10 @@ export function VesselInspector() {
 
           <button
             onClick={() => sealVessel(vessel.id)}
-            className={`w-full py-1.5 px-3 rounded-lg text-xs font-bold flex items-center justify-center gap-1.5 transition-colors shadow-2xs ${
+            className={`w-full py-1.5 px-3 rounded-lg text-xs font-bold flex items-center justify-center gap-1.5 transition-colors shadow-2xs cursor-pointer ${
               vessel.isSealed 
-                ? 'bg-purple-700 hover:bg-purple-800 text-white' 
-                : 'bg-slate-700 hover:bg-slate-800 text-white'
+                ? 'bg-purple-600 hover:bg-purple-700 text-white' 
+                : 'bg-slate-100 hover:bg-slate-200 border border-slate-300 text-slate-800'
             }`}
           >
             <Lock size={13} />
@@ -669,19 +672,19 @@ export function VesselInspector() {
 
       {/* Live Active Reaction Progress & Equation on Selected Vessel */}
       {activeKineticsEntry?.program && (
-        <div className="p-2.5 bg-slate-900 rounded-xl border border-slate-800 space-y-2">
+        <div className="p-2.5 bg-sky-50/75 rounded-xl border border-sky-200/90 space-y-2">
           <div className="flex items-center justify-between text-[10px]">
-            <span className="font-bold uppercase tracking-wider text-cyan-300 flex items-center gap-1.5">
-              <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-ping" />
+            <span className="font-bold uppercase tracking-wider text-sky-700 flex items-center gap-1.5">
+              <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-ping" />
               {t('Active Reaction in Vessel', 'Phản ứng đang diễn ra')}
             </span>
-            <span className="font-mono font-bold text-emerald-300">
+            <span className="font-mono font-bold text-emerald-700">
               {Math.round(Math.min(100, Math.max(0, (activeKineticsEntry.progress ?? 0) * 100)))}%
             </span>
           </div>
-          <div className="h-1 w-full rounded-full bg-slate-800 overflow-hidden">
+          <div className="h-1.5 w-full rounded-full bg-sky-100 overflow-hidden">
             <div
-              className="h-full bg-gradient-to-r from-cyan-400 to-emerald-400 transition-all duration-150"
+              className="h-full bg-gradient-to-r from-sky-500 to-emerald-500 transition-all duration-150"
               style={{ width: `${Math.min(100, Math.max(2, (activeKineticsEntry.progress ?? 0) * 100))}%` }}
             />
           </div>
@@ -692,7 +695,7 @@ export function VesselInspector() {
             vessel={vessel}
             language={language}
             compact
-            theme="dark"
+            theme="light"
           />
         </div>
       )}

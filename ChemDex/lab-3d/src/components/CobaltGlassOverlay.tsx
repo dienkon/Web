@@ -41,8 +41,8 @@ export const CobaltGlassOverlay = React.memo(function CobaltGlassOverlay() {
 
       {/* Top informational status pill with quick exit */}
       <div className="absolute top-3 left-1/2 -translate-x-1/2 pointer-events-auto">
-        <div className="flex items-center gap-2 rounded-full border border-indigo-400/60 bg-indigo-950/90 px-3.5 py-1.5 text-[11px] font-semibold text-indigo-100 shadow-xl backdrop-blur-md">
-          <Eye size={13} className="text-indigo-300 animate-pulse" />
+        <div className="flex items-center gap-2 rounded-full border border-indigo-200 bg-white/95 px-3.5 py-1.5 text-[11px] font-semibold text-indigo-900 shadow-lg backdrop-blur-xl">
+          <Eye size={13} className="text-indigo-600 animate-pulse" />
           <span>
             {vi
               ? uiText('Kính lọc Coban · Hấp thụ ánh vàng 589 nm Na⁺ · Soi rõ tím K⁺')
@@ -51,7 +51,7 @@ export const CobaltGlassOverlay = React.memo(function CobaltGlassOverlay() {
           <button
             type="button"
             onClick={() => useAppStore.getState().toggleCobaltGlass()}
-            className="ml-1 inline-flex items-center gap-1 rounded-full bg-indigo-500/30 hover:bg-indigo-500/50 px-2 py-0.5 text-[10px] font-bold text-white cursor-pointer"
+            className="ml-1 inline-flex items-center gap-1 rounded-full bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 px-2 py-0.5 text-[10px] font-bold text-indigo-700 cursor-pointer"
           >
             <span>{vi ? uiText('Tắt') : 'Off'} (C)</span>
             <X size={11} />

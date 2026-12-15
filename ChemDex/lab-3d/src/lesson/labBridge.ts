@@ -1,3 +1,4 @@
+import { acceptedFrameSeconds } from '../core/clock';
 import { create } from 'zustand';
 import type { VesselState } from '../types/chemistry';
 import { useAppStore } from '../store/useAppStore';
@@ -166,7 +167,7 @@ export function tickLessonLab(delta: number): void {
     }
   }
   lessonRuntime.update(delta, state.isSimulationPaused, state.timeScale);
-  publishAccumulator += Math.min(delta, 0.1);
+  publishAccumulator += acceptedFrameSeconds(delta, state.timeScale);
   if (publishAccumulator < PUBLISH_INTERVAL) return;
   publishAccumulator %= PUBLISH_INTERVAL;
   const changed = lessonRuntime.list().filter(session => {

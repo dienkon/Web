@@ -1,0 +1,64 @@
+{
+  "id": "cuso4-5h2o-cuso4-5h2o",
+  "slug": "cuso4-5h2o-cuso4-5h2o",
+  "documentPath": "reference/cuso4-5h2o-cuso4-5h2o/index.json",
+  "legacyIds": [
+    "ho-so-5b9363e3ce6e"
+  ],
+  "title": "CuSO4·5H2O (CuSO₄·5H₂O): thành phần, mô hình và phản ứng",
+  "author": "ChemDex · Học cấu trúc",
+  "category": "hopchat",
+  "summary": "CuSO4·5H2O: đơn vị công thức, cách đọc mô hình và nguồn dữ liệu. Phản ứng đi kèm điều kiện; câu hỏi có lời giải.",
+  "image": "/assets/library/photos/topic-default.jpg",
+  "chemicalFormula": "CuSO₄·5H₂O",
+  "tags": [
+    "Thành phần ion",
+    "CuSO4·5H2O",
+    "Tổng hợp",
+    "Nhiệt phân"
+  ],
+  "aliases": [
+    "CuSO4·5H2O",
+    "Đồng(II) Sunfat Ngậm Nước (Tinh Thể Lam)",
+    "Copper(II) Sulfate Pentahydrate Crystals"
+  ],
+  "substanceIds": [
+    "formula-CuSO4·5H2O"
+  ],
+  "documentKind": "reference",
+  "lessonKind": "substance-guide",
+  "readingMinutes": 7,
+  "editorialEvidence": {
+    "language": "vi",
+    "scope": "substance",
+    "contextLabel": "CuSO4·5H2O",
+    "reviewBasis": "editorial-audit-2026-11-15",
+    "story": {
+      "status": "missing",
+      "sources": [],
+      "reason": "Chưa có câu chuyện và ứng dụng được đối chiếu riêng cho CuSO4·5H2O (CuSO4·5H2O); giữ nguyên bài tra cứu, không gán lịch sử hay công dụng của nguyên tố thành phần cho hợp chất."
+    },
+    "application": {
+      "status": "missing",
+      "sources": [],
+      "reason": "Chưa có câu chuyện và ứng dụng được đối chiếu riêng cho CuSO4·5H2O (CuSO4·5H2O); giữ nguyên bài tra cứu, không gán lịch sử hay công dụng của nguyên tố thành phần cho hợp chất."
+    }
+  },
+  "chemicalEvidence": {
+    "formula": "CuSO4·5H2O",
+    "representativeId": "formula-CuSO4·5H2O",
+    "counts": {
+      "Cu": 1,
+      "S": 1,
+      "O": 9,
+      "H": 10
+    },
+    "mass": 249.67700000000002,
+    "material": false,
+    "reactionIds": [
+      "rx_216faf1f577a1e6e",
+      "rx_2fb6bbc6bf20557c"
+    ]
+  },
+  "content": "## Nhận diện CuSO4·5H2O\n\n![CuSO4·5H2O (CuSO₄·5H₂O)](/assets/library/photos/topic-default.jpg)\n\n**CuSO4·5H2O (CuSO₄·5H₂O)** được nhận diện bằng tên và công thức trong hồ sơ này.  Công thức cho biết thành phần; để đọc cách nối nguyên tử, hãy đối chiếu đúng tên chất và mô hình đang chọn.\n\n## Đọc công thức và tính khối lượng\n\nTheo một đơn vị công thức **CuSO₄·5H₂O**, số đếm gồm **21 nguyên tử** thuộc **4 nguyên tố**:\n\n| Nguyên tố | Số nguyên tử | Giá trị khối lượng nguyên tử trong kho |\n| --- | --- | --- |\n| Đồng (Cu) | 1 | 63,546 |\n| Lưu huỳnh (S) | 1 | 32,06 |\n| Oxi (O) | 9 | 15,999 |\n| Hiđro (H) | 10 | 1,008 |\n\nCộng số nguyên tử nhân với giá trị khối lượng nguyên tử tương ứng:\n\nM = 1 × 63,546 + 1 × 32,06 + 9 × 15,999 + 10 × 1,008 ≈ **249,677 g/mol**. Đây là phép tính theo công thức đã ghi, không phải số đo khối lượng của một mẫu cụ thể.\n\nVới mạng rắn, đơn vị công thức dùng để đọc tỉ lệ thành phần; không vì thế kết luận có một phân tử riêng lẻ gồm đúng các nguyên tử trong dòng công thức.\n\nVí dụ phần trăm khối lượng của Cu theo công thức:\n\n$$\nw(\\mathrm{Cu}) = \\frac{1 \\times 63.546}{249.677} \\times 100\\% \\approx 25.45\\%\n$$\n\nKết quả này xét thành phần theo công thức; dung dịch pha thêm dung môi có nồng độ khối lượng khác.\n\n## Đọc mô hình 3D\n\nMô hình hiện tại là **sơ đồ thành phần**. Thành phần chất ngậm nước theo đúng tỉ lệ công thức. Các nhóm và H2O được tách để quan sát; vị trí tương đối là minh họa. Mở Tinh thể để xem phối trí và cách xếp theo dữ liệu công bố. Không gắn nhãn dữ liệu thực nghiệm cho các tọa độ được bố trí để minh họa.\n\n1. [Mở mô hình CuSO4·5H2O](/tien-ich/cau-truc-3d/?compound=formula-CuSO4%C2%B75H2O), đọc tên chất và cách biểu diễn đang chọn.\n2. Xoay để thấy các vị trí bị che; thử ẩn hydrogen hoặc nhãn khi cần nhìn khung rõ hơn.\n3. Nếu hồ sơ có mục Tinh thể, bật/tắt đường nối để so sánh vị trí nguyên tử với mạng lân cận. Que nối trong tinh thể giúp quan sát lân cận, không tự gán bậc liên kết.\n4. Nếu đo khoảng cách hoặc góc, ghi rõ mô hình và bộ tọa độ. Không đo khoảng cách giữa các nhóm được tách trong sơ đồ thành phần rồi xem đó là số đo của chất thật.\n\nBệ, lọ mẫu và các chi tiết cảnh là hình minh họa. Chúng không bổ sung nguyên tử, sửa tọa độ hay thay đổi tệp SDF/CIF tải xuống.\n\n## Từ công thức đến sơ đồ thành phần\n\nSơ đồ **CuSO₄·5H₂O** tách các nhóm sau để đọc số nguyên tử và điện tích:\n\n- **1 × Cu**, điện tích mỗi nhóm **+2**.\n- **1 × SO4**, điện tích mỗi nhóm **-2**.\n- **5 × H2O**, điện tích mỗi nhóm **0**.\n\nTổng điện tích theo số nhóm: **1 × (+2) + 1 × (-2) + 5 × (0) = 0**. Điện tích của ion đa nguyên tử thuộc toàn bộ nhóm. Nước kết tinh, nếu có, được đếm như thành phần trung hòa; cách nước phối trí phải xem dữ liệu pha rắn.\n\nCác nhóm được đặt cách nhau để dễ nhìn. Đây không phải hình chụp dung dịch: độ tan, pH và dạng tồn tại cần xét thêm dung môi, nồng độ, phản ứng và cân bằng.\n\n## Pha tinh thể đã gắn nguồn\n\nHồ sơ có **1 pha/cấu trúc tham khảo**. Mở mục **Tinh thể** để chọn đúng pha và đọc điều kiện công bố. Mẫu khác nhiệt độ, áp suất, dạng thù hình hoặc lượng nước kết tinh có thể không có cùng ô mạng.\n\n- **Chalcanthite · CuSO₄·5H₂O** · P -1 · 1975 · [Nguồn](https://rruff.geo.arizona.edu/AMS/amcsd.php).\n\nLặp 2 × 2 × 2 ô giúp quan sát tính tuần hoàn. Các nguyên tử ở biên ô được chia sẻ với những ô lân cận; hãy đọc hệ số chia sẻ khi tính số hạt trong một ô.\n\n## Phản ứng liên quan\n\nCác ví dụ dưới đây được chọn vì công thức trong hồ sơ xuất hiện ở vế chất phản ứng hoặc sản phẩm. Đọc cùng điều kiện và phạm vi nguồn; số lượng phương trình trong kho không phải số thí nghiệm đã được đo cho mẫu của bạn. Ký hiệu (s), (l), (g), (aq) lần lượt chỉ rắn, lỏng, khí và dung dịch nước.\n\n### 1. Tổng hợp\n\n```text\nCuSO4(s) + 5H2O(l) → CuSO4·5H2O(s)\n```\n\n**Điều kiện:** Nhỏ nước vào bột CuSO4 khan màu trắng lập tức hóa xanh lam (thuốc thử nhận biết vết nước).\n\n**Quan sát theo hồ sơ:** Bột trắng lập tức chuyển sang màu xanh lam rực rỡ và tỏa nhiệt nhẹ.\n\nPhương trình mô tả biến đổi hóa học trong điều kiện đã ghi; các chất bổ sung và bước tách phải được xét riêng.\n\nNguồn quy tắc của họ phản ứng: [OpenStax Chemistry 2e, 19.1 — Transition Metals and Their Compounds](https://openstax.org/books/chemistry-2e/pages/19-1-occurrence-preparation-and-properties-of-transition-metals-and-their-compounds). Đây là căn cứ cho quy tắc, không phải biên bản đo riêng phương trình này.\n\n### 2. Nhiệt phân\n\n```text\nCuSO4·5H2O(s) → CuSO4(s) + 5H2O(g)\n```\n\n**Điều kiện:** Đun nóng tinh thể đồng(II) sunfat ngậm nước xanh lam bị mất nước chuyển sang bột CuSO4 khan màu trắng.\n\n**Quan sát theo hồ sơ:** Tinh thể xanh lam chuyển dần sang bột màu trắng và đọng hơi nước trên thành ống.\n\nPhương trình mô tả biến đổi hóa học trong điều kiện đã ghi; các chất bổ sung và bước tách phải được xét riêng.\n\nNguồn quy tắc của họ phản ứng: [OpenStax Chemistry 2e, 19.1 — Transition Metals and Their Compounds](https://openstax.org/books/chemistry-2e/pages/19-1-occurrence-preparation-and-properties-of-transition-metals-and-their-compounds). Đây là căn cứ cho quy tắc, không phải biên bản đo riêng phương trình này.\n\n## Tự kiểm tra\n\n**Câu 1.** Theo công thức CuSO₄·5H₂O, có bao nhiêu nguyên tử Cu và bao nhiêu nguyên tử tất cả?\n\n**Câu 2.** Trong phương trình đầu tiên, chất của hồ sơ xuất hiện ở vế nào? Có thể bỏ điều kiện phản ứng và vẫn kết luận chắc chắn hiện tượng không?\n\n<details><summary>Xem lời giải</summary>\n\n**Câu 1:** Theo công thức có **1 nguyên tử Cu**, tổng số đếm là **21**. Đây là cách đọc tỉ lệ theo đơn vị công thức, không khẳng định một phân tử rời trong mạng.\n\n**Câu 2:** Công thức xuất hiện ở vế sản phẩm trong ví dụ này. Điều kiện ảnh hưởng dạng tồn tại, chiều phản ứng và hiện tượng, nên phải đọc cùng phương trình.\n\n</details>\n\n## Nguồn và đọc tiếp\n\n- [Mô hình tương tác · CuSO4·5H2O](/tien-ich/cau-truc-3d/?compound=formula-CuSO4%C2%B75H2O)\n- [OpenStax · Khối lượng theo công thức và mol](https://openstax.org/books/chemistry-2e/pages/3-1-formula-mass-and-the-mole-concept)\n- [OpenStax · Thành phần phần trăm và công thức hóa học](https://openstax.org/books/chemistry-2e/pages/3-2-determining-empirical-and-molecular-formulas)\n- [OpenStax · Hợp chất ion và hợp chất phân tử](https://openstax.org/books/chemistry-2e/pages/2-6-ionic-and-molecular-compounds)\n- [OpenStax · Mạng tinh thể](https://openstax.org/books/chemistry-2e/pages/10-6-lattice-structures-in-crystalline-solids)\n\nPhân biệt dữ liệu định danh, tọa độ mô hình và quy tắc phản ứng. Mỗi nguồn hỗ trợ phần thông tin tương ứng; một đường dẫn không bảo đảm mọi tính chất ở mọi điều kiện."
+}

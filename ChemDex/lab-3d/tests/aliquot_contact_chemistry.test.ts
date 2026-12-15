@@ -139,7 +139,7 @@ it('updates a real pipette sample on the shared clock even with no vessels, and 
 it('commits aspiration/dispensing atomically, and the retained pipette remainder continues reacting', () => {
   const source = setup(), versions: { mass: number; atoms: Record<string, number> }[] = [];
   const stop = useAppStore.subscribe(s => {
-    const samples = [...Object.values(s.vessels), ...(s.pipetteSample ? [s.pipetteSample] : [])];
+    const samples = [...Object.values(s.vessels), ...s.pipetteFlights.map(item => item.sample), ...(s.pipetteSample ? [s.pipetteSample] : [])];
     const vapor = Object.values(s.vessels).reduce((sum, v) => sum + (v.evaporated_ml ?? 0) - (v.wallCondensation?.returned_g ?? 0), 0);
     const inventory = atoms(samples);
     inventory.H = (inventory.H ?? 0) + 2 * vapor / 18.015; inventory.O = (inventory.O ?? 0) + vapor / 18.015;
@@ -152,6 +152,7 @@ it('commits aspiration/dispensing atomically, and the retained pipette remainder
     const held = useAppStore.getState().pipetteSample!, acid = amount(held, 'HCl');
     useAppStore.getState().tickSimulation(0.1);
     expect(amount(useAppStore.getState().pipetteSample!, 'HCl')).toBeCloseTo(acid / 2, 12);
+    useAppStore.getState().advancePipetteFlights(10);
     for (const v of versions) {
       expect(v.mass).toBeCloseTo(source.mass_g, 9);
       for (const [a, n] of Object.entries(atoms([source]))) expect(v.atoms[a] ?? 0, a).toBeCloseTo(n, 10);

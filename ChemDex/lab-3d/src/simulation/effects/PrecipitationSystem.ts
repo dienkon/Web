@@ -37,6 +37,8 @@ export interface PrecipitationSimulationParams extends ParticleBounds {
   substance?: string;
   formation?: string;
   declaredColor?: string;
+  /** Automatic time-lapse of quiescent sedimentation only. */
+  settlingScale?: number;
   agitation?: number;
   heatPower_W?: number;
   entryPoint?: [number, number, number];
@@ -404,6 +406,8 @@ export class PrecipitationSystem {
     // Phenomenological entrainment, not a measured shear/erosion law. Transfer
     // existing bed mass into the emission reservoir; never create new solid.
     const stirring = Math.max(0, Math.min(1, agitation));
+    const settlingScale = !stirring && !params.entryPoint && Number.isFinite(params.settlingScale)
+      ? Math.min(86400, Math.max(1, params.settlingScale!)) : 1;
     if (params.entryPoint) {
       this.pourTurbulence = Math.min(1, this.pourTurbulence + (1 - this.pourTurbulence) * -Math.expm1(-dt / 0.65));
     } else if (this.pourTurbulence > 0) {
@@ -587,6 +591,7 @@ export class PrecipitationSystem {
     const t2z = hasTiltedEddy ? -up[1] * t1x : 0;
     let cachedBrownianR = -1, cachedBrownianSigma = 0, cachedHorizSigma = 0;
     let cachedTauR = -1, cachedTauRho = -1, cachedTauSlip = -1, cachedTau = 0;
+    const velScratch: [number, number, number] = [0, 0, 0];
 
     for (let i = 0; i < this.particles.length; i++) {
       const p = this.particles[i];
@@ -618,9 +623,9 @@ export class PrecipitationSystem {
         continue;
       }
 
-      // Sample fluid convection current
-      const velA = LiquidMotionSystem.sampleVelocity(p.x, p.y, p.z, motionParams);
-      const cvx = velA[0], cvy = velA[1], cvz = velA[2];
+      // Sample fluid convection current (zero-alloc via scratch tuple, spy-compatible)
+      const vel = LiquidMotionSystem.sampleVelocity(p.x, p.y, p.z, motionParams, velScratch);
+      const cvx = vel[0], cvy = vel[1], cvz = vel[2];
 
       // Overdamped Brownian POSITION increments, variance 2 D dt per axis, plus
       // strictly horizontal turbulent eddy dispersion driven by stirring or
@@ -629,7 +634,7 @@ export class PrecipitationSystem {
       if (pPhysRadius !== cachedBrownianR) {
         cachedBrownianR = pPhysRadius;
         const diffusion = brownianDiffusivity(pPhysRadius, fluidViscosity_Pa_s, temp_c);
-        cachedBrownianSigma = Math.sqrt(2 * diffusion * particleDt) / METERS_PER_SCENE_UNIT;
+        cachedBrownianSigma = Math.sqrt(2 * diffusion * particleDt * settlingScale) / METERS_PER_SCENE_UNIT;
         cachedHorizSigma = eddySigma > 0 ? Math.hypot(cachedBrownianSigma, eddySigma) : cachedBrownianSigma;
       }
       const brownianSigma = cachedBrownianSigma;
@@ -639,7 +644,7 @@ export class PrecipitationSystem {
       // surface-floating flakes (S, tribromophenol/aniline) experience gentle
       // capillary/buoyant creaming toward the sub-meniscus band while dense
       // fractions continue sinking by Stokes/Schiller-Naumann law.
-      let effectiveSlip = p.sedimentationSpeed;
+      let effectiveSlip = p.sedimentationSpeed * settlingScale;
       if (p.buoyant && height > 1e-6) {
         const subMeniscusY = surfaceY - Math.max(pExtent * 3, height * 0.08);
         const distanceBelow = subMeniscusY - p.y;
@@ -664,13 +669,13 @@ export class PrecipitationSystem {
       // Sample spatially varying carrier motion at a deterministic midpoint.
       // Sampling only at the old position makes a short-response tracer spiral
       // outward numerically even in a purely tangential stirring field.
-      const velB = LiquidMotionSystem.sampleVelocity(
+      const midVel = LiquidMotionSystem.sampleVelocity(
         p.x + p.vx * halfResp.initialTime_s + initialTargetX * halfResp.targetTime_s,
         p.y + p.vy * halfResp.initialTime_s + initialTargetY * halfResp.targetTime_s,
-        p.z + p.vz * halfResp.initialTime_s + initialTargetZ * halfResp.targetTime_s, motionParams);
-      const netVx = velB[0] - up[0] * effectiveSlip;
-      const netVy = velB[1] - up[1] * effectiveSlip;
-      const netVz = velB[2] - up[2] * effectiveSlip;
+        p.z + p.vz * halfResp.initialTime_s + initialTargetZ * halfResp.targetTime_s, motionParams, velScratch);
+      const netVx = midVel[0] - up[0] * effectiveSlip;
+      const netVy = midVel[1] - up[1] * effectiveSlip;
+      const netVz = midVel[2] - up[2] * effectiveSlip;
 
       // Integrate the deterministic velocity analytically before updating it;
       // terminal-only Euler positions would erase the finite entry impulse.

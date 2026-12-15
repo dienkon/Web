@@ -53,6 +53,7 @@ it('prepares one burette load and measures the endpoint on the actual flask afte
 
   for (let i = 0; i < 400; i++) {
     get().dispenseBuretteDrop(setup.vesselId);
+    useAppStore.getState().advanceBuretteFlights(1);
     closeDropPresentation();
   }
   expect(get().burette.currentVolume_ml).toBeCloseTo(30, 9);
@@ -62,6 +63,7 @@ it('prepares one burette load and measures the endpoint on the actual flask afte
   expect(acidBaseReportedPh(sample())).toBeCloseTo(7, 1);
   expect(get().titrationHistory.at(-1)?.ph).toBeCloseTo(7, 1);
   expect(dispenseOneBuretteDrop().ok).toBe(true);
+  useAppStore.getState().advanceBuretteFlights(1);
   closeDropPresentation();
   expect(acidBaseReportedPh(sample())).toBeGreaterThan(9);
   expect(assess().metrics.titrationDelivered_ml).toBe(20.05);
@@ -83,6 +85,7 @@ it('counts only correct-stock burette deliveries in the prepared flask and reset
   get().openVesselInfo('beaker_1');
   expect(alignSelectedVessel('burette').ok).toBe(true);
   expect(dispenseOneBuretteDrop().ok).toBe(true);
+  useAppStore.getState().advanceBuretteFlights(1);
   closeDropPresentation();
   expect(get().titrationHistory.at(-1)?.vesselId).toBe('beaker_1');
   expect(assess().metrics.titrationDelivered_ml).toBe(0);
@@ -92,6 +95,7 @@ it('counts only correct-stock burette deliveries in the prepared flask and reset
   expect(serviceBurette('discard').ok).toBe(true);
   expect(serviceBurette('fill', 'naoh-005').ok).toBe(true);
   expect(dispenseOneBuretteDrop().ok).toBe(true);
+  useAppStore.getState().advanceBuretteFlights(1);
   closeDropPresentation();
   expect(assess().metrics).toMatchObject({ titrationDelivered_ml: 0, titrationOtherTitrant_ml: .05 });
   get().undo();

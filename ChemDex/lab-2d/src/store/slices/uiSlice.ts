@@ -22,6 +22,9 @@ export type UiSlice = Pick<
   | 'isMuted'
   | 'activeSidebarTab'
   | 'draggedChemicalId'
+  | 'cobaltGlassActive'
+  | 'activeReactionBanner'
+  | 'activeWashJet'
   | 'setLanguage'
   | 'setPresentationMode'
   | 'setShowcaseActive'
@@ -40,6 +43,10 @@ export type UiSlice = Pick<
   | 'toggleQuizModal'
   | 'toggleMute'
   | 'setDraggedChemicalId'
+  | 'toggleCobaltGlass'
+  | 'showReactionBanner'
+  | 'dismissReactionBanner'
+  | 'clearExpiredWashJet'
 >;
 
 export const createUiSlice: LabSliceCreator<UiSlice> = (set, get) => ({
@@ -62,6 +69,9 @@ export const createUiSlice: LabSliceCreator<UiSlice> = (set, get) => ({
   isMuted: false,
   activeSidebarTab: 'chemicals',
   draggedChemicalId: null,
+  cobaltGlassActive: false,
+  activeReactionBanner: null,
+  activeWashJet: null,
 
   setLanguage: (lang) => set({ language: lang }),
   setPresentationMode: (on) => set(s => ({ isPresentationMode: on !== undefined ? on : !s.isPresentationMode })),
@@ -96,4 +106,16 @@ export const createUiSlice: LabSliceCreator<UiSlice> = (set, get) => ({
     set({ isMuted: nextMuted });
   },
   setDraggedChemicalId: (id) => set({ draggedChemicalId: id }),
+  toggleCobaltGlass: () => {
+    soundEngine.click();
+    set(s => ({ cobaltGlassActive: !s.cobaltGlassActive }));
+  },
+  showReactionBanner: (activeReactionBanner) => set({ activeReactionBanner }),
+  dismissReactionBanner: () => set({ activeReactionBanner: null }),
+  clearExpiredWashJet: (nowMs = Date.now()) => {
+    const jet = get().activeWashJet;
+    if (jet && nowMs >= jet.expiresAt) {
+      set({ activeWashJet: null });
+    }
+  },
 });

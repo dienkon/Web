@@ -8,6 +8,7 @@ import { sampleBurnerReactionEnvelope } from '../../engine/burnerFlameReactions'
 import { simulationFrameDt } from '../../core/clock';
 import { useQualityStore, QUALITY_CONFIGS } from '../../vfx/quality';
 import { ALCOHOL_FLAME } from '../../science/flameGeometry';
+import { NOOP_RAYCAST } from '../../utils/raycast';
 
 interface SparkItem {
   active: boolean;
@@ -451,6 +452,7 @@ export const BurnerFlameEffects = React.memo(function BurnerFlameEffects({
       <instancedMesh
         ref={sparkMeshRef}
         args={[sparkGeom, sparkMat, MAX_SPARKS]}
+        raycast={NOOP_RAYCAST}
         frustumCulled={false}
         visible={false}
         renderOrder={9}
@@ -458,6 +460,7 @@ export const BurnerFlameEffects = React.memo(function BurnerFlameEffects({
       <instancedMesh
         ref={smokeMeshRef}
         args={[smokeGeom, smokeMat, MAX_SMOKE]}
+        raycast={NOOP_RAYCAST}
         frustumCulled={false}
         visible={false}
         renderOrder={7}
@@ -465,6 +468,7 @@ export const BurnerFlameEffects = React.memo(function BurnerFlameEffects({
       <instancedMesh
         ref={dropMeshRef}
         args={[dropGeom, dropMat, MAX_DROPS]}
+        raycast={NOOP_RAYCAST}
         frustumCulled={false}
         visible={false}
         renderOrder={8}
@@ -473,6 +477,7 @@ export const BurnerFlameEffects = React.memo(function BurnerFlameEffects({
         ref={flashSphereRef}
         position={[0, ALCOHOL_FLAME.baseY + 0.36, 0]}
         material={flashMat}
+        raycast={NOOP_RAYCAST}
         visible={false}
         renderOrder={10}
       >

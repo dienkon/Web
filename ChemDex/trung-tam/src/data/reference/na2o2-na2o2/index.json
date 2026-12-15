@@ -1,0 +1,60 @@
+{
+  "id": "na2o2-na2o2",
+  "slug": "na2o2-na2o2",
+  "documentPath": "reference/na2o2-na2o2/index.json",
+  "legacyIds": [
+    "ho-so-abe41901fc35"
+  ],
+  "title": "Na2O2 (Na₂O₂): thành phần, mô hình và phản ứng",
+  "author": "ChemDex · Học cấu trúc",
+  "category": "hopchat",
+  "summary": "Na2O2: đơn vị công thức, cách đọc mô hình và nguồn dữ liệu. Phản ứng đi kèm điều kiện; câu hỏi có lời giải.",
+  "image": "/assets/library/photos/topic-default.jpg",
+  "chemicalFormula": "Na₂O₂",
+  "tags": [
+    "Thành phần ion",
+    "Na2O2",
+    "Tổng hợp",
+    "Oxi hóa – khử"
+  ],
+  "aliases": [
+    "Na2O2"
+  ],
+  "substanceIds": [
+    "formula-Na2O2"
+  ],
+  "documentKind": "reference",
+  "lessonKind": "substance-guide",
+  "readingMinutes": 6,
+  "editorialEvidence": {
+    "language": "vi",
+    "scope": "substance",
+    "contextLabel": "Na2O2",
+    "reviewBasis": "editorial-audit-2026-11-15",
+    "story": {
+      "status": "missing",
+      "sources": [],
+      "reason": "Chưa có câu chuyện và ứng dụng được đối chiếu riêng cho Na2O2 (Na2O2); giữ nguyên bài tra cứu, không gán lịch sử hay công dụng của nguyên tố thành phần cho hợp chất."
+    },
+    "application": {
+      "status": "missing",
+      "sources": [],
+      "reason": "Chưa có câu chuyện và ứng dụng được đối chiếu riêng cho Na2O2 (Na2O2); giữ nguyên bài tra cứu, không gán lịch sử hay công dụng của nguyên tố thành phần cho hợp chất."
+    }
+  },
+  "chemicalEvidence": {
+    "formula": "Na2O2",
+    "representativeId": "formula-Na2O2",
+    "counts": {
+      "Na": 2,
+      "O": 2
+    },
+    "mass": 77.978,
+    "material": false,
+    "reactionIds": [
+      "rx_5c5c666c608204ce",
+      "rx_6b136ad5a3564dd4"
+    ]
+  },
+  "content": "## Nhận diện Na2O2\n\n![Na2O2 (Na₂O₂)](/assets/library/photos/topic-default.jpg)\n\n**Na2O2 (Na₂O₂)** được nhận diện bằng tên và công thức trong hồ sơ này.  Công thức cho biết thành phần; để đọc cách nối nguyên tử, hãy đối chiếu đúng tên chất và mô hình đang chọn.\n\n## Đọc công thức và tính khối lượng\n\nTheo một đơn vị công thức **Na₂O₂**, số đếm gồm **4 nguyên tử** thuộc **2 nguyên tố**:\n\n| Nguyên tố | Số nguyên tử | Giá trị khối lượng nguyên tử trong kho |\n| --- | --- | --- |\n| Natri (Na) | 2 | 22,99 |\n| Oxi (O) | 2 | 15,999 |\n\nCộng số nguyên tử nhân với giá trị khối lượng nguyên tử tương ứng:\n\nM = 2 × 22,99 + 2 × 15,999 ≈ **77,978 g/mol**. Đây là phép tính theo công thức đã ghi, không phải số đo khối lượng của một mẫu cụ thể.\n\nVới mạng rắn, đơn vị công thức dùng để đọc tỉ lệ thành phần; không vì thế kết luận có một phân tử riêng lẻ gồm đúng các nguyên tử trong dòng công thức.\n\nVí dụ phần trăm khối lượng của Na theo công thức:\n\n$$\nw(\\mathrm{Na}) = \\frac{2 \\times 22.99}{77.978} \\times 100\\% \\approx 58.97\\%\n$$\n\nKết quả này xét thành phần theo công thức; dung dịch pha thêm dung môi có nồng độ khối lượng khác.\n\n## Đọc mô hình 3D\n\nMô hình hiện tại là **sơ đồ thành phần**. Thành phần ion theo tỉ lệ công thức. Liên kết bên trong nhóm được minh họa bằng khung cấu tạo; vị trí giữa các nhóm được bố trí để dễ xem. Mở Tinh thể để xem cách xếp trong pha rắn. Điện tích ghi cho toàn nhóm. Không gắn nhãn dữ liệu thực nghiệm cho các tọa độ được bố trí để minh họa.\n\n1. [Mở mô hình Na2O2](/tien-ich/cau-truc-3d/?compound=formula-Na2O2), đọc tên chất và cách biểu diễn đang chọn.\n2. Xoay để thấy các vị trí bị che; thử ẩn hydrogen hoặc nhãn khi cần nhìn khung rõ hơn.\n3. Nếu hồ sơ có mục Tinh thể, bật/tắt đường nối để so sánh vị trí nguyên tử với mạng lân cận. Que nối trong tinh thể giúp quan sát lân cận, không tự gán bậc liên kết.\n4. Nếu đo khoảng cách hoặc góc, ghi rõ mô hình và bộ tọa độ. Không đo khoảng cách giữa các nhóm được tách trong sơ đồ thành phần rồi xem đó là số đo của chất thật.\n\nBệ, lọ mẫu và các chi tiết cảnh là hình minh họa. Chúng không bổ sung nguyên tử, sửa tọa độ hay thay đổi tệp SDF/CIF tải xuống.\n\n## Từ công thức đến sơ đồ thành phần\n\nSơ đồ **Na₂O₂** tách các nhóm sau để đọc số nguyên tử và điện tích:\n\n- **2 × Na**, điện tích mỗi nhóm **+1**.\n- **1 × O2**, điện tích mỗi nhóm **-2**.\n\nTổng điện tích theo số nhóm: **2 × (+1) + 1 × (-2) = 0**. Điện tích của ion đa nguyên tử thuộc toàn bộ nhóm. Nước kết tinh, nếu có, được đếm như thành phần trung hòa; cách nước phối trí phải xem dữ liệu pha rắn.\n\nCác nhóm được đặt cách nhau để dễ nhìn. Đây không phải hình chụp dung dịch: độ tan, pH và dạng tồn tại cần xét thêm dung môi, nồng độ, phản ứng và cân bằng.\n\n## Phản ứng liên quan\n\nCác ví dụ dưới đây được chọn vì công thức trong hồ sơ xuất hiện ở vế chất phản ứng hoặc sản phẩm. Đọc cùng điều kiện và phạm vi nguồn; số lượng phương trình trong kho không phải số thí nghiệm đã được đo cho mẫu của bạn. Ký hiệu (s), (l), (g), (aq) lần lượt chỉ rắn, lỏng, khí và dung dịch nước.\n\n### 1. Tổng hợp\n\n```text\n2Na(s) + O2(g) → Na2O2(s)\n```\n\n**Điều kiện:** Đốt nóng natri trong oxi dư tạo natri peoxit màu vàng nhạt.\n\n**Quan sát theo hồ sơ:** Na2O2(s): chưa gán màu/hình thái riêng. Phương trình không có sản phẩm khí; không tự sinh bọt hoặc mây khí.\n\nPhương trình mô tả biến đổi hóa học trong điều kiện đã ghi; các chất bổ sung và bước tách phải được xét riêng.\n\nNguồn quy tắc của họ phản ứng: [OpenStax Chemistry 2e, 18.9 — Compounds of Oxygen](https://openstax.org/books/chemistry-2e/pages/18-9-occurrence-preparation-and-compounds-of-oxygen). Đây là căn cứ cho quy tắc, không phải biên bản đo riêng phương trình này.\n\n### 2. Oxi hóa – khử\n\n```text\n2Na2O2(s) + 2CO2(g) → 2Na2CO3(s) + O2(g)\n```\n\n**Điều kiện:** Natri peoxit hấp thụ CO2 và tái sinh khí O2 (ứng dụng tàu ngầm/bình thở).\n\n**Quan sát theo hồ sơ:** O2(g): không màu, duy trì sự cháy. Na2CO3(s): chưa gán màu/hình thái riêng.\n\nPhương trình mô tả biến đổi hóa học trong điều kiện đã ghi; các chất bổ sung và bước tách phải được xét riêng.\n\nNguồn quy tắc của họ phản ứng: [OpenStax Chemistry 2e, 18.9 — Compounds of Oxygen](https://openstax.org/books/chemistry-2e/pages/18-9-occurrence-preparation-and-compounds-of-oxygen). Đây là căn cứ cho quy tắc, không phải biên bản đo riêng phương trình này.\n\n## Tự kiểm tra\n\n**Câu 1.** Theo công thức Na₂O₂, có bao nhiêu nguyên tử Na và bao nhiêu nguyên tử tất cả?\n\n**Câu 2.** Trong phương trình đầu tiên, chất của hồ sơ xuất hiện ở vế nào? Có thể bỏ điều kiện phản ứng và vẫn kết luận chắc chắn hiện tượng không?\n\n<details><summary>Xem lời giải</summary>\n\n**Câu 1:** Theo công thức có **2 nguyên tử Na**, tổng số đếm là **4**. Đây là cách đọc tỉ lệ theo đơn vị công thức, không khẳng định một phân tử rời trong mạng.\n\n**Câu 2:** Công thức xuất hiện ở vế sản phẩm trong ví dụ này. Điều kiện ảnh hưởng dạng tồn tại, chiều phản ứng và hiện tượng, nên phải đọc cùng phương trình.\n\n</details>\n\n## Nguồn và đọc tiếp\n\n- [Mô hình tương tác · Na2O2](/tien-ich/cau-truc-3d/?compound=formula-Na2O2)\n- [OpenStax · Khối lượng theo công thức và mol](https://openstax.org/books/chemistry-2e/pages/3-1-formula-mass-and-the-mole-concept)\n- [OpenStax · Thành phần phần trăm và công thức hóa học](https://openstax.org/books/chemistry-2e/pages/3-2-determining-empirical-and-molecular-formulas)\n- [OpenStax · Hợp chất ion và hợp chất phân tử](https://openstax.org/books/chemistry-2e/pages/2-6-ionic-and-molecular-compounds)\n- [OpenStax · Mạng tinh thể](https://openstax.org/books/chemistry-2e/pages/10-6-lattice-structures-in-crystalline-solids)\n\nPhân biệt dữ liệu định danh, tọa độ mô hình và quy tắc phản ứng. Mỗi nguồn hỗ trợ phần thông tin tương ứng; một đường dẫn không bảo đảm mọi tính chất ở mọi điều kiện."
+}

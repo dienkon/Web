@@ -4,6 +4,7 @@ import type { SessileDropShape } from '../../science/sessileDrop';
 import type { spillSuspensionAppearance } from '../../science/spillSuspension';
 import { getNoiseTexture } from '../../vfx/textures';
 import { METERS_PER_SCENE_UNIT as U } from '../../science/sceneUnits';
+import { NOOP_RAYCAST } from '../../utils/raycast';
 
 /** 28 degree repose is the existing illustrative dry-powder assumption. */
 export function powderPileDimensions(bulkVolume_m3: number) {
@@ -16,7 +17,7 @@ export function PowderDeposit({ id, bulkVolume_m3, color }: { id: string; bulkVo
   const texture = useMemo(() => getNoiseTexture(128, 128), []);
   if (!(bulkVolume_m3 > 0)) return null;
   const { radius_m, height_m } = powderPileDimensions(bulkVolume_m3);
-  return <mesh name={`spill-powder:${id}`} position={[0, height_m / U / 2, 0]} scale={[radius_m / U, height_m / U, radius_m / U]} receiveShadow>
+  return <mesh name={`spill-powder:${id}`} position={[0, height_m / U / 2, 0]} scale={[radius_m / U, height_m / U, radius_m / U]} receiveShadow raycast={NOOP_RAYCAST}>
     <coneGeometry args={[1, 1, 48]} />
     <meshStandardMaterial color={color} roughness={0.98} bumpMap={texture} bumpScale={0.001} />
   </mesh>;
@@ -46,7 +47,7 @@ export function SpillPrecipitateBed({ id, appearance, drop, geometry }: { id: st
   }, [extinction]);
   if (!(appearance.bedVolume_m3 > 0)) return null;
   if (!drop || !geometry) return <PowderDeposit id={`precipitate:${id}`} bulkVolume_m3={appearance.bedVolume_m3} color={color} />;
-  return <mesh name={`spill-sediment:${id}`} geometry={geometry} scale={[1, appearance.bedVolume_m3 / drop.volume_m3, 1]} receiveShadow>
+  return <mesh name={`spill-sediment:${id}`} geometry={geometry} scale={[1, appearance.bedVolume_m3 / drop.volume_m3, 1]} receiveShadow raycast={NOOP_RAYCAST}>
     <meshStandardMaterial color={color} roughness={0.9} bumpMap={texture} bumpScale={0.001} alphaHash
       onBeforeCompile={shadeCoverage} customProgramCacheKey={() => 'finite-spill-bed-coverage-v1'} />
   </mesh>;

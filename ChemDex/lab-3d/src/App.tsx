@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { LabScene } from './components/three/LabScene';
 import { useAppStore, CHEMICALS, getChemical } from './store/useAppStore';
 import { WorkbenchToolbar } from './components/WorkbenchToolbar';
@@ -9,6 +9,7 @@ import { useLabTour } from './store/useLabTour';
 import { LAB_TOUR_STEPS } from './data/labTour';
 import type { GuideDestination } from './data/labOnboarding';
 import { MeasurementHUD } from './components/MeasurementHUD';
+import { ManualReactionStudy } from './components/ManualReactionStudy';
 import { VesselInspector } from './components/VesselInspector';
 const TitrationPanel = React.lazy(() => import('./components/TitrationPanel').then(m => ({ default: m.TitrationPanel })));
 const GuidedExperimentPanel = React.lazy(() => import('./components/GuidedExperimentPanel').then(m => ({ default: m.GuidedExperimentPanel })));
@@ -30,20 +31,24 @@ import { Toast } from './components/Toast';
 import { RadialMenu } from './ui/RadialMenu';
 import { handleLabKeyDown } from './input/KeyMap';
 import { EXPERIMENT_CURRICULUM } from './data/experiments';
-import { ChemicalEquationCard, ChemicalFormula } from './components/ChemicalEquationView';
+import { ChemicalFormula } from './components/ChemicalEquationView';
 import { ContextualLabGuideHUD } from './components/ContextualLabGuideHUD';
 import { BurnerControlBar } from './components/BurnerControlBar';
 import { CobaltGlassOverlay } from './components/CobaltGlassOverlay';
 import { SkillUnlockBanner } from './components/SkillUnlockBanner';
+import { ReactionJournalPanel } from './components/ReactionJournalPanel';
+import { SpecimenPrepHUD } from './components/SpecimenPrepHUD';
+import { GasTubeControlPanel } from './components/GasTubeControlPanel';
 import { getFlameCatalogHighlight } from './engine/burnerFlameReactions';
 import { burnerIsBurning } from './engine/burnerEnergy';
 import { NOMINAL_DROP_ML } from './handling/doseTiming';
 import { stockReceiverProblem } from './handling/stockDoseTarget';
+import { getGasCylinderMeta } from './science/gasDensity';
 import { uiText } from './utils/uiText';
 import {
   Beaker, FlaskConical, AlertTriangle, Info, X, Plus, Move,
   Search, ShieldAlert, Sparkles, Droplet, Flame, TestTube, Scale, BookOpen,
-  Thermometer, Pipette, Wand2, Filter, Layers,
+  Thermometer, Pipette, Wand2, Filter, Layers, Wind, Scissors,
   ChevronLeft, ChevronRight, PanelLeftClose, PanelRightClose
 } from 'lucide-react';
 
@@ -61,7 +66,7 @@ function LeftSidebar({ activeTab, setActiveTab, guidedStep, onOpenTitration }: {
   const isPouringDose = useAppStore(state => Boolean(state.pouringChemical));
   const [search, setSearch] = useState('');
   const [equipSearch, setEquipSearch] = useState('');
-  const [filterType, setFilterType] = useState<'all' | 'liquid' | 'solid' | 'indicator' | 'flame'>('all');
+  const [filterType, setFilterType] = useState<'all' | 'liquid' | 'solid' | 'gas' | 'indicator' | 'flame'>('all');
   const hasBurnerOnBench = useAppStore(state => state.burnerIds.length > 0);
   useEffect(() => {
     if (guidedStep === 'add-beaker') setEquipSearch('');
@@ -148,58 +153,84 @@ function LeftSidebar({ activeTab, setActiveTab, guidedStep, onOpenTitration }: {
       {activeTab === 'chemicals' && (
         <div className="flex-1 flex flex-col overflow-hidden">
           {/* Search & Filter pills */}
-          <div className="p-2.5 border-b border-slate-100 bg-white space-y-1.5">
+          <div className="p-2.5 border-b border-slate-100 bg-white space-y-2">
             <div className="relative">
-              <Search size={13} className="absolute left-2.5 top-2.5 text-slate-400" />
+              <Search size={13} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400" />
               <input
                 data-tour="chemical-search"
                 type="text"
-                placeholder={t('Search chemical...', 'Tìm hóa chất...')}
+                placeholder={t('Search formula or name...', 'Tìm công thức, tên chất...')}
                 value={search}
                 onChange={e => setSearch(e.target.value)}
-                className="w-full text-xs pl-8 pr-3 py-1.5 border border-slate-200 rounded-lg outline-none focus:border-blue-500 transition-colors bg-slate-50/50"
+                className="w-full text-xs pl-8 pr-7 py-1.5 border border-slate-200 rounded-lg outline-none focus:border-blue-500 focus:bg-white transition-colors bg-slate-50/70"
               />
+              {search && (
+                <button
+                  type="button"
+                  onClick={() => setSearch('')}
+                  aria-label={t('Clear search', 'Xóa tìm kiếm')}
+                  className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
+                >
+                  <X size={12} />
+                </button>
+              )}
             </div>
 
             <div className="flex flex-wrap gap-1">
-              {(['all', 'liquid', 'solid', 'indicator', 'flame'] as const).map(ft => (
+              {(['all', 'liquid', 'solid', 'gas', 'indicator', 'flame'] as const).map(ft => (
                 <button
                   key={ft}
+                  type="button"
                   onClick={() => setFilterType(ft)}
-                  className={`px-2 py-0.5 rounded text-[9px] font-semibold uppercase transition-colors cursor-pointer ${
+                  className={`px-2 py-0.5 rounded-full text-[10px] font-semibold transition-colors cursor-pointer inline-flex items-center gap-1 ${
                     filterType === ft
-                      ? (ft === 'flame' ? 'bg-orange-500 text-white shadow-xs' : 'bg-blue-600 text-white shadow-xs')
-                      : (ft === 'flame' ? 'bg-orange-50 text-orange-700 hover:bg-orange-100 border border-orange-200/80' : 'bg-slate-100 text-slate-600 hover:bg-slate-200')
+                      ? (ft === 'flame'
+                        ? 'bg-orange-500 text-white shadow-xs'
+                        : ft === 'gas'
+                        ? 'bg-teal-600 text-white shadow-xs'
+                        : 'bg-sky-600 text-white shadow-xs')
+                      : (ft === 'flame'
+                        ? 'bg-orange-50 text-orange-700 hover:bg-orange-100'
+                        : ft === 'gas'
+                        ? 'bg-teal-50 text-teal-700 hover:bg-teal-100'
+                        : 'bg-slate-100 text-slate-600 hover:bg-slate-200')
                   }`}
                 >
-                  {ft === 'all' ? t('All', 'Tất cả') : ft === 'liquid' ? t('Liquid', 'Lỏng') : ft === 'solid' ? t('Solid', 'Rắn') : ft === 'indicator' ? t('Indicator', 'Chỉ thị') : t('🔥 Flame', uiText('🔥 Thử lửa'))}
+                  {ft === 'all' ? t('All', 'Tất cả')
+                    : ft === 'liquid' ? t('Liquid', 'Lỏng')
+                    : ft === 'solid' ? t('Solid', 'Rắn')
+                    : ft === 'gas' ? t('Gas', 'Khí')
+                    : ft === 'indicator' ? t('Indicator', 'Chỉ thị')
+                    : t('Flame', uiText('Thử lửa'))}
                 </button>
               ))}
             </div>
-
-            <p className="text-[10px] text-slate-400 leading-tight">
-              {t('💡 Click to measure, press + for instant smart pour, or drag onto a vessel / burner!', uiText('💡 Nhấn để đong/cân, bấm + để rót nhanh 1 chạm, hoặc kéo thả vào bình / đèn cồn!'))}
-            </p>
           </div>
 
           {/* Chemical List */}
-          <div className="flex-1 overflow-y-auto p-2.5 space-y-1.5">
+          <div className="flex-1 overflow-y-auto p-2 space-y-1">
             {filteredChemicals.map((chem, idx) => {
               const flameMeta = getFlameCatalogHighlight(chem.formula);
+              const isGas = chem.type === 'gas';
+              const gasMeta = isGas ? getGasCylinderMeta(chem.formula, chem.molarMass, 0) : null;
               const quickAmount = chem.formula === 'Na'
                 ? 0.1
                 : chem.type === 'solid'
                   ? 1.0
-                  : chem.category === 'indicator' || chem.formula === 'Phenolphthalein'
-                    ? 2 * NOMINAL_DROP_ML
-                    : 10;
+                  : isGas
+                    ? 50
+                    : chem.category === 'indicator' || chem.formula === 'Phenolphthalein'
+                      ? 2 * NOMINAL_DROP_ML
+                      : 10;
               const quickLabel = chem.formula === 'Na'
                 ? '0.1g'
                 : chem.type === 'solid'
                   ? '1g'
-                  : chem.category === 'indicator' || chem.formula === 'Phenolphthalein'
-                    ? t('2 drops', '2 giọt')
-                    : '10mL';
+                  : isGas
+                    ? '50mL'
+                    : chem.category === 'indicator' || chem.formula === 'Phenolphthalein'
+                      ? t('2d', '2g')
+                      : '10mL';
               return (
               <div
                 key={`${chem.formula}_${idx}`}
@@ -233,23 +264,52 @@ function LeftSidebar({ activeTab, setActiveTab, guidedStep, onOpenTitration }: {
                     state.setPendingDispense({ chemical: chem.formula, targetVesselId: target });
                   }
                 }}
-                className={`flex items-center justify-between p-2 rounded-lg transition-all border border-slate-200/70 select-none group
-                  ${isMixing ? 'opacity-50 cursor-not-allowed bg-slate-50' : 'hover:bg-blue-50/60 hover:border-blue-300 cursor-grab bg-white shadow-xs active:cursor-grabbing'}`}
-                title={t('Click to measure into vessel, or drag onto vessel / alcohol burner', uiText('Nhấn để đong/cân vào bình, hoặc kéo thả vào bình / đèn cồn'))}
+                className={`flex items-center justify-between gap-2 px-2.5 py-2 rounded-xl transition-all border select-none group
+                  ${isMixing
+                    ? 'opacity-50 cursor-not-allowed bg-slate-50 border-slate-100'
+                    : 'bg-white border-slate-100 hover:bg-slate-50/90 hover:border-slate-300/80 cursor-grab active:cursor-grabbing'}`}
+                title={isGas && gasMeta
+                  ? (language === 'en' ? gasMeta.method_en : gasMeta.method_vi)
+                  : t('Click to measure into vessel, or drag onto vessel / burner', uiText('Nhấn để đong/cân chi tiết, bấm + để thêm nhanh, hoặc kéo thả vào bình'))}
               >
-                <div className="flex items-center gap-2 min-w-0">
-                  <div
-                    className="w-3.5 h-3.5 rounded-full border border-slate-300 shadow-inner shrink-0"
-                    style={{ backgroundColor: chem.color }}
-                  />
+                <div className="flex items-center gap-2.5 min-w-0">
+                  {isGas && gasMeta ? (
+                    <div
+                      className="w-4 h-5 rounded-t-full rounded-b-xs border border-slate-300/80 shrink-0 flex flex-col justify-between overflow-hidden shadow-xs"
+                      style={{ backgroundColor: gasMeta.cylinderColor }}
+                      title={t('Pressurized gas cylinder', 'Bình dẫn khí nén')}
+                    >
+                      <span className="block w-full h-1.5" style={{ backgroundColor: gasMeta.collarColor }} />
+                    </div>
+                  ) : (
+                    <div
+                      className="w-3.5 h-3.5 rounded-full border border-slate-300/90 shadow-inner shrink-0"
+                      style={{ backgroundColor: chem.color }}
+                    />
+                  )}
                   <div className="flex flex-col min-w-0">
-                    <span className="text-xs font-bold text-slate-900 group-hover:text-blue-700 transition-colors leading-tight flex items-center gap-1">
+                    <span className="text-xs font-bold text-slate-900 group-hover:text-blue-700 transition-colors leading-tight flex items-center gap-1.5">
                       <ChemicalFormula formula={chem.formula} />
+                      {gasMeta && (
+                        <span className={`text-[9px] font-semibold px-1.5 py-0 rounded-full ${
+                          gasMeta.densityClass === 'light'
+                            ? 'bg-sky-50 text-sky-700 border border-sky-200/80'
+                            : 'bg-amber-50 text-amber-800 border border-amber-200/80'
+                        }`}>
+                          {gasMeta.densityClass === 'light' ? '↑' : '↓'} {gasMeta.relativeDensity.toFixed(2)}
+                        </span>
+                      )}
                       {flameMeta && (
                         <span
                           className="inline-block w-2 h-2 rounded-full shrink-0"
                           style={{ backgroundColor: flameMeta.badgeColor, boxShadow: `0 0 5px ${flameMeta.badgeColor}` }}
                           title={language === 'en' ? `Flame: ${flameMeta.label_en}` : uiText(`Thử lửa: ${flameMeta.label_vi}`)}
+                        />
+                      )}
+                      {chem.hazards.length > 0 && (
+                        <span
+                          className="inline-block w-1.5 h-1.5 rounded-full bg-rose-400/80 shrink-0"
+                          title={chem.hazards.join(', ')}
                         />
                       )}
                     </span>
@@ -276,18 +336,40 @@ function LeftSidebar({ activeTab, setActiveTab, guidedStep, onOpenTitration }: {
                           st.triggerPour(chem.formula, target, quickAmount);
                         }
                       }}
-                      className={`p-1 rounded-md transition-all cursor-pointer ${
+                      className={`inline-flex items-center gap-0.5 px-2 py-1 rounded-lg text-[10px] font-semibold transition-all cursor-pointer ${
                         isPouringDose
-                          ? 'text-slate-300 cursor-not-allowed'
-                          : 'text-blue-600 hover:bg-blue-100 hover:text-blue-700 opacity-65 group-hover:opacity-100'
+                          ? 'bg-slate-100 text-slate-300 cursor-not-allowed'
+                          : isGas
+                            ? 'bg-teal-50 text-teal-700 hover:bg-teal-600 hover:text-white'
+                            : chem.type === 'solid'
+                              ? 'bg-amber-50 text-amber-800 hover:bg-amber-600 hover:text-white'
+                              : chem.category === 'indicator'
+                                ? 'bg-pink-50 text-pink-700 hover:bg-pink-600 hover:text-white'
+                                : 'bg-blue-50 text-blue-700 hover:bg-blue-600 hover:text-white'
                       }`}
-                      title={t(`Quick add ${quickLabel} to vessel`, uiText(`Cho nhanh ${quickLabel} vào bình`))}
+                      title={t(`Quick add ${quickLabel} to vessel`, uiText(`Thêm nhanh ${quickLabel} vào bình`))}
                       aria-label={t(`Quick add ${chem.formula}`, uiText(`Cho nhanh ${chem.formula}`))}
                     >
-                      <Plus size={12} />
+                      <Plus size={11} />
+                      <span>{quickLabel}</span>
                     </button>
                   )}
-                  {hasBurnerOnBench && !isMixing && (
+                  {!isMixing && chem.type === 'solid' && (
+                    <button
+                      type="button"
+                      data-testid={`catalog-prep-${chem.formula}`}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        useAppStore.getState().placeSpecimenOnPrepBench(chem.formula);
+                      }}
+                      className="p-1 rounded-lg text-sky-600 bg-sky-50 hover:bg-sky-600 hover:text-white transition-all cursor-pointer"
+                      title={t('Place on 3D cutting & bending mat', uiText('Đặt lên khay cắt / uốn tạo hình 3D'))}
+                      aria-label={t(`Prep ${chem.formula} on bench`, uiText(`Cắt hoặc uốn ${chem.formula} trên bàn`))}
+                    >
+                      <Scissors size={11} />
+                    </button>
+                  )}
+                  {hasBurnerOnBench && !isMixing && !isGas && (filterType === 'flame' || flameMeta) && (
                     <button
                       type="button"
                       onClick={(e) => {
@@ -296,22 +378,14 @@ function LeftSidebar({ activeTab, setActiveTab, guidedStep, onOpenTitration }: {
                         const bId = st.selectedBurnerId || st.burnerIds[0];
                         if (bId) st.applyChemicalToBurner(bId, chem.formula, { source: 'quick' });
                       }}
-                      className="p-1 rounded-md text-orange-500 hover:bg-orange-100 hover:text-orange-600 opacity-60 group-hover:opacity-100 transition-all cursor-pointer"
+                      className={`p-1 rounded-lg text-orange-500 hover:bg-orange-100 hover:text-orange-600 transition-all cursor-pointer ${
+                        filterType === 'flame' ? 'opacity-100' : 'opacity-0 group-hover:opacity-100'
+                      }`}
                       title={t('Drop directly into alcohol burner', uiText('Thả trực tiếp vào đèn cồn'))}
                       aria-label={t(`Drop ${chem.formula} into burner`, uiText(`Thả ${chem.formula} vào đèn cồn`))}
                     >
                       <Flame size={12} />
                     </button>
-                  )}
-                  <span className={`text-[8px] font-bold px-1.5 py-0.5 rounded uppercase ${
-                    chem.type === 'solid' ? 'bg-amber-100 text-amber-800' : (chem.category === 'indicator' ? 'bg-pink-100 text-pink-700' : 'bg-blue-100 text-blue-800')
-                  }`}>
-                    {chem.type === 'solid' ? 'g' : 'mL'}
-                  </span>
-                  {chem.hazards.length > 0 && (
-                    <span className="text-[9px] text-red-500" title={chem.hazards.join(', ')}>
-                      ⚠️
-                    </span>
                   )}
                 </div>
               </div>
@@ -368,6 +442,7 @@ function LeftSidebar({ activeTab, setActiveTab, guidedStep, onOpenTitration }: {
               { type: 'evaporating_dish', name_en: 'Evaporating Dish', name_vi: 'Bát sứ cô cạn', cap: '100mL', icon: <div className="w-5 h-3 border-b-2 border-l border-r border-slate-400 rounded-b-xl bg-slate-100" /> },
               { type: 'condenser', name_en: 'Liebig Condenser', name_vi: 'Ống sinh hàn Liebig', cap: '120mL', icon: <Layers size={18} className="text-sky-600" /> },
               { type: 'pneumatic_trough', name_en: 'Pneumatic Trough', name_vi: 'Chậu thu khí dời nước', cap: 'Trough', icon: <div className="w-4 h-3 border-2 border-sky-500 rounded bg-sky-100 flex items-center justify-center text-[10px]">🫧</div> },
+              { type: 'tool_gas_tube', name_en: '3D Gas Delivery Tube', name_vi: 'Ống dẫn khí 3D (Nối bình / Bình nén)', cap: 'Gas', icon: <Wind size={18} className="text-cyan-600" /> },
               { type: 'stopper', name_en: 'Rubber Stopper + Tube', name_vi: 'Nút cao su & Ống dẫn khí', cap: 'Plug', icon: <div className="w-4 h-4 bg-slate-700 text-white rounded-b flex items-center justify-center text-[9px] font-bold">⊥</div> },
             ]
           },
@@ -376,6 +451,7 @@ function LeftSidebar({ activeTab, setActiveTab, guidedStep, onOpenTitration }: {
             title_en: 'Tools & Analytics',
             title_vi: 'Dụng cụ & Đo lường',
             items: [
+              { type: 'tool_prep_bench', name_en: 'Cutting & Bending Mat', name_vi: 'Khay sứ cắt & uốn kim loại', cap: 'Prep', icon: <Scissors size={18} className="text-sky-600" /> },
               { type: 'retort_stand', name_en: 'Retort Stand', name_vi: 'Giá thí nghiệm sắt', cap: 'Stand', icon: <div className="w-3 h-5 border-l-2 border-slate-700 flex flex-col justify-end"><div className="w-3 h-1 bg-slate-800" /></div> },
               { type: 'retort_clamp', name_en: 'Retort Clamp', name_vi: 'Kẹp sắt vặn ốc', cap: 'Clamp', icon: <div className="w-4 h-2 border-t-2 border-b-2 border-slate-600" /> },
               { type: 'mortar_pestle', name_en: 'Mortar & Pestle', name_vi: 'Cối & Chày sứ', cap: '80mL', icon: <div className="w-4 h-3.5 border-2 border-violet-500 rounded-b-lg bg-violet-50 flex items-center justify-center text-[10px]">🥣</div> },
@@ -413,6 +489,10 @@ function LeftSidebar({ activeTab, setActiveTab, guidedStep, onOpenTitration }: {
           } else if (item.type === 'tool_burette') {
             useAppStore.getState().setCameraPreset('front');
             useAppStore.getState().setRightSidebarOpen(true);
+          } else if (item.type === 'tool_gas_tube') {
+            useAppStore.getState().setGasTubePanelOpen(true);
+          } else if (item.type === 'tool_prep_bench') {
+            useAppStore.getState().placeSpecimenOnPrepBench('Na');
           } else {
             const tour = useLabTour.getState();
             const practising = tour.active && LAB_TOUR_STEPS[tour.index].id === 'add-beaker' && item.type === 'beaker';
@@ -533,13 +613,13 @@ const RightSidebar = React.memo(function RightSidebar({ activeTab, setActiveTab 
 }) {
   const rightSidebarOpen = useAppStore(state => state.rightSidebarOpen);
   const lastMixResult = useAppStore(state => state.lastMixResult);
-  const isMixing = useAppStore(state => state.isMixing);
-  const mixError = useAppStore(state => state.mixError);
+  const reactionCount = useAppStore(state => state.reactionHistory.length);
   const language = useAppStore(state => state.language);
   const selectedVesselId = useAppStore(state => state.selectedVesselId);
-  const selectedReactionVessel = useAppStore(state =>
-    activeTab === 'reaction' && state.selectedVesselId ? state.vessels[state.selectedVesselId] : null
-  );
+
+  const [studyVessel, setStudyVessel] = useState<string | null>(null);
+  const studying = !!selectedVesselId && studyVessel === selectedVesselId;
+  useEffect(() => { setStudyVessel(null); }, [selectedVesselId]);
 
   // While titrating, vessel changes should leave the alignment controls visible.
   useEffect(() => {
@@ -548,12 +628,16 @@ const RightSidebar = React.memo(function RightSidebar({ activeTab, setActiveTab 
     }
   }, [selectedVesselId, setActiveTab]);
 
-  // A measured drop can trigger a reaction without ending the titration.
+  // Toggling a lesson or changing vessels must not reopen an old reaction.
+  const previousReaction = React.useRef({ lastMixResult, reactionCount });
   useEffect(() => {
-    if (lastMixResult) {
+    const previous = previousReaction.current;
+    previousReaction.current = { lastMixResult, reactionCount };
+    if (previous.lastMixResult === lastMixResult && previous.reactionCount === reactionCount) return;
+    if (!studying && (lastMixResult || reactionCount > 0)) {
       setActiveTab(current => current === 'titration' ? current : 'reaction');
     }
-  }, [lastMixResult, setActiveTab]);
+  }, [lastMixResult, reactionCount, setActiveTab, studying]);
 
   if (!rightSidebarOpen) return null;
 
@@ -572,12 +656,18 @@ const RightSidebar = React.memo(function RightSidebar({ activeTab, setActiveTab 
           {t('Vessel', 'Thông tin bình')}
         </button>
         <button
+          data-testid="sidebar-tab-reaction"
           onClick={() => setActiveTab('reaction')}
-          className={`flex-1 py-2.5 text-[11px] font-bold uppercase tracking-wider transition-colors ${
+          className={`flex-1 py-2.5 text-[11px] font-bold uppercase tracking-wider transition-colors inline-flex items-center justify-center gap-1 ${
             activeTab === 'reaction' ? 'bg-white text-blue-600 border-b-2 border-blue-600' : 'text-slate-500 hover:bg-slate-100'
           }`}
         >
-          {t('Reaction', 'Phản ứng')}
+          <span>{t('Reactions', uiText('Phản ứng'))}</span>
+          {reactionCount > 0 && (
+            <span className="rounded-full bg-blue-600 text-white px-1.5 py-0.2 text-[9px] font-mono font-bold">
+              {reactionCount}
+            </span>
+          )}
         </button>
         <button
           onClick={() => setActiveTab('titration')}
@@ -596,96 +686,19 @@ const RightSidebar = React.memo(function RightSidebar({ activeTab, setActiveTab 
         </button>
       </div>
 
-      <div className="flex-1 overflow-y-auto p-3.5 space-y-3">
+      <div className="flex-1 overflow-y-auto p-3.5 space-y-3" style={studying ? { overflowAnchor: 'none' } : undefined}>
         {activeTab === 'vessel' ? (
-          <VesselInspector />
+          <>
+            {selectedVesselId && <ManualReactionStudy key={selectedVesselId} id={selectedVesselId}
+              open={studying} toggle={() => setStudyVessel(studying ? null : selectedVesselId)} />}
+            <VesselInspector />
+          </>
         ) : activeTab === 'titration' ? (
           <React.Suspense fallback={<p className="text-xs text-slate-500 p-2">{t('Loading titration panel...', 'Đang tải bảng chuẩn độ...')}</p>}>
             <TitrationPanel />
           </React.Suspense>
         ) : (
-          <>
-            {isMixing && (
-              <div className="flex flex-col items-center justify-center py-10">
-                <div className="w-7 h-7 border-2 border-blue-500 border-t-transparent rounded-full animate-spin mb-3" />
-                <p className="text-xs text-slate-500 font-medium animate-pulse">{t('Analyzing chemical dynamics...', 'Đang tính toán động học phản ứng...')}</p>
-              </div>
-            )}
-
-            {mixError && (
-              <div className="p-3 bg-red-50 text-red-600 text-xs rounded-xl border border-red-200">
-                {t('Error', 'Lỗi')}: {mixError}
-              </div>
-            )}
-
-            {!isMixing && !lastMixResult && !mixError && (
-              <div className="text-center py-12 px-3 space-y-2.5">
-                <div className="w-10 h-10 bg-blue-50 text-blue-500 rounded-full flex items-center justify-center mx-auto">
-                  <Sparkles size={20} />
-                </div>
-                <h4 className="text-xs font-bold text-slate-700">{t('Awaiting Experiment Action', 'Đang đợi thao tác thí nghiệm')}</h4>
-                <p className="text-[11px] text-slate-500 leading-relaxed">
-                  {t('Pour or mix chemicals into any vessel to observe realistic color transformations, precipitates, gas generation, and balanced equations.', 'Rót hoặc pha trộn hóa chất vào bình để quan sát sự chuyển màu, kết tủa, thoát khí và phương trình ion.')}
-                </p>
-              </div>
-            )}
-
-            {!isMixing && lastMixResult && (
-              <div className="space-y-3 text-xs">
-                {/* Summary & Resolution Provenance */}
-                <section className="bg-slate-50 p-3 rounded-xl border border-slate-200/80 space-y-1.5">
-                  <div className="flex items-center justify-between">
-                    <h3 className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">{t('Reaction Overview', 'Tổng quan phản ứng')}</h3>
-                    {((lastMixResult as any)._resolutionSource || (lastMixResult.confidence === 1.0 ? 'deterministic' : null)) && (
-                      <span className="text-[9px] font-bold px-1.5 py-0.5 rounded uppercase tracking-wider bg-blue-100 text-blue-800">
-                        {(lastMixResult as any)._resolutionSource === 'firestore'
-                          ? t('Database Verified', 'Đã lưu DB')
-                          : (lastMixResult as any)._resolutionSource === 'memory_cache'
-                          ? t('Cached', 'Bộ nhớ đệm')
-                          : (lastMixResult as any)._resolutionSource === 'gemini'
-                          ? t('AI Analyzed', 'Phân tích AI')
-                          : t('Standard Reaction', 'Phản ứng chuẩn')}
-                      </span>
-                    )}
-                  </div>
-                  <p className="text-xs font-semibold text-slate-900 leading-relaxed">{lastMixResult.summary}</p>
-                </section>
-
-                {/* Balanced Chemical Equation */}
-                <section className="space-y-1.5">
-                  <h3 className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">{t('Balanced Chemical Equation', 'Phương trình hóa học')}</h3>
-                  <ChemicalEquationCard
-                    equation={lastMixResult.equation}
-                    ionicEquation={lastMixResult.ionic_equation}
-                    deltaH_kJ={(lastMixResult as any).deltaH_kJ}
-                    vessel={selectedReactionVessel}
-                    language={language}
-                    theme="dark"
-                  />
-                </section>
-
-                {/* Physical Observations */}
-                <section className="space-y-1">
-                  <h3 className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">{t('Physical Phenomena', 'Hiện tượng quan sát được')}</h3>
-                  <p className="bg-blue-50/50 p-2.5 rounded-lg border border-blue-100 text-slate-700 leading-relaxed">
-                    {lastMixResult.observable_changes}
-                  </p>
-                </section>
-
-                {/* Safety Advisory */}
-                {lastMixResult.is_dangerous && (
-                  <section className="p-3 bg-red-50 rounded-xl border border-red-200 shadow-xs space-y-1">
-                    <h3 className="text-[10px] font-bold text-red-600 uppercase tracking-wider flex items-center gap-1.5">
-                      <AlertTriangle size={13} /> {t('Hazard & Safety Notice', 'Lưu ý an toàn thí nghiệm')}
-                    </h3>
-                    <p className="text-[11px] text-red-900 leading-relaxed font-medium">
-                      {lastMixResult.safety_notes}
-                    </p>
-                  </section>
-                )}
-              </div>
-            )}
-          </>
+          <ReactionJournalPanel />
         )}
       </div>
     </ResizableSidebar>
@@ -709,14 +722,14 @@ const TargetRecognitionHUD = React.memo(function TargetRecognitionHUD() {
     const isRefuel = !lit && draggingChemical === 'C2H5OH';
     return (
       <div className="lab-target-hud absolute top-16 left-1/2 -translate-x-1/2 z-20 pointer-events-none max-w-[calc(100%-1.5rem)]">
-        <div className={`backdrop-blur-md text-white text-xs font-bold px-4 py-2 rounded-full shadow-xl border flex items-center gap-2 ${
+        <div className={`backdrop-blur-xl text-xs font-bold px-4 py-2 rounded-full shadow-lg border flex items-center gap-2 ${
           isRefuel
-            ? 'bg-sky-600/92 border-sky-300/60'
+            ? 'bg-white/95 text-sky-800 border-sky-300'
             : lit
-              ? 'bg-gradient-to-r from-orange-600/95 to-amber-600/95 border-amber-300/70'
-              : 'bg-slate-800/95 border-amber-400/60'
+              ? 'bg-orange-500 text-white border-orange-400'
+              : 'bg-white/95 text-amber-900 border-amber-300'
         }`}>
-          <span className="w-2 h-2 rounded-full bg-white animate-ping" />
+          <span className={`w-2 h-2 rounded-full animate-ping ${lit ? 'bg-white' : isRefuel ? 'bg-sky-500' : 'bg-amber-500'}`} />
           <span>
             {isRefuel
               ? (language === 'en' ? '⛽ Drop to safely refuel Alcohol Burner' : uiText('⛽ Thả để châm cồn an toàn vào Đèn cồn'))
@@ -862,7 +875,7 @@ export default function App() {
 
       {guide.open && <LabOnboarding guide={guide} language={language} onLanguageChange={useAppStore.getState().setLanguage} onPractice={practiceGuideStep} />}
 
-      {workspace === 'auto' ? <React.Suspense fallback={<div className="grid flex-1 place-items-center bg-[#091321] text-sm text-cyan-100">Đang chuẩn bị bàn tự động…</div>}><AutoLabWorkspace onExit={() => changeWorkspace('manual')} /></React.Suspense> : <React.Suspense fallback={<div className="grid flex-1 place-items-center bg-slate-100 text-sm text-slate-500">Đang chuẩn bị bàn thao tác…</div>}>
+      {workspace === 'auto' ? <React.Suspense fallback={<div className="grid flex-1 place-items-center bg-[#eef4fa] text-sm text-slate-600">Đang chuẩn bị bàn tự động…</div>}><AutoLabWorkspace onExit={() => changeWorkspace('manual')} /></React.Suspense> : <React.Suspense fallback={<div className="grid flex-1 place-items-center bg-slate-50 text-sm text-slate-500">Đang chuẩn bị bàn thao tác…</div>}>
       {/* Workbench Secondary Toolbar (Camera, Undo/Redo, Grid, Modes, Speeds) */}
       <WorkbenchToolbar />
 
@@ -902,6 +915,10 @@ export default function App() {
 
           {/* Easy-Access Alcohol Burner Control Dock & Quick Flame Lab */}
           <BurnerControlBar />
+
+          {/* 3D Solid Cutting/Bending Mat Controls & Gas Tube Control Popover */}
+          <SpecimenPrepHUD />
+          <GasTubeControlPanel />
 
           {/* Smart Contextual Lab Guidance & Live Equation HUD */}
           <ContextualLabGuideHUD onOpenReactionInspector={openReactionInspector} />

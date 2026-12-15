@@ -31,6 +31,7 @@ export function FrameTelemetry() {
   const elapsed = useRef(0);
   const publish = useRef(false);
   const qualityController = useRef(new AdaptiveQualityController());
+  const mountedAt = useRef(typeof performance !== 'undefined' ? performance.now() : 0);
   useEffect(() => {
     const autoReset = gl.info.autoReset;
     gl.info.autoReset = false;
@@ -52,11 +53,21 @@ export function FrameTelemetry() {
       useFrameStats.setState({ ...summary,
         drawCalls: gl.info.render.calls, triangles: gl.info.render.triangles });
       const quality = useQualityStore.getState();
-      if (quality.preference === 'auto' && quality.rendererClass !== 'software') {
+      const warmedUp = typeof performance === 'undefined' || performance.now() - mountedAt.current > 4000;
+      if (warmedUp && quality.preference === 'auto' && quality.rendererClass !== 'software') {
+        // Compute median frame time so an isolated shader/GC spike never panics a smooth GPU into potato tier.
+        // A truly slow GPU produces >= 6 samples in a 1s window with median >= 28ms (< 35 FPS sustained).
+        const sortedWindow = Array.from(samples.current.subarray(0, count.current))
+          .filter(v => Number.isFinite(v) && v > 0)
+          .sort((a, b) => a - b);
+        const medianMs = sortedWindow.length > 0 ? sortedWindow[Math.floor(sortedWindow.length / 2)] : 0;
+        const transientSpikeOnly = sortedWindow.length < 6 || (medianMs > 0 && medianMs < 28);
         const adjustment = qualityController.current.sample(summary, quality.effectiveTier);
-        if (adjustment === 'decline') quality.handlePerformanceDecline();
+        if (adjustment === 'decline' && !transientSpikeOnly) quality.handlePerformanceDecline();
         if (adjustment === 'incline') quality.handlePerformanceIncline();
-      } else qualityController.current.reset();
+      } else if (!warmedUp || quality.preference !== 'auto' || quality.rendererClass === 'software') {
+        qualityController.current.reset();
+      }
       count.current = 0;
       elapsed.current = 0;
     });

@@ -1,6 +1,6 @@
 import { Quaternion, Vector3 } from 'three';
 import type { VesselState } from '../types/chemistry';
-import { dropFlightPosition, dropRadius, verticalDropFlight, type DropPoint, type VerticalDropFlight } from './dropFlight';
+import { dropFlightPosition, dropRadius, verticalDropFlight, type DropOptics, type DropPoint, type VerticalDropFlight } from './dropFlight';
 import { BURETTE_NOZZLE_LOCAL_Y } from './burettePlacement';
 import { buretteDeliveryPath } from './buretteTarget';
 
@@ -10,6 +10,7 @@ export const BURETTE_DROP_MAX_ML = 0.05;
 export const BURETTE_DRAIN_S = 0.12;
 
 export interface BurettePresentationInput {
+  optics?: DropOptics;
   target: VesselState;
   epoch: number;
   standPosition: DropPoint;
@@ -19,6 +20,7 @@ export interface BurettePresentationInput {
   initialAge_s?: number;
 }
 export interface BurettePresentation {
+  optics?: DropOptics;
   id: number; targetId: string; targetType: string; targetCapacity_ml: number;
   targetSignature: string; targetPose: { position: DropPoint; rotation: [number, number, number, number] };
   epoch: number; standPosition: DropPoint; outlet: DropPoint; surface: DropPoint;
@@ -56,7 +58,7 @@ export function makeBurettePresentation(input: BurettePresentationInput, id: num
   if (!path) return null;
   const { outlet, contact: surface } = path;
   const flight = verticalDropFlight(outlet, surface[1]);
-  return { id, targetId: target.id, targetType: target.type, targetCapacity_ml: target.capacity_ml,
+  return { id, optics: input.optics, targetId: target.id, targetType: target.type, targetCapacity_ml: target.capacity_ml,
     targetSignature: buretteTargetSignature(target), targetPose: { position: [...target.position], rotation: orientation.toArray() as [number,number,number,number] },
     epoch, standPosition: [...standPosition], outlet, surface, volume_ml, color, radius: dropRadius(volume_ml), flight,
     duration_s: flight.flightTime + BURETTE_DRAIN_S, elapsed_s: initialAge_s };

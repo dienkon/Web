@@ -3,6 +3,8 @@ import { createCatalogIndex, searchReactions, analyzeChain, findChain,
   type CatalogIndex, type ChainResult, type ReactionCatalog, type ReactionEntry } from '../../../shared/chemistry/reaction-catalog.mjs';
 import { reactionGuide } from '../../../shared/chemistry/reaction-guide.mjs';
 import { ChemicalEquationCard, ChemicalFormula } from './ChemicalEquationView';
+import { useAppStore } from '../store/useAppStore';
+import { findChemical } from '../data/chemicals';
 
 const PAGE_SIZE = 40;
 const ReactionChainExamples = React.lazy(() => import('./ReactionChainExamples'));
@@ -20,6 +22,41 @@ export default function ReactionCatalogPanel() {
   const [minSteps, setMinSteps] = useState(3);
   const [chain, setChain] = useState<ChainResult | null>(null);
   const [examplesOpen, setExamplesOpen] = useState(false);
+  const [launchFeedback, setLaunchFeedback] = useState('');
+
+  const handleTryOn3DBench = async (entry: ReactionEntry) => {
+    const store = useAppStore.getState();
+    const beforeIds = new Set(store.vesselIds);
+    store.addVessel('beaker', `Cốc ${entry.reactants.map(r => r.formula).join(' + ')}`);
+    const afterIds = useAppStore.getState().vesselIds;
+    const vesselId = afterIds.find(id => !beforeIds.has(id));
+    if (!vesselId) {
+      setLaunchFeedback('Bàn thí nghiệm đã đầy; hãy dọn bớt bình rồi thử lại.');
+      return;
+    }
+    const needsHeat = entry.conditions?.activation === 'heating' || entry.family === 'thermal' || entry.family === 'combustion';
+    const hasAqueous = entry.reactants.some(r => r.phase === 'aq');
+    if (hasAqueous) {
+      await useAppStore.getState().mixSubstances(vesselId, 'H2O', 30, undefined, { revealInspector: false });
+    }
+    for (const r of entry.reactants) {
+      if (r.formula === 'H2O' && hasAqueous) continue;
+      const chem = findChemical(r.formula);
+      const amount = r.phase === 's' ? Math.max(0.5, r.coefficient * 0.8) : Math.max(15, r.coefficient * 15);
+      await useAppStore.getState().mixSubstances(vesselId, chem.formula || r.formula, amount, undefined, { revealInspector: false });
+    }
+    if (entry.conditions?.catalyst) {
+      const cat = findChemical(entry.conditions.catalyst);
+      await useAppStore.getState().mixSubstances(vesselId, cat.formula || entry.conditions.catalyst, 0.5, undefined, { revealInspector: false });
+    }
+    useAppStore.getState().focusVessel(vesselId);
+    useAppStore.setState({ selectedVesselId: vesselId, leftSidebarOpen: false, isSimulationPaused: false });
+    setLaunchFeedback(
+      needsHeat
+        ? 'Đã chuẩn bị hóa chất trên bàn 3D! Hãy đặt bình lên đèn cồn hoặc bếp điện để đun nóng kích hoạt phản ứng.'
+        : 'Đã đưa phản ứng lên bàn thí nghiệm 3D!'
+    );
+  };
 
   useEffect(() => {
     let mounted = true;
@@ -46,7 +83,19 @@ export default function ReactionCatalogPanel() {
     </div>
 
     {mode === 'catalog' && (selected ? <article className="space-y-3 rounded border bg-white p-3">
-      <button className={button} onClick={() => setSelected(null)}>← Kết quả tra cứu</button>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <button className={button} onClick={() => { setSelected(null); setLaunchFeedback(''); }}>← Kết quả tra cứu</button>
+        {selected.family !== 'electrolysis' && (
+          <button
+            type="button"
+            className="rounded border border-emerald-600 bg-emerald-600 px-3 py-2 font-semibold text-white hover:bg-emerald-700 transition-colors"
+            onClick={() => handleTryOn3DBench(selected)}
+          >
+            ⚗️ Thử trên bàn 3D
+          </button>
+        )}
+      </div>
+      {launchFeedback && <p className="rounded border border-emerald-200 bg-emerald-50 p-2 text-emerald-900 font-medium">{launchFeedback}</p>}
       <h4 className="font-bold">{selected.title_vi}</h4>
       <ChemicalEquationCard
         equation={selected.equation}

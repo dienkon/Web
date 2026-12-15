@@ -20,7 +20,9 @@
   "aliases": [
     "Dung dịch Sắt(II) clorua",
     "Iron(II) Chloride Solution",
-    "FeCl2"
+    "FeCl2",
+    "Dung dịch Sắt(II) Clorua (0.5M)",
+    "Iron(II) Chloride (0.5M)"
   ],
   "substanceIds": [
     "chem-fecl2"

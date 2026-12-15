@@ -1,8 +1,9 @@
 import React, { useState, useEffect } from 'react';
 import { useAppStore, getChemical } from '../store/useAppStore';
-import { Scale, Droplet, Beaker, Check, X, Sparkles, TestTube, ArrowRight, AlertTriangle } from 'lucide-react';
+import { Scale, Droplet, Beaker, Check, X, TestTube, Wind, ArrowUp, ArrowDown } from 'lucide-react';
 import { NOMINAL_DROP_ML } from '../handling/doseTiming';
 import { liquidDosePlan } from '../handling/liquidDosePlan';
+import { getGasCylinderMeta } from '../science/gasDensity';
 
 interface InnerProps {
   guidedAmount?: number;
@@ -23,12 +24,17 @@ function DosageModalDialog({ pendingDispense, guidedAmount }: InnerProps) {
   const chemDef = React.useMemo(() => getChemical(chemical), [chemical]);
 
   const isSolid = chemDef.type === 'solid';
+  const isGas = chemDef.type === 'gas';
   const isIndicator = chemDef.category === 'indicator' || chemical === 'Phenolphthalein';
-  // Smart default measurement values based on chemical physical state
-  const defaultAmount = chemical === 'Na' ? 0.1 : isSolid ? 2.0 : (isIndicator ? 2 : 5);
+  // Smart default measurement values based on chemical physical state (a real steel nail weighs ~4 g)
+  const defaultAmount = chemical === 'Na' ? 0.1 : chemical === 'Fe (nail)' ? 4.0 : isSolid ? 2.0 : isGas ? 50 : (isIndicator ? 2 : 5);
   const [amount, setAmount] = useState<number>(guidedAmount ?? defaultAmount);
   const plannedVolume_ml = isIndicator ? amount * NOMINAL_DROP_ML : amount;
-  const dosePlan = liquidDosePlan(isSolid ? 0 : plannedVolume_ml);
+  const dosePlan = liquidDosePlan(isSolid || isGas ? 0 : plannedVolume_ml);
+  const gasMeta = React.useMemo(
+    () => (isGas ? getGasCylinderMeta(chemical, chemDef.molarMass, targetVessel?.volume_ml ?? 0) : null),
+    [isGas, chemical, chemDef.molarMass, targetVessel?.volume_ml],
+  );
 
   const t = (en: string, vi: string) => language === 'en' ? en : vi;
 
@@ -70,7 +76,7 @@ function DosageModalDialog({ pendingDispense, guidedAmount }: InnerProps) {
 
   return (
     <div data-tour="dose-backdrop"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/65 backdrop-blur-xs p-4 animate-in fade-in duration-150"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/25 backdrop-blur-xs p-4 animate-in fade-in duration-150"
       onClick={() => setPendingDispense(null)}
     >
       <div data-tour="dose-dialog" data-dose-amount={amount}
@@ -78,33 +84,41 @@ function DosageModalDialog({ pendingDispense, guidedAmount }: InnerProps) {
         onClick={e => e.stopPropagation()}
       >
         {/* Header with Smart Mode Badge */}
-        <div className="bg-slate-900 text-white px-5 py-3.5 flex items-center justify-between">
+        <div className="bg-slate-50/90 border-b border-slate-200 text-slate-900 px-5 py-3.5 flex items-center justify-between">
           <div className="flex items-center gap-2.5">
             <div 
-              className="w-4 h-4 rounded-full border border-white/40 shadow-sm shrink-0"
+              className="w-4 h-4 rounded-full border border-slate-300 shadow-2xs shrink-0"
               style={{ backgroundColor: chemDef.color }}
             />
             <div>
               <div className="flex items-center gap-2">
-                <h3 className="text-sm font-bold tracking-tight">{chemDef.formula}</h3>
+                <h3 className="text-sm font-bold tracking-tight text-slate-900">{chemDef.formula}</h3>
                 <span className={`text-[9px] font-extrabold uppercase px-1.5 py-0.5 rounded tracking-wider ${
                   isSolid 
-                    ? 'bg-amber-500/20 text-amber-300 border border-amber-500/30' 
+                    ? 'bg-amber-50 text-amber-700 border border-amber-200'
+                    : isGas
+                    ? 'bg-teal-50 text-teal-700 border border-teal-200'
                     : isIndicator
-                    ? 'bg-pink-500/20 text-pink-300 border border-pink-500/30'
-                    : 'bg-blue-500/20 text-blue-300 border border-blue-500/30'
+                    ? 'bg-pink-50 text-pink-700 border border-pink-200'
+                    : 'bg-blue-50 text-blue-700 border border-blue-200'
                 }`}>
-                  {isSolid ? t('Solid • Mass (g)', 'Chất Rắn • Khối Lượng (g)') : isIndicator ? t('Indicator • Drops', 'Chỉ Thị • Giọt') : t('Liquid • Volume (mL)', 'Dung Dịch • Thể Tích (mL)')}
+                  {isSolid
+                    ? t('Solid • Mass (g)', 'Chất Rắn • Khối Lượng (g)')
+                    : isGas
+                    ? t('Gas • Cylinder (mL)', 'Chất Khí • Bình Khí (mL)')
+                    : isIndicator
+                    ? t('Indicator • Drops', 'Chỉ Thị • Giọt')
+                    : t('Liquid • Volume (mL)', 'Dung Dịch • Thể Tích (mL)')}
                 </span>
               </div>
-              <p className="text-[10px] text-slate-300 font-medium truncate max-w-[200px]">
+              <p className="text-[10px] text-slate-500 font-medium truncate max-w-[200px]">
                 {language === 'en' ? chemDef.name_en : chemDef.name_vi}
               </p>
             </div>
           </div>
           <button 
             onClick={() => setPendingDispense(null)}
-            className="p-1.5 text-slate-400 hover:text-white rounded-lg hover:bg-slate-800 transition-colors"
+            className="p-1.5 text-slate-400 hover:text-slate-700 rounded-lg hover:bg-slate-200/70 transition-colors cursor-pointer"
           >
             <X size={16} />
           </button>
@@ -138,12 +152,12 @@ function DosageModalDialog({ pendingDispense, guidedAmount }: InnerProps) {
               </div>
 
               {/* Digital Scale Readout Display */}
-              <div className="bg-slate-950 rounded-xl p-3.5 border border-slate-800 text-center shadow-inner">
-                <span className="text-[9px] uppercase tracking-wider font-bold text-emerald-500/80 block mb-0.5">
+              <div className="bg-emerald-50/75 rounded-xl p-3.5 border border-emerald-200 text-center">
+                <span className="text-[9px] uppercase tracking-wider font-bold text-emerald-700 block mb-0.5">
                   {t('Digital Scale Readout', 'Chỉ Số Cân Điện Tử')}
                 </span>
-                <div className="font-mono text-3xl font-black text-emerald-400 tracking-wider">
-                  {amount.toFixed(2)} <span className="text-base text-emerald-500/80 font-normal">g</span>
+                <div className="font-mono text-3xl font-black text-emerald-800 tracking-wider">
+                  {amount.toFixed(2)} <span className="text-base text-emerald-600 font-normal">g</span>
                 </div>
               </div>
 
@@ -195,8 +209,81 @@ function DosageModalDialog({ pendingDispense, guidedAmount }: InnerProps) {
             </div>
           )}
 
+          {/* GAS: Pressurized Cylinder Delivery with Density-Aware Tube */}
+          {isGas && gasMeta && (
+            <div className="space-y-3">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-bold uppercase tracking-wider text-teal-700 flex items-center gap-1.5">
+                  <Wind size={15} />
+                  {t('Gas Delivery Cylinder', 'Bình Dẫn Khí Nén')}
+                </span>
+                <span className={`inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full border ${
+                  gasMeta.densityClass === 'light'
+                    ? 'bg-sky-50 text-sky-700 border-sky-200'
+                    : 'bg-amber-50 text-amber-800 border-amber-200'
+                }`}>
+                  {gasMeta.densityClass === 'light' ? <ArrowUp size={11} /> : <ArrowDown size={11} />}
+                  {t(`d/air = ${gasMeta.relativeDensity.toFixed(2)}`, `d/kk = ${gasMeta.relativeDensity.toFixed(2)}`)}
+                </span>
+              </div>
+
+              <div className="bg-teal-50/70 rounded-xl p-3.5 border border-teal-200 text-center">
+                <span className="text-[9px] uppercase tracking-wider font-bold text-teal-600 block mb-0.5">
+                  {t('Gas Volume (25°C, 1 atm)', 'Thể Tích Khí Dẫn (25°C, 1 atm)')}
+                </span>
+                <div className="font-mono text-3xl font-black text-teal-700 tracking-wider">
+                  {Math.round(amount)} <span className="text-base text-teal-500 font-normal">mL</span>
+                </div>
+                <span className="text-[10px] text-teal-600 block mt-0.5 font-mono">
+                  M = {chemDef.molarMass.toFixed(1)} g/mol · ≈ {(amount / 24465.4 * 1000).toFixed(2)} mmol
+                </span>
+              </div>
+
+              <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-200 text-[11px] leading-snug text-slate-700">
+                <span className="font-bold text-slate-900 block mb-0.5">
+                  {t('Apparatus Positioning:', 'Cách đặt ống dẫn khí:')}
+                </span>
+                {language === 'en' ? gasMeta.method_en : gasMeta.method_vi}
+              </div>
+
+              <div className="space-y-1">
+                <input
+                  type="range"
+                  min="10"
+                  max="250"
+                  step="5"
+                  value={amount}
+                  onChange={e => setAmount(parseFloat(e.target.value))}
+                  className="w-full h-2 bg-slate-200 rounded-lg appearance-none cursor-pointer accent-teal-600"
+                />
+                <div className="flex justify-between text-[10px] text-slate-400 font-mono">
+                  <span>10 mL</span>
+                  <span>125 mL</span>
+                  <span>250 mL</span>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-4 gap-1.5 pt-0.5">
+                {[25, 50, 100, 200].map(val => (
+                  <button
+                    key={val}
+                    type="button"
+                    onClick={() => setAmount(val)}
+                    className={`flex-1 py-1.5 rounded-lg text-xs font-bold transition-all ${
+                      Math.abs(amount - val) < 1
+                        ? 'bg-teal-600 text-white shadow-sm'
+                        : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+                    }`}
+                  >
+                    {val} mL
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+
           {/* INDICATOR: Drop-wise Measurement */}
-          {!isSolid && isIndicator && (
+          {!isSolid && !isGas && isIndicator && (
             <div className="space-y-3">
               <div className="flex items-center justify-between">
                 <span className="text-xs font-bold uppercase tracking-wider text-pink-700 flex items-center gap-1.5">
@@ -240,7 +327,7 @@ function DosageModalDialog({ pendingDispense, guidedAmount }: InnerProps) {
           )}
 
           {/* LIQUID: Automatic Volumetric Measurement in mL */}
-          {!isSolid && !isIndicator && (
+          {!isSolid && !isGas && !isIndicator && (
             <div className="space-y-3">
               <div className="flex items-center justify-between">
                 <span className="text-xs font-bold uppercase tracking-wider text-blue-700 flex items-center gap-1.5">
@@ -322,7 +409,9 @@ function DosageModalDialog({ pendingDispense, guidedAmount }: InnerProps) {
               data-tour="dose-confirm"
               className={`flex-2 flex items-center justify-center gap-2 py-2.5 rounded-xl text-white text-xs font-bold shadow-md transition-all ${
                 isSolid 
-                  ? 'bg-emerald-600 hover:bg-emerald-700 shadow-emerald-600/20' 
+                  ? 'bg-emerald-600 hover:bg-emerald-700 shadow-emerald-600/20'
+                  : isGas
+                  ? 'bg-teal-600 hover:bg-teal-700 shadow-teal-600/20'
                   : isIndicator
                   ? 'bg-pink-600 hover:bg-pink-700 shadow-pink-600/20'
                   : 'bg-blue-600 hover:bg-blue-700 shadow-blue-600/20'
@@ -332,6 +421,8 @@ function DosageModalDialog({ pendingDispense, guidedAmount }: InnerProps) {
               <span>
                 {isSolid 
                     ? (activeTool === 'spatula' ? t(`Load ${amount.toFixed(1)}g on spatula`, `Lấy ${amount.toFixed(1)}g lên thìa`) : t(`Add ${amount.toFixed(1)}g to Vessel`, `Cân & Thêm ${amount.toFixed(1)}g`))
+                  : isGas
+                  ? t(`Deliver ${Math.round(amount)} mL Gas`, `Dẫn ${Math.round(amount)} mL khí`)
                   : isIndicator
                   ? t(`Add ${amount} Drops`, `Nhỏ ${amount} giọt`)
                   : dosePlan.mode === 'dropper'

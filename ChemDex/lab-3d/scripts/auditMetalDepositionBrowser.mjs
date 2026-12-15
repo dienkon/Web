@@ -87,7 +87,13 @@ try {
     assert.equal(manual.length, 3);
     for (const r of manual) {
         assert.ok(r.count > 0 && r.materialVolume > 0);
-        assert.equal(r.metalness, .9);
+        if (r.product === 'Ag') {
+            assert.equal(r.habit, 'acicular_dendrite');
+            assert.ok(r.metalness >= 0.9);
+        } else {
+            assert.equal(r.habit, 'conformal_satin_film');
+            assert.ok(r.metalness >= 0.7 && r.metalness <= 0.85);
+        }
     }
     for (const [formula, product, density, id] of [['Fe (nail)', 'Cu', 8.96, 'coat-0'], ['Cu (turnings)', 'Ag', 10.5, 'coat-1']]) {
         const m = manual.find(r => r.name === `stock_coating_${formula}_${product}` && r.mass_g > .09);

@@ -57,7 +57,9 @@ it.each(['bottle', 'continuous', 'pipette', 'burette', 'flight'])('actual %s con
     expect(receipt).toEqual({ moved_ml: 10, accepted_ml: 0, spilled_ml: 10 });
   }
   if (mode === 'pipette') expect(dispensePipette(2.5).transferred_ml).toBe(2.5);
+  useAppStore.getState().advancePipetteFlights(10);
   if (mode === 'burette') s.dispenseBuretteDrop('target');
+  useAppStore.getState().advanceBuretteFlights(1);
   if (mode === 'flight') {
     const target = s.vessels.target, lip = getWorldVesselProfile(target.type, target.capacity_ml).lipLocal[1];
     const exit: [number, number, number] = [target.position[0], target.position[1] + lip + 0.3, target.position[2]];
@@ -109,6 +111,7 @@ it('sealed and broken receivers reject aliquots without mutating the sample; a s
 it('metered burette solution contains its solvent and remains transferable after repeated drops', () => {
   const s = setup(25), initial = mass();
   for (let i = 0; i < 10; i++) s.dispenseBuretteDrop('target');
+  useAppStore.getState().advanceBuretteFlights(1);
   const target = useAppStore.getState().vessels.target;
   expect(target.volume_ml).toBeCloseTo(0.5, 10); expect(target.contents.reduce((sum, c) => sum + c.mass_g, 0)).toBeCloseTo(target.mass_g, 12);
   expect(target.contents.find(c => c.formula === 'H2O')!.mass_g).toBeGreaterThan(0.49);
@@ -127,6 +130,7 @@ it('invalid aqueous burette concentrations and elemental metal reagents cannot m
 it('titration volumes belong to each receiver and unsupported readings remain gaps', () => {
   const s = setup(25);
   s.dispenseBuretteDrop('target'); s.dispenseBuretteDrop('other'); s.dispenseBuretteDrop('target');
+  useAppStore.getState().advanceBuretteFlights(1);
   const history = useAppStore.getState().titrationHistory;
   expect(history.map(p => p.volumeAdded_ml)).toEqual([0.05, 0.05, 0.1]);
   expect(history.map(p => p.vesselId)).toEqual(['target', 'other', 'target']);
@@ -134,6 +138,7 @@ it('titration volumes belong to each receiver and unsupported readings remain ga
   const target = vessel('target', 50);
   useAppStore.setState({ vessels: { ...useAppStore.getState().vessels, target } });
   s.dispenseBuretteDrop('target');
+  useAppStore.getState().advanceBuretteFlights(1);
   const measured = useAppStore.getState().titrationHistory.at(-1)!;
   expect(measured.ph).not.toBeNull(); expect(measured.ph!).toBeLessThan(7);
 });

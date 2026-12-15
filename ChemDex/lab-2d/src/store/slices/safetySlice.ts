@@ -2,6 +2,7 @@ import { SpillPuddle } from '../../types/equipment';
 import { DEFAULT_PPE_STATE } from '../../engine/safetyEngine2D';
 import { neutralizeSpillWithNaHCO3 } from '../../engine/spillChemistry2D';
 import { soundEngine } from '../../services/soundEngine';
+import { useLabEnvironment } from '../useLabEnvironment';
 import type { LabSliceCreator, LabStoreState } from '../labStoreTypes';
 
 export type SafetySlice = Pick<
@@ -24,9 +25,15 @@ export const createSafetySlice: LabSliceCreator<SafetySlice> = (set) => ({
 
   togglePpe: (item) => {
     soundEngine.click();
-    set(s => ({
-      ppe: { ...s.ppe, [item]: !s.ppe[item] },
-    }));
+    set(s => {
+      const nextVal = !s.ppe[item];
+      if (item === 'fume_hood') {
+        useLabEnvironment.getState().setAirSpeed(nextVal ? 0.65 : 0.08);
+      }
+      return {
+        ppe: { ...s.ppe, [item]: nextVal },
+      };
+    });
   },
 
   dismissSafetyAlert: (id) =>

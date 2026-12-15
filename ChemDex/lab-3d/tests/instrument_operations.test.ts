@@ -49,6 +49,7 @@ describe('Shared keyboard and 3D instrument operations', () => {
     useAppStore.getState().setActiveTool('thermometer');
     useAppStore.getState().setSelectedVesselId('receiver');
     expect(dispensePipette(2.5).ok).toBe(true);
+    useAppStore.getState().advancePipetteFlights(10);
     expect(useAppStore.getState().vessels.receiver.contents.find(item => item.formula === 'NaCl')?.moles).toBeCloseTo(0.00025, 10);
     const state = useAppStore.getState();
     expect(state.vessels.source.mass_g + state.vessels.receiver.mass_g + state.pipetteSample!.mass_g).toBeCloseTo(20, 8);
@@ -63,6 +64,7 @@ describe('Shared keyboard and 3D instrument operations', () => {
     const beforeMass = source.mass_g + useAppStore.getState().pipetteSample!.mass_g;
     for (const expected of [0.05, 0.05, 0.02]) {
       expect(dispensePipette(0.05, 'receiver').transferred_ml).toBeCloseTo(expected, 10);
+      useAppStore.getState().advancePipetteFlights(10);
     }
     expect(dispensePipette(0.05, 'receiver').ok).toBe(false);
     const state = useAppStore.getState();
@@ -233,6 +235,7 @@ describe('Shared keyboard and 3D instrument operations', () => {
     useAppStore.getState().updateBurette({ reagentFormula: 'NaCl', concentration_M: 0.2, currentVolume_ml: 1 });
     expect(alignSelectedVessel('burette').ok).toBe(true);
     expect(dispenseOneBuretteDrop().transferred_ml).toBeCloseTo(0.05, 8);
+    useAppStore.getState().advanceBuretteFlights(1);
     expect(useAppStore.getState().vessels.receiver.contents.find(item => item.formula === 'NaCl')?.moles).toBeCloseTo(0.00001, 10);
   });
 
@@ -249,6 +252,7 @@ describe('Shared keyboard and 3D instrument operations', () => {
     expect(stand[1] + support.baseCenterY - BURETTE_BASE_SIZE[1] / 2).toBeCloseTo(LAB_GEOMETRY.tableTop_scene, 12);
     expect(support.postCenterY - support.postHeight / 2).toBeLessThan(support.baseCenterY + BURETTE_BASE_SIZE[1] / 2);
     expect(dispenseOneBuretteDrop().ok).toBe(true);
+    useAppStore.getState().advanceBuretteFlights(1);
   });
 
   it('uses the same stand position for drag updates, placement and return home within the tabletop', () => {

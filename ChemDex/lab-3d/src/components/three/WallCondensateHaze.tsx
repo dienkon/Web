@@ -10,6 +10,7 @@ import { vesselLiquidSurfaceY } from '../../science/vesselGeometry';
 import { useVesselVisualStore } from '../../simulation/render/VesselVisualContext';
 import { paintWallCondensateCoverage, WALL_COVERAGE_HEIGHT, WALL_COVERAGE_WIDTH } from '../../vfx/materials/wallCondensateCoverage';
 import { createWallCondensateLiquidClip, WALL_CONDENSATE_LIQUID_CLIP_GLSL } from '../../vfx/materials/wallCondensateLiquidClip';
+import { NOOP_RAYCAST } from '../../utils/raycast';
 
 /** The bead ledger drives a glass-local optical layer. The full contour
  * remains allocated as the fill and wet footprints change. */
@@ -98,5 +99,5 @@ export function WallCondensateHaze({ vessel, side }: { vessel: VesselState; side
   });
 
   return <mesh ref={mesh} name={`wall_condensate_haze_${vessel.id}_${side}`} geometry={layer.geometry}
-    material={layer.material} visible={false} renderOrder={4} />;
+    material={layer.material} visible={false} renderOrder={4} raycast={NOOP_RAYCAST} />;
 }

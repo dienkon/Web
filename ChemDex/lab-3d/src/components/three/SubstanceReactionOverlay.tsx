@@ -9,6 +9,7 @@ import { vesselContours } from '../../science/vesselContours';
 import { liquidSurfaceVolume } from '../../engine/waterPhase';
 import { getSoftParticleTexture } from '../../vfx/textures';
 import { useQualityStore } from '../../vfx/quality';
+import { NOOP_RAYCAST } from '../../utils/raycast';
 import type { VesselType } from '../../types/chemistry';
 import type {
   SubstanceOpticalSignature,
@@ -35,7 +36,9 @@ function getSharedOverlayLathe(vesselType: VesselType, role: 'inner_plume' | 'in
     .filter(([r]) => r > 0.004)
     .map(([r, y]) => {
       if (role === 'outer_dew') return new THREE.Vector2(r + 0.006, y);
-      const scale = role === 'inner_leach' ? 0.84 : 0.89;
+      // Hug the actual inner glass contour (0.986-0.990) so plumes & leaching clouds fill
+      // the liquid volume edge-to-edge without any artificial floating cylinder air gap.
+      const scale = role === 'inner_leach' ? 0.986 : 0.990;
       return new THREE.Vector2(Math.max(0.003, r * scale), y);
     });
   if (pts.length < 2) return null;
@@ -134,9 +137,14 @@ const ReagentPlumeSwirl = React.memo(function ReagentPlumeSwirl({
       uniforms,
       vertexShader: /* glsl */ `
         varying vec3 vLocalPos;
+        varying vec3 vViewNormal;
+        varying vec3 vViewPos;
         void main() {
           vLocalPos = position;
-          gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+          vec4 mvPos = modelViewMatrix * vec4(position, 1.0);
+          vViewPos = mvPos.xyz;
+          vViewNormal = normalize(normalMatrix * normal);
+          gl_Position = projectionMatrix * mvPos;
         }
       `,
       fragmentShader: /* glsl */ `
@@ -149,6 +157,8 @@ const ReagentPlumeSwirl = React.memo(function ReagentPlumeSwirl({
         uniform vec3 uPrimaryColor;
         uniform vec3 uSecondaryColor;
         varying vec3 vLocalPos;
+        varying vec3 vViewNormal;
+        varying vec3 vViewPos;
 
         // Ultra-fast analytical 3D fluid curl noise (compiles in <2ms on D3D11/ANGLE, zero shader stutter)
         float fluidCurlNoise(vec3 p) {
@@ -189,9 +199,11 @@ const ReagentPlumeSwirl = React.memo(function ReagentPlumeSwirl({
           ));
           float detail = fluidCurlNoise(vLocalPos * 20.0 + vec3(0.0, -uTime * 0.6, 0.0));
 
+          float ndotv = abs(dot(normalize(vViewNormal), normalize(-vViewPos)));
+          float edgeSoft = smoothstep(0.05, 0.44, ndotv);
           float tendril = smoothstep(0.24, 0.84, mix(ribbonA * 0.55 + ribbonB * 0.45, fbm, 0.55) * (0.68 + 0.32 * detail));
-          float alphaGain = uStyle > 4.5 ? 0.34 : 0.54;
-          float alpha = clamp(uIntensity * vertBias * tendril * alphaGain, 0.0, 0.56);
+          float alphaGain = uStyle > 4.5 ? 0.34 : 0.50;
+          float alpha = clamp(uIntensity * vertBias * tendril * edgeSoft * alphaGain, 0.0, 0.52);
           if (alpha < 0.012) discard;
 
           vec3 col = mix(uSecondaryColor, uPrimaryColor, clamp(0.35 + 0.65 * detail, 0.0, 1.0));
@@ -226,7 +238,7 @@ const ReagentPlumeSwirl = React.memo(function ReagentPlumeSwirl({
   });
 
   if (!geometry || intensity <= 0.03) return null;
-  return <mesh name={`reagent-plume-swirl-${vesselId}`} geometry={geometry} material={material} renderOrder={3} />;
+  return <mesh name={`reagent-plume-swirl-${vesselId}`} geometry={geometry} material={material} raycast={NOOP_RAYCAST} renderOrder={3} />;
 });
 
 /**
@@ -287,9 +299,14 @@ const BottomLeachingPlume = React.memo(function BottomLeachingPlume({
       uniforms,
       vertexShader: /* glsl */ `
         varying vec3 vLocalPos;
+        varying vec3 vViewNormal;
+        varying vec3 vViewPos;
         void main() {
           vLocalPos = position;
-          gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+          vec4 mvPos = modelViewMatrix * vec4(position, 1.0);
+          vViewPos = mvPos.xyz;
+          vViewNormal = normalize(normalMatrix * normal);
+          gl_Position = projectionMatrix * mvPos;
         }
       `,
       fragmentShader: /* glsl */ `
@@ -301,6 +318,8 @@ const BottomLeachingPlume = React.memo(function BottomLeachingPlume({
         uniform vec3 uPrimaryColor;
         uniform vec3 uSecondaryColor;
         varying vec3 vLocalPos;
+        varying vec3 vViewNormal;
+        varying vec3 vViewPos;
 
         float leachCurl(vec3 p) {
           float a = sin(p.x * 1.25 + cos(p.y * 1.4 - p.z * 0.95)) * cos(p.z * 1.18 + sin(p.x * 0.9 + p.y * 1.2));
@@ -315,8 +334,8 @@ const BottomLeachingPlume = React.memo(function BottomLeachingPlume({
           }
           float h = clamp((vLocalPos.y - uFloorY) / depth, 0.0, 1.0);
           float theta = atan(vLocalPos.z, vLocalPos.x);
-          // Rising buoyant plumes anchored at floor bed (h=0) fanning upward
-          float verticalEnvelope = exp(-h * 2.15) * (1.0 - smoothstep(0.76, 0.98, h));
+          // Rising buoyant plumes anchored at floor bed (h=0) fanning upward with soft floor entry
+          float verticalEnvelope = smoothstep(0.0, 0.06, h) * exp(-h * 2.25) * (1.0 - smoothstep(0.74, 0.98, h));
           float wisps = leachCurl(vec3(
             vLocalPos.x * 13.0 + cos(uSwirl * 0.6) * 0.35,
             vLocalPos.y * 10.0 - uTime * 0.68,
@@ -324,7 +343,9 @@ const BottomLeachingPlume = React.memo(function BottomLeachingPlume({
           ));
           float columns = 0.5 + 0.5 * sin(theta * 4.0 + h * 5.2 - uSwirl * 1.45);
           float plume = smoothstep(0.22, 0.82, mix(wisps, columns, 0.42));
-          float alpha = clamp(uIntensity * verticalEnvelope * (0.35 + 0.65 * plume) * 0.62, 0.0, 0.58);
+          float ndotv = abs(dot(normalize(vViewNormal), normalize(-vViewPos)));
+          float edgeSoft = smoothstep(0.06, 0.46, ndotv);
+          float alpha = clamp(uIntensity * verticalEnvelope * (0.32 + 0.68 * plume) * edgeSoft * 0.56, 0.0, 0.52);
           if (alpha < 0.012) discard;
           vec3 col = mix(uPrimaryColor, uSecondaryColor, clamp(h * 0.75 + wisps * 0.35, 0.0, 1.0));
           gl_FragColor = vec4(col, alpha);
@@ -358,7 +379,7 @@ const BottomLeachingPlume = React.memo(function BottomLeachingPlume({
   });
 
   if (!geometry || intensity <= 0.04) return null;
-  return <mesh name={`bottom-leaching-plume-${vesselId}`} geometry={geometry} material={material} renderOrder={3} />;
+  return <mesh name={`bottom-leaching-plume-${vesselId}`} geometry={geometry} material={material} raycast={NOOP_RAYCAST} renderOrder={3} />;
 });
 
 /**
@@ -464,7 +485,7 @@ const LiquidPhaseInterfaceLayer = React.memo(function LiquidPhaseInterfaceLayer(
     }
     // Sit slightly beneath the upper surface to represent the crisp organic/aqueous phase interface
     const ifaceY = fillY - Math.min(0.055, depth * 0.16);
-    const r = getVesselInnerRadiusAtY(vesselType, ifaceY) * 0.96;
+    const r = getVesselInnerRadiusAtY(vesselType, ifaceY) * 0.994;
     mesh.visible = true;
     mesh.position.set(0, ifaceY, 0);
     mesh.scale.set(r, r, 1);
@@ -477,6 +498,7 @@ const LiquidPhaseInterfaceLayer = React.memo(function LiquidPhaseInterfaceLayer(
       name={`liquid-phase-interface-${vesselId}`}
       rotation={[-Math.PI / 2, 0, 0]}
       material={material}
+      raycast={NOOP_RAYCAST}
       renderOrder={4}
       visible={false}
     >
@@ -545,9 +567,9 @@ const MeniscusOxidationRing = React.memo(function MeniscusOxidationRing({
           float ang = atan(vUv.y, vUv.x);
           float organicEdge = 0.5 + 0.5 * sin(ang * 5.0 + uTime * 0.25) * cos(ang * 3.0 - r * 8.0);
           // Concentrates along the oxygenated glass-air meniscus ring and creeps inward
-          float rimBand = smoothstep(0.42 - organicEdge * 0.14, 0.92, r) * (1.0 - smoothstep(0.95, 1.0, r));
-          float mottle = 0.55 + 0.45 * sin(vUv.x * 18.0 + cos(vUv.y * 16.0));
-          float alpha = clamp(uIntensity * rimBand * mottle * 0.65, 0.0, 0.62);
+          float rimBand = smoothstep(0.90 - organicEdge * 0.08, 0.96, r) * (1.0 - smoothstep(0.97, 1.0, r));
+          float mottle = 0.76 + 0.24 * sin(ang*15.0 + sin(ang*9.0 + r*14.0));
+          float alpha = clamp(uIntensity * rimBand * mottle * 0.36, 0.0, 0.32);
           if (alpha < 0.01) discard;
           gl_FragColor = vec4(uColor, alpha);
         }
@@ -581,7 +603,7 @@ const MeniscusOxidationRing = React.memo(function MeniscusOxidationRing({
       return;
     }
     const y = fillY - 0.004;
-    const r = getVesselInnerRadiusAtY(vesselType, y) * 0.965;
+    const r = getVesselInnerRadiusAtY(vesselType, y) * 0.994;
     mesh.visible = true;
     mesh.position.set(0, y, 0);
     mesh.scale.set(r, r, 1);
@@ -594,6 +616,7 @@ const MeniscusOxidationRing = React.memo(function MeniscusOxidationRing({
       name={`meniscus-oxidation-ring-${vesselId}`}
       rotation={[-Math.PI / 2, 0, 0]}
       material={material}
+      raycast={NOOP_RAYCAST}
       renderOrder={4}
       visible={false}
     >
@@ -646,8 +669,6 @@ const CrystalGlintLayer = React.memo(function CrystalGlintLayer({
     return Array.from({ length: maxCount }, () => ({
       angle: next() * Math.PI * 2,
       rFrac: Math.sqrt(next()) * 0.92,
-      yFrac: next(),
-      sinkSpeed: 0.045 + next() * 0.075,
       size: 0.007 + next() * 0.0085,
       phase: next() * Math.PI * 2,
       flutter: 1.2 + next() * 1.6,
@@ -675,28 +696,44 @@ const CrystalGlintLayer = React.memo(function CrystalGlintLayer({
     }
 
     const mgr = visualRuntime?.manager ?? SimulationEngine.findManager(vesselId);
-    const omega = mgr?.vortex.angularSpeed_rad_s ?? 0;
-    const activeCount = Math.max(6, Math.min(maxCount, Math.round(maxCount * density)));
+    // Reflections belong to existing crystals. Cycling independent sprites
+    // from the floor back to the meniscus made settled material float forever.
+    const systems=mgr?.precipitationSystems;
+    const crystals=habit==='hex_plate' ? systems?.get('PbI2|CRYSTAL_PLATE')
+      : habit==='silver_needle' ? systems?.get('Ag')
+      : habit==='copper_spangle' ? systems?.get('Cu') : systems?.values().next().value;
+    if (!crystals || !mgr || !(crystals.lastInputMass_g && crystals.lastInputMass_g>0)) {
+      mesh.visible=false;
+      return;
+    }
+    const deposited=Math.min(1,crystals.sedimentBed.amount_g/crystals.lastInputMass_g);
+    const upright=!vessel.rotationZ && vesselType==='beaker';
+    const budget=Math.min(maxCount,Math.round(maxCount*density));
+    const supported=upright?Math.round(budget*deposited):0;
+    const suspended=Math.min(crystals.particles.length, Math.round(budget*(1-deposited)));
+    const activeCount=supported+suspended;
     mesh.visible = true;
     mesh.count = activeCount;
 
     const sxMult = habit === 'silver_needle' ? 0.30 : habit === 'silky_flake' ? 0.44 : habit === 'copper_spangle' ? 0.92 : 1.0;
     const syMult = habit === 'silver_needle' ? 2.15 : habit === 'silky_flake' ? 1.55 : habit === 'copper_spangle' ? 0.72 : 1.0;
-    const yZoneMax = habit === 'silver_needle' || habit === 'copper_spangle' ? 0.62 : 1.0;
 
     for (let i = 0; i < activeCount; i++) {
       const f = flakes[i];
-      const yFrac = (1 - ((1 - f.yFrac + t * f.sinkSpeed * flutterSpeed) % 1)) * yZoneMax;
-      const y = floorY + 0.008 + yFrac * (depth - 0.016);
-      const ang = f.angle + t * (0.18 + omega * 0.25) + Math.sin(t * f.flutter + f.phase) * 0.22;
-      const rad = innerMaxR * f.rFrac * (0.85 + 0.15 * Math.sin(t * 0.8 + f.phase));
-      _pos.set(Math.cos(ang) * rad, y, Math.sin(ang) * rad);
-      const tiltX = Math.sin(t * f.flutter * 1.4 + f.phase) * 1.15;
-      const tiltZ = Math.cos(t * f.flutter * 1.1 + f.phase * 1.7) * 1.15;
-      _euler.set(tiltX, ang + t * 0.9, tiltZ);
+      const onBed=i<supported;
+      const ang=f.angle;
+      if(onBed){
+        const rad=innerMaxR*f.rFrac;
+        _pos.set(Math.cos(ang)*rad, Math.min(fillY-.001,floorY+mgr.sedimentBed.thickness+.001), Math.sin(ang)*rad);
+        _euler.set(-Math.PI/2,0,ang);
+      }else{
+        const p=crystals.particles[Math.floor((i-supported)*crystals.particles.length/suspended)];
+        _pos.set(p.x,p.y,p.z);
+        _euler.set(-Math.PI/2+Math.sin(f.phase+t*flutterSpeed)*.42,ang,t*.54+f.phase);
+      }
       _quat.setFromEuler(_euler);
       const glintPulse = 0.78 + 0.42 * Math.pow(Math.max(0, Math.sin(t * f.flutter * 2.2 + f.phase)), 6);
-      const s = f.size * glintPulse;
+      const s = onBed ? f.size*1.32 : Math.max(0,Math.min(f.size*glintPulse,_pos.y-floorY,fillY-_pos.y));
       _scale.set(s * sxMult, s * syMult, s * sxMult);
       _mat4.compose(_pos, _quat, _scale);
       mesh.setMatrixAt(i, _mat4);
@@ -711,6 +748,7 @@ const CrystalGlintLayer = React.memo(function CrystalGlintLayer({
       ref={meshRef}
       name={`crystal-glint-${vesselId}`}
       args={[undefined, undefined, maxCount]}
+      raycast={NOOP_RAYCAST}
       frustumCulled={false}
       renderOrder={5}
       visible={false}
@@ -854,6 +892,7 @@ const EffervescenceMicroCurtain = React.memo(function EffervescenceMicroCurtain(
       <instancedMesh
         ref={meshRef}
         args={[undefined, undefined, maxCount]}
+        raycast={NOOP_RAYCAST}
         frustumCulled={false}
         renderOrder={5}
         visible={false}
@@ -870,7 +909,7 @@ const EffervescenceMicroCurtain = React.memo(function EffervescenceMicroCurtain(
         />
       </instancedMesh>
       {showInterfaceHalo && (
-        <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, floorY + 0.01, 0]} renderOrder={3}>
+        <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, floorY + 0.01, 0]} raycast={NOOP_RAYCAST} renderOrder={3}>
           <circleGeometry args={[baseR * 0.88, 24]} />
           <meshBasicMaterial
             color={haloTint}
@@ -939,7 +978,7 @@ const ColdDewSheath = React.memo(function ColdDewSheath({
   useEffect(() => () => { material.dispose(); }, [material]);
 
   if (!geometry || coverage <= 0.05) return null;
-  return <mesh name={`cold-dew-sheath-${vesselId}`} geometry={geometry} material={material} material-opacity={coverage} renderOrder={5} />;
+  return <mesh name={`cold-dew-sheath-${vesselId}`} geometry={geometry} material={material} material-opacity={coverage} raycast={NOOP_RAYCAST} renderOrder={5} />;
 });
 
 /**
@@ -1030,6 +1069,7 @@ const ThermalRimMist = React.memo(function ThermalRimMist({
       ref={meshRef}
       name={`thermal-rim-mist-${vesselId}`}
       args={[undefined, undefined, count]}
+      raycast={NOOP_RAYCAST}
       frustumCulled={false}
       renderOrder={6}
       visible={false}

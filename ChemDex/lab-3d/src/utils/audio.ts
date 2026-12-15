@@ -517,6 +517,60 @@ class SoundEngine {
     } catch {}
   }
 
+  // Crisp crackling micro-explosion / spark snap ("nổ xẹt xẹt") for stoichiometric H2 + O2 pockets
+  public playHydrogenCracklingPop(intensity: number = 0.85) {
+    if (!this.enabled || !this.canTrigger('h2_crackle', 120)) return;
+    try {
+      this.initCtx();
+      if (!this.ctx) return;
+
+      const t = this.ctx.currentTime;
+      const level = Math.max(0.15, Math.min(1.2, intensity));
+
+      // 1. Sharp miniature "pop" pressure snap (2H2 + O2 micro-detonation)
+      const popOsc = this.ctx.createOscillator();
+      const popGain = this.ctx.createGain();
+      popOsc.type = 'triangle';
+      popOsc.frequency.setValueAtTime(240 + Math.random() * 140, t);
+      popOsc.frequency.exponentialRampToValueAtTime(52, t + 0.055);
+      popGain.gain.setValueAtTime(0.26 * level, t);
+      popGain.gain.exponentialRampToValueAtTime(0.001, t + 0.065);
+      popOsc.connect(popGain);
+      popGain.connect(this.ctx.destination);
+      popOsc.start(t);
+      popOsc.stop(t + 0.07);
+
+      // 2. Crisp electric-like spark crackle ("xẹt xẹt") — 2 to 3 rapid high-passed transients
+      const crackles = 2 + (Math.random() > 0.45 ? 1 : 0);
+      for (let c = 0; c < crackles; c++) {
+        const offset = t + c * (0.018 + Math.random() * 0.022);
+        const dur = 0.028 + Math.random() * 0.018;
+        const size = Math.max(128, Math.floor(this.ctx.sampleRate * dur));
+        const buf = this.ctx.createBuffer(1, size, this.ctx.sampleRate);
+        const data = buf.getChannelData(0);
+        for (let i = 0; i < size; i++) {
+          const env = Math.pow(1 - i / size, 2.2);
+          data[i] = (Math.random() * 2 - 1) * env * 0.7;
+        }
+        const src = this.ctx.createBufferSource();
+        src.buffer = buf;
+        const bp = this.ctx.createBiquadFilter();
+        bp.type = 'bandpass';
+        bp.frequency.setValueAtTime(2600 + Math.random() * 2200, offset);
+        bp.Q.setValueAtTime(2.2, offset);
+        const g = this.ctx.createGain();
+        g.gain.setValueAtTime(0.28 * level, offset);
+        g.gain.exponentialRampToValueAtTime(0.001, offset + dur);
+        src.connect(bp);
+        bp.connect(g);
+        g.connect(this.ctx.destination);
+        src.start(offset);
+      }
+    } catch {
+      // Audio context not permitted yet
+    }
+  }
+
   // Realistic skittering sodium metal sizzling hiss with random hydrogen pops
   public playSodiumSizzlePop(durationSec: number = 0.4, popProbability: number = 0.65) {
     if (!this.enabled) return;
@@ -1169,6 +1223,144 @@ class SoundEngine {
       gain.connect(this.ctx.destination);
       osc.start(t);
       osc.stop(t + 0.26);
+    } catch {}
+  }
+
+  // Soft waxy shear + ceramic tile touch when slicing soft alkali/lead metals with a scalpel
+  public playScalpelCut() {
+    if (!this.enabled || !this.canTrigger('scalpel_cut', 160)) return;
+    try {
+      this.initCtx();
+      if (!this.ctx) return;
+      const t = this.ctx.currentTime;
+      // 1. Filtered shear noise (soft metallic/wax slice)
+      const dur = 0.14;
+      const bufSize = Math.floor(this.ctx.sampleRate * dur);
+      const buffer = this.ctx.createBuffer(1, bufSize, this.ctx.sampleRate);
+      const data = buffer.getChannelData(0);
+      for (let i = 0; i < bufSize; i++) {
+        const p = i / bufSize;
+        data[i] = (Math.random() * 2 - 1) * Math.sin(p * Math.PI) * 0.4;
+      }
+      const noise = this.ctx.createBufferSource();
+      noise.buffer = buffer;
+      const bp = this.ctx.createBiquadFilter();
+      bp.type = 'bandpass';
+      bp.frequency.setValueAtTime(1600, t);
+      bp.frequency.exponentialRampToValueAtTime(650, t + dur);
+      bp.Q.value = 2.4;
+      const nGain = this.ctx.createGain();
+      nGain.gain.setValueAtTime(0.14, t);
+      nGain.gain.exponentialRampToValueAtTime(0.001, t + dur);
+      noise.connect(bp);
+      bp.connect(nGain);
+      nGain.connect(this.ctx.destination);
+      noise.start(t);
+      noise.stop(t + dur);
+
+      // 2. Subtle crisp ceramic tile click as blade completes slice
+      const osc = this.ctx.createOscillator();
+      const gain = this.ctx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(2100, t + 0.085);
+      osc.frequency.exponentialRampToValueAtTime(880, t + 0.13);
+      gain.gain.setValueAtTime(0.065, t + 0.085);
+      gain.gain.exponentialRampToValueAtTime(0.001, t + 0.14);
+      osc.connect(gain);
+      gain.connect(this.ctx.destination);
+      osc.start(t + 0.085);
+      osc.stop(t + 0.15);
+    } catch {}
+  }
+
+  // Ductile metallic flex & subtle spring twang when bending Cu/Mg/Fe/Al/Zn wire or ribbon
+  public playMetalBend() {
+    if (!this.enabled || !this.canTrigger('metal_bend', 150)) return;
+    try {
+      this.initCtx();
+      if (!this.ctx) return;
+      const t = this.ctx.currentTime;
+      const osc = this.ctx.createOscillator();
+      const gain = this.ctx.createGain();
+      osc.type = 'sawtooth';
+      osc.frequency.setValueAtTime(240, t);
+      osc.frequency.exponentialRampToValueAtTime(410, t + 0.09);
+      osc.frequency.exponentialRampToValueAtTime(320, t + 0.16);
+      const lp = this.ctx.createBiquadFilter();
+      lp.type = 'lowpass';
+      lp.frequency.setValueAtTime(980, t);
+      gain.gain.setValueAtTime(0.055, t);
+      gain.gain.exponentialRampToValueAtTime(0.001, t + 0.17);
+      osc.connect(lp);
+      lp.connect(gain);
+      gain.connect(this.ctx.destination);
+      osc.start(t);
+      osc.stop(t + 0.18);
+    } catch {}
+  }
+
+  // Crisp brittle crystal fracture snap (S, I2, CaCO3, hydrate crystals)
+  public playCrystalCleave() {
+    if (!this.enabled || !this.canTrigger('crystal_cleave', 160)) return;
+    try {
+      this.initCtx();
+      if (!this.ctx) return;
+      const t = this.ctx.currentTime;
+      const osc = this.ctx.createOscillator();
+      const gain = this.ctx.createGain();
+      osc.type = 'square';
+      osc.frequency.setValueAtTime(2800, t);
+      osc.frequency.exponentialRampToValueAtTime(520, t + 0.045);
+      gain.gain.setValueAtTime(0.08, t);
+      gain.gain.exponentialRampToValueAtTime(0.001, t + 0.055);
+      osc.connect(gain);
+      gain.connect(this.ctx.destination);
+      osc.start(t);
+      osc.stop(t + 0.06);
+    } catch {}
+  }
+
+  // Brass valve click + brief pressurized gas hiss when opening/closing a 3D gas tube valve
+  public playGasValveToggle(open: boolean = true) {
+    if (!this.enabled || !this.canTrigger('gas_valve', 140)) return;
+    try {
+      this.initCtx();
+      if (!this.ctx) return;
+      const t = this.ctx.currentTime;
+      const osc = this.ctx.createOscillator();
+      const gain = this.ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(open ? 680 : 540, t);
+      osc.frequency.exponentialRampToValueAtTime(open ? 1120 : 340, t + 0.055);
+      gain.gain.setValueAtTime(0.08, t);
+      gain.gain.exponentialRampToValueAtTime(0.001, t + 0.065);
+      osc.connect(gain);
+      gain.connect(this.ctx.destination);
+      osc.start(t);
+      osc.stop(t + 0.07);
+
+      if (open) {
+        const dur = 0.22;
+        const bufSize = Math.floor(this.ctx.sampleRate * dur);
+        const buffer = this.ctx.createBuffer(1, bufSize, this.ctx.sampleRate);
+        const data = buffer.getChannelData(0);
+        for (let i = 0; i < bufSize; i++) {
+          data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (this.ctx.sampleRate * 0.09)) * 0.35;
+        }
+        const noise = this.ctx.createBufferSource();
+        noise.buffer = buffer;
+        const hp = this.ctx.createBiquadFilter();
+        hp.type = 'highpass';
+        hp.frequency.setValueAtTime(2400, t + 0.02);
+        const nGain = this.ctx.createGain();
+        nGain.gain.setValueAtTime(0.09, t + 0.02);
+        nGain.gain.exponentialRampToValueAtTime(0.001, t + dur);
+        noise.connect(hp);
+        hp.connect(nGain);
+        nGain.connect(this.ctx.destination);
+        noise.start(t + 0.02);
+        noise.stop(t + dur + 0.02);
+      }
     } catch {}
   }
 

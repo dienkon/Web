@@ -1,12 +1,12 @@
 {
-  "checkedAt": "2026-12-10T04:55:41.396Z",
+  "checkedAt": "2026-12-14T23:28:54.118Z",
   "scenario": "Three vessel logic/physics, high tier, 120 steps at dt=1/60",
   "webglRenderingIncluded": false,
   "browserFpsVerified": false,
-  "averageStep_ms": 3.7342824999999946,
-  "p95Step_ms": 7.849099999999908,
-  "maximumStep_ms": 38.51599999999962,
-  "heapDelta_MB": 1.9418106079101562,
+  "averageStep_ms": 3.9456549999999972,
+  "p95Step_ms": 8.301300000000083,
+  "maximumStep_ms": 35.86990000000003,
+  "heapDelta_MB": 1.7330398559570312,
   "heapMeasurement": "retained-after-full-gc",
-  "rawHeapDelta_MB": 5.020294189453125
+  "rawHeapDelta_MB": 4.588066101074219
 }

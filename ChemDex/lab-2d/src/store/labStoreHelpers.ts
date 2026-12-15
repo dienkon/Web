@@ -35,6 +35,9 @@ export const EQUIPMENT_SPECS: Record<
   ph_paper: { name: 'Universal pH Indicator Paper Strip', name_vi: 'Giấy quỳ tím & chỉ thị pH', capacity_ml: 0, width: 24, height: 120, tare_g: 2.0, isContainer: false },
   sponge: { name: 'Lab Cleaning Sponge', name_vi: 'Bọt biển lau hóa chất tràn', capacity_ml: 0, width: 56, height: 38, tare_g: 12.0, isContainer: false },
   condenser: { name: 'Liebig Reflux Condenser', name_vi: 'Ống sinh hàn hồi lưu (Liebig)', capacity_ml: 40, width: 84, height: 190, tare_g: 145.0, isContainer: false },
+  flame_loop: { name: 'Nichrome Flame Test Wire Loop', name_vi: 'Que thử màu ngọn lửa (Nichrome)', capacity_ml: 0, width: 28, height: 170, tare_g: 8.0, isContainer: false },
+  battery_9v: { name: '9V Electrolysis Battery (6F22)', name_vi: 'Pin 9V Điện Phân (6F22 DC)', capacity_ml: 0, width: 54, height: 82, tare_g: 46.0, isContainer: false },
+  neon_tube: { name: 'Neon Gas Discharge Tube (640 nm)', name_vi: 'Ống Phóng Điện Khí Neon (640 nm)', capacity_ml: 0, width: 190, height: 64, tare_g: 185.0, isContainer: false },
 };
 
 export function mergeEscapedGasMaps(
@@ -170,8 +173,8 @@ export function applySimResultToEquipment(
 
   return {
     ...base,
-    volume_ml: Math.round(volume_ml * 10) / 10,
-    mass_g: Math.round(mass_g * 100) / 100,
+    volume_ml: Math.round(volume_ml * 100) / 100,
+    mass_g: Math.round(mass_g * 1000) / 1000,
     contents: sim.updatedContents,
     temperature_c: sim.finalTemperature_c,
     ph: sim.finalPh,
@@ -202,6 +205,13 @@ export function applySimResultToEquipment(
     foamHead_mm: sim.foamHead_mm,
     flameTestColorHex: sim.flameTestColorHex,
     hasSilverMirror: sim.hasSilverMirror || base.hasSilverMirror,
+    hasChemiluminescence: sim.hasChemiluminescence || base.hasChemiluminescence,
+    chemiluminescenceColorHex: sim.chemiluminescenceColorHex || base.chemiluminescenceColorHex,
+    hasCarbonSnake: sim.hasCarbonSnake || base.hasCarbonSnake,
+    isEtchedGlass: sim.isEtchedGlass || base.isEtchedGlass,
+    hasChemicalGarden: sim.hasChemicalGarden || base.hasChemicalGarden,
+    chemicalGardenColorHex: sim.chemicalGardenColorHex || base.chemicalGardenColorHex,
+    hasElectrolysisPlume: sim.hasElectrolysisPlume || base.hasElectrolysisPlume,
     hasSublimation: sim.hasSublimation || base.hasSublimation,
     sublimationColorHex: sim.sublimationColorHex || base.sublimationColorHex,
     activeControllerIds: sim.activeControllerIds,
@@ -342,7 +352,7 @@ export function applyChemicalDoseDeltaOnVessel(
   if (triggerVisualBurst || simResult.finalLiquidColorHex !== prevColor) {
     vfx.triggerColorMixing(updatedVessel, prevColor, simResult.finalLiquidColorHex, clampedX, dropColor);
   }
-  if (simResult.activeControllerIds?.length) {
+  if (simResult.activeControllerIds?.length && (addPrep.activeReactionProgress === undefined || addPrep.activeReactionProgress > 0)) {
     for (const cid of simResult.activeControllerIds) {
       vfx.triggerController(updatedVessel, cid, {
         hasPhenolphthalein: hasPhenol,

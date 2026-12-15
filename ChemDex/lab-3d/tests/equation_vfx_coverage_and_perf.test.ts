@@ -122,7 +122,7 @@ describe('Per-Equation Handcrafted Visual Profile 100% Coverage', () => {
     expect(phenolNaohSig.phaseInterface.active).toBe(true);
     expect(phenolNaohSig.phaseInterface.mode).toBe('clearing');
 
-    // 4. Crystal habits: silver needles (Cu+AgNO3), silky flakes (Phenol+Br2), copper spangles + two-stage Fehling wave (Glucose+Cu(OH)2 hot)
+    // 4. Crystal habits: silver needles (Cu+AgNO3), silky flakes (Phenol+Br2), matte oxide particles in the glucose study
     const agTreeSig = computeSubstanceOpticalSignature(
       makeVessel({ lastReactionId: 'cu_agno3' }),
       { reactionId: 'cu_agno3', progress: 0.5 },
@@ -138,17 +138,17 @@ describe('Per-Equation Handcrafted Visual Profile 100% Coverage', () => {
     expect(phenolBrSig.crystalGlint.active).toBe(true);
     expect(phenolBrSig.crystalGlint.habit).toBe('silky_flake');
 
-    const fehlingEarly = computeSubstanceOpticalSignature(
-      makeVessel({ lastReactionId: 'glucose_cuoh2_hot' }),
-      { reactionId: 'glucose_cuoh2_hot', progress: 0.25 },
-    );
-    const fehlingLate = computeSubstanceOpticalSignature(
-      makeVessel({ lastReactionId: 'glucose_cuoh2_hot' }),
-      { reactionId: 'glucose_cuoh2_hot', progress: 0.75 },
-    );
-    expect(fehlingEarly.channels.reactionFrontColor).toBe('#eab308');
-    expect(fehlingLate.channels.reactionFrontColor).toBe('#b91c1c');
-    expect(fehlingLate.crystalGlint.habit).toBe('copper_spangle');
+    for (const reactionId of ['glucose_cuoh2_hot', 'glucose_complex_alkaline']) {
+      const kinetics = { reactionId, progress: 0.45 };
+      const v = makeVessel({ lastReactionId: reactionId });
+      expect(computeSubstanceOpticalSignature(v, kinetics).plumeRibbons.active).toBe(false);
+      v.contents.push({ formula: 'Cu2O', phase: 's', mass_g: 0.0286, moles: 0.0002 });
+      const oxide = computeSubstanceOpticalSignature(v, kinetics);
+      expect(oxide.channels.reactionFrontWave).toBe(0);
+      expect(oxide.crystalGlint.active).toBe(false);
+      expect(oxide.plumeRibbons.active).toBe(true);
+      expect(oxide.plumeRibbons.color).toBe('#b84326');
+    }
   });
 
   it('enriches key program timelines including thiosulfate disappearing cross and silver halide photodarkening', () => {

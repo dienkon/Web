@@ -9,6 +9,7 @@ import { createClippedSedimentGeometry } from '../effects/clippedSedimentGeometr
 import { getNoiseTexture } from '../../vfx/textures';
 import { sedimentBedOptics, type SedimentOpticalCohort } from '../../science/sedimentOptics';
 import { getPrecipitateProfile } from '../core/SimulationConfig';
+import { NOOP_RAYCAST } from '../../utils/raycast';
 
 export interface SedimentMeshProps {
   vesselId: string;
@@ -89,7 +90,20 @@ export const SedimentMesh = React.memo(function SedimentMesh({
           uniform vec3 uColor0;
           uniform vec3 uColor1;
           uniform vec3 uColor2;
-          uniform vec3 uColor3;`
+          uniform vec3 uColor3;
+          // Lock grain contrast to the glass rather than screen pixels or
+          // the lathe UV seam. The physical height is still set by packed mass.
+          float bedHash(vec2 p) {
+            vec3 v = fract(p.xyx * vec3(.1031,.11369,.13787));
+            v += dot(v, v.yzx + 19.19);
+            return fract((v.x+v.y)*v.z);
+          }
+          float bedNoise(vec2 p) {
+            vec2 cell=floor(p), f=fract(p);
+            f=f*f*(3.0-2.0*f);
+            return mix(mix(bedHash(cell),bedHash(cell+vec2(1,0)),f.x),
+                       mix(bedHash(cell+vec2(0,1)),bedHash(cell+vec2(1,1)),f.x),f.y);
+          }`
         )
         .replace(
           '#include <color_fragment>',
@@ -107,10 +121,17 @@ export const SedimentMesh = React.memo(function SedimentMesh({
               stratCol = mix(stratCol, uColor3, smoothstep(uStrataTops.z - soft, uStrataTops.z + soft, h));
             }
             diffuseColor.rgb = stratCol;
-          }`
+          }
+          vec2 p=vSedimentLocalPos.xz + vSedimentLocalPos.y * vec2(.47,.31);
+          float coarse = bedNoise(p*6.0);
+          float clump = bedNoise(p*24.0+coarse*2.4);
+          float speck = mix(bedNoise(p*136.0),.5,smoothstep(.004,.014,length(fwidth(p))));
+          float packing = .36*coarse + .38*clump + .26*speck;
+          diffuseColor.rgb *= .53 + .67*packing + .15*speck;
+          diffuseColor.a *= smoothstep(.095,.49,packing);`
         );
     };
-    mat.customProgramCacheKey = () => 'chemlab_stratified_sediment_v1';
+    mat.customProgramCacheKey = () => 'chemlab_stratified_sediment_v2';
     return mat;
   }, [texture, strataUniforms]);
 
@@ -135,9 +156,9 @@ export const SedimentMesh = React.memo(function SedimentMesh({
     if (!vessel || vessel.isShattered || vessel.volume_ml <= 0.05) { meshRef.current.visible = false; return; }
     const floor = vesselInterior(vessel.type).floorY;
     const plane = sedimentBed?.surfacePlane;
-    const qThick = Math.max(1, Math.round(thickness * 4000));
+    const qThick = Math.max(1, Math.round(thickness * 400));
     const key = plane
-      ? `${vessel.type}:${Math.round(plane.normal[0] * 2000)}:${Math.round(plane.normal[1] * 2000)}:${Math.round(plane.normal[2] * 2000)}:${Math.round(plane.offset * 4000)}`
+      ? `${vessel.type}:${Math.round(plane.normal[0] * 400)}:${Math.round(plane.normal[1] * 400)}:${Math.round(plane.normal[2] * 400)}:${Math.round(plane.offset * 400)}`
       : `${vessel.type}:${qThick}`;
     if (key !== geometryKey.current) {
       const geometry = plane && (plane.normal[1] <= 0 || Math.hypot(plane.normal[0], plane.normal[2]) > 1e-8)
@@ -185,5 +206,7 @@ export const SedimentMesh = React.memo(function SedimentMesh({
       profile: getPrecipitateProfile(vessel.precipitateSubstance ?? '', vessel.precipitateMorphology) }]).opacity;
   });
 
-  return <mesh ref={meshRef} name={`sediment_bed_${vesselId}`} material={material} visible={false} renderOrder={3} />;
+  // Composite through the liquid (body 2, meniscus 3) instead of painting
+  // an opaque disk over the near wall of the transparent liquid.
+  return <mesh ref={meshRef} name={`sediment_bed_${vesselId}`} material={material} raycast={NOOP_RAYCAST} visible={false} renderOrder={1} />;
 });

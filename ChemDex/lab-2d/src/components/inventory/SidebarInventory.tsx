@@ -63,6 +63,9 @@ const EQUIPMENT_LIST: EquipmentPaletteItem[] = [
   { type: 'ph_meter', group: 'probes', name_en: 'Digital pH Meter', name_vi: 'Bút đo pH điện tử', desc_vi: 'Điện cực đo pH tức thời.', desc_en: 'Live pH electrode readout.', icon: '📟' },
   { type: 'thermometer', group: 'probes', name_en: 'Lab Thermometer', name_vi: 'Nhiệt kế thủy ngân', desc_vi: 'Đo nhiệt độ dung dịch 0–120°C.', desc_en: '0–120°C temperature sensor.', icon: '🌡️' },
   { type: 'ph_paper', group: 'probes', name_en: 'Universal pH Paper', name_vi: 'Giấy chỉ thị pH', desc_vi: 'Đo nhanh độ axit/kiềm.', desc_en: 'Colorimetric pH strip.', icon: '📜' },
+  { type: 'flame_loop', group: 'probes', name_en: 'Flame Test Wire Loop', name_vi: 'Que thử màu ngọn lửa', desc_vi: 'Nhúng muối rồi hơ trên đèn Bunsen xem quang phổ ngọn lửa.', desc_en: 'Dip in salt & hold in Bunsen flame for emission color.', icon: '🎇' },
+  { type: 'battery_9v', group: 'probes', name_en: '9V Electrolysis Battery', name_vi: 'Pin 9V điện phân', desc_vi: 'Thả vào cốc nước muối NaCl + phenolphtalein để điện phân tạo cột mây hồng tím!', desc_en: 'Submerge in NaCl + phenolphthalein beaker for DC electrolysis.', icon: '🔋' },
+  { type: 'neon_tube', group: 'probes', name_en: 'Neon Discharge Tube (640 nm)', name_vi: 'Ống phóng điện Neon (Ne)', desc_vi: 'Khí hiếm Ne trơ hóa học; bật cao áp HV để phát sáng đỏ cam 640 nm đặc trưng!', desc_en: 'Inert Neon tube emitting vivid 640 nm red-orange plasma under HV.', icon: '💡' },
   { type: 'sponge', group: 'probes', name_en: 'Cleaning Sponge', name_vi: 'Bọt biển lau bàn', desc_vi: 'Lau sạch hóa chất tràn.', desc_en: 'Wipe benchtop spills.', icon: '🧽' },
 ];
 

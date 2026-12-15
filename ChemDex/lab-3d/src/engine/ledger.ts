@@ -1,3 +1,5 @@
+import { ironEquilibrium } from '../science/indicatorExperiments';
+import { silverAmmoniaExtent } from '../science/silverAmmonia';
 /**
  * ledger.ts — Physical Conservation Ledger & Stoichiometric Accounting Engine
  * 
@@ -556,6 +558,13 @@ export function programMaximumReactionMoles(program: ReactionProgram, vessel: Ve
   if (program.id === 'fecl3_naoh') {
     const limit = ferricHydroxideExtent(reactionContents, vessel.volume_ml, vessel.temperature_c);
     if (limit !== null) maxReactionMoles = Math.min(maxReactionMoles, limit);
+  }
+  if (program.id === 'fecl3_kscn') {
+    const iron = ironEquilibrium({ contents: reactionContents, volume_ml: vessel.volume_ml });
+    if (iron) maxReactionMoles = Math.min(maxReactionMoles, Math.max(0, iron.delta));
+  }
+  if (program.id === 'agcl_nh3') {
+    maxReactionMoles = Math.min(maxReactionMoles, silverAmmoniaExtent(reactionContents) ?? 0);
   }
   if (program.id === 'feoh3_hcl') {
     const limit = ferricHydroxideDissolutionExtent(reactionContents, vessel.volume_ml, vessel.temperature_c);

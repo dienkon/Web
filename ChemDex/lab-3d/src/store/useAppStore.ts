@@ -1,17 +1,24 @@
+import { projectIronEquilibrium, stepTrafficLight } from '../science/indicatorExperiments';
 import { stepHydrogenExhaustCombustion, sodiumExternalIgnition } from '../engine/hydrogenExhaustCombustion';
 import { isLandoltCandidate } from '../science/landoltClock';
 import { canStirVessel, rodIsImmersed, vesselAgitation, FLASK_INVERSION_DURATION_S } from '../science/stirring';
 import { advanceVesselLiquidMotion, hasVesselLiquidMotion } from '../science/vesselLiquidMotion';
-import { acceptedFrameSeconds, simulationFrameDt } from '../core/clock';
+import { BenchFrameClock, simulationFrameDt } from '../core/clock';
 import { create } from 'zustand';
 import { Vector3 } from 'three';
 import { MixResult } from '../shared/schemas';
 import { CHEMICAL_DATABASE, findChemical, isImmiscibleOrganic, getSolidMorphology } from '../data/chemicals';
-import { VesselState, BurnerState, BuretteState, TitrationPoint, VesselType, SpillState, BurnerFlameState, SolidMorphology } from '../types/chemistry';
+import { VesselState, BurnerState, BuretteState, BuretteFlight, PipetteFlight, TitrationPoint, VesselType, SpillState, BurnerFlameState, SolidMorphology, BenchPrepState, PendingBenchDrop, PreparedSolidProfile, GasTubeConnection, ReactionHistoryEntry } from '../types/chemistry';
+import { getSolidMechanicalProfile, type SpecimenBendShape } from '../science/solidMechanicalProfile';
+import { createInitialBenchSpecimen, cutSpecimenOnBench, sliceBenchAlongLine, shapeSpecimenOnBench, moveSpecimenOnBench, undoBenchPrepAction, clampPadOffset } from '../engine/benchPrepEngine';
+import { upsertReactionHistoryEntry, completeVesselReactionHistory, resolveCatalogGasFormula } from '../engine/reactionJournal';
 import { evaluateLocalChemistry, findPendingReaction, initReactionCache, executeMultiStepReactions, chemicalFormulaMatches } from '../engine/chemistryEngine';
 import { checkSafetyViolations } from '../engine/safetyEngine';
+import { evaluateSulfuricDilutionContact, applySulfuricDilutionHazard, type SulfuricSplatterOutcome } from '../science/acidDilutionHazard';
+
+const _acidSplatterBurstAt = new Map<string, number>();
 import { 
-  loadPersistedLabState, 
+  loadPersistedLabState, instrumentRecoveryWarning, 
   debounceSaveLocalState as persistLabState,
   pushHistorySnapshot as persistHistorySnapshot,
   getHistoryList,
@@ -37,15 +44,16 @@ import { NEUTRALIZATION_PRACTICE, captureNeutralizationProbe, neutralizationSour
 import { MASS_CONSERVATION, captureConservationWeighing, massConservationCups, massConservationPourPending,
   massConservationSourceAttempt, newMassConservationReceipt, recordConservationTransfer,
   type MassConservationCup, type WeighingStage } from '../engine/massConservationPractice';
-import { IRON_COPPER_PRACTICE, hasPreparedIronCopperReactants, ironCopperReceipt, recordIronCopperDose } from '../engine/ironCopperPractice';
+import { IRON_COPPER_PRACTICE, hasPreparedIronCopperReactants, ironCopperConversion, ironCopperReceipt, recordIronCopperDose } from '../engine/ironCopperPractice';
 import { reactionStockContactFraction } from '../physical/stockLiquidContact';
 import { resolveReactionProgram } from '../vfx/programs/resolver';
 import { ReactionProgram } from '../shared/programSchema';
 import { decantLiquid, EMPTY_LIQUID_TRANSFER, type LiquidTransferReceipt } from '../engine/decantTransfer';
 import { releaseShatteredInventory } from '../engine/shatterInventory';
-import { stepAlcoholBurner, allocateBurnerHeat, burnerIntensity, burnerIsBurning, vesselHasBurnerHeat } from '../engine/burnerEnergy';
+import { stepAlcoholBurner, allocateBurnerHeat, burnerIntensity, burnerIsBurning } from '../engine/burnerEnergy';
 import { pointInAlcoholFlame } from '../science/flameGeometry';
-import { vesselLocalToWorld } from '../science/vesselScale';
+import { vesselLocalToWorld, vesselWorldToLocal } from '../science/vesselScale';
+import type { DropOptics } from '../handling/dropFlight';
 import { vesselInterior } from '../science/vesselDimensions';
 import { vesselLiquidSurfaceY } from '../science/vesselGeometry';
 import { resolveContactPlumeColor, resolveReactionAcousticStyle } from '../vfx/substanceReactionEffects';
@@ -75,6 +83,11 @@ import { stepFoamInventory } from '../engine/foamInventory';
 import { createIceWaterSample } from '../engine/waterPhase';
 import { partitionLeadIodide } from '../engine/leadIodidePhase';
 import { stepPrecipitateOxidation } from '../engine/precipitateOxidation';
+import {
+  computeOxidationPrecipitateAppearance,
+  stepOpenAirOxygenIngress,
+  stepSpargedGasDissolution,
+} from '../engine/chainedReactions';
 import { stepHydrateTransitions, stepSolidSublimation, stepSolventExtraction } from '../science/phaseTransitions';
 import { partitionSodiumChloride } from '../engine/sodiumChloridePhase';
 import { partitionCalcite } from '../engine/calcitePhase';
@@ -85,8 +98,8 @@ import { partitionSilverHalide } from '../engine/silverChloridePhase';
 import { projectAqueousSolution } from '../engine/aqueousProjection';
 import { stepVesselThermal } from '../engine/thermalState';
 import { captureHeadspace, ensureHeadspaceReference, gasPressurePatch } from '../engine/headspacePressure';
-import { sameMolecularFormula } from '../science/speciesIdentity';
-import { stepHotPlate, hotPlateSetpoint, PLATE_TOP_Y, HOT_PLATE_RECEIVERS } from '../engine/hotPlateEnergy';
+import { identifySpecies, sameMolecularFormula } from '../science/speciesIdentity';
+import { receivesBenchHeat, stepHotPlate, hotPlateSetpoint, hotPlatePosition, onHotPlate, HOT_PLATE_RECEIVERS } from '../engine/hotPlateEnergy';
 import { transferWaterCondensate } from '../engine/condensationTransfer';
 import { applyProgramWithThermalSinks } from '../engine/thermalLedger';
 import { applyAluminumMaterialProgress, planAluminumMaterialReaction, type AluminumMaterialStage } from '../engine/aluminumMaterialProgress';
@@ -108,14 +121,14 @@ import { BURETTE_STOCKS, type BuretteStockId } from '../handling/buretteStocks';
 import { liquidContactFailure } from '../handling/liquidContact';
 import { sampleMeasurement } from '../science/sampleMeasurement';
 import { planMetalAcid, advanceMetalAcidProgress } from '../engine/metalAcidPlan';
-import { planVerifiedContact, planConditionedContact, planKnownContact } from '../engine/verifiedContactPlan';
+import { planVerifiedContact, planConditionedContact, planKnownContact, glucoseCopperProgram } from '../engine/verifiedContactPlan';
 import { advancePourParcel, scalePourSample, pourContactLocal, type PourParcel, type PourArrival } from '../engine/pourTransport';
 import { createWallFilm, advanceWallFilm, detachWallFilm } from '../engine/wallFilm';
 import { createOverflowParcel, advanceOverflowParcel, reconcileOverflowSupport, overflowLocationFractions, overflowImpactSites, type OverflowRelease } from '../engine/overflowTransport';
 import { availableLiquidVolume } from '../handling/solidOccupancy';
 import { buretteTargetProblem, findBuretteReceiver } from '../handling/buretteTarget';
 import { BURETTE_BASE_SIZE, BURETTE_HOME, BURETTE_POST_Z, constrainBurettePosition } from '../handling/burettePlacement';
-import { makeBurettePresentation } from '../handling/burettePresentation';
+import { makeBurettePresentation, buretteTargetUnchanged, MAX_BURETTE_PRESENTATIONS } from '../handling/burettePresentation';
 import { canReceivePour } from '../engine/decantTransfer';
 import { mobileSolidInventory } from '../science/suspensionTransport';
 import { SimulationEngine } from '../simulation/core/SimulationEngine';
@@ -131,24 +144,33 @@ import { collectSpillPatch } from '../engine/spillCleanup';
 import { routeWaterVaporToWall, finalizeWaterVaporOutflow, waterVaporReleasedHistoryG } from '../engine/waterVaporRouting';
 import { advanceHeatActivatedProgress } from '../engine/heatActivatedProgress';
 import { continueReactionAfterOutflow } from '../engine/reactionContinuation';
+import {
+  continueActiveReactionAfterSpectatorInflow,
+  isSameReactionId,
+  rebaseKineticsForInflow,
+  rebaseRunningProgramDirectly,
+  shouldContinueRunningProgramOnInflow,
+} from '../engine/reactionInflowContinuation';
 import { evolveAliquotContact, prepareAliquotContact } from '../engine/aliquotContactChemistry';
-import { useInstrumentStore } from '../handling/instrumentState';
+import { bindInstrumentImpact, useInstrumentStore } from '../handling/instrumentState';
 import { reactionReplayProgress } from '../engine/reactionProgress';
 import { advanceCatalyticProgress } from '../engine/contactKinetics';
+import { stepObservation, traceMouth, probeActive } from '../engine/gasProbe';
 import { measureGasFlux } from '../engine/gasFlux';
 import { supportsWaterSurface } from '../science/waterSurface';
 import { pourContactRemaining } from '../science/pourContactActivity';
 import { reactionSimulationEngine } from '../vfx/reactions/ReactionSimulationEngine';
 import { kineticsEngine } from '../simulation/chemistry/KineticsEngine';
 import { programPlayer } from '../vfx/programs/player/ProgramPlayer';
-import { benchObstacles, findBenchPosition } from '../core/benchPlacement';
+import { benchObstacles, benchRadius, findBenchPosition } from '../core/benchPlacement';
 import { useToolDockStore } from '../handling/toolDockState';
 import { moveCarriedVesselIds } from '../physical/carriedVessels';
 import { relocateVesselStocks, relocationMovesLockedVessel, relocationMovesVessel } from '../physical/stockRelocation';
 import { instrumentHome } from '../handling/instrumentCatalog';
 import { advanceInstrumentRinse, collectRinseWaste, isRinseWater, pipetteHasRinseSample, RINSE_VOLUME_ML,
   type RinseSession, type RinseTool } from '../handling/instrumentRinse';
-import { makePipettePresentation } from '../handling/pipettePresentation';
+import { deliveryVolumes } from '../handling/instrumentTransit';
+import { makePipettePresentation, pipetteTargetUnchanged, MAX_PIPETTE_PRESENTATIONS } from '../handling/pipettePresentation';
 import { rinseStationRadius } from '../handling/instrumentRinseVisual';
 import { washBottleReceiverId, washBottleSqueezeProblem } from '../handling/washBottleSqueeze';
 import { collectVesselContents } from '../handling/emptyVessel';
@@ -175,6 +197,38 @@ function currentBenchObstacles(state: Pick<AppState, 'vessels' | 'burners' | 'bu
 
 function planPreparedIronCopper(vessel: VesselState, language: Language) {
   if (!hasPreparedIronCopperReactants(vessel)) return null;
+  const program = getProgramById('fe_cuso4');
+  const plan = program ? planKnownContact(program, vessel, language) : null;
+  const extent = ironCopperConversion(vessel);
+  if (plan && extent > 0) {
+    plan.kinetics.progress = extent;
+    plan.kinetics.replayProgressBase = extent;
+  }
+  return plan;
+}
+
+const IRON_NAIL_COPPER_COMPETITORS = new Set([
+  'HCl', 'H2SO4', 'HNO3', 'NaOH', 'KOH', 'NH3', 'AgNO3', 'CuCl2', 'FeCl3', 'H2O2', 'KMnO4', 'Cl2', 'Br2', 'I2',
+]);
+
+/** Progressive conformal copper plating in Free Lab when a solid iron nail contacts aqueous CuSO4
+ * without competing acid/base/oxidizer reagents, so copper coats the nail visibly over time. */
+function planFreeIronNailCopper(vessel: VesselState, language: Language) {
+  if (vessel.isShattered || !(vessel.volume_ml > 0.5)) return null;
+  let hasNail = false;
+  let hasCopperSulfate = false;
+  for (const row of vessel.contents) {
+    if (row.moles <= 1e-9 || (row.location && row.location !== 'bulk')) continue;
+    const phase = row.phase ?? row.state;
+    if (phase === 's' && row.formula === 'Fe (nail)' && row.mass_g > 1e-6) {
+      hasNail = true;
+    } else if (phase === 'aq' && sameMolecularFormula(row.formula, 'CuSO4')) {
+      hasCopperSulfate = true;
+    } else if (IRON_NAIL_COPPER_COMPETITORS.has(identifySpecies(row.formula).formula)) {
+      return null;
+    }
+  }
+  if (!hasNail || !hasCopperSulfate) return null;
   const program = getProgramById('fe_cuso4');
   return program ? planKnownContact(program, vessel, language) : null;
 }
@@ -221,7 +275,7 @@ function prepareStudioSpecimen(get: () => AppState, set: (patch: Partial<AppStat
     const vessels = { ...live.vessels, [id]: vessel };
     const materials = { inFlightPours: live.inFlightPours, spills: live.spills, wasteMass_g: live.wasteMass_g, wasteContents: live.wasteContents, workbenchEscapedGas_g: live.workbenchEscapedGas_g, surfaceWaterExchange: live.surfaceWaterExchange,
       pipetteSample: live.pipetteSample, toolContamination: live.toolContamination,
-      burette: live.burette, titrationHistory: live.titrationHistory, physics: capturePhysicalLab() };
+      burette: live.burette, pipetteFlights: live.pipetteFlights, buretteFlights: live.buretteFlights, titrationHistory: live.titrationHistory, physics: capturePhysicalLab() };
     persistHistorySnapshot('ADD_VESSEL', vessels, live.burners, 'Prepared virtual specimen', 'Chuẩn bị mẫu Studio', materials);
     persistLabState(vessels, live.burners, materials);
     set({ vessels, vesselIds: Object.keys(vessels), selectedVesselId: id, activeKinetics,
@@ -413,6 +467,8 @@ export interface ToastInfo {
 export type GameRunState = 'RUNNING' | 'PAUSED';
 
 export interface AppState {
+  pipetteFlights: PipetteFlight[];
+  advancePipetteFlights: (dt: number) => void;
   pipetteSample: LiquidAliquot | null;
   setPipetteSample: (sample: LiquidAliquot | null) => void;
   commitPipetteTransfer: (change: { vessel: VesselState; sample: LiquidAliquot; withdrawal: boolean;
@@ -483,7 +539,7 @@ export interface AppState {
   activeKinetics: Record<string, ActiveKineticsState>;
   pendingReactions: Record<string, PendingReactionState>;
   dissolvingSubstances: Record<string, Record<string, number>>; // vesselId -> substance -> fraction (0..1)
-  tickSimulation: (dt: number) => void;
+  tickSimulation: (dt: number, fromFrame?: boolean, integratedFrame?: boolean) => void;
   tick: (dt: number) => void;
 
   // Workbench Grid & Tools
@@ -529,7 +585,8 @@ export interface AppState {
   removeVessel: (id: string) => void;
   toggleLockVessel: (id: string) => void;
   rotateVessel: (id: string, angleDeltaRad?: number) => void;
-  focusVessel: (id: string) => void;
+  detailFocusId?: string | null;
+  focusVessel: (id: string, closeUp?: boolean) => void;
   shatterVessel: (id: string, reason?: string, kind?: 'fragmentation' | 'pressure') => void;
   replaceShatteredVessel: (id: string) => void;
   grindMortar: (id: string) => void;
@@ -572,6 +629,7 @@ export interface AppState {
   prepareStudioWaterSample: (targetId: string, temperature_c?: number) => string | null;
   prepareStudioMorphology: (type: string, targetId?: string) => string | null;
   setHotPlate: (id: string, options: { isOn?: boolean; setPoint_c?: number }) => boolean;
+  setStudyHeat: (vesselId: string, setPoint_c: number | null) => boolean;
   placeOnHotPlate: (vesselId: string, plateId: string) => boolean;
   runStudioProgram: (vesselId: string) => boolean;
   igniteStudioSample: (vesselId: string) => boolean;
@@ -582,6 +640,8 @@ export interface AppState {
   updateBurette: (updates: Partial<BuretteState>) => void;
   serviceBurette: (action: 'fill' | 'discard', stockId?: BuretteStockId) => { volume_ml: number; problem?: string };
   toggleBuretteStopcock: () => void;
+  buretteFlights: BuretteFlight[];
+  advanceBuretteFlights: (dt: number) => void;
   dispenseBuretteDrop: (targetVesselId: string, initialAge_s?: number) => void;
   titrationHistory: readonly TitrationPoint[];
   clearTitrationHistory: (vesselId: string, runId?: string | null) => void;
@@ -605,7 +665,7 @@ export interface AppState {
   // Litmus & Stirring Tools
   activeLitmusVesselId: string | null;
   setActiveLitmusVesselId: (id: string | null) => void;
-  stirVessel: (id: string) => void;
+  stirVessel: (id: string, continuous?: boolean) => void;
 
   // Interactive Drag & Pour
   isDraggingChemical: string | null;
@@ -653,14 +713,57 @@ export interface AppState {
 
   // Mix Result & Simulation
   lastMixResult: MixResult | null;
+  reactionHistory: ReactionHistoryEntry[];
+  clearReactionHistory: () => void;
   isMixing: boolean;
   mixError: string | null;
+
+  // 3D Solid Preparation Station (cutting soft metals, bending ductile metals, drag-to-vessel)
+  benchPrep: BenchPrepState | null;
+  benchPrepHudOpen: boolean;
+  draggingPrepPieceId: string | null;
+  isPrepInteracting: boolean;
+  pendingBenchDrops: PendingBenchDrop[];
+  setBenchPrepHudOpen: (open: boolean) => void;
+  setDraggingPrepPieceId: (id: string | null) => void;
+  setPrepInteracting: (active: boolean) => void;
+  placeSpecimenOnPrepBench: (formula: string, mass_g?: number, position?: [number, number, number]) => boolean;
+  selectPrepPiece: (pieceId: string | null) => void;
+  setBenchPrepTool: (tool: 'scalpel' | 'bender' | 'forceps') => void;
+  cutBenchSpecimen: (pieceId: string, ratio?: number) => boolean;
+  sliceBenchSpecimenLine: (lineStart: [number, number], lineEnd: [number, number]) => boolean;
+  shapeBenchSpecimen: (pieceId: string, shape: SpecimenBendShape, bendAmount?: number, recordUndo?: boolean) => boolean;
+  moveBenchSpecimen: (pieceId: string, x: number, z: number) => void;
+  undoBenchPrep: () => boolean;
+  dropBenchSpecimenToVessel: (pieceId: string, vesselId: string, options?: { animated?: boolean; startWorldPos?: [number, number, number] }) => Promise<boolean>;
+  commitPendingBenchDrop: (dropId: string, impactContacts?: import('../physical/stockTypes').StockContactBirth[]) => Promise<boolean>;
+  removePrepPiece: (pieceId: string) => void;
+  closeBenchPrep: () => void;
+  clearBenchPrepTray: () => void;
+
+  // Interactive 3D Gas Delivery Tubes (Vessel -> Vessel & Pressurized Cylinder -> Vessel)
+  gasTubes: Record<string, GasTubeConnection>;
+  gasTubeIds: string[];
+  gasTubePanelOpen: boolean;
+  setGasTubePanelOpen: (open: boolean) => void;
+  connectGasTube: (config: {
+    sourceKind: 'vessel' | 'cylinder';
+    sourceVesselId?: string;
+    cylinderGas?: string;
+    targetVesselId: string;
+    flowRate_ml_s?: number;
+    cylinderCapacity_ml?: number;
+  }) => string | null;
+  disconnectGasTube: (id: string) => void;
+  toggleGasTubeValve: (id: string) => void;
+  setGasTubeFlowRate: (id: string, rate_ml_s: number) => void;
+  clearGasTubes: () => void;
 
   timeScale: number;
   setTimeScale: (scale: number) => void;
 
   mixSubstances: (targetId: string, newChemical: string, addedVolume_ml?: number, onAccepted?: () => void,
-    options?: { revealInspector?: boolean; doseId?: number; isFirstSlice?: boolean; isFinalSlice?: boolean }) => Promise<void>;
+    options?: { revealInspector?: boolean; doseId?: number; isFirstSlice?: boolean; isFinalSlice?: boolean; reactionSource?: 'manual' | 'chained' | 'gas_tube' }) => Promise<void>;
   pourVessel: (fromId: string, toId: string, customAmount_ml?: number, options?: { revealInspector?: boolean }) => Promise<void>;
   resetWorkbench: () => void;
 }
@@ -689,7 +792,7 @@ for (const [k, v] of Object.entries(rawVessels)) {
     position[1] = restingVesselHeight(v.type, v.capacity_ml);
   sanitizedVessels[k] = {
     ...v,
-    gasFlux: undefined, // Runtime receipt; never replay a saved last-frame pulse.
+    probeAir: undefined, gasProbe: undefined, gasFlux: undefined, // Runtime receipt; never replay a saved last-frame pulse.
     density_g_ml: density,
     mass_g: v.mass_g !== undefined ? v.mass_g : Math.round((v.volume_ml || 0) * density * 100) / 100,
     foam_ml: v.foam_ml || 0,
@@ -732,19 +835,58 @@ for (const [k, b] of Object.entries(rawBurners)) {
   };
 }
 
-let _lastSimulationCommitTime = 0;
-let _pendingSimulationDt = 0;
+// A single dissolved reagent in a transferred sample can make a product tint
+// even when its stock solution is clear. Keep mixed donors' own optical color.
+function aliquotContactColor(rows: readonly { formula: string; phase?: string; moles: number }[],
+  receiver: VesselState, fallback: string | undefined) {
+  let donor: string | undefined;
+  for (const row of rows) {
+    if (row.phase !== 'aq' || row.moles <= 1e-12) continue;
+    const formula = identifySpecies(row.formula).formula;
+    if (formula === 'H2O') continue;
+    if (donor && donor !== formula) return fallback;
+    donor = formula;
+  }
+  return donor ? resolveContactPlumeColor(donor, receiver, fallback) : fallback;
+}
+
+
 let _stockDoseId = 0;
 
 export const useAppStore = create<AppState>((set, get) => {
+  const benchFrameClock = new BenchFrameClock();
   let stirringSequence = 0;
+  let impactSequence = 0;
+  function instrumentOptics(receiver: VesselState, color: string | undefined): DropOptics {
+    const before = receiver.liquidColor || '#f8fafc';
+    const revision = receiver.effectSampleRevision ?? 0;
+    const indicator = receiver.contents.some(row => row.formula === 'Phenolphthalein' && row.moles > 0
+      && (!row.location || row.location === 'bulk'));
+    return { before, color, revision, indicator };
+  }
+  bindInstrumentImpact(({ targetId: id, surface: world, epoch, optics }, dose) => {
+      if (!optics) return;
+      const { revision, indicator, color } = optics;
+      const state = get(), live = state.vessels[id];
+      if (epoch !== state.pourEpoch || !live || live.isSealed || live.isShattered || live.volume_ml <= 0
+          || (live.effectSampleRevision ?? 0) !== revision) return;
+      // Local flashes last longer as excess acid is exhausted. This is an optical
+      // approximation, never used to determine the equivalence point or bulk pH.
+      const distance = Number.isFinite(live.ph) ? Math.min(1, Math.abs(7 - live.ph) / 5) : 1;
+      const lifetime = indicator && color === '#ec4899' ? 0.55 + 1.25 * (1 - distance) : 1.25;
+      const duration_s = lifetime + Math.min(0.8, Math.max(0, dose - 0.05) * 0.3);
+      set({ vessels: { ...state.vessels, [id]: { ...live, recentPourContact: {
+        point: vesselWorldToLocal(live, world), color, impactId: ++impactSequence,
+        duration_s, remaining_s: duration_s, expiresAt_ms: Date.now() + 1000 * duration_s,
+      } } } });
+  });
   let lastSpillCheckpoint = -Infinity;
   let lastIronCheckpoint = -Infinity;
   const materials = (): LabMaterialSnapshot => {
     const s = get();
     return { inFlightPours: s.inFlightPours, spills: s.spills, wasteMass_g: s.wasteMass_g, wasteContents: s.wasteContents, workbenchEscapedGas_g: s.workbenchEscapedGas_g, surfaceWaterExchange: s.surfaceWaterExchange,
       pipetteSample: s.pipetteSample, toolContamination: s.toolContamination,
-      burette: s.burette, titrationHistory: s.titrationHistory,
+      burette: s.burette, pipetteFlights: s.pipetteFlights, buretteFlights: s.buretteFlights, titrationHistory: s.titrationHistory,
       glassDebris: shardManager.snapshot(), physics: capturePhysicalLab() };
   };
   const debounceSaveLocalState = (vessels: Record<string, VesselState>, burners: Record<string, BurnerState>) =>
@@ -773,6 +915,8 @@ export const useAppStore = create<AppState>((set, get) => {
   const resolvingStockReceivers = new Map<number, string>();
   const doseSliceCounts = new Map<number, number>();
   const doseLastCheckpointAt = new Map<number, number>();
+  const gasTubePendingPackets = new Map<string, { gasFormula: string; mol: number; volume_ml: number }>();
+  const gasTubeInFlight = new Set<string>();
   const stockDoseBlocksRelocation = (state: AppState, updated: Record<string, VesselState>) => {
     const active = state.pouringChemical?.targetId;
     return (!!active && relocationMovesVessel(state.vessels, updated, active))
@@ -860,6 +1004,234 @@ export const useAppStore = create<AppState>((set, get) => {
     set({ canUndo: checkCanUndo(), canRedo: checkCanRedo() });
   }, 100);
 
+  const applyPipetteContact = (original: VesselState, held: LiquidAliquot | null, volume: number,
+    { vessel, sample, withdrawal, kinetics, mixResult, failureReason }: Parameters<AppState['commitPipetteTransfer']>[0],
+    pipetteFlights: PipetteFlight[]) => {
+      // Detect wrong-order water-into-conc.-H2SO4 on pipette dispensing too
+      let pipetteVessel = vessel;
+      let pipetteDilutionOutcome: SulfuricSplatterOutcome | null = null;
+      if (!withdrawal && !failureReason && held && held.volume_ml > 1e-9) {
+        const frac = Math.max(0, Math.min(1, volume / held.volume_ml));
+        const dispensedContents = held.contents.map(row => ({
+          ...row,
+          moles: row.moles * frac,
+          mass_g: row.mass_g * frac,
+        }));
+        const evalPip = evaluateSulfuricDilutionContact(original, dispensedContents, volume);
+        if (evalPip.applicable) {
+          pipetteDilutionOutcome = applySulfuricDilutionHazard(vessel, evalPip);
+          if (pipetteDilutionOutcome) pipetteVessel = pipetteDilutionOutcome.vessel;
+        }
+      }
+
+      set(s => {
+        const activeKinetics = { ...s.activeKinetics }, pendingReactions = { ...s.pendingReactions }, dissolvingSubstances = { ...s.dissolvingSubstances };
+        const continued = withdrawal ? continueReactionAfterOutflow(s.activeKinetics[pipetteVessel.id], pipetteVessel, s.language) : kinetics;
+        delete activeKinetics[pipetteVessel.id]; delete pendingReactions[pipetteVessel.id]; delete dissolvingSubstances[pipetteVessel.id];
+        if (continued) activeKinetics[pipetteVessel.id] = continued;
+        else {
+          const pending = findPendingReaction(pipetteVessel.substances, pipetteVessel.temperature_c, false, s.language);
+          if (pending) pendingReactions[pipetteVessel.id] = { ...pending, vesselId: pipetteVessel.id };
+        }
+        const nextSpills = pipetteDilutionOutcome?.violentSplatter && pipetteDilutionOutcome.ejected && pipetteDilutionOutcome.splatterSites.length > 0
+          ? mergeWorkbenchSpillBatch(s.spills, pipetteDilutionOutcome.splatterSites, pipetteDilutionOutcome.ejected, original.name)
+          : s.spills;
+        return { vessels: { ...s.vessels, [pipetteVessel.id]: { ...pipetteVessel, ...projectAqueousSolution(pipetteVessel) } },
+          spills: nextSpills,
+          pipetteFlights, ...(withdrawal ? { pipetteSample: sample } : {}),
+          activeKinetics, pendingReactions, dissolvingSubstances,
+          ...(mixResult !== undefined ? { lastMixResult: mixResult } : {}) };
+      });
+      if (pipetteDilutionOutcome?.violentSplatter) {
+        const subs = pipetteDilutionOutcome.ejected?.substances ?? ['H2SO4 (conc)', 'H2O'];
+        vfxBus.emit('acid:splatter', {
+          vesselId: pipetteVessel.id,
+          position: pipetteDilutionOutcome.mouthWorldPos,
+          count: pipetteDilutionOutcome.dropletCount,
+          speed: pipetteDilutionOutcome.splatterSpeed,
+          color: '#fef2f2',
+          substances: subs,
+          isAcid: true,
+          spread: 0.85,
+        });
+        vfxBus.emit('explosion', {
+          vesselId: pipetteVessel.id,
+          position: pipetteDilutionOutcome.mouthWorldPos,
+          intensity: 0.65,
+          kind: 'pressure',
+          liquidColor: '#fef2f2',
+          substances: subs,
+          isAcid: true,
+          isDangerous: true,
+        });
+        labSound.playBumpingSurge();
+        labSound.playEffervescence?.('acid_dilution_hiss', 1.8);
+        labSound.playAlarm();
+        ppeService.handleChemicalSplash(subs, '#fef2f2');
+        const warnMsg = get().language === 'en' ? pipetteDilutionOutcome.warning_en : pipetteDilutionOutcome.warning_vi;
+        if (warnMsg) {
+          set({ globalWarning: warnMsg });
+          get().showToast(warnMsg, 'warning');
+        }
+      }
+      if (!withdrawal && failureReason) get().shatterVessel(vessel.id, failureReason);
+  };
+
+  const recordPipette = (key: string) => {
+    const live = get();
+    pushHistorySnapshot('POUR', live.vessels, live.burners, 'Pipette delivery', 'Chuyển mẫu bằng pipet', key);
+    set({ canUndo: checkCanUndo(), canRedo: checkCanRedo() });
+    debounceSaveLocalState(live.vessels, live.burners);
+  };
+
+  const applyPipetteArrival = (flight: PipetteFlight, elapsed_s: number) => {
+    const state = get(), r = flight.receipt;
+    if (!state.pipetteFlights.includes(flight)) return;
+    const receipt = { ...r, elapsed_s };
+    const remaining = Math.max(0, r.volume_ml - deliveryVolumes(receipt).contacted_ml);
+    const held = flight.sample;
+    const amount = Math.max(0, held.volume_ml - remaining);
+    const next = { ...flight, receipt, sample: amount > 0
+      ? { ...scalePourSample(held, remaining / held.volume_ml), volume_ml: remaining } : held };
+    const queue = state.pipetteFlights.flatMap(item => item !== flight ? [item] : remaining > 0 ? [next] : []);
+    if (!(amount > 0)) { set({ pipetteFlights: queue }); return; }
+    const target = state.vessels[r.targetId];
+    const dose = scalePourSample(held, amount / held.volume_ml);
+    const valid = target && !target.isLocked && (target.effectSampleRevision ?? 0) === flight.revision
+      && pipetteTargetUnchanged(r, target);
+    const transfer = valid ? dispenseAliquot(target, dose, amount) : null;
+    if (transfer && transfer.dispensed_ml > 0) {
+      const mixed = transfer.failureReason ? { vessel: transfer.vessel, kinetics: null, mixResult: null }
+        : reactAliquotMixture(transfer.vessel, state.language, receivesBenchHeat(target, state));
+      const prior = state.activeKinetics[target.id];
+      const reacted = mixed.kinetics && mixed.mixResult
+        ? rebaseKineticsForInflow(prior, target, { ...mixed, kinetics: mixed.kinetics, mixResult: mixed.mixResult })
+        : !transfer.failureReason && prior && prior.progress < 1
+          ? continueActiveReactionAfterSpectatorInflow(prior, target, mixed.vessel, state.language)
+          : mixed;
+      applyPipetteContact(target, dose, transfer.dispensed_ml, { ...reacted, withdrawal: false,
+        sample: transfer.sample, failureReason: transfer.failureReason }, queue);
+    } else set({ pipetteFlights: queue });
+    const spill = transfer?.sample ?? dose;
+    if (spill.volume_ml > 0) get().addSpill(r.surface, spill.volume_ml, spill.substances, spill.color,
+      'Pipet', spill.mass_g, spill.contents, valid ? r.targetId : undefined,
+      { temperature_c: spill.temperature_c, optics: spill.optics });
+    if (remaining === 0) recordPipette(flight.historyKey);
+    else return next;
+  };
+
+  // One slow frame can cross several drop arrivals. Apply them separately so
+  // each impact observes the receiver left by the previous one.
+  const advancePipetteDose = (flight: PipetteFlight, dt: number) => {
+    const r = flight.receipt;
+    const end = r.elapsed_s + dt;
+    let current = flight;
+    for (const drop of r.drops) {
+      const arrival = r.position_s + drop.release_s + drop.flight.flightTime;
+      if (arrival <= r.elapsed_s || arrival >= end) continue;
+      const next = applyPipetteArrival(current, arrival);
+      if (!next) return;
+      current = next;
+    }
+    applyPipetteArrival(current, end);
+  };
+
+  const receiveBurette = ({ receipt, source: burette, sample, revision }: BuretteFlight) => {
+      const state = get(), targetVesselId = receipt.targetId;
+      const receiver = state.vessels[targetVesselId];
+      const spill = (dose: LiquidAliquot, overflow = false) => {
+        if (dose.volume_ml > 0) get().addSpill(receipt.surface, dose.volume_ml, dose.substances, dose.color,
+          'Buret', dose.mass_g, dose.contents, overflow ? targetVesselId : undefined,
+          { temperature_c: dose.temperature_c, optics: dose.optics });
+      };
+      if (!receiver || receiver.isLocked || (receiver.effectSampleRevision ?? 0) !== revision
+        || !buretteTargetUnchanged(receipt, receiver)) {
+        spill(sample);
+        return;
+      }
+      const transfer = dispenseAliquot(receiver, sample, sample.volume_ml);
+      if (!transfer.dispensed_ml) { spill(sample, true); return; }
+      const isHeated = receivesBenchHeat(receiver, state);
+      const reacted = transfer.failureReason ? { vessel: transfer.vessel, kinetics: null, mixResult: null }
+        : reactAliquotMixture(transfer.vessel, state.language, isHeated);
+      let lastReading: TitrationPoint | undefined;
+      for (let i = state.titrationHistory.length - 1; i >= 0; i--) {
+        if (state.titrationHistory[i].vesselId !== targetVesselId) continue;
+        lastReading = state.titrationHistory[i];
+        break;
+      }
+      const sampleRevision = receiver.effectSampleRevision ?? 0;
+      // A preset can replace a vessel under the same id, and removing a curve
+      // must not make an earlier curve eligible to receive new points.
+      const previous = lastReading?.runId && lastReading.runId === receiver.titrationRunId
+        && lastReading.sampleRevision === sampleRevision
+        && lastReading.concentration_M === burette.concentration_M && lastReading.reagentFormula
+        && sameMolecularFormula(lastReading.reagentFormula, burette.reagentFormula) ? lastReading : undefined;
+      const timestamp = Date.now();
+      const runId = previous?.runId ?? (globalThis.crypto?.randomUUID?.() ?? `${timestamp}-${Math.random().toString(36).slice(2)}`);
+      const measurement = sampleMeasurement(reacted.vessel);
+      const point: TitrationPoint = { vesselId: targetVesselId, runId, sampleRevision,
+        volumeAdded_ml: (previous?.volumeAdded_ml ?? 0) + transfer.dispensed_ml,
+        dispensedVolume_ml: transfer.dispensed_ml, reagentFormula: burette.reagentFormula, concentration_M: burette.concentration_M,
+        outcome: transfer.failureReason ? 'spilled' : 'received',
+        ph: transfer.failureReason ? null : measurement.ph, color: reacted.vessel.liquidColor || '#ffffff',
+        phBasis: transfer.failureReason ? null : measurement.basis,
+        phReferenceTemperature_c: transfer.failureReason ? null : measurement.referenceTemperature_c,
+        temperature_c: reacted.vessel.temperature_c, timestamp };
+      set(current => {
+        const activeKinetics = { ...current.activeKinetics }, pendingReactions = { ...current.pendingReactions },
+          dissolvingSubstances = { ...current.dissolvingSubstances };
+        const prevTargetKin = current.activeKinetics[targetVesselId];
+        let finalVessel = reacted.vessel;
+        let finalMixResult = reacted.mixResult;
+        delete pendingReactions[targetVesselId];
+        if (reacted.kinetics && reacted.mixResult) {
+          const rebased = rebaseKineticsForInflow(prevTargetKin, receiver, {
+            vessel: reacted.vessel,
+            kinetics: reacted.kinetics,
+            mixResult: reacted.mixResult,
+          });
+          finalVessel = rebased.vessel;
+          activeKinetics[targetVesselId] = rebased.kinetics;
+          finalMixResult = rebased.mixResult;
+        } else if (!transfer.failureReason && prevTargetKin && prevTargetKin.progress < 1) {
+          const continued = continueActiveReactionAfterSpectatorInflow(prevTargetKin, receiver, reacted.vessel, current.language);
+          finalVessel = continued.vessel;
+          if (continued.kinetics) {
+            activeKinetics[targetVesselId] = continued.kinetics;
+            finalMixResult = current.lastMixResult;
+          } else {
+            delete activeKinetics[targetVesselId];
+            delete dissolvingSubstances[targetVesselId];
+          }
+        } else {
+          delete activeKinetics[targetVesselId];
+          delete dissolvingSubstances[targetVesselId];
+        }
+        const pending = activeKinetics[targetVesselId] ? null : findPendingReaction(finalVessel.substances, finalVessel.temperature_c, isHeated, current.language);
+        if (pending) pendingReactions[targetVesselId] = { ...pending, vesselId: targetVesselId };
+        return { titrationHistory: [...current.titrationHistory, point],
+        vessels: { ...current.vessels, [targetVesselId]: {
+          ...finalVessel, titrationRunId: runId,
+          acidBaseTitration: transfer.failureReason ? receiver.acidBaseTitration
+            : recordAcidBaseDelivery(receiver, burette, transfer.dispensed_ml),
+        } },
+        activeKinetics, pendingReactions, dissolvingSubstances, lastMixResult: finalMixResult };
+      });
+      if (transfer.failureReason) {
+        get().shatterVessel(targetVesselId, transfer.failureReason);
+      }
+      spill(transfer.sample, true);
+  };
+
+  const checkpointBurette = (historyKey: string) => {
+      const committed = get();
+      pushHistorySnapshot('TITRATE', committed.vessels, committed.burners,
+        'Burette delivery', 'Cấp mẫu định lượng từ buret', historyKey);
+      set({ canUndo: checkCanUndo(), canRedo: checkCanRedo() });
+      debounceSaveLocalState(committed.vessels, committed.burners);
+  };
+
   return {
     language: 'vi',
     setLanguage: (lang) => set({ language: lang }),
@@ -867,7 +1239,7 @@ export const useAppStore = create<AppState>((set, get) => {
     gameRunState: 'RUNNING',
     setGameRunState: (state) => set({ gameRunState: state }),
 
-    globalWarning: null,
+    globalWarning: instrumentRecoveryWarning,
     setGlobalWarning: (warning) => {
       if (warning) {
         get().showToast(warning, 'warning');
@@ -1003,7 +1375,7 @@ export const useAppStore = create<AppState>((set, get) => {
           name: 'Flask 1 (HCl)',
           type: 'flask',
           capacity_ml: titration.flaskCapacity_ml,
-          position: [-1.4, restingVesselHeight('flask', titration.flaskCapacity_ml), 0],
+          position: [-2.6, restingVesselHeight('flask', titration.flaskCapacity_ml), 0],
           rotationY: 0,
           isLocked: false,
           substances: [titration.acidFormula],
@@ -1026,7 +1398,8 @@ export const useAppStore = create<AppState>((set, get) => {
           name: 'Beaker 1 (NaOH)',
           type: 'beaker',
           capacity_ml: 250,
-          position: [1.4, -0.135, 0],
+          // Leave room for the aligned flask and its flared base under the burette.
+          position: [2.6, restingVesselHeight('beaker', 250), 0],
           rotationY: 0,
           isLocked: false,
           substances: [titration.reagentFormula],
@@ -1882,7 +2255,7 @@ export const useAppStore = create<AppState>((set, get) => {
       const burette = get().burette;
       set({
         activeKinetics: {}, pendingReactions, dissolvingSubstances: {}, lastMixResult: null,
-        inFlightPours: [], pourEpoch: get().pourEpoch + 1, isPouring: false,
+        pipetteFlights: [], buretteFlights: [], inFlightPours: [], pourEpoch: get().pourEpoch + 1, isPouring: false,
         pipetteSample: null,
         instrumentRinse: null,
         ...(isPrecipitationPractice
@@ -1993,7 +2366,7 @@ export const useAppStore = create<AppState>((set, get) => {
     cameraPreset: 'perspective',
     setCameraPreset: (preset) => set({ cameraPreset: preset }),
     cameraFocusPosition: null,
-    setCameraFocusPosition: (pos) => set({ cameraFocusPosition: pos }),
+    setCameraFocusPosition: (pos) => set({ cameraFocusPosition: pos, detailFocusId: null }),
 
     cameraPanMode: false,
     setCameraPanMode: (active) => set({ cameraPanMode: active }),
@@ -2012,18 +2385,26 @@ export const useAppStore = create<AppState>((set, get) => {
     pendingReactions: {},
     dissolvingSubstances: {},
 
-    tickSimulation: (dt: number) => {
+    tickSimulation: (dt: number, fromFrame = false, integratedFrame = false) => {
+      // The material clock follows individual frames, including those shorter
+      // than a chemistry batch. Never advance twice inside BenchFrameClock.
+      const before = get();
+      if (!integratedFrame && before.pipetteFlights.length)
+        before.advancePipetteFlights(fromFrame ? simulationFrameDt(dt, before) : dt * before.timeScale);
+      if (!integratedFrame && before.buretteFlights.length)
+        before.advanceBuretteFlights(fromFrame ? simulationFrameDt(dt, before) : dt * before.timeScale);
       const state = get();
+      if (fromFrame) {
+        benchFrameClock.advance(dt, state, seconds => {
+          const live = get();
+          if (live.pourEpoch === state.pourEpoch && !live.isSimulationPaused)
+            live.tickSimulation(seconds / live.timeScale, false, true);
+        });
+        return;
+      }
       if (state.isSimulationPaused || !Number.isFinite(dt) || dt <= 0
         || !Number.isFinite(state.timeScale) || state.timeScale <= 0) return;
       const testFrame = typeof process !== 'undefined' && (process.env?.NODE_ENV === 'test' || !!process.env?.VITEST);
-      if (!testFrame) {
-        const frameNow = typeof performance !== 'undefined' ? performance.now() : Date.now();
-        _pendingSimulationDt += acceptedFrameSeconds(dt);
-        if (frameNow - _lastSimulationCommitTime < 50) return;
-        dt = _pendingSimulationDt;
-        _pendingSimulationDt = 0;
-      }
 
       const burners = Object.values(state.burners);
       const hasActiveKinetics = Object.keys(state.activeKinetics).length > 0;
@@ -2035,7 +2416,7 @@ export const useAppStore = create<AppState>((set, get) => {
       const anyHotPlateOn = Object.values(state.vessels).some(v => v.type === 'hot_plate' && v.hotPlate?.isOn);
       const anyFlameEmission = burners.some(b => b.flameEmission !== undefined || b.activeReaction !== undefined);
       const environment = useLabEnvironment.getState().conditions;
-      const anyVesselHot = Object.values(state.vessels).some(v => v.environment !== environment || Math.abs(v.temperature_c - environment.temperature_c) > 1e-5 || v.isBoiling || (v.evaporationRate_g_s ?? 0) > 0 || v.contents.some(item => item.phase === 'g' && item.moles > 1e-12));
+      const anyVesselHot = Object.values(state.vessels).some(v => (v.type !== 'hot_plate' && v.environment !== environment) || Math.abs(v.temperature_c - environment.temperature_c) > 1e-5 || v.isBoiling || (v.evaporationRate_g_s ?? 0) > 0 || v.contents.some(item => item.phase === 'g' && item.moles > 1e-12));
       const anyFoam = Object.values(state.vessels).some(v => (v.foam_ml || 0) > 0
         || (v.hydrogenCombustion?.power_W ?? 0) > 0);
       const anyStopcockDraining = Object.values(state.vessels).some(
@@ -2049,17 +2430,31 @@ export const useAppStore = create<AppState>((set, get) => {
         && ((v.effectHeatInput_W ?? 0) > 0 || (v.thermalHeatingPower_W ?? 0) > 0 || supportsWaterSurface(v)
           || (v.wallCondensation?.inner_g ?? 0) + (v.wallCondensation?.outer_g ?? 0) > 0));
       const anyPhaseChange = Object.values(state.vessels).some(v => !state.activeKinetics[v.id]
-        && !v.id.startsWith('lesson_vessel_') && (partitionLeadIodide(v, 1 / 60) !== null
+        && !v.id.startsWith('lesson_vessel_') && v.contents.length > 0 && (partitionLeadIodide(v, 1 / 60) !== null
           || partitionSodiumChloride(v, 1 / 60, vesselAgitation(v, state) > 0) !== null
+          || stepSpargedGasDissolution(v, 1 / 60) !== null
           || partitionCalcite(v, 1 / 60, vesselAgitation(v, state) > 0) !== null
           || partitionBarite(v, 1 / 60) !== null || partitionCalciumHydroxide(v, 1 / 60) !== null
           || partitionSilverHalide(v, 1 / 60) !== null || partitionMagnesiumHydroxide(v, 1 / 60) !== null
+          || projectIronEquilibrium(v) !== null
+          || stepTrafficLight(v, 1 / 60, vesselAgitation(v, state)) !== null
+          || stepOpenAirOxygenIngress(v, 1 / 60, vesselAgitation(v, state)) !== null
           || stepPrecipitateOxidation(v, 1 / 60, vesselAgitation(v, state)).changed
           || stepHydrateTransitions(v, 1 / 60) !== null
           || stepSolidSublimation(v, 1 / 60) !== null
           || stepSolventExtraction(v, 1 / 60, vesselAgitation(v, state)) !== null));
-      const anyAqueousChange = Object.values(state.vessels).some(v => projectAqueousSolution(v) !== null);
+      const anyAqueousChange = Object.values(state.vessels).some(v => v.contents.length > 0 && projectAqueousSolution(v) !== null);
       const anyLiquidMotion = Object.values(state.vessels).some(v => hasVesselLiquidMotion(v) || vesselAgitation(v, state) > 0);
+      const anyOpenGasTube = Object.values(state.gasTubes).some(tube => {
+        if (!tube.valveOpen) return false;
+        const target = state.vessels[tube.targetVesselId];
+        if (!target || target.isShattered || target.isSealed) return false;
+        if (tube.sourceKind === 'cylinder') return (tube.cylinderRemaining_ml ?? 0) > 0.01;
+        const src = tube.sourceVesselId ? state.vessels[tube.sourceVesselId] : undefined;
+        return ((gasTubePendingPackets.get(tube.id)?.mol ?? 0) > 1e-7)
+          || (!!src && !src.isShattered && (!!state.activeKinetics[src.id]
+            || src.contents.some(item => (item.phase ?? item.state) === 'g' && item.moles > 1e-9)));
+      });
 
       // Fast exit if simulation state has no ongoing physical or chemical dynamics
       if (
@@ -2076,6 +2471,8 @@ export const useAppStore = create<AppState>((set, get) => {
         && !anyPhaseChange
         && !anyAqueousChange
         && !anyFunnelFlow && !anyLiquidMotion
+        && !anyOpenGasTube
+        && !Object.values(state.vessels).some(v => v.probeAir || probeActive(v.gasProbe))
       ) {
         return;
       }
@@ -2085,6 +2482,7 @@ export const useAppStore = create<AppState>((set, get) => {
       const effectiveDt = dt * scale;
       let vesselsUpdated = false;
       let burnersUpdated = false;
+      const completedReactions: Array<{ vessel: VesselState; reactionId?: string }> = [];
       const newVessels = { ...state.vessels };
       const funnelParcels: PourParcel[] = [];
       const condensationDrainages: ReturnType<typeof routeWaterVaporToWall>['wallDrainages'] = [];
@@ -2141,7 +2539,7 @@ export const useAppStore = create<AppState>((set, get) => {
       }
 
       for (const plate of Object.values(newVessels).filter(v => v.type === 'hot_plate')) {
-        const step = stepHotPlate(plate, Object.values(newVessels), effectiveDt);
+        const step = stepHotPlate(plate, Object.values(newVessels), effectiveDt, environment.temperature_c);
         newVessels[plate.id] = step.plate;
         if (step.plate !== plate) vesselsUpdated = true;
         for (const [id, energy] of step.energyByVessel_J) heatByVessel_J.set(id, (heatByVessel_J.get(id) ?? 0) + energy);
@@ -2150,12 +2548,16 @@ export const useAppStore = create<AppState>((set, get) => {
       // One sample heat budget; the final partial flame still transfers its finite energy.
       for (const vId of Object.keys(newVessels)) {
         if (vId.startsWith('lesson_vessel_') || newVessels[vId].type === 'hot_plate') continue;
-        const vesselEnvironment = newVessels[vId].effectsEnvironment
-          ? { ...environment, ...newVessels[vId].effectsEnvironment } : environment;
-        if (newVessels[vId].environment !== vesselEnvironment) vesselsUpdated = true;
-        const v = ensureHeadspaceReference({ ...newVessels[vId], environment: vesselEnvironment });
-        if (v.sealedHeadspace !== newVessels[vId].sealedHeadspace) vesselsUpdated = true;
-        newVessels[vId] = v;
+        const baseVessel = newVessels[vId];
+        const vesselEnvironment = baseVessel.effectsEnvironment
+          ? { ...environment, ...baseVessel.effectsEnvironment } : environment;
+        const envChanged = baseVessel.environment !== vesselEnvironment;
+        const withEnv = envChanged ? { ...baseVessel, environment: vesselEnvironment } : baseVessel;
+        const v = ensureHeadspaceReference(withEnv);
+        if (envChanged || v !== baseVessel) {
+          newVessels[vId] = v;
+          vesselsUpdated = true;
+        }
         const totalHeatingPower = (heatByVessel_J.get(vId) ?? 0) / effectiveDt
           + (v.isShattered ? 0 : Math.max(0, v.effectHeatInput_W ?? 0));
 
@@ -2184,13 +2586,19 @@ export const useAppStore = create<AppState>((set, get) => {
         }
 
         // The equilibrium boiling solver has no metastable nucleation model.
-        // Do not invent random surges or create spill inventory from a temperature flag.
+        // Do not invent random surges from temperature alone; only retain an active
+        // finite wrong-order acid-dilution flash-boiling surge until its timer decays.
+        const nowMsTick = Date.now();
+        const activeAcidSplatter = !!(v.acidSplatterUntil_ms && nowMsTick < v.acidSplatterUntil_ms && currentVol > 0.1);
         const isSuperheated = false;
-        const bumpingSurge = false;
+        const bumpingSurge = activeAcidSplatter;
 
         // Acid/ammonia in water are not automatically visible aerosol clouds.
-        // Dedicated finite gas-reaction effects own NH4Cl smoke/NO2 plumes.
-        const fumingIntensity = 0;
+        // Dedicated finite gas-reaction effects own NH4Cl smoke/NO2 plumes; keep
+        // thermal steam fuming during an active wrong-order H2SO4 dilution surge.
+        const fumingIntensity = activeAcidSplatter
+          ? Math.max(0.2, Math.min(0.94, ((v.acidSplatterUntil_ms! - nowMsTick) / 3800) * 0.94))
+          : 0;
         const fumingColor = '#f8fafc';
 
         const currentOrganicVol = v.immiscibleOrganicVolume_ml || 0;
@@ -2272,9 +2680,10 @@ export const useAppStore = create<AppState>((set, get) => {
         }
 
         // Check if a pending reaction condition has now been reached by heating
-        if (newPending[vId] && !newKinetics[vId]) {
+        if (!newKinetics[vId] && !vId.startsWith('lesson_vessel_')) {
           const pending = newPending[vId];
-          if (curTemp >= pending.minTemp_c) {
+          if ((pending && curTemp >= pending.minTemp_c)
+            || (curTemp >= 65 && curTemp <= 98 && glucoseCopperProgram(newVessels[vId]))) {
             const heated = newVessels[vId];
             const plan = planConditionedContact(heated, state.language, (heatByVessel_J.get(vId) ?? 0) > 0);
             if (plan) {
@@ -2522,6 +2931,7 @@ export const useAppStore = create<AppState>((set, get) => {
               hasGas: false
             };
           }
+          completedReactions.push({ vessel: newVessels[vId], reactionId: kinetics.reactionId });
           delete newKinetics[vId];
           delete newDissolving[vId];
         }
@@ -2562,6 +2972,12 @@ export const useAppStore = create<AppState>((set, get) => {
           vessel = newVessels[id] = { ...vessel, ...saltPhase };
           vesselsUpdated = true;
         }
+        const spargedGas = !newKinetics[id] && !id.startsWith('lesson_vessel_')
+          ? stepSpargedGasDissolution(vessel, effectiveDt) : null;
+        if (spargedGas) {
+          vessel = newVessels[id] = { ...vessel, ...spargedGas };
+          vesselsUpdated = true;
+        }
         const calcitePhase = !newKinetics[id] && !id.startsWith('lesson_vessel_')
           ? partitionCalcite(vessel, effectiveDt, vesselAgitation(vessel, state) > 0) : null;
         if (calcitePhase) {
@@ -2581,9 +2997,22 @@ export const useAppStore = create<AppState>((set, get) => {
           vesselsUpdated = true;
         }
         if (!newKinetics[id] && !id.startsWith('lesson_vessel_')) {
-          const oxStep = stepPrecipitateOxidation(vessel, effectiveDt, vesselAgitation(vessel, state));
+          const agitation = vesselAgitation(vessel, state);
+          const indicator = stepTrafficLight(vessel, effectiveDt, agitation) ?? projectIronEquilibrium(vessel);
+          if (indicator) {
+            vessel = newVessels[id] = { ...vessel, ...indicator };
+            vesselsUpdated = true;
+          }
+          const airO2 = stepOpenAirOxygenIngress(vessel, effectiveDt, agitation);
+          if (airO2) {
+            vessel = newVessels[id] = { ...vessel, ...airO2 };
+            vesselsUpdated = true;
+          }
+          const oxStep = stepPrecipitateOxidation(vessel, effectiveDt, agitation);
           if (oxStep.changed) {
-            vessel = newVessels[id] = { ...vessel, contents: oxStep.contents };
+            const nextOxVessel = { ...vessel, contents: oxStep.contents };
+            const oxVisual = computeOxidationPrecipitateAppearance(nextOxVessel);
+            vessel = newVessels[id] = oxVisual ? { ...nextOxVessel, ...oxVisual } : nextOxVessel;
             vesselsUpdated = true;
           }
           const hydPatch = stepHydrateTransitions(vessel, effectiveDt);
@@ -2624,29 +3053,51 @@ export const useAppStore = create<AppState>((set, get) => {
       // H2O(g). Advance each wall once, then share its remaining finite budget
       // between explicitly connected condensers and the external exhaust.
       for (const id of Object.keys(newVessels)) {
-        let current = newVessels[id];
+        const beforeRoute = newVessels[id];
+        let current = beforeRoute;
         if (id.startsWith('lesson_vessel_') || current.type === 'hot_plate') continue;
+        const prevVessel = state.vessels[id] ?? current;
         const finalGas = projectEscapedGas(current);
         if (finalGas) current = { ...current, ...finalGas };
-        current = { ...current, gasFlux: measureGasFlux(current, state.vessels[id] ?? current, effectiveDt) };
+        const nextFlux = measureGasFlux(current, prevVessel, effectiveDt);
+        const prevFlux = current.gasFlux;
+        const nextHasFlux = Object.keys(nextFlux.generated_mol_s).length > 0 || Object.keys(nextFlux.escaped_mol_s).length > 0;
+        const prevHasFlux = !!prevFlux && (Object.keys(prevFlux.generated_mol_s).length > 0 || Object.keys(prevFlux.escaped_mol_s).length > 0);
+        if (nextHasFlux || prevHasFlux || !prevFlux) {
+          current = { ...current, gasFlux: nextFlux };
+        }
+        current = stepObservation(current, prevVessel, effectiveDt, !!prevVessel.gasProbe && state.gasTubeIds.some(key =>
+          state.gasTubes[key]?.sourceVesselId === id || state.gasTubes[key]?.targetVesselId === id));
         const caps = surfaceByVessel.get(id) ?? [];
-        const routed = routeWaterVaporToWall(current, state.vessels[id] ?? current, effectiveDt, wallThermalHandoffs.get(id), caps);
+        const routed = routeWaterVaporToWall(current, prevVessel, effectiveDt, wallThermalHandoffs.get(id), caps);
         for (const p of caps) surfaceUpdates.set(p.id, routed.surfaceCaps.find(next => next.id === p.id) ?? null);
         surfaceWaterExchange = addSurfaceWaterExchange(surfaceWaterExchange, routed.surfaceExchange);
-        newVessels[id] = routed.vessel;
+        if (routed.vessel !== beforeRoute) {
+          newVessels[id] = routed.vessel;
+          vesselsUpdated = true;
+        }
         vaporBudgets.set(id, routed.availableVapor_g);
         vaporEnergyBudgets.set(id, routed.availableVaporEnergy_J);
         vaporTemperatureBudgets.set(id, routed.availableVaporTemperatureMass_c_g);
-        condensationDrainages.push(...routed.wallDrainages);
-        vesselsUpdated = true;
+        if (routed.wallDrainages.length > 0) condensationDrainages.push(...routed.wallDrainages);
       }
       const condensed = transferWaterCondensate(newVessels, vaporBudgets, effectiveDt, vaporEnergyBudgets);
-      if (condensed !== newVessels) Object.assign(newVessels, condensed);
+      if (condensed !== newVessels) {
+        Object.assign(newVessels, condensed);
+        vesselsUpdated = true;
+      }
       for (const [id, vapor] of vaporBudgets) {
         const current = newVessels[id];
         const final = finalizeWaterVaporOutflow(current, state.vessels[id] ?? current, vapor, effectiveDt,
           vaporEnergyBudgets.get(id), vaporTemperatureBudgets.get(id));
-        newVessels[id] = { ...final, ...projectAqueousSolution(final) };
+        const projected = final.contents.length > 0 ? projectAqueousSolution(final) : null;
+        if (projected) {
+          newVessels[id] = { ...final, ...projected };
+          vesselsUpdated = true;
+        } else if (final !== current) {
+          newVessels[id] = final;
+          vesselsUpdated = true;
+        }
       }
       const displacementOverflows: VfxEventMap['vessel:overflow'][] = [];
       for (const [id, current] of Object.entries(newVessels)) {
@@ -2677,7 +3128,8 @@ export const useAppStore = create<AppState>((set, get) => {
         }
         if (vessel.recentPourContact?.remaining_s !== undefined && vessel.recentPourContact.remaining_s > 0) {
           newVessels[id] = { ...newVessels[id], recentPourContact: { ...vessel.recentPourContact,
-            remaining_s: Math.max(0, vessel.recentPourContact.remaining_s - effectiveDt) } };
+            remaining_s: Math.max(0, vessel.recentPourContact.remaining_s - effectiveDt
+              * (vessel.recentPourContact.impactId ? 1 + 1.8 * vesselAgitation(vessel, state) : 1)) } };
           vesselsUpdated = true;
         }
       }
@@ -2688,10 +3140,106 @@ export const useAppStore = create<AppState>((set, get) => {
       const workbenchEscapedGas_g = { ...get().workbenchEscapedGas_g };
       for (const [formula, grams] of Object.entries(spillStep.escapedGas_g))
         workbenchEscapedGas_g[formula] = (workbenchEscapedGas_g[formula] ?? 0) + grams;
+      // Interactive 3D Gas Delivery Tubes: finite molar transport (Vessel->Vessel & Cylinder->Vessel)
+      let gasTubesUpdated = false;
+      const newGasTubes = { ...state.gasTubes };
+      const gasTubeFlushes: Array<{ tubeId: string; targetId: string; gasFormula: string; volume_ml: number }> = [];
+      const wallNowMs = Date.now();
+      for (const tube of Object.values(state.gasTubes)) {
+        if (!tube.valveOpen) continue;
+        const target = newVessels[tube.targetVesselId];
+        if (!target || target.isShattered || target.isSealed) continue;
+        if (tube.sourceKind === 'vessel') {
+          const src = tube.sourceVesselId ? newVessels[tube.sourceVesselId] : undefined;
+          if (!src || src.isShattered) continue;
+          const fluxMap = src.gasFlux?.escaped_mol_s;
+          let dominantGas: string | null = null;
+          let dominantRate = 0;
+          if (fluxMap) {
+            for (const [formula, rate] of Object.entries(fluxMap)) {
+              if (!Number.isFinite(rate) || rate <= 1e-10 || sameMolecularFormula(formula, 'H2O')) continue;
+              if (rate > dominantRate) {
+                dominantRate = rate;
+                dominantGas = formula;
+              }
+            }
+          }
+          if (dominantGas && dominantRate > 0) {
+            const catalogGas = resolveCatalogGasFormula(dominantGas);
+            if (catalogGas) {
+              const stepMol = dominantRate * effectiveDt;
+              const tempK = Math.max(200, (src.temperature_c ?? 25) + 273.15);
+              const stepMl = stepMol * 82.057366 * tempK;
+              const prevPkt = gasTubePendingPackets.get(tube.id);
+              const accMol = (prevPkt && prevPkt.gasFormula === catalogGas ? prevPkt.mol : 0) + stepMol;
+              const accMl = (prevPkt && prevPkt.gasFormula === catalogGas ? prevPkt.volume_ml : 0) + stepMl;
+              gasTubePendingPackets.set(tube.id, { gasFormula: catalogGas, mol: accMol, volume_ml: accMl });
+              newGasTubes[tube.id] = {
+                ...tube,
+                activeGasFormula: dominantGas,
+                delivered_mol: tube.delivered_mol + stepMol,
+                delivered_ml: tube.delivered_ml + stepMl,
+                lastPulseAt_ms: wallNowMs,
+              };
+              gasTubesUpdated = true;
+            }
+          }
+          const pendingPkt = gasTubePendingPackets.get(tube.id);
+          const sourceDone = !newKinetics[src.id] && dominantRate <= 1e-10;
+          if (pendingPkt && pendingPkt.volume_ml > 0.05 && (pendingPkt.volume_ml >= 3.0 || testFrame || sourceDone) && !gasTubeInFlight.has(tube.id)) {
+            gasTubeFlushes.push({
+              tubeId: tube.id,
+              targetId: tube.targetVesselId,
+              gasFormula: pendingPkt.gasFormula,
+              volume_ml: pendingPkt.volume_ml,
+            });
+            gasTubePendingPackets.delete(tube.id);
+          }
+        } else if (tube.sourceKind === 'cylinder' && tube.cylinderGas) {
+          const remaining = tube.cylinderRemaining_ml ?? 0;
+          if (remaining > 0.01) {
+            const stepMl = Math.min(remaining, Math.max(0.5, tube.flowRate_ml_s) * effectiveDt);
+            const tempK = Math.max(200, (target.temperature_c ?? 25) + 273.15);
+            const stepMol = stepMl / (82.057366 * tempK);
+            const nextRemaining = Math.max(0, remaining - stepMl);
+            const prevPkt = gasTubePendingPackets.get(tube.id);
+            const accMol = (prevPkt && prevPkt.gasFormula === tube.cylinderGas ? prevPkt.mol : 0) + stepMol;
+            const accMl = (prevPkt && prevPkt.gasFormula === tube.cylinderGas ? prevPkt.volume_ml : 0) + stepMl;
+            gasTubePendingPackets.set(tube.id, { gasFormula: tube.cylinderGas, mol: accMol, volume_ml: accMl });
+            newGasTubes[tube.id] = {
+              ...tube,
+              cylinderRemaining_ml: nextRemaining,
+              valveOpen: nextRemaining > 0.01 ? tube.valveOpen : false,
+              activeGasFormula: tube.cylinderGas,
+              delivered_mol: tube.delivered_mol + stepMol,
+              delivered_ml: tube.delivered_ml + stepMl,
+              lastPulseAt_ms: wallNowMs,
+            };
+            gasTubesUpdated = true;
+            if ((accMl >= 4.0 || testFrame || nextRemaining <= 0.01) && !gasTubeInFlight.has(tube.id)) {
+              gasTubeFlushes.push({
+                tubeId: tube.id,
+                targetId: tube.targetVesselId,
+                gasFormula: tube.cylinderGas,
+                volume_ml: accMl,
+              });
+              gasTubePendingPackets.delete(tube.id);
+            }
+          }
+        }
+      }
+
+      let updatedReactionHistory = state.reactionHistory;
+      if (completedReactions.length > 0) {
+        for (const item of completedReactions) {
+          updatedReactionHistory = completeVesselReactionHistory(updatedReactionHistory, item.vessel, item.reactionId);
+        }
+      }
+      const historyChanged = updatedReactionHistory !== state.reactionHistory;
+
       const now = typeof performance !== 'undefined' ? performance.now() : Date.now();
       // Cadence is gated before integration; never drop an integrated step.
-      if (vesselsUpdated || burnersUpdated || kineticsCountChanged || advancedSpills !== get().spills) {
-        _lastSimulationCommitTime = now;
+      if (vesselsUpdated || burnersUpdated || kineticsCountChanged || gasTubesUpdated || historyChanged || advancedSpills !== get().spills) {
         set({
           vessels: newVessels,
           inFlightPours: funnelParcels.length || condensationDrainages.length
@@ -2703,7 +3251,9 @@ export const useAppStore = create<AppState>((set, get) => {
           workbenchEscapedGas_g,
           activeKinetics: newKinetics,
           pendingReactions: newPending,
-          dissolvingSubstances: newDissolving
+          dissolvingSubstances: newDissolving,
+          ...(gasTubesUpdated ? { gasTubes: newGasTubes } : {}),
+          ...(historyChanged ? { reactionHistory: updatedReactionHistory } : {}),
         });
         if (surfaceUpdates.size) debounceSaveLocalState(get().vessels, get().burners);
         if (spillChanged && now - lastSpillCheckpoint >= 2000) {
@@ -2716,6 +3266,17 @@ export const useAppStore = create<AppState>((set, get) => {
           && ironSample.contents !== state.vessels[ironId]?.contents && (!newKinetics[ironId] || now - lastIronCheckpoint >= 350);
         if (ironCheckpoint) lastIronCheckpoint = now;
         if (completedPracticeStir || ironCheckpoint) debounceSaveLocalState(get().vessels, get().burners);
+      }
+      for (const flush of gasTubeFlushes) {
+        gasTubeInFlight.add(flush.tubeId);
+        void get()
+          .mixSubstances(flush.targetId, flush.gasFormula, flush.volume_ml, undefined, {
+            revealInspector: false,
+            reactionSource: 'gas_tube',
+          })
+          .finally(() => {
+            gasTubeInFlight.delete(flush.tubeId);
+          });
       }
       // Failure consumes the committed, already-reacted sample. Calling it
       // before the frame commit would restore the broken vessel's old contents.
@@ -2793,7 +3354,15 @@ export const useAppStore = create<AppState>((set, get) => {
       set({ pipetteSample: sample ? prepareAliquotContact(sample) : null });
       debounceSaveLocalState(get().vessels, get().burners);
     },
-    commitPipetteTransfer: ({ vessel, sample, withdrawal, kinetics, mixResult, failureReason }) => {
+    pipetteFlights: persisted?.materials?.pipetteFlights ?? [],
+    advancePipetteFlights: dt => {
+      const state = get();
+      if (!Number.isFinite(dt) || dt <= 0 || state.isSimulationPaused || !state.pipetteFlights.length) return;
+      for (const flight of state.pipetteFlights) advancePipetteDose(flight, dt);
+      debounceSaveLocalState(get().vessels, get().burners);
+    },
+    commitPipetteTransfer: change => {
+      const { vessel, sample, withdrawal } = change;
       const previous = get(), original = previous.vessels[vessel.id], held = previous.pipetteSample;
       if (!original || original.isShattered || original.isSealed || original.isLocked
         || previous.isSimulationPaused || previous.moveMode || previous.draggingVesselId
@@ -2805,32 +3374,35 @@ export const useAppStore = create<AppState>((set, get) => {
         || !Number.isFinite(sample.volume_ml) || sample.volume_ml < 0 || sample.volume_ml > 10
         || sample.contents.some(row => !Number.isFinite(row.mass_g) || row.mass_g < 0
           || !Number.isFinite(row.moles) || row.moles < 0)) return false;
-      if (!failureReason && !makePipettePresentation({ target: original, epoch: previous.pourEpoch,
-        direction: withdrawal ? 'aspirate' : 'dispense', volume_ml: volume,
+      if (!withdrawal && (!held || previous.instrumentRinse?.tool === 'pipette'
+        || previous.pipetteFlights.length >= MAX_PIPETTE_PRESENTATIONS)) return false;
+      const input = { target: original, epoch: previous.pourEpoch,
+        direction: withdrawal ? 'aspirate' as const : 'dispense' as const, volume_ml: volume,
         before: { volume_ml: held?.volume_ml ?? 0, color: held?.color ?? null },
         after: { volume_ml: sample.volume_ml, color: sample.volume_ml > 0 ? sample.color : null },
-      }, 1)) return false;
-      if (get().instrumentRinse?.tool === 'pipette') get().cancelInstrumentRinse();
-      set(s => {
-        const activeKinetics = { ...s.activeKinetics }, pendingReactions = { ...s.pendingReactions }, dissolvingSubstances = { ...s.dissolvingSubstances };
-        const continued = withdrawal ? continueReactionAfterOutflow(s.activeKinetics[vessel.id], vessel, s.language) : kinetics;
-        delete activeKinetics[vessel.id]; delete pendingReactions[vessel.id]; delete dissolvingSubstances[vessel.id];
-        if (continued) activeKinetics[vessel.id] = continued;
-        else {
-          const pending = findPendingReaction(vessel.substances, vessel.temperature_c, false, s.language);
-          if (pending) pendingReactions[vessel.id] = { ...pending, vesselId: vessel.id };
-        }
-        return { vessels: { ...s.vessels, [vessel.id]: { ...vessel, ...projectAqueousSolution(vessel) } },
-          pipetteSample: sample.volume_ml === 0 && sample.mass_g === 0 ? null : sample, activeKinetics, pendingReactions, dissolvingSubstances,
-          ...(mixResult !== undefined ? { lastMixResult: mixResult } : {}) };
-      });
-      if (!withdrawal && failureReason) get().shatterVessel(vessel.id, failureReason);
-      if (!failureReason) useInstrumentStore.getState().enqueuePipettePresentation({
-        target: original, epoch: previous.pourEpoch, direction: withdrawal ? 'aspirate' : 'dispense', volume_ml: volume,
-        before: { volume_ml: held?.volume_ml ?? 0, color: held?.color ?? null },
-        after: { volume_ml: sample.volume_ml, color: sample.volume_ml > 0 ? sample.color : null },
-      });
-      debounceSaveLocalState(get().vessels, get().burners);
+        optics: !withdrawal && held ? instrumentOptics(original, aliquotContactColor(held.contents, original, held.color)) : undefined };
+      const instrument = useInstrumentStore.getState();
+      const receipt = makePipettePresentation(input, instrument.pipettePresentationSequence + 1);
+      if (!receipt || !instrument.enqueuePipettePresentation(input)) return false;
+      if (withdrawal) {
+        if (previous.instrumentRinse?.tool === 'pipette') get().cancelInstrumentRinse();
+        applyPipetteContact(original, held, volume, change, previous.pipetteFlights);
+        debounceSaveLocalState(get().vessels, get().burners);
+        return true;
+      }
+      const displayDelay = instrument.pipettePresentations.filter(item => item.epoch === previous.pourEpoch)
+        .reduce((sum, item) => sum + Math.max(0, item.duration_s - item.elapsed_s), 0);
+      const delay = previous.pipetteFlights.reduce((time, { receipt }) =>
+        Math.max(time, receipt.duration_s - receipt.elapsed_s), displayDelay);
+      const historyKey = 'pipette:' + previous.pourEpoch + ':' + receipt.id;
+      const dose = scalePourSample(held!, volume / held!.volume_ml);
+      dose.volume_ml = volume;
+      const flight = { receipt: { ...receipt, elapsed_s: -delay }, sample: dose,
+        revision: original.effectSampleRevision ?? 0, historyKey };
+      pushHistorySnapshot('POUR', previous.vessels, previous.burners, 'Before pipette delivery', 'Trước khi chuyển mẫu bằng pipet');
+      set({ pipetteSample: sample.volume_ml === 0 && sample.mass_g === 0 ? null : sample,
+        pipetteFlights: [...previous.pipetteFlights, flight] });
+      recordPipette(historyKey);
       return true;
     },
     discardPipetteSample: () => {
@@ -2966,7 +3538,9 @@ export const useAppStore = create<AppState>((set, get) => {
         else if (currentVessel.isSealed && !currentVessel.sealedHeadspace) {
           next.sealedHeadspace = ensureHeadspaceReference(currentVessel).sealedHeadspace;
         }
+        if (state.isSealed) { next.gasProbe = undefined; next.probeAir = undefined; }
         if (state.isSealed === false) {
+          if (currentVessel.isSealed) next.probeAir = traceMouth(next, undefined, 0.1, true);
           const history = waterVaporReleasedHistoryG(next), escapedBefore = next.escapedGas_g ?? {};
           const vent = projectEscapedGas(next);
           if (vent) {
@@ -3194,6 +3768,15 @@ export const useAppStore = create<AppState>((set, get) => {
         const activeKinetics = { ...s.activeKinetics }, pendingReactions = { ...s.pendingReactions },
           dissolvingSubstances = { ...s.dissolvingSubstances };
         delete activeKinetics[id]; delete pendingReactions[id]; delete dissolvingSubstances[id];
+        const nextGasTubes = { ...s.gasTubes };
+        let tubesRemoved = false;
+        for (const [tid, tube] of Object.entries(nextGasTubes)) {
+          if (tube.sourceVesselId === id || tube.targetVesselId === id) {
+            delete nextGasTubes[tid];
+            gasTubePendingPackets.delete(tid);
+            tubesRemoved = true;
+          }
+        }
         const inFlightPours = s.inFlightPours.map(p => p.stage === 'surface' && p.targetId === id ? detachSurfaceDrop(p, s.vessels[id]) : p);
         persistHistorySnapshot('REMOVE_VESSEL', updated, s.burners, `Removed vessel`, `Xóa bình nghiệm`, { ...materials(), inFlightPours });
         persistLabState(updated, s.burners, { ...materials(), inFlightPours });
@@ -3205,6 +3788,7 @@ export const useAppStore = create<AppState>((set, get) => {
           stirringVesselId: s.stirringVesselId === id ? null : s.stirringVesselId,
           activeLitmusVesselId: s.activeLitmusVesselId === id ? null : s.activeLitmusVesselId,
           activeKinetics, pendingReactions, dissolvingSubstances,
+          ...(tubesRemoved ? { gasTubes: nextGasTubes, gasTubeIds: Object.keys(nextGasTubes) } : {}),
           canUndo: checkCanUndo(),
           canRedo: checkCanRedo()
         };
@@ -3239,10 +3823,10 @@ export const useAppStore = create<AppState>((set, get) => {
       });
     },
 
-    focusVessel: (id) => {
+    focusVessel: (id, closeUp = false) => {
       const v = get().vessels[id];
       if (v) {
-        set({ cameraFocusPosition: [...v.position], selectedVesselId: id });
+        set({ cameraFocusPosition: [...v.position], selectedVesselId: id, detailFocusId: closeUp ? id : null });
       }
     },
 
@@ -3281,7 +3865,7 @@ export const useAppStore = create<AppState>((set, get) => {
           effectHeatInput_W: 0, effectHeatHandle: undefined,
           evaporationRate_g_s: 0, waterVaporOutflow_g_s: 0, waterVaporPartialPressure_Pa: 0,
           waterVaporReleased_g: waterVaporReleasedHistoryG(v) + released.waterVaporVented_g,
-          gasFlux: undefined,
+          probeAir: undefined, gasProbe: undefined, gasFlux: undefined,
           filterPaperResidue_g: 0,
           filterPaperResidueSubstance: undefined,
           immiscibleOrganicVolume_ml: 0,
@@ -3372,7 +3956,7 @@ export const useAppStore = create<AppState>((set, get) => {
           studioProgramId: undefined, studioSpecimenVariant: undefined, ignitedProgramId: undefined,
           programHeatApplied_J: 0, gasReplayBlocked: false,
           effectHeatInput_W: 0, effectHeatHandle: undefined,
-          thermalHeatingPower_W: 0, hydrogenCombustion: undefined, gasFlux: undefined,
+          thermalHeatingPower_W: 0, hydrogenCombustion: undefined, probeAir: undefined, gasProbe: undefined, gasFlux: undefined,
           recentPourContact: undefined, liquidOptics: undefined, liquidColor: undefined,
           isBoiling: false, boilingIntensity: 0, hasGas: false, gasRate: 0,
           hasPrecipitate: false, precipitateAmount_g: 0, precipitateSubstance: undefined,
@@ -4020,6 +4604,7 @@ export const useAppStore = create<AppState>((set, get) => {
       if (!b) return;
       set({
         selectedBurnerId: id,
+        detailFocusId: null,
         cameraFocusPosition: [b.position[0], b.position[1] + 0.55, b.position[2]],
       });
     },
@@ -4072,10 +4657,63 @@ export const useAppStore = create<AppState>((set, get) => {
       const state = get(), plate = state.vessels[id];
       if (!plate || plate.type !== 'hot_plate' || plate.isShattered) return false;
       const hotPlate = { ...(plate.hotPlate ?? { isOn: false, setPoint_c: 100 }),
+        ...(options.isOn === false ? { studyReceiverId: undefined } : {}),
         ...(options.isOn === undefined ? {} : { isOn: options.isOn }),
         ...(options.setPoint_c === undefined ? {} : { setPoint_c: hotPlateSetpoint(options.setPoint_c) }) };
       const vessels = { ...state.vessels, [id]: { ...plate, hotPlate } };
       set({ vessels });
+      debounceSaveLocalState(vessels, state.burners);
+      return true;
+    },
+
+    // One atomic move. A study heater follows its own sample only while in contact.
+    setStudyHeat: (vesselId, target) => {
+      const state = get(), sample = state.vessels[vesselId];
+      if (!sample || state.isSimulationPaused || state.moveMode || state.pouringChemical || state.isMixing
+        || sample.isShattered || sample.isLocked || sample.heldByTongsId || vesselId.startsWith('lesson_vessel_')
+        || Math.abs(sample.rotationZ ?? 0) >= 0.1 || !HOT_PLATE_RECEIVERS.includes(sample.type)
+        || (target !== null && (sample.isSealed || !Number.isFinite(target)))) return false;
+      const heating = target !== null;
+      let plate = Object.values(state.vessels).find(p => onHotPlate(p, sample));
+      if (!plate && !heating) return false;
+      const others = { ...state.vessels };
+      delete others[vesselId];
+      const noRoom = () => {
+        set({ globalWarning: state.language === 'en' ? 'Clear space on the bench.' : 'Cần thêm chỗ trống trên bàn.' });
+        return false;
+      };
+      if (!plate) {
+        const id = 'study_plate_' + vesselId;
+        const previous = others[id];
+        if (previous) {
+          if (previous.type !== 'hot_plate' || previous.isLocked || previous.isShattered || previous.hotPlate?.isOn
+            || Object.values(others).some(other => onHotPlate(previous, other))) return noRoom();
+          plate = previous;
+        } else {
+          const position = findBenchPosition('hot_plate', 0, currentBenchObstacles({ ...state, vessels: others }),
+            sample.position, benchRadius(sample.type, sample.capacity_ml));
+          if (!position) return noRoom();
+          plate = { id, position, name: state.language === 'en' ? 'Hot plate' : 'Bếp gia nhiệt', type: 'hot_plate',
+            capacity_ml: 0, rotationY: 0, isLocked: false, contents: [], substances: [], volume_ml: 0, volume: 0,
+            mass_g: 0, temperature_c: useLabEnvironment.getState().conditions.temperature_c, ph: 7,
+            hasPrecipitate: false, hasGas: false, isBoiling: false };
+        }
+      }
+      const position = heating ? hotPlatePosition(plate, sample)
+        : findBenchPosition(sample.type, sample.capacity_ml, currentBenchObstacles({ ...state, vessels: others }), sample.position);
+      if (!position) {
+        state.setHotPlate(plate.id, { isOn: false });
+        return noRoom();
+      }
+      let vessels: Record<string, VesselState> = { ...others,
+        [plate.id]: { ...plate, hotPlate: { ...plate.hotPlate, isOn: heating,
+          studyReceiverId: heating ? vesselId : undefined,
+          setPoint_c: hotPlateSetpoint(target ?? plate.hotPlate?.setPoint_c ?? 100) } },
+        [vesselId]: { ...sample, position, rotationZ: 0, physicalMotion: undefined } };
+      if (stockDoseBlocksRelocation(state, vessels)) return false;
+      vessels = relocateVesselStocks(state.vessels, vessels, moveCarriedVesselIds(state));
+      set({ vessels, vesselIds: Object.keys(vessels), globalWarning: null,
+        ...(state.selectedVesselId === vesselId ? { cameraFocusPosition: [...position] as [number, number, number] } : {}) });
       debounceSaveLocalState(vessels, state.burners);
       return true;
     },
@@ -4087,10 +4725,10 @@ export const useAppStore = create<AppState>((set, get) => {
         || !HOT_PLATE_RECEIVERS.includes(vessel.type)) return false;
       const occupied = Object.values(state.vessels).some(other => other.id !== vesselId && other.id !== plateId
         && Math.hypot(other.position[0] - plate.position[0], other.position[2] - plate.position[2]) < 0.55
-        && Math.abs(other.position[1] - plate.position[1] - PLATE_TOP_Y) < 0.1);
+        && Math.abs(other.position[1] - hotPlatePosition(plate, other)[1]) < 0.1);
       if (occupied) { set({ globalWarning: 'Mặt bếp đã có dụng cụ; di chuyển dụng cụ đó trước.' }); return false; }
       let vessels = { ...state.vessels, [vesselId]: { ...vessel,
-        position: [plate.position[0], plate.position[1] + PLATE_TOP_Y, plate.position[2]] as [number, number, number],
+        position: hotPlatePosition(plate, vessel),
         rotationZ: 0, physicalMotion: undefined } };
       if (stockDoseBlocksRelocation(state, vessels)) return false;
       vessels = relocateVesselStocks(state.vessels, vessels, moveCarriedVesselIds(state));
@@ -4181,7 +4819,7 @@ export const useAppStore = create<AppState>((set, get) => {
           temperature_c: vessel.temperature_c, volume_ml: vessel.volume_ml, pH: vessel.ph,
           isSealed: vessel.isSealed ?? false, requireInventory: true,
           ignitedProgramId: kinetics.initialVesselBaseline.ignitedProgramId,
-          isHeated: vesselHasBurnerHeat(vessel, state.burners),
+          isHeated: receivesBenchHeat(vessel, state),
         });
         if (!assessment.ready) { set({ globalWarning: assessment.unmet.join(' ') }); return false; }
       }
@@ -4310,7 +4948,8 @@ export const useAppStore = create<AppState>((set, get) => {
       const state = get();
       const burette = state.burette;
       const receiver = state.vessels[targetVesselId];
-      if (state.isSimulationPaused || state.moveMode || state.draggingVesselId) return;
+      if (state.isSimulationPaused || state.moveMode || state.draggingVesselId || state.instrumentRinse
+        || state.buretteFlights.length >= MAX_BURETTE_PRESENTATIONS) return;
       const standPosition = burette.position;
       if (buretteTargetProblem(receiver, standPosition)
         || !useInstrumentStore.getState().canQueueBurettePresentation(state.pourEpoch)) return;
@@ -4325,64 +4964,46 @@ export const useAppStore = create<AppState>((set, get) => {
       const transfer = dispenseAliquot(receiver, sample, dropVol);
       if (transfer.dispensed_ml <= 0) return;
       const presentation = { target: receiver, epoch: state.pourEpoch, standPosition,
-        volume_ml: transfer.dispensed_ml, color: sample.color, initialAge_s };
-      if (!transfer.failureReason && !makeBurettePresentation(presentation, 1)) return;
-      const newVol = Math.max(0, burette.currentVolume_ml - transfer.dispensed_ml);
-      const isHeated = vesselHasBurnerHeat(receiver, state.burners);
-      const reacted = transfer.failureReason ? { vessel: transfer.vessel, kinetics: null, mixResult: null }
-        : reactAliquotMixture(transfer.vessel, state.language, isHeated);
-      let lastReading: TitrationPoint | undefined;
-      for (let i = state.titrationHistory.length - 1; i >= 0; i--) {
-        if (state.titrationHistory[i].vesselId !== targetVesselId) continue;
-        lastReading = state.titrationHistory[i];
-        break;
-      }
-      const sampleRevision = receiver.effectSampleRevision ?? 0;
-      // A preset can replace a vessel under the same id, and removing a curve
-      // must not make an earlier curve eligible to receive new points.
-      const previous = lastReading?.runId && lastReading.runId === receiver.titrationRunId
-        && lastReading.sampleRevision === sampleRevision
-        && lastReading.concentration_M === burette.concentration_M && lastReading.reagentFormula
-        && sameMolecularFormula(lastReading.reagentFormula, burette.reagentFormula) ? lastReading : undefined;
-      const timestamp = Date.now();
-      const runId = previous?.runId ?? (globalThis.crypto?.randomUUID?.() ?? `${timestamp}-${Math.random().toString(36).slice(2)}`);
-      const historyKey = `burette:${state.pourEpoch}:${targetVesselId}:${runId}`;
+        volume_ml: transfer.dispensed_ml, color: sample.color, initialAge_s,
+        optics: instrumentOptics(receiver, resolveContactPlumeColor(burette.reagentFormula, receiver, sample.color)) };
+      const receipt = makeBurettePresentation(presentation, useInstrumentStore.getState().burettePresentationSequence + 1);
+      if (!receipt) return;
+      const dose = transfer.dispensed_ml === dropVol ? sample : buretteAliquot(chemical, burette.reagentFormula,
+        burette.concentration_M, transfer.dispensed_ml, sample.temperature_c);
+      if (!dose) return;
+      const revision = receiver.effectSampleRevision ?? 0;
+      const historyKey = JSON.stringify(['burette', state.pourEpoch, targetVesselId, revision,
+        burette.reagentFormula, burette.concentration_M]);
       if (!hasCurrentHistoryCoalesceKey(historyKey))
         pushHistorySnapshot('TITRATE', state.vessels, state.burners, 'Before burette delivery', 'Trước khi cấp mẫu từ buret');
-      const measurement = sampleMeasurement(reacted.vessel);
-      const point: TitrationPoint = { vesselId: targetVesselId, runId, sampleRevision,
-        volumeAdded_ml: (previous?.volumeAdded_ml ?? 0) + transfer.dispensed_ml,
-        dispensedVolume_ml: transfer.dispensed_ml, reagentFormula: burette.reagentFormula, concentration_M: burette.concentration_M,
-        outcome: transfer.failureReason ? 'spilled' : 'received',
-        ph: transfer.failureReason ? null : measurement.ph, color: reacted.vessel.liquidColor || '#ffffff',
-        phBasis: transfer.failureReason ? null : measurement.basis,
-        phReferenceTemperature_c: transfer.failureReason ? null : measurement.referenceTemperature_c,
-        temperature_c: reacted.vessel.temperature_c, timestamp };
-      set(current => {
-        const activeKinetics = { ...current.activeKinetics }, pendingReactions = { ...current.pendingReactions },
-          dissolvingSubstances = { ...current.dissolvingSubstances };
-        delete activeKinetics[targetVesselId]; delete pendingReactions[targetVesselId]; delete dissolvingSubstances[targetVesselId];
-        if (reacted.kinetics) activeKinetics[targetVesselId] = reacted.kinetics;
-        const pending = reacted.kinetics ? null : findPendingReaction(reacted.vessel.substances, reacted.vessel.temperature_c, isHeated, current.language);
-        if (pending) pendingReactions[targetVesselId] = { ...pending, vesselId: targetVesselId };
-        return { burette: { ...current.burette, currentVolume_ml: newVol,
-        isDispensing: newVol > 1e-8 && current.burette.isDispensing },
-        titrationHistory: [...current.titrationHistory, point],
-        vessels: { ...current.vessels, [targetVesselId]: {
-          ...reacted.vessel, titrationRunId: runId,
-          acidBaseTitration: transfer.failureReason ? receiver.acidBaseTitration
-            : recordAcidBaseDelivery(receiver, burette, transfer.dispensed_ml),
-        } },
-        activeKinetics, pendingReactions, dissolvingSubstances, lastMixResult: reacted.mixResult };
-      });
-      if (transfer.failureReason) {
-        get().shatterVessel(targetVesselId, transfer.failureReason);
-      } else useInstrumentStore.getState().enqueueBurettePresentation(presentation);
-      const committed = get();
-      pushHistorySnapshot('TITRATE', committed.vessels, committed.burners,
-        'Burette delivery', 'Cấp mẫu định lượng từ buret', historyKey);
-      set({ canUndo: checkCanUndo(), canRedo: checkCanRedo() });
-      debounceSaveLocalState(committed.vessels, committed.burners);
+      const newVol = Math.max(0, burette.currentVolume_ml - transfer.dispensed_ml);
+      const flight = { receipt, sample: dose, source: { ...burette }, revision, historyKey };
+      set({ burette: { ...burette, currentVolume_ml: newVol, isDispensing: newVol > 1e-8 && burette.isDispensing },
+        buretteFlights: [...state.buretteFlights, flight] });
+      useInstrumentStore.getState().enqueueBurettePresentation(presentation);
+      if (initialAge_s >= receipt.flight.flightTime) {
+        set(current => ({ buretteFlights: current.buretteFlights.filter(item => item !== flight) }));
+        receiveBurette(flight);
+      }
+      checkpointBurette(historyKey);
+    },
+    buretteFlights: persisted?.materials?.buretteFlights ?? [],
+    advanceBuretteFlights: dt => {
+      const state = get();
+      if (state.isSimulationPaused || !Number.isFinite(dt) || dt <= 0 || !state.buretteFlights.length) return;
+      const timeLeft = (item: BuretteFlight) => item.receipt.flight.flightTime - item.receipt.elapsed_s;
+      const arrivals = state.buretteFlights.filter(item => timeLeft(item) <= dt + 1e-12)
+        .sort((a, b) => timeLeft(a) - timeLeft(b));
+      set({ buretteFlights: state.buretteFlights.map(item => ({ ...item,
+        receipt: { ...item.receipt, elapsed_s: item.receipt.elapsed_s + dt } })) });
+      for (const arrival of arrivals) {
+        const current = get();
+        if (current.pourEpoch !== state.pourEpoch) return;
+        set({ buretteFlights: current.buretteFlights.filter(item => item.sample !== arrival.sample) });
+        receiveBurette(arrival);
+      }
+      if (arrivals.length) checkpointBurette(arrivals.at(-1)!.historyKey);
+      else debounceSaveLocalState(get().vessels, get().burners);
     },
     titrationHistory: initialTitrationHistory,
     clearTitrationHistory: (vesselId, runId) => {
@@ -4418,7 +5039,7 @@ export const useAppStore = create<AppState>((set, get) => {
     activeLitmusVesselId: null,
     setActiveLitmusVesselId: (id) => set({ activeLitmusVesselId: id }),
 
-    stirVessel: (id) => {
+    stirVessel: (id, continuous = false) => {
       const v = get().vessels[id];
       if (!v || !canStirVessel(v) || v.contents.length === 0 || get().isSimulationPaused || get().moveMode) return;
       labSound.playStir();
@@ -4426,6 +5047,7 @@ export const useAppStore = create<AppState>((set, get) => {
       // Trigger 3D stirring rod visual effect
       const sequence = ++stirringSequence;
       set({ stirringVesselId: id });
+      if (continuous) return;
       setTimeout(() => {
         if (stirringSequence === sequence && get().stirringVesselId === id) {
           set({ stirringVesselId: null });
@@ -4454,7 +5076,7 @@ export const useAppStore = create<AppState>((set, get) => {
         set({ mixError: uiText('Dừng rửa dụng cụ trước khi thêm hóa chất vào bình cấp nước.') }); return;
       }
       const chemData = findChemical(chemical);
-      const amt = amount !== undefined ? amount : chemical === 'Na' ? 0.1 : (chemData.type === 'solid' ? 2 : 20);
+      const amt = amount !== undefined ? amount : chemical === 'Na' ? 0.1 : (chemData.type === 'solid' ? 2 : chemData.type === 'gas' ? 50 : 20);
       const target = get().vessels[targetId];
       if (get().pouringChemical || !target || target.isShattered || target.isSealed || !Number.isFinite(amt) || amt <= 0) return;
       const problem = stockReceiverProblem(target, chemData.type) ?? (chemData.type === 'solid'
@@ -4508,15 +5130,15 @@ export const useAppStore = create<AppState>((set, get) => {
         const hadDelivered = (doseSliceCounts.get(dose.id) ?? 0) > 0;
         doseSliceCounts.delete(dose.id);
         doseLastCheckpointAt.delete(dose.id);
-        if (hadDelivered && dose.type === 'liquid') {
+        if (hadDelivered && (dose.type === 'liquid' || dose.type === 'gas')) {
           const s = get();
           const v = s.vessels[dose.targetId];
           pushHistorySnapshot(
             'POUR',
             s.vessels,
             s.burners,
-            `Added ${dose.chemical} to ${v?.name ?? 'vessel'}`,
-            `Đã thêm ${dose.chemical} vào ${v?.name ?? 'bình'}`,
+            dose.type === 'gas' ? `Delivered ${dose.chemical} gas to ${v?.name ?? 'vessel'}` : `Added ${dose.chemical} to ${v?.name ?? 'vessel'}`,
+            dose.type === 'gas' ? `Đã dẫn khí ${dose.chemical} vào ${v?.name ?? 'bình'}` : `Đã thêm ${dose.chemical} vào ${v?.name ?? 'bình'}`,
             `stock-dose:${dose.id}`,
           );
           debounceSaveLocalState(s.vessels, s.burners);
@@ -4616,31 +5238,78 @@ export const useAppStore = create<AppState>((set, get) => {
         }
       };
       for (const id of Object.keys(vessels)) syncCoating(id);
+      const acidSplatterBursts: Array<{ vesselId: string; outcome: SulfuricSplatterOutcome }> = [];
       const receive = (parcel: PourParcel, contact: typeof parcel.sample, alreadyInside = false) => {
         let accepted_ml = 0, contacted_ml = 0, spill = contact;
         const target = parcel.targetId ? vessels[parcel.targetId] : null;
         if (target && parcel.trajectory.landingKind === 'inside' && parcel.trajectory.targetVesselId === target.id
           && canReceivePour(alreadyInside ? { ...target, isSealed: false } : target) && !target.id.startsWith('lesson_vessel_')) {
+          const targetBefore = target;
           // An inner film already crossed the mouth before any stopper was applied.
           const dispensed = receivePourAliquot(alreadyInside ? { ...target, isSealed: false } : target, contact);
           if (alreadyInside) dispensed.vessel = { ...dispensed.vessel, isSealed: target.isSealed };
           accepted_ml = dispensed.accepted_ml; contacted_ml = dispensed.contacted_ml; spill = dispensed.spill;
           if (dispensed.contacted_ml > 0) {
-            const heated = vesselHasBurnerHeat(target, state.burners);
+            const heated = receivesBenchHeat(target, state);
             if (dispensed.failureReason) contactFailures.set(target.id, dispensed.failureReason);
-            const received = refreshFlowInventory(dispensed.vessel);
+            let received = refreshFlowInventory(dispensed.vessel);
+            const dilutionEval = !contactFailures.has(target.id)
+              ? evaluateSulfuricDilutionContact(targetBefore, contact.contents, dispensed.contacted_ml)
+              : null;
+            const dilutionOutcome = dilutionEval?.applicable
+              ? applySulfuricDilutionHazard(received, dilutionEval)
+              : null;
+            if (dilutionOutcome) {
+              received = dilutionOutcome.vessel;
+              if (dilutionOutcome.violentSplatter) {
+                if (dilutionOutcome.ejected && dilutionOutcome.splatterSites.length > 0) {
+                  spills = mergeWorkbenchSpillBatch(spills, dilutionOutcome.splatterSites, dilutionOutcome.ejected, targetBefore.name);
+                }
+                const nowMs = Date.now();
+                const lastBurst = _acidSplatterBurstAt.get(target.id) ?? 0;
+                if (nowMs - lastBurst >= 420) {
+                  _acidSplatterBurstAt.set(target.id, nowMs);
+                  acidSplatterBursts.push({ vesselId: target.id, outcome: dilutionOutcome });
+                }
+              }
+            }
             const reacted = contactFailures.has(target.id) ? { vessel: received, kinetics: null, mixResult: null }
               : reactAliquotMixture(received, state.language, heated);
-            delete activeKinetics[target.id]; delete pendingReactions[target.id]; delete dissolvingSubstances[target.id];
-            if (reacted.kinetics) activeKinetics[target.id] = reacted.kinetics;
-            const pending = findPendingReaction(reacted.vessel.substances, reacted.vessel.temperature_c, heated, state.language);
+            const prevTargetKin = activeKinetics[target.id];
+            let nextTargetVessel = reacted.vessel;
+            let nextTargetMixResult = reacted.mixResult;
+            delete pendingReactions[target.id];
+            if (reacted.kinetics && reacted.mixResult) {
+              const rebased = rebaseKineticsForInflow(prevTargetKin, target, {
+                vessel: reacted.vessel,
+                kinetics: reacted.kinetics,
+                mixResult: reacted.mixResult,
+              });
+              nextTargetVessel = rebased.vessel;
+              activeKinetics[target.id] = rebased.kinetics;
+              nextTargetMixResult = rebased.mixResult;
+            } else if (!contactFailures.has(target.id) && prevTargetKin && prevTargetKin.progress < 1) {
+              const continued = continueActiveReactionAfterSpectatorInflow(prevTargetKin, target, reacted.vessel, state.language);
+              nextTargetVessel = continued.vessel;
+              if (continued.kinetics) {
+                activeKinetics[target.id] = continued.kinetics;
+                nextTargetMixResult = lastMixResult;
+              } else {
+                delete activeKinetics[target.id];
+                delete dissolvingSubstances[target.id];
+              }
+            } else {
+              delete activeKinetics[target.id];
+              delete dissolvingSubstances[target.id];
+            }
+            const pending = activeKinetics[target.id] ? null : findPendingReaction(nextTargetVessel.substances, nextTargetVessel.temperature_c, heated, state.language);
             if (pending) pendingReactions[target.id] = { ...pending, vesselId: target.id };
             const attempt = parcel.practiceSourceAttempt ?? parcel.agclSourceAttempt;
-            const vessel = contactFailures.has(target.id) || !attempt ? reacted.vessel
-              : recordNeutralizationDelivery(recordAgClDelivery(reacted.vessel, attempt, contact, accepted_ml), attempt, contact, accepted_ml);
+            const vessel = contactFailures.has(target.id) || !attempt ? nextTargetVessel
+              : recordNeutralizationDelivery(recordAgClDelivery(nextTargetVessel, attempt, contact, accepted_ml), attempt, contact, accepted_ml);
             vessels[target.id] = { ...vessel, recentPourContact: {
-              point: pourContactLocal(parcel, target), expiresAt_ms: Date.now() + 1500, remaining_s: 1.5, color: contact.color,
-            } }; lastMixResult = reacted.mixResult; changedVessels = true;
+              point: pourContactLocal(parcel, target), expiresAt_ms: Date.now() + 1500, remaining_s: 1.5, color: aliquotContactColor(contact.contents, targetBefore, contact.color),
+            } }; lastMixResult = nextTargetMixResult; changedVessels = true;
             if (!contactFailures.has(target.id)) {
               const retained_g = contact.mass_g - spill.mass_g;
               recordConservation(parcel, target.id === MASS_CONSERVATION.receiverId
@@ -4783,6 +5452,43 @@ export const useAppStore = create<AppState>((set, get) => {
       for (const event of overflowEvents) if (!contactFailures.has(event.vesselId)) vfxBus.emit('vessel:overflow', event);
       for (const event of groundEvents) vfxBus.emit('spill:impact', event);
       for (const arrival of arrivals) if (arrival.spilled_ml > 0) ppeService.handleChemicalSplash(arrival.sample.substances, arrival.sample.color);
+      for (const { vesselId: burstVesselId, outcome } of acidSplatterBursts) {
+        if (!contactFailures.has(burstVesselId)) {
+          const vNow = get().vessels[burstVesselId];
+          const surfaceY = vNow ? vesselLiquidSurfaceY(vNow) : 0;
+          const subs = outcome.ejected?.substances ?? ['H2SO4 (conc)', 'H2O'];
+          vfxBus.emit('acid:splatter', {
+            vesselId: burstVesselId,
+            position: outcome.mouthWorldPos,
+            count: outcome.dropletCount,
+            speed: outcome.splatterSpeed,
+            color: '#fef2f2',
+            substances: subs,
+            isAcid: true,
+            spread: 0.92,
+          });
+          vfxBus.emit('explosion', {
+            vesselId: burstVesselId,
+            position: outcome.mouthWorldPos,
+            intensity: 0.72,
+            kind: 'pressure',
+            liquidColor: '#fef2f2',
+            substances: subs,
+            isAcid: true,
+            isDangerous: true,
+          });
+          vfxBus.emit('surface:ripple', { localPoint: [0, surfaceY, 0], vesselId: burstVesselId, intensity: 1.0 });
+          labSound.playBumpingSurge();
+          labSound.playEffervescence?.('acid_dilution_hiss', 2.0);
+          labSound.playAlarm();
+          ppeService.handleChemicalSplash(subs, '#fef2f2');
+          const warnMsg = get().language === 'en' ? outcome.warning_en : outcome.warning_vi;
+          if (warnMsg) {
+            set({ globalWarning: warnMsg });
+            get().showToast(warnMsg, 'warning');
+          }
+        }
+      }
       debounceSaveLocalState(get().vessels, get().burners);
       return arrivals;
     },
@@ -4792,14 +5498,37 @@ export const useAppStore = create<AppState>((set, get) => {
       if (!source || !receiver) return 0;
       const transfer = transferDrySample(source, receiver, mass_g);
       if (!transfer) return 0;
-      const heated = vesselHasBurnerHeat(receiver, state.burners);
+      const heated = receivesBenchHeat(receiver, state);
       const result = reactAliquotMixture(transfer.receiver, state.language, heated);
       set(s => {
         const activeKinetics = { ...s.activeKinetics }, pendingReactions = { ...s.pendingReactions };
-        delete activeKinetics[toId]; delete pendingReactions[toId];
-        if (result.kinetics) activeKinetics[toId] = result.kinetics;
-        return { vessels: { ...s.vessels, [fromId]: transfer.source, [toId]: result.vessel },
-          activeKinetics, pendingReactions, selectedVesselId: toId, lastMixResult: result.mixResult };
+        const prevToKin = s.activeKinetics[toId];
+        let nextReceiver = result.vessel;
+        let nextMixResult = result.mixResult;
+        delete pendingReactions[toId];
+        if (result.kinetics && result.mixResult) {
+          const rebased = rebaseKineticsForInflow(prevToKin, receiver, {
+            vessel: result.vessel,
+            kinetics: result.kinetics,
+            mixResult: result.mixResult,
+          });
+          nextReceiver = rebased.vessel;
+          activeKinetics[toId] = rebased.kinetics;
+          nextMixResult = rebased.mixResult;
+        } else if (prevToKin && prevToKin.progress < 1) {
+          const continued = continueActiveReactionAfterSpectatorInflow(prevToKin, receiver, result.vessel, s.language);
+          nextReceiver = continued.vessel;
+          if (continued.kinetics) {
+            activeKinetics[toId] = continued.kinetics;
+            nextMixResult = s.lastMixResult;
+          } else {
+            delete activeKinetics[toId];
+          }
+        } else {
+          delete activeKinetics[toId];
+        }
+        return { vessels: { ...s.vessels, [fromId]: transfer.source, [toId]: nextReceiver },
+          activeKinetics, pendingReactions, selectedVesselId: toId, lastMixResult: nextMixResult };
       });
       debounceSaveLocalState(get().vessels, get().burners);
       return transfer.mass_g;
@@ -4814,7 +5543,7 @@ export const useAppStore = create<AppState>((set, get) => {
       const transfer = decantLiquid(from, to ?? null, delta_ml, mobileSolidInventory(from, SimulationEngine.findManager(from.id)));
       if (!transfer) return EMPTY_LIQUID_TRANSFER;
       const burners = Object.values(state.burners);
-      const isHeated = !!to && vesselHasBurnerHeat(to, state.burners);
+      const isHeated = !!to && receivesBenchHeat(to, state);
       const reacted = transfer.receiver ? transfer.failureReason ? { vessel: transfer.receiver, kinetics: null, mixResult: null }
         : reactAliquotMixture(transfer.receiver, state.language, isHeated) : null;
       const overflow = transfer.spill && to ? createOverflowParcel(reacted?.vessel ?? to, transfer.spill,
@@ -4827,21 +5556,47 @@ export const useAppStore = create<AppState>((set, get) => {
       if (transfer.spill && !to && ground === state.spills) return EMPTY_LIQUID_TRANSFER;
       set(s => {
         const activeKinetics = { ...s.activeKinetics }, pendingReactions = { ...s.pendingReactions }, dissolvingSubstances = { ...s.dissolvingSubstances };
-        for (const id of [fromId, ...(toId ? [toId] : [])]) {
-          delete activeKinetics[id]; delete pendingReactions[id]; delete dissolvingSubstances[id];
+        delete activeKinetics[fromId]; delete pendingReactions[fromId]; delete dissolvingSubstances[fromId];
+        let receiverVessel = reacted?.vessel;
+        let finalMixResult = reacted?.mixResult ?? null;
+        if (toId && to && reacted) {
+          const prevToKin = s.activeKinetics[toId];
+          delete pendingReactions[toId];
+          if (reacted.kinetics && reacted.mixResult) {
+            const rebased = rebaseKineticsForInflow(prevToKin, to, {
+              vessel: reacted.vessel,
+              kinetics: reacted.kinetics,
+              mixResult: reacted.mixResult,
+            });
+            receiverVessel = rebased.vessel;
+            activeKinetics[toId] = rebased.kinetics;
+            finalMixResult = rebased.mixResult;
+          } else if (!transfer.failureReason && prevToKin && prevToKin.progress < 1) {
+            const continuedIn = continueActiveReactionAfterSpectatorInflow(prevToKin, to, reacted.vessel, s.language);
+            receiverVessel = continuedIn.vessel;
+            if (continuedIn.kinetics) {
+              activeKinetics[toId] = continuedIn.kinetics;
+              finalMixResult = s.lastMixResult;
+            } else {
+              delete activeKinetics[toId];
+              delete dissolvingSubstances[toId];
+            }
+          } else {
+            delete activeKinetics[toId];
+            delete dissolvingSubstances[toId];
+          }
         }
-        if (reacted?.kinetics && toId) activeKinetics[toId] = reacted.kinetics;
         const continued = continueReactionAfterOutflow(s.activeKinetics[fromId], transfer.source, s.language);
         if (continued) activeKinetics[fromId] = continued;
-        for (const vessel of [transfer.source, ...(reacted ? [reacted.vessel] : [])]) {
+        for (const vessel of [transfer.source, ...(receiverVessel ? [receiverVessel] : [])]) {
           if (activeKinetics[vessel.id]) continue;
           const pending = findPendingReaction(vessel.substances, vessel.temperature_c, false, s.language);
           if (pending) pendingReactions[vessel.id] = { ...pending, vesselId: vessel.id };
         }
         const attempt = agclSourceAttempt(from) ?? neutralizationSourceAttempt(from);
-        const assessed = reacted && !transfer.failureReason && attempt
-          ? recordNeutralizationDelivery(recordAgClDelivery(reacted.vessel, attempt, transfer.sample, transfer.accepted_ml),
-            attempt, transfer.sample, transfer.accepted_ml) : reacted?.vessel;
+        const assessed = receiverVessel && !transfer.failureReason && attempt
+          ? recordNeutralizationDelivery(recordAgClDelivery(receiverVessel, attempt, transfer.sample, transfer.accepted_ml),
+            attempt, transfer.sample, transfer.accepted_ml) : receiverVessel;
         const target = assessed && transfer.moved_ml > 0 ? { ...assessed,
           recentPourContact: { point: [0, 0, 0] as [number, number, number], remaining_s: 1.5,
             expiresAt_ms: Date.now() + 1500, color: from.liquidColor } } : assessed;
@@ -4856,9 +5611,20 @@ export const useAppStore = create<AppState>((set, get) => {
           ...(toId === MASS_CONSERVATION.receiverId ? { received_g: retained_g } : { diverted_g: retained_g }),
         });
         if (conservationReceiver) vessels[conservationReceiver.id] = conservationReceiver;
+        const nextReactionHistory = finalMixResult && to && retained
+          ? upsertReactionHistoryEntry(s.reactionHistory, {
+              vesselBefore: to,
+              vesselAfter: retained,
+              mixResult: finalMixResult,
+              reactionId: activeKinetics[toId!]?.reactionId ?? finalMixResult.reaction_id,
+              source: 'manual',
+              status: activeKinetics[toId!] ? 'running' : 'completed',
+            })
+          : s.reactionHistory;
         return { vessels,
           inFlightPours: overflow ? [...s.inFlightPours, overflow] : s.inFlightPours, spills: ground,
-          activeKinetics, pendingReactions, dissolvingSubstances, lastMixResult: reacted?.mixResult ?? null };
+          activeKinetics, pendingReactions, dissolvingSubstances, lastMixResult: finalMixResult,
+          reactionHistory: nextReactionHistory };
       });
       if (transfer.failureReason && toId) get().shatterVessel(toId, transfer.failureReason);
       if (overflow && toId && !transfer.failureReason) vfxBus.emit('vessel:overflow', { vesselId: toId, volume_ml: overflow.sample.volume_ml,
@@ -4872,14 +5638,24 @@ export const useAppStore = create<AppState>((set, get) => {
     settleVesselMixture: async (id) => {
       const snapshot = get().vessels[id];
       if (!snapshot || snapshot.isShattered || !snapshot.contents.length || get().activeKinetics[id]) return;
-      const isHeated = vesselHasBurnerHeat(snapshot, get().burners);
+      const isHeated = receivesBenchHeat(snapshot, get());
       try {
         const resolved = await resolveMixture(snapshot, get().language, isHeated);
         // Heating, reset or a transfer during resolution invalidates its baseline.
         if (get().vessels[id] !== snapshot || get().activeKinetics[id]) return;
         set(s => ({ vessels: { ...s.vessels, [id]: resolved.vessel },
           activeKinetics: resolved.kinetics ? { ...s.activeKinetics, [id]: resolved.kinetics } : s.activeKinetics,
-          lastMixResult: resolved.mixResult }));
+          lastMixResult: resolved.mixResult,
+          reactionHistory: resolved.mixResult
+            ? upsertReactionHistoryEntry(s.reactionHistory, {
+                vesselBefore: snapshot,
+                vesselAfter: resolved.vessel,
+                mixResult: resolved.mixResult,
+                reactionId: resolved.kinetics?.reactionId ?? resolved.mixResult.reaction_id,
+                source: 'manual',
+                status: resolved.kinetics ? 'running' : 'completed',
+              })
+            : s.reactionHistory }));
       } catch (error) {
         if (get().vessels[id] === snapshot) set({ mixError: error instanceof Error ? error.message : String(error) });
       }
@@ -5045,6 +5821,8 @@ export const useAppStore = create<AppState>((set, get) => {
           inFlightPours: prev.snapshot.materials?.inFlightPours ?? [],
           pipetteSample: prev.snapshot.materials?.pipetteSample ?? null,
           burette: restoreBurette(prev.snapshot.materials?.burette),
+          pipetteFlights: prev.snapshot.materials?.pipetteFlights ?? [],
+          buretteFlights: prev.snapshot.materials?.buretteFlights ?? [],
           titrationHistory: prev.snapshot.materials?.titrationHistory ?? [],
           toolContamination: experimentEngine.getContaminatedTools(),
           spills: normalizeSpillFootprints(prev.snapshot.materials?.spills ?? {}), wasteMass_g: prev.snapshot.materials?.wasteMass_g ?? 0,
@@ -5056,6 +5834,7 @@ export const useAppStore = create<AppState>((set, get) => {
           canUndo: checkCanUndo(),
           canRedo: checkCanRedo()
         });
+        restoreInstrumentViews(get());
         debounceSaveLocalState(prev.snapshot.vessels, prev.snapshot.burners);
       }
     },
@@ -5079,6 +5858,8 @@ export const useAppStore = create<AppState>((set, get) => {
           inFlightPours: next.snapshot.materials?.inFlightPours ?? [],
           pipetteSample: next.snapshot.materials?.pipetteSample ?? null,
           burette: restoreBurette(next.snapshot.materials?.burette),
+          pipetteFlights: next.snapshot.materials?.pipetteFlights ?? [],
+          buretteFlights: next.snapshot.materials?.buretteFlights ?? [],
           titrationHistory: next.snapshot.materials?.titrationHistory ?? [],
           toolContamination: experimentEngine.getContaminatedTools(),
           spills: normalizeSpillFootprints(next.snapshot.materials?.spills ?? {}), wasteMass_g: next.snapshot.materials?.wasteMass_g ?? 0,
@@ -5090,13 +5871,395 @@ export const useAppStore = create<AppState>((set, get) => {
           canUndo: checkCanUndo(),
           canRedo: checkCanRedo()
         });
+        restoreInstrumentViews(get());
         debounceSaveLocalState(next.snapshot.vessels, next.snapshot.burners);
       }
     },
 
     lastMixResult: null,
+    reactionHistory: [],
+    clearReactionHistory: () => set({ reactionHistory: [] }),
     isMixing: false,
     mixError: null,
+
+    // 3D Solid Preparation Station (cut soft metals, bend ductile wires/ribbons, cleave crystals)
+    benchPrep: null,
+    benchPrepHudOpen: false,
+    draggingPrepPieceId: null,
+    isPrepInteracting: false,
+    pendingBenchDrops: [],
+    setBenchPrepHudOpen: (open) => set(s => ({
+      benchPrepHudOpen: open && !!s.benchPrep,
+      ...(open ? {} : { draggingPrepPieceId: null, isPrepInteracting: false }),
+    })),
+    setDraggingPrepPieceId: (id) => set({ draggingPrepPieceId: id }),
+    setPrepInteracting: (active) => set({ isPrepInteracting: active }),
+    placeSpecimenOnPrepBench: (formula, mass_g, position) => {
+      const chem = findChemical(formula);
+      if (!chem || chem.type !== 'solid') {
+        get().showToast(uiText('Chỉ chất rắn mới có thể đặt lên bàn cắt & tạo hình mẫu.'), 'warning');
+        return false;
+      }
+      const profile = getSolidMechanicalProfile(formula);
+      const state = get();
+      const existingPrep = state.benchPrep;
+      const defaultPos: [number, number, number] = position
+        ? [
+            Math.max(-5.2, Math.min(5.2, position[0])),
+            LAB_PHYSICS.TABLE_SURFACE_Y,
+            Math.max(-1.6, Math.min(3.3, position[2])),
+          ]
+        : existingPrep?.position ?? [0.0, LAB_PHYSICS.TABLE_SURFACE_Y, 2.35];
+
+      const offsetCount = existingPrep?.pieces.length ?? 0;
+      const offsetX = offsetCount === 0 ? 0 : ((offsetCount % 3) - 1) * 0.28;
+      const offsetZ = offsetCount === 0 ? 0 : (Math.floor(offsetCount / 3) - 0.5) * 0.22;
+      const newPiece = createInitialBenchSpecimen(formula, mass_g, clampPadOffset(offsetX, offsetZ));
+      const nextPieces = existingPrep ? [...existingPrep.pieces.slice(-11), newPiece] : [newPiece];
+      const defaultTool: 'scalpel' | 'bender' | 'forceps' = profile.canBend
+        ? 'bender'
+        : profile.canCut || profile.canCleave
+          ? 'scalpel'
+          : 'forceps';
+
+      set({
+        benchPrep: {
+          position: defaultPos,
+          activeTool: defaultTool,
+          selectedPieceId: newPiece.id,
+          pieces: nextPieces,
+          lastCutAnim: null,
+        },
+        benchPrepHudOpen: true,
+        draggingPrepPieceId: null,
+      });
+      labSound.playTap();
+      return true;
+    },
+    selectPrepPiece: (pieceId) => {
+      const prep = get().benchPrep;
+      if (!prep) return;
+      const piece = pieceId ? prep.pieces.find(p => p.id === pieceId) : null;
+      const profile = piece ? getSolidMechanicalProfile(piece.formula) : null;
+      const nextTool = profile
+        ? (profile.canBend ? 'bender' : (profile.canCut || profile.canCleave ? 'scalpel' : 'forceps'))
+        : prep.activeTool;
+      set({
+        benchPrep: {
+          ...prep,
+          selectedPieceId: piece ? piece.id : null,
+          activeTool: nextTool,
+        },
+      });
+    },
+    setBenchPrepTool: (tool) => {
+      const prep = get().benchPrep;
+      if (!prep) return;
+      set({ benchPrep: { ...prep, activeTool: tool } });
+    },
+    cutBenchSpecimen: (pieceId, ratio = 0.5) => {
+      const prep = get().benchPrep;
+      if (!prep) return false;
+      const result = cutSpecimenOnBench(prep, pieceId, ratio);
+      if (!result) {
+        get().showToast(uiText('Mẫu đã đạt kích thước tối thiểu hoặc không thể cắt thêm.'), 'warning');
+        return false;
+      }
+      set({ benchPrep: result.nextPrep });
+      if (result.kind === 'cleave') {
+        (labSound as unknown as { playCrystalCleave?: () => void }).playCrystalCleave?.();
+      } else {
+        (labSound as unknown as { playScalpelCut?: () => void }).playScalpelCut?.();
+      }
+      return true;
+    },
+    sliceBenchSpecimenLine: (lineStart, lineEnd) => {
+      const prep = get().benchPrep;
+      if (!prep) return false;
+      const result = sliceBenchAlongLine(prep, lineStart, lineEnd);
+      if (!result) return false;
+      set({ benchPrep: result.nextPrep });
+      if (result.kind === 'cleave') {
+        (labSound as unknown as { playCrystalCleave?: () => void }).playCrystalCleave?.();
+      } else {
+        (labSound as unknown as { playScalpelCut?: () => void }).playScalpelCut?.();
+      }
+      return true;
+    },
+    shapeBenchSpecimen: (pieceId, shape, bendAmount = 0.78, recordUndo = true) => {
+      const prep = get().benchPrep;
+      if (!prep) return false;
+      const nextPrep = shapeSpecimenOnBench(prep, pieceId, shape, bendAmount, Date.now(), recordUndo);
+      if (!nextPrep) return false;
+      set({ benchPrep: nextPrep });
+      if (recordUndo) {
+        (labSound as unknown as { playMetalBend?: () => void }).playMetalBend?.();
+      }
+      return true;
+    },
+    moveBenchSpecimen: (pieceId, x, z) => {
+      const prep = get().benchPrep;
+      if (!prep) return;
+      set({ benchPrep: moveSpecimenOnBench(prep, pieceId, x, z) });
+    },
+    undoBenchPrep: () => {
+      const prep = get().benchPrep;
+      if (!prep) return false;
+      const prev = undoBenchPrepAction(prep);
+      if (!prev) return false;
+      set({ benchPrep: prev });
+      labSound.playTap();
+      return true;
+    },
+    dropBenchSpecimenToVessel: async (pieceId, vesselId, options) => {
+      const state = get();
+      const prep = state.benchPrep;
+      const piece = prep?.pieces.find(p => p.id === pieceId);
+      const target = state.vessels[vesselId];
+      if (!prep || !piece || !target) return false;
+      if (target.isShattered || target.isSealed) {
+        get().showToast(uiText('Không thể thả mẫu vào bình đang đậy nút kín hoặc đã vỡ.'), 'warning');
+        return false;
+      }
+      const remainingPieces = prep.pieces.filter(p => p.id !== pieceId);
+      const nextPrep = remainingPieces.length > 0
+        ? {
+            ...prep,
+            pieces: remainingPieces,
+            selectedPieceId: remainingPieces[remainingPieces.length - 1].id,
+          }
+        : null;
+
+      if (options?.animated) {
+        const startWorldPos: [number, number, number] = options.startWorldPos ?? [
+          prep.position[0] + piece.localOffset[0],
+          prep.position[1] + 0.14,
+          prep.position[2] + piece.localOffset[1],
+        ];
+        const drop: PendingBenchDrop = {
+          id: `drop_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+          piece: {
+            ...piece,
+            localOffset: [...piece.localOffset],
+            polygon: piece.polygon ? piece.polygon.map(pt => [...pt] as [number, number]) : undefined,
+            cutEdges: piece.cutEdges ? [...piece.cutEdges] : undefined,
+          },
+          startWorldPos,
+          targetVesselId: vesselId,
+          createdAt_ms: Date.now(),
+        };
+        set(s => ({
+          draggingPrepPieceId: null,
+          isPrepInteracting: false,
+          benchPrep: nextPrep,
+          benchPrepHudOpen: nextPrep ? s.benchPrepHudOpen : false,
+          pendingBenchDrops: [...s.pendingBenchDrops, drop],
+        }));
+        labSound.playTap();
+        return true;
+      }
+
+      const preserveCustomShape = piece.shape !== 'block' && piece.shape !== 'straight' && piece.bendAmount > 0;
+      const preparedProfile: PreparedSolidProfile = {
+        shape: piece.shape,
+        bendAmount: piece.bendAmount,
+        polygon: piece.polygon ? piece.polygon.map(pt => [...pt] as [number, number]) : undefined,
+        cutEdges: piece.cutEdges ? [...piece.cutEdges] : undefined,
+        thicknessRatio: piece.thicknessRatio,
+        lengthScale: piece.lengthScale,
+        cutCount: piece.cutCount,
+        freshCutAt_ms: piece.freshCutAt_ms,
+      };
+      set(s => {
+        const curTarget = s.vessels[vesselId];
+        const nextVessels = curTarget
+          ? {
+              ...s.vessels,
+              [vesselId]: {
+                ...curTarget,
+                ...(preserveCustomShape
+                  ? {
+                      customSolidShapes: {
+                        ...(curTarget.customSolidShapes ?? {}),
+                        [piece.formula]: { shape: piece.shape, bendAmount: piece.bendAmount },
+                      },
+                    }
+                  : {}),
+                preparedSolidProfiles: {
+                  ...(curTarget.preparedSolidProfiles ?? {}),
+                  [piece.formula]: preparedProfile,
+                },
+              },
+            }
+          : s.vessels;
+        return {
+          vessels: nextVessels,
+          draggingPrepPieceId: null,
+          isPrepInteracting: false,
+          benchPrep: nextPrep,
+          benchPrepHudOpen: nextPrep ? s.benchPrepHudOpen : false,
+        };
+      });
+      await get().mixSubstances(vesselId, piece.formula, piece.mass_g, undefined, {
+        revealInspector: true,
+        reactionSource: 'manual',
+      });
+      return true;
+    },
+    commitPendingBenchDrop: async (dropId, impactContacts) => {
+      const state = get();
+      const drop = state.pendingBenchDrops.find(d => d.id === dropId);
+      if (!drop) return false;
+      const { piece, targetVesselId } = drop;
+      const target = state.vessels[targetVesselId];
+      set(s => ({ pendingBenchDrops: s.pendingBenchDrops.filter(d => d.id !== dropId) }));
+      if (!target || target.isShattered || target.isSealed) return false;
+
+      const preserveCustomShape = piece.shape !== 'block' && piece.shape !== 'straight' && piece.bendAmount > 0;
+      const preparedProfile: PreparedSolidProfile = {
+        shape: piece.shape,
+        bendAmount: piece.bendAmount,
+        polygon: piece.polygon ? piece.polygon.map(pt => [...pt] as [number, number]) : undefined,
+        cutEdges: piece.cutEdges ? [...piece.cutEdges] : undefined,
+        thicknessRatio: piece.thicknessRatio,
+        lengthScale: piece.lengthScale,
+        cutCount: piece.cutCount,
+        freshCutAt_ms: piece.freshCutAt_ms,
+      };
+      set(s => {
+        const curTarget = s.vessels[targetVesselId];
+        if (!curTarget) return s;
+        return {
+          vessels: {
+            ...s.vessels,
+            [targetVesselId]: {
+              ...curTarget,
+              ...(preserveCustomShape
+                ? {
+                    customSolidShapes: {
+                      ...(curTarget.customSolidShapes ?? {}),
+                      [piece.formula]: { shape: piece.shape, bendAmount: piece.bendAmount },
+                    },
+                  }
+                : {}),
+              preparedSolidProfiles: {
+                ...(curTarget.preparedSolidProfiles ?? {}),
+                [piece.formula]: preparedProfile,
+              },
+            },
+          },
+        };
+      });
+      if (impactContacts?.length) {
+        stageStockContact(targetVesselId, piece.formula, impactContacts);
+      }
+      await get().mixSubstances(targetVesselId, piece.formula, piece.mass_g, undefined, {
+        revealInspector: false,
+        reactionSource: 'manual',
+      });
+      return true;
+    },
+    removePrepPiece: (pieceId) => {
+      const prep = get().benchPrep;
+      if (!prep) return;
+      const remaining = prep.pieces.filter(p => p.id !== pieceId);
+      set(s => ({
+        draggingPrepPieceId: s.draggingPrepPieceId === pieceId ? null : s.draggingPrepPieceId,
+        benchPrep: remaining.length > 0
+          ? { ...prep, pieces: remaining, selectedPieceId: remaining[remaining.length - 1].id }
+          : null,
+        benchPrepHudOpen: remaining.length > 0 ? s.benchPrepHudOpen : false,
+      }));
+    },
+    // Hides the prep HUD while keeping the 3D porcelain tray & cut/bent specimens right on the bench!
+    closeBenchPrep: () => set({ benchPrepHudOpen: false, draggingPrepPieceId: null, isPrepInteracting: false }),
+    clearBenchPrepTray: () => set({ benchPrep: null, benchPrepHudOpen: false, draggingPrepPieceId: null, isPrepInteracting: false }),
+
+    // Interactive 3D Gas Delivery Tubes (Vessel -> Vessel & Pressurized Cylinder -> Vessel)
+    gasTubes: {},
+    gasTubeIds: [],
+    gasTubePanelOpen: false,
+    setGasTubePanelOpen: (open) => set({ gasTubePanelOpen: open }),
+    connectGasTube: ({ sourceKind, sourceVesselId, cylinderGas, targetVesselId, flowRate_ml_s = 12, cylinderCapacity_ml = 600 }) => {
+      const state = get();
+      const target = state.vessels[targetVesselId];
+      if (!target || target.isShattered || target.isSealed) {
+        get().showToast(uiText('Bình nhận khí phải đang mở và còn nguyên vẹn.'), 'warning');
+        return null;
+      }
+      if (sourceKind === 'vessel') {
+        if (!sourceVesselId || sourceVesselId === targetVesselId) {
+          get().showToast(uiText('Chọn 2 bình khác nhau để nối ống dẫn khí.'), 'warning');
+          return null;
+        }
+        const src = state.vessels[sourceVesselId];
+        if (!src || src.isShattered) {
+          get().showToast(uiText('Bình sinh khí không hợp lệ.'), 'warning');
+          return null;
+        }
+      } else {
+        if (!cylinderGas || findChemical(cylinderGas).type !== 'gas') {
+          get().showToast(uiText('Chọn loại chất khí hợp lệ cho bình nén khí.'), 'warning');
+          return null;
+        }
+      }
+      const id = `tube_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+      const conn: GasTubeConnection = {
+        id,
+        sourceKind,
+        sourceVesselId: sourceKind === 'vessel' ? sourceVesselId : undefined,
+        cylinderGas: sourceKind === 'cylinder' ? cylinderGas : undefined,
+        cylinderCapacity_ml: sourceKind === 'cylinder' ? cylinderCapacity_ml : undefined,
+        cylinderRemaining_ml: sourceKind === 'cylinder' ? cylinderCapacity_ml : undefined,
+        targetVesselId,
+        valveOpen: true,
+        flowRate_ml_s: Math.max(1, Math.min(60, flowRate_ml_s)),
+        activeGasFormula: sourceKind === 'cylinder' ? cylinderGas : undefined,
+        delivered_mol: 0,
+        delivered_ml: 0,
+      };
+      set(s => {
+        const next = { ...s.gasTubes, [id]: conn };
+        return { gasTubes: next, gasTubeIds: Object.keys(next) };
+      });
+      (labSound as unknown as { playGasValveToggle?: (open: boolean) => void }).playGasValveToggle?.(true);
+      return id;
+    },
+    disconnectGasTube: (id) => {
+      gasTubePendingPackets.delete(id);
+      set(s => {
+        if (!s.gasTubes[id]) return s;
+        const next = { ...s.gasTubes };
+        delete next[id];
+        return { gasTubes: next, gasTubeIds: Object.keys(next) };
+      });
+    },
+    toggleGasTubeValve: (id) => {
+      const cur = get().gasTubes[id];
+      if (!cur) return;
+      const nextOpen = !cur.valveOpen;
+      set(s => ({
+        gasTubes: {
+          ...s.gasTubes,
+          [id]: { ...cur, valveOpen: nextOpen },
+        },
+      }));
+      (labSound as unknown as { playGasValveToggle?: (open: boolean) => void }).playGasValveToggle?.(nextOpen);
+    },
+    setGasTubeFlowRate: (id, rate_ml_s) => {
+      const cur = get().gasTubes[id];
+      if (!cur || !Number.isFinite(rate_ml_s)) return;
+      set(s => ({
+        gasTubes: {
+          ...s.gasTubes,
+          [id]: { ...cur, flowRate_ml_s: Math.max(1, Math.min(60, rate_ml_s)) },
+        },
+      }));
+    },
+    clearGasTubes: () => {
+      gasTubePendingPackets.clear();
+      set({ gasTubes: {}, gasTubeIds: [] });
+    },
 
     timeScale: 1,
     setTimeScale: (scale) => {
@@ -5108,7 +6271,7 @@ export const useAppStore = create<AppState>((set, get) => {
       newChemical,
       addedVolume_ml = 20,
       onAccepted,
-      { revealInspector = true, doseId, isFirstSlice = true, isFinalSlice = true } = {},
+      { revealInspector = true, doseId, isFirstSlice = true, isFinalSlice = true, reactionSource = 'manual' } = {},
     ) => {
       if (get().instrumentRinse?.bottleId === targetId) {
         set({ mixError: uiText('Dừng rửa dụng cụ trước khi thêm hóa chất vào bình cấp nước.') }); return;
@@ -5123,7 +6286,7 @@ export const useAppStore = create<AppState>((set, get) => {
       if (!original || targetId.startsWith('lesson_vessel_') || original.isSealed || original.isShattered
         || !Number.isFinite(addedVolume_ml) || addedVolume_ml <= 0) return;
       const chemData = findChemical(newChemical);
-      const isCoalescedLiquidDose = isAnimatedDose && chemData.type === 'liquid';
+      const isCoalescedLiquidDose = isAnimatedDose && (chemData.type === 'liquid' || chemData.type === 'gas');
       const historyCoalesceKey = isCoalescedLiquidDose ? `stock-dose:${doseId}` : undefined;
       const shouldCommitCheckpoint = () => {
         if (!isCoalescedLiquidDose || isFirstSlice || isFinalSlice) return true;
@@ -5160,10 +6323,11 @@ export const useAppStore = create<AppState>((set, get) => {
       }
       if (!prepared) return;
       const isSolid = chemData.type === 'solid';
+      const isGas = chemData.type === 'gas';
       const meteredVessel = isSolid
         ? recordIronCopperDose(original, prepared.vessel, newChemical, prepared.contactedAmount) : prepared.vessel;
       const stockFailure = prepared.incoming && liquidContactFailure(original, prepared.incoming, prepared.contactedAmount);
-      if (!isSolid && stockFailure) {
+      if (!isSolid && !isGas && stockFailure) {
         // Breaking the receiver cannot erase the incoming dose.
         const dose = prepared.incoming!;
         get().addSpill(original.position, dose.volume_ml, dose.substances, dose.color,
@@ -5184,13 +6348,73 @@ export const useAppStore = create<AppState>((set, get) => {
       if (prepared.contactedAmount <= 0) return;
       const surfaceLocalY = vesselLiquidSurfaceY(meteredVessel);
       const contactPlumeColor = resolveContactPlumeColor(newChemical, original, prepared.incoming?.color);
-      const shouldSetContact = !isSolid
+      const shouldSetContact = (!isSolid && !isGas)
         || (meteredVessel.volume_ml > 0.4 && !!contactPlumeColor && contactPlumeColor !== '#ffffff' && contactPlumeColor !== '#f8fafc');
-      const vessel = { ...meteredVessel, outerWallCoating_ml: get().vessels[targetId].outerWallCoating_ml,
+      let vessel = { ...meteredVessel, outerWallCoating_ml: get().vessels[targetId].outerWallCoating_ml,
         outerWallCoatingMass_g: get().vessels[targetId].outerWallCoatingMass_g,
         ...(shouldSetContact ? { recentPourContact: { point: [0, surfaceLocalY, 0] as [number, number, number],
           expiresAt_ms: Date.now() + 1800, remaining_s: 1.8, color: contactPlumeColor } } : {}) };
-      const isHeated = vesselHasBurnerHeat(vessel, get().burners);
+
+      // Physical H2SO4 + H2O mixing-order thermodynamics & wrong-order violent acid splatter
+      const sulfuricEval = (!isSolid && !isGas && prepared.incoming)
+        ? evaluateSulfuricDilutionContact(original, prepared.incoming.contents, prepared.contactedAmount)
+        : null;
+      const sulfuricOutcome = sulfuricEval?.applicable
+        ? applySulfuricDilutionHazard(vessel, sulfuricEval)
+        : null;
+      if (sulfuricOutcome) {
+        vessel = {
+          ...vessel,
+          ...sulfuricOutcome.vessel,
+          outerWallCoating_ml: sulfuricOutcome.vessel.outerWallCoating_ml ?? vessel.outerWallCoating_ml,
+          outerWallCoatingMass_g: sulfuricOutcome.vessel.outerWallCoatingMass_g ?? vessel.outerWallCoatingMass_g,
+        };
+        if (sulfuricOutcome.violentSplatter) {
+          if (sulfuricOutcome.ejected && sulfuricOutcome.splatterSites.length > 0) {
+            set(s => ({
+              spills: mergeWorkbenchSpillBatch(s.spills, sulfuricOutcome.splatterSites, sulfuricOutcome.ejected!, original.name),
+            }));
+          }
+          const nowMs = Date.now();
+          const lastBurst = _acidSplatterBurstAt.get(targetId) ?? 0;
+          if (!isAnimatedDose || isFirstSlice || nowMs - lastBurst >= 420) {
+            _acidSplatterBurstAt.set(targetId, nowMs);
+            const subs = sulfuricOutcome.ejected?.substances ?? ['H2SO4 (conc)', 'H2O'];
+            vfxBus.emit('acid:splatter', {
+              vesselId: targetId,
+              position: sulfuricOutcome.mouthWorldPos,
+              count: sulfuricOutcome.dropletCount,
+              speed: sulfuricOutcome.splatterSpeed,
+              color: '#fef2f2',
+              substances: subs,
+              isAcid: true,
+              spread: 0.92,
+            });
+            vfxBus.emit('explosion', {
+              vesselId: targetId,
+              position: sulfuricOutcome.mouthWorldPos,
+              intensity: 0.72,
+              kind: 'pressure',
+              liquidColor: '#fef2f2',
+              substances: subs,
+              isAcid: true,
+              isDangerous: true,
+            });
+            vfxBus.emit('surface:ripple', { localPoint: [0, surfaceLocalY, 0], vesselId: targetId, intensity: 1.0 });
+            labSound.playBumpingSurge();
+            labSound.playEffervescence?.('acid_dilution_hiss', 2.0);
+            labSound.playAlarm();
+            ppeService.handleChemicalSplash(subs, '#fef2f2');
+            const warnMsg = get().language === 'en' ? sulfuricOutcome.warning_en : sulfuricOutcome.warning_vi;
+            if (warnMsg) {
+              set({ globalWarning: warnMsg });
+              get().showToast(warnMsg, 'warning');
+            }
+          }
+        }
+      }
+
+      const isHeated = receivesBenchHeat(vessel, get());
       // Direct (non-animated) additions emit an immediate calibrated surface ripple;
       // animated bottle/dropper/spatula doses emit continuous world-space ripples + splash droplets directly.
       if (!isAnimatedDose || isFirstSlice) {
@@ -5205,8 +6429,10 @@ export const useAppStore = create<AppState>((set, get) => {
       const newImmOrganicVol = vessel.immiscibleOrganicVolume_ml || 0;
       const newImmOrganicColor = vessel.immiscibleOrganicColor;
 
-      // Check safety rules immediately
-      const safetyViolations = checkSafetyViolations(newSubstances, isHeated, vessel.temperature_c);
+      // Check safety rules immediately (respecting real mixing order for conc. H2SO4 + H2O)
+      const safetyViolations = checkSafetyViolations(newSubstances, isHeated, vessel.temperature_c, false, {
+        waterIntoConcAcid: Boolean(sulfuricEval?.waterIntoConcentratedAcid),
+      });
       const criticalViolation = safetyViolations.find(v => v.level === 'CRITICAL');
       if (criticalViolation) {
         set({ globalWarning: get().language === 'en' ? criticalViolation.message_en : criticalViolation.message_vi });
@@ -5239,6 +6465,12 @@ export const useAppStore = create<AppState>((set, get) => {
             if (hasWater) labSound.playLiquidPlunge?.(0.35);
             labSound.playPowder();
           }
+        } else if (chemData.type === 'gas') {
+          if (vessel.volume_ml > 0.05) {
+            labSound.playEffervescence?.('fermentation_gentle', 1.25);
+          } else {
+            labSound.playFizz();
+          }
         } else if (!isAnimatedDose) {
           labSound.playPour();
         }
@@ -5270,15 +6502,21 @@ export const useAppStore = create<AppState>((set, get) => {
 
       // Determine liquid color: only set if actual liquid solvent is present!
       const hasLiquidInVessel = newTotalVolume_ml > 0.05 && (
-        newSubstances.some(sub => findChemical(sub)?.type !== 'solid') || !isSolid
+        newSubstances.some(sub => {
+          const t = findChemical(sub)?.type;
+          return t !== 'solid' && t !== 'gas';
+        }) || (!isSolid && !isGas)
       );
       const newLiquidColor = hasLiquidInVessel 
-        ? (vessel.liquidColor || (!isSolid ? chemData.color : undefined))
+        ? (vessel.liquidColor || (!isSolid && !isGas ? chemData.color : undefined))
         : undefined;
 
       // 1. Check if reaction requires conditions (e.g. heating by burner) that are not yet met
       const pendingCondition = findPendingReaction(newSubstances, vessel.temperature_c, isHeated, get().language);
-      if (pendingCondition) {
+      // Binding to aqueous glucose can proceed before any thermal breakdown
+      // of unbound Cu(OH)2. Defer only when the cold route is unavailable.
+      if (pendingCondition && glucoseCopperProgram({ ...vessel, contents: existingContents,
+        volume_ml: newTotalVolume_ml }) !== 'glucose_cuoh2_complex') {
         const updatedVessel: VesselState = {
           ...vessel,
           substances: newSubstances,
@@ -5309,18 +6547,29 @@ export const useAppStore = create<AppState>((set, get) => {
       const contactPlan = planSodiumWater(contactMixture, get().language)
         ?? planMetalAcid(contactMixture, get().language)
         ?? planConditionedContact(contactMixture, get().language, isHeated)
-        ?? (isSolid && sameMolecularFormula(newChemical, 'Fe') ? planPreparedIronCopper(contactMixture, get().language) : null);
+        ?? (isSolid && sameMolecularFormula(newChemical, 'Fe') ? planPreparedIronCopper(contactMixture, get().language) : null)
+        ?? planFreeIronNailCopper(contactMixture, get().language);
       const publishContact = (plan: { vessel: VesselState; kinetics: ActiveKineticsState; mixResult: MixResult }) => {
-        playReactionAcoustic(plan.kinetics.reactionId, plan.kinetics.hasGas, plan.kinetics.hasPrecipitate, plan.vessel.isBoiling);
+        const preKin = get().activeKinetics[targetId];
+        const rebased = rebaseKineticsForInflow(preKin, vessel, plan);
+        if (!preKin || !isSameReactionId(preKin.reactionId, plan.kinetics.reactionId)) {
+          playReactionAcoustic(rebased.kinetics.reactionId, rebased.kinetics.hasGas, rebased.kinetics.hasPrecipitate, rebased.vessel.isBoiling);
+        }
         set(s => {
-          const prevKin = s.activeKinetics[targetId];
-          const continuousKinetics = isAnimatedDose && prevKin && prevKin.reactionId === plan.kinetics.reactionId && prevKin.progress < 0.92
-            ? { ...plan.kinetics, startTime: prevKin.startTime }
-            : plan.kinetics;
-          const updated = { ...s.vessels, [targetId]: plan.vessel };
+          const livePrev = s.activeKinetics[targetId];
+          const finalPlan = rebaseKineticsForInflow(livePrev, vessel, plan);
+          const updated = { ...s.vessels, [targetId]: finalPlan.vessel };
           recordDoseCheckpoint(updated, s.burners, 'Reagents contact; reaction begins', 'Thuốc thử tiếp xúc; bắt đầu phản ứng');
-          return { vessels: updated, activeKinetics: { ...s.activeKinetics, [targetId]: continuousKinetics },
-            lastMixResult: plan.mixResult, selectedVesselId: targetId, ...inspectorPatch,
+          const nextHistory = upsertReactionHistoryEntry(s.reactionHistory, {
+            vesselBefore: original,
+            vesselAfter: finalPlan.vessel,
+            mixResult: finalPlan.mixResult,
+            reactionId: finalPlan.kinetics.reactionId,
+            source: reactionSource,
+            status: 'running',
+          });
+          return { vessels: updated, activeKinetics: { ...s.activeKinetics, [targetId]: finalPlan.kinetics },
+            lastMixResult: finalPlan.mixResult, reactionHistory: nextHistory, selectedVesselId: targetId, ...inspectorPatch,
             canUndo: checkCanUndo(), canRedo: checkCanRedo() };
         });
         if (!isAnimatedDose || isFirstSlice) useLabSkillsStore.getState().recordAction('vessel_mix');
@@ -5336,6 +6585,34 @@ export const useAppStore = create<AppState>((set, get) => {
             : 'This iodine-clock mixture is outside the supported aqueous Na/K iodate/sulfite/sulfate model; added matter is retained.' }));
         accept();
         return;
+      }
+
+      // Preserve an already-running progressive program (e.g. Fe+CuSO4, Cu+AgNO3, Cu+HNO3, Na+H2O)
+      // when adding water, indicators, spectators, or more of the same reactants so it never resets to 0%
+      // or gets hijacked by the instantaneous multi-step solver.
+      const runningProgressiveKin = get().activeKinetics[targetId];
+      if (
+        runningProgressiveKin?.program
+        && runningProgressiveKin.progress < 1
+        && shouldContinueRunningProgramOnInflow(runningProgressiveKin, newChemical, contactMixture, isHeated, get().language)
+      ) {
+        const continued = rebaseRunningProgramDirectly(runningProgressiveKin, vessel, contactMixture, get().language);
+        if (continued) {
+          set(s => {
+            const updated = { ...s.vessels, [targetId]: continued.vessel };
+            recordDoseCheckpoint(updated, s.burners, `Added ${newChemical} to ${vessel.name}`, `Đã thêm ${newChemical} vào ${vessel.name}`);
+            return {
+              vessels: updated,
+              activeKinetics: { ...s.activeKinetics, [targetId]: continued.kinetics },
+              selectedVesselId: targetId,
+              ...inspectorPatch,
+              canUndo: checkCanUndo(),
+              canRedo: checkCanRedo(),
+            };
+          });
+          accept();
+          return;
+        }
       }
 
       // 2. Try multi-step stoichiometric chemistry engine first (Instant & completely offline)
@@ -5356,8 +6633,31 @@ export const useAppStore = create<AppState>((set, get) => {
       }
 
       if (multiStep.reactionsOccurred.length > 0 && multiStep.combinedMixResult) {
-        const localResult = multiStep.combinedMixResult;
         const primaryRx = multiStep.reactionsOccurred[0];
+        const safeAcidIntoWater =
+          primaryRx.reactionId === 'water_into_conc_h2so4_explosion' &&
+          sulfuricOutcome !== null &&
+          !sulfuricOutcome.violentSplatter;
+        const violentWaterIntoAcid = Boolean(sulfuricOutcome?.violentSplatter);
+        const localResult: MixResult = safeAcidIntoWater
+          ? {
+              ...multiStep.combinedMixResult,
+              reaction_id: 'h2so4_dilution',
+              summary: get().language === 'en'
+                ? 'Safe Acid-into-Water Dilution (Exothermic)'
+                : 'Pha loãng đúng thứ tự: Axit H₂SO₄ đặc vào nước (Tỏa nhiệt êm)',
+              observable_changes: get().language === 'en'
+                ? 'Dense concentrated H2SO4 sinks and disperses hydration heat smoothly through the water bulk; solution warms steadily without violent acid spattering.'
+                : 'H₂SO₄ đặc (1.84 g/mL) chìm xuống phân tán đều nhiệt thủy hóa trong khối nước lớn; dung dịch ấm nóng dần lên an toàn, không sôi nổ bắn axit.',
+              is_dangerous: false,
+            }
+          : violentWaterIntoAcid
+            ? {
+                ...multiStep.combinedMixResult,
+                observable_changes: (get().language === 'en' ? sulfuricOutcome?.warning_en : sulfuricOutcome?.warning_vi) ?? multiStep.combinedMixResult.observable_changes,
+                is_dangerous: true,
+              }
+            : multiStep.combinedMixResult;
 
         if (multiStep.isExplosion) {
           vfxBus.emit('explosion', {
@@ -5369,24 +6669,30 @@ export const useAppStore = create<AppState>((set, get) => {
           labSound.playExplosion();
           labSound.playAlarm();
         } else {
-          playReactionAcoustic(primaryRx.reactionId, multiStep.hasGas, multiStep.hasPrecipitate, multiStep.isBoiling);
-          if (localResult.is_dangerous && (!isAnimatedDose || isFirstSlice)) {
+          playReactionAcoustic(safeAcidIntoWater ? 'h2so4_dilution' : primaryRx.reactionId, multiStep.hasGas, multiStep.hasPrecipitate, multiStep.isBoiling || violentWaterIntoAcid);
+          if (localResult.is_dangerous && !violentWaterIntoAcid && (!isAnimatedDose || isFirstSlice)) {
             labSound.playAlarm();
           }
         }
 
-        const vfxRecipe = primaryRx.reactionId ? getReactionVfxRecipe(primaryRx.reactionId) : null;
+        const effectiveRxId = safeAcidIntoWater ? 'h2so4_dilution' : primaryRx.reactionId;
+        const vfxRecipe = effectiveRxId ? getReactionVfxRecipe(effectiveRxId) : null;
         const prevKin = get().activeKinetics[targetId];
-        const preserveMultiStepRun = isAnimatedDose && !!prevKin && prevKin.reactionId === primaryRx.reactionId && prevKin.progress < 0.92;
+        const sameRunningMultiStep = !!prevKin && prevKin.progress < 1 && isSameReactionId(prevKin.reactionId, effectiveRxId);
+        const finalTempWithDilution = violentWaterIntoAcid
+          ? Math.round(Math.min(134, Math.max(106, vessel.temperature_c)) * 10) / 10
+          : safeAcidIntoWater
+            ? vessel.temperature_c
+            : multiStep.finalTemperature_c;
         const kineticsItem: ActiveKineticsState = {
           vesselId: targetId,
-          reactionId: primaryRx.reactionId,
-          startTime: preserveMultiStepRun ? prevKin.startTime : Date.now(),
+          reactionId: effectiveRxId,
+          startTime: sameRunningMultiStep ? prevKin.startTime : Date.now(),
           duration: vfxRecipe?.duration || (multiStep.isExplosion ? 2.2 : 5.0),
-          progress: preserveMultiStepRun ? Math.min(0.65, prevKin.progress) : 0,
+          progress: sameRunningMultiStep ? Math.min(0.85, Math.max(0, prevKin.progress)) : 0,
           reactionName: localResult.summary,
           equation: localResult.equation,
-          initialLiquidColor: preserveMultiStepRun ? prevKin.initialLiquidColor : (vessel.liquidColor || chemData.color),
+          initialLiquidColor: sameRunningMultiStep ? prevKin.initialLiquidColor : (vessel.liquidColor || chemData.color),
           targetLiquidColor: multiStep.finalLiquidColor || vessel.liquidColor || chemData.color,
           hasGas: multiStep.hasGas,
           gasColor: multiStep.gasColor,
@@ -5394,7 +6700,7 @@ export const useAppStore = create<AppState>((set, get) => {
           precipitateColor: multiStep.precipitateColor,
           precipitateSubstance: multiStep.precipitateSubstance || vfxRecipe?.precipitate?.substance,
           dissolvingReactants: extractDissolvingReactants(newSubstances),
-          targetTemp: multiStep.finalTemperature_c
+          targetTemp: finalTempWithDilution
         };
 
         // Calculate updated vessel state with clean stoichiometric consumption of moles and products
@@ -5415,11 +6721,17 @@ export const useAppStore = create<AppState>((set, get) => {
           precipitateColor: multiStep.precipitateColor,
           precipitateSubstance: multiStep.precipitateSubstance || vfxRecipe?.precipitate?.substance,
           precipitateAmount_g: multiStep.precipitateAmount_g || 0,
-          isBoiling: multiStep.isBoiling,
+          lastReactionId: effectiveRxId,
+          isBoiling: multiStep.isBoiling || violentWaterIntoAcid,
+          boilingIntensity: violentWaterIntoAcid ? 1.0 : vessel.boilingIntensity,
+          bumpingSurge: violentWaterIntoAcid ? true : vessel.bumpingSurge,
+          acidSplatterUntil_ms: vessel.acidSplatterUntil_ms,
+          fumingIntensity: vessel.fumingIntensity,
+          fumingColor: vessel.fumingColor,
           hasGas: multiStep.hasGas,
           gasColor: multiStep.gasColor,
           isExplosion: multiStep.isExplosion,
-          temperature_c: multiStep.finalTemperature_c,
+          temperature_c: finalTempWithDilution,
           ph: multiStep.finalPh, phModel: multiStep.phModel,
           phReferenceTemperature_c: multiStep.phReferenceTemperature_c
         };
@@ -5428,8 +6740,42 @@ export const useAppStore = create<AppState>((set, get) => {
           const updated = { ...s.vessels, [targetId]: updatedVessel };
           const activeKinetics = { ...s.activeKinetics, [targetId]: kineticsItem };
           recordDoseCheckpoint(updated, s.burners, `Added ${newChemical} to ${vessel.name}`, `Đã thêm ${newChemical} vào ${vessel.name}`);
+          let nextHistory = s.reactionHistory;
+          if (multiStep.reactionsOccurred.length > 1) {
+            for (let rxIdx = 0; rxIdx < multiStep.reactionsOccurred.length; rxIdx++) {
+              const stepRx = multiStep.reactionsOccurred[rxIdx];
+              const stepMixResult: MixResult = {
+                ...localResult,
+                reaction_id: stepRx.reactionId,
+                equation: stepRx.equation,
+                ionic_equation: stepRx.match.ionic_equation || localResult.ionic_equation,
+                summary: stepRx.summary,
+                observable_changes: (s.language === 'en' ? stepRx.match.observable_en : stepRx.match.observable_vi) || localResult.observable_changes,
+                is_dangerous: !!stepRx.match.isDangerous,
+                safety_notes: (s.language === 'en' ? stepRx.match.safetyNotes_en : stepRx.match.safetyNotes_vi) || localResult.safety_notes,
+              };
+              nextHistory = upsertReactionHistoryEntry(nextHistory, {
+                vesselBefore: original,
+                vesselAfter: updatedVessel,
+                mixResult: stepMixResult,
+                reactionId: stepRx.reactionId,
+                source: rxIdx > 0 ? 'chained' : reactionSource,
+                status: 'running',
+              });
+            }
+          } else {
+            nextHistory = upsertReactionHistoryEntry(nextHistory, {
+              vesselBefore: original,
+              vesselAfter: updatedVessel,
+              mixResult: localResult,
+              reactionId: primaryRx.reactionId,
+              source: reactionSource,
+              status: 'running',
+            });
+          }
           return {
             lastMixResult: localResult,
+            reactionHistory: nextHistory,
             vessels: updated,
             activeKinetics,
             ...inspectorPatch,
@@ -5465,13 +6811,19 @@ export const useAppStore = create<AppState>((set, get) => {
           precipitateColor: multiStep.precipitateColor, isExplosion: false,
         };
         set(s => {
-          const updated = { ...s.vessels, [targetId]: mixed };
+          const continued = continueActiveReactionAfterSpectatorInflow(s.activeKinetics[targetId], vessel, mixed, s.language);
+          const updated = { ...s.vessels, [targetId]: continued.vessel };
           const activeKinetics = { ...s.activeKinetics };
           const dissolvingSubstances = { ...s.dissolvingSubstances };
-          delete activeKinetics[targetId];
-          delete dissolvingSubstances[targetId];
+          if (continued.kinetics) {
+            activeKinetics[targetId] = continued.kinetics;
+          } else {
+            delete activeKinetics[targetId];
+            delete dissolvingSubstances[targetId];
+          }
           recordDoseCheckpoint(updated, s.burners, 'Mixed aqueous solution', 'Trộn dung dịch và cập nhật cân bằng');
-          return { vessels: updated, activeKinetics, dissolvingSubstances, lastMixResult: null,
+          return { vessels: updated, activeKinetics, dissolvingSubstances,
+            lastMixResult: continued.kinetics || (isAnimatedDose && !isFirstSlice) ? s.lastMixResult : null,
             selectedVesselId: targetId, ...inspectorPatch, canUndo: checkCanUndo(), canRedo: checkCanRedo() };
         });
         accept();
@@ -5501,15 +6853,23 @@ export const useAppStore = create<AppState>((set, get) => {
           || liveTarget.effectSampleRevision !== original.effectSampleRevision) return;
         if (provenance === 'fallback') {
           // Unverified contact is still a finite colored mixture. A fallback
-          // animation is not evidence for new products, heat, gas or kinetics.
+          // animation is not evidence for new products, heat, gas or kinetics,
+          // but must NOT kill an already-running reaction in the vessel!
           set(s => {
             const activeKinetics = { ...s.activeKinetics }, pendingReactions = { ...s.pendingReactions },
               dissolvingSubstances = { ...s.dissolvingSubstances };
-            delete activeKinetics[targetId]; delete pendingReactions[targetId]; delete dissolvingSubstances[targetId];
-            const updated = { ...s.vessels, [targetId]: { ...vessel, liquidColor: newLiquidColor } };
+            const mixedFallback = { ...vessel, liquidColor: newLiquidColor };
+            const continued = continueActiveReactionAfterSpectatorInflow(s.activeKinetics[targetId], vessel, mixedFallback, s.language);
+            if (continued.kinetics) {
+              activeKinetics[targetId] = continued.kinetics;
+            } else {
+              delete activeKinetics[targetId]; delete pendingReactions[targetId]; delete dissolvingSubstances[targetId];
+            }
+            const updated = { ...s.vessels, [targetId]: continued.vessel };
             recordDoseCheckpoint(updated, s.burners, 'Mixed solution', 'Pha trộn dung dịch');
             return { vessels: updated, activeKinetics, pendingReactions, dissolvingSubstances,
-              lastMixResult: null, selectedVesselId: targetId, ...inspectorPatch,
+              lastMixResult: continued.kinetics || (isAnimatedDose && !isFirstSlice) ? s.lastMixResult : null,
+              selectedVesselId: targetId, ...inspectorPatch,
               canUndo: checkCanUndo(), canRedo: checkCanRedo() };
           });
           accept();
@@ -5563,11 +6923,10 @@ export const useAppStore = create<AppState>((set, get) => {
           ? resolvedProgram.chemistry.species.filter(s => s.role === 'reactant').map(s => s.formula)
           : [];
         const prevProgramKin = get().activeKinetics[targetId];
-        const keepSessionStart = isAnimatedDose && !!prevProgramKin && prevProgramKin.reactionId === resolvedProgram.id && prevProgramKin.progress < 0.92;
-        const kineticsItem: ActiveKineticsState = {
+        const rawKineticsItem: ActiveKineticsState = {
           vesselId: targetId,
           reactionId: resolvedProgram.id,
-          startTime: keepSessionStart ? prevProgramKin.startTime : Date.now(),
+          startTime: Date.now(),
           duration: resolvedProgram.visual?.duration_s || 5.0,
           progress: 0,
           reactionName: get().language === 'vi' ? resolvedProgram.explain.observation_vi : resolvedProgram.explain.observation_en,
@@ -5586,6 +6945,25 @@ export const useAppStore = create<AppState>((set, get) => {
           program: resolvedProgram,
           initialVesselBaseline: baseVessel
         };
+        const rawMixResult = {
+          reaction_detected: true,
+          summary: rawKineticsItem.reactionName,
+          equation: rawKineticsItem.equation,
+          new_vessel_state: {
+            liquid_color: startingVessel.liquidColor,
+            has_precipitate: startingVessel.hasPrecipitate,
+            precipitate_color: startingVessel.precipitateColor,
+            is_boiling: startingVessel.isBoiling,
+            has_gas: startingVessel.hasGas,
+            gas_color: startingVessel.gasColor,
+            is_explosion: startingVessel.isExplosion
+          }
+        } as unknown as MixResult;
+        const rebasedProgramPlan = rebaseKineticsForInflow(prevProgramKin, vessel, {
+          vessel: startingVessel,
+          kinetics: rawKineticsItem,
+          mixResult: rawMixResult,
+        });
 
         if (isHazardExplosion) {
           vfxBus.emit('explosion', {
@@ -5596,29 +6974,30 @@ export const useAppStore = create<AppState>((set, get) => {
           });
           labSound.playExplosion();
           labSound.playAlarm();
-        } else {
+        } else if (!prevProgramKin || !isSameReactionId(prevProgramKin.reactionId, resolvedProgram.id)) {
           playReactionAcoustic(resolvedProgram.id, finalLedger.hasGas, finalLedger.hasPrecipitate, finalLedger.isBoiling);
         }
 
         set(s => {
-          const updated = { ...s.vessels, [targetId]: startingVessel };
-          const activeKinetics = { ...s.activeKinetics, [targetId]: kineticsItem };
+          const finalProgramPlan = rebaseKineticsForInflow(s.activeKinetics[targetId], vessel, {
+            vessel: startingVessel,
+            kinetics: rawKineticsItem,
+            mixResult: rawMixResult,
+          });
+          const updated = { ...s.vessels, [targetId]: finalProgramPlan.vessel };
+          const activeKinetics = { ...s.activeKinetics, [targetId]: finalProgramPlan.kinetics };
           recordDoseCheckpoint(updated, s.burners, `Added ${newChemical} to ${vessel.name}`, `Đã thêm ${newChemical} vào ${vessel.name}`);
+          const nextHistory = upsertReactionHistoryEntry(s.reactionHistory, {
+            vesselBefore: original,
+            vesselAfter: finalProgramPlan.vessel,
+            mixResult: finalProgramPlan.mixResult,
+            reactionId: finalProgramPlan.kinetics.reactionId,
+            source: reactionSource,
+            status: 'running',
+          });
           return {
-            lastMixResult: {
-              reaction_detected: true,
-              summary: kineticsItem.reactionName,
-              equation: kineticsItem.equation,
-              new_vessel_state: {
-                liquid_color: startingVessel.liquidColor,
-                has_precipitate: startingVessel.hasPrecipitate,
-                precipitate_color: startingVessel.precipitateColor,
-                is_boiling: startingVessel.isBoiling,
-                has_gas: startingVessel.hasGas,
-                gas_color: startingVessel.gasColor,
-                is_explosion: startingVessel.isExplosion
-              }
-            } as unknown as MixResult,
+            lastMixResult: finalProgramPlan.mixResult,
+            reactionHistory: nextHistory,
             vessels: updated,
             activeKinetics,
             ...inspectorPatch,
@@ -5627,6 +7006,7 @@ export const useAppStore = create<AppState>((set, get) => {
             canRedo: checkCanRedo()
           };
         });
+        void rebasedProgramPlan;
         accept();
       } catch (e: any) {
         if (get().pourEpoch === mixEpoch) set({ mixError: e.message });
@@ -5656,6 +7036,8 @@ export const useAppStore = create<AppState>((set, get) => {
 
     resetWorkbench: () => {
       invalidateStockDoses();
+      gasTubePendingPackets.clear();
+      gasTubeInFlight.clear();
       useInstrumentStore.getState().clearPipettePresentations();
       useInstrumentStore.getState().clearBurettePresentations();
       experimentEngine.resetContamination();
@@ -5666,7 +7048,7 @@ export const useAppStore = create<AppState>((set, get) => {
         activeStepIndex: 0,
         selfConfirmedSteps: [],
         examReport: null,
-        inFlightPours: [], pourEpoch: get().pourEpoch + 1, isPouring: false,
+        pipetteFlights: [], buretteFlights: [], inFlightPours: [], pourEpoch: get().pourEpoch + 1, isPouring: false,
         pipetteSample: null,
         burette: restoreBurette(),
         instrumentRinse: null,
@@ -5690,6 +7072,15 @@ export const useAppStore = create<AppState>((set, get) => {
         lastBurnerReaction: null,
         draggingVesselId: null,
         lastMixResult: null,
+        reactionHistory: [],
+        benchPrep: null,
+        benchPrepHudOpen: false,
+        draggingPrepPieceId: null,
+        isPrepInteracting: false,
+        pendingBenchDrops: [],
+        gasTubes: {},
+        gasTubeIds: [],
+        gasTubePanelOpen: false,
         isMixing: false,
         globalWarning: null,
         titrationHistory: []
@@ -5699,3 +7090,21 @@ export const useAppStore = create<AppState>((set, get) => {
     }
   };
 });
+
+
+function restoreInstrumentViews(state: AppState) {
+  if (!state.buretteFlights.length && !state.pipetteFlights.length) return;
+  const epoch = state.pourEpoch;
+  const burettePresentations = state.buretteFlights.map(({ receipt }) => ({ ...receipt, epoch }));
+  // Waiting receipts already include time spent behind the previous pipette.
+  // The optical queue consumes that delay itself, apart from an initial aspiration.
+  const pipettePresentations = state.pipetteFlights.map(({ receipt }, index) => ({
+    ...receipt, epoch, elapsed_s: index === 0 ? receipt.elapsed_s : 0,
+  }));
+  useInstrumentStore.setState(current => ({
+    burettePresentations, pipettePresentations,
+    burettePresentationSequence: Math.max(current.burettePresentationSequence, ...burettePresentations.map(r => r.id)),
+    pipettePresentationSequence: Math.max(current.pipettePresentationSequence, ...pipettePresentations.map(r => r.id)),
+  }));
+}
+restoreInstrumentViews(useAppStore.getState());

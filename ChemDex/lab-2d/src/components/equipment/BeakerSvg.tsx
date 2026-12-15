@@ -24,6 +24,8 @@ export const BeakerSvg: React.FC<BeakerSvgProps> = ({ equipment, isSelected }) =
     silverMirrorProgress,
   } = equipment;
   const showOpenFlame = hasOpenFlame ?? Boolean(isBeingHeated && hasTripod);
+  const lickColor = equipment.flameLickColorHex || equipment.flameTestColorHex || '#f59e0b';
+  const lickCoreColor = lickColor === '#38bdf8' ? '#e0f2fe' : lickColor === '#f59e0b' ? '#fef08a' : '#ffffff';
   const mirrorOpacity = Math.max(0, Math.min(1, silverMirrorProgress ?? (hasSilverMirror ? 1 : 0)));
   const tiltDeg = equipment.tilt_deg ?? 0;
   const isTilted = Math.abs(tiltDeg) > 0.5;
@@ -80,9 +82,9 @@ export const BeakerSvg: React.FC<BeakerSvgProps> = ({ equipment, isSelected }) =
 
         {/* Thermal Bottom Radiant Glow Gradient */}
         <radialGradient id={`beakerThermalGlow-${id}`} cx="50%" cy="100%" r="60%">
-          <stop offset="0%" stopColor="#f97316" stopOpacity="0.85" />
-          <stop offset="50%" stopColor="#ea580c" stopOpacity="0.4" />
-          <stop offset="100%" stopColor="#f97316" stopOpacity="0" />
+          <stop offset="0%" stopColor={lickColor} stopOpacity="0.85" />
+          <stop offset="50%" stopColor={lickColor} stopOpacity="0.38" />
+          <stop offset="100%" stopColor={lickColor} stopOpacity="0" />
         </radialGradient>
 
         {/* Silver Mirror Coating Gradient */}
@@ -119,22 +121,22 @@ export const BeakerSvg: React.FC<BeakerSvgProps> = ({ equipment, isSelected }) =
               {/* Left Flame Tongue licking beaker curve */}
               <path
                 d="M 22 144 C 15 136, 14 122, 19 114 C 22 124, 25 134, 26 144 Z"
-                fill="#f59e0b"
+                fill={lickColor}
                 fillOpacity="0.85"
               />
               <path
                 d="M 22 144 C 17 138, 16 128, 20 120 C 22 127, 24 135, 25 144 Z"
-                fill="#fef08a"
+                fill={lickCoreColor}
               />
               {/* Right Flame Tongue licking beaker curve */}
               <path
                 d="M 118 144 C 125 136, 126 122, 121 114 C 118 124, 115 134, 114 144 Z"
-                fill="#f59e0b"
+                fill={lickColor}
                 fillOpacity="0.85"
               />
               <path
                 d="M 118 144 C 123 138, 124 128, 120 120 C 118 127, 116 135, 115 144 Z"
-                fill="#fef08a"
+                fill={lickCoreColor}
               />
             </>
           )}
@@ -320,14 +322,36 @@ export const BeakerSvg: React.FC<BeakerSvgProps> = ({ equipment, isSelected }) =
           </text>
         </g>
       )}
-      <path
-        d="M 16 18 L 22 22 L 22 136 Q 22 144 32 144 L 108 144 Q 118 144 118 136 L 118 22 L 122 18"
-        fill={`url(#beakerGlass-${id})`}
-        stroke="#475569"
-        strokeWidth="2.5"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
+      {equipment.isShattered ? (
+        <g>
+          {/* Jagged shattered beaker silhouette & spiderweb fracture lines */}
+          <path
+            d="M 22 72 L 32 58 L 46 78 L 62 52 L 80 80 L 98 60 L 118 74 L 118 136 Q 118 144 108 144 L 32 144 Q 22 144 22 136 Z"
+            fill={`url(#beakerGlass-${id})`}
+            stroke="#64748b"
+            strokeWidth="2.2"
+            strokeLinejoin="round"
+          />
+          <path
+            d="M 46 78 L 58 112 L 34 138 M 62 52 L 70 102 L 106 136 M 80 80 L 92 108"
+            fill="none"
+            stroke="#e2e8f0"
+            strokeWidth="1.5"
+            strokeLinecap="round"
+          />
+          <polygon points="10,148 22,140 28,150" fill="#cbd5e1" fillOpacity="0.75" stroke="#64748b" strokeWidth="0.9" />
+          <polygon points="116,149 128,141 134,151" fill="#e2e8f0" fillOpacity="0.75" stroke="#64748b" strokeWidth="0.9" />
+        </g>
+      ) : (
+        <path
+          d="M 16 18 L 22 22 L 22 136 Q 22 144 32 144 L 108 144 Q 118 144 118 136 L 118 22 L 122 18"
+          fill={`url(#beakerGlass-${id})`}
+          stroke="#475569"
+          strokeWidth="2.5"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+      )}
 
       {/* Pouring Spout Detail */}
       <path

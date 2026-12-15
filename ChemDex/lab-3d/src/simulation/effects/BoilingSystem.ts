@@ -94,6 +94,7 @@ export class BoilingSystem {
   public integratedTime_s = 0;
   public get pendingTime_s() { return this.accumulator; }
   public readonly fixedDt = 1 / 120;
+  public readonly rippleScope: object = Object.freeze({});
 
   constructor(maxBubbles = 90, private rng = new PRNG()) {
     this.maxBubbles = maxBubbles;
@@ -145,6 +146,7 @@ export class BoilingSystem {
         if (first.seconds < 1e-12) this.pending.shift();
       }
       this.accumulator = Math.max(0, this.accumulator - this.fixedDt);
+      if (this.accumulator < 1e-12) this.accumulator = 0;
     }
   }
 
@@ -307,6 +309,24 @@ export class BoilingSystem {
     const activeBubbles: PhysicalBubble[] = [];
     const movingBubbles: PhysicalBubble[] = [];
     const count = this.bubbles.length;
+    const bubbleMotionParams = {
+      temp_c,
+      ambientTemp_c: params.ambientTemp_c ?? 25,
+      fluidModel: params.convectionFluidModel,
+      agitation: params.agitation,
+      vortex: params.surfacePlane?.vortex,
+      heatPower_W,
+      viscosity_mPa_s,
+      radius,
+      liquidBottomY,
+      surfaceY,
+      vesselProfile: params.vesselProfile,
+    };
+    const velScratch: [number, number, number] = [0, 0, 0];
+    const posM: [number, number, number] = [0, 0, 0];
+    const velM: [number, number, number] = [0, 0, 0];
+    const carrM: [number, number, number] = [0, 0, 0];
+    const invScale = 1 / METERS_PER_SCENE_UNIT;
     // Establish one temperature and two component inventories before any pair
     // merges, including the neighbour that has not reached its motion update.
     // Phase relaxation uses water partial pressure at the local hydrostatic
@@ -350,29 +370,19 @@ export class BoilingSystem {
         + rho * 9.80665 * Math.max(0, pointPlaneDepth(b, surfaceY, params.surfacePlane)) * METERS_PER_SCENE_UNIT;
       if (!(b.gasPV_scene3_Pa! > 0)) continue;
 
-      // Sample convective circulation current
-      const [cvx, cvy, cvz] = LiquidMotionSystem.sampleVelocity(b.x, b.y, b.z, {
-        temp_c,
-        ambientTemp_c: params.ambientTemp_c ?? 25,
-        fluidModel: params.convectionFluidModel,
-        agitation: params.agitation,
-        vortex: params.surfacePlane?.vortex,
-        heatPower_W,
-        viscosity_mPa_s,
-        radius,
-        liquidBottomY,
-        surfaceY,
-        vesselProfile: params.vesselProfile
-      });
+      // Sample convective circulation current (zero-alloc via scratch tuple, spy-compatible)
+      const vel = LiquidMotionSystem.sampleVelocity(b.x, b.y, b.z, bubbleMotionParams, velScratch);
+      const cvx = vel[0], cvy = vel[1], cvz = vel[2];
 
       const pvBefore = b.gasPV_scene3_Pa ?? (b.nucleationPressure_Pa ?? (params.pressure_atm ?? 1) * 101325) * b.baseRadius ** 3;
       const physicalRadius_m = bubbleMechanicalRadius(pvBefore * scale3, pressureBefore, sigma);
-      const motion = advanceBubbleMotion([b.x * METERS_PER_SCENE_UNIT, b.y * METERS_PER_SCENE_UNIT, b.z * METERS_PER_SCENE_UNIT],
-        [b.vx * METERS_PER_SCENE_UNIT, b.vy * METERS_PER_SCENE_UNIT, b.vz * METERS_PER_SCENE_UNIT],
-        [cvx * METERS_PER_SCENE_UNIT, cvy * METERS_PER_SCENE_UNIT, cvz * METERS_PER_SCENE_UNIT],
+      posM[0] = b.x * METERS_PER_SCENE_UNIT; posM[1] = b.y * METERS_PER_SCENE_UNIT; posM[2] = b.z * METERS_PER_SCENE_UNIT;
+      velM[0] = b.vx * METERS_PER_SCENE_UNIT; velM[1] = b.vy * METERS_PER_SCENE_UNIT; velM[2] = b.vz * METERS_PER_SCENE_UNIT;
+      carrM[0] = cvx * METERS_PER_SCENE_UNIT; carrM[1] = cvy * METERS_PER_SCENE_UNIT; carrM[2] = cvz * METERS_PER_SCENE_UNIT;
+      const motion = advanceBubbleMotion(posM, velM, carrM,
         physicalRadius_m, rho, viscosity_mPa_s * 0.001, elapsed, params.interfaceMobility, params.surfacePlane?.normal);
-      [b.x, b.y, b.z] = motion.position.map(x => x / METERS_PER_SCENE_UNIT);
-      [b.vx, b.vy, b.vz] = motion.velocity.map(u => u / METERS_PER_SCENE_UNIT);
+      b.x = motion.position[0] * invScale; b.y = motion.position[1] * invScale; b.z = motion.position[2] * invScale;
+      b.vx = motion.velocity[0] * invScale; b.vy = motion.velocity[1] * invScale; b.vz = motion.velocity[2] * invScale;
       b.physicalRadius_m = physicalRadius_m;
       b.terminalSpeed_m_s = motion.terminal_m_s;
 
@@ -489,7 +499,7 @@ export class BoilingSystem {
         if (params.vesselId) vfxBus.emit('surface:ripple', {
           vesselId: params.vesselId,
           localPoint: [b.x, b.y, b.z],
-          scope: this,
+          scope: this.rippleScope,
           intensity: b.radius * 2.2
         });
       }

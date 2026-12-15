@@ -17,12 +17,22 @@ export function ShaderPrewarmer() {
   const stageRef = useRef(0);
   const doneRef = useRef(false);
   const inFlightRef = useRef(false);
-  const delayFramesRef = useRef(4);
+  const delayFramesRef = useRef(6);
+  const envWaitFramesRef = useRef(0);
   const tierRef = useRef(effectiveTier);
   const postFxTargetRef = useRef<THREE.WebGLRenderTarget | null>(null);
+  const pendingStageRef = useRef<{
+    materials: THREE.Material[];
+    onAfter?: () => void;
+    minFrames: number;
+    maxFrames: number;
+  } | null>(null);
 
   useEffect(() => {
     return () => {
+      pendingStageRef.current?.onAfter?.();
+      pendingStageRef.current = null;
+      inFlightRef.current = false;
       postFxTargetRef.current?.dispose();
       postFxTargetRef.current = null;
     };
@@ -31,25 +41,68 @@ export function ShaderPrewarmer() {
   useEffect(() => {
     if (tierRef.current !== effectiveTier) {
       tierRef.current = effectiveTier;
+      pendingStageRef.current?.onAfter?.();
+      pendingStageRef.current = null;
+      inFlightRef.current = false;
       stageRef.current = 0;
       doneRef.current = false;
       delayFramesRef.current = 4;
+      envWaitFramesRef.current = 0;
     }
   }, [effectiveTier]);
 
   useFrame(() => {
+    // Poll pending parallel shader compilation inside useFrame instead of Three's
+    // uncancellable compileAsync setTimeout (which throws TypeError reading 'isReady'
+    // if the WebGLRenderer/Canvas unmounts mid-warmup, e.g. switching to Auto mode).
+    const pending = pendingStageRef.current;
+    if (pending) {
+      pending.minFrames--;
+      pending.maxFrames--;
+      const glProps = (gl as unknown as {
+        properties?: {
+          get?: (m: THREE.Material) => { currentProgram?: { isReady?: () => boolean } } | undefined;
+        };
+      }).properties;
+      const allReady =
+        pending.maxFrames <= 0 ||
+        (pending.minFrames <= 0 &&
+          pending.materials.every((mat) => {
+            try {
+              const prog = glProps?.get?.(mat)?.currentProgram;
+              return !prog || typeof prog.isReady !== 'function' || prog.isReady();
+            } catch {
+              return true;
+            }
+          }));
+      if (allReady) {
+        pendingStageRef.current = null;
+        inFlightRef.current = false;
+        delayFramesRef.current = 2;
+        pending.onAfter?.();
+      }
+      return;
+    }
+
     if (doneRef.current || inFlightRef.current) return;
     if (delayFramesRef.current > 0) {
       delayFramesRef.current--;
+      return;
+    }
+    // Wait until <Environment> populates scene.environment so every precompiled
+    // PBR material includes the exact USE_ENVMAP program key used at runtime.
+    if (!scene.environment && envWaitFramesRef.current < 24) {
+      envWaitFramesRef.current++;
       return;
     }
     const stage = stageRef.current++;
     const usePostFX = QUALITY_CONFIGS[effectiveTier].usePostFX;
 
     const compileObj = (obj: THREE.Object3D, onAfter?: () => void) => {
-      // Match EffectComposer's HalfFloat linear render target so WebGLPrograms.getProgramCacheKey()
-      // (outputColorSpace + toneMapping=NoToneMapping) matches the real render pass 100%!
+      // Match EffectComposer's HalfFloat linear render target & NoToneMapping so
+      // WebGLPrograms.getProgramCacheKey() matches the real render pass 100%!
       const prevTarget = gl.getRenderTarget();
+      const prevToneMapping = gl.toneMapping;
       if (usePostFX) {
         if (!postFxTargetRef.current) {
           postFxTargetRef.current = new THREE.WebGLRenderTarget(1, 1, {
@@ -59,28 +112,29 @@ export function ShaderPrewarmer() {
           });
         }
         gl.setRenderTarget(postFxTargetRef.current);
+        gl.toneMapping = THREE.NoToneMapping;
       }
 
-      const anyGl = gl as THREE.WebGLRenderer & {
-        compileAsync?: (o: THREE.Object3D, c: THREE.Camera, targetScene?: THREE.Scene) => Promise<THREE.Object3D>;
-      };
-      if (typeof anyGl.compileAsync === 'function') {
+      let compiled: Set<THREE.Material> | undefined;
+      try {
+        compiled = gl.compile(obj, camera, scene) as unknown as Set<THREE.Material> | undefined;
+      } catch {
+        // Ignore warmup failure on restricted contexts
+      }
+      gl.setRenderTarget(prevTarget);
+      gl.toneMapping = prevToneMapping;
+
+      if (compiled instanceof Set && compiled.size > 0) {
         inFlightRef.current = true;
-        const p = anyGl.compileAsync(obj, camera, scene);
-        gl.setRenderTarget(prevTarget);
-        p.catch(() => {})
-          .finally(() => {
-            onAfter?.();
-            inFlightRef.current = false;
-          });
+        pendingStageRef.current = {
+          materials: Array.from(compiled),
+          onAfter,
+          minFrames: 1,
+          maxFrames: 90,
+        };
       } else {
-        try {
-          gl.compile(obj, camera, scene);
-        } catch {
-          // Ignore warmup failure on restricted contexts
-        }
-        gl.setRenderTarget(prevTarget);
         onAfter?.();
+        delayFramesRef.current = 2;
       }
     };
 
@@ -256,15 +310,38 @@ export function ShaderPrewarmer() {
       });
       const powderMesh = new THREE.Mesh(powderGeo, powderMat);
 
-      const powderInstGeo = new THREE.SphereGeometry(0.01, 6, 4);
+      const powderInstGeo = new THREE.DodecahedronGeometry(0.01, 0);
       const powderInstMat = new THREE.MeshStandardMaterial({
         color: '#6b7280',
-        roughness: 0.9,
-        metalness: 0.05,
+        roughness: 0.94,
+        metalness: 0.12,
         bumpMap: noiseTex,
-        bumpScale: 0.014,
+        bumpScale: 0.002,
+        flatShading: true,
       });
       const powderInst = new THREE.InstancedMesh(powderInstGeo, powderInstMat, 1);
+
+      const bottleGlassMat = new THREE.MeshPhysicalMaterial({
+        color: '#f8fafc',
+        transparent: true,
+        opacity: 0.30,
+        roughness: 0.06,
+        clearcoat: 1.0,
+        clearcoatRoughness: 0.03,
+        depthWrite: false,
+      });
+      const bottleGlassMesh = new THREE.Mesh(powderInstGeo, bottleGlassMat);
+      bottleGlassMesh.castShadow = true;
+
+      const sedimentMat = new THREE.MeshStandardMaterial({
+        color: '#ffffff',
+        roughness: 0.88,
+        metalness: 0.02,
+        bumpMap: noiseTex,
+        bumpScale: 0.004,
+      });
+      const sedimentMesh = new THREE.Mesh(powderInstGeo, sedimentMat);
+      sedimentMesh.receiveShadow = true;
 
       const silverMirrorMat = new THREE.MeshPhysicalMaterial({
         color: '#f1f5f9',
@@ -278,13 +355,218 @@ export function ShaderPrewarmer() {
       });
       const silverMirrorMesh = new THREE.Mesh(powderInstGeo, silverMirrorMat);
 
-      group.add(powderMesh, powderInst, silverMirrorMesh);
+      const powderShadowMesh = new THREE.Mesh(powderGeo, powderMat);
+      powderShadowMesh.receiveShadow = true;
+      powderShadowMesh.castShadow = true;
+
+      group.add(powderMesh, powderShadowMesh, powderInst, bottleGlassMesh, sedimentMesh, silverMirrorMesh);
       compileObj(group, () => {
         powderGeo.dispose();
         powderMat.dispose();
         powderInstGeo.dispose();
         powderInstMat.dispose();
+        bottleGlassMat.dispose();
+        sedimentMat.dispose();
         silverMirrorMat.dispose();
+      });
+      return;
+    }
+
+    // Stage 4: Pre-compile PouringBottle (liquid/label/ripple/solid-instanced),
+    // GasDeliveryAnimation, and AutoExperiment clipped-liquid shader variants
+    if (stage === 4) {
+      const group = new THREE.Group();
+      const geo = new THREE.BoxGeometry(0.01, 0.01, 0.01);
+      const softTex = getSoftParticleTexture(128);
+      const dummyPlane = new THREE.Plane(new THREE.Vector3(0, -1, 0), 10);
+
+      const transStdMat = new THREE.MeshStandardMaterial({
+        color: '#38bdf8',
+        transparent: true,
+        opacity: 0.45,
+        roughness: 0.1,
+        depthWrite: false,
+      });
+      const clippedStdMat = new THREE.MeshStandardMaterial({
+        color: '#38bdf8',
+        clippingPlanes: [dummyPlane],
+        side: THREE.DoubleSide,
+        transparent: true,
+        opacity: 0.4,
+        roughness: 0.1,
+        depthWrite: false,
+      });
+      const labelStdMat = new THREE.MeshStandardMaterial({
+        map: softTex,
+        roughness: 0.45,
+        metalness: 0.02,
+        side: THREE.DoubleSide,
+      });
+      const stdSolidInstMat = new THREE.MeshStandardMaterial({
+        color: '#94a3b8',
+        roughness: 0.4,
+        metalness: 0.75,
+      });
+      const rippleBasicMat = new THREE.MeshBasicMaterial({
+        map: softTex,
+        color: '#38bdf8',
+        transparent: true,
+        opacity: 0.32,
+        depthWrite: false,
+        side: THREE.DoubleSide,
+        polygonOffset: true,
+        polygonOffsetFactor: -2,
+      });
+      const gasBubblePhysMat = new THREE.MeshPhysicalMaterial({
+        color: '#e2e8f0',
+        transparent: true,
+        opacity: 0.36,
+        roughness: 0.05,
+        clearcoat: 1.0,
+        depthWrite: false,
+      });
+      const clippedInstPlatingMat = new THREE.MeshStandardMaterial({
+        color: '#dc5d33',
+        emissive: '#2c0f06',
+        emissiveIntensity: 0.22,
+        metalness: 0.46,
+        roughness: 0.36,
+        envMapIntensity: 1.45,
+        polygonOffset: true,
+        polygonOffsetFactor: -2,
+        polygonOffsetUnits: -2,
+      });
+      const sparkInstMat = new THREE.MeshBasicMaterial({
+        color: '#ffea75',
+        transparent: true,
+        opacity: 0.96,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+        toneMapped: false,
+      });
+      const tubeGlassPhysMat = new THREE.MeshPhysicalMaterial({
+        color: '#e0f2fe',
+        transparent: true,
+        opacity: 0.56,
+        roughness: 0.08,
+        metalness: 0.05,
+        clearcoat: 0.8,
+        depthWrite: false,
+      });
+      const tubeWispInstMat = new THREE.MeshBasicMaterial({
+        color: '#e2e8f0',
+        transparent: true,
+        opacity: 0.62,
+        depthWrite: false,
+      });
+      const acidDropPhysMat = new THREE.MeshPhysicalMaterial({
+        color: '#eef6ff',
+        roughness: 0.05,
+        metalness: 0.02,
+        clearcoat: 1,
+        clearcoatRoughness: 0.03,
+        specularIntensity: 1.0,
+        transparent: true,
+        opacity: 0.86,
+        depthWrite: false,
+      });
+      const acidBounceStdMat = new THREE.MeshStandardMaterial({
+        color: '#eef6ff',
+        roughness: 0.08,
+        metalness: 0.08,
+        transparent: true,
+        opacity: 0.82,
+        depthWrite: false,
+      });
+
+      const m1 = new THREE.Mesh(geo, transStdMat);
+      const m2 = new THREE.Mesh(geo, clippedStdMat);
+      const m3 = new THREE.Mesh(geo, labelStdMat);
+      const m4 = new THREE.InstancedMesh(geo, stdSolidInstMat, 1);
+      m4.castShadow = true;
+      const m4b = new THREE.InstancedMesh(geo, stdSolidInstMat, 1);
+      m4b.receiveShadow = true;
+      const m5 = new THREE.Mesh(geo, rippleBasicMat);
+      const m6 = new THREE.InstancedMesh(geo, gasBubblePhysMat, 1);
+      const m7 = new THREE.Mesh(geo, clippedInstPlatingMat);
+      const m8 = new THREE.InstancedMesh(geo, sparkInstMat, 1);
+      const m9 = new THREE.Mesh(geo, tubeGlassPhysMat);
+      const m10 = new THREE.InstancedMesh(geo, tubeWispInstMat, 1);
+      const m11 = new THREE.InstancedMesh(geo, acidDropPhysMat, 1);
+      m11.setColorAt(0, new THREE.Color('#fde68a'));
+      const m12 = new THREE.InstancedMesh(geo, acidBounceStdMat, 1);
+      m12.setColorAt(0, new THREE.Color('#fef08a'));
+
+      group.add(m1, m2, m3, m4, m4b, m5, m6, m7, m8, m9, m10, m11, m12);
+      compileObj(group, () => {
+        geo.dispose();
+        transStdMat.dispose();
+        clippedStdMat.dispose();
+        labelStdMat.dispose();
+        stdSolidInstMat.dispose();
+        rippleBasicMat.dispose();
+        gasBubblePhysMat.dispose();
+        clippedInstPlatingMat.dispose();
+        sparkInstMat.dispose();
+        tubeGlassPhysMat.dispose();
+        tubeWispInstMat.dispose();
+        acidDropPhysMat.dispose();
+        acidBounceStdMat.dispose();
+      });
+      return;
+    }
+
+    // Stage 5: Pre-compile conformal metal plating sheath (map+bumpMap+roughnessMap),
+    // instanced plated micrograins (instanceColor + flatShading + maps), and stratified sediment shader
+    if (stage === 5) {
+      const group = new THREE.Group();
+      const geo = new THREE.IcosahedronGeometry(0.01, 0);
+      const noiseTex = getNoiseTexture(128, 128);
+      const sheathMat = new THREE.MeshStandardMaterial({
+        color: '#dc5d33',
+        map: noiseTex,
+        bumpMap: noiseTex,
+        bumpScale: 0.015,
+        roughnessMap: noiseTex,
+        metalness: 0.72,
+        roughness: 0.42,
+        envMapIntensity: 1.35,
+        polygonOffset: true,
+        polygonOffsetFactor: -2,
+        polygonOffsetUnits: -2,
+      });
+      const sheathMesh = new THREE.Mesh(geo, sheathMat);
+
+      const microGrainMat = new THREE.MeshStandardMaterial({
+        color: '#ffffff',
+        bumpMap: noiseTex,
+        bumpScale: 0.01,
+        roughnessMap: noiseTex,
+        metalness: 0.78,
+        roughness: 0.36,
+        flatShading: true,
+      });
+      const microGrainInst = new THREE.InstancedMesh(geo, microGrainMat, 1);
+      microGrainInst.setColorAt(0, new THREE.Color('#c26a3d'));
+
+      const frostMat = new THREE.MeshPhysicalMaterial({
+        color: '#e2e8f0',
+        transparent: true,
+        opacity: 0.45,
+        roughness: 0.65,
+        metalness: 0.02,
+        clearcoat: 0.3,
+        depthWrite: false,
+        side: THREE.DoubleSide,
+      });
+      const frostMesh = new THREE.Mesh(geo, frostMat);
+
+      group.add(sheathMesh, microGrainInst, frostMesh);
+      compileObj(group, () => {
+        geo.dispose();
+        sheathMat.dispose();
+        microGrainMat.dispose();
+        frostMat.dispose();
       });
       return;
     }

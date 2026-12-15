@@ -11,6 +11,7 @@ import { useVesselVisualStore } from '../../simulation/render/VesselVisualContex
 import { advanceSplatterFlight } from '../../science/splatterFlight';
 import { LAB_PHYSICS } from '../../engine/interactionEngine';
 import { vfxBus } from '../bus';
+import { NOOP_RAYCAST } from '../../utils/raycast';
 
 export interface SparksProps {
   origin?: [number, number, number];
@@ -163,6 +164,7 @@ export const Sparks = React.memo(function Sparks({
     <instancedMesh
       ref={meshRef}
       args={[undefined, undefined, maxCount]}
+      raycast={NOOP_RAYCAST}
       frustumCulled={false}
       renderOrder={7}
       name={listenToEvents ? 'reaction-event-sparks' : 'reaction-continuous-sparks'}

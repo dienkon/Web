@@ -24,7 +24,19 @@ describe('Reaction solids and carrier liquid have separate identities', () => {
   it.each(programs.map(p => [p.id, p] as const))('%s creates finite solid inventory with its own physical profile', (_, program) => {
     const reactants = program.chemistry.species.filter(s => s.role === 'reactant')
       .map(s => row(s.formula, s.coeff * 0.001, s.phase));
+    // The dehydration model requires its declared catalyst and a nonaqueous
+    // baseline. The standard fixture contains five moles of added water.
     const initial = vessel(reactants);
+    if (program.id === 'carbon_snake_sucrose') {
+      const options = { deferThermal: true, conditionTemperature_c: 200 };
+      expect(applyProgramToLedger(program, initial, 1, options).hasPrecipitate).toBeFalsy();
+      const catalysts = program.chemistry.species.filter(s => s.role === 'catalyst')
+        .map(s => row(s.formula, s.coeff * 0.001, s.phase));
+      expect(applyProgramToLedger(program, vessel([...reactants, ...catalysts]), 1, options).hasPrecipitate).toBeFalsy();
+      initial.contents = [...reactants, ...catalysts];
+      initial.mass_g = initial.contents.reduce((sum, item) => sum + item.mass_g, 0);
+      initial.volume_ml = 0.05;
+    }
     const result = applyProgramToLedger(program, initial, 1, { deferThermal: true, conditionTemperature_c: 200 });
     const solid = program.visual.after.precipitate!;
     const components = precipitateComponents(result.contents!);

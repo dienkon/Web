@@ -6,7 +6,7 @@ import { computeMolarMass } from '../../chemistry/core/formula';
 import { appendBuretteTrace } from '../../chemistry/equilibrium/titrationEngine';
 import { prepareVesselSimulation } from '../../chemistry/reactions/kineticsSolver';
 import { computeCalorimetricMixTemp } from '../../chemistry/reactions/reactionIntelligence';
-import { computeOptimalPourPose } from '../../engine/vesselGeometry2D';
+import { computeOptimalPourPose, getVesselMouthBench } from '../../engine/vesselGeometry2D';
 import { checkAcidDilutionHazard } from '../../engine/safetyEngine2D';
 import { soundEngine } from '../../services/soundEngine';
 import { reactionRuntime2D } from '../../vfx/ReactionRuntime2D';
@@ -38,6 +38,8 @@ export type TransferSlice = Pick<
   | 'clearPipette'
   | 'drawWithPipette'
   | 'dispenseFromPipette'
+  | 'aspirateBenchPipette'
+  | 'dispenseBenchPipette'
   | 'triggerDirectPour'
   | 'injectCustomSubstance'
   | 'addChemicalToEquipment'
@@ -202,7 +204,49 @@ export const createTransferSlice: LabSliceCreator<TransferSlice> = (set, get) =>
     get().checkStepProgress();
   },
 
-  triggerDirectPour: (sourceId, targetId, amount_ml, transferAll = false) => {
+  aspirateBenchPipette: (pipetteId, sourceVesselId, amount_ml) => {
+    const pip = get().equipment[pipetteId];
+    const src = get().equipment[sourceVesselId];
+    if (!pip || !src || (pip.type !== 'pipette' && pip.type !== 'dropper') || !src.isContainer || src.volume_ml <= 0.05) {
+      return;
+    }
+    const maxCap = pip.capacity_ml || (pip.type === 'dropper' ? 3 : 10);
+    const headroom = Math.max(0, maxCap - pip.volume_ml);
+    const drawVol = Math.min(headroom, src.volume_ml, amount_ml ?? (pip.type === 'dropper' ? 1.5 : 5.0));
+    if (drawVol <= 0.02) return;
+    const primarySrc = src.contents.find(c => c.formula.toUpperCase() !== 'H2O' && c.moles > 1e-6)?.formula;
+    const contaminated = Boolean(
+      pip.lastContactFormula && primarySrc && pip.lastContactFormula.toUpperCase() !== primarySrc.toUpperCase()
+    );
+    get().transferMaterial(sourceVesselId, pipetteId, drawVol, undefined, false);
+    set(s => {
+      const cur = s.equipment[pipetteId];
+      if (!cur) return s;
+      return {
+        equipment: {
+          ...s.equipment,
+          [pipetteId]: {
+            ...cur,
+            lastContactFormula: primarySrc ?? cur.lastContactFormula,
+            isContaminated: contaminated || cur.isContaminated,
+          },
+        },
+      };
+    });
+  },
+
+  dispenseBenchPipette: (pipetteId, targetVesselId, amount_ml) => {
+    const pip = get().equipment[pipetteId];
+    const tgt = get().equipment[targetVesselId];
+    if (!pip || !tgt || (pip.type !== 'pipette' && pip.type !== 'dropper') || !tgt.isContainer || pip.volume_ml <= 0.01) {
+      return;
+    }
+    const dose = Math.min(pip.volume_ml, amount_ml ?? (pip.type === 'dropper' ? 0.25 : 1.0));
+    soundEngine.drip();
+    get().transferMaterial(pipetteId, targetVesselId, dose, undefined, false);
+  },
+
+  triggerDirectPour: (sourceId, targetId, amount_ml, transferAll = false, originPose) => {
     const src = get().equipment[sourceId];
     const tgt = get().equipment[targetId];
     if (!src || !tgt || sourceId === targetId || !tgt.isContainer) return;
@@ -232,6 +276,8 @@ export const createTransferSlice: LabSliceCreator<TransferSlice> = (set, get) =>
 
     // Scale pour rate smoothly by amount so small pours take ~0.7s and large pours feel crisp (1-2.5s)
     const rate_ml_s = hasLiquid ? Math.max(16, Math.min(68, pourAmount / 1.1)) : 28;
+    const originX = originPose ? originPose.x : src.x;
+    const originY = originPose ? originPose.y : src.y;
 
     set(state => ({
       ...pushSnapshot(state),
@@ -246,8 +292,8 @@ export const createTransferSlice: LabSliceCreator<TransferSlice> = (set, get) =>
         pourPhase: 'approach',
         phaseProgress: 0,
         pourSide: pose.pourSide,
-        originX: src.x,
-        originY: src.y,
+        originX,
+        originY,
         poseX: pose.poseX,
         poseY: pose.poseY,
         targetTiltDeg: pose.targetTiltDeg,
@@ -388,6 +434,17 @@ export const createTransferSlice: LabSliceCreator<TransferSlice> = (set, get) =>
     if (acidDilutionAlert) {
       soundEngine.playWarningAlarm();
       reactionRuntime2D.triggerController(eq, 'water_into_conc_h2so4_explosion');
+      // Scatter corrosive acid splatter droplets onto bench around the vessel
+      for (const offset of [-58, -28, 34, 62]) {
+        get().addSpillPuddle(
+          eq.x + eq.width / 2 + offset,
+          eq.y + eq.height - 2,
+          1.4,
+          '#fef08a',
+          'H2SO4',
+          0.2
+        );
+      }
       set(s => ({ safetyAlerts: [...s.safetyAlerts.slice(-4), acidDilutionAlert] }));
     }
 
@@ -520,26 +577,118 @@ export const createTransferSlice: LabSliceCreator<TransferSlice> = (set, get) =>
   squirtWashBottle: (washBottleId, targetId, amount_ml) => {
     const wb = get().equipment[washBottleId];
     const tgt = get().equipment[targetId];
-    if (!wb || !tgt || wb.type !== 'wash_bottle' || !tgt.isContainer) return;
+    if (!wb || !tgt || wb.type !== 'wash_bottle') return;
+
+    // Rinsing probes, pipettes, droppers, stirring rods, or flame loops with distilled water clears cross-contamination!
+    const isRinsableTool = ['ph_meter', 'thermometer', 'stirring_rod', 'pipette', 'dropper', 'flame_loop'].includes(tgt.type);
+    if (!tgt.isContainer && !isRinsableTool) return;
+
     const squirtMl = Math.min(wb.volume_ml, Math.max(0.5, amount_ml ?? wb.washDose_ml ?? 10));
     if (squirtMl <= 0.05) return;
 
     const remainingVol = Math.max(0, wb.volume_ml - squirtMl);
     const remWaterMass = remainingVol;
+    const nozzleX = wb.x + (tgt.x + tgt.width * 0.5 >= wb.x + wb.width * 0.5 ? wb.width - 8 : 8);
+    const nozzleY = wb.y + 18;
+    const mouth = tgt.isContainer
+      ? getVesselMouthBench(tgt)
+      : { centerX: tgt.x + tgt.width * 0.5, y: tgt.y + tgt.height - 20 };
+
+    const now = Date.now();
+    soundEngine.pour(0.5);
+
+    if (isRinsableTool && !tgt.isContainer) {
+      set(state => ({
+        activeWashJet: {
+          id: `washjet_${now}`,
+          washBottleId,
+          targetId,
+          startX: nozzleX,
+          startY: nozzleY,
+          endX: mouth.centerX,
+          endY: mouth.y,
+          expiresAt: now + 750,
+        },
+        equipment: {
+          ...state.equipment,
+          [washBottleId]: {
+            ...wb,
+            volume_ml: Math.round(remainingVol * 100) / 100,
+            mass_g: Math.round(((wb.tare_g || 0) + remWaterMass) * 1000) / 1000,
+            contents: remWaterMass > 0.01 ? [{ formula: 'H2O', moles: remWaterMass / 18.015, mass_g: remWaterMass, state: 'l' }] : [],
+            washTargetId: targetId,
+          },
+          [targetId]: {
+            ...tgt,
+            isContaminated: false,
+            lastContactFormula: undefined,
+            loadedSaltFormula: undefined,
+            loadedFlameColorHex: undefined,
+          },
+        },
+      }));
+      return;
+    }
+
+    // Apply distilled water directly to container + fire curved pressurized Wash Bottle jet (no floating reagent bottle!)
+    const waterChem = findChemicalById('chem-h2o');
+    const env = useLabEnvironment.getState().environment;
+    const acidDilutionAlert = checkAcidDilutionHazard('H2O', tgt);
+    if (acidDilutionAlert) {
+      soundEngine.playWarningAlarm();
+      reactionRuntime2D.triggerController(tgt, 'water_into_conc_h2so4_explosion');
+      for (const offset of [-64, -30, 32, 66]) {
+        get().addSpillPuddle(tgt.x + tgt.width / 2 + offset, tgt.y + tgt.height - 2, 1.6, '#fef08a', 'H2SO4', 0.2);
+      }
+      set(s => ({ safetyAlerts: [...s.safetyAlerts.slice(-4), acidDilutionAlert] }));
+    }
+
+    const delivered = waterChem
+      ? applyChemicalDoseDeltaOnVessel(
+          tgt,
+          waterChem,
+          squirtMl,
+          0,
+          0.12,
+          { oxygenFraction: env.oxygenFraction },
+          get().realtimeKinetics,
+          true
+        )
+      : null;
+
     set(state => ({
+      activeWashJet: {
+        id: `washjet_${now}`,
+        washBottleId,
+        targetId,
+        startX: nozzleX,
+        startY: nozzleY,
+        endX: mouth.centerX,
+        endY: mouth.y + 8,
+        expiresAt: now + 780,
+      },
       equipment: {
         ...state.equipment,
         [washBottleId]: {
           ...wb,
-          volume_ml: Math.round(remainingVol * 10) / 10,
-          mass_g: Math.round(((wb.tare_g || 0) + remWaterMass) * 100) / 100,
+          volume_ml: Math.round(remainingVol * 100) / 100,
+          mass_g: Math.round(((wb.tare_g || 0) + remWaterMass) * 1000) / 1000,
           contents: remWaterMass > 0.01 ? [{ formula: 'H2O', moles: remWaterMass / 18.015, mass_g: remWaterMass, state: 'l' }] : [],
           washTargetId: targetId,
           washDose_ml: squirtMl,
         },
+        ...(delivered
+          ? {
+              [targetId]: {
+                ...delivered.updatedVessel,
+                isContaminated: false,
+                lastContactFormula: undefined,
+              },
+            }
+          : {}),
       },
     }));
-    get().triggerExternalChemicalPour(targetId, 'chem-h2o', squirtMl, 0, 0.15);
+    get().checkStepProgress();
   },
 
   dispenseSpatulaToVessel: (vesselId, amount_g, contactXNorm = 0) => {
@@ -678,11 +827,24 @@ export const createTransferSlice: LabSliceCreator<TransferSlice> = (set, get) =>
       }
     }
 
-    const primarySourceFormula = src.contents[0]?.formula || 'H2O';
+    const hasAqueousSource = src.contents.some(
+      (c) => c.moles > 1e-6 && (c.formula.toUpperCase() === 'H2O' || c.state === 'aq')
+    );
+    const primarySourceFormula = hasAqueousSource ? 'H2O' : (src.contents[0]?.formula || 'H2O');
     const acidDilutionAlert = checkAcidDilutionHazard(primarySourceFormula, tgt);
     if (acidDilutionAlert) {
       soundEngine.playWarningAlarm();
       reactionRuntime2D.triggerController(tgt, 'water_into_conc_h2so4_explosion');
+      for (const offset of [-64, -30, 32, 66]) {
+        get().addSpillPuddle(
+          tgt.x + tgt.width / 2 + offset,
+          tgt.y + tgt.height - 2,
+          1.6,
+          '#fef08a',
+          'H2SO4',
+          0.2
+        );
+      }
       set(s => ({ safetyAlerts: [...s.safetyAlerts.slice(-4), acidDilutionAlert] }));
     }
 
@@ -772,6 +934,24 @@ export const createTransferSlice: LabSliceCreator<TransferSlice> = (set, get) =>
       },
     }));
 
+    const lastRx = tgtSim.reactionsOccurred[tgtSim.reactionsOccurred.length - 1];
+    const rxBanner = lastRx
+      ? {
+          id: `banner_xfer_${lastRx.reactionId}_${Date.now()}`,
+          vesselId: targetId,
+          equation: lastRx.equation,
+          name_vi: lastRx.name_vi || lastRx.equation,
+          name_en: lastRx.name_en || lastRx.equation,
+          observable_vi: lastRx.observable_vi || lastRx.name_vi || lastRx.equation,
+          observable_en: lastRx.observable_en || lastRx.name_en || lastRx.equation,
+          deltaH_kJ:
+            lastRx.heatReleased_J !== undefined && lastRx.extent_moles > 1e-8
+              ? Math.round((-lastRx.heatReleased_J / (lastRx.extent_moles * 1000)) * 10) / 10
+              : undefined,
+          timestamp: Date.now(),
+        }
+      : undefined;
+
     set(state => {
       const buretteTraceUpdate =
         src.type === 'burette' && transferVol > 0
@@ -785,13 +965,14 @@ export const createTransferSlice: LabSliceCreator<TransferSlice> = (set, get) =>
           [sourceId]: {
             ...src,
             volume_ml: Math.round(newSrcVol * 1000) / 1000,
-            mass_g: Math.round(srcMass * 100) / 100,
+            mass_g: Math.round(srcMass * 1000) / 1000,
             contents: remainingSrcItems,
             hasPrecipitate: remainingSrcItems.some(c => c.state === 's'),
             ...(buretteTraceUpdate ? { cumulativeTitrated_ml: buretteTraceUpdate.nextCumulative_ml } : {}),
           },
           [targetId]: updatedTargetEq,
         },
+        ...(rxBanner ? { activeReactionBanner: rxBanner } : {}),
         ...(buretteTraceUpdate ? { titrationTrace: buretteTraceUpdate.nextTrace } : {}),
         isTransferModalOpen: false,
         history: [
@@ -837,8 +1018,9 @@ export const createTransferSlice: LabSliceCreator<TransferSlice> = (set, get) =>
         e => e.id !== id && e.isContainer && Math.abs(e.x + e.width / 2 - (item.x + item.width / 2)) < 80 && e.y > item.y
       );
 
-      if (target && item.volume_ml > 0.05 && item.type === 'burette') {
-        get().transferMaterial(id, target.id, Math.min(1.0, item.volume_ml), undefined, false);
+      if (target && item.volume_ml > 0.02 && item.type === 'burette') {
+        // Release 1 genuine precision titration drop (0.05 mL) on stopcock crack-open — never overshoot 1.0 mL!
+        get().transferMaterial(id, target.id, Math.min(0.05, item.volume_ml), undefined, false);
       }
     } else {
       soundEngine.click();

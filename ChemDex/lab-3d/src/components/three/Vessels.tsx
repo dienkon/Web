@@ -1,3 +1,5 @@
+import { VesselProbe } from './GasProbeModel';
+import { bottleShell, bottleFill, bottleLabel, capMesh, closureDimensions, createPlug, crucibleCover, petriCover } from './labGlassGeometry';
 import { FRAME_ORDER } from '../../simulation/core/frameOrder';
 import { simulationFrameDt } from '../../core/clock';
 import { FLASK_INVERSION_DURATION_S } from '../../science/stirring';
@@ -8,7 +10,7 @@ import * as THREE from 'three';
 import { useAppStore, getChemical } from '../../store/useAppStore';
 import { labSound } from '../../utils/audio';
 import { getReagentBottleLabelTexture, getVesselGraduationTexture, getSoftParticleTexture } from '../../vfx/textures';
-import { useQualityStore, getQualitySettings } from '../../vfx/quality';
+import { useQualityStore } from '../../vfx/quality';
 import { getGlassMaterials, getCeramicMaterials, createVesselLatheGeometry } from '../../vfx/materials/glass';
 import { RealisticLiquid } from '../../vfx/materials/liquid';
 import { Bubbles } from '../../vfx/particles';
@@ -26,6 +28,7 @@ import { liquidOpacity } from '../../science/liquidOptics';
 import { useVesselVisualRuntime, useVesselVisualState, useVesselVisualStore } from '../../simulation/render/VesselVisualContext';
 import { RinsePoseMotion, rinseBottlePose } from '../../handling/instrumentRinseVisual';
 import { washBottleSqueezeProblem } from '../../handling/washBottleSqueeze';
+import { NOOP_RAYCAST } from '../../utils/raycast';
 
 // Glassware material reference matching active high-tier physical glass
 export const glassMaterial = getGlassMaterials('high').front as MeshPhysicalMaterial;
@@ -95,7 +98,7 @@ export const VesselGraduations = React.memo(function VesselGraduations({
   }, [type, radius, topRadius, bottomRadius, height, yOffset]);
 
   return (
-    <mesh position={[0, yOffset, 0]} renderOrder={4}>
+    <mesh position={[0, yOffset, 0]} renderOrder={4} raycast={NOOP_RAYCAST}>
       <cylinderGeometry
         args={[resolvedTopR, resolvedBottomR, height, 32, 1, true, -Math.PI * 0.45, Math.PI * 0.9]}
       />
@@ -161,10 +164,18 @@ export const SolidParticles = React.memo(function SolidParticles({
   }, [substance, radius]);
 
   const currentScale = Math.max(0, 1 - dissolveProgress);
+  const lastStaticSigRef = useRef('');
 
   useFrame((state) => {
     if (!meshRef.current || currentScale <= 0.01) return;
     const mesh = meshRef.current;
+    if (!isStirring) {
+      const staticSig = `${currentScale.toFixed(3)}|${baseY.toFixed(3)}|${substance}|${radius.toFixed(3)}`;
+      if (staticSig === lastStaticSigRef.current) return;
+      lastStaticSigRef.current = staticSig;
+    } else {
+      lastStaticSigRef.current = '';
+    }
     const stirRot = isStirring ? state.clock.elapsedTime * 4.5 : 0;
 
     for (let i = 0; i < count; i++) {
@@ -190,7 +201,7 @@ export const SolidParticles = React.memo(function SolidParticles({
 
   return (
     <group>
-      <instancedMesh ref={meshRef} args={[undefined, undefined, count]} renderOrder={3}>
+      <instancedMesh ref={meshRef} args={[undefined, undefined, count]} renderOrder={3} raycast={NOOP_RAYCAST}>
         {isCubic ? <boxGeometry args={[1, 1, 1]} /> : <icosahedronGeometry args={[1, 0]} />}
         <meshStandardMaterial color={color} roughness={0.65} metalness={0.15} />
       </instancedMesh>
@@ -233,7 +244,7 @@ export const VesselFloorRing = React.memo(function VesselFloorRing({
   return (
     <group position={[0, -1.035, 0]} rotation={[-Math.PI / 2, 0, 0]}>
       {/* Outer Pulse Ring */}
-      <mesh>
+      <mesh raycast={NOOP_RAYCAST}>
         <ringGeometry args={[1.2, isNearestPourTarget ? 1.5 : (isChemicalDrop ? 1.45 : 1.35), 32]} />
         <meshBasicMaterial 
           color={ringColor} 
@@ -246,11 +257,11 @@ export const VesselFloorRing = React.memo(function VesselFloorRing({
       {/* Crosshair / Target reticle for nearest pour recipient */}
       {isNearestPourTarget && (
         <group>
-          <mesh rotation={[0, 0, 0]}>
+          <mesh rotation={[0, 0, 0]} raycast={NOOP_RAYCAST}>
             <ringGeometry args={[1.52, 1.58, 32]} />
             <meshBasicMaterial color="#34d399" side={DoubleSide} transparent opacity={0.8} />
           </mesh>
-          <mesh rotation={[0, 0, Math.PI / 4]}>
+          <mesh rotation={[0, 0, Math.PI / 4]} raycast={NOOP_RAYCAST}>
             <ringGeometry args={[1.65, 1.72, 4]} />
             <meshBasicMaterial color="#10b981" side={DoubleSide} transparent opacity={0.6} />
           </mesh>
@@ -259,7 +270,7 @@ export const VesselFloorRing = React.memo(function VesselFloorRing({
 
       {/* Selected Vessel Corner Accents */}
       {isSelected && !isNearestPourTarget && (
-        <mesh rotation={[0, 0, Math.PI / 4]}>
+        <mesh rotation={[0, 0, Math.PI / 4]} raycast={NOOP_RAYCAST}>
           <ringGeometry args={[1.4, 1.46, 4]} />
           <meshBasicMaterial color="#60a5fa" side={DoubleSide} transparent opacity={0.7} />
         </mesh>
@@ -286,7 +297,6 @@ export const Bottle = React.memo(function Bottle({
   hazard = 'safe',
   isAmber = false,
 }: BottleProps) {
-  const transmission=useQualityStore(state=>getQualitySettings(state.effectiveTier).glassTransmission);
   const labelMap = useMemo(
     () => getReagentBottleLabelTexture(name, formula, hazard),
     [name, formula, hazard]
@@ -296,49 +306,18 @@ export const Bottle = React.memo(function Bottle({
 
   return (
     <group position={position}>
-      {/* Bottle Glass Body (lightweight clearcoat glass, zero transmission render pass) */}
-      <mesh>
-        <cylinderGeometry args={[0.32, 0.38, 1.25, 16]} />
-        <meshPhysicalMaterial
-          color={glassColor}
-          roughness={isAmber ? 0.14 : 0.06}
-          clearcoat={1.0}
-          clearcoatRoughness={0.04}
-          envMapIntensity={1.6}
-          transparent
-          opacity={isAmber ? 0.56 : 0.28}
-          depthWrite={false}
-        />
+      <mesh raycast={NOOP_RAYCAST}>
+        <primitive object={bottleShell} attach="geometry" dispose={null} />
+        <meshPhysicalMaterial color={glassColor} roughness={isAmber ? .14 : .06}
+          clearcoat={1} clearcoatRoughness={.04} envMapIntensity={1.6}
+          transparent opacity={isAmber ? .56 : .23} depthWrite={false} />
       </mesh>
-
-      {/* Shoulder & Neck */}
-      <mesh position={[0, 0.72, 0]}>
-        <cylinderGeometry args={[0.13, 0.32, 0.35, 16]} />
-        <meshPhysicalMaterial
-          color={glassColor}
-          roughness={isAmber ? 0.14 : 0.06}
-          clearcoat={1.0}
-          clearcoatRoughness={0.04}
-          envMapIntensity={1.6}
-          transparent
-          opacity={isAmber ? 0.56 : 0.28}
-          depthWrite={false}
-        />
+      <mesh position={[0,.814,0]} scale={[.174,.22,.174]} raycast={NOOP_RAYCAST}>
+        <primitive object={capMesh} attach="geometry" dispose={null} />
+        <meshStandardMaterial color={isAmber ? '#862f25' : '#194675'} roughness={.45} />
       </mesh>
-
-      {/* Ground Glass Stopper / Cap */}
-      <mesh position={[0, 0.96, 0]}>
-        <cylinderGeometry args={[0.16, 0.12, 0.22, 16]} />
-        <meshStandardMaterial
-          color={isAmber ? '#451a03' : '#334155'}
-          roughness={0.3}
-          metalness={0.2}
-        />
-      </mesh>
-
-      {/* Chemical Liquid Inside */}
-      <mesh position={[0, -0.15, 0]}>
-        <cylinderGeometry args={[0.3, 0.36, 0.85, 16]} />
+      <mesh raycast={NOOP_RAYCAST}>
+        <primitive object={bottleFill} attach="geometry" dispose={null} />
         <meshStandardMaterial
           color={color}
           transparent
@@ -349,8 +328,8 @@ export const Bottle = React.memo(function Bottle({
       </mesh>
 
       {/* Authentic Printed Chemical Label */}
-      <mesh position={[0, -0.05, 0.385]}>
-        <planeGeometry args={[0.48, 0.28]} />
+      <mesh position={[0,-.05,0]} raycast={NOOP_RAYCAST}>
+        <primitive object={bottleLabel} attach="geometry" dispose={null} />
         <meshStandardMaterial map={labelMap} transparent roughness={0.4} />
       </mesh>
 
@@ -447,7 +426,7 @@ export const VesselLiquid = React.memo(function VesselLiquid({
   return (
     <group ref={groupRef} visible={targetVolume > 0.005}>
       {/* Liquid Column Body */}
-      <mesh ref={cylinderRef} renderOrder={2}>
+      <mesh ref={cylinderRef} renderOrder={2} raycast={NOOP_RAYCAST}>
         <cylinderGeometry args={[radiusTop, radiusBottom, 1, 32]} />
         <meshStandardMaterial
           ref={liquidMaterialRef}
@@ -462,7 +441,7 @@ export const VesselLiquid = React.memo(function VesselLiquid({
       </mesh>
 
       {/* Meniscus Top Surface Disc */}
-      <mesh ref={meniscusRef} rotation={[-Math.PI / 2, 0, 0]} renderOrder={2}>
+      <mesh ref={meniscusRef} rotation={[-Math.PI / 2, 0, 0]} renderOrder={2} raycast={NOOP_RAYCAST}>
         <circleGeometry args={[radiusBottom * 0.99, 32]} />
         <meshStandardMaterial
           ref={meniscusMaterialRef}
@@ -614,7 +593,7 @@ export const Beaker = React.memo(function Beaker({ position, id }: { position: [
         <>
           {/* 1. Back Glass Inner Surface */}
           {effectiveTier !== 'low' && (
-            <mesh geometry={latheGeom.inner} material={glassMats.back} renderOrder={1} />
+            <mesh geometry={latheGeom.inner} material={glassMats.back} renderOrder={1} raycast={NOOP_RAYCAST} />
           )}
 
           {/* 2. Physics-based Sloshing Liquid with Meniscus & Caustics */}
@@ -752,7 +731,7 @@ export const Flask = React.memo(function Flask({ position, id }: { position: [nu
         <>
           {/* 1. Back Glass Inner Surface */}
           {effectiveTier !== 'low' && (
-            <mesh geometry={latheGeom.inner} material={glassMats.back} renderOrder={1} />
+            <mesh geometry={latheGeom.inner} material={glassMats.back} renderOrder={1} raycast={NOOP_RAYCAST} />
           )}
 
           {/* 2. Physics-based Sloshing Liquid with Meniscus & Absorption */}
@@ -900,7 +879,7 @@ export const TestTube = React.memo(function TestTube({ position, id }: { positio
 
           {/* 1. Back Glass Inner Surface */}
           {effectiveTier !== 'low' && (
-            <mesh geometry={latheGeom.inner} material={glassMats.back} renderOrder={1} />
+            <mesh geometry={latheGeom.inner} material={glassMats.back} renderOrder={1} raycast={NOOP_RAYCAST} />
           )}
 
           {/* 2. Physics-based Sloshing Liquid with Meniscus & Absorption */}
@@ -1043,7 +1022,7 @@ export const GraduatedCylinder = React.memo(function GraduatedCylinder({ positio
 
           {/* 1. Back Glass Inner Surface */}
           {effectiveTier !== 'low' && (
-            <mesh geometry={latheGeom.inner} material={glassMats.back} renderOrder={1} />
+            <mesh geometry={latheGeom.inner} material={glassMats.back} renderOrder={1} raycast={NOOP_RAYCAST} />
           )}
 
           {/* 2. Physics-based Sloshing Liquid with Meniscus & Absorption */}
@@ -1172,7 +1151,7 @@ export const WatchGlass = React.memo(function WatchGlass({ position, id }: { pos
         <>
           {/* 1. Back Glass Inner Surface */}
           {effectiveTier !== 'low' && (
-            <mesh geometry={latheGeom.inner} material={glassMats.back} renderOrder={1} />
+            <mesh geometry={latheGeom.inner} material={glassMats.back} renderOrder={1} raycast={NOOP_RAYCAST} />
           )}
 
           {/* 2. Thin Liquid Pool */}
@@ -1425,15 +1404,9 @@ export const Crucible = React.memo(function Crucible({ position, id }: { positio
           <mesh geometry={latheGeom.outer} material={ceramicMats.front} renderOrder={2} castShadow receiveShadow />
 
           {/* Porcelain Lid (resting on top rim, slightly ajar for air/gas escape) */}
-          <group position={[0.08, 0.54, 0]} rotation={[0, 0, 0.14]}>
-            <mesh material={ceramicMats.front} castShadow>
-              <cylinderGeometry args={[0.74, 0.74, 0.05, 32]} />
-            </mesh>
-            {/* Lid Handle Knob */}
-            <mesh position={[0, 0.08, 0]} material={ceramicMats.front} castShadow>
-              <sphereGeometry args={[0.09, 16, 16]} />
-            </mesh>
-          </group>
+          <mesh position={vessel.isSealed ? [0,.522,0] : [.065,.58,0]} rotation={[0,0,vessel.isSealed ? 0 : .078]} material={ceramicMats.front} castShadow>
+            <primitive object={crucibleCover} attach="geometry" dispose={null} />
+          </mesh>
 
           {/* Liquid or Molten Flux */}
           <RealisticLiquid 
@@ -1553,7 +1526,7 @@ export const PetriDish = React.memo(function PetriDish({ position, id }: { posit
         <>
           {/* 1. Back Glass Inner Surface */}
           {effectiveTier !== 'low' && (
-            <mesh geometry={latheGeom.inner} material={glassMats.back} renderOrder={1} />
+            <mesh geometry={latheGeom.inner} material={glassMats.back} renderOrder={1} raycast={NOOP_RAYCAST} />
           )}
 
           {/* 2. Liquid Layer */}
@@ -1567,11 +1540,8 @@ export const PetriDish = React.memo(function PetriDish({ position, id }: { posit
           <mesh geometry={latheGeom.outer} material={glassMats.front} renderOrder={6} />
 
           {/* 4. Glass Petri Dish Lid (offset to show dish interior) */}
-          <mesh position={[0.22, 0.24, 0.12]} rotation={[0.08, 0.12, 0]} material={glassMats.front} renderOrder={7}>
-            <cylinderGeometry args={[1.22, 1.22, 0.08, 36, 1, true]} />
-          </mesh>
-          <mesh position={[0.22, 0.28, 0.12]} rotation={[-Math.PI / 2 + 0.08, 0.12, 0]} material={glassMats.front} renderOrder={7}>
-            <circleGeometry args={[1.22, 36]} />
+          <mesh position={vessel.isSealed ? [0,.223,0] : [.38,.361,.13]} material={glassMats.front} renderOrder={7}>
+            <primitive object={petriCover} attach="geometry" dispose={null} />
           </mesh>
 
           {/* Precipitate & Solid crystals */}
@@ -1864,7 +1834,7 @@ export const CondensationFog = React.memo(function CondensationFog({
 
   return (
     <group position={[0, 0, 0]}>
-      <mesh ref={meshRef} renderOrder={4} geometry={geometry} material={fogMaterial} />
+      <mesh ref={meshRef} renderOrder={4} geometry={geometry} material={fogMaterial} raycast={NOOP_RAYCAST} />
     </group>
   );
 });
@@ -1891,7 +1861,7 @@ export const WallStainRing = React.memo(function WallStainRing({
   }, [vesselType, y, radius]);
 
   return (
-    <mesh position={[0, y, 0]} rotation={[Math.PI / 2, 0, 0]} renderOrder={4}>
+    <mesh position={[0, y, 0]} rotation={[Math.PI / 2, 0, 0]} renderOrder={4} raycast={NOOP_RAYCAST}>
       <ringGeometry args={[resolvedRadius * 0.94, resolvedRadius * 0.995, 36]} />
       <meshBasicMaterial 
         color={color}
@@ -1947,6 +1917,7 @@ export const AcidBaseFume = React.memo(function AcidBaseFume({
           ref={(el) => { spriteRefs.current[idx] = el; }}
           position={[0, yOffset + idx * 0.14, 0]}
           renderOrder={6}
+          raycast={NOOP_RAYCAST}
         >
           <spriteMaterial
             map={mistTexture}
@@ -1961,7 +1932,7 @@ export const AcidBaseFume = React.memo(function AcidBaseFume({
   );
 });
 
-// 5. Boiling Bumping Violent Ebullition Surge Burst (without nucleation)
+// 5. Boiling Bumping Violent Ebullition Surge Burst (turbulent multi-bubble froth crown at liquid surface)
 export const BoilingBumpingBurst = React.memo(function BoilingBumpingBurst({
   radius = 0.5,
   yOffset = 0.0
@@ -1971,29 +1942,50 @@ export const BoilingBumpingBurst = React.memo(function BoilingBumpingBurst({
 }) {
   const visualStore = useVesselVisualStore(), visualRuntime = useVesselVisualRuntime();
   const elapsed = useRef(0);
-  const surgeRef = useRef<THREE.Group>(null);
+  const bubbleRefs = useRef<(THREE.Mesh | null)[]>([]);
+  const slots = useMemo(() => [
+    { x: 0, z: 0, phase: 0.0, size: 0.24, lift: 0.26 },
+    { x: 0.34, z: 0.16, phase: 0.22, size: 0.19, lift: 0.22 },
+    { x: -0.32, z: 0.20, phase: 0.41, size: 0.17, lift: 0.24 },
+    { x: 0.14, z: -0.34, phase: 0.63, size: 0.20, lift: 0.20 },
+    { x: -0.22, z: -0.28, phase: 0.81, size: 0.16, lift: 0.25 },
+    { x: 0.38, z: -0.14, phase: 0.52, size: 0.14, lift: 0.19 },
+  ], []);
+
   useFrame((_, delta) => {
-    if (surgeRef.current) {
-      const t = ((visualRuntime?.elapsed?.() ?? (elapsed.current += simulationFrameDt(delta, visualStore.getState()))) * 6) % 1.5;
-      const progress = t / 1.5;
-      surgeRef.current.position.y = yOffset + progress * 0.45;
-      surgeRef.current.scale.set(1 + progress * 0.8, 1 + progress * 1.5, 1 + progress * 0.8);
+    const t = (visualRuntime?.elapsed?.() ?? (elapsed.current += simulationFrameDt(delta, visualStore.getState()))) * 4.2;
+    for (let i = 0; i < slots.length; i++) {
+      const mesh = bubbleRefs.current[i];
+      if (!mesh) continue;
+      const slot = slots[i];
+      const p = (t + slot.phase) % 1.0;
+      const pop = Math.sin(p * Math.PI);
+      mesh.position.set(slot.x * radius, yOffset + p * slot.lift, slot.z * radius);
+      const s = Math.max(0.001, slot.size * radius * (0.45 + 0.95 * pop));
+      mesh.scale.set(s * 1.15, s * (0.65 + 0.55 * p), s * 1.15);
     }
   });
 
   return (
-    <group ref={surgeRef} position={[0, yOffset, 0]}>
-      <mesh>
-        <sphereGeometry args={[radius * 0.7, 16, 16]} />
-        <meshPhysicalMaterial 
-          color="#bae6fd" 
-          clearcoat={0.9}
-          roughness={0.08} 
-          transparent 
-          opacity={0.48} 
-          depthWrite={false} 
-        />
-      </mesh>
+    <group position={[0, 0, 0]}>
+      {slots.map((_, idx) => (
+        <mesh
+          key={idx}
+          ref={(el) => { bubbleRefs.current[idx] = el; }}
+          position={[0, yOffset, 0]}
+          raycast={NOOP_RAYCAST}
+        >
+          <sphereGeometry args={[1, 10, 8]} />
+          <meshPhysicalMaterial
+            color="#f1f5f9"
+            clearcoat={0.9}
+            roughness={0.12}
+            transparent
+            opacity={0.34}
+            depthWrite={false}
+          />
+        </mesh>
+      ))}
     </group>
   );
 });
@@ -2001,7 +1993,7 @@ export const BoilingBumpingBurst = React.memo(function BoilingBumpingBurst({
 // 6. Unified Physical Phenomena Renderer (Mist Fog, Wall Residue Stain Ring, Acid Fume, Bumping Surge, Stopper Seal)
 export const VesselPhysicalEffects = React.memo(function VesselPhysicalEffects({
   vessel: suppliedVessel,
-  fogRadius = 0.45,
+  externalCap = false,
   fogHeight = 1.0,
   fogY = 0.5,
   stainRadius = 0.8,
@@ -2012,6 +2004,7 @@ export const VesselPhysicalEffects = React.memo(function VesselPhysicalEffects({
   surgeY = -0.5
 }: {
   vessel: VesselState;
+  externalCap?: boolean;
   fogRadius?: number;
   fogHeight?: number;
   fogY?: number;
@@ -2023,12 +2016,17 @@ export const VesselPhysicalEffects = React.memo(function VesselPhysicalEffects({
   surgeY?: number;
 }) {
   const vessel = useVesselVisualState(state => state.vessels[suppliedVessel.id]) ?? suppliedVessel;
+  const gasOutlet = useAppStore(state => !externalCap && state.gasTubeIds.some(id => state.gasTubes[id]?.sourceVesselId === vessel.id));
+  const plug = useMemo(() => ['beaker','flask','test_tube','cylinder'].includes(vessel.type)
+    ? { ...closureDimensions(vessel.type), geometry: createPlug(vessel.type) } : null, [vessel.type]);
+  useEffect(() => () => plug?.geometry.dispose(), [plug]);
   if (vessel.isShattered) return null;
 
   const hasLiquid = vessel.volume_ml > 0.5;
 
   return (
     <>
+      {vessel.gasProbe && !gasOutlet && !externalCap && <VesselProbe v={vessel} />}
       <WallCondensateDroplets vessel={vessel} />
       {(vessel.wallCondensation?.outer_g ?? 0) > 0 && <WallCondensateHaze vessel={vessel} side="outer" />}
       {(vessel.wallCondensation?.inner_g ?? 0) > 0 && (
@@ -2059,19 +2057,14 @@ export const VesselPhysicalEffects = React.memo(function VesselPhysicalEffects({
       {/* Real-world fluid overflow cascading over rim and streaming down outside wall */}
       {/* Exterior flow is rendered from finite packets by PourTransitRenderer. */}
       {/* Rubber Stopper for Sealed Containers with Overpressure Stress Indicator */}
-      {vessel.isSealed && (
-        <group position={[0, fumeY - 0.05, 0]}>
-          <mesh castShadow>
-            <cylinderGeometry args={[fogRadius * 0.52, fogRadius * 0.40, 0.22, 16]} />
-            <meshStandardMaterial color="#334155" roughness={0.7} />
-          </mesh>
-          <mesh position={[0, 0.12, 0]} castShadow>
-            <cylinderGeometry args={[fogRadius * 0.65, fogRadius * 0.65, 0.08, 16]} />
-            <meshStandardMaterial color="#1e293b" roughness={0.7} />
+      {vessel.isSealed && plug && !gasOutlet && !externalCap && (
+        <group position={[0,plug.y,0]}>
+          <mesh castShadow geometry={plug.geometry}>
+            <meshStandardMaterial color="#293b48" roughness={.64} />
           </mesh>
           {(vessel.internalPressure_atm || 1.0) > 1.8 && (
-            <mesh position={[0, 0.20, 0]}>
-              <ringGeometry args={[0.08, 0.14, 16]} />
+            <mesh position={[0,.096,0]} rotation={[-Math.PI/2,0,0]}>
+              <ringGeometry args={[plug.rim*.72, plug.rim*.81, 32]} />
               <meshBasicMaterial color="#ef4444" side={DoubleSide} />
             </mesh>
           )}
@@ -2162,7 +2155,7 @@ export const VolumetricFlask = React.memo(function VolumetricFlask({ position, i
       ) : (
         <>
           {effectiveTier !== 'low' && (
-            <mesh geometry={latheGeom.inner} material={glassMats.back} renderOrder={1} />
+            <mesh geometry={latheGeom.inner} material={glassMats.back} renderOrder={1} raycast={NOOP_RAYCAST} />
           )}
 
           <RealisticLiquid 
@@ -2294,7 +2287,7 @@ export const SeparatoryFunnel = React.memo(function SeparatoryFunnel({ position,
       ) : (
         <>
           {effectiveTier !== 'low' && (
-            <mesh geometry={latheGeom.inner} material={glassMats.back} renderOrder={1} />
+            <mesh geometry={latheGeom.inner} material={glassMats.back} renderOrder={1} raycast={NOOP_RAYCAST} />
           )}
 
           {/* Lower Aqueous Phase */}
@@ -2482,7 +2475,7 @@ export const FilterFunnel = React.memo(function FilterFunnel({ position, id }: {
       ) : (
         <>
           {effectiveTier !== 'low' && (
-            <mesh geometry={latheGeom.inner} material={glassMats.back} renderOrder={1} />
+            <mesh geometry={latheGeom.inner} material={glassMats.back} renderOrder={1} raycast={NOOP_RAYCAST} />
           )}
 
           <mesh geometry={latheGeom.outer} material={glassMats.front} renderOrder={6} />
@@ -2796,7 +2789,7 @@ export const LiebigCondenser = React.memo(function LiebigCondenser({ position, i
       ) : (
         <>
           {effectiveTier !== 'low' && (
-            <mesh geometry={latheGeom.inner} material={glassMats.back} renderOrder={1} />
+            <mesh geometry={latheGeom.inner} material={glassMats.back} renderOrder={1} raycast={NOOP_RAYCAST} />
           )}
 
           <mesh geometry={latheGeom.outer} material={glassMats.front} renderOrder={6} />
@@ -3078,8 +3071,8 @@ export const WashBottle = React.memo(function WashBottle({ position, id }: { pos
         onPointerOver={(e) => { e.stopPropagation(); document.body.style.cursor = rinsing || rinseMotion.current.hasPose ? 'wait' : dispenseProblem ? 'not-allowed' : 'pointer'; }}
         onPointerOut={() => { document.body.style.cursor = 'auto'; }}
       >
-        <mesh castShadow>
-          <cylinderGeometry args={[0.34, 0.34, 0.18, 24]} />
+        <mesh position={[0,-.09,0]} scale={[.34,.18,.34]} castShadow>
+          <primitive object={capMesh} attach="geometry" dispose={null} />
           <meshStandardMaterial color="#ef4444" roughness={0.35} />
         </mesh>
         <mesh position={[0, 0.10, 0]} castShadow>

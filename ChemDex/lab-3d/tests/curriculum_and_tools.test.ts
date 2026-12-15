@@ -119,6 +119,7 @@ describe('Metered burette dosing', () => {
 
   it('dispenses 0.05 mL at the burette concentration, preserving micromoles', () => withBurette(id => {
     useAppStore.getState().dispenseBuretteDrop(id);
+    useAppStore.getState().advanceBuretteFlights(1);
     const state = useAppStore.getState();
     expect(state.vessels[id].volume_ml).toBeCloseTo(0.05, 12);
     expect(state.vessels[id].contents.find(c => c.formula === 'NaOH')!.moles).toBeCloseTo(0.000005, 12);
@@ -135,6 +136,7 @@ describe('Metered burette dosing', () => {
 
   it('uses only the final partial drop instead of manufacturing a full drop', () => withBurette(id => {
     useAppStore.getState().dispenseBuretteDrop(id);
+    useAppStore.getState().advanceBuretteFlights(1);
     expect(useAppStore.getState().vessels[id].volume_ml).toBeCloseTo(0.02, 12);
     expect(useAppStore.getState().burette.currentVolume_ml).toBe(0);
   }, 0.02));
@@ -144,6 +146,7 @@ describe('Metered burette dosing', () => {
     store.setVesselState(id, { volume_ml: 20, volume: 0.2, mass_g: 20,
       substances: ['HCl'], contents: [{ formula: 'HCl', phase: 'aq', moles: 0.002, mass_g: 0.07292 }] });
     for (let drop = 0; drop < 20; drop++) useAppStore.getState().dispenseBuretteDrop(id);
+    useAppStore.getState().advanceBuretteFlights(1);
     const target = useAppStore.getState().vessels[id];
     expect(target.volume_ml).toBeCloseTo(21, 10);
     expect(target.contents.find(c => c.formula === 'HCl')!.moles).toBeCloseTo(0.0019, 12);

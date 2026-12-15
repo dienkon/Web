@@ -80,20 +80,26 @@ export function createPowderContactGeometry(type: string, bulkVolume: number,
     uv[uBot] = px[i] * 8; uv[uBot + 1] = pz[i] * 8;
   }
   const indices = new Uint32Array(triangles.length * 2 + sides * 6);
-  indices.set(triangles, 0);
-  let ii = triangles.length;
+  // A column clamped to the glass has no powder. Drawing coincident top
+  // and bottom triangles there paints the entire vessel floor even for a
+  // trace of residue. Keep the boundary triangles that carry real volume.
+  const occupied = (i: number) => vertices[3 * i + 1] > vertices[3 * (i + n) + 1];
+  let ii = 0;
   for (let i = 0; i < triangles.length; i += 3) {
+    if (!occupied(triangles[i]) && !occupied(triangles[i+1]) && !occupied(triangles[i+2])) continue;
+    indices[ii++] = triangles[i]; indices[ii++] = triangles[i+1]; indices[ii++] = triangles[i+2];
     indices[ii++] = triangles[i] + n; indices[ii++] = triangles[i + 2] + n; indices[ii++] = triangles[i + 1] + n;
   }
   const outerRow = 1 + (rings - 1) * sides;
   for (let a = 0; a < sides; a++) {
     const i = outerRow + a, j = outerRow + (a + 1) % sides;
+    if (!occupied(i) && !occupied(j)) continue;
     indices[ii++] = i; indices[ii++] = j + n; indices[ii++] = i + n;
     indices[ii++] = i; indices[ii++] = j; indices[ii++] = j + n;
   }
   const geometry = new BufferGeometry();
   geometry.setAttribute('position', new Float32BufferAttribute(vertices, 3));
-  geometry.setIndex(Array.from(indices));
+  geometry.setIndex(Array.from(indices.subarray(0, ii)));
   geometry.setAttribute('uv', new Float32BufferAttribute(uv, 2));
   geometry.computeVertexNormals(); geometry.computeBoundingSphere();
   geometry.userData.powder = { bulkVolume, representedVolume: volume(shift), reposeAngle_deg: 28, poseBasis: 'contact-carriers' };

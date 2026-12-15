@@ -24,6 +24,8 @@ export const FlaskSvg: React.FC<FlaskSvgProps> = ({ equipment, isSelected }) => 
     silverMirrorProgress,
   } = equipment;
   const showOpenFlame = hasOpenFlame ?? Boolean(isBeingHeated && hasTripod);
+  const lickColor = equipment.flameLickColorHex || equipment.flameTestColorHex || '#f59e0b';
+  const lickCoreColor = lickColor === '#38bdf8' ? '#e0f2fe' : lickColor === '#f59e0b' ? '#fef08a' : '#ffffff';
   const mirrorOpacity = Math.max(0, Math.min(1, silverMirrorProgress ?? (hasSilverMirror ? 1 : 0)));
   const tiltDeg = equipment.tilt_deg ?? 0;
   const isTilted = Math.abs(tiltDeg) > 0.5;
@@ -86,9 +88,9 @@ export const FlaskSvg: React.FC<FlaskSvgProps> = ({ equipment, isSelected }) => 
 
         {/* Thermal Bottom Radiant Glow */}
         <radialGradient id={`flaskThermalGlow-${id}`} cx="50%" cy="100%" r="60%">
-          <stop offset="0%" stopColor="#f97316" stopOpacity="0.85" />
-          <stop offset="50%" stopColor="#ea580c" stopOpacity="0.4" />
-          <stop offset="100%" stopColor="#f97316" stopOpacity="0" />
+          <stop offset="0%" stopColor={lickColor} stopOpacity="0.85" />
+          <stop offset="50%" stopColor={lickColor} stopOpacity="0.38" />
+          <stop offset="100%" stopColor={lickColor} stopOpacity="0" />
         </radialGradient>
 
         {/* Silver Mirror Coating Gradient */}
@@ -120,10 +122,10 @@ export const FlaskSvg: React.FC<FlaskSvgProps> = ({ equipment, isSelected }) => 
           {showOpenFlame && (
             <>
               {/* Flame tongues licking conical slope */}
-              <path d="M 22 164 C 15 155, 16 140, 24 132 C 26 142, 28 154, 28 164 Z" fill="#f59e0b" fillOpacity="0.85" />
-              <path d="M 22 164 C 17 156, 18 145, 23 138 C 25 145, 27 154, 27 164 Z" fill="#fef08a" />
-              <path d="M 128 164 C 135 155, 134 140, 126 132 C 124 142, 122 154, 122 164 Z" fill="#f59e0b" fillOpacity="0.85" />
-              <path d="M 128 164 C 133 156, 132 145, 127 138 C 125 145, 123 154, 123 164 Z" fill="#fef08a" />
+              <path d="M 22 164 C 15 155, 16 140, 24 132 C 26 142, 28 154, 28 164 Z" fill={lickColor} fillOpacity="0.85" />
+              <path d="M 22 164 C 17 156, 18 145, 23 138 C 25 145, 27 154, 27 164 Z" fill={lickCoreColor} />
+              <path d="M 128 164 C 135 155, 134 140, 126 132 C 124 142, 122 154, 122 164 Z" fill={lickColor} fillOpacity="0.85" />
+              <path d="M 128 164 C 133 156, 132 145, 127 138 C 125 145, 123 154, 123 164 Z" fill={lickCoreColor} />
             </>
           )}
         </g>
@@ -279,14 +281,35 @@ export const FlaskSvg: React.FC<FlaskSvgProps> = ({ equipment, isSelected }) => 
           </text>
         </g>
       )}
-      <path
-        d="M 61 24 L 61 64 L 18 156 Q 16 164 26 164 L 124 164 Q 134 164 132 156 L 89 64 L 89 24"
-        fill={`url(#flaskGlass-${id})`}
-        stroke="#475569"
-        strokeWidth="2.5"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
+      {equipment.isShattered ? (
+        <g>
+          <path
+            d="M 42 108 L 56 92 L 70 112 L 88 88 L 106 106 L 132 156 Q 134 164 124 164 L 26 164 Q 16 164 18 156 Z"
+            fill={`url(#flaskGlass-${id})`}
+            stroke="#64748b"
+            strokeWidth="2.2"
+            strokeLinejoin="round"
+          />
+          <path
+            d="M 56 92 L 66 134 L 40 160 M 88 88 L 80 132 L 114 158"
+            fill="none"
+            stroke="#e2e8f0"
+            strokeWidth="1.5"
+            strokeLinecap="round"
+          />
+          <polygon points="8,168 20,160 28,170" fill="#cbd5e1" fillOpacity="0.75" stroke="#64748b" strokeWidth="0.9" />
+          <polygon points="124,169 138,161 144,171" fill="#e2e8f0" fillOpacity="0.75" stroke="#64748b" strokeWidth="0.9" />
+        </g>
+      ) : (
+        <path
+          d="M 61 24 L 61 64 L 18 156 Q 16 164 26 164 L 124 164 Q 134 164 132 156 L 89 64 L 89 24"
+          fill={`url(#flaskGlass-${id})`}
+          stroke="#475569"
+          strokeWidth="2.5"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+      )}
 
       {/* Flanged Neck Lip with 3D Elliptical Rim */}
       <ellipse

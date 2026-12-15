@@ -18,8 +18,8 @@ export interface BurnerReactionSpec {
   id: string;
   kind: BurnerReactionKind;
   chemical: string;
-  /** Optional key matching FLAME_TEST_COLORS ('Li'|'Na'|'K'|'Ca'|'Cu'|'Ba') */
-  flameTestElement?: 'Li' | 'Na' | 'K' | 'Ca' | 'Cu' | 'Ba';
+  /** Optional key matching FLAME_TEST_COLORS ('Li'|'Na'|'K'|'Ca'|'Sr'|'Cu'|'Ba'|'B') */
+  flameTestElement?: 'Li' | 'Na' | 'K' | 'Ca' | 'Sr' | 'Cu' | 'Ba' | 'B';
   /** Key used for the Lab Skills flame discovery atlas */
   discoveryKey?: string;
   primaryColor: string;
@@ -76,7 +76,7 @@ function baseSymbol(raw: string): string {
 }
 
 const ETHANOL_FORMULAS = new Set(['C2H5OH', 'CH3CH2OH', 'Ethanol']);
-const FLAMMABLE_SOLVENTS = new Set(['C2H5OH', 'CH3COCH3', 'Hexane', 'C6H14', 'CH3COOH (glacial)']);
+const FLAMMABLE_SOLVENTS = new Set(['C2H5OH', 'CH3OH', 'CH3COCH3', 'Hexane', 'C6H14', 'CH3COOH (glacial)']);
 const WATER_FORMULAS = new Set(['H2O', 'CO2(aq)']);
 const ACID_FORMULAS = new Set(['HCl (dil)', 'HCl', 'H2SO4 (dil)', 'H2SO4 (conc)', 'H2SO4', 'HNO3 (conc)', 'HNO3', 'CH3COOH (dil)', 'CH3COOH', 'H2C2O4']);
 
@@ -337,6 +337,256 @@ export function resolveBurnerChemicalReaction(
       observation_vi: uiText('Kẽm cháy với ngọn lửa xanh lam–trắng sáng kèm tia lửa mảnh và sợi khói trắng bông ZnO bay lơ lửng.'),
       observation_en: 'Zinc burns with a luminous bluish-white flame and delicate rising wisps of white ZnO smoke.',
       isDangerous: false,
+    };
+  }
+
+  if (base === 'Li') {
+    return {
+      id: 'combustion_li_metal',
+      kind: 'combustion_sparks',
+      chemical: chem,
+      flameTestElement: 'Li',
+      discoveryKey: 'Li',
+      primaryColor: '#dc2626',
+      secondaryColor: '#fca5a5',
+      sparkColor: '#ef4444',
+      sparkCount: 42,
+      sparkRate: 30,
+      smokeColor: '#f8fafc',
+      smokeDensity: 0.72,
+      flareBoost: 2.0,
+      turbulence: 2.0,
+      flashIntensity: 2.4,
+      cameraShake: 0.14,
+      peakTemp_c: 1350,
+      duration_s: 6.0,
+      spectralLines_nm: [670.8, 610.4],
+      cobaltBehavior: 'neutral',
+      soundKind: 'crackle',
+      equation: '4Li(s) + O2(g) → 2Li2O(s)',
+      name_vi: uiText('Đốt kim loại Liti — Ngọn lửa Đỏ son rực rỡ (670.8 nm)!'),
+      name_en: 'Lithium Combustion — Vivid Carmine-Red Flame (670.8 nm)!',
+      observation_vi: uiText('Liti nóng chảy và cháy sáng chói với ngọn lửa màu đỏ son đặc trưng (vạch phổ 670.8 nm) kèm khói trắng mịn Li₂O.'),
+      observation_en: 'Metallic lithium burns intensely with a brilliant carmine-red flame (670.8 nm) and fine white Li₂O smoke.',
+      safetyNote_vi: uiText('Kim loại kiềm cháy mạnh; không dập bằng nước, chỉ dùng cát khô hoặc bình chữa cháy loại D.'),
+      safetyNote_en: 'Reactive alkali metal fire; never extinguish with water.',
+      isDangerous: true,
+    };
+  }
+
+  if (base === 'Be') {
+    return {
+      id: 'combustion_be',
+      kind: 'combustion_sparks',
+      chemical: chem,
+      discoveryKey: 'Be',
+      primaryColor: '#f8fafc',
+      secondaryColor: '#e0f2fe',
+      sparkColor: '#ffffff',
+      sparkCount: 38,
+      sparkRate: 28,
+      smokeColor: '#f1f5f9',
+      smokeDensity: 0.85,
+      flareBoost: 1.95,
+      turbulence: 1.85,
+      flashIntensity: 2.9,
+      cameraShake: 0.1,
+      peakTemp_c: 2600,
+      duration_s: 5.5,
+      spectralLines_nm: [332.1],
+      cobaltBehavior: 'neutral',
+      soundKind: 'crackle',
+      equation: '2Be(s) + O2(g) → 2BeO(s)',
+      name_vi: uiText('Đốt Beri ở nhiệt độ cao — Ánh trắng chói & Cảnh báo độc BeO!'),
+      name_en: 'Beryllium High-Heat Combustion — White Glare & Toxic BeO Hazard!',
+      observation_vi: uiText('Mảnh Beri phát sáng trắng chói ở nhiệt độ rất cao tạo lớp bột trắng BeO; bụi BeO cực độc với phổi (bệnh berylliosis).'),
+      observation_en: 'Beryllium burns with an intense white glow forming white BeO fume; BeO dust is acutely toxic if inhaled.',
+      safetyNote_vi: uiText('CỰC ĐỘC ĐƯỜNG HÔ HẤP: Tuyệt đối chỉ thao tác trong tủ hút kín với bảo hộ chuyên dụng.'),
+      safetyNote_en: 'EXTREME RESPIRATORY HAZARD: Perform strictly inside a sealed fume hood.',
+      isDangerous: true,
+    };
+  }
+
+  if (base === 'B' || base === 'H3BO3' || base === 'Na2B4O7') {
+    const isElementalB = base === 'B';
+    return {
+      id: isElementalB ? 'combustion_boron' : 'flame_boron',
+      kind: isElementalB ? 'combustion_sparks' : 'flame_test',
+      chemical: chem,
+      flameTestElement: 'B',
+      discoveryKey: 'B',
+      primaryColor: '#22c55e',
+      secondaryColor: '#86efac',
+      sparkColor: '#4ade80',
+      sparkCount: isElementalB ? 36 : 16,
+      sparkRate: isElementalB ? 26 : 12,
+      smokeColor: '#f1f5f9',
+      smokeDensity: isElementalB ? 0.55 : 0.22,
+      flareBoost: 1.75,
+      turbulence: 1.6,
+      flashIntensity: 1.7,
+      cameraShake: 0.04,
+      peakTemp_c: isElementalB ? 1650 : 950,
+      duration_s: 7.5,
+      spectralLines_nm: [546, 518, 492],
+      cobaltBehavior: 'neutral',
+      soundKind: isElementalB ? 'crackle' : 'flare',
+      equation: isElementalB
+        ? '4B(s) + 3O2(g) → 2B2O3(s)  (ngọn lửa xanh ngọc Bo)'
+        : 'H3BO3 + 3CH3OH ⇌ B(OCH3)3↑ + 3H2O  →  lửa xanh ngọc lục bảo (546 nm)',
+      name_vi: uiText(isElementalB ? 'Đốt Bo vô định hình — Ngọn lửa Xanh ngọc lục bảo!' : 'Thử lửa Bo (H₃BO₃) — Ngọn lửa Xanh ngọc lục bảo (546 nm)!'),
+      name_en: isElementalB ? 'Boron Combustion — Emerald-Green Flame!' : 'Boron Flame Test — Vivid Emerald-Green (546 nm)!',
+      observation_vi: uiText('Phát xạ phân tử BO₂* nhuộm toàn bộ ngọn lửa thành màu xanh lục ngọc bích sáng rực cực kỳ đặc trưng không có muội đen.'),
+      observation_en: 'Excited BO₂* molecular bands paint the entire flame a luminous, soot-free emerald green (546 nm).',
+      isDangerous: false,
+    };
+  }
+
+  if (base === 'P' || base === 'P4') {
+    const isWhiteP = base === 'P4';
+    return {
+      id: isWhiteP ? 'combustion_p4' : 'combustion_p',
+      kind: 'combustion_sparks',
+      chemical: chem,
+      discoveryKey: 'P',
+      primaryColor: '#fef08a',
+      secondaryColor: '#ffffff',
+      sparkColor: '#fde047',
+      sparkCount: isWhiteP ? 68 : 52,
+      sparkRate: isWhiteP ? 50 : 38,
+      smokeColor: '#ffffff',
+      smokeDensity: 1.0,
+      flareBoost: isWhiteP ? 2.45 : 2.15,
+      turbulence: 2.35,
+      flashIntensity: isWhiteP ? 3.8 : 3.2,
+      cameraShake: isWhiteP ? 0.2 : 0.14,
+      peakTemp_c: isWhiteP ? 2600 : 2100,
+      duration_s: 7.5,
+      spectralLines_nm: [526, 560],
+      cobaltBehavior: 'neutral',
+      soundKind: 'crackle',
+      equation: isWhiteP
+        ? 'P4(s) + 5O2(g) → P4O10(s)  (khói trắng dày đặc như tuyết)'
+        : '4P(s) + 5O2(g) → 2P2O5(s)  (ΔH° = -2984 kJ/mol)',
+      name_vi: uiText(isWhiteP ? 'Photpho trắng (P₄) — Tự bốc cháy sáng như mặt trời & Khói trắng P₄O₁₀!' : 'Đốt Photpho đỏ (P) — Cháy sáng vàng-trắng & Khói trắng dày P₄O₁₀!'),
+      name_en: isWhiteP ? 'White Phosphorus (P₄) — Pyrophoric Sun Flare & Billowing P₄O₁₀ Smoke!' : 'Red Phosphorus Combustion — Brilliant Sun-White Flare & Dense P₄O₁₀ Smoke!',
+      observation_vi: uiText('Photpho cháy bùng phát sáng vàng-trắng chói lòa như mặt trời thu nhỏ, bắn tia sáng và cuồn cuộn phun cột khói trắng dày đặc như tuyết của P₄O₁₀ (gặp ẩm hóa axit H₃PO₄).'),
+      observation_en: 'Phosphorus erupts in a dazzling yellow-white sun-like flare pouring towering clouds of dense snow-white P₄O₁₀ smoke.',
+      safetyNote_vi: uiText('CẢNH BÁO: Khói P₄O₁₀ gây kích ứng mạnh (hóa H₃PO₄ khi gặp ẩm); Photpho trắng P₄ rất độc và tự bốc cháy trong không khí.'),
+      safetyNote_en: 'HAZARD: Dense P₄O₁₀ smoke hydrolyzes to corrosive H₃PO₄; white phosphorus is pyrophoric and acutely toxic.',
+      isDangerous: true,
+    };
+  }
+
+  if (base === 'H2' || base === 'CH4' || base === 'C2H2' || base === 'C2H4') {
+    const isH2 = base === 'H2';
+    const isC2H2 = base === 'C2H2';
+    return {
+      id: `combustion_gas_${base.toLowerCase()}`,
+      kind: 'flammable_surge',
+      chemical: chem,
+      discoveryKey: base,
+      primaryColor: isH2 ? '#60a5fa' : isC2H2 ? '#fef08a' : '#f97316',
+      secondaryColor: isH2 ? '#fde68a' : '#fb923c',
+      sparkColor: isH2 ? '#fef08a' : '#fbbf24',
+      sparkCount: isH2 ? 26 : 30,
+      sparkRate: 24,
+      smokeColor: isC2H2 ? '#1f2937' : '#f8fafc',
+      smokeDensity: isC2H2 ? 0.78 : 0.25,
+      flareBoost: isH2 ? 2.2 : 1.95,
+      turbulence: 2.4,
+      flashIntensity: isH2 ? 2.4 : 1.9,
+      cameraShake: isH2 ? 0.18 : 0.1,
+      peakTemp_c: isC2H2 ? 2400 : 1950,
+      duration_s: isH2 ? 3.2 : 4.8,
+      spectralLines_nm: isH2 ? [656, 486] : [516, 431],
+      cobaltBehavior: 'neutral',
+      soundKind: isH2 ? 'pop' : 'whoosh',
+      equation: isH2
+        ? '2H2(g) + O2(g) → 2H2O(g)  (tiếng nổ pop test đặc trưng)'
+        : isC2H2
+          ? '2C2H2(g) + 5O2(g) → 4CO2(g) + 2H2O(g)'
+          : `${base}(g) + O2(g) → CO2(g) + H2O(g)`,
+      name_vi: uiText(isH2 ? 'Đốt khí H₂ — Tiếng nổ "pốc" & Ngọn lửa xanh mờ–vàng cam!' : isC2H2 ? 'Đốt khí Axetilen C₂H₂ — Lửa chói sáng kèm muội đen!' : `Đốt khí ${base} — Bùng cháy mạnh!`),
+      name_en: isH2 ? 'Hydrogen Ignition — Crisp "Pop" Test & Faint Blue-Orange Flash!' : isC2H2 ? 'Acetylene Combustion — Luminous Flame & Carbon Soot!' : `${base} Gas Ignition Flare!`,
+      observation_vi: uiText(isH2
+        ? 'Khí H₂ gặp lửa bùng cháy cực nhanh với tiếng nổ "pốc" giòn đặc trưng, ánh lửa xanh mờ pha vàng cam sạch không khói muội.'
+        : isC2H2
+          ? 'Khí C₂H₂ cháy cực sáng vàng-trắng kèm nhiều muội than đen bay lên do hàm lượng cacbon cao.'
+          : `Dòng khí ${base} bùng cháy tỏa nhiệt mạnh tạo ngọn lửa cam-xanh bốc cao.`),
+      observation_en: isH2
+        ? 'Hydrogen ignites rapidly with a sharp characteristic barking pop and clean pale-blue/orange flash.'
+        : isC2H2
+          ? 'Acetylene burns brilliantly with a luminous yellow-white flame trailing dark carbon soot.'
+          : `${base} gas ignites with a sudden energetic combustion flare.`,
+      isDangerous: true,
+    };
+  }
+
+  if (base === 'Ne' || base === 'N2') {
+    const isLiquidN2 = chem.toLowerCase().includes('(l)');
+    return {
+      id: isLiquidN2 ? 'cryo_liquid_n2' : `inert_gas_${base.toLowerCase()}`,
+      kind: 'steam_quench',
+      chemical: chem,
+      primaryColor: '#93c5fd',
+      secondaryColor: '#e2e8f0',
+      sparkCount: 0,
+      sparkRate: 0,
+      smokeColor: '#f8fafc',
+      smokeDensity: isLiquidN2 ? 1.0 : 0.1,
+      flareBoost: isLiquidN2 ? 0.35 : 0.72,
+      turbulence: isLiquidN2 ? 2.1 : 1.1,
+      flashIntensity: 0,
+      cameraShake: 0,
+      peakTemp_c: isLiquidN2 ? 120 : 420,
+      duration_s: isLiquidN2 ? 5.5 : 3.0,
+      spectralLines_nm: [],
+      cobaltBehavior: 'neutral',
+      soundKind: isLiquidN2 ? 'sizzle' : 'whoosh',
+      equation: isLiquidN2
+        ? 'N2(l, -196 °C) → N2(g)↑  (bay hơi siêu lạnh dập lửa & phun thác sương trắng)'
+        : `${base}(g) — Khí trơ, không duy trì sự cháy`,
+      name_vi: uiText(isLiquidN2 ? 'Nitơ lỏng (-196 °C) — Sôi Leidenfrost & Thác sương trắng lạnh!' : `Khí trơ ${base} — Không cháy, làm dịu ngọn lửa`),
+      name_en: isLiquidN2 ? 'Liquid Nitrogen (-196 °C) — Cryogenic Fog Cascade!' : `Inert ${base} Gas — Non-Flammable Flame Dampening`,
+      observation_vi: uiText(isLiquidN2
+        ? 'Nitơ lỏng ở -196 °C sôi dữ dội tức thời, ngưng tụ ẩm thành thác sương mù trắng dày đổ tràn xuống mặt bàn và làm tắt dịu lửa.'
+        : `Khí ${base} hoàn toàn trơ về mặt hóa học, không bắt lửa (khí Neon chỉ phát sáng đỏ cam 640 nm trong ống phóng điện cao áp).`),
+      observation_en: isLiquidN2
+        ? 'Cryogenic liquid nitrogen (-196 °C) flashes into dense heavy white fog cascading downward and quenching the flame.'
+        : `${base} is chemically inert and non-flammable (Neon only glows red-orange at 640 nm under high-voltage discharge).`,
+      isDangerous: false,
+      dampenFactor: isLiquidN2 ? 0.65 : 0.25,
+    };
+  }
+
+  if (base === 'CO2' && chem.toLowerCase().includes('(s)')) {
+    return {
+      id: 'cryo_dry_ice',
+      kind: 'steam_quench',
+      chemical: chem,
+      primaryColor: '#e0f2fe',
+      secondaryColor: '#f8fafc',
+      sparkCount: 0,
+      sparkRate: 0,
+      smokeColor: '#f8fafc',
+      smokeDensity: 0.96,
+      flareBoost: 0.42,
+      turbulence: 1.9,
+      flashIntensity: 0,
+      cameraShake: 0,
+      peakTemp_c: 180,
+      duration_s: 5.5,
+      spectralLines_nm: [],
+      cobaltBehavior: 'neutral',
+      soundKind: 'sizzle',
+      equation: 'CO2(s, -78.5 °C) → CO2(g)↑  (thăng hoa lạnh dập ngọn lửa cồn)',
+      name_vi: uiText('Đá khô CO₂ (-78,5 °C) — Thăng hoa sương trắng nặng & dập lửa'),
+      name_en: 'Dry Ice CO₂ (-78.5 °C) — Heavy Cryogenic Fog & Flame Quench',
+      observation_vi: uiText('Đá khô thăng hoa mạnh tạo làn khói sương trắng lạnh nặng chìm xuống bàn và đẩy O₂ làm dịu tắt ngọn lửa đèn cồn (trừ đám cháy kim loại Mg!).'),
+      observation_en: 'Solid CO₂ sublimes into heavy cascading white fog that displaces oxygen and quenches alcohol flames (but NOT burning Mg!).',
+      isDangerous: false,
+      dampenFactor: 0.58,
     };
   }
 
@@ -1089,6 +1339,10 @@ export function getFlameCatalogHighlight(formula: string): FlameCatalogHighlight
     return { badgeColor: '#f97316', label_vi: uiText('Bùng lửa / Nạp cồn'), label_en: 'Flammable / Refuel', category: 'flammable' };
   }
   if (base === 'Mg') return { badgeColor: '#e2e8f0', label_vi: uiText('Chớp trắng chói'), label_en: 'White Flash', category: 'sparks' };
+  if (base === 'P' || base === 'P4') return { badgeColor: '#fef08a', label_vi: uiText('Khói trắng P₄O₁₀'), label_en: 'P₄O₁₀ Sun Smoke', category: 'sparks' };
+  if (base === 'B' || base === 'H3BO3' || base === 'Na2B4O7') return { badgeColor: '#22c55e', label_vi: uiText('Lửa xanh ngọc Bo'), label_en: 'Emerald Boron', category: 'emission' };
+  if (base === 'Li' || base.startsWith('Li')) return { badgeColor: '#dc2626', label_vi: uiText('Lửa đỏ son Li⁺'), label_en: 'Crimson Li⁺', category: 'emission' };
+  if (base === 'H2' || base === 'C2H2' || base === 'CH4') return { badgeColor: '#60a5fa', label_vi: uiText('Khí dễ cháy nổ'), label_en: 'Flammable Gas', category: 'flammable' };
   if (base === 'Fe') return { badgeColor: '#fbbf24', label_vi: uiText('Mưa tia lửa vàng'), label_en: 'Golden Sparks', category: 'sparks' };
   if (base === 'Al') return { badgeColor: '#cbd5e1', label_vi: uiText('Tia lửa bạc'), label_en: 'Silver Sparks', category: 'sparks' };
   if (base === 'Zn') return { badgeColor: '#67e8f9', label_vi: uiText('Lửa xanh trắng'), label_en: 'Blue-White Flame', category: 'sparks' };
@@ -1141,11 +1395,14 @@ export const QUICK_FLAME_SAMPLES: Array<{
   category: 'emission' | 'pyro' | 'vapor';
 }> = [
   { formula: 'NaCl', label_vi: uiText('NaCl · Vàng'), label_en: 'NaCl · Yellow', swatch: '#f59e0b', category: 'emission' },
+  { formula: 'LiCl', label_vi: uiText('LiCl · Đỏ son'), label_en: 'LiCl · Crimson', swatch: '#dc2626', category: 'emission' },
+  { formula: 'H3BO3', label_vi: uiText('H₃BO₃ · Xanh ngọc Bo'), label_en: 'H₃BO₃ · Emerald B', swatch: '#22c55e', category: 'emission' },
   { formula: 'CuSO4', label_vi: uiText('CuSO₄ · Xanh ngọc'), label_en: 'CuSO₄ · Emerald', swatch: '#10b981', category: 'emission' },
   { formula: 'KI', label_vi: uiText('KI · Tím K⁺'), label_en: 'KI · Lilac K⁺', swatch: '#c084fc', category: 'emission' },
   { formula: 'CaCl2', label_vi: uiText('CaCl₂ · Đỏ cam'), label_en: 'CaCl₂ · Brick Red', swatch: '#ea580c', category: 'emission' },
   { formula: 'BaCl2', label_vi: uiText('BaCl₂ · Xanh táo'), label_en: 'BaCl₂ · Apple Green', swatch: '#84cc16', category: 'emission' },
   { formula: 'Mg (ribbon)', label_vi: uiText('Mg · Chớp trắng'), label_en: 'Mg · White Flash', swatch: '#ffffff', category: 'pyro' },
+  { formula: 'P', label_vi: uiText('P · Khói trắng P₄O₁₀'), label_en: 'P · White P₄O₁₀ Smoke', swatch: '#fef08a', category: 'pyro' },
   { formula: 'Fe (filings)', label_vi: uiText('Fe · Mưa tia lửa'), label_en: 'Fe · Golden Sparks', swatch: '#fbbf24', category: 'pyro' },
   { formula: 'S', label_vi: uiText('S · Lửa xanh lam'), label_en: 'S · Blue Flame', swatch: '#3b82f6', category: 'vapor' },
   { formula: 'I2 (solid)', label_vi: uiText('I₂ · Khói tím'), label_en: 'I₂ · Violet Vapor', swatch: '#a855f7', category: 'vapor' },

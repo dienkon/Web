@@ -116,6 +116,11 @@ export const SilverMirrorLayer = React.memo(function SilverMirrorLayer({
         float microGrain = 0.91 + 0.09 * silverMicroGrain(vMirrorPos);
         // Slightly denser silver nucleation near bottom & meniscus edge during early plating
         float meniscusEdge = smoothstep(uMeniscusY - 0.05, uMeniscusY - 0.008, vMirrorPos.y) * wetBand;
+        // Authentic Tollens two-stage optical shift: early colloidal silver deposits show warm smoky-pewter
+        // metallic film before coalescing into bright mirror-chrome Ag at mature coverage.
+        float mirrorMaturity = smoothstep(0.18, 0.62, uReflectivity);
+        vec3 colloidalTint = vec3(0.46, 0.43, 0.39);
+        diffuseColor.rgb = mix(colloidalTint, diffuseColor.rgb, mirrorMaturity);
         float coverage = clamp(uReflectivity * wetBand * microGrain + meniscusEdge * uReflectivity * 0.08, 0.0, 0.97);
         diffuseColor.a *= coverage;`
       );

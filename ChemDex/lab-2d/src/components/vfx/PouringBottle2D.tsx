@@ -266,8 +266,14 @@ export const PouringBottle2D: React.FC<PouringBottle2DProps> = ({ dose, targetEq
         </g>
       )}
 
-      {/* Reagent Bottle anchored with left pouring rim at EXACT local (0, 0) */}
-      <g transform={`translate(${lipX.toFixed(1)}, ${lipY.toFixed(1)}) rotate(${tiltDeg.toFixed(1)})`}>
+      {/* Reagent Bottle anchored with left pouring rim at EXACT local (0, 0) — 60 FPS smooth transform */}
+      <g
+        style={{
+          transform: `translate(${lipX.toFixed(1)}px, ${lipY.toFixed(1)}px) rotate(${tiltDeg.toFixed(1)}deg)`,
+          transition: 'transform 75ms linear',
+          willChange: 'transform',
+        }}
+      >
         {/* Gravity-horizontal inner reagent liquid (counter-rotated by -tiltDeg around bottle center (7, 45)) */}
         <g clipPath={`url(#${clipId})`}>
           <g transform={`rotate(${(-tiltDeg).toFixed(1)} 7 45)`}>

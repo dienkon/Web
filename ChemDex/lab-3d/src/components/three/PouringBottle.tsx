@@ -1,3 +1,4 @@
+import { bottleShell } from './labGlassGeometry';
 import { simulationFrameDt } from '../../core/clock';
 import React, { useRef, useMemo, useEffect } from 'react';
 import { useFrame } from '@react-three/fiber';
@@ -62,11 +63,9 @@ const DROPPER_TIP_GEO = new THREE.CylinderGeometry(0.045, 0.015, 0.25, 16);
 const DROPPER_LIQUID_GEO = new THREE.CylinderGeometry(0.038, 0.038, 0.9, 16);
 const UNIT_SPHERE_12_GEO = new THREE.SphereGeometry(1, 12, 12);
 const UNIT_SPHERE_14_GEO = new THREE.SphereGeometry(1, 14, 14);
-const BOTTLE_BODY_GEO = new THREE.CylinderGeometry(0.34, 0.38, 1.15, 24);
-const BOTTLE_NECK_GEO = new THREE.CylinderGeometry(0.12, 0.28, 0.38, 24);
 const BOTTLE_RIM_GEO = new THREE.TorusGeometry(0.11, 0.022, 8, 24);
 const BOTTLE_LIQUID_GEO = new THREE.CylinderGeometry(0.31, 0.35, 0.85, 24);
-const BOTTLE_LABEL_GEO = new THREE.CylinderGeometry(0.365, 0.375, 0.44, 20, 1, true, 0, Math.PI * 0.84);
+const BOTTLE_LABEL_GEO = new THREE.CylinderGeometry(0.377, 0.377, 0.44, 20, 1, true, 0, Math.PI * 0.84);
 const RIPPLE_SMALL_GEO = new THREE.CircleGeometry(0.32, 24);
 const RIPPLE_LARGE_GEO = new THREE.CircleGeometry(0.95, 24);
 
@@ -560,11 +559,7 @@ export const AddingAnimation = React.memo(function AddingAnimation({
       <group ref={groupRef} name="stock-bottle-tool">
         {/* Glass Bottle Body */}
         <mesh material={bottleGlassMat} castShadow>
-          <primitive object={BOTTLE_BODY_GEO} attach="geometry" dispose={null} />
-        </mesh>
-        {/* Bottle Neck */}
-        <mesh material={bottleGlassMat} position={[0, 0.72, 0]}>
-          <primitive object={BOTTLE_NECK_GEO} attach="geometry" dispose={null} />
+          <primitive object={bottleShell} attach="geometry" dispose={null} />
         </mesh>
         {/* Spout Rim */}
         <mesh name="stock-bottle-outlet" material={bottleGlassMat} position={[0, STOCK_BOTTLE_OUTLET_LOCAL_Y, 0]} rotation={[Math.PI / 2, 0, 0]}>
@@ -642,6 +637,7 @@ export const VesselPourAnimation = React.memo(function VesselPourAnimation({
   const toType = toVessel?.type || 'beaker';
   const validFromType = (fromType === 'burette' ? 'cylinder' : fromType) as 'beaker' | 'flask' | 'test_tube' | 'cylinder';
   const latheGeom = useMemo(() => createVesselLatheGeometry(validFromType, 32), [validFromType]);
+  useEffect(() => () => { latheGeom.outer.dispose(); latheGeom.inner.dispose(); }, [latheGeom]);
 
   const toProfile = getWorldVesselProfile(toType, toVessel?.capacity_ml);
   const fromProfile = getWorldVesselProfile(fromType, fromVessel?.capacity_ml);

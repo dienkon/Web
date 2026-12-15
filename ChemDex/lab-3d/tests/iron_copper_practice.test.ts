@@ -56,9 +56,11 @@ it('meters the stock but waits for its wet physical carrier before generating at
   advance(1);
   expect(assess().metrics.ironCopperAttached_g).toBe(partial_g);
   // Saved workbenches retain material and grain IDs, while the live clock is rebuilt on entry.
+  const previousExtent = get().activeKinetics[receiverId].progress;
   const saved = JSON.parse(JSON.stringify(sample()));
   useAppStore.setState({ vessels: { [receiverId]: saved }, activeKinetics: {}, activeExperimentId: null });
   get().setActiveExperimentId(id);
+  expect(get().activeKinetics[receiverId]?.progress).toBeCloseTo(previousExtent, 7);
   expect(get().activeKinetics[receiverId]?.program?.id).toBe('fe_cuso4');
   expect(assess().metrics.ironCopperAttached_g).toBe(partial_g);
   poseIron(-0.85, remainingIron_g);

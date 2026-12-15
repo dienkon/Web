@@ -1,6 +1,7 @@
 import { ReactionVisualController, ReactionContext, ReactionZone } from '../types';
 import { sodiumPelletThermal, sodiumMetalMass, sodiumContactRegime } from '../../../science/sodiumWater';
 import { createSodiumMotion, stepSodiumMotion } from '../../../science/sodiumMotion';
+import { createHydrogenAirMixTracker, stepSodiumHydrogenAirIgnition } from '../../../science/sodiumHydrogenIgnition';
 import { sodiumSurfaceRadius, vesselLiquidSurfaceY } from '../../../science/vesselGeometry';
 import { sodiumPelletRadius, sodiumPelletShape } from '../../geometry/sodiumPellet';
 
@@ -22,6 +23,8 @@ export class SodiumWaterController implements ReactionVisualController {
       isMolten: false,
       localTemp_c: vessel.temperature_c,
       isIgnited: false,
+      airHydrogenIgnition: null,
+      airMixTracker: createHydrogenAirMixTracker(`${vessel.id}:${vessel.effectSampleRevision ?? 0}:${initialMass}`),
       trailPoints: [],
       seed: 137,
       soundTimer: 0,
@@ -90,10 +93,20 @@ export class SodiumWaterController implements ReactionVisualController {
     const motion = data.motion ??= createSodiumMotion(vessel.id);
     if (data.contactRegime === 'disruptive') {
       motion.vx = motion.vz = 0;
-    } else stepSodiumMotion(motion, dt, boundary, 0.6 + data.meltFactor * 0.5);
+    } else stepSodiumMotion(motion, dt, boundary, 1.35 + data.meltFactor * 1.15);
     data.x = motion.x; data.z = motion.z;
     data.vx = motion.vx; data.vz = motion.vz;
-    context.addSurfaceImpulse(data.x / radius, data.z / radius, -0.0025 * runtime.reactionRate, 0.06);
+    context.addSurfaceImpulse(data.x / radius, data.z / radius, -0.0038 * runtime.reactionRate, 0.065);
+
+    const h2Rate = Math.max(0, data.gasMolesPerSecond ?? (metered ? 0 : (initialMass / 22.99) / (2 * Math.max(1, runtime.duration))));
+    const tracker = data.airMixTracker ??= createHydrogenAirMixTracker(vessel.id);
+    data.airHydrogenIgnition = stepSodiumHydrogenAirIgnition(tracker, vessel, {
+      dt,
+      h2Rate_mol_s: h2Rate,
+      meltFactor: data.meltFactor,
+      elapsed_s: runtime.elapsed,
+      species: 'Na',
+    });
 
     const indicator = (vessel.contents ?? []).some(item => item.formula === 'Phenolphthalein' && item.moles > 1e-12);
     data.trailPoints = data.trailPoints.filter((point: { age: number }) => (point.age += dt) < 2.2);
@@ -131,6 +144,7 @@ export class SodiumWaterController implements ReactionVisualController {
     runtime.surfaceActivity = 0;
     if (runtime.customData) {
       runtime.customData.isIgnited = false;
+      runtime.customData.airHydrogenIgnition = null;
       runtime.customData.vx = 0;
       runtime.customData.vz = 0;
     }

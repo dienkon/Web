@@ -11,7 +11,8 @@ import { uiText } from '../utils/uiText';
 import {
   Undo2, Redo2, Move, Pause, Play,
   RotateCcw, Globe, Presentation, BookOpen, Compass, Volume2, VolumeX,
-  Lock, Unlock, FileText, Wrench, SlidersHorizontal, X, Flag, Flame, Award
+  Lock, Unlock, FileText, Wrench, SlidersHorizontal, X, Flag, Flame, Award,
+  Scissors, Wind
 } from 'lucide-react';
 
 const InstrumentPanel = lazy(() => import('./InstrumentPanel'));
@@ -22,6 +23,10 @@ export function WorkbenchToolbar() {
   const [skillsOpen, setSkillsOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const discoveredCount = useLabSkillsStore(s => s.discoveredFlames.length);
+  const benchPrepOpen = useAppStore(s => s.benchPrepHudOpen && !!s.benchPrep);
+  const benchPrepCount = useAppStore(s => s.benchPrep?.pieces.length ?? 0);
+  const gasTubeCount = useAppStore(s => s.gasTubeIds.length);
+  const gasTubePanelOpen = useAppStore(s => s.gasTubePanelOpen);
   const primaryBurnerId = useAppStore(s => (s.selectedBurnerId && s.burners[s.selectedBurnerId] ? s.selectedBurnerId : s.burnerIds[0] ?? null));
   const primaryBurnerOn = useAppStore(s => {
     const id = s.selectedBurnerId && s.burners[s.selectedBurnerId] ? s.selectedBurnerId : s.burnerIds[0];
@@ -57,7 +62,8 @@ export function WorkbenchToolbar() {
     isScreenLocked,
     toggleScreenLock,
     selectedVesselId,
-    selectedVessel,
+    hasSelectedVessel,
+    isSelectedVesselLocked,
     toggleLockVessel,
     moveMode,
     setMoveMode,
@@ -80,7 +86,8 @@ export function WorkbenchToolbar() {
     cameraPreset: state.cameraPreset, setCameraPreset: state.setCameraPreset,
     isScreenLocked: state.isScreenLocked, toggleScreenLock: state.toggleScreenLock,
     selectedVesselId: state.selectedVesselId,
-    selectedVessel: state.selectedVesselId ? state.vessels[state.selectedVesselId] : null,
+    hasSelectedVessel: Boolean(state.selectedVesselId && state.vessels[state.selectedVesselId]),
+    isSelectedVesselLocked: Boolean(state.selectedVesselId && state.vessels[state.selectedVesselId]?.isLocked),
     toggleLockVessel: state.toggleLockVessel,
     moveMode: state.moveMode, setMoveMode: state.setMoveMode,
     canUndo: state.canUndo, canRedo: state.canRedo, undo: state.undo, redo: state.redo,
@@ -105,15 +112,15 @@ export function WorkbenchToolbar() {
     </div>
     <button onClick={() => setMoveMode(!moveMode)} aria-pressed={moveMode} className={`${button} ${moveMode ? 'lab-control-active' : ''}`}
       aria-label={t('Move equipment', 'Di chuyển dụng cụ')} title={t('Move equipment', 'Di chuyển dụng cụ')}><Move size={15} /><span className="hidden md:inline">{t('Move', 'Di chuyển')}</span></button>
-    <button onClick={() => selectedVesselId && toggleLockVessel(selectedVesselId)} disabled={!selectedVessel}
+    <button onClick={() => selectedVesselId && toggleLockVessel(selectedVesselId)} disabled={!hasSelectedVessel}
       data-tour="vessel-lock"
-      aria-pressed={!!selectedVessel?.isLocked}
-      aria-label={selectedVessel?.isLocked ? t('Unlock selected vessel', 'Mở khóa bình đang chọn') : t('Lock selected vessel', 'Khóa bình đang chọn')}
-      title={!selectedVessel ? t('Select a vessel to lock its position', 'Chọn bình để khóa vị trí')
-        : selectedVessel.isLocked ? t('Unlock selected vessel', 'Mở khóa bình đang chọn') : t('Lock selected vessel', 'Khóa bình đang chọn')}
-      className={`${button} ${selectedVessel?.isLocked ? 'bg-amber-100 text-amber-800' : ''} disabled:cursor-not-allowed disabled:opacity-45`}>
-      {selectedVessel?.isLocked ? <Lock size={15} /> : <Unlock size={15} />}
-      <span className="hidden md:inline">{selectedVessel?.isLocked ? t('Unlock', 'Mở khóa') : t('Lock', 'Khóa')}</span>
+      aria-pressed={isSelectedVesselLocked}
+      aria-label={isSelectedVesselLocked ? t('Unlock selected vessel', 'Mở khóa bình đang chọn') : t('Lock selected vessel', 'Khóa bình đang chọn')}
+      title={!hasSelectedVessel ? t('Select a vessel to lock its position', 'Chọn bình để khóa vị trí')
+        : isSelectedVesselLocked ? t('Unlock selected vessel', 'Mở khóa bình đang chọn') : t('Lock selected vessel', 'Khóa bình đang chọn')}
+      className={`${button} ${isSelectedVesselLocked ? 'bg-amber-100 text-amber-800' : ''} disabled:cursor-not-allowed disabled:opacity-45`}>
+      {isSelectedVesselLocked ? <Lock size={15} /> : <Unlock size={15} />}
+      <span className="hidden md:inline">{isSelectedVesselLocked ? t('Unlock', 'Mở khóa') : t('Lock', 'Khóa')}</span>
     </button>
     <button
       type="button"
@@ -137,14 +144,75 @@ export function WorkbenchToolbar() {
     </button>
     <button
       type="button"
+      data-testid="toolbar-prep-btn"
+      aria-pressed={benchPrepOpen}
+      onClick={() => {
+        const st = useAppStore.getState();
+        if (st.benchPrep && st.benchPrepHudOpen) {
+          st.closeBenchPrep();
+        } else if (st.benchPrep) {
+          st.setBenchPrepHudOpen(true);
+        } else {
+          st.placeSpecimenOnPrepBench('Na');
+        }
+      }}
+      className={`${button} ${
+        benchPrepOpen
+          ? 'bg-sky-600 text-white hover:bg-sky-700 shadow-sm'
+          : benchPrepCount > 0
+            ? 'bg-sky-50 text-sky-700 border border-sky-200 hover:bg-sky-100'
+            : ''
+      }`}
+      title={
+        benchPrepOpen
+          ? t('Hide prep panel (keep items on bench)', uiText('Ẩn bảng cắt/uốn (giữ nguyên mẫu trên bàn)'))
+          : benchPrepCount > 0
+            ? t('Reopen prep panel for items on bench', uiText('Mở lại bảng điều khiển cho mẫu đang đặt trên bàn'))
+            : t('Open 3D solid cutting & bending mat', uiText('Mở khay cắt & uốn tạo hình mẫu chất rắn 3D'))
+      }
+    >
+      <Scissors size={14} className={benchPrepOpen ? 'text-white' : 'text-sky-600'} />
+      <span className="hidden lg:inline">{t('Prep Mat', uiText('Cắt / Uốn'))}</span>
+      {benchPrepCount > 0 && (
+        <span
+          className={`rounded-full px-1.5 py-0.2 text-[9px] font-bold ${
+            benchPrepOpen ? 'bg-white/25 text-white' : 'bg-sky-600 text-white'
+          }`}
+        >
+          {benchPrepCount}
+        </span>
+      )}
+    </button>
+    <button
+      type="button"
+      data-testid="toolbar-gas-tube-btn"
+      aria-pressed={gasTubePanelOpen}
+      onClick={() => {
+        const st = useAppStore.getState();
+        st.setGasTubePanelOpen(!st.gasTubePanelOpen);
+        setSettingsOpen(false);
+      }}
+      className={`${button} ${gasTubePanelOpen || gasTubeCount > 0 ? 'bg-cyan-600 text-white hover:bg-cyan-700 shadow-sm' : ''}`}
+      title={t('Connect 3D gas delivery tubes & gas cylinders', uiText('Gắn ống dẫn khí giữa các bình hoặc từ bình nén khí'))}
+    >
+      <Wind size={14} className={gasTubePanelOpen || gasTubeCount > 0 ? 'text-white' : 'text-cyan-600'} />
+      <span className="hidden lg:inline">{t('Gas Tube', uiText('Ống dẫn khí'))}</span>
+      {gasTubeCount > 0 && (
+        <span className="rounded-full bg-white/25 px-1.5 py-0.2 text-[9px] font-bold text-white">
+          {gasTubeCount}
+        </span>
+      )}
+    </button>
+    <button
+      type="button"
       data-testid="toolbar-skills-btn"
       onClick={() => { setSkillsOpen(true); setSettingsOpen(false); }}
       className={button}
       title={t('Lab skills & Flame Spectrum Atlas', uiText('Kĩ năng Lab 3D & Bộ sưu tập phổ ngọn lửa'))}
     >
-      <Award size={15} className="text-amber-500" />
+      <Award size={14} className="text-amber-500" />
       <span className="hidden lg:inline">{t('Skills', uiText('Kĩ năng'))}</span>
-      <span className="rounded-full bg-amber-100 px-1.5 py-0.2 text-[9px] font-bold text-amber-800">
+      <span className="rounded-full bg-slate-200/80 px-1.5 py-0.2 text-[9px] font-semibold text-slate-600">
         {discoveredCount}/{FLAME_ATLAS_ENTRIES.length}
       </span>
     </button>

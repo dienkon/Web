@@ -290,8 +290,8 @@ export const COORDINATION_PROGRAMS: ReactionProgram[] = [
       }
     },
     explain: {
-      observation_vi: 'Kết tủa vón trắng AgCl tan hoàn toàn thành dung dịch không màu trong suốt.',
-      observation_en: 'Curdy white silver chloride dissolves completely into a clear colorless solution.',
+      observation_vi: 'Kết tủa trắng AgCl tan dần. Dung dịch trong trở lại khi có đủ NH₃ tự do.',
+      observation_en: 'White silver chloride gradually dissolves. Sufficient free ammonia clears the solution.',
       why_vi: 'Phức điamminbạc(I) có hằng số bền Kf rất lớn (1.7 x 10^7), hòa tan kết tủa AgCl.',
       why_en: 'Diamminesilver(I) complex formation constant Kf = 1.7 x 10^7 pulls Ag+ from the precipitate lattice.'
     },

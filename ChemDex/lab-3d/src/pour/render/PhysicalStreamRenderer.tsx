@@ -11,6 +11,7 @@ import { NOMINAL_DROP_ML } from '../../handling/doseTiming';
 import { occupiedLiquidVolume } from '../../handling/solidOccupancy';
 import { liquidOpacity } from '../../science/liquidOptics';
 import { PourTransitRenderer } from './PourTransitRenderer';
+import { NOOP_RAYCAST } from '../../utils/raycast';
 
 interface StreamDroplet {
   active: boolean;
@@ -44,6 +45,7 @@ export const PhysicalStreamRenderer = React.memo(function PhysicalStreamRenderer
   const rippleMeshRef = useRef<THREE.Mesh>(null);
   const secondaryRippleRef = useRef<THREE.Mesh>(null);
   const wasStreamingRef = useRef(false);
+  const hasLiveDropletsRef = useRef(false);
   useEffect(() => () => { if (wasStreamingRef.current) pourAudio.stopPourStream(); }, []);
 
   // Pre-allocated droplet pool
@@ -119,6 +121,10 @@ export const PhysicalStreamRenderer = React.memo(function PhysicalStreamRenderer
       if (secondaryRippleRef.current) secondaryRippleRef.current.visible = false;
 
       if (wasStreamingRef.current) { pourAudio.stopPourStream(); wasStreamingRef.current = false; }
+      if (!hasLiveDropletsRef.current) {
+        if (dropletsMeshRef.current?.visible) dropletsMeshRef.current.visible = false;
+        return;
+      }
       // Update remaining falling droplets until they hit bottom
       let anyDropActive = false;
       if (dropletsMeshRef.current) {
@@ -151,7 +157,7 @@ export const PhysicalStreamRenderer = React.memo(function PhysicalStreamRenderer
         dropletsMeshRef.current.instanceMatrix.needsUpdate = true;
         if (dropletsMeshRef.current.instanceColor) dropletsMeshRef.current.instanceColor.needsUpdate = true;
       }
-
+      hasLiveDropletsRef.current = anyDropActive;
       if (dropletsMeshRef.current) dropletsMeshRef.current.visible = anyDropActive;
       return;
     }
@@ -302,6 +308,7 @@ export const PhysicalStreamRenderer = React.memo(function PhysicalStreamRenderer
       }
       dropletsMeshRef.current.instanceMatrix.needsUpdate = true;
       if (dropletsMeshRef.current.instanceColor) dropletsMeshRef.current.instanceColor.needsUpdate = true;
+      hasLiveDropletsRef.current = activeCount > 0;
       dropletsMeshRef.current.visible = activeCount > 0;
     }
 
@@ -354,6 +361,7 @@ export const PhysicalStreamRenderer = React.memo(function PhysicalStreamRenderer
         frustumCulled={false}
         visible={false}
         renderOrder={6}
+        raycast={NOOP_RAYCAST}
       >
         <meshPhysicalMaterial
           color="#ffffff"
@@ -376,6 +384,7 @@ export const PhysicalStreamRenderer = React.memo(function PhysicalStreamRenderer
         frustumCulled={false}
         visible={false}
         renderOrder={6}
+        raycast={NOOP_RAYCAST}
       >
         <sphereGeometry args={[1, 12, 12]} />
         <meshPhysicalMaterial
@@ -396,6 +405,7 @@ export const PhysicalStreamRenderer = React.memo(function PhysicalStreamRenderer
         rotation={[-Math.PI / 2, 0, 0]}
         visible={false}
         renderOrder={5}
+        raycast={NOOP_RAYCAST}
       >
         <ringGeometry args={[0.55, 1.0, 32]} />
         <meshBasicMaterial
@@ -413,6 +423,7 @@ export const PhysicalStreamRenderer = React.memo(function PhysicalStreamRenderer
         rotation={[-Math.PI / 2, 0, 0]}
         visible={false}
         renderOrder={5}
+        raycast={NOOP_RAYCAST}
       >
         <ringGeometry args={[0.7, 1.0, 24]} />
         <meshBasicMaterial

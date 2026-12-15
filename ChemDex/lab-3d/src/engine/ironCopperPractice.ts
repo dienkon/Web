@@ -51,6 +51,15 @@ function isPrepared(vessel: VesselState | undefined, contents: ReturnType<typeof
     && Math.abs(vessel.volume_ml - IRON_COPPER_PRACTICE.volume_ml) <= 0.25;
 }
 
+/** Reload the extent of this dose from conserved copper, including detached
+ * deposit. Resetting to zero would re-run the fast initial plating stage. */
+export function ironCopperConversion(vessel: VesselState): number {
+  const { copperIon, copperSolid, ironIon, ironSolid, foreign } = inventory(vessel);
+  const consumed = Math.min(copperSolid, ironIon);
+  const capacity = consumed + Math.min(copperIon, ironSolid);
+  return !foreign && consumed > 0 && capacity > consumed ? consumed / capacity : 0;
+}
+
 export function hasPreparedIronCopperReactants(vessel: VesselState): boolean {
   if (!(ironCopperReceipt(vessel)?.enteredIron_g ?? 0)) return false;
   const { copperIon, ironSolid, foreign } = inventory(vessel);

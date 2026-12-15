@@ -367,4 +367,230 @@ export const ADVANCED_EXPERIMENTS: GuidedExperiment[] = [
     ],
     "Ethyl acetate là ester nhẹ hơn nước, ít tan trong nước và có mùi thơm dễ chịu đặc trưng; H₂SO₄ đặc vừa xúc tác vừa hút nước tăng hiệu suất.",
   ),
+
+  // =========================================================================
+  // REAL-WORLD H -> P ELEMENTAL SHOWCASE EXPERIMENTS (TikTok + RSC / Periodic Videos)
+  // =========================================================================
+  experiment(
+    "exp-real-h-soap-bubble",
+    "Thực tế [H #1]: Tạo khí H₂ (Al + NaOH) sục bọt xà phòng & đốt ngọn lửa cam-vàng",
+    ["chem-al", "chem-naoh", "chem-h2o", "chem-sds"],
+    [
+      step(
+        1,
+        "Tạo khí H₂ trong bình tam giác",
+        "Đặt bình tam giác 250 mL, rót 40 mL NaOH và thả mảnh lá nhôm (Al) để sinh dòng khí H₂ mạnh (2Al + 2NaOH + 6H₂O → 2Na[Al(OH)₄] + 3H₂↑).",
+        { targetEquipment: "erlenmeyer_flask", requiredFormulas: ["NaOH", "Al"], minVolume_ml: 35 },
+        "Dung dịch trong bình tối dần xám đục kèm sủi bọt trắng dữ dội và sương hơi mờ.",
+      ),
+      step(
+        2,
+        "Nối ống dẫn khí sang cốc nước xà phòng & đốt bọt H₂",
+        "Đặt cốc 250 mL chứa H₂O + SDS, nối ống dẫn khí từ bình tam giác sang cốc để tạo gò bọt H₂ nổi cao, rồi đưa đèn Bunsen đang cháy tới gần miệng cốc.",
+        { targetEquipment: "beaker", requiredFormulas: ["H2O", "SDS"], minVolume_ml: 30 },
+        "Gò bọt xà phòng chứa H₂ bùng cháy ngọn lửa cam-vàng hình giọt nước nổ gọn sạch không khói muội!",
+      ),
+    ],
+    "Thí nghiệm kinh điển minh họa độ nhẹ và tính dễ cháy sạch của khí Hiđro (H₂) điều chế từ Al + NaOH.",
+  ),
+  experiment(
+    "exp-real-h-9v-electrolysis",
+    "Thực tế [H #2]: Điện phân dung dịch NaCl + Phenolphtalein bằng Pin 9V",
+    ["chem-nacl", "chem-h2o", "chem-phenolphthalein"],
+    [
+      step(
+        1,
+        "Pha dung dịch muối ăn có chỉ thị Phenolphtalein",
+        "Đặt cốc thủy tinh 250 mL, cho 60 mL dung dịch NaCl và 2 mL chỉ thị Phenolphtalein (dung dịch trong suốt).",
+        { targetEquipment: "beaker", requiredFormulas: ["NaCl", "Phenolphthalein"], minVolume_ml: 55 },
+        "Dung dịch NaCl trung tính (pH ≈ 7) nên Phenolphtalein chưa đổi màu.",
+      ),
+      step(
+        2,
+        "Thả Pin 9V Điện Phân vào đáy cốc",
+        "Lấy 'Pin 9V điện phân' từ tab Dụng cụ kéo thả thẳng vào lòng cốc nước muối và quan sát 2 cực.",
+        { targetEquipment: "beaker", requiredFormulas: ["NaOH"], targetPhMin: 9.0 },
+        "Cực âm (catot) sủi bọt H₂ mịn kéo theo cột mây hồng cánh sen (OH⁻ + phenolphtalein) bốc lên tạo thành lớp hồng tím đậm phân tầng nổi phía trên lớp dung dịch đục trắng!",
+      ),
+    ],
+    "Điện phân NaCl không màng ngăn bằng pin 9V cho thấy trực quan sự tạo thành kiềm NaOH tại cực âm catot.",
+  ),
+  experiment(
+    "exp-real-li-water",
+    "Thực tế [Li]: Kim loại Liti nổi nguyên viên không nóng chảy trên nước",
+    ["chem-li", "chem-h2o", "chem-phenolphthalein"],
+    [
+      step(
+        1,
+        "Chuẩn bị nước cất có chỉ thị Phenolphtalein",
+        "Rót 60 mL nước cất H₂O vào cốc thủy tinh và nhỏ thêm 2 mL Phenolphtalein.",
+        { targetEquipment: "beaker", requiredFormulas: ["H2O", "Phenolphthalein"], minVolume_ml: 55 },
+        "Liti nhẹ nhất trong các kim loại (d = 0.53 g/cm³) và có nhiệt độ nóng chảy 180.5 °C cao hơn Na (97.8 °C).",
+      ),
+      step(
+        2,
+        "Thả mẩu kim loại Liti (Li)",
+        "Thêm 0.2 g kim loại Li vào cốc nước để quan sát viên Li nổi nguyên khối không vo tròn và không tự bốc cháy.",
+        { targetEquipment: "beaker", requiredFormulas: ["LiOH"], targetPhMin: 10.0 },
+        "Viên Li giữ nguyên khối rắn sủi bọt H₂ đều đặn, để lại vệt hồng tím LiOH khác hẳn Na (nóng chảy thành viên bi bạc) và K (bùng lửa tím).",
+      ),
+    ],
+    "So sánh trực tiếp Li – Na – K cho thấy quy luật hoạt động tăng dần trong nhóm kim loại kiềm IA.",
+  ),
+  experiment(
+    "exp-real-be-amphoteric",
+    "Thực tế [Be]: Kết tủa keo trắng & Tính lưỡng tính của Beri Be(OH)₂",
+    ["chem-becl2", "chem-naoh"],
+    [
+      step(
+        1,
+        "Kết tủa keo trắng Be(OH)₂",
+        "Cho 30 mL BeCl₂ 0.2 M vào cốc rồi thêm từng phần dung dịch NaOH để tạo kết tủa keo trắng bán trong suốt Be(OH)₂.",
+        { targetEquipment: "beaker", requiredFormulas: ["Be(OH)2"], mustHavePrecipitate: true },
+        "Be²⁺ tạo kết tủa keo trắng đục Be(OH)₂ giống Al(OH)₃ theo quy luật đường chéo Be–Al.",
+      ),
+      step(
+        2,
+        "Hòa tan Be(OH)₂ trong kiềm dư",
+        "Tiếp tục thêm dư NaOH để hòa tan hoàn toàn kết tủa tạo phức berilat [Be(OH)₄]²⁻ trong suốt.",
+        { targetEquipment: "beaker", requiredFormulas: ["Na2Be(OH)4"], targetPhMin: 12.0 },
+        "Beri là kim loại kiềm thổ duy nhất có hiđroxit lưỡng tính tan trong NaOH dư!",
+      ),
+    ],
+    "Minh họa quan hệ đường chéo giữa Beri (nhóm IIA) và Nhôm (nhóm IIIA); luôn thao tác trong tủ hút do muối Beri độc.",
+  ),
+  experiment(
+    "exp-real-b-emerald-flame",
+    "Thực tế [B]: Ngọn lửa Xanh Ngọc Lục Bảo của Bo (H₃BO₃ + CH₃OH, 546 nm)",
+    ["chem-h3bo3", "chem-ch3oh"],
+    [
+      step(
+        1,
+        "Trộn Axit Boric (H₃BO₃) và Metanol (CH₃OH)",
+        "Đặt bát sứ hoặc cốc thủy tinh, cho 2 g H₃BO₃ và 25 mL CH₃OH.",
+        { targetEquipment: "beaker", requiredFormulas: ["H3BO3", "CH3OH"], minVolume_ml: 20 },
+        "H₃BO₃ tác dụng với CH₃OH tạo este bay hơi trimetyl borat B(OCH₃)₃.",
+      ),
+      step(
+        2,
+        "Đun ấm / Châm lửa bằng đèn Bunsen",
+        "Đặt đèn Bunsen đang bật phía dưới để kích hoạt ngọn lửa xanh ngọc lục bảo 546 nm đặc trưng của nguyên tố Bo.",
+        { targetEquipment: "beaker", requiredFormulas: ["B(OCH3)3"], minTemp_c: 52 },
+        "Ngọn lửa màu xanh lục ngọc bích rực rỡ, uốn lượn mềm mại và không hề có muội đen!",
+      ),
+    ],
+    "Vạch phát xạ phân tử BO₂* ở 546 nm là phép thử nhận biết kinh điển nhất của nguyên tố Bo.",
+  ),
+  experiment(
+    "exp-real-c-dry-ice-snake",
+    "Thực tế [C]: Đá khô CO₂(-78,5 °C) phun thác sương lạnh & Rắn Carbon",
+    ["chem-dry-ice", "chem-h2o", "chem-c12h22o11", "chem-h2so4"],
+    [
+      step(
+        1,
+        "Thả Đá khô CO₂(s) vào nước ấm",
+        "Rót 50 mL nước vào cốc thủy tinh và thả 5 g Đá khô CO₂ rắn để quan sát thác sương mù trắng nặng tràn mép rơi xuống bàn.",
+        { targetEquipment: "beaker", requiredFormulas: ["H2O", "CO2"], minVolume_ml: 45 },
+        "CO₂ rắn thăng hoa mạnh ngưng tụ hơi ẩm thành làn sương lạnh dày đặc nặng hơn không khí tràn xuống mặt bàn.",
+      ),
+    ],
+    "Minh họa sự thăng hoa lạnh của Đá khô CO₂ (-78,5 °C) và có thể kết hợp chất chỉ thị vạn năng để xem cầu vồng đổi màu pH.",
+  ),
+  experiment(
+    "exp-real-f-hf-etch",
+    "Thực tế [F + Si]: Axit HF khắc mờ thủy tinh SiO₂ & Khí Flo F₂ làm cháy nước",
+    ["chem-sio2", "chem-hf"],
+    [
+      step(
+        1,
+        "Cho cát thạch anh SiO₂ tác dụng với axit HF",
+        "Đặt cốc thủy tinh, thêm 2 g bột SiO₂ và rót 25 mL axit HF để quan sát phản ứng khắc mờ thủy tinh (SiO₂ + 4HF → SiF₄↑ + 2H₂O).",
+        { targetEquipment: "beaker", requiredFormulas: ["SiO2", "HF"], mustHaveGas: true },
+        "Thành cốc thủy tinh chuyển mờ nhám đục vĩnh viễn kèm sương khí SiF₄ — lý do thực tế HF phải bảo quản trong chai nhựa PTFE!",
+      ),
+    ],
+    "Liên kết Si–F cực bền giúp axit yếu HF ăn mòn thủy tinh mà ngay cả HCl hay H₂SO₄ đặc cũng không làm được.",
+  ),
+  experiment(
+    "exp-real-ne-discharge",
+    "Thực tế [Ne]: Khí hiếm Neon trơ hóa học & Ống phóng điện đỏ cam 640 nm",
+    ["chem-ne"],
+    [
+      step(
+        1,
+        "Đặt Ống Phóng Điện Khí Neon (Ne) và bật công tắc Cao Áp (HV)",
+        "Thêm 'Ống phóng điện Neon (Ne)' từ tab Dụng cụ và bấm nút HV trên đế ống để kích thích phát xạ plasma đỏ cam 640.2 nm.",
+        { targetEquipment: "neon_tube" },
+        "Neon hoàn toàn trơ hóa học (cấu hình bền 2s²2p⁶), nhưng phát ánh sáng đỏ cam rực rỡ đặc trưng dưới điện áp cao!",
+      ),
+    ],
+    "Minh họa tính trơ tuyệt đối và phổ phát xạ nguyên tử 585–640 nm nổi tiếng của khí hiếm Neon.",
+  ),
+  experiment(
+    "exp-real-mg-co2-burn",
+    "Thực tế [Mg + C]: Dải Magie vẫn cháy rực trong CO₂ để lại tro MgO + muội đen C",
+    ["chem-mg", "chem-co2"],
+    [
+      step(
+        1,
+        "Nạp Mg và CO₂ rồi đun mồi bằng đèn Bunsen",
+        "Cho 1 g dải Mg và 2 g khí CO₂ vào cốc khô, đặt trên đèn Bunsen đang bật để đạt nhiệt độ mồi cháy.",
+        { targetEquipment: "beaker", requiredFormulas: ["MgO", "C"], minTemp_c: 86 },
+        "Dải Mg cháy trắng chói lòa ngay trong khí CO₂, khử CO₂ tạo tro trắng MgO lẫn muội than đen kịt C!",
+      ),
+    ],
+    "Chứng minh nguyên tắc an toàn cháy nổ thực tế: TUYỆT ĐỐI không dùng bình khí CO₂ dập đám cháy kim loại mạnh như Mg.",
+  ),
+  experiment(
+    "exp-real-al-thermite-i2",
+    "Thực tế [Al]: Nhiệt Nhôm Thermite (Fe₂O₃ + 2Al, ~2500 °C) & Al + I₂ giọt nước",
+    ["chem-al", "chem-fe2o3", "chem-i2", "chem-h2o"],
+    [
+      step(
+        1,
+        "Trộn hỗn hợp Nhiệt Nhôm (Fe₂O₃ + Al) và đốt mồi",
+        "Đặt bát sứ hoặc cốc khô, thêm 4 g Fe₂O₃ + 2 g Al rồi gia nhiệt mồi bằng đèn Bunsen để kích hoạt phản ứng Thermite.",
+        { targetEquipment: "beaker", requiredFormulas: ["Al2O3", "Fe"], minTemp_c: 90 },
+        "Phản ứng bùng nổ ánh sáng vàng-trắng ~2500 °C, phun vòi tia lửa rực rỡ và tạo khối sắt nóng chảy trắng-cam!",
+      ),
+    ],
+    "Nhôm có tính khử cực mạnh giải phóng -851.5 kJ/mol, đủ làm nóng chảy sắt (1538 °C) ứng dụng hàn đường ray.",
+  ),
+  experiment(
+    "exp-real-si-garden-p-sun",
+    "Thực tế [Si]: Vườn hóa học (Chemical Garden — Na₂SiO₃ + CuSO₄ / CoCl₂)",
+    ["chem-na2sio3", "chem-cuso4", "chem-cocl2"],
+    [
+      step(
+        1,
+        "Rót dung dịch Thủy tinh lỏng Na₂SiO₃",
+        "Rót 60 mL Na₂SiO₃ 1.5 M vào cốc thủy tinh 250 mL.",
+        { targetEquipment: "beaker", requiredFormulas: ["Na2SiO3"], minVolume_ml: 50 },
+        "Dung dịch thủy tinh lỏng có độ nhớt cao tạo điều kiện mọc các ống màng bán thấm đứng vững.",
+      ),
+      step(
+        2,
+        "Thả muối CuSO₄ hoặc CoCl₂ để mọc Vườn hóa học",
+        "Thêm 10 mL CuSO₄ (mọc san hô xanh ngọc) hoặc CoCl₂ (mọc chồi xanh tím coban) vào cốc thủy tinh lỏng.",
+        { targetEquipment: "beaker", mustHavePrecipitate: true },
+        "Áp suất thẩm thấu liên tục phá đỉnh màng silicat, đẩy các cột san hô hóa học nhiều màu vươn thẳng lên trên!",
+      ),
+    ],
+    "Hiện tượng thẩm thấu ngược và kết tủa màng bán thấm kinh điển của nguyên tố Silic (Na₂SiO₃).",
+  ),
+  experiment(
+    "exp-real-p-sun-smoke",
+    "Thực tế [P]: Photpho đỏ & Photpho trắng P₄ cháy sáng như mặt trời + Khói trắng P₄O₁₀",
+    ["chem-p", "chem-p4", "chem-o2"],
+    [
+      step(
+        1,
+        "Đốt Photpho đỏ (P) trong khí O₂ hoặc thả Photpho trắng (P₄)",
+        "Cho 0.5 g Photpho đỏ P + 1 g O₂ vào cốc khô rồi đun nóng bằng đèn Bunsen (hoặc thả P₄ khô tự bốc cháy) để quan sát mặt trời sáng trắng vàng cùng cột khói trắng dày P₄O₁₀!",
+        { targetEquipment: "beaker", requiredFormulas: ["P2O5"], minTemp_c: 85 },
+        "Photpho cháy tỏa sáng trắng-vàng rực rỡ như mặt trời thu nhỏ và phun ngập bình đám khói trắng dày đặc như tuyết P₄O₁₀!",
+      ),
+    ],
+    "Photpho trắng P₄ có cấu trúc tứ diện sức căng lớn nên tự phát quang xanh lục và tự bốc cháy; Photpho đỏ P bền hơn và chỉ cháy khi đun nóng.",
+  ),
 ];

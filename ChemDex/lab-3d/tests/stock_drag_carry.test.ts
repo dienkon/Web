@@ -3,7 +3,7 @@ import { Quaternion, Vector3 } from 'three';
 import { StockWorld } from '../src/physical/StockWorld';
 import { stockContainer } from '../src/physical/stockAdapter';
 import { scenePointToSI } from '../src/science/sceneUnits';
-import { queueStockBoundaryFrame } from '../src/physical/stockBoundaryQueue';
+import { discardPrePlacementPoses, queueStockBoundaryFrame } from '../src/physical/stockBoundaryQueue';
 import type { VesselState } from '../src/types/chemistry';
 import type { StockWorldInput, StockBoundaryFrame } from '../src/physical/stockTypes';
 import type { Vec3, Quat } from '../src/physical/types';
@@ -127,4 +127,19 @@ it('still releases dry stock through the mouth during deliberate pouring after a
     escaped = Math.max(escaped, world.snapshot().escapes.length);
   }
   expect(escaped).toBeGreaterThan(0);
+});
+
+it('drops stale container positions across multiple batches after an atomic placement', () => {
+  const queue: Parameters<typeof queueStockBoundaryFrame>[0] = { pending: 0, path: [] };
+  const pose = (id: string, y: number) => ({
+    id, position_m: [0, y, 0] as [number, number, number], rotation: [0, 0, 0, 1] as [number, number, number, number],
+  });
+  for (let i = 0; i < 6; i++) queueStockBoundaryFrame(queue, { seconds: 0.5,
+    containers: [pose('sample', 0), { ...pose('other', i), carryStock: true, releaseStock: i === 5 }] }, false);
+  discardPrePlacementPoses(queue.path, 'sample');
+  queueStockBoundaryFrame(queue, { seconds: 0.2, containers: [pose('sample', 0.01)] }, false);
+  expect(queue.pending).toBeCloseTo(3.2);
+  expect(queue.path.flatMap(f => f.containers.filter(p => p.id === 'sample'))).toEqual([pose('sample', 0.01)]);
+  expect(queue.path[5].containers[0].releaseStock).toBe(true);
+  expect(queue.path.slice(0, 6).map(f => f.containers[0].position_m[1])).toEqual([0, 1, 2, 3, 4, 5]);
 });

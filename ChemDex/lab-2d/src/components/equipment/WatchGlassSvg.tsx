@@ -1,6 +1,7 @@
 import React from 'react';
 import { EquipmentState } from '../../types/equipment';
 import { findChemicalByFormula } from '../../data/chemicals';
+import { VesselPhysicsOverlay } from '../vfx/VesselPhysicsOverlay';
 
 interface WatchGlassSvgProps {
   equipment: EquipmentState;
@@ -26,6 +27,9 @@ export const WatchGlassSvg: React.FC<WatchGlassSvgProps> = ({ equipment, isSelec
           <stop offset="85%" stopColor="#cbd5e1" stopOpacity="0.45" />
           <stop offset="100%" stopColor="#94a3b8" stopOpacity="0.65" />
         </radialGradient>
+        <clipPath id={`watchClip-${id}`}>
+          <path d="M12,18 C17,34 40,40 55,40 C70,40 93,34 98,18 Z" />
+        </clipPath>
       </defs>
 
       {isSelected && (
@@ -94,6 +98,18 @@ export const WatchGlassSvg: React.FC<WatchGlassSvgProps> = ({ equipment, isSelec
           </text>
         </g>
       )}
+
+      {/* Dynamic 2D Physics & Reaction VFX Overlay (sparks, fumes, crystals, volcano) */}
+      <VesselPhysicsOverlay
+        equipment={equipment}
+        innerX={12}
+        innerY={14}
+        innerWidth={86}
+        innerHeight={26}
+        liquidSurfaceY={26}
+        liquidHeight={equipment.volume_ml > 0.1 ? Math.min(14, (equipment.volume_ml / Math.max(1, equipment.capacity_ml || 20)) * 14) : 0}
+        clipPathId={`watchClip-${id}`}
+      />
 
       {/* Primary Specular Glint Streak on Concave Surface */}
       <path

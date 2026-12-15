@@ -1,7 +1,6 @@
 import React, { useRef, useMemo, useEffect } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
-import { MeshTransmissionMaterial } from '@react-three/drei';
 import { useQualityStore } from '../quality';
 import { useAppStore } from '../../store/useAppStore';
 import { sampleFlameEmission } from '../../engine/flameEmission';
@@ -9,6 +8,7 @@ import { sampleBurnerReactionEnvelope } from '../../engine/burnerFlameReactions'
 import { ALCOHOL_FLAME } from '../../science/flameGeometry';
 import { simulationFrameDt } from '../../core/clock';
 import { getSoftParticleTexture } from '../textures';
+import { NOOP_RAYCAST } from '../../utils/raycast';
 
 interface ProceduralFlameProps {
   burnerId: string;
@@ -107,6 +107,27 @@ void main() {
 }
 `;
 
+// Zero-FBO refractive shimmer shader for convective heat haze above the flame.
+// Replaces drei MeshTransmissionMaterial (which re-renders the entire 3D scene
+// into a separate FBO every frame per lit burner).
+const HeatHazeFragmentShader = /* glsl */ `
+uniform float uTime;
+uniform float uIntensity;
+varying vec2 vUv;
+
+void main() {
+  vec2 p = vUv - vec2(0.5, 0.5);
+  float radial = 1.0 - smoothstep(0.08, 0.48, length(vec2(p.x * 1.45, p.y)));
+  float vert = smoothstep(0.0, 0.25, vUv.y) * (1.0 - smoothstep(0.55, 1.0, vUv.y));
+  float wave1 = sin(vUv.y * 22.0 - uTime * 9.5 + sin(vUv.x * 14.0 + uTime * 3.1) * 1.4);
+  float wave2 = cos(vUv.y * 34.0 - uTime * 13.0 - vUv.x * 18.0);
+  float shimmer = 0.5 + 0.35 * wave1 + 0.15 * wave2;
+  float alpha = radial * vert * (0.045 + 0.04 * shimmer) * clamp(uIntensity * 0.35, 0.4, 1.35);
+  vec3 tint = mix(vec3(0.95, 0.97, 1.0), vec3(1.0, 0.93, 0.82), shimmer * 0.6);
+  gl_FragColor = vec4(tint, alpha);
+}
+`;
+
 export const ProceduralFlame = React.memo(function ProceduralFlame({
   burnerId,
   intensity = 3,
@@ -168,6 +189,18 @@ export const ProceduralFlame = React.memo(function ProceduralFlame({
     });
   }, [uniforms]);
 
+  const hazeMaterial = useMemo(() => new THREE.ShaderMaterial({
+    vertexShader: FlameVertexShader,
+    fragmentShader: HeatHazeFragmentShader,
+    uniforms: {
+      uTime: uniforms.uTime,
+      uIntensity: uniforms.uIntensity,
+    },
+    transparent: true,
+    depthWrite: false,
+    side: THREE.DoubleSide,
+  }), [uniforms]);
+
   // Pre-allocated cross plane geometry
   const planeGeom = useMemo(() => {
     const geom = new THREE.PlaneGeometry(ALCOHOL_FLAME.radius * 2, ALCOHOL_FLAME.height, 12, 16);
@@ -177,9 +210,10 @@ export const ProceduralFlame = React.memo(function ProceduralFlame({
 
   useEffect(() => () => {
     flameMaterial.dispose();
+    hazeMaterial.dispose();
     planeGeom.dispose();
     haloMaterial.dispose();
-  }, [flameMaterial, planeGeom, haloMaterial]);
+  }, [flameMaterial, hazeMaterial, planeGeom, haloMaterial]);
 
   useFrame((state, delta) => {
     const live = useAppStore.getState();
@@ -284,12 +318,12 @@ export const ProceduralFlame = React.memo(function ProceduralFlame({
     <group ref={groupRef} position={position} scale={scale}>
       <group ref={flamePivotRef}>
         {/* Volumetric 3-Plane Radial Star Procedural Flame (0°, 60°, 120°) */}
-        <mesh ref={meshRef1} geometry={planeGeom} material={flameMaterial} dispose={null} />
-        <mesh ref={meshRef2} geometry={planeGeom} material={flameMaterial} dispose={null} />
-        <mesh ref={meshRef3} geometry={planeGeom} material={flameMaterial} dispose={null} />
+        <mesh ref={meshRef1} geometry={planeGeom} material={flameMaterial} raycast={NOOP_RAYCAST} dispose={null} />
+        <mesh ref={meshRef2} geometry={planeGeom} material={flameMaterial} raycast={NOOP_RAYCAST} dispose={null} />
+        <mesh ref={meshRef3} geometry={planeGeom} material={flameMaterial} raycast={NOOP_RAYCAST} dispose={null} />
 
         {/* Radiant Bloom Halo Sprite */}
-        <mesh ref={haloRef} position={[0, 0.36, 0]} material={haloMaterial} renderOrder={8}>
+        <mesh ref={haloRef} position={[0, 0.36, 0]} material={haloMaterial} raycast={NOOP_RAYCAST} renderOrder={8}>
           <planeGeometry args={[0.95, 0.95]} />
         </mesh>
       </group>
@@ -305,25 +339,17 @@ export const ProceduralFlame = React.memo(function ProceduralFlame({
         castShadow={false}
       />
 
-      {/* High-tier & Ultra-tier Camera-Facing Heat-Haze Distortion Quad above flame */}
+      {/* Lightweight Zero-FBO Camera-Facing Heat-Haze Shimmer above flame */}
       {(effectiveTier === 'high' || effectiveTier === 'ultra') && (
-        <mesh ref={hazeRef} position={[0, 0.88, 0]}>
+        <mesh
+          ref={hazeRef}
+          name={`burner-heat-haze:${burnerId}`}
+          position={[0, 0.88, 0]}
+          material={hazeMaterial}
+          raycast={NOOP_RAYCAST}
+          renderOrder={9}
+        >
           <planeGeometry args={[0.38 * scale, 0.48]} />
-          <MeshTransmissionMaterial
-            name={`burner-heat-haze:${burnerId}`}
-            onBeforeRender={function (this: THREE.MeshPhysicalMaterial & { time: number }) {
-              this.time = uniforms.uTime.value;
-            }}
-            distortion={0.2}
-            distortionScale={0.58}
-            temporalDistortion={0.38}
-            transmission={1.0}
-            thickness={0.06}
-            ior={1.0}
-            roughness={0.05}
-            transparent
-            depthWrite={false}
-          />
         </mesh>
       )}
     </group>

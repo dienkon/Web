@@ -135,13 +135,17 @@ export function foldVi(value: string): string {
 }
 
 export const FAMILY_LABELS_VI: Record<string, string> = {
-  all: 'Tất cả (1.300)',
+  all: 'Tất cả (2.017)',
   precipitation: 'Kết tủa trao đổi ion',
   neutralization: 'Trung hòa Axit–Bazơ',
   metal_acid: 'Kim loại + Axit',
   carbonate_acid: 'Muối cacbonat + Axit',
   displacement: 'Kim loại đẩy kim loại',
   redox: 'Oxi hóa – Khử',
+  halogen_redox: 'Halogen & Oxi hóa – Khử',
+  complexation: 'Phức chất & Nhận biết',
+  hydrolysis: 'Thủy phân',
+  electrolysis: 'Điện phân',
   thermal: 'Nhiệt phân',
   esterification: 'Este hóa',
   saponification: 'Xà phòng hóa',

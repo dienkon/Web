@@ -33,6 +33,7 @@ export function PhysicsScene() {
   const targets = useRef(new Map<string, { position: [number, number, number]; rotation: Quat }>());
   const experimentInputs = useRef(new Map<string, object>());
   const previouslyDragged = useRef<string | null>(null);
+  const physicsDirtySinceSave = useRef(false);
   useEffect(() => {
     if (!enabled) return;
     const epoch = ++generation.current;
@@ -55,11 +56,25 @@ export function PhysicsScene() {
           return load + (pose?.contacts.includes(o.id) && !pose.held && input
             ? (input.definition.mass_kg + input.contentsMass_kg) * 1000 : f.buoyancy_N / CONSTANTS.g * 1000);
         }, 0);
+        const prevPos = v.position;
+        const posMoved = !manipulating && (
+          Math.abs(position[0] - prevPos[0]) > 1e-5 ||
+          Math.abs(position[1] - prevPos[1]) > 1e-5 ||
+          Math.abs(position[2] - prevPos[2]) > 1e-5 ||
+          Math.abs(e.y - (v.rotationY ?? 0)) > 1e-5 ||
+          Math.abs(e.z - (v.rotationZ ?? 0)) > 1e-5
+        );
+        const loadChanged = Math.abs(dynamicLoad_g - (v.dynamicLoad_g ?? 0)) > 1e-4
+          || dynamicSolids.length !== (v.dynamicSolids?.length ?? 0);
+        if (o.sleeping && !manipulating && !posMoved && !loadChanged && v.physicalMotion) {
+          continue;
+        }
         vessels[o.id] = { ...v, ...(manipulating ? {} : { position, rotationY: e.y, rotationZ: e.z }),
           dynamicSolids, dynamicLoad_g,
           physicalMotion: { rotation: o.rotation, velocity_m_s: o.velocity_m_s, angularVelocity_rad_s: o.angularVelocity_rad_s, tick: snapshot.tick } };
-        if (!manipulating) lastPositions.current.set(o.id, JSON.stringify([position, e.y, e.z]));
+        if (!manipulating) lastPositions.current.set(o.id, `${position[0].toFixed(5)},${position[1].toFixed(5)},${position[2].toFixed(5)}|${e.y.toFixed(5)}|${e.z.toFixed(5)}`);
         changed = true;
+        physicsDirtySinceSave.current = true;
       }
       if (changed) useAppStore.setState({ vessels });
       const elapsed = Math.max(0, (snapshot.tick - (ui.snapshot?.tick ?? snapshot.tick)) / 120);
@@ -98,7 +113,7 @@ export function PhysicsScene() {
   useFrame((_, delta) => {
     const c = client.current, app = useAppStore.getState(), ui = usePhysicsStore.getState();
     if (!enabled || !ready.current || !c || ui.status === 'error') return;
-    requestClock.current.accumulate(acceptedFrameSeconds(delta), app.isSimulationPaused);
+    requestClock.current.accumulate(acceptedFrameSeconds(delta, app.timeScale), app.isSimulationPaused, app.timeScale);
     if (busy.current || (!requestClock.current.ready && !app.isSimulationPaused && ui.snapshot)) return;
     const inputs = Object.values(app.vessels).map(inputFromVessel).filter(v => v !== null);
     inputs.push(...ui.expansions);
@@ -112,7 +127,7 @@ export function PhysicsScene() {
     previouslyDragged.current = app.draggingVesselId;
     for (const input of inputs) {
       const v = app.vessels[input.id]; if (!v) continue;
-      const poseKey = JSON.stringify([v.position, v.rotationY, v.rotationZ ?? 0]);
+      const poseKey = `${v.position[0].toFixed(5)},${v.position[1].toFixed(5)},${v.position[2].toFixed(5)}|${(v.rotationY ?? 0).toFixed(5)}|${(v.rotationZ ?? 0).toFixed(5)}`;
       const previousKey = lastPositions.current.get(input.id);
       const existingTarget = targets.current.get(input.id);
       const pose = ui.snapshot?.objects.find(o => o.id === input.id);
@@ -130,13 +145,15 @@ export function PhysicsScene() {
     }
     for (const id of held.current) if (!nextHeld.has(id)) commands.push(c.command({ kind: 'release', id }));
     held.current = nextHeld;
-    commands.push(c.command({ kind: 'advance', seconds: requestClock.current.take(), timeScale: app.timeScale, paused: app.isSimulationPaused }));
+    commands.push(c.command({ kind: 'advance', ...requestClock.current.takeBatch(app.timeScale), paused: app.isSimulationPaused }));
     busy.current = true;
     c.batch(commands).catch(() => {}).finally(() => { if (client.current === c) busy.current = false; });
   }, -3.5);
   useEffect(() => {
     if (!enabled) return;
     const timer = setInterval(() => {
+      if (!physicsDirtySinceSave.current) return;
+      physicsDirtySinceSave.current = false;
       const s = useAppStore.getState();
       // Full specimen and pose are saved together; the existing material snapshot
       // argument is supplied so motion autosave cannot erase in-flight matter.

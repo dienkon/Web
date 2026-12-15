@@ -14,6 +14,7 @@ export const ShardsRenderer = React.memo(function ShardsRenderer() {
   const meshRef = useRef<THREE.InstancedMesh>(null);
   const renderedSourceIds = useRef<string[]>([]);
   const lastRenderedCountRef = useRef(0);
+  const settledUploadedRef = useRef(false);
   const matrix = useMemo(() => new THREE.Matrix4(), []);
   const pos = useMemo(() => new THREE.Vector3(), []);
   const quat = useMemo(() => new THREE.Quaternion(), []);
@@ -51,10 +52,13 @@ export const ShardsRenderer = React.memo(function ShardsRenderer() {
         meshRef.current.visible = false;
         meshRef.current.instanceMatrix.needsUpdate = true;
         lastRenderedCountRef.current = 0;
+        settledUploadedRef.current = false;
       }
       return;
     }
     meshRef.current.visible = true;
+    const allSettled = prevCount === count && shards.every(s => s.isSettled);
+    if (allSettled && settledUploadedRef.current) return;
     renderedSourceIds.current = shards.map(s => s.sourceVesselId);
     meshRef.current.count = count;
     meshRef.current.boundingSphere = null;
@@ -89,6 +93,7 @@ export const ShardsRenderer = React.memo(function ShardsRenderer() {
       }
     }
     lastRenderedCountRef.current = count;
+    settledUploadedRef.current = shards.every(s => s.isSettled);
     meshRef.current.instanceMatrix.needsUpdate = true;
   });
 

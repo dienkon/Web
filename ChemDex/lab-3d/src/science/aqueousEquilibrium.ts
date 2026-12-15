@@ -34,6 +34,7 @@ const IGNORED_SOLIDS_IN_EQ = new Set(['caco3', 'ca(oh)2', 'h2o', 'na', 'k', 'li'
 
 export function indicatorKey(formula: string): string | null {
   const token = formula.toLowerCase().replace(/[\s_-]/g, '');
+  if (token === 'litmus') return 'litmus';
   if (token === 'phenolphthalein') return 'phenolphthalein';
   if (token === 'methylorange') return 'methyl_orange';
   if (token === 'bromothymolblue') return 'bromothymol_blue';

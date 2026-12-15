@@ -9,7 +9,7 @@ import { PRNG } from '../src/core/rng';
 import { vfxBus } from '../src/vfx/bus';
 import { METERS_PER_SCENE_UNIT } from '../src/science/sceneUnits';
 import { waterSurfaceTension } from '../src/science/wallDropletGeometry';
-import { SimClock, simulationFrameDt } from '../src/core/clock';
+import { BenchFrameClock, SimClock, simulationFrameDt } from '../src/core/clock';
 import { stepDampedOscillator, frameSmoothing } from '../src/science/dampedOscillator';
 import type { PhysicalBubble } from '../src/simulation/core/SimulationTypes';
 import type { VesselState } from '../src/types/chemistry';
@@ -34,7 +34,7 @@ describe('Accepted simulation time is never silently discarded', () => {
   it('keeps slosh stable and independent of frame partition, including large scaled steps', () => {
     for (const zeta of [0, 0.38, 1, 2]) {
       const single = stepDampedOscillator(0.1, 0.2, 8, 8.5, zeta, 2);
-      for (const hz of [10, 30, 60, 120]) {
+      for (const hz of [4, 5, 10, 30, 60, 120]) {
         let state = { x: 0.1, velocity: 0.2 };
         for (let i = 0; i < hz; i++) state = stepDampedOscillator(state.x, state.velocity, 8 / hz, 8.5, zeta, 2);
         expect(state.x).toBeCloseTo(single.x, 10); expect(state.velocity).toBeCloseTo(single.velocity, 10);
@@ -51,7 +51,7 @@ describe('Accepted simulation time is never silently discarded', () => {
       expect(frameSmoothing(alpha, 0.8)).toBeLessThanOrEqual(1);
     }
   });
-  it('shares one frame acceptance rule between store and primary renderers, even at 10 FPS', () => {
+  it('shares one frame acceptance rule between store and primary renderers, even at 4 FPS', () => {
     for (const hz of [10, 30, 60, 120]) for (const timeScale of [1, 4, 8]) {
       const clock = new SimClock(timeScale);
       let accepted = 0;
@@ -65,6 +65,25 @@ describe('Accepted simulation time is never silently discarded', () => {
     expect(simulationFrameDt(10, { timeScale: 8, isSimulationPaused: false })).toBe(0.8);
     expect(simulationFrameDt(0.1, { timeScale: 8, isSimulationPaused: true })).toBe(0);
     expect(simulationFrameDt(NaN, { timeScale: 1, isSimulationPaused: false })).toBe(0);
+  });
+  it('keeps the speed of buffered frames and limits integration steps without losing foreground time', () => {
+    const clock = new BenchFrameClock();
+    const state = { timeScale: 1, isSimulationPaused: false, pourEpoch: 1 };
+    const steps: number[] = [];
+    const frame = (dt: number) => clock.advance(dt, state, s => steps.push(s));
+    frame(0.03);
+    state.timeScale = 8;
+    frame(0.02);
+    expect(steps[0]).toBeCloseTo(0.19, 10);
+    state.isSimulationPaused = true;
+    frame(0.25);
+    expect(steps).toHaveLength(1);
+    state.isSimulationPaused = false;
+    frame(0.01);
+    state.pourEpoch++;
+    frame(0.25);
+    expect(steps.reduce((a,b)=>a+b,0)).toBeCloseTo(2.19, 10);
+    expect(Math.max(...steps)).toBeLessThanOrEqual(0.25);
   });
   it('integrates identical reaction time at 30/60/120 FPS and 1x/4x/8x', () => {
     setup();

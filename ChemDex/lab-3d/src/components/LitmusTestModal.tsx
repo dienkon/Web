@@ -52,7 +52,7 @@ function LitmusTestDialog({ vesselId }: { vesselId: string }) {
 
   return (
     <div 
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-xs p-4 animate-in fade-in duration-150"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/25 backdrop-blur-xs p-4 animate-in fade-in duration-150"
       onClick={() => setActiveLitmusVesselId(null)}
     >
       <div 
@@ -60,16 +60,16 @@ function LitmusTestDialog({ vesselId }: { vesselId: string }) {
         onClick={e => e.stopPropagation()}
       >
         {/* Header */}
-        <div className="bg-slate-900 text-white px-5 py-3.5 flex items-center justify-between">
+        <div className="bg-slate-50/90 border-b border-slate-200 text-slate-900 px-5 py-3.5 flex items-center justify-between">
           <div className="flex items-center gap-2">
-            <Droplets size={16} className="text-purple-400" />
-            <h3 className="text-sm font-bold tracking-wide">
+            <Droplets size={16} className="text-purple-600" />
+            <h3 className="text-sm font-bold tracking-wide text-slate-900">
               {t('pH Litmus Paper Test Strip', 'Thử Độ pH Bằng Giấy Quỳ Tím')}
             </h3>
           </div>
           <button 
             onClick={() => setActiveLitmusVesselId(null)}
-            className="p-1 text-slate-400 hover:text-white rounded-lg hover:bg-slate-800 transition-colors"
+            className="p-1 text-slate-400 hover:text-slate-700 rounded-lg hover:bg-slate-200/70 transition-colors cursor-pointer"
           >
             <X size={16} />
           </button>
@@ -168,7 +168,7 @@ function LitmusTestDialog({ vesselId }: { vesselId: string }) {
           <button
             type="button"
             onClick={() => setActiveLitmusVesselId(null)}
-            className="w-full py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold transition-colors"
+            className="w-full py-2.5 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold transition-colors cursor-pointer"
           >
             {t('Done', 'Đóng')}
           </button>

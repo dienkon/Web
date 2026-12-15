@@ -175,6 +175,7 @@ export class VesselSimulationManager {
       liquidMotionAuthoritative?: boolean;
       reactionGasRate?: number;
       reactionProgram?: ReactionProgram;
+      settlingScale?: number;
       reactionPrecipitateActive?: boolean;
       reactionPrecipitateSubstance?: string;
       /** Immutable model-to-world snapshot from the actual rendered glass. */
@@ -336,6 +337,7 @@ export class VesselSimulationManager {
       system.setParticleBudget(Math.floor(this.maxPrecipitateParticles / components.length)
         + (index < this.maxPrecipitateParticles % components.length ? 1 : 0));
       system.update(dt, {
+      settlingScale: options.settlingScale,
       temp_c: newTemp,
       ambientTemp_c,
       convectionFluidModel: fluid.convectionFluidModel,

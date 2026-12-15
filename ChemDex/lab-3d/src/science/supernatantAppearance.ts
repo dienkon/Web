@@ -14,7 +14,7 @@ const copper = new Set(['CuSO4', 'Cu(NO3)2', 'CuCl2']);
  */
 export function supernatantColor(contents: readonly SubstanceContent[], volume_ml: number): string | null {
   if (!(volume_ml > 0) || !Number.isFinite(volume_ml)) return null;
-  let water = false, copperMoles = 0, chlorideMoles = 0;
+  let water = false, sugarComplex = 0, copperMoles = 0, chlorideMoles = 0;
   for (const item of contents) {
     if (item.location && item.location !== 'bulk') continue;
     if (!Number.isFinite(item.moles) || item.moles < 0) return null;
@@ -28,12 +28,23 @@ export function supernatantColor(contents: readonly SubstanceContent[], volume_m
       if (phase !== 'l') return null;
       water = true; continue;
     }
+    if (phase === 'aq' && (item.formula === '(C6H11O6)2Cu' || item.formula === 'Cu(C6H11O6)2')) {
+      sugarComplex += item.moles;
+      continue;
+    }
+    if (phase === 'aq' && ['C6H12O6', 'C6H11O7Na'].includes(formula)) continue;
     if (phase !== 'aq' || (!colorless.has(formula) && !copper.has(formula))) return null;
     if (copper.has(formula)) copperMoles += item.moles;
     if (['NaCl', 'KCl', 'HCl'].includes(formula)) chlorideMoles += item.moles;
     if (['CuCl2', 'BaCl2', 'CaCl2'].includes(formula)) chlorideMoles += 2 * item.moles;
   }
   if (!water) return null;
+  if (sugarComplex > 0 && copperMoles <= 0) {
+    // The blue chelate is consumed as the red Cu2O suspension forms.
+    const fraction = 1 - Math.exp(-50000 * sugarComplex / volume_ml);
+    const clear = [248, 250, 252], blue = [11, 85, 172];
+    return '#' + clear.map((c, i) => Math.round(c + (blue[i] - c) * fraction).toString(16).padStart(2, '0')).join('');
+  }
   if (copperMoles <= 0) return '#f8fafc';
   const concentration = copperMoles / (volume_ml / 1000);
   // Conservative applicability guard, not a thermodynamic transition boundary.

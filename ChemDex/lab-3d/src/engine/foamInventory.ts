@@ -26,7 +26,7 @@ export function stepFoamInventory(current: VesselState, previous: VesselState, d
   }
   const liquidWater = current.contents.filter(item => sameMolecularFormula(item.formula, 'H2O')
     && item.phase === 'l').reduce((sum, item) => sum + item.mass_g, 0);
-  const surfactant = current.contents.filter(item => sameMolecularFormula(item.formula, FOAM_SURFACTANT)
+  const surfactant = current.contents.filter(item => (item.formula === 'SDS' || sameMolecularFormula(item.formula, FOAM_SURFACTANT))
     && item.phase === 'aq').reduce((sum, item) => sum + item.mass_g, 0);
   const enabled = !current.isShattered && current.volume_ml > 0.05 && liquidWater > 0 && surfactant > 0;
   const grossCurrent = (current.escapedGas_g?.O2 ?? 0) + currentHeld;

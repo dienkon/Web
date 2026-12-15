@@ -6,6 +6,8 @@ import { PointerDragPayload, usePointerDragStore } from '../../store/usePointerD
 import { EquipmentRenderer } from '../equipment/EquipmentRenderer';
 import { ApparatusDripStreamVfx, PourStreamVfx } from '../vfx/PourStreamVfx';
 import { PouringBottle2D, ChemicalGhostCursor } from '../vfx/PouringBottle2D';
+import { GasDeliveryTube2D } from '../vfx/GasDeliveryTube2D';
+import { WashBottleJetVfx } from '../vfx/WashBottleJetVfx';
 import { LitmusTestModal2D } from '../modals/LitmusTestModal2D';
 import { SafetyPpeBar } from './SafetyPpeBar';
 import { MeasurementHUD } from './MeasurementHUD';
@@ -58,6 +60,15 @@ export const Workbench: React.FC = () => {
     removeEquipment,
     toggleStir,
     triggerDirectPour,
+    aspirateBenchPipette,
+    dispenseBenchPipette,
+    gasConnections,
+    removeGasConnection,
+    cobaltGlassActive,
+    toggleCobaltGlass,
+    activeReactionBanner,
+    dismissReactionBanner,
+    activeWashJet,
     spillPuddles,
     cleanSpill,
     neutralizeSpill,
@@ -105,6 +116,15 @@ export const Workbench: React.FC = () => {
       removeEquipment: s.removeEquipment,
       toggleStir: s.toggleStir,
       triggerDirectPour: s.triggerDirectPour,
+      aspirateBenchPipette: s.aspirateBenchPipette,
+      dispenseBenchPipette: s.dispenseBenchPipette,
+      gasConnections: s.gasConnections,
+      removeGasConnection: s.removeGasConnection,
+      cobaltGlassActive: s.cobaltGlassActive,
+      toggleCobaltGlass: s.toggleCobaltGlass,
+      activeReactionBanner: s.activeReactionBanner,
+      dismissReactionBanner: s.dismissReactionBanner,
+      activeWashJet: s.activeWashJet,
       spillPuddles: s.spillPuddles,
       cleanSpill: s.cleanSpill,
       neutralizeSpill: s.neutralizeSpill,
@@ -137,6 +157,9 @@ export const Workbench: React.FC = () => {
 
   const [draggingId, setDraggingId] = useState<string | null>(null);
   const [dragOffset, setDragOffset] = useState<{ x: number; y: number }>({ x: 0, y: 0 });
+  const dragOriginPosRef = useRef<{ id: string; x: number; y: number } | null>(null);
+  const dragMoveRafRef = useRef<number | null>(null);
+  const pendingDragCoordsRef = useRef<{ id: string; x: number; y: number } | null>(null);
   const dragPendingRef = useRef<{
     id: string;
     targetEl: HTMLElement;
@@ -145,6 +168,8 @@ export const Workbench: React.FC = () => {
     startY: number;
     offsetX: number;
     offsetY: number;
+    origX: number;
+    origY: number;
   } | null>(null);
   const isStirDraggingRef = useRef(false);
   const lastStirPlumeMsRef = useRef(0);
@@ -377,12 +402,19 @@ export const Workbench: React.FC = () => {
         toggleHeat(selectedEquipmentId);
       } else if ((e.key === 's' || e.key === 'S') && selectedEquipmentId) {
         toggleStir(selectedEquipmentId);
+      } else if (e.code === 'Space' && draggingId && hoverTargetId) {
+        // Hold-to-Pour: pressing Space while hovering a vessel over a target streams a live 8 mL increment!
+        e.preventDefault();
+        const srcEq = useLabStore.getState().equipment[draggingId];
+        if (srcEq && srcEq.isContainer && srcEq.volume_ml > 0.1) {
+          useLabStore.getState().transferMaterial(draggingId, hoverTargetId, Math.min(8, srcEq.volume_ml), undefined, false);
+        }
       }
     };
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [selectedEquipmentId, removeEquipment, selectEquipment, toggleHeat, toggleStir]);
+  }, [selectedEquipmentId, draggingId, hoverTargetId, removeEquipment, selectEquipment, toggleHeat, toggleStir]);
 
   const handleEquipmentPointerDown = (id: string, e: React.PointerEvent) => {
     const targetEl = e.target as HTMLElement | null;
@@ -461,6 +493,8 @@ export const Workbench: React.FC = () => {
       startY: e.clientY,
       offsetX: pt.x - eq.x,
       offsetY: pt.y - eq.y,
+      origX: eq.x,
+      origY: eq.y,
     };
   };
 
@@ -547,6 +581,7 @@ export const Workbench: React.FC = () => {
         }
         setDraggingId(pending.id);
         setDragOffset({ x: pending.offsetX, y: pending.offsetY });
+        dragOriginPosRef.current = { id: pending.id, x: pending.origX, y: pending.origY };
         dragPendingRef.current = null;
         soundEngine.click();
       }
@@ -755,14 +790,20 @@ export const Workbench: React.FC = () => {
       }
 
       let foundTarget: string | null = null;
+      const isBenchPipette = draggingEq.type === 'pipette' || draggingEq.type === 'dropper';
+      const isWashBottle = draggingEq.type === 'wash_bottle' && draggingEq.volume_ml > 0.5;
       const canTransferOnDrop =
         (draggingEq.isContainer && draggingEq.contents.length > 0) ||
-        (draggingEq.type === 'wash_bottle' && draggingEq.volume_ml > 0.5);
+        isWashBottle ||
+        isBenchPipette;
       if (canTransferOnDrop) {
         const dragCx = newX + draggingEq.width / 2;
         const dragCy = newY + draggingEq.height / 2;
+        const rinsableTypes = new Set(['ph_meter', 'thermometer', 'stirring_rod', 'pipette', 'dropper', 'flame_loop']);
         for (const [otherId, otherEq] of Object.entries(equipment)) {
-          if (otherId === draggingId || !otherEq.isContainer) continue;
+          if (otherId === draggingId) continue;
+          const validReceiver = isWashBottle ? (otherEq.isContainer || rinsableTypes.has(otherEq.type)) : otherEq.isContainer;
+          if (!validReceiver) continue;
           const otherCx = otherEq.x + otherEq.width / 2;
           const otherCy = otherEq.y + otherEq.height / 2;
           if (
@@ -778,7 +819,18 @@ export const Workbench: React.FC = () => {
     }
 
     setActiveSnapGuide(detectedGuide);
-    updatePosition(draggingId, newX, newY);
+    // Coalesce high-frequency pointermove updates to 1 store commit per animation frame (60 FPS smooth drag)
+    pendingDragCoordsRef.current = { id: draggingId, x: newX, y: newY };
+    if (dragMoveRafRef.current === null) {
+      dragMoveRafRef.current = requestAnimationFrame(() => {
+        dragMoveRafRef.current = null;
+        const coords = pendingDragCoordsRef.current;
+        if (coords) {
+          pendingDragCoordsRef.current = null;
+          updatePosition(coords.id, coords.x, coords.y);
+        }
+      });
+    }
   };
 
   const handleViewportPointerUp = (e: React.PointerEvent) => {
@@ -790,15 +842,44 @@ export const Workbench: React.FC = () => {
     dragPendingRef.current = null;
     isStirDraggingRef.current = false;
 
+    if (dragMoveRafRef.current !== null) {
+      cancelAnimationFrame(dragMoveRafRef.current);
+      dragMoveRafRef.current = null;
+    }
+    if (pendingDragCoordsRef.current) {
+      updatePosition(pendingDragCoordsRef.current.id, pendingDragCoordsRef.current.x, pendingDragCoordsRef.current.y);
+      pendingDragCoordsRef.current = null;
+    }
+
     if (draggingId) {
-      const draggedItem = equipment[draggingId];
+      const draggedItem = useLabStore.getState().equipment[draggingId];
+      const savedOrigin = dragOriginPosRef.current?.id === draggingId ? dragOriginPosRef.current : null;
+      const restoreOrigin = () => {
+        if (savedOrigin) updatePosition(draggingId, savedOrigin.x, savedOrigin.y);
+      };
+
       if (hoverTargetId && draggedItem?.type === 'wash_bottle' && draggedItem.volume_ml > 0.5) {
+        restoreOrigin();
         squirtWashBottle(draggingId, hoverTargetId);
+      } else if (hoverTargetId && (draggedItem?.type === 'pipette' || draggedItem?.type === 'dropper')) {
+        if (draggedItem.volume_ml > 0.05) {
+          dispenseBenchPipette(draggingId, hoverTargetId);
+        } else {
+          aspirateBenchPipette(draggingId, hoverTargetId);
+        }
+        restoreOrigin();
       } else if (hoverTargetId && draggedItem && draggedItem.contents.length > 0) {
-        triggerDirectPour(draggingId, hoverTargetId);
+        triggerDirectPour(
+          draggingId,
+          hoverTargetId,
+          undefined,
+          false,
+          savedOrigin ? { x: savedOrigin.x, y: savedOrigin.y } : undefined
+        );
       } else {
         soundEngine.glassClink();
       }
+      dragOriginPosRef.current = null;
       setDraggingId(null);
       setHoverTargetId(null);
       setActiveSnapGuide(null);
@@ -935,6 +1016,62 @@ export const Workbench: React.FC = () => {
         <MeasurementHUD />
       </div>
 
+      {/* Cobalt Blue Glass Viewing Filter Overlay (Filters Na+ yellow 589 nm so K+ lilac shines!) */}
+      {cobaltGlassActive && (
+        <div
+          className="absolute inset-0 z-30 pointer-events-none bg-indigo-950/42 backdrop-saturate-150 transition-opacity"
+          style={{ mixBlendMode: 'multiply' }}
+        />
+      )}
+      {cobaltGlassActive && (
+        <button
+          type="button"
+          onPointerDown={(e) => e.stopPropagation()}
+          onClick={() => toggleCobaltGlass()}
+          className="absolute top-14 left-3 z-40 px-3 py-1 rounded-full bg-indigo-700/95 hover:bg-indigo-600 text-white text-[11px] font-bold border border-indigo-400 shadow-lg cursor-pointer"
+        >
+          🔵 {language === 'vi' ? 'Đang nhìn qua Kính Coban (Lọc Na⁺) · Tắt ✕' : 'Cobalt Blue Glass Active · Close ✕'}
+        </button>
+      )}
+
+      {/* Unobtrusive On-Bench Live Reaction Observation Banner (Equation + ΔH + Phenomenon) */}
+      {activeReactionBanner && (
+        <div
+          onPointerDown={(e) => e.stopPropagation()}
+          className="absolute bottom-14 sm:bottom-3 left-1/2 -translate-x-1/2 z-30 max-w-lg w-[92%] sm:w-auto px-3.5 py-2 rounded-2xl bg-slate-900/90 text-white border border-sky-400/40 shadow-xl backdrop-blur-md flex items-start gap-2.5"
+        >
+          <div className="min-w-0 flex-1">
+            <div className="flex items-center gap-2 flex-wrap">
+              <span className="text-[11px] font-mono font-bold text-sky-300 truncate max-w-[340px]">
+                ⚗️ {activeReactionBanner.equation}
+              </span>
+              {activeReactionBanner.deltaH_kJ !== undefined && Math.abs(activeReactionBanner.deltaH_kJ) > 0.5 && (
+                <span
+                  className={`px-1.5 py-0.5 rounded text-[9.5px] font-mono font-bold ${
+                    activeReactionBanner.deltaH_kJ < 0
+                      ? 'bg-orange-500/25 text-orange-300 border border-orange-400/40'
+                      : 'bg-cyan-500/25 text-cyan-200 border border-cyan-400/40'
+                  }`}
+                >
+                  ΔH {activeReactionBanner.deltaH_kJ > 0 ? '+' : ''}{activeReactionBanner.deltaH_kJ} kJ/mol
+                </span>
+              )}
+            </div>
+            <p className="text-[11px] text-slate-200 leading-snug mt-0.5 line-clamp-2">
+              {language === 'vi' ? activeReactionBanner.observable_vi : activeReactionBanner.observable_en}
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => dismissReactionBanner()}
+            className="text-slate-400 hover:text-white text-xs px-1 cursor-pointer shrink-0"
+            aria-label="Dismiss reaction banner"
+          >
+            ✕
+          </button>
+        </div>
+      )}
+
       {/* Empty Bench Intro Callout */}
       {allEquipmentList.length === 0 && (
         <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none px-4 z-10 text-center">
@@ -1008,9 +1145,13 @@ export const Workbench: React.FC = () => {
                 }}
               >
                 {isWashDrop
-                  ? language === 'vi' ? '💦 Thả để xịt nước cất' : '💦 Release to Squirt H₂O'
+                  ? language === 'vi' ? '💦 Thả để xịt nước cất / tráng rửa' : '💦 Release to Squirt / Rinse'
+                  : hoverTargetId && draggingId && (equipment[draggingId]?.type === 'pipette' || equipment[draggingId]?.type === 'dropper')
+                  ? (equipment[draggingId].volume_ml > 0.05
+                    ? (language === 'vi' ? '💧 Thả để nhỏ giọt từ Pipet' : '💧 Release to Dispense Dropwise')
+                    : (language === 'vi' ? '🧪 Thả để hút dung dịch vào Pipet' : '🧪 Release to Aspirate'))
                   : hoverTargetId
-                  ? language === 'vi' ? '⚡ Thả để rót sang' : '⚡ Release to Pour'
+                  ? language === 'vi' ? '⚡ Thả để rót · Giữ Space để rót trực tiếp' : '⚡ Release to Pour · Hold Space for Live Pour'
                   : language === 'vi' ? '💧 Thả để thêm hóa chất' : '💧 Release to Dispense'}
               </div>
             );
@@ -1047,6 +1188,17 @@ export const Workbench: React.FC = () => {
             solidColorHex={activePourVfx.solidColorHex}
           />
         )}
+
+        {/* 2-Vessel Gas Delivery Tubes & Submerged Sparging Bubbles */}
+        <GasDeliveryTube2D
+          connections={gasConnections}
+          equipment={equipment}
+          onDisconnect={removeGasConnection}
+          language={language}
+        />
+
+        {/* Pressurized Curved Wash Bottle Distilled-Water Jet */}
+        <WashBottleJetVfx jet={activeWashJet} />
 
         {/* Live Tip-to-Meniscus Falling Stream / Drops for Burettes, Separatory Funnels & Filter Funnels */}
         <ApparatusDripStreamVfx equipmentList={allEquipmentList} />
@@ -1123,6 +1275,14 @@ export const Workbench: React.FC = () => {
           const isDragging = draggingId === item.id;
           const isHoverTarget = hoverTargetId === item.id || externalDragHoverVessel?.id === item.id;
           const isPouring = Boolean(item.isPouring || activePourVfx?.sourceId === item.id);
+          const isTopLayerProbe =
+            item.type === 'thermometer' ||
+            item.type === 'ph_meter' ||
+            item.type === 'ph_paper' ||
+            item.type === 'stirring_rod' ||
+            item.type === 'flame_loop' ||
+            item.type === 'pipette' ||
+            item.type === 'dropper';
 
           const balanceVessel =
             item.type === 'analytical_balance'
@@ -1144,7 +1304,7 @@ export const Workbench: React.FC = () => {
               aria-label={formatEquipmentAriaLabel(item, language)}
               aria-pressed={selectedEquipmentId === item.id}
               className={`workbench-equipment pointer-events-auto absolute transition-shadow focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-500 rounded-2xl ${
-                isDragging ? 'z-40 opacity-95 scale-[1.03]' : isPouring ? 'z-30' : 'z-10'
+                isDragging ? 'z-40 opacity-95 scale-[1.03]' : isPouring || isTopLayerProbe ? 'z-30' : 'z-10'
               } ${isHoverTarget ? 'ring-4 ring-emerald-400/80 rounded-2xl' : ''}`}
               style={{
                 left: `${item.x}px`,
@@ -1152,6 +1312,8 @@ export const Workbench: React.FC = () => {
                 width: `${item.width}px`,
                 height: `${item.height}px`,
                 touchAction: 'none',
+                transition: isPouring ? 'left 75ms linear, top 75ms linear' : undefined,
+                willChange: isDragging || isPouring ? 'left, top, transform' : undefined,
               }}
               onKeyDown={(e) => {
                 if (

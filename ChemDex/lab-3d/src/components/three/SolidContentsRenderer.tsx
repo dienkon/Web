@@ -1,3 +1,4 @@
+import { HydratingPowder, IronChamber } from './MaterialSamples';
 import React, { useRef, useMemo, useEffect } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
@@ -12,11 +13,13 @@ import { ICE_DENSITY_G_ML } from '../../engine/waterProperties';
 import { SodiumWaterPellet } from './SodiumWaterPellet';
 import { AlkaliWaterPellet } from './AlkaliWaterPellet';
 import { attachedMetalMassForRow, DEPOSIT_DENSITY_G_ML, metalSurfaceAppearances, unresolvedMetalMassForSubstrate } from '../../science/metalSurfaceAppearance';
-import { MetalDepositLayers } from './MetalDepositLayer';
+import { ConformalPlatingSheath, MetalDepositLayers } from './MetalDepositLayer';
 import { isSuspensionRow } from '../../science/precipitateInventory';
 import { stockSolidMaterial } from '../../science/stockAppearance';
 import { deliquescenceGlossFactor } from '../../science/phaseTransitions';
 import { createStockSolidGeometry, stockSolidChunkCount } from './stockSolidGeometry';
+import { createShapedMetalGeometry, getSolidMechanicalProfile } from '../../science/solidMechanicalProfile';
+import { buildSlicedSpecimenGeometry } from '../../science/specimenSlicer';
 import { createStockSolidLayout, type StockSolidLayout } from './stockSolidLayout';
 import { createPowderPileGeometry } from './powderPileGeometry';
 import { solidSceneVolume } from '../../science/vesselDimensions';
@@ -34,6 +37,7 @@ import { moveCarriedVesselIds } from '../../physical/carriedVessels';
 import { ContactPowder } from './ContactPowder';
 import { renderedVesselBody } from '../../simulation/render/vesselBodyFrames';
 import { useVesselVisualRuntime, useVesselVisualState, useVesselVisualStore } from '../../simulation/render/VesselVisualContext';
+import { NOOP_RAYCAST } from '../../utils/raycast';
 
 // Shared scratch objects for zero-allocation per-frame transforms
 const _dummyMat4 = new THREE.Matrix4();
@@ -64,6 +68,11 @@ export const SolidContentsRenderer = React.memo(function SolidContentsRenderer({
   if (!vessel || !vessel.substances || vessel.substances.length === 0) {
     return null;
   }
+
+  if (vessel.studioProgramId === 'fe_cl2_burn' && vessel.type === 'beaker' && vessel.volume_ml <= 0.01)
+    return <IronChamber vessel={vessel}/>;
+  if (vessel.studioProgramId === 'cuso4_hydration' && vessel.contents.some(c => c.phase === 's' && c.mass_g > 0))
+    return <HydratingPowder vessel={vessel}/>;
 
   // Filter only solid substances present in the vessel
   const solidSubstances = vessel.substances.filter(sub => {
@@ -116,7 +125,7 @@ function WaterIceMesh({ vesselId }: { vesselId: string }) {
   const y = iceCenterY(vessel, ice_g / ICE_DENSITY_G_ML, surface);
   const finish = iceSurfaceFinish(vessel.temperature_c, liquid_g);
   return <mesh name="water-ice" position={[0, y, 0]} scale={[chunk.width, chunk.height, chunk.width]}
-    geometry={iceShape().geometry} castShadow>
+    geometry={iceShape().geometry} raycast={NOOP_RAYCAST} castShadow>
     <meshPhysicalMaterial color="#dbeef5" opacity={reduced ? 0.62 : 0.74} transparent
       roughness={finish.roughness} clearcoat={finish.clearcoat} clearcoatRoughness={finish.clearcoatRoughness}
       envMapIntensity={1.6}
@@ -354,6 +363,7 @@ export const FloatingAlkaliMetalPellet = React.memo(function FloatingAlkaliMetal
       <instancedMesh
         ref={trailMeshRef}
         args={[undefined, undefined, MAX_SODIUM_TRAIL]}
+        raycast={NOOP_RAYCAST}
         frustumCulled={false}
         renderOrder={4}
         visible={false}
@@ -452,7 +462,9 @@ export const SolidSubstanceMesh = React.memo(function SolidSubstanceMesh({
   const visualStore = useVesselVisualStore(), visualRuntime = useVesselVisualRuntime();
   const vessel = useVesselVisualState(state => state.vessels[vesselId]);
   const reduced = useQualityStore(s => s.effectiveTier === 'low' || s.effectiveTier === 'potato');
-  const stockChemical = getChemical(substance);
+  // The phase ledger uses CuSO4 in both phases. Its unqualified stock is
+  // aqueous and has no powder density, so use the explicit dry material.
+  const stockChemical = getChemical(substance === 'CuSO4' ? 'CuSO4 (solid)' : substance);
   const chemical = stockChemical?.type === 'solid' ? stockChemical : getChemical(`${substance} (s)`);
   const rows = vessel?.contents.filter(c => c.formula === substance && c.phase === 's'
     && c.location !== 'filter' && c.location !== 'foam'
@@ -463,7 +475,7 @@ export const SolidSubstanceMesh = React.memo(function SolidSubstanceMesh({
   const density = product && product.modelBasis !== 'generic_fallback'
     ? product.particleDensity_g_cm3 : chemical?.type === 'solid' ? chemical.density : undefined;
   const pulverized = vessel?.isPulverized;
-  const morphology: SolidMorphology = pulverized || product ? 'POWDER' : getSolidMorphology(substance);
+  const morphology: SolidMorphology = pulverized || product ? 'POWDER' : getSolidMorphology(stockChemical?.formula ?? substance);
   const material = stockSolidMaterial(chemical, morphology, substance);
   if (product) { material.color = product.color; material.roughness = product.roughness; material.metalness = product.metalness ?? 0; }
   const deliquescence = vessel ? deliquescenceGlossFactor(substance, vessel) : 0;
@@ -479,16 +491,88 @@ export const SolidSubstanceMesh = React.memo(function SolidSubstanceMesh({
   const grainTexture = useMemo(() => getNoiseTexture(128, 128), []);
   const color = new THREE.Color(material.color);
   if (powder) for (const attachment of staticAttachments) color.lerp(new THREE.Color(attachment.color), attachment.colorFraction);
-  const geometry = useMemo(() => createStockSolidGeometry(morphology, substance), [morphology, substance]);
+  const customShape = vessel?.customSolidShapes?.[substance];
+  const preparedProfile = vessel?.preparedSolidProfiles?.[substance];
+  const hasSlicedPolygon = !powder && Boolean(preparedProfile?.polygon && preparedProfile.cutEdges && preparedProfile.polygon.length >= 3);
+  const geometry = useMemo(() => {
+    if (hasSlicedPolygon && preparedProfile?.polygon && preparedProfile.cutEdges) {
+      return buildSlicedSpecimenGeometry(
+        preparedProfile.polygon,
+        preparedProfile.cutEdges,
+        preparedProfile.thicknessRatio ?? 0.68,
+        true,
+      );
+    }
+    const shape = preparedProfile?.shape ?? customShape?.shape;
+    const bendAmount = preparedProfile?.bendAmount ?? customShape?.bendAmount ?? 0;
+    const cutCount = preparedProfile?.cutCount ?? 0;
+    const lengthScale = preparedProfile?.lengthScale ?? 1.0;
+    if (!powder && shape && ((shape !== 'block' && shape !== 'straight') || (cutCount > 0 && shape === 'straight'))) {
+      return createShapedMetalGeometry(morphology, shape, bendAmount, lengthScale);
+    }
+    return createStockSolidGeometry(morphology, substance);
+  }, [
+    powder,
+    hasSlicedPolygon,
+    preparedProfile?.polygon,
+    preparedProfile?.cutEdges,
+    preparedProfile?.thicknessRatio,
+    preparedProfile?.shape,
+    preparedProfile?.bendAmount,
+    preparedProfile?.cutCount,
+    preparedProfile?.lengthScale,
+    customShape?.shape,
+    customShape?.bendAmount,
+    morphology,
+    substance,
+  ]);
   useEffect(() => () => geometry.dispose(), [geometry]);
+  const slicedDualMaterials = useMemo(() => {
+    if (!hasSlicedPolygon) return null;
+    const mechProfile = getSolidMechanicalProfile(substance);
+    const isCrystal = mechProfile.canCleave;
+    const outer = new THREE.MeshPhysicalMaterial({
+      color: isCrystal ? color : new THREE.Color(mechProfile.oxidizedColor),
+      roughness: isCrystal ? Math.max(0.22, material.roughness) : 0.56,
+      metalness: isCrystal ? material.metalness : 0.54,
+      flatShading: isCrystal,
+    });
+    const fresh = new THREE.MeshPhysicalMaterial({
+      color: new THREE.Color(mechProfile.freshCutColor),
+      emissive: isCrystal ? new THREE.Color('#000000') : new THREE.Color('#f1f5f9'),
+      emissiveIntensity: isCrystal ? 0 : 0.24,
+      roughness: isCrystal ? 0.16 : 0.14,
+      metalness: isCrystal ? Math.max(0.2, material.metalness) : 0.80,
+      envMapIntensity: isCrystal ? 1.45 : 2.1,
+      flatShading: isCrystal,
+    });
+    return [outer, fresh];
+  }, [hasSlicedPolygon, substance, color.getHex(), material.roughness, material.metalness]);
+  useEffect(() => () => { slicedDualMaterials?.forEach(m => m.dispose()); }, [slicedDualMaterials]);
+  const isSinglePreparedSpecimen = !powder && Boolean(
+    preparedProfile || (customShape && customShape.shape !== 'block' && customShape.shape !== 'straight'),
+  );
+  const layoutMorphology: SolidMorphology = isSinglePreparedSpecimen ? 'NAIL' : morphology;
   const sceneVolume = vessel && density && density > 0 ? solidSceneVolume(vessel, mass / density) : 0;
   const initialMass = rows.reduce((sum, row) => sum + Math.max(row.mass_g, row.initialMass_g
     ?? (row.initialMoles !== undefined && chemical ? row.initialMoles * chemical.molarMass : row.mass_g)), 0);
   const initialSceneVolume = vessel && density && density > 0 ? solidSceneVolume(vessel, initialMass / density) : 0;
-  const referenceLayout = useMemo(() => !powder && vessel ? createStockSolidLayout(vessel.type, morphology, geometry,
+  const referenceLayout = useMemo(() => !powder && vessel ? createStockSolidLayout(vessel.type, layoutMorphology, geometry,
     sceneVolume, initialSceneVolume, baseY, !vessel.isSealed) : null,
-    [powder, vessel?.type, vessel?.isSealed, morphology, geometry, sceneVolume, initialSceneVolume, baseY]);
-  const motion = vessel?.stockMotion;
+    [powder, vessel?.type, vessel?.isSealed, layoutMorphology, geometry, sceneVolume, initialSceneVolume, baseY]);
+  // A growing hydrate can have only a trace of its former crystals left in
+  // the asynchronous grain snapshot. Until the new crystals arrive, render
+  // the current inventory with the same packed layout used for initial fill.
+  // Never expand the tiny surviving poses into overlapping giant crystals.
+  const motion = useMemo(() => {
+    const snapshot = vessel?.stockMotion;
+    if (!snapshot || morphology !== 'HYDRATE_CRYSTAL') return snapshot;
+    let represented = 0;
+    for (const grain of snapshot.grains) {
+      if (grain.formula === substance && grain.mass_g > 0) represented += grain.mass_g;
+    }
+    return represented + 1e-8 < mass ? undefined : snapshot;
+  }, [vessel?.stockMotion, morphology, substance, mass]);
   const layout = useMemo(() => {
     const poses = motion?.grains.filter(p => p.formula === substance && p.mass_g > 0);
     if (powder || !vessel || !poses?.length) return referenceLayout;
@@ -500,7 +584,7 @@ export const SolidSubstanceMesh = React.memo(function SolidSubstanceMesh({
       return { matrix, x: center.x, z: center.z, bottom: center.y - radius, top: center.y + radius, radius };
     }) };
   }, [motion, vessel?.position, vessel?.rotationY, vessel?.rotationZ, vessel?.physicalMotion, referenceLayout, powder, mass, substance, geometry, sceneVolume]);
-  const count = Math.max(1, layout?.pieces.length ?? stockSolidChunkCount(morphology));
+  const count = Math.max(1, layout?.pieces.length ?? stockSolidChunkCount(layoutMorphology));
   // A vessel may contain both filings and a nail of the same metal. Partition
   // the shared deposit by surviving substrate mass instead of drawing it twice.
   const attachedSceneVolume = vessel ? solidSceneVolume(vessel, staticAttachments.reduce((sum, attachment) => sum
@@ -512,15 +596,25 @@ export const SolidSubstanceMesh = React.memo(function SolidSubstanceMesh({
   const chunksRef = useRef<THREE.InstancedMesh>(null);
   const uploaded = useRef<{ mesh: THREE.InstancedMesh; layout: StockSolidLayout } | null>(null);
   const coatingFrame = () => {
-    if (!vessel || powder || !layout) return null;
-    const poses = motion?.grains.filter(p => p.formula === substance && p.mass_g > 0);
-    const factor = poses?.length ? Math.cbrt(Math.min(1, mass / poses.reduce((sum, p) => sum + p.mass_g, 0))) : 1;
+    const app = visualStore.getState();
+    const liveVessel = app.vessels[vesselId] ?? vessel;
+    if (!liveVessel || powder || !layout) return null;
+    const liveMotion = liveVessel.stockMotion ?? motion;
+    const poses = liveMotion?.grains.filter(p => p.formula === substance && p.mass_g > 0);
+    const liveRows = liveVessel.contents.filter(c => c.formula === substance && c.phase === 's'
+      && c.location !== 'filter' && c.location !== 'foam'
+      && !(attachedMetalMassForRow(liveVessel, c) > 0)
+      && (liveVessel.volume_ml <= 0.05 || !isSuspensionRow(c, liveVessel.contents, liveVessel.precipitateSubstance)));
+    const liveMass = liveRows.reduce((sum, row) => sum + Math.max(0, row.mass_g), 0) || mass;
+    const factor = poses?.length ? Math.cbrt(Math.min(1, liveMass / poses.reduce((sum, p) => sum + p.mass_g, 0))) : 1;
     const body = visualRuntime?.externallyStepped ? undefined : renderedVesselBody(vesselId)?.matrixWorld;
-    const app = visualStore.getState(), carried = moveCarriedVesselIds(app).has(vesselId);
-    return { vessel, geometry, carriers: layout.pieces.map((piece, i) => ({ id: poses?.[i]?.id,
-      share: mass / (attachments[0]?.substrateMass_g || mass) / layout.pieces.length, matrix: poses?.[i] ? visualRuntime?.externallyStepped
-        ? stockLocalMatrix(vessel, { ...poses[i], scale_m: poses[i].scale_m * factor }, body)
-        : presentedStockLocalMatrix(vessel, { ...poses[i], scale_m: poses[i].scale_m * factor }, body, carried) : piece.matrix })) };
+    const carried = moveCarriedVesselIds(app).has(vesselId);
+    const liveAttachments = metalSurfaceAppearances(liveVessel).filter(coating => sameMolecularFormula(coating.substrate, substance));
+    const subTotal = liveAttachments[0]?.substrateMass_g || liveMass;
+    return { vessel: liveVessel, geometry, carriers: layout.pieces.map((piece, i) => ({ id: poses?.[i]?.id,
+      share: liveMass / subTotal / layout.pieces.length, matrix: poses?.[i] ? visualRuntime?.externallyStepped
+        ? stockLocalMatrix(liveVessel, { ...poses[i], scale_m: poses[i].scale_m * factor }, body)
+        : presentedStockLocalMatrix(liveVessel, { ...poses[i], scale_m: poses[i].scale_m * factor }, body, carried) : piece.matrix })) };
   };
 
   useFrame(() => {
@@ -554,15 +648,17 @@ export const SolidSubstanceMesh = React.memo(function SolidSubstanceMesh({
   return <group name={`stock-solid-${substance}`}>
     {powder && vessel?.stockMotion?.grains.some(p => p.formula === substance && p.mass_g > 0) && density
       ? <ContactPowder vessel={vessel} formula={substance} mass_g={mass} density={density} color={material.color} />
-      : powder && powderGeometry ? <mesh geometry={powderGeometry} renderOrder={3}>
+      : powder && powderGeometry ? <mesh geometry={powderGeometry} raycast={NOOP_RAYCAST} renderOrder={3}>
       <meshStandardMaterial color={color} roughness={material.roughness} metalness={material.metalness}
         bumpMap={grainTexture} bumpScale={0.003} />
-    </mesh> : <instancedMesh ref={chunksRef} name={`stock_solid_${vesselId}_${substance}`} args={[geometry, undefined, count]} renderOrder={3}>
+    </mesh> : hasSlicedPolygon && slicedDualMaterials ? <instancedMesh ref={chunksRef} name={`stock_solid_${vesselId}_${substance}`} args={[geometry, slicedDualMaterials, count]} raycast={NOOP_RAYCAST} renderOrder={3} />
+    : <instancedMesh ref={chunksRef} name={`stock_solid_${vesselId}_${substance}`} args={[geometry, undefined, count]} raycast={NOOP_RAYCAST} renderOrder={3}>
       <meshPhysicalMaterial color={color} roughness={material.roughness} metalness={material.metalness}
         specularIntensity={material.specularIntensity} anisotropy={reduced ? 0 : material.anisotropy}
         clearcoat={deliquescence * 0.92} clearcoatRoughness={0.06}
         flatShading={material.flatShading} />
     </instancedMesh>}
+    {!powder && <ConformalPlatingSheath substrate={substance} readFrame={coatingFrame} capacity={count} />}
     {!powder && <MetalDepositLayers substrate={substance} readFrame={coatingFrame} capacity={count} />}
   </group>;
 });

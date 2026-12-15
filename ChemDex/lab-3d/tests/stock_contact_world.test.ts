@@ -238,5 +238,22 @@ describe('finite stock contacts, independent of drawing', () => {
     for (let i = 0; i < 120 && !snapshot.captures.length; i++) snapshot = r.advance(1 / 120, false);
     expect(snapshot.captures).toHaveLength(1);
     expect(snapshot.captures[0].pose.position_m[1]).toBeGreaterThan(-0.0286);
+    // Both bodies can settle. Compare the lower support point of the actual
+    // faceted grain with the top face of the block at capture, in block space.
+    const support = snapshot.grains.find(g => g.pose.formula === 'reference')!.pose;
+    const grain = snapshot.captures[0].pose;
+    const intoBlock = new Quaternion(...support.rotation).invert();
+    const offset = new Vector3(...grain.position_m).sub(new Vector3(...support.position_m)).applyQuaternion(intoBlock);
+    const orientation = intoBlock.multiply(new Quaternion(...grain.rotation));
+    let lowest = Infinity;
+    const point = new Vector3();
+    for (let i = 0; i < group.vertices.length; i += 3) {
+      point.fromArray(group.vertices, i).multiplyScalar(grain.scale_m).applyQuaternion(orientation).add(offset);
+      lowest = Math.min(lowest, point.y);
+    }
+    const halfSide = support.scale_m / 2;
+    expect(Math.max(Math.abs(offset.x), Math.abs(offset.z))).toBeLessThan(halfSide);
+    expect(offset.y).toBeGreaterThan(halfSide);
+    expect(Math.abs(lowest - halfSide)).toBeLessThan(0.0001);
   });
 });

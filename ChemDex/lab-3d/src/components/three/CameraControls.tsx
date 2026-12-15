@@ -52,8 +52,9 @@ export const CameraControls = React.memo(function CameraControls({
 
   const cameraPreset = useAppStore(state => state.cameraPreset);
   const cameraFocusPosition = useAppStore(state => state.cameraFocusPosition);
+  const detailFocus = useAppStore(state => !!state.detailFocusId);
   const tourFocus = useLabTour(state => state.active && !!state.vesselId);
-  const isDraggingVessel = useAppStore(state => !!state.draggingVesselId);
+  const isDraggingVessel = useAppStore(state => !!state.draggingVesselId || !!state.draggingPrepPieceId || state.isPrepInteracting);
   const isDraggingTool = useToolDockStore(state => state.dragging !== null);
   const cameraPanMode = useAppStore(state => state.cameraPanMode);
   const isScreenLocked = useAppStore(state => state.isScreenLocked);
@@ -96,6 +97,15 @@ export const CameraControls = React.memo(function CameraControls({
   useEffect(() => {
     isTransitioning.current = true;
 
+    if (cameraFocusPosition && detailFocus && !tourFocus) {
+      // Look down through the open rim toward the specimen. Stay outside
+      // the orbit minimum even in narrow viewports so interpolation can finish.
+      const [x, y, z] = cameraFocusPosition;
+      targetLookAt.current.set(x, y - 0.45, z);
+      targetCamPos.current.set(0, 0.78, 0.626).setLength(Math.max(3.62, minDistance + 0.1)).add(targetLookAt.current);
+      return;
+    }
+
     if (cameraFocusPosition) {
       targetLookAt.current.set(cameraFocusPosition[0], cameraFocusPosition[1] + 0.4, cameraFocusPosition[2]);
       targetCamPos.current.set(
@@ -129,9 +139,19 @@ export const CameraControls = React.memo(function CameraControls({
         targetLookAt.current.set(0, 0, 0);
         break;
     }
-  }, [cameraPreset, cameraFocusPosition, tourFocus]);
+  }, [cameraPreset, cameraFocusPosition, detailFocus, minDistance, tourFocus]);
 
   // Remove only the viewport overlay before OrbitControls updates at priority -1.
+  const prefersReducedMotionRef = useRef(false);
+  useEffect(() => {
+    if (typeof window === 'undefined' || !window.matchMedia) return;
+    const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
+    prefersReducedMotionRef.current = mq.matches;
+    const onChange = (e: MediaQueryListEvent) => { prefersReducedMotionRef.current = e.matches; };
+    mq.addEventListener?.('change', onChange);
+    return () => mq.removeEventListener?.('change', onChange);
+  }, []);
+
   useFrame(() => shakeProjection.current.restore(camera), -2);
 
   // Preset interpolation and impulse rendering are independent.
@@ -153,8 +173,7 @@ export const CameraControls = React.memo(function CameraControls({
         isTransitioning.current = false;
       }
     }
-    const prefersReducedMotion = typeof window !== 'undefined' && window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const shake = stepCameraShake(shakeState.current, simulationFrameDt(delta, useAppStore.getState()), !!prefersReducedMotion);
+    const shake = stepCameraShake(shakeState.current, simulationFrameDt(delta, useAppStore.getState()), prefersReducedMotionRef.current);
     shakeProjection.current.apply(camera, shake);
   });
 

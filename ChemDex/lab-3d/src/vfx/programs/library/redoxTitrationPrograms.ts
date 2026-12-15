@@ -43,10 +43,10 @@ export const REDOX_TITRATION_PROGRAMS: ReactionProgram[] = [
       }
     },
     explain: {
-      observation_vi: 'Trên bề mặt kẽm mọc ra các chùm tinh thể bạc hình kim lấp lánh (cây bạc Diana).',
-      observation_en: 'Glittering dendritic needles of pure metallic silver sprout from the zinc surface (Tree of Diana).',
-      why_vi: 'Zn có thế khử chuẩn (-0.76V) âm hơn nhiều so với Ag+ (+0.80V), thế khử deltaE = +1.56V đẩy mạnh kết tinh bạc.',
-      why_en: 'Electrochemical potential difference (+1.56V) drives rapid dendritic electrodeposition of silver.'
+      observation_vi: 'Trên bề mặt kẽm mọc nhanh các bụi tinh thể bạc dạng lông chim rẽ nhánh rậm rạp màu xám sáng đến trắng bạc dễ gãy (dày và tơi hơn cây bạc trên đồng).',
+      observation_en: 'Dense, highly branched, bushy feathery silver-grey crystalline whiskers sprout rapidly across the zinc granules.',
+      why_vi: 'Zn (-0.76 V) có thế khử chuẩn âm hơn nhiều so với Ag+ (+0.80 V, ΔE° = +1.56 V): quá thế cao thúc đẩy khuếch tán hạn chế tạo bụi nhánh lông chim rậm thay vì kim đơn dài như trên Cu.',
+      why_en: 'High electrochemical driving force (ΔE° = +1.56 V) drives diffusion-limited nucleation into bushy, fragile feathery silver fronds.'
     },
     confidence: 1.0
   },
@@ -132,10 +132,10 @@ export const REDOX_TITRATION_PROGRAMS: ReactionProgram[] = [
       }
     },
     explain: {
-      observation_vi: 'Bề mặt magie lập tức phủ lớp đồng đỏ nâu, tỏa nhiệt mạnh làm nóng cốc và dung dịch nhạt màu xanh.',
-      observation_en: 'Spongy reddish-brown copper rapidly encrusts the magnesium ribbon with vigorous exothermic heat.',
-      why_vi: 'Mg có thế điện cực cực âm (-2.37V) giải phóng nhiệt lượng khổng lồ (-536 kJ/mol) khi khử Cu2+.',
-      why_en: 'Immense redox driving force (+2.71 V) creates highly exothermic displacement.'
+      observation_vi: 'Bề mặt magie sủi bọt khí H₂ phụ mạnh, tỏa nhiệt nóng cốc và lập tức phủ lớp đồng bột xốp màu nâu đen/bồ hóng bám tơi trong khi dung dịch mất màu xanh lam.',
+      observation_en: 'Magnesium fizzles vigorously with side H2 evolution and strong heat, rapidly encrusting in dark brown-black powdery spongy copper as blue color fades.',
+      why_vi: 'Mg có thế điện cực cực âm (-2.37 V, ΔE° = +2.71 V, −536 kJ/mol): tạo mầm cực nhanh kèm khí H₂ từ Mg + H₂O làm đồng kết tủa dạng bột siêu mịn tối màu thay vì màng đỏ mịn.',
+      why_en: 'Immense driving force (ΔE° = +2.71 V) and concurrent H2 evolution precipitate finely divided, light-trapping dark brown-black copper sponge.'
     },
     confidence: 1.0
   },

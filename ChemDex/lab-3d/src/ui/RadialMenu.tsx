@@ -251,11 +251,11 @@ export const RadialMenu: React.FC = () => {
       onPointerDown={e => e.stopPropagation()}
     >
       {/* Central target badge */}
-      <div className="absolute -translate-x-1/2 -translate-y-1/2 w-14 h-14 rounded-full bg-slate-900/95 border border-slate-700/80 shadow-2xl flex flex-col items-center justify-center p-1 backdrop-blur-md">
-        <span className="text-[10px] font-bold text-slate-200 truncate max-w-[48px]">
+      <div className="absolute -translate-x-1/2 -translate-y-1/2 w-14 h-14 rounded-full bg-white/95 border border-slate-200 shadow-lg flex flex-col items-center justify-center p-1 backdrop-blur-md">
+        <span className="text-[10px] font-bold text-slate-800 truncate max-w-[48px]">
           {targetBurner ? (lang === 'vi' ? uiText('Đèn cồn') : 'Burner') : targetVessel!.name.split(' ')[0]}
         </span>
-        <span className={`text-[8px] font-mono ${targetBurner ? (burnerIsBurning(targetBurner) ? 'text-orange-400' : 'text-slate-400') : 'text-cyan-400'}`}>
+        <span className={`text-[8px] font-mono font-semibold ${targetBurner ? (burnerIsBurning(targetBurner) ? 'text-orange-600' : 'text-slate-500') : 'text-sky-600'}`}>
           {targetBurner ? `${(targetBurner.fuelLevel_ml ?? 120).toFixed(0)} mL` : `${targetVessel!.volume_ml} mL`}
         </span>
       </div>
@@ -279,11 +279,11 @@ export const RadialMenu: React.FC = () => {
             style={{
               transform: `translate(${btnX - 22}px, ${btnY - 22}px)`
             }}
-            className={`absolute w-11 h-11 rounded-2xl bg-slate-900/90 border border-slate-700/80 shadow-xl flex flex-col items-center justify-center transition-all duration-150 active:scale-90 group backdrop-blur-md ${item.color}`}
+            className={`absolute w-11 h-11 rounded-2xl bg-white/95 border border-slate-200/95 shadow-md flex flex-col items-center justify-center transition-all duration-150 active:scale-90 group backdrop-blur-md hover:border-sky-300 cursor-pointer ${item.color}`}
             title={label}
           >
             <Icon className="w-4 h-4 transition-transform group-hover:scale-110" />
-            <span className="text-[7.5px] font-semibold text-slate-300 opacity-90 truncate max-w-[38px] leading-tight">
+            <span className="text-[7.5px] font-semibold text-slate-700 opacity-95 truncate max-w-[38px] leading-tight">
               {label}
             </span>
           </button>

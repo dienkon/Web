@@ -1,9 +1,11 @@
 import React, { useMemo, useState } from 'react';
 import { Flame, Sparkles, ShieldAlert, RefreshCw, FileText, ChevronRight, X, Zap } from 'lucide-react';
+import { HOT_PLATE_RECEIVERS, STUDY_PLATE_TARGET, onHotPlate } from '../engine/hotPlateEnergy';
 import { useAppStore } from '../store/useAppStore';
 import { useLabTour } from '../store/useLabTour';
 import { identifySpecies, sameMolecularFormula } from '../science/speciesIdentity';
 import { analyzeChemicalEquation } from '../science/equationAnalyzer';
+import { detectLiveChainedReactions } from '../engine/chainedReactions';
 import { ChemicalFormula } from './ChemicalEquationView';
 import type { VesselState } from '../types/chemistry';
 
@@ -22,6 +24,7 @@ export interface WorkbenchGuidanceItem {
   title: string;
   detail: string;
   targetTemp_c?: number;
+  plateTarget_c?: number;
   suggestChemical?: string;
 }
 
@@ -144,20 +147,23 @@ export function diagnoseWorkbenchGuidance(
     const hasDryHydrate =
       vessel.volume_ml < 0.5 &&
       vessel.contents.some(c => c.phase === 's' && c.mass_g > 1e-3 && c.formula.includes('CuSO4·5H2O'));
-    if (hasDryHydrate && temp < 105) {
+    if (hasDryHydrate && temp < 105 && !vessel.isSealed && !vessel.isLocked && !vessel.id.startsWith('lesson_vessel_')) {
+      const supported = HOT_PLATE_RECEIVERS.includes(vessel.type);
+      if (Object.values(vessels).some(p => p.hotPlate?.isOn && onHotPlate(p, vessel))) continue;
       items.push({
         id: `heat-hydrate-${vessel.id}`,
         kind: 'heat_required',
         vesselId: vessel.id,
         vesselName: vessel.name,
-        targetTemp_c: 160,
+        targetTemp_c: 105,
+        plateTarget_c: supported ? STUDY_PLATE_TARGET.hydrate : undefined,
         title: t(
-          `Heat blue CuSO₄·5H₂O crystals (> 110 °C) to dehydrate`,
-          `Đun nóng tinh thể CuSO₄·5H₂O (> 110 °C) để tách nước kết tinh`
+          `Watch blue CuSO₄·5H₂O lose water as it heats`,
+          `Quan sát CuSO₄·5H₂O đổi màu khi nóng dần`
         ),
         detail: t(
           `Heating drives off water of crystallization, turning blue pentahydrate crystals into white anhydrous CuSO₄.`,
-          `Khi nung nóng, muối ngậm nước màu xanh lam mất dần H₂O chuyển thành bột CuSO₄ khan màu trắng.`
+          `Tinh thể xanh lam mất dần H₂O và xuất hiện những mảng bột trắng.`
         ),
       });
       continue;
@@ -269,12 +275,19 @@ export const ContextualLabGuideHUD = React.memo(function ContextualLabGuideHUD({
     for (const id of s.vesselIds) {
       const v = s.vessels[id];
       if (!v || v.isShattered) continue;
+      if (v.type === 'hot_plate') {
+        parts.push(id + (v.hotPlate?.isOn ? '|on|' + v.position.join(',') : '|off'));
+        continue;
+      }
       const tempBucket = Math.floor((v.temperature_c ?? 25) / 5);
       const hasOrg = (v.immiscibleOrganicVolume_ml ?? 0) > 0.2 ? '1' : '0';
       const dryFlag = v.volume_ml < 0.5 ? 'd' : 'w';
       const kin = s.activeKinetics[id];
       const kinBucket = kin ? `${kin.reactionId}:${Math.round((kin.progress ?? 0) * 20)}` : '';
-      parts.push(`${id}|${v.substances.join(',')}|${tempBucket}|${hasOrg}|${dryFlag}|${kinBucket}`);
+      const sealFlag = v.isSealed ? 's' : 'o';
+      const airOxBucket = Math.round((v.airOxygenAbsorbed_g ?? 0) * 1000);
+      const noFluxFlag = (v.gasFlux?.generated_mol_s?.NO ?? 0) > 1e-8 ? 'n' : '';
+      parts.push(`${id}|${v.substances.join(',')}|${tempBucket}|${hasOrg}|${dryFlag}|${sealFlag}|${airOxBucket}|${noFluxFlag}|${kinBucket}`);
     }
     return parts.join(';');
   });
@@ -308,6 +321,24 @@ export const ContextualLabGuideHUD = React.memo(function ContextualLabGuideHUD({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [diagnosticSignature, tourActive, isPresentationMode]);
 
+  const activeChainedSteps = useMemo(() => {
+    if (tourActive || isPresentationMode) return [];
+    const st = useAppStore.getState();
+    const targetId = activeKinInfo?.vesselId ?? st.selectedVesselId ?? st.vesselIds[0];
+    const targetVessel = targetId ? st.vessels[targetId] : null;
+    if (targetVessel) {
+      const steps = detectLiveChainedReactions(targetVessel, st.activeKinetics[targetVessel.id]);
+      if (steps.length > 0) return steps;
+    }
+    for (const id of st.vesselIds) {
+      const v = st.vessels[id];
+      const steps = detectLiveChainedReactions(v, st.activeKinetics[id]);
+      if (steps.length > 0) return steps;
+    }
+    return [];
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [diagnosticSignature, activeKinInfo?.vesselId, tourActive, isPresentationMode]);
+
   if (tourActive || isPresentationMode) return null;
 
   const t = (en: string, vi: string) => (language === 'en' ? en : vi);
@@ -326,26 +357,26 @@ export const ContextualLabGuideHUD = React.memo(function ContextualLabGuideHUD({
           className="absolute top-14 right-3 z-20 max-w-xs sm:max-w-sm pointer-events-auto animate-in fade-in duration-200"
         >
           <div
-            className={`rounded-xl border backdrop-blur-md p-3 shadow-lg text-xs space-y-2 ${
+            className={`rounded-2xl border backdrop-blur-xl p-3 shadow-[0_12px_32px_rgba(15,23,42,0.12)] text-xs space-y-2 ${
               topGuidance.kind === 'passivation'
-                ? 'bg-indigo-950/90 border-indigo-400/40 text-indigo-100'
+                ? 'bg-white/95 border-indigo-200 text-slate-800'
                 : topGuidance.kind === 'acid_dilution_safety'
-                  ? 'bg-amber-950/90 border-amber-400/50 text-amber-100'
-                  : 'bg-slate-900/90 border-cyan-400/40 text-slate-100'
+                  ? 'bg-white/95 border-amber-300 text-slate-800'
+                  : 'bg-white/95 border-sky-200 text-slate-800'
             }`}
           >
             <div className="flex items-start justify-between gap-2">
-              <div className="flex items-center gap-1.5 font-bold leading-snug">
+              <div className="flex items-center gap-1.5 font-bold leading-snug text-slate-900">
                 {topGuidance.kind === 'passivation' ? (
-                  <ShieldAlert size={14} className="text-indigo-300 shrink-0" />
+                  <ShieldAlert size={14} className="text-indigo-600 shrink-0" />
                 ) : topGuidance.kind === 'heat_required' ? (
-                  <Flame size={14} className="text-amber-400 shrink-0" />
+                  <Flame size={14} className="text-amber-500 shrink-0" />
                 ) : topGuidance.kind === 'extraction_hint' ? (
-                  <RefreshCw size={14} className="text-emerald-300 shrink-0" />
+                  <RefreshCw size={14} className="text-emerald-600 shrink-0" />
                 ) : topGuidance.kind === 'acid_dilution_safety' ? (
-                  <ShieldAlert size={14} className="text-amber-300 shrink-0" />
+                  <ShieldAlert size={14} className="text-amber-600 shrink-0" />
                 ) : (
-                  <Sparkles size={14} className="text-cyan-300 shrink-0" />
+                  <Sparkles size={14} className="text-sky-600 shrink-0" />
                 )}
                 <span>{topGuidance.title}</span>
               </div>
@@ -353,16 +384,16 @@ export const ContextualLabGuideHUD = React.memo(function ContextualLabGuideHUD({
                 type="button"
                 aria-label={t('Dismiss hint', 'Ẩn gợi ý')}
                 onClick={() => setDismissedIds(prev => ({ ...prev, [topGuidance.id]: true }))}
-                className="text-slate-400 hover:text-white p-0.5 rounded cursor-pointer"
+                className="text-slate-400 hover:text-slate-700 hover:bg-slate-100 p-0.5 rounded cursor-pointer"
               >
                 <X size={13} />
               </button>
             </div>
 
-            <p className="text-[11px] leading-relaxed text-slate-300">{topGuidance.detail}</p>
+            <p className="text-[11px] leading-relaxed text-slate-600">{topGuidance.detail}</p>
 
             <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5">
-              <span className="text-[10px] font-mono text-slate-400 truncate">
+              <span className="text-[10px] font-mono text-slate-500 truncate">
                 📍 {topGuidance.vesselName}
               </span>
 
@@ -372,16 +403,23 @@ export const ContextualLabGuideHUD = React.memo(function ContextualLabGuideHUD({
                   onClick={() => {
                     const st = useAppStore.getState();
                     st.openVesselInfo(topGuidance.vesselId);
+                    if (topGuidance.plateTarget_c) {
+                      if (st.setStudyHeat(topGuidance.vesselId, topGuidance.plateTarget_c))
+                        st.focusVessel(topGuidance.vesselId, true);
+                      return;
+                    }
                     st.focusVessel(topGuidance.vesselId);
                     if (st.burnerIds.length === 0) {
                       st.addBurner();
                     }
                   }}
-                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-[10px] transition-colors cursor-pointer"
+                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-amber-500 hover:bg-amber-600 text-white font-bold text-[10px] shadow-xs transition-colors cursor-pointer"
                 >
                   <Flame size={11} />
                   <span>
-                    {t(
+                    {topGuidance.plateTarget_c
+                      ? t('Heat on plate', 'Bật bếp') + ' · ' + topGuidance.plateTarget_c + ' °C'
+                      : t(
                       `Bring Burner (> ${topGuidance.targetTemp_c ?? 75} °C)`,
                       `Đặt đèn cồn (> ${topGuidance.targetTemp_c ?? 75} °C)`
                     )}
@@ -400,7 +438,7 @@ export const ContextualLabGuideHUD = React.memo(function ContextualLabGuideHUD({
                       targetVesselId: topGuidance.vesselId,
                     });
                   }}
-                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-cyan-400 hover:bg-cyan-300 text-slate-950 font-bold text-[10px] transition-colors cursor-pointer"
+                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-sky-600 hover:bg-sky-700 text-white font-bold text-[10px] shadow-xs transition-colors cursor-pointer"
                 >
                   <Sparkles size={11} />
                   <span>{t('Add MnO₂ catalyst', '+ Thêm xúc tác MnO₂')}</span>
@@ -415,7 +453,7 @@ export const ContextualLabGuideHUD = React.memo(function ContextualLabGuideHUD({
                     st.setSelectedVesselId(topGuidance.vesselId);
                     st.stirVessel(topGuidance.vesselId);
                   }}
-                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-400 hover:bg-emerald-300 text-slate-950 font-bold text-[10px] transition-colors cursor-pointer"
+                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-[10px] shadow-xs transition-colors cursor-pointer"
                 >
                   <RefreshCw size={11} />
                   <span>{t('Stir to extract', 'Khuấy chiết ngay')}</span>
@@ -432,25 +470,25 @@ export const ContextualLabGuideHUD = React.memo(function ContextualLabGuideHUD({
           data-testid="live-reaction-hud"
           className="absolute bottom-16 left-1/2 -translate-x-1/2 z-20 w-[min(94%,34rem)] pointer-events-auto"
         >
-          <div className="rounded-2xl border border-slate-700/80 bg-slate-950/90 backdrop-blur-md px-3.5 py-2.5 text-slate-100 shadow-2xl space-y-1.5">
+          <div className="rounded-2xl border border-slate-200/95 bg-white/95 backdrop-blur-xl px-3.5 py-2.5 text-slate-800 shadow-[0_14px_34px_rgba(15,23,42,0.12)] space-y-1.5">
             <div className="flex items-center justify-between gap-2">
               <div className="flex flex-wrap items-center gap-1.5 text-[10px]">
-                <span className="inline-flex items-center gap-1 font-bold uppercase tracking-wider text-emerald-300">
-                  <span className={`w-1.5 h-1.5 rounded-full bg-emerald-400 ${activeKinInfo ? 'animate-ping' : ''}`} />
+                <span className="inline-flex items-center gap-1 font-bold uppercase tracking-wider text-emerald-700">
+                  <span className={`w-1.5 h-1.5 rounded-full bg-emerald-500 ${activeKinInfo ? 'animate-ping' : ''}`} />
                   {language === 'en' ? analyzedBanner.classification_en : analyzedBanner.classification_vi}
                 </span>
                 {analyzedBanner.isRedox && (
-                  <span className="inline-flex items-center gap-0.5 px-1.5 py-0.2 rounded bg-amber-500/20 text-amber-300 font-semibold">
+                  <span className="inline-flex items-center gap-0.5 px-1.5 py-0.2 rounded bg-amber-50 border border-amber-200 text-amber-700 font-semibold">
                     <Zap size={9} /> e⁻
                   </span>
                 )}
                 {lastMixResult?.new_vessel_state?.has_precipitate && (
-                  <span className="px-1.5 py-0.2 rounded bg-amber-400/15 text-amber-200 font-semibold">
+                  <span className="px-1.5 py-0.2 rounded bg-amber-50 border border-amber-200 text-amber-700 font-semibold">
                     ↓ {t('Precipitate', 'Kết tủa')}
                   </span>
                 )}
                 {lastMixResult?.new_vessel_state?.has_gas && (
-                  <span className="px-1.5 py-0.2 rounded bg-sky-400/15 text-sky-200 font-semibold">
+                  <span className="px-1.5 py-0.2 rounded bg-sky-50 border border-sky-200 text-sky-700 font-semibold">
                     ↑ {t('Gas', 'Khí')}
                   </span>
                 )}
@@ -460,7 +498,7 @@ export const ContextualLabGuideHUD = React.memo(function ContextualLabGuideHUD({
                 <button
                   type="button"
                   onClick={onOpenReactionInspector}
-                  className="inline-flex items-center gap-0.5 px-2 py-0.5 rounded-md bg-cyan-500/20 hover:bg-cyan-500/30 text-cyan-200 text-[10px] font-semibold transition-colors cursor-pointer"
+                  className="inline-flex items-center gap-0.5 px-2 py-0.5 rounded-md bg-sky-50 hover:bg-sky-100 border border-sky-200/90 text-sky-700 text-[10px] font-semibold transition-colors cursor-pointer"
                 >
                   <span>{t('Ion & Redox', 'Ion & Cân bằng e')}</span>
                   <ChevronRight size={11} />
@@ -468,7 +506,7 @@ export const ContextualLabGuideHUD = React.memo(function ContextualLabGuideHUD({
                 <button
                   type="button"
                   onClick={() => useAppStore.getState().setLabReportOpen(true)}
-                  className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-slate-800 hover:bg-slate-700 text-slate-200 text-[10px] font-semibold transition-colors cursor-pointer"
+                  className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-slate-100 hover:bg-slate-200/80 border border-slate-200 text-slate-700 text-[10px] font-semibold transition-colors cursor-pointer"
                   title={t('Insert into Lab Report', 'Ghi vào Báo cáo thí nghiệm')}
                 >
                   <FileText size={10} />
@@ -478,7 +516,7 @@ export const ContextualLabGuideHUD = React.memo(function ContextualLabGuideHUD({
                   type="button"
                   aria-label={t('Dismiss reaction banner', 'Đóng thanh phương trình')}
                   onClick={() => setDismissedEquation(displayEquation)}
-                  className="p-0.5 text-slate-400 hover:text-white rounded cursor-pointer"
+                  className="p-0.5 text-slate-400 hover:text-slate-700 hover:bg-slate-100 rounded cursor-pointer"
                 >
                   <X size={13} />
                 </button>
@@ -486,32 +524,62 @@ export const ContextualLabGuideHUD = React.memo(function ContextualLabGuideHUD({
             </div>
 
             {/* Formatted Compact Molecular Equation */}
-            <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs text-emerald-200 leading-snug">
+            <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs font-semibold text-slate-900 leading-snug">
               {analyzedBanner.reactants.map((r, i) => (
                 <React.Fragment key={`br-${i}`}>
-                  {i > 0 && <span className="text-slate-500">+</span>}
+                  {i > 0 && <span className="text-slate-400">+</span>}
                   <span>
-                    {r.coeffText && <b className="text-cyan-300 mr-0.5">{r.coeffText}</b>}
+                    {r.coeffText && <b className="text-sky-700 mr-0.5">{r.coeffText}</b>}
                     <ChemicalFormula formula={`${r.formula}${r.symbol ?? ''}`} />
                   </span>
                 </React.Fragment>
               ))}
-              <span className="text-cyan-400 font-bold mx-0.5">{analyzedBanner.isReversible ? '⇌' : '→'}</span>
+              <span className="text-sky-600 font-bold mx-0.5">{analyzedBanner.isReversible ? '⇌' : '→'}</span>
               {analyzedBanner.products.map((p, i) => (
                 <React.Fragment key={`bp-${i}`}>
-                  {i > 0 && <span className="text-slate-500">+</span>}
+                  {i > 0 && <span className="text-slate-400">+</span>}
                   <span>
-                    {p.coeffText && <b className="text-cyan-300 mr-0.5">{p.coeffText}</b>}
+                    {p.coeffText && <b className="text-sky-700 mr-0.5">{p.coeffText}</b>}
                     <ChemicalFormula formula={`${p.formula}${p.symbol ?? ''}`} />
                   </span>
                 </React.Fragment>
               ))}
             </div>
 
+            {activeChainedSteps.length > 0 && (
+              <div
+                data-testid="live-chained-reactions"
+                className="pt-1.5 mt-1 border-t border-slate-200/80 space-y-1"
+              >
+                {activeChainedSteps.slice(0, 2).map(step => (
+                  <div
+                    key={step.id}
+                    className={`flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5 rounded-lg px-2 py-1 text-[10.5px] border ${
+                      step.tone === 'amber'
+                        ? 'bg-amber-50 border-amber-200 text-amber-900'
+                        : step.tone === 'rose'
+                          ? 'bg-rose-50 border-rose-200 text-rose-900'
+                          : step.tone === 'emerald'
+                            ? 'bg-emerald-50 border-emerald-200 text-emerald-900'
+                            : 'bg-sky-50 border-sky-200 text-sky-900'
+                    }`}
+                  >
+                    <span className="inline-flex items-center gap-1 font-bold shrink-0">
+                      <Zap size={10} className="shrink-0" />
+                      {language === 'en' ? step.stageLabel_en : step.stageLabel_vi}
+                    </span>
+                    <span className="font-mono text-[10.5px] font-semibold tracking-tight opacity-95">
+                      {step.equation}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            )}
+
             {activeKinInfo && (
-              <div className="h-1 w-full rounded-full bg-slate-800 overflow-hidden">
+              <div className="h-1 w-full rounded-full bg-slate-200 overflow-hidden">
                 <div
-                  className="h-full bg-gradient-to-r from-cyan-400 to-emerald-400 transition-all duration-150"
+                  className="h-full bg-gradient-to-r from-sky-500 to-emerald-500 transition-all duration-150"
                   style={{ width: `${Math.min(100, Math.max(3, activeKinInfo.progress * 100))}%` }}
                 />
               </div>

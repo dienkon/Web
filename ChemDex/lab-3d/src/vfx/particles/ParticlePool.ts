@@ -104,8 +104,27 @@ export class ParticlePool {
     return true;
   }
 
+  private ensureAttributes(mesh: THREE.InstancedMesh): THREE.InstancedBufferAttribute {
+    let opacity = mesh.geometry.getAttribute('instanceOpacity') as THREE.InstancedBufferAttribute | undefined;
+    if (!opacity || opacity.count !== this.maxCount) {
+      opacity = new THREE.InstancedBufferAttribute(new Float32Array(this.maxCount), 1);
+      opacity.setUsage(THREE.DynamicDrawUsage);
+      mesh.geometry.setAttribute('instanceOpacity', opacity);
+    }
+    if (!mesh.instanceColor) {
+      ParticlePool.scratchColor.setRGB(1, 1, 1);
+      mesh.setColorAt(0, ParticlePool.scratchColor);
+      if (mesh.instanceColor) {
+        mesh.instanceColor.setUsage(THREE.DynamicDrawUsage);
+        mesh.instanceColor.needsUpdate = true;
+      }
+    }
+    return opacity;
+  }
+
   public init(mesh: THREE.InstancedMesh): void {
     if (!mesh) return;
+    this.ensureAttributes(mesh);
     this.clear(mesh);
     this.initializedMeshes.add(mesh);
   }
@@ -123,6 +142,7 @@ export class ParticlePool {
     if (!this.initializedMeshes.has(mesh)) {
       // Bursts can arrive before the first frame. Initializing GPU state must
       // not discard those live particles or restart their lifetime.
+      this.ensureAttributes(mesh);
       mesh.count = 0;
       mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
       this.initializedMeshes.add(mesh);
@@ -139,12 +159,7 @@ export class ParticlePool {
     // Pausing stops simulation, but camera billboarding and newly queued
     // action-time bursts can still upload their current geometry.
     const step = Number.isFinite(dt) && dt > 0 ? dt : 0;
-    let opacity = mesh.geometry.getAttribute('instanceOpacity') as THREE.InstancedBufferAttribute | undefined;
-    if (!opacity || opacity.count !== this.maxCount) {
-      opacity = new THREE.InstancedBufferAttribute(new Float32Array(this.maxCount), 1);
-      opacity.setUsage(THREE.DynamicDrawUsage);
-      mesh.geometry.setAttribute('instanceOpacity', opacity);
-    }
+    const opacity = this.ensureAttributes(mesh);
 
     let updatedInstances = 0;
     const count = this.particles.length;

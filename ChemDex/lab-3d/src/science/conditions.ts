@@ -29,6 +29,7 @@ export interface ConditionAssessment {
 const CONCENTRATED_ACID_CASES: Record<string, 'HNO3' | 'H2SO4'> = {
   cu_hno3_conc: 'HNO3',
   cu_conc_h2so4: 'H2SO4',
+  carbon_snake_sucrose: 'H2SO4',
   kcl_conc_h2so4: 'H2SO4',
   water_into_h2so4: 'H2SO4',
   h2so4_dilution: 'H2SO4',
@@ -123,6 +124,9 @@ export function assessProgramConditions(
   const unmet: string[] = [];
   const reactantThreshold = Number.isFinite(env.reactantThreshold_mol) && env.reactantThreshold_mol! >= 0
     ? env.reactantThreshold_mol! : REAGENT_AMOUNT_THRESHOLD_MOL;
+  if (program.id === 'fe_cl2_burn' && ((env.volume_ml ?? 0) > 0.01
+    || !contents.some(c => c.formula === 'Fe (wire)' && c.phase === 's' && c.moles > 0)))
+    unmet.push('Mẫu này cần dây Fe trong buồng khí khô.');
   const copperAmmonia = program.id === 'cuso4_nh3';
   const landolt = program.id === 'iodine_clock';
   if (contents.length > 0 || env.requireInventory) {
@@ -154,6 +158,9 @@ export function assessProgramConditions(
   if (conditions?.sealed !== undefined && env.isSealed !== conditions.sealed)
     unmet.push(conditions.sealed ? 'Kịch bản cần bình kín.' : 'Kịch bản cần bình mở.');
   if (conditions?.minTemp_c !== undefined && temperature < conditions.minTemp_c) unmet.push(`Nhiệt độ mẫu chưa đạt ${conditions.minTemp_c} °C của kịch bản.`);
+  // The foaming variant requires a surfactant. KI is the catalyst.
+  if (program.id === 'elephant_toothpaste_3d' && !present(contents, 'SDS', 'aq'))
+    unmet.push('Cần chất hoạt động bề mặt để giữ bọt khí.');
   const catalysts = program.chemistry.species.filter(item => item.role === 'catalyst');
   for (const catalyst of catalysts) {
     if (!present(contents, catalyst.formula, catalyst.phase)) unmet.push(`Thiếu xúc tác hoặc pha phù hợp của ${catalyst.formula}.`);

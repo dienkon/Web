@@ -267,10 +267,34 @@ function dispatchAtomUpdate(atom: EffectAtom<any>, handle: AtomHandle, dt: numbe
     case 'exothermicGlowOverlay':
     case 'flareLightCast':
     case 'flameCone':
-    case 'pyrotechnicSparks': {
-      const isMg = atom.name === 'magnesiumRibbonBurn';
-      const glowColor = isMg ? '#fffbeb' : typeof p.glowColor === 'string' ? p.glowColor : typeof p.color === 'string' ? p.color : '#fb923c';
-      signal = Math.sin(Math.min(1, prog) * Math.PI) * (isMg ? 2.2 : 1.25);
+    case 'pyrotechnicSparks':
+    case 'thermiteMoltenSpout':
+    case 'luminolAndGlowstick':
+    case 'hydrogenFlameFaint':
+    case 'splintFlameResponse':
+    case 'afterimageBloom':
+    case 'flameColorByElement': {
+      const isMg = atom.name === 'magnesiumRibbonBurn' || atom.name === 'afterimageBloom';
+      const isThermite = atom.name === 'thermiteMoltenSpout';
+      const isLuminol = atom.name === 'luminolAndGlowstick';
+      const isH2 = atom.name === 'hydrogenFlameFaint';
+      const glowColor = isMg
+        ? '#fffbeb'
+        : isThermite
+          ? '#fde047'
+          : isLuminol
+            ? (typeof p.glowColor === 'string' ? p.glowColor : '#38bdf8')
+            : isH2
+              ? '#60a5fa'
+              : typeof p.glowColor === 'string'
+                ? p.glowColor
+                : typeof p.flameColor === 'string'
+                  ? p.flameColor
+                  : typeof p.color === 'string'
+                    ? p.color
+                    : '#fb923c';
+      const peakScale = isMg ? 2.4 : isThermite ? 2.6 : isLuminol ? 1.85 : isH2 ? 1.4 : 1.3;
+      signal = Math.sin(Math.min(1, prog) * Math.PI) * peakScale;
       if (id) {
         updateVesselVisualChannels(id, {
           blackbodyGlow: Math.max(current?.blackbodyGlow ?? 0, signal),

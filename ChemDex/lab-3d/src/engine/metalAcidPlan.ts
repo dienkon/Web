@@ -55,7 +55,7 @@ export function metalAcidMaximumExtent(kinetics: ActiveKineticsState): number {
 }
 
 /** Qualitative surface model, NOT a fitted kinetic law. The existing program
- * duration sets an illustrative reference at 25 C, 1 M HCl and 0.1 g metal.
+ * half-time sets an illustrative reference at 25 C, 1 M HCl and 0.1 g metal.
  * Smaller granules expose more area per mass; ribbon has approximately constant
  * broad-face area. Q10=2 and grinding/stirring multipliers are explicit teaching
  * assumptions, not measured parameters for Mg/Zn/Fe.
@@ -66,7 +66,7 @@ export function metalAcidMaximumExtent(kinetics: ActiveKineticsState): number {
 export function metalAcidProgressRate(kinetics: ActiveKineticsState, current: VesselState,
   stirred = false, progress = kinetics.progress, contactFraction = reactionStockContactFraction(kinetics.program, current)): number {
   if (kinetics.rateModel !== 'metal_hcl' || !kinetics.program || !kinetics.initialVesselBaseline
-    || !(kinetics.duration > 0) || !(current.volume_ml > 0) || !Number.isFinite(current.temperature_c)
+    || !(kinetics.program.chemistry.kinetics.halfTime_s > 0) || !(current.volume_ml > 0) || !Number.isFinite(current.temperature_c)
     || !Number.isFinite(progress) || current.isShattered || progress >= 1) return 0;
   const metal = kinetics.program.chemistry.species.find(item => item.role === 'reactant' && item.phase === 's')!;
   const baseline = kinetics.initialVesselBaseline;
@@ -85,7 +85,7 @@ export function metalAcidProgressRate(kinetics: ActiveKineticsState, current: Ve
   const temperatureFactor = Math.max(0.05, Math.min(16, 2 ** ((current.temperature_c - 25) / 10)));
   const grinding = current.isPulverized ? 5 : 1;
   const stirring = stirred ? 1 + (kinetics.program.chemistry.kinetics?.stirSensitivity ?? 0.5) : 1;
-  return contactFraction * (1 - (kinetics.replayProgressBase ?? 0)) * referenceMoles / extent / kinetics.duration * massFactor * areaFactor
+  return contactFraction * (1 - (kinetics.replayProgressBase ?? 0)) * referenceMoles / extent / (2 * kinetics.program.chemistry.kinetics.halfTime_s) * massFactor * areaFactor
     * acidConcentration * temperatureFactor * grinding * stirring;
 }
 

@@ -8,6 +8,7 @@ import { liquidGeometry, liquidLevelForVolume } from '../../science/vesselDimens
 import { vesselContours } from '../../science/vesselContours';
 import { liquidSurfaceVolume } from '../../engine/waterPhase';
 import { identifySpecies } from '../../science/speciesIdentity';
+import { NOOP_RAYCAST } from '../../utils/raycast';
 import type { VesselState, VesselType } from '../../types/chemistry';
 
 const dissolutionPlumeLatheCache = new Map<VesselType, { geometry: THREE.LatheGeometry; floorY: number }>();
@@ -19,7 +20,7 @@ function getSharedDissolutionPlumeLathe(vesselType: VesselType) {
   const inner = vesselContours(vesselType).inner;
   const pts = inner
     .filter(([r]) => r > 0.004)
-    .map(([r, y]) => new THREE.Vector2(Math.max(0.003, r * 0.92), y));
+    .map(([r, y]) => new THREE.Vector2(Math.max(0.003, r * 0.988), y));
   if (pts.length < 2) return null;
   const entry = { geometry: new THREE.LatheGeometry(pts, 32), floorY };
   dissolutionPlumeLatheCache.set(vesselType, entry);
@@ -192,9 +193,14 @@ export const DissolutionPlumeLayer = React.memo(function DissolutionPlumeLayer({
       uniforms,
       vertexShader: /* glsl */ `
         varying vec3 vLocalPos;
+        varying vec3 vViewNormal;
+        varying vec3 vViewPos;
         void main() {
           vLocalPos = position;
-          gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+          vec4 mvPos = modelViewMatrix * vec4(position, 1.0);
+          vViewPos = mvPos.xyz;
+          vViewNormal = normalize(normalMatrix * normal);
+          gl_Position = projectionMatrix * mvPos;
         }
       `,
       fragmentShader: /* glsl */ `
@@ -206,6 +212,8 @@ export const DissolutionPlumeLayer = React.memo(function DissolutionPlumeLayer({
         uniform float uStrength;
         uniform vec3 uColor;
         varying vec3 vLocalPos;
+        varying vec3 vViewNormal;
+        varying vec3 vViewPos;
 
         float fastPlumeCurl(vec3 p) {
           float a = sin(p.x * 1.15 + cos(p.y * 1.32 + p.z * 0.88)) * cos(p.z * 1.21 - sin(p.x * 0.85 + p.y * 1.12));
@@ -223,10 +231,9 @@ export const DissolutionPlumeLayer = React.memo(function DissolutionPlumeLayer({
           // Unstirred solute forms a dense saturated cushion near the floor; stirring lifts helical tendrils.
           float stirFactor = clamp(abs(uVortexSpeed) * 0.18, 0.0, 1.0);
           float verticalReach = mix(0.32, 0.92, stirFactor);
-          float verticalProfile = exp(-h / max(0.08, verticalReach)) * (1.0 - smoothstep(0.82, 1.0, h));
+          float verticalProfile = smoothstep(0.0, 0.04, h) * exp(-h / max(0.08, verticalReach)) * (1.0 - smoothstep(0.82, 1.0, h));
 
           float theta = atan(vLocalPos.z, vLocalPos.x);
-          float r = length(vLocalPos.xz);
           float helix = sin(theta * 3.0 + h * (5.0 + stirFactor * 9.0) - uSwirlPhase * 2.2);
           float wisp = fastPlumeCurl(vec3(
             vLocalPos.x * 9.0 + cos(uSwirlPhase) * 0.4,
@@ -235,8 +242,9 @@ export const DissolutionPlumeLayer = React.memo(function DissolutionPlumeLayer({
           ));
 
           float tendril = mix(0.75 + 0.25 * wisp, smoothstep(0.1, 0.85, 0.5 + 0.32 * helix + 0.35 * (wisp - 0.5)), stirFactor);
-          float radialFade = 1.0 - smoothstep(0.65, 1.0, r / max(0.08, r + 0.04));
-          float alpha = clamp(uStrength * verticalProfile * tendril * (0.55 + 0.45 * radialFade), 0.0, 0.68);
+          float ndotv = abs(dot(normalize(vViewNormal), normalize(-vViewPos)));
+          float edgeSoft = smoothstep(0.05, 0.42, ndotv);
+          float alpha = clamp(uStrength * verticalProfile * tendril * edgeSoft * 0.62, 0.0, 0.62);
           if (alpha < 0.01) discard;
 
           gl_FragColor = vec4(uColor, alpha);
@@ -279,6 +287,7 @@ export const DissolutionPlumeLayer = React.memo(function DissolutionPlumeLayer({
       name={`dissolution-plume-${vesselId}`}
       geometry={geometry}
       material={material}
+      raycast={NOOP_RAYCAST}
       renderOrder={3}
     />
   );

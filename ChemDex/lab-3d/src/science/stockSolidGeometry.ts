@@ -121,10 +121,25 @@ export function createStockSolidGeometry(morphology: SolidMorphology, formula = 
       // Distinguish vitriol's oblique habit, hexahydrate prisms and green
       // heptahydrate plates. No claim that a display mesh is crystallography.
       const nickel = formula.startsWith('NiSO4');
-      g = nickel ? new THREE.OctahedronGeometry(0.8) : new THREE.BoxGeometry(0.65, 0.95, 0.48);
       if (formula.startsWith('CuSO4')) {
-        g.applyMatrix4(new THREE.Matrix4().makeShear(0.22, 0, 0, 0.18, 0, 0));
-      } else if (formula.startsWith('FeSO4')) g.scale(1.3, 0.5, 1);
+        // A broad resting face and clipped corners. The same closed hull is
+        // used for volume, packing, contact, and rendering at every dose.
+        const face = new THREE.Shape();
+        face.moveTo(-0.45, -0.18);
+        face.lineTo(-0.33, -0.29);
+        face.lineTo(0.32, -0.29);
+        face.lineTo(0.48, 0.12);
+        face.lineTo(0.36, 0.27);
+        face.lineTo(-0.28, 0.27);
+        face.closePath();
+        g = new THREE.ExtrudeGeometry(face, { depth: 0.29, steps: 1, bevelSegments: 1,
+          bevelEnabled: true, bevelThickness: 0.067, bevelSize: 0.05 });
+        g.center().rotateX(-Math.PI / 2);
+        g.applyMatrix4(new THREE.Matrix4().makeShear(0, 0, 0.22, 0.14, 0, 0));
+        break;
+      }
+      g = nickel ? new THREE.OctahedronGeometry(0.8) : new THREE.BoxGeometry(0.65, 0.95, 0.48);
+      if (formula.startsWith('FeSO4')) g.scale(1.3, 0.5, 1);
       else if (formula.startsWith('CoCl2')) g.scale(0.6, 1.6, 0.8);
       break;
     }

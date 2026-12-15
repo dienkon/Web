@@ -1,6 +1,7 @@
 import type { SubstanceContent, VesselState } from '../types/chemistry';
 import { isSuspensionRow } from './precipitateInventory';
 import { identifySpecies, sameMolecularFormula } from './speciesIdentity';
+import { resolveMetalDepositSpec } from './metalDepositMorphology';
 
 const routes: Record<string, { id: string; substrate: string; product: string; color: string }> = {
   zn_agno3: { id: 'zn_agno3', substrate: 'Zn', product: 'Ag', color: '#cbd5e1' },
@@ -53,6 +54,10 @@ const substrateMass = (contents: readonly SubstanceContent[], formula: string, l
  * empirical adhesion or stirring-detachment coefficient is assumed. */
 export function attachedMetalMassForRow(vessel: VesselState, row: SubstanceContent): number {
   if (!bulkSolid(row) || row.depositReleased) return 0;
+  // The mirror shader owns this film at the wetted glass. Do not also
+  // turn that same silver into suspended particles or a dark bottom bed.
+  if (sameMolecularFormula(row.formula, 'Ag') && row.solidOrigin === 'precipitate'
+    && /tollens|silver_mirror/i.test(vessel.lastReactionId ?? vessel.studioProgramId ?? '')) return row.mass_g;
   if (row.depositSubstrate) {
     const carrierFormula = metalDepositCarrierFormula(row)!;
     if (!(substrateMass(vessel.contents, carrierFormula, vessel.precipitateSubstance) > 1e-12)) return 0;
@@ -107,24 +112,86 @@ export function attachedMetalForCarrier(vessel: VesselState, carrierId: string):
   return { mass_g, volume_ml };
 }
 
+export function attachedMetalDominantReaction(
+  vessel: VesselState,
+  carrierId: string,
+  product: string,
+): { reactionId?: string; chemicalSubstrate?: string } {
+  const pose = vessel.stockMotion?.grains.find(p => p.id === carrierId && p.mass_g > 0);
+  const legacy = metalDepositionRoute(vessel.lastReactionId ?? vessel.studioProgramId);
+  let bestMass = -1;
+  let bestReactionId: string | undefined;
+  let bestSubstrate: string | undefined;
+  for (const row of vessel.contents) {
+    if (!sameMolecularFormula(row.formula, product)) continue;
+    const mass = attachedMetalMassForRow(vessel, row);
+    if (!(mass > 0)) continue;
+    if (row.depositCarrierId && row.depositCarrierId !== carrierId) continue;
+    if (!row.depositCarrierId && pose) {
+      const host = metalDepositCarrierFormula(row) ?? legacy?.substrate;
+      if (!host || !sameMolecularFormula(host, pose.formula)) continue;
+    }
+    if (mass > bestMass) {
+      bestMass = mass;
+      bestReactionId = row.depositionReactionId ?? legacy?.id;
+      bestSubstrate = row.depositSubstrate ?? legacy?.substrate ?? pose?.formula;
+    }
+  }
+  return { reactionId: bestReactionId, chemicalSubstrate: bestSubstrate };
+}
+
 export interface MetalSurfaceAppearance {
   /** Root mechanical support used by the renderer; chemical substrate is on each row. */
-  substrate: string; product: string; color: string; substrateMass_g: number; attachedMass_g: number; colorFraction: number;
+  substrate: string;
+  product: string;
+  color: string;
+  substrateMass_g: number;
+  attachedMass_g: number;
+  colorFraction: number;
+  /** Dominant deposition reaction ID driving the real crystallographic morphology. */
+  reactionId?: string;
+  /** Chemical substrate directly consumed to form this coating (differs from root carrier in layered deposition). */
+  chemicalSubstrate?: string;
 }
 export function metalSurfaceAppearances(vessel: VesselState): MetalSurfaceAppearance[] {
-  const groups = new Map<string, MetalSurfaceAppearance>();
+  const groups = new Map<string, MetalSurfaceAppearance & { _bestRowMass: number }>();
   const legacy = metalDepositionRoute(vessel.lastReactionId ?? vessel.studioProgramId);
   for (const row of vessel.contents) {
     const attached = attachedMetalMassForRow(vessel, row);
     if (!(attached > 0)) continue;
-    const substrate = metalDepositCarrierFormula(row) ?? legacy!.substrate, product = identifySpecies(row.formula).formula;
-    const key = `${substrate}|${product}`, old = groups.get(key);
-    if (old) old.attachedMass_g += attached;
-    else groups.set(key, { substrate, product, color: product === 'Ag' ? '#cbd5e1' : product === 'Pb' ? '#676b70' : product === 'Fe' ? '#64748b' : '#b87346',
-      substrateMass_g: substrateMass(vessel.contents, substrate, vessel.precipitateSubstance), attachedMass_g: attached, colorFraction: 0 });
+    const substrate = metalDepositCarrierFormula(row) ?? legacy!.substrate;
+    const product = identifySpecies(row.formula).formula;
+    const reactionId = row.depositionReactionId ?? legacy?.id;
+    const chemicalSubstrate = row.depositSubstrate ?? legacy?.substrate ?? substrate;
+    const key = `${substrate}|${product}`;
+    const old = groups.get(key);
+    if (old) {
+      old.attachedMass_g += attached;
+      if (attached > old._bestRowMass) {
+        old._bestRowMass = attached;
+        old.reactionId = reactionId;
+        old.chemicalSubstrate = chemicalSubstrate;
+        old.color = resolveMetalDepositSpec(product, reactionId, chemicalSubstrate).aggregateColorMature;
+      }
+    } else {
+      const spec = resolveMetalDepositSpec(product, reactionId, chemicalSubstrate);
+      groups.set(key, {
+        substrate,
+        product,
+        color: spec.aggregateColorMature,
+        substrateMass_g: substrateMass(vessel.contents, substrate, vessel.precipitateSubstance),
+        attachedMass_g: attached,
+        colorFraction: 0,
+        reactionId,
+        chemicalSubstrate,
+        _bestRowMass: attached,
+      });
+    }
   }
-  return [...groups.values()].map(group => ({ ...group,
-    colorFraction: group.attachedMass_g / (group.attachedMass_g + group.substrateMass_g) }));
+  return [...groups.values()].map(({ _bestRowMass: _ignored, ...group }) => ({
+    ...group,
+    colorFraction: group.attachedMass_g / (group.attachedMass_g + group.substrateMass_g),
+  }));
 }
 
 /** Compatibility for single-coating clients; mass-sensitive callers use the

@@ -291,6 +291,9 @@
   "formula-Ag2O": [
     "chat-silver-oxide"
   ],
+  "formula-Ag2S": [
+    "acanthite"
+  ],
   "formula-Ag3PO4": [
     "chat-silver-phosphate"
   ],
@@ -305,6 +308,9 @@
   ],
   "formula-AlI3": [
     "cod-8104000"
+  ],
+  "formula-Ba": [
+    "nguyen-to-ba"
   ],
   "formula-Ba(NO3)2": [
     "chat-barium-nitrate"
@@ -326,6 +332,9 @@
   ],
   "formula-CaI2": [
     "chat-calcium-iodide"
+  ],
+  "formula-CaSO4": [
+    "chat-anhydrite"
   ],
   "formula-Cd": [
     "nguyen-to-cd"
@@ -369,6 +378,9 @@
   "formula-CoS": [
     "chat-cobalt-sulfide"
   ],
+  "formula-Cr": [
+    "nguyen-to-cr"
+  ],
   "formula-Cr2(SO4)3": [
     "chat-chromium-sulfate"
   ],
@@ -378,8 +390,14 @@
   "formula-CrBr3": [
     "chat-chromium-bromide"
   ],
+  "formula-Cu2O": [
+    "chat-cuprite"
+  ],
   "formula-CuS": [
     "chat-covellite"
+  ],
+  "formula-CuSO4·5H2O": [
+    "chat-chalcanthite"
   ],
   "formula-FeBr2": [
     "chat-ferrous-bromide"
@@ -531,8 +549,14 @@
   "formula-PbO": [
     "chat-massicot"
   ],
+  "formula-PbS": [
+    "galena"
+  ],
   "formula-PbSO4": [
     "chat-anglesite"
+  ],
+  "formula-SiO2": [
+    "quartz"
   ],
   "formula-Sn": [
     "nguyen-to-sn"
@@ -582,13 +606,10 @@
   "formula-ZnS": [
     "sphalerite"
   ],
-  "lab3d-336": [
-    "chat-chalcanthite"
-  ],
-  "lab3d-338": [
+  "lab3d-478": [
     "chat-retgersite"
   ],
-  "lab3d-339": [
+  "lab3d-479": [
     "chat-melanterite"
   ],
   "atom-Be": [
@@ -620,9 +641,6 @@
   ],
   "atom-V": [
     "nguyen-to-v"
-  ],
-  "atom-Cr": [
-    "nguyen-to-cr"
   ],
   "atom-Ga": [
     "nguyen-to-ga"
@@ -689,9 +707,6 @@
   ],
   "atom-Cs": [
     "nguyen-to-cs"
-  ],
-  "atom-Ba": [
-    "nguyen-to-ba"
   ],
   "atom-La": [
     "nguyen-to-la"

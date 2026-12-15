@@ -1,0 +1,58 @@
+{
+  "id": "al2s3-al2s3",
+  "slug": "al2s3-al2s3",
+  "documentPath": "reference/al2s3-al2s3/index.json",
+  "legacyIds": [
+    "ho-so-7b664214b71b"
+  ],
+  "title": "Al2S3 (Al₂S₃): thành phần, mô hình và phản ứng",
+  "author": "ChemDex · Học cấu trúc",
+  "category": "hopchat",
+  "summary": "Al2S3: phân tử / cấu tạo, cách đọc mô hình và nguồn dữ liệu. Phản ứng đi kèm điều kiện; câu hỏi có lời giải.",
+  "image": "/assets/library/photos/topic-default.jpg",
+  "chemicalFormula": "Al₂S₃",
+  "tags": [
+    "Cấu trúc & Phản ứng",
+    "Al2S3",
+    "Tổng hợp"
+  ],
+  "aliases": [
+    "Al2S3"
+  ],
+  "substanceIds": [
+    "formula-Al2S3"
+  ],
+  "documentKind": "reference",
+  "lessonKind": "substance-guide",
+  "readingMinutes": 5,
+  "editorialEvidence": {
+    "language": "vi",
+    "scope": "substance",
+    "contextLabel": "Al2S3",
+    "reviewBasis": "editorial-audit-2026-11-15",
+    "story": {
+      "status": "missing",
+      "sources": [],
+      "reason": "Chưa có câu chuyện và ứng dụng được đối chiếu riêng cho Al2S3 (Al2S3); giữ nguyên bài tra cứu, không gán lịch sử hay công dụng của nguyên tố thành phần cho hợp chất."
+    },
+    "application": {
+      "status": "missing",
+      "sources": [],
+      "reason": "Chưa có câu chuyện và ứng dụng được đối chiếu riêng cho Al2S3 (Al2S3); giữ nguyên bài tra cứu, không gán lịch sử hay công dụng của nguyên tố thành phần cho hợp chất."
+    }
+  },
+  "chemicalEvidence": {
+    "formula": "Al2S3",
+    "representativeId": "formula-Al2S3",
+    "counts": {
+      "Al": 2,
+      "S": 3
+    },
+    "mass": 150.144,
+    "material": false,
+    "reactionIds": [
+      "rx_2e4ff0049ae43eae"
+    ]
+  },
+  "content": "## Nhận diện Al2S3\n\n![Al2S3 (Al₂S₃)](/assets/library/photos/topic-default.jpg)\n\n**Al2S3 (Al₂S₃)** được nhận diện bằng tên và công thức trong hồ sơ này.  Công thức cho biết thành phần; để đọc cách nối nguyên tử, hãy đối chiếu đúng tên chất và mô hình đang chọn.\n\n## Đọc công thức và tính khối lượng\n\nTheo một đơn vị công thức **Al₂S₃**, số đếm gồm **5 nguyên tử** thuộc **2 nguyên tố**:\n\n| Nguyên tố | Số nguyên tử | Giá trị khối lượng nguyên tử trong kho |\n| --- | --- | --- |\n| Nhôm (Al) | 2 | 26,982 |\n| Lưu huỳnh (S) | 3 | 32,06 |\n\nCộng số nguyên tử nhân với giá trị khối lượng nguyên tử tương ứng:\n\nM = 2 × 26,982 + 3 × 32,06 ≈ **150,144 g/mol**. Đây là phép tính theo công thức đã ghi, không phải số đo khối lượng của một mẫu cụ thể.\n\nCông thức phân tử không cho biết duy nhất mọi liên kết và cấu dạng. Xoay mô hình chỉ đổi góc nhìn, không làm thay đổi số nguyên tử.\n\nVí dụ phần trăm khối lượng của Al theo công thức:\n\n$$\nw(\\mathrm{Al}) = \\frac{2 \\times 26.982}{150.144} \\times 100\\% \\approx 35.94\\%\n$$\n\nKết quả này xét thành phần theo công thức; dung dịch pha thêm dung môi có nồng độ khối lượng khác.\n\n## Đọc mô hình 3D\n\nMô hình hiện tại là **cấu tạo và hình học minh họa**. Mô hình cấu trúc phân tử & cầu nối oxit/axit vô cơ 3D: thể hiện trực quan các liên kết đơn, liên kết đôi và cầu nối nguyên tử theo hóa trị thực tế. Không gắn nhãn dữ liệu thực nghiệm cho các tọa độ được bố trí để minh họa.\n\n1. [Mở mô hình Al2S3](/tien-ich/cau-truc-3d/?compound=formula-Al2S3), đọc tên chất và cách biểu diễn đang chọn.\n2. Xoay để thấy các vị trí bị che; thử ẩn hydrogen hoặc nhãn khi cần nhìn khung rõ hơn.\n3. Nếu hồ sơ có mục Tinh thể, bật/tắt đường nối để so sánh vị trí nguyên tử với mạng lân cận. Que nối trong tinh thể giúp quan sát lân cận, không tự gán bậc liên kết.\n4. Nếu đo khoảng cách hoặc góc, ghi rõ mô hình và bộ tọa độ. Không đo khoảng cách giữa các nhóm được tách trong sơ đồ thành phần rồi xem đó là số đo của chất thật.\n\nBệ, lọ mẫu và các chi tiết cảnh là hình minh họa. Chúng không bổ sung nguyên tử, sửa tọa độ hay thay đổi tệp SDF/CIF tải xuống.\n\n## Phản ứng liên quan\n\nCác ví dụ dưới đây được chọn vì công thức trong hồ sơ xuất hiện ở vế chất phản ứng hoặc sản phẩm. Đọc cùng điều kiện và phạm vi nguồn; số lượng phương trình trong kho không phải số thí nghiệm đã được đo cho mẫu của bạn. Ký hiệu (s), (l), (g), (aq) lần lượt chỉ rắn, lỏng, khí và dung dịch nước.\n\n### 1. Tổng hợp\n\n```text\n2Al(s) + 3S(s) → Al2S3(s)\n```\n\n**Điều kiện:** Đun nóng hỗn hợp bột kim loại và lưu huỳnh.\n\n**Quan sát theo hồ sơ:** Al2S3(s): chưa gán màu/hình thái riêng. Phương trình không có sản phẩm khí; không tự sinh bọt hoặc mây khí.\n\nPhương trình mô tả biến đổi hóa học trong điều kiện đã ghi; các chất bổ sung và bước tách phải được xét riêng.\n\nNguồn quy tắc của họ phản ứng: [OpenStax Chemistry 2e, 18.10 — Occurrence, Preparation, and Properties of Sulfur](https://openstax.org/books/chemistry-2e/pages/18-10-occurrence-preparation-and-properties-of-sulfur). Đây là căn cứ cho quy tắc, không phải biên bản đo riêng phương trình này.\n\n## Tự kiểm tra\n\n**Câu 1.** Theo công thức Al₂S₃, có bao nhiêu nguyên tử Al và bao nhiêu nguyên tử tất cả?\n\n**Câu 2.** Trong phương trình đầu tiên, chất của hồ sơ xuất hiện ở vế nào? Có thể bỏ điều kiện phản ứng và vẫn kết luận chắc chắn hiện tượng không?\n\n<details><summary>Xem lời giải</summary>\n\n**Câu 1:** Theo công thức có **2 nguyên tử Al**, tổng số đếm là **5**. Cần đọc thêm cấu tạo để biết cách nối nguyên tử.\n\n**Câu 2:** Công thức xuất hiện ở vế sản phẩm trong ví dụ này. Điều kiện ảnh hưởng dạng tồn tại, chiều phản ứng và hiện tượng, nên phải đọc cùng phương trình.\n\n</details>\n\n## Nguồn và đọc tiếp\n\n- [Mô hình tương tác · Al2S3](/tien-ich/cau-truc-3d/?compound=formula-Al2S3)\n- [OpenStax · Khối lượng theo công thức và mol](https://openstax.org/books/chemistry-2e/pages/3-1-formula-mass-and-the-mole-concept)\n- [OpenStax · Thành phần phần trăm và công thức hóa học](https://openstax.org/books/chemistry-2e/pages/3-2-determining-empirical-and-molecular-formulas)\n- [OpenStax · Hợp chất ion và hợp chất phân tử](https://openstax.org/books/chemistry-2e/pages/2-6-ionic-and-molecular-compounds)\n- [OpenStax · Mạng tinh thể](https://openstax.org/books/chemistry-2e/pages/10-6-lattice-structures-in-crystalline-solids)\n\nPhân biệt dữ liệu định danh, tọa độ mô hình và quy tắc phản ứng. Mỗi nguồn hỗ trợ phần thông tin tương ứng; một đường dẫn không bảo đảm mọi tính chất ở mọi điều kiện."
+}

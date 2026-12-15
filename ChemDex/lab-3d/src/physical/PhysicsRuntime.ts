@@ -1,3 +1,4 @@
+import { simulationFrameDt, MAX_SIMULATED_FRAME_SECONDS } from '../core/clock';
 import RAPIER from '@dimforge/rapier3d-compat';
 import { CONSTANTS } from '../core/units';
 import { LAB_GEOMETRY, CABINET_CENTER_Y_SCENE, CABINET_HEIGHT_SCENE } from '../core/labGeometry';
@@ -93,9 +94,9 @@ export class PhysicsRuntime {
         || command.timeScale < 0.1 || command.timeScale > 8) throw new Error('Invalid simulation time');
       this.flushCommands();
       if (!command.paused) {
-        this.accumulator += Math.min(command.seconds, 0.1) * command.timeScale;
+        this.accumulator += simulationFrameDt(command.seconds, { timeScale: command.timeScale, isSimulationPaused: false });
         let steps = 0;
-        while (this.accumulator + 1e-12 >= DT && steps++ < 120) {
+        while (this.accumulator + 1e-12 >= DT && steps++ < MAX_SIMULATED_FRAME_SECONDS / DT) {
           this.flushCommands(); this.step(); this.accumulator = Math.max(0, this.accumulator - DT);
         }
       }

@@ -52,10 +52,10 @@ export const CURRICULUM_EXPANDED_PROGRAMS: ReactionProgram[] = [
       },
     },
     explain: {
-      observation_vi: 'Tinh thể bạc trắng ánh kim phủ kín bề mặt sắt, dung dịch không màu dần ánh sắc xanh lục rất nhạt của ion Fe²⁺.',
-      observation_en: 'Brilliant metallic silver crystals coat the iron surface while the colorless solution turns very pale green.',
-      why_vi: 'Sắt đứng trước bạc trong dãy hoạt động hóa học nên khử ion Ag⁺ thành bạc kim loại bám trên sắt.',
-      why_en: 'Iron lies well above silver in the activity series and reduces Ag+ ions directly to crystalline silver metal.',
+      observation_vi: 'Lớp rêu bạc mịn màu xám bạc mờ (dạng lông tơ dày ngắn) phủ quanh phần sắt ngập dung dịch, khác với nhánh kim dài lấp lánh trên đồng; dung dịch chuyển xanh lục rất nhạt.',
+      observation_en: 'A dense, fuzzy velvety grey-silver mossy coat grows over the iron (shorter and more matte than copper-grown needles) as the solution turns faint pale green.',
+      why_vi: 'Sắt khử Ag⁺ với ΔE° = +1.24 V mạnh hơn đồng (+0.46 V), tốc độ tạo mầm nhanh tạo các sợi bạc mảnh dày dạng rêu xốp thay vì tinh thể kim lớn sắc cạnh.',
+      why_en: 'Iron reduces Ag+ faster than copper (ΔE° = +1.24 V vs +0.46 V), favoring dense mossy grey-silver tufts over long geometric needles.',
     },
     confidence: 1.0,
   },
@@ -93,10 +93,10 @@ export const CURRICULUM_EXPANDED_PROGRAMS: ReactionProgram[] = [
       },
     },
     explain: {
-      observation_vi: 'Lớp đồng đỏ cam bám dày trên bề mặt sắt, dung dịch màu xanh lục lam của CuCl₂ nhạt dần sang xanh rêu nhạt.',
-      observation_en: 'Reddish-orange copper plates onto the iron while the emerald-teal CuCl2 solution fades to pale green.',
-      why_vi: 'Sắt đẩy đồng ra khỏi dung dịch muối đồng(II) clorua; ion Cl⁻ giúp lớp đồng bám và phản ứng xảy ra nhanh.',
-      why_en: 'Iron displaces copper from CuCl2(aq), forming metallic copper coating and aqueous FeCl2.',
+      observation_vi: 'Lớp đồng sần hạt thô (nodular) màu đỏ nâu sẫm bám dày và xốp hơn rõ rệt so với trong CuSO₄; dung dịch xanh ngọc CuCl₂ nhạt dần sang xanh lục nhạt.',
+      observation_en: 'A thicker, rougher dark brick-brown nodular copper crust builds rapidly on iron while the teal CuCl2 solution fades toward pale green.',
+      why_vi: 'Ion Cl⁻ kích thước nhỏ phá vỡ nhanh màng oxit sắt và gây ăn mòn lỗ vi pin điện hóa, đẩy mạnh tốc độ tạo mầm tạo vỏ đồng hạt thô xốp dễ bong hơn môi trường sunfat.',
+      why_en: 'Aggressive Cl⁻ depassivation and pitting micro-cells accelerate nucleation, producing a coarser, darker nodular copper crust than in CuSO4.',
     },
     confidence: 1.0,
   },
@@ -134,10 +134,10 @@ export const CURRICULUM_EXPANDED_PROGRAMS: ReactionProgram[] = [
       },
     },
     explain: {
-      observation_vi: 'Sau khoảng cảm ứng ngắn phá màng oxit, lớp đồng đỏ xốp bám dày trên lá nhôm và màu xanh lam của CuSO₄ nhạt dần thành không màu.',
-      observation_en: 'After a brief oxide-film induction period, spongy red copper coats the aluminum foil as the blue CuSO4 fades.',
-      why_vi: 'Nhôm có tính khử mạnh hơn đồng rất nhiều nên khử ion Cu²⁺ thành đồng kim loại và tỏa nhiệt mạnh.',
-      why_en: 'Aluminum strongly reduces Cu2+ ions to copper metal once the thin surface oxide layer is breached.',
+      observation_vi: 'Do màng thụ động Al₂O₃ bền trong môi trường sunfat, đồng chỉ kết tinh cục bộ tại các điểm xước/mép lá nhôm thành cụm hạt cầu (globular) màu đỏ nâu thay vì phủ đều toàn bộ bề mặt.',
+      observation_en: 'Protected by Al2O3 in pure sulfate solution, copper nucleates slowly as isolated reddish-brown globular bead clusters at localized surface defects.',
+      why_vi: 'Ion SO₄²⁻ khó xuyên thủng lớp oxit bảo vệ Al₂O₃ (khác hẳn ion Cl⁻ trong CuCl₂), nên phản ứng bị kìm hãm mạnh và chỉ mọc cụm hạt cầu tại vi khuyết tật.',
+      why_en: 'Sulfate ions poorly penetrate native Al2O3 passivation (unlike Cl⁻ in CuCl2), restricting copper deposition to localized globular crystallites.',
     },
     confidence: 1.0,
   },
@@ -176,10 +176,10 @@ export const CURRICULUM_EXPANDED_PROGRAMS: ReactionProgram[] = [
       },
     },
     explain: {
-      observation_vi: 'Lá nhôm phản ứng cực nhanh và tỏa nhiều nhiệt, đồng xốp màu đỏ nâu mọc dày đặc trong khi dung dịch xanh ngọc mất màu hoàn toàn.',
-      observation_en: 'Aluminum reacts vigorously and exothermically in CuCl2; spongy copper blooms rapidly as the teal solution turns clear.',
-      why_vi: 'Ion Cl⁻ xuyên thủng nhanh màng Al₂O₃ bảo vệ, khiến nhôm khử Cu²⁺ cực kỳ mãnh liệt và tỏa nhiệt lớn.',
-      why_en: 'Chloride ions penetrate Al2O3 passivation rapidly, unleashing rapid exothermic reduction of Cu2+ by aluminum.',
+      observation_vi: 'Lá nhôm phản ứng cực nhanh, tỏa nhiệt mạnh kèm sủi bọt khí H₂ phụ; đồng xốp dạng san hô/bông màu đỏ gạch (coral sponge) mọc phồng dày đặc khi dung dịch xanh ngọc mất màu.',
+      observation_en: 'Aluminum reacts vigorously and exothermically in CuCl2 with side H2 fizzing; voluminous fluffy brick-red coral-like copper sponge blooms rapidly as the teal solution clears.',
+      why_vi: 'Ion Cl⁻ xuyên thủng nhanh màng Al₂O₃ giải phóng ΔE° = +2.00 V tại các vi pin điện hóa dày đặc, làm đồng kết tủa xốp dạng san hô phồng thể tích và kèm phản ứng phụ Al với nước sinh H₂.',
+      why_en: 'Chloride pitting breaches Al2O3 rapidly, unleashing ΔE° = +2.00 V to grow bulky porous coral-like copper sponge alongside H2 evolution.',
     },
     confidence: 1.0,
   },
@@ -216,10 +216,10 @@ export const CURRICULUM_EXPANDED_PROGRAMS: ReactionProgram[] = [
       },
     },
     explain: {
-      observation_vi: 'Các nhánh tinh thể bạc lấp lánh kết tinh trên lá nhôm, dung dịch vẫn trong suốt không màu.',
-      observation_en: 'Lustrous metallic silver needles grow across the aluminum surface while the solution remains clear.',
-      why_vi: 'Nhôm khử ion Ag⁺ thành tinh thể bạc và tạo muối Al(NO₃)₃ tan không màu.',
-      why_en: 'Aluminum reduces Ag+ ions into metallic silver crystals while forming colorless Al(NO3)3(aq).',
+      observation_vi: 'Tại các vết phá màng Al₂O₃ xuất hiện từng cụm bột xốp bạc màu xám sẫm mờ kèm vi bọt khí H₂; dung dịch Al(NO₃)₃ giữ trong suốt không màu.',
+      observation_en: 'Dark grey-silver spongy metallic silver clumps erupt locally at oxide-film breaches alongside micro-H2 bubbles while the solution stays clear.',
+      why_vi: 'Khi màng Al₂O₃ bị phá cục bộ, hiệu thế lớn (ΔE° = +2.46 V) cùng bọt H₂ gây xáo trộn khiến bạc kết tủa dạng cụm bột xốp xám thay vì nhánh cây sắc nét.',
+      why_en: 'High local overpotential (ΔE° = +2.46 V) and micro-H2 turbulence at breached Al2O3 spots favor dark spongy silver clumps over ordered needles.',
     },
     confidence: 1.0,
   },
@@ -377,10 +377,10 @@ export const CURRICULUM_EXPANDED_PROGRAMS: ReactionProgram[] = [
       },
     },
     explain: {
-      observation_vi: 'Bạc kim loại mọc tua tủa cực nhanh trên bề mặt magie kèm tỏa nhiệt rõ rệt.',
-      observation_en: 'Silver dendrites grow rapidly across the magnesium surface with noticeable heat release.',
-      why_vi: 'Hiệu thế điện cực giữa Mg (-2.37 V) và Ag (+0.80 V) rất lớn nên phản ứng thế xảy ra mãnh liệt.',
-      why_en: 'The large standard potential difference between Mg (-2.37 V) and Ag (+0.80 V) drives rapid silver deposition.',
+      observation_vi: 'Phản ứng xảy ra cực mạnh, tỏa nhiệt và sủi bọt khí H₂ phụ: bạc tách ra dạng khối bột xốp màu xám than mờ bám tơi quanh magie thay vì tinh thể kim trắng.',
+      observation_en: 'Violent exothermic reduction with concurrent H2 fizzing precipitates matte dark charcoal-grey powdery/spongy silver clumps on magnesium.',
+      why_vi: 'Hiệu thế khổng lồ giữa Mg (-2.37 V) và Ag (+0.80 V, ΔE° = +3.17 V) kết hợp bọt H₂ phá vỡ hoàn toàn đối xứng tăng trưởng tinh thể, tạo hạt bạc siêu mịn tối màu.',
+      why_en: 'Extreme overpotential (ΔE° = +3.17 V) and vigorous H2 agitation shatter crystal symmetry into dark matte powdery silver aggregates.',
     },
     confidence: 1.0,
   },
@@ -417,10 +417,10 @@ export const CURRICULUM_EXPANDED_PROGRAMS: ReactionProgram[] = [
       },
     },
     explain: {
-      observation_vi: 'Các nhánh tinh thể chì màu xám ánh kim (Cây Chì / Saturn Tree) mọc rẽ nhánh đẹp mắt bám trên kẽm.',
-      observation_en: 'Metallic gray fern-like lead dendrites ("Lead Tree") branch dramatically outward from the zinc surface.',
-      why_vi: 'Kẽm khử ion Pb²⁺ thành chì kim loại kết tinh theo hướng khuếch tán tạo hình nhánh cây đặc trưng.',
-      why_en: 'Zinc reduces Pb2+ into diffusion-limited crystalline lead dendrites on the metal surface.',
+      observation_vi: 'Các phiến lá tinh thể chì mỏng phẳng ánh kim xám xanh dạng lá dương xỉ răng cưa (Cây Chì / Arbor Saturni) mọc tỏa đẹp mắt trên kẽm — bản dẹt rộng khác hẳn tinh thể kim của bạc.',
+      observation_en: 'Broad, flat, shiny bluish-grey metallic fern-like leaf blades ("Lead Tree / Arbor Saturni") branch cleanly outward from the zinc surface.',
+      why_vi: 'Kẽm khử ion Pb²⁺ (ΔE° = +0.63 V); chì kết tinh mạng FCC ưu tiên phát triển mặt phẳng năng lượng thấp tạo các phiến lá 2D hình lá dương xỉ sáng ánh kim.',
+      why_en: 'Zinc reduces Pb2+ (ΔE° = +0.63 V) into diffusion-limited FCC laminar metallic fern blades rather than narrow needles.',
     },
     confidence: 1.0,
   },
@@ -2231,6 +2231,342 @@ export const CURRICULUM_EXPANDED_PROGRAMS: ReactionProgram[] = [
       observation_en: 'Orange-brown bromine water gradually fades to completely colorless (distinguishing glucose from fructose!).',
       why_vi: 'Nhóm chức anđehit -CHO của glucozơ bị nước brom oxi hóa thành axit gluconic C₆H₁₂O₇ (Hóa 12 GDPT 2018).',
       why_en: 'Bromine water selectively oxidizes the aldehyde group of glucose to gluconic acid while decolorizing.',
+    },
+    confidence: 1.0,
+  },
+
+  // =========================================================================
+  // F. GAS DELIVERY & BUBBLING REACTIONS (8 programs for pressurized gas cylinders)
+  // =========================================================================
+
+  // 56. Cl2(g) + 2NaOH(aq) -> NaCl(aq) + NaClO(aq) + H2O(l) (Nước Javen)
+  {
+    schema: 'chemdex.program/1',
+    id: 'cl2_naoh',
+    provenance: 'handcrafted',
+    chemistry: {
+      equation: 'Cl2(g) + 2NaOH(aq) -> NaCl(aq) + NaClO(aq) + H2O(l)',
+      ionic: 'Cl2(g) + 2OH-(aq) -> Cl-(aq) + ClO-(aq) + H2O(l)',
+      species: [
+        { formula: 'Cl2', role: 'reactant', coeff: 1, phase: 'g', colorHex: '#bef264', hazards: ['GHS03_oxidizer', 'GHS06_toxic'] },
+        { formula: 'NaOH', role: 'reactant', coeff: 2, phase: 'aq', hazards: ['GHS05_corrosive'] },
+        { formula: 'NaCl', role: 'product', coeff: 1, phase: 'aq' },
+        { formula: 'NaClO', role: 'product', coeff: 1, phase: 'aq', colorHex: '#fefce8' },
+        { formula: 'H2O', role: 'product', coeff: 1, phase: 'l' },
+      ],
+      deltaH_kJ_per_mol: null,
+      kinetics: { model: 'instant', halfTime_s: 0.45 },
+      hazards: ['GHS05_corrosive', 'GHS06_toxic'],
+    },
+    visual: {
+      duration_s: 5.5,
+      timeline: [
+        { id: 'fade', atom: 'beerLambertFade', anchor: 'bulk', window: [0, 0.7], intensity: 1.0, params: { startColor: '#f8fafc', endColor: '#fefce8', opticalPath_cm: 4.5 } },
+        { id: 'swirl', atom: 'liquidSwirl', anchor: 'bulk', window: [0, 0.8], intensity: 0.9, params: { speed: 1.4, color: '#fef9c3' } },
+      ],
+      after: {
+        liquidColor: '#fefce8',
+        liquidOpacity: 0.96,
+        turbidity: 0.02,
+        gasesOffgassed: [],
+      },
+    },
+    explain: {
+      observation_vi: 'Khí clo màu vàng lục bị hấp thụ nhanh vào dung dịch NaOH, tạo dung dịch nước Javen ánh vàng nhạt có tính tẩy màu mạnh.',
+      observation_en: 'Yellow-green chlorine gas absorbs rapidly into aqueous NaOH, forming pale-straw bleach (Javel water).',
+      why_vi: 'Clo tự oxi hóa – khử trong dung dịch kiềm loãng ở nhiệt độ thường tạo hỗn hợp muối NaCl và NaClO (Hóa 10 GDPT 2018).',
+      why_en: 'Chlorine disproportionates in cold dilute NaOH to form chloride and hypochlorite (bleach).',
+    },
+    confidence: 1.0,
+  },
+
+  // 57. H2S(g) + CuSO4(aq) -> CuS(s) + H2SO4(aq) (Black CuS precipitate)
+  {
+    schema: 'chemdex.program/1',
+    id: 'h2s_cuso4',
+    provenance: 'handcrafted',
+    chemistry: {
+      equation: 'H2S(g) + CuSO4(aq) -> CuS(s) + H2SO4(aq)',
+      ionic: 'H2S(g) + Cu(2+)(aq) -> CuS(s) + 2H+(aq)',
+      species: [
+        { formula: 'H2S', role: 'reactant', coeff: 1, phase: 'g', hazards: ['GHS02_flammable', 'GHS06_toxic'] },
+        { formula: 'CuSO4', role: 'reactant', coeff: 1, phase: 'aq', colorHex: '#0284c7' },
+        { formula: 'CuS', role: 'product', coeff: 1, phase: 's', colorHex: '#18181b' },
+        { formula: 'H2SO4', role: 'product', coeff: 1, phase: 'aq' },
+      ],
+      deltaH_kJ_per_mol: null,
+      kinetics: { model: 'instant', halfTime_s: 0.35 },
+      hazards: ['GHS06_toxic'],
+    },
+    visual: {
+      duration_s: 6.5,
+      timeline: [
+        { id: 'precip', atom: 'precipitateNucleation', anchor: 'bulk', window: [0, 0.55], intensity: 1.4, params: { morphology: 'amorphous_black', color: '#18181b', nucleationRate: 52 } },
+        { id: 'turb', atom: 'turbidityRise', anchor: 'bulk', window: [0, 0.5], intensity: 0.95, params: { targetTurbidity: 0.88 } },
+        { id: 'stokes', atom: 'stokesSedimentation', anchor: 'bottom', window: [0.32, 1.0], intensity: 0.9, params: { stokesRadius_um: 2.2, sedimentColor: '#18181b', bedHeight_mm: 4.8 } },
+      ],
+      after: {
+        liquidColor: '#f8fafc',
+        liquidOpacity: 0.95,
+        turbidity: 0.84,
+        precipitate: { substance: 'CuS', morphology: 'amorphous_black', color: '#18181b', mass_g: 'fromLedger' },
+        gasesOffgassed: [],
+      },
+    },
+    explain: {
+      observation_vi: 'Sục khí H₂S vào dung dịch CuSO₄ xanh lam lập tức xuất hiện kết tủa đen đặc CuS không tan trong axit mạnh.',
+      observation_en: 'Bubbling H2S into blue CuSO4 immediately precipitates dense jet-black CuS insoluble in strong mineral acids.',
+      why_vi: 'Tích số tan của CuS cực nhỏ (Ksp ≈ 10⁻³⁶), cho phép axit yếu H₂S đẩy được axit mạnh H₂SO₄.',
+      why_en: 'CuS has an extraordinarily small Ksp (~10^-36), driving complete precipitation even in acidic media.',
+    },
+    confidence: 1.0,
+  },
+
+  // 58. H2S(g) + Pb(NO3)2(aq) -> PbS(s) + 2HNO3(aq) (Black PbS test)
+  {
+    schema: 'chemdex.program/1',
+    id: 'h2s_pbno32',
+    provenance: 'handcrafted',
+    chemistry: {
+      equation: 'H2S(g) + Pb(NO3)2(aq) -> PbS(s) + 2HNO3(aq)',
+      ionic: 'H2S(g) + Pb(2+)(aq) -> PbS(s) + 2H+(aq)',
+      species: [
+        { formula: 'H2S', role: 'reactant', coeff: 1, phase: 'g', hazards: ['GHS02_flammable', 'GHS06_toxic'] },
+        { formula: 'Pb(NO3)2', role: 'reactant', coeff: 1, phase: 'aq', hazards: ['GHS06_toxic'] },
+        { formula: 'PbS', role: 'product', coeff: 1, phase: 's', colorHex: '#18181b' },
+        { formula: 'HNO3', role: 'product', coeff: 2, phase: 'aq' },
+      ],
+      deltaH_kJ_per_mol: null,
+      kinetics: { model: 'instant', halfTime_s: 0.3 },
+      hazards: ['GHS06_toxic'],
+    },
+    visual: {
+      duration_s: 6.5,
+      timeline: [
+        { id: 'precip', atom: 'precipitateNucleation', anchor: 'bulk', window: [0, 0.5], intensity: 1.45, params: { morphology: 'amorphous_black', color: '#18181b', nucleationRate: 56 } },
+        { id: 'turb', atom: 'turbidityRise', anchor: 'bulk', window: [0, 0.45], intensity: 0.96, params: { targetTurbidity: 0.9 } },
+        { id: 'stokes', atom: 'stokesSedimentation', anchor: 'bottom', window: [0.3, 1.0], intensity: 0.9, params: { stokesRadius_um: 2.4, sedimentColor: '#18181b', bedHeight_mm: 5.2 } },
+      ],
+      after: {
+        liquidColor: '#f8fafc',
+        liquidOpacity: 0.95,
+        turbidity: 0.86,
+        precipitate: { substance: 'PbS', morphology: 'amorphous_black', color: '#18181b', mass_g: 'fromLedger' },
+        gasesOffgassed: [],
+      },
+    },
+    explain: {
+      observation_vi: 'Dung dịch Pb(NO₃)₂ trong suốt lập tức hóa đen kịt do tạo kết tủa PbS rất bền (phản ứng đặc trưng nhận biết H₂S).',
+      observation_en: 'Clear Pb(NO3)2 turns jet-black instantly as insoluble lead(II) sulfide PbS precipitates.',
+      why_vi: 'PbS có tích số tan rất nhỏ, được dùng làm thuốc thử nhạy nhận biết khí H₂S trong phòng thí nghiệm.',
+      why_en: 'Lead(II) ions selectively bind sulfide from H2S to form jet-black PbS even in dilute nitric acid.',
+    },
+    confidence: 1.0,
+  },
+
+  // 59. H2S(g) + 2AgNO3(aq) -> Ag2S(s) + 2HNO3(aq) (Black Ag2S precipitate)
+  {
+    schema: 'chemdex.program/1',
+    id: 'h2s_agno3',
+    provenance: 'handcrafted',
+    chemistry: {
+      equation: 'H2S(g) + 2AgNO3(aq) -> Ag2S(s) + 2HNO3(aq)',
+      ionic: 'H2S(g) + 2Ag+(aq) -> Ag2S(s) + 2H+(aq)',
+      species: [
+        { formula: 'H2S', role: 'reactant', coeff: 1, phase: 'g', hazards: ['GHS02_flammable', 'GHS06_toxic'] },
+        { formula: 'AgNO3', role: 'reactant', coeff: 2, phase: 'aq', hazards: ['GHS03_oxidizer', 'GHS05_corrosive'] },
+        { formula: 'Ag2S', role: 'product', coeff: 1, phase: 's', colorHex: '#27272a' },
+        { formula: 'HNO3', role: 'product', coeff: 2, phase: 'aq' },
+      ],
+      deltaH_kJ_per_mol: null,
+      kinetics: { model: 'instant', halfTime_s: 0.3 },
+      hazards: ['GHS06_toxic'],
+    },
+    visual: {
+      duration_s: 6.5,
+      timeline: [
+        { id: 'precip', atom: 'precipitateNucleation', anchor: 'bulk', window: [0, 0.5], intensity: 1.4, params: { morphology: 'amorphous_black', color: '#27272a', nucleationRate: 52 } },
+        { id: 'stokes', atom: 'stokesSedimentation', anchor: 'bottom', window: [0.3, 1.0], intensity: 0.88, params: { stokesRadius_um: 2.1, sedimentColor: '#27272a', bedHeight_mm: 4.5 } },
+      ],
+      after: {
+        liquidColor: '#f8fafc',
+        liquidOpacity: 0.95,
+        turbidity: 0.82,
+        precipitate: { substance: 'Ag2S', morphology: 'amorphous_black', color: '#27272a', mass_g: 'fromLedger' },
+        gasesOffgassed: [],
+      },
+    },
+    explain: {
+      observation_vi: 'Sục H₂S qua dung dịch AgNO₃ tạo ngay kết tủa đen sẫm Ag₂S (cùng bản chất làm đen đồ trang sức bạc khi gặp khí H₂S).',
+      observation_en: 'Bubbling H2S through clear AgNO3 produces dense dark-black Ag2S precipitate.',
+      why_vi: 'Ag₂S là một trong các muối sunfua khó tan nhất (Ksp ≈ 10⁻⁵⁰), hình thành ngay khi Ag⁺ gặp H₂S.',
+      why_en: 'Silver sulfide Ag2S has an extremely tiny solubility product, precipitating immediately from AgNO3.',
+    },
+    confidence: 1.0,
+  },
+
+  // 60. SO2(g) + Br2(aq) + 2H2O(l) -> H2SO4(aq) + 2HBr(aq) (SO2 decolorizes Br2)
+  {
+    schema: 'chemdex.program/1',
+    id: 'so2_br2',
+    provenance: 'handcrafted',
+    chemistry: {
+      equation: 'SO2(g) + Br2(aq) + 2H2O(l) -> H2SO4(aq) + 2HBr(aq)',
+      ionic: 'SO2(g) + Br2(aq) + 2H2O(l) -> SO4(2-)(aq) + 2Br-(aq) + 4H+(aq)',
+      species: [
+        { formula: 'SO2', role: 'reactant', coeff: 1, phase: 'g', hazards: ['GHS06_toxic'] },
+        { formula: 'Br2', role: 'reactant', coeff: 1, phase: 'aq', colorHex: '#ea580c', hazards: ['GHS05_corrosive', 'GHS06_toxic'] },
+        { formula: 'H2O', role: 'reactant', coeff: 2, phase: 'l' },
+        { formula: 'H2SO4', role: 'product', coeff: 1, phase: 'aq' },
+        { formula: 'HBr', role: 'product', coeff: 2, phase: 'aq' },
+      ],
+      deltaH_kJ_per_mol: null,
+      kinetics: { model: 'instant', halfTime_s: 0.45 },
+      hazards: ['GHS05_corrosive', 'GHS06_toxic'],
+    },
+    visual: {
+      duration_s: 5.5,
+      timeline: [
+        { id: 'fade', atom: 'beerLambertFade', anchor: 'bulk', window: [0, 0.65], intensity: 1.35, params: { startColor: '#ea580c', endColor: '#f8fafc', opticalPath_cm: 4.5 } },
+        { id: 'swirl', atom: 'liquidSwirl', anchor: 'bulk', window: [0, 0.75], intensity: 0.9, params: { speed: 1.4, color: '#f8fafc' } },
+      ],
+      after: {
+        liquidColor: '#f8fafc',
+        liquidOpacity: 0.96,
+        turbidity: 0.0,
+        gasesOffgassed: [],
+      },
+    },
+    explain: {
+      observation_vi: 'Sục khí SO₂ vào nước brom làm màu nâu cam biến mất rất nhanh, dung dịch trở nên trong suốt hoàn toàn.',
+      observation_en: 'Bubbling SO2 rapidly decolorizes orange-brown bromine water to a crystal-clear acidic solution.',
+      why_vi: 'SO₂ thể hiện tính khử, bị nước brom oxi hóa từ S(+4) lên S(+6) trong H₂SO₄ (phân biệt SO₂ với CO₂!).',
+      why_en: 'Reducing gas SO2 is oxidized to H2SO4 by bromine water, cleanly distinguishing SO2 from CO2.',
+    },
+    confidence: 1.0,
+  },
+
+  // 61. 5SO2(g) + 2KMnO4(aq) + 2H2O(l) -> K2SO4(aq) + 2MnSO4(aq) + 2H2SO4(aq)
+  {
+    schema: 'chemdex.program/1',
+    id: 'so2_kmno4',
+    provenance: 'handcrafted',
+    chemistry: {
+      equation: '5SO2(g) + 2KMnO4(aq) + 2H2O(l) -> K2SO4(aq) + 2MnSO4(aq) + 2H2SO4(aq)',
+      ionic: '5SO2(g) + 2MnO4-(aq) + 2H2O(l) -> 5SO4(2-)(aq) + 2Mn(2+)(aq) + 4H+(aq)',
+      species: [
+        { formula: 'SO2', role: 'reactant', coeff: 5, phase: 'g', hazards: ['GHS06_toxic'] },
+        { formula: 'KMnO4', role: 'reactant', coeff: 2, phase: 'aq', colorHex: '#7e22ce', hazards: ['GHS03_oxidizer'] },
+        { formula: 'H2O', role: 'reactant', coeff: 2, phase: 'l' },
+        { formula: 'K2SO4', role: 'product', coeff: 1, phase: 'aq' },
+        { formula: 'MnSO4', role: 'product', coeff: 2, phase: 'aq' },
+        { formula: 'H2SO4', role: 'product', coeff: 2, phase: 'aq' },
+      ],
+      deltaH_kJ_per_mol: null,
+      kinetics: { model: 'instant', halfTime_s: 0.55 },
+      hazards: ['GHS06_toxic'],
+    },
+    visual: {
+      duration_s: 6.0,
+      timeline: [
+        { id: 'fade', atom: 'beerLambertFade', anchor: 'bulk', window: [0, 0.72], intensity: 1.4, params: { startColor: '#7e22ce', endColor: '#fdf2f8', opticalPath_cm: 4.5 } },
+        { id: 'swirl', atom: 'liquidSwirl', anchor: 'bulk', window: [0, 0.8], intensity: 0.95, params: { speed: 1.5, color: '#fdf2f8' } },
+      ],
+      after: {
+        liquidColor: '#fdf2f8',
+        liquidOpacity: 0.96,
+        turbidity: 0.0,
+        gasesOffgassed: [],
+      },
+    },
+    explain: {
+      observation_vi: 'Dung dịch thuốc tím KMnO₄ màu tím đậm nhạt dần rồi mất màu hoàn toàn thành trong suốt khi sục khí SO₂.',
+      observation_en: 'Deep purple KMnO4 solution fades rapidly to colorless as SO2 gas bubbles through.',
+      why_vi: 'SO₂ khử mạnh ion MnO₄⁻ (+7, màu tím) về ion Mn²⁺ (+2, không màu) và bị oxi hóa lên SO₄²⁻.',
+      why_en: 'Sulfur dioxide reduces purple permanganate MnO4- directly to colorless Mn2+ in aqueous solution.',
+    },
+    confidence: 1.0,
+  },
+
+  // 62. SO2(g) + Ca(OH)2(aq) -> CaSO3(s) + H2O(l)
+  {
+    schema: 'chemdex.program/1',
+    id: 'so2_caoh2',
+    provenance: 'handcrafted',
+    chemistry: {
+      equation: 'SO2(g) + Ca(OH)2(aq) -> CaSO3(s) + H2O(l)',
+      ionic: 'SO2(g) + Ca(2+)(aq) + 2OH-(aq) -> CaSO3(s) + H2O(l)',
+      species: [
+        { formula: 'SO2', role: 'reactant', coeff: 1, phase: 'g', hazards: ['GHS06_toxic'] },
+        { formula: 'Ca(OH)2', role: 'reactant', coeff: 1, phase: 'aq' },
+        { formula: 'CaSO3', role: 'product', coeff: 1, phase: 's', colorHex: '#f8fafc' },
+        { formula: 'H2O', role: 'product', coeff: 1, phase: 'l' },
+      ],
+      deltaH_kJ_per_mol: null,
+      kinetics: { model: 'instant', halfTime_s: 0.45 },
+      hazards: ['GHS06_toxic'],
+    },
+    visual: {
+      duration_s: 6.5,
+      timeline: [
+        { id: 'precip', atom: 'precipitateNucleation', anchor: 'bulk', window: [0, 0.58], intensity: 1.3, params: { morphology: 'fine_powder', color: '#f8fafc', nucleationRate: 46 } },
+        { id: 'turb', atom: 'turbidityRise', anchor: 'bulk', window: [0, 0.5], intensity: 0.9, params: { targetTurbidity: 0.82 } },
+        { id: 'stokes', atom: 'stokesSedimentation', anchor: 'bottom', window: [0.35, 1.0], intensity: 0.85, params: { stokesRadius_um: 1.6, sedimentColor: '#f8fafc', bedHeight_mm: 4.2 } },
+      ],
+      after: {
+        liquidColor: '#f8fafc',
+        liquidOpacity: 0.94,
+        turbidity: 0.8,
+        precipitate: { substance: 'CaSO3', morphology: 'fine_powder', color: '#f8fafc', mass_g: 'fromLedger' },
+        gasesOffgassed: [],
+      },
+    },
+    explain: {
+      observation_vi: 'Sục khí SO₂ vào nước vôi trong Ca(OH)₂ làm dung dịch đục trắng như sữa do tạo kết tủa CaSO₃.',
+      observation_en: 'Bubbling SO2 through clear limewater turns it milky white as insoluble CaSO3 precipitates.',
+      why_vi: 'SO₂ là oxit axit tác dụng với bazơ Ca(OH)₂ tạo muối sunfit không tan CaSO₃ (giống CO₂ nhưng khác ở tính khử với Br₂/KMnO₄).',
+      why_en: 'Acidic oxide SO2 reacts with Ca(OH)2 to form milky-white calcium sulfite precipitate.',
+    },
+    confidence: 1.0,
+  },
+
+  // 63. CO2(g) + Ba(OH)2(aq) -> BaCO3(s) + H2O(l)
+  {
+    schema: 'chemdex.program/1',
+    id: 'co2_baoh2',
+    provenance: 'handcrafted',
+    chemistry: {
+      equation: 'CO2(g) + Ba(OH)2(aq) -> BaCO3(s) + H2O(l)',
+      ionic: 'CO2(g) + Ba(2+)(aq) + 2OH-(aq) -> BaCO3(s) + H2O(l)',
+      species: [
+        { formula: 'CO2', role: 'reactant', coeff: 1, phase: 'g' },
+        { formula: 'Ba(OH)2', role: 'reactant', coeff: 1, phase: 'aq' },
+        { formula: 'BaCO3', role: 'product', coeff: 1, phase: 's', colorHex: '#ffffff' },
+        { formula: 'H2O', role: 'product', coeff: 1, phase: 'l' },
+      ],
+      deltaH_kJ_per_mol: null,
+      kinetics: { model: 'instant', halfTime_s: 0.4 },
+    },
+    visual: {
+      duration_s: 6.5,
+      timeline: [
+        { id: 'precip', atom: 'precipitateNucleation', anchor: 'bulk', window: [0, 0.55], intensity: 1.35, params: { morphology: 'fine_powder', color: '#ffffff', nucleationRate: 48 } },
+        { id: 'turb', atom: 'turbidityRise', anchor: 'bulk', window: [0, 0.5], intensity: 0.92, params: { targetTurbidity: 0.85 } },
+        { id: 'stokes', atom: 'stokesSedimentation', anchor: 'bottom', window: [0.35, 1.0], intensity: 0.88, params: { stokesRadius_um: 1.7, sedimentColor: '#ffffff', bedHeight_mm: 4.5 } },
+      ],
+      after: {
+        liquidColor: '#f8fafc',
+        liquidOpacity: 0.95,
+        turbidity: 0.82,
+        precipitate: { substance: 'BaCO3', morphology: 'fine_powder', color: '#ffffff', mass_g: 'fromLedger' },
+        gasesOffgassed: [],
+      },
+    },
+    explain: {
+      observation_vi: 'Sục khí CO₂ vào dung dịch nước barit Ba(OH)₂ tạo kết tủa trắng mịn dày đặc BaCO₃.',
+      observation_en: 'Bubbling CO2 into clear baryta water Ba(OH)2 immediately precipitates dense snowy-white BaCO3.',
+      why_vi: 'Oxit axit CO₂ phản ứng với dung dịch Ba(OH)₂ tạo muối bari cacbonat kết tủa trắng.',
+      why_en: 'Carbon dioxide reacts with aqueous barium hydroxide forming insoluble white barium carbonate.',
     },
     confidence: 1.0,
   },

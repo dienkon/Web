@@ -1,7 +1,6 @@
 import { useAppStore } from '../store/useAppStore';
 import type { VesselState } from '../types/chemistry';
 import { calculateVesselMass, LAB_PHYSICS } from '../engine/interactionEngine';
-import { reactAliquotMixture } from '../engine/aliquotReaction';
 import { withdrawAliquot, dispenseAliquot } from './aliquot';
 import { useInstrumentStore } from './instrumentState';
 import { constrainToolPosition, useToolDockStore, type ToolPosition } from './toolDockState';
@@ -11,14 +10,13 @@ import { useLessonLabStore } from '../lesson/labBridge';
 import { mobileSolidInventory } from '../science/suspensionTransport';
 import { SimulationEngine } from '../simulation/core/SimulationEngine';
 import { prepareAliquotContact } from '../engine/aliquotContactChemistry';
-import { vesselHasBurnerHeat } from '../engine/burnerEnergy';
 import { uiText } from '../utils/uiText';
 import { pipetteHasRinseSample } from './instrumentRinse';
 import { buretteTargetProblem, findBuretteReceiver } from './buretteTarget';
 import type { BuretteStockId } from './buretteStocks';
 import { BURETTE_MAX_ANCHOR_Y, BURETTE_NOZZLE_LOCAL_Y, BURETTE_RIM_CLEARANCE, constrainBurettePosition } from './burettePlacement';
 import { balancePanVesselPosition, inspectBalanceLoad, isVesselSupportedByBalance, restingVesselHeight, type BalanceLoad } from './vesselRest';
-import { vesselWorldDimensions } from '../science/vesselScale';
+import { vesselWorldContours, vesselWorldDimensions } from '../science/vesselScale';
 
 export interface InstrumentResult {
   ok: boolean;
@@ -97,16 +95,10 @@ export function dispensePipette(requested_ml = 2.5, targetId?: string): Instrume
   }
   const transfer = dispenseAliquot(receiver, sample, requested_ml);
   if (transfer.dispensed_ml <= 0) return result('pipette', false, 'Bình nhận đã đầy.');
-  const heated = vesselHasBurnerHeat(receiver, state.burners);
-  const reacted = transfer.failureReason ? { vessel: transfer.vessel, kinetics: null, mixResult: null }
-    : reactAliquotMixture(transfer.vessel, state.language, heated);
-  const accepted = state.commitPipetteTransfer({ vessel: reacted.vessel, sample: transfer.sample, withdrawal: false,
-    kinetics: reacted.kinetics, mixResult: reacted.mixResult, failureReason: transfer.failureReason });
+  const accepted = state.commitPipetteTransfer({ vessel: receiver, sample: transfer.sample, withdrawal: false });
   if (!accepted) return result('pipette', false, 'Chưa thể nhả mẫu; mẫu vẫn được giữ trong pipet.');
   state.setActiveTool('pipette');
-  return result('pipette', true, transfer.failureReason
-    ? `Đã nhả ${transfer.dispensed_ml.toFixed(3)} mL; bình bị sốc nhiệt và mẫu chuyển ra bàn.`
-    : `Đã nhả ${transfer.dispensed_ml.toFixed(3)} mL vào ${receiver.name}.`, transfer.dispensed_ml);
+  return result('pipette', true, 'Đang chuyển ' + transfer.dispensed_ml.toFixed(3) + ' mL tới ' + receiver.name + '.', transfer.dispensed_ml);
 }
 
 export function discardPipetteContents(): InstrumentResult {
@@ -216,9 +208,11 @@ export function alignSelectedVessel(tool: 'balance' | 'burette'): InstrumentResu
   if (state.draggingVesselId || useToolDockStore.getState().dragging)
     return result(tool, false, 'Thả dụng cụ hoặc bình đang kéo trước khi căn.');
   const position = currentInstrumentPosition(tool);
+  const radius = (v: VesselState) => vesselWorldContours(v).outer.reduce((r, p) => Math.max(r, p[0]), 0);
+  const alignedRadius = tool === 'burette' ? radius(vessel) : 0;
   const occupied = Object.values(state.vessels).some(other => other.id !== vessel.id
     && (tool === 'balance' ? isVesselSupportedByBalance(other, position)
-      : Math.hypot(other.position[0] - position[0], other.position[2] - position[2]) < 0.7));
+      : Math.hypot(other.position[0] - position[0], other.position[2] - position[2]) < alignedRadius + radius(other) + 0.01));
   if (occupied) return result(tool, false, 'Vị trí đã có bình khác; di chuyển bình đó trước.');
   const destination: ToolPosition = tool === 'balance'
     ? balancePanVesselPosition(position, vessel.type, vessel.capacity_ml)

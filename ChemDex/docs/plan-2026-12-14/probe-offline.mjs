@@ -2,8 +2,9 @@
 // Run from ChemDex with node docs/plan-2026-12-14/probe-offline.mjs msedge
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
-import { chromium } from "playwright";
-import { readFileSync } from "node:fs";
+import { engine, options, recordBrowser } from './probe-engines.mjs';
+import { readFileSync, mkdtempSync, rmSync } from "node:fs";
+import { resolve } from "node:path";
 import { createServer } from "node:http";
 import { once } from "node:events";
 
@@ -14,7 +15,9 @@ let version = "A";
 let fail = false;
 let corrupt = false;
 let downloads = 0;
+let disconnected = false;
 const server = createServer((req, res) => {
+  if (disconnected) return req.socket.destroy();
   res.setHeader("Cache-Control", "no-store");
   if (req.url === "/sw.js") {
     res.setHeader("Content-Type", "application/javascript");
@@ -30,12 +33,19 @@ const server = createServer((req, res) => {
   res.end(corrupt && req.url === "/second" ? "X" : version);
 });
 
-let browser;
+let context;
+const profile = mkdtempSync(resolve('.cache', 'upgrade-'));
 server.listen(0, "127.0.0.1");
 try {
   await once(server, "listening");
-  browser = await chromium.launch({ channel: process.argv[2] || "msedge" });
-  const context = await browser.newContext();
+  context = await engine.launchPersistentContext(profile, options);
+  recordBrowser(context.browser());
+  // Some engines keep worker requests online during Playwright's page-only
+  // network emulation. Disconnect the fixture server as well.
+  const setOffline = async value => {
+    disconnected = value;
+    await context.setOffline(value);
+  };
   const page = await context.newPage();
   page.setDefaultTimeout(20000);
   await page.goto("http://127.0.0.1:" + server.address().port);
@@ -55,7 +65,7 @@ try {
     navigator.serviceWorker.controller.postMessage(action, [channel.port2]);
   }), action);
   const readOffline = async () => {
-    await context.setOffline(true);
+    await setOffline(true);
     try {
       return await page.evaluate((urls) => Promise.all(urls.map(async (url) => {
         try {
@@ -66,11 +76,12 @@ try {
         }
       })), urls);
     } finally {
-      await context.setOffline(false);
+      await setOffline(false);
     }
   };
 
-  assert.equal((await message("tools-download")).ready, true);
+  const initial = await message("tools-download");
+  assert.equal(initial.ready, true, JSON.stringify(initial));
   assert.deepEqual(await readOffline(), ["A", "A"]);
   const oldTab = await context.newPage();
   const documentUrl = new URL("/first", page.url()).href;
@@ -79,10 +90,10 @@ try {
     if (!response.ok) throw Error("Missing " + path);
     return response.text();
   }, path);
-  await context.setOffline(true);
+  await setOffline(true);
   await oldTab.goto(documentUrl);
   assert.equal(await lazy(oldTab), "A");
-  await context.setOffline(false);
+  await setOffline(false);
   version = "B";
   fail = true;
   await page.evaluate(async () => {
@@ -100,6 +111,8 @@ try {
   const oldFile = await page.evaluate(async () =>
     (await (await caches.open("chemdex-tools-A")).match("/second"))?.text());
   assert.ok(interrupted.error);
+  if (oldFile !== "A") console.log('cache diagnostics', interrupted, await page.evaluate(async () =>
+    Promise.all((await caches.keys()).map(async name => [name, (await (await caches.open(name)).keys()).map(r=>r.url)]))));
   assert.equal(oldFile, "A");
   assert.deepEqual(await readOffline(), ["A", "A"]);
   fail = false;
@@ -112,7 +125,7 @@ try {
   assert.equal(await lazy(onlineB), "B");
   assert.equal((await message("tools-download")).ready, true);
   assert.deepEqual(await readOffline(), ["B", "B"]);
-  await context.setOffline(true);
+  await setOffline(true);
   const newTab = await context.newPage();
   await newTab.goto(documentUrl);
   assert.equal(await lazy(oldTab), "A");
@@ -124,7 +137,7 @@ try {
   await onlineB.close();
   await oldTab.close();
   await newTab.close();
-  await context.setOffline(false);
+  await setOffline(false);
   const removed = await page.evaluate(async () =>
     (await caches.open("chemdex-tools-B")).delete("/second"));
   if (!removed) throw Error("Missing B fixture before simulated cache loss");
@@ -139,7 +152,8 @@ try {
   assert.deepEqual(await readOffline(), ["B", "B"]);
   console.log("PASS two tabs, collection, offline upgrade, corruption, rollback, partial repair, concurrent requests");
 } finally {
-  await browser?.close();
+  await context?.close();
   server.close();
   server.closeAllConnections();
+  rmSync(profile, {recursive:true, force:true, maxRetries:3});
 }

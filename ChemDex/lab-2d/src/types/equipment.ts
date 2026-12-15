@@ -9,6 +9,30 @@ import {
   PrecipitateLayerState,
 } from './chemistry';
 
+export type FumeType2D =
+  | 'steam'
+  | 'no2'
+  | 'nh4cl'
+  | 'iodine'
+  | 'cl2'
+  | 'br2'
+  | 'so2'
+  | 'h2s'
+  | 'co2'
+  | 'hcl_mist'
+  | 'oxide_smoke'
+  | 'cryo_fog';
+
+export interface GasConnection2D {
+  id: string;
+  sourceId: string;
+  targetId: string;
+  activeGasFormula?: string;
+  activeGasColorHex?: string;
+  flowRate_mol_s?: number;
+  createdAt: number;
+}
+
 export type EquipmentType =
   | 'beaker'
   | 'erlenmeyer_flask'
@@ -33,7 +57,10 @@ export type EquipmentType =
   | 'separatory_funnel'
   | 'ph_paper'
   | 'condenser'
-  | 'sponge';
+  | 'sponge'
+  | 'flame_loop'
+  | 'battery_9v'
+  | 'neon_tube';
 
 export interface EvaporativeStainState {
   colorHex: string;
@@ -90,14 +117,25 @@ export interface EquipmentState {
   organicLayerVolume_ml?: number;
   organicLayerColorHex?: string;
   hasFumes?: boolean;
-  fumeType?: 'steam' | 'no2' | 'nh4cl' | 'iodine';
+  fumeType?: FumeType2D;
   fumeColorHex?: string;
   turbidity?: number; // 0..1 suspension opacity
   foamHead_mm?: number; // height of froth layer on meniscus
   hasSilverMirror?: boolean; // silver mirror coat on glass walls
   silverMirrorProgress?: number; // 0..1 progressive metallic silver wall buildup
+  hasChemiluminescence?: boolean;
+  chemiluminescenceColorHex?: string;
+  hasCarbonSnake?: boolean;
+  isEtchedGlass?: boolean; // permanent matte frosted etching from HF + SiO2
+  soapBubbleDome?: number; // 0..1 rising frothy H2 soap-bubble mound above rim (TikTok H #1)
+  has9VBatterySubmerged?: boolean; // 9V DC battery electrolysis submerged in vessel (TikTok H #2)
+  hasElectrolysisPlume?: boolean; // rising magenta cathode plume + stratified pink upper layer
+  hasChemicalGarden?: boolean; // osmotic vertical silicate towers (Na2SiO3 + metal salts)
+  chemicalGardenColorHex?: string;
+  hvPowered?: boolean; // high-voltage toggle for neon_tube (640 nm red-orange glow)
   hasTripod?: boolean; // physical tripod wire gauze support underneath
   hasOpenFlame?: boolean; // open Bunsen flame licking vessel sides (false when misaligned or hot-plate)
+  flameLickColorHex?: string; // synchronized burner / flame-test color licking vessel base
   activeReactionLabel?: string; // active reaction stage label for telemetry pill
   activeReactionProgress?: number; // 0..1 reaction completion ratio
   isAiUnverifiedReaction?: boolean; // true when last reaction came from unverified AI fallback
@@ -122,6 +160,10 @@ export interface EquipmentState {
   heatIntensity?: number; // 0 to 1
   burnerFlameMode?: 'luminous' | 'roaring'; // Bunsen air collar: yellow safety flame vs roaring blue flame
   setPoint_c?: number; // For hot plate temperature setpoint
+  hotPlateRpm?: number; // 0..1200 RPM magnetic stirrer speed
+  loadedSaltFormula?: string; // For flame_loop wire dipped in salt solution
+  loadedFlameColorHex?: string; // Flame emission color carried by flame_loop
+  cobaltGlassFilter?: boolean; // Cobalt blue glass viewing filter for K+ lilac flame
   isCalibrated?: boolean; // For digital pH meter calibration badge
   stopcockOpen?: boolean; // For burette
   dispenseRate_ml_s?: number; // For burette/dropper

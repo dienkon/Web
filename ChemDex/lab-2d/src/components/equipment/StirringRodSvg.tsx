@@ -6,8 +6,8 @@ interface StirringRodSvgProps {
   isSelected?: boolean;
 }
 
-export const StirringRodSvg: React.FC<StirringRodSvgProps> = ({ equipment, isSelected }) => {
-  const { id } = equipment;
+export const StirringRodSvg: React.FC<StirringRodSvgProps> = React.memo(({ equipment, isSelected }) => {
+  const { id, isSubmerged } = equipment;
   return (
     <svg
       viewBox="0 0 30 210"
@@ -40,52 +40,65 @@ export const StirringRodSvg: React.FC<StirringRodSvgProps> = ({ equipment, isSel
         />
       )}
 
-      <rect
-        x="10"
-        y="12"
-        width="10"
-        height="186"
-        rx="5"
-        fill={`url(#rodGlassGrad-${id})`}
-        stroke="#94a3b8"
-        strokeWidth="1.2"
-      />
+      {/* Animated elliptical orbital stirring sweep when submerged in a container */}
+      <g>
+        {isSubmerged && (
+          <animateTransform
+            attributeName="transform"
+            type="translate"
+            values="-6 0; 0 2; 6 0; 0 -2; -6 0"
+            dur="0.75s"
+            repeatCount="indefinite"
+          />
+        )}
+        <rect
+          x="10"
+          y="12"
+          width="10"
+          height="186"
+          rx="5"
+          fill={`url(#rodGlassGrad-${id})`}
+          stroke="#94a3b8"
+          strokeWidth="1.2"
+        />
 
-      {/* Top Rounded Flame-Polished Tip */}
-      <ellipse
-        cx="15"
-        cy="12"
-        rx="5"
-        ry="3"
-        fill="#ffffff"
-        fillOpacity="0.9"
-        stroke="#94a3b8"
-        strokeWidth="0.8"
-      />
+        {/* Top Rounded Flame-Polished Tip */}
+        <ellipse
+          cx="15"
+          cy="12"
+          rx="5"
+          ry="3"
+          fill="#ffffff"
+          fillOpacity="0.9"
+          stroke="#94a3b8"
+          strokeWidth="0.8"
+        />
 
-      {/* Bottom Rounded Tip */}
-      <ellipse
-        cx="15"
-        cy="198"
-        rx="5"
-        ry="3"
-        fill="#cbd5e1"
-        fillOpacity="0.6"
-        stroke="#94a3b8"
-        strokeWidth="0.8"
-      />
+        {/* Bottom Rounded Tip */}
+        <ellipse
+          cx="15"
+          cy="198"
+          rx="5"
+          ry="3"
+          fill="#cbd5e1"
+          fillOpacity="0.6"
+          stroke="#94a3b8"
+          strokeWidth="0.8"
+        />
 
-      {/* Specular Streak Reflection */}
-      <line
-        x1="12"
-        y1="14"
-        x2="12"
-        y2="194"
-        stroke="#ffffff"
-        strokeWidth="1.5"
-        strokeOpacity="0.85"
-        strokeLinecap="round"
-      />
+        {/* Specular Streak Reflection */}
+        <line
+          x1="12"
+          y1="14"
+          x2="12"
+          y2="194"
+          stroke="#ffffff"
+          strokeWidth="1.5"
+          strokeOpacity="0.85"
+          strokeLinecap="round"
+        />
+      </g>
     </svg>
   );
-};
+});
+StirringRodSvg.displayName = 'StirringRodSvg';

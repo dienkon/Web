@@ -10,6 +10,9 @@ export interface LiquidAppearanceInput {
   fillY: number;
   contact?: readonly number[];
   contactColor?: string;
+  /** Changes on a fresh impact, including a second drop of the same reagent. */
+  contactId?: number;
+  contactStrength?: number;
   reactionRate_s1?: number;
   agitation?: number;
   vortex?: VortexSurface;
@@ -31,7 +34,14 @@ export class LiquidAppearanceField {
   private feed = new Color();
   private ready = false;
   private accumulator = 0;
-  private lastContact?: number[];
+  private lastContact?: readonly number[];
+  private contactId?: number;
+  private jetAge_s = 0;
+  private feeding = false;
+  // One backtrace for the entire vertical column. Horizontal vortex speed is depth independent.
+  private readonly offsets = new Uint16Array(N * N);
+  private readonly weights = new Float64Array(N * N * 4);
+  private readonly jetX = new Float64Array(N);
   private idle_s = 0;
   private age_s = 0;
   private endpointKey = '';
@@ -46,28 +56,40 @@ export class LiquidAppearanceField {
   radius = 1;
   baseY = 0;
   depth = 1;
-  reset() { this.ready = false; this.accumulator = this.age_s = this.idle_s = this.suspensionAccumulator = 0; this.lastContact = undefined; this.settled = true; this.endpointKey = ''; this.hasSpatialSuspension = false; }
+  reset() { this.ready = false; this.accumulator = this.age_s = this.idle_s = this.suspensionAccumulator = 0; this.lastContact = undefined; this.contactId = undefined; this.feeding = false; this.jetAge_s = 0; this.settled = true; this.endpointKey = ''; this.hasSpatialSuspension = false; }
   advance(dt: number, input: LiquidAppearanceInput) {
     if (![dt, input.radius, input.baseY, input.fillY, input.turbidity].every(Number.isFinite)
       || dt < 0 || input.radius <= 0 || input.fillY <= input.baseY) return;
     this.radius = input.radius; this.baseY = input.baseY; this.depth = input.fillY - input.baseY;
+    let dirty = false;
     this.target.set(input.color);
     const key = `${input.color}:${Math.round(clamp(input.turbidity) * 255)}:${input.contact ? input.contactColor ?? '' : ''}`;
     this.feed.set(input.contactColor ?? input.color);
     if (!this.ready) {
       for (let i = 0; i < this.values.length; i += 4) this.values.set([this.target.r, this.target.g, this.target.b, clamp(input.turbidity)], i);
-      this.ready = true; this.publish();
+      this.ready = true; dirty = true;
       this.endpointKey = key;
     }
-    if (!(dt > 0)) return;
-    if (input.contact?.length === 3 && input.contact.every(Number.isFinite)) {
-      this.lastContact = [...input.contact]; this.idle_s = 0;
-    } else this.idle_s += dt;
+    if (!(dt > 0)) { if (dirty) this.publish(); return; }
+    const contact = input.contact;
+    const incoming = contact?.length === 3 && contact.every(Number.isFinite);
+    if (incoming) {
+      if (!this.feeding || input.contactId !== this.contactId || !this.lastContact ||
+          Math.hypot(contact[0] - this.lastContact[0], contact[2] - this.lastContact[2]) > this.radius * 0.15) {
+        this.jetAge_s = 0;
+        if (this.settled) this.age_s = 0;
+        this.settled = false;
+      }
+      this.lastContact = contact;
+      this.contactId = input.contactId;
+    }
+    if (!incoming && this.settled) this.lastContact = undefined;
+    this.feeding = incoming;
     if (key !== this.endpointKey) { if (this.settled) this.age_s = 0; this.settled = false; this.endpointKey = key; }
     if (!this.settled) {
       this.accumulator += dt;
       while (this.accumulator >= 1 / 30 - 1e-10) {
-        this.step(1 / 30, input); this.accumulator = Math.max(0, this.accumulator - 1 / 30);
+        dirty = this.step(1 / 30, input) || dirty; this.accumulator = Math.max(0, this.accumulator - 1 / 30);
       }
     }
     if (input.suspensions?.size || this.hasSpatialSuspension) {
@@ -83,9 +105,11 @@ export class LiquidAppearanceField {
           changed ||= Math.round(alpha * 255) !== this.pixels[index];
           this.values[index] = alpha;
         }
-        if (changed) this.publish();
+        dirty ||= changed;
       }
     }
+    // Only the last substep is ever sampled by the GPU.
+    if (dirty) this.publish();
   }
   /** Normalized coordinates, also used by the shader atlas sampler. */
   sample(x: number, y: number, z: number, channel = 0) {
@@ -100,6 +124,9 @@ export class LiquidAppearanceField {
   }
   private step(dt: number, input: LiquidAppearanceInput) {
     this.age_s += dt;
+    this.jetAge_s += dt;
+    this.idle_s = this.feeding ? 0 : this.idle_s + dt;
+    if (this.idle_s > 2.5) this.lastContact = undefined;
     const stir = clamp(input.agitation ?? 0), vortex = input.vortex;
     const source = this.lastContact ?? [0, input.fillY, 0];
     const sx = clamp(source[0] / this.radius, -0.8, 0.8) * this.radius;
@@ -112,24 +139,50 @@ export class LiquidAppearanceField {
     const e0 = this.target.r, e1 = this.target.g, e2 = this.target.b, e3 = clamp(input.turbidity);
     const f0 = this.feed.r, f1 = this.feed.g, f2 = this.feed.b;
     const hasSuspensions = !!input.suspensions?.size;
-    const hasContact = !!input.contact;
-    const hasContactColor = !!(input.contact && input.contactColor);
-    const jetBaseRate = hasContact ? 18 : 5 * Math.exp(-this.idle_s / 1.5);
+    const hasContact = this.feeding;
+    const hasContactColor = !!(hasContact && input.contactColor);
+    const jetBaseRate = hasContact ? 18 : this.lastContact ? 5 * Math.exp(-this.idle_s / 1.5) : 0;
     const feedDecay = 7 + Math.max(0, input.reactionRate_s1 ?? 0) * 1.5;
-    const invRadius = 1 / this.radius;
+
     const invN1 = 1 / (N - 1);
     const strideY = N * N * 4;
     const strideZ = N * 4;
     const values = this.values, next = this.next;
     let changed = false, maximumError = 0;
 
+    const { weights, offsets, jetX } = this;
+    const rotating = vortex && Math.abs(vortex.angularSpeed_rad_s) > 1e-6 && vortex.coreRadius > 0;
+    if (rotating) {
+      const ratio = (this.radius / vortex.coreRadius) ** 2;
+      for (let z = 0; z < N; z++) for (let x = 0; x < N; x++) {
+        const i = z * N + x, j = i * 4, px = x * invN1 * 2 - 1, pz = z * invN1 * 2 - 1;
+        const angle = -vortex.angularSpeed_rad_s * dt / (1 + (px * px + pz * pz) * ratio);
+        const cs = Math.cos(angle), sn = Math.sin(angle);
+        const gx = clamp((px * cs - pz * sn + 1) * 0.5) * (N - 1);
+        const gz = clamp((px * sn + pz * cs + 1) * 0.5) * (N - 1);
+        const ix = Math.min(N - 2, gx | 0), iz = Math.min(N - 2, gz | 0);
+        const fx = gx - ix, fz = gz - iz;
+        offsets[i] = iz * strideZ + ix * 4;
+        weights[j] = (1 - fx) * (1 - fz); weights[j + 1] = fx * (1 - fz);
+        weights[j + 2] = (1 - fx) * fz; weights[j + 3] = fx * fz;
+      }
+    }
+    // Finite penetration of the optical front. Approximate entrainment in radii/s,
+    // independent of the time scale or the number of rendered frames.
+    const reach = this.jetAge_s * (1.4 + 1.8 * stir) * this.radius / this.depth;
+    const uniformBlend = -Math.expm1(-recirculation * dt);
     for (let y = 0; y < N; y++) {
       const ny = y * invN1;
       const below = sy > ny ? sy - ny : 0;
       const width = this.radius * (0.13 + below * 0.18);
       const invTwoWidthSq = 1 / (2 * width * width);
-      const yJet = ny <= sy + 0.08 ? Math.exp(-below * 1.8) : 0;
-      const yFeed = hasContactColor ? Math.exp(-below * feedDecay) : 0;
+      const front = clamp((reach - below) * (N - 1) + 0.5);
+      const yJet = jetBaseRate && ny <= sy + 0.08 ? front * Math.exp(-below * 1.8) : 0;
+      if (yJet) for (let x = 0; x < N; x++) {
+        const dx = (x * invN1 * 2 - 1) * this.radius - sx;
+        jetX[x] = Math.exp(-dx * dx * invTwoWidthSq);
+      }
+      const yFeed = hasContactColor ? Math.exp(-below * feedDecay) * clamp(input.contactStrength ?? 1) : 0;
       const yOff = y * strideY;
       const yPlus = y < N - 1 ? strideY : 0;
       const yMinus = y > 0 ? strideY : 0;
@@ -137,41 +190,28 @@ export class LiquidAppearanceField {
       for (let z = 0; z < N; z++) {
         const nz = z * invN1;
         const pz = (nz * 2 - 1) * this.radius;
-        const dzSq = (pz - sz) * (pz - sz);
+        const rowRate = yJet ? Math.exp(-((pz - sz) ** 2) * invTwoWidthSq) * yJet * jetBaseRate : 0;
         const zOff = yOff + z * strideZ;
         const zPlus = z < N - 1 ? strideZ : 0;
         const zMinus = z > 0 ? strideZ : 0;
 
         for (let x = 0; x < N; x++) {
-          const nx = x * invN1;
-          const px = (nx * 2 - 1) * this.radius;
           const i = zOff + x * 4;
           const xPlus = x < N - 1 ? 4 : 0;
           const xMinus = x > 0 ? 4 : 0;
 
-          let bx = nx, bz = nz;
-          if (vortex) {
-            const omega = vortex.angularSpeed_rad_s / (1 + (px * px + pz * pz) / (vortex.coreRadius * vortex.coreRadius));
-            const a = -omega * dt, cs = Math.cos(a), sn = Math.sin(a);
-            bx = ((px * cs - pz * sn) * invRadius + 1) * 0.5;
-            bz = ((px * sn + pz * cs) * invRadius + 1) * 0.5;
-          }
-
-          const jet = yJet > 0 ? Math.exp(-((px - sx) * (px - sx) + dzSq) * invTwoWidthSq) * yJet : 0;
-          const sourceRate = jet * jetBaseRate;
+          const sourceRate = rowRate * jetX[x];
           const feedFraction = yFeed > 0 ? yFeed * sourceRate / Math.max(1e-12, sourceRate + recirculation) : 0;
-          const blend = -Math.expm1(-(sourceRate + recirculation) * dt);
+          const blend = sourceRate > 1e-9 ? -Math.expm1(-(sourceRate + recirculation) * dt) : uniformBlend;
 
           // Fast bilinear sample on horizontal slice y (ny is exact grid index y!)
           let c0: number, c1: number, c2: number, c3: number;
-          if (!vortex) {
+          if (!rotating) {
             c0 = values[i]; c1 = values[i + 1]; c2 = values[i + 2]; c3 = values[i + 3];
           } else {
-            const gx = clamp(bx) * (N - 1), gz = clamp(bz) * (N - 1);
-            const ix = Math.min(N - 2, gx | 0), iz = Math.min(N - 2, gz | 0);
-            const fx = gx - ix, fz = gz - iz;
-            const w00 = (1 - fx) * (1 - fz), w10 = fx * (1 - fz), w01 = (1 - fx) * fz, w11 = fx * fz;
-            const i00 = yOff + iz * strideZ + ix * 4;
+            const col = z * N + x, w = col * 4;
+            const w00 = weights[w], w10 = weights[w + 1], w01 = weights[w + 2], w11 = weights[w + 3];
+            const i00 = yOff + offsets[col];
             const i10 = i00 + 4, i01 = i00 + strideZ, i11 = i01 + 4;
             c0 = values[i00] * w00 + values[i10] * w10 + values[i01] * w01 + values[i11] * w11;
             c1 = values[i00 + 1] * w00 + values[i10 + 1] * w10 + values[i01 + 1] * w01 + values[i11 + 1] * w11;
@@ -219,8 +259,8 @@ export class LiquidAppearanceField {
       }
     }
     this.values = next; this.next = values;
-    if (changed) this.publish();
-    if (maximumError < 1 / 512) this.settled = true;
+    if (maximumError < 1 / 512 && !(hasContactColor && this.jetAge_s < 0.15)) this.settled = true;
+    return changed;
   }
   private publish() { for (let i = 0; i < this.pixels.length; i++) this.pixels[i] = Math.round(clamp(this.values[i]) * 255); this.revision++; }
 }

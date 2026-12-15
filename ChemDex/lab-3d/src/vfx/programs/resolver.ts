@@ -18,6 +18,7 @@ import { identifySpecies } from '../../science/speciesIdentity';
 import { LESSON_PROGRAM_IDS } from '../../lesson/programCompiler';
 import { PrecipMorphology, GasSpecies, GAS_SPECIES_TABLE } from '../catalog/vocab';
 import { aluminumReactionExtent } from '../../science/aluminumHydroxideEquilibrium';
+import { resolveSharedCatalogProgram } from './sharedCatalogBridge';
 
 export interface ResolveEnv {
   ignitedProgramId?: string;
@@ -297,6 +298,12 @@ export async function resolveReactionProgram(
     return { program: ruleDerived, provenance: 'rule-derived' };
   }
 
+  // 2.5 Shared 2,000+ balanced reaction catalog runtime bridge
+  const catalogProgram = await resolveSharedCatalogProgram(substances, contents, env);
+  if (catalogProgram) {
+    return { program: catalogProgram, provenance: 'rule-derived' };
+  }
+
   // 3. Cache lookup
   const cached = getCachedProgram(key, env.lang);
   if (cached && validateProgram(cached).valid && assessProgramConditions(cached, contents, env).ready) {
@@ -352,7 +359,8 @@ export function findHandcraftedProgram(substances: string[], contents: Substance
       .map(s => identifySpecies(s.formula).formula.toLowerCase());
     // Tracking stock solvent may be omitted unless the program consumes water.
     const relevantInput = [...new Set(normInput.filter(input => input !== 'h2o' || progSubs.includes('h2o')))];
-    const auxiliary = prog.chemistry.species.filter(s => s.role === 'catalyst').map(s => identifySpecies(s.formula).formula.toLowerCase());
+    const auxiliary = prog.chemistry.species.filter(s => s.role === 'catalyst' || s.role === 'spectator').map(s => identifySpecies(s.formula).formula.toLowerCase());
+    if (!progSubs.length && !auxiliary.every(formula => uniqueNorm.includes(formula))) continue;
     if (prog.chemistry.conditions?.catalyst) auxiliary.push(identifySpecies(prog.chemistry.conditions.catalyst).formula.toLowerCase());
     if (
       progSubs.every(ps => relevantInput.includes(ps)) &&

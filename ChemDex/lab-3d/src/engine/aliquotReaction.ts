@@ -52,6 +52,7 @@ export function reactAliquotMixture(vessel: VesselState, language: Language, isH
     turbidity: clearedPrecipitateTurbidity(vessel, chemistry.updatedContents) ?? vessel.turbidity,
     hasGas: chemistry.hasGas, gasColor: chemistry.gasColor, hasPrecipitate: chemistry.hasPrecipitate,
     precipitateColor: chemistry.precipitateColor, precipitateSubstance: chemistry.precipitateSubstance,
-    precipitateAmount_g: chemistry.precipitateAmount_g, isBoiling: chemistry.isBoiling, isExplosion: chemistry.isExplosion },
+    precipitateAmount_g: chemistry.precipitateAmount_g, lastReactionId: reaction.reactionId,
+    isBoiling: chemistry.isBoiling, isExplosion: chemistry.isExplosion },
     mixResult: chemistry.combinedMixResult, kinetics };
 }

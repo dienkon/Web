@@ -33,9 +33,9 @@ describe('automatic transfer choreography', () => {
     e.donorPoseAt(AUTO_TIMING.upright + AUTO_TIMING.return).position.forEach((value, i) => expect(value).toBeCloseTo(donorHome(0)[i]));
   });
 
-  it('keeps chemistry and doses identical at 30 and 120 render frames per second', () => {
+  it('keeps chemistry and doses identical at 4 and 120 render frames per second', () => {
     const slow = new AutoExperiment('cuso4_naoh', false), fast = new AutoExperiment('cuso4_naoh', false);
-    for (let i = 0; i < 30 * 35; i++) slow.tick(1 / 30);
+    for (let i = 0; i < 4 * 35; i++) slow.tick(1 / 4);
     for (let i = 0; i < 120 * 35; i++) fast.tick(1 / 120);
     expect(slow.phase).toBe(fast.phase);
     expect(slow.sample.contents).toEqual(fast.sample.contents);

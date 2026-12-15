@@ -1,5 +1,5 @@
 import { afterEach, expect, it, vi } from 'vitest';
-import { clearHistory, debounceSaveLocalState, getHistoryList, loadPersistedLabState, pushHistorySnapshot } from '../src/store/persistence';
+import { instrumentRecoveryWarning, clearHistory, debounceSaveLocalState, getHistoryList, loadPersistedLabState, pushHistorySnapshot } from '../src/store/persistence';
 import type { LabMaterialSnapshot, TitrationPoint } from '../src/types/chemistry';
 
 afterEach(() => {
@@ -40,4 +40,29 @@ it('retains an immutable curve by reference without sharing mutable inventory', 
   expect(saved.titrationHistory).toBe(observed);
   contents[0].mass_g = 0;
   expect(saved.wasteContents[0].mass_g).toBe(1);
+});
+
+
+it.each([false, true])('protects malformed instrument state even when saving a backup fails (%s)', full => {
+  vi.useFakeTimers();
+  const key = 'chemlab_physical_state_v4';
+  const original = JSON.stringify({ vessels: {}, burners: {}, materials: { pipetteFlights: [{}] } });
+  const storage = new Map([[key, original]]);
+  vi.stubGlobal('window', {});
+  vi.stubGlobal('localStorage', {
+    getItem: (name: string) => storage.get(name) ?? null,
+    setItem: (name: string, value: string) => {
+      if (full && name.includes('_recovery_')) throw Error('quota');
+      storage.set(name, value);
+    },
+  });
+  expect(loadPersistedLabState()).toBeNull();
+  expect(instrumentRecoveryWarning).toContain('lỗi chuyển mẫu');
+  debounceSaveLocalState({}, {});
+  vi.advanceTimersByTime(1100);
+  if (full) expect(storage.get(key)).toBe(original);
+  else expect([...storage].find(([name]) => name.includes('_recovery_'))?.[1]).toBe(original);
+  storage.set(key, JSON.stringify({ vessels: {}, burners: {}, materials: {} }));
+  expect(loadPersistedLabState()?.materials).toEqual({});
+  expect(instrumentRecoveryWarning).toBeNull();
 });

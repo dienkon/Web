@@ -22,7 +22,7 @@ export function collectVesselContents(vessel: VesselState) {
     density_g_ml: undefined, viscosity_mPa_s: undefined, turbidity: 0,
     studioProgramId: undefined, studioMorphologyType: undefined, studioSpecimenVariant: undefined,
     ignitedProgramId: undefined, lastReactionId: undefined, reactionProgress: 0, programHeatApplied_J: 0,
-    gasFlux: undefined, hydrogenCombustion: undefined, gasReplayBlocked: false,
+    probeAir: undefined, gasProbe: undefined, gasFlux: undefined, hydrogenCombustion: undefined, gasReplayBlocked: false,
     effectHeatInput_W: 0, effectHeatHandle: undefined, effectsEnvironment: undefined,
     thermalHeatingPower_W: 0, thermalModelLimit: undefined,
     hasPrecipitate: false, precipitateAmount_g: 0, precipitateColor: undefined,

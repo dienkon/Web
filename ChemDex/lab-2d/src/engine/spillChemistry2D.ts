@@ -116,31 +116,60 @@ export function neutralizeSpillWithNaHCO3(spill: SpillPuddle, gramsAdded = 2.0):
 
 /**
  * Steps all tabletop spill puddles: merges overlapping puddles and cools/decays transient effervescence.
+ * Returns the original array reference unchanged when all puddles are at equilibrium (zero idle churn!).
  */
 export function stepSpillPuddles(spills: SpillPuddle[], dt: number): SpillPuddle[] {
   if (spills.length === 0) return spills;
-  const working = spills.map(s => ({ ...s }));
 
-  // Check pairwise overlap for coalescence & contact reaction
-  for (let i = 0; i < working.length; i++) {
-    for (let j = i + 1; j < working.length; j++) {
-      const a = working[i];
-      const b = working[j];
-      const dist = Math.hypot(a.x - b.x, a.y - b.y);
-      const rSum = (a.radius_px ?? 30) + (b.radius_px ?? 30);
+  const now = Date.now();
+  let needsCoalesce = false;
+  for (let i = 0; i < spills.length && !needsCoalesce; i++) {
+    for (let j = i + 1; j < spills.length; j++) {
+      const dist = Math.hypot(spills[i].x - spills[j].x, spills[i].y - spills[j].y);
+      const rSum = (spills[i].radius_px ?? 30) + (spills[j].radius_px ?? 30);
       if (dist < rSum * 0.72) {
-        working[i] = mergeAndReactSpills(a, b);
-        working.splice(j, 1);
-        j--;
+        needsCoalesce = true;
+        break;
       }
     }
   }
 
-  // Cool puddles toward 25°C and clear transient effervescence after 4 seconds
-  const now = Date.now();
+  let needsStateUpdate = needsCoalesce;
+  if (!needsStateUpdate) {
+    for (const s of spills) {
+      const temp = s.temperature_c ?? 25;
+      if (Math.abs(temp - 25) >= 0.06) {
+        needsStateUpdate = true;
+        break;
+      }
+      if (s.isEffervescing && now - s.timestamp > 4500) {
+        needsStateUpdate = true;
+        break;
+      }
+    }
+  }
+  if (!needsStateUpdate) return spills;
+
+  const working = spills.map(s => ({ ...s }));
+  if (needsCoalesce) {
+    for (let i = 0; i < working.length; i++) {
+      for (let j = i + 1; j < working.length; j++) {
+        const a = working[i];
+        const b = working[j];
+        const dist = Math.hypot(a.x - b.x, a.y - b.y);
+        const rSum = (a.radius_px ?? 30) + (b.radius_px ?? 30);
+        if (dist < rSum * 0.72) {
+          working[i] = mergeAndReactSpills(a, b);
+          working.splice(j, 1);
+          j--;
+        }
+      }
+    }
+  }
+
   return working.map(s => {
     const temp = s.temperature_c ?? 25;
-    const nextTemp = temp + (25 - temp) * Math.min(1, dt * 0.4);
+    const nextTemp = Math.abs(temp - 25) < 0.06 ? 25 : temp + (25 - temp) * Math.min(1, dt * 0.4);
     const stopFizz = s.isEffervescing && now - s.timestamp > 4500;
     return {
       ...s,

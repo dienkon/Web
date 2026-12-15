@@ -1,3 +1,4 @@
+import { bulkMoles } from '../science/benchObservation';
 import { findChemical } from '../data/chemicals';
 import { identifySpecies, sameMolecularFormula } from '../science/speciesIdentity';
 import { pourContactRemaining } from '../science/pourContactActivity';
@@ -583,7 +584,10 @@ export function computeSubstanceOpticalSignature(
       ribbonStyle = 'complex_tendril';
     } else if (eqProfile && (eqProfile.wave || eqProfile.plume)) {
       // Dedicated per-equation handcrafted wavefront + volumetric swirling plume signature
-      const drive = Math.max(waveBell, contactFactor);
+      const copperOxide = rxId === 'glucose_cuoh2_hot' || rxId === 'glucose_complex_alkaline';
+      const drive = copperOxide
+        ? waveBell * Math.min(1, bulkMoles(vessel, 'Cu2O', 's') * 1e6 / vessel.volume_ml)
+        : Math.max(waveBell, contactFactor);
       if (eqProfile.wave) {
         const onset = eqProfile.wave.onset ?? 0;
         if (isReacting) {
@@ -739,13 +743,24 @@ export function computeSubstanceOpticalSignature(
       habit: 'hex_plate',
     };
   } else if (hasLiquid && agMass > 1e-5) {
-    crystalGlint = {
-      active: true,
-      color: '#f8fafc',
-      density: Math.min(0.85, 0.35 + Math.sqrt(agMass) * 0.5),
-      flutterSpeed: 0.7,
-      habit: 'silver_needle',
-    };
+    // Only crystalline Silver Trees (Cu+AgNO3, Zn+AgNO3) exhibit sparkling metallic needle glints.
+    // Tollens silver mirror deposits a smooth glass film, while Mg/Al/Fe + AgNO3 form matte dark grey/mossy silver.
+    const isTollens =
+      vessel.precipitateMorphology?.toUpperCase() === 'SILVER_MIRROR' ||
+      vessel.precipitateMorphology?.toUpperCase() === 'METALLIC_FILM' ||
+      /tollens|silver_mirror|trang_bac/i.test(rxId) ||
+      hasFormula(vessel, 'NH3');
+    const isMatteHighOverpotentialAg = /mg_agno3|al_agno3|fe_agno3/i.test(rxId)
+      || vessel.contents.some(c => c.formula === 'Ag' && /mg_agno3|al_agno3|fe_agno3/i.test(c.depositionReactionId ?? ''));
+    if (!isTollens && !isMatteHighOverpotentialAg) {
+      crystalGlint = {
+        active: true,
+        color: '#f8fafc',
+        density: Math.min(0.82, 0.32 + Math.sqrt(agMass) * 0.48),
+        flutterSpeed: 0.68,
+        habit: 'silver_needle',
+      };
+    }
   } else if (hasLiquid && naclPrecip > 1e-4) {
     crystalGlint = {
       active: true,

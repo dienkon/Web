@@ -29,10 +29,17 @@ export const MeasurementHUD = React.memo(function MeasurementHUD() {
     <details ref={palette} className="lab-measurement-palette pointer-events-auto" onKeyDown={event => {
       if (event.key === 'Escape' && palette.current) { palette.current.open = false; palette.current.querySelector('summary')?.focus(); }
     }}>
-      <summary className="flex cursor-pointer list-none items-center gap-2 rounded-xl border border-slate-200 bg-white/95 px-3 py-2 text-xs font-semibold text-slate-700 shadow-sm">
-        <Wrench size={15} /><span>{t('Tools & readings', 'Dụng cụ & số đo')}</span>
-        {activeTool !== 'none' && <span className="h-1.5 w-1.5 rounded-full bg-cyan-600" />}
-        <ChevronDown size={12} />
+      <summary className="flex cursor-pointer list-none items-center gap-2 rounded-full border border-slate-200/90 bg-white/88 backdrop-blur-md px-3.5 py-1.5 text-xs font-semibold text-slate-700 shadow-xs hover:bg-white transition-colors">
+        <Wrench size={14} className="text-slate-500" />
+        <span>{t('Tools & readings', 'Dụng cụ & số đo')}</span>
+        {vessel && Number.isFinite(temp) && (
+          <span className="hidden sm:inline-flex items-center gap-1 rounded-full bg-slate-100 px-2 py-0.5 font-mono text-[10px] font-semibold text-slate-600">
+            {formatTemperature(temp, 'C')}
+            {Number.isFinite(ph) && <span className="text-slate-400">· pH {formatPH(ph)}</span>}
+          </span>
+        )}
+        {activeTool !== 'none' && <span className="h-1.5 w-1.5 rounded-full bg-blue-600" />}
+        <ChevronDown size={12} className="text-slate-400" />
       </summary>
       <div className="lab-measurement-grid">
       {/* Interactive Pipette / Dropper */}

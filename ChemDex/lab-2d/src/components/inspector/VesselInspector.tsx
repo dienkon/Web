@@ -62,9 +62,17 @@ export const VesselInspector: React.FC = () => {
     addDistilledWater,
     toggleSeal,
     setHotPlateSetpoint,
+    setHotPlateRpm,
     toggleHotPlateStir,
+    setBurnerIntensity,
     toggleBurnerFlameMode,
     refuelBurner,
+    rinseProbeOrTool,
+    gasConnections,
+    addGasConnection,
+    removeGasConnection,
+    cobaltGlassActive,
+    toggleCobaltGlass,
     tareEquipment,
     zeroEquipment,
     toggleBuretteStopcock,
@@ -95,9 +103,17 @@ export const VesselInspector: React.FC = () => {
       addDistilledWater: s.addDistilledWater,
       toggleSeal: s.toggleSeal,
       setHotPlateSetpoint: s.setHotPlateSetpoint,
+      setHotPlateRpm: s.setHotPlateRpm,
       toggleHotPlateStir: s.toggleHotPlateStir,
+      setBurnerIntensity: s.setBurnerIntensity,
       toggleBurnerFlameMode: s.toggleBurnerFlameMode,
       refuelBurner: s.refuelBurner,
+      rinseProbeOrTool: s.rinseProbeOrTool,
+      gasConnections: s.gasConnections,
+      addGasConnection: s.addGasConnection,
+      removeGasConnection: s.removeGasConnection,
+      cobaltGlassActive: s.cobaltGlassActive,
+      toggleCobaltGlass: s.toggleCobaltGlass,
       tareEquipment: s.tareEquipment,
       zeroEquipment: s.zeroEquipment,
       toggleBuretteStopcock: s.toggleBuretteStopcock,
@@ -118,8 +134,9 @@ export const VesselInspector: React.FC = () => {
   const [isAiAnalyzing, setIsAiAnalyzing] = useState<boolean>(false);
   const [showUvVis, setShowUvVis] = useState<boolean>(false);
 
-  const allEquipment = Object.values(equipment);
+  const allEquipment = useMemo(() => Object.values(equipment), [equipment]);
   const selectedItem = selectedEquipmentId ? equipment[selectedEquipmentId] : null;
+  const [gasTargetId, setGasTargetId] = useState<string>('');
   const selectedChemDef = useMemo(
     () => CHEMICAL_CATALOG.find((c) => c.id === selectedChemicalId),
     [selectedChemicalId]
@@ -532,6 +549,23 @@ export const VesselInspector: React.FC = () => {
                     className="w-full accent-orange-600 cursor-pointer"
                   />
                 </div>
+                <div>
+                  <div className="flex justify-between text-[11px] font-semibold text-sky-900 mb-1">
+                    <span>{vi ? 'Tốc độ khuấy từ (RPM):' : 'Magnetic Stir Speed:'}</span>
+                    <span className="font-mono font-bold">
+                      {selectedItem.isStirred ? `${selectedItem.hotPlateRpm ?? 500} RPM` : '0 RPM'}
+                    </span>
+                  </div>
+                  <input
+                    type="range"
+                    min={0}
+                    max={1200}
+                    step={50}
+                    value={selectedItem.isStirred ? (selectedItem.hotPlateRpm ?? 500) : 0}
+                    onChange={(e) => setHotPlateRpm(selectedItem.id, Number(e.target.value))}
+                    className="w-full accent-sky-600 cursor-pointer"
+                  />
+                </div>
               </div>
             ) : selectedItem.type === 'bunsen_burner' ? (
               <div className="p-3 rounded-xl bg-amber-50/80 border border-amber-200 space-y-2.5">
@@ -562,18 +596,47 @@ export const VesselInspector: React.FC = () => {
                     </span>
                   </button>
                 </div>
+                <div>
+                  <div className="flex justify-between text-[11px] font-semibold text-amber-900 mb-1">
+                    <span>{vi ? 'Cường độ ngọn lửa:' : 'Flame Intensity:'}</span>
+                    <span className="font-mono font-bold">{Math.round((selectedItem.heatIntensity ?? 0.9) * 100)}%</span>
+                  </div>
+                  <input
+                    type="range"
+                    min={0.2}
+                    max={1.0}
+                    step={0.05}
+                    value={selectedItem.heatIntensity ?? 0.9}
+                    onChange={(e) => setBurnerIntensity(selectedItem.id, Number(e.target.value))}
+                    className="w-full accent-amber-600 cursor-pointer"
+                  />
+                </div>
                 <div className="flex items-center justify-between gap-2 text-[11px]">
                   <span className="font-semibold text-amber-900">
                     {vi ? 'Nhiên liệu gas:' : 'Gas fuel:'}{' '}
                     <strong className="font-mono">{Math.round(selectedItem.fuelLevel_ml ?? 120)} / 120 mL</strong>
                   </span>
-                  <button
-                    type="button"
-                    onClick={() => refuelBurner(selectedItem.id)}
-                    className="px-2 py-1 rounded-lg bg-white hover:bg-amber-100 border border-amber-300 text-amber-900 font-bold text-[10.5px] cursor-pointer"
-                  >
-                    {vi ? 'Nạp đầy gas' : 'Refuel'}
-                  </button>
+                  <div className="flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => toggleCobaltGlass()}
+                      className={`px-2 py-1 rounded-lg border font-bold text-[10px] cursor-pointer ${
+                        cobaltGlassActive
+                          ? 'bg-indigo-700 text-white border-indigo-800'
+                          : 'bg-white text-indigo-800 border-indigo-300 hover:bg-indigo-50'
+                      }`}
+                      title={vi ? 'Lọc bỏ ánh sáng vàng Na+ để quan sát màu tím K+' : 'Filter Na+ yellow to inspect K+ lilac'}
+                    >
+                      {cobaltGlassActive ? '🔵 Coban ON' : '🔵 Coban'}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => refuelBurner(selectedItem.id)}
+                      className="px-2 py-1 rounded-lg bg-white hover:bg-amber-100 border border-amber-300 text-amber-900 font-bold text-[10.5px] cursor-pointer"
+                    >
+                      {vi ? 'Nạp gas' : 'Refuel'}
+                    </button>
+                  </div>
                 </div>
               </div>
             ) : selectedItem.type === 'analytical_balance' ? (
@@ -600,25 +663,136 @@ export const VesselInspector: React.FC = () => {
                 </div>
               </div>
             ) : selectedItem.type === 'ph_meter' ? (
-              <div className="grid grid-cols-2 gap-2">
-                <button
-                  type="button"
-                  onClick={() => togglePhMeterPower(selectedItem.id)}
-                  className={`py-2 rounded-xl text-xs font-bold text-white cursor-pointer ${
-                    selectedItem.isOn ?? true ? 'bg-emerald-600 hover:bg-emerald-700' : 'bg-slate-600 hover:bg-slate-700'
-                  }`}
-                >
-                  ⏻ {selectedItem.isOn ?? true ? (vi ? 'Đang bật' : 'Power ON') : (vi ? 'Đang tắt' : 'Power OFF')}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => calibratePhMeter(selectedItem.id)}
-                  className="py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold cursor-pointer"
-                >
-                  CAL ({vi ? 'Chuẩn 7.00' : 'Calibrate'})
-                </button>
+              <div className="space-y-2">
+                <div className="grid grid-cols-2 gap-2">
+                  <button
+                    type="button"
+                    onClick={() => togglePhMeterPower(selectedItem.id)}
+                    className={`py-2 rounded-xl text-xs font-bold text-white cursor-pointer ${
+                      selectedItem.isOn ?? true ? 'bg-emerald-600 hover:bg-emerald-700' : 'bg-slate-600 hover:bg-slate-700'
+                    }`}
+                  >
+                    ⏻ {selectedItem.isOn ?? true ? (vi ? 'Đang bật' : 'Power ON') : (vi ? 'Đang tắt' : 'Power OFF')}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => calibratePhMeter(selectedItem.id)}
+                    className="py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold cursor-pointer"
+                  >
+                    CAL ({vi ? 'Chuẩn 7.00' : 'Calibrate'})
+                  </button>
+                </div>
+                {selectedItem.isContaminated && (
+                  <button
+                    type="button"
+                    onClick={() => rinseProbeOrTool(selectedItem.id)}
+                    className="w-full py-1.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-950 text-xs font-bold cursor-pointer"
+                  >
+                    💧 {vi ? 'Tráng rửa điện cực bằng nước cất (Khử nhiễm chéo)' : 'Rinse Electrode with H2O'}
+                  </button>
+                )}
+              </div>
+            ) : selectedItem.type === 'flame_loop' ? (
+              <div className="p-3 rounded-xl bg-indigo-50/80 border border-indigo-200 space-y-2 text-xs">
+                <div className="flex items-center justify-between">
+                  <span className="font-bold text-indigo-900">
+                    🎇 {vi ? 'Que thử màu ngọn lửa' : 'Flame Test Loop'}
+                  </span>
+                  {selectedItem.loadedSaltFormula && (
+                    <span
+                      className="px-2 py-0.5 rounded-full font-mono text-[10.5px] font-bold text-white"
+                      style={{ backgroundColor: selectedItem.loadedFlameColorHex || '#38bdf8' }}
+                    >
+                      {selectedItem.loadedSaltFormula}
+                    </span>
+                  )}
+                </div>
+                <p className="text-[11px] text-indigo-800/80">
+                  {vi
+                    ? 'Kéo đầu vòng dây nhúng vào bình chứa muối kim loại, sau đó đưa vào ngọn lửa đèn Bunsen.'
+                    : 'Dip loop tip into a metal salt vessel, then hold inside a lit Bunsen flame.'}
+                </p>
+                <div className="grid grid-cols-2 gap-2">
+                  <button
+                    type="button"
+                    onClick={() => toggleCobaltGlass()}
+                    className={`py-1.5 rounded-xl text-xs font-bold border cursor-pointer ${
+                      cobaltGlassActive
+                        ? 'bg-indigo-700 text-white border-indigo-800'
+                        : 'bg-white text-indigo-800 border-indigo-300 hover:bg-indigo-100'
+                    }`}
+                  >
+                    {cobaltGlassActive ? (vi ? '🔵 Kính Coban ON' : '🔵 Cobalt ON') : (vi ? '🔵 Kính Coban' : '🔵 Cobalt Glass')}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => rinseProbeOrTool(selectedItem.id)}
+                    className="py-1.5 rounded-xl bg-white hover:bg-slate-100 border border-slate-300 text-slate-700 text-xs font-bold cursor-pointer"
+                  >
+                    💧 {vi ? 'Rửa sạch HCl/H₂O' : 'Clean Loop'}
+                  </button>
+                </div>
               </div>
             ) : null}
+
+            {/* 2-Vessel Gas Delivery Tube Connector for Containers */}
+            {selectedItem.isContainer && (() => {
+              const otherContainers = allEquipment.filter(e => e.isContainer && e.id !== selectedItem.id && !e.isShattered);
+              const activeTubes = gasConnections.filter(c => c.sourceId === selectedItem.id || c.targetId === selectedItem.id);
+              const chosenTarget = otherContainers.some(o => o.id === gasTargetId) ? gasTargetId : otherContainers[0]?.id ?? '';
+              if (otherContainers.length === 0 && activeTubes.length === 0) return null;
+              return (
+                <div className="p-2.5 rounded-xl bg-sky-50/75 border border-sky-200/90 space-y-2 text-[11px]">
+                  <div className="flex items-center justify-between font-bold text-sky-900">
+                    <span>💨 {vi ? 'Ống dẫn khí 2 bình (Sục khí)' : 'Gas Delivery Tube'}</span>
+                    <span className="font-mono text-[10px] text-sky-700">{activeTubes.length}</span>
+                  </div>
+                  {activeTubes.map(conn => {
+                    const partnerId = conn.sourceId === selectedItem.id ? conn.targetId : conn.sourceId;
+                    const partner = equipment[partnerId];
+                    return (
+                      <div key={conn.id} className="flex items-center justify-between gap-2 bg-white px-2 py-1 rounded-lg border border-sky-200">
+                        <span className="truncate font-medium text-slate-700">
+                          {conn.sourceId === selectedItem.id ? '→ ' : '← '}
+                          {partner ? (vi ? partner.name_vi : partner.name) : partnerId}
+                          {conn.activeGasFormula ? ` (${conn.activeGasFormula})` : ''}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => removeGasConnection(conn.id)}
+                          className="text-rose-600 hover:text-rose-800 font-bold cursor-pointer"
+                        >
+                          ✕
+                        </button>
+                      </div>
+                    );
+                  })}
+                  {otherContainers.length > 0 && (
+                    <div className="flex gap-1.5">
+                      <select
+                        value={chosenTarget}
+                        onChange={(e) => setGasTargetId(e.target.value)}
+                        className="flex-1 min-w-0 text-[11px] bg-white border border-sky-200 rounded-lg px-2 py-1"
+                      >
+                        {otherContainers.map(o => (
+                          <option key={o.id} value={o.id}>
+                            {vi ? o.name_vi : o.name}
+                          </option>
+                        ))}
+                      </select>
+                      <button
+                        type="button"
+                        disabled={!chosenTarget}
+                        onClick={() => chosenTarget && addGasConnection(selectedItem.id, chosenTarget)}
+                        className="px-2.5 py-1 rounded-lg bg-sky-600 hover:bg-sky-700 text-white font-bold cursor-pointer shrink-0"
+                      >
+                        {vi ? 'Nối khí' : 'Connect'}
+                      </button>
+                    </div>
+                  )}
+                </div>
+              );
+            })()}
 
             {/* Litmus Test, Escaped Gas & Waste Mass Parity Bar */}
             {selectedItem.isContainer && (

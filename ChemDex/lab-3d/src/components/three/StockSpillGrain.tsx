@@ -7,7 +7,7 @@ import { getSolidMorphology, findChemical } from '../../data/chemicals';
 import { stockSolidMaterial } from '../../science/stockAppearance';
 import { METERS_PER_SCENE_UNIT, siPointToScene } from '../../science/sceneUnits';
 import { presentedStockPose } from '../../physical/stockPresentation';
-import { MetalDepositLayers } from './MetalDepositLayer';
+import { ConformalPlatingSheath, MetalDepositLayers } from './MetalDepositLayer';
 import { powderCarrierAppearance } from './ContactPowder';
 import { supportPlaneScene } from '../../core/labGeometry';
 
@@ -34,5 +34,5 @@ export function StockSpillGrain({ spill }: { spill: SpillState }) {
     scale={scale} geometry={stockGeometry(p.formula)} castShadow receiveShadow>
     <meshPhysicalMaterial color={p.powder ? appearance.color : material.color} roughness={material.roughness} metalness={material.metalness}
       specularIntensity={material.specularIntensity} flatShading={material.flatShading} />
-  </mesh><MetalDepositLayers substrate={p.formula} readFrame={coatingFrame} capacity={1} /></group>;
+  </mesh><ConformalPlatingSheath substrate={p.formula} readFrame={coatingFrame} capacity={1} /><MetalDepositLayers substrate={p.formula} readFrame={coatingFrame} capacity={1} /></group>;
 }

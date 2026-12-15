@@ -22,6 +22,9 @@ import { SeparatoryFunnelSvg } from './SeparatoryFunnelSvg';
 import { PhPaperSvg } from './PhPaperSvg';
 import { CondenserSvg } from './CondenserSvg';
 import { SpongeSvg } from './SpongeSvg';
+import { FlameLoopSvg } from './FlameLoopSvg';
+import { Battery9VSvg } from './Battery9VSvg';
+import { NeonTubeSvg } from './NeonTubeSvg';
 
 interface EquipmentRendererProps {
   equipment: EquipmentState;
@@ -41,7 +44,7 @@ interface EquipmentRendererProps {
   language: 'vi' | 'en';
 }
 
-export const EquipmentRenderer: React.FC<EquipmentRendererProps> = ({
+export const EquipmentRenderer: React.FC<EquipmentRendererProps> = React.memo(({
   equipment,
   isSelected,
   isPouring = false,
@@ -146,6 +149,18 @@ export const EquipmentRenderer: React.FC<EquipmentRendererProps> = ({
         return <CondenserSvg equipment={equipment} isSelected={isSelected} />;
       case 'sponge':
         return <SpongeSvg equipment={equipment} isSelected={isSelected} />;
+      case 'flame_loop':
+        return <FlameLoopSvg equipment={equipment} isSelected={isSelected} />;
+      case 'battery_9v':
+        return <Battery9VSvg equipment={equipment} isSelected={isSelected} />;
+      case 'neon_tube':
+        return (
+          <NeonTubeSvg
+            equipment={equipment}
+            isSelected={isSelected}
+            onTogglePower={onTogglePower}
+          />
+        );
       default:
         return <BeakerSvg equipment={equipment} isSelected={isSelected} />;
     }
@@ -221,18 +236,43 @@ export const EquipmentRenderer: React.FC<EquipmentRendererProps> = ({
         }
       }}
     >
-      {/* Glassware / Apparatus SVG with EXACT center pivot matching getRotatedSpoutBench() */}
+      {/* Glassware / Apparatus SVG with EXACT center pivot & smooth 60 FPS tilt interpolation */}
       <div
         className={`relative w-full h-full pointer-events-auto ${
-          activelyPouring ? '' : 'transition-transform duration-200 ease-out'
+          activelyPouring ? 'transition-transform duration-75 ease-linear' : 'transition-transform duration-200 ease-out'
         }`}
         style={{
           transform: Math.abs(tiltDeg) > 0.2 ? `rotate(${tiltDeg}deg)` : undefined,
           transformOrigin: '50% 50%',
+          willChange: activelyPouring ? 'transform' : undefined,
         }}
       >
         {renderSvg()}
       </div>
+
+      {/* Live On-Bench Burette Precision Volume & Titrated Readout Pill */}
+      {equipment.type === 'burette' && (
+        <div
+          className="absolute top-[52%] left-[78%] z-20 px-1.5 py-0.5 rounded-md bg-slate-900/90 text-sky-200 border border-sky-400/50 text-[9px] font-mono font-bold shadow-md whitespace-nowrap pointer-events-none"
+        >
+          {equipment.volume_ml.toFixed(2)} mL
+          {(equipment.cumulativeTitrated_ml ?? 0) > 0 && (
+            <span className="ml-1 text-emerald-300">
+              (Δ{(equipment.cumulativeTitrated_ml ?? 0).toFixed(2)})
+            </span>
+          )}
+        </div>
+      )}
+
+      {/* Cross-Contamination Warning Badge on Unrinsed Probes / Pipettes */}
+      {equipment.isContaminated && (
+        <div
+          className="absolute -top-6 left-1/2 -translate-x-1/2 z-30 px-2 py-0.5 rounded-full bg-amber-500 text-slate-950 text-[9px] font-bold shadow-md whitespace-nowrap pointer-events-none"
+          title={language === 'vi' ? 'Nhiễm chéo — hãy xịt bình tia nước cất để tráng rửa' : 'Cross-contaminated — rinse with Wash Bottle'}
+        >
+          ⚠️ {language === 'vi' ? 'Cần tráng H₂O' : 'Rinse H₂O'}
+        </div>
+      )}
 
       {/* Smart Unmet Condition Hint Chip (above selected vessel when chemistry requires heat / H2O / etc.) */}
       {isSelected && unmetHint && !activelyPouring && (
@@ -321,4 +361,5 @@ export const EquipmentRenderer: React.FC<EquipmentRendererProps> = ({
       )}
     </div>
   );
-};
+});
+EquipmentRenderer.displayName = 'EquipmentRenderer';

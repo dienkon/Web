@@ -9,6 +9,7 @@ import { simulationFrameDt } from '../../core/clock';
 import { useAppStore } from '../../store/useAppStore';
 import { advanceSplatterFlight } from '../../science/splatterFlight';
 import { LAB_PHYSICS } from '../../engine/interactionEngine';
+import { NOOP_RAYCAST } from '../../utils/raycast';
 
 export interface SplashProps {
   color?: string;
@@ -93,6 +94,7 @@ export const Splash = React.memo(function Splash({
     <instancedMesh
       ref={meshRef}
       args={[undefined, undefined, maxCount]}
+      raycast={NOOP_RAYCAST}
       frustumCulled={false}
       renderOrder={5}
       visible={false}

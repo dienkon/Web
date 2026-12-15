@@ -1,3 +1,4 @@
+import { silverAmmoniaExtent } from '../science/silverAmmonia';
 import type { VesselState } from '../types/chemistry';
 import type { ActiveKineticsState, Language } from '../store/useAppStore';
 import type { MixResult } from '../shared/schemas';
@@ -47,8 +48,34 @@ export function planKnownContact(program: ReactionProgram, vessel: VesselState, 
   return { vessel: { ...baseline, hasGas: false, isExplosion: false }, kinetics, mixResult };
 }
 
+export function glucoseCopperProgram(vessel: VesselState) {
+  if (vessel.volume_ml <= 0 || vessel.isShattered || vessel.isSealed) return null;
+  let sugar = false, complex = false, base = false, hydroxide = false;
+  for (const item of vessel.contents) {
+    if (item.moles <= 1e-10 || (item.location && item.location !== 'bulk')) continue;
+    const phase = item.phase ?? item.state;
+    if (phase === 'aq' && (item.formula === 'C6H12O6' || item.formula === 'C6H12O6 (aq)')) sugar = true;
+    else if (phase === 'aq' && item.formula === '(C6H11O6)2Cu') complex = true;
+    else if (phase === 'aq' && item.formula === 'NaOH') base = true;
+    else if (phase === 's' && item.formula === 'Cu(OH)2') hydroxide = true;
+    else if (!['H2O', 'Cu2O', 'C6H11O7Na', 'Na2SO4'].includes(item.formula)) return null;
+  }
+  if (sugar && hydroxide && vessel.temperature_c <= 40) return 'glucose_cuoh2_complex';
+  if (!base || vessel.temperature_c < 65 || vessel.temperature_c > 98) return null;
+  return complex ? 'glucose_complex_alkaline' : sugar && hydroxide ? 'glucose_cuoh2_hot' : null;
+}
+
 /** Heat/catalyst-driven chemistry must enter a progressive ledger before the
  * instantaneous native solver consumes all reagents at once. */
 export function planConditionedContact(vessel: VesselState, language: Language, isHeated: boolean) {
+  const glucose = glucoseCopperProgram(vessel);
+  if (glucose) {
+    const program = getProgramById(glucose);
+    if (program) return planKnownContact(program, vessel, language);
+  }
+  if (vessel.volume_ml > 0 && (silverAmmoniaExtent(vessel.contents) ?? 0) > 0) {
+    const program = getProgramById('agcl_nh3');
+    if (program) return planKnownContact(program, vessel, language);
+  }
   return planVerifiedContact(vessel, language, isHeated, true);
 }

@@ -1,3 +1,4 @@
+import { acceptedFrameSeconds } from '../../core/clock';
 import { PourSessionState, PourMode } from './modes';
 import { stepPourSimulation, SimVessel, PourPhysicsSession } from '../physics/step';
 import { storeBridge } from './store-bridge';
@@ -230,7 +231,7 @@ class PourControllerClass {
     this.syncEpoch();
     if (isPaused || useAppStore.getState().isSimulationPaused || !Number.isFinite(delta) || delta <= 0
       || !Number.isFinite(timeScale) || timeScale <= 0) return;
-    const effectiveDt = Math.min(delta, 0.1) * timeScale;
+    const effectiveDt = acceptedFrameSeconds(delta, timeScale) * timeScale;
     if (!this.activeSession && !useAppStore.getState().inFlightPours.length) {
       this.simTime += effectiveDt;
       this.timeAccumulator = 0;

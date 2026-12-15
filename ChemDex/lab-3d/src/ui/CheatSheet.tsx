@@ -24,33 +24,33 @@ export const CheatSheet: React.FC = () => {
       {/* Floating help toggle button */}
       <button
         onClick={() => setIsOpen(true)}
-        className="absolute bottom-3 left-3 z-20 bg-slate-800/90 hover:bg-slate-700/90 text-slate-300 hover:text-white border border-slate-700/70 p-2.5 rounded-2xl shadow-xl backdrop-blur-md transition-all active:scale-95 flex items-center gap-2 text-xs font-medium"
+        className="absolute bottom-3 left-3 z-20 bg-white/88 hover:bg-white text-slate-600 hover:text-slate-900 border border-slate-200/90 px-3 py-1.5 rounded-full shadow-xs backdrop-blur-md transition-all active:scale-95 flex items-center gap-1.5 text-[11px] font-semibold cursor-pointer"
         title={lang === 'vi' ? 'Bảng phím tắt (?)' : 'Shortcuts Cheat-Sheet (?)'}
       >
-        <HelpCircle className="w-4 h-4 text-cyan-400" />
-        <span className="hidden sm:inline">{lang === 'vi' ? 'Trợ giúp phím tắt' : 'Lab Controls'}</span>
+        <HelpCircle className="w-3.5 h-3.5 text-blue-500" />
+        <span className="hidden sm:inline">{lang === 'vi' ? 'Phím tắt' : 'Shortcuts'}</span>
       </button>
 
       {/* Modal Dialog */}
       {isOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/70 backdrop-blur-sm animate-in fade-in">
-          <div className="bg-slate-900 border border-slate-700 rounded-3xl max-w-lg w-full p-6 shadow-2xl relative text-slate-200">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/25 backdrop-blur-sm animate-in fade-in" onClick={() => setIsOpen(false)}>
+          <div className="bg-white border border-slate-200 rounded-3xl max-w-lg w-full p-6 shadow-2xl relative text-slate-800" onClick={e => e.stopPropagation()}>
             <button
               onClick={() => setIsOpen(false)}
-              aria-label={lang === 'vi' ? 'Đóng trợ giúp' : 'Close help'} className="absolute top-5 right-5 text-slate-400 hover:text-white p-1 rounded-xl hover:bg-slate-800 transition-colors"
+              aria-label={lang === 'vi' ? 'Đóng trợ giúp' : 'Close help'} className="absolute top-5 right-5 text-slate-400 hover:text-slate-700 p-1 rounded-xl hover:bg-slate-100 transition-colors cursor-pointer"
             >
               <X className="w-5 h-5" />
             </button>
 
             <div className="flex items-center gap-3 mb-5">
-              <div className="p-2.5 rounded-2xl bg-cyan-500/20 text-cyan-400 border border-cyan-500/30">
+              <div className="p-2.5 rounded-2xl bg-sky-50 text-sky-600 border border-sky-200">
                 <Keyboard className="w-6 h-6" />
               </div>
               <div>
-                <h3 className="text-lg font-bold text-white">
+                <h3 className="text-lg font-bold text-slate-900">
                   {lang === 'vi' ? 'Bảng điều khiển phòng lab' : 'Lab Controls & Gestures'}
                 </h3>
-                <p className="text-xs text-slate-400">
+                <p className="text-xs text-slate-500">
                   {lang === 'vi' ? 'Chuột, bàn phím và cảm ứng chuẩn xác' : 'Mouse, keyboard, and touch interaction parity'}
                 </p>
               </div>
@@ -60,21 +60,21 @@ export const CheatSheet: React.FC = () => {
               {LAB_KEY_BINDINGS.map((binding, idx) => (
                 <div
                   key={idx}
-                  className="flex items-center justify-between p-2.5 rounded-xl bg-slate-800/60 border border-slate-700/40 text-xs"
+                  className="flex items-center justify-between p-2.5 rounded-xl bg-slate-50 border border-slate-200/80 text-xs"
                 >
-                  <span className="text-slate-300 font-medium">
+                  <span className="text-slate-700 font-medium">
                     {lang === 'vi' ? binding.action_vi : binding.action_en}
                   </span>
-                  <kbd className="px-2.5 py-1 bg-slate-950 border border-slate-600 rounded-lg font-mono text-cyan-300 font-bold text-[11px] shadow-sm">
+                  <kbd className="px-2.5 py-1 bg-white border border-slate-300 rounded-lg font-mono text-sky-700 font-bold text-[11px] shadow-2xs">
                     {binding.key}
                   </kbd>
                 </div>
               ))}
             </div>
 
-            <div className="mt-5 pt-4 border-t border-slate-800 flex justify-between items-center text-[11px] text-slate-400">
+            <div className="mt-5 pt-4 border-t border-slate-200 flex justify-between items-center text-[11px] text-slate-500">
               <span className="flex items-center gap-1.5">
-                <MousePointer className="w-3.5 h-3.5 text-amber-400" />
+                <MousePointer className="w-3.5 h-3.5 text-amber-500" />
                 {lang === 'vi' ? 'Nhấp phải: Mở menu vòng tròn' : 'Right-click: Radial context menu'}
               </span>
               <span>{lang === 'vi' ? 'Nhấn Esc hoặc ? để đóng' : 'Press Esc or ? to close'}</span>

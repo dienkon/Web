@@ -8,6 +8,7 @@ import { SUSPENSION_RAY_GEOMETRY } from './suspensionRayGeometry';
 export interface SpatialLiquidOpticalEffects {
   schlierenIntensity?: number;
   tyndallOpalescence?: number;
+  copperComplexFilter?: number;
   reactionFrontWave?: number;
   reactionFrontColor?: string;
 }
@@ -37,12 +38,16 @@ export function createSpatialLiquidAppearance(field: LiquidAppearanceField) {
     uAppearanceTime: { value: 0 },
     uSchlierenIntensity: { value: 0 },
     uTyndallScatter: { value: 0 },
+    uCopperComplexFilter: { value: 0 },
     uReactionWaveProgress: { value: 0 },
     uReactionWaveColor: { value: new THREE.Color('#020617') },
+    uIsUniformAppearance: { value: false },
+    uUniformColor: { value: new THREE.Color('#ffffff') },
   };
   let revision = -1;
   let suspensionRevision = -1;
   let spatialVisible = false, fallbackVisible = false;
+  let isUniformPixels = false;
   let contourProfile: ParticleBounds['vesselProfile'];
   let contourKey: string | undefined;
   return {
@@ -60,6 +65,7 @@ export function createSpatialLiquidAppearance(field: LiquidAppearanceField) {
       if (typeof time_s === 'number' && Number.isFinite(time_s)) uniforms.uAppearanceTime.value = time_s;
       uniforms.uSchlierenIntensity.value = Math.max(0, Math.min(1, effects?.schlierenIntensity ?? 0));
       uniforms.uTyndallScatter.value = Math.max(0, Math.min(1, effects?.tyndallOpalescence ?? 0));
+      uniforms.uCopperComplexFilter.value = effects?.copperComplexFilter ?? 0;
       uniforms.uReactionWaveProgress.value = Math.max(0, Math.min(1, effects?.reactionFrontWave ?? 0));
       if (effects?.reactionFrontColor) uniforms.uReactionWaveColor.value.set(effects.reactionFrontColor);
       uniforms.uAppearanceMin.value.set(-field.radius, field.baseY, -field.radius);
@@ -96,9 +102,28 @@ export function createSpatialLiquidAppearance(field: LiquidAppearanceField) {
       if (revision !== field.revision) {
         texture.needsUpdate = true; revision = field.revision;
         fallbackVisible = false;
-        for (let i = 3; i < field.pixels.length && !fallbackVisible; i += 4) fallbackVisible = field.pixels[i] > 0;
+        const px = field.pixels;
+        const r0 = px[0] ?? 255, g0 = px[1] ?? 255, b0 = px[2] ?? 255;
+        isUniformPixels = px.length >= 4;
+        for (let i = 0; i < px.length; i += 4) {
+          if (px[i + 3] > 0) fallbackVisible = true;
+          if (isUniformPixels && (
+            Math.abs(px[i] - r0) > 2 ||
+            Math.abs(px[i + 1] - g0) > 2 ||
+            Math.abs(px[i + 2] - b0) > 2
+          )) {
+            isUniformPixels = false;
+          }
+        }
+        if (isUniformPixels) {
+          uniforms.uUniformColor.value.setRGB(r0 / 255, g0 / 255, b0 / 255);
+        }
       }
       uniforms.uHasVisibleSuspension.value = field.usesSpatialSuspension ? spatialVisible : fallbackVisible;
+      uniforms.uIsUniformAppearance.value =
+        isUniformPixels &&
+        uniforms.uSchlierenIntensity.value <= 0.01 &&
+        uniforms.uReactionWaveProgress.value <= 0.01;
     },
   };
 }
@@ -108,10 +133,10 @@ export function shadeSpatialLiquid(shader: THREE.WebGLProgramParametersWithUnifo
   Object.assign(shader.uniforms, uniforms);
   shader.fragmentShader = `
     uniform sampler2D uAppearanceAtlas, uSuspensionAtlas;
-    uniform bool uHasSuspensionAtlas, uHasVisibleSuspension;
+    uniform bool uHasSuspensionAtlas, uHasVisibleSuspension, uIsUniformAppearance;
     uniform float uOpticalPathScale, uAppearanceTime;
-    uniform float uSchlierenIntensity, uTyndallScatter, uReactionWaveProgress;
-    uniform vec3 uReactionWaveColor;
+    uniform float uCopperComplexFilter, uSchlierenIntensity, uTyndallScatter, uReactionWaveProgress;
+    uniform vec3 uReactionWaveColor, uUniformColor;
     uniform vec3 uAppearanceMin, uAppearanceSize, uAppearanceSuspension;
     uniform mat4 uAppearanceWorldToLocal;
     uniform vec2 uAppearanceContour[32];
@@ -142,6 +167,18 @@ export function shadeSpatialLiquid(shader: THREE.WebGLProgramParametersWithUnifo
     vec4 integrateLiquidColor(vec3 p, vec3 ray, float enter, float leave) {
       float span = leave - enter;
       if (span <= 0.00001) return sampleLiquidAppearance(p);
+      // O(1) uniform-solution fast path: skips 6-step raymarch + 12-24 atlas fetches
+      // when liquid is well-mixed without schlieren or an active reaction wavefront.
+      if (uIsUniformAppearance) {
+        vec3 avgColor = uUniformColor;
+        if (uTyndallScatter > 0.01) {
+          avgColor = mix(avgColor, clamp(avgColor * 0.84 + vec3(0.74, 0.88, 0.99) * 0.28, 0.0, 1.0), uTyndallScatter * 0.36);
+        }
+        float chroma = max(avgColor.r, max(avgColor.g, avgColor.b)) - min(avgColor.r, min(avgColor.g, avgColor.b));
+        float absorb = max(chroma, 1.0 - max(avgColor.r, max(avgColor.g, avgColor.b)));
+        float depthBoost = clamp(span / max(0.001, max(uAppearanceSize.x, uAppearanceSize.z)), 0.25, 1.0);
+        return vec4(avgColor, clamp(absorb * (0.65 + 0.35 * depthBoost), 0.0, 1.0));
+      }
       float ds = span / 6.0;
       vec3 accumColor = vec3(0.0);
       float accumWeight = 0.0;
@@ -191,41 +228,41 @@ export function shadeSpatialLiquid(shader: THREE.WebGLProgramParametersWithUnifo
       float effAbsorb = clamp(maxAbsorb * (0.65 + 0.35 * depthBoost), 0.0, 1.0);
       return vec4(avgColor, effAbsorb);
     }
-    vec4 suspendedOptics(vec3 p) {
-      if (!uHasVisibleSuspension) return vec4(0.0);
+    vec3 _appRay;
+    float _appEnter, _appLeave;
+    void computeAppearanceRay(vec3 p) {
       vec3 eye = (uAppearanceWorldToLocal * vec4(cameraPosition, 1.0)).xyz;
       vec3 cameraForward = -vec3(viewMatrix[0][2], viewMatrix[1][2], viewMatrix[2][2]);
-      vec3 ray = isOrthographic ? normalize(mat3(uAppearanceWorldToLocal) * cameraForward) : normalize(p - eye);
-      vec3 safeRay = mix(mix(vec3(-0.00001), vec3(0.00001), step(vec3(0.0), ray)), ray, step(vec3(0.00001), abs(ray)));
+      _appRay = isOrthographic ? normalize(mat3(uAppearanceWorldToLocal) * cameraForward) : normalize(p - eye);
+      vec3 safeRay = mix(mix(vec3(-0.00001), vec3(0.00001), step(vec3(0.0), _appRay)), _appRay, step(vec3(0.00001), abs(_appRay)));
       vec3 a = (uAppearanceMin - p) / safeRay;
       vec3 b = (uAppearanceMin + uAppearanceSize - p) / safeRay;
       vec3 nearBox = min(a, b), farBox = max(a, b);
-      float enter = max(0.0, max(nearBox.x, max(nearBox.y, nearBox.z)));
-      float leave = min(farBox.x, min(farBox.y, farBox.z));
-      if (leave <= enter) return vec4(0.0);
-      return integrateVesselSuspension(p, ray, enter, leave);
+      _appEnter = max(0.0, max(nearBox.x, max(nearBox.y, nearBox.z)));
+      _appLeave = min(farBox.x, min(farBox.y, farBox.z));
+    }
+    vec4 suspendedOptics(vec3 p) {
+      if (!uHasVisibleSuspension || _appLeave <= _appEnter) return vec4(0.0);
+      return integrateVesselSuspension(p, _appRay, _appEnter, _appLeave);
     }
     vec4 volumetricLiquidColor(vec3 p) {
-      vec3 eye = (uAppearanceWorldToLocal * vec4(cameraPosition, 1.0)).xyz;
-      vec3 cameraForward = -vec3(viewMatrix[0][2], viewMatrix[1][2], viewMatrix[2][2]);
-      vec3 ray = isOrthographic ? normalize(mat3(uAppearanceWorldToLocal) * cameraForward) : normalize(p - eye);
-      vec3 safeRay = mix(mix(vec3(-0.00001), vec3(0.00001), step(vec3(0.0), ray)), ray, step(vec3(0.00001), abs(ray)));
-      vec3 a = (uAppearanceMin - p) / safeRay;
-      vec3 b = (uAppearanceMin + uAppearanceSize - p) / safeRay;
-      vec3 nearBox = min(a, b), farBox = max(a, b);
-      float enter = max(0.0, max(nearBox.x, max(nearBox.y, nearBox.z)));
-      float leave = min(farBox.x, min(farBox.y, farBox.z));
-      if (leave <= enter) return sampleLiquidAppearance(p);
-      return integrateLiquidColor(p, ray, enter, leave);
+      if (_appLeave <= _appEnter) return uIsUniformAppearance ? vec4(uUniformColor, 0.0) : sampleLiquidAppearance(p);
+      return integrateLiquidColor(p, _appRay, _appEnter, _appLeave);
     }
   ` + shader.fragmentShader;
   shader.fragmentShader = shader.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
+    computeAppearanceRay(${position});
     vec4 localAppearance = volumetricLiquidColor(${position});
     vec4 suspension = suspendedOptics(${position});
     float absorption = localAppearance.a;
     localAppearance.a = suspension.a;
     float clearAlpha = ${surface ? '0.18' : '0.12'} + absorption * 0.65;
     float localAlpha = mix(clearAlpha, 0.96, localAppearance.a);
+    // Scattered light traverses some of the remaining blue solution. Estimate
+    // a half path in linear RGB. Only the particulate contribution is filtered.
+    if (uCopperComplexFilter > 0.0 && suspension.a > 0.0) {
+      suspension.rgb *= mix(vec3(1.0), sqrt(max(vec3(0.003), localAppearance.rgb)), uCopperComplexFilter);
+    }
     diffuseColor.rgb = mix(localAppearance.rgb, suspension.rgb, 0.96 * localAppearance.a / max(0.001, localAlpha));
     diffuseColor.a = localAlpha;
   `);

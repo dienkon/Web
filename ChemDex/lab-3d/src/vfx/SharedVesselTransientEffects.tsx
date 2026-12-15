@@ -1,3 +1,5 @@
+import { liveBurnState, liveBurns } from './observations/observations';
+import { getSoftParticleTexture } from './textures';
 import React, { useEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
 import { useFrame } from '@react-three/fiber';
@@ -20,6 +22,7 @@ import { getGenericVfxRecipe } from './recipes/generic';
 import { reactionIsEmitting, resolveReactionEmission } from './reactionActivity';
 import { reactionSimulationEngine } from './reactions/ReactionSimulationEngine';
 import { identifySpecies, sameMolecularFormula } from '../science/speciesIdentity';
+import { NOOP_RAYCAST } from '../utils/raycast';
 import type { VesselState, VesselType } from '../types/chemistry';
 
 const FAST_CRYSTAL_NOISE_GLSL = /* glsl */ `
@@ -113,7 +116,7 @@ const EndothermicFrostSheath = React.memo(function EndothermicFrostSheath({
   useEffect(() => () => { material.dispose(); }, [material]);
 
   if (!geometry) return null;
-  return <mesh renderOrder={5} name={`vessel-frost-${vesselId}`} geometry={geometry} material={material} material-opacity={frostStrength} />;
+  return <mesh renderOrder={5} name={`vessel-frost-${vesselId}`} geometry={geometry} material={material} material-opacity={frostStrength} raycast={NOOP_RAYCAST} />;
 });
 
 /** Disappearing cross ('X') observation card beneath the flask for Na2S2O3 + acid turbidity kinetics. */
@@ -183,6 +186,7 @@ const DisappearingCrossDecal = React.memo(function DisappearingCrossDecal({
       rotation={[-Math.PI / 2, 0, 0]}
       position={[0, baseY, 0]}
       material={material}
+      raycast={NOOP_RAYCAST}
       renderOrder={1}
     >
       <planeGeometry args={[cardRadius * 2, cardRadius * 2]} />
@@ -250,12 +254,13 @@ const WallSublimateSheath = React.memo(function WallSublimateSheath({
   useEffect(() => () => { material.dispose(); }, [material]);
 
   if (!geometry || coverage <= 0.01) return null;
-  return <mesh renderOrder={4} name={`wall-sublimate-${vesselId}`} geometry={geometry} material={material} material-opacity={Math.min(0.9, coverage)} />;
+  return <mesh renderOrder={4} name={`wall-sublimate-${vesselId}`} geometry={geometry} material={material} material-opacity={Math.min(0.9, coverage)} raycast={NOOP_RAYCAST} />;
 });
 
 export function detectDisappearingCrossState(vessel: VesselState, chActive: boolean, chContrast: number): { active: boolean; contrast: number } {
   if (chActive) return { active: true, contrast: chContrast };
-  const rxnMatch = /thiosulfate|na2s2o3/i.test(vessel.lastReactionId ?? '') || /thiosulfate|na2s2o3/i.test(vessel.studioProgramId ?? '');
+  const rxnMatch = /thiosulfate_acid_clock|na2s2o3_(hcl|h2so4)/i.test(vessel.lastReactionId ?? '')
+    || /thiosulfate_acid_clock|na2s2o3_(hcl|h2so4)/i.test(vessel.studioProgramId ?? '');
   const hasThiosulfate = vessel.contents.some(c => sameMolecularFormula(c.formula, 'Na2S2O3') && c.moles > 1e-9);
   const hasSulfurSol = vessel.contents.some(c => c.phase === 's' && sameMolecularFormula(c.formula, 'S') && c.mass_g > 1e-6);
   const hasAcidOrSalt = vessel.contents.some(c => ['HCl', 'H2SO4', 'NaCl', 'SO2'].some(f => sameMolecularFormula(c.formula, f)));
@@ -290,10 +295,12 @@ export function detectSublimateState(vessel: VesselState, chCov: number, chCol: 
  * Detects colorless NO(g) oxidizing into warm reddish-brown NO2(g) strictly upon meeting ambient O2 at an open vessel rim (2NO + O2 -> 2NO2).
  */
 export function detectMouthNo2Oxidation(
-  vessel: Pick<VesselState, 'isSealed' | 'gasFlux' | 'hasGas' | 'lastReactionId' | 'studioProgramId'>,
+  vessel: Pick<VesselState, 'isSealed' | 'gasFlux' | 'hasGas' | 'lastReactionId' | 'studioProgramId' | 'environment' | 'effectsEnvironment'>,
   kinetics?: { reactionId?: string; progress?: number }
 ): { active: boolean; intensity: number } {
   if (vessel.isSealed) return { active: false, intensity: 0 };
+  const o2 = vessel.effectsEnvironment?.oxygenFraction ?? vessel.environment?.oxygenFraction ?? 0.2095;
+  if (!(o2 > 0.05)) return { active: false, intensity: 0 };
   const noFlux = vessel.gasFlux?.generated_mol_s?.NO ?? 0;
   if (noFlux > 1e-8) {
     return { active: true, intensity: Math.max(0.32, Math.min(0.95, 0.35 + noFlux * 1200)) };
@@ -422,6 +429,7 @@ const MouthOxidationHalo = React.memo(function MouthOxidationHalo({
       name={`mouth-no2-halo-${vesselId}`}
       position={[0, mouthY + 0.035, 0]}
       material={material}
+      raycast={NOOP_RAYCAST}
       renderOrder={5}
     >
       <cylinderGeometry args={[mouthR * 1.42, mouthR * 0.88, 0.24, 28, 1, true]} />
@@ -488,6 +496,7 @@ const PassivationBarrierSheen = React.memo(function PassivationBarrierSheen({
       rotation={[-Math.PI / 2, 0, 0]}
       position={[0, floorY, 0]}
       material={material}
+      raycast={NOOP_RAYCAST}
       renderOrder={3}
     >
       <planeGeometry args={[radius * 2, radius * 2]} />
@@ -501,21 +510,29 @@ const IncandescentGlowLight = React.memo(function IncandescentGlowLight({
   vesselType,
   glow,
   dazzlingWhite,
+  colorOverride,
+  height,
 }: {
   vesselId: string;
   vesselType: VesselType;
   glow: number;
   dazzlingWhite: boolean;
+  colorOverride?: string;
+  height?: number;
 }) {
   const floorY = useMemo(() => liquidGeometry(vesselType).floorY + 0.08, [vesselType]);
-  const color = dazzlingWhite ? '#fffbeb' : '#fb923c';
-  const clamped = Math.min(1.5, Math.max(0.05, glow));
+  const color = colorOverride || (dazzlingWhite ? '#fffbeb' : '#fb923c');
+  const clamped = Math.min(1.8, Math.max(0.05, glow));
   return (
-    <group name={`incandescent-glow-${vesselId}`} position={[0, floorY, 0]}>
-      <pointLight color={color} intensity={clamped * (dazzlingWhite ? 3.2 : 1.8)} distance={1.6} decay={2} />
-      <mesh renderOrder={6}>
-        <sphereGeometry args={[dazzlingWhite ? 0.075 : 0.055, 16, 16]} />
-        <meshBasicMaterial color={color} transparent opacity={Math.min(0.85, clamped * 0.62)} depthWrite={false} />
+    <group name={`incandescent-glow-${vesselId}`} position={[0, height ?? floorY, 0]}>
+      {height !== undefined && <sprite scale={clamped * .7} renderOrder={7} raycast={NOOP_RAYCAST}>
+        <spriteMaterial color={color} map={getSoftParticleTexture(128)} blending={THREE.AdditiveBlending}
+          transparent opacity={Math.min(.8,clamped*.56)} depthWrite={false} />
+      </sprite>}
+      <pointLight color={color} intensity={clamped * (dazzlingWhite ? 3.4 : 2.1)} distance={1.85} decay={2} />
+      <mesh raycast={NOOP_RAYCAST} renderOrder={6}>
+        <sphereGeometry args={[dazzlingWhite ? 0.078 : 0.06, 16, 16]} />
+        <meshBasicMaterial color={color} transparent opacity={Math.min(0.88, clamped * 0.65)} depthWrite={false} />
       </mesh>
     </group>
   );
@@ -538,7 +555,14 @@ export function SharedVesselTransientEffects({ vesselId, recipe, frame = 'scene'
   const controller = runtime?.externallyStepped ? undefined : reactionSimulationEngine.getRuntime(vesselId);
   const channels = getVesselVisualChannels(vesselId);
 
-  const hasSparks = reactionIsEmitting(kinetics) && (activeRecipe.sparks?.active || !!controller?.customData?.hasSparks);
+  const activeRxId = kinetics?.reactionId ?? vessel.lastReactionId ?? '';
+  const profile = liveBurns.get(activeRxId);
+  const burn = profile && reactionIsEmitting(kinetics) ? liveBurnState(profile, kinetics!.progress) : null;
+  const hasSparks = !profile && reactionIsEmitting(kinetics) && (
+    activeRecipe.sparks?.active
+    || !!controller?.customData?.hasSparks
+    || /thermite|na_cl2|f2_water|al_i2/i.test(activeRxId)
+  );
   const foamRate = vessel.volume_ml > 0.5 && emission.running
     ? sampled.foamRate > 0 ? sampled.foamRate : activeRecipe.foam?.active ? 20 : 0 : 0;
   const opticalSig = computeSubstanceOpticalSignature(vessel, kinetics, dissolvingEntries);
@@ -555,11 +579,28 @@ export function SharedVesselTransientEffects({ vesselId, recipe, frame = 'scene'
   const plumeState = detectDissolutionPlumeState(vessel, dissolvingEntries);
   const mouthNo2 = detectMouthNo2Oxidation(vessel, kinetics);
   const passivationState = detectPassivationSheenState(vessel, channels.passivationSheen);
-  const blackbodyGlow = channels.blackbodyGlow > 0.04
+  const blackbodyGlow = profile ? (burn?.light ?? 0) * 1.6 : channels.blackbodyGlow > 0.04
     ? channels.blackbodyGlow
-    : emission.running && /mg_o2|fe_o2|c_o2|thermite/i.test(kinetics?.reactionId ?? '') ? 0.85 : 0;
-  const isMagnesiumWhite = /mg_o2|mg_/i.test(kinetics?.reactionId ?? vessel.lastReactionId ?? '')
+    : emission.running && /mg_o2|mg_co2|fe_o2|c_o2|thermite|boron_methanol|luminol|red_p_o2|white_p4|li_o2|na_cl2|f2_water|al_i2|h2_o2_pop/i.test(kinetics?.reactionId ?? '')
+      ? 1.05
+      : 0;
+  const isMagnesiumWhite = /mg_o2|mg_co2|mg_/i.test(activeRxId)
     || vessel.contents.some(c => sameMolecularFormula(c.formula, 'Mg'));
+  const resolvedGlowColor = channels.blackbodyColor && channels.blackbodyColor !== '#fb923c'
+    ? channels.blackbodyColor
+    : /boron_methanol/i.test(activeRxId)
+      ? '#22c55e'
+      : /luminol/i.test(activeRxId)
+        ? '#38bdf8'
+        : /li_o2/i.test(activeRxId)
+          ? '#ef4444'
+          : /red_p_o2|white_p4|thermite/i.test(activeRxId)
+            ? '#fef08a'
+            : /na_cl2/i.test(activeRxId)
+              ? '#fbbf24'
+              : /h2_o2_pop/i.test(activeRxId)
+                ? '#60a5fa'
+                : undefined;
   const hasSubstanceOverlay = opticalSig.plumeRibbons.active
     || opticalSig.bottomLeaching.active
     || opticalSig.phaseInterface.active
@@ -590,7 +631,9 @@ export function SharedVesselTransientEffects({ vesselId, recipe, frame = 'scene'
       {passivationState.active
         && <PassivationBarrierSheen vesselId={vesselId} vesselType={vessel.type} strength={passivationState.strength} />}
       {blackbodyGlow > 0.04
-        && <IncandescentGlowLight vesselId={vesselId} vesselType={vessel.type} glow={blackbodyGlow} dazzlingWhite={isMagnesiumWhite} />}
+        && <IncandescentGlowLight vesselId={vesselId} vesselType={vessel.type} glow={blackbodyGlow} dazzlingWhite={isMagnesiumWhite} colorOverride={burn?.color ?? resolvedGlowColor}
+          height={profile ? profile === 'flash' ? liquidGeometry(vessel.type).floorY + liquidGeometry(vessel.type).height - .12
+            : liquidGeometry(vessel.type).floorY + .09 : undefined} />}
     </>
   );
   const hasBodyEffects = hasFoam || hasFrost || hasMirror || crossState.active || hasSublimate

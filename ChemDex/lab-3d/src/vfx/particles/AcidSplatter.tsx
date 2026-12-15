@@ -9,9 +9,20 @@ import { LAB_PHYSICS } from '../../engine/interactionEngine';
 import { simulationFrameDt } from '../../core/clock';
 import { PRNG } from '../../core/rng';
 import { advanceSplatterFlight, advanceSplatterBounce } from '../../science/splatterFlight';
+import { NOOP_RAYCAST } from '../../utils/raycast';
 
 const TABLE_SURFACE_Y = LAB_PHYSICS.TABLE_SURFACE_Y;
-const MAX_TRAIL_STEPS = 5;
+const MAX_TRAIL_STEPS = 4;
+
+interface QueuedSplatterVolley {
+  delay_s: number;
+  origin: [number, number, number];
+  count: number;
+  speed: number;
+  colorHex: string;
+  isAcid: boolean;
+  substances: string[];
+}
 
 interface DropletProjectile {
   active: boolean;
@@ -59,15 +70,17 @@ export const AcidSplatter = React.memo(function AcidSplatter() {
   const multiplier = QUALITY_CONFIGS[effectiveTier].particleMultiplier;
 
   const maxDroplets = useMemo(() => {
-    return Math.max(24, Math.floor((effectiveTier === 'high' || effectiveTier === 'ultra' ? 120 : effectiveTier === 'medium' ? 64 : 32) * multiplier));
+    return Math.max(48, Math.floor((effectiveTier === 'high' || effectiveTier === 'ultra' ? 110 : effectiveTier === 'medium' ? 75 : 48) * multiplier));
   }, [effectiveTier, multiplier]);
 
   const maxTrails = maxDroplets * MAX_TRAIL_STEPS;
-  const maxBounces = maxDroplets * 4;
+  const maxBounces = maxDroplets * 2;
 
   const dropletMeshRef = useRef<THREE.InstancedMesh>(null);
   const trailMeshRef = useRef<THREE.InstancedMesh>(null);
   const bounceMeshRef = useRef<THREE.InstancedMesh>(null);
+  const hasLiveParticlesRef = useRef(false);
+  const queuedVolleysRef = useRef<QueuedSplatterVolley[]>([]);
 
   // Preallocated glyph slots; trajectory samples still allocate on the CPU.
   const projectiles = useMemo<DropletProjectile[]>(() => {
@@ -131,23 +144,33 @@ export const AcidSplatter = React.memo(function AcidSplatter() {
     _quat.identity();
     _mat4.compose(_pos, _quat, _scale);
 
+    // Initialize packed counts to 0 and pre-allocate instanceColor so first splatter never recompiles shader
     if (dropletMeshRef.current) {
+      dropletMeshRef.current.count = 0;
       for (let i = 0; i < maxDroplets; i++) {
         dropletMeshRef.current.setMatrixAt(i, _mat4);
+        dropletMeshRef.current.setColorAt(i, _whiteColor);
       }
       dropletMeshRef.current.instanceMatrix.needsUpdate = true;
+      if (dropletMeshRef.current.instanceColor) dropletMeshRef.current.instanceColor.needsUpdate = true;
     }
     if (trailMeshRef.current) {
+      trailMeshRef.current.count = 0;
       for (let i = 0; i < maxTrails; i++) {
         trailMeshRef.current.setMatrixAt(i, _mat4);
+        trailMeshRef.current.setColorAt(i, _whiteColor);
       }
       trailMeshRef.current.instanceMatrix.needsUpdate = true;
+      if (trailMeshRef.current.instanceColor) trailMeshRef.current.instanceColor.needsUpdate = true;
     }
     if (bounceMeshRef.current) {
+      bounceMeshRef.current.count = 0;
       for (let i = 0; i < maxBounces; i++) {
         bounceMeshRef.current.setMatrixAt(i, _mat4);
+        bounceMeshRef.current.setColorAt(i, _whiteColor);
       }
       bounceMeshRef.current.instanceMatrix.needsUpdate = true;
+      if (bounceMeshRef.current.instanceColor) bounceMeshRef.current.instanceColor.needsUpdate = true;
     }
   }, [maxDroplets, maxTrails, maxBounces, _mat4, _pos, _quat, _scale]);
 
@@ -157,22 +180,23 @@ export const AcidSplatter = React.memo(function AcidSplatter() {
     if (!slot) return;
 
     const angle = rng.next() * Math.PI * 2;
-    const speed = 0.25 + rng.next() * 0.45;
+    const speed = 0.32 + rng.next() * 0.58;
     slot.active = true;
     slot.delay_s = delay_s;
     slot.x = x;
-    slot.y = TABLE_SURFACE_Y + 0.003;
+    slot.y = TABLE_SURFACE_Y + 0.006;
     slot.z = z;
     slot.vx = Math.cos(angle) * speed;
-    slot.vy = 0.08 + rng.next() * 0.16;
+    slot.vy = 0.14 + rng.next() * 0.28;
     slot.vz = Math.sin(angle) * speed;
-    slot.size = 0.012 + rng.next() * 0.014;
+    slot.size = 0.016 + rng.next() * 0.016;
     slot.r = r;
     slot.g = g;
     slot.b = b;
-    slot.alpha = 0.9;
+    slot.alpha = 0.90;
     slot.life = 0;
-    slot.maxLife = 0.28 + rng.next() * 0.15;
+    slot.maxLife = 0.30 + rng.next() * 0.20;
+    hasLiveParticlesRef.current = true;
   };
 
   // Helper to spawn projectile droplets
@@ -185,55 +209,67 @@ export const AcidSplatter = React.memo(function AcidSplatter() {
     substances: string[]
   ) => {
     if (![...origin, count, baseSpeed].every(Number.isFinite) || count <= 0 || baseSpeed < 0) return;
-    const col = new THREE.Color(colorHex);
+    // Realistic glistening clear-frothy acid/water spray droplets (crisp specular highlights
+    // visible over both dark epoxy bench and light tile wall without unnatural yellow tint).
+    const col = new THREE.Color(isAcid ? '#eef6ff' : colorHex);
     let spawned = 0;
 
     for (let i = 0; i < maxDroplets && spawned < count; i++) {
       const p = projectiles[i];
       if (p.active) continue;
 
-      // Seeded presentation cone; speeds supplied by VFX are in scene units/s.
+      // Wide dramatic outward fountain spray so droplets arc cleanly over the vessel rim onto the bench.
       const theta = rng.next() * Math.PI * 2;
-      const elevation = 0.55 + rng.next() * 0.42; // sin(elevation)
-      const horizFrac = Math.sqrt(Math.max(0.01, 1 - elevation * elevation));
-      const speed = baseSpeed * (0.7 + rng.next() * 0.6);
+      const elevation = 0.28 + rng.next() * 0.56;
+      const horizFrac = Math.sqrt(Math.max(0.04, 1 - elevation * elevation));
+      const speed = baseSpeed * (0.58 + rng.next() * 0.65);
 
       p.active = true;
-      p.x = origin[0] + (rng.next() - 0.5) * 0.08;
+      p.x = origin[0] + (rng.next() - 0.5) * 0.16;
       p.y = origin[1];
-      p.z = origin[2] + (rng.next() - 0.5) * 0.08;
+      p.z = origin[2] + (rng.next() - 0.5) * 0.16;
       p.vx = Math.cos(theta) * horizFrac * speed;
       p.vy = elevation * speed;
       p.vz = Math.sin(theta) * horizFrac * speed;
-      p.size = 0.022 + rng.next() * 0.024;
+      p.size = isAcid ? (0.022 + rng.next() * 0.024) : (0.018 + rng.next() * 0.018);
       p.r = col.r;
       p.g = col.g;
       p.b = col.b;
-      p.alpha = 0.95;
+      p.alpha = 0.96;
       p.colorHex = colorHex;
       p.isAcid = isAcid;
       p.substances = substances;
       p.life = 0;
-      p.maxLife = 2.4;
+      p.maxLife = 2.6;
       p.history = [[p.x, p.y, p.z]];
 
       spawned++;
     }
+    if (spawned > 0) hasLiveParticlesRef.current = true;
   };
 
   // One explicit liquid-presentation channel. A flash/explosion alone does
   // not prove that any liquid was ejected.
   useEffect(() => {
     const unsubAcid = vfxBus.on('acid:splatter', (e) => {
-      const burstCount = Math.floor((e.count ?? 60) * multiplier);
-      spawnSplatter(
-        e.position,
-        burstCount,
-        e.speed ?? 4.2,
-        e.color || '#fca5a5',
-        e.isAcid ?? false,
-        e.substances ?? []
-      );
+      const rawCount = e.count ?? 72;
+      if (!Number.isFinite(rawCount) || rawCount <= 0) return;
+      const burstCount = Math.floor(rawCount * multiplier);
+      if (burstCount <= 0) return;
+      const speed = e.speed ?? 4.8;
+      const colorHex = e.color || '#fde68a';
+      const isAcid = e.isAcid ?? false;
+      const subs = e.substances ?? [];
+      spawnSplatter(e.position, burstCount, speed, colorHex, isAcid, subs);
+      // For violent corrosive acid flash-boiling, queue two rapid secondary eruption volleys
+      // so the beaker visibly spits boiling acid jets outward over ~1.4s instead of a 1-frame pop!
+      if (isAcid && burstCount >= 8) {
+        queuedVolleysRef.current.push(
+          { delay_s: 0.18, origin: [...e.position], count: Math.max(8, Math.floor(burstCount * 0.65)), speed: speed * 0.92, colorHex, isAcid, substances: subs },
+          { delay_s: 0.42, origin: [...e.position], count: Math.max(6, Math.floor(burstCount * 0.45)), speed: speed * 0.78, colorHex, isAcid, substances: subs },
+        );
+        hasLiveParticlesRef.current = true;
+      }
     });
 
     return () => {
@@ -242,24 +278,31 @@ export const AcidSplatter = React.memo(function AcidSplatter() {
   }, [multiplier]);
 
   useFrame((_, delta) => {
+    if (!hasLiveParticlesRef.current && queuedVolleysRef.current.length === 0) return;
     const dt = simulationFrameDt(delta, useAppStore.getState());
     if (dt <= 0) return;
+
+    // Drain any staggered secondary eruption volleys on simulation clock
+    if (queuedVolleysRef.current.length > 0) {
+      for (let q = queuedVolleysRef.current.length - 1; q >= 0; q--) {
+        const v = queuedVolleysRef.current[q];
+        v.delay_s -= dt;
+        if (v.delay_s <= 0) {
+          queuedVolleysRef.current.splice(q, 1);
+          spawnSplatter(v.origin, v.count, v.speed, v.colorHex, v.isAcid, v.substances);
+        }
+      }
+    }
+
     const startTime = simulationTime.current;
     simulationTime.current += dt;
     let activeProjectileCount = 0;
     let trailIndex = 0;
 
-    // 1. Update Ballistic Flying Droplets
+    // 1. Update Ballistic Flying Droplets (packed into 0..activeProjectileCount-1 — zero inactive GPU work!)
     for (let i = 0; i < maxDroplets; i++) {
       const p = projectiles[i];
-      if (!p.active) {
-        _pos.set(0, -9999, 0);
-        _scale.set(0, 0, 0);
-        _quat.identity();
-        _mat4.compose(_pos, _quat, _scale);
-        if (dropletMeshRef.current) dropletMeshRef.current.setMatrixAt(i, _mat4);
-        continue;
-      }
+      if (!p.active) continue;
 
       const flight = advanceSplatterFlight(p, dt, TABLE_SURFACE_Y);
       p.x = flight.x; p.y = flight.y; p.z = flight.z;
@@ -267,7 +310,7 @@ export const AcidSplatter = React.memo(function AcidSplatter() {
       p.life += flight.elapsed_s;
       const speed = Math.hypot(p.vx, p.vy, p.vz);
 
-      // Store trajectory point history for arc rendering
+      // Store trajectory point history for subtle mist wake
       p.history.push([p.x, p.y, p.z]);
       if (p.history.length > MAX_TRAIL_STEPS) {
         p.history.shift();
@@ -281,7 +324,7 @@ export const AcidSplatter = React.memo(function AcidSplatter() {
         // finite released matter; quality-dependent glyphs cannot add it again.
 
         // Spawn secondary capillary bounce droplets scattering outward
-        const numBounces = 3 + Math.floor(rng.next() * 3);
+        const numBounces = 2 + Math.floor(rng.next() * 2);
         for (let b = 0; b < numBounces; b++) {
           spawnBounce(p.x, p.z, p.r, p.g, p.b, flight.elapsed_s);
         }
@@ -292,45 +335,42 @@ export const AcidSplatter = React.memo(function AcidSplatter() {
           labSound.playDroplet();
           lastSoundTime.current = impactTime;
         }
-
-        _pos.set(0, -9999, 0);
-        _scale.set(0, 0, 0);
-        _quat.identity();
-        _mat4.compose(_pos, _quat, _scale);
-        if (dropletMeshRef.current) dropletMeshRef.current.setMatrixAt(i, _mat4);
         continue;
       }
 
       // Exceeded max life
       if (p.life >= p.maxLife) {
         p.active = false;
-        _scale.set(0, 0, 0); _quat.identity(); _mat4.compose(_pos, _quat, _scale);
-        dropletMeshRef.current?.setMatrixAt(i, _mat4);
         continue;
       }
-      activeProjectileCount++;
 
-      // Render flying droplet elongated along velocity vector
+      // Render flying teardrop liquid droplet gently elongated along velocity vector
       _pos.set(p.x, p.y, p.z);
-      _vDir.set(p.vx, p.vy, p.vz).normalize();
-      _quat.setFromUnitVectors(_up, _vDir);
+      if (speed > 1e-4) {
+        _vDir.set(p.vx / speed, p.vy / speed, p.vz / speed);
+        _quat.setFromUnitVectors(_up, _vDir);
+      } else {
+        _quat.identity();
+      }
 
-      const stretch = 1.0 + Math.min(2.8, speed * 0.35);
-      _scale.set(p.size, p.size * stretch, p.size);
+      const stretch = 1.0 + Math.min(1.55, speed * 0.22);
+      const radialPinch = 1.0 / Math.sqrt(stretch);
+      _scale.set(p.size * radialPinch, p.size * stretch, p.size * radialPinch);
       _mat4.compose(_pos, _quat, _scale);
 
       if (dropletMeshRef.current) {
-        dropletMeshRef.current.setMatrixAt(i, _mat4);
+        dropletMeshRef.current.setMatrixAt(activeProjectileCount, _mat4);
         _color.setRGB(p.r, p.g, p.b);
-        dropletMeshRef.current.setColorAt(i, _color);
+        dropletMeshRef.current.setColorAt(activeProjectileCount, _color);
       }
+      activeProjectileCount++;
 
-      // Render Trajectory Arc Ribbons / Stream of Trail Beads
-      for (let h = 0; h < p.history.length; h++) {
+      // Render subtle fine spray wake droplets along parabolic arc
+      for (let h = 0; h < p.history.length - 1; h++) {
         if (trailIndex >= maxTrails) break;
         const pt = p.history[h];
         const ageFrac = (h + 1) / p.history.length;
-        const trailR = p.size * (0.35 + ageFrac * 0.65);
+        const trailR = p.size * (0.28 + ageFrac * 0.42);
 
         _pos.set(pt[0], pt[1], pt[2]);
         _scale.set(trailR, trailR, trailR);
@@ -339,56 +379,44 @@ export const AcidSplatter = React.memo(function AcidSplatter() {
 
         if (trailMeshRef.current) {
           trailMeshRef.current.setMatrixAt(trailIndex, _mat4);
-          _color.setRGB(p.r, p.g, p.b).lerp(_whiteColor, 0.45);
+          _color.setRGB(p.r, p.g, p.b).lerp(_whiteColor, 0.55);
           trailMeshRef.current.setColorAt(trailIndex, _color);
         }
         trailIndex++;
       }
     }
 
-    // Hide remaining unused trail slots
     if (trailMeshRef.current) {
-      _pos.set(0, -9999, 0);
-      _scale.set(0, 0, 0);
-      _quat.identity();
-      _mat4.compose(_pos, _quat, _scale);
-      for (let t = trailIndex; t < maxTrails; t++) {
-        trailMeshRef.current.setMatrixAt(t, _mat4);
-      }
-      trailMeshRef.current.instanceMatrix.needsUpdate = true;
-      if (trailMeshRef.current.instanceColor) trailMeshRef.current.instanceColor.needsUpdate = true;
+      trailMeshRef.current.count = trailIndex;
       trailMeshRef.current.visible = trailIndex > 0;
+      if (trailIndex > 0) {
+        trailMeshRef.current.instanceMatrix.needsUpdate = true;
+        if (trailMeshRef.current.instanceColor) trailMeshRef.current.instanceColor.needsUpdate = true;
+      }
     }
 
     if (dropletMeshRef.current) {
-      dropletMeshRef.current.instanceMatrix.needsUpdate = true;
-      if (dropletMeshRef.current.instanceColor) dropletMeshRef.current.instanceColor.needsUpdate = true;
+      dropletMeshRef.current.count = activeProjectileCount;
       dropletMeshRef.current.visible = activeProjectileCount > 0;
+      if (activeProjectileCount > 0) {
+        dropletMeshRef.current.instanceMatrix.needsUpdate = true;
+        if (dropletMeshRef.current.instanceColor) dropletMeshRef.current.instanceColor.needsUpdate = true;
+      }
     }
 
-    // 2. Update Secondary Capillary Bounce Droplets on Table Surface
+    // 2. Update Secondary Capillary Bounce Droplets on Table Surface (packed 0..activeBounces-1)
     let activeBounces = 0;
     for (let b = 0; b < maxBounces; b++) {
       const bd = bounces[b];
-      if (!bd.active) {
-        _pos.set(0, -9999, 0);
-        _scale.set(0, 0, 0);
-        _quat.identity();
-        _mat4.compose(_pos, _quat, _scale);
-        if (bounceMeshRef.current) bounceMeshRef.current.setMatrixAt(b, _mat4);
-        continue;
-      }
+      if (!bd.active) continue;
 
       const bounceDt = Math.max(0, dt - bd.delay_s);
       bd.delay_s = 0;
       bd.life += bounceDt;
       if (bd.life >= bd.maxLife) {
         bd.active = false;
-        _scale.set(0, 0, 0); _quat.identity(); _mat4.compose(_pos, _quat, _scale);
-        bounceMeshRef.current?.setMatrixAt(b, _mat4);
         continue;
       }
-      activeBounces++;
 
       const bounce = advanceSplatterBounce(bd, bounceDt, TABLE_SURFACE_Y);
       bd.x = bounce.x; bd.y = bounce.y; bd.z = bounce.z;
@@ -398,74 +426,84 @@ export const AcidSplatter = React.memo(function AcidSplatter() {
       const bScale = bd.size * lifeFrac;
 
       _pos.set(bd.x, bd.y, bd.z);
-      _scale.set(bScale, bScale * 0.7, bScale);
+      _scale.set(bScale, bScale * 0.72, bScale);
       _quat.identity();
       _mat4.compose(_pos, _quat, _scale);
 
       if (bounceMeshRef.current) {
-        bounceMeshRef.current.setMatrixAt(b, _mat4);
+        bounceMeshRef.current.setMatrixAt(activeBounces, _mat4);
         _color.setRGB(bd.r, bd.g, bd.b);
-        bounceMeshRef.current.setColorAt(b, _color);
+        bounceMeshRef.current.setColorAt(activeBounces, _color);
       }
+      activeBounces++;
     }
 
     if (bounceMeshRef.current) {
-      bounceMeshRef.current.instanceMatrix.needsUpdate = true;
-      if (bounceMeshRef.current.instanceColor) bounceMeshRef.current.instanceColor.needsUpdate = true;
+      bounceMeshRef.current.count = activeBounces;
       bounceMeshRef.current.visible = activeBounces > 0;
+      if (activeBounces > 0) {
+        bounceMeshRef.current.instanceMatrix.needsUpdate = true;
+        if (bounceMeshRef.current.instanceColor) bounceMeshRef.current.instanceColor.needsUpdate = true;
+      }
     }
+
+    hasLiveParticlesRef.current = activeProjectileCount > 0 || activeBounces > 0 || queuedVolleysRef.current.length > 0;
   });
 
   return (
     <group name="acid_splatter_system">
-      {/* 1. Airborne Projectile Droplet Streaks (InstancedMesh) */}
+      {/* 1. Airborne Teardrop Liquid Splatter Droplets */}
       <instancedMesh
         ref={dropletMeshRef}
         args={[undefined, undefined, maxDroplets]}
+        raycast={NOOP_RAYCAST}
         frustumCulled={false}
         renderOrder={5}
         visible={false}
       >
-        <cylinderGeometry args={[0.012, 0.024, 0.12, 8]} />
+        <sphereGeometry args={[0.72, 8, 6]} />
         <meshPhysicalMaterial
-          roughness={0.06}
+          roughness={0.05}
+          metalness={0.02}
           clearcoat={1.0}
-          clearcoatRoughness={0.04}
+          clearcoatRoughness={0.03}
+          specularIntensity={1.0}
           transparent
-          opacity={0.76}
+          opacity={0.86}
           depthWrite={false}
         />
       </instancedMesh>
 
-      {/* 2. Parabolic Trajectory Arc Ribbons / Trail Beads (InstancedMesh) */}
+      {/* 2. Fine Spray Wake Beads along Parabolic Arc */}
       <instancedMesh
         ref={trailMeshRef}
         args={[undefined, undefined, maxTrails]}
+        raycast={NOOP_RAYCAST}
         frustumCulled={false}
         renderOrder={4}
         visible={false}
       >
-        <dodecahedronGeometry args={[0.5, 0]} />
+        <sphereGeometry args={[0.58, 6, 5]} />
         <meshBasicMaterial
           transparent
-          opacity={0.55}
-          blending={THREE.AdditiveBlending}
+          opacity={0.44}
           depthWrite={false}
         />
       </instancedMesh>
 
-      {/* 3. Secondary Capillary Bounce Droplets on Workbench (InstancedMesh) */}
+      {/* 3. Secondary Capillary Bounce Droplets on Workbench */}
       <instancedMesh
         ref={bounceMeshRef}
         args={[undefined, undefined, maxBounces]}
+        raycast={NOOP_RAYCAST}
         frustumCulled={false}
         renderOrder={5}
         visible={false}
       >
-        <dodecahedronGeometry args={[0.6, 0]} />
+        <sphereGeometry args={[0.72, 6, 5]} />
         <meshStandardMaterial
-          roughness={0.12}
-          metalness={0.1}
+          roughness={0.08}
+          metalness={0.08}
           transparent
           opacity={0.82}
           depthWrite={false}

@@ -7,6 +7,7 @@ import { getBubbleSpriteTexture } from '../textures';
 import { simulationFrameDt } from '../../core/clock';
 import { foamLayer, foamGlyph } from '../geometry/foamLayer';
 import { RealisticLiquid } from '../materials/liquid';
+import { NOOP_RAYCAST } from '../../utils/raycast';
 
 export interface FoamProps {
   vesselId: string;
@@ -138,6 +139,7 @@ export const Foam = React.memo(function Foam({
     <instancedMesh
       ref={meshRef}
       args={[undefined, undefined, count]}
+      raycast={NOOP_RAYCAST}
       frustumCulled={false}
       renderOrder={4}
       name={`finite-foam-${vesselId}`}

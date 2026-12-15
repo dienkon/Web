@@ -43,6 +43,7 @@ export interface InstantRuleResolutionOutput {
     substrateFormula: string;
     coatingFormula: string;
     coatingColorHex: string;
+    coatingHabit?: import('../../types/chemistry').SurfacePlatingHabit;
     progress: number;
   };
   isExplosion?: boolean;
@@ -159,10 +160,12 @@ const INSOLUBLE_PRECIPITATE_RULES: InsolublePrecipitateRule[] = [
 
 // Electrochemical reactivity rank (higher = more reactive reducing metal)
 const METAL_REACTIVITY: Record<string, { rank: number; valence: number; ionColorHex: string; metalColorHex: string }> = {
+  'LI': { rank: 102, valence: 1, ionColorHex: '#f8fafc', metalColorHex: '#d1d5db' },
   'K': { rank: 100, valence: 1, ionColorHex: '#f8fafc', metalColorHex: '#e2e8f0' },
   'NA': { rank: 95, valence: 1, ionColorHex: '#f8fafc', metalColorHex: '#e2e8f0' },
   'CA': { rank: 90, valence: 2, ionColorHex: '#f8fafc', metalColorHex: '#cbd5e1' },
   'MG': { rank: 80, valence: 2, ionColorHex: '#f8fafc', metalColorHex: '#e2e8f0' },
+  'BE': { rank: 74, valence: 2, ionColorHex: '#f8fafc', metalColorHex: '#94a3b8' },
   'AL': { rank: 70, valence: 3, ionColorHex: '#f8fafc', metalColorHex: '#cbd5e1' },
   'ZN': { rank: 60, valence: 2, ionColorHex: '#f8fafc', metalColorHex: '#94a3b8' },
   'FE': { rank: 50, valence: 2, ionColorHex: '#bbf7d0', metalColorHex: '#64748b' },
@@ -179,8 +182,18 @@ const METAL_REACTIVITY: Record<string, { rank: number; valence: number; ionColor
  */
 export function resolveControllerIdForReaction(rxId: string, gasFormula?: string, precipFormula?: string): string {
   const id = rxId.toLowerCase();
+  if (id.includes('li_water') || id.includes('lithium_water')) return 'li_water_skitter';
   if (id.includes('sodium_water') || id.includes('na_water')) return 'na_water_skitter';
   if (id.includes('potassium_water') || id.includes('k_water')) return 'k_water_skitter';
+  if (id.includes('boron_methanol')) return 'emerald_boron_flame';
+  if (id.includes('thermite') || id.includes('al_fe2o3')) return 'thermite_eruption';
+  if (id.includes('al_i2')) return 'al_i2_violet_fire';
+  if (id.includes('white_p4')) return 'white_p4_glow_ignite';
+  if (id.includes('red_p_o2') || id.includes('p_o2')) return 'phosphorus_sun_smoke';
+  if (id.includes('f2_water') || id.includes('hypergolic')) return 'hypergolic_f2_flash';
+  if (id.includes('hf_sio2') || id.includes('glass_etch')) return 'hf_glass_etch';
+  if (id.includes('chemical_garden')) return 'chemical_garden';
+  if (id.includes('electrolysis_9v')) return 'electrolysis_9v_plume';
   if (id.includes('pbi2') || precipFormula === 'PbI2') return 'pbi2_precipitation';
   if (id.includes('agcl') || precipFormula === 'AgCl' || precipFormula === 'AgBr' || precipFormula === 'AgI') return 'agcl_curdy';
   if (id.includes('baso4') || precipFormula === 'BaSO4') return 'baso4_milky';
@@ -211,6 +224,73 @@ export function resolveControllerIdForReaction(rxId: string, gasFormula?: string
  * Executes multi-stage equilibrium checks, special hazard checks, and Tier 2 rule-derived reactions.
  * Mutates `workingContents` in place when a reaction occurs.
  */
+function resolveSurfacePlatingMorphology2D(
+  substrate: string,
+  product: string,
+  anionOrId: string,
+): { coatingColorHex: string; coatingHabit: import('../../types/chemistry').SurfacePlatingHabit; controllerId: string } {
+  const sub = normalizeFormula(substrate);
+  const prod = normalizeFormula(product);
+  const tag = anionOrId.toLowerCase();
+  const isChloride = tag.includes('cl') && !tag.includes('clo');
+
+  if (prod === 'CU') {
+    if (sub === 'FE') {
+      return isChloride
+        ? { coatingColorHex: '#8c3b22', coatingHabit: 'nodular_crust', controllerId: 'fe_cuso4_plating' }
+        : { coatingColorHex: '#b85d3b', coatingHabit: 'conformal_film', controllerId: 'fe_cuso4_plating' };
+    }
+    if (sub === 'ZN') {
+      return {
+        coatingColorHex: isChloride ? '#6e2f18' : '#56291a',
+        coatingHabit: 'spongy_moss',
+        controllerId: 'fe_cuso4_plating',
+      };
+    }
+    if (sub === 'AL') {
+      return isChloride
+        ? { coatingColorHex: '#8d331a', coatingHabit: 'coral_sponge', controllerId: 'fe_cuso4_plating' }
+        : { coatingColorHex: '#9b4326', coatingHabit: 'globular_rosette', controllerId: 'fe_cuso4_plating' };
+    }
+    if (sub === 'MG') {
+      return { coatingColorHex: '#432218', coatingHabit: 'dark_powder', controllerId: 'fe_cuso4_plating' };
+    }
+    return { coatingColorHex: '#b85d3b', coatingHabit: 'conformal_film', controllerId: 'fe_cuso4_plating' };
+  }
+
+  if (prod === 'AG') {
+    if (sub === 'CU') {
+      return { coatingColorHex: '#e2e8f0', coatingHabit: 'acicular_dendrite', controllerId: 'cu_agno3_tree' };
+    }
+    if (sub === 'FE') {
+      return { coatingColorHex: '#a8b0bc', coatingHabit: 'velvet_moss', controllerId: 'dendritic_metal_tree' };
+    }
+    if (sub === 'ZN') {
+      return { coatingColorHex: '#cbd5e1', coatingHabit: 'feathery_bush', controllerId: 'dendritic_metal_tree' };
+    }
+    if (sub === 'AL') {
+      return { coatingColorHex: '#8c94a0', coatingHabit: 'dark_powder', controllerId: 'dendritic_metal_tree' };
+    }
+    if (sub === 'MG') {
+      return { coatingColorHex: '#68707c', coatingHabit: 'dark_powder', controllerId: 'dendritic_metal_tree' };
+    }
+    return { coatingColorHex: '#e2e8f0', coatingHabit: 'acicular_dendrite', controllerId: 'dendritic_metal_tree' };
+  }
+
+  if (prod === 'PB') {
+    return { coatingColorHex: '#848e9e', coatingHabit: 'laminar_fern', controllerId: 'dendritic_metal_tree' };
+  }
+
+  if (prod === 'FE') {
+    if (sub === 'MG') {
+      return { coatingColorHex: '#353a41', coatingHabit: 'dark_powder', controllerId: 'fe_cuso4_plating' };
+    }
+    return { coatingColorHex: '#4f5762', coatingHabit: 'conformal_film', controllerId: 'fe_cuso4_plating' };
+  }
+
+  return { coatingColorHex: '#94a3b8', coatingHabit: 'conformal_film', controllerId: 'fe_cuso4_plating' };
+}
+
 export function resolveInstantRulesAndEquilibria(
   workingContents: SubstanceQuantity[],
   existingReactions: ReactionExecutionRecord[],
@@ -243,20 +323,37 @@ export function resolveInstantRulesAndEquilibria(
   for (const r of existingReactions) {
     const cid = r.controllerId || resolveControllerIdForReaction(r.reactionId);
     activeControllerIds.add(cid);
-    if (r.reactionId.includes('fe_cuso4') || r.reactionId === 'rx_fe_cuso4') {
-      surfacePlating = {
-        substrateFormula: 'Fe',
-        coatingFormula: 'Cu',
-        coatingColorHex: '#b85d3b',
-        progress: 1.0,
-      };
-    } else if (r.reactionId.includes('zn_cuso4') || r.reactionId === 'rx_zn_cuso4') {
-      surfacePlating = {
-        substrateFormula: 'Zn',
-        coatingFormula: 'Cu',
-        coatingColorHex: '#b85d3b',
-        progress: 1.0,
-      };
+    const idLow = r.reactionId.toLowerCase();
+    const matchDisplace: Array<[RegExp, string, string]> = [
+      [/fe_cuso4/, 'Fe', 'Cu'],
+      [/fe_cucl2/, 'Fe', 'Cu'],
+      [/zn_cuso4/, 'Zn', 'Cu'],
+      [/zn_cucl2/, 'Zn', 'Cu'],
+      [/al_cuso4/, 'Al', 'Cu'],
+      [/al_cucl2/, 'Al', 'Cu'],
+      [/mg_cuso4/, 'Mg', 'Cu'],
+      [/cu_agno3/, 'Cu', 'Ag'],
+      [/fe_agno3/, 'Fe', 'Ag'],
+      [/zn_agno3/, 'Zn', 'Ag'],
+      [/al_agno3/, 'Al', 'Ag'],
+      [/mg_agno3/, 'Mg', 'Ag'],
+      [/zn_pbno32|zn\+pb/, 'Zn', 'Pb'],
+      [/zn_feso4/, 'Zn', 'Fe'],
+      [/mg_feso4/, 'Mg', 'Fe'],
+    ];
+    for (const [rx, sub, prod] of matchDisplace) {
+      if (rx.test(idLow)) {
+        const spec = resolveSurfacePlatingMorphology2D(sub, prod, idLow);
+        surfacePlating = {
+          substrateFormula: sub,
+          coatingFormula: prod,
+          coatingColorHex: spec.coatingColorHex,
+          coatingHabit: spec.coatingHabit,
+          progress: 1.0,
+        };
+        activeControllerIds.add(spec.controllerId);
+        break;
+      }
     }
   }
 
@@ -427,19 +524,16 @@ export function resolveInstantRulesAndEquilibria(
     }
   }
 
-  // ─── 5. Concentrated H2SO4 Dilution Exothermic Hazard ──────────────────────
+  // ─── 5. Concentrated H2SO4 Dilution Exothermic Warming ─────────────────────
+  // Note: Wrong-order water-into-conc-H2SO4 flash-boiling & violent splatter is
+  // triggered specifically by checkAcidDilutionHazard at transfer time so safe
+  // acid-into-water dilution warms smoothly without false splatter explosions.
   const h2so4Item = findItem('H2SO4');
   if (h2so4Item && h2oItem && h2so4Item.moles > 0.08 && volume_ml > 0 && (h2so4Item.moles / (volume_ml / 1000)) >= 4.0) {
-    // High-concentration sulfuric acid hydration heat
     if (reactionsOccurred.length === 0 && temp_c < 85) {
-      const hydrationHeatJ = h2so4Item.moles * 75000;
-      const deltaT = Math.min(90, hydrationHeatJ / (Math.max(15, volume_ml) * 4.184));
-      temp_c = Math.min(115, temp_c + deltaT);
-      if (temp_c >= 100) isBoiling = true;
-      isDangerous = true;
-      warning_vi = 'CẢNH BÁO AN TOÀN: Pha loãng H₂SO₄ đặc tỏa nhiệt cực lớn! Luôn rót từ từ axit vào nước, tuyệt đối không rót nước vào axit đặc.';
-      warning_en = 'SAFETY HAZARD: Diluting concentrated H2SO4 releases intense heat! Always add acid slowly to water, never water into concentrated acid.';
-      activeControllerIds.add('water_into_conc_h2so4_explosion');
+      const hydrationHeatJ = h2so4Item.moles * 48000;
+      const deltaT = Math.min(48, hydrationHeatJ / (Math.max(20, volume_ml) * 4.184));
+      temp_c = Math.min(82, temp_c + deltaT);
     }
   }
   }
@@ -536,7 +630,8 @@ export function resolveInstantRulesAndEquilibria(
             hydrogen ? { formula: 'H2', state: 'g' } : { formula: displaced, state: 's' },
           ], isOpenVessel, recordEscapedGas);
           if (!reaction) continue;
-          const controllerId = hydrogen ? 'metal_acid_h2_bubbles' : 'fe_cuso4_plating';
+          const platingSpec = hydrogen ? null : resolveSurfacePlatingMorphology2D(metal.formula, displaced, dissolved.anion);
+          const controllerId = hydrogen ? 'metal_acid_h2_bubbles' : platingSpec!.controllerId;
           if (hydrogen) {
             hasGas = true;
             gasInfo = { formula: 'H2', molesReleased: reaction.gasMoles, effervescenceSpeed: 'vigorous' };
@@ -544,7 +639,8 @@ export function resolveInstantRulesAndEquilibria(
             surfacePlating = {
               substrateFormula: metal.formula,
               coatingFormula: displaced,
-              coatingColorHex: targetInfo.metalColorHex,
+              coatingColorHex: platingSpec!.coatingColorHex || targetInfo.metalColorHex,
+              coatingHabit: platingSpec!.coatingHabit,
               progress: 1,
             };
           }
@@ -638,8 +734,10 @@ export function buildPhysicalSolidAndPrecipitateStates(
 
     // Distinguish discrete laboratory reagent chunks (metals, marble chips, I2 crystals, MnO2, CaO, NaHCO3, K, Ca, Fe2O3) from precipitated clouds
     const isDiscreteChunk = [
-      'FE', 'ZN', 'MG', 'CU', 'AL', 'NA', 'K', 'CA', 'BA',
+      'FE', 'ZN', 'MG', 'CU', 'AL', 'NA', 'K', 'LI', 'BE', 'CA', 'BA',
+      'B', 'C', 'SI', 'P', 'P4', 'CO2',
       'CACO3', 'I2', 'MNO2', 'FES', 'NA2SO3', 'CAO', 'CUO', 'FE2O3', 'NAHCO3', 'AGNO3',
+      'H3BO3', 'SIO2', 'CAF2', 'P2O5',
     ].includes(norm);
 
     if (isDiscreteChunk) {
@@ -650,6 +748,34 @@ export function buildPhysicalSolidAndPrecipitateStates(
       if (norm === 'FE') {
         morphology = 'nail';
         colorHex = '#64748b';
+      } else if (norm === 'BE') {
+        morphology = 'chip';
+        colorHex = '#94a3b8';
+      } else if (norm === 'LI') {
+        morphology = 'chip';
+        colorHex = '#cbd5e1';
+        isFloating = true;
+      } else if (norm === 'SI') {
+        morphology = 'crystal';
+        colorHex = '#475569';
+      } else if (norm === 'B') {
+        morphology = 'powder';
+        colorHex = '#44403c';
+      } else if (norm === 'C') {
+        morphology = 'chip';
+        colorHex = '#1f2937';
+      } else if (norm === 'P') {
+        morphology = 'powder';
+        colorHex = '#991b1b';
+      } else if (norm === 'P4') {
+        morphology = 'chip';
+        colorHex = '#fef08a';
+      } else if (norm === 'CO2') {
+        morphology = 'chip';
+        colorHex = '#f1f5f9';
+      } else if (norm === 'H3BO3' || norm === 'SIO2' || norm === 'CAF2' || norm === 'P2O5') {
+        morphology = 'powder';
+        colorHex = '#f8fafc';
       } else if (norm === 'ZN' || norm === 'AL' || norm === 'CA' || norm === 'BA') {
         morphology = 'granule';
         colorHex = '#cbd5e1';
@@ -692,6 +818,7 @@ export function buildPhysicalSolidAndPrecipitateStates(
         initialMass_g,
         xNormalized: 0.32 + (chunkIdx % 3) * 0.18,
         coatingColorHex: hasPlating ? surfacePlating!.coatingColorHex : undefined,
+        coatingHabit: hasPlating ? surfacePlating!.coatingHabit : undefined,
         coatingProgress: hasPlating ? surfacePlating!.progress : undefined,
         isFloating,
       });

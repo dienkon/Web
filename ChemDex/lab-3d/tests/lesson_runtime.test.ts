@@ -124,6 +124,14 @@ describe('Condition-controlled curriculum simulations', () => {
     expect(JSON.stringify(report)).toBe(snapshot);
   });
 
+  it('keeps elapsed time across slow foreground frames and accelerated lessons', () => {
+    for (const hz of [4, 10, 30, 60, 120]) {
+      const runtime = new LessonRuntime();
+      const session = runtime.create('acetic_carbonate', 'sample');
+      for (let i = 0; i < hz; i++) runtime.update(1 / hz, false, 5);
+      expect(session.elapsed_s).toBeCloseTo(5, 8);
+    }
+  });
   it('bounds concurrent sessions and catch-up work after a long frame', () => {
     const runtime = new LessonRuntime();
     for (let index = 0; index < 4; index++) runtime.create('acetic_carbonate', `lesson_vessel_${index}`);
