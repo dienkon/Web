@@ -1,3 +1,5 @@
+import { bindPhysicalInputs } from "../../../src/physicalInputs";
+import { equilibrium } from "../../../shared/chemistry/physical-calculators.mjs";
 import ToolBank from "../../../src/ToolBank";
 import { useLayoutEffect } from "react";
 export default function Page() {
@@ -122,7 +124,7 @@ export default function Page() {
                 <input
                   type="radio"
                   name="cbType"
-                  defaultValue="kc"
+                  value="kc"
                   defaultChecked
                   className="text-amber-500 focus:ring-amber-500"
                 />
@@ -134,7 +136,7 @@ export default function Page() {
                 <input
                   type="radio"
                   name="cbType"
-                  defaultValue="kp"
+                  value="kp"
                   className="text-amber-500 focus:ring-amber-500"
                 />
                 <span className="text-sm font-medium text-slate-700">
@@ -143,6 +145,7 @@ export default function Page() {
               </label>
             </div>
 
+            <p className="text-xs text-slate-600">Đặt hệ số 0 để bỏ qua chất không có trong biểu thức cân bằng.</p>
             <button
               type="button"
               data-action="calcK"
@@ -152,7 +155,7 @@ export default function Page() {
             </button>
 
             <div
-              id="cb-result"
+              id="cb-result" role="status"
               className="hidden mt-4 bg-amber-50 border border-amber-100 rounded-2xl p-4 text-center"
             />
           </div>
@@ -162,38 +165,5 @@ export default function Page() {
   );
 }
 function initialize() {
-  function calcK() {
-    const a = parseFloat(document.getElementById("cb-a").value) || 1;
-    const b = parseFloat(document.getElementById("cb-b").value) || 1;
-    const c = parseFloat(document.getElementById("cb-c").value) || 1;
-    const d = parseFloat(document.getElementById("cb-d").value) || 1;
-
-    const ca = parseFloat(document.getElementById("cb-ca").value) || 0;
-    const cb = parseFloat(document.getElementById("cb-cb").value) || 0;
-    const cc = parseFloat(document.getElementById("cb-cc").value) || 0;
-    const cd = parseFloat(document.getElementById("cb-cd").value) || 0;
-
-    const isKc =
-      document.querySelector('input[name="cbType"]:checked').value === "kc";
-    const prefix = isKc ? "Kc" : "Kp";
-
-    if (ca === 0 && cb === 0 && cc === 0 && cd === 0) return;
-
-    // K = ([C]^c * [D]^d) / ([A]^a * [B]^b)
-    // If a reactant is 0, we can't divide by zero. So we check if denominators are non-zero.
-    let numerator = Math.pow(cc, c) * Math.pow(cd, d);
-    let denominator = Math.pow(ca, a) * Math.pow(cb, b);
-
-    const res = document.getElementById("cb-result");
-    res.classList.remove("hidden");
-
-    if (denominator === 0) {
-      res.innerHTML = `<span class="text-red-600 font-bold">Lỗi: Nồng độ/Áp suất của chất phản ứng bằng 0!</span>`;
-    } else {
-      const K = numerator / denominator;
-      res.innerHTML = `<span class="text-sm font-semibold text-slate-500">Kết quả:</span><br><span class="text-2xl font-bold text-amber-600">${prefix} = ${K.toPrecision(5)}</span>`;
-    }
-  }
-
-  document.querySelector('[data-action="calcK"]').onclick = calcK;
+  return bindPhysicalInputs("cb", "a b c d ca cb cc cd".split(" "), equilibrium, "calcK");
 }

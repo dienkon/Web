@@ -1,3 +1,5 @@
+import { bindPhysicalInputs } from "../../../src/physicalInputs";
+import { beerLambert } from "../../../shared/chemistry/physical-calculators.mjs";
 import ToolBank from "../../../src/ToolBank";
 import { useLayoutEffect } from "react";
 export default function Page() {
@@ -77,6 +79,7 @@ export default function Page() {
                   className="calc-bl w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-2xl focus:outline-none focus:ring-2 focus:ring-amber-500/20"
                 />
               </div>
+              <p id="bl-result" role="status" className="hidden text-sm text-amber-800" />
             </form>
             <p className="text-xs text-slate-400 text-center">
               Nhập giá trị để hệ thống tự động tính các ô còn lại.
@@ -88,80 +91,5 @@ export default function Page() {
   );
 }
 function initialize() {
-  const blInputs = {
-    a: document.getElementById("bl-a"),
-    e: document.getElementById("bl-e"),
-    l: document.getElementById("bl-l"),
-    c: document.getElementById("bl-c"),
-    t: document.getElementById("bl-t"),
-  };
-
-  document.querySelectorAll(".calc-bl").forEach((el) =>
-    el.addEventListener("input", (event) => {
-      let a = parseFloat(blInputs.a.value);
-      let e = parseFloat(blInputs.e.value);
-      let l = blInputs.l.value === "" ? 1 : parseFloat(blInputs.l.value);
-      let c = parseFloat(blInputs.c.value);
-      let t = parseFloat(blInputs.t.value);
-
-      if (event.target === blInputs.l && blInputs.l.value === "") return;
-
-      // A = -log10(T) where T is fraction. If T is %, T_frac = T / 100
-      if (event.target === blInputs.t && !isNaN(t) && t > 0) {
-        a = -Math.log10(t / 100);
-        blInputs.a.value = a.toPrecision(5);
-      } else if (event.target === blInputs.a && !isNaN(a)) {
-        t = Math.pow(10, -a) * 100;
-        blInputs.t.value = t.toPrecision(5);
-      } else if (!isNaN(a)) {
-        // Keep T in sync if A exists but wasn't the target (or was)
-        t = Math.pow(10, -a) * 100;
-        blInputs.t.value = t.toPrecision(5);
-      }
-
-      // A = e * l * c
-      if (
-        event.target !== blInputs.a &&
-        event.target !== blInputs.t &&
-        !isNaN(e) &&
-        !isNaN(l) &&
-        !isNaN(c)
-      ) {
-        a = e * l * c;
-        blInputs.a.value = a.toPrecision(5);
-        t = Math.pow(10, -a) * 100;
-        blInputs.t.value = t.toPrecision(5);
-      } else if (
-        event.target !== blInputs.e &&
-        !isNaN(a) &&
-        !isNaN(l) &&
-        !isNaN(c) &&
-        l !== 0 &&
-        c !== 0
-      ) {
-        e = a / (l * c);
-        blInputs.e.value = e.toPrecision(5);
-      } else if (
-        event.target !== blInputs.l &&
-        !isNaN(a) &&
-        !isNaN(e) &&
-        !isNaN(c) &&
-        e !== 0 &&
-        c !== 0
-      ) {
-        l = a / (e * c);
-        blInputs.l.value = l.toPrecision(5);
-      } else if (
-        event.target !== blInputs.c &&
-        !isNaN(a) &&
-        !isNaN(e) &&
-        !isNaN(l) &&
-        e !== 0 &&
-        l !== 0
-      ) {
-        c = a / (e * l);
-        blInputs.c.value = c.toPrecision(5);
-      }
-    }),
-  );
+  return bindPhysicalInputs("bl", "a e l c t".split(" "), beerLambert);
 }

@@ -125,57 +125,26 @@ function initialize() {
   const NA = 6.02214076e23; // Avogadro
   const V_M = 24.79; // Thể tích mol đkc (25°C, 1 bar)
 
-  function updateValues(source) {
-    let n = 0;
-
-    // Xóa các lỗi
-    [massInput, molInput, volumeInput, particlesInput].forEach((el) =>
-      el.classList.remove("border-red-400", "bg-red-50"),
-    );
-
-    if (source === molInput) {
-      n = parseFloat(molInput.value) || 0;
-    } else if (source === massInput) {
-      const m = parseFloat(massInput.value) || 0;
-      const M = parseFloat(molarMassInput.value) || 0;
-      if (M > 0) {
-        n = m / M;
-      } else {
-        if (massInput.value)
-          massInput.classList.add("border-red-400", "bg-red-50");
-        return;
-      }
-    } else if (source === volumeInput) {
-      const v = parseFloat(volumeInput.value) || 0;
-      n = v / V_M;
-    } else if (source === particlesInput) {
-      const N = parseFloat(particlesInput.value) || 0;
-      n = N / NA;
-    }
-
-    if (isNaN(n) || n < 0) n = 0;
-
-    // Update fields
-    if (source !== molInput) molInput.value = n ? n.toPrecision(5) : "";
-    if (source !== massInput) {
-      const M = parseFloat(molarMassInput.value) || 0;
-      massInput.value = n && M ? (n * M).toPrecision(5) : "";
-    }
-    if (source !== volumeInput)
-      volumeInput.value = n ? (n * V_M).toPrecision(5) : "";
-    if (source !== particlesInput)
-      particlesInput.value = n ? (n * NA).toExponential(3) : "";
+  const amounts = [massInput, molInput, volumeInput, particlesInput];
+  let source = massInput;
+  massInput.form.onsubmit = event => event.preventDefault();
+  function updateValues() {
+    const M = molarMassInput.valueAsNumber;
+    const factors = [M, 1, V_M, NA];
+    const n = source.valueAsNumber / factors[amounts.indexOf(source)];
+    const valid = source.valueAsNumber >= 0 && (source !== massInput || M > 0) && Number.isFinite(n);
+    amounts.forEach((field, index) => {
+      field.classList.toggle("border-red-400", field === source && !!source.value && !valid);
+      if (field === source) return;
+      const value = n * factors[index];
+      field.value = valid && Number.isFinite(value) && factors[index] > 0
+        ? value.toPrecision(7) : "";
+    });
   }
-
-  document.querySelectorAll(".calc-input").forEach((input) => {
-    input.addEventListener("input", (e) => updateValues(e.target));
-  });
-
-  molarMassInput.addEventListener("input", () => {
-    // Ưu tiên cập nhật từ số mol đang có
-    if (molInput.value) updateValues(molInput);
-    else updateValues(massInput); // Nếu ko có số mol thì giữ khối lượng
-  });
+  for (const input of amounts) input.oninput = () => {
+    source = input;
+    updateValues();
+  };
   const formula = document.getElementById("mass-formula");
   const info = document.getElementById("mass-info");
   formula.oninput = () => {
@@ -192,6 +161,7 @@ function initialize() {
     molarMassInput.dispatchEvent(new Event("input"));
   };
   molarMassInput.oninput = (event) => {
+    updateValues();
     if (event.isTrusted) {
       formula.value = "";
       info.textContent = "";

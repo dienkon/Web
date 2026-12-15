@@ -1,3 +1,5 @@
+import { bindPhysicalInputs } from "../../../src/physicalInputs";
+import { nernst } from "../../../shared/chemistry/physical-calculators.mjs";
 import ToolBank from "../../../src/ToolBank";
 import { useLayoutEffect } from "react";
 export default function Page() {
@@ -72,7 +74,7 @@ export default function Page() {
               </button>
 
               <div
-                id="ne-result"
+                id="ne-result" role="status"
                 className="hidden mt-4 bg-amber-50 border border-amber-100 rounded-2xl p-4 text-center"
               />
             </form>
@@ -83,25 +85,5 @@ export default function Page() {
   );
 }
 function initialize() {
-  function calcNernst() {
-    const e0 = parseFloat(document.getElementById("ne-e0").value);
-    const n = parseFloat(document.getElementById("ne-n").value);
-    const q = parseFloat(document.getElementById("ne-q").value);
-    let t = parseFloat(document.getElementById("ne-t").value);
-
-    if (isNaN(t)) t = 298.15; // default 25C
-
-    if (isNaN(e0) || isNaN(n) || isNaN(q) || n <= 0 || q <= 0) return;
-
-    const R = 8.314;
-    const F = 96485;
-
-    const E = e0 - ((R * t) / (n * F)) * Math.log(q);
-
-    const res = document.getElementById("ne-result");
-    res.classList.remove("hidden");
-    res.innerHTML = `<span class="text-sm font-semibold text-slate-500">Sức điện động của pin:</span><br><span class="text-3xl font-bold text-amber-600">E = ${E.toPrecision(5)} V</span>`;
-  }
-
-  document.querySelector('[data-action="calcNernst"]').onclick = calcNernst;
+  return bindPhysicalInputs("ne", "e0 n q t".split(" "), nernst, "calcNernst");
 }

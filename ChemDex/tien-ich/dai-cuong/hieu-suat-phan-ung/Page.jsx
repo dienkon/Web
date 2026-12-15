@@ -1,3 +1,4 @@
+import { bindRatio } from "../../../src/ratioInputs.mjs";
 import ToolBank from "../../../src/ToolBank";
 import { useLayoutEffect } from "react";
 export default function Page() {
@@ -134,6 +135,7 @@ export default function Page() {
               <p className="text-xs text-slate-400 text-center">
                 Nhập 2 ô bất kỳ để tính ô còn lại.
               </p>
+              <p role="status" className="text-sm text-amber-700" />
             </form>
           </div>
         </div>
@@ -171,43 +173,26 @@ function initialize() {
 
   // Chất giới hạn
   function calcLimit() {
-    const a = parseFloat(document.getElementById("lm-a").value) || 1;
-    const na = parseFloat(document.getElementById("lm-na").value) || 0;
-    const b = parseFloat(document.getElementById("lm-b").value) || 1;
-    const nb = parseFloat(document.getElementById("lm-nb").value) || 0;
-
+    const [a,na,b,nb] = ['lm-a','lm-na','lm-b','lm-nb'].map(id => document.getElementById(id).valueAsNumber);
     const res = document.getElementById("lm-result");
     res.classList.remove("hidden");
-
-    if (na / a < nb / b) {
+    if (![a, b, na, nb, na/a, nb/b].every(Number.isFinite) || a <= 0 || b <= 0 || na < 0 || nb < 0) {
+      res.textContent = "Nhập đủ hệ số dương và số mol không âm.";
+      return;
+    }
+    const tolerance = 8 * Number.EPSILON * Math.max(na/a,nb/b);
+    if (na / a < nb / b - tolerance) {
       res.innerHTML = `<span class="font-bold text-red-600">Chất A hết (Giới hạn).</span><br><span class="text-sm text-slate-600">Chất B dư: ${(nb - (na / a) * b).toPrecision(4)} mol.</span>`;
-    } else if (na / a > nb / b) {
+    } else if (na / a > nb / b + tolerance) {
       res.innerHTML = `<span class="font-bold text-red-600">Chất B hết (Giới hạn).</span><br><span class="text-sm text-slate-600">Chất A dư: ${(na - (nb / b) * a).toPrecision(4)} mol.</span>`;
     } else {
       res.innerHTML = `<span class="font-bold text-emerald-600">Phản ứng vừa đủ.</span><br><span class="text-sm text-slate-600">Không có chất dư.</span>`;
     }
   }
 
-  // Hiệu suất logic
-  const yInputs = {
-    act: document.getElementById("y-actual"),
-    the: document.getElementById("y-theoretical"),
-    h: document.getElementById("y-h"),
-  };
-  document.querySelectorAll(".calc-y").forEach((el) =>
-    el.addEventListener("input", (e) => {
-      let act = parseFloat(yInputs.act.value);
-      let the = parseFloat(yInputs.the.value);
-      let h = parseFloat(yInputs.h.value);
-
-      if (e.target !== yInputs.h && !isNaN(act) && !isNaN(the) && the !== 0)
-        yInputs.h.value = ((act / the) * 100).toPrecision(5);
-      if (e.target !== yInputs.act && !isNaN(h) && !isNaN(the))
-        yInputs.act.value = ((the * h) / 100).toPrecision(5);
-      if (e.target !== yInputs.the && !isNaN(act) && !isNaN(h) && h !== 0)
-        yInputs.the.value = ((act * 100) / h).toPrecision(5);
-    }),
-  );
-
+  const limit = document.getElementById("limit");
+  limit.oninput = () => { document.getElementById("lm-result").textContent = ""; };
+  limit.onsubmit = event => { event.preventDefault(); calcLimit(); };
+  bindRatio("yield", ["y-actual","y-theoretical","y-h"]);
   document.querySelector('[data-action="calcLimit"]').onclick = calcLimit;
 }

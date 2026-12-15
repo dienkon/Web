@@ -1,3 +1,5 @@
+import { bindPhysicalInputs } from "../../../src/physicalInputs";
+import { arrhenius } from "../../../shared/chemistry/physical-calculators.mjs";
 import ToolBank from "../../../src/ToolBank";
 import { useLayoutEffect } from "react";
 export default function Page() {
@@ -62,6 +64,7 @@ export default function Page() {
                   className="calc-dh w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-2xl focus:outline-none focus:ring-2 focus:ring-amber-500/20"
                 />
               </div>
+              <p id="dh-result" role="status" className="hidden text-sm text-amber-800" />
             </form>
             <p className="text-xs text-slate-400 text-center">
               Nhập 3 ô bất kỳ để tính ô còn lại.
@@ -73,69 +76,5 @@ export default function Page() {
   );
 }
 function initialize() {
-  const dhInputs = {
-    k: document.getElementById("dh-k"),
-    A: document.getElementById("dh-A"),
-    ea: document.getElementById("dh-ea"),
-    t: document.getElementById("dh-t"),
-  };
-
-  const R = 8.314; // J/(mol·K)
-
-  document.querySelectorAll(".calc-dh").forEach((el) =>
-    el.addEventListener("input", (e) => {
-      let k = parseFloat(dhInputs.k.value);
-      let A = parseFloat(dhInputs.A.value);
-      let ea = parseFloat(dhInputs.ea.value);
-      let t = parseFloat(dhInputs.t.value);
-
-      // k = A * exp(-Ea / RT)
-      // A = k / exp(-Ea / RT)
-      // Ea = -RT * ln(k/A)
-      // T = -Ea / (R * ln(k/A))
-
-      if (
-        e.target !== dhInputs.k &&
-        !isNaN(A) &&
-        !isNaN(ea) &&
-        !isNaN(t) &&
-        t !== 0
-      ) {
-        k = A * Math.exp(-ea / (R * t));
-        dhInputs.k.value = k.toPrecision(5);
-      } else if (
-        e.target !== dhInputs.A &&
-        !isNaN(k) &&
-        !isNaN(ea) &&
-        !isNaN(t) &&
-        t !== 0
-      ) {
-        A = k / Math.exp(-ea / (R * t));
-        dhInputs.A.value = A.toPrecision(5);
-      } else if (
-        e.target !== dhInputs.ea &&
-        !isNaN(k) &&
-        !isNaN(A) &&
-        !isNaN(t) &&
-        k > 0 &&
-        A > 0
-      ) {
-        ea = -R * t * Math.log(k / A);
-        dhInputs.ea.value = ea.toPrecision(5);
-      } else if (
-        e.target !== dhInputs.t &&
-        !isNaN(k) &&
-        !isNaN(A) &&
-        !isNaN(ea) &&
-        k > 0 &&
-        A > 0
-      ) {
-        const ln = Math.log(k / A);
-        if (ln !== 0) {
-          t = -ea / (R * ln);
-          dhInputs.t.value = t.toPrecision(5);
-        }
-      }
-    }),
-  );
+  return bindPhysicalInputs("dh", "k A ea t".split(" "), arrhenius);
 }

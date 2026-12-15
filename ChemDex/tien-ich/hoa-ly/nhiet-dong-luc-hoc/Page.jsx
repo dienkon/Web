@@ -1,3 +1,5 @@
+import { bindPhysicalInputs } from "../../../src/physicalInputs";
+import { gibbs } from "../../../shared/chemistry/physical-calculators.mjs";
 import ToolBank from "../../../src/ToolBank";
 import { useLayoutEffect } from "react";
 export default function Page() {
@@ -68,7 +70,7 @@ export default function Page() {
               Nhập 3 ô bất kỳ để tính ô còn lại.
             </p>
             <div
-              id="nd-result"
+              id="nd-result" role="status"
               className="hidden mt-4 bg-slate-50 border border-slate-200 rounded-2xl p-4 text-center"
             />
           </div>
@@ -78,71 +80,5 @@ export default function Page() {
   );
 }
 function initialize() {
-  const ndInputs = {
-    h: document.getElementById("nd-h"), // kJ
-    s: document.getElementById("nd-s"), // J
-    t: document.getElementById("nd-t"), // K
-    g: document.getElementById("nd-g"), // kJ
-  };
-
-  function updateResult(g) {
-    const res = document.getElementById("nd-result");
-    if (isNaN(g)) {
-      res.classList.add("hidden");
-      return;
-    }
-    res.classList.remove("hidden");
-    if (g < 0) {
-      res.innerHTML = `<span class="font-bold text-emerald-600">Phản ứng tự xảy ra (Tự phát).</span><br><span class="text-sm text-slate-600">ΔG < 0</span>`;
-    } else if (g > 0) {
-      res.innerHTML = `<span class="font-bold text-red-600">Phản ứng không tự xảy ra.</span><br><span class="text-sm text-slate-600">ΔG > 0</span>`;
-    } else {
-      res.innerHTML = `<span class="font-bold text-blue-600">Phản ứng đạt trạng thái cân bằng.</span><br><span class="text-sm text-slate-600">ΔG = 0</span>`;
-    }
-  }
-
-  document.querySelectorAll(".calc-nd").forEach((el) =>
-    el.addEventListener("input", (e) => {
-      let h = parseFloat(ndInputs.h.value);
-      let s = parseFloat(ndInputs.s.value) / 1000; // Convert J to kJ
-      let t = ndInputs.t.value === "" ? 298.15 : parseFloat(ndInputs.t.value); // Default to 298.15K if empty but others are typed
-      let g = parseFloat(ndInputs.g.value);
-
-      // If user is typing in T but it's empty momentarily
-      if (e.target === ndInputs.t && ndInputs.t.value === "") return;
-
-      if (e.target !== ndInputs.g && !isNaN(h) && !isNaN(s) && !isNaN(t)) {
-        g = h - t * s;
-        ndInputs.g.value = g.toPrecision(5);
-      } else if (
-        e.target !== ndInputs.h &&
-        !isNaN(g) &&
-        !isNaN(s) &&
-        !isNaN(t)
-      ) {
-        h = g + t * s;
-        ndInputs.h.value = h.toPrecision(5);
-      } else if (
-        e.target !== ndInputs.s &&
-        !isNaN(g) &&
-        !isNaN(h) &&
-        !isNaN(t) &&
-        t !== 0
-      ) {
-        s = (h - g) / t;
-        ndInputs.s.value = (s * 1000).toPrecision(5);
-      } else if (
-        e.target !== ndInputs.t &&
-        !isNaN(g) &&
-        !isNaN(h) &&
-        !isNaN(s) &&
-        s !== 0
-      ) {
-        t = (h - g) / s;
-        ndInputs.t.value = t.toPrecision(5);
-      }
-
-      updateResult(g);
-    }),
-  );
+  return bindPhysicalInputs("nd", "h s t g".split(" "), gibbs);
 }
