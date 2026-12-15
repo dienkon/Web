@@ -445,6 +445,7 @@ class ReactionRuntimeEngine2D {
     // Spawn initial burst of precipitate particles if precipitation controller
     if (
       controllerId === 'pbi2_golden_rain' ||
+      controllerId === 'pbi2_precipitation' ||
       controllerId === 'agcl_curdy' ||
       controllerId === 'baso4_milky' ||
       controllerId === 'cuoh2_gel' ||
@@ -487,10 +488,8 @@ class ReactionRuntimeEngine2D {
   ): void {
     const layers = eq.precipitateLayers && eq.precipitateLayers.length > 0 ? eq.precipitateLayers : null;
     const isGoldenRain =
-      controllerId === 'pbi2_golden_rain' ||
-      eq.precipitateSubstance === 'PbI2' ||
-      eq.precipitateColorHex === '#facc15' ||
-      eq.precipitateColorHex === '#eab308';
+      controllerId === 'pbi2_golden_rain' &&
+      eq.contents.some(item => item.formula === 'PbI2' && item.state === 's' && item.recrystallized);
     const isSilverTollens =
       controllerId === 'silver_mirror_tollens' ||
       eq.precipitateSubstance === 'Ag';
@@ -539,7 +538,8 @@ class ReactionRuntimeEngine2D {
       const profile = getPrecipitateProfile2D(formula);
       const computedBuoy = computeParticleBuoyancy(formula, liquidDensity, Boolean(eq.hasGas));
       const buoyancy = layer?.buoyancy ?? computedBuoy.buoyancy;
-      const morph = layer?.morphology ?? fallbackMorph;
+      const morph = (layer?.formula ?? eq.precipitateSubstance) === 'PbI2'
+        ? (isGoldenRain ? 'plates' : 'powder') : layer?.morphology ?? fallbackMorph;
       const colorHex = layer?.colorHex ?? profile?.colorHex ?? fallbackColorHex;
       const speedMag =
         buoyancy === 'float'
@@ -956,7 +956,7 @@ class ReactionRuntimeEngine2D {
       // 5. Precipitate Stokes Sedimentation, Floating Raft/Scum & Stirring Resuspension (viscosity & Δρ coupled)
       if (eq.hasPrecipitate && st.precipitates.length < 25 && eq.precipitateSubstance !== 'Ag') {
         const controller =
-          eq.precipitateSubstance === 'PbI2' || eq.precipitateColorHex === '#facc15' || eq.precipitateColorHex === '#eab308'
+          eq.precipitateSubstance === 'PbI2' && eq.precipitateMorphology === 'plates'
             ? 'pbi2_golden_rain'
             : 'baso4_milky';
         this.spawnPrecipitateBurst(eq, st, controller);

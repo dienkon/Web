@@ -139,7 +139,7 @@ const INSOLUBLE_PRECIPITATE_RULES: InsolublePrecipitateRule[] = [
   { cation: 'Ba', anion: 'SO4', formula: 'BaSO4', colorHex: '#ffffff', morphology: 'milky', controllerId: 'baso4_milky', name_vi: 'Kết tủa Bari sunfat trắng đục sữa', name_en: 'Milky white Barium Sulfate precipitation' },
   { cation: 'Ba', anion: 'CO3', formula: 'BaCO3', colorHex: '#f8fafc', morphology: 'milky', controllerId: 'baso4_milky', name_vi: 'Kết tủa Bari cacbonat trắng', name_en: 'White Barium Carbonate precipitation' },
   { cation: 'Ba', anion: 'CrO4', formula: 'BaCrO4', colorHex: '#facc15', morphology: 'powder', controllerId: 'baso4_milky', name_vi: 'Kết tủa Bari cromat vàng tươi', name_en: 'Bright yellow Barium Chromate precipitation' },
-  { cation: 'Pb', anion: 'I', formula: 'PbI2', colorHex: '#eab308', morphology: 'plates', controllerId: 'pbi2_golden_rain', name_vi: 'Kết tủa Chì(II) iotua vàng óng ánh (Mưa vàng)', name_en: 'Golden Rain Lead(II) Iodide precipitation' },
+  { cation: 'Pb', anion: 'I', formula: 'PbI2', colorHex: '#eab308', morphology: 'powder', controllerId: 'pbi2_precipitation', name_vi: 'Kết tủa PbI₂ màu vàng', name_en: 'Yellow lead(II) iodide precipitate' },
   { cation: 'Pb', anion: 'SO4', formula: 'PbSO4', colorHex: '#ffffff', morphology: 'milky', controllerId: 'baso4_milky', name_vi: 'Kết tủa Chì(II) sunfat trắng', name_en: 'White Lead(II) Sulfate precipitation' },
   { cation: 'Pb', anion: 'CrO4', formula: 'PbCrO4', colorHex: '#eab308', morphology: 'powder', controllerId: 'baso4_milky', name_vi: 'Kết tủa Chì(II) cromat vàng', name_en: 'Chrome yellow Lead(II) Chromate precipitation' },
   { cation: 'Pb', anion: 'S', formula: 'PbS', colorHex: '#18181b', morphology: 'powder', controllerId: 'baso4_milky', name_vi: 'Kết tủa Chì(II) sunfua đen', name_en: 'Black Lead(II) Sulfide precipitation' },
@@ -181,7 +181,7 @@ export function resolveControllerIdForReaction(rxId: string, gasFormula?: string
   const id = rxId.toLowerCase();
   if (id.includes('sodium_water') || id.includes('na_water')) return 'na_water_skitter';
   if (id.includes('potassium_water') || id.includes('k_water')) return 'k_water_skitter';
-  if (id.includes('pbi2') || precipFormula === 'PbI2') return 'pbi2_golden_rain';
+  if (id.includes('pbi2') || precipFormula === 'PbI2') return 'pbi2_precipitation';
   if (id.includes('agcl') || precipFormula === 'AgCl' || precipFormula === 'AgBr' || precipFormula === 'AgI') return 'agcl_curdy';
   if (id.includes('baso4') || precipFormula === 'BaSO4') return 'baso4_milky';
   if (id.includes('cuoh2') && (id.includes('decomp') || id.includes('thermal'))) return 'cuoh2_thermal_decomp';
@@ -700,8 +700,8 @@ export function buildPhysicalSolidAndPrecipitateStates(
       const rule = INSOLUBLE_PRECIPITATE_RULES.find(r => r.formula.toUpperCase() === norm);
       const prof = getPrecipitateProfile2D(item.formula);
       const morph: PrecipitateMorphology =
-        rule?.morphology ||
-        (norm === 'PBI2' ? 'plates' : norm === 'S' ? 'colloidal' : precipitateInfo?.morphology || prof.morphology || 'powder');
+        norm === 'PBI2' ? (item.recrystallized ? 'plates' : 'powder') :
+        rule?.morphology || (norm === 'S' ? 'colloidal' : precipitateInfo?.morphology || prof.morphology || 'powder');
       const color =
         rule?.colorHex ||
         (norm === 'PBI2'

@@ -166,6 +166,9 @@ export interface ChemicalDefinition {
 }
 
 export interface SubstanceQuantity {
+  /** Only solid grown from the aqueous phase, never inferred from colour. */
+  recrystallized?: boolean;
+  leadIodideHistory?: { temperature_c: number; totalMass_g: number };
   formula: string;
   moles: number;
   mass_g: number;

@@ -247,7 +247,7 @@ describe('Scientific Chemistry Simulation Engine', () => {
       expect(sim.finalTemperature_c).toBeGreaterThan(25.0);
     });
 
-    it('simulates Golden Rain PbI2 precipitation with crystalline yellow morphology', () => {
+    it('simulates direct PbI2 precipitation with fine yellow morphology', () => {
       // Pb(NO3)2 + 2KI -> PbI2(s) + 2KNO3
       const initial: SubstanceQuantity[] = [
         { formula: 'Pb(NO3)2', moles: 0.002, mass_g: 0.662, state: 'aq', volume_ml: 25 },
@@ -257,7 +257,7 @@ describe('Scientific Chemistry Simulation Engine', () => {
       const sim = runSimulationCycle(initial, 50.0, 25.0);
       expect(sim.hasPrecipitate).toBe(true);
       expect(sim.precipitateInfo?.formula).toBe('PbI2');
-      expect(sim.precipitateInfo?.morphology).toBe('crystalline');
+      expect(sim.precipitateInfo?.morphology).toBe('powder');
       expect(sim.precipitateInfo?.colorHex).toMatch(/#(fbbf24|eab308)/);
     });
 

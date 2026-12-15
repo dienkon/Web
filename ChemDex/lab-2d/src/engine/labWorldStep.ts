@@ -1,3 +1,4 @@
+import { leadIodideLayers } from './leadIodideLayers';
 import type { ActiveExternalPour2D, ActivePour, EquipmentState, EquipmentType, SpillPuddle } from '../types/equipment';
 import type { SimulationResult, SubstanceQuantity } from '../types/chemistry';
 import type { LabLogEntry } from '../types/experiment';
@@ -1064,7 +1065,10 @@ export function stepLabWorld(
               dissolvingRate: mixState?.dissolvingRate ?? currentEq.dissolvingRate,
               stirIntensity: nextStirIntensity,
             };
-        if (solStep.recrystallizedFormula === 'PbI2') {
+        if (realtime && solChanged && solStep.contents.some(c => c.formula === 'PbI2')) {
+          Object.assign(updatedThermalEq, leadIodideLayers(updatedThermalEq));
+        }
+        if (solStep.recrystallizedFormula === 'PbI2' && !currentEq.contents.some(c => c.formula === 'PbI2' && c.recrystallized)) {
           effects.vfx.triggerController(updatedThermalEq, 'pbi2_golden_rain', {
             targetColorHex: sim?.finalLiquidColorHex ?? updatedThermalEq.liquidColorHex,
           });

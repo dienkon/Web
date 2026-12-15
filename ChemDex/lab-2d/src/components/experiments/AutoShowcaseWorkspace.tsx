@@ -83,9 +83,7 @@ const SCENARIOS: ShowcaseScenario[] = [
                 [ctx.beakerA]: { ...cur, temperature_c: 24 },
               },
             }));
-            reactionRuntime2D.triggerController(cur, 'pbi2_golden_rain', {
-              targetColorHex: cur.liquidColorHex,
-            });
+            // The thermal step triggers the effect only when dissolved PbI2 actually crystallizes.
           }
         },
       },

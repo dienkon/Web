@@ -386,7 +386,7 @@ export function stepTemperatureSolubility(
   temp_c: number,
   dt: number
 ): { contents: SubstanceQuantity[]; recrystallizedFormula?: string; redissolvedFormula?: string } {
-  if (volume_ml <= 0.5 || dt <= 0) return { contents };
+  if (![volume_ml, temp_c, dt].every(Number.isFinite) || volume_ml <= 0.5 || dt <= 0) return { contents };
   let recrystallizedFormula: string | undefined;
   let redissolvedFormula: string | undefined;
   let changed = false;
@@ -407,7 +407,7 @@ export function stepTemperatureSolubility(
   }
 
   let working = contents;
-  const rate = Math.min(1, dt * 0.45);
+  const rate = -Math.expm1(-Math.max(0, dt) * 0.45);
 
   for (const [normKey, entry] of saltGroups.entries()) {
     const sol_g_100ml = solubilityAtTemperature_g_100ml(entry.canonicalFormula, temp_c);
@@ -416,13 +416,21 @@ export function stepTemperatureSolubility(
     const totalMass = entry.solidMass + entry.dissolvedMass;
     if (totalMass <= 0.005) continue;
 
-    const maxDissolvedMass = (sol_g_100ml * volume_ml) / 100;
-    // Act when solid crystal coexists with solvent or when solution is supersaturated
-    if (entry.solidMass <= 1e-4 && entry.dissolvedMass <= maxDissolvedMass + 1e-4) continue;
-
+    const solvent = normKey === 'PBI2' ? contents.reduce((sum, c) =>
+      sum + (c.state === 'l' && normalizeFormula(c.formula) === 'H2O' ? c.mass_g : 0), 0) : volume_ml;
+    if (normKey === 'PBI2' && (solvent <= 0 || temp_c < 0 || temp_c > 100 ||
+      contents.some(c => c.state === 'l' && normalizeFormula(c.formula) !== 'H2O' && c.mass_g > 0))) continue;
+    const maxDissolvedMass = (sol_g_100ml * solvent) / 100;
     const targetDissolved = Math.min(totalMass, maxDissolvedMass);
-    const delta = (targetDissolved - entry.dissolvedMass) * rate;
-    if (Math.abs(delta) <= 0.0005) continue;
+    const difference = targetDissolved - entry.dissolvedMass;
+    const leadIodide = normKey === 'PBI2';
+    const history = leadIodide ? contents.find(c => c.state === 'aq' &&
+      normalizeFormula(c.formula) === normKey)?.leadIodideHistory : undefined;
+    const sameInventory = history && Math.abs(history.totalMass_g - totalMass) < Math.max(1e-9, totalMass * 1e-6);
+    if (difference === 0 && (!leadIodide || entry.dissolvedMass === 0 ||
+      (sameInventory && history.temperature_c === temp_c))) continue;
+    const response = leadIodide ? -Math.expm1(-dt * (difference > 0 ? 1.2 : 0.35)) : rate;
+    const delta = Math.abs(difference) <= 1e-9 ? difference : difference * response;
 
     changed = true;
     const molarMass = Math.max(1e-3, computeMolarMass(entry.canonicalFormula));
@@ -430,25 +438,33 @@ export function stepTemperatureSolubility(
     const nextSolid = Math.max(0, totalMass - nextDissolved);
 
     working = working.filter(c => normalizeFormula(c.formula) !== normKey || (c.state !== 's' && c.state !== 'aq'));
-    if (nextSolid > 1e-4) {
+    const coolingGrowth = Boolean(sameInventory && temp_c < history.temperature_c - 1e-6 &&
+      difference < -1e-9 && entry.dissolvedMass > 1e-9);
+    const grown = coolingGrowth || (leadIodide && contents.some(c => c.state === 's' &&
+      normalizeFormula(c.formula) === normKey && c.recrystallized));
+    // Keep precise phase inventories. Rounding each tick used to strand or
+    // erase tiny portions and made the final mass depend on the frame rate.
+    if (nextSolid > 0) {
       working.push({
         formula: entry.canonicalFormula,
-        mass_g: Math.round(nextSolid * 10000) / 10000,
-        moles: Math.round((nextSolid / molarMass) * 1e6) / 1e6,
+        mass_g: nextSolid,
+        ...(grown ? { recrystallized: true } : {}),
+        moles: nextSolid / molarMass,
         state: 's',
       });
     }
-    if (nextDissolved > 1e-4) {
+    if (nextDissolved > 0) {
       working.push({
         formula: entry.canonicalFormula,
-        mass_g: Math.round(nextDissolved * 10000) / 10000,
-        moles: Math.round((nextDissolved / molarMass) * 1e6) / 1000000,
+        mass_g: nextDissolved,
+        ...(leadIodide ? { leadIodideHistory: { temperature_c: temp_c, totalMass_g: totalMass } } : {}),
+        moles: nextDissolved / molarMass,
         concentration_M: Math.round(((nextDissolved / molarMass) / (volume_ml / 1000)) * 1e5) / 1e5,
         state: 'aq',
       });
     }
 
-    if (delta < -0.001) {
+    if (leadIodide ? coolingGrowth : delta < -0.001) {
       if (normKey === 'PBI2' || !recrystallizedFormula) {
         recrystallizedFormula = entry.canonicalFormula;
       }

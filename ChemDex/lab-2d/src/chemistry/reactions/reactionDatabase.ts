@@ -521,10 +521,10 @@ const REACTION_ENTRIES: ReactionDefinition[] = [
     ],
     deltaH_kJ_mol: -63.5,
     visual: {
-      precipitate: { formula: 'PbI2', colorHex: '#fbbf24', morphology: 'crystalline' },
+      precipitate: { formula: 'PbI2', colorHex: '#fbbf24', morphology: 'powder' },
     },
-    observable_en: 'Brilliant golden-yellow crystalline flakes of PbI2 precipitate (Golden Rain phenomenon).',
-    observable_vi: 'Xuất hiện ngay kết tủa tinh thể màu vàng tươi lấp lánh như vảy vàng của PbI2.',
+    observable_en: 'Fine yellow PbI2 precipitate forms. Shimmering crystals may grow on cooling a hot solution.',
+    observable_vi: 'Xuất hiện kết tủa PbI₂ vàng mịn. Tinh thể lấp lánh có thể hình thành khi dung dịch nóng nguội đi.',
   },
 
   // 22. FeCl3 + 3NaOH -> Fe(OH)3(s) + 3NaCl
@@ -1611,10 +1611,10 @@ const REACTION_ENTRIES: ReactionDefinition[] = [
     ],
     deltaH_kJ_mol: -63.5,
     visual: {
-      precipitate: { formula: 'PbI2', colorHex: '#eab308', morphology: 'crystalline' },
+      precipitate: { formula: 'PbI2', colorHex: '#eab308', morphology: 'powder' },
     },
-    observable_en: 'Bright yellow crystalline flakes of PbI2 precipitate, glistening like golden rain.',
-    observable_vi: 'Xuất hiện kết tủa vảy tinh thể màu vàng óng ánh như cơn mưa vàng lấp lánh của PbI2.',
+    observable_en: 'Fine yellow PbI2 precipitate forms. Shimmering crystals may grow on cooling a hot solution.',
+    observable_vi: 'Xuất hiện kết tủa PbI₂ vàng mịn. Tinh thể lấp lánh có thể hình thành khi dung dịch nóng nguội đi.',
   },
 
   // 64. AgNO3 + NaBr -> AgBr(s) + NaNO3

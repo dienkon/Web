@@ -190,7 +190,8 @@ describe('Lab-3D Optical, Indicator & Physical Chemistry Parity (lab-2d)', () =>
   it('dissolves PbI2 crystals on heating and recrystallizes Golden Rain on cooling', () => {
     const sol25 = solubilityAtTemperature_g_100ml('PbI2', 25)!;
     const sol90 = solubilityAtTemperature_g_100ml('PbI2', 90)!;
-    expect(sol90).toBeGreaterThan(sol25 * 4);
+    expect(sol25).toBeCloseTo(.09775, 8);
+    expect(sol90).toBeCloseTo(.3662, 8);
 
     // Hot dissolution at 88 C
     const solidContents = [
@@ -310,7 +311,7 @@ describe('Lab-3D Optical, Indicator & Physical Chemistry Parity (lab-2d)', () =>
     );
     expect(goldenRain.hasPrecipitate).toBe(true);
     expect(goldenRain.precipitateInfo?.formula).toBe('PbI2');
-    expect(goldenRain.activeControllerIds).toContain('pbi2_golden_rain');
+    expect(goldenRain.activeControllerIds).toContain('pbi2_precipitation');
   });
 
   it('spawns new workbench equipment centered within the 720x490 bench and syncs phenolphthalein mixing', () => {

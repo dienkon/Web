@@ -316,8 +316,8 @@ export const PHYSICAL_SUBSTANCES: Record<string, SubstancePhysicalEntry> = {
     Cp_J_kgK: 210,
     Ksp: 9.8e-9,
     dH_sol_J_mol: 46500, // Solubility explodes on heating -> Golden Rain upon cooling!
-    solubility_g_100ml_cold: 0.075,
-    solubility_g_100ml_hot: 0.43,
+    solubility_g_100ml_cold: 0.0848,
+    solubility_g_100ml_hot: 0.424,
     absorptivity_RGB: [0.02, 0.14, 1.35],
     scatter: 14.0,
     solidAppearance: { color: '#eab308', morphology: 'crystal', glossiness: 0.92 },
@@ -792,6 +792,11 @@ export function calculateMixturePhysicalProperties(
 export function solubilityAtTemperature_g_100ml(formula: string, temp_c: number): number | null {
   const phys = getPhysicalSubstance(formula);
   if (!phys || phys.solubility_g_100ml_cold === undefined) return null;
+  // Same dilute-water approximation as Lab 3D SolubilityEngine (0–100 °C).
+  if (phys.formula === 'PbI2') {
+    const t = Math.max(0, Math.min(100, temp_c));
+    return 0.044 + 0.0016 * t + 0.000022 * t * t;
+  }
   const cold = phys.solubility_g_100ml_cold;
   const hot = phys.solubility_g_100ml_hot ?? cold;
   const frac = Math.max(0, Math.min(1, (temp_c - 20) / 80));

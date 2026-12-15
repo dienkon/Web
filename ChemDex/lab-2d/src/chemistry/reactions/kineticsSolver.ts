@@ -210,7 +210,7 @@ export function classifyKineticProfile(sim: SimulationResult): KineticProfile {
     precipFormula === 'PbI2' ||
     sim.hasPrecipitate
   ) {
-    const isPbI2 = primaryId.includes('pbi2') || precipFormula === 'PbI2';
+    const isPbI2 = precipFormula === 'PbI2' && sim.precipitateInfo?.morphology === 'plates';
     return {
       kineticClass: 'precipitation_crystal',
       baseDuration_s: isPbI2 ? 3.8 : 3.2,

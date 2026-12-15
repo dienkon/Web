@@ -6,7 +6,7 @@ import { checkAcidDilutionHazard, evaluateWorkbenchSafety, DEFAULT_PPE_STATE } f
 import { EquipmentState, SpillPuddle } from '../types/equipment';
 
 describe('ChemDex 2D — Lab-3D Reaction & Physics Parity Suite', () => {
-  it('resolves PbI2 Golden Rain precipitation with hexagonal plates morphology and pbi2_golden_rain controller', () => {
+  it('keeps freshly precipitated PbI2 fine until recrystallization', () => {
     const res = runSimulationCycle(
       [
         { formula: 'Pb(NO3)2', moles: 0.02, mass_g: 6.62, state: 'aq' },
@@ -19,9 +19,9 @@ describe('ChemDex 2D — Lab-3D Reaction & Physics Parity Suite', () => {
 
     expect(res.hasPrecipitate).toBe(true);
     expect(res.precipitateInfo?.formula).toBe('PbI2');
-    expect(['plates', 'crystalline']).toContain(res.precipitateInfo?.morphology);
-    expect(res.activeControllerIds).toContain('pbi2_golden_rain');
-    expect(res.precipitateLayers?.find(l => l.formula === 'PbI2')?.morphology).toBe('plates');
+    expect(res.precipitateInfo?.morphology).toBe('powder');
+    expect(res.activeControllerIds).not.toContain('pbi2_golden_rain');
+    expect(res.precipitateLayers?.find(l => l.formula === 'PbI2')?.morphology).toBe('powder');
   });
 
   it('resolves multi-stage amphoteric Al(OH)3 precipitation and redissolution in excess NaOH', () => {

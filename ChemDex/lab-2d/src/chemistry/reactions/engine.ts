@@ -522,6 +522,10 @@ function getEffectiveAcidMolarity(item: SubstanceQuantity, currentVolume_ml: num
     hasPrecipitate = true;
   }
 
+  if (precipitateInfo?.formula === 'PbI2') {
+    const grown = updatedContents.some(c => c.formula === 'PbI2' && c.state === 's' && c.recrystallized);
+    precipitateInfo = { ...precipitateInfo, morphology: grown ? 'plates' : 'powder' };
+  }
   const physPropsPre = calculateMixturePhysicalProperties(updatedContents, volume_ml, temp_c);
 
   // Build physical solid chunks (Fe nail, Zn granule, Mg ribbon, CaCO3 chips, Na/K floating pellets)

@@ -69,7 +69,7 @@ export const PRECIPITATE_PROFILES_2D: Record<string, PrecipitatePhysicalProfile>
   PBI2: {
     formula: 'PbI2',
     colorHex: '#eab308',
-    morphology: 'plates',
+    morphology: 'powder',
     particleDensity_g_cm3: 6.16,
     effectiveWetDensity_g_cm3: 6.16,
     baseParticleRadius_mm: 0.035,
