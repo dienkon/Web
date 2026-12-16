@@ -971,6 +971,108 @@
       "src": "/assets/periodic-table/minerals/bauxite.glb",
       "preview": "/assets/periodic-table/minerals/bauxite.png",
       "desc": "Hỗn hợp gibbsite, boehmite, diaspore và tạp chất. Khoáng vật hoặc mẫu tự sinh đại diện có liên quan tới nguồn gốc tự nhiên của nguyên tố. Mô hình hình thái tinh thể được ChemDex dựng bằng hình học: minh họa hình dáng, màu sắc gần đúng; không phải ảnh quét mẫu thật, không theo tỉ lệ và không biểu diễn tọa độ mạng tinh thể thực nghiệm."
+    },
+    {
+      "type": "video",
+      "curated": true,
+      "id": "pdf_Al_01",
+      "section": "reactions",
+      "title": "Thí nghiệm Nhôm (Al) tác dụng với dung dịch CuSO₄",
+      "desc": "Thí nghiệm thực tế · 2 câu hỏi tương tác theo mốc thời gian.",
+      "src": "/assets/periodic-table/videos/013_Al/013_Al_01_thi-nghiem-nhom-al-tac-dung-voi-dung-dich-cuso.mp4",
+      "sourceUrl": "https://vt.tiktok.com/ZSskFEmTT/",
+      "durationSeconds": 19.5,
+      "width": 540,
+      "height": 960,
+      "equations": [
+        "2Al + 3CuSO₄ → Al₂(SO₄)₃ + 3Cu↓"
+      ],
+      "phenomenon": "Xuất hiện lớp đồng (Cu) màu đỏ nâu bám trên bề mặt nhôm, màu xanh lam của dung dịch CuSO₄ nhạt dần.",
+      "condition": "Lớp oxide bảo vệ trên bề mặt Al cần được phá vỡ để phản ứng diễn ra rõ rệt.",
+      "safety": "Tránh tiếp xúc trực tiếp với dung dịch muối đồng(II).",
+      "cues": [
+        {
+          "id": "pdf_Al_01-q1",
+          "seconds": 12,
+          "at": "0:12",
+          "type": "single",
+          "question": "Hiện tượng nào xảy ra khi cho Al vào dung dịch CuSO₄?",
+          "options": [
+            "Xuất hiện lớp Cu màu đỏ nâu bám trên Al, màu xanh của dung dịch nhạt dần",
+            "Xuất hiện kết tủa trắng",
+            "Có khí màu nâu thoát ra",
+            "Al chuyển thành màu xanh lam"
+          ],
+          "answer": 0,
+          "explain": "Al đẩy Cu²⁺ ra khỏi dung dịch muối tạo Cu kim loại màu đỏ nâu bám lên Al, đồng thời nồng độ Cu²⁺ giảm nên màu xanh nhạt dần."
+        },
+        {
+          "id": "pdf_Al_01-q2",
+          "seconds": 16,
+          "at": "0:16",
+          "type": "single",
+          "question": "Dựa vào dãy hoạt động hóa học, nhận định nào sau đây đúng?",
+          "options": [
+            "Al đứng sau Cu nên không thể đẩy Cu ra khỏi muối",
+            "Al đứng trước Cu nên có thể đẩy Cu ra khỏi muối",
+            "Cu đứng trước Al nên có thể đẩy Al ra khỏi muối",
+            "Al và Cu có tính hoạt động hóa học như nhau"
+          ],
+          "answer": 1,
+          "explain": "Trong dãy hoạt động hóa học, Al hoạt động mạnh hơn (đứng trước) Cu nên đẩy được Cu ra khỏi dung dịch muối CuSO₄."
+        }
+      ]
+    },
+    {
+      "type": "video",
+      "curated": true,
+      "id": "pdf_Al_02",
+      "section": "reactions",
+      "title": "Thí nghiệm Nhôm (Al) tan trong dung dịch NaOH",
+      "desc": "Thí nghiệm thực tế · 2 câu hỏi tương tác theo mốc thời gian.",
+      "src": "/assets/periodic-table/videos/013_Al/013_Al_02_thi-nghiem-nhom-al-tan-trong-dung-dich-naoh.mp4",
+      "sourceUrl": "https://vt.tiktok.com/ZSskYYbX9/",
+      "durationSeconds": 28.83,
+      "width": 540,
+      "height": 960,
+      "equations": [
+        "2Al + 2NaOH + 6H₂O → 2Na[Al(OH)₄] + 3H₂↑"
+      ],
+      "phenomenon": "Al tan dần trong dung dịch NaOH, đồng thời sủi bọt khí không màu giải phóng khí hydrogen (H₂).",
+      "condition": "Dung dịch NaOH.",
+      "safety": "NaOH có tính ăn mòn mạnh; phản ứng tỏa nhiệt và giải phóng khí H₂ dễ cháy. Không tự thực hiện thí nghiệm.",
+      "cues": [
+        {
+          "id": "pdf_Al_02-q1",
+          "seconds": 15,
+          "at": "0:15",
+          "type": "single",
+          "question": "Hiện tượng nào xảy ra khi cho Al vào dung dịch NaOH?",
+          "options": [
+            "Al tan dần, xuất hiện bọt khí không màu",
+            "Xuất hiện kết tủa xanh lam",
+            "Dung dịch chuyển sang màu vàng",
+            "Al không có hiện tượng gì"
+          ],
+          "answer": 0,
+          "explain": "Nhôm phản ứng với dung dịch kiềm mạnh NaOH (do lớp Al₂O₃ và Al(OH)₃ có tính lưỡng tính), làm Al tan dần và sủi bọt khí H₂."
+        },
+        {
+          "id": "pdf_Al_02-q2",
+          "seconds": 25,
+          "at": "0:25",
+          "type": "single",
+          "question": "Khí thoát ra trong phản ứng là khí nào?",
+          "options": [
+            "O₂",
+            "Cl₂",
+            "H₂",
+            "CO₂"
+          ],
+          "answer": 2,
+          "explain": "Theo phương trình 2Al + 2NaOH + 6H₂O → 2Na[Al(OH)₄] + 3H₂↑, khí thoát ra là hydrogen (H₂)."
+        }
+      ]
     }
   ],
   "sources": [

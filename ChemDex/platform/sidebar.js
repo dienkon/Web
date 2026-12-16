@@ -39,84 +39,286 @@ function getStoredTheme() {
       const parsed = raw.startsWith('"') ? JSON.parse(raw) : raw;
       if (parsed === 'light' || parsed === 'dark') return parsed;
     }
-    const docTheme = localStorage.getItem('chemdex_doc_theme');
+    const docTheme = localStorage.getItem('chemdex_doc_theme') || localStorage.getItem('chem_theme');
     if (docTheme === 'light' || docTheme === 'dark') return docTheme;
   } catch {}
   return 'dark';
 }
 
-function applyGlobalTheme(nextTheme) {
-  const isLight = nextTheme === 'light';
-  document.documentElement.dataset.theme = nextTheme;
+function applyGlobalTheme(nextTheme, { persist = true, notify = true } = {}) {
+  const normalized = nextTheme === 'light' ? 'light' : 'dark';
+  const isLight = normalized === 'light';
+  document.documentElement.dataset.theme = normalized;
   document.documentElement.classList.toggle('dark', !isLight);
   document.documentElement.classList.toggle('cd-light-mode', isLight);
+  document.documentElement.classList.toggle('light-mode', isLight);
   if (document.body) {
     document.body.classList.toggle('light-mode', isLight);
+    document.body.classList.toggle('dark', !isLight);
   }
-  try {
-    localStorage.setItem('chemdex:theme', JSON.stringify(nextTheme));
-    localStorage.setItem('chemdex_doc_theme', nextTheme);
-    localStorage.setItem('theme', nextTheme);
-  } catch {}
-  window.dispatchEvent(new CustomEvent('chemdex:theme-change', { detail: { theme: nextTheme } }));
+  if (persist) {
+    try {
+      localStorage.setItem('chemdex:theme', JSON.stringify(normalized));
+      localStorage.setItem('chemdex_doc_theme', normalized);
+      localStorage.setItem('chem_theme', normalized);
+      localStorage.setItem('theme', normalized);
+    } catch {}
+  }
+  if (notify) {
+    window.dispatchEvent(new CustomEvent('chemdex:theme-change', { detail: { theme: normalized } }));
+  }
 }
 
-function openOnboardingGuide(triggerEl) {
+function escapeHtml(text) {
+  return String(text ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+function foldGuideSearch(text) {
+  return String(text ?? '')
+    .toLocaleLowerCase('vi')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/đ/g, 'd');
+}
+
+async function openOnboardingGuide(triggerEl, options = {}) {
+  const { TOOL_GUIDES, findGuideForRoute, normalizeGuideRoute } = await import('./tool-guides.js');
+  const currentRoute = normalizeGuideRoute(options.route || location.pathname);
+  let activeGuide = findGuideForRoute(currentRoute);
+  let activeTab = options.tab || 'current';
+  let activeCategory = 'Tất cả';
+  let searchQuery = '';
+
   let dialog = document.getElementById('cd-onboarding-dialog');
   if (!dialog) {
     dialog = document.createElement('dialog');
     dialog.id = 'cd-onboarding-dialog';
     dialog.setAttribute('aria-labelledby', 'cd-guide-title');
+    document.body.append(dialog);
+  }
+
+  const closeGuide = () => {
+    try { localStorage.setItem('chemdex:onboarding-seen', '1'); } catch {}
+    document.querySelectorAll('.cd-guide-pulse').forEach((el) => el.classList.remove('cd-guide-pulse'));
+    dialog.close();
+    triggerEl?.focus?.();
+  };
+
+  const categories = ['Tất cả', ...new Set(TOOL_GUIDES.map((g) => g.category))];
+
+  const renderDetail = (guide) => {
+    const isSamePage = normalizeGuideRoute(guide.href) === currentRoute;
+    return `
+      <article class="cd-guide-detail" style="--guide-accent:${escapeHtml(guide.color)}">
+        <div class="cd-guide-detail-head">
+          <div>
+            <div class="cd-guide-detail-meta">
+              <span class="cd-guide-cat-pill">${escapeHtml(guide.category)}</span>
+              <span class="cd-guide-badge">${escapeHtml(guide.badge)}</span>
+            </div>
+            <h3>${escapeHtml(guide.title)}</h3>
+            <p class="cd-guide-purpose">${escapeHtml(guide.purpose)}</p>
+          </div>
+          ${
+            !isSamePage
+              ? `<a class="cd-guide-open-btn" href="${escapeHtml(guide.href)}">Mở công cụ này ↗</a>`
+              : `<span class="cd-guide-here-pill">Đang mở tại trang này</span>`
+          }
+        </div>
+
+        <section class="cd-guide-section">
+          <h4>📋 Các bước sử dụng chi tiết</h4>
+          <ol class="cd-guide-steps">
+            ${guide.steps
+              .map(
+                (step, idx) =>
+                  `<li><span class="cd-step-num">${idx + 1}</span><span>${escapeHtml(step)}</span></li>`,
+              )
+              .join('')}
+          </ol>
+        </section>
+
+        ${
+          guide.example
+            ? `<section class="cd-guide-example">
+                <h4>🧪 Ví dụ thực hành mẫu</h4>
+                <div class="cd-example-row"><strong>Nhập / Thao tác:</strong> <span>${escapeHtml(guide.example.input)}</span></div>
+                <div class="cd-example-row"><strong>Kết quả thu được:</strong> <span>${escapeHtml(guide.example.output)}</span></div>
+              </section>`
+            : ''
+        }
+
+        ${
+          guide.formulas?.length
+            ? `<section class="cd-guide-section">
+                <h4>📐 Công thức & Nguyên lý cốt lõi</h4>
+                <ul class="cd-guide-formulas">
+                  ${guide.formulas.map((f) => `<li>${escapeHtml(f)}</li>`).join('')}
+                </ul>
+              </section>`
+            : ''
+        }
+
+        ${
+          guide.tips?.length
+            ? `<section class="cd-guide-tips-box">
+                <h4>💡 Mẹo nhanh & Lưu ý tránh lỗi</h4>
+                <ul>
+                  ${guide.tips.map((tip) => `<li>${escapeHtml(tip)}</li>`).join('')}
+                </ul>
+              </section>`
+            : ''
+        }
+      </article>
+    `;
+  };
+
+  const renderToolGridMarkup = () => {
+    const q = foldGuideSearch(searchQuery.trim());
+    const filtered = TOOL_GUIDES.filter((g) => {
+      if (activeCategory !== 'Tất cả' && g.category !== activeCategory) return false;
+      if (!q) return true;
+      const hay = foldGuideSearch(`${g.title} ${g.category} ${g.badge} ${g.purpose} ${g.steps.join(' ')}`);
+      return hay.includes(q);
+    });
+    return `
+      <div class="cd-guide-count">Hiển thị ${filtered.length} / ${TOOL_GUIDES.length} bộ hướng dẫn chi tiết</div>
+      <div class="cd-guide-grid">
+        ${filtered
+          .map((g) => {
+            const isCurrent = normalizeGuideRoute(g.href) === currentRoute;
+            return `<div class="cd-guide-card ${isCurrent ? 'is-current' : ''}" style="--guide-accent:${escapeHtml(g.color)}">
+              <div class="cd-guide-card-top">
+                <span class="cd-guide-cat-pill">${escapeHtml(g.category)}</span>
+                <span class="cd-guide-badge">${escapeHtml(g.badge)}</span>
+              </div>
+              <strong>${escapeHtml(g.title)}</strong>
+              <p>${escapeHtml(g.purpose)}</p>
+              <div class="cd-guide-card-actions">
+                <button type="button" class="cd-guide-read-btn" data-guide-id="${escapeHtml(g.id)}">📖 Xem hướng dẫn từng bước</button>
+                <a class="cd-guide-go-link" href="${escapeHtml(g.href)}">Mở ↗</a>
+              </div>
+            </div>`;
+          })
+          .join('')}
+      </div>
+    `;
+  };
+
+  const renderAllTools = () => `
+      <div class="cd-guide-controls">
+        <input
+          type="search"
+          id="cd-guide-search-input"
+          class="cd-guide-search"
+          placeholder="Tìm hướng dẫn trong 31 công cụ (VD: Lab 3D, pH, Bảo toàn e, Phổ IR, Chuỗi…)"
+          value="${escapeHtml(searchQuery)}"
+          aria-label="Tìm kiếm hướng dẫn công cụ"
+        />
+        <div class="cd-guide-cat-bar" role="tablist" aria-label="Lọc nhóm công cụ">
+          ${categories
+            .map(
+              (cat) =>
+                `<button type="button" class="cd-guide-cat-btn ${cat === activeCategory ? 'is-active' : ''}" data-guide-cat="${escapeHtml(cat)}">${escapeHtml(cat)}</button>`,
+            )
+            .join('')}
+        </div>
+      </div>
+      <div id="cd-guide-list-host">${renderToolGridMarkup()}</div>
+    `;
+
+  const renderDialog = () => {
     dialog.innerHTML = `
       <div class="cd-guide-head">
         <div>
-          <span class="cd-guide-eyebrow">HƯỚNG DẪN NHANH · DÀNH CHO NGƯỜI MỚI</span>
-          <h2 id="cd-guide-title">Khám phá toàn bộ hệ sinh thái ChemDex</h2>
-          <p class="cd-guide-sub">Mọi công cụ học Hóa THPT GDPT 2018 đều miễn phí ngay trên trình duyệt — dùng tốt trên cả điện thoại và máy tính.</p>
+          <span class="cd-guide-eyebrow">TRUNG TÂM HƯỚNG DẪN CHI TIẾT · ${TOOL_GUIDES.length} CÔNG CỤ CHEMDEX</span>
+          <h2 id="cd-guide-title">${activeTab === 'current' ? escapeHtml(activeGuide.title) : 'Bộ hướng dẫn sử dụng chi tiết từng công cụ'}</h2>
+          <p class="cd-guide-sub">Hướng dẫn từng bước kèm ví dụ mẫu, công thức và mẹo tránh lỗi cho toàn bộ phân hệ & 22 công cụ Hóa học.</p>
         </div>
         <button type="button" class="cd-guide-close" aria-label="Đóng hướng dẫn">×</button>
       </div>
-      <div class="cd-guide-tips">
-        <span><strong>⌨️ Ctrl+K</strong> Tìm nhanh toàn web</span>
-        <span><strong>🔊 Audio IUPAC</strong> Phát âm 118 nguyên tố</span>
-        <span><strong>📱 Di động</strong> Chạm nút Menu hoặc thẻ gọn</span>
-        <span><strong>🌙 Ban đêm</strong> Đổi Sáng/Tối ở thanh bên</span>
+      <div class="cd-guide-tabs" role="tablist">
+        <button type="button" role="tab" aria-selected="${activeTab === 'current'}" class="cd-guide-tab ${activeTab === 'current' ? 'is-active' : ''}" data-guide-tab="current">
+          📖 Hướng dẫn công cụ đang xem
+        </button>
+        <button type="button" role="tab" aria-selected="${activeTab === 'all'}" class="cd-guide-tab ${activeTab === 'all' ? 'is-active' : ''}" data-guide-tab="all">
+          🗂️ Tất cả ${TOOL_GUIDES.length} công cụ & phân hệ
+        </button>
       </div>
-      <div class="cd-guide-grid">
-        ${MODULES_GUIDE.map(
-          (m) => `<a class="cd-guide-card" href="${m.href}" style="--guide-accent:${m.color}">
-            <div class="cd-guide-card-top">
-              <span class="cd-guide-icon">${icon(m.symbol)}</span>
-              <span class="cd-guide-badge">${m.badge}</span>
-            </div>
-            <strong>${m.title}</strong>
-            <p>${m.desc}</p>
-          </a>`,
-        ).join('')}
+      <div class="cd-guide-body">
+        ${activeTab === 'current' ? renderDetail(activeGuide) : renderAllTools()}
       </div>
       <div class="cd-guide-foot">
-        <span class="cd-guide-note">Mẹo: Có thể mở lại hướng dẫn này bất kỳ lúc nào qua nút <strong>?</strong> ở thanh điều hướng.</span>
-        <button type="button" class="cd-guide-done">Đã hiểu, bắt đầu học!</button>
+        <span class="cd-guide-note">Phím tắt: <strong>Ctrl+K</strong> tìm toàn web · Bấm nút <strong>?</strong> ở bất kỳ trang nào để mở đúng hướng dẫn trang đó.</span>
+        <div class="cd-guide-foot-actions">
+          ${
+            activeTab === 'current'
+              ? `<button type="button" class="cd-guide-secondary" data-guide-tab="all">Xem đủ ${TOOL_GUIDES.length} hướng dẫn →</button>`
+              : `<button type="button" class="cd-guide-secondary" data-guide-tab="current">← Về trang hiện tại</button>`
+          }
+          <button type="button" class="cd-guide-done">Đã hiểu!</button>
+        </div>
       </div>
     `;
-    document.body.append(dialog);
-    const closeGuide = () => {
-      try { localStorage.setItem('chemdex:onboarding-seen', '1'); } catch {}
-      document.querySelectorAll('.cd-guide-pulse').forEach((el) => el.classList.remove('cd-guide-pulse'));
-      dialog.close();
-      triggerEl?.focus?.();
-    };
+
     dialog.querySelector('.cd-guide-close').onclick = closeGuide;
     dialog.querySelector('.cd-guide-done').onclick = closeGuide;
+    dialog.querySelectorAll('[data-guide-tab]').forEach((btn) => {
+      btn.onclick = () => {
+        activeTab = btn.getAttribute('data-guide-tab');
+        if (activeTab === 'current' && !activeGuide) activeGuide = findGuideForRoute(currentRoute);
+        renderDialog();
+      };
+    });
+    dialog.querySelectorAll('[data-guide-cat]').forEach((btn) => {
+      btn.onclick = () => {
+        activeCategory = btn.getAttribute('data-guide-cat');
+        renderDialog();
+      };
+    });
+    const bindListEvents = () => {
+      dialog.querySelectorAll('[data-guide-id]').forEach((btn) => {
+        btn.onclick = () => {
+          const found = TOOL_GUIDES.find((g) => g.id === btn.getAttribute('data-guide-id'));
+          if (found) {
+            activeGuide = found;
+            activeTab = 'current';
+            renderDialog();
+          }
+        };
+      });
+      dialog.querySelectorAll('a').forEach((a) =>
+        a.addEventListener('click', () => {
+          try { localStorage.setItem('chemdex:onboarding-seen', '1'); } catch {}
+        }),
+      );
+    };
+    bindListEvents();
+    const searchEl = dialog.querySelector('#cd-guide-search-input');
+    if (searchEl) {
+      searchEl.oninput = (e) => {
+        searchQuery = e.target.value;
+        const host = dialog.querySelector('#cd-guide-list-host');
+        if (host) {
+          host.innerHTML = renderToolGridMarkup();
+          bindListEvents();
+        }
+      };
+    }
+  };
+
+  if (!dialog.dataset.backdropBound) {
+    dialog.dataset.backdropBound = '1';
     dialog.addEventListener('click', (e) => {
       if (e.target === dialog) closeGuide();
     });
-    dialog.querySelectorAll('a').forEach((a) =>
-      a.addEventListener('click', () => {
-        try { localStorage.setItem('chemdex:onboarding-seen', '1'); } catch {}
-      }),
-    );
   }
+
+  renderDialog();
   try { localStorage.setItem('chemdex:onboarding-seen', '1'); } catch {}
   document.querySelectorAll('.cd-guide-pulse').forEach((el) => el.classList.remove('cd-guide-pulse'));
   if (!dialog.open) dialog.showModal();
@@ -132,12 +334,8 @@ function registerServiceWorker() {
 export function mountSidebar() {
   if (typeof document === 'undefined') return;
   if (new URLSearchParams(location.search).get('embed') === '1' || document.getElementById('chemdex-sidebar')) return;
-  if (!document.documentElement.dataset.theme) {
-    const initialTheme = getStoredTheme();
-    document.documentElement.dataset.theme = initialTheme;
-    document.documentElement.classList.toggle('dark', initialTheme === 'dark');
-    document.documentElement.classList.toggle('cd-light-mode', initialTheme === 'light');
-  }
+  const initialTheme = getStoredTheme();
+  applyGlobalTheme(initialTheme, { persist: false, notify: true });
   document.documentElement.classList.add('chemdex-shell');
   document.documentElement.classList.add('sidebar-collapsed');
   try { document.documentElement.classList.toggle('sidebar-collapsed', localStorage.getItem('chemdex:sidebar-collapsed') !== 'false'); } catch {}
@@ -151,7 +349,7 @@ export function mountSidebar() {
   const sidebar = document.createElement('aside');
   sidebar.id = 'chemdex-sidebar';
   sidebar.setAttribute('aria-label', 'Điều hướng ChemDex');
-  sidebar.innerHTML = `<button class="cd-menu-close" aria-label="Đóng menu điều hướng">×</button><a class="cd-brand" href="/" aria-label="ChemDex trang chủ"><span class="cd-logo">${icon('atom')}</span><span class="cd-nav-label">Chem<span>Dex</span></span></a><button class="cd-quick-search" id="open-search" aria-label="Tìm kiếm nhanh toàn web" title="Tìm kiếm nhanh (Ctrl+K)">${icon('search')}<span class="cd-nav-label">Tìm nhanh…</span><kbd class="cd-nav-label">Ctrl K</kbd></button><nav aria-label="Điều hướng chính">${link('/', 'Bảng Tuần Hoàn', 'elements', 'table', '#60a5fa')}${link('/trung-tam/tai-lieu-so/', 'Tài Liệu Số', 'library', 'book', '#34d399')}${link('/trung-tam/cong-dong/', 'Cộng đồng', 'community', 'users', '#38bdf8')}${link('/tien-ich/', 'Tiện Ích Học Tập', 'tools', 'tools', '#60a5fa')}${link('/tien-ich/cau-truc-3d/', 'Cấu Trúc 3D', 'structures', 'cube', '#34d399')}<details class="cd-lab-menu" ${['safety', 'lab2d', 'lab3d'].includes(active) ? 'open' : ''}><summary title="Thí Nghiệm" style="--nav-color:#c084fc">${icon('flask')}<span class="cd-nav-label">Thí Nghiệm</span><span class="cd-chevron">${icon('chevron')}</span></summary><div class="cd-submenu">${link('/lab-safety/', 'An Toàn & Giải Cứu Lab', 'safety', 'shield', '#34d399')}${link('/lab-2d/', 'Lab 2D', 'lab2d', 'flask', '#38bdf8')}${link('/lab-3d/', 'Lab 3D', 'lab3d', 'flask', '#22d3ee')}</div></details>${link('/dau-truong/', 'Đấu Trường Hóa Học', 'arena', 'trophy', '#facc15')}</nav><div class="cd-sidebar-bottom"><button id="cd-open-guide" class="cd-utility-btn ${seenOnboarding ? '' : 'cd-guide-pulse'}" aria-label="Hướng dẫn nhanh 8 phân hệ" title="Hướng dẫn nhanh ChemDex">${icon('help')}<span class="cd-nav-label">Hướng dẫn nhanh</span></button><button id="cd-theme-toggle" class="cd-utility-btn" aria-label="Chuyển chế độ Tối / Sáng" title="Đổi giao diện Tối / Sáng">${icon(document.documentElement.dataset.theme === 'light' ? 'moon' : 'sun')}<span class="cd-nav-label" data-theme-label>${document.documentElement.dataset.theme === 'light' ? 'Nền tối ban đêm' : 'Nền sáng'}</span></button><button id="cd-collapse" aria-label="Thu gọn menu" aria-expanded="true" title="Thu gọn menu">${icon('chevron')}<span class="cd-nav-label">Thu gọn thanh bên</span></button></div>`;
+  sidebar.innerHTML = `<button class="cd-menu-close" aria-label="Đóng menu điều hướng">×</button><a class="cd-brand" href="/" aria-label="ChemDex trang chủ"><span class="cd-logo">${icon('atom')}</span><span class="cd-nav-label">Chem<span>Dex</span></span></a><button class="cd-quick-search" id="open-search" aria-label="Tìm kiếm nhanh toàn web" title="Tìm kiếm nhanh (Ctrl+K)">${icon('search')}<span class="cd-nav-label">Tìm nhanh…</span><kbd class="cd-nav-label">Ctrl K</kbd></button><nav aria-label="Điều hướng chính">${link('/', 'Bảng Tuần Hoàn', 'elements', 'table', '#60a5fa')}${link('/trung-tam/tai-lieu-so/', 'Tài Liệu Số', 'library', 'book', '#34d399')}${link('/trung-tam/cong-dong/', 'Cộng đồng', 'community', 'users', '#38bdf8')}${link('/tien-ich/', 'Tiện Ích Học Tập', 'tools', 'tools', '#60a5fa')}${link('/tien-ich/cau-truc-3d/', 'Cấu Trúc 3D', 'structures', 'cube', '#34d399')}<details class="cd-lab-menu" ${['safety', 'lab2d', 'lab3d'].includes(active) ? 'open' : ''}><summary title="Thí Nghiệm" style="--nav-color:#c084fc">${icon('flask')}<span class="cd-nav-label">Thí Nghiệm</span><span class="cd-chevron">${icon('chevron')}</span></summary><div class="cd-submenu">${link('/lab-safety/', 'An Toàn & Giải Cứu Lab', 'safety', 'shield', '#34d399')}${link('/lab-2d/', 'Lab 2D', 'lab2d', 'flask', '#38bdf8')}${link('/lab-3d/', 'Lab 3D', 'lab3d', 'flask', '#22d3ee')}</div></details>${link('/dau-truong/', 'Đấu Trường Hóa Học', 'arena', 'trophy', '#facc15')}</nav><div class="cd-sidebar-bottom"><button id="cd-open-guide" class="cd-utility-btn ${seenOnboarding ? '' : 'cd-guide-pulse'}" aria-label="Hướng dẫn nhanh 8 phân hệ" title="Hướng dẫn nhanh ChemDex">${icon('help')}<span class="cd-nav-label">Hướng dẫn nhanh</span></button><button id="cd-theme-toggle" class="cd-utility-btn" aria-label="Chuyển chế độ Tối / Sáng" title="Đổi giao diện Sáng / Tối toàn hệ thống">${icon(document.documentElement.dataset.theme === 'light' ? 'moon' : 'sun')}<span class="cd-nav-label" data-theme-label>${document.documentElement.dataset.theme === 'light' ? 'Chế độ tối' : 'Chế độ sáng'}</span></button><button id="cd-collapse" aria-label="Thu gọn menu" aria-expanded="true" title="Thu gọn menu">${icon('chevron')}<span class="cd-nav-label">Thu gọn thanh bên</span></button></div>`;
   document.body.prepend(sidebar);
 
   const overlay = document.createElement('button');
@@ -171,32 +369,218 @@ export function mountSidebar() {
   const mobileActions = document.createElement('div');
   mobileActions.className = 'cd-mobile-actions';
   mobileActions.innerHTML = `
+    <button type="button" class="cd-mobile-action" id="cd-mobile-theme" aria-label="Chuyển chế độ Tối / Sáng" title="Đổi giao diện Sáng / Tối">${icon(document.documentElement.dataset.theme === 'light' ? 'moon' : 'sun')}</button>
     <button type="button" class="cd-mobile-action" id="cd-mobile-search" aria-label="Tìm kiếm nhanh toàn web" title="Tìm nhanh">${icon('search')}</button>
-    <button type="button" class="cd-mobile-action" id="cd-mobile-theme" aria-label="Chuyển chế độ Tối / Sáng" title="Đổi nền Tối / Sáng">${icon(document.documentElement.dataset.theme === 'light' ? 'moon' : 'sun')}</button>
     <button type="button" class="cd-mobile-action ${seenOnboarding ? '' : 'cd-guide-pulse'}" id="cd-mobile-guide" aria-label="Hướng dẫn nhanh" title="Hướng dẫn 8 phân hệ">${icon('help')}</button>
   `;
   mobileBar.append(mobile, mobileActions);
   document.body.append(overlay, mobileBar);
 
-  const syncThemeButtons = () => {
+  let activeThemeTransition = null;
+
+  const runViewTransition = (kind, updateFn, { before, onReady, after } = {}) => {
+    const prefersReducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    if (prefersReducedMotion || typeof document.startViewTransition !== 'function') {
+      before?.();
+      updateFn();
+      after?.();
+      return null;
+    }
+
+    if (activeThemeTransition) {
+      try { activeThemeTransition.skipTransition?.(); } catch {}
+      activeThemeTransition = null;
+    }
+
+    const root = document.documentElement;
+    if (kind === 'theme') root.classList.add('cd-theme-switching');
+    root.dataset.vtKind = kind;
+    before?.();
+
+    let transition;
+    try {
+      transition = document.startViewTransition(() => updateFn());
+    } catch {
+      root.classList.remove('cd-theme-switching');
+      delete root.dataset.vtKind;
+      delete root.dataset.themeTransition;
+      updateFn();
+      after?.();
+      return null;
+    }
+
+    activeThemeTransition = transition;
+    if (typeof onReady === 'function') {
+      transition.ready.then(() => onReady(transition)).catch(() => {});
+    }
+    transition.finished
+      .catch(() => {})
+      .finally(() => {
+        if (activeThemeTransition === transition) activeThemeTransition = null;
+        root.classList.remove('cd-theme-switching');
+        delete root.dataset.vtKind;
+        delete root.dataset.themeTransition;
+        after?.();
+      });
+
+    return transition;
+  };
+
+  window.__cdTransition = runViewTransition;
+
+  const syncThemeButtons = (animateIcon = false) => {
     const isLight = document.documentElement.dataset.theme === 'light';
     const svg = icon(isLight ? 'moon' : 'sun');
     const sideBtn = sidebar.querySelector('#cd-theme-toggle');
-    if (sideBtn) {
-      sideBtn.innerHTML = `${svg}<span class="cd-nav-label" data-theme-label>${isLight ? 'Nền tối ban đêm' : 'Nền sáng'}</span>`;
-    }
     const mobBtn = mobileBar.querySelector('#cd-mobile-theme');
-    if (mobBtn) mobBtn.innerHTML = svg;
+    if (sideBtn) {
+      sideBtn.innerHTML = `${svg}<span class="cd-nav-label" data-theme-label>${isLight ? 'Chế độ tối' : 'Chế độ sáng'}</span>`;
+      sideBtn.setAttribute('aria-pressed', String(isLight));
+      if (animateIcon) {
+        sideBtn.classList.remove('cd-theme-pop');
+        void sideBtn.offsetWidth;
+        sideBtn.classList.add('cd-theme-pop');
+      }
+    }
+    if (mobBtn) {
+      mobBtn.innerHTML = svg;
+      mobBtn.setAttribute('aria-pressed', String(isLight));
+      mobBtn.title = isLight ? 'Chuyển sang chế độ tối' : 'Chuyển sang chế độ sáng';
+      if (animateIcon) {
+        mobBtn.classList.remove('cd-theme-pop');
+        void mobBtn.offsetWidth;
+        mobBtn.classList.add('cd-theme-pop');
+      }
+    }
   };
 
-  const handleToggleTheme = () => {
+  const getTransitionOrigin = (event, triggerEl) => {
+    if (event && typeof event.clientX === 'number' && typeof event.clientY === 'number' && (event.clientX !== 0 || event.clientY !== 0)) {
+      return { x: event.clientX, y: event.clientY };
+    }
+    const rect = triggerEl?.getBoundingClientRect?.();
+    if (rect && rect.width && rect.height) {
+      return { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 };
+    }
+    return { x: window.innerWidth / 2, y: window.innerHeight / 2 };
+  };
+
+  const runFallbackThemeWave = (next, x, y, endRadius) => {
+    const oldVeil = document.getElementById('cd-theme-veil');
+    if (oldVeil) oldVeil.remove();
+
+    const veil = document.createElement('div');
+    veil.id = 'cd-theme-veil';
+    veil.className = next === 'light' ? 'is-to-light' : 'is-to-dark';
+    veil.style.setProperty('--cd-tx', `${x}px`);
+    veil.style.setProperty('--cd-ty', `${y}px`);
+    veil.style.setProperty('--cd-tr', `${endRadius}px`);
+    document.body.appendChild(veil);
+
+    const expand = veil.animate(
+      [
+        { clipPath: `circle(0px at ${x}px ${y}px)`, opacity: 0.96 },
+        { clipPath: `circle(${endRadius}px at ${x}px ${y}px)`, opacity: 0.98 },
+      ],
+      { duration: 300, easing: 'cubic-bezier(0.22, 1, 0.36, 1)', fill: 'forwards' },
+    );
+
+    expand.finished
+      .catch(() => {})
+      .then(() => {
+        applyGlobalTheme(next);
+        syncThemeButtons(true);
+        const fade = veil.animate([{ opacity: 0.98 }, { opacity: 0 }], {
+          duration: 280,
+          easing: 'ease-out',
+          fill: 'forwards',
+        });
+        return fade.finished.catch(() => {});
+      })
+      .finally(() => {
+        veil.remove();
+      });
+  };
+
+  const handleToggleTheme = (event) => {
     const next = document.documentElement.dataset.theme === 'light' ? 'dark' : 'light';
-    applyGlobalTheme(next);
-    syncThemeButtons();
+    const triggerEl = event?.currentTarget || sidebar.querySelector('#cd-theme-toggle');
+    const prefersReducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+
+    if (prefersReducedMotion) {
+      applyGlobalTheme(next);
+      syncThemeButtons(false);
+      return;
+    }
+
+    const { x, y } = getTransitionOrigin(event, triggerEl);
+    const endRadius = Math.hypot(
+      Math.max(x, window.innerWidth - x),
+      Math.max(y, window.innerHeight - y),
+    ) + 12;
+
+    if (typeof document.startViewTransition !== 'function') {
+      runFallbackThemeWave(next, x, y, endRadius);
+      return;
+    }
+
+    const root = document.documentElement;
+    root.dataset.themeTransition = next === 'light' ? 'to-light' : 'to-dark';
+    const isToLight = next === 'light';
+
+    runViewTransition(
+      'theme',
+      () => {
+        applyGlobalTheme(next);
+        syncThemeButtons(false);
+      },
+      {
+        onReady: () => {
+          root.animate(
+            {
+              clipPath: [
+                `circle(0px at ${x}px ${y}px)`,
+                `circle(${endRadius}px at ${x}px ${y}px)`,
+              ],
+              filter: isToLight
+                ? ['brightness(1.1) saturate(1.05)', 'brightness(1) saturate(1)']
+                : ['brightness(0.88) saturate(1.08)', 'brightness(1) saturate(1)'],
+            },
+            {
+              duration: 620,
+              easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
+              pseudoElement: '::view-transition-new(root)',
+            },
+          );
+          root.animate(
+            {
+              filter: isToLight
+                ? ['brightness(1)', 'brightness(0.84)']
+                : ['brightness(1)', 'brightness(0.88)'],
+            },
+            {
+              duration: 620,
+              easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
+              pseudoElement: '::view-transition-old(root)',
+            },
+          );
+        },
+        after: () => {
+          syncThemeButtons(true);
+        },
+      },
+    );
   };
 
   sidebar.querySelector('#cd-theme-toggle').onclick = handleToggleTheme;
   mobileBar.querySelector('#cd-mobile-theme').onclick = handleToggleTheme;
+  syncThemeButtons();
+  window.addEventListener('storage', (event) => {
+    if (event.key === 'chemdex:theme' || event.key === 'chemdex_doc_theme') {
+      applyGlobalTheme(getStoredTheme(), { persist: false, notify: true });
+      syncThemeButtons();
+    }
+  });
 
   const toggleMobile = (force) => {
     const open = force ?? !document.documentElement.classList.contains('cd-menu-open');
@@ -242,7 +626,10 @@ export function mountSidebar() {
     openOnboardingGuide(sidebar.querySelector('#cd-open-guide'));
   };
   mobileBar.querySelector('#cd-mobile-guide').onclick = () => openOnboardingGuide(mobileBar.querySelector('#cd-mobile-guide'));
-  window.addEventListener('chemdex:open-guide', () => openOnboardingGuide());
+  window.addEventListener('chemdex:open-guide', (e) => {
+    const detail = e && typeof e === 'object' && 'detail' in e ? e.detail : {};
+    openOnboardingGuide(null, detail || {});
+  });
 
   document.addEventListener('keydown', (event) => {
     if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') { event.preventDefault(); openSearch(); }
@@ -256,7 +643,46 @@ export function mountSidebar() {
   sync();
   syncThemeButtons();
   initInteractiveEffects();
+  initRouteProgressBar();
   registerServiceWorker();
+}
+
+function initRouteProgressBar() {
+  if (typeof document === 'undefined' || document.getElementById('cd-nav-progress')) return;
+  const bar = document.createElement('div');
+  bar.id = 'cd-nav-progress';
+  bar.setAttribute('aria-hidden', 'true');
+  document.body.appendChild(bar);
+
+  let clearTimer = 0;
+  const reset = () => {
+    clearTimeout(clearTimer);
+    bar.classList.remove('is-loading', 'is-done');
+  };
+
+  window.addEventListener('pageshow', reset);
+
+  document.addEventListener('click', (event) => {
+    if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    const anchor = event.target?.closest?.('a[href]');
+    if (!anchor) return;
+    if (anchor.target && anchor.target !== '_self') return;
+    if (anchor.hasAttribute('download')) return;
+    let url;
+    try { url = new URL(anchor.href, location.href); } catch { return; }
+    if (url.origin !== location.origin) return;
+    if (url.pathname === location.pathname && url.search === location.search) return;
+
+    clearTimeout(clearTimer);
+    bar.classList.remove('is-done');
+    void bar.offsetWidth;
+    bar.classList.add('is-loading');
+    // Safety auto-finish in case navigation is cancelled or stays on page
+    clearTimer = setTimeout(() => {
+      bar.classList.remove('is-loading');
+      bar.classList.add('is-done');
+    }, 3500);
+  });
 }
 
 function initInteractiveEffects() {

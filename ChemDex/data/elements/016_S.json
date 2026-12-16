@@ -894,6 +894,57 @@
       "src": "/assets/periodic-table/minerals/sulfur.glb",
       "preview": "/assets/periodic-table/minerals/sulfur.png",
       "desc": "S₈. Khoáng vật hoặc mẫu tự sinh đại diện có liên quan tới nguồn gốc tự nhiên của nguyên tố. Mô hình hình thái tinh thể được ChemDex dựng bằng hình học: minh họa hình dáng, màu sắc gần đúng; không phải ảnh quét mẫu thật, không theo tỉ lệ và không biểu diễn tọa độ mạng tinh thể thực nghiệm."
+    },
+    {
+      "type": "video",
+      "curated": true,
+      "id": "pdf_S_01",
+      "section": "reactions",
+      "title": "Thí nghiệm đun nóng hỗn hợp Kẽm (Zn) và Lưu huỳnh (S)",
+      "desc": "Thí nghiệm thực tế · 2 câu hỏi tương tác theo mốc thời gian.",
+      "src": "/assets/periodic-table/videos/016_S/016_S_01_thi-nghiem-dun-nong-hon-hop-kem-zn-va-luu-huynh-s.mp4",
+      "sourceUrl": "https://vt.tiktok.com/ZSGYg1Tcf/",
+      "durationSeconds": 30.88,
+      "width": 540,
+      "height": 960,
+      "equations": [
+        "Zn + S → ZnS"
+      ],
+      "phenomenon": "Phản ứng tỏa nhiệt mạnh, phát sáng rực rỡ và tạo chất rắn zinc sulfide (ZnS) màu trắng.",
+      "condition": "Đun nóng.",
+      "safety": "Không tự thực hiện thí nghiệm đốt hỗn hợp; tránh hít phải khói và bụi hóa chất.",
+      "cues": [
+        {
+          "id": "pdf_S_01-q1",
+          "seconds": 24,
+          "at": "0:24",
+          "type": "single",
+          "question": "Hiện tượng nào xảy ra khi đun nóng hỗn hợp Zn và S?",
+          "options": [
+            "Hỗn hợp phát sáng mạnh và tạo chất rắn màu trắng",
+            "Xuất hiện khí màu nâu",
+            "Tạo kết tủa xanh lam",
+            "Hỗn hợp chuyển thành chất lỏng màu đỏ"
+          ],
+          "answer": 0,
+          "explain": "Bột kẽm và lưu huỳnh khi được khơi mào bằng nhiệt phản ứng tỏa nhiệt mạnh, phát sáng và tạo chất rắn màu trắng ZnS."
+        },
+        {
+          "id": "pdf_S_01-q2",
+          "seconds": 29,
+          "at": "0:29",
+          "type": "single",
+          "question": "Sản phẩm tạo thành trong phản ứng là chất nào?",
+          "options": [
+            "ZnSO₄",
+            "ZnS",
+            "ZnO",
+            "ZnCl₂"
+          ],
+          "answer": 1,
+          "explain": "Theo phương trình Zn + S → ZnS, sản phẩm duy nhất tạo thành là zinc sulfide (ZnS)."
+        }
+      ]
     }
   ],
   "sources": [

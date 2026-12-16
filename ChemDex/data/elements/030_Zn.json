@@ -848,6 +848,108 @@
       "src": "/assets/periodic-table/minerals/sphalerite.glb",
       "preview": "/assets/periodic-table/minerals/sphalerite.png",
       "desc": "ZnS. Khoáng vật hoặc mẫu tự sinh đại diện có liên quan tới nguồn gốc tự nhiên của nguyên tố. Mô hình hình thái tinh thể được ChemDex dựng bằng hình học: minh họa hình dáng, màu sắc gần đúng; không phải ảnh quét mẫu thật, không theo tỉ lệ và không biểu diễn tọa độ mạng tinh thể thực nghiệm."
+    },
+    {
+      "type": "video",
+      "curated": true,
+      "id": "pdf_Zn_01",
+      "section": "reactions",
+      "title": "Thí nghiệm Kẽm (Zn) tác dụng với dung dịch H₂SO₄ loãng",
+      "desc": "Thí nghiệm thực tế · 2 câu hỏi tương tác theo mốc thời gian.",
+      "src": "/assets/periodic-table/videos/030_Zn/030_Zn_01_thi-nghiem-kem-zn-tac-dung-voi-dung-dich-h-so-loang.mp4",
+      "sourceUrl": "https://vt.tiktok.com/ZSGYtK7h4/",
+      "durationSeconds": 32.11,
+      "width": 540,
+      "height": 960,
+      "equations": [
+        "Zn + H₂SO₄ (loãng) → ZnSO₄ + H₂↑"
+      ],
+      "phenomenon": "Kẽm tan dần trong dung dịch acid loãng, xuất hiện nhiều bọt khí hydrogen (H₂) không màu thoát ra.",
+      "condition": "Sử dụng dung dịch H₂SO₄ loãng.",
+      "safety": "H₂SO₄ ăn mòn và khí H₂ dễ cháy; tránh nguồn lửa khi làm thí nghiệm.",
+      "cues": [
+        {
+          "id": "pdf_Zn_01-q1",
+          "seconds": 13,
+          "at": "0:13",
+          "type": "single",
+          "question": "Khi cho kẽm (Zn) tác dụng với dung dịch H₂SO₄ loãng, khí nào được giải phóng?",
+          "options": [
+            "O₂",
+            "SO₂",
+            "H₂",
+            "CO₂"
+          ],
+          "answer": 2,
+          "explain": "Zn đứng trước H trong dãy hoạt động hóa học nên đẩy được khí H₂ ra khỏi dung dịch H₂SO₄ loãng."
+        },
+        {
+          "id": "pdf_Zn_01-q2",
+          "seconds": 28,
+          "at": "0:28",
+          "type": "single",
+          "question": "Trong phản ứng Zn + H₂SO₄ loãng, kẽm đóng vai trò gì?",
+          "options": [
+            "Chất oxi hóa.",
+            "Chất khử.",
+            "Chất xúc tác.",
+            "Chất kết tủa."
+          ],
+          "answer": 1,
+          "explain": "Số oxi hóa của Zn tăng từ 0 lên +2 nên kẽm nhường electron và đóng vai trò chất khử."
+        }
+      ]
+    },
+    {
+      "type": "video",
+      "curated": true,
+      "id": "prompt_16",
+      "section": "reactions",
+      "title": "Thí nghiệm Magnesium (Mg) đẩy Kẽm (Zn) ra khỏi dung dịch ZnCl₂",
+      "desc": "Thí nghiệm thực tế · 2 câu hỏi tương tác theo mốc thời gian.",
+      "src": "/assets/periodic-table/videos/030_Zn/030_Zn_02_mg-day-zn-ra-khoi-dung-dich-zncl2.mp4",
+      "sourceUrl": "https://vt.tiktok.com/ZSGaCAGJS/",
+      "durationSeconds": 31.72,
+      "width": 540,
+      "height": 960,
+      "equations": [
+        "Mg + ZnCl₂ → MgCl₂ + Zn↓"
+      ],
+      "phenomenon": "Dải kim loại magnesium phản ứng với dung dịch ZnCl₂ (có vết H⁺), giải phóng bọt khí nhẹ và hình thành các tinh thể/bột xốp kim loại kẽm (Zn) màu xám đen bám đầy quanh dải Mg.",
+      "condition": "Dung dịch ZnCl₂ ở điều kiện thường.",
+      "safety": "Tránh tiếp xúc dung dịch muối kẽm với mắt và da.",
+      "cues": [
+        {
+          "id": "prompt_16-q1",
+          "seconds": 14,
+          "at": "0:14",
+          "type": "single",
+          "question": "Vì sao Magnesium (Mg) có thể đẩy được Kẽm (Zn) ra khỏi dung dịch muối ZnCl₂?",
+          "options": [
+            "Vì Mg hoạt động hóa học mạnh hơn (đứng trước) Zn trong dãy hoạt động kim loại",
+            "Vì Zn hoạt động mạnh hơn Mg",
+            "Vì ZnCl₂ không tan trong nước",
+            "Vì Mg là phi kim"
+          ],
+          "answer": 0,
+          "explain": "Trong dãy hoạt động hóa học, Mg đứng trước Zn (E°(Mg²⁺/Mg) = −2,37 V < E°(Zn²⁺/Zn) = −0,76 V) nên Mg khử được ion Zn²⁺ thành kim loại Zn."
+        },
+        {
+          "id": "prompt_16-q2",
+          "seconds": 25,
+          "at": "0:25",
+          "type": "single",
+          "question": "Chất rắn màu xám đen kết tủa bám trên dải kim loại trong ống nghiệm là chất nào?",
+          "options": [
+            "MgO",
+            "Đơn chất Kẽm (Zn)",
+            "Cu",
+            "Cl₂"
+          ],
+          "answer": 1,
+          "explain": "Ion Zn²⁺ bị khử thành các tinh thể mịn đơn chất kẽm (Zn) có màu xám đen bám trên bề mặt phản ứng."
+        }
+      ]
     }
   ],
   "sources": [

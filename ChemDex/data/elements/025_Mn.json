@@ -742,6 +742,159 @@
       "src": "/assets/periodic-table/minerals/pyrolusite.glb",
       "preview": "/assets/periodic-table/minerals/pyrolusite.png",
       "desc": "MnO₂. Khoáng vật hoặc mẫu tự sinh đại diện có liên quan tới nguồn gốc tự nhiên của nguyên tố. Mô hình hình thái tinh thể được ChemDex dựng bằng hình học: minh họa hình dáng, màu sắc gần đúng; không phải ảnh quét mẫu thật, không theo tỉ lệ và không biểu diễn tọa độ mạng tinh thể thực nghiệm."
+    },
+    {
+      "type": "video",
+      "curated": true,
+      "id": "pdf_Mn_01",
+      "section": "reactions",
+      "title": "Thí nghiệm MnCl₂ tác dụng với Na₂SiO₃ tạo kết tủa MnSiO₃",
+      "desc": "Thí nghiệm thực tế · 2 câu hỏi tương tác theo mốc thời gian.",
+      "src": "/assets/periodic-table/videos/025_Mn/025_Mn_01_thi-nghiem-mncl-tac-dung-voi-na-sio-tao-ket-tua-mnsio.mp4",
+      "sourceUrl": "https://vt.tiktok.com/ZSGYsDLyQ/",
+      "durationSeconds": 17.79,
+      "width": 540,
+      "height": 960,
+      "equations": [
+        "MnCl₂ + Na₂SiO₃ → MnSiO₃↓ + 2NaCl"
+      ],
+      "phenomenon": "Xuất hiện kết tủa màu hồng nhạt của manganese(II) silicate (MnSiO₃).",
+      "condition": "Điều kiện thường.",
+      "safety": "Muối manganese có thể gây hại nếu tiếp xúc hoặc nuốt phải. Tránh tiếp xúc trực tiếp.",
+      "cues": [
+        {
+          "id": "pdf_Mn_01-q1",
+          "seconds": 11,
+          "at": "0:11",
+          "type": "single",
+          "question": "Khi cho dung dịch MnCl₂ tác dụng với Na₂SiO₃, hiện tượng nào xảy ra?",
+          "options": [
+            "Xuất hiện kết tủa trắng.",
+            "Xuất hiện kết tủa hồng nhạt.",
+            "Xuất hiện kết tủa vàng.",
+            "Xuất hiện khí không màu."
+          ],
+          "answer": 1,
+          "explain": "Phản ứng trao đổi ion tạo kết tủa manganese(II) silicate (MnSiO₃) có màu hồng nhạt đặc trưng của ion Mn²⁺."
+        },
+        {
+          "id": "pdf_Mn_01-q2",
+          "seconds": 16,
+          "at": "0:16",
+          "type": "single",
+          "question": "Sản phẩm kết tủa tạo thành trong phản ứng là chất nào?",
+          "options": [
+            "MnO₂",
+            "MnSiO₃",
+            "MnSO₄",
+            "Mn(OH)₂"
+          ],
+          "answer": 1,
+          "explain": "Theo phương trình MnCl₂ + Na₂SiO₃ → MnSiO₃↓ + 2NaCl, kết tủa tạo thành là MnSiO₃."
+        }
+      ]
+    },
+    {
+      "type": "video",
+      "curated": true,
+      "id": "pdf_Mn_02",
+      "section": "reactions",
+      "title": "Thí nghiệm H₂O₂ tác dụng với KMnO₄ trong môi trường acid",
+      "desc": "Thí nghiệm thực tế · 2 câu hỏi tương tác theo mốc thời gian.",
+      "src": "/assets/periodic-table/videos/025_Mn/025_Mn_02_thi-nghiem-h-o-tac-dung-voi-kmno-trong-moi-truong-acid.mp4",
+      "sourceUrl": "https://vt.tiktok.com/ZSGYsH2N3/",
+      "durationSeconds": 26.73,
+      "width": 540,
+      "height": 960,
+      "equations": [
+        "2KMnO₄ + 5H₂O₂ + 3H₂SO₄ → K₂SO₄ + 2MnSO₄ + 8H₂O + 5O₂↑"
+      ],
+      "phenomenon": "Dung dịch KMnO₄ màu tím mất màu nhanh chóng và sủi nhiều bọt khí O₂ không màu.",
+      "condition": "Môi trường acid (H₂SO₄ loãng).",
+      "safety": "KMnO₄ là chất oxi hóa mạnh; H₂O₂ có thể gây kích ứng da và mắt. Tránh tiếp xúc trực tiếp.",
+      "cues": [
+        {
+          "id": "pdf_Mn_02-q1",
+          "seconds": 20,
+          "at": "0:20",
+          "type": "single",
+          "question": "Khi cho H₂O₂ tác dụng với dung dịch KMnO₄ trong môi trường acid, hiện tượng nào xảy ra?",
+          "options": [
+            "Dung dịch màu tím mất màu và có khí thoát ra.",
+            "Xuất hiện kết tủa trắng.",
+            "Xuất hiện kết tủa vàng.",
+            "Dung dịch chuyển sang màu xanh."
+          ],
+          "answer": 0,
+          "explain": "Ion MnO₄⁻ (màu tím) bị khử thành Mn²⁺ (gần như không màu) và giải phóng khí O₂."
+        },
+        {
+          "id": "pdf_Mn_02-q2",
+          "seconds": 25,
+          "at": "0:25",
+          "type": "single",
+          "question": "Khí thoát ra trong phản ứng là khí nào?",
+          "options": [
+            "H₂",
+            "CO₂",
+            "O₂",
+            "SO₂"
+          ],
+          "answer": 2,
+          "explain": "H₂O₂ bị oxi hóa giải phóng khí oxygen (O₂) theo phương trình 2KMnO₄ + 5H₂O₂ + 3H₂SO₄ → K₂SO₄ + 2MnSO₄ + 8H₂O + 5O₂↑."
+        }
+      ]
+    },
+    {
+      "type": "video",
+      "curated": true,
+      "id": "prompt_11",
+      "section": "reactions",
+      "title": "Thí nghiệm Vitamin C (C₆H₈O₆) khử làm mất màu dung dịch KMnO₄ trong môi trường acid",
+      "desc": "Thí nghiệm thực tế · 2 câu hỏi tương tác theo mốc thời gian.",
+      "src": "/assets/periodic-table/videos/025_Mn/025_Mn_03_kmno4-h2so4-mat-mau-boi-vitamin-c.mp4",
+      "sourceUrl": "https://vt.tiktok.com/ZSGaC8rLG/",
+      "durationSeconds": 27.21,
+      "width": 540,
+      "height": 960,
+      "equations": [
+        "2KMnO₄ + 5C₆H₈O₆ + 3H₂SO₄ → K₂SO₄ + 2MnSO₄ + 5C₆H₆O₆ + 8H₂O"
+      ],
+      "phenomenon": "Dung dịch KMnO₄ màu tím đậm trong môi trường H₂SO₄ loãng nhanh chóng chuyển sang trong suốt/vàng rất nhạt khi nhỏ dung dịch vitamin C (ascorbic acid) vào.",
+      "condition": "Môi trường acid (H₂SO₄ loãng).",
+      "safety": "H₂SO₄ loãng gây ăn mòn và KMnO₄ là chất oxi hóa mạnh.",
+      "cues": [
+        {
+          "id": "prompt_11-q1",
+          "seconds": 14,
+          "at": "0:14",
+          "type": "single",
+          "question": "Hiện tượng gì xảy ra khi nhỏ dung dịch Vitamin C (C₆H₈O₆) vào dung dịch KMnO₄ đã acid hóa bằng H₂SO₄?",
+          "options": [
+            "Dung dịch màu tím bị mất màu dần",
+            "Xuất hiện kết tủa màu xanh lam",
+            "Dung dịch chuyển sang màu đen đặc",
+            "Không có sự thay đổi màu sắc"
+          ],
+          "answer": 0,
+          "explain": "Vitamin C khử ion MnO₄⁻ (màu tím) về ion Mn²⁺ (không màu trong dung dịch loãng) làm dung dịch mất màu tím."
+        },
+        {
+          "id": "prompt_11-q2",
+          "seconds": 23,
+          "at": "0:23",
+          "type": "single",
+          "question": "Trong phản ứng giữa KMnO₄ (môi trường H₂SO₄) và Vitamin C, ion MnO₄⁻ bị khử về số oxi hóa nào?",
+          "options": [
+            "+7",
+            "+6",
+            "+4",
+            "+2"
+          ],
+          "answer": 3,
+          "explain": "Trong môi trường acid mạnh (H₂SO₄), KMnO₄ (Mn⁺⁷) bị khử hoàn toàn xuống muối MnSO₄ có số oxi hóa +2."
+        }
+      ]
     }
   ],
   "sources": [

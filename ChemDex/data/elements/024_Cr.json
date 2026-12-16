@@ -805,6 +805,161 @@
       "src": "/assets/periodic-table/minerals/chromite.glb",
       "preview": "/assets/periodic-table/minerals/chromite.png",
       "desc": "FeCr₂O₄. Khoáng vật hoặc mẫu tự sinh đại diện có liên quan tới nguồn gốc tự nhiên của nguyên tố. Mô hình hình thái tinh thể được ChemDex dựng bằng hình học: minh họa hình dáng, màu sắc gần đúng; không phải ảnh quét mẫu thật, không theo tỉ lệ và không biểu diễn tọa độ mạng tinh thể thực nghiệm."
+    },
+    {
+      "type": "video",
+      "curated": true,
+      "id": "pdf_Cr_01",
+      "section": "reactions",
+      "title": "Thí nghiệm xúc tác Cr₂O₃ oxi hóa ammonia (NH₃) trong không khí",
+      "desc": "Thí nghiệm thực tế · 2 câu hỏi tương tác theo mốc thời gian.",
+      "src": "/assets/periodic-table/videos/024_Cr/024_Cr_01_thi-nghiem-xuc-tac-cr-o-oxi-hoa-ammonia-nh-trong-khong-khi.mp4",
+      "sourceUrl": "https://vt.tiktok.com/ZSGYpgV4J/",
+      "durationSeconds": 27.8,
+      "width": 540,
+      "height": 960,
+      "equations": [
+        "4NH₃ + 3O₂ → 2N₂ + 6H₂O"
+      ],
+      "phenomenon": "Khi rắc Cr₂O₃ đã đun nóng vào bình chứa hơi NH₃·H₂O, xuất hiện những đốm sáng lập lòe như đom đóm do phản ứng oxi hóa tỏa nhiệt trên bề mặt xúc tác.",
+      "condition": "Cr₂O₃ được nung nóng; phản ứng xảy ra khi ammonia tiếp xúc với oxygen trong không khí.",
+      "safety": "Không tự thực hiện thí nghiệm vì ammonia gây kích ứng đường hô hấp và chất rắn nóng có nguy cơ gây bỏng.",
+      "cues": [
+        {
+          "id": "pdf_Cr_01-q1",
+          "seconds": 17,
+          "at": "0:17",
+          "type": "single",
+          "question": "Hiện tượng quan sát được khi cho Cr₂O₃ đã đun nóng tiếp xúc với NH₃·H₂O?",
+          "options": [
+            "Xuất hiện kết tủa trắng",
+            "Xuất hiện những đốm sáng lập lòe",
+            "Dung dịch chuyển sang màu xanh",
+            "Có khí màu nâu thoát ra"
+          ],
+          "answer": 1,
+          "explain": "Trên bề mặt các hạt Cr₂O₃ nóng, khí NH₃ bị oxi hóa mạnh bởi O₂ tỏa nhiều nhiệt làm hạt xúc tác phát sáng lập lòe."
+        },
+        {
+          "id": "pdf_Cr_01-q2",
+          "seconds": 22,
+          "at": "0:22",
+          "type": "single",
+          "question": "Chất nào đóng vai trò là chất khử trong phản ứng oxi hóa ammonia?",
+          "options": [
+            "Cr₂O₃",
+            "O₂",
+            "NH₃",
+            "H₂O"
+          ],
+          "answer": 2,
+          "explain": "Trong phản ứng 4NH₃ + 3O₂ → 2N₂ + 6H₂O, số oxi hóa của N tăng từ −3 lên 0 nên NH₃ là chất khử (còn Cr₂O₃ là xúc tác)."
+        }
+      ]
+    },
+    {
+      "type": "video",
+      "curated": true,
+      "id": "pdf_Cr_02",
+      "section": "reactions",
+      "title": "Thí nghiệm Potassium dichromate (K₂Cr₂O₇) tác dụng với H₂O₂ trong môi trường acid",
+      "desc": "Thí nghiệm thực tế · 2 câu hỏi tương tác theo mốc thời gian.",
+      "src": "/assets/periodic-table/videos/024_Cr/024_Cr_02_thi-nghiem-potassium-dichromate-k-cr-o-tac-dung-voi-h-o-tron.mp4",
+      "sourceUrl": "https://vt.tiktok.com/ZSG6M452L/",
+      "durationSeconds": 167.68,
+      "width": 540,
+      "height": 960,
+      "equations": [
+        "K₂Cr₂O₇ + 4H₂SO₄ + 4H₂O₂ → 2CrO₅ + 2KHSO₄ + 5H₂O",
+        "4CrO₅ + 12H⁺ → 4Cr³⁺ + 7O₂↑ + 6H₂O"
+      ],
+      "phenomenon": "Dung dịch potassium dichromate ban đầu có màu da cam. Khi thêm H₂O₂ trong môi trường acid, xuất hiện màu xanh đậm tạm thời của chromium peroxide (CrO₅). Sau đó màu xanh mất dần, dung dịch chuyển sang màu xanh lục của Cr³⁺ và có thể xuất hiện bọt khí oxygen.",
+      "condition": "Môi trường acid (H₂SO₄ loãng).",
+      "safety": "Hợp chất Cr(VI) rất độc và có nguy cơ gây ung thư; H₂O₂ có tính oxi hóa mạnh. Chỉ thực hiện trong phòng thí nghiệm chuyên dụng.",
+      "cues": [
+        {
+          "id": "pdf_Cr_02-q1",
+          "seconds": 150,
+          "at": "2:30",
+          "type": "single",
+          "question": "Hiện tượng màu sắc đặc trưng nào có thể xuất hiện khi thêm H₂O₂ vào dung dịch potassium dichromate trong môi trường acid?",
+          "options": [
+            "Màu xanh lam.",
+            "Màu xanh đậm.",
+            "Màu trắng đục.",
+            "Màu vàng nhạt."
+          ],
+          "answer": 1,
+          "explain": "Khi thêm H₂O₂ vào dung dịch K₂Cr₂O₇ trong môi trường acid, hình thành phức chromium(VI) peroxide (CrO₅) có màu xanh đậm đặc trưng."
+        },
+        {
+          "id": "pdf_Cr_02-q2",
+          "seconds": 160,
+          "at": "2:40",
+          "type": "single",
+          "question": "Trong phản ứng chuyển hóa Cr(VI) thành Cr³⁺ cùng với giải phóng O₂, H₂O₂ đóng vai trò gì?",
+          "options": [
+            "Chất oxi hóa.",
+            "Chất khử.",
+            "Chất xúc tác.",
+            "Chất kết tủa."
+          ],
+          "answer": 1,
+          "explain": "H₂O₂ khử Cr(VI) về Cr³⁺ (màu xanh lục) đồng thời bị oxi hóa giải phóng khí O₂, nên H₂O₂ đóng vai trò chất khử."
+        }
+      ]
+    },
+    {
+      "type": "video",
+      "curated": true,
+      "id": "prompt_18",
+      "section": "reactions",
+      "title": "Thí nghiệm khử dung dịch CrCl₃ (xanh lục) thành ion Cr²⁺ (xanh da trời) bằng kẽm",
+      "desc": "Thí nghiệm thực tế · 2 câu hỏi tương tác theo mốc thời gian.",
+      "src": "/assets/periodic-table/videos/024_Cr/024_Cr_03_crcl3-khu-thanh-cr2-xanh-da-troi-va-oxi-hoa-kmno4.mp4",
+      "sourceUrl": "https://vt.tiktok.com/ZSGaCSmRM/",
+      "durationSeconds": 35.87,
+      "width": 540,
+      "height": 960,
+      "equations": [
+        "2Cr³⁺ + Zn → 2Cr²⁺ + Zn²⁺",
+        "3Cr²⁺ + MnO₄⁻ + 4H⁺ → 3Cr³⁺ + MnO₂↓ + 2H₂O"
+      ],
+      "phenomenon": "Dung dịch CrCl₃ màu xanh lục khi đun nhẹ với hạt kẽm trong môi trường acid chuyển dần sang màu xanh da trời trong veo đặc trưng của ion Cr²⁺; khi thêm KMnO₄, dung dịch bị oxi hóa và tạo kết tủa nâu MnO₂.",
+      "condition": "Môi trường acid (HCl), đun nhẹ với hạt Zn.",
+      "safety": "Hợp chất chromium và acid mạnh đều gây hại; chỉ thực hiện trong phòng thí nghiệm.",
+      "cues": [
+        {
+          "id": "prompt_18-q1",
+          "seconds": 17,
+          "at": "0:17",
+          "type": "single",
+          "question": "Khi dung dịch CrCl₃ (màu xanh lục) bị khử bởi kẽm tạo thành ion Cr²⁺, dung dịch chuyển sang màu gì?",
+          "options": [
+            "Màu xanh da trời",
+            "Màu đỏ thẫm",
+            "Màu vàng tươi",
+            "Màu hồng cánh sen"
+          ],
+          "answer": 0,
+          "explain": "Ion chromium(II) trong nước ([Cr(H₂O)₆]²⁺) có màu xanh da trời (sky blue) rất đặc trưng."
+        },
+        {
+          "id": "prompt_18-q2",
+          "seconds": 30,
+          "at": "0:30",
+          "type": "single",
+          "question": "Trong giai đoạn khử Cr³⁺ thành Cr²⁺, kẽm (Zn) đóng vai trò gì?",
+          "options": [
+            "Chất oxi hóa",
+            "Chất khử",
+            "Chất chỉ thị",
+            "Dung môi"
+          ],
+          "answer": 1,
+          "explain": "Zn nhường electron làm giảm số oxi hóa của Cr từ +3 xuống +2 nên Zn là chất khử."
+        }
+      ]
     }
   ],
   "sources": [

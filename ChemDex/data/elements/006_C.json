@@ -781,6 +781,57 @@
       "src": "/assets/periodic-table/minerals/graphite.glb",
       "preview": "/assets/periodic-table/minerals/graphite.png",
       "desc": "C. Khoáng vật hoặc mẫu tự sinh đại diện có liên quan tới nguồn gốc tự nhiên của nguyên tố. Mô hình hình thái tinh thể được ChemDex dựng bằng hình học: minh họa hình dáng, màu sắc gần đúng; không phải ảnh quét mẫu thật, không theo tỉ lệ và không biểu diễn tọa độ mạng tinh thể thực nghiệm."
+    },
+    {
+      "type": "video",
+      "curated": true,
+      "id": "pdf_C_01",
+      "section": "reactions",
+      "title": "Thí nghiệm Magnesium (Mg) cháy trong khí CO₂ tạo Carbon",
+      "desc": "Thí nghiệm thực tế · 2 câu hỏi tương tác theo mốc thời gian.",
+      "src": "/assets/periodic-table/videos/006_C/006_C_01_thi-nghiem-magnesium-mg-chay-trong-khi-co-tao-carbon.mp4",
+      "sourceUrl": "https://vt.tiktok.com/ZSskNENRJ/",
+      "durationSeconds": 21.73,
+      "width": 540,
+      "height": 960,
+      "equations": [
+        "2Mg + CO₂ → 2MgO + C"
+      ],
+      "phenomenon": "Magnesium vẫn cháy mạnh trong CO₂ với ánh sáng trắng chói, tạo MgO màu trắng và carbon màu đen.",
+      "condition": "Đốt cháy dải Mg rồi đưa vào bình chứa khí CO₂.",
+      "safety": "Mg cháy rất sáng và có thể gây bỏng; không nhìn trực tiếp vào ánh sáng cháy. Không tự thực hiện thí nghiệm.",
+      "cues": [
+        {
+          "id": "pdf_C_01-q1",
+          "seconds": 15,
+          "at": "0:15",
+          "type": "single",
+          "question": "Hiện tượng nào xảy ra khi Magnesium cháy trong khí CO₂?",
+          "options": [
+            "Mg tiếp tục cháy với ánh sáng trắng chói, tạo chất rắn trắng và đen",
+            "Mg tắt lửa ngay lập tức",
+            "Xuất hiện ngọn lửa màu xanh",
+            "Tạo kết tủa trắng trong dung dịch"
+          ],
+          "answer": 0,
+          "explain": "Mg có tính khử rất mạnh nên vẫn tiếp tục cháy sáng chói trong CO₂, sinh ra MgO màu trắng và muội carbon màu đen."
+        },
+        {
+          "id": "pdf_C_01-q2",
+          "seconds": 20,
+          "at": "0:20",
+          "type": "single",
+          "question": "Trong phản ứng này, CO₂ đóng vai trò gì?",
+          "options": [
+            "Chất xúc tác",
+            "Chất oxi hóa",
+            "Chất khử",
+            "Chất tạo môi trường"
+          ],
+          "answer": 1,
+          "explain": "Số oxi hóa của Carbon trong CO₂ giảm từ +4 xuống 0 (đơn chất C), nên CO₂ đóng vai trò chất oxi hóa."
+        }
+      ]
     }
   ],
   "sources": [

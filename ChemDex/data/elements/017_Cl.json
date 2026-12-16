@@ -752,6 +752,109 @@
       "src": "/assets/periodic-table/minerals/halite.glb",
       "preview": "/assets/periodic-table/minerals/halite.png",
       "desc": "NaCl. Khoáng vật hoặc mẫu tự sinh đại diện có liên quan tới nguồn gốc tự nhiên của nguyên tố. Mô hình hình thái tinh thể được ChemDex dựng bằng hình học: minh họa hình dáng, màu sắc gần đúng; không phải ảnh quét mẫu thật, không theo tỉ lệ và không biểu diễn tọa độ mạng tinh thể thực nghiệm."
+    },
+    {
+      "type": "video",
+      "curated": true,
+      "id": "pdf_Cl_01",
+      "section": "reactions",
+      "title": "Thí nghiệm tính tẩy màu của khí Chlorine (Cl₂) ẩm",
+      "desc": "Thí nghiệm thực tế · 2 câu hỏi tương tác theo mốc thời gian.",
+      "src": "/assets/periodic-table/videos/017_Cl/017_Cl_01_thi-nghiem-tinh-tay-mau-cua-khi-chlorine-cl-am.mp4",
+      "sourceUrl": "https://vt.tiktok.com/ZSGYgmNqU/",
+      "durationSeconds": 15.95,
+      "width": 540,
+      "height": 960,
+      "equations": [
+        "Cl₂ + H₂O ⇌ HCl + HClO",
+        "HClO → HCl + [O]"
+      ],
+      "phenomenon": "Chlorine tác dụng với nước trên bông hoa tạo hypochlorous acid (HClO) có tính oxi hóa mạnh, phá hủy các chất màu nên bông hoa bị mất màu.",
+      "condition": "Bông hoa ẩm trong môi trường có khí chlorine.",
+      "safety": "Chlorine là khí độc, gây tổn thương đường hô hấp. Không tự tạo hoặc tiếp xúc với khí chlorine.",
+      "cues": [
+        {
+          "id": "pdf_Cl_01-q1",
+          "seconds": 12,
+          "at": "0:12",
+          "type": "single",
+          "question": "Hiện tượng nào xảy ra khi đưa bông hoa ẩm vào môi trường có khí chlorine?",
+          "options": [
+            "Bông hoa chuyển sang màu xanh",
+            "Bông hoa bị mất màu",
+            "Bông hoa chuyển sang màu đỏ",
+            "Bông hoa phát sáng"
+          ],
+          "answer": 1,
+          "explain": "Khí chlorine gặp nước trên bông hoa ẩm tạo HClO có tính oxi hóa mạnh làm mất màu sắc tố của cánh hoa."
+        },
+        {
+          "id": "pdf_Cl_01-q2",
+          "seconds": 14,
+          "at": "0:14",
+          "type": "single",
+          "question": "Chất nào đóng vai trò quyết định trong quá trình tẩy màu của chlorine khi có nước?",
+          "options": [
+            "HCl",
+            "HClO",
+            "NaCl",
+            "H₂"
+          ],
+          "answer": 1,
+          "explain": "Hypochlorous acid (HClO) không bền, dễ giải phóng oxygen nguyên tử có tính oxi hóa rất mạnh, quyết định khả năng tẩy màu."
+        }
+      ]
+    },
+    {
+      "type": "video",
+      "curated": true,
+      "id": "pdf_Cl_02",
+      "section": "reactions",
+      "title": "Thí nghiệm đốt Sắt (Fe) trong khí Chlorine (Cl₂)",
+      "desc": "Thí nghiệm thực tế · 2 câu hỏi tương tác theo mốc thời gian.",
+      "src": "/assets/periodic-table/videos/017_Cl/017_Cl_02_thi-nghiem-dot-sat-fe-trong-khi-chlorine-cl.mp4",
+      "sourceUrl": "https://vt.tiktok.com/ZSGYgbEnJ/",
+      "durationSeconds": 22.15,
+      "width": 540,
+      "height": 960,
+      "equations": [
+        "2Fe + 3Cl₂ → 2FeCl₃"
+      ],
+      "phenomenon": "Sắt cháy sáng trong khí chlorine, tạo ra đám khói màu nâu đỏ của iron(III) chloride (FeCl₃).",
+      "condition": "Đốt nóng dây sắt rồi đưa vào bình chứa khí Cl₂.",
+      "safety": "Chlorine là khí độc, FeCl₃ có tính ăn mòn; không tự thực hiện thí nghiệm.",
+      "cues": [
+        {
+          "id": "pdf_Cl_02-q1",
+          "seconds": 13,
+          "at": "0:13",
+          "type": "single",
+          "question": "Hiện tượng nào xảy ra khi đốt sắt rồi cho vào bình đựng khí chlorine?",
+          "options": [
+            "Tạo khói màu nâu",
+            "Sắt tan dần, tạo bọt khí",
+            "Xuất hiện kết tủa trắng",
+            "Sắt chuyển thành màu xanh lam"
+          ],
+          "answer": 0,
+          "explain": "Sắt phản ứng mạnh với khí chlorine tạo ra các tinh thể mịn FeCl₃ bay lên dưới dạng khói màu nâu."
+        },
+        {
+          "id": "pdf_Cl_02-q2",
+          "seconds": 20,
+          "at": "0:20",
+          "type": "single",
+          "question": "Sản phẩm chính của phản ứng giữa Fe và Cl₂ là chất nào?",
+          "options": [
+            "FeCl₂",
+            "FeCl₃",
+            "Fe₂O₃",
+            "FeO"
+          ],
+          "answer": 1,
+          "explain": "Chlorine là chất oxi hóa mạnh, đưa sắt lên mức oxi hóa cao nhất +3 tạo iron(III) chloride (FeCl₃)."
+        }
+      ]
     }
   ],
   "sources": [

@@ -602,7 +602,110 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0"
     }
   ],
-  "mediaBlocks": [],
+  "mediaBlocks": [
+    {
+      "type": "video",
+      "curated": true,
+      "id": "pdf_I_01",
+      "section": "reactions",
+      "title": "Thí nghiệm Nhôm (Al) phản ứng với Iodine (I₂) có nước xúc tác",
+      "desc": "Thí nghiệm thực tế · 2 câu hỏi tương tác theo mốc thời gian.",
+      "src": "/assets/periodic-table/videos/053_I/053_I_01_thi-nghiem-nhom-al-phan-ung-voi-iodine-i-co-nuoc-xuc-tac.mp4",
+      "sourceUrl": "https://vt.tiktok.com/ZSG6ev65D/",
+      "durationSeconds": 28.37,
+      "width": 540,
+      "height": 960,
+      "equations": [
+        "2Al + 3I₂ → 2AlI₃"
+      ],
+      "phenomenon": "Sau khi nhỏ vài giọt nước, hỗn hợp bột Al và I₂ phản ứng tỏa nhiệt rất mạnh, phát lửa và bốc lên làn khói hơi iodine màu tím dày đặc.",
+      "condition": "Có một lượng nhỏ nước làm chất khơi mào phản ứng.",
+      "safety": "Phản ứng tỏa nhiều nhiệt; hơi iodine có thể gây kích ứng và độc khi hít phải. Không tự ý thực hiện thí nghiệm.",
+      "cues": [
+        {
+          "id": "pdf_I_01-q1",
+          "seconds": 20,
+          "at": "0:20",
+          "type": "single",
+          "question": "Khi nhôm (Al) phản ứng với iodine (I₂), sản phẩm tạo thành là chất nào?",
+          "options": [
+            "AlI₃",
+            "Al₂O₃",
+            "AlCl₃",
+            "Al(OH)₃"
+          ],
+          "answer": 0,
+          "explain": "Nhôm hóa hợp trực tiếp với iodine tạo thành aluminium iodide (AlI₃)."
+        },
+        {
+          "id": "pdf_I_01-q2",
+          "seconds": 26,
+          "at": "0:26",
+          "type": "single",
+          "question": "Trong phản ứng giữa Al và I₂, H₂O đóng vai trò gì?",
+          "options": [
+            "Chất oxi hóa.",
+            "Chất khử.",
+            "Chất xúc tác.",
+            "Chất kết tủa."
+          ],
+          "answer": 2,
+          "explain": "Một lượng nhỏ nước đóng vai trò chất xúc tác/khơi mào giúp phá vỡ lớp màng oxide trên Al và kích hoạt phản ứng tỏa nhiệt mạnh."
+        }
+      ]
+    },
+    {
+      "type": "video",
+      "curated": true,
+      "id": "prompt_29",
+      "section": "reactions",
+      "title": "Thí nghiệm hợp chất liên halogen ICl (Iodine monochloride) giải phóng hơi Iodine màu tím rực",
+      "desc": "Thí nghiệm thực tế · 2 câu hỏi tương tác theo mốc thời gian.",
+      "src": "/assets/periodic-table/videos/053_I/053_I_02_icl-iodine-monochloride-thang-hoa-khoi-tim-iodine.mp4",
+      "sourceUrl": "https://vt.tiktok.com/ZSGaCtBqQ/",
+      "durationSeconds": 59.35,
+      "width": 540,
+      "height": 960,
+      "equations": [
+        "2Al + 6ICl → 2AlCl₃ + 3I₂↑"
+      ],
+      "phenomenon": "Chất lỏng màu nâu đỏ đậm ICl (iodine monochloride) phản ứng mãnh liệt với kim loại hoạt động, tỏa nhiệt lớn làm iodine thăng hoa tạo cuộn khói màu tím rực rỡ.",
+      "condition": "Tiếp xúc ngoài trời/tủ hút do hơi halogen rất độc.",
+      "safety": "ICl có tính ăn mòn mạnh và giải phóng hơi iodine, chlorine độc hại; tuyệt đối không tự thực hiện.",
+      "cues": [
+        {
+          "id": "prompt_29-q1",
+          "seconds": 20,
+          "at": "0:20",
+          "type": "single",
+          "question": "Đám khói màu tím rực rỡ bốc lên từ phản ứng của ICl là hơi của đơn chất nào?",
+          "options": [
+            "Chlorine (Cl₂)",
+            "Iodine (I₂)",
+            "Bromine (Br₂)",
+            "Nitrogen (N₂)"
+          ],
+          "answer": 1,
+          "explain": "Iodine (I₂) có tính thăng hoa đặc trưng, khi tỏa nhiệt chuyển thẳng sang trạng thái hơi màu tím rực rất dễ nhận biết."
+        },
+        {
+          "id": "prompt_29-q2",
+          "seconds": 45,
+          "at": "0:45",
+          "type": "single",
+          "question": "Iodine monochloride (ICl) thuộc loại hợp chất nào của nhóm halogen?",
+          "options": [
+            "Hợp chất liên halogen",
+            "Oxide bazơ",
+            "Muối sulfate",
+            "Hydrocarbon"
+          ],
+          "answer": 0,
+          "explain": "ICl được tạo thành từ hai nguyên tố halogen khác nhau (I và Cl) nên gọi là hợp chất liên halogen (interhalogen)."
+        }
+      ]
+    }
+  ],
   "sources": [
     {
       "title": "053_I.docx — tài liệu người dùng",

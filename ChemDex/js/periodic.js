@@ -102,21 +102,27 @@ function speakElementIUPAC(nameEn, symbol = "") {
 
 function interpolateHeatmapColor(t, mode) {
   const clamped = Math.max(0, Math.min(1, t));
+  const adjustL = (hue, baseL) => {
+    // Yellow-green hues have higher perceived luminance; dip slightly so white text stays >= 4.5:1.
+    const normalizedHue = ((hue % 360) + 360) % 360;
+    const greenDip = Math.max(0, 1 - Math.abs(normalizedHue - 92) / 68) * 10;
+    return Math.round(baseL - greenDip);
+  };
   if (mode === "atomicRadius") {
     const hue = Math.round(200 + clamped * 145);
-    return `hsl(${hue}, 78%, 42%)`;
+    return `hsl(${hue}, 76%, ${adjustL(hue, 43)}%)`;
   }
   if (mode === "ionizationEnergy") {
     const hue = Math.round(175 + clamped * 150);
-    return `hsl(${hue}, 76%, 44%)`;
+    return `hsl(${hue}, 74%, ${adjustL(hue, 44)}%)`;
   }
   if (mode === "meltingPoint") {
     const hue = Math.round(205 - clamped * 200);
-    return `hsl(${hue}, 82%, 44%)`;
+    return `hsl(${hue}, 80%, ${adjustL(hue, 44)}%)`;
   }
   // Electronegativity: sky -> emerald -> amber -> red
   const hue = Math.round(200 - clamped * 195);
-  return `hsl(${hue}, 80%, 42%)`;
+  return `hsl(${hue}, 78%, ${adjustL(hue, 42)}%)`;
 }
 
 function formatHeatValue(val, mode) {
@@ -195,12 +201,95 @@ function getGroupLabel(group) {
   return GROUP_LABELS[Number(group)] || group || "?";
 }
 
-function nav(viewId) {
-  if(viewId==='view-periodic') {
-    const url=new URL(location.href);
-    url.searchParams.delete('element');
-    history.replaceState(history.state,'',url);
+let currentViewedElement = null;
+let detailProgressBound = false;
+let detailProgressRaf = 0;
+
+function clearTileTransitionNames() {
+  document.querySelectorAll('[style*="cd-element-tile"]').forEach((node) => {
+    node.style.viewTransitionName = "";
+  });
+}
+
+function isRectVisibleInViewport(rect) {
+  return (
+    rect &&
+    rect.width > 0 &&
+    rect.height > 0 &&
+    rect.bottom > 0 &&
+    rect.right > 0 &&
+    rect.top < window.innerHeight &&
+    rect.left < window.innerWidth
+  );
+}
+
+function findVisibleElementTile(symbol) {
+  if (!symbol) return null;
+  const gridContainer = document.getElementById("dragContainer");
+  if (gridContainer && !gridContainer.classList.contains("hidden")) {
+    const cell = document.querySelector(`#periodic-table [data-symbol="${CSS.escape(symbol)}"]`);
+    if (cell && !cell.classList.contains("hidden-series")) {
+      const rect = cell.getBoundingClientRect();
+      if (isRectVisibleInViewport(rect)) return cell;
+    }
   }
+  const cardTile = document.querySelector(`#periodic-cards-view [data-card-symbol="${CSS.escape(symbol)}"]`);
+  if (cardTile && isRectVisibleInViewport(cardTile.getBoundingClientRect())) {
+    return cardTile;
+  }
+  return null;
+}
+
+function ensureDetailReadingProgress() {
+  const container = document.getElementById("content-container");
+  if (!container) return null;
+  let bar = document.getElementById("cd-detail-progress");
+  if (!bar) {
+    bar = document.createElement("div");
+    bar.id = "cd-detail-progress";
+    bar.setAttribute("aria-hidden", "true");
+    bar.innerHTML = '<span class="cd-detail-progress-fill"></span>';
+    container.prepend(bar);
+  }
+  if (!detailProgressBound) {
+    detailProgressBound = true;
+    const update = () => {
+      detailProgressRaf = 0;
+      const fill = bar.querySelector(".cd-detail-progress-fill");
+      if (!fill || !bar.classList.contains("is-active")) return;
+      const maxScroll = Math.max(1, container.scrollHeight - container.clientHeight);
+      const ratio = Math.max(0, Math.min(1, container.scrollTop / maxScroll));
+      fill.style.transform = `scaleX(${ratio.toFixed(4)})`;
+    };
+    container.addEventListener(
+      "scroll",
+      () => {
+        if (!detailProgressRaf) detailProgressRaf = requestAnimationFrame(update);
+      },
+      { passive: true },
+    );
+  }
+  return bar;
+}
+
+function showDetailReadingProgress(catColor) {
+  const bar = ensureDetailReadingProgress();
+  if (!bar) return;
+  bar.style.setProperty("--progress-color", catColor || "#38bdf8");
+  bar.classList.add("is-active");
+  const fill = bar.querySelector(".cd-detail-progress-fill");
+  if (fill) fill.style.transform = "scaleX(0)";
+}
+
+function hideDetailReadingProgress() {
+  const bar = document.getElementById("cd-detail-progress");
+  if (!bar) return;
+  bar.classList.remove("is-active");
+  const fill = bar.querySelector(".cd-detail-progress-fill");
+  if (fill) fill.style.transform = "scaleX(0)";
+}
+
+function applyViewSwitch(viewId) {
   document.querySelectorAll("main > div > div[id^='view-']").forEach((el) => {
     el.classList.add("hidden");
     el.classList.remove("fade-in");
@@ -211,8 +300,57 @@ function nav(viewId) {
     void target.offsetWidth;
     target.classList.add("fade-in");
   }
-  document.getElementById("content-container").scrollTop = 0;
+  const container = document.getElementById("content-container");
+  if (container) container.scrollTop = 0;
   if (window.innerWidth < 768) toggleSidebar(false);
+}
+
+function nav(viewId, { skipTransition = false } = {}) {
+  const detailsEl = document.getElementById("view-details");
+  const leavingDetails = viewId === "view-periodic" && detailsEl && !detailsEl.classList.contains("hidden");
+  const returnSymbol = leavingDetails ? currentViewedElement?.symbol : null;
+
+  if (viewId === "view-periodic") {
+    const url = new URL(location.href);
+    url.searchParams.delete("element");
+    history.replaceState(history.state, "", url);
+    currentViewedElement = null;
+    hideDetailReadingProgress();
+  }
+
+  if (!skipTransition && leavingDetails && typeof window.__cdTransition === "function") {
+    let returnTile = null;
+    window.__cdTransition(
+      "element-out",
+      () => {
+        clearTileTransitionNames();
+        applyViewSwitch(viewId);
+        returnTile = returnSymbol ? findVisibleElementTile(returnSymbol) : null;
+        if (returnTile) returnTile.style.viewTransitionName = "cd-element-tile";
+      },
+      {
+        before: () => {
+          clearTileTransitionNames();
+          const heroTile = document.querySelector("#detail-hero .detail-hero-tile");
+          if (heroTile && isRectVisibleInViewport(heroTile.getBoundingClientRect())) {
+            heroTile.style.viewTransitionName = "cd-element-tile";
+          }
+        },
+        after: () => {
+          clearTileTransitionNames();
+          if (returnTile && returnTile.isConnected) {
+            returnTile.classList.remove("cd-return-pulse");
+            void returnTile.offsetWidth;
+            returnTile.classList.add("cd-return-pulse");
+            setTimeout(() => returnTile?.classList.remove("cd-return-pulse"), 800);
+          }
+        },
+      },
+    );
+    return;
+  }
+
+  applyViewSwitch(viewId);
 }
 
 function toggleSidebar(forceState) {
@@ -359,29 +497,31 @@ function renderRecognition(el = {}) {
 }
 
 function showElementDetails(el) {
-  nav("view-details");
+  applyViewSwitch("view-details");
+  currentViewedElement = el;
   const catColor = categories[el.category]?.color || "#475569";
+  showDetailReadingProgress(catColor);
   const sectionMedia = (key) => renderDetailMediaBlocks(el, key);
 
   const mnem = elementMnemonicsMap[el.symbol] || {};
   const meta = elementMetaMap.get(el.symbol) || {};
   const iupacName = mnem.iupac || el.general?.englishName || meta.name_en || el.nameVi;
   const tierBadgeHtml = mnem.tier === "gdpt2018"
-    ? `<span class="px-3 py-1 rounded-full text-xs font-bold border border-emerald-400/50 text-emerald-300 bg-emerald-500/15 inline-flex items-center gap-1.5"><i class="fa-solid fa-graduation-cap"></i> Chuẩn GDPT 2018 (THPT)</span>`
-    : `<span class="px-3 py-1 rounded-full text-xs font-bold border border-amber-400/50 text-amber-300 bg-amber-500/15 inline-flex items-center gap-1.5"><i class="fa-solid fa-flask"></i> Mở rộng · HSG / Đại học</span>`;
+    ? `<span class="detail-tier-badge is-gdpt px-3 py-1 rounded-full text-xs font-bold border border-emerald-400/50 text-emerald-300 bg-emerald-500/15 inline-flex items-center gap-1.5"><i class="fa-solid fa-graduation-cap"></i> Chuẩn GDPT 2018 (THPT)</span>`
+    : `<span class="detail-tier-badge is-extended px-3 py-1 rounded-full text-xs font-bold border border-amber-400/50 text-amber-300 bg-amber-500/15 inline-flex items-center gap-1.5"><i class="fa-solid fa-flask"></i> Mở rộng · HSG / Đại học</span>`;
 
   const hero = document.getElementById("detail-hero");
   hero.innerHTML = `
           <div class="absolute inset-0 bg-gradient-to-b from-[${catColor}20] to-transparent" style="background: linear-gradient(to bottom, ${catColor}30, transparent);"></div>
           <div class="absolute top-0 right-10 w-96 h-96 rounded-full blur-[120px] opacity-20" style="background-color: ${catColor}"></div>
           <div class="relative z-10 max-w-7xl mx-auto flex flex-col md:flex-row items-center md:items-end gap-6">
-            <div class="w-32 h-32 md:w-40 md:h-40 rounded-3xl flex flex-col items-center justify-center shadow-2xl border-2 bg-slate-900/90 backdrop-blur" style="border-color: ${catColor}">
+            <div class="detail-hero-tile w-32 h-32 md:w-40 md:h-40 rounded-3xl flex flex-col items-center justify-center shadow-2xl border-2 bg-slate-900/90 backdrop-blur" style="border-color: ${catColor}; --cat-color: ${catColor}">
               <span class="text-slate-400 font-bold mb-1">${el.number}</span>
               <span class="text-6xl font-bold font-mono text-white">${el.symbol}</span>
             </div>
-            <div class="flex-1 text-center md:text-left">
+            <div class="detail-hero-stagger flex-1 text-center md:text-left">
               <div class="flex flex-wrap items-center justify-center md:justify-start gap-2 mb-3">
-                <span class="px-3 py-1 rounded-full text-xs font-bold border inline-block" style="color: ${catColor}; border-color: ${catColor}; background: rgba(0,0,0,0.3)">
+                <span class="detail-cat-badge px-3 py-1 rounded-full text-xs font-bold border inline-block" style="--cat-color: ${catColor}; color: ${catColor}; border-color: ${catColor}; background: rgba(0,0,0,0.3)">
                   ${categories[el.category]?.name.toUpperCase() || "CHƯA XÁC ĐỊNH"}
                 </span>
                 ${tierBadgeHtml}
@@ -1039,12 +1179,52 @@ function enhanceDetailPage(el) {
   });
 }
 
-function interlinkElement(symbol) {
+function interlinkElement(symbol, { immediate = false } = {}) {
   const el = elementsMap.get(symbol);
   if (!el) return;
   setCurrentElementInUrl(symbol);
-  if (el && el.hasData) showElementDetails(el);
-  else showNoData(el);
+
+  const renderTarget = () => {
+    if (el && el.hasData) showElementDetails(el);
+    else showNoData(el);
+  };
+
+  if (immediate || typeof window.__cdTransition !== "function") {
+    renderTarget();
+    return;
+  }
+
+  const detailsEl = document.getElementById("view-details");
+  const isInDetails = Boolean(detailsEl && !detailsEl.classList.contains("hidden"));
+
+  if (isInDetails && currentViewedElement && currentViewedElement.symbol !== el.symbol) {
+    const kind = el.number >= currentViewedElement.number ? "element-next" : "element-prev";
+    window.__cdTransition(kind, renderTarget, {
+      before: clearTileTransitionNames,
+      after: clearTileTransitionNames,
+    });
+    return;
+  }
+
+  const sourceTile = findVisibleElementTile(el.symbol);
+  window.__cdTransition(
+    "element-in",
+    () => {
+      clearTileTransitionNames();
+      renderTarget();
+      if (sourceTile && el.hasData) {
+        const heroTile = document.querySelector("#detail-hero .detail-hero-tile");
+        if (heroTile) heroTile.style.viewTransitionName = "cd-element-tile";
+      }
+    },
+    {
+      before: () => {
+        clearTileTransitionNames();
+        if (sourceTile) sourceTile.style.viewTransitionName = "cd-element-tile";
+      },
+      after: clearTileTransitionNames,
+    },
+  );
 }
 
 function normalizeSearchText(value = "") {

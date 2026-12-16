@@ -686,6 +686,58 @@
       "src": "/assets/periodic-table/minerals/cinnabar.glb",
       "preview": "/assets/periodic-table/minerals/cinnabar.png",
       "desc": "HgS. Khoáng vật hoặc mẫu tự sinh đại diện có liên quan tới nguồn gốc tự nhiên của nguyên tố. Mô hình hình thái tinh thể được ChemDex dựng bằng hình học: minh họa hình dáng, màu sắc gần đúng; không phải ảnh quét mẫu thật, không theo tỉ lệ và không biểu diễn tọa độ mạng tinh thể thực nghiệm."
+    },
+    {
+      "type": "video",
+      "curated": true,
+      "id": "pdf_Hg_01",
+      "section": "reactions",
+      "title": "Thí nghiệm Thủy ngân (Hg) tác dụng với HNO₃ đặc và tạo kết tủa HgI₂",
+      "desc": "Thí nghiệm thực tế · 2 câu hỏi tương tác theo mốc thời gian.",
+      "src": "/assets/periodic-table/videos/080_Hg/080_Hg_01_thi-nghiem-thuy-ngan-hg-tac-dung-voi-hno-dac-va-tao-ket-tua-.mp4",
+      "sourceUrl": "https://vt.tiktok.com/ZSG68GVUk/",
+      "durationSeconds": 44.68,
+      "width": 540,
+      "height": 960,
+      "equations": [
+        "Hg + 4HNO₃ (đặc) → Hg(NO₃)₂ + 2NO₂↑ + 2H₂O",
+        "Hg(NO₃)₂ + 2KI → HgI₂↓ + 2KNO₃"
+      ],
+      "phenomenon": "Thủy ngân tan trong HNO₃ đặc giải phóng khí NO₂ màu nâu đỏ và tạo dung dịch Hg(NO₃)₂; khi thêm dung dịch KI sẽ xuất hiện kết tủa màu đỏ cam đặc trưng của HgI₂.",
+      "condition": "HNO₃ đặc, sau đó thêm dung dịch KI.",
+      "safety": "Hg, Hg(NO₃)₂ và HgI₂ đều là các hợp chất của thủy ngân, rất độc. NO₂ là khí độc, cần tránh hít phải. Chỉ thực hiện trong phòng thí nghiệm chuyên dụng.",
+      "cues": [
+        {
+          "id": "pdf_Hg_01-q1",
+          "seconds": 18,
+          "at": "0:18",
+          "type": "single",
+          "question": "Khi cho Hg tác dụng với HNO₃, sản phẩm tạo thành có chứa hợp chất nào của thủy ngân?",
+          "options": [
+            "HgO",
+            "Hg(NO₃)₂",
+            "HgCl₂",
+            "HgS"
+          ],
+          "answer": 1,
+          "explain": "Thủy ngân tác dụng với HNO₃ đặc dư tạo muối mercury(II) nitrate Hg(NO₃)₂."
+        },
+        {
+          "id": "pdf_Hg_01-q2",
+          "seconds": 35,
+          "at": "0:35",
+          "type": "single",
+          "question": "Khi cho dung dịch KI vào dung dịch chứa Hg²⁺, hiện tượng nào có thể quan sát được?",
+          "options": [
+            "Xuất hiện kết tủa đỏ cam.",
+            "Xuất hiện kết tủa xanh.",
+            "Xuất hiện kết tủa trắng.",
+            "Xuất hiện khí không màu."
+          ],
+          "answer": 0,
+          "explain": "Ion Hg²⁺ phản ứng với I⁻ tạo kết tủa mercury(II) iodide (HgI₂) có màu đỏ cam rực rỡ."
+        }
+      ]
     }
   ],
   "sources": [

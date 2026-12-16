@@ -174,7 +174,7 @@ await cachedBuild(
         if (!/\.(?:json|m?js)$/.test(file)) continue;
         const text = fs.readFileSync(file, "utf8");
         const next = file.endsWith(".json")
-          ? JSON.stringify(chemicalData(JSON.parse(text)), null, 2) + "\n"
+          ? JSON.stringify(chemicalData(JSON.parse(text)), null, file.endsWith(".generated.json") ? undefined : 2) + "\n"
           : chemicalSource(text, file);
         if (next !== text) fs.writeFileSync(file, next);
       }
@@ -394,6 +394,10 @@ code, pre, .font-mono {
             );
           }
           if (!/404|test-3d/.test(e.name)) {
+            if (!s.includes('chemdex-theme-boot')) {
+              const themeBoot = '<script id="chemdex-theme-boot">try{var _r=localStorage.getItem("chemdex:theme"),_t=_r?(_r[0]==="\\""?JSON.parse(_r):_r):(localStorage.getItem("chemdex_doc_theme")||"dark");if(_t!=="light"&&_t!=="dark")_t="dark";var _d=document.documentElement;_d.dataset.theme=_t;_d.classList.toggle("dark",_t==="dark");_d.classList.toggle("cd-light-mode",_t==="light");_d.classList.toggle("light-mode",_t==="light");}catch(e){}</script>';
+              s = s.replace("<head>", "<head>" + themeBoot);
+            }
             if (
               p.includes(`${path.sep}tien-ich${path.sep}`) &&
               !s.includes('id="app"') &&

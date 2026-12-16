@@ -1999,7 +1999,7 @@ function renderDetailMediaBlocks(el, sectionKey) {
                       <div class="detail-media-title">${escapeHtml(block.title)}</div>
                       ${block.desc ? `<div class="detail-media-desc">${escapeHtml(block.desc)}</div>` : ""}
                     </div>
-                    <span class="visual-badge shrink-0">${escapeHtml(block.type === 'crystal' ? 'MẠNG TINH THỂ' : block.type.toUpperCase())}</span>
+                    <span class="visual-badge shrink-0">${escapeHtml(block.type === 'crystal' ? 'MẠNG TINH THỂ' : block.curated ? 'THÍ NGHIỆM THỰC TẾ' : block.type.toUpperCase())}</span>
                   </div>
                   <div class="detail-media-body">
                     <div id="${id}"></div>
@@ -2085,30 +2085,65 @@ function renderSectionVideoHints(block) {
       : Array.isArray(block.popups)
         ? block.popups
         : [];
-  if (!cues.length) return "";
+  const equations = Array.isArray(block.equations)
+    ? block.equations.filter(Boolean)
+    : [];
+  const phenomenon = String(block.phenomenon || "").trim();
+  const condition = String(block.condition || "").trim();
+  const safety = String(block.safety || "").trim();
+  if (!cues.length && !equations.length && !phenomenon && !condition && !safety) {
+    return "";
+  }
+  const cueButtons = cues.length
+    ? `
+      <div class="exp-video-cues">
+        <span class="exp-video-cues-label"><i class="fa-solid fa-circle-question"></i> Mốc câu hỏi:</span>
+        ${cues
+          .map((cue, idx) => {
+            const at =
+              cue.at ??
+              cue.time ??
+              cue.start ??
+              cue.timestamp ??
+              cue.timecode ??
+              cue.mark;
+            const secs = parseTimecodeToSeconds(at);
+            const label =
+              secs != null ? formatDurationShort(secs) : String(at || "");
+            return `<button type="button" class="exp-cue-chip" data-jump-cue="${idx}">Câu ${idx + 1} · ${escapeHtml(label)}</button>`;
+          })
+          .join("")}
+      </div>
+    `
+    : "";
+  const eqHtml = equations.length
+    ? `
+      <div class="exp-meta-item">
+        <div class="exp-meta-label">Phương trình phản ứng</div>
+        <div class="exp-eq-list">
+          ${equations
+            .map((eq) => `<div class="exp-eq-pill">${escapeHtml(eq)}</div>`)
+            .join("")}
+        </div>
+      </div>
+    `
+    : "";
+  const phenHtml = phenomenon
+    ? `<div class="exp-meta-item"><div class="exp-meta-label">Hiện tượng</div><p class="exp-meta-text">${escapeHtml(phenomenon)}</p></div>`
+    : "";
+  const condHtml = condition
+    ? `<div class="exp-meta-item"><div class="exp-meta-label">Điều kiện</div><p class="exp-meta-text">${escapeHtml(condition)}</p></div>`
+    : "";
+  const safetyHtml = safety
+    ? `<div class="exp-safety-box"><i class="fa-solid fa-triangle-exclamation"></i><span><strong>Lưu ý an toàn:</strong> ${escapeHtml(safety)}</span></div>`
+    : "";
+  const hasDetails = Boolean(eqHtml || phenHtml || condHtml || safetyHtml);
   return `
-          <div class="mt-4 grid gap-2">
-            ${cues
-              .map((cue) => {
-                const at =
-                  cue.at ??
-                  cue.time ??
-                  cue.start ??
-                  cue.timestamp ??
-                  cue.timecode ??
-                  cue.mark;
-                const secs = parseTimecodeToSeconds(at);
-                const type =
-                  QUIZ_TYPE_LABELS[
-                    normalizeQuizType(cue.type || cue.questionType || cue.kind)
-                  ] || "Câu hỏi";
-                return `
-                 
-                `;
-              })
-              .join("")}
-          </div>
-        `;
+    <div class="exp-video-footer">
+      ${cueButtons}
+      ${hasDetails ? `<div class="exp-video-meta">${eqHtml}${phenHtml}${condHtml}${safetyHtml}</div>` : ""}
+    </div>
+  `;
 }
 
 function ensureYoutubeApi() {
@@ -2176,8 +2211,10 @@ function createVideoQuizBlock(container, block, el) {
         id: cue.id || `cue-${idx}`,
         seconds,
         type: normalizeQuizType(cue.type || cue.questionType || cue.kind),
-        question: String(cue.question || cue.text || cue.prompt || "").trim(),
-        options: options.filter(Boolean),
+        question: escapeHtml(
+          String(cue.question || cue.text || cue.prompt || "").trim(),
+        ),
+        options: options.filter(Boolean).map(escapeHtml),
         answer:
           cue.answer ??
           cue.correct ??
@@ -2199,14 +2236,20 @@ function createVideoQuizBlock(container, block, el) {
 
   const youtubeId = getYoutubeId(src);
   const isYoutube = Boolean(youtubeId);
+  const isCatalogVideo = videoCatalog.some((v) => v.source === src);
+  const modalId = isCatalogVideo
+    ? `video-modal-${el.symbol}-${block._idx}`
+    : `exp-video-modal-${el.symbol}-${block._idx}`;
+  const sourceHref = String(block.sourceUrl || src).trim();
   const isDirectVideo =
     /\.(mp4|webm|ogg|mov|m4v)(\?|#|$)/i.test(src) ||
     src.startsWith("blob:") ||
     src.startsWith("data:video");
+  const shellVariantClass = isDirectVideo ? " video-shell-experiment" : "";
 
   container.innerHTML = `
   <div class="grid gap-4">
-    <div class="video-shell relative overflow-hidden">
+    <div class="video-shell${shellVariantClass} relative overflow-hidden">
       <div id="video-host-${el.symbol}-${block._idx}" class="video-player-host"></div>
       <div class="absolute inset-0 z-10 pointer-events-none bg-gradient-to-b from-black/10 via-transparent to-black/30"></div>
       <div id="video-overlay-hint-${el.symbol}-${block._idx}" class="absolute inset-0 z-20 flex items-center justify-center text-white/80 text-sm pointer-events-none">Chưa tải video</div>
@@ -2249,7 +2292,7 @@ function createVideoQuizBlock(container, block, el) {
         </div>
       </div>
 
-      <div id="video-modal-${el.symbol}-${block._idx}" class="absolute inset-0 hidden items-center justify-center z-50 overflow-hidden bg-black/60 backdrop-blur-[1px] p-3 md:p-4">
+      <div id="${modalId}" class="absolute inset-0 hidden items-center justify-center z-50 overflow-hidden bg-black/60 backdrop-blur-[1px] p-3 md:p-4">
         <div class="flex max-h-full w-full max-w-3xl flex-col overflow-hidden rounded-3xl bg-white shadow-2xl border border-slate-200">
           <div class="shrink-0 px-5 py-4 border-b bg-slate-50 flex items-start justify-between gap-4">
             <div class="min-w-0">
@@ -2278,7 +2321,7 @@ function createVideoQuizBlock(container, block, el) {
       </div>
     </div>
 
-    <div class="video-source-row"><a href="${escapeHtml(src)}" target="_blank" rel="noopener noreferrer">Xem video gốc ↗</a>${videoCatalog.some(v => v.source === src) ? '<label><input type="checkbox" data-ai-quiz checked> Câu hỏi theo cảnh</label><span data-ai-quiz-status role="status"></span><button type="button" data-ai-quiz-retry hidden>Thử phân tích lại</button>' : ''}</div>
+    <div class="video-source-row"><a href="${escapeHtml(sourceHref)}" target="_blank" rel="noopener noreferrer">Xem video gốc ↗</a>${isCatalogVideo ? '<label><input type="checkbox" data-ai-quiz checked> Câu hỏi theo cảnh</label><span data-ai-quiz-status role="status"></span><button type="button" data-ai-quiz-retry hidden>Thử phân tích lại</button>' : cues.length ? `<label><input type="checkbox" data-curated-quiz checked> Câu hỏi tương tác (${cues.length} câu)</label><span class="text-xs text-emerald-300" data-curated-quiz-status>Tự dừng tại mốc câu hỏi</span>` : ''}</div>
     ${block.desc ? `<div class="detail-media-note">${escapeHtml(block.desc)}</div>` : ""}
     ${renderSectionVideoHints(block)}
   </div>
@@ -2319,9 +2362,7 @@ function createVideoQuizBlock(container, block, el) {
     `#video-speed-${el.symbol}-${block._idx}`,
   );
   const fsBtn = container.querySelector(`#video-fs-${el.symbol}-${block._idx}`);
-  const modal = container.querySelector(
-    `#video-modal-${el.symbol}-${block._idx}`,
-  );
+  const modal = container.querySelector(`#${modalId}`);
   const meta = container.querySelector(
     `#video-meta-${el.symbol}-${block._idx}`,
   );
@@ -2447,6 +2488,9 @@ function createVideoQuizBlock(container, block, el) {
 
   const seekTo = (seconds) => {
     const safe = Math.max(0, Number(seconds) || 0);
+    for (const cue of cues) {
+      if (cue.seconds > safe + 0.5) played.delete(cue.id);
+    }
     if (window.YT && player?.seekTo) player.seekTo(safe, true);
     else if (isHtmlVideo()) player.currentTime = safe;
   };
@@ -2689,14 +2733,17 @@ function createVideoQuizBlock(container, block, el) {
       ? `<div class="mt-3 text-slate-700 leading-relaxed"><span class="font-semibold">Giải thích:</span> ${escapeHtml(currentCue.explain)}</div>`
       : `<div class="mt-3 text-slate-500">Chưa có phần giải thích bổ sung.</div>`;
 
-    if (type === "multiple" || type === "boolean") {
+    if (type === "single" || type === "multiple" || type === "boolean") {
       const rawAnswer = currentCue.answer ?? currentCue.correct ?? currentCue.correctAnswer ?? currentCue.correctIndex ?? currentCue.correctIndexes ?? currentCue.correctAnswers ?? currentCue.expected ?? currentCue.rightAnswer ?? currentCue.solution ?? currentCue.acceptedAnswers ?? currentCue.accepted ?? currentCue.answers ?? "";
       const optionTexts = currentCue.options.length ? currentCue.options : (type === "boolean" ? ["Đúng", "Sai"] : []);
       const correctIndices = quizAnswerToIndices(rawAnswer, optionTexts);
       
       optsWrap.querySelectorAll("[data-option-index]").forEach((btn) => {
         const idx = Number(btn.getAttribute("data-option-index") || 0);
-        const isSelected = selected.includes(String(idx));
+        const isSelected =
+          type === "multiple"
+            ? selected.includes(String(idx))
+            : selected[0] === String(idx);
         const isCorrect = correctIndices.includes(idx);
         
         btn.className = "rounded-2xl border px-4 py-3 text-left transition-colors break-words";
@@ -2721,6 +2768,7 @@ function createVideoQuizBlock(container, block, el) {
     lockOptions();
     confirmBtn.classList.add("hidden");
     nextBtn.classList.remove("hidden");
+    nextBtn.scrollIntoView({ behavior: "smooth", block: "nearest" });
   };
 
   const hideModal = () => {
@@ -2745,7 +2793,7 @@ function createVideoQuizBlock(container, block, el) {
     modal.classList.remove("hidden");
     modal.classList.add("flex");
     const type = normalizeQuizType(cue.type);
-    meta.textContent = ``;
+    meta.textContent = `Câu hỏi tương tác · Mốc ${formatDurationShort(cue.seconds)}`;
     questionText.innerHTML = cue.question;
     hintText.innerHTML = formatQuizAnswerHint(cue);
     feedback.classList.add("hidden");
@@ -2763,7 +2811,12 @@ function createVideoQuizBlock(container, block, el) {
   };
 
   const checkCues = () => {
-    if (container.querySelector('[data-ai-quiz]')?.checked === false || !modal.classList.contains('hidden')) return;
+    if (
+      container.querySelector('[data-ai-quiz]')?.checked === false ||
+      container.querySelector('[data-curated-quiz]')?.checked === false ||
+      !modal.classList.contains('hidden')
+    )
+      return;
     let current = 0;
     current = getCurrentTime();
     for (const cue of cues) {
@@ -2794,7 +2847,7 @@ function createVideoQuizBlock(container, block, el) {
       pausePlayback();
     } else {
       resumePlayback();
-      if (!document.fullscreenElement && !document.webkitFullscreenElement) {
+      if (isYoutube && !document.fullscreenElement && !document.webkitFullscreenElement) {
         requestFullscreen();
       }
     }
@@ -2803,12 +2856,22 @@ function createVideoQuizBlock(container, block, el) {
   backBtn.onclick = () => seekTo(getCurrentTime() - 10);
   forwardBtn.onclick = () => seekTo(getCurrentTime() + 10);
   fsBtn.onclick = toggleFullscreen;
+  container.querySelectorAll("[data-jump-cue]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const idx = Number(btn.getAttribute("data-jump-cue"));
+      const targetCue = cues[idx];
+      if (!targetCue) return;
+      seekTo(targetCue.seconds);
+      played.add(targetCue.id);
+      showModal(targetCue);
+    });
+  });
   tapLayer.onclick = () => {
     if (isPlaying()) {
       pausePlayback();
     } else {
       resumePlayback();
-      if (!document.fullscreenElement && !document.webkitFullscreenElement) {
+      if (isYoutube && !document.fullscreenElement && !document.webkitFullscreenElement) {
         requestFullscreen();
       }
     }
@@ -2878,12 +2941,17 @@ function createVideoQuizBlock(container, block, el) {
 
   const loadDirectVideo = () => {
     host.innerHTML = `
-            <video class="w-full h-full object-cover bg-black" playsinline preload="metadata" src="${escapeHtml(src)}"></video>
+            <video class="w-full h-full object-contain bg-black" playsinline preload="metadata" src="${escapeHtml(src)}"></video>
           `;
     const video = host.querySelector("video");
     setupVideoElement(video);
+    video.addEventListener("error", () => {
+      hideLoading();
+      overlayHint.classList.remove("hidden");
+      overlayHint.textContent = "Không thể tải video. Mở video gốc bên dưới.";
+    });
     overlayHint.classList.add("hidden");
-    hideOverlay();
+    hideLoading();
     startUiTimer();
   };
 
@@ -2966,7 +3034,7 @@ function createVideoQuizBlock(container, block, el) {
     retry.hidden = true;
     output.textContent = 'Đang phân tích các cảnh…';
     try {
-      const res = await fetch('/api/gemini/video-quiz', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ url: src }), signal: AbortSignal.any([analysisAbort.signal, AbortSignal.timeout(95000)]) });
+      const res = await fetch('/api/gemini/video-quiz/', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ url: src }), signal: AbortSignal.any([analysisAbort.signal, AbortSignal.timeout(95000)]) });
       if (!res.ok || !res.headers.get('content-type')?.includes('application/json')) throw Error('Video questions unavailable');
       const data = await res.json();
       if (!res.ok) throw Error(data.error || 'Chưa phân tích được video.');

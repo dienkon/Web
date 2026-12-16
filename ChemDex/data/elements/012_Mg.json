@@ -805,6 +805,109 @@
       "src": "/assets/periodic-table/minerals/magnesite.glb",
       "preview": "/assets/periodic-table/minerals/magnesite.png",
       "desc": "MgCO₃. Khoáng vật hoặc mẫu tự sinh đại diện có liên quan tới nguồn gốc tự nhiên của nguyên tố. Mô hình hình thái tinh thể được ChemDex dựng bằng hình học: minh họa hình dáng, màu sắc gần đúng; không phải ảnh quét mẫu thật, không theo tỉ lệ và không biểu diễn tọa độ mạng tinh thể thực nghiệm."
+    },
+    {
+      "type": "video",
+      "curated": true,
+      "id": "pdf_Mg_01",
+      "section": "reactions",
+      "title": "Thí nghiệm đốt cháy Magnesium (Mg) trong khí Oxygen",
+      "desc": "Thí nghiệm thực tế · 2 câu hỏi tương tác theo mốc thời gian.",
+      "src": "/assets/periodic-table/videos/012_Mg/012_Mg_01_thi-nghiem-dot-chay-magnesium-mg-trong-khi-oxygen.mp4",
+      "sourceUrl": "https://vt.tiktok.com/ZSskFEbCF/",
+      "durationSeconds": 52.48,
+      "width": 540,
+      "height": 960,
+      "equations": [
+        "2KMnO₄ + 5H₂O₂ + 3H₂SO₄ → K₂SO₄ + 2MnSO₄ + 8H₂O + 5O₂↑",
+        "2Mg + O₂ → 2MgO"
+      ],
+      "phenomenon": "Mg cháy sáng chói với ánh sáng trắng mạnh, tạo khói hoặc bột MgO màu trắng.",
+      "condition": "Đốt cháy dải Mg rồi đưa vào bình chứa khí O₂.",
+      "safety": "Không nhìn trực tiếp vào ánh sáng Mg cháy. Mg cháy trong oxygen có thể gây bỏng và bắn vật liệu nóng; không tự thực hiện thí nghiệm.",
+      "cues": [
+        {
+          "id": "pdf_Mg_01-q1",
+          "seconds": 30,
+          "at": "0:30",
+          "type": "single",
+          "question": "Khi đốt cháy magnesium trong oxygen, hiện tượng nào xảy ra?",
+          "options": [
+            "Mg cháy với ánh sáng trắng chói, tạo chất rắn màu trắng",
+            "Mg cháy với ngọn lửa xanh lam",
+            "Mg tan dần và tạo bọt khí",
+            "Mg chuyển thành chất rắn màu đen"
+          ],
+          "answer": 0,
+          "explain": "Magnesium cháy cực kỳ mạnh trong oxygen, phát ra ánh sáng trắng chói và tạo bột trắng MgO."
+        },
+        {
+          "id": "pdf_Mg_01-q2",
+          "seconds": 36,
+          "at": "0:36",
+          "type": "single",
+          "question": "Chất rắn màu trắng thu được sau phản ứng là gì?",
+          "options": [
+            "MgCl₂",
+            "MgO",
+            "Mg(OH)₂",
+            "MgCO₃"
+          ],
+          "answer": 1,
+          "explain": "Theo phương trình 2Mg + O₂ → 2MgO, chất rắn màu trắng tạo thành là magnesium oxide (MgO)."
+        }
+      ]
+    },
+    {
+      "type": "video",
+      "curated": true,
+      "id": "pdf_Mg_02",
+      "section": "reactions",
+      "title": "Thí nghiệm Magnesium (Mg) tác dụng với nước nóng",
+      "desc": "Thí nghiệm thực tế · 2 câu hỏi tương tác theo mốc thời gian.",
+      "src": "/assets/periodic-table/videos/012_Mg/012_Mg_02_thi-nghiem-magnesium-mg-tac-dung-voi-nuoc-nong.mp4",
+      "sourceUrl": "https://vt.tiktok.com/ZSskF3VSR/",
+      "durationSeconds": 52.92,
+      "width": 540,
+      "height": 960,
+      "equations": [
+        "Mg + 2H₂O → Mg(OH)₂↓ + H₂↑"
+      ],
+      "phenomenon": "Mg phản ứng chậm với nước nóng, tạo Mg(OH)₂ ít tan và giải phóng bọt khí H₂. Phenolphthalein chuyển hồng ở vùng dung dịch có tính kiềm.",
+      "condition": "Đun nóng.",
+      "safety": "H₂ là khí dễ cháy; cần tránh nguồn lửa trong thí nghiệm.",
+      "cues": [
+        {
+          "id": "pdf_Mg_02-q1",
+          "seconds": 35,
+          "at": "0:35",
+          "type": "single",
+          "question": "Khi đun nóng Mg trong nước, hiện tượng nào có thể quan sát được?",
+          "options": [
+            "Mg phản ứng chậm, xuất hiện bọt khí H₂",
+            "Mg tan hoàn toàn ngay lập tức",
+            "Xuất hiện khí màu nâu",
+            "Dung dịch chuyển sang màu xanh lam"
+          ],
+          "answer": 0,
+          "explain": "Magnesium phản ứng chậm với nước nóng, tạo các bọt khí H₂ bám trên bề mặt kim loại."
+        },
+        {
+          "id": "pdf_Mg_02-q2",
+          "seconds": 47,
+          "at": "0:47",
+          "type": "single",
+          "question": "Nếu phenolphthalein chuyển sang màu hồng, điều đó chứng tỏ môi trường dung dịch có tính chất gì?",
+          "options": [
+            "Acid",
+            "Trung tính",
+            "Kiềm",
+            "Lưỡng tính"
+          ],
+          "answer": 2,
+          "explain": "Phenolphthalein chuyển sang màu hồng trong môi trường kiềm do sự hình thành lượng nhỏ Mg(OH)₂ hòa tan tạo ion OH⁻."
+        }
+      ]
     }
   ],
   "sources": [

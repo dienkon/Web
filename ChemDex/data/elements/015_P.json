@@ -771,6 +771,160 @@
       "src": "/assets/periodic-table/minerals/apatite.glb",
       "preview": "/assets/periodic-table/minerals/apatite.png",
       "desc": "Ca₅(PO₄)₃F. Khoáng vật hoặc mẫu tự sinh đại diện có liên quan tới nguồn gốc tự nhiên của nguyên tố. Mô hình hình thái tinh thể được ChemDex dựng bằng hình học: minh họa hình dáng, màu sắc gần đúng; không phải ảnh quét mẫu thật, không theo tỉ lệ và không biểu diễn tọa độ mạng tinh thể thực nghiệm."
+    },
+    {
+      "type": "video",
+      "curated": true,
+      "id": "pdf_P_01",
+      "section": "reactions",
+      "title": "Thí nghiệm phát quang và đốt cháy Phosphorus trắng",
+      "desc": "Thí nghiệm thực tế · 2 câu hỏi tương tác theo mốc thời gian.",
+      "src": "/assets/periodic-table/videos/015_P/015_P_01_thi-nghiem-phat-quang-va-dot-chay-phosphorus-trang.mp4",
+      "sourceUrl": "https://vt.tiktok.com/ZSskYvFHT/",
+      "durationSeconds": 32.42,
+      "width": 540,
+      "height": 960,
+      "equations": [
+        "4P + 5O₂ → 2P₂O₅"
+      ],
+      "phenomenon": "Phosphorus trắng có thể tự phát sáng yếu trong bóng tối do bị oxi hóa chậm trong không khí. Khi cháy, nó tạo ánh sáng mạnh và khói trắng P₄O₁₀.",
+      "condition": "Tiếp xúc không khí / đốt cháy trong oxygen.",
+      "safety": "Phosphorus trắng cực độc, dễ tự bốc cháy và có thể gây bỏng nghiêm trọng. Không tiếp xúc hoặc tự thực hiện thí nghiệm.",
+      "cues": [
+        {
+          "id": "pdf_P_01-q1",
+          "seconds": 17,
+          "at": "0:17",
+          "type": "single",
+          "question": "Khi để phosphorus trắng ngoài không khí ở điều kiện thường, hiện tượng nào có thể xảy ra?",
+          "options": [
+            "Phát sáng yếu trong bóng tối",
+            "Chuyển thành chất lỏng màu xanh",
+            "Không xảy ra bất kỳ hiện tượng nào",
+            "Tạo kết tủa trắng"
+          ],
+          "answer": 0,
+          "explain": "Phosphorus trắng bị oxi hóa chậm bởi oxygen trong không khí tạo ra hiện tượng hóa phát quang (phát sáng yếu trong bóng tối)."
+        },
+        {
+          "id": "pdf_P_01-q2",
+          "seconds": 28,
+          "at": "0:28",
+          "type": "single",
+          "question": "Khi phosphorus trắng cháy trong oxygen, sản phẩm chính được tạo thành là gì?",
+          "options": [
+            "PCl₃",
+            "P₂O₃",
+            "P₂O₅",
+            "PH₃"
+          ],
+          "answer": 2,
+          "explain": "Khi cháy trong oxygen dư, phosphorus tạo diphosphorus pentoxide (quy ước P₂O₅, công thức phân tử P₄O₁₀)."
+        }
+      ]
+    },
+    {
+      "type": "video",
+      "curated": true,
+      "id": "pdf_P_02",
+      "section": "reactions",
+      "title": "Thí nghiệm đốt cháy Phosphorus đỏ và hòa tan sản phẩm vào nước",
+      "desc": "Thí nghiệm thực tế · 2 câu hỏi tương tác theo mốc thời gian.",
+      "src": "/assets/periodic-table/videos/015_P/015_P_02_thi-nghiem-dot-chay-phosphorus-do-va-hoa-tan-san-pham-vao-nu.mp4",
+      "sourceUrl": "https://vt.tiktok.com/ZSskYax78/",
+      "durationSeconds": 38.48,
+      "width": 540,
+      "height": 960,
+      "equations": [
+        "4P + 5O₂ → 2P₂O₅",
+        "P₂O₅ + 3H₂O → 2H₃PO₄"
+      ],
+      "phenomenon": "Phosphorus đỏ cháy tạo khói trắng dày P₄O₁₀ (P₂O₅). Khi cho nước vào bình, chất này tan tạo dung dịch phosphoric acid (H₃PO₄) có môi trường acid.",
+      "condition": "Đốt nóng trong bình chứa không khí/oxygen, sau đó thêm nước.",
+      "safety": "Phosphorus cháy tạo khói gây kích ứng; không hít khói hoặc tự thực hiện thí nghiệm.",
+      "cues": [
+        {
+          "id": "pdf_P_02-q1",
+          "seconds": 15,
+          "at": "0:15",
+          "type": "single",
+          "question": "Khi đốt phosphorus đỏ trong bình chứa không khí, hiện tượng nào xảy ra?",
+          "options": [
+            "Xuất hiện khói trắng dày",
+            "Xuất hiện khí màu nâu",
+            "Tạo kết tủa xanh",
+            "Phosphorus tan hoàn toàn"
+          ],
+          "answer": 0,
+          "explain": "Phosphorus đỏ cháy tạo thành các hạt rắn mịn P₄O₁₀ (P₂O₅) lơ lửng tạo nên lớp khói trắng dày."
+        },
+        {
+          "id": "pdf_P_02-q2",
+          "seconds": 35,
+          "at": "0:35",
+          "type": "single",
+          "question": "Sau khi cho nước vào bình, chất tạo thành khi phosphorus cháy tan trong nước sẽ làm dung dịch có môi trường gì?",
+          "options": [
+            "Kiềm",
+            "Acid",
+            "Trung tính",
+            "Lưỡng tính"
+          ],
+          "answer": 1,
+          "explain": "P₂O₅ là acidic oxide, tan trong nước tạo thành phosphoric acid (H₃PO₄) nên dung dịch có môi trường acid."
+        }
+      ]
+    },
+    {
+      "type": "video",
+      "curated": true,
+      "id": "prompt_22",
+      "section": "reactions",
+      "title": "Thí nghiệm Diphosphorus pentoxide (P₂O₅) háo nước cực mạnh và phản ứng với nước",
+      "desc": "Thí nghiệm thực tế · 2 câu hỏi tương tác theo mốc thời gian.",
+      "src": "/assets/periodic-table/videos/015_P/015_P_03_p2o5-hut-am-va-tac-dung-manh-voi-nuoc.mp4",
+      "sourceUrl": "https://vt.tiktok.com/ZSGaCyLEA/",
+      "durationSeconds": 23.1,
+      "width": 544,
+      "height": 960,
+      "equations": [
+        "P₂O₅ + 3H₂O → 2H₃PO₄"
+      ],
+      "phenomenon": "Chất rắn trắng P₂O₅ (P₄O₁₀) hút ẩm cực mạnh; khi nhỏ nước vào, phản ứng tỏa nhiệt rất lớn, bốc khói trắng dày đặc và làm cháy xém giấy thấm do tính háo nước mãnh liệt.",
+      "condition": "Nhỏ nước trực tiếp lên bột P₂O₅.",
+      "safety": "P₂O₅ gây bỏng hóa chất và ăn mòn da/mắt khi gặp ẩm; tuyệt đối không chạm tay trần.",
+      "cues": [
+        {
+          "id": "prompt_22-q1",
+          "seconds": 11,
+          "at": "0:11",
+          "type": "single",
+          "question": "Khi nhỏ nước vào chất rắn trắng P₂O₅, phản ứng có đặc điểm nhiệt học như thế nào?",
+          "options": [
+            "Tỏa nhiệt rất mạnh, làm nước sôi và bốc khói trắng",
+            "Thu nhiệt mạnh làm đóng băng nước",
+            "Không tỏa nhiệt và không xảy ra phản ứng",
+            "Tạo kết tủa xanh lam"
+          ],
+          "answer": 0,
+          "explain": "P₂O₅ (P₄O₁₀) là chất hút ẩm cực mạnh, phản ứng với nước tỏa lượng nhiệt rất lớn làm bốc hơi nước và khói trắng acid."
+        },
+        {
+          "id": "prompt_22-q2",
+          "seconds": 19,
+          "at": "0:19",
+          "type": "single",
+          "question": "Sản phẩm acid tạo thành khi P₂O₅ phản ứng hoàn toàn với nước dư là chất nào?",
+          "options": [
+            "H₂SO₄",
+            "H₃PO₄",
+            "HNO₃",
+            "HCl"
+          ],
+          "answer": 1,
+          "explain": "Theo phương trình P₂O₅ + 3H₂O → 2H₃PO₄, sản phẩm tạo thành là phosphoric acid (H₃PO₄)."
+        }
+      ]
     }
   ],
   "sources": [

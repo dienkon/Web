@@ -718,6 +718,108 @@
       "src": "/assets/periodic-table/minerals/celestine.glb",
       "preview": "/assets/periodic-table/minerals/celestine.png",
       "desc": "SrSO₄. Khoáng vật hoặc mẫu tự sinh đại diện có liên quan tới nguồn gốc tự nhiên của nguyên tố. Mô hình hình thái tinh thể được ChemDex dựng bằng hình học: minh họa hình dáng, màu sắc gần đúng; không phải ảnh quét mẫu thật, không theo tỉ lệ và không biểu diễn tọa độ mạng tinh thể thực nghiệm."
+    },
+    {
+      "type": "video",
+      "curated": true,
+      "id": "prompt_23",
+      "section": "reactions",
+      "title": "Thí nghiệm đốt cháy kim loại Strontium (Sr) trong không khí với ngọn lửa đỏ thẫm",
+      "desc": "Thí nghiệm thực tế · 2 câu hỏi tương tác theo mốc thời gian.",
+      "src": "/assets/periodic-table/videos/038_Sr/038_Sr_01_dot-chay-kim-loai-strontium-trong-khong-khi.mp4",
+      "sourceUrl": "https://vt.tiktok.com/ZSGaCsTgU/",
+      "durationSeconds": 31.74,
+      "width": 540,
+      "height": 960,
+      "equations": [
+        "2Sr + O₂ → 2SrO"
+      ],
+      "phenomenon": "Kim loại kiềm thổ Strontium (Sr) khi đốt nóng trong không khí bốc cháy sáng rực với ngọn lửa màu đỏ thẫm (đỏ son) đặc trưng, tạo chất rắn strontium oxide (SrO).",
+      "condition": "Đốt nóng kim loại Sr trong không khí.",
+      "safety": "Strontium kim loại rất hoạt động, dễ cháy khi gặp nhiệt hoặc ẩm; chỉ thực hiện trong phòng thí nghiệm.",
+      "cues": [
+        {
+          "id": "prompt_23-q1",
+          "seconds": 17,
+          "at": "0:17",
+          "type": "single",
+          "question": "Khi đốt cháy kim loại Strontium (Sr) trong không khí, ngọn lửa có màu đặc trưng nào?",
+          "options": [
+            "Màu đỏ thẫm (đỏ son)",
+            "Màu xanh lục",
+            "Màu tím nhạt",
+            "Màu vàng chanh"
+          ],
+          "answer": 0,
+          "explain": "Nguyên tử Strontium phát xạ vạch phổ mạnh ở vùng đỏ (606–688 nm), tạo ngọn lửa màu đỏ son rực rỡ."
+        },
+        {
+          "id": "prompt_23-q2",
+          "seconds": 27,
+          "at": "0:27",
+          "type": "single",
+          "question": "Sản phẩm oxide chính tạo thành khi đốt cháy Strontium trong oxygen là chất nào?",
+          "options": [
+            "SrO",
+            "Sr₂O",
+            "SrO₃",
+            "Sr(OH)₂"
+          ],
+          "answer": 0,
+          "explain": "Strontium thuộc nhóm IIA (hóa trị II), khi cháy trong không khí tạo strontium oxide (SrO) theo phương trình 2Sr + O₂ → 2SrO."
+        }
+      ]
+    },
+    {
+      "type": "video",
+      "curated": true,
+      "id": "prompt_45",
+      "section": "reactions",
+      "title": "Thí nghiệm muối Strontium carbonate (SrCO₃) tạo sắc đỏ rực của pháo hoa",
+      "desc": "Thí nghiệm thực tế · 2 câu hỏi tương tác theo mốc thời gian.",
+      "src": "/assets/periodic-table/videos/038_Sr/038_Sr_02_srco3-kclo4-sac-do-phao-hoa-strontium.mp4",
+      "sourceUrl": "https://vt.tiktok.com/ZSGaCyQJg/",
+      "durationSeconds": 75.4,
+      "width": 552,
+      "height": 960,
+      "equations": [
+        "SrCO₃ → SrO + CO₂↑ (t°; hơi Sr/SrCl kích thích phát xạ màu đỏ)"
+      ],
+      "phenomenon": "Khi đốt hỗn hợp SrCO₃ với chất oxi hóa KClO₄ và chất khử, ngọn lửa bùng lên màu đỏ thẫm rực rỡ — chính là nguyên lý tạo màu đỏ cho pháo hoa.",
+      "condition": "Trộn tỷ lệ thích hợp trong cốc sứ chịu nhiệt và châm lửa ở phòng thí nghiệm.",
+      "safety": "Hỗn hợp pháo hoa chứa KClO₄ có nguy cơ cháy nổ cao; tuyệt đối không tự pha trộn hoặc đốt tại nhà.",
+      "cues": [
+        {
+          "id": "prompt_45-q1",
+          "seconds": 35,
+          "at": "0:35",
+          "type": "single",
+          "question": "Hợp chất của nguyên tố nào được dùng để tạo nên màu đỏ thẫm đặc trưng trong pháo hoa?",
+          "options": [
+            "Strontium (Sr)",
+            "Copper (Cu)",
+            "Sodium (Na)",
+            "Magnesium (Mg)"
+          ],
+          "answer": 0,
+          "explain": "Các muối Strontium (như SrCO₃, Sr(NO₃)₂) khi bị nung nóng phát xạ ánh sáng đỏ thẫm rực rỡ nên được dùng làm chất tạo màu đỏ trong pháo hoa."
+        },
+        {
+          "id": "prompt_45-q2",
+          "seconds": 62,
+          "at": "1:02",
+          "type": "single",
+          "question": "Trong hỗn hợp thí nghiệm tạo lửa đỏ pháo hoa, potassium perchlorate (KClO₄) đóng vai trò gì?",
+          "options": [
+            "Chất oxi hóa cung cấp oxygen cho quá trình cháy",
+            "Chất làm lạnh",
+            "Chất xúc tác sinh học",
+            "Dung môi hòa tan"
+          ],
+          "answer": 0,
+          "explain": "KClO₄ bị nhiệt phân giải phóng oxygen (và chlorine tạo SrCl phát xạ đỏ đậm hơn), đóng vai trò chất oxi hóa chính."
+        }
+      ]
     }
   ],
   "sources": [

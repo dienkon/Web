@@ -691,6 +691,160 @@
       "src": "/assets/periodic-table/minerals/sylvite.glb",
       "preview": "/assets/periodic-table/minerals/sylvite.png",
       "desc": "KCl. Khoáng vật hoặc mẫu tự sinh đại diện có liên quan tới nguồn gốc tự nhiên của nguyên tố. Mô hình hình thái tinh thể được ChemDex dựng bằng hình học: minh họa hình dáng, màu sắc gần đúng; không phải ảnh quét mẫu thật, không theo tỉ lệ và không biểu diễn tọa độ mạng tinh thể thực nghiệm."
+    },
+    {
+      "type": "video",
+      "curated": true,
+      "id": "pdf_K_01",
+      "section": "reactions",
+      "title": "Thí nghiệm dung dịch KCl tác dụng với dung dịch AgNO₃",
+      "desc": "Thí nghiệm thực tế · 2 câu hỏi tương tác theo mốc thời gian.",
+      "src": "/assets/periodic-table/videos/019_K/019_K_01_thi-nghiem-dung-dich-kcl-tac-dung-voi-dung-dich-agno.mp4",
+      "sourceUrl": "https://vt.tiktok.com/ZSGYgtDys/",
+      "durationSeconds": 21.1,
+      "width": 540,
+      "height": 960,
+      "equations": [
+        "KCl + AgNO₃ → AgCl↓ + KNO₃"
+      ],
+      "phenomenon": "Xuất hiện kết tủa trắng silver chloride (AgCl) không tan trong nước.",
+      "condition": "Điều kiện thường.",
+      "safety": "Dung dịch AgNO₃ có thể gây ố đen da và kích ứng; tránh tiếp xúc trực tiếp.",
+      "cues": [
+        {
+          "id": "pdf_K_01-q1",
+          "seconds": 13,
+          "at": "0:13",
+          "type": "single",
+          "question": "Hiện tượng nào xảy ra khi trộn hai dung dịch KCl và AgNO₃?",
+          "options": [
+            "Xuất hiện kết tủa trắng",
+            "Xuất hiện kết tủa vàng",
+            "Dung dịch chuyển màu xanh",
+            "Có khí không màu thoát ra"
+          ],
+          "answer": 0,
+          "explain": "Ion Ag⁺ kết hợp với ion Cl⁻ tạo kết tủa trắng silver chloride (AgCl) không tan."
+        },
+        {
+          "id": "pdf_K_01-q2",
+          "seconds": 19,
+          "at": "0:19",
+          "type": "single",
+          "question": "Phản ứng này thuộc loại phản ứng nào?",
+          "options": [
+            "Phản ứng oxi hóa – khử",
+            "Phản ứng trao đổi tạo kết tủa",
+            "Phản ứng phân hủy",
+            "Phản ứng hóa hợp"
+          ],
+          "answer": 1,
+          "explain": "Số oxi hóa các nguyên tố không đổi; hai muối trao đổi ion với nhau tạo ra chất kết tủa AgCl."
+        }
+      ]
+    },
+    {
+      "type": "video",
+      "curated": true,
+      "id": "pdf_K_02",
+      "section": "reactions",
+      "title": "Thí nghiệm Potassium (K) tác dụng với nước",
+      "desc": "Thí nghiệm thực tế · 2 câu hỏi tương tác theo mốc thời gian.",
+      "src": "/assets/periodic-table/videos/019_K/019_K_02_thi-nghiem-potassium-k-tac-dung-voi-nuoc.mp4",
+      "sourceUrl": "https://vt.tiktok.com/ZSGYgb19H/",
+      "durationSeconds": 22.45,
+      "width": 540,
+      "height": 960,
+      "equations": [
+        "2K + 2H₂O → 2KOH + H₂↑"
+      ],
+      "phenomenon": "Potassium phản ứng rất mãnh liệt với nước, chạy nhanh trên mặt nước, giải phóng H₂ và bốc cháy với ngọn lửa tím nhạt; tạo dung dịch KOH kiềm mạnh.",
+      "condition": "Điều kiện thường.",
+      "safety": "Phản ứng có nguy cơ cháy nổ do tỏa nhiệt mạnh và hydrogen dễ cháy. KOH có tính ăn mòn; không tự thực hiện thí nghiệm.",
+      "cues": [
+        {
+          "id": "pdf_K_02-q1",
+          "seconds": 16,
+          "at": "0:16",
+          "type": "single",
+          "question": "Hiện tượng nào xảy ra khi cho potassium vào nước?",
+          "options": [
+            "K phản ứng rất mãnh liệt, chuyển động trên mặt nước và có thể bốc cháy",
+            "K chìm xuống đáy và không phản ứng",
+            "Xuất hiện kết tủa trắng",
+            "K tan chậm, không có khí thoát ra"
+          ],
+          "answer": 0,
+          "explain": "Potassium là kim loại kiềm hoạt động mạnh hơn Na, phản ứng tỏa nhiệt lớn đốt cháy khí H₂ sinh ra ngay trên mặt nước."
+        },
+        {
+          "id": "pdf_K_02-q2",
+          "seconds": 20,
+          "at": "0:20",
+          "type": "single",
+          "question": "Dung dịch sau phản ứng có môi trường gì?",
+          "options": [
+            "Acid",
+            "Trung tính",
+            "Kiềm",
+            "Lưỡng tính"
+          ],
+          "answer": 2,
+          "explain": "Sản phẩm KOH tan hoàn toàn trong nước, tạo dung dịch có môi trường kiềm mạnh."
+        }
+      ]
+    },
+    {
+      "type": "video",
+      "curated": true,
+      "id": "prompt_06",
+      "section": "reactions",
+      "title": "Thí nghiệm KClO₃ nóng chảy oxi hóa đường sucrose tạo ngọn lửa màu tím hồng đặc trưng của Potassium",
+      "desc": "Thí nghiệm thực tế · 2 câu hỏi tương tác theo mốc thời gian.",
+      "src": "/assets/periodic-table/videos/019_K/019_K_03_kclo3-nong-chay-dot-chay-sucrose-ngon-lua-tim-kali.mp4",
+      "sourceUrl": "https://vt.tiktok.com/ZSG5YkFN4/",
+      "durationSeconds": 30.3,
+      "width": 540,
+      "height": 960,
+      "equations": [
+        "2KClO₃ → 2KCl + 3O₂↑ (t°)",
+        "C₁₂H₂₂O₁₁ + 12O₂ → 12CO₂↑ + 11H₂O"
+      ],
+      "phenomenon": "Khi đun nóng chảy KClO₃ và thả kẹo dẻo (sucrose C₁₂H₂₂O₁₁) vào, phản ứng oxi hóa xảy ra dữ dội tỏa sáng rực rỡ với ngọn lửa màu tím hồng đặc trưng của nguyên tố Potassium (K) và cột khói trắng dày.",
+      "condition": "Đun nóng chảy KClO₃ đến khoảng 400 °C rồi thả sucrose vào.",
+      "safety": "KClO₃ là chất oxi hóa cực mạnh, phản ứng tỏa nhiệt dữ dội có nguy cơ nổ; tuyệt đối không tự thực hiện ngoài phòng thí nghiệm chuyên dụng.",
+      "cues": [
+        {
+          "id": "prompt_06-q1",
+          "seconds": 14,
+          "at": "0:14",
+          "type": "single",
+          "question": "Khi đun nóng potassium chlorate (KClO₃), chất này giải phóng chất khí nào giúp đốt cháy mãnh liệt đường sucrose?",
+          "options": [
+            "N₂",
+            "O₂",
+            "H₂",
+            "CO₂"
+          ],
+          "answer": 1,
+          "explain": "KClO₃ bị nhiệt phân giải phóng lượng lớn khí oxygen (O₂), tạo môi trường oxi hóa cực mạnh đốt cháy ngay lập tức đường sucrose."
+        },
+        {
+          "id": "prompt_06-q2",
+          "seconds": 25,
+          "at": "0:25",
+          "type": "single",
+          "question": "Ngọn lửa màu tím hồng rực rỡ quan sát được trong bình tam giác là màu ngọn lửa đặc trưng của nguyên tố nào?",
+          "options": [
+            "Sodium (Na)",
+            "Copper (Cu)",
+            "Potassium (K)",
+            "Barium (Ba)"
+          ],
+          "answer": 2,
+          "explain": "Ion K⁺ bị kích thích nhiệt phát ra ánh sáng màu tím / tím hồng (lilac) rất đặc trưng của nguyên tố Potassium."
+        }
+      ]
     }
   ],
   "sources": [

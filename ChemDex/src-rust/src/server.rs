@@ -322,6 +322,10 @@ pub fn mime_for(path: &str) -> &'static str {
     "font/ttf"
   } else if lower.ends_with(".mp3") {
     "audio/mpeg"
+  } else if lower.ends_with(".mp4") || lower.ends_with(".m4v") {
+    "video/mp4"
+  } else if lower.ends_with(".webm") {
+    "video/webm"
   } else if lower.ends_with(".wav") {
     "audio/wav"
   } else if lower.ends_with(".glb") {

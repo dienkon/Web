@@ -679,7 +679,113 @@
       "licenseUrl": ""
     }
   ],
-  "mediaBlocks": [],
+  "mediaBlocks": [
+    {
+      "type": "video",
+      "curated": true,
+      "id": "pdf_H_01",
+      "section": "reactions",
+      "title": "Thí nghiệm điện phân dung dịch NaCl có phenolphthalein",
+      "desc": "Thí nghiệm thực tế · 2 câu hỏi tương tác theo mốc thời gian.",
+      "src": "/assets/periodic-table/videos/001_H/001_H_01_thi-nghiem-dien-phan-dung-dich-nacl-co-phenolphthalein.mp4",
+      "sourceUrl": "https://vt.tiktok.com/ZSs1x4H8n/",
+      "durationSeconds": 41.83,
+      "width": 540,
+      "height": 960,
+      "equations": [
+        "Cathode: 2H₂O + 2e⁻ → H₂↑ + 2OH⁻",
+        "Anode: 2Cl⁻ → Cl₂↑ + 2e⁻",
+        "2NaCl + 2H₂O → 2NaOH + H₂↑ + Cl₂↑",
+        "Cl₂ + 2NaOH → NaCl + NaClO + H₂O"
+      ],
+      "phenomenon": "Dung dịch chuyển màu hồng do NaOH tạo thành làm môi trường trở nên kiềm. Vì không có màng ngăn, Cl₂ có thể phản ứng với NaOH tạo NaCl và NaClO.",
+      "condition": "Điện phân dung dịch NaCl không màng ngăn, có nhỏ vài giọt phenolphthalein.",
+      "safety": "Cl₂ là khí độc, NaOH có tính ăn mòn; không tự thực hiện thí nghiệm ngoài phòng thí nghiệm có hệ thống kiểm soát khí độc.",
+      "cues": [
+        {
+          "id": "pdf_H_01-q1",
+          "seconds": 28,
+          "at": "0:28",
+          "type": "single",
+          "question": "Chất nào được tạo thành ở cathode trong quá trình điện phân?",
+          "options": [
+            "Cl₂",
+            "O₂",
+            "H₂",
+            "Na"
+          ],
+          "answer": 2,
+          "explain": "Tại cathode xảy ra quá trình khử nước: 2H₂O + 2e⁻ → H₂↑ + 2OH⁻, giải phóng khí H₂."
+        },
+        {
+          "id": "pdf_H_01-q2",
+          "seconds": 33,
+          "at": "0:33",
+          "type": "single",
+          "question": "Hiện tượng nào xảy ra khi điện phân dung dịch NaCl có phenolphthalein?",
+          "options": [
+            "Dung dịch chuyển sang màu hồng",
+            "Dung dịch chuyển sang màu xanh lam",
+            "Xuất hiện kết tủa trắng",
+            "Dung dịch mất màu hoàn toàn"
+          ],
+          "answer": 0,
+          "explain": "Dung dịch chuyển sang màu hồng do NaOH tạo thành ở cathode làm môi trường trở nên kiềm, khiến phenolphthalein hóa hồng."
+        }
+      ]
+    },
+    {
+      "type": "video",
+      "curated": true,
+      "id": "pdf_H_02",
+      "section": "reactions",
+      "title": "Thí nghiệm kẽm (Zn) tác dụng với dung dịch HCl loãng",
+      "desc": "Thí nghiệm thực tế · 2 câu hỏi tương tác theo mốc thời gian.",
+      "src": "/assets/periodic-table/videos/001_H/001_H_02_thi-nghiem-kem-zn-tac-dung-voi-dung-dich-hcl-loang.mp4",
+      "sourceUrl": "https://vt.tiktok.com/ZSs1Q8AUf/",
+      "durationSeconds": 77.67,
+      "width": 540,
+      "height": 960,
+      "equations": [
+        "Zn + 2HCl → ZnCl₂ + H₂↑"
+      ],
+      "phenomenon": "Zn tan dần và xuất hiện nhiều bọt khí H₂ không màu thoát ra.",
+      "condition": "Dung dịch HCl loãng.",
+      "safety": "HCl có tính ăn mòn và khí H₂ dễ cháy; tránh nguồn lửa khi làm thí nghiệm.",
+      "cues": [
+        {
+          "id": "pdf_H_02-q1",
+          "seconds": 20,
+          "at": "0:20",
+          "type": "single",
+          "question": "Hiện tượng nào xảy ra khi cho Zn vào dung dịch HCl?",
+          "options": [
+            "Zn tan dần, xuất hiện bọt khí không màu",
+            "Zn chuyển thành màu xanh",
+            "Xuất hiện kết tủa trắng",
+            "Có khí màu nâu thoát ra"
+          ],
+          "answer": 0,
+          "explain": "Zn phản ứng với HCl loãng theo phương trình Zn + 2HCl → ZnCl₂ + H₂↑ nên Zn tan dần và sủi bọt khí không màu."
+        },
+        {
+          "id": "pdf_H_02-q2",
+          "seconds": 40,
+          "at": "0:40",
+          "type": "single",
+          "question": "Trong phản ứng này, Zn đóng vai trò gì?",
+          "options": [
+            "Chất oxi hóa",
+            "Chất khử",
+            "Chất xúc tác",
+            "Chất kết tủa"
+          ],
+          "answer": 1,
+          "explain": "Số oxi hóa của Zn tăng từ 0 lên +2 (trong ZnCl₂) nên Zn nhường electron và đóng vai trò chất khử."
+        }
+      ]
+    }
+  ],
   "sources": [
     {
       "title": "001_H.docx — tài liệu người dùng",

@@ -1,4 +1,5 @@
-import { useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { categories, allElements } from "../../js/core.js";
 import {
   getSearchMatches,
@@ -157,9 +158,11 @@ export default function Home() {
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState("all");
   const [mode, setMode] = useState("category");
+  const [rippling, setRippling] = useState(false);
   const [cards, setCards] = useState(false);
   const [zoom, setZoom] = useState(100);
   const [hover, setHover] = useState(null);
+  const rippleTimer = useRef(0);
   const matches = getSearchMatches(query);
   const symbols = new Set(matches.map((el) => el.symbol));
   const filtered = allElements.filter((el) =>
@@ -169,8 +172,28 @@ export default function Home() {
   useLayoutEffect(() => {
     mountChatbotWidget();
     const symbol = getCurrentElementFromUrl();
-    if (symbol) interlinkElement(symbol);
+    if (symbol) interlinkElement(symbol, { immediate: true });
   }, []);
+  useEffect(() => () => clearTimeout(rippleTimer.current), []);
+
+  function switchHeatmapMode(nextMode) {
+    if (nextMode === mode) return;
+    clearTimeout(rippleTimer.current);
+    setRippling(true);
+    setMode(nextMode);
+    rippleTimer.current = setTimeout(() => setRippling(false), 720);
+  }
+
+  function switchCardsView(nextCards) {
+    if (nextCards === cards) return;
+    if (typeof window.__cdTransition === "function") {
+      window.__cdTransition("view-switch", () => {
+        flushSync(() => setCards(nextCards));
+      });
+    } else {
+      setCards(nextCards);
+    }
+  }
   return (
     <main className="flex-1 min-w-0 flex flex-col h-full overflow-hidden relative w-full">
       <Search {...{ query, setQuery, matches, filter, setFilter }} />
@@ -192,7 +215,7 @@ export default function Home() {
                   key={id}
                   data-heatmap={id}
                   aria-pressed={mode === id}
-                  onClick={() => setMode(id)}
+                  onClick={() => switchHeatmapMode(id)}
                   className={"pt-chip " + (mode === id ? "is-active" : "")}
                 >
                   {title}
@@ -209,7 +232,7 @@ export default function Home() {
                   id="btn-view-grid"
                   aria-pressed={!cards}
                   title="Xem dạng bảng 18 cột"
-                  onClick={() => setCards(false)}
+                  onClick={() => switchCardsView(false)}
                   className={"pt-seg-btn " + (!cards ? "is-active" : "")}
                 >
                   <i className="fa-solid fa-table-cells" />{" "}
@@ -218,7 +241,7 @@ export default function Home() {
                 <button
                   id="btn-view-cards"
                   aria-pressed={cards}
-                  onClick={() => setCards(true)}
+                  onClick={() => switchCardsView(true)}
                   className={"pt-seg-btn " + (cards ? "is-active" : "")}
                 >
                   <i className="fa-solid fa-grip" /> Thẻ di động
@@ -255,8 +278,9 @@ export default function Home() {
           </div>
           {mode !== "category" && (
             <div
+              key={mode}
               id="heatmap-legend"
-              className="px-4 py-2 bg-slate-900/75 text-xs flex flex-wrap items-center justify-between gap-3"
+              className="heatmap-legend-enter px-4 py-2 bg-slate-900/75 text-xs flex flex-wrap items-center justify-between gap-3"
             >
               <div className="flex items-center gap-2">
                 <span id="heatmap-min">{cfg.minText}</span>
@@ -301,7 +325,7 @@ export default function Home() {
               );
             })}
           </div>
-          <Grid {...{ mode, zoom, hover, filtered, cards }} />
+          <Grid {...{ mode, zoom, hover, filtered, cards, rippling }} />
           {cards && <Cards {...{ mode, filtered }} />}
         </div>
         <Article />

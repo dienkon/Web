@@ -754,6 +754,108 @@
       "src": "/assets/periodic-table/minerals/halite.glb",
       "preview": "/assets/periodic-table/minerals/halite.png",
       "desc": "NaCl. Khoáng vật hoặc mẫu tự sinh đại diện có liên quan tới nguồn gốc tự nhiên của nguyên tố. Mô hình hình thái tinh thể được ChemDex dựng bằng hình học: minh họa hình dáng, màu sắc gần đúng; không phải ảnh quét mẫu thật, không theo tỉ lệ và không biểu diễn tọa độ mạng tinh thể thực nghiệm."
+    },
+    {
+      "type": "video",
+      "curated": true,
+      "id": "pdf_Na_01",
+      "section": "reactions",
+      "title": "Thí nghiệm Sodium (Na) phản ứng với nước",
+      "desc": "Thí nghiệm thực tế · 2 câu hỏi tương tác theo mốc thời gian.",
+      "src": "/assets/periodic-table/videos/011_Na/011_Na_01_thi-nghiem-sodium-na-phan-ung-voi-nuoc.mp4",
+      "sourceUrl": "https://vt.tiktok.com/ZSskFCuDx/",
+      "durationSeconds": 45.42,
+      "width": 540,
+      "height": 960,
+      "equations": [
+        "2Na + 2H₂O → 2NaOH + H₂↑"
+      ],
+      "phenomenon": "Sodium nổi trên mặt nước, nóng chảy thành giọt cầu, chuyển động nhanh, sủi bọt khí H₂ mạnh và tạo dung dịch NaOH có tính kiềm.",
+      "condition": "Điều kiện thường.",
+      "safety": "Phản ứng có thể gây cháy hoặc nổ do nhiệt và khí hydrogen sinh ra. Không tự thực hiện thí nghiệm.",
+      "cues": [
+        {
+          "id": "pdf_Na_01-q1",
+          "seconds": 35,
+          "at": "0:35",
+          "type": "single",
+          "question": "Hiện tượng nào xảy ra khi cho sodium vào nước?",
+          "options": [
+            "Na nổi trên mặt nước, chuyển động nhanh, nóng chảy thành giọt cầu và sủi bọt khí",
+            "Na chìm xuống đáy và không phản ứng",
+            "Xuất hiện kết tủa trắng",
+            "Nước chuyển sang màu xanh"
+          ],
+          "answer": 0,
+          "explain": "Sodium có khối lượng riêng nhỏ hơn nước và nhiệt độ nóng chảy thấp (~98 °C), phản ứng tỏa nhiệt mạnh khiến Na nóng chảy thành giọt cầu và chạy trên mặt nước."
+        },
+        {
+          "id": "pdf_Na_01-q2",
+          "seconds": 40,
+          "at": "0:40",
+          "type": "single",
+          "question": "Sau khi phản ứng, dung dịch có môi trường gì?",
+          "options": [
+            "Acid",
+            "Base",
+            "Trung tính",
+            "Lưỡng tính"
+          ],
+          "answer": 1,
+          "explain": "Phản ứng tạo ra NaOH tan trong nước, là một base (kiềm) mạnh."
+        }
+      ]
+    },
+    {
+      "type": "video",
+      "curated": true,
+      "id": "prompt_03",
+      "section": "reactions",
+      "title": "Thí nghiệm Sodium (Na) phản ứng êm dịu với Ethanol (C₂H₅OH)",
+      "desc": "Thí nghiệm thực tế · 2 câu hỏi tương tác theo mốc thời gian.",
+      "src": "/assets/periodic-table/videos/011_Na/011_Na_02_na-tac-dung-voi-ethanol-c2h5oh.mp4",
+      "sourceUrl": "https://vt.tiktok.com/ZSG5FwHXb/",
+      "durationSeconds": 53.78,
+      "width": 540,
+      "height": 960,
+      "equations": [
+        "2Na + 2C₂H₅OH → 2C₂H₅ONa + H₂↑"
+      ],
+      "phenomenon": "Mẩu sodium chìm xuống đáy ống nghiệm chứa ethanol, phản ứng êm dịu hơn nhiều so với nước, sủi đều bọt khí H₂; khi nhỏ phenolphthalein dung dịch chuyển màu hồng tím đậm do tính base mạnh của C₂H₅ONa.",
+      "condition": "Điều kiện thường.",
+      "safety": "Ethanol và khí H₂ đều dễ cháy; sodium phản ứng mạnh với ẩm và ăn mòn da.",
+      "cues": [
+        {
+          "id": "prompt_03-q1",
+          "seconds": 25,
+          "at": "0:25",
+          "type": "single",
+          "question": "So với phản ứng giữa Sodium và nước, phản ứng của Sodium với ethanol diễn ra như thế nào?",
+          "options": [
+            "Êm dịu hơn và ít tỏa nhiệt hơn do nguyên tử H trong nhóm –OH của ethanol kém linh động hơn nước",
+            "Nổ mạnh hơn nhiều so với khi cho vào nước",
+            "Không xảy ra phản ứng hóa học",
+            "Tạo kết tủa đen không tan"
+          ],
+          "answer": 0,
+          "explain": "Nhóm ethyl (–C₂H₅) đẩy electron làm liên kết O–H trong ethanol ít phân cực hơn trong nước, nên Na phản ứng chậm và êm dịu hơn."
+        },
+        {
+          "id": "prompt_03-q2",
+          "seconds": 48,
+          "at": "0:48",
+          "type": "single",
+          "question": "Khi nhỏ phenolphthalein vào dung dịch sau phản ứng (Na + C₂H₅OH), dung dịch chuyển màu hồng tím chứng tỏ điều gì?",
+          "options": [
+            "Dung dịch có môi trường acid mạnh",
+            "Dung dịch tạo thành có tính base (kiềm) do sản phẩm sodium ethoxide (C₂H₅ONa)",
+            "Ethanol tự đổi màu phenolphthalein",
+            "Dung dịch hoàn toàn trung tính"
+          ],
+          "answer": 1,
+          "explain": "Sodium ethoxide (C₂H₅ONa) là một base mạnh (và dễ thủy phân tạo OH⁻), làm chất chỉ thị phenolphthalein chuyển màu hồng tím đậm."
+        }
+      ]
     }
   ],
   "sources": [

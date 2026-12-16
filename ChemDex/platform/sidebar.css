@@ -95,104 +95,266 @@
 #quick-search .result-kind { margin-left:auto; color:#94a3b8; font-size:10px; white-space:nowrap; }
 #quick-search .search-hint { display:flex; justify-content:space-between; gap:12px; padding-top:14px; margin-top:12px; border-top:1px solid #334155; }
 #quick-search .sr-only { position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip:rect(0,0,0,0); white-space:nowrap; border:0; }
-.chemdex-shell body[data-cd-standalone]:not([data-light-tool]) { color:#e2e8f0; background:#1e293b; padding-right:20px; padding-top:24px; padding-bottom:24px; }
-.chemdex-shell body[data-cd-standalone][data-light-tool] { color:#0f172a; background:#f8fafc; padding-right:20px; padding-top:24px; padding-bottom:24px; }
+.chemdex-shell body[data-cd-standalone] { color:#e2e8f0; background:#0f172a; padding-right:20px; padding-top:24px; padding-bottom:24px; }
+html[data-theme="light"].chemdex-shell body[data-cd-standalone] { color:#0f172a; background:#f8fafc; }
 .chemdex-shell body[data-cd-standalone] :is(#root) > main { margin:auto; }
 .chemdex-shell body[data-cd-standalone] :is(#root) > a.fixed { display:none; }
-.chemdex-shell [data-cd-standalone]:not([data-light-tool]) .glass-effect,.chemdex-shell [data-cd-standalone]:not([data-light-tool]) .bg-white { background:#253348; border-color:#475569; color:#e2e8f0; }
-.chemdex-shell [data-cd-standalone]:not([data-light-tool]) .text-slate-800,.chemdex-shell [data-cd-standalone]:not([data-light-tool]) .text-slate-900 { color:#e2e8f0; }
-.chemdex-shell [data-cd-standalone]:not([data-light-tool]) .text-slate-500,.chemdex-shell [data-cd-standalone]:not([data-light-tool]) .text-slate-600,.chemdex-shell [data-cd-standalone]:not([data-light-tool]) .text-slate-700 { color:#b2c1d5; }
-.chemdex-shell [data-cd-standalone]:not([data-light-tool]) input,.chemdex-shell [data-cd-standalone]:not([data-light-tool]) select { background:#334155; color:#e2e8f0; border-color:#475569; }
+html[data-theme="dark"].chemdex-shell [data-cd-standalone] .glass-effect,
+html[data-theme="dark"].chemdex-shell [data-cd-standalone] .bg-white,
+html[data-theme="dark"].chemdex-shell [data-cd-standalone] .bg-white\/90,
+html[data-theme="dark"].chemdex-shell [data-cd-standalone] .bg-white\/80 { background:#1e293b !important; border-color:#334155 !important; color:#f1f5f9 !important; }
+html[data-theme="dark"].chemdex-shell [data-cd-standalone] .bg-slate-50,
+html[data-theme="dark"].chemdex-shell [data-cd-standalone] .bg-slate-100,
+html[data-theme="dark"].chemdex-shell [data-cd-standalone] .bg-gray-50,
+html[data-theme="dark"].chemdex-shell [data-cd-standalone] .bg-gray-100 { background:#152033 !important; border-color:#334155 !important; color:#e2e8f0 !important; }
+html[data-theme="dark"].chemdex-shell [data-cd-standalone] .bg-blue-50,
+html[data-theme="dark"].chemdex-shell [data-cd-standalone] .bg-sky-50,
+html[data-theme="dark"].chemdex-shell [data-cd-standalone] .bg-indigo-50,
+html[data-theme="dark"].chemdex-shell [data-cd-standalone] .bg-cyan-50 { background:rgba(14, 165, 233, 0.14) !important; border-color:rgba(56, 189, 248, 0.35) !important; color:#bae6fd !important; }
+html[data-theme="dark"].chemdex-shell [data-cd-standalone] .bg-emerald-50,
+html[data-theme="dark"].chemdex-shell [data-cd-standalone] .bg-teal-50,
+html[data-theme="dark"].chemdex-shell [data-cd-standalone] .bg-green-50 { background:rgba(16, 185, 129, 0.15) !important; border-color:rgba(52, 211, 153, 0.35) !important; color:#a7f3d0 !important; }
+html[data-theme="dark"].chemdex-shell [data-cd-standalone] .bg-amber-50,
+html[data-theme="dark"].chemdex-shell [data-cd-standalone] .bg-yellow-50,
+html[data-theme="dark"].chemdex-shell [data-cd-standalone] .bg-orange-50 { background:rgba(245, 158, 11, 0.16) !important; border-color:rgba(251, 191, 36, 0.38) !important; color:#fde68a !important; }
+html[data-theme="dark"].chemdex-shell [data-cd-standalone] .bg-rose-50,
+html[data-theme="dark"].chemdex-shell [data-cd-standalone] .bg-red-50,
+html[data-theme="dark"].chemdex-shell [data-cd-standalone] .bg-pink-50 { background:rgba(244, 63, 94, 0.16) !important; border-color:rgba(251, 113, 133, 0.38) !important; color:#fecdd3 !important; }
+html[data-theme="dark"].chemdex-shell [data-cd-standalone] .bg-purple-50,
+html[data-theme="dark"].chemdex-shell [data-cd-standalone] .bg-violet-50 { background:rgba(168, 85, 247, 0.16) !important; border-color:rgba(192, 132, 252, 0.38) !important; color:#e9d5ff !important; }
+html[data-theme="dark"].chemdex-shell [data-cd-standalone] .text-slate-900,
+html[data-theme="dark"].chemdex-shell [data-cd-standalone] .text-slate-800,
+html[data-theme="dark"].chemdex-shell [data-cd-standalone] .text-gray-900,
+html[data-theme="dark"].chemdex-shell [data-cd-standalone] .text-gray-800 { color:#f1f5f9 !important; }
+html[data-theme="dark"].chemdex-shell [data-cd-standalone] .text-slate-700,
+html[data-theme="dark"].chemdex-shell [data-cd-standalone] .text-slate-600,
+html[data-theme="dark"].chemdex-shell [data-cd-standalone] .text-slate-500,
+html[data-theme="dark"].chemdex-shell [data-cd-standalone] .text-gray-700,
+html[data-theme="dark"].chemdex-shell [data-cd-standalone] .text-gray-600,
+html[data-theme="dark"].chemdex-shell [data-cd-standalone] .text-gray-500 { color:#cbd5e1 !important; }
+html[data-theme="dark"].chemdex-shell [data-cd-standalone] .border-slate-200,
+html[data-theme="dark"].chemdex-shell [data-cd-standalone] .border-slate-300,
+html[data-theme="dark"].chemdex-shell [data-cd-standalone] .border-gray-200 { border-color:#334155 !important; }
+html[data-theme="dark"].chemdex-shell [data-cd-standalone] input,
+html[data-theme="dark"].chemdex-shell [data-cd-standalone] select,
+html[data-theme="dark"].chemdex-shell [data-cd-standalone] textarea { background:#0f172a !important; color:#f1f5f9 !important; border-color:#475569 !important; }
+html[data-theme="dark"].chemdex-shell [data-cd-standalone] table thead th { background:#1e293b !important; color:#e2e8f0 !important; border-color:#334155 !important; }
+html[data-theme="dark"].chemdex-shell [data-cd-standalone] table tbody td { border-color:#334155 !important; color:#e2e8f0; }
+html[data-theme="light"].chemdex-shell [data-cd-standalone] .glass-effect { background:rgba(255,255,255,0.92); border-color:#e2e8f0; color:#0f172a; }
+html[data-theme="light"].chemdex-shell [data-cd-standalone] input,
+html[data-theme="light"].chemdex-shell [data-cd-standalone] select,
+html[data-theme="light"].chemdex-shell [data-cd-standalone] textarea { background:#ffffff; color:#0f172a; border-color:#cbd5e1; }
 @media(max-width:767px) { .chemdex-shell body[data-cd-standalone] { padding:68px 16px 24px; } #quick-search .result-kind { display:none; } }
 
-/* === Bright-White Cohesive Shell & Sidebar for Utilities Hub & Bright Tools === */
-html.chemdex-shell:has(body[data-page="tools"]),
-html.chemdex-shell:has(body[data-light-tool]) {
+/* === Unified Global Light Theme for Shell, Sidebar, Mobile Bar, Search & Guide === */
+html.chemdex-shell[data-theme="light"] {
   color-scheme: light;
   background: #f8fafc;
 }
-html.chemdex-shell:has(body[data-page="tools"]) #chemdex-sidebar,
-html.chemdex-shell:has(body[data-light-tool]) #chemdex-sidebar {
+html.chemdex-shell[data-theme="light"] body {
+  background: #f8fafc;
+  color: #0f172a;
+}
+html.chemdex-shell[data-theme="light"] #chemdex-sidebar {
   background: rgba(255, 255, 255, 0.96);
   border-right: 1px solid #e2e8f0;
   color: #475569;
   box-shadow: 4px 0 24px -16px rgba(15, 23, 42, 0.12);
 }
-html.chemdex-shell:has(body[data-page="tools"]) #chemdex-sidebar .cd-brand,
-html.chemdex-shell:has(body[data-light-tool]) #chemdex-sidebar .cd-brand {
+html.chemdex-shell[data-theme="light"] #chemdex-sidebar .cd-brand {
   color: #0284c7;
 }
-html.chemdex-shell:has(body[data-page="tools"]) #chemdex-sidebar .cd-brand .cd-nav-label > span,
-html.chemdex-shell:has(body[data-light-tool]) #chemdex-sidebar .cd-brand .cd-nav-label > span {
+html.chemdex-shell[data-theme="light"] #chemdex-sidebar .cd-brand .cd-nav-label > span {
   color: #0f172a;
 }
-html.chemdex-shell:has(body[data-page="tools"]) #chemdex-sidebar .cd-quick-search,
-html.chemdex-shell:has(body[data-light-tool]) #chemdex-sidebar .cd-quick-search {
+html.chemdex-shell[data-theme="light"] #chemdex-sidebar .cd-quick-search {
   background: #f1f5f9;
   border-color: #cbd5e1;
   color: #475569;
 }
-html.chemdex-shell:has(body[data-page="tools"]) #chemdex-sidebar .cd-nav-link,
-html.chemdex-shell:has(body[data-page="tools"]) #chemdex-sidebar summary,
-html.chemdex-shell:has(body[data-light-tool]) #chemdex-sidebar .cd-nav-link,
-html.chemdex-shell:has(body[data-light-tool]) #chemdex-sidebar summary {
+html.chemdex-shell[data-theme="light"] #chemdex-sidebar .cd-nav-link,
+html.chemdex-shell[data-theme="light"] #chemdex-sidebar summary {
   color: #475569;
 }
-html.chemdex-shell:has(body[data-page="tools"]) #chemdex-sidebar .cd-nav-link:hover,
-html.chemdex-shell:has(body[data-page="tools"]) #chemdex-sidebar summary:hover,
-html.chemdex-shell:has(body[data-light-tool]) #chemdex-sidebar .cd-nav-link:hover,
-html.chemdex-shell:has(body[data-light-tool]) #chemdex-sidebar summary:hover {
+html.chemdex-shell[data-theme="light"] #chemdex-sidebar .cd-nav-link:hover,
+html.chemdex-shell[data-theme="light"] #chemdex-sidebar summary:hover {
   color: #0f172a;
   background: #f1f5f9;
 }
-html.chemdex-shell:has(body[data-page="tools"]) #chemdex-sidebar [aria-current=page],
-html.chemdex-shell:has(body[data-light-tool]) #chemdex-sidebar [aria-current=page] {
+html.chemdex-shell[data-theme="light"] #chemdex-sidebar [aria-current=page] {
   color: #0369a1;
   background: linear-gradient(90deg, rgba(14, 165, 233, 0.14), rgba(56, 189, 248, 0.05));
   box-shadow: inset 3px 0 #0284c7;
 }
-html.chemdex-shell:has(body[data-page="tools"]) #chemdex-sidebar .cd-sidebar-bottom,
-html.chemdex-shell:has(body[data-light-tool]) #chemdex-sidebar .cd-sidebar-bottom {
+html.chemdex-shell[data-theme="light"] #chemdex-sidebar .cd-submenu {
+  border-left-color: #cbd5e1;
+}
+html.chemdex-shell[data-theme="light"] #chemdex-sidebar .cd-sidebar-bottom {
   border-top-color: #e2e8f0;
 }
-html.chemdex-shell:has(body[data-page="tools"]) #chemdex-sidebar .cd-utility-btn,
-html.chemdex-shell:has(body[data-page="tools"]) #chemdex-sidebar #cd-collapse,
-html.chemdex-shell:has(body[data-light-tool]) #chemdex-sidebar .cd-utility-btn,
-html.chemdex-shell:has(body[data-light-tool]) #chemdex-sidebar #cd-collapse {
-  color: #64748b;
+html.chemdex-shell[data-theme="light"] #chemdex-sidebar .cd-utility-btn,
+html.chemdex-shell[data-theme="light"] #chemdex-sidebar #cd-collapse {
+  color: #475569;
 }
-html.chemdex-shell:has(body[data-page="tools"]) #chemdex-sidebar .cd-utility-btn:hover,
-html.chemdex-shell:has(body[data-page="tools"]) #chemdex-sidebar #cd-collapse:hover,
-html.chemdex-shell:has(body[data-light-tool]) #chemdex-sidebar .cd-utility-btn:hover,
-html.chemdex-shell:has(body[data-light-tool]) #chemdex-sidebar #cd-collapse:hover {
+html.chemdex-shell[data-theme="light"] #chemdex-sidebar .cd-utility-btn:hover,
+html.chemdex-shell[data-theme="light"] #chemdex-sidebar #cd-collapse:hover {
   color: #0f172a;
   background: #f1f5f9;
 }
-html.chemdex-shell:has(body[data-page="tools"]) #chemdex-sidebar .cd-avatar,
-html.chemdex-shell:has(body[data-light-tool]) #chemdex-sidebar .cd-avatar {
+html.chemdex-shell[data-theme="light"] #chemdex-sidebar .cd-menu-close {
+  color: #334155;
+  background: #f1f5f9;
+}
+html.chemdex-shell[data-theme="light"] #chemdex-sidebar .cd-avatar {
   background: #e0f2fe;
   color: #0284c7;
 }
-html.chemdex-shell:has(body[data-page="tools"]) #chemdex-sidebar .cd-user strong,
-html.chemdex-shell:has(body[data-light-tool]) #chemdex-sidebar .cd-user strong {
+html.chemdex-shell[data-theme="light"] #chemdex-sidebar .cd-user strong {
   color: #0f172a;
 }
-html.chemdex-shell:has(body[data-page="tools"]) .cd-mobile-bar,
-html.chemdex-shell:has(body[data-light-tool]) .cd-mobile-bar {
+html.chemdex-shell[data-theme="light"] .cd-mobile-bar {
   background: rgba(255, 255, 255, 0.96);
   border-bottom-color: #e2e8f0;
 }
-html.chemdex-shell:has(body[data-page="tools"]) .cd-mobile-toggle,
-html.chemdex-shell:has(body[data-light-tool]) .cd-mobile-toggle {
+html.chemdex-shell[data-theme="light"] .cd-mobile-toggle {
   color: #0284c7;
 }
-html.chemdex-shell:has(body[data-page="tools"]) .cd-mobile-action,
-html.chemdex-shell:has(body[data-light-tool]) .cd-mobile-action {
+html.chemdex-shell[data-theme="light"] .cd-mobile-action {
   background: #f8fafc;
   border-color: #e2e8f0;
   color: #475569;
 }
-html.chemdex-shell:has(body[data-page="tools"]) body :is(#root) > footer {
+html.chemdex-shell[data-theme="light"] .cd-mobile-action:hover {
+  background: #e0f2fe;
+  color: #0369a1;
+  border-color: #38bdf8;
+}
+html.chemdex-shell[data-theme="light"] #quick-search {
+  background: #ffffff;
+  border-color: #cbd5e1;
+  color: #0f172a;
+  box-shadow: 0 24px 60px rgba(15, 23, 42, 0.16);
+}
+html.chemdex-shell[data-theme="light"] #quick-search .icon-button,
+html.chemdex-shell[data-theme="light"] #quick-search .search input {
+  background: #f8fafc;
+  border-color: #cbd5e1;
+  color: #0f172a;
+}
+html.chemdex-shell[data-theme="light"] #quick-search .search-result {
+  color: #0f172a;
+}
+html.chemdex-shell[data-theme="light"] #quick-search .search-result:hover,
+html.chemdex-shell[data-theme="light"] #quick-search .search-result:focus {
+  background: #f1f5f9;
+}
+html.chemdex-shell[data-theme="light"] #quick-search .result-mark {
+  background: #e0f2fe;
+  border-color: #bae6fd;
+  color: #0284c7;
+}
+html.chemdex-shell[data-theme="light"] #quick-search .search-result small,
+html.chemdex-shell[data-theme="light"] #quick-search .result-kind,
+html.chemdex-shell[data-theme="light"] #quick-search .search-hint {
+  color: #64748b;
+  border-top-color: #e2e8f0;
+}
+html.chemdex-shell[data-theme="light"] #cd-onboarding-dialog {
+  background: #ffffff;
+  border-color: #cbd5e1;
+  color: #0f172a;
+  box-shadow: 0 24px 64px rgba(15, 23, 42, 0.2);
+}
+html.chemdex-shell[data-theme="light"] #cd-onboarding-dialog h2,
+html.chemdex-shell[data-theme="light"] .cd-guide-detail-head h3,
+html.chemdex-shell[data-theme="light"] .cd-guide-card strong,
+html.chemdex-shell[data-theme="light"] .cd-guide-section h4,
+html.chemdex-shell[data-theme="light"] .cd-guide-example h4,
+html.chemdex-shell[data-theme="light"] .cd-guide-tips-box h4 {
+  color: #0f172a;
+}
+html.chemdex-shell[data-theme="light"] .cd-guide-sub,
+html.chemdex-shell[data-theme="light"] .cd-guide-purpose,
+html.chemdex-shell[data-theme="light"] .cd-guide-card p,
+html.chemdex-shell[data-theme="light"] .cd-guide-note,
+html.chemdex-shell[data-theme="light"] .cd-guide-count {
+  color: #475569;
+}
+html.chemdex-shell[data-theme="light"] .cd-guide-close,
+html.chemdex-shell[data-theme="light"] .cd-guide-secondary,
+html.chemdex-shell[data-theme="light"] .cd-guide-tab,
+html.chemdex-shell[data-theme="light"] .cd-guide-cat-btn,
+html.chemdex-shell[data-theme="light"] .cd-guide-search {
+  background: #f8fafc;
+  border-color: #cbd5e1;
+  color: #334155;
+}
+html.chemdex-shell[data-theme="light"] .cd-guide-tab.is-active,
+html.chemdex-shell[data-theme="light"] .cd-guide-cat-btn.is-active {
+  color: #ffffff;
+}
+html.chemdex-shell[data-theme="light"] .cd-guide-tabs,
+html.chemdex-shell[data-theme="light"] .cd-guide-foot {
+  border-color: #e2e8f0;
+}
+html.chemdex-shell[data-theme="light"] .cd-guide-card,
+html.chemdex-shell[data-theme="light"] .cd-guide-detail-head,
+html.chemdex-shell[data-theme="light"] .cd-guide-steps li {
+  background: #f8fafc;
+  border-color: #e2e8f0;
+  color: #1e293b;
+}
+html.chemdex-shell[data-theme="light"] .cd-guide-card:hover {
+  background: #f0f9ff;
+}
+html.chemdex-shell[data-theme="light"] .cd-guide-badge,
+html.chemdex-shell[data-theme="light"] .cd-guide-read-btn {
+  background: #e0f2fe;
+  border-color: #bae6fd;
+  color: #0369a1;
+}
+html.chemdex-shell[data-theme="light"] .cd-guide-cat-pill {
+  background: #e0f2fe;
+  color: #0369a1;
+  border-color: #bae6fd;
+}
+html.chemdex-shell[data-theme="light"] .cd-guide-here-pill {
+  background: #dcfce7;
+  color: #15803d;
+  border-color: #86efac;
+}
+html.chemdex-shell[data-theme="light"] .cd-step-num {
+  background: #e0f2fe;
+  color: #0369a1;
+  border-color: #7dd3fc;
+}
+html.chemdex-shell[data-theme="light"] .cd-guide-example {
+  background: #f0f9ff;
+  border-color: #bae6fd;
+}
+html.chemdex-shell[data-theme="light"] .cd-example-row strong {
+  color: #0369a1;
+}
+html.chemdex-shell[data-theme="light"] .cd-example-row span {
+  color: #1e293b;
+}
+html.chemdex-shell[data-theme="light"] .cd-guide-formulas li {
+  background: #f1f5f9;
+  border-color: #cbd5e1;
+  color: #0369a1;
+}
+html.chemdex-shell[data-theme="light"] .cd-guide-tips-box {
+  background: #fffbeb;
+  border-color: #fde68a;
+}
+html.chemdex-shell[data-theme="light"] .cd-guide-tips-box ul {
+  color: #92400e;
+}
+html.chemdex-shell[data-theme="light"] .cd-guide-go-link {
+  background: #e2e8f0;
+  color: #0f172a;
+}
+html.chemdex-shell[data-theme="light"] body :is(#root) > footer {
   background: #ffffff;
   border-top: 1px solid #e2e8f0;
   color: #64748b;
@@ -283,10 +445,350 @@ html.chemdex-shell:has(body[data-page="tools"]) body :is(#root) > footer {
 .cd-guide-card strong { font-size: 13px; color: #f8fafc; line-height: 1.3; }
 .cd-guide-card p { margin: 0; font-size: 11.5px; color: #94a3b8; line-height: 1.45; }
 .cd-guide-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-top: 16px; padding-top: 14px; border-top: 1px solid #334155; }
+.cd-guide-foot-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .cd-guide-note { font-size: 12px; color: #94a3b8; }
 .cd-guide-done { padding: 9px 18px; border: 0; border-radius: 10px; background: linear-gradient(135deg, #2563eb, #0891b2); color: #fff; font-weight: 700; font-size: 13px; cursor: pointer; }
 .cd-guide-done:hover { filter: brightness(1.08); }
+.cd-guide-secondary { padding: 8px 14px; border: 1px solid #475569; border-radius: 10px; background: #1e293b; color: #cbd5e1; font-weight: 600; font-size: 12.5px; cursor: pointer; }
+.cd-guide-secondary:hover { background: #334155; color: #f8fafc; }
+.cd-guide-tabs { display: flex; gap: 8px; margin-bottom: 14px; border-bottom: 1px solid #334155; padding-bottom: 10px; flex-wrap: wrap; }
+.cd-guide-tab { padding: 8px 14px; border-radius: 10px; border: 1px solid #334155; background: #1e293b; color: #94a3b8; font-weight: 700; font-size: 12.5px; cursor: pointer; transition: all .16s ease; }
+.cd-guide-tab:hover { color: #e2e8f0; border-color: #475569; }
+.cd-guide-tab.is-active { background: linear-gradient(135deg, #0284c7, #2563eb); color: #fff; border-color: transparent; box-shadow: 0 4px 14px rgba(37, 99, 235, 0.35); }
+.cd-guide-body { display: flex; flex-direction: column; gap: 12px; }
+.cd-guide-detail { display: flex; flex-direction: column; gap: 14px; }
+.cd-guide-detail-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; padding: 14px; border-radius: 14px; background: #1e293b; border: 1px solid color-mix(in srgb, var(--guide-accent, #38bdf8) 45%, #334155); }
+.cd-guide-detail-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-bottom: 6px; }
+.cd-guide-cat-pill { font-size: 10.5px; font-weight: 700; padding: 2px 8px; border-radius: 999px; background: rgba(56, 189, 248, 0.14); color: #7dd3fc; border: 1px solid rgba(56, 189, 248, 0.3); }
+.cd-guide-detail-head h3 { margin: 0 0 6px; font-size: 16.5px; font-weight: 800; color: #f8fafc; }
+.cd-guide-purpose { margin: 0; font-size: 13px; color: #cbd5e1; line-height: 1.55; max-width: 620px; }
+.cd-guide-open-btn { padding: 8px 14px; border-radius: 10px; background: #0284c7; color: #fff; font-weight: 700; font-size: 12px; text-decoration: none; white-space: nowrap; }
+.cd-guide-open-btn:hover { background: #0369a1; }
+.cd-guide-here-pill { padding: 5px 10px; border-radius: 999px; background: rgba(16, 185, 129, 0.16); color: #6ee7b7; border: 1px solid rgba(16, 185, 129, 0.35); font-size: 11px; font-weight: 700; white-space: nowrap; }
+.cd-guide-section h4, .cd-guide-example h4, .cd-guide-tips-box h4 { margin: 0 0 8px; font-size: 13px; font-weight: 800; color: #e2e8f0; }
+.cd-guide-steps { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.cd-guide-steps li { display: flex; align-items: flex-start; gap: 10px; padding: 10px 12px; border-radius: 11px; background: #1e293bb3; border: 1px solid #334155; font-size: 13px; line-height: 1.55; color: #e2e8f0; }
+.cd-step-num { display: grid; place-items: center; width: 24px; height: 24px; border-radius: 8px; background: color-mix(in srgb, var(--guide-accent, #38bdf8) 25%, #0f172a); color: #f8fafc; border: 1px solid color-mix(in srgb, var(--guide-accent, #38bdf8) 55%, #334155); font-size: 11.5px; font-weight: 800; flex-shrink: 0; margin-top: 1px; }
+.cd-guide-example { padding: 12px 14px; border-radius: 12px; background: rgba(14, 165, 233, 0.1); border: 1px solid rgba(56, 189, 248, 0.32); display: flex; flex-direction: column; gap: 6px; font-size: 12.5px; }
+.cd-example-row strong { color: #7dd3fc; }
+.cd-example-row span { color: #e2e8f0; }
+.cd-guide-formulas { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.cd-guide-formulas li { padding: 8px 11px; border-radius: 9px; background: #02061799; border: 1px solid #334155; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12px; color: #bae6fd; line-height: 1.45; }
+.cd-guide-tips-box { padding: 12px 14px; border-radius: 12px; background: rgba(245, 158, 11, 0.1); border: 1px solid rgba(251, 191, 36, 0.32); }
+.cd-guide-tips-box ul { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 5px; font-size: 12.5px; color: #fde68a; line-height: 1.5; }
+.cd-guide-controls { display: flex; flex-direction: column; gap: 10px; }
+.cd-guide-search { width: 100%; padding: 10px 12px; border-radius: 10px; border: 1px solid #475569; background: #1e293b; color: #f8fafc; font: inherit; font-size: 13px; }
+.cd-guide-search:focus { outline: 2px solid #38bdf8; border-color: #38bdf8; }
+.cd-guide-cat-bar { display: flex; flex-wrap: wrap; gap: 6px; }
+.cd-guide-cat-btn { padding: 5px 10px; border-radius: 999px; border: 1px solid #334155; background: #1e293b; color: #cbd5e1; font-size: 11.5px; font-weight: 600; cursor: pointer; }
+.cd-guide-cat-btn.is-active { background: #0284c7; color: #fff; border-color: #38bdf8; }
+.cd-guide-count { font-size: 11.5px; color: #94a3b8; }
+.cd-guide-card.is-current { border-color: #38bdf8; box-shadow: 0 0 0 1px rgba(56, 189, 248, 0.45); }
+.cd-guide-card-actions { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: auto; padding-top: 8px; }
+.cd-guide-read-btn { flex: 1; padding: 6px 10px; border-radius: 8px; border: 1px solid #475569; background: #0f172a; color: #7dd3fc; font-size: 11.5px; font-weight: 700; cursor: pointer; text-align: center; }
+.cd-guide-read-btn:hover { background: #0284c7; color: #fff; border-color: #0284c7; }
+.cd-guide-go-link { padding: 6px 10px; border-radius: 8px; background: #334155; color: #f8fafc; font-size: 11.5px; font-weight: 700; text-decoration: none; white-space: nowrap; }
+.cd-guide-go-link:hover { background: #475569; }
 @media (max-width: 600px) {
-  #cd-onboarding-dialog { padding: 16px; }
+  #cd-onboarding-dialog { padding: 14px; }
   .cd-guide-grid { grid-template-columns: 1fr; }
+}
+
+/* === Smooth Scene Transitions (MPA Cross-Document + Theme + Element Morph + Dialogs) === */
+@view-transition {
+  navigation: auto;
+}
+
+/* Keep sidebar & mobile topbar pinned smoothly across page navigations,
+   but release them during theme-switch so the circular wave sweeps seamlessly over everything */
+html:not(.cd-theme-switching):not([data-vt-kind="theme"]) #chemdex-sidebar {
+  view-transition-name: cd-sidebar;
+}
+html:not(.cd-theme-switching):not([data-vt-kind="theme"]) .cd-mobile-bar {
+  view-transition-name: cd-mobile-bar;
+}
+html.cd-theme-switching #chemdex-sidebar,
+html.cd-theme-switching .cd-mobile-bar,
+html[data-vt-kind="theme"] #chemdex-sidebar,
+html[data-vt-kind="theme"] .cd-mobile-bar {
+  view-transition-name: none !important;
+}
+
+::view-transition-group(cd-sidebar),
+::view-transition-group(cd-mobile-bar) {
+  animation-duration: 0.28s;
+  animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+  z-index: 50;
+}
+
+/* Default MPA cross-document glide (when not running a custom same-document transition) */
+html:not([data-vt-kind])::view-transition-old(root) {
+  animation: cdSceneOut 0.24s cubic-bezier(0.4, 0, 1, 1) both;
+}
+html:not([data-vt-kind])::view-transition-new(root) {
+  animation: cdSceneIn 0.34s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+@keyframes cdSceneOut {
+  from { opacity: 1; transform: translateY(0) scale(1); }
+  to { opacity: 0; transform: translateY(-8px) scale(0.994); }
+}
+@keyframes cdSceneIn {
+  from { opacity: 0; transform: translateY(12px) scale(0.994); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+/* Theme switch circular radial wave (driven via WAAPI in sidebar.js) */
+html[data-vt-kind="theme"]::view-transition-group(root),
+html[data-vt-kind="theme"]::view-transition-old(root),
+html[data-vt-kind="theme"]::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+html[data-vt-kind="theme"]::view-transition-old(root) {
+  z-index: 1;
+}
+html[data-vt-kind="theme"]::view-transition-new(root) {
+  z-index: 9999;
+  will-change: clip-path, filter;
+}
+
+/* Periodic Table <-> Element Detail shared-element tile morph */
+html[data-vt-kind="element-in"]::view-transition-old(root) {
+  animation: cdElemTableOut 0.28s cubic-bezier(0.4, 0, 0.2, 1) both;
+}
+html[data-vt-kind="element-in"]::view-transition-new(root) {
+  animation: cdElemDetailIn 0.38s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+html[data-vt-kind="element-out"]::view-transition-old(root) {
+  animation: cdElemDetailOut 0.24s cubic-bezier(0.4, 0, 1, 1) both;
+}
+html[data-vt-kind="element-out"]::view-transition-new(root) {
+  animation: cdElemTableIn 0.36s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+::view-transition-group(cd-element-tile) {
+  animation-duration: 0.44s;
+  animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+  z-index: 80;
+}
+::view-transition-old(cd-element-tile),
+::view-transition-new(cd-element-tile) {
+  height: 100%;
+  width: 100%;
+  overflow: clip;
+  border-radius: 18px;
+}
+
+/* Prev / Next element directional horizontal slide */
+html[data-vt-kind="element-next"]::view-transition-old(root) {
+  animation: cdSlideOutLeft 0.26s cubic-bezier(0.4, 0, 0.2, 1) both;
+}
+html[data-vt-kind="element-next"]::view-transition-new(root) {
+  animation: cdSlideInRight 0.36s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+html[data-vt-kind="element-prev"]::view-transition-old(root) {
+  animation: cdSlideOutRight 0.26s cubic-bezier(0.4, 0, 0.2, 1) both;
+}
+html[data-vt-kind="element-prev"]::view-transition-new(root) {
+  animation: cdSlideInLeft 0.36s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* Grid <-> Cards view switch cross-morph */
+html[data-vt-kind="view-switch"]::view-transition-old(root) {
+  animation: cdViewFadeOut 0.2s ease-out both;
+}
+html[data-vt-kind="view-switch"]::view-transition-new(root) {
+  animation: cdViewFadeIn 0.32s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes cdElemTableOut {
+  from { opacity: 1; transform: scale(1); }
+  to { opacity: 0; transform: scale(0.975); }
+}
+@keyframes cdElemDetailIn {
+  from { opacity: 0; transform: translateY(16px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes cdElemDetailOut {
+  from { opacity: 1; transform: translateY(0); }
+  to { opacity: 0; transform: translateY(14px); }
+}
+@keyframes cdElemTableIn {
+  from { opacity: 0; transform: scale(0.98); }
+  to { opacity: 1; transform: scale(1); }
+}
+@keyframes cdSlideOutLeft {
+  from { opacity: 1; transform: translateX(0); }
+  to { opacity: 0; transform: translateX(-34px); }
+}
+@keyframes cdSlideInRight {
+  from { opacity: 0; transform: translateX(34px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+@keyframes cdSlideOutRight {
+  from { opacity: 1; transform: translateX(0); }
+  to { opacity: 0; transform: translateX(34px); }
+}
+@keyframes cdSlideInLeft {
+  from { opacity: 0; transform: translateX(-34px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+@keyframes cdViewFadeOut {
+  from { opacity: 1; transform: scale(1); }
+  to { opacity: 0; transform: scale(0.985); }
+}
+@keyframes cdViewFadeIn {
+  from { opacity: 0; transform: scale(0.985) translateY(8px); }
+  to { opacity: 1; transform: scale(1) translateY(0); }
+}
+
+/* Top Luminous Route Progress Bar */
+#cd-nav-progress {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+  z-index: 100000;
+  pointer-events: none;
+  transform-origin: left center;
+  transform: scaleX(0);
+  opacity: 0;
+  background: linear-gradient(90deg, #0ea5e9 0%, #38bdf8 45%, #818cf8 78%, #22d3ee 100%);
+  box-shadow: 0 0 12px rgba(56, 189, 248, 0.72), 0 0 4px rgba(129, 140, 248, 0.55);
+  transition: transform 0.25s ease, opacity 0.22s ease;
+}
+#cd-nav-progress.is-loading {
+  opacity: 1;
+  animation: cdNavProgressSweep 1.8s cubic-bezier(0.12, 0.85, 0.24, 1) forwards;
+}
+#cd-nav-progress.is-done {
+  opacity: 0;
+  transform: scaleX(1);
+}
+@keyframes cdNavProgressSweep {
+  0% { transform: scaleX(0.06); }
+  45% { transform: scaleX(0.62); }
+  100% { transform: scaleX(0.88); }
+}
+
+/* Native <dialog> Smooth Spring Entrance & Backdrop Blur Fade */
+#quick-search,
+#cd-onboarding-dialog {
+  opacity: 0;
+  transform: translateY(12px) scale(0.96);
+  transition:
+    opacity 0.24s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+    display 0.24s allow-discrete,
+    overlay 0.24s allow-discrete;
+}
+#quick-search[open],
+#cd-onboarding-dialog[open] {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+}
+@starting-style {
+  #quick-search[open],
+  #cd-onboarding-dialog[open] {
+    opacity: 0;
+    transform: translateY(14px) scale(0.95);
+  }
+}
+#quick-search::backdrop,
+#cd-onboarding-dialog::backdrop {
+  opacity: 0;
+  transition:
+    opacity 0.24s ease,
+    display 0.24s allow-discrete,
+    overlay 0.24s allow-discrete;
+}
+#quick-search[open]::backdrop,
+#cd-onboarding-dialog[open]::backdrop {
+  opacity: 1;
+}
+@starting-style {
+  #quick-search[open]::backdrop,
+  #cd-onboarding-dialog[open]::backdrop {
+    opacity: 0;
+  }
+}
+
+/* Freeze nested CSS transitions during View Transition snapshot capture so the radial wipe is razor-sharp */
+html.cd-theme-switching *,
+html.cd-theme-switching *::before,
+html.cd-theme-switching *::after {
+  transition-duration: 0s !important;
+}
+
+/* Theme toggle button accent & icon pop micro-interaction */
+#chemdex-sidebar #cd-theme-toggle > svg,
+#cd-mobile-theme > svg {
+  color: #fbbf24;
+  transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1), color 0.2s ease;
+}
+html.chemdex-shell[data-theme="light"] #chemdex-sidebar #cd-theme-toggle > svg,
+html.chemdex-shell[data-theme="light"] #cd-mobile-theme > svg {
+  color: #4f46e5;
+}
+#chemdex-sidebar #cd-theme-toggle:hover > svg,
+#cd-mobile-theme:hover > svg {
+  transform: rotate(18deg) scale(1.1);
+}
+#chemdex-sidebar #cd-theme-toggle.cd-theme-pop > svg,
+#cd-mobile-theme.cd-theme-pop > svg {
+  animation: cdThemeIconPop 0.48s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+@keyframes cdThemeIconPop {
+  0% { transform: rotate(-85deg) scale(0.45); opacity: 0.35; }
+  65% { transform: rotate(14deg) scale(1.18); opacity: 1; }
+  100% { transform: rotate(0deg) scale(1); opacity: 1; }
+}
+
+/* Fallback radial scene wave when browser lacks document.startViewTransition */
+#cd-theme-veil {
+  position: fixed;
+  inset: 0;
+  z-index: 99999;
+  pointer-events: none;
+  will-change: clip-path, opacity;
+}
+#cd-theme-veil.is-to-light {
+  background: radial-gradient(
+    circle at var(--cd-tx, 50%) var(--cd-ty, 50%),
+    #ffffff 0%,
+    #f0f9ff 58%,
+    #e0f2fe 100%
+  );
+}
+#cd-theme-veil.is-to-dark {
+  background: radial-gradient(
+    circle at var(--cd-tx, 50%) var(--cd-ty, 50%),
+    #1e293b 0%,
+    #0f172a 60%,
+    #020617 100%
+  );
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
+  #quick-search,
+  #cd-onboarding-dialog,
+  #quick-search::backdrop,
+  #cd-onboarding-dialog::backdrop,
+  #cd-nav-progress {
+    transition: none !important;
+    animation: none !important;
+  }
+  #chemdex-sidebar #cd-theme-toggle.cd-theme-pop > svg,
+  #cd-mobile-theme.cd-theme-pop > svg {
+    animation: none !important;
+  }
+  #chemdex-sidebar #cd-theme-toggle:hover > svg,
+  #cd-mobile-theme:hover > svg {
+    transform: none !important;
+  }
 }

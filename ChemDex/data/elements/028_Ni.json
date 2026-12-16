@@ -856,6 +856,57 @@
       "src": "/assets/periodic-table/minerals/pentlandite.glb",
       "preview": "/assets/periodic-table/minerals/pentlandite.png",
       "desc": "(Fe,Ni)₉S₈. Khoáng vật hoặc mẫu tự sinh đại diện có liên quan tới nguồn gốc tự nhiên của nguyên tố. Mô hình hình thái tinh thể được ChemDex dựng bằng hình học: minh họa hình dáng, màu sắc gần đúng; không phải ảnh quét mẫu thật, không theo tỉ lệ và không biểu diễn tọa độ mạng tinh thể thực nghiệm."
+    },
+    {
+      "type": "video",
+      "curated": true,
+      "id": "pdf_Ni_01",
+      "section": "reactions",
+      "title": "Thí nghiệm dung dịch NiSO₄ tác dụng với NaOH",
+      "desc": "Thí nghiệm thực tế · 2 câu hỏi tương tác theo mốc thời gian.",
+      "src": "/assets/periodic-table/videos/028_Ni/028_Ni_01_thi-nghiem-dung-dich-niso-tac-dung-voi-naoh.mp4",
+      "sourceUrl": "https://vt.tiktok.com/ZSGYGoQoJ/",
+      "durationSeconds": 18.6,
+      "width": 540,
+      "height": 960,
+      "equations": [
+        "NiSO₄ + 2NaOH → Ni(OH)₂↓ + Na₂SO₄"
+      ],
+      "phenomenon": "Xuất hiện kết tủa màu xanh lục nhạt đặc trưng của nickel(II) hydroxide Ni(OH)₂.",
+      "condition": "Điều kiện thường.",
+      "safety": "NiSO₄ có độc tính và có thể gây dị ứng da. Tránh tiếp xúc trực tiếp.",
+      "cues": [
+        {
+          "id": "pdf_Ni_01-q1",
+          "seconds": 10,
+          "at": "0:10",
+          "type": "single",
+          "question": "Khi cho dung dịch NiSO₄ tác dụng với NaOH, hiện tượng nào xảy ra?",
+          "options": [
+            "Xuất hiện kết tủa xanh lục.",
+            "Xuất hiện kết tủa trắng.",
+            "Xuất hiện kết tủa vàng.",
+            "Xuất hiện khí không màu."
+          ],
+          "answer": 0,
+          "explain": "Ion Ni²⁺ tác dụng với OH⁻ tạo kết tủa Ni(OH)₂ có màu xanh lục đặc trưng."
+        },
+        {
+          "id": "pdf_Ni_01-q2",
+          "seconds": 16,
+          "at": "0:16",
+          "type": "single",
+          "question": "Chất kết tủa xanh lục tạo thành trong phản ứng là chất nào?",
+          "options": [
+            "NiO",
+            "Ni(OH)₂",
+            "NiCl₂",
+            "NiSO₄"
+          ],
+          "answer": 1,
+          "explain": "Theo phương trình NiSO₄ + 2NaOH → Ni(OH)₂↓ + Na₂SO₄, kết tủa màu xanh lục là Ni(OH)₂."
+        }
+      ]
     }
   ],
   "sources": [

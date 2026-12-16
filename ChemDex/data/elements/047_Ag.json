@@ -752,6 +752,108 @@
       "src": "/assets/periodic-table/minerals/acanthite.glb",
       "preview": "/assets/periodic-table/minerals/acanthite.png",
       "desc": "Ag₂S. Khoáng vật hoặc mẫu tự sinh đại diện có liên quan tới nguồn gốc tự nhiên của nguyên tố. Mô hình hình thái tinh thể được ChemDex dựng bằng hình học: minh họa hình dáng, màu sắc gần đúng; không phải ảnh quét mẫu thật, không theo tỉ lệ và không biểu diễn tọa độ mạng tinh thể thực nghiệm."
+    },
+    {
+      "type": "video",
+      "curated": true,
+      "id": "pdf_Ag_01",
+      "section": "reactions",
+      "title": "Thí nghiệm Đồng (Cu) tác dụng với dung dịch AgNO₃",
+      "desc": "Thí nghiệm thực tế · 2 câu hỏi tương tác theo mốc thời gian.",
+      "src": "/assets/periodic-table/videos/047_Ag/047_Ag_01_thi-nghiem-dong-cu-tac-dung-voi-dung-dich-agno.mp4",
+      "sourceUrl": "https://vt.tiktok.com/ZSG6J3wCC/",
+      "durationSeconds": 12.23,
+      "width": 540,
+      "height": 960,
+      "equations": [
+        "Cu + 2AgNO₃ → Cu(NO₃)₂ + 2Ag↓"
+      ],
+      "phenomenon": "Có lớp tinh thể bạc màu xám trắng bám trên thanh đồng, dung dịch dần chuyển từ không màu sang màu xanh lam của Cu(NO₃)₂.",
+      "condition": "Điều kiện thường.",
+      "safety": "Dung dịch AgNO₃ có thể gây ố da và kích ứng mắt; tránh tiếp xúc trực tiếp.",
+      "cues": [
+        {
+          "id": "pdf_Ag_01-q1",
+          "seconds": 8,
+          "at": "0:08",
+          "type": "single",
+          "question": "Khi cho đồng (Cu) vào dung dịch AgNO₃, hiện tượng nào xảy ra?",
+          "options": [
+            "Xuất hiện kết tủa trắng.",
+            "Có lớp bạc màu xám trắng bám trên thanh đồng, dung dịch chuyển sang màu xanh.",
+            "Xuất hiện khí không màu.",
+            "Dung dịch chuyển sang màu vàng."
+          ],
+          "answer": 1,
+          "explain": "Cu đẩy Ag ra khỏi dung dịch muối tạo lớp bạc kim loại màu xám trắng bám trên thanh đồng và tạo ion Cu²⁺ làm dung dịch hóa xanh."
+        },
+        {
+          "id": "pdf_Ag_01-q2",
+          "seconds": 11,
+          "at": "0:11",
+          "type": "single",
+          "question": "Trong phản ứng Cu + AgNO₃, chất nào đóng vai trò chất oxi hóa?",
+          "options": [
+            "Cu",
+            "Ag",
+            "AgNO₃",
+            "Cu(NO₃)₂"
+          ],
+          "answer": 2,
+          "explain": "Ion Ag⁺ trong AgNO₃ nhận electron để giảm số oxi hóa từ +1 xuống 0 (Ag), nên AgNO₃ là chất oxi hóa."
+        }
+      ]
+    },
+    {
+      "type": "video",
+      "curated": true,
+      "id": "prompt_36",
+      "section": "reactions",
+      "title": "Thí nghiệm phản ứng tráng gương (thuốc thử Tollens) giữa [Ag(NH₃)₂]OH và Glucose",
+      "desc": "Thí nghiệm thực tế · 2 câu hỏi tương tác theo mốc thời gian.",
+      "src": "/assets/periodic-table/videos/047_Ag/047_Ag_02_phan-ung-trang-guong-tollens-agno3-nh3-glucose.mp4",
+      "sourceUrl": "https://vt.tiktok.com/ZSGaCxBKh/",
+      "durationSeconds": 47.07,
+      "width": 540,
+      "height": 960,
+      "equations": [
+        "HOCH₂(CHOH)₄CHO + 2[Ag(NH₃)₂]OH → HOCH₂(CHOH)₄COONH₄ + 2Ag↓ + 3NH₃ + H₂O"
+      ],
+      "phenomenon": "Khi đun nhẹ hỗn hợp dung dịch thuốc thử Tollens (AgNO₃ trong NH₃ dư) với glucose, ion Ag⁺ bị khử thành kim loại bạc (Ag) sáng bóng bám đều lên thành bình thủy tinh như gương.",
+      "condition": "Đun nóng nhẹ (cách thủy) trong lọ thủy tinh sạch.",
+      "safety": "Dung dịch Tollens để lâu có thể tạo hợp chất bạc nổ; cần xử lý hủy ngay sau thí nghiệm.",
+      "cues": [
+        {
+          "id": "prompt_36-q1",
+          "seconds": 22,
+          "at": "0:22",
+          "type": "single",
+          "question": "Trong phản ứng tráng gương với glucose, ion Ag⁺ trong thuốc thử Tollens bị khử tạo thành chất nào bám lên thành bình?",
+          "options": [
+            "Ag₂O",
+            "AgCl",
+            "Kim loại Bạc (Ag)",
+            "AgNO₃"
+          ],
+          "answer": 2,
+          "explain": "Nhóm aldehyde (–CHO) của glucose khử ion Ag⁺ xuống đơn chất kim loại Ag sáng bóng bám trên thành thủy tinh."
+        },
+        {
+          "id": "prompt_36-q2",
+          "seconds": 40,
+          "at": "0:40",
+          "type": "single",
+          "question": "Để chuẩn bị thuốc thử Tollens, người ta nhỏ từ từ dung dịch nào vào AgNO₃ cho đến khi kết tủa vừa tan hết?",
+          "options": [
+            "Dung dịch NH₃",
+            "Dung dịch HCl",
+            "Dung dịch H₂SO₄",
+            "Nước cất"
+          ],
+          "answer": 0,
+          "explain": "Nhỏ dung dịch NH₃ vào AgNO₃ tạo phức bạc ammine [Ag(NH₃)₂]⁺ tan trong nước (thuốc thử Tollens)."
+        }
+      ]
     }
   ],
   "sources": [

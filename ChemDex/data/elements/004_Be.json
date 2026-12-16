@@ -683,6 +683,57 @@
       "src": "/assets/periodic-table/minerals/beryl.glb",
       "preview": "/assets/periodic-table/minerals/beryl.png",
       "desc": "Be₃Al₂Si₆O₁₈. Khoáng vật hoặc mẫu tự sinh đại diện có liên quan tới nguồn gốc tự nhiên của nguyên tố. Mô hình hình thái tinh thể được ChemDex dựng bằng hình học: minh họa hình dáng, màu sắc gần đúng; không phải ảnh quét mẫu thật, không theo tỉ lệ và không biểu diễn tọa độ mạng tinh thể thực nghiệm."
+    },
+    {
+      "type": "video",
+      "curated": true,
+      "id": "pdf_Be_01",
+      "section": "reactions",
+      "title": "Thí nghiệm đốt cháy Beryllium (Be) trong oxygen",
+      "desc": "Thí nghiệm thực tế · 2 câu hỏi tương tác theo mốc thời gian.",
+      "src": "/assets/periodic-table/videos/004_Be/004_Be_01_thi-nghiem-dot-chay-beryllium-be-trong-oxygen.mp4",
+      "sourceUrl": "https://vt.tiktok.com/ZSs1QcVhX/",
+      "durationSeconds": 69.74,
+      "width": 534,
+      "height": 960,
+      "equations": [
+        "2Be + O₂ → 2BeO"
+      ],
+      "phenomenon": "Beryllium cháy sáng trong oxygen tạo ra beryllium oxide (BeO).",
+      "condition": "Đốt nóng trong oxygen.",
+      "safety": "Beryllium rất độc; không tự thực hiện thí nghiệm đốt cháy hoặc tiếp xúc với bụi, khói chứa Be.",
+      "cues": [
+        {
+          "id": "pdf_Be_01-q1",
+          "seconds": 45,
+          "at": "0:45",
+          "type": "single",
+          "question": "Beryllium có đặc điểm độc tính như thế nào?",
+          "options": [
+            "Không độc",
+            "Độc tính cao, đặc biệt khi hít phải bụi",
+            "Chỉ độc khi hòa tan trong nước",
+            "Chỉ độc ở nhiệt độ cao"
+          ],
+          "answer": 1,
+          "explain": "Beryllium và các hợp chất/bụi của nó có độc tính rất cao, đặc biệt nguy hiểm cho phổi khi hít phải."
+        },
+        {
+          "id": "pdf_Be_01-q2",
+          "seconds": 57,
+          "at": "0:57",
+          "type": "single",
+          "question": "Khi đốt cháy Beryllium trong oxygen, sản phẩm tạo thành là gì?",
+          "options": [
+            "BeCl₂",
+            "Be(OH)₂",
+            "BeO",
+            "BeH₂"
+          ],
+          "answer": 2,
+          "explain": "Beryllium tác dụng với oxygen khi đốt cháy tạo thành beryllium oxide theo phương trình 2Be + O₂ → 2BeO."
+        }
+      ]
     }
   ],
   "sources": [

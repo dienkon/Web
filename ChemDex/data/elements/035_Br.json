@@ -511,7 +511,110 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/de/deed.en"
     }
   ],
-  "mediaBlocks": [],
+  "mediaBlocks": [
+    {
+      "type": "video",
+      "curated": true,
+      "id": "pdf_Br_01",
+      "section": "reactions",
+      "title": "Thí nghiệm Nhôm (Al) phản ứng mãnh liệt với Bromine lỏng (Br₂)",
+      "desc": "Thí nghiệm thực tế · 2 câu hỏi tương tác theo mốc thời gian.",
+      "src": "/assets/periodic-table/videos/035_Br/035_Br_01_thi-nghiem-nhom-al-phan-ung-manh-liet-voi-bromine-long-br.mp4",
+      "sourceUrl": "https://vt.tiktok.com/ZSGjsjxPH/",
+      "durationSeconds": 27.33,
+      "width": 540,
+      "height": 960,
+      "equations": [
+        "2Al + 3Br₂ → 2AlBr₃"
+      ],
+      "phenomenon": "Sau khi phá vỡ lớp oxide bề mặt, nhôm phản ứng cực mạnh với bromine lỏng, tỏa nhiều nhiệt, phát tia lửa và tạo khói dày chứa AlBr₃ và hơi Br₂.",
+      "condition": "Tiếp xúc trực tiếp; lớp oxide trên bề mặt nhôm có thể làm chậm thời điểm khởi phát phản ứng.",
+      "safety": "Br₂ rất độc, dễ bay hơi và gây ăn mòn. Phản ứng tỏa nhiệt mạnh; không tự ý thực hiện.",
+      "cues": [
+        {
+          "id": "pdf_Br_01-q1",
+          "seconds": 15,
+          "at": "0:15",
+          "type": "single",
+          "question": "Khi nhôm (Al) phản ứng với bromine (Br₂), sản phẩm tạo thành là chất nào?",
+          "options": [
+            "AlBr₃",
+            "Al₂O₃",
+            "AlCl₃",
+            "Al(OH)₃"
+          ],
+          "answer": 0,
+          "explain": "Theo phương trình 2Al + 3Br₂ → 2AlBr₃, sản phẩm tạo thành là aluminium bromide (AlBr₃)."
+        },
+        {
+          "id": "pdf_Br_01-q2",
+          "seconds": 25,
+          "at": "0:25",
+          "type": "single",
+          "question": "Trong phản ứng giữa Al và Br₂, nhôm đóng vai trò gì?",
+          "options": [
+            "Chất oxi hóa.",
+            "Chất khử.",
+            "Chất xúc tác.",
+            "Chất kết tủa."
+          ],
+          "answer": 1,
+          "explain": "Số oxi hóa của Al tăng từ 0 lên +3 trong AlBr₃ nên nhôm là chất khử."
+        }
+      ]
+    },
+    {
+      "type": "video",
+      "curated": true,
+      "id": "pdf_Br_02",
+      "section": "reactions",
+      "title": "Thí nghiệm khí SO₂ làm mất màu nước Bromine (Br₂)",
+      "desc": "Thí nghiệm thực tế · 2 câu hỏi tương tác theo mốc thời gian.",
+      "src": "/assets/periodic-table/videos/035_Br/035_Br_02_thi-nghiem-khi-so-lam-mat-mau-nuoc-bromine-br.mp4",
+      "sourceUrl": "https://vt.tiktok.com/ZSGjshfJy/",
+      "durationSeconds": 14.07,
+      "width": 960,
+      "height": 540,
+      "equations": [
+        "Br₂ + SO₂ + 2H₂O → 2HBr + H₂SO₄"
+      ],
+      "phenomenon": "Dung dịch nước bromine màu vàng nâu bị mất màu nhanh chóng khi sục khí SO₂ vào.",
+      "condition": "Điều kiện thường.",
+      "safety": "SO₂ là khí độc, gây kích ứng đường hô hấp. Tránh hít phải khí này.",
+      "cues": [
+        {
+          "id": "pdf_Br_02-q1",
+          "seconds": 10,
+          "at": "0:10",
+          "type": "single",
+          "question": "Khi cho SO₂ tác dụng với nước brom, hiện tượng nào xảy ra?",
+          "options": [
+            "Nước brom mất màu.",
+            "Xuất hiện kết tủa vàng.",
+            "Xuất hiện kết tủa trắng.",
+            "Dung dịch chuyển sang màu xanh."
+          ],
+          "answer": 0,
+          "explain": "Br₂ bị khử thành HBr không màu nên nước bromine mất màu đặc trưng."
+        },
+        {
+          "id": "pdf_Br_02-q2",
+          "seconds": 12,
+          "at": "0:12",
+          "type": "single",
+          "question": "Trong phản ứng này, SO₂ đóng vai trò gì?",
+          "options": [
+            "Chất oxi hóa.",
+            "Chất khử.",
+            "Chất xúc tác.",
+            "Chất kết tủa."
+          ],
+          "answer": 1,
+          "explain": "Số oxi hóa của lưu huỳnh tăng từ +4 (trong SO₂) lên +6 (trong H₂SO₄), nên SO₂ đóng vai trò chất khử."
+        }
+      ]
+    }
+  ],
   "sources": [
     {
       "title": "035_Br.docx — tài liệu người dùng",

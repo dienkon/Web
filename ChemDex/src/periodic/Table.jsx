@@ -18,7 +18,7 @@ const series = {
   lanthanide: ["57-71", "La-Lu"],
   actinide: ["89-103", "Ac-Lr"],
 };
-export function Grid({ mode, zoom, hover, filtered, cards }) {
+export function Grid({ mode, zoom, hover, filtered, cards, rippling }) {
   const [axis, setAxis] = useState(null);
   const [expanded, setExpanded] = useState({});
   const table = useRef(null);
@@ -85,7 +85,7 @@ export function Grid({ mode, zoom, hover, filtered, cards }) {
       <div
         ref={table}
         id="periodic-table"
-        className="periodic-table relative mx-auto"
+        className={"periodic-table relative mx-auto" + (rippling ? " heatmap-rippling" : "")}
         style={{
           transform: zoom === 100 ? "" : "scale(" + zoom / 100 + ")",
           transformOrigin: "top left",
@@ -157,6 +157,7 @@ export function Grid({ mode, zoom, hover, filtered, cards }) {
               style={{
                 gridColumn: el.xpos,
                 gridRow: el.ypos,
+                "--col-idx": Math.max(0, (el.xpos || 2) - 2),
                 "--color": categories[el.category]?.color,
                 "--heat-bg":
                   heat && Number.isFinite(val)
@@ -203,7 +204,7 @@ export function Cards({ filtered, mode }) {
           : "Không tìm thấy nguyên tố phù hợp với bộ lọc hiện tại."}
       </p>
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3">
-        {filtered.map((el) => {
+        {filtered.map((el, idx) => {
           const meta = elementMetaMap.get(el.symbol) || {};
           const info = elementMnemonicsMap[el.symbol] || {};
           const name = info.iupac || meta.name_en || el.nameVi;
@@ -212,7 +213,11 @@ export function Cards({ filtered, mode }) {
             <article
               key={el.symbol}
               className="pt-mobile-card rounded-2xl border border-slate-700/80 bg-slate-900/80 p-3.5 flex flex-col gap-2.5 hover:border-sky-400/70"
-              style={{ borderTop: "3px solid " + color }}
+              style={{
+                borderTop: "3px solid " + color,
+                "--card-cat": color,
+                "--card-idx": Math.min(idx, 15),
+              }}
             >
               <div className="flex items-start justify-between gap-2">
                 <button
@@ -220,19 +225,21 @@ export function Cards({ filtered, mode }) {
                   className="flex items-center gap-3 text-left flex-1 min-w-0"
                 >
                   <span
-                    className="w-12 h-12 rounded-xl flex flex-col items-center justify-center font-mono font-bold shrink-0 bg-slate-800/90 border"
+                    data-card-symbol={el.symbol}
+                    className="pt-card-symbol w-12 h-12 rounded-xl flex flex-col items-center justify-center font-mono font-bold shrink-0 bg-slate-800/90 border"
                     style={{ borderColor: color, color }}
                   >
-                    <small>{el.number}</small>
-                    {el.symbol}
+                    <small className="pt-card-num">{el.number}</small>
+                    <span className="pt-card-sym">{el.symbol}</span>
                   </span>
-                  <span>
-                    <strong>{name}</strong>{" "}
-                    {info.tier === "gdpt2018" && (
-                      <small className="text-emerald-300">GDPT</small>
-                    )}
-                    <br />
-                    <small>
+                  <span className="min-w-0 flex-1">
+                    <span className="flex flex-wrap items-center gap-1.5">
+                      <strong className="pt-card-name truncate">{name}</strong>
+                      {info.tier === "gdpt2018" && (
+                        <span className="pt-card-gdpt">GDPT</span>
+                      )}
+                    </span>
+                    <small className="pt-card-ipa block truncate">
                       {info.ipa} {info.viRef}
                     </small>
                   </span>
@@ -240,26 +247,30 @@ export function Cards({ filtered, mode }) {
                 <button
                   onClick={() => speakElementIUPAC(name, el.symbol)}
                   aria-label={"Nghe phát âm " + name}
-                  className="w-9 h-9 rounded-full bg-slate-800 text-sky-300"
+                  className="pt-card-speak w-9 h-9 rounded-full bg-slate-800 text-sky-300 shrink-0 flex items-center justify-center"
                 >
                   <i className="fa-solid fa-volume-high" />
                 </button>
               </div>
-              <div className="flex flex-wrap gap-2 text-[11px] font-mono text-slate-300">
-                <span>M ≈ {meta.mass ?? el.mass}</span>
-                <span>
+              <div className="pt-card-meta flex flex-wrap items-center gap-1.5 text-[11px] font-mono text-slate-300">
+                <span className="pt-card-pill">M ≈ {meta.mass ?? el.mass}</span>
+                <span className="pt-card-pill">
                   CK {meta.period} · Họ {meta.block}
                 </span>
                 {mode === "category" ? (
-                  meta.electronConfig
+                  meta.electronConfig && (
+                    <span className="pt-card-pill pt-card-config">
+                      {meta.electronConfig}
+                    </span>
+                  )
                 ) : (
-                  <span className="text-amber-200">
-                    {cfg.label} {formatHeatValue(meta[mode], mode)} {cfg.unit}
+                  <span className="pt-card-heat">
+                    {cfg.label}: {formatHeatValue(meta[mode], mode)} {cfg.unit}
                   </span>
                 )}
               </div>
               {info.everyday && (
-                <p className="text-xs text-slate-300 line-clamp-2">
+                <p className="pt-card-desc text-xs text-slate-300 line-clamp-2">
                   {info.everyday}
                 </p>
               )}

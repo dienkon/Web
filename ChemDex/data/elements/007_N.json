@@ -519,7 +519,110 @@
       "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0"
     }
   ],
-  "mediaBlocks": [],
+  "mediaBlocks": [
+    {
+      "type": "video",
+      "curated": true,
+      "id": "pdf_N_01",
+      "section": "reactions",
+      "title": "Thí nghiệm phản ứng giữa khí ammonia (NH₃) và hydrogen chloride (HCl)",
+      "desc": "Thí nghiệm thực tế · 2 câu hỏi tương tác theo mốc thời gian.",
+      "src": "/assets/periodic-table/videos/007_N/007_N_01_thi-nghiem-phan-ung-giua-khi-ammonia-nh-va-hydrogen-chloride.mp4",
+      "sourceUrl": "https://vt.tiktok.com/ZSGk5fcDo/",
+      "durationSeconds": 28.77,
+      "width": 540,
+      "height": 960,
+      "equations": [
+        "NH₃ + HCl → NH₄Cl"
+      ],
+      "phenomenon": "Hai khí không màu gặp nhau tạo thành khói trắng dày ammonium chloride (NH₄Cl).",
+      "condition": "Điều kiện thường.",
+      "safety": "NH₃ và HCl đều gây kích ứng, ăn mòn đường hô hấp; không tự ý cho hai khí tiếp xúc trực tiếp.",
+      "cues": [
+        {
+          "id": "pdf_N_01-q1",
+          "seconds": 23,
+          "at": "0:23",
+          "type": "single",
+          "question": "Khi ammonia tiếp xúc với hydrogen chloride, hiện tượng nào xảy ra?",
+          "options": [
+            "Xuất hiện khói trắng",
+            "Xuất hiện kết tủa xanh",
+            "Có khí màu nâu thoát ra",
+            "Dung dịch chuyển sang màu vàng"
+          ],
+          "answer": 0,
+          "explain": "Hai khí không màu NH₃ và HCl phản ứng ngay tạo các hạt rắn mịn NH₄Cl lơ lửng dưới dạng khói trắng."
+        },
+        {
+          "id": "pdf_N_01-q2",
+          "seconds": 26,
+          "at": "0:26",
+          "type": "single",
+          "question": "Chất rắn màu trắng tạo thành trong phản ứng là chất nào?",
+          "options": [
+            "NH₄OH",
+            "NH₄Cl",
+            "NaCl",
+            "HClO"
+          ],
+          "answer": 1,
+          "explain": "Theo phương trình NH₃ + HCl → NH₄Cl, chất rắn màu trắng là muối ammonium chloride (NH₄Cl)."
+        }
+      ]
+    },
+    {
+      "type": "video",
+      "curated": true,
+      "id": "prompt_46",
+      "section": "reactions",
+      "title": "Thí nghiệm Đài phun nước Ammonia (NH₃) — chứng minh tính tan cực lớn và tính base của NH₃",
+      "desc": "Thí nghiệm thực tế · 2 câu hỏi tương tác theo mốc thời gian.",
+      "src": "/assets/periodic-table/videos/007_N/007_N_03_dai-phun-nuoc-ammonia-nh3-hoa-tan-trong-nuoc.mp4",
+      "sourceUrl": "https://vt.tiktok.com/ZSGaCasAF/",
+      "durationSeconds": 31.23,
+      "width": 540,
+      "height": 960,
+      "equations": [
+        "NH₃ + H₂O ⇌ NH₄⁺ + OH⁻"
+      ],
+      "phenomenon": "Khí NH₃ khô tan cực mạnh trong nước (1 thể tích nước hòa tan khoảng 700 thể tích khí NH₃), làm giảm áp suất đột ngột trong bình cầu khiến nước có phenolphthalein phun mạnh lên thành vòi màu hồng tím rực rỡ.",
+      "condition": "Bình cầu thu đầy khí NH₃ khô, nước có nhỏ vài giọt phenolphthalein.",
+      "safety": "Khí NH₃ có mùi khai mạnh, gây kích ứng mắt và đường hô hấp.",
+      "cues": [
+        {
+          "id": "prompt_46-q1",
+          "seconds": 15,
+          "at": "0:15",
+          "type": "single",
+          "question": "Vì sao nước từ cốc phía dưới bị hút phun mạnh lên bình cầu chứa đầy khí NH₃ khô?",
+          "options": [
+            "Do khí NH₃ tan cực nhiều trong nước làm áp suất trong bình giảm đột ngột",
+            "Do NH₃ làm nước sôi lên",
+            "Do NH₃ không tan trong nước",
+            "Do sinh ra lượng lớn khí mới làm tăng áp suất"
+          ],
+          "answer": 0,
+          "explain": "NH₃ tạo liên kết hydrogen mạnh với H₂O nên tan cực nhiều (~700 thể tích khí/1 thể tích nước), kéo áp suất trong bình giảm mạnh và áp suất khí quyển đẩy nước phun vào bình."
+        },
+        {
+          "id": "prompt_46-q2",
+          "seconds": 26,
+          "at": "0:26",
+          "type": "single",
+          "question": "Tia nước phun vào bình chuyển từ không màu sang màu hồng tím chứng tỏ dung dịch NH₃ có tính chất gì?",
+          "options": [
+            "Tính acid",
+            "Tính base (kiềm)",
+            "Tính trung tính",
+            "Tính tẩy trắng"
+          ],
+          "answer": 1,
+          "explain": "Trong nước, NH₃ nhận proton tạo ion OH⁻ (NH₃ + H₂O ⇌ NH₄⁺ + OH⁻) làm môi trường có tính base yếu, khiến phenolphthalein hóa hồng tím."
+        }
+      ]
+    }
+  ],
   "sources": [
     {
       "title": "007_N.docx — tài liệu người dùng",

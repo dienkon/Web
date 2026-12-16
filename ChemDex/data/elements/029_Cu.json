@@ -830,6 +830,211 @@
       "src": "/assets/periodic-table/minerals/chalcopyrite.glb",
       "preview": "/assets/periodic-table/minerals/chalcopyrite.png",
       "desc": "CuFeS₂. Khoáng vật hoặc mẫu tự sinh đại diện có liên quan tới nguồn gốc tự nhiên của nguyên tố. Mô hình hình thái tinh thể được ChemDex dựng bằng hình học: minh họa hình dáng, màu sắc gần đúng; không phải ảnh quét mẫu thật, không theo tỉ lệ và không biểu diễn tọa độ mạng tinh thể thực nghiệm."
+    },
+    {
+      "type": "video",
+      "curated": true,
+      "id": "pdf_Cu_01",
+      "section": "reactions",
+      "title": "Thí nghiệm Đồng (Cu) tác dụng với dung dịch HNO₃ đặc",
+      "desc": "Thí nghiệm thực tế · 2 câu hỏi tương tác theo mốc thời gian.",
+      "src": "/assets/periodic-table/videos/029_Cu/029_Cu_01_thi-nghiem-dong-cu-tac-dung-voi-dung-dich-hno-dac.mp4",
+      "sourceUrl": "https://vt.tiktok.com/ZSGYtEjMA/",
+      "durationSeconds": 24.96,
+      "width": 540,
+      "height": 960,
+      "equations": [
+        "Cu + 4HNO₃ (đặc) → Cu(NO₃)₂ + 2NO₂↑ + 2H₂O"
+      ],
+      "phenomenon": "Đồng tan dần, dung dịch chuyển sang màu xanh lam (hoặc xanh lục khi nồng độ cao) và giải phóng mạnh khí NO₂ màu nâu đỏ.",
+      "condition": "Dung dịch HNO₃ đặc.",
+      "safety": "HNO₃ có tính ăn mòn mạnh; NO₂ là khí độc, không được hít phải.",
+      "cues": [
+        {
+          "id": "pdf_Cu_01-q1",
+          "seconds": 10,
+          "at": "0:10",
+          "type": "single",
+          "question": "Khi đồng (Cu) tác dụng với HNO₃ đặc, khí nào được tạo thành?",
+          "options": [
+            "H₂",
+            "NO₂",
+            "O₂",
+            "CO₂"
+          ],
+          "answer": 1,
+          "explain": "HNO₃ đặc có tính oxi hóa mạnh, oxi hóa Cu thành Cu(NO₃)₂ và tạo khí NO₂ màu nâu đỏ."
+        },
+        {
+          "id": "pdf_Cu_01-q2",
+          "seconds": 20,
+          "at": "0:20",
+          "type": "single",
+          "question": "Trong phản ứng Cu + HNO₃, đồng đóng vai trò gì?",
+          "options": [
+            "Chất oxi hóa.",
+            "Chất khử.",
+            "Chất xúc tác.",
+            "Chất kết tủa."
+          ],
+          "answer": 1,
+          "explain": "Số oxi hóa của Cu tăng từ 0 lên +2 (trong Cu(NO₃)₂), nên đồng đóng vai trò chất khử."
+        }
+      ]
+    },
+    {
+      "type": "video",
+      "curated": true,
+      "id": "prompt_10",
+      "section": "reactions",
+      "title": "Thí nghiệm tạo dung dịch CuSO₄ và phức chất xanh lam thẫm [Cu(NH₃)₄]SO₄",
+      "desc": "Thí nghiệm thực tế · 2 câu hỏi tương tác theo mốc thời gian.",
+      "src": "/assets/periodic-table/videos/029_Cu/029_Cu_05_cu-tao-cuso4-va-phuc-cu-nh3-4-so4-xanh-tham.mp4",
+      "sourceUrl": "https://vt.tiktok.com/ZSGaQKugs/",
+      "durationSeconds": 30.3,
+      "width": 540,
+      "height": 960,
+      "equations": [
+        "Cu + H₂SO₄ + H₂O₂ → CuSO₄ + 2H₂O",
+        "CuSO₄ + 4NH₃·H₂O → [Cu(NH₃)₄]SO₄ + 4H₂O"
+      ],
+      "phenomenon": "Đồng tan trong hỗn hợp H₂SO₄ loãng + H₂O₂ tạo dung dịch CuSO₄ màu xanh lam nhạt; khi thêm lượng dư dung dịch NH₃, xuất hiện lớp phức [Cu(NH₃)₄]²⁺ có màu xanh lam đậm rực rỡ.",
+      "condition": "H₂SO₄ loãng có mặt chất oxi hóa H₂O₂, sau đó thêm dư NH₃·H₂O.",
+      "safety": "H₂SO₄ ăn mòn và hơi NH₃ gây kích ứng mạnh đường hô hấp.",
+      "cues": [
+        {
+          "id": "prompt_10-q1",
+          "seconds": 13,
+          "at": "0:13",
+          "type": "single",
+          "question": "Ion đồng(II) hydrate hóa trong dung dịch CuSO₄ tạo nên màu sắc nào?",
+          "options": [
+            "Màu vàng chanh",
+            "Màu xanh lam",
+            "Màu đỏ gạch",
+            "Không màu"
+          ],
+          "answer": 1,
+          "explain": "Ion [Cu(H₂O)₆]²⁺ trong dung dịch CuSO₄ hấp thụ ánh sáng vùng đỏ-cam nên có màu xanh lam đặc trưng."
+        },
+        {
+          "id": "prompt_10-q2",
+          "seconds": 24,
+          "at": "0:24",
+          "type": "single",
+          "question": "Khi thêm dư dung dịch NH₃ vào CuSO₄, phức chất màu xanh lam đậm nào được tạo thành?",
+          "options": [
+            "[Cu(NH₃)₄]SO₄",
+            "CuO",
+            "CuS",
+            "Cu₂O"
+          ],
+          "answer": 0,
+          "explain": "Phối tử NH₃ thay thế các phân tử H₂O xung quanh ion Cu²⁺ tạo phức chất tan tetraamminecopper(II) sulfate [Cu(NH₃)₄]SO₄ màu xanh lam thẫm."
+        }
+      ]
+    },
+    {
+      "type": "video",
+      "curated": true,
+      "id": "prompt_35",
+      "section": "reactions",
+      "title": "Thí nghiệm phản ứng màu Biuret — Cu(OH)₂ tạo phức màu tím xanh với protein lòng trắng trứng",
+      "desc": "Thí nghiệm thực tế · 2 câu hỏi tương tác theo mốc thời gian.",
+      "src": "/assets/periodic-table/videos/029_Cu/029_Cu_10_phan-ung-mau-biuret-cu-oh-2-voi-protein.mp4",
+      "sourceUrl": "https://vt.tiktok.com/ZSGaCm7ru/",
+      "durationSeconds": 39.71,
+      "width": 540,
+      "height": 960,
+      "equations": [
+        "Protein (≥2 liên kết peptide) + Cu(OH)₂ / OH⁻ → Phức chất màu xanh tím đặc trưng"
+      ],
+      "phenomenon": "Khi cho lòng trắng trứng (chứa protein albumin) vào ống/bình chứa kết tủa Cu(OH)₂ màu xanh lam trong môi trường kiềm, kết tủa tan tạo dung dịch phức màu tím xanh đậm đặc trưng.",
+      "condition": "Môi trường kiềm NaOH, điều kiện thường.",
+      "safety": "NaOH có tính ăn mòn; tránh tiếp xúc trực tiếp.",
+      "cues": [
+        {
+          "id": "prompt_35-q1",
+          "seconds": 18,
+          "at": "0:18",
+          "type": "single",
+          "question": "Thành phần chính trong lòng trắng trứng tham gia phản ứng màu Biuret với Cu(OH)₂ là chất nào?",
+          "options": [
+            "Protein (albumin)",
+            "Tinh bột",
+            "Cellulose",
+            "Chất béo"
+          ],
+          "answer": 0,
+          "explain": "Lòng trắng trứng giàu protein (chủ yếu là albumin) có nhiều liên kết peptide –CO–NH–, tạo phức màu tím đặc trưng với ion Cu²⁺."
+        },
+        {
+          "id": "prompt_35-q2",
+          "seconds": 33,
+          "at": "0:33",
+          "type": "single",
+          "question": "Phản ứng màu Biuret dùng để nhận biết hợp chất nào sau đây?",
+          "options": [
+            "Peptide từ tripeptide trở lên và protein",
+            "Alkane",
+            "Muối vô cơ NaCl",
+            "Khí hiếm"
+          ],
+          "answer": 0,
+          "explain": "Các hợp chất có từ hai liên kết peptide trở lên (tripeptide trở lên và protein) đều cho phản ứng màu Biuret với Cu(OH)₂ trong môi trường kiềm."
+        }
+      ]
+    },
+    {
+      "type": "video",
+      "curated": true,
+      "id": "prompt_42",
+      "section": "reactions",
+      "title": "Thí nghiệm đun nóng Cu(OH)₂ với Glucose tạo kết tủa đỏ gạch Cu₂O",
+      "desc": "Thí nghiệm thực tế · 2 câu hỏi tương tác theo mốc thời gian.",
+      "src": "/assets/periodic-table/videos/029_Cu/029_Cu_13_cu-oh-2-tac-dung-glucose-dun-nong-ket-tua-do-gach-cu2o.mp4",
+      "sourceUrl": "https://vt.tiktok.com/ZSGaCgW54/",
+      "durationSeconds": 42.54,
+      "width": 540,
+      "height": 960,
+      "equations": [
+        "HOCH₂(CHOH)₄CHO + 2Cu(OH)₂ + NaOH → HOCH₂(CHOH)₄COONa + Cu₂O↓ + 3H₂O (t°)"
+      ],
+      "phenomenon": "Dung dịch phức xanh lam của Cu(OH)₂ với glucose khi đun nóng trên đèn cồn chuyển dần sang vàng cam rồi xuất hiện kết tủa màu đỏ gạch đặc trưng của copper(I) oxide (Cu₂O).",
+      "condition": "Đun nóng hỗn hợp trong môi trường kiềm.",
+      "safety": "Cẩn thận khi đun ống nghiệm chứa dung dịch kiềm trên ngọn lửa đèn cồn.",
+      "cues": [
+        {
+          "id": "prompt_42-q1",
+          "seconds": 24,
+          "at": "0:24",
+          "type": "single",
+          "question": "Khi đun nóng hỗn hợp Cu(OH)₂ (trong môi trường kiềm) với glucose, kết tủa thu được có màu gì?",
+          "options": [
+            "Màu trắng",
+            "Màu đỏ gạch",
+            "Màu đen nhánh",
+            "Màu tím đậm"
+          ],
+          "answer": 1,
+          "explain": "Nhóm aldehyde của glucose khử Cu²⁺ (+2) thành kết tủa copper(I) oxide Cu₂O (+1) có màu đỏ gạch đặc trưng."
+        },
+        {
+          "id": "prompt_42-q2",
+          "seconds": 36,
+          "at": "0:36",
+          "type": "single",
+          "question": "Công thức hóa học của chất kết tủa màu đỏ gạch tạo thành trong phản ứng trên là gì?",
+          "options": [
+            "CuO",
+            "Cu₂O",
+            "Cu(OH)₂",
+            "CuSO₄"
+          ],
+          "answer": 1,
+          "explain": "Chất kết tủa màu đỏ gạch là copper(I) oxide có công thức hóa học Cu₂O."
+        }
+      ]
     }
   ],
   "sources": [

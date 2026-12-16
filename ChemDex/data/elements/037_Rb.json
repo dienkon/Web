@@ -610,6 +610,57 @@
       "src": "/assets/periodic-table/minerals/lepidolite.glb",
       "preview": "/assets/periodic-table/minerals/lepidolite.png",
       "desc": "K(Li,Al)₃(Si,Al)₄O₁₀(F,OH)₂. Khoáng vật chứa nguyên tố dưới dạng thay thế, tạp chất hoặc sản phẩm phân rã; không phải quặng riêng của nguyên tố. Mô hình hình thái tinh thể được ChemDex dựng bằng hình học: minh họa hình dáng, màu sắc gần đúng; không phải ảnh quét mẫu thật, không theo tỉ lệ và không biểu diễn tọa độ mạng tinh thể thực nghiệm."
+    },
+    {
+      "type": "video",
+      "curated": true,
+      "id": "pdf_Rb_01",
+      "section": "reactions",
+      "title": "Thí nghiệm Rubidium (Rb) phản ứng mãnh liệt với nước",
+      "desc": "Thí nghiệm thực tế · 2 câu hỏi tương tác theo mốc thời gian.",
+      "src": "/assets/periodic-table/videos/037_Rb/037_Rb_01_thi-nghiem-rubidium-rb-phan-ung-manh-liet-voi-nuoc.mp4",
+      "sourceUrl": "https://vt.tiktok.com/ZSG6e1Xka/",
+      "durationSeconds": 85.88,
+      "width": 628,
+      "height": 960,
+      "equations": [
+        "2Rb + 2H₂O → 2RbOH + H₂↑"
+      ],
+      "phenomenon": "Rubidium phản ứng cực kỳ mãnh liệt ngay khi chạm nước, tỏa nhiệt lớn, giải phóng khí H₂ và gây nổ mạnh, tạo dung dịch kiềm RbOH.",
+      "condition": "Điều kiện thường.",
+      "safety": "Rb phản ứng cực kỳ mãnh liệt với nước, có nguy cơ cháy nổ. Không tự ý thực hiện thí nghiệm.",
+      "cues": [
+        {
+          "id": "pdf_Rb_01-q1",
+          "seconds": 80,
+          "at": "1:20",
+          "type": "single",
+          "question": "Khi Rubidium (Rb) tác dụng với nước, chất khí nào được giải phóng?",
+          "options": [
+            "O₂",
+            "H₂",
+            "CO₂",
+            "N₂"
+          ],
+          "answer": 1,
+          "explain": "Kim loại kiềm Rb tác dụng với nước giải phóng khí hydrogen (H₂) theo phương trình 2Rb + 2H₂O → 2RbOH + H₂↑."
+        },
+        {
+          "id": "pdf_Rb_01-q2",
+          "seconds": 84,
+          "at": "1:24",
+          "type": "single",
+          "question": "Sản phẩm dung dịch tạo thành khi Rb phản ứng với nước là chất nào?",
+          "options": [
+            "RbCl",
+            "Rb₂O",
+            "RbOH",
+            "Rb₂CO₃"
+          ],
+          "answer": 2,
+          "explain": "Sản phẩm hòa tan trong nước là rubidium hydroxide (RbOH), một base rất mạnh."
+        }
+      ]
     }
   ],
   "sources": [

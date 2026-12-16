@@ -760,6 +760,108 @@
       "src": "/assets/periodic-table/minerals/spodumene.glb",
       "preview": "/assets/periodic-table/minerals/spodumene.png",
       "desc": "LiAlSi₂O₆. Khoáng vật hoặc mẫu tự sinh đại diện có liên quan tới nguồn gốc tự nhiên của nguyên tố. Mô hình hình thái tinh thể được ChemDex dựng bằng hình học: minh họa hình dáng, màu sắc gần đúng; không phải ảnh quét mẫu thật, không theo tỉ lệ và không biểu diễn tọa độ mạng tinh thể thực nghiệm."
+    },
+    {
+      "type": "video",
+      "curated": true,
+      "id": "pdf_Li_01",
+      "section": "reactions",
+      "title": "Thí nghiệm đốt cháy Lithium (Li) trong không khí",
+      "desc": "Thí nghiệm thực tế · 2 câu hỏi tương tác theo mốc thời gian.",
+      "src": "/assets/periodic-table/videos/003_Li/003_Li_01_thi-nghiem-dot-chay-lithium-li-trong-khong-khi.mp4",
+      "sourceUrl": "https://vt.tiktok.com/ZSs1QU3g6/",
+      "durationSeconds": 26.68,
+      "width": 540,
+      "height": 960,
+      "equations": [
+        "4Li + O₂ → 2Li₂O"
+      ],
+      "phenomenon": "Lithium cháy trong không khí cho ngọn lửa màu đỏ thẫm đặc trưng, tạo lithium oxide (Li₂O).",
+      "condition": "Đốt nóng trong không khí.",
+      "safety": "Lithium phản ứng mạnh khi đun nóng; thí nghiệm cần được thực hiện bởi người có chuyên môn.",
+      "cues": [
+        {
+          "id": "pdf_Li_01-q1",
+          "seconds": 18,
+          "at": "0:18",
+          "type": "single",
+          "question": "Khi đốt cháy Li trong không khí, ngọn lửa thường có màu gì?",
+          "options": [
+            "Đỏ thẫm",
+            "Vàng",
+            "Xanh lam",
+            "Tím"
+          ],
+          "answer": 0,
+          "explain": "Nguyên tử Lithium phát ra vạch quang phổ đặc trưng vùng đỏ thẫm khi bị kích thích bởi nhiệt ngọn lửa."
+        },
+        {
+          "id": "pdf_Li_01-q2",
+          "seconds": 24,
+          "at": "0:24",
+          "type": "single",
+          "question": "Trong phản ứng cháy, Li đóng vai trò gì?",
+          "options": [
+            "Chất oxi hóa",
+            "Chất khử",
+            "Chất xúc tác",
+            "Chất tạo môi trường"
+          ],
+          "answer": 1,
+          "explain": "Trong phản ứng 4Li + O₂ → 2Li₂O, số oxi hóa của Li tăng từ 0 lên +1 nên Li là chất khử."
+        }
+      ]
+    },
+    {
+      "type": "video",
+      "curated": true,
+      "id": "pdf_Li_02",
+      "section": "reactions",
+      "title": "Thí nghiệm Lithium (Li) tác dụng với nước",
+      "desc": "Thí nghiệm thực tế · 2 câu hỏi tương tác theo mốc thời gian.",
+      "src": "/assets/periodic-table/videos/003_Li/003_Li_02_thi-nghiem-lithium-li-tac-dung-voi-nuoc.mp4",
+      "sourceUrl": "https://vt.tiktok.com/ZSs1QV8HV/",
+      "durationSeconds": 62.32,
+      "width": 534,
+      "height": 960,
+      "equations": [
+        "2Li + 2H₂O → 2LiOH + H₂↑"
+      ],
+      "phenomenon": "Lithium nổi trên mặt nước, chuyển động, tan dần và giải phóng bọt khí H₂; dung dịch sau phản ứng có môi trường kiềm.",
+      "condition": "Điều kiện thường.",
+      "safety": "Lithium phản ứng với nước, giải phóng khí H₂ dễ cháy và tạo dung dịch LiOH có tính ăn mòn. Không tự thực hiện thí nghiệm.",
+      "cues": [
+        {
+          "id": "pdf_Li_02-q1",
+          "seconds": 33,
+          "at": "0:33",
+          "type": "single",
+          "question": "Hiện tượng nào xảy ra khi cho Li vào nước?",
+          "options": [
+            "Li nổi trên mặt nước, chuyển động và tan dần, có bọt khí thoát ra",
+            "Li chìm xuống đáy và không phản ứng",
+            "Xuất hiện kết tủa trắng",
+            "Nước chuyển sang màu xanh"
+          ],
+          "answer": 0,
+          "explain": "Lithium nhẹ hơn nước (d ≈ 0,53 g/cm³) nên nổi trên mặt nước và phản ứng mạnh giải phóng khí H₂: 2Li + 2H₂O → 2LiOH + H₂↑."
+        },
+        {
+          "id": "pdf_Li_02-q2",
+          "seconds": 58,
+          "at": "0:58",
+          "type": "single",
+          "question": "Dung dịch sau phản ứng có môi trường gì?",
+          "options": [
+            "Acid",
+            "Trung tính",
+            "Kiềm",
+            "Không xác định"
+          ],
+          "answer": 2,
+          "explain": "Sản phẩm tan trong nước là LiOH (một base mạnh), làm dung dịch có môi trường kiềm."
+        }
+      ]
     }
   ],
   "sources": [

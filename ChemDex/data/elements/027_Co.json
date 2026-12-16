@@ -733,6 +733,108 @@
       "src": "/assets/periodic-table/minerals/cobaltite.glb",
       "preview": "/assets/periodic-table/minerals/cobaltite.png",
       "desc": "CoAsS. Khoáng vật hoặc mẫu tự sinh đại diện có liên quan tới nguồn gốc tự nhiên của nguyên tố. Mô hình hình thái tinh thể được ChemDex dựng bằng hình học: minh họa hình dáng, màu sắc gần đúng; không phải ảnh quét mẫu thật, không theo tỉ lệ và không biểu diễn tọa độ mạng tinh thể thực nghiệm."
+    },
+    {
+      "type": "video",
+      "curated": true,
+      "id": "pdf_Co_01",
+      "section": "reactions",
+      "title": "Thí nghiệm dung dịch CoCl₂ tác dụng với NaOH",
+      "desc": "Thí nghiệm thực tế · 2 câu hỏi tương tác theo mốc thời gian.",
+      "src": "/assets/periodic-table/videos/027_Co/027_Co_01_thi-nghiem-dung-dich-cocl-tac-dung-voi-naoh.mp4",
+      "sourceUrl": "https://vt.tiktok.com/ZSGYsoSTj/",
+      "durationSeconds": 14.81,
+      "width": 540,
+      "height": 960,
+      "equations": [
+        "CoCl₂ + 2NaOH → Co(OH)₂↓ + 2NaCl"
+      ],
+      "phenomenon": "Xuất hiện kết tủa cobalt(II) hydroxide Co(OH)₂ màu hồng (có thể chuyển qua dạng xanh lam trung gian).",
+      "condition": "Điều kiện thường.",
+      "safety": "Muối cobalt có thể gây dị ứng và độc tính. Tránh tiếp xúc trực tiếp.",
+      "cues": [
+        {
+          "id": "pdf_Co_01-q1",
+          "seconds": 10,
+          "at": "0:10",
+          "type": "single",
+          "question": "Khi cho dung dịch CoCl₂ tác dụng với NaOH, hiện tượng nào xảy ra?",
+          "options": [
+            "Xuất hiện kết tủa xanh lam.",
+            "Xuất hiện kết tủa hồng.",
+            "Xuất hiện kết tủa vàng.",
+            "Xuất hiện kết tủa trắng."
+          ],
+          "answer": 1,
+          "explain": "Ion Co²⁺ phản ứng với OH⁻ tạo kết tủa cobalt(II) hydroxide dạng bền màu hồng."
+        },
+        {
+          "id": "pdf_Co_01-q2",
+          "seconds": 13,
+          "at": "0:13",
+          "type": "single",
+          "question": "Chất kết tủa tạo thành trong phản ứng là chất nào?",
+          "options": [
+            "CoO",
+            "CoCl₃",
+            "Co(OH)₂",
+            "CoSO₄"
+          ],
+          "answer": 2,
+          "explain": "Theo phương trình CoCl₂ + 2NaOH → Co(OH)₂↓ + 2NaCl, chất kết tủa là Co(OH)₂."
+        }
+      ]
+    },
+    {
+      "type": "video",
+      "curated": true,
+      "id": "pdf_Co_02",
+      "section": "reactions",
+      "title": "Thí nghiệm dung dịch Na₂CO₃ tác dụng với CoCl₂",
+      "desc": "Thí nghiệm thực tế · 2 câu hỏi tương tác theo mốc thời gian.",
+      "src": "/assets/periodic-table/videos/027_Co/027_Co_02_thi-nghiem-dung-dich-na-co-tac-dung-voi-cocl.mp4",
+      "sourceUrl": "https://vt.tiktok.com/ZSGYG6chY/",
+      "durationSeconds": 32.67,
+      "width": 540,
+      "height": 960,
+      "equations": [
+        "Na₂CO₃ + CoCl₂ → CoCO₃↓ + 2NaCl"
+      ],
+      "phenomenon": "Xuất hiện kết tủa màu hồng của cobalt(II) carbonate (CoCO₃).",
+      "condition": "Điều kiện thường.",
+      "safety": "Muối cobalt có thể gây dị ứng và độc tính. Tránh tiếp xúc trực tiếp.",
+      "cues": [
+        {
+          "id": "pdf_Co_02-q1",
+          "seconds": 20,
+          "at": "0:20",
+          "type": "single",
+          "question": "Khi cho dung dịch Na₂CO₃ tác dụng với CoCl₂, hiện tượng nào xảy ra?",
+          "options": [
+            "Xuất hiện kết tủa hồng.",
+            "Xuất hiện kết tủa xanh lam.",
+            "Xuất hiện kết tủa trắng.",
+            "Xuất hiện khí không màu."
+          ],
+          "answer": 0,
+          "explain": "Ion Co²⁺ tác dụng với ion CO₃²⁻ tạo kết tủa CoCO₃ có màu hồng tím đặc trưng."
+        },
+        {
+          "id": "pdf_Co_02-q2",
+          "seconds": 30,
+          "at": "0:30",
+          "type": "single",
+          "question": "Sản phẩm kết tủa chính trong phản ứng là chất nào?",
+          "options": [
+            "CoO",
+            "CoCO₃",
+            "Co(OH)₂",
+            "CoCl₃"
+          ],
+          "answer": 1,
+          "explain": "Theo phương trình Na₂CO₃ + CoCl₂ → CoCO₃↓ + 2NaCl, kết tủa chính tạo thành là CoCO₃."
+        }
+      ]
     }
   ],
   "sources": [

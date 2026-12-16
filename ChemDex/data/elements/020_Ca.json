@@ -854,6 +854,109 @@
       "src": "/assets/periodic-table/minerals/calcite.glb",
       "preview": "/assets/periodic-table/minerals/calcite.png",
       "desc": "CaCO₃. Khoáng vật hoặc mẫu tự sinh đại diện có liên quan tới nguồn gốc tự nhiên của nguyên tố. Mô hình hình thái tinh thể được ChemDex dựng bằng hình học: minh họa hình dáng, màu sắc gần đúng; không phải ảnh quét mẫu thật, không theo tỉ lệ và không biểu diễn tọa độ mạng tinh thể thực nghiệm."
+    },
+    {
+      "type": "video",
+      "curated": true,
+      "id": "pdf_Ca_01",
+      "section": "reactions",
+      "title": "Thí nghiệm đốt cháy Calcium (Ca) trong không khí",
+      "desc": "Thí nghiệm thực tế · 2 câu hỏi tương tác theo mốc thời gian.",
+      "src": "/assets/periodic-table/videos/020_Ca/020_Ca_01_thi-nghiem-dot-chay-calcium-ca-trong-khong-khi.mp4",
+      "sourceUrl": "https://vt.tiktok.com/ZSGYp8V4c/",
+      "durationSeconds": 34.43,
+      "width": 540,
+      "height": 960,
+      "equations": [
+        "2Ca + O₂ → 2CaO"
+      ],
+      "phenomenon": "Calcium cháy với ngọn lửa màu cam sáng đặc trưng, tạo chất rắn calcium oxide (CaO) màu trắng.",
+      "condition": "Đốt nóng trong không khí/oxygen.",
+      "safety": "Calcium nóng có thể gây bỏng; không nhìn trực tiếp vào vùng cháy hoặc tự thực hiện thí nghiệm.",
+      "cues": [
+        {
+          "id": "pdf_Ca_01-q1",
+          "seconds": 23,
+          "at": "0:23",
+          "type": "single",
+          "question": "Khi đốt cháy calcium trong không khí, ngọn lửa có màu gì?",
+          "options": [
+            "Cam sáng",
+            "Vàng",
+            "Xanh lam",
+            "Tím"
+          ],
+          "answer": 0,
+          "explain": "Calcium cháy phát ra ánh sáng màu đỏ cam / cam sáng đặc trưng của phổ phát xạ nguyên tử Ca."
+        },
+        {
+          "id": "pdf_Ca_01-q2",
+          "seconds": 30,
+          "at": "0:30",
+          "type": "single",
+          "question": "Sản phẩm chính khi calcium cháy trong oxygen là gì?",
+          "options": [
+            "CaCl₂",
+            "CaO",
+            "Ca(OH)₂",
+            "CaCO₃"
+          ],
+          "answer": 1,
+          "explain": "Theo phương trình 2Ca + O₂ → 2CaO, sản phẩm chính tạo thành là calcium oxide (CaO)."
+        }
+      ]
+    },
+    {
+      "type": "video",
+      "curated": true,
+      "id": "pdf_Ca_02",
+      "section": "reactions",
+      "title": "Thí nghiệm Calcium carbide (CaC₂) tác dụng với nước và đốt cháy acetylene",
+      "desc": "Thí nghiệm thực tế · 2 câu hỏi tương tác theo mốc thời gian.",
+      "src": "/assets/periodic-table/videos/020_Ca/020_Ca_02_thi-nghiem-calcium-carbide-cac-tac-dung-voi-nuoc-va-dot-chay.mp4",
+      "sourceUrl": "https://vt.tiktok.com/ZSGYpC1rL/",
+      "durationSeconds": 28.21,
+      "width": 540,
+      "height": 960,
+      "equations": [
+        "CaC₂ + 2H₂O → Ca(OH)₂ + C₂H₂↑",
+        "2C₂H₂ + 5O₂ → 4CO₂ + 2H₂O"
+      ],
+      "phenomenon": "CaC₂ phản ứng với nước, giải phóng khí acetylene (C₂H₂). Khí này cháy với ngọn lửa sáng; khi thiếu oxygen có thể tạo muội than.",
+      "condition": "Điều kiện thường (tạo khí) và châm lửa đốt cháy.",
+      "safety": "Acetylene rất dễ cháy, có nguy cơ cháy nổ; không tự điều chế hoặc đốt khí này.",
+      "cues": [
+        {
+          "id": "pdf_Ca_02-q1",
+          "seconds": 12,
+          "at": "0:12",
+          "type": "single",
+          "question": "Khi cho calcium carbide (CaC₂) tác dụng với nước, khí nào được giải phóng?",
+          "options": [
+            "CH₄",
+            "C₂H₂",
+            "H₂",
+            "CO₂"
+          ],
+          "answer": 1,
+          "explain": "CaC₂ (đất đèn) tác dụng mạnh với nước sinh ra khí acetylene (C₂H₂) theo phương trình CaC₂ + 2H₂O → Ca(OH)₂ + C₂H₂↑."
+        },
+        {
+          "id": "pdf_Ca_02-q2",
+          "seconds": 26,
+          "at": "0:26",
+          "type": "single",
+          "question": "Khi đốt cháy khí sinh ra, hiện tượng nào thường quan sát được?",
+          "options": [
+            "Ngọn lửa màu vàng, không có muội than",
+            "Ngọn lửa sáng, có thể kèm muội than",
+            "Ngọn lửa màu xanh lục",
+            "Khí không cháy"
+          ],
+          "answer": 1,
+          "explain": "Acetylene có hàm lượng carbon cao nên cháy với ngọn lửa rất sáng và dễ tạo muội than đen khi cháy trong không khí thiếu oxygen."
+        }
+      ]
     }
   ],
   "sources": [

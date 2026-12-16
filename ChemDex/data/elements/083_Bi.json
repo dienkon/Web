@@ -664,6 +664,58 @@
       "src": "/assets/periodic-table/minerals/bismuthinite.glb",
       "preview": "/assets/periodic-table/minerals/bismuthinite.png",
       "desc": "Bi₂S₃. Khoáng vật hoặc mẫu tự sinh đại diện có liên quan tới nguồn gốc tự nhiên của nguyên tố. Mô hình hình thái tinh thể được ChemDex dựng bằng hình học: minh họa hình dáng, màu sắc gần đúng; không phải ảnh quét mẫu thật, không theo tỉ lệ và không biểu diễn tọa độ mạng tinh thể thực nghiệm."
+    },
+    {
+      "type": "video",
+      "curated": true,
+      "id": "prompt_01",
+      "section": "reactions",
+      "title": "Thí nghiệm Bismuth (Bi) tan trong HNO₃ và thủy phân tạo mưa pha lê trắng BiONO₃",
+      "desc": "Thí nghiệm thực tế · 2 câu hỏi tương tác theo mốc thời gian.",
+      "src": "/assets/periodic-table/videos/083_Bi/083_Bi_01_bi-hno3-thuy-phan-mua-pha-le-trang-biono3.mp4",
+      "sourceUrl": "https://vt.tiktok.com/ZSGAcxC8V/",
+      "durationSeconds": 31.48,
+      "width": 540,
+      "height": 960,
+      "equations": [
+        "Bi + 6HNO₃ (đặc) → Bi(NO₃)₃ + 3NO₂↑ + 3H₂O",
+        "Bi(NO₃)₃ + H₂O ⇌ BiONO₃↓ + 2HNO₃"
+      ],
+      "phenomenon": "Bismuth phản ứng với HNO₃ tạo dung dịch Bi(NO₃)₃ và giải phóng khí NO₂ màu nâu vàng; khi thêm nước cất, muối Bi³⁺ bị thủy phân mạnh tạo hàng ngàn tinh thể trắng mịn BiONO₃ lấp lánh như mưa pha lê.",
+      "condition": "Hòa tan Bi trong HNO₃, sau đó pha loãng bằng nước cất.",
+      "safety": "HNO₃ ăn mòn mạnh và khí NO₂ rất độc; chỉ thực hiện trong tủ hút phòng thí nghiệm.",
+      "cues": [
+        {
+          "id": "prompt_01-q1",
+          "seconds": 12,
+          "at": "0:12",
+          "type": "single",
+          "question": "Khi cho Bismuth (Bi) tác dụng với dung dịch HNO₃ đặc, khí màu nâu vàng thoát ra là khí nào?",
+          "options": [
+            "H₂",
+            "NO₂",
+            "O₂",
+            "CO₂"
+          ],
+          "answer": 1,
+          "explain": "HNO₃ đặc oxi hóa Bismuth thành Bi(NO₃)₃ đồng thời bị khử tạo khí nitrogen dioxide (NO₂) màu nâu đỏ/vàng."
+        },
+        {
+          "id": "prompt_01-q2",
+          "seconds": 25,
+          "at": "0:25",
+          "type": "single",
+          "question": "Vì sao khi đổ thêm nước vào dung dịch Bi(NO₃)₃ lại xuất hiện kết tủa tinh thể trắng mịn?",
+          "options": [
+            "Do Bi(NO₃)₃ bị thủy phân tạo muối cơ bản ít tan BiONO₃↓",
+            "Do nước đóng băng trong ống nghiệm",
+            "Do tạo kết tủa bạc clorua",
+            "Do giải phóng khí CO₂"
+          ],
+          "answer": 0,
+          "explain": "Ion Bi³⁺ bị thủy phân mạnh khi pha loãng bằng nước: Bi(NO₃)₃ + H₂O ⇌ BiONO₃↓ + 2HNO₃, tạo kết tủa trắng mịn bismuthyl nitrate."
+        }
+      ]
     }
   ],
   "sources": [

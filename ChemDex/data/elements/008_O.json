@@ -582,7 +582,110 @@
       "licenseUrl": ""
     }
   ],
-  "mediaBlocks": [],
+  "mediaBlocks": [
+    {
+      "type": "video",
+      "curated": true,
+      "id": "pdf_O_01",
+      "section": "reactions",
+      "title": "Thí nghiệm đốt cháy Sulfur (S) trong khí Oxygen (O₂)",
+      "desc": "Thí nghiệm thực tế · 2 câu hỏi tương tác theo mốc thời gian.",
+      "src": "/assets/periodic-table/videos/008_O/008_O_01_thi-nghiem-dot-chay-sulfur-s-trong-khi-oxygen-o.mp4",
+      "sourceUrl": "https://vt.tiktok.com/ZSs1CfwkD/",
+      "durationSeconds": 25.01,
+      "width": 540,
+      "height": 960,
+      "equations": [
+        "S + O₂ → SO₂"
+      ],
+      "phenomenon": "Sulfur cháy với ngọn lửa xanh lam sáng trong oxygen, tạo ra khí sulfur dioxide (SO₂) có mùi hắc.",
+      "condition": "Đốt cháy sulfur rồi đưa vào bình chứa khí oxygen.",
+      "safety": "SO₂ là khí độc, gây kích ứng mạnh đường hô hấp; không hít khí sinh ra từ thí nghiệm.",
+      "cues": [
+        {
+          "id": "pdf_O_01-q1",
+          "seconds": 12,
+          "at": "0:12",
+          "type": "single",
+          "question": "Khi sulfur cháy trong oxygen, ngọn lửa có màu gì?",
+          "options": [
+            "Xanh lam",
+            "Vàng",
+            "Đỏ",
+            "Tím"
+          ],
+          "answer": 0,
+          "explain": "Sulfur cháy trong khí oxygen nguyên chất tạo ngọn lửa màu xanh lam sáng rất đặc trưng."
+        },
+        {
+          "id": "pdf_O_01-q2",
+          "seconds": 22,
+          "at": "0:22",
+          "type": "single",
+          "question": "Khí nào được tạo thành sau phản ứng?",
+          "options": [
+            "SO₃",
+            "SO₂",
+            "H₂S",
+            "CO₂"
+          ],
+          "answer": 1,
+          "explain": "Sulfur cháy trong oxygen tạo sản phẩm chính là khí sulfur dioxide (SO₂) theo phương trình S + O₂ → SO₂."
+        }
+      ]
+    },
+    {
+      "type": "video",
+      "curated": true,
+      "id": "prompt_49",
+      "section": "reactions",
+      "title": "Thí nghiệm 'Kem đánh răng voi' — phân hủy H₂O₂ có xúc tác KI giải phóng mạnh khí Oxygen (O₂)",
+      "desc": "Thí nghiệm thực tế · 2 câu hỏi tương tác theo mốc thời gian.",
+      "src": "/assets/periodic-table/videos/008_O/008_O_03_kem-danh-rang-voi-h2o2-xuc-tac-ki-giai-phong-o2.mp4",
+      "sourceUrl": "https://vt.tiktok.com/ZSGaCmGtb/",
+      "durationSeconds": 29.7,
+      "width": 540,
+      "height": 960,
+      "equations": [
+        "2H₂O₂ → 2H₂O + O₂↑ (xúc tác KI)"
+      ],
+      "phenomenon": "Khi cho muối KI vào hỗn hợp hydrogen peroxide (H₂O₂) và xà phòng, H₂O₂ phân hủy rất nhanh giải phóng lượng lớn khí O₂ tạo thành cột bọt xốp khổng lồ trào mạnh ra khỏi bình kèm hơi nước ấm.",
+      "condition": "Dung dịch H₂O₂ + nước rửa chén/xà phòng + xúc tác KI.",
+      "safety": "H₂O₂ đặc có thể gây bỏng da và mắt; phản ứng tỏa nhiệt mạnh.",
+      "cues": [
+        {
+          "id": "prompt_49-q1",
+          "seconds": 17,
+          "at": "0:17",
+          "type": "single",
+          "question": "Trong thí nghiệm 'Kem đánh răng voi', chất khí nào được giải phóng rất nhanh tạo nên cột bọt xốp trào khỏi bình?",
+          "options": [
+            "Oxygen (O₂)",
+            "Hydrogen (H₂)",
+            "Chlorine (Cl₂)",
+            "Nitrogen (N₂)"
+          ],
+          "answer": 0,
+          "explain": "Hydrogen peroxide phân hủy theo phương trình 2H₂O₂ → 2H₂O + O₂↑, lượng khí O₂ sinh ra tức thời bị giữ lại trong màng xà phòng tạo cột bọt lớn."
+        },
+        {
+          "id": "prompt_49-q2",
+          "seconds": 25,
+          "at": "0:25",
+          "type": "single",
+          "question": "Trong phản ứng phân hủy H₂O₂ ở thí nghiệm này, muối KI đóng vai trò chính là gì?",
+          "options": [
+            "Chất xúc tác làm tăng tốc độ phân hủy H₂O₂",
+            "Chất làm chậm phản ứng",
+            "Chất tạo màu xanh",
+            "Dung môi trơ"
+          ],
+          "answer": 0,
+          "explain": "Ion I⁻ từ KI đóng vai trò chất xúc tác, hạ thấp năng lượng hoạt hóa giúp H₂O₂ phân hủy thành H₂O và O₂ nhanh gấp nhiều lần."
+        }
+      ]
+    }
+  ],
   "sources": [
     {
       "title": "008_O.docx — tài liệu người dùng",

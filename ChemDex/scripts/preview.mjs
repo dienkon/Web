@@ -41,6 +41,9 @@ const mime = {
   ".sdf": "chemical/x-mdl-sdfile",
   ".cif": "chemical/x-cif",
   ".mp3": "audio/mpeg",
+  ".mp4": "video/mp4",
+  ".webm": "video/webm",
+  ".m4v": "video/mp4",
 };
 let api;
 async function apiHandler() {
@@ -146,10 +149,37 @@ export async function servePreview(req, res) {
       res.writeHead(404, { "Content-Type": "text/plain" });
       return res.end("Not found");
     }
+    const stat = fs.statSync(file);
+    const contentType =
+      mime[path.extname(file).toLowerCase()] ?? "application/octet-stream";
+    const range = req.headers?.range;
+    if (range) {
+      const m = /^bytes=(\d*)-(\d*)$/.exec(String(range).trim());
+      if (m) {
+        const start = m[1] ? Number(m[1]) : Math.max(0, stat.size - Number(m[2]));
+        const end = m[2] ? Math.min(stat.size - 1, Number(m[2])) : stat.size - 1;
+        if (start >= 0 && start <= end && end < stat.size) {
+          res.writeHead(206, {
+            "Content-Type": contentType,
+            "Content-Range": `bytes ${start}-${end}/${stat.size}`,
+            "Accept-Ranges": "bytes",
+            "Content-Length": end - start + 1,
+            "X-Content-Type-Options": "nosniff",
+          });
+          if (req.method === "HEAD") return res.end();
+          return fs.createReadStream(file, { start, end }).pipe(res);
+        }
+      }
+      res.writeHead(416, { "Content-Range": `bytes */${stat.size}` });
+      return res.end();
+    }
     res.writeHead(200, {
-      "Content-Type": mime[path.extname(file)] ?? "application/octet-stream",
+      "Content-Type": contentType,
+      "Content-Length": stat.size,
+      "Accept-Ranges": "bytes",
       "X-Content-Type-Options": "nosniff",
     });
+    if (req.method === "HEAD") return res.end();
     fs.createReadStream(file).pipe(res);
   } catch {
     res.writeHead(500, { "Content-Type": "application/json" });

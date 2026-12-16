@@ -770,6 +770,109 @@
       "src": "/assets/periodic-table/minerals/barite.glb",
       "preview": "/assets/periodic-table/minerals/barite.png",
       "desc": "BaSO₄. Khoáng vật hoặc mẫu tự sinh đại diện có liên quan tới nguồn gốc tự nhiên của nguyên tố. Mô hình hình thái tinh thể được ChemDex dựng bằng hình học: minh họa hình dáng, màu sắc gần đúng; không phải ảnh quét mẫu thật, không theo tỉ lệ và không biểu diễn tọa độ mạng tinh thể thực nghiệm."
+    },
+    {
+      "type": "video",
+      "curated": true,
+      "id": "pdf_Ba_01",
+      "section": "reactions",
+      "title": "Thí nghiệm dung dịch BaCl₂ tác dụng với Na₂SO₄ tạo kết tủa BaSO₄",
+      "desc": "Thí nghiệm thực tế · 2 câu hỏi tương tác theo mốc thời gian.",
+      "src": "/assets/periodic-table/videos/056_Ba/056_Ba_01_thi-nghiem-dung-dich-bacl-tac-dung-voi-na-so-tao-ket-tua-bas.mp4",
+      "sourceUrl": "https://vt.tiktok.com/ZSG6epgQn/",
+      "durationSeconds": 27.0,
+      "width": 540,
+      "height": 960,
+      "equations": [
+        "BaCl₂ + Na₂SO₄ → BaSO₄↓ + 2NaCl",
+        "Ba²⁺ + SO₄²⁻ → BaSO₄↓"
+      ],
+      "phenomenon": "Xuất hiện kết tủa trắng mịn barium sulfate (BaSO₄) không tan trong nước và acid.",
+      "condition": "Điều kiện thường.",
+      "safety": "Muối barium tan (như BaCl₂) có độc tính cao; tránh tiếp xúc hoặc nuốt phải.",
+      "cues": [
+        {
+          "id": "pdf_Ba_01-q1",
+          "seconds": 16,
+          "at": "0:16",
+          "type": "single",
+          "question": "Khi cho dung dịch BaCl₂ tác dụng với Na₂SO₄, hiện tượng nào xảy ra?",
+          "options": [
+            "Xuất hiện kết tủa trắng.",
+            "Xuất hiện kết tủa vàng.",
+            "Xuất hiện khí không màu.",
+            "Dung dịch chuyển sang màu xanh."
+          ],
+          "answer": 0,
+          "explain": "Ion Ba²⁺ kết hợp với SO₄²⁻ tạo thành kết tủa trắng BaSO₄ rất ít tan."
+        },
+        {
+          "id": "pdf_Ba_01-q2",
+          "seconds": 23,
+          "at": "0:23",
+          "type": "single",
+          "question": "Chất kết tủa trắng tạo thành trong phản ứng là chất nào?",
+          "options": [
+            "NaCl",
+            "BaSO₄",
+            "BaO",
+            "Ba(NO₃)₂"
+          ],
+          "answer": 1,
+          "explain": "Theo phương trình ion rút gọn Ba²⁺ + SO₄²⁻ → BaSO₄↓, kết tủa trắng là barium sulfate (BaSO₄)."
+        }
+      ]
+    },
+    {
+      "type": "video",
+      "curated": true,
+      "id": "prompt_24",
+      "section": "reactions",
+      "title": "Thí nghiệm đốt cháy kim loại Barium (Ba) trong không khí tạo tia lửa vàng lục",
+      "desc": "Thí nghiệm thực tế · 2 câu hỏi tương tác theo mốc thời gian.",
+      "src": "/assets/periodic-table/videos/056_Ba/056_Ba_02_dot-chay-kim-loai-barium-trong-khong-khi.mp4",
+      "sourceUrl": "https://vt.tiktok.com/ZSGaC1Vsj/",
+      "durationSeconds": 39.4,
+      "width": 540,
+      "height": 960,
+      "equations": [
+        "2Ba + O₂ → 2BaO"
+      ],
+      "phenomenon": "Mẫu kim loại Barium (Ba) màu xám bạc mềm, dễ bị oxi hóa bề mặt; khi đốt nóng bốc cháy mạnh, bắn tia lửa sáng và ánh vàng lục đặc trưng tạo barium oxide (BaO).",
+      "condition": "Đốt nóng kim loại Ba trong không khí.",
+      "safety": "Barium kim loại dễ cháy và các hợp chất hòa tan của Ba có độc tính cao; không tự ý thực hiện.",
+      "cues": [
+        {
+          "id": "prompt_24-q1",
+          "seconds": 18,
+          "at": "0:18",
+          "type": "single",
+          "question": "Barium (Ba) thuộc nhóm nguyên tố nào trong bảng tuần hoàn?",
+          "options": [
+            "Kim loại kiềm (nhóm IA)",
+            "Kim loại kiềm thổ (nhóm IIA)",
+            "Halogen (nhóm VIIA)",
+            "Khí hiếm (nhóm VIIIA)"
+          ],
+          "answer": 1,
+          "explain": "Barium (Z = 56) thuộc nhóm IIA (nhóm 2), là kim loại kiềm thổ hoạt động hóa học rất mạnh."
+        },
+        {
+          "id": "prompt_24-q2",
+          "seconds": 33,
+          "at": "0:33",
+          "type": "single",
+          "question": "Khi đốt cháy Barium (Ba) trong không khí, sản phẩm oxide cơ bản tạo thành là gì?",
+          "options": [
+            "BaO",
+            "Ba₂O",
+            "BaCl₂",
+            "BaSO₄"
+          ],
+          "answer": 0,
+          "explain": "Barium phản ứng mạnh với oxygen tạo barium oxide (BaO) (và có thể kèm một phần BaO₂ khi dư oxygen)."
+        }
+      ]
     }
   ],
   "sources": [
