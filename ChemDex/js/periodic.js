@@ -25,6 +25,11 @@ import {
   setupChatbotContext,
 } from "./chatbot.js";
 import { mountMediaBlocks } from "./model-media.js";
+import {
+  mountElementProfileFX,
+  destroyElementProfileFX,
+  triggerIupacWaveAnimation,
+} from "./detail-fx.js";
 
 // Keep Vietnamese search aliases and numeric heatmap properties alongside English display names.
 const elementRows = await fetch(new URL('../shared/elements.json', import.meta.url))
@@ -92,6 +97,10 @@ function speakElementIUPAC(nameEn, symbol = "") {
     const voices = window.speechSynthesis.getVoices ? window.speechSynthesis.getVoices() : [];
     const enVoice = voices.find((v) => /^en[-_](US|GB)/i.test(v.lang)) || voices.find((v) => /^en/i.test(v.lang));
     if (enVoice) utter.voice = enVoice;
+    triggerIupacWaveAnimation(2000);
+    const stopWave = () => document.getElementById("detail-iupac-btn")?.classList.remove("is-speaking");
+    utter.onend = stopWave;
+    utter.onerror = stopWave;
     window.speechSynthesis.speak(utter);
     const ipa = elementMnemonicsMap[symbol]?.ipa || "";
     showToast(`🔊 ${spoken}${ipa ? ` ${ipa}` : ""}`);
@@ -316,6 +325,7 @@ function nav(viewId, { skipTransition = false } = {}) {
     history.replaceState(history.state, "", url);
     currentViewedElement = null;
     hideDetailReadingProgress();
+    destroyElementProfileFX();
   }
 
   if (!skipTransition && leavingDetails && typeof window.__cdTransition === "function") {
@@ -500,6 +510,8 @@ function showElementDetails(el) {
   applyViewSwitch("view-details");
   currentViewedElement = el;
   const catColor = categories[el.category]?.color || "#475569";
+  const viewDetails = document.getElementById("view-details");
+  if (viewDetails) viewDetails.style.setProperty("--cat-color", catColor);
   showDetailReadingProgress(catColor);
   const sectionMedia = (key) => renderDetailMediaBlocks(el, key);
 
@@ -528,9 +540,10 @@ function showElementDetails(el) {
               </div>
               <div class="flex flex-wrap items-center justify-center md:justify-start gap-3 mb-2">
                 <h2 class="text-4xl md:text-5xl font-bold text-white">${el.nameVi}</h2>
-                <button type="button" onclick="speakElementIUPAC('${escapeHtml(iupacName)}','${escapeHtml(el.symbol)}')" class="inline-flex items-center gap-2 px-3.5 py-2 rounded-full bg-sky-500/20 hover:bg-sky-500/35 border border-sky-400/50 text-sky-200 text-sm font-semibold transition-colors" title="Nghe phát âm tiếng Anh chuẩn IUPAC">
+                <button id="detail-iupac-btn" type="button" onclick="speakElementIUPAC('${escapeHtml(iupacName)}','${escapeHtml(el.symbol)}')" class="detail-iupac-btn inline-flex items-center gap-2 px-3.5 py-2 rounded-full bg-sky-500/20 hover:bg-sky-500/35 border border-sky-400/50 text-sky-200 text-sm font-semibold transition-colors" title="Nghe phát âm tiếng Anh chuẩn IUPAC">
                   <i class="fa-solid fa-volume-high"></i>
                   <span>Phát âm IUPAC</span>
+                  <span class="iupac-eq-bars" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
                   ${mnem.ipa ? `<span class="font-mono text-xs text-sky-300/90">${escapeHtml(mnem.ipa)}</span>` : ""}
                 </button>
               </div>
@@ -653,13 +666,13 @@ function showElementDetails(el) {
               <span class="w-8 h-8 rounded bg-blue-500/20 text-blue-400 flex items-center justify-center text-sm"><i class="fa-solid fa-info"></i></span>
               1. Thông tin chung
             </h3>
-            <div class="grid grid-cols-2 md:grid-cols-3 gap-4">
-              <div class="glass p-4 rounded-xl border border-slate-700/50"><p class="text-slate-400 text-sm mb-1">Tên Latin</p><p class="text-lg font-mono text-yellow-300 font-bold">${escapeHtml(el.general?.latinName || "...")}</p></div>
-              <div class="glass p-4 rounded-xl border border-slate-700/50"><p class="text-slate-400 text-sm mb-1">Tên Tiếng Anh</p><p class="text-lg font-mono text-green-300 font-bold">${escapeHtml(el.general?.englishName || "...")}</p></div>
-              <div class="glass p-4 rounded-xl border border-slate-700/50"><p class="text-slate-400 text-sm mb-1">Đồng vị</p><p class="text-lg font-mono text-blue-300 font-bold">${formatIsotopeText(el.general?.isotope || "...")}</p></div>
-              <div class="glass p-4 rounded-xl border border-slate-700/50"><p class="text-slate-400 text-sm mb-1">Vị trí</p><p class="text-lg text-white">${el.general?.group ? `Nhóm ${escapeHtml(el.general.group)}` : `Họ ${escapeHtml(el.general?.series || 'Chưa xác định')}`} · Chu kì ${escapeHtml(el.general?.period || "?")}</p></div>
-              <div class="glass p-4 rounded-xl border border-slate-700/50"><p class="text-slate-400 text-sm mb-1">Số Oxy hóa</p><p class="text-lg text-white">${escapeHtml(el.general?.oxidation || "...")}</p></div>
-              <div class="glass p-4 rounded-xl border border-slate-700/50"><p class="text-slate-400 text-sm mb-1">Độ âm điện · Pauling</p><p class="text-lg text-white">${escapeHtml(el.general?.electronegativity ?? "Chưa xác định")}</p><p class="element-fact-note">${escapeHtml(el.general?.electronegativityNote || '')}</p></div>
+            <div class="grid grid-cols-2 md:grid-cols-3 gap-4 animate-stagger detail-card-grid">
+              <div class="detail-stat-card glass p-4 rounded-xl border border-slate-700/50"><p class="text-slate-400 text-sm mb-1">Tên Latin</p><p class="text-lg font-mono text-yellow-300 font-bold">${escapeHtml(el.general?.latinName || "...")}</p></div>
+              <div class="detail-stat-card glass p-4 rounded-xl border border-slate-700/50"><p class="text-slate-400 text-sm mb-1">Tên Tiếng Anh</p><p class="text-lg font-mono text-green-300 font-bold">${escapeHtml(el.general?.englishName || "...")}</p></div>
+              <div class="detail-stat-card glass p-4 rounded-xl border border-slate-700/50"><p class="text-slate-400 text-sm mb-1">Đồng vị</p><p class="text-lg font-mono text-blue-300 font-bold">${formatIsotopeText(el.general?.isotope || "...")}</p></div>
+              <div class="detail-stat-card glass p-4 rounded-xl border border-slate-700/50"><p class="text-slate-400 text-sm mb-1">Vị trí</p><p class="text-lg text-white">${el.general?.group ? `Nhóm ${escapeHtml(el.general.group)}` : `Họ ${escapeHtml(el.general?.series || 'Chưa xác định')}`} · Chu kì ${escapeHtml(el.general?.period || "?")}</p></div>
+              <div class="detail-stat-card glass p-4 rounded-xl border border-slate-700/50"><p class="text-slate-400 text-sm mb-1">Số Oxy hóa</p><p class="text-lg text-white">${escapeHtml(el.general?.oxidation || "...")}</p></div>
+              <div class="detail-stat-card glass p-4 rounded-xl border border-slate-700/50"><p class="text-slate-400 text-sm mb-1">Độ âm điện · Pauling</p><p class="text-lg text-white tabular-nums" ${Number.isFinite(Number(el.general?.electronegativity)) ? `data-count-target="${escapeHtml(String(el.general.electronegativity))}"` : ""}>${escapeHtml(el.general?.electronegativity ?? "Chưa xác định")}</p><p class="element-fact-note">${escapeHtml(el.general?.electronegativityNote || '')}</p></div>
             </div>
             ${el.review ? `<dl class="element-fact-strip">${[['Trạng thái',el.general.state],['Khối lượng riêng',el.general.density],['Nóng chảy',el.general.meltingPoint],['Sôi',el.general.boilingPoint]].map(([label,value])=>`<div><dt>${label}</dt><dd>${escapeHtml(value || 'Chưa xác định')}</dd></div>`).join('')}</dl>` : ''}
             ${(mnem.mnemonic || mnem.everyday) ? `
@@ -727,29 +740,29 @@ function showElementDetails(el) {
                   </div>
                 </div>
 
-                <div class="grid md:grid-cols-3 gap-3 text-sm text-slate-200">
-                  <div class="glass p-4 rounded-xl border border-slate-700/50">
+                <div class="grid md:grid-cols-3 gap-3 text-sm text-slate-200 animate-stagger detail-card-grid">
+                  <div class="detail-stat-card glass p-4 rounded-xl border border-slate-700/50">
                     <p class="text-slate-400 text-sm mb-1">Số hiệu nguyên tử</p>
-                    <p class="text-lg font-bold text-white">${el.number ?? "Chưa có dữ liệu"}</p>
+                    <p class="text-lg font-bold text-white tabular-nums" ${Number.isFinite(Number(el.number)) ? `data-count-target="${el.number}"` : ""}>${el.number ?? "Chưa có dữ liệu"}</p>
                   </div>
-                  <div class="glass p-4 rounded-xl border border-slate-700/50">
+                  <div class="detail-stat-card glass p-4 rounded-xl border border-slate-700/50">
                     <p class="text-slate-400 text-sm mb-1">Nguyên tử khối</p>
                     <p class="text-lg font-bold text-white">${escapeHtml(el.massStandardText ?? el.mass ?? "Chưa có dữ liệu")}</p>
                   </div>
-                  <div class="glass p-4 rounded-xl border border-slate-700/50">
+                  <div class="detail-stat-card glass p-4 rounded-xl border border-slate-700/50">
                     <p class="text-slate-400 text-sm mb-1">Vỏ nguyên tử</p>
-                    <p class="text-lg font-bold text-white">${structure.electrons ?? "?"} electron</p>
+                    <p class="text-lg font-bold text-white tabular-nums" ${Number.isFinite(Number(structure.electrons)) ? `data-count-target="${structure.electrons} electron"` : ""}>${structure.electrons ?? "?"} electron</p>
                   </div>
-                  <div class="glass p-4 rounded-xl border border-slate-700/50">
+                  <div class="detail-stat-card glass p-4 rounded-xl border border-slate-700/50">
                     <p class="text-slate-400 text-sm mb-1">Hạt nhân</p>
                     <p class="text-lg font-bold text-white">${structure.protons ?? "?"} proton, ${structure.neutrons ?? "?"} neutron${structure.nucleusIsotope ? ` · ${escapeHtml(structure.nucleusIsotope)}` : ''}</p>
                     ${structure.nucleusNote ? `<p class="element-fact-note">${escapeHtml(structure.nucleusNote)}</p>` : ''}
                   </div>
-                  <div class="glass p-4 rounded-xl border border-slate-700/50">
+                  <div class="detail-stat-card glass p-4 rounded-xl border border-slate-700/50">
                     <p class="text-slate-400 text-sm mb-1">Cấu hình e</p>
                     <p class="text-lg font-mono text-blue-300 font-bold">${getElectronConfigText(el)}</p>
                   </div>
-                  <div class="glass p-4 rounded-xl border border-slate-700/50">
+                  <div class="detail-stat-card glass p-4 rounded-xl border border-slate-700/50">
                     <p class="text-slate-400 text-sm mb-1">Loại mạng</p>
                     <p class="text-lg font-bold text-white">${inferLatticeTitle(el, inferLatticeKey(el))}</p>
                   </div>
@@ -903,6 +916,7 @@ function showElementDetails(el) {
     ? `<button onclick="interlinkElement('${nextEl.symbol}')" class="px-5 py-3 rounded-xl border border-slate-700 bg-slate-800/50 hover:bg-slate-700 text-slate-300 hover:text-white transition-colors flex items-center gap-2">${escapeHtml(nextEl.nameVi)} <i class="fa-solid fa-arrow-right"></i></button>`
     : `<div></div>`;
   document.getElementById("nav-buttons-container").innerHTML = navHtml;
+  mountElementProfileFX({ el, catColor, iupacName, prevEl, nextEl });
 }
 
 Object.assign(window, {
