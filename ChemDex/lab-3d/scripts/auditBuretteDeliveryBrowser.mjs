@@ -8,8 +8,8 @@ import { prepareLabAuditSession } from './fixtures/labAuditSession.mjs';
 const output = resolve(process.env.LAB_BURETTE_OUTPUT ?? 'artifacts/burette-delivery');
 mkdirSync(output, { recursive: true });
 const files = ['src/handling/burettePresentation.ts', 'src/handling/buretteTarget.ts', 'src/handling/burettePlacement.ts', 'src/handling/instrumentState.ts',
-  'src/handling/instrumentOperations.ts', 'src/handling/toolDock.ts', 'src/store/persistence.ts', 'src/store/useAppStore.ts',
-  'src/App.tsx', 'src/components/TitrationPanel.tsx', 'src/components/three/LabScene.tsx',
+  'src/handling/instrumentTransit.ts', 'src/handling/instrumentOperations.ts', 'src/handling/toolDock.ts', 'src/store/persistence.ts', 'src/store/useAppStore.ts',
+  'index.html', 'src/App.tsx', 'src/components/VesselInspector.tsx', 'src/components/TitrationPanel.tsx', 'src/components/three/LabScene.tsx',
   'src/components/three/interactions/InteractiveBuretteApparatus.tsx'];
 const hashes = () => Object.fromEntries(files.map(file => [file, createHash('sha256').update(readFileSync(resolve(file))).digest('hex')]));
 const report = { errors: [], assertions: {}, sourceBefore: hashes() };
@@ -25,7 +25,13 @@ await page.routeWebSocket('**', route => {
 });
 await page.addInitScript(() => { performance.setResourceTimingBufferSize(16000); localStorage.setItem('chemlab_vfx_quality_preference', 'low'); });
 page.on('pageerror', error => report.errors.push(error.stack ?? error.message));
-page.on('console', message => { if (message.type() === 'error' && /shader|webgl|THREE/i.test(message.text())) report.errors.push(message.text()); });
+page.on('console', message => {
+  if (message.type() === 'error' || (message.type() === 'warning' && /shader/i.test(message.text()))) {
+    const detail = message.location().url + ' ' + message.text();
+    console.error(detail);
+    report.errors.push(detail);
+  }
+});
 const distance = (a, b) => Math.hypot(...a.map((v, i) => v - b[i]));
 const near = (a, b, epsilon = 1e-6) => Math.abs(a - b) <= epsilon;
 
@@ -68,6 +74,7 @@ async function attach() {
         A: state.vessels.receiverA && { volume_ml: state.vessels.receiverA.volume_ml, mass_g: state.vessels.receiverA.mass_g,
           contents: structuredClone(state.vessels.receiverA.contents) },
         B: state.vessels.receiverB && { volume_ml: state.vessels.receiverB.volume_ml, mass_g: state.vessels.receiverB.mass_g },
+        flights: structuredClone(state.buretteFlights),
         history: structuredClone(state.titrationHistory), receipts: structuredClone(instrument.getState().burettePresentations),
         userData: drops?.userData.receipts, drawn, dropCount: drops?.count ?? 0, dropVisible: !!drops?.visible,
         dropMatrix: drops && [...drops.instanceMatrix.array], rippleVisible: !!ripples?.visible,
@@ -88,6 +95,7 @@ function postPointer() {
 }
 
 try {
+  page.setDefaultNavigationTimeout(120000);
   await page.goto(process.env.LAB_AUDIT_ORIGIN ?? 'http://127.0.0.1:6767', { waitUntil: 'domcontentloaded' });
   await attach();
   const onBench = ({ base, post, bench }) => base && post && bench && near(base.min[1], bench.max[1])
@@ -109,6 +117,12 @@ try {
   });
   await page.getByRole('button', { name: /^(Chuẩn độ|Titration)$/ }).click();
   const station = page.getByRole('region', { name: /Trạm chuẩn độ|Titration station/i });
+  // The default beaker overlaps the footprint of the 250 mL flask at the nozzle.
+  await page.evaluate(() => {
+    const state = window.buretteAudit.app.getState();
+    const [, y] = state.vessels.beaker_1.position;
+    state.setVesselState('beaker_1', { position: [-4, y, 2] });
+  });
   await station.getByRole('button', { name: /Căn bình dưới buret|Align selected vessel/ }).click();
   await station.locator('[data-burette-receiver="flask_1"]').waitFor();
   report.raisedSupport = await capture();
@@ -176,7 +190,7 @@ try {
       activeKinetics: {}, pendingReactions: {}, burners: {}, burnerIds: [], spills: {}, inFlightPours: [],
       isSimulationPaused: false, moveMode: false, draggingVesselId: null, timeScale: .1,
       leftSidebarOpen: false, rightSidebarOpen: false, titrationHistory: [],
-      burette: { ...state.burette, position: [0, 1, 0], reagentFormula: 'KMnO4', concentration_M: .01,
+      burette: { ...state.burette, position: [0, 1, 0], reagentFormula: 'KMnO4', concentration_M: .2,
         currentVolume_ml: .02, maxVolume_ml: 50, isDispensing: false, flowRate_ml_s: .5 } });
     a.instrument.getState().clearBurettePresentations();
     a.persistence.clearHistory();
@@ -185,7 +199,9 @@ try {
       inFlightPours: baseline.inFlightPours, spills: baseline.spills, wasteMass_g: baseline.wasteMass_g,
       wasteContents: baseline.wasteContents, burette: baseline.burette, titrationHistory: baseline.titrationHistory });
     a.app.getState().dispenseBuretteDrop('receiverA');
+    a.issued = a.capture();
   });
+  report.issued = await page.evaluate(() => window.buretteAudit.issued);
   await page.waitForFunction(() => {
     const a = window.buretteAudit, receipt = a.instrument.getState().burettePresentations[0];
     if (!receipt || receipt.elapsed_s <= receipt.flight.flightTime * .15 || receipt.elapsed_s >= receipt.flight.flightTime * .7) return false;
@@ -194,9 +210,14 @@ try {
   await page.waitForTimeout(300);
   report.partial = await page.evaluate(() => window.buretteAudit.capture());
   const partial = report.partial, receipt = partial.receipts[0];
-  report.assertions.finalPartialDropAndLedger = partial.burette.currentVolume_ml === 0 && near(partial.A.volume_ml, .02, 1e-4)
-    && near(partial.A.mass_g, .02, 1e-4) && near(partial.A.contents.find(c => c.formula === 'KMnO4')?.moles, .01 * .02 / 1000, 1e-10)
-    && partial.history.length === 1 && near(partial.history[0].volumeAdded_ml, .02)
+  const inFlightOnly = snapshot => {
+    const dose = snapshot.flights[0]?.sample;
+    return snapshot.burette.currentVolume_ml === 0 && snapshot.A.volume_ml === 0 && snapshot.A.mass_g === 0
+      && snapshot.A.contents.length === 0 && snapshot.history.length === 0 && snapshot.flights.length === 1
+      && near(dose?.volume_ml, .02) && near(dose?.contents.find(c => c.formula === 'KMnO4')?.moles, 4e-6, 1e-10);
+  };
+  report.assertions.issuedWithoutContact = inFlightOnly(report.issued);
+  report.assertions.midFlightInventory = inFlightOnly(partial)
     && near(receipt.volume_ml, .02) && receipt.radius < Math.cbrt(3 * .05 * 1e-6 / (4 * Math.PI)) / .035;
   report.assertions.actualNozzleAndFiniteRadius = partial.drawn.length === 1 && partial.dropCount === 1
     && distance(partial.tip, receipt.outlet) < 1e-5 && near(partial.drawn[0].radius, receipt.radius, 1e-6)
@@ -206,7 +227,7 @@ try {
   await page.evaluate(() => { const s = window.buretteAudit.app.getState(); s.setSelectedVesselId('receiverB'); s.setActiveTool('thermometer'); });
   await page.waitForTimeout(700);
   report.reselected = await page.evaluate(() => window.buretteAudit.capture());
-  report.assertions.pauseAndSelectionCannotRetarget = report.reselected.selected === 'receiverB'
+  report.assertions.pauseAndSelectionCannotRetarget = inFlightOnly(report.reselected) && report.reselected.selected === 'receiverB'
     && report.reselected.receipts[0].targetId === 'receiverA' && report.reselected.B.mass_g === 0
     && report.reselected.receipts[0].elapsed_s === receipt.elapsed_s
     && JSON.stringify(report.reselected.dropMatrix) === JSON.stringify(partial.dropMatrix)
@@ -218,6 +239,11 @@ try {
     undefined, { polling: 'raf', timeout: 15000 });
   await page.evaluate(() => window.buretteAudit.app.getState().setSimulationPaused(true));
   await page.waitForTimeout(250); report.drained = await page.evaluate(() => window.buretteAudit.capture());
+  const after = report.drained;
+  report.assertions.finalPartialDropAndLedger = after.flights.length === 0 && after.B.mass_g === 0
+    && near(after.A.volume_ml, .02, 1e-4) && near(after.A.mass_g, partial.flights[0]?.sample.mass_g, 1e-4)
+    && near(after.A.contents.find(c => c.formula === 'KMnO4')?.moles, 4e-6, 1e-10)
+    && after.history.length === 1 && near(after.history[0].volumeAdded_ml, .02);
   report.assertions.exhaustedSourceEndsFiniteEffect = report.drained.burette.currentVolume_ml === 0
     && report.drained.receipts.length === 0 && !report.drained.dropVisible && !report.drained.rippleVisible
     && !report.drained.fakeContinuousStream;

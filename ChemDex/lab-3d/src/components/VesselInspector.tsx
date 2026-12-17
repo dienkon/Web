@@ -221,8 +221,8 @@ export function VesselInspector() {
         </div>
       </div>
 
-      <ManualGasTest key={vessel.id} v={vessel} />
-      <LibrarySpecimenControls key={vessel.id} vesselId={vessel.id} />
+      <ManualGasTest key={`gas-${vessel.id}`} v={vessel} />
+      <LibrarySpecimenControls key={`specimen-${vessel.id}`} vesselId={vessel.id} />
 
       {/* Keep cleanup available after replacing a broken vessel. */}
       {(vessel.isShattered || shardManager.getShards().some(piece => piece.sourceVesselId === vessel.id)) && <button
