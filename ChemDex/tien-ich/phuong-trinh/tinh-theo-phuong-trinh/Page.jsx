@@ -1,3 +1,4 @@
+import { calculateAmounts, parseEquation } from "./stoichiometry.mjs";
 import ToolBank from "../../../src/ToolBank";
 import { useLayoutEffect } from "react";
 export default function Page() {
@@ -53,7 +54,7 @@ export default function Page() {
             </button>
           </div>
           <p id="equation-error" className="text-red-500 text-sm mt-2 hidden">
-            Vui lòng nhập phương trình hợp lệ có dấu '-&gt;' hoặc '='.
+            Nhập phương trình đã cân bằng với công thức hợp lệ và dấu '-&gt;', '→' hoặc '='.
           </p>
         </section>
 
@@ -159,63 +160,14 @@ function initialize() {
         : "bg-green-50 text-green-700 border border-green-100"
     } block`;
 
-    setTimeout(() => {
-      statusMessage.classList.add("hidden");
-    }, 5000);
   }
 
-  // 1. Phân tích phương trình hóa học
-  function parseEquation(eqString) {
-    // Thay thế = bằng -> nếu có
-    let normalizedEq = eqString.replace("=", "->");
-
-    if (!normalizedEq.includes("->")) {
-      return null;
-    }
-
-    const parts = normalizedEq.split("->");
-    if (parts.length !== 2) return null;
-
-    const reactants = parts[0]
-      .split("+")
-      .map((s) => s.trim())
-      .filter((s) => s);
-    const products = parts[1]
-      .split("+")
-      .map((s) => s.trim())
-      .filter((s) => s);
-
-    if (reactants.length === 0 || products.length === 0) return null;
-
-    const parseSubstanceList = (list, type) => {
-      return list.map((item) => {
-        // Tách hệ số và công thức (VD: "2H2O" -> hệ số 2, công thức H2O)
-        const match = item.match(/^(\d*)(.+)$/);
-        let coefficient = 1;
-        let formula = item;
-
-        if (match) {
-          coefficient = match[1] ? parseInt(match[1]) : 1;
-          formula = match[2].trim();
-        }
-
-        return {
-          formula: formula,
-          coefficient: coefficient,
-          type: type, // 'reactant' hoặc 'product'
-          molarMass: null,
-          moles: null,
-          mass: null,
-          id: Math.random().toString(36).substr(2, 9),
-        };
-      });
-    };
-
-    const parsedReactants = parseSubstanceList(reactants, "reactant");
-    const parsedProducts = parseSubstanceList(products, "product");
-
-    return [...parsedReactants, ...parsedProducts];
-  }
+  equationInput.addEventListener("input", () => {
+    calculationSection.classList.add("hidden");
+    equationError.classList.add("hidden");
+    substanceBody.replaceChildren();
+    substances = [];
+  });
 
   // Xử lý sự kiện nút Phân tích
   btnParse.addEventListener("click", () => {
@@ -241,10 +193,10 @@ function initialize() {
   });
 
   // 2. Render Bảng dữ liệu
-  function renderTable() {
+  function renderTable(rows = substances) {
     substanceBody.innerHTML = "";
 
-    substances.forEach((sub, index) => {
+    rows.forEach((sub, index) => {
       const tr = document.createElement("tr");
       tr.className = "hover:bg-gray-50 transition-colors group";
 
@@ -258,7 +210,7 @@ function initialize() {
       tr.innerHTML = `
                     <td class="py-3 px-4 font-medium text-textMain">
                         <div class="flex items-center gap-2">
-                            ${sub.formula}
+                            <span data-formula></span>
                             <span class="text-[10px] px-1.5 py-0.5 rounded-md font-semibold ${badgeColor}">${badgeText}</span>
                         </div>
                     </td>
@@ -268,23 +220,24 @@ function initialize() {
                                data-id="${sub.id}" data-field="molarMass"
                                class="input-field w-full px-3 py-1.5 bg-white border border-borderLight rounded-lg text-sm"
                                placeholder="M (g/mol)"
-                               value="${sub.molarMass || ""}">
+                               value="${sub.molarMass ?? ""}">
                     </td>
                     <td class="py-3 px-4">
                         <input type="number" step="any" min="0"
                                data-id="${sub.id}" data-field="moles"
                                class="input-field w-full px-3 py-1.5 bg-blue-50 border border-blue-200 rounded-lg text-sm text-blue-900 font-medium focus:bg-white"
                                placeholder="n (mol)"
-                               value="${sub.moles || ""}">
+                               value="${sub.moles ?? ""}">
                     </td>
                     <td class="py-3 px-4">
                         <input type="number" step="any" min="0"
                                data-id="${sub.id}" data-field="mass"
                                class="input-field w-full px-3 py-1.5 bg-white border border-borderLight rounded-lg text-sm"
                                placeholder="m (g)"
-                               value="${sub.mass || ""}">
+                               value="${sub.mass ?? ""}">
                     </td>
                 `;
+      tr.querySelector("[data-formula]").textContent = sub.formula;
       substanceBody.appendChild(tr);
     });
 
@@ -298,11 +251,16 @@ function initialize() {
   function handleInputChange(e) {
     const id = e.target.getAttribute("data-id");
     const field = e.target.getAttribute("data-field");
-    const val = parseFloat(e.target.value);
+    const val = e.target.validity.badInput ? NaN : e.target.value === "" ? null : e.target.valueAsNumber;
 
     const substance = substances.find((s) => s.id === id);
     if (substance) {
-      substance[field] = isNaN(val) ? null : val;
+      substance[field] = val;
+      statusMessage.classList.add("hidden");
+      for (const input of substanceBody.querySelectorAll("input[data-derived]")) {
+        if (input !== e.target) input.value = "";
+        delete input.dataset.derived;
+      }
     }
   }
 
@@ -319,48 +277,20 @@ function initialize() {
 
   // 3. Logic Tính Toán Chính
   btnCalculate.addEventListener("click", () => {
-    // Bước 1: Tính số mol từ khối lượng nếu có (n = m/M)
-    substances.forEach((sub) => {
-      if (sub.mass !== null && sub.molarMass !== null && sub.moles === null) {
-        sub.moles = sub.mass / sub.molarMass;
+    try {
+      const rows = calculateAmounts(substances);
+      renderTable(rows);
+      for (const input of substanceBody.querySelectorAll("input")) {
+        const { id, field } = input.dataset;
+        if (substances[id][field] === null && input.value !== "") {
+          input.dataset.derived = "true";
+          input.value = String(Number(input.valueAsNumber.toPrecision(12)));
+        }
       }
-    });
-
-    // Bước 2: Tìm chất cơ sở (base substance) đã biết số mol
-    let baseSubstance = substances.find((s) => s.moles !== null && s.moles > 0);
-
-    if (!baseSubstance) {
-      showMessage(
-        "Vui lòng nhập ít nhất số mol (hoặc khối lượng + khối lượng mol) của một chất để tính toán.",
-      );
-      return;
+      showMessage("Đã tính toán thành công!", "success");
+    } catch (error) {
+      showMessage(error.message);
     }
-
-    // Tỉ lệ cơ bản: (số mol đã biết) / (hệ số của chất đó)
-    const baseRatio = baseSubstance.moles / baseSubstance.coefficient;
-
-    // Bước 3: Tính số mol cho các chất còn lại và khối lượng nếu có M
-    substances.forEach((sub) => {
-      // Tính số mol theo tỉ lệ
-      if (sub.id !== baseSubstance.id) {
-        sub.moles = baseRatio * sub.coefficient;
-      }
-
-      // Tính khối lượng nếu đã biết M (m = n * M)
-      if (sub.moles !== null && sub.molarMass !== null) {
-        sub.mass = sub.moles * sub.molarMass;
-      }
-    });
-
-    // Làm tròn kết quả để hiển thị đẹp (vd 4 chữ số thập phân)
-    substances.forEach((sub) => {
-      if (sub.moles !== null) sub.moles = parseFloat(sub.moles.toFixed(4));
-      if (sub.mass !== null) sub.mass = parseFloat(sub.mass.toFixed(4));
-    });
-
-    // Render lại bảng với giá trị mới
-    renderTable();
-    showMessage("Đã tính toán thành công!", "success");
   });
 
   // Khởi chạy mặc định lần đầu
