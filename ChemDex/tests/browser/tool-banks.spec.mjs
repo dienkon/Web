@@ -1,3 +1,4 @@
+import { prepareOfflineTools } from "./offline-journey.mjs";
 import { test, expect } from "@playwright/test";
 import fs from "node:fs";
 test("every tool has its own usable offline bank", async ({
@@ -7,11 +8,7 @@ test("every tool has its own usable offline bank", async ({
   test.setTimeout(300000);
   const errors = [];
   page.on("pageerror", (e) => errors.push(e.message));
-  await page.goto("/tien-ich/");
-  await page.getByRole("button", { name: "Tải gói ngoại tuyến" }).click();
-  await expect(page.getByText(/Sẵn sàng ngoại tuyến/)).toBeVisible({
-    timeout: 100000,
-  });
+  await prepareOfflineTools(page);
   await context.setOffline(true);
   await checkNames(page);
   await checkReferences(page);

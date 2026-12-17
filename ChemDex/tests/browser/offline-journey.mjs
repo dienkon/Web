@@ -1,14 +1,49 @@
 import { expect } from "@playwright/test";
 import fs from "node:fs";
 
+// Test-only entry point. Visiting the directory must never start a bulk download.
+export async function prepareOfflineTools(page, onProgress = () => {}) {
+  await page.goto("/tien-ich/");
+  await expect(page.locator("#root h1")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Tải gói ngoại tuyến" })).toHaveCount(0);
+  await expect(page.getByLabel("Tra kho hóa học")).toHaveCount(0);
+  await page.waitForFunction(() => !!navigator.serviceWorker?.controller, null, { timeout: 30000 });
+  const before = await page.evaluate(() => caches.keys());
+  expect(before.filter(name => name.startsWith("chemdex-tools-"))).toEqual([]);
+  await page.exposeFunction("reportToolProgress", onProgress);
+  const result = await page.evaluate(() => new Promise((resolve, reject) => {
+    const {port1, port2} = new MessageChannel();
+    let timer;
+    let done = 0;
+    function resetTimer() {
+      clearTimeout(timer);
+      timer = setTimeout(() => {
+        port1.close();
+        reject(Error("Offline package stalled after " + done + " files"));
+      }, 90000);
+    }
+    port1.onmessage = ({ data }) => {
+      if (data.progress > done) {
+        done = data.progress;
+        resetTimer();
+        window.reportToolProgress(done, data.total);
+        return;
+      }
+      if ("progress" in data) return;
+      clearTimeout(timer);
+      port1.close();
+      resolve(data);
+    };
+    resetTimer();
+    navigator.serviceWorker.controller.postMessage("tools-download", [port2]);
+  }));
+  expect(result, JSON.stringify(result)).toMatchObject({ready:true, incomplete:false, update:false});
+  return result;
+}
+
 export async function checkOfflineTools(page, errors) {
-  await page.getByLabel("Tra kho hóa học").fill("SDS");
-  await expect(page.getByText("C12H25NaO4S", { exact: true })).toBeVisible();
-  await page.getByLabel("Tra kho hóa học").fill("C4H8O2");
-  await expect(page.getByText(/Este có thể có \(3\)/)).toBeVisible();
-  await page.getByLabel("Tra kho hóa học").fill("NaCl");
-  await expect(page.getByText(/Phản ứng liên quan/)).toBeVisible();
-  await page.getByRole("link", { name: /Dùng để tính số mol/ }).click();
+  const calculator = await page.goto("/tien-ich/dai-cuong/chuyen-doi-luong-chat/?formula=NaCl");
+  expect(calculator.fromServiceWorker()).toBe(true);
   await expect(page.locator("#molarMass")).toHaveValue(/^58/);
   await page.locator("#mass-formula").fill("H₂O");
   await page.locator("#mass").fill("36.03");

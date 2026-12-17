@@ -1,3 +1,4 @@
+import { prepareOfflineTools } from "./offline-journey.mjs";
 import { test, expect } from '@playwright/test';
 
 async function check(page, slug, tab, values, output, expected, invalid, bad) {
@@ -47,9 +48,7 @@ test('limiting reagent handles ratios, invalid edits and excess yield', async ({
 
 test('calculations and corrections still work offline', async ({page,context}) => {
   test.setTimeout(240000);
-  await page.goto('/tien-ich/');
-  await page.getByRole('button',{name:'Tải gói ngoại tuyến'}).click();
-  await expect(page.getByText(/Sẵn sàng ngoại tuyến/)).toBeVisible({timeout:120000});
+  await prepareOfflineTools(page);
   await context.setOffline(true);
   for (const scenario of scenarios) await check(page,...scenario);
 });

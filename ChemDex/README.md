@@ -171,15 +171,15 @@ Trao đổi bài tập, chia sẻ nội dung, bài đăng/bình luận và thao 
 
 **Source:** `trung-tam/src/community/`, `pages/CongDongPage.tsx`, `server/routes/gemini/community.ts`.
 
-### 11. Kho hóa học ngoại tuyến
+### 11. Dữ liệu cục bộ của các tiện ích
 
-Mở `/tien-ich/` trên HTTPS hoặc localhost sau khi chạy `npm run build` và `npm run preview`. Chọn **Tải gói ngoại tuyến** và đợi **Sẵn sàng ngoại tuyến**. Giữ nguyên trình duyệt và địa chỉ khi truy cập lại. Sau khi cập nhật phiên bản hoặc xóa dữ liệu trang, hãy tải lại gói. Dung lượng hiển thị theo bản build hiện tại.
+Trang `/tien-ich/` mở danh mục công cụ. Ô tra cứu nhanh chung và nút tải gói đã được bỏ khỏi giao diện. Mở một tiện ích để dùng kho riêng của công cụ đó. Chỉ truy cập danh mục sẽ không tải trước toàn bộ tiện ích.
 
-- Tra `NaCl` để xem thành phần, tỉ lệ ion và các phản ứng có điều kiện, hiện tượng, giải thích. Tên chất hỗ trợ tìm không dấu. Công thức phân biệt `Co` và `CO`.
-- Thử `CuSO4·5H2O` để tính khối lượng mol và phần trăm khối lượng, sau đó chuyển sang công cụ tính số mol. Kết quả dùng nguyên tử khối chuẩn rút gọn CIAAW 2024 trong dự án. Bộ phân tích chỉ kiểm tra cú pháp và thành phần, không xác nhận chất tồn tại.
-- Bảng tính tan cho chọn riêng từng ion và xem phương trình minh họa. Kho đối chiếu thành phần với [9 nhóm hữu cơ](data/formula-series.json).
-- Tra `C4H8O2` để xem ba este mạch thẳng. Bộ sinh ghép 100 độ dài phần axit với 100 độ dài phần ancol thành 10.000 mô hình no, đơn chức, mạch thẳng. Đây là các cấu trúc lý thuyết, không phải số chất đã đo hay danh sách đầy đủ đồng phân.
-- Gói chứa giao diện 22 tiện ích, dữ liệu tra cứu, mô hình 3D cục bộ và OCR Tesseract tiếng Việt, tiếng Anh. Xác minh Gemini, tìm PubChem, đồng bộ và các ứng dụng lab nằm ngoài gói. Không lưu phản hồi API vào cache này.
+- Trong công cụ đổi lượng chất, nhập `CuSO4·5H2O` để tính khối lượng mol. Bộ phân tích kiểm tra cú pháp và thành phần. Nó không xác nhận chất tồn tại.
+- Bảng tính tan cho chọn riêng từng ion và xem phương trình minh họa.
+- Gói kiểm thử gồm 22 tiện ích, mô hình 3D cục bộ và OCR Tesseract. Xác minh Gemini, tìm PubChem, đồng bộ và các ứng dụng lab nằm ngoài gói.
+
+Để kiểm tra khả năng dùng khi ngắt mạng, chạy `npm run build` rồi `node docs/plan-2026-12-14/probe-production.mjs msedge`. Kịch bản gửi yêu cầu tải trực tiếp cho service worker trong một hồ sơ tạm, đóng máy chủ, mở lại trình duyệt và kiểm tra các công cụ. Hồ sơ thử được xóa khi kết thúc. Kịch bản không cài dữ liệu vào trình duyệt cá nhân.
 
 #### Kho riêng trong 22 tiện ích
 
@@ -188,7 +188,7 @@ Mở `/tien-ich/` trên HTTPS hoặc localhost sau khi chạy `npm run build` v�
 - **Nhận diện phương trình** → **Kho mẫu đối chiếu OCR**. Tìm theo công thức hoặc chủ đề trong 1.300 phương trình. Chọn **Nạp mẫu chưa cân bằng** để so sánh kết quả của bộ giải cục bộ với phương trình gốc. Mẫu chữ giúp kiểm tra bộ giải. Độ chính xác nhận ảnh cần kiểm tra riêng bằng ảnh.
 - **19 công cụ còn lại** có nút **Kho dữ liệu ngoại tuyến**. Tìm không dấu, lọc nhóm và chuyển trang. Các máy tính hỗ trợ **Dùng mẫu này** để nạp dữ kiện. Ví dụ trong phần nhiệt động, đối chiếu kết quả ΔG với phép đổi ΔS từ J sang kJ.
 
-Các mục trong nhiều kho có thể cùng tham chiếu một phản ứng. Các tình huống số được sinh từ công thức để luyện tính, không phải số đo thực nghiệm. Xem [nguồn dữ liệu từng công cụ](docs/SOURCE_MAP.md#kho-dữ-liệu-từng-tiện-ích). Khi đổi phiên bản, tải lại gói trước khi ngắt mạng.
+Các mục trong nhiều kho có thể cùng tham chiếu một phản ứng. Các tình huống số được sinh từ công thức để luyện tính, không phải số đo thực nghiệm. Xem [nguồn dữ liệu từng công cụ](docs/SOURCE_MAP.md#kho-dữ-liệu-từng-tiện-ích).
 
 Kiểm tra bằng `node --test tests/tool-banks.test.mjs tests/offline.test.mjs` và `npm run test:browser -- --project=edge tests/browser/offline.spec.mjs tests/browser/tool-banks.spec.mjs`. [Bộ sinh công thức](src/composition.mjs) · [Tra cứu](src/LocalIndex.jsx) · [Đóng gói](scripts/offline.mjs) · [Service worker](sw.js)
 

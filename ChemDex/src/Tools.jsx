@@ -1,4 +1,3 @@
-import OfflineTools from "./OfflineTools";
 import { useLayoutEffect, useRef, useState } from "react";
 import { tools } from "../platform/catalog.js";
 import { normalize, read, write, toast } from "../platform/common.js";
@@ -271,7 +270,6 @@ export default function Tools() {
         </div>
       </section>
 
-      <OfflineTools />
       <section
         className="panel ocr-spotlight"
         aria-label="Quét ảnh phương trình bằng AI"

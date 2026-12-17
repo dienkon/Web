@@ -5,7 +5,7 @@ import { mkdtemp, rm } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import assert from 'node:assert/strict';
 import { servePreview } from '../../scripts/preview.mjs';
-import { checkOfflineTools } from '../../tests/browser/offline-journey.mjs';
+import { checkOfflineTools, prepareOfflineTools } from '../../tests/browser/offline-journey.mjs';
 import { engine, options, recordBrowser } from './probe-engines.mjs';
 
 const profile = await mkdtemp(resolve('.cache','real-'));
@@ -18,11 +18,12 @@ try {
   context = await launch();
   recordBrowser(context.browser());
   const page = await context.newPage();
-  await page.goto('/tien-ich/');
-  await page.evaluate(() => localStorage.setItem('lesson','unfinished'));
   const start = performance.now();
-  await page.getByRole('button',{name:'Tải gói ngoại tuyến'}).click();
-  await page.getByText(/Sẵn sàng ngoại tuyến/).waitFor({timeout:240000});
+  const {bytes} = await prepareOfflineTools(page, (done,total) => {
+    if (done % 50 === 0) console.log('verified',done,total,Math.round(performance.now()-start));
+  });
+  await page.evaluate(() => localStorage.setItem('lesson','unfinished'));
+  console.log('verified bytes', bytes);
   console.log('download ms',Math.round(performance.now()-start));
   const status = await page.evaluate(async () => {
     const metadata = await caches.open('chemdex-package-state');

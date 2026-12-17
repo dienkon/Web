@@ -1,3 +1,4 @@
+import { prepareOfflineTools } from "./offline-journey.mjs";
 import { test, expect } from '@playwright/test';
 
 const cases = [
@@ -36,9 +37,7 @@ for (const scenario of cases) {
 
 test('offline physical calculators reject invalid data and recover', async ({page,context}) => {
   test.setTimeout(240000);
-  await page.goto('/tien-ich/');
-  await page.getByRole('button',{name:'Tải gói ngoại tuyến'}).click();
-  await expect(page.getByText(/Sẵn sàng ngoại tuyến/)).toBeVisible({timeout:120000});
+  await prepareOfflineTools(page);
   await context.setOffline(true);
   for (const scenario of cases) await check(page,scenario);
 });
