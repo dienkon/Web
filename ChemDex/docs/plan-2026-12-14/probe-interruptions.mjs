@@ -15,7 +15,7 @@ const urls = ['/tool/', '/model.wasm', ...Array.from({length:18},(_,i) => '/chun
 const digest = createHash('sha256').update('A').digest('hex');
 const bundle = {version:'A',bytes:urls.length,urls,checksums:Object.fromEntries(urls.map(p => [p,digest]))};
 let limit = 0, requests = 0, scenario = 'interrupt';
-let notifyPaused;
+let notifyPaused, releaseShared;
 const server = createServer((req,res) => {
   if (scenario === 'offline') return res.destroy();
   res.setHeader('Cache-Control','no-store');
@@ -37,6 +37,14 @@ const server = createServer((req,res) => {
   }
   requests++;
   if (scenario === 'interrupt' && requests > limit) return res.destroy();
+  if (scenario === 'shared' && req.url === '/tool/') {
+    releaseShared = () => {
+      res.setHeader('Content-Type','text/html');
+      res.end('A');
+    };
+    notifyPaused();
+    return;
+  }
   if (scenario === 'pause') {
     notifyPaused();
     return;
@@ -106,6 +114,37 @@ try {
   assert.equal((await download()).ready,true);
   assert.equal(requests,0);
   console.log('PASS cancel, incorrect MIME, simulated quota failure and repair without refetch');
+  // Force exactly one missing file. The initiating tab should be disposable
+  // once a second client has subscribed to the in-flight repair.
+  assert.equal(await page.evaluate(async () =>
+    (await caches.open('chemdex-tools-A')).delete('/tool/')), true);
+  const initiator = await context.newPage();
+  await initiator.goto(origin);
+  await initiator.waitForFunction(() => !!navigator.serviceWorker.controller);
+  scenario = 'shared';
+  const held = new Promise(resolve => { notifyPaused = resolve; });
+  await initiator.evaluate(() => {
+    const channel = new MessageChannel();
+    navigator.serviceWorker.controller.postMessage('tools-download',[channel.port2]);
+  });
+  let deadline;
+  try {
+    await Promise.race([held,new Promise((_,reject) => {
+      deadline = setTimeout(() => reject(Error('Expected repair to start')),30000);
+    })]);
+  } finally {
+    clearTimeout(deadline);
+  }
+  const survivor = download();
+  // Both messages from this client are delivered in order. The status
+  // reply confirms the transfer is still pending before closing the tab.
+  await notReady();
+  await initiator.close();
+  releaseShared();
+  assert.equal((await survivor).ready,true);
+  assert.equal(requests,1);
+  assert.equal(await page.evaluate(() => localStorage.getItem('lesson')),'unfinished');
+  console.log('PASS closing the initiating tab during a shared single-file repair');
   await context.close();
   scenario = 'offline';
   context = await launch();
