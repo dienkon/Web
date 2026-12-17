@@ -95,3 +95,34 @@ test("every bank has searchable rows, valid bindings and finite parameters", asy
     }
   }
 });
+
+test("bank search ranks exact precipitates before substring matches in reagents", async () => {
+  const { indexBank, searchBank } = await import("../src/bank-search.mjs");
+  const { rows } = await import("../tien-ich/tra-cuu/tinh-tan/bank.mjs");
+  const index = indexBank(rows);
+  const chloride = searchBank(index, "AgCl");
+  assert.equal(chloride[0].group, "AgCl");
+  assert.match(chloride[0].title, /AgCl\(s\)/);
+  assert.ok(chloride.some(r => r.group !== "AgCl" && r.title.includes("AgClO3")));
+  assert.equal(searchBank(index, "Ag₂CO₃")[0].group, "Ag2CO3");
+  const filtered = searchBank(index, "AgCl", "Ag2CO3");
+  assert.ok(filtered.length > 0 && filtered.every(r => r.group === "Ag2CO3"));
+  assert.deepEqual(searchBank(index, " no_such_chemical "), []);
+  assert.deepEqual(searchBank(index, ""), rows);
+});
+
+test("bank search retains formula case for ranking, accents and multi-word filters", async () => {
+  const { indexBank, searchBank } = await import("../src/bank-search.mjs");
+  const index = indexBank([
+    { title: "CO2(g)", group: "Khí", detail: "carbon dioxide" },
+    { title: "Co", group: "Kim loại", detail: "cobalt" },
+    { title: "CO", group: "Khí", detail: "carbon monoxide" },
+    { title: "AgClO3", group: "Muối", detail: "trắng" },
+    { title: "AgCl(s)", group: "Muối", detail: "trắng" },
+  ]);
+  assert.equal(searchBank(index, "CO")[0].title, "CO");
+  assert.equal(searchBank(index, "Co")[0].title, "Co");
+  assert.equal(searchBank(index, "AgCl trang")[0].title, "AgCl(s)");
+  assert.equal(searchBank(index, "KHÍ co₂")[0].title, "CO2(g)");
+  assert.deepEqual(searchBank(index, "(+["), []);
+});

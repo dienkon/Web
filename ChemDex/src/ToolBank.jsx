@@ -1,13 +1,7 @@
-import { useRef, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import "./bank.css";
+import { indexBank, searchBank } from "./bank-search.mjs";
 const modules = import.meta.glob("../tien-ich/*/*/bank.mjs");
-const fold = (s) =>
-  s
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .toLowerCase()
-    .replaceAll("đ", "d")
-    .replace(/[₀-₉]/g, (x) => String("₀₁₂₃₄₅₆₇₈₉".indexOf(x)));
 function apply({ values, tab, action, radio }) {
   if ("qd-mass" in values) document.getElementById("tab-quy-doi").click();
   if (tab) document.querySelector('[data-target="' + tab + '"]').click();
@@ -45,6 +39,7 @@ export default function ToolBank() {
       set({
         title,
         rows,
+        index: indexBank(rows),
         description,
         groups: [...new Set(rows.map((x) => x.group))].sort(),
       });
@@ -53,15 +48,10 @@ export default function ToolBank() {
       console.error(e);
     }
   }
-  const keys = fold(query.trim()).split(/\s+/);
-  const matches =
-    bank?.rows.filter(
-      (r) =>
-        (!group || r.group === group) &&
-        keys.every((k) =>
-          fold([r.title, r.detail, r.group].join(" ")).includes(k),
-        ),
-    ) || [];
+  const matches = useMemo(
+    () => bank ? searchBank(bank.index, query, group) : [],
+    [bank, query, group],
+  );
   return (
     <div className="cd-tool-bank">
       <button type="button" className="bank-open" onClick={open}>
