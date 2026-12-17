@@ -1468,7 +1468,7 @@ function initialize() {
   }
 
   function calculateStates(formula, charge) {
-    formula = formula.replace(/\s/g, "");
+    formula = formula.replace(/\s/g, "").replace(/[₀-₉]/g, ch => "₀₁₂₃₄₅₆₇₈₉".indexOf(ch));
     if (!formula) return { error: "Vui lòng nhập công thức hóa học." };
 
     // Chuẩn hóa các dấu thường gặp khi copy từ Word/PDF.
@@ -1795,6 +1795,12 @@ function initialize() {
 
     return result;
   }
+
+  document.getElementById("calcForm").addEventListener("input", () => {
+    document.getElementById("resultContainer").classList.add("hidden");
+    document.getElementById("resultBox").replaceChildren();
+    document.getElementById("errorContainer").classList.add("hidden");
+  });
 
   document.getElementById("calcForm").addEventListener("submit", function (e) {
     e.preventDefault();

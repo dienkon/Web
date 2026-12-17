@@ -1,4 +1,4 @@
-import { parseFormula } from "../../../shared/chemistry/formula.mjs";
+import { parseFormula } from "./formula.mjs";
 
 export function parseEquation(text) {
   const sides = text.split(/->|=|→/);
@@ -7,7 +7,7 @@ export function parseEquation(text) {
   const rows = [];
   for (const [side, terms] of sides.entries()) {
     for (const term of terms.split("+")) {
-      const match = /^(\d*)\s*([A-Z].*)$/.exec(term.trim());
+      const match = /^(\d*)\s*([A-Z(].*)$/.exec(term.trim());
       if (!match) return null;
       const coefficient = Number(match[1] || 1);
       if (!Number.isSafeInteger(coefficient) || coefficient <= 0) return null;

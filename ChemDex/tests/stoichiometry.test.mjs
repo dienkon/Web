@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { calculateAmounts, parseEquation } from '../tien-ich/phuong-trinh/tinh-theo-phuong-trinh/stoichiometry.mjs';
+import { calculateAmounts, parseEquation } from '../shared/chemistry/stoichiometry.mjs';
 
 test('requires two balanced molecular sides with positive integer coefficients', () => {
   for (const input of ['H2+O2=H2O', '0Fe=0Fe', 'H2++O2=H2O2', 'Xx=Xx',
@@ -8,6 +8,7 @@ test('requires two balanced molecular sides with positive integer coefficients',
     'H2<b>=H2<b>', 'CO=Co', 'H2=H2O']) assert.equal(parseEquation(input), null, input);
   assert.deepEqual(parseEquation('2 H₂ + O₂ → 2 H₂O').map(r => r.coefficient), [2,1,2]);
   assert.equal(parseEquation('Ca(OH)2 + 2HCl -> CaCl2 + 2H2O').length, 4);
+  assert.equal(parseEquation('(NH4)2SO4(aq) + BaCl2(aq) = BaSO4(s) + 2NH4Cl(aq)').length, 4);
 });
 
 test('scales amounts from either side without mutating measurements', () => {

@@ -1,4 +1,5 @@
 import ToolBank from "../../../src/ToolBank";
+import { parseEquation } from "../../../shared/chemistry/stoichiometry.mjs";
 import { useLayoutEffect } from "react";
 export default function Page() {
   useLayoutEffect(initialize, []);
@@ -494,7 +495,7 @@ function initialize() {
    */
   function ionizeTerm(termString) {
     // Regex to extract: coeff, formula, state (state is now optional)
-    const termRegex = /^(\d*)\s*([A-Za-z0-9\(\)\[\]]+)(?:\s*\((aq|s|l|g)\))?$/;
+    const termRegex = /^(\d*)\s*([A-Za-z0-9()\[\]]+?)(?:\s*\((aq|s|l|g)\))?$/;
     let match = termString.match(termRegex);
 
     if (!match) {
@@ -739,9 +740,17 @@ function initialize() {
     errorMessage.classList.add("hidden");
   }
 
+  equationInput.addEventListener("input", () => {
+    hideError();
+    resultsArea.classList.add("hidden");
+    for (const output of [outOriginal, outFullIonic, outNetIonic]) output.replaceChildren();
+  });
+
   function processEquation() {
     hideError();
-    let input = equationInput.value.trim();
+    const input = equationInput.value.trim()
+      .replace(/[₀-₉]/g, ch => "₀₁₂₃₄₅₆₇₈₉".indexOf(ch))
+      .replace(/→/g, "->");
     if (!input) {
       showError("Vui lòng nhập phương trình hóa học.");
       return;
@@ -756,6 +765,10 @@ function initialize() {
       return;
     }
 
+    if (!parseEquation(input)) {
+      showError("Kiểm tra công thức, hệ số và cân bằng nguyên tử trước khi tách ion.");
+      return;
+    }
     let rStr = parts[0].trim();
     let pStr = parts[1].trim();
 

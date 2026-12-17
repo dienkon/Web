@@ -1,4 +1,4 @@
-import { calculateAmounts, parseEquation } from "./stoichiometry.mjs";
+import { calculateAmounts, parseEquation } from "../../../shared/chemistry/stoichiometry.mjs";
 import ToolBank from "../../../src/ToolBank";
 import { useLayoutEffect } from "react";
 export default function Page() {
