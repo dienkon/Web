@@ -10,7 +10,14 @@ const browser = await chromium.launch({ channel: 'chrome', headless: true, args:
 try {
   const page = await browser.newPage({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
   const errors = [];
+  if (process.env.LAB_MOBILE_OUTPUT) {
+    page.on('console', message => { if (message.type() === 'error') console.error(message.text()); });
+  }
   page.on('pageerror', error => errors.push(error.message));
+  page.on('console', message => {
+    if (message.type() === 'error' || (message.type() === 'warning' && /shader/i.test(message.text())))
+      errors.push(message.location().url + ' ' + message.text());
+  });
   await prepareLabAuditSession(page);
   await page.addInitScript(() => localStorage.setItem('chemlab_vfx_quality_preference', 'potato'));
 
@@ -28,6 +35,11 @@ try {
   await page.goto(`${origin}/lab/`, { waitUntil: 'domcontentloaded' });
   await expect(page.locator('#manual-lab canvas')).toBeVisible({ timeout: 45000 });
   await instruments.tap();
+  // Move the stand clear of the default beaker before aligning the flask.
+  await page.getByLabel('Chọn dụng cụ').selectOption('burette');
+  await page.getByLabel('Tọa độ X').fill('1');
+  await page.getByLabel('Tọa độ Z').fill('1.5');
+  await page.getByRole('button', { name: 'Đặt vị trí', exact: true }).tap();
   await page.getByLabel('Bình thao tác').selectOption('flask_1');
   await closeInstruments.tap();
   await openTitration();
@@ -42,11 +54,24 @@ try {
     const state = JSON.parse(localStorage.getItem(key));
     return {
       remaining: state.materials.burette.currentVolume_ml,
-      recorded: state.materials.titrationHistory.at(-1).dispensedVolume_ml,
+      recorded: state.materials.titrationHistory.length,
+      pending: state.materials.buretteFlights.map(flight => flight.sample.volume_ml),
       receiver: state.vessels.flask_1.volume_ml,
     };
   }, storageKey);
-  assert.deepEqual(savedOnExit, { remaining: 49.95, recorded: .05, receiver: .05 });
+  assert.deepEqual(savedOnExit, { remaining: 49.95, recorded: 0, pending: [.05], receiver: 0 });
+  await expect(titration.getByText('1 điểm', { exact: true })).toBeVisible({ timeout: 20000 });
+  const landed = await page.evaluate(key => {
+    window.dispatchEvent(new Event('pagehide'));
+    const { materials, vessels } = JSON.parse(localStorage.getItem(key));
+    return {
+      remaining: materials.burette.currentVolume_ml,
+      recorded: materials.titrationHistory.map(point => point.dispensedVolume_ml),
+      pending: materials.buretteFlights.length,
+      receiver: vessels.flask_1.volume_ml,
+    };
+  }, storageKey);
+  assert.deepEqual(landed, { remaining: 49.95, recorded: [.05], pending: 0, receiver: .05 });
   await expect(titration.getByText('49.95 / 50 mL')).toBeVisible();
   await titration.getByText(/Nạp hoặc xả buret|Fill or drain the burette/).tap();
   const fill = titration.getByRole('button', { name: /Nạp đầy từ kho|Refill from stock/ });
