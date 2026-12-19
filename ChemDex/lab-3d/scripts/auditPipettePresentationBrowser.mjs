@@ -12,7 +12,8 @@ const sourceFiles = ['src/handling/pipettePresentation.ts', 'src/handling/instru
 const fingerprints = () => Object.fromEntries(sourceFiles.map(file => [file, createHash('sha256').update(readFileSync(resolve(file))).digest('hex')]));
 const report = { errors: [], assertions: {}, sourceBefore: fingerprints() };
 const browser = await chromium.launch({ channel: process.env.LAB_BROWSER_CHANNEL, headless: true, args: ['--use-angle=swiftshader', '--enable-webgl', '--enable-unsafe-swiftshader'] });
-const page = await browser.newPage({ viewport: { width: 1440, height: 960 } });
+const context = await browser.newContext({ viewport: { width: 1440, height: 960 } });
+const page = await context.newPage();
 await prepareLabAuditSession(page);
 page.setDefaultNavigationTimeout(120000);
 await page.routeWebSocket('**', route => {
@@ -170,6 +171,40 @@ try {
     && micro.receipt.drops.length === 3 && Math.abs(micro.receipt.drops.reduce((sum, drop) => sum + drop.volume_ml, 0) - .12) < 1e-12
     && Math.abs(micro.receipt.drops[2].volume_ml - .02) < 1e-12 && micro.dropColor === 'b91c1c';
   await page.screenshot({ path: resolve(output, '02-finite-red-microdrops.png') });
+  if (process.env.LAB_TEST_CONTEXT_LOSS === '1') {
+    const other = await context.newPage();
+    await other.bringToFront();
+    await other.close();
+    await page.bringToFront();
+    await page.evaluate(async () => {
+      const a = window.pipetteAudit;
+      a.app.setState({ rightSidebarOpen: false });
+      const gl = a.root.gl.getContext();
+      const ext = gl.getExtension('WEBGL_lose_context');
+      if (!ext) throw Error('WEBGL_lose_context unavailable');
+      await new Promise((resolve, reject) => {
+        const timer = setTimeout(() => reject(Error('WebGL restoration timed out')), 30000);
+        gl.canvas.addEventListener('webglcontextlost', event => {
+          event.preventDefault();
+          setTimeout(() => ext.restoreContext(), 150);
+        }, { once: true });
+        gl.canvas.addEventListener('webglcontextrestored', () => {
+          clearTimeout(timer);
+          resolve();
+        }, { once: true });
+        ext.loseContext();
+      });
+      await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+      if (gl.isContextLost()) throw Error('WebGL still lost');
+    });
+    report.restored = await page.evaluate(() => window.pipetteAudit.capture());
+    const restored = report.restored;
+    report.assertions.contextRestorePreservesPausedDose = restored.paused && restored.queueLength === 1
+      && restored.receipt?.id === micro.receipt.id && restored.receipt.elapsed_s === micro.receipt.elapsed_s
+      && restored.pending.length === 1 && restored.pending[0] === micro.pending[0]
+      && restored.drawnDrops.length === micro.drawnDrops.length && conservedWater(restored, 1.12);
+    await page.screenshot({ path: resolve(output, '02b-restored-microdrops.png') });
+  }
   report.microLanded = await finishDelivery();
   report.assertions.finalMicrodoseArrivesOnlyInA = !report.microLanded.pending.length && conservedWater(report.microLanded, 1.12);
   report.beforeReset = await startAndHold(.12);
