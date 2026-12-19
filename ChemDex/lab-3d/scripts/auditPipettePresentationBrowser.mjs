@@ -3,15 +3,18 @@ import assert from 'node:assert/strict';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { createHash } from 'node:crypto';
+import { prepareLabAuditSession } from './fixtures/labAuditSession.mjs';
 
 const output = resolve(process.env.LAB_PIPETTE_OUTPUT ?? 'artifacts/pipette-presentation/final');
 mkdirSync(output, { recursive: true });
-const sourceFiles = ['src/handling/pipettePresentation.ts', 'src/handling/instrumentState.ts',
+const sourceFiles = ['src/handling/pipettePresentation.ts', 'src/handling/instrumentState.ts', 'src/handling/instrumentTransit.ts',
   'src/handling/instrumentOperations.ts', 'src/store/useAppStore.ts', 'src/components/three/interactions/InteractivePipette.tsx'];
 const fingerprints = () => Object.fromEntries(sourceFiles.map(file => [file, createHash('sha256').update(readFileSync(resolve(file))).digest('hex')]));
 const report = { errors: [], assertions: {}, sourceBefore: fingerprints() };
-const browser = await chromium.launch({ headless: true, args: ['--use-angle=swiftshader', '--enable-webgl', '--enable-unsafe-swiftshader'] });
+const browser = await chromium.launch({ channel: process.env.LAB_BROWSER_CHANNEL, headless: true, args: ['--use-angle=swiftshader', '--enable-webgl', '--enable-unsafe-swiftshader'] });
 const page = await browser.newPage({ viewport: { width: 1440, height: 960 } });
+await prepareLabAuditSession(page);
+page.setDefaultNavigationTimeout(120000);
 await page.routeWebSocket('**', route => {
   const server = route.connectToServer();
   server.onMessage(message => {
@@ -21,8 +24,30 @@ await page.routeWebSocket('**', route => {
 });
 await page.addInitScript(() => { performance.setResourceTimingBufferSize(12000); localStorage.setItem('chemlab_vfx_quality_preference', 'low'); });
 page.on('pageerror', error => report.errors.push(error.stack ?? error.message));
-page.on('console', message => { if (message.type() === 'error' && /shader|webgl|THREE/i.test(message.text())) report.errors.push(message.text()); });
+page.on('console', message => {
+  if (message.type() === 'error' || (message.type() === 'warning' && /shader/i.test(message.text())))
+    report.errors.push(message.location().url + ' ' + message.text());
+});
 const distance = (a, b) => Math.hypot(...a.map((value, axis) => value - b[axis]));
+
+// This fixture uses pure water at 1 g/mL. The thermal step records evaporation
+// from the open beaker while the stream and the last droplets are still moving.
+function conservedWater({ A, B, pending, pendingMass, spills }, total) {
+  const close = value => Math.abs(value - total) < 1e-8;
+  return B.volume_ml === 0 && B.mass_g === 0 && spills === 0
+    && A.evaporated_ml >= 0 && A.evaporated_ml < .001
+    && close(A.volume_ml + A.evaporated_ml + pending.reduce((a, b) => a + b, 0))
+    && close(A.mass_g + A.evaporated_ml + pendingMass);
+}
+
+async function finishDelivery() {
+  await page.evaluate(() => window.pipetteAudit.app.getState().setSimulationPaused(false));
+  await page.waitForFunction(() => {
+    const a = window.pipetteAudit;
+    return !a.app.getState().pipetteFlights.length && !a.instrument.getState().pipettePresentations.length;
+  }, undefined, { timeout: 60000 });
+  return page.evaluate(() => window.pipetteAudit.capture());
+}
 
 async function startAndHold(amount) {
   await page.evaluate(amount => {
@@ -32,6 +57,7 @@ async function startAndHold(amount) {
       contents: [{ formula: 'H2O', phase: 'l', mass_g: amount, moles: amount / 18.015 }], substances: ['H2O'] });
     s.setSelectedVesselId('receiverA'); s.setActiveTool('pipette'); s.setSimulationPaused(false);
     a.result = a.operations.dispensePipette(amount, 'receiverA');
+    a.issued = a.capture();
   }, amount);
   await page.waitForFunction(() => {
     const a = window.pipetteAudit, receipt = a.instrument.getState().pipettePresentations[0];
@@ -89,8 +115,12 @@ try {
       }
       return { result: window.pipetteAudit.result, receipt: receipt && structuredClone(receipt),
         queueLength: instrument.getState().pipettePresentations.length, sample: s.pipetteSample,
+        pending: s.pipetteFlights.map(f => f.sample.volume_ml),
+        pendingMass: s.pipetteFlights.reduce((sum, f) => sum + f.sample.mass_g, 0),
+        spills: Object.keys(s.spills).length,
         selected: s.selectedVesselId, activeTool: s.activeTool, paused: s.isSimulationPaused,
-        A: s.vessels.receiverA && { volume_ml: s.vessels.receiverA.volume_ml, mass_g: s.vessels.receiverA.mass_g },
+        A: s.vessels.receiverA && { volume_ml: s.vessels.receiverA.volume_ml, mass_g: s.vessels.receiverA.mass_g,
+          evaporated_ml: s.vessels.receiverA.evaporated_ml ?? 0 },
         B: s.vessels.receiverB && { volume_ml: s.vessels.receiverB.volume_ml, mass_g: s.vessels.receiverB.mass_g },
         effectVisible: !!effect?.visible, jetVisible: !!jet?.visible, color: jet?.material.color.getHexString(),
         dropsVisible: !!drops?.visible, dropColor: drops?.material.color.getHexString(), drawnDrops,
@@ -103,35 +133,52 @@ try {
   });
 
   report.stream = await startAndHold(1);
+  report.issued = await page.evaluate(() => window.pipetteAudit.issued);
+  report.assertions.dispenseStartsInTransit = report.issued.A.volume_ml === 0 && report.issued.sample === null
+    && report.issued.pending.length === 1 && report.issued.pending[0] === 1;
   const stream = report.stream;
   report.assertions.fullDispenseKeepsAcceptedColor = stream.result.ok && stream.sample === null
     && stream.effectVisible && stream.jetVisible && stream.color === 'b91c1c';
   report.assertions.actualStreamEndpoints = stream.jetEnds.some(end => distance(end, stream.receipt.outlet) < 1e-3)
-    && stream.jetEnds.some(end => distance(end, stream.receipt.surface) < 1e-3)
+    && stream.jetEnds.some(end => end[1] < stream.receipt.outlet[1] - 1e-5
+      && end[1] >= stream.receipt.surface[1] - 1e-3
+      && Math.hypot(end[0] - stream.receipt.outlet[0], end[2] - stream.receipt.outlet[2]) < 1e-3)
     && distance(stream.outlet, stream.receipt.outlet) < 1e-5;
   await page.evaluate(() => { const s = window.pipetteAudit.app.getState(); s.setSelectedVesselId('receiverB'); s.setActiveTool('thermometer'); });
   await page.waitForTimeout(750);
   report.retargeted = await page.evaluate(() => window.pipetteAudit.capture());
   const retargeted = report.retargeted;
   report.assertions.selectionAndToolCannotRetargetAcceptedTransfer = retargeted.selected === 'receiverB' && retargeted.activeTool === 'thermometer'
-    && retargeted.userData.targetId === 'receiverA' && retargeted.A.volume_ml > .999 && retargeted.B.volume_ml === 0
+    && retargeted.userData.targetId === 'receiverA' && retargeted.B.volume_ml === 0
+    && retargeted.pending.length === 1 && retargeted.pending[0] > 0
+    && conservedWater(retargeted, 1)
+    && retargeted.A.volume_ml === stream.A.volume_ml && retargeted.pending[0] === stream.pending[0]
     && JSON.stringify(retargeted.jetEnds) === JSON.stringify(stream.jetEnds)
     && JSON.stringify(retargeted.toolMatrix) === JSON.stringify(stream.toolMatrix) && retargeted.color === 'b91c1c';
   report.assertions.pauseFreezesReceiptAndPose = retargeted.receipt.elapsed_s === stream.receipt.elapsed_s
     && JSON.stringify(retargeted.dropMatrices) === JSON.stringify(stream.dropMatrices);
   await page.screenshot({ path: resolve(output, '01-accepted-stream-remains-on-A.png') });
 
+  report.landed = await finishDelivery();
+  report.assertions.fullDoseArrivesOnlyInA = !report.landed.pending.length && conservedWater(report.landed, 1);
+
   report.microdose = await startAndHold(.12);
   const micro = report.microdose;
+  report.assertions.microdoseConservedInTransit = micro.pending.length === 1 && micro.pending[0] > 0
+    && conservedWater(micro, 1.12);
   report.assertions.microdoseUsesFiniteDiscreteDrops = !micro.jetVisible && micro.drawnDrops.length > 0
     && micro.receipt.drops.length === 3 && Math.abs(micro.receipt.drops.reduce((sum, drop) => sum + drop.volume_ml, 0) - .12) < 1e-12
     && Math.abs(micro.receipt.drops[2].volume_ml - .02) < 1e-12 && micro.dropColor === 'b91c1c';
   await page.screenshot({ path: resolve(output, '02-finite-red-microdrops.png') });
+  report.microLanded = await finishDelivery();
+  report.assertions.finalMicrodoseArrivesOnlyInA = !report.microLanded.pending.length && conservedWater(report.microLanded, 1.12);
+  report.beforeReset = await startAndHold(.12);
+  report.assertions.resetStartsDuringDelivery = report.beforeReset.pending.length === 1 && conservedWater(report.beforeReset, 1.24);
   await page.evaluate(() => window.pipetteAudit.app.getState().resetWorkbench());
   await page.waitForTimeout(250);
   report.reset = await page.evaluate(() => window.pipetteAudit.capture());
   report.assertions.resetClearsStaleReceiptAndEffect = report.reset.queueLength === 0 && !report.reset.effectVisible
-    && report.reset.sample === null;
+    && report.reset.sample === null && report.reset.pending.length === 0;
   await page.screenshot({ path: resolve(output, '03-reset-clears-old-transfer.png') });
   report.assertions.noRuntimeErrors = report.errors.length === 0;
   report.sourceAfter = fingerprints();
