@@ -2462,6 +2462,7 @@ function createVideoQuizBlock(container, block, el) {
   };
 
   const hideControls = () => {
+    if (controls.contains(document.activeElement)) return;
     controlsVisible = false;
     controls.classList.add("opacity-0", "translate-y-2", "pointer-events-none");
     controls.classList.remove("opacity-100", "translate-y-0");
@@ -2501,12 +2502,21 @@ function createVideoQuizBlock(container, block, el) {
     else if (isHtmlVideo()) player.playbackRate = speed;
   };
 
+  let pendingSeek = null;
+  const applyPendingSeek = (duration) => {
+    if (pendingSeek !== null && Number.isFinite(duration) && duration > 0) {
+      const fraction = pendingSeek;
+      pendingSeek = null;
+      seekTo(fraction * duration);
+    }
+  };
   const syncControlsUI = () => {
     const duration = getDuration();
+    applyPendingSeek(duration);
     const current = getCurrentTime();
     currentVideoDuration = duration;
     currentVideoTime = current;
-    if (duration > 0) {
+    if (duration > 0 && pendingSeek === null) {
       seekBar.value = String(
         Math.max(0, Math.min(1000, Math.round((current / duration) * 1000))),
       );
@@ -2884,10 +2894,12 @@ function createVideoQuizBlock(container, block, el) {
     if (!modal.classList.contains("hidden")) return;
     if (isPlaying()) hideControls();
   });
+  controls.addEventListener("focusin", showControls);
+  controls.addEventListener("focusout", scheduleControlsHide);
   seekBar.addEventListener("input", () => {
-    const duration = getDuration();
-    if (!duration) return;
-    seekTo((Number(seekBar.value) / 1000) * duration);
+    // Keyboard focus can precede lazy loading and the first duration update.
+    pendingSeek = Number(seekBar.value) / 1000;
+    applyPendingSeek(getDuration());
   });
   speedSelect.addEventListener("change", () => setSpeed(speedSelect.value));
 
@@ -2915,6 +2927,7 @@ function createVideoQuizBlock(container, block, el) {
     player = video;
     video.addEventListener("loadedmetadata", () => {
       currentVideoDuration = Number(video.duration) || 0;
+      setSpeed(speedSelect.value);
       hideLoading();
       syncControlsUI();
     });
@@ -2975,6 +2988,7 @@ function createVideoQuizBlock(container, block, el) {
           events: {
             onReady: (event) => {
               player = event.target;
+              if (speedSelect.value !== "1") setSpeed(speedSelect.value);
               hideLoading();
               overlayHint.classList.add("hidden");
               startUiTimer();
