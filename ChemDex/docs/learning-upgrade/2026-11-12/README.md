@@ -50,3 +50,9 @@ npx playwright test tests/browser/learning-upgrade.spec.mjs tests/browser/librar
 - [Thanh đọc khi cuộn](screenshots/tai-lieu-header.png).
 
 Tham khảo triển khai: [CIF – IUCr](https://www.iucr.org/what-we-do/digital-standards/cif), [video understanding – Google](https://ai.google.dev/gemini-api/docs/video-understanding), [video natri](https://www.youtube.com/watch?v=7IT2I3LtlNE). Danh sách URL đầy đủ nằm trong `shared/video-catalog.json`; trích dẫn tinh thể được giữ trong từng JSON/CIF.
+
+## Đối chiếu với phiên bản hiện tại
+
+Mở liên kết từ bài đọc sang mô hình rồi quay lại. Kiểm tra trạng thái khi tài nguyên trực tuyến tải chậm.
+
+[Mở learning-upgrade.spec.mjs](../../../tests/browser/learning-upgrade.spec.mjs) · [Mục lục tài liệu](../../README.md)

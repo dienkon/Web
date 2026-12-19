@@ -61,3 +61,9 @@ python -X utf8 tests/periodic_review_test.py
 python -X utf8 scripts/audit-periodic-table.py
 npx playwright test tests/browser/library-crystals.spec.mjs tests/browser/periodic-review.spec.mjs --project=chromium
 ```
+
+## Đối chiếu với phiên bản hiện tại
+
+Tìm theo cả tên và công thức. Đối chiếu ảnh mẫu tự nhiên, tên khoáng và mô hình đang chọn sau khi chuyển thẻ.
+
+[Mở library-crystals.spec.mjs](../../../tests/browser/library-crystals.spec.mjs) · [Mục lục tài liệu](../../README.md)

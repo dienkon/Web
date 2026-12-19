@@ -42,3 +42,9 @@ npm run build:static
 ```
 
 Phạm vi đợt này là cơ chế sinh bài, liên kết học tập và bộ điều khiển quan sát tự động. Các tệp tọa độ SDF/CIF và bộ dữ liệu tinh thể không thay đổi. Nguồn của quy tắc họ phản ứng vẫn được ghi là nguồn quy tắc, không đổi thành chứng nhận thực nghiệm riêng cho mọi phương trình. Nội dung bài biên soạn riêng không được thay thế trong đợt này.
+
+## Đối chiếu với phiên bản hiện tại
+
+Theo liên kết từ công thức đến bài đọc và quay lại. Kiểm tra biểu thức, chỉ số, tiêu đề và khả năng đọc trên điện thoại.
+
+[Mở student-guides.spec.mjs](../../../tests/browser/student-guides.spec.mjs) · [Mục lục tài liệu](../../README.md)

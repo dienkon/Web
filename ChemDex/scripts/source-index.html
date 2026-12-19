@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="vi">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tra cứu mã nguồn · ChemDex</title>
+<style>
+body{margin:auto;padding:2rem 5%;max-width:1100px;color:#143947;background:#f5f9f9;font:16px/1.55 system-ui}
+h1{line-height:1.15;letter-spacing:-.04em}b,a{color:#016860}input,button{font:inherit;border:1px solid #adcac7;background:white;border-radius:8px;padding:.55rem .85rem}
+input{width:100%;box-sizing:border-box}button{cursor:pointer;color:#075959;margin:.3rem .3rem .3rem 0}
+button:hover,a:hover{background:#dff4ef}button:disabled{opacity:.5;cursor:default}
+nav,section{margin:1rem 0;overflow-wrap:anywhere}article{background:white;border-bottom:1px solid #dce9e7;padding:.65rem 1rem;overflow-wrap:anywhere}
+small{float:right;color:#536e78;margin-left:1rem}p{margin:0;color:#486571;font-size:.9rem}
+</style>
+<header><b>CHEMDEX / PHÁT TRIỂN</b><h1>Tra cứu mã nguồn</h1>
+<input type="search" id="query" placeholder="Tìm toàn dự án theo đường dẫn hoặc tên hàm…" aria-label="Tìm toàn dự án">
+<nav id="crumbs"></nav></header>
+<div id="status" aria-live="polite"></div><section id="results"></section>
+<button id="prev">← Trước</button><button id="next">Tiếp →</button>
+<script>
+const rows = /*DATA*/[];
+const byId = id => document.getElementById(id);
+const search = byId('query');
+const normalize = s => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replaceAll('đ','d');
+const index = rows.map(([path,,description]) => normalize(path+' '+description));
+const pageSize = 80;
+let page = 0, folder = '';
+function node(tag, text) {
+  const el = document.createElement(tag);
+  el.textContent = text;
+  return el;
+}
+function directory(name, path) {
+  const el = node('button',name);
+  el.onclick = () => { folder = path; search.value = ''; page = 0; draw(); window.scrollTo(0,0) };
+  return el;
+}
+function draw() {
+  const terms = normalize(search.value.trim()).split(/\s+/).filter(Boolean);
+  const matches = rows.filter(([path],i) => terms.length ? terms.every(word => index[i].includes(word))
+    : path.slice(0,Math.max(0,path.lastIndexOf('/'))) === folder);
+  matches.sort((a,b) => Number(b[1]<0)-Number(a[1]<0));
+  byId('crumbs').replaceChildren(directory('ChemDex',''));
+  if (!terms.length && folder) {
+    let path = '';
+    for (const name of folder.split('/')) {
+      path = path ? path+'/'+name : name;
+      byId('crumbs').append(directory(name,path));
+    }
+  }
+  const start = page*pageSize;
+  byId('status').textContent = matches.length+' mục · Trang '+(page+1)+' / '+Math.max(1,Math.ceil(matches.length/pageSize));
+  const list = byId('results');
+  list.replaceChildren();
+  for (const [path,size,detail] of matches.slice(start,start+pageSize)) {
+    const card = node('article','');
+    const label = terms.length ? path : path.split('/').at(-1);
+    if (size < 0) card.append(node('small',detail),directory(label+' /',path));
+    else {
+      const link = node('a',label);
+      link.href = '../'+path.split('/').map(encodeURIComponent).join('/');
+      card.append(node('small',size.toLocaleString('vi')+' B'),link);
+      if (detail.length > 200) {
+        const more = node('details','');
+        more.append(node('summary',detail.slice(0,150)+'…'),node('p',detail));
+        card.append(more);
+      } else if (detail) card.append(node('p',detail));
+    }
+    list.append(card);
+  }
+  byId('prev').disabled = page===0;
+  byId('next').disabled = start+pageSize>=matches.length;
+}
+search.oninput = () => {page=0;draw()};
+byId('prev').onclick = () => {page--;draw();window.scrollTo(0,0)};
+byId('next').onclick = () => {page++;draw();window.scrollTo(0,0)};
+draw();
+</script>
+</html>

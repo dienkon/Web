@@ -49,3 +49,9 @@ Các nhóm runtime là phân loại theo biểu diễn/sản phẩm/điều ki�
 [Dữ liệu audit đầy đủ](all-equations.json)
 
 Các lỗi cấu trúc được báo ở validation trong JSON. Những thuộc tính chưa có dữ liệu hiệu chuẩn được giữ là chưa xác nhận, không tự gán đạt thực nghiệm.
+
+## Đối chiếu với phiên bản hiện tại
+
+Tra nhóm phản ứng trong all-equations.json rồi so phương trình với báo cáo nhóm. Khi xuất lại, xem phần chênh lệch trước khi thay bản lưu.
+
+[Mở exportEquationAudit.mjs](../../../scripts/exportEquationAudit.mjs) · [Mục lục tài liệu](../../../../docs/README.md)

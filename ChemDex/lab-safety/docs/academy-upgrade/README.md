@@ -38,3 +38,9 @@ The runtime educational catalog accounts for 6,245 added lines. It is consumed b
 Browser scripts use the development server and a dedicated Chromium CDP endpoint at `127.0.0.1:9222`. Keep browser checks sequential when they need foreground keyboard control. Long test runs should use the existing `DISABLE_HMR=true` environment option so written reports do not reload the tested page.
 
 Reports and rendered screenshots are stored beside this file. Temporary test bundles stay under `.browser-review/academy-tests` inside the selected project workspace.
+
+## Đối chiếu với phiên bản hiện tại
+
+Chơi lại cùng tình huống và đối chiếu điểm từng bước, tổng điểm cuối lượt và dữ liệu sau khi tải lại.
+
+[Mở scoring.ts](../../src/academy/core/scoring.ts) · [Mục lục tài liệu](../../../docs/README.md)

@@ -52,3 +52,9 @@ node node_modules/vitest/vitest.mjs run tests/quality_adaptation.test.ts tests/s
 Kiểm thử performance hiện có tự ghi `artifacts/science-audit/headless-performance.json`. Lần khảo sát này đã chép kết quả sang thư mục bằng chứng và khôi phục artifact tracked vốn sạch về nội dung trước khi chạy, để thay đổi nghiên cứu chỉ nằm trong tài liệu/công cụ khảo sát mới.
 
 Chưa xác minh trên iPhone/Android thật, Safari, production build hoặc bằng GPU timer. FPS headless trên GPU máy tính không đại diện FPS điện thoại. Draw call/triangle trong telemetry hiện tại bị thiếu khi hậu xử lý hoạt động, đã phân tích tại F02 của bản nghiên cứu.
+
+## Đối chiếu với phiên bản hiện tại
+
+Ghi phiên bản trình duyệt, GPU, DPR và chất lượng khi chụp lại. So cùng góc nhìn, đo p95 sau khi shader đã biên dịch.
+
+[Mở FrameTelemetry.tsx](../../../src/render/FrameTelemetry.tsx) · [Mục lục tài liệu](../../../../docs/README.md)

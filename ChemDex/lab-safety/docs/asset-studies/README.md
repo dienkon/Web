@@ -71,3 +71,9 @@ node scripts/test-workbench-detail-browser.mjs
 ```
 
 Browser scripts dùng Vite ở 3000 và Chrome CDP ở 9222, tạo trang riêng và chạy nối tiếp. Muốn kiểm tra lại riêng một model sau thay đổi, dùng `--update --report=all-assets-browser-checks.json <id>`; chỉ gộp với báo cáo nền đã đạt, đồng thời thay ảnh và số đo của ID đó.
+
+## Đối chiếu với phiên bản hiện tại
+
+So tỷ lệ mô hình với mặt bàn và vùng chọn. Kiểm tra vật thể ở góc nhìn gần lẫn từ cửa phòng.
+
+[Mở assets](../../src/components/3d/assets) · [Mục lục tài liệu](../../../docs/README.md)

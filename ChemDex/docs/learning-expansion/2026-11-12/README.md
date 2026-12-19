@@ -28,3 +28,9 @@ npm run build:static
 ```
 
 Đối chiếu nhóm không gian dùng [Gemmi: Groups of Operations](https://gemmi.readthedocs.io/en/stable/symmetry.html). Snapshot, tên bài, tác giả, năm, ô mạng và điều kiện gốc được giữ ở từng mô hình, không suy cấu trúc từ tên mạng chung.
+
+## Đối chiếu với phiên bản hiện tại
+
+Kiểm tra bài học có video và bài chỉ có mô phỏng. Đóng trình phát rồi quay lại để xác nhận người học vẫn ở đúng bài.
+
+[Mở experiment-videos.spec.mjs](../../../tests/browser/experiment-videos.spec.mjs) · [Mục lục tài liệu](../../README.md)

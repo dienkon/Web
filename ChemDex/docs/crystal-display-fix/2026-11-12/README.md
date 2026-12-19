@@ -56,3 +56,9 @@ npm run build:static
 # Sau khi các bước build/copy đã hoàn tất:
 npx playwright test tests/browser/crystal-display.spec.mjs tests/browser/molecular-crystals.spec.mjs --project=chromium
 ```
+
+## Đối chiếu với phiên bản hiện tại
+
+Xoay cấu trúc, đổi mẫu rồi đặt lại camera. So tâm xoay và phần cụm sát biên trước khi kết luận sai tọa độ.
+
+[Mở crystal-display.spec.mjs](../../../tests/browser/crystal-display.spec.mjs) · [Mục lục tài liệu](../../README.md)

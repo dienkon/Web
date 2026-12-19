@@ -23,3 +23,9 @@ npm run build
 node scripts/auditVerifiedPhysics.mjs
 node scripts/auditPhysicsInteraction.mjs
 ```
+
+## Đối chiếu với phiên bản hiện tại
+
+Ghi chế độ vật lý và điều kiện ban đầu khi chạy lại. Đối chiếu sai số từng đại lượng với ngưỡng trong phép thử.
+
+[Mở auditVerifiedPhysics.mjs](../../scripts/auditVerifiedPhysics.mjs) · [Mục lục tài liệu](../../../docs/README.md)

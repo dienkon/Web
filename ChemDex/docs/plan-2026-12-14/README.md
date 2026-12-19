@@ -92,3 +92,9 @@ Trong bảng này, việc chưa được chạy thực tế là **khoảng trố
 5. **Lùi phiên bản.** Giữ gói đã xác minh gần nhất, mã định dạng phiên và hướng dẫn đọc lại dữ liệu. Lỗi mất dữ liệu, kết quả học sai hoặc không mở được bài chính là lý do dừng phát hành phần liên quan.
 
 **Giới hạn của lần rà soát.** Đã chạy các bộ và tình huống có tên trong biên bản. Chưa build sạch toàn nền tảng, chạy đủ mọi trình duyệt, thử thiết bị thật, dùng dịch vụ AI trực tiếp, chạy trận nhiều người thật hoặc xác nhận thực nghiệm toàn bộ hóa học. Các ca nghiệm thu chưa thực hiện thuộc kế hoạch triển khai. Các con số 500 bài/mục, ưu tiên, nhân lực và lịch 15 tuần là căn cứ lập kế hoạch có thể điều chỉnh.
+
+## Đối chiếu với phiên bản hiện tại
+
+Tra mã công việc trong bảng tiến độ trước khi chạy lại. Ghi phiên bản mã, môi trường, lệnh và đường dẫn bằng chứng mới bên cạnh kết quả cũ.
+
+[Mở cong-viec.csv](cong-viec.csv) · [Mục lục tài liệu](../README.md)

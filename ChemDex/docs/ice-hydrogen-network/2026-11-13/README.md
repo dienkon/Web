@@ -23,3 +23,9 @@ Tạo lại đúng một pha mà không viết lại toàn bộ tài sản:
 node scripts/generate-crystal-assets.mjs --substances --id=chat-ice-ii --report-dir=docs/ice-hydrogen-network/2026-11-13
 node scripts/render-mineral-previews.mjs --substances --crystals --id=chat-ice-ii --report-dir=docs/ice-hydrogen-network/2026-11-13
 ```
+
+## Đối chiếu với phiên bản hiện tại
+
+Phân biệt nguyên tử H trong dữ liệu CIF với liên kết được dựng thêm khi hiển thị. So số láng giềng qua biên ô mạng.
+
+[Mở test_cif_hydrogen.py](../../../tests/test_cif_hydrogen.py) · [Mục lục tài liệu](../../README.md)

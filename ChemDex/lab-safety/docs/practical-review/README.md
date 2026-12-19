@@ -33,3 +33,9 @@ The reagent racks were moved away from the middle of the benches, duplicate acid
 - `npm run test:practical:browser` with Chrome DevTools Protocol at `P0_CDP_ORIGIN` (default `http://127.0.0.1:9222`) and the dev app at `P0_APP_URL` (default `http://127.0.0.1:3000/?debug=1`).
 
 The browser test sends actual mouse/touch events and writes its assertions to `browser-checks.json`. Screenshots in this folder cover the overhead table, bandaging, lamp exercise, and mobile layouts. Use an isolated Chrome profile inside the ignored `.browser-review/` directory and disable HMR while running checks against a stable revision.
+
+## Đối chiếu với phiên bản hiện tại
+
+Thực hiện một lượt đúng và một lượt sai. So phản hồi, nút thử lại và khả năng quay về màn chọn bài bằng bàn phím.
+
+[Mở PracticalSimulation.tsx](../../src/components/ui/PracticalSimulation.tsx) · [Mục lục tài liệu](../../../docs/README.md)

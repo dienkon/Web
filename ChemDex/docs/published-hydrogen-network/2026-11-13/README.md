@@ -27,3 +27,9 @@ py -3.12 -X utf8 scripts/compile-cod-crystals.py
 node scripts/generate-crystal-assets.mjs --cod --id=cod-4503066 --report-dir=docs/published-hydrogen-network/2026-11-13
 node scripts/render-mineral-previews.mjs --cod --crystals --id=cod-4503066 --report-dir=docs/published-hydrogen-network/2026-11-13
 ```
+
+## Đối chiếu với phiên bản hiện tại
+
+Đối chiếu trường liên kết hydrogen có trong CIF, phép đối xứng và ô dịch chuyển. Ghi riêng các cạnh được suy ra từ hình học.
+
+[Mở cif.mjs](../../../shared/chemistry/cif.mjs) · [Mục lục tài liệu](../../README.md)

@@ -45,3 +45,14 @@ describe('Complete-frame quality feedback', () => {
     expect(controller.sample(stalled, 'medium')).toBeUndefined();
   });
 });
+
+it('distinguishes isolated stalls from sustained overload at 40 and 4 FPS', () => {
+  for (const ms of [25, 250]) {
+    const controller = new AdaptiveQualityController();
+    for (let i = 0; i < 4; i++) controller.sample(fast, 'high');
+    expect(controller.sample({ ms: 85, median_ms: 16, p95_ms: 700, samples: 12 }, 'high')).toBeUndefined();
+    const window = { ms, median_ms: ms, p95_ms: ms, samples: 1000 / ms };
+    const actions = [controller.sample(window, 'high'), controller.sample(window, 'high')];
+    expect(actions).toContain('decline');
+  }
+});

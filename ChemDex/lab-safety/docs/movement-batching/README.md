@@ -15,3 +15,9 @@ temporarily showing original meshes instead of their merged geometry.
 These are draw-call and correctness measurements, not a hardware-mobile FPS
 guarantee. Batching preserves geometry detail but can submit more off-screen
 triangles because a merged object has a larger culling bound.
+
+## Đối chiếu với phiên bản hiện tại
+
+Đi cùng tuyến qua cửa và dãy bàn. So số lệnh vẽ trước và sau ghép mesh, đồng thời xác nhận vật tương tác vẫn chọn được.
+
+[Mở StaticRoomBatch.tsx](../../src/components/3d/lab/StaticRoomBatch.tsx) · [Mục lục tài liệu](../../../docs/README.md)

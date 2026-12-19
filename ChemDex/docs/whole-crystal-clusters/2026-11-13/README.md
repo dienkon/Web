@@ -31,3 +31,9 @@ node scripts/audit-crystal-clusters.mjs --report-dir=docs/whole-crystal-clusters
 ```
 
 Danh sách 33 ID nằm trong `cluster-audit.json` và `crystal-generation.json`. Hai công cụ xuất / render hỗ trợ `--all-crystals --ids=<danh-sách-ID-cách-bằng-dấu-phẩy> --report-dir=...` để tạo lại đúng tập tài sản đó.
+
+## Đối chiếu với phiên bản hiện tại
+
+So số nguyên tử trong cụm sau khi mở rộng qua biên và loại bản sao. Kiểm tra phân tử sát góc ô mạng.
+
+[Mở crystal-display-clusters.mjs](../../../shared/chemistry/crystal-display-clusters.mjs) · [Mục lục tài liệu](../../README.md)

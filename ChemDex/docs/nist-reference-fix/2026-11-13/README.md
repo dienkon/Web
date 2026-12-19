@@ -34,3 +34,9 @@ npx playwright test tests/browser/reference-geometries.spec.mjs tests/browser/cr
 `references:replay` chạy từ các trang đã ghim, không gọi mạng. `node scripts/fetch-nist-geometries.mjs --refresh` chỉ xác nhận dữ liệu từ xa vẫn khớp; trang thay đổi cần được xem xét trước khi cập nhật hash.
 
 Các kết quả kiểm tra và ảnh giao diện sau dựng được lưu cùng thư mục này.
+
+## Đối chiếu với phiên bản hiện tại
+
+Đối chiếu đơn vị tọa độ, thứ tự nguyên tử và chiều dài liên kết. Giữ thông tin nguồn khi thay dữ liệu tham chiếu.
+
+[Mở reference-geometries.test.mjs](../../../tests/reference-geometries.test.mjs) · [Mục lục tài liệu](../../README.md)

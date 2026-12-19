@@ -47,3 +47,9 @@ npm run build:static
 ```
 
 Chưa chứng nhận “100% thực tế”. Tọa độ nguồn là mô hình cấu trúc trung bình ở điều kiện cụ thể; cầu nguyên tử, cảnh trưng bày và một số mô hình thành phần là quy ước. Những hồ sơ thiếu dữ liệu pha đáng tin cậy không được gán một tinh thể giả.
+
+## Đối chiếu với phiên bản hiện tại
+
+So một phân tử hoàn chỉnh với ô mạng lặp. Kiểm tra các liên kết qua biên trước khi thay bán kính hay khoảng cắt.
+
+[Mở molecular-crystals.spec.mjs](../../../tests/browser/molecular-crystals.spec.mjs) · [Mục lục tài liệu](../../README.md)

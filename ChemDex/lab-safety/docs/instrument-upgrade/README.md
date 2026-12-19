@@ -85,3 +85,9 @@ TypeScript, production build và các bộ lõi đều đạt. Danh mục lõi n
 Đã giữ **61 ảnh** từ bộ mới: trước/sau cho 29 fixture, bình tia đang bóp và hai ảnh cảm ứng. [Tổng kiểm chứng và dấu nguồn](verification-summary.json) ghi các báo cáo và SHA-256 của những file liên quan. Hai bài đo thể tích được kiểm tra bổ sung sau khi chỉnh đáy đường cong khớp vạch; báo cáo chính ghi `refreshedFixtures` để phân biệt lần cập nhật này.
 
 Giới hạn: đây là kiểm tra Chrome headless trên máy phát triển, không phải thử trên điện thoại vật lý. Chưa đo FPS thiết bị thật trong đợt này. Build vẫn có cảnh báo chunk lớn hơn 500 kB và chunk postfx trống; không có lỗi build.
+
+## Đối chiếu với phiên bản hiện tại
+
+Đối chiếu mã dụng cụ với hình, vùng chạm và phản hồi khi chọn sai. Thử lại sau khi thay kích thước cửa sổ.
+
+[Mở instrumentWork.ts](../../src/data/instrumentWork.ts) · [Mục lục tài liệu](../../../docs/README.md)

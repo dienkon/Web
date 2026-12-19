@@ -57,3 +57,9 @@ Bộ tọa độ công bố lấy từ AMCSD qua bản dữ liệu Larixite đã
 - [Ảnh bố cục hai hàng](screenshots/sat-hai-hang-cau-hinh-mang.png), [α-Mn](screenshots/mangan-alpha-58.png), [cầu tiếp xúc](screenshots/mangan-cau-tiep-xuc.png), [Ra và Wiki](screenshots/radium-doi-chieu-wiki.png), [ứng dụng H](screenshots/hydrogen-ung-dung.png), [điện thoại](screenshots/polonium-dien-thoai.png), [bảng kiểm ảnh](screenshots/application-contact-sheet.jpg).
 
 Các sửa đổi thư viện/Trung tâm và asset đang được thực hiện đồng thời bởi công việc khác trong checkout được giữ nguyên. Commit của đợt này chỉ chọn dữ liệu, code, asset và audit thuộc phạm vi ảnh ứng dụng/mạng tinh thể/bố cục nguyên tố.
+
+## Đối chiếu với phiên bản hiện tại
+
+Mở hồ sơ nguyên tố ở cùng chiều rộng với ảnh lưu. Kiểm tra thứ tự lớp ảnh, nhãn và vùng mô hình sau khi đổi nguyên tố.
+
+[Mở application-crystal-review.spec.mjs](../../../tests/browser/application-crystal-review.spec.mjs) · [Mục lục tài liệu](../../README.md)

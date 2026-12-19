@@ -83,3 +83,9 @@ node scripts/check-fire-after-cinematic.mjs
 ```
 
 No packages were installed, no Git commits or pushes were made and no deployment was performed.
+
+## Đối chiếu với phiên bản hiện tại
+
+Đối chiếu mã tình huống và mục tiêu hiển thị. Kiểm tra độ tương phản của nhãn trên nền sáng ở mức đồ họa thấp.
+
+[Mở catalog.ts](../../src/scenarios/catalog.ts) · [Mục lục tài liệu](../../../docs/README.md)

@@ -1,4 +1,5 @@
 import { simulationFrameDt } from '../../core/clock';
+import { particleOpacityShader } from './particleOpacity';
 import React, { useRef, useMemo, useEffect } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
@@ -55,10 +56,9 @@ export const Steam = React.memo(function Steam({
   useFrame((state, delta) => {
     if (!meshRef.current) return;
     const simulation = useAppStore.getState();
-    if (simulation.isSimulationPaused) return;
     const dt = simulationFrameDt(delta, simulation);
 
-    const vessel = useAppStore.getState().vessels[vesselId];
+    const vessel = simulation.vessels[vesselId];
     if (!sourceState && (!vessel || vessel.isShattered || (vessel.volume_ml ?? 0) <= 0.5)) {
       pool.clear(meshRef.current);
       return;
@@ -74,7 +74,7 @@ export const Steam = React.memo(function Steam({
       const rate = water.mistRate * multiplier;
       spawnTimer.current += dt * rate;
 
-      while (spawnTimer.current >= 1.0) {
+      while (spawnTimer.current >= 1.0 && pool.liveCount < maxCount) {
         spawnTimer.current -= 1.0;
 
         const angle = Math.random() * Math.PI * 2;
@@ -83,14 +83,15 @@ export const Steam = React.memo(function Steam({
         const py = (origin ? origin[1] : surfaceY) + (Math.random() - 0.5) * 0.015;
         const pz = (origin ? origin[2] : 0) + Math.sin(angle) * r;
 
-        // Realistic delicate vapor puff sizing
-        const baseSize = 0.045 + Math.random() * 0.03;
+        // Keep the plume continuous when lower tiers emit fewer sprites.
+        const baseSize = (0.11 + Math.random() * 0.055) / Math.sqrt(Math.max(0.4, multiplier));
         const verticalLift = 0.45 + (isBoiling ? 0.6 : 0.25) * Math.min(2.0, steamIntensity);
         const outwardSpeed = 0.03 + Math.random() * 0.03;
         const vx = Math.cos(angle) * outwardSpeed + (Math.random() - 0.5) * 0.02;
         const vz = Math.sin(angle) * outwardSpeed + (Math.random() - 0.5) * 0.02;
 
         pool.spawn({
+          age: spawnTimer.current / rate - dt,
           x: px,
           y: py,
           z: pz,
@@ -103,29 +104,28 @@ export const Steam = React.memo(function Steam({
           r: 0.96,
           g: 0.98,
           b: 1.0,
-          alpha: 0.35 * Math.min(1.0, 0.4 + steamIntensity * 0.5),
-          rotZ: Math.random() * Math.PI * 2,
-          vRotZ: (Math.random() - 0.5) * 0.6,
+          alpha: 0,
+          baseAlpha: 0.22 * steamIntensity,
           seed: Math.random() * 20.0,
         });
       }
+      spawnTimer.current %= 1;
     }
 
     pool.update(
       dt,
-      (p: ParticleState) => {
+      (p: ParticleState, dt) => {
+        const blend = -Math.expm1(-2.5 * dt);
         // Convective thermal upward acceleration
         p.vy += 0.25 * dt;
         // Atmospheric vapor curl turbulence
-        p.vx = THREE.MathUtils.lerp(p.vx, Math.sin(p.y * 3.8 + p.seed) * 0.05, dt * 2.5);
-        p.vz = THREE.MathUtils.lerp(p.vz, Math.cos(p.y * 3.4 + p.seed) * 0.05, dt * 2.5);
-        p.x += p.vx * dt;
-        p.z += p.vz * dt;
+        p.vx = THREE.MathUtils.lerp(p.vx, Math.sin(p.y * 3.8 + p.seed) * 0.05, blend);
+        p.vz = THREE.MathUtils.lerp(p.vz, Math.cos(p.y * 3.4 + p.seed) * 0.05, blend);
 
-        // Soft expansion and natural dissipation
+        // Keep the opacity of emitted mist independent of later source pulses.
         const progress = p.age / p.life;
         p.size = p.baseSize * (1.0 + progress * 2.4);
-        p.alpha = 0.35 * Math.sin(progress * Math.PI) * Math.min(1.0, 0.4 + steamIntensity * 0.5);
+        p.alpha = (p.baseAlpha ?? 0) * Math.sin(progress * Math.PI) * (1 - 0.55 * progress);
 
         return true;
       },
@@ -145,12 +145,12 @@ export const Steam = React.memo(function Steam({
       visible={false}
     >
       <planeGeometry args={[1, 1]} />
-      <meshBasicMaterial
+      <meshBasicMaterial onBeforeCompile={particleOpacityShader}
         map={steamTexture}
         color="#f8fafc"
         transparent
-        opacity={0.35}
         depthWrite={false}
+        forceSinglePass
         side={THREE.DoubleSide}
       />
     </instancedMesh>

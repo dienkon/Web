@@ -29,3 +29,9 @@ npx playwright test tests/browser/molecular-isomers.spec.mjs tests/browser/molec
 ```
 
 Ảnh kiểm tra dùng chính mô hình thật: [desktop cis-but-2-ene](cis-but-2-ene-desktop.png), [đồng phân trên điện thoại](pent-2-yne-mobile.png), [bài học trong tài liệu số](isomer-lesson-mobile.png).
+
+## Đối chiếu với phiên bản hiện tại
+
+Chọn hai đồng phân cùng công thức. So định danh cấu trúc, tên và sơ đồ liên kết khi chuyển qua lại.
+
+[Mở molecular-isomers.test.mjs](../../../tests/molecular-isomers.test.mjs) · [Mục lục tài liệu](../../README.md)

@@ -2,6 +2,7 @@ import type { QualityTier } from '../vfx/quality';
 
 export interface QualityFrameSample {
   ms: number;
+  median_ms?: number;
   p95_ms: number;
   samples: number;
 }
@@ -33,11 +34,14 @@ export class AdaptiveQualityController {
     this.settledSeconds += seconds;
     // Ignore shader compilation and buffer allocation immediately after a switch.
     if (this.settledSeconds < 3) return;
-    const slow = stats.ms > 22 || stats.p95_ms > 35;
+    // A single shader stall can dominate the mean. Sustained low FPS can
+    // also give us fewer than six samples per window, even on real GPUs.
+    const typical = stats.median_ms ?? stats.ms;
+    const slow = typical > 22 || (typical > 18 && stats.p95_ms > 35);
     const fast = stats.ms < 17.5 && stats.p95_ms < 22;
     this.slowSeconds = slow ? this.slowSeconds + seconds : 0;
     this.fastSeconds = fast ? this.fastSeconds + seconds : 0;
-    if (tier !== 'potato' && (stats.ms > 50 || this.slowSeconds >= 2)) {
+    if (tier !== 'potato' && ((typical > 50 && stats.samples >= 3) || this.slowSeconds >= 2)) {
       this.upgradeDelay = 30;
       this.slowSeconds = this.fastSeconds = 0;
       return 'decline';

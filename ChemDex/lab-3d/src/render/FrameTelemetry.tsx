@@ -15,10 +15,15 @@ interface FrameStats {
 export const useFrameStats = create<FrameStats>(() => ({ fps: 0, ms: 0, p95_ms: 0, drawCalls: 0, triangles: 0, samples: 0 }));
 
 export function summarizeFrames(values: ArrayLike<number>, count = values.length) {
-  const sorted = Array.from(values).slice(0, count).filter(value => Number.isFinite(value) && value > 0).sort((a, b) => a - b);
-  if (!sorted.length) return { fps: 0, ms: 0, p95_ms: 0, samples: 0 };
+  const sorted = [] as number[];
+  for (let i = 0; i < Math.min(count, values.length); i++) {
+    const ms = values[i];
+    if (Number.isFinite(ms) && ms > 0) sorted.push(ms);
+  }
+  sorted.sort((a, b) => a - b);
+  if (!sorted.length) return { fps: 0, ms: 0, median_ms: 0, p95_ms: 0, samples: 0 };
   const average = sorted.reduce((sum, value) => sum + value, 0) / sorted.length;
-  return { fps: Math.round(1000 / average), ms: Math.round(average * 10) / 10,
+  return { median_ms: sorted[Math.floor((sorted.length - 1) / 2)], fps: Math.round(1000 / average), ms: Math.round(average * 10) / 10,
     p95_ms: Math.round(sorted[Math.ceil(sorted.length * 0.95) - 1] * 10) / 10, samples: sorted.length };
 }
 
@@ -55,17 +60,10 @@ export function FrameTelemetry() {
       const quality = useQualityStore.getState();
       const warmedUp = typeof performance === 'undefined' || performance.now() - mountedAt.current > 4000;
       if (warmedUp && quality.preference === 'auto' && quality.rendererClass !== 'software') {
-        // Compute median frame time so an isolated shader/GC spike never panics a smooth GPU into potato tier.
-        // A truly slow GPU produces >= 6 samples in a 1s window with median >= 28ms (< 35 FPS sustained).
-        const sortedWindow = Array.from(samples.current.subarray(0, count.current))
-          .filter(v => Number.isFinite(v) && v > 0)
-          .sort((a, b) => a - b);
-        const medianMs = sortedWindow.length > 0 ? sortedWindow[Math.floor(sortedWindow.length / 2)] : 0;
-        const transientSpikeOnly = sortedWindow.length < 6 || (medianMs > 0 && medianMs < 28);
         const adjustment = qualityController.current.sample(summary, quality.effectiveTier);
-        if (adjustment === 'decline' && !transientSpikeOnly) quality.handlePerformanceDecline();
+        if (adjustment === 'decline') quality.handlePerformanceDecline();
         if (adjustment === 'incline') quality.handlePerformanceIncline();
-      } else if (!warmedUp || quality.preference !== 'auto' || quality.rendererClass === 'software') {
+      } else {
         qualityController.current.reset();
       }
       count.current = 0;

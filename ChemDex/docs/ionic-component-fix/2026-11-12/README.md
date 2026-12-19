@@ -48,3 +48,9 @@ npx playwright test tests/browser/ionic-components.spec.mjs tests/browser/molecu
 ```
 
 Mô hình tinh thể có nguồn vẫn là 306 pha, phủ 276/482 hồ sơ chất không phải hỗn hợp. Đợt sửa này không biến các sơ đồ minh họa thành tọa độ thực nghiệm và không chứng nhận toàn bộ mục tiêu “100% thực tế”.
+
+## Đối chiếu với phiên bản hiện tại
+
+Mở một muối ngậm nước, so hệ số ion và số phân tử nước với công thức gốc. Kiểm tra điện tích tổng sau khi tách.
+
+[Mở ionic-components.spec.mjs](../../../tests/browser/ionic-components.spec.mjs) · [Mục lục tài liệu](../../README.md)

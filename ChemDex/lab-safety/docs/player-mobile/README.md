@@ -70,3 +70,9 @@ Lượt vẽ 1.072 → 798 (−25,6%); tam giác 309.368 → 340.150 (+10,0%) do
 Mẫu desktop nhìn phòng giảm 10,03 → 9,31 FPS; không khẳng định mọi góc đều nhanh hơn. Các P95 dưới CPU 4× vẫn cao: đã giảm chi phí và cải thiện input, nhưng chưa chứng nhận 30/60 FPS trên điện thoại thật. Muốn đánh giá tăng tốc riêng geometry, dùng bảng ABBA cố định DPR. Build thành công còn cảnh báo kích thước các chunk lớn.
 
 [Validation](validation.json): 322 kiểm tra browser liên quan đã qua; catalog đủ 134 biến thể/805 kiểm tra, trong đó 13 model × 4 góc được render lại ở lượt này. Core/lint/build và kiểm buffer/touch đều qua.
+
+## Đối chiếu với phiên bản hiện tại
+
+Đổi trang phục, xoay ngang màn hình rồi thao tác đồng thời di chuyển và nhìn. Kiểm tra trạng thái sau khi nhả ngón.
+
+[Mở PlayerModel.tsx](../../src/components/3d/PlayerModel.tsx) · [Mục lục tài liệu](../../../docs/README.md)

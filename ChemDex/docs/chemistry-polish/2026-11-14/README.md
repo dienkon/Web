@@ -41,3 +41,9 @@ Nguồn cụ thể nằm cuối từng câu chuyện. Các cấu trúc và số 
 - [Thư viện trên điện thoại](library-mobile.png)
 - [Câu chuyện ammonia](ammonia-story.png)
 - [Lab Safety trên điện thoại](safety-mobile.png)
+
+## Đối chiếu với phiên bản hiện tại
+
+So tên chất trong thẻ và nội dung khi đổi ngôn ngữ. Kiểm tra lại dấu tiếng Việt và chỉ số dưới ở màn hình hẹp.
+
+[Mở chemistry-polish.spec.mjs](../../../tests/browser/chemistry-polish.spec.mjs) · [Mục lục tài liệu](../../README.md)

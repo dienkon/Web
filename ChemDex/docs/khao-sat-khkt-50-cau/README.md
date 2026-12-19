@@ -1916,3 +1916,9 @@ function validateChemDexSurvey_() {
   });
 }
 ```
+
+## Đối chiếu với phiên bản hiện tại
+
+Khi sửa câu hỏi, lưu một phiên bản riêng và ghi bảng ánh xạ mã câu. Giữ nguyên thang điểm dùng để đọc kết quả đã thu.
+
+[Mở README.md](../khao-sat-khkt-2026-11-21/README.md) · [Mục lục tài liệu](../README.md)

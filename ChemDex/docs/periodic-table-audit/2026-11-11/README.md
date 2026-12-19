@@ -167,3 +167,9 @@ Mô hình 3D là hình học minh họa hình thái, màu gần đúng, không t
 `npm run periodic:import` đọc lại 118 DOCX hiện có. `npm run periodic:replay` dùng snapshot văn bản đã lưu trong audit, không cần DOCX. `npm run periodic:audit` kiểm tra toàn bộ dữ liệu và media. Nguồn RSC có snapshot các fact box trong `reference-facts.json`; PubChem và IAEA có snapshot trong `references/` cùng SHA-256. Các nguồn trực tuyến có thể thay đổi sau ngày đối chiếu.
 
 `npm run periodic:models` dựng lại GLB/sơ đồ và render PNG bằng Chromium. `node scripts/capture-periodic-review.mjs` chụp giao diện qua preview local đang chạy. Sau khi thay đổi dữ liệu/giao diện, chạy build trước kiểm thử trình duyệt.
+
+## Đối chiếu với phiên bản hiện tại
+
+So số hiệu, ký hiệu và thông tin thẻ với hồ sơ chi tiết. Kiểm tra ô đầu và cuối mỗi chu kỳ sau khi lọc.
+
+[Mở periodic-review.spec.mjs](../../../tests/browser/periodic-review.spec.mjs) · [Mục lục tài liệu](../../README.md)

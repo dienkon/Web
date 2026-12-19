@@ -1,23 +1,57 @@
-<div align="center">
-<img width="1200" height="475" alt="GHBanner" src="https://ai.google.dev/static/site-assets/images/share-ais-513315318.png" />
-</div>
+# ChemDex · Phòng thí nghiệm 3D
 
-# Run and deploy your AI Studio app
+[Trang chính](../README.md) · [Bản đồ mã nguồn](../docs/README.md) · [Lệnh và thư viện](package.json)
 
-This contains everything you need to run your app locally.
+Theo dõi một lần rót từ [thao tác](src/handling/) qua [dòng chất lỏng](src/pour/) đến [trạng thái bàn](src/store/useAppStore.ts). Khi thể tích đúng nhưng hình ảnh lệch, so sánh [hình học bình](src/science/vesselDimensions.ts), [khung tọa độ hiệu ứng](src/simulation/render/VesselEffectsFrame.tsx) và [cảnh](src/components/three/LabScene.tsx). Khi tải lại sai, kiểm tra [dữ liệu lưu](src/store/persistence.ts) trước khi sửa mô phỏng.
 
-View your app in AI Studio: https://ai.studio/apps/615b7b6b-733d-472b-ae02-992474110b23
+## Đo độ mượt và kiểm tra hiệu ứng
 
-## Run Locally
+| Tình huống | Mã cần xem | Cách kiểm tra |
+| --- | --- | --- |
+| Giật sau khi đổi chất lượng | [Bộ đo](src/render/FrameTelemetry.tsx) · [Quyết định đổi mức](src/render/adaptiveQuality.ts) · [Độ phân giải](src/render/renderResolution.ts) | Giữ nguyên góc nhìn và kích thước cửa sổ. Tách thời gian biên dịch shader lần đầu khỏi lúc chạy ổn định. Ghi trung vị, p95 theo ms, số lệnh vẽ và loại GPU. |
+| Hơi vụt biến mất | [Nguồn hơi](src/vfx/waterVisualState.ts) · [Sương từ vũng nước](src/vfx/particles/Steam.tsx) | Xem lưu lượng, độ ẩm và tuổi hạt. Kiểm tra khi tạm dừng rồi tiếp tục. Nhiệt độ riêng lẻ chưa đủ để sinh sương. |
+| Bọt đổi quỹ đạo theo FPS | [Chuyển động](src/vfx/particles/bubbleMotion.ts) · [Kiểm thử](tests/particle_pool_motion.test.ts) | So vị trí sau cùng khoảng thời gian ở 20, 30, 60 và 144 Hz. Đối chiếu riêng với lớp hạt của [mô phỏng vật lý](src/simulation/render/). |
+| Hạt còn sót khi xóa mẫu | [Bộ nhớ hạt](src/vfx/particles/ParticlePool.ts) · [Vùng tải GPU](tests/particle_pool_rendering.test.ts) | Thử phát hạt trước khung đầu, xóa hai lần, tạo lại và kiểm tra số instance. |
 
-**Prerequisites:**  Node.js
+Chạy `npx tsx scripts/benchmarkParticlePool.ts` để đo CPU bằng µs mỗi lần cập nhật sau lượt làm nóng. Phép đo dùng mesh trong bộ nhớ, chưa tính GPU, phản ứng và giao diện. Để chạy riêng các ca liên quan dùng `npm test -- --fsModuleCache tests/particle_pool_motion.test.ts tests/particle_pool_rendering.test.ts tests/adaptive_quality.test.ts tests/frame_telemetry.test.ts`.
 
+Khi kiểm tra trình duyệt, đặt hai cốc trên bàn, rót một phần, tạm dừng, xoay camera và tiếp tục. Quan sát vạch chia, mặt thoáng, bóng tiếp xúc và điểm giọt chạm. Làm lại ở chiều ngang điện thoại. Đọc lỗi shader trong Console và ghi riêng kết quả WebGL phần mềm. Các lệnh audit dùng Vite trực tiếp có thể yêu cầu cổng riêng. Xem [ví dụ với pipet](scripts/auditPipettePresentationBrowser.mjs).
 
-1. Install dependencies:
-   `npm install`
-2. For optional AI features, set `GEMINI_API_KEY` in a local `.env.local` file. The reaction catalog and chain tools work without this key.
-3. Run the app:
-   `npm run dev`
+### Đo lại trên Chrome
+
+Trong thư mục Lab 3D, chạy `npx vite --port 6767 --strictPort`. Mở terminal thứ hai ở cùng thư mục và chạy `node scripts/benchmarkVaporBrowser.mjs`. Cần Chrome và Playwright của ChemDex. Nếu đổi địa chỉ, đặt biến `LAB_AUDIT_ORIGIN`. Trình đo đọc các mô-đun Vite đang chạy nên cần máy chủ phát triển.
+
+[Phép đo](scripts/benchmarkVaporBrowser.mjs) đặt một cốc và nguồn hơi giả lập, chờ 12 giây rồi lấy 180 khoảng thời gian giữa các khung hình React Three Fiber của bàn thao tác. Xem ảnh và JSON theo chiều rộng trong `../.cache/lab-vapor/`. Trường `fps` dùng tổng thời gian của cả 180 khoảng. Trường `tiers` cho biết các mức chất lượng đã dùng. `peak` là số hạt hơi nhìn thấy cao nhất, `calls` là số lệnh vẽ ở khung cuối. So các lần chạy trên cùng GPU và cùng mức chất lượng. Khung 844 × 390 mô phỏng vùng hiển thị cảm ứng, chưa đo được nhiệt độ hoặc tiêu thụ pin trên điện thoại.
+
+**Kết quả tham khảo ngày 19/12/2026.** Chrome chạy không cửa sổ trên Windows với Intel UHD Graphics qua Direct3D 11. Mỗi dòng là một lượt đo riêng, không có lỗi console hoặc cảnh báo shader. FPS trung bình có thể che khuất khung hình chậm. Chẳng hạn, ở 1280 × 800, p95 vượt ngân sách 16,7 ms của màn hình 60 Hz.
+
+| Khung nhìn | Mức tự chọn | FPS trung bình | Trung vị | p95 | Lệnh vẽ cuối |
+| --- | --- | ---: | ---: | ---: | ---: |
+| 1280 × 800 | low | 69,3 | 14,0 ms | 20,1 ms | 112 |
+| 844 × 390 | high | 99,5 | 10,2 ms | 11,9 ms | 189 |
+
+Đây là cảnh một cốc với nguồn hơi được cấp lại mỗi 200 ms. Cần đo riêng khi chạy nhiều phản ứng đồng thời hoặc quay video. Không dùng chênh lệch giữa hai hàng để suy ra mức tăng tốc do tối ưu.
+
+### Theo dõi trạng thái bàn
+
+| Thao tác | Tệp đầu tiên | Điều kiện cần giữ |
+| --- | --- | --- |
+| Tạm dừng hoặc tăng tốc | [Đồng hồ](src/core/clock.ts) · [Hoạt động canvas](src/render/RenderActivity.tsx) | Không cộng thời gian tab bị ẩn vào thời gian thí nghiệm. |
+| Nhả pipet | [Lệnh chuyển mẫu](src/handling/instrumentOperations.ts) · [Đường đi](src/handling/instrumentTransit.ts) | So thời điểm phát lệnh, giọt rời đầu và lượng đến bình nhận. |
+| Xem phản ứng tự động | [Bộ chạy](src/vfx/autoplay/AutoExperiment.ts) · [Kiểm thử](tests/auto_experiment.test.ts) | So lượng đã cấp và còn lại. Bàn thao tác của người học phải được giữ nguyên. |
+| Kiểm tra kết tủa | [Lớp hạt](src/simulation/render/PrecipitateParticleLayer.tsx) · [Ngân sách hạt](src/simulation/render/precipitateBudget.ts) | Đổi chất lượng chỉ được ảnh hưởng phần thể hiện, giữ nguyên lượng chất trong mô hình. |
+
+## Chạy riêng
+
+Dùng Node.js 22, mở terminal tại `lab-3d`. Chạy `npm ci` khi thiết lập lần đầu hoặc khi lockfile thay đổi, sau đó `npm run dev`. Mở địa chỉ terminal in ra. Chạy các bước kiểm tra dưới đây trong terminal thứ hai.
+
+```sh
+npm run lint
+npm test -- --fsModuleCache
+npm run build
+```
+
+Để thử trong toàn bộ website, quay về thư mục ChemDex, chạy `npm run build` rồi `npm run preview`. Xem [cấu hình dịch vụ](../README.md#biến-môi-trường) khi cần chức năng trực tuyến.
 
 ## Giao diện gọn và thao tác trực tiếp
 

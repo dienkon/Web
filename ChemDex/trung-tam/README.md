@@ -1,20 +1,20 @@
-<div align="center">
-<img width="1200" height="475" alt="GHBanner" src="https://ai.google.dev/static/site-assets/images/share-ais-513315318.png" />
-</div>
+# ChemDex · Tài liệu số và cộng đồng
 
-# Run and deploy your AI Studio app
+[Trang chính](../README.md) · [Bản đồ mã nguồn](../docs/README.md) · [Lệnh và thư viện](package.json)
 
-This contains everything you need to run your app locally.
+[App](src/App.tsx) là điểm vào để lần theo điều hướng. [Trang tài liệu](src/pages/TaiLieuSoPage.tsx) dùng [nội dung bài học](src/data/docs/). [Trang cộng đồng](src/pages/CongDongPage.tsx) mở [giao diện thảo luận](src/community/Community.tsx). Phân biệt thư mục bài học này với tài liệu phát triển ở gốc dự án.
 
-View your app in AI Studio: https://ai.studio/apps/04cc63fb-12fa-43bf-85ee-abd3c3d411bd
+**Sửa bài học.** Đối chiếu [trình dựng thư viện](../scripts/build-library.mjs) trước khi sửa tệp sinh tự động. Từ ChemDex chạy `npm run library:audit` và `npm run test:library`. Mở bài từ danh sách, tải lại đường dẫn trực tiếp, theo liên kết phương trình rồi quay lại. Kiểm tra tiêu đề, công thức và vị trí đọc.
 
-## Run Locally
+**Lỗi dịch vụ.** Khi trang mở được nhưng thao tác trực tuyến thất bại, kiểm tra yêu cầu mạng và [máy chủ phát triển](server.ts). [Cấu hình nền tảng](../README.md#biến-môi-trường) mô tả dịch vụ dùng chung. Không đưa khóa riêng vào mã React.
 
-**Prerequisites:**  Node.js
+## Chạy riêng
 
+Dùng Node.js 22, mở terminal tại `trung-tam`. Chạy `npm ci` khi thiết lập lần đầu hoặc khi lockfile thay đổi, sau đó `npm run dev`. Mở địa chỉ terminal in ra. Chạy các bước kiểm tra dưới đây trong terminal thứ hai.
 
-1. Install dependencies:
-   `npm install`
-2. Set the `GEMINI_API_KEY` in [.env.local](.env.local) to your Gemini API key
-3. Run the app:
-   `npm run dev`
+```sh
+npm run lint
+npm run build
+```
+
+Để thử trong toàn bộ website, quay về thư mục ChemDex, chạy `npm run build` rồi `npm run preview`. Xem [cấu hình dịch vụ](../README.md#biến-môi-trường) khi cần chức năng trực tuyến.

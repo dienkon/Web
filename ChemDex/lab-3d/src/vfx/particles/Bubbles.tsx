@@ -1,3 +1,5 @@
+import { simulationFrameDt } from '../../core/clock';
+import { advanceBubble } from './bubbleMotion';
 import React, { useRef, useMemo, useEffect } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
@@ -59,7 +61,7 @@ export const Bubbles = React.memo(function Bubbles({
 
   useFrame((state, delta) => {
     if (!meshRef.current) return;
-    const dt = Math.min(delta, 0.05);
+    const dt = simulationFrameDt(delta, useAppStore.getState());
 
     if (vesselId) {
       const vessel = useAppStore.getState().vessels[vesselId];
@@ -70,11 +72,11 @@ export const Bubbles = React.memo(function Bubbles({
     }
 
     // Spawning logic
-    if (active && rate > 0) {
+    if (active && Number.isFinite(rate) && rate > 0) {
       spawnTimer.current += dt * rate * multiplier;
       const heightRange = Math.max(0.1, surfaceY - liquidBottomY);
 
-      while (spawnTimer.current >= 1.0) {
+      while (spawnTimer.current >= 1.0 && pool.liveCount < maxCount) {
         spawnTimer.current -= 1.0;
 
         // Random cylindrical offset within liquid
@@ -88,6 +90,7 @@ export const Bubbles = React.memo(function Bubbles({
         const baseSize = 0.012 + Math.random() * 0.012;
 
         pool.spawn({
+          age: spawnTimer.current / (rate * multiplier) - dt,
           x: px,
           y: py,
           z: pz,
@@ -105,20 +108,14 @@ export const Bubbles = React.memo(function Bubbles({
           seed: Math.random() * 10.0,
         });
       }
+      spawnTimer.current %= 1;
     }
 
     // Per-particle simulation updater with camera billboarding
     pool.update(
       dt,
-      (p: ParticleState) => {
-        // Buoyancy acceleration through fluid column
-        p.vy += 0.35 * dt;
-
-        // Realistic hydrodynamic vortex wobble while ascending
-        const wobble = Math.sin(p.age * 12.0 + p.seed) * 0.003;
-        p.x += wobble;
-        p.z += Math.cos(p.age * 10.0 + p.seed) * 0.003;
-
+      (p: ParticleState, step) => {
+        advanceBubble(p, step);
         const totalH = Math.max(0.01, surfaceY - liquidBottomY);
         const frac = Math.max(0, Math.min(1.0, (p.y - liquidBottomY) / totalH));
 
@@ -165,7 +162,8 @@ export const Bubbles = React.memo(function Bubbles({
         return true;
       },
       meshRef.current,
-      state.camera
+      state.camera,
+      false
     );
   });
 
@@ -185,6 +183,7 @@ export const Bubbles = React.memo(function Bubbles({
         transparent
         opacity={0.85}
         depthWrite={false}
+        forceSinglePass
         side={THREE.DoubleSide}
       />
     </instancedMesh>

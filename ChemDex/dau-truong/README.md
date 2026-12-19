@@ -1,36 +1,30 @@
-# ĐẤU TRƯỜNG HÓA HỌC (Chemdex Arena)
+# ChemDex · Đấu trường hóa học
 
-Nền tảng đấu trí hóa học trực tuyến nhiều người chơi thời gian thực dành cho học sinh THCS – THPT.
+[Trang chính](../README.md) · [Bản đồ mã nguồn](../docs/README.md) · [Lệnh và thư viện](package.json)
 
-## Công nghệ sử dụng
-- **Frontend:** React 19, Vite 6, Tailwind CSS 4, Zustand, React Router 7, Motion, Recharts
-- **Backend / Realtime:** Node.js Express, Firebase Authentication & Cloud Firestore
-- **Ngân hàng câu hỏi:** Cân bằng PTHH, Điền khuyết, Danh pháp hợp chất, Đoán nguyên tố, Số oxi hóa
+[Tài khoản](src/store/useAuthStore.ts) và [phòng đấu](src/store/useRoomStore.ts) có vòng đời riêng. Theo dõi [màn hình](src/pages/), [trò chơi](src/games/) và [dịch vụ](src/services/) khi phân biệt lỗi hiển thị với lỗi đồng bộ. [Giao diện](src/store/useThemeStore.ts) có thể kiểm tra độc lập với mạng.
 
-## Cài đặt & Chạy ứng dụng
+**Ca kiểm tra nhanh.** Dùng hai hồ sơ thử nghiệm trên môi trường phát triển, tạo và tham gia cùng phòng. Gửi một đáp án, tải lại một phía rồi so số vòng và điểm ở cả hai phía. Sau khi rời phòng, xác nhận màn hình cũ không tiếp tục nhận sự kiện. Kiểm thử đơn vị nằm trong [trình chạy](scripts/run-unit-tests.ts).
 
-### Yêu cầu tiên quyết
-- Node.js >= 18
-- npm >= 9
+## Lần theo một lượt đấu
 
-### Hướng dẫn chạy
-1. Cài đặt các gói phụ thuộc:
-   ```bash
-   npm install
-   ```
-2. Cấu hình biến môi trường:
-   Sao chép `.env.example` thành `.env` và điền thông tin cấu hình Firebase, Discord Webhook, Cloudinary nếu cần:
-   ```bash
-   cp .env.example .env
-   ```
-3. Chạy môi trường phát triển:
-   ```bash
-   npm run dev
-   ```
-   Ứng dụng sẽ chạy tại `http://localhost:3000` (hoặc cổng cấu hình).
+1. Kiểm tra [chế độ](src/data/modes.ts) và [cấu hình](src/config/gameConfig.ts) trước khi sửa thời gian hoặc số câu.
+2. Đối chiếu [bộ sinh câu](src/data/clientQuestionGenerator.ts) với [làm sạch nội dung](src/data/questionCleaner.ts). Giữ công thức và đáp án đúng khi đổi cách trình bày.
+3. Tái hiện lỗi ở đúng kiểu nhập, ví dụ [cân bằng](src/features/gameplay/BalanceGame.tsx), [trắc nghiệm](src/features/gameplay/ChoiceGame.tsx) hoặc [bàn phím hóa học](src/features/gameplay/ChemKeypad.tsx).
+4. Kiểm tra [gửi đáp án](src/features/gameplay/roundSubmission.ts) và [tính điểm](src/features/gameplay/scoring.ts) với tình huống nhấn hai lần hoặc hết giờ giữa lúc gửi.
 
-4. Kiểm tra kiểu và đóng gói:
-   ```bash
-   npm run lint
-   npm run build
-   ```
+## Chạy riêng
+
+Dùng Node.js 22, mở terminal tại `dau-truong`. Chạy `npm ci` khi thiết lập lần đầu hoặc khi lockfile thay đổi, sau đó `npm run dev`. Mở địa chỉ terminal in ra. Chạy các bước kiểm tra dưới đây trong terminal thứ hai.
+
+```sh
+npm run lint
+npm test
+npm run build
+```
+
+Để thử trong toàn bộ website, quay về thư mục ChemDex, chạy `npm run build` rồi `npm run preview`. Xem [cấu hình dịch vụ](../README.md#biến-môi-trường) khi cần chức năng trực tuyến.
+
+## Đồng bộ
+
+Ứng dụng dùng Firebase Authentication và Cloud Firestore. Đối chiếu [cấu hình](src/config/) và [máy chủ](server.ts) trước khi kiểm tra nhiều người chơi.

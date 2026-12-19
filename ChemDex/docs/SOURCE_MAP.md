@@ -1,6 +1,8 @@
 # Bản đồ mã nguồn ChemDex
 
-Cập nhật ngày **15/12/2026**. Kiểm lại số lượng và đường dẫn bằng `node --test tests/catalog-inventory.test.mjs`. Đường dẫn trong bảng tính từ thư mục `ChemDex/`. Bảng tập trung vào thư mục source và tài nguyên có ý nghĩa; các thư mục chứa từng nguyên tố, từng ảnh nghiên cứu hoặc cache trình duyệt được giải thích theo nhóm.
+[Mục lục báo cáo](README.md) · [Tra từng tệp và tên hàm](README.md#tìm-một-tệp)
+
+Bảng tổng hợp ngày **15/12/2026**. Kiểm lại số lượng và đường dẫn bằng `node --test tests/catalog-inventory.test.mjs`. Đường dẫn trong bảng tính từ thư mục `ChemDex/`. Bảng tập trung vào thư mục source và tài nguyên có ý nghĩa; các thư mục chứa từng nguyên tố, từng ảnh nghiên cứu hoặc cache trình duyệt được giải thích theo nhóm.
 
 ## Đọc source theo thứ tự nào?
 
@@ -45,7 +47,12 @@ Cập nhật ngày **15/12/2026**. Kiểm lại số lượng và đường dẫ
 | `scripts/` | Build, preview, sinh/audit dữ liệu, đo hiệu năng, chụp ảnh README | Quy trình bảo trì và đóng gói |
 | `tests/` | Kiểm thử Node cho nền tảng, hóa học và Playwright cho trình duyệt | Kiểm tra hành vi liên phân hệ |
 | `docs/` | Tài liệu kỹ thuật, phiên bản, bản đồ source, ảnh README và ghi chú các đợt nâng cấp | Tra cứu hoặc cập nhật tài liệu |
-| `Các nguyên tố hóa học trong bảng tuần hoàn/` | Tư liệu nội dung theo nguyên tố còn lưu trong source; không được bước build nền tảng copy như một thư mục runtime | Đối chiếu tư liệu nội dung; dữ liệu giao diện hiện hành đọc từ `data/` và `shared/` |
+| `DATA PERIOD TABLE/` | Tư liệu nội dung theo nguyên tố còn lưu trong source; không được bước build nền tảng copy như một thư mục runtime | Đối chiếu tư liệu nội dung; dữ liệu giao diện hiện hành đọc từ `data/` và `shared/` |
+| `src/` | Giao diện React của web chính | Đọc [main.jsx](../src/main.jsx) để tìm trang theo URL |
+| `public/assets/` | Tài nguyên tĩnh và hình minh họa thư viện | Đối chiếu đường dẫn sau khi ghép web |
+| `vendor/` | Lucide và Font Awesome lưu cục bộ | Kiểm tra biểu tượng, CSS và webfont khi ngắt mạng |
+| `android/` | [Manifest](../android/app/src/main/AndroidManifest.xml), [Activity](../android/app/src/main/java/vn/chemdex/app/MainActivity.java) và tài nguyên theo mật độ màn hình | Xem [quy trình tạo APK](../scripts/build-android-apk.ps1) khi đổi tên hoặc biểu tượng |
+| `src-rust/` | [Ứng dụng Windows](../src-rust/src/main.rs), [máy chủ](../src-rust/src/server.rs) và [trình cài đặt](../src-rust/src/bin/installer.rs) | Xem [quy trình build desktop](../scripts/build-rust-desktop.ps1) khi thay đổi cách đóng gói |
 
 ## Web chính và dữ liệu
 
@@ -133,6 +140,8 @@ Trong hai app React phương trình, `src/` chứa UI và logic, `server.ts` là
 | `docs/` | Ghi chú triển khai riêng của Lab 2D |
 
 ## Lab 3D
+
+[Đo hiệu năng trình duyệt](../lab-3d/scripts/benchmarkVaporBrowser.mjs) · [Đo vòng cập nhật hạt](../lab-3d/scripts/benchmarkParticlePool.ts) · [Hướng dẫn đọc kết quả](../lab-3d/README.md#đo-lại-trên-chrome)
 
 `src/App.tsx` ghép UI, `src/components/three/LabScene.tsx` là điểm bắt đầu đọc cảnh 3D. Các tầng sau có nhiệm vụ riêng; khi sửa hiện tượng cần lần theo import từ store/engine để tìm tầng đang thực thi.
 
@@ -282,6 +291,9 @@ Trong hai app React phương trình, `src/` chứa UI và logic, `server.ts` là
 | `build.js`, `run-dev.bat`, `build-and-run.bat` | Entry/tập lệnh tương thích lịch sử; quy trình chuẩn hiện tại ở README là `npm run build` + `npm run preview` |
 | `.env*` | Cấu hình local; không đưa secret vào Git hoặc frontend bundle |
 | `.gitignore` | Danh sách output/cache/local config không theo dõi |
+| `manifest.webmanifest`, `sw.js` | Thông tin cài web và vòng đời bộ nhớ đệm ngoại tuyến |
+| `nhac-nen.mp3` | Tệp âm thanh nền |
+| `.gitattributes` | Quy tắc giữ nguyên định dạng tệp và dữ liệu tham chiếu |
 | `TODO.md` | Ghi chú công việc còn lại |
 
 ## Output, cache và thư mục không chỉnh trực tiếp

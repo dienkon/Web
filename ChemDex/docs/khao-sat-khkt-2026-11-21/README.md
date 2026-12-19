@@ -153,3 +153,9 @@
 > [!CAUTION]
 > Hai phản hồi mở chứa yêu cầu không an toàn: **Row 15** (*"cách chế tạo bom nguyên tử... thả một quả bom nguyên tử"*) và **Row 67** (*"thí nghiệm về chất nổ, cách làm, tỷ lệ để nổ lớn nhất và cách điều chế"*).  
 > **Quyết định:** Tuyệt đối **KHÔNG** cung cấp hướng dẫn, tỷ lệ hay mô phỏng chế tạo chất nổ/vũ khí. Thay vào đó, hệ thống ghi nhận nhu cầu tìm hiểu phản ứng năng lượng cao theo hướng **giáo dục an toàn phòng thí nghiệm** (cảnh báo hóa chất kỵ nhau, phòng chống cháy nổ phòng lab).
+
+## Đối chiếu với phiên bản hiện tại
+
+Đối chiếu mã câu với phiếu hỏi. Ghi mẫu số từng câu, câu bỏ trống và câu được chọn nhiều đáp án. Tách tự đánh giá của người trả lời khỏi kết quả kiểm tra kiến thức.
+
+[Mở README.md](../khao-sat-khkt-50-cau/README.md) · [Mục lục tài liệu](../README.md)

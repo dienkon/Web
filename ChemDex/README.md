@@ -27,6 +27,10 @@
 
 ## Mục lục
 
+[Hướng dẫn từng phân hệ và báo cáo kiểm thử](docs/README.md) · [Kiến trúc theo thư mục](docs/SOURCE_MAP.md) · [Đo hiệu năng Lab 3D](lab-3d/README.md#đo-độ-mượt-và-kiểm-tra-hiệu-ứng)
+
+Để tìm từng tệp, chạy `node scripts/source-index.mjs` tại ChemDex rồi mở `.cache/source-index.html`. Ví dụ, tìm `lab-3d steam` để lần từ hiệu ứng hơi nước đến các tệp liên quan. Dùng `node scripts/source-index.mjs --check` để kiểm tra đường dẫn trong các README.
+
 - [Chạy nhanh](#chạy-nhanh)
 - [Tính năng và giao diện](#tính-năng-và-giao-diện)
 - [Danh sách 22 công cụ chuyên biệt](#danh-sách-22-công-cụ-chuyên-biệt)

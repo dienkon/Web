@@ -1,20 +1,18 @@
-<div align="center">
-<img width="1200" height="475" alt="GHBanner" src="https://ai.google.dev/static/site-assets/images/share-ais-513315318.png" />
-</div>
+# ChemDex · Chuỗi phản ứng
 
-# Run and deploy your AI Studio app
+[Trang chính](../../../README.md) · [Bản đồ mã nguồn](../../../docs/README.md) · [Lệnh và thư viện](package.json)
 
-This contains everything you need to run your app locally.
+[Giao diện](src/App.tsx) dùng [ngân hàng chuỗi](src/ChainBank.tsx) và [bộ tra cục bộ](src/localCatalog.ts). Lần tra đầu tải [danh mục chung](../../../shared/chemistry/catalog-loader.mjs) rồi lập chỉ mục. Nếu tải thất bại, lần yêu cầu sau có thể thử lại. [Bộ giải](../../../shared/chemistry/reaction-catalog.mjs) nhận yêu cầu phân tích chuỗi hoặc tìm đường đi giữa chất đầu và chất cuối.
 
-View your app in AI Studio: https://ai.studio/apps/50ce69cb-c540-4dce-91cd-a86bdd79fd1c
+**Ca kiểm tra nhanh.** Mở một ví dụ có sẵn, đối chiếu từng chất trung gian rồi thay chất cuối bằng công thức không có trong kho. Phân biệt lỗi tải dữ liệu với trường hợp chưa tìm được đường đi. Kiểm tra lại sau khi ngắt mạng với dữ liệu đã tải. Từ ChemDex chạy `npm run catalog:audit` và `npm run test:reactions`.
 
-## Run Locally
+## Chạy riêng
 
-**Prerequisites:**  Node.js
+Dùng Node.js 22, mở terminal tại `tien-ich/phuong-trinh/chuoi-phan-ung`. Chạy `npm ci` khi thiết lập lần đầu hoặc khi lockfile thay đổi, sau đó `npm run dev`. Mở địa chỉ terminal in ra. Chạy các bước kiểm tra dưới đây trong terminal thứ hai.
 
+```sh
+npm run lint
+npm run build
+```
 
-1. Install dependencies:
-   `npm install`
-2. Set the `GEMINI_API_KEY` in [.env.local](.env.local) to your Gemini API key
-3. Run the app:
-   `npm run dev`
+Để thử trong toàn bộ website, quay về thư mục ChemDex, chạy `npm run build` rồi `npm run preview`. Xem [cấu hình dịch vụ](../../../README.md#biến-môi-trường) khi cần chức năng trực tuyến.

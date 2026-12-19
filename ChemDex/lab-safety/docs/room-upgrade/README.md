@@ -64,3 +64,9 @@ node scripts/test-visual-models-browser.mjs
 ```
 
 `profile-room-upgrade.mjs after` đo source hiện tại; `before.json` lưu baseline của đợt nâng cấp này. Không chạy nhiều bộ browser cùng lúc vì tab nền bị giảm nhịp và dùng chung save.
+
+## Đối chiếu với phiên bản hiện tại
+
+Giữ nguyên điểm xuất phát và đường đi khi đo lại. Kiểm tra mép tường, bóng dưới bàn và vật thể gần camera.
+
+[Mở LabStandardRoom.tsx](../../src/components/3d/lab/LabStandardRoom.tsx) · [Mục lục tài liệu](../../../docs/README.md)

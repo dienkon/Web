@@ -16,6 +16,7 @@ export interface ParticleState {
   g: number;
   b: number;
   alpha: number;
+  baseAlpha?: number;
   rotX: number;
   rotY: number;
   rotZ: number;
@@ -28,6 +29,7 @@ export class ParticlePool {
   public maxCount: number;
   public liveCount = 0;
   public particles: ParticleState[];
+  private activeIndices: Uint32Array;
   private freeIndices: number[];
 
   // Reusable scratch objects to guarantee ZERO GC allocations during animation frames
@@ -43,6 +45,8 @@ export class ParticlePool {
   constructor(maxCount: number) {
     this.maxCount = maxCount;
     this.particles = new Array(maxCount);
+    // Reserve room for synchronous bursts that reuse expired slots mid-update.
+    this.activeIndices = new Uint32Array(maxCount * 2);
     this.freeIndices = new Array(maxCount);
 
     for (let i = 0; i < maxCount; i++) {
@@ -62,6 +66,7 @@ export class ParticlePool {
         g: 1,
         b: 1,
         alpha: 1,
+        baseAlpha: 1,
         rotX: 0,
         rotY: 0,
         rotZ: 0,
@@ -74,7 +79,7 @@ export class ParticlePool {
   }
 
   public spawn(init: Partial<ParticleState>): boolean {
-    if (this.freeIndices.length === 0) return false;
+    if (!this.freeIndices.length || (init.life !== undefined && !(init.life > 0))) return false;
     const idx = this.freeIndices.pop()!;
     const p = this.particles[idx];
 
@@ -93,6 +98,7 @@ export class ParticlePool {
     p.g = init.g ?? 1;
     p.b = init.b ?? 1;
     p.alpha = init.alpha ?? 1;
+    p.baseAlpha = init.baseAlpha ?? p.alpha;
     p.rotX = init.rotX ?? 0;
     p.rotY = init.rotY ?? 0;
     p.rotZ = init.rotZ ?? 0;
@@ -100,7 +106,7 @@ export class ParticlePool {
     p.vRotY = init.vRotY ?? 0;
     p.vRotZ = init.vRotZ ?? 0;
 
-    this.liveCount++;
+    this.activeIndices[this.liveCount++] = idx;
     return true;
   }
 
@@ -125,6 +131,7 @@ export class ParticlePool {
   public init(mesh: THREE.InstancedMesh): void {
     if (!mesh) return;
     this.ensureAttributes(mesh);
+    mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     this.clear(mesh);
     this.initializedMeshes.add(mesh);
   }
@@ -138,7 +145,7 @@ export class ParticlePool {
   ): void {
     if (!mesh) return;
 
-    // Ensure all unspawned instance matrices are zeroed out on initial frame
+    // Draw only the populated prefix of the instance buffer
     if (!this.initializedMeshes.has(mesh)) {
       // Bursts can arrive before the first frame. Initializing GPU state must
       // not discard those live particles or restart their lifetime.
@@ -162,34 +169,23 @@ export class ParticlePool {
     const opacity = this.ensureAttributes(mesh);
 
     let updatedInstances = 0;
-    const count = this.particles.length;
-
-    for (let i = 0; i < count; i++) {
+    // Compact in emission order to keep translucent sprites stable. Bursts
+    // triggered by an updater are appended after this frame's population.
+    const count = this.liveCount;
+    let kept = 0;
+    for (let slot = 0; slot < count; slot++) {
+      const i = this.activeIndices[slot];
       const p = this.particles[i];
-      if (p.life <= 0) continue;
-
-      const previousAge = p.age;
       p.age += step;
+      const particleStep = Math.min(step, p.age);
+      if (p.age >= p.life || (particleStep > 0 && !updater(p, particleStep))) {
+        p.life = 0;
+        this.freeIndices.push(i);
+        continue;
+      }
+      if (kept !== slot) this.activeIndices[kept] = i;
+      kept++;
       if (p.age < 0) continue;
-      const particleStep = previousAge < 0 ? Math.max(0, p.age) : step;
-      if (p.age >= p.life) {
-        // Particle died
-        p.life = 0;
-        this.freeIndices.push(i);
-        this.liveCount = Math.max(0, this.liveCount - 1);
-
-        continue;
-      }
-
-      // Run custom per-particle physics & simulation logic
-      const alive = particleStep > 0 ? updater(p, particleStep) : true;
-      if (!alive) {
-        p.life = 0;
-        this.freeIndices.push(i);
-        this.liveCount = Math.max(0, this.liveCount - 1);
-
-        continue;
-      }
 
       // Update position & rotation
       if (integratePosition) {
@@ -210,6 +206,8 @@ export class ParticlePool {
           ParticlePool.scratchQuat2.setFromEuler(ParticlePool.scratchEuler);
           ParticlePool.scratchQuat.multiply(ParticlePool.scratchQuat2);
         }
+      } else if (p.rotX === 0 && p.rotY === 0 && p.rotZ === 0) {
+        ParticlePool.scratchQuat.identity();
       } else {
         ParticlePool.scratchEuler.set(p.rotX, p.rotY, p.rotZ);
         ParticlePool.scratchQuat.setFromEuler(ParticlePool.scratchEuler);
@@ -228,6 +226,11 @@ export class ParticlePool {
       opacity.setX(updatedInstances, Number.isFinite(p.alpha) ? Math.max(0, Math.min(1, p.alpha)) : 0);
       updatedInstances++;
     }
+
+    for (let slot = count; slot < this.liveCount; slot++) {
+      this.activeIndices[kept++] = this.activeIndices[slot];
+    }
+    this.liveCount = kept;
 
     if (updatedInstances > 0) {
       mesh.instanceMatrix.clearUpdateRanges();
@@ -248,28 +251,15 @@ export class ParticlePool {
   }
 
   public clear(mesh?: THREE.InstancedMesh): void {
-    this.freeIndices = [];
-    this.liveCount = 0;
-    for (let i = 0; i < this.maxCount; i++) {
+    for (let slot = this.liveCount - 1; slot >= 0; slot--) {
+      const i = this.activeIndices[slot];
       this.particles[i].life = 0;
       this.particles[i].age = 0;
-      this.freeIndices.push(this.maxCount - 1 - i);
-
-      if (mesh) {
-        ParticlePool.scratchPos.set(0, -9999, 0);
-        ParticlePool.scratchScale.set(0, 0, 0);
-        ParticlePool.scratchQuat.identity();
-        ParticlePool.scratchMat4.compose(
-          ParticlePool.scratchPos,
-          ParticlePool.scratchQuat,
-          ParticlePool.scratchScale
-        );
-        mesh.setMatrixAt(i, ParticlePool.scratchMat4);
-      }
+      this.freeIndices.push(i);
     }
+    this.liveCount = 0;
     if (mesh) {
       mesh.count = 0;
-      mesh.instanceMatrix.needsUpdate = true;
       mesh.visible = false;
     }
   }

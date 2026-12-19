@@ -1,94 +1,34 @@
-# ChemDex 2D — Scientifically Accurate Virtual Chemistry Laboratory
+# ChemDex · Phòng thí nghiệm 2D
 
-> A complete, interactive, scientifically defensible, production-quality 2D virtual chemistry laboratory built with React 19, TypeScript, Vite, Tailwind CSS, Zustand, and pure SVG glassware rendering.
+[Trang chính](../README.md) · [Bản đồ mã nguồn](../docs/README.md) · [Lệnh và thư viện](package.json)
 
----
+[App](src/App.tsx) nối giao diện SVG với [kho trạng thái](src/store/useLabStore.ts). Khi một lần chuyển mẫu sai, kiểm tra lần lượt [lệnh chuyển](src/store/slices/transferSlice.ts), [cập nhật mô phỏng](src/store/slices/simulationSlice.ts), [quy tắc phản ứng](src/chemistry/reactions/) và [hình dụng cụ](src/components/equipment/EquipmentRenderer.tsx).
 
-## 🌟 Key Features
+**Ca kiểm tra nhanh.** Tạo hai bình, chuyển một phần nước, ghi lại lượng ở cả hai bình rồi hoàn tác. Lưu phiên, tải lại và đối chiếu lựa chọn, thể tích, trạng thái tạm dừng. Nếu sai sau hoàn tác, xem [lịch sử](src/store/slices/historySlice.ts). Dùng `npm run check` trước khi ghép ứng dụng vào ChemDex.
 
-- **Pristine White Scientific Workspace**: Clean, modern, minimalist laboratory interface optimized for student usability and intuitive manipulation.
-- **Pure Scientific Chemistry Engine**:
-  - Strict conservation of elements ($\le 10^{-9}\text{ mol}$) and mass ($\le 10^{-6}\text{ g}$) enforced across `REACTION_DATABASE`, 131 compiled THPT curriculum reactions, and 1,300 lazy-loaded shared catalog reactions (1,431 compiled entries total).
-  - Iterative charge-balance aqueous equilibrium pH solver (`src/chemistry/equilibrium/aqueous/`) with Debye-Hückel activity corrections, temperature-dependent $K_w(T)$, carbonate/phosphate speciation, and salt hydrolysis.
-  - Dynamic charge-balance & conductometric titration engine (`src/chemistry/equilibrium/titrationEngine.ts`) with 5 one-click bench presets, live burette trace recording, `dpH/dV` equivalence peak detection (including polyprotic systems), interactive scrub cursor, and CSV export.
-  - Analytical telemetry (`src/chemistry/equilibrium/analyticalTelemetry.ts`): Kohlrausch-Falkenhagen ionic conductivity ($\text{mS/cm}$, ionic strength $I$, electrolyte classification) and virtual 380–720 nm Beer-Lambert UV-Vis spectrophotometer integrated into the Vessel Inspector.
-  - Exact-rational `BigInt` Gauss-Jordan RREF chemical equation balancer & stoichiometry calculator (`src/chemistry/core/equationBalancer.ts`, `EquationBalancerTab.tsx`) supporting molecular, hydrate, bracketed complex, and ionic equations with limiting-reagent and STP/`25 °C` gas-volume output.
-  - Indicator color transitions (Phenolphthalein, Methyl Orange, Bromothymol Blue, Thymolphthalein, Litmus, Universal indicator).
-  - Reaction thermodynamics & calorimetry ($\Delta H^\circ$, adiabatic temperature evolution, latent-heat ice melting, boiling cap).
-  - Gas evolution ($\text{CO}_2$, $\text{H}_2$, $\text{SO}_2$, $\text{H}_2\text{S}$, $\text{NH}_3$, $\text{NO}_2$) with open-vessel mass accounting.
-  - Precipitation reactions with realistic particle sediment morphology, Stokes settling, and buoyancy.
-  - Safety-gated optional Gemini AI reaction helper: rejects unbalanced/malformed proposals or hallucinated reactants absent from the vessel, defaults missing enthalpy to $0\text{ kJ/mol}$, and labels accepted reactions as unverified (`ai-unverified`).
-- **Interactive SVG Glassware & Apparatus**:
-  - Beakers, Erlenmeyer flasks, test tubes, graduated cylinders, burette on stand with dropwise dispensing, condenser, and separatory funnel.
-  - Analytical balance with digital LCD display and tare functionality.
-  - Bunsen burner & hot plate with alignment snap guides.
-  - Filter funnel, pipette, stirring rod, spatula, litmus strip, pH meter, thermometer, and wash bottle.
-- **Two Experiment Modes**:
-  - **Free Laboratory Mode**: Open exploration with pointer drag-and-drop, modal/input-safe keyboard navigation (`Arrow`/`Shift+Arrow`, `Enter`/`Space`, `Delete`, `Escape`), pouring, measuring, and heating.
-  - **Guided Experiment Mode**: 20 step-by-step experiments (14 core + 6 advanced) validated by live simulation state.
-- **Resilience & Performance**:
-  - React `ErrorBoundary` wrapping workbench and modals with IndexedDB autosave recovery, workspace reset, and page reload options.
-  - Slim startup `curriculumCore.json` projection (131 eager curriculum reactions), lazy-loaded pedagogical reaction metadata and 1,300-reaction shared catalog, lazy modal code-splitting, vendor bundle splitting, and Zustand slice architecture with pure `stepLabWorld`.
-- **Bilingual Support**: Full Vietnamese (default) and English localization throughout all controls, chemicals, and explanations.
-- **Laboratory Notebook & Export**: Automated activity log, observations, CSV measurement export, JSON state export, and print-ready PDF reporting.
-- **Full History**: 50-snapshot Undo / Redo with exact physical state restoration.
+## Tìm đúng lớp khi kết quả khác dự kiến
 
----
+| Dấu hiệu | Tệp cần đọc | Cách khoanh vùng |
+| --- | --- | --- |
+| Hệ số bất thường | [Đọc công thức](src/chemistry/core/formula.ts) · [Cân bằng](src/chemistry/core/equationBalancer.ts) | So số nguyên tử và điện tích trước khi tính lượng chất. Thử cả nhóm có ngoặc và muối ngậm nước. |
+| pH nhảy khi đổi nhiệt độ | [Cân bằng dung dịch](src/chemistry/equilibrium/aqueous/aqueousEquilibrium.ts) · [Nhiệt độ](src/chemistry/equilibrium/aqueous/aqueousTemperature.ts) | Giữ thành phần cố định, đổi một tham số mỗi lần và ghi lại điều kiện. |
+| Đường chuẩn độ bị đứt | [Chuẩn độ](src/chemistry/equilibrium/titrationEngine.ts) · [Đại lượng đo](src/chemistry/equilibrium/analyticalTelemetry.ts) | So thể tích tích lũy với các điểm trên đồ thị và bản CSV. |
+| Bài học không chuyển bước | [Bài cơ bản](src/data/experiments.ts) · [Bài nâng cao](src/data/advancedExperiments.ts) · [Câu hỏi](src/data/experimentQuizzes.ts) | Kiểm tra mã bài và trạng thái bàn ngay trước thao tác. |
+| Phản ứng thiếu sau khi tải lại | [Kho cốt lõi](src/data/curriculum/curriculumCore.json) · [Nạp kho mở rộng](src/data/reactionCatalogLoader.ts) | Tách trường hợp chưa nạp xong khỏi trường hợp công thức chưa có trong danh mục. |
 
-## 🔬 Initial 10 Verified Experiments
+Trong chế độ tự do, thử kéo dụng cụ, dùng phím mũi tên để điều chỉnh và Escape để thoát thao tác. Với bài có hướng dẫn, so tiến độ, nhật ký và báo cáo trước khi đặt lại bàn. Xem giới hạn mô hình trong tài liệu bên dưới khi diễn giải kết quả.
 
-1. **Strong Acid-Base Neutralization**: $\text{HCl} + \text{NaOH} \rightarrow \text{NaCl} + \text{H}_2\text{O}$
-2. **Acid-Base Titration with Burette**: Dropwise $\text{NaOH}$ into $\text{HCl}$ with phenolphthalein endpoint transition.
-3. **Silver Chloride Precipitation**: $\text{AgNO}_3 + \text{NaCl} \rightarrow \text{AgCl}\downarrow + \text{NaNO}_3$
-4. **Copper(II) Hydroxide Precipitation & Dehydration**: $\text{CuSO}_4 + 2\text{NaOH} \rightarrow \text{Cu(OH)}_2\downarrow \xrightarrow{\Delta} \text{CuO}\downarrow + \text{H}_2\text{O}$
-5. **Carbonate Gas Evolution**: $\text{NaHCO}_3 + \text{HCl} \rightarrow \text{NaCl} + \text{CO}_2\uparrow + \text{H}_2\text{O}$
-6. **Solution Dilution**: Verifying $C_1V_1 = C_2V_2$ and Beer-Lambert color attenuation with $\text{CuSO}_4$.
-7. **Heat of Neutralization (Calorimetry)**: Measuring temperature rise $\Delta T$ from known reaction enthalpy $\Delta_r H^\circ$.
-8. **Barium Sulfate Milky Precipitation**: $\text{BaCl}_2 + \text{Na}_2\text{SO}_4 \rightarrow \text{BaSO}_4\downarrow + 2\text{NaCl}$
-9. **Active Metal Displacement**: $\text{Zn} + 2\text{HCl} \rightarrow \text{ZnCl}_2 + \text{H}_2\uparrow$
-10. **Multi-Indicator pH Investigation**: Mapping full spectrum color transitions across pH 1 to 14.
+## Chạy riêng
 
----
+Dùng Node.js 22, mở terminal tại `lab-2d`. Chạy `npm ci` khi thiết lập lần đầu hoặc khi lockfile thay đổi, sau đó `npm run dev`. Mở địa chỉ terminal in ra. Chạy các bước kiểm tra dưới đây trong terminal thứ hai.
 
-## 🚀 Getting Started
-
-### Prerequisites
-- Node.js 22.x
-- npm $\ge 9$
-
-### Installation
-```bash
-npm install
-```
-
-### Run Automated Tests
-```bash
-npm run test
-```
-
-### Type Checking & Linting
-```bash
+```sh
 npm run lint
-```
-
-### Production Build
-```bash
+npm test
 npm run build
 ```
 
-### Full Verification Check (`tsc` + `vitest` + `vite build`)
-```bash
-npm run check
-```
-
-### Local Development Server
-```bash
-npm run dev
-```
-
-Copy `.env.example` to `.env` if configuring `VITE_GEMINI_MODEL`; keep API keys out of `VITE_*` variables in production builds (enter temporary keys per session via the UI modal or use a server-side proxy).
-
----
+Để thử trong toàn bộ website, quay về thư mục ChemDex, chạy `npm run build` rồi `npm run preview`. Xem [cấu hình dịch vụ](../README.md#biến-môi-trường) khi cần chức năng trực tuyến.
 
 ## 📚 Documentation
 
@@ -97,7 +37,3 @@ Copy `.env.example` to `.env` if configuring `VITE_GEMINI_MODEL`; keep API keys 
 - [System Architecture](docs/ARCHITECTURE.md)
 - [Known Limitations & Physical Bounds](docs/KNOWN_LIMITATIONS.md)
 - [Implementation Progress Dashboard](IMPLEMENTATION_PROGRESS.md)
-
-## Platform upgrade
-
-The React lab ships at `/lab-2d/` through the main ChemDex pipeline. It includes 20 guided experiments (14 core + 6 advanced), 115 chemical catalog entries, a shared 118-element periodic table, structure lookup, IndexedDB sessions, paused restoration, print reports, and local study progress. New advanced lesson content is currently Vietnamese; the core UI retains VI/EN controls. See [platform documentation](../docs/PLATFORM_UPGRADE.md).

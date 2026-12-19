@@ -47,3 +47,9 @@ Các báo cáo trình duyệt đều không ghi nhận ngoại lệ runtime:
 | Màn hình nhỏ | [Ngang](workbench-844x390.png) · [Dọc](workbench-390x844.png) |
 
 Các ảnh còn lại trong thư mục là hiện trường riêng của từng bài, chụp trong lượt chạy đầy đủ.
+
+## Đối chiếu với phiên bản hiện tại
+
+Thử đổi hướng, dừng và tiếp tục ở hai tốc độ khung hình. Đối chiếu chuyển động nhân vật với vị trí camera và chỉ dẫn sàn.
+
+[Mở PlayerMotion.ts](../../src/core/simulation/PlayerMotion.ts) · [Mục lục tài liệu](../../../docs/README.md)
