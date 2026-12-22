@@ -45,13 +45,25 @@ summary{color:#ffdda5;cursor:pointer;font-weight:600}
 #archive small{display:block;margin:6px 0}
 #paste{flex:1;min-width:130px}
 #restoreStatus{color:#ffdda5}
+#studio>div{display:grid;grid-template-columns:1fr 1fr;gap:6px 12px;min-width:0}
+#studio label{min-width:0;font-size:14px}
+#studio label:last-of-type,#studio small{grid-column:1/-1}
+#editing{margin-bottom:16px;color:#ffdcac}
+#videoTools{padding:14px 0 30px}
+#videoTools select{width:auto}
+progress{accent-color:#ffc87d}
+#videoTools [hidden],nav [hidden]{display:none}
+header button{font-size:14px}
+@media(max-width:450px){#studio>div{padding:14px}select{font-size:13px;padding:8px 4px}}
 </style>
-<header><a href="./">← Về cây thông</a><button id="share" hidden>Sao chép link tặng bạn</button><small>✦　NOEL 2026</small></header>
+<header><a href="./">← Về cây thông</a><button id="share" hidden>Tạo link tặng bạn</button><button id="copyNew" hidden>Lưu thành bản mới</button><small>✦　NOEL 2026</small></header>
 <h1>Xưởng quà Giáng sinh</h1>
+<div id="editing" role="status"></div>
+<button id="legacy" hidden>Kết nối link cũ</button>
 <div id="linkpanel" role="status" hidden><span></span><input readonly aria-label="Link chỉ xem" hidden></div>
 <details id="archive" hidden>
 <summary>Cây đã chia sẻ (<span id="count">0</span>)</summary>
-<small>Lịch sử chỉ lưu trên trình duyệt này. Chỉnh sửa rồi tạo link mới để giữ nguyên bản đã gửi.</small>
+<small>Lịch sử chỉ lưu trên trình duyệt này. Chỉ trình duyệt có khóa sửa mới cập nhật được link. Xóa dữ liệu trang sẽ mất quyền sửa.</small>
 <ul></ul>
 <div class="actions"><input type="url" id="paste" placeholder="Dán link cây đã gửi trước đây" aria-label="Link đã gửi"><button id="importTree">Mở để chỉnh sửa</button></div>
 <div id="restoreStatus" role="status"></div>
@@ -61,6 +73,13 @@ summary{color:#ffdda5;cursor:pointer;font-weight:600}
 <label>Màu tán cây<select id="theme"><option value="rose">Hồng đào & tím nhung</option><option value="jade">Ngọc lục bảo</option><option value="ice">Băng lam</option><option value="fire">Đỏ nhung & mật ong</option></select></label>
 <label>Đồ treo<select id="orn"><option value="ball">Quả châu</option><option value="star">Sao băng</option><option value="gem">Pha lê</option><option value="mix">Phối cả ba</option><option value="none">Không treo</option></select></label>
 <label>Dây đèn<select id="lights"><option value="gold">Vàng champagne</option><option value="blue">Xanh cực quang</option><option value="pink">Hồng ngọc</option></select></label>
+<label>Số hộp quà<select id="amount"><option value="5">5 hộp</option><option value="1">1 hộp</option><option value="2">2 hộp</option><option value="3">3 hộp</option><option value="4">4 hộp</option><option value="6">6 hộp</option><option value="7">7 hộp</option><option value="8">8 hộp</option><option value="9">9 hộp</option><option value="10">10 hộp</option></select></label>
+<label>Đỉnh cây<select id="crown"><option value="star">Sao vàng</option><option value="heart">Trái tim</option><option value="snow">Bông tuyết</option><option value="moon">Trăng khuyết</option></select></label>
+<label>Giấy gói<select id="wrap"><option value="mix">Nhiều màu</option><option value="ruby">Đỏ rượu</option><option value="ocean">Xanh biển</option><option value="pastel">Kẹo ngọt</option></select></label>
+<label>Tuyết rơi<select id="flakes"><option value="normal">Vừa</option><option value="light">Thưa</option><option value="strong">Dày</option><option value="off">Tắt</option></select></label>
+<label>Bướm sáng<select id="wings"><option value="5">5 con</option><option value="3">3 con</option><option value="1">1 con</option><option value="0">Ẩn</option></select></label>
+<label>Vòng xoay<select id="speed"><option value="1">Bình thường</option><option value="0.4">Chậm</option><option value="2">Nhanh</option><option value="0">Đứng yên</option></select></label>
+<label>Biểu tượng treo<select id="icon"><option value="">Theo đồ treo</option><option>🎀</option><option>🔔</option><option>🍭</option><option>❤️</option><option>🎁</option><option>❄️</option><option>🧸</option><option>🦌</option><option>⛄</option><option>🕯️</option><option>🍬</option><option>🦋</option></select></label>
 <label>Lời nhắn dưới cây<input id="message" maxlength="80" placeholder="Gửi người mình thương…"></label>
 <small>Chỉnh cây tự lưu trên máy. Kéo để xoay thử.</small>
 </div>
@@ -76,8 +95,14 @@ summary{color:#ffdda5;cursor:pointer;font-weight:600}
 </form>
 <article><img id="pic" alt="Ảnh kỷ niệm"><h2></h2><p></p></article>
 </main>
+<div id="videoTools" hidden>
+<div class="actions"><select id="format" aria-label="Khung hình"><option value="1280x720">HD ngang</option><option value="720x1280">HD dọc</option><option value="1920x1080">Full HD ngang</option><option value="1080x1920">Full HD dọc</option></select>
+<button id="video">Xuất MP4 kèm nhạc</button><button hidden id="stop">Hủy</button>
+<progress hidden id="progress" max="1"></progress><a id="download" hidden>Tải MP4</a></div>
+<p id="videoStatus" role="status">Video gồm chuyến xe Noel, cây thông, hiệu ứng ánh sáng và lần lượt từng thiệp.</p>
+</div>
 <script type="module">
-import {openTree,personalStyle,saveStyle,publishTree,shared,admin,shareLink} from './cloud.js';
+import {canEdit,upgradeLegacy,openTree,personalStyle,saveStyle,publishTree,shared,admin,shareLink} from './cloud.js';
 import {saveDraft,loadMemories,saveCard,illustration} from './memories.js';
 const $=s=>document.querySelector(s),status=$('#status');
 window.addEventListener("hashchange",()=>location.reload());
@@ -86,7 +111,21 @@ const samples=[],dirty=new Set();
 busy(true);
 try{items=await loadMemories()}catch(e){status.textContent=shared?'Không tải được kho quà. Kiểm tra mạng và link riêng.':'Không thể mở bộ nhớ. Hãy cho phép trang lưu dữ liệu.';throw e}
 const drafts=structuredClone(items);
+let amount=5;
+for(let i=5;i<10;i++)drafts[i]??={title:'Kỷ niệm '+(i+1),wish:'Chúc bạn Giáng sinh an lành và ấm áp!',photo:''};
+function visibleGifts(){
+ tabs.forEach((b,i)=>b.hidden=i>=amount);
+ if(current>=amount)select(0)
+}
 if(admin){
+ $('#share').textContent='Sao chép link tặng bạn';
+ $('#legacy').hidden=false;
+ $('#legacy').onclick=async()=>{
+  const link=prompt('Dán link được tạo trước khi có khóa sửa. Chỉ kết nối cây của bạn.');
+  if(!link)return;
+  try{location.href=await upgradeLegacy(link.trim())}
+  catch{status.textContent='Link không hợp lệ hoặc đã có chủ.'}
+ };
  $('#share').hidden=false;
  $('header small').textContent='Trang riêng · Chỉ gửi link từ nút sao chép';
 
@@ -98,23 +137,54 @@ if(admin){
 }
 if(shared&&!admin)location.replace(shareLink());
 if(!shared){
- const fields=['theme','orn','lights','message'],style=personalStyle();
+ const fields=['theme','orn','lights','amount','crown','wrap','flakes','wings','speed','icon','message'],style=personalStyle();
  const preview=$('iframe');
  $('#studio').hidden=false;$('#studio').style.display='';
  $('#share').hidden=false;
  for(const key of fields){
   const el=$('#'+key);
   if(style[key])el.value=style[key];
+  if(key==='amount')amount=Number(el.value);
   style[key]=el.value;
   el.oninput=()=>{
+   if(key==='amount'){amount=Number(el.value);visibleGifts()}
    style[key]=el.value;saveStyle(style);$('#linkpanel').hidden=true;
    if(key!=='message')preview.src='./?studio=1&v='+Date.now()
   }
  }
  preview.src='./?studio=1';
+ $('#videoTools').hidden=false;
+ let lastMovie;
+ $('#video').onclick=async()=>{
+  const controller=new AbortController(),report=$('#videoStatus'),bar=$('#progress'),stop=$('#stop'),download=$('#download');
+  busy(true);bar.hidden=stop.hidden=false;stop.disabled=false;download.hidden=true;bar.value=0;
+  stop.onclick=()=>controller.abort();
+  report.textContent='Đang chuẩn bị video. Giữ trang này mở trong lúc xuất.';
+  preview.src='about:blank';
+  try{
+   const {exportMovie}=await import('./movie.js');
+   const file=await exportMovie({format:$('#format').value,items:drafts.slice(0,amount),style,signal:controller.signal,report:v=>{
+    bar.value=v;report.textContent='Đang dựng phim · '+Math.floor(v*100)+'%'
+   }});
+   if(lastMovie)URL.revokeObjectURL(lastMovie);
+   lastMovie=URL.createObjectURL(file);
+   download.href=lastMovie;download.download='Christmas-'+Date.now()+'.mp4';download.hidden=false;download.click();
+   report.textContent='Đã xuất MP4 có nhạc · '+(file.size/1e6).toFixed(1)+' MB'
+  }catch(err){report.textContent=controller.signal.aborted?'Đã hủy xuất video.':err.message}
+  finally{stop.hidden=bar.hidden=true;busy(false);preview.src='./?studio=1'}
+ };
  const archive=$('#archive'),notice=$('#restoreStatus');
  const prefix='noel-tree:'+new URL('.',location.href).pathname+':';
  archive.hidden=false;
+ const activeKey=prefix+'active';
+ let active=localStorage.getItem(activeKey)||'';
+ if(active&&!canEdit(active))active='';
+ function showActive(){
+  $('#share').textContent=active?'Cập nhật link cũ':'Tạo link tặng bạn';
+  $('#copyNew').hidden=!active;
+  $('#editing').textContent=active?'Đang sửa cây '+parseLink(active).slice(0,8)+' · Cập nhật sẽ thay đổi nội dung người nhận xem.':'Bản nháp riêng · Tạo link để gửi cây này.'
+ }
+ showActive();
  function parseLink(text){
   const url=new URL(text);
   const token=new URLSearchParams(url.hash.slice(1)).get('tree');
@@ -124,12 +194,12 @@ if(!shared){
  function remember(link,label){
   try{
    const key=prefix+parseLink(link).split('.')[0];
-   if(!localStorage.getItem(key))localStorage.setItem(key,JSON.stringify({link,label,date:Date.now()}));
+   localStorage.setItem(key,JSON.stringify({link,label,date:Date.now()}));
    renderHistory();return true
   }catch{return false}
  }
  async function restore(link){
-  if(!confirm('Thay bản nháp hiện tại bằng cây này, gồm cả năm hộp quà? Link đã gửi vẫn giữ nguyên.'))return;
+  if(!confirm('Thay bản nháp bằng cây đã lưu? Chỉ khi bấm cập nhật thì link đã gửi mới thay đổi.'))return;
   busy(true);notice.textContent='Đang mở cây…';
   try{
    const token=parseLink(link),data=await openTree(token);
@@ -139,15 +209,18 @@ if(!shared){
     const el=$('#'+key),v=data.style[key];
     settings[key]=key==='message'?String(v||'').slice(0,80):[...el.options].some(o=>o.value===v)?v:el.options[0].value
    }
+   settings.amount=String(restored.length);const restoredCount=restored.length;
+   while(restored.length<10)restored.push({title:'Kỷ niệm '+(restored.length+1),wish:'Chúc bạn Giáng sinh an lành!',photo:''});
    await saveDraft([...restored.entries()]);
-   saveStyle(settings);Object.assign(style,settings);
+   active=canEdit(link)?link:'';localStorage.setItem(activeKey,active);showActive();
+   saveStyle(settings);Object.assign(style,settings);amount=restoredCount;
    for(const key of fields)$('#'+key).value=style[key];
-   drafts.splice(0,5,...restored);dirty.clear();select(0);
+   drafts.splice(0,drafts.length,...restored);dirty.clear();visibleGifts();select(0);
    preview.src='./?studio=1&v='+Date.now();
    panel.hidden=true;$('#paste').value='';
    const saved=remember(new URL('./#tree='+token,location.href).href,style.message||drafts[0].title);
    notice.textContent=saved?'Đã mở cây để chỉnh sửa.':'Đã mở cây nhưng không lưu được lịch sử.';
-   $('#studio').scrollIntoView({behavior:'smooth'})
+   $('#editing').scrollIntoView({behavior:'smooth'})
   }catch{notice.textContent='Không mở được cây. Vui lòng kiểm tra link, mạng hoặc bộ nhớ.'}
   finally{busy(false)}
  }
@@ -162,39 +235,45 @@ if(!shared){
   $('#count').textContent=entries.length;
   for(const {label,link,date,key} of entries.sort((a,b)=>b.date-a.date)){
    const row=document.createElement('li'),info=document.createElement('div'),a=document.createElement('a'),when=document.createElement('small');
-   a.textContent=label||'Cây Giáng sinh';a.href=link;a.target='_blank';a.rel='noopener';
+   a.textContent=(label||'Cây Giáng sinh')+' · '+parseLink(link).slice(0,8);a.href=link;a.target='_blank';a.rel='noopener';
    when.textContent=new Date(date).toLocaleString('vi-VN');info.append(a,when);row.append(info);
    function action(title,fn){const button=document.createElement('button');button.textContent=title;button.onclick=fn;row.append(button)}
-   action('Chỉnh sửa',()=>restore(link));
+   action(canEdit(link)?'Chỉnh sửa':'Dùng làm mẫu',()=>restore(link));
    action('Sao chép',async()=>{try{await navigator.clipboard.writeText(link);notice.textContent='Đã sao chép link.'}catch{prompt('Sao chép link',link)}});
-   action('Bỏ khỏi lịch sử',()=>{if(confirm('Chỉ bỏ link khỏi trình duyệt này? Người nhận vẫn có thể mở link.')){localStorage.removeItem(key);renderHistory()}});
+   action('Bỏ khỏi lịch sử',()=>{if(confirm('Chỉ bỏ link khỏi trình duyệt này? Người nhận vẫn có thể mở link.')){localStorage.removeItem(key);if(link===active){active='';localStorage.removeItem(activeKey);showActive()}renderHistory()}});
    list.append(row)
   }
  }
  $('#importTree').onclick=()=>restore($('#paste').value.trim());
  renderHistory();
  window.addEventListener('storage',e=>{if(!e.key||e.key.startsWith(prefix))renderHistory()});
+ const claim=new URLSearchParams(location.hash.slice(1)).get('restore');
+ if(claim){history.replaceState(null,'',location.pathname);setTimeout(()=>restore(new URL('./#tree='+claim,location.href).href),0)}
  const panel=$('#linkpanel'),output=$('#linkpanel input'),note=$('#linkpanel span');
- $('#share').onclick=async()=>{
+ $('#share').onclick=()=>publish(active);
+ $('#copyNew').onclick=()=>publish('');
+ async function publish(previous){
   panel.hidden=false;output.hidden=true;
-  if(drafts.some(x=>!x.title.trim()||!x.wish.trim())){note.textContent='Hãy điền tên và lời chúc cho đủ năm hộp.';return}
-  busy(true);note.textContent='Đang gói năm thiệp và mã hóa ảnh…';
+  if(localStorage.getItem(activeKey)&&active!==localStorage.getItem(activeKey)&&previous){note.textContent='Cây đang sửa đã thay đổi ở tab khác. Hãy mở lại cây từ lịch sử.';return}
+  if(drafts.slice(0,amount).some(x=>!x.title.trim()||!x.wish.trim())){note.textContent='Hãy điền tên và lời chúc cho từng hộp.';return}
+  busy(true);note.textContent='Đang gói thiệp và mã hóa ảnh…';
   try{
    for(const i of dirty)await saveCard(i,drafts[i]);
-   dirty.clear();status.textContent='Đã lưu năm hộp trên trình duyệt này.';
-   const link=await publishTree(style,drafts);
+   dirty.clear();status.textContent='Đã lưu các hộp trên trình duyệt này.';
+   const link=await publishTree(style,drafts.slice(0,amount),previous);
+   active=link;localStorage.setItem(activeKey,link);showActive();
    const recorded=remember(link,style.message||drafts[0].title);
    output.value=link;output.hidden=false;
-   note.textContent='Link chỉ xem · Chỉnh sửa sau này cần tạo link mới.';
+   note.textContent=(previous?'Đã cập nhật link cũ. ':'Đã tạo bản mới. ')+'Link chỉ xem · Người nhận tải lại trang để xem thay đổi.';
    output.onclick=()=>output.select();
    try{await navigator.clipboard.writeText(link);note.textContent='Đã sao chép! '+note.textContent}
    catch{output.select();note.textContent='Hãy sao chép link chỉ xem bên dưới.'}
    note.textContent+=recorded?' Đã lưu vào lịch sử.':' Không thể lưu lịch sử, hãy giữ lại link.'
-  }catch{note.textContent='Chưa tạo được link. Kiểm tra mạng rồi thử lại.'}
+  }catch{note.textContent='Chưa lưu được link. Kiểm tra mạng rồi thử lại.'}
   finally{busy(false)}
  }
 }
-const tabs=['#d42650','#3455e8','#e32224','#008976','#9026bf'].map((color,i)=>{
+const tabs=['#d42650','#3455e8','#e32224','#008976','#9026bf','#af4766','#235c86','#983684','#5d946d','#c3802c'].map((color,i)=>{
  const btn=document.createElement('button');btn.innerHTML='<i></i><span>Hộp</span> '+(i+1);btn.style.setProperty('--color',color);
  btn.onclick=()=>select(i);$('nav').append(btn);return btn
 });
@@ -209,11 +288,11 @@ function render(){
  const item=drafts[current];
  if(!samples[current]){
   const c=document.createElement('canvas');c.width=468;c.height=458;
-  c.getContext('2d').drawImage(illustration(current),22,22,468,458,0,0,468,458);
+  c.getContext('2d').drawImage(illustration(current%5),22,22,468,458,0,0,468,458);
   samples[current]=c.toDataURL()
  }
  $('#pic').src=item.photo||samples[current];$('h2').textContent=item.title;$('article p').textContent=item.wish;
- $('#save').textContent='Lưu hộp '+(current+1)
+ $('#save').textContent=(admin?'Lưu hộp ':'Lưu nháp hộp ')+(current+1)
 }
 function change(key,value){
  $('#linkpanel').hidden=true;drafts[current][key]=value;dirty.add(current);status.textContent='Có thay đổi chưa lưu.';render()
@@ -244,6 +323,6 @@ $('form').onsubmit=async e=>{
  finally{busy(false)}
 };
 window.onbeforeunload=e=>{if(dirty.size||loading){e.preventDefault();e.returnValue=true}};
-select(0);busy(false);
+visibleGifts();select(0);busy(false);
 </script>
 </html>
