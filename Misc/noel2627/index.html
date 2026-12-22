@@ -46,6 +46,7 @@ a{color:var(--gold)}
 .gift-key:focus-visible{opacity:1;border:2px solid white}
 @media(max-height:540px) and (orientation:landscape){#memory{width:min(87vw,640px);padding:12px}#photo{float:left;width:44%;margin-right:16px}#memory small{margin-top:8px}#close{right:6px;top:6px}#memory p{font-size:14px}}
 @media(prefers-reduced-motion:reduce){#memory[open]{animation:shade .16s}}
+#edit[hidden]{display:none}
 #edit{pointer-events:auto;color:#ffdc99;display:grid;place-items:center;width:34px;height:34px;border:1px solid #ffd89955;border-radius:50%;background:#35224088}
 #memory h2,#wish{overflow-wrap:anywhere;white-space:pre-line}
 #photo{object-fit:contain;background:#f8e2ce}
@@ -91,6 +92,7 @@ function fallback(){loader.textContent='Không thể mở cảnh 3D. Hãy kiểm
 window.addEventListener('error',()=>{if(loader.isConnected)fallback()},true)
 </script>
 <script type="module">
+import {shared,admin} from './cloud.js';
 import {defaults,illustration,loadMemories} from './memories.js';
 import * as T from 'three';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
@@ -356,7 +358,11 @@ function santa(){
 santa();
 const trail=points(camera,new Float32Array(450*3),null,.125);trail.material.color.set(0xffd381);trail.frustumCulled=false;
 const memories=defaults.map(item=>({...item}));
-const ready=loadMemories().then(items=>items.forEach((v,i)=>Object.assign(memories[i],v))).catch(()=>{$('touch').textContent='Không tải được kỷ niệm · Đang dùng thiệp mẫu'});
+if(shared&&!admin)$('edit').hidden=true;
+if(admin)$('edit').href+=location.hash;
+window.addEventListener('hashchange',()=>location.reload());
+let synced=false;
+const ready=loadMemories().then(items=>{items.forEach((v,i)=>Object.assign(memories[i],v));synced=true;$('touch').textContent='Chạm vào cây hoặc mở quà nhé 🎁'}).catch(()=>{$('touch').textContent='Không tải được thiệp · Kiểm tra link và tải lại'});
 const dialog=$('memory');
 let opened=-1,openTime=0;
 const gifts=[-1.92,-.98,0,.98,1.92].map((x,i)=>{
@@ -384,7 +390,7 @@ const confetti=points(scene,new Float32Array(1040*3),confettiColors,.133);
 confetti.frustumCulled=false;confetti.visible=false;
 const flashLamp=light(scene,0,0,0,0xffb054,0);
 function openGift(i){
- if(mode||elapsed<3.55||opened>=0)return;
+ if(mode||elapsed<3.55||opened>=0||shared&&!synced)return;
  opened=i;openTime=0;age=99;
  const item=memories[i],gift=gifts[i];
  if(!item.sample){
@@ -539,7 +545,7 @@ $('touch').onclick=surprise;
 function updateMagic(t,dt){
  age+=dt;
  swarm.visible=orbit<1&&t>3.28;
- 
+
  swarm.quaternion.copy(camera.quaternion);
  const space=Math.min(W*.5,5.7);
  for(const {body,wings,index:i} of butterflies){
@@ -655,6 +661,7 @@ function animate(now){
  controls.update();camera.updateMatrixWorld();snowfall(dt);shoot(t);fly(t);animateGifts(dt,t);
  $('touch').hidden=t<4.1||mode===1;
  updateMagic(t,dt);
+ if(shared&&!synced&&$('touch').textContent.startsWith('Chạm'))$('touch').textContent='Đang tải kỷ niệm…';
  const grow=smooth((t-1.68)/2.72)*(1-orbit);
  garden.visible=grow>0;tree.scale.set(Math.sqrt(grow),grow,Math.sqrt(grow));tree.position.y=-2.86*(1-grow);
  comets.forEach(move=>move(t));
