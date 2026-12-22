@@ -36,10 +36,26 @@ iframe{width:100%;height:100%;min-height:335px;border:0}
 #linkpanel{padding:12px;background:#291e40;border-radius:14px;margin-bottom:18px;overflow-wrap:anywhere}
 #linkpanel input{margin-top:8px}
 @media(max-width:660px){#studio{grid-template-columns:1fr}iframe{min-height:250px;height:250px}header small{display:none}}
+#archive{background:#121732bd;border:1px solid #ffffff26;border-radius:16px;padding:14px 18px;margin-bottom:20px}
+summary{color:#ffdda5;cursor:pointer;font-weight:600}
+#archive ul{padding:0;margin:8px 0;max-height:320px;overflow:auto}
+#archive li{display:flex;align-items:center;gap:10px;flex-wrap:wrap;border-top:1px solid #ffffff20;padding:12px 0}
+#archive li div{flex:1;min-width:145px;overflow-wrap:anywhere}
+#archive button{font-size:13px;padding:8px 12px}
+#archive small{display:block;margin:6px 0}
+#paste{flex:1;min-width:130px}
+#restoreStatus{color:#ffdda5}
 </style>
 <header><a href="./">← Về cây thông</a><button id="share" hidden>Sao chép link tặng bạn</button><small>✦　NOEL 2026</small></header>
 <h1>Xưởng quà Giáng sinh</h1>
 <div id="linkpanel" role="status" hidden><span></span><input readonly aria-label="Link chỉ xem" hidden></div>
+<details id="archive" hidden>
+<summary>Cây đã chia sẻ (<span id="count">0</span>)</summary>
+<small>Lịch sử chỉ lưu trên trình duyệt này. Chỉnh sửa rồi tạo link mới để giữ nguyên bản đã gửi.</small>
+<ul></ul>
+<div class="actions"><input type="url" id="paste" placeholder="Dán link cây đã gửi trước đây" aria-label="Link đã gửi"><button id="importTree">Mở để chỉnh sửa</button></div>
+<div id="restoreStatus" role="status"></div>
+</details>
 <section id="studio" hidden style="display:none">
 <div>
 <label>Màu tán cây<select id="theme"><option value="rose">Hồng đào & tím nhung</option><option value="jade">Ngọc lục bảo</option><option value="ice">Băng lam</option><option value="fire">Đỏ nhung & mật ong</option></select></label>
@@ -61,8 +77,8 @@ iframe{width:100%;height:100%;min-height:335px;border:0}
 <article><img id="pic" alt="Ảnh kỷ niệm"><h2></h2><p></p></article>
 </main>
 <script type="module">
-import {personalStyle,saveStyle,publishTree,shared,admin,shareLink} from './cloud.js';
-import {loadMemories,saveCard,illustration} from './memories.js';
+import {openTree,personalStyle,saveStyle,publishTree,shared,admin,shareLink} from './cloud.js';
+import {saveDraft,loadMemories,saveCard,illustration} from './memories.js';
 const $=s=>document.querySelector(s),status=$('#status');
 window.addEventListener("hashchange",()=>location.reload());
 let current=0,loading=false,items;
@@ -96,6 +112,68 @@ if(!shared){
   }
  }
  preview.src='./?studio=1';
+ const archive=$('#archive'),notice=$('#restoreStatus');
+ const prefix='noel-tree:'+new URL('.',location.href).pathname+':';
+ archive.hidden=false;
+ function parseLink(text){
+  const url=new URL(text);
+  const token=new URLSearchParams(url.hash.slice(1)).get('tree');
+  if(url.origin!==location.origin||url.pathname.replace(/index[.]html$/,'')!==new URL('.',location.href).pathname||!/^[-a-f0-9]{36}[.][a-f0-9]{64}$/.test(token))throw Error('link');
+  return token
+ }
+ function remember(link,label){
+  try{
+   const key=prefix+parseLink(link).split('.')[0];
+   if(!localStorage.getItem(key))localStorage.setItem(key,JSON.stringify({link,label,date:Date.now()}));
+   renderHistory();return true
+  }catch{return false}
+ }
+ async function restore(link){
+  if(!confirm('Thay bản nháp hiện tại bằng cây này, gồm cả năm hộp quà? Link đã gửi vẫn giữ nguyên.'))return;
+  busy(true);notice.textContent='Đang mở cây…';
+  try{
+   const token=parseLink(link),data=await openTree(token);
+   const restored=data.cards.map(({title,wish,photo})=>({title,wish,photo}));
+   const settings={};
+   for(const key of fields){
+    const el=$('#'+key),v=data.style[key];
+    settings[key]=key==='message'?String(v||'').slice(0,80):[...el.options].some(o=>o.value===v)?v:el.options[0].value
+   }
+   await saveDraft([...restored.entries()]);
+   saveStyle(settings);Object.assign(style,settings);
+   for(const key of fields)$('#'+key).value=style[key];
+   drafts.splice(0,5,...restored);dirty.clear();select(0);
+   preview.src='./?studio=1&v='+Date.now();
+   panel.hidden=true;$('#paste').value='';
+   const saved=remember(new URL('./#tree='+token,location.href).href,style.message||drafts[0].title);
+   notice.textContent=saved?'Đã mở cây để chỉnh sửa.':'Đã mở cây nhưng không lưu được lịch sử.';
+   $('#studio').scrollIntoView({behavior:'smooth'})
+  }catch{notice.textContent='Không mở được cây. Vui lòng kiểm tra link, mạng hoặc bộ nhớ.'}
+  finally{busy(false)}
+ }
+ function renderHistory(){
+  const list=$('#archive ul');list.replaceChildren();
+  const entries=[];
+  try{
+   for(const key of Object.keys(localStorage).filter(k=>k.startsWith(prefix))){
+    try{const item=JSON.parse(localStorage.getItem(key));parseLink(item.link);entries.push({...item,key})}catch{}
+   }
+  }catch{notice.textContent='Trình duyệt đang chặn lưu lịch sử.'}
+  $('#count').textContent=entries.length;
+  for(const {label,link,date,key} of entries.sort((a,b)=>b.date-a.date)){
+   const row=document.createElement('li'),info=document.createElement('div'),a=document.createElement('a'),when=document.createElement('small');
+   a.textContent=label||'Cây Giáng sinh';a.href=link;a.target='_blank';a.rel='noopener';
+   when.textContent=new Date(date).toLocaleString('vi-VN');info.append(a,when);row.append(info);
+   function action(title,fn){const button=document.createElement('button');button.textContent=title;button.onclick=fn;row.append(button)}
+   action('Chỉnh sửa',()=>restore(link));
+   action('Sao chép',async()=>{try{await navigator.clipboard.writeText(link);notice.textContent='Đã sao chép link.'}catch{prompt('Sao chép link',link)}});
+   action('Bỏ khỏi lịch sử',()=>{if(confirm('Chỉ bỏ link khỏi trình duyệt này? Người nhận vẫn có thể mở link.')){localStorage.removeItem(key);renderHistory()}});
+   list.append(row)
+  }
+ }
+ $('#importTree').onclick=()=>restore($('#paste').value.trim());
+ renderHistory();
+ window.addEventListener('storage',e=>{if(!e.key||e.key.startsWith(prefix))renderHistory()});
  const panel=$('#linkpanel'),output=$('#linkpanel input'),note=$('#linkpanel span');
  $('#share').onclick=async()=>{
   panel.hidden=false;output.hidden=true;
@@ -105,11 +183,13 @@ if(!shared){
    for(const i of dirty)await saveCard(i,drafts[i]);
    dirty.clear();status.textContent='Đã lưu năm hộp trên trình duyệt này.';
    const link=await publishTree(style,drafts);
+   const recorded=remember(link,style.message||drafts[0].title);
    output.value=link;output.hidden=false;
    note.textContent='Link chỉ xem · Chỉnh sửa sau này cần tạo link mới.';
    output.onclick=()=>output.select();
    try{await navigator.clipboard.writeText(link);note.textContent='Đã sao chép! '+note.textContent}
    catch{output.select();note.textContent='Hãy sao chép link chỉ xem bên dưới.'}
+   note.textContent+=recorded?' Đã lưu vào lịch sử.':' Không thể lưu lịch sử, hãy giữ lại link.'
   }catch{note.textContent='Chưa tạo được link. Kiểm tra mạng rồi thử lại.'}
   finally{busy(false)}
  }

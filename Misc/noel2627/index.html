@@ -54,6 +54,12 @@ header{flex-wrap:wrap;justify-content:flex-end;max-width:86vw}
 @media(max-width:370px){header button,#edit{width:29px;height:29px}}
 #touch{white-space:normal;width:min(90vw,550px);overflow-wrap:anywhere;height:auto;min-height:38px}
 #enableAudio{position:absolute;left:50%;bottom:5%;transform:translateX(-50%);width:auto;padding:0 18px;color:white;background:#162544ed;font-size:14px;white-space:nowrap}
+canvas,main{user-select:none;-webkit-user-select:none}
+details div{user-select:text;-webkit-user-select:text}
+#touch,#touch.dark{color:#fff8e6;text-shadow:0 1px 4px #102044;background:#0c1e3bbe;border:1px solid #fff5;border-radius:20px;padding:8px 20px;width:max-content;max-width:90vw}
+#enableAudio{border-radius:24px}
+#enableAudio{bottom:auto;top:10vh;font-size:13px}
+@media(max-height:540px){#enableAudio{top:18vh}}
 </style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
 </head>
@@ -74,7 +80,7 @@ header{flex-wrap:wrap;justify-content:flex-end;max-width:86vw}
 </header>
 <button id="enableAudio" hidden>♫　Chạm để nghe nhạc Noel</button>
 <button id="touch">Chạm vào cây hoặc mở quà nhé 🎁</button>
-<details><summary aria-label="Thông tin nhạc nền">i</summary><div>
+<details><summary aria-label="Thông tin nhạc nền"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-9v.45"/></svg></summary><div>
 <a href="https://incompetech.com/music/royalty-free/index.html?Search=Search&amp;isrc=USUAN1100369" target="_blank" rel="noopener">We Wish You a Merry Christmas</a><br>
 Kevin MacLeod (incompetech.com) · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>
 </div></details>
@@ -91,6 +97,13 @@ Kevin MacLeod (incompetech.com) · <a href="https://creativecommons.org/licenses
 <div id="loader" role="status"><span>✦</span></div>
 <script>
 const loader=document.querySelector('#loader');
+const music=new Audio();
+const silentPreview=new URLSearchParams(location.search).has('studio');
+if(!silentPreview){
+ music.loop=true;music.volume=.55;music.preload='auto';music.autoplay=true;
+ music.src='./christmas.mp3';
+ music.play().catch(()=>{});
+}
 function fallback(){loader.textContent='Không thể mở cảnh 3D. Hãy kiểm tra kết nối mạng và bật WebGL 2 trên trình duyệt rồi tải lại trang.'}
 window.addEventListener('error',()=>{if(loader.isConnected)fallback()},true)
 </script>
@@ -186,17 +199,17 @@ function landscape(){
    let x=R()*w;pine(c,x,ridge(x)+4,Math.min(h,w*1.2)*(.012+R()*(.035+pow(Math.abs(2*x/w-1),5)*.073))* (1+k*.4),color,k>1?'#b1dfff40':null)
   }
  }
- const banks=$('banks');banks.width=sky.width;banks.height=sky.height;
+ const banks=$('banks');banks.width=sky.width;banks.height=Math.ceil(1.26*h*ratio);banks.style.height=1.26*h+"px";
  c=banks.getContext('2d',{willReadFrequently:true});c.scale(ratio,ratio);
  for(let k=0;k<3;k++){
-  c.beginPath();c.moveTo(0,h);
+  c.beginPath();c.moveTo(0,h*1.26);
   for(let x=0;x<=w+1;x++){
    let a=x/w;c.lineTo(x,ground+h*(k*.062-.025+(mobile?.52:1)*(.026*sin(a*8+k*3+2)+.009*cos(a*17+k)-.065*pow(2*a-1,4))))
   }
-  c.lineTo(w,h);c.fillStyle=gradient(c,ground+h*(k*.062-.046),h*(1+.05*k),'#e0f6ff','#78a3d1','#375780');c.fill()
+  c.lineTo(w,h*1.26);c.fillStyle=gradient(c,ground+h*(k*.062-.046),h*(1+.05*k),'#e0f6ff','#78a3d1','#375780');c.fill()
  }
  c.save();c.translate(cx*w,ground);c.scale(1,.16);mist(c,0,0,h*.37,'#112b58ed');c.restore();
- for(let i=0;i<w*2;i++)dot(c,R()*w,mix(ground+h*.026,h,R()),R()*1.1,'#eeffff90')
+ for(let i=0;i<w*2;i++)dot(c,R()*w,mix(ground+h*.026,h*1.26,R()),R()*1.1,'#eeffff90')
 }
 function postcard(i){
  const ctx={canvas:illustration(i)};
@@ -507,7 +520,7 @@ function route(t){
  return new V((.5-cx-.7*cos(a))*W*depth,(cy-.34-.157*sin(a*1.46-.9))*H*depth,-D*depth)
 }
 function fly(t){
- $('banks').style.transform='translateY('+(7*(1-smooth(t/4.4)))+'%)';
+ $('banks').style.transform='translateY('+(7*(1-smooth(t/4.4)))+'vh)';
  flight.visible=t<4;trail.visible=t<4.62;
  if(flight.visible){
   const p=route(t),v=route(t+.01).sub(p);
@@ -682,8 +695,7 @@ $('snow').onclick=()=>{
 };
 if(!document.fullscreenEnabled)$('full').hidden=true;
 $('full').onclick=()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen();
-const music=new Audio('christmas.mp3');
-music.loop=true;music.volume=.45;
+
 let muted=false,greeted=false,synth,output;
 function unlock(){
  if(studio||muted)return;
@@ -725,12 +737,13 @@ music.onpause=()=>{$('sound').setAttribute('aria-pressed','false');$('sound').ti
 $('sound').onclick=()=>{
  muted=!music.paused;
  if(output)output.gain.value=muted?0:1;
- if(muted)music.pause();else unlock()
+ if(muted){$('enableAudio').hidden=true;music.pause()}else unlock()
 };
 if(!studio){
- music.play().catch(()=>{$('enableAudio').hidden=false;$('sound').title='Chạm để bật tiếng'});
+ if(!music.paused)music.onplaying();
+ else music.play().catch(()=>{if(!muted&&music.paused){$('enableAudio').hidden=false;$('sound').title='Chạm để bật tiếng'}});
  for(const event of ['pointerdown','keydown','click'])document.addEventListener(event,e=>{
-  if(!e.target.closest('#sound,details')&&!muted&&(music.paused||synth?.state!=='running'))unlock()
+  if(!e.target.closest('#sound')&&!muted&&(music.paused||synth?.state!=='running'))unlock()
  },true)
 }
 // A pair of shooting stars crosses the distant sky at irregular intervals.
@@ -769,7 +782,7 @@ function animate(now){
  const offset=Math.min(.18,Math.max(-.24,(1-base.y)*.5-cy-3/H));
  sky.style.transform='translateY('+Math.min(0,offset*100)+'%)';
  $('banks').style.top=offset*100+'%';snowfall(dt);shoot(t);fly(t);animateGifts(dt,t);
- if(t>4.1)$('enableAudio').hidden=true;
+ $('touch').classList.toggle('dark',offset+cy+3/H>.9);
  $('touch').hidden=t<4.1||mode===1;
  updateMagic(t,dt);
  if(shared&&!synced&&$('touch').textContent.startsWith('Chạm'))$('touch').textContent='Đang tải kỷ niệm…';
