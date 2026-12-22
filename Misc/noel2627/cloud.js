@@ -98,8 +98,8 @@ export async function publishTree(style,items){
  const id=await rpc('publish',{payload_text});
  return new URL('./#tree='+id+'.'+Array.from(raw,x=>x.toString(16).padStart(2,'0')).join(''),location.href).href
 }
-export async function openTree(){
- const [tree_id,hex]=treeLink.split('.');
+export async function openTree(token=treeLink){
+ const [tree_id,hex]=token.split('.');
  if(!/^[a-f0-9]{64}$/.test(hex))throw Error('link');
  const raw=Uint8Array.from(hex.match(/../g),v=>parseInt(v,16));
  const bytes=Uint8Array.from(atob(await rpc('open',{tree_id})),x=>x.charCodeAt(0));

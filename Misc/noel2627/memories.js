@@ -111,9 +111,12 @@ export async function loadMemories(){
 }
 export async function saveCard(id,card){
  if(shared)return saveCloud(id,card);
+ return saveDraft([[id,card]])
+}
+export async function saveDraft(entries){
  const db=await database();
  const tx=db.transaction('cards','readwrite');
- tx.objectStore('cards').put({id,...card},id);
+ for(const [id,card] of entries)tx.objectStore('cards').put({id,...card},id);
  return new Promise((resolve,reject)=>{
   tx.oncomplete=()=>{db.close();resolve()};
   tx.onabort=()=>reject(tx.error)
