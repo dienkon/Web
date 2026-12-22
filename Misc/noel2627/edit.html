@@ -28,7 +28,7 @@ h2{font:italic 28px "Times New Roman";margin:14px 0 6px}
 article p{margin:0 10px;white-space:pre-line;font-size:14px}
 @media(max-width:700px){main{grid-template-columns:1fr;gap:24px}article{max-width:340px;justify-self:center;width:95%}nav{gap:5px}nav button{padding:10px 2px}nav span{display:none}button,.upload{padding:10px 13px}}
 </style>
-<header><a href="./">← Về cây thông</a><small>✦　NOEL 2026</small></header>
+<header><a href="./">← Về cây thông</a><button id="share" hidden>Sao chép link tặng bạn</button><small>✦　NOEL 2026</small></header>
 <h1>Xưởng quà Giáng sinh</h1>
 <nav aria-label="Chọn hộp quà"></nav>
 <main>
@@ -42,12 +42,26 @@ article p{margin:0 10px;white-space:pre-line;font-size:14px}
 <article><img id="pic" alt="Ảnh kỷ niệm"><h2></h2><p></p></article>
 </main>
 <script type="module">
+import {shared,admin,shareLink} from './cloud.js';
 import {loadMemories,saveCard,illustration} from './memories.js';
 const $=s=>document.querySelector(s),status=$('#status');
+window.addEventListener("hashchange",()=>location.reload());
 let current=0,loading=false,items;
 const samples=[],dirty=new Set();
-try{items=await loadMemories()}catch(e){status.textContent='Không thể mở bộ nhớ. Hãy cho phép trang lưu dữ liệu.';throw e}
+busy(true);
+try{items=await loadMemories()}catch(e){status.textContent=shared?'Không tải được kho quà. Kiểm tra mạng và link riêng.':'Không thể mở bộ nhớ. Hãy cho phép trang lưu dữ liệu.';throw e}
 const drafts=structuredClone(items);
+if(admin){
+ $('#share').hidden=false;
+ $('header small').textContent='Trang riêng · Chỉ gửi link từ nút sao chép';
+
+ $('#share').onclick=async()=>{
+  try{await navigator.clipboard.writeText(shareLink());status.textContent='Đã sao chép link chỉ xem.'}
+  catch{prompt('Link chỉ xem',shareLink())}
+ };
+ $('header a').href+=location.hash
+}
+if(shared&&!admin)location.replace(shareLink());
 const tabs=['#d42650','#3455e8','#e32224','#008976','#9026bf'].map((color,i)=>{
  const btn=document.createElement('button');btn.innerHTML='<i></i><span>Hộp</span> '+(i+1);btn.style.setProperty('--color',color);
  btn.onclick=()=>select(i);$('nav').append(btn);return btn
@@ -55,8 +69,8 @@ const tabs=['#d42650','#3455e8','#e32224','#008976','#9026bf'].map((color,i)=>{
 function select(i){
  current=i;tabs.forEach((b,j)=>b.setAttribute('aria-pressed',j===i));
  $('#title').value=drafts[i].title;$('#wish').value=drafts[i].wish;
- $('#preview').href='./?gift='+(i+1);
- status.textContent=dirty.has(i)?'Có thay đổi chưa lưu.':'Lưu trên trình duyệt này.';
+ $('#preview').href='./?gift='+(i+1)+location.hash;
+ status.textContent=dirty.has(i)?'Có thay đổi chưa lưu.':admin?'Bạn đang chỉnh bộ quà riêng trên đám mây.':'Lưu trên trình duyệt này.';
  render()
 }
 function render(){
@@ -92,12 +106,12 @@ $('form').onsubmit=async e=>{
  e.preventDefault();if(loading)return;
  const item=drafts[current];
  if(!item.title.trim()||!item.wish.trim()){status.textContent='Hãy điền tên và lời chúc.';return}
- busy(true);
- try{await saveCard(current,item);dirty.delete(current);status.textContent='Đã lưu hộp '+(current+1)+' trên trình duyệt này.'}
- catch{status.textContent='Chưa lưu được. Kiểm tra dung lượng trình duyệt.'}
+ busy(true);status.textContent='Đang lưu…';
+ try{await saveCard(current,item);dirty.delete(current);status.textContent='Đã lưu hộp '+(current+1)+(admin?' lên đám mây.':' trên trình duyệt này.')}
+ catch{status.textContent=admin?'Chưa đồng bộ được. Kiểm tra mạng rồi thử lại.':'Chưa lưu được. Kiểm tra dung lượng trình duyệt.'}
  finally{busy(false)}
 };
 window.onbeforeunload=e=>{if(dirty.size||loading){e.preventDefault();e.returnValue=true}};
-select(0);
+select(0);busy(false);
 </script>
 </html>

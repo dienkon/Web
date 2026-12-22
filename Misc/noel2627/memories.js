@@ -1,3 +1,4 @@
+import {shared,readCloud,saveCloud} from './cloud.js';
 export const defaults=[
  {title:'Đèn nhà còn sáng',photo:'',wish:'Chúc bạn một mùa Noel thật ấm. Đi xa đến đâu, mong bạn luôn có một ô cửa sáng đèn và một người đợi bạn về.'},
  {title:'Dưới trời cực quang',photo:'',wish:'Đêm Giáng sinh này, mong điều bạn vẫn lặng lẽ ước mỗi khi nhìn lên trời sẽ sớm thành sự thật.'},
@@ -100,6 +101,7 @@ function database(){
  })
 }
 export async function loadMemories(){
+ if(shared)return readCloud(defaults);
  const db=await database();
  const tx=db.transaction('cards'),req=tx.objectStore('cards').getAll();
  return new Promise((resolve,reject)=>{
@@ -108,6 +110,7 @@ export async function loadMemories(){
  })
 }
 export async function saveCard(id,card){
+ if(shared)return saveCloud(id,card);
  const db=await database();
  const tx=db.transaction('cards','readwrite');
  tx.objectStore('cards').put({id,...card},id);
