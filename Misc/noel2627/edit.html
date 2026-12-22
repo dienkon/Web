@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="vi">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Xưởng quà Giáng sinh</title>
+<link rel="icon" href="data:,">
+<style>
+*{box-sizing:border-box}
+body{margin:auto;max-width:1010px;min-height:100vh;padding:4vh 5vw;color:#f9f4ff;font:15px/1.5 "Segoe UI",Arial,sans-serif;background:radial-gradient(ellipse at 80% 30%,#4a204c,transparent 55%),linear-gradient(125deg,#071027,#161334) fixed}
+a{color:#ffdaa3;text-decoration:none}header,nav,.actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap}header{justify-content:space-between}
+h1{font:italic clamp(32px,5vw,52px) "Times New Roman";margin:32px 0 16px}
+button,.upload{cursor:pointer;color:inherit;background:#ffffff09;border:1px solid #ffffff30;padding:10px 17px;border-radius:30px;font:inherit}
+button:disabled{opacity:.5;cursor:wait}
+button:hover,.upload:hover,button[aria-pressed=true]{border-color:#ffdb9d;background:#ffcf9324}
+nav button{flex:1;display:flex;gap:9px;align-items:center;justify-content:center;white-space:nowrap}
+nav i{display:block;background:linear-gradient(90deg,transparent 39%,#ffdf9b 39% 60%,transparent 60%),linear-gradient(transparent 24%,#ffdf9b 24% 36%,transparent 36%),var(--color);width:21px;height:20px;border-radius:3px;position:relative;box-shadow:0 2px 10px #0004}
+nav i:before{content:"∞";position:absolute;top:-20px;left:1px;color:#ffd79a;font:26px Georgia}
+main{display:grid;grid-template-columns:1.25fr 1fr;gap:7%;align-items:center;margin:34px 0}
+label{display:block;margin:16px 0 7px}
+input,textarea{width:100%;padding:13px;border:1px solid #ffffff33;border-radius:12px;color:white;background:#080f267a;font:inherit;resize:vertical}
+.upload{margin:0}#file{position:absolute;width:1px;height:1px;opacity:0}
+#file:focus-visible+.upload{outline:2px solid gold}
+#save{color:#32152c;font-weight:600;background:#ffdda5}
+small,#status{color:#ddd1ec;font-size:14px}
+article{padding:13px 13px 20px;background:#fff5e4;color:#411d37;border-radius:9px;box-shadow:0 20px 60px #05041ba8;transform:rotate(2deg);text-align:center;overflow-wrap:anywhere}
+img{width:100%;display:block;aspect-ratio:1.03;object-fit:contain;background:#f8e2ce;border-radius:5px}
+h2{font:italic 28px "Times New Roman";margin:14px 0 6px}
+article p{margin:0 10px;white-space:pre-line;font-size:14px}
+@media(max-width:700px){main{grid-template-columns:1fr;gap:24px}article{max-width:340px;justify-self:center;width:95%}nav{gap:5px}nav button{padding:10px 2px}nav span{display:none}button,.upload{padding:10px 13px}}
+</style>
+<header><a href="./">← Về cây thông</a><small>✦　NOEL 2026</small></header>
+<h1>Xưởng quà Giáng sinh</h1>
+<nav aria-label="Chọn hộp quà"></nav>
+<main>
+<form>
+<div class="actions"><input type="file" id="file" accept="image/jpeg,image/png,image/webp"><label class="upload" for="file">＋ Chọn ảnh</label><button type="button" id="remove">Dùng tranh mẫu</button></div>
+<label for="title">Tên kỷ niệm</label><input id="title" maxlength="70" required>
+<label for="wish">Lời chúc Noel</label><textarea id="wish" rows="5" maxlength="600" required></textarea>
+<div class="actions"><button id="save">Lưu hộp quà</button><a id="preview" href="./">Xem trên cây ↗</a></div>
+<p id="status" role="status">Lưu trên trình duyệt này.</p>
+</form>
+<article><img id="pic" alt="Ảnh kỷ niệm"><h2></h2><p></p></article>
+</main>
+<script type="module">
+import {loadMemories,saveCard,illustration} from './memories.js';
+const $=s=>document.querySelector(s),status=$('#status');
+let current=0,loading=false,items;
+const samples=[],dirty=new Set();
+try{items=await loadMemories()}catch(e){status.textContent='Không thể mở bộ nhớ. Hãy cho phép trang lưu dữ liệu.';throw e}
+const drafts=structuredClone(items);
+const tabs=['#d42650','#3455e8','#e32224','#008976','#9026bf'].map((color,i)=>{
+ const btn=document.createElement('button');btn.innerHTML='<i></i><span>Hộp</span> '+(i+1);btn.style.setProperty('--color',color);
+ btn.onclick=()=>select(i);$('nav').append(btn);return btn
+});
+function select(i){
+ current=i;tabs.forEach((b,j)=>b.setAttribute('aria-pressed',j===i));
+ $('#title').value=drafts[i].title;$('#wish').value=drafts[i].wish;
+ $('#preview').href='./?gift='+(i+1);
+ status.textContent=dirty.has(i)?'Có thay đổi chưa lưu.':'Lưu trên trình duyệt này.';
+ render()
+}
+function render(){
+ const item=drafts[current];
+ if(!samples[current]){
+  const c=document.createElement('canvas');c.width=468;c.height=458;
+  c.getContext('2d').drawImage(illustration(current),22,22,468,458,0,0,468,458);
+  samples[current]=c.toDataURL()
+ }
+ $('#pic').src=item.photo||samples[current];$('h2').textContent=item.title;$('article p').textContent=item.wish;
+ $('#save').textContent='Lưu hộp '+(current+1)
+}
+function change(key,value){
+ drafts[current][key]=value;dirty.add(current);status.textContent='Có thay đổi chưa lưu.';render()
+}
+for(const key of ['title','wish'])$('#'+key).oninput=e=>change(key,e.target.value);
+$('#remove').onclick=()=>change('photo','');
+function busy(value){
+ loading=value;for(const el of document.querySelectorAll('button,input,textarea'))el.disabled=value
+}
+$('#file').onchange=async e=>{
+ const file=e.target.files[0];if(!file)return;e.target.value='';busy(true);
+ try{
+  if(file.size>25000000||!['image/jpeg','image/png','image/webp'].includes(file.type))throw Error();
+  const img=await createImageBitmap(file);
+  const ratio=Math.min(1,1440/Math.max(img.width,img.height));
+  const c=document.createElement('canvas');c.width=Math.max(1,Math.round(img.width*ratio));c.height=Math.max(1,Math.round(img.height*ratio));
+  const ctx=c.getContext('2d');ctx.fillStyle='#fff5e4';ctx.fillRect(0,0,c.width,c.height);ctx.drawImage(img,0,0,c.width,c.height);img.close();
+  change('photo',c.toDataURL('image/jpeg',.87))
+ }catch{status.textContent='Hãy chọn ảnh JPG, PNG hoặc WebP dưới 25 MB.'}finally{busy(false)}
+};
+$('form').onsubmit=async e=>{
+ e.preventDefault();if(loading)return;
+ const item=drafts[current];
+ if(!item.title.trim()||!item.wish.trim()){status.textContent='Hãy điền tên và lời chúc.';return}
+ busy(true);
+ try{await saveCard(current,item);dirty.delete(current);status.textContent='Đã lưu hộp '+(current+1)+' trên trình duyệt này.'}
+ catch{status.textContent='Chưa lưu được. Kiểm tra dung lượng trình duyệt.'}
+ finally{busy(false)}
+};
+window.onbeforeunload=e=>{if(dirty.size||loading){e.preventDefault();e.returnValue=true}};
+select(0);
+</script>
+</html>
