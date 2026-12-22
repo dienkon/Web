@@ -27,9 +27,28 @@ img{width:100%;display:block;aspect-ratio:1.03;object-fit:contain;background:#f8
 h2{font:italic 28px "Times New Roman";margin:14px 0 6px}
 article p{margin:0 10px;white-space:pre-line;font-size:14px}
 @media(max-width:700px){main{grid-template-columns:1fr;gap:24px}article{max-width:340px;justify-self:center;width:95%}nav{gap:5px}nav button{padding:10px 2px}nav span{display:none}button,.upload{padding:10px 13px}}
+#share{background:#ffdda5;color:#421830;font-weight:600}
+#studio{display:grid;grid-template-columns:1fr 1.2fr;background:#0b112c99;border:1px solid #ffdca32e;border-radius:20px;overflow:hidden;margin-bottom:24px}
+#studio>div{padding:18px 24px}
+#studio label{margin:0 0 10px}
+select{padding:10px;background:#161738;color:white;border:1px solid #ffffff33;border-radius:12px;font:inherit;width:100%}
+iframe{width:100%;height:100%;min-height:335px;border:0}
+#linkpanel{padding:12px;background:#291e40;border-radius:14px;margin-bottom:18px;overflow-wrap:anywhere}
+#linkpanel input{margin-top:8px}
+@media(max-width:660px){#studio{grid-template-columns:1fr}iframe{min-height:250px;height:250px}header small{display:none}}
 </style>
 <header><a href="./">← Về cây thông</a><button id="share" hidden>Sao chép link tặng bạn</button><small>✦　NOEL 2026</small></header>
 <h1>Xưởng quà Giáng sinh</h1>
+<div id="linkpanel" role="status" hidden><span></span><input readonly aria-label="Link chỉ xem" hidden></div>
+<section id="studio" hidden style="display:none">
+<div>
+<label>Màu tán cây<select id="theme"><option value="rose">Hồng đào & tím nhung</option><option value="jade">Ngọc lục bảo</option><option value="ice">Băng lam</option><option value="fire">Đỏ nhung & mật ong</option></select></label>
+<label>Đồ treo<select id="orn"><option value="ball">Quả châu</option><option value="star">Sao băng</option><option value="gem">Pha lê</option><option value="mix">Phối cả ba</option><option value="none">Không treo</option></select></label>
+<label>Dây đèn<select id="lights"><option value="gold">Vàng champagne</option><option value="blue">Xanh cực quang</option><option value="pink">Hồng ngọc</option></select></label>
+<label>Lời nhắn dưới cây<input id="message" maxlength="80" placeholder="Gửi người mình thương…"></label>
+<small>Chỉnh cây tự lưu trên máy. Kéo để xoay thử.</small>
+</div>
+<iframe title="Xem thử cây thông"></iframe></section>
 <nav aria-label="Chọn hộp quà"></nav>
 <main>
 <form>
@@ -42,7 +61,7 @@ article p{margin:0 10px;white-space:pre-line;font-size:14px}
 <article><img id="pic" alt="Ảnh kỷ niệm"><h2></h2><p></p></article>
 </main>
 <script type="module">
-import {shared,admin,shareLink} from './cloud.js';
+import {personalStyle,saveStyle,publishTree,shared,admin,shareLink} from './cloud.js';
 import {loadMemories,saveCard,illustration} from './memories.js';
 const $=s=>document.querySelector(s),status=$('#status');
 window.addEventListener("hashchange",()=>location.reload());
@@ -62,6 +81,39 @@ if(admin){
  $('header a').href+=location.hash
 }
 if(shared&&!admin)location.replace(shareLink());
+if(!shared){
+ const fields=['theme','orn','lights','message'],style=personalStyle();
+ const preview=$('iframe');
+ $('#studio').hidden=false;$('#studio').style.display='';
+ $('#share').hidden=false;
+ for(const key of fields){
+  const el=$('#'+key);
+  if(style[key])el.value=style[key];
+  style[key]=el.value;
+  el.oninput=()=>{
+   style[key]=el.value;saveStyle(style);$('#linkpanel').hidden=true;
+   if(key!=='message')preview.src='./?studio=1&v='+Date.now()
+  }
+ }
+ preview.src='./?studio=1';
+ const panel=$('#linkpanel'),output=$('#linkpanel input'),note=$('#linkpanel span');
+ $('#share').onclick=async()=>{
+  panel.hidden=false;output.hidden=true;
+  if(drafts.some(x=>!x.title.trim()||!x.wish.trim())){note.textContent='Hãy điền tên và lời chúc cho đủ năm hộp.';return}
+  busy(true);note.textContent='Đang gói năm thiệp và mã hóa ảnh…';
+  try{
+   for(const i of dirty)await saveCard(i,drafts[i]);
+   dirty.clear();status.textContent='Đã lưu năm hộp trên trình duyệt này.';
+   const link=await publishTree(style,drafts);
+   output.value=link;output.hidden=false;
+   note.textContent='Link chỉ xem · Chỉnh sửa sau này cần tạo link mới.';
+   output.onclick=()=>output.select();
+   try{await navigator.clipboard.writeText(link);note.textContent='Đã sao chép! '+note.textContent}
+   catch{output.select();note.textContent='Hãy sao chép link chỉ xem bên dưới.'}
+  }catch{note.textContent='Chưa tạo được link. Kiểm tra mạng rồi thử lại.'}
+  finally{busy(false)}
+ }
+}
 const tabs=['#d42650','#3455e8','#e32224','#008976','#9026bf'].map((color,i)=>{
  const btn=document.createElement('button');btn.innerHTML='<i></i><span>Hộp</span> '+(i+1);btn.style.setProperty('--color',color);
  btn.onclick=()=>select(i);$('nav').append(btn);return btn
@@ -84,12 +136,12 @@ function render(){
  $('#save').textContent='Lưu hộp '+(current+1)
 }
 function change(key,value){
- drafts[current][key]=value;dirty.add(current);status.textContent='Có thay đổi chưa lưu.';render()
+ $('#linkpanel').hidden=true;drafts[current][key]=value;dirty.add(current);status.textContent='Có thay đổi chưa lưu.';render()
 }
 for(const key of ['title','wish'])$('#'+key).oninput=e=>change(key,e.target.value);
 $('#remove').onclick=()=>change('photo','');
 function busy(value){
- loading=value;for(const el of document.querySelectorAll('button,input,textarea'))el.disabled=value
+ loading=value;for(const el of document.querySelectorAll('button,input,textarea,select'))el.disabled=value
 }
 $('#file').onchange=async e=>{
  const file=e.target.files[0];if(!file)return;e.target.value='';busy(true);

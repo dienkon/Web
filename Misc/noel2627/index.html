@@ -52,6 +52,8 @@ a{color:var(--gold)}
 #photo{object-fit:contain;background:#f8e2ce}
 header{flex-wrap:wrap;justify-content:flex-end;max-width:86vw}
 @media(max-width:370px){header button,#edit{width:29px;height:29px}}
+#touch{white-space:normal;width:min(90vw,550px);overflow-wrap:anywhere;height:auto;min-height:38px}
+#enableAudio{position:absolute;left:50%;bottom:5%;transform:translateX(-50%);width:auto;padding:0 18px;color:white;background:#162544ed;font-size:14px;white-space:nowrap}
 </style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
 </head>
@@ -70,6 +72,7 @@ header{flex-wrap:wrap;justify-content:flex-end;max-width:86vw}
 </nav>
 <button id="replay" title="Xem lại chuyến xe Noel" aria-label="Xem lại chuyến xe Noel"><svg viewBox="0 0 24 24"><path d="M4 10a8 8 0 1 1 1 7M4 4v6h6"/></svg></button>
 </header>
+<button id="enableAudio" hidden>♫　Chạm để nghe nhạc Noel</button>
 <button id="touch">Chạm vào cây hoặc mở quà nhé 🎁</button>
 <details><summary aria-label="Thông tin nhạc nền">i</summary><div>
 <a href="https://incompetech.com/music/royalty-free/index.html?Search=Search&amp;isrc=USUAN1100369" target="_blank" rel="noopener">We Wish You a Merry Christmas</a><br>
@@ -92,7 +95,7 @@ function fallback(){loader.textContent='Không thể mở cảnh 3D. Hãy kiểm
 window.addEventListener('error',()=>{if(loader.isConnected)fallback()},true)
 </script>
 <script type="module">
-import {shared,admin} from './cloud.js';
+import {treeLink,openTree,personalStyle,shared,admin} from './cloud.js';
 import {defaults,illustration,loadMemories} from './memories.js';
 import * as T from 'three';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
@@ -101,6 +104,11 @@ const context=view.getContext('webgl2',{antialias:true,alpha:true});
 if(!context){
  fallback()
 }else{
+const studio=new URLSearchParams(location.search).has('studio');
+if(studio)document.querySelector('main').style.display='none';
+const bundle=treeLink?await openTree().catch(()=>null):null;
+if(treeLink&&!bundle){loader.textContent='Không mở được cây này. Kiểm tra kết nối và link được gửi.';await new Promise(()=>{})}
+const style=bundle?.style||(shared?{}:personalStyle());
 const renderer=new T.WebGLRenderer({canvas:view,context,antialias:true,alpha:true});
 renderer.toneMapping=T.ACESFilmicToneMapping;
 renderer.toneMappingExposure=1.25;
@@ -227,9 +235,10 @@ function makeTree(){
   batches[k][0].push(x,y,z);batches[k][1].push(...new T.Color(color).multiplyScalar(f).toArray())
  }
  // Five flared skirts with rippling hems and a travelling light on each rim.
- const lamps=[],palette=[0xff927d,0xff5289,0xff279a,0xbf36ff,0x7133ff];
+ const lamps=[],palette=({jade:[0xbaf36c,0x16e38d,0x07d6ac,0x00ab80,0x075461],ice:[0xf8eeff,0x7cf8ff,0x228fff,0x515bff,0x6835cd],fire:[0xffea78,0xffaf32,0xff4623,0xdd182c,0xa30930]})[style.theme]||[0xff927d,0xff5289,0xff279a,0xbf36ff,0x7133ff];
+ const lamp=style.lights==='blue'?0x69faff:style.lights==='pink'?0xff61bf:0xffae62;
  for(let tier=0;tier<5;tier++){
-  const width=.79+tier*.385,top=2.9-tier*.913;
+  const width=.79+tier*.385,top=2.9-tier*.824;
   function fold(u,a){
    const wave=sin(5*a+1.7*tier+u*2);
    const r=(width*(.11+.89*pow(u,1.48))+.19*tier*(1-u))*(1+.085*wave);
@@ -238,28 +247,40 @@ function makeTree(){
   for(let j=0;j<3400+520*tier;j++){
    const a=R()*tau,u=pow(R(),.73),[x,y,z]=fold(u,a);
    const fraction=.74+.26*R(),k=R()<.56?0:R()<.72?1:2;
-   const shade=R()<.12?0xffddcc:R()<.34?0xff427c:palette[tier];
+   const shade=R()<.12?0xffddcc:R()<.34?palette[1]:palette[tier];
    add(k,x*fraction,y+(R()-.5)*.17,z*fraction,shade,(.21+R()*.8)*(.25+.19*tier+.36*u))
   }
   for(let j=0;j<620;j++){
    const a=j*tau/620,[x,y,z]=fold(1,a);
-   add(3,x,y+(R()-.5)*.066,z,0xffae62,.49+R());
+   add(3,x,y+(R()-.5)*.066,z,lamp,.49+R());
    if(j%31===0){
-    add(4,x,y,z,0xffebaf,2);add(5,x,y,z,0xff7033,.6)
+    add(4,x,y,z,0xffebaf,2);add(5,x,y,z,lamp,.6)
    }
   }
   lamps.push(fold)
  }
  batches.forEach(([p,c],i)=>points(tree,p,c,[.055,.093,.142,.072,.19,.59][i],i===5?halo:spark));
+ const outline=new T.Shape();
+ for(let n=0;n<10;n++){
+  const radius=n%2?.62:1.48;
+  outline[n?'lineTo':'moveTo'](radius*sin(n*tau/10),radius*cos(n*tau/10))
+ }
+ outline.closePath();
+ const jewel=new T.OctahedronGeometry(1.25);
+ const tinyStar=new T.ExtrudeGeometry(outline,{depth:.22,bevelThickness:.07,bevelSize:.04,bevelSegments:1});
  const comets=lamps.map((fold,i)=>{
   for(let j=0;i<4&&j<5+i*2;j++){
    const [x,y,z]=fold(1,tau*(j+.45)/(5+i*2)),s=.06+R()*.047;
-   const color=j%2?0xffbe54:0xff4573;
-   const ornament=ball(tree,color,x,y-.098,z,s);
+   const type=style.orn==='mix'?['star','gem','ball'][j%3]:style.orn;
+   if(type==='none')continue;
+   const color=j%2?lamp:0xffdf9c;
+   const ornament=solid(tree,type==='gem'?jewel:type==='star'?tinyStar:sphere,color,x,y-.098,z,s);
+   if(type==='star')ornament.rotation.y=tau*(j+.45)/(5+i*2)*-1+Math.PI/2;
+   if(type==='gem')ornament.scale.y*=1.65;
    ornament.material.emissive.set(color).multiplyScalar(.36);
    glow(tree,x,y-.098,z,s*5,color,.48)
   }
-  const runner=glow(tree,0,0,0,.94,0xffbc6a,.94);
+  const runner=glow(tree,0,0,0,.94,lamp,.94);
   return t=>runner.position.set(...fold(1,t*(.83-i*.065)+i*2))
  });
  const shape=new T.Shape();
@@ -272,6 +293,20 @@ function makeTree(){
  return {star,aura,comets,bulbs:tree.children[4]}
 }
 const {star,aura,comets,bulbs}=makeTree();
+const trunk=group(tree,0,-2.25);
+solid(trunk,new T.CylinderGeometry(.13,.29,1.57,22),0x713414,0,0,0,1);
+for(let i=0;i<18;i++){
+ const a=i*tau/18;
+ rod(trunk,i%3?0x914324:0x542919,.022,[.28*cos(a),-.78,.28*sin(a)],[.21*cos(a+.11),.02,.21*sin(a+.11)],[.13*cos(a),.77,.13*sin(a)])
+}
+for(let j=0;j<7;j++){
+ const a=j*2.4;
+ rod(trunk,0x66301c,.057,[0,.1,0],[.21*cos(a),.32,.21*sin(a)],[.78*cos(a),.68,.78*sin(a)])
+}
+for(let j=0;j<38;j++){
+ const a=j*.44,r=.29-j*.003;
+ glow(trunk,r*cos(a),-.63+j*.035,r*sin(a),.14,0xffb342,.93)
+}
 
 function makePhotoCard(i){
  const g=group(scene),face=solid(g,box,new T.MeshBasicMaterial({map:postcard(i),toneMapped:false,fog:false}),0,0,0,1.12,1.304,.045);
@@ -314,6 +349,7 @@ function rod(g,color,r,...coords){
  const path=new T.CatmullRomCurve3(coords.map(p=>new V(...p)));
  return solid(g,new T.TubeGeometry(path,14,r,7),color,0,0,0,1)
 }
+let head,winkEye,winkLine,helloTime=0;
 function santa(){
  const sleigh=group(flight,-1.36,0);
  for(let z of [-.37,.37]){
@@ -323,19 +359,29 @@ function santa(){
  }
  ball(sleigh,red,0,0,0,1,.35,.53);ball(sleigh,0x972031,-.7,.31,0,.43,.58,.49);
  ball(sleigh,red,.05,.52,0,.47,.54,.45);
- ball(sleigh,white,.23,.89,0,.39,.39,.39);
- ball(sleigh,0xffb184,.26,1.08,0,.33,.32,.33);
- ball(sleigh,white,.4,.87,0,.31,.36,.32);
- ball(sleigh,0xff7a55,.58,1.06,0,.113);
+ head=group(sleigh,.225,1.04,0);
+ ball(head,white,-.025,-.14,0,.384,.388,.39);
+ ball(head,0xffb184,.046,.035,0,.347,.34,.333);
+ ball(head,white,.13,-.217,0,.333,.304,.334);
+ ball(head,0xff7358,.39,.002,0,.084);
+ ball(head,0x8b2732,.453,-.153,0,.024,.046,.065);
  for(const z of [-1,1]){
-  ball(sleigh,0x241518,.52,1.145,z*.18,.043);
+  ball(head,white,.406,-.087,.104*z,.057,.055,.134).rotation.x=z*.2;
+  ball(head,0xff9774,.315,-.018,.19*z,.038,.047,.059);
+  const eye=group(head,.346,.095,z*.132);
+  ball(eye,0x241518,0,0,0,.033,.051,.036);
+  ball(eye,white,.031,.016,-.006,.011);
+  rod(head,white,.021,[.28,.15,z*.215],[.326,.18,z*.13],[.342,.157,z*.064]);
+  if(z===1){
+   winkEye=eye;winkLine=rod(head,0x331620,.012,[.35,.08,.074],[.36,.1,.13],[.32,.08,.188])
+  }
   rod(sleigh,red,.13,[.12,.71,z*.29],[.34,.46,z*.43],[.68,.54,z*.35]);
   ball(sleigh,white,.63,.52,z*.37,.146);
   ball(sleigh,0x184538,.76,.57,z*.36,.13);
   rod(sleigh,gold,.014,[.76,.57,z*.36],[1.6,.22,z*.5],[3.36,.44,z*.47])
  }
- ball(sleigh,red,.09,1.4,0,.39,.35,.36);ball(sleigh,white,.19,1.29,0,.43,.108,.41);
- ball(sleigh,red,-.22,1.55,0,.34,.16,.17);ball(sleigh,white,-.54,1.47,0,.135);
+ ball(head,red,-.05,.38,0,.39,.35,.36);ball(head,white,0,.256,0,.43,.098,.408);
+ ball(head,red,-.1,.52,.26,.22,.17,.37);ball(head,white,-.1,.39,.58,.135);
  for(const z of [-.49,.49]){
   const g=group(flight,z<0?1.57:.72,.06,z),brown=0x9f5021;
   ball(g,brown,0,0,0,.58,.26,.24);ball(g,white,-.55,.09,0,.13);
@@ -359,14 +405,15 @@ santa();
 const trail=points(camera,new Float32Array(450*3),null,.125);trail.material.color.set(0xffd381);trail.frustumCulled=false;
 const memories=defaults.map(item=>({...item}));
 if(shared&&!admin)$('edit').hidden=true;
+if(bundle){$('edit').title='Tạo cây riêng';$('edit').setAttribute('aria-label','Tạo cây riêng')}
 if(admin)$('edit').href+=location.hash;
 window.addEventListener('hashchange',()=>location.reload());
 let synced=false;
-const ready=loadMemories().then(items=>{items.forEach((v,i)=>Object.assign(memories[i],v));synced=true;$('touch').textContent='Chạm vào cây hoặc mở quà nhé 🎁'}).catch(()=>{$('touch').textContent='Không tải được thiệp · Kiểm tra link và tải lại'});
+const ready=(bundle?Promise.resolve(bundle.cards):loadMemories()).then(items=>{items.forEach((v,i)=>Object.assign(memories[i],v));synced=true;$('touch').textContent=style.message||'Chạm vào cây hoặc mở quà nhé 🎁'}).catch(()=>{$('touch').textContent='Không tải được thiệp · Kiểm tra link và tải lại'});
 const dialog=$('memory');
 let opened=-1,openTime=0;
 const gifts=[-1.92,-.98,0,.98,1.92].map((x,i)=>{
- const g=group(scene),lid=group(g),s=[.61,.7,.76,.67,.59][i];
+ const g=group(scene),lid=group(g),s=[.61,.68,.41,.67,.59][i];
  const color=[0xc8174c,0x174ccd,0xc21d27,0x098878,0x8522b7][i];
  const ribbon=i===1||i===4?0xffdbad:gold;
  solid(g,box,color,0,-.07,0,1,.76,1);
@@ -464,9 +511,18 @@ function fly(t){
  flight.visible=t<4;trail.visible=t<4.62;
  if(flight.visible){
   const p=route(t),v=route(t+.01).sub(p);
+  const near=smooth((helloTime-.19)/.155)*(1-smooth((helloTime-1.95)/.175));
+  const wink=smooth((helloTime-.99)/.1)*(1-smooth((helloTime-1.26)/.13));
+  const size=Math.min(H*.139,W*.209);
+  const close=new V(1.135*size,-.92*size+.025*sin(helloTime*6),-D*.48);
+  p.lerp(close,near);
+  head.rotation.y=-near*1.48;
+  head.rotation.x=.14*near*sin(helloTime*4);
+  winkEye.scale.y=1-.99*wink;winkLine.visible=wink>.75;
+  if(helloTime>.43&&helloTime<1.64&&!greeted&&synth?.state==="running"){greeted=true;greeting()}
   flight.position.copy(p);flight.rotation.order='YXZ';
-  flight.rotation.set(0,Math.atan2(-v.z,v.x),Math.atan2(v.y,Math.hypot(v.x,v.z))*.75);
-  flight.scale.setScalar(Math.min(W*.074,.76));
+  flight.rotation.set(0,Math.atan2(-v.z,v.x)*(1-near),Math.atan2(v.y,Math.hypot(v.x,v.z))*.75*(1-near));
+  flight.scale.setScalar(mix(Math.min(W*.074,.76),size,near));trail.visible=near<.45;
   legs.forEach((l,i)=>l.rotation.z=.78*sin(15*t+i*3.5)+.25)
  }
  if(trail.visible){
@@ -511,11 +567,20 @@ function butterfly(color,index){
    for(let j=0;j<155;j++){
     const a=j*tau/155;
     const u=(1-cos(a))*.5,v=sin(a)*(.78+.37*u);
-    const x=upper?.5*u-.128*v:.31*u+.088*v;
-    const y=upper?.43*u+.17*v:-.23*u+.15*v;
+    const x=upper?(.48+.05*(index%3))*u-.15*v:.31*u+.088*v+.034*sin(a*(3+index%3));
+    const y=upper?.44*u+.175*v+.045*cos(a*3)*u:-.22*u+.15*v-(index%2?.2:.08)*u**5;
     const f=j%4===0?.68:j%5===0?R():1;
     speck(x*f+R()*.014,y*f+R()*.014,f===1?1.9:.76)
    }
+  }
+  // Jewel spots, sweeping veins and forked swallowtails.
+  for(let j=0;j<48;j++){
+   const a=j*tau/48;
+   speck(.34+.076*cos(a),.32+.073*sin(a),1.53);
+   speck(.19+.045*cos(a),-.13+.045*sin(a),1.12);
+   const u=j/48;
+   speck(.42*u,.33*u*u,.86);
+   if(index%2)speck(.28+.19*u-.086*sin(u*3),-.32-.3*u,1.4-u)
   }
   for(let j=0;j<18;j++)speck(.13*(j/18)**2,.14+j*.009,1);
   points(wing,p,c,.065);
@@ -609,7 +674,7 @@ function select(n){
  camera.position.set(0,0,D);controls.update();elapsed=Math.max(elapsed,6)
 }
 $('tree').onclick=()=>select(0);$('orbit').onclick=()=>select(1);
-$('replay').onclick=()=>{select(0);elapsed=orbit=0};
+$('replay').onclick=()=>{select(0);elapsed=orbit=helloTime=0;greeted=false};
 $('snow').onclick=()=>{
  const enabled=!layers[0].p.visible;
  layers.forEach(({p})=>p.visible=enabled);
@@ -619,17 +684,55 @@ if(!document.fullscreenEnabled)$('full').hidden=true;
 $('full').onclick=()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen();
 const music=new Audio('christmas.mp3');
 music.loop=true;music.volume=.45;
-let audioChosen=false;
-function startMusic(){
- audioChosen=true;
- music.play().catch(()=>{$('sound').title='Không phát được nhạc. Nhấn để thử lại'})
+let muted=false,greeted=false,synth,output;
+function unlock(){
+ if(studio||muted)return;
+ if(!synth&&window.AudioContext){
+  synth=new AudioContext();output=synth.createGain();output.connect(synth.destination)
+ }
+ synth?.resume().catch(()=>{});
+ if(music.paused)music.play().catch(()=>{$('sound').title='Chạm để bật tiếng'})
 }
-music.onplaying=()=>{$('sound').setAttribute('aria-pressed','true');$('sound').title='Tắt nhạc'};
+function greeting(){
+ if(muted||!synth||synth.state!=='running')return;
+ const now=synth.currentTime;
+ for(let i=0;i<3;i++){
+  const t=now+i*.405,d=i===2?.55:.34;
+  const voice=synth.createOscillator();voice.type='sawtooth';
+  voice.frequency.setValueAtTime(86,t);voice.frequency.linearRampToValueAtTime(139-i*9,t+.076);
+  voice.frequency.exponentialRampToValueAtTime(74,t+d);
+  for(const [freq,level] of [[480,.23],[855,.116],[2340,.05]]){
+   const filter=synth.createBiquadFilter(),amp=synth.createGain();
+   filter.type='bandpass';filter.frequency.value=freq;filter.Q.value=6;
+   amp.gain.setValueAtTime(0,t);amp.gain.linearRampToValueAtTime(level,t+.06);
+   amp.gain.exponentialRampToValueAtTime(.0001,t+d);
+   voice.connect(filter).connect(amp).connect(output)
+  }
+  voice.start(t);voice.stop(t+d)
+ }
+ for(let j=0;j<7;j++){
+  const t=now+.16*j+.78;
+  for(const ratio of [1,2.72,4.08]){
+   const osc=synth.createOscillator(),a=synth.createGain();
+   osc.frequency.value=[988,1318,1568,1976][j%4]*ratio;
+   a.gain.setValueAtTime(.037/ratio,t);a.gain.exponentialRampToValueAtTime(.0001,t+.57);
+   osc.connect(a).connect(output);osc.start(t);osc.stop(t+.6)
+  }
+ }
+}
+music.onplaying=()=>{$('enableAudio').hidden=true;$('sound').setAttribute('aria-pressed','true');$('sound').title='Tắt nhạc';unlock()};
 music.onpause=()=>{$('sound').setAttribute('aria-pressed','false');$('sound').title='Bật nhạc'};
-$('sound').onclick=()=>music.paused?startMusic():music.pause();
-document.addEventListener('click',e=>{
- if(!audioChosen&&!e.target.closest('#sound,details'))startMusic()
-},true);
+$('sound').onclick=()=>{
+ muted=!music.paused;
+ if(output)output.gain.value=muted?0:1;
+ if(muted)music.pause();else unlock()
+};
+if(!studio){
+ music.play().catch(()=>{$('enableAudio').hidden=false;$('sound').title='Chạm để bật tiếng'});
+ for(const event of ['pointerdown','keydown','click'])document.addEventListener(event,e=>{
+  if(!e.target.closest('#sound,details')&&!muted&&(music.paused||synth?.state!=='running'))unlock()
+ },true)
+}
 // A pair of shooting stars crosses the distant sky at irregular intervals.
 const meteors=[0,1].map(i=>{
  const p=[],colors=[];
@@ -655,10 +758,18 @@ let last=0,spin=0;
 function animate(now){
  requestAnimationFrame(animate);
  const dt=last?Math.min(.08,(now-last)/1000):0;last=now;
- elapsed+=dt*(elapsed<5.45?.68:1);const t=elapsed;
+ helloTime+=dt*.5;
+ if(elapsed<.34)elapsed=Math.min(.34,helloTime);
+ else if(helloTime>1.95||elapsed>.34)elapsed+=dt*(elapsed<4?.49:1);
+ const t=elapsed;
  orbit=mix(orbit,mode,1-Math.exp(-5*dt));
  if(Math.abs(mode-orbit)<.001)orbit=mode;
- controls.update();camera.updateMatrixWorld();snowfall(dt);shoot(t);fly(t);animateGifts(dt,t);
+ controls.update();camera.updateMatrixWorld();
+ const base=new V(0,-3,0).project(camera);
+ const offset=Math.min(.18,Math.max(-.24,(1-base.y)*.5-cy-3/H));
+ sky.style.transform='translateY('+Math.min(0,offset*100)+'%)';
+ $('banks').style.top=offset*100+'%';snowfall(dt);shoot(t);fly(t);animateGifts(dt,t);
+ if(t>4.1)$('enableAudio').hidden=true;
  $('touch').hidden=t<4.1||mode===1;
  updateMagic(t,dt);
  if(shared&&!synced&&$('touch').textContent.startsWith('Chạm'))$('touch').textContent='Đang tải kỷ niệm…';
@@ -683,7 +794,7 @@ function animate(now){
  });
  renderer.render(scene,camera)
 }
-if(matchMedia('(prefers-reduced-motion: reduce)').matches)elapsed=6;
+if(studio||matchMedia('(prefers-reduced-motion: reduce)').matches)elapsed=6;
 const preview=Number(new URLSearchParams(location.search).get('gift'));
 if(Number.isInteger(preview)&&preview>=1&&preview<=5){
  elapsed=6;ready.then(()=>requestAnimationFrame(()=>openGift(preview-1)))
