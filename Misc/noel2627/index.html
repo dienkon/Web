@@ -46,6 +46,11 @@ a{color:var(--gold)}
 .gift-key:focus-visible{opacity:1;border:2px solid white}
 @media(max-height:540px) and (orientation:landscape){#memory{width:min(87vw,640px);padding:12px}#photo{float:left;width:44%;margin-right:16px}#memory small{margin-top:8px}#close{right:6px;top:6px}#memory p{font-size:14px}}
 @media(prefers-reduced-motion:reduce){#memory[open]{animation:shade .16s}}
+#edit{pointer-events:auto;color:#ffdc99;display:grid;place-items:center;width:34px;height:34px;border:1px solid #ffd89955;border-radius:50%;background:#35224088}
+#memory h2,#wish{overflow-wrap:anywhere;white-space:pre-line}
+#photo{object-fit:contain;background:#f8e2ce}
+header{flex-wrap:wrap;justify-content:flex-end;max-width:86vw}
+@media(max-width:370px){header button,#edit{width:29px;height:29px}}
 </style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
 </head>
@@ -53,6 +58,7 @@ a{color:var(--gold)}
 <canvas id="sky"></canvas><canvas id="banks"></canvas><canvas id="view" aria-label="Cây thông ánh sáng 3D. Kéo để xoay, cuộn để thu phóng."></canvas>
 <main>
 <header>
+<a id="edit" href="edit.html" aria-label="Thiết kế hộp quà" title="Thiết kế hộp quà"><svg viewBox="0 0 24 24"><path d="M4 16L17 3l4 4L8 20l-5 1zM14 6l4 4M13 21h8"/></svg></a>
 <svg width="0" height="0" style="position:absolute;width:0" aria-hidden="true"><g id="flake"><path id="arm" d="M12 12V1m-3 2 3 3 3-3M9 7l3 2 3-2"/><use href="#arm" transform="rotate(60 12 12)"/><use href="#arm" transform="rotate(120 12 12)"/><use href="#arm" transform="rotate(180 12 12)"/><use href="#arm" transform="rotate(240 12 12)"/><use href="#arm" transform="rotate(300 12 12)"/></g></svg>
 <button id="sound" aria-label="Nhạc nền" title="Nhạc nền" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M3 9h4l5-5v16l-5-5H3zM16 9q3 3 0 6m3-9q6 6 0 12"/><path class="slash" d="M3 3l18 18"/></svg></button>
 <button id="full" aria-label="Toàn màn hình" title="Toàn màn hình"><svg viewBox="0 0 24 24"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5"/></svg></button>
@@ -85,6 +91,7 @@ function fallback(){loader.textContent='Không thể mở cảnh 3D. Hãy kiểm
 window.addEventListener('error',()=>{if(loader.isConnected)fallback()},true)
 </script>
 <script type="module">
+import {defaults,illustration,loadMemories} from './memories.js';
 import * as T from 'three';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 const $=s=>document.getElementById(s), view=$('view'), sky=$('sky');
@@ -182,60 +189,7 @@ function landscape(){
  for(let i=0;i<w*2;i++)dot(c,R()*w,mix(ground+h*.026,h,R()),R()*1.1,'#eeffff90')
 }
 function postcard(i){
- const c=canvas(512,596);
- c.fillStyle='#fff8e8';c.fillRect(0,0,512,596);c.beginPath();c.rect(22,22,468,458);c.clip();
- c.fillStyle=gradient(c,0,435,...[['#081a43','#375c8a','#ffba87'],['#021533','#006575','#98ecd4'],['#493455','#ef896f','#ffde94'],['#3e3579','#e78dbc','#ffccaa'],['#080b2b','#331e68','#fa658c']][i]);c.fillRect(0,0,512,512);
- if(i===1)for(let j=0;j<512;j++){
-  let y=150+44*sin(j/76)+18*cos(j/42);
-  c.fillStyle=gradient(c,y-180,y+10,'#0088ff00','#26efc959','#8dffbcbe','#a5fbcd00');c.fillRect(j,y-180,2,190)
- }
- const x=[350,166,365,132,395][i];
- mist(c,x,135,112,'#ffdf96aa');dot(c,x,135,i===2?56:35,'#fff3c0');
- for(let a=0;a<160;a++)dot(c,R()*512,R()*300,R()*2,'#fff');
- for(let k=0;k<3;k++){
-  for(let j=0;j<6;j++){
-   const x=j*105+R()*40,y=165+k*48+R()*85;
-   c.fillStyle=['#708aa4','#385374','#183357'][k];c.beginPath();c.moveTo(x,y);c.lineTo(x-205,y+190);c.lineTo(x+205,y+190);c.fill();
-   c.fillStyle='#e0efff';c.beginPath();c.moveTo(x,y);c.lineTo(x-67,y+62);c.lineTo(x-20,y+36);c.lineTo(x-6,y+50);c.lineTo(x+8,y+23);c.lineTo(x+48,y+44);c.fill()
-  }
- }
- c.fillStyle=gradient(c,340,490,'#e0f3ff','#7398c0');c.fillRect(0,345,512,155);
- for(let j=0;j<40;j++)pine(c,R()*512,355+R()*28,35+R()*84,'#102945','#b2d9ee');
- if(i===0){
-  c.fillStyle='#923632';c.fillRect(165,329,165,82);
-  c.fillStyle='#581f26';c.beginPath();c.moveTo(143,339);c.lineTo(217,266);c.lineTo(306,266);c.lineTo(349,339);c.fill();
-  c.fillStyle='#fff';c.beginPath();c.moveTo(143,339);c.lineTo(217,257);c.lineTo(306,257);c.lineTo(350,328);c.lineTo(260,328);c.lineTo(217,278);c.fill();
-  for(let x of [189,261,295]){c.fillStyle='#ffdf78';c.fillRect(x,355,20,30);mist(c,x+10,370,46,'#ffa126cc')}
- }else if(i===1){
-  c.fillStyle='#337593';c.beginPath();c.moveTo(233,360);c.bezierCurveTo(450,393,72,406,325,500);c.lineTo(110,500);c.bezierCurveTo(20,410,415,395,233,360);c.fill()
- }else if(i===3){
-  for(const [x,y,s] of [[202,375,1],[330,394,.68]]){
-   c.save();c.translate(x,y);c.scale(s,s);
-   dot(c,0,0,72,'#e6f4ff');dot(c,0,-96,52,'#fff');
-   c.fillStyle='#213150';c.fillRect(-56,-134,112,12);c.fillRect(-38,-188,76,60);
-   c.fillStyle=x===202?'#d7284a':'#138995';c.fillRect(-47,-60,94,20);c.fillRect(17,-55,21,80);
-   for(const a of [-17,17])dot(c,a,-103,5,'#162343');
-   for(const b of [-19,9,37])dot(c,-4,b,6,'#2e3250');
-   c.fillStyle='#f87924';c.beginPath();c.moveTo(0,-95);c.lineTo(33,-82);c.lineTo(0,-80);c.fill();c.restore()
-  }
- }else if(i===4){
-  for(const [x,y,color] of [[182,140,'#ffe28d'],[320,207,'#ff9fd3'],[95,264,'#6dfff4']]){
-   mist(c,x,y,94,color+'55');
-   for(let a=0;a<36;a++)for(let j=2;j<13;j++){
-    const l=j*(5+2*sin(a*37));
-    dot(c,x+l*cos(a*tau/36),y+l*sin(a*tau/36)+l*l*.002,2.2-j*.09,color)
-   }
-  }
-  for(let x of [225,288]){
-   dot(c,x,327,25,'#151328');c.fillStyle='#151328';c.beginPath();c.roundRect(x-32,345,64,111,27);c.fill();
-   c.fillStyle=x===225?'#de3056':'#ffbd57';c.fillRect(x-25,346,50,10)
-  }
- }else{
-  c.save();c.translate(236,254);c.rotate(-.29);c.fillStyle='#1d2437';c.fillRect(-300,-85,650,6);c.fillRect(0,-85,7,91);c.rotate(.29);c.fillStyle='#ba2228';c.beginPath();c.roundRect(-62,0,124,104,22);c.fill();c.fillStyle='#192940';for(let a=-50;a<50;a+=37)c.fillRect(a,15,30,46);c.restore()
- }
- for(let j=0;j<12;j++)pine(c,j%2?R()*115:402+R()*100,420+R()*93,100+R()*205,'#091c36','#c5e4ff');
- for(let j=0;j<190;j++)dot(c,R()*512,R()*480,R()*3,'#fffc');
- const ctx=canvas(512,596);ctx.drawImage(c.canvas,0,0);ctx.font='italic 54px Georgia, serif';ctx.textAlign='center';ctx.fillStyle='#1d2c41';ctx.fillText(['Merry & Bright','Winter Wishes','Joy / 2026','Snow Friends','A New Beginning'][i],256,555);
+ const ctx={canvas:illustration(i)};
  const tex=new T.CanvasTexture(ctx.canvas);tex.colorSpace=T.SRGBColorSpace;tex.anisotropy=4;return tex
 }
 function texture(stops){
@@ -401,14 +355,8 @@ function santa(){
 }
 santa();
 const trail=points(camera,new Float32Array(450*3),null,.125);trail.material.color.set(0xffd381);trail.frustumCulled=false;
-// Optional local photos can replace the illustrated keepsakes via each entry's photo field.
-const memories=[
- {title:'Đèn nhà còn sáng',photo:'',wish:'Chúc bạn một mùa Noel thật ấm. Đi xa đến đâu, mong bạn luôn có một ô cửa sáng đèn và một người đợi bạn về.'},
- {title:'Dưới trời cực quang',photo:'',wish:'Đêm Giáng sinh này, mong điều bạn vẫn lặng lẽ ước mỗi khi nhìn lên trời sẽ sớm thành sự thật.'},
- {title:'Chuyến đi mùa đông',photo:'',wish:'Chúc bạn một Giáng sinh đầy háo hức, một năm mới có thêm những chuyến đi và thật nhiều ảnh chụp chung.'},
- {title:'Đôi bạn người tuyết',photo:'',wish:'Mong Noel năm nay chúng mình vẫn được cười đến đỏ cả má vì những câu chuyện chỉ hai đứa mới hiểu.'},
- {title:'Hẹn mùa sao tới',photo:'',wish:'Chúc bạn đón Giáng sinh thật bình yên. Mong năm tới có nhiều đêm đẹp đến mức bạn muốn giữ lại như khoảnh khắc này.'}
-];
+const memories=defaults.map(item=>({...item}));
+const ready=loadMemories().then(items=>items.forEach((v,i)=>Object.assign(memories[i],v))).catch(()=>{$('touch').textContent='Không tải được kỷ niệm · Đang dùng thiệp mẫu'});
 const dialog=$('memory');
 let opened=-1,openTime=0;
 const gifts=[-1.92,-.98,0,.98,1.92].map((x,i)=>{
@@ -577,18 +525,21 @@ const butterflies=[0xb391ff,0xffc365,0x73ddff,0xff98cb,0x77ffc0].map(butterfly);
 const target=solid(scene,new T.ConeGeometry(2.35,6.7,32),new T.MeshBasicMaterial({visible:false}),0,0,0,1);
 const burst=points(scene,new Float32Array(1800*3),null,.085);
 burst.frustumCulled=false;
+const radiance=new T.Float32BufferAttribute(new Float32Array(1800*3),3);
+burst.geometry.setAttribute('color',radiance);
+burst.material.vertexColors=true;
 const seeds=Array.from({length:1800},()=>[R(),R(),R(),R()]);
 let age=99,round=0;
 function surprise(){
- if(mode||elapsed<3||age<.6||opened>=0)return;
+ if(mode||elapsed<3||age<3.9||opened>=0)return;
  age=0;round++;
- burst.material.color.set([0xffbb62,0xff95b9,0x81efff][round%3])
+ burst.material.color.set([0xffca7c,0xffdf99,0xabeaff][round%3])
 }
 $('touch').onclick=surprise;
 function updateMagic(t,dt){
  age+=dt;
  swarm.visible=orbit<1&&t>3.28;
- const flash=smooth(age/.32)*(1-smooth((age-1.4)/1.6));
+ 
  swarm.quaternion.copy(camera.quaternion);
  const space=Math.min(W*.5,5.7);
  for(const {body,wings,index:i} of butterflies){
@@ -597,28 +548,31 @@ function updateMagic(t,dt){
   const radius=Math.min(space*.77,3.64)*(.89+.11*cos(a*2.6));
   const x=side*radius*(.83+.22*sin(a*1.7))+.11*sin(3*a);
   const y=1.06+1.55*sin(a+.41)+.18*cos(3*a);
-  body.position.set(x*(1-.64*flash),y+.27*flash,1.1*cos(a)+flash*1.5);
+  body.position.set(x,y,1.1*cos(a));
   body.rotation.set(.14*sin(a),.24*cos(a),.32*sin(a*2)+side*.12);
   body.visible=t>3.28+i*.16&&orbit<1;
-  body.scale.setScalar(smooth((t-3.28-i*.16)*1.4)*(1-orbit)*(mobile?.61:.92)*(1+.15*cos(a))*(1+.23*flash));
+  body.scale.setScalar(smooth((t-3.28-i*.16)*1.4)*(1-orbit)*(mobile?.61:.92)*(1+.15*cos(a)));
   wings[0].rotation.y=-(wings[1].rotation.y=.55+.49*sin(t*7+i*2));
  }
- burst.visible=age<3.25&&!mode;
+ // Three luminous currents wind up the tree, then spill from the star like a willow.
+ burst.visible=age<4.8&&!mode;
  if(!burst.visible)return;
- burst.quaternion.copy(camera.quaternion);
  const pos=burst.geometry.attributes.position;
- const size=Math.min(2.56,W*.385),expand=1-(1-clamp(age/.86))**3;
- const fall=Math.max(0,age-1.52);
  seeds.forEach(([u,v,r,k],i)=>{
-  const a=u*tau,heart=i<1120;
-  const x=heart?sin(a)**3:cos(a)*(1+r);
-  const y=heart?(13*cos(a)-5*cos(2*a)-2*cos(3*a)-cos(4*a))/16:sin(a)*(1+r);
-  const scale=size*expand*(1+(v-.5)*.095+fall*r*.7);
-  pos.setXYZ(i,x*scale,2.9*(1-expand)+.54+y*scale-fall*fall*(.7+k),expand*(heart?2.1+k*.18:k*4-2))
+  const time=age-u*.94,up=clamp(time/1.82),out=Math.max(0,time-1.82);
+  const a=i%3*tau/3+up*9+time*1.1+.17*(v-.5);
+  const radius=(2.25*(1-up)+.13*r)*smooth(time*5);
+  const jet=Math.floor(k*27)*tau/27+.035*sin(i);
+  const spread=(1-Math.exp(-out*1.58))*(1.8+.56*sin(jet*7)+.22*v);
+  const y=-2.61+5.61*smooth(up)+out*(1.65+.66*cos(jet*4)+.24*r)-out*out*2.6;
+  const fade=smooth(time*7)*(1-smooth((out-1.04)/(.54+.42*r)));
+  const shine=fade*(.85+.34*cos(t*7+i));
+  radiance.setXYZ(i,shine,shine,shine);
+  pos.setXYZ(i,radius*cos(a)+spread*cos(jet),y,radius*sin(a)+spread*sin(jet))
  });
  pos.needsUpdate=true;
- burst.material.opacity=1-smooth((age-1.45)/1.8);
- burst.material.size=.086+.052*flash
+ radiance.needsUpdate=true;burst.material.opacity=.95;
+ burst.material.size=.082+.045*Math.exp(-((age-2.2)**2)/.18)
 }
 let hover=null,picked=null,down;
 function hit(e){
@@ -705,8 +659,8 @@ function animate(now){
  garden.visible=grow>0;tree.scale.set(Math.sqrt(grow),grow,Math.sqrt(grow));tree.position.y=-2.86*(1-grow);
  comets.forEach(move=>move(t));
  spin+=dt*.12;tree.rotation.y=mix(tree.rotation.y,spin+mouse*.8,1-Math.exp(-3*dt));
- star.quaternion.copy(camera.quaternion);star.scale.setScalar(smooth((t-4.03)*2)*(1-orbit)*(1+.045*sin(t*3)+.8*Math.max(0,1-age*1.6)));
- aura.material.opacity=.81+.16*sin(t*3);bulbs.material.opacity=.78+.2*sin(t*2.8);
+ star.quaternion.copy(camera.quaternion);star.scale.setScalar(smooth((t-4.03)*2)*(1-orbit)*(1+.045*sin(t*3)+.64*Math.exp(-((age-2.2)**2)/.15)));
+ aura.material.opacity=.81+.16*sin(t*3);aura.scale.setScalar(2.22+4*Math.exp(-((age-2.2)**2)/.19));bulbs.material.opacity=.78+.2*sin(t*2.8);
  gallery.visible=orbit>0;gallery.scale.set(orbit*Math.min(.95,W*.32/3.72),orbit,orbit);
  const reach=Math.min(3.25,W*.32);
  cards.forEach((card,i)=>{
@@ -723,6 +677,11 @@ function animate(now){
  renderer.render(scene,camera)
 }
 if(matchMedia('(prefers-reduced-motion: reduce)').matches)elapsed=6;
+const preview=Number(new URLSearchParams(location.search).get('gift'));
+if(Number.isInteger(preview)&&preview>=1&&preview<=5){
+ elapsed=6;ready.then(()=>requestAnimationFrame(()=>openGift(preview-1)))
+}
+window.addEventListener('pageshow',e=>{if(e.persisted)location.reload()});
 animate(0);loader.style.opacity=0;loader.style.pointerEvents='none';setTimeout(()=>loader.remove(),550)
 }
 </script>
