@@ -29,6 +29,49 @@ def names():
     )
 
 
+def fit_shorthand(im, body):
+    """Locate the main strokes independently of the spelling of the expansion."""
+    ink = np.asarray(im) > 65
+    columns = ink[:, ink.any(axis=0)]
+    if not columns.size:
+        return im, im.height
+    # A few columns reach the tone above or the loop of g below. Estimate the
+    # writing band from the rest, including a small allowance for curved ends.
+    top = max(0, round(np.percentile(columns.argmax(0), 41)) - 1)
+    bottoms = im.height - columns[::-1].argmax(0)
+    base = min(im.height, round(np.percentile(bottoms, 65)) + 1)
+    # In forms such as n with a raised tilde, most of the right side is a
+    # detached mark. Use the left letter alone to locate its writing line.
+    mid = len(bottoms) // 2
+    if (mid and np.percentile(bottoms[mid:], 85) < im.height * 0.45
+            and np.percentile(bottoms[:mid], 85) > im.height * 0.85):
+        top = round(np.percentile(columns[:, :mid].argmax(0), 35))
+        base = round(np.percentile(bottoms[:mid], 90))
+    if base - top < im.height * 0.27:
+        top, base = 0, im.height
+    ratio = float(np.clip((body - 2) / (base - top), 0.78, 2.1))
+    width = max(1, round(im.width * ratio ** 0.85))
+    # Preserve the relative size of the main strokes. Only limit the space
+    # occupied by accents and descenders to fit the line spacing.
+    bands = [(0, top, 25), (top, base, 40), (base, im.height, 22)]
+    parts = []
+    baseline = 0
+    for start, end, limit in bands:
+        if end <= start:
+            continue
+        h = max(1, min(limit, round((end - start) * ratio)))
+        part = im.crop((0, start, im.width, end))
+        parts.append(part.resize((width, h), Image.Resampling.LANCZOS))
+        if end <= base:
+            baseline += h
+    result = Image.new("L", (width, sum(part.height for part in parts)))
+    y = 0
+    for part in parts:
+        result.paste(part, (0, y))
+        y += part.height
+    return result, baseline
+
+
 def calibrate_samples(index, images):
     """Fit joined samples to the profile's single-letter metrics in memory."""
     heights = {
@@ -41,15 +84,13 @@ def calibrate_samples(index, images):
             continue
         word = label.lstrip("~")
         for entry in entries:
-            key, offset, kind = entry
+            key, _, kind = entry
             im = images[key]
             if kind == "short" or label.startswith("@"):
-                # Shorthand has its own shape, independent of the expanded text.
-                target = np.clip(im.height, body, body * 1.45)
-                base = target - min(2, max(0, im.height - offset))
-            else:
-                base, tail = word_metrics(word, heights, body)
-                target = base + tail
+                images[key], entry[1] = fit_shorthand(im, body)
+                continue
+            base, tail = word_metrics(word, heights, body)
+            target = base + tail
             height = max(1, round(target))
             if height != im.height:
                 images[key] = im.resize((im.width, height), Image.Resampling.LANCZOS)
