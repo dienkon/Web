@@ -69,7 +69,7 @@ window.netViet = (() => {
   function engine(op, args, files, scans) {
     if (!worker) {
       toast("Đang chuẩn bị nét chữ lần đầu…");
-      worker = new Worker("./worker.js?v=2");
+      worker = new Worker("./worker.js?v=3");
       worker.onmessage = ({ data: { id, result, error } }) => {
         const cb = calls.get(id);
         calls.delete(id);
@@ -367,7 +367,7 @@ window.netViet = (() => {
       return { text: (await (await fetch("./bep-lua.txt")).text()).trim() };
     if (op === "open") return docx(d.data);
     if (op === "save" && d.kind === "form")
-      return download("./NetViet-NV4.pdf", d.filename);
+      return download("./NetViet-NV4.pdf?v=3", d.filename);
     if (op === "scan") return scan(d.data);
     if (op === "discard") return engine(op, d);
     if (op === "list")

@@ -70,13 +70,13 @@ def refit_advances(index, images):
     ]
     factors, widths = [], []
     for label, entries in index.items():
-        stem = plain(label)
+        stem = plain(label).lower()
         for key, _, kind in entries:
-            if kind not in ("sample", "part"):
+            if kind not in ("sample", "part", "passage"):
                 continue
             row = [stem.count(c) for c in letters]
             if sum(row):
                 factors.append(row)
-                widths.append(images[key].width)
+                widths.append(images[key].width - 12 * label[0].isupper())
     coef = fit(factors, widths, prior, 5) if factors else prior
     return dict(zip(letters, np.clip(coef, 12, 55).tolist()))

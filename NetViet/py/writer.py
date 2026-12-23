@@ -372,7 +372,11 @@ class Writer:
 
     def token(self, s):
         rng = self.rng
-        if (
+        # Use complete syllables before splitting or synthesizing their tones.
+        originals = [entry for entry in bank.get(s, ()) if entry[2] == "passage"]
+        if originals:
+            im, off = get(rng.choice(originals))
+        elif (
             len(s) == 1
             or (
                 s in bank

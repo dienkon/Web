@@ -147,7 +147,7 @@ window.startTraining = () => {
     el('strong', '1. In và viết vào phiếu NV4'),
     el(
       'p',
-      'Điền trang 1. Trang 2 và 3 bổ sung nét nối và cách viết tắt. Giữ đủ bốn mốc đen, quét PDF ở 300 dpi.',
+      'Điền trang 1. Trang 2 và 3 bổ sung nét nối và từ thường dùng. Trang 4 chép đoạn văn dưới từng tiếng, bỏ dấu chấm và dấu phẩy. Quét PDF 300 dpi, giữ đủ bốn mốc đen.',
     ),
   )
   intro.append(info, button('Tải phiếu A4', formDownload, 'bd'))

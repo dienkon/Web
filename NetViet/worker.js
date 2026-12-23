@@ -8,7 +8,7 @@ const ready = (async () => {
   py.FS.mkdirTree("/nv/engine");
   await Promise.all(
     ["host", "writer", "learn", "trainer", "bridge"].map(async (name) => {
-      const res = await fetch("./py/" + name + ".py");
+      const res = await fetch("./py/" + name + ".py?v=3");
       if (!res.ok) throw Error("Thiếu bộ xử lý chữ viết.");
       py.FS.writeFile("/nv/engine/" + name + ".py", await res.text());
     }),

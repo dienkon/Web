@@ -13,9 +13,7 @@ def request(raw):
             if p in seen:
                 raise ValueError("Trang bị trùng. Hãy chọn lại PDF.")
             seen.add(p)
-            for j,k,s,x,y,width in trainer.cells(p):
-                rect=tuple(round(v*trainer.K) for v in (x+.9,y+7,x+width-.9,y+22.5))
-                result[f"{p+1}-{j+1}-{k+1}"]=(s,trainer.isolate(im.crop(rect)))
+            result.update(trainer.extract_page(p,im))
         if 0 not in seen or sum(a is not None for s,a in result.values()) < 12:
             raise ValueError("Cần có trang 1 đã điền đủ chữ và dấu.")
         host.pending=(secrets.token_hex(10),result)

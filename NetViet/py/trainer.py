@@ -74,14 +74,35 @@ forms = [
         )
     ],
 ]
+# Preserve the original page-four coordinates for previously printed forms.
+legacy_four = forms[3]
+passage = [
+    "Chiều ấy, sau cơn mưa, nắng trải trên dòng sông",
+    "quê hương. Nhìn mái trường, tôi nhớ những kỷ niệm",
+    "trong sáng của tuổi thơ. Cô từng hỏi vì sao hình ảnh",
+    "người chiến sĩ trong tác phẩm của Chính Hữu lại giàu",
+    "sức gợi đến thế. Tôi không biết trả lời, nhưng vẫn",
+    "nhớ nhịp điệu mạnh mẽ và lời thơ giản dị, tự nhiên.",
+    "Tối ấy, tôi viết bài nghị luận về nghệ thuật khắc họa",
+    "nhân vật. Tác giả đã làm nổi bật vẻ đẹp tinh thần",
+    "của người lính qua những chi tiết sinh động. Tôi cũng",
+    "hiểu được vì sao thông điệp về tình yêu đất nước",
+    "lại sâu sắc và thuyết phục đến vậy. Bao cảm xúc",
+    "ngày ấy vẫn còn nguyên trong tôi hôm nay.",
+]
+forms[3] = [[word.rstrip(".,") for word in line.split()] for line in passage] + [
+    ["@" + s for s in short[:6]], ["@" + s for s in short[6:]]
+]
+paragraph_words = {s for line in forms[3][:len(passage)] for s in line}
+legacy_code = "1110010110"
 labels = dict(zip(tones, ["Sắc", "Huyền", "Hỏi", "Ngã", "Nặng"]))
 titles = [
     "Chữ cái và dấu thanh",
     "Nét nối và biến thể",
     "Từ thường dùng và viết tắt",
-    "Cụm từ mở rộng và viết tắt cá nhân",
+    "Chép đoạn văn và viết tắt",
 ]
-codes = ["1011001011", "1100101101", "1001110101", "1110010110"]
+codes = ["1011001011", "1100101101", "1001110101", "0101100011"]
 
 
 def display(s):
@@ -89,8 +110,18 @@ def display(s):
     return shown.replace("_", " ")
 
 
-def cells(p):
-    for j, row in enumerate(forms[p]):
+def cells(p, legacy=False):
+    for j, row in enumerate(legacy_four if legacy else forms[p]):
+        if p == 3 and not legacy:
+            is_text = j < len(passage)
+            weights = [2.8 + len(s) if is_text else 1 for s in row]
+            unit = 180 / sum(weights)
+            x = 15
+            y = 39 + 16 * min(j, len(passage)) + 18 * max(0, j - len(passage))
+            for k, (s, weight) in enumerate(zip(row, weights)):
+                yield j, k, s, x, y, weight * unit
+                x += weight * unit
+            continue
         for k, s in enumerate(row):
             yield j, k, s, 15 + 180 * k / len(row), 39 + 23 * j, 180 / len(row)
 
@@ -166,6 +197,9 @@ def align(im):
             for i in range(10)
         )
 
+        if bits == legacy_code:
+            warped.info["legacy_four"] = True
+            return 3, warped
         if bits in codes:
             return codes.index(bits), warped
         warped = warped.transpose(Image.Transpose.ROTATE_180)
@@ -198,6 +232,20 @@ def isolate(c):
     return (ink * m)[ys.min() : ys.max() + 1, xs.min() : xs.max() + 1].copy()
 
 
+def extract_page(p, im):
+    """Use the same printed coordinates in the desktop and browser scanners."""
+    legacy = p == 3 and im.info.get("legacy_four", False)
+    result = {}
+    for j, k, s, x, y, width in cells(p, legacy):
+        if p == 3 and not legacy:
+            top, bottom, inset = 5.35, 17.7 if s.startswith("@") else 15.8, 0.38
+        else:
+            top, bottom, inset = 7, 22.5, 0.9
+        rect = tuple(round(v * K) for v in (x+inset, y+top, x+width-inset, y+bottom))
+        result[f"{p+1}-{j+1}-{k+1}"] = (s, isolate(im.crop(rect)))
+    return result
+
+
 def review(result):
     out = []
     for key, (s, a) in result.items():
@@ -221,8 +269,11 @@ def review(result):
 
 
 def train(result, omit):
-    rows = [(s, a) for k, (s, a) in result.items() if k not in omit and a is not None]
-    present = {s for s, a in rows}
+    rows = [
+        (s, a, k.startswith("4-") and s in paragraph_words)
+        for k, (s, a) in result.items() if k not in omit and a is not None
+    ]
+    present = {s for s, a, _ in rows}
     missing = [
         display(s) for s in letters + letters.upper() + tones if s not in present
     ]
@@ -272,7 +323,7 @@ def train(result, omit):
             "/": (52, 50),
         }.get(c, (36, 35))
 
-    for s, a in rows:
+    for s, a, _ in rows:
         s = s.replace("_", " ")
         h, w = a.shape
         if s in tones:
@@ -292,7 +343,7 @@ def train(result, omit):
     prior = np.array([np.clip(np.median(adv[c]) * 0.92, 14, 47) for c in letters])
     factors = []
     widths = []
-    for s, a in rows:
+    for s, a, from_text in rows:
         if len(s) <= 1:
             continue
         h, w = a.shape
@@ -305,13 +356,14 @@ def train(result, omit):
         body = plain(s)
         upper, tail = word_metrics(s, {c: height(c)[1] for c in body})
         th = upper + tail
-        f = np.array([body.count(c) for c in letters])
-        target = f @ prior
+        f = np.array([body.lower().count(c) for c in letters])
+        capital = 12 if s[0].isupper() else 0
+        target = f @ prior + capital
         tw = np.clip(w * th / h, target * 0.68, target * 1.24)
         if not target:
             continue
         factors.append(f)
-        widths.append(tw)
+        widths.append(tw - capital)
         kind = (
             "part"
             if s
@@ -320,7 +372,7 @@ def train(result, omit):
         )
         if len(s) == 2:
             joins.append(float(np.sum(a[:, w // 3 : 2 * w // 3].max(axis=0) < 58) < 2))
-        put(s, resize(a, tw, th), upper, kind)
+        put(s, resize(a, tw, th), upper, "passage" if from_text else kind)
     coef = fit(factors, widths, prior, 5) if factors else prior
     deviation = (
         float(np.clip(np.median(variances) * 0.55, 0.03, 0.078)) if variances else 0.045
