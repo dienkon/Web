@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <link rel="icon" href="data:," />
+    <title>Nét Việt • Bàn viết</title>
+    <link rel="stylesheet" href="./style.css" />
+    <link rel="stylesheet" href="./studio.css" />
+    <link rel="stylesheet" href="./patrick-hand.css">
+    <link rel="stylesheet" href="./mali.css">
+    <link rel="stylesheet" href="./web.css">
+    <script defer src="./lib/index.js"></script>
+    <script defer src="./browser.js"></script>
+    <script defer src="./icons.js"></script>
+    <script defer src="./app.js"></script>
+  </head>
+  <body>
+    <header>
+      <div class="logo">
+        <span><i data-i="Feather"></i></span>Nét <em>Việt</em>
+      </div>
+      <div class="file"><i data-i="FileText"></i><span id="filename">Bản thảo mới</span></div>
+      <div class="spacer"></div>
+      <div class="local"><b></b> Xử lý trên máy</div>
+      <button id="training" class="bd"><i data-i="NotebookPen"></i>Học chữ mới</button
+      ><button id="open" class="bd"><i data-i="FileUp"></i>Mở tệp</button
+      ><input type="file" accept=".docx,.txt" id="file" hidden />
+      <button id="export" class="primary" disabled><i data-i="Download"></i>Xuất PDF</button>
+      <button id="exportImage" class="bd" disabled><i data-i="Download"></i>Xuất ảnh</button>
+    </header>
+    <main>
+      <section class="editor">
+        <div class="panelhead">
+          <h2><i data-i="SquarePen"></i>Bản thảo</h2>
+          <button class="sq" id="undo" title="Hoàn tác"><i data-i="Undo2"></i></button
+          ><button class="sq" id="redo" title="Làm lại"><i data-i="Redo2"></i></button>
+        </div>
+        <div class="tools">
+          <button id="paste"><i data-i="Clipboard"></i>Dán</button
+          ><button id="example"><i data-i="BookOpen"></i>Bài mẫu</button>
+          <div class="spacer"></div>
+          <button id="clear" class="sq" title="Xóa nội dung"><i data-i="Trash2"></i></button>
+        </div>
+        <textarea
+          id="text"
+          spellcheck="false"
+          placeholder="Dán bài văn, mở tệp Word hoặc chọn Bài mẫu để thử nét chữ…"
+        ></textarea>
+        <div class="counts"><span id="count">0 chữ</span><span id="chars">0 ký tự</span></div>
+      </section>
+      <section class="center">
+        <div class="bar">
+          <div class="tabs">
+            <button class="sq" id="prev" title="Trang trước"><i data-i="ChevronLeft"></i></button
+            ><span id="pnum">1 / 1</span
+            ><button class="sq" id="next" title="Trang tiếp"><i data-i="ChevronRight"></i></button>
+          </div>
+          <div class="tabs">
+            <button id="minus" class="sq" title="Thu nhỏ"><i data-i="Minus"></i></button
+            ><button id="zoom" title="Vừa chiều ngang">100%</button
+            ><button class="sq" id="plus" title="Phóng to"><i data-i="Plus"></i></button>
+          </div>
+          <button class="sq" id="fit" title="Vừa trang"><i data-i="Maximize2"></i></button>
+          <div class="spacer"></div>
+          <button class="ghost" id="shuffle" title="Viết lại toàn bài">
+            <i data-i="Shuffle"></i>Toàn bài
+          </button>
+        </div>
+        <div class="region">
+          <span id="hint">Kéo trên trang để chọn chữ</span
+          ><button
+            id="again"
+            title="Bấm một chữ hoặc kéo vùng, giữ Shift để chọn thêm. Esc để bỏ chọn."
+            disabled
+          >
+            Viết lại vùng</button
+          ><button id="back" disabled title="Hoàn tác viết lại vùng"><i data-i="Undo2"></i></button>
+          <button id="resizeRegion" disabled title="Áp dụng cỡ chữ cho vùng đã khoanh">Áp dụng cỡ chữ</button>
+          <label class="region-control">Cỡ vùng <input id="regionScale" type="range" min="0.85" max="1.2" step="0.01" value="1" /><output id="regionScaleVal">100%</output></label>
+        </div>
+        <div id="viewport">
+          <div id="sheet">
+            <div id="hits" hidden></div>
+            <img draggable="false" alt="Trang viết tay" id="page" hidden />
+            <div id="empty">
+              <i data-i="Feather"></i>
+              <h3>Trang giấy của bạn</h3>
+              <span>Nhập nội dung để xem bản viết tay.</span
+              ><button class="bd" id="start">Thử bài mẫu</button>
+            </div>
+          </div>
+        </div>
+        <div class="bottom">
+          <span id="state">Đang mở hồ sơ…</span>
+          <div class="spacer"></div>
+          <span><span id="format">A4 · 300 dpi</span></span>
+        </div>
+      </section>
+      <aside>
+        <div class="panelhead">
+          <h2><i data-i="SlidersHorizontal"></i>Tùy chỉnh</h2>
+          <button id="reset" title="Đặt lại mặc định" class="sq"><i data-i="RotateCcw"></i></button>
+        </div>
+        <div class="options">
+          <div class="sub">Kiểu trình bày</div>
+          <div class="modes">
+            <button id="hand"><i data-i="PenLine"></i>Viết tay</button
+            ><button id="type"><i data-i="Type"></i>Đánh máy</button>
+          </div>
+          <button class="profile" id="profiles">
+            <span class="avatar" id="initial">D</span
+            ><span
+              ><strong id="name">Patrick Hand</strong><small id="profileNote">Chữ viết cá nhân</small></span
+            ><i data-i="ChevronsUpDown"></i>
+          </button>
+          <div id="pickFont" hidden>
+            <select id="font" aria-label="Phông chữ">
+              <option value="times">Times New Roman</option>
+              <option value="arial">Arial</option>
+              <option value="calibri">Calibri</option>
+            </select>
+            <div class="line">Cỡ chữ <output id="ptval"></output></div>
+            <input id="pt" type="range" min="10" max="22" step="0.5" aria-label="Cỡ chữ đánh máy" />
+          </div>
+          <div class="switcher">
+            <button id="pen" class="active">Nét chữ</button><button id="paper">Trang giấy</button>
+          </div>
+          <div id="penopts">
+            <div class="line">Màu chữ <span id="inkname">Xanh đậm</span></div>
+            <div id="swatches"></div>
+            <div id="penfields"></div>
+            <div class="rule"></div>
+            <label class="line"
+              >Viết tắt cá nhân<input id="abbreviate" type="checkbox" class="switch"
+            /></label>
+            <button class="link" id="short">
+              <span id="shortlabel">Chọn mẫu viết tắt</span><i data-i="ChevronRight"></i>
+            </button>
+          </div>
+          <div id="paperopts" hidden>
+            <div id="pagefields"></div>
+            <div class="rule"></div>
+            <label class="line">Giấy kẻ dòng<input id="lined" type="checkbox" class="switch" /></label>
+            <label class="line"
+              >Căn đều hai bên<input id="justify" type="checkbox" class="switch"
+            /></label>
+            <label class="line"
+              >Dòng đầu là tiêu đề<input id="title" type="checkbox" class="switch"
+            /></label>
+            <p>Đặt # và một dấu cách trước tiêu đề để căn giữa. Nhấn Enter để bắt đầu đoạn mới.</p>
+          </div>
+        </div>
+        <button id="help" class="help"><i data-i="CircleHelp"></i>Hướng dẫn sử dụng</button>
+      </aside>
+    </main>
+    <dialog id="modal">
+      <div class="panelhead">
+        <h2 id="mtitle"></h2>
+        <button class="sq" id="close"><i data-i="X"></i></button>
+      </div>
+      <div id="content"></div>
+    </dialog>
+    <div id="toast" hidden></div>
+    <script defer src="./studio.js"></script>
+  </body>
+</html>

@@ -1,0 +1,85 @@
+.region {
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0 14px 10px;
+}
+.region #hint {
+  min-width: 105px;
+}
+.region-control input {
+  margin: 0 !important;
+}
+.region-control output {
+  min-width: 30px;
+}
+#profiles strong {
+  max-width: 160px;
+  display: block;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+#viewport {
+  overscroll-behavior: contain;
+}
+#text {
+  line-height: 1.75;
+}
+#page {
+  vertical-align: top;
+}
+#sheet {
+  position: relative;
+}
+#exportImage {
+  padding-inline: 10px;
+}
+#training {
+  color: var(--teal);
+}
+button:focus-visible {
+  outline: 2px solid var(--teal);
+  outline-offset: 2px;
+}
+body.typed .region {
+  display: none;
+}
+body.typed #hits {
+  pointer-events: none;
+}
+@media (max-width: 1250px) {
+  header .local {
+    display: none;
+  }
+  .region #hint {
+    flex-basis: 100%;
+  }
+  header {
+    gap: 6px;
+    padding: 0 14px;
+  }
+  .file {
+    min-width: 0;
+  }
+}
+@media (max-width: 1060px) {
+  header .file {
+    display: none;
+  }
+  .region-control {
+    width: 100%;
+  }
+}
+@media (max-width: 910px) {
+  body {
+    min-width: 910px;
+  }
+}
+
+#regionScale {
+  width: 74px;
+  background: #d5dfdc;
+}
+#profiles {
+  cursor: pointer;
+}
