@@ -1,6 +1,6 @@
 const $ = (id) => document.getElementById(id)
 const typed = () => meta?.name === 'Đánh máy'
-let lastHand = 'Patrick Hand'
+let lastHand = 'Kchi'
 const el = (tag, text) => {
   const e = document.createElement(tag)
   if (text !== undefined) e.textContent = text
@@ -95,7 +95,7 @@ function updatePoint() {
 function showConfig() {
   const t = typed()
   if (!t) lastHand = meta.name
-  $('profileNote').textContent = isSample(meta.name) ? 'Chữ mẫu · Đổi hồ sơ' : 'Chữ viết cá nhân'
+  $('profileNote').textContent = isBuiltIn(meta.name) ? 'Có sẵn · Đổi hồ sơ' : isSample(meta.name) ? 'Chữ mẫu · Đổi hồ sơ' : 'Chữ viết cá nhân'
   document.body.classList.toggle('typed', t)
   $('type').classList.toggle('active', t)
   $('hand').classList.toggle('active', !t)
@@ -212,7 +212,7 @@ function schedule(delay = 60) {
     $('prev').disabled = $('next').disabled = true
     return
   }
-  $('state').textContent = 'Đang viết…'
+  $('state').textContent = 'Đang viết với ' + meta.name + '…'
   timer = setTimeout(async () => {
     try {
       const data = await api('layout', { profile: meta.name, cfg, text })
@@ -255,7 +255,7 @@ async function draw(n) {
         ' dòng   ·   ' +
         job.abbr +
         ' lần viết tắt' +
-        (job.step > cfg.step ? '   ·   Giãn dòng ' + job.step + ' ' + unit : '')
+        (job.step > cfg.step ? '   ·   Giãn dòng ' + job.step + ' mm' : '')
   window.mapHits?.(map, n)
   $('state').textContent = msg
   $('state').title = msg
@@ -452,7 +452,7 @@ function activate(data) {
 bind('profiles', async () => {
   const data = await api('list')
   let body = modal('Hồ sơ chữ viết')
-  body.append(el('p', 'Kéo thả model.json và ink.npz vào bàn viết hoặc chọn Nhập hồ sơ có sẵn. Hồ sơ chỉ lưu trong trình duyệt này.'))
+  body.append(el('p', 'Chọn một nét chữ để áp dụng cho cả bài. Hồ sơ bạn tự thêm chỉ lưu trong trình duyệt này.'))
   for (const name of data.names) {
     const item = button(
       '',
@@ -469,7 +469,7 @@ bind('profiles', async () => {
       el('strong', name),
       el(
         'small',
-        isSample(name)
+        isBuiltIn(name) ? 'Đã huấn luyện' : isSample(name)
           ? 'Chữ mẫu'
           : name === 'Đánh máy'
             ? 'Phông chữ trên máy'
@@ -477,6 +477,12 @@ bind('profiles', async () => {
       ),
     )
     item.append(tag, label)
+    if (isBuiltIn(name)) {
+      const preview = el('img')
+      preview.src = bundled[name].path + 'sample.png'
+      preview.alt = 'Nét chữ Việt Nam'
+      item.append(preview)
+    }
     if (name === meta.name) {
       item.classList.add('current')
       item.insertAdjacentHTML('beforeend', icons.Check)
@@ -574,7 +580,7 @@ document.addEventListener('keydown', (e) => {
   }
 })
 async function boot() {
-  let profile = 'Patrick Hand'
+  let profile = 'Kchi'
   try {
     profile = localStorage.getItem('netviet.profile') || profile
   } catch {}
@@ -582,6 +588,7 @@ async function boot() {
     meta = await api('config', { profile })
   } catch (err) {
     if (profile === 'Patrick Hand') throw err
+    toast(err.message)
     meta = await api('config', { profile: 'Patrick Hand' })
   }
   cfg = meta.prefs

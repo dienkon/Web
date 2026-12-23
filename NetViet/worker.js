@@ -27,6 +27,20 @@ onmessage = ({ data: { id, op, args, files, scans } }) => {
       if (files) {
         const dir = "/nv/data/profiles/" + files.name;
         if (!fs.analyzePath(dir).exists) {
+          if (files.path) {
+            const load = async (file) => {
+              const response = await fetch(files.path + file);
+              if (!response.ok)
+                throw Error(
+                  "Không tải được hồ sơ " + files.name + ". Hãy thử lại.",
+                );
+              return new Uint8Array(await response.arrayBuffer());
+            };
+            [files.model, files.ink] = await Promise.all([
+              load("model.json"),
+              load("ink.npz"),
+            ]);
+          }
           fs.mkdir(dir);
           fs.writeFile(dir + "/model.json", files.model);
           fs.writeFile(dir + "/ink.npz", files.ink);

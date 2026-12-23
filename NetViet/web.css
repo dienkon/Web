@@ -83,3 +83,20 @@ body.typed #hits {
 #profiles {
   cursor: pointer;
 }
+.profileItem img {
+  width: 42%;
+  height: 34px;
+  object-fit: contain;
+}
+#content .profileItem {
+  min-width: 0;
+  padding: 7px 13px;
+}
+.profileItem div {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+#content:has(.profileItem) .row {
+  margin: 6px 0;
+}

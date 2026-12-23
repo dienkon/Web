@@ -1,3 +1,5 @@
+const isBuiltIn = (name) => Object.hasOwn(bundled, name);
+const localSuffix = " (máy)";
 const isSample = (name) => ["Mali", "Patrick Hand"].includes(name);
 window.netViet = (() => {
   const typedName = "Đánh máy";
@@ -50,6 +52,15 @@ window.netViet = (() => {
         );
     });
   }
+  async function profileFiles(name) {
+    if (isBuiltIn(name)) return { name, path: bundled[name].path };
+    const key = name.endsWith(localSuffix)
+      ? name.slice(0, -localSuffix.length)
+      : name;
+    const files = await store("get", key);
+    if (!files) throw Error("Không có hồ sơ này.");
+    return { ...files, name };
+  }
   let worker,
     seq = 0,
     loaded,
@@ -57,8 +68,8 @@ window.netViet = (() => {
   const calls = new Map();
   function engine(op, args, files, scans) {
     if (!worker) {
-      toast("Đang tải bộ học chữ cho trình duyệt…");
-      worker = new Worker("./worker.js");
+      toast("Đang chuẩn bị nét chữ lần đầu…");
+      worker = new Worker("./worker.js?v=2");
       worker.onmessage = ({ data: { id, result, error } }) => {
         const cb = calls.get(id);
         calls.delete(id);
@@ -362,13 +373,22 @@ window.netViet = (() => {
     if (op === "list")
       return {
         names: [
+          ...Object.keys(bundled),
           "Patrick Hand",
           "Mali",
-          ...(await store("getAllKeys")),
+          ...(await store("getAllKeys").catch(() => [])).map((n) =>
+            isBuiltIn(n) ? n + localSuffix : n,
+          ),
           typedName,
         ],
       };
     if (op === "train" || op === "install") {
+      if (
+        Object.keys(bundled).some(
+          (n) => n.toLowerCase() === d.name.trim().toLowerCase(),
+        )
+      )
+        throw Error("Tên hồ sơ có sẵn. Hãy chọn tên khác.");
       if (await store("get", d.name)) throw Error("Tên hồ sơ đã tồn tại.");
       const result = await engine(op, d);
       await store("add", result.files);
@@ -379,8 +399,9 @@ window.netViet = (() => {
     const personal = !isSample(d.profile) && d.profile !== typedName;
     if (op === "config") {
       let result;
-      if (personal) {
-        const files = await store("get", d.profile);
+      if (isBuiltIn(d.profile)) result = structuredClone(bundled[d.profile]);
+      else if (personal) {
+        const files = await profileFiles(d.profile);
         if (!files) throw Error("Không có hồ sơ này.");
         result = await engine(op, d, files);
         loaded = result.name;
@@ -406,14 +427,17 @@ window.netViet = (() => {
       return result;
     }
     if (op === "layout") {
+      const version = revision;
       if (d.text.length > 80000)
         throw Error("Hãy chia văn bản thành các phần dưới 80.000 ký tự.");
       d = structuredClone(d);
       localStorage.setItem("netviet.prefs." + d.profile, JSON.stringify(d.cfg));
       if (personal) {
         const files =
-          loaded === d.profile ? null : await store("get", d.profile);
-        active = { ...(await engine(op, d, files)), personal: true };
+          loaded === d.profile ? null : await profileFiles(d.profile);
+        const result = await engine(op, d, files);
+        if (meta.name !== d.profile || revision !== version) return result;
+        active = { ...result, personal: true };
         loaded = d.profile;
       } else active = await layout(d);
       return active;
