@@ -69,7 +69,7 @@ window.netViet = (() => {
   function engine(op, args, files, scans) {
     if (!worker) {
       toast("Đang chuẩn bị nét chữ lần đầu…");
-      worker = new Worker("./worker.js?v=4");
+      worker = new Worker("./worker.js?v=5");
       worker.onmessage = ({ data: { id, result, error } }) => {
         const cb = calls.get(id);
         calls.delete(id);

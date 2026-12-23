@@ -6,13 +6,14 @@ import math
 import random
 import re
 import unicodedata as ud
+import zlib
 from collections import Counter
 from dataclasses import dataclass, field
 from io import BytesIO
 from pathlib import Path
 
 import numpy as np
-from learn import letters, plain, refit_advances, root, tone, tones, word_metrics
+from learn import desc, letters, plain, refit_advances, root, tone, tones, word_metrics
 from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageFont, ImageOps
 
 
@@ -72,29 +73,150 @@ def fit_shorthand(im, body):
     return result, baseline
 
 
-def calibrate_samples(index, images):
+def ink_runs(im):
+    # Inclusive start, exclusive end. Ignore faint resampling halos.
+    rows = np.any(np.asarray(im) > 50, axis=1)
+    edges = np.flatnonzero(np.diff(np.r_[False, rows, False]))
+    return list(zip(edges[::2].tolist(), edges[1::2].tolist()))
+
+
+def fit_letters(im, word, heights, body):
+    runs = ink_runs(im)
+    if not runs:
+        return im, im.height
+    start, end = runs[0][0], runs[-1][1]
+    stem = plain(word)
+    has_tail = desc(word) or "j" in stem
+    dot = None
+    if (tones[-1] in ud.normalize("NFD", word) and not has_tail
+            and len(runs) > 1 and runs[-1][0] >= start + (end - start) * .68):
+        dot = im.crop((0, runs[-1][0], im.width, end))
+        runs.pop()
+        end = runs[-1][1]
+    # A detached upper mark can otherwise consume half the height of a vowel.
+    # Retain all ink and size the underlying letter independently.
+    accent = None
+    if len(runs) > 1 and (tone(word) or any(c in "iăâêôĂÂÊÔơưƠƯ" for c in word)):
+        gaps = [(b-a, a, b) for (_, a), (b, _) in zip(runs, runs[1:])
+                if a-start <= .43*(end-start) and b-start <= .62*(end-start)]
+        if gaps:
+            _, last, first = max(gaps)
+            accent = im.crop((0, start, im.width, last))
+            start = first
+    ascent, tail = word_metrics(word, heights, body)
+    if accent:
+        # A dot on i and a circumflex are above the body. Tall letters in
+        # the same syllable still require their full ascender height.
+        ascent = max([body] + [heights.get(c, body) for c in stem
+                                if c in "bđdfhkl" or c.isupper()])
+        if len(stem) == 1 and stem in "ĂÂÊÔ":
+            ascent = 53
+        if len(stem) > 1 and any(c in "ăâêôơư" for c in stem):
+            ascent = max(ascent, 45)
+    if dot:
+        tail = 1
+    if len(stem) == 1 and stem in "gjpqy" and not tone(word):
+        ascent, tail = body, 21
+    height = max(1, round(ascent + tail))
+    core = im.crop((0, start, im.width, end))
+    if core.height != height:
+        core = core.resize((im.width, height), Image.Resampling.LANCZOS)
+    base = round(ascent)
+    if len(word) > 1 and (has_tail or tail == 1):
+        ink = np.asarray(core) > 60
+        bottoms = height - ink[::-1, ink.any(axis=0)].argmax(0)
+        if len(bottoms):
+            # Avoid using the last pixel of an exit flourish as the baseline.
+            observed = np.percentile(bottoms, 63 if has_tail else 86)
+            base = round(np.clip(observed, base - (5 if has_tail else 3), base + 3))
+    if accent:
+        cap = 9 if word == "i" else 14
+        h = int(np.clip(accent.height, 5, cap))
+        accent = accent.resize((im.width, h), Image.Resampling.LANCZOS)
+        gap = 5 if word == "i" else 4
+        base += h + gap
+        combined = Image.new("L", (im.width, h + gap + height))
+        combined.paste(accent)
+        combined.paste(core, (0, h + gap))
+        core = combined
+    if dot:
+        dot = dot.resize((im.width, int(np.clip(dot.height, 5, 9))), Image.Resampling.LANCZOS)
+        top = max(core.height + 3, base + 5)
+        combined = Image.new("L", (im.width, top + dot.height))
+        combined.paste(core)
+        combined.paste(dot, (0, top))
+        core = combined
+    return core, base
+
+
+def compact_marks(im, base):
+    # Move detached ink toward the body, never the body toward the mark.
+    runs = ink_runs(im)
+    for (_, end), (start, _) in reversed(list(zip(runs, runs[1:]))):
+        gap = start - end
+        if gap <= 6:
+            continue
+        remove = gap - 5
+        dst = Image.new("L", (im.width, im.height - remove))
+        dst.paste(im.crop((0, 0, im.width, end)))
+        dst.paste(im.crop((0, start, im.width, im.height)), (0, end + 5))
+        if start <= base:
+            base -= remove
+        im = dst
+    return im, base
+
+
+# Adjacent rejected pen strokes on three original scans. Fingerprints keep
+# these trims specific to the reviewed bitmaps, even after a profile rename.
+SCAN_TRIMS = {("5", 3135139331): 44, ("n", 2249023320): 17, ("I", 2117721040): 42}
+
+
+def calibrate_samples(index, images, advances):
     """Fit joined samples to the profile's single-letter metrics in memory."""
     heights = {
         c: float(np.median([b for _, b, _ in entries]))
         for c, entries in index.items() if len(c) == 1 and c.isalpha()
     }
     body = float(np.median([heights.get(c, 35) for c in "acemnouvx"]))
+    digit_widths = [images[k].width for s, vs in index.items()
+                    if s.isdigit() for k, _, _ in vs]
+    digit_limit = round(np.median(digit_widths) * 1.55) if digit_widths else 0
     for label, entries in index.items():
-        if len(label) == 1:
+        if label in ("5", "n", "I", "đã"):
+            for entry in entries:
+                key = entry[0]
+                im = images[key]
+                fingerprint = zlib.crc32(im.tobytes())
+                left = SCAN_TRIMS.get((label, fingerprint))
+                if left:
+                    images[key] = im.crop((left, 0, im.width, im.height))
+                if label == "đã" and fingerprint == 1865894747:
+                    # Incomplete second letter. Compose it from the same hand.
+                    entry[2] = "incomplete"
+        if label.isdigit():
+            for key, _, _ in entries:
+                im = images[key]
+                if im.width > digit_limit:
+                    images[key] = im.resize((digit_limit, im.height), Image.Resampling.LANCZOS)
+            continue
+        if not any(c.isalpha() for c in label):
             continue
         word = label.lstrip("~")
         for entry in entries:
             key, _, kind = entry
             im = images[key]
             if kind == "short" or label.startswith("@"):
-                images[key], entry[1] = fit_shorthand(im, body)
-                continue
-            base, tail = word_metrics(word, heights, body)
-            target = base + tail
-            height = max(1, round(target))
-            if height != im.height:
-                images[key] = im.resize((im.width, height), Image.Resampling.LANCZOS)
-            entry[1] = round(base)
+                im, base = fit_shorthand(im, body)
+            else:
+                im, base = fit_letters(im, word, heights, body)
+                if len(word) == 1 and word in advances:
+                    # Advances exclude overlapping entry and exit strokes.
+                    advance = advances[word]
+                    limit = max(23, round(advance * 1.45))
+                    width = int(np.clip(im.width, round(advance * .72), limit))
+                    if width != im.width:
+                        im = im.resize((width, im.height), Image.Resampling.LANCZOS)
+            images[key], entry[1] = compact_marks(im, base)
 
 
 def switch(name):
@@ -105,7 +227,7 @@ def switch(name):
     meta = json.loads((target / "model.json").read_text("utf8"))
     with np.load(target / "ink.npz", allow_pickle=False) as raw:
         images = {k: Image.fromarray(raw[k]) for k in raw}
-    calibrate_samples(meta["index"], images)
+    calibrate_samples(meta["index"], images, meta["advances"])
     if meta.get("source") == "NV4" and all(meta["index"].get(c) for c in letters):
         meta["advances"] = refit_advances(meta["index"], images)
     profile, model, bank, masks, shorts, cal = (
@@ -250,7 +372,11 @@ def patch(s, rng):
     if c == "i" and t != tones[-1]:
         ar = np.asarray(a).copy()
         if len(s) == 1:
-            ar[: max(0, b - 32)] = 0
+            runs = ink_runs(a)
+            if len(runs) > 1:
+                ar[:runs[-1][0]] = 0
+            else:
+                ar[:max(0, b - 35)] = 0
         else:
             tx = 0 if ix == 0 else int(a.width * 0.57)
             ar[: max(0, b - 34), tx : tx + int(a.width * 0.39)] = 0
@@ -270,38 +396,35 @@ def patch(s, rng):
             if ix == 0
             else frac + (1 - frac) * (0.50 if len(stem) == 2 else 0.29)
         )
-    if c.lower() in "ơư":
-        xc -= 2
-    if c.lower() in "âăêô" and t != tones[-1]:
-        ar = np.array(a)
-        limit = round(b - (39 if c.islower() else 52))
-        if limit > 0:
-            yy, xx = np.where(ar[:limit] > 80)
-            near = xx[abs(xx - xc) < 15]
-            if len(near) > 4:
-                xc = 0.45 * xc + 0.55 * np.median(near)
+    ar = np.asarray(a)
+    if len(stem) == 1:
+        band = ar[max(0, b-32):b]
+        xs = np.nonzero(band > 65)[1]
+        if len(xs):
+            xc = float(np.median(xs))
     if t == tones[-1]:
-        left = round(xc - m.width * 0.5)
-        y = 9
+        # Keep the lower dot close, but clear the descending stroke of y.
+        if c == "y":
+            region = ar[b:]
+            candidates = range(0, a.width + 1)
+            xc = min(candidates, key=lambda x: (
+                np.count_nonzero(region[:, max(0, x-m.width//2-2):x+m.width//2+3] > 50),
+                abs(x-xc)))
+        left = round(xc - m.width * .5)
+        y = 5
     else:
-        left = round(xc - m.width * 0.5) + rng.choice([0, 1, 2])
-        region = np.asarray(a)[:, max(0, left) : max(1, left + m.width)]
-        ys = np.where(region > 79)[0]
-        ymax = min(int(ys.min()) - b if len(ys) else -34, -31)
-        gap = int(np.clip(cal.get("gap", 8) * 0.74, 5, 8)) + rng.choice([-1, 0, 1])
-        if c.lower() in "âêô":
-            # Dienkon: anchor relative to the ink of the actual circumflex, not the advance.
-            cap = np.asarray(a)
-            cx = np.where(cap[: max(6, round(b - (38 if c.islower() else 51)))] > 70)[1]
-            anchor = float(np.median(cx)) if len(cx) else xc
-            shift = rng.uniform(0.38, 0.46) * a.width
-            left = round(anchor + shift - m.width / 2)
-            ymax = -b
-            gap = rng.choice([2, 3, 4])
-        elif c.lower() == "ă":
-            gap = 4
-            left = round(xc + 7 - m.width * 0.5)
-        y = ymax - gap - m.height
+        if c.lower() in "âăêô":
+            # Attach the tone to the actual cap, including very wide samples.
+            xs = np.nonzero(ar[:max(1, b-(36 if c.islower() else 53))] > 65)[1]
+            if len(xs):
+                xc = float(np.median(xs))
+            xc += min(8, round(a.width * .21))
+        left = round(xc - m.width * .5) + rng.choice([-1, 0, 1])
+        region = ar[:, max(0, left-2):left+m.width+2]
+        ys = np.flatnonzero((region > 65).any(axis=1))
+        top = int(ys[0]) - b if len(ys) else -b
+        gap = rng.choice([3, 4, 4, 5])
+        y = top - gap - m.height
     return merge([(a, 0, -b), (m, left, y)])
 
 
@@ -317,6 +440,11 @@ def fallback(s):
     x, y, r, z = font.getbbox(s, anchor="ls")
     a = Image.new("L", (max(1, r - x + 4), max(1, z - y + 4)))
     ImageDraw.Draw(a).text((2 - x, 2 - y), s, font=font, anchor="ls", fill=215)
+    if s.isdigit():
+        runs = ink_runs(a)
+        if runs:
+            top, end = runs[0][0], runs[-1][1]
+            return scale(a.crop((0, top, a.width, end)), 1, 53 / (end-top)), 52
     return a, 2 - y
 
 
@@ -421,6 +549,7 @@ class Writer:
             len(s) == 1
             or (
                 s in bank
+                and all(e[2] != "incomplete" for e in bank[s])
                 and (
                     s.startswith("@")
                     or s
@@ -496,7 +625,17 @@ class Writer:
             expected += 12 * s[0].isupper()
             sx *= np.clip(expected / im.width, 0.75, 1.12)
         result = scale(im, sx, sy)
-        return result, round(off * result.height / im.height) + rng.choice([-1, 0, 0, 0, 1])
+        base = round(off * result.height / im.height) + rng.choice([-1, 0, 0, 0, 1])
+        if tone(s) or s.startswith("@"):
+            result, base = compact_marks(result, base)
+        if (s.isalpha() and not desc(s) and "j" not in s
+                and tones[-1] not in ud.normalize("NFD", s)):
+            # Mesh distortion and rounding can accumulate a second baseline shift.
+            rows = ink_runs(result)
+            if rows:
+                bottom = rows[-1][1]
+                base = min(bottom + 2, max(bottom - 4, base))
+        return result, base
 
     def units(self, text, encoded=False):
         # Whitespace chunks keep punctuation and quotes attached to their words.
