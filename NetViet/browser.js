@@ -69,7 +69,7 @@ window.netViet = (() => {
   function engine(op, args, files, scans) {
     if (!worker) {
       toast("Đang chuẩn bị nét chữ lần đầu…");
-      worker = new Worker("./worker.js?v=5");
+      worker = new Worker("./worker.js?v=6");
       worker.onmessage = ({ data: { id, result, error } }) => {
         const cb = calls.get(id);
         calls.delete(id);
@@ -236,7 +236,9 @@ window.netViet = (() => {
       }
     }
     return {
-      id: crypto.randomUUID(),
+      id:
+        crypto.randomUUID?.() ??
+        crypto.getRandomValues(new Uint32Array(4)).join("-"),
       pages,
       c,
       family,
@@ -247,6 +249,22 @@ window.netViet = (() => {
       count: pages.length,
       abbr: 0,
     };
+  }
+  function fontWord(ctx, j, t) {
+    ctx.font = (j.type && t.head ? "bold " : "") + '100px "' + j.family + '"';
+    ctx.textAlign = "center";
+    if (t.patch) {
+      ctx.drawImage(
+        t.patch,
+        (-t.w * 50) / (t.sx * t.size),
+        -82,
+        (t.w * 100) / (t.sx * t.size),
+        100,
+      );
+    } else {
+      ctx.fillText(t.text, 0, 0);
+      if (ctx.lineWidth > 1) ctx.strokeText(t.text, 0, 0);
+    }
   }
   async function paint(j, n, dpi) {
     if (j.personal) return engine("page", { page: n, id: j.id, dpi });
@@ -288,35 +306,68 @@ window.netViet = (() => {
           0,
           0,
         );
-        ctx.font = (type && t.head ? "bold " : "") + '100px "' + family + '"';
         ctx.scale(t.size / 100, t.size / 100);
-        ctx.textAlign = "center";
-        ctx.fillText(t.text, 0, 0);
-        if (thick) {
-          ctx.lineWidth = (thick * 100) / t.size;
-          ctx.strokeText(t.text, 0, 0);
-        }
+        ctx.lineWidth = thick ? (thick * 100) / t.size : 1;
+        if (!t.erased) fontWord(ctx, j, t);
         ctx.restore();
       }
     const result = await blob(s, dpi === 301 ? "image/jpeg" : "image/png");
     s.width = 0;
     return result;
   }
-  function edit(j, op, d) {
+  async function edit(j, op, d) {
     if (op === "revert") {
       const last = j.history.pop();
       if (!last) throw Error("Không còn thao tác để hoàn tác.");
       for (const [t, old] of last.items) Object.assign(t, old);
       return { page: last.page };
     }
-    const items = d.items
-      .map(([i, k]) => j.pages[d.page][i][k])
-      .map((t) => [t, { ...t }]);
+    let selected = d.items.map(([i, k]) => j.pages[d.page][i][k]);
+    const first = selected[0];
+    if (op === "ink") {
+      const layer = canvas();
+      layer.width = Math.min(
+        3000,
+        Math.ceil((first.w * 300) / first.size / first.sx),
+      );
+      layer.height = 300;
+      const ctx = layer.getContext("2d");
+      ctx.translate(layer.width / 2, 246);
+      ctx.scale((layer.width * first.size * first.sx) / (first.w * 100), 3);
+      ctx.fillStyle = j.c.color;
+      if (!first.erased) fontWord(ctx, j, first);
+      return { src: layer.toDataURL(), label: first.text, base: 0.82 };
+    }
+    let patch;
+    if (op === "retouch") {
+      if (d.repeat)
+        selected = j.pages.flat(2).filter((t) => t.text === first.text);
+      if (!d.erase) {
+        const im = new Image();
+        im.src = "data:image/png;base64," + d.png;
+        await im.decode();
+        patch = canvas();
+        patch.width = im.width;
+        patch.height = im.height;
+        const ctx = patch.getContext("2d");
+        ctx.drawImage(im, 0, 0);
+        ctx.globalCompositeOperation = "source-in";
+        ctx.fillStyle = j.c.color;
+        ctx.fillRect(0, 0, im.width, im.height);
+      }
+    }
+    const items = selected.map((t) => [
+      t,
+      { patch: undefined, erased: false, ...t },
+    ]);
     j.history.push({ items, page: d.page });
     if (j.history.length > 25) j.history.shift();
     for (const [t] of items) {
       if (op === "resize") t.zoom = d.scale;
+      else if (op === "retouch") Object.assign(t, { patch, erased: !!d.erase });
       else {
+        t.patch = undefined;
+        t.erased = false;
         t.angle = Math.random() - 0.5;
         t.tilt = Math.random() - 0.5;
       }
@@ -369,6 +420,14 @@ window.netViet = (() => {
     if (op === "save" && d.kind === "form")
       return download("./NetViet-NV4.pdf?v=3", d.filename);
     if (op === "scan") return scan(d.data);
+    if (op === "photos")
+      return engine(
+        "scan",
+        { count: d.images.length, corners: d.corners },
+        null,
+        d.images,
+      );
+    if (op === "handwriting" || op === "repair") return engine(op, d);
     if (op === "discard") return engine(op, d);
     if (op === "list")
       return {

@@ -6,15 +6,15 @@
     <link rel="icon" href="data:," />
     <title>Nét Việt • Bàn viết</title>
     <link rel="stylesheet" href="./style.css" />
-    <link rel="stylesheet" href="./studio.css" />
+    <link rel="stylesheet" href="./studio.css?v=6" />
     <link rel="stylesheet" href="./patrick-hand.css">
     <link rel="stylesheet" href="./mali.css">
-    <link rel="stylesheet" href="./web.css?v=2">
+    <link rel="stylesheet" href="./web.css?v=6">
     <script defer src="./lib/index.js"></script>
-    <script defer src="./profiles.js"></script>
-    <script defer src="./browser.js?v=5"></script>
+    <script defer src="./profiles.js?v=6"></script>
+    <script defer src="./browser.js?v=6"></script>
     <script defer src="./icons.js"></script>
-    <script defer src="./app.js?v=2"></script>
+    <script defer src="./app.js?v=6"></script>
   </head>
   <body>
     <header>
@@ -69,16 +69,25 @@
           </button>
         </div>
         <div class="region">
+          <button id="selectMode" aria-pressed="false">Khoanh vùng</button>
+          <button id="multi" aria-pressed="false">Chọn thêm</button>
+          <button id="selectPage">Cả trang</button>
           <span id="hint">Kéo trên trang để chọn chữ</span
-          ><button
+          ><button id="back" disabled title="Hoàn tác sửa nét"><i data-i="Undo2"></i></button>
+          <div id="selectionTools" hidden>
+          <button id="retouch">Sửa nét</button>
+          <button id="eraseWords">Xóa nét</button>
+          <button
             id="again"
             title="Bấm một chữ hoặc kéo vùng, giữ Shift để chọn thêm. Esc để bỏ chọn."
             disabled
           >
             Viết lại vùng</button
-          ><button id="back" disabled title="Hoàn tác viết lại vùng"><i data-i="Undo2"></i></button>
+          >
           <button id="resizeRegion" disabled title="Áp dụng cỡ chữ cho vùng đã khoanh">Áp dụng cỡ chữ</button>
           <label class="region-control">Cỡ vùng <input id="regionScale" type="range" min="0.85" max="1.2" step="0.01" value="1" /><output id="regionScaleVal">100%</output></label>
+          <button id="unpick">Bỏ chọn</button>
+          </div>
         </div>
         <div id="viewport">
           <div id="sheet">
@@ -163,6 +172,7 @@
       <div id="content"></div>
     </dialog>
     <div id="toast" hidden></div>
-    <script defer src="./studio.js?v=3"></script>
-  </body>
+    <script defer src="./studio.js?v=6"></script>
+  <script defer src="./prompts.js?v=6"></script>
+<script defer src="./mobile.js?v=6"></script></body>
 </html>

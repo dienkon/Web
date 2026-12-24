@@ -165,6 +165,13 @@ def align(im):
             im.crop((x0, y0, x0 + round(0.123 * w), y0 + round(0.088 * h))), w / 42
         )
         pts.append((x + x0, y + y0))
+    return rectify(im, pts)
+
+
+def rectify(im, pts):
+    """Map the four NV4 squares (TL, TR, BL, BR) onto the printed grid."""
+    if len(pts) != 4 or any(not (0 <= x < im.width and 0 <= y < im.height) for x, y in pts):
+        raise ValueError("Chọn tâm bốn mốc đen trên phiếu.")
     mat = []
     v = []
     for (x, y), (a, b) in zip([(12, 12), (198, 12), (12, 285), (198, 285)], pts):
@@ -246,8 +253,31 @@ def extract_page(p, im):
     return result
 
 
+def suspects(result):
+    """Quarantine outlying repeats, preserving the only copy of a required mark."""
+    groups = {}
+    for key, (label, a) in result.items():
+        if a is not None:
+            groups.setdefault(label, []).append((key, a))
+    issues = {}
+    for label, group in groups.items():
+        if len(group) < 2 or label.startswith("@"):
+            continue
+        ratios = [a.shape[1] / a.shape[0] for _, a in group]
+        weights = [np.count_nonzero(a > 80) for _, a in group]
+        for (key, a), ratio, weight in zip(group, ratios, weights):
+            if weight > 1.8 * min(weights) and ratio > 1.45 * min(ratios):
+                issues[key] = "Nét thừa hoặc viết đè"
+            elif weight < .28 * max(weights) and ratio < .45 * max(ratios):
+                issues[key] = "Có thể thiếu nét"
+        if all(k in issues for k, _ in group):
+            issues.pop(group[int(np.argmax(weights))][0])
+    return issues
+
+
 def review(result):
     out = []
+    issues = suspects(result)
     for key, (s, a) in result.items():
         thumb = ""
         if a is not None:
@@ -261,7 +291,8 @@ def review(result):
                 key=key,
                 label=display(s),
                 tag=s,
-                required=s in letters + letters.upper() + tones,
+                required=len(s) == 1 and s in letters + letters.upper() + tones,
+                warning=issues.get(key, ""),
                 thumb=thumb,
             )
         )

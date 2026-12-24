@@ -126,6 +126,54 @@ pending = None
 history = []
 
 
+def record_edit(page, before):
+    history.append((page, before))
+    if len(history) > 25:
+        history.pop(0)
+    return dict(page=page, undo=len(history), changed=len(before))
+
+
+def retouch(pages, d, preview):
+    """Edit copies in the current layout. Keep profile masks and text intact."""
+    page = int(d["page"])
+    selected = {tuple(pair) for pair in d["items"]}
+    if not 0 <= page < len(pages) or not selected:
+        raise ValueError("Hãy chọn chữ trên trang hiện tại.")
+    for i, j in selected:
+        if not (0 <= i < len(pages[page]) and 0 <= j < len(pages[page][i])):
+            raise ValueError("Vùng chọn không hợp lệ.")
+    i, j = min(selected)
+    source = pages[page][i][j][0]
+    text = source.info["item"]
+    if preview:
+        layer = Image.new("RGBA", source.size, "#073085")
+        layer.putalpha(source)
+        label = re.sub("\ue000([0-9]+)\ue001", lambda m: w.shorts[int(m[1])], text)
+        return dict(src=img(layer), label=label, base=source.info["base"]/source.height)
+    patch = None
+    if not d.get("erase"):
+        if len(selected) != 1:
+            raise ValueError("Chọn một cụm để vẽ lại.")
+        with Image.open(io.BytesIO(decode(d["png"]))) as layer:
+            if layer.format != "PNG" or layer.mode != "RGBA" or max(layer.size) > 4096:
+                raise ValueError("Nét vẽ không hợp lệ.")
+            patch = layer.getchannel("A")
+    repeat = d.get("repeat") and len(selected) == 1
+    changes = []
+    for p in range(len(pages)) if repeat else [page]:
+        for i, row in enumerate(pages[p]):
+            for j, (old, x, y, u) in enumerate(row):
+                if not (old.info["item"] == text if repeat else (i, j) in selected):
+                    continue
+                mask = (Image.new("L", old.size) if patch is None
+                        else patch.resize(old.size, Image.Resampling.LANCZOS))
+                mask.info.update(old.info)
+                changes.append((p, i, j, row[j], (mask, x, y, u)))
+    for p, i, j, _, new in changes:
+        pages[p][i][j] = new
+    return record_edit(page, [(p, i, j, old) for p, i, j, old, _ in changes])
+
+
 def positions(page):
     return [
         [
@@ -183,19 +231,18 @@ def reroll(pages, c, d):
                 out = old.point(lambda x: round(x * 0.94))
             out.info.update(old.info)
             changes.append((i, j, (out, x, y, u)))
-            before.append((i, j, row[j]))
+            before.append((page, i, j, row[j]))
     if not changes:
         raise ValueError("Hãy chọn chữ trên trang hiện tại.")
     for i, j, record in changes:
         pages[page][i][j] = record
-    history.append((page, before))
-    if len(history) > 25:
-        history.pop(0)
-    return dict(page=page, undo=len(history), changed=len(changes))
+    return record_edit(page, before)
 
 
 def resize_selected(pages, d):
     page = int(d["page"])
+    if not 0 <= page < len(pages):
+        raise ValueError("Trang không hợp lệ.")
     selected = set(tuple(z) for z in d["items"])
     scale = float(d.get("scale", 1.0))
     if not selected:
@@ -207,20 +254,20 @@ def resize_selected(pages, d):
         for j, (old, x, y, u) in enumerate(row):
             if (i, j) not in selected:
                 continue
-            before.append((i, j, row[j]))
+            before.append((page, i, j, row[j]))
             # Keep the original mask and enlarge its layout slot. The previous
             # implementation pasted a larger mask into the old bitmap, which
             # clipped the left and right strokes at 110% and above.
-            width = old.width * u
-            baseline = old.info["base"] * u
-            new_u = u * scale
-            new_x = x - (width * (scale - 1) / 2)
-            new_y = y - baseline * (scale - 1)
+            # Percentages refer to the original size, also after a retouch.
+            new_u = old.info.setdefault("initial_unit", u) * scale
+            new_x = x - old.width * (new_u - u) / 2
+            new_y = y - old.info["base"] * (new_u - u)
             changes.append((i, j, (old, new_x, new_y, new_u)))
+    if not changes:
+        raise ValueError("Hãy chọn chữ trên trang hiện tại.")
     for i, j, record in changes:
         pages[page][i][j] = record
-    history.append((page, before))
-    return dict(page=page, undo=len(history), changed=len(changes))
+    return record_edit(page, before)
 
 
 def action(op, d):
@@ -263,6 +310,10 @@ def action(op, d):
     if not job or job[0] != d.get("id"):
         raise ValueError("Bản xem trước đã thay đổi. Hãy cập nhật nội dung.")
     uid, pages, c, name = job
+    if op in ("ink", "retouch"):
+        if name != w.profile.name:
+            w.switch(name)
+        return retouch(pages, d, op == "ink")
     if op == "positions":
         return dict(boxes=positions(pages[int(d["page"])]), undo=len(history))
     if op == "resize":
@@ -275,8 +326,8 @@ def action(op, d):
         if not history:
             raise ValueError("Không còn lần viết lại để hoàn tác.")
         page, old = history.pop()
-        for i, j, record in old:
-            pages[page][i][j] = record
+        for p, i, j, record in old:
+            pages[p][i][j] = record
         return dict(page=page, undo=len(history))
     if op == "page":
         im = w.render(pages[int(d["page"])], c, d.get("dpi", 144))

@@ -269,3 +269,27 @@
     padding-bottom: 12px;
   }
 }
+
+#selectionTools,.padTools,.repeatLabel {display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+#selectMode {display:none}
+@media(max-width:940px),(pointer:coarse){
+  #selectMode {display:flex}
+  #hits:not(.drawing) {touch-action:pan-x pan-y pinch-zoom}
+}
+.region {flex-wrap:wrap}
+.region button[aria-pressed=true],.studio button[aria-pressed=true] {background:var(--teal);color:white}
+#eraseWords {color:#993c2f}
+.padBox {display:grid;place-items:center;background:#edf3f1;padding:10px;border-radius:14px}
+.padBox canvas {
+  touch-action:none;cursor:crosshair;user-select:none;display:block;height:auto;
+  background:linear-gradient(to bottom, transparent var(--base),#bdd2e0 var(--base),#bdd2e0 calc(var(--base) + 1px),transparent calc(var(--base) + 1px)), white;
+  box-shadow:0 1px 4px #07393416;
+}
+.padTools {margin:10px 0}
+.padTools button {padding-inline:10px;flex:1}
+.padTools input[type=range] {flex:1;min-width:95px;margin:12px 5px;background:#cedeD9}
+.repeatLabel {flex-wrap:nowrap;line-height:1.4;font-size:14px;cursor:pointer}
+.repeatLabel input {width:20px;height:20px;flex:none}
+#mtitle {overflow-wrap:anywhere;min-width:0}
+.studio #mtitle {white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+.studio .tile small {color:#a13c2b}

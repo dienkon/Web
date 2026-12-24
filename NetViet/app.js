@@ -270,9 +270,13 @@ editor.addEventListener('paste', () => {
   if (editor.value === demoText && !editor.selectionStart && !editor.selectionEnd) editor.select()
 })
 function replace(text, name) {
-  editor.focus()
-  editor.select()
-  document.execCommand('insertText', false, text)
+  if (matchMedia('(max-width: 940px)').matches) {
+    editor.value = text
+  } else {
+    editor.focus()
+    editor.select()
+    document.execCommand('insertText', false, text)
+  }
   if (!text) editor.value = ''
   editor.selectionStart = editor.selectionEnd = 0
   editor.scrollTop = 0
@@ -489,7 +493,7 @@ bind('profiles', async () => {
     }
     row().append(item)
   }
-  row().append(button('Học chữ từ phiếu PDF', () => window.startTraining(), 'primary'))
+  row().append(button('Học chữ mới', () => window.startTraining(), 'primary'))
   row().append(
     button(
       'Nhập hồ sơ có sẵn',
@@ -550,7 +554,7 @@ bind('help', () => {
     ],
     [
       'Học chữ mới',
-      'Tải phiếu NV4, điền trang 1 và các trang tự chọn, quét PDF rồi xem lại từng ô trước khi lưu hồ sơ.',
+      'Viết 63 mẫu trên màn hình hoặc chụp, chọn ảnh hay quét PDF của phiếu NV4. Bấm Viết lại từng ô để bổ sung mẫu thiếu.',
     ],
     [
       'Đánh máy',
@@ -558,7 +562,7 @@ bind('help', () => {
     ],
     [
       'Chọn chữ',
-      'Bấm một tiếng hoặc kéo vùng rồi chọn Viết lại vùng. Giữ Shift để chọn thêm, Esc để bỏ chọn. Hoàn tác bằng nút mũi tên bên cạnh. Đổi nội dung, bố cục hoặc hồ sơ sẽ dựng lại cả bài.',
+      'Bấm một tiếng hoặc kéo vùng rồi chọn Viết lại vùng. Bật Khoanh vùng trên điện thoại để kéo chọn. Dùng Chọn thêm hoặc giữ Shift để chọn nhiều cụm. Chọn một cụm rồi bấm Sửa nét để vẽ, tẩy hoặc sửa mọi cụm giống hệt trong bài. Hoàn tác bằng nút mũi tên bên cạnh. Đổi nội dung, bố cục hoặc hồ sơ sẽ dựng lại cả bài.',
     ],
     [
       'Nét chữ',
