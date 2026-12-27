@@ -2,7 +2,7 @@ import { useLayoutEffect, useState, type RefObject } from 'react';
 import { getQualitySettings, type QualityTier } from '../vfx/quality';
 
 const pixelBudgets: Record<QualityTier, number> = {
-  potato: 600_000, low: 1_000_000, medium: 1_800_000, high: 2_800_000, ultra: 4_000_000,
+  potato: 600_000, low: 1_400_000, medium: 2_200_000, high: 2_800_000, ultra: 4_000_000,
 };
 
 /** A DPR cap alone still allocates enormous framebuffers on 4K/Retina displays. */

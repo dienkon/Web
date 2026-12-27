@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { resolveReactionProgram } from '../src/vfx/programs/resolver';
-import { ensureSharedCatalogRuntimeIndex } from '../src/vfx/programs/sharedCatalogBridge';
+import { compileSharedCatalogEntryToProgram, ensureSharedCatalogRuntimeIndex } from '../src/vfx/programs/sharedCatalogBridge';
 import { validateProgram } from '../src/shared/programSchema';
 
 describe('Shared 2,000+ Reaction Catalog Bridge in Lab 3D', () => {
@@ -56,6 +56,24 @@ describe('Shared 2,000+ Reaction Catalog Bridge in Lab 3D', () => {
     ], { temperature_c: 220, isHeated: true });
     expect(hot.provenance).not.toBe('fallback');
     expect(hot.program.chemistry.species.some(s => s.role === 'product' && s.formula === 'O2')).toBe(true);
+  });
+
+  it('distinguishes gas evolution in a solution from dry decomposition', async () => {
+    const index = await ensureSharedCatalogRuntimeIndex();
+    const sample = (gas: string, wet: boolean) => {
+      const entry = index!.entries.find(e => e.products.some(p => p.formula === gas && p.phase === 'g')
+        && e.reactants.some(r => r.phase === 'aq' || r.phase === 'l') === wet
+        && (wet || e.family === 'thermal'));
+      expect(entry).toBeDefined();
+      return compileSharedCatalogEntryToProgram(entry!)!.visual;
+    };
+    const dry = sample('O2', false);
+    expect(dry.after.gasesOffgassed.some(g => g.species === 'O2')).toBe(true);
+    expect(dry.after.turbidity).toBe(0);
+    expect(dry.timeline.some(a => ['nucleateBubbles', 'precipitateNucleation', 'liquidSwirl'].includes(a.atom))).toBe(false);
+    const wet = sample('CO2', true);
+    expect(wet.timeline.some(a => a.atom === 'nucleateBubbles')).toBe(true);
+    expect(wet.timeline.some(a => a.atom === 'heavyVaporPour')).toBe(false);
   });
 
   it('keeps non-reactive NaCl + KNO3 as conservative fallback', async () => {

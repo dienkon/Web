@@ -38,7 +38,7 @@ export const QUALITY_CONFIGS: Record<QualityTier, QualitySettings> = {
   high: {
     dprMax: 1.5,
     glassTransmission: true,
-    transmissionResolutionScale: 0.75,
+    transmissionResolutionScale: 0.85,
     usePostFX: true,
     useN8AO: false,
     useBloom: true,
@@ -48,27 +48,27 @@ export const QUALITY_CONFIGS: Record<QualityTier, QualitySettings> = {
     maxLiveParticles: 1800,
     tableReflector: false,
     heatHaze: true,
-    shadowBudget: 1024,
+    shadowBudget: 2048,
   },
   medium: {
-    dprMax: 1.25,
+    dprMax: 1.5,
     glassTransmission: false,
-    transmissionResolutionScale: 0.5,
+    transmissionResolutionScale: 0.65,
     usePostFX: true,
     useN8AO: false,
-    useBloom: false,
+    useBloom: true,
     useSMAA: true,
     useVignette: false,
     particleMultiplier: 0.55,
     maxLiveParticles: 1000,
     tableReflector: false,
     heatHaze: false,
-    shadowBudget: 512,
+    shadowBudget: 1024,
   },
   low: {
-    dprMax: 1.0,
+    dprMax: 1.25,
     glassTransmission: false,
-    transmissionResolutionScale: 0.25,
+    transmissionResolutionScale: 0.35,
     usePostFX: false,
     useN8AO: false,
     useBloom: false,
@@ -78,7 +78,7 @@ export const QUALITY_CONFIGS: Record<QualityTier, QualitySettings> = {
     maxLiveParticles: 550,
     tableReflector: false,
     heatHaze: false,
-    shadowBudget: 512,
+    shadowBudget: 1024,
   },
   potato: {
     dprMax: 0.75,
@@ -132,8 +132,8 @@ function isMobileOrLowPowerDevice(): boolean {
 
 function defaultAutoTier(rendererClass: 'unknown' | 'software' | 'hardware'): QualityTier {
   if (rendererClass === 'software') return 'potato';
-  if (isMobileOrLowPowerDevice()) return 'low';
-  return 'medium';
+  if (isMobileOrLowPowerDevice()) return 'medium';
+  return 'high';
 }
 
 export const useQualityStore = create<QualityStoreState>((set, get) => ({

@@ -1,3 +1,4 @@
+import { afterInflow, recordResidues } from './residualContact';
 import type { VesselState } from '../types/chemistry';
 import type { ActiveKineticsState, Language } from '../store/useAppStore';
 import { executeMultiStepReactions } from './chemistryEngine';
@@ -12,7 +13,8 @@ import { isLandoltCandidate } from '../science/landoltClock';
 
 /** One chemistry path for already-metered liquid samples. Reagent molarity is
  * taken from the sample ledger, never reconstructed from a stock bottle. */
-export function reactAliquotMixture(vessel: VesselState, language: Language, isHeated: boolean) {
+export function reactAliquotMixture(vessel: VesselState, language: Language, isHeated: boolean, before?: VesselState) {
+  if (before?.residualContacts) vessel = { ...vessel, residualContacts: afterInflow(before, vessel.contents) };
   const sodium = planSodiumWater(vessel, language);
   if (sodium) return sodium;
   const metalAcid = planMetalAcid(vessel, language);
@@ -33,7 +35,7 @@ export function reactAliquotMixture(vessel: VesselState, language: Language, isH
       liquidColor: solutionIndicatorColor(vessel.contents, chemistry.finalPh) ?? vessel.liquidColor } : {}) },
     mixResult: null, kinetics: null as ActiveKineticsState | null,
   };
-  const aluminum = planAluminumMaterialReaction(vessel, chemistry);
+  const aluminum = planAluminumMaterialReaction(vessel, chemistry, language);
   if (aluminum) return aluminum;
   const recipe = getReactionVfxRecipe(reaction.reactionId);
   const kinetics: ActiveKineticsState = {
@@ -44,7 +46,8 @@ export function reactAliquotMixture(vessel: VesselState, language: Language, isH
     precipitateColor: chemistry.precipitateColor, precipitateSubstance: chemistry.precipitateSubstance,
     dissolvingReactants: [], targetTemp: chemistry.finalTemperature_c,
   };
-  return { vessel: { ...vessel, contents: chemistry.updatedContents, stockMotion: chemistry.stockMotion ?? vessel.stockMotion,
+  return { vessel: { ...vessel, residualContacts: recordResidues(vessel, chemistry.updatedContents,
+    chemistry.reactionsOccurred.map(step => step.match.reactants)), contents: chemistry.updatedContents, stockMotion: chemistry.stockMotion ?? vessel.stockMotion,
     volume_ml: chemistry.finalVolume_ml, volume: vessel.capacity_ml > 0 ? chemistry.finalVolume_ml / vessel.capacity_ml : 0,
     substances: chemistry.updatedSubstances, ph: chemistry.finalPh, phModel: chemistry.phModel,
     phReferenceTemperature_c: chemistry.phReferenceTemperature_c,

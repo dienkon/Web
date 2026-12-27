@@ -295,6 +295,26 @@ describe('burette delivery material and interaction guards', () => {
     expect(Object.values(final.spills).reduce((sum, spill) => sum + spill.volume_ml, 0)).toBeCloseTo(.02, 12);
   });
 
+  it('reserves headroom for airborne drops and closes before a second dose can overflow',()=>{
+    const state=useAppStore.getState();
+    const v=receiver();
+    v.mass_g=v.volume_ml=99.93;
+    v.contents=[{formula:'H2O',phase:'l',mass_g:99.93,moles:99.93/18.015}];
+    useAppStore.setState({vessels:{receiverA:v}});
+    state.updateBurette({currentVolume_ml:1,isDispensing:true});
+    for(let i=0;i<3;i++)state.dispenseBuretteDrop('receiverA');
+    const pending=useAppStore.getState();
+    expect(pending.buretteFlights).toHaveLength(2);
+    expect(pending.burette.currentVolume_ml).toBeCloseTo(.93,10);
+    expect(pending.burette.isDispensing).toBe(false);
+    expect(pending.vessels.receiverA.volume_ml).toBe(99.93);
+    state.advanceBuretteFlights(1);
+    const final=useAppStore.getState();
+    expect(final.vessels.receiverA.volume_ml).toBeCloseTo(100,10);
+    expect(final.inFlightPours).toHaveLength(0);
+    expect(final.titrationHistory.at(-1)?.volumeAdded_ml).toBeCloseTo(.07,10);
+  });
+
   it('routes the excess over the rim when a receiver fills during flight', () => {
     const state = useAppStore.getState();
     state.updateBurette({ currentVolume_ml: .05 });

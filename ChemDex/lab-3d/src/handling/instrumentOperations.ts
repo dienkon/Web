@@ -1,3 +1,4 @@
+import {MIN_BURETTE_FLOW} from './buretteFlow';
 import { useAppStore } from '../store/useAppStore';
 import type { VesselState } from '../types/chemistry';
 import { calculateVesselMass, LAB_PHYSICS } from '../engine/interactionEngine';
@@ -52,9 +53,9 @@ export function instrumentTargetProblem(tool: InstrumentId, vessel: VesselState 
   return null;
 }
 
-export function aspiratePipette(requested_ml = 10): InstrumentResult {
+export function aspiratePipette(requested_ml = 10, sourceId?: string): InstrumentResult {
   const state = useAppStore.getState();
-  const source = resolveInstrumentTarget();
+  const source = sourceId === undefined ? resolveInstrumentTarget() : state.vessels[sourceId] ?? null;
   const problem = instrumentTargetProblem('pipette', source);
   if (problem || !source) return result('pipette', false, problem ?? 'Không có mẫu.');
   if (state.isSimulationPaused) return result('pipette', false, 'Tiếp tục mô phỏng trước khi hút mẫu.');
@@ -200,9 +201,9 @@ export function tareBalance(): InstrumentResult {
   return result('balance', true, `Đã trừ bì ${raw.toFixed(3)} g.`);
 }
 
-export function alignSelectedVessel(tool: 'balance' | 'burette'): InstrumentResult {
+export function alignSelectedVessel(tool: 'balance' | 'burette', vesselId?:string): InstrumentResult {
   const state = useAppStore.getState();
-  const vessel = resolveInstrumentTarget();
+  const vessel = vesselId===undefined ? resolveInstrumentTarget() : state.vessels[vesselId];
   const problem = instrumentTargetProblem(tool, vessel);
   if (problem || !vessel) return result(tool, false, problem ?? 'Không có bình.');
   if (state.draggingVesselId || useToolDockStore.getState().dragging)
@@ -268,8 +269,16 @@ export function serviceBurette(action: 'fill' | 'discard', stockId?: BuretteStoc
     : `Đã thu gom ${volume_ml.toFixed(2)} mL vào chất thải.`, volume_ml);
 }
 
+export function beginBuretteControl(){
+  const s=useAppStore.getState();
+  if(s.draggingVesselId||useToolDockStore.getState().dragging)return;
+  s.setActiveTool('none');
+  s.setMoveMode(!buretteReceiver());
+  useAppStore.setState({buretteControlsOpen:true,leftSidebarOpen:false,rightSidebarOpen:false});
+}
+
 export function setBuretteFlow(flow: number): InstrumentResult {
-  if (!Number.isFinite(flow) || flow < 0.1 || flow > 2) return result('burette', false, 'Lưu lượng phải trong khoảng 0,1–2 mL/s.');
+  if (!Number.isFinite(flow) || flow < MIN_BURETTE_FLOW || flow > 2) return result('burette', false, 'Lưu lượng phải trong khoảng 0,01–2 mL/s.');
   useAppStore.getState().updateBurette({ flowRate_ml_s: flow });
   return result('burette', true, `Lưu lượng mô hình ${flow.toFixed(2)} mL/s.`);
 }
@@ -298,10 +307,9 @@ export function stirSelectedVessel(): InstrumentResult {
     useLessonLabStore.getState().dispatch(session.id, { type: 'stir', active: !session.environment.stirring });
     return result('stirring_rod', true, session.environment.stirring ? 'Đang khuấy mẫu bài học.' : 'Đã dừng khuấy mẫu bài học.');
   }
-  state.stirVessel(vessel.id);
   state.setActiveTool('stirring_rod');
-  if (vessel.substances[0]) state.touchToolChemical('stirring_rod', vessel.substances[0]);
-  return result('stirring_rod', true, `Đã khuấy ${vessel.name}.`);
+  state.stirVessel(vessel.id);
+  return result('stirring_rod', true, `Đang khuấy ${vessel.name}.`);
 }
 
 export async function depositSpatula(): Promise<InstrumentResult> {

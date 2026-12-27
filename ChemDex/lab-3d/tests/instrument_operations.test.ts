@@ -42,6 +42,23 @@ describe('Shared keyboard and 3D instrument operations', () => {
     useToolDockStore.setState({ positions: {}, dragging: null });
   });
 
+  it('finishes every 0.05 mL squeeze from a 1 mL load, including floating-point tails', () => {
+    useAppStore.getState().setSelectedVesselId('receiver');
+    expect(aspiratePipette(1,'source').ok).toBe(true);
+    for(let i=1;i<=20;i++){
+      expect(dispensePipette(.05,'receiver').ok).toBe(true);
+      const app=useAppStore.getState();
+      expect(app.pipetteFlights).toHaveLength(1);
+      expect(app.vessels.receiver.volume_ml).toBeCloseTo((i-1)*.05,10);
+      app.advancePipetteFlights(30);
+      const after=useAppStore.getState();
+      expect(after.pipetteFlights).toHaveLength(0);
+      expect(after.vessels.receiver.volume_ml).toBeCloseTo(i*.05,10);
+      expect(after.vessels.source.mass_g+after.vessels.receiver.mass_g+(after.pipetteSample?.mass_g??0)).toBeCloseTo(20,10);
+    }
+    expect(useAppStore.getState().pipetteSample).toBeNull();
+  });
+
   it('keeps each solute and sample mass across vessel and tool changes', () => {
     expect(aspiratePipette(10).ok).toBe(true);
     expect(useAppStore.getState().vessels.source.volume_ml).toBe(10);

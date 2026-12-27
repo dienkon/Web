@@ -40,9 +40,9 @@ export const COMPLEXATION_EQUILIBRIA_PROGRAMS: ReactionProgram[] = [
       }
     },
     explain: {
-      observation_vi: 'Dung dịch màu vàng rơm lập tức chuyển sang màu đỏ máu (blood red) cực kỳ đậm đà và rực rỡ.',
+      observation_vi: 'Sau khi thêm KSCN, dung dịch chuyển từ vàng nhạt sang đỏ. So sánh độ đậm màu sau từng giọt.',
       observation_en: 'Pale yellow solution instantly turns deep, intense blood-red upon contact.',
-      why_vi: 'Ion Fe3+ và SCN- tạo phức cation pentaaquathiocyanatoiron(III) có hệ số hấp thụ quang học cực lớn.',
+      why_vi: 'Fe³⁺ kết hợp thuận nghịch với SCN⁻. Mô hình chỉ xét phức 1∶1 ở 25 °C. Độ đậm màu phụ thuộc nồng độ phức trong dung dịch.',
       why_en: 'Charge-transfer complex [Fe(SCN)]2+ possesses a massive molar absorptivity at 447 nm.'
     },
     confidence: 1.0

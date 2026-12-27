@@ -7,6 +7,7 @@
  */
 
 import type { ReactionCatalog, ReactionEntry } from '../../../../shared/chemistry/reaction-catalog.mjs';
+import { loadSharedReactionCatalog } from '../../../../shared/chemistry/catalog-loader.mjs';
 import { inferCatalogVisualProfile, type SharedPrecipitateProfile } from '../../../../shared/chemistry/lab-species-visuals.mjs';
 import { ReactionProgram, validateProgram, type AtomInstance, type SpeciesRole } from '../../shared/programSchema';
 import type { SubstanceContent } from '../../types/chemistry';
@@ -84,9 +85,8 @@ function buildIndex(catalog: ReactionCatalog): CatalogRuntimeIndex {
 export async function ensureSharedCatalogRuntimeIndex(): Promise<CatalogRuntimeIndex | null> {
   if (cachedIndex) return cachedIndex;
   if (!indexPromise) {
-    indexPromise = import('../../../../shared/reaction-catalog.generated.json')
-      .then(mod => {
-        const cat = (mod.default ?? mod) as ReactionCatalog;
+    indexPromise = loadSharedReactionCatalog()
+      .then(cat => {
         if (!cat?.entries?.length) return null;
         cachedIndex = buildIndex(cat);
         return cachedIndex;
@@ -131,9 +131,11 @@ export function compileSharedCatalogEntryToProgram(entry: ReactionEntry): Reacti
   const afterGases: Array<{ species: string; mol: 'fromLedger'; escaped: boolean }> = [];
   let afterPrecip: ReactionProgram['visual']['after']['precipitate'];
 
+  // Dry decomposition has no liquid in which bubbles could nucleate.
+  const liquidContact = species.some(s => s.role === 'reactant' && (s.phase === 'aq' || s.phase === 'l'));
   // 1. Gas & fume VFX
   if (profile.gas) {
-    timeline.push({
+    if (liquidContact) timeline.push({
       id: 'cat_bubbles',
       atom: 'nucleateBubbles',
       anchor: 'bulk',
@@ -142,7 +144,8 @@ export function compileSharedCatalogEntryToProgram(entry: ReactionEntry): Reacti
       params: { gasSpecies: profile.gas.formula, bubbleRate: 24 },
     });
     const g = profile.gas.formula;
-    if (g === 'NO2' || g === 'NO') {
+    // NO is colorless. Only actual NO2 production warrants brown fumes.
+    if (g === 'NO2') {
       timeline.push({
         id: 'cat_fume',
         atom: 'no2BrownPlume',
@@ -178,26 +181,12 @@ export function compileSharedCatalogEntryToProgram(entry: ReactionEntry): Reacti
         intensity: 1.0,
         params: { color: profile.gas.colorHex },
       });
-    } else if (profile.gas.densityRelAir > 1.35) {
-      timeline.push({
-        id: 'cat_fume',
-        atom: 'heavyVaporPour',
-        anchor: 'rim',
-        window: [0.1, 0.95],
-        intensity: 0.75,
-        params: { gasSpecies: g, color: profile.gas.colorHex },
-      });
-    } else {
-      timeline.push({
-        id: 'cat_fume',
-        atom: 'buoyantGasPlume',
-        anchor: 'rim',
-        window: [0.1, 0.95],
-        intensity: 0.7,
-        params: { gasSpecies: g, color: profile.gas.colorHex },
-      });
     }
-    afterGases.push({ species: g, mol: 'fromLedger', escaped: true });
+    for (const product of entry.products) {
+      if (product.phase === 'g' && product.formula !== 'H2O') {
+        afterGases.push({ species: product.formula, mol: 'fromLedger', escaped: true });
+      }
+    }
   }
 
   // 2. Precipitate / metal plating / silver mirror VFX
@@ -231,7 +220,7 @@ export function compileSharedCatalogEntryToProgram(entry: ReactionEntry): Reacti
       color: profile.precipitate.colorHex,
       mass_g: 'fromLedger',
     };
-  } else if (profile.precipitate) {
+  } else if (liquidContact && profile.precipitate) {
     const morph = mapPrecipMorphology(profile.precipitate.morphology);
     timeline.push({
       id: 'cat_precip',
@@ -276,7 +265,7 @@ export function compileSharedCatalogEntryToProgram(entry: ReactionEntry): Reacti
       params: { startColor: '#f8fafc', endColor: profile.liquidColorHex, opticalPath_cm: 4.5 },
     });
   }
-  if (timeline.length === 0) {
+  if (liquidContact && timeline.length === 0) {
     timeline.push({
       id: 'cat_swirl',
       atom: 'liquidSwirl',
@@ -316,9 +305,9 @@ export function compileSharedCatalogEntryToProgram(entry: ReactionEntry): Reacti
       duration_s: profile.duration_s,
       timeline,
       after: {
-        liquidColor: profile.liquidColorHex ?? (profile.precipitate ? profile.precipitate.colorHex : '#f8fafc'),
+        liquidColor: profile.liquidColorHex ?? '#f8fafc',
         liquidOpacity: 0.95,
-        turbidity: profile.precipitate ? 0.65 : 0.0,
+        turbidity: liquidContact && profile.precipitate && !profile.isDisplacement && !profile.isSilverMirror ? 0.65 : 0.0,
         ...(afterPrecip ? { precipitate: afterPrecip } : {}),
         gasesOffgassed: afterGases,
       },

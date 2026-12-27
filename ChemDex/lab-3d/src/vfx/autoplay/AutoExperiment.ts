@@ -1,3 +1,7 @@
+import { dyeRanges } from '../../science/indicatorAppearance';
+import { CopperRecovery } from './copperRecovery';
+import { MaterialObservation, materialFocus } from './materialObservation';
+import { acidBase, ObservationTrace, observationTarget } from './observationTrace';
 import { copperHydration, flameComparisons } from '../programs/library/materialDemonstrations';
 import { acceptedFrameSeconds, MAX_SIMULATED_FRAME_SECONDS } from '../../core/clock';
 import { ironTip } from '../ironCoil';
@@ -10,7 +14,8 @@ import { advanceReaction } from '../../engine/advanceReaction';
 import { landoltInventory } from '../../science/landoltClock';
 import type { ActiveKineticsState } from '../../store/useAppStore';
 import { stepAlcoholBurner, allocateBurnerHeat, burnerIsBurning } from '../../engine/burnerEnergy';
-import { pointInAlcoholFlame } from '../../science/flameGeometry';
+import { createFlameEmission, sampleFlameEmission, FLAME_TEST_COLORS } from '../../engine/flameEmission';
+import { ALCOHOL_FLAME, pointInAlcoholFlame } from '../../science/flameGeometry';
 import { vesselInterior } from '../../science/vesselDimensions';
 import { stepVesselThermal } from '../../engine/thermalState';
 import type { BurnerState } from '../../types/chemistry';
@@ -71,16 +76,37 @@ import { projectAqueousSolution } from '../../engine/aqueousProjection';
 import { stepHydrogenExhaustCombustion, sodiumExternalIgnition } from '../../engine/hydrogenExhaustCombustion';
 import { isSodiumWaterReaction, sodiumMetalMass } from '../../science/sodiumWater';
 
-export type AutoPhase = 'prepare' | 'carry' | 'dose' | 'return' | 'condition' | 'react' | 'cool' | 'settle' | 'observe' | 'complete' | 'error';
+export type AutoPhase = 'prepare' | 'warm' | 'dissolve' | 'filter' | 'concentrate' | 'crystallize' | 'carry' | 'dose' | 'return' | 'condition' | 'react' | 'cool' | 'settle' | 'observe' | 'complete' | 'error';
 export type AutoCamera = 'wide' | 'transfer' | 'close' | 'surface';
 type AutoProtocol = 'golden-rain';
+function experimentCategory(program: ReactionProgram) {
+  const { id, chemistry, visual } = program;
+  if (id === 'luminol_chemiluminescence') return 'Phát quang';
+  if (chemistry.representation === 'emission') return 'Màu ngọn lửa';
+  if (id.startsWith('ion_')) return 'So sánh kết tủa';
+  if (chemistry.conditions?.activation === 'ignition') return 'Cháy sáng';
+  if (chemistry.species.some(s => s.role === 'product' && s.phase === 's' && ['Cu','Ag','Fe','Pb'].includes(s.formula))) return 'Tạo kim loại';
+  if (visual.after.gasesOffgassed.length) return 'Tạo khí / khói';
+  if (visual.after.precipitate) return 'Kết tủa';
+  if (['hcl_naoh','h2so4_naoh','hno3_koh','ch3cooh_naoh','h3po4_naoh','hcl_caoh2','hno3_naoh','ch3cooh_koh'].includes(id)) return 'Trung hòa';
+  if (getLessonDefinition(id)) return 'Bài học';
+  return 'Biến đổi khác';
+}
+
+const indicatorTitles: Record<string, string> = {
+  phenolphthalein_naoh: 'Phenolphthalein + NaOH',
+  methyl_orange_hcl: 'Metyl da cam + HCl',
+  bromothymol_blue_base: 'Xanh bromothymol trong môi trường bazơ',
+  i2_starch: 'Iốt + hồ tinh bột',
+};
 export const AUTO_EXPERIMENTS = [...[...ALL_HANDCRAFTED_PROGRAMS, ...flameComparisons, ...ION_GALLERY].map(program => ({
   id: program.id, program, protocol: undefined as AutoProtocol | undefined,
-  title: program.id === 'luminol_chemiluminescence' ? 'Luminol · Phát quang hóa học' : program.id === 'fe_cl2_burn' ? 'Đốt dây Fe trong khí Cl₂' : getLessonDefinition(program.id)?.title_vi ?? (program.chemistry.representation === 'emission'
+  title: program.id === 'water_into_h2so4' ? 'An toàn · Vì sao không đổ nước vào H₂SO₄ đặc?' :
+    program.id === 'h2so4_dilution' ? 'Pha loãng H₂SO₄ · Theo dõi nhiệt độ' :
+    program.id === 'luminol_chemiluminescence' ? 'Luminol · Phát quang hóa học' : program.id === 'fe_cl2_burn' ? 'Đốt dây Fe trong khí Cl₂' : getLessonDefinition(program.id)?.title_vi ?? indicatorTitles[program.id] ?? (program.chemistry.representation === 'emission'
     ? `Phép thử ngọn lửa · ${program.chemistry.species.map(s => s.formula).join(', ')}`
     : program.chemistry.species.filter(s => s.role === 'reactant').map(s => s.formula).join(' + ')),
-  category: program.id === 'luminol_chemiluminescence' ? 'Phát quang' : program.chemistry.representation === 'emission' ? 'Màu ngọn lửa' : program.id.startsWith('ion_') ? 'So sánh kết tủa' : program.chemistry.conditions?.activation === 'ignition' ? 'Cháy sáng' : getLessonDefinition(program.id) ? 'Bài học' : program.visual.after.gasesOffgassed.length ? 'Tạo khí / khói'
-    : program.visual.after.precipitate ? 'Kết tủa' : 'Đổi màu / cân bằng',
+  category: experimentCategory(program),
 })), { id: copperHydration.id, protocol: undefined, program: copperHydration,
   title: 'CuSO₄ khan + H₂O · Bột trắng chuyển xanh', category: 'Ngậm nước' }, { id: 'golden_rain', protocol: 'golden-rain' as const, program: ALL_HANDCRAFTED_PROGRAMS.find(program => program.id === 'pbno32_ki')!,
   title: 'Mưa vàng PbI₂ · đun tan và làm nguội', category: 'Kết tinh' }];
@@ -114,6 +140,12 @@ export class AutoExperiment {
   aerosolSuspended_g = 0;
   aerosolDeposited_g = 0;
   readonly donors: AutoDonor[];
+  readonly trace = new ObservationTrace();
+  readonly material?: MaterialObservation;
+  get coldLightPower() {
+    return this.coldLight && this.phase === 'react' && this.sample.volume_ml > .05
+      ? Math.min(1, this.phaseTime * 3) * Math.pow(1 - this.progress, 1.4) : 0;
+  }
   readonly steps: string[];
   sample: VesselState;
   phase: AutoPhase = 'prepare';
@@ -131,13 +163,29 @@ export class AutoExperiment {
   stirringIntensity = 0;
   /** Only the observation of sedimentation is time-compressed. */
   settlingScale = 1;
+  get dissolution() { return ['nh4no3_dissolution','naoh_dissolution','cacl2_dissolution'].includes(this.id); }
+  get dyeTest() { return dyeRanges[this.id]; }
+  get acidDilution() { return this.id === 'h2so4_dilution' || this.id === 'water_into_h2so4'; }
+  get copperSalt() { return this.id === 'cuo_h2so4_dissolve'; }
+  filterCake?: SubstanceContent;
+  recovery?: CopperRecovery;
+  get filtering() { return this.copperSalt && ['filter','concentrate','crystallize','observe','complete'].includes(this.phase); }
+  get filterTime() { return this.phase === 'filter' ? this.phaseTime : this.filterCake ? 14 : 0; }
+  get directAluminate() { return this.id === 'alcl3_naoh_excess' || this.id === 'al2so43_naoh_excess'; }
   get canStir() {
     return !this.emission && !this.hasGasSupply && this.program !== copperHydration
       && this.donors.some(d => d.row.phase === 'aq' || d.row.phase === 'l');
   }
   get stirringDrive() {
     if (!this.canStir || this.sample.volume_ml <= 0.2) return 0;
+    if (this.filtering) return 0;
+    if (this.copperSalt && this.donorIndex >= 2) return this.stirringIntensity;
     if (this.protocol === 'golden-rain' && this.goldenRainStage !== 'dissolve') return 0;
+    if ((this.acidDilution || this.directAluminate || this.dyeTest || acidBase.has(this.id)) && this.donorIndex >= this.donors.length - 1) {
+      const intensity = this.acidDilution ? .3 : this.stirringIntensity;
+      if (this.phase === 'carry') return intensity * smooth(this.phaseTime / .9);
+      if (['dose', 'return', 'condition', 'react'].includes(this.phase)) return intensity;
+    }
     const immersion = this.phase === 'condition' ? smooth((this.phaseTime - 0.5) / 0.9)
       : this.phase === 'react' ? 1 : this.phase === 'observe' ? 1 - smooth(this.phaseTime / 1.4) : 0;
     return this.stirringIntensity * immersion;
@@ -151,6 +199,21 @@ export class AutoExperiment {
   get coldLight() { return this.id === 'luminol_chemiluminescence'; }
   get flameTest() { return this.emission && !this.coldLight; }
   private heatTarget = 25;
+  private emissionPacket?: NonNullable<ReturnType<typeof createFlameEmission>>;
+  get flameElement() { return this.donors[0].row.formula.split('Cl')[0]; }
+  get flameAppearance() { return FLAME_TEST_COLORS[this.flameElement]; }
+  // World coordinates shared with the wire loop, sample dish and burner.
+  get loopTip(): [number, number, number] {
+    const t = this.phase === 'carry' ? smooth(this.phaseTime / 2)
+      : this.phase === 'dose' ? 1 : this.phase === 'condition' ? 1 - smooth(this.phaseTime / 2)
+      : this.phase === 'observe' ? smooth(this.phaseTime / 1.5) : this.phase === 'complete' ? 1 : 0;
+    const withdrawn = this.phase === 'observe' || this.phase === 'complete';
+    return [1.05 * t, .96 + ((withdrawn ? .54 : .16) - .96) * t + .31 * Math.sin(t * Math.PI), .1 * t];
+  }
+  get flameSignal() {
+    return this.flame && this.phase === 'react' && pointInAlcoholFlame(this.loopTip, this.lamp.position)
+      ? sampleFlameEmission(this.emissionPacket, this.elapsed * 1000) : 0;
+  }
   private goldenRainStage: 'mix' | 'dissolve' | 'cool' | 'settle' = 'mix';
   private reactionTime = 0;
   private lessonWater_g = 0;
@@ -168,9 +231,30 @@ export class AutoExperiment {
       enabled: thermal.wallThermalEligible ?? false };
     this.sample = { ...this.sample, ...thermal };
   }
+  // Match the illustrative conversion in the corresponding curriculum lesson.
+  get esterConversion() {
+    return this.id === 'esterification_ethyl_acetate_sandbox'
+      ? getLessonDefinition('ethyl_acetate_synthesis')?.reversible?.targetConversion : undefined;
+  }
   private heat(dt: number) {
     this.wallThermalHandoff = { includedDryHeat_J: 0, enabled: false };
     if (this.lesson) return;
+    if (this.copperSalt) {
+      // Illustrative electrical input, switched off before the first solid enters.
+      const power = this.sourceEnabled && this.phase === 'warm' ? 95 : 0;
+      this.electricalHeat_J += power * dt;
+      this.applyThermalStep(dt, power);
+      return;
+    }
+    if (this.esterConversion !== undefined) {
+      // Effective electrical heating through a thermostated bath. No flame.
+      this.flame = false;
+      const active = this.sourceEnabled && (this.phase === 'condition' || this.phase === 'react');
+      const power = active ? Math.max(0, Math.min(45, (this.heatTarget + 2 - this.sample.temperature_c) * 10)) : 0;
+      this.electricalHeat_J += power * dt;
+      this.applyThermalStep(dt, power);
+      return;
+    }
     if (this.protocol === 'golden-rain') {
       const heating = this.sourceEnabled && this.heatTarget > 25 && this.phase === 'condition';
       const power = heating ? GOLDEN_RAIN_PROTOCOL.heaterPower_W : 0;
@@ -179,7 +263,13 @@ export class AutoExperiment {
       this.applyThermalStep(dt, power);
       return;
     }
-    const ignition = this.program.chemistry.conditions?.activation === 'ignition' || this.flameTest;
+    if (this.flameTest) {
+      this.lamp = stepAlcoholBurner({ ...this.lamp, position: [0, .59 - ALCOHOL_FLAME.baseY, 0],
+        isOn: this.sourceEnabled && !['observe','complete','error'].includes(this.phase) }, dt).burner;
+      this.flame = burnerIsBurning(this.lamp);
+      return;
+    }
+    const ignition = this.program.chemistry.conditions?.activation === 'ignition';
     const mouth = vesselLocalToWorld(this.sample, [0, vesselInterior(this.sample.type).topY, 0]);
     this.lamp = { ...this.lamp, position: ignition ? [mouth[0], mouth[1] - 1.1, mouth[2]] : [0, -0.21, 0],
       isOn: this.sourceEnabled && (this.heatTarget > 25 || ignition) && ['condition', 'react'].includes(this.phase) };
@@ -233,12 +323,13 @@ export class AutoExperiment {
       if (this.coldLight) contents.push({formula:'H2O',phase:'l',mass_g:60,moles:60/18.015});
       this.baseline = { ...shell(), contents, mass_g: contents.reduce((sum, c) => sum + c.mass_g, 0), liquidColor: '#ffffff' };
     } else this.baseline = this.protocol === 'golden-rain'
-      ? createGoldenRainSample(shell()) : createStudioSample(this.program, shell());
+      ? createGoldenRainSample(shell()) : createStudioSample(this.program, shell(), undefined, true);
     this.baseline = { ...this.baseline, isSealed: this.program.chemistry.species.some(s => s.role === 'reactant' && s.phase === 'g') };
     const conditions = this.program.chemistry.conditions;
-    if (id !== copperHydration.id && !definition && !this.emission && !this.program.chemistry.representation && conditions?.activation !== 'ignition'
+    if (id !== copperHydration.id && !definition && !this.emission && !this.acidDilution && !this.program.chemistry.representation && conditions?.activation !== 'ignition'
       && !conditions?.light && (conditions?.minTemp_c ?? 25) <= 25) {
-      const pivot = this.program.chemistry.species.find(s => s.role === 'reactant' && s.formula !== 'H2O');
+      const pivot = this.copperSalt ? this.program.chemistry.species.find(s => s.formula === 'H2SO4')
+        : this.program.chemistry.species.find(s => s.role === 'reactant' && s.formula !== 'H2O');
       if (pivot) {
         const moles = (rows: SubstanceContent[]) => rows.filter(c => sameMolecularFormula(c.formula, pivot.formula) && c.phase === pivot.phase).reduce((sum, c) => sum + c.moles, 0);
         const initial = moles(this.baseline.contents), end = applyProgramToLedger(this.program, this.baseline, 1);
@@ -258,23 +349,62 @@ export class AutoExperiment {
         volume_ml: this.baseline.volume_ml + dosePlan.addedWater_g, volume: (this.baseline.volume_ml + dosePlan.addedWater_g) / this.baseline.capacity_ml };
     }
     this.donors = dosePlan.donors;
+    if (this.acidDilution && (this.donors.length !== 2 || this.donors[0].row.formula !== 'H2O'
+      || this.donors[1].doseMode !== 'dropper' || !sameMolecularFormula(this.donors[1].row.formula, 'H2SO4')))
+      throw Error('Cần chuẩn bị nước trong bình nhận trước khi nhỏ axit.');
+    if ((this.program.chemistry.ionPair || id === 'fecl3_kscn') && this.contactReference) {
+      // The stock densities determine the actual mixed volume. Calibrate
+      // progress to the equilibrium yield at that volume.
+      const volume_ml = this.donors.reduce((sum, d) => sum + d.solutionVolume_ml, 0);
+      const ref = this.contactReference;
+      const end = applyProgramToLedger(this.program, { ...this.baseline, volume_ml }, 1);
+      const residual = end.contents?.find(c => c.formula === ref.formula && c.phase === ref.phase)?.moles ?? 0;
+      ref.consumed = ref.initial - residual;
+    }
     if (id === 'elephant_toothpaste_3d') this.donors.sort((a,b)=>Number(a.row.formula==='KI')-Number(b.row.formula==='KI'));
     if (id === copperHydration.id) this.donors.reverse();
-    if (this.canStir && (this.protocol === 'golden-rain' || id.endsWith('_dissolution'))) this.stirringIntensity = 0.3;
+    const focus = materialFocus.get(id);
+    if (focus) this.material = new MaterialObservation(this, focus);
+    if (this.canStir && (this.copperSalt || this.acidDilution || this.directAluminate || this.dyeTest || acidBase.has(id) || this.protocol === 'golden-rain' || id.endsWith('_dissolution'))) this.stirringIntensity = 0.3;
     this.sample = { ...shell(),
       liquidColor: '#f1f5f9', isSealed: this.baseline.isSealed && this.donors.every(d => d.row.phase === 'g'), studioProgramId: this.program.id };
-    const transferSteps = this.donors.map(d => {
+    const transferSteps = this.donors.map((d, index) => {
       const amount = d.row.phase === 's' ? d.row.mass_g : d.row.phase === 'g' ? gasVolumeMl(d.row.moles) : d.solutionVolume_ml;
-      return `${d.row.phase === 'g' ? 'Dẫn' : d.row.phase === 's' ? 'Chuyển chất rắn' : d.doseMode === 'dropper' ? 'Nhỏ bằng pipet' : 'Rót dung dịch'} ${d.row.formula} · ${amount.toPrecision(3)} ${d.row.phase === 's' ? 'g' : 'mL'}`;
+      const continuation = index > 0 && this.donors[index - 1].row.formula === d.row.formula;
+      if (this.acidDilution && index === 1) return 'Khuấy nhẹ và thêm từ từ axit vào nước bằng pipet ảo';
+      return `${continuation ? 'Sau khi quan sát, thêm phần còn lại · ' : ''}${d.row.phase === 'g' ? 'Dẫn' : d.row.phase === 's' ? 'Chuyển chất rắn' : d.doseMode === 'dropper' ? 'Nhỏ bằng pipet' : 'Rót dung dịch'} ${d.row.formula} · ${amount.toPrecision(3)} ${d.row.phase === 's' ? 'g' : 'mL'}`;
     });
-    this.steps = this.protocol === 'golden-rain'
+    this.steps = this.copperSalt ? ['Chuẩn bị bình và đế gia nhiệt điện', ...transferSteps.slice(0,2),
+      'Làm ấm dung dịch rồi tắt đế điện',
+      ...this.donors.slice(2).map((d,i) => 'Khuấy và thêm phần CuO thứ ' + (i+1) + ' · ' + (d.row.mass_g*1000).toFixed(2) + ' mg'),
+      'Kiểm tra phần bột đen còn dư sau khi khuấy', 'Lọc giữ CuO trên giấy', 'Đối chiếu dịch lọc xanh và phần rắn đen',
+      'Cô cách thủy dịch lọc đến bão hòa, không cô cạn', 'Tắt nhiệt và để nguội cho tinh thể ngậm nước phát triển',
+      'So sánh lượng tinh thể và lượng muối còn tan']
+      : this.flameTest
+      ? ['Kiểm tra màu nền với vòng dây nichrome sạch', 'Rút vòng dây khỏi lửa và đưa về đĩa mẫu',
+        'Lấy một ít ' + this.donors[0].row.formula + ' trên vòng dây', 'Đưa vòng dây mang mẫu vào vùng lửa',
+        'So sánh màu phát xạ với màu nền', 'Tắt đèn và đối chiếu màu đã ghi nhận']
+      : this.protocol === 'golden-rain'
       ? ['Chuẩn bị hai dung dịch trong', ...transferSteps,
         'Quan sát kết tủa PbI₂ vàng mịn', 'Gia nhiệt bằng đế điện và khuấy đến khi kết tủa tan hết', 'Tắt đế gia nhiệt điện, chờ dung dịch nguội', 'Theo dõi phiến vàng mọc và lắng', 'Quan sát lớp cặn và dung dịch phía trên']
-      : ['Dọn bàn và dàn dụng cụ cần dùng', ...transferSteps,
-        'Thiết lập điều kiện', 'Quan sát phản ứng cận cảnh', 'Đối chiếu sản phẩm'];
-    this.log.push('Đã dọn bàn tự động: chỉ giữ bình nhận và các chất cần cho lượt này.');
+      : [this.acidDilution ? 'Kiểm tra thứ tự an toàn · Nước vào bình trước, axit thêm sau' : this.program.chemistry.ionPair ? 'So sánh màu hai dung dịch trước khi trộn' : 'Dọn bàn và dàn dụng cụ cần dùng', ...transferSteps,
+        this.conditionText, observationTarget(this), 'Đối chiếu sản phẩm và các mốc quan sát'];
+    if (this.flameTest) this.log.push(this.steps[0]);
+    else this.log.push('Đã dọn bàn tự động: chỉ giữ bình nhận và các chất cần cho lượt này.');
   }
   get stepIndex() {
+    if (this.copperSalt) {
+      if (this.phase === 'prepare') return 0;
+      if (this.phase === 'warm') return 3;
+      if (this.phase === 'filter') return 8;
+      if (this.phase === 'concentrate') return this.recovery ? 10 : 9;
+      if (this.phase === 'crystallize') return 11;
+      if (this.filterCake) return 12;
+      if (this.phase === 'dissolve' && this.donorIndex === 4) return 7;
+      return this.donorIndex + (this.donorIndex >= 2 ? 2 : 1);
+    }
+    if (this.flameTest) return this.phase === 'prepare' ? 0 : this.phase === 'carry' ? 1 : this.phase === 'dose' ? 2
+      : this.phase === 'condition' ? 3 : this.phase === 'react' ? 4 : 5;
     if (this.protocol === 'golden-rain') {
       if (this.phase === 'prepare') return 0;
       if (['carry', 'dose', 'return'].includes(this.phase)) return Math.min(this.steps.length - 1, this.donorIndex + 1);
@@ -288,6 +418,18 @@ export class AutoExperiment {
       : this.phase === 'condition' ? this.donors.length + 1 : this.phase === 'react' ? this.donors.length + 2 : this.steps.length - 1;
   }
   get caption() {
+    if (this.copperSalt && !this.error) {
+      if (this.recovery) return this.phase === 'concentrate'
+        ? 'Cô cách thủy ×40 · ' + this.sample.temperature_c.toFixed(1) + ' °C · Đã bay hơi ' + this.recovery.evaporated.toFixed(2) + ' g nước · ' + (this.recovery.saturation*100).toFixed(1) + '% bão hòa'
+        : (this.phase === 'crystallize' ? 'Để nguội · ' + this.sample.temperature_c.toFixed(1) + ' °C · ' : '') + this.recovery.summary;
+      if (this.phase === 'warm') return 'Làm ấm dung dịch · ' + this.sample.temperature_c.toFixed(1) + ' °C · Mốc mô phỏng 45 °C';
+      if (this.phase === 'dissolve') return 'Khuấy và kiểm tra bột đen · ' + this.material!.inputText;
+      if (this.filtering) return this.filterCake
+        ? 'Dịch lọc chứa CuSO₄ · Giấy giữ ' + (this.filterCake.mass_g*1000).toFixed(2) + ' mg CuO dư'
+        : 'Lọc hỗn hợp · Giấy giữ bột CuO đen, dung dịch xanh đi qua phễu.';
+    }
+    if (this.flameTest) return this.error ?? (this.flameSignal > 0 || this.phase === 'observe' || this.phase === 'complete'
+      ? this.program.explain.observation_vi : this.steps[this.stepIndex]);
     if (this.id === 'fe_cl2_burn' && this.phase === 'condition')
       return 'Dây Fe đã ở trong buồng Cl₂ kín. Chuẩn bị mồi nhiệt ảo.';
     if (this.id === 'fe_cl2_burn' && this.phase === 'prepare') return 'Buồng phản ứng ảo · Clo là khí độc. Chỉ quan sát trong mô phỏng.';
@@ -297,20 +439,21 @@ export class AutoExperiment {
     const amount = d?.row.phase === 's' ? d.row.mass_g : d?.row.phase === 'g' ? gasVolumeMl(d.row.moles) : d?.solutionVolume_ml ?? 0;
     const received = amount * (d?.fraction ?? 0);
     const quantity = `${received.toPrecision(3)} / ${amount.toPrecision(3)} ${d?.row.phase === 's' ? 'g' : 'mL'} đã vào bình.`;
-    const observation = this.progress > 0.001 ? ' ' + this.program.explain.observation_vi : '';
-    return this.error ?? (this.phase === 'prepare' ? 'Dọn bàn tự động, đặt bình nhận rỗng và sắp các chất cần dùng lên khay.'
+    const live = this.trace.live(this);
+    const observation = live ? ' ' + live : '';
+    return this.error ?? (this.phase === 'prepare' ? live || 'Dọn bàn tự động, đặt bình nhận rỗng và sắp các chất cần dùng lên khay.'
       : this.phase === 'carry' ? d?.row.phase === 'g' ? `Lắp ống dẫn ${d.row.formula}, nối đầu cấp khí vào bình phản ứng.` : d?.row.phase === 's' ? `Dùng thìa xúc chất rắn ${d.row.formula} đưa đến miệng bình nhận.` : d?.doseMode === 'dropper' ? `Đưa pipet chứa ${d.row.formula} đến phía trên mặt dung dịch.` : `Nhấc ${d?.row.formula} đến miệng bình nhận.`
       : this.phase === 'dose' ? d?.row.phase === 'g'
         ? `${this.phaseTime < AUTO_TIMING.tilt ? 'Kiểm tra đường ống kín trước khi mở van cấp' : this.gasValveOpen ? 'Dẫn khí qua ống' : 'Đóng van, chờ khí còn trong ống'} ${d.row.formula} · ${quantity}${observation}`
-        : d?.doseMode === 'dropper' ? `Nhỏ từng giọt ${d.row.formula} bằng pipet · ${quantity}`
+        : d?.doseMode === 'dropper' ? `Nhỏ từng giọt ${d.row.formula} bằng pipet · ${quantity}${observation}`
         : this.phaseTime < AUTO_TIMING.tilt ? (d?.row.phase === 's' ? `Nghiêng nhẹ thìa xúc ${d.row.formula} ngay trên miệng bình.` : `Nghiêng dụng cụ ${d?.row.formula}, căn miệng vào bình nhận.`)
         : `${d?.row.phase === 's' ? 'Thêm chất rắn' : 'Rót dung dịch'} ${d?.row.formula} · ${quantity}${observation}`
       : this.phase === 'return' ? d?.row.phase === 'g' ? `Đóng van cấp khí ${d.row.formula} · ${quantity} Giữ ống dẫn và chờ dòng trong ống ngừng.`
-        : d?.row.phase === 's' ? `Đã chuyển ${amount.toPrecision(3)} g ${d.row.formula} vào bình; đặt dụng cụ về khay.` : 'Dựng thẳng, ngừng dòng và đặt dụng cụ về khay.'
+        : d?.row.phase === 's' ? `Đã chuyển ${amount.toPrecision(3)} g ${d.row.formula} vào bình; đặt dụng cụ về khay.` : 'Dựng thẳng, ngừng dòng và đặt dụng cụ về khay.' + observation
       : this.phase === 'condition' ? this.protocol === 'golden-rain' && this.goldenRainStage === 'dissolve'
         ? `Gia nhiệt bằng đế điện đến ${GOLDEN_RAIN_PROTOCOL.heatTarget_c} °C và chờ phần PbI₂ rắn tan hết. ${this.sample.temperature_c.toFixed(1)} °C · ${goldenRainInventory(this.sample).solid_g.toPrecision(3)} g còn rắn.`
-        : this.conditionText
-      : this.phase === 'react' ? this.program.explain.observation_vi
+        : this.conditionText + observation
+      : this.phase === 'react' ? live || this.program.explain.observation_vi
       : this.phase === 'cool' ? `Tắt đế gia nhiệt điện, để dung dịch nguội tự nhiên. ${this.sample.temperature_c.toFixed(1)} °C; mầm và phiến PbI₂ sẽ phát triển theo độ tan.`
       : this.phase === 'settle' && !this.protocol
         ? `Để yên · Minh họa lắng ×${this.settlingScale}. ${Math.round(this.settledFraction * 100)}% khối lượng kết tủa đã lắng xuống đáy. Hạt mịn có thể còn phân tán.`
@@ -322,9 +465,17 @@ export class AutoExperiment {
     if (this.protocol === 'golden-rain') return 'Khi dung dịch nguội, PbI₂ kết tinh thành những phiến vàng rồi lắng dần xuống đáy.';
     if (this.sample.volume_ml > .05 && this.physics.sedimentBed.amount_g > 1e-6 && this.settledFraction > .01)
       return `Khoảng ${Math.round(this.settledFraction * 100)}% kết tủa đã lắng. So sánh lớp cặn ở đáy với phần dung dịch phía trên.`;
-    return this.program.explain.observation_vi;
+    return this.trace.live(this) || this.program.explain.observation_vi;
   }
   get reactionReadout() {
+    if (this.recovery) return { label: 'CuSO₄·5H₂O', value: this.recovery.crystalMg.toFixed(1) + ' mg' };
+    if (this.material) return { label: this.material.outputLabel, value: this.material.current.formed.toPrecision(3) + ' mmol' };
+    if (this.coldLight) return { label: 'Ánh sáng minh họa', value: Math.round(this.coldLightPower * 100) + '%' };
+    if (this.dissolution) return { label: 'Đã tan', value: (this.trace.dissolved_g * 1000).toFixed(2) + ' mg' };
+    if (this.dyeTest) return { label: 'pH ước tính', value: this.sample.phModel ? this.sample.ph.toFixed(2) : '—' };
+    if (this.flameTest) return { label: 'Phát xạ', value: this.flameSignal > 0 ? this.flameAppearance.observation : '—' };
+    if (acidBase.has(this.id)) return { label: 'pH ở 25 °C', value: this.trace.phCurve.at(-1)?.ph.toFixed(2) ?? '—' };
+    if (this.program.chemistry.ionPair) return { label: 'Kết tủa', value: ((this.sample.precipitateAmount_g ?? 0) * 1000).toPrecision(3) + ' mg' };
     if (this.program.id === 'iodine_clock') {
       const t = landoltInventory(this.sample.contents, this.sample.volume_ml);
       return { label: 'I₂ quy đổi', value: `${((t?.iodine ?? 0) * 1000).toPrecision(3)} mmol` };
@@ -336,9 +487,16 @@ export class AutoExperiment {
       : { label: 'Phản ứng', value: `${(this.progress * 100).toFixed(1)}%` };
   }
   get conditionText() {
+    if (this.dissolution) return 'So sánh nhiệt độ khi khuấy với nhiệt độ trước lúc thêm chất rắn.';
+    if (this.dyeTest) return 'So sánh màu chỉ thị trước và sau từng giọt thuốc thử. Màu trung gian có thể bị bỏ qua nếu pH thay đổi nhanh.';
+    if (acidBase.has(this.id)) return 'Theo dõi pH và nhiệt độ khi trộn. Thêm đủ lượng bazơ theo phương trình không luôn cho pH bằng 7.';
+    if (this.flameTest) return 'Đối chiếu với vòng dây sạch. Màu chỉ minh họa, không dùng để đo bước sóng.';
+    if (this.acidDilution) return 'Duy trì khuấy nhẹ, theo dõi nhiệt độ trung bình của dung dịch.';
     const definition = getLessonDefinition(this.program.id);
+    if (this.esterConversion !== undefined) return 'Gia nhiệt gián tiếp bằng bể điều nhiệt ảo. Theo dõi nhiệt độ mẫu trước khi tính chuyển hóa.';
     return [this.heatTarget > 25 ? `Gia nhiệt ảo đến ${this.heatTarget} °C.` : 'Mẫu ở nhiệt độ thường.',
       this.program.chemistry.conditions?.catalyst ? `Xác nhận xúc tác ${this.program.chemistry.conditions.catalyst}.` : '',
+      this.program.chemistry.conditions?.activationNote_vi ?? '',
       this.coldLight ? 'Quan sát ánh sáng xanh trong dung dịch.' :
         this.program.chemistry.conditions?.activation === 'ignition' || this.flameTest ? 'Đưa nguồn mồi vào mẫu.' : '',
       ...(definition?.conditions.filter(c => c.kind !== 'mixed').map(c => c.label_vi) ?? [])].filter(Boolean).join(' ');
@@ -373,7 +531,9 @@ export class AutoExperiment {
       if (this.donors[this.donorIndex].row.phase === 'g') this.sample.isSealed = true;
     }
     if (phase === 'condition') this.conditioningStartTemp = this.sample.temperature_c;
-    if (this.automaticCamera && this.id === 'fe_cl2_burn' && ['condition', 'react', 'observe'].includes(phase)) this.camera = 'close';
+    if (this.automaticCamera && this.copperSalt && ['warm','dissolve','filter'].includes(phase)) this.camera = 'close';
+    else if (this.automaticCamera && phase === 'return' && this.trace.live(this)) this.camera = 'close';
+    else if (this.automaticCamera && this.id === 'fe_cl2_burn' && ['condition', 'react', 'observe'].includes(phase)) this.camera = 'close';
     else if (this.automaticCamera && ((this.program === copperHydration && this.donorIndex >= 1) || phase === 'cool')) this.camera = 'close';
     else if (this.automaticCamera && phase !== 'complete') this.camera = phase === 'carry' || phase === 'dose' ? this.donors[this.donorIndex]?.row.phase === 'g' ? 'wide' : 'transfer'
       : phase === 'react' || (['return', 'condition'].includes(phase) && this.contactProgress > 0) ? 'close' : phase === 'settle' || (phase === 'observe' && this.physics.sedimentBed.amount_g > 0) ? 'close' : phase === 'observe' ? 'surface' : 'wide';
@@ -397,10 +557,55 @@ export class AutoExperiment {
       if (stopForFrame?.()) break;
     }
   }
+  private stepFlameTest() {
+    const donor = this.donors[0];
+    if (!this.flame && !['observe', 'complete'].includes(this.phase))
+      throw Error('Nguồn đốt đã tắt, cần bắt đầu lại phép thử.');
+    if (this.phase === 'prepare' && this.phaseTime >= 3) this.enter('carry');
+    else if (this.phase === 'carry' && this.phaseTime >= 2) this.enter('dose');
+    else if (this.phase === 'dose') {
+      if (donor.remaining && this.phaseTime >= .3) {
+        this.sample = { ...this.sample, contents: donor.components.map(c => ({ ...c })), mass_g: donor.remaining,
+          substances: [donor.row.formula] };
+        donor.remaining = 0;
+        donor.fraction = 1;
+      }
+      if (this.phaseTime >= 1) this.enter('condition');
+    } else if (this.phase === 'condition' && this.phaseTime >= 2) {
+      if (!this.sample.mass_g || !pointInAlcoholFlame(this.loopTip, this.lamp.position)) throw Error('Mẫu chưa tiếp xúc ngọn lửa.');
+      this.emissionPacket = createFlameEmission(this.flameElement, this.elapsed * 1000, 6) ?? undefined;
+      if (!this.emissionPacket) throw Error('Chưa có dữ liệu màu của mẫu.');
+      this.enter('react');
+    } else if (this.phase === 'react') {
+      if (!pointInAlcoholFlame(this.loopTip, this.lamp.position)) throw Error('Mẫu đã ra ngoài vùng lửa.');
+      this.progress = Math.min(1, this.phaseTime / this.emissionPacket!.duration_s);
+      if (this.progress === 1) this.enter('observe');
+    } else if (this.phase === 'observe' && this.phaseTime >= 5) this.enter('complete');
+  }
   private step(dt: number) {
     this.elapsed += dt; this.phaseTime += dt;
+    if (this.filterCake) {
+      if (this.phase === 'concentrate' && this.phaseTime >= 4 && !this.recovery)
+        this.recovery = new CopperRecovery(this.sample);
+      const r = this.recovery;
+      if (r && (this.phase === 'concentrate' || this.phase === 'crystallize')) {
+        const previousHeat = r.heat_J;
+        this.sample = r.advance(this.sample, dt, this.phase === 'crystallize', this.sourceEnabled);
+        this.electricalHeat_J += r.heat_J - previousHeat;
+        if (this.phase === 'concentrate' && r.concentrated) this.enter('crystallize');
+        else if (this.phase === 'crystallize' && this.sample.temperature_c <= 25) this.enter('observe');
+        else if (this.phaseTime > 90) throw Error('Không đủ nhiệt để cô dịch lọc.');
+      } else if (this.phase === 'observe' && this.phaseTime >= 8) this.enter('complete');
+      this.trace.update(this);
+      return;
+    }
     const previous = this.sample;
     this.heat(dt);
+    if (this.flameTest) {
+      this.stepFlameTest();
+      this.trace.update(this);
+      return;
+    }
     const liquidMotion = advanceVesselLiquidMotion(this.sample, dt, this.stirringDrive);
     if (liquidMotion !== this.sample.liquidMotion) this.sample = { ...this.sample, liquidMotion };
     const previousProgress = this.progress;
@@ -431,7 +636,9 @@ export class AutoExperiment {
         row.moles += donor.row.moles * portion; row.mass_g += donor.row.mass_g * portion;
       }
       donor.fraction = fraction;
-      const releasedMass = donor.liquidDrops?.reduce((sum, drop) => sum + drop.mass_g, 0);
+      // The last packet owns the exact remainder, including carrier water.
+      const releasedMass = donor.dropSchedule && donor.liquidDrops?.length === donor.dropSchedule.count
+        ? donor.totalMass_g : donor.liquidDrops?.reduce((sum, drop) => sum + drop.mass_g, 0);
       donor.remaining = Math.max(0, donor.totalMass_g - (donor.solid
         ? donor.totalMass_g * donor.solid.released / donor.solid.pieces.length
         : releasedMass ?? donor.totalMass_g * fraction));
@@ -481,11 +688,51 @@ export class AutoExperiment {
         }
       }
       if (donor.solid && this.simulateEffects) this.stocks.acceptContacts(this.sample);
+      // Indicator speciation is already projected from actual arrivals.
+      // Never play a second, timed color reaction after the last drop.
+      if (this.dyeTest && this.donorIndex === this.donors.length - 1 && portion > 0)
+        this.progress = this.contactProgress = fraction;
+      if (this.acidDilution && this.donorIndex === 1 && portion > 0) {
+        if (this.stirringDrive <= 0 || !receiverBeforeDose.contents.some(c => c.formula === 'H2O' && c.phase === 'l' && c.moles > 0))
+          throw Error('Cần có nước và khuấy nhẹ trước khi thêm axit.');
+        // Instant hydration of this delivered packet only. Do not replay the
+        // heat of earlier packets when the next drop reaches the water.
+        const patch = applyProgramToLedger(this.program, this.sample, 1, { dilutionStock: donor.components });
+        if (!patch.contents || patch.contents.some(c => c.phase === 'l' && sameMolecularFormula(c.formula, 'H2SO4') && c.moles > 1e-10))
+          throw Error('Không xác nhận được nồng độ axit trong pipet.');
+        this.sample = { ...this.sample, ...patch };
+        this.progress = this.contactProgress = fraction;
+      }
+      if (portion > 0) this.trace.beforeContact(this);
       this.advanceContact(dt);
       if (fraction >= 1) this.enter('return');
     } else if (this.phase === 'return' && this.phaseTime >= AUTO_TIMING.upright + AUTO_TIMING.return) {
-      this.donorIndex++;
-      this.enter(this.donorIndex < this.donors.length ? 'carry' : 'condition');
+      if (this.copperSalt && this.donorIndex >= 2) this.enter('dissolve');
+      else {
+        this.donorIndex++;
+        this.enter(this.copperSalt && this.donorIndex === 2 ? 'warm' : this.donorIndex < this.donors.length ? 'carry' : 'condition');
+      }
+    } else if (this.phase === 'warm') {
+      if (this.sample.temperature_c >= 45) this.enter('carry');
+      else if (this.phaseTime > 120) throw Error('Mẫu chưa đạt nhiệt độ làm ấm.');
+    } else if (this.phase === 'dissolve') {
+      this.advanceContact(dt);
+      const last = this.donorIndex === this.donors.length - 1;
+      const residue = this.sample.contents.find(c => c.formula === 'CuO' && c.phase === 's');
+      if (this.phaseTime >= 2 && (last ? this.contactProgress >= .9999 : (residue?.mass_g ?? 0) < 1e-5)) {
+        this.donorIndex++;
+        if (last && !(residue && residue.mass_g > 0)) throw Error('Không có CuO dư để lọc.');
+        this.enter(last ? 'filter' : 'carry');
+      } else if (this.phaseTime > 60) throw Error('Chưa đạt điều kiện cho phần CuO tiếp theo.');
+    } else if (this.phase === 'filter' && this.phaseTime >= 14) {
+      // Ideal gravity separation. Keep entrained liquid and paper losses out
+      // of the model and account separately for the dry retained solid.
+      const cake = this.sample.contents.find(c => c.formula === 'CuO' && c.phase === 's')!;
+      this.filterCake = { ...cake };
+      const contents = this.sample.contents.filter(c => c !== cake);
+      this.sample = { ...this.sample, contents, mass_g: this.sample.mass_g - cake.mass_g,
+        substances: [...new Set(contents.map(c=>c.formula))], name: 'Dịch lọc CuSO₄' };
+      this.enter('concentrate');
     } else if (this.phase === 'condition') {
       if (this.protocol !== 'golden-rain') this.flame = this.lesson ? this.heatTarget > 25 || this.emission : burnerIsBurning(this.lamp);
       if (this.phaseTime > 180 && this.protocol !== 'golden-rain') throw new Error('Nguồn nhiệt không đưa mẫu đến điều kiện cần thiết.');
@@ -569,12 +816,6 @@ export class AutoExperiment {
         // Emission-only representation. Brightness does not imply a yield.
         this.progress = Math.min(1, this.phaseTime / this.program.visual.duration_s);
         if (this.progress >= 1) this.enter('observe');
-      } else if (this.emission) {
-        const mouth = vesselLocalToWorld(this.sample, [0, vesselInterior(this.sample.type).topY, 0]);
-        if (!burnerIsBurning(this.lamp) || !pointInAlcoholFlame(mouth, this.lamp.position))
-          throw new Error('Nguồn đốt đã tắt hoặc mất tiếp xúc với mẫu thử màu ngọn lửa; cần bắt đầu lại mẫu thử.');
-        this.progress = Math.min(1, this.phaseTime / 8); this.flame = this.progress < 1;
-        if (this.progress === 1) this.enter('observe');
       } else {
         if (!this.kinetics) throw new Error('Chưa lập kế hoạch phản ứng từ kiểm kê thực tế.');
         const previousReplay = this.replayProgress;
@@ -582,7 +823,7 @@ export class AutoExperiment {
         this.kinetics.progress = this.replayProgress;
         this.progress = this.contactProgress + (1 - this.contactProgress) * this.replayProgress;
         const patch: Partial<VesselState> = this.replayProgress > previousReplay || this.program.id === 'iodine_clock'
-          ? applyProgramWithThermalSinks(this.program, this.baseline, this.sample, this.replayProgress, dt) : { hasGas: false };
+          ? applyProgramWithThermalSinks(this.program, this.baseline, this.sample, this.replayProgress * (this.esterConversion ?? 1), dt) : { hasGas: false };
         if (patch.gasReplayBlocked) throw new Error('Mẫu đã chạm giới hạn mô hình pha khí.');
         this.sample = { ...this.sample, ...patch, evaporated_ml: patch.evaporated_ml ?? this.sample.evaporated_ml ?? 0 };
         // An ignited specimen can sustain its own combustion while reactants
@@ -655,6 +896,7 @@ export class AutoExperiment {
       routedVapor.availableVaporEnergy_J, routedVapor.availableVaporTemperatureMass_c_g);
     const finalAqueous = projectAqueousSolution(this.sample);
     if (finalAqueous) this.sample = { ...this.sample, ...finalAqueous };
+    this.trace.update(this);
     if (!this.simulateEffects) return;
     const gas = gasVisualState(this.sample);
     const profile = getVesselProfile('beaker', this.sample.capacity_ml);
@@ -705,7 +947,7 @@ export class AutoExperiment {
   /** Gross source exhaust/evaporation include water later returned from the
    * wall. Subtract that return once; all still-held doses retain ownership. */
   get accountedMass_g() {
-    return this.sample.mass_g + Object.values(this.sample.escapedGas_g ?? {}).reduce((sum, mass) => sum + mass, 0)
+    return this.sample.mass_g + (this.recovery?.evaporated ?? 0) + (this.filterCake?.mass_g ?? 0) + Object.values(this.sample.escapedGas_g ?? {}).reduce((sum, mass) => sum + mass, 0)
       + (this.sample.evaporated_ml ?? 0) - (this.sample.wallCondensation?.returned_g ?? 0)
       + this.donors.reduce((sum, donor) => sum + donor.remaining, 0) + this.inFlightMass_g
       + this.transferWaste.reduce((sum, waste) => sum + waste.mass_g, 0);
@@ -807,8 +1049,8 @@ export class AutoExperiment {
       return;
     }
     const ref = this.contactReference;
-    if (this.contactProgress >= 0.9999) return;
-    if (!ref || !assessProgramConditions(this.program, this.sample.contents, {
+    if (this.contactProgress >= 0.9999 && !this.program.chemistry.ionPair && this.id !== 'fecl3_kscn') return;
+    if (!ref || ref.consumed <= 0 || !assessProgramConditions(this.program, this.sample.contents, {
       temperature_c: this.sample.temperature_c, volume_ml: this.sample.volume_ml, pH: this.sample.ph,
     }).ready) return;
     if (this.program.id === 'fecl3_naoh') {
@@ -876,8 +1118,12 @@ export class AutoExperiment {
     const donor = this.donors[this.donorIndex];
     const dose = donor?.solid;
     if (dose) return dose.arrived / dose.pieces.length;
-    if (donor?.doseMode === 'dropper' && donor.dropSchedule && donor.dropStartedAt !== undefined)
-      return Math.min(1, (donor.liquidDrops?.reduce((sum, drop) => sum + (drop.arrived ? drop.volume_ml : 0), 0) ?? 0) / donor.solutionVolume_ml);
+    if (donor?.doseMode === 'dropper' && donor.dropSchedule && donor.dropStartedAt !== undefined) {
+      const drops = donor.liquidDrops ?? [];
+      // A remainder like 0.300… - 0.2 can exceed two nominal drops by one ULP.
+      if (drops.length === donor.dropSchedule.count && drops.every(drop => drop.arrived)) return 1;
+      return Math.min(1, drops.reduce((sum, drop) => sum + (drop.arrived ? drop.volume_ml : 0), 0) / donor.solutionVolume_ml);
+    }
     return smooth((this.phaseTime - AUTO_TIMING.tilt - AUTO_TIMING.flight) / AUTO_TIMING.flow);
   }
   get streamActive() {

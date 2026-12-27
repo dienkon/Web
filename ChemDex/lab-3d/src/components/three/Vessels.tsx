@@ -100,7 +100,7 @@ export const VesselGraduations = React.memo(function VesselGraduations({
   return (
     <mesh position={[0, yOffset, 0]} renderOrder={4} raycast={NOOP_RAYCAST}>
       <cylinderGeometry
-        args={[resolvedTopR, resolvedBottomR, height, 32, 1, true, -Math.PI * 0.45, Math.PI * 0.9]}
+        args={[resolvedTopR, resolvedBottomR, height, 48, 1, true, -Math.PI * 0.45, Math.PI * 0.9]}
       />
       <meshBasicMaterial
         map={gradTexture}
@@ -1708,7 +1708,7 @@ export const CondensationFog = React.memo(function CondensationFog({
       }
     }
 
-    return new THREE.LatheGeometry(pts, 36);
+    return new THREE.LatheGeometry(pts, 48);
   }, [bounds, radius, wallSide]);
 
   useEffect(() => {

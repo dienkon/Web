@@ -508,6 +508,7 @@ export function analyzeChemicalEquation(
   equationInput: string,
   explicitIonic?: string,
   explicitCondition?: string,
+  family?: string,
 ): AnalyzedEquation {
   // Strip trailing parenthetical prose annotations like "(Xanh thẫm)" or "(Thăng hoa)" that are not phase tags
   let cleaned = equationInput
@@ -545,32 +546,39 @@ export function analyzeChemicalEquation(
   const netIonic = explicitIonic?.trim() || derived.netIonic;
 
   // Redox detection across reactants & products
-  const rOxByEl = new Map<string, Array<{ ox: number; formula: string }>>();
-  const pOxByEl = new Map<string, Array<{ ox: number; formula: string }>>();
-
-  for (const r of reactants) {
-    const map = inferElementOxidationStates(r.formulaAscii);
-    if (!map) continue;
-    for (const [el, val] of Object.entries(map)) {
-      if (!rOxByEl.has(el)) rOxByEl.set(el, []);
-      rOxByEl.get(el)!.push({ ox: val, formula: formatFormulaUnicode(r.formulaAscii) });
+  // Cancel atoms that retain their oxidation state before pairing changes.
+  // Otherwise chlorate and chloride on both sides look like electron transfer.
+  function inventory(terms: ParsedEquationTerm[]) {
+    const states = new Map<string, Array<{ ox: number; formula: string; count: number }>>();
+    for (const term of terms) {
+      const map = inferElementOxidationStates(term.formulaAscii);
+      if (!map) continue;
+      const { atoms } = readComposition(normalizeFormulaToAscii(term.formulaAscii).split(/[·.]/)[0]);
+      for (const [el, ox] of Object.entries(map)) {
+        if (!states.has(el)) states.set(el, []);
+        states.get(el)!.push({ ox, formula: formatFormulaUnicode(term.formulaAscii), count: term.coeff * atoms[el] });
+      }
     }
+    return states;
   }
-  for (const p of products) {
-    const map = inferElementOxidationStates(p.formulaAscii);
-    if (!map) continue;
-    for (const [el, val] of Object.entries(map)) {
-      if (!pOxByEl.has(el)) pOxByEl.set(el, []);
-      pOxByEl.get(el)!.push({ ox: val, formula: formatFormulaUnicode(p.formulaAscii) });
-    }
-  }
+  const rOxByEl = inventory(reactants);
+  const pOxByEl = inventory(products);
 
   const redoxSteps: RedoxHalfStep[] = [];
   for (const [el, rEntries] of rOxByEl.entries()) {
     const pEntries = pOxByEl.get(el);
-    if (!pEntries) continue;
+    if (!pEntries || family === 'precipitation') continue;
+    for (const r of rEntries) {
+      for (const p of pEntries) {
+        if (r.ox !== p.ox) continue;
+        const unchanged = Math.min(r.count, p.count);
+        r.count -= unchanged;
+        p.count -= unchanged;
+      }
+    }
     for (const rItem of rEntries) {
       for (const pItem of pEntries) {
+        if (rItem.count <= 1e-9 || pItem.count <= 1e-9) continue;
         const diff = pItem.ox - rItem.ox;
         if (Math.abs(diff) >= 0.45 && Number.isInteger(Math.round(diff))) {
           const nElec = Math.abs(Math.round(diff));
@@ -616,6 +624,9 @@ export function analyzeChemicalEquation(
       classification_vi = 'Phản ứng oxi hóa – khử';
       classification_en = 'Redox Reaction';
     }
+  } else if (family === 'precipitation') {
+    classification_vi = 'Phản ứng kết tủa';
+    classification_en = 'Precipitation';
   } else if (isReversible) {
     classification_vi = 'Phản ứng thuận nghịch / Cân bằng';
     classification_en = 'Reversible Equilibrium';

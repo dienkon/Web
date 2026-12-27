@@ -266,7 +266,7 @@ export const ContextualLabGuideHUD = React.memo(function ContextualLabGuideHUD({
   const tourActive = useLabTour(s => s.active);
   const isPresentationMode = useAppStore(s => s.isPresentationMode);
   const language = useAppStore(s => s.language);
-  const lastMixResult = useAppStore(s => s.lastMixResult);
+  const selectedId = useAppStore(s => s.selectedVesselId);
 
   // Coarse diagnostic signature prevents 60 Hz thermal/kinetics ticks from triggering React re-renders
   const diagnosticSignature = useAppStore(s => {
@@ -283,7 +283,7 @@ export const ContextualLabGuideHUD = React.memo(function ContextualLabGuideHUD({
       const hasOrg = (v.immiscibleOrganicVolume_ml ?? 0) > 0.2 ? '1' : '0';
       const dryFlag = v.volume_ml < 0.5 ? 'd' : 'w';
       const kin = s.activeKinetics[id];
-      const kinBucket = kin ? `${kin.reactionId}:${Math.round((kin.progress ?? 0) * 20)}` : '';
+      const kinBucket = kin ? `${kin.startTime}:${kin.reactionId}:${Math.round((kin.progress ?? 0) * 20)}` : '';
       const sealFlag = v.isSealed ? 's' : 'o';
       const airOxBucket = Math.round((v.airOxygenAbsorbed_g ?? 0) * 1000);
       const noFluxFlag = (v.gasFlux?.generated_mol_s?.NO ?? 0) > 1e-8 ? 'n' : '';
@@ -293,7 +293,7 @@ export const ContextualLabGuideHUD = React.memo(function ContextualLabGuideHUD({
   });
 
   const [dismissedIds, setDismissedIds] = useState<Record<string, boolean>>({});
-  const [dismissedEquation, setDismissedEquation] = useState<string | null>(null);
+  const [dismissedRun, setDismissedRun] = useState<string | null>(null);
 
   const guidanceItems = useMemo(() => {
     if (tourActive || isPresentationMode) return [];
@@ -305,37 +305,34 @@ export const ContextualLabGuideHUD = React.memo(function ContextualLabGuideHUD({
   const activeKinInfo = useMemo(() => {
     if (tourActive || isPresentationMode) return null;
     const st = useAppStore.getState();
-    const entries = Object.entries(st.activeKinetics);
+    const entries = Object.entries(st.activeKinetics).sort(([a], [b]) => Number(b === selectedId) - Number(a === selectedId));
     for (const [vesselId, kin] of entries) {
-      if (kin?.program && (kin.progress ?? 0) < 0.995) {
+      if (kin && (kin.progress ?? 0) < 1) {
         return {
           vesselId,
           vesselName: st.vessels[vesselId]?.name ?? vesselId,
-          equation: kin.program.chemistry.equation,
-          deltaH: kin.program.chemistry.deltaH_kJ_per_mol ?? null,
+          equation: kin.equation || kin.program?.chemistry.equation,
+          run: `${vesselId}:${kin.startTime}:${kin.reactionId}`,
+          ionic: st.lastMixResult?.equation === kin.equation ? st.lastMixResult.ionic_equation : undefined,
+          hasGas: kin.hasGas,
+          hasPrecipitate: kin.hasPrecipitate && (kin.equation.includes('↓')
+            || (st.vessels[vesselId]?.precipitateAmount_g ?? 0) > (kin.initialVesselBaseline?.precipitateAmount_g ?? 0)
+              && !!kin.initialVesselBaseline),
+          deltaH: kin.program?.chemistry.deltaH_kJ_per_mol ?? null,
           progress: kin.progress ?? 0,
         };
       }
     }
     return null;
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [diagnosticSignature, tourActive, isPresentationMode]);
+  }, [diagnosticSignature, selectedId, tourActive, isPresentationMode]);
 
   const activeChainedSteps = useMemo(() => {
     if (tourActive || isPresentationMode) return [];
     const st = useAppStore.getState();
-    const targetId = activeKinInfo?.vesselId ?? st.selectedVesselId ?? st.vesselIds[0];
-    const targetVessel = targetId ? st.vessels[targetId] : null;
-    if (targetVessel) {
-      const steps = detectLiveChainedReactions(targetVessel, st.activeKinetics[targetVessel.id]);
-      if (steps.length > 0) return steps;
-    }
-    for (const id of st.vesselIds) {
-      const v = st.vessels[id];
-      const steps = detectLiveChainedReactions(v, st.activeKinetics[id]);
-      if (steps.length > 0) return steps;
-    }
-    return [];
+    const targetId = activeKinInfo?.vesselId;
+    const vessel = targetId && st.vessels[targetId];
+    return vessel ? detectLiveChainedReactions(vessel, st.activeKinetics[vessel.id]) : [];
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [diagnosticSignature, activeKinInfo?.vesselId, tourActive, isPresentationMode]);
 
@@ -344,9 +341,9 @@ export const ContextualLabGuideHUD = React.memo(function ContextualLabGuideHUD({
   const t = (en: string, vi: string) => (language === 'en' ? en : vi);
   const topGuidance = guidanceItems.find(item => !dismissedIds[item.id]) ?? null;
 
-  const displayEquation = activeKinInfo?.equation ?? lastMixResult?.equation ?? null;
-  const showReactionBanner = Boolean(displayEquation && dismissedEquation !== displayEquation);
-  const analyzedBanner = displayEquation ? analyzeChemicalEquation(displayEquation, lastMixResult?.ionic_equation) : null;
+  const displayEquation = activeKinInfo?.equation ?? null;
+  const showReactionBanner = Boolean(displayEquation && dismissedRun !== activeKinInfo?.run);
+  const analyzedBanner = displayEquation ? analyzeChemicalEquation(displayEquation, activeKinInfo?.ionic) : null;
 
   return (
     <>
@@ -482,12 +479,12 @@ export const ContextualLabGuideHUD = React.memo(function ContextualLabGuideHUD({
                     <Zap size={9} /> e⁻
                   </span>
                 )}
-                {lastMixResult?.new_vessel_state?.has_precipitate && (
+                {activeKinInfo?.hasPrecipitate && (
                   <span className="px-1.5 py-0.2 rounded bg-amber-50 border border-amber-200 text-amber-700 font-semibold">
                     ↓ {t('Precipitate', 'Kết tủa')}
                   </span>
                 )}
-                {lastMixResult?.new_vessel_state?.has_gas && (
+                {activeKinInfo?.hasGas && (
                   <span className="px-1.5 py-0.2 rounded bg-sky-50 border border-sky-200 text-sky-700 font-semibold">
                     ↑ {t('Gas', 'Khí')}
                   </span>
@@ -515,7 +512,7 @@ export const ContextualLabGuideHUD = React.memo(function ContextualLabGuideHUD({
                 <button
                   type="button"
                   aria-label={t('Dismiss reaction banner', 'Đóng thanh phương trình')}
-                  onClick={() => setDismissedEquation(displayEquation)}
+                  onClick={() => setDismissedRun(activeKinInfo?.run ?? null)}
                   className="p-0.5 text-slate-400 hover:text-slate-700 hover:bg-slate-100 rounded cursor-pointer"
                 >
                   <X size={13} />

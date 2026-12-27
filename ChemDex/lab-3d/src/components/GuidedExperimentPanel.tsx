@@ -1,3 +1,4 @@
+import { vesselAgitation } from '../science/stirring';
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { useAppStore } from '../store/useAppStore';
@@ -147,7 +148,8 @@ export function GuidedExperimentPanel({ onOpenTitration, visible }: { onOpenTitr
   const liveProbe = practiceProbe && practiceProbe.attemptId === neutralizationAttempt && practiceProbe.epoch === pourEpoch
     && activeTool === practiceProbe.tool && selectedVesselId === NEUTRALIZATION_PRACTICE.receiverId ? practiceProbe : null;
   const probeReady = !!probeTool && liveProbe?.tool === probeTool && liveProbe.settled;
-  const stirringAgCl = (activeTool === 'stirring_rod' && selectedVesselId === AGCL_PRACTICE.receiverId)
+  const manualRodId = useAppStore(s=>s.manualRodId);
+  const stirringAgCl = (activeTool === 'stirring_rod' && manualRodId === AGCL_PRACTICE.receiverId)
     || stirringVesselId === AGCL_PRACTICE.receiverId;
 
   // Timer for Exam mode
@@ -166,6 +168,7 @@ export function GuidedExperimentPanel({ onOpenTitration, visible }: { onOpenTitr
     vessels,
     burners,
     activeTool,
+    agitatedIds:Object.values(useAppStore.getState().vessels).filter(v=>vesselAgitation(v,useAppStore.getState())>0).map(v=>v.id),
     spatulaState,
     contaminatedTools: toolContamination,
     inFlightPours,
@@ -207,6 +210,7 @@ export function GuidedExperimentPanel({ onOpenTitration, visible }: { onOpenTitr
       steps: currentExperiment.steps,
       state: {
         vessels: state.vessels, burners: state.burners, activeTool: state.activeTool,
+        agitatedIds: state.vesselIds.filter(id=>state.vessels[id] && vesselAgitation(state.vessels[id],state)>0),
         spatulaState: state.spatulaState, contaminatedTools: state.toolContamination, recentActions: [],
         inFlightPours: state.inFlightPours, stockDosePending: stockActive,
       },
@@ -286,14 +290,10 @@ export function GuidedExperimentPanel({ onOpenTitration, visible }: { onOpenTitr
         <React.Suspense fallback={<p className="text-xs">Đang tải thư viện phản ứng…</p>}>
           <ReactionLibraryPanel />
         </React.Suspense>
-        <div className="bg-blue-50 border border-blue-100 rounded-xl p-3.5">
-          <div className="flex items-center gap-2 text-blue-800 font-bold text-xs uppercase tracking-wider mb-1">
-            <BookOpen size={15} />
-            <span>{t('Standard Curriculum Experiments', 'Chương trình thí nghiệm chuẩn')}</span>
-          </div>
-          <p className="text-[11px] text-blue-700 leading-relaxed">
-            {t('Select an experiment below to follow teacher-designed protocols and test your understanding.', 'Chọn một thí nghiệm chuẩn để làm theo quy trình sư phạm và kiểm tra kiến thức.')}
-          </p>
+        <div className="flex items-center gap-2 border-t border-slate-200 pt-4 text-sm font-bold text-slate-800">
+          <BookOpen size={16} className="text-cyan-700" />
+          {t('Guided practice', 'Thực hành theo bước')}
+          <span className="ml-auto rounded-full bg-cyan-50 px-2 text-xs text-cyan-800">{EXPERIMENT_CURRICULUM.length}</span>
         </div>
 
         {/* Difficulty Mode Selector */}
@@ -306,8 +306,9 @@ export function GuidedExperimentPanel({ onOpenTitration, visible }: { onOpenTitr
             {(['guided', 'standard', 'practical', 'exam'] as ExperimentDifficultyMode[]).map((mode) => (
               <button
                 key={mode}
+                aria-pressed={experimentDifficulty === mode}
                 onClick={() => setExperimentDifficulty(mode)}
-                className={`py-1.5 px-2 rounded-lg text-[10px] font-bold uppercase transition-all ${
+                className={`py-2 rounded-lg text-[11px] font-semibold transition-colors ${
                   experimentDifficulty === mode
                     ? 'bg-blue-600 text-white shadow-xs'
                     : 'bg-slate-100 hover:bg-slate-200 text-slate-600'
@@ -323,29 +324,29 @@ export function GuidedExperimentPanel({ onOpenTitration, visible }: { onOpenTitr
 
         <div className="space-y-2.5">
           {EXPERIMENT_CURRICULUM.map(exp => (
-            <div 
+            <button type="button"
               key={exp.id}
               onClick={() => {
                 setActiveExperimentId(exp.id);
                 setQuizAnswers({});
               }}
-              className="bg-white border border-slate-200 hover:border-blue-400 hover:shadow-md p-3.5 rounded-xl cursor-pointer transition-all space-y-1.5 group"
+              className="block w-full text-left bg-white border border-slate-200 hover:border-cyan-500 p-3 rounded-xl cursor-pointer transition-colors space-y-1.5 group"
             >
               <div className="flex items-center justify-between">
                 <span className="text-xs font-bold text-slate-800 group-hover:text-blue-600 transition-colors">
                   {language === 'en' ? exp.title_en : exp.title_vi}
                 </span>
-                <span className={`text-[9px] font-bold px-2 py-0.5 rounded-full uppercase ${
+                <span className={`shrink-0 text-[10px] font-semibold px-2 py-0.5 rounded-full ${
                   exp.difficulty === 'basic' ? 'bg-emerald-50 text-emerald-700' :
                   exp.difficulty === 'intermediate' ? 'bg-amber-50 text-amber-700' : 'bg-red-50 text-red-700'
                 }`}>
-                  {exp.difficulty}
+                  {language === 'en' ? exp.difficulty : exp.difficulty === 'basic' ? 'Cơ bản' : exp.difficulty === 'intermediate' ? 'Vừa' : 'Nâng cao'}
                 </span>
               </div>
               <p className="text-[11px] text-slate-500 line-clamp-2 leading-relaxed">
                 {language === 'en' ? exp.objective_en : exp.objective_vi}
               </p>
-            </div>
+            </button>
           ))}
         </div>
       </div>

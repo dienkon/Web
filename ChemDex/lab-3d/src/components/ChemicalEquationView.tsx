@@ -127,6 +127,7 @@ function RenderedTerm({ term, dark }: { term: ParsedEquationTerm; dark: boolean 
 export interface ChemicalEquationCardProps {
   equation: string;
   ionicEquation?: string;
+  family?: string;
   condition?: string;
   deltaH_kJ?: number | null;
   vessel?: Pick<VesselState, 'contents'> | null;
@@ -138,6 +139,7 @@ export interface ChemicalEquationCardProps {
 export const ChemicalEquationCard = React.memo(function ChemicalEquationCard({
   equation,
   ionicEquation,
+  family,
   condition,
   deltaH_kJ,
   vessel,
@@ -149,8 +151,8 @@ export const ChemicalEquationCard = React.memo(function ChemicalEquationCard({
   const [activeSubView, setActiveSubView] = useState<'ionic' | 'redox' | 'stoich' | null>(null);
 
   const analyzed = useMemo(
-    () => analyzeChemicalEquation(equation, ionicEquation, condition),
-    [equation, ionicEquation, condition]
+    () => analyzeChemicalEquation(equation, ionicEquation, condition, family),
+    [equation, ionicEquation, condition, family]
   );
 
   const stoichRows = useMemo(

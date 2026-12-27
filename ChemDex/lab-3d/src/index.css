@@ -206,3 +206,156 @@
   .lab-auto-playback { padding-bottom: 8px; }
   .lab-auto-caption { max-height: 56px; padding: 8px; }
 }
+
+/* =====================================================================
+   UNIFIED DARK THEME FOR LAB 3D WORKSPACE (100% Semantic Contrast)
+   ===================================================================== */
+html[data-theme="dark"] .lab-app {
+  background: #0b1322 !important;
+  color: #e2e8f0 !important;
+}
+html[data-theme="dark"] .lab-navigation {
+  background: rgba(15, 23, 42, 0.96) !important;
+  border-bottom-color: #1e293b !important;
+  color: #e2e8f0 !important;
+}
+html[data-theme="dark"] .lab-workbench-toolbar {
+  background: rgba(15, 23, 42, 0.92) !important;
+  border-bottom-color: #1e293b !important;
+  color: #cbd5e1 !important;
+}
+html[data-theme="dark"] .lab-brand {
+  color: #38bdf8 !important;
+}
+html[data-theme="dark"] .lab-nav-tab,
+html[data-theme="dark"] .lab-panel-toggle,
+html[data-theme="dark"] .lab-toolbar-button {
+  color: #cbd5e1 !important;
+}
+html[data-theme="dark"] .lab-brand:hover,
+html[data-theme="dark"] .lab-panel-toggle:hover,
+html[data-theme="dark"] .lab-nav-tab:hover,
+html[data-theme="dark"] .lab-toolbar-button:hover {
+  background: #1e293b !important;
+  color: #f8fafc !important;
+}
+html[data-theme="dark"] .lab-nav-tab-active,
+html[data-theme="dark"] .lab-panel-toggle.lab-nav-tab-active,
+html[data-theme="dark"] .lab-control-active,
+html[data-theme="dark"] .lab-control-active:hover {
+  background: rgba(14, 165, 233, 0.2) !important;
+  color: #7dd3fc !important;
+  box-shadow: 0 0 0 1px rgba(56, 189, 248, 0.45) !important;
+}
+html[data-theme="dark"] .lab-corner-menu,
+html[data-theme="dark"] .lab-settings-panel,
+html[data-theme="dark"] .lab-measurement-grid,
+html[data-theme="dark"] .lab-guide,
+html[data-theme="dark"] .lab-tour-coach {
+  background: #0f172a !important;
+  border-color: #334155 !important;
+  color: #e2e8f0 !important;
+}
+html[data-theme="dark"] .lab-guide-topics,
+html[data-theme="dark"] .lab-guide-footer {
+  background: #132035 !important;
+  border-color: #26364d !important;
+}
+html[data-theme="dark"] .lab-guide-content h1,
+html[data-theme="dark"] .lab-tour-copy h2 {
+  color: #f8fafc !important;
+}
+html[data-theme="dark"] .lab-corner-menu a {
+  color: #cbd5e1 !important;
+}
+html[data-theme="dark"] .lab-corner-menu a:hover {
+  background: #1e293b !important;
+  color: #38bdf8 !important;
+}
+html[data-theme="dark"] .lab-app .bg-white,
+html[data-theme="dark"] .lab-app .bg-white\/95,
+html[data-theme="dark"] .lab-app .bg-white\/90,
+html[data-theme="dark"] .lab-app .bg-white\/85,
+html[data-theme="dark"] .lab-app .bg-white\/80 {
+  background: #111c2e !important;
+  color: #e2e8f0 !important;
+  border-color: #26364d !important;
+}
+html[data-theme="dark"] .lab-app .bg-slate-50,
+html[data-theme="dark"] .lab-app .bg-slate-50\/90,
+html[data-theme="dark"] .lab-app .bg-slate-50\/80,
+html[data-theme="dark"] .lab-app .bg-slate-100,
+html[data-theme="dark"] .lab-app .bg-slate-100\/90,
+html[data-theme="dark"] .lab-app .bg-slate-100\/80,
+html[data-theme="dark"] .lab-app .bg-gray-50,
+html[data-theme="dark"] .lab-app .bg-gray-100 {
+  background: #17253b !important;
+  color: #e2e8f0 !important;
+  border-color: #2c405c !important;
+}
+html[data-theme="dark"] .lab-app .bg-sky-50,
+html[data-theme="dark"] .lab-app .bg-blue-50,
+html[data-theme="dark"] .lab-app .bg-indigo-50,
+html[data-theme="dark"] .lab-app .bg-cyan-50 {
+  background: rgba(14, 165, 233, 0.16) !important;
+  border-color: rgba(56, 189, 248, 0.38) !important;
+  color: #bae6fd !important;
+}
+html[data-theme="dark"] .lab-app .bg-emerald-50,
+html[data-theme="dark"] .lab-app .bg-teal-50 {
+  background: rgba(16, 185, 129, 0.16) !important;
+  border-color: rgba(52, 211, 153, 0.38) !important;
+  color: #a7f3d0 !important;
+}
+html[data-theme="dark"] .lab-app .bg-amber-50,
+html[data-theme="dark"] .lab-app .bg-yellow-50,
+html[data-theme="dark"] .lab-app .bg-orange-50 {
+  background: rgba(245, 158, 11, 0.16) !important;
+  border-color: rgba(251, 191, 36, 0.38) !important;
+  color: #fde68a !important;
+}
+html[data-theme="dark"] .lab-app .bg-rose-50,
+html[data-theme="dark"] .lab-app .bg-red-50 {
+  background: rgba(244, 63, 94, 0.16) !important;
+  border-color: rgba(251, 113, 133, 0.38) !important;
+  color: #fecdd3 !important;
+}
+html[data-theme="dark"] .lab-app .bg-purple-50,
+html[data-theme="dark"] .lab-app .bg-violet-50 {
+  background: rgba(168, 85, 247, 0.16) !important;
+  border-color: rgba(192, 132, 252, 0.38) !important;
+  color: #e9d5ff !important;
+}
+html[data-theme="dark"] .lab-app [class*="text-slate-9"],
+html[data-theme="dark"] .lab-app [class*="text-slate-8"],
+html[data-theme="dark"] .lab-app [class*="text-slate-7"],
+html[data-theme="dark"] .lab-app [class*="text-gray-9"],
+html[data-theme="dark"] .lab-app [class*="text-gray-8"],
+html[data-theme="dark"] .lab-app [class*="text-gray-7"] {
+  color: #e2e8f0 !important;
+}
+html[data-theme="dark"] .lab-app [class*="text-slate-6"],
+html[data-theme="dark"] .lab-app [class*="text-slate-5"],
+html[data-theme="dark"] .lab-app [class*="text-gray-6"],
+html[data-theme="dark"] .lab-app [class*="text-gray-5"] {
+  color: #94a3b8 !important;
+}
+html[data-theme="dark"] .lab-app .border-slate-200,
+html[data-theme="dark"] .lab-app .border-slate-200\/80,
+html[data-theme="dark"] .lab-app .border-slate-300,
+html[data-theme="dark"] .lab-app .border-gray-200 {
+  border-color: #26364d !important;
+}
+html[data-theme="dark"] .lab-app input,
+html[data-theme="dark"] .lab-app select,
+html[data-theme="dark"] .lab-app textarea {
+  background-color: #0b1322 !important;
+  color: #f1f5f9 !important;
+  border-color: #334155 !important;
+}
+html[data-theme="dark"] .lab-performance-hud summary,
+html[data-theme="dark"] .lab-performance-details {
+  background: #17253b !important;
+  border-color: #334155 !important;
+  color: #e2e8f0 !important;
+}

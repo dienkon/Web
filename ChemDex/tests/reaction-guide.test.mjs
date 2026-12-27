@@ -28,3 +28,37 @@ test('gas, precipitate and combustion explanations are not interchanged', () => 
   assert.match(reactionGuide(peroxide).rate.explanation_vi, /Bọt bền cần thêm chất giữ bọt/);
   assert.ok(reactionGuideErrors({ ...nh3, family: 'invented' }).length > 0);
 });
+
+test('reviewed precipitate descriptions are sourced and agree with the visual legend', async () => {
+  const { precipitates } = await import('../shared/chemistry/precipitates.mjs');
+  for (const p of precipitates) {
+    const rows = catalog.entries.filter(e => e.family === 'precipitation' && e.effects.solids.includes(p.formula));
+    assert.ok(rows.length, p.formula);
+    for (const row of rows) {
+      assert.ok(row.evidence.sourceIds.includes('rsc-salt-tests'), row.equation);
+      assert.ok(reactionGuide(row).observations_vi.some(note => note.includes(p.color)), p.formula);
+    }
+  }
+});
+
+test('the saturation test uses free ion activities and net coefficients', () => {
+  const entry = catalog.entries.find(e=>e.family==='precipitation' && e.products.some(p=>p.formula==='PbI2'));
+  const stage = reactionGuide(entry).stages[1].explanation_vi;
+  assert.ok(stage.includes('a(Pb²⁺)') && stage.includes('a(I⁻)²'),stage);
+  assert.ok(stage.includes('Q < Ksp') && stage.includes('Q = Ksp') && stage.includes('Q > Ksp'));
+});
+
+test('inorganic combustion explains only products in the selected branch', () => {
+  const boron = catalog.entries.find(e => e.family === 'combustion' && e.reactants.some(p=>p.formula==='B'));
+  const guide = reactionGuide(boron);
+  assert.match(guide.stages[2].explanation_vi, /B2O3/);
+  assert.doesNotMatch(guide.mechanism_vi + guide.stages[2].explanation_vi, /CO2|H2O|chất hữu cơ/);
+});
+
+test('aqueous displacement never infers hard-to-deposit metals or solid mercury', async () => {
+  const {chemicalConstraintErrors} = await import('../shared/chemistry/chemical-constraints.mjs');
+  for (const formula of ['Be','Al','Mn','Cr','Hg']) {
+    const row = {family:'displacement', evidence:{type:'family-rule'}, reactants:[{formula:'Mg',phase:'s'},{formula:'AlCl3',phase:'aq'}], products:[{formula,phase:'s'}]};
+    assert.ok(chemicalConstraintErrors(row).length,formula);
+  }
+});

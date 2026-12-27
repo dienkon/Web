@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { useAppStore } from '../store/useAppStore';
 import { 
   Sparkles, X, Send, Bot, Thermometer, Zap, ShieldAlert, 
@@ -25,6 +26,52 @@ export function AIReactionQueryModal({ isOpen, onClose, vesselId }: AIReactionQu
 
   const t = (en: string, vi: string) => language === 'en' ? en : vi;
 
+  const [retryToken, setRetryToken] = useState(0);
+
+  const buildLocalFallback = (question?: string) => {
+    const cleanSubs = (vessel?.substances ?? []).filter(s => s && s.toLowerCase() !== 'h2o');
+    const eq = cleanSubs.length ? cleanSubs.join(' + ') : (vessel?.substances?.join(' + ') || 'H₂O');
+    const isVi = language !== 'en';
+    const temp = vessel?.temperature_c ?? 25;
+    return {
+      source: 'local-offline',
+      equation: eq,
+      reaction_type: isVi ? 'Phân tích hóa lý cục bộ' : 'Local Physical-Chemistry Analysis',
+      thermodynamics: {
+        enthalpy_delta_h: temp > 50 ? 'Đang gia nhiệt' : 'Phụ thuộc bản chất phản ứng',
+        gibbs_free_energy: 'ΔG = ΔH − TΔS',
+        temperature_required: `${temp.toFixed(1)}°C`,
+      },
+      kinetics: {
+        reaction_speed: isVi ? 'Phụ thuộc nồng độ, diện tích tiếp xúc & nhiệt độ' : 'Depends on concentration, surface area & temperature',
+        rate_law: 'v = k·∏[Aᵢ]^αᵢ',
+        catalyst_needed: isVi ? 'Tùy phản ứng cụ thể' : 'Reaction-specific',
+      },
+      operational_procedure: {
+        step_by_step: isVi
+          ? [
+              `1. Ghi nhận thành phần bình: ${vessel?.substances?.join(', ') || 'trống'}.`,
+              '2. Quan sát pH, áp suất hơi, điểm sôi và lực ion trực tiếp trong bảng Thông tin bình.',
+              '3. Kiểm tra nút cao su (mở nắp nếu có sinh khí) và khuấy đều trước khi đo.',
+            ]
+          : [
+              `1. Review vessel contents: ${vessel?.substances?.join(', ') || 'empty'}.`,
+              '2. Inspect live pH, vapor pressure, boiling point, and ionic strength in the Vessel Inspector.',
+              '3. Unseal stopper if gas evolves and stir before taking readings.',
+            ],
+        safety_precautions: isVi
+          ? ['Đeo kính bảo hộ và găng tay khi thao tác với axit, bazơ mạnh hoặc chất oxi hóa.']
+          : ['Wear splash goggles and gloves with corrosive or oxidizing reagents.'],
+      },
+      explanation_vi: question
+        ? `Chế độ phân tích cục bộ cho câu hỏi "${question}" (hệ ${eq} ở ${temp.toFixed(1)}°C): Kết nối máy chủ AI đang tạm gián đoạn; bạn có thể nhấn "Thử lại" hoặc xem thông số nhiệt động/pH thời gian thực trong bảng Thông tin bình.`
+        : `Hệ ${eq} ở ${temp.toFixed(1)}°C đang được phân tích ở chế độ cục bộ (máy chủ AI tạm gián đoạn). Bạn có thể bấm "Thử lại" để truy vấn Gemini AI.`,
+      explanation_en: question
+        ? `Local fallback analysis for "${question}" (${eq} at ${temp.toFixed(1)}°C): AI server is temporarily unreachable; click Retry or inspect live thermodynamic telemetry in the Vessel Inspector.`
+        : `Local analysis for ${eq} at ${temp.toFixed(1)}°C (AI server temporarily unreachable).`,
+    };
+  };
+
   // Auto query whenever modal is opened for a vessel
   useEffect(() => {
     if (!isOpen || !vessel) return;
@@ -33,11 +80,12 @@ export function AIReactionQueryModal({ isOpen, onClose, vesselId }: AIReactionQu
       return;
     }
 
+    const controller = new AbortController();
     const fetchAnalysis = async () => {
       setLoading(true);
       setError(null);
       try {
-        const res = await fetch('/api/experiment/ai-query', {
+        const res = await fetch('/api/experiment/ai-query/', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
@@ -45,24 +93,29 @@ export function AIReactionQueryModal({ isOpen, onClose, vesselId }: AIReactionQu
             temperature_c: vessel.temperature_c,
             isHeated: vessel.temperature_c > 50,
             lang: language
-          })
+          }),
+          signal: controller.signal,
         });
 
-        if (!res.ok) {
-          throw new Error('Failed to query AI');
+        const payload = await res.json().catch(() => null);
+        if (!res.ok || !payload) {
+          throw new Error(payload?.error || `HTTP ${res.status}`);
         }
 
-        const result = await res.json();
-        setData(result);
+        setData(payload);
       } catch (err: any) {
-        setError(err.message || 'Error communicating with AI service');
+        if (controller.signal.aborted) return;
+        // Gracefully populate local chemistry analysis instead of leaving a dead red error box
+        setData(buildLocalFallback());
+        setError(err?.message || t('AI server unreachable; showing local analysis.', 'Máy chủ AI tạm gián đoạn; đang hiển thị phân tích cục bộ.'));
       } finally {
-        setLoading(false);
+        if (!controller.signal.aborted) setLoading(false);
       }
     };
 
     fetchAnalysis();
-  }, [isOpen, vesselId, vessel?.substances?.join(','), vessel?.temperature_c]);
+    return () => controller.abort();
+  }, [isOpen, vesselId, vessel?.substances?.join(','), Math.round(vessel?.temperature_c ?? 25), language, retryToken]);
 
   if (!isOpen || !vessel) return null;
 
@@ -75,7 +128,7 @@ export function AIReactionQueryModal({ isOpen, onClose, vesselId }: AIReactionQu
     setQuestionLoading(true);
 
     try {
-      const res = await fetch('/api/experiment/ai-query', {
+      const res = await fetch('/api/experiment/ai-query/', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -87,25 +140,29 @@ export function AIReactionQueryModal({ isOpen, onClose, vesselId }: AIReactionQu
         })
       });
 
-      if (!res.ok) throw new Error('Question query failed');
-      const result = await res.json();
+      const result = await res.json().catch(() => null);
+      if (!res.ok || !result) throw new Error(result?.error || `HTTP ${res.status}`);
       
       const answer = language === 'en' ? result.explanation_en : result.explanation_vi;
       setChatHistory(prev => [...prev, { q: question, a: answer }]);
     } catch (err: any) {
+      const fallback = buildLocalFallback(question);
       setChatHistory(prev => [...prev, { 
         q: question, 
-        a: t('Could not obtain answer from AI service. Please retry.', 'Không thể nhận phản hồi từ AI. Vui lòng thử lại.') 
+        a: language === 'en' ? fallback.explanation_en : fallback.explanation_vi
       }]);
     } finally {
       setQuestionLoading(false);
     }
   };
 
-  return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/25 backdrop-blur-xs animate-in fade-in duration-150">
+  const modalContent = (
+    <div
+      className="fixed inset-0 z-[9999] flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-xs animate-in fade-in duration-150"
+      onClick={onClose}
+    >
       <div 
-        className="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-2xl max-h-[88vh] flex flex-col overflow-hidden text-slate-800"
+        className="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-2xl max-h-[88dvh] flex flex-col overflow-hidden text-slate-800"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
@@ -164,16 +221,45 @@ export function AIReactionQueryModal({ isOpen, onClose, vesselId }: AIReactionQu
                 {t('Calculating enthalpy ΔH, reaction rate law, safety rules, and operational sequence.', 'Tính toán nhiệt động ΔH, định luật tốc độ, quy trình thao tác và an toàn.')}
               </p>
             </div>
-          ) : error ? (
-            <div className="p-4 rounded-xl bg-red-50 text-red-700 border border-red-200 space-y-2">
-              <div className="font-bold flex items-center gap-1.5">
-                <ShieldAlert size={16} />
-                {t('Query Error', 'Lỗi truy vấn')}
-              </div>
-              <p>{error}</p>
-            </div>
           ) : data ? (
             <div className="space-y-4">
+              {error && (
+                <div className="p-2.5 rounded-xl bg-amber-50 text-amber-800 border border-amber-200 flex items-center justify-between gap-2 text-[11px]">
+                  <span className="flex items-center gap-1.5">
+                    <ShieldAlert size={14} className="shrink-0" />
+                    <span>{t('Using local analysis engine', 'Đang dùng bộ phân tích hóa lý cục bộ')} ({error})</span>
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setRetryToken(n => n + 1)}
+                    className="px-2.5 py-1 rounded-lg bg-amber-600 hover:bg-amber-700 text-white font-bold shrink-0 cursor-pointer flex items-center gap-1"
+                  >
+                    <RefreshCw size={11} />
+                    <span>{t('Retry AI', 'Thử lại AI')}</span>
+                  </button>
+                </div>
+              )}
+              {data.source && (
+                <div className="flex items-center justify-between text-[10px]">
+                  <span className={`px-2 py-0.5 rounded-full font-bold ${
+                    data.source === 'gemini'
+                      ? 'bg-violet-100 text-violet-700'
+                      : 'bg-emerald-100 text-emerald-700'
+                  }`}>
+                    {data.source === 'gemini'
+                      ? '✦ Gemini AI'
+                      : t('⚡ ChemDex Local Chemistry Engine', '⚡ Bộ phân tích Hóa lý ChemDex')}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setRetryToken(n => n + 1)}
+                    className="text-slate-500 hover:text-blue-600 font-semibold flex items-center gap-1 cursor-pointer"
+                  >
+                    <RefreshCw size={11} />
+                    <span>{t('Refresh', 'Làm mới')}</span>
+                  </button>
+                </div>
+              )}
               {/* Chemical Equation & Type */}
               <div className="p-3.5 rounded-xl bg-gradient-to-br from-blue-50 to-indigo-50/50 border border-blue-200">
                 <div className="text-[10px] uppercase font-bold text-blue-600 tracking-wider mb-1">
@@ -345,4 +431,6 @@ export function AIReactionQueryModal({ isOpen, onClose, vesselId }: AIReactionQu
       </div>
     </div>
   );
+
+  return typeof document !== 'undefined' ? createPortal(modalContent, document.body) : modalContent;
 }

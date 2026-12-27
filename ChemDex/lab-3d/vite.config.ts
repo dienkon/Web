@@ -1,10 +1,12 @@
 import { chemicalNamesPlugin } from '../scripts/chemical-names.mjs';
 import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
+import fs from 'fs';
 import path from 'path';
 import {defineConfig} from 'vite';
 
 export default defineConfig(() => {
+  const sharedRoot = path.resolve(__dirname, '../shared');
   return {
     cacheDir: path.resolve(__dirname, "../.cache/vite/lab-3d"),
     base: './',
@@ -21,6 +23,14 @@ export default defineConfig(() => {
               req.url = req.url.replace('/node_modules/.vite/deps/', '/@fs/' + path.resolve(__dirname, '../.cache/vite/lab-3d/deps').replaceAll('\\','/') + '/');
             }
             const rawUrl = req.url?.split('?')[0] || '';
+            if (rawUrl.startsWith('/shared/') && rawUrl.endsWith('.json')) {
+              const target = path.resolve(sharedRoot, rawUrl.slice('/shared/'.length));
+              if (target.startsWith(sharedRoot) && fs.existsSync(target)) {
+                res.setHeader('Content-Type', 'application/json; charset=utf-8');
+                fs.createReadStream(target).pipe(res);
+                return;
+              }
+            }
             if (
               rawUrl === '/' ||
               rawUrl === '/index.html' ||

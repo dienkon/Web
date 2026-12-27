@@ -16,10 +16,12 @@ const aliases: Record<string, string> = {
   cuso4_hydration: 'bot cuso4 khan nuoc dong sunfat',
 };
 function searchable(value: string) {
-  return value.toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd');
+  return value.replace(/[₀-₉]/g, c => String('₀₁₂₃₄₅₆₇₈₉'.indexOf(c))).toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd');
 }
 
 const recommended = ['fe_cl2_burn', 'cuso4_hydration', 'flame_sr', 'ion_cocl2_na2c2o4', 'cu_hno3_conc', 'nh3_hcl', 'h2o2_mno2', 'cuso4_naoh', 'pbno32_ki', 'golden_rain', 'fe_cuso4', 'mg_o2_burn', 'thiosulfate_acid_clock'];
+const priority = (id:string) => recommended.includes(id) ? recommended.indexOf(id) : recommended.length;
+const ranked = [...AUTO_EXPERIMENTS].sort((a,b) => priority(a.id) - priority(b.id));
 export function AutoExperimentCatalog({ onStart, activeId }: { onStart: (id: string, button?: HTMLButtonElement) => void; activeId?: string }) {
   const [query, setQuery] = useState(''), [category, setCategory] = useState('all');
   const tourStep = useLabTour(state => state.active ? LAB_TOUR_STEPS[state.index].id : null);
@@ -28,31 +30,27 @@ export function AutoExperimentCatalog({ onStart, activeId }: { onStart: (id: str
     if (tourStep === 'auto-reaction') { setQuery('CuSO4'); setCategory('all'); }
   }, [tourStep]);
   const start = onStart;
-  const matches = React.useMemo(() => AUTO_EXPERIMENTS.filter(e => (category === 'all' || e.category === category)
+  const [limit, setLimit] = useState(24);
+  useEffect(() => setLimit(24), [category, query]);
+  const matches = React.useMemo(() => ranked.filter(e => (category === 'all' || e.category === category)
     && searchable(query).trim().split(/\s+/).every(term =>
       searchable(`${e.title} ${aliases[e.id] ?? ''} ${e.program.chemistry.equation} ${e.program.explain.observation_vi}`).includes(term))), [query, category]);
   return <section aria-label="Thí nghiệm tự động" className="space-y-3">
-    <div className="rounded-xl border border-sky-200/90 bg-sky-50/75 p-4 text-slate-800">
-      <div className="mb-1.5 flex items-center gap-2 text-sky-700"><Film size={17} /><strong>Tự động làm phản ứng</strong></div>
-      <p className="text-xs leading-relaxed text-slate-600">Chọn phản ứng, lab tự dọn bàn, dàn dụng cụ, nhấc bình, nghiêng rót từng chất và thiết lập điều kiện.</p>
-      <p className="mt-2 text-[10px] font-medium text-sky-700">Bàn tự động mới cho mỗi lượt · Có tạm dừng, tốc độ và góc cận cảnh</p>
-    </div>
-    <div className="flex flex-wrap gap-1.5">{recommended.map(id => {
-      const entry = AUTO_EXPERIMENTS.find(e => e.id === id); if (!entry) return null;
-      return <button key={id} data-tour-reaction={id} onClick={event => start(id, event.currentTarget)} className="rounded-full border border-cyan-200 bg-cyan-50 px-2 py-1 text-[10px] text-cyan-900 hover:bg-cyan-100">{entry.title}</button>;
-    })}</div>
+    <h3 className="flex items-center gap-2 font-bold text-slate-900"><Film size={16} className="text-cyan-700"/>Thí nghiệm tự động</h3>
     <label className="flex items-center gap-2 rounded-lg border bg-white p-2"><Search size={14} /><input data-tour="auto-search" aria-label="Tìm thí nghiệm tự động" className="min-w-0 flex-1 outline-none" placeholder="Tên, công thức, hiện tượng…" value={query} onChange={e => setQuery(e.target.value)} /></label>
     <select aria-label="Nhóm thí nghiệm tự động" className="w-full rounded-lg border bg-white p-2" value={category} onChange={e => setCategory(e.target.value)}>
       <option value="all">Tất cả {AUTO_EXPERIMENTS.length} thí nghiệm của hệ thống</option>
       {[...new Set(AUTO_EXPERIMENTS.map(e => e.category))].map(c => <option key={c}>{c}</option>)}
     </select>
     <p className="text-[10px] text-slate-500">{matches.length} thí nghiệm · chọn một bài để bắt đầu</p>
-    <div className="space-y-2">{matches.map(e => <button key={e.id} onClick={event => start(e.id, event.currentTarget)} aria-pressed={activeId === e.id}
+    <div className="space-y-2">{matches.slice(0,limit).map(e => <button key={e.id} data-tour-reaction={e.id} onClick={event => start(e.id, event.currentTarget)} aria-pressed={activeId === e.id}
       className={`flex w-full items-center gap-3 rounded-xl border p-3 text-left hover:border-cyan-500 hover:bg-cyan-50 ${activeId === e.id ? 'border-cyan-500 bg-cyan-50' : 'border-slate-200 bg-white'}`}>
       <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-cyan-100 text-cyan-800"><Play size={14} /></span>
       <span className="min-w-0 flex-1"><strong className="block break-words">{e.title}</strong><span className="mt-1 block text-[10px] text-slate-500">{e.category} · {e.program.visual.after.precipitate?.substance ?? (e.program.chemistry.conditions?.catalyst ? `Xúc tác ${e.program.chemistry.conditions.catalyst}` : e.program.chemistry.conditions?.activation === 'ignition' ? 'Có mồi cháy ảo' : 'Tự thiết lập điều kiện')}</span></span>
       <ChevronRight size={14} className="shrink-0 text-slate-400" />
-    </button>)}{!matches.length && <p className="p-3 text-slate-500">Không có thí nghiệm phù hợp.</p>}</div>
+    </button>)}
+    {matches.length > limit && <button className="w-full rounded-lg bg-cyan-50 p-2 text-cyan-800" onClick={() => setLimit(n => n + 24)}>Xem thêm · còn {matches.length - limit}</button>}
+    {!matches.length && <p className="p-3 text-slate-500">Không có thí nghiệm phù hợp.</p>}</div>
   </section>;
 }
 

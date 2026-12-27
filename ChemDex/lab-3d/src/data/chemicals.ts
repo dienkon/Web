@@ -1852,6 +1852,20 @@ export function findChemical(formula: string): ChemicalDefinition {
   };
 }
 
+// The AgCl practice uses 0.10 M saline. Its density is approximated as water
+// for the bench inventory. Keep the ordinary NaCl bottle as crystalline salt.
+export function catalogStock(formula: string, phase?: 's'|'l'|'g'|'aq'): ChemicalDefinition | null {
+  const stock = findChemical(formula);
+  if (!CHEMICAL_DATABASE.includes(stock) || stock.formula.split(' ')[0] !== formula) return null;
+  if (phase === 'aq' && formula === 'NaCl') {
+    return {...stock, type:'liquid', defaultConcentration:0.1, density:1, color:'#f8fafc', solidMorphology:undefined};
+  }
+  if (phase === 'aq' && !(stock.defaultConcentration && stock.defaultConcentration > 0)) return null;
+  if (phase && stock.type !== (phase === 's' ? 'solid' : phase === 'g' ? 'gas' : 'liquid')) return null;
+  if (stock.type === 'liquid' && !stock.density) return null;
+  return stock;
+}
+
 export function getSolidMorphology(substance: string): SolidMorphology {
   if (!substance) return 'POWDER';
   const chem = CHEMICAL_DATABASE.find(

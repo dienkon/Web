@@ -6,6 +6,7 @@ export const photoLabels = {
   before: 'Trước khi thêm', adding: 'Đang thêm chất', added: 'Sau khi thêm',
   ready: 'Trước phản ứng', reaction: 'Đang phản ứng', middle: 'Diễn biến',
   hot: 'Bắt đầu nguội', cooling: 'Đang nguội', settling: 'Bắt đầu lắng',
+  filtered: 'Dịch lọc và bã', basin: 'Đang cô cách thủy', saturated: 'Vừa bão hòa',
   later: 'Đang lắng', after: 'Kết quả',
 };
 export type Moment = keyof typeof photoLabels;
@@ -27,6 +28,12 @@ export function measure(e: AutoExperiment, moment: Moment) {
 // instead of expecting any particular frame to have been rendered.
 export function momentAt(e: AutoExperiment): Moment | undefined {
   const {phase, phaseTime: t, progress} = e;
+  if (e.flameTest && phase === 'prepare' && e.flame && t >= 1) return 'before';
+  if (e.copperSalt) {
+    if (phase === 'concentrate' && !e.recovery && t >= 1) return 'filtered';
+    if (phase === 'concentrate' && e.recovery && e.recovery.evaporated > 8) return 'basin';
+    if (phase === 'crystallize') return t < .5 ? 'saturated' : t > 2 ? 'cooling' : undefined;
+  }
   const finalDonor = e.donorIndex === e.donors.length - 1;
   if (phase === 'carry' && finalDonor && t >= .6 && e.sample.mass_g > 0) return 'before';
   if (phase === 'dose' && finalDonor && e.donors[e.donorIndex].fraction >= .24) return 'adding';
@@ -67,7 +74,8 @@ export class ObservationPhotos {
 export function initialPair(frames: Photo[], id?: string) {
   const find = (key: Moment) => frames.findIndex(f => f.moment === key);
   const last = frames.length - 1;
-  const order: Moment[] = id === 'cuso4_hydration' ? ['before','adding']
+  const order: Moment[] = id === 'cuo_h2so4_dissolve' ? ['saturated','basin','filtered','before']
+    : id === 'cuso4_hydration' ? ['before','adding']
     : ['hot','settling','reaction','middle','ready','before'];
   const first = order
     .map(find).find(index => index >= 0 && index < last) ?? 0;

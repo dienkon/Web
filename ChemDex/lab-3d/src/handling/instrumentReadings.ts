@@ -85,7 +85,7 @@ export function readInstrument(id: InstrumentId): InstrumentReading {
         details: [
           { label: 'Bình dưới đầu buret', value: buretteReceiver()?.name ?? 'Chưa có' },
           { label: 'Khóa', value: burette.isDispensing ? 'Đang mở' : 'Đang đóng' },
-          { label: 'Lưu lượng', value: `${burette.flowRate_ml_s.toFixed(2)} mL/s` },
+          { label: 'Lưu lượng', value: `${(burette.isDispensing ? burette.flowRate_ml_s : 0).toFixed(3)} mL/s` },
         ],
       };
     }
@@ -128,7 +128,7 @@ export function readInstrument(id: InstrumentId): InstrumentReading {
     }
     case 'stirring_rod':
       return {
-        value: state.stirringVesselId ? 'Đang khuấy' : 'Sẵn sàng',
+        value: state.stirringVesselId ? 'Đang khuấy' : state.manualRodId ? 'Xoay vòng để khuấy' : 'Sẵn sàng',
         unit: '',
         valid: Boolean(target),
         context: target?.name ?? 'Chọn bình cần khuấy',

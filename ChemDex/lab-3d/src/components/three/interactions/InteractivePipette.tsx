@@ -6,11 +6,12 @@ import { useAppStore } from '../../../store/useAppStore';
 import { useToolDock } from '../../../handling/toolDock';
 import { instrumentHome } from '../../../handling/instrumentCatalog';
 import { useInstrumentStore } from '../../../handling/instrumentState';
-import { aspiratePipette, dispensePipette } from '../../../handling/instrumentOperations';
+import {dragPipette,pipetteHand,squeeze,useDropper} from './PipetteControls';
+import {vesselWorldLiquidSurfaceY} from '../../../science/vesselGeometry';
 import { getWorldVesselProfile } from '../../../pour/physics/profiles';
-import { HANDHELD_PIPETTE_TIP_LOCAL_Y } from '../../../handling/dropFlight';
+import { HANDHELD_PIPETTE_TIP_LOCAL_Y, dropRadius } from '../../../handling/dropFlight';
 import { RinsePoseMotion, rinseToolPose } from '../../../handling/instrumentRinseVisual';
-import { pipettePresentationView, pipetteTargetUnchanged, type PipettePresentation } from '../../../handling/pipettePresentation';
+import { PIPETTE_DROP_ML, pipettePresentationView, pipetteTargetUnchanged, type PipettePresentation } from '../../../handling/pipettePresentation';
 import { pipetteHasRinseSample } from '../../../handling/instrumentRinse';
 import { SCENE_GRAVITY, streamRadiusForFlow } from '../../../science/sceneUnits';
 
@@ -22,15 +23,15 @@ const glassMaterial = new THREE.MeshPhysicalMaterial({
   clearcoatRoughness: 0.03,
   envMapIntensity: 2.0,
   transparent: true,
-  opacity: 0.26,
+  opacity: 0.43,
   depthWrite: false,
 });
 
 export const InteractivePipette = React.memo(function InteractivePipette({
-  targetVesselId,
+
   position: initialPosition = instrumentHome('pipette'),
 }: {
-  targetVesselId?: string | null;
+
   position?: [number, number, number];
 }) {
   const dock = useToolDock('pipette', initialPosition);
@@ -38,13 +39,17 @@ export const InteractivePipette = React.memo(function InteractivePipette({
   const position = dock.position;
   const activeTool = useAppStore(state => state.activeTool);
   const setActiveTool = useAppStore(state => state.setActiveTool);
-  const selectedVesselId = useAppStore(state => state.selectedVesselId);
+  const targetId = useDropper(s=>s.target??s.hover);
+  const camera=useThree(s=>s.camera);
+  const gl=useThree(s=>s.gl);
+  const drag=useMemo(()=>({ray:new THREE.Raycaster(),uv:new THREE.Vector2(),plane:new THREE.Plane(new THREE.Vector3(0,1,0),-1.6)}),[]);
   const rinsing = useAppStore(state => state.instrumentRinse?.tool === 'pipette');
 
   const presenting = useInstrumentStore(state => state.pipettePresentations.length > 0);
 
   const pipetteGroupRef = useRef<THREE.Group>(null);
   const rinseMotion = useRef(new RinsePoseMotion());
+  const beadRef = useRef<THREE.Mesh>(null);
   const columnRef = useRef<THREE.Mesh>(null);
   const bulbRef = useRef<THREE.Group>(null);
   const effectRef = useRef<THREE.Group>(null);
@@ -54,7 +59,8 @@ export const InteractivePipette = React.memo(function InteractivePipette({
   const receiptMotion = useRef<{ id: number; from: THREE.Vector3; rotation: THREE.Quaternion } | null>(null);
   const scratch = useMemo(() => ({ start: new THREE.Vector3(), end: new THREE.Vector3(), target: new THREE.Vector3(),
     rotation: new THREE.Quaternion(), euler: new THREE.Euler(), dummy: new THREE.Object3D() }), []);
-  const targetId = targetVesselId ?? selectedVesselId;
+
+  const loaded=useAppStore(s=>pipetteHasRinseSample(s.pipetteSample));
   const targetVessel = useAppStore(state => targetId ? state.vessels[targetId] : undefined);
 
   // Active if selected in toolbar or clicked
@@ -64,10 +70,11 @@ export const InteractivePipette = React.memo(function InteractivePipette({
   const targetWorldPos = useMemo(() => {
     if (isActive && targetVessel) {
       return new THREE.Vector3(targetVessel.position[0], targetVessel.position[1]
-        + getWorldVesselProfile(targetVessel.type, targetVessel.capacity_ml).lipLocal[1] + 0.1 - HANDHELD_PIPETTE_TIP_LOCAL_Y, targetVessel.position[2]);
+        + (loaded ? getWorldVesselProfile(targetVessel.type, targetVessel.capacity_ml).lipLocal[1] + 0.12
+          : vesselWorldLiquidSurfaceY(targetVessel) - 0.035) - HANDHELD_PIPETTE_TIP_LOCAL_Y, targetVessel.position[2]);
     }
     return new THREE.Vector3(...position);
-  }, [isActive, targetVessel, position]);
+  }, [isActive, targetVessel, position, loaded]);
 
   useFrame((_, delta) => {
     const group = pipetteGroupRef.current;
@@ -85,8 +92,29 @@ export const InteractivePipette = React.memo(function InteractivePipette({
       columnRef.current.position.y = -0.65 + fill * 0.6;
       if (inventory.color) (columnRef.current.material as THREE.MeshStandardMaterial).color.set(inventory.color);
     }
-    if (bulbRef.current) bulbRef.current.scale.y = view?.phase === 'transferring'
-      ? receipt?.direction === 'dispense' ? 0.65 : 0.65 + view.progress * 0.35 : 1;
+    const ui=useDropper.getState();
+    const forming=receipt?.direction==='dispense'&&receipt.drops.length===1&&view?.phase==='positioning';
+    const compressed=ui.pressed||forming;
+    if(beadRef.current){
+      const bead=beadRef.current;
+      bead.visible=!!(forming||(ui.pressed&&ui.ready&&loaded&&isActive&&!receipt));
+      if(bead.visible){
+        const radius=dropRadius(forming ? receipt.volume_ml : Math.min(PIPETTE_DROP_ML,inventory.volume_ml));
+        const stretch=THREE.MathUtils.damp(bead.scale.y/Math.max(radius,.0001),1.55,14,dt);
+        const width=radius/Math.sqrt(Math.max(1,stretch));
+        bead.scale.set(width,radius*stretch,width);
+        bead.position.y=HANDHELD_PIPETTE_TIP_LOCAL_Y-radius*stretch*.82;
+        (bead.material as THREE.MeshStandardMaterial).color.set(inventory.color||'#bae6fd');
+      }else bead.scale.y=.008;
+    }
+    if(bulbRef.current){
+      const bulb=bulbRef.current;
+      const pinch=compressed ? .55 : 1;
+      bulb.scale.x=bulb.scale.z=THREE.MathUtils.damp(bulb.scale.x,pinch,30,dt);
+      const height=compressed ? .78 : view?.phase==='transferring'
+        ? receipt?.direction==='dispense' ? .65 : .65+view.progress*.35 : 1;
+      bulb.scale.y=THREE.MathUtils.damp(bulb.scale.y,height,30,dt);
+    }
     if (effectRef.current) effectRef.current.visible = !!receipt && receipt.direction === 'dispense' && view?.phase !== 'positioning';
     if (receipt && view) {
       group.visible = true;
@@ -114,10 +142,24 @@ export const InteractivePipette = React.memo(function InteractivePipette({
       rotation: [isActive && targetVessel ? 0 : -Math.PI / 2, 0, 0],
     }, dt, app.pourEpoch)) { group.visible = true; return; }
     group.visible = dock.visible;
+    if(isActive&&pipetteHand.drag){
+      const rect=gl.domElement.getBoundingClientRect();
+      drag.uv.set(2*(pipetteHand.drag.x-rect.left)/rect.width-1,1-2*(pipetteHand.drag.y-rect.top)/rect.height);
+      drag.ray.setFromCamera(drag.uv,camera);
+      if(drag.ray.ray.intersectPlane(drag.plane,scratch.target)){
+        group.position.copy(scratch.target);
+        group.position.y-=HANDHELD_PIPETTE_TIP_LOCAL_Y;
+        group.rotation.set(0,0,0);
+      }
+      return;
+    }
     group.position.lerp(targetWorldPos, 1 - Math.exp(-dt * 8));
     scratch.euler.set(isActive && targetVessel ? 0 : -Math.PI / 2, 0, 0);
     scratch.rotation.setFromEuler(scratch.euler);
     group.quaternion.slerp(scratch.rotation, 1 - Math.exp(-dt * 12));
+    const aligned=!!(isActive&&targetVessel&&ui.target===targetVessel.id&&
+      group.position.distanceToSquared(targetWorldPos)<.0001&&group.quaternion.angleTo(scratch.rotation)<.015);
+    if(ui.ready!==aligned)useDropper.setState({ready:aligned});
   }, -1);
 
   function drawReceipt(receipt: PipettePresentation, view: ReturnType<typeof pipettePresentationView>) {
@@ -159,18 +201,6 @@ export const InteractivePipette = React.memo(function InteractivePipette({
     }
   }
 
-  const handleBulbClick = (e: any) => {
-    e.stopPropagation();
-    if (dock.moveMode || rinsing || rinseMotion.current.hasPose) return;
-    if (!isActive) { setActiveTool('pipette'); return; }
-    if (targetVesselId) useAppStore.getState().setSelectedVesselId(targetVesselId);
-    if (!pipetteHasRinseSample(useAppStore.getState().pipetteSample)) {
-      aspiratePipette(10);
-    } else {
-      dispensePipette(2.5);
-    }
-  };
-
   if (!dock.visible && !rinsing && !rinseMotion.current.hasPose && !presenting) return null;
 
   return (
@@ -178,11 +208,13 @@ export const InteractivePipette = React.memo(function InteractivePipette({
       ref={pipetteGroupRef}
       name="tool-pipette" visible={dock.visible || rinsing || rinseMotion.current.hasPose || presenting}
       position={position} rotation={[-Math.PI / 2, 0, 0]}
-      onPointerDown={event => { if (rinsing || rinseMotion.current.hasPose || presenting) event.stopPropagation(); else dock.onPointerDown(event); }}
+      onPointerDown={event => { if (rinsing || rinseMotion.current.hasPose || presenting) event.stopPropagation();
+        else if(isActive){event.stopPropagation();dragPipette(event.nativeEvent)}
+        else dock.onPointerDown(event); }}
       onClick={(e) => {
         e.stopPropagation();
         if (dock.moveMode || rinsing || rinseMotion.current.hasPose) return;
-        setActiveTool(isActive ? 'none' : 'pipette');
+        if(!isActive&&!presenting)setActiveTool('pipette');
       }}
       onPointerOver={() => { document.body.style.cursor = rinsing || rinseMotion.current.hasPose || presenting ? 'wait' : dock.moveMode ? 'grab' : 'pointer'; }}
       onPointerOut={() => { document.body.style.cursor = 'auto'; }}
@@ -192,10 +224,16 @@ export const InteractivePipette = React.memo(function InteractivePipette({
         <cylinderGeometry args={[0.045, 0.045, 1.4, 16, 1, true]} />
       </mesh>
 
+      {/* Narrow highlights keep the clear capillary legible over the dark bench. */}
+      <mesh position={[-.032,0,.028]}>
+        <cylinderGeometry args={[.009,.009,1.39,6]}/>
+        <meshBasicMaterial color="#e0faff" transparent opacity={.82} depthWrite={false}/>
+      </mesh>
+
       {/* Graduation Markings */}
       {Array.from({ length: 6 }).map((_, i) => (
-        <mesh key={i} position={[0, -0.4 + i * 0.16, 0]} rotation={[Math.PI / 2, 0, 0]}>
-          <ringGeometry args={[0.046, 0.048, 12]} />
+        <mesh key={i} position={[0, -0.4 + i * 0.16, 0]}>
+          <cylinderGeometry args={[0.046,0.046,.012,12,1,true]} />
           <meshBasicMaterial color="#ffffff" opacity={0.6} transparent />
         </mesh>
       ))}
@@ -211,6 +249,11 @@ export const InteractivePipette = React.memo(function InteractivePipette({
         <cylinderGeometry args={[0.045, 0.012, 0.35, 16]} />
       </mesh>
 
+      <mesh ref={beadRef} scale={[.01,.008,.01]} visible={false} name="pipette-pendant-drop">
+        <sphereGeometry args={[1,14,10]}/>
+        <meshStandardMaterial transparent opacity={.88} roughness={.08} depthWrite={false}/>
+      </mesh>
+
       {/* Compressible Rubber Suction Bulb */}
       <group
         ref={bulbRef}
@@ -220,12 +263,16 @@ export const InteractivePipette = React.memo(function InteractivePipette({
           if (rinsing || rinseMotion.current.hasPose) { event.stopPropagation(); return; }
           if (dock.moveMode && presenting) { event.stopPropagation(); return; }
           if (dock.moveMode) dock.onPointerDown(event);
-          else handleBulbClick(event);
+          else {
+            event.stopPropagation();
+            if(!isActive)setActiveTool('pipette');
+            else squeeze(event.nativeEvent);
+          }
         }}
         onClick={(event) => event.stopPropagation()}
       >
         <mesh castShadow>
-          <sphereGeometry args={[0.13, 16, 16]} />
+          <sphereGeometry args={[0.155, 20, 16]} />
           <meshStandardMaterial color="#dc2626" roughness={0.65} metalness={0.1} />
         </mesh>
         <mesh position={[0, -0.1, 0]}>

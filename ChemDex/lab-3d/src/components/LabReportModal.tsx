@@ -160,7 +160,7 @@ export function LabReportModal() {
       controller.abort();
     }, 45000);
     try {
-      const response = await fetch('/api/experiment/report-review', {
+      const response = await fetch('/api/experiment/report-review/', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(submission.data),

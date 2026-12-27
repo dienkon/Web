@@ -39,11 +39,19 @@ const tokens = {
   hidrocacbonat:'hydrogencarbonate', bicacbonat:'hydrogencarbonate',
   hiđroxit:'hydroxide', hidroxit:'hydroxide', hydroxit:'hydroxide',
   axetat:'acetate', fomat:'formate', oxalat:'oxalate', cromat:'chromate',
-  đicromat:'dichromate', thioxianat:'thiocyanate', thiosulfat:'thiosulfate',
+  đicromat:'dichromate', thioxianat:'thiocyanate', thiosulfat:'thiosulfate', thiosunfat:'thiosulfate',
   pemanganat:'permanganate', peoxit:'peroxide', oxit:'oxide',
+  rubiđi:'rubidium', xesi:'caesium', beri:'beryllium', bismut:'bismuth',
+  lantan:'lanthanum', xeri:'cerium', tali:'thallium', gali:'gallium', inđi:'indium',
+  peclorat:'perchlorate', clorat:'chlorate', bromat:'bromate', iođat:'iodate',
+  silicat:'silicate', propionat:'propanoate', butyrat:'butanoate', valerat:'pentanoate',
+  caproat:'hexanoate', benzoat:'benzoate', hiđrosunfat:'hydrogensulfate',
+  hiđrophotphat:'hydrogenphosphate', đihiđrophotphat:'dihydrogenphosphate',
 };
 function saltName(text) {
-  return text.replace(/[\p{L}]+/gu, word => tokens[key(word)] ?? word);
+  return text
+    .replace(/th[ủu][ỷy]\s+ngân/giu, 'mercury')
+    .replace(/[\p{L}]+/gu, word => tokens[key(word)] ?? word);
 }
 for (const [vi,en] of Object.entries(tokens)) add(vi,en);
 // Full compound phrases are matched before elements. In particular, this keeps
@@ -64,7 +72,7 @@ Object.assign(formulaNames, {
   'Na2Zn(OH)4':'sodium tetrahydroxidozincate(II)',
   'NaAl(OH)4':'sodium tetrahydroxidoaluminate(III)',NaAlO2:'sodium aluminate',
   NaNO2:'sodium nitrite',KNO2:'potassium nitrite',
-  H2:'hydrogen',O2:'oxygen',N2:'nitrogen',Cl2:'chlorine',H2O:'water',H2O2:'hydrogen peroxide',
+  H2:'hydrogen',O2:'oxygen',N2:'nitrogen',Cl2:'chlorine',H2O:'Nước',H2O2:'hydrogen peroxide',
   H2S:'hydrogen sulfide',HCl:'hydrogen chloride',HBr:'hydrogen bromide',HI:'hydrogen iodide',
   H2SO4:'sulfuric acid',HNO3:'nitric acid',NH3:'ammonia',NO:'nitrogen monoxide',NO2:'nitrogen dioxide',
   CO:'carbon monoxide',CO2:'carbon dioxide',SO2:'sulfur dioxide',SO3:'sulfur trioxide',
@@ -108,6 +116,11 @@ for (const [vi, en] of Object.entries({
   'vonfram':'tungsten', 'molypden':'molybdenum', 'xesi':'caesium',
 })) add(vi, en);
 
+// Preserve Vietnamese water labels and prose. English names and program
+// identifiers such as 'water' keep their original language and identity.
+names.delete('nước');
+names.delete('nước cất');
+
 // Keep dictionary in the repository's build layer. No DOM rewriting, network
 // calls, observer, or name guessing is required in a running application.
 const escape = value => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -123,9 +136,6 @@ export function chemicalText(text, {exact = false} = {}) {
     const protectedParts = [];
     let result = part.replace(protectedPattern, value => `\u0001${protectedParts.push(value)-1}\u0002`);
     result = result.replace(phrasePattern, value => names.get(key(value)) ?? value);
-    // Water is a valid retained name, but Vietnamese "nước" also means country.
-    result = result.replace(/(?<=phân tử |chất |dung môi |tạo |tạo thành |với |trong |hòa tan trong )nước\b/giu, 'water')
-      .replace(/\bnước(?=\s*\(?H[₂2]O)/giu, 'water');
     return result.replace(/\u0001(\d+)\u0002/g, (_, index) => protectedParts[Number(index)]);
   }).join('');
 }
@@ -144,7 +154,9 @@ export function chemicalData(value, field = '') {
   if (value.name_vi || value.nameVi || (value.defaultPhase && value.formula)) {
     const old = value.name_vi ?? value.nameVi;
     const en = value.name_en ?? value.nameEn;
-    const display = en ? chemicalText(english(en), {exact:true}) : (!old || old===value.formula) ? formulaNames[value.formula] ?? `${value.formula} isomers` : chemicalText(old, {exact:true});
+    const water = value.formula === 'H2O' && (!old || /^(?:H2O|nước|nước cất|(?:distilled )?water)$/iu.test(old));
+    const display = water ? (/^(nước cất|distilled water)$/iu.test(old ?? en ?? '') ? 'Nước cất' : 'Nước')
+      : en ? chemicalText(english(en), {exact:true}) : (!old || old===value.formula) ? formulaNames[value.formula] ?? `${value.formula} isomers` : chemicalText(old, {exact:true});
     if (value.name_vi || (!value.nameVi && value.formula)) result.name_vi = display;
     if (value.nameVi) result.nameVi = display;
     if (en && value.name_en) result.name_en = chemicalText(english(en), {exact:true});

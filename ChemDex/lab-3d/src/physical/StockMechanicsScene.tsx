@@ -165,7 +165,7 @@ export function StockMechanicsScene() {
           if (!sample?.stockMotion || !validSpills.has(capture.pose.id) || !receiver || !valid.has(receiver.id) || receiver.isSealed || receiver.isShattered) continue;
           const prepared = captureStockCarrier(receiver, sample, capture.pose);
           if (!prepared) continue;
-          const reacted = reactAliquotMixture(prepared.vessel, live.language, false);
+          const reacted = reactAliquotMixture(prepared.vessel, live.language, false, receiver);
           vessels[receiver.id] = reacted.vessel; if (reacted.vessel.stockMotion) last.current.set(receiver.id, reacted.vessel.stockMotion);
           if (reacted.kinetics) activeKinetics[receiver.id] = reacted.kinetics;
           delete spills[key]; changed = true;

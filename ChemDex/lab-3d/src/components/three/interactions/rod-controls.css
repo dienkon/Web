@@ -1,0 +1,19 @@
+.rod-palette,.rod-anchor{font:600 13px/1.25 system-ui,sans-serif;touch-action:none;user-select:none;-webkit-user-select:none;white-space:nowrap}
+.rod-palette{position:absolute;top:54px;left:50%;translate:-50% 0;display:flex;align-items:center;gap:5px;padding:3px 6px;border:1px solid #7dd3fc;background:#082f49f5;color:#f0fdfa;border-radius:32px;box-shadow:0 5px 18px #082f4938;z-index:37}
+.rod-palette button,.rod-anchor button{touch-action:none;cursor:pointer;min-height:44px;min-width:44px;color:inherit}
+.rod-palette button{padding:0 9px;border-radius:25px}
+.rod-palette button:hover{background:#ffffff1f}
+.rod-palette .rod-handle{display:flex;align-items:center;gap:15px;cursor:grab}
+.rod-handle i{width:7px;height:31px;border-radius:7px;rotate:36deg;background:linear-gradient(90deg,#a5f3fc,#fff,#0891b2);box-shadow:0 0 0 1px #fff8}
+.rod-anchor .rod-drop{display:grid;place-items:center;background:#083344d9;border-radius:50%;border:2px dashed #67e8f9;color:#fff;font-size:22px;box-shadow:0 0 0 5px #06b6d433}
+.rod-anchor .rod-drop:is(:hover,.is-near){background:#0f766e;border-style:solid;box-shadow:0 0 0 9px #2dd4bf77;scale:1.15}
+.rod-anchor .rod-dial{position:relative;translate:0 -72px;display:flex;width:122px;height:122px;flex-direction:column;align-items:center;justify-content:center;border-radius:50%;background:radial-gradient(circle,#082f49e8 0 39%,#08334480 42% 55%,#0e7490cf 56%);color:white;border:1px solid #a5f3fc;box-shadow:0 6px 22px #082f4955;cursor:grab;font-variant-numeric:tabular-nums}
+.rod-dial:active{cursor:grabbing}
+.rod-dial:disabled{opacity:.7}
+.rod-dial>*{pointer-events:none}
+.rod-dial strong{font-size:17px}
+.rod-dial small{font-size:11px;color:#a5f3fc}
+.rod-track{position:absolute;inset:9px;border-radius:50%;border:2px dotted #cffafe;transform:rotate(var(--angle,0rad))}
+.rod-track i{position:absolute;top:50%;right:0;translate:50% -50%;background:#fff;border:4px solid #14b8a6;box-shadow:0 0 12px #5eead4;border-radius:50%;width:22px;height:22px}
+.rod-caption{position:absolute;left:calc(100% + 6px);border-radius:16px;background:#083344eb;color:white;padding:5px 11px;font-size:12px}
+@media(max-height:500px){.rod-palette{top:auto;bottom:54px;left:6px;translate:none}.rod-anchor .rod-dial{translate:0 -57px;width:102px;height:102px}}

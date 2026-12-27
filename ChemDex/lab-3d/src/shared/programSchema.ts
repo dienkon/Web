@@ -112,6 +112,10 @@ export interface ReactionProgram {
     representation?: 'reaction' | 'equilibrium' | 'phase_change' | 'indicator' | 'emission' | 'dilution';
     equation: string;
     ionic?: string;
+    ionPair?: {
+      cation: string; anion: string; cationCount: number; anionCount: number;
+      spectatorCation: string; spectatorAnion: string; appearance: string;
+    };
     species: SpeciesRole[];
     deltaH_kJ_per_mol?: number | null; // kJ per mole of reaction with coefficients AS WRITTEN.
     deltaHReferenceTemperature_K?: number;
@@ -247,6 +251,10 @@ export const ReactionProgramSchema = z.object({
     representation: z.enum(['reaction', 'equilibrium', 'phase_change', 'indicator', 'emission', 'dilution']).optional(),
     equation: z.string(),
     ionic: z.string().optional(),
+    ionPair: z.object({
+      cation: z.string(), anion: z.string(), cationCount: z.number().int().positive(), anionCount: z.number().int().positive(),
+      spectatorCation: z.string(), spectatorAnion: z.string(), appearance: z.string(),
+    }).optional(),
     species: z.array(SpeciesRoleSchema),
     deltaH_kJ_per_mol: z.number().nullable().optional(),
     deltaHReferenceTemperature_K: z.number().positive().optional(),

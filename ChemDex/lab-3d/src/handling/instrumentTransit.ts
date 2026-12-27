@@ -28,11 +28,18 @@ export function deliveryVolumes(r: Delivery, elapsed_s = r.elapsed_s) {
   } else if (r.direction !== 'dispense') {
     throw Error('Aspiration does not issue a delivery');
   } else if (r.drops.length) {
+    // Assign the subtraction residue to the final drop. A 1.00 → 0.95 mL
+    // transfer may be stored as 0.050000000000000044 mL.
+    let allReleased = true, allContacted = true;
     for (const drop of r.drops) {
       const release = r.position_s + drop.release_s;
       if (elapsed_s >= release) released += drop.volume_ml;
+      else allReleased = false;
       if (elapsed_s >= release + drop.flight.flightTime) contacted += drop.volume_ml;
+      else allContacted = false;
     }
+    if (allReleased && Math.abs(total - released) < 1e-12) released = total;
+    if (allContacted && Math.abs(total - contacted) < 1e-12) contacted = total;
   } else {
     const flow = (start: number) => elapsed_s >= start + r.transfer_s ? total
       : total * Math.max(0, elapsed_s - start) / r.transfer_s;

@@ -6,7 +6,9 @@ import { useAppStore } from '../../../store/useAppStore';
 import { labSound } from '../../../utils/audio';
 import { useToolDock } from '../../../handling/toolDock';
 import { simulationFrameDt } from '../../../core/clock';
-import { BuretteFlowClock } from '../../../handling/buretteFlow';
+import {beginBuretteControl} from '../../../handling/instrumentOperations';
+import {dropRadius} from '../../../handling/dropFlight';
+import { BuretteFlowClock,stopcockAngle } from '../../../handling/buretteFlow';
 import { findChemical } from '../../../data/chemicals';
 import { findBuretteReceiver } from '../../../handling/buretteTarget';
 import { BURETTE_TIP_LOCAL_Y, MAX_BURETTE_PRESENTATIONS, burettePresentationView, buretteTargetUnchanged } from '../../../handling/burettePresentation';
@@ -32,7 +34,7 @@ export const InteractiveBuretteApparatus = React.memo(function InteractiveBurett
   const activeGlassMaterial=transmission?glassMaterial:lightweightGlass;
   const burette = useAppStore(state => state.burette);
   const scene = useThree(state => state.scene);
-  const toggleStopcock = useAppStore(state => state.toggleBuretteStopcock);
+  const bead=useRef<THREE.Mesh>(null);
   const dispenseDrop = useAppStore(state => state.dispenseBuretteDrop);
   const dock = useToolDock('burette', burette.position, next => useAppStore.getState().updateBurette({ position: next }), true);
   const standPos = dock.position;
@@ -41,6 +43,7 @@ export const InteractiveBuretteApparatus = React.memo(function InteractiveBurett
   const [isValveHovered, setIsValveHovered] = useState(false);
   const dropClock = useRef(new BuretteFlowClock());
   const epoch = useRef(-1);
+  const lastSound=useRef(0);
   const dropsRef = useRef<THREE.InstancedMesh>(null);
   const ripplesRef = useRef<THREE.InstancedMesh>(null);
   const dummy = useMemo(() => new THREE.Object3D(), []);
@@ -55,16 +58,26 @@ export const InteractiveBuretteApparatus = React.memo(function InteractiveBurett
     instrument.advanceBurettePresentation(dt, state.pourEpoch,
       receipt => buretteTargetUnchanged(receipt, state.vessels[receipt.targetId]));
     const open = state.burette.isDispensing && !state.moveMode && !state.draggingVesselId;
-    const enabled = open && (dt === 0 || !!findBuretteReceiver(state.vessels, state.burette.position));
+    const enabled = open && !state.instrumentRinse && !!findBuretteReceiver(state.vessels,state.burette.position);
+    if(state.burette.isDispensing&&!enabled)state.updateBurette({isDispensing:false});
     dropClock.current.step(dt, enabled, state.burette.flowRate_ml_s, state.burette.currentVolume_ml, age_s => {
       const live = useAppStore.getState(), receiver = findBuretteReceiver(live.vessels, live.burette.position);
-      if (!receiver) return 0;
+      if (!receiver || !live.burette.isDispensing) return 0;
       const before = live.burette.currentVolume_ml;
       dispenseDrop(receiver.id, age_s);
       const moved = before - useAppStore.getState().burette.currentVolume_ml;
-      if (moved > 0) labSound.playDrop();
+      if (moved>0 && performance.now()-lastSound.current>75) {
+        labSound.playDrop();
+        lastSound.current=performance.now();
+      }
       return moved;
     });
+    if(bead.current){
+      const radius=dropRadius(Math.min(state.burette.currentVolume_ml,dropClock.current.formingVolume));
+      bead.current.visible=enabled&&radius>0;
+      bead.current.position.y=BURETTE_TIP_LOCAL_Y-radius;
+      bead.current.scale.set(radius*.93,radius*1.15,radius*.93);
+    }
     const receipts = useInstrumentStore.getState().burettePresentations;
     const drops = dropsRef.current, ripples = ripplesRef.current;
     if (!drops || !ripples) return;
@@ -97,7 +110,8 @@ export const InteractiveBuretteApparatus = React.memo(function InteractiveBurett
     e.stopPropagation();
     if (dock.moveMode) return;
     labSound.playTap();
-    toggleStopcock();
+    if(burette.isDispensing)useAppStore.getState().updateBurette({isDispensing:false});
+    beginBuretteControl();
   };
 
   return (
@@ -159,7 +173,7 @@ export const InteractiveBuretteApparatus = React.memo(function InteractiveBurett
       ))}
 
       {/* Titrant Liquid Inside Burette */}
-      {fillRatio > 0.005 && (
+      {fillRatio > 0 && (
         <mesh name="burette-liquid-column" position={[0, 0.4 + (fillRatio * 3.0) / 2, 0]}>
           <cylinderGeometry args={[0.076, 0.076, fillRatio * 3.0, 16]} />
           <meshStandardMaterial 
@@ -172,7 +186,7 @@ export const InteractiveBuretteApparatus = React.memo(function InteractiveBurett
       )}
 
       {/* Titrant Curved Meniscus */}
-      {fillRatio > 0.005 && (
+      {fillRatio > 0 && (
         <mesh position={[0, 0.4 + fillRatio * 3.0, 0]}>
           <cylinderGeometry args={[0.076, 0.076, 0.02, 16]} />
           <meshStandardMaterial color="#e2e8f0" roughness={0.1} />
@@ -196,13 +210,13 @@ export const InteractiveBuretteApparatus = React.memo(function InteractiveBurett
         }}
       >
         {/* Stopcock Barrel Outer Collar */}
-        <mesh rotation={[0, 0, Math.PI / 2]}>
+        <mesh rotation={[Math.PI / 2, 0, 0]}>
           <cylinderGeometry args={[0.08, 0.08, 0.28, 16]} />
           <meshStandardMaterial color="#e2e8f0" roughness={0.3} metalness={0.2} />
         </mesh>
 
         {/* Rotatable Stopcock Handle (Rotates 90 deg when open) */}
-        <group rotation={[burette.isDispensing ? Math.PI / 2 : 0, 0, 0]}>
+        <group position={[0,0,.15]} rotation={[0,0,burette.isDispensing ? -stopcockAngle(burette.flowRate_ml_s)*Math.PI/180 : 0]}>
           <mesh position={[0, 0, 0]}>
             <cylinderGeometry args={[0.05, 0.05, 0.36, 12]} />
             <meshStandardMaterial
@@ -212,7 +226,7 @@ export const InteractiveBuretteApparatus = React.memo(function InteractiveBurett
           </mesh>
           {/* Valve Wing Grip */}
           <mesh position={[0, 0.16, 0]}>
-            <boxGeometry args={[0.04, 0.1, 0.16]} />
+            <boxGeometry args={[0.105, 0.15, 0.09]} />
             <meshStandardMaterial
               color={isValveHovered ? '#3b82f6' : (burette.isDispensing ? '#16a34a' : '#dc2626')}
               roughness={0.3}
@@ -226,6 +240,10 @@ export const InteractiveBuretteApparatus = React.memo(function InteractiveBurett
         <cylinderGeometry args={[0.05, 0.015, 0.4, 16]} />
       </mesh>
 
+      <mesh ref={bead} name="burette-forming-drop" visible={false}>
+        <sphereGeometry args={[1,14,10]}/>
+        <meshStandardMaterial color={findChemical(burette.reagentFormula).color} roughness={.07} transparent opacity={.82} depthWrite={false}/>
+      </mesh>
       {createPortal(<group name="burette-delivery-effects">
         <instancedMesh ref={dropsRef} name="burette-delivery-drops" args={[undefined, undefined, MAX_BURETTE_PRESENTATIONS]} frustumCulled={false} visible={false}>
           <sphereGeometry args={[1, 12, 10]} />

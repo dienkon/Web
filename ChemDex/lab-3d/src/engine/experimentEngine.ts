@@ -63,6 +63,7 @@ export interface ExperimentValidationState {
   vessels: Record<string, any>;
   burners: Record<string, any>;
   activeTool: string;
+  agitatedIds?: string[];
   spatulaState: { chemical: string | null; mass_g: number };
   contaminatedTools: Record<string, string | null>;
   recentActions: string[];
@@ -413,7 +414,7 @@ export class ExperimentEngine {
       }
 
       case 'STIR': {
-        const isStirring = state.activeTool === 'stirring_rod';
+        const isStirring = vessels.some(v => state.agitatedIds?.includes(v.id) && (!step.targetVesselType || v.type===step.targetVesselType));
         return {
           isValid: isStirring,
           progress: isStirring ? 1.0 : 0.0,

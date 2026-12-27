@@ -144,7 +144,7 @@ export const COMBUSTION_PYROTECHNIC_PROGRAMS: ReactionProgram[] = [
     controller: 'flame_test_copper',
     chemistry: {
       representation: 'emission',
-      equation: 'Cu(2+) + heat -> Cu* -> Cu(2+) + hv (510 nm)',
+      equation: 'Cu* -> Cu + hν',
       species: [
         { formula: 'CuCl2', role: 'spectator', coeff: 1, phase: 's' }
       ],
@@ -161,10 +161,10 @@ export const COMBUSTION_PYROTECHNIC_PROGRAMS: ReactionProgram[] = [
       after: { liquidColor: '#ffffff', liquidOpacity: 0.0, turbidity: 0.0, gasesOffgassed: [] }
     },
     explain: {
-      observation_vi: 'Ngọn lửa đèn cồn lập tức đổi sang màu xanh lục lam (ngọc bích) rực rỡ tuyệt đẹp.',
+      observation_vi: 'So với màu nền, vùng lửa quanh mẫu đồng có màu xanh lục pha lam.',
       observation_en: 'Alcohol burner flame turns brilliant emerald blue-green upon introducing copper.',
-      why_vi: 'Kích thích nhiệt đẩy electron của nguyên tử đồng lên mức năng lượng cao, khi trở về trạng thái cơ bản phát ra photon 510-535 nm.',
-      why_en: 'Thermal excitation of copper atoms produces characteristic green spectral emission lines.'
+      why_vi: 'Sơ đồ chỉ minh họa sự phát xạ. Với muối đồng clorua, các tiểu phân phân tử cũng góp phần tạo màu xanh lục pha lam.',
+      why_en: 'The diagram illustrates emission. Molecular emitters also contribute to the blue-green color of the copper chloride flame.'
     },
     confidence: 1.0
   },
@@ -177,7 +177,7 @@ export const COMBUSTION_PYROTECHNIC_PROGRAMS: ReactionProgram[] = [
     controller: 'flame_test_sodium',
     chemistry: {
       representation: 'emission',
-      equation: 'Na+ + heat -> Na* -> Na+ + hv (589 nm)',
+      equation: 'Na* -> Na + hν',
       species: [
         { formula: 'NaCl', role: 'spectator', coeff: 1, phase: 's' }
       ],
@@ -194,8 +194,8 @@ export const COMBUSTION_PYROTECHNIC_PROGRAMS: ReactionProgram[] = [
       after: { liquidColor: '#ffffff', liquidOpacity: 0.0, turbidity: 0.0, gasesOffgassed: [] }
     },
     explain: {
-      observation_vi: 'Ngọn lửa lập tức bùng sáng màu vàng kim chói lọi, che khuất mọi màu sắc khác.',
-      observation_en: 'Flame turns intense, persistent golden yellow, completely dominating the spectrum.',
+      observation_vi: 'Mẫu natri cho màu vàng sáng. Vết natri trên dây thử có thể che màu yếu của mẫu khác.',
+      observation_en: 'Sodium gives an intense yellow color that may mask weaker emissions.',
       why_vi: 'Vạch phát xạ kép Natri D (589.0 nm và 589.6 nm) có cường độ phát quang cực mạnh.',
       why_en: 'Sodium D-line emission doublet (589 nm) has tremendous optical oscillator strength.'
     },
@@ -210,7 +210,7 @@ export const COMBUSTION_PYROTECHNIC_PROGRAMS: ReactionProgram[] = [
     controller: 'flame_test_potassium',
     chemistry: {
       representation: 'emission',
-      equation: 'K+ + heat -> K* -> K+ + hv (404 nm (visible); 766/770 nm (near infrared))',
+      equation: 'K* -> K + hν',
       species: [
         { formula: 'KCl', role: 'spectator', coeff: 1, phase: 's' }
       ],
@@ -227,10 +227,10 @@ export const COMBUSTION_PYROTECHNIC_PROGRAMS: ReactionProgram[] = [
       after: { liquidColor: '#ffffff', liquidOpacity: 0.0, turbidity: 0.0, gasesOffgassed: [] }
     },
     explain: {
-      observation_vi: 'Ngọn lửa có màu tím hoa cà (lilac) thanh tao; nhìn qua kính coban để lọc bỏ ánh vàng của tạp chất natri.',
+      observation_vi: 'Kali cho màu tím hoa cà nhạt, dễ bị màu vàng của tạp chất natri che lấp.',
       observation_en: 'Flame exhibits a delicate lilac-violet tint; viewed through cobalt blue glass to filter sodium yellow.',
-      why_vi: 'Kali phát xạ các vạch phổ màu tím (404.4 nm) và đỏ xa (766.5 nm).',
-      why_en: 'Potassium atomic emission doublet at 404 nm (visible); 766/770 nm (near infrared) produces a distinct lilac appearance.'
+      why_vi: 'Màu quan sát do nhiều vạch phát xạ. Các vạch tím góp phần tạo màu hoa cà, các vạch gần hồng ngoại khó nhìn thấy.',
+      why_en: 'Visible violet emission contributes to the lilac appearance. The strong near-infrared lines are difficult to see.'
     },
     confidence: 1.0
   }

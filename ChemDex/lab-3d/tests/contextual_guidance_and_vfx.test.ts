@@ -105,6 +105,8 @@ describe('Contextual Workbench Guidance & 3D Chemical VFX State Detectors', () =
     expect(detectMouthNo2Oxidation(openNoTube).active).toBe(true);
     expect(detectMouthNo2Oxidation(sealedNoTube).active).toBe(false);
 
+    expect(detectMouthNo2Oxidation(makeVessel({ lastReactionId: 'cu_hno3_dil' })).active).toBe(false);
+
     const coldAlConcH2so4 = makeVessel({
       temperature_c: 22,
       substances: ['Al', 'H2SO4 (conc)'],

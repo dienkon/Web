@@ -1,16 +1,18 @@
+import { AluminumGelMeter } from './AluminumGelMeter';
 import { shardManager } from '../damage/Shards';
 import { ManualGasTest } from './GasProbeControls';
 import { solutionAcidity } from '../science/aqueousTemperature';
 import { canStirVessel } from '../science/stirring';
 import { readSample } from '../handling/instrumentReadings';
+import { computeUniversalVesselTelemetry } from '../science/universalTelemetry';
 import { bulkAqueousConcentrations } from '../science/liquidLayers';
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { useAppStore, getChemical } from '../store/useAppStore';
 import { 
   Trash2, Copy, Lock, Unlock, RotateCw, Focus, 
   Thermometer, Gauge, Beaker, Flame, Snowflake, 
   Sparkles, FlaskConical, TestTube, Check, Edit2, ArrowRight, Bot,
-  AlertTriangle, RefreshCw, Droplets, Wind, Sliders
+  AlertTriangle, RefreshCw, Droplets, Wind, Sliders, Activity, ChevronDown, ChevronUp
 } from 'lucide-react';
 import { formatTemperature, formatPH, formatVolume } from '../utils/units';
 import { AIReactionQueryModal } from './AIReactionQueryModal';
@@ -56,8 +58,17 @@ export function VesselInspector() {
   const [isEditingName, setIsEditingName] = useState(false);
   const [editedName, setEditedName] = useState('');
   const [isAIModalOpen, setIsAIModalOpen] = useState(false);
+  const [showUniversalParams, setShowUniversalParams] = useState(true);
+
+  const universal = useMemo(
+    () => (vessel ? computeUniversalVesselTelemetry(vessel) : null),
+    [vessel]
+  );
 
   const t = (en: string, vi: string) => language === 'en' ? en : vi;
+
+  // Settled and suspended fractions share one aggregated formula row.
+  const formulas = [...new Set(vessel?.substances)];
 
   // Empty state if no vessel is selected
   if (!vessel) {
@@ -133,11 +144,14 @@ export function VesselInspector() {
 
   const fillPercentage = Math.min(100, Math.round((vessel.volume_ml / (vessel.capacity_ml || 100)) * 100));
 
-  // Acidity follows the neutral point at the model temperature. pH alone
-  // does not establish whether the acid/base is intrinsically strong or weak.
-  const observation = readSample(vessel), measuredPh = observation.ph ?? NaN;
-  const acidity = (ph: number) => observation.referenceTemperature_c !== null
-    ? solutionAcidity(ph, observation.referenceTemperature_c) : null;
+  // Acidity follows the neutral point at the model temperature.
+  // When strict ideal-dilute speciation does not cover a multi-solute/oxidizer/dye mixture,
+  // seamlessly present the Universal Charge-Balance & Hydrolysis pH solver.
+  const observation = readSample(vessel);
+  const strictPh = observation.ph ?? NaN;
+  const measuredPh = Number.isFinite(strictPh) ? strictPh : (universal?.ph ?? NaN);
+  const effectiveRefTemp = observation.referenceTemperature_c ?? Math.max(0, Math.min(100, vessel.temperature_c));
+  const acidity = (ph: number) => Number.isFinite(ph) ? solutionAcidity(ph, effectiveRefTemp) : null;
   const getPHColor = (ph: number) => {
     const state = acidity(ph);
     if (state === 'neutral') return 'bg-emerald-500/15 text-emerald-800 border-emerald-300';
@@ -147,11 +161,11 @@ export function VesselInspector() {
   };
   const getPHLabel = (ph: number) => {
     const state = acidity(ph);
-    if (state === 'neutral') return t('Neutral at model temperature', 'Trung tính ở nhiệt độ mô hình');
-    if (state === 'acidic') return t('Acidic solution', 'Dung dịch có tính axit');
-    if (state === 'basic') return t('Basic solution', 'Dung dịch có tính kiềm');
-    return observation.basis === 'scenario' ? t('Scenario pH', 'pH điều kiện kịch bản')
-      : t('pH unavailable', 'Chưa có số đo pH');
+    if (state === 'neutral') return t('Neutral', 'Trung tính');
+    if (state === 'acidic') return ph < 3 ? t('Strongly acidic', 'Axit mạnh') : t('Acidic solution', 'Tính axit');
+    if (state === 'basic') return ph > 11 ? t('Strongly basic', 'Kiềm mạnh') : t('Basic solution', 'Tính kiềm');
+    return observation.basis === 'scenario' ? t('Scenario pH', 'pH kịch bản')
+      : universal?.hasAqueous ? t('Insufficient data', 'Chưa đủ dữ liệu') : t('No aqueous phase', 'Chưa có pha nước');
   };
 
   const handleCoolDown = () => {
@@ -317,13 +331,14 @@ export function VesselInspector() {
           pH Value
         </span>
         <div className="flex items-center gap-2">
-          <span className="text-xs font-bold font-mono text-slate-800" title={observation.reason}>{formatPH(measuredPh)}</span>
+          <span className="text-xs font-bold font-mono text-slate-800" title={observation.reason}>{universal?.phBasis === 'universal-equilibrium' && t('Estimated ', 'Ước tính ')}{formatPH(measuredPh)}</span>
           <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full border ${getPHColor(measuredPh)}`}>
             {getPHLabel(measuredPh)}
           </span>
         </div>
       </div>
 
+      <AluminumGelMeter />
       {/* Physical State Tags (Precipitate, Gas, Fog, Fumes, Bumping, Pulverized) */}
       {(vessel.hasPrecipitate || vessel.hasGas || vessel.isExplosion || vessel.isSuperheated || vessel.bumpingSurge || (vessel.condensationMist || 0) > 0.15 || (vessel.fumingIntensity || 0) > 0.2 || vessel.isPulverized) && (
         <div className="flex flex-wrap gap-1.5">
@@ -547,7 +562,132 @@ export function VesselInspector() {
       )}
 
       {vessel.type === 'hot_plate' && <HotPlateControls plateId={vessel.id} />}
-      {vessel.thermalModelLimit && <p className="text-xs text-amber-700">{vessel.thermalModelLimit} Phần năng lượng chưa biểu diễn: {(vessel.thermalEnergyOutsideModel_J ?? 0).toExponential(2)} J.</p>}
+      {universal && universal.hasContents && universal.hasAqueous && (
+        <div className="rounded-xl border border-sky-200/90 bg-gradient-to-br from-sky-50/75 via-white to-indigo-50/40 overflow-hidden shadow-2xs">
+          <button
+            type="button"
+            onClick={() => setShowUniversalParams(v => !v)}
+            className="w-full px-3 py-2 flex items-center justify-between text-[11px] font-bold text-sky-900 hover:bg-sky-100/50 transition-colors cursor-pointer"
+          >
+            <span className="flex items-center gap-1.5">
+              <Activity size={13} className="text-sky-600 shrink-0" />
+              <span>{t('Full PhysChem & VLE Parameters', 'Thông số Hóa lý & Nhiệt động Toàn diện')}</span>
+            </span>
+            {showUniversalParams ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
+          </button>
+          {showUniversalParams && (
+            <div className="px-3 pb-3 pt-1.5 space-y-2 border-t border-sky-200/60 text-[10.5px]">
+              <div className="grid grid-cols-2 gap-x-3 gap-y-1">
+                {universal.ph !== null && (
+                  <>
+                    <div className="flex justify-between">
+                      <span className="text-slate-500">pH / pOH:</span>
+                      <span className="font-mono font-bold text-slate-800">
+                        {universal.phBasis === 'universal-equilibrium' && '≈ '}{universal.ph.toFixed(2)} / {(universal.poh ?? 0).toFixed(2)}
+                      </span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-slate-500">[H⁺]:</span>
+                      <span className="font-mono font-semibold text-slate-800">
+                        {(universal.hydrogen_M ?? 0).toExponential(1)} M
+                      </span>
+                    </div>
+                  </>
+                )}
+                <div className="flex justify-between">
+                  <span className="text-slate-500">{t('Ionic Str. I:', 'Lực ion I:')}</span>
+                  <span className="font-mono font-semibold text-slate-800">{universal.ionicStrength_M.toFixed(3)} M</span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-slate-500">γ± / a_w:</span>
+                  <span className="font-mono font-semibold text-slate-800">
+                    {universal.meanActivityCoeff.toFixed(2)} / {universal.waterActivity !== null ? universal.waterActivity.toFixed(3) : '—'}
+                  </span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-slate-500">{t('Boiling T_b:', 'Điểm sôi T_b:')}</span>
+                  <span className="font-mono font-semibold text-orange-700">
+                    {universal.boilingPoint_c.toFixed(2)} °C
+                  </span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-slate-500">{t('Freeze T_f:', 'Đông đặc T_f:')}</span>
+                  <span className="font-mono font-semibold text-sky-700">
+                    {universal.freezingPoint_c.toFixed(2)} °C
+                  </span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-slate-500">{t('Vapor P_vap:', 'Áp suất hơi:')}</span>
+                  <span className="font-mono font-semibold text-slate-800">
+                    {universal.vaporPressure_kPa.toFixed(2)} kPa
+                  </span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-slate-500">{t('Osmotic Π:', 'Thẩm thấu Π:')}</span>
+                  <span className="font-mono font-semibold text-indigo-800">
+                    {universal.osmoticPressure_atm.toFixed(2)} atm
+                  </span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-slate-500">{t('Conduct. κ:', 'Độ dẫn κ:')}</span>
+                  <span className="font-mono font-semibold text-teal-800">
+                    {universal.conductivity_mS_cm >= 1
+                      ? `${universal.conductivity_mS_cm.toFixed(2)} mS/cm`
+                      : `${(universal.conductivity_mS_cm * 1000).toFixed(1)} µS/cm`}
+                  </span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-slate-500">{t('Density ρ:', 'KL riêng ρ:')}</span>
+                  <span className="font-mono font-semibold text-slate-800">{universal.density_g_ml.toFixed(3)} g/mL</span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-slate-500">{t('Viscosity η:', 'Độ nhớt η:')}</span>
+                  <span className="font-mono font-semibold text-slate-800">{universal.viscosity_mPa_s.toFixed(2)} mPa·s</span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-slate-500">{t('Heat C_p:', 'Nhiệt dung:')}</span>
+                  <span className="font-mono font-semibold text-slate-800">{universal.specificHeat_J_gK.toFixed(2)} J/g·K</span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-slate-500">{t('Solute %:', '% chất tan:')}</span>
+                  <span className="font-mono font-semibold text-slate-800">{universal.soluteMassPercent.toFixed(1)}% w/w</span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-slate-500">TDS / m:</span>
+                  <span className="font-mono font-semibold text-slate-800">
+                    {universal.tds_g_L.toFixed(1)} g/L
+                  </span>
+                </div>
+              </div>
+              {universal.redoxPotential_V !== null && (
+                <div className="flex items-center justify-between pt-1 border-t border-sky-200/60">
+                  <span className="text-slate-600 font-medium truncate pr-2">
+                    {t('Redox E_h:', 'Thế oxi hóa E_h:')} <span className="text-[9.5px] text-slate-400">({universal.redoxCoupleLabel})</span>
+                  </span>
+                  <span className="font-mono font-bold text-purple-800 shrink-0">
+                    {universal.redoxPotential_V >= 0 ? '+' : ''}{universal.redoxPotential_V.toFixed(2)} V
+                  </span>
+                </div>
+              )}
+              <div className="flex items-center justify-between pt-1 border-t border-sky-200/50 text-[9.5px] text-slate-500">
+                <span>
+                  {universal.vleBasis === 'pure-water'
+                    ? t('Model: Pure water IAPWS', 'Mô hình: Nước tinh khiết IAPWS')
+                    : universal.vleBasis === 'ideal-dilute'
+                      ? t('Model: Ideal-dilute VLE', 'Mô hình: VLE dung dịch loãng chuẩn')
+                      : t('Model: Extended Davies + Raoult VLE', 'Mô hình: Davies + Raoult mở rộng')}
+                </span>
+                <span className="font-mono">
+                  ΔH_rel: {universal.enthalpyRelative_kJ >= 0 ? '+' : ''}{universal.enthalpyRelative_kJ.toFixed(2)} kJ
+                </span>
+              </div>
+            </div>
+          )}
+        </div>
+      )}
+      {vessel.thermalModelLimit && !universal?.hasAqueous && (
+        <p className="text-xs text-amber-700">{vessel.thermalModelLimit} Phần năng lượng chưa biểu diễn: {(vessel.thermalEnergyOutsideModel_J ?? 0).toExponential(2)} J.</p>
+      )}
       {vessel.type === 'wash_bottle' && <WashBottleControls vessel={vessel} />}
 
       {/* Test Tube Rack Slot Management */}
@@ -704,16 +844,16 @@ export function VesselInspector() {
       <div className="space-y-1.5">
         <div className="flex items-center justify-between text-[11px] text-slate-500 font-bold uppercase tracking-wider px-0.5">
           <span>{t('Contents & Reagents', 'Thành phần trong bình')}</span>
-          <span className="text-[10px] font-mono text-slate-400">({vessel.substances.length})</span>
+          <span className="text-[10px] font-mono text-slate-400">({formulas.length})</span>
         </div>
 
-        {vessel.substances.length === 0 ? (
+        {formulas.length === 0 ? (
           <div className="p-3 bg-slate-50/70 border border-dashed border-slate-200 rounded-xl text-center text-slate-400 text-xs">
             {t('Vessel is currently empty', 'Bình hiện đang rỗng')}
           </div>
         ) : (
           <div className="space-y-1 max-h-40 overflow-y-auto pr-0.5">
-            {vessel.substances.map(formula => {
+            {formulas.map(formula => {
               const chem = getChemical(formula);
               const concentration = concentrations.get(formula);
               const formatted = concentration === undefined ? null
@@ -769,7 +909,7 @@ export function VesselInspector() {
         {/* AI Query Button for In-Depth Reaction Analysis & Operational Guidance */}
         <button
           onClick={() => setIsAIModalOpen(true)}
-          disabled={vessel.substances.length === 0}
+          disabled={formulas.length === 0}
           className="w-full flex items-center justify-center gap-2 py-2 px-3 rounded-xl bg-gradient-to-r from-blue-600 via-indigo-600 to-violet-600 hover:from-blue-700 hover:to-indigo-700 text-white text-xs font-bold shadow-xs transition-all disabled:opacity-40 disabled:pointer-events-none group"
           title={t('Query AI for specific thermodynamic parameters, kinetics, and operational steps', 'Truy vấn chi tiết AI từng thông số cụ thể và thao tác')}
         >

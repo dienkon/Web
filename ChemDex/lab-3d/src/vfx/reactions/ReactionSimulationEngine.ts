@@ -1,3 +1,4 @@
+import { vesselAgitation } from '../../science/stirring';
 /**
  * ReactionSimulationEngine.ts — Fixed-Timestep Reaction Simulation Engine
  * 
@@ -149,7 +150,7 @@ export class ReactionSimulationEngine {
         runtime.reactionRate = runtime.gasGenerationRate = runtime.precipitateRate = runtime.surfaceActivity = runtime.heatReleaseRate = 0;
         continue;
       }
-      runtime.agitation = activeTool === 'stirring_rod' && useAppStore.getState().selectedVesselId === vesselId ? 0.85 : 0.0;
+      runtime.agitation = vesselAgitation(vessel,useAppStore.getState());
 
       const context = this.createContext(runtime, vessel, dt, timeScale);
 

@@ -30,6 +30,7 @@ import { CheatSheet } from './ui/CheatSheet';
 import { Toast } from './components/Toast';
 import { RadialMenu } from './ui/RadialMenu';
 import { handleLabKeyDown } from './input/KeyMap';
+import {beginBuretteControl} from './handling/instrumentOperations';
 import { EXPERIMENT_CURRICULUM } from './data/experiments';
 import { ChemicalFormula } from './components/ChemicalEquationView';
 import { ContextualLabGuideHUD } from './components/ContextualLabGuideHUD';
@@ -416,7 +417,7 @@ function LeftSidebar({ activeTab, setActiveTab, guidedStep, onOpenTitration }: {
             items: [
               { type: 'cylinder', name_en: 'Graduated Cylinder', name_vi: 'Ống đong 100mL', cap: '100mL', icon: <div className="w-3 h-5 border-2 border-indigo-500 rounded-xs flex flex-col justify-end"><div className="h-2 bg-indigo-400 w-full" /></div> },
               { type: 'wash_bottle', name_en: 'Wash Bottle 250mL', name_vi: 'Bình tia nước cất', cap: '250mL', icon: <Droplet size={18} className="text-sky-500" /> },
-              { type: 'tool_pipette', name_en: 'Pasteur Pipette', name_vi: 'Pipet nhỏ giọt', cap: '2mL', icon: <Pipette size={18} className="text-teal-600" /> },
+              { type: 'tool_pipette', name_en: 'Pasteur Pipette', name_vi: 'Pipet nhỏ giọt', cap: '10 mL', icon: <Pipette size={18} className="text-teal-600" /> },
               { type: 'tool_burette', name_en: 'Burette Stand', name_vi: 'Buret chuẩn độ', cap: '50mL', icon: <div className="w-2.5 h-5 border-l-2 border-r-2 border-b-2 border-purple-500 flex flex-col justify-end"><div className="h-3 bg-purple-300 w-full" /></div> },
             ]
           },
@@ -472,6 +473,7 @@ function LeftSidebar({ activeTab, setActiveTab, guidedStep, onOpenTitration }: {
           } else if (item.type === 'tool_pipette') {
             const cur = useAppStore.getState().activeTool;
             useAppStore.getState().setActiveTool(cur === 'pipette' ? 'none' : 'pipette');
+            if (useAppStore.getState().activeTool === 'pipette') useAppStore.setState({moveMode:false,leftSidebarOpen:false,rightSidebarOpen:false});
           } else if (item.type === 'tool_stirring_rod') {
             const cur = useAppStore.getState().activeTool;
             useAppStore.getState().setActiveTool(cur === 'stirring_rod' ? 'none' : 'stirring_rod');
@@ -487,8 +489,7 @@ function LeftSidebar({ activeTab, setActiveTab, guidedStep, onOpenTitration }: {
           } else if (item.type === 'tool_balance') {
             useAppStore.getState().setCameraPreset('front');
           } else if (item.type === 'tool_burette') {
-            useAppStore.getState().setCameraPreset('front');
-            useAppStore.getState().setRightSidebarOpen(true);
+            beginBuretteControl();
           } else if (item.type === 'tool_gas_tube') {
             useAppStore.getState().setGasTubePanelOpen(true);
           } else if (item.type === 'tool_prep_bench') {
@@ -629,15 +630,13 @@ const RightSidebar = React.memo(function RightSidebar({ activeTab, setActiveTab 
   }, [selectedVesselId, setActiveTab]);
 
   // Toggling a lesson or changing vessels must not reopen an old reaction.
-  const previousReaction = React.useRef({ lastMixResult, reactionCount });
+  const previousReaction = React.useRef(lastMixResult);
   useEffect(() => {
     const previous = previousReaction.current;
-    previousReaction.current = { lastMixResult, reactionCount };
-    if (previous.lastMixResult === lastMixResult && previous.reactionCount === reactionCount) return;
-    if (!studying && (lastMixResult || reactionCount > 0)) {
-      setActiveTab(current => current === 'titration' ? current : 'reaction');
-    }
-  }, [lastMixResult, reactionCount, setActiveTab, studying]);
+    previousReaction.current = lastMixResult;
+    if (studying || previous === lastMixResult) return;
+    setActiveTab(current => current === 'titration' ? current : lastMixResult ? 'reaction' : 'vessel');
+  }, [lastMixResult, setActiveTab, studying]);
 
   if (!rightSidebarOpen) return null;
 
@@ -646,7 +645,7 @@ const RightSidebar = React.memo(function RightSidebar({ activeTab, setActiveTab 
   return (
     <ResizableSidebar side="right" className="bg-white border-l border-slate-200 shadow-sm">
       {/* Tab Header */}
-      <div className="flex items-center border-b border-slate-200 bg-slate-50/50">
+      <div className="flex items-center shrink-0 border-b border-slate-200 bg-slate-50/90 sticky top-0 z-10">
         <button
           onClick={() => setActiveTab('vessel')}
           className={`flex-1 py-2.5 text-[11px] font-bold uppercase tracking-wider transition-colors ${
@@ -784,6 +783,7 @@ export default function App() {
   const changeWorkspace = (mode: 'manual' | 'auto') => {
     setWorkspace(mode);
     const url = new URL(window.location.href);
+    url.searchParams.delete('reaction');
     if (mode === 'auto') url.searchParams.set('mode', 'auto'); else url.searchParams.delete('mode');
     window.history.replaceState(null, '', url);
   };
@@ -807,7 +807,7 @@ export default function App() {
   const openedExperiment = React.useRef<string | null>(null);
   useEffect(() => {
     const id = new URLSearchParams(window.location.search).get('experiment');
-    if (!id || openedExperiment.current === id) return;
+    if (workspace === 'auto' || !id || openedExperiment.current === id) return;
     openedExperiment.current = id;
     const state = useAppStore.getState();
     const experiment = EXPERIMENT_CURRICULUM.find(e => e.id === id);

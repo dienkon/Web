@@ -19,7 +19,7 @@ export function HydratingPowder({ vessel }: { vessel: VesselState }) {
   const noise = useMemo(() => getNoiseTexture(128, 128), []);
   const uniforms = useMemo(() => ({ wet: { value: 0 }, radius: { value: 1 } }), []);
   uniforms.wet.value = fraction;
-  geometry.computeBoundingBox();
+  if (!geometry.boundingBox) geometry.computeBoundingBox();
   uniforms.radius.value = Math.max(0.001, geometry.boundingBox!.max.x);
   return <mesh name="copper_sulfate_powder" geometry={geometry}>
     <meshStandardMaterial color="#f5f3ed" roughness={0.83} bumpMap={noise} bumpScale={0.004}
@@ -31,7 +31,10 @@ export function HydratingPowder({ vessel }: { vessel: VesselState }) {
           shader.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
             vec2 p = bedXZ/radius;
             float grain = fract(sin(dot(floor(p*160.),vec2(12.9898,78.233)))*43758.5453);
-            float front = sqrt(wet) * 1.2 - 0.1 - length(p) + 0.09*(grain-0.5);
+            // Derivative filtering preserves grains up close without distant shimmer.
+            float detail = 1.0 - smoothstep(0.35, 1.2, length(fwidth(p)) * 160.0);
+            grain = mix(0.5,grain,detail);
+            float front = sqrt(clamp(wet,0.0,1.0)) * 1.24 - 0.1 - length(p) + 0.09*(grain-0.5);
             diffuseColor.rgb = mix(diffuseColor.rgb,vec3(0.012,0.21,0.62),smoothstep(-0.05,0.05,front)) * (0.87+grain*0.23);`);
       }}/>
   </mesh>;

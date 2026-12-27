@@ -82,22 +82,27 @@ export function buildIonGallery(existing: ReactionProgram[]): ReactionProgram[] 
       }));
       const equation = species.slice(0, 2).map(describe).join(' + ') + ' -> ' + species.slice(2).map(describe).join(' + ');
       const ionic = prefix(solid.charge / a[1]) + ion(a, '+') + ' + ' + prefix(solid.charge / b[1]) + ion(b, '-') + ' -> ' + solid.formula + '(s)';
+      const label = (value: Ion, sign: string) => ion(value, sign).replace('(aq)', '');
+      const ionPair = {
+        cation: label(a, '+'), anion: label(b, '-'), cationCount: solid.charge / a[1], anionCount: solid.charge / b[1],
+        spectatorCation: label(y, '+'), spectatorAnion: label(x, '-'), appearance: description,
+      };
       const hazards: GhsTag[] = ['GHS07_harmful'];
       if (/Pb|Ba|CrO4|Ni|Co|NaF/.test(equation)) hazards.push('GHS06_toxic');
       if (/Ag|Pb|CrO4|Ni|Co|Cu|Zn/.test(equation)) hazards.push('GHS09_environmental');
       programs.push({
         schema: 'chemdex.program/1', provenance: 'rule-derived',
         id: ('ion_' + left.formula + '_' + right.formula).toLowerCase().replace(/[()]/g, ''),
-        chemistry: { species, equation, ionic, kinetics: { model: 'instant', halfTime_s: 0.2 }, hazards },
+        chemistry: { species, equation, ionic, ionPair, kinetics: { model: 'instant', halfTime_s: 0.2 }, hazards },
         visual: { duration_s: 8, timeline: [
           { id: 'birth', atom: 'precipitateNucleation', anchor: 'bulk', window: [0, 0.4], intensity: 1, params: { morphology, color } },
           { id: 'settle', atom: 'stokesSedimentation', anchor: 'bottom', window: [0.4, 1], intensity: 1, params: { sedimentColor: color } },
         ], after: { liquidColor: '#f8fafc', liquidOpacity: 0.95, turbidity: 0.65,
           precipitate: { substance: solid.formula, morphology, color, mass_g: 'fromLedger' }, gasesOffgassed: [] } },
         explain: {
-          observation_vi: `Xuất hiện kết tủa ${solid.formula} ${description} khi hai dung dịch tiếp xúc.`,
+          observation_vi: `Với lượng mẫu của bài, dự kiến có kết tủa ${solid.formula} ${description}.`,
           observation_en: `A ${solid.formula} precipitate forms where the solutions meet.`,
-          why_vi: `Các ion tạo ${solid.formula} ít tan. Phương trình ion rút gọn bỏ qua các ion khán giả. Màu sắc và tốc độ lắng mang tính minh họa.`,
+          why_vi: `${ionPair.cation} và ${ionPair.anion} tạo ${solid.formula} ít tan. ${ionPair.spectatorCation} và ${ionPair.spectatorAnion} còn trong dung dịch theo phương trình này. Màu sắc và tốc độ lắng mang tính minh họa.`,
           why_en: `Sparingly soluble ${solid.formula} separates from solution. The net ionic equation omits spectator ions.`,
         }, confidence: 0.8,
       });

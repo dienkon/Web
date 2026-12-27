@@ -242,10 +242,10 @@ export const ACID_BASE_PROGRAMS: ReactionProgram[] = [
       after: { liquidColor: '#ffffff', liquidOpacity: 0.95, turbidity: 0.0, gasesOffgassed: [] }
     },
     explain: {
-      observation_vi: 'Dung dịch tỏa nhiệt mạnh, trong suốt không màu.',
-      observation_en: 'Solution warms significantly, remains clear and colorless.',
-      why_vi: 'Axit photphoric ba nấc bị trung hòa hoàn toàn.',
-      why_en: 'Triprotic phosphoric acid undergoes complete neutralization.'
+      observation_vi: 'Dung dịch vẫn trong, nhiệt độ tăng. Theo dõi pH qua ba nấc phân li.',
+      observation_en: 'The solution warms and stays clear. Follow pH through the three dissociation stages.',
+      why_vi: 'H₃PO₄ nhường proton theo ba nấc. Khi thêm đủ ba đương lượng kiềm, sự thủy phân của ion photphat làm dung dịch có tính bazơ.',
+      why_en: 'Phosphoric acid loses protons in three steps. At three equivalents of base, phosphate hydrolysis gives a basic solution.'
     },
     confidence: 1.0
   },
@@ -386,8 +386,8 @@ export const ACID_BASE_PROGRAMS: ReactionProgram[] = [
       after: { liquidColor: '#f43f5e', liquidOpacity: 0.92, turbidity: 0.0, gasesOffgassed: [] }
     },
     explain: {
-      observation_vi: 'Dung dịch không màu lập tức chuyển sang màu hồng cánh sen / đỏ tím rực rỡ.',
-      observation_en: 'Colorless solution instantly shifts to vivid magenta/pink.',
+      observation_vi: 'So sánh mẫu không màu ban đầu với màu hồng sau khi thêm kiềm.',
+      observation_en: 'Compare the colorless initial sample with the pink solution after adding base.',
       why_vi: 'Phenolphthalein mất proton trong môi trường kiềm (pH > 8.2), tạo hệ liên hợp mở vòng hút ánh sáng.',
       why_en: 'Phenolphthalein deprotonates at pH > 8.2, opening its quinoid ring to form a vivid chromophore.'
     },
@@ -420,10 +420,10 @@ export const ACID_BASE_PROGRAMS: ReactionProgram[] = [
       after: { liquidColor: '#ef4444', liquidOpacity: 0.95, turbidity: 0.0, gasesOffgassed: [] }
     },
     explain: {
-      observation_vi: 'Dung dịch chuyển từ màu vàng cam sang màu đỏ tươi rực rỡ.',
-      observation_en: 'Solution transitions from yellow-orange to bright crimson red.',
-      why_vi: 'Metyl da cam nhận proton tại pH < 3.1 chuyển thành dạng cation quinoid màu đỏ.',
-      why_en: 'Methyl orange protonates at pH < 3.1 into a red quinoid resonant form.'
+      observation_vi: 'Mẫu ban đầu màu vàng. Khi thêm axit, màu đi qua vùng da cam rồi chuyển đỏ.',
+      observation_en: 'The yellow sample passes through orange and turns red as acid is added.',
+      why_vi: 'Dạng nhận proton có màu đỏ, dạng mất proton có màu vàng. Hai dạng cùng góp màu trong khoảng pH 3,1–4,4.',
+      why_en: 'The protonated red and deprotonated yellow forms both contribute in the pH 3.1–4.4 transition range.'
     },
     confidence: 1.0
   },
@@ -454,10 +454,10 @@ export const ACID_BASE_PROGRAMS: ReactionProgram[] = [
       after: { liquidColor: '#1d4ed8', liquidOpacity: 0.95, turbidity: 0.0, gasesOffgassed: [] }
     },
     explain: {
-      observation_vi: 'Dung dịch chuyển từ màu vàng/xanh lá sang màu xanh lam đậm tuyệt đẹp.',
-      observation_en: 'Solution transitions from green to magnificent deep royal blue.',
-      why_vi: 'Bromothymol xanh deproton hóa tại pH > 7.6 thành dạng bazơ màu xanh dương.',
-      why_en: 'Bromothymol blue deprotonates at pH > 7.6 into its deep blue basic form.'
+      observation_vi: 'Mẫu gần trung tính màu xanh lục, chuyển xanh lam khi thêm kiềm.',
+      observation_en: 'The green near-neutral sample turns blue on addition of base.',
+      why_vi: 'Trong vùng chuyển màu khoảng pH 6,2–7,6, dạng axit màu vàng và dạng bazơ màu lam cùng góp màu.',
+      why_en: 'Yellow acid and blue base forms both contribute in the pH 6.2–7.6 transition interval.'
     },
     confidence: 1.0
   }

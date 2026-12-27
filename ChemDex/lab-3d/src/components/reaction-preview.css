@@ -1,0 +1,41 @@
+.rx-vessel {
+  position: relative;
+  overflow: hidden;
+  width: 82px;
+  height: 96px;
+  border: 2px solid #b1d4df;
+  border-top: 0;
+  border-radius: 2px 2px 14px 14px;
+  background: linear-gradient(90deg, #fff2, transparent 16% 84%, #fff2),
+    linear-gradient(transparent 19%, #b4f3ff 20%, #407995 22%, #193c57);
+}
+.rx-vessel i { position: absolute; border-radius: 50%; }
+.rx-bubble { border: 1px solid #cef5ff; box-shadow: inset 1px 1px #fff9; }
+.rx-sediment { position: absolute; inset: auto 0 0; height: 10%; border-radius: 50% 35% 0 0; }
+@media (prefers-reduced-motion: no-preference) {
+  .rx-bubble { animation: rx-rise 1.25s ease-in 2 both; }
+  .rx-floc { animation: rx-settle 2.6s ease-in-out both; }
+  .rx-sediment { animation: rx-deposit 2s 1.7s both; transform-origin: bottom; }
+}
+@keyframes rx-rise {
+  0% { opacity: 0; transform: scale(.3); }
+  30% { opacity: 1; transform: translate3d(var(--drift), calc(var(--travel) * .2), 0); }
+  88% { opacity: .95; }
+  100% { opacity: 0; transform: translate3d(0, var(--travel), 0) scale(1.2); }
+}
+@keyframes rx-settle {
+  0% { opacity: 0; transform: scale(.2); }
+  25% { opacity: .9; transform: translate3d(var(--drift), calc(var(--travel) * .1), 0); }
+  100% { transform: translate3d(0, var(--travel), 0) scale(1.4); }
+}
+@keyframes rx-deposit { from { transform: scaleY(0); } }
+
+.rx-vessel[data-morphology="gel_like"] .rx-floc {
+  filter: blur(2px);
+  scale: 3;
+  opacity: .55;
+}
+.rx-vessel[data-morphology="curdy"] .rx-floc {
+  border-radius: 40% 60% 35% 55%;
+  scale: 1.6;
+}

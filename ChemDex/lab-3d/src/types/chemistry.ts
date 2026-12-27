@@ -217,6 +217,7 @@ export interface VesselState {
   waterVaporReleasedEnergy_J?: number;
   condensedTransferEnergy_J?: number;
   waterVaporEnergyModel?: 'emission-ledger' | 'source-temperature-estimate';
+  residualContacts?: string[][]; // Unrefreshed input groups left at equilibrium
   lastReactionId?: string; // ID of active or most recent reaction
   reactionProgress?: number; // 0 to 1 kinetics progress
 
@@ -362,7 +363,7 @@ export interface BuretteState {
   maxVolume_ml: number;
   concentration_M: number;
   isDispensing: boolean;
-  flowRate_ml_s: number; // 0.1 to 2.0 mL/s
+  flowRate_ml_s: number; // 0.01 to 2.0 mL/s
   targetVesselId?: string;
 }
 

@@ -305,9 +305,9 @@ export function detectMouthNo2Oxidation(
   if (noFlux > 1e-8) {
     return { active: true, intensity: Math.max(0.32, Math.min(0.95, 0.35 + noFlux * 1200)) };
   }
-  const rxnId = kinetics?.reactionId ?? vessel.studioProgramId ?? vessel.lastReactionId ?? '';
+  const rxnId = kinetics?.reactionId ?? '';
   if (/cu_hno3_dil|fe_hno3_dil|ag_hno3_dil|no_air/i.test(rxnId)) {
-    const prog = kinetics?.progress ?? 0.5;
+    const prog = kinetics?.progress ?? 0;
     if (prog > 0.01 && prog < 0.98) {
       const bell = Math.sin(Math.min(1, prog) * Math.PI);
       return { active: true, intensity: Math.max(0.28, 0.85 * bell) };

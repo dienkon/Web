@@ -1,3 +1,4 @@
+import {RodPalette,RodTargets} from './interactions/RodControls';
 import React, { useEffect, useMemo, useRef } from 'react';
 import { Canvas, useThree, useFrame } from '@react-three/fiber';
 import { FRAME_ORDER } from '../../simulation/core/frameOrder';
@@ -23,6 +24,8 @@ import { GasDeliveryTubeRenderer } from './GasDeliveryTubeRenderer';
 import { PerformanceHUD } from './PerformanceHUD';
 import { CameraControls } from './CameraControls';
 import { TourVesselFocus } from './TourVesselFocus';
+import { PipettePalette, PipetteTargets } from './interactions/PipetteControls';
+import {BuretteTargets,BuretteControls,finishBurettePlacement} from './interactions/BuretteControls';
 import { InteractivePipette } from './interactions/InteractivePipette';
 import { InteractiveStirringRod } from './interactions/InteractiveStirringRod';
 import { InteractiveThermometer } from './interactions/InteractiveThermometer';
@@ -468,7 +471,7 @@ const SceneBurner = React.memo(function SceneBurner({ id }: { id: string }) {
 });
 
 // Capture the static laboratory once. Quality changes reuse its environment map.
-const LaboratoryEnvironment = React.memo(function LaboratoryEnvironment() {
+const LaboratoryEnvironment = React.memo(function LaboratoryEnvironment({ resolution }: { resolution: number }) {
   const gl = useThree(state => state.gl);
   const [epoch, setEpoch] = React.useState(0);
   useEffect(() => {
@@ -477,7 +480,7 @@ const LaboratoryEnvironment = React.memo(function LaboratoryEnvironment() {
     return () => gl.domElement.removeEventListener('webglcontextrestored', restore);
   }, [gl]);
   return (
-    <Environment key={epoch} resolution={128} frames={1}>
+    <Environment key={`${epoch}-${resolution}`} resolution={resolution} frames={1}>
       {/* Main overhead softbox */}
       <Lightformer
         form="rect"
@@ -524,15 +527,28 @@ const LaboratoryEnvironment = React.memo(function LaboratoryEnvironment() {
   );
 });
 
-function SceneEnvironmentSetup({ tier }: { tier: QualityTier }) {
+function SceneEnvironmentSetup({
+  tier,
+  textures,
+}: {
+  tier: QualityTier;
+  textures: THREE.Texture[];
+}) {
   const { scene, gl } = useThree();
   const settings = getQualitySettings(tier);
 
   useEffect(() => {
-    (scene as any).environmentIntensity = 0.9;
+    (scene as any).environmentIntensity = 0.95;
     gl.localClippingEnabled = true;
     gl.transmissionResolutionScale = settings.transmissionResolutionScale;
-  }, [scene, gl, settings.transmissionResolutionScale]);
+    const maxAniso = Math.min(tier === 'potato' ? 1 : 8, gl.capabilities.getMaxAnisotropy());
+    for (const tex of textures) {
+      if (tex && tex.anisotropy !== maxAniso) {
+        tex.anisotropy = maxAniso;
+        tex.needsUpdate = true;
+      }
+    }
+  }, [scene, gl, settings.transmissionResolutionScale, tier, textures]);
 
   return null;
 }
@@ -693,6 +709,7 @@ export function LabScene() {
     }
     
     const state = useAppStore.getState();
+    if (finishBurettePlacement(draggingVesselId)) return;
     const nearestTarget = state.nearestPourTargetId;
     const draggedVessel = state.vessels[draggingVesselId];
 
@@ -764,6 +781,11 @@ export function LabScene() {
   const sunbeamMap = useMemo(() => getSunbeamTexture(), []);
   const noiseNormalMap = useMemo(() => getBenchNormalTexture(), []);
   const safetyPosterMap = useMemo(() => getSafetyPosterTexture(), []);
+  const anisotropicTextures = useMemo(
+    () => [tileMap, tileNormal, noiseNormalMap, safetyPosterMap],
+    [tileMap, tileNormal, noiseNormalMap, safetyPosterMap]
+  );
+  const envResolution = effectiveTier === 'potato' ? 128 : 256;
 
   const touchRecognizer = useMemo(() => new TouchGestureRecognizer({
     onTiltChange: (deltaRad) => {
@@ -813,6 +835,12 @@ export function LabScene() {
       }
     }
   }), []);
+
+  useEffect(() => {
+    const reset = () => touchRecognizer.cancel();
+    window.addEventListener('blur', reset);
+    return () => { reset(); window.removeEventListener('blur', reset); };
+  }, [touchRecognizer]);
 
   const containerRef = useRef<HTMLDivElement>(null);
   const renderDpr = useRenderDpr(containerRef, effectiveTier);
@@ -892,6 +920,7 @@ export function LabScene() {
       onContextMenu={(e) => e.preventDefault()}
       onTouchStart={(e) => touchRecognizer.handleTouchStart(e.nativeEvent)}
       onTouchMove={(e) => touchRecognizer.handleTouchMove(e.nativeEvent)}
+      onTouchCancel={() => touchRecognizer.cancel()}
       onTouchEnd={(e) => touchRecognizer.handleTouchEnd(e.nativeEvent)}
     >
       {/* Non-intrusive lightweight FPS Performance HUD */}
@@ -910,7 +939,7 @@ export function LabScene() {
         onCreated={({ gl }) => {
           // Disable synchronous gl.getProgramInfoLog/getShaderInfoLog pipeline flushes
           // so ANGLE/D3D11 compiles shaders asynchronously without 1-3.5s main-thread freezes.
-          gl.debug.checkShaderErrors = false;
+          gl.debug.checkShaderErrors = import.meta.env.DEV || new URLSearchParams(location.search).has('debugShaders');
           const context = gl.getContext();
           const extension = context.getExtension('WEBGL_debug_renderer_info');
           if (extension) {
@@ -926,7 +955,7 @@ export function LabScene() {
         onContextMenu={(e) => e.preventDefault()}
       >
         <React.Suspense fallback={null}>
-        <SceneEnvironmentSetup tier={effectiveTier} />
+        <SceneEnvironmentSetup tier={effectiveTier} textures={anisotropicTextures} />
         <ShadowMapUpdater />
         <ShaderPrewarmer />
         <PhysicsScene />
@@ -934,24 +963,24 @@ export function LabScene() {
         <RenderActivity />
 
         {/* Procedural Laboratory Environment with fluorescent tube reflections */}
-        <LaboratoryEnvironment />
+        <LaboratoryEnvironment resolution={envResolution} />
 
         {/* Directional & shadow illumination - Pure Clean Laboratory Lighting */}
-        <ambientLight intensity={0.5} color="#f8fafc" />
+        <ambientLight intensity={0.48} color="#f8fafc" />
         <directionalLight 
           position={[6, 14, 7]} 
-          intensity={2.0} 
+          intensity={2.05}
           castShadow={qualitySettings.shadowBudget > 0} 
           shadow-mapSize-width={qualitySettings.shadowBudget > 0 ? qualitySettings.shadowBudget : 512} 
           shadow-mapSize-height={qualitySettings.shadowBudget > 0 ? qualitySettings.shadowBudget : 512} 
-          shadow-camera-left={-16}
-          shadow-camera-right={16}
-          shadow-camera-top={16}
-          shadow-camera-bottom={-16}
-          shadow-camera-near={1}
-          shadow-camera-far={32}
-          shadow-bias={-0.0001}
-          shadow-normalBias={0.02}
+          shadow-camera-left={-14}
+          shadow-camera-right={14}
+          shadow-camera-top={11}
+          shadow-camera-bottom={-11}
+          shadow-camera-near={2}
+          shadow-camera-far={30}
+          shadow-bias={-0.00025}
+          shadow-normalBias={0.018}
           shadow-radius={2}
           color="#ffffff"
         />
@@ -1129,6 +1158,7 @@ export function LabScene() {
 
         {/* Burette Apparatus */}
         <BuretteApparatus />
+        <BuretteTargets/>
 
         {/* 3D Bench Solid Cutting & Shaping Station */}
         <SpecimenPrepStation />
@@ -1166,8 +1196,10 @@ export function LabScene() {
         )}
 
         {/* Handheld Interactive Physical Laboratory Tools */}
-        <InteractivePipette targetVesselId={selectedVesselId || undefined} />
+        <InteractivePipette />
+        {activeTool==='pipette' && <PipetteTargets/>}
         <InteractiveStirringRod />
+        {activeTool==='stirring_rod' && <RodTargets/>}
         <InteractiveThermometer publishReadings />
         <InteractivePhMeter publishReadings />
         <InteractiveSpatula />
@@ -1227,6 +1259,9 @@ export function LabScene() {
         <PostFX />
         </React.Suspense>
       </Canvas>
+      <BuretteControls/>
+      {activeTool==='pipette' && <PipettePalette/>}
+      {activeTool==='stirring_rod' && <RodPalette/>}
     </div>
   );
 }

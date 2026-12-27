@@ -279,7 +279,8 @@ export const PRECIPITATE_PROFILES: Record<string, PrecipitateProfile> = {
   'Al(OH)3': {
     id: 'Al(OH)3', morphology: 'gel_like', visualHabit: 'gel', color: '#f8fafc', buoyancyRegime: 'gel_suspend',
     particleDensity_g_cm3: 2.42, baseParticleRadius_mm: 0.0005, displayRadius_scene: 0.0015,
-    aggregationRate: 0.80, cloudinessFactor: 0.85,
+    // Display calibration for translucent gel at stock concentration.
+    aggregationRate: 0.80, cloudinessFactor: 0.12,
     specularReflectivity: 0.05, roughness: 0.80,
   },
   'Zn(OH)2': {

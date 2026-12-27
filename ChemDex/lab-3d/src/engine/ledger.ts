@@ -1,4 +1,5 @@
-import { ironEquilibrium } from '../science/indicatorExperiments';
+import { galleryExtent } from '../science/gallerySaturation';
+import { ironEquilibrium, ironTint } from '../science/indicatorExperiments';
 import { silverAmmoniaExtent } from '../science/silverAmmonia';
 /**
  * ledger.ts — Physical Conservation Ledger & Stoichiometric Accounting Engine
@@ -334,10 +335,22 @@ const ABSORBANCE_ALIASES: Record<string, string> = {
   CoCl2: 'Co2+', CoSO4: 'Co2+', 'Co(NO3)2': 'Co2+',
 };
 
+// Illustrative attenuation for the ion-comparison series only. Keep the
+// dissolved cation visible when its sulfate is replaced by chloride/nitrate.
+// An Fe2(SO4)3 unit supplies two ferric ions.
+const ferrous = { epsR: 1.5, epsG: .15, epsB: 1.1 };
+const manganese = { epsR: .08, epsG: .45, epsB: .25 };
+const galleryOptics: Record<string, SpeciesAbsorbance> = {
+  FeSO4: ferrous, FeCl2: ferrous, 'Fe(NO3)2': ferrous,
+  'Fe2(SO4)3': { epsR: 1, epsG: 6, epsB: 30 }, 'Fe(NO3)3': SPECIES_ABSORBANCE_TABLE['Fe3+'],
+  MnSO4: manganese, MnCl2: manganese, 'Mn(NO3)2': manganese,
+};
+
 export function calculateBeerLambertColor(
   contents: SubstanceContent[],
   volume_ml: number,
-  baseColor: string = '#ffffff'
+  baseColor: string = '#ffffff',
+  ionComparison = false
 ): string {
   if (volume_ml <= 0.1 || !contents || contents.length === 0) return baseColor;
 
@@ -356,7 +369,8 @@ export function calculateBeerLambertColor(
     if (conc_M <= 1e-5) continue;
 
     const formula = identifySpecies(item.formula).formula;
-    const abs = SPECIES_ABSORBANCE_TABLE[ABSORBANCE_ALIASES[formula] ?? formula];
+    const abs = (ionComparison ? galleryOptics[formula] : undefined)
+      ?? SPECIES_ABSORBANCE_TABLE[ABSORBANCE_ALIASES[formula] ?? formula];
     if (abs) {
       optDensityR += abs.epsR * conc_M * pathLength_cm;
       optDensityG += abs.epsG * conc_M * pathLength_cm;
@@ -539,6 +553,10 @@ export function programMaximumReactionMoles(program: ReactionProgram, vessel: Ve
     maxReactionMoles = 0;
   }
 
+  if (program.chemistry.ionPair) {
+    const limit = galleryExtent(program, reactionContents, vessel.volume_ml);
+    if (limit !== null) maxReactionMoles = Math.min(maxReactionMoles, limit);
+  }
   if (program.id === 'bacl2_na2so4') {
     const saturationLimit = baritePrecipitationExtent(reactionContents, vessel.volume_ml, vessel.temperature_c);
     if (saturationLimit !== null) maxReactionMoles = Math.min(maxReactionMoles, saturationLimit);
@@ -604,10 +622,14 @@ export function applyProgramToLedger(
   program: ReactionProgram,
   vessel: VesselState,
   consumedExtent: number = 1.0, // 0.0 to 1.0 (fraction of limiting reagent reacted)
-  options: { deferThermal?: boolean; conditionTemperature_c?: number; equilibriumTemperature_c?: number; stockContactVessel?: VesselState } = {},
+  options: { dilutionStock?: readonly SubstanceContent[]; deferThermal?: boolean; conditionTemperature_c?: number; equilibriumTemperature_c?: number; stockContactVessel?: VesselState } = {},
 ): Partial<VesselState> {
   vessel = ensureHeadspaceReference(vessel);
   const assessment = assessProgramConditions(program, vessel.contents ?? [], {
+    // Only dilution checks the incoming stock grade separately from the
+    // receiving water. All other reactions still require the bulk grade.
+    acidGradeReferenceContents: program.id === 'water_into_h2so4' || program.id === 'h2so4_dilution'
+      ? options.dilutionStock : undefined,
     ignitedProgramId: vessel.ignitedProgramId,
     isSealed: vessel.isSealed ?? false,
     requireInventory: true,
@@ -772,7 +794,9 @@ export function applyProgramToLedger(
   const ph = equilibrium?.ph ?? vessel.ph;
   const dyeColor = equilibrium ? solutionIndicatorColor(currentContents, ph) : null;
   const observedIndicator = program.chemistry.representation === 'indicator' ? indicatorColor(program.id, ph) : null;
-  const newColor = dyeColor ?? observedIndicator ?? calculateBeerLambertColor(currentContents, vessel.volume_ml || 50, afterColor);
+  const complexTint = program.id === 'fecl3_kscn'
+    ? ironTint({ contents: currentContents, volume_ml: vessel.volume_ml }) : null;
+  const newColor = complexTint ?? dyeColor ?? observedIndicator ?? calculateBeerLambertColor(currentContents, vessel.volume_ml || 50, afterColor, !!program.chemistry.ionPair);
   const components = precipitateComponents(currentContents, precipitateSubstance);
   const primary = components.find(c => sameMolecularFormula(c.formula, precipitateSubstance ?? ''))
     ?? components.reduce<(typeof components)[number] | undefined>((largest, c) => !largest || c.mass_g > largest.mass_g ? c : largest, undefined);

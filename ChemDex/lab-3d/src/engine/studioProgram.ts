@@ -1,3 +1,5 @@
+import { dyeRanges } from '../science/indicatorAppearance';
+import { galleryExtent } from '../science/gallerySaturation';
 import { ironEquilibrium } from '../science/indicatorExperiments';
 import { silverAmmoniaExtent } from '../science/silverAmmonia';
 import type { ReactionProgram } from '../shared/programSchema';
@@ -43,12 +45,15 @@ function molarMass(formula: string, declared?: number) {
 /** Authored virtual specimen, not an experimentally validated lab procedure.
  * Normal aqueous demos assume 30 mL and density 1 g/mL. Concentrated acid
  * specimens have explicit stock water instead of an arbitrary 30 mL dilution. */
-export function createStudioSample(program: ReactionProgram, shell: VesselState, variant?: 'oxygen_foam'): VesselState {
+export function createStudioSample(program: ReactionProgram, shell: VesselState, variant?: 'oxygen_foam', automaticStocks = false): VesselState {
   if (program.chemistry.representation === 'emission') throw new Error('Phát xạ ngọn lửa dùng mẫu màu trên đèn.');
   if (variant && program.id !== 'h2o2_mno2') throw new Error('Biến thể bọt chỉ dành cho mẫu O2 đã khai báo.');
   const concentrated = ['cu_hno3_conc', 'cu_conc_h2so4', 'kcl_conc_h2so4', 'water_into_h2so4', 'h2so4_dilution'].includes(program.id);
+  const dilution = automaticStocks && (program.id === 'water_into_h2so4' || program.id === 'h2so4_dilution');
   const aluminumSpecimen = isAluminumReaction(program.id);
-  const extent = program.id === 'cuso4_hydration' ? 0.01 : concentrated ? 0.01 : aluminumSpecimen ? 0.0001 : program.id === 'iodine_clock' ? 0.0005 : 0.001;
+  // Keep enough solvent for a clear dilute limewater stock and a separate acid.
+  const extent = automaticStocks && program.id === 'fecl3_kscn' ? .00005
+    : automaticStocks && program.id === 'hcl_caoh2' ? .0002 : program.id === 'cuso4_hydration' ? 0.01 : dilution ? .003 : concentrated ? 0.01 : aluminumSpecimen ? 0.0001 : program.id === 'iodine_clock' ? 0.0005 : 0.001;
   const contents: SubstanceContent[] = [];
   for (const species of program.chemistry.species.filter(item => item.role !== 'product')) {
     if (program.chemistry.representation === 'indicator' && ['In_basic', 'HIn_acidic', 'In_blue'].includes(species.formula)) continue;
@@ -74,6 +79,8 @@ export function createStudioSample(program: ReactionProgram, shell: VesselState,
       : program.id === 'agcl_nh3' && species.formula === 'NH3' ? 0.024
       : program.id === 'cuso4_nh3' && species.formula === 'NH3' ? 0.06
       : program.id === 'ethanol_na_sandbox' && species.formula === 'C2H5OH' ? 0.25
+      : automaticStocks && dyeRanges[program.id]
+        ? indicator ? species.formula === 'Phenolphthalein' ? 1e-7 : 1e-8 : 4e-5
       : indicator ? 1e-7 : species.role === 'reactant' || program.chemistry.representation === 'indicator' ? species.coeff * extent : 1e-5;
     if (!Number.isFinite(moles) || moles <= 0) throw new Error('Lượng mẫu không hợp lệ.');
     let formula = program.id === 'fe_cl2_burn' && species.formula === 'Fe' ? 'Fe (wire)'
@@ -115,10 +122,13 @@ export function createStudioSample(program: ReactionProgram, shell: VesselState,
     if (fluidMass >= 30) throw new Error('Mẫu vượt ngân sách dung môi của ví dụ.');
     addWater((program.id.startsWith('chemical_garden_') ? 110 : 30) - fluidMass);
   }
+  // The one H2O on each side of the equation represents solvent. Reserve a
+  // bulk water bath separately from the carrier in the concentrated stock.
+  if (dilution) addWater(30 - extent * molarMass('H2O'));
   const liquid = contents.filter(item => item.phase === 'l' || item.phase === 'aq');
   const fluidMass = liquid.reduce((sum, item) => sum + item.mass_g, 0);
   const density = concentrated ? contents.some(item => sameMolecularFormula(item.formula, 'HNO3')) ? 1.41 : 1.84 : 1;
-  const volume_ml = fluidMass / density;
+  const volume_ml = dilution ? 30 + (fluidMass - 30) / density : fluidMass / density;
   if (volume_ml > shell.capacity_ml) throw new Error('Dụng cụ không đủ sức chứa mẫu.');
   for (const item of contents) if (item.phase === 'aq') item.concentration_M = item.moles / (volume_ml / 1000);
   const equilibrium = cachedAqueousEquilibrium(contents, volume_ml);
@@ -145,6 +155,10 @@ export function createStudioSample(program: ReactionProgram, shell: VesselState,
 
 export function planStudioProgram(program: ReactionProgram, vessel: VesselState, language: Language) {
   const reactionContents = bulkInventory(vessel.contents);
+  if (program.chemistry.ionPair && galleryExtent(program, reactionContents, vessel.volume_ml) === 0) {
+    return { unmet: [language === 'vi' ? 'Tích ion chưa vượt Ksp trong mô hình lý tưởng ở 25 °C.'
+      : 'The ion product does not exceed Ksp in the ideal 25 °C model.'], kinetics: null };
+  }
   if (program.id === 'fecl3_kscn') {
     const iron = ironEquilibrium(vessel);
     if (iron && iron.delta <= 0) return { unmet: [language === 'vi'

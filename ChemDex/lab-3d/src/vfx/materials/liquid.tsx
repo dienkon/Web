@@ -1,3 +1,5 @@
+import { suspensionCloudiness } from '../../science/suspensionCloudiness';
+import { getPrecipitateProfile } from '../../simulation/core/SimulationConfig';
 import { inFlightTint } from '../../handling/instrumentState';
 import { simulationFrameDt } from '../../core/clock';
 import { stepDampedOscillator, frameSmoothing } from '../../science/dampedOscillator';
@@ -68,6 +70,8 @@ const _localSurfPt = new THREE.Vector3();
 const _worldSurfPt = new THREE.Vector3();
 const _bottomPoint = new THREE.Vector3();
 const _zAxis = new THREE.Vector3(0, 0, 1);
+
+const gelOpticalFactor = getPrecipitateProfile('Al(OH)3').cloudinessFactor;
 
 export const RealisticLiquid = React.memo(function RealisticLiquid({
   vesselId,
@@ -528,6 +532,10 @@ export const RealisticLiquid = React.memo(function RealisticLiquid({
       uniforms.uMixingStrength.value = 0;
       uniforms.uHasActiveReaction.value = 0;
       uniforms.uTurbidity.value = 0;
+    } else if (visualRuntime?.externallyStepped) {
+      // Automatic samples advance in fixed steps, including paused seeks
+      // and movie capture. A display-frame lerp can freeze an earlier color.
+      uniforms.uLiquidColor.value.copy(_scratchTargetColor);
     } else uniforms.uLiquidColor.value.lerp(_scratchTargetColor, frameSmoothing(0.1, dt));
     liquidMaterial.color.copy(uniforms.uLiquidColor.value);
     liquidMaterial.attenuationColor.copy(uniforms.uLiquidColor.value);
@@ -543,7 +551,12 @@ export const RealisticLiquid = React.memo(function RealisticLiquid({
     uniforms.uSuspensionColor.value.set(appearance === 'foam' ? liquidColorHex : suspensionTurbidity !== null
       ? simMgr!.suspensionColor : liquidColorHex);
     if (suspensionTurbidity !== null) targetTurbidity = suspensionTurbidity;
-    if (suspensionTurbidity === null && simRuntime && simRuntime.progress < 1.0) {
+    // Between particle updates use the actual gel concentration. A trace
+    // of remaining gel cannot justify a full-strength recipe haze.
+    else if (vessel.precipitateSubstance === 'Al(OH)3') {
+      targetTurbidity = suspensionCloudiness(vessel.precipitateAmount_g ?? 0, vessel.volume_ml,
+        gelOpticalFactor);
+    } else if (simRuntime && simRuntime.progress < 1.0) {
       // Allow controller-driven turbidity (including stage-2 redissolution in CuSO4+NH3 and Al(OH)3+NaOH)
       if (simRuntime.reactionId.includes('cuso4_nh3') || simRuntime.reactionId === 'al_naoh' || simRuntime.reactionId.includes('al2so4_naoh')) {
         targetTurbidity = simRuntime.turbidity;

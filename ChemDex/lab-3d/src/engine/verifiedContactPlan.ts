@@ -1,3 +1,4 @@
+import { programInputs, residualContact } from './residualContact';
 import { silverAmmoniaExtent } from '../science/silverAmmonia';
 import type { VesselState } from '../types/chemistry';
 import type { ActiveKineticsState, Language } from '../store/useAppStore';
@@ -21,7 +22,7 @@ export function planVerifiedContact(vessel: VesselState, language: Language, isH
     temperature_c: vessel.temperature_c, isHeated, isSealed: vessel.isSealed,
     volume_ml: vessel.volume_ml, pH: vessel.ph, ignitedProgramId: vessel.ignitedProgramId,
   });
-  if (!program || ['indicator', 'emission', 'dilution'].includes(program.chemistry.representation ?? '')
+  if (!program || residualContact(vessel, programInputs(program)) || ['indicator', 'emission', 'dilution'].includes(program.chemistry.representation ?? '')
     || program.chemistry.species.filter(item => item.role === 'reactant').length < (conditionedOnly ? 1 : 2)
     || !program.chemistry.species.some(item => item.role === 'product')) return null;
   if (conditionedOnly && !copperAmmonia && !clock && program.chemistry.kinetics.model !== 'heat_activated'

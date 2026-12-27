@@ -1,3 +1,4 @@
+import { IRON_COMPLEX, ironEquilibrium, ironTint } from './indicatorExperiments';
 import type { SubstanceContent } from '../types/chemistry';
 import { identifySpecies } from './speciesIdentity';
 
@@ -138,5 +139,11 @@ export function multiChromophoreBeerLambertColor(
   }
 
   if (active.size < 2) return null;
+  // The generic mixture scale made the classroom FeSCN complex nearly
+  // invisible under the residual ferric chloride. Match both chemistry paths.
+  if (contents.some(item => item.formula === IRON_COMPLEX && item.moles > 0)) {
+    const sample = { contents: [...contents], volume_ml };
+    if (ironEquilibrium(sample)) return ironTint(sample);
+  }
   return beerLambertBlendHex([...active.values()], 1.0);
 }

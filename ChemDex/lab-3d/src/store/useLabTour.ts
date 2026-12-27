@@ -36,7 +36,9 @@ export const createLabTourStore = (initial = load()) => create<TourState>((set, 
   ...(initial ?? empty), active: false,
   initialize: (autoOpen, search = '') => {
     if (!autoOpen || initial) return;
-    const id = new URLSearchParams(search).get('experiment');
+    const params = new URLSearchParams(search);
+    if (params.get('mode') === 'auto' && params.get('reaction')) return;
+    const id = params.get('experiment');
     if (!EXPERIMENT_CURRICULUM.some(item => item.id === id)) set({ active: true });
   },
   start: () => {

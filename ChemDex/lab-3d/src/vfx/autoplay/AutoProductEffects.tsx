@@ -51,7 +51,7 @@ function ColdLight({experiment:e}:{experiment:AutoExperiment}) {
   useFrame(()=>{
     if(!group.current || !glow.current || !light.current || !halo.current)return;
     const height=vesselLiquidSurfaceY(e.sample)+.96;
-    const power=e.phase==='react'?Math.min(1,e.phaseTime*3)*Math.pow(1-e.progress,1.4):0;
+    const power=e.coldLightPower;
     group.current.visible=height>.002 && power>.001;
     group.current.scale.y=height;
     glow.current.opacity=Math.min(.94,power*1.25);

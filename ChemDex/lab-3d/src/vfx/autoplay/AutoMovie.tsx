@@ -11,6 +11,7 @@ const unsupported = 'Máy này chưa hỗ trợ mã hóa H.264 ở 1080p. Hãy t
 // long, quiet waits so the golden-rain and clock clips fit in browser memory.
 function movieSpeed(e: AutoExperiment) {
   if (e.phase === 'cool') return 48;
+  if ((e.phase === 'warm' || e.phase === 'dissolve') && e.phaseTime > 4) return 5;
   if (e.phase === 'condition' && e.phaseTime > 8) return 12;
   if (e.phase === 'react' && e.phaseTime > 12 && e.id === 'iodine_clock') return 16;
   if (e.phase === 'react' && e.phaseTime > 20) return Math.max(e.speed, 4);

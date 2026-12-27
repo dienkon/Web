@@ -283,7 +283,7 @@ review('glucose_cuoh2_complex', ['sugar'], 'Glucozơ hòa tan Cu(OH)2 ở nhiệ
 review('glycerol_cuoh2_complex', ['sugar'], 'Glixerol hòa tan Cu(OH)2 tạo dung dịch phức đồng(II) glixerat xanh lam thẫm (nhận biết ancol đa chức).', 'specific_observation');
 review('saccharose_cuoh2_complex', ['sugar'], 'Saccarozơ hòa tan Cu(OH)2 tạo phức xanh lam thẫm ở nhiệt độ thường nhưng không tráng bạc.', 'specific_observation');
 review('ethanol_na_sandbox', ['sodiumWashington'], 'Na chìm và tác dụng êm với etanol sinh khí H2 đều đặn, không bùng lửa như với nước.', 'specific_observation');
-review('esterification_ethyl_acetate_sandbox', ['ester'], 'Este hóa thuận nghịch CH3COOH + C2H5OH có xúc tác H2SO4 đặc và đun nóng tạo lớp este nổi trên mặt.', 'specific_observation');
+review('esterification_ethyl_acetate_sandbox', ['ester'], 'Este hóa thuận nghịch có xúc tác axit. Bài tự động minh họa chuyển hóa 65% và dừng trước xử lý tách sản phẩm.', 'specific_observation');
 review('phenol_br2_sandbox', ['phenol'], 'Phenol làm mất màu nước brom ngay lập tức và tạo kết tủa trắng 2,4,6-tribromphenol.', 'specific_observation');
 review('br2_ki', ['halides'], 'Nước brom oxi hóa I− thành I2 màu nâu vàng, chứng minh tính oxi hóa Br2 > I2.', 'specific_observation');
 review('br2_na2so3', ['reduction'], 'Nước brom mất màu nhanh khi oxi hóa ion sunfit SO3(2-) thành sunfat SO4(2-).', 'family_context');

@@ -31,8 +31,8 @@ export const INSTRUMENTS: InstrumentDefinition[] = [
     home: [-6.5, restingToolHeight('pipette', 0.4), 2],
     description: 'Hút và chuyển một phần dung dịch, giữ nguyên tỉ lệ các chất tan.',
     instructions: [
-      'Chọn bình nguồn có dung dịch rồi nhấn Hút.',
-      'Chọn bình nhận và đặt thể tích cần nhả.',
+      'Kéo pipet tới bình nguồn. Bóp rồi nhả bóng đỏ để hút mẫu.',
+      'Kéo sang bình nhận. Mỗi lần bóp nhả một giọt 0,05 mL hoặc phần còn lại.',
       'Mẫu giữ trong pipet khi đổi bình hoặc đổi công cụ.',
       'Chất rắn đã lắng không được hút theo dung dịch.',
     ],
@@ -46,7 +46,7 @@ export const INSTRUMENTS: InstrumentDefinition[] = [
     home: [...BURETTE_HOME],
     description: 'Nhả từng giọt theo nồng độ và thể tích thực tế trong mô hình.',
     instructions: [
-      'Đặt bình nhận ngay dưới đầu buret bằng nút Căn bình.',
+      'Kéo bình vào vòng dưới buret. Xoay khóa theo chiều kim đồng hồ để tăng tốc độ, xoay ngược để giảm.',
       'Một giọt của mô hình có thể tích tối đa 0,05 mL.',
       'Khóa mở liên tục chỉ nhả khi có bình nhận bên dưới.',
       'Bình đầy hoặc buret hết dung dịch sẽ dừng nhả.',
@@ -106,13 +106,13 @@ export const INSTRUMENTS: InstrumentDefinition[] = [
     home: [-5.2, restingToolHeight('stirring_rod', 0.4), 2],
     description: 'Khuấy bình đang chọn và theo dõi nguy cơ nhiễm chéo.',
     instructions: [
-      'Kích hoạt rồi di chuột để khuấy thủ công trong cảnh.',
+      'Kéo đũa tới dấu tròn trên miệng bình rồi xoay vòng để khuấy.',
       'Có thể dùng nút Khuấy để thao tác bằng bàn phím.',
       'Trong bài học, nút bật/tắt tác động trực tiếp đến điều kiện khuấy.',
       'Rửa đũa khi đổi sang mẫu có thành phần khác.',
     ],
     unit: '',
-    targetRequired: true,
+    targetRequired: false,
     allowsLesson: true,
   },
   {

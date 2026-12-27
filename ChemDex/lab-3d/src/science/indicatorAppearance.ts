@@ -1,5 +1,14 @@
+import { uiText } from '../utils/uiText';
 import type { SubstanceContent } from '../types/chemistry';
 import { indicatorKey } from './aqueousEquilibrium';
+
+// Nominal visual ranges, not sharp endpoints. See the Wisconsin table below
+// and https://chemed.chem.purdue.edu/genchem/demosheets/17.3.html
+export const dyeRanges: Partial<Record<string, [number, number, string, string, string]>> = {
+  phenolphthalein_naoh: [8, 10, 'không màu', 'hồng nhạt', 'hồng'],
+  methyl_orange_hcl: [3.1, 4.4, 'đỏ', 'da cam', uiText('vàng')],
+  bromothymol_blue_base: [6.2, 7.6, uiText('vàng'), 'xanh lục', 'xanh lam'],
+};
 
 /** Transition intervals: University of Wisconsin, Indicator Table.
  * https://www2.chem.wisc.edu/deptfiles/genchem/tables/IndicatorTable.htm

@@ -2,7 +2,7 @@ import React, { useId, useMemo, useState } from 'react';
 import { useAppStore } from '../store/useAppStore';
 import { ResponsiveContainer, LineChart, Line, XAxis, YAxis, CartesianGrid, ReferenceArea, Tooltip } from 'recharts';
 import { Download, Droplet, Play, Square, RotateCcw } from 'lucide-react';
-import { alignSelectedVessel, dispenseOneBuretteDrop, serviceBurette, setBuretteValve } from '../handling/instrumentOperations';
+import { beginBuretteControl, alignSelectedVessel, dispenseOneBuretteDrop, serviceBurette, setBuretteValve } from '../handling/instrumentOperations';
 import { useInstrumentStore } from '../handling/instrumentState';
 import { findBuretteReceiver } from '../handling/buretteTarget';
 import {
@@ -71,6 +71,8 @@ export function TitrationPanel() {
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-1.5">
+          <button type="button" className="rounded bg-teal-50 px-2.5 py-1 text-xs font-semibold text-teal-800 hover:bg-teal-100"
+            onClick={beginBuretteControl}>{t('Turn the 3D stopcock','Xoay khóa trên bàn 3D')}</button>
           <button
             type="button"
             onClick={() => alignSelectedVessel('burette')}

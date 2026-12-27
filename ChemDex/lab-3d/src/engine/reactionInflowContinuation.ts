@@ -142,7 +142,12 @@ export function rebaseKineticsForInflow(
     let nextProgress = prevKin.progress;
     let nextDuration = prevKin.duration;
 
-    if (program && program.id !== 'iodine_clock' && program.id !== 'cuso4_nh3') {
+    if (incoming.kinetics.materialStages) {
+      // Replan only the unconverted inventory. Do not squeeze a new drop
+      // into the final frame of the previous reaction.
+      nextProgress = Math.min(0.85, prevKin.progress);
+      nextDuration = incoming.kinetics.duration / (1 - nextProgress);
+    } else if (program && program.id !== 'iodine_clock' && program.id !== 'cuso4_nh3') {
       const oldReplayBase = prevKin.replayProgressBase ?? 0;
       const oldXi = reactionReplayProgress(prevKin, prevKin.progress);
       const oldSegmentExtent = programMaximumReactionMoles(program, prevKin.initialVesselBaseline);

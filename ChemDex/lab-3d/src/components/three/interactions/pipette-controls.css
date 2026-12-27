@@ -1,0 +1,18 @@
+.pip-tools,.pip-mouth{font:600 13px/1.2 system-ui,sans-serif;color:white;background:#082f49f5;box-shadow:0 5px 18px #082f4938;border:1px solid #7dd3fc;user-select:none;-webkit-user-select:none;touch-action:none}
+.pip-tools{position:absolute;z-index:37;top:54px;left:50%;translate:-50% 0;display:flex;align-items:center;justify-content:center;gap:4px;padding:4px;border-radius:28px;max-width:98%;width:max-content}
+.pip-tools button,.pip-tools select,.pip-mouth{cursor:pointer;min-width:44px;min-height:44px;touch-action:none;border-radius:24px}
+.pip-tools button{padding:0 8px}
+.pip-tools button:disabled,.pip-tools select:disabled{opacity:.65;cursor:default}
+.pip-tools .pip-grip,.pip-bulb{display:flex;align-items:center;gap:9px;cursor:grab;text-align:left}
+.pip-grip i{flex:none;width:6px;height:25px;background:linear-gradient(90deg,#99f6e4,#fff,#22d3ee);border-radius:4px;rotate:24deg;margin:5px 3px 0}
+.pip-grip i:before{content:'';display:block;background:#fb7185;width:12px;height:14px;border-radius:8px;translate:-3px -8px}
+.pip-grip small{display:block;color:#99f6e4;font:600 12px/1.4 system-ui;font-variant-numeric:tabular-nums}
+.pip-tools select{background:#164e63;color:white;padding:0 6px;border:1px solid #0e7490}
+.pip-tools .pip-bulb{cursor:pointer;background:#164e63;padding-right:12px}
+.pip-bulb i{flex:none;width:24px;height:30px;border-radius:55% 55% 42% 42%;background:radial-gradient(circle at 32% 25%,#fecaca,#f43f5e 38%,#9f1239);border:1px solid #fda4af;transition:scale .1s}
+.pip-bulb[aria-pressed=true] i{scale:.55 .8}
+.pip-mouth{display:grid;place-items:center;border:2px dashed #67e8f9;font-size:21px;background:#083344cb}
+.pip-mouth[aria-pressed=true]{cursor:grab;background:transparent;box-shadow:0 0 0 3px #0f766e80;border:2px solid #99f6e4;color:#fff}
+.pip-mouth.is-near,.pip-mouth[aria-pressed=false]:hover{background:#0f766e;box-shadow:0 0 0 7px #14b8a64d}
+@media(max-height:500px){.pip-tools{top:auto;bottom:7px}}
+@media(max-width:460px){.pip-tools{font-size:11px;gap:2px}.pip-tools button,.pip-tools select{padding:0 4px}.pip-tools .pip-bulb{padding-right:4px;gap:4px}.pip-grip small{font-size:10px}}

@@ -1,3 +1,4 @@
+import { AluminumGelMeter } from './AluminumGelMeter';
 import React, { useMemo, useState } from 'react';
 import {
   Sparkles,
@@ -353,6 +354,7 @@ export const ReactionJournalPanel = React.memo(function ReactionJournalPanel() {
 
   return (
     <div className="space-y-3" data-testid="reaction-journal-panel">
+      <AluminumGelMeter />
       {/* Sticky Journal Header */}
       {reactionHistory.length > 0 && (
         <div className="flex items-center justify-between gap-2 pb-1 border-b border-slate-100">

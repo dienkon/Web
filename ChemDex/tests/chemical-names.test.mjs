@@ -6,11 +6,12 @@ import {createRequire} from 'node:module';
 import {build} from 'esbuild';
 import {chemicalText,chemicalData,chemicalSource,chemicalHtml} from '../scripts/chemical-names.mjs';
 
-test('all catalog display names are English and keep Vietnamese search aliases',()=>{
+test('catalog keeps Vietnamese water labels and search aliases alongside English chemical names',()=>{
   for(const file of ['shared/elements.json','shared/compounds.json','shared/structure-catalog.generated.json']) {
     const original=JSON.parse(fs.readFileSync(file,'utf8')),output=chemicalData(original);
     output.forEach((row,i)=>{
-      assert.ok(row.name_vi && !/[À-ỹ]/u.test(row.name_vi),`${file}: ${row.id??row.symbol} ${row.name_vi}`);
+      if(row.formula==='H2O' && /^(?:Nước(?: cất)?|H2O|(?:distilled )?water)$/iu.test(original[i].name_vi)) assert.match(row.name_vi,/^Nước(?: cất)?$/u);
+      else assert.ok(row.name_vi && !/[À-ỹ]/u.test(row.name_vi),`${file}: ${row.id??row.symbol} ${row.name_vi}`);
       assert.notEqual(row.name_vi,row.formula,`${row.id}: no formula-only names`);
       assert.ok(row.aliases.includes(original[i].name_vi));
       for(const field of ['id','formula','slug','symbol']) assert.equal(row[field],original[i][field]);
@@ -27,7 +28,7 @@ test('names distinguish oxidation state, retained names and ambiguous sum formul
   assert.match(chemicalData({formula:'C7H8',defaultPhase:'l'}).name_vi,/isomers/);
   assert.match(chemicalData({formula:'C2H5COOC3H7',name_vi:'C2H5COOC3H7'}).name_vi,/ester isomers/);
   assert.equal(chemicalData({formula:'C7H8',name_vi:'Toluen',name_en:'toluene',cid:1140}).name_vi,'toluene');
-  assert.equal(chemicalText('Nước (H₂O), Amoniac (NH₃), Axetilen'),'water (H₂O), ammonia (NH₃), ethyne');
+  assert.equal(chemicalText('Nước (H₂O), Amoniac (NH₃), Axetilen'),'Nước (H₂O), ammonia (NH₃), ethyne');
 });
 
 test('naming preserves prose, citations, paths and saved document identities',()=>{
@@ -42,16 +43,16 @@ test('naming preserves prose, citations, paths and saved document identities',()
 test('source transform preserves interpolation and chemical formulae without a runtime observer',()=>{
   const source='const formula="NaCl"; const amount=2; globalThis.answer=`Natri clorua: ${amount} × ${formula}; nước`;';
   const context={};vm.runInNewContext(chemicalSource(source),context);
-  assert.equal(context.answer,'sodium chloride: 2 × NaCl; water');
+  assert.equal(context.answer,'sodium chloride: 2 × NaCl; nước');
   const catalog={};vm.runInNewContext(chemicalSource('globalThis.row={name_vi:"Nước",name_en:"Water",formula:"H2O"};'),catalog);
-  assert.equal(catalog.row.name_vi,'water');assert.equal(catalog.row.name_search,'Nước');
+  assert.equal(catalog.row.name_vi,'Nước');assert.equal(catalog.row.name_search,'Nước');
 });
 
 test('Vietnamese editorial manuscripts and photo credits survive the production naming transform',()=>{
   const article={id:'nuoc-trong-doi-song',documentPath:'docs/nuoc-trong-doi-song/index.json',title:'Nước và đồng trong đời sống',summary:'Làm sao tạo nước?',content:'Tạo nước từ hydrogen. Ảnh: Đồng Minh; CC BY-SA 4.0.',editorialEvidence:{language:'vi'}};
   assert.deepEqual(chemicalData(article),article);
   assert.deepEqual(chemicalData([article]),[article]);
-  assert.equal(chemicalData({name_vi:'Nước',name_en:'water',formula:'H2O'}).name_vi,'water','The catalog naming convention still applies outside editorial prose.');
+  assert.equal(chemicalData({name_vi:'Nước',name_en:'water',formula:'H2O'}).name_vi,'Nước','Keep the Vietnamese label for water in the catalog.');
 });
 
 test('chemical labels cannot rename HTML controls, source IDs, search aliases or selector arguments',()=>{
@@ -59,7 +60,7 @@ test('chemical labels cannot rename HTML controls, source IDs, search aliases or
   const output=chemicalSource(source);
   assert.match(output,/id:"Nước"/);assert.match(output,/aliases:\["Nước"\]/);assert.match(output,/getElementById\("Nước"\)/);assert.match(output,/lookup\["Nước"\]/);
   const html=chemicalHtml('<input id="Nước" placeholder="Nước (H₂O)"><script>document.getElementById("Nước"); const label="Nước";</script><p>Nước</p>');
-  assert.match(html,/id="Nước"/);assert.match(html,/placeholder="water \(H₂O\)"/);assert.match(html,/getElementById\("Nước"\)/);assert.match(html,/<p>water<\/p>/);
+  assert.match(html,/id="Nước"/);assert.match(html,/placeholder="Nước \(H₂O\)"/);assert.match(html,/getElementById\("Nước"\)/);assert.match(html,/<p>Nước<\/p>/);
 });
 
 test('story introductions contain evidence and hide the technical appendix',()=>{
@@ -110,18 +111,29 @@ test('uiText preserves localized interface prose and the complete interpolation 
   assert.equal(context.label,'Lượng nước đã rửa');
   assert.equal(context.status,'Đã rửa 5 mL nước cất bằng Nước.');
   assert.equal(context.choice,'Rửa bằng nước cất');
-  assert.equal(context.catalog.name_vi,'water');
+  assert.equal(context.catalog.name_vi,'Nước');
   assert.equal(context.catalog.name_search,'Nước');
-  assert.equal(context.outside,'water');
+  assert.equal(context.outside,'Nước');
   assert.ok(output.includes('uiText(`Đã rửa ${amount} mL nước cất bằng ${"Nước"}.`)'));
   const jsx = 'const label = <progress aria-label={uiText("Lượng nước đã rửa")} title="Nước" />;';
   const transformedJsx = chemicalSource(jsx,'rinse.tsx');
   assert.ok(transformedJsx.includes('uiText("Lượng nước đã rửa")'));
-  assert.match(transformedJsx,/title="water"/);
+  assert.match(transformedJsx,/title="Nước"/);
 });
 
 test('only the exact bare uiText call escapes chemical source conversion',()=>{
-  const source = 'const uiTextOther = value => value; const helpers={uiText:value=>value}; globalThis.a=uiTextOther("Nước"); globalThis.b=helpers.uiText("Nước");';
+  const source = 'const uiTextOther = value => value; const helpers={uiText:value=>value}; globalThis.a=uiTextOther("Amoniac"); globalThis.b=helpers.uiText("Amoniac");';
   const context={};vm.runInNewContext(chemicalSource(source),context);
-  assert.equal(context.a,'water');assert.equal(context.b,'water');
+  assert.equal(context.a,'ammonia');assert.equal(context.b,'ammonia');
+});
+
+test('Vietnamese water labels survive source, prose and catalog processing',()=>{
+  const vi='Nước bay hơi khi cô. Hòa tan trong nước. Nước trong tinh thể. Nước cất.';
+  assert.equal(chemicalText(vi),vi);
+  assert.equal(chemicalText('nước',{exact:true}),'nước');
+  const entry=chemicalData({formula:'H2O',name_vi:'Nước cất',name_en:'Distilled Water',id:'water'});
+  assert.equal(entry.name_vi,'Nước cất');
+  assert.equal(entry.name_en,'Distilled Water');
+  assert.equal(entry.id,'water');
+  assert.equal(chemicalData({formula:'H2O',name_vi:'water'}).name_vi,'Nước');
 });

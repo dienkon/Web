@@ -1,3 +1,4 @@
+import { afterInflow, programInputs, recordResidues, residualContact } from '../engine/residualContact';
 import { projectIronEquilibrium, stepTrafficLight } from '../science/indicatorExperiments';
 import { stepHydrogenExhaustCombustion, sodiumExternalIgnition } from '../engine/hydrogenExhaustCombustion';
 import { isLandoltCandidate } from '../science/landoltClock';
@@ -7,7 +8,7 @@ import { BenchFrameClock, simulationFrameDt } from '../core/clock';
 import { create } from 'zustand';
 import { Vector3 } from 'three';
 import { MixResult } from '../shared/schemas';
-import { CHEMICAL_DATABASE, findChemical, isImmiscibleOrganic, getSolidMorphology } from '../data/chemicals';
+import { CHEMICAL_DATABASE, catalogStock, findChemical, isImmiscibleOrganic, getSolidMorphology } from '../data/chemicals';
 import { VesselState, BurnerState, BuretteState, BuretteFlight, PipetteFlight, TitrationPoint, VesselType, SpillState, BurnerFlameState, SolidMorphology, BenchPrepState, PendingBenchDrop, PreparedSolidProfile, GasTubeConnection, ReactionHistoryEntry } from '../types/chemistry';
 import { getSolidMechanicalProfile, type SpecimenBendShape } from '../science/solidMechanicalProfile';
 import { createInitialBenchSpecimen, cutSpecimenOnBench, sliceBenchAlongLine, shapeSpecimenOnBench, moveSpecimenOnBench, undoBenchPrepAction, clampPadOffset } from '../engine/benchPrepEngine';
@@ -125,6 +126,7 @@ import { planVerifiedContact, planConditionedContact, planKnownContact, glucoseC
 import { advancePourParcel, scalePourSample, pourContactLocal, type PourParcel, type PourArrival } from '../engine/pourTransport';
 import { createWallFilm, advanceWallFilm, detachWallFilm } from '../engine/wallFilm';
 import { createOverflowParcel, advanceOverflowParcel, reconcileOverflowSupport, overflowLocationFractions, overflowImpactSites, type OverflowRelease } from '../engine/overflowTransport';
+import { MIN_BURETTE_FLOW } from '../handling/buretteFlow';
 import { availableLiquidVolume } from '../handling/solidOccupancy';
 import { buretteTargetProblem, findBuretteReceiver } from '../handling/buretteTarget';
 import { BURETTE_BASE_SIZE, BURETTE_HOME, BURETTE_POST_Z, constrainBurettePosition } from '../handling/burettePlacement';
@@ -398,7 +400,7 @@ function restoreBurette(saved?: BuretteState): BuretteState {
     && Array.isArray(saved.position) && saved.position.length === 3 && saved.position.every(Number.isFinite)
     && [saved.currentVolume_ml, saved.maxVolume_ml, saved.concentration_M, saved.flowRate_ml_s].every(Number.isFinite)
     && saved.currentVolume_ml >= 0 && saved.maxVolume_ml > 0 && saved.currentVolume_ml <= saved.maxVolume_ml
-    && saved.concentration_M >= 0 && saved.flowRate_ml_s >= 0.1 && saved.flowRate_ml_s <= 2
+    && saved.concentration_M >= 0 && saved.flowRate_ml_s >= MIN_BURETTE_FLOW && saved.flowRate_ml_s <= 2
     ? saved : DEFAULT_BURETTE;
   return { ...source, position: constrainBurettePosition(source.position), isDispensing: false };
 }
@@ -534,6 +536,7 @@ export interface AppState {
   setIsPouring: (isPouring: boolean) => void;
 
   stirringVesselId: string | null;
+  manualRodId?: string | null;
   setStirringVesselId: (id: string | null) => void;
 
   activeKinetics: Record<string, ActiveKineticsState>;
@@ -637,6 +640,7 @@ export interface AppState {
 
   // Burette & Titration
   burette: BuretteState;
+  buretteControlsOpen: boolean;
   updateBurette: (updates: Partial<BuretteState>) => void;
   serviceBurette: (action: 'fill' | 'discard', stockId?: BuretteStockId) => { volume_ml: number; problem?: string };
   toggleBuretteStopcock: () => void;
@@ -763,7 +767,7 @@ export interface AppState {
   setTimeScale: (scale: number) => void;
 
   mixSubstances: (targetId: string, newChemical: string, addedVolume_ml?: number, onAccepted?: () => void,
-    options?: { revealInspector?: boolean; doseId?: number; isFirstSlice?: boolean; isFinalSlice?: boolean; reactionSource?: 'manual' | 'chained' | 'gas_tube' }) => Promise<void>;
+    options?: { catalogPhase?: 's'|'l'|'g'|'aq'; revealInspector?: boolean; doseId?: number; isFirstSlice?: boolean; isFinalSlice?: boolean; reactionSource?: 'manual' | 'chained' | 'gas_tube' }) => Promise<void>;
   pourVessel: (fromId: string, toId: string, customAmount_ml?: number, options?: { revealInspector?: boolean }) => Promise<void>;
   resetWorkbench: () => void;
 }
@@ -1102,7 +1106,7 @@ export const useAppStore = create<AppState>((set, get) => {
     const transfer = valid ? dispenseAliquot(target, dose, amount) : null;
     if (transfer && transfer.dispensed_ml > 0) {
       const mixed = transfer.failureReason ? { vessel: transfer.vessel, kinetics: null, mixResult: null }
-        : reactAliquotMixture(transfer.vessel, state.language, receivesBenchHeat(target, state));
+        : reactAliquotMixture(transfer.vessel, state.language, receivesBenchHeat(target, state), target);
       const prior = state.activeKinetics[target.id];
       const reacted = mixed.kinetics && mixed.mixResult
         ? rebaseKineticsForInflow(prior, target, { ...mixed, kinetics: mixed.kinetics, mixResult: mixed.mixResult })
@@ -1153,7 +1157,7 @@ export const useAppStore = create<AppState>((set, get) => {
       if (!transfer.dispensed_ml) { spill(sample, true); return; }
       const isHeated = receivesBenchHeat(receiver, state);
       const reacted = transfer.failureReason ? { vessel: transfer.vessel, kinetics: null, mixResult: null }
-        : reactAliquotMixture(transfer.vessel, state.language, isHeated);
+        : reactAliquotMixture(transfer.vessel, state.language, isHeated, receiver);
       let lastReading: TitrationPoint | undefined;
       for (let i = state.titrationHistory.length - 1; i >= 0; i--) {
         if (state.titrationHistory[i].vesselId !== targetVesselId) continue;
@@ -2931,6 +2935,11 @@ export const useAppStore = create<AppState>((set, get) => {
               hasGas: false
             };
           }
+          if (kinetics.program) {
+            const final = newVessels[vId];
+            newVessels[vId] = { ...final, residualContacts: recordResidues(kinetics.initialVesselBaseline ?? final,
+              final.contents, [programInputs(kinetics.program)]) };
+          }
           completedReactions.push({ vessel: newVessels[vId], reactionId: kinetics.reactionId });
           delete newKinetics[vId];
           delete newDissolving[vId];
@@ -3316,7 +3325,8 @@ export const useAppStore = create<AppState>((set, get) => {
             deployed: { ...dock.deployed, [tool]: true } });
         }
       }
-      set({ activeTool: tool });
+      set({ activeTool: tool, ...(tool !== 'none' && get().buretteControlsOpen ? {buretteControlsOpen:false, burette:{...get().burette,isDispensing:false}} : {}), manualRodId: tool === 'stirring_rod' ? null : undefined,
+        ...(tool === 'stirring_rod' ? {moveMode:false, stirringVesselId:null} : {}) });
     },
     spatulaState: {
       chemical: null,
@@ -4215,7 +4225,7 @@ export const useAppStore = create<AppState>((set, get) => {
       if (!source || !receiver || source.type !== 'filter_funnel' || receiverId.startsWith('lesson_vessel_')) return;
       const recovered = recoverFilterCake(source, receiver);
       if (!recovered) return;
-      const mixed = reactAliquotMixture(recovered.receiver, get().language, false);
+      const mixed = reactAliquotMixture(recovered.receiver, get().language, false, receiver);
       const pending = findPendingReaction(mixed.vessel.substances, mixed.vessel.temperature_c, false, get().language);
       set(s => {
         const updated = { ...s.vessels, [sourceId]: recovered.source, [receiverId]: mixed.vessel };
@@ -4882,6 +4892,7 @@ export const useAppStore = create<AppState>((set, get) => {
     },
 
     burette: initialBurette,
+    buretteControlsOpen: false,
     updateBurette: (updates) => {
       set(s => {
         if (updates.position && (updates.position.length !== 3 || !updates.position.every(Number.isFinite))) return s;
@@ -4957,7 +4968,17 @@ export const useAppStore = create<AppState>((set, get) => {
         || !Number.isFinite(burette.currentVolume_ml) || burette.currentVolume_ml <= 0) return;
       const chemical = getChemical(burette.reagentFormula);
       if (!chemical || !Number.isFinite(burette.concentration_M) || burette.concentration_M < 0) return;
-      const dropVol = Math.min(0.05, burette.currentVolume_ml);
+      // Reserve room for drops already on the way. The receiver inventory
+      // changes only at impact, including several releases in a single frame.
+      const reserved = state.buretteFlights.reduce((sum, flight) =>
+        flight.receipt.targetId === targetVesselId && flight.revision === (receiver.effectSampleRevision ?? 0)
+          && buretteTargetUnchanged(flight.receipt, receiver) ? sum + flight.sample.volume_ml : sum, 0);
+      const free = availableLiquidVolume(receiver) - reserved;
+      if (free <= 1e-10) {
+        if (burette.isDispensing) set({ burette: { ...burette, isDispensing: false } });
+        return;
+      }
+      const dropVol = Math.min(0.05, burette.currentVolume_ml, free);
       const sample = buretteAliquot(chemical, burette.reagentFormula, burette.concentration_M, dropVol,
         useLabEnvironment.getState().conditions.temperature_c);
       if (!sample) return;
@@ -4978,7 +4999,7 @@ export const useAppStore = create<AppState>((set, get) => {
         pushHistorySnapshot('TITRATE', state.vessels, state.burners, 'Before burette delivery', 'Trước khi cấp mẫu từ buret');
       const newVol = Math.max(0, burette.currentVolume_ml - transfer.dispensed_ml);
       const flight = { receipt, sample: dose, source: { ...burette }, revision, historyKey };
-      set({ burette: { ...burette, currentVolume_ml: newVol, isDispensing: newVol > 1e-8 && burette.isDispensing },
+      set({ burette: { ...burette, currentVolume_ml: newVol, isDispensing: newVol > 1e-8 && free - transfer.dispensed_ml > 1e-10 && burette.isDispensing },
         buretteFlights: [...state.buretteFlights, flight] });
       useInstrumentStore.getState().enqueueBurettePresentation(presentation);
       if (initialAge_s >= receipt.flight.flightTime) {
@@ -5274,7 +5295,7 @@ export const useAppStore = create<AppState>((set, get) => {
               }
             }
             const reacted = contactFailures.has(target.id) ? { vessel: received, kinetics: null, mixResult: null }
-              : reactAliquotMixture(received, state.language, heated);
+              : reactAliquotMixture(received, state.language, heated, targetBefore);
             const prevTargetKin = activeKinetics[target.id];
             let nextTargetVessel = reacted.vessel;
             let nextTargetMixResult = reacted.mixResult;
@@ -5499,7 +5520,7 @@ export const useAppStore = create<AppState>((set, get) => {
       const transfer = transferDrySample(source, receiver, mass_g);
       if (!transfer) return 0;
       const heated = receivesBenchHeat(receiver, state);
-      const result = reactAliquotMixture(transfer.receiver, state.language, heated);
+      const result = reactAliquotMixture(transfer.receiver, state.language, heated, receiver);
       set(s => {
         const activeKinetics = { ...s.activeKinetics }, pendingReactions = { ...s.pendingReactions };
         const prevToKin = s.activeKinetics[toId];
@@ -5545,7 +5566,7 @@ export const useAppStore = create<AppState>((set, get) => {
       const burners = Object.values(state.burners);
       const isHeated = !!to && receivesBenchHeat(to, state);
       const reacted = transfer.receiver ? transfer.failureReason ? { vessel: transfer.receiver, kinetics: null, mixResult: null }
-        : reactAliquotMixture(transfer.receiver, state.language, isHeated) : null;
+        : reactAliquotMixture(transfer.receiver, state.language, isHeated, to ?? undefined) : null;
       const overflow = transfer.spill && to ? createOverflowParcel(reacted?.vessel ?? to, transfer.spill,
         { sourceId: fromId, sourceName: from.name, temperature_c: transfer.spill.temperature_c }) : null;
       if (transfer.spill && to && !overflow) return EMPTY_LIQUID_TRANSFER;
@@ -5689,7 +5710,7 @@ export const useAppStore = create<AppState>((set, get) => {
         set({ mixError: uiText('Chờ cấp hóa chất xong rồi di chuyển bình nhận.') });
         return;
       }
-      set({ draggingVesselId: id, ...(id === null ? { nearestPourTargetId: null } : {}) });
+      set({ draggingVesselId: id, ...(id && state.burette.isDispensing ? {burette:{...state.burette,isDispensing:false}} : {}), ...(id === null ? { nearestPourTargetId: null } : {}) });
     },
     updateVesselPosition: (id, pos) => {
       const previous = get().vessels[id];
@@ -6271,7 +6292,7 @@ export const useAppStore = create<AppState>((set, get) => {
       newChemical,
       addedVolume_ml = 20,
       onAccepted,
-      { revealInspector = true, doseId, isFirstSlice = true, isFinalSlice = true, reactionSource = 'manual' } = {},
+      { catalogPhase, revealInspector = true, doseId, isFirstSlice = true, isFinalSlice = true, reactionSource = 'manual' } = {},
     ) => {
       if (get().instrumentRinse?.bottleId === targetId) {
         set({ mixError: uiText('Dừng rửa dụng cụ trước khi thêm hóa chất vào bình cấp nước.') }); return;
@@ -6285,7 +6306,8 @@ export const useAppStore = create<AppState>((set, get) => {
       const original = get().vessels[targetId];
       if (!original || targetId.startsWith('lesson_vessel_') || original.isSealed || original.isShattered
         || !Number.isFinite(addedVolume_ml) || addedVolume_ml <= 0) return;
-      const chemData = findChemical(newChemical);
+      const chemData = catalogPhase ? catalogStock(newChemical,catalogPhase) : findChemical(newChemical);
+      if (!chemData) return;
       const isCoalescedLiquidDose = isAnimatedDose && (chemData.type === 'liquid' || chemData.type === 'gas');
       const historyCoalesceKey = isCoalescedLiquidDose ? `stock-dose:${doseId}` : undefined;
       const shouldCommitCheckpoint = () => {
@@ -6350,7 +6372,8 @@ export const useAppStore = create<AppState>((set, get) => {
       const contactPlumeColor = resolveContactPlumeColor(newChemical, original, prepared.incoming?.color);
       const shouldSetContact = (!isSolid && !isGas)
         || (meteredVessel.volume_ml > 0.4 && !!contactPlumeColor && contactPlumeColor !== '#ffffff' && contactPlumeColor !== '#f8fafc');
-      let vessel = { ...meteredVessel, outerWallCoating_ml: get().vessels[targetId].outerWallCoating_ml,
+      let vessel = { ...meteredVessel, residualContacts: afterInflow(original, meteredVessel.contents),
+        outerWallCoating_ml: get().vessels[targetId].outerWallCoating_ml,
         outerWallCoatingMass_g: get().vessels[targetId].outerWallCoatingMass_g,
         ...(shouldSetContact ? { recentPourContact: { point: [0, surfaceLocalY, 0] as [number, number, number],
           expiresAt_ms: Date.now() + 1800, remaining_s: 1.8, color: contactPlumeColor } } : {}) };
@@ -6515,7 +6538,9 @@ export const useAppStore = create<AppState>((set, get) => {
       const pendingCondition = findPendingReaction(newSubstances, vessel.temperature_c, isHeated, get().language);
       // Binding to aqueous glucose can proceed before any thermal breakdown
       // of unbound Cu(OH)2. Defer only when the cold route is unavailable.
-      if (pendingCondition && glucoseCopperProgram({ ...vessel, contents: existingContents,
+      if (pendingCondition && (pendingCondition.reactionId !== 'cuoh2_thermal_decomposition'
+        || pendingCondition.reactants.some(f => sameMolecularFormula(f, newChemical)))
+        && glucoseCopperProgram({ ...vessel, contents: existingContents,
         volume_ml: newTotalVolume_ml }) !== 'glucose_cuoh2_complex') {
         const updatedVessel: VesselState = {
           ...vessel,
@@ -6533,6 +6558,7 @@ export const useAppStore = create<AppState>((set, get) => {
           vessels: { ...s.vessels, [targetId]: updatedVessel },
           pendingReactions: { ...s.pendingReactions, [targetId]: { ...pendingCondition, vesselId: targetId } },
           globalWarning: pendingCondition.requiredCondition,
+          lastMixResult: s.activeKinetics[targetId] ? s.lastMixResult : null,
           selectedVesselId: targetId,
           ...inspectorPatch,
         }));
@@ -6626,7 +6652,7 @@ export const useAppStore = create<AppState>((set, get) => {
         { preserveQuantities: true, vesselContact: contactMixture }
       );
 
-      const aluminumPlan = planAluminumMaterialReaction(contactMixture, multiStep);
+      const aluminumPlan = planAluminumMaterialReaction(contactMixture, multiStep, get().language);
       if (aluminumPlan) {
         publishContact(aluminumPlan);
         return;
@@ -6708,6 +6734,8 @@ export const useAppStore = create<AppState>((set, get) => {
           ...vessel,
           substances: multiStep.updatedSubstances,
           contents: multiStep.updatedContents,
+          residualContacts: recordResidues(contactMixture, multiStep.updatedContents,
+            multiStep.reactionsOccurred.map(step => step.match.reactants)),
           stockMotion: multiStep.stockMotion ?? vessel.stockMotion,
           volume_ml: multiStep.finalVolume_ml,
           immiscibleOrganicVolume_ml: newImmOrganicVol,
@@ -6851,7 +6879,7 @@ export const useAppStore = create<AppState>((set, get) => {
         const liveTarget = get().vessels[targetId];
         if (get().pourEpoch !== mixEpoch || !liveTarget || liveTarget.isShattered || liveTarget.isSealed
           || liveTarget.effectSampleRevision !== original.effectSampleRevision) return;
-        if (provenance === 'fallback') {
+        if (provenance === 'fallback' || residualContact(contactMixture, programInputs(resolvedProgram))) {
           // Unverified contact is still a finite colored mixture. A fallback
           // animation is not evidence for new products, heat, gas or kinetics,
           // but must NOT kill an already-running reaction in the vessel!
@@ -7050,7 +7078,7 @@ export const useAppStore = create<AppState>((set, get) => {
         examReport: null,
         pipetteFlights: [], buretteFlights: [], inFlightPours: [], pourEpoch: get().pourEpoch + 1, isPouring: false,
         pipetteSample: null,
-        burette: restoreBurette(),
+        burette: restoreBurette(), buretteControlsOpen:false,
         instrumentRinse: null,
         toolContamination: experimentEngine.getContaminatedTools(),
         activeTool: 'none',

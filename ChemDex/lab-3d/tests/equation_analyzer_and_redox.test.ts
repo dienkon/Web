@@ -102,3 +102,12 @@ describe('Chemical Equation Analyzer, Ionic Derivation & Redox Electron Balance'
     expect(cardHtml).toContain('-218.7');
   });
 });
+
+it('does not cross-pair spectator chloride and chlorate during precipitation', () => {
+  const eq = 'AgClO3(aq) + CsCl(aq) → AgCl(s) + CsClO3(aq)';
+  expect(analyzeChemicalEquation(eq).redoxSteps).toEqual([]);
+  const result = analyzeChemicalEquation(eq, undefined, undefined, 'precipitation');
+  expect(result.classification_en).toBe('Precipitation');
+  expect(result.isRedox).toBe(false);
+  expect(analyzeChemicalEquation('Cl2 + 2NaOH → NaCl + NaClO + H2O').isRedox).toBe(true);
+});

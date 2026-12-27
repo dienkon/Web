@@ -241,6 +241,8 @@ export const PRECIPITATION_PROGRAMS: ReactionProgram[] = [
       ],
       deltaH_kJ_per_mol: -63.0,
       kinetics: { model: 'instant', halfTime_s: 0.2 },
+      warning_vi: 'Hợp chất chì độc. Không thực hiện tại nhà. Cả phần rắn và dung dịch còn lại đều phải được thu gom như chất thải chứa chì.',
+      warning_en: 'Toxic lead compounds. Do not perform at home. Both solids and remaining solution require lead waste collection.',
       hazards: ['GHS08_health_hazard', 'GHS06_toxic']
     },
     visual: {

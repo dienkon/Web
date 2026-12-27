@@ -1,3 +1,4 @@
+import { aluminumReactionEnthalpy_J_mol } from '../science/aluminumHydroxideEquilibrium';
 import { identifySpecies } from '../science/speciesIdentity';
 import { findChemical } from '../data/chemicals';
 import { getSolidMechanicalProfile } from '../science/solidMechanicalProfile';
@@ -348,10 +349,9 @@ const REACTION_SCIENCE_TABLE: Array<{ match: RegExp; data: ReactionScienceDetail
     },
   },
   {
-    match: /alcl3_naoh|aloh3_naoh/i,
+    match: /alcl3_naoh|aloh3_naoh|al2so43?_naoh/i,
     data: {
       reactionKey: 'al_amphoteric',
-      deltaH_kJ: -64,
       activationCondition_vi: 'NaOH vừa đủ tạo keo trắng Al(OH)₃; NaOH dư hòa tan tạo dung dịch Na[Al(OH)₄] trong suốt',
       activationCondition_en: 'Limited NaOH forms white Al(OH)₃ gel; excess NaOH redissolves into clear Na[Al(OH)₄]',
       mechanism_vi: 'Al(OH)₃ là hiđroxit lưỡng tính: vừa phản ứng với axit mạnh vừa nhận thêm phối tử OH⁻ từ kiềm mạnh dư tạo phức tan [Al(OH)₄]⁻.',
@@ -404,7 +404,12 @@ const REACTION_SCIENCE_TABLE: Array<{ match: RegExp; data: ReactionScienceDetail
 export function lookupReactionScienceDetail(reactionId: string | undefined, equation?: string): ReactionScienceDetail | null {
   const hay = `${reactionId ?? ''} ${equation ?? ''}`;
   for (const entry of REACTION_SCIENCE_TABLE) {
-    if (entry.match.test(hay)) return entry.data;
+    if (!entry.match.test(hay)) continue;
+    if (entry.data.reactionKey === 'al_amphoteric' && reactionId) {
+      const heat = aluminumReactionEnthalpy_J_mol(reactionId, 25);
+      if (heat != null) return { ...entry.data, deltaH_kJ: Math.round(heat / 100) / 10 };
+    }
+    return entry.data;
   }
   return null;
 }

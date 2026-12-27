@@ -45,7 +45,7 @@ export class TouchGestureRecognizer {
       const now = typeof performance !== 'undefined' ? performance.now() : Date.now();
 
       // Check double tap
-      if (now - this.lastTapTime < 300) {
+      if (this.lastTapTime > 0 && now - this.lastTapTime < 300) {
         if (this.callbacks.onDoubleTap) {
           this.callbacks.onDoubleTap(t.clientX, t.clientY);
         }
@@ -121,6 +121,13 @@ export class TouchGestureRecognizer {
         this.activeTouches.set(t.identifier, { id: t.identifier, x: t.clientX, y: t.clientY });
       }
     }
+  }
+
+  public cancel(): void {
+    clearTimeout(this.longPressTimer);
+    this.longPressTimer = null;
+    this.activeTouches.clear();
+    this.lastTapTime = this.lastAngle = this.lastDistance = 0;
   }
 
   public handleTouchEnd(e: TouchEvent): void {

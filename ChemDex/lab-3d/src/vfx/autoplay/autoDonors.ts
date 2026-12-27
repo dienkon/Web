@@ -1,5 +1,6 @@
+import { dyeRanges } from '../../science/indicatorAppearance';
 import { CHEMICAL_DATABASE } from '../../data/chemicals';
-import { liquidDosePlan } from '../../handling/liquidDosePlan';
+import { DROPPER_CAPACITY_ML, liquidDosePlan } from '../../handling/liquidDosePlan';
 import { sameMolecularFormula, identifySpecies } from '../../science/speciesIdentity';
 import type { SubstanceContent } from '../../types/chemistry';
 import type { ReactionProgram } from '../../shared/programSchema';
@@ -93,7 +94,12 @@ export function automaticDonors(contents: readonly SubstanceContent[], program: 
   const preparedRows = new Set(preparations.map(item => item.row));
   const waterBudget_g = water?.mass_g ?? 0;
   const targets = preparations.map(({ row, stock }) => {
-    const concentration_M = stock?.defaultConcentration ?? (positive(row.concentration_M) ? row.concentration_M : 0.1);
+    // Prepared dilute indicator solutions and reagent, separate from
+    // catalog concentrates. Their carrier comes from the same water budget.
+    const concentration_M = dyeRanges[program.id]
+      ? row.formula === 'Phenolphthalein' ? .001 : ['NaOH','HCl'].includes(row.formula) ? .2 : .0001
+      : program.id === 'hcl_caoh2' && row.formula === 'Ca(OH)2'
+      ? .01 : stock?.defaultConcentration ?? (positive(row.concentration_M) ? row.concentration_M : 0.1);
     const density_g_ml = stock?.density ?? 1;
     const targetVolume_ml = row.moles / concentration_M * 1000;
     const targetCarrier_g = Math.max(0, targetVolume_ml * density_g_ml - row.mass_g);
@@ -140,6 +146,53 @@ export function automaticDonors(contents: readonly SubstanceContent[], program: 
       solutionVolume_ml, fraction: 0,
       doseMode: phase === 's' || phase === 'g' ? 'pour' : liquidDosePlan(solutionVolume_ml).mode,
       ...(phase === 's' ? { solid: createAutoSolidDose(row.formula, row.mass_g) } : {}) });
+  }
+
+  // Landolt: prepare the indicator with bisulfite before starting the
+  // clock. Adding starch last would detect iodine that already accumulated.
+  if (program.id === 'iodine_clock') {
+    const rank = ['NaHSO3', 'Starch', 'KIO3'];
+    donors.sort((a, b) => rank.indexOf(a.row.formula) - rank.indexOf(b.row.formula));
+  }
+  if (program.id === 'cuo_h2so4_dissolve') {
+    const index = donors.findIndex(d => d.row.formula === 'CuO');
+    const stock = donors[index];
+    // Three separately weighed virtual portions. The last crosses equivalence.
+    donors.splice(index, 1, ...[.4, .4, .3].map(f => {
+      const row = { ...stock.row, mass_g: stock.row.mass_g*f, moles: stock.row.moles*f };
+      return { ...stock, row, components: [row], totalMass_g: row.mass_g, remaining: row.mass_g,
+        solid: createAutoSolidDose(row.formula, row.mass_g) };
+    }));
+  }
+  // Direct aluminate path. Adding base to the salt instead would pass
+  // through the precipitation regime before hydroxide became excessive.
+  if (program.id === 'alcl3_naoh_excess' || program.id === 'al2so43_naoh_excess')
+    donors.sort((a,b) => Number(b.row.formula === 'NaOH') - Number(a.row.formula === 'NaOH'));
+  // The medium must already be acidic when the oxidant reaches Fe(II).
+  // The halogen displacement and iodine reduction start with the sample.
+  const addLast: Record<string,string> = {
+    feso4_kmno4_h2so4: 'KMnO4', k2cr2o7_feso4: 'K2Cr2O7',
+    cl2_kbr: 'Cl2', kbr_cl2: 'Cl2', ki_cl2: 'Cl2', br2_ki: 'Br2', na2s2o3_i2: 'Na2S2O3',
+  };
+  const finalReagent = addLast[program.id];
+  if (finalReagent) donors.sort((a,b) => Number(a.row.formula === finalReagent) - Number(b.row.formula === finalReagent));
+  // Separate an initial pipette charge from the remaining stock. Both
+  // aliquots retain the same molarity and their share of the carrier water.
+  const reagent = program.chemistry.ionPair ? program.chemistry.species[1].formula
+    : finalReagent ? finalReagent : program.id === 'fecl3_kscn' ? 'KSCN' : program.id === 'cuso4_nh3' ? 'NH3'
+    : ['cuso4_naoh', 'fecl3_naoh', 'alcl3_naoh'].includes(program.id) ? 'NaOH' : null;
+  const index = donors.findIndex(d => d.row.formula === reagent && d.row.phase === 'aq');
+  const stock = donors[index];
+  if (stock && stock.solutionVolume_ml > DROPPER_CAPACITY_ML) {
+    const aliquot = (volume: number): AutoDonor => {
+      const ratio = volume / stock.solutionVolume_ml;
+      const components = stock.components.map(c => ({ ...c, mass_g: c.mass_g * ratio, moles: c.moles * ratio,
+        ...(c.initialMoles !== undefined ? { initialMoles: c.initialMoles * ratio } : {}) }));
+      const mass = stock.totalMass_g * ratio;
+      return { ...stock, components, row: components[0], totalMass_g: mass, remaining: mass,
+        solutionVolume_ml: volume, doseMode: liquidDosePlan(volume).mode };
+    };
+    donors.splice(index, 1, aliquot(DROPPER_CAPACITY_ML), aliquot(stock.solutionVolume_ml - DROPPER_CAPACITY_ML));
   }
 
   const order = (donor: AutoDonor) => donor.row.phase === 'l' && sameMolecularFormula(donor.row.formula, 'H2O') ? 0

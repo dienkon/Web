@@ -1,3 +1,4 @@
+import { residualContact } from './residualContact';
 import { ironEquilibrium, ironTint } from '../science/indicatorExperiments';
 import { silverAmmoniaExtent } from '../science/silverAmmonia';
 import { MixResult } from '../shared/schemas';
@@ -186,9 +187,9 @@ export const DETERMINISTIC_REACTIONS: DeterministicReaction[] = [
     reactionType_en: 'Precipitation / Law of Conservation of Mass',
     reactionType_vi: 'Phản ứng tạo kết tủa / Kiểm chứng Định luật Bảo toàn Khối lượng',
     summary_en: 'Double displacement between barium chloride and sodium sulfate creating dense white BaSO4 precipitate while total mass remains strictly invariant.',
-    summary_vi: 'Phản ứng trao đổi tạo kết tủa trắng bari sunfat BaSO4, tổng khối lượng trước và sau phản ứng được bảo toàn hoàn hảo.',
+    summary_vi: 'Ion Ba²⁺ kết hợp với ion SO₄²⁻ tạo kết tủa trắng BaSO₄.',
     observable_en: 'Instant dense milky-white precipitate of BaSO4 forms. When carried out on the digital balance, the display confirms mass remains strictly constant (m1 = m2).',
-    observable_vi: 'Xuất hiện tức thì kết tủa trắng đục BaSO4. Đồng hồ cân điện tử xác nhận tổng khối lượng không đổi (m1 = m2), kiểm chứng định luật bảo toàn khối lượng Lomonosov - Lavoisier.',
+    observable_vi: 'Dung dịch vẩn đục. Các hạt BaSO₄ màu trắng lắng dần xuống đáy bình. Nếu không có vật chất thoát ra ngoài, tổng khối lượng được bảo toàn.',
     stoichiometry: { 'BaCl2': 1, 'Na2SO4': 1 },
     products: { 'BaSO4': { coeff: 1, state: 's' }, 'NaCl': { coeff: 2, state: 'aq' } },
     deltaH_kJ: -24.0,
@@ -924,6 +925,22 @@ export const DETERMINISTIC_REACTIONS: DeterministicReaction[] = [
   },
 
   {
+    id: 'cuoh2_hcl_dissolve',
+    reactants: ['Cu(OH)2', 'HCl'],
+    equation: 'Cu(OH)₂ + 2HCl → CuCl₂ + 2H₂O',
+    ionic_equation: 'Cu(OH)₂(s) + 2H⁺(aq) → Cu²⁺(aq) + 2H₂O(l)',
+    reactionType_en: 'Acid dissolution', reactionType_vi: 'Hòa tan kết tủa trong acid',
+    summary_en: 'Hydrochloric acid dissolves copper(II) hydroxide after neutralizing excess base.',
+    summary_vi: 'Sau khi trung hòa lượng kiềm dư, HCl hòa tan Cu(OH)₂.',
+    observable_en: 'The blue solid shrinks. With insufficient acid, some solid remains.',
+    observable_vi: 'Kết tủa xanh lam tan dần. Nếu thiếu acid, một phần kết tủa vẫn còn.',
+    stoichiometry: { 'Cu(OH)2': 1, HCl: 2 },
+    products: { CuCl2: { coeff: 1, state: 'aq' }, H2O: { coeff: 2, state: 'l' } },
+    deltaH_kJ: -15.25 * 4.184, // WATEQ4F, see copperHydroxidePrecipitation.ts
+    resultingLiquidColor: '#0d9488', hasPrecipitate: false, hasGas: false, isDangerous: false,
+  },
+
+  {
     id: 'feoh3_hcl_dissolution',
     reactants: ['Fe(OH)3', 'HCl'],
     equation: 'Fe(OH)₃ + 3HCl → FeCl₃ + 3H₂O',
@@ -1230,7 +1247,7 @@ export function executeMultiStepReactions(
     position: [0, 0, 0], rotationY: 0, isLocked: false, contents: workingContents,
     substances: initialSubstances, hasGas: false, hasPrecipitate: false, isBoiling: false };
   const copperContact = options.vesselContact ? { ...options.vesselContact, contents: workingContents, volume_ml, temperature_c: currentTemp } : undefined;
-  const copperPatch = applyCopperAmmoniaLedger(copperContact ?? copperSource, 1);
+  const copperPatch = residualContact(options.vesselContact, ['CuSO4', 'NH3']) ? null : applyCopperAmmoniaLedger(copperContact ?? copperSource, 1);
   if (copperPatch?.contents) {
     const sameAmounts = (a: SubstanceContent[], b: SubstanceContent[]) => {
       const keys = new Set([...a, ...b].map(c => `${c.formula}|${c.phase}|${c.location ?? 'bulk'}`));
@@ -1275,6 +1292,7 @@ export function executeMultiStepReactions(
       if (r.equilibriumOnly) return false;
       if (r.products.H2 && hasOxidizingAcid(reactionContents)) return false;
       if (!matchesReactants(activeSubstances, r.reactants)) return false;
+      if (!r.requiresHeating && residualContact(options.vesselContact, r.reactants, workingContents)) return false;
       if (r.id === 'h2o2_mno2_decomposition' && !workingContents.some(item =>
         availableReagent(item, 'MnO2', 's', reactionThreshold) && item.moles - (protectedMoles.get(item) ?? 0) > reactionThreshold)) return false;
       if (r.id === 'water_into_conc_h2so4_explosion') {
@@ -1589,6 +1607,13 @@ export function executeMultiStepReactions(
   if (copperState) finalLiquidColor = copperAmmoniaColor(copperProjectionContents, volume_ml);
   const thermallyBoiling = volume_ml > 0.5 && currentTemp >= aqueousBoilingPoint({ contents: updatedContents, volume_ml });
 
+  // Consecutive solver refinements are a single observable step.
+  for (let i = reactionsOccurred.length - 1; i > 0; i--) {
+    if (reactionsOccurred[i].reactionId === reactionsOccurred[i - 1].reactionId) {
+      reactionsOccurred[i - 1].xi += reactionsOccurred[i].xi;
+      reactionsOccurred.splice(i, 1);
+    }
+  }
   // 7. Combined MixResult for UI display and history
   let combinedMixResult: MixResult | null = null;
   if (reactionsOccurred.length > 0) {

@@ -1772,8 +1772,6 @@ const PROFILES: Record<string, EquationVisualProfile> = {
   esterification_ethyl_acetate_sandbox: {
     family: 'organic_lesson',
     schlieren: 0.68,
-    phaseInterface: { mode: 'forming', topTint: '#fef9c3', shimmerIntensity: 0.88 },
-    plume: { style: 'complex_tendril', color: '#fef9c3', secondaryColor: '#f8fafc', intensity: 0.52, swirlSpeed: 1.05 },
     acoustic: 'complex_swirl',
   },
   phenol_br2_sandbox: {

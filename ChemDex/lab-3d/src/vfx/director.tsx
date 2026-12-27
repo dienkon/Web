@@ -14,7 +14,7 @@ import { getReactionVfxRecipe, sampleRecipeProgress, ReactionVfxRecipe } from '.
 import { getGenericVfxRecipe } from './recipes/generic';
 import { GasClouds, Sparks, Splash, AcidSplatter } from './particles';
 import { PhysicalSimulationRenderer } from '../simulation/render/PhysicalSimulationRenderer';
-import { canStirVessel, inversionAgitation, stirringTarget } from '../science/stirring';
+import { canStirVessel, inversionAgitation, stirringTarget, vesselAgitation } from '../science/stirring';
 import { labSound } from '../utils/audio';
 import { reactionSimulationEngine } from './reactions/ReactionSimulationEngine';
 import { programPlayer } from './programs/player/ProgramPlayer';
@@ -49,7 +49,7 @@ export const VfxDirector = React.memo(function VfxDirector() {
   // Structural subscription: only re-render VfxDirector when a vessel's mount/VFX-layer topology
   // actually changes, avoiding 20–60 Hz React reconciliation storms during reaction ticks.
   const vfxTopologyKey = useAppStore((state) => {
-    let key = `${state.stirringVesselId ?? ''}|${state.activeTool}|${state.selectedVesselId ?? ''}|${state.isSimulationPaused ? 1 : 0}|`;
+    let key = `${state.manualRodId ?? ""}|${state.stirringVesselId ?? ''}|${state.activeTool}|${state.selectedVesselId ?? ''}|${state.isSimulationPaused ? 1 : 0}|`;
     for (const id of state.vesselIds) {
       if (id.startsWith('lesson_vessel_')) continue;
       const v = state.vessels[id];
@@ -223,7 +223,7 @@ export const VfxDirector = React.memo(function VfxDirector() {
           runtime.elapsed = kinetics.progress * runtime.duration;
           if (kinetics.rateModel === 'metal_hcl' && vessels[vesselId]) {
             runtime.customData.chemistryProgress = kinetics.progress;
-            runtime.customData.chemistryRate = metalAcidProgressRate(kinetics, vessels[vesselId], live.stirringVesselId === vesselId);
+            runtime.customData.chemistryRate = metalAcidProgressRate(kinetics, vessels[vesselId], vesselAgitation(vessels[vesselId],live)>0);
             runtime.customData.gasMolesPerSecond = runtime.customData.chemistryRate * metalAcidMaximumExtent(kinetics);
           }
           if (isSodiumWaterReaction(kinetics.reactionId)) {
@@ -408,7 +408,7 @@ export const VfxDirector = React.memo(function VfxDirector() {
         // Keep the carrier mounted during rod insertion; immersion gates its
         // forcing inside PhysicalSimulationRenderer, not its lifecycle here.
         const hasStirringFlow = hasLiquid && (canStirVessel(vessel)
-          && stirringTarget({ stirringVesselId, activeTool, selectedVesselId }) === vessel.id
+          && stirringTarget(liveSnapshot) === vessel.id
           || inversionAgitation(vessel) > 0
           || (manager?.vortex.angularSpeed_rad_s ?? 0) !== 0);
         const persistentEqProfile = getEquationVisualProfile(vessel.lastReactionId ?? vessel.studioProgramId);

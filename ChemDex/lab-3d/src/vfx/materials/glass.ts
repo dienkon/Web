@@ -19,18 +19,19 @@ export function getGlassMaterials(tier: QualityTier): GlassMaterialSet {
   }
 
   if (tier === 'ultra' || tier === 'high' || tier === 'medium') {
-    // Ultra-clear laboratory borosilicate glass (Pyrex/Duran quality)
-    // Highly transparent from side view with crisp edge Fresnel rim highlights
+    // Borosilicate 3.3 laboratory glass (Pyrex / Duran, IOR 1.474, F0 = 0.0367)
+    // Crystal-clear frontal legibility with razor-sharp Schlick Fresnel silhouette & subtle cyan-glass edge tint
     const front = new THREE.MeshPhysicalMaterial({
-      roughness: 0.015,
-      metalness: 0.02,
+      roughness: 0.012,
+      metalness: 0.0,
+      ior: 1.474,
       clearcoat: 1.0,
-      clearcoatRoughness: 0.02,
-      envMapIntensity: 2.2,
+      clearcoatRoughness: 0.015,
+      envMapIntensity: 2.35,
       specularIntensity: 1.0,
-      color: new THREE.Color('#ffffff'), // Neutral clear, no cloudy cyan cast
+      color: new THREE.Color('#ffffff'),
       transparent: true,
-      opacity: 0.08, // Crystal clear looking directly into vessel from side
+      opacity: 0.075,
       side: THREE.FrontSide,
       depthWrite: false, // Ensures liquid, plumes, and precipitate inside are 100% visible
     });
@@ -41,25 +42,28 @@ export function getGlassMaterials(tier: QualityTier): GlassMaterialSet {
         `
         #include <dithering_fragment>
         vec3 vDir = normalize(vViewPosition);
-        float fresnel = 1.0 - abs(dot(vDir, normal));
-        // High power (3.6) keeps central line-of-sight crystal clear, shining brightly at silhouette edges
-        fresnel = pow(fresnel, 3.6);
-        gl_FragColor.rgb += vec3(0.95, 0.99, 1.0) * fresnel * 1.05;
-        gl_FragColor.a = mix(0.045, 0.62, fresnel);
+        float ndv = clamp(abs(dot(vDir, normal)), 0.0, 1.0);
+        // Physical Schlick Fresnel (F0 = 0.0367 for Borosilicate 3.3, IOR 1.474)
+        float fresnel = pow(1.0 - ndv, 3.5);
+        float rimGlow = pow(1.0 - ndv, 6.0);
+        vec3 boroTint = mix(vec3(0.95, 0.99, 1.0), vec3(0.78, 0.96, 0.95), fresnel * 0.45);
+        gl_FragColor.rgb += boroTint * (fresnel * 0.92 + rimGlow * 0.45);
+        gl_FragColor.a = mix(0.04, 0.66, fresnel);
         `
       );
     };
-    front.customProgramCacheKey = () => 'chemdex-borosilicate-front-v2';
+    front.customProgramCacheKey = () => 'chemdex-borosilicate-front-v3';
 
     const back = new THREE.MeshPhysicalMaterial({
-      roughness: 0.03,
-      metalness: 0.02,
-      clearcoat: 0.4,
-      clearcoatRoughness: 0.04,
-      envMapIntensity: 1.0,
-      color: new THREE.Color('#ffffff'),
+      roughness: 0.025,
+      metalness: 0.0,
+      ior: 1.474,
+      clearcoat: 0.55,
+      clearcoatRoughness: 0.03,
+      envMapIntensity: 1.15,
+      color: new THREE.Color('#f4fbfb'),
       transparent: true,
-      opacity: 0.03, // Subtle rear reflection without smoky haze
+      opacity: 0.032,
       side: THREE.BackSide,
       depthWrite: false,
     });
@@ -141,7 +145,7 @@ export function getCeramicMaterials(tier: QualityTier): GlassMaterialSet {
  */
 export function createVesselLatheGeometry(
   type: VesselType,
-  segments = 36
+  segments = 48
 ): { outer: THREE.BufferGeometry; inner: THREE.BufferGeometry } {
   const contours = vesselContours(type);
   // Return the rolled lip to the inside edge in the same draw call.

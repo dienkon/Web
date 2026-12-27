@@ -407,7 +407,7 @@ async function resolveRemoteOrFallback(substances: string[], contents: Substance
   // 4. AI resolution (Gemini via /api/experiment/mix)
   if (canQueryRemote) {
     try {
-      const res = await fetch('/api/experiment/mix', {
+      const res = await fetch('/api/experiment/mix/', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({

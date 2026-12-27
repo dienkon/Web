@@ -7,7 +7,6 @@ import { precipitateComponents, withLegacyPrecipitateOrigins } from '../science/
 import { computeMolarMass } from './ledger';
 import { applyLedgerWithThermalSinks } from './thermalLedger';
 import { projectAqueousSolution } from './aqueousProjection';
-import { getReactionVfxRecipe } from '../vfx/recipes/reactionVfx';
 import type { ActiveKineticsState } from '../store/useAppStore';
 import { isContactSuspensionRow, partitionDryStock } from '../physical/stockLiquidContact';
 
@@ -36,24 +35,48 @@ export function aluminumMaterialStages(chemistry: MultiStepReactionResult): Alum
   });
 }
 
+// Display time for a stirred sample, not an experimentally fitted rate.
+// A drop changes only a fraction of the aluminum already in the vessel.
+function contactDuration(stages: AluminumMaterialStage[], vessel: VesselState) {
+  const total = vessel.contents.reduce((sum, c) => {
+    if (c.location && c.location !== 'bulk') return sum;
+    const f = identifySpecies(c.formula).formula;
+    const count = f === 'Al2(SO4)3' ? 2 : ['AlCl3', 'Al(OH)3', 'Na[Al(OH)4]'].includes(f) ? 1 : 0;
+    return sum + count * c.moles;
+  }, 0);
+  const changing = stages.reduce((sum, stage) => sum + stage.weight_molAl, 0);
+  const dissolving = stages.some(s => s.reactants.some(r => r.phase === 's'));
+  return 0.32 + (dissolving ? 1.65 : 1.05) * Math.min(1, changing / Math.max(total, 1e-12));
+}
+
 /** Both metered samples and direct stock additions start from actual contact
  * inventory. The predicted endpoint is a plan, not already-created products. */
-export function planAluminumMaterialReaction(vessel: VesselState, chemistry: MultiStepReactionResult) {
+export function planAluminumMaterialReaction(vessel: VesselState, chemistry: MultiStepReactionResult, language: 'vi' | 'en' = 'vi') {
   const materialStages = aluminumMaterialStages(chemistry), result = chemistry.combinedMixResult;
   if (!materialStages || !result) return null;
-  const reaction = chemistry.reactionsOccurred[0];
+  // The equilibrium solver can alternate between gel formation and
+  // dissolution while converging. Preserve every extent in the ledger,
+  // but display the net direction for this dose.
+  const change = materialStages.reduce((sum, s) => sum + s.weight_molAl * (
+    s.products.some(p => p.phase === 's') ? 1 : s.reactants.some(r => r.phase === 's') ? -1 : 0), 0);
+  const primary = materialStages.findIndex(s => change > 1e-12 ? s.products.some(p => p.phase === 's')
+    : change < -1e-12 ? s.reactants.some(r => r.phase === 's') : s.reactionId.endsWith('_aluminate'));
+  const reaction = chemistry.reactionsOccurred[Math.max(0, primary)];
+  const mixResult = { ...result, reaction_id: reaction.reactionId, equation: reaction.equation,
+    ionic_equation: reaction.match.ionic_equation, summary: reaction.summary,
+    observable_changes: (language === 'vi' ? reaction.match.observable_vi : reaction.match.observable_en) ?? reaction.summary };
   const baseline = { ...vessel, contents: withLegacyPrecipitateOrigins(vessel) };
   const kinetics: ActiveKineticsState = {
     vesselId: vessel.id, reactionId: reaction.reactionId, startTime: Date.now(),
-    duration: getReactionVfxRecipe(reaction.reactionId)?.duration ?? 5, progress: 0,
-    reactionName: result.summary, equation: result.equation,
+    duration: contactDuration(materialStages, baseline), progress: 0,
+    reactionName: mixResult.summary, equation: mixResult.equation,
     initialLiquidColor: vessel.liquidColor ?? '#f8fafc', targetLiquidColor: chemistry.finalLiquidColor,
     hasGas: false, hasPrecipitate: chemistry.hasPrecipitate, precipitateColor: chemistry.precipitateColor,
     precipitateSubstance: chemistry.precipitateSubstance, precipitateMorphology: 'GEL',
     dissolvingReactants: [], targetTemp: chemistry.finalTemperature_c,
     materialStages, initialVesselBaseline: baseline,
   };
-  return { vessel: { ...baseline, ...projectAqueousSolution(baseline) }, mixResult: result, kinetics };
+  return { vessel: { ...baseline, ...projectAqueousSolution(baseline) }, mixResult, kinetics };
 }
 
 /** Illustrative normalized first-order progression, NOT measured nucleation or

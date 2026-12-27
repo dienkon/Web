@@ -1,7 +1,7 @@
 import type { VesselState } from '../types/chemistry';
 const rodInputs = new Map<string, { intensity: number; at: number }>();
 const rodContacts = new Map<string, boolean>();
-type StirringState = { stirringVesselId: string | null; activeTool: string | null; selectedVesselId: string | null;
+type StirringState = { manualRodId?:string|null; stirringVesselId: string | null; activeTool: string | null; selectedVesselId: string | null;
   moveMode?: boolean; isSimulationPaused?: boolean; draggingVesselId?: string | null };
 type StirringVessel = Pick<VesselState, 'id' | 'stirringIntensity'> & Partial<Pick<VesselState,
   'volume_ml' | 'isSealed' | 'isShattered' | 'rotationZ' | 'physicalMotion' | 'type' | 'inversionRemaining_s'>>;
@@ -14,7 +14,7 @@ export function inversionAgitation(vessel: StirringVessel) {
 
 /** One physical rod can only stir one open, upright vessel at a time. */
 export function stirringTarget(state: StirringState) {
-  const target = state.stirringVesselId ?? (state.activeTool === 'stirring_rod' ? state.selectedVesselId : null);
+  const target = state.stirringVesselId ?? (state.activeTool === 'stirring_rod' ? (state.manualRodId === undefined ? state.selectedVesselId : state.manualRodId) : null);
   return state.moveMode || state.isSimulationPaused || state.draggingVesselId === target ? null : target;
 }
 
@@ -50,5 +50,10 @@ export function vesselAgitation(vessel: StirringVessel, state: StirringState) {
   if (stirringTarget(state) !== vessel.id || !canStirVessel(vessel) || rodContacts.get(vessel.id) === false) return 0;
   const configured = Number.isFinite(vessel.stirringIntensity) ? Math.min(1, Math.max(0, vessel.stirringIntensity!)) : 0.65;
   const input = rodInputs.get(vessel.id);
+  if (state.manualRodId !== undefined && !state.stirringVesselId) {
+    if (!input || !rodIsImmersed(vessel.id)) return 0;
+    const age = performance.now() - input.at;
+    return input.intensity * Math.max(0, Math.min(1, (240-age)/150));
+  }
   return input && performance.now() - input.at < 400 ? Math.max(configured, input.intensity) : configured;
 }

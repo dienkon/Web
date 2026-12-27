@@ -1,3 +1,4 @@
+import { programInputs, residualContact } from './residualContact';
 import type { VesselState } from '../types/chemistry';
 import type { ActiveKineticsState, Language } from '../store/useAppStore';
 import type { MixResult } from '../shared/schemas';
@@ -23,7 +24,7 @@ export async function resolveMixture(vessel: VesselState, language: Language, is
     pH: base.ph, volume_ml: base.volume_ml, lang: language,
   });
   // An unknown mixture remains a mixture, rather than an endless fake reaction.
-  if (provenance === 'fallback') return native;
+  if (provenance === 'fallback' || residualContact(base, programInputs(program))) return native;
   const aluminumLimit = aluminumReactionExtent(program.id, base.contents, base.volume_ml, base.temperature_c);
   if (aluminumLimit !== undefined && !(aluminumLimit !== null && aluminumLimit > 1e-12)) return native;
   if (program.id === 'feoh3_hcl' && !((ferricHydroxideDissolutionExtent(base.contents, base.volume_ml, base.temperature_c) ?? 0) > 0)) return native;

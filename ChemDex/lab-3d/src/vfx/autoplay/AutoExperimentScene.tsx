@@ -1,3 +1,4 @@
+import { CopperBasin } from './CopperBasin';
 import type { MovieCapture } from './AutoMovie';
 import type { ObservationPhotos } from './observationPhotos';
 import { AutoLaboratory, ReceiverScale } from './AutoLaboratory';
@@ -10,7 +11,7 @@ import { Environment, Lightformer, OrbitControls } from '@react-three/drei';
 import * as THREE from 'three';
 import { AutoExperiment, AUTO_TIMING, donorHome } from './AutoExperiment';
 import { createVesselLatheGeometry, getGlassMaterials } from '../materials/glass';
-import { vesselLiquidSurfaceY } from '../../science/vesselGeometry';
+import { liquidGeometry, vesselLiquidSurfaceY } from '../../science/vesselGeometry';
 import { GasCloudLayer } from '../particles/GasPlume';
 import { GAS_FUME_TABLE } from '../catalog/gasTable';
 import { AutoSolidDonor, AutoSolidFlights, AutoSolidSpatulaDonor } from './AutoSolidContents';
@@ -26,7 +27,7 @@ import { AutoGasApparatus, AutoGasReceiver } from './AutoGasApparatus';
 import { gasSourceHome, gasVolumeMl } from './gasDelivery';
 import { dropFlightPosition, dropRadius, AUTO_DROPPER_TIP_LOCAL_Y, AUTO_DROPPER_SCALE } from '../../handling/dropFlight';
 import { vesselBodyTransform } from '../../science/vesselScale';
-import { receiverSurfaceWorld } from './receiverFrame';
+import { receiverLipWorld, receiverSurfaceWorld } from './receiverFrame';
 import { RealisticLiquid } from '../materials/liquid';
 import { SolidContentsRenderer } from '../../components/three/SolidContentsRenderer';
 import { VesselPhysicalEffects } from '../../components/three/Vessels';
@@ -111,15 +112,18 @@ function DropperDonor({ experiment: e, index }: { experiment: AutoExperiment; in
     if (!liquid.current || donor.totalMass_g <= 0) return;
     const fraction = Math.max(0, Math.min(1, donor.remaining / donor.totalMass_g));
     liquid.current.visible = fraction > 0;
-    liquid.current.scale.y = Math.max(0.001, 0.5 * fraction);
-    liquid.current.position.y = -0.1 - 0.25 * (1 - fraction);
+    liquid.current.scale.y = Math.max(0.001, fraction);
+    liquid.current.position.y = -.17 + .25 * fraction;
   });
   return <group name={`auto_dropper_${index}`}>
-    <mesh position={[0, 0.48, 0]}><sphereGeometry args={[0.17, 20, 14]} /><meshPhysicalMaterial color="#e7f8ff" transparent opacity={0.3} roughness={0.08} clearcoat={0.9} depthWrite={false} /></mesh>
-    <mesh position={[0, 0.16, 0]}><cylinderGeometry args={[0.07, 0.07, 0.55, 16]} /><meshPhysicalMaterial color="#dff5ff" transparent opacity={0.25} roughness={0.08} clearcoat={0.8} depthWrite={false} /></mesh>
-    <mesh ref={liquid} position={[0, -0.1, 0]}><cylinderGeometry args={[0.045, 0.045, 0.5, 12]} /><meshBasicMaterial color={color} transparent opacity={0.78} depthWrite={false} /></mesh>
-    <mesh position={[0, -0.34, 0]} rotation={[Math.PI, 0, 0]}><coneGeometry args={[0.07, 0.34, 12]} /><meshPhysicalMaterial color="#dff5ff" transparent opacity={0.3} roughness={0.08} clearcoat={0.8} depthWrite={false} /></mesh>
-    <mesh name={`auto_dropper_outlet_${index}`} position={[0, AUTO_DROPPER_TIP_LOCAL_Y + 0.06, 0]}><cylinderGeometry args={[0.012, 0.012, 0.12, 8]} /><meshBasicMaterial color={color} transparent opacity={0.8} depthWrite={false} /></mesh>
+    <mesh position={[0, 0.48, 0]}><sphereGeometry args={[0.16, 32, 20]} /><meshStandardMaterial color="#136887" roughness={.55} /></mesh>
+    <mesh position={[0, .10, 0]}><cylinderGeometry args={[.07, .07, .54, 32]} /><meshPhysicalMaterial color="#89bad0" ior={1.474} transparent opacity={.38} roughness={.08} clearcoat={1} depthWrite={false} /></mesh>
+    {[0, 1, 2, 3, 4].map(i => <mesh key={i} position={[0, -.17 + .125 * i, 0]}>
+      <cylinderGeometry args={[.071, .071, i % 2 ? .009 : .016, 24]} /><meshStandardMaterial color="#21485c" />
+    </mesh>)}
+    <mesh ref={liquid} position={[0, .08, 0]}><cylinderGeometry args={[0.045, 0.045, 0.5, 12]} /><meshBasicMaterial color={color} transparent opacity={0.78} depthWrite={false} /></mesh>
+    <mesh position={[0, -0.34, 0]}><cylinderGeometry args={[.07, .014, .34, 24]} /><meshPhysicalMaterial color="#719ab3" ior={1.474} transparent opacity={0.55} roughness={0.08} clearcoat={0.8} depthWrite={false} /></mesh>
+    <mesh name={`auto_dropper_outlet_${index}`} position={[0, AUTO_DROPPER_TIP_LOCAL_Y + 0.06, 0]}><cylinderGeometry args={[0.012, 0.012, 0.12, 8]} /><meshStandardMaterial color="#486d83" /></mesh>
   </group>;
 }
 function Donor({ experiment: e, index }: { experiment: AutoExperiment; index: number }) {
@@ -145,7 +149,7 @@ function Donor({ experiment: e, index }: { experiment: AutoExperiment; index: nu
   return <group ref={group} scale={AUTO_DROPPER_SCALE} position={donorHome(index)} name={`auto_donor_${index}`}>
     {donor.doseMode === 'dropper' ? <DropperDonor experiment={e} index={index} />
       : <Glass small><DonorLiquid experiment={e} index={index} /></Glass>}
-    <ChemicalLabel text={donor.doseMode === 'dropper' ? `${donor.row.formula} · ${donor.solutionVolume_ml.toFixed(2)} mL` : donor.row.formula} position={[0, -0.1, 0.65]} />
+    <ChemicalLabel text={donor.doseMode === 'dropper' ? `${donor.row.formula} · ${donor.solutionVolume_ml.toFixed(2)} mL` : donor.row.formula} position={donor.doseMode === 'dropper' ? [.98, .02, 0] : [0, -.1, .65]} />
   </group>;
 }
 
@@ -169,18 +173,25 @@ function Transfer({ experiment: e }: { experiment: AutoExperiment }) {
     const active = e.streamActive, lip = e.donorLip, surface = receiverSurfaceWorld(e.sample)[1];
     const contact = donor?.doseMode === 'dropper' ? false
       : e.phase === 'dose' && e.phaseTime >= AUTO_TIMING.tilt + AUTO_TIMING.flight && donor?.fraction < 1;
+    // Match the derivative of the smoothstep delivery curve at the receiver.
+    const u = THREE.MathUtils.clamp((e.phaseTime - AUTO_TIMING.tilt - AUTO_TIMING.flight) / AUTO_TIMING.flow, 0, 1);
+    const impact = contact && phase !== 'g' && phase !== 's' ? 4 * u * (1 - u) : 0;
     const contactPoint: [number, number, number] = [lip[0] + 0.12, surface, lip[2]];
     const object = scratch.object;
     if (stream.current) {
       let count = 0;
       if (active && phase !== 's' && phase !== 'g') for (let i = 0; i < 16; i++) {
-        const t = (i + 0.5) / 16, age = e.phaseTime - AUTO_TIMING.tilt - AUTO_TIMING.flight * t;
-        if (age < 0 || age > AUTO_TIMING.flow) continue;
-        samplePath(i / 16, scratch.a, lip, surface); samplePath((i + 1) / 16, scratch.b, lip, surface);
+        // Clip the leading and trailing segments at the moving ends of the jet.
+        const time = e.phaseTime - AUTO_TIMING.tilt;
+        const lo = Math.max(i / 16, (time - AUTO_TIMING.flow) / AUTO_TIMING.flight);
+        const hi = Math.min((i + 1) / 16, time / AUTO_TIMING.flight);
+        if (hi <= lo) continue;
+        const t = (lo + hi) / 2, age = time - AUTO_TIMING.flight * t;
+        samplePath(lo, scratch.a, lip, surface); samplePath(hi, scratch.b, lip, surface);
         object.position.copy(scratch.a).add(scratch.b).multiplyScalar(0.5);
         scratch.direction.subVectors(scratch.b, scratch.a); const length = scratch.direction.length();
         object.quaternion.setFromUnitVectors(scratch.up, scratch.direction.normalize());
-        const width = 0.019 * Math.max(0.25, Math.sin(Math.PI * age / AUTO_TIMING.flow)) / Math.sqrt(0.8 + t);
+        const width = 0.019 * Math.sqrt(Math.max(0, Math.sin(Math.PI * age / AUTO_TIMING.flow))) / Math.sqrt(0.8 + t);
         object.scale.set(width, length * 1.06, width); object.updateMatrix(); stream.current.setMatrixAt(count++, object.matrix);
       }
       stream.current.count = count; stream.current.visible = count > 0;
@@ -239,11 +250,11 @@ function Transfer({ experiment: e }: { experiment: AutoExperiment }) {
     }
     if (splash.current) {
       let count = 0;
-      if (contact && phase !== 'g' && phase !== 's') for (let i = 0; i < 16; i++) {
+      if (impact > 0) for (let i = 0; i < 16; i++) {
         const t = (e.elapsed * 2.2 + i / 16) % 1, angle = i * 2.399;
-        object.position.set(contactPoint[0] + Math.cos(angle) * t * 0.18, contactPoint[1] + Math.sin(t * Math.PI) * 0.13,
+        object.position.set(contactPoint[0] + Math.cos(angle) * t * 0.18, contactPoint[1] + Math.sin(t * Math.PI) * 0.13 * impact,
           contactPoint[2] + Math.sin(angle) * t * 0.18);
-        object.rotation.set(0, 0, 0); object.scale.set(0.009 * (1 - t), 0.016 * (1 - t), 0.009 * (1 - t));
+        object.rotation.set(0, 0, 0); object.scale.set(0.009, 0.016, 0.009).multiplyScalar(impact * (1 - t));
         object.updateMatrix(); splash.current.setMatrixAt(count++, object.matrix);
       }
       splash.current.count = count; splash.current.visible = count > 0;
@@ -251,11 +262,12 @@ function Transfer({ experiment: e }: { experiment: AutoExperiment }) {
       (splash.current.material as THREE.MeshStandardMaterial).color.set(donor?.color ?? '#dbeafe');
     }
     if (ripples.current) {
-      ripples.current.visible = !!contact && e.sample.volume_ml > 0.01;
+      (ripples.current.material as THREE.MeshBasicMaterial).opacity = 0.23 * impact;
+      ripples.current.visible = impact > 0 && e.sample.volume_ml > 0.01;
       if (ripples.current.visible) for (let i = 0; i < 3; i++) {
         const t = (e.elapsed * 1.5 + i / 3) % 1;
         object.position.set(contactPoint[0], contactPoint[1] + 0.006 + i * 0.001, contactPoint[2]); object.rotation.set(-Math.PI / 2, 0, 0);
-        object.scale.setScalar(0.03 + t * 0.28); object.updateMatrix(); ripples.current.setMatrixAt(i, object.matrix);
+        object.scale.setScalar(0.03 + t * 0.28 * impact); object.updateMatrix(); ripples.current.setMatrixAt(i, object.matrix);
       }
       ripples.current.instanceMatrix.needsUpdate = !!ripples.current.visible;
     }
@@ -272,7 +284,7 @@ function Transfer({ experiment: e }: { experiment: AutoExperiment }) {
 }
 function ConditionTools({ experiment: e }: { experiment: AutoExperiment }) {
   const flame = useRef<THREE.Mesh>(null), heat = useRef<THREE.Mesh>(null), rod = useRef<THREE.Group>(null);
-  const heating = e.protocol === 'golden-rain' || e.heatingRequested || (e.program.chemistry.conditions?.minTemp_c ?? 25) > 25
+  const heating = e.copperSalt || e.protocol === 'golden-rain' || e.heatingRequested || (e.program.chemistry.conditions?.minTemp_c ?? 25) > 25
     || !!getLessonDefinition(e.program.id)?.conditions.some(c => c.kind === 'temperature' && (c.minimum ?? 25) > 25);
   const emission = e.flameTest;
   const combustion = e.id.endsWith('_combustion');
@@ -294,9 +306,21 @@ function ConditionTools({ experiment: e }: { experiment: AutoExperiment }) {
     if (rod.current) {
       const f = e.stirringIntensity ? e.stirringDrive / e.stirringIntensity : 0;
       rod.current.visible = f > 0;
-      const t = f, angle = e.physics.vortex.phase_rad;
-      rod.current.position.set(2.1 * (1 - f) + Math.cos(angle) * 0.16 * f, 0.07 + f * 1.2 + Math.sin(t * Math.PI), -1.3 * (1 - f) + Math.sin(angle) * 0.16 * f);
-      rod.current.rotation.set(0, 0, (1 - f) * Math.PI / 2 + f * 0.12);
+      if (f <= 0) return;
+      const angle = e.physics.vortex.phase_rad;
+      const { offsetY, scale } = vesselBodyTransform(e.sample);
+      const floor = e.sample.position[1] + offsetY + scale * liquidGeometry(e.sample.type).floorY;
+      const tip = floor + .4 * (receiverSurfaceWorld(e.sample)[1] - floor);
+      // Enter vertically from above the rim. Leave the central drop path clear.
+      const radius = e.acidDilution ? .065 : .16;
+      const x = (e.acidDilution ? -.21 : 0) + Math.cos(angle) * radius;
+      const tilt = e.acidDilution ? .065 : .12;
+      const lip = receiverLipWorld(e.sample)[1];
+      const lift = (1 - f) * (lip + .25 - tip);
+      const length = Math.max(1.95, lip - floor + .65);
+      rod.current.scale.y = length / 1.95;
+      rod.current.position.set(x - length / 2 * Math.sin(tilt), tip + lift + length / 2 * Math.cos(tilt), Math.sin(angle) * radius);
+      rod.current.rotation.set(0, 0, tilt);
     }
   });
   return <>
@@ -310,8 +334,18 @@ function ConditionTools({ experiment: e }: { experiment: AutoExperiment }) {
 function EmissionFlame({ experiment: e, color, standalone }: { experiment: AutoExperiment; color: string; standalone:boolean }) {
   const root = useRef<THREE.Group>(null);
   const texture = useMemo(() => getSoftParticleTexture(128), []);
+  const base = useMemo(() => new THREE.Color('#479cff'), []);
+  const hue = useMemo(() => new THREE.Color(color), [color]);
   useFrame(() => {
     if (!root.current) return;
+    if (standalone) {
+      const signal = e.flameSignal;
+      for (const [i, item] of root.current.children.entries()) {
+        if (item instanceof THREE.PointLight) item.color.copy(base).lerp(hue, signal);
+        else if (item instanceof THREE.Sprite && i >= 2 && i <= 7)
+          item.material.color.copy(base).lerp(hue, signal);
+      }
+    }
     root.current.visible = standalone ? e.flame : e.phase === 'react' && e.progress > 0 && e.progress < 1;
     if (!standalone) root.current.position.y = Math.max(.22, receiverSurfaceWorld(e.sample)[1]);
     root.current.rotation.z = 0.04 * Math.sin(13 * e.elapsed);
@@ -332,7 +366,8 @@ function EmissionFlame({ experiment: e, color, standalone }: { experiment: AutoE
 }
 function HeatingPlate({ experiment }: { experiment: AutoExperiment }) {
   const indicator = useRef<THREE.Mesh>(null);
-  useFrame(() => { if (indicator.current) indicator.current.visible = experiment.flame; });
+  useFrame(() => { if (indicator.current) indicator.current.visible = experiment.copperSalt ? (experiment.phase === 'warm' || (!!experiment.recovery && experiment.phase === 'concentrate')) && experiment.sourceEnabled : experiment.esterConversion !== undefined
+    ? experiment.sourceEnabled && ['condition', 'react'].includes(experiment.phase) : experiment.flame; });
   // The outer glass bottom is at y=0.04; the thin electrical heating pad stays below it.
   return <group name="auto_hotplate">
     <mesh position={[0, 0.01, 0]}><boxGeometry args={[2.1, 0.02, 2.05]} /><meshStandardMaterial color="#374151" metalness={0.65} roughness={0.35} /></mesh>
@@ -363,9 +398,131 @@ function BenchShadows({ experiment: e }: { experiment: AutoExperiment }) {
   });
   return <instancedMesh ref={mesh} args={[undefined, undefined, e.donors.length + 1]} count={e.donors.length + 1} frustumCulled={false}><planeGeometry args={[1, 1]} /><meshBasicMaterial map={texture} color="#000000" transparent opacity={0.4} depthWrite={false} /></instancedMesh>;
 }
+function WireTest({ experiment: e }: { experiment: AutoExperiment }) {
+  const wire = useRef<THREE.Group>(null), salt = useRef<THREE.Mesh>(null), trace = useRef<THREE.Mesh>(null);
+  useFrame(() => {
+    wire.current?.position.set(...e.loopTip);
+    if (salt.current) salt.current.visible = e.donors[0].remaining > 0;
+    if (trace.current) trace.current.visible = e.donors[0].fraction === 1;
+  });
+  const tint = e.id === 'flame_cu' ? '#84c5af' : '#fafafa';
+  return <>
+    <group position={[1.05,.08,.1]} name="flame_sample_dish">
+      <mesh><cylinderGeometry args={[.29,.22,.075,40]} /><meshStandardMaterial color="#e9eef1" /></mesh>
+      <mesh position-y={.04} rotation-x={Math.PI/2}><torusGeometry args={[.28,.018,10,40]} /><meshStandardMaterial color="#edf2f5" /></mesh>
+      <mesh ref={salt} position-y={.066} scale={[1,.48,1]}><icosahedronGeometry args={[.088,1]}/><meshStandardMaterial color={tint}/></mesh>
+    </group>
+    <group ref={wire} name="nichrome_loop" rotation-z={.22}>
+      <mesh><torusGeometry args={[.059,.009,10,36]}/><meshStandardMaterial color="#8a9399" metalness={.8} roughness={.28}/></mesh>
+      <mesh ref={trace} position-y={-.035}><icosahedronGeometry args={[.025,1]}/><meshStandardMaterial color={tint}/></mesh>
+      <mesh position-x={.58} rotation-z={Math.PI/2}><cylinderGeometry args={[.012,.012,1.05,10]}/><meshStandardMaterial color="#899297" metalness={.78}/></mesh>
+      <mesh position-x={1.48} rotation-z={Math.PI/2}><cylinderGeometry args={[.053,.053,.79,20]}/><meshStandardMaterial color="#344955" roughness={.6}/></mesh>
+    </group>
+  </>;
+}
+// A gravity filter is a separate piece of apparatus. During the pour the
+// ledger represents the complete batch until the dry cake is isolated.
+function CopperFilter({ experiment: e }: { experiment: AutoExperiment }) {
+  const root = useRef<THREE.Group>(null), source = useRef<THREE.Group>(null), glass = useRef<THREE.Group>(null);
+  const support = useRef<THREE.Group>(null);
+  const receiver = useRef<THREE.Group>(null), cake = useRef<THREE.Group>(null), wet = useRef<THREE.Mesh>(null);
+  const suspension = useRef<THREE.Mesh>(null), collected = useRef<THREE.Mesh>(null);
+  const flow = useRef<THREE.Mesh>(null), drain = useRef<THREE.Mesh>(null);
+  const clip = useMemo(() => [new THREE.Plane(new THREE.Vector3(0,-1,0), 0)], []);
+  const profile = useMemo(() => getVesselProfile('beaker',250), []);
+  const ease = (t: number) => { const v = Math.max(0,Math.min(1,t)); return v*v*(3-2*v); };
+  useFrame(() => {
+    root.current!.visible = e.filtering && !e.recovery;
+    if (!root.current!.visible) return;
+    const t = e.filterTime, lift = ease(t/1.8), tip = ease((t-1.8)/1.2);
+    const pour = ease((t-3)/4), runoff = ease((t-3.45)/6.9);
+    const leave = ease((t-7)/1.6);
+    // Rotate about the lip. The initial pour angle follows the actual fill.
+    const angle = tip*(1.26 + .31*pour)*(1-leave);
+    source.current!.position.set(1-lift - 2.2*leave, 2.04+1.65*lift-.3*leave,0);
+    source.current!.rotation.z = -angle;
+    source.current!.visible = t < 8.6;
+    const shift = ease((t-11.3)/1.15);
+    glass.current!.position.set(2.12*shift, (1-ease((t-1.45)/1.25))*4 + .83*ease((t-10.4)/.9) - 1.98*ease((t-12.45)/1.35), 0);
+    support.current!.visible = t >= 9;
+    (collected.current!.material as THREE.MeshStandardMaterial).color.set(e.sample.liquidColor || '#8ed7fd');
+    receiver.current!.position.x = 3.1*(1-ease((t-.7)/1.05));
+    const left = 1-pour;
+    suspension.current!.visible = left > 0;
+    if (left > 0) clip[0].constant = source.current!.position.y + Math.sin(angle)-Math.cos(angle)
+      + solveLevel(profile,angle,e.sample.volume_ml*left).c;
+    const h = Math.max(.0001, e.sample.volume_ml/250*1.9*runoff);
+    collected.current!.scale.y = h;
+    collected.current!.position.y = -.95+h/2;
+    collected.current!.visible = runoff > 0;
+    cake.current!.visible = pour > 0;
+    cake.current!.scale.setScalar(Math.sqrt(pour));
+    wet.current!.visible = pour > runoff;
+    wet.current!.position.y = .345*Math.cbrt(Math.max(0,pour-runoff));
+    wet.current!.scale.setScalar(Math.cbrt(Math.max(0,pour-runoff)));
+    flow.current!.visible = t>3 && t<7;
+    drain.current!.visible = t>3.45 && t<10.35;
+    flow.current!.scale.x = flow.current!.scale.z = Math.sin(Math.PI*pour)**.35;
+    drain.current!.scale.x = drain.current!.scale.z = Math.sin(Math.PI*runoff)**.4;
+    drain.current!.scale.y = 1.37-h;
+    drain.current!.position.y = 1.46-(1.37-h)/2;
+  });
+  const liquid = <meshStandardMaterial color="#48b9ed" transparent opacity={.7} roughness={.18}/>;
+  const clear = <meshStandardMaterial color="#9ad5ee" transparent opacity={.24} side={THREE.DoubleSide} depthWrite={false}/>;
+  return <group ref={root} visible={false} name="copper_gravity_filter">
+    <group ref={source}><group position={[-1,-1,0]}><Glass>
+      <mesh ref={suspension}><cylinderGeometry args={[.95,.95,1.9,48]}/>
+        <meshStandardMaterial color="#377a98" side={THREE.DoubleSide} clippingPlanes={clip} transparent opacity={.85}/></mesh>
+    </Glass></group></group>
+    <group ref={receiver} position={[0,1.04,0]}><Glass><ReceiverScale/>
+      <mesh ref={collected}><cylinderGeometry args={[.95,.95,1,48]}/><meshStandardMaterial transparent opacity={.86} roughness={.18}/></mesh>
+    </Glass></group>
+    <group ref={support} position={[2.12,0,0]}>
+      <mesh position={[0,.04,0]}><cylinderGeometry args={[.74,.8,.08,40]}/><meshStandardMaterial color="#526775"/></mesh>
+      {[-1,1].map(sign => <mesh key={sign} position={[sign*.67,.49,0]}>
+        <cylinderGeometry args={[.042,.042,.96,16]}/><meshStandardMaterial color="#526775"/></mesh>)}
+      <mesh position={[0,.93,0]} rotation={[Math.PI/2,0,0]}><torusGeometry args={[.67,.04,12,48]}/><meshStandardMaterial color="#526775"/></mesh>
+    </group>
+    <group ref={glass}>
+      <mesh position={[0,2.58,0]}><cylinderGeometry args={[.89,.07,.97,48,1,true]}/>{clear}</mesh>
+      <mesh position={[0,1.78,0]}><cylinderGeometry args={[.068,.068,.64,24,1,true]}/>{clear}</mesh>
+      <mesh position={[0,3.065,0]} rotation={[Math.PI/2,0,0]}><torusGeometry args={[.89,.026,10,48]}/>{clear}</mesh>
+      <mesh position={[0,2.63,0]}><cylinderGeometry args={[.77,.026,.87,48,1,true]}/>
+        <meshStandardMaterial color="#fffaf1" side={THREE.DoubleSide} roughness={.94}/></mesh>
+      <group ref={cake} position={[0,2.55,0]}>
+        <mesh><cylinderGeometry args={[.275,.13,.14,24]}/><meshStandardMaterial color="#14191c" roughness={.96}/></mesh>
+        <instancedMesh args={[undefined,undefined,120]} ref={mesh => {
+          if (!mesh) return;
+          const pose = new THREE.Object3D();
+          for (let i=0;i<120;i++) {
+            const r = .278*Math.sqrt(i/120), a = 2.399963*i;
+            const s = .026 + .014*Math.sin(i*27);
+            pose.position.set(r*Math.cos(a),.066 + .042*(1-r/.28) + .012*Math.sin(i*4),r*Math.sin(a));
+            pose.scale.set(s*1.46,s*.72,s);
+            pose.rotation.set(a,a*3,a*.15);
+            pose.updateMatrix();
+            mesh.setMatrixAt(i,pose.matrix);
+          }
+          mesh.instanceMatrix.needsUpdate=true;
+        }}>
+          <icosahedronGeometry args={[1,0]}/><meshStandardMaterial color="#202126" flatShading roughness={.91}/>
+        </instancedMesh>
+      </group>
+      <group position={[0,2.235,0]}><mesh ref={wet}><cylinderGeometry args={[.57,.03,.69,40,1,false]} />
+        <meshStandardMaterial color="#61bce6" transparent opacity={.64} side={THREE.DoubleSide}/></mesh></group>
+      <mesh position={[0,2.115,0]} rotation={[Math.PI/2,0,0]}><torusGeometry args={[1,.042,10,48]}/><meshStandardMaterial color="#526775"/></mesh>
+      {[-1,1].map(sign => <mesh key={sign} position={[sign*.53,2.12,0]}><boxGeometry args={[.95,.05,.07]}/><meshStandardMaterial color="#526775"/></mesh>)}
+    </group>
+    <mesh ref={flow} position={[0,3.19,0]}><cylinderGeometry args={[.034,.022,1,16]}/>{liquid}</mesh>
+    <mesh ref={drain}><cylinderGeometry args={[.023,.014,1,16]}/>{liquid}</mesh>
+  </group>;
+}
+
 function Choreography({ experiment: e }: { experiment: AutoExperiment }) {
+  if (e.flameTest) return <><WireTest experiment={e}/><EmissionFlame experiment={e} color={e.flameAppearance.color} standalone/></>;
   return <>
     {e.donors.map((d, i) => <Donor key={`${d.row.formula}:${i}`} experiment={e} index={i} />)}
+    {e.copperSalt && <><CopperFilter experiment={e} /><CopperBasin experiment={e}/></>}
     <Transfer experiment={e} /><ConditionTools experiment={e} /><BenchShadows experiment={e} />
     {e.hasGasSupply && <AutoGasReceiver experiment={e} />}
   </>;
@@ -376,6 +533,7 @@ function Receiver({ experiment: e }: { experiment: AutoExperiment }) {
   const transform = vesselBodyTransform(sample);
   useEffect(() => body.current ? registerVesselBody(e.sample.id, body.current) : undefined, [e]);
   useFrame(() => {
+    if (root.current) root.current.visible = !e.filtering;
     if (root.current) root.current.position.set(sample.position[0], sample.position[1]
       + (e.phase === 'prepare' ? Math.max(0, 1 - e.phaseTime / 1.2) ** 2 * 0.6 : 0), sample.position[2]);
   }, -2.75);
@@ -425,6 +583,15 @@ function PhotoCamera({ experiment: e, photos }: { experiment: AutoExperiment; ph
           buffer.current.height = 540;
         }
         const canvas = buffer.current;
+        if (e.copperSalt && e.filterCake) {
+          if (!e.recovery) {
+            camera.position.set(1.3,5.6,2.5); camera.lookAt(1,1.22,0);
+          } else if (e.phase === 'concentrate') {
+            camera.position.set(.72,3.15,2.6); camera.lookAt(0,.58,0);
+          } else {
+            camera.position.set(.22,1.53,.57); camera.lookAt(0,.61,0);
+          }
+        }
         gl.render(scene, camera);
         canvas.getContext('2d', { alpha: false })!.drawImage(gl.domElement, 0, 0, 960, 540);
         return canvas.toDataURL('image/jpeg', .94);
@@ -464,8 +631,11 @@ function Director({ experiment: e, publish, capture, photos }: { experiment: Aut
     if (controls.current) controls.current.enabled = !e.automaticCamera;
     if (e.automaticCamera) {
       const pose = cameraPoses[e.camera]; position.set(...pose[0]); target.set(...pose[1]);
-      if (e.flameTest && ['condition','react','observe','complete'].includes(e.phase)) {
-        target.set(0, .9, 0); position.set(1.1,1.43,2.94);
+      if (e.flameTest) {
+        const wide = ['carry','dose','condition'].includes(e.phase);
+        target.set(wide ? .54 : .16, wide ? .68 : .83, 0);
+        const distance = Math.max(1, .95 * size.height / size.width);
+        position.set(.7, 1.32, (wide ? 3.65 : 2.85) * distance);
       } else if (e.camera !== 'wide' && e.camera !== 'transfer' && ['carbon_snake_sucrose','nh42cr2o7_volcano'].includes(e.id)) {
         target.set(0, e.id === 'carbon_snake_sucrose' ? .81 : .43, 0);
         position.set(1.28, 1.74, 3.44);
@@ -486,13 +656,33 @@ function Director({ experiment: e, publish, capture, photos }: { experiment: Aut
         position.set(1.35, target.y + (settling ? .86 : 1.35), settling ? 2.66 : 3.12);
       }
       const portrait = size.width < size.height * 0.85;
-      if (portrait) {
+      const pipetting = e.camera === 'transfer' && e.dropperActive;
+      if (pipetting) {
+        // Frame the tip, falling drops and receiver floor in the same shot.
+        const height = receiverLipWorld(e.sample)[1] + 1.28;
+        target.set(0, height * .5, 0);
+        position.set(1.55, target.y + 1.05, Math.max(height * 1.65, 2.9 * size.height / Math.max(1, size.width)));
+      } else if (portrait && e.camera === 'close' && !e.flame && e.sample.volume_ml > .05) {
+        position.set(1.35, target.y + 1.1, Math.max(3.12, 2.75 * size.height / Math.max(1, size.width)));
+      } else if (portrait) {
         position.set(2.5, e.camera === 'surface' ? 4.3 : 3.4, e.camera === 'wide' ? 12 : e.camera === 'transfer' ? 9.5 : 8);
         target.set(e.camera === 'wide' ? -0.6 : 0, 1.3, 0);
       }
+      if (controls.current) controls.current.minDistance = e.recovery ? .65 : 2.5;
+      if (e.recovery && e.camera !== 'wide') {
+        const close = e.phase !== 'concentrate';
+        target.set(0,close ? .61 : .58,0);
+        if (close) position.set(.22,portrait ? 2.12 : 1.53,portrait ? .73 : .57);
+        else position.set(.72,portrait ? 6.7 : 3.15,portrait ? 3.15 : 2.6);
+      } else if (e.filtering && e.camera !== 'wide') {
+        const pouring = e.phase === 'filter' && e.phaseTime < 9;
+        target.set(pouring ? -.55 : 1, pouring ? 2.35 : 1.22, 0);
+        if (pouring) position.set(1.25, 4.7, portrait ? 10 : 8.7);
+        else position.set(1.45, portrait ? 12.7 : 6.4, portrait ? 5.5 : 2.75);
+      }
       const perspective = camera as THREE.PerspectiveCamera;
       if (perspective.fov !== (portrait ? 45 : 38)) { perspective.fov = portrait ? 45 : 38; perspective.updateProjectionMatrix(); }
-      const alpha = 1 - Math.exp(-delta * 2.4);
+      const alpha = 1 - Math.exp(-Math.min(delta, .05) * (pipetting ? 4 : 2.4));
       camera.position.lerp(position, alpha); controls.current?.target.lerp(target, alpha); controls.current?.update();
       if (e.paused && camera.position.distanceToSquared(position) > 0.00001) invalidate();
     }

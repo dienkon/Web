@@ -1,3 +1,4 @@
+import { resolveAutoExperiment } from '../../../shared/chemistry/auto-links.mjs';
 import React, { useEffect, useMemo, useState } from 'react';
 import { LibraryProgramLauncher, ReactionQuickStartPanel } from './ReactionQuickStartPanel';
 import { ChemicalEquationCard } from './ChemicalEquationView';
@@ -32,7 +33,7 @@ type ReactionEntry = {
 };
 
 export default function ReactionLibraryPanel() {
-  const [catalogOpen, setCatalogOpen] = useState(false);
+  const [tab, setTab] = useState(0);
   const [entries, setEntries] = useState<ReactionEntry[]>([]);
   const [error, setError] = useState(false);
   const [query, setQuery] = useState('');
@@ -59,28 +60,33 @@ export default function ReactionLibraryPanel() {
   }, [entries, query, topic]);
   const selected = entries.find(entry => entry.id === selectedId);
 
+  const links = useMemo(() => new Map(entries.map(entry => [entry.id,resolveAutoExperiment(entry.equation)])),[entries]);
+  const auto = selected && links.get(selected.id);
   return <>
-    <ReactionQuickStartPanel />
-    <div className="mb-3 flex flex-wrap gap-2 text-xs" role="group" aria-label="Chọn thư viện phản ứng">
-      <button className="rounded border bg-white px-3 py-2 font-semibold" aria-pressed={!catalogOpen} onClick={() => setCatalogOpen(false)}>Bài thực hành</button>
-      <button className="rounded border bg-white px-3 py-2 font-semibold text-teal-800" aria-pressed={catalogOpen} onClick={() => setCatalogOpen(true)}>Kho mở rộng & chuỗi</button>
+    <div className="grid grid-cols-3 gap-1 rounded-xl bg-slate-100 p-1 text-xs" role="group" aria-label="Chọn thư viện phản ứng">
+      {['Bài thực hành','Kho & chuỗi','Mẫu nhanh'].map((label,i) =>
+        <button key={label} aria-label={i === 1 ? 'Kho mở rộng & chuỗi' : label} aria-pressed={tab === i} onClick={() => setTab(i)}
+          className={`rounded-lg py-2 font-semibold transition-colors ${tab === i ? 'bg-white text-teal-800 shadow-sm' : 'text-slate-600 hover:bg-slate-200'}`}>{label}</button>)}
     </div>
-    {catalogOpen ? <React.Suspense fallback={<p>Đang mở kho phản ứng…</p>}><ReactionCatalogPanel /></React.Suspense> : <section className="space-y-3 rounded-xl border border-teal-200 bg-teal-50 p-3 text-xs">
+    {tab === 2 ? <ReactionQuickStartPanel /> : tab === 1 ? <React.Suspense fallback={<p>Đang mở kho phản ứng…</p>}><ReactionCatalogPanel /></React.Suspense> : <section className="space-y-3 rounded-xl border border-slate-200 bg-white p-3 text-xs">
     <h3 className="font-bold text-teal-900">Thư viện phản ứng THPT · {entries.length || '…'} mục</h3>
-    <p className="text-teal-800">Các bước định tính, hiện tượng và điều kiện. Mục mở rộng được phân biệt với chương trình mô phỏng đã có.</p>
+
     {error && <p role="alert">Không tải được dữ liệu. Hãy mở lại bảng hướng dẫn để thử lại.</p>}
     {!selected ? <>
       <input aria-label="Tìm phản ứng" value={query} onChange={event => setQuery(event.target.value)}
-        placeholder="Tìm công thức, hiện tượng, chủ đề…" className="w-full rounded border p-2 bg-white" />
-      <select aria-label="Lọc chủ đề" value={topic} onChange={event => setTopic(event.target.value)} className="w-full rounded border p-2 bg-white">
+        placeholder="Tìm công thức, hiện tượng, chủ đề…" className="w-full rounded-lg border border-slate-200 p-2 bg-white focus:border-cyan-600" />
+      <select aria-label="Lọc chủ đề" value={topic} onChange={event => setTopic(event.target.value)} className="w-full rounded-lg border border-slate-200 p-2 bg-white focus:border-cyan-600">
         <option value="all">Tất cả chủ đề ({matches.length})</option>
         {topics.map(value => <option key={value} value={value}>{value}</option>)}
       </select>
-      <div className="max-h-80 overflow-y-auto space-y-1">
+      <div className="max-h-80 overflow-y-auto space-y-1.5">
         {matches.map(entry => <button key={entry.id} onClick={() => { setSelectedId(entry.id); setStep(0); }}
-          className="block w-full rounded border bg-white p-2 text-left hover:border-teal-600">
-          <span className="block font-semibold">{entry.title_vi}</span>
-          <span className="block text-[10px] text-slate-600">{entry.topic_vi} · {entry.runtime === 'lesson_simulation' ? 'Có bài mô phỏng tương tác' : entry.runtime === 'existing_program' ? 'Có chương trình hiệu ứng' : 'Tài liệu tham khảo'}</span>
+          className="block w-full rounded-lg border border-slate-100 bg-slate-50 p-2.5 text-left hover:border-teal-500 hover:bg-teal-50">
+          <span className="flex items-center justify-between gap-1 font-semibold text-slate-900">
+            <span className="min-w-0 break-words">{entry.title_vi}</span>
+            {links.get(entry.id) && <span className="shrink-0 rounded-full bg-cyan-100 px-2 py-0.5 text-[10px] text-cyan-900">▶ Tự động</span>}
+          </span>
+          <span className="mt-1 line-clamp-2 text-[11px] leading-relaxed text-slate-600">{entry.observation_vi || entry.topic_vi}</span>
         </button>)}
         {entries.length > 0 && matches.length === 0 && <p>Không có phản ứng phù hợp.</p>}
       </div>
@@ -92,6 +98,7 @@ export default function ReactionLibraryPanel() {
         language="vi"
         theme="light"
       />
+      {auto && <a className="block rounded-lg bg-cyan-700 p-2.5 text-center font-semibold text-white hover:bg-cyan-800" href={auto.href}>▶ Xem thí nghiệm tự động</a>}
       {selected.runtime === 'existing_program' && selected.programId && <LibraryProgramLauncher key={selected.id} programId={selected.programId} />}
       {selected.runtime === 'lesson_simulation' && <React.Suspense fallback={<p>Đang tải bài mô phỏng…</p>}>
         <DynamicLessonPanel key={selected.id} reactionId={selected.id} />

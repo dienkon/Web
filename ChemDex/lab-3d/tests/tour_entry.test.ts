@@ -7,7 +7,8 @@ vi.mock('../src/store/useAppStore', () => ({ useAppStore: { getState: () => ({ v
 afterEach(() => { vi.unstubAllGlobals(); });
 
 const lesson = '?experiment=agcl_curdy_precipitation';
-const links = ['', lesson, lesson + '&observe=1', '?experiment=missing&observe=1'];
+const auto = '?mode=auto&reaction=agno3_nacl';
+const links = ['', auto, lesson, lesson + '&observe=1', '?experiment=missing&observe=1'];
 for (const profile of ['new', 'paused', 'completed', 'blocked']) {
   describe(profile, () => {
     it.each(links)('tour on entry %s', search => {
@@ -22,7 +23,7 @@ for (const profile of ['new', 'paused', 'completed', 'blocked']) {
       });
       const state = createLabTourStore().getState;
       state().initialize(true, search);
-      expect(state().active).toBe(!saved && !search.startsWith(lesson));
+      expect(state().active).toBe(!saved && search !== auto && !search.startsWith(lesson));
       expect(state().index).toBe(saved ? 2 : 0);
       expect(setItem).not.toHaveBeenCalled();
       state().start();

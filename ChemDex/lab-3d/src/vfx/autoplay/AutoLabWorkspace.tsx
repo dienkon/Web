@@ -1,3 +1,4 @@
+import { gallerySaturation } from '../../science/gallerySaturation';
 import { ProbeControls } from '../../components/GasProbeControls';
 import { probeBlock } from '../../engine/gasProbe';
 import React, { useEffect, useRef, useState } from 'react';
@@ -27,12 +28,117 @@ function useReadout() {
     return () => clearInterval(timer);
   }, []);
 }
+function MaterialCurve({ experiment: e }: { experiment: AutoExperiment }) {
+  const m = e.material;
+  if (!m) return null;
+  const points = m.points;
+  const last = points.at(-1);
+  const top = Math.max(m.supplied, m.theoretical);
+  const fmt = (v: number) => Number(v.toPrecision(3)).toString().replace('.', ',');
+  const x = (time: number) => 42 + 210 * time / Math.max(last?.time ?? 0, .2);
+  const y = (n: number) => 96 - 80 * n / top;
+  return <section data-testid="material-curve" className="space-y-2 rounded-xl border border-slate-200 p-3 text-slate-700">
+    <h3 className="font-semibold">Lượng chất trong bình · mmol</h3>
+    {!last ? <p>Chờ chất theo dõi vào bình.</p> : <>
+      <div className="text-[11px] font-semibold tabular-nums">
+        <p className="text-amber-800">┄ {m.inputText}</p>
+        <p className="text-teal-700">━ {m.outputText}</p>
+      </div>
+      <svg viewBox="0 0 264 119" className="w-full" role="img" aria-label={m.description}>
+        {[0,.5,1].map(f => <g key={f}>
+          <line x1={42} x2={252} y1={y(top*f)} y2={y(top*f)} stroke="#dbe5ee"/>
+          <text x={36} y={y(top*f)+4} textAnchor="end" fontSize={10} fill="#475569">{fmt(top*f)}</text>
+          <text x={x(last.time*f)} y={113} textAnchor={f === 1 ? 'end' : 'start'} fontSize={10} fill="#475569">{fmt(last.time*f)} s</text>
+        </g>)}
+        {(['remaining','formed'] as const).map(key => <g key={key} stroke={key === 'remaining' ? '#a45109' : '#087b76'}>
+          <polyline points={points.map(p => x(p.time)+','+y(p[key])).join(' ')} fill="none" strokeWidth={2.3} strokeDasharray={key === 'remaining' ? '5 3' : undefined}/>
+          <circle cx={x(last.time)} cy={y(last[key])} r={3} fill="white" strokeWidth={2}/>
+        </g>)}
+      </svg>
+      <p className="text-[11px] leading-relaxed">Thời gian mô phỏng từ đầu bài. Đường nét đứt có thể tăng khi thêm mẫu. Chỉ tính lượng đã vào bình.</p>
+    </>}
+  </section>;
+}
+
+function NeutralizationCurve({ experiment: e }: { experiment: AutoExperiment }) {
+  const points = e.trace.phCurve;
+  const last = points.at(-1);
+  if (!last) return null;
+  const base = e.donors.at(-1)!;
+  const x = (f: number) => 26 + 220 * f;
+  const y = (ph: number) => 124 - 8 * ph;
+  return <section data-testid="ph-curve" className="space-y-2 rounded-xl border border-slate-200 p-3 text-slate-700">
+    <h3 className="font-semibold">pH theo thể tích <ChemicalFormula formula={base.row.formula} /> đã thêm</h3>
+    <p className="text-[11px] tabular-nums">{last.volume_ml.toFixed(3)} mL · pH ước tính <strong>{last.ph.toFixed(2)}</strong> ở 25 °C</p>
+    <svg viewBox="0 0 264 148" className="w-full" role="img" aria-label={'pH từ ' + points[0].ph.toFixed(2) + ' đến ' + last.ph.toFixed(2)}>
+      {[0, 7, 14].map(p => <g key={p}>
+        <line x1={26} x2={246} y1={y(p)} y2={y(p)} stroke={p === 7 ? '#94a3b8' : '#dbe5ee'} strokeDasharray={p === 7 ? '3 3' : undefined}/>
+        <text x={20} y={y(p)+4} textAnchor="end" fill="#475569" fontSize="11">{p}</text>
+      </g>)}
+      {[0, .5, 1].map(f => <text key={f} x={x(f)} y={140} fontSize="11" textAnchor="middle" fill="#475569">{(f*base.solutionVolume_ml).toFixed(2)}</text>)}
+      <polyline points={points.map(p => x(p.fraction) + ',' + y(p.ph)).join(' ')} fill="none" stroke="#087b89" strokeWidth={2.5}/>
+      <circle cx={x(last.fraction)} cy={y(last.ph)} r={4} fill="#087b89"/>
+    </svg>
+    <p className="text-[11px] leading-relaxed">Đường nét đứt đánh dấu pH 7. Mỗi điểm tính từ lượng chất đã vào bình, giả thiết trộn đều và dung dịch lý tưởng.</p>
+  </section>;
+}
+function IonComparison({ experiment: e }: { experiment: AutoExperiment }) {
+  const pair = e.program.chemistry.ionPair;
+  if (!pair) return null;
+  const solid = e.program.chemistry.species[2].formula;
+  const { firstContact, firstDoseMass_g } = e.trace;
+  const state = gallerySaturation(e.program, e.sample.contents, e.sample.volume_ml);
+  const ratio = (q: number, ksp: number) => (q / ksp).toPrecision(3);
+  return <section className="space-y-2 rounded-xl border border-slate-200 p-3 leading-relaxed" data-testid="ion-comparison">
+    <h3 className="font-semibold text-slate-900">Theo dõi <ChemicalFormula formula={solid} /></h3>
+    <p><ChemicalFormula formula={pair.cation} /> và <ChemicalFormula formula={pair.anion} /> tạo pha rắn theo tỉ lệ mol {pair.cationCount} ∶ {pair.anionCount}.</p>
+    <p>Ion khán giả theo phương trình gồm <ChemicalFormula formula={pair.spectatorCation} /> và <ChemicalFormula formula={pair.spectatorAnion} />.</p>
+    <dl className="space-y-1 rounded-lg bg-slate-50 p-2 text-[11px] tabular-nums">
+      <div className="flex justify-between gap-2"><dt>Sau phần nhỏ giọt</dt><dd>{firstDoseMass_g === undefined ? '—' : (firstDoseMass_g * 1000).toPrecision(3) + ' mg'}</dd></div>
+      <div className="flex justify-between gap-2"><dt>Khối lượng rắn hiện tại</dt><dd>{((e.sample.precipitateAmount_g ?? 0) * 1000).toPrecision(3)} mg</dd></div>
+      {state && <>
+        <div className="flex justify-between gap-2"><dt>K<sub>sp</sub> ở 25 °C</dt><dd>{state.ksp.toExponential(1)}</dd></div>
+        <div className="flex justify-between gap-2"><dt>Q/K<sub>sp</sub> lúc tiếp xúc</dt><dd>{firstContact ? ratio(firstContact.q, firstContact.ksp) : '—'}</dd></div>
+        <div className="flex justify-between gap-2"><dt>Q/K<sub>sp</sub> hiện tại</dt><dd>{!firstContact ? '—' : state.belowResolution ? 'Dưới độ phân giải' : ratio(state.q, state.ksp)}</dd></div>
+        {state.ph !== null && <>
+          <div className="flex justify-between gap-2"><dt>pH ước tính ở 25 °C</dt><dd>{state.ph.toFixed(2)}</dd></div>
+          <div className="flex justify-between gap-2"><dt><ChemicalFormula formula={pair.cation} /> tự do</dt><dd>{state.belowResolution && firstContact ? '—' : state.cation_M.toExponential(2) + ' M'}</dd></div>
+          <div className="flex justify-between gap-2"><dt><ChemicalFormula formula={pair.anion} /> tự do</dt><dd>{state.belowResolution && firstContact ? '—' : state.anion_M.toExponential(2) + ' M'}</dd></div>
+        </>}
+      </>}
+    </dl>
+    {state && state.ph !== null && <p className="text-[11px] text-slate-600">
+      Q dùng nồng độ ion tự do sau khi tính thủy phân và cân bằng axit–bazơ. Bỏ qua phức với phối tử khác và trao đổi khí.
+    </p>}
+    {e.trace.drops.length > 0 && <table className="w-full text-right text-[11px] tabular-nums" data-testid="ion-drops">
+      <caption className="mb-1 text-left font-medium">Từng giọt · thể tích đã thêm</caption>
+      <thead className="text-slate-600"><tr><th className="text-left">Giọt</th><th>mL</th>
+        {state && <th>Q/K<sub>sp</sub></th>}<th>Rắn (mg)</th></tr></thead>
+      <tbody>{e.trace.drops.map((drop, i) => <tr key={drop.time} className="border-t border-slate-100">
+        <th scope="row" className="text-left font-medium">{i + 1}</th>
+        <td>{drop.volume_ml.toFixed(2)}</td>
+        {state && <td className={(drop.ratio ?? 0) > 1 ? 'font-medium text-cyan-800' : ''}>{drop.ratio?.toPrecision(3)}</td>}
+        <td>{drop.solid_g === undefined ? '…' : (drop.solid_g * 1000).toPrecision(3)}</td>
+      </tr>)}</tbody>
+    </table>}
+    {e.trace.drops.length > 0 && <p className="text-[11px] text-slate-600">
+      {state && 'Q tính ngay khi giọt chạm mẫu. '}Khối lượng rắn đo sau mỗi giọt 0,5 giây mô phỏng.
+    </p>}
+    <p className="text-[11px] text-slate-600">{!e.sample.volume_ml ? 'Chờ dung dịch vào bình.' : state
+      ? 'Khi Q/Ksp lớn hơn 1, dung dịch quá bão hòa. Mô hình lý tưởng dùng nồng độ ở thể tích hiện tại và Ksp tham chiếu 25 °C, chỉ xét chiều tạo kết tủa.'
+      : 'Dự đoán theo phương trình. Bài này chưa tính cân bằng độ tan từ Ksp.'}</p>
+  </section>;
+}
+
 function Timeline({ experiment: e }: { experiment: AutoExperiment }) {
   useReadout();
   const lesson = getLessonDefinition(e.program.id);
   return <div className="space-y-5 p-4 text-xs" data-testid="auto-timeline">
     <section className="space-y-2 rounded-xl border border-cyan-200 bg-cyan-50/70 p-3">
       <p className="text-[10px] font-bold uppercase tracking-wider text-cyan-700">Phương trình phản ứng</p>
+      {e.program.chemistry.warning_vi && <p className="rounded-lg bg-amber-50 p-2 text-amber-900">
+        <strong>Chỉ mô phỏng. </strong>{e.program.chemistry.warning_vi}
+      </p>}
       <ChemicalEquationCard
         equation={e.program.chemistry.equation}
         ionicEquation={e.program.chemistry.ionic}
@@ -42,6 +148,47 @@ function Timeline({ experiment: e }: { experiment: AutoExperiment }) {
         theme="light"
       />
       <p className="leading-relaxed text-slate-600">{e.conditionText}</p>
+    </section>
+    <section className="space-y-2 rounded-xl bg-slate-50 p-3 leading-relaxed text-slate-700">
+      <h3 className="font-semibold text-slate-900">Hiện tượng dự kiến</h3>
+      <p>{e.program.explain.observation_vi}</p>
+      <details>
+        <summary className="cursor-pointer font-semibold text-cyan-800">Vì sao xảy ra?</summary>
+        <p className="mt-2">{lesson?.explanation_vi || e.program.explain.why_vi}</p>
+      </details>
+    </section>
+    {!!e.trace.indicatorSamples.length && <section data-testid="indicator-samples" className="rounded-xl border border-slate-200 p-3">
+      <h3 className="mb-2 font-semibold">Màu chỉ thị theo pH</h3>
+      {e.trace.indicatorSamples.map(row => <div key={row.label} className="flex items-center gap-2 border-t border-slate-100 py-1.5 text-[11px]">
+        <span className="h-4 w-4 shrink-0 rounded-full border border-slate-300" style={{ backgroundColor: row.color }} />
+        <span className="flex-1">{row.label} · {row.appearance}</span>
+        <span className="tabular-nums">pH {row.ph.toFixed(2)}</span>
+      </div>)}
+      <p className="mt-1 text-[11px] text-slate-600">Màu minh họa cho lượng vết chỉ thị trong dung dịch đã trộn đều.</p>
+    </section>}
+    {e.recovery && <section data-testid="copper-recovery" className="space-y-2 rounded-xl border border-sky-200 bg-sky-50 p-3 text-xs text-sky-950">
+      <h3 className="font-semibold">Kết tinh CuSO₄·5H₂O</h3>
+      <p>{e.sample.temperature_c.toFixed(1)} °C · {(100*e.recovery.saturation).toFixed(1)}% bão hòa</p>
+      <p>{e.recovery.summary}</p>
+      <dl className="grid grid-cols-[1fr_auto] gap-1 tabular-nums">
+        <dt>Nước bay hơi khi cô</dt><dd>{e.recovery.evaporated.toFixed(3)} g</dd>
+        <dt>Nước trong dung dịch mẹ</dt><dd>{e.recovery.waterLeft.toFixed(3)} g</dd>
+        <dt>Nước trong tinh thể</dt><dd>{(e.recovery.boundWater*1000).toFixed(1)} mg</dd>
+      </dl>
+      <p className="text-[11px]">Mô hình cân bằng ở 25–60 °C. Thời gian được rút ngắn. Biểu đồ bên dưới tính tổng CuSO₄ trong cả hai pha.</p>
+    </section>}
+    <MaterialCurve experiment={e} />
+    <NeutralizationCurve experiment={e} />
+    <IonComparison experiment={e} />
+    <section data-testid="auto-trace" className="rounded-xl border border-cyan-100 bg-cyan-50/50 p-3">
+      <h3 className="font-semibold text-cyan-900">Mốc quan sát · giây mô phỏng</h3>
+      <ol className="mt-2 space-y-1.5 text-[11px]">
+        {e.trace.events.map((event, i) => <li key={i} className="flex gap-2">
+          <span className="shrink-0 font-mono text-cyan-800">{event.time.toFixed(2)} s</span>
+          <span>{event.text}</span>
+        </li>)}
+      </ol>
+      {!e.trace.events.length && <p>Chờ mẫu đầu tiên vào bình.</p>}
     </section>
     <section><h3 className="mb-3 font-semibold text-slate-800">Trình tự tự động</h3>
       <ol className="space-y-3">{e.steps.map((step, i) => <li key={i} aria-current={i === e.stepIndex ? 'step' : undefined}
@@ -62,10 +209,7 @@ function Timeline({ experiment: e }: { experiment: AutoExperiment }) {
         <span><ChemicalFormula formula={c.formula} /> <span className="text-slate-400">({c.phase})</span></span><span className="font-mono">{c.mass_g.toPrecision(3)} g · {(c.moles * 1000).toPrecision(3)} mmol</span></p>)}
         {!e.sample.mass_g && <p className="text-slate-400">Bình nhận đang rỗng.</p>}</div>
     </section>
-    <section className="border-t border-slate-100 pt-3"><h3 className="mb-2 font-semibold">Hiện tượng</h3>
-      <p className="leading-relaxed text-slate-600">{e.program.explain.observation_vi}</p>
-      {e.phase === 'complete' && <p className="mt-3 leading-relaxed text-slate-500">{lesson?.explanation_vi ?? e.program.explain.why_vi}</p>}
-    </section>
+
     <p className="text-[10px] leading-relaxed text-slate-400">Mô phỏng với lượng chất hữu hạn; thời gian và chuyển động dùng để minh họa.</p>
   </div>;
 }
@@ -80,6 +224,12 @@ function Playback({ experiment: e, photos, restart, next, playlist, setPlaylist 
     data-auto-phase={e.phase} data-auto-program={e.id} data-auto-paused={String(e.paused)} data-auto-elapsed={e.elapsed.toFixed(3)} data-auto-donor={e.donorIndex}
     data-auto-clouds={[...e.clouds.clouds.values()].reduce((n, c) => n + c.system.particles.length, 0)}>
     <div className="mx-auto max-w-3xl space-y-2">
+      {e.program.id === 'pbno32_ki' && <p className="rounded-lg bg-amber-50 px-3 py-1 text-xs font-medium text-amber-950">
+        Chỉ mô phỏng · Hợp chất Pb độc. Không thực hiện tại nhà.
+      </p>}
+      {e.acidDilution && <p className="rounded-lg bg-amber-50 px-3 py-1 text-xs font-medium text-amber-950" data-testid="dilution-warning">
+        Chỉ mô phỏng · Thêm từ từ axit vào H₂O và khuấy nhẹ. Không đổ H₂O vào axit đặc.
+      </p>}
       <div tabIndex={0} aria-label="Thông báo thí nghiệm" className="lab-auto-caption pointer-events-auto max-h-[min(6rem,20dvh)] overflow-y-auto overscroll-contain break-words rounded-xl border border-slate-200/95 bg-white/95 p-3 text-slate-800 shadow-xs">
         <p className="text-[10px] font-bold uppercase tracking-widest text-sky-700">{e.paused ? 'Đã tạm dừng' : e.phase === 'complete' ? 'Hoàn tất' : `Bước ${e.stepIndex + 1} / ${e.steps.length}`} <span className="float-right font-mono text-slate-500">{e.elapsed.toFixed(1)} s</span></p>
         <p role={e.error ? 'alert' : undefined} aria-live="polite" className={`mt-1 text-xs leading-relaxed ${e.error ? 'text-rose-700 font-medium' : 'text-slate-800'}`} data-testid="auto-caption">{e.caption}</p>
@@ -100,7 +250,7 @@ function Playback({ experiment: e, photos, restart, next, playlist, setPlaylist 
           set={gasProbe=>{e.sample={...e.sample,gasProbe};}} />
         <label className="flex items-center gap-1.5 px-1 text-[10px] font-medium text-slate-600"><input type="checkbox" checked={playlist} onChange={event => setPlaylist(event.target.checked)} />Liên tục</label>
         {e.canStir && <label className="flex items-center gap-1 text-[10px] font-medium text-slate-600">Khuấy
-          <select aria-label="Mức khuấy tự động" value={e.stirringIntensity} className="rounded border border-slate-200 bg-slate-50 p-1 text-slate-800" onChange={event => { e.stirringIntensity = Number(event.target.value); }}>
+          <select disabled={e.acidDilution} aria-label="Mức khuấy tự động" value={e.stirringIntensity} className="rounded border border-slate-200 bg-slate-50 p-1 text-slate-800" onChange={event => { e.stirringIntensity = Number(event.target.value); }}>
             <option value={0}>Tắt</option><option value={0.3}>Nhẹ</option><option value={0.65}>Vừa</option><option value={0.95}>Mạnh</option>
           </select>
         </label>}
@@ -143,11 +293,27 @@ export default function AutoLabWorkspace({ onExit }: { onExit: () => void }) {
     try {
       const experiment = new AutoExperiment(id);
       if (e) { experiment.speed = e.speed; if (id === e.id) experiment.stirringIntensity = e.stirringIntensity; }
+      const url = new URL(location.href);
+      url.searchParams.set('reaction', id);
+      url.searchParams.delete('view');
+      history.replaceState(history.state, '', url);
       setObserving(false);
       setRun({ experiment, photos: new ObservationPhotos(), key: ++serial.current }); setError('');
       useAppStore.setState({ leftSidebarOpen: false, rightSidebarOpen: false });
     } catch (error) { setError(error instanceof Error ? error.message : 'Không thể mở thí nghiệm.'); }
   };
+  const linked = useRef(false);
+  useEffect(() => {
+    if (linked.current) return;
+    linked.current = true;
+    const id = new URLSearchParams(location.search).get('reaction');
+    if (!id) return;
+    if (AUTO_EXPERIMENTS.some(item => item.id === id)) start(id);
+    else {
+      setError('Không tìm thấy thí nghiệm này. Hãy chọn lại trong danh mục.');
+      useAppStore.setState({ leftSidebarOpen: true });
+    }
+  }, []);
   const next = () => start(AUTO_EXPERIMENTS[(AUTO_EXPERIMENTS.findIndex(item => item.id === e?.id) + 1) % AUTO_EXPERIMENTS.length].id);
   useEffect(() => {
     if (observing || !playlist || !e) return;
@@ -195,7 +361,7 @@ export default function AutoLabWorkspace({ onExit }: { onExit: () => void }) {
         <header className="lab-auto-header pointer-events-none shrink-0 pl-4 pr-36 pb-2.5 pt-3 border-b border-slate-200/80 bg-white/90 text-slate-900">
           <p className="text-[9px] font-bold uppercase tracking-[0.2em] text-sky-700">ChemDex · Auto Lab</p>
           <h2 className="mt-0.5 truncate text-sm font-bold text-slate-900">{AUTO_EXPERIMENTS.find(item => item.id === e.id)?.title}</h2>
-          <p className="mt-0.5 text-[10px] text-slate-500">Bàn đã dọn · Chỉ dụng cụ cần dùng</p>
+          <p className="mt-0.5 break-words text-[11px] text-slate-600">{e.program.chemistry.equation.replace('->','→')}</p>
         </header>
         <div className="relative min-h-0 flex-1" data-testid="auto-experiment-scene"><ErrorBoundary fallbackTitle="Không thể vẽ bàn tự động" onReset={() => start(e.id)}><AutoExperimentScene experiment={e} runKey={run.key} photos={run.photos} /></ErrorBoundary></div>
         <Playback key={run.key} experiment={e} photos={run.photos} restart={() => start(e.id)} next={next} playlist={playlist} setPlaylist={setPlaylist} />

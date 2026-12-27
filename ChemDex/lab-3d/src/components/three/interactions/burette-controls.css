@@ -1,0 +1,29 @@
+.bur-panel,.bur-grip,.bur-ring{font:600 12px/1.35 system-ui,sans-serif;font-variant-numeric:tabular-nums;color:white;user-select:none;touch-action:none;-webkit-user-select:none}
+.bur-panel{position:absolute;z-index:37;top:54px;right:14px;width:182px;padding:7px 12px 12px;text-align:center;border-radius:22px;background:#082f49f5;box-shadow:0 8px 24px #082f4933;border:1px solid #7dd3fc;color:#ccfbf1}
+.bur-panel button,.bur-grip{min-height:42px;min-width:42px;cursor:pointer;border-radius:22px;touch-action:none}
+.bur-panel button:disabled,.bur-dial[aria-disabled=true]{opacity:.55;cursor:default}
+.bur-head{display:flex;align-items:center;justify-content:space-between;color:white}
+.bur-head button{font-size:20px;margin-right:-8px}
+.bur-hint{padding:9px 3px;line-height:1.5}
+.bur-grip,.bur-ring{display:grid;place-items:center;border-radius:50%;background:#0c4a6ecc;border:2px solid #99f6e4;font-size:22px;cursor:grab}
+.bur-ring{width:74px;height:54px;box-shadow:0 0 0 6px #22d3ee38;pointer-events:none;border:2px dashed #67e8f9;background:#0d948855}
+.bur-ring[data-near=true]{background:#14b8a680;border-style:solid;box-shadow:0 0 0 9px #99f6e455}
+.bur-dial{width:116px;aspect-ratio:1;margin:4px auto 8px;position:relative;display:grid;place-items:center;cursor:grab;touch-action:none;border-radius:50%;background:radial-gradient(circle,#0c354c 56%,transparent 57%),conic-gradient(#a5f3fc,#2dd4bf 25%,#164e63 25%);border:1px solid #67e8f9}
+.bur-dial:active{cursor:grabbing}
+.bur-dial>*{pointer-events:none}
+.bur-dial strong{font-size:19px;color:white;z-index:1;background:#082f49;border-radius:24px;padding:5px}
+.bur-needle{position:absolute;bottom:50%;height:44%;width:6px;background:#5eead4;border-radius:6px;transform-origin:50% 100%}
+.bur-needle:before{content:'';position:absolute;left:50%;top:0;translate:-50% -40%;width:22px;height:22px;background:white;border:4px solid #14b8a6;border-radius:50%;box-shadow:0 0 10px #22d3ee}
+.bur-rate{font-size:16px;color:white}
+.bur-shut,.bur-move{display:block;width:100%;margin-top:7px;font-weight:700;background:#0f766e;color:white}
+.bur-move{background:#164e63}
+@media(max-height:530px){.bur-panel{top:6px;right:8px;width:178px;padding:2px 8px 6px}.bur-dial{width:90px;float:left;margin:5px 4px 6px 0}.bur-rate{padding-top:20px;font-size:13px}.bur-dial strong{font-size:15px}.bur-shut,.bur-move{clear:both;margin-top:3px}.bur-head{padding-left:5px}}
+@media(max-width:540px) and (min-height:531px){.bur-panel{right:6px;top:48px;width:156px;padding:4px 8px}.bur-dial{width:94px}}
+
+.bur-valve{width:46px;height:46px;position:relative;cursor:grab;touch-action:none;border-radius:50%;background:conic-gradient(#14b8a6bb 0 90deg,transparent 90deg);mask:radial-gradient(circle,transparent 55%,black 57%);user-select:none}
+.bur-valve i{position:absolute;left:50%;bottom:50%;width:4px;height:20px;transform-origin:0 100%;pointer-events:none}
+.bur-valve i:before{content:'';position:absolute;top:-3px;left:-4px;width:8px;height:8px;border-radius:50%;border:2px solid #0f766e;background:white}
+.bur-valve:active{cursor:grabbing}
+
+.bur-delivered{clear:both;margin:5px auto 0;padding-top:5px;border-top:1px solid #67e8f944;color:#99f6e4}
+@media(max-height:500px){.bur-panel{right:6px;top:3px}.bur-delivered{margin:2px 0 0;padding-top:2px}.bur-panel .bur-head button{min-height:34px}.bur-dial{margin-bottom:2px}}

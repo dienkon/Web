@@ -23,6 +23,7 @@ import {
   returnInstrumentHome,
   stowInstrument,
   rinseInstrument,
+  beginBuretteControl,
   setBuretteFlow,
   setBuretteValve,
   stirSelectedVessel,
@@ -97,15 +98,16 @@ function PipetteActions({ disabled }: { disabled: boolean }) {
   </div>;
 }
 
-function BuretteActions({ disabled }: { disabled: boolean }) {
+function BuretteActions({ disabled,onClose }: { disabled: boolean;onClose:()=>void }) {
   const burette = useAppStore(state => state.burette);
   return <div className="space-y-3">
+    <button className={BUTTON} onClick={()=>{beginBuretteControl();onClose()}}>Xoay khóa trên bàn 3D</button>
     <NumberControl
       label="Lưu lượng (mL/s)"
       value={burette.flowRate_ml_s}
-      minimum={0.1}
+      minimum={0.01}
       maximum={2}
-      step={0.1}
+      step={0.001}
       onChange={setBuretteFlow}
     />
     <div className="flex flex-wrap gap-2">
@@ -119,15 +121,26 @@ function BuretteActions({ disabled }: { disabled: boolean }) {
   </div>;
 }
 
-function InstrumentActions({ id, disabled }: { id: InstrumentId; disabled: boolean }) {
-  if (id === 'pipette') return <PipetteActions disabled={disabled} />;
-  if (id === 'burette') return <BuretteActions disabled={disabled} />;
+function InstrumentActions({ id, disabled, onClose }: { onClose: () => void; id: InstrumentId; disabled: boolean }) {
+  if (id === 'pipette') return <>
+    <button className={BUTTON+' mb-3'} onClick={()=>{
+      const app=useAppStore.getState();
+      app.setActiveTool('pipette');
+      if(useAppStore.getState().activeTool==='pipette'){
+        useAppStore.setState({moveMode:false,leftSidebarOpen:false,rightSidebarOpen:false});
+        onClose();
+      }
+    }}>Cầm ống nhỏ giọt</button>
+    <PipetteActions disabled={disabled} />
+  </>;
+  if (id === 'burette') return <BuretteActions disabled={disabled} onClose={onClose} />;
   if (id === 'balance') return <div className="flex flex-wrap gap-2">
     <button className={BUTTON} disabled={disabled} onClick={() => alignSelectedVessel('balance')}>Đặt lên cân</button>
     <button className={BUTTON} onClick={tareBalance}>TARE</button>
     <button className={BUTTON} onClick={() => useInstrumentStore.getState().setTare(0)}>Bỏ trừ bì</button>
   </div>;
   if (id === 'stirring_rod') return <div className="flex flex-wrap gap-2">
+    <button className={BUTTON} onClick={()=>{useAppStore.getState().setActiveTool('stirring_rod');onClose()}}>Cầm đũa và xoay</button>
     <button className={BUTTON} disabled={disabled} onClick={stirSelectedVessel}>Khuấy / dừng khuấy bài học</button>
     <button className={BUTTON} onClick={() => rinseInstrument('stirring_rod')}>Rửa đũa</button>
   </div>;
@@ -185,7 +198,7 @@ function InstrumentPlacement({ id }: { id: InstrumentId }) {
   </fieldset>;
 }
 
-function InstrumentDetails({ id }: { id: InstrumentId }) {
+function InstrumentDetails({ id, onClose }: { id: InstrumentId; onClose: () => void }) {
   // Follow vessel and instrument snapshots while the panel is open, without polling.
   useAppStore(state => state.vessels);
   useAppStore(state => state.selectedVesselId);
@@ -229,7 +242,7 @@ function InstrumentDetails({ id }: { id: InstrumentId }) {
     </dl>
     {definition.targetRequired && problem && <p className="rounded-lg bg-amber-50 p-2 text-xs text-amber-900">{problem}</p>}
     <fieldset disabled={rinsing} className="min-w-0 border-0 p-0">
-      <InstrumentActions id={id} disabled={Boolean(problem)} />
+      <InstrumentActions onClose={onClose} id={id} disabled={Boolean(problem)} />
     </fieldset>
     {latest && <p role="status" className={`rounded-lg p-2 text-xs ${latest.success ? 'bg-emerald-50 text-emerald-900' : 'bg-amber-50 text-amber-900'}`}>
       {latest.message}
@@ -297,7 +310,7 @@ export default function InstrumentPanel({ onClose }: { onClose: () => void }) {
           {Object.values(vessels).filter(vessel => vessel.capacity_ml > 0 && !vessel.isShattered).map(vessel => <option key={vessel.id} value={vessel.id}>{vessel.name}</option>)}
         </select>
       </label>}
-      {tab === 'tools' ? <InstrumentDetails key={id} id={id} /> :
+      {tab === 'tools' ? <InstrumentDetails onClose={onClose} key={id} id={id} /> :
         <React.Suspense fallback={<p role="status" className="text-xs text-slate-600">
           {language === 'en' ? 'Opening panel…' : 'Đang mở bảng…'}
         </p>}>{tab === 'recording' ? <SampleRecorderPanel /> : <WorkbenchInventoryPanel />}</React.Suspense>}

@@ -53,7 +53,7 @@ export function solveAqueousEquilibrium(contents: readonly SubstanceContent[], v
   temperature_c = 25): AqueousEquilibrium | null {
   if (!Number.isFinite(volume_ml) || volume_ml <= 0 || !contents.length || !supportedAqueousTemperature(temperature_c)) return null;
   const liters = volume_ml / 1000;
-  let acetic = 0, ammoniacal = 0, sulfuric = 0, fixedCharge = 0, carbonic = 0, calcium = 0;
+  let phosphate = 0, acetic = 0, ammoniacal = 0, sulfuric = 0, fixedCharge = 0, carbonic = 0, calcium = 0;
   let hasSolution = false;
   for (const item of contents) {
     if (!Number.isFinite(item.moles) || item.moles < 0) return null;
@@ -111,16 +111,20 @@ export function solveAqueousEquilibrium(contents: readonly SubstanceContent[], v
         sulfuric += concentration; fixedCharge += 2 * concentration; break;
       case '(nh4)2so4':
         sulfuric += concentration; ammoniacal += 2 * concentration; break;
-      case 'nacl': case 'kcl': case 'nano3': case 'kno3':
+      case 'h3po4': case 'nah2po4': case 'na2hpo4': case 'na3po4':
+        phosphate += concentration;
+        fixedCharge += concentration * ({ h3po4: 0, nah2po4: 1, na2hpo4: 2, na3po4: 3 }[formula] ?? 0);
+        break;
       case 'cacl2': case 'ca(no3)2':
         calcium += concentration; break;
+      case 'nacl': case 'kcl': case 'nano3': case 'kno3':
       case 'bacl2': case 'ba(no3)2':
         break; // Equal spectator cation/anion equivalents.
       default: return null;
     }
   }
   if (!hasSolution) return null;
-  const referenceTemperature_c = acetic > 0 ? 25 : temperature_c;
+  const referenceTemperature_c = acetic > 0 || phosphate > 0 ? 25 : temperature_c;
   const { waterKw, ammoniumKa, bisulfateKa } = aqueousConstantsAtTemperature(referenceTemperature_c)!;
   const { aceticKa } = AQUEOUS_CONSTANTS_25C;
   const carbonateConstants = carbonateConstantsAtTemperature(referenceTemperature_c)!;
@@ -129,11 +133,18 @@ export function solveAqueousEquilibrium(contents: readonly SubstanceContent[], v
     const fractions = carbonateFractions(hydrogen, carbonateConstants);
     return carbonic * (fractions.bicarbonate + 2 * fractions.carbonate);
   };
+  // OpenStax Chemistry, appendix H, triprotic phosphoric acid at 25 °C.
+  // https://openstax.org/books/chemistry/pages/h-ionization-constants-of-weak-acids
+  const phosphateCharge = (h: number) => {
+    if (!phosphate) return 0;
+    const a = 7.5e-3, ab = a * 6.2e-8, abc = ab * 4.2e-13;
+    return phosphate * (a*h*h + 2*ab*h + 3*abc) / (h*h*h + a*h*h + ab*h + abc);
+  };
   const residual = (hydrogen: number) => hydrogen + fixedCharge
     + ammoniacal * hydrogen / (hydrogen + ammoniumKa)
     - waterKw / hydrogen
     - acetic * aceticKa / (hydrogen + aceticKa)
-    - sulfuric * (1 + bisulfateKa / (hydrogen + bisulfateKa)) - carbonCharge(hydrogen);
+    - sulfuric * (1 + bisulfateKa / (hydrogen + bisulfateKa)) - carbonCharge(hydrogen) - phosphateCharge(hydrogen);
   let lower = -4, upper = 18;
   if (residual(10 ** -lower) < 0 || residual(10 ** -upper) > 0) return null;
   for (let iteration = 0; iteration < 64; iteration++) {

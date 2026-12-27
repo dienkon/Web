@@ -262,7 +262,7 @@ export function detectLiveChainedReactions(
   const steps: ChainedReactionStep[] = [];
   const o2Frac = vesselOxygenFraction(vessel);
   const openAir = !vessel.isSealed && o2Frac >= 0.12;
-  const rxnId = (kinetics?.reactionId ?? vessel.lastReactionId ?? vessel.studioProgramId ?? '').toLowerCase();
+  const rxnId = (kinetics?.reactionId ?? '').toLowerCase();
   const inProgress = Boolean(kinetics && (kinetics.progress ?? 0) < 0.995);
 
   const hasWater = vessel.volume_ml > 0.4 && hasBulkSpecies(vessel.contents, 'H2O', ['l']);
@@ -316,10 +316,9 @@ export function detectLiveChainedReactions(
 
   // 2. NO(g) -> NO2(g) headspace atmospheric oxidation (Cu / Fe / Ag + dil. HNO3)
   const noFlux = (vessel.gasFlux?.generated_mol_s?.NO ?? 0) + (vessel.gasFlux?.escaped_mol_s?.NO ?? 0);
-  const noEscaped = (vessel.escapedGas_g?.NO ?? 0) > 1e-6;
+
   const isDilNitricNo =
     noFlux > 1e-8
-    || (noEscaped && inProgress)
     || (inProgress && /cu_hno3_dil|fe_hno3_dil|ag_hno3_dil|no_air/.test(rxnId));
   if (isDilNitricNo) {
     const canOxidize = !vessel.isSealed && o2Frac > 0.05;
@@ -410,19 +409,20 @@ export function detectLiveChainedReactions(
   const hasAlOh3 = hasBulkSpecies(vessel.contents, 'Al(OH)3', ['s']);
   const hasZnOh2 = hasBulkSpecies(vessel.contents, 'Zn(OH)2', ['s']);
   const hasCuOh2 = hasBulkSpecies(vessel.contents, 'Cu(OH)2', ['s']);
-  if (hasAlOh3 && hasWater) {
-    const hasExcessBase = hasBulkSpecies(vessel.contents, 'NaOH', ['aq']) || hasBulkSpecies(vessel.contents, 'KOH', ['aq']);
+  if (hasAlOh3 && hasWater && inProgress && /^al(cl3|2so43?|oh3)_naoh/.test(rxnId)) {
+    // Free base remains in the inventory during precipitation as well.
+    const hasExcessBase = rxnId.startsWith('aloh3_naoh') || /_aluminate|_excess/.test(rxnId);
     steps.push({
       id: 'chain_aloh3_amphoteric',
-      stageLabel_vi: hasExcessBase ? 'Nấc 2 · Tan lưỡng tính trong kiềm dư' : 'Chuỗi lưỡng tính · Thêm NaOH dư để hòa tan',
-      stageLabel_en: hasExcessBase ? 'Stage 2 · Amphoteric Dissolution' : 'Amphoteric Chain · Excess NaOH dissolves gel',
-      equation: 'Al(OH)₃(s) + NaOH(aq) → Na[Al(OH)₄](aq)',
+      stageLabel_vi: hasExcessBase ? 'Nấc 2 · Keo tan trong kiềm dư' : 'Nấc 1 · Tạo keo trắng',
+      stageLabel_en: hasExcessBase ? 'Stage 2 · Gel dissolves in excess base' : 'Stage 1 · White gel forms',
+      equation: hasExcessBase ? 'Al(OH)₃ + OH⁻ → [Al(OH)₄]⁻' : 'Al³⁺ + 3OH⁻ → Al(OH)₃↓',
       condition_vi: 'Hydroxit lưỡng tính tan hoàn toàn trong kiềm mạnh dư tạo phức aluminat trong suốt',
       condition_en: 'Amphoteric gel dissolves completely in excess strong base to clear aluminate',
       detail_vi: 'Thêm dư NaOH vào keo trắng Al(OH)₃ sẽ hòa tan kết tủa thành dung dịch trong suốt.',
       detail_en: 'Adding excess NaOH dissolves the white Al(OH)₃ gel into a clear aluminate solution.',
       tone: 'emerald',
-      active: hasExcessBase,
+      active: true,
     });
   } else if (hasZnOh2 && hasWater) {
     const hasExcessBase = hasBulkSpecies(vessel.contents, 'NaOH', ['aq']) || hasBulkSpecies(vessel.contents, 'KOH', ['aq']);

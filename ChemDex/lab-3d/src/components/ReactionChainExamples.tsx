@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { loadSharedReactionChains } from '../../../shared/chemistry/catalog-loader.mjs';
 
 type Chain = {id:string;substances:string[];reactionIds:string[]};
 export default function ReactionChainExamples({onSelect}:{onSelect:(substances:string[])=>void}) {
@@ -8,7 +9,7 @@ export default function ReactionChainExamples({onSelect}:{onSelect:(substances:s
   const [page, setPage] = useState(0);
   useEffect(() => {
     let mounted = true;
-    import('../../../shared/reaction-chains.generated.json').then(module => { if (mounted) setChains(module.default.chains); }).catch(() => { if (mounted) setError(true); });
+    loadSharedReactionChains().then(data => { if (mounted) setChains((data.chains || []) as Chain[]); }).catch(() => { if (mounted) setError(true); });
     return () => { mounted = false; };
   }, []);
   const matches = useMemo(() => {

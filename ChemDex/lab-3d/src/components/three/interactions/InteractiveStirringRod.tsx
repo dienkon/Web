@@ -1,3 +1,4 @@
+import {hand, beginRodDrag} from './RodControls';
 import React, { useRef, useEffect } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
@@ -23,7 +24,10 @@ export const InteractiveStirringRod = React.memo(function InteractiveStirringRod
   position: initialPosition = instrumentHome('stirring_rod'),
 }: { position?: [number, number, number] }) {
   const dock = useToolDock('stirring_rod', initialPosition);
-  const { gl } = useThree();
+  const { gl,camera } = useThree();
+  const pick = React.useMemo(()=>new THREE.Raycaster(),[]);
+  const ndc = React.useMemo(()=>new THREE.Vector2(),[]);
+  const dragPlane = React.useMemo(()=>new THREE.Plane(new THREE.Vector3(0,1,0),-1.6),[]);
   const position = dock.position;
   const animationTarget = useRef(new THREE.Vector3());
   const activeTool = useAppStore(state => state.activeTool);
@@ -47,30 +51,7 @@ export const InteractiveStirringRod = React.memo(function InteractiveStirringRod
     stirSpeedRef.current = 0;
     if (!isActive || !targetId) return;
     setRodContact(targetId, false);
-    // Sample accumulated canvas motion. movementX from a single high-frequency
-    // event under-counted motion; window listeners also stirred while using UI.
-    let previous: { x: number; y: number; at: number } | undefined;
-    const handlePointerMove = (event: PointerEvent) => {
-      if (useAppStore.getState().isSimulationPaused) { previous = undefined; return; }
-      const now = performance.now();
-      if (!previous || now - previous.at > 250) {
-        previous = { x: event.clientX, y: event.clientY, at: now }; return;
-      }
-      const dt = (now - previous.at) / 1000;
-      if (dt < 0.016) return;
-      const speed = Math.hypot(event.clientX - previous.x, event.clientY - previous.y) / dt / 700;
-      stirSpeedRef.current = THREE.MathUtils.lerp(stirSpeedRef.current, Math.min(1, speed), 0.3);
-      setRodInput(targetId, stirSpeedRef.current);
-      previous = { x: event.clientX, y: event.clientY, at: now };
-    };
-    const clear = () => { previous = undefined; stirSpeedRef.current = 0; setRodInput(targetId); };
-    gl.domElement.addEventListener('pointermove', handlePointerMove);
-    gl.domElement.addEventListener('pointerleave', clear);
-    return () => {
-      gl.domElement.removeEventListener('pointermove', handlePointerMove);
-      gl.domElement.removeEventListener('pointerleave', clear);
-      clear(); setRodContact(targetId);
-    };
+    return () => { setRodInput(targetId);setRodContact(targetId); };
   }, [isActive, targetId, gl]);
 
   useFrame((_state, rawDelta) => {
@@ -84,6 +65,17 @@ export const InteractiveStirringRod = React.memo(function InteractiveStirringRod
     group.visible = dock.visible || pulse;
     if (app.isSimulationPaused) return;
     const dt = Math.min(rawDelta, 0.05), nextId = stirringTarget(app);
+    if(isActive && hand.drag && !pulse){
+      const rect=gl.domElement.getBoundingClientRect();
+      ndc.set((hand.drag.x-rect.left)*2/rect.width-1,1-(hand.drag.y-rect.top)*2/rect.height);
+      pick.setFromCamera(ndc,camera);
+      if(pick.ray.intersectPlane(dragPlane,animationTarget.current)){
+        group.position.copy(animationTarget.current);
+        group.rotation.set(0,0,-.16);
+      }
+      return;
+    }
+    if(app.manualRodId && !pulse)phase.current=hand.phase;
     const vessel = isActive && nextId ? app.vessels[nextId] : undefined;
     const pose = vessel && PourController.getSession()?.sourceId !== vessel.id
       ? stirringRodPose(vessel, phase.current) : null;
@@ -143,15 +135,21 @@ export const InteractiveStirringRod = React.memo(function InteractiveStirringRod
   return (
     <group ref={groupRef} name="tool-stirring_rod" visible={dock.visible || pulse || rinsing || rinseMotion.current.hasPose}
       position={[position[0], position[1], position[2] + STIRRING_ROD_LENGTH / 2]} rotation={[-Math.PI / 2, 0, 0]}
-      onPointerDown={event => { if (rinsing || rinseMotion.current.hasPose) event.stopPropagation(); else dock.onPointerDown(event); }}
+      onPointerDown={event => { if (rinsing || rinseMotion.current.hasPose) event.stopPropagation(); else if(isActive&&!pulse&&!targetId){
+        event.stopPropagation();beginRodDrag(event.nativeEvent);
+      }else dock.onPointerDown(event); }}
       onClick={event => {
         event.stopPropagation();
-        if (dock.moveMode || rinsing || rinseMotion.current.hasPose) return;
+        if (dock.moveMode || rinsing || rinseMotion.current.hasPose || (isActive&&!pulse&&!targetId)) return;
         if (isActive) useAppStore.getState().setStirringVesselId(null);
         setActiveTool(isActive ? 'none' : 'stirring_rod');
       }}
       onPointerOver={() => { document.body.style.cursor = rinsing || rinseMotion.current.hasPose ? 'wait' : dock.moveMode ? 'grab' : 'pointer'; }}
       onPointerOut={() => { document.body.style.cursor = 'auto'; }}>
+      {isActive&&!targetId&&<mesh position={[0,STIRRING_ROD_LENGTH/2,0]}>
+        <cylinderGeometry args={[.13,.13,STIRRING_ROD_LENGTH,8]}/>
+        <meshBasicMaterial transparent opacity={0} depthWrite={false}/>
+      </mesh>}
       <mesh material={rodGlassMaterial} position={[0, STIRRING_ROD_LENGTH / 2, 0]} castShadow>
         <cylinderGeometry args={[STIRRING_ROD_RADIUS, STIRRING_ROD_RADIUS, STIRRING_ROD_LENGTH, 12]} />
       </mesh>

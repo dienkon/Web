@@ -36,10 +36,10 @@ export const PHYSICAL_SOLUTION_PROGRAMS: ReactionProgram[] = [
       }
     },
     explain: {
-      observation_vi: 'Muối amoni nitrat tan dần trong nước, thành cốc lạnh buốt và có thể xuất hiện một lớp sương/đóng băng mỏng bên ngoài.',
-      observation_en: 'Ammonium nitrate crystals dissolve rapidly with strong chilling; condensation and frost form on the outer beaker wall.',
+      observation_vi: 'Tinh thể NH₄NO₃ tan dần. So với lúc trước khi thêm muối, nhiệt độ dung dịch giảm nhẹ.',
+      observation_en: 'As the ammonium nitrate dissolves, the temperature falls slightly from the initial reading.',
       why_vi: 'Quá trình phá vỡ mạng tinh thể ion thu nhiệt nhiều hơn năng lượng solvat hóa (ΔH_sol = +25.7 kJ/mol).',
-      why_en: 'Lattice dissociation energy exceeds ion hydration enthalpy, causing pronounced endothermic cooling (ΔH_sol = +25.7 kJ/mol).'
+      why_en: 'Lattice dissociation energy exceeds ion hydration enthalpy, causing endothermic cooling (ΔH_sol = +25.7 kJ/mol).'
     },
     confidence: 1.0
   },
@@ -75,9 +75,9 @@ export const PHYSICAL_SOLUTION_PROGRAMS: ReactionProgram[] = [
       }
     },
     explain: {
-      observation_vi: 'Viên xút NaOH tan tỏa lượng nhiệt rất lớn, dung dịch nóng lên rõ rệt và bốc hơi nước nhẹ.',
-      observation_en: 'Sodium hydroxide pellets dissolve exothermically, releasing intense heat that sharply warms the solution.',
-      why_vi: 'Nhiệt solvat hóa ion Na+ và OH- giải phóng vượt xa năng lượng phá vỡ mạng tinh thể (ΔH_sol = -44.5 kJ/mol).',
+      observation_vi: 'NaOH tan và tỏa nhiệt. Đối chiếu độ tăng nhiệt với lượng chất đã tan.',
+      observation_en: 'Dissolving sodium hydroxide releases heat. Compare the temperature rise with the amount dissolved.',
+      why_vi: 'Sự hiđrat hóa Na⁺ và OH⁻ giải phóng nhiều năng lượng hơn mức cần để tách mạng tinh thể.',
       why_en: 'Hydration energy of Na+ and OH- ions strongly exceeds crystal lattice energy (ΔH_sol = -44.5 kJ/mol).'
     },
     confidence: 1.0
@@ -113,9 +113,9 @@ export const PHYSICAL_SOLUTION_PROGRAMS: ReactionProgram[] = [
       }
     },
     explain: {
-      observation_vi: 'Bột canxi clorua khan tan mạnh trong nước và tỏa nhiều nhiệt.',
+      observation_vi: 'CaCl₂ khan tan dần và tỏa nhiệt. Mức tăng nhiệt phụ thuộc lượng muối, lượng nước và trao đổi nhiệt với môi trường.',
       observation_en: 'Anhydrous calcium chloride powder dissolves rapidly in water with significant heat release.',
-      why_vi: 'Hydrat hóa ion Ca2+ có mật độ điện tích cao giải phóng enthalpy lớn (ΔH_sol = -81.3 kJ/mol).',
+      why_vi: 'Năng lượng giải phóng khi hiđrat hóa các ion lớn hơn năng lượng cần để tách mạng tinh thể CaCl₂ khan.',
       why_en: 'Hydration of the doubly charged Ca2+ cation releases high enthalpy (ΔH_sol = -81.3 kJ/mol).'
     },
     confidence: 1.0
@@ -136,14 +136,15 @@ export const PHYSICAL_SOLUTION_PROGRAMS: ReactionProgram[] = [
       ],
       deltaH_kJ_per_mol: -95.0,
       kinetics: { model: 'instant', halfTime_s: 0.1 },
-      hazards: ['GHS05_corrosive']
+      hazards: ['GHS05_corrosive'],
+      warning_vi: 'Axit ăn mòn, pha loãng tỏa nhiệt. Thêm từ từ axit vào nước và khuấy nhẹ. Không đổ nước vào axit đặc.',
+      warning_en: 'Corrosive. Dilution releases heat. Slowly add acid to water while gently stirring. Never add water to concentrated acid.'
     },
     visual: {
       duration_s: 5.0,
       timeline: [
         { id: 'swirl', atom: 'schlierenStreaks', anchor: 'bulk', window: [0.0, 0.5], intensity: 1.5, params: { intensity: 1.5, streakScale: 0.15, lifespan_s: 4.0 } },
         { id: 'mix', atom: 'liquidSwirl', anchor: 'pourPoint', window: [0.0, 0.55], intensity: 1.0, params: { speed: 1.4, color: '#f8fafc' } },
-        { id: 'steam', atom: 'thermalSteam', anchor: 'rim', window: [0.15, 0.85], intensity: 1.2, params: { steamDensity: 1.2, temperature_c: 85 } }
       ],
       after: {
         liquidColor: '#ffffff',
@@ -153,10 +154,10 @@ export const PHYSICAL_SOLUTION_PROGRAMS: ReactionProgram[] = [
       }
     },
     explain: {
-      observation_vi: 'Khi pha loãng H2SO4 đặc, dung dịch nóng bỏng tức thì, có khói hơi nước bốc lên mạnh.',
-      observation_en: 'Diluting concentrated sulfuric acid causes instantaneous extreme heating and strong steam evolution.',
-      why_vi: 'Quá trình hydrat hóa H2SO4 tỏa nhiệt cực kỳ mãnh liệt (ΔH_dil = -95.0 kJ/mol).',
-      why_en: 'Hydration of anhydrous sulfuric acid is extremely exothermic (ΔH_dil = -95.0 kJ/mol).'
+      observation_vi: 'Theo dõi nhiệt độ tăng khi axit hòa vào nước. Dung dịch vẫn trong, không có sản phẩm khí.',
+      observation_en: 'Watch the temperature rise as acid mixes with water. The solution remains clear and no gaseous product forms.',
+      why_vi: 'Sự hiđrat hóa ion tỏa nhiệt. Mức tăng nhiệt phụ thuộc nồng độ, lượng nước và sự tản nhiệt. Mô hình dùng nhiệt pha loãng gần đúng.',
+      why_en: 'Ion hydration releases heat. The temperature rise depends on concentration, water quantity and heat loss. The model uses an approximate heat of dilution.'
     },
     confidence: 1.0
   }
