@@ -1,0 +1,83 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+
+    "admins": {
+      ".read": "auth != null && auth.uid === 'keB3Fu3zTKf7uq0gDdrtDTsv3fS2'",
+      ".write": "auth != null && auth.uid === 'keB3Fu3zTKf7uq0gDdrtDTsv3fS2'"
+    },
+
+    "public": {
+      "locks": {
+        ".read": true,
+        ".write": "auth != null && (auth.uid === 'keB3Fu3zTKf7uq0gDdrtDTsv3fS2' || root.child('admins').child(auth.uid).val() === true)",
+        ".validate": "newData.hasChildren(['globalUnlockAll', 'autoUnlockOnAC', 'updatedAt'])",
+        "globalUnlockAll": { ".validate": "newData.isBoolean()" },
+        "autoUnlockOnAC": { ".validate": "newData.isBoolean()" },
+        "updatedAt": { ".validate": "newData.isNumber()" },
+        "unlockedProblems": {
+          "$prob": {
+            ".validate": "newData.isBoolean() && $prob.matches(/^(CHIA3|TANSUAT|CAUTHANG|MATKHAU|DOANCON|CATGO|SONT|HAICON|THUVANG|UOCSO|PHONGHOP|BALO|XAUDOIXUNG|DEMCAP|DAYTANG)$/)"
+          }
+        },
+        "$other": { ".validate": false }
+      },
+
+      "leaderboard": {
+        ".read": true,
+        ".indexOn": ["totalPoints"],
+        "$uid": {
+          ".write": "auth != null && (auth.uid === $uid || auth.uid === 'keB3Fu3zTKf7uq0gDdrtDTsv3fS2' || root.child('admins').child(auth.uid).val() === true)",
+          ".validate": "newData.hasChildren(['username', 'displayName', 'totalPoints', 'solvedCount', 'updatedAt'])",
+          "username": {
+            ".validate": "newData.isString() && newData.val().matches(/^[a-z0-9_]{3,24}$/) && (!data.exists() || data.val() === newData.val())"
+          },
+          "displayName": {
+            ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 50"
+          },
+          "totalPoints": {
+            ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 100"
+          },
+          "solvedCount": {
+            ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 15 && newData.val() % 1 === 0"
+          },
+          "updatedAt": {
+            ".validate": "newData.isNumber() && newData.val() <= now + 60000"
+          },
+          "scores": {
+            "$prob": {
+              ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 7 && $prob.matches(/^(CHIA3|TANSUAT|CAUTHANG|MATKHAU|DOANCON|CATGO|SONT|HAICON|THUVANG|UOCSO|PHONGHOP|BALO|XAUDOIXUNG|DEMCAP|DAYTANG)$/)"
+            }
+          },
+          "$other": { ".validate": false }
+        }
+      },
+
+      "submissions": {
+        ".read": true,
+        ".indexOn": ["ts", "probCode", "uid"],
+        "$subId": {
+          ".write": "auth != null && ((!data.exists() && newData.child('uid').val() === auth.uid) || auth.uid === 'keB3Fu3zTKf7uq0gDdrtDTsv3fS2' || root.child('admins').child(auth.uid).val() === true)",
+          ".validate": "$subId.matches(/^SUB_[A-Z0-9_]{6,36}$/) && newData.hasChildren(['uid', 'username', 'displayName', 'examId', 'probCode', 'verdict', 'earnedPoints', 'maxPoints', 'acTests', 'totalTests', 'maxCpuMs', 'maxMemMB', 'scoreMode', 'ts', 'createdAt'])",
+          "uid": { ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 128" },
+          "username": { ".validate": "newData.isString() && newData.val().matches(/^[a-z0-9_]{3,24}$/)" },
+          "displayName": { ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 50" },
+          "examId": { ".validate": "newData.isString() && newData.val().matches(/^De_0[1-5]$/)" },
+          "probCode": { ".validate": "newData.isString() && newData.val().matches(/^(CHIA3|TANSUAT|CAUTHANG|MATKHAU|DOANCON|CATGO|SONT|HAICON|THUVANG|UOCSO|PHONGHOP|BALO|XAUDOIXUNG|DEMCAP|DAYTANG)$/)" },
+          "verdict": { ".validate": "newData.isString() && newData.val().matches(/^(AC|WA|TLE|MLE|RTE|CE|NO_OUT|PARTIAL)$/)" },
+          "earnedPoints": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 7 && newData.val() <= newData.parent().child('maxPoints').val()" },
+          "maxPoints": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 7" },
+          "acTests": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 20 && newData.val() <= newData.parent().child('totalTests').val()" },
+          "totalTests": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 20" },
+          "maxCpuMs": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 120000" },
+          "maxMemMB": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 2048" },
+          "scoreMode": { ".validate": "newData.isString() && newData.val().matches(/^[a-z0-9_-]{1,32}$/)" },
+          "ts": { ".validate": "newData.isNumber() && newData.val() <= now + 60000" },
+          "createdAt": { ".validate": "newData.isString() && newData.val().length >= 19 && newData.val().length <= 40" },
+          "$other": { ".validate": false }
+        }
+      }
+    }
+  }
+}

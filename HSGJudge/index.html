@@ -123,14 +123,17 @@
 
   <!-- MODAL: VIEW SUBMISSION DETAILS -->
   <div id="subDetailModal" class="modal-backdrop">
-    <div class="modal modal-wide">
-      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
-        <h3 style="margin:0;color:var(--text-strong);" id="subDetailTitle">Chi tiết bài nộp</h3>
-        <button class="btn btn-sm" id="btnCloseSubDetail">✕</button>
+    <div class="modal modal-wide modal-code-viewer">
+      <div class="modal-hdr">
+        <h3 style="margin:0;color:var(--text-strong);font-size:16px;" id="subDetailTitle">Chi tiết bài nộp</h3>
+        <button class="btn btn-sm" id="btnCloseSubDetail" title="Đóng (Esc)">✕</button>
       </div>
-      <div id="subDetailBody"></div>
+      <div id="subDetailBody" class="modal-code-body"></div>
     </div>
   </div>
+
+  <!-- FLOATING TOAST NOTIFICATIONS -->
+  <div id="toastStack" class="toast-stack" aria-live="polite"></div>
 
 </body>
 </html>

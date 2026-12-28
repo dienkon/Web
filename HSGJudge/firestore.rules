@@ -41,7 +41,8 @@ rules_version = '2';
 // 3. Document: config/secrets
 //    Access: Strictly admin read/write only. Never readable by students or guests.
 //    Fields:
-//      - unlockKey: string (required, 0-128 chars; empty string disables key unlock)
+//      - unlockKey: string (required, '' to disable OR 6-128 chars to prevent
+//                           weak/brute-forceable keys)
 //      - updatedAt: string (required, ISO 8601 date string, 19-40 chars)
 //
 // 4. Collection: editorials
@@ -58,25 +59,24 @@ rules_version = '2';
 //      - teachingPlan: list (optional, <= 20 items)
 //      - createdAt / updatedAt: string (optional, ISO 8601 date string, 19-40 chars)
 //
-// 5. Collection: leaderboard
-//    Document ID: {uid} (matches Firebase Auth UID)
-//    Access: Public read (explicitly requested for public rankings; zero PII);
-//            Create/Update by owner or admin; Delete by admin only.
+// 5. Collection: leaderboard (LEGACY — migrated to Firebase RTDB)
+//    Document ID: {uid}
+//    Access: Locked to admin-only read/write to prevent Firestore read/write
+//            quota abuse now that live leaderboard is served from RTDB.
 //    Fields:
-//      - username: string (required, immutable for owner, ^[a-z0-9_]{3,24}$)
+//      - username: string (required, ^[a-z0-9_]{3,24}$)
 //      - displayName: string (required, 1-50 chars)
 //      - scores: map<probCode, number[0..7]> (required, <= 15 known problem keys)
 //      - totalPoints: number (required, 0..100)
 //      - solvedCount: int (required, 0..15)
 //      - updatedAt: string (required, ISO 8601 date string, 19-40 chars)
 //
-// 6. Collection: submissions
+// 6. Collection: submissions (LEGACY — migrated to Firebase RTDB)
 //    Document ID: {subId}
-//    Access: Public read (explicitly requested for public Status feed; zero PII
-//            and zero source code); Create by authenticated owner; Update/Delete
-//            by admin only.
+//    Access: Locked to admin-only read/write to prevent Firestore read/write
+//            quota abuse now that live submissions are served from RTDB.
 //    Fields:
-//      - uid: string (required, immutable, == request.auth.uid on create)
+//      - uid: string (required, immutable)
 //      - username: string (required, ^[a-z0-9_]{3,24}$)
 //      - displayName: string (required, 1-50 chars)
 //      - examId: string (required, ^[A-Za-z0-9_-]{2,24}$)
@@ -92,15 +92,15 @@ rules_version = '2';
 //      - createdAt: string (required, immutable, ISO 8601 date string, 19-40 chars)
 //
 // 7. Collection: submission_codes
-//    Document ID: {subId}
+//    Document ID: {subId} (strictly matches ^SUB_[A-Z0-9_]{6,36}$)
 //    Access: Read by document owner (`resource.data.uid == request.auth.uid`)
 //            or admin only (prevents source code theft); Create by authenticated
 //            owner; Update/Delete by admin only.
 //    Fields:
 //      - uid: string (required, immutable, == request.auth.uid on create)
 //      - probCode: string (required, known problem code)
-//      - code: string (required, 1..65536 chars)
-//      - resultJson: string (required, 0..131072 chars)
+//      - code: string (required, 1..32768 chars / 32 KB cap)
+//      - resultJson: string (required, 0..65536 chars / 64 KB cap)
 //      - createdAt: string (required, immutable, ISO 8601 date string, 19-40 chars)
 //
 // ============================================================================
@@ -262,6 +262,62 @@ service cloud.firestore {
         ));
     }
 
+    // Monotonicity helpers for student self-updates on `users/{uid}`:
+    // ensures students can only maintain or increase existing `acProblems`
+    // (`true` flags cannot be erased/downgraded) and `bestScores` (scores
+    // cannot be wiped or reduced).
+    function isAcEntryNonDecreasing(oldMap, newMap, code) {
+      return !(oldMap.get(code, false) == true) ||
+        (code in newMap && newMap[code] == true);
+    }
+
+    function isMonotonicAcProblems(oldMap, newMap) {
+      return oldMap == newMap ||
+        oldMap.size() == 0 || (
+          isAcEntryNonDecreasing(oldMap, newMap, 'CHIA3') &&
+          isAcEntryNonDecreasing(oldMap, newMap, 'TANSUAT') &&
+          isAcEntryNonDecreasing(oldMap, newMap, 'CAUTHANG') &&
+          isAcEntryNonDecreasing(oldMap, newMap, 'MATKHAU') &&
+          isAcEntryNonDecreasing(oldMap, newMap, 'DOANCON') &&
+          isAcEntryNonDecreasing(oldMap, newMap, 'CATGO') &&
+          isAcEntryNonDecreasing(oldMap, newMap, 'SONT') &&
+          isAcEntryNonDecreasing(oldMap, newMap, 'HAICON') &&
+          isAcEntryNonDecreasing(oldMap, newMap, 'THUVANG') &&
+          isAcEntryNonDecreasing(oldMap, newMap, 'UOCSO') &&
+          isAcEntryNonDecreasing(oldMap, newMap, 'PHONGHOP') &&
+          isAcEntryNonDecreasing(oldMap, newMap, 'BALO') &&
+          isAcEntryNonDecreasing(oldMap, newMap, 'XAUDOIXUNG') &&
+          isAcEntryNonDecreasing(oldMap, newMap, 'DEMCAP') &&
+          isAcEntryNonDecreasing(oldMap, newMap, 'DAYTANG')
+        );
+    }
+
+    function isScoreEntryNonDecreasing(oldMap, newMap, code) {
+      return !(code in oldMap) ||
+        (code in newMap && newMap[code] >= oldMap[code]);
+    }
+
+    function isMonotonicBestScores(oldMap, newMap) {
+      return oldMap == newMap ||
+        oldMap.size() == 0 || (
+          isScoreEntryNonDecreasing(oldMap, newMap, 'CHIA3') &&
+          isScoreEntryNonDecreasing(oldMap, newMap, 'TANSUAT') &&
+          isScoreEntryNonDecreasing(oldMap, newMap, 'CAUTHANG') &&
+          isScoreEntryNonDecreasing(oldMap, newMap, 'MATKHAU') &&
+          isScoreEntryNonDecreasing(oldMap, newMap, 'DOANCON') &&
+          isScoreEntryNonDecreasing(oldMap, newMap, 'CATGO') &&
+          isScoreEntryNonDecreasing(oldMap, newMap, 'SONT') &&
+          isScoreEntryNonDecreasing(oldMap, newMap, 'HAICON') &&
+          isScoreEntryNonDecreasing(oldMap, newMap, 'THUVANG') &&
+          isScoreEntryNonDecreasing(oldMap, newMap, 'UOCSO') &&
+          isScoreEntryNonDecreasing(oldMap, newMap, 'PHONGHOP') &&
+          isScoreEntryNonDecreasing(oldMap, newMap, 'BALO') &&
+          isScoreEntryNonDecreasing(oldMap, newMap, 'XAUDOIXUNG') &&
+          isScoreEntryNonDecreasing(oldMap, newMap, 'DEMCAP') &&
+          isScoreEntryNonDecreasing(oldMap, newMap, 'DAYTANG')
+        );
+    }
+
     // ========================================================================
     // Domain Validators (Used in BOTH create and update rules)
     // ========================================================================
@@ -287,7 +343,7 @@ service cloud.firestore {
 
     // Verifies server-side that a student's `unlockedByKey: false -> true`
     // transition matches the secret unlock key stored in `config/secrets`.
-    // Rejects empty keys so an unset/blank unlockKey can never be bypassed.
+    // Requires a strong key (>= 6 chars) so blank or weak keys can never unlock.
     function isValidStudentUnlockByKey() {
       let secretExists = exists(/databases/$(database)/documents/config/secrets);
       let secretKey = secretExists
@@ -297,10 +353,11 @@ service cloud.firestore {
         request.resource.data.unlockedByKey == true &&
         'keyAttempt' in request.resource.data &&
         request.resource.data.keyAttempt is string &&
-        request.resource.data.keyAttempt.size() >= 1 &&
+        request.resource.data.keyAttempt.size() >= 6 &&
         request.resource.data.keyAttempt.size() <= 128 &&
         secretKey is string &&
-        secretKey.size() >= 1 &&
+        secretKey.size() >= 6 &&
+        secretKey.size() <= 128 &&
         request.resource.data.keyAttempt == secretKey;
     }
 
@@ -317,10 +374,14 @@ service cloud.firestore {
         isValidIsoDateString(data.updatedAt);
     }
 
+    // Allows empty string '' (disables key unlock completely) OR a strong key
+    // of length 6..128 characters.
     function isValidConfigSecrets(data) {
       return data.keys().hasAll(['unlockKey', 'updatedAt']) &&
         data.keys().hasOnly(['unlockKey', 'updatedAt']) &&
-        data.unlockKey is string && data.unlockKey.size() <= 128 &&
+        data.unlockKey is string &&
+        (data.unlockKey.size() == 0 ||
+         (data.unlockKey.size() >= 6 && data.unlockKey.size() <= 128)) &&
         isValidIsoDateString(data.updatedAt);
     }
 
@@ -430,13 +491,14 @@ service cloud.firestore {
         isValidIsoDateString(data.createdAt);
     }
 
-    function isValidSubmissionCode(data) {
-      return data.keys().hasAll(['uid', 'probCode', 'code', 'resultJson', 'createdAt']) &&
+    function isValidSubmissionCode(data, subId) {
+      return subId.matches('^SUB_[A-Z0-9_]{6,36}$') &&
+        data.keys().hasAll(['uid', 'probCode', 'code', 'resultJson', 'createdAt']) &&
         data.keys().hasOnly(['uid', 'probCode', 'code', 'resultJson', 'createdAt']) &&
         data.uid is string && data.uid.size() >= 1 && data.uid.size() <= 128 &&
         data.probCode is string && data.probCode in validProblemCodes() &&
-        data.code is string && data.code.size() >= 1 && data.code.size() <= 65536 &&
-        data.resultJson is string && data.resultJson.size() <= 131072 &&
+        data.code is string && data.code.size() >= 1 && data.code.size() <= 32768 &&
+        data.resultJson is string && data.resultJson.size() <= 65536 &&
         isValidIsoDateString(data.createdAt);
     }
 
@@ -461,10 +523,11 @@ service cloud.firestore {
         isAdmin()
       );
 
-      // Owner can update displayName, bestScores, acProblems, and can only flip
-      // unlockedByKey from false -> true with a valid keyAttempt matching
-      // config/secrets.unlockKey. Role, username, and createdAt are immutable.
-      // Admin can manage roles and unlock status while keeping schema valid.
+      // Owner can update displayName, monotonically non-decreasing bestScores
+      // and acProblems, and can only flip unlockedByKey from false -> true with
+      // a valid >=6-char keyAttempt matching config/secrets.unlockKey.
+      // Role, username, and createdAt are strictly immutable for non-admins.
+      // Admin can manage roles, scores, and unlock status while keeping schema valid.
       allow update: if isValidUser(request.resource.data) && (
         (isOwner(uid) &&
          areImmutableFieldsUnchanged(['role', 'username', 'createdAt']) &&
@@ -474,6 +537,8 @@ service cloud.firestore {
          request.resource.data.diff(resource.data).affectedKeys().hasOnly([
            'displayName', 'bestScores', 'acProblems', 'unlockedByKey', 'keyAttempt'
          ]) &&
+         isMonotonicAcProblems(resource.data.acProblems, request.resource.data.acProblems) &&
+         isMonotonicBestScores(resource.data.bestScores, request.resource.data.bestScores) &&
          (request.resource.data.unlockedByKey == resource.data.unlockedByKey ||
           isValidStudentUnlockByKey())) ||
         (isAdmin() &&
@@ -523,46 +588,29 @@ service cloud.firestore {
     }
 
     // ========================================================================
-    // 5. Public Leaderboard (`leaderboard/{uid}`)
+    // 5. Legacy Leaderboard (`leaderboard/{uid}` — migrated to RTDB)
     // ========================================================================
     match /leaderboard/{uid} {
-      // Explicitly public read (non-PII ranking summary only).
-      allow read: if true;
-
-      allow create: if isValidLeaderboard(request.resource.data) && (
-        (isOwner(uid) &&
-         (!hasUserDoc() || currentUserData().get('username', '') == request.resource.data.username)) ||
-        isAdmin()
-      );
-
-      allow update: if isValidLeaderboard(request.resource.data) && (
-        (isOwner(uid) &&
-         request.resource.data.username == resource.data.username) ||
-        isAdmin()
-      );
-
+      // Locked to admin-only on Firestore to prevent read/write quota abuse
+      // now that live leaderboard data is served via Firebase Realtime Database.
+      allow read: if isAdmin();
+      allow create: if isAdmin() && isValidLeaderboard(request.resource.data);
+      allow update: if isAdmin() && isValidLeaderboard(request.resource.data);
       allow delete: if isAdmin();
     }
 
     // ========================================================================
-    // 6. Public Submission Status Feed (`submissions/{subId}`)
+    // 6. Legacy Submissions Feed (`submissions/{subId}` — migrated to RTDB)
     // ========================================================================
     match /submissions/{subId} {
-      // Explicitly public read (verdict & timing metadata only; zero source code).
-      allow read: if true;
-
-      // Append-only for authenticated students; must match caller's UID.
-      allow create: if isAuthenticated() &&
-        uidUnchanged() &&
-        request.resource.data.uid == request.auth.uid &&
-        isValidSubmission(request.resource.data) &&
-        (!hasUserDoc() || currentUserData().get('username', '') == request.resource.data.username);
-
+      // Locked to admin-only on Firestore to prevent read/write quota abuse
+      // now that public submission history is served via Firebase Realtime Database.
+      allow read: if isAdmin();
+      allow create: if isAdmin() && isValidSubmission(request.resource.data);
       allow update: if isAdmin() &&
         isValidSubmission(request.resource.data) &&
         uidNotModified() &&
         request.resource.data.createdAt == resource.data.createdAt;
-
       allow delete: if isAdmin();
     }
 
@@ -573,13 +621,14 @@ service cloud.firestore {
       // Only submission owner or admin can view source code and detailed test logs.
       allow read: if isDocOwner() || isAdmin();
 
+      // Strict ID format (^SUB_[A-Z0-9_]{6,36}$) and tighter 32 KB / 64 KB DoS caps.
       allow create: if isAuthenticated() &&
         uidUnchanged() &&
         request.resource.data.uid == request.auth.uid &&
-        isValidSubmissionCode(request.resource.data);
+        isValidSubmissionCode(request.resource.data, subId);
 
       allow update: if isAdmin() &&
-        isValidSubmissionCode(request.resource.data) &&
+        isValidSubmissionCode(request.resource.data, subId) &&
         uidNotModified() &&
         request.resource.data.createdAt == resource.data.createdAt;
 

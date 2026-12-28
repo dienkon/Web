@@ -50,13 +50,39 @@ function saveSubmissionsDb(list) {
   fs.writeFileSync(SUBS_DB_PATH, JSON.stringify(list, null, 2), 'utf8');
 }
 
-function sendJson(res, status, obj) {
+const ALLOWED_ORIGINS = new Set([
+  `http://localhost:${PORT}`,
+  `http://127.0.0.1:${PORT}`,
+  'https://dienkon.github.io',
+]);
+
+function getCorsHeaders(req) {
+  const origin = req.headers.origin;
+  const headers = {
+    'X-Content-Type-Options': 'nosniff',
+    'X-Frame-Options': 'DENY',
+    'Referrer-Policy': 'same-origin',
+    'Vary': 'Origin',
+  };
+  if (origin && ALLOWED_ORIGINS.has(origin)) {
+    headers['Access-Control-Allow-Origin'] = origin;
+    headers['Access-Control-Allow-Methods'] = 'GET, POST, DELETE, OPTIONS';
+    headers['Access-Control-Allow-Headers'] = 'Content-Type';
+  }
+  return headers;
+}
+
+function isOriginAllowed(req) {
+  const origin = req.headers.origin;
+  if (!origin) return true; // Same-origin direct request / curl
+  return ALLOWED_ORIGINS.has(origin);
+}
+
+function sendJson(req, res, status, obj) {
   const body = JSON.stringify(obj);
   res.writeHead(status, {
     'Content-Type': 'application/json; charset=utf-8',
-    'Access-Control-Allow-Origin': '*',
-    'Access-Control-Allow-Methods': 'GET, POST, DELETE, OPTIONS',
-    'Access-Control-Allow-Headers': 'Content-Type',
+    ...getCorsHeaders(req),
   });
   res.end(body);
 }
@@ -222,12 +248,17 @@ const server = http.createServer(async (req, res) => {
   const pathname = decodeURIComponent(urlObj.pathname);
 
   if (req.method === 'OPTIONS') {
-    res.writeHead(204, {
-      'Access-Control-Allow-Origin': '*',
-      'Access-Control-Allow-Methods': 'GET, POST, DELETE, OPTIONS',
-      'Access-Control-Allow-Headers': 'Content-Type',
-    });
+    if (!isOriginAllowed(req)) {
+      res.writeHead(403);
+      return res.end('Forbidden Origin');
+    }
+    res.writeHead(204, getCorsHeaders(req));
     return res.end();
+  }
+
+  // Enforce strict Origin allowlist on all mutating / code-execution endpoints (prevents drive-by RCE!)
+  if (req.method !== 'GET' && !isOriginAllowed(req)) {
+    return sendJson(req, res, 403, { error: 'Origin không được phép gọi Local Judge.' });
   }
 
   // API: Health & Judge capability check
@@ -235,7 +266,7 @@ const server = http.createServer(async (req, res) => {
     const hasJudge = fs.existsSync(JUDGE_EXE);
     let hasGpp = false;
     try { execFileSync('g++', ['--version'], { stdio: 'pipe' }); hasGpp = true; } catch (_) {}
-    return sendJson(res, 200, {
+    return sendJson(req, res, 200, {
       ok: true,
       mode: 'local-cpp17',
       hasJudge,
@@ -249,12 +280,15 @@ const server = http.createServer(async (req, res) => {
     try {
       const body = await parseBody(req);
       if (!body.code || !body.code.trim()) {
-        return sendJson(res, 400, { error: 'Vui lòng dán hoặc nhập mã nguồn C++ trước khi chạy thử.' });
+        return sendJson(req, res, 400, { error: 'Vui lòng dán hoặc nhập mã nguồn C++ trước khi chạy thử.' });
+      }
+      if (body.code.length > 65536) {
+        return sendJson(req, res, 400, { error: 'Mã nguồn quá lớn (tối đa 64 KB).' });
       }
       const result = await runCustomSample(body);
-      return sendJson(res, 200, result);
+      return sendJson(req, res, 200, result);
     } catch (e) {
-      return sendJson(res, 500, { error: e.message });
+      return sendJson(req, res, 500, { error: e.message });
     }
   }
 
@@ -263,13 +297,16 @@ const server = http.createServer(async (req, res) => {
     try {
       const body = await parseBody(req);
       if (!body.examId || !body.probCode || !body.code || !body.code.trim()) {
-        return sendJson(res, 400, { error: 'Thiếu thông tin đề bài, mã bài hoặc mã nguồn C++.' });
+        return sendJson(req, res, 400, { error: 'Thiếu thông tin đề bài, mã bài hoặc mã nguồn C++.' });
+      }
+      if (body.code.length > 65536) {
+        return sendJson(req, res, 400, { error: 'Mã nguồn quá lớn (tối đa 64 KB).' });
       }
       const judgeData = await runFullJudge(body);
       const student = judgeData.students && judgeData.students[0];
       const problem = student && student.problems && student.problems[0];
       if (!problem) {
-        return sendJson(res, 500, { error: 'Không nhận được kết quả chấm bài từ judge.exe' });
+        return sendJson(req, res, 500, { error: 'Không nhận được kết quả chấm bài từ judge.exe' });
       }
 
       // Compute summary verdict
@@ -298,7 +335,7 @@ const server = http.createServer(async (req, res) => {
       }
 
       const record = {
-        id: 'SUB-' + Date.now().toString(36).toUpperCase(),
+        id: 'SUB_' + Date.now().toString(36).toUpperCase() + '_' + Math.random().toString(36).slice(2, 6).toUpperCase(),
         timestamp: new Date().toISOString(),
         studentName: String(body.studentName || 'Thí sinh').trim() || 'Thí sinh',
         examId: sanitizeId(body.examId),
@@ -320,29 +357,28 @@ const server = http.createServer(async (req, res) => {
       if (db.length > 300) db.length = 300;
       saveSubmissionsDb(db);
 
-      return sendJson(res, 200, record);
+      return sendJson(req, res, 200, record);
     } catch (e) {
-      return sendJson(res, 500, { error: e.message });
+      return sendJson(req, res, 500, { error: e.message });
     }
   }
 
   // API: List submissions & compute leaderboard
   if (req.method === 'GET' && pathname === '/api/submissions') {
     const db = readSubmissionsDb();
-    return sendJson(res, 200, { submissions: db });
+    return sendJson(req, res, 200, { submissions: db });
   }
 
   if (req.method === 'DELETE' && pathname === '/api/submissions') {
     saveSubmissionsDb([]);
-    return sendJson(res, 200, { ok: true });
+    return sendJson(req, res, 200, { ok: true });
   }
 
-  // API: Download / Open Official Exam & Solution PDFs directly from bundle
-  const pdfMatch = pathname.match(/^\/api\/pdf\/(De_0[1-5])\/(exam|solution)$/);
+  // API: Serve ONLY Exam Sheet PDFs publicly (Solution PDFs remain strictly private in D:\Dowloads!)
+  const pdfMatch = pathname.match(/^\/api\/pdf\/(De_0[1-5])\/exam$/);
   if (req.method === 'GET' && pdfMatch) {
     const examId = pdfMatch[1];
-    const kind = pdfMatch[2];
-    const fname = kind === 'exam' ? `01_De_Thi_${examId}.pdf` : `02_Dap_An_Chi_Tiet_${examId}.pdf`;
+    const fname = `01_De_Thi_${examId}.pdf`;
     const fullPath = path.join(BUNDLE_DIR, examId, fname);
     if (!fs.existsSync(fullPath)) {
       res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
@@ -351,6 +387,7 @@ const server = http.createServer(async (req, res) => {
     res.writeHead(200, {
       'Content-Type': 'application/pdf',
       'Content-Disposition': `inline; filename="${fname}"`,
+      ...getCorsHeaders(req),
     });
     return fs.createReadStream(fullPath).pipe(res);
   }
@@ -363,7 +400,7 @@ const server = http.createServer(async (req, res) => {
     return res.end('404 Not Found');
   }
   const ext = path.extname(safePath).toLowerCase();
-  res.writeHead(200, { 'Content-Type': MIME[ext] || 'application/octet-stream' });
+  res.writeHead(200, { 'Content-Type': MIME[ext] || 'application/octet-stream', ...getCorsHeaders(req) });
   fs.createReadStream(safePath).pipe(res);
 });
 

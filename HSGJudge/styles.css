@@ -589,8 +589,166 @@ a:hover { text-decoration: underline; }
 .CodeMirror {
   height: 410px !important;
   font-family: "Consolas", "Cascadia Code", "Fira Code", monospace !important;
-  font-size: 13.5px;
-  line-height: 1.52;
+  font-size: var(--code-font-size, 14px) !important;
+  line-height: 1.54;
+}
+
+/* Problem Statement Dynamic Zoom */
+.problem-card {
+  --prob-font-size: 14px;
+}
+
+.problem-zoom-content {
+  font-size: var(--prob-font-size, 14px);
+  line-height: 1.62;
+}
+
+.problem-zoom-content p,
+.problem-zoom-content li,
+.problem-zoom-content td,
+.problem-zoom-content th,
+.problem-zoom-content .callout {
+  font-size: inherit;
+}
+
+.problem-zoom-content .sec-h {
+  font-size: calc(var(--prob-font-size, 14px) * 0.94);
+}
+
+.problem-zoom-content .sample-box pre {
+  font-size: calc(var(--prob-font-size, 14px) * 0.9);
+}
+
+.problem-zoom-content code.inline {
+  font-size: 0.9em;
+}
+
+.problem-zoom-content .katex {
+  font-size: 1.08em;
+}
+
+/* Compact Zoom Control Pill */
+.zoom-ctrl {
+  display: inline-flex;
+  align-items: center;
+  border: 1px solid var(--border-strong);
+  border-radius: 7px;
+  background: var(--surface);
+  overflow: hidden;
+  height: 28px;
+}
+
+.zoom-ctrl-label {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--text-muted);
+  padding: 0 7px;
+  border-right: 1px solid var(--border);
+  user-select: none;
+}
+
+.zoom-btn {
+  border: none;
+  background: transparent;
+  color: var(--text-strong);
+  font-size: 11.5px;
+  font-weight: 700;
+  padding: 0 8px;
+  height: 100%;
+  cursor: pointer;
+  transition: background 0.12s, color 0.12s;
+  font-family: inherit;
+}
+
+.zoom-btn:hover {
+  background: var(--primary-soft);
+  color: var(--primary);
+}
+
+.zoom-pct {
+  border: none;
+  border-left: 1px solid var(--border);
+  border-right: 1px solid var(--border);
+  background: var(--surface-alt);
+  color: var(--text-muted);
+  font-family: "Consolas", monospace;
+  font-size: 11px;
+  font-weight: 700;
+  padding: 0 6px;
+  height: 100%;
+  cursor: pointer;
+  min-width: 44px;
+}
+
+.zoom-pct:hover {
+  color: var(--primary);
+}
+
+/* IDE Fullscreen / Maximize Mode */
+body.ide-fullscreen-active {
+  overflow: hidden !important;
+}
+
+.ide-column.ide-fullscreen {
+  position: fixed;
+  inset: 0;
+  z-index: 70;
+  background: var(--bg);
+  padding: 12px 16px;
+  gap: 10px;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.ide-column.ide-fullscreen .ide-editor-card {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.ide-column.ide-fullscreen #codeEditorHost {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.ide-column.ide-fullscreen #codeEditorHost .CodeMirror {
+  height: 100% !important;
+  flex: 1 1 auto;
+}
+
+.ide-column.ide-fullscreen .ide-console-card {
+  flex: 0 0 auto;
+  max-height: 36vh;
+  overflow-y: auto;
+}
+
+.ide-column.ide-fullscreen .ide-console-card.console-collapsed {
+  max-height: none;
+  overflow: visible;
+  padding-top: 8px !important;
+  padding-bottom: 8px !important;
+}
+
+.ide-column.ide-fullscreen .ide-console-card.console-collapsed .console-body-wrap {
+  display: none;
+}
+
+.console-hdr-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.btn-fullscreen-active {
+  background: var(--warn-bg) !important;
+  border-color: var(--warn) !important;
+  color: var(--warn) !important;
 }
 
 .sub-tabs {
@@ -890,7 +1048,43 @@ code.inline {
   box-shadow: var(--shadow-md);
 }
 
-.modal-wide { width: min(760px, 100%); max-height: 86vh; overflow-y: auto; }
+.modal-wide { width: min(880px, 96vw); max-height: 90vh; overflow-y: auto; }
+
+.modal-code-viewer {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  padding: 18px 20px;
+}
+
+.modal-hdr {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 10px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--border);
+  flex-shrink: 0;
+}
+
+.modal-code-body {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  flex: 1 1 auto;
+  overflow-y: auto;
+}
+
+.sub-modal-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 10px;
+  flex-shrink: 0;
+}
 
 .form-group { margin-bottom: 12px; }
 .form-group label { display: block; font-size: 12.5px; font-weight: 700; color: var(--text-strong); margin-bottom: 5px; }
@@ -899,11 +1093,101 @@ code.inline {
 .err-text { color: var(--danger); font-size: 12.5px; font-weight: 600; margin: 6px 0; }
 .ok-text { color: var(--success); font-size: 12.5px; font-weight: 600; margin: 6px 0; }
 
-/* CodeMirror colored editorial snippets (readonly) */
-.cm-readonly-wrap .CodeMirror {
+/* CodeMirror readonly viewers — FIXED scrolling! */
+.cm-readonly-wrap {
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+/* Editorial snippets inside scrollable problem card: show full lines (or explicit height if very long) */
+.cm-readonly-wrap.cm-editorial-snippet .CodeMirror {
   height: auto !important;
-  max-height: 360px;
-  font-size: 12.3px !important;
+  max-height: none !important;
+  font-size: calc(var(--prob-font-size, 14px) * 0.9) !important;
+}
+
+.cm-readonly-wrap.cm-editorial-snippet.cm-tall .CodeMirror {
+  height: 380px !important;
+}
+
+/* Submission Modal Code Viewer: explicit scrollable viewport height so CodeMirror-scroll works cleanly! */
+.cm-readonly-wrap.cm-modal-scroll .CodeMirror {
+  height: min(60vh, 520px) !important;
+  max-height: none !important;
+  font-size: var(--modal-code-font-size, 13.5px) !important;
+}
+
+/* Pagination Footer */
+.pagination-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+  font-size: 12.5px;
+  color: var(--text-muted);
+}
+
+.quota-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: var(--success-bg);
+  color: var(--success);
+  font-size: 11.8px;
+  font-weight: 700;
+}
+
+/* Floating Toast Notifications */
+.toast-stack {
+  position: fixed;
+  right: 18px;
+  bottom: 18px;
+  z-index: 120;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  pointer-events: none;
+  max-width: min(380px, calc(100vw - 36px));
+}
+
+.toast-item {
+  pointer-events: auto;
+  background: var(--text-strong);
+  color: var(--surface);
+  border: 1px solid var(--border-strong);
+  border-radius: 10px;
+  padding: 9px 14px;
+  font-size: 13px;
+  font-weight: 600;
+  box-shadow: var(--shadow-md);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  animation: toastIn 0.18s ease-out;
+}
+
+.toast-item.toast-ok {
+  background: #14532d;
+  color: #f0fdf4;
+  border-color: #22c55e;
+}
+
+.toast-item.toast-warn {
+  background: #78350f;
+  color: #fffbeb;
+  border-color: #f59e0b;
+}
+
+@keyframes toastIn {
+  from { opacity: 0; transform: translateY(10px) scale(0.97); }
+  to   { opacity: 1; transform: translateY(0) scale(1); }
 }
 
 .spinner {
