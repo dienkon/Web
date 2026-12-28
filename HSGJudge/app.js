@@ -1106,13 +1106,22 @@ function applyTheme(isDark) {
   });
 }
 
+function isRoadmapCodeUnlocked(probCode) {
+  if (state.realExam.active) return false;
+  if (isAdmin()) return true;
+  return isRoadmapCodeDone(probCode);
+}
+
 function updateEditorialTabBadge(probCode) {
-  if (state.roadmapProblemsMap.has(probCode)) return;
   const edTabBtn = document.querySelector('[data-ptab="editorial"]');
-  if (edTabBtn && probCode) {
-    const unlocked = isEditorialUnlockedForUser(probCode);
-    edTabBtn.textContent = unlocked ? '🔓 Đáp án & Code Subtask' : '🔒 Đáp án (Đang khóa)';
+  if (!edTabBtn || !probCode) return;
+  if (state.roadmapProblemsMap.has(probCode)) {
+    const rmOpen = isRoadmapCodeUnlocked(probCode);
+    edTabBtn.textContent = rmOpen ? '💡 Gợi ý · 🔓 Code mẫu' : '💡 Gợi ý · 🔒 Code mẫu';
+    return;
   }
+  const unlocked = isEditorialUnlockedForUser(probCode);
+  edTabBtn.textContent = unlocked ? '🔓 Đáp án & Code Subtask' : '🔒 Đáp án (Đang khóa)';
 }
 
 function renderAuthHeader() {
@@ -2011,7 +2020,7 @@ async function renderProblemDetailPage(probCodeRaw) {
           <div class="sub-tabs">
             <button class="sub-tab ${state.activeProblemTab === 'statement' ? 'active' : ''}" data-ptab="statement">Đề bài</button>
             ${inRealExam ? '' : `
-              <button class="sub-tab ${state.activeProblemTab === 'editorial' ? 'active' : ''}" data-ptab="editorial">${isRoadmap ? '💡 Gợi ý &amp; Code mẫu (Ẩn/Hiện)' : (unlocked ? '🔓 Đáp án &amp; Code Subtask' : '🔒 Đáp án (Đang khóa)')}</button>
+              <button class="sub-tab ${state.activeProblemTab === 'editorial' ? 'active' : ''}" data-ptab="editorial">${isRoadmap ? (isRoadmapCodeUnlocked(prob.code) ? '💡 Gợi ý · 🔓 Code mẫu' : '💡 Gợi ý · 🔒 Code mẫu') : (unlocked ? '🔓 Đáp án &amp; Code Subtask' : '🔒 Đáp án (Đang khóa)')}</button>
               <button class="sub-tab ${state.activeProblemTab === 'mysubs' ? 'active' : ''}" data-ptab="mysubs">Bài nộp bài này</button>
             `}
           </div>
@@ -2322,8 +2331,10 @@ async function renderEditorialTab(prob) {
     return;
   }
 
-  // Roadmap Original Problem: Interactive Hidden-by-Default Subtask Hints + C++17 Reference Code Spoilers!
+  // Roadmap Original Problem: Hints ALWAYS available (spoiler), Reference Code C++17 100% LOCKED until AC (or Admin)!
   if (prob.isRoadmap) {
+    const codeUnlocked = isRoadmapCodeUnlocked(prob.code);
+    const bestSc = getRoadmapItemScore(prob.code);
     const hintsHtml = (prob.subtaskHints || []).map((sh, i) => {
       if (typeof sh === 'string') {
         return `
@@ -2345,10 +2356,45 @@ async function renderEditorialTab(prob) {
         </div>`;
     }).join('');
 
+    const codeSectionHtml = codeUnlocked
+      ? `
+        <div class="callout" style="border-left-color:var(--success);background:var(--success-bg);margin-top:10px;">
+          <div class="callout-title" style="color:var(--success);margin-bottom:0;">
+            🔓 Code mẫu C++17 đã được mở khóa (${isAdmin() && !isRoadmapCodeDone(prob.code) ? 'Quyền Giáo viên Admin' : 'Chúc mừng bạn đã đạt AC 100%!'})
+          </div>
+        </div>
+        <div class="spoiler-box">
+          <button type="button" class="spoiler-btn" data-rm-spoiler data-rm-code-spoiler="1">
+            <span>💻 Bấm để Hiện / Ẩn Code mẫu C++17 bài ${escapeHtml(prob.code)}</span>
+            <span class="spoiler-arrow">▼</span>
+          </button>
+          <div class="spoiler-body" style="padding:10px;">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+              <span class="tag-chip mono">C++17 · ${escapeHtml(prob.code)} · Full 100%</span>
+              <span style="display:inline-flex;gap:6px;">
+                <button type="button" class="btn btn-sm" id="btnCopyRmSol">📋 Copy Code</button>
+                <button type="button" class="btn btn-sm btn-soft" id="btnLoadRmSol">↗ Nạp vào Editor</button>
+              </span>
+            </div>
+            <div class="cm-readonly-wrap cm-editorial-snippet">
+              <div class="cm-readonly-host" id="rmSolCodeHost"></div>
+            </div>
+          </div>
+        </div>`
+      : `
+        <div class="lock-panel" style="margin-top:10px;padding:24px 18px;">
+          <div class="lock-icon">🔒</div>
+          <h3>Code mẫu C++17 bài ${escapeHtml(prob.code)} đang bị khóa 100%</h3>
+          <p style="font-size:13.2px;color:var(--text-muted);max-width:440px;margin:0 auto;">
+            Khi luyện tập, bạn chỉ được xem các <strong>Gợi ý tư duy Subtask &amp; Bẫy thường gặp</strong> ở phía trên. Hãy tự cài đặt và nộp đạt <strong>AC 100% (${prob.testCount || 20}/${prob.testCount || 20} tests)</strong> để tự động mở khóa Code mẫu C++17 chuẩn!
+          </p>
+          ${bestSc !== null && bestSc > 0 ? `<div style="margin-top:10px;"><span class="badge badge-PARTIAL mono">Điểm cao nhất hiện tại: ${bestSc.toFixed(2)} / 100đ — cố gắng đạt 100đ để mở khóa!</span></div>` : ''}
+        </div>`;
+
     host.innerHTML = `
       <div class="callout">
         <div class="callout-title">🧭 Tự luyện tư duy trước khi mở gợi ý!</div>
-        <p style="margin:0;font-size:13px;">Mọi gợi ý Subtask và Code mẫu C++17 bên dưới đều được <strong>ẩn mặc định</strong>. Hãy thử tự suy nghĩ và nộp bài trước, chỉ bấm mở từng mức gợi ý khi thật sự bí hướng!</p>
+        <p style="margin:0;font-size:13px;">Bạn có thể mở từng mức <strong>Gợi ý Subtask</strong> khi cần định hướng. Riêng <strong>Code mẫu C++17</strong> bị khóa 100% và chỉ tự mở khi bạn nộp đạt <strong>AC 100%</strong> bài này!</p>
       </div>
       <div class="sec-h">Gợi ý tư duy theo từng Subtask</div>
       ${hintsHtml}
@@ -2360,25 +2406,8 @@ async function renderEditorialTab(prob) {
           </button>
           <div class="spoiler-body">${cleanBackticks(prob.trapNote)}</div>
         </div>` : ''}
-      <div class="sec-h">Code mẫu C++17 chuẩn (Full 100% · Đã kiểm chứng ${prob.testCount || 20}/${prob.testCount || 20} tests)</div>
-      <div class="spoiler-box">
-        <button type="button" class="spoiler-btn" data-rm-spoiler data-rm-code-spoiler="1">
-          <span>💻 Bấm để Hiện / Ẩn Code mẫu C++17 bài ${escapeHtml(prob.code)}</span>
-          <span class="spoiler-arrow">▼</span>
-        </button>
-        <div class="spoiler-body" style="padding:10px;">
-          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
-            <span class="tag-chip mono">C++17 · ${escapeHtml(prob.code)} · Full 100%</span>
-            <span style="display:inline-flex;gap:6px;">
-              <button type="button" class="btn btn-sm" id="btnCopyRmSol">📋 Copy Code</button>
-              <button type="button" class="btn btn-sm btn-soft" id="btnLoadRmSol">↗ Nạp vào Editor</button>
-            </span>
-          </div>
-          <div class="cm-readonly-wrap cm-editorial-snippet">
-            <div class="cm-readonly-host" id="rmSolCodeHost"></div>
-          </div>
-        </div>
-      </div>`;
+      <div class="sec-h">Code mẫu C++17 chuẩn (Full 100% · ${prob.testCount || 20}/${prob.testCount || 20} tests)</div>
+      ${codeSectionHtml}`;
 
     renderMath(host);
     host.querySelectorAll('[data-rm-spoiler]').forEach(btn => {
@@ -2388,7 +2417,7 @@ async function renderEditorialTab(prob) {
         box.classList.toggle('open');
         if (box.classList.contains('open')) {
           renderMath(box);
-          if (btn.dataset.rmCodeSpoiler) {
+          if (btn.dataset.rmCodeSpoiler && codeUnlocked) {
             const cmHost = $('rmSolCodeHost');
             if (cmHost && !cmHost._cm) {
               const isDark = document.body.classList.contains('dark-theme');
@@ -2409,15 +2438,17 @@ async function renderEditorialTab(prob) {
       });
     });
 
-    $('btnCopyRmSol')?.addEventListener('click', () => {
-      navigator.clipboard?.writeText(prob.codeCpp || '');
-      showToast('📋 Đã sao chép code mẫu C++17', 'ok', 1600);
-    });
-    $('btnLoadRmSol')?.addEventListener('click', () => {
-      state.cmEditor?.setValue(prob.codeCpp || '');
-      if (window.innerWidth <= 960) switchMobilePane('code');
-      showToast('↗ Đã nạp code mẫu vào trình soạn thảo', 'ok', 1600);
-    });
+    if (codeUnlocked) {
+      $('btnCopyRmSol')?.addEventListener('click', () => {
+        navigator.clipboard?.writeText(prob.codeCpp || '');
+        showToast('📋 Đã sao chép code mẫu C++17', 'ok', 1600);
+      });
+      $('btnLoadRmSol')?.addEventListener('click', () => {
+        state.cmEditor?.setValue(prob.codeCpp || '');
+        if (window.innerWidth <= 960) switchMobilePane('code');
+        showToast('↗ Đã nạp code mẫu vào trình soạn thảo', 'ok', 1600);
+      });
+    }
     return;
   }
 
@@ -2870,6 +2901,10 @@ async function handleSubmit20Tests(exam, prob) {
 
     if (isRoadmap) {
       recordRoadmapLocalSubmission(prob, record);
+      updateEditorialTabBadge(prob.code);
+      if (state.route.page === 'problem' && state.route.param === prob.code && state.activeProblemTab === 'editorial') {
+        renderEditorialTab(prob);
+      }
     } else {
       const prevExamSc = getUserProblemScore(prob.code) || 0;
       recordLocalActivityHit(record.verdict, Math.max(0, Number(record.earnedPoints || 0) - prevExamSc));
@@ -2905,9 +2940,11 @@ async function handleSubmit20Tests(exam, prob) {
             renderProblemSubsTab(prob, true);
           }
           const msg = record.verdict === 'AC'
-            ? `🎉 AC 100%! Đã cộng điểm ${prob.code} lên BXH & Map chăm chỉ`
+            ? (isRoadmap
+                ? `🎉 AC 100%! Đã mở khóa Code mẫu ${prob.code} & cộng điểm BXH`
+                : `🎉 AC 100%! Đã cộng điểm ${prob.code} lên BXH & Map chăm chỉ`)
             : `☁ Đã lưu bài nộp ${res?.subId || record.id} lên Bài nộp & Hồ sơ`;
-          showToast(msg, 'ok', 2600);
+          showToast(msg, 'ok', 2800);
         })
         .catch(fbErr => {
           console.warn('Firebase sync note:', fbErr.message);
@@ -2918,7 +2955,7 @@ async function handleSubmit20Tests(exam, prob) {
         renderProblemSubsTab(prob);
       }
       if (record.verdict === 'AC') {
-        showToast(`🎉 AC 100% bài ${prob.code}! Đăng nhập để ghi điểm lên BXH lớp`, 'ok', 3000);
+        showToast(`🎉 AC 100%! Đã mở khóa Code mẫu ${prob.code} — Đăng nhập để ghi điểm BXH`, 'ok', 3200);
       }
     }
   } catch (err) {
@@ -4704,6 +4741,13 @@ async function init() {
       if (state.activeProblemTab === 'editorial' && !state.realExam.active) {
         const info = state.problemsMap.get(code);
         if (info) renderEditorialTab(info.prob);
+        else if (state.roadmapProblemsMap.has(code)) {
+          ensureRoadmapProblemLoaded(code).then(rmInfo => {
+            if (rmInfo && state.route.page === 'problem' && state.route.param === code && state.activeProblemTab === 'editorial') {
+              renderEditorialTab(rmInfo.prob);
+            }
+          }).catch(() => {});
+        }
       }
     }
   });
