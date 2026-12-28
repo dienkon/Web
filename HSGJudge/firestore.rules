@@ -1,0 +1,596 @@
+rules_version = '2';
+
+// ============================================================================
+// Assumed Data Model — HSG Online Judge (Cloud Firestore Standard Edition)
+// ============================================================================
+//
+// Authentication: Firebase Authentication (Email/Password behind Username UI).
+// Admin Authority: Bootstrapped root Admin UID (`keB3Fu3zTKf7uq0gDdrtDTsv3fS2`),
+// trusted Firebase Auth custom claim (`admin == true` or `role == 'admin'`), OR
+// existing `users/{request.auth.uid}.role == 'admin'` (students can never
+// self-assign or escalate `role`).
+//
+// 1. Collection: users
+//    Document ID: {uid} (matches Firebase Auth UID)
+//    Access: Read by owner or admin; Create by owner (role=='student',
+//            unlockedByKey==false) or admin (schema-validated); Update by owner
+//            (restricted fields + server-verified unlockKey transition) or admin;
+//            Delete by admin.
+//    Fields:
+//      - username: string (required, immutable, 3-24 chars ^[a-z0-9_]{3,24}$)
+//      - displayName: string (required, 1-50 chars)
+//      - role: string (required, 'student' | 'admin'; immutable for non-admin)
+//      - unlockedByKey: bool (required; false on create; false->true for owner
+//                             ONLY when keyAttempt matches config/secrets.unlockKey)
+//      - keyAttempt: string (optional, 0-128 chars; '' or omitted on create)
+//      - acProblems: map<probCode, bool> (required, <= 15 known problem keys;
+//                                         empty on student create)
+//      - bestScores: map<probCode, number[0..7]> (required, <= 15 known problem
+//                                                 keys; empty on student create)
+//      - createdAt: string (required, immutable, ISO 8601 date string, 19-40 chars)
+//
+// 2. Document: config/locks
+//    Access: Public read (explicitly requested for lock UI state; zero PII);
+//            Create/Update/Delete by admin only.
+//    Fields:
+//      - globalUnlockAll: bool (required)
+//      - autoUnlockOnAC: bool (required)
+//      - unlockedProblems: map<probCode, bool> (required, <= 15 known problem keys)
+//      - updatedAt: string (required, ISO 8601 date string, 19-40 chars)
+//
+// 3. Document: config/secrets
+//    Access: Strictly admin read/write only. Never readable by students or guests.
+//    Fields:
+//      - unlockKey: string (required, 0-128 chars; empty string disables key unlock)
+//      - updatedAt: string (required, ISO 8601 date string, 19-40 chars)
+//
+// 4. Collection: editorials
+//    Document ID: {probCode} (e.g., CHIA3, CAUTHANG; ^[A-Z0-9_]{2,32}$)
+//    Access: List by admin only (blocks bulk scraping). Get by admin OR
+//            authenticated student meeting >= 1 unlock condition via
+//            config/locks or users/{uid}. Create/Update/Delete by admin only.
+//    Fields:
+//      - analysisHtml: string (required, <= 65536 chars)
+//      - subtaskSolutions: list (required, <= 10 items)
+//      - code / probCode / examId: string (optional, 1-32 chars)
+//      - name / optComplexity / mathBoxTitle / trapTitle: string (optional, <= 500 chars)
+//      - mathBoxHtml / trapHtml / trapSummary: string (optional, <= 65536 chars)
+//      - teachingPlan: list (optional, <= 20 items)
+//      - createdAt / updatedAt: string (optional, ISO 8601 date string, 19-40 chars)
+//
+// 5. Collection: leaderboard
+//    Document ID: {uid} (matches Firebase Auth UID)
+//    Access: Public read (explicitly requested for public rankings; zero PII);
+//            Create/Update by owner or admin; Delete by admin only.
+//    Fields:
+//      - username: string (required, immutable for owner, ^[a-z0-9_]{3,24}$)
+//      - displayName: string (required, 1-50 chars)
+//      - scores: map<probCode, number[0..7]> (required, <= 15 known problem keys)
+//      - totalPoints: number (required, 0..100)
+//      - solvedCount: int (required, 0..15)
+//      - updatedAt: string (required, ISO 8601 date string, 19-40 chars)
+//
+// 6. Collection: submissions
+//    Document ID: {subId}
+//    Access: Public read (explicitly requested for public Status feed; zero PII
+//            and zero source code); Create by authenticated owner; Update/Delete
+//            by admin only.
+//    Fields:
+//      - uid: string (required, immutable, == request.auth.uid on create)
+//      - username: string (required, ^[a-z0-9_]{3,24}$)
+//      - displayName: string (required, 1-50 chars)
+//      - examId: string (required, ^[A-Za-z0-9_-]{2,24}$)
+//      - probCode: string (required, known problem code)
+//      - verdict: string (required, valid judge verdict enum)
+//      - earnedPoints: number (required, 0..7, <= maxPoints)
+//      - maxPoints: number (required, 0..7)
+//      - acTests: int (required, 0..20, <= totalTests)
+//      - totalTests: int (required, 0..20)
+//      - maxCpuMs: int (required, 0..120000)
+//      - maxMemMB: number (required, 0..2048)
+//      - scoreMode: string (required, 1-32 chars ^[a-z0-9_-]{1,32}$)
+//      - createdAt: string (required, immutable, ISO 8601 date string, 19-40 chars)
+//
+// 7. Collection: submission_codes
+//    Document ID: {subId}
+//    Access: Read by document owner (`resource.data.uid == request.auth.uid`)
+//            or admin only (prevents source code theft); Create by authenticated
+//            owner; Update/Delete by admin only.
+//    Fields:
+//      - uid: string (required, immutable, == request.auth.uid on create)
+//      - probCode: string (required, known problem code)
+//      - code: string (required, 1..65536 chars)
+//      - resultJson: string (required, 0..131072 chars)
+//      - createdAt: string (required, immutable, ISO 8601 date string, 19-40 chars)
+//
+// ============================================================================
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ========================================================================
+    // Helper Functions — Authentication, Identity & RBAC
+    // ========================================================================
+
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function isDocOwner() {
+      return isAuthenticated() &&
+        resource != null &&
+        resource.data.uid == request.auth.uid;
+    }
+
+    function uidUnchanged() {
+      return !('uid' in request.resource.data) ||
+        request.resource.data.uid == request.auth.uid;
+    }
+
+    function uidNotModified() {
+      return !('uid' in request.resource.data) ||
+        request.resource.data.uid == resource.data.uid;
+    }
+
+    function hasUserDoc() {
+      return isAuthenticated() &&
+        exists(/databases/$(database)/documents/users/$(request.auth.uid));
+    }
+
+    function currentUserData() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
+    }
+
+    function hasLocksDoc() {
+      return exists(/databases/$(database)/documents/config/locks);
+    }
+
+    // Trusted Admin Check:
+    // Checks bootstrapped root Admin UID and Firebase Auth custom claims first
+    // (0 reads), then falls back to pre-existing `users/{uid}.role == 'admin'`
+    // (1 cached read).
+    function isAdmin() {
+      return isAuthenticated() && (
+        request.auth.uid == 'keB3Fu3zTKf7uq0gDdrtDTsv3fS2' ||
+        request.auth.token.get('admin', false) == true ||
+        request.auth.token.get('role', '') == 'admin' ||
+        (hasUserDoc() && currentUserData().get('role', '') == 'admin')
+      );
+    }
+
+    // ========================================================================
+    // Helper Functions — Schema & Data Primitives
+    // ========================================================================
+
+    function areImmutableFieldsUnchanged(fields) {
+      return !request.resource.data.diff(resource.data).affectedKeys().hasAny(fields);
+    }
+
+    function isValidUsername(val) {
+      return val is string &&
+        val.size() >= 3 && val.size() <= 24 &&
+        val.matches('^[a-z0-9_]{3,24}$');
+    }
+
+    function isValidDisplayName(val) {
+      return val is string &&
+        val.size() >= 1 && val.size() <= 50;
+    }
+
+    // Validates ISO 8601 date string format (e.g., 2026-12-28T05:30:58.123Z).
+    function isValidIsoDateString(val) {
+      return val is string &&
+        val.size() >= 19 && val.size() <= 40 &&
+        val.matches('^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d{1,9})?(Z|[+-]\\d{2}:\\d{2})$');
+    }
+
+    function isValidOptionalString(data, field, minLen, maxLen) {
+      return !(field in data) ||
+        (data[field] is string &&
+         data[field].size() >= minLen &&
+         data[field].size() <= maxLen);
+    }
+
+    function validProblemCodes() {
+      return [
+        'CHIA3', 'TANSUAT', 'CAUTHANG',
+        'MATKHAU', 'DOANCON', 'CATGO',
+        'SONT', 'HAICON', 'THUVANG',
+        'UOCSO', 'PHONGHOP', 'BALO',
+        'XAUDOIXUNG', 'DEMCAP', 'DAYTANG'
+      ];
+    }
+
+    function isValidBoolMapEntry(m, code) {
+      return !(code in m) || m[code] is bool;
+    }
+
+    function isValidScoreMapEntry(m, code) {
+      return !(code in m) || (m[code] is number && m[code] >= 0 && m[code] <= 7);
+    }
+
+    // Strictly validates map<probCode, bool> against known HSG problem codes
+    // to prevent arbitrary key/value stuffing and 1MB DoS payloads.
+    function isValidBoolProblemMap(m) {
+      return m is map &&
+        m.size() <= 15 &&
+        (m.size() == 0 || (
+          m.keys().hasOnly(validProblemCodes()) &&
+          isValidBoolMapEntry(m, 'CHIA3') &&
+          isValidBoolMapEntry(m, 'TANSUAT') &&
+          isValidBoolMapEntry(m, 'CAUTHANG') &&
+          isValidBoolMapEntry(m, 'MATKHAU') &&
+          isValidBoolMapEntry(m, 'DOANCON') &&
+          isValidBoolMapEntry(m, 'CATGO') &&
+          isValidBoolMapEntry(m, 'SONT') &&
+          isValidBoolMapEntry(m, 'HAICON') &&
+          isValidBoolMapEntry(m, 'THUVANG') &&
+          isValidBoolMapEntry(m, 'UOCSO') &&
+          isValidBoolMapEntry(m, 'PHONGHOP') &&
+          isValidBoolMapEntry(m, 'BALO') &&
+          isValidBoolMapEntry(m, 'XAUDOIXUNG') &&
+          isValidBoolMapEntry(m, 'DEMCAP') &&
+          isValidBoolMapEntry(m, 'DAYTANG')
+        ));
+    }
+
+    // Strictly validates map<probCode, number[0..7]> against known HSG problem codes.
+    function isValidScoreProblemMap(m) {
+      return m is map &&
+        m.size() <= 15 &&
+        (m.size() == 0 || (
+          m.keys().hasOnly(validProblemCodes()) &&
+          isValidScoreMapEntry(m, 'CHIA3') &&
+          isValidScoreMapEntry(m, 'TANSUAT') &&
+          isValidScoreMapEntry(m, 'CAUTHANG') &&
+          isValidScoreMapEntry(m, 'MATKHAU') &&
+          isValidScoreMapEntry(m, 'DOANCON') &&
+          isValidScoreMapEntry(m, 'CATGO') &&
+          isValidScoreMapEntry(m, 'SONT') &&
+          isValidScoreMapEntry(m, 'HAICON') &&
+          isValidScoreMapEntry(m, 'THUVANG') &&
+          isValidScoreMapEntry(m, 'UOCSO') &&
+          isValidScoreMapEntry(m, 'PHONGHOP') &&
+          isValidScoreMapEntry(m, 'BALO') &&
+          isValidScoreMapEntry(m, 'XAUDOIXUNG') &&
+          isValidScoreMapEntry(m, 'DEMCAP') &&
+          isValidScoreMapEntry(m, 'DAYTANG')
+        ));
+    }
+
+    // ========================================================================
+    // Domain Validators (Used in BOTH create and update rules)
+    // ========================================================================
+
+    function isValidUser(data) {
+      return data.keys().hasAll([
+          'username', 'displayName', 'role', 'unlockedByKey',
+          'acProblems', 'bestScores', 'createdAt'
+        ]) &&
+        data.keys().hasOnly([
+          'username', 'displayName', 'role', 'unlockedByKey',
+          'keyAttempt', 'acProblems', 'bestScores', 'createdAt'
+        ]) &&
+        isValidUsername(data.username) &&
+        isValidDisplayName(data.displayName) &&
+        data.role is string && data.role in ['student', 'admin'] &&
+        data.unlockedByKey is bool &&
+        isValidOptionalString(data, 'keyAttempt', 0, 128) &&
+        isValidBoolProblemMap(data.acProblems) &&
+        isValidScoreProblemMap(data.bestScores) &&
+        isValidIsoDateString(data.createdAt);
+    }
+
+    // Verifies server-side that a student's `unlockedByKey: false -> true`
+    // transition matches the secret unlock key stored in `config/secrets`.
+    // Rejects empty keys so an unset/blank unlockKey can never be bypassed.
+    function isValidStudentUnlockByKey() {
+      let secretExists = exists(/databases/$(database)/documents/config/secrets);
+      let secretKey = secretExists
+        ? get(/databases/$(database)/documents/config/secrets).data.get('unlockKey', '')
+        : '';
+      return resource.data.unlockedByKey == false &&
+        request.resource.data.unlockedByKey == true &&
+        'keyAttempt' in request.resource.data &&
+        request.resource.data.keyAttempt is string &&
+        request.resource.data.keyAttempt.size() >= 1 &&
+        request.resource.data.keyAttempt.size() <= 128 &&
+        secretKey is string &&
+        secretKey.size() >= 1 &&
+        request.resource.data.keyAttempt == secretKey;
+    }
+
+    function isValidConfigLocks(data) {
+      return data.keys().hasAll([
+          'globalUnlockAll', 'autoUnlockOnAC', 'unlockedProblems', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'globalUnlockAll', 'autoUnlockOnAC', 'unlockedProblems', 'updatedAt'
+        ]) &&
+        data.globalUnlockAll is bool &&
+        data.autoUnlockOnAC is bool &&
+        isValidBoolProblemMap(data.unlockedProblems) &&
+        isValidIsoDateString(data.updatedAt);
+    }
+
+    function isValidConfigSecrets(data) {
+      return data.keys().hasAll(['unlockKey', 'updatedAt']) &&
+        data.keys().hasOnly(['unlockKey', 'updatedAt']) &&
+        data.unlockKey is string && data.unlockKey.size() <= 128 &&
+        isValidIsoDateString(data.updatedAt);
+    }
+
+    function isValidEditorial(data, probCode) {
+      return probCode.matches('^[A-Z0-9_]{2,32}$') &&
+        data.keys().hasAll(['analysisHtml', 'subtaskSolutions']) &&
+        data.keys().hasOnly([
+          'code', 'probCode', 'examId', 'name', 'optComplexity', 'trapSummary',
+          'analysisHtml', 'mathBoxTitle', 'mathBoxHtml', 'subtaskSolutions',
+          'trapTitle', 'trapHtml', 'teachingPlan', 'createdAt', 'updatedAt'
+        ]) &&
+        data.analysisHtml is string && data.analysisHtml.size() <= 65536 &&
+        data.subtaskSolutions is list && data.subtaskSolutions.size() <= 10 &&
+        isValidOptionalString(data, 'code', 1, 32) &&
+        isValidOptionalString(data, 'probCode', 1, 32) &&
+        isValidOptionalString(data, 'examId', 1, 32) &&
+        isValidOptionalString(data, 'name', 1, 500) &&
+        isValidOptionalString(data, 'optComplexity', 0, 500) &&
+        isValidOptionalString(data, 'mathBoxTitle', 0, 500) &&
+        isValidOptionalString(data, 'trapTitle', 0, 500) &&
+        isValidOptionalString(data, 'mathBoxHtml', 0, 65536) &&
+        isValidOptionalString(data, 'trapHtml', 0, 65536) &&
+        isValidOptionalString(data, 'trapSummary', 0, 65536) &&
+        (!('teachingPlan' in data) || (data.teachingPlan is list && data.teachingPlan.size() <= 20)) &&
+        (!('createdAt' in data) || isValidIsoDateString(data.createdAt)) &&
+        (!('updatedAt' in data) || isValidIsoDateString(data.updatedAt));
+    }
+
+    // Editorial unlock helpers (at most 2 unique cached document reads total:
+    // `config/locks` and `users/{request.auth.uid}`).
+    function isUnlockedByLocks(probCode) {
+      let locks = get(/databases/$(database)/documents/config/locks).data;
+      let unlockedMap = locks.get('unlockedProblems', {});
+      return locks.get('globalUnlockAll', false) == true ||
+        (unlockedMap is map &&
+         probCode in unlockedMap &&
+         unlockedMap[probCode] == true);
+    }
+
+    function isUnlockedByStudentKey() {
+      let userData = get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
+      return userData.get('unlockedByKey', false) == true;
+    }
+
+    function isUnlockedByStudentAC(probCode) {
+      let locks = get(/databases/$(database)/documents/config/locks).data;
+      let userData = get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
+      let acMap = userData.get('acProblems', {});
+      return locks.get('autoUnlockOnAC', false) == true &&
+        acMap is map &&
+        probCode in acMap &&
+        acMap[probCode] == true;
+    }
+
+    function canStudentReadEditorial(probCode) {
+      return isAuthenticated() && (
+        (hasLocksDoc() && isUnlockedByLocks(probCode)) ||
+        (hasUserDoc() && isUnlockedByStudentKey()) ||
+        (hasLocksDoc() && hasUserDoc() && isUnlockedByStudentAC(probCode))
+      );
+    }
+
+    function isValidLeaderboard(data) {
+      return data.keys().hasAll([
+          'username', 'displayName', 'scores',
+          'totalPoints', 'solvedCount', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'username', 'displayName', 'scores',
+          'totalPoints', 'solvedCount', 'updatedAt'
+        ]) &&
+        isValidUsername(data.username) &&
+        isValidDisplayName(data.displayName) &&
+        isValidScoreProblemMap(data.scores) &&
+        data.totalPoints is number && data.totalPoints >= 0 && data.totalPoints <= 100 &&
+        data.solvedCount is int && data.solvedCount >= 0 && data.solvedCount <= 15 &&
+        isValidIsoDateString(data.updatedAt);
+    }
+
+    function isValidSubmission(data) {
+      return data.keys().hasAll([
+          'uid', 'username', 'displayName', 'examId', 'probCode', 'verdict',
+          'earnedPoints', 'maxPoints', 'acTests', 'totalTests',
+          'maxCpuMs', 'maxMemMB', 'scoreMode', 'createdAt'
+        ]) &&
+        data.keys().hasOnly([
+          'uid', 'username', 'displayName', 'examId', 'probCode', 'verdict',
+          'earnedPoints', 'maxPoints', 'acTests', 'totalTests',
+          'maxCpuMs', 'maxMemMB', 'scoreMode', 'createdAt'
+        ]) &&
+        data.uid is string && data.uid.size() >= 1 && data.uid.size() <= 128 &&
+        isValidUsername(data.username) &&
+        isValidDisplayName(data.displayName) &&
+        data.examId is string && data.examId.matches('^[A-Za-z0-9_-]{2,24}$') &&
+        data.probCode is string && data.probCode in validProblemCodes() &&
+        data.verdict is string &&
+        data.verdict in ['AC', 'WA', 'TLE', 'MLE', 'RTE', 'CE', 'NO_OUT', 'PARTIAL', 'IE', 'SE'] &&
+        data.earnedPoints is number && data.earnedPoints >= 0 && data.earnedPoints <= 7 &&
+        data.maxPoints is number && data.maxPoints >= 0 && data.maxPoints <= 7 &&
+        data.earnedPoints <= data.maxPoints &&
+        data.acTests is int && data.acTests >= 0 && data.acTests <= 20 &&
+        data.totalTests is int && data.totalTests >= 0 && data.totalTests <= 20 &&
+        data.acTests <= data.totalTests &&
+        data.maxCpuMs is int && data.maxCpuMs >= 0 && data.maxCpuMs <= 120000 &&
+        data.maxMemMB is number && data.maxMemMB >= 0 && data.maxMemMB <= 2048 &&
+        data.scoreMode is string && data.scoreMode.matches('^[a-z0-9_-]{1,32}$') &&
+        isValidIsoDateString(data.createdAt);
+    }
+
+    function isValidSubmissionCode(data) {
+      return data.keys().hasAll(['uid', 'probCode', 'code', 'resultJson', 'createdAt']) &&
+        data.keys().hasOnly(['uid', 'probCode', 'code', 'resultJson', 'createdAt']) &&
+        data.uid is string && data.uid.size() >= 1 && data.uid.size() <= 128 &&
+        data.probCode is string && data.probCode in validProblemCodes() &&
+        data.code is string && data.code.size() >= 1 && data.code.size() <= 65536 &&
+        data.resultJson is string && data.resultJson.size() <= 131072 &&
+        isValidIsoDateString(data.createdAt);
+    }
+
+    // ========================================================================
+    // 1. User Profiles (`users/{uid}`)
+    // ========================================================================
+    match /users/{uid} {
+      // Owner reads own profile (0 extra reads); admin can read/list all users.
+      allow read: if isOwner(uid) || isAdmin();
+
+      // Newly registered students can create their own profile, strictly locked
+      // to `role == 'student'`, `unlockedByKey == false`, and empty score maps.
+      // Existing/bootstrapped admins may also create schema-valid user profiles
+      // (including initializing their own `role == 'admin'` profile document).
+      allow create: if isValidUser(request.resource.data) && (
+        (isOwner(uid) &&
+         request.resource.data.role == 'student' &&
+         request.resource.data.unlockedByKey == false &&
+         request.resource.data.acProblems.size() == 0 &&
+         request.resource.data.bestScores.size() == 0 &&
+         (!('keyAttempt' in request.resource.data) || request.resource.data.keyAttempt == '')) ||
+        isAdmin()
+      );
+
+      // Owner can update displayName, bestScores, acProblems, and can only flip
+      // unlockedByKey from false -> true with a valid keyAttempt matching
+      // config/secrets.unlockKey. Role, username, and createdAt are immutable.
+      // Admin can manage roles and unlock status while keeping schema valid.
+      allow update: if isValidUser(request.resource.data) && (
+        (isOwner(uid) &&
+         areImmutableFieldsUnchanged(['role', 'username', 'createdAt']) &&
+         request.resource.data.role == resource.data.role &&
+         request.resource.data.username == resource.data.username &&
+         request.resource.data.createdAt == resource.data.createdAt &&
+         request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+           'displayName', 'bestScores', 'acProblems', 'unlockedByKey', 'keyAttempt'
+         ]) &&
+         (request.resource.data.unlockedByKey == resource.data.unlockedByKey ||
+          isValidStudentUnlockByKey())) ||
+        (isAdmin() &&
+         request.resource.data.username == resource.data.username &&
+         request.resource.data.createdAt == resource.data.createdAt)
+      );
+
+      allow delete: if isAdmin();
+    }
+
+    // ========================================================================
+    // 2. Global Lock Configuration (`config/locks`)
+    // ========================================================================
+    match /config/locks {
+      // Explicitly public read so UI can display problem lock/unlock badges.
+      allow read: if true;
+      allow create: if isAdmin() && isValidConfigLocks(request.resource.data);
+      allow update: if isAdmin() && isValidConfigLocks(request.resource.data);
+      allow delete: if isAdmin();
+    }
+
+    // ========================================================================
+    // 3. Teacher Secret Unlock Key (`config/secrets`)
+    // ========================================================================
+    match /config/secrets {
+      // Strictly isolated to admins — students and guests can NEVER read or write.
+      allow read: if isAdmin();
+      allow create: if isAdmin() && isValidConfigSecrets(request.resource.data);
+      allow update: if isAdmin() && isValidConfigSecrets(request.resource.data);
+      allow delete: if isAdmin();
+    }
+
+    // ========================================================================
+    // 4. Problem Editorials & Subtask Solutions (`editorials/{probCode}`)
+    // ========================================================================
+    match /editorials/{probCode} {
+      // Block collection-wide `list` for non-admins to prevent bulk scraping.
+      allow list: if isAdmin();
+
+      // Single-document `get` allowed for admins or authenticated students who
+      // satisfy at least one lock/key/AC unlock condition (<= 2 unique gets).
+      allow get: if isAdmin() || canStudentReadEditorial(probCode);
+
+      allow create: if isAdmin() && isValidEditorial(request.resource.data, probCode);
+      allow update: if isAdmin() && isValidEditorial(request.resource.data, probCode);
+      allow delete: if isAdmin();
+    }
+
+    // ========================================================================
+    // 5. Public Leaderboard (`leaderboard/{uid}`)
+    // ========================================================================
+    match /leaderboard/{uid} {
+      // Explicitly public read (non-PII ranking summary only).
+      allow read: if true;
+
+      allow create: if isValidLeaderboard(request.resource.data) && (
+        (isOwner(uid) &&
+         (!hasUserDoc() || currentUserData().get('username', '') == request.resource.data.username)) ||
+        isAdmin()
+      );
+
+      allow update: if isValidLeaderboard(request.resource.data) && (
+        (isOwner(uid) &&
+         request.resource.data.username == resource.data.username) ||
+        isAdmin()
+      );
+
+      allow delete: if isAdmin();
+    }
+
+    // ========================================================================
+    // 6. Public Submission Status Feed (`submissions/{subId}`)
+    // ========================================================================
+    match /submissions/{subId} {
+      // Explicitly public read (verdict & timing metadata only; zero source code).
+      allow read: if true;
+
+      // Append-only for authenticated students; must match caller's UID.
+      allow create: if isAuthenticated() &&
+        uidUnchanged() &&
+        request.resource.data.uid == request.auth.uid &&
+        isValidSubmission(request.resource.data) &&
+        (!hasUserDoc() || currentUserData().get('username', '') == request.resource.data.username);
+
+      allow update: if isAdmin() &&
+        isValidSubmission(request.resource.data) &&
+        uidNotModified() &&
+        request.resource.data.createdAt == resource.data.createdAt;
+
+      allow delete: if isAdmin();
+    }
+
+    // ========================================================================
+    // 7. Private Submission Source Code & Test Details (`submission_codes/{subId}`)
+    // ========================================================================
+    match /submission_codes/{subId} {
+      // Only submission owner or admin can view source code and detailed test logs.
+      allow read: if isDocOwner() || isAdmin();
+
+      allow create: if isAuthenticated() &&
+        uidUnchanged() &&
+        request.resource.data.uid == request.auth.uid &&
+        isValidSubmissionCode(request.resource.data);
+
+      allow update: if isAdmin() &&
+        isValidSubmissionCode(request.resource.data) &&
+        uidNotModified() &&
+        request.resource.data.createdAt == resource.data.createdAt;
+
+      allow delete: if isAdmin();
+    }
+
+    // ========================================================================
+    // Default Deny Fallback
+    // ========================================================================
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

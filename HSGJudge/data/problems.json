@@ -1,0 +1,665 @@
+[
+  {
+    "id": "De_01",
+    "num": "01",
+    "title": "ĐỀ LUYỆN THI HSG CẤP TỈNH THPT — ĐỀ SỐ 01",
+    "theme": "Số học sơ cấp · Tần suất & Sắp xếp · Quy hoạch động 1D cơ bản",
+    "duration": "180 phút",
+    "roadmapIntro": "Đề số 01 mở đầu chuỗi 5 đề nhập môn HSG Tin học THPT với cấu trúc kinh điển không sử dụng đồ thị: Bài 1 củng cố tư duy công thức toán $O(1)$ và kiểu số nguyên 64-bit; Bài 2 rèn kỹ năng xử lý tần suất khi miền giá trị lớn ($10^9$); Bài 3 giới thiệu bài toán Quy hoạch động 1 chiều (1D DP) nền tảng kết hợp xử lý vật cản và phép chia lấy dư.",
+    "problems": [
+      {
+        "code": "CHIA3",
+        "name": "Đếm bội số trong đoạn",
+        "points": "6,0",
+        "diffLabel": "Mức độ: Dễ · Số học sơ cấp",
+        "diffClass": "diff-easy",
+        "timeLimit": "1,0 giây",
+        "memLimit": "256 MB",
+        "shortLimit": "$1 \\le L \\le R \\le 10^{15}$, $1 \\le K \\le 10^9$",
+        "coreTopic": "Công thức chia nguyên $O(1)$, số nguyên 64-bit",
+        "statementHtml": "\n          <p>Cho ba số nguyên dương $L, R$ và $K$ ($1 \\le L \\le R \\le 10^{15}$, $1 \\le K \\le 10^9$).</p>\n          <p><strong>Yêu cầu:</strong> Hãy đếm xem trong đoạn các số nguyên $[L, R]$ có bao nhiêu số nguyên chia hết cho $K$.</p>\n        ",
+        "inputHtml": "<li>Một dòng duy nhất chứa ba số nguyên dương $L, R, K$ cách nhau bởi dấu cách.</li>",
+        "outputHtml": "<li>Ghi một số nguyên duy nhất là số lượng số chia hết cho $K$ trong đoạn $[L, R]$.</li>",
+        "subtasksTable": [
+          [
+            "Subtask 1",
+            "50% (3,0 điểm)",
+            "$1 \\le L \\le R \\le 10^6$, $1 \\le K \\le 10^6$."
+          ],
+          [
+            "Subtask 2",
+            "50% (3,0 điểm)",
+            "$1 \\le L \\le R \\le 10^{15}$, $1 \\le K \\le 10^9$."
+          ]
+        ],
+        "samples": [
+          {
+            "inp": "3 15 4",
+            "out": "3"
+          },
+          {
+            "inp": "10 10 5",
+            "out": "1"
+          }
+        ],
+        "sampleNoteHtml": "<p><strong>Ví dụ 1:</strong> Trong đoạn $[3, 15]$ có $3$ số chia hết cho $4$ là $4, 8, 12$.<br/><strong>Ví dụ 2:</strong> Số $10$ chia hết cho $5$ nên kết quả là $1$.</p>",
+        "testCount": 20
+      },
+      {
+        "code": "TANSUAT",
+        "name": "Chọn lô hàng tối đa",
+        "points": "7,0",
+        "diffLabel": "Mức độ: Vừa sức · Tần suất & Sắp xếp",
+        "diffClass": "diff-med",
+        "timeLimit": "1,0 giây",
+        "memLimit": "256 MB",
+        "shortLimit": "$1 \\le M \\le n \\le 10^5$, $1 \\le a_i \\le 10^9$",
+        "coreTopic": "Mảng đếm tần suất, sắp xếp đếm đoạn liên tiếp",
+        "statementHtml": "\n          <p>Một kho hàng chứa $n$ kiện hàng được đánh số từ $1$ đến $n$. Kiện hàng thứ $i$ mang mã loại hàng là số nguyên dương $a_i$ ($1 \\le a_i \\le 10^9$). Các kiện hàng có cùng mã số thì thuộc cùng một loại hàng.</p>\n          <p>Một xe tải trong ngày chỉ chở được tối đa $M$ kiện hàng. Để thuận tiện kiểm kê, bác tài chỉ được chọn <strong>đúng một</strong> mã loại hàng và phải nhận <strong>toàn bộ</strong> các kiện hàng mang mã loại đó trong kho (nếu số kiện hàng của mã đó lớn hơn $M$ thì không được chọn).</p>\n          <p><strong>Yêu cầu:</strong> Hãy tìm số lượng kiện hàng lớn nhất mà bác tài có thể nhận chở. Nếu không có mã loại hàng nào thỏa mãn thì ghi <code class=\"inline\">0</code>.</p>\n        ",
+        "inputHtml": "\n          <li>Dòng thứ nhất chứa hai số nguyên dương $n$ và $M$ ($1 \\le M \\le n \\le 10^5$).</li>\n          <li>Dòng thứ hai chứa $n$ số nguyên dương $a_1, a_2, \\dots, a_n$ ($1 \\le a_i \\le 10^9$).</li>\n        ",
+        "outputHtml": "<li>Ghi một số nguyên duy nhất là số kiện hàng lớn nhất tìm được.</li>",
+        "subtasksTable": [
+          [
+            "Subtask 1",
+            "30% (2,1 điểm)",
+            "$n \\le 1000$, $1 \\le a_i \\le 10^5$."
+          ],
+          [
+            "Subtask 2",
+            "30% (2,1 điểm)",
+            "$n \\le 10^5$, $1 \\le a_i \\le 10^5$."
+          ],
+          [
+            "Subtask 3",
+            "40% (2,8 điểm)",
+            "$n \\le 10^5$, $1 \\le a_i \\le 10^9$."
+          ]
+        ],
+        "samples": [
+          {
+            "inp": "10 3\n5 2 5 7 2 5 5 7 2 9",
+            "out": "3"
+          },
+          {
+            "inp": "6 2\n4 4 4 7 7 7",
+            "out": "0"
+          }
+        ],
+        "sampleNoteHtml": "<p><strong>Ví dụ 1:</strong> Mã $5$ có $4$ kiện ($> 3$, loại), mã $2$ có $3$ kiện ($\\le 3$), mã $7$ có $2$ kiện, mã $9$ có $1$ kiện $\\Rightarrow$ chọn mã $2$ được $3$ kiện.<br/><strong>Ví dụ 2:</strong> Cả hai mã $4$ và $7$ đều có $3$ kiện ($> 2$) nên không chọn được mã nào, kết quả là $0$.</p>",
+        "testCount": 20
+      },
+      {
+        "code": "CAUTHANG",
+        "name": "Leo cầu thang tránh bậc hỏng",
+        "points": "7,0",
+        "diffLabel": "Mức độ: Hơi khó xíu · DP 1D cơ bản",
+        "diffClass": "diff-hard",
+        "timeLimit": "1,0 giây",
+        "memLimit": "256 MB",
+        "shortLimit": "$1 \\le n \\le 10^5$, $0 \\le k \\le n$",
+        "coreTopic": "Quy hoạch động 1 chiều (1D DP), phép toán modulo $10^9+7$",
+        "statementHtml": "\n          <p>Một cầu thang có $n$ bậc được đánh số từ $1$ đến $n$. Ban đầu, Nam đứng ở mặt đất (coi là bậc $0$). Ở mỗi bước, Nam có thể bước lên $1$, $2$ hoặc $3$ bậc liên tiếp (từ bậc $i$ bước lên bậc $i+1$, $i+2$ hoặc $i+3$).</p>\n          <p>Tuy nhiên, có $k$ bậc thang bị hỏng nên Nam tuyệt đối không được bước lên các bậc đó.</p>\n          <p><strong>Yêu cầu:</strong> Hãy tính số cách khác nhau để Nam đi từ bậc $0$ lên đến đúng bậc $n$. Vì kết quả có thể rất lớn, hãy in ra phần dư của số cách khi chia cho $10^9 + 7$.</p>\n        ",
+        "inputHtml": "\n          <li>Dòng thứ nhất chứa hai số nguyên $n$ và $k$ ($1 \\le n \\le 10^5$, $0 \\le k \\le n$).</li>\n          <li>Dòng thứ hai (nếu $k > 0$) chứa $k$ số nguyên phân biệt trong đoạn $[1, n]$ là chỉ số của các bậc bị hỏng.</li>\n        ",
+        "outputHtml": "<li>Ghi một số nguyên duy nhất là số cách đi chia lấy dư cho $10^9 + 7$.</li>",
+        "subtasksTable": [
+          [
+            "Subtask 1",
+            "30% (2,1 điểm)",
+            "$1 \\le n \\le 20$, $k = 0$ (không có bậc hỏng)."
+          ],
+          [
+            "Subtask 2",
+            "30% (2,1 điểm)",
+            "$1 \\le n \\le 10^5$, $k = 0$."
+          ],
+          [
+            "Subtask 3",
+            "40% (2,8 điểm)",
+            "$1 \\le n \\le 10^5$, $0 \\le k \\le n$."
+          ]
+        ],
+        "samples": [
+          {
+            "inp": "4 1\n2",
+            "out": "3"
+          },
+          {
+            "inp": "5 3\n2 3 4",
+            "out": "0"
+          }
+        ],
+        "sampleNoteHtml": "<p><strong>Ví dụ 1:</strong> Bậc $2$ hỏng, có $3$ cách lên bậc $4$: $0 \\to 1 \\to 3 \\to 4$, $0 \\to 1 \\to 4$ và $0 \\to 3 \\to 4$.<br/><strong>Ví dụ 2:</strong> Ba bậc $2, 3, 4$ hỏng liên tiếp nên không thể nhảy qua, kết quả là $0$.</p>",
+        "testCount": 20
+      }
+    ]
+  },
+  {
+    "id": "De_02",
+    "num": "02",
+    "title": "ĐỀ LUYỆN THI HSG CẤP TỈNH THPT — ĐỀ SỐ 02",
+    "theme": "Xử lý xâu ký tự · Mảng cộng dồn & Đồng dư · Chặt nhị phân trên đáp án",
+    "duration": "180 phút",
+    "roadmapIntro": "Đề số 02 tập trung vào ba kỹ năng thực chiến xuất hiện dày đặc trong đề thi HSG các tỉnh: kiểm tra đa điều kiện trên xâu ký tự (Bài 1), kỹ thuật biến đổi tổng đoạn con bằng Mảng cộng dồn kết hợp đồng dư modulo $K$ (Bài 2), và bài toán Chặt nhị phân tìm giá trị cực đại thỏa mãn điều kiện (Bài 3).",
+    "problems": [
+      {
+        "code": "MATKHAU",
+        "name": "Kiểm tra mật khẩu mạnh",
+        "points": "6,0",
+        "diffLabel": "Mức độ: Dễ · Xử lý xâu",
+        "diffClass": "diff-easy",
+        "timeLimit": "1,0 giây",
+        "memLimit": "256 MB",
+        "shortLimit": "$1 \\le T \\le 1000$, $1 \\le |S| \\le 200$",
+        "coreTopic": "Duyệt xâu, kiểm tra loại ký tự, viết hàm chuẩn hóa",
+        "statementHtml": "\n          <p>Hệ thống bảo mật quy định một xâu mật khẩu (gồm các ký tự ASCII in được, không chứa dấu cách) được gọi là <strong>mạnh</strong> nếu thỏa mãn đồng thời cả $5$ điều kiện: (1) có độ dài tối thiểu $8$ ký tự ($|S| \\ge 8$); (2) chứa ít nhất $1$ chữ cái in hoa (<code class=\"inline\">'A'..'Z'</code>); (3) chứa ít nhất $1$ chữ cái in thường (<code class=\"inline\">'a'..'z'</code>); (4) chứa ít nhất $1$ chữ số (<code class=\"inline\">'0'..'9'</code>); và (5) không có hai ký tự đứng liền kề nhau giống hệt nhau ($s_i \\ne s_{i+1}$ với mọi $0 \\le i &lt; |S| - 1$).</p>\n          <p><strong>Yêu cầu:</strong> Cho danh sách $T$ xâu mật khẩu, hãy đếm xem có bao nhiêu mật khẩu mạnh.</p>\n        ",
+        "inputHtml": "\n          <li>Dòng thứ nhất chứa số nguyên dương $T$ ($1 \\le T \\le 1000$).</li>\n          <li>$T$ dòng tiếp theo, mỗi dòng chứa một xâu mật khẩu có độ dài không quá $200$ ký tự.</li>\n        ",
+        "outputHtml": "<li>Ghi một số nguyên duy nhất là số lượng mật khẩu mạnh.</li>",
+        "subtasksTable": [
+          [
+            "Subtask 1",
+            "40% (2,4 điểm)",
+            "$T = 1$, $|S| \\le 200$."
+          ],
+          [
+            "Subtask 2",
+            "60% (3,6 điểm)",
+            "$1 \\le T \\le 1000$, $|S| \\le 200$."
+          ]
+        ],
+        "samples": [
+          {
+            "inp": "3\nAb123456\nAb113456\nAb12345",
+            "out": "1"
+          }
+        ],
+        "sampleNoteHtml": "<p>Xâu <code class=\"inline\">Ab123456</code> thỏa mãn đủ 5 điều kiện; xâu <code class=\"inline\">Ab113456</code> vi phạm do có <code class=\"inline\">'11'</code> liền kề; xâu <code class=\"inline\">Ab12345</code> chỉ dài $7 &lt; 8$.</p>",
+        "testCount": 20
+      },
+      {
+        "code": "DOANCON",
+        "name": "Đoạn con có tổng chia hết cho K",
+        "points": "7,0",
+        "diffLabel": "Mức độ: Vừa sức · Prefix Sum & Modulo",
+        "diffClass": "diff-med",
+        "timeLimit": "1,0 giây",
+        "memLimit": "256 MB",
+        "shortLimit": "$1 \\le n \\le 10^5$, $1 \\le K \\le 10^5$, $1 \\le a_i \\le 10^9$",
+        "coreTopic": "Mảng cộng dồn (Prefix Sum), đồng dư modulo $K$, mảng đếm",
+        "statementHtml": "\n          <p>Cho dãy gồm $n$ số nguyên dương $a_1, a_2, \\dots, a_n$ ($1 \\le a_i \\le 10^9$) và một số nguyên dương $K$ ($1 \\le K \\le 10^5$).</p>\n          <p><strong>Yêu cầu:</strong> Hãy đếm số cặp chỉ số $(l, r)$ thỏa mãn $1 \\le l \\le r \\le n$ sao cho tổng đoạn con liên tiếp $a_l + a_{l+1} + \\dots + a_r$ chia hết cho $K$.</p>\n        ",
+        "inputHtml": "\n          <li>Dòng thứ nhất chứa hai số nguyên dương $n$ và $K$ ($1 \\le n, K \\le 10^5$).</li>\n          <li>Dòng thứ hai chứa $n$ số nguyên dương $a_1, a_2, \\dots, a_n$ ($1 \\le a_i \\le 10^9$).</li>\n        ",
+        "outputHtml": "<li>Ghi một số nguyên duy nhất là số lượng đoạn con thỏa mãn yêu cầu.</li>",
+        "subtasksTable": [
+          [
+            "Subtask 1",
+            "30% (2,1 điểm)",
+            "$1 \\le n \\le 200$."
+          ],
+          [
+            "Subtask 2",
+            "30% (2,1 điểm)",
+            "$1 \\le n \\le 2000$."
+          ],
+          [
+            "Subtask 3",
+            "40% (2,8 điểm)",
+            "$1 \\le n \\le 10^5$, $1 \\le K \\le 10^5$."
+          ]
+        ],
+        "samples": [
+          {
+            "inp": "5 3\n1 2 3 4 2",
+            "out": "7"
+          },
+          {
+            "inp": "4 5\n1 1 1 1",
+            "out": "0"
+          }
+        ],
+        "sampleNoteHtml": "<p><strong>Ví dụ 1:</strong> Có $7$ đoạn con chia hết cho $3$: $[1,2], [1,3], [1,5], [2,4], [3,3], [3,5], [4,5]$ (tổng lần lượt là $3, 6, 12, 9, 3, 9, 6$).</p>",
+        "testCount": 20
+      },
+      {
+        "code": "CATGO",
+        "name": "Cắt gỗ làm hàng rào",
+        "points": "7,0",
+        "diffLabel": "Mức độ: Hơi khó xíu · Chặt nhị phân",
+        "diffClass": "diff-hard",
+        "timeLimit": "1,0 giây",
+        "memLimit": "256 MB",
+        "shortLimit": "$n \\le 10^5$, $a_i \\le 10^9$, $M \\le 10^{14}$",
+        "coreTopic": "Tìm kiếm nhị phân trên đáp án (tìm cực đại)",
+        "statementHtml": "\n          <p>Bác thợ mộc có $n$ khúc gỗ với độ dài nguyên dương lần lượt là $a_1, a_2, \\dots, a_n$ ($1 \\le a_i \\le 10^9$). Bác cần cắt từ các khúc gỗ này ra ít nhất $M$ thanh gỗ có <strong>cùng độ dài nguyên dương</strong> $H$ để làm hàng rào. Các mẩu gỗ thừa sau khi cắt không được phép ghép lại với nhau; nói cách khác, từ khúc gỗ dài $a_i$ bác cắt được tối đa $\\left\\lfloor \\dfrac{a_i}{H} \\right\\rfloor$ thanh gỗ.</p>\n          <p><strong>Yêu cầu:</strong> Hãy tìm độ dài nguyên dương $H$ <strong>lớn nhất</strong> có thể sao cho cắt được ít nhất $M$ thanh gỗ. Nếu ngay cả với $H = 1$ cũng không cắt đủ $M$ thanh thì ghi <code class=\"inline\">0</code>.</p>\n        ",
+        "inputHtml": "\n          <li>Dòng thứ nhất chứa hai số nguyên dương $n$ và $M$ ($1 \\le n \\le 10^5$, $1 \\le M \\le 10^{14}$).</li>\n          <li>Dòng thứ hai chứa $n$ số nguyên dương $a_1, a_2, \\dots, a_n$ ($1 \\le a_i \\le 10^9$).</li>\n        ",
+        "outputHtml": "<li>Ghi một số nguyên duy nhất là độ dài $H$ lớn nhất tìm được (hoặc <code class=\"inline\">0</code> nếu vô nghiệm).</li>",
+        "subtasksTable": [
+          [
+            "Subtask 1",
+            "25% (1,75 điểm)",
+            "$n = 1$, $1 \\le a_1, M \\le 10^9$."
+          ],
+          [
+            "Subtask 2",
+            "35% (2,45 điểm)",
+            "$n \\le 1000$, $a_i \\le 1000$, $M \\le 10^6$."
+          ],
+          [
+            "Subtask 3",
+            "40% (2,8 điểm)",
+            "$n \\le 10^5$, $a_i \\le 10^9$, $M \\le 10^{14}$."
+          ]
+        ],
+        "samples": [
+          {
+            "inp": "4 7\n15 10 20 8",
+            "out": "6"
+          },
+          {
+            "inp": "2 100\n20 30",
+            "out": "0"
+          }
+        ],
+        "sampleNoteHtml": "<p><strong>Ví dụ 1:</strong> Với $H = 6$, số thanh gỗ cắt được là $\\lfloor 15/6 \\rfloor + \\lfloor 10/6 \\rfloor + \\lfloor 20/6 \\rfloor + \\lfloor 8/6 \\rfloor = 2 + 1 + 3 + 1 = 7 \\ge 7$. Với $H = 7$ chỉ được $2+1+2+1=6 &lt; 7$.<br/><strong>Ví dụ 2:</strong> Tổng độ dài là $50 &lt; 100$ nên vô nghiệm, in $0$.</p>",
+        "testCount": 20
+      }
+    ]
+  },
+  {
+    "id": "De_03",
+    "num": "03",
+    "title": "ĐỀ LUYỆN THI HSG CẤP TỈNH THPT — ĐỀ SỐ 03",
+    "theme": "Sàng nguyên tố Eratosthenes · Kỹ thuật Hai con trỏ · Quy hoạch động lưới 2D",
+    "duration": "180 phút",
+    "roadmapIntro": "Đề số 03 đưa vào 3 kỹ thuật trụ cột tiếp theo: kết hợp Sàng nguyên tố Eratosthenes với Mảng cộng dồn trả lời $10^5$ truy vấn trong $O(1)$ (Bài 1); kỹ thuật Hai con trỏ (Two Pointers) đạt độ phức tạp tuyến tính $O(n)$ (Bài 2); và bài toán Quy hoạch động 2 chiều trên bảng lưới có chướng ngại vật (Bài 3).",
+    "problems": [
+      {
+        "code": "SONT",
+        "name": "Đếm số nguyên tố theo truy vấn",
+        "points": "6,0",
+        "diffLabel": "Mức độ: Dễ · Sàng nguyên tố",
+        "diffClass": "diff-easy",
+        "timeLimit": "1,0 giây",
+        "memLimit": "256 MB",
+        "shortLimit": "$1 \\le Q \\le 10^5$, $1 \\le L \\le R \\le 10^6$",
+        "coreTopic": "Sàng Eratosthenes kết hợp Mảng cộng dồn",
+        "statementHtml": "\n          <p>Một số nguyên dương $p \\ge 2$ được gọi là số nguyên tố nếu $p$ chỉ có đúng hai ước nguyên dương là $1$ và $p$.</p>\n          <p><strong>Yêu cầu:</strong> Cho $Q$ truy vấn, mỗi truy vấn gồm hai số nguyên dương $L$ và $R$ ($1 \\le L \\le R \\le 10^6$). Với mỗi truy vấn, hãy cho biết trong đoạn $[L, R]$ có bao nhiêu số nguyên tố.</p>\n        ",
+        "inputHtml": "\n          <li>Dòng thứ nhất chứa số nguyên dương $Q$ ($1 \\le Q \\le 10^5$).</li>\n          <li>$Q$ dòng tiếp theo, mỗi dòng chứa hai số nguyên dương $L, R$ ($1 \\le L \\le R \\le 10^6$).</li>\n        ",
+        "outputHtml": "<li>Gồm $Q$ dòng, dòng thứ $i$ ghi một số nguyên là số lượng số nguyên tố trong đoạn $[L_i, R_i]$.</li>",
+        "subtasksTable": [
+          [
+            "Subtask 1",
+            "30% (1,8 điểm)",
+            "$Q \\le 10$, $1 \\le L \\le R \\le 10^4$."
+          ],
+          [
+            "Subtask 2",
+            "30% (1,8 điểm)",
+            "$Q \\le 100$, $1 \\le L \\le R \\le 10^6$."
+          ],
+          [
+            "Subtask 3",
+            "40% (2,4 điểm)",
+            "$Q \\le 10^5$, $1 \\le L \\le R \\le 10^6$."
+          ]
+        ],
+        "samples": [
+          {
+            "inp": "3\n1 10\n10 20\n2 2",
+            "out": "4\n4\n1"
+          }
+        ],
+        "sampleNoteHtml": "<p>Trong $[1, 10]$ có $4$ số nguyên tố: $2, 3, 5, 7$; trong $[10, 20]$ có $4$ số: $11, 13, 17, 19$; trong $[2, 2]$ có $1$ số là $2$.</p>",
+        "testCount": 20
+      },
+      {
+        "code": "HAICON",
+        "name": "Đoạn con dài nhất tổng không quá S",
+        "points": "7,0",
+        "diffLabel": "Mức độ: Vừa sức · Hai con trỏ",
+        "diffClass": "diff-med",
+        "timeLimit": "1,0 giây",
+        "memLimit": "256 MB",
+        "shortLimit": "$1 \\le n \\le 2 \\cdot 10^5$, $a_i \\le 10^9$, $S \\le 10^{15}$",
+        "coreTopic": "Kỹ thuật Hai con trỏ (Two Pointers / Sliding Window)",
+        "statementHtml": "\n          <p>Cho dãy gồm $n$ số nguyên dương $a_1, a_2, \\dots, a_n$ ($1 \\le a_i \\le 10^9$) và số nguyên dương $S$ ($1 \\le S \\le 10^{15}$).</p>\n          <p><strong>Yêu cầu:</strong> Hãy tìm độ dài lớn nhất của một đoạn con gồm các phần tử đứng liên tiếp $a_l, a_{l+1}, \\dots, a_r$ ($1 \\le l \\le r \\le n$) sao cho tổng các phần tử trong đoạn không vượt quá $S$: $a_l + a_{l+1} + \\dots + a_r \\le S$. Nếu mọi phần tử đều lớn hơn $S$ thì ghi <code class=\"inline\">0</code>.</p>\n        ",
+        "inputHtml": "\n          <li>Dòng thứ nhất chứa hai số nguyên dương $n$ và $S$ ($1 \\le n \\le 2 \\cdot 10^5$, $1 \\le S \\le 10^{15}$).</li>\n          <li>Dòng thứ hai chứa $n$ số nguyên dương $a_1, a_2, \\dots, a_n$ ($1 \\le a_i \\le 10^9$).</li>\n        ",
+        "outputHtml": "<li>Ghi một số nguyên duy nhất là độ dài lớn nhất tìm được.</li>",
+        "subtasksTable": [
+          [
+            "Subtask 1",
+            "30% (2,1 điểm)",
+            "$1 \\le n \\le 300$."
+          ],
+          [
+            "Subtask 2",
+            "30% (2,1 điểm)",
+            "$1 \\le n \\le 3000$."
+          ],
+          [
+            "Subtask 3",
+            "40% (2,8 điểm)",
+            "$1 \\le n \\le 2 \\cdot 10^5$."
+          ]
+        ],
+        "samples": [
+          {
+            "inp": "6 11\n4 2 1 5 3 2",
+            "out": "4"
+          },
+          {
+            "inp": "3 5\n10 20 30",
+            "out": "0"
+          }
+        ],
+        "sampleNoteHtml": "<p><strong>Ví dụ 1:</strong> Đoạn con $[3, 6]$ gồm $(1, 5, 3, 2)$ có tổng $1 + 5 + 3 + 2 = 11 \\le 11$ và độ dài $4$ là dài nhất.<br/><strong>Ví dụ 2:</strong> Mọi phần tử đều lớn hơn $5$ nên kết quả là $0$.</p>",
+        "testCount": 20
+      },
+      {
+        "code": "THUVANG",
+        "name": "Thu hoạch vàng trên bảng lưới",
+        "points": "7,0",
+        "diffLabel": "Mức độ: Hơi khó xíu · DP 2D lưới",
+        "diffClass": "diff-hard",
+        "timeLimit": "1,0 giây",
+        "memLimit": "256 MB",
+        "shortLimit": "$1 \\le m, n \\le 1000$, $a_{i,j} \\in \\{-1\\} \\cup [0, 10^9]$",
+        "coreTopic": "Quy hoạch động 2 chiều trên bảng lưới có chướng ngại vật",
+        "statementHtml": "\n          <p>Cho một bản đồ dạng bảng lưới kích thước $m$ hàng và $n$ cột ($1 \\le m, n \\le 1000$). Các hàng được đánh số từ $1$ đến $m$ từ trên xuống dưới, các cột từ $1$ đến $n$ từ trái sang phải. Ô ở giao điểm hàng $i$, cột $j$ chứa một số nguyên $a_{i,j}$:</p>\n          <ul class=\"bullet-list\">\n            <li>Nếu $a_{i,j} \\ge 0$ ($0 \\le a_{i,j} \\le 10^9$): ô $(i, j)$ có $a_{i,j}$ đơn vị vàng.</li>\n            <li>Nếu $a_{i,j} = -1$: ô $(i, j)$ là hố sâu chướng ngại vật, robot không được phép đi vào.</li>\n          </ul>\n          <p>Một robot xuất phát tại ô $(1, 1)$ (dữ liệu đảm bảo $a_{1,1} \\ge 0$). Ở mỗi bước, robot chỉ có thể di chuyển sang phải đến ô $(i, j+1)$ hoặc xuống dưới đến ô $(i+1, j)$.</p>\n          <p><strong>Yêu cầu:</strong> Hãy tính tổng lượng vàng lớn nhất mà robot có thể thu hoạch khi đi từ ô $(1, 1)$ đến ô $(m, n)$. Nếu không có đường đi hợp lệ nào đến được ô $(m, n)$ thì ghi <code class=\"inline\">-1</code>.</p>\n        ",
+        "inputHtml": "\n          <li>Dòng thứ nhất chứa hai số nguyên dương $m$ và $n$ ($1 \\le m, n \\le 1000$).</li>\n          <li>$m$ dòng tiếp theo, mỗi dòng chứa $n$ số nguyên mô tả các ô của bảng lưới.</li>\n        ",
+        "outputHtml": "<li>Ghi một số nguyên duy nhất là tổng lượng vàng lớn nhất (hoặc <code class=\"inline\">-1</code> nếu không đến được).</li>",
+        "subtasksTable": [
+          [
+            "Subtask 1",
+            "25% (1,75 điểm)",
+            "$1 \\le m, n \\le 10$, bảng không có ô $-1$."
+          ],
+          [
+            "Subtask 2",
+            "35% (2,45 điểm)",
+            "$1 \\le m, n \\le 500$, bảng không có ô $-1$."
+          ],
+          [
+            "Subtask 3",
+            "40% (2,8 điểm)",
+            "$1 \\le m, n \\le 1000$, bảng có thể chứa ô $-1$."
+          ]
+        ],
+        "samples": [
+          {
+            "inp": "3 3\n2 5 -1\n4 -1 6\n1 3 2",
+            "out": "12"
+          },
+          {
+            "inp": "2 2\n5 -1\n-1 9",
+            "out": "-1"
+          }
+        ],
+        "sampleNoteHtml": "<p><strong>Ví dụ 1:</strong> Đường đi duy nhất hợp lệ là $(1,1)\\to(2,1)\\to(3,1)\\to(3,2)\\to(3,3)$, tổng vàng $2+4+1+3+2 = 12$.<br/><strong>Ví dụ 2:</strong> Cả hai ô kề $(1,1)$ đều là $-1$ nên không thể tới $(2,2)$, kết quả là $-1$.</p>",
+        "testCount": 20
+      }
+    ]
+  },
+  {
+    "id": "De_04",
+    "num": "04",
+    "title": "ĐỀ LUYỆN THI HSG CẤP TỈNH THPT — ĐỀ SỐ 04",
+    "theme": "Số học ước số $O(\\sqrt{N})$ · Tham lam sắp xếp khoảng · Quy hoạch động Cái túi 0/1",
+    "duration": "180 phút",
+    "roadmapIntro": "Đề số 04 rèn luyện bộ ba dạng bài kinh điển nhất trong các kỳ thi HSG cấp tỉnh: kỹ thuật ghép cặp ước số $O(\\sqrt{N})$ xử lý số chính phương (Bài 1), thuật toán tham lam chọn nhiều khoảng rời nhau nhất (Activity Selection — Bài 2), và bài toán Quy hoạch động Cái túi 0/1 (0/1 Knapsack — Bài 3) từ mảng 2 chiều đến tối ưu mảng 1 chiều duyệt ngược.",
+    "problems": [
+      {
+        "code": "UOCSO",
+        "name": "Đếm và tính tổng các ước số",
+        "points": "6,0",
+        "diffLabel": "Mức độ: Dễ · Số học ước số",
+        "diffClass": "diff-easy",
+        "timeLimit": "1,0 giây",
+        "memLimit": "256 MB",
+        "shortLimit": "$1 \\le N \\le 10^{12}$",
+        "coreTopic": "Duyệt ước số theo cặp $O(\\sqrt{N})$, xử lý số chính phương",
+        "statementHtml": "\n          <p>Cho một số nguyên dương $N$ ($1 \\le N \\le 10^{12}$).</p>\n          <p><strong>Yêu cầu:</strong> Hãy tính số lượng ước nguyên dương và tổng tất cả các ước nguyên dương của $N$.</p>\n        ",
+        "inputHtml": "<li>Một dòng duy nhất chứa số nguyên dương $N$ ($1 \\le N \\le 10^{12}$).</li>",
+        "outputHtml": "<li>Ghi hai số nguyên cách nhau bởi một dấu cách lần lượt là số lượng ước và tổng các ước nguyên dương của $N$.</li>",
+        "subtasksTable": [
+          [
+            "Subtask 1",
+            "50% (3,0 điểm)",
+            "$1 \\le N \\le 10^6$."
+          ],
+          [
+            "Subtask 2",
+            "50% (3,0 điểm)",
+            "$1 \\le N \\le 10^{12}$."
+          ]
+        ],
+        "samples": [
+          {
+            "inp": "12",
+            "out": "6 28"
+          },
+          {
+            "inp": "36",
+            "out": "9 91"
+          }
+        ],
+        "sampleNoteHtml": "<p><strong>Ví dụ 1:</strong> $12$ có $6$ ước là $1, 2, 3, 4, 6, 12$, tổng bằng $28$.<br/><strong>Ví dụ 2:</strong> $36$ là số chính phương, có $9$ ước là $1, 2, 3, 4, 6, 9, 12, 18, 36$, tổng bằng $91$ (chú ý ước $6$ chỉ tính $1$ lần).</p>",
+        "testCount": 20
+      },
+      {
+        "code": "PHONGHOP",
+        "name": "Xếp lịch phòng hội thảo",
+        "points": "7,0",
+        "diffLabel": "Mức độ: Vừa sức · Tham lam khoảng",
+        "diffClass": "diff-med",
+        "timeLimit": "1,0 giây",
+        "memLimit": "256 MB",
+        "shortLimit": "$1 \\le n \\le 10^5$, $0 \\le l_i &lt; r_i \\le 10^9$",
+        "coreTopic": "Thuật toán Tham lam sắp xếp theo thời điểm kết thúc",
+        "statementHtml": "\n          <p>Một trung tâm có duy nhất $1$ phòng hội thảo và nhận được $n$ đơn đăng ký tổ chức cuộc họp. Cuộc họp thứ $i$ ($1 \\le i \\le n$) bắt đầu tại thời điểm $l_i$ và kết thúc tại thời điểm $r_i$ ($0 \\le l_i &lt; r_i \\le 10^9$).</p>\n          <p>Hai cuộc họp $i$ và $j$ có thể cùng được tổ chức trong phòng nếu chúng không giao nhau về thời gian, tức là $r_i \\le l_j$ hoặc $r_j \\le l_i$ (cuộc họp sau có thể bắt đầu ngay tại thời điểm cuộc họp trước vừa kết thúc).</p>\n          <p><strong>Yêu cầu:</strong> Hãy chọn ra nhiều cuộc họp nhất có thể để tổ chức trong phòng hội thảo mà không có hai cuộc họp nào trùng giờ nhau.</p>\n        ",
+        "inputHtml": "\n          <li>Dòng thứ nhất chứa số nguyên dương $n$ ($1 \\le n \\le 10^5$).</li>\n          <li>$n$ dòng tiếp theo, dòng thứ $i$ chứa hai số nguyên $l_i, r_i$ ($0 \\le l_i &lt; r_i \\le 10^9$).</li>\n        ",
+        "outputHtml": "<li>Ghi một số nguyên duy nhất là số lượng cuộc họp nhiều nhất có thể chọn.</li>",
+        "subtasksTable": [
+          [
+            "Subtask 1",
+            "25% (1,75 điểm)",
+            "$1 \\le n \\le 15$."
+          ],
+          [
+            "Subtask 2",
+            "35% (2,45 điểm)",
+            "$1 \\le n \\le 2000$."
+          ],
+          [
+            "Subtask 3",
+            "40% (2,8 điểm)",
+            "$1 \\le n \\le 10^5$."
+          ]
+        ],
+        "samples": [
+          {
+            "inp": "5\n1 4\n3 5\n0 6\n5 7\n8 9",
+            "out": "3"
+          }
+        ],
+        "sampleNoteHtml": "<p>Có thể chọn tối đa $3$ cuộc họp: $(1, 4)$, $(5, 7)$ và $(8, 9)$.</p>",
+        "testCount": 20
+      },
+      {
+        "code": "BALO",
+        "name": "Xếp hành lý thám hiểm (Cái túi 0/1)",
+        "points": "7,0",
+        "diffLabel": "Mức độ: Hơi khó xíu · DP Cái túi 0/1",
+        "diffClass": "diff-hard",
+        "timeLimit": "1,0 giây",
+        "memLimit": "256 MB",
+        "shortLimit": "$1 \\le n \\le 500$, $1 \\le W \\le 10^4$, $v_i \\le 10^9$",
+        "coreTopic": "Quy hoạch động Cái túi 0/1 (0/1 Knapsack) tối ưu mảng 1 chiều",
+        "statementHtml": "\n          <p>Một nhà thám hiểm chuẩn bị lên đường với chiếc ba lô có sức chứa tối đa là $W$ kg ($1 \\le W \\le 10\\,000$). Trước mặt có $n$ vật phẩm đánh số từ $1$ đến $n$ ($1 \\le n \\le 500$). Vật phẩm thứ $i$ có trọng lượng nguyên dương $w_i$ ($1 \\le w_i \\le 10\\,000$) và giá trị sử dụng $v_i$ ($1 \\le v_i \\le 10^9$).</p>\n          <p>Mỗi vật phẩm chỉ có duy nhất $1$ chiếc (chỉ được chọn tối đa một lần).</p>\n          <p><strong>Yêu cầu:</strong> Hãy chọn một tập các vật phẩm bỏ vào ba lô sao cho tổng trọng lượng không vượt quá $W$ và tổng giá trị thu được là lớn nhất.</p>\n        ",
+        "inputHtml": "\n          <li>Dòng thứ nhất chứa hai số nguyên dương $n$ và $W$ ($1 \\le n \\le 500$, $1 \\le W \\le 10\\,000$).</li>\n          <li>$n$ dòng tiếp theo, dòng thứ $i$ chứa hai số nguyên dương $w_i$ và $v_i$ ($1 \\le w_i \\le 10\\,000$, $1 \\le v_i \\le 10^9$).</li>\n        ",
+        "outputHtml": "<li>Ghi một số nguyên duy nhất là tổng giá trị lớn nhất mang đi được.</li>",
+        "subtasksTable": [
+          [
+            "Subtask 1",
+            "25% (1,75 điểm)",
+            "$1 \\le n \\le 20$, $W \\le 10\\,000$."
+          ],
+          [
+            "Subtask 2",
+            "35% (2,45 điểm)",
+            "$1 \\le n \\le 100$, $W \\le 1000$."
+          ],
+          [
+            "Subtask 3",
+            "40% (2,8 điểm)",
+            "$1 \\le n \\le 500$, $W \\le 10\\,000$."
+          ]
+        ],
+        "samples": [
+          {
+            "inp": "4 7\n3 4\n4 5\n2 3\n5 6",
+            "out": "9"
+          },
+          {
+            "inp": "3 5\n6 100\n7 200\n8 300",
+            "out": "0"
+          }
+        ],
+        "sampleNoteHtml": "<p><strong>Ví dụ 1:</strong> Chọn vật phẩm 1 ($w=3, v=4$) và vật phẩm 2 ($w=4, v=5$), tổng trọng lượng $3+4=7 \\le 7$, tổng giá trị $4+5=9$ là lớn nhất.<br/><strong>Ví dụ 2:</strong> Mọi vật đều nặng hơn $5$ nên không chọn được vật nào, kết quả $0$.</p>",
+        "testCount": 20
+      }
+    ]
+  },
+  {
+    "id": "De_05",
+    "num": "05",
+    "title": "ĐỀ LUYỆN THI HSG CẤP TỈNH THPT — ĐỀ SỐ 05",
+    "theme": "Xâu đối xứng · Sắp xếp + Chặt nhị phân đếm cặp · Quy hoạch động LIS",
+    "duration": "180 phút",
+    "roadmapIntro": "Đề số 05 tổng kết chuỗi 5 đề bằng ba dạng bài rất hay gặp và có chiều sâu tư duy đẹp mắt: phân rã cặp đối xứng độc lập trên xâu (Bài 1), đếm cặp số có tổng trong đoạn $[L, R]$ bằng sắp xếp kết hợp <code class=\"inline\">lower_bound</code>/<code class=\"inline\">upper_bound</code> (Bài 2), và bài toán Quy hoạch động Dãy con tăng nghiêm ngặt dài nhất — LIS từ $O(2^n) \\to O(n^2) \\to O(n \\log n)$ (Bài 3).",
+    "problems": [
+      {
+        "code": "XAUDOIXUNG",
+        "name": "Biến đổi xâu đối xứng",
+        "points": "6,0",
+        "diffLabel": "Mức độ: Dễ · Xâu & Tham lam",
+        "diffClass": "diff-easy",
+        "timeLimit": "1,0 giây",
+        "memLimit": "256 MB",
+        "shortLimit": "$1 \\le |S| \\le 10^5$, ký tự `a..z`",
+        "coreTopic": "Ghép cặp đối xứng $(i, n-1-i)$, tính chất khoảng cách",
+        "statementHtml": "\n          <p>Cho một xâu ký tự $S$ độ dài $n$ ($1 \\le n \\le 10^5$) chỉ gồm các chữ cái Latin in thường (<code class=\"inline\">'a'..'z'</code>). Một xâu được gọi là <strong>đối xứng</strong> (palindrome) nếu đọc từ trái sang phải hay từ phải sang trái đều giống nhau.</p>\n          <p>Trong mỗi thao tác (tốn chi phí $1$ đơn vị), bạn được chọn một ký tự bất kỳ trong $S$ và đổi nó sang ký tự đứng ngay trước hoặc ngay sau nó trong bảng chữ cái (<code class=\"inline\">'a' &lt;-&gt; 'b' &lt;-&gt; ... &lt;-&gt; 'z'</code>). Ví dụ, đổi <code class=\"inline\">'a'</code> thành <code class=\"inline\">'d'</code> tốn $3$ thao tác.</p>\n          <p><strong>Yêu cầu:</strong> Tính tổng chi phí nhỏ nhất để biến đổi xâu $S$ thành một xâu đối xứng.</p>\n        ",
+        "inputHtml": "<li>Một dòng duy nhất chứa xâu $S$ độ dài $n$ ($1 \\le n \\le 10^5$).</li>",
+        "outputHtml": "<li>Ghi một số nguyên duy nhất là tổng chi phí nhỏ nhất cần dùng.</li>",
+        "subtasksTable": [
+          [
+            "Subtask 1",
+            "40% (2,4 điểm)",
+            "$1 \\le n \\le 1000$, xâu $S$ chỉ gồm hai ký tự <code class=\"inline\">'a'</code> và <code class=\"inline\">'b'</code>."
+          ],
+          [
+            "Subtask 2",
+            "60% (3,6 điểm)",
+            "$1 \\le n \\le 10^5$, các ký tự in thường bất kỳ <code class=\"inline\">'a'..'z'</code>."
+          ]
+        ],
+        "samples": [
+          {
+            "inp": "abca",
+            "out": "1"
+          },
+          {
+            "inp": "az",
+            "out": "25"
+          }
+        ],
+        "sampleNoteHtml": "<p><strong>Ví dụ 1:</strong> Cặp $(s_0, s_3) = (\\text{'a'}, \\text{'a'})$ tốn $0$; cặp $(s_1, s_2) = (\\text{'b'}, \\text{'c'})$ đổi <code class=\"inline\">'b'</code> thành <code class=\"inline\">'c'</code> (hoặc ngược lại) tốn $1$.<br/><strong>Ví dụ 2:</strong> Đổi <code class=\"inline\">'a'</code> và <code class=\"inline\">'z'</code> về cùng một ký tự bất kỳ ở giữa luôn tốn $|\\text{'a'} - \\text{'z'}| = 25$.</p>",
+        "testCount": 20
+      },
+      {
+        "code": "DEMCAP",
+        "name": "Đếm cặp số có tổng trong đoạn [L, R]",
+        "points": "7,0",
+        "diffLabel": "Mức độ: Vừa sức · Sắp xếp & Chặt nhị phân",
+        "diffClass": "diff-med",
+        "timeLimit": "1,0 giây",
+        "memLimit": "256 MB",
+        "shortLimit": "$n \\le 10^5$, $|a_i| \\le 10^9$, $-2\\cdot 10^9 \\le L \\le R \\le 2\\cdot 10^9$",
+        "coreTopic": "Sắp xếp kết hợp <code class=\"inline\">lower_bound</code> / <code class=\"inline\">upper_bound</code>",
+        "statementHtml": "\n          <p>Cho dãy gồm $n$ số nguyên $a_1, a_2, \\dots, a_n$ ($|a_i| \\le 10^9$) và hai số nguyên $L, R$ ($-2\\cdot 10^9 \\le L \\le R \\le 2\\cdot 10^9$).</p>\n          <p><strong>Yêu cầu:</strong> Hãy đếm số cặp chỉ số $(i, j)$ thỏa mãn $1 \\le i &lt; j \\le n$ và $L \\le a_i + a_j \\le R$.</p>\n        ",
+        "inputHtml": "\n          <li>Dòng thứ nhất chứa ba số nguyên $n, L, R$ ($1 \\le n \\le 10^5$, $-2\\cdot 10^9 \\le L \\le R \\le 2\\cdot 10^9$).</li>\n          <li>Dòng thứ hai chứa $n$ số nguyên $a_1, a_2, \\dots, a_n$ ($|a_i| \\le 10^9$).</li>\n        ",
+        "outputHtml": "<li>Ghi một số nguyên duy nhất là số cặp $(i, j)$ thỏa mãn yêu cầu.</li>",
+        "subtasksTable": [
+          [
+            "Subtask 1",
+            "30% (2,1 điểm)",
+            "$1 \\le n \\le 1000$."
+          ],
+          [
+            "Subtask 2",
+            "30% (2,1 điểm)",
+            "$1 \\le n \\le 10^5$ và $L = R$."
+          ],
+          [
+            "Subtask 3",
+            "40% (2,8 điểm)",
+            "$1 \\le n \\le 10^5$, $L \\le R$ bất kỳ."
+          ]
+        ],
+        "samples": [
+          {
+            "inp": "5 4 7\n1 3 5 2 6",
+            "out": "5"
+          },
+          {
+            "inp": "4 0 0\n-2 2 -2 2",
+            "out": "4"
+          }
+        ],
+        "sampleNoteHtml": "<p><strong>Ví dụ 1:</strong> Có $5$ cặp có tổng thuộc $[4, 7]$: $(1,3)=4, (1,5)=6, (1,6)=7, (3,2)=5, (5,2)=7$.<br/><strong>Ví dụ 2:</strong> Mỗi số $-2$ ghép được với $2$ số $2$ $\\Rightarrow 2 \\times 2 = 4$ cặp.</p>",
+        "testCount": 20
+      },
+      {
+        "code": "DAYTANG",
+        "name": "Dãy con tăng nghiêm ngặt dài nhất (LIS)",
+        "points": "7,0",
+        "diffLabel": "Mức độ: Hơi khó xíu · Quy hoạch động LIS",
+        "diffClass": "diff-hard",
+        "timeLimit": "1,0 giây",
+        "memLimit": "256 MB",
+        "shortLimit": "$1 \\le n \\le 10^5$, $|a_i| \\le 10^9$",
+        "coreTopic": "Quy hoạch động LIS $O(n^2)$ và tối ưu $O(n \\log n)$ bằng `lower_bound`",
+        "statementHtml": "\n          <p>Cho dãy gồm $n$ số nguyên $a_1, a_2, \\dots, a_n$ ($|a_i| \\le 10^9$). Một dãy con của $a$ thu được bằng cách giữ lại một số phần tử theo đúng thứ tự xuất hiện ban đầu (không nhất thiết đứng liền kề nhau).</p>\n          <p>Dãy con $a_{i_1}, a_{i_2}, \\dots, a_{i_k}$ ($1 \\le i_1 &lt; i_2 &lt; \\dots &lt; i_k \\le n$) được gọi là <strong>tăng nghiêm ngặt</strong> nếu $a_{i_1} &lt; a_{i_2} &lt; \\dots &lt; a_{i_k}$.</p>\n          <p><strong>Yêu cầu:</strong> Tìm độ dài lớn nhất của một dãy con tăng nghiêm ngặt của dãy $a$.</p>\n        ",
+        "inputHtml": "\n          <li>Dòng thứ nhất chứa số nguyên dương $n$ ($1 \\le n \\le 10^5$).</li>\n          <li>Dòng thứ hai chứa $n$ số nguyên $a_1, a_2, \\dots, a_n$ ($|a_i| \\le 10^9$).</li>\n        ",
+        "outputHtml": "<li>Ghi một số nguyên duy nhất là độ dài dãy con tăng nghiêm ngặt dài nhất.</li>",
+        "subtasksTable": [
+          [
+            "Subtask 1",
+            "25% (1,75 điểm)",
+            "$1 \\le n \\le 18$."
+          ],
+          [
+            "Subtask 2",
+            "40% (2,8 điểm)",
+            "$1 \\le n \\le 2000$."
+          ],
+          [
+            "Subtask 3",
+            "35% (2,45 điểm)",
+            "$1 \\le n \\le 10^5$."
+          ]
+        ],
+        "samples": [
+          {
+            "inp": "7\n3 1 5 2 6 4 9",
+            "out": "4"
+          },
+          {
+            "inp": "5\n5 5 5 5 5",
+            "out": "1"
+          }
+        ],
+        "sampleNoteHtml": "<p><strong>Ví dụ 1:</strong> Dãy con tăng nghiêm ngặt dài nhất có độ dài $4$, chẳng hạn $(1, 2, 4, 9)$ hoặc $(3, 5, 6, 9)$.<br/><strong>Ví dụ 2:</strong> Mọi phần tử bằng nhau nên chỉ chọn được dãy con tăng nghiêm ngặt độ dài $1$.</p>",
+        "testCount": 20
+      }
+    ]
+  }
+]

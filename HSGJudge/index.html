@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>HSG·OJ — Hệ thống Chấm Bài HSG Tin Học THPT (C++17 · 20 Tests)</title>
+
+  <!-- Offline KaTeX -->
+  <link rel="stylesheet" href="./vendor/katex/katex.min.css" />
+  <script defer src="./vendor/katex/katex.min.js"></script>
+  <script defer src="./vendor/katex/auto-render.min.js"></script>
+
+  <!-- Offline CodeMirror 5 (C++17 Syntax Highlighting) -->
+  <link rel="stylesheet" href="./vendor/codemirror/codemirror.css" />
+  <link rel="stylesheet" href="./vendor/codemirror/eclipse.css" />
+  <link rel="stylesheet" href="./vendor/codemirror/dracula.css" />
+  <script src="./vendor/codemirror/codemirror.js"></script>
+  <script src="./vendor/codemirror/clike.js"></script>
+  <script src="./vendor/codemirror/matchbrackets.js"></script>
+  <script src="./vendor/codemirror/closebrackets.js"></script>
+  <script src="./vendor/codemirror/active-line.js"></script>
+
+  <link rel="stylesheet" href="./styles.css" />
+  <script type="module" src="./app.js"></script>
+</head>
+<body>
+
+  <!-- PERSISTENT OJ TOP NAVIGATION -->
+  <header class="navbar">
+    <div class="nav-left">
+      <a href="#/home" class="brand">
+        <span class="brand-mark">&lt;/&gt;</span>
+        <span>HSG·OJ <span class="brand-tag">C++17</span></span>
+      </a>
+      <nav class="nav-links" id="mainNav">
+        <a class="nav-link" href="#/home" data-route="home">Trang chủ</a>
+        <a class="nav-link" href="#/problems" data-route="problems">Bài tập</a>
+        <a class="nav-link" href="#/contests" data-route="contests">Kỳ thi</a>
+        <a class="nav-link" href="#/submissions" data-route="submissions">Bài nộp</a>
+        <a class="nav-link" href="#/standings" data-route="standings">Xếp hạng</a>
+        <a class="nav-link admin-link" id="adminNavLink" href="#/admin" data-route="admin" style="display:none;">⚙ Quản trị Khóa</a>
+      </nav>
+    </div>
+
+    <div class="nav-right">
+      <div id="contestTimerPill" class="contest-timer-pill" title="Thời gian còn lại của kỳ thi thử">
+        <span>⏱</span>
+        <span id="contestTimerLabel">Đề 01 · 03:00:00</span>
+        <button id="btnStopTimer" class="btn btn-sm" style="padding:1px 6px;font-size:11px;">Dừng</button>
+      </div>
+
+      <button id="engineBadgeBtn" class="engine-badge" title="Cấu hình máy chủ chấm C++17">
+        <span class="dot"></span>
+        <span id="engineBadgeText">Đang kiểm tra Judge...</span>
+      </button>
+
+      <button id="btnThemeToggle" class="btn btn-sm" title="Chuyển giao diện Sáng / Tối">🌙 Tối</button>
+
+      <div id="authArea">
+        <button id="btnOpenAuth" class="btn btn-primary btn-sm">Đăng nhập</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- DYNAMIC PAGE ROOT -->
+  <main id="appRoot"></main>
+
+  <!-- MODAL: LOGIN / REGISTER (SIMPLE USERNAME + PASSWORD) -->
+  <div id="authModal" class="modal-backdrop">
+    <div class="modal">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+        <h3 style="margin:0;color:var(--text-strong);" id="authModalTitle">Đăng nhập HSG·OJ</h3>
+        <button class="btn btn-sm" id="btnCloseAuth">✕</button>
+      </div>
+
+      <div class="sub-tabs" style="margin-top:0;">
+        <button class="sub-tab active" data-auth-mode="login">Đăng nhập</button>
+        <button class="sub-tab" data-auth-mode="register">Đăng ký nhanh</button>
+      </div>
+
+      <form id="authForm">
+        <div class="form-group">
+          <label>Tên đăng nhập (Username)</label>
+          <input id="authUsername" class="input" type="text" autocomplete="username" placeholder="vd: hocsinh01 (chữ thường, số, _)" required />
+        </div>
+        <div class="form-group" id="authDisplayNameGroup" style="display:none;">
+          <label>Họ và tên hiển thị (trên bảng xếp hạng)</label>
+          <input id="authDisplayName" class="input" type="text" placeholder="vd: Nguyễn Văn An" />
+        </div>
+        <div class="form-group">
+          <label>Mật khẩu</label>
+          <input id="authPassword" class="input" type="password" autocomplete="current-password" placeholder="Tối thiểu 6 ký tự" required />
+        </div>
+        <div id="authMessage"></div>
+        <button type="submit" id="authSubmitBtn" class="btn btn-primary" style="width:100%;margin-top:6px;">Đăng nhập</button>
+      </form>
+      <p style="font-size:12px;color:var(--text-muted);margin:12px 0 0 0;">
+        Đăng nhập để lưu tiến độ AC, lên bảng xếp hạng thời gian thực qua Firebase và nhập mã mở khóa Đáp án.
+      </p>
+    </div>
+  </div>
+
+  <!-- MODAL: JUDGE SERVER CONFIG -->
+  <div id="serverModal" class="modal-backdrop">
+    <div class="modal">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+        <h3 style="margin:0;color:var(--text-strong);">Cấu hình Máy chủ Chấm C++17</h3>
+        <button class="btn btn-sm" id="btnCloseServer">✕</button>
+      </div>
+      <p style="font-size:13px;color:var(--text-muted);margin-top:0;">
+        • <strong>Local C++17 Judge</strong> (<code class="inline">Start_HSGJudge.bat</code> tại <code class="inline">localhost:3456</code>): chấm trực tiếp bằng <code class="inline">judge.exe</code> trên đủ <strong>20 test lớn</strong> (kể cả $n=10^5$, $1000 \times 1000$) tại <code class="inline">D:\Dowloads\Bo_5_De_HSG_Tin_THPT</code>.<br/>
+        • <strong>Cloud C++17 Judge</strong> (tự động khi chạy trên GitHub Pages): biên dịch thật bằng GCC 14.2 C++17 qua API công khai và chấm đủ <strong>20 bộ test Subtask</strong> ngay trên trình duyệt!
+      </p>
+      <div class="form-group">
+        <label>URL Local/Tunnel Judge Server (để trống = tự nhận diện):</label>
+        <input id="serverUrlInput" class="input" placeholder="http://localhost:3456" />
+      </div>
+      <div style="display:flex;justify-content:flex-end;gap:8px;">
+        <button id="btnSaveServer" class="btn btn-primary">Lưu &amp; Kiểm tra</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: VIEW SUBMISSION DETAILS -->
+  <div id="subDetailModal" class="modal-backdrop">
+    <div class="modal modal-wide">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+        <h3 style="margin:0;color:var(--text-strong);" id="subDetailTitle">Chi tiết bài nộp</h3>
+        <button class="btn btn-sm" id="btnCloseSubDetail">✕</button>
+      </div>
+      <div id="subDetailBody"></div>
+    </div>
+  </div>
+
+</body>
+</html>
