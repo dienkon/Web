@@ -216,7 +216,7 @@ function runFullJudge({ examId, probCode, studentName, code, scoreMode, strictFi
       '--submissions', tmpRoot,
       `--student=${safeStudent}`,
       `--problem=${cleanProb}`,
-      `--mode=${scoreMode === 'test' ? 'test' : 'subtask'}`,
+      `--mode=${scoreMode === 'subtask' ? 'subtask' : 'test'}`,
       '--json', jsonOutPath,
     ];
     if (strictFileIO) args.push('--strict-file-io');
@@ -340,7 +340,7 @@ const server = http.createServer(async (req, res) => {
         studentName: String(body.studentName || 'Thí sinh').trim() || 'Thí sinh',
         examId: sanitizeId(body.examId),
         probCode: sanitizeId(body.probCode),
-        scoreMode: body.scoreMode === 'test' ? 'test' : 'subtask',
+        scoreMode: body.scoreMode === 'subtask' ? 'subtask' : 'test',
         earnedPoints: Number(problem.earnedPoints),
         maxPoints: Number(problem.maxPoints),
         verdict: overallVerdict,

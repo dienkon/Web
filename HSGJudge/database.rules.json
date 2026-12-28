@@ -78,6 +78,64 @@
           "$other": { ".validate": false }
         }
       }
+    },
+
+    "exam_live": {
+      ".read": "auth != null && (auth.uid === 'keB3Fu3zTKf7uq0gDdrtDTsv3fS2' || root.child('admins').child(auth.uid).val() === true)",
+      ".indexOn": ["lastHeartbeat", "status", "examId"],
+      "$uid": {
+        ".read": "auth != null && (auth.uid === $uid || auth.uid === 'keB3Fu3zTKf7uq0gDdrtDTsv3fS2' || root.child('admins').child(auth.uid).val() === true)",
+        ".write": "auth != null && ((auth.uid === $uid && newData.exists()) || auth.uid === 'keB3Fu3zTKf7uq0gDdrtDTsv3fS2' || root.child('admins').child(auth.uid).val() === true)",
+        ".validate": "newData.hasChildren(['uid', 'username', 'displayName', 'examId', 'activeProb', 'status', 'startedAt', 'lastHeartbeat'])",
+        "uid": { ".validate": "newData.isString() && newData.val() === $uid" },
+        "username": { ".validate": "newData.isString() && newData.val().matches(/^[a-z0-9_]{3,24}$/)" },
+        "displayName": { ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 50" },
+        "examId": { ".validate": "newData.isString() && newData.val().matches(/^De_0[1-5]$/)" },
+        "activeProb": { ".validate": "newData.isString() && newData.val().matches(/^(CHIA3|TANSUAT|CAUTHANG|MATKHAU|DOANCON|CATGO|SONT|HAICON|THUVANG|UOCSO|PHONGHOP|BALO|XAUDOIXUNG|DEMCAP|DAYTANG)$/)" },
+        "status": { ".validate": "newData.isString() && newData.val().matches(/^(active|warning|locked|disconnected|finished)$/)" },
+        "startedAt": { ".validate": "newData.isNumber()" },
+        "lastHeartbeat": { ".validate": "newData.isNumber() && newData.val() <= now + 60000" },
+        "timeLeftSec": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 14400" },
+        "fullscreen": { ".validate": "newData.isBoolean()" },
+        "tabVisible": { ".validate": "newData.isBoolean()" },
+        "violationsCount": {
+          ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 999 && (!data.exists() || newData.val() >= data.val() || auth.uid === 'keB3Fu3zTKf7uq0gDdrtDTsv3fS2' || root.child('admins').child(auth.uid).val() === true || newData.parent().child('startedAt').val() > data.parent().child('startedAt').val())"
+        },
+        "maxViolations": { ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 50" },
+        "activeCode": { ".validate": "newData.isString() && newData.val().length <= 32768" },
+        "codes": {
+          "$prob": {
+            ".validate": "$prob.matches(/^(CHIA3|TANSUAT|CAUTHANG|MATKHAU|DOANCON|CATGO|SONT|HAICON|THUVANG|UOCSO|PHONGHOP|BALO|XAUDOIXUNG|DEMCAP|DAYTANG)$/) && newData.isString() && newData.val().length <= 32768"
+          }
+        },
+        "scores": {
+          "$prob": {
+            ".validate": "$prob.matches(/^(CHIA3|TANSUAT|CAUTHANG|MATKHAU|DOANCON|CATGO|SONT|HAICON|THUVANG|UOCSO|PHONGHOP|BALO|XAUDOIXUNG|DEMCAP|DAYTANG)$/) && newData.isNumber() && newData.val() >= 0 && newData.val() <= 7"
+          }
+        },
+        "violations": {
+          "$vKey": {
+            ".validate": "newData.hasChildren(['type', 'detail', 'ts'])",
+            "type": { ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 40" },
+            "detail": { ".validate": "newData.isString() && newData.val().length <= 200" },
+            "ts": { ".validate": "newData.isNumber()" },
+            "$other": { ".validate": false }
+          }
+        },
+        "$other": { ".validate": false }
+      }
+    },
+
+    "exam_actions": {
+      "$uid": {
+        ".read": "auth != null && (auth.uid === $uid || auth.uid === 'keB3Fu3zTKf7uq0gDdrtDTsv3fS2' || root.child('admins').child(auth.uid).val() === true)",
+        ".write": "auth != null && (auth.uid === 'keB3Fu3zTKf7uq0gDdrtDTsv3fS2' || root.child('admins').child(auth.uid).val() === true)",
+        ".validate": "newData.hasChildren(['type', 'ts'])",
+        "type": { ".validate": "newData.isString() && newData.val().matches(/^(warn|unlock|force_finish)$/)" },
+        "message": { ".validate": "newData.isString() && newData.val().length <= 300" },
+        "ts": { ".validate": "newData.isNumber()" },
+        "$other": { ".validate": false }
+      }
     }
   }
 }

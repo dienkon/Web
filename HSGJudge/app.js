@@ -1,17 +1,22 @@
 // ============================================================================
 //  HSG·OJ — Multi-Page Online Judge Application (LQDOJ · MarisaOJ · VNOJ Style)
 //  - Multi-page hash routing: #/home, #/problems, #/contests, #/problem/:code,
-//    #/submissions, #/standings, #/admin
+//    #/submissions, #/standings, #/admin, #/proctor
 //  - Hybrid Firebase Architecture:
 //      * RTDB (0 Firestore reads): live locks, lazy Top-50 leaderboard,
-//        paginated submissions (limitToLast(20) + endBefore cursor)
+//        paginated submissions (limitToLast(20) + endBefore), and
+//        Real Exam Live Proctoring (/exam_live, /exam_actions)
 //      * Firestore (strict RBAC + cache): users, protected editorials,
 //        private submission_codes, teacher config/secrets
-//  - IDE Power Features:
+//  - IDE & Proctoring Features:
+//      * Default per-test scoring mode (Chấm tỷ lệ từng test)
+//      * 100% VS Code Ctrl+/ (Cmd+/) line comment toggle (min-indent aligned)
 //      * Global Ctrl+S / Cmd+S interception (saves draft locally + toast)
-//      * Fullscreen maximize code IDE (Esc to exit, collapsible console)
-//      * Independent zoom controls (A- / % / A+) for Problem & Code Editor
-//      * Scrollable CodeMirror Submission Modal (Copy / Load / 20-Test Breakdown)
+//      * Resizable drag splitter between Problem & Code panes
+//      * Fullscreen maximize code IDE + independent Problem & Code zoom
+//      * Zero-clipping full-height Editorial snippets + Scrollable Submission Modal
+//      * Real Exam Anti-Cheat Mode (Fullscreen lock, F12/DevTools/tab/paste guards)
+//      * Admin Live Proctoring Monitor streaming students' code & violations live
 // ============================================================================
 
 import {
@@ -35,6 +40,14 @@ import {
   adminSaveSecretKey,
   adminListAllUsers,
   adminSetUserUnlock,
+  startLiveExamSession,
+  syncLiveExamState,
+  pushExamViolation,
+  finishLiveExamSession,
+  subscribeExamAdminAction,
+  adminSubscribeAllLiveExams,
+  adminSendExamAction,
+  adminDeleteLiveExamSession,
   getQuotaStats,
   clearClientCaches,
 } from './firebase-client.js';
@@ -44,9 +57,11 @@ const STORAGE_SERVER_KEY = 'hsgoj_server_url_v2';
 const STORAGE_THEME_KEY = 'hsgoj_theme_v2';
 const STORAGE_PROB_FONT_KEY = 'hsgoj_prob_font_v2';
 const STORAGE_CODE_FONT_KEY = 'hsgoj_code_font_v2';
+const STORAGE_SPLIT_RATIO_KEY = 'hsgoj_split_ratio_v2';
 
 const DEFAULT_PROB_FONT = 14;
 const DEFAULT_CODE_FONT = 14;
+const DEFAULT_SPLIT_LEFT = 46;
 
 function clampNum(v, min, max, fallback) {
   if (v === null || v === undefined || String(v).trim() === '') return fallback;
@@ -67,6 +82,12 @@ const state = {
   problemSubsCache: new Map(), // probCode -> last 20 RTDB submissions
   unsubLeaderboard: null,
   unsubSubmissions: null,
+  unsubProctor: null,
+  proctorSessions: [],
+  proctorSelectedUid: null,
+  proctorViewingProb: null,
+  proctorFilter: 'ALL',
+  proctorCm: null,
   apiBase: '',
   engineMode: 'checking', // 'local' | 'cloud'
   route: { page: 'home', param: '' },
@@ -74,13 +95,37 @@ const state = {
   modalCm: null,
   activeProblemTab: 'statement',
   activeConsoleTab: 'verdict',
+  mobilePane: 'statement', // 'statement' | 'code' | 'console' (used on <= 960px)
+  scoreMode: 'test',      // Default: per-test scoring!
   lastVerdict: null,
   ideFullscreen: false,
   consoleCollapsed: false,
   probFontSize: clampNum(localStorage.getItem(STORAGE_PROB_FONT_KEY), 11, 24, DEFAULT_PROB_FONT),
   codeFontSize: clampNum(localStorage.getItem(STORAGE_CODE_FONT_KEY), 10, 26, DEFAULT_CODE_FONT),
+  splitLeftPct: clampNum(localStorage.getItem(STORAGE_SPLIT_RATIO_KEY), 24, 74, DEFAULT_SPLIT_LEFT),
   modalCodeFontSize: 13.5,
   contestTimer: null, // { examId, endAt, intervalId }
+  pendingRealExamId: null,
+  realExam: {
+    active: false,
+    examId: '',
+    allowedProbs: [],
+    startedAt: 0,
+    endAt: 0,
+    maxViolations: 5,
+    violationsCount: 0,
+    violations: [],
+    lockedByViolation: false,
+    examScores: {},
+    timerId: null,
+    heartbeatId: null,
+    devtoolsId: null,
+    codeSyncTimer: null,
+    unsubAdminAction: null,
+    lastViolationTs: 0,
+    lastDevtoolsTs: 0,
+    internalClipboard: '',
+  },
   filters: {
     search: '',
     exam: 'ALL',
@@ -141,6 +186,7 @@ function isAdmin() {
 }
 
 function isEditorialUnlockedForUser(probCode) {
+  if (state.realExam.active) return false; // Strictly locked during Real Exam!
   if (isAdmin()) return true;
   if (!state.user) return false;
   if (state.locks.globalUnlockAll) return true;
@@ -184,6 +230,14 @@ function generateStrongSecretKey() {
   return `HSG-${raw.slice(0, 4)}-${raw.slice(4, 8)}-${raw.slice(8, 12)}`;
 }
 
+function formatSecHms(sec) {
+  const rem = Math.max(0, Math.floor(Number(sec) || 0));
+  const h = String(Math.floor(rem / 3600)).padStart(2, '0');
+  const m = String(Math.floor((rem % 3600) / 60)).padStart(2, '0');
+  const s = String(rem % 60).padStart(2, '0');
+  return `${h}:${m}:${s}`;
+}
+
 function starterTemplate(code) {
   return `#include <bits/stdc++.h>
 using namespace std;
@@ -201,7 +255,88 @@ int main() {
 `;
 }
 
-// --------------------- Zoom & Fullscreen Helpers ---------------------
+// ============================================================================
+//  100% VS CODE LINE COMMENT TOGGLE (Ctrl + / and Cmd + /)
+//  - Single line & multi-line selection & multi-cursor support
+//  - Excludes trailing col-0 line of selection (exact VS Code rule)
+//  - Aligns inserted `// ` at common minimum indentation across non-empty lines
+//  - Skips blank lines in multi-line selection; uncomments `// ` or `//`
+//  - Wrapped in single CodeMirror undo operation
+// ============================================================================
+function toggleLineCommentVSCode(cm) {
+  if (!cm || cm.getOption('readOnly')) return;
+  cm.operation(() => {
+    const selections = cm.listSelections();
+    const processedLines = new Set();
+
+    for (const sel of selections) {
+      const from = sel.from();
+      const to = sel.to();
+      const startLine = from.line;
+      const endLine = (to.line > from.line && to.ch === 0) ? to.line - 1 : to.line;
+
+      const lineNums = [];
+      for (let ln = startLine; ln <= endLine; ln++) {
+        if (!processedLines.has(ln)) {
+          processedLines.add(ln);
+          lineNums.push(ln);
+        }
+      }
+      if (!lineNums.length) continue;
+
+      const nonEmpty = lineNums.filter(ln => /\S/.test(cm.getLine(ln) || ''));
+
+      // Single completely blank line: toggle `// ` at indentation
+      if (nonEmpty.length === 0) {
+        if (lineNums.length === 1) {
+          const ln = lineNums[0];
+          const text = cm.getLine(ln) || '';
+          const mUn = text.match(/^(\s*)\/\/ ?/);
+          if (mUn) {
+            cm.replaceRange('', { line: ln, ch: mUn[1].length }, { line: ln, ch: mUn[0].length });
+          } else {
+            const insertCh = from.ch;
+            cm.replaceRange('// ', { line: ln, ch: insertCh }, { line: ln, ch: insertCh });
+            cm.setCursor({ line: ln, ch: insertCh + 3 });
+          }
+        }
+        continue;
+      }
+
+      // Check if EVERY non-empty line is already commented with //
+      const allCommented = nonEmpty.every(ln => /^\s*\/\//.test(cm.getLine(ln) || ''));
+
+      if (allCommented) {
+        // Uncomment each line (removing `// ` if space follows, else `//`)
+        for (const ln of lineNums) {
+          const text = cm.getLine(ln) || '';
+          const m = text.match(/^(\s*)(\/\/ ?)/);
+          if (m) {
+            const startCh = m[1].length;
+            const endCh = startCh + m[2].length;
+            cm.replaceRange('', { line: ln, ch: startCh }, { line: ln, ch: endCh });
+          }
+        }
+      } else {
+        // Compute minimum common indentation across all non-empty lines
+        let minIndent = Infinity;
+        for (const ln of nonEmpty) {
+          const text = cm.getLine(ln) || '';
+          const lead = text.match(/^(\s*)/)[1].length;
+          if (lead < minIndent) minIndent = lead;
+        }
+        if (!Number.isFinite(minIndent)) minIndent = 0;
+
+        // Insert `// ` at common minIndent on every non-empty line
+        for (const ln of nonEmpty) {
+          cm.replaceRange('// ', { line: ln, ch: minIndent }, { line: ln, ch: minIndent });
+        }
+      }
+    }
+  });
+}
+
+// --------------------- Zoom, Resizer & Fullscreen Helpers ---------------------
 function formatZoomPct(size, base) {
   return `${Math.round((size / base) * 100)}%`;
 }
@@ -236,6 +371,61 @@ function applyCodeFontSize(px) {
   }
 }
 
+function bindSplitResizer() {
+  const layout = $('probSplitLayout');
+  const resizer = $('splitResizer');
+  if (!layout || !resizer) return;
+
+  layout.style.setProperty('--split-left', `${state.splitLeftPct}%`);
+
+  const setRatio = (pct, persist = false) => {
+    const clean = clampNum(pct, 24, 74, DEFAULT_SPLIT_LEFT);
+    state.splitLeftPct = Number(clean.toFixed(2));
+    layout.style.setProperty('--split-left', `${state.splitLeftPct}%`);
+    if (persist) localStorage.setItem(STORAGE_SPLIT_RATIO_KEY, String(state.splitLeftPct));
+    if (state.cmEditor) state.cmEditor.refresh();
+  };
+
+  let dragging = false;
+  let rect = null;
+
+  resizer.addEventListener('pointerdown', (e) => {
+    if (window.innerWidth <= 1040 || state.ideFullscreen) return;
+    e.preventDefault();
+    dragging = true;
+    rect = layout.getBoundingClientRect();
+    resizer.classList.add('dragging');
+    document.body.classList.add('is-resizing-split');
+    resizer.setPointerCapture?.(e.pointerId);
+  });
+
+  resizer.addEventListener('pointermove', (e) => {
+    if (!dragging || !rect || rect.width <= 0) return;
+    const pct = ((e.clientX - rect.left) / rect.width) * 100;
+    setRatio(pct, false);
+  });
+
+  const stopDrag = (e) => {
+    if (!dragging) return;
+    dragging = false;
+    resizer.classList.remove('dragging');
+    document.body.classList.remove('is-resizing-split');
+    try { resizer.releasePointerCapture?.(e.pointerId); } catch (_) {}
+    localStorage.setItem(STORAGE_SPLIT_RATIO_KEY, String(state.splitLeftPct));
+    requestAnimationFrame(() => {
+      state.cmEditor?.refresh();
+      document.querySelectorAll('.cm-editorial-snippet .cm-readonly-host').forEach(el => el._cm?.refresh());
+    });
+  };
+
+  resizer.addEventListener('pointerup', stopDrag);
+  resizer.addEventListener('pointercancel', stopDrag);
+  resizer.addEventListener('dblclick', () => {
+    setRatio(DEFAULT_SPLIT_LEFT, true);
+    showToast(`↔ Đã đặt lại tỷ lệ khung Đề / Code (${DEFAULT_SPLIT_LEFT}% / ${100 - DEFAULT_SPLIT_LEFT}%)`, 'info', 1600);
+  });
+}
+
 function setIdeFullscreen(enabled) {
   state.ideFullscreen = Boolean(enabled);
   document.body.classList.toggle('ide-fullscreen-active', state.ideFullscreen);
@@ -243,7 +433,7 @@ function setIdeFullscreen(enabled) {
   if (col) col.classList.toggle('ide-fullscreen', state.ideFullscreen);
   const btn = $('btnToggleFullscreen');
   if (btn) {
-    btn.textContent = state.ideFullscreen ? '⤡ Thu gọn (Esc)' : '⛶ Phóng to';
+    btn.textContent = state.ideFullscreen ? '⤡ Thu gọn' : '⛶ Phóng to';
     btn.classList.toggle('btn-fullscreen-active', state.ideFullscreen);
   }
   const collapseBtn = $('btnToggleConsole');
@@ -272,14 +462,335 @@ function setConsoleCollapsed(collapsed) {
   }
 }
 
+function switchMobilePane(pane) {
+  state.mobilePane = pane;
+  const layout = $('probSplitLayout');
+  if (layout) layout.dataset.mobilePane = pane;
+  document.querySelectorAll('[data-mpane]').forEach(b => b.classList.toggle('active', b.dataset.mpane === pane));
+  if (pane === 'code' && state.cmEditor) {
+    requestAnimationFrame(() => state.cmEditor?.refresh());
+    setTimeout(() => state.cmEditor?.refresh(), 60);
+  }
+}
+
+function handleMobileSymbolTap(cm, symAction) {
+  if (!cm) return;
+  if (symAction === 'comment') {
+    toggleLineCommentVSCode(cm);
+  } else if (symAction === 'tab') {
+    cm.replaceSelection('    ', 'end');
+  } else if (symAction === 'undo') {
+    cm.undo();
+  } else if (symAction === 'redo') {
+    cm.redo();
+  } else if (symAction === 'left') {
+    cm.execCommand('goCharLeft');
+  } else if (symAction === 'right') {
+    cm.execCommand('goCharRight');
+  } else if (symAction === 'pair_brace' || symAction === 'pair_paren' || symAction === 'pair_bracket' || symAction === 'pair_quote') {
+    const pairs = { pair_brace: ['{', '}'], pair_paren: ['(', ')'], pair_bracket: ['[', ']'], pair_quote: ['"', '"'] };
+    const [open, close] = pairs[symAction];
+    const sel = cm.getSelection();
+    cm.replaceSelection(open + sel + close, 'around');
+    if (!sel) {
+      const cur = cm.getCursor('to');
+      cm.setCursor({ line: cur.line, ch: Math.max(0, cur.ch - close.length) });
+    }
+  } else {
+    cm.replaceSelection(symAction, 'end');
+  }
+  cm.focus();
+}
+
 function saveActiveCodeShortcut() {
   if (state.route.page === 'problem' && state.cmEditor) {
     const code = state.route.param || 'CHIA3';
     localStorage.setItem(STORAGE_CODE_PREFIX + code, state.cmEditor.getValue());
+    if (state.realExam.active && state.user) {
+      pushLiveExamCodeNow(code, state.cmEditor.getValue());
+    }
     showToast(`💾 Đã lưu nháp code bài ${code} vào trình duyệt (Ctrl+S)`, 'ok', 2000);
   } else {
     showToast('🔒 Đã chặn Ctrl+S (tránh mở hộp thoại lưu trang Web)', 'info', 1800);
   }
+}
+
+// ============================================================================
+//  REAL EXAM PROCTORED MODE (ANTI-CHEAT LOCK + RTDB LIVE STREAM TO ADMIN)
+// ============================================================================
+function openRealExamModal(examId) {
+  if (!state.user) {
+    showToast('⚠ Vui lòng đăng nhập tài khoản trước khi vào Phòng Thi Thật!', 'warn', 3000);
+    openAuthModal('login');
+    return;
+  }
+  const ex = state.exams.find(x => x.id === examId);
+  if (!ex) return;
+  state.pendingRealExamId = examId;
+  $('realExamTargetName').textContent = `${ex.title} (${ex.problems.map(p => p.code).join(', ')})`;
+  $('realExamRulesMsg').innerHTML = '';
+  $('realExamRulesModal').classList.add('open');
+}
+
+function updateRealExamBannerUI() {
+  const re = state.realExam;
+  const banner = $('realExamBanner');
+  if (!banner) return;
+  if (!re.active) {
+    banner.style.display = 'none';
+    document.body.classList.remove('real-exam-active');
+    return;
+  }
+  document.body.classList.add('real-exam-active');
+  banner.style.display = 'flex';
+  const ex = state.exams.find(x => x.id === re.examId);
+  $('realExamTitle').textContent = ex ? `Đề ${ex.num}` : re.examId;
+  const remSec = Math.max(0, Math.floor((re.endAt - Date.now()) / 1000));
+  $('realExamTimer').textContent = formatSecHms(remSec);
+  const vBadge = $('realExamViolBadge');
+  vBadge.textContent = `Vi phạm: ${re.violationsCount}/${re.maxViolations}`;
+  vBadge.className = 'badge ' + (re.violationsCount === 0 ? 'badge-AC' : (re.violationsCount >= re.maxViolations ? 'badge-WA' : 'badge-TLE'));
+  const reFsBtn = $('btnRealExamReFullscreen');
+  if (reFsBtn) reFsBtn.style.display = document.fullscreenElement ? 'none' : 'inline-flex';
+}
+
+function showExamLockOverlay({ icon = '⚠', heading, detail, allowResume = true }) {
+  const ov = $('examLockOverlay');
+  if (!ov) return;
+  $('examLockIcon').textContent = icon;
+  $('examLockHeading').textContent = heading;
+  $('examLockDetail').textContent = detail;
+  $('examLockMeta').textContent = `Số lần vi phạm: ${state.realExam.violationsCount} / ${state.realExam.maxViolations} · Đề ${state.realExam.examId.replace('_', ' ')}`;
+  const resumeBtn = $('btnOverlayReturnFs');
+  if (resumeBtn) {
+    resumeBtn.style.display = (allowResume && !state.realExam.lockedByViolation) ? 'inline-flex' : 'none';
+  }
+  ov.style.display = 'grid';
+}
+
+function hideExamLockOverlay() {
+  const ov = $('examLockOverlay');
+  if (ov) ov.style.display = 'none';
+}
+
+function pushLiveExamCodeNow(probCode, codeStr) {
+  if (!state.realExam.active || !state.user) return;
+  const remSec = Math.max(0, Math.floor((state.realExam.endAt - Date.now()) / 1000));
+  syncLiveExamState(state.user.uid, {
+    activeProb: probCode,
+    activeCode: codeStr,
+    probCode,
+    probCodeValue: codeStr,
+    timeLeftSec: remSec,
+    fullscreen: Boolean(document.fullscreenElement),
+    tabVisible: !document.hidden,
+  }).catch(() => {});
+}
+
+function scheduleLiveExamCodeSync(probCode, codeStr) {
+  if (!state.realExam.active || !state.user) return;
+  if (state.realExam.codeSyncTimer) clearTimeout(state.realExam.codeSyncTimer);
+  state.realExam.codeSyncTimer = setTimeout(() => {
+    pushLiveExamCodeNow(probCode, codeStr);
+  }, 1200);
+}
+
+function recordRealExamViolation(type, detail, { showOverlay = false, cooldownMs = 1100 } = {}) {
+  const re = state.realExam;
+  if (!re.active || !state.user) return;
+  const now = Date.now();
+  if (cooldownMs > 0 && now - re.lastViolationTs < cooldownMs && type !== 'exit_fullscreen') return;
+  re.lastViolationTs = now;
+  re.violationsCount++;
+  re.violations.push({ type, detail, ts: now });
+
+  const reachedLimit = re.violationsCount >= re.maxViolations;
+  if (reachedLimit) re.lockedByViolation = true;
+
+  const nextStatus = re.lockedByViolation ? 'locked' : 'warning';
+  updateRealExamBannerUI();
+  showToast(`🚨 VI PHẠM (${re.violationsCount}/${re.maxViolations}): ${detail}`, 'warn', 4000);
+
+  pushExamViolation(state.user.uid, {
+    type,
+    detail,
+    ts: now,
+    violationsCount: re.violationsCount,
+    status: nextStatus,
+    fullscreen: Boolean(document.fullscreenElement),
+    tabVisible: !document.hidden,
+  }).catch(() => {});
+
+  if (re.lockedByViolation) {
+    showExamLockOverlay({
+      icon: '🔒',
+      heading: 'BÀI THI ĐÃ BỊ KHÓA DO VƯỢT NGƯỠNG VI PHẠM!',
+      detail: `Hệ thống đã ghi nhận ${re.violationsCount}/${re.maxViolations} vi phạm (${detail}). Chờ Giám thị (Admin) mở khóa trực tuyến hoặc bấm Kết thúc thi.`,
+      allowResume: false,
+    });
+  } else if (showOverlay) {
+    showExamLockOverlay({
+      icon: '⚠',
+      heading: 'Cảnh báo vi phạm Quy chế Thi Thật',
+      detail,
+      allowResume: true,
+    });
+  }
+}
+
+async function tryRequestFullscreenSafe(timeoutMs = 350) {
+  try {
+    if (document.fullscreenElement) return true;
+    if (typeof document.documentElement.requestFullscreen !== 'function') return false;
+    const p = document.documentElement.requestFullscreen();
+    if (p && typeof p.then === 'function') {
+      await Promise.race([
+        p.catch(() => {}),
+        new Promise(resolve => setTimeout(resolve, timeoutMs)),
+      ]);
+    }
+    return Boolean(document.fullscreenElement);
+  } catch (_) {
+    return Boolean(document.fullscreenElement);
+  }
+}
+
+async function startRealExam(examId, durationMin = 180, maxViolations = 5) {
+  const ex = state.exams.find(x => x.id === examId);
+  if (!ex || !state.user) return;
+  stopContestTimer();
+
+  // Trigger fullscreen synchronously inside click gesture, but NEVER hang if browser/iOS/webview ignores it!
+  const enteredFs = await tryRequestFullscreenSafe(350);
+
+  const now = Date.now();
+  const re = state.realExam;
+  re.active = true;
+  re.examId = examId;
+  re.allowedProbs = ex.problems.map(p => p.code);
+  re.startedAt = now;
+  re.endAt = now + durationMin * 60 * 1000;
+  re.maxViolations = maxViolations;
+  re.violationsCount = 0;
+  re.violations = [];
+  re.lockedByViolation = false;
+  re.examScores = {};
+  re.lastViolationTs = 0;
+  re.lastDevtoolsTs = 0;
+  re.internalClipboard = '';
+
+  const firstProb = re.allowedProbs[0];
+  const initialCodes = {};
+  for (const code of re.allowedProbs) {
+    const saved = localStorage.getItem(STORAGE_CODE_PREFIX + code);
+    initialCodes[code] = saved !== null ? saved : starterTemplate(code);
+  }
+
+  state.activeProblemTab = 'statement';
+  $('realExamRulesModal').classList.remove('open');
+  hideExamLockOverlay();
+  updateRealExamBannerUI();
+
+  // Register Live Proctoring session on RTDB
+  startLiveExamSession(state.user, {
+    examId,
+    activeProb: firstProb,
+    timeLeftSec: durationMin * 60,
+    maxViolations,
+    fullscreen: enteredFs,
+    activeCode: initialCodes[firstProb],
+    codes: initialCodes,
+    scores: {},
+  }).catch(err => {
+    showToast('⚠ Lỗi kết nối Giám sát RTDB: ' + err.message, 'warn', 3500);
+  });
+
+  // Listen for live commands from Admin Proctor!
+  if (re.unsubAdminAction) re.unsubAdminAction();
+  re.unsubAdminAction = subscribeExamAdminAction(state.user.uid, (act) => {
+    if (!re.active || !act || !act.ts || act.ts < re.startedAt) return;
+    if (act.type === 'warn') {
+      showToast(`📢 GIÁM THỊ NHẮC NHỞ: ${act.message || 'Vui lòng tập trung làm bài nghiêm túc!'}`, 'warn', 6000);
+    } else if (act.type === 'unlock') {
+      re.lockedByViolation = false;
+      hideExamLockOverlay();
+      updateRealExamBannerUI();
+      showToast('🔓 Giám thị đã mở khóa bài thi cho bạn! Hãy bật lại Toàn màn hình.', 'ok', 4500);
+    } else if (act.type === 'force_finish') {
+      showToast(`⛔ Giám thị đã thu bài thi: ${act.message || 'Kết thúc phiên thi'}`, 'warn', 6000);
+      endRealExam('finished');
+    }
+  });
+
+  // 1s Countdown timer
+  re.timerId = setInterval(() => {
+    if (!re.active) return;
+    const remSec = Math.max(0, Math.floor((re.endAt - Date.now()) / 1000));
+    updateRealExamBannerUI();
+    if (remSec <= 0) {
+      showToast('⏰ Đã hết giờ làm bài! Hệ thống tự động kết thúc Phòng Thi Thật.', 'warn', 5000);
+      endRealExam('finished');
+    }
+  }, 1000);
+
+  // 10s Heartbeat to RTDB
+  re.heartbeatId = setInterval(() => {
+    if (!re.active || !state.user) return;
+    const remSec = Math.max(0, Math.floor((re.endAt - Date.now()) / 1000));
+    syncLiveExamState(state.user.uid, {
+      timeLeftSec: remSec,
+      fullscreen: Boolean(document.fullscreenElement),
+      tabVisible: !document.hidden,
+      status: re.lockedByViolation ? 'locked' : (re.violationsCount > 0 ? 'warning' : 'active'),
+    }).catch(() => {});
+  }, 10000);
+
+  // 1.5s Docked DevTools dimension detector
+  re.devtoolsId = setInterval(() => {
+    if (!re.active || !document.fullscreenElement) return;
+    const dw = Math.abs(window.outerWidth - window.innerWidth);
+    const dh = Math.abs(window.outerHeight - window.innerHeight);
+    if ((dw > 180 || dh > 180) && Date.now() - re.lastDevtoolsTs > 6000) {
+      re.lastDevtoolsTs = Date.now();
+      recordRealExamViolation('devtools_detected', 'Phát hiện kích thước cửa sổ nghi mở DevTools', { showOverlay: true, cooldownMs: 0 });
+    }
+  }, 1500);
+
+  navigate(`#/problem/${firstProb}`);
+  showToast(`🛡 Đã bật Phòng Thi Thật ${ex.title} — Giám thị đang quan sát trực tuyến`, 'ok', 3200);
+}
+
+async function endRealExam(status = 'finished') {
+  const re = state.realExam;
+  if (!re.active) return;
+  const remSec = Math.max(0, Math.floor((re.endAt - Date.now()) / 1000));
+  re.active = false;
+  re.lockedByViolation = false;
+
+  if (re.timerId) clearInterval(re.timerId);
+  if (re.heartbeatId) clearInterval(re.heartbeatId);
+  if (re.devtoolsId) clearInterval(re.devtoolsId);
+  if (re.codeSyncTimer) clearTimeout(re.codeSyncTimer);
+  if (re.unsubAdminAction) re.unsubAdminAction();
+  re.timerId = re.heartbeatId = re.devtoolsId = re.codeSyncTimer = re.unsubAdminAction = null;
+
+  hideExamLockOverlay();
+  updateRealExamBannerUI();
+
+  if (state.user) {
+    finishLiveExamSession(state.user.uid, { timeLeftSec: remSec, status }).catch(() => {});
+  }
+  try {
+    if (document.fullscreenElement && document.exitFullscreen) {
+      await Promise.race([
+        document.exitFullscreen().catch(() => {}),
+        new Promise(resolve => setTimeout(resolve, 350)),
+      ]);
+    }
+  } catch (_) {}
+
+  showToast('🏁 Đã kết thúc phiên Thi Thật và ghi nhận bài làm!', 'ok', 3000);
+  renderCurrentPage();
 }
 
 // --------------------- Lazy RTDB Route Subscriptions ---------------------
@@ -294,7 +805,7 @@ function getMergedSubmissions() {
 
 function syncRouteSubscriptions(page) {
   // 1. Leaderboard RTDB listener: ONLY active on Home & Standings!
-  const needLeaderboard = page === 'home' || page === 'standings';
+  const needLeaderboard = (page === 'home' || page === 'standings') && !state.realExam.active;
   if (needLeaderboard && !state.unsubLeaderboard) {
     state.unsubLeaderboard = subscribeLeaderboard(lb => {
       state.leaderboard = lb;
@@ -308,7 +819,7 @@ function syncRouteSubscriptions(page) {
   }
 
   // 2. Submissions RTDB listener (limitToLast(20)): ONLY active on Submissions page!
-  const needSubmissions = page === 'submissions';
+  const needSubmissions = page === 'submissions' && !state.realExam.active;
   if (needSubmissions && !state.unsubSubmissions) {
     state.subOlderPages = [];
     state.subHasMore = true;
@@ -325,6 +836,21 @@ function syncRouteSubscriptions(page) {
     state.unsubSubmissions();
     state.unsubSubmissions = null;
     state.subOlderPages = [];
+  }
+
+  // 3. Admin Live Proctoring RTDB listener: ONLY active when Admin is on #/proctor!
+  const needProctor = page === 'proctor' && isAdmin();
+  if (needProctor && !state.unsubProctor) {
+    state.unsubProctor = adminSubscribeAllLiveExams(list => {
+      state.proctorSessions = list;
+      if (state.route.page === 'proctor') {
+        updateProctorDashboardInPlace();
+      }
+    });
+  } else if (!needProctor && state.unsubProctor) {
+    state.unsubProctor();
+    state.unsubProctor = null;
+    state.proctorCm = null;
   }
 }
 
@@ -375,6 +901,7 @@ function applyTheme(isDark) {
   const cmTheme = isDark ? 'dracula' : 'eclipse';
   if (state.cmEditor) state.cmEditor.setOption('theme', cmTheme);
   if (state.modalCm) state.modalCm.setOption('theme', cmTheme);
+  if (state.proctorCm) state.proctorCm.setOption('theme', cmTheme);
   document.querySelectorAll('.cm-readonly-host').forEach(el => {
     if (el._cm) el._cm.setOption('theme', cmTheme);
   });
@@ -390,7 +917,9 @@ function updateEditorialTabBadge(probCode) {
 
 function renderAuthHeader() {
   const area = $('authArea');
-  $('adminNavLink').style.display = isAdmin() ? 'inline-flex' : 'none';
+  const adminVisible = isAdmin() ? 'inline-flex' : 'none';
+  $('adminNavLink').style.display = adminVisible;
+  if ($('proctorNavLink')) $('proctorNavLink').style.display = adminVisible;
   if (!state.user) {
     area.innerHTML = `<button type="button" id="btnOpenAuth" data-action="open-auth" class="btn btn-primary btn-sm">Đăng nhập</button>`;
     return;
@@ -405,16 +934,13 @@ function renderAuthHeader() {
     </div>`;
 }
 
-// --------------------- Contest Timer ---------------------
+// --------------------- Practice Contest Timer ---------------------
 function startContestTimer(examId) {
   if (state.contestTimer?.intervalId) clearInterval(state.contestTimer.intervalId);
   const endAt = Date.now() + 180 * 60 * 1000;
   const tick = () => {
     const rem = Math.max(0, Math.floor((endAt - Date.now()) / 1000));
-    const h = String(Math.floor(rem / 3600)).padStart(2, '0');
-    const m = String(Math.floor((rem % 3600) / 60)).padStart(2, '0');
-    const s = String(rem % 60).padStart(2, '0');
-    $('contestTimerLabel').textContent = `${examId.replace('_', ' ')} · ${h}:${m}:${s}`;
+    $('contestTimerLabel').textContent = `${examId.replace('_', ' ')} · ${formatSecHms(rem)}`;
     if (rem === 0) clearInterval(state.contestTimer.intervalId);
   };
   state.contestTimer = { examId, endAt, intervalId: setInterval(tick, 1000) };
@@ -442,7 +968,19 @@ function navigate(hash) {
 
 function renderCurrentPage() {
   state.route = parseHash();
-  const { page, param } = state.route;
+  let { page, param } = state.route;
+
+  // Enforce strict route confinement during Real Exam Mode!
+  if (state.realExam.active) {
+    const allowed = state.realExam.allowedProbs;
+    if (page !== 'problem' || !allowed.includes(param)) {
+      const target = allowed[0] || 'CHIA3';
+      recordRealExamViolation('route_escape', `Cố rời khỏi phạm vi đề thi sang #/${page}${param ? '/' + param : ''}`, { showOverlay: false });
+      location.hash = `#/problem/${target}`;
+      return;
+    }
+    state.activeProblemTab = 'statement';
+  }
 
   document.querySelectorAll('#mainNav .nav-link').forEach(a => {
     const r = a.dataset.route;
@@ -454,6 +992,9 @@ function renderCurrentPage() {
     state.cmEditor = null;
     if (state.ideFullscreen) setIdeFullscreen(false);
   }
+  if (page !== 'proctor') {
+    state.proctorCm = null;
+  }
 
   syncRouteSubscriptions(page);
 
@@ -464,6 +1005,7 @@ function renderCurrentPage() {
   else if (page === 'submissions') renderSubmissionsPage();
   else if (page === 'standings') renderStandingsPage();
   else if (page === 'admin') renderAdminPage();
+  else if (page === 'proctor') renderProctorPage();
   else renderHomePage();
 }
 
@@ -496,9 +1038,10 @@ function renderHomePage() {
             <div class="contest-name">Đề luyện thi HSG cấp Tỉnh — Đề số ${ex.num}</div>
             <div class="contest-theme">${cleanBackticks(ex.theme)}</div>
           </div>
-          <div style="display:flex;gap:6px;align-items:center;">
+          <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
             <span class="badge badge-med mono">${earned.toFixed(1)} / 20đ</span>
             <a href="#/problem/${ex.problems[0].code}" class="btn btn-primary btn-sm">Luyện ngay</a>
+            <button type="button" class="btn btn-danger btn-sm" data-home-real-exam="${ex.id}">🛡 Thi thật</button>
           </div>
         </div>
         <div class="prob-pills-row">${pills}</div>
@@ -507,7 +1050,7 @@ function renderHomePage() {
 
   const top5 = state.leaderboard.slice(0, 5);
   const top5Html = top5.length
-    ? `<table class="oj-table">
+    ? `<div class="table-scroll-wrap"><table class="oj-table">
         <thead><tr><th>#</th><th>Thí sinh</th><th class="tc">AC</th><th class="tc">Điểm</th></tr></thead>
         <tbody>${top5.map((u, i) => `
           <tr>
@@ -517,7 +1060,7 @@ function renderHomePage() {
             <td class="tc mono" style="font-weight:800;color:var(--primary);">${Number(u.totalPoints || 0).toFixed(2)}</td>
           </tr>`).join('')}
         </tbody>
-      </table>`
+      </table></div>`
     : `<p style="color:var(--text-muted);font-size:13px;">Chưa có thí sinh nào nộp bài trên bảng xếp hạng. Hãy đăng nhập và nộp bài đầu tiên!</p>`;
 
   const root = $('appRoot');
@@ -526,10 +1069,11 @@ function renderHomePage() {
       <div class="hero">
         <div>
           <h1>Hệ thống Luyện Thi &amp; Chấm Bài HSG Tin Học THPT</h1>
-          <p>Bộ <strong>5 Đề thi chuẩn cấp Tỉnh (15 bài · 300 bộ test · 20 test/bài)</strong> chia Subtask rõ ràng, không dùng đồ thị — thiết kế chuẩn phong cách LQDOJ · MarisaOJ · VNOJ cho người mới bắt đầu ôn đội tuyển.</p>
+          <p>Bộ <strong>5 Đề thi chuẩn cấp Tỉnh (15 bài · 300 bộ test · 20 test/bài)</strong> chấm mặc định theo tỷ lệ từng test, hỗ trợ <strong>Phòng Thi Thật chống gian lận</strong> &amp; <strong>Giám sát trực tuyến RTDB</strong>.</p>
           <div class="hero-actions">
             <a href="#/problems" class="btn" style="background:#fff;color:#1d4ed8;border-color:#fff;">Danh sách 15 bài tập</a>
-            <a href="#/contests" class="btn" style="background:rgba(255,255,255,0.16);color:#fff;border-color:rgba(255,255,255,0.35);">Vào phòng thi 180 phút</a>
+            <a href="#/contests" class="btn" style="background:rgba(255,255,255,0.16);color:#fff;border-color:rgba(255,255,255,0.35);">🛡 Vào Phòng Thi Thật</a>
+            ${isAdmin() ? `<a href="#/proctor" class="btn" style="background:#dc2626;color:#fff;border-color:#dc2626;">👁 Mở Phòng Giám Sát</a>` : ''}
             ${!state.user ? `<button id="heroLoginBtn" class="btn" style="background:#f59e0b;color:#fff;border-color:#f59e0b;">Đăng nhập / Đăng ký</button>` : ''}
           </div>
         </div>
@@ -542,9 +1086,9 @@ function renderHomePage() {
           <div class="stat-sub">Mỗi đề 3 bài · 180 phút · 20đ</div>
         </div>
         <div class="stat-card">
-          <div class="stat-label">Ngân hàng bộ test</div>
-          <div class="stat-value">300 Tests</div>
-          <div class="stat-sub">Chính xác 20 test / bài chia Subtask</div>
+          <div class="stat-label">Chấm mặc định</div>
+          <div class="stat-value">Per-Test</div>
+          <div class="stat-sub">Chính xác 20 test / bài (300 tests)</div>
         </div>
         <div class="stat-card">
           <div class="stat-label">Tiến độ cá nhân</div>
@@ -579,10 +1123,11 @@ function renderHomePage() {
           <div class="card">
             <div class="card-hdr"><h2 class="card-title">Phím tắt &amp; Mẹo dùng IDE</h2></div>
             <ul style="margin:0;padding-left:18px;font-size:13px;color:var(--text);">
-              <li style="margin-bottom:6px;"><strong><code class="inline">Ctrl + S</code>:</strong> Lưu nhanh nháp code vào trình duyệt (không bật cửa sổ Save Webpage).</li>
-              <li style="margin-bottom:6px;"><strong><code class="inline">⛶ Phóng to</code> / <code class="inline">A- A+</code>:</strong> Phóng tối đa khung code toàn màn hình (<code class="inline">Esc</code> để thoát) và chỉnh cỡ chữ Đề / Code độc lập.</li>
-              <li style="margin-bottom:6px;"><strong><code class="inline">Ctrl + Enter</code>:</strong> Chạy thử nhanh với Ví dụ / Custom Input.</li>
-              <li><strong>Bảo mật Đáp án:</strong> Lưu trên Cloud Firestore bị khóa mặc định 🔒, chỉ mở qua mã Giáo viên hoặc Admin.</li>
+              <li style="margin-bottom:6px;"><strong><code class="inline">Ctrl + /</code>:</strong> Comment / Uncomment nhanh 1 hoặc nhiều dòng chuẩn 100% VS Code.</li>
+              <li style="margin-bottom:6px;"><strong><code class="inline">Ctrl + S</code>:</strong> Lưu nhanh nháp code vào trình duyệt (không bật hộp thoại lưu trang).</li>
+              <li style="margin-bottom:6px;"><strong>Thanh kéo ở giữa:</strong> Kéo qua lại tự do giữa khung Đề và khung Code (nháy đúp để đặt lại).</li>
+              <li style="margin-bottom:6px;"><strong><code class="inline">⛶ Phóng to</code> / <code class="inline">A- A+</code>:</strong> Phóng tối đa màn hình code và zoom độc lập Đề / Code.</li>
+              <li><strong>🛡 Thi thật:</strong> Khóa toàn màn hình, chặn F12/DevTools/gian lận và truyền trực tiếp về Giám thị.</li>
             </ul>
           </div>
         </div>
@@ -592,10 +1137,13 @@ function renderHomePage() {
   renderMath(root);
   const heroBtn = $('heroLoginBtn');
   if (heroBtn) heroBtn.addEventListener('click', () => openAuthModal('register'));
+  root.querySelectorAll('[data-home-real-exam]').forEach(btn => {
+    btn.addEventListener('click', () => openRealExamModal(btn.dataset.homeRealExam));
+  });
 }
 
 // ============================================================================
-//  PAGE 2: PROBLEMSET (LQDOJ / VNOJ STYLE — PRESERVES SEARCH INPUT FOCUS)
+//  PAGE 2: PROBLEMSET (PRESERVES SEARCH INPUT FOCUS)
 // ============================================================================
 function renderProblemsTableBody() {
   const f = state.filters;
@@ -652,7 +1200,7 @@ function renderProblemsPage() {
       <div class="card">
         <div class="card-hdr">
           <h2 class="card-title">Danh sách Bài tập HSG THPT (<span id="problemsCount">15 / 15 bài</span>)</h2>
-          <span style="font-size:12.5px;color:var(--text-muted);">Tất cả đều hỗ trợ chấm 20 test Subtask · C++17</span>
+          <span style="font-size:12.5px;color:var(--text-muted);">Mặc định chấm tỷ lệ từng test · 20 test/bài · C++17</span>
         </div>
 
         <div class="filter-bar">
@@ -703,7 +1251,7 @@ function renderProblemsPage() {
 }
 
 // ============================================================================
-//  PAGE 3: CONTESTS (5 EXAMS · 180 MINUTES)
+//  PAGE 3: CONTESTS (PRACTICE TIMER + REAL PROCTORED EXAM MODE)
 // ============================================================================
 function renderContestsPage() {
   const cards = state.exams.map(ex => {
@@ -737,14 +1285,17 @@ function renderContestsPage() {
           <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
             <span class="badge badge-med mono">Điểm của bạn: ${earned.toFixed(2)} / 20.00</span>
             ${pdfExamBtn}
-            <button class="btn btn-primary btn-sm" data-start-contest="${ex.id}">⏱ Thi thử bấm giờ 180 phút</button>
+            <button class="btn btn-primary btn-sm" data-start-contest="${ex.id}">⏱ Luyện bấm giờ</button>
+            <button class="btn btn-danger btn-sm" data-start-real-exam="${ex.id}">🛡 Thi thật (Chống gian lận)</button>
           </div>
         </div>
         <p style="margin:0 0 12px 0;font-size:13.5px;">${cleanBackticks(ex.roadmapIntro)}</p>
-        <table class="oj-table">
-          <thead><tr><th class="tc" style="width:70px;">STT</th><th style="width:120px;">Mã bài</th><th>Tên bài</th><th>Kiến thức trọng tâm</th><th class="tc" style="width:70px;">Điểm</th><th class="tc" style="width:90px;">Kết quả</th></tr></thead>
-          <tbody>${rows}</tbody>
-        </table>
+        <div class="table-scroll-wrap">
+          <table class="oj-table">
+            <thead><tr><th class="tc" style="width:70px;">STT</th><th style="width:120px;">Mã bài</th><th>Tên bài</th><th>Kiến thức trọng tâm</th><th class="tc" style="width:70px;">Điểm</th><th class="tc" style="width:90px;">Kết quả</th></tr></thead>
+            <tbody>${rows}</tbody>
+          </table>
+        </div>
       </div>`;
   }).join('');
 
@@ -760,16 +1311,20 @@ function renderContestsPage() {
       if (ex && ex.problems[0]) navigate(`#/problem/${ex.problems[0].code}`);
     });
   });
+  root.querySelectorAll('[data-start-real-exam]').forEach(btn => {
+    btn.addEventListener('click', () => openRealExamModal(btn.dataset.startRealExam));
+  });
 }
 
 // ============================================================================
-//  PAGE 4: PROBLEM DETAIL + FULLSCREEN CODEMIRROR IDE + ZOOM + LOCKED EDITORIAL
+//  PAGE 4: PROBLEM DETAIL + DRAG SPLITTER + VS CODE CTRL+/ + EDITORIAL FIX
 // ============================================================================
 function renderProblemDetailPage(probCodeRaw) {
   const info = state.problemsMap.get(probCodeRaw) || state.problemsMap.get('CHIA3');
   if (!info) return;
   const { exam, prob, idx } = info;
   const diffKey = prob.diffClass === 'diff-easy' ? 'easy' : (prob.diffClass === 'diff-med' ? 'med' : 'hard');
+  const inRealExam = state.realExam.active;
   const unlocked = isEditorialUnlockedForUser(prob.code);
 
   const switcher = exam.problems.map((p, i) => `
@@ -807,7 +1362,7 @@ function renderProblemDetailPage(probCodeRaw) {
     <div class="container-wide">
       <div class="prob-nav-strip">
         <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-          <a href="#/problems" class="btn btn-sm">← Bài tập</a>
+          ${inRealExam ? '' : `<a href="#/problems" class="btn btn-sm">← Bài tập</a>`}
           <span style="color:var(--text-muted);font-weight:600;">Đề ${exam.num}</span>
           <div class="prob-switcher">${switcher}</div>
         </div>
@@ -818,11 +1373,17 @@ function renderProblemDetailPage(probCodeRaw) {
             <button type="button" id="btnProbZoomReset" class="zoom-pct" title="Đặt lại cỡ chữ đề 100%">${formatZoomPct(state.probFontSize, DEFAULT_PROB_FONT)}</button>
             <button type="button" id="btnProbZoomIn" class="zoom-btn" title="Phóng to đề bài">A+</button>
           </div>
-          ${state.engineMode === 'local' ? `<a class="btn btn-sm" href="${state.apiBase}/api/pdf/${exam.id}/exam" target="_blank">📄 PDF Đề ${exam.num}</a>` : ''}
+          ${(!inRealExam && state.engineMode === 'local') ? `<a class="btn btn-sm" href="${state.apiBase}/api/pdf/${exam.id}/exam" target="_blank">📄 PDF Đề ${exam.num}</a>` : ''}
         </div>
       </div>
 
-      <div class="prob-layout">
+      <div class="mobile-pane-switcher" id="mobilePaneSwitcher">
+        <button type="button" class="mobile-pane-btn ${state.mobilePane === 'statement' ? 'active' : ''}" data-mpane="statement">📄 Đề bài</button>
+        <button type="button" class="mobile-pane-btn ${state.mobilePane === 'code' ? 'active' : ''}" data-mpane="code">💻 Code C++17</button>
+        <button type="button" class="mobile-pane-btn ${state.mobilePane === 'console' ? 'active' : ''}" data-mpane="console">📊 Kết quả</button>
+      </div>
+
+      <div id="probSplitLayout" class="prob-layout" data-mobile-pane="${state.mobilePane}" style="--split-left:${state.splitLeftPct}%;">
         <!-- LEFT COLUMN: PROBLEM / LOCKED EDITORIAL / HISTORY -->
         <section class="problem-card" style="--prob-font-size:${state.probFontSize}px;">
           <h1 style="margin:0 0 8px 0;font-size:20px;color:var(--text-strong);">Bài ${idx + 1}. ${escapeHtml(prob.name)} <span class="mono" style="color:var(--primary);">(${prob.code})</span></h1>
@@ -837,8 +1398,10 @@ function renderProblemDetailPage(probCodeRaw) {
 
           <div class="sub-tabs">
             <button class="sub-tab ${state.activeProblemTab === 'statement' ? 'active' : ''}" data-ptab="statement">Đề bài</button>
-            <button class="sub-tab ${state.activeProblemTab === 'editorial' ? 'active' : ''}" data-ptab="editorial">${unlocked ? '🔓 Đáp án & Code Subtask' : '🔒 Đáp án (Đang khóa)'}</button>
-            <button class="sub-tab ${state.activeProblemTab === 'mysubs' ? 'active' : ''}" data-ptab="mysubs">Bài nộp bài này</button>
+            ${inRealExam ? '' : `
+              <button class="sub-tab ${state.activeProblemTab === 'editorial' ? 'active' : ''}" data-ptab="editorial">${unlocked ? '🔓 Đáp án & Code Subtask' : '🔒 Đáp án (Đang khóa)'}</button>
+              <button class="sub-tab ${state.activeProblemTab === 'mysubs' ? 'active' : ''}" data-ptab="mysubs">Bài nộp bài này</button>
+            `}
           </div>
 
           <div class="problem-zoom-content">
@@ -849,20 +1412,25 @@ function renderProblemDetailPage(probCodeRaw) {
               <div class="sec-h">Kết quả ra (${prob.code}.OUT)</div>
               <ul style="margin:4px 0 8px 0;padding-left:20px;">${cleanBackticks(prob.outputHtml)}</ul>
               <div class="sec-h">Chia Subtask (Tổng 20 bộ test)</div>
-              <table class="oj-table">
-                <thead><tr><th style="width:20%;">Subtask</th><th style="width:26%;">Tỷ lệ điểm</th><th>Giới hạn dữ liệu</th></tr></thead>
-                <tbody>${subRows}</tbody>
-              </table>
+              <div class="table-scroll-wrap">
+                <table class="oj-table">
+                  <thead><tr><th style="width:20%;">Subtask</th><th style="width:26%;">Tỷ lệ điểm</th><th>Giới hạn dữ liệu</th></tr></thead>
+                  <tbody>${subRows}</tbody>
+                </table>
+              </div>
               <div class="sec-h">Ví dụ minh họa</div>
               ${samplesHtml}
               ${prob.sampleNoteHtml ? `<div class="callout"><div class="callout-title">Giải thích ví dụ</div>${cleanBackticks(prob.sampleNoteHtml)}</div>` : ''}
             </div>
 
-            <div id="ptab-editorial" style="display:${state.activeProblemTab === 'editorial' ? 'block' : 'none'};"></div>
+            <div id="ptab-editorial" style="display:${(!inRealExam && state.activeProblemTab === 'editorial') ? 'block' : 'none'};"></div>
           </div>
 
-          <div id="ptab-mysubs" style="display:${state.activeProblemTab === 'mysubs' ? 'block' : 'none'};"></div>
+          <div id="ptab-mysubs" style="display:${(!inRealExam && state.activeProblemTab === 'mysubs') ? 'block' : 'none'};"></div>
         </section>
+
+        <!-- DRAGGABLE VERTICAL SPLIT RESIZER -->
+        <div id="splitResizer" class="split-resizer" title="Kéo qua lại để đổi độ rộng khung Đề & Code (nháy đúp để đặt lại)"></div>
 
         <!-- RIGHT COLUMN: CODEMIRROR C++17 EDITOR + JUDGE RESULTS -->
         <section id="ideColumn" class="ide-column${state.ideFullscreen ? ' ide-fullscreen' : ''}">
@@ -871,8 +1439,8 @@ function renderProblemDetailPage(probCodeRaw) {
               <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
                 <span class="badge badge-med mono">C++17 · ${prob.code}</span>
                 <select id="scoreModeSel" class="select" style="padding:4px 8px;font-size:12px;">
-                  <option value="subtask">Chấm Subtask OI</option>
-                  <option value="test">Tỷ lệ từng test</option>
+                  <option value="test" ${state.scoreMode === 'test' ? 'selected' : ''}>Chấm tỷ lệ từng test (Mặc định)</option>
+                  <option value="subtask" ${state.scoreMode === 'subtask' ? 'selected' : ''}>Chấm Subtask OI (All-or-Nothing)</option>
                 </select>
                 <label style="font-size:12px;color:var(--text-muted);display:inline-flex;align-items:center;gap:4px;cursor:pointer;" title="Bắt buộc đọc ghi file .INP/.OUT khi chấm Local">
                   <input id="strictFileIoChk" type="checkbox" /> Strict File I/O
@@ -885,19 +1453,45 @@ function renderProblemDetailPage(probCodeRaw) {
                 </div>
               </div>
               <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
-                <button type="button" id="btnToggleFullscreen" class="btn btn-sm ${state.ideFullscreen ? 'btn-fullscreen-active' : ''}" title="Phóng to tối đa màn hình code (Esc để thoát)">
-                  ${state.ideFullscreen ? '⤡ Thu gọn (Esc)' : '⛶ Phóng to'}
+                <button type="button" id="btnToggleFullscreen" class="btn btn-sm ${state.ideFullscreen ? 'btn-fullscreen-active' : ''}" title="Phóng to tối đa màn hình code">
+                  ${state.ideFullscreen ? '⤡ Thu gọn' : '⛶ Phóng to'}
                 </button>
                 <button type="button" id="btnInsertTpl" class="btn btn-sm">Khung mẫu</button>
-                <label class="btn btn-sm" style="cursor:pointer;">
-                  Tải .cpp
-                  <input id="uploadCppFile" type="file" accept=".cpp,.cc,.cxx,.txt" hidden />
-                </label>
+                ${inRealExam ? '' : `
+                  <label class="btn btn-sm" style="cursor:pointer;">
+                    Tải .cpp
+                    <input id="uploadCppFile" type="file" accept=".cpp,.cc,.cxx,.txt" hidden />
+                  </label>
+                `}
                 <button type="button" id="btnRunCode" class="btn btn-sm btn-success">▶ Chạy thử</button>
                 <button type="button" id="btnSubmitCode" class="btn btn-sm btn-primary">🚀 Nộp bài (20 tests)</button>
               </div>
             </div>
             <div id="codeEditorHost" style="--code-font-size:${state.codeFontSize}px;"></div>
+            <div id="mobileSymBar" class="mobile-sym-bar" aria-label="Phím tắt ký tự C++17 cho điện thoại">
+              <button type="button" class="sym-key sym-action" data-sym="tab">Tab</button>
+              <button type="button" class="sym-key sym-action" data-sym="comment">//</button>
+              <button type="button" class="sym-key" data-sym="pair_brace">{ }</button>
+              <button type="button" class="sym-key" data-sym="pair_paren">( )</button>
+              <button type="button" class="sym-key" data-sym="pair_bracket">[ ]</button>
+              <button type="button" class="sym-key" data-sym=";">;</button>
+              <button type="button" class="sym-key" data-sym=" << ">&lt;&lt;</button>
+              <button type="button" class="sym-key" data-sym=" >> ">&gt;&gt;</button>
+              <button type="button" class="sym-key" data-sym="<">&lt;</button>
+              <button type="button" class="sym-key" data-sym=">">&gt;</button>
+              <button type="button" class="sym-key" data-sym="=">=</button>
+              <button type="button" class="sym-key" data-sym=" == ">==</button>
+              <button type="button" class="sym-key" data-sym=" != ">!=</button>
+              <button type="button" class="sym-key" data-sym="&amp;">&amp;</button>
+              <button type="button" class="sym-key" data-sym="|">|</button>
+              <button type="button" class="sym-key" data-sym="#">#</button>
+              <button type="button" class="sym-key" data-sym="pair_quote">""</button>
+              <button type="button" class="sym-key" data-sym="++">++</button>
+              <button type="button" class="sym-key sym-action" data-sym="left">←</button>
+              <button type="button" class="sym-key sym-action" data-sym="right">→</button>
+              <button type="button" class="sym-key sym-action" data-sym="undo">↶</button>
+              <button type="button" class="sym-key sym-action" data-sym="redo">↷</button>
+            </div>
           </div>
 
           <div id="ideConsoleCard" class="ide-card ide-console-card${state.consoleCollapsed ? ' console-collapsed' : ''}" style="padding:12px 15px;">
@@ -914,7 +1508,7 @@ function renderProblemDetailPage(probCodeRaw) {
             <div class="console-body-wrap">
               <div id="ctab-verdict" style="display:${state.activeConsoleTab === 'verdict' ? 'block' : 'none'};">
                 <div style="text-align:center;color:var(--text-muted);padding:16px 8px;">
-                  Dán mã nguồn C++17 (tô màu cú pháp tự động · <code class="inline">Ctrl+S</code> lưu nháp cục bộ) rồi bấm <strong>🚀 Nộp bài (20 tests)</strong>!
+                  Dán hoặc viết mã C++17 (<code class="inline">Ctrl+/</code> comment nhanh chuẩn VS Code · <code class="inline">Ctrl+S</code> lưu nháp) rồi bấm <strong>🚀 Nộp bài (20 tests)</strong>!
                 </div>
               </div>
 
@@ -946,8 +1540,9 @@ function renderProblemDetailPage(probCodeRaw) {
     </div>`;
 
   renderMath($('ptab-statement'));
+  bindSplitResizer();
 
-  // Mount CodeMirror 5 C++17 Editor with Syntax Highlighting & Ctrl+S interception!
+  // Mount CodeMirror 5 C++17 Editor with Syntax Highlighting, VS Code Ctrl+/ & Ctrl+S!
   const savedCode = localStorage.getItem(STORAGE_CODE_PREFIX + prob.code);
   const initialCode = savedCode !== null ? savedCode : starterTemplate(prob.code);
   const isDark = document.body.classList.contains('dark-theme');
@@ -969,11 +1564,48 @@ function renderProblemDetailPage(probCodeRaw) {
       'Tab': (cm) => cm.replaceSelection('    ', 'end'),
     },
   });
-  state.cmEditor.on('change', () => {
-    localStorage.setItem(STORAGE_CODE_PREFIX + prob.code, state.cmEditor.getValue());
+
+  // Single authoritative Ctrl+/ (Cmd+/) VS Code line-comment handler (immune to double-fire & IME layouts)
+  state.cmEditor.on('keydown', (cmInst, e) => {
+    if ((e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && (e.key === '/' || e.code === 'Slash' || e.code === 'NumpadDivide')) {
+      e.codemirrorIgnore = true;
+      e.preventDefault();
+      e.stopPropagation();
+      toggleLineCommentVSCode(cmInst);
+    }
   });
 
-  // Bind Zoom & Fullscreen Controls
+  state.cmEditor.on('change', () => {
+    const val = state.cmEditor.getValue();
+    localStorage.setItem(STORAGE_CODE_PREFIX + prob.code, val);
+    if (state.realExam.active) {
+      scheduleLiveExamCodeSync(prob.code, val);
+    }
+  });
+
+  // Anti-cheat external paste blocker inside CodeMirror during Real Exam Mode
+  state.cmEditor.on('beforeChange', (cmInst, changeObj) => {
+    if (!state.realExam.active) return;
+    if (state.realExam.lockedByViolation) {
+      changeObj.cancel();
+      return;
+    }
+    if (changeObj.origin === 'paste') {
+      const pasted = (changeObj.text || []).join('\n');
+      if (pasted.length > 25 && pasted.trim() !== (state.realExam.internalClipboard || '').trim()) {
+        changeObj.cancel();
+        recordRealExamViolation('external_paste', `Chặn dán đoạn code dài ${pasted.length} ký tự từ bên ngoài`, { showOverlay: false });
+      }
+    }
+  });
+
+  // Push immediate active problem switch to RTDB Live Monitor when in Real Exam!
+  if (state.realExam.active) {
+    pushLiveExamCodeNow(prob.code, initialCode);
+  }
+
+  // Bind Zoom, Fullscreen & ScoreMode Controls
+  $('scoreModeSel').addEventListener('change', e => { state.scoreMode = e.target.value; });
   $('btnProbZoomOut').addEventListener('click', () => applyProblemFontSize(state.probFontSize - 1));
   $('btnProbZoomIn').addEventListener('click', () => applyProblemFontSize(state.probFontSize + 1));
   $('btnProbZoomReset').addEventListener('click', () => applyProblemFontSize(DEFAULT_PROB_FONT));
@@ -984,6 +1616,15 @@ function renderProblemDetailPage(probCodeRaw) {
 
   $('btnToggleFullscreen').addEventListener('click', () => setIdeFullscreen(!state.ideFullscreen));
   $('btnToggleConsole').addEventListener('click', () => setConsoleCollapsed(!state.consoleCollapsed));
+
+  // Bind Mobile Segmented Pane Switcher & C++ Touch Symbol Bar
+  root.querySelectorAll('[data-mpane]').forEach(btn => {
+    btn.addEventListener('click', () => switchMobilePane(btn.dataset.mpane));
+  });
+  root.querySelectorAll('#mobileSymBar [data-sym]').forEach(btn => {
+    btn.addEventListener('mousedown', e => e.preventDefault());
+    btn.addEventListener('click', () => handleMobileSymbolTap(state.cmEditor, btn.dataset.sym));
+  });
 
   // Bind problem tabs
   root.querySelectorAll('[data-ptab]').forEach(b => {
@@ -1009,13 +1650,17 @@ function renderProblemDetailPage(probCodeRaw) {
   // Bind sample buttons
   root.querySelectorAll('[data-copy-in]').forEach(btn => {
     btn.addEventListener('click', () => {
-      navigator.clipboard?.writeText(prob.samples[Number(btn.dataset.copyIn)].inp);
+      const txt = prob.samples[Number(btn.dataset.copyIn)].inp;
+      state.realExam.internalClipboard = txt;
+      navigator.clipboard?.writeText(txt);
       showToast('📋 Đã sao chép Input ví dụ', 'ok', 1500);
     });
   });
   root.querySelectorAll('[data-copy-out]').forEach(btn => {
     btn.addEventListener('click', () => {
-      navigator.clipboard?.writeText(prob.samples[Number(btn.dataset.copyOut)].out);
+      const txt = prob.samples[Number(btn.dataset.copyOut)].out;
+      state.realExam.internalClipboard = txt;
+      navigator.clipboard?.writeText(txt);
       showToast('📋 Đã sao chép Output ví dụ', 'ok', 1500);
     });
   });
@@ -1032,17 +1677,19 @@ function renderProblemDetailPage(probCodeRaw) {
   if ($('btnSample1')) $('btnSample1').addEventListener('click', () => { $('customInTa').value = prob.samples[1].inp; });
 
   $('btnInsertTpl').addEventListener('click', () => state.cmEditor.setValue(starterTemplate(prob.code)));
-  $('uploadCppFile').addEventListener('change', async e => {
-    const f = e.target.files?.[0];
-    if (!f) return;
-    state.cmEditor.setValue(await f.text());
-    e.target.value = '';
-  });
+  if ($('uploadCppFile')) {
+    $('uploadCppFile').addEventListener('change', async e => {
+      const f = e.target.files?.[0];
+      if (!f) return;
+      state.cmEditor.setValue(await f.text());
+      e.target.value = '';
+    });
+  }
   $('btnRunCode').addEventListener('click', () => handleRunSample(prob));
   $('btnSubmitCode').addEventListener('click', () => handleSubmit20Tests(exam, prob));
 
-  if (state.activeProblemTab === 'editorial') renderEditorialTab(prob);
-  if (state.activeProblemTab === 'mysubs') renderProblemSubsTab(prob);
+  if (!inRealExam && state.activeProblemTab === 'editorial') renderEditorialTab(prob);
+  if (!inRealExam && state.activeProblemTab === 'mysubs') renderProblemSubsTab(prob);
   if (state.lastVerdict && state.lastVerdict.probCode === prob.code) renderVerdictUI(state.lastVerdict);
   if (state.ideFullscreen) setIdeFullscreen(true);
 }
@@ -1054,10 +1701,14 @@ function switchConsoleTab(tab) {
   if ($('ctab-custom')) $('ctab-custom').style.display = tab === 'custom' ? 'block' : 'none';
 }
 
-// --------------------- Locked / Unlocked Editorial (Firestore + sessionStorage Cache) ---------------------
+// --------------------- Editorial Tab (FIXED FULL-HEIGHT RENDERING — ZERO CLIPPING!) ---------------------
 async function renderEditorialTab(prob) {
   const host = $('ptab-editorial');
   if (!host) return;
+  if (state.realExam.active) {
+    host.innerHTML = `<div class="callout warn"><div class="callout-title">🛡 Đáp án bị khóa hoàn toàn trong Phòng Thi Thật</div></div>`;
+    return;
+  }
 
   if (!isEditorialUnlockedForUser(prob.code)) {
     const autoHint = state.locks.autoUnlockOnAC
@@ -1109,23 +1760,19 @@ async function renderEditorialTab(prob) {
   host.innerHTML = `<div style="text-align:center;padding:24px;color:var(--text-muted);">Đang tải đáp án đã mở khóa từ Firebase Firestore...</div>`;
   try {
     const ed = await fetchProtectedEditorial(prob.code);
-    const solsHtml = (ed.subtaskSolutions || []).map((s, si) => {
-      const lineCnt = String(s.code || '').split('\n').length;
-      const tallCls = lineCnt > 32 ? ' cm-tall' : '';
-      return `
-        <div class="sol-block">
-          <div class="sol-block-hdr">
-            <span>${cleanBackticks(s.title)}</span>
-            <span style="display:inline-flex;gap:6px;align-items:center;">
-              <span class="tag-chip mono">${cleanBackticks(s.tag)}</span>
-              <button type="button" class="btn btn-sm" data-copy-ed-sol="${si}">📋 Copy</button>
-              <button type="button" class="btn btn-sm btn-soft" data-load-ed-sol="${si}">↗ Nạp vào Editor</button>
-            </span>
-          </div>
-          <div style="padding:8px 12px;font-size:inherit;border-bottom:1px solid var(--border);">${cleanBackticks(s.explainHtml)}</div>
-          <div class="cm-readonly-wrap cm-editorial-snippet${tallCls}"><div class="cm-readonly-host" data-ed-code="${si}"></div></div>
-        </div>`;
-    }).join('');
+    const solsHtml = (ed.subtaskSolutions || []).map((s, si) => `
+      <div class="sol-block">
+        <div class="sol-block-hdr">
+          <span>${cleanBackticks(s.title)}</span>
+          <span style="display:inline-flex;gap:6px;align-items:center;">
+            <span class="tag-chip mono">${cleanBackticks(s.tag)}</span>
+            <button type="button" class="btn btn-sm" data-copy-ed-sol="${si}">📋 Copy</button>
+            <button type="button" class="btn btn-sm btn-soft" data-load-ed-sol="${si}">↗ Nạp vào Editor</button>
+          </span>
+        </div>
+        <div style="padding:8px 12px;font-size:inherit;border-bottom:1px solid var(--border);">${cleanBackticks(s.explainHtml)}</div>
+        <div class="cm-readonly-wrap cm-editorial-snippet"><div class="cm-readonly-host" data-ed-code="${si}"></div></div>
+      </div>`).join('');
 
     host.innerHTML = `
       <div class="callout" style="border-left-color:var(--success);background:var(--success-bg);">
@@ -1148,15 +1795,18 @@ async function renderEditorialTab(prob) {
     const isDark = document.body.classList.contains('dark-theme');
     host.querySelectorAll('[data-ed-code]').forEach(el => {
       const si = Number(el.dataset.edCode);
+      // CRITICAL: viewportMargin: Infinity renders 100% of lines cleanly with height: auto!
       const cm = window.CodeMirror(el, {
         value: ed.subtaskSolutions[si].code,
         mode: 'text/x-c++src',
         theme: isDark ? 'dracula' : 'eclipse',
         readOnly: true,
         lineNumbers: true,
+        viewportMargin: Infinity,
       });
       el._cm = cm;
-      setTimeout(() => cm.refresh(), 40);
+      requestAnimationFrame(() => cm.refresh());
+      setTimeout(() => cm.refresh(), 80);
     });
     host.querySelectorAll('[data-copy-ed-sol]').forEach(btn => {
       btn.addEventListener('click', () => {
@@ -1169,6 +1819,7 @@ async function renderEditorialTab(prob) {
       btn.addEventListener('click', () => {
         const si = Number(btn.dataset.loadEdSol);
         state.cmEditor?.setValue(ed.subtaskSolutions[si].code);
+        if (window.innerWidth <= 960) switchMobilePane('code');
         showToast('↗ Đã nạp code mẫu vào trình soạn thảo', 'ok', 1600);
       });
     });
@@ -1197,21 +1848,23 @@ async function renderProblemSubsTab(prob, forceRefresh = false) {
         <span style="font-size:12px;color:var(--text-muted);">Hiển thị ${list.length} lượt gần nhất (RTDB · 0 Firestore reads)</span>
         <button type="button" id="btnRefreshProbSubs" class="btn btn-sm">↻ Tải lại</button>
       </div>
-      <table class="oj-table">
-        <thead><tr><th>Thí sinh</th><th class="tc">Kết quả</th><th class="tc">Điểm</th><th class="tc">Tests</th><th class="tc">Code</th></tr></thead>
-        <tbody>${list.map(s => {
-          const canView = isAdmin() || (state.user && s.uid === state.user.uid);
-          return `
-            <tr>
-              <td><strong>${escapeHtml(s.username)}</strong><div style="font-size:11px;color:var(--text-muted);">${new Date(s.createdAt).toLocaleString('vi-VN')}</div></td>
-              <td class="tc"><span class="badge badge-${s.verdict}">${s.verdict}</span></td>
-              <td class="tc mono"><strong>${Number(s.earnedPoints).toFixed(2)}/${Number(s.maxPoints).toFixed(2)}</strong></td>
-              <td class="tc mono">${s.acTests}/${s.totalTests}</td>
-              <td class="tc">${canView ? `<button type="button" class="btn btn-sm btn-soft" data-open-prob-sub="${escapeHtml(s.id)}">Xem</button>` : '—'}</td>
-            </tr>`;
-        }).join('')}
-        </tbody>
-      </table>`;
+      <div class="table-scroll-wrap">
+        <table class="oj-table">
+          <thead><tr><th>Thí sinh</th><th class="tc">Kết quả</th><th class="tc">Điểm</th><th class="tc">Tests</th><th class="tc">Code</th></tr></thead>
+          <tbody>${list.map(s => {
+            const canView = isAdmin() || (state.user && s.uid === state.user.uid);
+            return `
+              <tr>
+                <td><strong>${escapeHtml(s.username)}</strong><div style="font-size:11px;color:var(--text-muted);">${new Date(s.createdAt).toLocaleString('vi-VN')}</div></td>
+                <td class="tc"><span class="badge badge-${s.verdict}">${s.verdict}</span></td>
+                <td class="tc mono"><strong>${Number(s.earnedPoints).toFixed(2)}/${Number(s.maxPoints).toFixed(2)}</strong></td>
+                <td class="tc mono">${s.acTests}/${s.totalTests}</td>
+                <td class="tc">${canView ? `<button type="button" class="btn btn-sm btn-soft" data-open-prob-sub="${escapeHtml(s.id)}">Xem</button>` : '—'}</td>
+              </tr>`;
+          }).join('')}
+          </tbody>
+        </table>
+      </div>`;
 
     $('btnRefreshProbSubs')?.addEventListener('click', () => renderProblemSubsTab(prob, true));
     host.querySelectorAll('[data-open-prob-sub]').forEach(btn => {
@@ -1272,11 +1925,13 @@ function compareTokens(expected, actual) {
 }
 
 async function handleRunSample(prob) {
+  if (state.realExam.active && state.realExam.lockedByViolation) return;
   const code = state.cmEditor?.getValue() || '';
   const customInput = $('customInTa')?.value || '';
   if (!code.trim()) return;
 
   if (state.consoleCollapsed) setConsoleCollapsed(false);
+  if (window.innerWidth <= 960 && !state.ideFullscreen) switchMobilePane('console');
   switchConsoleTab('custom');
   $('btnRunCode').disabled = true;
   $('runTimeBadge').textContent = 'Đang chạy...';
@@ -1314,13 +1969,16 @@ async function handleRunSample(prob) {
 }
 
 async function handleSubmit20Tests(exam, prob) {
+  if (state.realExam.active && state.realExam.lockedByViolation) return;
   const code = state.cmEditor?.getValue() || '';
   if (!code.trim()) return;
-  const scoreMode = $('scoreModeSel').value;
-  const strictFileIO = $('strictFileIoChk').checked;
+  const scoreMode = $('scoreModeSel')?.value || 'test';
+  state.scoreMode = scoreMode;
+  const strictFileIO = $('strictFileIoChk')?.checked || false;
   const studentName = state.user ? state.user.username : 'Khach';
 
   if (state.consoleCollapsed) setConsoleCollapsed(false);
+  if (window.innerWidth <= 960 && !state.ideFullscreen) switchMobilePane('console');
   switchConsoleTab('verdict');
   const btn = $('btnSubmitCode');
   btn.disabled = true;
@@ -1328,7 +1986,7 @@ async function handleSubmit20Tests(exam, prob) {
   $('ctab-verdict').innerHTML = `
     <div style="text-align:center;padding:20px;">
       <div style="font-weight:700;color:var(--primary);margin-bottom:8px;" id="judgeProgressText">
-        Đang biên dịch C++17 và chấm 20 bộ test Subtask cho bài ${prob.code}...
+        Đang biên dịch C++17 và chấm 20 bộ test (${scoreMode === 'test' ? 'Tỷ lệ từng test' : 'Subtask OI'}) cho bài ${prob.code}...
       </div>
       <div class="progress-bar" style="max-width:360px;margin:0 auto;height:8px;">
         <div id="judgeProgressFill" class="progress-fill" style="width:12%;background:var(--primary);"></div>
@@ -1404,9 +2062,9 @@ async function handleSubmit20Tests(exam, prob) {
         });
         let stPts = 0;
         if (!ceLog && stTests.length > 0) {
-          stPts = scoreMode === 'test'
-            ? Number((sd.points * (stAc / stTests.length)).toFixed(2))
-            : (stAc === stTests.length ? sd.points : 0);
+          stPts = scoreMode === 'subtask'
+            ? (stAc === stTests.length ? sd.points : 0)
+            : Number((sd.points * (stAc / stTests.length)).toFixed(2));
         }
         earnedTotal += stPts;
         return { name: sd.name, maxPoints: sd.points, earnedPoints: stPts, acCount: stAc, totalCount: stTests.length, tests: stTests };
@@ -1451,8 +2109,21 @@ async function handleSubmit20Tests(exam, prob) {
     btn.disabled = false;
     btn.innerHTML = '🚀 Nộp bài (20 tests)';
 
-    // Sync submission + score to Hybrid Firebase (RTDB + Firestore)
+    // Sync submission + score to Hybrid Firebase (and Live Proctor if in Real Exam!)
     if (state.user) {
+      if (state.realExam.active) {
+        const bestExamScore = Math.max(Number(state.realExam.examScores[prob.code] || 0), Number(record.earnedPoints || 0));
+        state.realExam.examScores[prob.code] = bestExamScore;
+        syncLiveExamState(state.user.uid, {
+          activeProb: prob.code,
+          activeCode: code,
+          probCode: prob.code,
+          probCodeValue: code,
+          scoreProb: prob.code,
+          scoreValue: bestExamScore,
+        }).catch(() => {});
+      }
+
       recordCloudSubmission(state.user, record)
         .then(res => {
           if (res && res.updatedProfile) {
@@ -1460,7 +2131,7 @@ async function handleSubmit20Tests(exam, prob) {
             updateEditorialTabBadge(prob.code);
           }
           state.problemSubsCache.delete(prob.code);
-          if (state.route.page === 'problem' && state.activeProblemTab === 'mysubs') {
+          if (state.route.page === 'problem' && state.activeProblemTab === 'mysubs' && !state.realExam.active) {
             renderProblemSubsTab(prob, true);
           }
           showToast(`☁ Đã lưu bài nộp ${res?.subId || record.id} lên Firebase`, 'ok', 2200);
@@ -1550,7 +2221,7 @@ function renderVerdictUI(rec) {
 }
 
 // ============================================================================
-//  FIXED SCROLLABLE SUBMISSION CODE MODAL (COPY · LOAD · ZOOM · 20-TEST TAB)
+//  SCROLLABLE SUBMISSION CODE MODAL (COPY · LOAD · ZOOM · 20-TEST TAB)
 // ============================================================================
 async function openSubmissionDetailModal(subMeta) {
   const subId = subMeta.id;
@@ -1621,7 +2292,6 @@ async function openSubmissionDetailModal(subMeta) {
     });
     state.modalCm = cm;
 
-    // Crucial: force CodeMirror to recalculate scrollbars after modal enters layout!
     requestAnimationFrame(() => cm.refresh());
     setTimeout(() => cm.refresh(), 75);
 
@@ -1733,9 +2403,7 @@ async function handleLoadOlderSubmissions() {
   renderSubmissionsTable();
   try {
     const { items, hasMore } = await fetchOlderSubmissions(oldest.ts, oldest.id, SUBMISSIONS_PAGE_SIZE);
-    if (items.length > 0) {
-      state.subOlderPages = [...state.subOlderPages, ...items];
-    }
+    if (items.length > 0) state.subOlderPages = [...state.subOlderPages, ...items];
     state.subHasMore = hasMore && items.length > 0;
   } catch (err) {
     showToast('⚠ Lỗi tải thêm lượt nộp: ' + err.message, 'warn', 2800);
@@ -1879,7 +2547,7 @@ function renderStandingsPage() {
 }
 
 // ============================================================================
-//  PAGE 7: ADMIN TEACHER CONTROL PANEL (HYBRID FIREBASE LOCKS, QUOTA & SECURITY)
+//  PAGE 7: ADMIN TEACHER CONTROL PANEL (LOCKS, QUOTA & SECURITY)
 // ============================================================================
 async function renderAdminPage() {
   const root = $('appRoot');
@@ -1925,8 +2593,11 @@ async function renderAdminPage() {
     <div class="container">
       <div class="card">
         <div class="card-hdr">
-          <h2 class="card-title">⚡ Tối ưu Quota Hybrid Firebase (RTDB + Firestore) &amp; Bảo mật</h2>
-          <span class="quota-pill">Tiết kiệm &gt;95% Firestore Reads</span>
+          <h2 class="card-title">⚡ Tối ưu Quota Hybrid Firebase (RTDB + Firestore) &amp; Giám sát thi</h2>
+          <div style="display:flex;gap:8px;align-items:center;">
+            <span class="quota-pill">Tiết kiệm &gt;95% Firestore Reads</span>
+            <a href="#/proctor" class="btn btn-sm btn-danger">👁 Mở Phòng Giám Sát Trực Tiếp →</a>
+          </div>
         </div>
         <div class="stat-grid" style="margin-bottom:10px;">
           <div class="stat-card">
@@ -1942,17 +2613,13 @@ async function renderAdminPage() {
           <div class="stat-card">
             <div class="stat-label">RTDB Ops (0 Firestore read)</div>
             <div class="stat-value" style="color:var(--success);">${qStats.rtdbOps}</div>
-            <div class="stat-sub">Locks · Top 50 · 20 lượt/trang</div>
+            <div class="stat-sub">Locks · Top 50 · Subs · Giám sát</div>
           </div>
           <div class="stat-card">
             <div class="stat-label">Cache Hits cục bộ</div>
             <div class="stat-value" style="color:var(--warn);">${qStats.cacheHits}</div>
             <div class="stat-sub">Profile · Đáp án · Code nộp</div>
           </div>
-        </div>
-        <div style="font-size:12.5px;color:var(--text-muted);">
-          • <strong>RTDB (asia-southeast1):</strong> Phục vụ trạng thái khóa, bảng xếp hạng Top 50 (lazy), và danh sách bài nộp phân trang <code class="inline">limitToLast(20)</code> — không tốn bất kỳ lượt đọc Firestore nào.<br/>
-          • <strong>Firestore Rules nâng cao:</strong> Chặn truy cập ẩn danh, yêu cầu mã mở khóa tối thiểu 6 ký tự, khóa bất biến điểm số đơn điệu tăng, giới hạn dung lượng chống DoS (32KB code / 64KB log).
         </div>
       </div>
 
@@ -1997,18 +2664,22 @@ async function renderAdminPage() {
 
       <div class="card">
         <div class="card-hdr"><h2 class="card-title">Bật / Tắt khóa đáp án từng bài (15 bài)</h2></div>
-        <table class="oj-table">
-          <thead><tr><th>Đề</th><th>Mã bài</th><th>Tên bài</th><th class="tc">Trạng thái</th><th class="tc">Thao tác</th></tr></thead>
-          <tbody>${probRows.join('')}</tbody>
-        </table>
+        <div class="table-scroll-wrap">
+          <table class="oj-table">
+            <thead><tr><th>Đề</th><th>Mã bài</th><th>Tên bài</th><th class="tc">Trạng thái</th><th class="tc">Thao tác</th></tr></thead>
+            <tbody>${probRows.join('')}</tbody>
+          </table>
+        </div>
       </div>
 
       <div class="card">
         <div class="card-hdr"><h2 class="card-title">Quản lý tài khoản học sinh (${users.length})</h2></div>
-        <table class="oj-table">
-          <thead><tr><th>Username</th><th>Họ tên</th><th class="tc">Vai trò</th><th class="tc">Quyền xem đáp án</th><th class="tc">Thao tác</th></tr></thead>
-          <tbody>${userRows}</tbody>
-        </table>
+        <div class="table-scroll-wrap">
+          <table class="oj-table">
+            <thead><tr><th>Username</th><th>Họ tên</th><th class="tc">Vai trò</th><th class="tc">Quyền xem đáp án</th><th class="tc">Thao tác</th></tr></thead>
+            <tbody>${userRows}</tbody>
+          </table>
+        </div>
       </div>
     </div>`;
 
@@ -2079,6 +2750,283 @@ async function renderAdminPage() {
 }
 
 // ============================================================================
+//  PAGE 8: ADMIN LIVE EXAM PROCTORING MONITOR (REALTIME RTDB STREAM)
+// ============================================================================
+function proctorStatusBadge(status) {
+  if (status === 'active') return '<span class="badge badge-AC">● Đang thi</span>';
+  if (status === 'warning') return '<span class="badge badge-TLE">⚠ Cảnh báo</span>';
+  if (status === 'locked') return '<span class="badge badge-WA">🔒 Khóa vi phạm</span>';
+  if (status === 'disconnected') return '<span class="badge badge-RTE">⚫ Mất kết nối</span>';
+  return '<span class="badge badge-locked">✓ Đã kết thúc</span>';
+}
+
+function renderProctorPage() {
+  const root = $('appRoot');
+  if (!isAdmin()) {
+    root.innerHTML = `<div class="container"><div class="card"><h2 class="card-title">Truy cập bị từ chối</h2><p>Chỉ <strong>Giáo viên (Admin)</strong> mới được phép truy cập Phòng Giám Sát Thi Trực Tuyến.</p></div></div>`;
+    return;
+  }
+
+  root.innerHTML = `
+    <div class="container-wide">
+      <div class="card" style="margin-bottom:14px;">
+        <div class="card-hdr" style="margin-bottom:0;padding-bottom:0;border:none;">
+          <div>
+            <h2 class="card-title">👁 Phòng Giám Sát Thi Thật Trực Tuyến (Firebase RTDB Realtime)</h2>
+            <div style="font-size:12.5px;color:var(--text-muted);margin-top:2px;">
+              Quan sát trực tiếp mã nguồn C++17 thí sinh đang gõ, trạng thái toàn màn hình &amp; nhật ký vi phạm theo thời gian thực (0 Firestore reads).
+            </div>
+          </div>
+          <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+            <select id="proctorFilterSel" class="select">
+              <option value="ALL" ${state.proctorFilter === 'ALL' ? 'selected' : ''}>Tất cả phiên thi</option>
+              <option value="LIVE" ${state.proctorFilter === 'LIVE' ? 'selected' : ''}>Đang thi / Cảnh báo / Khóa</option>
+              <option value="FLAGGED" ${state.proctorFilter === 'FLAGGED' ? 'selected' : ''}>Chỉ thí sinh có vi phạm</option>
+              <option value="FINISHED" ${state.proctorFilter === 'FINISHED' ? 'selected' : ''}>Đã kết thúc</option>
+            </select>
+            <span id="proctorLiveCountPill" class="quota-pill">● 0 thí sinh trực tuyến</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="proctor-split">
+        <!-- LEFT: LIVE EXAMINEES LIST -->
+        <div class="card" style="padding:14px;">
+          <div style="font-weight:800;font-size:13.5px;color:var(--text-strong);margin-bottom:10px;">Danh sách Thí sinh (<span id="proctorListCount">0</span>)</div>
+          <div id="proctorStudentList" class="proctor-student-list">
+            <p style="color:var(--text-muted);font-size:13px;">Đang kết nối luồng giám sát RTDB...</p>
+          </div>
+        </div>
+
+        <!-- RIGHT: LIVE STREAMING CODE & VIOLATION VIEWER -->
+        <div class="card" id="proctorInspectorCard" style="padding:16px 18px;">
+          <div id="proctorInspectorEmpty" style="text-align:center;padding:42px 16px;color:var(--text-muted);">
+            <div style="font-size:34px;margin-bottom:8px;">👁</div>
+            <strong>Chọn một thí sinh bên trái để quan sát màn hình code trực tiếp</strong>
+            <p style="font-size:13px;margin:6px 0 0 0;">Khi thí sinh vào <em>Kỳ thi → 🛡 Thi thật</em>, code đang gõ &amp; nhật ký chống gian lận sẽ xuất hiện tự động tại đây.</p>
+          </div>
+
+          <div id="proctorInspectorActive" style="display:none;">
+            <div id="proctorHeaderMeta" style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:10px;padding-bottom:10px;border-bottom:1px solid var(--border);margin-bottom:10px;"></div>
+
+            <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px;">
+              <input id="proctorWarnMsgInput" class="input" style="flex:1;min-width:200px;" placeholder="Nhập lời nhắc gửi trực tiếp tới màn hình thí sinh..." />
+              <button type="button" id="btnProctorSendWarn" class="btn btn-sm btn-primary">💬 Gửi cảnh báo</button>
+              <button type="button" id="btnProctorUnlock" class="btn btn-sm btn-success">🔓 Gỡ khóa</button>
+              <button type="button" id="btnProctorForceFinish" class="btn btn-sm btn-danger">⛔ Thu bài</button>
+              <button type="button" id="btnProctorDelete" class="btn btn-sm" title="Xóa bản ghi phiên thi này">🗑 Xóa phiên</button>
+            </div>
+
+            <div id="proctorProbTabs" class="sub-tabs" style="margin-top:0;margin-bottom:10px;"></div>
+
+            <div class="cm-readonly-wrap cm-proctor-live" style="margin-bottom:12px;">
+              <div id="proctorCodeCmHost"></div>
+            </div>
+
+            <div style="font-weight:800;font-size:13px;color:var(--text-strong);margin-bottom:6px;">
+              Nhật ký vi phạm chống gian lận (<span id="proctorViolCountLabel">0</span>)
+            </div>
+            <div id="proctorViolationLog" class="violation-log-box"></div>
+          </div>
+        </div>
+      </div>
+    </div>`;
+
+  // Mount persistent read-only CodeMirror instance once (never destroys scroll on live updates!)
+  state.proctorCm = window.CodeMirror($('proctorCodeCmHost'), {
+    value: '// Đang chờ dữ liệu mã nguồn trực tiếp từ thí sinh...',
+    mode: 'text/x-c++src',
+    theme: document.body.classList.contains('dark-theme') ? 'dracula' : 'eclipse',
+    readOnly: true,
+    lineNumbers: true,
+    viewportMargin: 20,
+  });
+
+  $('proctorFilterSel').addEventListener('change', e => {
+    state.proctorFilter = e.target.value;
+    updateProctorDashboardInPlace();
+  });
+
+  $('btnProctorSendWarn').addEventListener('click', async () => {
+    if (!state.proctorSelectedUid) return;
+    const msg = $('proctorWarnMsgInput').value.trim() || 'Giám thị nhắc nhở: Vui lòng giữ nguyên màn hình thi và không gian lận!';
+    await adminSendExamAction(state.proctorSelectedUid, { type: 'warn', message: msg });
+    $('proctorWarnMsgInput').value = '';
+    showToast('💬 Đã gửi cảnh báo trực tiếp tới thí sinh!', 'ok', 2000);
+  });
+
+  $('btnProctorUnlock').addEventListener('click', async () => {
+    if (!state.proctorSelectedUid) return;
+    await adminSendExamAction(state.proctorSelectedUid, { type: 'unlock', message: 'Giám thị đã mở khóa bài thi.' });
+    showToast('🔓 Đã mở khóa bài thi cho thí sinh!', 'ok', 2000);
+  });
+
+  $('btnProctorForceFinish').addEventListener('click', async () => {
+    if (!state.proctorSelectedUid) return;
+    await adminSendExamAction(state.proctorSelectedUid, { type: 'force_finish', message: 'Giám thị đã đình chỉ và thu bài thi.' });
+    showToast('⛔ Đã gửi lệnh thu bài trực tiếp!', 'warn', 2400);
+  });
+
+  $('btnProctorDelete').addEventListener('click', async () => {
+    if (!state.proctorSelectedUid) return;
+    const uid = state.proctorSelectedUid;
+    state.proctorSelectedUid = null;
+    state.proctorViewingProb = null;
+    await adminDeleteLiveExamSession(uid);
+    showToast('🗑 Đã xóa phiên thi khỏi bảng giám sát', 'info', 1800);
+  });
+
+  updateProctorDashboardInPlace();
+}
+
+function updateProctorDashboardInPlace() {
+  const listHost = $('proctorStudentList');
+  if (!listHost) return;
+
+  const all = state.proctorSessions || [];
+  const activeCnt = all.filter(s => ['active', 'warning', 'locked'].includes(s.status)).length;
+  if ($('proctorLiveCountPill')) {
+    $('proctorLiveCountPill').textContent = `● ${activeCnt} thí sinh đang thi`;
+  }
+
+  const filtered = all.filter(s => {
+    if (state.proctorFilter === 'LIVE') return ['active', 'warning', 'locked', 'disconnected'].includes(s.status);
+    if (state.proctorFilter === 'FLAGGED') return Number(s.violationsCount || 0) > 0 || s.status === 'locked';
+    if (state.proctorFilter === 'FINISHED') return s.status === 'finished';
+    return true;
+  });
+
+  if ($('proctorListCount')) $('proctorListCount').textContent = String(filtered.length);
+
+  // Auto-select first student if none selected
+  if (!state.proctorSelectedUid && filtered.length > 0) {
+    state.proctorSelectedUid = filtered[0].uid;
+    state.proctorViewingProb = filtered[0].activeProb || null;
+  }
+
+  if (!filtered.length) {
+    listHost.innerHTML = `<p style="color:var(--text-muted);font-size:13px;text-align:center;padding:18px 8px;">Chưa có thí sinh nào trong mục này.</p>`;
+  } else {
+    listHost.innerHTML = filtered.map(s => {
+      const sel = s.uid === state.proctorSelectedUid ? ' selected' : '';
+      const stCls = s.status === 'locked' ? ' st-locked' : (s.status === 'warning' ? ' st-warning' : '');
+      const agoSec = Math.max(0, Math.floor((Date.now() - Number(s.lastHeartbeat || Date.now())) / 1000));
+      const agoStr = agoSec < 5 ? 'vừa xong' : `${agoSec}s trước`;
+      const sumScore = Object.values(s.scores || {}).reduce((a, b) => a + (Number(b) || 0), 0);
+      return `
+        <div class="proctor-student-card${sel}${stCls}" data-proctor-uid="${escapeHtml(s.uid)}">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
+            <div>
+              <strong>${escapeHtml(s.displayName || s.username)}</strong>
+              <span style="font-size:11.5px;color:var(--text-muted);">@${escapeHtml(s.username)}</span>
+            </div>
+            ${proctorStatusBadge(s.status)}
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:6px;font-size:11.8px;color:var(--text-muted);">
+            <span class="mono" style="font-weight:700;color:var(--primary);">${escapeHtml(s.examId)} · ${escapeHtml(s.activeProb)}</span>
+            <span class="mono">⏱ ${formatSecHms(s.timeLeftSec)}</span>
+            <span class="mono" style="color:${Number(s.violationsCount || 0) > 0 ? 'var(--danger)' : 'var(--success)'};font-weight:700;">
+              VP: ${s.violationsCount || 0}/${s.maxViolations || 5}
+            </span>
+          </div>
+          <div style="display:flex;justify-content:space-between;margin-top:5px;font-size:11.3px;color:var(--text-muted);">
+            <span>FS: ${s.fullscreen ? '✔' : '✖'} · Tab: ${s.tabVisible ? '✔' : '✖'} · Điểm: ${sumScore.toFixed(1)}đ</span>
+            <span>${agoStr}</span>
+          </div>
+        </div>`;
+    }).join('');
+
+    listHost.querySelectorAll('[data-proctor-uid]').forEach(card => {
+      card.addEventListener('click', () => {
+        state.proctorSelectedUid = card.dataset.proctorUid;
+        const found = all.find(x => x.uid === state.proctorSelectedUid);
+        state.proctorViewingProb = found ? found.activeProb : null;
+        updateProctorDashboardInPlace();
+      });
+    });
+  }
+
+  // Update Right-Pane Live Inspector smoothly IN PLACE
+  const activeSession = all.find(x => x.uid === state.proctorSelectedUid);
+  const emptyEl = $('proctorInspectorEmpty');
+  const activeEl = $('proctorInspectorActive');
+  if (!activeSession) {
+    if (emptyEl) emptyEl.style.display = 'block';
+    if (activeEl) activeEl.style.display = 'none';
+    return;
+  }
+  if (emptyEl) emptyEl.style.display = 'none';
+  if (activeEl) activeEl.style.display = 'block';
+
+  const ex = state.exams.find(x => x.id === activeSession.examId);
+  const examProbs = ex ? ex.problems.map(p => p.code) : [activeSession.activeProb];
+  if (!state.proctorViewingProb || !examProbs.includes(state.proctorViewingProb)) {
+    state.proctorViewingProb = activeSession.activeProb || examProbs[0];
+  }
+
+  const totalExamPts = examProbs.reduce((sum, code) => sum + Number((activeSession.scores || {})[code] || 0), 0);
+  $('proctorHeaderMeta').innerHTML = `
+    <div>
+      <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+        <h3 style="margin:0;color:var(--text-strong);font-size:17px;">${escapeHtml(activeSession.displayName || activeSession.username)}</h3>
+        <span class="mono" style="font-size:12.5px;color:var(--text-muted);">@${escapeHtml(activeSession.username)}</span>
+        ${proctorStatusBadge(activeSession.status)}
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:6px;">
+        <span class="tag-chip mono">${escapeHtml(activeSession.examId)}</span>
+        <span class="tag-chip mono">Đang mở: ${escapeHtml(activeSession.activeProb)}</span>
+        <span class="tag-chip mono">Còn lại: ${formatSecHms(activeSession.timeLeftSec)}</span>
+        <span class="tag-chip mono">Điểm đề: ${totalExamPts.toFixed(2)}/20</span>
+        <span class="tag-chip mono">FullScreen: ${activeSession.fullscreen ? '✔ Bật' : '✖ Tắt'}</span>
+        <span class="tag-chip mono">Tab Focus: ${activeSession.tabVisible ? '✔ Đang ở phòng thi' : '✖ Rời tab'}</span>
+      </div>
+    </div>`;
+
+  $('proctorProbTabs').innerHTML = examProbs.map((code, i) => {
+    const isViewing = code === state.proctorViewingProb;
+    const isEditingNow = code === activeSession.activeProb;
+    const sc = (activeSession.scores || {})[code];
+    return `
+      <button type="button" class="sub-tab ${isViewing ? 'active' : ''}" data-proctor-prob="${code}">
+        Bài ${i + 1}: ${code}${sc !== undefined ? ` (${Number(sc).toFixed(1)}đ)` : ''}${isEditingNow ? ' ●' : ''}
+      </button>`;
+  }).join('');
+
+  $('proctorProbTabs').querySelectorAll('[data-proctor-prob]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      state.proctorViewingProb = btn.dataset.proctorProb;
+      updateProctorDashboardInPlace();
+    });
+  });
+
+  // Update CodeMirror content preserving scroll position!
+  const codeToDisplay =
+    (activeSession.codes && activeSession.codes[state.proctorViewingProb]) ||
+    (state.proctorViewingProb === activeSession.activeProb ? activeSession.activeCode : '') ||
+    `// Thí sinh chưa nhập mã nguồn cho bài ${state.proctorViewingProb}`;
+
+  if (state.proctorCm) {
+    if (state.proctorCm.getValue() !== codeToDisplay) {
+      const scroll = state.proctorCm.getScrollInfo();
+      state.proctorCm.setValue(codeToDisplay);
+      state.proctorCm.scrollTo(scroll.left, scroll.top);
+    }
+    requestAnimationFrame(() => state.proctorCm?.refresh());
+  }
+
+  // Violation Timeline
+  const violList = Object.values(activeSession.violations || {}).sort((a, b) => Number(b.ts || 0) - Number(a.ts || 0));
+  $('proctorViolCountLabel').textContent = `${activeSession.violationsCount || violList.length} / ${activeSession.maxViolations || 5}`;
+  $('proctorViolationLog').innerHTML = violList.length
+    ? violList.map(v => `
+        <div class="violation-row">
+          <div><span class="badge badge-WA" style="margin-right:6px;">${escapeHtml(v.type)}</span>${escapeHtml(v.detail)}</div>
+          <span class="mono" style="color:var(--text-muted);white-space:nowrap;">${new Date(v.ts).toLocaleTimeString('vi-VN')}</span>
+        </div>`).join('')
+    : `<div style="color:var(--success);font-weight:600;text-align:center;padding:10px;">✔ Chưa ghi nhận vi phạm nào</div>`;
+}
+
+// ============================================================================
 //  AUTH MODAL HANDLERS (SIMPLE USERNAME + PASSWORD)
 // ============================================================================
 let authMode = 'login';
@@ -2102,20 +3050,39 @@ function mapFirebaseAuthError(err) {
 }
 
 // ============================================================================
-//  BOOTSTRAP APPLICATION
+//  BOOTSTRAP APPLICATION & GLOBAL ANTI-CHEAT / SHORTCUT HOOKS
 // ============================================================================
 async function init() {
-  // Restore saved theme (Light default like MarisaOJ / LQDOJ / VNOJ)
   applyTheme(localStorage.getItem(STORAGE_THEME_KEY) === 'dark');
 
-  // Global keyboard shortcuts: block Ctrl+S / Cmd+S everywhere + Esc closes modals/fullscreen
+  // Global keyboard shortcuts & Real Exam Anti-Cheat Guards
   window.addEventListener('keydown', (e) => {
-    if ((e.ctrlKey || e.metaKey) && !e.altKey && (e.key === 's' || e.key === 'S' || e.code === 'KeyS')) {
+    const keyLower = String(e.key || '').toLowerCase();
+
+    // 1. Always intercept Ctrl+S / Cmd+S across the whole app
+    if ((e.ctrlKey || e.metaKey) && !e.altKey && (keyLower === 's' || e.code === 'KeyS')) {
       e.preventDefault();
       e.stopPropagation();
       saveActiveCodeShortcut();
       return;
     }
+
+    // 2. Real Exam Anti-Cheat Shortcut Interception (F12, DevTools, View Source, Print)
+    if (state.realExam.active) {
+      const isF12 = e.key === 'F12' || e.keyCode === 123;
+      const isDevToolsCombo = (e.ctrlKey || e.metaKey) && e.shiftKey && ['i', 'j', 'c', 'k'].includes(keyLower);
+      const isAltDevTools = e.metaKey && e.altKey && ['i', 'j', 'c'].includes(keyLower);
+      const isViewSourceOrPrint = (e.ctrlKey || e.metaKey) && !e.shiftKey && ['u', 'p'].includes(keyLower);
+      if (isF12 || isDevToolsCombo || isAltDevTools || isViewSourceOrPrint) {
+        e.preventDefault();
+        e.stopPropagation();
+        const label = isF12 ? 'F12' : (isViewSourceOrPrint ? `Ctrl+${keyLower.toUpperCase()}` : `Ctrl+Shift+${keyLower.toUpperCase()}`);
+        recordRealExamViolation('blocked_shortcut', `Cố sử dụng phím tắt bị cấm (${label})`, { showOverlay: false });
+        return;
+      }
+    }
+
+    // 3. Escape closes open modals or IDE fullscreen (when NOT in Real Exam fullscreen lock)
     if (e.key === 'Escape') {
       if ($('subDetailModal')?.classList.contains('open')) {
         $('subDetailModal').classList.remove('open');
@@ -2124,11 +3091,76 @@ async function init() {
         $('authModal').classList.remove('open');
       } else if ($('serverModal')?.classList.contains('open')) {
         $('serverModal').classList.remove('open');
-      } else if (state.ideFullscreen) {
+      } else if ($('realExamRulesModal')?.classList.contains('open')) {
+        $('realExamRulesModal').classList.remove('open');
+      } else if (state.ideFullscreen && !state.realExam.active) {
         setIdeFullscreen(false);
       }
     }
   }, true);
+
+  // Real Exam Anti-Cheat: Block right-click context menu
+  window.addEventListener('contextmenu', (e) => {
+    if (!state.realExam.active) return;
+    e.preventDefault();
+    showToast('🛡 Chuột phải bị vô hiệu hóa trong Phòng Thi Thật', 'warn', 1800);
+  }, true);
+
+  // Real Exam Anti-Cheat: Track internal copies so internal paste works while external paste is blocked
+  document.addEventListener('copy', () => {
+    if (!state.realExam.active) return;
+    const cmSel = state.cmEditor?.getSelection();
+    const winSel = window.getSelection?.()?.toString() || '';
+    state.realExam.internalClipboard = cmSel || winSel || '';
+  });
+  document.addEventListener('cut', () => {
+    if (!state.realExam.active) return;
+    state.realExam.internalClipboard = state.cmEditor?.getSelection() || '';
+  });
+
+  // Real Exam Anti-Cheat: Block external file/text drop
+  window.addEventListener('drop', (e) => {
+    if (!state.realExam.active) return;
+    e.preventDefault();
+    recordRealExamViolation('external_drop', 'Cố kéo thả tệp/văn bản từ bên ngoài vào phòng thi', { showOverlay: false });
+  }, true);
+
+  // Real Exam Anti-Cheat: Fullscreen exit detection
+  document.addEventListener('fullscreenchange', () => {
+    if (!state.realExam.active) return;
+    updateRealExamBannerUI();
+    if (!document.fullscreenElement) {
+      recordRealExamViolation('exit_fullscreen', 'Đã thoát khỏi chế độ Toàn màn hình trong khi đang thi!', {
+        showOverlay: true,
+        cooldownMs: 0,
+      });
+    } else if (!state.realExam.lockedByViolation) {
+      hideExamLockOverlay();
+      if (state.user) {
+        syncLiveExamState(state.user.uid, { fullscreen: true, tabVisible: !document.hidden }).catch(() => {});
+      }
+    }
+  });
+
+  // Real Exam Anti-Cheat: Tab switch / Window blur detection
+  document.addEventListener('visibilitychange', () => {
+    if (!state.realExam.active) return;
+    if (document.hidden) {
+      recordRealExamViolation('tab_switch', 'Chuyển sang tab hoặc ứng dụng khác trong lúc thi', { showOverlay: true });
+    } else if (state.user) {
+      syncLiveExamState(state.user.uid, { tabVisible: true }).catch(() => {});
+    }
+  });
+
+  window.addEventListener('blur', () => {
+    if (!state.realExam.active) return;
+    // Slight delay so legitimate fullscreen prompt transitions aren't false-flagged
+    setTimeout(() => {
+      if (state.realExam.active && !document.hasFocus()) {
+        recordRealExamViolation('window_blur', 'Cửa sổ phòng thi bị mất tiêu điểm (chuyển sang cửa sổ khác)', { showOverlay: true });
+      }
+    }, 250);
+  });
 
   // Load public problem catalog (zero editorials exposed here!)
   const res = await fetch('./data/problems.json');
@@ -2143,11 +3175,31 @@ async function init() {
     if (!btn) return;
     if (btn.dataset.action === 'open-auth') openAuthModal('login');
     else if (btn.dataset.action === 'logout') {
+      if (state.realExam.active) await endRealExam('finished');
       await logoutUser();
       clearClientCaches();
       state.problemSubsCache.clear();
     }
   });
+
+  // Bind Real Exam Modal, Banner & Overlay Controls
+  $('btnCloseRealExamRules').addEventListener('click', () => $('realExamRulesModal').classList.remove('open'));
+  $('btnCancelRealExam').addEventListener('click', () => $('realExamRulesModal').classList.remove('open'));
+  $('btnConfirmStartRealExam').addEventListener('click', () => {
+    const dur = Number($('realExamDurationSel').value) || 180;
+    const maxV = Number($('realExamMaxViolSel').value) || 5;
+    if (state.pendingRealExamId) startRealExam(state.pendingRealExamId, dur, maxV);
+  });
+  $('btnFinishRealExam').addEventListener('click', () => endRealExam('finished'));
+  $('btnOverlayFinishExam').addEventListener('click', () => endRealExam('finished'));
+
+  const reEnterFs = async () => {
+    await tryRequestFullscreenSafe(350);
+    if (!state.realExam.lockedByViolation) hideExamLockOverlay();
+    updateRealExamBannerUI();
+  };
+  $('btnRealExamReFullscreen').addEventListener('click', reEnterFs);
+  $('btnOverlayReturnFs').addEventListener('click', reEnterFs);
 
   // Bind global controls
   $('btnThemeToggle').addEventListener('click', () => applyTheme(!document.body.classList.contains('dark-theme')));
@@ -2159,8 +3211,7 @@ async function init() {
     state.modalCm = null;
   });
 
-  // Click backdrop outside modal to close
-  ['authModal', 'serverModal', 'subDetailModal'].forEach(id => {
+  ['authModal', 'serverModal', 'subDetailModal', 'realExamRulesModal'].forEach(id => {
     $(id).addEventListener('click', (e) => {
       if (e.target === $(id)) {
         $(id).classList.remove('open');
@@ -2209,7 +3260,6 @@ async function init() {
 
   await detectEngine();
 
-  // Always-on lightweight auth & RTDB locks listener (0 Firestore reads on locks!)
   subscribeAuth(prof => {
     state.user = prof;
     renderAuthHeader();
@@ -2217,7 +3267,7 @@ async function init() {
     else {
       const code = state.route.param || 'CHIA3';
       updateEditorialTabBadge(code);
-      if (state.activeProblemTab === 'editorial') {
+      if (state.activeProblemTab === 'editorial' && !state.realExam.active) {
         const info = state.problemsMap.get(code);
         if (info) renderEditorialTab(info.prob);
       }
@@ -2231,7 +3281,7 @@ async function init() {
     else if (state.route.page === 'problem') {
       const code = state.route.param || 'CHIA3';
       updateEditorialTabBadge(code);
-      if (state.activeProblemTab === 'editorial') {
+      if (state.activeProblemTab === 'editorial' && !state.realExam.active) {
         const info = state.problemsMap.get(code);
         if (info) renderEditorialTab(info.prob);
       }

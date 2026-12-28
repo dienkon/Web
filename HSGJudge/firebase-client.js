@@ -35,7 +35,11 @@ import {
   ref,
   get,
   set,
+  update,
+  remove,
   onValue,
+  onDisconnect,
+  serverTimestamp,
   query as rtdbQuery,
   orderByChild,
   limitToLast,
@@ -394,7 +398,7 @@ export async function recordCloudSubmission(userProfile, record) {
   const totalTests = Math.min(20, Math.max(0, Math.round(Number(record.totalTests) || 20)));
   const acTests = Math.min(totalTests, Math.max(0, Math.round(Number(record.acTests) || 0)));
   const verdict = VALID_VERDICTS.has(record.verdict) ? record.verdict : 'RTE';
-  const scoreMode = String(record.scoreMode || 'subtask').toLowerCase().replace(/[^a-z0-9_-]/g, '').slice(0, 32) || 'subtask';
+  const scoreMode = String(record.scoreMode || 'test').toLowerCase().replace(/[^a-z0-9_-]/g, '').slice(0, 32) || 'test';
 
   const safeCode = (String(record.code || '// empty').slice(0, 32768)) || '// empty';
   const safeResult = compactResultJson(record.problem);
@@ -548,4 +552,181 @@ export async function adminSetUserUnlock(uid, unlockedBool) {
   quotaStats.firestoreWrites++;
   const cached = userProfileCache.get(uid);
   if (cached) userProfileCache.set(uid, { ...cached, unlockedByKey: !!unlockedBool });
+}
+
+// --------------------- RTDB Real Exam Live Proctoring (0 Firestore Reads!) ---------------------
+const VALID_EXAM_STATUSES = new Set(['active', 'warning', 'locked', 'disconnected', 'finished']);
+
+function cleanExamCodesMap(codesObj) {
+  const out = {};
+  if (!codesObj || typeof codesObj !== 'object') return out;
+  for (const [k, v] of Object.entries(codesObj)) {
+    if (VALID_PROBLEM_CODES.has(k)) {
+      out[k] = String(v || '').slice(0, 32768);
+    }
+  }
+  return out;
+}
+
+function cleanExamScoresMap(scoresObj) {
+  const out = {};
+  if (!scoresObj || typeof scoresObj !== 'object') return out;
+  for (const [k, v] of Object.entries(scoresObj)) {
+    if (VALID_PROBLEM_CODES.has(k)) {
+      out[k] = Math.min(7, Math.max(0, Number(v) || 0));
+    }
+  }
+  return out;
+}
+
+export async function startLiveExamSession(userProfile, info) {
+  if (!userProfile || !userProfile.uid) return;
+  const uid = userProfile.uid;
+  const examId = /^De_0[1-5]$/.test(String(info.examId || '')) ? info.examId : 'De_01';
+  const activeProb = VALID_PROBLEM_CODES.has(info.activeProb) ? info.activeProb : 'CHIA3';
+  const now = Date.now();
+  const payload = {
+    uid,
+    username: normalizeUsername(userProfile.username) || 'student',
+    displayName: String(userProfile.displayName || userProfile.username || 'Thí sinh').slice(0, 50),
+    examId,
+    activeProb,
+    status: 'active',
+    startedAt: now,
+    lastHeartbeat: now,
+    timeLeftSec: Math.min(14400, Math.max(0, Math.round(Number(info.timeLeftSec) || 10800))),
+    fullscreen: Boolean(info.fullscreen),
+    tabVisible: true,
+    violationsCount: 0,
+    maxViolations: Math.min(50, Math.max(1, Math.round(Number(info.maxViolations) || 5))),
+    activeCode: String(info.activeCode || '').slice(0, 32768),
+  };
+  const codes = cleanExamCodesMap(info.codes);
+  if (Object.keys(codes).length > 0) payload.codes = codes;
+  const scores = cleanExamScoresMap(info.scores);
+  if (Object.keys(scores).length > 0) payload.scores = scores;
+
+  const sessionRef = ref(rtdb, `exam_live/${uid}`);
+  await set(sessionRef, payload);
+  quotaStats.rtdbOps++;
+
+  try {
+    await onDisconnect(sessionRef).update({
+      status: 'disconnected',
+      fullscreen: false,
+      tabVisible: false,
+      lastHeartbeat: serverTimestamp(),
+    });
+  } catch (_) {}
+}
+
+export async function syncLiveExamState(uid, patch) {
+  if (!uid) return;
+  const updates = { lastHeartbeat: Date.now() };
+  if (patch.activeProb && VALID_PROBLEM_CODES.has(patch.activeProb)) updates.activeProb = patch.activeProb;
+  if (patch.status && VALID_EXAM_STATUSES.has(patch.status)) updates.status = patch.status;
+  if (typeof patch.timeLeftSec === 'number') {
+    updates.timeLeftSec = Math.min(14400, Math.max(0, Math.round(patch.timeLeftSec)));
+  }
+  if (typeof patch.fullscreen === 'boolean') updates.fullscreen = patch.fullscreen;
+  if (typeof patch.tabVisible === 'boolean') updates.tabVisible = patch.tabVisible;
+  if (typeof patch.activeCode === 'string') updates.activeCode = patch.activeCode.slice(0, 32768);
+  if (patch.probCode && VALID_PROBLEM_CODES.has(patch.probCode) && typeof patch.probCodeValue === 'string') {
+    updates[`codes/${patch.probCode}`] = patch.probCodeValue.slice(0, 32768);
+  }
+  if (patch.scoreProb && VALID_PROBLEM_CODES.has(patch.scoreProb) && typeof patch.scoreValue === 'number') {
+    updates[`scores/${patch.scoreProb}`] = Math.min(7, Math.max(0, Number(patch.scoreValue.toFixed(2))));
+  }
+  await update(ref(rtdb, `exam_live/${uid}`), updates);
+  quotaStats.rtdbOps++;
+}
+
+export async function pushExamViolation(uid, { type, detail, ts, violationsCount, status, fullscreen, tabVisible }) {
+  if (!uid) return;
+  const stamp = Number(ts) || Date.now();
+  const key = `v_${stamp}_${Math.random().toString(36).slice(2, 5)}`;
+  const updates = {
+    lastHeartbeat: Date.now(),
+    violationsCount: Math.min(999, Math.max(0, Math.round(Number(violationsCount) || 1))),
+    status: VALID_EXAM_STATUSES.has(status) ? status : 'warning',
+    [`violations/${key}`]: {
+      type: String(type || 'violation').slice(0, 40),
+      detail: String(detail || '').slice(0, 200),
+      ts: stamp,
+    },
+  };
+  if (typeof fullscreen === 'boolean') updates.fullscreen = fullscreen;
+  if (typeof tabVisible === 'boolean') updates.tabVisible = tabVisible;
+  await update(ref(rtdb, `exam_live/${uid}`), updates);
+  quotaStats.rtdbOps++;
+}
+
+export async function finishLiveExamSession(uid, { timeLeftSec = 0, status = 'finished' } = {}) {
+  if (!uid) return;
+  const sessionRef = ref(rtdb, `exam_live/${uid}`);
+  try { await onDisconnect(sessionRef).cancel(); } catch (_) {}
+  await update(sessionRef, {
+    status: VALID_EXAM_STATUSES.has(status) ? status : 'finished',
+    fullscreen: false,
+    timeLeftSec: Math.min(14400, Math.max(0, Math.round(Number(timeLeftSec) || 0))),
+    lastHeartbeat: Date.now(),
+  });
+  quotaStats.rtdbOps++;
+}
+
+export function subscribeExamAdminAction(uid, callback) {
+  if (!uid) return () => {};
+  const actionRef = ref(rtdb, `exam_actions/${uid}`);
+  return onValue(actionRef, (snap) => {
+    quotaStats.rtdbOps++;
+    if (snap.exists()) callback(snap.val());
+  }, () => {});
+}
+
+export function adminSubscribeAllLiveExams(callback) {
+  const liveRef = ref(rtdb, 'exam_live');
+  return onValue(liveRef, (snap) => {
+    quotaStats.rtdbOps++;
+    const list = [];
+    if (snap.exists()) {
+      snap.forEach((child) => {
+        list.push({ uid: child.key, ...child.val() });
+      });
+    }
+    const order = { locked: 0, warning: 1, active: 2, disconnected: 3, finished: 4 };
+    list.sort((a, b) => {
+      const oa = order[a.status] ?? 9;
+      const ob = order[b.status] ?? 9;
+      if (oa !== ob) return oa - ob;
+      return Number(b.lastHeartbeat || 0) - Number(a.lastHeartbeat || 0);
+    });
+    callback(list);
+  }, () => {
+    callback([]);
+  });
+}
+
+export async function adminSendExamAction(targetUid, { type, message = '' }) {
+  if (!targetUid) return;
+  const cleanType = ['warn', 'unlock', 'force_finish'].includes(type) ? type : 'warn';
+  await set(ref(rtdb, `exam_actions/${targetUid}`), {
+    type: cleanType,
+    message: String(message || '').slice(0, 300),
+    ts: Date.now(),
+  });
+  if (cleanType === 'unlock') {
+    await update(ref(rtdb, `exam_live/${targetUid}`), { status: 'active', lastHeartbeat: Date.now() });
+  } else if (cleanType === 'force_finish') {
+    await update(ref(rtdb, `exam_live/${targetUid}`), { status: 'finished', fullscreen: false, lastHeartbeat: Date.now() });
+  }
+  quotaStats.rtdbOps++;
+}
+
+export async function adminDeleteLiveExamSession(targetUid) {
+  if (!targetUid) return;
+  await Promise.all([
+    remove(ref(rtdb, `exam_live/${targetUid}`)),
+    remove(ref(rtdb, `exam_actions/${targetUid}`)),
+  ]);
+  quotaStats.rtdbOps++;
 }

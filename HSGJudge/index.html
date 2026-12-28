@@ -2,7 +2,8 @@
 <html lang="vi">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content" />
+  <meta name="theme-color" content="#2563eb" />
   <title>HSG·OJ — Hệ thống Chấm Bài HSG Tin Học THPT (C++17 · 20 Tests)</title>
 
   <!-- Offline KaTeX -->
@@ -39,6 +40,7 @@
         <a class="nav-link" href="#/submissions" data-route="submissions">Bài nộp</a>
         <a class="nav-link" href="#/standings" data-route="standings">Xếp hạng</a>
         <a class="nav-link admin-link" id="adminNavLink" href="#/admin" data-route="admin" style="display:none;">⚙ Quản trị Khóa</a>
+        <a class="nav-link proctor-link" id="proctorNavLink" href="#/proctor" data-route="proctor" style="display:none;">👁 Giám sát thi</a>
       </nav>
     </div>
 
@@ -61,6 +63,21 @@
       </div>
     </div>
   </header>
+
+  <!-- REAL EXAM PROCTORED TOP BAR (VISIBLE ONLY DURING REAL EXAM MODE) -->
+  <div id="realExamBanner" class="real-exam-banner" style="display:none;">
+    <div class="real-exam-left">
+      <span class="proctor-live-pill"><span class="pulse-dot"></span> PHÒNG THI THẬT</span>
+      <strong id="realExamTitle">Đề 01</strong>
+      <span id="realExamTimer" class="mono real-exam-timer">03:00:00</span>
+      <span id="realExamViolBadge" class="badge badge-AC">Vi phạm: 0/5</span>
+      <span id="realExamSyncBadge" class="real-exam-sync">● Đang truyền trực tiếp Giám thị</span>
+    </div>
+    <div class="real-exam-right">
+      <button type="button" id="btnRealExamReFullscreen" class="btn btn-sm" style="display:none;">⛶ Toàn màn hình</button>
+      <button type="button" id="btnFinishRealExam" class="btn btn-sm btn-danger">🏁 Nộp bài &amp; Kết thúc thi</button>
+    </div>
+  </div>
 
   <!-- DYNAMIC PAGE ROOT -->
   <main id="appRoot"></main>
@@ -129,6 +146,63 @@
         <button class="btn btn-sm" id="btnCloseSubDetail" title="Đóng (Esc)">✕</button>
       </div>
       <div id="subDetailBody" class="modal-code-body"></div>
+    </div>
+  </div>
+
+  <!-- MODAL: REAL EXAM RULES & START CONFIRMATION -->
+  <div id="realExamRulesModal" class="modal-backdrop">
+    <div class="modal" style="width:min(540px, 96vw);">
+      <div class="modal-hdr">
+        <h3 style="margin:0;color:var(--danger);font-size:17px;" id="realExamRulesTitle">🛡 Quy chế Phòng Thi Thật (Chống gian lận)</h3>
+        <button class="btn btn-sm" id="btnCloseRealExamRules">✕</button>
+      </div>
+      <div style="font-size:13.2px;color:var(--text);line-height:1.6;">
+        <p style="margin-top:0;">Bạn chuẩn bị bước vào chế độ <strong>Thi Thật có Giám thị quan sát trực tiếp (RTDB)</strong> cho <strong id="realExamTargetName">Đề 01</strong>:</p>
+        <ul style="padding-left:18px;margin:8px 0 12px 0;">
+          <li><strong>Khóa Toàn màn hình:</strong> Bắt buộc duy trì chế độ toàn màn hình. Thoát toàn màn hình sẽ bị tạm khóa bài và ghi nhận vi phạm.</li>
+          <li><strong>Chặn công cụ gian lận:</strong> Vô hiệu hóa <code class="inline">F12</code>, <code class="inline">Ctrl+Shift+I/J/C</code>, <code class="inline">Ctrl+U</code>, chuột phải, chuyển tab/cửa sổ, dán code từ bên ngoài và tải file <code class="inline">.cpp</code>.</li>
+          <li><strong>Ẩn toàn bộ Đáp án &amp; Xếp hạng:</strong> Chỉ được làm 3 bài của đề thi hiện tại (chấm điểm tự động theo từng test).</li>
+          <li><strong>Giám thị quan sát trực tiếp:</strong> Toàn bộ code bạn đang viết và nhật ký vi phạm được truyền theo thời gian thực về màn hình Admin. Quá số lần vi phạm tối đa sẽ tự động <strong>khóa bài thi</strong>.</li>
+        </ul>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px;">
+          <div class="form-group" style="margin-bottom:0;">
+            <label>Thời gian làm bài</label>
+            <select id="realExamDurationSel" class="select" style="width:100%;">
+              <option value="180" selected>180 phút (Chuẩn HSG Tỉnh)</option>
+              <option value="120">120 phút</option>
+              <option value="90">90 phút</option>
+              <option value="45">45 phút (Kiểm tra nhanh)</option>
+            </select>
+          </div>
+          <div class="form-group" style="margin-bottom:0;">
+            <label>Ngưỡng khóa vi phạm</label>
+            <select id="realExamMaxViolSel" class="select" style="width:100%;">
+              <option value="3">3 lần vi phạm → Khóa bài</option>
+              <option value="5" selected>5 lần vi phạm → Khóa bài</option>
+              <option value="8">8 lần vi phạm → Khóa bài</option>
+            </select>
+          </div>
+        </div>
+        <div id="realExamRulesMsg"></div>
+        <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:12px;">
+          <button type="button" id="btnCancelRealExam" class="btn">Hủy</button>
+          <button type="button" id="btnConfirmStartRealExam" class="btn btn-danger">🛡 Đồng ý &amp; Khóa màn hình thi ngay</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- FULL-VIEWPORT LOCKOUT OVERLAY FOR REAL EXAM VIOLATIONS / FULLSCREEN EXIT -->
+  <div id="examLockOverlay" class="exam-lock-overlay" style="display:none;">
+    <div class="exam-lock-card">
+      <div class="exam-lock-icon" id="examLockIcon">⚠</div>
+      <h2 id="examLockHeading" style="margin:0 0 8px 0;color:#fff;">Cảnh báo rời khỏi chế độ Thi Thật</h2>
+      <p id="examLockDetail" style="margin:0 0 14px 0;color:#fecaca;font-size:14px;"></p>
+      <div id="examLockMeta" class="mono" style="font-size:12.5px;color:#fde68a;margin-bottom:16px;"></div>
+      <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;">
+        <button type="button" id="btnOverlayReturnFs" class="btn btn-primary">⛶ Quay lại Toàn màn hình &amp; Tiếp tục thi</button>
+        <button type="button" id="btnOverlayFinishExam" class="btn btn-danger">🏁 Nộp bài &amp; Kết thúc thi</button>
+      </div>
     </div>
   </div>
 

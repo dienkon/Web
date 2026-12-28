@@ -65,11 +65,21 @@ html, body {
   margin: 0;
   padding: 0;
   min-height: 100%;
+  max-width: 100%;
+  overflow-x: clip;
   background: var(--bg);
   color: var(--text);
   font-family: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
   font-size: 14px;
   line-height: 1.55;
+  -webkit-text-size-adjust: 100%;
+}
+
+.table-scroll-wrap {
+  width: 100%;
+  max-width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
 }
 
 a { color: var(--primary); text-decoration: none; }
@@ -170,6 +180,14 @@ a:hover { text-decoration: underline; }
 .nav-link.admin-link.active {
   background: var(--warn-bg);
   color: var(--warn);
+}
+
+.nav-link.proctor-link {
+  color: var(--danger);
+}
+.nav-link.proctor-link.active {
+  background: var(--danger-bg);
+  color: var(--danger);
 }
 
 .nav-right {
@@ -545,13 +563,17 @@ a:hover { text-decoration: underline; }
 }
 
 .prob-layout {
-  display: grid;
-  grid-template-columns: 46% 54%;
-  gap: 16px;
-  align-items: start;
+  display: flex;
+  align-items: flex-start;
+  gap: 0;
+  width: 100%;
+  --split-left: 46%;
 }
 
 .problem-card {
+  flex: 0 0 var(--split-left, 46%);
+  width: var(--split-left, 46%);
+  min-width: 280px;
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--radius);
@@ -561,7 +583,45 @@ a:hover { text-decoration: underline; }
   overflow-y: auto;
 }
 
+.split-resizer {
+  flex: 0 0 14px;
+  align-self: stretch;
+  min-height: 460px;
+  cursor: col-resize;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  user-select: none;
+  touch-action: none;
+  position: relative;
+  z-index: 6;
+}
+
+.split-resizer::before {
+  content: "";
+  width: 4px;
+  height: 58px;
+  border-radius: 999px;
+  background: var(--border-strong);
+  transition: background 0.15s, height 0.15s, width 0.15s;
+}
+
+.split-resizer:hover::before,
+.split-resizer.dragging::before {
+  background: var(--primary);
+  width: 5px;
+  height: 96px;
+  box-shadow: 0 0 0 3px var(--primary-soft);
+}
+
+body.is-resizing-split {
+  cursor: col-resize !important;
+  user-select: none !important;
+}
+
 .ide-column {
+  flex: 1 1 0%;
+  min-width: 320px;
   display: flex;
   flex-direction: column;
   gap: 14px;
@@ -601,6 +661,100 @@ a:hover { text-decoration: underline; }
 .problem-zoom-content {
   font-size: var(--prob-font-size, 14px);
   line-height: 1.62;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+/* Mobile Segmented Pane Switcher (Hidden on Desktop, Shown on <= 960px) */
+.mobile-pane-switcher {
+  display: none;
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 4px;
+  gap: 4px;
+  margin-bottom: 10px;
+  box-shadow: var(--shadow-sm);
+}
+
+.mobile-pane-btn {
+  flex: 1 1 0;
+  border: none;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 12.5px;
+  font-weight: 700;
+  padding: 8px 6px;
+  border-radius: 7px;
+  cursor: pointer;
+  font-family: inherit;
+  white-space: nowrap;
+  transition: background 0.15s, color 0.15s;
+}
+
+.mobile-pane-btn.active {
+  background: var(--primary);
+  color: #fff;
+}
+
+/* Mobile Touch C++ Quick-Symbol Accessory Bar */
+.mobile-sym-bar {
+  display: none;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 8px;
+  background: var(--surface-alt);
+  border-top: 1px solid var(--border);
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+}
+
+.mobile-sym-bar::-webkit-scrollbar {
+  display: none;
+}
+
+.mobile-sym-bar.force-show {
+  display: flex;
+}
+
+.sym-key {
+  flex: 0 0 auto;
+  min-width: 36px;
+  height: 34px;
+  padding: 0 9px;
+  border-radius: 7px;
+  border: 1px solid var(--border-strong);
+  background: var(--surface);
+  color: var(--text-strong);
+  font-family: "Consolas", "Cascadia Code", monospace;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  user-select: none;
+  touch-action: manipulation;
+  box-shadow: 0 1px 1px rgba(0, 0, 0, 0.06);
+}
+
+.sym-key:active {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: #fff;
+  transform: scale(0.95);
+}
+
+.sym-key.sym-action {
+  background: var(--primary-soft);
+  border-color: transparent;
+  color: var(--primary);
+  font-family: inherit;
+  font-size: 12px;
 }
 
 .problem-zoom-content p,
@@ -1100,23 +1254,202 @@ code.inline {
   overflow: hidden;
 }
 
-/* Editorial snippets inside scrollable problem card: show full lines (or explicit height if very long) */
+/* Editorial snippets inside scrollable problem card: ALWAYS render 100% full height with viewportMargin: Infinity — ZERO trapped inner scrollbar! */
 .cm-readonly-wrap.cm-editorial-snippet .CodeMirror {
   height: auto !important;
   max-height: none !important;
   font-size: calc(var(--prob-font-size, 14px) * 0.9) !important;
 }
 
-.cm-readonly-wrap.cm-editorial-snippet.cm-tall .CodeMirror {
-  height: 380px !important;
+.cm-readonly-wrap.cm-editorial-snippet .CodeMirror-scroll {
+  height: auto !important;
+  max-height: none !important;
+  overflow-y: hidden !important;
+  overflow-x: auto !important;
 }
 
-/* Submission Modal Code Viewer: explicit scrollable viewport height so CodeMirror-scroll works cleanly! */
+/* Submission Modal & Admin Live Proctor Code Viewers: explicit scrollable viewport height */
 .cm-readonly-wrap.cm-modal-scroll .CodeMirror {
   height: min(60vh, 520px) !important;
   max-height: none !important;
   font-size: var(--modal-code-font-size, 13.5px) !important;
 }
+
+.cm-readonly-wrap.cm-proctor-live .CodeMirror {
+  height: min(56vh, 480px) !important;
+  max-height: none !important;
+  font-size: 13px !important;
+}
+
+/* ===================== REAL EXAM PROCTORED MODE ===================== */
+body.real-exam-active .navbar {
+  display: none !important;
+}
+
+body.real-exam-active .problem-card {
+  max-height: calc(100vh - 120px);
+}
+
+.real-exam-banner {
+  position: sticky;
+  top: 0;
+  z-index: 60;
+  background: linear-gradient(90deg, #7f1d1d 0%, #991b1b 55%, #b91c1c 100%);
+  color: #fff;
+  padding: 8px 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  box-shadow: 0 4px 16px rgba(127, 29, 29, 0.35);
+  border-bottom: 1px solid rgba(254, 202, 202, 0.25);
+}
+
+.real-exam-left,
+.real-exam-right {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.proctor-live-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.32);
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  font-size: 11.5px;
+  font-weight: 800;
+  letter-spacing: 0.4px;
+}
+
+.pulse-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #4ade80;
+  box-shadow: 0 0 0 0 rgba(74, 222, 128, 0.7);
+  animation: pulseLive 1.4s infinite;
+}
+
+@keyframes pulseLive {
+  0%   { box-shadow: 0 0 0 0 rgba(74, 222, 128, 0.75); }
+  70%  { box-shadow: 0 0 0 8px rgba(74, 222, 128, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(74, 222, 128, 0); }
+}
+
+.real-exam-timer {
+  font-size: 15px;
+  font-weight: 800;
+  padding: 2px 10px;
+  border-radius: 6px;
+  background: rgba(0, 0, 0, 0.28);
+  color: #fef08a;
+}
+
+.real-exam-sync {
+  font-size: 12px;
+  color: #bbf7d0;
+  font-weight: 600;
+}
+
+.exam-lock-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  background: rgba(15, 23, 42, 0.94);
+  backdrop-filter: blur(8px);
+  display: grid;
+  place-items: center;
+  padding: 20px;
+}
+
+.exam-lock-card {
+  width: min(520px, 96vw);
+  background: #1e1b2e;
+  border: 2px solid #ef4444;
+  border-radius: 16px;
+  padding: 28px 26px;
+  text-align: center;
+  box-shadow: 0 18px 50px rgba(0, 0, 0, 0.65);
+}
+
+.exam-lock-icon {
+  width: 64px;
+  height: 64px;
+  margin: 0 auto 14px auto;
+  border-radius: 50%;
+  background: rgba(239, 68, 68, 0.2);
+  color: #f87171;
+  font-size: 32px;
+  display: grid;
+  place-items: center;
+}
+
+/* ===================== ADMIN LIVE PROCTOR DASHBOARD ===================== */
+.proctor-split {
+  display: grid;
+  grid-template-columns: 360px 1fr;
+  gap: 16px;
+  align-items: start;
+}
+
+.proctor-student-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  max-height: calc(100vh - 210px);
+  overflow-y: auto;
+}
+
+.proctor-student-card {
+  border: 1.5px solid var(--border);
+  border-radius: 10px;
+  padding: 12px 14px;
+  background: var(--surface-alt);
+  cursor: pointer;
+  transition: border-color 0.15s, background 0.15s;
+}
+
+.proctor-student-card:hover {
+  border-color: var(--primary);
+}
+
+.proctor-student-card.selected {
+  border-color: var(--primary);
+  background: var(--primary-soft);
+}
+
+.proctor-student-card.st-locked {
+  border-color: var(--danger);
+}
+
+.proctor-student-card.st-warning {
+  border-color: var(--warn);
+}
+
+.violation-log-box {
+  max-height: 190px;
+  overflow-y: auto;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface-alt);
+  padding: 8px 10px;
+  font-size: 12.5px;
+}
+
+.violation-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 5px 0;
+  border-bottom: 1px solid var(--border);
+}
+.violation-row:last-child { border-bottom: none; }
 
 /* Pagination Footer */
 .pagination-bar {
@@ -1204,7 +1537,199 @@ code.inline {
 @media (max-width: 1040px) {
   .stat-grid { grid-template-columns: repeat(2, 1fr); }
   .home-grid { grid-template-columns: 1fr; }
-  .prob-layout { grid-template-columns: 1fr; }
+  .proctor-split { grid-template-columns: 1fr; }
+  .prob-layout { flex-direction: column; gap: 14px; }
+  .prob-layout > .problem-card,
+  .prob-layout > .ide-column { width: 100% !important; flex: none; min-width: 0; }
+  .split-resizer { display: none !important; }
   .problem-card { max-height: none; }
-  .navbar { height: auto; padding: 10px 14px; flex-wrap: wrap; }
+  .navbar { height: auto; padding: 8px 12px; flex-wrap: wrap; gap: 8px; }
+}
+
+@media (max-width: 960px) {
+  .mobile-pane-switcher { display: flex; }
+  .mobile-sym-bar { display: flex; }
+
+  /* Mobile pane visibility controlled by data-mobile-pane on #probSplitLayout */
+  .prob-layout[data-mobile-pane="statement"] > .ide-column { display: none !important; }
+  .prob-layout[data-mobile-pane="statement"] > .problem-card { display: block !important; }
+
+  .prob-layout[data-mobile-pane="code"] > .problem-card { display: none !important; }
+  .prob-layout[data-mobile-pane="code"] > .ide-column { display: flex !important; }
+  .prob-layout[data-mobile-pane="code"] .ide-console-card { display: none !important; }
+  .prob-layout[data-mobile-pane="code"] .ide-editor-card { display: block !important; }
+
+  .prob-layout[data-mobile-pane="console"] > .problem-card { display: none !important; }
+  .prob-layout[data-mobile-pane="console"] > .ide-column { display: flex !important; }
+  .prob-layout[data-mobile-pane="console"] .ide-editor-card { display: none !important; }
+  .prob-layout[data-mobile-pane="console"] .ide-console-card { display: block !important; }
+
+  /* Fullscreen overrides mobile pane hiding cleanly */
+  .ide-column.ide-fullscreen {
+    display: flex !important;
+    height: 100dvh;
+    padding: 8px 10px;
+  }
+  .ide-column.ide-fullscreen .ide-editor-card { display: flex !important; }
+  .ide-column.ide-fullscreen .ide-console-card { display: block !important; }
+
+  #codeEditorHost .CodeMirror {
+    height: min(56dvh, 440px) !important;
+  }
+}
+
+@media (max-width: 768px) {
+  .container { padding: 14px 10px 44px 10px; }
+  .container-wide { padding: 10px 8px 32px 8px; }
+  .card { padding: 14px 12px; border-radius: 10px; margin-bottom: 14px; }
+  .problem-card { padding: 14px 12px; border-radius: 10px; }
+
+  /* Crisp Mobile 2-Row Navbar (non-sticky on phones to maximize vertical space for IDE!) */
+  .navbar {
+    position: static;
+    padding: 8px 10px;
+    gap: 6px;
+  }
+  .nav-left {
+    width: 100%;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 6px;
+  }
+  .nav-links {
+    width: 100%;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    flex-wrap: nowrap;
+    padding-bottom: 2px;
+    gap: 4px;
+  }
+  .nav-links::-webkit-scrollbar { display: none; }
+  .nav-link { padding: 6px 10px; font-size: 12.5px; flex: 0 0 auto; }
+
+  .nav-right {
+    width: 100%;
+    justify-content: space-between;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  .engine-badge { font-size: 11px; padding: 4px 8px; }
+  .user-chip { padding: 2px 7px 2px 3px; gap: 5px; }
+
+  /* Hero & Stats */
+  .hero { padding: 18px 14px; border-radius: 12px; }
+  .hero h1 { font-size: 19px; line-height: 1.3; }
+  .hero p { font-size: 13px; margin-bottom: 12px; }
+  .hero-actions { gap: 8px; }
+  .hero-actions .btn { flex: 1 1 calc(50% - 6px); font-size: 12.5px; padding: 8px 10px; }
+
+  .stat-grid { gap: 10px; margin-bottom: 14px; }
+  .stat-card { padding: 12px; }
+  .stat-value { font-size: 20px; }
+
+  /* Samples & I/O stack vertically on phones */
+  .sample-pair,
+  .io-grid {
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
+
+  /* Problem Nav & IDE Toolbar */
+  .prob-nav-strip {
+    gap: 6px;
+    margin-bottom: 8px;
+  }
+  .prob-switcher {
+    overflow-x: auto;
+    flex-wrap: nowrap;
+    max-width: 100%;
+    padding-bottom: 2px;
+  }
+  .prob-switcher .btn { flex: 0 0 auto; }
+
+  .ide-toolbar {
+    padding: 8px;
+    gap: 6px;
+  }
+  .ide-toolbar > div {
+    width: 100%;
+    justify-content: space-between;
+  }
+  .ide-toolbar .select {
+    flex: 1 1 140px;
+    min-width: 0;
+  }
+
+  /* Prevent iOS Safari auto-zoom on form fields (< 16px) */
+  .input,
+  .select,
+  .io-box textarea {
+    font-size: 16px;
+  }
+  .ide-toolbar .select { font-size: 13px; }
+
+  /* Tables & Filter Bars */
+  .filter-bar { gap: 8px; }
+  .filter-bar .input,
+  .filter-bar .select {
+    flex: 1 1 100%;
+    width: 100%;
+    min-width: 0 !important;
+  }
+  .oj-table { font-size: 12.5px; }
+  .oj-table th, .oj-table td { padding: 8px 8px; }
+
+  /* Modals fit mobile viewport safely */
+  .modal-backdrop { padding: 8px; }
+  .modal { padding: 16px 14px; max-height: 92dvh; overflow-y: auto; }
+  .modal-wide { width: 100%; max-height: 94dvh; }
+  .modal-code-viewer { padding: 12px; }
+  .cm-readonly-wrap.cm-modal-scroll .CodeMirror { height: min(52dvh, 400px) !important; }
+  .cm-readonly-wrap.cm-proctor-live .CodeMirror { height: min(46dvh, 360px) !important; }
+
+  /* Editorial & Unlock Forms */
+  .sol-block-hdr {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 6px;
+  }
+  .unlock-form {
+    flex-direction: column;
+    max-width: 100%;
+  }
+  .toggle-row {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+  }
+
+  /* Real Exam Mobile Banner */
+  .real-exam-banner {
+    padding: 8px 10px;
+    gap: 6px;
+  }
+  .real-exam-sync { display: none; }
+  .real-exam-timer { font-size: 13.5px; }
+
+  /* Toast positioned neatly above bottom safe area */
+  .toast-stack {
+    right: 10px;
+    left: 10px;
+    bottom: max(12px, env(safe-area-inset-bottom));
+    max-width: none;
+  }
+  .toast-item { font-size: 12.5px; padding: 8px 12px; }
+}
+
+@media (max-width: 480px) {
+  .stat-grid { grid-template-columns: 1fr 1fr; }
+  .hero-actions .btn { flex: 1 1 100%; }
+  .brand-tag { display: none; }
+  .verdict-summary { flex-direction: column; align-items: flex-start; }
+  .score-giant { font-size: 19px; }
+  .subtask-grid { grid-template-columns: 1fr; }
+  #realExamRulesModal .modal div[style*="grid-template-columns:1fr 1fr"] {
+    grid-template-columns: 1fr !important;
+  }
 }
