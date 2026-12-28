@@ -1769,8 +1769,12 @@ body.real-exam-active .problem-card {
   gap: 8px;
   margin-bottom: 14px;
 }
-@media (max-width: 1080px) {
+@media (max-width: 1420px) {
   .rating-legend { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+.rating-legend-item .rate-pill {
+  white-space: normal;
+  align-self: flex-start;
 }
 .rating-legend-item {
   background: var(--surface);
@@ -1986,4 +1990,656 @@ body.dark-theme .roadmap-row-done { background: rgba(22, 163, 74, 0.12); }
 
 @media (max-width: 480px) {
   .rating-legend { grid-template-columns: 1fr; }
+}
+
+/* ============================================================================
+   V2 PREMIUM UI POLISH: 3-LEVEL ROADMAP, PODIUM STANDINGS, PROFILE & DOT HEATMAP
+   ============================================================================ */
+
+/* Elevated modern polish on existing core surfaces */
+.navbar {
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+.card {
+  transition: box-shadow 0.2s ease, border-color 0.2s ease;
+}
+.hero {
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(135deg, #0f172a 0%, #1d4ed8 55%, #0d9488 100%);
+}
+.hero::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle at 86% 18%, rgba(56, 189, 248, 0.28), transparent 46%),
+              radial-gradient(circle at 12% 92%, rgba(16, 185, 129, 0.22), transparent 44%);
+  pointer-events: none;
+}
+.hero > * { position: relative; z-index: 1; }
+
+.user-chip-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  text-decoration: none;
+  color: inherit;
+  padding: 2px 6px 2px 2px;
+  border-radius: 999px;
+  transition: background 0.15s;
+}
+.user-chip-link:hover {
+  background: var(--primary-soft);
+}
+
+/* 3-Level Roadmap Lesson Accordions */
+.rm-toolbar-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+
+.lesson-accordion {
+  border-top: 1px solid var(--border);
+  background: var(--surface);
+}
+.lesson-accordion:first-child { border-top: none; }
+
+.lesson-acc-hdr {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 16px;
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  text-align: left;
+  color: var(--text);
+  transition: background 0.15s;
+}
+.lesson-acc-hdr:hover {
+  background: var(--surface-alt);
+}
+.lesson-acc-hdr.upcoming {
+  opacity: 0.68;
+  cursor: default;
+}
+.lesson-acc-left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  flex: 1;
+}
+.lesson-num-badge {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 58px;
+  padding: 4px 8px;
+  border-radius: 8px;
+  font-family: "Consolas", monospace;
+  font-size: 12px;
+  font-weight: 800;
+  background: var(--primary-soft);
+  color: var(--primary);
+  border: 1px solid rgba(37, 99, 235, 0.22);
+}
+.lesson-accordion.lesson-complete .lesson-num-badge {
+  background: var(--success-bg);
+  color: var(--success);
+  border-color: rgba(22, 163, 74, 0.35);
+}
+.lesson-acc-title {
+  font-size: 14.2px;
+  font-weight: 700;
+  color: var(--text-strong);
+  line-height: 1.35;
+}
+.lesson-acc-meta {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-top: 3px;
+}
+.lesson-acc-right {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: 0 0 auto;
+}
+.lesson-mini-prog {
+  width: 84px;
+}
+.lesson-chevron {
+  font-size: 11px;
+  color: var(--text-muted);
+  transition: transform 0.18s ease;
+}
+.lesson-accordion.open .lesson-chevron {
+  transform: rotate(180deg);
+}
+.lesson-acc-body {
+  display: none;
+  border-top: 1px dashed var(--border);
+  background: var(--surface);
+}
+.prob-nav-strip {
+  max-width: 100%;
+  overflow: hidden;
+}
+.prob-nav-strip .prob-switcher {
+  display: flex;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  max-width: min(760px, 100%);
+  padding-bottom: 2px;
+  scrollbar-width: thin;
+}
+.prob-nav-strip .prob-switcher .btn {
+  flex: 0 0 auto;
+}
+.lesson-accordion.open .lesson-acc-body {
+  display: block;
+}
+
+.chapter-pill.ch-upcoming {
+  opacity: 0.68;
+  border-style: dashed;
+}
+
+.chapter-upcoming-banner {
+  padding: 16px 18px;
+  font-size: 13px;
+  color: var(--text-muted);
+  background: var(--surface-alt);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+/* ============================================================================
+   POINTS LEADERBOARD PODIUM & RANK TITLES
+   ============================================================================ */
+.podium-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+  margin-bottom: 18px;
+}
+.podium-card {
+  position: relative;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 18px 16px;
+  text-align: center;
+  box-shadow: var(--shadow-sm);
+  overflow: hidden;
+  transition: transform 0.18s ease, box-shadow 0.18s ease;
+  text-decoration: none;
+  color: inherit;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+.podium-card:hover {
+  transform: translateY(-3px);
+  box-shadow: var(--shadow-md);
+}
+.podium-card.rank-1 {
+  border-color: rgba(245, 158, 11, 0.55);
+  background: linear-gradient(180deg, rgba(254, 243, 199, 0.45) 0%, var(--surface) 62%);
+}
+.podium-card.rank-2 {
+  border-color: rgba(148, 163, 184, 0.55);
+  background: linear-gradient(180deg, rgba(226, 232, 240, 0.45) 0%, var(--surface) 62%);
+}
+.podium-card.rank-3 {
+  border-color: rgba(217, 119, 6, 0.45);
+  background: linear-gradient(180deg, rgba(254, 215, 170, 0.38) 0%, var(--surface) 62%);
+}
+body.dark-theme .podium-card.rank-1 {
+  background: linear-gradient(180deg, rgba(245, 158, 11, 0.16) 0%, var(--surface) 64%);
+}
+body.dark-theme .podium-card.rank-2 {
+  background: linear-gradient(180deg, rgba(148, 163, 184, 0.15) 0%, var(--surface) 64%);
+}
+body.dark-theme .podium-card.rank-3 {
+  background: linear-gradient(180deg, rgba(217, 119, 6, 0.14) 0%, var(--surface) 64%);
+}
+.podium-medal {
+  font-size: 26px;
+  line-height: 1;
+}
+.podium-avatar {
+  width: 54px;
+  height: 54px;
+  border-radius: 50%;
+  color: #fff;
+  display: grid;
+  place-items: center;
+  font-size: 20px;
+  font-weight: 800;
+  box-shadow: 0 6px 16px rgba(15, 23, 42, 0.18);
+  border: 3px solid rgba(255, 255, 255, 0.85);
+}
+body.dark-theme .podium-avatar {
+  border-color: rgba(30, 41, 59, 0.9);
+}
+.podium-name {
+  font-size: 15.5px;
+  font-weight: 800;
+  color: var(--text-strong);
+}
+.podium-pts {
+  font-size: 21px;
+  font-weight: 900;
+  font-family: "Consolas", monospace;
+  color: var(--primary);
+}
+.podium-meta {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  justify-content: center;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.rank-title-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 9px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.rt-newbie   { background: #f1f5f9; color: #475569; }
+.rt-pupil    { background: #dcfce7; color: #166534; }
+.rt-spec     { background: #e0f2fe; color: #0369a1; }
+.rt-expert   { background: #e0e7ff; color: #3730a3; }
+.rt-master   { background: #fef3c7; color: #b45309; }
+.rt-grand    { background: linear-gradient(135deg, #dc2626, #f59e0b); color: #fff; }
+body.dark-theme .rt-newbie { background: #1e293b; color: #cbd5e1; }
+body.dark-theme .rt-pupil  { background: rgba(22, 163, 74, 0.24); color: #86efac; }
+body.dark-theme .rt-spec   { background: rgba(2, 132, 199, 0.24); color: #7dd3fc; }
+body.dark-theme .rt-expert { background: rgba(99, 102, 241, 0.24); color: #c7d2fe; }
+body.dark-theme .rt-master { background: rgba(217, 119, 6, 0.24); color: #fde68a; }
+
+.streak-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 700;
+  font-family: "Consolas", monospace;
+  background: rgba(249, 115, 22, 0.12);
+  color: #ea580c;
+}
+body.dark-theme .streak-chip {
+  background: rgba(249, 115, 22, 0.22);
+  color: #fdba74;
+}
+
+.student-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  text-decoration: none;
+  color: inherit;
+}
+.student-link:hover strong {
+  color: var(--primary);
+  text-decoration: underline;
+}
+.mini-avatar {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  color: #fff;
+  font-size: 11px;
+  font-weight: 800;
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+}
+
+/* ============================================================================
+   PERSONAL PROFILE PAGE & 365-DAY ACTIVITY DOT HEATMAP
+   ============================================================================ */
+.profile-hero {
+  position: relative;
+  border-radius: 18px;
+  overflow: hidden;
+  background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 52%, #0f766e 100%);
+  color: #fff;
+  padding: 24px 26px;
+  margin-bottom: 18px;
+  box-shadow: var(--shadow-md);
+}
+.profile-hero::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle at 82% 20%, rgba(56, 189, 248, 0.28), transparent 45%),
+              radial-gradient(circle at 14% 88%, rgba(16, 185, 129, 0.24), transparent 42%);
+  pointer-events: none;
+}
+.profile-hero-inner {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 18px;
+  flex-wrap: wrap;
+}
+.profile-ident {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  flex-wrap: wrap;
+}
+.profile-avatar-lg {
+  width: 76px;
+  height: 76px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-size: 28px;
+  font-weight: 900;
+  color: #fff;
+  border: 3px solid rgba(255, 255, 255, 0.72);
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.28);
+  flex: 0 0 auto;
+}
+.profile-name-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.profile-name-row h1 {
+  margin: 0;
+  font-size: 23px;
+  line-height: 1.2;
+}
+.profile-sub-meta {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-top: 6px;
+  font-size: 13px;
+  color: rgba(255, 255, 255, 0.86);
+}
+.profile-bio {
+  margin: 7px 0 0 0;
+  font-size: 13.3px;
+  color: rgba(255, 255, 255, 0.92);
+  max-width: 620px;
+}
+
+.profile-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 18px;
+}
+.profile-kpi {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 15px 16px;
+  box-shadow: var(--shadow-sm);
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.profile-kpi .kpi-lbl {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+.profile-kpi .kpi-val {
+  font-size: 24px;
+  font-weight: 900;
+  font-family: "Consolas", monospace;
+  color: var(--text-strong);
+  line-height: 1.15;
+}
+.profile-kpi .kpi-sub {
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+/* Activity Dot Heatmap Card */
+.heatmap-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 18px 20px;
+  margin-bottom: 18px;
+  box-shadow: var(--shadow-sm);
+}
+.heatmap-hdr {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+.heatmap-stats-pills {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.heatmap-scroll {
+  overflow-x: auto;
+  padding-bottom: 6px;
+  -webkit-overflow-scrolling: touch;
+}
+.heatmap-board {
+  display: inline-flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 720px;
+}
+.heatmap-months {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 14px;
+  gap: 4px;
+  padding-left: 34px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-muted);
+  height: 16px;
+}
+.heatmap-main {
+  display: flex;
+  gap: 6px;
+  align-items: flex-start;
+}
+.heatmap-weekdays {
+  display: grid;
+  grid-template-rows: repeat(7, 14px);
+  gap: 4px;
+  width: 28px;
+  font-size: 10.5px;
+  color: var(--text-muted);
+  text-align: right;
+  padding-right: 4px;
+  line-height: 14px;
+}
+.heatmap-weeks {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 14px;
+  gap: 4px;
+}
+.heatmap-week-col {
+  display: grid;
+  grid-template-rows: repeat(7, 14px);
+  gap: 4px;
+}
+.hm-dot {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--surface-alt);
+  border: 1px solid var(--border);
+  cursor: pointer;
+  transition: transform 0.14s ease, box-shadow 0.14s ease;
+  padding: 0;
+}
+.hm-dot.hm-empty {
+  visibility: hidden;
+  pointer-events: none;
+}
+.hm-dot:hover,
+.hm-dot.hm-active-focus {
+  transform: scale(1.32);
+  box-shadow: 0 0 0 2px var(--primary);
+  z-index: 2;
+}
+.hm-dot.hm-today {
+  box-shadow: 0 0 0 2px #f59e0b;
+}
+.hm-dot.lv-0 { background: #e2e8f0; border-color: #cbd5e1; }
+.hm-dot.lv-1 { background: #bbf7d0; border-color: #86efac; }
+.hm-dot.lv-2 { background: #4ade80; border-color: #22c55e; }
+.hm-dot.lv-3 { background: #16a34a; border-color: #15803d; }
+.hm-dot.lv-4 { background: #14532d; border-color: #052e16; box-shadow: 0 0 6px rgba(22, 163, 74, 0.45); }
+
+body.dark-theme .hm-dot.lv-0 { background: #1e293b; border-color: #334155; }
+body.dark-theme .hm-dot.lv-1 { background: #064e3b; border-color: #065f46; }
+body.dark-theme .hm-dot.lv-2 { background: #047857; border-color: #059669; }
+body.dark-theme .hm-dot.lv-3 { background: #10b981; border-color: #34d399; }
+body.dark-theme .hm-dot.lv-4 { background: #4ade80; border-color: #86efac; box-shadow: 0 0 8px rgba(74, 222, 128, 0.5); }
+
+.heatmap-footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px dashed var(--border);
+  font-size: 12.2px;
+  color: var(--text-muted);
+}
+.heatmap-legend {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.heatmap-legend .hm-dot {
+  width: 12px;
+  height: 12px;
+  cursor: default;
+}
+.heatmap-legend .hm-dot:hover { transform: none; box-shadow: none; }
+
+.profile-grid-2 {
+  display: grid;
+  grid-template-columns: 1.25fr 1fr;
+  gap: 16px;
+  margin-bottom: 18px;
+}
+
+.chapter-mastery-row {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--border);
+}
+.chapter-mastery-row:last-child { border-bottom: none; }
+.chapter-mastery-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+}
+
+.solved-wall {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  max-height: 220px;
+  overflow-y: auto;
+  padding-right: 4px;
+}
+.solved-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 9px;
+  border-radius: 7px;
+  font-size: 11.8px;
+  font-weight: 700;
+  font-family: "Consolas", monospace;
+  text-decoration: none;
+  background: var(--success-bg);
+  color: var(--success);
+  border: 1px solid rgba(22, 163, 74, 0.3);
+  transition: transform 0.12s;
+}
+.solved-chip:hover { transform: translateY(-1px); }
+.solved-chip.partial {
+  background: var(--warn-bg);
+  color: var(--warn);
+  border-color: rgba(217, 119, 6, 0.35);
+}
+
+.color-swatch-row {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.color-swatch {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  border: 2px solid transparent;
+  cursor: pointer;
+  transition: transform 0.14s;
+}
+.color-swatch:hover { transform: scale(1.12); }
+.color-swatch.active {
+  border-color: var(--text-strong);
+  box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--primary);
+}
+
+@media (max-width: 960px) {
+  .podium-grid { grid-template-columns: 1fr; }
+  .profile-kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .profile-grid-2 { grid-template-columns: 1fr; }
+}
+@media (max-width: 600px) {
+  .profile-hero { padding: 18px 14px; }
+  .profile-avatar-lg { width: 60px; height: 60px; font-size: 22px; }
+  .profile-name-row h1 { font-size: 19px; }
+  .lesson-acc-hdr { padding: 10px 12px; }
+  .lesson-mini-prog { display: none; }
 }

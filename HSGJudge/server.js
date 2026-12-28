@@ -201,15 +201,38 @@ function compareTokensServer(expected, actual) {
   return { ok: true, detail: 'Chính xác' };
 }
 
-// Run full Subtask judge for a JSON test suite (used for the 48 Roadmap original problems)
+// Run full Subtask judge for a JSON test suite (supports both V2 per-lesson bundles L01..L99.json and legacy single-file suites)
+const _lessonBundleCache = new Map();
+function loadRoadmapSuite(cleanProb) {
+  const rmDir = path.join(DATA_DIR, 'roadmap_tests');
+  const m = /^B(\d{2})_(\d{2})$/.exec(cleanProb);
+  if (m) {
+    const lessonFile = path.normalize(path.join(rmDir, `L${m[1]}.json`));
+    if (lessonFile.startsWith(rmDir) && fs.existsSync(lessonFile)) {
+      const mtime = fs.statSync(lessonFile).mtimeMs;
+      let cached = _lessonBundleCache.get(lessonFile);
+      if (!cached || cached.mtime !== mtime) {
+        cached = { mtime, data: JSON.parse(fs.readFileSync(lessonFile, 'utf8')) };
+        _lessonBundleCache.set(lessonFile, cached);
+      }
+      const suite = cached.data?.problems?.[cleanProb];
+      if (suite) return suite;
+    }
+  }
+  const suitePath = path.normalize(path.join(rmDir, `${cleanProb}.json`));
+  if (suitePath.startsWith(rmDir) && fs.existsSync(suitePath)) {
+    return JSON.parse(fs.readFileSync(suitePath, 'utf8'));
+  }
+  return null;
+}
+
 function runSuiteJudge({ probCode, studentName, code, scoreMode }) {
   return new Promise((resolve, reject) => {
     const cleanProb = sanitizeId(probCode);
-    const suitePath = path.normalize(path.join(DATA_DIR, 'roadmap_tests', `${cleanProb}.json`));
-    if (!suitePath.startsWith(path.join(DATA_DIR, 'roadmap_tests')) || !fs.existsSync(suitePath)) {
+    const suite = loadRoadmapSuite(cleanProb);
+    if (!suite) {
       return reject(new Error(`Không tìm thấy bộ test cho bài ${cleanProb}`));
     }
-    const suite = JSON.parse(fs.readFileSync(suitePath, 'utf8'));
     const workDir = fs.mkdtempSync(path.join(os.tmpdir(), 'hsg_roadmap_judge_'));
     const srcPath = path.join(workDir, `${cleanProb}.cpp`);
     const exePath = path.join(workDir, `${cleanProb}.exe`);

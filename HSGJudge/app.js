@@ -31,6 +31,14 @@ import {
   subscribeLatestSubmissions,
   fetchOlderSubmissions,
   fetchProblemSubmissions,
+  fetchPublicProfileByUid,
+  fetchPublicProfileByUsername,
+  fetchUserRecentSubmissions,
+  updateMyPublicProfileMeta,
+  syncLocalRoadmapToCloudProfile,
+  toLocalDateKey,
+  computeActivityStreaks,
+  isRoadmapCode,
   unlockAccountWithKey,
   fetchProtectedEditorial,
   recordCloudSubmission,
@@ -50,7 +58,7 @@ import {
   adminDeleteLiveExamSession,
   getQuotaStats,
   clearClientCaches,
-} from './firebase-client.js?v=20261228b';
+} from './firebase-client.js?v=20261228e';
 
 const STORAGE_CODE_PREFIX = 'hsgoj_code_v2_';
 const STORAGE_SERVER_KEY = 'hsgoj_server_url_v2';
@@ -58,8 +66,9 @@ const STORAGE_THEME_KEY = 'hsgoj_theme_v2';
 const STORAGE_PROB_FONT_KEY = 'hsgoj_prob_font_v2';
 const STORAGE_CODE_FONT_KEY = 'hsgoj_code_font_v2';
 const STORAGE_SPLIT_RATIO_KEY = 'hsgoj_split_ratio_v2';
-const STORAGE_ROADMAP_PROGRESS_KEY = 'hsgoj_roadmap_progress_v1';
-const STORAGE_ROADMAP_SUBS_KEY = 'hsgoj_roadmap_subs_v1';
+const STORAGE_ROADMAP_PROGRESS_KEY = 'hsgoj_roadmap_progress_v2';
+const STORAGE_ROADMAP_SUBS_KEY = 'hsgoj_roadmap_subs_v2';
+const STORAGE_LOCAL_ACTIVITY_KEY = 'hsgoj_local_activity_v1';
 
 function loadJsonStorage(key, fallback) {
   try {
@@ -84,20 +93,23 @@ const state = {
   exams: [],
   problemsMap: new Map(), // code -> { exam, prob, idx }
   roadmapData: null,
-  roadmapChaptersMap: new Map(), // CH01..CH12 -> chapter
-  roadmapProblemsMap: new Map(), // code -> { chapter, prob, idx, isRoadmap: true }
+  roadmapChaptersMap: new Map(), // CH01..CH12 -> chapter index
+  roadmapLessonsMap: new Map(),  // L01..L99 -> { chapter, lesson }
+  roadmapProblemsMap: new Map(), // B01_01.. -> { chapter, lesson, meta, isRoadmap: true }
+  roadmapChapterDetailsCache: new Map(), // CH01 -> { code -> full prob }
+  roadmapLessonTestsCache: new Map(),    // L01 -> { code -> 20-test suite }
   roadmapProgress: loadJsonStorage(STORAGE_ROADMAP_PROGRESS_KEY, { done: {}, scores: {} }),
-  roadmapSubs: loadJsonStorage(STORAGE_ROADMAP_SUBS_KEY, {}), // code -> last 12 submissions
-  expandedOjIds: new Set(),
+  roadmapSubs: loadJsonStorage(STORAGE_ROADMAP_SUBS_KEY, {}),
+  localActivity: loadJsonStorage(STORAGE_LOCAL_ACTIVITY_KEY, {}),
+  expandedLessonIds: new Set(['L01', 'L02']),
   roadmapFilters: {
-    chapter: 'ALL',
+    chapter: 'CH01',
     search: '',
-    kind: 'ALL',
     tier: 'ALL',
-    platform: 'ALL',
     status: 'ALL',
   },
   user: null,             // Firebase user profile or null
+  myPublicProfile: null,  // RTDB public/profiles/{uid}
   locks: { globalUnlockAll: false, autoUnlockOnAC: false, unlockedProblems: {} },
   leaderboard: [],
   subLiveLatest: [],      // RTDB latest 20 submissions
@@ -157,8 +169,10 @@ const state = {
     diff: 'ALL',
     status: 'ALL',
     subUser: '',
-    subProb: 'ALL',
+    subKind: 'ALL',
+    subProb: '',
     subVerdict: 'ALL',
+    lbMode: 'TOTAL',
     lbExam: 'ALL',
   },
 };
@@ -229,13 +243,13 @@ function getUserProblemScore(probCode) {
 
 function isUserProblemAC(probCode) {
   if (state.roadmapProblemsMap.has(probCode)) {
-    return !!(state.roadmapProgress.done && state.roadmapProgress.done[probCode]);
+    return isRoadmapCodeDone(probCode);
   }
   if (!state.user) return false;
   if (state.user.acProblems && state.user.acProblems[probCode]) return true;
   const info = state.problemsMap.get(probCode);
   if (!info) return false;
-  const maxP = parseFloat(info.prob.points.replace(',', '.')) || 7;
+  const maxP = parseFloat(String(info.prob.points).replace(',', '.')) || 7;
   const s = getUserProblemScore(probCode);
   return s !== null && s >= maxP - 1e-6;
 }
@@ -248,24 +262,56 @@ function saveRoadmapSubs() {
   try { localStorage.setItem(STORAGE_ROADMAP_SUBS_KEY, JSON.stringify(state.roadmapSubs)); } catch (_) {}
 }
 
+function saveLocalActivity() {
+  try { localStorage.setItem(STORAGE_LOCAL_ACTIVITY_KEY, JSON.stringify(state.localActivity)); } catch (_) {}
+}
+
+function recordLocalActivityHit(verdict, ptsGain = 0) {
+  const dayKey = toLocalDateKey(new Date());
+  const cur = state.localActivity[dayKey] || { subs: 0, ac: 0, pts: 0 };
+  state.localActivity[dayKey] = {
+    subs: Number(cur.subs || 0) + 1,
+    ac: Number(cur.ac || 0) + (verdict === 'AC' ? 1 : 0),
+    pts: Number((Number(cur.pts || 0) + Math.max(0, Number(ptsGain) || 0)).toFixed(2)),
+  };
+  saveLocalActivity();
+}
+
+function isRoadmapCodeDone(code) {
+  return !!(state.myPublicProfile?.roadmapDone?.[code] || state.roadmapProgress?.done?.[code]);
+}
+
 function isRoadmapItemDone(item) {
-  if (!state.roadmapProgress || !state.roadmapProgress.done) return false;
-  return !!(state.roadmapProgress.done[item.code] || state.roadmapProgress.done[item.id]);
+  return isRoadmapCodeDone(typeof item === 'string' ? item : item?.code);
 }
 
 function getRoadmapItemScore(code) {
-  const v = state.roadmapProgress?.scores?.[code];
-  return typeof v === 'number' ? v : null;
+  const cloudV = state.myPublicProfile?.roadmapScores?.[code];
+  const localV = state.roadmapProgress?.scores?.[code];
+  const hasC = typeof cloudV === 'number';
+  const hasL = typeof localV === 'number';
+  if (hasC && hasL) return Math.max(cloudV, localV);
+  if (hasC) return cloudV;
+  if (hasL) return localV;
+  return null;
 }
 
-function setRoadmapItemDone(item, checked) {
-  if (!state.roadmapProgress.done) state.roadmapProgress.done = {};
-  if (checked) state.roadmapProgress.done[item.code] = true;
-  else {
-    delete state.roadmapProgress.done[item.code];
-    delete state.roadmapProgress.done[item.id];
-  }
-  saveRoadmapProgress();
+function getRankTitleInfo(totalPoints, solvedCount = 0) {
+  const pts = Number(totalPoints || 0);
+  if (pts >= 10000 || solvedCount >= 120) return { label: '👑 Huyền thoại HSG', cls: 'rt-grand' };
+  if (pts >= 4000 || solvedCount >= 50)   return { label: '🏆 Cao thủ Quốc gia', cls: 'rt-master' };
+  if (pts >= 1500 || solvedCount >= 20)   return { label: '⚡ Học sinh Giỏi Tỉnh', cls: 'rt-expert' };
+  if (pts >= 500 || solvedCount >= 8)     return { label: '📘 Chuyên viên Thuật toán', cls: 'rt-spec' };
+  if (pts >= 100 || solvedCount >= 2)     return { label: '🌱 Chiến binh C++17', cls: 'rt-pupil' };
+  return { label: '✨ Tân binh HSG', cls: 'rt-newbie' };
+}
+
+function getAvatarBg(colorStr, seedStr = 'U') {
+  if (colorStr && /^#[0-9a-fA-F]{6}$/.test(colorStr)) return colorStr;
+  const palette = ['#2563eb', '#0d9488', '#7c3aed', '#db2777', '#ea580c', '#059669', '#4f46e5', '#0284c7'];
+  let h = 0;
+  for (const ch of String(seedStr || 'U')) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+  return palette[h % palette.length];
 }
 
 function recordRoadmapLocalSubmission(prob, record) {
@@ -273,9 +319,11 @@ function recordRoadmapLocalSubmission(prob, record) {
   if (!state.roadmapProgress.done) state.roadmapProgress.done = {};
   const prev = Number(state.roadmapProgress.scores[prob.code] || 0);
   const earned = Number(record.earnedPoints || 0);
+  const gain = Math.max(0, earned - prev);
   if (earned >= prev) state.roadmapProgress.scores[prob.code] = earned;
   if (record.verdict === 'AC') state.roadmapProgress.done[prob.code] = true;
   saveRoadmapProgress();
+  recordLocalActivityHit(record.verdict, gain);
 
   const arr = Array.isArray(state.roadmapSubs[prob.code]) ? state.roadmapSubs[prob.code] : [];
   arr.unshift({
@@ -298,27 +346,69 @@ function recordRoadmapLocalSubmission(prob, record) {
 
 function getRoadmapOverallStats() {
   const chapters = state.roadmapData?.chapters || [];
-  let total = 0, doneTotal = 0, origTotal = 0, origDone = 0, ojTotal = 0, ojDone = 0;
+  let total = 0, doneTotal = 0, pointsTotal = 0, readyLessons = 0, totalLessons = 0;
   for (const ch of chapters) {
-    for (const p of ch.problems) {
-      total++;
-      const d = isRoadmapItemDone(p);
-      if (d) doneTotal++;
-      if (p.kind === 'original') { origTotal++; if (d) origDone++; }
-      else { ojTotal++; if (d) ojDone++; }
+    for (const les of (ch.lessons || [])) {
+      totalLessons++;
+      if (les.ready) readyLessons++;
+      for (const p of (les.problems || [])) {
+        total++;
+        if (isRoadmapCodeDone(p.code)) doneTotal++;
+        const sc = getRoadmapItemScore(p.code);
+        if (sc !== null) pointsTotal += sc;
+      }
     }
   }
-  return { total, doneTotal, origTotal, origDone, ojTotal, ojDone };
+  return {
+    total,
+    doneTotal,
+    pointsTotal: Number(pointsTotal.toFixed(2)),
+    readyLessons,
+    totalLessons,
+    totalTests: total * 20,
+  };
 }
 
-function platformChipClass(plat) {
-  const s = String(plat || '').toLowerCase();
-  if (s.includes('tự sáng tác')) return 'plat-orig';
-  if (s.includes('cses')) return 'plat-cses';
-  if (s.includes('vnoi') || s.includes('vnoj')) return 'plat-vnoi';
-  if (s.includes('lqdoj') || s.includes('ntucoder')) return 'plat-lqdoj';
-  if (s.includes('leetcode')) return 'plat-lc';
-  return 'plat-28tech';
+async function ensureRoadmapProblemLoaded(code) {
+  const entry = state.roadmapProblemsMap.get(code);
+  if (!entry) return null;
+  const chId = entry.chapter.id;
+  let chMap = state.roadmapChapterDetailsCache.get(chId);
+  if (!chMap) {
+    const res = await fetch(`./data/roadmap_chapters/${chId}.json`);
+    if (!res.ok) throw new Error(`Không tải được dữ liệu ${chId} (HTTP ${res.status})`);
+    const json = await res.json();
+    chMap = json.problems || {};
+    state.roadmapChapterDetailsCache.set(chId, chMap);
+  }
+  const full = chMap[code];
+  if (!full) return null;
+  return {
+    isRoadmap: true,
+    chapter: entry.chapter,
+    lesson: entry.lesson,
+    prob: {
+      ...full,
+      isRoadmap: true,
+      memLimit: full.memoryLimit || full.memLimit || '256 MB',
+      lesson: `Bài ${String(entry.lesson.num).padStart(2, '0')}: ${entry.lesson.title}`,
+    },
+    idx: (full.order || 1) - 1,
+  };
+}
+
+async function fetchRoadmapTestSuite(prob) {
+  const lessonId = prob.lessonId || `L${String(prob.lessonNum || prob.code.slice(1, 3)).padStart(2, '0')}`;
+  let bundle = state.roadmapLessonTestsCache.get(lessonId);
+  if (!bundle) {
+    const res = await fetch(`./data/roadmap_tests/${lessonId}.json`);
+    if (!res.ok) throw new Error(`Không tải được gói test ${lessonId} (HTTP ${res.status})`);
+    bundle = await res.json();
+    state.roadmapLessonTestsCache.set(lessonId, bundle);
+  }
+  const suite = bundle?.problems?.[prob.code];
+  if (!suite) throw new Error(`Không tìm thấy bộ test cho bài ${prob.code}`);
+  return suite;
 }
 
 function generateSubId() {
@@ -913,15 +1003,15 @@ function getMergedSubmissions() {
 }
 
 function syncRouteSubscriptions(page) {
-  // 1. Leaderboard RTDB listener: ONLY active on Home & Standings!
-  const needLeaderboard = (page === 'home' || page === 'standings') && !state.realExam.active;
+  // 1. Leaderboard RTDB listener: ONLY active on Home, Standings & Profile!
+  const needLeaderboard = (page === 'home' || page === 'standings' || page === 'profile') && !state.realExam.active;
   if (needLeaderboard && !state.unsubLeaderboard) {
     state.unsubLeaderboard = subscribeLeaderboard(lb => {
       state.leaderboard = lb;
       if (state.route.page === 'home' || state.route.page === 'standings') {
         renderCurrentPage();
       }
-    }, 50);
+    }, 100);
   } else if (!needLeaderboard && state.unsubLeaderboard) {
     state.unsubLeaderboard();
     state.unsubLeaderboard = null;
@@ -1035,10 +1125,13 @@ function renderAuthHeader() {
     return;
   }
   const initials = (state.user.username || 'U').slice(0, 2).toUpperCase();
+  const avBg = getAvatarBg(state.myPublicProfile?.avatarColor, state.user.username);
   area.innerHTML = `
     <div class="user-chip">
-      <div class="avatar">${escapeHtml(initials)}</div>
-      <span style="font-weight:700;font-size:12.5px;color:var(--text-strong);">${escapeHtml(state.user.username)}</span>
+      <a href="#/profile" class="user-chip-link" title="Mở Hồ sơ cá nhân & Bản đồ hoạt động">
+        <div class="avatar" style="background:${avBg};">${escapeHtml(initials)}</div>
+        <span style="font-weight:700;font-size:12.5px;color:var(--text-strong);">${escapeHtml(state.user.username)}</span>
+      </a>
       ${isAdmin() ? '<span class="role-pill">ADMIN</span>' : ''}
       <button type="button" id="btnLogout" data-action="logout" class="btn btn-sm" style="padding:2px 8px;font-size:11.5px;">Thoát</button>
     </div>`;
@@ -1118,6 +1211,7 @@ function renderCurrentPage() {
   else if (page === 'problem') renderProblemDetailPage(param || 'CHIA3');
   else if (page === 'submissions') renderSubmissionsPage();
   else if (page === 'standings') renderStandingsPage();
+  else if (page === 'profile') renderProfilePage(param);
   else if (page === 'admin') renderAdminPage();
   else if (page === 'proctor') renderProctorPage();
   else renderHomePage();
@@ -1165,53 +1259,64 @@ function renderHomePage() {
   const top5 = state.leaderboard.slice(0, 5);
   const top5Html = top5.length
     ? `<div class="table-scroll-wrap"><table class="oj-table">
-        <thead><tr><th>#</th><th>Thí sinh</th><th class="tc">AC</th><th class="tc">Điểm</th></tr></thead>
-        <tbody>${top5.map((u, i) => `
+        <thead><tr><th>#</th><th>Thí sinh</th><th class="tc">AC</th><th class="tc">Điểm tích lũy</th></tr></thead>
+        <tbody>${top5.map((u, i) => {
+          const avBg = getAvatarBg(u.avatarColor, u.username);
+          const init = (u.username || 'U').slice(0, 2).toUpperCase();
+          return `
           <tr>
             <td><strong>${i === 0 ? '🥇' : i === 1 ? '🥈' : i === 2 ? '🥉' : i + 1}</strong></td>
-            <td><strong>${escapeHtml(u.displayName || u.username)}</strong><div style="font-size:11px;color:var(--text-muted);">@${escapeHtml(u.username)}</div></td>
-            <td class="tc mono">${u.solvedCount || 0}/15</td>
-            <td class="tc mono" style="font-weight:800;color:var(--primary);">${Number(u.totalPoints || 0).toFixed(2)}</td>
-          </tr>`).join('')}
+            <td>
+              <a href="#/profile/${encodeURIComponent(u.username)}" class="student-link">
+                <span class="mini-avatar" style="background:${avBg};">${escapeHtml(init)}</span>
+                <span>
+                  <strong>${escapeHtml(u.displayName || u.username)}</strong>
+                  <div style="font-size:11px;color:var(--text-muted);">@${escapeHtml(u.username)}${Number(u.currentStreak || 0) > 0 ? ` · 🔥${u.currentStreak}d` : ''}</div>
+                </span>
+              </a>
+            </td>
+            <td class="tc mono">${u.solvedCount || 0}</td>
+            <td class="tc mono" style="font-weight:800;color:var(--primary);">${Number(u.totalPoints || 0).toFixed(1)}</td>
+          </tr>`;
+        }).join('')}
         </tbody>
       </table></div>`
     : `<p style="color:var(--text-muted);font-size:13px;">Chưa có thí sinh nào nộp bài trên bảng xếp hạng. Hãy đăng nhập và nộp bài đầu tiên!</p>`;
 
+  const rm = getRoadmapOverallStats();
   const root = $('appRoot');
   root.innerHTML = `
     <div class="container">
       <div class="hero">
         <div>
           <h1>Hệ thống Luyện Thi &amp; Chấm Bài HSG Tin Học THPT</h1>
-          <p>Bộ <strong>5 Đề thi chuẩn cấp Tỉnh (15 bài · 300 bộ test · 20 test/bài)</strong> chấm mặc định theo tỷ lệ từng test, hỗ trợ <strong>Phòng Thi Thật chống gian lận</strong> &amp; <strong>Giám sát trực tuyến RTDB</strong>.</p>
+          <p>Hơn <strong>${(rm.total + totalProbs).toLocaleString('vi-VN')} bài tập C++17 (20 test/bài)</strong> gồm <strong>Lộ trình ${rm.readyLessons}/${rm.totalLessons} chuyên đề tự sáng tác</strong> + <strong>5 Đề thi chuẩn cấp Tỉnh</strong>, chấm tự động tích lũy điểm vào <strong>Bảng xếp hạng</strong> &amp; <strong>Bản đồ chăm chỉ 365 ngày</strong>.</p>
           <div class="hero-actions">
-            <a href="#/roadmap" class="btn" style="background:#10b981;color:#fff;border-color:#10b981;">🧭 Lộ trình 12 Chương (120 bài)</a>
-            <a href="#/problems" class="btn" style="background:#fff;color:#1d4ed8;border-color:#fff;">Danh sách 15 bài thi</a>
-            <a href="#/contests" class="btn" style="background:rgba(255,255,255,0.16);color:#fff;border-color:rgba(255,255,255,0.35);">🛡 Vào Phòng Thi Thật</a>
-            ${isAdmin() ? `<a href="#/proctor" class="btn" style="background:#dc2626;color:#fff;border-color:#dc2626;">👁 Mở Phòng Giám Sát</a>` : ''}
+            <a href="#/roadmap" class="btn" style="background:#10b981;color:#fff;border-color:#10b981;">🧭 Lộ trình ${rm.total} bài (20 tests/bài)</a>
+            <a href="#/profile" class="btn" style="background:#8b5cf6;color:#fff;border-color:#8b5cf6;">👤 Hồ sơ &amp; Map chăm chỉ</a>
+            <a href="#/contests" class="btn" style="background:#fff;color:#1d4ed8;border-color:#fff;">🛡 5 Đề thi thử &amp; Thi thật</a>
+            <a href="#/standings" class="btn" style="background:rgba(255,255,255,0.16);color:#fff;border-color:rgba(255,255,255,0.35);">🏆 Bảng xếp hạng</a>
+            ${isAdmin() ? `<a href="#/proctor" class="btn" style="background:#dc2626;color:#fff;border-color:#dc2626;">👁 Phòng Giám Sát</a>` : ''}
             ${!state.user ? `<button id="heroLoginBtn" class="btn" style="background:#f59e0b;color:#fff;border-color:#f59e0b;">Đăng nhập / Đăng ký</button>` : ''}
           </div>
         </div>
       </div>
 
-      ${(() => {
-        const rm = getRoadmapOverallStats();
-        return rm.total > 0 ? `
-          <div class="home-roadmap-banner">
-            <div>
-              <div style="font-size:15.5px;font-weight:800;color:var(--text-strong);margin-bottom:3px;">
-                🧭 Lộ trình 12 Chuyên đề C++17 · ${rm.total} Bài tập phân cấp Rate (800 → 2050)
-              </div>
-              <div style="font-size:13px;color:var(--text-muted);">
-                Bám sát giáo trình <strong>HSG Tin THPT C++17 (99 bài học)</strong> · <strong>${rm.origTotal} đề tự sáng tác cốt truyện thực tế chấm trực tuyến (720 tests)</strong> + <strong>${rm.ojTotal} bài chuẩn 6 OJ</strong> (28Tech · NTUCoder · LQDOJ · CSES · VNOJ · LeetCode) kèm gợi ý Subtask &amp; Code mẫu ẩn/hiện.
-              </div>
+      ${rm.total > 0 ? `
+        <div class="home-roadmap-banner">
+          <div>
+            <div style="font-size:15.5px;font-weight:800;color:var(--text-strong);margin-bottom:3px;">
+              🧭 Lộ trình 12 Chương · ${rm.readyLessons}/${rm.totalLessons} Mục lục · ${rm.total.toLocaleString('vi-VN')} Bài tự sáng tác (${rm.totalTests.toLocaleString('vi-VN')} Tests)
             </div>
-            <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
-              <span class="badge badge-AC mono" style="padding:5px 11px;font-size:12.5px;">Tiến độ: ${rm.doneTotal}/${rm.total}</span>
-              <a href="#/roadmap" class="btn btn-primary">Mở Lộ trình học →</a>
+            <div style="font-size:13px;color:var(--text-muted);">
+              100% bài tập tự sáng tác theo giáo trình <strong>HSG Tin THPT C++17</strong> · Chia 3 Subtask chuẩn <strong>20 tests/bài</strong> · Tự động đồng bộ điểm lên <strong>Bài nộp, BXH tổng điểm &amp; Hồ sơ cá nhân</strong>!
             </div>
-          </div>` : '';
-      })()}
+          </div>
+          <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+            <span class="badge badge-AC mono" style="padding:5px 11px;font-size:12.5px;">Đã AC: ${rm.doneTotal}/${rm.total}</span>
+            <a href="#/roadmap" class="btn btn-primary">Mở Lộ trình học →</a>
+          </div>
+        </div>` : ''}
 
       <div class="stat-grid">
         <div class="stat-card">
@@ -1277,172 +1382,176 @@ function renderHomePage() {
 }
 
 // ============================================================================
-//  PAGE 1B: 12-CHAPTER · 120-PROBLEM ROADMAP (ELO RATINGS + SPOILERS + JUDGE)
+//  PAGE 1B: 3-LEVEL HIERARCHICAL ROADMAP (12 CHAPTERS · 99 LESSONS · 20 TESTS)
 // ============================================================================
-function buildOjDrawerHtml(prob) {
-  const hintsHtml = (prob.hints || []).map((h, i) => `
-    <li style="margin-bottom:5px;">${cleanBackticks(h)}</li>
-  `).join('');
-
-  return `
-    <tr class="oj-drawer-row" data-drawer-for="${escapeHtml(prob.id)}">
-      <td colspan="5">
-        <div class="oj-drawer-grid">
-          <div style="font-size:13.3px;line-height:1.6;">
-            <strong style="color:var(--text-strong);">📝 Tóm tắt yêu cầu &amp; Trọng tâm:</strong>
-            <span>${cleanBackticks(prob.summary)}</span>
-          </div>
-
-          <div class="spoiler-box" data-spoiler-box="hint_${escapeHtml(prob.id)}">
-            <button type="button" class="spoiler-btn" data-toggle-spoiler>
-              <span>💡 Gợi ý tư duy Subtask &amp; Bẫy thường gặp (Bấm để mở)</span>
-              <span class="spoiler-arrow">▼</span>
-            </button>
-            <div class="spoiler-body">
-              <ul style="margin:0;padding-left:18px;">${hintsHtml}</ul>
-            </div>
-          </div>
-
-          <div class="spoiler-box" data-spoiler-box="code_${escapeHtml(prob.id)}">
-            <button type="button" class="spoiler-btn" data-toggle-spoiler data-lazy-oj-code="${escapeHtml(prob.id)}">
-              <span>💻 Code mẫu C++17 tham khảo (Ẩn mặc định — Tự làm trước rồi hãy mở!)</span>
-              <span class="spoiler-arrow">▼</span>
-            </button>
-            <div class="spoiler-body" style="padding:8px 10px;">
-              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;gap:8px;flex-wrap:wrap;">
-                <span class="tag-chip mono">C++17 · ${escapeHtml(prob.code)}</span>
-                <button type="button" class="btn btn-sm" data-copy-oj-code="${escapeHtml(prob.id)}">📋 Copy Code</button>
-              </div>
-              <div class="cm-readonly-wrap cm-editorial-snippet">
-                <div class="cm-readonly-host" data-oj-cm-host="${escapeHtml(prob.id)}"></div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </td>
-    </tr>`;
-}
-
 function renderRoadmapChaptersContainer() {
   const container = $('roadmapChaptersHost');
   if (!container || !state.roadmapData) return;
 
   const f = state.roadmapFilters;
   const q = f.search.trim().toLowerCase();
+  const hasFilter = Boolean(q || f.tier !== 'ALL' || f.status !== 'ALL');
   const chapters = state.roadmapData.chapters || [];
   let visibleProbsCount = 0;
+  let visibleLessonsCount = 0;
   const htmlParts = [];
 
   for (const ch of chapters) {
-    if (f.chapter !== 'ALL' && ch.id !== f.chapter) continue;
+    if (!q && f.chapter !== 'ALL' && ch.id !== f.chapter) continue;
 
-    const filtered = ch.problems.filter(p => {
-      if (f.kind !== 'ALL' && p.kind !== f.kind) return false;
-      if (f.tier !== 'ALL' && p.tierClass !== f.tier) return false;
-      if (f.platform !== 'ALL') {
-        if (f.platform === 'LQDOJ' && !p.platform.includes('LQDOJ')) return false;
-        else if (f.platform !== 'LQDOJ' && p.platform !== f.platform) return false;
-      }
-      const done = isRoadmapItemDone(p);
-      if (f.status === 'done' && !done) return false;
-      if (f.status === 'todo' && done) return false;
-      if (q) {
-        const hay = `${p.code} ${p.name} ${p.lesson} ${p.platform} ${p.tier} ${p.rating} ${(p.tags || []).join(' ')} ${ch.title}`.toLowerCase();
-        if (!hay.includes(q)) return false;
-      }
-      return true;
-    });
+    let chDone = 0;
+    let chTotal = 0;
+    const lessonBlocks = [];
 
-    if (!filtered.length) continue;
-    visibleProbsCount += filtered.length;
+    for (const les of (ch.lessons || [])) {
+      const probs = les.problems || [];
+      chTotal += probs.length;
+      const lesDone = probs.filter(p => isRoadmapCodeDone(p.code)).length;
+      chDone += lesDone;
 
-    const chDone = ch.problems.filter(isRoadmapItemDone).length;
-    const chPct = Math.round((chDone / ch.problems.length) * 100);
-
-    const rowsHtml = filtered.map(p => {
-      const done = isRoadmapItemDone(p);
-      const bestSc = p.kind === 'original' ? getRoadmapItemScore(p.code) : null;
-      const tagsHtml = (p.tags || []).slice(0, 3).map(t => `<span class="tag-chip">${escapeHtml(t)}</span>`).join('');
-      const isExpanded = p.kind === 'oj' && state.expandedOjIds.has(p.id);
-
-      const actionHtml = p.kind === 'original'
-        ? `<div style="display:flex;gap:5px;align-items:center;justify-content:flex-end;flex-wrap:wrap;">
-             ${bestSc !== null ? `<span class="badge ${done ? 'badge-AC' : 'badge-PARTIAL'} mono">${bestSc.toFixed(1)}/${p.points.replace(',', '.')}đ</span>` : ''}
-             <a href="#/problem/${p.code}" class="btn btn-sm btn-primary">🚀 Giải &amp; Chấm (${p.testCount} tests)</a>
-           </div>`
-        : `<div style="display:flex;gap:5px;align-items:center;justify-content:flex-end;flex-wrap:wrap;">
-             <button type="button" class="btn btn-sm ${isExpanded ? 'btn-soft' : ''}" data-toggle-oj="${escapeHtml(p.id)}">
-               ${isExpanded ? '▴ Ẩn gợi ý' : '💡 Gợi ý &amp; Code'}
-             </button>
-             <a href="${escapeHtml(p.url)}" target="_blank" rel="noopener noreferrer" class="btn btn-sm">🔗 Mở OJ ↗</a>
-           </div>`;
-
-      const row = `
-        <tr class="${done ? 'roadmap-row-done' : ''} ${p.kind === 'original' ? 'roadmap-row-orig' : ''}">
-          <td class="tc mono" style="font-weight:700;color:var(--text-muted);width:38px;">${p.order}</td>
-          <td style="width:165px;">
-            <span class="rate-pill ${p.tierClass}">
-              <span class="elo">${p.rating}</span>
-              <span>${escapeHtml(p.tier)}</span>
-            </span>
-            <div style="font-size:11px;color:var(--text-muted);margin-top:3px;">${escapeHtml(p.lesson)}</div>
-          </td>
-          <td>
-            <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:3px;">
-              <span class="plat-chip ${platformChipClass(p.platform)}">${p.kind === 'original' ? '🏆 ' : ''}${escapeHtml(p.platform)}</span>
-              ${p.kind === 'original'
-                ? `<a href="#/problem/${p.code}" style="font-weight:700;color:var(--text-strong);text-decoration:none;">${escapeHtml(p.name)}</a>`
-                : `<a href="${escapeHtml(p.url)}" target="_blank" rel="noopener noreferrer" style="font-weight:700;color:var(--text-strong);text-decoration:none;">${escapeHtml(p.name)}</a>`}
-              <span class="mono" style="font-size:11.5px;color:var(--primary);font-weight:700;">[${escapeHtml(p.code)}]</span>
+      if (!les.ready) {
+        if (hasFilter) continue;
+        lessonBlocks.push(`
+          <div class="lesson-accordion">
+            <div class="lesson-acc-hdr upcoming">
+              <div class="lesson-acc-left">
+                <span class="lesson-num-badge">Bài ${String(les.num).padStart(2, '0')}</span>
+                <div style="min-width:0;">
+                  <div class="lesson-acc-title">${escapeHtml(les.title)}</div>
+                  <div class="lesson-acc-meta">
+                    <span class="tag-chip mono">Dự kiến ${les.plannedCount} bài · Rate ${escapeHtml(les.ratingRange)}</span>
+                    ${(les.keySkills || []).map(s => `<span class="tag-chip">${escapeHtml(s)}</span>`).join('')}
+                  </div>
+                </div>
+              </div>
+              <span class="badge badge-locked">⏳ Đợt 2</span>
             </div>
-            <div style="display:flex;gap:4px;flex-wrap:wrap;">${tagsHtml}</div>
-          </td>
-          <td class="tr" style="min-width:210px;">${actionHtml}</td>
-          <td class="tc" style="width:52px;">
-            <input type="checkbox" class="rm-check" data-rm-check="${escapeHtml(p.id)}" ${done ? 'checked' : ''} title="${done ? 'Đã hoàn thành' : 'Đánh dấu đã hoàn thành'}" />
-          </td>
-        </tr>`;
+          </div>`);
+        continue;
+      }
 
-      return row + (isExpanded ? buildOjDrawerHtml(p) : '');
-    }).join('');
+      const filteredProbs = probs.filter(p => {
+        if (f.tier !== 'ALL' && p.tierClass !== f.tier) return false;
+        const done = isRoadmapCodeDone(p.code);
+        if (f.status === 'done' && !done) return false;
+        if (f.status === 'todo' && done) return false;
+        if (q) {
+          const hay = `${p.code} ${p.name} ${p.shortDesc || ''} bài ${les.num} ${les.id} ${les.title} ${p.tier} ${p.rating} ${(p.tags || []).join(' ')} ${ch.title}`.toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+
+      if (!filteredProbs.length) continue;
+      visibleLessonsCount++;
+      visibleProbsCount += filteredProbs.length;
+
+      const isOpen = hasFilter || state.expandedLessonIds.has(les.id);
+      const lesPct = probs.length ? Math.round((lesDone / probs.length) * 100) : 0;
+      const isComplete = probs.length > 0 && lesDone === probs.length;
+
+      const rowsHtml = isOpen ? filteredProbs.map(p => {
+        const done = isRoadmapCodeDone(p.code);
+        const bestSc = getRoadmapItemScore(p.code);
+        const tagsHtml = (p.tags || []).slice(0, 3).map(t => `<span class="tag-chip">${escapeHtml(t)}</span>`).join('');
+        return `
+          <tr class="${done ? 'roadmap-row-done' : ''} roadmap-row-orig">
+            <td class="tc mono" style="font-weight:700;color:var(--text-muted);width:42px;">${p.order}</td>
+            <td style="width:155px;">
+              <span class="rate-pill ${p.tierClass}">
+                <span class="elo">${p.rating}</span>
+                <span>${escapeHtml(p.tier)}</span>
+              </span>
+            </td>
+            <td>
+              <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:2px;">
+                <a href="#/problem/${p.code}" style="font-weight:700;color:var(--text-strong);text-decoration:none;">${escapeHtml(p.name)}</a>
+                <span class="mono" style="font-size:11.5px;color:var(--primary);font-weight:700;">[${escapeHtml(p.code)}]</span>
+                ${done ? '<span class="badge badge-AC" style="font-size:10.5px;">✓ AC</span>' : ''}
+              </div>
+              <div style="font-size:12px;color:var(--text-muted);margin-bottom:4px;line-height:1.4;">${cleanBackticks(p.shortDesc || '')}</div>
+              <div style="display:flex;gap:4px;flex-wrap:wrap;">${tagsHtml}</div>
+            </td>
+            <td class="tr" style="min-width:195px;">
+              <div style="display:flex;gap:6px;align-items:center;justify-content:flex-end;flex-wrap:wrap;">
+                ${bestSc !== null ? `<span class="badge ${done ? 'badge-AC' : 'badge-PARTIAL'} mono">${bestSc.toFixed(0)}/100đ</span>` : ''}
+                <a href="#/problem/${p.code}" class="btn btn-sm btn-primary">🚀 Giải (20 tests)</a>
+              </div>
+            </td>
+          </tr>`;
+      }).join('') : '';
+
+      lessonBlocks.push(`
+        <div class="lesson-accordion ${isOpen ? 'open' : ''} ${isComplete ? 'lesson-complete' : ''}" data-lesson-card="${les.id}">
+          <button type="button" class="lesson-acc-hdr" data-toggle-lesson="${les.id}">
+            <div class="lesson-acc-left">
+              <span class="lesson-num-badge">Bài ${String(les.num).padStart(2, '0')}</span>
+              <div style="min-width:0;">
+                <div class="lesson-acc-title">${escapeHtml(les.title)}</div>
+                <div class="lesson-acc-meta">
+                  <span class="tag-chip mono">${filteredProbs.length}${hasFilter ? `/${probs.length}` : ''} bài · ${probs.length * 20} tests</span>
+                  <span class="tag-chip mono">Rate ${escapeHtml(les.ratingRange)}</span>
+                  ${(les.keySkills || []).map(s => `<span class="tag-chip">${escapeHtml(s)}</span>`).join('')}
+                </div>
+              </div>
+            </div>
+            <div class="lesson-acc-right">
+              <div class="lesson-mini-prog">
+                <div class="mono" style="font-size:11.5px;font-weight:700;text-align:right;color:${isComplete ? 'var(--success)' : 'var(--text-muted)'};">${lesDone}/${probs.length} AC</div>
+                <div class="progress-bar" style="height:5px;margin-top:3px;">
+                  <div class="progress-fill" style="width:${lesPct}%;"></div>
+                </div>
+              </div>
+              <span class="lesson-chevron">▼</span>
+            </div>
+          </button>
+          <div class="lesson-acc-body">
+            ${isOpen ? `
+              <div class="table-scroll-wrap">
+                <table class="oj-table">
+                  <thead>
+                    <tr>
+                      <th class="tc">#</th>
+                      <th>Mức Rate</th>
+                      <th>Đề bài tự sáng tác · Kỹ năng trọng tâm</th>
+                      <th class="tr">Điểm / Chấm C++17</th>
+                    </tr>
+                  </thead>
+                  <tbody>${rowsHtml}</tbody>
+                </table>
+              </div>` : ''}
+          </div>
+        </div>`);
+    }
+
+    if (!lessonBlocks.length) continue;
+    const chPct = chTotal ? Math.round((chDone / chTotal) * 100) : 0;
 
     htmlParts.push(`
       <section class="chapter-card" id="rm_${ch.id}">
-        <div class="chapter-card-hdr">
+        <div class="chapter-card-hdr" style="border-left:4px solid ${ch.color || 'var(--primary)'};">
           <div>
             <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:4px;">
-              <h2>${escapeHtml(ch.title)}</h2>
-              <span class="tag-chip mono">${escapeHtml(ch.lessonsRange)}</span>
+              <h2>${escapeHtml(ch.icon || '📘')} ${escapeHtml(ch.title)}</h2>
+              <span class="tag-chip mono">Bài ${String(ch.lessonStart).padStart(2, '0')}–${String(ch.lessonEnd).padStart(2, '0')}</span>
               <span class="tag-chip mono">Rate ${escapeHtml(ch.ratingRange)}</span>
+              ${ch.ready
+                ? `<span class="badge badge-AC mono">${ch.problemCount} bài · ${(ch.problemCount * 20).toLocaleString('vi-VN')} tests</span>`
+                : `<span class="badge badge-locked">⏳ Sắp mở (Đợt 2 · ${ch.plannedProblems} bài)</span>`}
             </div>
             <p>${cleanBackticks(ch.summary)}</p>
-            <div style="display:flex;gap:5px;flex-wrap:wrap;margin-top:7px;">
-              ${(ch.keyTopics || []).map(t => `<span class="tag-chip">${escapeHtml(t)}</span>`).join('')}
-            </div>
           </div>
-          <div class="chapter-prog-box">
-            <div class="mono" style="font-size:13px;font-weight:800;color:${chDone === ch.problems.length ? 'var(--success)' : 'var(--primary)'};">
-              ${chDone} / ${ch.problems.length} bài (${chPct}%)
-            </div>
-            <div class="progress-bar" style="height:7px;margin-top:5px;">
-              <div class="progress-fill" style="width:${chPct}%;"></div>
-            </div>
-          </div>
+          ${chTotal > 0 ? `
+            <div class="chapter-prog-box">
+              <div class="mono" style="font-size:13px;font-weight:800;color:${chDone === chTotal ? 'var(--success)' : 'var(--primary)'};">
+                ${chDone} / ${chTotal} bài (${chPct}%)
+              </div>
+              <div class="progress-bar" style="height:7px;margin-top:5px;">
+                <div class="progress-fill" style="width:${chPct}%;"></div>
+              </div>
+            </div>` : ''}
         </div>
-        <div class="table-scroll-wrap">
-          <table class="oj-table">
-            <thead>
-              <tr>
-                <th class="tc">#</th>
-                <th>Mức Rate &amp; Bài học</th>
-                <th>Tên bài tập · Nguồn · Kỹ năng</th>
-                <th class="tr">Thực hành / Chấm bài</th>
-                <th class="tc">Xong</th>
-              </tr>
-            </thead>
-            <tbody>${rowsHtml}</tbody>
-          </table>
-        </div>
+        <div>${lessonBlocks.join('')}</div>
       </section>`);
   }
 
@@ -1450,89 +1559,39 @@ function renderRoadmapChaptersContainer() {
     ? htmlParts.join('')
     : `<div class="card" style="text-align:center;padding:28px;color:var(--text-muted);">Không tìm thấy bài tập nào khớp bộ lọc hiện tại.</div>`;
 
-  if ($('rmCountBadge')) $('rmCountBadge').textContent = `Hiển thị ${visibleProbsCount} / ${state.roadmapData.stats.totalProblems} bài`;
+  if ($('rmCountBadge')) {
+    $('rmCountBadge').textContent = `Hiển thị ${visibleProbsCount} bài (${visibleLessonsCount} mục lục)`;
+  }
 
   renderMath(container);
 
-  // Lookup helper for OJ problem by id
-  const findItemById = (id) => {
-    for (const ch of chapters) {
-      const hit = ch.problems.find(p => p.id === id);
-      if (hit) return hit;
-    }
-    return null;
-  };
-
-  // Bind expand/collapse OJ drawer
-  container.querySelectorAll('[data-toggle-oj]').forEach(btn => {
+  container.querySelectorAll('[data-toggle-lesson]').forEach(btn => {
     btn.addEventListener('click', () => {
-      const id = btn.dataset.toggleOj;
-      if (state.expandedOjIds.has(id)) state.expandedOjIds.delete(id);
-      else state.expandedOjIds.add(id);
+      const lid = btn.dataset.toggleLesson;
+      if (state.expandedLessonIds.has(lid)) state.expandedLessonIds.delete(lid);
+      else state.expandedLessonIds.add(lid);
       renderRoadmapChaptersContainer();
-    });
-  });
-
-  // Bind spoiler toggles inside OJ drawers (with lazy CodeMirror mount!)
-  container.querySelectorAll('[data-toggle-spoiler]').forEach(btn => {
-    btn.addEventListener('click', () => {
-      const box = btn.closest('.spoiler-box');
-      if (!box) return;
-      box.classList.toggle('open');
-      if (box.classList.contains('open')) {
-        renderMath(box);
-        const ojId = btn.dataset.lazyOjCode;
-        if (ojId) {
-          const host = box.querySelector(`[data-oj-cm-host="${ojId}"]`);
-          const item = findItemById(ojId);
-          if (host && item && !host._cm) {
-            const isDark = document.body.classList.contains('dark-theme');
-            host._cm = window.CodeMirror(host, {
-              value: item.codeCpp || '',
-              mode: 'text/x-c++src',
-              theme: isDark ? 'dracula' : 'eclipse',
-              readOnly: true,
-              lineNumbers: true,
-              viewportMargin: Infinity,
-            });
-            requestAnimationFrame(() => host._cm.refresh());
-          } else if (host && host._cm) {
-            requestAnimationFrame(() => host._cm.refresh());
-          }
-        }
-      }
-    });
-  });
-
-  // Bind Copy Code inside OJ drawers
-  container.querySelectorAll('[data-copy-oj-code]').forEach(btn => {
-    btn.addEventListener('click', () => {
-      const item = findItemById(btn.dataset.copyOjCode);
-      if (!item) return;
-      navigator.clipboard?.writeText(item.codeCpp || '');
-      showToast(`📋 Đã sao chép code C++17 (${item.code})`, 'ok', 1700);
-    });
-  });
-
-  // Bind progress checkboxes
-  container.querySelectorAll('[data-rm-check]').forEach(chk => {
-    chk.addEventListener('change', () => {
-      const item = findItemById(chk.dataset.rmCheck);
-      if (!item) return;
-      setRoadmapItemDone(item, chk.checked);
-      renderRoadmapPage(state.roadmapFilters.chapter === 'ALL' ? '' : state.roadmapFilters.chapter);
     });
   });
 }
 
-function renderRoadmapPage(chParam = '') {
+function renderRoadmapPage(paramRaw = '') {
   const root = $('appRoot');
   if (!state.roadmapData) {
-    root.innerHTML = `<div class="container"><div class="card" style="text-align:center;padding:30px;">Đang tải lộ trình 12 chuyên đề...</div></div>`;
+    root.innerHTML = `<div class="container"><div class="card" style="text-align:center;padding:30px;">Đang tải lộ trình 12 Chương · 99 Mục lục...</div></div>`;
     return;
   }
-  if (chParam && state.roadmapChaptersMap.has(chParam.toUpperCase())) {
-    state.roadmapFilters.chapter = chParam.toUpperCase();
+
+  const pUp = String(paramRaw || '').toUpperCase();
+  if (pUp && state.roadmapChaptersMap.has(pUp)) {
+    state.roadmapFilters.chapter = pUp;
+    const ch = state.roadmapChaptersMap.get(pUp);
+    const firstReady = (ch.lessons || []).find(l => l.ready);
+    if (firstReady) state.expandedLessonIds.add(firstReady.id);
+  } else if (pUp && state.roadmapLessonsMap.has(pUp)) {
+    const { chapter, lesson } = state.roadmapLessonsMap.get(pUp);
+    state.roadmapFilters.chapter = chapter.id;
+    state.expandedLessonIds.add(lesson.id);
   }
 
   const rm = getRoadmapOverallStats();
@@ -1547,11 +1606,16 @@ function renderRoadmapPage(chParam = '') {
   const chPillsHtml = [
     `<button type="button" class="chapter-pill ${f.chapter === 'ALL' ? 'active' : ''}" data-rm-ch="ALL">Tất cả 12 Chương <span class="ch-cnt">${rm.doneTotal}/${rm.total}</span></button>`,
     ...chapters.map(ch => {
-      const d = ch.problems.filter(isRoadmapItemDone).length;
-      const shortTitle = ch.title.replace(/^Chương \d+:\s*/, '').split('(')[0].trim();
-      return `<button type="button" class="chapter-pill ${f.chapter === ch.id ? 'active' : ''}" data-rm-ch="${ch.id}" title="${escapeHtml(ch.title)}">
-        C${String(ch.num).padStart(2, '0')} · ${escapeHtml(shortTitle.slice(0, 18))}${shortTitle.length > 18 ? '…' : ''}
-        <span class="ch-cnt">${d}/10</span>
+      let d = 0, tot = 0;
+      for (const l of (ch.lessons || [])) {
+        for (const p of (l.problems || [])) {
+          tot++;
+          if (isRoadmapCodeDone(p.code)) d++;
+        }
+      }
+      return `<button type="button" class="chapter-pill ${f.chapter === ch.id ? 'active' : ''} ${ch.ready ? '' : 'ch-upcoming'}" data-rm-ch="${ch.id}" title="${escapeHtml(ch.title)}">
+        ${escapeHtml(ch.icon || '')} C${String(ch.num).padStart(2, '0')} · ${escapeHtml(ch.shortTitle || '')}
+        <span class="ch-cnt">${ch.ready ? `${d}/${tot}` : 'Đợt 2'}</span>
       </button>`;
     }),
   ].join('');
@@ -1561,27 +1625,30 @@ function renderRoadmapPage(chParam = '') {
       <div class="roadmap-hero">
         <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:14px;flex-wrap:wrap;">
           <div>
-            <h1>🧭 Lộ trình 12 Chuyên đề · 120 Bài tập HSG Tin học THPT (C++17)</h1>
-            <p>Tuân thủ trọn vẹn 12 Chương (99 bài học) từ giáo trình <strong>HSG-Tin-THPT-Cpp17-99</strong>. Mỗi chuyên đề gồm đúng <strong>10 bài tập phân cấp Rate tăng dần</strong>: <strong>4 đề tự sáng tác cốt truyện thực tế chấm tự động (15 tests/bài)</strong> + <strong>6 bài tuyển chọn chuẩn từ 6 OJ</strong> (28Tech · NTUCoder · LQDOJ · CSES · VNOJ · LeetCode).</p>
+            <h1>🧭 Lộ trình 12 Chương · 99 Mục lục HSG Tin học THPT (C++17)</h1>
+            <p>100% bài tập tự sáng tác bám sát từng mục lục giáo trình từ cơ bản (<strong>4 bài/mục lục</strong>) tăng dần lên chuyên sâu (<strong>18+ bài/mục lục</strong>). Mỗi bài gồm đủ <strong>3 Subtask · 20 bộ test kiểm chứng bằng GCC C++17</strong> và tự động cộng điểm vào <strong>BXH + Hồ sơ cá nhân</strong>!</p>
           </div>
-          <a href="#/problems" class="btn btn-sm" style="background:rgba(255,255,255,0.16);color:#fff;border-color:rgba(255,255,255,0.35);">← Kho 5 Đề thi thử</a>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <a href="#/profile" class="btn btn-sm" style="background:rgba(255,255,255,0.2);color:#fff;border-color:rgba(255,255,255,0.4);">👤 Hồ sơ &amp; Map chăm chỉ</a>
+            <a href="#/standings" class="btn btn-sm" style="background:rgba(255,255,255,0.14);color:#fff;border-color:rgba(255,255,255,0.32);">🏆 BXH Tổng điểm</a>
+          </div>
         </div>
         <div class="roadmap-stats-row">
           <div class="roadmap-stat-box">
-            <div class="lbl">Tổng tiến độ lộ trình</div>
-            <div class="val">${rm.doneTotal} / ${rm.total} (${Math.round((rm.doneTotal / Math.max(1, rm.total)) * 100)}%)</div>
+            <div class="lbl">Mục lục đã phát hành</div>
+            <div class="val">${rm.readyLessons} / ${rm.totalLessons} bài học</div>
           </div>
           <div class="roadmap-stat-box">
-            <div class="lbl">🏆 Tự sáng tác · Chấm Online</div>
-            <div class="val">${rm.origDone} / ${rm.origTotal} AC (720 tests)</div>
+            <div class="lbl">Kho bài tự sáng tác</div>
+            <div class="val">${rm.total.toLocaleString('vi-VN')} bài (${rm.totalTests.toLocaleString('vi-VN')} tests)</div>
           </div>
           <div class="roadmap-stat-box">
-            <div class="lbl">🌐 Tuyển chọn 6 OJ</div>
-            <div class="val">${rm.ojDone} / ${rm.ojTotal} bài</div>
+            <div class="lbl">Tiến độ của bạn</div>
+            <div class="val">${rm.doneTotal} / ${rm.total} AC (${Math.round((rm.doneTotal / Math.max(1, rm.total)) * 100)}%)</div>
           </div>
           <div class="roadmap-stat-box">
-            <div class="lbl">Thang phân cấp học sinh</div>
-            <div class="val">Rate 800 → 2050</div>
+            <div class="lbl">Điểm Lộ trình tích lũy</div>
+            <div class="val">${rm.pointsTotal.toLocaleString('vi-VN')} đ</div>
           </div>
         </div>
       </div>
@@ -1592,12 +1659,7 @@ function renderRoadmapPage(chParam = '') {
 
       <div class="card" style="padding:12px 14px;margin-bottom:14px;">
         <div class="filter-bar" style="margin-bottom:0;">
-          <input id="rmSearch" class="input" style="flex:1;min-width:210px;" placeholder="Tìm tên bài, mã bài, Bài 01..99, thẻ thuật toán..." value="${escapeHtml(f.search)}" />
-          <select id="rmKind" class="select">
-            <option value="ALL" ${f.kind === 'ALL' ? 'selected' : ''}>Mọi loại bài (120)</option>
-            <option value="original" ${f.kind === 'original' ? 'selected' : ''}>🏆 Tự sáng tác · Chấm Online (48)</option>
-            <option value="oj" ${f.kind === 'oj' ? 'selected' : ''}>🌐 Tuyển chọn 6 OJ (72)</option>
-          </select>
+          <input id="rmSearch" class="input" style="flex:1;min-width:210px;" placeholder="Tìm tên bài, mã B01_01..B81_18, Bài 01..81, kỹ năng..." value="${escapeHtml(f.search)}" />
           <select id="rmTier" class="select">
             <option value="ALL" ${f.tier === 'ALL' ? 'selected' : ''}>Mọi mức Rate</option>
             <option value="tier-novice" ${f.tier === 'tier-novice' ? 'selected' : ''}>★ Nhập môn (800–950)</option>
@@ -1605,22 +1667,15 @@ function renderRoadmapPage(chParam = '') {
             <option value="tier-medium" ${f.tier === 'tier-medium' ? 'selected' : ''}>★★★ Trung bình (1200–1350)</option>
             <option value="tier-good" ${f.tier === 'tier-good' ? 'selected' : ''}>★★★★ Khá (1400–1550)</option>
             <option value="tier-hard" ${f.tier === 'tier-hard' ? 'selected' : ''}>★★★★★ Khó (1600–1750)</option>
-            <option value="tier-expert" ${f.tier === 'tier-expert' ? 'selected' : ''}>👑 Chuyên sâu (1800–2050)</option>
-          </select>
-          <select id="rmPlatform" class="select">
-            <option value="ALL" ${f.platform === 'ALL' ? 'selected' : ''}>Mọi nền tảng</option>
-            <option value="HSG·OJ Tự sáng tác" ${f.platform === 'HSG·OJ Tự sáng tác' ? 'selected' : ''}>🏆 HSG·OJ Tự sáng tác</option>
-            <option value="CSES" ${f.platform === 'CSES' ? 'selected' : ''}>CSES</option>
-            <option value="VNOJ" ${f.platform === 'VNOJ' ? 'selected' : ''}>VNOJ</option>
-            <option value="LQDOJ" ${f.platform === 'LQDOJ' ? 'selected' : ''}>LQDOJ / NTUCoder</option>
-            <option value="LeetCode" ${f.platform === 'LeetCode' ? 'selected' : ''}>LeetCode</option>
-            <option value="28Tech" ${f.platform === '28Tech' ? 'selected' : ''}>28Tech</option>
+            <option value="tier-expert" ${f.tier === 'tier-expert' ? 'selected' : ''}>👑 Chuyên sâu (1800–2150)</option>
           </select>
           <select id="rmStatus" class="select">
             <option value="ALL" ${f.status === 'ALL' ? 'selected' : ''}>Mọi trạng thái</option>
-            <option value="todo" ${f.status === 'todo' ? 'selected' : ''}>Chưa hoàn thành</option>
-            <option value="done" ${f.status === 'done' ? 'selected' : ''}>Đã hoàn thành</option>
+            <option value="todo" ${f.status === 'todo' ? 'selected' : ''}>Chưa AC</option>
+            <option value="done" ${f.status === 'done' ? 'selected' : ''}>Đã AC</option>
           </select>
+          <button type="button" id="btnRmExpandAll" class="btn btn-sm">▾ Mở mục lục</button>
+          <button type="button" id="btnRmCollapseAll" class="btn btn-sm">▴ Thu gọn</button>
           <span id="rmCountBadge" class="tag-chip mono" style="align-self:center;"></span>
         </div>
       </div>
@@ -1629,14 +1684,33 @@ function renderRoadmapPage(chParam = '') {
     </div>`;
 
   $('rmSearch').addEventListener('input', e => { state.roadmapFilters.search = e.target.value; renderRoadmapChaptersContainer(); });
-  $('rmKind').addEventListener('change', e => { state.roadmapFilters.kind = e.target.value; renderRoadmapChaptersContainer(); });
   $('rmTier').addEventListener('change', e => { state.roadmapFilters.tier = e.target.value; renderRoadmapChaptersContainer(); });
-  $('rmPlatform').addEventListener('change', e => { state.roadmapFilters.platform = e.target.value; renderRoadmapChaptersContainer(); });
   $('rmStatus').addEventListener('change', e => { state.roadmapFilters.status = e.target.value; renderRoadmapChaptersContainer(); });
+
+  $('btnRmExpandAll').addEventListener('click', () => {
+    const chList = state.roadmapFilters.chapter === 'ALL' ? chapters : chapters.filter(c => c.id === state.roadmapFilters.chapter);
+    for (const ch of chList) {
+      for (const l of (ch.lessons || [])) {
+        if (l.ready) state.expandedLessonIds.add(l.id);
+      }
+    }
+    renderRoadmapChaptersContainer();
+  });
+
+  $('btnRmCollapseAll').addEventListener('click', () => {
+    state.expandedLessonIds.clear();
+    renderRoadmapChaptersContainer();
+  });
 
   root.querySelectorAll('[data-rm-ch]').forEach(btn => {
     btn.addEventListener('click', () => {
-      state.roadmapFilters.chapter = btn.dataset.rmCh;
+      const chId = btn.dataset.rmCh;
+      state.roadmapFilters.chapter = chId;
+      if (chId !== 'ALL' && state.roadmapChaptersMap.has(chId)) {
+        const ch = state.roadmapChaptersMap.get(chId);
+        const firstReady = (ch.lessons || []).find(l => l.ready);
+        if (firstReady) state.expandedLessonIds.add(firstReady.id);
+      }
       root.querySelectorAll('[data-rm-ch]').forEach(b => b.classList.toggle('active', b === btn));
       renderRoadmapChaptersContainer();
     });
@@ -1822,11 +1896,25 @@ function renderContestsPage() {
 // ============================================================================
 //  PAGE 4: PROBLEM DETAIL + DRAG SPLITTER + VS CODE CTRL+/ + EDITORIAL FIX
 // ============================================================================
-function renderProblemDetailPage(probCodeRaw) {
-  const info = state.problemsMap.get(probCodeRaw) || state.roadmapProblemsMap.get(probCodeRaw) || state.problemsMap.get('CHIA3');
+async function renderProblemDetailPage(probCodeRaw) {
+  const root = $('appRoot');
+  let info = state.problemsMap.get(probCodeRaw);
+  if (!info && state.roadmapProblemsMap.has(probCodeRaw)) {
+    root.innerHTML = `<div class="container"><div class="card" style="text-align:center;padding:32px;color:var(--text-muted);">⏳ Đang tải đề bài <strong class="mono">${escapeHtml(probCodeRaw)}</strong>...</div></div>`;
+    try {
+      info = await ensureRoadmapProblemLoaded(probCodeRaw);
+    } catch (err) {
+      root.innerHTML = `<div class="container"><div class="card"><div class="err-text">Không tải được bài ${escapeHtml(probCodeRaw)}: ${escapeHtml(err.message)}</div><p><a href="#/roadmap" class="btn btn-sm">← Quay lại Lộ trình</a></p></div></div>`;
+      return;
+    }
+    if (state.route.page !== 'problem' || state.route.param !== probCodeRaw) return;
+  }
+  if (!info) info = state.problemsMap.get('CHIA3');
   if (!info) return;
+
   const isRoadmap = !!info.isRoadmap;
   const exam = isRoadmap ? info.chapter : info.exam;
+  const lesson = isRoadmap ? info.lesson : null;
   const prob = info.prob;
   const idx = info.idx;
   const testCount = prob.testCount || 20;
@@ -1835,20 +1923,21 @@ function renderProblemDetailPage(probCodeRaw) {
   const unlocked = isRoadmap ? true : isEditorialUnlockedForUser(prob.code);
 
   const switcher = isRoadmap
-    ? info.chapter.problems.filter(p => p.kind === 'original').map((p, i) => `
-        <a class="btn btn-sm ${p.code === prob.code ? 'btn-primary' : ''}" href="#/problem/${p.code}">
-          #${i + 1} ${p.code} (${p.rating}) ${isRoadmapItemDone(p) ? '✓' : ''}
+    ? (lesson?.problems || []).map(p => `
+        <a class="btn btn-sm ${p.code === prob.code ? 'btn-primary' : ''}" href="#/problem/${p.code}" title="${escapeHtml(p.name)}">
+          #${p.order} ${p.code} ${isRoadmapCodeDone(p.code) ? '✓' : ''}
         </a>`).join('')
     : exam.problems.map((p, i) => `
         <a class="btn btn-sm ${p.code === prob.code ? 'btn-primary' : ''}" href="#/problem/${p.code}">
           Bài ${i + 1}: ${p.code} ${isUserProblemAC(p.code) ? '✓' : ''}
         </a>`).join('');
 
-  const subRows = prob.subtasksTable.map(([s, pct, lim]) =>
-    `<tr><td><strong>${s}</strong></td><td>${pct}</td><td>${cleanBackticks(lim)}</td></tr>`
-  ).join('');
+  const subRows = (prob.subtasksTable || []).map(row => {
+    const [s, pct, lim] = Array.isArray(row) ? row : [row.sub, row.pct, row.limit];
+    return `<tr><td><strong>${escapeHtml(s)}</strong></td><td>${escapeHtml(pct)}</td><td>${cleanBackticks(lim)}</td></tr>`;
+  }).join('');
 
-  const samplesHtml = prob.samples.map((s, si) => `
+  const samplesHtml = (prob.samples || []).map((s, si) => `
     <div class="sample-pair">
       <div class="sample-box">
         <div class="sample-box-hdr">
@@ -1869,15 +1958,21 @@ function renderProblemDetailPage(probCodeRaw) {
       </div>
     </div>`).join('');
 
-  const root = $('appRoot');
+  const inputBodyHtml = String(prob.inputHtml || '').trim().startsWith('<')
+    ? cleanBackticks(prob.inputHtml)
+    : `<ul style="margin:4px 0 8px 0;padding-left:20px;">${cleanBackticks(prob.inputHtml)}</ul>`;
+  const outputBodyHtml = String(prob.outputHtml || '').trim().startsWith('<')
+    ? cleanBackticks(prob.outputHtml)
+    : `<ul style="margin:4px 0 8px 0;padding-left:20px;">${cleanBackticks(prob.outputHtml)}</ul>`;
+
   root.innerHTML = `
     <div class="container-wide">
       <div class="prob-nav-strip">
-        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;min-width:0;flex:1;">
           ${inRealExam ? '' : (isRoadmap
-            ? `<a href="#/roadmap/${exam.id}" class="btn btn-sm">← Lộ trình Chương ${String(exam.num).padStart(2, '0')}</a>`
+            ? `<a href="#/roadmap/${lesson ? lesson.id : exam.id}" class="btn btn-sm">← Lộ trình · ${lesson ? `Bài ${String(lesson.num).padStart(2, '0')}` : `Chương ${String(exam.num).padStart(2, '0')}`}</a>`
             : `<a href="#/problems" class="btn btn-sm">← Bài tập</a>`)}
-          <span style="color:var(--text-muted);font-weight:600;">${isRoadmap ? `Chương ${String(exam.num).padStart(2, '0')}` : `Đề ${exam.num}`}</span>
+          <span style="color:var(--text-muted);font-weight:600;font-size:12.5px;">${isRoadmap ? `C${String(exam.num).padStart(2, '0')} · Bài ${String(lesson?.num || 1).padStart(2, '0')}` : `Đề ${exam.num}`}</span>
           <div class="prob-switcher">${switcher}</div>
         </div>
         <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
@@ -1900,16 +1995,16 @@ function renderProblemDetailPage(probCodeRaw) {
       <div id="probSplitLayout" class="prob-layout" data-mobile-pane="${state.mobilePane}" style="--split-left:${state.splitLeftPct}%;">
         <!-- LEFT COLUMN: PROBLEM / LOCKED EDITORIAL / HISTORY -->
         <section class="problem-card" style="--prob-font-size:${state.probFontSize}px;">
-          <h1 style="margin:0 0 8px 0;font-size:20px;color:var(--text-strong);">${isRoadmap ? `Chuyên đề ${String(exam.num).padStart(2, '0')} · ` : `Bài ${idx + 1}. `}${escapeHtml(prob.name)} <span class="mono" style="color:var(--primary);">(${prob.code})</span></h1>
+          <h1 style="margin:0 0 8px 0;font-size:20px;color:var(--text-strong);">${isRoadmap ? `Bài ${String(lesson?.num || 1).padStart(2, '0')} · Câu ${prob.order}: ` : `Bài ${idx + 1}. `}${escapeHtml(prob.name)} <span class="mono" style="color:var(--primary);">(${prob.code})</span></h1>
           <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px;">
             ${isRoadmap
               ? `<span class="rate-pill ${prob.tierClass}"><span class="elo">Rate ${prob.rating}</span><span>${escapeHtml(prob.tier)}</span></span>
-                 <span class="tag-chip mono">${escapeHtml(prob.lesson)}</span>`
+                 <span class="tag-chip">${escapeHtml(prob.lesson)}</span>`
               : `<span class="badge badge-${diffKey}">${escapeHtml(prob.diffLabel)}</span>`}
             <span class="tag-chip mono">Điểm: ${prob.points}</span>
             <span class="tag-chip mono">${testCount} tests</span>
             <span class="tag-chip mono">TL: ${prob.timeLimit}</span>
-            <span class="tag-chip mono">ML: ${prob.memLimit}</span>
+            <span class="tag-chip mono">ML: ${prob.memLimit || prob.memoryLimit || '256 MB'}</span>
             <span class="tag-chip mono">${prob.code}.INP / .OUT</span>
           </div>
 
@@ -1925,9 +2020,9 @@ function renderProblemDetailPage(probCodeRaw) {
             <div id="ptab-statement" style="display:${state.activeProblemTab === 'statement' ? 'block' : 'none'};">
               ${cleanBackticks(prob.statementHtml)}
               <div class="sec-h">Dữ liệu vào (${prob.code}.INP)</div>
-              <ul style="margin:4px 0 8px 0;padding-left:20px;">${cleanBackticks(prob.inputHtml)}</ul>
+              ${inputBodyHtml}
               <div class="sec-h">Kết quả ra (${prob.code}.OUT)</div>
-              <ul style="margin:4px 0 8px 0;padding-left:20px;">${cleanBackticks(prob.outputHtml)}</ul>
+              ${outputBodyHtml}
               <div class="sec-h">Chia Subtask (Tổng ${testCount} bộ test)</div>
               <div class="table-scroll-wrap">
                 <table class="oj-table">
@@ -2229,14 +2324,26 @@ async function renderEditorialTab(prob) {
 
   // Roadmap Original Problem: Interactive Hidden-by-Default Subtask Hints + C++17 Reference Code Spoilers!
   if (prob.isRoadmap) {
-    const hintsHtml = (prob.subtaskHints || []).map((sh, i) => `
-      <div class="spoiler-box">
-        <button type="button" class="spoiler-btn" data-rm-spoiler>
-          <span>💡 Gợi ý ${escapeHtml(sh.label)} <span class="tag-chip mono" style="margin-left:6px;">${cleanBackticks(sh.complexity)}</span></span>
-          <span class="spoiler-arrow">▼</span>
-        </button>
-        <div class="spoiler-body">${cleanBackticks(sh.hint)}</div>
-      </div>`).join('');
+    const hintsHtml = (prob.subtaskHints || []).map((sh, i) => {
+      if (typeof sh === 'string') {
+        return `
+          <div class="spoiler-box">
+            <button type="button" class="spoiler-btn" data-rm-spoiler>
+              <span>💡 Gợi ý Subtask ${i + 1} (Bấm để mở)</span>
+              <span class="spoiler-arrow">▼</span>
+            </button>
+            <div class="spoiler-body">${cleanBackticks(sh)}</div>
+          </div>`;
+      }
+      return `
+        <div class="spoiler-box">
+          <button type="button" class="spoiler-btn" data-rm-spoiler>
+            <span>💡 Gợi ý ${escapeHtml(sh.label || `Subtask ${i + 1}`)} ${sh.complexity ? `<span class="tag-chip mono" style="margin-left:6px;">${cleanBackticks(sh.complexity)}</span>` : ''}</span>
+            <span class="spoiler-arrow">▼</span>
+          </button>
+          <div class="spoiler-body">${cleanBackticks(sh.hint || '')}</div>
+        </div>`;
+    }).join('');
 
     host.innerHTML = `
       <div class="callout">
@@ -2253,7 +2360,7 @@ async function renderEditorialTab(prob) {
           </button>
           <div class="spoiler-body">${cleanBackticks(prob.trapNote)}</div>
         </div>` : ''}
-      <div class="sec-h">Code mẫu C++17 chuẩn (Full 100% · Đã kiểm chứng 15/15 tests)</div>
+      <div class="sec-h">Code mẫu C++17 chuẩn (Full 100% · Đã kiểm chứng ${prob.testCount || 20}/${prob.testCount || 20} tests)</div>
       <div class="spoiler-box">
         <button type="button" class="spoiler-btn" data-rm-spoiler data-rm-code-spoiler="1">
           <span>💻 Bấm để Hiện / Ẩn Code mẫu C++17 bài ${escapeHtml(prob.code)}</span>
@@ -2435,31 +2542,69 @@ async function renderEditorialTab(prob) {
 async function renderProblemSubsTab(prob, forceRefresh = false) {
   const host = $('ptab-mysubs');
   if (!host) return;
-  if (prob.isRoadmap) {
-    const list = Array.isArray(state.roadmapSubs[prob.code]) ? state.roadmapSubs[prob.code] : [];
-    if (!list.length) {
-      host.innerHTML = `<p style="color:var(--text-muted);text-align:center;padding:20px;">Bạn chưa nộp bài ${prob.code} trên trình duyệt này. Hãy code và bấm Nộp bài để chấm ${prob.testCount || 15} bộ test!</p>`;
+  host.innerHTML = `<p style="color:var(--text-muted);text-align:center;padding:18px;">Đang tải lịch sử nộp bài ${prob.code}...</p>`;
+
+  try {
+    let list = !forceRefresh ? state.problemSubsCache.get(prob.code) : null;
+    if (!list) {
+      list = await fetchProblemSubmissions(prob.code, SUBMISSIONS_PAGE_SIZE).catch(() => []);
+      state.problemSubsCache.set(prob.code, list);
+    }
+    const localList = prob.isRoadmap && Array.isArray(state.roadmapSubs[prob.code]) ? state.roadmapSubs[prob.code] : [];
+    const cloudIds = new Set(list.map(x => x.id));
+    const localOnly = localList.filter(x => !cloudIds.has(x.id));
+
+    if (!list.length && !localOnly.length) {
+      host.innerHTML = `<p style="color:var(--text-muted);text-align:center;padding:20px;">Chưa có bài nộp nào cho bài ${prob.code}. Hãy viết code và bấm <strong>🚀 Nộp bài (${prob.testCount || 20} tests)</strong>!</p>`;
       return;
     }
+
+    const cloudRows = list.map(s => {
+      const canView = isAdmin() || (state.user && s.uid === state.user.uid);
+      return `
+        <tr>
+          <td>
+            <a href="#/profile/${encodeURIComponent(s.username)}" style="font-weight:700;color:var(--text-strong);text-decoration:none;">${escapeHtml(s.username)}</a>
+            <div style="font-size:11px;color:var(--text-muted);">${new Date(s.createdAt).toLocaleString('vi-VN')}</div>
+          </td>
+          <td class="tc"><span class="badge badge-${s.verdict}">${s.verdict}</span></td>
+          <td class="tc mono"><strong>${Number(s.earnedPoints).toFixed(2)}/${Number(s.maxPoints).toFixed(2)}</strong></td>
+          <td class="tc mono">${s.acTests}/${s.totalTests}</td>
+          <td class="tc">${canView ? `<button type="button" class="btn btn-sm btn-soft" data-open-prob-sub="${escapeHtml(s.id)}">Xem</button>` : '—'}</td>
+        </tr>`;
+    }).join('');
+
+    const localRows = localOnly.map((s, i) => `
+      <tr>
+        <td><strong>Khách (Cục bộ)</strong><div style="font-size:11px;color:var(--text-muted);">${new Date(s.createdAt).toLocaleString('vi-VN')}</div></td>
+        <td class="tc"><span class="badge badge-${s.verdict}">${s.verdict}</span></td>
+        <td class="tc mono"><strong>${Number(s.earnedPoints).toFixed(2)}/${Number(s.maxPoints).toFixed(2)}</strong></td>
+        <td class="tc mono">${s.acTests}/${s.totalTests}</td>
+        <td class="tc"><button type="button" class="btn btn-sm btn-soft" data-open-rm-sub="${i}">Xem</button></td>
+      </tr>`).join('');
+
     host.innerHTML = `
-      <div style="font-size:12px;color:var(--text-muted);margin-bottom:8px;">Lưu tối đa 12 lượt nộp gần nhất của bài luyện tập ${prob.code} trên thiết bị này (0 Firestore reads).</div>
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;gap:8px;flex-wrap:wrap;">
+        <span style="font-size:12px;color:var(--text-muted);">Hiển thị ${list.length} lượt trực tuyến (RTDB)${localOnly.length ? ` + ${localOnly.length} lượt cục bộ` : ''}</span>
+        <button type="button" id="btnRefreshProbSubs" class="btn btn-sm">↻ Tải lại</button>
+      </div>
       <div class="table-scroll-wrap">
         <table class="oj-table">
-          <thead><tr><th>Thời gian</th><th class="tc">Kết quả</th><th class="tc">Điểm</th><th class="tc">Tests</th><th class="tc">Code</th></tr></thead>
-          <tbody>${list.map((s, i) => `
-            <tr>
-              <td style="font-size:12px;">${new Date(s.createdAt).toLocaleString('vi-VN')}</td>
-              <td class="tc"><span class="badge badge-${s.verdict}">${s.verdict}</span></td>
-              <td class="tc mono"><strong>${Number(s.earnedPoints).toFixed(2)}/${Number(s.maxPoints).toFixed(2)}</strong></td>
-              <td class="tc mono">${s.acTests}/${s.totalTests}</td>
-              <td class="tc"><button type="button" class="btn btn-sm btn-soft" data-open-rm-sub="${i}">Xem</button></td>
-            </tr>`).join('')}
-          </tbody>
+          <thead><tr><th>Thí sinh</th><th class="tc">Kết quả</th><th class="tc">Điểm</th><th class="tc">Tests</th><th class="tc">Code</th></tr></thead>
+          <tbody>${cloudRows}${localRows}</tbody>
         </table>
       </div>`;
+
+    $('btnRefreshProbSubs')?.addEventListener('click', () => renderProblemSubsTab(prob, true));
+    host.querySelectorAll('[data-open-prob-sub]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const subMeta = list.find(x => x.id === btn.dataset.openProbSub);
+        if (subMeta) openSubmissionDetailModal(subMeta);
+      });
+    });
     host.querySelectorAll('[data-open-rm-sub]').forEach(btn => {
       btn.addEventListener('click', () => {
-        const sub = list[Number(btn.dataset.openRmSub)];
+        const sub = localOnly[Number(btn.dataset.openRmSub)];
         if (!sub) return;
         const modal = $('subDetailModal');
         $('subDetailTitle').textContent = `Bài nộp ${sub.probCode} · ${sub.verdict} (${Number(sub.earnedPoints).toFixed(2)}/${Number(sub.maxPoints).toFixed(2)}đ)`;
@@ -2476,50 +2621,6 @@ async function renderProblemSubsTab(prob, forceRefresh = false) {
           lineNumbers: true,
         });
         requestAnimationFrame(() => state.modalCm?.refresh());
-      });
-    });
-    return;
-  }
-  host.innerHTML = `<p style="color:var(--text-muted);text-align:center;padding:18px;">Đang tải tối đa 20 bài nộp gần nhất từ Firebase RTDB...</p>`;
-
-  try {
-    let list = !forceRefresh ? state.problemSubsCache.get(prob.code) : null;
-    if (!list) {
-      list = await fetchProblemSubmissions(prob.code, SUBMISSIONS_PAGE_SIZE);
-      state.problemSubsCache.set(prob.code, list);
-    }
-    if (!list.length) {
-      host.innerHTML = `<p style="color:var(--text-muted);text-align:center;padding:20px;">Chưa có bài nộp nào cho bài ${prob.code}.</p>`;
-      return;
-    }
-    host.innerHTML = `
-      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
-        <span style="font-size:12px;color:var(--text-muted);">Hiển thị ${list.length} lượt gần nhất (RTDB · 0 Firestore reads)</span>
-        <button type="button" id="btnRefreshProbSubs" class="btn btn-sm">↻ Tải lại</button>
-      </div>
-      <div class="table-scroll-wrap">
-        <table class="oj-table">
-          <thead><tr><th>Thí sinh</th><th class="tc">Kết quả</th><th class="tc">Điểm</th><th class="tc">Tests</th><th class="tc">Code</th></tr></thead>
-          <tbody>${list.map(s => {
-            const canView = isAdmin() || (state.user && s.uid === state.user.uid);
-            return `
-              <tr>
-                <td><strong>${escapeHtml(s.username)}</strong><div style="font-size:11px;color:var(--text-muted);">${new Date(s.createdAt).toLocaleString('vi-VN')}</div></td>
-                <td class="tc"><span class="badge badge-${s.verdict}">${s.verdict}</span></td>
-                <td class="tc mono"><strong>${Number(s.earnedPoints).toFixed(2)}/${Number(s.maxPoints).toFixed(2)}</strong></td>
-                <td class="tc mono">${s.acTests}/${s.totalTests}</td>
-                <td class="tc">${canView ? `<button type="button" class="btn btn-sm btn-soft" data-open-prob-sub="${escapeHtml(s.id)}">Xem</button>` : '—'}</td>
-              </tr>`;
-          }).join('')}
-          </tbody>
-        </table>
-      </div>`;
-
-    $('btnRefreshProbSubs')?.addEventListener('click', () => renderProblemSubsTab(prob, true));
-    host.querySelectorAll('[data-open-prob-sub]').forEach(btn => {
-      btn.addEventListener('click', () => {
-        const subMeta = list.find(x => x.id === btn.dataset.openProbSub);
-        if (subMeta) openSubmissionDetailModal(subMeta);
       });
     });
   } catch (err) {
@@ -2656,10 +2757,14 @@ async function handleSubmit20Tests(exam, prob) {
       record = await res.json();
       if (!res.ok) throw new Error(record.error || 'Lỗi chấm bài Local');
     } else {
-      const suiteUrl = isRoadmap ? `./data/roadmap_tests/${prob.code}.json` : `./data/cloud_tests/${prob.code}.json`;
-      const suiteRes = await fetch(suiteUrl);
-      if (!suiteRes.ok) throw new Error(`Không tải được bộ test ${prob.code} (HTTP ${suiteRes.status})`);
-      const suite = await suiteRes.json();
+      let suite;
+      if (isRoadmap) {
+        suite = await fetchRoadmapTestSuite(prob);
+      } else {
+        const suiteRes = await fetch(`./data/cloud_tests/${prob.code}.json`);
+        if (!suiteRes.ok) throw new Error(`Không tải được bộ test ${prob.code} (HTTP ${suiteRes.status})`);
+        suite = await suiteRes.json();
+      }
       const results = new Array(suite.tests.length);
       let done = 0;
       let ceLog = '';
@@ -2765,15 +2870,14 @@ async function handleSubmit20Tests(exam, prob) {
 
     if (isRoadmap) {
       recordRoadmapLocalSubmission(prob, record);
-      if (state.route.page === 'problem' && state.activeProblemTab === 'mysubs') {
-        renderProblemSubsTab(prob);
-      }
-      if (record.verdict === 'AC') {
-        showToast(`🎉 AC 100%! Đã đánh dấu hoàn thành ${prob.code} trong Lộ trình`, 'ok', 2800);
-      }
-    } else if (state.user) {
-      // Sync official exam submission + score to Hybrid Firebase (and Live Proctor if in Real Exam!)
-      if (state.realExam.active) {
+    } else {
+      const prevExamSc = getUserProblemScore(prob.code) || 0;
+      recordLocalActivityHit(record.verdict, Math.max(0, Number(record.earnedPoints || 0) - prevExamSc));
+    }
+
+    if (state.user) {
+      // Sync BOTH Official Exam & Roadmap submissions into Unified RTDB Submissions, Points Leaderboard & Profile Dot Heatmap!
+      if (!isRoadmap && state.realExam.active) {
         const bestExamScore = Math.max(Number(state.realExam.examScores[prob.code] || 0), Number(record.earnedPoints || 0));
         state.realExam.examScores[prob.code] = bestExamScore;
         syncLiveExamState(state.user.uid, {
@@ -2786,22 +2890,36 @@ async function handleSubmit20Tests(exam, prob) {
         }).catch(() => {});
       }
 
-      recordCloudSubmission(state.user, record)
+      const payloadToSync = { ...record, examId: isRoadmap ? (prob.chapterId || exam.id) : exam.id };
+      recordCloudSubmission(state.user, payloadToSync)
         .then(res => {
-          if (res && res.updatedProfile) {
+          if (res?.updatedProfile) {
             state.user = res.updatedProfile;
-            updateEditorialTabBadge(prob.code);
+            if (!isRoadmap) updateEditorialTabBadge(prob.code);
+          }
+          if (res?.publicProfile) {
+            state.myPublicProfile = res.publicProfile;
           }
           state.problemSubsCache.delete(prob.code);
           if (state.route.page === 'problem' && state.activeProblemTab === 'mysubs' && !state.realExam.active) {
             renderProblemSubsTab(prob, true);
           }
-          showToast(`☁ Đã lưu bài nộp ${res?.subId || record.id} lên Firebase`, 'ok', 2200);
+          const msg = record.verdict === 'AC'
+            ? `🎉 AC 100%! Đã cộng điểm ${prob.code} lên BXH & Map chăm chỉ`
+            : `☁ Đã lưu bài nộp ${res?.subId || record.id} lên Bài nộp & Hồ sơ`;
+          showToast(msg, 'ok', 2600);
         })
         .catch(fbErr => {
           console.warn('Firebase sync note:', fbErr.message);
           showToast('⚠ Đã chấm xong nhưng lỗi đồng bộ Firebase: ' + fbErr.message, 'warn', 3500);
         });
+    } else if (isRoadmap) {
+      if (state.route.page === 'problem' && state.activeProblemTab === 'mysubs') {
+        renderProblemSubsTab(prob);
+      }
+      if (record.verdict === 'AC') {
+        showToast(`🎉 AC 100% bài ${prob.code}! Đăng nhập để ghi điểm lên BXH lớp`, 'ok', 3000);
+      }
     }
   } catch (err) {
     $('ctab-verdict').innerHTML = `<div class="ce-box">Lỗi khi chấm bài: ${escapeHtml(err.message)}</div>`;
@@ -3001,15 +3119,19 @@ async function openSubmissionDetailModal(subMeta) {
 }
 
 // ============================================================================
-//  PAGE 5: SUBMISSIONS (RTDB PAGINATED FEED — limitToLast(20) + Load More)
+//  PAGE 5: UNIFIED SUBMISSIONS (EXAMS + ROADMAP · RTDB PAGINATED FEED)
 // ============================================================================
 function renderSubmissionsTable() {
   const tbody = $('submissionsTbody');
   if (!tbody) return;
   const f = state.filters;
   const allLoaded = getMergedSubmissions();
+  const probQ = String(f.subProb || '').trim().toLowerCase();
   const list = allLoaded.filter(s => {
-    if (f.subProb !== 'ALL' && s.probCode !== f.subProb) return false;
+    const isRm = s.kind === 'roadmap' || isRoadmapCode(s.probCode);
+    if (f.subKind === 'exam' && isRm) return false;
+    if (f.subKind === 'roadmap' && !isRm) return false;
+    if (probQ && probQ !== 'all' && !`${s.probCode} ${s.examId} ${s.lessonId || ''}`.toLowerCase().includes(probQ)) return false;
     if (f.subVerdict !== 'ALL' && s.verdict !== f.subVerdict) return false;
     if (f.subUser && !`${s.username} ${s.displayName}`.toLowerCase().includes(f.subUser.toLowerCase())) return false;
     return true;
@@ -3017,11 +3139,26 @@ function renderSubmissionsTable() {
 
   const rows = list.map(s => {
     const canViewCode = isAdmin() || (state.user && s.uid === state.user.uid);
+    const isRm = s.kind === 'roadmap' || isRoadmapCode(s.probCode);
+    const scopeChip = isRm
+      ? `<span class="tag-chip mono" style="font-size:10.5px;">🧭 ${escapeHtml(s.examId)}${s.lessonId ? `·${escapeHtml(s.lessonId)}` : ''}</span>`
+      : `<span class="tag-chip mono" style="font-size:10.5px;">📝 ${escapeHtml(s.examId)}</span>`;
     return `
       <tr>
-        <td class="mono" style="font-size:12px;">${escapeHtml(s.id)}</td>
-        <td><strong>${escapeHtml(s.displayName || s.username)}</strong> <span style="font-size:11.5px;color:var(--text-muted);">@${escapeHtml(s.username)}</span></td>
-        <td class="mono"><a href="#/problem/${s.probCode}" style="font-weight:700;">${s.probCode}</a> <span style="font-size:11.5px;color:var(--text-muted);">(${s.examId})</span></td>
+        <td class="mono" style="font-size:11.5px;color:var(--text-muted);">${escapeHtml(s.id)}</td>
+        <td>
+          <a href="#/profile/${encodeURIComponent(s.username)}" class="student-link">
+            <span class="mini-avatar" style="background:${getAvatarBg(null, s.username)};">${escapeHtml((s.username || 'U').slice(0, 2).toUpperCase())}</span>
+            <span>
+              <strong>${escapeHtml(s.displayName || s.username)}</strong>
+              <span style="font-size:11.5px;color:var(--text-muted);">@${escapeHtml(s.username)}</span>
+            </span>
+          </a>
+        </td>
+        <td class="mono">
+          <a href="#/problem/${s.probCode}" style="font-weight:800;">${escapeHtml(s.probCode)}</a>
+          <div style="margin-top:2px;">${scopeChip}</div>
+        </td>
         <td class="tc"><span class="badge badge-${s.verdict}">${s.verdict}</span></td>
         <td class="tc mono"><strong>${Number(s.earnedPoints).toFixed(2)} / ${Number(s.maxPoints).toFixed(2)}</strong></td>
         <td class="tc mono">${s.acTests}/${s.totalTests}</td>
@@ -3036,7 +3173,7 @@ function renderSubmissionsTable() {
   const statusEl = $('subPaginationInfo');
   const loadMoreBtn = $('btnLoadMoreSubs');
   if (statusEl) {
-    statusEl.textContent = `Hiển thị ${list.length} / ${allLoaded.length} lượt đã tải (giới hạn mỗi trang ${SUBMISSIONS_PAGE_SIZE} lượt · tối đa ${SUBMISSIONS_MAX_LOADED})`;
+    statusEl.textContent = `Hiển thị ${list.length} / ${allLoaded.length} lượt đã tải (${SUBMISSIONS_PAGE_SIZE} lượt/trang · tối đa ${SUBMISSIONS_MAX_LOADED})`;
   }
   if (loadMoreBtn) {
     const atCap = allLoaded.length >= SUBMISSIONS_MAX_LOADED;
@@ -3082,18 +3219,20 @@ function renderSubmissionsPage() {
       <div class="card">
         <div class="card-hdr">
           <div>
-            <h2 class="card-title">Lịch sử Bài nộp Trực tuyến</h2>
-            <div style="font-size:12px;color:var(--text-muted);margin-top:2px;">Mã nguồn chỉ hiển thị cho chính chủ hoặc Admin (bảo vệ bằng Firestore Rules)</div>
+            <h2 class="card-title">Lịch sử Bài nộp Trực tuyến (Đề thi + Lộ trình)</h2>
+            <div style="font-size:12px;color:var(--text-muted);margin-top:2px;">Đồng bộ thời gian thực cả 5 Đề thi thử lẫn 767 bài Lộ trình · Mã nguồn bảo vệ bằng Firestore Rules</div>
           </div>
           <span class="quota-pill">⚡ RTDB · ${SUBMISSIONS_PAGE_SIZE} lượt/trang · 0 Firestore reads</span>
         </div>
 
         <div class="filter-bar">
           <input id="fSubUser" class="input" placeholder="Lọc theo tên / username..." value="${escapeHtml(f.subUser)}" />
-          <select id="fSubProb" class="select">
-            <option value="ALL">Tất cả 15 bài</option>
-            ${Array.from(state.problemsMap.keys()).map(c => `<option value="${c}" ${f.subProb === c ? 'selected' : ''}>${c}</option>`).join('')}
+          <select id="fSubKind" class="select">
+            <option value="ALL" ${f.subKind === 'ALL' ? 'selected' : ''}>Tất cả nguồn bài</option>
+            <option value="roadmap" ${f.subKind === 'roadmap' ? 'selected' : ''}>🧭 Lộ trình chuyên đề</option>
+            <option value="exam" ${f.subKind === 'exam' ? 'selected' : ''}>📝 5 Đề thi thử</option>
           </select>
+          <input id="fSubProb" class="input mono" style="max-width:190px;" placeholder="Mã bài (vd: B01_01, CHIA3)" value="${escapeHtml(f.subProb === 'ALL' ? '' : f.subProb)}" />
           <select id="fSubVerd" class="select">
             <option value="ALL">Mọi kết quả</option>
             ${['AC','WA','TLE','RTE','CE','MLE'].map(v => `<option value="${v}" ${f.subVerdict === v ? 'selected' : ''}>${v}</option>`).join('')}
@@ -3116,95 +3255,708 @@ function renderSubmissionsPage() {
 
   renderSubmissionsTable();
   $('fSubUser').addEventListener('input', e => { state.filters.subUser = e.target.value; renderSubmissionsTable(); });
-  $('fSubProb').addEventListener('change', e => { state.filters.subProb = e.target.value; renderSubmissionsTable(); });
+  $('fSubKind').addEventListener('change', e => { state.filters.subKind = e.target.value; renderSubmissionsTable(); });
+  $('fSubProb').addEventListener('input', e => { state.filters.subProb = e.target.value; renderSubmissionsTable(); });
   $('fSubVerd').addEventListener('change', e => { state.filters.subVerdict = e.target.value; renderSubmissionsTable(); });
   $('btnLoadMoreSubs').addEventListener('click', handleLoadOlderSubmissions);
 }
 
 // ============================================================================
-//  PAGE 6: STANDINGS / LEADERBOARD (LAZY RTDB TOP-50)
+//  PAGE 6: POINTS-ACCUMULATION STANDINGS + TOP-3 PODIUM (RTDB TOP-100)
 // ============================================================================
 function renderStandingsPage() {
-  const filter = state.filters.lbExam;
-  const targetExams = filter === 'ALL' ? state.exams : state.exams.filter(e => e.id === filter);
-  const probs = targetExams.flatMap(e => e.problems.map(p => ({ code: p.code, max: parseFloat(p.points.replace(',', '.')) || 7 })));
+  const mode = state.filters.lbMode || 'TOTAL';
+  const examFilter = state.filters.lbExam || 'ALL';
 
-  const ranked = state.leaderboard.map(u => {
+  const enriched = state.leaderboard.map(u => {
     const scores = u.scores || {};
-    let total = 0;
-    for (const p of probs) total += Number(scores[p.code] || 0);
-    return { ...u, filteredTotal: total };
-  }).sort((a, b) => b.filteredTotal - a.filteredTotal || String(a.username || '').localeCompare(String(b.username || '')));
+    let examPts = typeof u.examPoints === 'number' ? u.examPoints : 0;
+    if (typeof u.examPoints !== 'number') {
+      examPts = Object.values(scores).reduce((s, v) => s + (Number(v) || 0), 0);
+    }
+    const rmPts = Number(u.roadmapPoints || 0);
+    const totalPts = Number(u.totalPoints ?? (examPts + rmPts));
+    const examAc = Number(u.examSolved ?? (rmPts > 0 ? 0 : (u.solvedCount || 0)));
+    const rmAc = Number(u.roadmapSolved || 0);
+    const totalAc = Number(u.solvedCount ?? (examAc + rmAc));
+    return { ...u, _examPts: examPts, _rmPts: rmPts, _totalPts: totalPts, _examAc: examAc, _rmAc: rmAc, _totalAc: totalAc };
+  });
 
-  const maxTotal = probs.reduce((a, b) => a + b.max, 0);
-  const colsHtml = filter === 'ALL'
-    ? state.exams.map(e => `<th class="tc">Đề ${e.num} (/20)</th>`).join('')
-    : probs.map(p => `<th class="tc">${p.code} (/${p.max})</th>`).join('');
+  // Sort according to active mode
+  let ranked = [];
+  let tableHtml = '';
+  let csvBuilder = () => '';
 
-  const rowsHtml = ranked.map((u, idx) => {
-    const cells = filter === 'ALL'
-      ? state.exams.map(e => {
-          const sum = e.problems.reduce((s, p) => s + Number((u.scores || {})[p.code] || 0), 0);
-          return `<td class="tc mono" style="font-weight:${sum >= 20 ? '800;color:var(--success)' : '600'};">${sum.toFixed(2)}</td>`;
-        }).join('')
-      : probs.map(p => {
-          const v = Number((u.scores || {})[p.code] || 0);
-          const color = v >= p.max - 1e-6 ? 'var(--success)' : (v > 0 ? 'var(--warn)' : 'var(--text-muted)');
-          return `<td class="tc mono" style="font-weight:700;color:${color};">${v.toFixed(2)}</td>`;
-        }).join('');
-    const medal = idx === 0 ? '🥇' : idx === 1 ? '🥈' : idx === 2 ? '🥉' : `#${idx + 1}`;
-    return `
-      <tr>
-        <td class="tc"><strong>${medal}</strong></td>
-        <td><strong>${escapeHtml(u.displayName || u.username)}</strong> <span style="font-size:11.5px;color:var(--text-muted);">@${escapeHtml(u.username)}</span></td>
-        ${cells}
-        <td class="tc mono" style="font-weight:800;font-size:15px;color:var(--primary);">${u.filteredTotal.toFixed(2)} / ${maxTotal.toFixed(0)}</td>
-      </tr>`;
-  }).join('');
+  if (mode === 'EXAMS') {
+    const targetExams = examFilter === 'ALL' ? state.exams : state.exams.filter(e => e.id === examFilter);
+    const probs = targetExams.flatMap(e => e.problems.map(p => ({ code: p.code, max: parseFloat(String(p.points).replace(',', '.')) || 7 })));
+    ranked = enriched.map(u => {
+      const scores = u.scores || {};
+      let sum = 0;
+      for (const p of probs) sum += Number(scores[p.code] || 0);
+      return { ...u, filteredTotal: sum };
+    }).sort((a, b) => b.filteredTotal - a.filteredTotal || String(a.username || '').localeCompare(String(b.username || '')));
+
+    const maxTotal = probs.reduce((a, b) => a + b.max, 0);
+    const colsHtml = examFilter === 'ALL'
+      ? state.exams.map(e => `<th class="tc">Đề ${e.num} (/20)</th>`).join('')
+      : probs.map(p => `<th class="tc">${p.code} (/${p.max})</th>`).join('');
+    const rowsHtml = ranked.map((u, idx) => {
+      const cells = examFilter === 'ALL'
+        ? state.exams.map(e => {
+            const sum = e.problems.reduce((s, p) => s + Number((u.scores || {})[p.code] || 0), 0);
+            return `<td class="tc mono" style="font-weight:${sum >= 20 ? '800;color:var(--success)' : '600'};">${sum.toFixed(2)}</td>`;
+          }).join('')
+        : probs.map(p => {
+            const v = Number((u.scores || {})[p.code] || 0);
+            const color = v >= p.max - 1e-6 ? 'var(--success)' : (v > 0 ? 'var(--warn)' : 'var(--text-muted)');
+            return `<td class="tc mono" style="font-weight:700;color:${color};">${v.toFixed(2)}</td>`;
+          }).join('');
+      const medal = idx === 0 ? '🥇' : idx === 1 ? '🥈' : idx === 2 ? '🥉' : `#${idx + 1}`;
+      return `
+        <tr>
+          <td class="tc"><strong>${medal}</strong></td>
+          <td>
+            <a href="#/profile/${encodeURIComponent(u.username)}" class="student-link">
+              <span class="mini-avatar" style="background:${getAvatarBg(u.avatarColor, u.username)};">${escapeHtml((u.username || 'U').slice(0, 2).toUpperCase())}</span>
+              <span><strong>${escapeHtml(u.displayName || u.username)}</strong> <span style="font-size:11.5px;color:var(--text-muted);">@${escapeHtml(u.username)}</span></span>
+            </a>
+          </td>
+          ${cells}
+          <td class="tc mono" style="font-weight:800;font-size:15px;color:var(--primary);">${u.filteredTotal.toFixed(2)} / ${maxTotal.toFixed(0)}</td>
+        </tr>`;
+    }).join('');
+    tableHtml = `
+      <table class="oj-table">
+        <thead><tr><th class="tc" style="width:65px;">Hạng</th><th>Thí sinh</th>${colsHtml}<th class="tc">Tổng điểm Đề</th></tr></thead>
+        <tbody>${rowsHtml || '<tr><td colspan="8" class="tc" style="padding:24px;color:var(--text-muted);">Chưa có dữ liệu xếp hạng.</td></tr>'}</tbody>
+      </table>`;
+    csvBuilder = () => {
+      const hdr = ['Hang', 'Username', 'HoTen', ...probs.map(p => p.code), 'TongDiemDe'];
+      return [hdr.join(','), ...ranked.map((u, i) => [
+        i + 1, u.username, `"${(u.displayName || u.username).replace(/"/g, '""')}"`,
+        ...probs.map(p => Number((u.scores || {})[p.code] || 0).toFixed(2)), u.filteredTotal.toFixed(2),
+      ].join(','))].join('\n');
+    };
+  } else {
+    ranked = [...enriched].sort((a, b) => {
+      if (mode === 'ROADMAP') {
+        return (b._rmPts - a._rmPts) || (b._rmAc - a._rmAc) || String(a.username || '').localeCompare(String(b.username || ''));
+      }
+      return (b._totalPts - a._totalPts) || (b._totalAc - a._totalAc) || String(a.username || '').localeCompare(String(b.username || ''));
+    });
+
+    const rowsHtml = ranked.map((u, idx) => {
+      const medal = idx === 0 ? '🥇' : idx === 1 ? '🥈' : idx === 2 ? '🥉' : `#${idx + 1}`;
+      const rt = getRankTitleInfo(u._totalPts, u._totalAc);
+      const streak = Number(u.currentStreak || 0);
+      const isMe = state.user && u.uid === state.user.uid;
+      return `
+        <tr style="${isMe ? 'background:var(--primary-soft);' : ''}">
+          <td class="tc"><strong>${medal}</strong></td>
+          <td>
+            <a href="#/profile/${encodeURIComponent(u.username)}" class="student-link">
+              <span class="mini-avatar" style="background:${getAvatarBg(u.avatarColor, u.username)};">${escapeHtml((u.username || 'U').slice(0, 2).toUpperCase())}</span>
+              <span>
+                <strong>${escapeHtml(u.displayName || u.username)}</strong>
+                ${isMe ? '<span class="badge badge-AC" style="font-size:10px;margin-left:4px;">Bạn</span>' : ''}
+                <div style="font-size:11.5px;color:var(--text-muted);">@${escapeHtml(u.username)}</div>
+              </span>
+            </a>
+          </td>
+          <td class="tc"><span class="rank-title-pill ${rt.cls}">${rt.label}</span></td>
+          <td class="tc">${streak > 0 ? `<span class="streak-chip">🔥 ${streak} ngày</span>` : '<span style="color:var(--text-muted);">—</span>'}</td>
+          <td class="tc mono">${u._examPts.toFixed(1)}<span style="font-size:11px;color:var(--text-muted);">/100</span></td>
+          <td class="tc mono" style="font-weight:700;color:var(--success);">${u._rmPts.toFixed(1)}</td>
+          <td class="tc mono"><strong>${u._totalAc}</strong> <span style="font-size:11px;color:var(--text-muted);">AC</span></td>
+          <td class="tc mono" style="font-weight:900;font-size:15.5px;color:var(--primary);">${(mode === 'ROADMAP' ? u._rmPts : u._totalPts).toFixed(2)} đ</td>
+        </tr>`;
+    }).join('');
+    tableHtml = `
+      <table class="oj-table">
+        <thead>
+          <tr>
+            <th class="tc" style="width:60px;">Hạng</th>
+            <th>Thí sinh (Bấm xem Hồ sơ)</th>
+            <th class="tc">Danh hiệu</th>
+            <th class="tc">Chăm chỉ</th>
+            <th class="tc">Đề thi</th>
+            <th class="tc">Lộ trình</th>
+            <th class="tc">Bài AC</th>
+            <th class="tc">${mode === 'ROADMAP' ? 'Điểm Lộ trình' : 'Tổng điểm tích lũy'}</th>
+          </tr>
+        </thead>
+        <tbody>${rowsHtml || '<tr><td colspan="8" class="tc" style="padding:24px;color:var(--text-muted);">Chưa có dữ liệu xếp hạng. Hãy giải bài và nộp để lên bảng vàng!</td></tr>'}</tbody>
+      </table>`;
+    csvBuilder = () => {
+      const hdr = ['Hang', 'Username', 'HoTen', 'DiemDeThi', 'DiemLoTrinh', 'TongDiem', 'SoBaiAC', 'Streak'];
+      return [hdr.join(','), ...ranked.map((u, i) => [
+        i + 1, u.username, `"${(u.displayName || u.username).replace(/"/g, '""')}"`,
+        u._examPts.toFixed(2), u._rmPts.toFixed(2), u._totalPts.toFixed(2), u._totalAc, Number(u.currentStreak || 0),
+      ].join(','))].join('\n');
+    };
+  }
+
+  // Top-3 Podium Cards
+  const top3 = ranked.slice(0, 3);
+  const podiumOrder = top3.length === 3 ? [top3[1], top3[0], top3[2]] : top3;
+  const podiumRanks = top3.length === 3 ? [2, 1, 3] : top3.map((_, i) => i + 1);
+  const podiumHtml = top3.length ? `
+    <div class="podium-grid">
+      ${podiumOrder.map((u, i) => {
+        const rk = podiumRanks[i];
+        const medal = rk === 1 ? '🥇' : rk === 2 ? '🥈' : '🥉';
+        const rt = getRankTitleInfo(u._totalPts, u._totalAc);
+        const pts = mode === 'EXAMS' ? u.filteredTotal : (mode === 'ROADMAP' ? u._rmPts : u._totalPts);
+        return `
+          <a href="#/profile/${encodeURIComponent(u.username)}" class="podium-card rank-${rk}">
+            <div class="podium-medal">${medal}</div>
+            <div class="podium-avatar" style="background:${getAvatarBg(u.avatarColor, u.username)};">${escapeHtml((u.username || 'U').slice(0, 2).toUpperCase())}</div>
+            <div class="podium-name">${escapeHtml(u.displayName || u.username)}</div>
+            <span class="rank-title-pill ${rt.cls}">${rt.label}</span>
+            <div class="podium-pts">${Number(pts || 0).toFixed(2)} đ</div>
+            <div class="podium-meta">
+              <span>✓ ${u._totalAc} bài AC</span>
+              <span>·</span>
+              <span>🔥 ${Number(u.currentStreak || 0)} ngày</span>
+            </div>
+          </a>`;
+      }).join('')}
+    </div>` : '';
 
   $('appRoot').innerHTML = `
     <div class="container">
+      ${podiumHtml}
       <div class="card">
         <div class="card-hdr">
           <div>
-            <h2 class="card-title">Bảng Xếp Hạng Trực Tuyến (Top 50)</h2>
-            <div style="font-size:12px;color:var(--text-muted);margin-top:2px;">Đồng bộ thời gian thực qua Firebase RTDB (0 Firestore reads)</div>
+            <h2 class="card-title">🏆 Bảng Xếp Hạng Tích Lũy Điểm (Top 100)</h2>
+            <div style="font-size:12px;color:var(--text-muted);margin-top:2px;">Tổng hợp điểm tự động từ cả <strong>5 Đề thi thử</strong> lẫn <strong>767 bài Lộ trình chuyên đề</strong> (Firebase RTDB · 0 Firestore reads)</div>
           </div>
-          <div style="display:flex;gap:8px;flex-wrap:wrap;">
-            <select id="lbFilterSel" class="select">
-              <option value="ALL" ${filter === 'ALL' ? 'selected' : ''}>Tổng hợp 5 Đề (100 điểm)</option>
-              ${state.exams.map(e => `<option value="${e.id}" ${filter === e.id ? 'selected' : ''}>Đề ${e.num} (20 điểm)</option>`).join('')}
-            </select>
-            <button id="btnExportStandingsCsv" class="btn btn-sm btn-soft">Xuất Excel (CSV)</button>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+            ${mode === 'EXAMS' ? `
+              <select id="lbFilterSel" class="select">
+                <option value="ALL" ${examFilter === 'ALL' ? 'selected' : ''}>Tổng hợp 5 Đề (100đ)</option>
+                ${state.exams.map(e => `<option value="${e.id}" ${examFilter === e.id ? 'selected' : ''}>Đề ${e.num} (20đ)</option>`).join('')}
+              </select>` : ''}
+            <button id="btnExportStandingsCsv" class="btn btn-sm btn-soft">📥 Xuất CSV</button>
           </div>
         </div>
-        <div style="overflow-x:auto;">
+
+        <div class="sub-tabs" style="margin-top:0;">
+          <button type="button" class="sub-tab ${mode === 'TOTAL' ? 'active' : ''}" data-lb-mode="TOTAL">🏆 Tổng điểm tích lũy</button>
+          <button type="button" class="sub-tab ${mode === 'ROADMAP' ? 'active' : ''}" data-lb-mode="ROADMAP">🧭 BXH Lộ trình Chuyên đề</button>
+          <button type="button" class="sub-tab ${mode === 'EXAMS' ? 'active' : ''}" data-lb-mode="EXAMS">📝 BXH 5 Đề thi thử</button>
+        </div>
+
+        <div style="overflow-x:auto;">${tableHtml}</div>
+      </div>
+    </div>`;
+
+  document.querySelectorAll('[data-lb-mode]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      state.filters.lbMode = btn.dataset.lbMode;
+      renderStandingsPage();
+    });
+  });
+  $('lbFilterSel')?.addEventListener('change', e => { state.filters.lbExam = e.target.value; renderStandingsPage(); });
+  $('btnExportStandingsCsv')?.addEventListener('click', () => {
+    const blob = new Blob(['\uFEFF' + csvBuilder()], { type: 'text/csv;charset=utf-8;' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `BangXepHang_HSGOJ_${mode}.csv`;
+    a.click();
+  });
+}
+
+// ============================================================================
+//  PAGE 6B: PERSONAL PROFILE & 365-DAY ACTIVITY DOT HEATMAP
+// ============================================================================
+function buildActivityDotHeatmapHtml(activityMap) {
+  const act = activityMap || {};
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  const todayKey = toLocalDateKey(today);
+
+  // Build 53 columns ending on current week's Saturday (Sunday = row 0 .. Saturday = row 6)
+  const endDate = new Date(today);
+  endDate.setDate(endDate.getDate() + (6 - endDate.getDay()));
+  const startDate = new Date(endDate);
+  startDate.setDate(startDate.getDate() - (53 * 7 - 1));
+
+  const weeks = [];
+  const monthLabels = [];
+  let lastMonth = -1;
+  let totalYearSubs = 0;
+  let totalYearAc = 0;
+  let activeDaysYear = 0;
+
+  const cur = new Date(startDate);
+  for (let w = 0; w < 53; w++) {
+    const col = [];
+    let colMonthLabel = '';
+    for (let d = 0; d < 7; d++) {
+      const key = toLocalDateKey(cur);
+      const isFuture = cur > today;
+      const entry = act[key];
+      const subs = entry ? Number(entry.subs || 0) : 0;
+      const ac = entry ? Number(entry.ac || 0) : 0;
+      const pts = entry ? Number(entry.pts || 0) : 0;
+      if (!isFuture && subs > 0) {
+        totalYearSubs += subs;
+        totalYearAc += ac;
+        activeDaysYear++;
+      }
+      if (d === 0 && cur.getMonth() !== lastMonth && !isFuture) {
+        lastMonth = cur.getMonth();
+        colMonthLabel = `Th${lastMonth + 1}`;
+      }
+      let lv = 0;
+      if (subs >= 10 || ac >= 5) lv = 4;
+      else if (subs >= 5 || ac >= 3) lv = 3;
+      else if (subs >= 2 || ac >= 1) lv = 2;
+      else if (subs >= 1) lv = 1;
+      col.push({ key, isFuture, isToday: key === todayKey, subs, ac, pts, lv });
+      cur.setDate(cur.getDate() + 1);
+    }
+    monthLabels.push(colMonthLabel);
+    weeks.push(col);
+  }
+
+  const streaks = computeActivityStreaks(act);
+  const monthsHtml = monthLabels.map(m => `<span>${m}</span>`).join('');
+  const colsHtml = weeks.map(col => `
+    <div class="heatmap-week-col">
+      ${col.map(cell => {
+        if (cell.isFuture) return `<span class="hm-dot hm-empty"></span>`;
+        const [yy, mm, dd] = cell.key.split('-');
+        const label = `${dd}/${mm}/${yy}: ${cell.subs} lượt nộp · ${cell.ac} AC · +${cell.pts.toFixed(1)}đ`;
+        return `<button type="button" class="hm-dot lv-${cell.lv}${cell.isToday ? ' hm-today' : ''}" data-hm-day="${cell.key}" data-hm-info="${escapeHtml(label)}" title="${escapeHtml(label)}" aria-label="${escapeHtml(label)}"></button>`;
+      }).join('')}
+    </div>`).join('');
+
+  return {
+    streaks,
+    activeDaysYear,
+    totalYearSubs,
+    totalYearAc,
+    html: `
+      <div class="heatmap-card">
+        <div class="heatmap-hdr">
+          <div>
+            <h2 class="card-title" style="margin:0;">🟢 Bản đồ chấm hoạt động 365 ngày (Map Dot Chăm Chỉ)</h2>
+            <div style="font-size:12.5px;color:var(--text-muted);margin-top:2px;">
+              Mỗi chấm tròn đại diện 1 ngày luyện tập — di chuột hoặc chạm vào từng chấm để xem chi tiết!
+            </div>
+          </div>
+          <div class="heatmap-stats-pills">
+            <span class="tag-chip mono">📅 ${activeDaysYear} ngày hoạt động</span>
+            <span class="streak-chip">🔥 Chuỗi: ${streaks.currentStreak} ngày</span>
+            <span class="tag-chip mono">🏆 Kỷ lục: ${streaks.maxStreak} ngày</span>
+          </div>
+        </div>
+        <div class="heatmap-scroll">
+          <div class="heatmap-board">
+            <div class="heatmap-months">${monthsHtml}</div>
+            <div class="heatmap-main">
+              <div class="heatmap-weekdays">
+                <span>CN</span><span>T2</span><span>T3</span><span>T4</span><span>T5</span><span>T6</span><span>T7</span>
+              </div>
+              <div class="heatmap-weeks">${colsHtml}</div>
+            </div>
+          </div>
+        </div>
+        <div class="heatmap-footer">
+          <div id="hmInspectBox" class="mono" style="font-weight:700;color:var(--text-strong);">
+            📊 Trong 12 tháng qua: ${totalYearSubs} lượt nộp · ${totalYearAc} lần AC · ${activeDaysYear} ngày chăm chỉ
+          </div>
+          <div class="heatmap-legend">
+            <span>Ít</span>
+            <span class="hm-dot lv-0" title="0 lượt"></span>
+            <span class="hm-dot lv-1" title="1 lượt"></span>
+            <span class="hm-dot lv-2" title="2–4 lượt / 1–2 AC"></span>
+            <span class="hm-dot lv-3" title="5–9 lượt / 3–4 AC"></span>
+            <span class="hm-dot lv-4" title="10+ lượt / 5+ AC"></span>
+            <span>Siêu chăm</span>
+          </div>
+        </div>
+      </div>`,
+  };
+}
+
+async function renderProfilePage(usernameParam = '') {
+  const root = $('appRoot');
+  const cleanTarget = String(usernameParam || '').trim().toLowerCase();
+  const isViewingSelf = !cleanTarget || (state.user && state.user.username === cleanTarget);
+
+  root.innerHTML = `<div class="container"><div class="card" style="text-align:center;padding:34px;color:var(--text-muted);">⏳ Đang tải Hồ sơ &amp; Bản đồ chăm chỉ...</div></div>`;
+
+  let prof = null;
+  let recentSubs = [];
+  let isGuestPreview = false;
+
+  if (cleanTarget && !isViewingSelf) {
+    prof = await fetchPublicProfileByUsername(cleanTarget).catch(() => null);
+    if (!prof) {
+      root.innerHTML = `<div class="container"><div class="card" style="text-align:center;padding:32px;"><h3>Không tìm thấy thí sinh @${escapeHtml(cleanTarget)}</h3><p style="color:var(--text-muted);">Tài khoản này chưa tồn tại hoặc chưa có dữ liệu trên hệ thống.</p><a href="#/standings" class="btn btn-primary btn-sm">← Quay lại Bảng xếp hạng</a></div></div>`;
+      return;
+    }
+    recentSubs = await fetchUserRecentSubmissions(prof.uid, 20).catch(() => []);
+  } else if (state.user) {
+    const cloudProf = await fetchPublicProfileByUid(state.user.uid, true).catch(() => null);
+    const examScores = { ...(cloudProf?.examScores || {}), ...(state.user.bestScores || {}) };
+    const roadmapScores = { ...(cloudProf?.roadmapScores || {}), ...(state.roadmapProgress?.scores || {}) };
+    const roadmapDone = { ...(cloudProf?.roadmapDone || {}), ...(state.roadmapProgress?.done || {}) };
+    const mergedActivity = { ...(state.localActivity || {}), ...(cloudProf?.activity || {}) };
+    const examPts = Object.values(examScores).reduce((s, v) => s + (Number(v) || 0), 0);
+    const rmPts = Object.values(roadmapScores).reduce((s, v) => s + (Number(v) || 0), 0);
+    const examSolved = Object.values(state.user.acProblems || {}).filter(Boolean).length;
+    const rmSolved = Object.values(roadmapDone).filter(Boolean).length;
+    const st = computeActivityStreaks(mergedActivity);
+
+    prof = {
+      uid: state.user.uid,
+      username: state.user.username,
+      displayName: cloudProf?.displayName || state.user.displayName || state.user.username,
+      bio: cloudProf?.bio || '',
+      school: cloudProf?.school || '',
+      targetGoal: cloudProf?.targetGoal || 'Chinh phục Giải HSG Tin học THPT',
+      avatarColor: cloudProf?.avatarColor || '#2563eb',
+      joinedAt: cloudProf?.joinedAt || state.user.createdAt || new Date().toISOString(),
+      totalPoints: Number((examPts + rmPts).toFixed(2)),
+      examPoints: Number(examPts.toFixed(2)),
+      roadmapPoints: Number(rmPts.toFixed(2)),
+      solvedCount: examSolved + rmSolved,
+      examSolved,
+      roadmapSolved: rmSolved,
+      totalSubs: Number(cloudProf?.totalSubs || Object.values(mergedActivity).reduce((s, a) => s + Number(a.subs || 0), 0)),
+      acSubs: Number(cloudProf?.acSubs || Object.values(mergedActivity).reduce((s, a) => s + Number(a.ac || 0), 0)),
+      currentStreak: st.currentStreak,
+      maxStreak: Math.max(Number(cloudProf?.maxStreak || 0), st.maxStreak),
+      examScores,
+      roadmapScores,
+      roadmapDone,
+      activity: mergedActivity,
+    };
+    state.myPublicProfile = cloudProf || prof;
+    recentSubs = await fetchUserRecentSubmissions(state.user.uid, 20).catch(() => []);
+  } else {
+    // Guest local preview mode (still shows real local heatmap & roadmap progress!)
+    isGuestPreview = true;
+    const rmScores = state.roadmapProgress?.scores || {};
+    const rmDone = state.roadmapProgress?.done || {};
+    const rmPts = Object.values(rmScores).reduce((s, v) => s + (Number(v) || 0), 0);
+    const rmSolved = Object.values(rmDone).filter(Boolean).length;
+    const st = computeActivityStreaks(state.localActivity || {});
+    prof = {
+      uid: '',
+      username: 'khach_luyen_tap',
+      displayName: 'Khách Luyện Tập (Chưa đăng nhập)',
+      bio: 'Đăng nhập hoặc đăng ký tài khoản để lưu hồ sơ vĩnh viễn trên Cloud và ghi danh Bảng xếp hạng lớp!',
+      school: 'HSG·OJ Local Mode',
+      targetGoal: 'Giải HSG Tin học THPT',
+      avatarColor: '#0d9488',
+      joinedAt: new Date().toISOString(),
+      totalPoints: Number(rmPts.toFixed(2)),
+      examPoints: 0,
+      roadmapPoints: Number(rmPts.toFixed(2)),
+      solvedCount: rmSolved,
+      examSolved: 0,
+      roadmapSolved: rmSolved,
+      totalSubs: Object.values(state.localActivity || {}).reduce((s, a) => s + Number(a.subs || 0), 0),
+      acSubs: Object.values(state.localActivity || {}).reduce((s, a) => s + Number(a.ac || 0), 0),
+      currentStreak: st.currentStreak,
+      maxStreak: st.maxStreak,
+      examScores: {},
+      roadmapScores: rmScores,
+      roadmapDone: rmDone,
+      activity: state.localActivity || {},
+    };
+    recentSubs = Object.values(state.roadmapSubs || {}).flat().sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt)).slice(0, 15);
+  }
+
+  if (state.route.page !== 'profile') return;
+
+  const rt = getRankTitleInfo(prof.totalPoints, prof.solvedCount);
+  const avBg = getAvatarBg(prof.avatarColor, prof.username);
+  const initials = (prof.username || 'U').slice(0, 2).toUpperCase();
+  const acRate = prof.totalSubs > 0 ? Math.round((prof.acSubs / prof.totalSubs) * 100) : 0;
+  const lbRankIdx = state.leaderboard.findIndex(x => x.username === prof.username);
+  const rankDisplay = lbRankIdx >= 0 ? `#${lbRankIdx + 1}` : '—';
+
+  const hm = buildActivityDotHeatmapHtml(prof.activity);
+
+  // Chapter mastery breakdown
+  const chapters = (state.roadmapData?.chapters || []).filter(c => c.ready);
+  const chMasteryHtml = chapters.map(ch => {
+    let tot = 0, ac = 0, pts = 0;
+    for (const l of (ch.lessons || [])) {
+      for (const p of (l.problems || [])) {
+        tot++;
+        if (prof.roadmapDone?.[p.code]) ac++;
+        pts += Number(prof.roadmapScores?.[p.code] || 0);
+      }
+    }
+    const pct = tot ? Math.round((ac / tot) * 100) : 0;
+    return `
+      <div class="chapter-mastery-row">
+        <div class="chapter-mastery-top">
+          <a href="#/roadmap/${ch.id}" style="font-weight:700;color:var(--text-strong);text-decoration:none;">
+            ${escapeHtml(ch.icon || '📘')} C${String(ch.num).padStart(2, '0')}: ${escapeHtml(ch.shortTitle || ch.title)}
+          </a>
+          <span class="mono" style="font-size:12px;color:var(--text-muted);">${ac}/${tot} AC · <strong>${pts.toFixed(0)}đ</strong></span>
+        </div>
+        <div class="progress-bar" style="height:6px;margin-top:2px;">
+          <div class="progress-fill" style="width:${pct}%;background:${ch.color || 'var(--primary)'};"></div>
+        </div>
+      </div>`;
+  }).join('');
+
+  // Rating tier breakdown
+  const tierDefs = state.roadmapData?.ratingLegend || [];
+  const tierStats = new Map(tierDefs.map(t => [t.cls, { ...t, total: 0, done: 0 }]));
+  for (const [, entry] of state.roadmapProblemsMap.entries()) {
+    const slot = tierStats.get(entry.meta.tierClass);
+    if (slot) {
+      slot.total++;
+      if (prof.roadmapDone?.[entry.meta.code]) slot.done++;
+    }
+  }
+  const tierBarsHtml = Array.from(tierStats.values()).map(t => {
+    const pct = t.total ? Math.round((t.done / t.total) * 100) : 0;
+    return `
+      <div class="chapter-mastery-row">
+        <div class="chapter-mastery-top">
+          <span class="rate-pill ${t.cls}"><span class="elo">${escapeHtml(t.range)}</span><span>${escapeHtml(t.tier)}</span></span>
+          <span class="mono" style="font-size:12px;"><strong>${t.done}</strong> / ${t.total} (${pct}%)</span>
+        </div>
+        <div class="progress-bar" style="height:6px;margin-top:2px;">
+          <div class="progress-fill" style="width:${pct}%;"></div>
+        </div>
+      </div>`;
+  }).join('');
+
+  // Solved badges wall (Official exams + Roadmap)
+  const solvedChips = [];
+  for (const ex of state.exams) {
+    for (const p of ex.problems) {
+      const sc = Number(prof.examScores?.[p.code] || 0);
+      const maxP = parseFloat(String(p.points).replace(',', '.')) || 7;
+      if (sc >= maxP - 1e-6) solvedChips.push(`<a href="#/problem/${p.code}" class="solved-chip" title="Đề ${ex.num}: ${sc}/${maxP}đ">✓ ${p.code}</a>`);
+      else if (sc > 0) solvedChips.push(`<a href="#/problem/${p.code}" class="solved-chip partial" title="Đề ${ex.num}: ${sc}/${maxP}đ">${p.code} (${sc.toFixed(1)})</a>`);
+    }
+  }
+  const rmCodes = Object.keys(prof.roadmapScores || {}).sort();
+  for (const code of rmCodes) {
+    const sc = Number(prof.roadmapScores[code] || 0);
+    const done = Boolean(prof.roadmapDone?.[code] || sc >= 99.9);
+    if (done) solvedChips.push(`<a href="#/problem/${code}" class="solved-chip" title="${code}: ${sc}/100đ">✓ ${code}</a>`);
+    else if (sc > 0) solvedChips.push(`<a href="#/problem/${code}" class="solved-chip partial" title="${code}: ${sc}/100đ">${code} (${sc.toFixed(0)}đ)</a>`);
+  }
+
+  const recentRowsHtml = recentSubs.map(s => `
+    <tr>
+      <td class="mono"><a href="#/problem/${s.probCode}" style="font-weight:800;">${escapeHtml(s.probCode)}</a></td>
+      <td class="tc"><span class="badge badge-${s.verdict}">${s.verdict}</span></td>
+      <td class="tc mono"><strong>${Number(s.earnedPoints).toFixed(1)}/${Number(s.maxPoints).toFixed(0)}</strong></td>
+      <td class="tc mono">${s.acTests}/${s.totalTests}</td>
+      <td style="font-size:12px;color:var(--text-muted);">${new Date(s.createdAt).toLocaleString('vi-VN')}</td>
+    </tr>`).join('');
+
+  const avatarPalette = ['#2563eb', '#0d9488', '#7c3aed', '#db2777', '#ea580c', '#059669', '#4f46e5', '#dc2626'];
+
+  root.innerHTML = `
+    <div class="container">
+      <div class="profile-hero">
+        <div class="profile-hero-inner">
+          <div class="profile-ident">
+            <div class="profile-avatar-lg" style="background:${avBg};">${escapeHtml(initials)}</div>
+            <div>
+              <div class="profile-name-row">
+                <h1>${escapeHtml(prof.displayName)}</h1>
+                <span class="rank-title-pill ${rt.cls}">${rt.label}</span>
+                ${rankDisplay !== '—' ? `<span class="badge" style="background:rgba(255,255,255,0.18);color:#fff;">Hạng ${rankDisplay}</span>` : ''}
+              </div>
+              <div class="profile-sub-meta">
+                <span class="mono">@${escapeHtml(prof.username)}</span>
+                ${prof.school ? `<span>🏫 ${escapeHtml(prof.school)}</span>` : ''}
+                ${prof.targetGoal ? `<span>🎯 ${escapeHtml(prof.targetGoal)}</span>` : ''}
+              </div>
+              ${prof.bio ? `<p class="profile-bio">${escapeHtml(prof.bio)}</p>` : ''}
+            </div>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            ${isGuestPreview ? `<button type="button" id="btnProfileLogin" class="btn" style="background:#f59e0b;color:#fff;border-color:#f59e0b;">🔑 Đăng nhập để lưu Cloud</button>` : ''}
+            ${(!isGuestPreview && isViewingSelf) ? `
+              <button type="button" id="btnToggleEditProfile" class="btn btn-sm" style="background:rgba(255,255,255,0.2);color:#fff;border-color:rgba(255,255,255,0.4);">✏ Chỉnh sửa Hồ sơ</button>
+              <button type="button" id="btnSyncLocalCloud" class="btn btn-sm" style="background:#10b981;color:#fff;border-color:#10b981;">☁ Đồng bộ tiến độ lên BXH</button>
+            ` : `<a href="#/standings" class="btn btn-sm" style="background:rgba(255,255,255,0.18);color:#fff;border-color:rgba(255,255,255,0.35);">← Bảng xếp hạng</a>`}
+          </div>
+        </div>
+      </div>
+
+      ${(!isGuestPreview && isViewingSelf) ? `
+        <div id="editProfileCard" class="card" style="display:none;margin-bottom:18px;">
+          <div class="card-hdr">
+            <h2 class="card-title">✏ Tùy chỉnh Hồ sơ Cá nhân (Lưu tức thì trên RTDB)</h2>
+            <button type="button" id="btnCloseEditProfile" class="btn btn-sm">Đóng</button>
+          </div>
+          <form id="editProfileForm" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px;">
+            <div class="form-group" style="margin:0;">
+              <label>Tên hiển thị</label>
+              <input id="epDisplayName" class="input" maxlength="50" value="${escapeHtml(prof.displayName)}" required />
+            </div>
+            <div class="form-group" style="margin:0;">
+              <label>Trường / Lớp</label>
+              <input id="epSchool" class="input" maxlength="80" placeholder="vd: THPT Chuyên..." value="${escapeHtml(prof.school || '')}" />
+            </div>
+            <div class="form-group" style="margin:0;">
+              <label>Mục tiêu luyện thi</label>
+              <input id="epGoal" class="input" maxlength="80" placeholder="vd: Giải Nhất HSG Tỉnh" value="${escapeHtml(prof.targetGoal || '')}" />
+            </div>
+            <div class="form-group" style="margin:0;">
+              <label>Màu đại diện Avatar</label>
+              <div class="color-swatch-row" id="epColorRow">
+                ${avatarPalette.map(c => `<button type="button" class="color-swatch ${avBg.toLowerCase() === c ? 'active' : ''}" data-pick-color="${c}" style="background:${c};"></button>`).join('')}
+              </div>
+              <input id="epColorVal" type="hidden" value="${escapeHtml(avBg)}" />
+            </div>
+            <div class="form-group" style="margin:0;grid-column:1 / -1;">
+              <label>Giới thiệu bản thân (Bio)</label>
+              <input id="epBio" class="input" maxlength="160" placeholder="Đôi dòng giới thiệu hoặc câu nói yêu thích..." value="${escapeHtml(prof.bio || '')}" />
+            </div>
+            <div style="grid-column:1 / -1;display:flex;justify-content:flex-end;gap:8px;">
+              <button type="submit" id="btnSaveProfileMeta" class="btn btn-primary">💾 Lưu Hồ sơ</button>
+            </div>
+          </form>
+        </div>` : ''}
+
+      <div class="profile-kpi-grid">
+        <div class="profile-kpi">
+          <span class="kpi-lbl">🏆 Tổng điểm tích lũy</span>
+          <span class="kpi-val" style="color:var(--primary);">${Number(prof.totalPoints || 0).toFixed(2)} đ</span>
+          <span class="kpi-sub">Đề thi: ${Number(prof.examPoints || 0).toFixed(1)}đ · Lộ trình: ${Number(prof.roadmapPoints || 0).toFixed(1)}đ</span>
+        </div>
+        <div class="profile-kpi">
+          <span class="kpi-lbl">✅ Tổng số bài đạt AC</span>
+          <span class="kpi-val" style="color:var(--success);">${prof.solvedCount} bài</span>
+          <span class="kpi-sub">${prof.examSolved}/15 Đề thi · ${prof.roadmapSolved}/${state.roadmapProblemsMap.size} Lộ trình</span>
+        </div>
+        <div class="profile-kpi">
+          <span class="kpi-lbl">🔥 Độ chăm chỉ (Streak)</span>
+          <span class="kpi-val" style="color:#ea580c;">${hm.streaks.currentStreak} ngày</span>
+          <span class="kpi-sub">Kỷ lục: ${Math.max(Number(prof.maxStreak || 0), hm.streaks.maxStreak)} ngày · ${hm.activeDaysYear} ngày/năm</span>
+        </div>
+        <div class="profile-kpi">
+          <span class="kpi-lbl">⚡ Tỷ lệ chính xác (AC Rate)</span>
+          <span class="kpi-val">${acRate}%</span>
+          <span class="kpi-sub">${prof.acSubs} AC / ${prof.totalSubs} lượt nộp</span>
+        </div>
+      </div>
+
+      ${hm.html}
+
+      <div class="profile-grid-2">
+        <div class="card">
+          <div class="card-hdr">
+            <h2 class="card-title">📊 Độ thành thạo theo Chương Lộ trình</h2>
+            <a href="#/roadmap" class="btn btn-sm btn-soft">Luyện tiếp →</a>
+          </div>
+          ${chMasteryHtml}
+        </div>
+        <div style="display:flex;flex-direction:column;gap:16px;">
+          <div class="card" style="margin-bottom:0;">
+            <div class="card-hdr"><h2 class="card-title">🎯 Phân bố theo mức Rate</h2></div>
+            ${tierBarsHtml}
+          </div>
+          <div class="card" style="margin-bottom:0;">
+            <div class="card-hdr"><h2 class="card-title">🏅 Bảng thành tích bài đã giải (${solvedChips.length})</h2></div>
+            ${solvedChips.length
+              ? `<div class="solved-wall">${solvedChips.join('')}</div>`
+              : `<p style="color:var(--text-muted);font-size:13px;margin:0;">Chưa có bài nào được chấm điểm. Hãy bắt đầu từ <a href="#/problem/B01_01">B01_01</a> hoặc <a href="#/problem/CHIA3">CHIA3</a>!</p>`}
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-hdr">
+          <h2 class="card-title">🕒 Lịch sử nộp bài gần đây</h2>
+          <a href="#/submissions" class="btn btn-sm btn-soft">Xem toàn hệ thống →</a>
+        </div>
+        <div class="table-scroll-wrap">
           <table class="oj-table">
-            <thead><tr><th class="tc" style="width:65px;">Hạng</th><th>Thí sinh</th>${colsHtml}<th class="tc">Tổng điểm</th></tr></thead>
-            <tbody>${rowsHtml || '<tr><td colspan="8" class="tc" style="padding:24px;color:var(--text-muted);">Chưa có dữ liệu xếp hạng.</td></tr>'}</tbody>
+            <thead><tr><th>Mã bài</th><th class="tc">Kết quả</th><th class="tc">Điểm</th><th class="tc">Tests</th><th>Thời điểm</th></tr></thead>
+            <tbody>${recentRowsHtml || '<tr><td colspan="5" class="tc" style="padding:20px;color:var(--text-muted);">Chưa có lượt nộp nào gần đây.</td></tr>'}</tbody>
           </table>
         </div>
       </div>
     </div>`;
 
-  $('lbFilterSel').addEventListener('change', e => { state.filters.lbExam = e.target.value; renderStandingsPage(); });
-  $('btnExportStandingsCsv').addEventListener('click', () => {
-    const hdr = ['Hang', 'Username', 'HoTen', ...probs.map(p => p.code), 'TongDiem'];
-    const lines = [hdr.join(',')];
-    ranked.forEach((u, i) => {
-      lines.push([
-        i + 1,
-        u.username,
-        `"${(u.displayName || u.username).replace(/"/g, '""')}"`,
-        ...probs.map(p => Number((u.scores || {})[p.code] || 0).toFixed(2)),
-        u.filteredTotal.toFixed(2),
-      ].join(','));
+  // Interactive dot hover / click inspection on 365-day Activity Dot Heatmap
+  const inspectBox = $('hmInspectBox');
+  root.querySelectorAll('[data-hm-day]').forEach(dot => {
+    const showInfo = () => {
+      if (inspectBox) inspectBox.textContent = `📅 ${dot.dataset.hmInfo}`;
+    };
+    dot.addEventListener('mouseenter', showInfo);
+    dot.addEventListener('click', () => {
+      root.querySelectorAll('.hm-dot.hm-active-focus').forEach(x => x.classList.remove('hm-active-focus'));
+      dot.classList.add('hm-active-focus');
+      showInfo();
     });
-    const blob = new Blob(['\uFEFF' + lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(blob);
-    a.download = `BangXepHang_HSGOJ_${filter}.csv`;
-    a.click();
+  });
+
+  $('btnProfileLogin')?.addEventListener('click', () => openAuthModal('register'));
+
+  $('btnToggleEditProfile')?.addEventListener('click', () => {
+    const c = $('editProfileCard');
+    if (c) c.style.display = c.style.display === 'none' ? 'block' : 'none';
+  });
+  $('btnCloseEditProfile')?.addEventListener('click', () => {
+    if ($('editProfileCard')) $('editProfileCard').style.display = 'none';
+  });
+  root.querySelectorAll('[data-pick-color]').forEach(sw => {
+    sw.addEventListener('click', () => {
+      root.querySelectorAll('[data-pick-color]').forEach(x => x.classList.remove('active'));
+      sw.classList.add('active');
+      if ($('epColorVal')) $('epColorVal').value = sw.dataset.pickColor;
+    });
+  });
+  $('editProfileForm')?.addEventListener('submit', async e => {
+    e.preventDefault();
+    const btn = $('btnSaveProfileMeta');
+    btn.disabled = true;
+    try {
+      const updated = await updateMyPublicProfileMeta(state.user, {
+        displayName: $('epDisplayName').value,
+        school: $('epSchool').value,
+        targetGoal: $('epGoal').value,
+        bio: $('epBio').value,
+        avatarColor: $('epColorVal').value,
+      });
+      state.myPublicProfile = updated;
+      renderAuthHeader();
+      showToast('✅ Đã lưu Hồ sơ cá nhân lên Firebase RTDB!', 'ok', 2200);
+      renderProfilePage('');
+    } catch (err) {
+      showToast('⚠ Lỗi lưu hồ sơ: ' + err.message, 'warn', 3200);
+    } finally {
+      btn.disabled = false;
+    }
+  });
+  $('btnSyncLocalCloud')?.addEventListener('click', async () => {
+    const btn = $('btnSyncLocalCloud');
+    btn.disabled = true;
+    try {
+      const updated = await syncLocalRoadmapToCloudProfile(state.user, state.roadmapProgress, state.localActivity);
+      state.myPublicProfile = updated;
+      showToast('☁ Đã đồng bộ toàn bộ điểm Lộ trình & Map chấm lên BXH!', 'ok', 2600);
+      renderProfilePage('');
+    } catch (err) {
+      showToast('⚠ Lỗi đồng bộ: ' + err.message, 'warn', 3200);
+    } finally {
+      btn.disabled = false;
+    }
   });
 }
 
@@ -3824,10 +4576,10 @@ async function init() {
     }, 250);
   });
 
-  // Load public problem catalog + 12-Chapter 120-Problem Roadmap in parallel
+  // Load public problem catalog + V2 12-Chapter / 99-Lesson Roadmap Index in parallel
   const [res, rmRes] = await Promise.all([
     fetch('./data/problems.json'),
-    fetch('./data/roadmap.json').catch(() => null),
+    fetch('./data/roadmap_index.json').catch(() => null),
   ]);
   state.exams = await res.json();
   for (const ex of state.exams) {
@@ -3837,11 +4589,10 @@ async function init() {
     state.roadmapData = await rmRes.json();
     for (const ch of (state.roadmapData.chapters || [])) {
       state.roadmapChaptersMap.set(ch.id, ch);
-      let origIdx = 0;
-      for (const p of ch.problems) {
-        if (p.kind === 'original') {
-          p.isRoadmap = true;
-          state.roadmapProblemsMap.set(p.code, { chapter: ch, prob: p, idx: origIdx++, isRoadmap: true });
+      for (const les of (ch.lessons || [])) {
+        state.roadmapLessonsMap.set(les.id, { chapter: ch, lesson: les });
+        for (const p of (les.problems || [])) {
+          state.roadmapProblemsMap.set(p.code, { chapter: ch, lesson: les, meta: p, isRoadmap: true });
         }
       }
     }
@@ -3938,8 +4689,13 @@ async function init() {
 
   await detectEngine();
 
-  subscribeAuth(prof => {
+  subscribeAuth(async prof => {
     state.user = prof;
+    if (prof && prof.uid) {
+      state.myPublicProfile = await fetchPublicProfileByUid(prof.uid, false).catch(() => null);
+    } else {
+      state.myPublicProfile = null;
+    }
     renderAuthHeader();
     if (state.route.page !== 'problem') renderCurrentPage();
     else {

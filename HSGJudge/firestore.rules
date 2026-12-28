@@ -98,7 +98,9 @@ rules_version = '2';
 //            owner; Update/Delete by admin only.
 //    Fields:
 //      - uid: string (required, immutable, == request.auth.uid on create)
-//      - probCode: string (required, known problem code)
+//      - probCode: string (required, one of the 15 official exam codes OR
+//                  Roadmap practice code matching ^B(0[1-9]|[1-9][0-9])_(0[1-9]|[1-9][0-9])$
+//                  [B01_01..B99_99, length 6])
 //      - code: string (required, 1..32768 chars / 32 KB cap)
 //      - resultJson: string (required, 0..65536 chars / 64 KB cap)
 //      - createdAt: string (required, immutable, ISO 8601 date string, 19-40 chars)
@@ -205,6 +207,16 @@ service cloud.firestore {
         'UOCSO', 'PHONGHOP', 'BALO',
         'XAUDOIXUNG', 'DEMCAP', 'DAYTANG'
       ];
+    }
+
+    // Accepts either one of the 15 official HSG exam codes OR a valid Roadmap
+    // practice problem code matching B01_01..B99_99 (strict length 6).
+    function isValidAnyProblemCode(code) {
+      return code is string && (
+        code in validProblemCodes() ||
+        (code.size() == 6 &&
+         code.matches('^B(0[1-9]|[1-9][0-9])_(0[1-9]|[1-9][0-9])$'))
+      );
     }
 
     function isScoreVal(v) {
@@ -517,11 +529,12 @@ service cloud.firestore {
     }
 
     function isValidSubmissionCode(data, subId) {
-      return subId.matches('^SUB_[A-Z0-9_]{6,36}$') &&
+      return subId.size() >= 10 && subId.size() <= 40 &&
+        subId.matches('^SUB_[A-Z0-9_]{6,36}$') &&
         data.keys().hasAll(['uid', 'probCode', 'code', 'resultJson', 'createdAt']) &&
         data.keys().hasOnly(['uid', 'probCode', 'code', 'resultJson', 'createdAt']) &&
         data.uid is string && data.uid.size() >= 1 && data.uid.size() <= 128 &&
-        data.probCode is string && data.probCode in validProblemCodes() &&
+        isValidAnyProblemCode(data.probCode) &&
         data.code is string && data.code.size() >= 1 && data.code.size() <= 32768 &&
         data.resultJson is string && data.resultJson.size() <= 65536 &&
         isValidIsoDateString(data.createdAt);
