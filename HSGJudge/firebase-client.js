@@ -436,22 +436,36 @@ export async function recordCloudSubmission(userProfile, record) {
   quotaStats.firestoreWrites++;
   submissionCodeCache.set(subId, privPayload);
 
-  // 3. Monotonic score update on Firestore users/{uid} (ONLY write if score/AC improved!)
-  const fresh = userProfileCache.get(uid) || (await fetchUserProfile(uid, false)) || userProfile;
-  const bestScores = { ...(fresh.bestScores || {}) };
-  const acProblems = { ...(fresh.acProblems || {}) };
-  const prevBest = Number(bestScores[probCode] || 0);
-  const roundedScore = Number(earnedPoints.toFixed(2));
-  const becameHigher = roundedScore > prevBest + 1e-6 || !(probCode in bestScores);
-  const becameAc = (verdict === 'AC' || roundedScore >= maxPoints - 1e-6) && acProblems[probCode] !== true;
+  // 3. Monotonic score update on Firestore users/{uid} (ONLY write if score/AC improved; auto-merge retry if multi-tab cache stale!)
+  let fresh = userProfileCache.get(uid) || (await fetchUserProfile(uid, false)) || userProfile;
+  const computeMerged = (baseProf) => {
+    const bs = { ...(baseProf.bestScores || {}) };
+    const ap = { ...(baseProf.acProblems || {}) };
+    const prev = Number(bs[probCode] || 0);
+    const rounded = Number(earnedPoints.toFixed(2));
+    const higher = rounded > prev + 1e-6 || !(probCode in bs);
+    const ac = (verdict === 'AC' || rounded >= maxPoints - 1e-6) && ap[probCode] !== true;
+    if (higher) bs[probCode] = Math.max(prev, rounded);
+    if (ac) ap[probCode] = true;
+    return { bestScores: bs, acProblems: ap, changed: higher || ac };
+  };
 
-  if (becameHigher) bestScores[probCode] = Math.max(prevBest, roundedScore);
-  if (becameAc) acProblems[probCode] = true;
-
-  if (becameHigher || becameAc) {
-    await updateDoc(doc(db, 'users', uid), { bestScores, acProblems });
-    quotaStats.firestoreWrites++;
+  let merged = computeMerged(fresh);
+  if (merged.changed) {
+    try {
+      await updateDoc(doc(db, 'users', uid), { bestScores: merged.bestScores, acProblems: merged.acProblems });
+      quotaStats.firestoreWrites++;
+    } catch (firstErr) {
+      // Multi-tab stale cache safeguard: refresh once from server, re-merge monotonically, retry
+      fresh = (await fetchUserProfile(uid, true)) || fresh;
+      merged = computeMerged(fresh);
+      if (merged.changed) {
+        await updateDoc(doc(db, 'users', uid), { bestScores: merged.bestScores, acProblems: merged.acProblems });
+        quotaStats.firestoreWrites++;
+      }
+    }
   }
+  const { bestScores, acProblems } = merged;
 
   const updatedProfile = { ...fresh, bestScores, acProblems };
   userProfileCache.set(uid, updatedProfile);

@@ -149,26 +149,28 @@ service cloud.firestore {
       return exists(/databases/$(database)/documents/config/locks);
     }
 
+    // Helper for 0-read root/claim admin detection (used to avoid redundant
+    // `users/{uid}` reads in `match /users/{uid}` update routing).
+    function isTokenOrRootAdmin() {
+      return isAuthenticated() && (
+        request.auth.uid == 'keB3Fu3zTKf7uq0gDdrtDTsv3fS2' ||
+        request.auth.token.get('admin', false) == true ||
+        request.auth.token.get('role', '') == 'admin'
+      );
+    }
+
     // Trusted Admin Check:
     // Checks bootstrapped root Admin UID and Firebase Auth custom claims first
     // (0 reads), then falls back to pre-existing `users/{uid}.role == 'admin'`
     // (1 cached read).
     function isAdmin() {
-      return isAuthenticated() && (
-        request.auth.uid == 'keB3Fu3zTKf7uq0gDdrtDTsv3fS2' ||
-        request.auth.token.get('admin', false) == true ||
-        request.auth.token.get('role', '') == 'admin' ||
-        (hasUserDoc() && currentUserData().get('role', '') == 'admin')
-      );
+      return isTokenOrRootAdmin() ||
+        (hasUserDoc() && currentUserData().get('role', '') == 'admin');
     }
 
     // ========================================================================
     // Helper Functions — Schema & Data Primitives
     // ========================================================================
-
-    function areImmutableFieldsUnchanged(fields) {
-      return !request.resource.data.diff(resource.data).affectedKeys().hasAny(fields);
-    }
 
     function isValidUsername(val) {
       return val is string &&
@@ -205,124 +207,147 @@ service cloud.firestore {
       ];
     }
 
-    function isValidBoolMapEntry(m, code) {
-      return !(code in m) || m[code] is bool;
+    function isScoreVal(v) {
+      return v is number && v >= 0 && v <= 7;
     }
 
-    function isValidScoreMapEntry(m, code) {
-      return !(code in m) || (m[code] is number && m[code] >= 0 && m[code] <= 7);
+    function isScoreUp(v, lo) {
+      return v is number && v >= 0 && v >= lo && v <= 7;
     }
 
     // Strictly validates map<probCode, bool> against known HSG problem codes
-    // to prevent arbitrary key/value stuffing and 1MB DoS payloads.
+    // (inlined `.get()` checks minimize CEL AST expression count).
     function isValidBoolProblemMap(m) {
-      return m is map &&
-        m.size() <= 15 &&
-        (m.size() == 0 || (
+      return m is map && (
+        m.size() == 0 || (
+          m.size() <= 15 &&
           m.keys().hasOnly(validProblemCodes()) &&
-          isValidBoolMapEntry(m, 'CHIA3') &&
-          isValidBoolMapEntry(m, 'TANSUAT') &&
-          isValidBoolMapEntry(m, 'CAUTHANG') &&
-          isValidBoolMapEntry(m, 'MATKHAU') &&
-          isValidBoolMapEntry(m, 'DOANCON') &&
-          isValidBoolMapEntry(m, 'CATGO') &&
-          isValidBoolMapEntry(m, 'SONT') &&
-          isValidBoolMapEntry(m, 'HAICON') &&
-          isValidBoolMapEntry(m, 'THUVANG') &&
-          isValidBoolMapEntry(m, 'UOCSO') &&
-          isValidBoolMapEntry(m, 'PHONGHOP') &&
-          isValidBoolMapEntry(m, 'BALO') &&
-          isValidBoolMapEntry(m, 'XAUDOIXUNG') &&
-          isValidBoolMapEntry(m, 'DEMCAP') &&
-          isValidBoolMapEntry(m, 'DAYTANG')
-        ));
+          m.get('CHIA3', false) is bool &&
+          m.get('TANSUAT', false) is bool &&
+          m.get('CAUTHANG', false) is bool &&
+          m.get('MATKHAU', false) is bool &&
+          m.get('DOANCON', false) is bool &&
+          m.get('CATGO', false) is bool &&
+          m.get('SONT', false) is bool &&
+          m.get('HAICON', false) is bool &&
+          m.get('THUVANG', false) is bool &&
+          m.get('UOCSO', false) is bool &&
+          m.get('PHONGHOP', false) is bool &&
+          m.get('BALO', false) is bool &&
+          m.get('XAUDOIXUNG', false) is bool &&
+          m.get('DEMCAP', false) is bool &&
+          m.get('DAYTANG', false) is bool
+        )
+      );
     }
 
     // Strictly validates map<probCode, number[0..7]> against known HSG problem codes.
     function isValidScoreProblemMap(m) {
-      return m is map &&
-        m.size() <= 15 &&
-        (m.size() == 0 || (
+      return m is map && (
+        m.size() == 0 || (
+          m.size() <= 15 &&
           m.keys().hasOnly(validProblemCodes()) &&
-          isValidScoreMapEntry(m, 'CHIA3') &&
-          isValidScoreMapEntry(m, 'TANSUAT') &&
-          isValidScoreMapEntry(m, 'CAUTHANG') &&
-          isValidScoreMapEntry(m, 'MATKHAU') &&
-          isValidScoreMapEntry(m, 'DOANCON') &&
-          isValidScoreMapEntry(m, 'CATGO') &&
-          isValidScoreMapEntry(m, 'SONT') &&
-          isValidScoreMapEntry(m, 'HAICON') &&
-          isValidScoreMapEntry(m, 'THUVANG') &&
-          isValidScoreMapEntry(m, 'UOCSO') &&
-          isValidScoreMapEntry(m, 'PHONGHOP') &&
-          isValidScoreMapEntry(m, 'BALO') &&
-          isValidScoreMapEntry(m, 'XAUDOIXUNG') &&
-          isValidScoreMapEntry(m, 'DEMCAP') &&
-          isValidScoreMapEntry(m, 'DAYTANG')
-        ));
+          isScoreVal(m.get('CHIA3', 0)) &&
+          isScoreVal(m.get('TANSUAT', 0)) &&
+          isScoreVal(m.get('CAUTHANG', 0)) &&
+          isScoreVal(m.get('MATKHAU', 0)) &&
+          isScoreVal(m.get('DOANCON', 0)) &&
+          isScoreVal(m.get('CATGO', 0)) &&
+          isScoreVal(m.get('SONT', 0)) &&
+          isScoreVal(m.get('HAICON', 0)) &&
+          isScoreVal(m.get('THUVANG', 0)) &&
+          isScoreVal(m.get('UOCSO', 0)) &&
+          isScoreVal(m.get('PHONGHOP', 0)) &&
+          isScoreVal(m.get('BALO', 0)) &&
+          isScoreVal(m.get('XAUDOIXUNG', 0)) &&
+          isScoreVal(m.get('DEMCAP', 0)) &&
+          isScoreVal(m.get('DAYTANG', 0))
+        )
+      );
     }
 
-    // Monotonicity helpers for student self-updates on `users/{uid}`:
-    // ensures students can only maintain or increase existing `acProblems`
-    // (`true` flags cannot be erased/downgraded) and `bestScores` (scores
-    // cannot be wiped or reduced).
-    function isAcEntryNonDecreasing(oldMap, newMap, code) {
-      return !(oldMap.get(code, false) == true) ||
-        (code in newMap && newMap[code] == true);
+    // Single-pass `Map.diff()` validator + monotonicity check for student
+    // self-updates on `users/{uid}.acProblems` (caller ensures `newM is map`).
+    // Blocks removals, `true -> false` downgrades, unknown keys, and
+    // non-boolean/DoS values while keeping CEL evaluation well below 1,000 exprs.
+    function isValidAcProblemsUpdate(oldM, newM) {
+      let d = newM.diff(oldM);
+      let aff = d.affectedKeys();
+      return aff.size() == 0 || (
+        newM.size() <= 15 &&
+        d.removedKeys().size() == 0 &&
+        newM.keys().hasOnly(validProblemCodes()) &&
+        (!('CHIA3' in aff) || newM['CHIA3'] == true) &&
+        (!('TANSUAT' in aff) || newM['TANSUAT'] == true) &&
+        (!('CAUTHANG' in aff) || newM['CAUTHANG'] == true) &&
+        (!('MATKHAU' in aff) || newM['MATKHAU'] == true) &&
+        (!('DOANCON' in aff) || newM['DOANCON'] == true) &&
+        (!('CATGO' in aff) || newM['CATGO'] == true) &&
+        (!('SONT' in aff) || newM['SONT'] == true) &&
+        (!('HAICON' in aff) || newM['HAICON'] == true) &&
+        (!('THUVANG' in aff) || newM['THUVANG'] == true) &&
+        (!('UOCSO' in aff) || newM['UOCSO'] == true) &&
+        (!('PHONGHOP' in aff) || newM['PHONGHOP'] == true) &&
+        (!('BALO' in aff) || newM['BALO'] == true) &&
+        (!('XAUDOIXUNG' in aff) || newM['XAUDOIXUNG'] == true) &&
+        (!('DEMCAP' in aff) || newM['DEMCAP'] == true) &&
+        (!('DAYTANG' in aff) || newM['DAYTANG'] == true)
+      );
     }
 
-    function isMonotonicAcProblems(oldMap, newMap) {
-      return oldMap == newMap ||
-        oldMap.size() == 0 || (
-          isAcEntryNonDecreasing(oldMap, newMap, 'CHIA3') &&
-          isAcEntryNonDecreasing(oldMap, newMap, 'TANSUAT') &&
-          isAcEntryNonDecreasing(oldMap, newMap, 'CAUTHANG') &&
-          isAcEntryNonDecreasing(oldMap, newMap, 'MATKHAU') &&
-          isAcEntryNonDecreasing(oldMap, newMap, 'DOANCON') &&
-          isAcEntryNonDecreasing(oldMap, newMap, 'CATGO') &&
-          isAcEntryNonDecreasing(oldMap, newMap, 'SONT') &&
-          isAcEntryNonDecreasing(oldMap, newMap, 'HAICON') &&
-          isAcEntryNonDecreasing(oldMap, newMap, 'THUVANG') &&
-          isAcEntryNonDecreasing(oldMap, newMap, 'UOCSO') &&
-          isAcEntryNonDecreasing(oldMap, newMap, 'PHONGHOP') &&
-          isAcEntryNonDecreasing(oldMap, newMap, 'BALO') &&
-          isAcEntryNonDecreasing(oldMap, newMap, 'XAUDOIXUNG') &&
-          isAcEntryNonDecreasing(oldMap, newMap, 'DEMCAP') &&
-          isAcEntryNonDecreasing(oldMap, newMap, 'DAYTANG')
-        );
-    }
-
-    function isScoreEntryNonDecreasing(oldMap, newMap, code) {
-      return !(code in oldMap) ||
-        (code in newMap && newMap[code] >= oldMap[code]);
-    }
-
-    function isMonotonicBestScores(oldMap, newMap) {
-      return oldMap == newMap ||
-        oldMap.size() == 0 || (
-          isScoreEntryNonDecreasing(oldMap, newMap, 'CHIA3') &&
-          isScoreEntryNonDecreasing(oldMap, newMap, 'TANSUAT') &&
-          isScoreEntryNonDecreasing(oldMap, newMap, 'CAUTHANG') &&
-          isScoreEntryNonDecreasing(oldMap, newMap, 'MATKHAU') &&
-          isScoreEntryNonDecreasing(oldMap, newMap, 'DOANCON') &&
-          isScoreEntryNonDecreasing(oldMap, newMap, 'CATGO') &&
-          isScoreEntryNonDecreasing(oldMap, newMap, 'SONT') &&
-          isScoreEntryNonDecreasing(oldMap, newMap, 'HAICON') &&
-          isScoreEntryNonDecreasing(oldMap, newMap, 'THUVANG') &&
-          isScoreEntryNonDecreasing(oldMap, newMap, 'UOCSO') &&
-          isScoreEntryNonDecreasing(oldMap, newMap, 'PHONGHOP') &&
-          isScoreEntryNonDecreasing(oldMap, newMap, 'BALO') &&
-          isScoreEntryNonDecreasing(oldMap, newMap, 'XAUDOIXUNG') &&
-          isScoreEntryNonDecreasing(oldMap, newMap, 'DEMCAP') &&
-          isScoreEntryNonDecreasing(oldMap, newMap, 'DAYTANG')
-        );
+    // Single-pass `Map.diff()` validator + monotonicity check for student
+    // self-updates on `users/{uid}.bestScores` (caller ensures `newM is map`).
+    // Short-circuits unchanged keys and skips `oldM.get()` lookups when only
+    // brand-new problem scores are added.
+    function isValidBestScoresUpdate(oldM, newM) {
+      let d = newM.diff(oldM);
+      let aff = d.affectedKeys();
+      let ch = d.changedKeys();
+      return aff.size() == 0 || (
+        newM.size() <= 15 &&
+        d.removedKeys().size() == 0 &&
+        newM.keys().hasOnly(validProblemCodes()) &&
+        (ch.size() == 0 ? (
+          (!('CHIA3' in aff) || isScoreVal(newM['CHIA3'])) &&
+          (!('TANSUAT' in aff) || isScoreVal(newM['TANSUAT'])) &&
+          (!('CAUTHANG' in aff) || isScoreVal(newM['CAUTHANG'])) &&
+          (!('MATKHAU' in aff) || isScoreVal(newM['MATKHAU'])) &&
+          (!('DOANCON' in aff) || isScoreVal(newM['DOANCON'])) &&
+          (!('CATGO' in aff) || isScoreVal(newM['CATGO'])) &&
+          (!('SONT' in aff) || isScoreVal(newM['SONT'])) &&
+          (!('HAICON' in aff) || isScoreVal(newM['HAICON'])) &&
+          (!('THUVANG' in aff) || isScoreVal(newM['THUVANG'])) &&
+          (!('UOCSO' in aff) || isScoreVal(newM['UOCSO'])) &&
+          (!('PHONGHOP' in aff) || isScoreVal(newM['PHONGHOP'])) &&
+          (!('BALO' in aff) || isScoreVal(newM['BALO'])) &&
+          (!('XAUDOIXUNG' in aff) || isScoreVal(newM['XAUDOIXUNG'])) &&
+          (!('DEMCAP' in aff) || isScoreVal(newM['DEMCAP'])) &&
+          (!('DAYTANG' in aff) || isScoreVal(newM['DAYTANG']))
+        ) : (
+          (!('CHIA3' in aff) || isScoreUp(newM['CHIA3'], oldM.get('CHIA3', 0))) &&
+          (!('TANSUAT' in aff) || isScoreUp(newM['TANSUAT'], oldM.get('TANSUAT', 0))) &&
+          (!('CAUTHANG' in aff) || isScoreUp(newM['CAUTHANG'], oldM.get('CAUTHANG', 0))) &&
+          (!('MATKHAU' in aff) || isScoreUp(newM['MATKHAU'], oldM.get('MATKHAU', 0))) &&
+          (!('DOANCON' in aff) || isScoreUp(newM['DOANCON'], oldM.get('DOANCON', 0))) &&
+          (!('CATGO' in aff) || isScoreUp(newM['CATGO'], oldM.get('CATGO', 0))) &&
+          (!('SONT' in aff) || isScoreUp(newM['SONT'], oldM.get('SONT', 0))) &&
+          (!('HAICON' in aff) || isScoreUp(newM['HAICON'], oldM.get('HAICON', 0))) &&
+          (!('THUVANG' in aff) || isScoreUp(newM['THUVANG'], oldM.get('THUVANG', 0))) &&
+          (!('UOCSO' in aff) || isScoreUp(newM['UOCSO'], oldM.get('UOCSO', 0))) &&
+          (!('PHONGHOP' in aff) || isScoreUp(newM['PHONGHOP'], oldM.get('PHONGHOP', 0))) &&
+          (!('BALO' in aff) || isScoreUp(newM['BALO'], oldM.get('BALO', 0))) &&
+          (!('XAUDOIXUNG' in aff) || isScoreUp(newM['XAUDOIXUNG'], oldM.get('XAUDOIXUNG', 0))) &&
+          (!('DEMCAP' in aff) || isScoreUp(newM['DEMCAP'], oldM.get('DEMCAP', 0))) &&
+          (!('DAYTANG' in aff) || isScoreUp(newM['DAYTANG'], oldM.get('DAYTANG', 0)))
+        ))
+      );
     }
 
     // ========================================================================
     // Domain Validators (Used in BOTH create and update rules)
     // ========================================================================
 
-    function isValidUser(data) {
+    function isValidUserBase(data) {
       return data.keys().hasAll([
           'username', 'displayName', 'role', 'unlockedByKey',
           'acProblems', 'bestScores', 'createdAt'
@@ -331,13 +356,13 @@ service cloud.firestore {
           'username', 'displayName', 'role', 'unlockedByKey',
           'keyAttempt', 'acProblems', 'bestScores', 'createdAt'
         ]) &&
-        isValidUsername(data.username) &&
+        data.username is string && data.username.matches('^[a-z0-9_]{3,24}$') &&
         isValidDisplayName(data.displayName) &&
         data.role is string && data.role in ['student', 'admin'] &&
         data.unlockedByKey is bool &&
         isValidOptionalString(data, 'keyAttempt', 0, 128) &&
-        isValidBoolProblemMap(data.acProblems) &&
-        isValidScoreProblemMap(data.bestScores) &&
+        data.acProblems is map &&
+        data.bestScores is map &&
         isValidIsoDateString(data.createdAt);
     }
 
@@ -513,37 +538,46 @@ service cloud.firestore {
       // to `role == 'student'`, `unlockedByKey == false`, and empty score maps.
       // Existing/bootstrapped admins may also create schema-valid user profiles
       // (including initializing their own `role == 'admin'` profile document).
-      allow create: if isValidUser(request.resource.data) && (
+      allow create: if isValidUserBase(request.resource.data) && (
         (isOwner(uid) &&
          request.resource.data.role == 'student' &&
          request.resource.data.unlockedByKey == false &&
          request.resource.data.acProblems.size() == 0 &&
          request.resource.data.bestScores.size() == 0 &&
          (!('keyAttempt' in request.resource.data) || request.resource.data.keyAttempt == '')) ||
-        isAdmin()
+        (isAdmin() &&
+         isValidBoolProblemMap(request.resource.data.acProblems) &&
+         isValidScoreProblemMap(request.resource.data.bestScores))
       );
 
-      // Owner can update displayName, monotonically non-decreasing bestScores
-      // and acProblems, and can only flip unlockedByKey from false -> true with
-      // a valid >=6-char keyAttempt matching config/secrets.unlockKey.
-      // Role, username, and createdAt are strictly immutable for non-admins.
+      // Owner (student) can update displayName, monotonically non-decreasing
+      // acProblems/bestScores (validated in a single `Map.diff()` pass to stay
+      // well below Firestore's 1,000-expression limit), and can only flip
+      // unlockedByKey from false -> true with a valid >=6-char keyAttempt
+      // matching config/secrets.unlockKey. Role, username, and createdAt are
+      // strictly immutable for non-admins.
       // Admin can manage roles, scores, and unlock status while keeping schema valid.
-      allow update: if isValidUser(request.resource.data) && (
+      allow update: if isValidUserBase(request.resource.data) && (
         (isOwner(uid) &&
-         areImmutableFieldsUnchanged(['role', 'username', 'createdAt']) &&
+         resource.data.role == 'student' &&
+         !isTokenOrRootAdmin() &&
          request.resource.data.role == resource.data.role &&
          request.resource.data.username == resource.data.username &&
          request.resource.data.createdAt == resource.data.createdAt &&
          request.resource.data.diff(resource.data).affectedKeys().hasOnly([
            'displayName', 'bestScores', 'acProblems', 'unlockedByKey', 'keyAttempt'
          ]) &&
-         isMonotonicAcProblems(resource.data.acProblems, request.resource.data.acProblems) &&
-         isMonotonicBestScores(resource.data.bestScores, request.resource.data.bestScores) &&
+         isValidAcProblemsUpdate(resource.data.acProblems, request.resource.data.acProblems) &&
+         isValidBestScoresUpdate(resource.data.bestScores, request.resource.data.bestScores) &&
          (request.resource.data.unlockedByKey == resource.data.unlockedByKey ||
           isValidStudentUnlockByKey())) ||
         (isAdmin() &&
          request.resource.data.username == resource.data.username &&
-         request.resource.data.createdAt == resource.data.createdAt)
+         request.resource.data.createdAt == resource.data.createdAt &&
+         (request.resource.data.acProblems == resource.data.acProblems ||
+          isValidBoolProblemMap(request.resource.data.acProblems)) &&
+         (request.resource.data.bestScores == resource.data.bestScores ||
+          isValidScoreProblemMap(request.resource.data.bestScores)))
       );
 
       allow delete: if isAdmin();

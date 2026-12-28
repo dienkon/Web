@@ -400,7 +400,14 @@ const server = http.createServer(async (req, res) => {
     return res.end('404 Not Found');
   }
   const ext = path.extname(safePath).toLowerCase();
-  res.writeHead(200, { 'Content-Type': MIME[ext] || 'application/octet-stream', ...getCorsHeaders(req) });
+  const extraHeaders = {
+    'Content-Type': MIME[ext] || 'application/octet-stream',
+    ...getCorsHeaders(req),
+  };
+  if (ext === '.html' || ext === '.js' || ext === '.css' || ext === '.json') {
+    extraHeaders['Cache-Control'] = 'no-cache, no-store, must-revalidate';
+  }
+  res.writeHead(200, extraHeaders);
   fs.createReadStream(safePath).pipe(res);
 });
 

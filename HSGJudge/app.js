@@ -50,7 +50,7 @@ import {
   adminDeleteLiveExamSession,
   getQuotaStats,
   clearClientCaches,
-} from './firebase-client.js';
+} from './firebase-client.js?v=20261228b';
 
 const STORAGE_CODE_PREFIX = 'hsgoj_code_v2_';
 const STORAGE_SERVER_KEY = 'hsgoj_server_url_v2';
