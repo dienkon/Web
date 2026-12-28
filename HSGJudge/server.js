@@ -191,6 +191,150 @@ function runCustomSample({ probCode, code, customInput }) {
   });
 }
 
+function compareTokensServer(expected, actual) {
+  const e = String(expected || '').trim().split(/\s+/).filter(Boolean);
+  const a = String(actual || '').trim().split(/\s+/).filter(Boolean);
+  if (e.length !== a.length) return { ok: false, detail: `Số lượng giá trị khác nhau (kỳ vọng ${e.length}, nhận ${a.length})` };
+  for (let i = 0; i < e.length; i++) {
+    if (e[i] !== a[i]) return { ok: false, detail: `Sai tại vị trí #${i + 1}: kỳ vọng "${e[i].slice(0, 32)}", nhận "${a[i].slice(0, 32)}"` };
+  }
+  return { ok: true, detail: 'Chính xác' };
+}
+
+// Run full Subtask judge for a JSON test suite (used for the 48 Roadmap original problems)
+function runSuiteJudge({ probCode, studentName, code, scoreMode }) {
+  return new Promise((resolve, reject) => {
+    const cleanProb = sanitizeId(probCode);
+    const suitePath = path.normalize(path.join(DATA_DIR, 'roadmap_tests', `${cleanProb}.json`));
+    if (!suitePath.startsWith(path.join(DATA_DIR, 'roadmap_tests')) || !fs.existsSync(suitePath)) {
+      return reject(new Error(`Không tìm thấy bộ test cho bài ${cleanProb}`));
+    }
+    const suite = JSON.parse(fs.readFileSync(suitePath, 'utf8'));
+    const workDir = fs.mkdtempSync(path.join(os.tmpdir(), 'hsg_roadmap_judge_'));
+    const srcPath = path.join(workDir, `${cleanProb}.cpp`);
+    const exePath = path.join(workDir, `${cleanProb}.exe`);
+    const inpPath = path.join(workDir, `${cleanProb}.INP`);
+    const outPath = path.join(workDir, `${cleanProb}.OUT`);
+    fs.writeFileSync(srcPath, code, 'utf8');
+
+    const cleanup = () => {
+      try { fs.rmSync(workDir, { recursive: true, force: true }); } catch (_) {}
+    };
+
+    execFile('g++', ['-std=c++17', '-O2', '-pipe', srcPath, '-o', exePath], {
+      cwd: workDir,
+      timeout: 20000,
+      maxBuffer: 2 * 1024 * 1024,
+    }, async (compErr, compOut, compStderr) => {
+      try {
+        let ceLog = '';
+        const testResults = [];
+        if (compErr || !fs.existsSync(exePath)) {
+          ceLog = (compStderr || compOut || (compErr && compErr.message) || 'Lỗi biên dịch').slice(0, 4000);
+        } else {
+          for (const t of suite.tests) {
+            try { fs.unlinkSync(outPath); } catch (_) {}
+            fs.writeFileSync(inpPath, t.inp, 'utf8');
+            const r = await new Promise((resOne) => {
+              const t0 = Date.now();
+              const child = execFile(exePath, [], {
+                cwd: workDir,
+                timeout: 1500,
+                maxBuffer: 4 * 1024 * 1024,
+              }, (runErr, stdout) => {
+                const elapsed = Date.now() - t0;
+                let actual = '';
+                if (fs.existsSync(outPath) && fs.statSync(outPath).size > 0) {
+                  actual = fs.readFileSync(outPath, 'utf8');
+                } else {
+                  actual = stdout || '';
+                }
+                if (runErr) {
+                  if (runErr.killed || runErr.signal === 'SIGTERM') {
+                    return resOne({ name: t.name, verdict: 'TLE', cpuMs: elapsed, wallMs: elapsed, peakMB: 0, detail: 'Quá giới hạn thời gian (1500 ms)' });
+                  }
+                  return resOne({ name: t.name, verdict: 'RTE', cpuMs: elapsed, wallMs: elapsed, peakMB: 0, detail: `Lỗi thực thi (exit ${runErr.code ?? 'crash'})` });
+                }
+                const cmp = compareTokensServer(t.out, actual);
+                resOne({ name: t.name, verdict: cmp.ok ? 'AC' : 'WA', cpuMs: elapsed, wallMs: elapsed, peakMB: 0, detail: cmp.detail });
+              });
+              if (child.stdin) {
+                child.stdin.on('error', () => {});
+                child.stdin.end(t.inp || '');
+              }
+            });
+            testResults.push(r);
+          }
+        }
+
+        let earnedTotal = 0;
+        let acTotal = 0;
+        let maxCpu = 0;
+        const foundNonAc = new Set();
+        const mode = scoreMode === 'subtask' ? 'subtask' : 'test';
+        const subtaskResults = suite.subtasks.map(sd => {
+          const stTests = [];
+          let stAc = 0;
+          suite.tests.forEach((t, ti) => {
+            if (t.sub === sd.prefix) {
+              const tr = ceLog ? { name: t.name, verdict: 'CE', cpuMs: 0, wallMs: 0, peakMB: 0, detail: 'CE' } : testResults[ti];
+              stTests.push(tr);
+              if (tr.verdict === 'AC') { stAc++; acTotal++; }
+              else foundNonAc.add(tr.verdict);
+              if (tr.cpuMs > maxCpu) maxCpu = tr.cpuMs;
+            }
+          });
+          let stPts = 0;
+          if (!ceLog && stTests.length > 0) {
+            stPts = mode === 'subtask'
+              ? (stAc === stTests.length ? sd.points : 0)
+              : Number((sd.points * (stAc / stTests.length)).toFixed(2));
+          }
+          earnedTotal += stPts;
+          return { name: sd.name, maxPoints: sd.points, earnedPoints: stPts, acCount: stAc, totalCount: stTests.length, tests: stTests };
+        });
+
+        let overall = ceLog ? 'CE' : 'AC';
+        if (!ceLog) {
+          for (const p of ['RTE', 'MLE', 'TLE', 'WA', 'NO_OUT']) {
+            if (foundNonAc.has(p)) { overall = p; break; }
+          }
+        }
+
+        cleanup();
+        resolve({
+          id: 'SUB_' + Date.now().toString(36).toUpperCase() + '_' + Math.random().toString(36).slice(2, 6).toUpperCase(),
+          timestamp: new Date().toISOString(),
+          studentName: String(studentName || 'Thí sinh').trim() || 'Thí sinh',
+          examId: `CH${String(suite.chapter || 1).padStart(2, '0')}`,
+          probCode: cleanProb,
+          scoreMode: mode,
+          earnedPoints: Number(earnedTotal.toFixed(2)),
+          maxPoints: Number(suite.maxPoints),
+          verdict: overall,
+          acTests: acTotal,
+          totalTests: suite.tests.length,
+          maxCpuMs: maxCpu,
+          maxMemMB: 0,
+          code,
+          problem: {
+            code: cleanProb,
+            title: cleanProb,
+            status: ceLog ? 'CE' : 'OK',
+            earnedPoints: Number(earnedTotal.toFixed(2)),
+            maxPoints: Number(suite.maxPoints),
+            compileLog: ceLog,
+            subtasks: subtaskResults,
+          },
+        });
+      } catch (e) {
+        cleanup();
+        reject(e);
+      }
+    });
+  });
+}
+
 // Run full official Subtask judge using our compiled C++17 judge.exe --json
 function runFullJudge({ examId, probCode, studentName, code, scoreMode, strictFileIO }) {
   return new Promise((resolve, reject) => {
@@ -287,6 +431,23 @@ const server = http.createServer(async (req, res) => {
       }
       const result = await runCustomSample(body);
       return sendJson(req, res, 200, result);
+    } catch (e) {
+      return sendJson(req, res, 500, { error: e.message });
+    }
+  }
+
+  // API: Full Subtask Judge for Roadmap Original Problems (15 verified tests)
+  if (req.method === 'POST' && pathname === '/api/submit-suite') {
+    try {
+      const body = await parseBody(req);
+      if (!body.probCode || !body.code || !body.code.trim()) {
+        return sendJson(req, res, 400, { error: 'Thiếu mã bài hoặc mã nguồn C++.' });
+      }
+      if (body.code.length > 65536) {
+        return sendJson(req, res, 400, { error: 'Mã nguồn quá lớn (tối đa 64 KB).' });
+      }
+      const record = await runSuiteJudge(body);
+      return sendJson(req, res, 200, record);
     } catch (e) {
       return sendJson(req, res, 500, { error: e.message });
     }
