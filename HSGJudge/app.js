@@ -2664,14 +2664,48 @@ function stripFreopen(code) {
   return String(code).replace(/^\s*freopen\s*\([^;]*\);\s*$/gm, '// [Cloud Mode] freopen disabled');
 }
 
-async function runGodboltCpp17(code, stdinText) {
+function cleanCompilerLog(raw, probCode = 'main') {
+  const fileLabel = probCode ? `${probCode}.cpp` : 'main.cpp';
+  return String(raw || '')
+    // Strip all ANSI / VT100 escape sequences (e.g. \x1b[01;31m, \x1b[K, \x1b[m)
+    .replace(/\x1B(?:\[[0-?]*[ -/]*[@-~]|\][^\x07\x1B]*(?:\x07|\x1B\\)|[@-Z\\-_])/g, '')
+    .replace(/\x1B/g, '')
+    .replace(/\r\n?/g, '\n')
+    // Replace Godbolt "<source>" and local temp paths with clean Dev-C++ style filename
+    .replace(/<source>/g, fileLabel)
+    .replace(/[A-Za-z]:\\[^\n:]*?\\([A-Za-z0-9_]+\.cpp)/g, '$1')
+    .replace(/\/tmp\/[^\n:]*?\/([A-Za-z0-9_]+\.cpp)/g, '$1')
+    .trim();
+}
+
+function formatCompileLogHtml(raw, probCode = 'main') {
+  const clean = cleanCompilerLog(raw, probCode) || 'Compilation Error';
+  return clean.split('\n').map(line => {
+    const esc = escapeHtml(line);
+    // Highlight Dev-C++ / GCC diagnostic parts cleanly
+    if (/^\s*\d*\s*\|.*$/.test(line) && /[\^~]/.test(line) && !/[A-Za-z0-9_]\s*\(/.test(line)) {
+      return esc.replace(/(\^~*|~+)/g, '<span class="ce-caret">$1</span>');
+    }
+    let out = esc.replace(
+      /^([A-Za-z0-9_.-]+\.(?:cpp|cc|cxx|h)):(\d+):(\d+):/,
+      '<button type="button" class="ce-loc" data-jump-line="$2" data-jump-ch="$3" title="Nhảy đến dòng $2">$1:$2:$3:</button>'
+    );
+    out = out
+      .replace(/\b(fatal error|error):/g, '<span class="ce-err">$1:</span>')
+      .replace(/\b(warning):/g, '<span class="ce-warn">$1:</span>')
+      .replace(/\b(note):/g, '<span class="ce-note">$1:</span>');
+    return out;
+  }).join('\n');
+}
+
+async function runGodboltCpp17(code, stdinText, probCode = 'main') {
   const res = await fetch('https://godbolt.org/api/compiler/g142/compile', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
     body: JSON.stringify({
       source: stripFreopen(code),
       options: {
-        userArguments: '-std=c++17 -O2',
+        userArguments: '-std=c++17 -O2 -fdiagnostics-color=never',
         compilerOptions: { executorRequest: true },
         filters: { execute: true },
         executeParameters: { args: '', stdin: stdinText || '' },
@@ -2682,15 +2716,15 @@ async function runGodboltCpp17(code, stdinText) {
   const d = await res.json();
   if (d.buildResult && d.buildResult.code !== 0) {
     const errText = [...(d.buildResult.stderr || []), ...(d.buildResult.stdout || [])].map(x => x.text).join('\n');
-    return { status: 'CE', compileLog: errText || 'Lỗi biên dịch C++17', output: '', timeMs: 0 };
+    return { status: 'CE', compileLog: cleanCompilerLog(errText, probCode) || 'Compilation Error', output: '', timeMs: 0 };
   }
   if (d.timedOut) {
-    return { status: 'TLE', detail: 'Vượt quá giới hạn thời gian Cloud', output: '', timeMs: d.execTime || 1000 };
+    return { status: 'TLE', detail: 'Time Limit Exceeded (Cloud GCC)', output: '', timeMs: d.execTime || 1000 };
   }
   const stdout = (d.stdout || []).map(x => x.text).join('\n');
-  const stderr = (d.stderr || []).map(x => x.text).join('\n');
+  const stderr = cleanCompilerLog((d.stderr || []).map(x => x.text).join('\n'), probCode);
   if (d.code !== 0) {
-    return { status: 'RTE', detail: `Exit code ${d.code}`, output: stdout, stderr, timeMs: d.execTime || 0 };
+    return { status: 'RTE', detail: `Runtime Error (exit code ${d.code})`, output: stdout, stderr, timeMs: d.execTime || 0 };
   }
   return { status: 'OK', detail: '', output: stdout, stderr, timeMs: d.execTime || 0 };
 }
@@ -2728,17 +2762,18 @@ async function handleRunSample(prob) {
       });
       r = await res.json();
     } else {
-      r = await runGodboltCpp17(code, customInput);
+      r = await runGodboltCpp17(code, customInput, prob.code);
     }
 
     if (r.status === 'CE') {
       $('runTimeBadge').textContent = 'CE';
-      $('customOutPre').textContent = r.compileLog || 'Lỗi biên dịch';
+      $('customOutPre').textContent = cleanCompilerLog(r.compileLog, prob.code) || 'Compilation Error';
     } else {
       $('runTimeBadge').textContent = `${r.status} · ${r.timeMs} ms`;
       let txt = r.output || '(Không có dữ liệu xuất ra)';
       if (r.detail) txt = `[${r.status}] ${r.detail}\n\n` + txt;
-      if (r.stderr) txt += `\n\n--- stderr ---\n${r.stderr}`;
+      const cleanErr = cleanCompilerLog(r.stderr, prob.code);
+      if (cleanErr) txt += `\n\n--- stderr ---\n${cleanErr}`;
       $('customOutPre').textContent = txt;
     }
   } catch (err) {
@@ -2800,7 +2835,7 @@ async function handleSubmit20Tests(exam, prob) {
       let done = 0;
       let ceLog = '';
 
-      const firstRun = await runGodboltCpp17(code, suite.tests[0].inp);
+      const firstRun = await runGodboltCpp17(code, suite.tests[0].inp, prob.code);
       if (firstRun.status === 'CE') {
         ceLog = firstRun.compileLog;
       } else {
@@ -2824,7 +2859,7 @@ async function handleSubmit20Tests(exam, prob) {
           while (nextIdx < suite.tests.length) {
             const idx = nextIdx++;
             const t = suite.tests[idx];
-            const r = await runGodboltCpp17(code, t.inp);
+            const r = await runGodboltCpp17(code, t.inp, prob.code);
             results[idx] = evalOne(t, r);
             done++;
             if ($('judgeProgressText')) $('judgeProgressText').textContent = `Đang chấm Cloud C++17: ${done} / ${suite.tests.length} tests...`;
@@ -2984,7 +3019,8 @@ function buildVerdictBreakdownHtml(pr, rec = null) {
     </div>` : '';
 
   if (pr.status === 'CE') {
-    return summary + `<div style="font-weight:700;color:var(--danger);margin-bottom:6px;">Lỗi biên dịch C++17:</div><pre class="ce-box">${escapeHtml(pr.compileLog || 'Compilation Error')}</pre>`;
+    const formatted = formatCompileLogHtml(pr.compileLog || 'Compilation Error', pr.code || rec?.probCode || 'main');
+    return summary + `<div style="font-weight:700;color:var(--danger);margin-bottom:6px;">Compilation Error (g++ -std=c++17 -O2) — Bấm vào dòng lỗi để nhảy tới code:</div><pre class="ce-box">${formatted}</pre>`;
   }
 
   const subtasks = Array.isArray(pr.subtasks) ? pr.subtasks : [];
@@ -3035,6 +3071,18 @@ function renderVerdictUI(rec) {
   const host = $('ctab-verdict');
   if (!host) return;
   host.innerHTML = buildVerdictBreakdownHtml(rec.problem, rec);
+  host.querySelectorAll('[data-jump-line]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const ln = Math.max(0, (Number(btn.dataset.jumpLine) || 1) - 1);
+      const ch = Math.max(0, (Number(btn.dataset.jumpCh) || 1) - 1);
+      if (state.cmEditor) {
+        if (window.innerWidth <= 960) switchMobilePane('code');
+        state.cmEditor.focus();
+        state.cmEditor.setCursor({ line: ln, ch });
+        state.cmEditor.scrollIntoView({ line: ln, ch }, 100);
+      }
+    });
+  });
 }
 
 // ============================================================================

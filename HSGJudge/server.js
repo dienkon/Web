@@ -112,6 +112,16 @@ function sanitizeId(str) {
   return String(str || '').replace(/[^A-Za-z0-9_]/g, '');
 }
 
+function cleanGccLog(raw, codeId) {
+  return String(raw || '')
+    .replace(/\x1B(?:\[[0-?]*[ -/]*[@-~]|\][^\x07\x1B]*(?:\x07|\x1B\\)|[@-Z\\-_])/g, '')
+    .replace(/\x1B/g, '')
+    .replace(/\r\n?/g, '\n')
+    .replace(/[A-Za-z]:\\[^\n:]*?\\([A-Za-z0-9_]+\.cpp)/g, '$1')
+    .replace(/<source>/g, `${codeId || 'main'}.cpp`)
+    .trim();
+}
+
 // Run C++17 code with custom input (for instant "Chạy thử" button)
 function runCustomSample({ probCode, code, customInput }) {
   return new Promise((resolve) => {
@@ -130,7 +140,7 @@ function runCustomSample({ probCode, code, customInput }) {
     };
 
     // 1. Compile
-    execFile('g++', ['-std=c++17', '-O2', '-pipe', srcPath, '-o', exePath], {
+    execFile('g++', ['-std=c++17', '-O2', '-pipe', '-fdiagnostics-color=never', srcPath, '-o', exePath], {
       cwd: workDir,
       timeout: 15000,
       maxBuffer: 1024 * 1024,
@@ -140,7 +150,7 @@ function runCustomSample({ probCode, code, customInput }) {
         return resolve({
           ok: false,
           status: 'CE',
-          compileLog: (compStderr || compOut || (compErr && compErr.message) || 'Lỗi biên dịch').slice(0, 4000),
+          compileLog: cleanGccLog(compStderr || compOut || (compErr && compErr.message) || 'Compilation Error', codeId).slice(0, 4000),
           output: '',
           timeMs: 0,
         });
@@ -244,7 +254,7 @@ function runSuiteJudge({ probCode, studentName, code, scoreMode }) {
       try { fs.rmSync(workDir, { recursive: true, force: true }); } catch (_) {}
     };
 
-    execFile('g++', ['-std=c++17', '-O2', '-pipe', srcPath, '-o', exePath], {
+    execFile('g++', ['-std=c++17', '-O2', '-pipe', '-fdiagnostics-color=never', srcPath, '-o', exePath], {
       cwd: workDir,
       timeout: 20000,
       maxBuffer: 2 * 1024 * 1024,
@@ -253,7 +263,7 @@ function runSuiteJudge({ probCode, studentName, code, scoreMode }) {
         let ceLog = '';
         const testResults = [];
         if (compErr || !fs.existsSync(exePath)) {
-          ceLog = (compStderr || compOut || (compErr && compErr.message) || 'Lỗi biên dịch').slice(0, 4000);
+          ceLog = cleanGccLog(compStderr || compOut || (compErr && compErr.message) || 'Compilation Error', cleanProb).slice(0, 4000);
         } else {
           for (const t of suite.tests) {
             try { fs.unlinkSync(outPath); } catch (_) {}
