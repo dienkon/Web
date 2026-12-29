@@ -1,3 +1,4 @@
+import {watchInterruption} from './interactions/watchInterruption';
 import {RodPalette,RodTargets} from './interactions/RodControls';
 import React, { useEffect, useMemo, useRef } from 'react';
 import { Canvas, useThree, useFrame } from '@react-three/fiber';
@@ -763,11 +764,11 @@ export function LabScene() {
     };
     window.addEventListener('pointerup', release);
     window.addEventListener('pointercancel', cancel);
-    window.addEventListener('blur', cancel);
+    const unsubscribe = watchInterruption(cancel);
     return () => {
       window.removeEventListener('pointerup', release);
       window.removeEventListener('pointercancel', cancel);
-      window.removeEventListener('blur', cancel);
+      unsubscribe();
     };
   }, []);
   

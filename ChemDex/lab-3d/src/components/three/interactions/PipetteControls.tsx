@@ -1,3 +1,4 @@
+import {watchInterruption} from './watchInterruption';
 import React,{useEffect} from 'react';
 import {Html} from '@react-three/drei';
 import {create} from 'zustand';
@@ -48,15 +49,18 @@ export function squeeze(e?:PointerEvent){
   if((e&&e.button!==0)||!target||!ready||!eligible(target)||cancelDrag||cancelPress||busy())return;
   const {pipetteSample,pourEpoch}=useAppStore.getState();
   const loaded=pipetteHasRinseSample(pipetteSample);
+  let active=true;
+  let unsubscribe:()=>void = ()=>{};
   function clear(){
-    window.removeEventListener('pointerup',release,true);
-    window.removeEventListener('pointercancel',clear,true);
-    window.removeEventListener('blur',clear);
+    if(!active)return;
+    active=false;
+    window.removeEventListener('pointerup',release,{capture:true});
+    unsubscribe();
     useDropper.setState({pressed:false});
     cancelPress=undefined;
   }
   function release(ev?:PointerEvent){
-    if(ev?.pointerId!==e?.pointerId)return;
+    if(!active||ev?.pointerId!==e?.pointerId)return;
     clear();
     const s=useAppStore.getState(),ui=useDropper.getState();
     if(s.pourEpoch!==pourEpoch||target!==ui.target||!ui.ready||!target||!eligible(target)||busy()||
@@ -69,9 +73,8 @@ export function squeeze(e?:PointerEvent){
   if(!e){release();return}
   useDropper.setState({pressed:true});
   cancelPress=clear;
-  window.addEventListener('pointerup',release,true);
-  window.addEventListener('pointercancel',clear,true);
-  window.addEventListener('blur',clear);
+  window.addEventListener('pointerup',release,{capture:true});
+  unsubscribe=watchInterruption(clear,e.pointerId);
 }
 
 function Mouth({id}:{id:string}){

@@ -1,3 +1,4 @@
+import {watchInterruption} from './watchInterruption';
 import {dragToMouth} from './dragToMouth';
 import React,{useEffect,useRef,useState} from 'react';
 import {Html} from '@react-three/drei';
@@ -67,8 +68,8 @@ function Dial({id}:{id:string}){
       setReady(immersed);
       if(!immersed||performance.now()-gesture.current.at>240)setSpeed(0);
     },90);
-    window.addEventListener('blur',stop);
-    return ()=>{clearInterval(timer);window.removeEventListener('blur',stop);setRodInput(id)};
+    const unsubscribe=watchInterruption(stop);
+    return ()=>{clearInterval(timer);unsubscribe();setRodInput(id)};
   },[id]);
   function turn(delta:number,drive:number){
     const s=useAppStore.getState();

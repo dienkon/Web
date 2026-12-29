@@ -1,3 +1,4 @@
+import {watchInterruption} from './watchInterruption';
 import React,{useEffect,useRef} from 'react';
 import {Html} from '@react-three/drei';
 import {useThree} from '@react-three/fiber';
@@ -85,13 +86,14 @@ function valveGesture(pointer:React.MutableRefObject<number|null>,disabled:boole
     },
     onPointerMove:rotate,
     onPointerUp(e:React.PointerEvent){if(pointer.current===e.pointerId)pointer.current=null},
-    onLostPointerCapture(){pointer.current=null},
-    onPointerCancel(){pointer.current=null;close()}
+    onLostPointerCapture(e:React.PointerEvent){if(pointer.current===e.pointerId){pointer.current=null;close()}},
+    onPointerCancel(e:React.PointerEvent){if(pointer.current===e.pointerId){pointer.current=null;close()}}
   };
 }
 
 function ValveHitArea(){
   const pointer=useRef<number|null>(null);
+  useEffect(()=>watchInterruption(()=>{pointer.current=null}),[]);
   const b=useAppStore(s=>s.burette);
   const disabled=useAppStore(s=>s.isSimulationPaused||!!s.instrumentRinse||s.burette.currentVolume_ml<=0);
   return <Html center position={[b.position[0],b.position[1]+.35,b.position[2]]} zIndexRange={[32,31]}>
@@ -158,8 +160,8 @@ export function BuretteControls(){
   useEffect(()=>{
     if(!open)return;
     const stop=()=>{pointer.current=null;close()};
-    window.addEventListener('blur',stop);
-    return ()=>{window.removeEventListener('blur',stop);stop()};
+    const unsubscribe=watchInterruption(stop);
+    return ()=>{unsubscribe();stop()};
   },[open]);
   if(!open)return null;
   const flow=b.isDispensing?b.flowRate_ml_s:0;
