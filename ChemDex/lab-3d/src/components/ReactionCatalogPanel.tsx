@@ -17,6 +17,10 @@ const heated = (e: ReactionEntry) => e.conditions.activation === 'heating' || ['
 const PAGE_SIZE = 40;
 const ReactionChainExamples = React.lazy(() => import('./ReactionChainExamples'));
 export default function ReactionCatalogPanel() {
+  const [attempt, retry] = useState(0);
+  const results = React.useRef<HTMLDivElement>(null);
+  const previous = React.useRef<{id:string; top:number} | null>(null);
+  const back = React.useRef<HTMLButtonElement>(null);
   const [index, setIndex] = useState<CatalogIndex | null>(null);
   const [error, setError] = useState('');
   const [mode, setMode] = useState<'catalog' | 'chain'>('catalog');
@@ -130,14 +134,31 @@ export default function ReactionCatalogPanel() {
     let mounted = true;
     loadSharedReactionCatalog().then(catalog => {
       if (mounted) setIndex(createCatalogIndex(catalog));
-    }).catch(() => { if (mounted) setError('Không tải được kho phản ứng. Hãy mở lại bảng để thử lại.'); });
+    }).catch(() => { if (mounted) setError('Không tải được kho phản ứng. Kiểm tra kết nối rồi thử lại.'); });
     return () => { mounted = false; };
-  }, []);
+  }, [attempt]);
   const matches = useMemo(() => filtered ? searchReactions(filtered, query, { family, limit: PAGE_SIZE, offset: page * PAGE_SIZE }) : { total: 0, entries: [] }, [filtered, query, family, page]);
   const families = useMemo(() => index ? [...new Map(index.catalog.entries.map(entry => [entry.family, entry.topic_vi])).entries()] : [], [index]);
   const guide = useMemo(() => selected ? reactionGuide(selected) : null, [selected]);
 
-  if (!index) return <section className="rounded-xl border bg-white p-3 text-xs" role={error ? 'alert' : 'status'}>{error || 'Đang tải kho phản ứng có nguồn…'}</section>;
+  React.useLayoutEffect(() => {
+    if (mode !== 'catalog' || !previous.current) return;
+    if (selected) {
+      back.current?.focus();
+      return;
+    }
+    const list = results.current;
+    if (!list) return;
+    const {id,top} = previous.current;
+    previous.current = null;
+    const row = Array.from(list.querySelectorAll('button')).find(item => item.dataset.reactionId === id);
+    list.scrollTop = row ? top : 0;
+    const target = row ?? list.querySelector('button') ?? list;
+    target.focus({preventScroll:true});
+    target.scrollIntoView({block:'nearest'});
+  }, [selected,mode]);
+
+  if (!index) return <section className="rounded-xl border bg-white p-3 text-xs" role={error ? 'alert' : 'status'}>{error ? <>{error} <button className="rounded border p-2" onClick={()=>{setError('');retry(n=>n+1)}}>Thử tải lại kho phản ứng</button></> : 'Đang tải kho phản ứng có nguồn…'}</section>;
   const button = 'rounded border border-teal-300 bg-white px-3 py-2 text-left font-semibold text-teal-900 disabled:opacity-40';
   const field = 'w-full rounded border border-slate-300 bg-white p-2 text-slate-900';
 
@@ -152,7 +173,7 @@ export default function ReactionCatalogPanel() {
 
     {mode === 'catalog' && (selected ? <article className="space-y-3 rounded border bg-white p-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <button className={button} onClick={() => { setSelected(null); setLaunchFeedback(''); }}>← Kết quả tra cứu</button>
+        <button ref={back} className={button} onClick={() => { setSelected(null); setLaunchFeedback(''); }}>← Kết quả tra cứu</button>
         <button className={button} aria-pressed={saved.has(selected.id)} onClick={()=>toggleSave(selected.id)}>
           {saved.has(selected.id)?'★ Bỏ lưu':'☆ Lưu phản ứng'}
         </button>
@@ -204,36 +225,36 @@ export default function ReactionCatalogPanel() {
       <p className="text-slate-600">Nguồn đối chiếu theo họ phản ứng; chưa hiệu chuẩn riêng tốc độ, nhiệt hoặc cường độ màu cho từng mẫu.</p>
       <ul className="space-y-1">{selected.evidence.sourceIds.map(id => <li key={id}><a className="text-teal-800 underline" href={index.catalog.sources[id].url} target="_blank" rel="noreferrer">{index.catalog.sources[id].title}</a></li>)}</ul>
     </article> : <>
-      <label className="block space-y-1"><span>Tìm chất, cặp chất tham gia hoặc hiện tượng</span><input className={field} aria-label="Tìm trong kho phản ứng" value={query} placeholder="CuSO4, Fe + HCl, kết tủa…" onChange={event => { setQuery(event.target.value); setPage(0); }} /></label>
-      <label className="block space-y-1"><span>Nhóm phản ứng</span><select className={field} value={family} aria-label="Nhóm trong kho phản ứng" onChange={event => { setFamily(event.target.value); setPage(0); }}>
+      <label className="block space-y-1"><span>Tìm chất, cặp chất tham gia hoặc hiện tượng</span><input className={field} aria-label="Tìm trong kho phản ứng" value={query} placeholder="CuSO4, Fe + HCl, kết tủa…" onChange={event => { setQuery(event.target.value); setPage(0); results.current?.scrollTo(0,0); }} /></label>
+      <label className="block space-y-1"><span>Nhóm phản ứng</span><select className={field} value={family} aria-label="Nhóm trong kho phản ứng" onChange={event => { setFamily(event.target.value); setPage(0); results.current?.scrollTo(0,0); }}>
         <option value="all">Tất cả nhóm</option>{families.map(([key, title]) => <option key={key} value={key}>{title} ({index.catalog.counts.families[key]})</option>)}
       </select></label>
       <div className="flex flex-wrap gap-1.5" role="group" aria-label="Lọc theo hiện tượng">
-        {filters.map(f=><button key={f} aria-pressed={filter===f} onClick={()=>{setFilter(f);setPage(0)}}
+        {filters.map(f=><button key={f} aria-pressed={filter===f} onClick={()=>{setFilter(f);setPage(0);results.current?.scrollTo(0,0)}}
           className={`rounded-full border px-3 py-2 font-semibold transition-colors ${filter===f?'border-teal-800 bg-teal-800 text-white':'border-teal-200 bg-white text-teal-900 hover:border-teal-600'}`}>
           {f}{f==='★ Đã lưu'?` (${saved.size})`:''}
         </button>)}
       </div>
       <p role="status">{matches.total.toLocaleString('vi-VN')} kết quả · {matches.total ? `${page * PAGE_SIZE + 1}–${Math.min((page + 1) * PAGE_SIZE, matches.total)}` : '0'}</p>
-      <div className="max-h-96 space-y-2 overflow-y-auto">{matches.entries.map(entry => <button key={entry.id} className="block w-full rounded border bg-white p-2 text-left hover:border-teal-600" onClick={() => setSelected(entry)}>
+      <div ref={results} tabIndex={-1} aria-label="Kết quả tra cứu" role="group" className="max-h-96 space-y-2 overflow-y-auto">{matches.entries.map(entry => <button key={entry.id} data-reaction-id={entry.id} className="block w-full rounded border bg-white p-2 text-left hover:border-teal-600" onClick={() => { previous.current={id:entry.id,top:results.current?.scrollTop ?? 0}; setSelected(entry); }}>
         <span className="block break-words font-mono">{entry.equation}</span><span className="text-slate-500">{saved.has(entry.id)?'★ ':''}{entry.topic_vi} · {entry.evidence.type === 'family-rule' ? 'Theo quy tắc' : 'Đã mô tả'}</span>
         <span className="block text-teal-800">{[heated(entry)&&'Cần đun',entry.effects.gases.length>0&&'Thoát khí',entry.effects.solids.length>0&&'Tạo chất rắn'].filter(Boolean).join(' · ')}</span>
       </button>)}</div>
-      <div className="flex justify-between gap-2"><button className={button} disabled={page === 0} onClick={() => setPage(value => value - 1)}>Trang trước</button><button className={button} disabled={(page + 1) * PAGE_SIZE >= matches.total} onClick={() => setPage(value => value + 1)}>Trang sau</button></div>
+      <div className="flex justify-between gap-2"><button className={button} disabled={page === 0} onClick={() => { setPage(value => value - 1); results.current?.scrollTo(0,0); }}>Trang trước</button><button className={button} disabled={(page + 1) * PAGE_SIZE >= matches.total} onClick={() => { setPage(value => value + 1); results.current?.scrollTo(0,0); }}>Trang sau</button></div>
     </>)}
 
     {mode === 'chain' && <div className="space-y-3">
       <button className={button} aria-expanded={examplesOpen} onClick={() => setExamplesOpen(value => !value)}>{examplesOpen ? 'Ẩn chuỗi mẫu' : 'Mở kho chuỗi mẫu 3 bước'}</button>
       {examplesOpen && <React.Suspense fallback={<p>Đang mở chuỗi mẫu…</p>}><ReactionChainExamples onSelect={substances => {setChainInput(substances.join(' -> '));setChain(analyzeChain(index, substances));}} /></React.Suspense>}
-      <form className="space-y-2 rounded border bg-white p-2" onSubmit={event => { event.preventDefault(); setChain(analyzeChain(index, chainInput)); }}>
+      <form className="space-y-2 rounded border bg-white p-2" onChange={()=>setChain(null)} onSubmit={event => { event.preventDefault(); setChain(analyzeChain(index, chainInput)); }}>
         <label className="block space-y-1"><span className="font-semibold">Phân tích các bước đã biết</span><textarea className={field} aria-label="Chuỗi chất cần phân tích" rows={3} value={chainInput} onChange={event => setChainInput(event.target.value)} /></label>
         <button className={button} type="submit">Phân tích chuỗi</button>
       </form>
-      <form className="space-y-2 rounded border bg-white p-2" onSubmit={event => { event.preventDefault(); setChain(findChain(index, start, end, { minSteps })); }}>
+      <form className="space-y-2 rounded border bg-white p-2" onChange={()=>setChain(null)} onSubmit={event => { event.preventDefault(); setChain(findChain(index, start, end, { minSteps })); }}>
         <p className="font-semibold">Tìm chuỗi từ chất đầu đến chất cuối</p>
         <label className="block"><span>Chất đầu</span><input className={field} aria-label="Chất đầu của chuỗi" value={start} onChange={event => setStart(event.target.value)} /></label>
         <label className="block"><span>Chất cuối</span><input className={field} aria-label="Chất cuối của chuỗi" value={end} onChange={event => setEnd(event.target.value)} /></label>
-        <label className="block"><span>Số bước tối thiểu</span><input className={field} aria-label="Số bước tối thiểu trong lab" type="number" min={1} max={8} value={minSteps} onChange={event => setMinSteps(Number(event.target.value))} /></label>
+        <label className="block"><span>Số bước tối thiểu</span><input className={field} aria-label="Số bước tối thiểu trong lab" type="number" required min={1} max={8} value={minSteps} onChange={event => setMinSteps(Number(event.target.value))} /></label>
         <button className={button} type="submit">Tìm chuỗi</button>
       </form>
       {chain && <div className="space-y-3" aria-live="polite">

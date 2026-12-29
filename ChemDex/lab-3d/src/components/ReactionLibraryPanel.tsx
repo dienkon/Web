@@ -32,7 +32,16 @@ type ReactionEntry = {
   } | null };
 };
 
+function searchText(value: string) {
+  return value.trim().toLocaleLowerCase('vi').normalize('NFKD')
+    .replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/\s+/g, ' ');
+}
+
 export default function ReactionLibraryPanel() {
+  const [catalogOpened, setCatalogOpened] = useState(false);
+  const [attempt, retry] = useState(0);
+  const lastLesson = React.useRef<HTMLButtonElement | null>(null);
+  const back = React.useRef<HTMLButtonElement>(null);
   const [tab, setTab] = useState(0);
   const [entries, setEntries] = useState<ReactionEntry[]>([]);
   const [error, setError] = useState(false);
@@ -47,17 +56,26 @@ export default function ReactionLibraryPanel() {
       if (mounted) setEntries(module.default.reactions as ReactionEntry[]);
     }).catch(() => { if (mounted) setError(true); });
     return () => { mounted = false; };
-  }, []);
+  }, [attempt]);
 
   const topics = useMemo(() => [...new Set(entries.map(entry => entry.topic_vi))], [entries]);
+  const searchable = useMemo(() => entries.map(entry => ({
+    entry, text: searchText([entry.title_vi,entry.equation,entry.observation_vi,entry.topic_vi].join(' '))
+  })), [entries]);
   const matches = useMemo(() => {
-    const normalized = query.toLocaleLowerCase('vi').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd');
-    return entries.filter(entry => {
-      const text = `${entry.title_vi} ${entry.equation} ${entry.observation_vi} ${entry.topic_vi}`
-        .toLocaleLowerCase('vi').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd');
-      return (topic === 'all' || entry.topic_vi === topic) && text.includes(normalized);
-    });
-  }, [entries, query, topic]);
+    const normalized = searchText(query);
+    return searchable.filter(({entry,text}) =>
+      (topic === 'all' || entry.topic_vi === topic) && text.includes(normalized)
+    ).map(({entry}) => entry);
+  }, [searchable, query, topic]);
+  React.useLayoutEffect(() => {
+    if (selectedId) back.current?.focus();
+    else if (lastLesson.current) {
+      lastLesson.current.focus({preventScroll:true});
+      lastLesson.current.scrollIntoView({block:'nearest'});
+      lastLesson.current = null;
+    }
+  }, [selectedId]);
   const selected = entries.find(entry => entry.id === selectedId);
 
   const links = useMemo(() => new Map(entries.map(entry => [entry.id,resolveAutoExperiment(entry.equation)])),[entries]);
@@ -65,22 +83,27 @@ export default function ReactionLibraryPanel() {
   return <>
     <div className="grid grid-cols-3 gap-1 rounded-xl bg-slate-100 p-1 text-xs" role="group" aria-label="Chọn thư viện phản ứng">
       {['Bài thực hành','Kho & chuỗi','Mẫu nhanh'].map((label,i) =>
-        <button key={label} aria-label={i === 1 ? 'Kho mở rộng & chuỗi' : label} aria-pressed={tab === i} onClick={() => setTab(i)}
+        <button key={label} aria-label={i === 1 ? 'Kho mở rộng & chuỗi' : label} aria-pressed={tab === i} onClick={() => { if (i === 1) setCatalogOpened(true); setTab(i); }}
           className={`rounded-lg py-2 font-semibold transition-colors ${tab === i ? 'bg-white text-teal-800 shadow-sm' : 'text-slate-600 hover:bg-slate-200'}`}>{label}</button>)}
     </div>
-    {tab === 2 ? <ReactionQuickStartPanel /> : tab === 1 ? <React.Suspense fallback={<p>Đang mở kho phản ứng…</p>}><ReactionCatalogPanel /></React.Suspense> : <section className="space-y-3 rounded-xl border border-slate-200 bg-white p-3 text-xs">
+    {tab === 2 && <ReactionQuickStartPanel />}
+    {catalogOpened && <React.Activity mode={tab === 1 ? 'visible' : 'hidden'}>
+      <React.Suspense fallback={<p>Đang mở kho phản ứng…</p>}><ReactionCatalogPanel /></React.Suspense>
+    </React.Activity>}
+    <React.Activity mode={tab === 0 ? 'visible' : 'hidden'}>
+    <section className="space-y-3 rounded-xl border border-slate-200 bg-white p-3 text-xs">
     <h3 className="font-bold text-teal-900">Thư viện phản ứng THPT · {entries.length || '…'} mục</h3>
 
-    {error && <p role="alert">Không tải được dữ liệu. Hãy mở lại bảng hướng dẫn để thử lại.</p>}
-    {!selected ? <>
+    {error && <p role="alert">Không tải được bài thực hành. <button className="rounded border p-2" onClick={()=>{setError(false);retry(n=>n+1)}}>Thử tải lại</button></p>}
+    <React.Activity mode={selected ? 'hidden' : 'visible'}>
       <input aria-label="Tìm phản ứng" value={query} onChange={event => setQuery(event.target.value)}
         placeholder="Tìm công thức, hiện tượng, chủ đề…" className="w-full rounded-lg border border-slate-200 p-2 bg-white focus:border-cyan-600" />
       <select aria-label="Lọc chủ đề" value={topic} onChange={event => setTopic(event.target.value)} className="w-full rounded-lg border border-slate-200 p-2 bg-white focus:border-cyan-600">
         <option value="all">Tất cả chủ đề ({matches.length})</option>
         {topics.map(value => <option key={value} value={value}>{value}</option>)}
       </select>
-      <div className="max-h-80 overflow-y-auto space-y-1.5">
-        {matches.map(entry => <button key={entry.id} onClick={() => { setSelectedId(entry.id); setStep(0); }}
+      <div key={JSON.stringify([query,topic])} className="max-h-80 overflow-y-auto space-y-1.5">
+        {matches.map(entry => <button key={entry.id} data-lesson-id={entry.id} onClick={event => { lastLesson.current=event.currentTarget; setSelectedId(entry.id); setStep(0); }}
           className="block w-full rounded-lg border border-slate-100 bg-slate-50 p-2.5 text-left hover:border-teal-500 hover:bg-teal-50">
           <span className="flex items-center justify-between gap-1 font-semibold text-slate-900">
             <span className="min-w-0 break-words">{entry.title_vi}</span>
@@ -88,10 +111,11 @@ export default function ReactionLibraryPanel() {
           </span>
           <span className="mt-1 line-clamp-2 text-[11px] leading-relaxed text-slate-600">{entry.observation_vi || entry.topic_vi}</span>
         </button>)}
-        {entries.length > 0 && matches.length === 0 && <p>Không có phản ứng phù hợp.</p>}
+        {entries.length > 0 && matches.length === 0 && <p>Không có phản ứng phù hợp. <button className="rounded border p-2" onClick={()=>{setQuery('');setTopic('all')}}>Xóa bộ lọc</button></p>}
       </div>
-    </> : <article className="space-y-3">
-      <button onClick={() => setSelectedId(null)} className="font-semibold text-teal-800">← Danh mục</button>
+    </React.Activity>
+    {selected && <article className="space-y-3">
+      <button ref={back} onClick={() => setSelectedId(null)} className="font-semibold text-teal-800">← Danh mục</button>
       <ChemicalEquationCard
         equation={selected.equation}
         condition={selected.conditions.catalyst || (selected.conditions.minTemp_c !== undefined ? `${selected.conditions.minTemp_c} °C` : undefined)}
@@ -147,6 +171,7 @@ export default function ReactionLibraryPanel() {
       {!!selected.effects.after?.gasesOffgassed?.length && <p>Khí: {selected.effects.after.gasesOffgassed.map(gas => gas.species).join(', ')}</p>}
       {selected.effects.timeWarp && <p className="text-amber-900">Giả định thời gian minh họa: {selected.effects.timeWarp.note_vi ?? `${selected.effects.timeWarp.physical_s} giây`}. Chưa hiệu chuẩn thực nghiệm; tốc độ đồng hồ được chọn trên thanh điều khiển.</p>}
     </article>}
-  </section>}
+  </section>
+  </React.Activity>
   </>;
 }

@@ -13,7 +13,10 @@ export const MeasurementHUD = React.memo(function MeasurementHUD() {
   const palette = useRef<HTMLDetailsElement>(null);
   const setActiveTool = (tool: ReturnType<typeof useAppStore.getState>['activeTool']) => {
     useAppStore.getState().setActiveTool(tool);
-    if (palette.current) palette.current.open = false;
+    if (palette.current) {
+      palette.current.open = false;
+      palette.current.querySelector('summary')?.focus({preventScroll:true});
+    }
   };
   const spillCount = useAppStore(state => Object.keys(state.spills || {}).length);
   const timeScale = useAppStore(state => state.timeScale);
@@ -25,6 +28,12 @@ export const MeasurementHUD = React.memo(function MeasurementHUD() {
   const acidity = observation.ph !== null && observation.referenceTemperature_c !== null
     ? solutionAcidity(observation.ph, observation.referenceTemperature_c) : null;
 
+  const sampleName = vessel && !vessel.isShattered ? vessel.name : t('No intact vessel selected', 'Chưa chọn bình nguyên vẹn');
+  const sampleId = React.useId();
+  const medium = acidity === 'acidic' ? t('Acidic','Axit') : acidity === 'basic' ? t('Basic','Bazơ')
+    : acidity === 'neutral' ? t('Neutral','Trung tính') : '';
+  const valueOrMissing = (n:number, label:string) => Number.isFinite(n) ? label : t('Unavailable','Chưa có số đo');
+
   return (
     <details ref={palette} className="lab-measurement-palette pointer-events-auto" onKeyDown={event => {
       if (event.key === 'Escape' && palette.current) { palette.current.open = false; palette.current.querySelector('summary')?.focus(); }
@@ -35,13 +44,17 @@ export const MeasurementHUD = React.memo(function MeasurementHUD() {
         {vessel && Number.isFinite(temp) && (
           <span className="hidden sm:inline-flex items-center gap-1 rounded-full bg-slate-100 px-2 py-0.5 font-mono text-[10px] font-semibold text-slate-600">
             {formatTemperature(temp, 'C')}
-            {Number.isFinite(ph) && <span className="text-slate-400">· pH {formatPH(ph)}</span>}
+            {Number.isFinite(ph) && <span className="text-slate-600">· pH {formatPH(ph)}</span>}
           </span>
         )}
         {activeTool !== 'none' && <span className="h-1.5 w-1.5 rounded-full bg-blue-600" />}
         <ChevronDown size={12} className="text-slate-400" />
       </summary>
       <div className="lab-measurement-grid">
+      <div id={sampleId} className="col-span-2 min-w-0 break-words text-xs font-semibold text-slate-700">
+        {sampleName}
+        {medium && <span className="block font-normal">{medium} · {t('pH reference','pH tham chiếu')} {formatTemperature(observation.referenceTemperature_c ?? NaN, 'C')}</span>}
+      </div>
       {/* Interactive Pipette / Dropper */}
       <button
         onClick={() => setActiveTool(activeTool === 'pipette' ? 'none' : 'pipette')} aria-pressed={activeTool === 'pipette'}
@@ -106,7 +119,8 @@ export const MeasurementHUD = React.memo(function MeasurementHUD() {
         }`}
         title={observation.thermometerPoint ? t('Sample temperature; probe has a response delay', 'Nhiệt độ mẫu; đầu đo có độ trễ')
           : t('Vessel state temperature; probe is not immersed', 'Nhiệt độ trạng thái bình; đầu đo chưa ngập trong dung dịch')}
-        aria-label="Sample temperature"
+        data-reading="temperature" aria-describedby={sampleId}
+        aria-label={t('Sample temperature', 'Nhiệt độ mẫu') + ' ' + valueOrMissing(temp,formatTemperature(temp,'C'))}
       >
         <Thermometer size={14} className={temp > 50 ? 'text-red-300 animate-pulse' : ''} />
         <span>{formatTemperature(temp, 'C')}</span>
@@ -119,7 +133,8 @@ export const MeasurementHUD = React.memo(function MeasurementHUD() {
           activeTool === 'ph_meter' ? 'bg-indigo-600 text-white shadow-sm' : 'bg-slate-100 hover:bg-slate-200 text-slate-700'
         }`}
         title={observation.ph !== null ? t('pH from the current aqueous model', 'pH theo mô hình của dung dịch hiện tại') : observation.reason}
-        aria-label="Sample pH"
+        data-reading="ph" aria-describedby={sampleId}
+        aria-label={t('Sample pH', 'pH của mẫu') + ' ' + valueOrMissing(ph,formatPH(ph))}
       >
         <Gauge size={14} />
         <span>pH {formatPH(ph)}</span>
@@ -137,7 +152,8 @@ export const MeasurementHUD = React.memo(function MeasurementHUD() {
           activeTool === 'balance' ? 'bg-emerald-600 text-white shadow-sm' : 'bg-slate-100 hover:bg-slate-200 text-slate-700'
         }`}
         title={t('Analytical Balance', 'Cân phân tích')}
-        aria-label="Sample gross mass"
+        data-reading="mass" aria-describedby={sampleId}
+        aria-label={t('Sample gross mass', 'Tổng khối lượng bình và mẫu') + ' ' + valueOrMissing(mass,formatMass(mass,'g'))}
       >
         <Scale size={14} />
         <span>{formatMass(mass, 'g')}</span>

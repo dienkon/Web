@@ -32,9 +32,10 @@ try {
     const { useAppStore: store } = await import('/src/store/useAppStore.ts');
     store.setState({ selectedVesselId: null });
   });
-  assert.match(await page.getByRole('button', { name: 'Sample temperature', exact: true }).innerText(), /—/);
-  assert.match(await page.getByRole('button', { name: 'Sample pH', exact: true }).innerText(), /---/);
-  assert.match(await page.getByRole('button', { name: 'Sample gross mass', exact: true }).innerText(), /—/);
+  await page.locator('.lab-measurement-palette summary').click();
+  assert.match(await page.locator('[data-reading=temperature]').innerText(), /—/);
+  assert.match(await page.locator('[data-reading=ph]').innerText(), /---/);
+  assert.match(await page.locator('[data-reading=mass]').innerText(), /—/);
   report.phases.push({ name: 'no-selection', unavailableReadings: true });
 
   const setSample = async kind => page.evaluate(async ({ id, kind }) => {
@@ -67,7 +68,7 @@ try {
   const copper = await setSample('copper');
   assert(copper.ph > 0 && copper.ph < 7);
   await page.waitForTimeout(1000);
-  assert.match(await page.getByRole('button', { name: 'Sample pH', exact: true }).innerText(), new RegExp(copper.ph.toFixed(2).replace('.', '\\.')));
+  assert.match(await page.locator('[data-reading=ph]').innerText(), new RegExp(copper.ph.toFixed(2).replace('.', '\\.')));
   const probe = await object('tool-ph_meter'), lcd = await object('ph-probe-reading');
   assert.equal(lcd.text, `pH ${copper.ph.toFixed(2)}`);
   assert(Math.abs(probe.position[1] - 0.68 - copper.phPoint[1]) < 0.01, 'The actual pH bulb must be inside the liquid');
@@ -75,7 +76,7 @@ try {
   report.phases.push({ name: 'fresh-copper-while-paused', ph: copper.ph, lcd: lcd.text, immersed: true });
   for (const kind of ['oil', 'dry', 'sealed']) {
     await setSample(kind); await page.waitForTimeout(300);
-    assert.match(await page.getByRole('button', { name: 'Sample pH', exact: true }).innerText(), /---/);
+    assert.match(await page.locator('[data-reading=ph]').innerText(), /---/);
     assert.equal((await object('ph-probe-reading')).text, 'pH ---');
     report.phases.push({ name: `${kind}-has-no-ph`, unavailableReadings: true });
   }
@@ -151,7 +152,7 @@ try {
   }, id);
   assert(shock.ok && shock.shattered); assert.equal(shock.spill_g, 1); assert.equal(shock.remainder_g, 1);
   await page.waitForTimeout(300);
-  assert.match(await page.getByRole('button', { name: 'Sample pH', exact: true }).innerText(), /---/);
+  assert.match(await page.locator('[data-reading=ph]').innerText(), /---/);
   await page.screenshot({ path: path.join(output, '03-contact-breakage.png') });
   report.phases.push({ name: 'pipette-hot-glass-breakage', ...shock });
   await page.getByRole('combobox', { name: 'Bình đích VFX Studio', exact: true }).selectOption(id);
