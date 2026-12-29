@@ -1,3 +1,4 @@
+import { BenchContacts, SlateSurface } from '../../render/BenchContacts';
 import {watchInterruption} from './interactions/watchInterruption';
 import {RodPalette,RodTargets} from './interactions/RodControls';
 import React, { useEffect, useMemo, useRef } from 'react';
@@ -1023,14 +1024,14 @@ export function LabScene() {
           >
             <boxGeometry args={[LAB_GEOMETRY.tableHalfWidth_scene * 2, LAB_GEOMETRY.tableThickness_scene, LAB_GEOMETRY.tableHalfDepth_scene * 2]} />
             {/* Authentic Non-glare Monochromatic Chemical-Resistant Solid Phenolic Resin Workbench Top */}
-            <meshStandardMaterial 
+            {effectiveTier === 'potato' ? <SlateSurface /> : <meshStandardMaterial
               color="#1e293b" 
               roughness={0.34}
               metalness={0.08}
               normalMap={noiseNormalMap}
               normalScale={BENCH_NORMAL_SCALE}
               envMapIntensity={0.55}
-            />
+            />}
           </mesh>
           {/* Front Protective Stainless Steel Edge Trim */}
           <mesh position={[0, 0, 6.78]} raycast={NOOP_RAYCAST}>
@@ -1073,14 +1074,14 @@ export function LabScene() {
         <group position={[0, 0, -7]}>
           <mesh position={[0, 8, 0]} receiveShadow raycast={NOOP_RAYCAST}>
             <planeGeometry args={[44, 20]} />
-            <meshStandardMaterial 
+            {effectiveTier === 'potato' ? <meshBasicMaterial color="#cbd4dd" map={tileMap} toneMapped={false}/> : <meshStandardMaterial
               map={tileMap} 
               normalMap={tileNormal}
               normalScale={TILE_NORMAL_SCALE}
               roughness={0.3}
               metalness={0.04}
               envMapIntensity={0.7}
-            />
+            />}
           </mesh>
           
           {/* Laboratory Window with bright sunny sky gradient and open perimeter frame */}
@@ -1139,7 +1140,7 @@ export function LabScene() {
         {/* Reagent Shelf */}
         <mesh position={[0, LAB_GEOMETRY.floor_scene, 0]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow raycast={NOOP_RAYCAST}>
           <planeGeometry args={[80, 80]} />
-          <meshStandardMaterial color="#d5dce4" roughness={0.85} />
+          {effectiveTier === 'potato' ? <meshBasicMaterial color="#bcc6cf"/> : <meshStandardMaterial color="#d5dce4" roughness={0.85} />}
         </mesh>
         <mesh position={[-9, 2.2, -6.0]} receiveShadow raycast={NOOP_RAYCAST}>
           <boxGeometry args={[7.5, 0.2, 1.2]} />
@@ -1167,6 +1168,7 @@ export function LabScene() {
         {/* Persistent 3D Interactive Gas Delivery Tubes & Pressurized Cylinders */}
         <GasDeliveryTubeRenderer />
 
+        {effectiveTier === 'potato' && <BenchContacts />}
         {qualitySettings.shadowBudget >= 512 && (
           <ContactShadows resolution={qualitySettings.shadowBudget} />
         )}

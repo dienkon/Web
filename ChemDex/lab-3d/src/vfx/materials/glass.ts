@@ -73,41 +73,39 @@ export function getGlassMaterials(tier: QualityTier): GlassMaterialSet {
     return set;
   }
 
-  // Low/Potato Tier: Crystal-clear 2-layer borosilicate without muddy double-sided overdraw
-  const lowFront = new THREE.MeshStandardMaterial({
-    color: '#f8fdff',
-    transparent: true,
-    opacity: 0.055,
-    roughness: 0.04,
-    metalness: 0.06,
-    envMapIntensity: 1.6,
-    side: THREE.FrontSide,
-    depthWrite: false,
-  });
 
-  lowFront.onBeforeCompile = (shader) => {
-    shader.fragmentShader = shader.fragmentShader.replace(
+  // Approximate studio lights in view space on devices without an HDR environment.
+  const lowFront = new THREE.MeshBasicMaterial({
+    color: '#e8f9ff', transparent: true, opacity: .04,
+    side: THREE.FrontSide, depthWrite: false,
+  });
+  lowFront.onBeforeCompile = shader => {
+    const varyings = 'varying vec3 glassEye; varying vec3 glassNormal; varying float lipWeight;\n';
+    shader.vertexShader = varyings + shader.vertexShader.replace(
+      '#include <project_vertex>',
+      '#include <project_vertex>\nglassEye = -mvPosition.xyz; glassNormal = normalMatrix * normal; lipWeight = step(.0,position.y)*smoothstep(.55,.96,normal.y);'
+    );
+    shader.fragmentShader = varyings + shader.fragmentShader.replace(
       '#include <dithering_fragment>',
       `
       #include <dithering_fragment>
-      vec3 viewDir = normalize(vViewPosition);
-      float fresnel = 1.0 - abs(dot(viewDir, normal));
-      fresnel = pow(fresnel, 3.5);
-      gl_FragColor.rgb += vec3(0.94, 0.98, 1.0) * fresnel * 0.95;
-      gl_FragColor.a = mix(0.045, 0.60, fresnel);
+      vec3 V = normalize(glassEye), N = normalize(glassNormal);
+      vec3 R = reflect(-V,N);
+      float grazing = 1. - min(1.,abs(dot(V,N)));
+      float edge = grazing*grazing*grazing;
+      float strip = 1.-smoothstep(.009,.061,abs(R.x+.74));
+      float fill = 1.-smoothstep(.012,.14,abs(R.x-.66));
+      float glint = (.23*strip+.095*fill)*smoothstep(-.24,.18,R.z);
+      gl_FragColor.rgb = mix(gl_FragColor.rgb,vec3(.76,.94,1.),edge);
+      gl_FragColor.a = mix(.031,.65,edge)+glint+lipWeight*(.17+.12*abs(V.y));
       `
     );
   };
-  lowFront.customProgramCacheKey = () => 'chemdex-borosilicate-low-front-v2';
+  lowFront.customProgramCacheKey = () => 'chemdex-glass-strips-v2';
 
-  const lowBack = new THREE.MeshStandardMaterial({
-    color: '#f8fdff',
-    transparent: true,
-    opacity: 0.028,
-    roughness: 0.06,
-    metalness: 0.04,
-    side: THREE.BackSide,
-    depthWrite: false,
+  const lowBack = new THREE.MeshBasicMaterial({
+    color: '#e3f7ff', transparent: true, opacity: .023,
+    side: THREE.BackSide, depthWrite: false,
   });
 
   const set = { front: lowFront, back: lowBack };
