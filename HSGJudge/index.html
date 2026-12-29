@@ -21,8 +21,8 @@
   <script src="./vendor/codemirror/closebrackets.js"></script>
   <script src="./vendor/codemirror/active-line.js"></script>
 
-  <link rel="stylesheet" href="./styles.css?v=20261229c" />
-  <script type="module" src="./app.js?v=20261229c"></script>
+  <link rel="stylesheet" href="./styles.css?v=20261230a" />
+  <script type="module" src="./app.js?v=20261230a"></script>
 </head>
 <body>
 
@@ -35,8 +35,9 @@
       </a>
       <nav class="nav-links" id="mainNav">
         <a class="nav-link" href="#/home" data-route="home">Trang chủ</a>
+        <a class="nav-link" href="#/map" data-route="map">🗺 Bản đồ</a>
         <a class="nav-link" href="#/roadmap" data-route="roadmap">🧭 Lộ trình</a>
-        <a class="nav-link" href="#/problems" data-route="problems">Bài tập</a>
+        <a class="nav-link" href="#/problems" data-route="problems">📚 Bài tập</a>
         <a class="nav-link" href="#/contests" data-route="contests">Kỳ thi</a>
         <a class="nav-link" href="#/submissions" data-route="submissions">Bài nộp</a>
         <a class="nav-link" href="#/standings" data-route="standings">🏆 Xếp hạng</a>
@@ -52,6 +53,12 @@
         <span id="contestTimerLabel">Đề 01 · 03:00:00</span>
         <button id="btnStopTimer" class="btn btn-sm" style="padding:1px 6px;font-size:11px;">Dừng</button>
       </div>
+
+      <button id="btnCmdPalette" class="cmd-trigger-btn" title="Tìm nhanh 782 bài tập, 16 dạng bài & lệnh (Ctrl + K)">
+        <span>🔍</span>
+        <span class="cmd-trigger-lbl">Tìm nhanh</span>
+        <kbd>Ctrl+K</kbd>
+      </button>
 
       <button id="engineBadgeBtn" class="engine-badge" title="Cấu hình máy chủ chấm C++17">
         <span class="dot"></span>

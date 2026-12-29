@@ -544,6 +544,7 @@ const server = http.createServer(async (req, res) => {
         maxMemMB: Number(maxMemMB.toFixed(2)),
         problem,
         code: body.code,
+        ...(body.aiAudit && typeof body.aiAudit === 'object' ? { aiAudit: body.aiAudit } : {}),
       };
 
       const db = readSubmissionsDb();

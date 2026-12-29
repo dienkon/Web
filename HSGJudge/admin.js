@@ -42,11 +42,19 @@ import {
   adminFetchLatestSubmissions,
   adminDeleteSubmission,
   adminDeleteStudentData,
+  adminFetchAiAudits,
+  adminSaveAiAuditRecord,
+  adminUpdateAiAuditReview,
+  fetchPrivateSubmissionCode,
   getQuotaStats,
   getFirestoreAuditLog,
   getCacheInventory,
   clearClientCaches,
-} from './firebase-client.js?v=20261229b';
+} from './firebase-client.js?v=20261230a';
+import {
+  analyzeSubmissionForAI,
+  getAiRiskMeta,
+} from './ai-detector.js?v=20261230a';
 
 const CRM_STATUS_META = {
   excellent: { label: '⭐ Xuất sắc', cls: 'adm-st-excellent' },
@@ -128,6 +136,20 @@ const adminState = {
 
   // Group editor state
   editingGroupId: null,
+
+  // Anti-AI Cheat Audit state (0 Firestore reads via RTDB /admin_ai_audit!)
+  aiAuditsMap: new Map(),
+  aiAuditsMode: 'rtdb',
+  aiAuditsLoaded: false,
+  aiFilterRisk: 'ALL',     // 'ALL' | 'HIGH70' | 'MED50' | 'CLEAN' | 'PENDING' | 'CONFIRMED' | 'CLEARED'
+  aiFilterUser: '',
+  aiFilterProb: '',
+  aiFilterGroup: 'ALL',
+  aiSort: 'score_desc',    // 'score_desc' | 'latest'
+  aiThreshold: 60,
+  aiBatchScanning: false,
+  aiSandboxCode: '',
+  aiSandboxResult: null,
 };
 
 let activeRoot = null;
@@ -362,14 +384,18 @@ async function ensureBaseDataLoaded(forceRefresh = false) {
       adminState.fsUsersMap = new Map(cachedFs.items.map(u => [u.uid, u]));
     }
 
-    const [roster, crmRes] = await Promise.all([
+    const [roster, crmRes, aiRes] = await Promise.all([
       adminFetchRtdbRoster(forceRefresh).catch(() => []),
       adminFetchCrm(forceRefresh).catch(() => ({ data: { groups: {}, students: {}, meta: {} }, mode: 'local' })),
+      adminFetchAiAudits(250, forceRefresh).catch(() => ({ map: new Map(), mode: 'local' })),
     ]);
 
     adminState.rosterRaw = roster;
     adminState.crmData = crmRes.data;
     adminState.crmMode = crmRes.mode;
+    adminState.aiAuditsMap = aiRes.map || new Map();
+    adminState.aiAuditsMode = aiRes.mode || 'local';
+    adminState.aiAuditsLoaded = true;
     adminState.initialized = true;
   } finally {
     adminState.loadingBase = false;
@@ -416,6 +442,8 @@ function resetAdminLocalState() {
   adminState.inspectUid = null;
   adminState.subsItems = [];
   adminState.subsLoaded = false;
+  adminState.aiAuditsMap = new Map();
+  adminState.aiAuditsLoaded = false;
 }
 
 // --------------------- Main Entry Point ---------------------
@@ -452,7 +480,7 @@ export async function renderAdminDashboard(root, ctx, routeParam = '') {
 
   if (ctx.state.route.page !== 'admin') return;
 
-  const validTabs = new Set(['students', 'overview', 'matrix', 'submissions', 'locks', 'quota']);
+  const validTabs = new Set(['students', 'overview', 'matrix', 'submissions', 'ai_guard', 'locks', 'quota']);
   const cleanParam = String(routeParam || '').trim();
   if (validTabs.has(cleanParam)) {
     adminState.activeTab = cleanParam;
@@ -482,11 +510,15 @@ function renderAdminShell() {
   const qStats = getQuotaStats();
   const inv = getCacheInventory();
 
+  const aiFlaggedCount = Array.from(adminState.aiAuditsMap.values())
+    .filter(a => Number(a.aiScore || 0) >= 60 && a.reviewStatus !== 'cleared').length;
+
   const tabs = [
     { id: 'students', icon: '👥', label: `Học sinh`, badge: String(students.length) },
     { id: 'overview', icon: '📊', label: 'Tổng quan lớp', badge: attentionCount > 0 ? `${attentionCount} ⚠` : '' },
     { id: 'matrix', icon: '📈', label: 'Ma trận điểm' },
     { id: 'submissions', icon: '📄', label: 'Bài nộp lớp' },
+    { id: 'ai_guard', icon: '🛡', label: 'Chống AI', badge: aiFlaggedCount > 0 ? `${aiFlaggedCount} 🤖` : '' },
     { id: 'locks', icon: '🔐', label: 'Khóa đáp án & Lớp' },
     { id: 'quota', icon: '⚡', label: 'Quota & Cache', badge: `${qStats.firestoreReads} FS` },
   ];
@@ -588,6 +620,8 @@ async function renderActiveTabContent(students) {
     renderMatrixTab(host, students);
   } else if (tab === 'submissions') {
     renderAdminSubmissionsTab(host, students);
+  } else if (tab === 'ai_guard') {
+    renderAdminAiGuardTab(host, students);
   } else if (tab === 'locks') {
     renderLocksAndGroupsTab(host, students);
   } else if (tab === 'quota') {
@@ -1709,10 +1743,18 @@ function renderInspSubsTab(body, stu, subs) {
     <div class="table-scroll-wrap">
       <table class="oj-table">
         <thead>
-          <tr><th>Mã nộp</th><th>Bài</th><th class="tc">Kết quả</th><th class="tc">Điểm</th><th class="tc">Tests</th><th class="tc">CPU</th><th>Thời điểm</th><th class="tc">Thao tác</th></tr>
+          <tr><th>Mã nộp</th><th>Bài</th><th class="tc">Kết quả</th><th class="tc">Điểm</th><th class="tc">Tests</th><th class="tc">🤖 AI %</th><th>Thời điểm</th><th class="tc">Thao tác</th></tr>
         </thead>
         <tbody>
-          ${filtered.length ? filtered.map(s => `
+          ${filtered.length ? filtered.map(s => {
+            const audit = adminState.aiAuditsMap.get(s.id);
+            const aiCell = audit
+              ? (() => {
+                  const rm = getAiRiskMeta(audit.aiScore);
+                  return `<span class="ai-score-pill ${rm.cls}" title="${esc(audit.topReasons || '')}">${rm.icon} ${audit.aiScore}%</span>`;
+                })()
+              : `<button type="button" class="btn btn-sm" style="padding:1px 6px;font-size:11px;" data-insp-scan-ai="${esc(s.id)}" title="Quét phân tích AI cho bài nộp này">🔍 Quét</button>`;
+            return `
             <tr>
               <td class="mono" style="font-size:11px;color:var(--text-muted);">${esc(s.id)}</td>
               <td class="mono">
@@ -1722,7 +1764,7 @@ function renderInspSubsTab(body, stu, subs) {
               <td class="tc"><span class="badge badge-${s.verdict}">${s.verdict}</span></td>
               <td class="tc mono"><strong>${Number(s.earnedPoints).toFixed(2)}/${Number(s.maxPoints).toFixed(0)}</strong></td>
               <td class="tc mono">${s.acTests}/${s.totalTests}</td>
-              <td class="tc mono">${s.maxCpuMs}ms</td>
+              <td class="tc">${aiCell}</td>
               <td style="font-size:11.8px;color:var(--text-muted);">${fmtDateTime(s.createdAt)}</td>
               <td class="tc">
                 <div style="display:flex;gap:4px;justify-content:center;">
@@ -1730,7 +1772,8 @@ function renderInspSubsTab(body, stu, subs) {
                   <button type="button" class="btn btn-sm btn-danger" data-insp-del-sub="${esc(s.id)}" title="Xóa bài nộp này">🗑</button>
                 </div>
               </td>
-            </tr>`).join('') : `
+            </tr>`;
+          }).join('') : `
             <tr><td colspan="8" class="tc" style="padding:22px;color:var(--text-muted);">Không có lượt nộp nào phù hợp.</td></tr>`}
         </tbody>
       </table>
@@ -1751,6 +1794,18 @@ function renderInspSubsTab(body, stu, subs) {
     btn.addEventListener('click', () => {
       const subMeta = subs.find(x => x.id === btn.dataset.inspViewCode);
       if (subMeta) ctx.openSubmissionDetailModal(subMeta);
+    });
+  });
+
+  body.querySelectorAll('[data-insp-scan-ai]').forEach(btn => {
+    btn.addEventListener('click', async () => {
+      const subMeta = subs.find(x => x.id === btn.dataset.inspScanAi);
+      if (!subMeta) return;
+      btn.disabled = true;
+      btn.textContent = '⏳';
+      const saved = await scanSingleSubmissionRetroactively(subMeta, ctx);
+      if (saved) renderInspSubsTab(body, stu, subs);
+      else { btn.disabled = false; btn.textContent = '🔍 Quét'; }
     });
   });
 
@@ -2469,11 +2524,19 @@ async function renderAdminSubmissionsTab(host, students) {
       <div class="table-scroll-wrap">
         <table class="oj-table">
           <thead>
-            <tr><th>Mã nộp</th><th>Học sinh</th><th>Bài</th><th class="tc">Kết quả</th><th class="tc">Điểm</th><th class="tc">Tests</th><th class="tc">CPU</th><th>Thời điểm</th><th class="tc">Quản trị</th></tr>
+            <tr><th>Mã nộp</th><th>Học sinh</th><th>Bài</th><th class="tc">Kết quả</th><th class="tc">Điểm</th><th class="tc">Tests</th><th class="tc">🤖 AI %</th><th>Thời điểm</th><th class="tc">Quản trị</th></tr>
           </thead>
           <tbody>
             ${filtered.length ? filtered.map(s => {
               const stu = stuByUid.get(s.uid);
+              const audit = adminState.aiAuditsMap.get(s.id);
+              const aiCell = audit
+                ? (() => {
+                    const rm = getAiRiskMeta(audit.aiScore);
+                    const revBadge = audit.reviewStatus === 'confirmed_ai' ? ' ⚠' : (audit.reviewStatus === 'cleared' ? ' ✓' : '');
+                    return `<button type="button" class="ai-score-pill ${rm.cls}" data-adm-open-code="${esc(s.id)}" title="${esc(audit.topReasons || '')}">${rm.icon} ${audit.aiScore}%${revBadge}</button>`;
+                  })()
+                : `<button type="button" class="btn btn-sm" style="padding:1px 7px;font-size:11px;" data-adm-scan-ai="${esc(s.id)}" title="Quét phân tích tỉ lệ AI (từ mã nguồn lưu trữ)">🔍 Quét</button>`;
               return `
                 <tr>
                   <td class="mono" style="font-size:11px;color:var(--text-muted);">${esc(s.id)}</td>
@@ -2491,7 +2554,7 @@ async function renderAdminSubmissionsTab(host, students) {
                   <td class="tc"><span class="badge badge-${s.verdict}">${s.verdict}</span></td>
                   <td class="tc mono"><strong>${Number(s.earnedPoints).toFixed(2)}/${Number(s.maxPoints).toFixed(0)}</strong></td>
                   <td class="tc mono">${s.acTests}/${s.totalTests}</td>
-                  <td class="tc mono">${s.maxCpuMs}ms</td>
+                  <td class="tc">${aiCell}</td>
                   <td style="font-size:11.8px;color:var(--text-muted);">${fmtDateTime(s.createdAt)}</td>
                   <td class="tc">
                     <div style="display:flex;gap:4px;justify-content:center;">
@@ -2557,6 +2620,17 @@ async function renderAdminSubmissionsTab(host, students) {
     b.addEventListener('click', () => {
       const subMeta = adminState.subsItems.find(x => x.id === b.dataset.admOpenCode);
       if (subMeta) ctx.openSubmissionDetailModal(subMeta);
+    });
+  });
+  host.querySelectorAll('[data-adm-scan-ai]').forEach(b => {
+    b.addEventListener('click', async () => {
+      const subMeta = adminState.subsItems.find(x => x.id === b.dataset.admScanAi);
+      if (!subMeta) return;
+      b.disabled = true;
+      b.textContent = '⏳';
+      const saved = await scanSingleSubmissionRetroactively(subMeta, ctx);
+      if (saved) renderAdminSubmissionsTab(host, students);
+      else { b.disabled = false; b.textContent = '🔍 Quét'; }
     });
   });
   host.querySelectorAll('[data-adm-del-sub]').forEach(b => {
@@ -3046,6 +3120,562 @@ function renderQuotaAndCacheTab(host, students) {
     await ensureBaseDataLoaded(true);
     ctx.showToast('🗑 Đã xóa toàn bộ Cache cục bộ!', 'info', 2200);
     renderAdminShell();
+  });
+}
+
+// ============================================================================
+//  TAB 4B: ADMIN ANTI-AI CHEAT DETECTION AUDIT CENTER (ADMIN-ONLY · NON-BLOCKING)
+// ============================================================================
+async function scanSingleSubmissionRetroactively(subMeta, ctx) {
+  try {
+    const priv = await fetchPrivateSubmissionCode(subMeta.id);
+    if (!priv || !priv.code) {
+      ctx.showToast(`⚠ Không có mã nguồn cho ${subMeta.id}`, 'warn', 2200);
+      return null;
+    }
+    let embeddedAudit = null;
+    try {
+      const parsed = priv.resultJson ? JSON.parse(priv.resultJson) : null;
+      if (parsed && parsed._aiAudit) embeddedAudit = parsed._aiAudit;
+    } catch (_) {}
+
+    const computed = embeddedAudit || analyzeSubmissionForAI(priv.code, null);
+    const saved = await adminSaveAiAuditRecord(subMeta, computed);
+    if (saved) {
+      adminState.aiAuditsMap.set(subMeta.id, saved);
+      ctx.showToast(`🛡 Quét xong ${subMeta.id}: ${saved.aiScore}% AI (${getAiRiskMeta(saved.aiScore).label})`, 'ok', 2200);
+    }
+    return saved;
+  } catch (err) {
+    ctx.showToast('⚠ Lỗi quét AI: ' + err.message, 'warn', 2600);
+    return null;
+  }
+}
+
+async function renderAdminAiGuardTab(host, students) {
+  const ctx = activeCtx;
+  const esc = ctx.escapeHtml;
+
+  if (!adminState.subsLoaded) {
+    await ensureAdminSubsLoaded(false).catch(() => {});
+  }
+
+  const stuByUid = new Map(students.map(s => [s.uid, s]));
+  const groups = Object.values(adminState.crmData?.groups || {}).sort((a, b) => a.name.localeCompare(b.name, 'vi'));
+  const allAudits = Array.from(adminState.aiAuditsMap.values());
+  const unscannedSubs = adminState.subsItems.filter(s => !adminState.aiAuditsMap.has(s.id));
+
+  // KPI calculations
+  const totalAudits = allAudits.length;
+  const highCount = allAudits.filter(a => Number(a.aiScore || 0) >= 70 && a.reviewStatus !== 'cleared').length;
+  const medCount = allAudits.filter(a => Number(a.aiScore || 0) >= 50 && Number(a.aiScore || 0) < 70 && a.reviewStatus !== 'cleared').length;
+  const cleanCount = allAudits.filter(a => Number(a.aiScore || 0) < 50 || a.reviewStatus === 'cleared').length;
+  const confirmedCount = allAudits.filter(a => a.reviewStatus === 'confirmed_ai').length;
+  const clearedCount = allAudits.filter(a => a.reviewStatus === 'cleared').length;
+
+  // Clone / Identical Structure Fingerprint Groups (same probCode + same fingerprint across >=2 distinct students)
+  const fpMap = new Map();
+  for (const a of allAudits) {
+    if (!a.codeFingerprint) continue;
+    const key = `${a.probCode}::${a.codeFingerprint}`;
+    if (!fpMap.has(key)) fpMap.set(key, { probCode: a.probCode, fp: a.codeFingerprint, items: [], users: new Set() });
+    const slot = fpMap.get(key);
+    slot.items.push(a);
+    slot.users.add(a.username);
+  }
+  const cloneClusters = Array.from(fpMap.values()).filter(c => c.users.size >= 2);
+
+  // Student Watchlist (students with >= 1 audit >= 50% not cleared)
+  const userRiskMap = new Map();
+  for (const a of allAudits) {
+    if (a.reviewStatus === 'cleared') continue;
+    const sc = Number(a.aiScore || 0);
+    if (!userRiskMap.has(a.uid)) {
+      userRiskMap.set(a.uid, {
+        uid: a.uid,
+        username: a.username,
+        displayName: a.displayName || a.username,
+        maxScore: 0,
+        sumScore: 0,
+        total: 0,
+        flagged: 0,
+        confirmed: 0,
+        latestTs: 0,
+      });
+    }
+    const r = userRiskMap.get(a.uid);
+    r.total++;
+    r.sumScore += sc;
+    if (sc > r.maxScore) r.maxScore = sc;
+    if (sc >= 50) r.flagged++;
+    if (a.reviewStatus === 'confirmed_ai') r.confirmed++;
+    if (Number(a.ts || 0) > r.latestTs) r.latestTs = Number(a.ts || 0);
+  }
+  const watchlist = Array.from(userRiskMap.values())
+    .filter(r => r.flagged > 0 || r.confirmed > 0)
+    .sort((a, b) => (b.confirmed - a.confirmed) || (b.maxScore - a.maxScore) || (b.flagged - a.flagged))
+    .slice(0, 8);
+
+  // Apply filters to audit list
+  const uq = adminState.aiFilterUser.trim().toLowerCase();
+  const pq = adminState.aiFilterProb.trim().toLowerCase();
+  const filtered = allAudits.filter(a => {
+    const sc = Number(a.aiScore || 0);
+    const rf = adminState.aiFilterRisk;
+    if (rf === 'HIGH70' && !(sc >= 70 && a.reviewStatus !== 'cleared')) return false;
+    if (rf === 'MED50' && !(sc >= 50 && a.reviewStatus !== 'cleared')) return false;
+    if (rf === 'CLEAN' && !(sc < 50 || a.reviewStatus === 'cleared')) return false;
+    if (rf === 'PENDING' && !(sc >= 50 && (!a.reviewStatus || a.reviewStatus === 'pending'))) return false;
+    if (rf === 'CONFIRMED' && a.reviewStatus !== 'confirmed_ai') return false;
+    if (rf === 'CLEARED' && a.reviewStatus !== 'cleared') return false;
+    if (uq && !`${a.username} ${a.displayName}`.toLowerCase().includes(uq)) return false;
+    if (pq && !`${a.probCode} ${a.examId}`.toLowerCase().includes(pq)) return false;
+    if (adminState.aiFilterGroup !== 'ALL') {
+      const stu = stuByUid.get(a.uid);
+      const grp = stu?.classGroup || '';
+      if (adminState.aiFilterGroup === 'UNASSIGNED' && grp) return false;
+      if (adminState.aiFilterGroup !== 'UNASSIGNED' && grp !== adminState.aiFilterGroup) return false;
+    }
+    return true;
+  });
+
+  filtered.sort((a, b) => {
+    if (adminState.aiSort === 'score_desc') {
+      return (Number(b.aiScore || 0) - Number(a.aiScore || 0)) || (Number(b.ts || 0) - Number(a.ts || 0));
+    }
+    return Number(b.ts || 0) - Number(a.ts || 0);
+  });
+
+  const reviewLabel = (st) => {
+    if (st === 'confirmed_ai') return '<span class="badge badge-WA">⚠ Xác nhận AI</span>';
+    if (st === 'cleared') return '<span class="badge badge-AC">✅ Đã minh oan</span>';
+    if (st === 'noted') return '<span class="badge badge-TLE">📝 Đã ghi chú</span>';
+    return '<span class="tag-chip">Chưa duyệt</span>';
+  };
+
+  const sandboxRes = adminState.aiSandboxResult;
+  const sandboxResultHtml = sandboxRes ? (() => {
+    const rm = getAiRiskMeta(sandboxRes.score);
+    return `
+      <div class="ai-sandbox-result">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:10px;">
+          <div style="display:flex;align-items:center;gap:10px;">
+            <span class="ai-score-giant ${rm.cls}">${rm.icon} ${sandboxRes.score}%</span>
+            <div>
+              <strong style="color:var(--text-strong);font-size:14.5px;">${esc(rm.label)}</strong>
+              <div style="font-size:12px;color:var(--text-muted);">
+                Phân tích tĩnh (Static): <strong>${sandboxRes.staticScore}%</strong> ·
+                Độ tin cậy: <strong>${sandboxRes.confidence.toUpperCase()}</strong> ·
+                ${sandboxRes.metrics.activeCodeLines} dòng lệnh · ${sandboxRes.metrics.commentLines} dòng chú thích
+              </div>
+            </div>
+          </div>
+          <span class="tag-chip mono">FP: ${esc(sandboxRes.codeFingerprint || 'N/A')}</span>
+        </div>
+        <div class="ai-meter-bar" style="height:10px;margin-bottom:12px;">
+          <div class="ai-meter-fill ${rm.cls}" style="width:${sandboxRes.score}%;"></div>
+        </div>
+        <div class="ai-signals-list">
+          ${sandboxRes.signals.length ? sandboxRes.signals.map(sg => `
+            <div class="ai-signal-item sev-${sg.severity}">
+              <div style="display:flex;justify-content:space-between;gap:8px;align-items:center;">
+                <strong>${sg.weight > 0 ? `+${sg.weight}đ` : `${sg.weight}đ`} · ${esc(sg.label)}</strong>
+                <span class="tag-chip mono">${esc(sg.category)}</span>
+              </div>
+              <div style="font-size:12px;color:var(--text-muted);margin-top:2px;">${esc(sg.detail)}</div>
+              ${sg.evidence ? `<div class="ai-sig-evidence mono">${esc(sg.evidence)}</div>` : ''}
+            </div>`).join('') : '<div style="font-size:12.5px;color:var(--success);font-weight:600;">🟢 Không phát hiện tín hiệu AI nào — code có phong cách tự nhiên!</div>'}
+        </div>
+      </div>`;
+  })() : '';
+
+  host.innerHTML = `
+    <div class="callout" style="margin:0 0 14px 0;border-left-color:var(--primary);">
+      <div class="callout-title" style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;">
+        <span>🛡 Bộ Lọc Giám Sát Chống AI Gian Lận (Chế độ Báo Cáo Admin · KHÔNG Chặn Bài Nộp)</span>
+        <span class="tag-chip mono">${adminState.aiAuditsMode === 'rtdb' ? '☁ RTDB /admin_ai_audit (0 FS reads)' : '💾 Mirror Cục bộ'}</span>
+      </div>
+      <div style="font-size:12.8px;">
+        Mỗi lượt nộp C++17 của học sinh đều được hệ thống âm thầm chấm <strong>Tỉ lệ nghi ngờ AI (0% – 100%)</strong> bằng thuật toán lai 2 tầng:
+        <strong>(1) Hành vi trình soạn thảo</strong> (tỷ lệ dán ngoài, chuyển tab rồi dán ngay, tốc độ gõ/sửa lỗi, loại trừ khung mẫu &amp; thư viện snippet) +
+        <strong>(2) Phân tích tĩnh văn phong C++17</strong> (mẫu chú thích AI Anh/Việt, tên biến enterprise, <code class="inline">std::</code> &amp; idioms LLM, độ đồng nhất cơ học, điểm cộng tự viết kiểu HSG VN).
+        Học sinh <strong>vẫn nộp &amp; chấm điểm bình thường</strong> và hoàn toàn không nhìn thấy chỉ số này.
+      </div>
+    </div>
+
+    <div class="adm-kpi-strip" style="margin-bottom:14px;">
+      <div class="adm-kpi-card">
+        <div class="adm-kpi-lbl">Tổng lượt đã quét AI</div>
+        <div class="adm-kpi-val">${totalAudits}</div>
+        <div class="adm-kpi-sub">${unscannedSubs.length} bài cũ chưa quét</div>
+      </div>
+      <div class="adm-kpi-card">
+        <div class="adm-kpi-lbl">🔴 Cảnh báo cao (≥ 70%)</div>
+        <div class="adm-kpi-val" style="color:var(--danger);">${highCount}</div>
+        <div class="adm-kpi-sub">Nên kiểm tra code ngay</div>
+      </div>
+      <div class="adm-kpi-card">
+        <div class="adm-kpi-lbl">🟡 Nghi ngờ TB (50–69%)</div>
+        <div class="adm-kpi-val" style="color:var(--warn);">${medCount}</div>
+        <div class="adm-kpi-sub">Cần xem kèm ngữ cảnh</div>
+      </div>
+      <div class="adm-kpi-card">
+        <div class="adm-kpi-lbl">🟢 An toàn (&lt; 50%)</div>
+        <div class="adm-kpi-val" style="color:var(--success);">${cleanCount}</div>
+        <div class="adm-kpi-sub">Xác nhận AI: ${confirmedCount} · Minh oan: ${clearedCount}</div>
+      </div>
+    </div>
+
+    <div class="adm-grid-2" style="margin-bottom:14px;">
+      <div class="card" style="margin:0;padding:14px 16px;">
+        <div class="card-hdr" style="margin-bottom:10px;padding-bottom:8px;">
+          <h3 class="card-title" style="font-size:14.5px;">🎯 Học sinh có cảnh báo AI (Watchlist)</h3>
+          <span class="tag-chip mono">${watchlist.length} HS</span>
+        </div>
+        ${watchlist.length ? `
+          <div class="adm-mini-list">
+            ${watchlist.map(w => {
+              const rm = getAiRiskMeta(w.maxScore);
+              const avg = Math.round(w.sumScore / Math.max(1, w.total));
+              return `
+                <div class="adm-mini-list-row ${w.maxScore >= 70 ? 'warn' : ''}" data-ai-watch-uid="${esc(w.uid)}">
+                  <div>
+                    <strong>${esc(w.displayName)}</strong>
+                    <span class="mono" style="font-size:11px;color:var(--text-muted);">@${esc(w.username)}</span>
+                    <div style="font-size:11.5px;color:var(--text-muted);">
+                      ${w.flagged}/${w.total} bài nghi ngờ · TB ${avg}%${w.confirmed ? ` · <strong style="color:var(--danger);">${w.confirmed} xác nhận AI</strong>` : ''}
+                    </div>
+                  </div>
+                  <span class="ai-score-pill ${rm.cls}">Max ${w.maxScore}%</span>
+                </div>`;
+            }).join('')}
+          </div>` : `<div style="color:var(--success);font-size:13px;padding:14px 4px;text-align:center;">🟢 Chưa ghi nhận học sinh nào vượt ngưỡng nghi ngờ AI (≥ 50%)!</div>`}
+      </div>
+
+      <div class="card" style="margin:0;padding:14px 16px;">
+        <div class="card-hdr" style="margin-bottom:10px;padding-bottom:8px;">
+          <h3 class="card-title" style="font-size:14.5px;">👯 Phát hiện Code Trùng Cấu Trúc (Clone / Chung AI)</h3>
+          <span class="tag-chip mono">${cloneClusters.length} cụm</span>
+        </div>
+        ${cloneClusters.length ? `
+          <div class="adm-mini-list">
+            ${cloneClusters.slice(0, 6).map(c => `
+              <div class="adm-mini-list-row warn" style="cursor:default;">
+                <div>
+                  <strong class="mono" style="color:var(--primary);">${esc(c.probCode)}</strong>
+                  <span class="tag-chip mono" style="margin-left:6px;font-size:10.5px;">${esc(c.fp)}</span>
+                  <div style="font-size:12px;color:var(--text-muted);margin-top:2px;">
+                    ${c.users.size} học sinh cùng cấu trúc lệnh: <strong>${Array.from(c.users).map(u => '@' + esc(u)).join(', ')}</strong>
+                  </div>
+                </div>
+                <span class="badge badge-WA">${c.items.length} bài</span>
+              </div>`).join('')}
+          </div>` : `<div style="color:var(--text-muted);font-size:13px;padding:14px 4px;text-align:center;">Chưa phát hiện cụm bài nộp trùng dấu vân tay cấu trúc giữa nhiều học sinh.</div>`}
+      </div>
+    </div>
+
+    <div class="card" style="padding:16px 18px;margin-bottom:14px;">
+      <div class="card-hdr" style="flex-wrap:wrap;gap:8px;">
+        <div>
+          <h2 class="card-title">📋 Nhật Ký Phân Tích Tỉ Lệ AI Từng Bài Nộp (${filtered.length}/${totalAudits})</h2>
+          <div style="font-size:12px;color:var(--text-muted);margin-top:2px;">
+            Bấm <strong>👁 Báo cáo &amp; Code</strong> để xem đầy đủ các tín hiệu chi tiết, thống kê dán/gõ và mã nguồn C++17.
+          </div>
+        </div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+          ${unscannedSubs.length > 0 ? `
+            <button type="button" id="btnAiBatchScan" class="btn btn-sm btn-primary" ${adminState.aiBatchScanning ? 'disabled' : ''}>
+              ${adminState.aiBatchScanning ? '⏳ Đang quét...' : `🔍 Quét nhanh ${Math.min(15, unscannedSubs.length)} bài cũ chưa phân tích`}
+            </button>` : ''}
+          <button type="button" id="btnAiReload" class="btn btn-sm btn-soft">🔄 Làm mới</button>
+        </div>
+      </div>
+
+      <div class="adm-filter-grid" style="margin-bottom:12px;">
+        <select id="aiFilterRisk" class="select">
+          <option value="ALL" ${adminState.aiFilterRisk === 'ALL' ? 'selected' : ''}>Tất cả mức AI (${totalAudits})</option>
+          <option value="HIGH70" ${adminState.aiFilterRisk === 'HIGH70' ? 'selected' : ''}>🔴 Nghi ngờ cao ≥ 70% (${highCount})</option>
+          <option value="MED50" ${adminState.aiFilterRisk === 'MED50' ? 'selected' : ''}>🟡 Có nghi ngờ ≥ 50% (${highCount + medCount})</option>
+          <option value="PENDING" ${adminState.aiFilterRisk === 'PENDING' ? 'selected' : ''}>⏳ ≥ 50% Chưa duyệt</option>
+          <option value="CONFIRMED" ${adminState.aiFilterRisk === 'CONFIRMED' ? 'selected' : ''}>⚠ Đã xác nhận AI (${confirmedCount})</option>
+          <option value="CLEARED" ${adminState.aiFilterRisk === 'CLEARED' ? 'selected' : ''}>✅ Đã minh oan (${clearedCount})</option>
+          <option value="CLEAN" ${adminState.aiFilterRisk === 'CLEAN' ? 'selected' : ''}>🟢 An toàn &lt; 50% (${cleanCount})</option>
+        </select>
+        <input id="aiFilterUser" class="input" placeholder="Tìm học sinh..." value="${esc(adminState.aiFilterUser)}" />
+        <input id="aiFilterProb" class="input mono" placeholder="Mã bài (CHIA3, B01_01)..." value="${esc(adminState.aiFilterProb)}" />
+        <select id="aiFilterGroup" class="select">
+          <option value="ALL">Tất cả lớp</option>
+          <option value="UNASSIGNED" ${adminState.aiFilterGroup === 'UNASSIGNED' ? 'selected' : ''}>Chưa phân lớp</option>
+          ${groups.map(g => `<option value="${esc(g.id)}" ${adminState.aiFilterGroup === g.id ? 'selected' : ''}>${esc(g.name)}</option>`).join('')}
+        </select>
+        <select id="aiSortSel" class="select">
+          <option value="score_desc" ${adminState.aiSort === 'score_desc' ? 'selected' : ''}>Sắp xếp: Tỉ lệ AI cao nhất</option>
+          <option value="latest" ${adminState.aiSort === 'latest' ? 'selected' : ''}>Sắp xếp: Mới nộp nhất</option>
+        </select>
+      </div>
+
+      <div class="table-scroll-wrap">
+        <table class="oj-table">
+          <thead>
+            <tr>
+              <th>Học sinh</th>
+              <th>Bài · KQ</th>
+              <th style="min-width:155px;">Tỉ lệ nghi ngờ AI (%)</th>
+              <th>Dấu hiệu chính &amp; Hành vi gõ</th>
+              <th class="tc">Trạng thái GV</th>
+              <th class="tc">Thao tác</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${filtered.length ? filtered.map(a => {
+              const rm = getAiRiskMeta(a.aiScore);
+              const t = a.telemetrySummary || null;
+              const behChips = t ? [
+                t.externalPasteRatio >= 0.2 ? `📋 Dán ${Math.round(t.externalPasteRatio * 100)}%` : `⌨ Gõ ${Math.round((t.typedRatio || 0) * 100)}%`,
+                t.blurThenPasteCount > 0 ? `🔀 Rời tab→dán (${t.blurThenPasteCount})` : null,
+                t.totalElapsedSec ? `⏱ ${t.totalElapsedSec}s` : null,
+                t.uploadedFile ? `📁 File .cpp` : null,
+              ].filter(Boolean).map(c => `<span class="tag-chip mono" style="font-size:10.5px;">${esc(c)}</span>`).join('') : '<span class="tag-chip" style="font-size:10.5px;">Phân tích tĩnh</span>';
+
+              return `
+                <tr class="${a.aiScore >= 70 && a.reviewStatus !== 'cleared' ? 'ai-row-flagged' : ''}">
+                  <td>
+                    <button type="button" class="adm-link-btn" data-ai-inspect-uid="${esc(a.uid)}">
+                      <strong>${esc(a.displayName || a.username)}</strong>
+                      <span class="mono" style="font-size:11px;color:var(--text-muted);">@${esc(a.username)}</span>
+                    </button>
+                    <div style="font-size:11px;color:var(--text-muted);">${fmtRelativeTime(a.ts || a.createdAt)}</div>
+                  </td>
+                  <td class="mono">
+                    <a href="#/problem/${a.probCode}" style="font-weight:800;">${esc(a.probCode)}</a>
+                    <div style="margin-top:2px;"><span class="badge badge-${a.verdict}" style="font-size:10.5px;">${a.verdict}</span> <span style="font-size:11px;color:var(--text-muted);">${Number(a.earnedPoints || 0).toFixed(1)}đ</span></div>
+                  </td>
+                  <td>
+                    <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:4px;">
+                      <span class="ai-score-pill ${rm.cls}">${rm.icon} ${a.aiScore}%</span>
+                      <span class="mono" style="font-size:11px;color:var(--text-muted);">
+                        Tĩnh:${a.staticScore}%${a.behaviorScore !== null ? ` · HV:${a.behaviorScore}%` : ''}
+                      </span>
+                    </div>
+                    <div class="ai-meter-bar">
+                      <div class="ai-meter-fill ${rm.cls}" style="width:${a.aiScore}%;"></div>
+                    </div>
+                  </td>
+                  <td>
+                    <div style="font-size:12.2px;color:var(--text-strong);line-height:1.4;margin-bottom:4px;">${esc(a.topReasons || '—')}</div>
+                    <div style="display:flex;gap:4px;flex-wrap:wrap;">${behChips}</div>
+                    ${a.reviewNote ? `<div style="font-size:11.5px;color:var(--primary);margin-top:3px;">💬 GV: ${esc(a.reviewNote)}</div>` : ''}
+                  </td>
+                  <td class="tc">${reviewLabel(a.reviewStatus)}</td>
+                  <td class="tc">
+                    <div style="display:flex;gap:4px;justify-content:center;flex-wrap:wrap;">
+                      <button type="button" class="btn btn-sm btn-soft" data-ai-open-sub="${esc(a.subId)}" title="Xem code & báo cáo AI chi tiết">👁 Xem</button>
+                      <button type="button" class="btn btn-sm" style="color:var(--danger);" data-ai-mark="${esc(a.subId)}" data-ai-status="confirmed_ai" title="Xác nhận nghi vấn AI">⚠</button>
+                      <button type="button" class="btn btn-sm" style="color:var(--success);" data-ai-mark="${esc(a.subId)}" data-ai-status="cleared" title="Minh oan (Học sinh tự làm)">✅</button>
+                    </div>
+                  </td>
+                </tr>`;
+            }).join('') : `
+              <tr><td colspan="6" class="tc" style="padding:26px;color:var(--text-muted);">
+                ${totalAudits === 0
+                  ? 'Chưa có bài nộp nào được ghi nhận sau khi bật Bộ lọc AI. Khi học sinh nộp bài (hoặc bấm "Quét nhanh bài cũ" ở góc trên), tỉ lệ AI % sẽ hiển thị tại đây!'
+                  : 'Không có bản ghi nào khớp bộ lọc hiện tại.'}
+              </td></tr>`}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- LIVE AI DETECTION ALGORITHM SANDBOX FOR TEACHERS -->
+    <div class="card" style="padding:16px 18px;">
+      <div class="card-hdr" style="flex-wrap:wrap;gap:8px;">
+        <div>
+          <h2 class="card-title">🧪 Thử Nghiệm Thuật Toán Phát Hiện Code AI (Admin Sandbox)</h2>
+          <div style="font-size:12px;color:var(--text-muted);margin-top:2px;">
+            Dán bất kỳ đoạn mã C++17 nào để kiểm tra thuật toán chấm bao nhiêu % AI và liệt kê từng tín hiệu phát hiện được.
+          </div>
+        </div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+          <button type="button" id="btnAiSampleAi" class="btn btn-sm">🤖 Nạp mẫu ChatGPT</button>
+          <button type="button" id="btnAiSampleHuman" class="btn btn-sm">👨‍🎓 Nạp mẫu Học sinh</button>
+          <button type="button" id="btnAiRunSandbox" class="btn btn-sm btn-primary">🔍 Phân tích % AI ngay</button>
+        </div>
+      </div>
+      <textarea id="aiSandboxTa" class="ai-sandbox-ta mono" rows="7" placeholder="// Dán mã nguồn C++17 cần kiểm tra vào đây...">${esc(adminState.aiSandboxCode)}</textarea>
+      ${sandboxResultHtml}
+    </div>
+  `;
+
+  $('aiFilterRisk')?.addEventListener('change', (e) => { adminState.aiFilterRisk = e.target.value; renderAdminAiGuardTab(host, students); });
+  $('aiFilterGroup')?.addEventListener('change', (e) => { adminState.aiFilterGroup = e.target.value; renderAdminAiGuardTab(host, students); });
+  $('aiSortSel')?.addEventListener('change', (e) => { adminState.aiSort = e.target.value; renderAdminAiGuardTab(host, students); });
+  $('aiFilterUser')?.addEventListener('input', (e) => {
+    adminState.aiFilterUser = e.target.value;
+    renderAdminAiGuardTab(host, students);
+    const el = $('aiFilterUser');
+    if (el) { el.focus(); el.setSelectionRange(el.value.length, el.value.length); }
+  });
+  $('aiFilterProb')?.addEventListener('input', (e) => {
+    adminState.aiFilterProb = e.target.value;
+    renderAdminAiGuardTab(host, students);
+    const el = $('aiFilterProb');
+    if (el) { el.focus(); el.setSelectionRange(el.value.length, el.value.length); }
+  });
+
+  $('btnAiReload')?.addEventListener('click', async () => {
+    const res = await adminFetchAiAudits(250, true).catch(() => ({ map: new Map(), mode: 'local' }));
+    adminState.aiAuditsMap = res.map;
+    adminState.aiAuditsMode = res.mode;
+    ctx.showToast('🔄 Đã làm mới dữ liệu Chống AI từ RTDB!', 'ok', 1800);
+    renderAdminShell();
+  });
+
+  $('btnAiBatchScan')?.addEventListener('click', async () => {
+    if (adminState.aiBatchScanning) return;
+    adminState.aiBatchScanning = true;
+    renderAdminAiGuardTab(host, students);
+    let ok = 0;
+    try {
+      const batch = unscannedSubs.slice(0, 15);
+      for (const subMeta of batch) {
+        const res = await scanSingleSubmissionRetroactively(subMeta, ctx);
+        if (res) ok++;
+      }
+      ctx.showToast(`🛡 Đã quét xong ${ok}/${batch.length} bài nộp cũ!`, 'ok', 2600);
+    } finally {
+      adminState.aiBatchScanning = false;
+      renderAdminShell();
+    }
+  });
+
+  host.querySelectorAll('[data-ai-watch-uid], [data-ai-inspect-uid]').forEach(el => {
+    el.addEventListener('click', () => openStudentInspector(el.dataset.aiWatchUid || el.dataset.aiInspectUid));
+  });
+
+  host.querySelectorAll('[data-ai-open-sub]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const sid = btn.dataset.aiOpenSub;
+      const audit = adminState.aiAuditsMap.get(sid);
+      const subMeta = adminState.subsItems.find(x => x.id === sid) || (audit ? {
+        id: sid,
+        uid: audit.uid,
+        username: audit.username,
+        displayName: audit.displayName,
+        probCode: audit.probCode,
+        examId: audit.examId,
+        verdict: audit.verdict || 'AC',
+        earnedPoints: audit.earnedPoints || 0,
+        maxPoints: audit.maxPoints || 100,
+        acTests: 0,
+        totalTests: 20,
+        maxCpuMs: 0,
+        createdAt: audit.createdAt,
+      } : null);
+      if (subMeta) ctx.openSubmissionDetailModal(subMeta, audit);
+    });
+  });
+
+  host.querySelectorAll('[data-ai-mark]').forEach(btn => {
+    btn.addEventListener('click', async () => {
+      const sid = btn.dataset.aiMark;
+      const st = btn.dataset.aiStatus;
+      const note = st === 'confirmed_ai'
+        ? (prompt('Ghi chú của giáo viên (không bắt buộc):', 'Đã kiểm tra: có dấu hiệu dùng AI') ?? '')
+        : '';
+      await adminUpdateAiAuditReview(sid, { reviewStatus: st, reviewNote: note });
+      const cur = adminState.aiAuditsMap.get(sid);
+      if (cur) { cur.reviewStatus = st; cur.reviewNote = note; }
+      ctx.showToast(st === 'confirmed_ai' ? '⚠ Đã đánh dấu Xác nhận AI' : '✅ Đã đánh dấu Minh oan (Hợp lệ)', 'ok', 1800);
+      renderAdminShell();
+    });
+  });
+
+  // Live AI Sandbox handlers
+  $('aiSandboxTa')?.addEventListener('input', (e) => { adminState.aiSandboxCode = e.target.value; });
+  $('btnAiRunSandbox')?.addEventListener('click', () => {
+    const code = $('aiSandboxTa')?.value || '';
+    adminState.aiSandboxCode = code;
+    if (!code.trim()) {
+      ctx.showToast('Vui lòng dán mã C++17 vào ô thử nghiệm trước!', 'warn', 1800);
+      return;
+    }
+    adminState.aiSandboxResult = analyzeSubmissionForAI(code, null);
+    renderAdminAiGuardTab(host, students);
+  });
+  $('btnAiSampleAi')?.addEventListener('click', () => {
+    adminState.aiSandboxCode = `#include <iostream>
+#include <vector>
+#include <algorithm>
+
+// Time complexity: O(N)
+// Space complexity: O(N)
+int main() {
+    // Fast I/O
+    std::ios_base::sync_with_stdio(false);
+    std::cin.tie(NULL);
+
+    // Bước 1: Đọc dữ liệu đầu vào
+    int numberOfElements, brokenStepsCount;
+    if (!(std::cin >> numberOfElements >> brokenStepsCount)) return 0;
+
+    std::vector<bool> isBrokenStep(numberOfElements + 1, false);
+    for (int i = 0; i < brokenStepsCount; ++i) {
+        int stepIndex;
+        std::cin >> stepIndex;
+        isBrokenStep[stepIndex] = true;
+    }
+
+    // Bước 2: Khởi tạo mảng quy hoạch động và trường hợp cơ sở
+    constexpr long long MODULO_VALUE = 1000000007;
+    std::vector<long long> waysToReachStep(numberOfElements + 1, 0);
+    waysToReachStep[0] = 1;
+
+    // Bước 3: Duyệt qua các phần tử để tính số cách
+    for (int currentStep = 1; currentStep <= numberOfElements; ++currentStep) {
+      if (isBrokenStep[currentStep]) continue;
+      waysToReachStep[currentStep] = waysToReachStep[currentStep - 1];
+      if (currentStep >= 2) waysToReachStep[currentStep] = (waysToReachStep[currentStep] + waysToReachStep[currentStep - 2]) % MODULO_VALUE;
+      if (currentStep >= 3) waysToReachStep[currentStep] = (waysToReachStep[currentStep] + waysToReachStep[currentStep - 3]) % MODULO_VALUE;
+    }
+
+    // In kết quả cuối cùng
+    std::cout << waysToReachStep[numberOfElements] << std::endl;
+    return 0;
+}`;
+    adminState.aiSandboxResult = analyzeSubmissionForAI(adminState.aiSandboxCode, null);
+    renderAdminAiGuardTab(host, students);
+  });
+  $('btnAiSampleHuman')?.addEventListener('click', () => {
+    adminState.aiSandboxCode = `#include <bits/stdc++.h>
+using namespace std;
+#define ll long long
+const int maxn = 1e5 + 5;
+const ll MOD = 1e9 + 7;
+ll dp[maxn];
+int hong[maxn];
+
+int main() {
+    ios::sync_with_stdio(false);
+    cin.tie(nullptr);
+    // freopen("CAUTHANG.INP", "r", stdin);
+    int n, k;
+    cin >> n >> k;
+    for(int i=1;i<=k;i++){
+        int x; cin>>x;
+        hong[x]=1;
+    }
+    dp[0]=1;
+    for(int i=1;i<=n;i++){
+        if(hong[i]) continue;
+        dp[i]=dp[i-1];
+        if(i>=2) dp[i]=(dp[i]+dp[i-2])%MOD;
+        if(i>=3) dp[i]=(dp[i]+dp[i-3])%MOD;
+    }
+    cout << dp[n];
+    return 0;
+}`;
+    adminState.aiSandboxResult = analyzeSubmissionForAI(adminState.aiSandboxCode, null);
+    renderAdminAiGuardTab(host, students);
   });
 }
 

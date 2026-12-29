@@ -291,6 +291,40 @@
         "$other": { ".validate": false }
       },
       "$other": { ".validate": false }
+    },
+
+    "admin_ai_audit": {
+      ".read": "auth != null && (auth.uid === 'keB3Fu3zTKf7uq0gDdrtDTsv3fS2' || root.child('admins').child(auth.uid).val() === true)",
+      ".indexOn": ["ts", "aiScore", "uid", "probCode", "reviewStatus", "codeFingerprint"],
+      "$subId": {
+        ".write": "auth != null && ((!data.exists() && newData.child('uid').val() === auth.uid) || auth.uid === 'keB3Fu3zTKf7uq0gDdrtDTsv3fS2' || root.child('admins').child(auth.uid).val() === true)",
+        ".validate": "$subId.matches(/^SUB_[A-Z0-9_]{6,36}$/) && newData.hasChildren(['uid', 'username', 'probCode', 'aiScore', 'riskLevel', 'ts', 'createdAt'])",
+        "uid": { ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 128" },
+        "username": { ".validate": "newData.isString() && newData.val().matches(/^[a-z0-9_]{3,24}$/)" },
+        "displayName": { ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 60" },
+        "probCode": { ".validate": "newData.isString() && newData.val().matches(/^(CHIA3|TANSUAT|CAUTHANG|MATKHAU|DOANCON|CATGO|SONT|HAICON|THUVANG|UOCSO|PHONGHOP|BALO|XAUDOIXUNG|DEMCAP|DAYTANG|B(0[1-9]|[1-9][0-9])_(0[1-9]|[1-9][0-9]))$/)" },
+        "examId": { ".validate": "newData.isString() && newData.val().matches(/^(De_0[1-5]|CH(0[1-9]|1[0-2]))$/)" },
+        "verdict": { ".validate": "newData.isString() && newData.val().matches(/^(AC|WA|TLE|MLE|RTE|CE|NO_OUT|PARTIAL)$/)" },
+        "earnedPoints": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 100" },
+        "maxPoints": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 100" },
+        "aiScore": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 100" },
+        "staticScore": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 100" },
+        "behaviorScore": { ".validate": "newData.isNumber() && newData.val() >= -1 && newData.val() <= 100" },
+        "riskLevel": { ".validate": "newData.isString() && newData.val().matches(/^(clean|low|medium|high|critical)$/)" },
+        "confidence": { ".validate": "newData.isString() && newData.val().matches(/^(low|medium|high)$/)" },
+        "source": { ".validate": "newData.isString() && newData.val().matches(/^(hybrid|static_only)$/)" },
+        "topReasons": { ".validate": "newData.isString() && newData.val().length <= 320" },
+        "signalsJson": { ".validate": "newData.isString() && newData.val().length <= 3500" },
+        "telemetryJson": { ".validate": "newData.isString() && newData.val().length <= 900" },
+        "codeFingerprint": { ".validate": "newData.isString() && newData.val().length <= 32" },
+        "codeLines": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 5000" },
+        "reviewStatus": { ".validate": "newData.isString() && newData.val().matches(/^(pending|confirmed_ai|cleared|noted)$/)" },
+        "reviewNote": { ".validate": "newData.isString() && newData.val().length <= 500" },
+        "reviewedAt": { ".validate": "newData.isNumber()" },
+        "ts": { ".validate": "newData.isNumber() && newData.val() <= now + 60000" },
+        "createdAt": { ".validate": "newData.isString() && newData.val().length >= 19 && newData.val().length <= 40" },
+        "$other": { ".validate": false }
+      }
     }
   }
 }

@@ -108,12 +108,14 @@ let adminRosterCache = null;    // { ts, items }
 let adminAllProfilesCache = null; // { ts, map }
 let adminCrmCache = null;       // { ts, data: { groups, students, meta }, mode: 'rtdb'|'local' }
 let adminFsUsersCache = null;   // { ts, items }
+let adminAiAuditsCache = null;  // { ts, map: Map<subId, audit>, mode: 'rtdb'|'local' }
 
 const ED_SESSION_PREFIX = 'hsgoj_ed_v2_';
 const USER_SESSION_PREFIX = 'hsgoj_uprof_v1_';
 const ADMIN_SECRET_SESSION_KEY = 'hsgoj_adm_secret_v1';
 const ADMIN_FS_USERS_SESSION_KEY = 'hsgoj_adm_fs_users_v1';
 const ADMIN_CRM_LOCAL_KEY = 'hsgoj_adm_crm_local_v1';
+const ADMIN_AI_LOCAL_KEY = 'hsgoj_adm_ai_audit_local_v1';
 const SUBCODE_LRU_STORAGE_KEY = 'hsgoj_subcode_lru_v1';
 const SUBCODE_LRU_MAX = 60;
 
@@ -323,6 +325,7 @@ export function clearClientCaches({ includeSubCodeLru = false } = {}) {
   adminAllProfilesCache = null;
   adminCrmCache = null;
   adminFsUsersCache = null;
+  adminAiAuditsCache = null;
   try {
     for (let i = sessionStorage.length - 1; i >= 0; i--) {
       const k = sessionStorage.key(i);
@@ -1058,7 +1061,10 @@ export async function recordCloudSubmission(userProfile, record) {
   const lessonId = isRm ? `L${probCode.slice(1, 3)}` : '';
 
   const safeCode = (String(record.code || '// empty').slice(0, 32768)) || '// empty';
-  const safeResult = compactResultJson(record.problem);
+  const problemWithAudit = record.aiAudit && typeof record.aiAudit === 'object'
+    ? { ...(record.problem || {}), _aiAudit: compactAiAuditForResultJson(record.aiAudit) }
+    : record.problem;
+  const safeResult = compactResultJson(problemWithAudit);
 
   // 1. Unified public submission metadata -> RTDB (0 Firestore writes!)
   const rtdbSubPayload = {
@@ -1083,6 +1089,20 @@ export async function recordCloudSubmission(userProfile, record) {
 
   await set(ref(rtdb, `public/submissions/${subId}`), rtdbSubPayload);
   quotaStats.rtdbOps++;
+
+  // 1B. Silent Admin-only Anti-AI Audit record -> RTDB /admin_ai_audit/{subId} (NEVER blocks submission!)
+  if (record.aiAudit && typeof record.aiAudit === 'object') {
+    recordSubmissionAiAudit(userProfile, {
+      subId,
+      examId,
+      probCode,
+      verdict,
+      earnedPoints: Number(earnedPoints.toFixed(2)),
+      maxPoints: Number(maxPoints.toFixed(2)),
+      ts,
+      createdAt: nowIso,
+    }, record.aiAudit).catch(() => {});
+  }
 
   // 2. Private source code & 20-test breakdown -> Firestore (owner/admin readable)
   const privPayload = {
@@ -1893,8 +1913,13 @@ export async function adminFetchLatestSubmissions(pageSize = 25) {
 
 export async function adminDeleteSubmission(subId) {
   if (!subId) return;
-  await remove(ref(rtdb, `public/submissions/${subId}`));
-  quotaStats.rtdbOps++;
+  await Promise.all([
+    remove(ref(rtdb, `public/submissions/${subId}`)),
+    remove(ref(rtdb, `admin_ai_audit/${subId}`)).catch(() => {}),
+  ]);
+  quotaStats.rtdbOps += 2;
+  if (adminAiAuditsCache?.map) adminAiAuditsCache.map.delete(subId);
+  removeLocalAiAuditEntry(subId);
   try {
     await deleteDoc(doc(db, 'submission_codes', subId));
     trackFsWrite('submission_codes', 1, `delete:${subId}`);
@@ -2110,4 +2135,232 @@ export async function adminDeleteLiveExamSession(targetUid) {
     remove(ref(rtdb, `exam_actions/${targetUid}`)),
   ]);
   quotaStats.rtdbOps++;
+}
+
+// --------------------- RTDB Admin-Only Anti-AI Cheat Audit (0 Firestore Reads!) ---------------------
+const VALID_AI_RISK_LEVELS = new Set(['clean', 'low', 'medium', 'high', 'critical']);
+const VALID_AI_REVIEW_STATUSES = new Set(['pending', 'confirmed_ai', 'cleared', 'noted']);
+
+function compactAiAuditForResultJson(audit) {
+  if (!audit || typeof audit !== 'object') return null;
+  return {
+    score: Math.round(Math.min(100, Math.max(0, Number(audit.score) || 0))),
+    staticScore: Math.round(Math.min(100, Math.max(0, Number(audit.staticScore) || 0))),
+    behaviorScore: audit.behaviorScore === null || audit.behaviorScore === undefined
+      ? null
+      : Math.round(Math.min(100, Math.max(0, Number(audit.behaviorScore) || 0))),
+    riskLevel: VALID_AI_RISK_LEVELS.has(audit.riskLevel) ? audit.riskLevel : 'clean',
+    confidence: ['low', 'medium', 'high'].includes(audit.confidence) ? audit.confidence : 'medium',
+    source: audit.source === 'hybrid' ? 'hybrid' : 'static_only',
+    topReasons: String(audit.topReasons || '').slice(0, 260),
+    signals: Array.isArray(audit.signals) ? audit.signals.slice(0, 8) : [],
+    telemetrySummary: audit.telemetrySummary || null,
+    codeFingerprint: String(audit.codeFingerprint || '').slice(0, 32),
+  };
+}
+
+function readLocalAiAuditsMap() {
+  try {
+    const raw = localStorage.getItem(ADMIN_AI_LOCAL_KEY);
+    if (!raw) return {};
+    const parsed = JSON.parse(raw);
+    return parsed && typeof parsed === 'object' ? parsed : {};
+  } catch (_) {
+    return {};
+  }
+}
+
+function writeLocalAiAuditEntry(subId, payload) {
+  try {
+    const map = readLocalAiAuditsMap();
+    map[subId] = payload;
+    const entries = Object.entries(map);
+    if (entries.length > 250) {
+      entries.sort((a, b) => Number(b[1]?.ts || 0) - Number(a[1]?.ts || 0));
+      localStorage.setItem(ADMIN_AI_LOCAL_KEY, JSON.stringify(Object.fromEntries(entries.slice(0, 250))));
+    } else {
+      localStorage.setItem(ADMIN_AI_LOCAL_KEY, JSON.stringify(map));
+    }
+  } catch (_) {}
+}
+
+function removeLocalAiAuditEntry(subId) {
+  try {
+    const map = readLocalAiAuditsMap();
+    if (subId in map) {
+      delete map[subId];
+      localStorage.setItem(ADMIN_AI_LOCAL_KEY, JSON.stringify(map));
+    }
+  } catch (_) {}
+}
+
+function sanitizeAiAuditRtdbPayload(meta, aiAudit) {
+  const aiScore = Math.round(Math.min(100, Math.max(0, Number(aiAudit?.score) || 0)));
+  const staticScore = Math.round(Math.min(100, Math.max(0, Number(aiAudit?.staticScore) || 0)));
+  const behaviorScore = (aiAudit?.behaviorScore === null || aiAudit?.behaviorScore === undefined)
+    ? -1
+    : Math.round(Math.min(100, Math.max(0, Number(aiAudit.behaviorScore) || 0)));
+  const riskLevel = VALID_AI_RISK_LEVELS.has(aiAudit?.riskLevel) ? aiAudit.riskLevel : 'clean';
+  const confidence = ['low', 'medium', 'high'].includes(aiAudit?.confidence) ? aiAudit.confidence : 'medium';
+  const source = aiAudit?.source === 'hybrid' ? 'hybrid' : 'static_only';
+
+  const compactSignals = (Array.isArray(aiAudit?.signals) ? aiAudit.signals : []).slice(0, 8).map(sg => ({
+    id: String(sg.id || '').slice(0, 40),
+    category: String(sg.category || '').slice(0, 16),
+    severity: String(sg.severity || 'low').slice(0, 12),
+    weight: Math.round(Number(sg.weight) || 0),
+    label: String(sg.label || '').slice(0, 120),
+    detail: String(sg.detail || '').slice(0, 180),
+    evidence: String(sg.evidence || '').slice(0, 110),
+  }));
+  let signalsJson = JSON.stringify(compactSignals);
+  if (signalsJson.length > 3400) {
+    signalsJson = JSON.stringify(compactSignals.slice(0, 4)).slice(0, 3400);
+  }
+  const telemetryJson = aiAudit?.telemetrySummary
+    ? JSON.stringify(aiAudit.telemetrySummary).slice(0, 880)
+    : '{}';
+
+  const nowIso = meta.createdAt || new Date().toISOString();
+  const ts = Number.isFinite(Number(meta.ts)) ? Number(meta.ts) : Date.now();
+  const probCode = isAnyValidProblemCode(meta.probCode) ? meta.probCode : 'CHIA3';
+  const examId = /^(De_0[1-5]|CH(0[1-9]|1[0-2]))$/.test(String(meta.examId || '')) ? meta.examId : 'De_01';
+
+  return {
+    uid: String(meta.uid || '').slice(0, 128),
+    username: normalizeUsername(meta.username) || 'student',
+    displayName: String(meta.displayName || meta.username || 'Thí sinh').slice(0, 60),
+    probCode,
+    examId,
+    verdict: VALID_VERDICTS.has(meta.verdict) ? meta.verdict : 'AC',
+    earnedPoints: Number(Math.min(100, Math.max(0, Number(meta.earnedPoints) || 0)).toFixed(2)),
+    maxPoints: Number(Math.min(100, Math.max(0, Number(meta.maxPoints) || 100)).toFixed(2)),
+    aiScore,
+    staticScore,
+    behaviorScore,
+    riskLevel,
+    confidence,
+    source,
+    topReasons: String(aiAudit?.topReasons || '').slice(0, 300),
+    signalsJson,
+    telemetryJson,
+    codeFingerprint: String(aiAudit?.codeFingerprint || '').slice(0, 32),
+    codeLines: Math.min(5000, Math.max(0, Math.round(Number(aiAudit?.metrics?.nonEmptyLines || meta.codeLines || 0)))),
+    reviewStatus: VALID_AI_REVIEW_STATUSES.has(meta.reviewStatus) ? meta.reviewStatus : 'pending',
+    reviewNote: String(meta.reviewNote || '').slice(0, 500),
+    reviewedAt: Number(meta.reviewedAt || 0),
+    ts,
+    createdAt: nowIso.slice(0, 40),
+  };
+}
+
+function hydrateAiAuditEntry(subId, raw) {
+  if (!raw || typeof raw !== 'object') return null;
+  let signals = [];
+  let telemetrySummary = null;
+  try { signals = raw.signalsJson ? JSON.parse(raw.signalsJson) : (Array.isArray(raw.signals) ? raw.signals : []); } catch (_) {}
+  try {
+    const t = raw.telemetryJson ? JSON.parse(raw.telemetryJson) : raw.telemetrySummary;
+    if (t && typeof t === 'object' && Object.keys(t).length > 0) telemetrySummary = t;
+  } catch (_) {}
+  return {
+    ...raw,
+    subId,
+    id: subId,
+    behaviorScore: Number(raw.behaviorScore) < 0 ? null : Number(raw.behaviorScore),
+    signals,
+    telemetrySummary,
+  };
+}
+
+export async function recordSubmissionAiAudit(userProfile, subMeta, aiAudit) {
+  if (!userProfile || !userProfile.uid || !subMeta?.subId || !aiAudit) return null;
+  const subId = sanitizeSubId(subMeta.subId);
+  const payload = sanitizeAiAuditRtdbPayload({
+    ...subMeta,
+    uid: userProfile.uid,
+    username: userProfile.username,
+    displayName: userProfile.displayName || userProfile.username,
+  }, aiAudit);
+
+  writeLocalAiAuditEntry(subId, payload);
+  if (adminAiAuditsCache?.map) {
+    adminAiAuditsCache.map.set(subId, hydrateAiAuditEntry(subId, payload));
+  }
+  try {
+    await set(ref(rtdb, `admin_ai_audit/${subId}`), payload);
+    quotaStats.rtdbOps++;
+  } catch (err) {
+    console.warn('AI audit RTDB note:', err.message);
+  }
+  return hydrateAiAuditEntry(subId, payload);
+}
+
+export async function adminFetchAiAudits(maxItems = 250, forceRefresh = false) {
+  if (!forceRefresh && adminAiAuditsCache && Date.now() - adminAiAuditsCache.ts <= TTL_ADMIN_SUBS_MS) {
+    quotaStats.cacheHits++;
+    return { map: adminAiAuditsCache.map, mode: adminAiAuditsCache.mode };
+  }
+  const map = new Map();
+  let mode = 'rtdb';
+  try {
+    const q = rtdbQuery(ref(rtdb, 'admin_ai_audit'), orderByChild('ts'), limitToLast(maxItems));
+    const snap = await get(q);
+    quotaStats.rtdbOps++;
+    if (snap.exists()) {
+      snap.forEach((child) => {
+        const entry = hydrateAiAuditEntry(child.key, child.val());
+        if (entry) map.set(child.key, entry);
+      });
+    }
+  } catch (err) {
+    mode = 'local';
+    console.warn('Admin AI audit fallback local:', err?.message);
+  }
+  // Merge local fallback entries not already in RTDB
+  const localMap = readLocalAiAuditsMap();
+  for (const [sid, raw] of Object.entries(localMap)) {
+    if (!map.has(sid)) {
+      const entry = hydrateAiAuditEntry(sid, raw);
+      if (entry) map.set(sid, entry);
+    }
+  }
+  adminAiAuditsCache = { ts: Date.now(), map, mode };
+  return { map, mode };
+}
+
+export async function adminSaveAiAuditRecord(subMeta, aiAudit) {
+  if (!subMeta?.id || !aiAudit) return null;
+  const subId = sanitizeSubId(subMeta.id);
+  const payload = sanitizeAiAuditRtdbPayload(subMeta, aiAudit);
+  writeLocalAiAuditEntry(subId, payload);
+  const hydrated = hydrateAiAuditEntry(subId, payload);
+  if (adminAiAuditsCache?.map) adminAiAuditsCache.map.set(subId, hydrated);
+  try {
+    await set(ref(rtdb, `admin_ai_audit/${subId}`), payload);
+    quotaStats.rtdbOps++;
+  } catch (_) {}
+  return hydrated;
+}
+
+export async function adminUpdateAiAuditReview(subId, { reviewStatus, reviewNote = '' }) {
+  if (!subId) return null;
+  const status = VALID_AI_REVIEW_STATUSES.has(reviewStatus) ? reviewStatus : 'pending';
+  const note = String(reviewNote || '').trim().slice(0, 500);
+  const reviewedAt = Date.now();
+  const patch = { reviewStatus: status, reviewNote: note, reviewedAt };
+
+  const localMap = readLocalAiAuditsMap();
+  if (localMap[subId]) {
+    writeLocalAiAuditEntry(subId, { ...localMap[subId], ...patch });
+  }
+  if (adminAiAuditsCache?.map && adminAiAuditsCache.map.has(subId)) {
+    const prev = adminAiAuditsCache.map.get(subId);
+    adminAiAuditsCache.map.set(subId, { ...prev, ...patch });
+  }
+  try {
+    await update(ref(rtdb, `admin_ai_audit/${subId}`), patch);
+    quotaStats.rtdbOps++;
+  } catch (_) {}
+  return patch;
 }
