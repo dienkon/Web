@@ -59,6 +59,11 @@ import {
   getQuotaStats,
   clearClientCaches,
 } from './firebase-client.js?v=20261228e';
+import {
+  mountProblemScratchpad,
+  destroyProblemScratchpad,
+  getActiveScratchpad,
+} from './scratchpad.js?v=20261229a';
 
 const STORAGE_CODE_PREFIX = 'hsgoj_code_v2_';
 const STORAGE_SERVER_KEY = 'hsgoj_server_url_v2';
@@ -553,6 +558,7 @@ function applyProblemFontSize(px) {
   document.querySelectorAll('.cm-editorial-snippet .cm-readonly-host').forEach(el => {
     if (el._cm) el._cm.refresh();
   });
+  requestAnimationFrame(() => getActiveScratchpad()?.syncLayout());
 }
 
 function applyCodeFontSize(px) {
@@ -1204,6 +1210,7 @@ function renderCurrentPage() {
   });
 
   if (page !== 'problem') {
+    destroyProblemScratchpad();
     state.cmEditor = null;
     if (state.ideFullscreen) setIdeFullscreen(false);
   }
@@ -1906,6 +1913,7 @@ function renderContestsPage() {
 //  PAGE 4: PROBLEM DETAIL + DRAG SPLITTER + VS CODE CTRL+/ + EDITORIAL FIX
 // ============================================================================
 async function renderProblemDetailPage(probCodeRaw) {
+  destroyProblemScratchpad();
   const root = $('appRoot');
   let info = state.problemsMap.get(probCodeRaw);
   if (!info && state.roadmapProblemsMap.has(probCodeRaw)) {
@@ -2017,13 +2025,22 @@ async function renderProblemDetailPage(probCodeRaw) {
             <span class="tag-chip mono">${prob.code}.INP / .OUT</span>
           </div>
 
-          <div class="sub-tabs">
+          <div class="sub-tabs prob-sub-tabs">
             <button class="sub-tab ${state.activeProblemTab === 'statement' ? 'active' : ''}" data-ptab="statement">Đề bài</button>
             ${inRealExam ? '' : `
               <button class="sub-tab ${state.activeProblemTab === 'editorial' ? 'active' : ''}" data-ptab="editorial">${isRoadmap ? (isRoadmapCodeUnlocked(prob.code) ? '💡 Gợi ý · 🔓 Code mẫu' : '💡 Gợi ý · 🔒 Code mẫu') : (unlocked ? '🔓 Đáp án &amp; Code Subtask' : '🔒 Đáp án (Đang khóa)')}</button>
               <button class="sub-tab ${state.activeProblemTab === 'mysubs' ? 'active' : ''}" data-ptab="mysubs">Bài nộp bài này</button>
             `}
+            <div class="prob-sub-tabs-right">
+              <button type="button" id="btnToggleScratchVisible" class="btn-scratch-eye" hidden title="Ẩn / hiện nét nháp"></button>
+              <button type="button" id="btnToggleScratchMode" class="btn-scratch-toggle" aria-pressed="false" title="Biến đề bài thành bản nháp: vẽ bút, ghi chữ, tẩy, Ctrl+Z và kéo cắt dòng chừa chỗ nháp">
+                <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 1 1 3 3L7 19l-4 1 1-4Z"/></svg>
+                <span class="scratch-toggle-lbl">Nháp</span>
+              </button>
+            </div>
           </div>
+
+          <div id="probScratchDock" class="prob-scratch-dock" hidden></div>
 
           <div class="problem-zoom-content">
             <div id="ptab-statement" style="display:${state.activeProblemTab === 'statement' ? 'block' : 'none'};">
@@ -2248,16 +2265,36 @@ async function renderProblemDetailPage(probCodeRaw) {
   });
 
   // Bind problem tabs
+  const switchProblemTab = (nextTab) => {
+    state.activeProblemTab = nextTab;
+    root.querySelectorAll('[data-ptab]').forEach(x => x.classList.toggle('active', x.dataset.ptab === nextTab));
+    $('ptab-statement').style.display = state.activeProblemTab === 'statement' ? 'block' : 'none';
+    $('ptab-editorial').style.display = state.activeProblemTab === 'editorial' ? 'block' : 'none';
+    $('ptab-mysubs').style.display = state.activeProblemTab === 'mysubs' ? 'block' : 'none';
+    getActiveScratchpad()?.onProblemTabChanged(nextTab);
+    if (state.activeProblemTab === 'statement') {
+      requestAnimationFrame(() => getActiveScratchpad()?.syncLayout());
+    }
+    if (state.activeProblemTab === 'editorial') renderEditorialTab(prob);
+    if (state.activeProblemTab === 'mysubs') renderProblemSubsTab(prob);
+  };
+
   root.querySelectorAll('[data-ptab]').forEach(b => {
-    b.addEventListener('click', () => {
-      state.activeProblemTab = b.dataset.ptab;
-      root.querySelectorAll('[data-ptab]').forEach(x => x.classList.toggle('active', x === b));
-      $('ptab-statement').style.display = state.activeProblemTab === 'statement' ? 'block' : 'none';
-      $('ptab-editorial').style.display = state.activeProblemTab === 'editorial' ? 'block' : 'none';
-      $('ptab-mysubs').style.display = state.activeProblemTab === 'mysubs' ? 'block' : 'none';
-      if (state.activeProblemTab === 'editorial') renderEditorialTab(prob);
-      if (state.activeProblemTab === 'mysubs') renderProblemSubsTab(prob);
-    });
+    b.addEventListener('click', () => switchProblemTab(b.dataset.ptab));
+  });
+
+  // Mount Inkulator-lite Problem Statement Scratchpad (pen, highlighter, text, eraser, horizontal cut, Ctrl+Z)
+  mountProblemScratchpad({
+    probCode: prob.code,
+    problemCard: root.querySelector('.problem-card'),
+    statementTab: $('ptab-statement'),
+    dockHost: $('probScratchDock'),
+    toggleBtn: $('btnToggleScratchMode'),
+    eyeBtn: $('btnToggleScratchVisible'),
+    ensureStatementTab: () => {
+      if (state.activeProblemTab !== 'statement') switchProblemTab('statement');
+    },
+    onToast: (msg, type, ms) => showToast(msg, type, ms),
   });
 
   // Bind console tabs
@@ -2268,30 +2305,31 @@ async function renderProblemDetailPage(probCodeRaw) {
     });
   });
 
-  // Bind sample buttons
-  root.querySelectorAll('[data-copy-in]').forEach(btn => {
-    btn.addEventListener('click', () => {
-      const txt = prob.samples[Number(btn.dataset.copyIn)].inp;
+  // Bind sample buttons via event delegation (stays active even after horizontal statement cuts!)
+  $('ptab-statement')?.addEventListener('click', e => {
+    const copyInBtn = e.target.closest('[data-copy-in]');
+    if (copyInBtn) {
+      const txt = prob.samples[Number(copyInBtn.dataset.copyIn)]?.inp ?? '';
       state.realExam.internalClipboard = txt;
       navigator.clipboard?.writeText(txt);
       showToast('📋 Đã sao chép Input ví dụ', 'ok', 1500);
-    });
-  });
-  root.querySelectorAll('[data-copy-out]').forEach(btn => {
-    btn.addEventListener('click', () => {
-      const txt = prob.samples[Number(btn.dataset.copyOut)].out;
+      return;
+    }
+    const copyOutBtn = e.target.closest('[data-copy-out]');
+    if (copyOutBtn) {
+      const txt = prob.samples[Number(copyOutBtn.dataset.copyOut)]?.out ?? '';
       state.realExam.internalClipboard = txt;
       navigator.clipboard?.writeText(txt);
       showToast('📋 Đã sao chép Output ví dụ', 'ok', 1500);
-    });
-  });
-  root.querySelectorAll('[data-run-sample]').forEach(btn => {
-    btn.addEventListener('click', () => {
-      $('customInTa').value = prob.samples[Number(btn.dataset.runSample)].inp;
+      return;
+    }
+    const runBtn = e.target.closest('[data-run-sample]');
+    if (runBtn) {
+      $('customInTa').value = prob.samples[Number(runBtn.dataset.runSample)]?.inp ?? '';
       if (state.consoleCollapsed) setConsoleCollapsed(false);
       switchConsoleTab('custom');
       handleRunSample(prob);
-    });
+    }
   });
 
   $('btnSample0').addEventListener('click', () => { $('customInTa').value = prob.samples[0].inp; });
