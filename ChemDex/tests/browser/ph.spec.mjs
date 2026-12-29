@@ -28,3 +28,25 @@ test("pH clears stale answers and rejects invalid log inputs", async ({ page }) 
     }
   }
 });
+
+test("dilute solutes include water while equilibrium ions use direct logarithms", async ({ page }) => {
+  await page.goto("/tien-ich/hoa-ly/tinh-ph/");
+  await page.fill("#ph-strong-c", "1e-8");
+  const calculate = page.locator("#strong button[data-action]");
+  const result = page.locator("#res-strong");
+  await calculate.click();
+  await expect(result).toContainText("6.978");
+  await page.selectOption("#ph-strong-mode", "ion");
+  await expect(result).toBeHidden();
+  await calculate.click();
+  await expect(result).toContainText("8.000");
+  await page.selectOption("#ph-strong-mode", "solute");
+  await page.check('[name="strongType"][value="base"]');
+  await calculate.click();
+  await expect(result).toContainText("7.022");
+  await page.click('[data-target="weak"]');
+  await page.fill("#ph-weak-c", "1e-8");
+  await page.fill("#ph-weak-k", "1e-7");
+  await page.click("#weak button[data-action]");
+  await expect(page.locator("#res-weak")).toContainText("6.989");
+});

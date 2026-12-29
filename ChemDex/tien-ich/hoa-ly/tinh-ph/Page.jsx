@@ -1,3 +1,4 @@
+import { dominantIon } from "./ion.mjs";
 import ToolBank from "../../../src/ToolBank";
 import { useLayoutEffect } from "react";
 export default function Page() {
@@ -5,7 +6,7 @@ export default function Page() {
   return (
     <>
       <a
-        href="../../"
+        href="../../" aria-label="Quay lại tiện ích"
         className="fixed top-4 left-4 md:top-6 md:left-6 z-50 flex items-center justify-center w-10 h-10 bg-white rounded-full shadow-[0_2px_10px_rgb(0,0,0,0.06)] border border-slate-100 text-slate-400 hover:text-slate-800 hover:scale-105 active:scale-95 transition-all duration-200"
       >
         <i className="fa-solid fa-arrow-left" />
@@ -36,9 +37,13 @@ export default function Page() {
             </div>
 
             <form noValidate id="strong" className="tab-content space-y-4">
+              <select id="ph-strong-mode" aria-label="Loại nồng độ" className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800">
+                <option value="solute">Chất tan một nấc (HCl, NaOH)</option>
+                <option value="ion">Ion cân bằng [H⁺] hoặc [OH⁻]</option>
+              </select>
               <div>
                 <label htmlFor="ph-strong-c" className="block text-xs font-semibold text-slate-500 uppercase mb-2 ml-1">
-                  Nồng độ [H+] hoặc [OH-] (M)
+                  Nồng độ (mol/L)
                 </label>
                 <input
                   type="number"
@@ -58,7 +63,7 @@ export default function Page() {
                     className="text-amber-500 focus:ring-amber-500"
                   />
                   <span className="text-sm font-medium text-slate-700">
-                    Axit (H+)
+                    Axit (H⁺)
                   </span>
                 </label>
                 <label className="flex items-center gap-2 cursor-pointer">
@@ -69,7 +74,7 @@ export default function Page() {
                     className="text-amber-500 focus:ring-amber-500"
                   />
                   <span className="text-sm font-medium text-slate-700">
-                    Bazơ (OH-)
+                    Bazơ (OH⁻)
                   </span>
                 </label>
               </div>
@@ -213,8 +218,10 @@ export default function Page() {
 function initialize() {
   // Tabs logic
   document.querySelectorAll(".tab-btn").forEach((btn) => {
-    btn.addEventListener("click", () => {
+    btn.setAttribute("aria-pressed", String(btn.classList.contains("active")));
+    btn.onclick = () => {
       document.querySelectorAll(".tab-btn").forEach((b) => {
+        b.setAttribute("aria-pressed", String(btn === b));
         b.classList.remove(
           "active",
           "text-amber-600",
@@ -237,7 +244,7 @@ function initialize() {
       const form = document.getElementById(btn.dataset.target);
       invalidate(form);
       form.classList.remove("hidden");
-    });
+    };
   });
 
   function invalidate(form) {
@@ -280,9 +287,13 @@ function initialize() {
       el.textContent = "Giá trị nằm ngoài phạm vi tính toán.";
       return;
     }
-    let color =
-      ph < 7 ? "text-red-600" : ph > 7 ? "text-blue-600" : "text-emerald-600";
-    el.innerHTML = `<span class="text-sm font-semibold text-slate-500">Kết quả:</span><br><span class="text-3xl font-bold ${color}">pH = ${ph.toPrecision(4)}</span>`;
+    const displayed = Number(ph.toPrecision(4));
+    const medium = displayed < 7 ? "Axit" : displayed > 7 ? "Bazơ" : "Gần trung tính";
+    const ionic = elId === "res-strong" && document.getElementById("ph-strong-mode").value === "ion";
+    const note = elId === "res-buffer" ? "Xấp xỉ Henderson–Hasselbalch ở 25 °C."
+      : ionic ? "Tính trực tiếp từ nồng độ ion cân bằng ở 25 °C."
+      : "Chất tan một nấc ở 25 °C. Đã tính sự tự ion hóa của nước (Kw = 10⁻¹⁴).";
+    el.innerHTML = `<span class="text-sm font-semibold text-slate-500">Môi trường: ${medium}</span><br><span class="text-3xl font-bold">pH = ${ph.toPrecision(4)}</span><small class="block mt-2 font-normal">${note}</small>`;
   }
 
   function calcStrong() {
@@ -291,7 +302,8 @@ function initialize() {
     const isAcid =
       document.querySelector('input[name="strongType"]:checked').value ===
       "acid";
-    let ph = isAcid ? -Math.log10(c) : 14 + Math.log10(c);
+    const x = document.getElementById("ph-strong-mode").value === "ion" ? c : dominantIon(c);
+    const ph = isAcid ? -Math.log10(x) : 14 + Math.log10(x);
     displayResult("res-strong", ph);
   }
 
@@ -303,13 +315,8 @@ function initialize() {
     const isAcid =
       document.querySelector('input[name="weakType"]:checked').value === "acid";
 
-    // x^2 / (c - x) = k => x^2 + kx - kc = 0
-    // delta = k^2 + 4kc
-    // x = (-k + sqrt(delta)) / 2
-    const delta = k * k + 4 * k * c;
-    const h_oh = (2 * k * c) / (k + Math.sqrt(delta));
-
-    let ph = isAcid ? -Math.log10(h_oh) : 14 + Math.log10(h_oh);
+    const x = dominantIon(c, k);
+    const ph = isAcid ? -Math.log10(x) : 14 + Math.log10(x);
     displayResult("res-weak", ph);
   }
 
