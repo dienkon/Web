@@ -1,3 +1,4 @@
+import { graduationWall, type GraduatedVessel } from '../../science/graduations';
 import { VesselProbe } from './GasProbeModel';
 import { bottleShell, bottleFill, bottleLabel, capMesh, closureDimensions, createPlug, crucibleCover, petriCover } from './labGlassGeometry';
 import { FRAME_ORDER } from '../../simulation/core/frameOrder';
@@ -63,52 +64,15 @@ const _particleEuler = new THREE.Euler();
 
 // Authentic etched volumetric graduation scale decal (conforms to conical & cylindrical outer walls)
 export const VesselGraduations = React.memo(function VesselGraduations({
-  type,
-  capacity_ml,
-  radius,
-  topRadius,
-  bottomRadius,
-  height,
-  yOffset = 0,
-}: {
-  type: 'beaker' | 'flask' | 'test_tube' | 'cylinder';
-  capacity_ml: number;
-  radius: number;
-  topRadius?: number;
-  bottomRadius?: number;
-  height: number;
-  yOffset?: number;
-}) {
-  const gradTexture = useMemo(
-    () => getVesselGraduationTexture(capacity_ml, type),
-    [capacity_ml, type]
-  );
-
-  const [resolvedTopR, resolvedBottomR] = useMemo(() => {
-    if (topRadius !== undefined && bottomRadius !== undefined) {
-      return [topRadius + 0.004, bottomRadius + 0.004];
-    }
-    if (type === 'flask') {
-      const outer = vesselContours('flask').outer;
-      const rTop = contourRadius(outer, yOffset + height / 2);
-      const rBot = contourRadius(outer, yOffset - height / 2);
-      return [rTop + 0.005, rBot + 0.005];
-    }
-    return [radius + 0.003, radius + 0.003];
-  }, [type, radius, topRadius, bottomRadius, height, yOffset]);
-
+  type, capacity_ml,
+}: {type: GraduatedVessel; capacity_ml: number}) {
+  const gradTexture = useMemo(() => getVesselGraduationTexture(capacity_ml, type), [capacity_ml, type]);
+  const wall = useMemo(() => graduationWall(type), [type]);
   return (
-    <mesh position={[0, yOffset, 0]} renderOrder={4} raycast={NOOP_RAYCAST}>
-      <cylinderGeometry
-        args={[resolvedTopR, resolvedBottomR, height, 48, 1, true, -Math.PI * 0.45, Math.PI * 0.9]}
-      />
-      <meshBasicMaterial
-        map={gradTexture}
-        transparent
-        opacity={0.85}
-        side={DoubleSide}
-        depthWrite={false}
-      />
+    <mesh position={[0,(wall.top+wall.bottom)/2,0]} renderOrder={7} raycast={NOOP_RAYCAST}>
+      <cylinderGeometry args={[wall.rTop,wall.rBottom,wall.top-wall.bottom,32,1,true,-1.05,2.1]} />
+      <meshBasicMaterial map={gradTexture} transparent depthWrite={false} toneMapped={false}
+        polygonOffset polygonOffsetFactor={-1} polygonOffsetUnits={-1} />
     </mesh>
   );
 });
@@ -524,7 +488,7 @@ export const Beaker = React.memo(function Beaker({ position, id }: { position: [
 
   const effectiveTier = useQualityStore(state => state.effectiveTier);
   const glassMats = useMemo(() => getGlassMaterials(effectiveTier), [effectiveTier]);
-  const latheGeom = useMemo(() => createVesselLatheGeometry('beaker', 36), []);
+  const latheGeom = useMemo(() => createVesselLatheGeometry('beaker', 48), []);
   useEffect(() => () => { latheGeom.outer.dispose(); latheGeom.inner.dispose(); }, [latheGeom]);
 
   useFrame((_, delta) => {
@@ -600,7 +564,7 @@ export const Beaker = React.memo(function Beaker({ position, id }: { position: [
           <LayeredVesselLiquid vessel={vessel} vesselId={id} vesselType="beaker" defaultCapacity_ml={250} />
 
           {/* 3. Authentic Printed Graduation Decal */}
-          <VesselGraduations type="beaker" capacity_ml={vessel.capacity_ml || 250} radius={1.0} height={1.7} yOffset={0} />
+          <VesselGraduations type="beaker" capacity_ml={vessel.capacity_ml || 250} />
 
           {/* 4. Front Glass Outer Surface (renderOrder 6 - crystal-clear without dark self-shadowing) */}
           <mesh geometry={latheGeom.outer} material={glassMats.front} renderOrder={6} />
@@ -663,7 +627,7 @@ export const Flask = React.memo(function Flask({ position, id }: { position: [nu
 
   const effectiveTier = useQualityStore(state => state.effectiveTier);
   const glassMats = useMemo(() => getGlassMaterials(effectiveTier), [effectiveTier]);
-  const latheGeom = useMemo(() => createVesselLatheGeometry('flask', 36), []);
+  const latheGeom = useMemo(() => createVesselLatheGeometry('flask', 48), []);
   useEffect(() => () => { latheGeom.outer.dispose(); latheGeom.inner.dispose(); }, [latheGeom]);
 
   useFrame((_, delta) => {
@@ -738,7 +702,7 @@ export const Flask = React.memo(function Flask({ position, id }: { position: [nu
           <LayeredVesselLiquid vessel={vessel} vesselId={id} vesselType="flask" defaultCapacity_ml={250} />
 
           {/* 3. Authentic Printed Graduation Decal (tapered frustum hugging Erlenmeyer cone) */}
-          <VesselGraduations type="flask" capacity_ml={vessel.capacity_ml || 250} radius={1.22} height={1.32} yOffset={-0.24} />
+          <VesselGraduations type="flask" capacity_ml={vessel.capacity_ml || 250} />
 
           {/* 4. Front Glass Outer Surface (renderOrder 6 - crystal-clear without dark self-shadowing) */}
           <mesh geometry={latheGeom.outer} material={glassMats.front} renderOrder={6} />
@@ -801,7 +765,7 @@ export const TestTube = React.memo(function TestTube({ position, id }: { positio
 
   const effectiveTier = useQualityStore(state => state.effectiveTier);
   const glassMats = useMemo(() => getGlassMaterials(effectiveTier), [effectiveTier]);
-  const latheGeom = useMemo(() => createVesselLatheGeometry('test_tube', 28), []);
+  const latheGeom = useMemo(() => createVesselLatheGeometry('test_tube', 48), []);
   useEffect(() => () => { latheGeom.outer.dispose(); latheGeom.inner.dispose(); }, [latheGeom]);
 
   useFrame((_, delta) => {
@@ -886,7 +850,7 @@ export const TestTube = React.memo(function TestTube({ position, id }: { positio
           <LayeredVesselLiquid vessel={vessel} vesselId={id} vesselType="test_tube" defaultCapacity_ml={50} />
 
           {/* 3. Authentic Printed Graduation Decal */}
-          <VesselGraduations type="test_tube" capacity_ml={vessel.capacity_ml || 50} radius={0.22} height={1.6} yOffset={0.2} />
+          <VesselGraduations type="test_tube" capacity_ml={vessel.capacity_ml || 50} />
 
           {/* 4. Front Glass Outer Surface (renderOrder 6 - crystal-clear without dark self-shadowing) */}
           <mesh geometry={latheGeom.outer} material={glassMats.front} renderOrder={6} />
@@ -948,7 +912,7 @@ export const GraduatedCylinder = React.memo(function GraduatedCylinder({ positio
 
   const effectiveTier = useQualityStore(state => state.effectiveTier);
   const glassMats = useMemo(() => getGlassMaterials(effectiveTier), [effectiveTier]);
-  const latheGeom = useMemo(() => createVesselLatheGeometry('cylinder', 32), []);
+  const latheGeom = useMemo(() => createVesselLatheGeometry('cylinder', 48), []);
   useEffect(() => () => { latheGeom.outer.dispose(); latheGeom.inner.dispose(); }, [latheGeom]);
 
   useFrame((_, delta) => {
@@ -1029,7 +993,7 @@ export const GraduatedCylinder = React.memo(function GraduatedCylinder({ positio
           <RealisticLiquid vesselId={id} vesselType="cylinder" capacity_ml={vessel.capacity_ml || 100} />
 
           {/* 3. Authentic Printed Graduation Decal */}
-          <VesselGraduations type="cylinder" capacity_ml={vessel.capacity_ml || 100} radius={0.352} height={2.4} yOffset={0.3} />
+          <VesselGraduations type="cylinder" capacity_ml={vessel.capacity_ml || 100} />
 
           {/* 4. Front Glass Outer Surface (renderOrder 6 - crystal-clear without dark self-shadowing) */}
           <mesh geometry={latheGeom.outer} material={glassMats.front} renderOrder={6} />

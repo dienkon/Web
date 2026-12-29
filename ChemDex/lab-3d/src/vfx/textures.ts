@@ -1,3 +1,4 @@
+import { graduationMarks, type GraduatedVessel } from '../science/graduations';
 import * as THREE from 'three';
 
 // Cache generated textures so they are never recreated repeatedly
@@ -162,87 +163,45 @@ export function getLaboratoryTileTexture(): { map: THREE.CanvasTexture; normal: 
 /**
  * Creates etched ml graduation markings and label background for vessels
  */
-export function getVesselGraduationTexture(
-  capacity_ml: number,
-  vesselType: string
-): THREE.CanvasTexture {
-  const key = `grad_${vesselType}_${capacity_ml}`;
+export function getVesselGraduationTexture(capacity_ml: number, vesselType: GraduatedVessel): THREE.CanvasTexture {
+  const key = 'grad_'+vesselType+'_'+capacity_ml;
   if (textureCache.has(key)) return textureCache.get(key)!;
-
-  const width = 256;
-  const height = 512;
+  const narrow = vesselType === 'test_tube' || vesselType === 'cylinder';
   const canvas = document.createElement('canvas');
-  canvas.width = width;
-  canvas.height = height;
+  const width = canvas.width = narrow ? 256 : 512;
+  const height = canvas.height = narrow ? 1024 : 512;
   const ctx = canvas.getContext('2d');
-
   if (ctx) {
-    ctx.clearRect(0, 0, width, height);
-
-    // Subtle white ceramic frosted label patch for beaker / flask
-    if (vesselType === 'beaker' || vesselType === 'flask') {
-      ctx.fillStyle = 'rgba(255, 255, 255, 0.4)';
-      ctx.beginPath();
-      ctx.roundRect(width * 0.45, height * 0.28, width * 0.45, height * 0.16, 8);
-      ctx.fill();
-
-      // Border around label patch
-      ctx.strokeStyle = 'rgba(255, 255, 255, 0.6)';
-      ctx.lineWidth = 2;
-      ctx.stroke();
-
-      // Lab capacity text
-      ctx.font = 'bold 18px sans-serif';
-      ctx.fillStyle = 'rgba(255, 255, 255, 0.85)';
-      ctx.fillText(`${capacity_ml} mL`, width * 0.48, height * 0.35);
-
-      ctx.font = '11px sans-serif';
-      ctx.fillStyle = 'rgba(255, 255, 255, 0.65)';
-      ctx.fillText('BORO 3.3', width * 0.48, height * 0.40);
+    // Contrasting underprint keeps white enamel readable against clear and dark liquids.
+    const text = (label:string,x:number,y:number,size:number,w:number) => {
+      ctx.font = 'bold '+size+'px Arial, sans-serif';
+      ctx.lineJoin = 'round';
+      ctx.textBaseline = 'middle';
+      ctx.strokeStyle = 'rgba(8,35,54,.86)';
+      ctx.lineWidth = size*.16;
+      ctx.strokeText(label,x,y,w);
+      ctx.fillStyle = '#f5fcff';
+      ctx.fillText(label,x,y,w);
+    };
+    for(const {v,ml,major} of graduationMarks(vesselType,capacity_ml)) {
+      const y=(1-v)*height;
+      const x=width*(major ? .10:.20);
+      for (const border of [true,false]) {
+        ctx.strokeStyle = border ? 'rgba(8,35,54,.74)' : '#f3fbff';
+        ctx.lineWidth = (major ? 6 : 3)+(border ? 3 : 0);
+        ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(width*.39,y);ctx.stroke();
+      }
+      if(major) text(String(Number(ml.toFixed(3))),width*.43,y,narrow?42:vesselType==='flask'?25:31,width*(narrow ? .47:.23));
     }
-
-    // Graduation tick marks along the vertical axis
-    const startY = height * 0.82;
-    const endY = height * 0.25;
-    const stepCount = 5;
-
-    ctx.strokeStyle = 'rgba(255, 255, 255, 0.75)';
-    ctx.fillStyle = 'rgba(255, 255, 255, 0.85)';
-    ctx.lineWidth = 2;
-    ctx.font = '13px sans-serif';
-
-    for (let i = 0; i <= stepCount; i++) {
-      const frac = i / stepCount;
-      const y = startY - frac * (startY - endY);
-      const ml = Math.round((capacity_ml / stepCount) * i);
-
-      // Major tick mark
-      ctx.beginPath();
-      ctx.moveTo(width * 0.2, y);
-      ctx.lineTo(width * 0.35, y);
-      ctx.stroke();
-
-      if (i > 0) {
-        ctx.fillText(`${ml}`, width * 0.38, y + 4);
-      }
-
-      // Minor tick mark
-      if (i < stepCount) {
-        const midY = y - (startY - endY) / (stepCount * 2);
-        ctx.beginPath();
-        ctx.moveTo(width * 0.23, midY);
-        ctx.lineTo(width * 0.31, midY);
-        ctx.stroke();
-      }
+    if(!narrow) {
+      text(String(capacity_ml),width*.68,height*.32,39,width*.27);
+      text('mL',width*.72,height*.40,29,width*.18);
     }
   }
-
-  const texture = new THREE.CanvasTexture(canvas);
-  texture.wrapS = THREE.ClampToEdgeWrapping;
-  texture.wrapT = THREE.ClampToEdgeWrapping;
-  texture.generateMipmaps = true;
-  texture.needsUpdate = true;
-  textureCache.set(key, texture);
+  const texture=new THREE.CanvasTexture(canvas);
+  texture.colorSpace=THREE.SRGBColorSpace;
+  texture.anisotropy=4;
+  textureCache.set(key,texture);
   return texture;
 }
 
