@@ -6,7 +6,7 @@ import { identifySpecies, sameMolecularFormula } from './speciesIdentity';
  * native oxide passivation (Al₂O₃), concurrent H₂ evolution, and FCC/BCC crystal-plane anisotropy.
  */
 export type MetalDepositHabit =
-  | 'conformal_satin_film'    // Fe + CuSO4 (satin salmon-terracotta micro-film <1 µm), Zn + FeSO4 (thin dull charcoal Fe film)
+  | 'conformal_satin_film'    // Fe + CuSO4 (illustrative copper coating), Zn + FeSO4 (thin dull charcoal Fe film)
   | 'nodular_crust'           // Fe + CuCl2 (Cl⁻ pitting & CuClx intermediates -> thicker, rougher brick-brown nodular crust)
   | 'globular_rosette'        // Al + CuSO4 (SO₄²⁻ poorly penetrates Al₂O₃ -> isolated 1–4 µm globular copper clusters at defects)
   | 'spongy_moss'             // Zn + CuSO4, Zn + CuCl2 (high ΔE° 1.10 V -> dark blackish-brown light-trapping porous copper sponge)
@@ -74,8 +74,8 @@ const SPECS: Record<string, MetalDepositVisualSpec> = {
     aggregateEnvMapIntensity: 1.45,
     preferredAggregatesPerCarrier: 8,
     sparklingCrystalGlint: false,
-    morphologySummary_vi: 'Màng mạ đồng vi tinh thể mịn (<1 µm) màu đỏ hồng/đỏ gạch satin bám khít đồng đều theo đúng phần sắt ngập dung dịch.',
-    morphologySummary_en: 'Dense, fine-grained (<1 µm) satin salmon-pink to terracotta copper film plating conformally over the submerged iron.',
+    morphologySummary_vi: 'Đồng màu nâu đỏ xuất hiện trên sắt. Độ mịn và độ dày của lớp đồng trong mô phỏng chỉ mang tính minh họa.',
+    morphologySummary_en: 'Reddish-brown copper on iron. The texture and thickness of the simulated coating are illustrative.',
   },
   fe_cucl2: {
     id: 'fe_cucl2',

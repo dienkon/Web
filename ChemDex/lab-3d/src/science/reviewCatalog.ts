@@ -22,6 +22,7 @@ export const SCIENCE_REFERENCES: Record<string, ScienceReference> = {
   halides: { title: 'RSC: Silver and lead halides', url: 'https://edu.rsc.org/experiments/silver-and-lead-halides/1770.article', scope: 'experiment' },
   golden: { title: 'RSC: Golden rain', url: 'https://edu.rsc.org/exhibition-chemistry/golden-rain/2000048.article', scope: 'experiment' },
   neutral: { title: 'RSC: Preparing salts by neutralisation of oxides and carbonates', url: 'https://edu.rsc.org/experiments/preparing-salts-by-neutralisation-of-oxides-and-carbonates/1762.article', scope: 'experiment' },
+  ironCopper: { title: 'NCERT: Displacement of copper by iron', url: 'https://www.ncert.nic.in/pdf/publication/sciencelaboratorymanuals/classVItoVIII/science/fhelm203.pdf#page=27', scope: 'experiment' },
   displacement: { title: 'RSC: Displacement reactions of metals', url: 'https://edu.rsc.org/download?ac=513064', scope: 'experiment' },
   silverTree: { title: 'RSC: Displacement reaction of silver nitrate and copper metal', url: 'https://edu.rsc.org/exhibition-chemistry/displacement-reaction-of-silver-nitrate-and-copper-metal/2020046.article', scope: 'experiment' },
   nitric: { title: 'University of Wisconsin: Nitric acid acts on copper', url: 'https://www2.chem.wisc.edu/deptfiles/genchem/demonstrations/Gen_Chem_Pages/04chemrxnpage/nitric_acid_acts_on_copper.htm', scope: 'experiment' },
@@ -118,7 +119,7 @@ review('h2o2_mno2', ['transition'], 'MnO2 là xúc tác, không bị tiêu thụ
 review('cu_hno3_conc', ['nitric'], 'HNO3 đặc tạo NO2 nâu; phải phân biệt thuốc thử loãng và đặc.');
 review('cu_hno3_dil', ['nitric'], 'HNO3 loãng thường mô tả NO ban đầu không màu, sau đó hóa nâu trong không khí.', 'family_context');
 review('fe_cl2_burn', ['ironChlorine'], 'Trong mô phỏng, đám khói nâu biểu diễn sản phẩm iron(III) chloride. Nguồn mô tả hiện tượng định tính, chưa xác nhận tốc độ hay cường độ phát sáng của mô hình.', 'specific_observation');
-review('fe_cuso4', ['displacement'], 'Cu tạo màng mạ vi tinh thể mịn (<1 µm) màu đỏ hồng/đỏ gạch satin bám khít phần Fe ngập dung dịch (ΔE° = +0.78 V); ion Fe(II) ở dung dịch, không phát tia lấp lánh trôi nổi.');
+review('fe_cuso4', ['ironCopper', 'displacement'], 'Đồng màu nâu đỏ xuất hiện trên sắt. Độ mịn và độ dày của lớp đồng trong mô phỏng chỉ mang tính minh họa.');
 review('zn_cuso4', ['displacement'], 'Zn khử Cu(II) với quá thế cao (ΔE° = +1.10 V) tạo lớp đồng rêu xốp màu nâu đen bẫy ánh sáng (khác hẳn lớp mạ mịn trên sắt); màu xanh giảm theo Cu(II) còn lại.');
 review('cu_agno3', ['silverTree'], 'Ag kết tinh thành Cây Bạc (nhánh kim FCC góc ~60° trắng ánh kim) trên bề mặt đồng tại vùng quá thế vừa phải (ΔE° = +0.46 V); dung dịch chứa Cu(II), không tạo bong bóng H2.');
 review('kmno4_oxalic', ['transition'], 'Cần axit cho sản phẩm Mn(II); thiếu axit có thể tạo MnO2. Tốc độ có cảm ứng và tự xúc tác.', 'family_context');

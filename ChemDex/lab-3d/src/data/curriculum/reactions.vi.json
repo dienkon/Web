@@ -8478,8 +8478,8 @@
           "automaticValidation": false
         }
       ],
-      "observation_vi": "Phần đinh sắt ngập trong dung dịch được phủ một lớp mạ đồng mịn màu đỏ hồng/đỏ gạch satin bám khít (vi tinh thể <1 µm), màu xanh lam của dung dịch nhạt dần chuyển sang xanh lục rất nhạt.",
-      "explanation_vi": "Chênh lệch thế điện cực vừa phải (ΔE° = +0.78 V) và ion SO₄²⁻ không gây ăn mòn lỗ cục bộ giúp nguyên tử Cu có thời gian sắp xếp thành lớp mạ đồng đều bám sát bề mặt Fe.",
+      "observation_vi": "Đồng màu nâu đỏ bám trên phần sắt tiếp xúc với dung dịch. Màu xanh lam nhạt dần và có thể chuyển sang xanh lục nhạt.",
+      "explanation_vi": "Fe nhường electron tạo Fe²⁺. Ion Cu²⁺ nhận electron tạo Cu trên bề mặt sắt. Khi nồng độ Cu²⁺ giảm, màu xanh lam nhạt dần.",
       "thermochemistry": {
         "deltaH_kJ_per_mol_reaction": -153.87,
         "basis": "coefficients_as_written",
@@ -8566,10 +8566,15 @@
         }
       ],
       "scientificReview": {
-        "finding_vi": "Cu tạo màng mạ vi tinh thể mịn (<1 µm) màu đỏ hồng/đỏ gạch satin bám khít phần Fe ngập dung dịch (ΔE° = +0.78 V); ion Fe(II) ở dung dịch, không phát tia lấp lánh trôi nổi.",
+        "finding_vi": "Đồng màu nâu đỏ xuất hiện trên sắt. Độ mịn và độ dày của lớp đồng trong mô phỏng chỉ mang tính minh họa.",
         "evidence": "specific_observation",
         "quantitativeCalibration": "not_validated",
         "references": [
+          {
+            "title": "NCERT: Displacement of copper by iron",
+            "url": "https://www.ncert.nic.in/pdf/publication/sciencelaboratorymanuals/classVItoVIII/science/fhelm203.pdf#page=27",
+            "scope": "experiment"
+          },
           {
             "title": "RSC: Displacement reactions of metals",
             "url": "https://edu.rsc.org/download?ac=513064",
@@ -8584,7 +8589,7 @@
       },
       "observationGuide": {
         "contact_vi": "Fe (s) + CuSO4 (aq): biến đổi bắt đầu tại bề mặt tiếp xúc; diện tích và lớp phủ bề mặt ảnh hưởng tốc độ.",
-        "evolution_vi": "Phần đinh sắt ngập trong dung dịch được phủ một lớp mạ đồng mịn màu đỏ hồng/đỏ gạch satin bám khít (vi tinh thể <1 µm), màu xanh lam của dung dịch nhạt dần chuyển sang xanh lục rất nhạt.",
+        "evolution_vi": "Đồng màu nâu đỏ bám trên phần sắt tiếp xúc với dung dịch. Màu xanh lam nhạt dần và có thể chuyển sang xanh lục nhạt.",
         "standing_vi": "Cu mới sinh chủ yếu bám trên bề mặt chất rắn ban đầu. Chỉ phần bong ra mới tạo huyền phù hoặc cặn đáy.",
         "catalyst_vi": "Kịch bản không yêu cầu xúc tác thêm vào. Chất phản ứng hoặc thuốc thử dư không được coi là xúc tác chỉ vì làm phản ứng nhanh hơn.",
         "timing_vi": "Thời gian clip 8.5 s là minh họa. Bán thời gian khai báo 4.5 s là tham số mô hình, chưa phải số đo của mẫu. Thời gian thực phụ thuộc nồng độ, nhiệt độ, mức trộn và bề mặt; thời gian tạo kết tủa khác thời gian lắng. Đồng hồ ×1 dùng giây mô phỏng, chế độ tăng tốc rút ngắn cả chuyển động hạt.",

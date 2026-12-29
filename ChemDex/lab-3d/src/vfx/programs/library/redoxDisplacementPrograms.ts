@@ -40,10 +40,10 @@ export const REDOX_DISPLACEMENT_PROGRAMS: ReactionProgram[] = [
       }
     },
     explain: {
-      observation_vi: 'Phần đinh sắt ngập trong dung dịch được phủ một lớp mạ đồng mịn màu đỏ hồng/đỏ gạch satin bám khít (vi tinh thể <1 µm), màu xanh lam của dung dịch nhạt dần chuyển sang xanh lục rất nhạt.',
-      observation_en: 'A smooth, conformal satin salmon-pink to terracotta copper film (<1 µm) plates over the submerged iron while the blue CuSO4 fades to pale green.',
-      why_vi: 'Chênh lệch thế điện cực vừa phải (ΔE° = +0.78 V) và ion SO₄²⁻ không gây ăn mòn lỗ cục bộ giúp nguyên tử Cu có thời gian sắp xếp thành lớp mạ đồng đều bám sát bề mặt Fe.',
-      why_en: 'Moderate driving force (ΔE° = +0.78 V) in inert sulfate media enables controlled nucleation and conformal fine-grained copper cementation on Fe.'
+      observation_vi: 'Đồng màu nâu đỏ bám trên phần sắt tiếp xúc với dung dịch. Màu xanh lam nhạt dần và có thể chuyển sang xanh lục nhạt.',
+      observation_en: 'Reddish-brown copper deposits on the immersed iron. The blue solution fades and may turn pale green.',
+      why_vi: 'Fe nhường electron tạo Fe²⁺. Ion Cu²⁺ nhận electron tạo Cu trên bề mặt sắt. Khi nồng độ Cu²⁺ giảm, màu xanh lam nhạt dần.',
+      why_en: 'Iron atoms lose electrons to form Fe²⁺. Cu²⁺ ions gain electrons and form copper on the iron surface. The blue colour fades as Cu²⁺ is consumed.'
     },
     confidence: 1.0
   },

@@ -67,12 +67,12 @@ const REACTION_SCIENCE_TABLE: Array<{ match: RegExp; data: ReactionScienceDetail
     data: {
       reactionKey: 'fe_cuso4',
       deltaH_kJ: -152,
-      activationCondition_vi: 'Nhiệt độ phòng, thanh/đinh Fe ngập tiếp xúc dung dịch CuSO₄ (anion SO₄²⁻ trơ không ăn mòn lỗ)',
-      activationCondition_en: 'Room temperature; Fe metal submerged in aqueous CuSO₄ (non-pitting SO₄²⁻ medium)',
-      mechanism_vi: 'Fe đứng trước Cu trong dãy điện hóa (ΔE° = +0.78 V), nhường 2e trực tiếp cho ion Cu²⁺ tại bề mặt kim loại. Quá thế vừa phải giúp nguyên tử Cu có thời gian sắp xếp thành lớp mạ vi tinh thể mịn (<1 µm) màu đỏ hồng/đỏ gạch satin bám khít đúng phần Fe ngập dung dịch; đồng thời màu xanh lam của Cu²⁺ nhạt dần sang xanh lục nhạt của FeSO₄.',
-      mechanism_en: 'Moderate driving force (ΔE° = +0.78 V) in inert sulfate media plates a dense, fine-grained (<1 µm) satin salmon-terracotta copper sheath strictly below the waterline while blue Cu²⁺ shifts to pale-green Fe²⁺.',
-      classification_vi: 'Phản ứng thế kim loại – Mạ đồng mịn bám sát (Conformal Film)',
-      classification_en: 'Single Displacement – Conformal Satin Copper Plating',
+      activationCondition_vi: 'Sắt tiếp xúc với dung dịch CuSO₄ ở nhiệt độ phòng.',
+      activationCondition_en: 'Iron in contact with aqueous CuSO₄ at room temperature.',
+      mechanism_vi: 'Fe nhường electron tạo Fe²⁺. Ion Cu²⁺ nhận electron tạo Cu trên bề mặt sắt. Khi nồng độ Cu²⁺ giảm, màu xanh lam nhạt dần.',
+      mechanism_en: 'Iron atoms lose electrons to form Fe²⁺. Cu²⁺ ions gain electrons and form copper on the iron surface. The blue colour fades as Cu²⁺ is consumed.',
+      classification_vi: 'Phản ứng thế kim loại',
+      classification_en: 'Single displacement',
     },
   },
   {
