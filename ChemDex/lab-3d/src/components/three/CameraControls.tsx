@@ -10,6 +10,12 @@ import { useToolDockStore } from '../../handling/toolDock';
 import { simulationFrameDt } from '../../core/clock';
 import { CameraShakeProjection, createCameraShake, kickCameraShake, stepCameraShake } from '../../vfx/cameraShake';
 
+// Reserve space for the two main vessels on the initial bench. Close-ups
+// keep their own framing so students can still inspect markings and drops.
+export function overviewScale(aspect: number) {
+  return aspect > 0 ? Math.min(1.65, Math.max(1, .68 / aspect)) : 1;
+}
+
 export interface CameraControlsProps {
   /** Enable or disable orbit rotation */
   enableRotate?: boolean;
@@ -48,6 +54,8 @@ export const CameraControls = React.memo(function CameraControls({
   maxAzimuthAngle,
 }: CameraControlsProps) {
   const { camera } = useThree();
+  const scale = useThree(state => overviewScale(state.size.width / state.size.height));
+  const manualView = useRef(false);
   const controlsRef = useRef<OrbitControlsImpl>(null);
 
   const cameraPreset = useAppStore(state => state.cameraPreset);
@@ -93,8 +101,13 @@ export const CameraControls = React.memo(function CameraControls({
     };
   }, [camera]);
 
+  useEffect(() => {
+    manualView.current = false;
+  }, [cameraPreset, cameraFocusPosition, detailFocus, tourFocus]);
+
   // Synchronize target camera coordinates with store camera preset or focus position
   useEffect(() => {
+    if (manualView.current) return;
     isTransitioning.current = true;
 
     if (cameraFocusPosition && detailFocus && !tourFocus) {
@@ -119,7 +132,8 @@ export const CameraControls = React.memo(function CameraControls({
     switch (cameraPreset) {
       case 'top':
         // Top-down overhead view overlooking entire workbench
-        targetCamPos.current.set(0, 15, 0.05);
+        // A target beyond OrbitControls' polar limit would interpolate forever.
+        targetCamPos.current.setFromSphericalCoords(15, Math.max(.004, minPolarAngle), 0);
         targetLookAt.current.set(0, 0, 0);
         break;
       case 'front':
@@ -139,7 +153,9 @@ export const CameraControls = React.memo(function CameraControls({
         targetLookAt.current.set(0, 0, 0);
         break;
     }
-  }, [cameraPreset, cameraFocusPosition, detailFocus, minDistance, tourFocus]);
+    const offset = targetCamPos.current.sub(targetLookAt.current);
+    offset.setLength(Math.min(maxDistance, offset.length() * scale)).add(targetLookAt.current);
+  }, [cameraPreset, cameraFocusPosition, detailFocus, minDistance, minPolarAngle, maxDistance, tourFocus, scale]);
 
   // Remove only the viewport overlay before OrbitControls updates at priority -1.
   const prefersReducedMotionRef = useRef(false);
@@ -185,6 +201,10 @@ export const CameraControls = React.memo(function CameraControls({
     <OrbitControls
       ref={controlsRef}
       makeDefault
+      onStart={() => {
+        manualView.current = true;
+        isTransitioning.current = false;
+      }}
       enabled={controlsActive}
       enableRotate={enableRotate && !isCameraFrozen}
       enableZoom={enableZoom && !isCameraFrozen}

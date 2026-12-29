@@ -475,14 +475,22 @@ const SceneBurner = React.memo(function SceneBurner({ id }: { id: string }) {
 // Capture the static laboratory once. Quality changes reuse its environment map.
 const LaboratoryEnvironment = React.memo(function LaboratoryEnvironment({ resolution }: { resolution: number }) {
   const gl = useThree(state => state.gl);
-  const [epoch, setEpoch] = React.useState(0);
+  const [lost, setLost] = React.useState(() => gl.getContext().isContextLost());
   useEffect(() => {
-    const restore = () => setEpoch(value => value + 1);
+    // Release the cube map and its light panels while the old context is lost.
+    // Disposing them after restoration would delete handles in a new context.
+    const suspend = () => setLost(true);
+    const restore = () => setLost(false);
+    gl.domElement.addEventListener('webglcontextlost', suspend);
     gl.domElement.addEventListener('webglcontextrestored', restore);
-    return () => gl.domElement.removeEventListener('webglcontextrestored', restore);
+    return () => {
+      gl.domElement.removeEventListener('webglcontextlost', suspend);
+      gl.domElement.removeEventListener('webglcontextrestored', restore);
+    };
   }, [gl]);
+  if (lost) return null;
   return (
-    <Environment key={`${epoch}-${resolution}`} resolution={resolution} frames={1}>
+    <Environment key={resolution} resolution={resolution} frames={1}>
       {/* Main overhead softbox */}
       <Lightformer
         form="rect"

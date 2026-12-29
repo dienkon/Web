@@ -69,8 +69,15 @@ export function ContactShadows({ resolution }: { resolution: number }) {
     lastSig.current = '';
     warmupFrames.current = 2;
     setResources(next);
-    return () => { liveResources.current = undefined; next.dispose(); };
-  }, [resolution]);
+    // Restored framebuffers have no baked contents, even if nothing moved.
+    const restore = () => { warmupFrames.current = 2; };
+    gl.domElement.addEventListener('webglcontextrestored', restore);
+    return () => {
+      gl.domElement.removeEventListener('webglcontextrestored', restore);
+      liveResources.current = undefined;
+      next.dispose();
+    };
+  }, [gl, resolution]);
 
   useFrame(() => {
     const r = liveResources.current, shadowCamera = camera.current, shadowGroup = group.current;
