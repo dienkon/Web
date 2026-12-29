@@ -2,7 +2,8 @@ import { suspensionCloudiness } from '../../science/suspensionCloudiness';
 import { getPrecipitateProfile } from '../../simulation/core/SimulationConfig';
 import { inFlightTint } from '../../handling/instrumentState';
 import { simulationFrameDt } from '../../core/clock';
-import { stepDampedOscillator, frameSmoothing } from '../../science/dampedOscillator';
+import { advanceSurfaceTilt, surfaceDiskRadius } from '../../science/surfaceTilt';
+import { frameSmoothing } from '../../science/dampedOscillator';
 import React, { useRef, useMemo, useEffect } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
@@ -107,11 +108,12 @@ export const RealisticLiquid = React.memo(function RealisticLiquid({
     lastWorldPos: new THREE.Vector3(),
     lastVelocity: new THREE.Vector3(),
     initialized: false,
+    epoch: -1,
   });
 
   const surfaceRipples = useMemo(() => new SurfaceRipples(), [vesselId, visualRuntime]);
 
-  const effectiveTier = useQualityStore((state) => state.effectiveTier);
+  const lightweight = useQualityStore(state => state.effectiveTier === 'potato');
 
   // Dynamic clipping plane dedicated to this vessel's fluid surface
   const clippingPlane = useMemo(() => new THREE.Plane(new THREE.Vector3(0, -1, 0), 0), []);
@@ -203,6 +205,7 @@ export const RealisticLiquid = React.memo(function RealisticLiquid({
     const reset = vfxBus.on('vessel:sample-reset', event => {
       if (event.vesselId !== vesselId || visualRuntime?.externallyStepped) return;
       surfaceRipples.clear();
+      slosh.current.initialized=false;
       if (!visualRuntime?.appearance) appearanceField.reset();
     });
     return () => { ripple(); pour(); reset(); };
@@ -215,7 +218,7 @@ export const RealisticLiquid = React.memo(function RealisticLiquid({
       roughness: appearance === 'foam' ? 0.8 : 0.08,
       metalness: 0,
       specularIntensity: 0.9,
-      clearcoat: appearance === 'foam' ? 0.15 : 0.8,
+      clearcoat: lightweight ? 0 : appearance === 'foam' ? 0.15 : 0.8,
       clearcoatRoughness: 0.06,
       transparent: true,
       opacity: 0.12,
@@ -326,7 +329,7 @@ export const RealisticLiquid = React.memo(function RealisticLiquid({
     };
 
     return mat;
-  }, [clippingPlane, bottomPlane, uniforms, initialColor, appearance, spatialAppearance]);
+  }, [clippingPlane, bottomPlane, uniforms, initialColor, appearance, spatialAppearance, lightweight]);
 
   // Meniscus Surface Disk Material
   const meniscusMaterial = useMemo(() => {
@@ -335,7 +338,7 @@ export const RealisticLiquid = React.memo(function RealisticLiquid({
       roughness: appearance === 'foam' ? 0.75 : 0.06,
       metalness: 0,
       specularIntensity: 0.95,
-      clearcoat: 0.9,
+      clearcoat: lightweight ? 0 : 0.9,
       clearcoatRoughness: 0.05,
       transparent: true,
       opacity: 0.18,
@@ -343,6 +346,8 @@ export const RealisticLiquid = React.memo(function RealisticLiquid({
       depthWrite: false,
     });
 
+    // A surface sheet has no second wall behind the first.
+    mat.forceSinglePass = true;
     mat.onBeforeCompile = (shader) => {
       shader.uniforms.uTime = uniforms.uTime;
       shader.uniforms.uVortex = uniforms.uVortex;
@@ -444,10 +449,10 @@ export const RealisticLiquid = React.memo(function RealisticLiquid({
       if (appearance === 'foam') shadeFoamCells(shader, uniforms.uFoamCellScale, uniforms.uFoamCapRadius, true);
       else shadeSpatialLiquid(shader, spatialAppearance.uniforms, '(uWorldToVessel * vec4(vCapWorld, 1.0)).xyz', true);
     };
-    mat.customProgramCacheKey = () => `chemlab_meniscus_spatial_v9_drops_${appearance}`;
+    mat.customProgramCacheKey = () => `chemlab_meniscus_spatial_v10_drops_${appearance}`;
 
     return mat;
-  }, [uniforms, initialColor, appearance, spatialAppearance]);
+  }, [uniforms, initialColor, appearance, spatialAppearance, lightweight]);
 
   useEffect(() => () => { liquidMaterial.dispose(); meniscusMaterial.dispose(); },
     [liquidMaterial, meniscusMaterial]);
@@ -468,7 +473,14 @@ export const RealisticLiquid = React.memo(function RealisticLiquid({
     const previousTime = simulationTime.current;
     simulationTime.current = visualRuntime?.elapsed?.() ?? previousTime + dt;
     uniforms.uTime.value = simulationTime.current;
-    if (simulationTime.current < previousTime) surfaceRipples.clear();
+    const rewind = simulationTime.current < previousTime;
+    if (rewind) surfaceRipples.clear();
+    const sl = slosh.current;
+    const epoch = visualStore.getState().pourEpoch;
+    if (rewind || sl.epoch !== epoch) {
+      sl.initialized=false;
+      sl.epoch=epoch;
+    }
     else surfaceRipples.advance(simulationTime.current - previousTime);
 
     const stockDensity = vessel.volume_ml > 0 ? liquidInventoryMass(vessel) / vessel.volume_ml : 1;
@@ -496,6 +508,7 @@ export const RealisticLiquid = React.memo(function RealisticLiquid({
 
     // Hide fluid when empty, shattered, or if vessel only contains dry solids without solvent
     if (vessel.isShattered || !(volume > 0) || (!hasLiquidSubstance && !vessel.liquidColor)) {
+      sl.initialized=false;
       if (!visualRuntime?.appearance) appearanceField.reset();
       if (liquidMeshRef.current) liquidMeshRef.current.visible = false;
       if (meniscusMeshRef.current) meniscusMeshRef.current.visible = false;
@@ -645,9 +658,11 @@ export const RealisticLiquid = React.memo(function RealisticLiquid({
 
     // SLOSH PHYSICS: Measure acceleration of vessel in world coordinates
     meshGroupRef.current.getWorldPosition(_scratchPos);
-    const sl = slosh.current;
-
+    const profile = getVesselProfile(vesselType, capacity);
     if (!sl.initialized) {
+      sl.x=sl.z=sl.vx=sl.vz=0;
+      sl.lastVelocity.set(0,0,0);
+      uniforms.uSloshSpeed.value=0;
       sl.lastWorldPos.copy(_scratchPos);
       sl.initialized = true;
     }
@@ -658,20 +673,8 @@ export const RealisticLiquid = React.memo(function RealisticLiquid({
       sl.lastWorldPos.copy(_scratchPos);
       sl.lastVelocity.copy(_scratchVel);
 
-      // Spring-damper equation for fluid surface tilt: acc = -omega^2 * x - 2 * zeta * omega * v + f_ext
-      const omega = 8.5; // Natural slosh frequency
-      const zeta = 0.38; // Damping ratio
-      const forceX = -Math.max(-4.0, Math.min(4.0, _scratchAccel.x * 0.12));
-      const forceZ = -Math.max(-4.0, Math.min(4.0, _scratchAccel.z * 0.12));
-
-      const xStep = stepDampedOscillator(sl.x, sl.vx, dt, omega, zeta, forceX);
-      const zStep = stepDampedOscillator(sl.z, sl.vz, dt, omega, zeta, forceZ);
-      sl.x = xStep.x; sl.vx = xStep.velocity;
-      sl.z = zStep.x; sl.vz = zStep.velocity;
-
-      // Bound max slosh tilt
-      sl.x = Math.max(-0.45, Math.min(0.45, sl.x));
-      sl.z = Math.max(-0.45, Math.min(0.45, sl.z));
+      const meters = metersPerModelUnit(profile);
+      advanceSurfaceTilt(sl, dt, _scratchAccel.x, _scratchAccel.z, surfaceR*meters, (fillY-baseY)*meters);
 
       // Dynamic motion ripple speed and directional propagation angle
       const sloshSpeed = Math.hypot(sl.vx, sl.vz) + _scratchVel.length() * 0.14;
@@ -695,7 +698,6 @@ export const RealisticLiquid = React.memo(function RealisticLiquid({
     const invContainerQuat = _invContainerQuat.copy(_scratchQuat).invert();
     const localUpNormal = _localUpNormal.copy(worldGravityNormal).negate().applyQuaternion(invContainerQuat).normalize();
     const tilt = Math.atan2(Math.hypot(localUpNormal.x, localUpNormal.z), localUpNormal.y);
-    const profile = getVesselProfile(vesselType, capacity);
     const cached = planeCache.current;
     if (!cached || cached.profile !== profile || cached.tilt !== tilt || cached.volume !== volume || cached.bottom !== bottomVolume_ml
       || cached.stock !== stock || (stock && (cached.nx !== localUpNormal.x || cached.nz !== localUpNormal.z))) {
@@ -756,7 +758,9 @@ export const RealisticLiquid = React.memo(function RealisticLiquid({
 
         // Meniscus surface scale according to vessel inner geometry
         const interior = vesselInterior(vesselType);
-        const capRadius = tilt < 1e-8 ? surfaceR : Math.hypot(interior.maximumRadius, Math.max(Math.abs(interior.floorY), Math.abs(interior.topY)));
+        const capRadius = tilt < 1e-8 ? surfaceR : surfaceDiskRadius(
+          interior.maximumRadius, Math.max(Math.abs(interior.floorY), Math.abs(interior.topY)),
+          localUpNormal.y, plane.offset, uniforms.uSurfaceWaveLimit.value);
         meniscusMeshRef.current.scale.set(capRadius, capRadius, 1.0);
         uniforms.uFoamCapRadius.value = capRadius;
 

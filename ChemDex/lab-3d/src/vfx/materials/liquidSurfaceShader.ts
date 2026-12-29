@@ -37,6 +37,15 @@ float liquidSurfaceHeight(vec2 point) {
     + (uVortex.y > 0.0000001 ? vortexLevel(point * uSurfaceRadius) - uFillY : 0.0);
 }
 vec3 liquidSurfaceNormal(vec2 point) {
+  // At rest h = min(0.024 r^5, limit). Its exact gradient avoids four
+  // evaluations of the wave field per vertex, including the central ring.
+  if (uSurfaceRippleCount == 0 && uVortex.y <= 0.0000001 &&
+      uSloshSpeed <= 0.001 && uPourAgitation <= 0.01 && uBoilingIntensity <= 0.05) {
+    float r2 = dot(point,point);
+    float r3 = r2 * sqrt(r2);
+    float slope = 0.024*r2*r3 < uSurfaceWaveLimit ? -0.12*r3 : 0.0;
+    return normalize(vec3(point*slope,1.0));
+  }
   const float e = 0.003;
   float dx = liquidSurfaceHeight(point + vec2(e, 0.0)) - liquidSurfaceHeight(point - vec2(e, 0.0));
   float dy = liquidSurfaceHeight(point + vec2(0.0, e)) - liquidSurfaceHeight(point - vec2(0.0, e));
