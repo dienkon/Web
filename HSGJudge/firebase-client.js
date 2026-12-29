@@ -7,6 +7,7 @@
 //       * /public/profiles/{uid}   -> public profile, scores & 365-day activity dot map
 //       * /public/submissions      -> unified paginated feed (Exams + Roadmap)
 //       * /exam_live & /exam_actions -> Real Exam Live Proctoring
+//       * /admin_crm                 -> Admin-only student CRM, groups & Firestore mirror
 //   - Cloud Firestore (strict RBAC & schema validation):
 //       * users/{uid}              -> auth role, editorial unlock, official exam scores
 //       * config/locks & secrets   -> teacher-controlled editorial locks
@@ -29,7 +30,9 @@ import {
   getDocs,
   setDoc,
   updateDoc,
+  deleteDoc,
   collection,
+  getCountFromServer,
 } from 'https://www.gstatic.com/firebasejs/11.1.0/firebase-firestore.js';
 import {
   getDatabase,
@@ -58,15 +61,20 @@ export const firebaseConfig = {
   appId: '1:286151856293:web:d41da2e8d8a14099fefd4c',
 };
 
-const OFFICIAL_EXAM_CODES = new Set([
-  'CHIA3', 'TANSUAT', 'CAUTHANG',
-  'MATKHAU', 'DOANCON', 'CATGO',
-  'SONT', 'HAICON', 'THUVANG',
-  'UOCSO', 'PHONGHOP', 'BALO',
-  'XAUDOIXUNG', 'DEMCAP', 'DAYTANG',
-]);
+export const ROOT_ADMIN_UID = 'keB3Fu3zTKf7uq0gDdrtDTsv3fS2';
+
+export const OFFICIAL_EXAM_MAX_POINTS = Object.freeze({
+  CHIA3: 6, TANSUAT: 7, CAUTHANG: 7,
+  MATKHAU: 6, DOANCON: 7, CATGO: 7,
+  SONT: 6, HAICON: 7, THUVANG: 7,
+  UOCSO: 6, PHONGHOP: 7, BALO: 7,
+  XAUDOIXUNG: 6, DEMCAP: 7, DAYTANG: 7,
+});
+
+const OFFICIAL_EXAM_CODES = new Set(Object.keys(OFFICIAL_EXAM_MAX_POINTS));
 const ROADMAP_CODE_RE = /^B(0[1-9]|[1-9][0-9])_(0[1-9]|[1-9][0-9])$/;
 const VALID_VERDICTS = new Set(['AC', 'WA', 'TLE', 'MLE', 'RTE', 'CE', 'NO_OUT', 'PARTIAL']);
+const VALID_CRM_STATUSES = new Set(['active', 'excellent', 'watch', 'inactive', 'paused']);
 
 export function isOfficialExamCode(code) {
   return OFFICIAL_EXAM_CODES.has(String(code || ''));
@@ -88,34 +96,247 @@ export const rtdb = getDatabase(app);
 export const SUBMISSIONS_PAGE_SIZE = 20;
 export const SUBMISSIONS_MAX_LOADED = 200;
 
-// In-memory caches & quota telemetry
+// Multi-layer caches (In-memory + sessionStorage TTL + localStorage LRU) & quota telemetry
 const userProfileCache = new Map();
-const publicProfileCache = new Map();
+const publicProfileCache = new Map(); // uid -> { ts, data }
 const editorialMemCache = new Map();
 const submissionCodeCache = new Map();
+const adminUserSubsCache = new Map(); // uid -> { ts, items }
+
+let adminSecretKeyCache = null; // { ts, value }
+let adminRosterCache = null;    // { ts, items }
+let adminAllProfilesCache = null; // { ts, map }
+let adminCrmCache = null;       // { ts, data: { groups, students, meta }, mode: 'rtdb'|'local' }
+let adminFsUsersCache = null;   // { ts, items }
+
 const ED_SESSION_PREFIX = 'hsgoj_ed_v2_';
+const USER_SESSION_PREFIX = 'hsgoj_uprof_v1_';
+const ADMIN_SECRET_SESSION_KEY = 'hsgoj_adm_secret_v1';
+const ADMIN_FS_USERS_SESSION_KEY = 'hsgoj_adm_fs_users_v1';
+const ADMIN_CRM_LOCAL_KEY = 'hsgoj_adm_crm_local_v1';
+const SUBCODE_LRU_STORAGE_KEY = 'hsgoj_subcode_lru_v1';
+const SUBCODE_LRU_MAX = 60;
+
+const TTL_USER_PROFILE_MS = 10 * 60 * 1000;   // 10 min
+const TTL_PUBLIC_PROFILE_MS = 3 * 60 * 1000;  // 3 min
+const TTL_ADMIN_RTDB_MS = 5 * 60 * 1000;      // 5 min
+const TTL_ADMIN_SUBS_MS = 2 * 60 * 1000;      // 2 min
+const TTL_ADMIN_FS_MS = 30 * 60 * 1000;       // 30 min
 
 const quotaStats = {
   firestoreReads: 0,
   firestoreWrites: 0,
   rtdbOps: 0,
   cacheHits: 0,
+  estimatedReadsSaved: 0,
+  readsByCollection: {
+    users: 0,
+    submission_codes: 0,
+    config: 0,
+    editorials: 0,
+    other: 0,
+  },
 };
 
-export function getQuotaStats() {
-  return { ...quotaStats };
+const firestoreAuditLog = []; // newest first, max 60 entries
+
+function pushFsAudit(op, col, count, detail) {
+  firestoreAuditLog.unshift({
+    ts: Date.now(),
+    op,
+    col,
+    count,
+    detail: String(detail || ''),
+  });
+  if (firestoreAuditLog.length > 60) firestoreAuditLog.length = 60;
 }
 
-export function clearClientCaches() {
+function trackFsRead(col, count = 1, detail = '') {
+  const n = Math.max(0, Number(count) || 0);
+  quotaStats.firestoreReads += n;
+  const bucket = col in quotaStats.readsByCollection ? col : 'other';
+  quotaStats.readsByCollection[bucket] += n;
+  if (n > 0) pushFsAudit('read', bucket, n, detail);
+}
+
+function trackFsWrite(col, count = 1, detail = '') {
+  const n = Math.max(0, Number(count) || 0);
+  quotaStats.firestoreWrites += n;
+  if (n > 0) pushFsAudit('write', col, n, detail);
+}
+
+function trackCacheSave(savedReads = 1) {
+  quotaStats.cacheHits++;
+  if (savedReads > 0) quotaStats.estimatedReadsSaved += savedReads;
+}
+
+export function trackRtdbReadAvoidance(savedReads = 0) {
+  if (savedReads > 0) quotaStats.estimatedReadsSaved += savedReads;
+}
+
+function readSessionTimed(key, ttlMs) {
+  try {
+    const raw = sessionStorage.getItem(key);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    if (!parsed || typeof parsed.ts !== 'number') return null;
+    if (Date.now() - parsed.ts > ttlMs) {
+      sessionStorage.removeItem(key);
+      return null;
+    }
+    return parsed;
+  } catch (_) {
+    return null;
+  }
+}
+
+function writeSessionTimed(key, data) {
+  try {
+    sessionStorage.setItem(key, JSON.stringify({ ts: Date.now(), data }));
+  } catch (_) {}
+}
+
+function readSubCodeLruMap() {
+  try {
+    const raw = localStorage.getItem(SUBCODE_LRU_STORAGE_KEY);
+    if (!raw) return {};
+    const parsed = JSON.parse(raw);
+    return parsed && typeof parsed === 'object' ? parsed : {};
+  } catch (_) {
+    return {};
+  }
+}
+
+function writeSubCodeLruEntry(subId, payload) {
+  try {
+    const map = readSubCodeLruMap();
+    map[subId] = { ts: Date.now(), data: payload };
+    const entries = Object.entries(map);
+    if (entries.length > SUBCODE_LRU_MAX) {
+      entries.sort((a, b) => Number(b[1]?.ts || 0) - Number(a[1]?.ts || 0));
+      const trimmed = Object.fromEntries(entries.slice(0, SUBCODE_LRU_MAX));
+      localStorage.setItem(SUBCODE_LRU_STORAGE_KEY, JSON.stringify(trimmed));
+      return;
+    }
+    localStorage.setItem(SUBCODE_LRU_STORAGE_KEY, JSON.stringify(map));
+  } catch (_) {
+    // If localStorage quota exceeded, prune half and retry once
+    try {
+      const map = readSubCodeLruMap();
+      const entries = Object.entries(map)
+        .sort((a, b) => Number(b[1]?.ts || 0) - Number(a[1]?.ts || 0))
+        .slice(0, Math.floor(SUBCODE_LRU_MAX / 2));
+      const trimmed = Object.fromEntries(entries);
+      trimmed[subId] = { ts: Date.now(), data: payload };
+      localStorage.setItem(SUBCODE_LRU_STORAGE_KEY, JSON.stringify(trimmed));
+    } catch (__) {}
+  }
+}
+
+function removeSubCodeLruEntry(subId) {
+  try {
+    const map = readSubCodeLruMap();
+    if (subId in map) {
+      delete map[subId];
+      localStorage.setItem(SUBCODE_LRU_STORAGE_KEY, JSON.stringify(map));
+    }
+  } catch (_) {}
+}
+
+function saveUserProfileToCache(uid, prof) {
+  if (!uid || !prof) return;
+  userProfileCache.set(uid, prof);
+  writeSessionTimed(USER_SESSION_PREFIX + uid, prof);
+}
+
+export function getQuotaStats() {
+  return {
+    ...quotaStats,
+    readsByCollection: { ...quotaStats.readsByCollection },
+  };
+}
+
+export function getFirestoreAuditLog() {
+  return firestoreAuditLog.slice();
+}
+
+export function getCacheInventory() {
+  const lruMap = readSubCodeLruMap();
+  let edSessionCount = 0;
+  try {
+    for (let i = 0; i < sessionStorage.length; i++) {
+      const k = sessionStorage.key(i);
+      if (k && k.startsWith(ED_SESSION_PREFIX)) edSessionCount++;
+    }
+  } catch (_) {}
+  const fsUsers = adminFsUsersCache || readSessionTimed(ADMIN_FS_USERS_SESSION_KEY, TTL_ADMIN_FS_MS);
+  const secretEntry = adminSecretKeyCache || readSessionTimed(ADMIN_SECRET_SESSION_KEY, TTL_ADMIN_FS_MS);
+  return {
+    rtdbRoster: {
+      count: adminRosterCache?.items?.length || 0,
+      ts: adminRosterCache?.ts || 0,
+      ttlMs: TTL_ADMIN_RTDB_MS,
+    },
+    rtdbProfiles: {
+      count: adminAllProfilesCache ? adminAllProfilesCache.map.size : publicProfileCache.size,
+      fullLoaded: Boolean(adminAllProfilesCache),
+      ts: adminAllProfilesCache?.ts || 0,
+      ttlMs: TTL_ADMIN_RTDB_MS,
+    },
+    adminCrm: {
+      mode: adminCrmCache?.mode || 'unloaded',
+      groupsCount: Object.keys(adminCrmCache?.data?.groups || {}).length,
+      studentsCount: Object.keys(adminCrmCache?.data?.students || {}).length,
+      ts: adminCrmCache?.ts || 0,
+      lastFirestoreSyncAt: adminCrmCache?.data?.meta?.lastFirestoreSyncAt || 0,
+    },
+    firestoreUsers: {
+      count: fsUsers?.items?.length || fsUsers?.data?.length || 0,
+      ts: fsUsers?.ts || 0,
+      ttlMs: TTL_ADMIN_FS_MS,
+    },
+    secretKey: {
+      cached: Boolean(secretEntry),
+      ts: secretEntry?.ts || 0,
+      ttlMs: TTL_ADMIN_FS_MS,
+    },
+    subCodeLru: {
+      memCount: submissionCodeCache.size,
+      diskCount: Object.keys(lruMap).length,
+      maxCount: SUBCODE_LRU_MAX,
+    },
+    editorials: {
+      memCount: editorialMemCache.size,
+      sessionCount: edSessionCount,
+    },
+  };
+}
+
+export function clearClientCaches({ includeSubCodeLru = false } = {}) {
   userProfileCache.clear();
   publicProfileCache.clear();
   editorialMemCache.clear();
   submissionCodeCache.clear();
+  adminUserSubsCache.clear();
+  adminSecretKeyCache = null;
+  adminRosterCache = null;
+  adminAllProfilesCache = null;
+  adminCrmCache = null;
+  adminFsUsersCache = null;
   try {
     for (let i = sessionStorage.length - 1; i >= 0; i--) {
       const k = sessionStorage.key(i);
-      if (k && k.startsWith(ED_SESSION_PREFIX)) sessionStorage.removeItem(k);
+      if (
+        k &&
+        (k.startsWith(ED_SESSION_PREFIX) ||
+          k.startsWith(USER_SESSION_PREFIX) ||
+          k === ADMIN_SECRET_SESSION_KEY ||
+          k === ADMIN_FS_USERS_SESSION_KEY)
+      ) {
+        sessionStorage.removeItem(k);
+      }
     }
+    if (includeSubCodeLru) localStorage.removeItem(SUBCODE_LRU_STORAGE_KEY);
   } catch (_) {}
 }
 
@@ -252,7 +473,7 @@ export async function registerWithUsername(usernameRaw, password, displayNameRaw
   };
 
   await setDoc(doc(db, 'users', cred.user.uid), profile);
-  quotaStats.firestoreWrites++;
+  trackFsWrite('users', 1, `register:${username}`);
 
   const nowTs = Date.now();
   await Promise.all([
@@ -296,7 +517,7 @@ export async function registerWithUsername(usernameRaw, password, displayNameRaw
   quotaStats.rtdbOps += 2;
 
   const fullProfile = { uid: cred.user.uid, ...profile };
-  userProfileCache.set(cred.user.uid, fullProfile);
+  saveUserProfileToCache(cred.user.uid, fullProfile);
   return fullProfile;
 }
 
@@ -316,14 +537,22 @@ export async function logoutUser() {
 export async function fetchUserProfile(uid, forceRefresh = false) {
   if (!uid) return null;
   if (!forceRefresh && userProfileCache.has(uid)) {
-    quotaStats.cacheHits++;
+    trackCacheSave(1);
     return userProfileCache.get(uid);
   }
+  if (!forceRefresh) {
+    const stored = readSessionTimed(USER_SESSION_PREFIX + uid, TTL_USER_PROFILE_MS);
+    if (stored && stored.data) {
+      userProfileCache.set(uid, stored.data);
+      trackCacheSave(1);
+      return stored.data;
+    }
+  }
   const snap = await getDoc(doc(db, 'users', uid));
-  quotaStats.firestoreReads++;
+  trackFsRead('users', 1, `users/${uid.slice(0, 8)}...`);
   if (!snap.exists()) return null;
   const prof = { uid, ...snap.data() };
-  userProfileCache.set(uid, prof);
+  saveUserProfileToCache(uid, prof);
   return prof;
 }
 
@@ -363,14 +592,17 @@ export function subscribeAuth(callback) {
 export async function fetchPublicProfileByUid(uid, forceRefresh = false) {
   if (!uid) return null;
   if (!forceRefresh && publicProfileCache.has(uid)) {
-    quotaStats.cacheHits++;
-    return publicProfileCache.get(uid);
+    const entry = publicProfileCache.get(uid);
+    if (Date.now() - entry.ts <= TTL_PUBLIC_PROFILE_MS) {
+      quotaStats.cacheHits++;
+      return entry.data;
+    }
   }
   const snap = await get(ref(rtdb, `public/profiles/${uid}`));
   quotaStats.rtdbOps++;
   if (!snap.exists()) return null;
   const prof = { uid, ...snap.val() };
-  publicProfileCache.set(uid, prof);
+  publicProfileCache.set(uid, { ts: Date.now(), data: prof });
   return prof;
 }
 
@@ -385,7 +617,7 @@ export async function fetchPublicProfileByUsername(usernameRaw) {
     let found = null;
     snap.forEach(c => { found = { uid: c.key, ...c.val() }; });
     if (found) {
-      publicProfileCache.set(found.uid, found);
+      publicProfileCache.set(found.uid, { ts: Date.now(), data: found });
       return found;
     }
   }
@@ -426,12 +658,22 @@ export async function fetchPublicProfileByUsername(usernameRaw) {
   return null;
 }
 
-export async function fetchUserRecentSubmissions(uid, maxItems = 30) {
+export async function fetchUserRecentSubmissions(uid, maxItems = 30, forceRefresh = false) {
   if (!uid) return [];
+  const cacheKey = `${uid}_${maxItems}`;
+  if (!forceRefresh && adminUserSubsCache.has(cacheKey)) {
+    const entry = adminUserSubsCache.get(cacheKey);
+    if (Date.now() - entry.ts <= TTL_ADMIN_SUBS_MS) {
+      quotaStats.cacheHits++;
+      return entry.items;
+    }
+  }
   const q = rtdbQuery(ref(rtdb, 'public/submissions'), orderByChild('uid'), equalTo(uid), limitToLast(maxItems));
   const snap = await get(q);
   quotaStats.rtdbOps++;
-  return parseSubsSnapshot(snap);
+  const items = parseSubsSnapshot(snap);
+  adminUserSubsCache.set(cacheKey, { ts: Date.now(), items });
+  return items;
 }
 
 function summarizeProfileMetrics(prof) {
@@ -441,16 +683,18 @@ function summarizeProfileMetrics(prof) {
   const rawExam = prof.examScores || {};
   for (const [k, v] of Object.entries(rawExam)) {
     if (OFFICIAL_EXAM_CODES.has(k)) {
-      const n = Math.min(7, Math.max(0, Number(v) || 0));
+      const cap = OFFICIAL_EXAM_MAX_POINTS[k] || 7;
+      const n = Math.min(cap, Math.max(0, Number(v) || 0));
       examScores[k] = Number(n.toFixed(2));
       examPoints += n;
     }
   }
-  // Exam solved count derived cleanly from acProblems or full scores
+  // Exam solved count derived cleanly from acProblems or full max-point scores
   const acMap = prof._examAc || {};
   for (const code of OFFICIAL_EXAM_CODES) {
-    if (acMap[code] === true || (examScores[code] || 0) >= 5.999) {
-      if (acMap[code] === true) examSolved++;
+    const maxP = OFFICIAL_EXAM_MAX_POINTS[code] || 7;
+    if (acMap[code] === true || (examScores[code] || 0) >= maxP - 1e-6) {
+      examSolved++;
     }
   }
   examPoints = Math.min(100, Number(examPoints.toFixed(2)));
@@ -567,7 +811,7 @@ export async function updateMyPublicProfileMeta(userProfile, metaPatch = {}) {
   ]);
   quotaStats.rtdbOps += 2;
   const full = { uid, ...nextProfile };
-  publicProfileCache.set(uid, full);
+  publicProfileCache.set(uid, { ts: Date.now(), data: full });
   return full;
 }
 
@@ -662,7 +906,7 @@ export async function syncLocalRoadmapToCloudProfile(userProfile, localProgress 
   ]);
   quotaStats.rtdbOps += 2;
   const full = { uid, ...nextProfile };
-  publicProfileCache.set(uid, full);
+  publicProfileCache.set(uid, { ts: Date.now(), data: full });
   return full;
 }
 
@@ -755,11 +999,11 @@ export async function unlockAccountWithKey(uid, keyAttempt) {
     unlockedByKey: true,
     keyAttempt: cleanKey,
   });
-  quotaStats.firestoreWrites++;
+  trackFsWrite('users', 1, `unlockByKey:${uid.slice(0, 8)}`);
   const cached = userProfileCache.get(uid);
   if (cached) {
     const updated = { ...cached, unlockedByKey: true, keyAttempt: cleanKey };
-    userProfileCache.set(uid, updated);
+    saveUserProfileToCache(uid, updated);
     return updated;
   }
   return await fetchUserProfile(uid, true);
@@ -767,7 +1011,7 @@ export async function unlockAccountWithKey(uid, keyAttempt) {
 
 export async function fetchProtectedEditorial(probCode) {
   if (editorialMemCache.has(probCode)) {
-    quotaStats.cacheHits++;
+    trackCacheSave(1);
     return editorialMemCache.get(probCode);
   }
   try {
@@ -775,13 +1019,13 @@ export async function fetchProtectedEditorial(probCode) {
     if (raw) {
       const parsed = JSON.parse(raw);
       editorialMemCache.set(probCode, parsed);
-      quotaStats.cacheHits++;
+      trackCacheSave(1);
       return parsed;
     }
   } catch (_) {}
 
   const snap = await getDoc(doc(db, 'editorials', probCode));
-  quotaStats.firestoreReads++;
+  trackFsRead('editorials', 1, `editorials/${probCode}`);
   if (!snap.exists()) throw new Error('Không tìm thấy tài liệu đáp án cho bài ' + probCode);
   const data = snap.data();
   editorialMemCache.set(probCode, data);
@@ -850,8 +1094,9 @@ export async function recordCloudSubmission(userProfile, record) {
   };
   try {
     await setDoc(doc(db, 'submission_codes', subId), privPayload);
-    quotaStats.firestoreWrites++;
+    trackFsWrite('submission_codes', 1, `save:${subId}`);
     submissionCodeCache.set(subId, privPayload);
+    writeSubCodeLruEntry(subId, privPayload);
   } catch (codeErr) {
     console.warn('Private code save note:', codeErr.message);
   }
@@ -875,18 +1120,18 @@ export async function recordCloudSubmission(userProfile, record) {
     if (merged.changed) {
       try {
         await updateDoc(doc(db, 'users', uid), { bestScores: merged.bestScores, acProblems: merged.acProblems });
-        quotaStats.firestoreWrites++;
+        trackFsWrite('users', 1, `scores:${probCode}`);
       } catch (_) {
         fresh = (await fetchUserProfile(uid, true)) || fresh;
         merged = computeMerged(fresh);
         if (merged.changed) {
           await updateDoc(doc(db, 'users', uid), { bestScores: merged.bestScores, acProblems: merged.acProblems });
-          quotaStats.firestoreWrites++;
+          trackFsWrite('users', 1, `scores-retry:${probCode}`);
         }
       }
     }
     fresh = { ...fresh, bestScores: merged.bestScores, acProblems: merged.acProblems };
-    userProfileCache.set(uid, fresh);
+    saveUserProfileToCache(uid, fresh);
   }
 
   // 4. Update unified RTDB public/profiles/{uid} (with 365-day Activity Dot Map!) & public/leaderboard/{uid}
@@ -987,29 +1232,115 @@ export async function recordCloudSubmission(userProfile, record) {
   ]);
   quotaStats.rtdbOps += 2;
   const fullPub = { uid, ...nextPubProfile };
-  publicProfileCache.set(uid, fullPub);
+  publicProfileCache.set(uid, { ts: Date.now(), data: fullPub });
 
   return { subId, updatedProfile: fresh, publicProfile: fullPub };
 }
 
 export async function fetchPrivateSubmissionCode(subId) {
   if (submissionCodeCache.has(subId)) {
-    quotaStats.cacheHits++;
+    trackCacheSave(1);
     return submissionCodeCache.get(subId);
   }
+  const lruMap = readSubCodeLruMap();
+  if (lruMap[subId] && lruMap[subId].data) {
+    const cached = lruMap[subId].data;
+    submissionCodeCache.set(subId, cached);
+    trackCacheSave(1);
+    return cached;
+  }
   const snap = await getDoc(doc(db, 'submission_codes', subId));
-  quotaStats.firestoreReads++;
+  trackFsRead('submission_codes', 1, `submission_codes/${subId}`);
   if (!snap.exists()) return null;
   const data = snap.data();
   submissionCodeCache.set(subId, data);
+  writeSubCodeLruEntry(subId, data);
   return data;
 }
 
-// --------------------- Admin Only Operations ---------------------
-export async function adminFetchSecretKey() {
+// --------------------- Admin Only Operations (Zero-Firestore-Read First!) ---------------------
+function normalizeCrmData(raw) {
+  const groups = {};
+  if (raw && raw.groups && typeof raw.groups === 'object') {
+    for (const [id, g] of Object.entries(raw.groups)) {
+      if (g && g.name) {
+        groups[id] = {
+          id,
+          name: String(g.name).slice(0, 48),
+          color: String(g.color || '#2563eb').slice(0, 24),
+          description: String(g.description || '').slice(0, 160),
+          updatedAt: Number(g.updatedAt || Date.now()),
+        };
+      }
+    }
+  }
+  const students = {};
+  if (raw && raw.students && typeof raw.students === 'object') {
+    for (const [uid, s] of Object.entries(raw.students)) {
+      if (s && typeof s === 'object') {
+        students[uid] = { ...s };
+      }
+    }
+  }
+  const meta = {
+    lastFirestoreSyncAt: Number(raw?.meta?.lastFirestoreSyncAt || 0),
+    lastFirestoreUserCount: Number(raw?.meta?.lastFirestoreUserCount || 0),
+  };
+  return { groups, students, meta };
+}
+
+function readLocalCrmFallback() {
+  try {
+    const raw = localStorage.getItem(ADMIN_CRM_LOCAL_KEY);
+    if (raw) return normalizeCrmData(JSON.parse(raw));
+  } catch (_) {}
+  return normalizeCrmData({});
+}
+
+function writeLocalCrmFallback(crmData) {
+  try {
+    localStorage.setItem(ADMIN_CRM_LOCAL_KEY, JSON.stringify(crmData));
+  } catch (_) {}
+}
+
+function sanitizeCrmStudentRecord(uid, raw) {
+  const out = { updatedAt: Number(raw.updatedAt || Date.now()) };
+  const uname = String(raw.username || '').trim().slice(0, 32);
+  if (uname) out.username = uname;
+  const dname = String(raw.displayName || '').trim().slice(0, 60);
+  if (dname) out.displayName = dname;
+  if (typeof raw.classGroup === 'string') out.classGroup = raw.classGroup.trim().slice(0, 48);
+  if (VALID_CRM_STATUSES.has(raw.status)) out.status = raw.status;
+  if (typeof raw.tags === 'string') out.tags = raw.tags.trim().slice(0, 160);
+  if (typeof raw.teacherNote === 'string') out.teacherNote = raw.teacherNote.trim().slice(0, 1000);
+  if (raw.roleMirror === 'admin' || raw.roleMirror === 'student') out.roleMirror = raw.roleMirror;
+  if (typeof raw.unlockedMirror === 'boolean') out.unlockedMirror = raw.unlockedMirror;
+  if (typeof raw.joinedAt === 'string' && raw.joinedAt.length > 0) out.joinedAt = raw.joinedAt.slice(0, 40);
+  if (typeof raw.lastFirestoreSync === 'number' && Number.isFinite(raw.lastFirestoreSync)) {
+    out.lastFirestoreSync = Math.round(raw.lastFirestoreSync);
+  }
+  return out;
+}
+
+export async function adminFetchSecretKey(forceRefresh = false) {
+  if (!forceRefresh && adminSecretKeyCache && Date.now() - adminSecretKeyCache.ts <= TTL_ADMIN_FS_MS) {
+    trackCacheSave(1);
+    return adminSecretKeyCache.value;
+  }
+  if (!forceRefresh) {
+    const stored = readSessionTimed(ADMIN_SECRET_SESSION_KEY, TTL_ADMIN_FS_MS);
+    if (stored && typeof stored.data === 'string') {
+      adminSecretKeyCache = { ts: stored.ts, value: stored.data };
+      trackCacheSave(1);
+      return stored.data;
+    }
+  }
   const snap = await getDoc(doc(db, 'config', 'secrets'));
-  quotaStats.firestoreReads++;
-  return snap.exists() ? snap.data().unlockKey : '';
+  trackFsRead('config', 1, 'config/secrets');
+  const val = snap.exists() ? String(snap.data().unlockKey || '') : '';
+  adminSecretKeyCache = { ts: Date.now(), value: val };
+  writeSessionTimed(ADMIN_SECRET_SESSION_KEY, val);
+  return val;
 }
 
 export async function adminSaveLocks(locksObj) {
@@ -1026,7 +1357,7 @@ export async function adminSaveLocks(locksObj) {
       updatedAt: Date.now(),
     }),
   ]);
-  quotaStats.firestoreWrites++;
+  trackFsWrite('config', 1, 'config/locks');
   quotaStats.rtdbOps++;
 }
 
@@ -1039,23 +1370,569 @@ export async function adminSaveSecretKey(newKey) {
     unlockKey: trimmed,
     updatedAt: new Date().toISOString(),
   });
-  quotaStats.firestoreWrites++;
+  trackFsWrite('config', 1, 'config/secrets');
+  adminSecretKeyCache = { ts: Date.now(), value: trimmed };
+  writeSessionTimed(ADMIN_SECRET_SESSION_KEY, trimmed);
 }
 
-export async function adminListAllUsers() {
+// 0-Firestore-Read full RTDB student roster (all entries in /public/leaderboard)
+export async function adminFetchRtdbRoster(forceRefresh = false) {
+  if (!forceRefresh && adminRosterCache && Date.now() - adminRosterCache.ts <= TTL_ADMIN_RTDB_MS) {
+    trackCacheSave(Math.max(1, adminRosterCache.items.length));
+    return adminRosterCache.items;
+  }
+  const snap = await get(ref(rtdb, 'public/leaderboard'));
+  quotaStats.rtdbOps++;
+  const items = [];
+  if (snap.exists()) {
+    snap.forEach((child) => {
+      items.push({ uid: child.key, ...child.val() });
+    });
+  }
+  adminRosterCache = { ts: Date.now(), items };
+  // Loading roster via RTDB instead of Firestore users collection avoids N Firestore reads!
+  trackRtdbReadAvoidance(Math.max(1, items.length));
+  return items;
+}
+
+// 0-Firestore-Read full RTDB profiles snapshot (lazy-loaded for deep class-wide analytics)
+export async function adminFetchAllPublicProfiles(forceRefresh = false) {
+  if (!forceRefresh && adminAllProfilesCache && Date.now() - adminAllProfilesCache.ts <= TTL_ADMIN_RTDB_MS) {
+    trackCacheSave(Math.max(1, adminAllProfilesCache.map.size));
+    return adminAllProfilesCache.map;
+  }
+  const snap = await get(ref(rtdb, 'public/profiles'));
+  quotaStats.rtdbOps++;
+  const map = new Map();
+  const now = Date.now();
+  if (snap.exists()) {
+    snap.forEach((child) => {
+      const prof = { uid: child.key, ...child.val() };
+      map.set(child.key, prof);
+      publicProfileCache.set(child.key, { ts: now, data: prof });
+    });
+  }
+  adminAllProfilesCache = { ts: now, map };
+  trackRtdbReadAvoidance(Math.max(1, map.size));
+  return map;
+}
+
+// 0-Firestore-Read Admin CRM (groups, teacher notes, tags, status, Firestore mirrors)
+export async function adminFetchCrm(forceRefresh = false) {
+  if (!forceRefresh && adminCrmCache && Date.now() - adminCrmCache.ts <= TTL_ADMIN_RTDB_MS) {
+    quotaStats.cacheHits++;
+    return { data: adminCrmCache.data, mode: adminCrmCache.mode };
+  }
+  try {
+    const snap = await get(ref(rtdb, 'admin_crm'));
+    quotaStats.rtdbOps++;
+    const data = normalizeCrmData(snap.exists() ? snap.val() : {});
+    adminCrmCache = { ts: Date.now(), data, mode: 'rtdb' };
+    writeLocalCrmFallback(data);
+    return { data, mode: 'rtdb' };
+  } catch (err) {
+    const fallback = readLocalCrmFallback();
+    adminCrmCache = { ts: Date.now(), data: fallback, mode: 'local', error: err?.message || 'permission' };
+    return { data: fallback, mode: 'local' };
+  }
+}
+
+export async function adminSaveCrmGroup({ id, name, color = '#2563eb', description = '' }) {
+  const cleanName = String(name || '').trim().slice(0, 48);
+  if (!cleanName) throw new Error('Tên lớp/nhóm không được để trống.');
+  const cleanId =
+    String(id || '')
+      .replace(/[^A-Za-z0-9_-]/g, '')
+      .slice(0, 32) ||
+    ('GRP_' + Date.now().toString(36).toUpperCase());
+  const payload = {
+    name: cleanName,
+    color: String(color || '#2563eb').slice(0, 24),
+    description: String(description || '').trim().slice(0, 160),
+    updatedAt: Date.now(),
+  };
+  if (!adminCrmCache) await adminFetchCrm(false);
+  adminCrmCache.data.groups[cleanId] = { id: cleanId, ...payload };
+  writeLocalCrmFallback(adminCrmCache.data);
+  if (adminCrmCache.mode === 'rtdb') {
+    await set(ref(rtdb, `admin_crm/groups/${cleanId}`), payload);
+    quotaStats.rtdbOps++;
+  }
+  return { id: cleanId, ...payload };
+}
+
+export async function adminDeleteCrmGroup(groupId) {
+  if (!groupId) return;
+  if (!adminCrmCache) await adminFetchCrm(false);
+  delete adminCrmCache.data.groups[groupId];
+  writeLocalCrmFallback(adminCrmCache.data);
+  if (adminCrmCache.mode === 'rtdb') {
+    await remove(ref(rtdb, `admin_crm/groups/${groupId}`));
+    quotaStats.rtdbOps++;
+  }
+}
+
+export async function adminSaveStudentCrm(uid, patch = {}) {
+  if (!uid) return null;
+  if (!adminCrmCache) await adminFetchCrm(false);
+  const existing = adminCrmCache.data.students[uid] || {};
+  const merged = sanitizeCrmStudentRecord(uid, {
+    ...existing,
+    ...patch,
+    updatedAt: Date.now(),
+  });
+  adminCrmCache.data.students[uid] = merged;
+  writeLocalCrmFallback(adminCrmCache.data);
+  if (adminCrmCache.mode === 'rtdb') {
+    await set(ref(rtdb, `admin_crm/students/${uid}`), merged);
+    quotaStats.rtdbOps++;
+  }
+  return merged;
+}
+
+export async function adminBulkUpdateStudentCrm(uids, patch = {}) {
+  const list = Array.from(new Set((uids || []).filter(Boolean)));
+  if (!list.length) return 0;
+  if (!adminCrmCache) await adminFetchCrm(false);
+  const now = Date.now();
+  const multiUpdates = {};
+  for (const uid of list) {
+    const existing = adminCrmCache.data.students[uid] || {};
+    const merged = sanitizeCrmStudentRecord(uid, { ...existing, ...patch, updatedAt: now });
+    adminCrmCache.data.students[uid] = merged;
+    multiUpdates[uid] = merged;
+  }
+  writeLocalCrmFallback(adminCrmCache.data);
+  if (adminCrmCache.mode === 'rtdb') {
+    await update(ref(rtdb, 'admin_crm/students'), multiUpdates);
+    quotaStats.rtdbOps++;
+  }
+  return list.length;
+}
+
+export async function adminExportCrmBackup() {
+  const { data } = await adminFetchCrm(false);
+  return {
+    version: 1,
+    exportedAt: new Date().toISOString(),
+    groups: data.groups || {},
+    students: data.students || {},
+  };
+}
+
+export async function adminImportCrmBackup(backupObj) {
+  if (!backupObj || typeof backupObj !== 'object') throw new Error('Tệp sao lưu JSON không hợp lệ.');
+  const normalized = normalizeCrmData(backupObj);
+  if (!adminCrmCache) await adminFetchCrm(false);
+  const now = Date.now();
+  for (const [gid, g] of Object.entries(normalized.groups)) {
+    if (/^[A-Za-z0-9_-]{1,32}$/.test(gid)) {
+      await adminSaveCrmGroup({ id: gid, name: g.name, color: g.color, description: g.description });
+    }
+  }
+  const stuUpdates = {};
+  for (const [uid, s] of Object.entries(normalized.students)) {
+    const existing = adminCrmCache.data.students[uid] || {};
+    const merged = sanitizeCrmStudentRecord(uid, { ...existing, ...s, updatedAt: now });
+    adminCrmCache.data.students[uid] = merged;
+    stuUpdates[uid] = merged;
+  }
+  writeLocalCrmFallback(adminCrmCache.data);
+  if (adminCrmCache.mode === 'rtdb' && Object.keys(stuUpdates).length) {
+    await update(ref(rtdb, 'admin_crm/students'), stuUpdates);
+    quotaStats.rtdbOps++;
+  }
+  return {
+    groupsCount: Object.keys(normalized.groups).length,
+    studentsCount: Object.keys(stuUpdates).length,
+  };
+}
+
+// 1-Read Firestore User Count via Aggregation Query (costs 1 read per 1,000 users!)
+export async function adminGetFirestoreUserCount() {
+  const snap = await getCountFromServer(collection(db, 'users'));
+  const total = Number(snap.data().count || 0);
+  const billableReads = Math.max(1, Math.ceil(total / 1000));
+  trackFsRead('users', billableReads, `count(users) = ${total}`);
+  return total;
+}
+
+// Lazy single-student Firestore profile inspection (1 read, cached!)
+export async function adminFetchFirestoreUser(uid, forceRefresh = false) {
+  const prof = await fetchUserProfile(uid, forceRefresh);
+  if (prof && adminCrmCache) {
+    const cur = adminCrmCache.data.students[uid] || {};
+    const needMirror =
+      cur.roleMirror !== prof.role ||
+      cur.unlockedMirror !== Boolean(prof.unlockedByKey) ||
+      cur.username !== prof.username;
+    if (needMirror) {
+      await adminSaveStudentCrm(uid, {
+        username: prof.username,
+        displayName: prof.displayName || prof.username,
+        roleMirror: prof.role === 'admin' ? 'admin' : 'student',
+        unlockedMirror: Boolean(prof.unlockedByKey),
+        joinedAt: prof.createdAt || cur.joinedAt || '',
+        lastFirestoreSync: Date.now(),
+      }).catch(() => {});
+    }
+  }
+  return prof;
+}
+
+export function adminGetCachedFirestoreUsers() {
+  if (adminFsUsersCache && Date.now() - adminFsUsersCache.ts <= TTL_ADMIN_FS_MS) {
+    return { items: adminFsUsersCache.items, ts: adminFsUsersCache.ts };
+  }
+  const stored = readSessionTimed(ADMIN_FS_USERS_SESSION_KEY, TTL_ADMIN_FS_MS);
+  if (stored && Array.isArray(stored.data)) {
+    adminFsUsersCache = { ts: stored.ts, items: stored.data };
+    return { items: stored.data, ts: stored.ts };
+  }
+  return { items: [], ts: 0 };
+}
+
+// Cached full Firestore users list (NEVER auto-called; triggered explicitly by Admin Sync!)
+export async function adminListAllUsers(forceRefresh = false) {
+  if (!forceRefresh) {
+    const cached = adminGetCachedFirestoreUsers();
+    if (cached.ts > 0) {
+      trackCacheSave(Math.max(1, cached.items.length));
+      return cached.items;
+    }
+  }
   const snap = await getDocs(collection(db, 'users'));
-  quotaStats.firestoreReads += Math.max(1, snap.size);
+  trackFsRead('users', Math.max(1, snap.size), `syncAllUsers (${snap.size} docs)`);
   const list = [];
-  snap.forEach(d => list.push({ uid: d.id, ...d.data() }));
+  snap.forEach(d => {
+    const u = { uid: d.id, ...d.data() };
+    list.push(u);
+    saveUserProfileToCache(d.id, u);
+  });
   list.sort((a, b) => (a.role === 'admin' ? -1 : b.role === 'admin' ? 1 : String(a.username || '').localeCompare(String(b.username || ''))));
+  adminFsUsersCache = { ts: Date.now(), items: list };
+  writeSessionTimed(ADMIN_FS_USERS_SESSION_KEY, list);
   return list;
 }
 
-export async function adminSetUserUnlock(uid, unlockedBool) {
-  await updateDoc(doc(db, 'users', uid), { unlockedByKey: !!unlockedBool });
-  quotaStats.firestoreWrites++;
+// One-click Sync: Reads Firestore `users` ONCE -> Mirrors roles/unlocks/accounts into RTDB `/admin_crm`
+// so ALL future Admin visits on ANY device cost 0 Firestore reads!
+export async function adminSyncFirestoreUsersToCrm() {
+  const users = await adminListAllUsers(true);
+  if (!adminCrmCache) await adminFetchCrm(false);
+  const now = Date.now();
+  const stuUpdates = {};
+  for (const u of users) {
+    const existing = adminCrmCache.data.students[u.uid] || {};
+    const merged = sanitizeCrmStudentRecord(u.uid, {
+      ...existing,
+      username: u.username || existing.username,
+      displayName: u.displayName || u.username || existing.displayName,
+      roleMirror: u.role === 'admin' ? 'admin' : 'student',
+      unlockedMirror: Boolean(u.unlockedByKey),
+      joinedAt: u.createdAt || existing.joinedAt || '',
+      lastFirestoreSync: now,
+      updatedAt: now,
+    });
+    adminCrmCache.data.students[u.uid] = merged;
+    stuUpdates[u.uid] = merged;
+  }
+  const metaPayload = {
+    lastFirestoreSyncAt: now,
+    lastFirestoreUserCount: users.length,
+  };
+  adminCrmCache.data.meta = metaPayload;
+  writeLocalCrmFallback(adminCrmCache.data);
+  if (adminCrmCache.mode === 'rtdb') {
+    await Promise.all([
+      Object.keys(stuUpdates).length ? update(ref(rtdb, 'admin_crm/students'), stuUpdates) : Promise.resolve(),
+      set(ref(rtdb, 'admin_crm/meta'), metaPayload),
+    ]);
+    quotaStats.rtdbOps += 2;
+  }
+  return { users, syncedAt: now };
+}
+
+function updateCachedFsUserInPlace(uid, patch) {
   const cached = userProfileCache.get(uid);
-  if (cached) userProfileCache.set(uid, { ...cached, unlockedByKey: !!unlockedBool });
+  if (cached) saveUserProfileToCache(uid, { ...cached, ...patch });
+  if (adminFsUsersCache && Array.isArray(adminFsUsersCache.items)) {
+    const idx = adminFsUsersCache.items.findIndex(x => x.uid === uid);
+    if (idx >= 0) {
+      adminFsUsersCache.items[idx] = { ...adminFsUsersCache.items[idx], ...patch };
+      writeSessionTimed(ADMIN_FS_USERS_SESSION_KEY, adminFsUsersCache.items);
+    }
+  }
+}
+
+export async function adminSetUserUnlock(uid, unlockedBool) {
+  const val = !!unlockedBool;
+  await updateDoc(doc(db, 'users', uid), { unlockedByKey: val });
+  trackFsWrite('users', 1, `setUnlock:${uid.slice(0, 8)}=${val}`);
+  updateCachedFsUserInPlace(uid, { unlockedByKey: val });
+  await adminSaveStudentCrm(uid, { unlockedMirror: val }).catch(() => {});
+}
+
+export async function adminBulkSetUserUnlock(uids, unlockedBool) {
+  const list = Array.from(new Set((uids || []).filter(Boolean)));
+  const val = !!unlockedBool;
+  let okCount = 0;
+  let failCount = 0;
+  const succeeded = [];
+  const CHUNK = 8;
+  for (let i = 0; i < list.length; i += CHUNK) {
+    const batch = list.slice(i, i + CHUNK);
+    await Promise.all(batch.map(async (uid) => {
+      try {
+        await updateDoc(doc(db, 'users', uid), { unlockedByKey: val });
+        trackFsWrite('users', 1, `bulkUnlock:${uid.slice(0, 8)}=${val}`);
+        updateCachedFsUserInPlace(uid, { unlockedByKey: val });
+        succeeded.push(uid);
+        okCount++;
+      } catch (_) {
+        failCount++;
+      }
+    }));
+  }
+  if (succeeded.length) {
+    await adminBulkUpdateStudentCrm(succeeded, { unlockedMirror: val }).catch(() => {});
+  }
+  return { okCount, failCount };
+}
+
+export async function adminUpdateStudentAccount(uid, patch = {}) {
+  if (!uid) throw new Error('Thiếu UID học sinh.');
+  const fsPatch = {};
+  if (typeof patch.displayName === 'string') {
+    const cleanName = patch.displayName.trim().slice(0, 50);
+    if (!cleanName) throw new Error('Tên hiển thị không được để trống.');
+    fsPatch.displayName = cleanName;
+  }
+  if (patch.role === 'student' || patch.role === 'admin') {
+    if (uid === ROOT_ADMIN_UID && patch.role !== 'admin') {
+      throw new Error('Không thể hạ quyền tài khoản Quản trị gốc (Root Admin).');
+    }
+    fsPatch.role = patch.role;
+  }
+  if (typeof patch.unlockedByKey === 'boolean') {
+    fsPatch.unlockedByKey = patch.unlockedByKey;
+  }
+
+  if (Object.keys(fsPatch).length > 0) {
+    await updateDoc(doc(db, 'users', uid), fsPatch);
+    trackFsWrite('users', 1, `adminUpdateAccount:${uid.slice(0, 8)}`);
+    updateCachedFsUserInPlace(uid, fsPatch);
+  }
+
+  // Sync RTDB /admins/{uid} when Root Admin changes role
+  if (fsPatch.role && auth.currentUser?.uid === ROOT_ADMIN_UID && uid !== ROOT_ADMIN_UID) {
+    try {
+      if (fsPatch.role === 'admin') await set(ref(rtdb, `admins/${uid}`), true);
+      else await remove(ref(rtdb, `admins/${uid}`));
+      quotaStats.rtdbOps++;
+    } catch (_) {}
+  }
+
+  // Sync RTDB public/profiles & public/leaderboard if displayName/school/targetGoal/bio updated
+  const hasPublicPatch =
+    fsPatch.displayName !== undefined ||
+    patch.school !== undefined ||
+    patch.targetGoal !== undefined ||
+    patch.bio !== undefined;
+  if (hasPublicPatch) {
+    const existingPub = (await fetchPublicProfileByUid(uid, true)) || {};
+    const existingLbSnap = await get(ref(rtdb, `public/leaderboard/${uid}`));
+    quotaStats.rtdbOps++;
+    const existingLb = existingLbSnap.exists() ? existingLbSnap.val() : null;
+    const nowTs = Date.now();
+    if (existingPub.username) {
+      const pubUpd = { updatedAt: nowTs };
+      if (fsPatch.displayName !== undefined) pubUpd.displayName = fsPatch.displayName;
+      if (patch.school !== undefined) pubUpd.school = String(patch.school || '').trim().slice(0, 80);
+      if (patch.targetGoal !== undefined) pubUpd.targetGoal = String(patch.targetGoal || '').trim().slice(0, 80);
+      if (patch.bio !== undefined) pubUpd.bio = String(patch.bio || '').trim().slice(0, 160);
+      await update(ref(rtdb, `public/profiles/${uid}`), pubUpd);
+      quotaStats.rtdbOps++;
+      const nextPub = { ...existingPub, ...pubUpd };
+      publicProfileCache.set(uid, { ts: nowTs, data: nextPub });
+      if (adminAllProfilesCache) adminAllProfilesCache.map.set(uid, nextPub);
+    }
+    if (existingLb && fsPatch.displayName !== undefined) {
+      await update(ref(rtdb, `public/leaderboard/${uid}`), {
+        displayName: fsPatch.displayName,
+        updatedAt: nowTs,
+      });
+      quotaStats.rtdbOps++;
+      if (adminRosterCache) {
+        const row = adminRosterCache.items.find(x => x.uid === uid);
+        if (row) {
+          row.displayName = fsPatch.displayName;
+          row.updatedAt = nowTs;
+        }
+      }
+    }
+  }
+
+  // Mirror to Admin CRM
+  const crmPatch = {};
+  if (fsPatch.displayName !== undefined) crmPatch.displayName = fsPatch.displayName;
+  if (fsPatch.role !== undefined) crmPatch.roleMirror = fsPatch.role;
+  if (fsPatch.unlockedByKey !== undefined) crmPatch.unlockedMirror = fsPatch.unlockedByKey;
+  if (Object.keys(crmPatch).length > 0) {
+    await adminSaveStudentCrm(uid, crmPatch).catch(() => {});
+  }
+}
+
+export async function adminUpdateStudentExamScores(uid, examScoresInput = {}) {
+  if (!uid) throw new Error('Thiếu UID học sinh.');
+  const cleanScores = {};
+  const cleanAc = {};
+  for (const code of OFFICIAL_EXAM_CODES) {
+    if (code in examScoresInput) {
+      const cap = OFFICIAL_EXAM_MAX_POINTS[code] || 7;
+      const val = Number(examScoresInput[code]);
+      if (Number.isFinite(val) && val > 0) {
+        const clamped = Number(Math.min(cap, Math.max(0, val)).toFixed(2));
+        cleanScores[code] = clamped;
+        if (clamped >= cap - 1e-6) cleanAc[code] = true;
+      }
+    }
+  }
+
+  // 1. Update Firestore users/{uid}
+  await updateDoc(doc(db, 'users', uid), {
+    bestScores: cleanScores,
+    acProblems: cleanAc,
+  });
+  trackFsWrite('users', 1, `adminEditExamScores:${uid.slice(0, 8)}`);
+  updateCachedFsUserInPlace(uid, { bestScores: cleanScores, acProblems: cleanAc });
+
+  // 2. Recalculate & update RTDB public/profiles/{uid} & public/leaderboard/{uid}
+  const existingPub = (await fetchPublicProfileByUid(uid, true)) || {};
+  const fsUser = userProfileCache.get(uid) || {};
+  const username = normalizeUsername(existingPub.username || fsUser.username) || 'student';
+  const displayName = String(existingPub.displayName || fsUser.displayName || username).slice(0, 50);
+  const avatarColor = String(existingPub.avatarColor || '#2563eb').slice(0, 24);
+  const metrics = summarizeProfileMetrics({
+    examScores: cleanScores,
+    roadmapScores: existingPub.roadmapScores || {},
+    roadmapDone: existingPub.roadmapDone || {},
+    activity: existingPub.activity || {},
+    _examAc: cleanAc,
+  });
+  const nowTs = Date.now();
+
+  const nextPub = {
+    username,
+    displayName,
+    bio: String(existingPub.bio || '').slice(0, 160),
+    school: String(existingPub.school || '').slice(0, 80),
+    targetGoal: String(existingPub.targetGoal || 'Chinh phục Giải HSG Tin học THPT').slice(0, 80),
+    avatarColor,
+    joinedAt: existingPub.joinedAt || fsUser.createdAt || new Date().toISOString(),
+    totalPoints: metrics.totalPoints,
+    examPoints: metrics.examPoints,
+    roadmapPoints: metrics.roadmapPoints,
+    solvedCount: metrics.solvedCount,
+    examSolved: metrics.examSolved,
+    roadmapSolved: metrics.roadmapSolved,
+    totalSubs: Number(existingPub.totalSubs || 0),
+    acSubs: Number(existingPub.acSubs || 0),
+    currentStreak: metrics.currentStreak,
+    maxStreak: Math.max(Number(existingPub.maxStreak || 0), metrics.maxStreak),
+    updatedAt: nowTs,
+  };
+  if (Object.keys(metrics.examScores).length) nextPub.examScores = metrics.examScores;
+  if (Object.keys(metrics.roadmapScores).length) nextPub.roadmapScores = metrics.roadmapScores;
+  if (Object.keys(metrics.roadmapDone).length) nextPub.roadmapDone = metrics.roadmapDone;
+  if (existingPub.activity && Object.keys(existingPub.activity).length) nextPub.activity = existingPub.activity;
+
+  const lbPayload = {
+    username,
+    displayName,
+    totalPoints: nextPub.totalPoints,
+    examPoints: nextPub.examPoints,
+    roadmapPoints: nextPub.roadmapPoints,
+    solvedCount: nextPub.solvedCount,
+    examSolved: nextPub.examSolved,
+    roadmapSolved: nextPub.roadmapSolved,
+    currentStreak: nextPub.currentStreak,
+    maxStreak: nextPub.maxStreak,
+    totalSubs: nextPub.totalSubs,
+    acSubs: nextPub.acSubs,
+    avatarColor,
+    updatedAt: nowTs,
+  };
+  if (Object.keys(metrics.examScores).length) lbPayload.scores = metrics.examScores;
+
+  await Promise.all([
+    set(ref(rtdb, `public/profiles/${uid}`), nextPub),
+    set(ref(rtdb, `public/leaderboard/${uid}`), lbPayload),
+  ]);
+  quotaStats.rtdbOps += 2;
+
+  const fullPub = { uid, ...nextPub };
+  publicProfileCache.set(uid, { ts: nowTs, data: fullPub });
+  if (adminAllProfilesCache) adminAllProfilesCache.map.set(uid, fullPub);
+  if (adminRosterCache) {
+    const idx = adminRosterCache.items.findIndex(x => x.uid === uid);
+    if (idx >= 0) adminRosterCache.items[idx] = { uid, ...lbPayload };
+    else adminRosterCache.items.push({ uid, ...lbPayload });
+  }
+  return fullPub;
+}
+
+// 0-Firestore-Read paginated global submissions fetch for Admin
+export async function adminFetchLatestSubmissions(pageSize = 25) {
+  const q = rtdbQuery(ref(rtdb, 'public/submissions'), orderByChild('ts'), limitToLast(pageSize));
+  const snap = await get(q);
+  quotaStats.rtdbOps++;
+  const items = parseSubsSnapshot(snap);
+  return { items, hasMore: items.length >= pageSize };
+}
+
+export async function adminDeleteSubmission(subId) {
+  if (!subId) return;
+  await remove(ref(rtdb, `public/submissions/${subId}`));
+  quotaStats.rtdbOps++;
+  try {
+    await deleteDoc(doc(db, 'submission_codes', subId));
+    trackFsWrite('submission_codes', 1, `delete:${subId}`);
+  } catch (_) {}
+  submissionCodeCache.delete(subId);
+  removeSubCodeLruEntry(subId);
+  adminUserSubsCache.clear();
+}
+
+export async function adminDeleteStudentData(uid) {
+  if (!uid) throw new Error('Thiếu UID.');
+  if (uid === ROOT_ADMIN_UID) throw new Error('Không thể xóa tài khoản Quản trị gốc.');
+  if (uid === auth.currentUser?.uid) throw new Error('Không thể tự xóa tài khoản đang đăng nhập.');
+  await Promise.all([
+    remove(ref(rtdb, `public/leaderboard/${uid}`)).catch(() => {}),
+    remove(ref(rtdb, `public/profiles/${uid}`)).catch(() => {}),
+    remove(ref(rtdb, `admin_crm/students/${uid}`)).catch(() => {}),
+    remove(ref(rtdb, `exam_live/${uid}`)).catch(() => {}),
+    remove(ref(rtdb, `exam_actions/${uid}`)).catch(() => {}),
+  ]);
+  quotaStats.rtdbOps += 5;
+  try {
+    await deleteDoc(doc(db, 'users', uid));
+    trackFsWrite('users', 1, `deleteUser:${uid.slice(0, 8)}`);
+  } catch (_) {}
+
+  userProfileCache.delete(uid);
+  publicProfileCache.delete(uid);
+  if (adminAllProfilesCache) adminAllProfilesCache.map.delete(uid);
+  if (adminRosterCache) adminRosterCache.items = adminRosterCache.items.filter(x => x.uid !== uid);
+  if (adminCrmCache) {
+    delete adminCrmCache.data.students[uid];
+    writeLocalCrmFallback(adminCrmCache.data);
+  }
+  if (adminFsUsersCache) {
+    adminFsUsersCache.items = adminFsUsersCache.items.filter(x => x.uid !== uid);
+    writeSessionTimed(ADMIN_FS_USERS_SESSION_KEY, adminFsUsersCache.items);
+  }
 }
 
 // --------------------- RTDB Real Exam Live Proctoring (0 Firestore Reads!) ---------------------

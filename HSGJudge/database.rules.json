@@ -253,6 +253,44 @@
         "ts": { ".validate": "newData.isNumber()" },
         "$other": { ".validate": false }
       }
+    },
+
+    "admin_crm": {
+      ".read": "auth != null && (auth.uid === 'keB3Fu3zTKf7uq0gDdrtDTsv3fS2' || root.child('admins').child(auth.uid).val() === true)",
+      ".write": "auth != null && (auth.uid === 'keB3Fu3zTKf7uq0gDdrtDTsv3fS2' || root.child('admins').child(auth.uid).val() === true)",
+      "groups": {
+        "$groupId": {
+          ".validate": "$groupId.matches(/^[A-Za-z0-9_-]{1,32}$/) && newData.hasChildren(['name', 'updatedAt'])",
+          "name": { ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 48" },
+          "color": { ".validate": "newData.isString() && newData.val().length <= 24" },
+          "description": { ".validate": "newData.isString() && newData.val().length <= 160" },
+          "updatedAt": { ".validate": "newData.isNumber()" },
+          "$other": { ".validate": false }
+        }
+      },
+      "students": {
+        "$uid": {
+          ".validate": "newData.hasChildren(['updatedAt'])",
+          "username": { ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 32" },
+          "displayName": { ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 60" },
+          "classGroup": { ".validate": "newData.isString() && newData.val().length <= 48" },
+          "status": { ".validate": "newData.isString() && newData.val().matches(/^(active|excellent|watch|inactive|paused)$/)" },
+          "tags": { ".validate": "newData.isString() && newData.val().length <= 160" },
+          "teacherNote": { ".validate": "newData.isString() && newData.val().length <= 1000" },
+          "roleMirror": { ".validate": "newData.isString() && newData.val().matches(/^(student|admin)$/)" },
+          "unlockedMirror": { ".validate": "newData.isBoolean()" },
+          "joinedAt": { ".validate": "newData.isString() && newData.val().length <= 40" },
+          "lastFirestoreSync": { ".validate": "newData.isNumber()" },
+          "updatedAt": { ".validate": "newData.isNumber()" },
+          "$other": { ".validate": false }
+        }
+      },
+      "meta": {
+        "lastFirestoreSyncAt": { ".validate": "newData.isNumber()" },
+        "lastFirestoreUserCount": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 100000" },
+        "$other": { ".validate": false }
+      },
+      "$other": { ".validate": false }
     }
   }
 }

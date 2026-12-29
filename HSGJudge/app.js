@@ -43,11 +43,6 @@ import {
   fetchProtectedEditorial,
   recordCloudSubmission,
   fetchPrivateSubmissionCode,
-  adminFetchSecretKey,
-  adminSaveLocks,
-  adminSaveSecretKey,
-  adminListAllUsers,
-  adminSetUserUnlock,
   startLiveExamSession,
   syncLiveExamState,
   pushExamViolation,
@@ -56,9 +51,8 @@ import {
   adminSubscribeAllLiveExams,
   adminSendExamAction,
   adminDeleteLiveExamSession,
-  getQuotaStats,
   clearClientCaches,
-} from './firebase-client.js?v=20261228e';
+} from './firebase-client.js?v=20261229b';
 import {
   mountProblemScratchpad,
   destroyProblemScratchpad,
@@ -1130,6 +1124,36 @@ function updateEditorialTabBadge(probCode) {
   edTabBtn.textContent = unlocked ? '🔓 Đáp án & Code Subtask' : '🔒 Đáp án (Đang khóa)';
 }
 
+function updateSubmitButtonAuthUI() {
+  const btn = $('btnSubmitCode');
+  if (btn && !btn.disabled) {
+    const tc = btn.dataset.testCount || '20';
+    if (state.user && state.user.uid) {
+      btn.className = 'btn btn-sm btn-primary';
+      btn.innerHTML = `🚀 Nộp bài (${tc} tests)`;
+      btn.title = `Nộp mã nguồn chấm đủ ${tc} bộ test và cộng điểm bảng xếp hạng`;
+    } else {
+      btn.className = 'btn btn-sm';
+      btn.style.background = '';
+      btn.innerHTML = `🔒 Đăng nhập để nộp (${tc} tests)`;
+      btn.title = 'Bạn cần đăng nhập để nộp bài chấm test, lưu kết quả và lên bảng xếp hạng';
+    }
+  }
+  const hint = $('verdictIdleHint');
+  if (hint) {
+    const tc = hint.dataset.testCount || '20';
+    if (state.user && state.user.uid) {
+      hint.innerHTML = `Dán hoặc viết mã C++17 (<code class="inline">Ctrl+/</code> comment nhanh chuẩn VS Code · <code class="inline">Ctrl+S</code> lưu nháp) rồi bấm <strong>🚀 Nộp bài (${tc} tests)</strong>!`;
+    } else {
+      hint.innerHTML = `
+        <div style="display:flex;flex-direction:column;align-items:center;gap:8px;">
+          <span>🔒 Bạn chưa đăng nhập — Hãy <strong>đăng nhập</strong> để nộp bài chấm ${tc} tests, lưu tiến độ và ghi danh Bảng xếp hạng (vẫn có thể bấm <strong>▶ Chạy thử</strong>).</span>
+          <button type="button" class="btn btn-sm btn-primary" data-action="open-auth">🔑 Đăng nhập / Đăng ký nhanh</button>
+        </div>`;
+    }
+  }
+}
+
 function renderAuthHeader() {
   const area = $('authArea');
   const adminVisible = isAdmin() ? 'inline-flex' : 'none';
@@ -1228,7 +1252,7 @@ function renderCurrentPage() {
   else if (page === 'submissions') renderSubmissionsPage();
   else if (page === 'standings') renderStandingsPage();
   else if (page === 'profile') renderProfilePage(param);
-  else if (page === 'admin') renderAdminPage();
+  else if (page === 'admin') renderAdminPage(param);
   else if (page === 'proctor') renderProctorPage();
   else renderHomePage();
 }
@@ -2102,7 +2126,7 @@ async function renderProblemDetailPage(probCodeRaw) {
                   </label>
                 `}
                 <button type="button" id="btnRunCode" class="btn btn-sm btn-success">▶ Chạy thử</button>
-                <button type="button" id="btnSubmitCode" class="btn btn-sm btn-primary">🚀 Nộp bài (${testCount} tests)</button>
+                <button type="button" id="btnSubmitCode" data-test-count="${testCount}" class="btn btn-sm ${state.user ? 'btn-primary' : ''}" title="${state.user ? `Nộp mã nguồn chấm đủ ${testCount} bộ test` : 'Bạn cần đăng nhập để nộp bài chấm test và lên bảng xếp hạng'}">${state.user ? `🚀 Nộp bài (${testCount} tests)` : `🔒 Đăng nhập để nộp (${testCount} tests)`}</button>
               </div>
             </div>
             <div id="codeEditorHost" style="--code-font-size:${state.codeFontSize}px;"></div>
@@ -2145,8 +2169,13 @@ async function renderProblemDetailPage(probCodeRaw) {
 
             <div class="console-body-wrap">
               <div id="ctab-verdict" style="display:${state.activeConsoleTab === 'verdict' ? 'block' : 'none'};">
-                <div style="text-align:center;color:var(--text-muted);padding:16px 8px;">
-                  Dán hoặc viết mã C++17 (<code class="inline">Ctrl+/</code> comment nhanh chuẩn VS Code · <code class="inline">Ctrl+S</code> lưu nháp) rồi bấm <strong>🚀 Nộp bài (${testCount} tests)</strong>!
+                <div id="verdictIdleHint" data-test-count="${testCount}" style="text-align:center;color:var(--text-muted);padding:16px 8px;">
+                  ${state.user
+                    ? `Dán hoặc viết mã C++17 (<code class="inline">Ctrl+/</code> comment nhanh chuẩn VS Code · <code class="inline">Ctrl+S</code> lưu nháp) rồi bấm <strong>🚀 Nộp bài (${testCount} tests)</strong>!`
+                    : `<div style="display:flex;flex-direction:column;align-items:center;gap:8px;">
+                         <span>🔒 Bạn chưa đăng nhập — Hãy <strong>đăng nhập</strong> để nộp bài chấm ${testCount} tests, lưu tiến độ và ghi danh Bảng xếp hạng (vẫn có thể bấm <strong>▶ Chạy thử</strong>).</span>
+                         <button type="button" class="btn btn-sm btn-primary" data-action="open-auth">🔑 Đăng nhập / Đăng ký nhanh</button>
+                       </div>`}
                 </div>
               </div>
 
@@ -2824,12 +2853,22 @@ async function handleRunSample(prob) {
 
 async function handleSubmit20Tests(exam, prob) {
   if (state.realExam.active && state.realExam.lockedByViolation) return;
+  if (!state.user || !state.user.uid) {
+    const tc = prob.testCount || 20;
+    showToast(`🔒 Vui lòng đăng nhập để nộp bài chấm ${tc} test, lưu điểm và xếp hạng!`, 'warn', 3200);
+    openAuthModal('login');
+    const authMsg = $('authMessage');
+    if (authMsg) {
+      authMsg.innerHTML = `<div class="err-text">🔒 Bạn phải đăng nhập (hoặc đăng ký nhanh) mới được nộp bài chấm ${tc} test để hệ thống tính điểm và xếp hạng!</div>`;
+    }
+    return;
+  }
   const code = state.cmEditor?.getValue() || '';
   if (!code.trim()) return;
   const scoreMode = $('scoreModeSel')?.value || 'test';
   state.scoreMode = scoreMode;
   const strictFileIO = $('strictFileIoChk')?.checked || false;
-  const studentName = state.user ? state.user.username : 'Khach';
+  const studentName = state.user.username;
 
   const testCount = prob.testCount || 20;
   const isRoadmap = !!prob.isRoadmap;
@@ -2970,7 +3009,7 @@ async function handleSubmit20Tests(exam, prob) {
     state.lastVerdict = record;
     renderVerdictUI(record);
     btn.disabled = false;
-    btn.innerHTML = `🚀 Nộp bài (${testCount} tests)`;
+    updateSubmitButtonAuthUI();
 
     if (isRoadmap) {
       recordRoadmapLocalSubmission(prob, record);
@@ -3034,7 +3073,7 @@ async function handleSubmit20Tests(exam, prob) {
   } catch (err) {
     $('ctab-verdict').innerHTML = `<div class="ce-box">Lỗi khi chấm bài: ${escapeHtml(err.message)}</div>`;
     btn.disabled = false;
-    btn.innerHTML = `🚀 Nộp bài (${testCount} tests)`;
+    updateSubmitButtonAuthUI();
   }
 }
 
@@ -3914,6 +3953,7 @@ async function renderProfilePage(usernameParam = '') {
               <button type="button" id="btnToggleEditProfile" class="btn btn-sm" style="background:rgba(255,255,255,0.2);color:#fff;border-color:rgba(255,255,255,0.4);">✏ Chỉnh sửa Hồ sơ</button>
               <button type="button" id="btnSyncLocalCloud" class="btn btn-sm" style="background:#10b981;color:#fff;border-color:#10b981;">☁ Đồng bộ tiến độ lên BXH</button>
             ` : `<a href="#/standings" class="btn btn-sm" style="background:rgba(255,255,255,0.18);color:#fff;border-color:rgba(255,255,255,0.35);">← Bảng xếp hạng</a>`}
+            ${(isAdmin() && prof.uid) ? `<a href="#/admin/${encodeURIComponent(prof.uid)}" class="btn btn-sm" style="background:#f59e0b;color:#fff;border-color:#f59e0b;">⚙ Quản lý HS này</a>` : ''}
           </div>
         </div>
       </div>
@@ -4084,206 +4124,39 @@ async function renderProfilePage(usernameParam = '') {
 }
 
 // ============================================================================
-//  PAGE 7: ADMIN TEACHER CONTROL PANEL (LOCKS, QUOTA & SECURITY)
+//  PAGE 7: ADMIN TEACHER CONTROL CENTER (LAZY-LOADED MODULE · 0 FS READS FIRST)
 // ============================================================================
-async function renderAdminPage() {
+let adminModulePromise = null;
+async function renderAdminPage(routeParam = '') {
   const root = $('appRoot');
   if (!isAdmin()) {
-    root.innerHTML = `<div class="container"><div class="card"><h2 class="card-title">Truy cập bị từ chối</h2><p>Chỉ tài khoản <strong>Giáo viên (Admin)</strong> mới có quyền mở/khóa đáp án và quản lý lớp học.</p></div></div>`;
+    root.innerHTML = `<div class="container"><div class="card"><h2 class="card-title">Truy cập bị từ chối</h2><p>Chỉ tài khoản <strong>Giáo viên (Admin)</strong> mới có quyền truy cập Trung tâm Quản trị Học sinh &amp; Hệ thống.</p></div></div>`;
     return;
   }
 
-  root.innerHTML = `<div class="container"><div class="card"><p style="color:var(--text-muted);">Đang tải bảng điều khiển Quản trị Firebase...</p></div></div>`;
-
-  const [secretKey, users] = await Promise.all([
-    adminFetchSecretKey().catch(() => ''),
-    adminListAllUsers().catch(() => []),
-  ]);
-
-  const qStats = getQuotaStats();
-  const unlockedMap = { ...(state.locks.unlockedProblems || {}) };
-  const probRows = [];
-  for (const ex of state.exams) {
-    for (const p of ex.problems) {
-      const isOpen = !!unlockedMap[p.code];
-      probRows.push(`
-        <tr>
-          <td class="mono">Đề ${ex.num}</td>
-          <td class="mono"><strong>${p.code}</strong></td>
-          <td>${escapeHtml(p.name)}</td>
-          <td class="tc">${isOpen ? '<span class="badge badge-AC">🔓 Đang mở</span>' : '<span class="badge badge-locked">🔒 Đang khóa</span>'}</td>
-          <td class="tc"><button class="btn btn-sm ${isOpen ? 'btn-danger' : 'btn-success'}" data-toggle-prob-lock="${p.code}">${isOpen ? 'Khóa lại' : 'Mở khóa'}</button></td>
-        </tr>`);
+  try {
+    if (!adminModulePromise) {
+      root.innerHTML = `<div class="container-wide"><div class="card" style="text-align:center;padding:34px;color:var(--text-muted);">⏳ Đang nạp mô-đun Trung tâm Quản trị...</div></div>`;
+      adminModulePromise = import('./admin.js?v=20261229b');
     }
+    const { renderAdminDashboard } = await adminModulePromise;
+    if (state.route.page !== 'admin') return;
+    await renderAdminDashboard(root, {
+      state,
+      isAdmin,
+      escapeHtml,
+      showToast,
+      getRankTitleInfo,
+      getAvatarBg,
+      generateStrongSecretKey,
+      buildActivityDotHeatmapHtml,
+      openSubmissionDetailModal,
+      navigate,
+    }, routeParam);
+  } catch (err) {
+    adminModulePromise = null;
+    root.innerHTML = `<div class="container"><div class="card"><h2 class="card-title">Lỗi tải trang Quản trị</h2><p class="err-text">${escapeHtml(err.message)}</p></div></div>`;
   }
-
-  const userRows = users.map(u => `
-    <tr>
-      <td class="mono"><strong>${escapeHtml(u.username)}</strong></td>
-      <td>${escapeHtml(u.displayName || u.username)}</td>
-      <td class="tc">${u.role === 'admin' ? '<span class="role-pill">ADMIN</span>' : 'Học sinh'}</td>
-      <td class="tc">${u.unlockedByKey ? '<span class="badge badge-AC">🔓 Đã mở</span>' : '<span class="badge badge-locked">🔒 Khóa</span>'}</td>
-      <td class="tc">${u.role !== 'admin' ? `<button class="btn btn-sm" data-toggle-user-unlock="${u.uid}" data-cur="${u.unlockedByKey ? '1' : '0'}">${u.unlockedByKey ? 'Thu hồi mở khóa' : 'Cấp mở khóa'}</button>` : '—'}</td>
-    </tr>`).join('');
-
-  root.innerHTML = `
-    <div class="container">
-      <div class="card">
-        <div class="card-hdr">
-          <h2 class="card-title">⚡ Tối ưu Quota Hybrid Firebase (RTDB + Firestore) &amp; Giám sát thi</h2>
-          <div style="display:flex;gap:8px;align-items:center;">
-            <span class="quota-pill">Tiết kiệm &gt;95% Firestore Reads</span>
-            <a href="#/proctor" class="btn btn-sm btn-danger">👁 Mở Phòng Giám Sát Trực Tiếp →</a>
-          </div>
-        </div>
-        <div class="stat-grid" style="margin-bottom:10px;">
-          <div class="stat-card">
-            <div class="stat-label">Firestore Reads phiên này</div>
-            <div class="stat-value" style="color:var(--primary);">${qStats.firestoreReads}</div>
-            <div class="stat-sub">Hạn mức miễn phí: 50,000/ngày</div>
-          </div>
-          <div class="stat-card">
-            <div class="stat-label">Firestore Writes phiên này</div>
-            <div class="stat-value">${qStats.firestoreWrites}</div>
-            <div class="stat-sub">Chỉ ghi profile/code khi cần</div>
-          </div>
-          <div class="stat-card">
-            <div class="stat-label">RTDB Ops (0 Firestore read)</div>
-            <div class="stat-value" style="color:var(--success);">${qStats.rtdbOps}</div>
-            <div class="stat-sub">Locks · Top 50 · Subs · Giám sát</div>
-          </div>
-          <div class="stat-card">
-            <div class="stat-label">Cache Hits cục bộ</div>
-            <div class="stat-value" style="color:var(--warn);">${qStats.cacheHits}</div>
-            <div class="stat-sub">Profile · Đáp án · Code nộp</div>
-          </div>
-        </div>
-      </div>
-
-      <div class="card">
-        <div class="card-hdr">
-          <h2 class="card-title">⚙ Bảng Điều Khiển Giáo Viên — Quản Lý Khóa Đáp Án (Firebase)</h2>
-          <div style="display:flex;gap:8px;">
-            <button id="btnAdminLockAll" class="btn btn-sm btn-danger">🔒 Khóa tất cả 15 bài</button>
-            <button id="btnAdminUnlockAll" class="btn btn-sm btn-success">🔓 Mở tất cả 15 bài</button>
-          </div>
-        </div>
-
-        <div class="toggle-row">
-          <div>
-            <strong>Mở khóa toàn bộ hệ thống (Global Unlock)</strong>
-            <div style="font-size:12.5px;color:var(--text-muted);">Khi bật, mọi tài khoản đã đăng nhập đều xem được đáp án cả 15 bài.</div>
-          </div>
-          <button id="btnToggleGlobal" class="btn btn-sm ${state.locks.globalUnlockAll ? 'btn-success' : ''}">${state.locks.globalUnlockAll ? 'ĐANG BẬT' : 'ĐANG TẮT'}</button>
-        </div>
-
-        <div class="toggle-row">
-          <div>
-            <strong>Tự động mở khóa Đáp án khi học sinh đạt AC 100% bài đó</strong>
-            <div style="font-size:12.5px;color:var(--text-muted);">Học sinh giải đúng 100% bài nào thì tự xem được đáp án tối ưu của bài đó.</div>
-          </div>
-          <button id="btnToggleAutoAC" class="btn btn-sm ${state.locks.autoUnlockOnAC ? 'btn-success' : ''}">${state.locks.autoUnlockOnAC ? 'ĐANG BẬT' : 'ĐANG TẮT'}</button>
-        </div>
-
-        <div class="toggle-row" style="flex-wrap:wrap;gap:10px;">
-          <div>
-            <strong>Mã mở khóa lớp học (lưu bí mật tại <code class="inline">config/secrets</code>)</strong>
-            <div style="font-size:12.5px;color:var(--text-muted);">Tối thiểu 6 ký tự (hoặc để trống để tắt mở khóa bằng mã). Xác thực trực tiếp trên Firestore Rules.</div>
-          </div>
-          <div style="display:flex;gap:6px;flex-wrap:wrap;">
-            <input id="adminSecretKeyInput" class="input mono" style="width:210px;" value="${escapeHtml(secretKey)}" placeholder="Tối thiểu 6 ký tự" />
-            <button type="button" id="btnGenStrongKey" class="btn btn-sm" title="Sinh mã ngẫu nhiên chống đoán">🎲 Tạo mã mạnh</button>
-            <button type="button" id="btnSaveSecretKey" class="btn btn-primary btn-sm">Cập nhật Mã</button>
-          </div>
-        </div>
-        <div id="adminMsg"></div>
-      </div>
-
-      <div class="card">
-        <div class="card-hdr"><h2 class="card-title">Bật / Tắt khóa đáp án từng bài (15 bài)</h2></div>
-        <div class="table-scroll-wrap">
-          <table class="oj-table">
-            <thead><tr><th>Đề</th><th>Mã bài</th><th>Tên bài</th><th class="tc">Trạng thái</th><th class="tc">Thao tác</th></tr></thead>
-            <tbody>${probRows.join('')}</tbody>
-          </table>
-        </div>
-      </div>
-
-      <div class="card">
-        <div class="card-hdr"><h2 class="card-title">Quản lý tài khoản học sinh (${users.length})</h2></div>
-        <div class="table-scroll-wrap">
-          <table class="oj-table">
-            <thead><tr><th>Username</th><th>Họ tên</th><th class="tc">Vai trò</th><th class="tc">Quyền xem đáp án</th><th class="tc">Thao tác</th></tr></thead>
-            <tbody>${userRows}</tbody>
-          </table>
-        </div>
-      </div>
-    </div>`;
-
-  const flash = (text, ok = true) => {
-    $('adminMsg').innerHTML = `<div class="${ok ? 'ok-text' : 'err-text'}">${escapeHtml(text)}</div>`;
-  };
-
-  $('btnToggleGlobal').addEventListener('click', async () => {
-    await adminSaveLocks({ ...state.locks, globalUnlockAll: !state.locks.globalUnlockAll });
-    flash('Đã đồng bộ Mở khóa toàn bộ lên Firestore + RTDB!');
-    renderAdminPage();
-  });
-
-  $('btnToggleAutoAC').addEventListener('click', async () => {
-    await adminSaveLocks({ ...state.locks, autoUnlockOnAC: !state.locks.autoUnlockOnAC });
-    flash('Đã cập nhật chế độ Tự mở khóa khi AC!');
-    renderAdminPage();
-  });
-
-  $('btnAdminLockAll').addEventListener('click', async () => {
-    const m = {};
-    for (const c of state.problemsMap.keys()) m[c] = false;
-    await adminSaveLocks({ globalUnlockAll: false, autoUnlockOnAC: false, unlockedProblems: m });
-    flash('Đã KHÓA toàn bộ 15 đáp án trên Firestore + RTDB!');
-    renderAdminPage();
-  });
-
-  $('btnAdminUnlockAll').addEventListener('click', async () => {
-    const m = {};
-    for (const c of state.problemsMap.keys()) m[c] = true;
-    await adminSaveLocks({ ...state.locks, globalUnlockAll: true, unlockedProblems: m });
-    flash('Đã MỞ KHÓA toàn bộ 15 đáp án trên Firestore + RTDB!');
-    renderAdminPage();
-  });
-
-  $('btnGenStrongKey').addEventListener('click', () => {
-    $('adminSecretKeyInput').value = generateStrongSecretKey();
-    flash('Đã sinh mã ngẫu nhiên mạnh — nhấn "Cập nhật Mã" để áp dụng.', true);
-  });
-
-  $('btnSaveSecretKey').addEventListener('click', async () => {
-    try {
-      await adminSaveSecretKey($('adminSecretKeyInput').value);
-      flash('Đã lưu Mã mở khóa bí mật mới lên Firebase Firestore!', true);
-    } catch (err) {
-      flash(err.message, false);
-    }
-  });
-
-  root.querySelectorAll('[data-toggle-prob-lock]').forEach(btn => {
-    btn.addEventListener('click', async () => {
-      const code = btn.dataset.toggleProbLock;
-      const m = { ...(state.locks.unlockedProblems || {}) };
-      m[code] = !m[code];
-      await adminSaveLocks({ ...state.locks, unlockedProblems: m });
-      renderAdminPage();
-    });
-  });
-
-  root.querySelectorAll('[data-toggle-user-unlock]').forEach(btn => {
-    btn.addEventListener('click', async () => {
-      const uid = btn.dataset.toggleUserUnlock;
-      const cur = btn.dataset.cur === '1';
-      await adminSetUserUnlock(uid, !cur);
-      renderAdminPage();
-    });
-  });
 }
 
 // ============================================================================
@@ -4721,9 +4594,9 @@ async function init() {
     }
   }
 
-  // Bind global delegated auth clicks
-  $('authArea').addEventListener('click', async (e) => {
-    const btn = e.target.closest('[data-action]');
+  // Bind global delegated auth clicks (header + inline login prompts)
+  document.addEventListener('click', async (e) => {
+    const btn = e.target.closest('[data-action="open-auth"], [data-action="logout"]');
     if (!btn) return;
     if (btn.dataset.action === 'open-auth') openAuthModal('login');
     else if (btn.dataset.action === 'logout') {
@@ -4824,6 +4697,7 @@ async function init() {
     else {
       const code = state.route.param || 'CHIA3';
       updateEditorialTabBadge(code);
+      updateSubmitButtonAuthUI();
       if (state.activeProblemTab === 'editorial' && !state.realExam.active) {
         const info = state.problemsMap.get(code);
         if (info) renderEditorialTab(info.prob);
