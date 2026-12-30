@@ -65,6 +65,10 @@ export function advanceReaction(kinetics: ActiveKineticsState, vessel: VesselSta
     kinetics.actualProgressRate_s = (1 - previous) / dt;
     return 1;
   }
+  // The emission timeline measures elapsed time, not conversion.
+  if (kinetics.program?.id === 'luminol_chemiluminescence') {
+    return assessment.ready ? Math.min(1, previous + dt / kinetics.duration) : previous;
+  }
   if (kinetics.program?.id === 'iodine_clock') {
     const step = assessment.ready ? stepLandoltLedger(vessel, dt) : null;
     if (!step) { kinetics.actualProgressRate_s = 0; return previous; }

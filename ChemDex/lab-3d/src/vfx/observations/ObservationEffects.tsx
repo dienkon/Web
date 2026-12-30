@@ -16,7 +16,7 @@ import {
 } from './observations';
 
 export type Clock = { current: number };
-type ParticleKind = SceneId | 'pink' | 'froth' | 'zincMist' | 'copperBubbles';
+type ParticleKind = SceneId | Burn | 'pink' | 'froth' | 'zincMist' | 'copperBubbles';
 const flameShape = turnProfile(
   [
     [0, -0.14],

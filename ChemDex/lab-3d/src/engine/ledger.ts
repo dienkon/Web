@@ -308,6 +308,10 @@ export interface SpeciesAbsorbance {
 }
 
 export const SPECIES_ABSORBANCE_TABLE: Record<string, SpeciesAbsorbance> = {
+  '(C6H11O6)2Cu': {epsR:120,epsG:60,epsB:3},
+  '(C12H21O11)2Cu': {epsR:120,epsG:60,epsB:3},
+  '(C3H7O3)2Cu': {epsR:120,epsG:60,epsB:3},
+  '[Cu(CH3NH2)4](OH)2': {epsR:120,epsG:60,epsB:3},
   'Cu2+': { epsR: 12.0, epsG: 3.5, epsB: 0.2 },      // Absorbs red/yellow -> cyan-blue
   'CuSO4': { epsR: 12.0, epsG: 3.5, epsB: 0.2 },
   'Fe3+': { epsR: 0.5, epsG: 3.0, epsB: 15.0 },     // Absorbs blue -> yellow-brown
@@ -565,7 +569,16 @@ export function programMaximumReactionMoles(program: ReactionProgram, vessel: Ve
     const limit = magnesiumHydroxideExtent(reactionContents, vessel.volume_ml, vessel.temperature_c);
     if (limit !== null) maxReactionMoles = Math.min(maxReactionMoles, limit);
   }
-  if (['agno3_nacl', 'agno3_kbr', 'agno3_ki'].includes(program.id)) {
+  if (program.id === 'cacl2_na2so4' || program.id === 'cacl2_cuso4') {
+    // Approximate gypsum saturation at room temperature, ideal concentrations.
+    // OpenStax Chemistry, Solubility Products, CaSO4·2H2O. Track anhydrous equivalents.
+    const [ca,so4] = reactants.map(r=>reactionContents.reduce((sum,c)=>
+      sum+(availableReagent(c,r.formula,'aq')?c.moles:0),0));
+    const target=6.1e-5*(vessel.volume_ml/1000)**2;
+    if(ca*so4<=target)return 0;
+    maxReactionMoles=Math.min(maxReactionMoles,2*(ca*so4-target)/(ca+so4+Math.sqrt((ca-so4)**2+4*target)));
+  }
+  if (['agno3_nacl', 'agno3_kbr', 'agno3_ki','agno3_nabr','agno3_nai'].includes(program.id)) {
     const limit = silverHalideProgramExtent(program.id, reactionContents, vessel.volume_ml, vessel.temperature_c);
     if (limit !== null) maxReactionMoles = Math.min(maxReactionMoles, limit);
   }
@@ -636,7 +649,8 @@ export function applyProgramToLedger(
     temperature_c: options.conditionTemperature_c ?? vessel.temperature_c, pH: vessel.ph, volume_ml: vessel.volume_ml,
     isHeated: (options.conditionTemperature_c ?? vessel.temperature_c) > 100,
   });
-  if (!assessment.ready) return {
+  // Emission illustrates light only. Keep stock color and inventory intact.
+  if (!assessment.ready || program.id === 'luminol_chemiluminescence') return {
     contents: vessel.contents.map(item => ({ ...item })),
     hasGas: false,
     hasPrecipitate: vessel.hasPrecipitate,
@@ -695,6 +709,8 @@ export function applyProgramToLedger(
       for (const found of currentContents) {
         if (!availableReagent(found, r.formula, r.phase)) continue;
         const taken = Math.min(Math.max(0, found.moles - (minimumMoles.get(found) ?? 0)), remaining);
+        if (found.liquidLayer === 'organic' && found.volume_ml && found.moles > 0)
+          found.volume_ml *= Math.max(0,1-taken/found.moles);
         found.moles = Math.max(0, found.moles - taken);
         found.mass_g = found.moles * computeMolarMass(found.formula);
         remaining -= taken;
@@ -809,6 +825,8 @@ export function applyProgramToLedger(
   const stockMotion = allocateStockConsumption(options.stockContactVessel ?? vessel, currentContents, { requireLiquidContact: liquidRoute });
   const state: Partial<VesselState> = {
     contents: releaseUnsupportedMetalDeposits(currentContents, stockMotion),
+    ...(program.id==='ethyl_acetate_saponification' && vessel.immiscibleOrganicVolume_ml
+      ? {immiscibleOrganicVolume_ml:currentContents.reduce((s,c)=>s+(c.liquidLayer==='organic'?(c.volume_ml??0):0),0)} : {}),
     stockMotion,
     escapedGas_g: escapedByFormula,
     hasPrecipitate: precipitateMass > 1e-12,

@@ -43,6 +43,7 @@ export function recordResidues(before: Contact, contents: Contents, reactions: s
 }
 
 export function programInputs(program: ReactionProgram) {
+  if (program.id === 'luminol_chemiluminescence') return ['Luminol', 'H2O2'];
   if (program.chemistry.kinetics.model === 'heat_activated') return [];
   if (program.id === 'cuso4_nh3') return ['CuSO4', 'NH3'];
   return program.chemistry.species.filter(s => s.role === 'reactant' || s.role === 'catalyst').map(s => s.formula);

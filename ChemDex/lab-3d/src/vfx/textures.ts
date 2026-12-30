@@ -423,7 +423,9 @@ export function getBubbleSpriteTexture(size = 128): THREE.CanvasTexture {
     // Center gradient with high transparency
     const grad = ctx.createRadialGradient(center, center, 0, center, center, radius);
     grad.addColorStop(0.0, 'rgba(255, 255, 255, 0.04)');
-    grad.addColorStop(0.65, 'rgba(220, 245, 255, 0.15)');
+    // A refracted dark rim remains legible against clear liquid on a pale bench.
+    grad.addColorStop(0.54, 'rgba(220, 245, 255, 0.08)');
+    grad.addColorStop(0.72, 'rgba(36, 72, 96, 0.84)');
     grad.addColorStop(0.85, 'rgba(255, 255, 255, 0.65)');
     grad.addColorStop(0.96, 'rgba(255, 255, 255, 0.95)');
     grad.addColorStop(1.0, 'rgba(255, 255, 255, 0.0)');

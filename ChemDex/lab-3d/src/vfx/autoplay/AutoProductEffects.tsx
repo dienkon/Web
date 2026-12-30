@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import {vesselLiquidSurfaceY} from '../../science/vesselGeometry';
 import type {AutoExperiment} from './AutoExperiment';
 import {getSoftParticleTexture} from '../textures';
-import {solidSceneVolume} from '../../science/vesselDimensions';
+import {vesselInterior,solidSceneVolume,vesselInnerRadius} from '../../science/vesselDimensions';
 
 export const dryHeating = new Set(['cuoh2_decomp','nahco3_heat','caco3_heat','kclo3_decomp']);
 
@@ -44,26 +44,28 @@ function HeatedPowder({experiment:e}:{experiment:AutoExperiment}){
   </group>;
 }
 
-function ColdLight({experiment:e}:{experiment:AutoExperiment}) {
+export function ColdLight({experiment:e}:{experiment:Pick<AutoExperiment,'sample'|'coldLightPower'>}) {
+  const { floorY } = vesselInterior(e.sample.type);
   const group=useRef<THREE.Group>(null), glow=useRef<THREE.MeshBasicMaterial>(null);
   const light=useRef<THREE.PointLight>(null), halo=useRef<THREE.SpriteMaterial>(null);
   const texture=useMemo(()=>getSoftParticleTexture(128),[]);
   useFrame(()=>{
     if(!group.current || !glow.current || !light.current || !halo.current)return;
-    const height=vesselLiquidSurfaceY(e.sample)+.96;
+    const height=vesselLiquidSurfaceY(e.sample)-floorY;
     const power=e.coldLightPower;
     group.current.visible=height>.002 && power>.001;
-    group.current.scale.y=height;
-    glow.current.opacity=Math.min(.94,power*1.25);
+    const radius = .99 * vesselInnerRadius(e.sample.type, height);
+    group.current.scale.set(radius, height, radius);
+    glow.current.opacity=Math.min(.94,power*1.65);
     light.current.intensity=power*2.2;
     halo.current.opacity=power*.46;
   });
-  return <group ref={group} position-y={-.96} visible={false}>
-    <mesh position-y={.5} renderOrder={5}>
-      <cylinderGeometry args={[.958,.958,1,64]}/>
+  return <group ref={group} position-y={floorY} visible={false}>
+    <mesh position-y={.5} renderOrder={9} raycast={() => undefined}>
+      <cylinderGeometry args={[1,1,1,64]}/>
       <meshBasicMaterial ref={glow} color="#1985ff" transparent depthWrite={false} toneMapped={false}/>
     </mesh>
-    <sprite scale={[3.5,2.7,1]} position-y={.95} renderOrder={6}>
+    <sprite raycast={() => undefined} scale={[3.5,2.7,1]} position-y={.95} renderOrder={6}>
       <spriteMaterial ref={halo} map={texture} color="#40bfff" transparent blending={THREE.AdditiveBlending} depthWrite={false}/>
     </sprite>
     <pointLight ref={light} position-y={1.04} distance={3.4} color="#0073ff"/>
@@ -72,7 +74,9 @@ function ColdLight({experiment:e}:{experiment:AutoExperiment}) {
 
 // Render a coherent, porous product instead of a second scattering suspension.
 // Geometry is illustrative. Growth depends on inventory, never on frame count.
-function PorousProduct({experiment:e}:{experiment:AutoExperiment}){
+export function PorousProduct({experiment:e}:{experiment:Pick<AutoExperiment,'sample'|'id'>}){
+  const {floorY,maximumRadius}=vesselInterior(e.sample.type);
+  const width=Math.min(1,maximumRadius);
   const root=useRef<THREE.Group>(null);
   const garden=e.id.startsWith('chemical_garden_');
   const copper=e.id==='chemical_garden_cuso4';
@@ -112,21 +116,22 @@ function PorousProduct({experiment:e}:{experiment:AutoExperiment}){
   useEffect(()=>()=>forms.forEach(g=>g.dispose()),[forms]);
   useFrame(()=>{
     if(!root.current)return;
-    const mass=e.sample.contents.filter(c=>c.formula===formula && c.phase==='s').reduce((m,c)=>m+c.mass_g,0);
+    let mass=0;
+    for(const c of e.sample.contents)if(c.formula===formula && c.phase==='s' && (!c.location||c.location==='bulk'))mass+=c.mass_g;
     root.current.visible=mass>1e-7;
-    const height=garden?Math.max(0,vesselLiquidSurfaceY(e.sample)+.94):volcano?.5:1.75;
+    const height=garden?Math.max(0,vesselLiquidSurfaceY(e.sample)-floorY-.02):volcano?.5:1.75;
     const growth=Math.min(1,Math.cbrt(mass/(volcano?.152:.14)));
-    root.current.scale.set(growth,height*growth,growth);
+    root.current.scale.set(width*growth,height*growth,width*growth);
   });
   const radius=garden?.29:volcano?.45:.235;
-  return <group ref={root} position-y={-.959} visible={false}>
+  return <group ref={root} position-y={floorY+.001} visible={false}>
     <mesh scale={[radius,.078,radius]} position-y={.012}>
       <sphereGeometry args={[1,22,10,0,Math.PI*2,0,Math.PI/2]}/>
       <meshStandardMaterial roughness={1} color={garden?(copper?'#175d77':'#523984'):volcano?'#2f482b':'#151417'}/>
     </mesh>
-    {forms.map((geometry,i)=><mesh key={i} geometry={geometry} renderOrder={1}>
+    {forms.map((geometry,i)=><mesh key={i} geometry={geometry} renderOrder={garden ? 4 : 1}>
       <meshStandardMaterial color={garden?(copper?'#008eae':'#7656b0'):volcano?['#45713c','#385c30','#4a6839'][i%3]:'#252326'}
-        roughness={.92} side={THREE.DoubleSide}/>
+        roughness={.92} side={THREE.DoubleSide} transparent={garden} opacity={garden ? .86 : 1}/>
     </mesh>)}
   </group>;
 }

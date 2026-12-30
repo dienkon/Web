@@ -33,6 +33,7 @@ export function silverAmmoniaExtent(contents: readonly SubstanceContent[]): numb
         break;
       case 'AgCl':
       case 'NaCl':
+      case 'NaCl (aq)':
       case 'KCl':
         chloride += item.moles;
         break;

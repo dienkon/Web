@@ -117,6 +117,8 @@ export const AlcoholBurner = React.memo(function AlcoholBurner({
 
     // Dynamic thermal glow on ceramic wire gauze center
     if (gauzeRef.current) {
+      // The opaque diffuser otherwise occludes the entire wick from the default view.
+      gauzeRef.current.visible = !burning || !burner?.flameEmission;
       const rxn = burner?.activeReaction;
       const rxnEnv = sampleBurnerReactionEnvelope(rxn);
       const reactionHeatBoost = rxn && rxnEnv > 0 ? Math.min(0.6, ((rxn.peakTemp_c - 500) / 2500) * rxnEnv) : 0;

@@ -45,7 +45,7 @@ export function GasClouds() {
       const env = { ...DEFAULT_LAB_ENVIRONMENT, ...v.environment, ...v.effectsEnvironment };
       const old = previous.current.get(v.id);
       const aerosol = old && old.receipt !== v.gasFlux
-        ? solidAerosolVisuals(v, old.vessel, state.activeKinetics[v.id]?.program?.id, v.gasFlux.dt_s) : [];
+        ? solidAerosolVisuals(v, old.vessel, state.activeKinetics[v.id]?.program?.id ?? v.lastReactionId, v.gasFlux.dt_s) : [];
       if (!old || old.receipt !== v.gasFlux) previous.current.set(v.id, { vessel: v, receipt: v.gasFlux });
       const visible = [...gasVisualState(v).visible.filter(g => g.mol_s > 0), ...retainedGasVisuals(v), ...aerosol];
       // Interior smoke follows moving glass and a changed stopper even after

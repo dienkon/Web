@@ -169,7 +169,10 @@ export function assessProgramConditions(
     if (!present(contents, conditions.catalyst)) unmet.push(`Thiếu xúc tác hoặc pha phù hợp của ${conditions.catalyst}.`);
   }
   if (conditions?.light && !env.light) unmet.push('Chưa có điều kiện chiếu sáng.');
-  if (program.chemistry.representation === 'emission' && !env.isHeated) unmet.push('Phép thử ngọn lửa cần nguồn kích thích nhiệt.');
+  if (program.id === 'luminol_chemiluminescence') {
+    if (!present(contents, 'Luminol', 'aq') || !present(contents, 'H2O2', 'aq'))
+      unmet.push('Cần dung dịch luminol và H₂O₂.');
+  } else if (program.chemistry.representation === 'emission' && !env.isHeated) unmet.push('Phép thử ngọn lửa cần nguồn kích thích nhiệt.');
   const strongAcid = contents.filter(item => ['HCl', 'HNO3', 'H2SO4'].some(formula => availableReagent(item, formula, 'aq')))
     .reduce((sum, item) => sum + item.moles * (sameMolecularFormula(item.formula, 'H2SO4') ? 2 : 1), 0);
   const strongBase = contents.filter(item => ['NaOH', 'KOH', 'Ca(OH)2', 'Ba(OH)2'].some(formula => availableReagent(item, formula, 'aq')))

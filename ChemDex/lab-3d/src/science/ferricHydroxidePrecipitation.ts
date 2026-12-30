@@ -88,7 +88,9 @@ function speciate(totals: NonNullable<ReturnType<typeof inventory>>, temperature
       chargeResidual_M: h + sodium + freeIron_M * (3 + 2 * r1 + r2 - r4 + 2 * c1 + c2)
         + 4 * dimer_M + 5 * trimer_M - oh - freeChloride_M };
   };
-  let low = -16, high = 0;
+  // At 1 M HCl the proton root can exceed 1 M by the water
+  // dissociation term. Bracket it before the first dissolution step.
+  let low = -16, high = Math.log10(1 + chlorideTotal);
   if (at(low).chargeResidual_M > 0 || at(high).chargeResidual_M < 0) return null;
   for (let i = 0; i < 56; i++) {
     const mid = (low + high) / 2;

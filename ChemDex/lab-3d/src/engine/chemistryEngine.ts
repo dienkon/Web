@@ -581,7 +581,7 @@ export const DETERMINISTIC_REACTIONS: DeterministicReaction[] = [
     hasGas: true,
     gasColor: '#78350f', // Dense reddish-brown NO2
     gasFormula: 'NO2',
-    resultingLiquidColor: '#059669', // Emerald turquoise/green to blue
+    resultingLiquidColor: '#0284c7', // Cu(II) solution after the brown gas clears
     isDangerous: true,
     safetyNotes_en: 'TOXIC FUMES: NO2 gas causes respiratory irritation. Operate exclusively under a fume hood.',
     safetyNotes_vi: 'KHÍ ĐỘC NGUY HIỂM: Khí NO2 gây kích ứng đường hô hấp dữ dội. Bắt buộc thực hiện trong tủ hút.'
@@ -1107,6 +1107,14 @@ export function findPendingReaction(
   lang: 'en' | 'vi' = 'vi'
 ) {
   if (!substances || substances.length === 0) return null;
+  // On the bench timescale the heated ester experiment should not be
+  // replaced by an unconditional catalog conversion at room temperature.
+  if (temperature_c < 55 && matchesReactants(substances,['CH3COOC2H5','NaOH'])
+      && substances.every(f=>['ch3cooc2h5','naoh','h2o','ch3coona','c2h5oh'].includes(normalizeFormulaToken(f)))) {
+    return {reactionId:'ethyl_acetate_saponification', equation:'CH₃COOC₂H₅ + NaOH → CH₃COONa + C₂H₅OH',
+      requiredCondition:lang==='vi'?'Làm ấm hỗn hợp để quan sát thuỷ phân nhanh hơn.':'Warm the mixture to accelerate hydrolysis.',
+      minTemp_c:55,reactants:['CH3COOC2H5','NaOH']};
+  }
   const match = DETERMINISTIC_REACTIONS.find(r => {
     if (!matchesReactants(substances, r.reactants)) return false;
     if (r.requiresHeating && temperature_c < (r.minTemp_c || 60)) {

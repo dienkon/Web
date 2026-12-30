@@ -1322,6 +1322,7 @@ export function isImmiscibleOrganic(substance: string): boolean {
   const norm = substance.toLowerCase();
   return (
     norm.includes('hexane') ||
+    norm === 'ch3cooc2h5' ||
     norm.includes('c6h14') ||
     norm.includes('oil') ||
     norm.includes('dầu') ||
@@ -1647,6 +1648,18 @@ CHEMICAL_DATABASE.push(
     hazards: [], ppe: ['goggles', 'lab_coat'],
     safetyNotes_en: 'Epsom salt solution; precipitates white Mg(OH)2 with NaOH.',
     safetyNotes_vi: 'Muối Epsom; tạo kết tủa trắng Mg(OH)₂ với kiềm.' },
+  { formula: 'NaCl (aq)', name_en: 'Sodium chloride solution (0.1 M)', name_vi: 'Dung dịch NaCl 0,1 M',
+    type:'liquid', category:'salt', color:'#f8fafc', molarMass:58.44, density:1, defaultConcentration:0.1, ph:7,
+    hazards:[], ppe:['goggles','lab_coat'], safetyNotes_vi:'Dung dịch muối ăn.', safetyNotes_en:'Aqueous salt solution.' },
+  { formula: 'NaI', name_en: 'Sodium iodide (0.5 M)', name_vi: 'Dung dịch NaI 0,5 M',
+    type:'liquid', category:'salt', color:'#f8fafc', molarMass:149.89, density:1.06, defaultConcentration:0.5, ph:7,
+    hazards:[], ppe:['goggles','lab_coat'], safetyNotes_vi:'Tạo AgI vàng với AgNO₃.', safetyNotes_en:'Forms yellow silver iodide with AgNO3.' },
+  { formula: 'I2 (aq)', name_en: 'Iodine solution (iodine equivalent)', name_vi: 'Dung dịch iodine thử hồ tinh bột',
+    type:'liquid', category:'salt', color:'#995120', molarMass:253.81, density:1, defaultConcentration:0.001, ph:7,
+    hazards:['irritant'], ppe:['goggles','gloves'], safetyNotes_vi:'Mô hình tính theo lượng I₂, không tách riêng các dạng polyiodide.', safetyNotes_en:'Analytical iodine, polyiodides are not separately resolved.' },
+  { formula: 'HCl (conc)', name_en: 'Concentrated hydrochloric acid', name_vi: 'Hydrochloric acid đặc',
+    type:'liquid', category:'acid', color:'#f8fafc', molarMass:36.46, density:1.18, defaultConcentration:12, ph:-1,
+    hazards:['corrosive','irritant'], ppe:['goggles','gloves','lab_coat','fume_hood'], safetyNotes_vi:'Acid ăn mòn, hơi gây kích ứng.', safetyNotes_en:'Corrosive acid with irritating fumes.' },
   { formula: 'NaBr', name_en: 'Sodium Bromide (0.5M)', name_vi: 'Dung dịch Natri Bromua (0.5M)',
     type: 'liquid', category: 'salt', color: '#f8fafc', molarMass: 102.89, density: 1.04, defaultConcentration: 0.5, ph: 7.0,
     hazards: [], ppe: ['goggles', 'lab_coat'],
@@ -1692,7 +1705,7 @@ CHEMICAL_DATABASE.push(
     hazards: [], ppe: ['goggles'],
     safetyNotes_en: 'Precipitates floating white soap scum with hard water ions Ca2+/Mg2+.',
     safetyNotes_vi: 'Tạo cặn kết tủa nổi màu trắng (soap scum) khi gặp nước cứng Ca²⁺/Mg²⁺.' },
-  { formula: 'Luminol', name_en: 'Luminol Alkaline Solution (0.01M)', name_vi: 'Dung dịch Luminol Phát Quang (0.01M)',
+  { formula: 'Luminol', name_en: 'Alkaline Luminol with Trace Catalyst (0.01M)', name_vi: 'Luminol kiềm có sẵn vết xúc tác (0.01M)',
     type: 'liquid', category: 'indicator', color: '#e0e7ff', molarMass: 177.16, density: 1.01, defaultConcentration: 0.01, ph: 11.2,
     hazards: ['irritant'], ppe: ['goggles', 'gloves'],
     safetyNotes_en: 'Emits vibrant neon-blue chemiluminescence when oxidized by H2O2 with Fe/Cu catalyst.',
@@ -1801,6 +1814,61 @@ CHEMICAL_DATABASE.push(
     safetyNotes_vi: 'Bột trắng hút ẩm cực mạnh, xèo sôi khi chạm nước tạo ngay dung dịch axit H₃PO₄.' },
 );
 
+// Keep separate bottle identities so equal volumes can supply different
+// mole counts. Densities are approximate room-temperature inputs.
+const benchSolutions: [string, number, number, number][] = [
+  ['HCl (dil)',0.1,1,1], ['HCl (dil)',0.5,1.01,0.3],
+  ['NaOH',0.1,1,13], ['NaOH',0.5,1.02,13.7],
+  ['Na2S2O3',0.05,1.01,7], ['Na2S2O3',0.3,1.04,7],
+  ['H2SO4 (dil)',0.5,1.03,0.3], ['FeSO4',0.1,1.02,5],
+  ['KMnO4',0.02,1,7], ['CH3NH2',0.1,1,11.8], ['CuSO4',0.1,1.02,5],
+  ['CaCl2',1,1.09,7], ['BaCl2',1,1.18,7], ['Na2SO4',1,1.12,7],
+  ['CuSO4',1,1.15,4.5], ['CH3COONa',0.5,1.03,9.2],
+];
+for (const [source, concentration, density, ph] of benchSolutions) {
+  const stock = CHEMICAL_DATABASE.find(c=>c.formula===source)!;
+  if (stock.defaultConcentration === concentration) continue;
+  const substance=identifySpecies(source).formula;
+  const formula=substance+' ('+concentration+' M)';
+  CHEMICAL_DATABASE.push({...stock, formula, density, ph, defaultConcentration:concentration,
+    color: ['CuSO4','FeSO4','KMnO4'].includes(substance) ? stock.color : '#ffffff',
+    name_en:substance+' solution '+concentration+' M',
+    name_vi:'Dung dịch '+substance+' '+String(concentration).replace('.',',')+' M',
+    name_search:[substance,source,formula,'SGK'].join(' ')});
+}
+// Alternate phases are separate shelf items. Keep the original bottle as
+// the default for unqualified formulas and preserve its hazard metadata.
+for (const [source, formula, density, color] of [
+  ['KCl', 'KCl (s)', 1.98, '#fafafa'], ['CaCl2', 'CaCl2 (s)', 2.15, '#fafafa'],
+  ['CuCl2', 'CuCl2 (s)', 3.39, '#997143'], ['BaCl2', 'BaCl2 (s)', 3.86, '#fafafa'],
+  ['CoCl2', 'CoCl2 (s)', 3.36, '#437aca'], ['C12H22O11', 'C12H22O11 (s)', 1.59, '#fafafa'],
+] as const) {
+  const sourceStock = CHEMICAL_DATABASE.find(c => c.formula === source)!;
+  CHEMICAL_DATABASE.push({...sourceStock, formula, type:'solid', density, color,
+    name_vi:source+' · tinh thể', name_en:source+' crystals', defaultConcentration:undefined,
+    ph:undefined, solidMorphology:'POWDER'});
+}
+const manualStocks: [string,string,string,number,number,string,ChemicalDefinition['hazards'],number?][] = [
+  ['LiCl (s)','Liti clorua','Lithium chloride',42.39,2.07,'#fafafa',['irritant']],
+  ['SrCl2 (s)','Stronti clorua','Strontium chloride',158.52,3.05,'#fafafa',['irritant']],
+  ['AgI','Bạc iodua','Silver iodide',234.77,5.68,'#f9de65',['irritant']],
+  ['Fe(OH)3','Sắt(III) hydroxide','Iron(III) hydroxide',106.87,3.4,'#974521',[]],
+  ['Ni','Niken · xúc tác','Nickel catalyst',58.69,8.9,'#a1a1aa',['health_hazard']],
+  ['Bi(NO3)3','Bismuth(III) nitrat','Bismuth(III) nitrate',394.99,1.06,'#fafafa',['oxidizer'],.1],
+  ['Fe(SCN)3','Mẫu phức sắt(III) thiocyanate quy đổi','Iron thiocyanate model solution',230.09,1.01,'#ae161e',['irritant'],.01],
+  ['C3H5(OH)3 (aq)','Dung dịch glixerol','Glycerol solution',92.094,1.03,'#ffffff',[],1],
+  ['C6H10O5 (aq)','Hồ tinh bột · theo mắt xích','Starch dispersion per repeat unit',162.14,1.01,'#f8fafc',[],.06],
+];
+for (const [formula,name_vi,name_en,molarMass,density,color,hazards,defaultConcentration] of manualStocks) {
+  CHEMICAL_DATABASE.push({formula,name_vi,name_en,molarMass,density,color,hazards,defaultConcentration,
+    type: defaultConcentration ? 'liquid' : 'solid', ppe:['goggles','gloves','lab_coat']});
+}
+CHEMICAL_DATABASE.push(
+  {formula:'C2H5OH (l)',name_vi:'Etanol khan',name_en:'Anhydrous ethanol',type:'liquid',category:'organic',
+    color:'#f8fafc',molarMass:46.069,density:.789,hazards:['flammable'],ppe:['goggles','gloves']},
+  {formula:'CH3COOCH3',name_vi:'Metyl axetat',name_en:'Methyl acetate',type:'liquid',category:'organic',
+    color:'#f8fafc',molarMass:74.08,density:.932,hazards:['flammable','irritant'],ppe:['goggles','gloves']},
+);
 // Resolve full stock identities after supplemental stocks have been registered.
 // Shelf tint, dispensed aliquot and solid renderer share the same appearance.
 CHEMICAL_DATABASE.forEach(applyStockAppearance);

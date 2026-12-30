@@ -24,7 +24,7 @@ import { buildProgramLedgerView, programAppearanceChanges } from './programs/pla
 import { metalAcidProgressRate, metalAcidMaximumExtent } from '../engine/metalAcidPlan';
 import { waterVisualState } from './waterVisualState';
 import { SimulationEngine } from '../simulation/core/SimulationEngine';
-import { gasVisualState } from './gasVisualState';
+import { gasPacketRate, gasVisualState } from './gasVisualState';
 import { LAB_PHYSICS } from '../engine/interactionEngine';
 import { precipitateComponents } from '../science/precipitateInventory';
 import { SharedVesselTransientEffects } from './SharedVesselTransientEffects';
@@ -49,7 +49,7 @@ export const VfxDirector = React.memo(function VfxDirector() {
   // Structural subscription: only re-render VfxDirector when a vessel's mount/VFX-layer topology
   // actually changes, avoiding 20–60 Hz React reconciliation storms during reaction ticks.
   const vfxTopologyKey = useAppStore((state) => {
-    let key = `${state.manualRodId ?? ""}|${state.stirringVesselId ?? ''}|${state.activeTool}|${state.selectedVesselId ?? ''}|${state.isSimulationPaused ? 1 : 0}|`;
+    let key = `${state.pourEpoch}|${state.manualRodId ?? ""}|${state.stirringVesselId ?? ''}|${state.activeTool}|${state.selectedVesselId ?? ''}|${state.isSimulationPaused ? 1 : 0}|`;
     for (const id of state.vesselIds) {
       if (id.startsWith('lesson_vessel_')) continue;
       const v = state.vessels[id];
@@ -420,6 +420,9 @@ export const VfxDirector = React.memo(function VfxDirector() {
           )
         );
         const hasTransientOpticalEffect =
+          // Dry porous products still occupy the vessel once kinetics end.
+          (vessel.contents.some(c => c.phase === 's' && c.mass_g > 0) &&
+            /^(carbon_snake_sucrose|nh42cr2o7_volcano)$/.test(vessel.lastReactionId ?? '')) ||
           hasPersistentEqEffect ||
           (hasLiquid && pourContactRemaining(vessel.recentPourContact) > 0) ||
           (hasLiquid && detectDissolutionPlumeState(vessel, useAppStore.getState().dissolvingSubstances?.[vesselId]).active) ||
@@ -440,7 +443,11 @@ export const VfxDirector = React.memo(function VfxDirector() {
         const liquidTopY = pos[1] + vesselWorldLiquidSurfaceY(vessel);
         const mouthY = pos[1] + worldProfile.lipLocal[1];
 
-        const effectiveBubbleRate = !isSodiumWaterReaction(kinetics?.reactionId) && hasLiquid ? measuredGas.bubbleRate : 0;
+        const contactRate = kinetics?.contactGas_mol && kinetics.progress < 1 && !vessel.isSealed
+          ? gasPacketRate(kinetics.contactGas_mol / kinetics.duration, vessel.temperature_c,
+            vessel.environment?.pressure_atm ?? 1) : 0;
+        const effectiveBubbleRate = !isSodiumWaterReaction(kinetics?.reactionId) && hasLiquid
+          ? Math.max(measuredGas.bubbleRate, contactRate) : 0;
 
         const effectivePrecipitate = hasLiquid && emission.precipitating && ((simRuntime && (simRuntime.precipitateRate > 0 || simRuntime.turbidity > 0.05))
           || sampled.precipitateActive
@@ -448,7 +455,7 @@ export const VfxDirector = React.memo(function VfxDirector() {
 
 
         return (
-          <group key={vesselId} position={pos}>
+          <group key={`${liveSnapshot.pourEpoch}:${vesselId}`} position={pos}>
             {/* Core Realistic Chemical Simulation: Multi-stage Boiling, Stokes Precipitation, Sediment Bed, Clausius-Clapeyron Evaporation */}
             <VesselEffectsFrame vessel={vessel}><PhysicalSimulationRenderer
               vesselId={vesselId}

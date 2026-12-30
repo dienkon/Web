@@ -22,6 +22,7 @@ import { HotPlateControls } from './HotPlateControls';
 import { CondenserCoolingControls } from './CondenserCoolingControls';
 import { CopperAmmoniaReadout } from './CopperAmmoniaReadout';
 import { LandoltClockReadout } from './LandoltClockReadout';
+import { BenchControls } from './BenchControls';
 import { LibrarySpecimenControls } from './LibrarySpecimenControls';
 import { ChemicalEquationCard, ChemicalFormula } from './ChemicalEquationView';
 import { uiText } from '../utils/uiText';
@@ -235,6 +236,7 @@ export function VesselInspector() {
         </div>
       </div>
 
+      <BenchControls key={vessel.id} vessel={vessel} running={!!activeKineticsEntry} />
       <ManualGasTest key={`gas-${vessel.id}`} v={vessel} />
       <LibrarySpecimenControls key={`specimen-${vessel.id}`} vesselId={vessel.id} />
 

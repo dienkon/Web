@@ -69,9 +69,14 @@ export const SolidContentsRenderer = React.memo(function SolidContentsRenderer({
     return null;
   }
 
-  if (vessel.studioProgramId === 'fe_cl2_burn' && vessel.type === 'beaker' && vessel.volume_ml <= 0.01)
+  const reaction = vessel.lastReactionId ?? vessel.studioProgramId;
+  if ((reaction === 'fe_cl2_burn' || vessel.studioProgramId === 'fe_cl2_burn') && vessel.type === 'beaker' && vessel.volume_ml <= 0.01)
     return <IronChamber vessel={vessel}/>;
-  if (vessel.studioProgramId === 'cuso4_hydration' && vessel.contents.some(c => c.phase === 's' && c.mass_g > 0))
+  const hydrateBed = vessel.contents.some(c => c.formula === 'CuSO4 (solid)' && c.phase === 's')
+    && vessel.contents.some(c => c.formula === 'CuSO4·5H2O' && c.phase === 's' && c.mass_g > 0);
+  if ((vessel.studioProgramId === 'cuso4_hydration' || hydrateBed)
+    && vessel.contents.some(c => c.phase === 's' && c.mass_g > 0)
+    && vessel.contents.every(c => c.phase !== 's' || !c.mass_g || ['CuSO4 (solid)', 'CuSO4·5H2O'].includes(c.formula)))
     return <HydratingPowder vessel={vessel}/>;
 
   // Filter only solid substances present in the vessel

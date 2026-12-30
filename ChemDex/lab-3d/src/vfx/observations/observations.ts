@@ -324,6 +324,8 @@ export function ramp(t: number, from: number, to: number) {
 
 // Normalized visual envelopes, sampled from reaction progress on the live bench.
 export const burnProfiles = {
+  blueFlame: ['#439cff', 0.02, 0.96, 0],
+  luminousFlame: ['#ffb933', 0.02, 0.96, 0.2],
   graphite: ['#ff5821', 0.27, 0.99, 0],
   magnesium: ['#ffffff', 0.54, 0.78, 0.68],
   carbon: ['#fffcf2', 0.13, 0.91, 0.43],
@@ -337,6 +339,10 @@ export const burnProfiles = {
 
 export type Burn = keyof typeof burnProfiles;
 export const liveBurns = new Map<string, Burn>([
+  ['ethene_combustion', 'luminousFlame'],
+  ['ethyne_combustion', 'luminousFlame'],
+  ['methane_combustion', 'blueFlame'],
+  ['ethanol_combustion', 'blueFlame'],
   ['c_o2_ember_burn', 'graphite'],
   ['h2_o2_pop_test', 'flash'],
   ['mg_o2_burn', 'magnesium'],

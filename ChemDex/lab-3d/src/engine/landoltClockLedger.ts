@@ -4,15 +4,18 @@ import { reagentPhase } from '../science/reagentAvailability';
 import { evolveLandolt, landoltCapacity, landoltContents, landoltEndpoint, landoltInventory,
   type LandoltInventory } from '../science/landoltClock';
 
-export function landoltColor(t: LandoltInventory): string {
+export function landoltColor(t: LandoltInventory,temperature=25): string {
   const starch = t.retained.some(c => (!c.location || c.location === 'bulk') && c.moles > 0
     && reagentPhase(c) === 'aq' && /^(starch|tinh bột)$/i.test(c.formula));
   // Authored optical sensitivity, not calibrated absorbance or binding capacity.
   // Total oxidized iodine is an optical proxy: the model does not calculate
   // finite polymer binding sites or hydrolysis-supplied iodide at late times.
-  const signal = t.iodine / t.liters / (starch ? 2e-5 : 1e-4);
+  // Illustrative loss of the amylose/polyiodide colour on heating. No
+  // consumption of iodine: cooling restores it only if iodine remains.
+  const binding=starch?Math.min(1,Math.max(0,(80-temperature)/25)):0;
+  const signal = t.iodine / t.liters / (1e-4 - binding*8e-5);
   const weight = Math.max(0, Math.min(1, signal));
-  const target = starch ? [15, 23, 42] : [153, 98, 29];
+  const target = [153,98,29].map((x,i)=>x+binding*([15,23,42][i]-x));
   return '#' + [248, 250, 252].map((base, i) => Math.round(base + (target[i] - base) * weight).toString(16).padStart(2, '0')).join('');
 }
 

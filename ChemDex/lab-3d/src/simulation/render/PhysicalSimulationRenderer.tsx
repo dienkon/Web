@@ -128,7 +128,9 @@ export const PhysicalSimulationRenderer = React.memo(function PhysicalSimulation
         heatPower_W: vessel.thermalHeatingPower_W ?? 0,
         agitation: f.agitationOverride === undefined ? vesselAgitation(vessel, app) : f.agitationOverride,
         reactionGasRate: f.reactionGasRate,
-        reactionProgram: app.activeKinetics[vesselId]?.program ?? studioProgramForReaction(
+        // An instant dose may already have consumed the entire solid surface.
+        reactionProgram: app.activeKinetics[vesselId]?.contactGas_mol ? undefined :
+          app.activeKinetics[vesselId]?.program ?? studioProgramForReaction(
           app.activeKinetics[vesselId]?.reactionId ?? vessel.lastReactionId ?? vessel.studioProgramId ?? ''),
         reactionPrecipitateActive: f.reactionPrecipitateActive,
         reactionPrecipitateSubstance: f.reactionPrecipitateSubstance,
@@ -209,7 +211,10 @@ export const PhysicalSimulationRenderer = React.memo(function PhysicalSimulation
           const ar = Math.max(0.5, Math.min(1.2, b.aspectRatio));
           const radY = b.radius * Math.pow(ar, 2 / 3);
           const radH = b.radius / Math.pow(ar, 1 / 3);
-          scratchScale.set(radH * 2, radY * 2, radH * 2);
+          // Keep a readable rim on subpixel gas packets at the normal bench zoom.
+          const diameter = b.source === 'reaction'
+            ? Math.max(2, Math.min(7, .075 / Math.max(b.radius, 1e-6))) : 2;
+          scratchScale.set(radH * diameter, radY * diameter, radH * diameter);
 
           scratchMat4.compose(scratchPos, scratchQuat, scratchScale);
           bubbleMeshRef.current.setMatrixAt(i, scratchMat4);

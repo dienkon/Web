@@ -1,3 +1,4 @@
+import { ColdLight, PorousProduct } from './autoplay/AutoProductEffects';
 import { liveBurnState, liveBurns } from './observations/observations';
 import { getSoftParticleTexture } from './textures';
 import React, { useEffect, useMemo, useRef } from 'react';
@@ -7,7 +8,7 @@ import { simulationFrameDt } from '../core/clock';
 import { useVesselVisualRuntime, useVesselVisualState, useVesselVisualStore } from '../simulation/render/VesselVisualContext';
 import { VesselEffectsFrame } from '../simulation/render/VesselEffectsFrame';
 import { vesselBodyTransform } from '../science/vesselScale';
-import { vesselWorldLiquidSurfaceY, liquidGeometry } from '../science/vesselGeometry';
+import { vesselLiquidSurfaceY, vesselWorldLiquidSurfaceY, liquidGeometry } from '../science/vesselGeometry';
 import { vesselContours } from '../science/vesselContours';
 import { LAB_PHYSICS } from '../engine/interactionEngine';
 import { Sparks } from './particles/Sparks';
@@ -525,7 +526,7 @@ const IncandescentGlowLight = React.memo(function IncandescentGlowLight({
   const clamped = Math.min(1.8, Math.max(0.05, glow));
   return (
     <group name={`incandescent-glow-${vesselId}`} position={[0, height ?? floorY, 0]}>
-      {height !== undefined && <sprite scale={clamped * .7} renderOrder={7} raycast={NOOP_RAYCAST}>
+      {height !== undefined && <sprite scale={clamped * (color === '#a8dbff' ? 1.5 : .7)} renderOrder={7} raycast={NOOP_RAYCAST}>
         <spriteMaterial color={color} map={getSoftParticleTexture(128)} blending={THREE.AdditiveBlending}
           transparent opacity={Math.min(.8,clamped*.56)} depthWrite={false} />
       </sprite>}
@@ -556,6 +557,7 @@ export function SharedVesselTransientEffects({ vesselId, recipe, frame = 'scene'
   const channels = getVesselVisualChannels(vesselId);
 
   const activeRxId = kinetics?.reactionId ?? vessel.lastReactionId ?? '';
+  const porous = !runtime?.externallyStepped && /^(chemical_garden_cuso4|chemical_garden_cocl2|carbon_snake_sucrose|nh42cr2o7_volcano)$/.test(activeRxId);
   const profile = liveBurns.get(activeRxId);
   const burn = profile && reactionIsEmitting(kinetics) ? liveBurnState(profile, kinetics!.progress) : null;
   const hasSparks = !profile && reactionIsEmitting(kinetics) && (
@@ -579,9 +581,16 @@ export function SharedVesselTransientEffects({ vesselId, recipe, frame = 'scene'
   const plumeState = detectDissolutionPlumeState(vessel, dissolvingEntries);
   const mouthNo2 = detectMouthNo2Oxidation(vessel, kinetics);
   const passivationState = detectPassivationSheenState(vessel, channels.passivationSheen);
-  const blackbodyGlow = profile ? (burn?.light ?? 0) * 1.6 : channels.blackbodyGlow > 0.04
+  const coldLight = kinetics?.reactionId === 'luminol_chemiluminescence' && !runtime?.externallyStepped;
+  const power = coldLight && vessel.volume_ml > .05
+    ? Math.min(1, kinetics.progress * kinetics.duration * 3) * (1 - kinetics.progress) ** 1.4 : 0;
+  // An open gas pulse may have finished before the first display frame.
+  // Its O2 receipt lasts one chemistry step, so the flash cannot replay.
+  const contactFlash = !runtime?.externallyStepped && activeRxId === 'f2_water_hypergolic'
+    && (vessel.gasFlux?.generated_mol_s.O2 ?? 0) > 0;
+  const blackbodyGlow = activeRxId === 'luminol_chemiluminescence' ? 0 : contactFlash ? 1.25 : profile ? (burn?.light ?? 0) * 1.6 : channels.blackbodyGlow > 0.04
     ? channels.blackbodyGlow
-    : emission.running && /mg_o2|mg_co2|fe_o2|c_o2|thermite|boron_methanol|luminol|red_p_o2|white_p4|li_o2|na_cl2|f2_water|al_i2|h2_o2_pop/i.test(kinetics?.reactionId ?? '')
+    : emission.running && /mg_o2|mg_co2|fe_o2|c_o2|thermite|boron_methanol|red_p_o2|white_p4|li_o2|na_cl2|f2_water|al_i2|h2_o2_pop/i.test(kinetics?.reactionId ?? '')
       ? 1.05
       : 0;
   const isMagnesiumWhite = /mg_o2|mg_co2|mg_/i.test(activeRxId)
@@ -613,6 +622,18 @@ export function SharedVesselTransientEffects({ vesselId, recipe, frame = 'scene'
   const body = vesselBodyTransform(vessel);
   const bodyEffects = (
     <>
+      {porous && <PorousProduct experiment={{id:activeRxId,sample:vessel}} />}
+      {power > .001 && <ColdLight experiment={{sample:vessel, coldLightPower:power}} />}
+      {burn && blackbodyGlow > .04 && (profile === 'luminousFlame' || profile === 'blueFlame' || profile === 'borate') &&
+        <group position-y={vesselLiquidSurfaceY(vessel)}>
+          {Array.from({length:7}, (_, i) => (
+            <sprite key={i} position-y={.24 + i * .1} scale={[.68 - .073 * i, .68, 1]}
+              renderOrder={7} raycast={NOOP_RAYCAST}>
+              <spriteMaterial map={getSoftParticleTexture(128)} color={i ? burn.color : '#aadaff'}
+                opacity={Math.min(1, blackbodyGlow) * (.83 - i * .085)} transparent depthWrite={false} toneMapped={false} />
+            </sprite>
+          ))}
+        </group>}
       {hasFoam && <Foam vesselId={vesselId} capacity_ml={vessel.capacity_ml} active />}
       {hasFrost
         && <EndothermicFrostSheath vesselId={vesselId} vesselType={vessel.type} temperature_c={vessel.temperature_c} />}
@@ -632,11 +653,11 @@ export function SharedVesselTransientEffects({ vesselId, recipe, frame = 'scene'
         && <PassivationBarrierSheen vesselId={vesselId} vesselType={vessel.type} strength={passivationState.strength} />}
       {blackbodyGlow > 0.04
         && <IncandescentGlowLight vesselId={vesselId} vesselType={vessel.type} glow={blackbodyGlow} dazzlingWhite={isMagnesiumWhite} colorOverride={burn?.color ?? resolvedGlowColor}
-          height={profile ? profile === 'flash' ? liquidGeometry(vessel.type).floorY + liquidGeometry(vessel.type).height - .12
+          height={contactFlash ? vesselLiquidSurfaceY(vessel) : profile ? profile === 'flash' ? liquidGeometry(vessel.type).floorY + liquidGeometry(vessel.type).height * .28
             : liquidGeometry(vessel.type).floorY + .09 : undefined} />}
     </>
   );
-  const hasBodyEffects = hasFoam || hasFrost || hasMirror || crossState.active || hasSublimate
+  const hasBodyEffects = porous || power > .001 || hasFoam || hasFrost || hasMirror || crossState.active || hasSublimate
     || plumeState.active || hasSubstanceOverlay || mouthNo2.active || passivationState.active || blackbodyGlow > 0.04;
   const sceneEffects = (
     <>

@@ -1,3 +1,4 @@
+import { benchCandidates } from './benchPrograms';
 import { afterInflow, recordResidues } from './residualContact';
 import type { VesselState } from '../types/chemistry';
 import type { ActiveKineticsState, Language } from '../store/useAppStore';
@@ -21,7 +22,7 @@ export function reactAliquotMixture(vessel: VesselState, language: Language, isH
   if (metalAcid) return metalAcid;
   const conditioned = planConditionedContact(vessel, language, isHeated);
   if (conditioned) return conditioned;
-  if (isLandoltCandidate(vessel.contents)) return { vessel, mixResult: null, kinetics: null as ActiveKineticsState | null };
+  if (benchCandidates(vessel).length || isLandoltCandidate(vessel.contents)) return { vessel, mixResult: null, kinetics: null as ActiveKineticsState | null };
   const chemistry = executeMultiStepReactions(withLegacyPrecipitateOrigins(vessel), vessel.substances,
     vessel.volume_ml, vessel.temperature_c, isHeated, language, { preserveQuantities: true, vesselContact: vessel });
   const reaction = chemistry.reactionsOccurred[0];

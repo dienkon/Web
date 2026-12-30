@@ -61,6 +61,12 @@ export function landoltInventory(contents: readonly SubstanceContent[], volume_m
     if (!Number.isFinite(item.moles) || item.moles < 0 || !Number.isFinite(item.mass_g) || item.mass_g < 0) return null;
     if (item.moles === 0) continue;
     const id = identifySpecies(item.formula), phase = reagentPhase(item);
+    // Spectator salts from halogen displacement do not participate in
+    // the clock. Retain intact formula units when rebuilding the ledger.
+    if (phase === 'aq' && ['NaCl','KCl','NaBr','KBr'].includes(id.formula)) {
+      result.retained.push({ ...item });
+      continue;
+    }
     if (/^(starch|tinh bột)$/i.test(item.formula)) { result.retained.push({ ...item }); continue; }
     if (id.formula === 'H2O' && phase === 'l') water += item.moles;
     else {

@@ -581,6 +581,11 @@ export const RealisticLiquid = React.memo(function RealisticLiquid({
       && (vessel.lastReactionId === 'agcl_nh3' || visualStore.getState().activeKinetics[vesselId]?.reactionId === 'agcl_nh3')) {
       targetTurbidity = chlorideHaze(vessel);
     }
+    // A connected solid is already visible through the solution. The legacy
+    // precipitate flag alone must not add a second opaque cloud over it.
+    if (suspensionTurbidity === null && (vessel.lastReactionId?.startsWith('chemical_garden_')
+      || vessel.lastReactionId === 'carbon_snake_sucrose'
+      || vessel.precipitateSubstance === 'CuSO4·5H2O')) targetTurbidity = 0;
     if (appearance === 'foam') targetTurbidity = 0.85;
     const recent = pourContactRemaining(vessel.recentPourContact) > 0 ? vessel.recentPourContact : undefined;
     const spot = uniforms.uDropSpot.value;

@@ -78,7 +78,7 @@ void main() {
 
   // Rich dual-tone atomic / combustion reaction mantle
   vec3 emissionCol = mix(vec3(0.18, 0.48, 0.98), uFlameColor, smoothstep(0.06, 0.32, h));
-  emissionCol = mix(emissionCol, uSecondaryColor * 1.18 + vec3(0.12), smoothstep(0.42, 0.86, h));
+  emissionCol = mix(emissionCol, mix(uFlameColor, uSecondaryColor, 0.32), smoothstep(0.42, 0.86, h));
   vec3 col = mix(defaultCol, emissionCol, uColorOverride);
 
   // Subtle blue ethanol inner cone near wick unless overwhelmed by intense flare
@@ -99,7 +99,8 @@ void main() {
   // High intensity core glow for bloom capture
   float coreGlow = (1.0 - smoothstep(0.0, 0.58, d)) * (1.0 - h * 0.45);
   float brightnessBoost = 1.4 + 2.5 * coreGlow + max(0.0, uFlareBoost - 1.0) * 1.35;
-  vec3 finalColor = col * brightnessBoost;
+  // The three intersecting sheets must retain the emission hue over a light bench.
+  vec3 finalColor = col * mix(brightnessBoost, 1.0 + 0.24 * coreGlow, uColorOverride);
   float alpha = body * 0.93;
 
   gl_FragColor = vec4(finalColor, alpha);
@@ -182,7 +183,7 @@ export const ProceduralFlame = React.memo(function ProceduralFlame({
       fragmentShader: FlameFragmentShader,
       uniforms,
       transparent: true,
-      blending: THREE.AdditiveBlending,
+      blending: THREE.NormalBlending,
       depthWrite: false,
       side: THREE.DoubleSide,
       toneMapped: false,
@@ -268,8 +269,8 @@ export const ProceduralFlame = React.memo(function ProceduralFlame({
 
     // Physically stretch flame geometry vertically & radially during flare surges or steam dips
     if (flamePivotRef.current) {
-      const sy = smoothFlareRef.current * (0.86 + intensity * 0.07);
-      const sxz = 0.85 + (smoothFlareRef.current - 1.0) * 0.45 + intensity * 0.04;
+      const sy = smoothFlareRef.current * (0.86 + intensity * 0.07 + emissionMix * .75);
+      const sxz = 0.85 + emissionMix * .42 + (smoothFlareRef.current - 1.0) * 0.45 + intensity * 0.04;
       flamePivotRef.current.scale.set(Math.max(0.55, sxz), Math.max(0.5, sy), Math.max(0.55, sxz));
     }
 

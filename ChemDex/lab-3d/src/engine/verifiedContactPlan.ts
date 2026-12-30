@@ -1,4 +1,7 @@
+import { identifySpecies } from '../science/speciesIdentity';
 import { programInputs, residualContact } from './residualContact';
+import { benchCandidates, benchReady } from './benchPrograms';
+import { manualCandidate } from './manualChemistry';
 import { silverAmmoniaExtent } from '../science/silverAmmonia';
 import type { VesselState } from '../types/chemistry';
 import type { ActiveKineticsState, Language } from '../store/useAppStore';
@@ -54,12 +57,13 @@ export function glucoseCopperProgram(vessel: VesselState) {
   let sugar = false, complex = false, base = false, hydroxide = false;
   for (const item of vessel.contents) {
     if (item.moles <= 1e-10 || (item.location && item.location !== 'bulk')) continue;
+    const formula = identifySpecies(item.formula).formula;
     const phase = item.phase ?? item.state;
-    if (phase === 'aq' && (item.formula === 'C6H12O6' || item.formula === 'C6H12O6 (aq)')) sugar = true;
-    else if (phase === 'aq' && item.formula === '(C6H11O6)2Cu') complex = true;
-    else if (phase === 'aq' && item.formula === 'NaOH') base = true;
-    else if (phase === 's' && item.formula === 'Cu(OH)2') hydroxide = true;
-    else if (!['H2O', 'Cu2O', 'C6H11O7Na', 'Na2SO4'].includes(item.formula)) return null;
+    if (phase === 'aq' && formula === 'C6H12O6') sugar = true;
+    else if (phase === 'aq' && formula === '(C6H11O6)2Cu') complex = true;
+    else if (phase === 'aq' && formula === 'NaOH') base = true;
+    else if (phase === 's' && formula === 'Cu(OH)2') hydroxide = true;
+    else if (!['H2O', 'Cu2O', 'C6H11O7Na', 'Na2SO4', 'CuSO4'].includes(formula)) return null;
   }
   if (sugar && hydroxide && vessel.temperature_c <= 40) return 'glucose_cuoh2_complex';
   if (!base || vessel.temperature_c < 65 || vessel.temperature_c > 98) return null;
@@ -69,6 +73,11 @@ export function glucoseCopperProgram(vessel: VesselState) {
 /** Heat/catalyst-driven chemistry must enter a progressive ledger before the
  * instantaneous native solver consumes all reagents at once. */
 export function planConditionedContact(vessel: VesselState, language: Language, isHeated: boolean) {
+  const manual = manualCandidate(vessel);
+  if (manual) {
+    const plan = planKnownContact(manual,vessel,language);
+    if (plan) return plan;
+  }
   const glucose = glucoseCopperProgram(vessel);
   if (glucose) {
     const program = getProgramById(glucose);
@@ -77,6 +86,9 @@ export function planConditionedContact(vessel: VesselState, language: Language, 
   if (vessel.volume_ml > 0 && (silverAmmoniaExtent(vessel.contents) ?? 0) > 0) {
     const program = getProgramById('agcl_nh3');
     if (program) return planKnownContact(program, vessel, language);
+  }
+  for (const p of benchCandidates(vessel)) {
+    if (benchReady(vessel,p)) return planKnownContact(p,vessel,language);
   }
   return planVerifiedContact(vessel, language, isHeated, true);
 }

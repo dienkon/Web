@@ -39,14 +39,16 @@ export function computeSilverMirrorReflectivity(vessel: VesselState, channelRefl
     /tollens|silver_mirror|trang_bac|tráng bạc/i.test(vessel.lastReactionId ?? '') ||
     /tollens|silver_mirror/i.test(vessel.studioProgramId ?? '');
 
-  if (channelReflectivity > 0.01) {
+  if (channelReflectivity > 0.01 && !explicitMirror) {
     return Math.min(0.96, channelReflectivity);
   }
   if (agMass_g <= 1e-5 || (!explicitMirror && !hasAmmoniacalOrOrganicContext)) {
     return 0;
   }
   // Smooth Beer-like metallic film build-up: ~0.04 g Ag already forms an opaque 100 nm mirror coat on a test tube wall
-  return Math.min(0.95, 1 - Math.exp(-agMass_g / 0.025));
+  // A stale intermediate timeline sample must not dim the completed film.
+  const deposit = Math.min(0.95, 1 - Math.exp(-agMass_g / 0.025));
+  return channelReflectivity > 0.01 ? Math.max(deposit, Math.min(0.96, channelReflectivity)) : deposit;
 }
 
 /**
@@ -123,9 +125,20 @@ export const SilverMirrorLayer = React.memo(function SilverMirrorLayer({
         diffuseColor.rgb = mix(colloidalTint, diffuseColor.rgb, mirrorMaturity);
         float coverage = clamp(uReflectivity * wetBand * microGrain + meniscusEdge * uReflectivity * 0.08, 0.0, 0.97);
         diffuseColor.a *= coverage;`
+      ).replace(
+        '#include <opaque_fragment>',
+        `// Broad overhead panels reflected in the plated wall. The dark bench
+        // alone offers little contrast under the reduced lighting preset.
+        vec3 silverRay = reflect(-normalize(vViewPosition), normal);
+        float panel = 1.0 - smoothstep(0.12, 0.21, abs(silverRay.x + 0.42));
+        float strip = 1.0 - smoothstep(0.04, 0.095, abs(silverRay.x - 0.62));
+        float wall = smoothstep(0.005, 0.04, vMirrorPos.y - uFloorY);
+        vec3 reflected = vec3(0.68,0.79,0.91) * (0.12 + 1.4*panel + 0.9*strip);
+        outgoingLight = mix(outgoingLight, reflected, 0.86 * mirrorMaturity * wall);
+        #include <opaque_fragment>`
       );
     };
-    mat.customProgramCacheKey = () => 'chemlab_tollens_silver_mirror_v2';
+    mat.customProgramCacheKey = () => 'chemlab_tollens_silver_mirror_v3';
     return mat;
   }, [uniforms]);
 
@@ -143,7 +156,7 @@ export const SilverMirrorLayer = React.memo(function SilverMirrorLayer({
       name={`silver_mirror_wall_${vesselId}`}
       geometry={geometry}
       material={material}
-      renderOrder={3}
+      renderOrder={5}
     />
   );
 });

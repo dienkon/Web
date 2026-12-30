@@ -193,5 +193,7 @@ describe('Twelve canonical precipitate habits, optics, oxidation & stratificatio
       ],
     };
     expect(computeSilverMirrorReflectivity(tollensVessel)).toBeGreaterThan(0.8);
+    expect(computeSilverMirrorReflectivity(tollensVessel, .15)).toBeGreaterThan(.8);
+    expect(computeSilverMirrorReflectivity({ ...tollensVessel, contents: [] }, .9)).toBe(0);
   });
 });

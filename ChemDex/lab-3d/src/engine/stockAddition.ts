@@ -35,8 +35,8 @@ export function stockLiquidAliquot(chemical: ChemicalDefinition, formula: string
 }
 
 export function prepareStockAddition(input: VesselState, chemical: ChemicalDefinition, formula: string,
-  amount: number, temperature_c: number) {
-  if (!Number.isFinite(amount) || amount <= 0 || input.isSealed || input.isShattered
+  amount: number, temperature_c: number, gasPort = false) {
+  if (!Number.isFinite(amount) || amount <= 0 || (input.isSealed && !(gasPort && chemical.type === 'gas')) || input.isShattered
     || !Number.isFinite(input.capacity_ml) || input.capacity_ml <= 0) return null;
   if (chemical.type === 'gas') {
     if (!Number.isFinite(chemical.molarMass) || chemical.molarMass <= 0) return null;

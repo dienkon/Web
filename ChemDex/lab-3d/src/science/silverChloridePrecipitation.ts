@@ -45,7 +45,7 @@ export function silverChlorideExtent(contents: readonly SubstanceContent[], volu
 }
 
 export function silverHalideProgramExtent(id: string, contents: readonly SubstanceContent[], volume_ml: number, temperature_c: number) {
-  const programs: Readonly<Record<string, Halide>> = { agno3_nacl: 'Cl', agno3_kbr: 'Br', agno3_ki: 'I' };
+  const programs: Readonly<Record<string, Halide>> = { agno3_nacl: 'Cl', agno3_kbr: 'Br', agno3_ki: 'I', agno3_nabr:'Br', agno3_nai:'I' };
   const halide = programs[id];
   return halide ? silverChlorideExtent(contents, volume_ml, temperature_c, halide) : null;
 }
