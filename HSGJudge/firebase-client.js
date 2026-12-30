@@ -2152,6 +2152,7 @@ function compactAiAuditForResultJson(audit) {
     riskLevel: VALID_AI_RISK_LEVELS.has(audit.riskLevel) ? audit.riskLevel : 'clean',
     confidence: ['low', 'medium', 'high'].includes(audit.confidence) ? audit.confidence : 'medium',
     source: audit.source === 'hybrid' ? 'hybrid' : 'static_only',
+    verificationNote: String(audit.verificationNote || '').slice(0, 220),
     topReasons: String(audit.topReasons || '').slice(0, 260),
     signals: Array.isArray(audit.signals) ? audit.signals.slice(0, 8) : [],
     telemetrySummary: audit.telemetrySummary || null,

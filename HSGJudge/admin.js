@@ -50,11 +50,13 @@ import {
   getFirestoreAuditLog,
   getCacheInventory,
   clearClientCaches,
-} from './firebase-client.js?v=20261230a';
+} from './firebase-client.js?v=20261230b';
 import {
   analyzeSubmissionForAI,
+  estimateMinPlausibleCodingSec,
+  formatSecBrief,
   getAiRiskMeta,
-} from './ai-detector.js?v=20261230a';
+} from './ai-detector.js?v=20261230b';
 
 const CRM_STATUS_META = {
   excellent: { label: '⭐ Xuất sắc', cls: 'adm-st-excellent' },
@@ -149,6 +151,7 @@ const adminState = {
   aiThreshold: 60,
   aiBatchScanning: false,
   aiSandboxCode: '',
+  aiSandboxScenario: 'static', // 'static' | 'fast_paste_15s' | 'devcpp_300s' | 'manual_typing'
   aiSandboxResult: null,
 };
 
@@ -3272,9 +3275,10 @@ async function renderAdminAiGuardTab(host, students) {
           </div>
           <span class="tag-chip mono">FP: ${esc(sandboxRes.codeFingerprint || 'N/A')}</span>
         </div>
-        <div class="ai-meter-bar" style="height:10px;margin-bottom:12px;">
+        <div class="ai-meter-bar" style="height:10px;margin-bottom:10px;">
           <div class="ai-meter-fill ${rm.cls}" style="width:${sandboxRes.score}%;"></div>
         </div>
+        ${sandboxRes.verificationNote ? `<div class="ai-verify-note">🔎 ${esc(sandboxRes.verificationNote)}</div>` : ''}
         <div class="ai-signals-list">
           ${sandboxRes.signals.length ? sandboxRes.signals.map(sg => `
             <div class="ai-signal-item sev-${sg.severity}">
@@ -3296,10 +3300,10 @@ async function renderAdminAiGuardTab(host, students) {
         <span class="tag-chip mono">${adminState.aiAuditsMode === 'rtdb' ? '☁ RTDB /admin_ai_audit (0 FS reads)' : '💾 Mirror Cục bộ'}</span>
       </div>
       <div style="font-size:12.8px;">
-        Mỗi lượt nộp C++17 của học sinh đều được hệ thống âm thầm chấm <strong>Tỉ lệ nghi ngờ AI (0% – 100%)</strong> bằng thuật toán lai 2 tầng:
-        <strong>(1) Hành vi trình soạn thảo</strong> (tỷ lệ dán ngoài, chuyển tab rồi dán ngay, tốc độ gõ/sửa lỗi, loại trừ khung mẫu &amp; thư viện snippet) +
-        <strong>(2) Phân tích tĩnh văn phong C++17</strong> (mẫu chú thích AI Anh/Việt, tên biến enterprise, <code class="inline">std::</code> &amp; idioms LLM, độ đồng nhất cơ học, điểm cộng tự viết kiểu HSG VN).
-        Học sinh <strong>vẫn nộp &amp; chấm điểm bình thường</strong> và hoàn toàn không nhìn thấy chỉ số này.
+        Mỗi lượt nộp C++17 được âm thầm chấm <strong>Tỉ lệ nghi ngờ AI (0% – 100%)</strong> bằng thuật toán lai kiểm duyệt chéo 2 tầng:
+        <strong>(1) Đối chiếu thời gian thoát tab ↔ độ dài đáp án dán vào</strong> (phân biệt công bằng giữa học sinh tự code trên Dev-C++/VS Code ngoài nhiều phút rồi dán vs copy AI siêu tốc trong 10–35 giây!) +
+        <strong>(2) Phân tích tĩnh văn phong C++17</strong> (chú thích kiểu AI Anh/Việt, tên biến dài, <code class="inline">std::</code> &amp; idioms LLM, điểm cộng tự code HSG VN).
+        Học sinh <strong>vẫn nộp &amp; chấm điểm bình thường</strong> và hoàn toàn không thấy chỉ số này.
       </div>
     </div>
 
@@ -3431,9 +3435,13 @@ async function renderAdminAiGuardTab(host, students) {
               const rm = getAiRiskMeta(a.aiScore);
               const t = a.telemetrySummary || null;
               const behChips = t ? [
-                t.externalPasteRatio >= 0.2 ? `📋 Dán ${Math.round(t.externalPasteRatio * 100)}%` : `⌨ Gõ ${Math.round((t.typedRatio || 0) * 100)}%`,
-                t.blurThenPasteCount > 0 ? `🔀 Rời tab→dán (${t.blurThenPasteCount})` : null,
-                t.totalElapsedSec ? `⏱ ${t.totalElapsedSec}s` : null,
+                t.externalIdePlausible
+                  ? `💻 IDE ngoài (${formatSecBrief(t.lastAwayDurationSec || t.totalAwaySec)} · ${t.effectiveCps || 0} kt/s)`
+                  : (t.externalPasteRatio >= 0.2
+                      ? `📋 Dán ${Math.round(t.externalPasteRatio * 100)}%${t.lastAwayDurationSec ? ` · Thoát ${formatSecBrief(t.lastAwayDurationSec)} (${t.effectiveCps || 0} kt/s)` : ''}`
+                      : `⌨ Gõ tay ${Math.round((t.typedRatio || 0) * 100)}%`),
+                t.minPlausibleSec && t.externalPasteRatio >= 0.35 ? `⏳ Chuẩn ≥${formatSecBrief(t.minPlausibleSec)}` : null,
+                t.fastFullReplaceCount > 0 ? `🔁 Dán đè nhanh (${t.fastFullReplaceCount})` : null,
                 t.uploadedFile ? `📁 File .cpp` : null,
               ].filter(Boolean).map(c => `<span class="tag-chip mono" style="font-size:10.5px;">${esc(c)}</span>`).join('') : '<span class="tag-chip" style="font-size:10.5px;">Phân tích tĩnh</span>';
 
@@ -3492,13 +3500,19 @@ async function renderAdminAiGuardTab(host, students) {
         <div>
           <h2 class="card-title">🧪 Thử Nghiệm Thuật Toán Phát Hiện Code AI (Admin Sandbox)</h2>
           <div style="font-size:12px;color:var(--text-muted);margin-top:2px;">
-            Dán bất kỳ đoạn mã C++17 nào để kiểm tra thuật toán chấm bao nhiêu % AI và liệt kê từng tín hiệu phát hiện được.
+            Dán mã C++17 và chọn kịch bản thời gian thoát tab ↔ dán code để kiểm chứng thuật toán chấm % AI công bằng thế nào!
           </div>
         </div>
-        <div style="display:flex;gap:6px;flex-wrap:wrap;">
-          <button type="button" id="btnAiSampleAi" class="btn btn-sm">🤖 Nạp mẫu ChatGPT</button>
-          <button type="button" id="btnAiSampleHuman" class="btn btn-sm">👨‍🎓 Nạp mẫu Học sinh</button>
-          <button type="button" id="btnAiRunSandbox" class="btn btn-sm btn-primary">🔍 Phân tích % AI ngay</button>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+          <select id="aiSandboxScenarioSel" class="select" style="font-size:12px;padding:4px 8px;">
+            <option value="static" ${adminState.aiSandboxScenario === 'static' ? 'selected' : ''}>Kịch bản: Chỉ phân tích tĩnh (Static)</option>
+            <option value="fast_paste_15s" ${adminState.aiSandboxScenario === 'fast_paste_15s' ? 'selected' : ''}>⚡ Thoát tab 15s → Dán toàn bài</option>
+            <option value="devcpp_300s" ${adminState.aiSandboxScenario === 'devcpp_300s' ? 'selected' : ''}>💻 Thoát tab 5 phút (Dev-C++) → Dán toàn bài</option>
+            <option value="manual_typing" ${adminState.aiSandboxScenario === 'manual_typing' ? 'selected' : ''}>⌨ Tự gõ tay trực tiếp 3 phút trên web</option>
+          </select>
+          <button type="button" id="btnAiSampleAi" class="btn btn-sm">🤖 Mẫu ChatGPT</button>
+          <button type="button" id="btnAiSampleHuman" class="btn btn-sm">👨‍🎓 Mẫu Học sinh</button>
+          <button type="button" id="btnAiRunSandbox" class="btn btn-sm btn-primary">🔍 Phân tích % AI</button>
         </div>
       </div>
       <textarea id="aiSandboxTa" class="ai-sandbox-ta mono" rows="7" placeholder="// Dán mã nguồn C++17 cần kiểm tra vào đây...">${esc(adminState.aiSandboxCode)}</textarea>
@@ -3590,8 +3604,48 @@ async function renderAdminAiGuardTab(host, students) {
     });
   });
 
-  // Live AI Sandbox handlers
+  // Live AI Sandbox handlers (supports away-time vs code-length simulation!)
+  const buildSandboxTelemetry = (code, scenario) => {
+    if (!code || scenario === 'static') return null;
+    const nonWs = code.replace(/\/\/.*/g, '').replace(/\s+/g, '').length;
+    const lines = code.split('\n').filter(l => l.trim()).length;
+    const minP = estimateMinPlausibleCodingSec(nonWs, lines);
+    if (scenario === 'manual_typing') {
+      return {
+        hasTrackedSession: true, totalElapsedSec: 185, activeEditSec: 160, totalAwaySec: 0, lastAwayDurationSec: 0,
+        typedRatio: 0.94, externalPasteRatio: 0, largestExternalPaste: 0, externalPasteCount: 0,
+        blurThenPasteCount: 0, fastFullReplaceCount: 0, tabBlurCount: 0, editRatio: 0.16,
+        backspaceEvents: 28, keystrokeEvents: 380, runTestCount: 3, uploadedFile: false,
+        typedChars: code.length, externalPasteChars: 0,
+      };
+    }
+    const awaySec = scenario === 'devcpp_300s' ? 300 : 15;
+    return {
+      hasTrackedSession: true, totalElapsedSec: awaySec + 8, activeEditSec: 4, totalAwaySec: awaySec,
+      lastAwayDurationSec: awaySec, typedRatio: 0.02, externalPasteRatio: 0.96,
+      largestExternalPaste: code.length, externalPasteCount: 1, blurThenPasteCount: 1,
+      fastFullReplaceCount: awaySec < 40 ? 1 : 0, tabBlurCount: 1, editRatio: 0,
+      runTestCount: scenario === 'devcpp_300s' ? 1 : 0, uploadedFile: false,
+      typedChars: 10, externalPasteChars: code.length,
+      dominantPaste: {
+        len: code.length, nonWs, lines, awaySec, sinceOpenSec: awaySec + 8, minPlausibleSec: minP,
+        cps: Number((nonWs / Math.max(1, awaySec)).toFixed(1)), isFullReplace: true,
+      },
+    };
+  };
+
+  const runSandboxEval = () => {
+    const code = adminState.aiSandboxCode || '';
+    if (!code.trim()) return;
+    adminState.aiSandboxResult = analyzeSubmissionForAI(code, buildSandboxTelemetry(code, adminState.aiSandboxScenario));
+    renderAdminAiGuardTab(host, students);
+  };
+
   $('aiSandboxTa')?.addEventListener('input', (e) => { adminState.aiSandboxCode = e.target.value; });
+  $('aiSandboxScenarioSel')?.addEventListener('change', (e) => {
+    adminState.aiSandboxScenario = e.target.value;
+    if (adminState.aiSandboxCode.trim()) runSandboxEval();
+  });
   $('btnAiRunSandbox')?.addEventListener('click', () => {
     const code = $('aiSandboxTa')?.value || '';
     adminState.aiSandboxCode = code;
@@ -3599,8 +3653,7 @@ async function renderAdminAiGuardTab(host, students) {
       ctx.showToast('Vui lòng dán mã C++17 vào ô thử nghiệm trước!', 'warn', 1800);
       return;
     }
-    adminState.aiSandboxResult = analyzeSubmissionForAI(code, null);
-    renderAdminAiGuardTab(host, students);
+    runSandboxEval();
   });
   $('btnAiSampleAi')?.addEventListener('click', () => {
     adminState.aiSandboxCode = `#include <iostream>
@@ -3642,8 +3695,7 @@ int main() {
     std::cout << waysToReachStep[numberOfElements] << std::endl;
     return 0;
 }`;
-    adminState.aiSandboxResult = analyzeSubmissionForAI(adminState.aiSandboxCode, null);
-    renderAdminAiGuardTab(host, students);
+    runSandboxEval();
   });
   $('btnAiSampleHuman')?.addEventListener('click', () => {
     adminState.aiSandboxCode = `#include <bits/stdc++.h>
@@ -3674,8 +3726,7 @@ int main() {
     cout << dp[n];
     return 0;
 }`;
-    adminState.aiSandboxResult = analyzeSubmissionForAI(adminState.aiSandboxCode, null);
-    renderAdminAiGuardTab(host, students);
+    runSandboxEval();
   });
 }
 

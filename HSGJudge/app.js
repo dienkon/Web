@@ -53,7 +53,7 @@ import {
   adminDeleteLiveExamSession,
   adminUpdateAiAuditReview,
   clearClientCaches,
-} from './firebase-client.js?v=20261230a';
+} from './firebase-client.js?v=20261230b';
 import {
   mountProblemScratchpad,
   destroyProblemScratchpad,
@@ -62,16 +62,17 @@ import {
 import {
   createEditorBehaviorTracker,
   analyzeSubmissionForAI,
+  formatSecBrief,
   getAiRiskMeta,
-} from './ai-detector.js?v=20261230a';
+} from './ai-detector.js?v=20261230b';
 import {
   SKILL_TOPICS,
   SKILL_TOPICS_MAP,
   buildUnifiedProblemCatalog,
   getDailyChallengeProblems,
   getSmartRecommendedProblems,
-} from './topics-catalog.js?v=20261230a';
-import { renderSkillMapPage } from './skill-map.js?v=20261230a';
+} from './topics-catalog.js?v=20261230b';
+import { renderSkillMapPage } from './skill-map.js?v=20261230b';
 import {
   getBookmarksSet,
   isBookmarked,
@@ -83,13 +84,18 @@ import {
   isTopicTheoryChecked,
   setTopicTheoryChecked,
   getCheckedTopicsCount,
+  getDailyGoalTarget,
+  setDailyGoalTarget,
+  triggerAcConfetti,
+  buildVerdictCoachHtml,
+  openHsgHandbookModal,
   buildSampleDiffHtml,
   openCommandPalette,
   closeCommandPalette,
   isCommandPaletteOpen,
   openComplexityCalculatorModal,
   openSnippetPickerModal,
-} from './student-tools.js?v=20261230a';
+} from './student-tools.js?v=20261230b';
 
 const STORAGE_CODE_PREFIX = 'hsgoj_code_v2_';
 const STORAGE_SERVER_KEY = 'hsgoj_server_url_v2';
@@ -1286,6 +1292,10 @@ function renderCurrentPage() {
     state.proctorCm = null;
   }
 
+  // Close mobile nav drawer cleanly on route navigation
+  $('mainNav')?.classList.remove('mobile-open');
+  $('btnMobileMenu')?.setAttribute('aria-expanded', 'false');
+
   syncRouteSubscriptions(page);
 
   if (page === 'home') renderHomePage();
@@ -1427,17 +1437,23 @@ function renderHomePage() {
   const dailyPicks = getDailyChallengeProblems(catalog);
   const recPicks = getSmartRecommendedProblems(catalog, isUserProblemAC, getBookmarksSet(), 4);
   const bmCount = getBookmarksSet().size;
+  const todayKey = toLocalDateKey(new Date());
+  const todayCloudAct = state.myPublicProfile?.activity?.[todayKey];
+  const todayLocalAct = state.localActivity?.[todayKey];
+  const todayAcCount = Math.max(Number(todayCloudAct?.ac || 0), Number(todayLocalAct?.ac || 0));
+  const dailyGoalTarget = getDailyGoalTarget();
+  const dailyGoalPct = Math.min(100, Math.round((todayAcCount / Math.max(1, dailyGoalTarget)) * 100));
   const root = $('appRoot');
   root.innerHTML = `
-    <div class="container">
+    <div class="container page-fade-in">
       <div class="hero">
         <div>
           <h1>Hệ thống Luyện Thi &amp; Chấm Bài HSG Tin Học THPT</h1>
-          <p>Hơn <strong>${(rm.total + totalProbs).toLocaleString('vi-VN')} bài tập C++17 (20 test/bài)</strong> gồm <strong>Bản đồ Cây Kỹ Năng 19 nhánh</strong>, <strong>Lộ trình ${rm.readyLessons}/${rm.totalLessons} chuyên đề</strong> + <strong>5 Đề thi chuẩn cấp Tỉnh</strong>, tích hợp <strong>Tìm kiếm dạng bài</strong>, <strong>Bảng xếp hạng</strong> &amp; <strong>Map chăm chỉ 365 ngày</strong>.</p>
+          <p>Hơn <strong>${(rm.total + totalProbs).toLocaleString('vi-VN')} bài tập C++17 (20 test/bài)</strong> gồm <strong>Bản đồ Cây Kỹ Năng 19 nhánh</strong>, <strong>Lộ trình ${rm.readyLessons}/${rm.totalLessons} chuyên đề</strong> + <strong>5 Đề thi chuẩn cấp Tỉnh</strong>, tích hợp <strong>Tìm kiếm dạng bài</strong>, <strong>Sổ tay Flashcards</strong> &amp; <strong>Map chăm chỉ 365 ngày</strong>.</p>
           <div class="hero-actions">
             <a href="#/map" class="btn" style="background:linear-gradient(135deg,#0ea5e9,#6366f1);color:#fff;border-color:transparent;">🗺 Bản đồ Cây Kỹ Năng</a>
             <a href="#/problems" class="btn" style="background:#10b981;color:#fff;border-color:#10b981;">📋 Tìm bài theo Dạng (${catalog.allProblems.length})</a>
-            <a href="#/roadmap" class="btn" style="background:rgba(255,255,255,0.18);color:#fff;border-color:rgba(255,255,255,0.38);">🧭 Lộ trình 12 Chương</a>
+            <button type="button" id="heroBtnHandbook" class="btn" style="background:rgba(255,255,255,0.2);color:#fff;border-color:rgba(255,255,255,0.4);">📖 Sổ tay &amp; Flashcards</button>
             <a href="#/contests" class="btn" style="background:#fff;color:#1d4ed8;border-color:#fff;">🛡 5 Đề thi thử &amp; Thi thật</a>
             <button type="button" id="heroBtnRandomProb" class="btn" style="background:rgba(255,255,255,0.14);color:#fff;border-color:rgba(255,255,255,0.32);">🎲 Bốc bài ngẫu nhiên</button>
             ${isAdmin() ? `<a href="#/proctor" class="btn" style="background:#dc2626;color:#fff;border-color:#dc2626;">👁 Phòng Giám Sát</a>` : ''}
@@ -1446,7 +1462,7 @@ function renderHomePage() {
         </div>
       </div>
 
-      <!-- DAILY CHALLENGE & SMART STUDENT RECOMMENDATIONS -->
+      <!-- DAILY CHALLENGE, DAILY GOAL RING & SMART STUDENT RECOMMENDATIONS -->
       <div class="home-study-grid">
         <div class="card home-daily-card" style="margin:0;">
           <div class="card-hdr" style="margin-bottom:10px;padding-bottom:8px;">
@@ -1454,8 +1470,30 @@ function renderHomePage() {
               <h2 class="card-title">🔥 Thử Thách Hôm Nay (${new Date().toLocaleDateString('vi-VN')})</h2>
               <div style="font-size:12px;color:var(--text-muted);">Đổi mới mỗi ngày — duy trì chuỗi chăm chỉ 365 ngày của bạn!</div>
             </div>
-            <button type="button" id="homeOpenCompCalc" class="btn btn-sm btn-soft" title="Máy tính độ phức tạp & bộ nhớ C++">🧮 Tính Big-O</button>
+            <div style="display:flex;gap:5px;align-items:center;">
+              <button type="button" id="homeOpenHandbook" class="btn btn-sm btn-soft" title="Sổ tay công thức & Flashcards 3D">📖 Sổ tay</button>
+              <button type="button" id="homeOpenCompCalc" class="btn btn-sm btn-soft" title="Máy tính độ phức tạp & bộ nhớ C++">🧮 Big-O</button>
+            </div>
           </div>
+
+          <div class="daily-goal-strip">
+            <div style="display:flex;align-items:center;gap:10px;min-width:0;flex:1;">
+              <span class="daily-goal-badge ${todayAcCount >= dailyGoalTarget ? 'done' : ''}">${todayAcCount >= dailyGoalTarget ? '🏆' : '🎯'}</span>
+              <div style="min-width:0;flex:1;">
+                <div style="display:flex;justify-content:space-between;align-items:center;font-size:12px;margin-bottom:3px;">
+                  <strong style="color:var(--text-strong);">Mục tiêu hôm nay: ${todayAcCount} / ${dailyGoalTarget} lượt AC</strong>
+                  <span class="mono" style="font-weight:800;color:${todayAcCount >= dailyGoalTarget ? 'var(--success)' : 'var(--primary)'};">${dailyGoalPct}%</span>
+                </div>
+                <div class="progress-bar" style="height:6px;">
+                  <div class="progress-fill" style="width:${dailyGoalPct}%;background:${todayAcCount >= dailyGoalTarget ? 'var(--success)' : 'var(--primary)'};"></div>
+                </div>
+              </div>
+            </div>
+            <select id="homeDailyGoalSel" class="select" style="padding:3px 7px;font-size:11.5px;" title="Đặt mục tiêu AC mỗi ngày">
+              ${[1, 2, 3, 5, 8].map(n => `<option value="${n}" ${dailyGoalTarget === n ? 'selected' : ''}>${n} AC/ngày</option>`).join('')}
+            </select>
+          </div>
+
           <div class="daily-picks-grid">
             ${dailyPicks.map(p => {
               const ac = isUserProblemAC(p.code);
@@ -1576,7 +1614,14 @@ function renderHomePage() {
   const heroBtn = $('heroLoginBtn');
   if (heroBtn) heroBtn.addEventListener('click', () => openAuthModal('register'));
   $('heroBtnRandomProb')?.addEventListener('click', () => getSharedUiCtx().pickRandomUnsolvedProblem());
+  $('heroBtnHandbook')?.addEventListener('click', () => openHsgHandbookModal(getSharedUiCtx(), 'flashcards'));
+  $('homeOpenHandbook')?.addEventListener('click', () => openHsgHandbookModal(getSharedUiCtx(), 'cheatsheet'));
   $('homeOpenCompCalc')?.addEventListener('click', () => openComplexityCalculatorModal(getSharedUiCtx()));
+  $('homeDailyGoalSel')?.addEventListener('change', (e) => {
+    setDailyGoalTarget(Number(e.target.value));
+    showToast(`🎯 Đã đặt mục tiêu ${e.target.value} lượt AC mỗi ngày!`, 'ok', 1800);
+    renderHomePage();
+  });
   root.querySelectorAll('[data-home-real-exam]').forEach(btn => {
     btn.addEventListener('click', () => openRealExamModal(btn.dataset.homeRealExam));
   });
@@ -2571,13 +2616,14 @@ async function renderProblemDetailPage(probCodeRaw) {
         <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
           ${inRealExam ? '' : `
             <button type="button" id="btnProbBookmark" class="btn btn-sm ${isBookmarked(prob.code) ? 'btn-bm-active' : ''}" title="Lưu bài này để ôn lại sau">
-              ${isBookmarked(prob.code) ? '⭐ Đã lưu' : '☆ Lưu bài'}
+              ${isBookmarked(prob.code) ? '⭐ Đã lưu' : '☆ Lưu'}
             </button>
             <div class="stopwatch-pill" title="Đồng hồ tự bấm giờ giải bài này">
               <span id="swTimeLbl" class="mono">00:00</span>
               <button type="button" id="btnSwToggle" class="sw-btn" title="Bắt đầu / Tạm dừng">▶</button>
               <button type="button" id="btnSwReset" class="sw-btn" title="Đặt lại">↺</button>
             </div>
+            <button type="button" id="btnOpenHandbook" class="btn btn-sm" title="Sổ tay công thức C++17 & Flashcards HSG">📖 Sổ tay</button>
             <button type="button" id="btnOpenCompCalc" class="btn btn-sm" title="Máy tính độ phức tạp Big-O & Bộ nhớ C++">🧮 Big-O</button>
           `}
           <div class="zoom-ctrl" title="Phóng to / Thu nhỏ chữ đề bài">
@@ -2586,7 +2632,7 @@ async function renderProblemDetailPage(probCodeRaw) {
             <button type="button" id="btnProbZoomReset" class="zoom-pct" title="Đặt lại cỡ chữ đề 100%">${formatZoomPct(state.probFontSize, DEFAULT_PROB_FONT)}</button>
             <button type="button" id="btnProbZoomIn" class="zoom-btn" title="Phóng to đề bài">A+</button>
           </div>
-          ${(!inRealExam && !isRoadmap && state.engineMode === 'local') ? `<a class="btn btn-sm" href="${state.apiBase}/api/pdf/${exam.id}/exam" target="_blank">📄 PDF Đề ${exam.num}</a>` : ''}
+          ${(!inRealExam && !isRoadmap && state.engineMode === 'local') ? `<a class="btn btn-sm" href="${state.apiBase}/api/pdf/${exam.id}/exam" target="_blank">📄 PDF</a>` : ''}
         </div>
       </div>
 
@@ -2679,38 +2725,50 @@ async function renderProblemDetailPage(probCodeRaw) {
         <!-- RIGHT COLUMN: CODEMIRROR C++17 EDITOR + JUDGE RESULTS -->
         <section id="ideColumn" class="ide-column${state.ideFullscreen ? ' ide-fullscreen' : ''}">
           <div class="ide-card ide-editor-card">
-            <div class="ide-toolbar">
-              <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+            <div class="ide-toolbar ide-toolbar-clean">
+              <div class="ide-tb-group">
                 <span class="badge badge-med mono">C++17 · ${prob.code}</span>
-                <select id="scoreModeSel" class="select" style="padding:4px 8px;font-size:12px;">
-                  <option value="test" ${state.scoreMode === 'test' ? 'selected' : ''}>Chấm tỷ lệ từng test (Mặc định)</option>
-                  <option value="subtask" ${state.scoreMode === 'subtask' ? 'selected' : ''}>Chấm Subtask OI (All-or-Nothing)</option>
-                </select>
-                <label style="font-size:12px;color:var(--text-muted);display:inline-flex;align-items:center;gap:4px;cursor:pointer;" title="Bắt buộc đọc ghi file .INP/.OUT khi chấm Local">
-                  <input id="strictFileIoChk" type="checkbox" /> Strict File I/O
-                </label>
-                <div class="zoom-ctrl" title="Phóng to / Thu nhỏ cỡ chữ Code">
-                  <span class="zoom-ctrl-label">Code</span>
-                  <button type="button" id="btnCodeZoomOut" class="zoom-btn" title="Thu nhỏ cỡ chữ code">A-</button>
-                  <button type="button" id="btnCodeZoomReset" class="zoom-pct" title="Đặt lại cỡ chữ code 100%">${formatZoomPct(state.codeFontSize, DEFAULT_CODE_FONT)}</button>
-                  <button type="button" id="btnCodeZoomIn" class="zoom-btn" title="Phóng to cỡ chữ code">A+</button>
+                <div class="ide-more-wrap">
+                  <button type="button" id="btnIdeMoreMenu" class="btn btn-sm" aria-expanded="false" title="Chế độ chấm, cỡ chữ, căn lề, khung mẫu & tệp .cpp">⚙ Tùy chọn ▾</button>
+                  <div id="ideMoreDropdown" class="ide-more-dropdown">
+                    <div class="ide-dd-sec">
+                      <label class="ide-dd-lbl">Chế độ chấm điểm</label>
+                      <select id="scoreModeSel" class="select" style="width:100%;padding:5px 8px;font-size:12px;">
+                        <option value="test" ${state.scoreMode === 'test' ? 'selected' : ''}>Tỷ lệ từng test (Mặc định)</option>
+                        <option value="subtask" ${state.scoreMode === 'subtask' ? 'selected' : ''}>Subtask OI (All-or-Nothing)</option>
+                      </select>
+                    </div>
+                    <div class="ide-dd-sec" style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+                      <span class="ide-dd-lbl" style="margin:0;">Cỡ chữ Code</span>
+                      <div class="zoom-ctrl">
+                        <button type="button" id="btnCodeZoomOut" class="zoom-btn" title="Thu nhỏ">A-</button>
+                        <button type="button" id="btnCodeZoomReset" class="zoom-pct" title="100%">${formatZoomPct(state.codeFontSize, DEFAULT_CODE_FONT)}</button>
+                        <button type="button" id="btnCodeZoomIn" class="zoom-btn" title="Phóng to">A+</button>
+                      </div>
+                    </div>
+                    <label class="ide-dd-check" title="Bắt buộc đọc ghi file .INP/.OUT khi chấm Local">
+                      <input id="strictFileIoChk" type="checkbox" />
+                      <span>Strict File I/O (.INP/.OUT)</span>
+                    </label>
+                    <div class="ide-dd-divider"></div>
+                    <button type="button" id="btnFormatCode" class="ide-dd-item">↺ Căn lề gọn mã nguồn C++17</button>
+                    <button type="button" id="btnInsertTpl" class="ide-dd-item">📄 Khôi phục khung mẫu cơ bản</button>
+                    <button type="button" id="btnDownloadCpp" class="ide-dd-item">💾 Tải mã nguồn về máy (.cpp)</button>
+                    ${inRealExam ? '' : `
+                      <label class="ide-dd-item" style="cursor:pointer;">
+                        📤 Nạp tệp .cpp từ máy tính
+                        <input id="uploadCppFile" type="file" accept=".cpp,.cc,.cxx,.txt" hidden />
+                      </label>
+                    `}
+                  </div>
                 </div>
-              </div>
-              <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
                 <button type="button" id="btnToggleFullscreen" class="btn btn-sm ${state.ideFullscreen ? 'btn-fullscreen-active' : ''}" title="Phóng to tối đa màn hình code">
                   ${state.ideFullscreen ? '⤡ Thu gọn' : '⛶ Phóng to'}
                 </button>
-                ${inRealExam ? '' : `<button type="button" id="btnOpenSnippets" class="btn btn-sm btn-soft" title="Chèn mẫu thuật toán C++17 chuẩn HSG (Sàng, BS, BIT, DSU, LIS...)">📦 Mẫu code</button>`}
-                <button type="button" id="btnFormatCode" class="btn btn-sm" title="Tự động căn lề gọn mã nguồn C++">↺ Căn lề</button>
-                <button type="button" id="btnInsertTpl" class="btn btn-sm" title="Khôi phục khung mẫu C++17 cơ bản">Khung mẫu</button>
-                <button type="button" id="btnDownloadCpp" class="btn btn-sm" title="Tải mã nguồn hiện tại về máy dạng tệp .cpp">💾 .cpp</button>
-                ${inRealExam ? '' : `
-                  <label class="btn btn-sm" style="cursor:pointer;">
-                    Tải .cpp
-                    <input id="uploadCppFile" type="file" accept=".cpp,.cc,.cxx,.txt" hidden />
-                  </label>
-                `}
-                <button type="button" id="btnRunAllSamples" class="btn btn-sm btn-soft" title="Chạy thử đồng loạt toàn bộ Ví dụ và so sánh Diff tự động">⚡ Chạy all VD</button>
+              </div>
+              <div class="ide-tb-group">
+                ${inRealExam ? '' : `<button type="button" id="btnOpenSnippets" class="btn btn-sm btn-soft" title="Thư viện 10 mẫu thuật toán C++17 chuẩn HSG">📦 Mẫu</button>`}
+                <button type="button" id="btnRunAllSamples" class="btn btn-sm btn-soft" title="Chạy thử đồng loạt toàn bộ Ví dụ và so sánh Diff tự động">⚡ All VD</button>
                 <button type="button" id="btnRunCode" class="btn btn-sm btn-success" title="Chạy thử với Input tùy chọn (Ctrl + Enter)">▶ Chạy thử</button>
                 <button type="button" id="btnSubmitCode" data-test-count="${testCount}" class="btn btn-sm ${state.user ? 'btn-primary' : ''}" title="${state.user ? `Nộp mã nguồn chấm đủ ${testCount} bộ test (Ctrl + Shift + Enter)` : 'Bạn cần đăng nhập để nộp bài chấm test và lên bảng xếp hạng'}">${state.user ? `🚀 Nộp bài (${testCount} tests)` : `🔒 Đăng nhập để nộp (${testCount} tests)`}</button>
               </div>
@@ -2832,8 +2890,8 @@ async function renderProblemDetailPage(probCodeRaw) {
   });
 
   state.cmEditor.on('change', (cmInst, changeObj) => {
-    state.behaviorTracker?.onCodeMirrorChange(changeObj);
     const val = state.cmEditor.getValue();
+    state.behaviorTracker?.onCodeMirrorChange(changeObj, val.length);
     localStorage.setItem(STORAGE_CODE_PREFIX + prob.code, val);
     if (state.realExam.active) {
       scheduleLiveExamCodeSync(prob.code, val);
@@ -2910,7 +2968,25 @@ async function renderProblemDetailPage(probCodeRaw) {
     showToast(nowBm ? `⭐ Đã lưu ${prob.code} vào danh sách ôn tập` : `Đã bỏ lưu ${prob.code}`, 'ok', 1600);
   });
 
+  $('btnOpenHandbook')?.addEventListener('click', () => openHsgHandbookModal(getSharedUiCtx(), 'cheatsheet'));
   $('btnOpenCompCalc')?.addEventListener('click', () => openComplexityCalculatorModal(getSharedUiCtx()));
+
+  // IDE "⚙ Tùy chọn" clean dropdown toggle
+  const moreBtn = $('btnIdeMoreMenu');
+  const moreDd = $('ideMoreDropdown');
+  if (moreBtn && moreDd) {
+    moreBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const open = moreDd.classList.toggle('open');
+      moreBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+    });
+    moreDd.addEventListener('click', (e) => {
+      if (e.target.closest('.ide-dd-item') && !e.target.closest('label')) {
+        moreDd.classList.remove('open');
+        moreBtn.setAttribute('aria-expanded', 'false');
+      }
+    });
+  }
 
   if (!inRealExam && $('swTimeLbl')) {
     if (state.practiceWatch.probCode !== prob.code) {
@@ -3809,7 +3885,10 @@ async function handleSubmit20Tests(exam, prob) {
     }
 
     state.lastVerdict = record;
-    renderVerdictUI(record);
+    renderVerdictUI(record, prob);
+    if (record.verdict === 'AC' && !state.realExam.active) {
+      triggerAcConfetti();
+    }
     btn.disabled = false;
     updateSubmitButtonAuthUI();
 
@@ -3946,10 +4025,41 @@ function buildVerdictBreakdownHtml(pr, rec = null) {
     </div>`;
 }
 
-function renderVerdictUI(rec) {
+function findNextProblemFor(probCode) {
+  // 1. Official exam next problem
+  const exInfo = state.problemsMap.get(probCode);
+  if (exInfo) {
+    const arr = exInfo.exam.problems || [];
+    if (exInfo.idx + 1 < arr.length) return arr[exInfo.idx + 1];
+  }
+  // 2. Roadmap lesson next problem
+  const rmInfo = state.roadmapProblemsMap.get(probCode);
+  if (rmInfo) {
+    const arr = rmInfo.lesson?.problems || [];
+    const pos = arr.findIndex(x => x.code === probCode);
+    if (pos >= 0 && pos + 1 < arr.length) return arr[pos + 1];
+  }
+  // 3. Fallback: next unsolved in same topic
+  const cat = getProblemCatalogSafe();
+  const cur = cat.byCode.get(probCode);
+  if (cur) {
+    const list = cat.problemsByTopic.get(cur.primaryTopicId) || [];
+    const nextUnsolved = list.find(p => p.code !== probCode && !isUserProblemAC(p.code));
+    if (nextUnsolved) return nextUnsolved;
+  }
+  return null;
+}
+
+function renderVerdictUI(rec, prob = null) {
   const host = $('ctab-verdict');
   if (!host) return;
-  host.innerHTML = buildVerdictBreakdownHtml(rec.problem, rec);
+  const activeProb = prob || state.problemsMap.get(rec.probCode)?.prob || state.roadmapProblemsMap.get(rec.probCode)?.meta || null;
+  const nextProb = rec.verdict === 'AC' ? findNextProblemFor(rec.probCode) : null;
+  const coachHtml = (!state.realExam.active || rec.verdict === 'AC')
+    ? buildVerdictCoachHtml(rec, rec.code || state.cmEditor?.getValue() || '', activeProb, nextProb, escapeHtml)
+    : '';
+  host.innerHTML = coachHtml + buildVerdictBreakdownHtml(rec.problem, rec);
+  renderMath(host);
   host.querySelectorAll('[data-jump-line]').forEach(btn => {
     btn.addEventListener('click', () => {
       const ln = Math.max(0, (Number(btn.dataset.jumpLine) || 1) - 1);
@@ -4033,17 +4143,40 @@ async function openSubmissionDetailModal(subMeta, preloadedAudit = null) {
             </div>
           </div>
 
-          <div class="ai-meter-bar" style="height:10px;margin-bottom:12px;">
+          <div class="ai-meter-bar" style="height:10px;margin-bottom:10px;">
             <div class="ai-meter-fill ${adminAiRisk.cls}" style="width:${adminAiScore}%;"></div>
           </div>
 
+          ${adminAiAudit.verificationNote ? `<div class="ai-verify-note">🔎 ${escapeHtml(adminAiAudit.verificationNote)}</div>` : ''}
+
           ${t ? `
             <div class="ai-tele-grid">
-              <div class="ai-tele-box"><span>Tỷ lệ dán từ ngoài</span><strong class="mono">${Math.round((t.externalPasteRatio || 0) * 100)}%</strong></div>
-              <div class="ai-tele-box"><span>Tỷ lệ gõ tay trực tiếp</span><strong class="mono">${Math.round((t.typedRatio || 0) * 100)}%</strong></div>
-              <div class="ai-tele-box"><span>Rời tab → Dán ngay</span><strong class="mono">${t.blurThenPasteCount || 0} lần (${t.tabBlurCount || 0} rời tab)</strong></div>
-              <div class="ai-tele-box"><span>Thời gian làm / Chạy thử</span><strong class="mono">${t.totalElapsedSec || 0}s · ${t.runTestCount || 0} lần chạy</strong></div>
-            </div>` : ''}
+              <div class="ai-tele-box">
+                <span>Thoát tab → Dán vs Ngưỡng tự code</span>
+                <strong class="mono">${t.lastAwayDurationSec ? formatSecBrief(t.lastAwayDurationSec) : formatSecBrief(t.totalAwaySec || 0)} / ${t.minPlausibleSec ? `≥${formatSecBrief(t.minPlausibleSec)}` : '—'}</strong>
+              </div>
+              <div class="ai-tele-box">
+                <span>Tốc độ dán quy đổi</span>
+                <strong class="mono">${t.effectiveCps ? `${t.effectiveCps} ký tự/s` : '—'}${t.externalIdePlausible ? ' (💻 IDE ngoài)' : ''}</strong>
+              </div>
+              <div class="ai-tele-box">
+                <span>Dán ngoài / Gõ tay trực tiếp</span>
+                <strong class="mono">${Math.round((t.externalPasteRatio || 0) * 100)}% dán · ${Math.round((t.typedRatio || 0) * 100)}% gõ</strong>
+              </div>
+              <div class="ai-tele-box">
+                <span>Tổng thời gian / Chạy thử</span>
+                <strong class="mono">${formatSecBrief(t.totalElapsedSec || 0)} · ${t.runTestCount || 0} lần chạy</strong>
+              </div>
+            </div>
+            ${Array.isArray(t.pasteTimeline) && t.pasteTimeline.length ? `
+              <div class="ai-paste-timeline">
+                <div style="font-size:11.5px;font-weight:700;color:var(--text-muted);margin-bottom:4px;">🕒 Nhật ký các lần dán ngoài lớn nhất:</div>
+                ${t.pasteTimeline.map((ev, idx) => `
+                  <div class="ai-tl-row mono">
+                    <span>#${idx + 1}: Dán <strong>${ev.nonWs}</strong> ký tự mã (${ev.lines} dòng)${ev.isFullReplace ? ' [Dán đè]' : ''}</span>
+                    <span>Thoát: <strong>${ev.awaySec ? formatSecBrief(ev.awaySec) : 'Trong tab'}</strong> · ${ev.cps} kt/s (Chuẩn ≥${formatSecBrief(ev.minPlausibleSec)})</span>
+                  </div>`).join('')}
+              </div>` : ''}` : ''}
 
           <div style="font-weight:700;font-size:13px;color:var(--text-strong);margin:10px 0 6px 0;">
             Chi tiết các tín hiệu phát hiện (${sigs.length}):
@@ -5029,7 +5162,7 @@ async function renderAdminPage(routeParam = '') {
   try {
     if (!adminModulePromise) {
       root.innerHTML = `<div class="container-wide"><div class="card" style="text-align:center;padding:34px;color:var(--text-muted);">⏳ Đang nạp mô-đun Trung tâm Quản trị...</div></div>`;
-      adminModulePromise = import('./admin.js?v=20261230a');
+      adminModulePromise = import('./admin.js?v=20261230b');
     }
     const { renderAdminDashboard } = await adminModulePromise;
     if (state.route.page !== 'admin') return;
@@ -5397,6 +5530,8 @@ async function init() {
     if (e.key === 'Escape') {
       if (isCommandPaletteOpen()) {
         closeCommandPalette();
+      } else if ($('handbookBackdrop')?.classList.contains('open')) {
+        $('handbookBackdrop').classList.remove('open');
       } else if ($('complexityCalcBackdrop')?.classList.contains('open')) {
         $('complexityCalcBackdrop').classList.remove('open');
       } else if ($('snippetPickerBackdrop')?.classList.contains('open')) {
@@ -5543,7 +5678,22 @@ async function init() {
   $('btnRealExamReFullscreen').addEventListener('click', reEnterFs);
   $('btnOverlayReturnFs').addEventListener('click', reEnterFs);
 
-  // Bind global controls
+  // Bind global controls (including Mobile Nav Drawer & IDE Options outside-click closer)
+  $('btnMobileMenu')?.addEventListener('click', (e) => {
+    e.stopPropagation();
+    const open = $('mainNav')?.classList.toggle('mobile-open');
+    $('btnMobileMenu')?.setAttribute('aria-expanded', open ? 'true' : 'false');
+  });
+  document.addEventListener('click', (e) => {
+    if (!e.target.closest('#mainNav') && !e.target.closest('#btnMobileMenu')) {
+      $('mainNav')?.classList.remove('mobile-open');
+      $('btnMobileMenu')?.setAttribute('aria-expanded', 'false');
+    }
+    if (!e.target.closest('.ide-more-wrap')) {
+      $('ideMoreDropdown')?.classList.remove('open');
+      $('btnIdeMoreMenu')?.setAttribute('aria-expanded', 'false');
+    }
+  });
   $('btnCmdPalette')?.addEventListener('click', () => openCommandPalette(getSharedUiCtx()));
   $('btnThemeToggle').addEventListener('click', () => applyTheme(!document.body.classList.contains('dark-theme')));
   $('btnStopTimer').addEventListener('click', stopContestTimer);
