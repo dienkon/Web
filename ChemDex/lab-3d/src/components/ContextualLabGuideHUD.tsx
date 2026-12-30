@@ -122,8 +122,9 @@ export function diagnoseWorkbenchGuidance(
     }
 
     // 3. Tollens / Glucose + Cu(OH)2 thermal activation
-    const hasGlucoseOrAldehyde = hasSpecies(vessel, 'C6H12O6') || hasSpecies(vessel, 'CH3CHO') || hasSpecies(vessel, 'HCOOH');
-    const hasTollensOrCuOh2 = hasSpecies(vessel, '[Ag(NH3)2]OH') || hasSpecies(vessel, '[Ag(NH3)2]NO3') || hasSpecies(vessel, 'Cu(OH)2');
+    const hasGlucoseOrAldehyde = hasSpecies(vessel, 'C6H12O6') || hasSpecies(vessel, 'CH3CHO') || hasSpecies(vessel, 'HCHO') || hasSpecies(vessel, 'HCOOH');
+    const hasTollens = hasSpecies(vessel, '[Ag(NH3)2]OH') || hasSpecies(vessel, '[Ag(NH3)2]NO3');
+    const hasTollensOrCuOh2 = hasTollens || hasSpecies(vessel, 'Cu(OH)2');
     if (hasGlucoseOrAldehyde && hasTollensOrCuOh2 && temp < 55) {
       items.push({
         id: `heat-aldehyde-${vessel.id}`,
@@ -131,14 +132,11 @@ export function diagnoseWorkbenchGuidance(
         vesselId: vessel.id,
         vesselName: vessel.name,
         targetTemp_c: 65,
-        title: t(
-          `Warm gently (> 60 °C) to trigger redox precipitation`,
-          `Đun nóng nhẹ (> 60 °C) để phản ứng tráng bạc / tạo Cu₂O đỏ gạch`
-        ),
-        detail: t(
-          `At room temperature only coordination occurs; gentle warming reduces Ag⁺ to a silver mirror or Cu(OH)₂ to brick-red Cu₂O↓.`,
-          `Ở nhiệt độ phòng chỉ tạo dung dịch xanh lam; đun nóng nhẹ mới khử tạo lớp bạc sáng bóng hoặc kết tủa Cu₂O↓ đỏ gạch.`
-        ),
+        title: hasTollens ? t('Warm the sample for the silver mirror', 'Gia nhiệt để tráng bạc')
+          : t('Warm the alkaline sample', 'Đun nóng mẫu trong môi trường kiềm'),
+        detail: hasTollens
+          ? t('Watch for a reflective silver film on the glass.', 'Quan sát lớp bạc phản chiếu trên thành bình.')
+          : t('Watch for brick-red Cu₂O.', 'Quan sát kết tủa Cu₂O đỏ gạch.'),
       });
       continue;
     }
@@ -263,6 +261,8 @@ export const ContextualLabGuideHUD = React.memo(function ContextualLabGuideHUD({
 }: {
   onOpenReactionInspector: () => void;
 }) {
+  // Keep hints readable without intercepting native chemical drops over the glass.
+  const draggingStock = useAppStore(s => !!s.isDraggingChemical);
   const tourActive = useLabTour(s => s.active);
   const isPresentationMode = useAppStore(s => s.isPresentationMode);
   const language = useAppStore(s => s.language);
@@ -350,6 +350,7 @@ export const ContextualLabGuideHUD = React.memo(function ContextualLabGuideHUD({
       {/* Top-Right Contextual Scientific Hint Pill */}
       {topGuidance && (
         <div
+          style={{ pointerEvents: draggingStock ? 'none' : undefined }}
           data-testid="contextual-lab-guide"
           className="absolute top-14 right-3 z-20 max-w-xs sm:max-w-sm pointer-events-auto animate-in fade-in duration-200"
         >
@@ -405,10 +406,13 @@ export const ContextualLabGuideHUD = React.memo(function ContextualLabGuideHUD({
                         st.focusVessel(topGuidance.vesselId, true);
                       return;
                     }
-                    st.focusVessel(topGuidance.vesselId);
-                    if (st.burnerIds.length === 0) {
-                      st.addBurner();
+                    const sample = st.vessels[topGuidance.vesselId];
+                    const target = topGuidance.targetTemp_c;
+                    if (sample && target && target <= 100 && !sample.isSealed && !sample.isLocked &&
+                        !sample.isShattered && !st.pouringChemical && !st.isMixing && sample.temperature_c < target) {
+                      st.setVesselState(sample.id, { temperature_c: target, isBoiling: target >= 95 });
                     }
+                    st.focusVessel(topGuidance.vesselId, true);
                   }}
                   className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-amber-500 hover:bg-amber-600 text-white font-bold text-[10px] shadow-xs transition-colors cursor-pointer"
                 >
@@ -416,10 +420,9 @@ export const ContextualLabGuideHUD = React.memo(function ContextualLabGuideHUD({
                   <span>
                     {topGuidance.plateTarget_c
                       ? t('Heat on plate', 'Bật bếp') + ' · ' + topGuidance.plateTarget_c + ' °C'
-                      : t(
-                      `Bring Burner (> ${topGuidance.targetTemp_c ?? 75} °C)`,
-                      `Đặt đèn cồn (> ${topGuidance.targetTemp_c ?? 75} °C)`
-                    )}
+                      : topGuidance.targetTemp_c && topGuidance.targetTemp_c <= 100
+                        ? t('Simulate heating', 'Gia nhiệt ảo') + ' · ' + topGuidance.targetTemp_c + ' °C'
+                        : t('Inspect vessel', 'Xem bình')}
                   </span>
                 </button>
               )}
@@ -464,6 +467,7 @@ export const ContextualLabGuideHUD = React.memo(function ContextualLabGuideHUD({
       {/* Bottom-Center Live Reaction Equation & Quick-Action Floating Pill */}
       {showReactionBanner && analyzedBanner && (
         <div
+          style={{ pointerEvents: draggingStock ? 'none' : undefined }}
           data-testid="live-reaction-hud"
           className="absolute bottom-16 left-1/2 -translate-x-1/2 z-20 w-[min(94%,34rem)] pointer-events-auto"
         >

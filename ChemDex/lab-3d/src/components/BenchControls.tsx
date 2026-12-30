@@ -94,7 +94,7 @@ export function BenchControls({ vessel: v, running }: { vessel: VesselState; run
         const range = reactorRanges[p.id],
           c = p.chemistry.conditions;
         const fermentation = p.id === 'glucose_fermentation';
-        if (!needsApparatus(p))
+        if (!needsApparatus(p) && !range)
           return c?.minTemp_c && v.temperature_c < c.minTemp_c ? (
             <p key={p.id}>
               {t('Nhiệt độ kích hoạt trong mô phỏng', 'Simulated activation temperature')} · {c.minTemp_c} °C
@@ -103,6 +103,7 @@ export function BenchControls({ vessel: v, running }: { vessel: VesselState; run
         const catalyst = c?.catalyst;
         return (
           <form
+            data-program={p.id}
             key={p.id}
             className="space-y-2 border-t border-teal-200 pt-2"
             onSubmit={(e) => {
@@ -122,18 +123,20 @@ export function BenchControls({ vessel: v, running }: { vessel: VesselState; run
                 {t('Xúc tác cần có', 'Required catalyst')} · {catalyst}
               </p>
             )}
-            {fermentation && <p>30–35 °C</p>}
+
             {range && (
               <label className="block">
-                {t('Lò ảo', 'Virtual reactor')} · {range.join('–')} °C
+                {fermentation ? t('Tủ ủ ảo', 'Virtual incubator') : t('Lò ảo', 'Virtual reactor')} ·{' '}
+                {range[0] === range[1] ? range[0] : range.join('–')} °C
                 <input
                   required
                   className={field + ' ml-2 w-20'}
                   name="temp"
                   type="number"
+                  readOnly={range[0] === range[1]}
                   min={range[0]}
                   max={range[1]}
-                  defaultValue={range[0]}
+                  defaultValue={fermentation ? 33 : range[0]}
                 />
               </label>
             )}

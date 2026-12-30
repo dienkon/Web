@@ -38,8 +38,24 @@ function DosageModalDialog({ pendingDispense, guidedAmount }: InnerProps) {
 
   const t = (en: string, vi: string) => language === 'en' ? en : vi;
 
+  const [deliveryError, setDeliveryError] = useState('');
   const handleConfirm = React.useCallback(() => {
     if (!Number.isFinite(amount) || amount <= 0) return;
+    const store = useAppStore.getState();
+    const receiver = store.vessels[targetVesselId];
+    if (receiver?.isSealed) {
+      if (!isGas) {
+        setDeliveryError(t('Open the chamber before adding liquids or solids.', 'Mở buồng trước khi thêm chất lỏng hoặc chất rắn.'));
+        return;
+      }
+      const error = store.operateBench(targetVesselId, { kind: 'gas', formula: chemical, volume_ml: amount });
+      if (error) {
+        setDeliveryError(error);
+        return;
+      }
+      setPendingDispense(null);
+      return;
+    }
     if (isSolid && activeTool === 'spatula') {
       useAppStore.getState().setSpatulaScoop(chemical, amount, chemDef.color);
       useAppStore.getState().touchToolChemical('spatula', chemical);
@@ -50,7 +66,7 @@ function DosageModalDialog({ pendingDispense, guidedAmount }: InnerProps) {
     // Trigger pour animation (audio is synchronized precisely with spout exit & liquid impact)
     triggerPour(chemical, targetVesselId, isIndicator ? amount * NOMINAL_DROP_ML : amount);
     setPendingDispense(null);
-  }, [isSolid, chemical, targetVesselId, isIndicator, amount, triggerPour, setPendingDispense, activeTool, chemDef.color]);
+  }, [isGas, language, isSolid, chemical, targetVesselId, isIndicator, amount, triggerPour, setPendingDispense, activeTool, chemDef.color]);
 
   const confirmRef = React.useRef(handleConfirm);
   confirmRef.current = handleConfirm;
@@ -249,7 +265,7 @@ function DosageModalDialog({ pendingDispense, guidedAmount }: InnerProps) {
               <div className="space-y-1">
                 <input
                   type="range"
-                  min="10"
+                  min="5"
                   max="250"
                   step="5"
                   value={amount}
@@ -257,7 +273,7 @@ function DosageModalDialog({ pendingDispense, guidedAmount }: InnerProps) {
                   className="w-full h-2 bg-slate-200 rounded-lg appearance-none cursor-pointer accent-teal-600"
                 />
                 <div className="flex justify-between text-[10px] text-slate-400 font-mono">
-                  <span>10 mL</span>
+                  <span>5 mL</span>
                   <span>125 mL</span>
                   <span>250 mL</span>
                 </div>
@@ -394,6 +410,7 @@ function DosageModalDialog({ pendingDispense, guidedAmount }: InnerProps) {
             </div>
           )}
 
+          {deliveryError && <p role="alert" className="text-xs text-red-700">{deliveryError}</p>}
           {/* Action Confirmation Buttons */}
           <div className="pt-2 flex gap-2">
             <button

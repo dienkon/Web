@@ -147,6 +147,9 @@ export type BenchOperation =
 // Furnace / reactor setpoints belong to the explicitly selected virtual
 // apparatus, never to the glass wall, ambient pressure or sample thermometer.
 export const reactorRanges: Record<string, readonly [number, number]> = {
+  kclo3_decomp: [180, 180],
+  nh42cr2o7_volcano: [180, 180],
+  glucose_fermentation: [30, 35],
   na_cl2_synthesis: [95, 150],
   ethene_water: [280, 320],
   ethene_hydrogen: [100, 300],
@@ -155,13 +158,14 @@ export const reactorRanges: Record<string, readonly [number, number]> = {
   caco3_heat: [850, 1100],
 };
 export function activatedBenchProgram(v: VesselState, op: Extract<BenchOperation, { kind: 'activate' }>) {
-  const p = benchCandidates(v).find((p) => p.id === op.id && needsApparatus(p));
+  const p = benchCandidates(v).find((p) => p.id === op.id && (needsApparatus(p) || reactorRanges[p.id]));
   if (!p) return null;
   const c = p.chemistry,
     range = reactorRanges[p.id];
   const ignition = c.conditions?.activation === 'ignition';
   if (c.species.some((s) => s.phase === 'g' && s.role === 'reactant') && !v.isSealed) return null;
-  if (p.id === 'glucose_fermentation' && (v.temperature_c < 30 || v.temperature_c > 35)) return null;
+  if (p.id === 'glucose_fermentation' && op.temperature_c === undefined)
+    return v.temperature_c >= 30 && v.temperature_c <= 35 ? p : null;
   if (!range) return p;
   const temp = op.temperature_c;
   if (temp === undefined || !Number.isFinite(temp) || temp < range[0] || temp > range[1] || ignition)

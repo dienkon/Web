@@ -2,6 +2,8 @@
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 
+const drag = process.argv.includes('--drag');
+let drops = 0;
 const dir = '../outputs/visual343';
 const read = (path) => JSON.parse(fs.readFileSync(dir + '/' + path, 'utf8'));
 const catalog = read('auto/catalog.json');
@@ -29,7 +31,10 @@ const notes = [
     /^h2_o2_pop_test|autoignite|hypergolic/,
     'Chớp sáng ngắn có thể rơi giữa hai khung hình. Ảnh tĩnh không kiểm tra được âm thanh.',
   ],
-  [/combustion|_burn$|thermite/, 'Quan sát trong giai đoạn cháy. Nắp và góc máy có thể che một phần ngọn lửa.'],
+  [
+    /combustion|_burn$|thermite/,
+    'Quan sát trong giai đoạn cháy. Nắp và góc máy có thể che một phần ngọn lửa.',
+  ],
   [/^ion_/, 'Màu nước phía trên và lượng cặn lắng phụ thuộc nồng độ, lượng chất dư và thời gian chờ.'],
 ];
 const esc = (s) =>
@@ -40,19 +45,38 @@ const esc = (s) =>
     .replaceAll('"', '&quot;');
 let pictures = 0;
 function frames(id, mode) {
-  const samples = read(mode + '/' + id + '.json');
-  assert.equal(samples.length, 3, id);
+  const manualDrop = drag && mode === 'manual';
+  const folder = manualDrop ? '../drag343' : mode;
+  const record = read(folder + '/' + id + '.json');
+  if (manualDrop) {
+    assert.deepEqual(
+      record.drops,
+      cases.get(id).stocks.map((f) => [f, true, 'CANVAS']),
+      id,
+    );
+    assert(!record.error, id);
+    drops += record.drops.length;
+  }
+  const samples = manualDrop ? (id === 'golden_rain' ? ['mix', 'hot', 0, 1] : [0, 1]) : record;
+  if (!manualDrop) assert.equal(samples.length, 3, id);
   return samples
     .map((s, i) => {
-      const path = mode + '/' + id + '-' + i + '.jpg';
+      const path = folder + '/' + id + '-' + (manualDrop ? s : i) + '.jpg';
       const data = fs.readFileSync(dir + '/' + path);
       assert(
-        data.length > 1800 && data.readUInt16BE(0) === 0xffd8 && data.readUInt16BE(data.length - 2) === 0xffd9,
+        data.length > 1800 &&
+          data.readUInt16BE(0) === 0xffd8 &&
+          data.readUInt16BE(data.length - 2) === 0xffd9,
         path,
       );
       pictures++;
-      const label =
-        mode === 'auto'
+      const label = manualDrop
+        ? s === 'mix'
+          ? 'Kết tủa'
+          : s === 'hot'
+            ? 'Sau khi đun'
+            : 'Ảnh ' + (i + 1)
+        : mode === 'auto'
           ? s.t.toFixed(1) + ' s · ' + s.phase
           : id.startsWith('flame_')
             ? ['Trước', 'Thử màu', 'Đang cháy'][i]
@@ -108,7 +132,7 @@ const html = catalog
   })
   .join('');
 fs.writeFileSync(
-  dir + '/index.html',
+  dir + (drag ? '/drag.html' : '/index.html'),
   `<!doctype html><html lang="vi"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>ChemDex · Đối chiếu Lab 3D</title>
 <style>
@@ -116,8 +140,14 @@ fs.writeFileSync(
 </style>
 <h1>Đối chiếu Lab 3D</h1>
 <p>${catalog.length} thí nghiệm · ${pictures.toLocaleString('vi-VN')} ảnh Chrome · Nhấn ảnh để xem kích thước gốc.</p>
-<p>Ba ảnh mỗi chế độ theo thứ tự thời gian. Kịch bản điều khiển thao tác Lab qua bộ trạng thái của ứng dụng, có đặt nhiệt độ và tăng tốc thời gian. Lượng mẫu, dụng cụ và mốc chụp có thể khác. Các con số dưới ảnh Lab là trạng thái của cốc.</p>
+${
+  drag
+    ? `<p>${drops} lượt thả hóa chất bằng chuột Playwright trên giao diện Chrome. Đã kiểm tra thứ tự hóa chất và sự kiện thả do trình duyệt ghi nhận trên canvas. Các ảnh tự động lấy từ lượt đối chiếu trước.</p>
+<p>Lab được đặt lại và chỉnh góc máy giữa các bài. Mô phỏng có tăng tốc. Thời điểm chụp và lượng chất có thể khác. Ảnh rời có thể bỏ lỡ chớp sáng, bọt khí hoặc giai đoạn chuyển màu.</p>`
+    : `<p>Ba ảnh mỗi chế độ theo thứ tự thời gian. Kịch bản điều khiển thao tác Lab qua bộ trạng thái của ứng dụng, có đặt nhiệt độ và tăng tốc thời gian. Lượng mẫu, dụng cụ và mốc chụp có thể khác. Các con số dưới ảnh Lab là trạng thái của cốc.</p>
 <p>Ảnh giúp so sánh hiện tượng chính. Các phản ứng trong suốt cần xem thêm chỉ số đo. Ảnh rời không xác nhận toàn bộ chuyển động, thao tác kéo thả hoặc độ chính xác khoa học.</p>
+`
+}
 <nav><input type="search" placeholder="Tên, công thức hoặc mã thí nghiệm" aria-label="Tìm kiếm"><button>Luminol</button><button data-key="tollens_mirror">Tráng bạc</button><button data-key="">Tất cả</button><span></span></nav>
 <main>${html}</main>
 <script>

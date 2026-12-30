@@ -353,3 +353,28 @@ it('uses the available bromine for an open dose independently of frame time', as
     useAppStore.setState(original, true);
   }
 });
+
+it.each([
+  ['glucose_fermentation', ['C6H12O6 (aq)'], 33],
+  ['nh42cr2o7_volcano', ['(NH4)2Cr2O7'], 180],
+  ['kclo3_decomp', ['KClO3', 'MnO2'], 180],
+] as const)('allows %s through the temperature controls with a valid sample', async (key, stocks, temp) => {
+  const original = g();
+  try {
+    g().resetWorkbench();
+    g().setSimulationPaused(false);
+    const activate = (temperature_c: number) =>
+      g().operateBench(id, { kind: 'activate', id: key, temperature_c });
+    expect(activate(temp)).toBeTruthy();
+    for (const f of stocks) {
+      await g().mixSubstances(id, f, f.endsWith('(aq)') ? 5 : 0.1);
+      for (let i = 0; i < 15; i++) g().tickSimulation(0.2);
+    }
+    expect(activate(25)).toBeTruthy();
+    expect(activate(temp + 10)).toBeTruthy();
+    expect(activate(temp)).toBeNull();
+    expect(g().activeKinetics[id]?.reactionId).toBe(key);
+  } finally {
+    useAppStore.setState(original, true);
+  }
+});
