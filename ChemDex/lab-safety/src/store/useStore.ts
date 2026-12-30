@@ -14,7 +14,7 @@ import { MistakeRegistry } from '../core/MistakeRegistry';
 // This completely avoids React tree re-renders per frame!
 export const playerCoords = {
   position: [-6.0, 0, 5.8] as [number, number, number],
-  rotationY: Math.PI,
+  rotationY: 0,
   isMoving: false,
 };
 
@@ -124,10 +124,6 @@ export const useStore = create<GameState>((set, get) => ({
   startGame: () => {
     useScenarioSession.getState().reset();
     fireSimulation.reset(); SimulationClock.reset(); toolControls.spraying = false;
-    playerCoords.position = [-4.0, 0, 3.2];
-    playerCoords.rotationY = Math.PI;
-    playerCoords.isMoving = false;
-
     set({
       cinematic: null,
       activeTool: null,
@@ -143,7 +139,7 @@ export const useStore = create<GameState>((set, get) => ({
       tasks: INITIAL_TASKS.map(t => ({ ...t, completed: false })),
       achievements: [],
       playerPosition: [-6.0, 0, 5.8],
-      playerRotationY: Math.PI,
+      playerRotationY: 0,
       isMoving: false,
       currentPhase: 1,
       showRulesList: false,
@@ -157,7 +153,7 @@ export const useStore = create<GameState>((set, get) => ({
       player: { equipment: { hasGoggles: false, hasLabCoat: false, hasGloves: false, hasMask: false, hairTied: false, hasClosedShoes: false }, inventory: { hasFireExtinguisher: false, isHoldingTrash: false, heldTrashType: null, hasSweeper: false }, flags: { fireExtinguished: false, trashCount: 0, trash1Picked: false, trash2Picked: false, trash3Picked: false } }
     });
     playerCoords.position = [-6.0, 0, 5.8];
-    playerCoords.rotationY = Math.PI;
+    playerCoords.rotationY = 0;
     playerCoords.isMoving = false;
     get().saveGame();
   },
@@ -174,7 +170,7 @@ export const useStore = create<GameState>((set, get) => ({
         set({ ...parsed, tasks, currentPhase, cinematic: null, activeTool: null, sceneModalCount: 0, isDialogActive: false, activeRuleDialog: null, showSettings: false, showRulesList: false, showFireExtinguisherQuiz: false, showBandageQuiz: false, showChemicalSymbolsQuiz: false, view: 'game', runState: 'RUNNING' });
         // Spawn player near entrance or checkpoint
         playerCoords.position = [-6.0, 0, 5.8];
-        playerCoords.rotationY = Math.PI;
+        playerCoords.rotationY = 0;
         playerCoords.isMoving = false;
       } else {
         get().startGame();

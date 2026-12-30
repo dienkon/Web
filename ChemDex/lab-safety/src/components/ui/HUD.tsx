@@ -139,7 +139,7 @@ export const HUD: React.FC = () => {
           aria-label={interaction ? `Tương tác: ${interaction}` : 'Chưa nhận diện vật để tương tác'}
         ><Hand size={23} /><span>{interaction ? 'Tương tác' : 'Chưa có vật'}</span><kbd>E</kbd></button>
       </div>
-      <p className="lab-control-hint">WASD di chuyển · Nhấp cảnh để khóa chuột · Esc thả chuột · E tương tác</p>
+      <p className="lab-control-hint">WASD di chuyển · Kéo để nhìn · Nhấp để khóa chuột · Esc tạm dừng · E tương tác</p>
       {map && <LabMinimapHUD />}
 
     </div>}

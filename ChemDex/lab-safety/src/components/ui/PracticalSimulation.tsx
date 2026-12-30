@@ -192,11 +192,13 @@ export function PracticalSimulation({work,onClose,onComplete,initialStep=0,onSte
    const tap=(e:PointerEvent)=>{
      if((e.target as Element)?.closest('button,a,input'))return;
      if(e.pointerType!=='mouse'){touchMode(true);project(e.clientX,e.clientY)}
-     else if(!document.pointerLockElement){requestLabPointerLock();return}
+     else if(!document.pointerLockElement)project(e.clientX,e.clientY)
      else if(wasPointerLockJustAcquired()){return}
      if(e.button===0){e.stopImmediatePropagation();e.preventDefault();handlers.current.interact()}
    };
-   const drag=(e:PointerEvent)=>{if(e.pointerType!=='mouse'&&e.buttons)project(e.clientX,e.clientY)};
+   const drag=(e:PointerEvent)=>{
+     if(e.pointerType==='mouse' ? !document.pointerLockElement : e.buttons)project(e.clientX,e.clientY);
+   };
    const keys=(e:KeyboardEvent)=>{
      if(e.target instanceof HTMLButtonElement&&e.code==='Enter')return;
      const action=handlers.current;
@@ -229,12 +231,12 @@ export function PracticalSimulation({work,onClose,onComplete,initialStep=0,onSte
    <header><div><small>{work.title.replace(/ · nhìn từ trên xuống/,'')} · {Math.min(index+1,work.steps.length)}/{work.steps.length}</small>
     <strong>{blockedReason||step?.instruction||'Hoàn thành · '+practicalScore(mistakes,hints)+'/100'}</strong></div>
     <button onClick={onClose} aria-label="Đóng thực hành">✕</button></header>
-   {!locked&&!touch&&!done&&!blockedReason&&<button className="station-lock" onClick={()=>requestLabPointerLock()}>Tiếp tục điều khiển tay</button>}
+   {!locked&&!touch&&!done&&!blockedReason&&<button className="station-lock" onClick={()=>requestLabPointerLock()}>Khóa chuột</button>}
    <footer>
     <div aria-live="polite"><b>{message||step?.detail}</b>
     {guide&&step?.mode==='trace'&&<span> · {checkpoint}/{step.path!.length} vị trí</span>}
     {step?.mode==='adjust'&&<span> · {value} / 100 · Đích {step.value}</span>}
-    <small>{done?mistakes+' lần sửa · '+hints+' gợi ý':touch?'Chạm để cầm hoặc thả · Vuốt để di chuyển':'Bấm để cầm / thả · H gợi ý · R đặt lại · Esc mở điều khiển'}</small></div>
+    <small>{done?mistakes+' lần sửa · '+hints+' gợi ý':touch?'Chạm để cầm hoặc thả · Vuốt để di chuyển':'Bấm để cầm / thả · H gợi ý · R đặt lại · Esc nhả chuột'}</small></div>
     {done?<button onClick={finish}>Ghi nhận kết quả và trở lại lab</button>:!blockedReason&&<div><button onClick={handlers.current.help}>Gợi ý</button> <button onClick={clearStep}>Đặt lại</button></div>}
    </footer>
  </section>,document.body);

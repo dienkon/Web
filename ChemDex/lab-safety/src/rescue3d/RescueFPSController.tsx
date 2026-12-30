@@ -258,7 +258,7 @@ export const RescueFPSController: React.FC = () => {
 
     const canControlFPS = () => {
       const s = useRescue3DStore.getState();
-      return s.phase === 'playing' && s.cameraMode === 'fps' && !s.minimapExpanded;
+      return !paused.current && s.phase === 'playing' && s.cameraMode === 'fps' && !s.minimapExpanded;
     };
 
     const onPointerLockChange = () => {
@@ -290,11 +290,11 @@ export const RescueFPSController: React.FC = () => {
           } else {
             useRescue3DStore.getState().setUsingTool(true);
           }
+          return;
         }
-        return;
       }
 
-      // Touch look on the upper / right viewport outside HUD controls
+      // Drag look for touch and uncaptured mouse on the upper / right viewport outside HUD controls
       activeLookPointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
       try {
         canvas.setPointerCapture(e.pointerId);
@@ -308,7 +308,7 @@ export const RescueFPSController: React.FC = () => {
       const sens = 0.0022 * (settings.cameraSensitivity || 1);
       const invert = settings.invertY ? -1 : 1;
 
-      if (e.pointerType === 'mouse') return;
+      if (e.pointerType === 'mouse' && document.pointerLockElement === canvas) return;
 
 
       const prev = activeLookPointers.get(e.pointerId);
@@ -395,6 +395,7 @@ export const RescueFPSController: React.FC = () => {
       ) {
         return;
       }
+      if (paused.current) return;
       keys.current[e.code] = true;
       const state = useRescue3DStore.getState();
       if (state.phase !== 'playing') return;

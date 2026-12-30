@@ -62,7 +62,7 @@ export const FirstPersonController: React.FC = () => {
   const settings = useStore((s) => s.settings);
 
   // Pitch and Yaw angles
-  const yaw = useRef<number>(Math.PI);
+  const yaw = useRef<number>(playerCoords.rotationY);
   const pitch = useRef<number>(0);
   const isLocked = useRef<boolean>(false);
 
@@ -120,7 +120,7 @@ export const FirstPersonController: React.FC = () => {
 
     const inputIsBlocked = () => {
       const state = useStore.getState();
-      return !!state.cinematic || state.view !== 'game'
+      return paused.current || !!state.cinematic || state.view !== 'game'
         || state.runState !== 'RUNNING'
         || state.isDialogActive
         || state.showRulesList
@@ -177,17 +177,15 @@ export const FirstPersonController: React.FC = () => {
       if (event.button !== 0 || inputIsBlocked() || isUiTarget(event.target)) return;
       blurUiFocus();
       pressPoint={x:event.clientX,y:event.clientY};dragged=false;
-      if (event.pointerType !== 'mouse' && inputManager.beginLook(event.pointerId, event.clientX, event.clientY)) {
-        if (document.pointerLockElement !== canvas) {
-          try { canvas.setPointerCapture(event.pointerId); } catch { /* ignore */ }
-        }
+      if (document.pointerLockElement !== canvas && inputManager.beginLook(event.pointerId, event.clientX, event.clientY)) {
+        try { canvas.setPointerCapture(event.pointerId); } catch { /* Pointer already ended. */ }
       }
     };
 
     const onPointerMove = (event: PointerEvent) => {
       if (inputIsBlocked()) return;
       if(pressPoint&&Math.hypot(event.clientX-pressPoint.x,event.clientY-pressPoint.y)>12)dragged=true;
-      if (event.pointerType === 'mouse') return;
+      if (document.pointerLockElement === canvas) return;
 
       inputManager.updateLook(event.pointerId, event.clientX, event.clientY);
     };
@@ -229,7 +227,7 @@ export const FirstPersonController: React.FC = () => {
   useEffect(() => {
     const inputIsBlocked = () => {
       const state = useStore.getState();
-      return !!state.cinematic || state.view !== 'game'
+      return paused.current || !!state.cinematic || state.view !== 'game'
         || state.runState !== 'RUNNING'
         || state.isDialogActive
         || state.showRulesList
@@ -249,6 +247,7 @@ export const FirstPersonController: React.FC = () => {
       ) {
         return;
       }
+      if (paused.current) return;
       if (event.code === 'KeyE' || event.code === 'Space' || event.code === 'Enter') {
         if (event.repeat || useStore.getState().view !== 'game') return;
         if (event.target instanceof HTMLButtonElement && (event.code === 'Space' || event.code === 'Enter') && event.target.closest('[data-ui]')) {
