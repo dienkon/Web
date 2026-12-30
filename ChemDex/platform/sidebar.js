@@ -36,13 +36,13 @@ function getStoredTheme() {
   try {
     const raw = localStorage.getItem('chemdex:theme');
     if (raw) {
-      const parsed = raw.startsWith('"') ? JSON.parse(raw) : raw;
-      if (parsed === 'light' || parsed === 'dark') return parsed;
+      if (raw === 'light' || raw === '"light"') return 'light';
+      if (raw === 'dark' || raw === '"dark"') return 'dark';
     }
     const docTheme = localStorage.getItem('chemdex_doc_theme') || localStorage.getItem('chem_theme');
     if (docTheme === 'light' || docTheme === 'dark') return docTheme;
   } catch {}
-  return 'dark';
+  return /^\/dau-truong(?:\/|$)/.test(location.pathname) ? 'light' : 'dark';
 }
 
 function applyGlobalTheme(nextTheme, { persist = true, notify = true } = {}) {
@@ -328,7 +328,31 @@ function registerServiceWorker() {
   if (import.meta.env?.DEV) return;
   if (typeof navigator === 'undefined' || !('serviceWorker' in navigator)) return;
   if (!['https:', 'http:'].includes(location.protocol)) return;
-  navigator.serviceWorker.register('/sw.js').catch(() => {});
+  // Installed apps sync automatically, including after an interrupted first launch.
+  const sync = async () => {
+    if (!navigator.onLine) return;
+    const {active} = await navigator.serviceWorker.ready;
+    if (!active) return;
+    const channel = new MessageChannel();
+    channel.port1.onmessage = ({data}) => {
+      channel.port1.close();
+      if (!data.ready || data.update) {
+        const progress = new MessageChannel();
+        progress.port1.onmessage = ({data}) => {
+          if (!data.progress) progress.port1.close();
+        };
+        active.postMessage('tools-download', [progress.port2]);
+      }
+    };
+    active.postMessage('tools-status', [channel.port2]);
+  };
+  const installed = () => matchMedia('(display-mode: standalone)').matches ||
+    navigator.standalone || matchMedia('(display-mode: fullscreen)').matches;
+  const refresh = () => { if (installed()) void sync(); };
+  window.addEventListener('appinstalled', sync);
+  window.addEventListener('online', refresh);
+  navigator.serviceWorker.addEventListener('controllerchange', refresh);
+  navigator.serviceWorker.register('/sw.js').then(refresh).catch(() => {});
 }
 
 export function mountSidebar() {
@@ -383,6 +407,7 @@ export function mountSidebar() {
     if (prefersReducedMotion || typeof document.startViewTransition !== 'function') {
       before?.();
       updateFn();
+      if (kind === 'theme') delete document.documentElement.dataset.themeTransition;
       after?.();
       return null;
     }
@@ -410,13 +435,13 @@ export function mountSidebar() {
     }
 
     activeThemeTransition = transition;
-    if (typeof onReady === 'function') {
-      transition.ready.then(() => onReady(transition)).catch(() => {});
-    }
+    // Skipping a transition rejects ready even when there is no animation.
+    transition.ready.then(() => onReady?.(transition)).catch(() => {});
     transition.finished
       .catch(() => {})
       .finally(() => {
-        if (activeThemeTransition === transition) activeThemeTransition = null;
+        if (activeThemeTransition !== transition) return;
+        activeThemeTransition = null;
         root.classList.remove('cd-theme-switching');
         delete root.dataset.vtKind;
         delete root.dataset.themeTransition;
@@ -576,7 +601,8 @@ export function mountSidebar() {
   mobileBar.querySelector('#cd-mobile-theme').onclick = handleToggleTheme;
   syncThemeButtons();
   window.addEventListener('storage', (event) => {
-    if (event.key === 'chemdex:theme' || event.key === 'chemdex_doc_theme') {
+    if (event.key === null || event.key === 'chemdex:theme' || event.key === 'chemdex_doc_theme' || event.key === 'chem_theme') {
+      if (getStoredTheme() === document.documentElement.dataset.theme) return;
       applyGlobalTheme(getStoredTheme(), { persist: false, notify: true });
       syncThemeButtons();
     }
@@ -614,9 +640,25 @@ export function mountSidebar() {
     }
   };
 
-  const openSearch = async (originEl) => {
-    const { openSearch } = await import('./search.js');
-    openSearch(originEl || sidebar.querySelector('#open-search'));
+  let searchModule = null;
+  let searchModulePromise = null;
+  const openSearch = (originEl) => {
+    const opener = originEl || sidebar.querySelector('#open-search');
+    if (searchModule) {
+      searchModule.openSearch(opener);
+      return;
+    }
+    searchModulePromise ||= import('./search.js').then(
+      (mod) => {
+        searchModule = mod;
+        return mod;
+      },
+      (err) => {
+        searchModulePromise = null;
+        throw err;
+      },
+    );
+    searchModulePromise.then((mod) => mod.openSearch(opener)).catch(() => {});
   };
   sidebar.querySelector('#open-search').onclick = () => openSearch(sidebar.querySelector('#open-search'));
   mobileBar.querySelector('#cd-mobile-search').onclick = () => openSearch(mobileBar.querySelector('#cd-mobile-search'));

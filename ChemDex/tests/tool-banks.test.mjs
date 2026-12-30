@@ -39,9 +39,12 @@ test("bilingual dictionary, hydrates, charges, aliases and structural ambiguity"
     json("shared/ionic-components.generated.json").entries,
     json("shared/molecular-isomers.json"),
     window.NomenclatureEngine,
+    json("shared/structure-catalog.generated.json"),
   );
   delete globalThis.window;
-  assert.ok(rows.length >= 375);
+  assert.ok(new Set(rows.map(r => r.formula)).size >= 900);
+  assert.deepEqual(lookup(rows, "H2O").map(r => r.name), ["water"]);
+  assert.equal(lookup(rows, "bạc iođat")[0].formula, "AgIO3");
   for (const [q, f] of [
     ["thuoc tim", "KMnO4"],
     ["Nước vôi trong", "Ca(OH)2"],

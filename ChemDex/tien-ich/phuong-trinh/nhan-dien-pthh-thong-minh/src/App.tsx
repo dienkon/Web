@@ -68,7 +68,7 @@ export default function App() {
     async function checkGemini() {
       try {
         if (!navigator.onLine) return setIsGeminiConnected(false);
-        const res = await fetch("/api/health");
+        const res = await fetch("/api/health/");
         if (res.ok) {
           setIsGeminiConnected(true);
         } else {

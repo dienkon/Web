@@ -10,6 +10,7 @@ import {
   VolumeX,
   Key,
   Save,
+  HelpCircle,
 } from 'lucide-react';
 import { useLabStore } from '../../store/useLabStore';
 
@@ -102,12 +103,12 @@ export const Header: React.FC = () => {
         <button
           type="button"
           onClick={() => toggleReactionLibrary(true)}
-          className="flex items-center gap-1 px-2 py-1 rounded-lg border border-emerald-200/80 bg-white hover:bg-emerald-50 text-emerald-700 text-[11px] font-semibold transition-colors cursor-pointer"
-          title={vi ? 'Kho Phương trình & 131 Thí nghiệm SGK' : 'Reaction Library & 131+ Experiments'}
+          className="flex items-center gap-1 px-2.5 py-1 rounded-lg border border-emerald-200/90 bg-emerald-50/60 hover:bg-emerald-100/80 text-emerald-800 text-[11px] font-bold transition-colors cursor-pointer"
+          title={vi ? 'Kho 11.200+ Phương trình chuẩn & 131 Thí nghiệm SGK' : '11,200+ Reaction Catalog & 131+ Experiments'}
         >
           <BookOpen className="w-3.5 h-3.5 text-emerald-600" />
-          <span className="hidden sm:inline">{vi ? 'Kho PƯ' : 'Reactions'}</span>
-          <span className="sm:hidden text-[10px]">PƯ</span>
+          <span className="hidden sm:inline">{vi ? 'Kho 11K+ PƯ' : '11K+ Reactions'}</span>
+          <span className="sm:hidden text-[10px]">11K+</span>
         </button>
 
         <button
@@ -133,8 +134,8 @@ export const Header: React.FC = () => {
         <button
           type="button"
           onClick={() => toggleAIAssistant(true)}
-          className="flex items-center gap-1 px-2 py-1 rounded-lg border border-indigo-200 bg-gradient-to-r from-blue-50 to-indigo-50 hover:from-blue-100 hover:to-indigo-100 text-indigo-700 text-[11px] font-semibold transition-colors"
-          title={vi ? 'Trợ lý Hóa học AI Gemini 3.5' : 'Gemini 3.5 AI Tutor'}
+          className="flex items-center gap-1 px-2 py-1 rounded-lg border border-indigo-200 bg-gradient-to-r from-blue-50 to-indigo-50 hover:from-blue-100 hover:to-indigo-100 text-indigo-700 text-[11px] font-semibold transition-colors cursor-pointer"
+          title={vi ? 'Trợ lý Hóa học AI (Gemini + ChemDex Engine)' : 'AI Chemistry Tutor'}
         >
           <Sparkles className="w-3.5 h-3.5 text-indigo-600" />
           <span className="hidden sm:inline">{vi ? 'Trợ lý AI' : 'AI Tutor'}</span>
@@ -173,6 +174,16 @@ export const Header: React.FC = () => {
               {history.length}
             </span>
           )}
+        </button>
+
+        <button
+          type="button"
+          onClick={() => window.dispatchEvent(new CustomEvent('chemdex:open-guide', { detail: { route: '/lab-2d/' } }))}
+          className="p-1.5 rounded-lg text-slate-500 hover:text-blue-700 hover:bg-blue-50 transition-colors cursor-pointer"
+          title={vi ? 'Hướng dẫn sử dụng chi tiết Phòng Lab 2D' : 'Lab 2D Step-by-Step Guide'}
+          aria-label={vi ? 'Hướng dẫn sử dụng' : 'User Guide'}
+        >
+          <HelpCircle className="w-4 h-4" />
         </button>
 
         <button

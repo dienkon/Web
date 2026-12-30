@@ -16,8 +16,8 @@ export class ChemStructureViewer extends HTMLElement {
     if (this.ready) return;
     this.ready = true;
     this.spinning = false;
-    this.innerHTML = `<div class="viewer-isomers" hidden></div><div class="viewer-toolbar"><div class="viewer-toolbar-group"><label class="viewer-select-wrap"><span class="sr-only">Kiểu mô hình</span><select data-style><option value="ball">Cầu–que (Ball & Stick)</option><option value="stick">Que liên kết (Stick)</option><option value="sphere">Cầu đặc (Van der Waals)</option></select></label><label class="viewer-check"><input type="checkbox" data-hydrogen checked><span>Hydrogen</span></label><label class="viewer-check"><input type="checkbox" data-light><span>Đồ họa nhẹ</span></label><label class="viewer-check"><input type="checkbox" data-labels><span>Nhãn</span></label></div><div class="viewer-toolbar-group viewer-toolbar-actions"><button class="button" data-spin type="button">↻ Tự xoay</button><button class="button" data-reset type="button">Đặt lại</button><button class="button" type="button" data-environment aria-pressed="true">Ẩn cảnh trưng bày</button><button class="button" data-fullscreen type="button">Toàn màn hình</button><button class="button" data-png type="button">PNG ↓</button><button class="button" data-file type="button">SDF / CIF ↓</button></div></div><div class="canvas-stage"><div class="canvas-shell" role="img" aria-label="Mô hình cấu trúc có thể xoay và phóng to"></div><div class="viewer-gesture-hud" aria-hidden="true">Kéo xoay 360° · Cuộn phóng · Nháy đúp đặt lại</div></div><div class="viewer-bond-panel"></div><div class="viewer-status" role="status">Chọn một chất để xem cấu trúc.</div><div class="atom-readout">Chọn 2 nguyên tử để đo khoảng cách, 3 nguyên tử để đo góc (trên cấu dạng đang xem).</div><div class="viewer-source"></div>`;
-    this.environmentEnabled = true;
+    this.innerHTML = `<div class="viewer-isomers" hidden></div><div class="viewer-toolbar"><div class="viewer-toolbar-group"><label class="viewer-select-wrap"><span class="sr-only">Kiểu mô hình</span><select data-style><option value="ball">Cầu–que (Ball & Stick)</option><option value="stick">Que liên kết (Stick)</option><option value="sphere">Cầu đặc (Van der Waals)</option></select></label><label class="viewer-check"><input type="checkbox" data-hydrogen checked><span>Hydrogen</span></label><label class="viewer-check"><input type="checkbox" data-light><span>Đồ họa nhẹ</span></label><label class="viewer-check"><input type="checkbox" data-labels><span>Nhãn</span></label></div><div class="viewer-toolbar-group viewer-toolbar-actions"><button class="button" data-turn="-30" type="button" aria-label="Xoay trái 30 độ">↶ 30°</button><button class="button" data-turn="30" type="button" aria-label="Xoay phải 30 độ">↷ 30°</button><button class="button" data-spin type="button">↻ Tự xoay</button><button class="button" data-reset type="button">Đặt lại</button><button class="button" type="button" data-environment aria-pressed="false">Hiện cảnh trưng bày</button><button class="button" data-fullscreen type="button">Toàn màn hình</button><button class="button" data-png type="button">PNG ↓</button><button class="button" data-file type="button">SDF / CIF ↓</button></div></div><div class="canvas-stage"><div class="canvas-shell" role="img" aria-label="Mô hình cấu trúc có thể xoay và phóng to"></div><div class="viewer-gesture-hud" aria-hidden="true">Kéo xoay 360° · Cuộn phóng · Nháy đúp đặt lại</div></div><div class="viewer-bond-panel"></div><div class="viewer-status" role="status">Chọn một chất để xem cấu trúc.</div><div class="atom-readout">Chọn 2 nguyên tử để đo khoảng cách, 3 nguyên tử để đo góc (trên cấu dạng đang xem).</div><div class="viewer-source"></div>`;
+    this.environmentEnabled = false;
     this.environmentUserSet = false;
     const canvasStage = this.querySelector(".canvas-stage");
     const canvasShell = this.querySelector(".canvas-shell");
@@ -51,6 +51,15 @@ export class ChemStructureViewer extends HTMLElement {
     this.querySelector("[data-style]").onchange = () => this.applyStyle();
     this.querySelector("[data-hydrogen]").onchange = () => this.applyStyle();
     this.querySelector("[data-labels]").onchange = () => this.applyStyle();
+    this.querySelectorAll("[data-turn]").forEach(button => {
+      button.onclick = () => {
+        if (this.spinning) this.querySelector("[data-spin]").click();
+        const angle = Number(button.dataset.turn);
+        this.viewer?.rotate(angle,"y");
+        this.viewer?.render();
+        this.fallback?.turn(angle);
+      };
+    });
     this.querySelector("[data-spin]").onclick = () => {
       this.spinning = !this.spinning;
       const btn = this.querySelector("[data-spin]");
@@ -91,7 +100,7 @@ export class ChemStructureViewer extends HTMLElement {
       try {
         // Capture the displayed frame and its legend together. Avoid synchronous
         // PNG encoding and decoding of a second, full-size WebGL snapshot.
-        const frame = this.fallback ? this.querySelector(".canvas-shell canvas") : this.viewer.getCanvas();
+        const frame = this.fallback ? this.querySelector(".canvas-shell canvas") : (this.viewer.render(), this.viewer.getCanvas());
         if (!frame?.width || !frame.height) throw new Error("Missing frame");
         const canvas = document.createElement("canvas");
         canvas.width = Math.max(frame.width, 640);
@@ -142,6 +151,8 @@ export class ChemStructureViewer extends HTMLElement {
     this.ready = false;
   }
   dispose() {
+    this._releaseContextListeners?.();
+    this._releaseContextListeners = null;
     this.environment?.destroy();this.environment=null;
     this.fallback?.destroy();
     this.fallback = null;
@@ -340,7 +351,7 @@ export class ChemStructureViewer extends HTMLElement {
       this.querySelector('.atom-readout').textContent = this.geometry.label;
       this.renderBondPanel(this.parsedModel);
       if(!this.environmentUserSet){
-        this.environmentEnabled=!this.parsedModel?.componentLayout;
+        this.environmentEnabled=false;
         const button=this.querySelector('[data-environment]');
         button.setAttribute('aria-pressed',String(this.environmentEnabled));button.textContent=this.environmentEnabled?'Ẩn cảnh trưng bày':'Hiện cảnh trưng bày';
       }
@@ -405,6 +416,25 @@ export class ChemStructureViewer extends HTMLElement {
         this.initialView = this.viewer.getView();
         this.syncEnvironment();
         this.viewer.render();
+        const glCanvas = this.viewer.getRenderer?.()?.getContext?.()?.canvas ?? this.viewer.getCanvas?.();
+        if (glCanvas) {
+          const onLost = (event) => {
+            event.preventDefault();
+            this.viewer?.spin(false);
+            this.status("Ngữ cảnh WebGL tạm gián đoạn — đang chờ khôi phục mô hình…", true);
+          };
+          const onRestored = () => {
+            if (this.isConnected && this.record) {
+              this.open(this.record, { isomerId: this.record.isomerExampleId });
+            }
+          };
+          glCanvas.addEventListener("webglcontextlost", onLost);
+          glCanvas.addEventListener("webglcontextrestored", onRestored);
+          this._releaseContextListeners = () => {
+            glCanvas.removeEventListener("webglcontextlost", onLost);
+            glCanvas.removeEventListener("webglcontextrestored", onRestored);
+          };
+        }
       } catch (error) {
         this.environment?.destroy();this.environment=null;
         this.viewer?.destroy();

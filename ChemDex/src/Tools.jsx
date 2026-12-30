@@ -220,7 +220,26 @@ export default function Tools() {
     }))
       v ? url.searchParams.set(k, v) : url.searchParams.delete(k);
     history.replaceState(null, "", url);
+    try {
+      sessionStorage.setItem("cd-tools-search", url.search);
+    } catch {}
+    const remember = () => {
+      try {
+        sessionStorage.setItem("cd-tools-y:" + url.search, String(scrollY));
+        sessionStorage.setItem("cd-tools-search", url.search);
+      } catch {}
+    };
+    window.addEventListener("pagehide", remember);
+    return () => window.removeEventListener("pagehide", remember);
   }, [query, only, category]);
+  useLayoutEffect(() => {
+    try {
+      const y = Number(sessionStorage.getItem("cd-tools-y:" + location.search));
+      if (y && (!document.referrer || document.referrer.startsWith(location.origin + "/tien-ich/"))) {
+        requestAnimationFrame(() => window.scrollTo(0, y));
+      }
+    } catch {}
+  }, []);
   const words = normalize(query).split(/\s+/);
   const filtered = tools
     .filter(
@@ -306,6 +325,17 @@ export default function Tools() {
           <a className="button chip-teal" href="/tien-ich/hoa-ly/pho-ir-ms/">
             📈 Phổ IR &amp; MS (Hóa 11)
           </a>
+          <button
+            type="button"
+            className="button"
+            onClick={() =>
+              window.dispatchEvent(
+                new CustomEvent("chemdex:open-guide", { detail: { tab: "all" } }),
+              )
+            }
+          >
+            📖 Bộ hướng dẫn 31 công cụ
+          </button>
         </div>
       </section>
 
@@ -403,12 +433,32 @@ export default function Tools() {
               >
                 {pinned ? "★" : "☆"}
               </button>
-              <a className="tool-main-link" href={t.href}>
-                <span className="tool-group-pill">{toolGroup(t)}</span>
-                <h2>{t.title}</h2>
-                <p>{t.description}</p>
-                <span className="tool-open">Mở công cụ →</span>
-              </a>
+              <div className="tool-card-content">
+                <a className="tool-main-link" href={t.href}>
+                  <span className="tool-group-pill">{toolGroup(t)}</span>
+                  <h2>{t.title}</h2>
+                  <p>{t.description}</p>
+                </a>
+                <div className="tool-card-footer">
+                  <a className="tool-open" href={t.href}>
+                    Mở công cụ →
+                  </a>
+                  <button
+                    type="button"
+                    className="tool-guide-chip"
+                    aria-label={"Hướng dẫn chi tiết " + t.title}
+                    onClick={() =>
+                      window.dispatchEvent(
+                        new CustomEvent("chemdex:open-guide", {
+                          detail: { route: t.href, tab: "current" },
+                        }),
+                      )
+                    }
+                  >
+                    📖 Hướng dẫn
+                  </button>
+                </div>
+              </div>
             </article>
           );
         })}

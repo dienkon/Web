@@ -39,7 +39,7 @@ import {
   BURNER_MIN_EFFECTIVE_W,
   BURNER_PEAK_POWER_W,
   burnerHeatToVessel,
-  hotPlateHeatToVessel,
+  distributePlateHeat,
   probeDipCoupling,
   separatoryFunnelDrain,
   stepHotPlateThermal,
@@ -183,21 +183,6 @@ export function stepLabWorld(
   const activeCondensers = allEqList.filter(e => e.type === 'condenser' && e.condenserCooling?.coolingEnabled);
   const openBurettes = allEqList.filter(e => e.type === 'burette' && e.stopcockOpen && e.volume_ml > 0);
   const newlyCreatedSpills: SpillPuddle[] = [];
-
-  // Step hot plate ceramic surface thermal inertia (heating when ON, slow residual cooling when OFF)
-  for (const plate of allHotPlates) {
-    const nextPlateTemp = stepHotPlateThermal(plate, dt, env.temperature_c);
-    if (Math.abs(nextPlateTemp - plate.temperature_c) > 0.05) {
-      nextEquipment[plate.id] = {
-        ...plate,
-        temperature_c: nextPlateTemp,
-      };
-      hasChanged = true;
-    }
-  }
-  const activeHotPlates = allHotPlates
-    .map(p => nextEquipment[p.id] || p)
-    .filter(p => p.isOn || p.temperature_c > 45);
 
   // Extinguish flames automatically under Inert (0% O2) atmosphere
   if (!isOxygenSupportingAtmosphere(env)) {
@@ -959,6 +944,20 @@ export function stepLabWorld(
     }
   }
 
+  const platePower = new Map<string, number>();
+  for (const plate of allHotPlates) {
+    const current = nextEquipment[plate.id] ?? plate;
+    const warmed = stepHotPlateThermal(current, dt, env.temperature_c);
+    const { watts, temperature_c } = distributePlateHeat(
+      { ...current, temperature_c: warmed }, Object.values(nextEquipment), dt,
+    );
+    for (const [id, power] of watts) platePower.set(id, (platePower.get(id) ?? 0) + power);
+    if (temperature_c !== current.temperature_c) {
+      nextEquipment[plate.id] = { ...current, temperature_c };
+      hasChanged = true;
+    }
+  }
+
   for (const eq of allEqList) {
     if (!eq.isContainer) continue;
     const currentEq = nextEquipment[eq.id] || eq;
@@ -975,9 +974,7 @@ export function stepLabWorld(
         burnerAligned = true;
       }
     }
-    for (const plate of activeHotPlates) {
-      heatPower_W += hotPlateHeatToVessel(plate, currentEq);
-    }
+    heatPower_W += platePower.get(currentEq.id) ?? 0;
 
     const isBeingHeated = heatPower_W >= BURNER_MIN_EFFECTIVE_W;
     const hasOpenFlame = burnerAligned && isBeingHeated;
@@ -1026,7 +1023,7 @@ export function stepLabWorld(
       const iceChanged = therm.contents !== currentEq.contents;
       const solChanged = solStep.contents !== therm.contents;
 
-      if (tempDiff > 0.05 || boilChanged || evap || iceChanged || heatingStateChanged || solChanged) {
+      if (tempDiff > 0.05 || platePower.has(currentEq.id) || boilChanged || evap || iceChanged || heatingStateChanged || solChanged) {
         hasChanged = true;
         const realtime = state.realtimeKinetics;
 

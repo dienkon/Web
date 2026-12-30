@@ -33,9 +33,26 @@ export interface LabEnvironmentState {
   };
 }
 
+function readInitialGlobalTheme(): LabTheme {
+  if (typeof document !== 'undefined') {
+    const dt = document.documentElement.dataset.theme;
+    if (dt === 'light' || dt === 'dark') return dt;
+  }
+  try {
+    const raw = localStorage.getItem('chemdex:theme');
+    if (raw) {
+      const parsed = raw.startsWith('"') ? JSON.parse(raw) : raw;
+      if (parsed === 'light' || parsed === 'dark') return parsed;
+    }
+  } catch {
+    // Storage disabled
+  }
+  return 'dark';
+}
+
 export const useLabEnvironment = create<LabEnvironmentState>((set, get) => ({
   environment: { ...DEFAULT_LAB_ENVIRONMENT },
-  labTheme: 'light',
+  labTheme: readInitialGlobalTheme(),
 
   setTemperature: (temperature_c) =>
     set(s => ({

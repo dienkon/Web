@@ -274,6 +274,21 @@ export const EquipmentRenderer: React.FC<EquipmentRendererProps> = React.memo(({
         </div>
       )}
 
+      {/* Mystery Bottle Slot Badge (Interactive Unlabeled Bottles Mode) */}
+      {equipment.mysterySlot && (
+        <div
+          className={`absolute -top-3.5 left-1/2 -translate-x-1/2 z-20 px-2.5 py-0.5 rounded-full text-[11px] font-black shadow-md whitespace-nowrap pointer-events-none border ${
+            equipment.mysteryHidden
+              ? 'bg-indigo-600 text-white border-indigo-300'
+              : 'bg-emerald-600 text-white border-emerald-300'
+          }`}
+        >
+          {equipment.mysteryHidden
+            ? `? Lọ ${equipment.mysterySlot}`
+            : `✓ ${equipment.mysterySlot}: ${equipment.mysteryFormula ?? ''}`}
+        </div>
+      )}
+
       {/* Smart Unmet Condition Hint Chip (above selected vessel when chemistry requires heat / H2O / etc.) */}
       {isSelected && unmetHint && !activelyPouring && (
         <div
@@ -306,7 +321,7 @@ export const EquipmentRenderer: React.FC<EquipmentRendererProps> = React.memo(({
               <span className={`font-mono ${equipment.temperature_c > 50 ? 'text-orange-400 font-bold' : ''}`}>
                 {equipment.temperature_c.toFixed(0)}°C
               </span>
-              {isSelected && (
+              {isSelected && !equipment.mysteryHidden && (
                 <>
                   <span className="text-slate-500">·</span>
                   <span className="font-mono font-bold text-sky-300" style={{ color: isSelected ? '#93c5fd' : phColor }}>

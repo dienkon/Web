@@ -2,7 +2,28 @@
 
 [Quay lại kế hoạch](README.md) · O1–O4 · Phụ trách đề xuất gồm lập trình viên web và QA trình duyệt.
 
-## 1. Điều đã tái hiện
+## Trạng thái ngày 17/12/2026
+
+Trang Tiện ích đã bỏ ô tra cứu chung và nút tải gói theo quyết định của chủ dự án. Mỗi tiện ích vẫn có kho riêng. Mở danh mục không tự tải toàn bộ kho. Khi kiểm thử, `prepareOfflineTools` trong [offline-journey.mjs](../../tests/browser/offline-journey.mjs) xác nhận giao diện và trạng thái ban đầu, sau đó chủ động gửi lệnh `tools-download` đến service worker trong hồ sơ riêng. Kết quả dưới đây chỉ xác nhận hoạt động của gói đã được chuẩn bị theo cách này.
+
+- Chrome, Edge, Firefox và WebKit đều qua thử nghiệm sửa tệp khi đóng tab khởi tạo, lỗi hạn mức, sai MIME và khởi động lại ngoại tuyến với bộ dữ liệu thử.
+- WebKit 27.2 tải gói thật `d841c4ce0451cbfadca0` gồm 561 URL, 81.300.489 byte trong 619,779 giây. Sau khi tắt máy chủ và mở lại trình duyệt, kiểm tra 22 tiện ích, trình xem 3D và OCR đều đạt. Bài thử dùng thời gian chờ tính từ lần có tiến độ gần nhất.
+- Sau thay đổi xếp hạng tra cứu, `verify-release.mjs` kiểm tra 7.984 tệp của bản `5761b64d26e9ec8ee8e8`, gồm 561 URL ngoại tuyến và 81.301.061 byte. Hai mã gói trên thuộc hai bản dựng khác nhau. Vẫn cần kiểm tra thiết bị Android thật.
+
+### Bản ghép sau khi sửa tiện ích phương trình
+
+Cả bốn trình duyệt đã kiểm cùng phiên bản `094aa2d8823e475a9942` gồm 563 URL và 81.305.698 byte. Mỗi lượt dùng hồ sơ mới, tắt máy chủ sau khi tải rồi mở lại trình duyệt với hồ sơ vừa tạo. Sau khi khởi động lại, cả bốn lượt đều mở được 22 tiện ích, trình xem 3D, OCR và phần sửa kết quả bằng tay.
+
+| Trình duyệt | Tải và xác minh (giây) | Cả lượt (giây) |
+| --- | ---: | ---: |
+| Chrome | 5,179 | 19,858 |
+| Edge | 10,679 | 45,569 |
+| Firefox | 19,556 | 107,992 |
+| WebKit | 601,321 | 614,084 |
+
+Đây là một lần chạy mỗi trình duyệt trên máy chủ cục bộ. Số liệu không dự báo thời gian tải qua mạng lớp học. Chạy lại bằng `node docs/plan-2026-12-14/probe-production.mjs msedge` rồi thay `msedge` bằng `chrome`, `firefox` hoặc `webkit`.
+
+## 1. Điều đã tái hiện ngày 14/12/2026
 
 Bản ghép đang có tại `dist/sw.js` khai báo phiên bản `68978604e382da883c11`, 553 URL, 55.719.418 byte trước nén truyền tải. Đây là kích thước tệp cộng dồn, chưa đo dung lượng trình duyệt thực cấp. Phạm vi theo `src/OfflineTools.jsx` gồm 22 tiện ích, tra cứu và cấu trúc cục bộ. AI, Lab và dịch vụ từ xa có yêu cầu riêng.
 

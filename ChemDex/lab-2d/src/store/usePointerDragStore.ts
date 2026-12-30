@@ -14,6 +14,13 @@ export type PointerDragPayload =
       formula: string;
       label: string;
       colorHex: string;
+    }
+  | {
+      kind: 'unknown_reagent';
+      reagentId: string;
+      formula: string;
+      label: string;
+      colorHex: string;
     };
 
 interface PointerDragStoreState {

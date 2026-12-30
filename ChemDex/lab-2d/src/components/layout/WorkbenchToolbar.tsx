@@ -10,8 +10,6 @@ import {
   Play,
   RotateCcw,
   Globe,
-  Sun,
-  Moon,
   Maximize2,
   ZoomIn,
   ZoomOut,
@@ -21,7 +19,6 @@ import {
 } from 'lucide-react';
 import { useShallow } from 'zustand/react/shallow';
 import { useLabStore, SimTimeScale } from '../../store/useLabStore';
-import { useLabEnvironment } from '../../store/useLabEnvironment';
 import { LabEnvironmentControls } from '../workspace/LabEnvironmentControls';
 
 export interface CatalogLoadingBadgeProps {
@@ -40,7 +37,7 @@ export const CatalogLoadingBadge: React.FC<CatalogLoadingBadgeProps> = ({ loadin
     >
       <Loader2 size={12} className="animate-spin shrink-0" aria-hidden="true" />
       <span>
-        {vi ? 'Đang tải thư viện 1 300 phản ứng…' : 'Loading 1,300-reaction library…'}
+        {vi ? 'Đang tải kho 11.200+ phản ứng…' : 'Loading 11,200+ reaction catalog…'}
       </span>
     </span>
   );
@@ -70,6 +67,10 @@ export const WorkbenchToolbar: React.FC = () => {
     resetWorkbench,
     mobilePanel,
     setMobilePanel,
+    desktopLeftOpen,
+    desktopRightOpen,
+    toggleDesktopLeft,
+    toggleDesktopRight,
     setActiveSidebarTab,
     activeExperiment,
     catalogReady,
@@ -97,26 +98,18 @@ export const WorkbenchToolbar: React.FC = () => {
       resetWorkbench: s.resetWorkbench,
       mobilePanel: s.mobilePanel,
       setMobilePanel: s.setMobilePanel,
+      desktopLeftOpen: s.desktopLeftOpen,
+      desktopRightOpen: s.desktopRightOpen,
+      toggleDesktopLeft: s.toggleDesktopLeft,
+      toggleDesktopRight: s.toggleDesktopRight,
       setActiveSidebarTab: s.setActiveSidebarTab,
       activeExperiment: s.activeExperiment,
       catalogReady: s.catalogReady,
     }))
   );
 
-  const { labTheme, toggleLabTheme } = useLabEnvironment();
   const vi = language === 'vi';
   const t = (en: string, v: string) => (vi ? v : en);
-
-  const handleThemeToggle = () => {
-    toggleLabTheme();
-    const nextTheme = labTheme === 'dark' ? 'light' : 'dark';
-    document.documentElement.dataset.theme = nextTheme;
-    try {
-      localStorage.setItem('chemdex:theme', JSON.stringify(nextTheme));
-    } catch {
-      // Storage disabled
-    }
-  };
 
   const speeds: SimTimeScale[] = [0.5, 1, 2, 5];
 
@@ -124,15 +117,15 @@ export const WorkbenchToolbar: React.FC = () => {
     <div className="flex items-center justify-between gap-1.5 sm:gap-2 px-2 sm:px-3.5 py-1.5 sm:py-2 bg-white/95 backdrop-blur-md border-b border-slate-200/80 shadow-2xs z-30 shrink-0 overflow-x-auto no-scrollbar">
       {/* Left: Mobile Drawer Toggles + Lab Mode Switcher */}
       <div className="flex items-center gap-1 sm:gap-1.5 shrink-0">
-        {/* Mobile Only: Inventory / Inspector drawer buttons */}
-        <div className="flex items-center gap-1">
+        {/* Mobile (< 1024px): Slide-over Drawer Toggles */}
+        <div className="flex lg:hidden items-center gap-1">
           <button
             type="button"
             onClick={() => setMobilePanel(mobilePanel === 'inventory' ? null : 'inventory')}
             className={`flex items-center gap-1 px-2 py-1.5 rounded-lg text-xs font-semibold border transition-colors cursor-pointer ${
               mobilePanel === 'inventory'
-                ? 'bg-blue-600 text-white border-blue-600'
-                : 'bg-slate-100 text-slate-700 border-slate-200'
+                ? 'bg-blue-600 text-white border-blue-600 shadow-xs'
+                : 'bg-slate-100 text-slate-700 border-slate-200 hover:bg-slate-200/70'
             }`}
             aria-label={t('Inventory', 'Kho dụng cụ')} aria-expanded={mobilePanel==='inventory'}
           >
@@ -144,13 +137,45 @@ export const WorkbenchToolbar: React.FC = () => {
             onClick={() => setMobilePanel(mobilePanel === 'inspector' ? null : 'inspector')}
             className={`flex items-center gap-1 px-2 py-1.5 rounded-lg text-xs font-semibold border transition-colors cursor-pointer ${
               mobilePanel === 'inspector'
-                ? 'bg-blue-600 text-white border-blue-600'
-                : 'bg-slate-100 text-slate-700 border-slate-200'
+                ? 'bg-blue-600 text-white border-blue-600 shadow-xs'
+                : 'bg-slate-100 text-slate-700 border-slate-200 hover:bg-slate-200/70'
             }`}
             aria-label={t('Inspector', 'Thông số')} aria-expanded={mobilePanel==='inspector'}
           >
             <Sliders size={14} />
             <span>{t('Info', 'Xem')}</span>
+          </button>
+        </div>
+
+        {/* Desktop (>= 1024px): Independent Left/Right Dock Toggles */}
+        <div className="hidden lg:flex items-center gap-1">
+          <button
+            type="button"
+            onClick={() => toggleDesktopLeft()}
+            className={`flex items-center gap-1 px-2 py-1.5 rounded-lg text-xs font-semibold border transition-colors cursor-pointer ${
+              desktopLeftOpen
+                ? 'bg-blue-50 text-blue-700 border-blue-200'
+                : 'bg-slate-100 text-slate-600 border-slate-200 hover:bg-slate-200/70'
+            }`}
+            title={t('Toggle Chemicals & Apparatus Shelf', 'Ẩn/hiện Kho hóa chất & dụng cụ')}
+            aria-expanded={desktopLeftOpen}
+          >
+            <Package size={14} />
+            <span>{t('Shelf', 'Kho')}</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => toggleDesktopRight()}
+            className={`flex items-center gap-1 px-2 py-1.5 rounded-lg text-xs font-semibold border transition-colors cursor-pointer ${
+              desktopRightOpen
+                ? 'bg-blue-50 text-blue-700 border-blue-200'
+                : 'bg-slate-100 text-slate-600 border-slate-200 hover:bg-slate-200/70'
+            }`}
+            title={t('Toggle Vessel Inspector', 'Ẩn/hiện Bảng thông số bình')}
+            aria-expanded={desktopRightOpen}
+          >
+            <Sliders size={14} />
+            <span>{t('Inspector', 'Thông số')}</span>
           </button>
         </div>
 
@@ -331,20 +356,10 @@ export const WorkbenchToolbar: React.FC = () => {
         </div>
       </div>
 
-      {/* Right: Catalog Status, Atmosphere Controls, Theme, Language & Reset */}
+      {/* Right: Catalog Status, Atmosphere Controls, Language & Reset */}
       <div className="flex items-center gap-1.5 shrink-0">
         <CatalogLoadingBadge loading={!catalogReady} language={language} />
         <LabEnvironmentControls />
-
-        <button
-          type="button"
-          onClick={handleThemeToggle}
-          className="p-1.5 rounded-lg border border-slate-200/80 bg-white text-slate-600 hover:bg-slate-50 transition-colors cursor-pointer"
-          title={labTheme === 'dark' ? t('Switch to Daylight Lab', 'Chế độ Phòng sáng') : t('Switch to Night Lab', 'Chế độ Phòng tối')}
-          aria-label="Toggle lab lighting theme"
-        >
-          {labTheme === 'dark' ? <Sun size={14} className="text-amber-400" /> : <Moon size={14} />}
-        </button>
 
         <button
           type="button"

@@ -1,9 +1,9 @@
 import { solutes } from "../shared/structure-generation-report.json";
-import { useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import wiki from "../shared/substance-wiki.json";
 import structures from "../shared/structure-catalog.generated.json";
-import catalog from "../shared/reaction-catalog.generated.json";
 import ions from "../shared/ionic-components.generated.json";
+import { loadSharedReactionCatalog } from "../shared/chemistry/catalog-loader.mjs";
 import { normalizeFormula } from "../shared/chemistry/formula.mjs";
 import { composition, possibleSeries, esters } from "./composition.mjs";
 
@@ -14,20 +14,13 @@ const fold = (s) =>
     .toLowerCase()
     .replaceAll("đ", "d");
 const models = Array.from(esters());
-const substances = [
+const baseSubstances = [
   ...solutes.map((x) => ({
     formula: x.formula,
     name: [...x.aliases, x.name_vi, x.name_en].join(" · "),
     text: x.note,
     url: x.identitySource,
   })),
-  ...catalog.species
-    .filter((x) => x.name_vi)
-    .map((x) => ({
-      formula: x.formula,
-      name: x.name_vi,
-      text: "Danh mục phản ứng",
-    })),
   ...structures.map((x) => ({
     formula: x.formula,
     name: [x.name_vi, x.name_en].filter(Boolean).join(" · "),
@@ -42,7 +35,6 @@ const substances = [
       text: x.vi.extract,
     })),
 ];
-const names = substances.map((x) => fold(x.name));
 function list(items, render) {
   return (
     <div>
@@ -57,6 +49,37 @@ function list(items, render) {
 }
 export default function LocalIndex({ query, choose }) {
   const [offset, setOffset] = useState(0);
+  const [catalog, setCatalog] = useState(null);
+
+  useEffect(() => {
+    let active = true;
+    loadSharedReactionCatalog()
+      .then((data) => {
+        if (active) setCatalog(data);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const { substances, names } = useMemo(() => {
+    const nextSubstances = [
+      ...baseSubstances,
+      ...((catalog?.species || [])
+        .filter((x) => x.name_vi)
+        .map((x) => ({
+          formula: x.formula,
+          name: x.name_vi,
+          text: "Danh mục phản ứng",
+        }))),
+    ];
+    return {
+      substances: nextSubstances,
+      names: nextSubstances.map((x) => fold(x.name)),
+    };
+  }, [catalog]);
+
   const f = normalizeFormula(query).replaceAll(".", "·");
   const families = possibleSeries(composition(f));
   const q = fold(query);
@@ -65,18 +88,23 @@ export default function LocalIndex({ query, choose }) {
       normalizeFormula(x.formula).replaceAll(".", "·") === f ||
       (query.length >= 3 && names[i].includes(q)),
   );
-  const rx = catalog.entries.filter(
-    (x) =>
-      [...x.reactants, ...x.products].some((p) => p.formula === f) ||
-      (query.length >= 4 && fold(x.topic_vi || "").includes(q)),
+  const rx = useMemo(
+    () =>
+      (catalog?.entries || []).filter(
+        (x) =>
+          [...x.reactants, ...x.products].some((p) => p.formula === f) ||
+          (query.length >= 4 && fold(x.topic_vi || "").includes(q)),
+      ),
+    [catalog, f, q, query.length],
   );
   const candidates = models.filter((x) => x.formula === f || x.condensed === f);
   const components = Object.hasOwn(ions.entries, f) ? ions.entries[f] : null;
   return (
     <>
       <small>
-        {substances.length} hồ sơ và bài đọc · {catalog.entries.length} phản ứng
-        · {models.length.toLocaleString("vi")} mô hình este mạch thẳng
+        {substances.length} hồ sơ và bài đọc ·{" "}
+        {catalog ? catalog.entries.length.toLocaleString("vi") : "…"} phản ứng ·{" "}
+        {models.length.toLocaleString("vi")} mô hình este mạch thẳng
       </small>
       {families.length > 0 && (
         <details>

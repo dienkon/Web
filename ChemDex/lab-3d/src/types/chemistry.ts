@@ -466,6 +466,8 @@ export interface PreparedSolidProfile {
 }
 
 export interface PendingBenchDrop {
+  trayPosition?: [number, number, number];
+  direct?: boolean;
   id: string;
   piece: BenchSpecimenPiece;
   startWorldPos: [number, number, number];

@@ -82,7 +82,7 @@ export function computeMolarMass(formula: string): number {
     const weight = ATOMIC_WEIGHTS[el] || 1.0;
     totalMass += weight * count;
   }
-  return totalMass > 0 ? Math.round(totalMass * 1000) / 1000 : 18.015;
+  return totalMass > 0 ? Math.round(totalMass * 1e6) / 1e6 : 18.015;
 }
 
 /**

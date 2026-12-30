@@ -38,11 +38,11 @@ export function LooseWaste() {
   return <group name="loose-waste-samples">
     {WASTE_SAMPLES.filter(s => !picked.includes(s.id)).map(s => <InteractableItem key={s.id} id={`loose-waste-${s.id}`} position={[...s.position]} label={`Thu gom: ${s.title}`} type="learn" dialogCallback={() => begin(s.id)}>
       <group name={`waste-sample-${s.id}`}>
-        {s.kind==='sharps'?<GlassShardsAsset/>:<CrumpledPaperAsset contaminated={s.kind==='chemical'}/>}
-        <mesh rotation={[-Math.PI/2,0,0]} position={[0,.001,0]}><ringGeometry args={[.22,.25,24]}/><meshBasicMaterial color={s.kind === 'sharps' ? '#fb7185' : '#facc15'} toneMapped={false}/></mesh>
+        {s.kind==='glass'?<GlassShardsAsset/>:<CrumpledPaperAsset contaminated={s.kind==='chemical'}/>}
+        <mesh rotation={[-Math.PI/2,0,0]} position={[0,.001,0]}><ringGeometry args={[.22,.25,24]}/><meshBasicMaterial color={s.kind === 'glass' ? '#fb7185' : '#facc15'} toneMapped={false}/></mesh>
         <SceneHtml position={[0,.45,0]}><span className="rounded-lg border border-amber-400 bg-slate-100/80 px-2 py-1 text-[10px] text-amber-700 whitespace-nowrap">♻ {s.title}</span></SceneHtml>
       </group>
     </InteractableItem>)}
-    {sample && <SceneHtml zIndexRange={[1500,0]}><PracticalSimulation key={sample.id} work={collectionWork(sample.title,sample.kind==='sharps',sample.kind==='chemical')} onClose={()=>setCollecting(null)} onComplete={collect}/></SceneHtml>}
+    {sample && <SceneHtml zIndexRange={[1500,0]}><PracticalSimulation key={sample.id} work={collectionWork(sample.title,sample.kind==='glass',sample.kind==='chemical',sample.kind==='glass'?'glass':undefined)} onClose={()=>setCollecting(null)} onComplete={collect}/></SceneHtml>}
   </group>;
 }

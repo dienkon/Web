@@ -131,7 +131,8 @@ test('restricted local storage preserves the original home and shared search',as
 test('standalone utilities receive the same sidebar and slate palette',async({page})=>{
   await page.goto('/tien-ich/tra-cuu/tinh-tan/');
   await expect(page.locator('#chemdex-sidebar')).toHaveCount(1);
-  await expect(page.locator('body')).toHaveCSS('background-color','rgb(30, 41, 59)');
+  await expect(page.locator('html')).toHaveAttribute('data-theme','dark');
+  await expect(page.locator('body')).toHaveCSS('background-color','rgb(15, 23, 42)');
   await page.locator('#open-search').click();
   await page.getByRole('dialog').getByRole('searchbox').fill('H2O');
   await expect(page.locator('.search-result').first()).toContainText(/water/i);

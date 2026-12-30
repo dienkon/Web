@@ -39,3 +39,33 @@ test('hydrate water coefficients remain on the baseline and a period resolves to
     assert.match(node.url,/dong.*(?:sulfat|sunfat)|pentahi|ngam-nuoc|cuso4/i);
   }
 });
+
+test('charged polyatomic ions link to ion dossiers and never fall back to neutral molecules',()=>{
+  const tree={type:'root',children:[
+    {type:'paragraph',children:[{type:'text',value:'Khí NO₂ khác ion NO₂⁻; còn có SO₄²⁻, CO₃²⁻, HCO₃⁻, NH₄⁺, OH⁻ và NO₃⁻.'}]},
+    {type:'inlineCode',value:'NH4^+(aq) + OH^-(aq) → NH3(g) + H2O(l)'},
+  ]};
+  plugin()(tree);
+  const found=[];
+  const walk=node=>{
+    if(node.type==='link')found.push([node.children.map(c=>c.value).join(''),node.url]);
+    (node.children??[]).forEach(walk);
+  };
+  walk(tree);
+  const map=new Map(found);
+  assert.equal(map.get('NO₂'),'/trung-tam/tai-lieu-so/nito-dioxit-no2/');
+  assert.equal(map.get('NO₂⁻'),'/trung-tam/tai-lieu-so/ion-nitrit-no2/');
+  assert.equal(map.get('SO₄²⁻'),'/trung-tam/tai-lieu-so/ion-sunfat-o4s/');
+  assert.equal(map.get('CO₃²⁻'),'/trung-tam/tai-lieu-so/ion-cacbonat-co3/');
+  assert.equal(map.get('HCO₃⁻'),'/trung-tam/tai-lieu-so/ion-hidrocacbonat-cho3/');
+  assert.equal(map.get('NH₄⁺'),'/trung-tam/tai-lieu-so/ion-amoni-h4n/');
+  assert.equal(map.get('OH⁻'),'/trung-tam/tai-lieu-so/ion-hidroxit-ho/');
+  assert.equal(map.get('NO₃⁻'),'/trung-tam/tai-lieu-so/ion-nitrat-no3/');
+  // An unmapped charged ion like Cu²⁺ must not silently link to neutral Cu or anything wrong
+  const unknownIon={type:'root',children:[{type:'paragraph',children:[{type:'text',value:'Ion Cu²⁺ và NO₂⁻.'}]}]};
+  plugin()(unknownIon);
+  const found2=[];
+  const walk2=node=>{if(node.type==='link')found2.push([node.children.map(c=>c.value).join(''),node.url]);(node.children??[]).forEach(walk2);};
+  walk2(unknownIon);
+  assert.deepEqual(found2,[['NO₂⁻','/trung-tam/tai-lieu-so/ion-nitrit-no2/']]);
+});

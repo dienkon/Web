@@ -9,3 +9,12 @@
 @media(max-width:560px){.advanced-practice-grid{grid-template-columns:1fr}}
 .advanced-practice-history{font-size:10px;color:#587786}.advanced-practice-history summary{cursor:pointer;font-weight:700}.advanced-practice-history ol{padding-top:6px;display:grid;gap:5px}
 @media(max-height:520px) and (orientation:landscape){.practical-session-meta{grid-column:1/-1;grid-row:2;padding:4px 16px 0;font-size:9px}.practical-progress{grid-row:3}.practical-scene{grid-row:4/6}.practical-instruction{grid-row:4}.practical-dialog footer{grid-row:5}.practical-inspections{gap:4px}.practical-inspections button{padding:4px 6px;font-size:10px}.practical-assistance{gap:4px}.practical-assistance button{font-size:9px;padding:4px}.practical-inspector>section{display:grid;grid-template-columns:170px 1fr;gap:4px 16px;width:min(650px,100%);padding:16px}.practical-inspector h3{font-size:16px}.practical-inspector svg{grid-column:1;grid-row:1/5;height:210px}.practical-inspector>section>p,.practical-inspector h3,.practical-inspector>section>button:not(.practical-inspector-close){grid-column:2}.practical-inspector-detail{font-size:12px;margin:0}.advanced-practice-library header{padding:12px 18px}.advanced-practice-controls{padding:10px 18px;gap:6px}.advanced-practice-grid{padding:0 18px 14px}.advanced-practice-library h2{font-size:19px}}
+
+.practical-dialog{overscroll-behavior:contain;scroll-padding-block:52px}
+.practical-dialog > header{position:sticky;top:0;z-index:3;background:inherit}
+@media(max-width:600px),(max-height:550px){
+ .practical-backdrop{padding:4px; align-items:safe center;overflow:auto}
+ .practical-dialog{max-height:calc(100dvh - 8px); min-width:0; overflow:auto}
+ .practical-dialog > header{padding:8px 12px}
+ .practical-dialog button{white-space:normal;overflow-wrap:anywhere}
+}

@@ -83,23 +83,81 @@ export async function storage(store, method, ...args) {
     db.close();
   }
 }
-export function toast(message) {
-  let el = document.querySelector("#toast");
-  if (!el) {
-    el = document.createElement("div");
-    el.id = "toast";
-    el.setAttribute("role", "status");
-    document.body.append(el);
+const toastEntries = new Map();
+function ensureToastStack() {
+  let stack = document.querySelector("#toast-stack");
+  if (!stack) {
+    stack = document.createElement("div");
+    stack.id = "toast-stack";
+    stack.className = "cd-toast-stack";
+    stack.setAttribute("aria-live", "polite");
+    document.body.append(stack);
   }
-  el.textContent = message;
-  el.classList.add("visible");
-  setTimeout(() => el.classList.remove("visible"), 4000);
+  return stack;
+}
+function dismissToast(key) {
+  const entry = toastEntries.get(key);
+  if (!entry) return;
+  clearTimeout(entry.timer);
+  toastEntries.delete(key);
+  entry.el.classList.remove("visible");
+  setTimeout(() => entry.el.remove(), 220);
+}
+export function toast(message, { duration = 4000, type = "info", retry = null } = {}) {
+  const text = String(message ?? "").trim();
+  if (!text) return;
+  const stack = ensureToastStack();
+  const key = `${type}::${text}`;
+  const existing = toastEntries.get(key);
+  if (existing) {
+    clearTimeout(existing.timer);
+    existing.el.classList.add("visible");
+    existing.timer = setTimeout(() => dismissToast(key), duration);
+    return;
+  }
+  while (toastEntries.size >= 2) {
+    const oldestKey = toastEntries.keys().next().value;
+    dismissToast(oldestKey);
+  }
+  const el = document.createElement("div");
+  el.id = "toast";
+  el.className = `cd-toast-item cd-toast-${type}`;
+  el.setAttribute("role", type === "error" ? "alert" : "status");
+  const span = document.createElement("span");
+  span.textContent = text;
+  el.append(span);
+  if (typeof retry === "function") {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "cd-toast-retry";
+    btn.textContent = "Thử lại";
+    btn.onclick = () => {
+      dismissToast(key);
+      retry();
+    };
+    el.append(btn);
+  }
+  for (const prev of stack.querySelectorAll("#toast")) prev.removeAttribute("id");
+  stack.append(el);
+  requestAnimationFrame(() => el.classList.add("visible"));
+  const timer = setTimeout(() => dismissToast(key), duration);
+  toastEntries.set(key, { el, timer });
 }
 export function shell(active) {
   mountSidebar();
   document.body.dataset.page = active;
-  const header = document.querySelector('#site-header');
-  if (header) header.innerHTML = `<span class="shell-breadcrumb">ChemDex <span>/</span> ${{tools:'Tiện ích học tập',structures:'Cấu trúc 3D',elements:'Bảng tuần hoàn'}[active] ?? 'Khám phá'}</span><a class="shell-home" href="/">Bảng tuần hoàn ↗</a>`;
+  const header = document.querySelector("#site-header");
+  if (!header) return;
+  if (active === "structures") {
+    let parentHref = "/tien-ich/";
+    try {
+      const saved = sessionStorage.getItem("cd-tools-search");
+      if (saved && saved.startsWith("?")) parentHref += saved;
+    } catch {}
+    header.innerHTML = `<span class="shell-breadcrumb"><a class="cd-tool-back" href="${parentHref}" aria-label="Quay lại tiện ích"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5m6-6-6 6 6 6"/></svg><span>Tiện ích</span></a><span>/</span> Cấu trúc 3D</span><a class="shell-home" href="/">Bảng tuần hoàn ↗</a>`;
+    return;
+  }
+  header.innerHTML = `<span class="shell-breadcrumb">ChemDex <span>/</span> ${{ tools: "Tiện ích học tập", elements: "Bảng tuần hoàn" }[active] ?? "Khám phá"}</span><a class="shell-home" href="/">Bảng tuần hoàn ↗</a>`;
 }
 export function focusDialog(dialog, previous = document.activeElement) {
   dialog.showModal();
@@ -125,7 +183,7 @@ export function focusDialog(dialog, previous = document.activeElement) {
     "close",
     () => {
       dialog.removeEventListener("keydown", handler);
-      previous?.focus();
+      if (!dialog.open) previous?.focus();
     },
     { once: true },
   );

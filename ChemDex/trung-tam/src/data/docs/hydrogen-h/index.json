@@ -20,6 +20,9 @@
     "Hiđro",
     "Hydrogen"
   ],
+  "substanceIds": [
+    "atom-H"
+  ],
   "editorialEvidence": {
     "language": "vi",
     "scope": "element",

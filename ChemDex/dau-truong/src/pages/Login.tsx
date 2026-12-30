@@ -42,6 +42,7 @@ export default function Login() {
             <FlaskConical className="text-slate-900 dark:text-white" size={32} />
           </div>
           <h1 className="text-3xl font-bold text-slate-900 dark:text-white text-center">ChemDex Arena</h1>
+          <button className="w-full p-3 text-cyan-700 dark:text-cyan-300 font-bold" onClick={()=>navigate('/practice')}>Luyện tập không cần đăng nhập →</button>
           <p className="text-slate-500 dark:text-slate-400 text-center mt-2">Đăng nhập bằng tài khoản ChemDex hiện có</p>
         </div>
 

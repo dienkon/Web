@@ -1,3 +1,4 @@
+import { Solubility } from "../../../src/StudyTables";
 import ToolBank from "../../../src/ToolBank";
 import IonLookup from "../../../src/IonLookup";
 import { useLayoutEffect } from "react";
@@ -5,15 +6,10 @@ export default function Page() {
   useLayoutEffect(initialize, []);
   return (
     <>
-      <a
-        href="../../"
-        className="fixed top-4 left-4 md:top-6 md:left-6 z-50 flex items-center justify-center w-10 h-10 bg-white rounded-full shadow-[0_2px_10px_rgb(0,0,0,0.06)] border border-slate-100 text-slate-400 hover:text-slate-800 hover:scale-105 active:scale-95 transition-all duration-200"
-      >
-        <i className="fa-solid fa-arrow-left" />
-      </a>
-      <main className="w-full max-w-md">
-        <ToolBank />
-        <div className="glass-effect rounded-[2rem] shadow-[0_8px_30px_rgb(0,0,0,0.04)] border border-white p-6 sm:p-8">
+      
+      <main className="w-full max-w-3xl">
+        <ToolBank title="Bảng tính tan & Quy tắc" />
+        <div className="glass-effect rounded-[2rem] shadow-[0_8px_30px_rgb(0,0,0,0.04)] border border-white p-3 sm:p-6">
           <div className="space-y-6">
             <div className="flex space-x-2 border-b border-slate-200">
               <button
@@ -31,6 +27,7 @@ export default function Page() {
             </div>
 
             <div id="rules" className="tab-content space-y-4">
+              <p className="text-sm">Ví dụ khi trộn dung dịch AgNO₃ và NaCl, Ag⁺ kết hợp với Cl⁻ tạo kết tủa trắng AgCl. Mở Bảng tra để đối chiếu từng cặp ion.</p>
               <ul className="space-y-3">
                 <li className="bg-emerald-50 text-emerald-900 p-3 rounded-xl border border-emerald-100 text-sm">
                   <span className="font-bold">
@@ -42,7 +39,7 @@ export default function Page() {
                 </li>
                 <li className="bg-emerald-50 text-emerald-900 p-3 rounded-xl border border-emerald-100 text-sm">
                   <span className="font-bold">
-                    2. Tất cả các muối Nitrat (NO₃⁻) và Axetat (CH₃COO⁻)
+                    2. Hầu hết các muối Nitrat (NO₃⁻) và Axetat (CH₃COO⁻)
                   </span>{" "}
                   đều <span className="font-bold text-emerald-700">dễ tan</span>
                   .
@@ -85,6 +82,7 @@ export default function Page() {
             </div>
 
             <div id="table" className="tab-content hidden space-y-4">
+              <Solubility />
               <IonLookup />
             </div>
           </div>

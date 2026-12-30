@@ -1,81 +1,7 @@
-import { lazy, Suspense, useEffect, useState } from "react";
+import { lazy, Suspense, useState } from "react";
 import { composition } from "./composition.mjs";
 const LocalIndex = lazy(() => import("./LocalIndex"));
-function Download() {
-  const [message, set] = useState("Đang kiểm tra bộ nhớ…");
-  const [downloading, setDownloading] = useState(false);
-  const [busy, lock] = useState(true);
-  async function send(action) {
-    if (import.meta.env.DEV || !navigator.serviceWorker) {
-      set("Tải gói trên bản build qua HTTPS hoặc localhost.");
-      return;
-    }
-    lock(true);
-    setDownloading(action === "tools-download");
-    const channel = new MessageChannel();
-    const timer = setTimeout(
-      () => {
-        channel.port1.close();
-        set("Chưa nhận được phản hồi. Thử tải lại trang.");
-        lock(false);
-      },
-      action === "tools-status" ? 12000 : 240000,
-    );
-    channel.port1.onmessage = ({ data }) => {
-      if (data.progress) {
-        set("Đã kiểm tra " + data.progress + "/" + data.total + " tệp");
-        return;
-      }
-      clearTimeout(timer);
-      channel.port1.close();
-      lock(false);
-      set(
-        data.cancelled ? "Đã hủy tải." : data.error
-          ? "Không tải được gói. Kiểm tra mạng và dung lượng trống rồi thử lại."
-          : (data.incomplete ? "Gói thiếu tệp. Tải lại để sửa" : data.update ? "Đang dùng gói cũ. Có bản cập nhật" : data.ready ? "Sẵn sàng ngoại tuyến" : "Chưa tải") +
-              " · " +
-              (data.bytes / 1e6).toFixed(1) +
-              " MB",
-      );
-    };
-    try {
-      const registration = await navigator.serviceWorker.ready;
-      registration.active.postMessage(action, [channel.port2]);
-    } catch {
-      clearTimeout(timer);
-      lock(false);
-      set("Trình duyệt chưa cho phép lưu ngoại tuyến.");
-    }
-  }
-  useEffect(() => {
-    send("tools-status");
-  }, []);
-  return (
-    <div>
-      <button
-        type="button"
-        className="button"
-        disabled={busy}
-        onClick={() => {
-          set("Đang tải…");
-          send("tools-download");
-        }}
-      >
-        Tải gói ngoại tuyến
-      </button>{" "}
-      {busy && downloading && (
-        <button type="button" className="button" onClick={async () => {
-          (await navigator.serviceWorker.ready).active?.postMessage("tools-cancel");
-        }}>Hủy tải</button>
-      )}
-      <span role="status">{message}</span>
-      <p>
-        Gồm 22 tiện ích, tra cứu và cấu trúc cục bộ. Xác minh Gemini, PubChem và
-        các ứng dụng lab cần kết nối riêng.
-      </p>
-    </div>
-  );
-}
+
 export default function OfflineTools() {
   const [query, set] = useState(
     () =>
@@ -92,8 +18,7 @@ export default function OfflineTools() {
         overflowWrap: "anywhere",
       }}
     >
-      <h2>Kho hóa học ngoại tuyến</h2>
-      <Download />
+      <h2>Tra cứu nhanh công thức &amp; kho phản ứng</h2>
       <form
         style={{ display: "flex", flexWrap: "wrap", gap: 8, margin: "12px 0" }}
         onSubmit={(e) => e.preventDefault()}

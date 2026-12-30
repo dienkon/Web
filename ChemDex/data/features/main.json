@@ -228,13 +228,13 @@
     },
     {
       "id": "doc-danh-phap",
-      "title": "Đọc danh pháp (AI)",
-      "description": "Đọc tên IUPAC và danh pháp thường của bất kỳ chất vô cơ, hữu cơ nào bằng AI.",
+      "title": "Tra cứu danh pháp",
+      "description": "Tra công thức, tên hệ thống và tên thường của các chất vô cơ, hữu cơ.",
       "href": "/tien-ich/tra-cuu/doc-danh-phap/",
       "category": "Tra cứu Lý thuyết",
       "icon": "fa-robot",
       "color": "emerald",
-      "keywords": ["đọc danh pháp", "danh pháp", "tên gọi", "ai", "iupac", "thường", "hữu cơ", "vô cơ"]
+      "keywords": ["đọc danh pháp", "danh pháp", "tên gọi", "iupac", "thường", "hữu cơ", "vô cơ"]
     },
     {
       "id": "bao-toan-electron",

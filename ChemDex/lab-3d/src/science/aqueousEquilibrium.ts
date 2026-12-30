@@ -54,7 +54,8 @@ export function solveAqueousEquilibrium(contents: readonly SubstanceContent[], v
   if (!Number.isFinite(volume_ml) || volume_ml <= 0 || !contents.length || !supportedAqueousTemperature(temperature_c)) return null;
   const liters = volume_ml / 1000;
   let phosphate = 0, acetic = 0, ammoniacal = 0, sulfuric = 0, fixedCharge = 0, carbonic = 0, calcium = 0;
-  let hasSolution = false;
+  let hasSolution = false, methylamine = 0, acidSulfate = 0, metalSulfate = 0;
+  let titration = false;
   for (const item of contents) {
     if (!Number.isFinite(item.moles) || item.moles < 0) return null;
     if (item.moles === 0) continue;
@@ -62,6 +63,9 @@ export function solveAqueousEquilibrium(contents: readonly SubstanceContent[], v
     const phase = item.phase ?? item.state ?? identity.phase;
     if (phase === 'g') continue;
     if (phase === 's') {
+      if (identity.formula === 'S') continue;
+      if (identity.formula === 'Fe(OH)3' && contents.some(c =>
+        c.moles > 0 && identifySpecies(c.formula).formula === 'CH3NH2')) continue;
       if (IGNORED_SOLIDS_IN_EQ.has(identity.formula.toLowerCase())) continue;
       return null;
     }
@@ -97,13 +101,28 @@ export function solveAqueousEquilibrium(contents: readonly SubstanceContent[], v
         acetic += concentration; break;
       case 'ch3coona': case 'nach3coo': case 'ch3cook': case 'kch3coo':
         acetic += concentration; fixedCharge += concentration; break;
+      case 'ch3nh2':
+        methylamine += concentration; break;
+      case '(ch3nh3)2so4':
+        methylamine += 2 * concentration; sulfuric += concentration; break;
+      case '[cu(ch3nh2)4](oh)2':
+        fixedCharge += 2 * concentration; break;
+      case 'ch3nh3cl':
+        methylamine += concentration; fixedCharge -= concentration; break;
       case 'nh3':
         ammoniacal += concentration; break;
       case 'nh4cl': case 'nh4no3':
         ammoniacal += concentration; fixedCharge -= concentration; break;
       case 'ch3coonh4': case 'nh4ch3coo':
         acetic += concentration; ammoniacal += concentration; break;
+      case 'kmno4':
+        titration = true; break;
+      case 'fe2(so4)3': case 'feso4': case 'mnso4':
+        titration = true;
+        metalSulfate += (formula === 'fe2(so4)3' ? 3 : 1) * concentration;
+        break;
       case 'h2so4':
+        acidSulfate += concentration;
         sulfuric += concentration; break;
       case 'nahso4': case 'khso4':
         sulfuric += concentration; fixedCharge += concentration; break;
@@ -124,7 +143,14 @@ export function solveAqueousEquilibrium(contents: readonly SubstanceContent[], v
     }
   }
   if (!hasSolution) return null;
-  const referenceTemperature_c = acetic > 0 || phosphate > 0 ? 25 : temperature_c;
+  // Formal ion balance only in acid excess. Near neutral pH the metal
+  // hydrolysis omitted by this model can dominate.
+  if (titration) {
+    if (acidSulfate < .01 || acidSulfate < metalSulfate || fixedCharge > acidSulfate) return null;
+    sulfuric += metalSulfate;
+    fixedCharge += 2 * metalSulfate;
+  }
+  const referenceTemperature_c = acetic > 0 || phosphate > 0 || methylamine > 0 ? 25 : temperature_c;
   const { waterKw, ammoniumKa, bisulfateKa } = aqueousConstantsAtTemperature(referenceTemperature_c)!;
   const { aceticKa } = AQUEOUS_CONSTANTS_25C;
   const carbonateConstants = carbonateConstantsAtTemperature(referenceTemperature_c)!;
@@ -142,6 +168,7 @@ export function solveAqueousEquilibrium(contents: readonly SubstanceContent[], v
   };
   const residual = (hydrogen: number) => hydrogen + fixedCharge
     + ammoniacal * hydrogen / (hydrogen + ammoniumKa)
+    + methylamine * hydrogen / (hydrogen + waterKw / 4.4e-4)
     - waterKw / hydrogen
     - acetic * aceticKa / (hydrogen + aceticKa)
     - sulfuric * (1 + bisulfateKa / (hydrogen + bisulfateKa)) - carbonCharge(hydrogen) - phosphateCharge(hydrogen);

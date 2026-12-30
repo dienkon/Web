@@ -19,7 +19,7 @@ interface Segment {
  * 2. Parses reaction conditions above arrows e.g., ->[t°], \xrightarrow{t°, xt}, -->[MnO2]
  * 3. Keeps equations baseline-aligned and handles LaTeX tokens cleanly
  */
-export function ChemText({ text, className = '', singleLine = true }: ChemTextProps) {
+export function ChemText({ text, className = '', singleLine = false }: ChemTextProps) {
   if (!text) return null;
 
   const segments = parseTextOrEquation(text);
@@ -28,8 +28,8 @@ export function ChemText({ text, className = '', singleLine = true }: ChemTextPr
     <div
       className={`${
         singleLine
-          ? 'flex flex-nowrap items-center overflow-x-auto whitespace-nowrap custom-scrollbar max-w-full py-1'
-          : 'inline-flex flex-wrap items-center gap-x-1'
+          ? 'inline-flex flex-nowrap items-center whitespace-nowrap gap-x-1 shrink-0 py-0.5'
+          : 'inline-flex max-w-full flex-wrap items-center gap-x-1.5 gap-y-1'
       } font-mono ${className}`}
     >
       {segments.map((segment, idx) => {
@@ -37,23 +37,20 @@ export function ChemText({ text, className = '', singleLine = true }: ChemTextPr
           return (
             <div
               key={idx}
-              className="inline-flex flex-col items-center justify-center mx-2 select-none shrink-0 align-middle relative min-w-[56px] self-center"
+              className="inline-flex flex-col items-center justify-center mx-1 select-none shrink-0 align-middle relative self-center"
             >
               {segment.condition ? (
                 <span className="text-[10px] md:text-xs font-bold text-amber-600 dark:text-amber-400 bg-amber-500/10 px-1.5 py-0.5 rounded border border-amber-500/30 whitespace-nowrap mb-0.5 font-sans leading-none z-10">
                   {segment.condition}
                 </span>
               ) : null}
-              <div className="w-full flex items-center justify-center relative min-w-[56px]">
+              <div className="w-full flex items-center justify-center relative">
                 {segment.symbol === '⇌' ? (
-                  <span className="text-cyan-600 dark:text-cyan-400 font-black text-xl md:text-2xl leading-none tracking-widest">
+                  <span className="text-cyan-800 dark:text-cyan-400 font-black text-xl md:text-2xl leading-none tracking-widest">
                     ⇌
                   </span>
                 ) : (
-                  <div className="w-full flex items-center h-4">
-                    <div className="flex-1 h-[2px] bg-cyan-600 dark:bg-cyan-400 rounded-full"></div>
-                    <div className="w-0 h-0 border-t-[5px] border-b-[5px] border-l-[8px] border-t-transparent border-b-transparent border-l-cyan-600 dark:border-l-cyan-400 shrink-0 ml-[-2px]"></div>
-                  </div>
+                  <span className="text-2xl font-bold text-cyan-700 dark:text-cyan-300 leading-none">→</span>
                 )}
               </div>
             </div>
@@ -70,14 +67,14 @@ export function ChemText({ text, className = '', singleLine = true }: ChemTextPr
 
         if (segment.type === 'text') {
           return (
-            <span key={idx} className="font-sans font-medium mx-1 shrink-0">
+            <span key={idx} className={`font-sans font-medium shrink-0 ${singleLine ? 'whitespace-nowrap' : 'max-w-full [overflow-wrap:anywhere]'}`}>
               {segment.text}
             </span>
           );
         }
 
         return (
-          <span key={idx} className="inline-flex items-baseline whitespace-nowrap shrink-0">
+          <span key={idx} className={`inline-block shrink-0 ${singleLine ? 'whitespace-nowrap' : 'max-w-full [overflow-wrap:anywhere]'}`}>
             {formatChemicalToken(segment.text)}
           </span>
         );
@@ -109,22 +106,47 @@ function parseTextOrEquation(input: string): Segment[] {
     .replace(/\$/g, '')
     .trim();
 
-  // 2. Pre-process arrows with conditions e.g. "->[t°]", "-> [t°]", "-->[t°, xt]", "->[ t° ]"
-  // Replace spaces inside condition brackets with non-breaking spaces so token splitting preserves conditions with spaces
-  cleaned = cleaned.replace(/\s*(?:-->|->|<=>|<->|=+|→|⇌)\s*\[\s*(.*?)\s*\]\s*/g, (_, cond) => {
-    const safeCond = cond.replace(/\s+/g, '\u00A0');
-    return ` __ARROW_COND__[${safeCond}]__ `;
-  });
+  // 2. Pre-process arrows with conditions e.g. "->[t°]", "-(t°)->", "-(H2SO4 đ, t°)<=>", "-->[t°, xt]"
+  cleaned = cleaned
+    .replace(/\s*-\(([^)]+)\)\s*(<=>|<->|⇌)\s*/g, (_, cond) => {
+      const safeCond = cond.trim().replace(/\s+/g, '\u00A0');
+      return ` __HARPOON_COND__[${safeCond}]__ `;
+    })
+    .replace(/\s*-\(([^)]+)\)\s*(?:-->|->|→)\s*/g, (_, cond) => {
+      const safeCond = cond.trim().replace(/\s+/g, '\u00A0');
+      return ` __ARROW_COND__[${safeCond}]__ `;
+    })
+    .replace(/\s*(<=>|<->|⇌)\s*\[\s*(.*?)\s*\]\s*/g, (_, _sym, cond) => {
+      const safeCond = cond.replace(/\s+/g, '\u00A0');
+      return ` __HARPOON_COND__[${safeCond}]__ `;
+    })
+    .replace(/\s*(?:-->|->|=+|→)\s*\[\s*(.*?)\s*\]\s*/g, (_, cond) => {
+      const safeCond = cond.replace(/\s+/g, '\u00A0');
+      return ` __ARROW_COND__[${safeCond}]__ `;
+    });
 
   // Handle simple arrows without conditions
   cleaned = cleaned.replace(/\s*(?:-->|->|=>|→)\s*/g, ' __ARROW__ ');
   cleaned = cleaned.replace(/\s*(?:<=>|<->|⇌)\s*/g, ' __HARPOON__ ');
 
-  const tokens = cleaned.split(/\s+/);
+  // Keep each blank next to its formula, including after a line wrap.
+  const tokens = cleaned.replace(/(^|\s)__\s+(?=[A-Z(])/g, '$1__').split(/[ \t\n\r]+/);
   const segments: Segment[] = [];
 
   for (let token of tokens) {
     if (!token) continue;
+
+    if (token.startsWith('__HARPOON_COND__[')) {
+      const match = token.match(/^__HARPOON_COND__\[(.*?)\]__$/);
+      const rawCond = match ? match[1].replace(/\u00A0/g, ' ') : '';
+      segments.push({
+        type: 'arrow',
+        text: token,
+        symbol: '⇌',
+        condition: rawCond,
+      });
+      continue;
+    }
 
     if (token.startsWith('__ARROW_COND__[')) {
       const match = token.match(/^__ARROW_COND__\[(.*?)\]__$/);
@@ -132,7 +154,7 @@ function parseTextOrEquation(input: string): Segment[] {
       segments.push({
         type: 'arrow',
         text: token,
-        symbol: token.includes('<=>') || token.includes('<->') ? '⇌' : '→',
+        symbol: '→',
         condition: rawCond,
       });
       continue;
@@ -214,7 +236,7 @@ function formatChemicalToken(token: string): React.ReactNode[] {
 
   if (coefficient) {
     nodes.push(
-      <span key="coef" className="font-extrabold text-amber-500 dark:text-amber-400 mr-1 text-[1em]">
+      <span key="coef" className="font-extrabold text-amber-800 dark:text-amber-300 mr-1 text-[1em]">
         {coefficient}
       </span>
     );
@@ -272,14 +294,14 @@ function formatChemicalToken(token: string): React.ReactNode[] {
     if (isStateModifier(chunk)) {
       const stateText = chunk.slice(1, -1);
       nodes.push(
-        <sub key={i} className="text-[0.65em] font-black text-amber-500 dark:text-amber-400 relative top-[0.25em] ml-0.5 uppercase tracking-tighter">
+        <sub key={i} className="text-[0.65em] font-black text-amber-800 dark:text-amber-300 relative top-[0.25em] ml-0.5 uppercase tracking-tighter">
           {stateText}
         </sub>
       );
       prevCanHaveSubscript = false;
     } else if (chunk === '^' || chunk === '↑') {
       nodes.push(
-        <sup key={i} className="text-amber-500 font-extrabold ml-0.5 text-[0.75em]">
+        <sup key={i} className="text-amber-800 dark:text-amber-300 font-extrabold ml-0.5 text-[0.75em]">
           ↑
         </sup>
       );
@@ -293,14 +315,14 @@ function formatChemicalToken(token: string): React.ReactNode[] {
       prevCanHaveSubscript = false;
     } else if (chunk.startsWith('^')) {
       nodes.push(
-        <sup key={i} className="text-[0.7em] font-extrabold text-amber-500 ml-[1px]">
+        <sup key={i} className="text-[0.7em] font-extrabold text-amber-800 dark:text-amber-300 ml-[1px]">
           {chunk.slice(1)}
         </sup>
       );
       prevCanHaveSubscript = false;
     } else if (/^\d+$/.test(chunk) && prevCanHaveSubscript) {
       nodes.push(
-        <sub key={i} className="text-[0.75em] font-bold text-cyan-600 dark:text-cyan-300 relative top-[0.15em] mx-[0.5px]">
+        <sub key={i} className="text-[0.75em] font-bold text-cyan-800 dark:text-cyan-300 relative top-[0.15em] mx-[0.5px]">
           {chunk}
         </sub>
       );

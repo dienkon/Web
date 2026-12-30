@@ -36,8 +36,15 @@ export default defineConfig({
         if (home) css.push("/css/app.css", "/vendor/katex/katex.min.css");
         if (route === "/tien-ich/cau-truc-3d/")
           css.unshift("/css/element-profile.css");
-        css.push("/platform/sidebar.css");
+        css.push("/css/offline-fonts.css", "/platform/sidebar.css");
         return [
+          {
+            tag: "script",
+            attrs: { id: "chemdex-theme-boot" },
+            children:
+              '(()=>{let theme="dark";try{for(const key of ["chemdex:theme","chemdex_doc_theme","chem_theme"]){const raw=localStorage.getItem(key);if(raw==="light"||raw===\'"light"\'){theme="light";break}if(raw==="dark"||raw===\'"dark"\')break}}catch{}const el=document.documentElement;el.dataset.theme=theme;el.classList.toggle("dark",theme==="dark");el.classList.toggle("cd-light-mode",theme==="light");el.classList.toggle("light-mode",theme==="light")})()',
+            injectTo: "head-prepend",
+          },
           ...css.map((href) => ({
             tag: "link",
             attrs: { rel: "stylesheet", href },

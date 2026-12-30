@@ -86,8 +86,8 @@ export const NumericGame: React.FC<NumericGameProps> = ({
             value={value}
             disabled={disabled}
             onChange={e => setValue(e.target.value)}
-            placeholder="Nhập số đáp án (VD: 12.5 hoặc 3/4)..."
-            className="w-full h-14 pl-4 pr-16 text-xl font-bold tracking-wide text-center bg-white dark:bg-slate-900 border-2 border-cyan-500/50 focus:border-cyan-500 rounded-2xl shadow-md outline-none text-slate-800 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 disabled:opacity-60 transition-all"
+            aria-label="Đáp án dạng số" placeholder="Đáp án"
+            className="w-full h-14 pl-2 pr-16 text-base md:text-xl font-bold tracking-wide text-center bg-white dark:bg-slate-900 border-2 border-cyan-500/50 focus:border-cyan-500 rounded-2xl shadow-md outline-none text-slate-800 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 disabled:opacity-60 transition-all"
           />
 
           {question.unit && (

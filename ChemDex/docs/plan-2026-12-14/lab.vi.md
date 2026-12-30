@@ -2,7 +2,24 @@
 
 [Quay lại kế hoạch](README.md) · L1–L7 · Thứ tự ưu tiên bắt đầu từ thao tác tay, phép đo và khả năng khôi phục phiên.
 
-## 1. Sai lệch cần sửa trước
+## Kiểm tra pipet ngày 19/12/2026
+
+[Kịch bản pipet](../../lab-3d/scripts/auditPipettePresentationBrowser.mjs) đạt 13/13 điều kiện trên cả Chrome và Edge. Trong lúc tạm dừng, đổi lựa chọn sang bình B và chuyển sang nhiệt kế vẫn giữ tia ở bình A. Khi đã nhận hết 1 mL, cấp tiếp 0,12 mL thành ba giọt 0,05, 0,05 và 0,02 mL. Một lượt riêng kiểm tra đặt lại bàn khi mẫu còn đang bay.
+
+| Trình duyệt | Nước còn trong A (mL) | Nước đã bay hơi (mL) | Trong B (mL) | Còn đang chuyển (mL) |
+| --- | ---: | ---: | ---: | ---: |
+| Chrome | 1,1198855383 | 0,0001144617 | 0 | 0 |
+| Edge | 1,1198880525 | 0,0001119475 | 0 | 0 |
+
+Hai điều kiện cũ chỉ cộng lượng còn trong bình và lượng đang chuyển. Bài thử mới đọc thêm `evaporated_ml` do bước nhiệt ghi nhận, kiểm riêng khối lượng và thể tích với sai số dưới 10⁻⁸, đồng thời yêu cầu không có tràn. Phép quy đổi 1 g/mL chỉ áp dụng cho mẫu nước trong bài này. Bảy tệp kiểm thử liên quan đạt 89/89 và TypeScript không báo lỗi.
+
+## Kết quả kiểm thử ngày 17/12/2026
+
+- [Chrome 1440 × 960](../../lab-3d/scripts/auditBuretteDeliveryBrowser.mjs) đạt 20/20 điều kiện. Với phần cuối 0,02 mL KMnO₄ 0,2 M, vòi đã hết dung dịch và 4 × 10⁻⁶ mol nằm trong giọt. Bình chưa nhận chất, chưa có điểm chuẩn độ. Khi tạm dừng và chọn bình khác, giọt vẫn hướng về bình ban đầu. Sau va chạm chỉ có một điểm. Đã kiểm hoàn tác, làm lại, tải lại trang, nạp và xả, di chuyển giá, lỗi console và cảnh báo shader.
+- [Chrome cảm ứng 390 × 844](../../lab-3d/scripts/auditBuretteMobileProduction.mjs) chạy bản dựng Vite. Trong cùng lượt xử lý với nút nhả giọt, sự kiện `pagehide` lưu 49,95 mL ở nguồn, 0,05 mL trên đường đi, 0 mL ở bình và chưa có điểm. Sau va chạm, bản lưu có đúng một điểm 0,05 mL và không còn giọt đang rơi. Đã kiểm xuất 1.000 dòng, khoảng trống pH, độ dốc và tách các lượt chuẩn độ.
+- Hai kịch bản đều dành chỗ cho bình nón trước khi căn dưới vòi. Bản máy tính dời cốc, bản cảm ứng dời giá. Bài thử cảm ứng dùng Chrome trên Windows. Cần đo thêm trên thiết bị thật trước khi kết luận về tốc độ khung hình.
+
+## 1. Sai lệch ghi nhận ban đầu
 
 | Vị trí tính từ `lab-3d/src/` | Hành vi được kiểm tra trong mã | Hậu quả cần kiểm thử trong giao diện |
 | --- | --- | --- |

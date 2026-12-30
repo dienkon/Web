@@ -307,14 +307,21 @@ export function createCanvasViewer(host, model, onPick) {
     ctx.fillText('Kéo tự do 360° · Cuộn để thu/phóng · Nhấp đúp để đặt lại', 14, h - 14);
   }
 
+  let inViewport=true;
+  const observer=typeof IntersectionObserver==='undefined'?null:new IntersectionObserver(([entry])=>{
+    inViewport=entry.isIntersecting;
+    if(inViewport)ensureLoop();
+  });
+  observer?.observe(canvas);
   function ensureLoop() {
-    if (rafId) return;
+    if (rafId || !inViewport) return;
     lastFrameAt = performance.now();
     rafId = requestAnimationFrame(tick);
   }
 
   function tick(now) {
     rafId = null;
+    if (!inViewport) return;
     const dt = Math.min(Math.max((now - (lastFrameAt || now)) / 1000, 1 / 240), 0.05);
     lastFrameAt = now;
     let needsMore = false;
@@ -398,7 +405,7 @@ export function createCanvasViewer(host, model, onPick) {
     }
 
     moved ||= Math.abs(dx) + Math.abs(dy) > 2;
-    const scale = 2.6 / Math.max(Math.min(logicalW, logicalH), 220);
+    const scale = 3.8 / Math.max(Math.min(logicalW, logicalH), 220);
     const dYaw = dx * scale;
     const dPitch = dy * scale;
     rot = orthonormalize(mul3(makeRotX(dPitch), mul3(makeRotY(dYaw), rot)));
@@ -461,6 +468,11 @@ export function createCanvasViewer(host, model, onPick) {
       options = next;
       draw();
     },
+    turn: degrees => {
+      velYaw = velPitch = 0;
+      rot = orthonormalize(mul3(makeRotY(degrees * Math.PI / 180), rot));
+      draw();
+    },
     spin: (enabled) => {
       spinning = Boolean(enabled);
       if (spinning) ensureLoop();
@@ -477,6 +489,7 @@ export function createCanvasViewer(host, model, onPick) {
     destroy: () => {
       spinning = false;
       activePointers.clear();
+      observer?.disconnect();
       if (rafId) cancelAnimationFrame(rafId);
       canvas.remove();
     },

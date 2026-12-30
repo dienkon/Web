@@ -81,6 +81,7 @@ export const VesselInspector: React.FC = () => {
     togglePhMeterPower,
     calibratePhMeter,
     setMobilePanel,
+    toggleDesktopRight,
     language,
     catalogReady,
   } = useLabStore(
@@ -122,6 +123,7 @@ export const VesselInspector: React.FC = () => {
       togglePhMeterPower: s.togglePhMeterPower,
       calibratePhMeter: s.calibratePhMeter,
       setMobilePanel: s.setMobilePanel,
+      toggleDesktopRight: s.toggleDesktopRight,
       language: s.language,
       catalogReady: s.catalogReady,
     }))
@@ -133,6 +135,13 @@ export const VesselInspector: React.FC = () => {
   const [addAmount, setAddAmount] = useState<number>(25);
   const [isAiAnalyzing, setIsAiAnalyzing] = useState<boolean>(false);
   const [showUvVis, setShowUvVis] = useState<boolean>(false);
+  const [showFullThermo, setShowFullThermo] = useState<boolean>(true);
+  const closeInspector = () => {
+    setMobilePanel(null);
+    if (typeof window !== 'undefined' && window.innerWidth >= 1024) {
+      toggleDesktopRight(false);
+    }
+  };
 
   const allEquipment = useMemo(() => Object.values(equipment), [equipment]);
   const selectedItem = selectedEquipmentId ? equipment[selectedEquipmentId] : null;
@@ -197,6 +206,49 @@ export const VesselInspector: React.FC = () => {
     );
   }, [activeTab, titratedVessel]);
 
+  const vesselThermo = useMemo(() => {
+    if (!selectedItem || !selectedItem.isContainer || selectedItem.volume_ml <= 0.05) return null;
+    const T_c = selectedItem.temperature_c;
+    const T_K = T_c + 273.15;
+    const vol_L = Math.max(1e-5, selectedItem.volume_ml / 1000);
+    const pKw = Math.max(12.2, Math.min(15.0, 14.0 - 0.032 * (T_c - 25)));
+    const ph = Math.max(0, Math.min(14, selectedItem.ph));
+    const pOH = Math.max(0, pKw - ph);
+    const hConc = Math.pow(10, -ph);
+    const ohConc = Math.pow(10, -pOH);
+    const I = conductivityTelemetry?.ionicStrength_M ?? 0;
+    const sqrtI = Math.sqrt(Math.max(0, I));
+    const A_dh = 0.509 * Math.pow(298.15 / Math.max(250, T_K), 1.5);
+    const logGamma = -A_dh * (sqrtI / (1 + sqrtI) - 0.3 * Math.min(I, 2.5));
+    const gammaMean = Math.max(0.15, Math.min(1.5, Math.pow(10, logGamma)));
+    const soluteMoles = selectedItem.contents
+      .filter((c) => c.formula !== 'H2O' && c.state !== 's' && c.state !== 'g')
+      .reduce((sum, c) => sum + Math.max(0, c.moles), 0);
+    const effSoluteMolarity = Math.max(soluteMoles / vol_L, I * 1.15);
+    const phi = Math.max(0.72, Math.min(1.35, 1 - 0.18 * sqrtI + 0.06 * I));
+    const waterMass_kg = Math.max(0.001, (selectedItem.volume_ml * (selectedItem.density_g_ml ?? 1.0)) / 1000);
+    const effMolality = (effSoluteMolarity * vol_L) / waterMass_kg;
+    const waterActivity = Math.max(0.1, Math.min(1.0, Math.exp(-phi * 0.018015 * effMolality)));
+    const pSatPure_kPa = 0.133322 * Math.pow(10, 8.07131 - 1730.63 / (233.426 + Math.max(0, Math.min(150, T_c))));
+    const vaporPressure_kPa = pSatPure_kPa * waterActivity;
+    const deltaTb = 0.512 * effMolality * phi;
+    const deltaTf = 1.86 * effMolality * phi;
+    const osmoticPressure_atm = phi * effSoluteMolarity * 0.082057 * T_K;
+    return {
+      pOH,
+      hConc,
+      ohConc,
+      ionicStrength_M: I,
+      gammaMean,
+      waterActivity,
+      vaporPressure_kPa,
+      boilingPoint_c: 100 + deltaTb,
+      freezingPoint_c: 0 - deltaTf,
+      osmoticPressure_atm,
+      conductivity_mS_cm: conductivityTelemetry?.conductivity_mS_cm ?? 0,
+    };
+  }, [selectedItem, conductivityTelemetry]);
+
   if (!selectedItem) {
     return (
       <div className="w-full h-full bg-white border-l border-slate-200 flex flex-col select-none">
@@ -204,7 +256,7 @@ export const VesselInspector: React.FC = () => {
           <span className="text-xs font-bold text-slate-700">{vi ? 'Thông số bình' : 'Inspector'}</span>
           <button
             type="button"
-            onClick={() => setMobilePanel(null)}
+            onClick={closeInspector}
             className="p-1 rounded-lg text-slate-500 hover:bg-slate-200 cursor-pointer"
             aria-label="Close inspector"
           >
@@ -285,7 +337,7 @@ export const VesselInspector: React.FC = () => {
           </button>
           <button
             type="button"
-            onClick={() => setMobilePanel(null)}
+            onClick={closeInspector}
             className="p-1.5 text-slate-400 hover:text-slate-700 hover:bg-slate-200 rounded-lg cursor-pointer"
             aria-label="Close inspector"
           >
@@ -365,7 +417,7 @@ export const VesselInspector: React.FC = () => {
                     <span>pH</span>
                   </div>
                   <p className="text-base font-mono font-bold text-slate-900 mt-0.5">
-                    {selectedItem.ph.toFixed(2)}
+                    {selectedItem.mysteryHidden ? '?.??' : selectedItem.ph.toFixed(2)}
                   </p>
                 </div>
               )}
@@ -398,6 +450,67 @@ export const VesselInspector: React.FC = () => {
                     {(selectedItem.density_g_ml ?? 1.0).toFixed(3)} g/mL
                   </span>
                 </div>
+              </div>
+            )}
+
+            {/* Comprehensive Physical-Chemistry & Thermodynamic Telemetry */}
+            {vesselThermo && !selectedItem.mysteryHidden && (
+              <div className="rounded-xl bg-gradient-to-br from-sky-50/75 to-indigo-50/40 border border-sky-200/80 overflow-hidden">
+                <button
+                  type="button"
+                  onClick={() => setShowFullThermo((v) => !v)}
+                  className="w-full px-2.5 py-2 flex items-center justify-between text-[11px] font-bold text-sky-900 hover:bg-sky-100/50 transition-colors cursor-pointer"
+                >
+                  <span className="flex items-center gap-1.5">
+                    <Zap className="w-3.5 h-3.5 text-sky-600" />
+                    <span>{vi ? 'Thông số Hóa lý & Nhiệt động' : 'Full PhysChem Telemetry'}</span>
+                  </span>
+                  {showFullThermo ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
+                </button>
+                {showFullThermo && (
+                  <div className="px-2.5 pb-2.5 pt-1 grid grid-cols-2 gap-x-3 gap-y-1 text-[10.5px] border-t border-sky-200/60">
+                    <div className="flex justify-between">
+                      <span className="text-slate-500">pOH:</span>
+                      <span className="font-mono font-semibold text-slate-800">{vesselThermo.pOH.toFixed(2)}</span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-slate-500">[H⁺]:</span>
+                      <span className="font-mono font-semibold text-slate-800">{vesselThermo.hConc.toExponential(1)} M</span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-slate-500">{vi ? 'Lực ion I:' : 'Ionic I:'}</span>
+                      <span className="font-mono font-semibold text-slate-800">{vesselThermo.ionicStrength_M.toFixed(3)} M</span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-slate-500">γ± / a_w:</span>
+                      <span className="font-mono font-semibold text-slate-800">
+                        {vesselThermo.gammaMean.toFixed(2)} / {vesselThermo.waterActivity.toFixed(3)}
+                      </span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-slate-500">{vi ? 'Độ dẫn κ:' : 'Cond. κ:'}</span>
+                      <span className="font-mono font-semibold text-teal-800">{vesselThermo.conductivity_mS_cm.toFixed(2)} mS/cm</span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-slate-500">{vi ? 'Áp suất hơi:' : 'P_vap:'}</span>
+                      <span className="font-mono font-semibold text-slate-800">{vesselThermo.vaporPressure_kPa.toFixed(2)} kPa</span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-slate-500">{vi ? 'Điểm sôi T_b:' : 'Boiling T_b:'}</span>
+                      <span className="font-mono font-semibold text-orange-700">{vesselThermo.boilingPoint_c.toFixed(2)} °C</span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-slate-500">{vi ? 'Đông đặc T_f:' : 'Freeze T_f:'}</span>
+                      <span className="font-mono font-semibold text-sky-700">{vesselThermo.freezingPoint_c.toFixed(2)} °C</span>
+                    </div>
+                    <div className="flex justify-between col-span-2 pt-0.5 border-t border-sky-200/50">
+                      <span className="text-slate-500">{vi ? 'Áp suất thẩm thấu Π:' : 'Osmotic Pressure Π:'}</span>
+                      <span className="font-mono font-semibold text-indigo-800">
+                        {vesselThermo.osmoticPressure_atm.toFixed(2)} atm
+                      </span>
+                    </div>
+                  </div>
+                )}
               </div>
             )}
 
@@ -836,9 +949,20 @@ export const VesselInspector: React.FC = () => {
               <div>
                 <div className="flex items-center justify-between text-[11px] font-bold text-slate-600 uppercase tracking-wider mb-1.5">
                   <span>{vi ? 'Thành phần chất' : 'Composition'}</span>
-                  <span className="font-mono text-slate-400">{selectedItem.contents.length}</span>
+                  <span className="font-mono text-slate-400">
+                    {selectedItem.mysteryHidden ? '?' : selectedItem.contents.length}
+                  </span>
                 </div>
-                {selectedItem.contents.length === 0 ? (
+                {selectedItem.mysteryHidden ? (
+                  <div className="p-3 rounded-xl bg-indigo-50/80 border border-indigo-200 text-xs text-indigo-900 space-y-1">
+                    <div className="font-extrabold">
+                      🔒 Lọ mất nhãn {selectedItem.mysterySlot} — Thành phần đang được ẩn
+                    </div>
+                    <p className="text-[11px] leading-relaxed opacity-90">
+                      Hãy kéo thả thuốc thử từ thanh nhiệm vụ (hoặc Kho hóa chất), dùng Giấy quỳ tím, hoặc Đèn Bunsen để quan sát hiện tượng thực tế và xác định chất!
+                    </p>
+                  </div>
+                ) : selectedItem.contents.length === 0 ? (
                   <p className="text-xs text-slate-400 italic">
                     {vi ? 'Bình trống.' : 'Vessel is empty.'}
                   </p>
@@ -912,7 +1036,7 @@ export const VesselInspector: React.FC = () => {
             )}
 
             {/* Analytical Telemetry: Electrical Conductivity & Virtual UV-Vis Spectrum */}
-            {selectedItem.isContainer && conductivityTelemetry && (
+            {selectedItem.isContainer && conductivityTelemetry && !selectedItem.mysteryHidden && (
               <div className="pt-2 border-t border-slate-200 space-y-2">
                 <div className="p-2.5 rounded-xl bg-teal-50/60 border border-teal-200/80 space-y-1.5 text-xs">
                   <div className="flex items-center justify-between gap-2">
@@ -1185,11 +1309,11 @@ export const VesselInspector: React.FC = () => {
               )}
             </div>
 
-            {/* AI Gemini 3.5 Predictor */}
+            {/* AI Chemistry Tutor */}
             <div className="p-3 rounded-xl bg-gradient-to-br from-indigo-50/90 to-white border border-indigo-200/80 space-y-2">
               <div className="flex items-center gap-1.5 text-xs font-bold text-indigo-900">
                 <Sparkles className="w-3.5 h-3.5 text-indigo-600" />
-                <span>{vi ? 'Phân tích AI Gemini 3.5' : 'Gemini 3.5 Reaction Tutor'}</span>
+                <span>{vi ? 'Phân tích bằng Trợ lý AI' : 'AI Reaction Tutor'}</span>
               </div>
               <button
                 type="button"

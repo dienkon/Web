@@ -10,6 +10,7 @@ import { SidebarInventory } from './components/inventory/SidebarInventory';
 import { Workbench } from './components/workspace/Workbench';
 import { VesselInspector } from './components/inspector/VesselInspector';
 import { GuidedExperimentHUD } from './components/experiments/GuidedExperimentHUD';
+import { UnknownWorkbenchHUD } from './components/experiments/UnknownWorkbenchHUD';
 import { AutoShowcaseWorkspace } from './components/experiments/AutoShowcaseWorkspace';
 import { BottomTray } from './components/layout/BottomTray';
 import { TransferModal } from './components/workspace/TransferModal';
@@ -91,6 +92,8 @@ export const App: React.FC = () => {
     setPresentationMode,
     mobilePanel,
     setMobilePanel,
+    desktopLeftOpen,
+    desktopRightOpen,
     language,
   } = useLabStore(
     useShallow((s) => ({
@@ -113,6 +116,8 @@ export const App: React.FC = () => {
       setPresentationMode: s.setPresentationMode,
       mobilePanel: s.mobilePanel,
       setMobilePanel: s.setMobilePanel,
+      desktopLeftOpen: s.desktopLeftOpen,
+      desktopRightOpen: s.desktopRightOpen,
       language: s.language,
     }))
   );
@@ -153,6 +158,8 @@ export const App: React.FC = () => {
     <div
       className="lab-app flex flex-col w-screen h-[100dvh] bg-slate-50 text-slate-900 font-sans overflow-hidden"
       data-mobile-panel={mobilePanel ?? ''}
+      data-desktop-left={String(desktopLeftOpen)}
+      data-desktop-right={String(desktopRightOpen)}
     >
       {!isPresentationMode && (
         <>
@@ -174,6 +181,7 @@ export const App: React.FC = () => {
         <main className="flex-1 relative flex flex-col h-full min-w-0 overflow-hidden">
           <ErrorBoundary scope="workbench" language={language}>
             <GuidedExperimentHUD />
+            <UnknownWorkbenchHUD />
             <AutoShowcaseWorkspace />
             <Workbench />
             {!isPresentationMode && <BottomTray />}
@@ -213,13 +221,16 @@ export const App: React.FC = () => {
           className="fixed z-50 pointer-events-none px-3 py-1.5 rounded-xl bg-slate-900/92 text-white text-xs font-bold shadow-2xl border border-slate-700 flex items-center gap-2 -translate-x-1/2 -translate-y-full"
           style={{ left: `${clientX}px`, top: `${clientY - 10}px` }}
         >
-          {activeDrag.kind === 'chemical' ? (
+          {activeDrag.kind === 'chemical' || activeDrag.kind === 'unknown_reagent' ? (
             <>
               <span
                 className="w-3 h-3 rounded-full border border-white/70"
                 style={{ backgroundColor: activeDrag.colorHex }}
               />
               <span className="font-mono">{activeDrag.formula}</span>
+              {activeDrag.kind === 'unknown_reagent' && (
+                <span className="text-[10px] text-sky-300 font-sans">· Thả vào Lọ A–D</span>
+              )}
             </>
           ) : (
             <>

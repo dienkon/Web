@@ -1,3 +1,5 @@
+import { useShallow } from 'zustand/react/shallow';
+import { stockReceiverProblem } from '../handling/stockDoseTarget';
 import React, { useEffect, useMemo, useState } from 'react';
 import { Scissors, Wrench, Hand, ArrowDownToLine, X, Trash2, Sparkles, Undo2, Focus } from 'lucide-react';
 import { useAppStore, getChemical } from '../store/useAppStore';
@@ -26,8 +28,7 @@ export const SpecimenPrepHUD = React.memo(function SpecimenPrepHUD() {
 const SpecimenPrepHUDInner = React.memo(function SpecimenPrepHUDInner() {
   const benchPrep = useAppStore(state => state.benchPrep);
   const benchPrepHudOpen = useAppStore(state => state.benchPrepHudOpen);
-  const vessels = useAppStore(state => state.vessels);
-  const vesselIds = useAppStore(state => state.vesselIds);
+
   const selectedVesselId = useAppStore(state => state.selectedVesselId);
   const language = useAppStore(state => state.language);
   const selectPrepPiece = useAppStore(state => state.selectPrepPiece);
@@ -44,18 +45,20 @@ const SpecimenPrepHUDInner = React.memo(function SpecimenPrepHUDInner() {
   const [targetId, setTargetId] = useState<string>('');
   const [sheenPct, setSheenPct] = useState<number>(0);
 
-  const openVessels = useMemo(
-    () => vesselIds
-      .map(id => vessels[id])
-      .filter(v => v && !v.isShattered && !v.isSealed && !v.id.startsWith('lesson_vessel_') && v.type !== 'hot_plate'),
-    [vesselIds, vessels],
-  );
+  // Changes to a grain's position or reaction progress must not rebuild the entire prep panel.
+  const targets = useAppStore(useShallow(state=>state.vesselIds.flatMap(id=>{
+    const v=state.vessels[id];
+    return v && !stockReceiverProblem(v,'solid') ? [id,v.name] : [];
+  })));
+  const openVessels=useMemo(()=>Array.from({length:targets.length/2},(_,i)=>({
+    id:targets[2*i],name:targets[2*i+1],
+  })),[targets]);
 
   useEffect(() => {
     if (selectedVesselId && openVessels.some(v => v.id === selectedVesselId)) {
       setTargetId(selectedVesselId);
-    } else if ((!targetId || !openVessels.some(v => v.id === targetId)) && openVessels.length > 0) {
-      setTargetId(openVessels[0].id);
+    } else if (!targetId || !openVessels.some(v => v.id === targetId)) {
+      setTargetId(openVessels[0]?.id ?? '');
     }
   }, [selectedVesselId, openVessels, targetId]);
 
@@ -135,7 +138,7 @@ const SpecimenPrepHUDInner = React.memo(function SpecimenPrepHUDInner() {
   return (
     <div
       data-testid="specimen-prep-hud"
-      className="absolute top-14 left-3 z-30 w-[324px] max-w-[calc(100%-1.5rem)] max-h-[calc(100%-4.5rem)] overflow-y-auto rounded-2xl border border-slate-200/90 bg-white/95 backdrop-blur-md shadow-[0_14px_40px_rgba(15,23,42,0.12)] text-slate-800 p-3.5 space-y-2.5"
+      className="absolute top-14 left-3 z-30 w-[324px] max-w-[calc(100%-1.5rem)] max-h-[32%] md:max-h-[calc(100%-4.5rem)] overflow-y-auto rounded-2xl border border-slate-200/90 bg-white/95 backdrop-blur-md shadow-[0_14px_40px_rgba(15,23,42,0.12)] text-slate-800 p-3.5 space-y-2.5"
     >
       {/* Header */}
       <div className="flex items-start justify-between gap-2">
@@ -155,7 +158,7 @@ const SpecimenPrepHUDInner = React.memo(function SpecimenPrepHUDInner() {
           <p className="mt-0.5 text-[11px] text-slate-500">
             <span className="font-mono font-bold text-sky-700">{activePiece.formula}</span>
             {' · '}
-            {isEn ? chemical?.name_en : chemical?.name_vi}
+            {activePiece.formula==='Fe' ? (isEn?'Iron wire':'Dây sắt') : isEn ? chemical?.name_en : chemical?.name_vi}
           </p>
         </div>
         <div className="flex items-center gap-1">

@@ -141,15 +141,50 @@ export function buildStudyReferences() {
     ];
     visualIndex[doc.slug ?? doc.id] = { formula, modelId: model?.id ?? null, kind: model?.kind ?? null, source: model?.structure?.source ?? null, provenance: model?.structure?.provenance ?? null, ...(model?.isomerGroup?{isomerGroup:model.isomerGroup}:{}), crystals };
   }
-  fs.writeFileSync('shared/substance-visuals.generated.json', JSON.stringify(visualIndex, null, 2) + '\n');
+const safeWrite = (file, text) => {
+  fs.mkdirSync(path.dirname(file), { recursive: true });
+  if (fs.existsSync(file)) {
+    try {
+      if (fs.readFileSync(file, 'utf8') === text) return;
+    } catch {}
+  }
+  for (let attempt = 0; attempt < 8; attempt++) {
+    try {
+      fs.writeFileSync(file, text);
+      return;
+    } catch (err) {
+      if (attempt === 7) throw err;
+      const until = Date.now() + 80 * (attempt + 1);
+      while (Date.now() < until) {}
+    }
+  }
+};
+  safeWrite('shared/substance-visuals.generated.json', JSON.stringify(visualIndex, null, 2) + '\n');
   const crystalLinks = {};
   for (const record of Object.values(visualIndex)) {
     if (!record.modelId || !record.crystals.length) continue;
     crystalLinks[record.modelId] ??= [];
     for (const crystal of record.crystals) if (!crystalLinks[record.modelId].includes(crystal.id)) crystalLinks[record.modelId].push(crystal.id);
   }
-  fs.writeFileSync('shared/crystal-links.generated.json', JSON.stringify(crystalLinks, null, 2) + '\n');
+  safeWrite('shared/crystal-links.generated.json', JSON.stringify(crystalLinks, null, 2) + '\n');
+  const curatedIonKeys = {
+    769: 'HCO3-',
+    19660: 'CO3^2-',
+    1117: 'SO4^2-',
+    223: 'NH4+',
+    961: 'OH-',
+    943: 'NO3-',
+    946: 'NO2-',
+  };
   for (const compound of compounds) {
+    if (compound.kind === 'ion') {
+      const ionKey = curatedIonKeys[compound.cid];
+      if (ionKey && links[compound.id]) {
+        const doc = allDocs.find(d => d.id === links[compound.id]);
+        if (doc) result.formulas[ionKey] = doc.slug ?? doc.id;
+      }
+      continue; // Free ions require explicit charge keys; never collide with neutral formulas.
+    }
     if (compound.formula && links[compound.id] && !result.formulas[compound.formula]) {
       const doc = allDocs.find(d => d.id === links[compound.id]);
       if (doc) result.formulas[compound.formula] = doc.slug ?? doc.id;
@@ -179,7 +214,7 @@ export function buildStudyReferences() {
     const {content, ...meta} = historicalProfile({name, records, slug, anonymous, formulas: result.formulas, photos, elements});
     const target = path.join('trung-tam/src/data', meta.documentPath);
     fs.mkdirSync(path.dirname(target), { recursive: true });
-    fs.writeFileSync(target, JSON.stringify({ ...meta, content }, null, 2) + '\n');
+    safeWrite(target, JSON.stringify({ ...meta, content }, null, 2) + '\n');
     metadata.push(meta);
   }
   // Referenced contributors need a profile too, even when they are not the
@@ -208,10 +243,10 @@ export function buildStudyReferences() {
     const editorialEvidence = {language: 'vi', scope: 'chemical-family', contextLabel: 'Phép đo khối lượng và tính lượng chất', reviewBasis: 'source-read-2026-11-15', story: {status: 'documented', section: `## ${sections[0].heading}`, sources: selection.sources.map(source => source.url)}, application: selection.slug === 'nha-khoa-hoc-antoine-lavoisier' ? {status: 'documented', section: '## Từ phép cân đến tính lượng nguyên liệu', sources: [sources.at(-1).url]} : {status: 'missing', sources: [], reason: 'Chưa có phần ứng dụng được biên tập riêng.'}};
     const meta = {id:slug,slug,documentPath:`docs/${slug}/index.json`,title:selection.title,author:'Ban biên tập ChemDex',category:'tieusu',summary:selection.summary,image,tags:['Lịch sử hóa học'],aliases:selection.aliases,documentKind:'biography',readingMinutes:Math.max(2,Math.ceil(finalContent.split(/\s+/).length/180)),editorialEvidence};
     const target=path.join('trung-tam/src/data',meta.documentPath);
-    fs.mkdirSync(path.dirname(target),{recursive:true});fs.writeFileSync(target,JSON.stringify({...meta,content:finalContent},null,2)+'\n');
+    fs.mkdirSync(path.dirname(target),{recursive:true});safeWrite(target,JSON.stringify({...meta,content:finalContent},null,2)+'\n');
     metadata.push(meta);
   }
-  fs.writeFileSync('trung-tam/src/data/biography-index.generated.json', JSON.stringify(metadata, null, 2) + '\n');
+  safeWrite('trung-tam/src/data/biography-index.generated.json', JSON.stringify(metadata, null, 2) + '\n');
   for (const [name, slug] of Object.entries(result.discoverers)) {
     if (slug.startsWith('lich-su-phat-hien-')) continue;
     result.scientistNames[name] = slug;
@@ -219,9 +254,9 @@ export function buildStudyReferences() {
       if (part.length >= 8 && /^[A-ZÀ-Ỹ]/.test(part) && !/cộng sự|nhóm nghiên cứu/i.test(part)) result.scientistNames[part] ??= slug;
     }
   }
-  fs.writeFileSync('shared/study-references.generated.json', JSON.stringify(result, null, 2) + '\n');
+  safeWrite('shared/study-references.generated.json', JSON.stringify(result, null, 2) + '\n');
   const routes = read('shared/library-routes.generated.json');
   metadata.forEach(d => { routes[d.id] = d.slug; });
-  fs.writeFileSync('shared/library-routes.generated.json', JSON.stringify(routes, null, 2) + '\n');
+  safeWrite('shared/library-routes.generated.json', JSON.stringify(routes, null, 2) + '\n');
   console.log(`Study references: ${metadata.length} historical profiles; ${Object.keys(result.formulas).length} formula links.`);
 }

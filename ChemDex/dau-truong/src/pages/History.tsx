@@ -5,6 +5,7 @@ import { collection, query, where, getDocs } from 'firebase/firestore';
 import { db } from '../services/firebase';
 import { useNavigate } from 'react-router-dom';
 import ChemText, { formatBalancedEquation } from '../components/common/ChemText';
+import { getModeInfo } from '../data/modes';
 import { ResponsiveContainer, BarChart, Bar, XAxis, YAxis, Tooltip as RechartsTooltip, Cell, CartesianGrid } from 'recharts';
 
 interface RoundDetail {
@@ -497,12 +498,5 @@ export default function History() {
 }
 
 function getModeTitle(mode: string): string {
-  switch (mode) {
-    case 'balance': return 'Cân bằng phản ứng';
-    case 'fill_blank': return 'Điền khuyết phản ứng';
-    case 'compound_name': return 'Gọi tên chất';
-    case 'element_quiz': return 'Đoán nguyên tố';
-    case 'oxidation_state': return 'Số oxi hóa';
-    default: return mode;
-  }
+  return getModeInfo(mode).name;
 }

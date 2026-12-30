@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { SlidersHorizontal, Menu, Bookmark, Clock, Sun, Moon, PanelLeftClose, PanelLeftOpen, Bell, Check, X, Trash2 } from 'lucide-react';
+import { SlidersHorizontal, Menu, Bookmark, Clock, PanelLeftClose, PanelLeftOpen, Bell, Check, X, Trash2 } from 'lucide-react';
 import { SearchBar } from './SearchBar';
 import { auth, db } from '../lib/firebase';
 import { collection, query, where, orderBy, limit, onSnapshot, doc, updateDoc, deleteDoc, writeBatch } from 'firebase/firestore';
@@ -25,30 +25,9 @@ export function Header({
   onToggleDesktopSidebar,
   isDesktopSidebarOpen = true
 }: HeaderProps) {
-  const [isLight, setIsLight] = useState(() => {
-    const docTheme = localStorage.getItem('chemdex_doc_theme');
-    if (docTheme) return docTheme === 'light';
-    return true;
-  });
   const [currentUser, setCurrentUser] = useState<any>(null);
   const [notifications, setNotifications] = useState<any[]>([]);
   const [isNotifOpen, setIsNotifOpen] = useState(false);
-
-  useEffect(() => {
-    if (isLight) {
-      document.body.classList.add('light-mode');
-      document.documentElement.classList.remove('dark');
-      document.documentElement.dataset.theme = 'light';
-      localStorage.setItem('theme', 'light');
-      localStorage.setItem('chemdex_doc_theme', 'light');
-    } else {
-      document.body.classList.remove('light-mode');
-      document.documentElement.classList.add('dark');
-      document.documentElement.dataset.theme = 'dark';
-      localStorage.setItem('theme', 'dark');
-      localStorage.setItem('chemdex_doc_theme', 'dark');
-    }
-  }, [isLight]);
 
   useEffect(() => {
     const unsubscribeAuth = auth.onAuthStateChanged((user) => {
@@ -241,14 +220,6 @@ export function Header({
               )}
             </div>
           )}
-
-          <button 
-            onClick={() => setIsLight(!isLight)}
-            className="p-2 rounded-full bg-slate-800 text-slate-400 hover:text-white hover:bg-slate-700 transition-colors border border-slate-700"
-            title={isLight ? "Chế độ tối" : "Chế độ sáng"}
-          >
-            {isLight ? <Moon size={18} /> : <Sun size={18} />}
-          </button>
 
           {!isCommunity && (
             <>

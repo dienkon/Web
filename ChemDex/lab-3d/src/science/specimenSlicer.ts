@@ -184,6 +184,13 @@ export function slicePolygonByLine(
   const totalArea = Math.abs(polygonSignedArea(norm.poly));
   if (totalArea < 1e-8) return null;
 
+  // A short swipe beside the sample must not cut along an infinite extension.
+  for(let i=0;i<norm.poly.length;i++) {
+    const a=norm.poly[i], b=norm.poly[(i+1)%norm.poly.length];
+    const ex=b[0]-a[0], ez=b[1]-a[1];
+    if(ex*(p0[1]-a[1])-ez*(p0[0]-a[0]) < -1e-7 &&
+       ex*(p1[1]-a[1])-ez*(p1[0]-a[0]) < -1e-7) return null;
+  }
   const sideA = clipHalfPlane(norm.poly, norm.cutEdges, p0, [nx, nz]);
   const sideB = clipHalfPlane(norm.poly, norm.cutEdges, p0, [-nx, -nz]);
   if (sideA.poly.length < 3 || sideB.poly.length < 3) return null;

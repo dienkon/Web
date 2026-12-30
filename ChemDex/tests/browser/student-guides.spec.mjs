@@ -1,13 +1,15 @@
 import {test,expect} from '@playwright/test';
 
-test('methanol guide links equilibrium substances and keeps molecular esterification separate from ionic reactions',async({page})=>{
+test('methanol guide links equilibrium substances and keeps ester hydrolysis separate from ionic reactions',async({page})=>{
  await page.goto('/trung-tam/tai-lieu-so/metanol-ch4o/');
  const article=page.locator('article');await expect(article).toBeVisible();
- await expect(page.getByRole('heading',{level:1})).toContainText('thành phần, mô hình và phản ứng');
+ await expect(page.getByRole('heading',{level:1})).toContainText('Metanol (CH₄O)');
  await expect(article).not.toContainText('Vũ điệu va chạm');await expect(article).not.toContainText('Bản chất ion rút gọn');
- const heading=article.getByRole('heading',{level:3,name:/Este hóa/});
+ const heading=article.getByRole('heading',{level:3,name:/^1\. Thủy phân$/});
  const equation=heading.locator('xpath=following-sibling::p[1]');
- await expect(equation).toContainText('⇌');expect(await equation.locator('a[href*="/tai-lieu-so/"]').count()).toBeGreaterThanOrEqual(3);
+ await expect(equation).toContainText('⇌');
+ await expect(equation).toContainText('CH₃OH');
+ expect(await equation.locator('a[href*="/tai-lieu-so/"]').count()).toBeGreaterThanOrEqual(3);
  await expect(equation.locator('a[href*="/lab-3d/"]')).toHaveCount(0);
  await expect(article.locator('.katex .frac-line')).toHaveCount(1);
  await expect(article.locator('.katex-error')).toHaveCount(0);
@@ -39,7 +41,7 @@ test('mobile guides keep peroxide formulas, readable LaTeX and the reader exit a
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);
  expect((await page.locator('.reader-toolbar').boundingBox()).y).toBe(48);
  await page.locator('.reader-toolbar').getByTitle('Quay lại danh sách tài liệu').click();
- await expect(page.getByRole('heading',{name:'Thư viện nguyên tố và hợp chất',exact:true})).toBeVisible();
+ await expect(page.getByRole('region',{name:'Kết quả thư viện'})).toBeVisible();
 });
 
 test('element histories retain primary sources and internal scientist links without attaching a guessed founder to salts',async({page})=>{

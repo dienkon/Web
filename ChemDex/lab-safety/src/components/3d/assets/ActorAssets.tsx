@@ -30,16 +30,16 @@ export function NozzleAsset(){
  return <group name="asset-extinguisher-nozzle" userData={{assetId:'extinguisher-nozzle'}}><mesh><latheGeometry args={[points,32]}/><meshStandardMaterial color="#496674" roughness={.65} side={THREE.DoubleSide}/></mesh><Ring radius={.0145} at={[0,.006,0]} tube={.002}/></group>;
 }
 
-export function WasteCarrierAsset({kind='chemical'}:{kind?:'chemical'|'domestic'|'sharps'}){
+export function WasteCarrierAsset({kind='chemical'}:{kind?:'chemical'|'domestic'|'glass'|'sharps'|'liquid'}){
  const points=useMemo(()=>{
   const g=new THREE.LatheGeometry([[0,0],[.045,0],[.064,.018],[.07,.075],[.06,.13],[.025,.19],[.022,.205],[.012,.22],[0,.215]].map(p=>new THREE.Vector2(...p)),32),p=g.attributes.position;
   for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i),z=p.getZ(i),a=Math.atan2(x,z),f=1+Math.sin(a*11+y*45)*.025*(1-THREE.MathUtils.smoothstep(Math.cos(a),.7,.95));p.setXYZ(i,x*f,y,z*f);}g.computeVertexNormals();return g;
  },[]);useEffect(()=>()=>points.dispose(),[points]);
- if(kind==='sharps')return <group name="asset-sharps-carrier" userData={{assetId:'sharps-carrier'}} scale={.35}><SharpsBoxAsset name="asset-held-sharps-box" closed/></group>;
+ if(kind==='sharps'||kind==='glass')return <group name={`asset-${kind}-carrier`} userData={{assetId:kind+'-carrier'}} scale={.35}><SharpsBoxAsset name="asset-held-sharps-box" closed/></group>;
  return <group name={`asset-${kind}-carrier`} userData={{assetId:kind+'-carrier'}}>
-  <mesh geometry={points} castShadow><meshStandardMaterial color={kind==='domestic'?'#cdd9d5':'#c2ad78'} roughness={.9}/></mesh>
+  <mesh geometry={points} castShadow><meshStandardMaterial color={kind==='domestic'?'#cdd9d5':kind==='liquid'?'#7ab3c9':'#c2ad78'} roughness={.9}/></mesh>
   <Ring radius={.023} tube={.002} at={[0,.193,0]} color="#7d938f"/>
-  <AssetLabel lines={[kind==='domestic'?'GIẤY SẠCH':'RẮN NHIỄM','MẪU']} size={[.07,.04]} at={[0,.11,0]} curveRadius={.0648} curveSlope={-.182} paper="#e8e6d6"/>
+  <AssetLabel lines={[kind==='domestic'?'GIẤY SẠCH':kind==='liquid'?'THẢI LỎNG':'RẮN NHIỄM','MẪU']} size={[.07,.04]} at={[0,.11,0]} curveRadius={.0648} curveSlope={-.182} paper="#e8e6d6"/>
  </group>;
 }
 

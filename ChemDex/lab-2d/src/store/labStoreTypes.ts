@@ -117,11 +117,15 @@ export interface LabStoreState {
   isPresentationMode: boolean;
   isShowcaseActive: boolean;
   mobilePanel: 'inventory' | 'inspector' | null;
+  desktopLeftOpen: boolean;
+  desktopRightOpen: boolean;
   workbenchZoom: number;
   fitTriggerCount: number;
   setPresentationMode: (on?: boolean) => void;
   setShowcaseActive: (active: boolean) => void;
   setMobilePanel: (panel: 'inventory' | 'inspector' | null) => void;
+  toggleDesktopLeft: (open?: boolean) => void;
+  toggleDesktopRight: (open?: boolean) => void;
   setWorkbenchZoom: (zoom: number) => void;
   requestFitWorkbench: () => void;
   activeExperiment: GuidedExperiment | null;

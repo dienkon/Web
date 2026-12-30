@@ -4,8 +4,8 @@ import { cachedAqueousEquilibrium } from '../../science/aqueousEquilibrium';
 import { gallerySaturation } from '../../science/gallerySaturation';
 import type { AutoExperiment } from './AutoExperiment';
 
-export const acidBase = new Set(['hcl_naoh', 'hno3_koh', 'hno3_naoh', 'h2so4_naoh', 'ch3cooh_naoh',
-  'ch3cooh_koh', 'h3po4_naoh', 'hcl_caoh2', 'h2so4_nh3']);
+import { titrations as acidBase } from './wetProtocols';
+export { acidBase };
 
 const solids: Record<string, string> = {
   agno3_nacl: 'AgCl trắng, dạng bông',
@@ -70,8 +70,8 @@ export class ObservationTrace {
     const d = e.donors[e.donorIndex];
     if (e.material && d.row.formula === e.donors.at(-1)?.row.formula)
       this.materialDrop = { time: e.elapsed, number: Math.round(d.fraction * (d.dropSchedule?.count ?? 0)), formula: d.row.formula };
-    if (!e.program.chemistry.ionPair) return;
-    const state = gallerySaturation(e.program, e.sample.contents, e.sample.volume_ml);
+    if (!e.assay) return;
+    const state = e.program.chemistry.ionPair ? gallerySaturation(e.program, e.sample.contents, e.sample.volume_ml) : null;
     if (state && !this.firstContact) this.firstContact = { q: state.q, ksp: state.ksp };
     this.drops.push({ time: e.elapsed, volume_ml: d.solutionVolume_ml * d.fraction,
       ratio: state ? state.q / state.ksp : undefined });
@@ -84,6 +84,7 @@ export class ObservationTrace {
   }
 
   update(e: AutoExperiment) {
+    e.procedure?.update(e);
     const v = e.sample;
     const d = e.donors[e.donorIndex];
     if (e.flameTest) {
@@ -148,6 +149,8 @@ export class ObservationTrace {
     if (e.id === 'i2_starch' && v.liquidColor === '#0f172a' && v.contents.some(c => c.formula === 'Starch' && c.moles > 0)
       && v.contents.some(c => c.formula === 'I2' && c.moles > 0))
       this.mark(e, 'starchColor', 'Iốt tiếp xúc hồ tinh bột · Mẫu chuyển xanh đen');
+    if (e.oxalateTitration && e.phase==='carry' && d?.metering && !this.recorded.has('oxalateWarm'))
+      this.mark(e,'oxalateWarm','Mẫu oxalat đã làm ấm · '+v.temperature_c.toFixed(1)+' °C · Mở buret sau khi tắt đế điện');
     if (e.id === 'iodine_clock' && this.start !== undefined && this.end === undefined && v.liquidColor === '#0f172a') {
       this.end = e.elapsed;
       this.mark(e, 'clock', this.clockText(e));
@@ -194,6 +197,12 @@ export class ObservationTrace {
           this.phCurve.push({ fraction: d.fraction, volume_ml, ph: eq.ph });
           const label = !last ? 'Trước khi thêm bazơ' : d.fraction === 1 ? 'Đã thêm hết bazơ'
             : last.fraction < .5 && d.fraction >= .5 ? 'Khoảng nửa lượng bazơ' : '';
+          if (d.metering && last && d.fraction < 1) {
+            const n = d.liquidDrops?.filter(x=>x.arrived).length ?? 0;
+            if (n>=120) this.mark(e,'fine'+n,(n===120?'Chuyển sang nhỏ giọt':'Giọt tinh chỉnh '+(n-120)) + ' · ' + volume_ml.toFixed(3) + ' mL · pH ≈ '+eq.ph.toFixed(2));
+            if(e.id==='h3po4_naoh') for(const part of [1,2]) if(last.fraction<part/3 && d.fraction>=part/3)
+              this.mark(e,'phosphate'+part,'Gần nấc '+part+' · '+volume_ml.toFixed(3)+' mL · pH ≈ '+eq.ph.toFixed(2));
+          }
           if (label) this.mark(e, label, label + ' · ' + volume_ml.toFixed(3) + ' mL · pH ở 25 °C ≈ ' + eq.ph.toFixed(2));
         }
       }

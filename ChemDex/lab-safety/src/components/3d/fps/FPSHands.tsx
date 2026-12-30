@@ -40,6 +40,16 @@ export const FPSHands: React.FC = () => {
   // Dynamic PPE Materials
   const hasLabCoat = player.equipment.hasLabCoat;
   const hasGloves = player.equipment.hasGloves;
+  const goggles = player.equipment.hasGoggles;
+  const lastEquipment = useRef({hasLabCoat, hasGloves, goggles});
+  const dressing = useRef({time:0, kind:""});
+  useEffect(() => {
+    const previous = lastEquipment.current;
+    const kind = hasGloves !== previous.hasGloves ? "gloves" :
+      hasLabCoat !== previous.hasLabCoat ? "coat" : goggles !== previous.goggles ? "goggles" : "";
+    if (kind) dressing.current = {kind, time:1.35};
+    lastEquipment.current = {hasLabCoat, hasGloves, goggles};
+  }, [hasLabCoat, hasGloves, goggles]);
   const handColor = hasGloves ? WARDROBE.glove : character.skinTone || '#F7D3BA';
 
   // Input states for weapon / item action
@@ -149,6 +159,25 @@ export const FPSHands: React.FC = () => {
         -0.18 + swayOffset.current.x * 2,
         0.08
       );
+    }
+    const action = dressing.current;
+    if (action.time > 0 && !useStore.getState().isDialogActive) {
+      action.time = Math.max(0,action.time-delta);
+      if (!reduced && !activeTool && leftArmRef.current && rightArmRef.current) {
+        const phase = 1-action.time/1.35;
+        const lift = Math.sin(Math.PI*phase)**2;
+        const pull = Math.sin(phase*Math.PI*2);
+        const face = action.kind === "goggles";
+        for (const side of [-1,1]) {
+          const arm = side < 0 ? leftArmRef.current : rightArmRef.current;
+          const reach = lift*(1 + (face ? 0 : .24*side*pull));
+          arm.position.x -= side*reach*(face ? .09 : action.kind === "gloves" ? .185 : .12);
+          arm.position.y += reach*(face ? .39 : .21);
+          arm.position.z -= reach*(face ? .025 : .12) + lift*side*pull*.04;
+          arm.rotation.z += side*reach*(face ? .22 : .82);
+          arm.rotation.x += reach*(face ? -.38 : .18);
+        }
+      }
     }
     if(nozzleAimRef.current&&leftArmRef.current)nozzleAimRef.current.quaternion.copy(leftArmRef.current.quaternion).invert();
     hoseTime.current += delta;

@@ -80,7 +80,7 @@ for (const [key,group] of groups) {
   const hydrate=/^(.+?)[·.](\d*)H2O$/.exec(formula), base=hydrate&&ionicComponents.entries[hydrate[1]];
   const ions=base?[...base,{formula:'H2O',charge:0,count:Number(hydrate[2]||1)}]:s.ions??group.find(s=>s.ions)?.ions??ionicComponents.entries[formula];
   const formulas=new Set(group.map(s=>s.formula));
-  const related=material?[]:reactionData.entries.filter(r=>[...r.reactants,...r.products].some(t=>formulas.has(t.formula)));
+  const related=material || s.kind==='ion' ? [] :reactionData.entries.filter(r=>[...r.reactants,...r.products].some(t=>formulas.has(t.formula)));
   const formation=related.filter(r=>r.products.some(t=>formulas.has(t.formula)));
   const consumption=related.filter(r=>r.reactants.some(t=>formulas.has(t.formula)));
   const selected=[];
@@ -89,22 +89,31 @@ for (const [key,group] of groups) {
   const massTerms=Object.entries(counts).map(([symbol,count])=>({symbol,count,element:byElement.get(symbol),mass:byElement.get(symbol)?.mass}));
   const mass=!material&&massTerms.every(t=>typeof t.mass==='number'&&Number.isFinite(t.mass))?massTerms.reduce((n,t)=>n+t.count*t.mass,0):null;
   const hash=createHash('sha256').update(key).digest('hex');
-  const name=element?.name_vi??s.name_vi??s.name_en??formula;
+  const name=s.id==='lab3d-label-NO2' ? 'Nitơ đioxit' : element?.name_vi??s.name_vi??s.name_en??formula;
   const baseSlug=substanceSlug(`${s.material?s.materialLabel:name} ${s.material?'':formula}`);
   let id=baseSlug;
   if(usedSlugs.has(id))id=`${baseSlug}-${substanceSlug(s.kind??s.family??'chat')}`;
   if(usedSlugs.has(id))id+=`-${substanceSlug(s.cid?'pubchem-'+s.cid:s.id)}`;
   if(usedSlugs.has(id))throw Error('Substance slug collision: '+id);
   usedSlugs.add(id);
-  const isomers=isomerGroupFor(s), pFormula=pretty(formula), display=material?(s.materialLabel??name):safeMeta(pFormula);
+  // Sum formula is retained for atom accounting. Display the charge of curated ions.
+  const ionLabels = {769:'HCO₃⁻',19660:'CO₃²⁻',1117:'SO₄²⁻',223:'NH₄⁺',961:'OH⁻',943:'NO₃⁻',946:'NO₂⁻'};
+  const isomers=isomerGroupFor(s), pFormula=(s.kind==='ion' && ionLabels[s.cid]) || pretty(formula), display=material?(s.materialLabel??name):safeMeta(pFormula);
   const modelURL='/tien-ich/cau-truc-3d/?compound='+encodeURIComponent(s.id).replace(/[()]/g,c=>'%'+c.charCodeAt(0).toString(16).toUpperCase());
   const crystalIds=[...new Set(group.flatMap(s=>crystalLinks[s.id]??[]))];
   const lesson=isomers?null:substanceLesson({subject:{...s,material},name,prettyFormula:pFormula,counts,massTerms,mass,element,detail,ions,modelURL,crystals:crystalIds.map(id=>crystals.get(id)).filter(Boolean),reactions:selected,reactionSources:reactionData.sources,formulas});
   const rawSections=isomers?isomerLesson(isomers,modelURL,counts,mass):lesson.sections;
-  const narrative=substanceNarrative({id,subject:{...s,material},name,counts,element,detail,details:detailCache,isomers});
+  const narrative=substanceNarrative({id,subject:{...s,material},name,displayFormula:pFormula,counts,element,detail,details:detailCache,isomers});
   const media=resolveReferenceMedia({id,element,name,pFormula,material});
   const sections=[...narrative.sections,...enrichSectionsWithMedia({rawSections,media,isomers,name,pFormula,material})];
-  const content=sections.join('\n\n'), wordCount=content.trim().split(/\s+/).length;
+  if (s.cid===946 || s.id==='lab3d-label-NO2') {
+    sections[0] += '\n\n**Phân biệt hai chất.** NO₂ là phân tử trung hòa, còn NO₂⁻ là ion nitrit có điện tích −1. Cùng số nguyên tử nhưng khác số electron. Không dùng mô hình hay phản ứng của chất này thay cho chất kia. [NIST · Nitrogen dioxide](https://webbook.nist.gov/cgi/cbook.cgi?ID=C10102440) · [PubChem · Nitrite](https://pubchem.ncbi.nlm.nih.gov/compound/946)';
+  }
+  let content=sections.join('\n\n');
+  if (s.kind==='ion' && ionLabels[s.cid]) {
+    content = content.replaceAll(`${name} (${formula})`, `${name} (${pFormula})`);
+  }
+  const wordCount=content.trim().split(/\s+/).length;
 
   const meta={
     id,slug:id,documentPath:`reference/${id}/index.json`,legacyIds:['ho-so-'+hash.slice(0,12)],

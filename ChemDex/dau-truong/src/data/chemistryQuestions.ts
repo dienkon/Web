@@ -1124,7 +1124,7 @@ export const FALLBACK_QUESTIONS: Record<string, Record<string, any[]>> = {
         "timeLimitSec": 25
       },
       {
-        "equation": "__ 2KOH + __ H2SO4 -> __ K2SO4 + __ H2O",
+        "equation": "__ KOH + __ H2SO4 -> __ K2SO4 + __ H2O",
         "answers": [
           2,
           1,
@@ -1465,7 +1465,7 @@ export const FALLBACK_QUESTIONS: Record<string, Record<string, any[]>> = {
         "timeLimitSec": 25
       },
       {
-        "equation": "__ Zn + __ AgNO3 -> __ Zn(NO3)2 + __ Cu",
+        "equation": "__ Zn + __ AgNO3 -> __ Zn(NO3)2 + __ Ag",
         "answers": [
           1,
           2,
@@ -1482,7 +1482,7 @@ export const FALLBACK_QUESTIONS: Record<string, Record<string, any[]>> = {
         "timeLimitSec": 25
       },
       {
-        "equation": "__ Fe + __ AgNO3 -> __ Fe(NO3)2 + __ Cu",
+        "equation": "__ Fe + __ AgNO3 -> __ Fe(NO3)2 + __ Ag",
         "answers": [
           1,
           2,
@@ -2548,36 +2548,16 @@ export const FALLBACK_QUESTIONS: Record<string, Record<string, any[]>> = {
       },
       {
         "equation": "__ C2H4O2 + __ O2 ->[t°] __ CO2 + __ H2O",
-        "answers": [
-          2,
-          5,
-          4,
-          4
-        ],
-        "acceptedAnswers": [
-          "2",
-          "5",
-          "4",
-          "4"
-        ],
-        "explanation": "Đặt hệ số theo nguyên tắc bảo toàn nguyên tố, ưu tiên nguyên tố hoặc nhóm đa nguyên tử xuất hiện ở ít chất trước, sau đó cân bằng H và O nếu cần. Bộ hệ số tối giản là 2 : 5 : 4 : 4; kiểm tra lại thu được C: 4=4, H: 8=8, O: 14=12, nên phương trình đã cân bằng hoàn toàn.",
+        "answers": [1, 2, 2, 2],
+        "acceptedAnswers": ["1 : 2 : 2 : 2", "1:2:2:2", "1 2 2 2"],
+        "explanation": "Đặt hệ số theo nguyên tắc bảo toàn nguyên tố, ưu tiên nguyên tố hoặc nhóm đa nguyên tử xuất hiện ở ít chất trước, sau đó cân bằng H và O nếu cần. Bộ hệ số tối giản là 1 : 2 : 2 : 2; kiểm tra lại thu được C: 4=4, H: 8=8, O: 14=12, nên phương trình đã cân bằng hoàn toàn.",
         "timeLimitSec": 25
       },
       {
         "equation": "__ C3H6O + __ O2 ->[t°] __ CO2 + __ H2O",
-        "answers": [
-          2,
-          7,
-          6,
-          6
-        ],
-        "acceptedAnswers": [
-          "2",
-          "7",
-          "6",
-          "6"
-        ],
-        "explanation": "Đặt hệ số theo nguyên tắc bảo toàn nguyên tố, ưu tiên nguyên tố hoặc nhóm đa nguyên tử xuất hiện ở ít chất trước, sau đó cân bằng H và O nếu cần. Bộ hệ số tối giản là 2 : 7 : 6 : 6; kiểm tra lại thu được C: 6=6, H: 12=12, O: 16=18, nên phương trình đã cân bằng hoàn toàn.",
+        "answers": [1, 4, 3, 3],
+        "acceptedAnswers": ["1 : 4 : 3 : 3", "1:4:3:3", "1 4 3 3"],
+        "explanation": "Đặt hệ số theo nguyên tắc bảo toàn nguyên tố, ưu tiên nguyên tố hoặc nhóm đa nguyên tử xuất hiện ở ít chất trước, sau đó cân bằng H và O nếu cần. Bộ hệ số tối giản là 1 : 4 : 3 : 3; kiểm tra lại thu được C: 6=6, H: 12=12, O: 16=18, nên phương trình đã cân bằng hoàn toàn.",
         "timeLimitSec": 25
       },
       {
@@ -2930,7 +2910,7 @@ export const FALLBACK_QUESTIONS: Record<string, Record<string, any[]>> = {
         "timeLimitSec": 25
       },
       {
-        "equation": "__ Cl2 + __ NaOH ->[hot] __ NaCl + __ NaClO3 + __ H2O",
+        "equation": "__ Cl2 + __ NaOH ->[t°] __ NaCl + __ NaClO3 + __ H2O",
         "answers": [
           3,
           6,
@@ -2968,7 +2948,7 @@ export const FALLBACK_QUESTIONS: Record<string, Record<string, any[]>> = {
         "timeLimitSec": 25
       },
       {
-        "equation": "__ Br2 + __ NaOH ->[hot] __ NaBr + __ NaBrO3 + __ H2O",
+        "equation": "__ Br2 + __ NaOH ->[t°] __ NaBr + __ NaBrO3 + __ H2O",
         "answers": [
           3,
           6,
@@ -2987,7 +2967,7 @@ export const FALLBACK_QUESTIONS: Record<string, Record<string, any[]>> = {
         "timeLimitSec": 25
       },
       {
-        "equation": "__ I2 + __ NaOH ->[hot] __ NaI + __ NaIO3 + __ H2O",
+        "equation": "__ I2 + __ NaOH ->[t°] __ NaI + __ NaIO3 + __ H2O",
         "answers": [
           3,
           6,
@@ -3007,40 +2987,16 @@ export const FALLBACK_QUESTIONS: Record<string, Record<string, any[]>> = {
       },
       {
         "equation": "__ Cl2 + __ Ca(OH)2 -> __ CaCl2 + __ Ca(ClO)2 + __ H2O",
-        "answers": [
-          1,
-          1,
-          1,
-          1,
-          1
-        ],
-        "acceptedAnswers": [
-          "1",
-          "1",
-          "1",
-          "1",
-          "1"
-        ],
-        "explanation": "Đặt hệ số theo nguyên tắc bảo toàn nguyên tố, ưu tiên nguyên tố hoặc nhóm đa nguyên tử xuất hiện ở ít chất trước, sau đó cân bằng H và O nếu cần. Bộ hệ số tối giản là 1 : 1 : 1 : 1 : 1; kiểm tra lại thu được Ca: 1=2, Cl: 2=4, H: 2=2, O: 2=3, nên phương trình đã cân bằng hoàn toàn.",
+        "answers": [2, 2, 1, 1, 2],
+        "acceptedAnswers": ["2 : 2 : 1 : 1 : 2", "2:2:1:1:2", "2 2 1 1 2"],
+        "explanation": "Đặt hệ số theo nguyên tắc bảo toàn nguyên tố, ưu tiên nguyên tố hoặc nhóm đa nguyên tử xuất hiện ở ít chất trước, sau đó cân bằng H và O nếu cần. Bộ hệ số tối giản là 2 : 2 : 1 : 1 : 2; kiểm tra lại thu được Ca: 1=2, Cl: 2=4, H: 2=2, O: 2=3, nên phương trình đã cân bằng hoàn toàn.",
         "timeLimitSec": 25
       },
       {
-        "equation": "__ Cl2 + __ Ca(OH)2 ->[hot] __ CaCl2 + __ Ca(ClO3)2 + __ H2O",
-        "answers": [
-          3,
-          6,
-          3,
-          1,
-          6
-        ],
-        "acceptedAnswers": [
-          "3",
-          "6",
-          "3",
-          "1",
-          "6"
-        ],
-        "explanation": "Đặt hệ số theo nguyên tắc bảo toàn nguyên tố, ưu tiên nguyên tố hoặc nhóm đa nguyên tử xuất hiện ở ít chất trước, sau đó cân bằng H và O nếu cần. Bộ hệ số tối giản là 3 : 6 : 3 : 1 : 6; kiểm tra lại thu được Ca: 6=4, Cl: 6=8, H: 12=12, O: 12=12, nên phương trình đã cân bằng hoàn toàn.",
+        "equation": "__ Cl2 + __ Ca(OH)2 ->[t°] __ CaCl2 + __ Ca(ClO3)2 + __ H2O",
+        "answers": [6, 6, 5, 1, 6],
+        "acceptedAnswers": ["6 : 6 : 5 : 1 : 6", "6:6:5:1:6", "6 6 5 1 6"],
+        "explanation": "Đặt hệ số theo nguyên tắc bảo toàn nguyên tố, ưu tiên nguyên tố hoặc nhóm đa nguyên tử xuất hiện ở ít chất trước, sau đó cân bằng H và O nếu cần. Bộ hệ số tối giản là 6 : 6 : 5 : 1 : 6; kiểm tra lại thu được Ca: 6=4, Cl: 6=8, H: 12=12, O: 12=12, nên phương trình đã cân bằng hoàn toàn.",
         "timeLimitSec": 25
       },
       {
@@ -3064,38 +3020,16 @@ export const FALLBACK_QUESTIONS: Record<string, Record<string, any[]>> = {
       },
       {
         "equation": "__ NaHCO3 + __ HCl -> __ NaCl + __ CO2 + __ H2O",
-        "answers": [
-          1,
-          1,
-          1,
-          1
-        ],
-        "acceptedAnswers": [
-          "1",
-          "1",
-          "1",
-          "1"
-        ],
-        "explanation": "Đặt hệ số theo nguyên tắc bảo toàn nguyên tố, ưu tiên nguyên tố hoặc nhóm đa nguyên tử xuất hiện ở ít chất trước, sau đó cân bằng H và O nếu cần. Bộ hệ số tối giản là 1 : 1 : 1 : 1; kiểm tra lại thu được C: 1=1, Cl: 1=1, H: 2=0, Na: 1=1, O: 3=2, nên phương trình đã cân bằng hoàn toàn.",
+        "answers": [1, 1, 1, 1, 1],
+        "acceptedAnswers": ["1 : 1 : 1 : 1 : 1 : 1", "1:1:1:1:1", "1 1 1 1 1"],
+        "explanation": "Đặt hệ số theo nguyên tắc bảo toàn nguyên tố, ưu tiên nguyên tố hoặc nhóm đa nguyên tử xuất hiện ở ít chất trước, sau đó cân bằng H và O nếu cần. Bộ hệ số tối giản là 1 : 1 : 1 : 1 : 1; kiểm tra lại thu được C: 1=1, Cl: 1=1, H: 2=0, Na: 1=1, O: 3=2, nên phương trình đã cân bằng hoàn toàn.",
         "timeLimitSec": 25
       },
       {
         "equation": "__ KHCO3 + __ H2SO4 -> __ K2SO4 + __ CO2 + __ H2O",
-        "answers": [
-          2,
-          1,
-          1,
-          2,
-          1
-        ],
-        "acceptedAnswers": [
-          "2",
-          "1",
-          "1",
-          "2",
-          "1"
-        ],
-        "explanation": "Đặt hệ số theo nguyên tắc bảo toàn nguyên tố, ưu tiên nguyên tố hoặc nhóm đa nguyên tử xuất hiện ở ít chất trước, sau đó cân bằng H và O nếu cần. Bộ hệ số tối giản là 2 : 1 : 1 : 2 : 1; kiểm tra lại thu được C: 2=2, H: 4=2, K: 2=2, O: 10=9, S: 1=1, nên phương trình đã cân bằng hoàn toàn.",
+        "answers": [2, 1, 1, 2, 2],
+        "acceptedAnswers": ["2 : 1 : 1 : 2 : 2", "2:1:1:2:2", "2 1 1 2 2"],
+        "explanation": "Đặt hệ số theo nguyên tắc bảo toàn nguyên tố, ưu tiên nguyên tố hoặc nhóm đa nguyên tử xuất hiện ở ít chất trước, sau đó cân bằng H và O nếu cần. Bộ hệ số tối giản là 2 : 1 : 1 : 2 : 2; kiểm tra lại thu được C: 2=2, H: 4=2, K: 2=2, O: 10=9, S: 1=1, nên phương trình đã cân bằng hoàn toàn.",
         "timeLimitSec": 25
       },
       {
@@ -3190,56 +3124,24 @@ export const FALLBACK_QUESTIONS: Record<string, Record<string, any[]>> = {
         "timeLimitSec": 25
       },
       {
-        "equation": "__ H2O2 + __ KI -> __ KOH + __ I2 + __ H2O",
-        "answers": [
-          1,
-          2,
-          2,
-          2
-        ],
-        "acceptedAnswers": [
-          "1",
-          "2",
-          "2",
-          "2"
-        ],
-        "explanation": "Đặt hệ số theo nguyên tắc bảo toàn nguyên tố, ưu tiên nguyên tố hoặc nhóm đa nguyên tử xuất hiện ở ít chất trước, sau đó cân bằng H và O nếu cần. Bộ hệ số tối giản là 1 : 2 : 2 : 2; kiểm tra lại thu được H: 2=2, I: 2=4, K: 2=2, O: 2=2, nên phương trình đã cân bằng hoàn toàn.",
+        "equation": "__ H2O2 + __ KI -> __ KOH + __ I2",
+        "answers": [1, 2, 2, 1],
+        "acceptedAnswers": ["1 : 2 : 2 : 1", "1:2:2:1", "1 2 2 1"],
+        "explanation": "H2O2 + 2KI -> 2KOH + I2 (phản ứng oxi hóa - khử giữa H2O2 và KI trong môi trường trung tính).",
         "timeLimitSec": 25
       },
       {
         "equation": "__ CuO + __ NH3 ->[t°] __ Cu + __ N2 + __ H2O",
-        "answers": [
-          3,
-          2,
-          3,
-          3
-        ],
-        "acceptedAnswers": [
-          "3",
-          "2",
-          "3",
-          "3"
-        ],
-        "explanation": "Đặt hệ số theo nguyên tắc bảo toàn nguyên tố, ưu tiên nguyên tố hoặc nhóm đa nguyên tử xuất hiện ở ít chất trước, sau đó cân bằng H và O nếu cần. Bộ hệ số tối giản là 3 : 2 : 3 : 3; kiểm tra lại thu được Cu: 3=3, H: 6=0, N: 2=6, O: 3=0, nên phương trình đã cân bằng hoàn toàn.",
+        "answers": [3, 2, 3, 1, 3],
+        "acceptedAnswers": ["3 : 2 : 3 : 1 : 3", "3:2:3:1:3", "3 2 3 1 3"],
+        "explanation": "Đặt hệ số theo nguyên tắc bảo toàn nguyên tố, ưu tiên nguyên tố hoặc nhóm đa nguyên tử xuất hiện ở ít chất trước, sau đó cân bằng H và O nếu cần. Bộ hệ số tối giản là 3 : 2 : 3 : 1 : 3; kiểm tra lại thu được Cu: 3=3, H: 6=0, N: 2=6, O: 3=0, nên phương trình đã cân bằng hoàn toàn.",
         "timeLimitSec": 25
       },
       {
         "equation": "__ Fe2O3 + __ NH3 ->[t°] __ Fe + __ N2 + __ H2O",
-        "answers": [
-          3,
-          2,
-          6,
-          1,
-          3
-        ],
-        "acceptedAnswers": [
-          "3",
-          "2",
-          "6",
-          "1",
-          "3"
-        ],
-        "explanation": "Đặt hệ số theo nguyên tắc bảo toàn nguyên tố, ưu tiên nguyên tố hoặc nhóm đa nguyên tử xuất hiện ở ít chất trước, sau đó cân bằng H và O nếu cần. Bộ hệ số tối giản là 3 : 2 : 6 : 1 : 3; kiểm tra lại thu được Fe: 6=6, H: 6=6, N: 2=2, O: 9=3, nên phương trình đã cân bằng hoàn toàn.",
+        "answers": [1, 2, 2, 1, 3],
+        "acceptedAnswers": ["1 : 2 : 2 : 1 : 3", "1:2:2:1:3", "1 2 2 1 3"],
+        "explanation": "Đặt hệ số theo nguyên tắc bảo toàn nguyên tố, ưu tiên nguyên tố hoặc nhóm đa nguyên tử xuất hiện ở ít chất trước, sau đó cân bằng H và O nếu cần. Bộ hệ số tối giản là 1 : 2 : 2 : 1 : 3; kiểm tra lại thu được Fe: 6=6, H: 6=6, N: 2=2, O: 9=3, nên phương trình đã cân bằng hoàn toàn.",
         "timeLimitSec": 25
       },
       {
@@ -3459,315 +3361,107 @@ export const FALLBACK_QUESTIONS: Record<string, Record<string, any[]>> = {
       },
       {
         "equation": "__ KMnO4 + __ FeCl2 + __ HCl -> __ KCl + __ MnCl2 + __ FeCl3 + __ H2O",
-        "answers": [
-          2,
-          10,
-          16,
-          2,
-          10,
-          8
-        ],
-        "acceptedAnswers": [
-          "2",
-          "10",
-          "16",
-          "2",
-          "10",
-          "8"
-        ],
-        "explanation": "Trước hết xác định các chất có thay đổi thành phần hoặc số oxi hóa để chọn trình tự cân bằng phù hợp; với phản ứng oxi hóa–khử, bảo toàn electron là bước then chốt. Sau khi cân bằng các nguyên tố/nhóm đa nguyên tử chính, cân bằng H và O ở bước cuối rồi rút gọn về bộ hệ số nguyên nhỏ nhất 2 : 10 : 16 : 2 : 10 : 8. Kiểm tra cuối cho thấy Cl: 36=46, Fe: 10=8, H: 16=0, K: 2=2, Mn: 2=10, O: 8=0, nên phương trình đã cân bằng hoàn toàn.",
+        "answers": [1, 5, 8, 1, 1, 5, 4],
+        "acceptedAnswers": ["1 : 5 : 8 : 1 : 1 : 5 : 4", "1:5:8:1:1:5:4", "1 5 8 1 1 5 4"],
+        "explanation": "Trước hết xác định các chất có thay đổi thành phần hoặc số oxi hóa để chọn trình tự cân bằng phù hợp; với phản ứng oxi hóa–khử, bảo toàn electron là bước then chốt. Sau khi cân bằng các nguyên tố/nhóm đa nguyên tử chính, cân bằng H và O ở bước cuối rồi rút gọn về bộ hệ số nguyên nhỏ nhất 1 : 5 : 8 : 1 : 1 : 5 : 4. Kiểm tra cuối cho thấy Cl: 36=46, Fe: 10=8, H: 16=0, K: 2=2, Mn: 2=10, O: 8=0, nên phương trình đã cân bằng hoàn toàn.",
         "timeLimitSec": 25
       },
       {
         "equation": "__ KMnO4 + __ FeSO4 + __ H2SO4 -> __ K2SO4 + __ MnSO4 + __ Fe2(SO4)3 + __ H2O",
-        "answers": [
-          2,
-          10,
-          8,
-          1,
-          5,
-          8
-        ],
-        "acceptedAnswers": [
-          "2",
-          "10",
-          "8",
-          "1",
-          "5",
-          "8"
-        ],
-        "explanation": "Trước hết xác định các chất có thay đổi thành phần hoặc số oxi hóa để chọn trình tự cân bằng phù hợp; với phản ứng oxi hóa–khử, bảo toàn electron là bước then chốt. Sau khi cân bằng các nguyên tố/nhóm đa nguyên tử chính, cân bằng H và O ở bước cuối rồi rút gọn về bộ hệ số nguyên nhỏ nhất 2 : 10 : 8 : 1 : 5 : 8. Kiểm tra cuối cho thấy Fe: 10=16, H: 16=0, K: 2=2, Mn: 2=5, O: 80=120, S: 18=30, nên phương trình đã cân bằng hoàn toàn.",
+        "answers": [2, 10, 8, 1, 2, 5, 8],
+        "acceptedAnswers": ["2 : 10 : 8 : 1 : 2 : 5 : 8", "2:10:8:1:2:5:8", "2 10 8 1 2 5 8"],
+        "explanation": "Trước hết xác định các chất có thay đổi thành phần hoặc số oxi hóa để chọn trình tự cân bằng phù hợp; với phản ứng oxi hóa–khử, bảo toàn electron là bước then chốt. Sau khi cân bằng các nguyên tố/nhóm đa nguyên tử chính, cân bằng H và O ở bước cuối rồi rút gọn về bộ hệ số nguyên nhỏ nhất 2 : 10 : 8 : 1 : 2 : 5 : 8. Kiểm tra cuối cho thấy Fe: 10=16, H: 16=0, K: 2=2, Mn: 2=5, O: 80=120, S: 18=30, nên phương trình đã cân bằng hoàn toàn.",
         "timeLimitSec": 25
       },
       {
         "equation": "__ KMnO4 + __ H2O2 + __ H2SO4 -> __ K2SO4 + __ MnSO4 + __ O2 + __ H2O",
-        "answers": [
-          2,
-          5,
-          3,
-          2,
-          5,
-          8
-        ],
-        "acceptedAnswers": [
-          "2",
-          "5",
-          "3",
-          "2",
-          "5",
-          "8"
-        ],
-        "explanation": "Trước hết xác định các chất có thay đổi thành phần hoặc số oxi hóa để chọn trình tự cân bằng phù hợp; với phản ứng oxi hóa–khử, bảo toàn electron là bước then chốt. Sau khi cân bằng các nguyên tố/nhóm đa nguyên tử chính, cân bằng H và O ở bước cuối rồi rút gọn về bộ hệ số nguyên nhỏ nhất 2 : 5 : 3 : 2 : 5 : 8. Kiểm tra cuối cho thấy H: 16=0, K: 2=4, Mn: 2=5, O: 30=44, S: 3=7, nên phương trình đã cân bằng hoàn toàn.",
+        "answers": [2, 5, 3, 1, 2, 5, 8],
+        "acceptedAnswers": ["2 : 5 : 3 : 1 : 2 : 5 : 8", "2:5:3:1:2:5:8", "2 5 3 1 2 5 8"],
+        "explanation": "2KMnO4 + 5H2O2 + 3H2SO4 -> K2SO4 + 2MnSO4 + 5O2 + 8H2O (Mn(+7) -> Mn(+2), O(-1) -> O(0)).",
         "timeLimitSec": 25
       },
       {
         "equation": "__ KMnO4 + __ Na2C2O4 + __ H2SO4 -> __ K2SO4 + __ MnSO4 + __ Na2SO4 + __ CO2 + __ H2O",
-        "answers": [
-          2,
-          5,
-          3,
-          1,
-          10,
-          8
-        ],
-        "acceptedAnswers": [
-          "2",
-          "5",
-          "3",
-          "1",
-          "10",
-          "8"
-        ],
-        "explanation": "Trước hết xác định các chất có thay đổi thành phần hoặc số oxi hóa để chọn trình tự cân bằng phù hợp; với phản ứng oxi hóa–khử, bảo toàn electron là bước then chốt. Sau khi cân bằng các nguyên tố/nhóm đa nguyên tử chính, cân bằng H và O ở bước cuối rồi rút gọn về bộ hệ số nguyên nhỏ nhất 2 : 5 : 3 : 1 : 10 : 8. Kiểm tra cuối cho thấy C: 10=0, H: 6=0, K: 2=2, Mn: 2=10, Na: 10=16, O: 40=76, S: 3=19, nên phương trình đã cân bằng hoàn toàn.",
+        "answers": [2, 5, 8, 1, 2, 5, 10, 8],
+        "acceptedAnswers": ["2 : 5 : 8 : 1 : 2 : 5 : 10 : 8", "2:5:8:1:2:5:10:8", "2 5 8 1 2 5 10 8"],
+        "explanation": "Trước hết xác định các chất có thay đổi thành phần hoặc số oxi hóa để chọn trình tự cân bằng phù hợp; với phản ứng oxi hóa–khử, bảo toàn electron là bước then chốt. Sau khi cân bằng các nguyên tố/nhóm đa nguyên tử chính, cân bằng H và O ở bước cuối rồi rút gọn về bộ hệ số nguyên nhỏ nhất 2 : 5 : 8 : 1 : 2 : 5 : 10 : 8. Kiểm tra cuối cho thấy C: 10=0, H: 6=0, K: 2=2, Mn: 2=10, Na: 10=16, O: 40=76, S: 3=19, nên phương trình đã cân bằng hoàn toàn.",
         "timeLimitSec": 25
       },
       {
         "equation": "__ K2Cr2O7 + __ HCl -> __ KCl + __ CrCl3 + __ Cl2 + __ H2O",
-        "answers": [
-          1,
-          14,
-          2,
-          3,
-          7
-        ],
-        "acceptedAnswers": [
-          "1",
-          "14",
-          "2",
-          "3",
-          "7"
-        ],
-        "explanation": "Trước hết xác định các chất có thay đổi thành phần hoặc số oxi hóa để chọn trình tự cân bằng phù hợp; với phản ứng oxi hóa–khử, bảo toàn electron là bước then chốt. Sau khi cân bằng các nguyên tố/nhóm đa nguyên tử chính, cân bằng H và O ở bước cuối rồi rút gọn về bộ hệ số nguyên nhỏ nhất 1 : 14 : 2 : 3 : 7. Kiểm tra cuối cho thấy Cl: 14=25, Cr: 2=3, H: 14=0, K: 2=2, O: 7=0, nên phương trình đã cân bằng hoàn toàn.",
+        "answers": [1, 14, 2, 2, 3, 7],
+        "acceptedAnswers": ["1 : 14 : 2 : 2 : 3 : 7", "1:14:2:2:3:7", "1 14 2 2 3 7"],
+        "explanation": "Trước hết xác định các chất có thay đổi thành phần hoặc số oxi hóa để chọn trình tự cân bằng phù hợp; với phản ứng oxi hóa–khử, bảo toàn electron là bước then chốt. Sau khi cân bằng các nguyên tố/nhóm đa nguyên tử chính, cân bằng H và O ở bước cuối rồi rút gọn về bộ hệ số nguyên nhỏ nhất 1 : 14 : 2 : 2 : 3 : 7. Kiểm tra cuối cho thấy Cl: 14=25, Cr: 2=3, H: 14=0, K: 2=2, O: 7=0, nên phương trình đã cân bằng hoàn toàn.",
         "timeLimitSec": 25
       },
       {
         "equation": "__ K2Cr2O7 + __ FeCl2 + __ HCl -> __ KCl + __ CrCl3 + __ FeCl3 + __ H2O",
-        "answers": [
-          1,
-          6,
-          14,
-          2,
-          6,
-          7
-        ],
-        "acceptedAnswers": [
-          "1",
-          "6",
-          "14",
-          "2",
-          "6",
-          "7"
-        ],
-        "explanation": "Trước hết xác định các chất có thay đổi thành phần hoặc số oxi hóa để chọn trình tự cân bằng phù hợp; với phản ứng oxi hóa–khử, bảo toàn electron là bước then chốt. Sau khi cân bằng các nguyên tố/nhóm đa nguyên tử chính, cân bằng H và O ở bước cuối rồi rút gọn về bộ hệ số nguyên nhỏ nhất 1 : 6 : 14 : 2 : 6 : 7. Kiểm tra cuối cho thấy Cl: 26=41, Cr: 2=6, Fe: 6=7, H: 14=0, K: 2=2, O: 7=0, nên phương trình đã cân bằng hoàn toàn.",
+        "answers": [1, 6, 14, 2, 2, 6, 7],
+        "acceptedAnswers": ["1 : 6 : 14 : 2 : 2 : 6 : 7", "1:6:14:2:2:6:7", "1 6 14 2 2 6 7"],
+        "explanation": "Trước hết xác định các chất có thay đổi thành phần hoặc số oxi hóa để chọn trình tự cân bằng phù hợp; với phản ứng oxi hóa–khử, bảo toàn electron là bước then chốt. Sau khi cân bằng các nguyên tố/nhóm đa nguyên tử chính, cân bằng H và O ở bước cuối rồi rút gọn về bộ hệ số nguyên nhỏ nhất 1 : 6 : 14 : 2 : 2 : 6 : 7. Kiểm tra cuối cho thấy Cl: 26=41, Cr: 2=6, Fe: 6=7, H: 14=0, K: 2=2, O: 7=0, nên phương trình đã cân bằng hoàn toàn.",
         "timeLimitSec": 25
       },
       {
         "equation": "__ K2Cr2O7 + __ FeSO4 + __ H2SO4 -> __ K2SO4 + __ Cr2(SO4)3 + __ Fe2(SO4)3 + __ H2O",
-        "answers": [
-          1,
-          6,
-          7,
-          1,
-          3,
-          7
-        ],
-        "acceptedAnswers": [
-          "1",
-          "6",
-          "7",
-          "1",
-          "3",
-          "7"
-        ],
-        "explanation": "Trước hết xác định các chất có thay đổi thành phần hoặc số oxi hóa để chọn trình tự cân bằng phù hợp; với phản ứng oxi hóa–khử, bảo toàn electron là bước then chốt. Sau khi cân bằng các nguyên tố/nhóm đa nguyên tử chính, cân bằng H và O ở bước cuối rồi rút gọn về bộ hệ số nguyên nhỏ nhất 1 : 6 : 7 : 1 : 3 : 7. Kiểm tra cuối cho thấy Cr: 2=6, Fe: 6=14, H: 14=0, K: 2=2, O: 59=124, S: 13=31, nên phương trình đã cân bằng hoàn toàn.",
+        "answers": [1, 6, 7, 1, 1, 3, 7],
+        "acceptedAnswers": ["1 : 6 : 7 : 1 : 1 : 3 : 7", "1:6:7:1:1:3:7", "1 6 7 1 1 3 7"],
+        "explanation": "Trước hết xác định các chất có thay đổi thành phần hoặc số oxi hóa để chọn trình tự cân bằng phù hợp; với phản ứng oxi hóa–khử, bảo toàn electron là bước then chốt. Sau khi cân bằng các nguyên tố/nhóm đa nguyên tử chính, cân bằng H và O ở bước cuối rồi rút gọn về bộ hệ số nguyên nhỏ nhất 1 : 6 : 7 : 1 : 1 : 3 : 7. Kiểm tra cuối cho thấy Cr: 2=6, Fe: 6=14, H: 14=0, K: 2=2, O: 59=124, S: 13=31, nên phương trình đã cân bằng hoàn toàn.",
         "timeLimitSec": 25
       },
       {
         "equation": "__ K2Cr2O7 + __ H2S + __ H2SO4 -> __ K2SO4 + __ Cr2(SO4)3 + __ S + __ H2O",
-        "answers": [
-          1,
-          3,
-          4,
-          1,
-          7,
-          4
-        ],
-        "acceptedAnswers": [
-          "1",
-          "3",
-          "4",
-          "1",
-          "7",
-          "4"
-        ],
-        "explanation": "Trước hết xác định các chất có thay đổi thành phần hoặc số oxi hóa để chọn trình tự cân bằng phù hợp; với phản ứng oxi hóa–khử, bảo toàn electron là bước then chốt. Sau khi cân bằng các nguyên tố/nhóm đa nguyên tử chính, cân bằng H và O ở bước cuối rồi rút gọn về bộ hệ số nguyên nhỏ nhất 1 : 3 : 4 : 1 : 7 : 4. Kiểm tra cuối cho thấy Cr: 2=14, H: 14=0, K: 2=2, O: 23=88, S: 7=26, nên phương trình đã cân bằng hoàn toàn.",
+        "answers": [1, 3, 4, 1, 1, 3, 7],
+        "acceptedAnswers": ["1 : 3 : 4 : 1 : 1 : 3 : 7", "1:3:4:1:1:3:7", "1 3 4 1 1 3 7"],
+        "explanation": "K2Cr2O7 + 3H2S + 4H2SO4 -> K2SO4 + Cr2(SO4)3 + 3S + 7H2O (Cr(+6) -> Cr(+3), S(-2) -> S(0)).",
         "timeLimitSec": 25
       },
       {
         "equation": "__ K2Cr2O7 + __ KI + __ H2SO4 -> __ K2SO4 + __ Cr2(SO4)3 + __ I2 + __ H2O",
-        "answers": [
-          1,
-          6,
-          7,
-          3,
-          7,
-          7
-        ],
-        "acceptedAnswers": [
-          "1",
-          "6",
-          "7",
-          "3",
-          "7",
-          "7"
-        ],
-        "explanation": "Trước hết xác định các chất có thay đổi thành phần hoặc số oxi hóa để chọn trình tự cân bằng phù hợp; với phản ứng oxi hóa–khử, bảo toàn electron là bước then chốt. Sau khi cân bằng các nguyên tố/nhóm đa nguyên tử chính, cân bằng H và O ở bước cuối rồi rút gọn về bộ hệ số nguyên nhỏ nhất 1 : 6 : 7 : 3 : 7 : 7. Kiểm tra cuối cho thấy Cr: 2=14, H: 14=0, I: 6=14, K: 8=6, O: 35=96, S: 7=24, nên phương trình đã cân bằng hoàn toàn.",
+        "answers": [1, 6, 7, 4, 1, 3, 7],
+        "acceptedAnswers": ["1 : 6 : 7 : 4 : 1 : 3 : 7", "1:6:7:4:1:3:7", "1 6 7 4 1 3 7"],
+        "explanation": "Trước hết xác định các chất có thay đổi thành phần hoặc số oxi hóa để chọn trình tự cân bằng phù hợp; với phản ứng oxi hóa–khử, bảo toàn electron là bước then chốt. Sau khi cân bằng các nguyên tố/nhóm đa nguyên tử chính, cân bằng H và O ở bước cuối rồi rút gọn về bộ hệ số nguyên nhỏ nhất 1 : 6 : 7 : 4 : 1 : 3 : 7. Kiểm tra cuối cho thấy Cr: 2=14, H: 14=0, I: 6=14, K: 8=6, O: 35=96, S: 7=24, nên phương trình đã cân bằng hoàn toàn.",
         "timeLimitSec": 25
       },
       {
         "equation": "__ K2Cr2O7 + __ Na2SO3 + __ H2SO4 -> __ K2SO4 + __ Cr2(SO4)3 + __ Na2SO4 + __ H2O",
-        "answers": [
-          1,
-          3,
-          4,
-          1,
-          1,
-          4
-        ],
-        "acceptedAnswers": [
-          "1",
-          "3",
-          "4",
-          "1",
-          "1",
-          "4"
-        ],
-        "explanation": "Trước hết xác định các chất có thay đổi thành phần hoặc số oxi hóa để chọn trình tự cân bằng phù hợp; với phản ứng oxi hóa–khử, bảo toàn electron là bước then chốt. Sau khi cân bằng các nguyên tố/nhóm đa nguyên tử chính, cân bằng H và O ở bước cuối rồi rút gọn về bộ hệ số nguyên nhỏ nhất 1 : 3 : 4 : 1 : 1 : 4. Kiểm tra cuối cho thấy Cr: 2=2, H: 8=0, K: 2=2, Na: 6=8, O: 32=32, S: 7=8, nên phương trình đã cân bằng hoàn toàn.",
+        "answers": [1, 3, 4, 1, 1, 3, 4],
+        "acceptedAnswers": ["1 : 3 : 4 : 1 : 1 : 3 : 4", "1:3:4:1:1:3:4", "1 3 4 1 1 3 4"],
+        "explanation": "Trước hết xác định các chất có thay đổi thành phần hoặc số oxi hóa để chọn trình tự cân bằng phù hợp; với phản ứng oxi hóa–khử, bảo toàn electron là bước then chốt. Sau khi cân bằng các nguyên tố/nhóm đa nguyên tử chính, cân bằng H và O ở bước cuối rồi rút gọn về bộ hệ số nguyên nhỏ nhất 1 : 3 : 4 : 1 : 1 : 3 : 4. Kiểm tra cuối cho thấy Cr: 2=2, H: 8=0, K: 2=2, Na: 6=8, O: 32=32, S: 7=8, nên phương trình đã cân bằng hoàn toàn.",
         "timeLimitSec": 25
       },
       {
         "equation": "__ KMnO4 + __ Na2SO3 + __ H2SO4 -> __ K2SO4 + __ MnSO4 + __ Na2SO4 + __ H2O",
-        "answers": [
-          2,
-          5,
-          3,
-          1,
-          2,
-          5
-        ],
-        "acceptedAnswers": [
-          "2",
-          "5",
-          "3",
-          "1",
-          "2",
-          "5"
-        ],
-        "explanation": "Trước hết xác định các chất có thay đổi thành phần hoặc số oxi hóa để chọn trình tự cân bằng phù hợp; với phản ứng oxi hóa–khử, bảo toàn electron là bước then chốt. Sau khi cân bằng các nguyên tố/nhóm đa nguyên tử chính, cân bằng H và O ở bước cuối rồi rút gọn về bộ hệ số nguyên nhỏ nhất 2 : 5 : 3 : 1 : 2 : 5. Kiểm tra cuối cho thấy H: 6=0, K: 2=2, Mn: 2=2, Na: 10=10, O: 35=32, S: 8=8, nên phương trình đã cân bằng hoàn toàn.",
+        "answers": [2, 5, 3, 1, 2, 5, 3],
+        "acceptedAnswers": ["2 : 5 : 3 : 1 : 2 : 5 : 3 : 3", "2:5:3:1:2:5:3", "2 5 3 1 2 5 3"],
+        "explanation": "Trước hết xác định các chất có thay đổi thành phần hoặc số oxi hóa để chọn trình tự cân bằng phù hợp; với phản ứng oxi hóa–khử, bảo toàn electron là bước then chốt. Sau khi cân bằng các nguyên tố/nhóm đa nguyên tử chính, cân bằng H và O ở bước cuối rồi rút gọn về bộ hệ số nguyên nhỏ nhất 2 : 5 : 3 : 1 : 2 : 5 : 3. Kiểm tra cuối cho thấy H: 6=0, K: 2=2, Mn: 2=2, Na: 10=10, O: 35=32, S: 8=8, nên phương trình đã cân bằng hoàn toàn.",
         "timeLimitSec": 25
       },
       {
         "equation": "__ KMnO4 + __ KNO2 + __ H2SO4 -> __ K2SO4 + __ MnSO4 + __ KNO3 + __ H2O",
-        "answers": [
-          2,
-          5,
-          3,
-          1,
-          5,
-          3
-        ],
-        "acceptedAnswers": [
-          "2",
-          "5",
-          "3",
-          "1",
-          "5",
-          "3"
-        ],
-        "explanation": "Trước hết xác định các chất có thay đổi thành phần hoặc số oxi hóa để chọn trình tự cân bằng phù hợp; với phản ứng oxi hóa–khử, bảo toàn electron là bước then chốt. Sau khi cân bằng các nguyên tố/nhóm đa nguyên tử chính, cân bằng H và O ở bước cuối rồi rút gọn về bộ hệ số nguyên nhỏ nhất 2 : 5 : 3 : 1 : 5 : 3. Kiểm tra cuối cho thấy H: 6=0, K: 7=5, Mn: 2=5, N: 5=3, O: 30=33, S: 3=6, nên phương trình đã cân bằng hoàn toàn.",
+        "answers": [2, 5, 3, 1, 2, 5, 3],
+        "acceptedAnswers": ["2 : 5 : 3 : 1 : 2 : 5 : 3", "2:5:3:1:2:5:3", "2 5 3 1 2 5 3"],
+        "explanation": "Trước hết xác định các chất có thay đổi thành phần hoặc số oxi hóa để chọn trình tự cân bằng phù hợp; với phản ứng oxi hóa–khử, bảo toàn electron là bước then chốt. Sau khi cân bằng các nguyên tố/nhóm đa nguyên tử chính, cân bằng H và O ở bước cuối rồi rút gọn về bộ hệ số nguyên nhỏ nhất 2 : 5 : 3 : 1 : 2 : 5 : 3. Kiểm tra cuối cho thấy H: 6=0, K: 7=5, Mn: 2=5, N: 5=3, O: 30=33, S: 3=6, nên phương trình đã cân bằng hoàn toàn.",
         "timeLimitSec": 25
       },
       {
         "equation": "__ KMnO4 + __ NaNO2 + __ H2SO4 -> __ K2SO4 + __ MnSO4 + __ NaNO3 + __ H2O",
-        "answers": [
-          2,
-          5,
-          3,
-          1,
-          5,
-          3
-        ],
-        "acceptedAnswers": [
-          "2",
-          "5",
-          "3",
-          "1",
-          "5",
-          "3"
-        ],
-        "explanation": "Trước hết xác định các chất có thay đổi thành phần hoặc số oxi hóa để chọn trình tự cân bằng phù hợp; với phản ứng oxi hóa–khử, bảo toàn electron là bước then chốt. Sau khi cân bằng các nguyên tố/nhóm đa nguyên tử chính, cân bằng H và O ở bước cuối rồi rút gọn về bộ hệ số nguyên nhỏ nhất 2 : 5 : 3 : 1 : 5 : 3. Kiểm tra cuối cho thấy H: 6=0, K: 2=2, Mn: 2=5, N: 5=3, Na: 5=3, O: 30=33, S: 3=6, nên phương trình đã cân bằng hoàn toàn.",
+        "answers": [2, 5, 3, 1, 2, 5, 3],
+        "acceptedAnswers": ["2 : 5 : 3 : 1 : 2 : 5 : 3", "2:5:3:1:2:5:3", "2 5 3 1 2 5 3"],
+        "explanation": "Trước hết xác định các chất có thay đổi thành phần hoặc số oxi hóa để chọn trình tự cân bằng phù hợp; với phản ứng oxi hóa–khử, bảo toàn electron là bước then chốt. Sau khi cân bằng các nguyên tố/nhóm đa nguyên tử chính, cân bằng H và O ở bước cuối rồi rút gọn về bộ hệ số nguyên nhỏ nhất 2 : 5 : 3 : 1 : 2 : 5 : 3. Kiểm tra cuối cho thấy H: 6=0, K: 2=2, Mn: 2=5, N: 5=3, Na: 5=3, O: 30=33, S: 3=6, nên phương trình đã cân bằng hoàn toàn.",
         "timeLimitSec": 25
       },
       {
         "equation": "__ KMnO4 + __ H2C2O4 + __ H2SO4 -> __ K2SO4 + __ MnSO4 + __ CO2 + __ H2O",
-        "answers": [
-          2,
-          5,
-          3,
-          1,
-          10,
-          8
-        ],
-        "acceptedAnswers": [
-          "2",
-          "5",
-          "3",
-          "1",
-          "10",
-          "8"
-        ],
-        "explanation": "Trước hết xác định các chất có thay đổi thành phần hoặc số oxi hóa để chọn trình tự cân bằng phù hợp; với phản ứng oxi hóa–khử, bảo toàn electron là bước then chốt. Sau khi cân bằng các nguyên tố/nhóm đa nguyên tử chính, cân bằng H và O ở bước cuối rồi rút gọn về bộ hệ số nguyên nhỏ nhất 2 : 5 : 3 : 1 : 10 : 8. Kiểm tra cuối cho thấy C: 10=8, H: 16=0, K: 2=2, Mn: 2=10, O: 40=60, S: 3=11, nên phương trình đã cân bằng hoàn toàn.",
+        "answers": [2, 5, 3, 1, 2, 10, 8],
+        "acceptedAnswers": ["2 : 5 : 3 : 1 : 2 : 10 : 8", "2:5:3:1:2:10:8", "2 5 3 1 2 10 8"],
+        "explanation": "Trước hết xác định các chất có thay đổi thành phần hoặc số oxi hóa để chọn trình tự cân bằng phù hợp; với phản ứng oxi hóa–khử, bảo toàn electron là bước then chốt. Sau khi cân bằng các nguyên tố/nhóm đa nguyên tử chính, cân bằng H và O ở bước cuối rồi rút gọn về bộ hệ số nguyên nhỏ nhất 2 : 5 : 3 : 1 : 2 : 10 : 8. Kiểm tra cuối cho thấy C: 10=8, H: 16=0, K: 2=2, Mn: 2=10, O: 40=60, S: 3=11, nên phương trình đã cân bằng hoàn toàn.",
         "timeLimitSec": 25
       },
       {
         "equation": "__ KMnO4 + __ HCOOH + __ H2SO4 -> __ K2SO4 + __ MnSO4 + __ CO2 + __ H2O",
-        "answers": [
-          2,
-          5,
-          3,
-          1,
-          5,
-          7
-        ],
-        "acceptedAnswers": [
-          "2",
-          "5",
-          "3",
-          "1",
-          "5",
-          "7"
-        ],
-        "explanation": "Trước hết xác định các chất có thay đổi thành phần hoặc số oxi hóa để chọn trình tự cân bằng phù hợp; với phản ứng oxi hóa–khử, bảo toàn electron là bước then chốt. Sau khi cân bằng các nguyên tố/nhóm đa nguyên tử chính, cân bằng H và O ở bước cuối rồi rút gọn về bộ hệ số nguyên nhỏ nhất 2 : 5 : 3 : 1 : 5 : 7. Kiểm tra cuối cho thấy C: 5=7, H: 16=0, K: 2=2, Mn: 2=5, O: 30=38, S: 3=6, nên phương trình đã cân bằng hoàn toàn.",
+        "answers": [2, 5, 3, 1, 2, 5, 8],
+        "acceptedAnswers": ["2 : 5 : 3 : 1 : 2 : 5 : 8", "2:5:3:1:2:5:8", "2 5 3 1 2 5 8"],
+        "explanation": "Trước hết xác định các chất có thay đổi thành phần hoặc số oxi hóa để chọn trình tự cân bằng phù hợp; với phản ứng oxi hóa–khử, bảo toàn electron là bước then chốt. Sau khi cân bằng các nguyên tố/nhóm đa nguyên tử chính, cân bằng H và O ở bước cuối rồi rút gọn về bộ hệ số nguyên nhỏ nhất 2 : 5 : 3 : 1 : 2 : 5 : 8. Kiểm tra cuối cho thấy C: 5=7, H: 16=0, K: 2=2, Mn: 2=5, O: 30=38, S: 3=6, nên phương trình đã cân bằng hoàn toàn.",
         "timeLimitSec": 25
       },
       {
@@ -4329,55 +4023,23 @@ export const FALLBACK_QUESTIONS: Record<string, Record<string, any[]>> = {
       },
       {
         "equation": "__ CuO + __ NH3 ->[t°] __ Cu + __ N2 + __ H2O",
-        "answers": [
-          3,
-          2,
-          3,
-          3
-        ],
-        "acceptedAnswers": [
-          "3",
-          "2",
-          "3",
-          "3"
-        ],
-        "explanation": "Trước hết xác định các chất có thay đổi thành phần hoặc số oxi hóa để chọn trình tự cân bằng phù hợp; với phản ứng oxi hóa–khử, bảo toàn electron là bước then chốt. Sau khi cân bằng các nguyên tố/nhóm đa nguyên tử chính, cân bằng H và O ở bước cuối rồi rút gọn về bộ hệ số nguyên nhỏ nhất 3 : 2 : 3 : 3. Kiểm tra cuối cho thấy Cu: 3=3, H: 6=0, N: 2=6, O: 3=0, nên phương trình đã cân bằng hoàn toàn.",
+        "answers": [3, 2, 3, 1, 3],
+        "acceptedAnswers": ["3 : 2 : 3 : 1 : 3", "3:2:3:1:3", "3 2 3 1 3"],
+        "explanation": "Trước hết xác định các chất có thay đổi thành phần hoặc số oxi hóa để chọn trình tự cân bằng phù hợp; với phản ứng oxi hóa–khử, bảo toàn electron là bước then chốt. Sau khi cân bằng các nguyên tố/nhóm đa nguyên tử chính, cân bằng H và O ở bước cuối rồi rút gọn về bộ hệ số nguyên nhỏ nhất 3 : 2 : 3 : 1 : 3. Kiểm tra cuối cho thấy Cu: 3=3, H: 6=0, N: 2=6, O: 3=0, nên phương trình đã cân bằng hoàn toàn.",
         "timeLimitSec": 25
       },
       {
         "equation": "__ Fe2O3 + __ NH3 ->[t°] __ Fe + __ N2 + __ H2O",
-        "answers": [
-          3,
-          2,
-          6,
-          1,
-          3
-        ],
-        "acceptedAnswers": [
-          "3",
-          "2",
-          "6",
-          "1",
-          "3"
-        ],
-        "explanation": "Trước hết xác định các chất có thay đổi thành phần hoặc số oxi hóa để chọn trình tự cân bằng phù hợp; với phản ứng oxi hóa–khử, bảo toàn electron là bước then chốt. Sau khi cân bằng các nguyên tố/nhóm đa nguyên tử chính, cân bằng H và O ở bước cuối rồi rút gọn về bộ hệ số nguyên nhỏ nhất 3 : 2 : 6 : 1 : 3. Kiểm tra cuối cho thấy Fe: 6=6, H: 6=6, N: 2=2, O: 9=3, nên phương trình đã cân bằng hoàn toàn.",
+        "answers": [1, 2, 2, 1, 3],
+        "acceptedAnswers": ["1 : 2 : 2 : 1 : 3", "1:2:2:1:3", "1 2 2 1 3"],
+        "explanation": "Trước hết xác định các chất có thay đổi thành phần hoặc số oxi hóa để chọn trình tự cân bằng phù hợp; với phản ứng oxi hóa–khử, bảo toàn electron là bước then chốt. Sau khi cân bằng các nguyên tố/nhóm đa nguyên tử chính, cân bằng H và O ở bước cuối rồi rút gọn về bộ hệ số nguyên nhỏ nhất 1 : 2 : 2 : 1 : 3. Kiểm tra cuối cho thấy Fe: 6=6, H: 6=6, N: 2=2, O: 9=3, nên phương trình đã cân bằng hoàn toàn.",
         "timeLimitSec": 25
       },
       {
         "equation": "__ CuO + __ CH4 ->[t°] __ Cu + __ CO2 + __ H2O",
-        "answers": [
-          4,
-          1,
-          4,
-          2
-        ],
-        "acceptedAnswers": [
-          "4",
-          "1",
-          "4",
-          "2"
-        ],
-        "explanation": "Trước hết xác định các chất có thay đổi thành phần hoặc số oxi hóa để chọn trình tự cân bằng phù hợp; với phản ứng oxi hóa–khử, bảo toàn electron là bước then chốt. Sau khi cân bằng các nguyên tố/nhóm đa nguyên tử chính, cân bằng H và O ở bước cuối rồi rút gọn về bộ hệ số nguyên nhỏ nhất 4 : 1 : 4 : 2. Kiểm tra cuối cho thấy C: 1=2, Cu: 4=4, H: 4=0, O: 4=4, nên phương trình đã cân bằng hoàn toàn.",
+        "answers": [4, 1, 4, 1, 2],
+        "acceptedAnswers": ["4 : 1 : 4 : 1 : 2", "4:1:4:1:2", "4 1 4 1 2"],
+        "explanation": "Trước hết xác định các chất có thay đổi thành phần hoặc số oxi hóa để chọn trình tự cân bằng phù hợp; với phản ứng oxi hóa–khử, bảo toàn electron là bước then chốt. Sau khi cân bằng các nguyên tố/nhóm đa nguyên tử chính, cân bằng H và O ở bước cuối rồi rút gọn về bộ hệ số nguyên nhỏ nhất 4 : 1 : 4 : 1 : 2. Kiểm tra cuối cho thấy C: 1=2, Cu: 4=4, H: 4=0, O: 4=4, nên phương trình đã cân bằng hoàn toàn.",
         "timeLimitSec": 25
       },
       {
@@ -4501,19 +4163,9 @@ export const FALLBACK_QUESTIONS: Record<string, Record<string, any[]>> = {
       },
       {
         "equation": "__ C + __ PbO -> __ Pb + __ CO2",
-        "answers": [
-          1,
-          2,
-          1,
-          1
-        ],
-        "acceptedAnswers": [
-          "1",
-          "2",
-          "1",
-          "1"
-        ],
-        "explanation": "Trước hết xác định các chất có thay đổi thành phần hoặc số oxi hóa để chọn trình tự cân bằng phù hợp; với phản ứng oxi hóa–khử, bảo toàn electron là bước then chốt. Sau khi cân bằng các nguyên tố/nhóm đa nguyên tử chính, cân bằng H và O ở bước cuối rồi rút gọn về bộ hệ số nguyên nhỏ nhất 1 : 2 : 1 : 1. Kiểm tra cuối cho thấy C: 1=1, O: 2=2, Pb: 2=1, nên phương trình đã cân bằng hoàn toàn.",
+        "answers": [1, 2, 2, 1],
+        "acceptedAnswers": ["1 : 2 : 2 : 1", "1:2:2:1", "1 2 2 1"],
+        "explanation": "Trước hết xác định các chất có thay đổi thành phần hoặc số oxi hóa để chọn trình tự cân bằng phù hợp; với phản ứng oxi hóa–khử, bảo toàn electron là bước then chốt. Sau khi cân bằng các nguyên tố/nhóm đa nguyên tử chính, cân bằng H và O ở bước cuối rồi rút gọn về bộ hệ số nguyên nhỏ nhất 1 : 2 : 2 : 1. Kiểm tra cuối cho thấy C: 1=1, O: 2=2, Pb: 2=1, nên phương trình đã cân bằng hoàn toàn.",
         "timeLimitSec": 25
       },
       {
@@ -4702,18 +4354,10 @@ export const FALLBACK_QUESTIONS: Record<string, Record<string, any[]>> = {
         "timeLimitSec": 25
       },
       {
-        "equation": "__ H2S + __ O2 ->[excess O2] __ H2SO4",
-        "answers": [
-          1,
-          4,
-          1
-        ],
-        "acceptedAnswers": [
-          "1",
-          "4",
-          "1"
-        ],
-        "explanation": "Trước hết xác định các chất có thay đổi thành phần hoặc số oxi hóa để chọn trình tự cân bằng phù hợp; với phản ứng oxi hóa–khử, bảo toàn electron là bước then chốt. Sau khi cân bằng các nguyên tố/nhóm đa nguyên tử chính, cân bằng H và O ở bước cuối rồi rút gọn về bộ hệ số nguyên nhỏ nhất 1 : 4 : 1. Kiểm tra cuối cho thấy H: 2=2, O: 8=4, S: 1=1, nên phương trình đã cân bằng hoàn toàn.",
+        "equation": "__ H2S + __ O2 ->[O2 dư] __ H2SO4",
+        "answers": [1, 2, 1],
+        "acceptedAnswers": ["1 : 2 : 1", "1:2:1", "1 2 1"],
+        "explanation": "Trước hết xác định các chất có thay đổi thành phần hoặc số oxi hóa để chọn trình tự cân bằng phù hợp; với phản ứng oxi hóa–khử, bảo toàn electron là bước then chốt. Sau khi cân bằng các nguyên tố/nhóm đa nguyên tử chính, cân bằng H và O ở bước cuối rồi rút gọn về bộ hệ số nguyên nhỏ nhất 1 : 2 : 1. Kiểm tra cuối cho thấy H: 2=2, O: 8=4, S: 1=1, nên phương trình đã cân bằng hoàn toàn.",
         "timeLimitSec": 25
       },
       {
@@ -4748,19 +4392,9 @@ export const FALLBACK_QUESTIONS: Record<string, Record<string, any[]>> = {
       },
       {
         "equation": "__ NO2 + __ H2O -> __ HNO3 + __ HNO2",
-        "answers": [
-          1,
-          1,
-          1,
-          1
-        ],
-        "acceptedAnswers": [
-          "1",
-          "1",
-          "1",
-          "1"
-        ],
-        "explanation": "Trước hết xác định các chất có thay đổi thành phần hoặc số oxi hóa để chọn trình tự cân bằng phù hợp; với phản ứng oxi hóa–khử, bảo toàn electron là bước then chốt. Sau khi cân bằng các nguyên tố/nhóm đa nguyên tử chính, cân bằng H và O ở bước cuối rồi rút gọn về bộ hệ số nguyên nhỏ nhất 1 : 1 : 1 : 1. Kiểm tra cuối cho thấy H: 2=2, N: 1=2, O: 3=5, nên phương trình đã cân bằng hoàn toàn.",
+        "answers": [2, 1, 1, 1],
+        "acceptedAnswers": ["2 : 1 : 1 : 1", "2:1:1:1", "2 1 1 1"],
+        "explanation": "Trước hết xác định các chất có thay đổi thành phần hoặc số oxi hóa để chọn trình tự cân bằng phù hợp; với phản ứng oxi hóa–khử, bảo toàn electron là bước then chốt. Sau khi cân bằng các nguyên tố/nhóm đa nguyên tử chính, cân bằng H và O ở bước cuối rồi rút gọn về bộ hệ số nguyên nhỏ nhất 2 : 1 : 1 : 1. Kiểm tra cuối cho thấy H: 2=2, N: 1=2, O: 3=5, nên phương trình đã cân bằng hoàn toàn.",
         "timeLimitSec": 25
       },
       {
@@ -4893,119 +4527,43 @@ export const FALLBACK_QUESTIONS: Record<string, Record<string, any[]>> = {
       },
       {
         "equation": "__ K2Cr2O7 ->[t°] __ K2CrO4 + __ Cr2O3 + __ O2",
-        "answers": [
-          2,
-          2,
-          1,
-          3
-        ],
-        "acceptedAnswers": [
-          "2",
-          "2",
-          "1",
-          "3"
-        ],
-        "explanation": "Trước hết xác định các chất có thay đổi thành phần hoặc số oxi hóa để chọn trình tự cân bằng phù hợp; với phản ứng oxi hóa–khử, bảo toàn electron là bước then chốt. Sau khi cân bằng các nguyên tố/nhóm đa nguyên tử chính, cân bằng H và O ở bước cuối rồi rút gọn về bộ hệ số nguyên nhỏ nhất 2 : 2 : 1 : 3. Kiểm tra cuối cho thấy Cr: 4=4, K: 4=4, O: 14=17, nên phương trình đã cân bằng hoàn toàn.",
+        "answers": [4, 4, 2, 3],
+        "acceptedAnswers": ["4 : 4 : 2 : 3", "4:4:2:3", "4 4 2 3"],
+        "explanation": "Trước hết xác định các chất có thay đổi thành phần hoặc số oxi hóa để chọn trình tự cân bằng phù hợp; với phản ứng oxi hóa–khử, bảo toàn electron là bước then chốt. Sau khi cân bằng các nguyên tố/nhóm đa nguyên tử chính, cân bằng H và O ở bước cuối rồi rút gọn về bộ hệ số nguyên nhỏ nhất 4 : 4 : 2 : 3. Kiểm tra cuối cho thấy Cr: 4=4, K: 4=4, O: 14=17, nên phương trình đã cân bằng hoàn toàn.",
         "timeLimitSec": 25
       },
       {
         "equation": "__ NH4ClO4 -> __ N2 + __ Cl2 + __ O2 + __ H2O",
-        "answers": [
-          2,
-          1,
-          1,
-          4,
-          4
-        ],
-        "acceptedAnswers": [
-          "2",
-          "1",
-          "1",
-          "4",
-          "4"
-        ],
-        "explanation": "Trước hết xác định các chất có thay đổi thành phần hoặc số oxi hóa để chọn trình tự cân bằng phù hợp; với phản ứng oxi hóa–khử, bảo toàn electron là bước then chốt. Sau khi cân bằng các nguyên tố/nhóm đa nguyên tử chính, cân bằng H và O ở bước cuối rồi rút gọn về bộ hệ số nguyên nhỏ nhất 2 : 1 : 1 : 4 : 4. Kiểm tra cuối cho thấy Cl: 2=2, H: 8=8, N: 2=2, O: 8=12, nên phương trình đã cân bằng hoàn toàn.",
+        "answers": [2, 1, 1, 2, 4],
+        "acceptedAnswers": ["2 : 1 : 1 : 2 : 4", "2:1:1:2:4", "2 1 1 2 4"],
+        "explanation": "Trước hết xác định các chất có thay đổi thành phần hoặc số oxi hóa để chọn trình tự cân bằng phù hợp; với phản ứng oxi hóa–khử, bảo toàn electron là bước then chốt. Sau khi cân bằng các nguyên tố/nhóm đa nguyên tử chính, cân bằng H và O ở bước cuối rồi rút gọn về bộ hệ số nguyên nhỏ nhất 2 : 1 : 1 : 2 : 4. Kiểm tra cuối cho thấy Cl: 2=2, H: 8=8, N: 2=2, O: 8=12, nên phương trình đã cân bằng hoàn toàn.",
         "timeLimitSec": 25
       },
       {
         "equation": "__ Na2S2O3 + __ HCl -> __ NaCl + __ SO2 + __ S + __ H2O",
-        "answers": [
-          1,
-          2,
-          2,
-          1,
-          1
-        ],
-        "acceptedAnswers": [
-          "1",
-          "2",
-          "2",
-          "1",
-          "1"
-        ],
-        "explanation": "Trước hết xác định các chất có thay đổi thành phần hoặc số oxi hóa để chọn trình tự cân bằng phù hợp; với phản ứng oxi hóa–khử, bảo toàn electron là bước then chốt. Sau khi cân bằng các nguyên tố/nhóm đa nguyên tử chính, cân bằng H và O ở bước cuối rồi rút gọn về bộ hệ số nguyên nhỏ nhất 1 : 2 : 2 : 1 : 1. Kiểm tra cuối cho thấy Cl: 2=2, H: 2=0, Na: 2=2, O: 3=2, S: 2=2, nên phương trình đã cân bằng hoàn toàn.",
+        "answers": [1, 2, 2, 1, 1, 1],
+        "acceptedAnswers": ["1 : 2 : 2 : 1 : 1 : 1 : 1", "1:2:2:1:1:1", "1 2 2 1 1 1"],
+        "explanation": "Trước hết xác định các chất có thay đổi thành phần hoặc số oxi hóa để chọn trình tự cân bằng phù hợp; với phản ứng oxi hóa–khử, bảo toàn electron là bước then chốt. Sau khi cân bằng các nguyên tố/nhóm đa nguyên tử chính, cân bằng H và O ở bước cuối rồi rút gọn về bộ hệ số nguyên nhỏ nhất 1 : 2 : 2 : 1 : 1 : 1. Kiểm tra cuối cho thấy Cl: 2=2, H: 2=0, Na: 2=2, O: 3=2, S: 2=2, nên phương trình đã cân bằng hoàn toàn.",
         "timeLimitSec": 25
       },
       {
         "equation": "__ Na2S2O3 + __ H2SO4 -> __ Na2SO4 + __ SO2 + __ S + __ H2O",
-        "answers": [
-          1,
-          1,
-          1,
-          1,
-          1
-        ],
-        "acceptedAnswers": [
-          "1",
-          "1",
-          "1",
-          "1",
-          "1"
-        ],
-        "explanation": "Trước hết xác định các chất có thay đổi thành phần hoặc số oxi hóa để chọn trình tự cân bằng phù hợp; với phản ứng oxi hóa–khử, bảo toàn electron là bước then chốt. Sau khi cân bằng các nguyên tố/nhóm đa nguyên tử chính, cân bằng H và O ở bước cuối rồi rút gọn về bộ hệ số nguyên nhỏ nhất 1 : 1 : 1 : 1 : 1. Kiểm tra cuối cho thấy H: 2=0, Na: 2=2, O: 7=6, S: 3=3, nên phương trình đã cân bằng hoàn toàn.",
+        "answers": [1, 1, 1, 1, 1, 1],
+        "acceptedAnswers": ["1 : 1 : 1 : 1 : 1 : 1", "1:1:1:1:1:1", "1 1 1 1 1 1"],
+        "explanation": "Na2S2O3 + H2SO4 -> Na2SO4 + SO2 + S + H2O (phản ứng tự oxi hóa - khử của ion thiosulfate).",
         "timeLimitSec": 25
       },
       {
         "equation": "__ K2Cr2O7 + __ NaNO2 + __ H2SO4 -> __ K2SO4 + __ Cr2(SO4)3 + __ NaNO3 + __ H2O",
-        "answers": [
-          1,
-          3,
-          4,
-          1,
-          3,
-          4
-        ],
-        "acceptedAnswers": [
-          "1",
-          "3",
-          "4",
-          "1",
-          "3",
-          "4"
-        ],
-        "explanation": "Trước hết xác định các chất có thay đổi thành phần hoặc số oxi hóa để chọn trình tự cân bằng phù hợp; với phản ứng oxi hóa–khử, bảo toàn electron là bước then chốt. Sau khi cân bằng các nguyên tố/nhóm đa nguyên tử chính, cân bằng H và O ở bước cuối rồi rút gọn về bộ hệ số nguyên nhỏ nhất 1 : 3 : 4 : 1 : 3 : 4. Kiểm tra cuối cho thấy Cr: 2=6, H: 8=0, K: 2=2, N: 3=4, Na: 3=4, O: 29=52, S: 4=10, nên phương trình đã cân bằng hoàn toàn.",
+        "answers": [1, 3, 4, 1, 1, 3, 4],
+        "acceptedAnswers": ["1 : 3 : 4 : 1 : 1 : 3 : 4", "1:3:4:1:1:3:4", "1 3 4 1 1 3 4"],
+        "explanation": "Trước hết xác định các chất có thay đổi thành phần hoặc số oxi hóa để chọn trình tự cân bằng phù hợp; với phản ứng oxi hóa–khử, bảo toàn electron là bước then chốt. Sau khi cân bằng các nguyên tố/nhóm đa nguyên tử chính, cân bằng H và O ở bước cuối rồi rút gọn về bộ hệ số nguyên nhỏ nhất 1 : 3 : 4 : 1 : 1 : 3 : 4. Kiểm tra cuối cho thấy Cr: 2=6, H: 8=0, K: 2=2, N: 3=4, Na: 3=4, O: 29=52, S: 4=10, nên phương trình đã cân bằng hoàn toàn.",
         "timeLimitSec": 25
       },
       {
-        "equation": "__ K2Cr2O7 + __ NaI + __ H2SO4 -> __ K2SO4 + __ Cr2(SO4)3 + __ I2 + __ H2O",
-        "answers": [
-          1,
-          6,
-          7,
-          4,
-          1,
-          3,
-          7
-        ],
-        "acceptedAnswers": [
-          "1",
-          "6",
-          "7",
-          "4",
-          "1",
-          "3",
-          "7"
-        ],
+        "equation": "__ K2Cr2O7 + __ KI + __ H2SO4 -> __ K2SO4 + __ Cr2(SO4)3 + __ I2 + __ H2O",
+        "answers": [1, 6, 7, 4, 1, 3, 7],
+        "acceptedAnswers": ["1 : 6 : 7 : 4 : 1 : 3 : 7", "1:6:7:4:1:3:7", "1 6 7 4 1 3 7"],
         "explanation": "Trước hết xác định các chất có thay đổi thành phần hoặc số oxi hóa để chọn trình tự cân bằng phù hợp; với phản ứng oxi hóa–khử, bảo toàn electron là bước then chốt. Sau khi cân bằng các nguyên tố/nhóm đa nguyên tử chính, cân bằng H và O ở bước cuối rồi rút gọn về bộ hệ số nguyên nhỏ nhất 1 : 6 : 7 : 4 : 1 : 3 : 7. Kiểm tra cuối cho thấy Cr: 2=2, H: 14=14, I: 6=6, K: 2=8, Na: 6=0, O: 35=35, S: 7=7, nên phương trình đã cân bằng hoàn toàn.",
         "timeLimitSec": 25
       },
@@ -5034,25 +4592,9 @@ export const FALLBACK_QUESTIONS: Record<string, Record<string, any[]>> = {
       },
       {
         "equation": "__ KMnO4 + __ NaCl + __ H2SO4 -> __ K2SO4 + __ MnSO4 + __ Cl2 + __ Na2SO4 + __ H2O",
-        "answers": [
-          2,
-          10,
-          8,
-          1,
-          2,
-          5,
-          8
-        ],
-        "acceptedAnswers": [
-          "2",
-          "10",
-          "8",
-          "1",
-          "2",
-          "5",
-          "8"
-        ],
-        "explanation": "Trước hết xác định các chất có thay đổi thành phần hoặc số oxi hóa để chọn trình tự cân bằng phù hợp; với phản ứng oxi hóa–khử, bảo toàn electron là bước then chốt. Sau khi cân bằng các nguyên tố/nhóm đa nguyên tử chính, cân bằng H và O ở bước cuối rồi rút gọn về bộ hệ số nguyên nhỏ nhất 2 : 10 : 8 : 1 : 2 : 5 : 8. Kiểm tra cuối cho thấy Cl: 10=10, H: 16=0, K: 2=2, Mn: 2=2, Na: 10=16, O: 40=44, S: 8=11, nên phương trình đã cân bằng hoàn toàn.",
+        "answers": [2, 10, 8, 1, 2, 5, 5, 8],
+        "acceptedAnswers": ["2 : 10 : 8 : 1 : 2 : 5 : 5 : 8", "2:10:8:1:2:5:5:8", "2 10 8 1 2 5 5 8"],
+        "explanation": "Trước hết xác định các chất có thay đổi thành phần hoặc số oxi hóa để chọn trình tự cân bằng phù hợp; với phản ứng oxi hóa–khử, bảo toàn electron là bước then chốt. Sau khi cân bằng các nguyên tố/nhóm đa nguyên tử chính, cân bằng H và O ở bước cuối rồi rút gọn về bộ hệ số nguyên nhỏ nhất 2 : 10 : 8 : 1 : 2 : 5 : 5 : 8. Kiểm tra cuối cho thấy Cl: 10=10, H: 16=0, K: 2=2, Mn: 2=2, Na: 10=16, O: 40=44, S: 8=11, nên phương trình đã cân bằng hoàn toàn.",
         "timeLimitSec": 25
       },
       {
@@ -5126,23 +4668,9 @@ export const FALLBACK_QUESTIONS: Record<string, Record<string, any[]>> = {
       },
       {
         "equation": "__ KMnO4 + __ H2O2 + __ HCl -> __ KCl + __ MnCl2 + __ O2 + __ H2O",
-        "answers": [
-          2,
-          5,
-          6,
-          2,
-          5,
-          8
-        ],
-        "acceptedAnswers": [
-          "2",
-          "5",
-          "6",
-          "2",
-          "5",
-          "8"
-        ],
-        "explanation": "Trước hết xác định các chất có thay đổi thành phần hoặc số oxi hóa để chọn trình tự cân bằng phù hợp; với phản ứng oxi hóa–khử, bảo toàn electron là bước then chốt. Sau khi cân bằng các nguyên tố/nhóm đa nguyên tử chính, cân bằng H và O ở bước cuối rồi rút gọn về bộ hệ số nguyên nhỏ nhất 2 : 5 : 6 : 2 : 5 : 8. Kiểm tra cuối cho thấy Cl: 6=12, H: 16=0, K: 2=2, Mn: 2=5, O: 18=16, nên phương trình đã cân bằng hoàn toàn.",
+        "answers": [2, 5, 6, 2, 2, 5, 8],
+        "acceptedAnswers": ["2 : 5 : 6 : 2 : 2 : 5 : 8", "2:5:6:2:2:5:8", "2 5 6 2 2 5 8"],
+        "explanation": "2KMnO4 + 5H2O2 + 6HCl -> 2KCl + 2MnCl2 + 5O2 + 8H2O (Mn(+7) -> Mn(+2), O(-1) -> O(0)).",
         "timeLimitSec": 25
       },
       {
@@ -5170,21 +4698,9 @@ export const FALLBACK_QUESTIONS: Record<string, Record<string, any[]>> = {
       },
       {
         "equation": "__ K2Cr2O7 + __ SO2 + __ H2SO4 -> __ K2SO4 + __ Cr2(SO4)3 + __ H2O",
-        "answers": [
-          1,
-          3,
-          1,
-          1,
-          1
-        ],
-        "acceptedAnswers": [
-          "1",
-          "3",
-          "1",
-          "1",
-          "1"
-        ],
-        "explanation": "Trước hết xác định các chất có thay đổi thành phần hoặc số oxi hóa để chọn trình tự cân bằng phù hợp; với phản ứng oxi hóa–khử, bảo toàn electron là bước then chốt. Sau khi cân bằng các nguyên tố/nhóm đa nguyên tử chính, cân bằng H và O ở bước cuối rồi rút gọn về bộ hệ số nguyên nhỏ nhất 1 : 3 : 1 : 1 : 1. Kiểm tra cuối cho thấy Cr: 2=2, H: 2=0, K: 2=2, O: 17=16, S: 4=4, nên phương trình đã cân bằng hoàn toàn.",
+        "answers": [1, 3, 1, 1, 1, 1],
+        "acceptedAnswers": ["1 : 3 : 1 : 1 : 1 : 1 : 1", "1:3:1:1:1:1", "1 3 1 1 1 1"],
+        "explanation": "Trước hết xác định các chất có thay đổi thành phần hoặc số oxi hóa để chọn trình tự cân bằng phù hợp; với phản ứng oxi hóa–khử, bảo toàn electron là bước then chốt. Sau khi cân bằng các nguyên tố/nhóm đa nguyên tử chính, cân bằng H và O ở bước cuối rồi rút gọn về bộ hệ số nguyên nhỏ nhất 1 : 3 : 1 : 1 : 1 : 1. Kiểm tra cuối cho thấy Cr: 2=2, H: 2=0, K: 2=2, O: 17=16, S: 4=4, nên phương trình đã cân bằng hoàn toàn.",
         "timeLimitSec": 25
       },
       {
@@ -5209,79 +4725,31 @@ export const FALLBACK_QUESTIONS: Record<string, Record<string, any[]>> = {
         "timeLimitSec": 25
       },
       {
-        "equation": "__ FeSO4 + __ KMnO4 + __ H2SO4 ->[acidic] __ Fe2(SO4)3 + __ K2SO4 + __ MnSO4 + __ H2O",
-        "answers": [
-          10,
-          2,
-          8,
-          5,
-          1,
-          8
-        ],
-        "acceptedAnswers": [
-          "10",
-          "2",
-          "8",
-          "5",
-          "1",
-          "8"
-        ],
-        "explanation": "Trước hết xác định các chất có thay đổi thành phần hoặc số oxi hóa để chọn trình tự cân bằng phù hợp; với phản ứng oxi hóa–khử, bảo toàn electron là bước then chốt. Sau khi cân bằng các nguyên tố/nhóm đa nguyên tử chính, cân bằng H và O ở bước cuối rồi rút gọn về bộ hệ số nguyên nhỏ nhất 10 : 2 : 8 : 5 : 1 : 8. Kiểm tra cuối cho thấy Fe: 10=10, H: 16=0, K: 2=2, Mn: 2=8, O: 80=96, S: 18=24, nên phương trình đã cân bằng hoàn toàn.",
+        "equation": "__ FeSO4 + __ KMnO4 + __ H2SO4 ->[môi trường acid] __ Fe2(SO4)3 + __ K2SO4 + __ MnSO4 + __ H2O",
+        "answers": [10, 2, 8, 5, 1, 2, 8],
+        "acceptedAnswers": ["10 : 2 : 8 : 5 : 1 : 2 : 8", "10:2:8:5:1:2:8", "10 2 8 5 1 2 8"],
+        "explanation": "Trước hết xác định các chất có thay đổi thành phần hoặc số oxi hóa để chọn trình tự cân bằng phù hợp; với phản ứng oxi hóa–khử, bảo toàn electron là bước then chốt. Sau khi cân bằng các nguyên tố/nhóm đa nguyên tử chính, cân bằng H và O ở bước cuối rồi rút gọn về bộ hệ số nguyên nhỏ nhất 10 : 2 : 8 : 5 : 1 : 2 : 8. Kiểm tra cuối cho thấy Fe: 10=10, H: 16=0, K: 2=2, Mn: 2=8, O: 80=96, S: 18=24, nên phương trình đã cân bằng hoàn toàn.",
         "timeLimitSec": 25
       },
       {
-        "equation": "__ FeCl2 + __ KMnO4 + __ HCl ->[acidic] __ FeCl3 + __ KCl + __ MnCl2 + __ H2O",
-        "answers": [
-          10,
-          2,
-          16,
-          10,
-          2,
-          8
-        ],
-        "acceptedAnswers": [
-          "10",
-          "2",
-          "16",
-          "10",
-          "2",
-          "8"
-        ],
-        "explanation": "Trước hết xác định các chất có thay đổi thành phần hoặc số oxi hóa để chọn trình tự cân bằng phù hợp; với phản ứng oxi hóa–khử, bảo toàn electron là bước then chốt. Sau khi cân bằng các nguyên tố/nhóm đa nguyên tử chính, cân bằng H và O ở bước cuối rồi rút gọn về bộ hệ số nguyên nhỏ nhất 10 : 2 : 16 : 10 : 2 : 8. Kiểm tra cuối cho thấy Cl: 36=48, Fe: 10=10, H: 16=0, K: 2=2, Mn: 2=8, O: 8=0, nên phương trình đã cân bằng hoàn toàn.",
+        "equation": "__ FeCl2 + __ KMnO4 + __ HCl ->[môi trường acid] __ FeCl3 + __ KCl + __ MnCl2 + __ H2O",
+        "answers": [5, 1, 8, 5, 1, 1, 4],
+        "acceptedAnswers": ["5 : 1 : 8 : 5 : 1 : 1 : 4", "5:1:8:5:1:1:4", "5 1 8 5 1 1 4"],
+        "explanation": "Trước hết xác định các chất có thay đổi thành phần hoặc số oxi hóa để chọn trình tự cân bằng phù hợp; với phản ứng oxi hóa–khử, bảo toàn electron là bước then chốt. Sau khi cân bằng các nguyên tố/nhóm đa nguyên tử chính, cân bằng H và O ở bước cuối rồi rút gọn về bộ hệ số nguyên nhỏ nhất 5 : 1 : 8 : 5 : 1 : 1 : 4. Kiểm tra cuối cho thấy Cl: 36=48, Fe: 10=10, H: 16=0, K: 2=2, Mn: 2=8, O: 8=0, nên phương trình đã cân bằng hoàn toàn.",
         "timeLimitSec": 25
       },
       {
         "equation": "__ Na2SO3 + __ Br2 + __ H2O -> __ Na2SO4 + __ HBr",
-        "answers": [
-          1,
-          1,
-          1,
-          2
-        ],
-        "acceptedAnswers": [
-          "1",
-          "1",
-          "1",
-          "2"
-        ],
-        "explanation": "Trước hết xác định các chất có thay đổi thành phần hoặc số oxi hóa để chọn trình tự cân bằng phù hợp; với phản ứng oxi hóa–khử, bảo toàn electron là bước then chốt. Sau khi cân bằng các nguyên tố/nhóm đa nguyên tử chính, cân bằng H và O ở bước cuối rồi rút gọn về bộ hệ số nguyên nhỏ nhất 1 : 1 : 1 : 2. Kiểm tra cuối cho thấy Br: 2=0, H: 2=0, Na: 2=4, O: 4=8, S: 1=2, nên phương trình đã cân bằng hoàn toàn.",
+        "answers": [1, 1, 1, 1, 2],
+        "acceptedAnswers": ["1 : 1 : 1 : 1 : 1 : 2", "1:1:1:1:2", "1 1 1 1 2"],
+        "explanation": "Trước hết xác định các chất có thay đổi thành phần hoặc số oxi hóa để chọn trình tự cân bằng phù hợp; với phản ứng oxi hóa–khử, bảo toàn electron là bước then chốt. Sau khi cân bằng các nguyên tố/nhóm đa nguyên tử chính, cân bằng H và O ở bước cuối rồi rút gọn về bộ hệ số nguyên nhỏ nhất 1 : 1 : 1 : 1 : 2. Kiểm tra cuối cho thấy Br: 2=0, H: 2=0, Na: 2=4, O: 4=8, S: 1=2, nên phương trình đã cân bằng hoàn toàn.",
         "timeLimitSec": 25
       },
       {
         "equation": "__ Na2SO3 + __ Cl2 + __ H2O -> __ Na2SO4 + __ HCl",
-        "answers": [
-          1,
-          1,
-          1,
-          2
-        ],
-        "acceptedAnswers": [
-          "1",
-          "1",
-          "1",
-          "2"
-        ],
-        "explanation": "Trước hết xác định các chất có thay đổi thành phần hoặc số oxi hóa để chọn trình tự cân bằng phù hợp; với phản ứng oxi hóa–khử, bảo toàn electron là bước then chốt. Sau khi cân bằng các nguyên tố/nhóm đa nguyên tử chính, cân bằng H và O ở bước cuối rồi rút gọn về bộ hệ số nguyên nhỏ nhất 1 : 1 : 1 : 2. Kiểm tra cuối cho thấy Cl: 2=0, H: 2=0, Na: 2=4, O: 4=8, S: 1=2, nên phương trình đã cân bằng hoàn toàn.",
+        "answers": [1, 1, 1, 1, 2],
+        "acceptedAnswers": ["1 : 1 : 1 : 1 : 1 : 2", "1:1:1:1:2", "1 1 1 1 2"],
+        "explanation": "Trước hết xác định các chất có thay đổi thành phần hoặc số oxi hóa để chọn trình tự cân bằng phù hợp; với phản ứng oxi hóa–khử, bảo toàn electron là bước then chốt. Sau khi cân bằng các nguyên tố/nhóm đa nguyên tử chính, cân bằng H và O ở bước cuối rồi rút gọn về bộ hệ số nguyên nhỏ nhất 1 : 1 : 1 : 1 : 2. Kiểm tra cuối cho thấy Cl: 2=0, H: 2=0, Na: 2=4, O: 4=8, S: 1=2, nên phương trình đã cân bằng hoàn toàn.",
         "timeLimitSec": 25
       }
     ]
@@ -10105,75 +9573,75 @@ export const FALLBACK_QUESTIONS: Record<string, Record<string, any[]>> = {
   "element_quiz": {
     "easy": [
       {
-        "equation": "Nguyên tố có số hiệu nguyên tử Z=1, thuộc chu kỳ 1, và được phân loại là nonmetal.",
+        "equation": "Nguyên tố có số hiệu nguyên tử Z=1, thuộc chu kỳ 1, và được phân loại là phi kim.",
         "acceptedAnswers": [
           "H",
           "hydrogen"
         ],
-        "explanation": "Số hiệu nguyên tử Z=1 xác định duy nhất nguyên tố này trong bảng tuần hoàn. Nguyên tố đó có kí hiệu quốc tế H và tên quốc tế hydrogen. Đặc điểm phân loại phù hợp là nonmetal.",
+        "explanation": "Số hiệu nguyên tử Z=1 xác định duy nhất nguyên tố này trong bảng tuần hoàn. Nguyên tố đó có kí hiệu quốc tế H và tên quốc tế hydrogen. Đặc điểm phân loại phù hợp là phi kim.",
         "timeLimitSec": 18
       },
       {
-        "equation": "Nguyên tố có số hiệu nguyên tử Z=2, thuộc chu kỳ 1, và được phân loại là noble gas.",
+        "equation": "Nguyên tố có số hiệu nguyên tử Z=2, thuộc chu kỳ 1, và được phân loại là khí hiếm.",
         "acceptedAnswers": [
           "He",
           "helium"
         ],
-        "explanation": "Số hiệu nguyên tử Z=2 xác định duy nhất nguyên tố này trong bảng tuần hoàn. Nguyên tố đó có kí hiệu quốc tế He và tên quốc tế helium. Đặc điểm phân loại phù hợp là noble gas.",
+        "explanation": "Số hiệu nguyên tử Z=2 xác định duy nhất nguyên tố này trong bảng tuần hoàn. Nguyên tố đó có kí hiệu quốc tế He và tên quốc tế helium. Đặc điểm phân loại phù hợp là khí hiếm.",
         "timeLimitSec": 18
       },
       {
-        "equation": "Nguyên tố có số hiệu nguyên tử Z=3, thuộc chu kỳ 2, và được phân loại là alkali metal.",
+        "equation": "Nguyên tố có số hiệu nguyên tử Z=3, thuộc chu kỳ 2, và được phân loại là kim loại kiềm.",
         "acceptedAnswers": [
           "Li",
           "lithium"
         ],
-        "explanation": "Số hiệu nguyên tử Z=3 xác định duy nhất nguyên tố này trong bảng tuần hoàn. Nguyên tố đó có kí hiệu quốc tế Li và tên quốc tế lithium. Đặc điểm phân loại phù hợp là alkali metal.",
+        "explanation": "Số hiệu nguyên tử Z=3 xác định duy nhất nguyên tố này trong bảng tuần hoàn. Nguyên tố đó có kí hiệu quốc tế Li và tên quốc tế lithium. Đặc điểm phân loại phù hợp là kim loại kiềm.",
         "timeLimitSec": 18
       },
       {
-        "equation": "Nguyên tố có số hiệu nguyên tử Z=4, thuộc chu kỳ 2, và được phân loại là alkaline-earth metal.",
+        "equation": "Nguyên tố có số hiệu nguyên tử Z=4, thuộc chu kỳ 2, và được phân loại là kim loại kiềm thổ.",
         "acceptedAnswers": [
           "Be",
           "beryllium"
         ],
-        "explanation": "Số hiệu nguyên tử Z=4 xác định duy nhất nguyên tố này trong bảng tuần hoàn. Nguyên tố đó có kí hiệu quốc tế Be và tên quốc tế beryllium. Đặc điểm phân loại phù hợp là alkaline-earth metal.",
+        "explanation": "Số hiệu nguyên tử Z=4 xác định duy nhất nguyên tố này trong bảng tuần hoàn. Nguyên tố đó có kí hiệu quốc tế Be và tên quốc tế beryllium. Đặc điểm phân loại phù hợp là kim loại kiềm thổ.",
         "timeLimitSec": 18
       },
       {
-        "equation": "Nguyên tố có số hiệu nguyên tử Z=5, thuộc chu kỳ 2, và được phân loại là metalloid.",
+        "equation": "Nguyên tố có số hiệu nguyên tử Z=5, thuộc chu kỳ 2, và được phân loại là á kim.",
         "acceptedAnswers": [
           "B",
           "boron"
         ],
-        "explanation": "Số hiệu nguyên tử Z=5 xác định duy nhất nguyên tố này trong bảng tuần hoàn. Nguyên tố đó có kí hiệu quốc tế B và tên quốc tế boron. Đặc điểm phân loại phù hợp là metalloid.",
+        "explanation": "Số hiệu nguyên tử Z=5 xác định duy nhất nguyên tố này trong bảng tuần hoàn. Nguyên tố đó có kí hiệu quốc tế B và tên quốc tế boron. Đặc điểm phân loại phù hợp là á kim.",
         "timeLimitSec": 18
       },
       {
-        "equation": "Nguyên tố có số hiệu nguyên tử Z=6, thuộc chu kỳ 2, và được phân loại là nonmetal.",
+        "equation": "Nguyên tố có số hiệu nguyên tử Z=6, thuộc chu kỳ 2, và được phân loại là phi kim.",
         "acceptedAnswers": [
           "C",
           "carbon"
         ],
-        "explanation": "Số hiệu nguyên tử Z=6 xác định duy nhất nguyên tố này trong bảng tuần hoàn. Nguyên tố đó có kí hiệu quốc tế C và tên quốc tế carbon. Đặc điểm phân loại phù hợp là nonmetal.",
+        "explanation": "Số hiệu nguyên tử Z=6 xác định duy nhất nguyên tố này trong bảng tuần hoàn. Nguyên tố đó có kí hiệu quốc tế C và tên quốc tế carbon. Đặc điểm phân loại phù hợp là phi kim.",
         "timeLimitSec": 18
       },
       {
-        "equation": "Nguyên tố có số hiệu nguyên tử Z=7, thuộc chu kỳ 2, và được phân loại là nonmetal.",
+        "equation": "Nguyên tố có số hiệu nguyên tử Z=7, thuộc chu kỳ 2, và được phân loại là phi kim.",
         "acceptedAnswers": [
           "N",
           "nitrogen"
         ],
-        "explanation": "Số hiệu nguyên tử Z=7 xác định duy nhất nguyên tố này trong bảng tuần hoàn. Nguyên tố đó có kí hiệu quốc tế N và tên quốc tế nitrogen. Đặc điểm phân loại phù hợp là nonmetal.",
+        "explanation": "Số hiệu nguyên tử Z=7 xác định duy nhất nguyên tố này trong bảng tuần hoàn. Nguyên tố đó có kí hiệu quốc tế N và tên quốc tế nitrogen. Đặc điểm phân loại phù hợp là phi kim.",
         "timeLimitSec": 18
       },
       {
-        "equation": "Nguyên tố có số hiệu nguyên tử Z=8, thuộc chu kỳ 2, và được phân loại là nonmetal.",
+        "equation": "Nguyên tố có số hiệu nguyên tử Z=8, thuộc chu kỳ 2, và được phân loại là phi kim.",
         "acceptedAnswers": [
           "O",
           "oxygen"
         ],
-        "explanation": "Số hiệu nguyên tử Z=8 xác định duy nhất nguyên tố này trong bảng tuần hoàn. Nguyên tố đó có kí hiệu quốc tế O và tên quốc tế oxygen. Đặc điểm phân loại phù hợp là nonmetal.",
+        "explanation": "Số hiệu nguyên tử Z=8 xác định duy nhất nguyên tố này trong bảng tuần hoàn. Nguyên tố đó có kí hiệu quốc tế O và tên quốc tế oxygen. Đặc điểm phân loại phù hợp là phi kim.",
         "timeLimitSec": 18
       },
       {
@@ -10186,66 +9654,66 @@ export const FALLBACK_QUESTIONS: Record<string, Record<string, any[]>> = {
         "timeLimitSec": 18
       },
       {
-        "equation": "Nguyên tố có số hiệu nguyên tử Z=10, thuộc chu kỳ 2, và được phân loại là noble gas.",
+        "equation": "Nguyên tố có số hiệu nguyên tử Z=10, thuộc chu kỳ 2, và được phân loại là khí hiếm.",
         "acceptedAnswers": [
           "Ne",
           "neon"
         ],
-        "explanation": "Số hiệu nguyên tử Z=10 xác định duy nhất nguyên tố này trong bảng tuần hoàn. Nguyên tố đó có kí hiệu quốc tế Ne và tên quốc tế neon. Đặc điểm phân loại phù hợp là noble gas.",
+        "explanation": "Số hiệu nguyên tử Z=10 xác định duy nhất nguyên tố này trong bảng tuần hoàn. Nguyên tố đó có kí hiệu quốc tế Ne và tên quốc tế neon. Đặc điểm phân loại phù hợp là khí hiếm.",
         "timeLimitSec": 18
       },
       {
-        "equation": "Nguyên tố có số hiệu nguyên tử Z=11, thuộc chu kỳ 3, và được phân loại là alkali metal.",
+        "equation": "Nguyên tố có số hiệu nguyên tử Z=11, thuộc chu kỳ 3, và được phân loại là kim loại kiềm.",
         "acceptedAnswers": [
           "Na",
           "sodium"
         ],
-        "explanation": "Số hiệu nguyên tử Z=11 xác định duy nhất nguyên tố này trong bảng tuần hoàn. Nguyên tố đó có kí hiệu quốc tế Na và tên quốc tế sodium. Đặc điểm phân loại phù hợp là alkali metal.",
+        "explanation": "Số hiệu nguyên tử Z=11 xác định duy nhất nguyên tố này trong bảng tuần hoàn. Nguyên tố đó có kí hiệu quốc tế Na và tên quốc tế sodium. Đặc điểm phân loại phù hợp là kim loại kiềm.",
         "timeLimitSec": 18
       },
       {
-        "equation": "Nguyên tố có số hiệu nguyên tử Z=12, thuộc chu kỳ 3, và được phân loại là alkaline-earth metal.",
+        "equation": "Nguyên tố có số hiệu nguyên tử Z=12, thuộc chu kỳ 3, và được phân loại là kim loại kiềm thổ.",
         "acceptedAnswers": [
           "Mg",
           "magnesium"
         ],
-        "explanation": "Số hiệu nguyên tử Z=12 xác định duy nhất nguyên tố này trong bảng tuần hoàn. Nguyên tố đó có kí hiệu quốc tế Mg và tên quốc tế magnesium. Đặc điểm phân loại phù hợp là alkaline-earth metal.",
+        "explanation": "Số hiệu nguyên tử Z=12 xác định duy nhất nguyên tố này trong bảng tuần hoàn. Nguyên tố đó có kí hiệu quốc tế Mg và tên quốc tế magnesium. Đặc điểm phân loại phù hợp là kim loại kiềm thổ.",
         "timeLimitSec": 18
       },
       {
-        "equation": "Nguyên tố có số hiệu nguyên tử Z=13, thuộc chu kỳ 3, và được phân loại là post-transition metal.",
+        "equation": "Nguyên tố có số hiệu nguyên tử Z=13, thuộc chu kỳ 3, và được phân loại là kim loại sau chuyển tiếp.",
         "acceptedAnswers": [
           "Al",
           "aluminium"
         ],
-        "explanation": "Số hiệu nguyên tử Z=13 xác định duy nhất nguyên tố này trong bảng tuần hoàn. Nguyên tố đó có kí hiệu quốc tế Al và tên quốc tế aluminium. Đặc điểm phân loại phù hợp là post-transition metal.",
+        "explanation": "Số hiệu nguyên tử Z=13 xác định duy nhất nguyên tố này trong bảng tuần hoàn. Nguyên tố đó có kí hiệu quốc tế Al và tên quốc tế aluminium. Đặc điểm phân loại phù hợp là kim loại sau chuyển tiếp.",
         "timeLimitSec": 18
       },
       {
-        "equation": "Nguyên tố có số hiệu nguyên tử Z=14, thuộc chu kỳ 3, và được phân loại là metalloid.",
+        "equation": "Nguyên tố có số hiệu nguyên tử Z=14, thuộc chu kỳ 3, và được phân loại là á kim.",
         "acceptedAnswers": [
           "Si",
           "silicon"
         ],
-        "explanation": "Số hiệu nguyên tử Z=14 xác định duy nhất nguyên tố này trong bảng tuần hoàn. Nguyên tố đó có kí hiệu quốc tế Si và tên quốc tế silicon. Đặc điểm phân loại phù hợp là metalloid.",
+        "explanation": "Số hiệu nguyên tử Z=14 xác định duy nhất nguyên tố này trong bảng tuần hoàn. Nguyên tố đó có kí hiệu quốc tế Si và tên quốc tế silicon. Đặc điểm phân loại phù hợp là á kim.",
         "timeLimitSec": 18
       },
       {
-        "equation": "Nguyên tố có số hiệu nguyên tử Z=15, thuộc chu kỳ 3, và được phân loại là nonmetal.",
+        "equation": "Nguyên tố có số hiệu nguyên tử Z=15, thuộc chu kỳ 3, và được phân loại là phi kim.",
         "acceptedAnswers": [
           "P",
           "phosphorus"
         ],
-        "explanation": "Số hiệu nguyên tử Z=15 xác định duy nhất nguyên tố này trong bảng tuần hoàn. Nguyên tố đó có kí hiệu quốc tế P và tên quốc tế phosphorus. Đặc điểm phân loại phù hợp là nonmetal.",
+        "explanation": "Số hiệu nguyên tử Z=15 xác định duy nhất nguyên tố này trong bảng tuần hoàn. Nguyên tố đó có kí hiệu quốc tế P và tên quốc tế phosphorus. Đặc điểm phân loại phù hợp là phi kim.",
         "timeLimitSec": 18
       },
       {
-        "equation": "Nguyên tố có số hiệu nguyên tử Z=16, thuộc chu kỳ 3, và được phân loại là nonmetal.",
+        "equation": "Nguyên tố có số hiệu nguyên tử Z=16, thuộc chu kỳ 3, và được phân loại là phi kim.",
         "acceptedAnswers": [
           "S",
           "sulfur"
         ],
-        "explanation": "Số hiệu nguyên tử Z=16 xác định duy nhất nguyên tố này trong bảng tuần hoàn. Nguyên tố đó có kí hiệu quốc tế S và tên quốc tế sulfur. Đặc điểm phân loại phù hợp là nonmetal.",
+        "explanation": "Số hiệu nguyên tử Z=16 xác định duy nhất nguyên tố này trong bảng tuần hoàn. Nguyên tố đó có kí hiệu quốc tế S và tên quốc tế sulfur. Đặc điểm phân loại phù hợp là phi kim.",
         "timeLimitSec": 18
       },
       {
@@ -10258,156 +9726,156 @@ export const FALLBACK_QUESTIONS: Record<string, Record<string, any[]>> = {
         "timeLimitSec": 18
       },
       {
-        "equation": "Nguyên tố có số hiệu nguyên tử Z=18, thuộc chu kỳ 3, và được phân loại là noble gas.",
+        "equation": "Nguyên tố có số hiệu nguyên tử Z=18, thuộc chu kỳ 3, và được phân loại là khí hiếm.",
         "acceptedAnswers": [
           "Ar",
           "argon"
         ],
-        "explanation": "Số hiệu nguyên tử Z=18 xác định duy nhất nguyên tố này trong bảng tuần hoàn. Nguyên tố đó có kí hiệu quốc tế Ar và tên quốc tế argon. Đặc điểm phân loại phù hợp là noble gas.",
+        "explanation": "Số hiệu nguyên tử Z=18 xác định duy nhất nguyên tố này trong bảng tuần hoàn. Nguyên tố đó có kí hiệu quốc tế Ar và tên quốc tế argon. Đặc điểm phân loại phù hợp là khí hiếm.",
         "timeLimitSec": 18
       },
       {
-        "equation": "Nguyên tố có số hiệu nguyên tử Z=19, thuộc chu kỳ 4, và được phân loại là alkali metal.",
+        "equation": "Nguyên tố có số hiệu nguyên tử Z=19, thuộc chu kỳ 4, và được phân loại là kim loại kiềm.",
         "acceptedAnswers": [
           "K",
           "potassium"
         ],
-        "explanation": "Số hiệu nguyên tử Z=19 xác định duy nhất nguyên tố này trong bảng tuần hoàn. Nguyên tố đó có kí hiệu quốc tế K và tên quốc tế potassium. Đặc điểm phân loại phù hợp là alkali metal.",
+        "explanation": "Số hiệu nguyên tử Z=19 xác định duy nhất nguyên tố này trong bảng tuần hoàn. Nguyên tố đó có kí hiệu quốc tế K và tên quốc tế potassium. Đặc điểm phân loại phù hợp là kim loại kiềm.",
         "timeLimitSec": 18
       },
       {
-        "equation": "Nguyên tố có số hiệu nguyên tử Z=20, thuộc chu kỳ 4, và được phân loại là alkaline-earth metal.",
+        "equation": "Nguyên tố có số hiệu nguyên tử Z=20, thuộc chu kỳ 4, và được phân loại là kim loại kiềm thổ.",
         "acceptedAnswers": [
           "Ca",
           "calcium"
         ],
-        "explanation": "Số hiệu nguyên tử Z=20 xác định duy nhất nguyên tố này trong bảng tuần hoàn. Nguyên tố đó có kí hiệu quốc tế Ca và tên quốc tế calcium. Đặc điểm phân loại phù hợp là alkaline-earth metal.",
+        "explanation": "Số hiệu nguyên tử Z=20 xác định duy nhất nguyên tố này trong bảng tuần hoàn. Nguyên tố đó có kí hiệu quốc tế Ca và tên quốc tế calcium. Đặc điểm phân loại phù hợp là kim loại kiềm thổ.",
         "timeLimitSec": 18
       },
       {
-        "equation": "Nguyên tố có số hiệu nguyên tử Z=21, thuộc chu kỳ 4, và được phân loại là transition metal.",
+        "equation": "Nguyên tố có số hiệu nguyên tử Z=21, thuộc chu kỳ 4, và được phân loại là kim loại chuyển tiếp.",
         "acceptedAnswers": [
           "Sc",
           "scandium"
         ],
-        "explanation": "Số hiệu nguyên tử Z=21 xác định duy nhất nguyên tố này trong bảng tuần hoàn. Nguyên tố đó có kí hiệu quốc tế Sc và tên quốc tế scandium. Đặc điểm phân loại phù hợp là transition metal.",
+        "explanation": "Số hiệu nguyên tử Z=21 xác định duy nhất nguyên tố này trong bảng tuần hoàn. Nguyên tố đó có kí hiệu quốc tế Sc và tên quốc tế scandium. Đặc điểm phân loại phù hợp là kim loại chuyển tiếp.",
         "timeLimitSec": 18
       },
       {
-        "equation": "Nguyên tố có số hiệu nguyên tử Z=22, thuộc chu kỳ 4, và được phân loại là transition metal.",
+        "equation": "Nguyên tố có số hiệu nguyên tử Z=22, thuộc chu kỳ 4, và được phân loại là kim loại chuyển tiếp.",
         "acceptedAnswers": [
           "Ti",
           "titanium"
         ],
-        "explanation": "Số hiệu nguyên tử Z=22 xác định duy nhất nguyên tố này trong bảng tuần hoàn. Nguyên tố đó có kí hiệu quốc tế Ti và tên quốc tế titanium. Đặc điểm phân loại phù hợp là transition metal.",
+        "explanation": "Số hiệu nguyên tử Z=22 xác định duy nhất nguyên tố này trong bảng tuần hoàn. Nguyên tố đó có kí hiệu quốc tế Ti và tên quốc tế titanium. Đặc điểm phân loại phù hợp là kim loại chuyển tiếp.",
         "timeLimitSec": 18
       },
       {
-        "equation": "Nguyên tố có số hiệu nguyên tử Z=23, thuộc chu kỳ 4, và được phân loại là transition metal.",
+        "equation": "Nguyên tố có số hiệu nguyên tử Z=23, thuộc chu kỳ 4, và được phân loại là kim loại chuyển tiếp.",
         "acceptedAnswers": [
           "V",
           "vanadium"
         ],
-        "explanation": "Số hiệu nguyên tử Z=23 xác định duy nhất nguyên tố này trong bảng tuần hoàn. Nguyên tố đó có kí hiệu quốc tế V và tên quốc tế vanadium. Đặc điểm phân loại phù hợp là transition metal.",
+        "explanation": "Số hiệu nguyên tử Z=23 xác định duy nhất nguyên tố này trong bảng tuần hoàn. Nguyên tố đó có kí hiệu quốc tế V và tên quốc tế vanadium. Đặc điểm phân loại phù hợp là kim loại chuyển tiếp.",
         "timeLimitSec": 18
       },
       {
-        "equation": "Nguyên tố có số hiệu nguyên tử Z=24, thuộc chu kỳ 4, và được phân loại là transition metal.",
+        "equation": "Nguyên tố có số hiệu nguyên tử Z=24, thuộc chu kỳ 4, và được phân loại là kim loại chuyển tiếp.",
         "acceptedAnswers": [
           "Cr",
           "chromium"
         ],
-        "explanation": "Số hiệu nguyên tử Z=24 xác định duy nhất nguyên tố này trong bảng tuần hoàn. Nguyên tố đó có kí hiệu quốc tế Cr và tên quốc tế chromium. Đặc điểm phân loại phù hợp là transition metal.",
+        "explanation": "Số hiệu nguyên tử Z=24 xác định duy nhất nguyên tố này trong bảng tuần hoàn. Nguyên tố đó có kí hiệu quốc tế Cr và tên quốc tế chromium. Đặc điểm phân loại phù hợp là kim loại chuyển tiếp.",
         "timeLimitSec": 18
       },
       {
-        "equation": "Nguyên tố có số hiệu nguyên tử Z=25, thuộc chu kỳ 4, và được phân loại là transition metal.",
+        "equation": "Nguyên tố có số hiệu nguyên tử Z=25, thuộc chu kỳ 4, và được phân loại là kim loại chuyển tiếp.",
         "acceptedAnswers": [
           "Mn",
           "manganese"
         ],
-        "explanation": "Số hiệu nguyên tử Z=25 xác định duy nhất nguyên tố này trong bảng tuần hoàn. Nguyên tố đó có kí hiệu quốc tế Mn và tên quốc tế manganese. Đặc điểm phân loại phù hợp là transition metal.",
+        "explanation": "Số hiệu nguyên tử Z=25 xác định duy nhất nguyên tố này trong bảng tuần hoàn. Nguyên tố đó có kí hiệu quốc tế Mn và tên quốc tế manganese. Đặc điểm phân loại phù hợp là kim loại chuyển tiếp.",
         "timeLimitSec": 18
       },
       {
-        "equation": "Nguyên tố có số hiệu nguyên tử Z=26, thuộc chu kỳ 4, và được phân loại là transition metal.",
+        "equation": "Nguyên tố có số hiệu nguyên tử Z=26, thuộc chu kỳ 4, và được phân loại là kim loại chuyển tiếp.",
         "acceptedAnswers": [
           "Fe",
           "iron"
         ],
-        "explanation": "Số hiệu nguyên tử Z=26 xác định duy nhất nguyên tố này trong bảng tuần hoàn. Nguyên tố đó có kí hiệu quốc tế Fe và tên quốc tế iron. Đặc điểm phân loại phù hợp là transition metal.",
+        "explanation": "Số hiệu nguyên tử Z=26 xác định duy nhất nguyên tố này trong bảng tuần hoàn. Nguyên tố đó có kí hiệu quốc tế Fe và tên quốc tế iron. Đặc điểm phân loại phù hợp là kim loại chuyển tiếp.",
         "timeLimitSec": 18
       },
       {
-        "equation": "Nguyên tố có số hiệu nguyên tử Z=27, thuộc chu kỳ 4, và được phân loại là transition metal.",
+        "equation": "Nguyên tố có số hiệu nguyên tử Z=27, thuộc chu kỳ 4, và được phân loại là kim loại chuyển tiếp.",
         "acceptedAnswers": [
           "Co",
           "cobalt"
         ],
-        "explanation": "Số hiệu nguyên tử Z=27 xác định duy nhất nguyên tố này trong bảng tuần hoàn. Nguyên tố đó có kí hiệu quốc tế Co và tên quốc tế cobalt. Đặc điểm phân loại phù hợp là transition metal.",
+        "explanation": "Số hiệu nguyên tử Z=27 xác định duy nhất nguyên tố này trong bảng tuần hoàn. Nguyên tố đó có kí hiệu quốc tế Co và tên quốc tế cobalt. Đặc điểm phân loại phù hợp là kim loại chuyển tiếp.",
         "timeLimitSec": 18
       },
       {
-        "equation": "Nguyên tố có số hiệu nguyên tử Z=28, thuộc chu kỳ 4, và được phân loại là transition metal.",
+        "equation": "Nguyên tố có số hiệu nguyên tử Z=28, thuộc chu kỳ 4, và được phân loại là kim loại chuyển tiếp.",
         "acceptedAnswers": [
           "Ni",
           "nickel"
         ],
-        "explanation": "Số hiệu nguyên tử Z=28 xác định duy nhất nguyên tố này trong bảng tuần hoàn. Nguyên tố đó có kí hiệu quốc tế Ni và tên quốc tế nickel. Đặc điểm phân loại phù hợp là transition metal.",
+        "explanation": "Số hiệu nguyên tử Z=28 xác định duy nhất nguyên tố này trong bảng tuần hoàn. Nguyên tố đó có kí hiệu quốc tế Ni và tên quốc tế nickel. Đặc điểm phân loại phù hợp là kim loại chuyển tiếp.",
         "timeLimitSec": 18
       },
       {
-        "equation": "Nguyên tố có số hiệu nguyên tử Z=29, thuộc chu kỳ 4, và được phân loại là transition metal.",
+        "equation": "Nguyên tố có số hiệu nguyên tử Z=29, thuộc chu kỳ 4, và được phân loại là kim loại chuyển tiếp.",
         "acceptedAnswers": [
           "Cu",
           "copper"
         ],
-        "explanation": "Số hiệu nguyên tử Z=29 xác định duy nhất nguyên tố này trong bảng tuần hoàn. Nguyên tố đó có kí hiệu quốc tế Cu và tên quốc tế copper. Đặc điểm phân loại phù hợp là transition metal.",
+        "explanation": "Số hiệu nguyên tử Z=29 xác định duy nhất nguyên tố này trong bảng tuần hoàn. Nguyên tố đó có kí hiệu quốc tế Cu và tên quốc tế copper. Đặc điểm phân loại phù hợp là kim loại chuyển tiếp.",
         "timeLimitSec": 18
       },
       {
-        "equation": "Nguyên tố có số hiệu nguyên tử Z=30, thuộc chu kỳ 4, và được phân loại là transition metal.",
+        "equation": "Nguyên tố có số hiệu nguyên tử Z=30, thuộc chu kỳ 4, và được phân loại là kim loại chuyển tiếp.",
         "acceptedAnswers": [
           "Zn",
           "zinc"
         ],
-        "explanation": "Số hiệu nguyên tử Z=30 xác định duy nhất nguyên tố này trong bảng tuần hoàn. Nguyên tố đó có kí hiệu quốc tế Zn và tên quốc tế zinc. Đặc điểm phân loại phù hợp là transition metal.",
+        "explanation": "Số hiệu nguyên tử Z=30 xác định duy nhất nguyên tố này trong bảng tuần hoàn. Nguyên tố đó có kí hiệu quốc tế Zn và tên quốc tế zinc. Đặc điểm phân loại phù hợp là kim loại chuyển tiếp.",
         "timeLimitSec": 18
       },
       {
-        "equation": "Nguyên tố có số hiệu nguyên tử Z=31, thuộc chu kỳ 4, và được phân loại là post-transition metal.",
+        "equation": "Nguyên tố có số hiệu nguyên tử Z=31, thuộc chu kỳ 4, và được phân loại là kim loại sau chuyển tiếp.",
         "acceptedAnswers": [
           "Ga",
           "gallium"
         ],
-        "explanation": "Số hiệu nguyên tử Z=31 xác định duy nhất nguyên tố này trong bảng tuần hoàn. Nguyên tố đó có kí hiệu quốc tế Ga và tên quốc tế gallium. Đặc điểm phân loại phù hợp là post-transition metal.",
+        "explanation": "Số hiệu nguyên tử Z=31 xác định duy nhất nguyên tố này trong bảng tuần hoàn. Nguyên tố đó có kí hiệu quốc tế Ga và tên quốc tế gallium. Đặc điểm phân loại phù hợp là kim loại sau chuyển tiếp.",
         "timeLimitSec": 18
       },
       {
-        "equation": "Nguyên tố có số hiệu nguyên tử Z=32, thuộc chu kỳ 4, và được phân loại là metalloid.",
+        "equation": "Nguyên tố có số hiệu nguyên tử Z=32, thuộc chu kỳ 4, và được phân loại là á kim.",
         "acceptedAnswers": [
           "Ge",
           "germanium"
         ],
-        "explanation": "Số hiệu nguyên tử Z=32 xác định duy nhất nguyên tố này trong bảng tuần hoàn. Nguyên tố đó có kí hiệu quốc tế Ge và tên quốc tế germanium. Đặc điểm phân loại phù hợp là metalloid.",
+        "explanation": "Số hiệu nguyên tử Z=32 xác định duy nhất nguyên tố này trong bảng tuần hoàn. Nguyên tố đó có kí hiệu quốc tế Ge và tên quốc tế germanium. Đặc điểm phân loại phù hợp là á kim.",
         "timeLimitSec": 18
       },
       {
-        "equation": "Nguyên tố có số hiệu nguyên tử Z=33, thuộc chu kỳ 4, và được phân loại là metalloid.",
+        "equation": "Nguyên tố có số hiệu nguyên tử Z=33, thuộc chu kỳ 4, và được phân loại là á kim.",
         "acceptedAnswers": [
           "As",
           "arsenic"
         ],
-        "explanation": "Số hiệu nguyên tử Z=33 xác định duy nhất nguyên tố này trong bảng tuần hoàn. Nguyên tố đó có kí hiệu quốc tế As và tên quốc tế arsenic. Đặc điểm phân loại phù hợp là metalloid.",
+        "explanation": "Số hiệu nguyên tử Z=33 xác định duy nhất nguyên tố này trong bảng tuần hoàn. Nguyên tố đó có kí hiệu quốc tế As và tên quốc tế arsenic. Đặc điểm phân loại phù hợp là á kim.",
         "timeLimitSec": 18
       },
       {
-        "equation": "Nguyên tố có số hiệu nguyên tử Z=34, thuộc chu kỳ 4, và được phân loại là nonmetal.",
+        "equation": "Nguyên tố có số hiệu nguyên tử Z=34, thuộc chu kỳ 4, và được phân loại là phi kim.",
         "acceptedAnswers": [
           "Se",
           "selenium"
         ],
-        "explanation": "Số hiệu nguyên tử Z=34 xác định duy nhất nguyên tố này trong bảng tuần hoàn. Nguyên tố đó có kí hiệu quốc tế Se và tên quốc tế selenium. Đặc điểm phân loại phù hợp là nonmetal.",
+        "explanation": "Số hiệu nguyên tử Z=34 xác định duy nhất nguyên tố này trong bảng tuần hoàn. Nguyên tố đó có kí hiệu quốc tế Se và tên quốc tế selenium. Đặc điểm phân loại phù hợp là phi kim.",
         "timeLimitSec": 18
       },
       {
@@ -10420,156 +9888,156 @@ export const FALLBACK_QUESTIONS: Record<string, Record<string, any[]>> = {
         "timeLimitSec": 18
       },
       {
-        "equation": "Nguyên tố có số hiệu nguyên tử Z=36, thuộc chu kỳ 4, và được phân loại là noble gas.",
+        "equation": "Nguyên tố có số hiệu nguyên tử Z=36, thuộc chu kỳ 4, và được phân loại là khí hiếm.",
         "acceptedAnswers": [
           "Kr",
           "krypton"
         ],
-        "explanation": "Số hiệu nguyên tử Z=36 xác định duy nhất nguyên tố này trong bảng tuần hoàn. Nguyên tố đó có kí hiệu quốc tế Kr và tên quốc tế krypton. Đặc điểm phân loại phù hợp là noble gas.",
+        "explanation": "Số hiệu nguyên tử Z=36 xác định duy nhất nguyên tố này trong bảng tuần hoàn. Nguyên tố đó có kí hiệu quốc tế Kr và tên quốc tế krypton. Đặc điểm phân loại phù hợp là khí hiếm.",
         "timeLimitSec": 18
       },
       {
-        "equation": "Nguyên tố có số hiệu nguyên tử Z=37, thuộc chu kỳ 5, và được phân loại là alkali metal.",
+        "equation": "Nguyên tố có số hiệu nguyên tử Z=37, thuộc chu kỳ 5, và được phân loại là kim loại kiềm.",
         "acceptedAnswers": [
           "Rb",
           "rubidium"
         ],
-        "explanation": "Số hiệu nguyên tử Z=37 xác định duy nhất nguyên tố này trong bảng tuần hoàn. Nguyên tố đó có kí hiệu quốc tế Rb và tên quốc tế rubidium. Đặc điểm phân loại phù hợp là alkali metal.",
+        "explanation": "Số hiệu nguyên tử Z=37 xác định duy nhất nguyên tố này trong bảng tuần hoàn. Nguyên tố đó có kí hiệu quốc tế Rb và tên quốc tế rubidium. Đặc điểm phân loại phù hợp là kim loại kiềm.",
         "timeLimitSec": 18
       },
       {
-        "equation": "Nguyên tố có số hiệu nguyên tử Z=38, thuộc chu kỳ 5, và được phân loại là alkaline-earth metal.",
+        "equation": "Nguyên tố có số hiệu nguyên tử Z=38, thuộc chu kỳ 5, và được phân loại là kim loại kiềm thổ.",
         "acceptedAnswers": [
           "Sr",
           "strontium"
         ],
-        "explanation": "Số hiệu nguyên tử Z=38 xác định duy nhất nguyên tố này trong bảng tuần hoàn. Nguyên tố đó có kí hiệu quốc tế Sr và tên quốc tế strontium. Đặc điểm phân loại phù hợp là alkaline-earth metal.",
+        "explanation": "Số hiệu nguyên tử Z=38 xác định duy nhất nguyên tố này trong bảng tuần hoàn. Nguyên tố đó có kí hiệu quốc tế Sr và tên quốc tế strontium. Đặc điểm phân loại phù hợp là kim loại kiềm thổ.",
         "timeLimitSec": 18
       },
       {
-        "equation": "Nguyên tố có số hiệu nguyên tử Z=39, thuộc chu kỳ 5, và được phân loại là transition metal.",
+        "equation": "Nguyên tố có số hiệu nguyên tử Z=39, thuộc chu kỳ 5, và được phân loại là kim loại chuyển tiếp.",
         "acceptedAnswers": [
           "Y",
           "yttrium"
         ],
-        "explanation": "Số hiệu nguyên tử Z=39 xác định duy nhất nguyên tố này trong bảng tuần hoàn. Nguyên tố đó có kí hiệu quốc tế Y và tên quốc tế yttrium. Đặc điểm phân loại phù hợp là transition metal.",
+        "explanation": "Số hiệu nguyên tử Z=39 xác định duy nhất nguyên tố này trong bảng tuần hoàn. Nguyên tố đó có kí hiệu quốc tế Y và tên quốc tế yttrium. Đặc điểm phân loại phù hợp là kim loại chuyển tiếp.",
         "timeLimitSec": 18
       },
       {
-        "equation": "Nguyên tố có số hiệu nguyên tử Z=40, thuộc chu kỳ 5, và được phân loại là transition metal.",
+        "equation": "Nguyên tố có số hiệu nguyên tử Z=40, thuộc chu kỳ 5, và được phân loại là kim loại chuyển tiếp.",
         "acceptedAnswers": [
           "Zr",
           "zirconium"
         ],
-        "explanation": "Số hiệu nguyên tử Z=40 xác định duy nhất nguyên tố này trong bảng tuần hoàn. Nguyên tố đó có kí hiệu quốc tế Zr và tên quốc tế zirconium. Đặc điểm phân loại phù hợp là transition metal.",
+        "explanation": "Số hiệu nguyên tử Z=40 xác định duy nhất nguyên tố này trong bảng tuần hoàn. Nguyên tố đó có kí hiệu quốc tế Zr và tên quốc tế zirconium. Đặc điểm phân loại phù hợp là kim loại chuyển tiếp.",
         "timeLimitSec": 18
       },
       {
-        "equation": "Nguyên tố có số hiệu nguyên tử Z=41, thuộc chu kỳ 5, và được phân loại là transition metal.",
+        "equation": "Nguyên tố có số hiệu nguyên tử Z=41, thuộc chu kỳ 5, và được phân loại là kim loại chuyển tiếp.",
         "acceptedAnswers": [
           "Nb",
           "niobium"
         ],
-        "explanation": "Số hiệu nguyên tử Z=41 xác định duy nhất nguyên tố này trong bảng tuần hoàn. Nguyên tố đó có kí hiệu quốc tế Nb và tên quốc tế niobium. Đặc điểm phân loại phù hợp là transition metal.",
+        "explanation": "Số hiệu nguyên tử Z=41 xác định duy nhất nguyên tố này trong bảng tuần hoàn. Nguyên tố đó có kí hiệu quốc tế Nb và tên quốc tế niobium. Đặc điểm phân loại phù hợp là kim loại chuyển tiếp.",
         "timeLimitSec": 18
       },
       {
-        "equation": "Nguyên tố có số hiệu nguyên tử Z=42, thuộc chu kỳ 5, và được phân loại là transition metal.",
+        "equation": "Nguyên tố có số hiệu nguyên tử Z=42, thuộc chu kỳ 5, và được phân loại là kim loại chuyển tiếp.",
         "acceptedAnswers": [
           "Mo",
           "molybdenum"
         ],
-        "explanation": "Số hiệu nguyên tử Z=42 xác định duy nhất nguyên tố này trong bảng tuần hoàn. Nguyên tố đó có kí hiệu quốc tế Mo và tên quốc tế molybdenum. Đặc điểm phân loại phù hợp là transition metal.",
+        "explanation": "Số hiệu nguyên tử Z=42 xác định duy nhất nguyên tố này trong bảng tuần hoàn. Nguyên tố đó có kí hiệu quốc tế Mo và tên quốc tế molybdenum. Đặc điểm phân loại phù hợp là kim loại chuyển tiếp.",
         "timeLimitSec": 18
       },
       {
-        "equation": "Nguyên tố có số hiệu nguyên tử Z=43, thuộc chu kỳ 5, và được phân loại là transition metal.",
+        "equation": "Nguyên tố có số hiệu nguyên tử Z=43, thuộc chu kỳ 5, và được phân loại là kim loại chuyển tiếp.",
         "acceptedAnswers": [
           "Tc",
           "technetium"
         ],
-        "explanation": "Số hiệu nguyên tử Z=43 xác định duy nhất nguyên tố này trong bảng tuần hoàn. Nguyên tố đó có kí hiệu quốc tế Tc và tên quốc tế technetium. Đặc điểm phân loại phù hợp là transition metal.",
+        "explanation": "Số hiệu nguyên tử Z=43 xác định duy nhất nguyên tố này trong bảng tuần hoàn. Nguyên tố đó có kí hiệu quốc tế Tc và tên quốc tế technetium. Đặc điểm phân loại phù hợp là kim loại chuyển tiếp.",
         "timeLimitSec": 18
       },
       {
-        "equation": "Nguyên tố có số hiệu nguyên tử Z=44, thuộc chu kỳ 5, và được phân loại là transition metal.",
+        "equation": "Nguyên tố có số hiệu nguyên tử Z=44, thuộc chu kỳ 5, và được phân loại là kim loại chuyển tiếp.",
         "acceptedAnswers": [
           "Ru",
           "ruthenium"
         ],
-        "explanation": "Số hiệu nguyên tử Z=44 xác định duy nhất nguyên tố này trong bảng tuần hoàn. Nguyên tố đó có kí hiệu quốc tế Ru và tên quốc tế ruthenium. Đặc điểm phân loại phù hợp là transition metal.",
+        "explanation": "Số hiệu nguyên tử Z=44 xác định duy nhất nguyên tố này trong bảng tuần hoàn. Nguyên tố đó có kí hiệu quốc tế Ru và tên quốc tế ruthenium. Đặc điểm phân loại phù hợp là kim loại chuyển tiếp.",
         "timeLimitSec": 18
       },
       {
-        "equation": "Nguyên tố có số hiệu nguyên tử Z=45, thuộc chu kỳ 5, và được phân loại là transition metal.",
+        "equation": "Nguyên tố có số hiệu nguyên tử Z=45, thuộc chu kỳ 5, và được phân loại là kim loại chuyển tiếp.",
         "acceptedAnswers": [
           "Rh",
           "rhodium"
         ],
-        "explanation": "Số hiệu nguyên tử Z=45 xác định duy nhất nguyên tố này trong bảng tuần hoàn. Nguyên tố đó có kí hiệu quốc tế Rh và tên quốc tế rhodium. Đặc điểm phân loại phù hợp là transition metal.",
+        "explanation": "Số hiệu nguyên tử Z=45 xác định duy nhất nguyên tố này trong bảng tuần hoàn. Nguyên tố đó có kí hiệu quốc tế Rh và tên quốc tế rhodium. Đặc điểm phân loại phù hợp là kim loại chuyển tiếp.",
         "timeLimitSec": 18
       },
       {
-        "equation": "Nguyên tố có số hiệu nguyên tử Z=46, thuộc chu kỳ 5, và được phân loại là transition metal.",
+        "equation": "Nguyên tố có số hiệu nguyên tử Z=46, thuộc chu kỳ 5, và được phân loại là kim loại chuyển tiếp.",
         "acceptedAnswers": [
           "Pd",
           "palladium"
         ],
-        "explanation": "Số hiệu nguyên tử Z=46 xác định duy nhất nguyên tố này trong bảng tuần hoàn. Nguyên tố đó có kí hiệu quốc tế Pd và tên quốc tế palladium. Đặc điểm phân loại phù hợp là transition metal.",
+        "explanation": "Số hiệu nguyên tử Z=46 xác định duy nhất nguyên tố này trong bảng tuần hoàn. Nguyên tố đó có kí hiệu quốc tế Pd và tên quốc tế palladium. Đặc điểm phân loại phù hợp là kim loại chuyển tiếp.",
         "timeLimitSec": 18
       },
       {
-        "equation": "Nguyên tố có số hiệu nguyên tử Z=47, thuộc chu kỳ 5, và được phân loại là transition metal.",
+        "equation": "Nguyên tố có số hiệu nguyên tử Z=47, thuộc chu kỳ 5, và được phân loại là kim loại chuyển tiếp.",
         "acceptedAnswers": [
           "Ag",
           "silver"
         ],
-        "explanation": "Số hiệu nguyên tử Z=47 xác định duy nhất nguyên tố này trong bảng tuần hoàn. Nguyên tố đó có kí hiệu quốc tế Ag và tên quốc tế silver. Đặc điểm phân loại phù hợp là transition metal.",
+        "explanation": "Số hiệu nguyên tử Z=47 xác định duy nhất nguyên tố này trong bảng tuần hoàn. Nguyên tố đó có kí hiệu quốc tế Ag và tên quốc tế silver. Đặc điểm phân loại phù hợp là kim loại chuyển tiếp.",
         "timeLimitSec": 18
       },
       {
-        "equation": "Nguyên tố có số hiệu nguyên tử Z=48, thuộc chu kỳ 5, và được phân loại là transition metal.",
+        "equation": "Nguyên tố có số hiệu nguyên tử Z=48, thuộc chu kỳ 5, và được phân loại là kim loại chuyển tiếp.",
         "acceptedAnswers": [
           "Cd",
           "cadmium"
         ],
-        "explanation": "Số hiệu nguyên tử Z=48 xác định duy nhất nguyên tố này trong bảng tuần hoàn. Nguyên tố đó có kí hiệu quốc tế Cd và tên quốc tế cadmium. Đặc điểm phân loại phù hợp là transition metal.",
+        "explanation": "Số hiệu nguyên tử Z=48 xác định duy nhất nguyên tố này trong bảng tuần hoàn. Nguyên tố đó có kí hiệu quốc tế Cd và tên quốc tế cadmium. Đặc điểm phân loại phù hợp là kim loại chuyển tiếp.",
         "timeLimitSec": 18
       },
       {
-        "equation": "Nguyên tố có số hiệu nguyên tử Z=49, thuộc chu kỳ 5, và được phân loại là post-transition metal.",
+        "equation": "Nguyên tố có số hiệu nguyên tử Z=49, thuộc chu kỳ 5, và được phân loại là kim loại sau chuyển tiếp.",
         "acceptedAnswers": [
           "In",
           "indium"
         ],
-        "explanation": "Số hiệu nguyên tử Z=49 xác định duy nhất nguyên tố này trong bảng tuần hoàn. Nguyên tố đó có kí hiệu quốc tế In và tên quốc tế indium. Đặc điểm phân loại phù hợp là post-transition metal.",
+        "explanation": "Số hiệu nguyên tử Z=49 xác định duy nhất nguyên tố này trong bảng tuần hoàn. Nguyên tố đó có kí hiệu quốc tế In và tên quốc tế indium. Đặc điểm phân loại phù hợp là kim loại sau chuyển tiếp.",
         "timeLimitSec": 18
       },
       {
-        "equation": "Nguyên tố có số hiệu nguyên tử Z=50, thuộc chu kỳ 5, và được phân loại là post-transition metal.",
+        "equation": "Nguyên tố có số hiệu nguyên tử Z=50, thuộc chu kỳ 5, và được phân loại là kim loại sau chuyển tiếp.",
         "acceptedAnswers": [
           "Sn",
           "tin"
         ],
-        "explanation": "Số hiệu nguyên tử Z=50 xác định duy nhất nguyên tố này trong bảng tuần hoàn. Nguyên tố đó có kí hiệu quốc tế Sn và tên quốc tế tin. Đặc điểm phân loại phù hợp là post-transition metal.",
+        "explanation": "Số hiệu nguyên tử Z=50 xác định duy nhất nguyên tố này trong bảng tuần hoàn. Nguyên tố đó có kí hiệu quốc tế Sn và tên quốc tế tin. Đặc điểm phân loại phù hợp là kim loại sau chuyển tiếp.",
         "timeLimitSec": 18
       },
       {
-        "equation": "Nguyên tố có số hiệu nguyên tử Z=51, thuộc chu kỳ 5, và được phân loại là metalloid.",
+        "equation": "Nguyên tố có số hiệu nguyên tử Z=51, thuộc chu kỳ 5, và được phân loại là á kim.",
         "acceptedAnswers": [
           "Sb",
           "antimony"
         ],
-        "explanation": "Số hiệu nguyên tử Z=51 xác định duy nhất nguyên tố này trong bảng tuần hoàn. Nguyên tố đó có kí hiệu quốc tế Sb và tên quốc tế antimony. Đặc điểm phân loại phù hợp là metalloid.",
+        "explanation": "Số hiệu nguyên tử Z=51 xác định duy nhất nguyên tố này trong bảng tuần hoàn. Nguyên tố đó có kí hiệu quốc tế Sb và tên quốc tế antimony. Đặc điểm phân loại phù hợp là á kim.",
         "timeLimitSec": 18
       },
       {
-        "equation": "Nguyên tố có số hiệu nguyên tử Z=52, thuộc chu kỳ 5, và được phân loại là metalloid.",
+        "equation": "Nguyên tố có số hiệu nguyên tử Z=52, thuộc chu kỳ 5, và được phân loại là á kim.",
         "acceptedAnswers": [
           "Te",
           "tellurium"
         ],
-        "explanation": "Số hiệu nguyên tử Z=52 xác định duy nhất nguyên tố này trong bảng tuần hoàn. Nguyên tố đó có kí hiệu quốc tế Te và tên quốc tế tellurium. Đặc điểm phân loại phù hợp là metalloid.",
+        "explanation": "Số hiệu nguyên tử Z=52 xác định duy nhất nguyên tố này trong bảng tuần hoàn. Nguyên tố đó có kí hiệu quốc tế Te và tên quốc tế tellurium. Đặc điểm phân loại phù hợp là á kim.",
         "timeLimitSec": 18
       },
       {
@@ -10582,282 +10050,282 @@ export const FALLBACK_QUESTIONS: Record<string, Record<string, any[]>> = {
         "timeLimitSec": 18
       },
       {
-        "equation": "Nguyên tố có số hiệu nguyên tử Z=54, thuộc chu kỳ 5, và được phân loại là noble gas.",
+        "equation": "Nguyên tố có số hiệu nguyên tử Z=54, thuộc chu kỳ 5, và được phân loại là khí hiếm.",
         "acceptedAnswers": [
           "Xe",
           "xenon"
         ],
-        "explanation": "Số hiệu nguyên tử Z=54 xác định duy nhất nguyên tố này trong bảng tuần hoàn. Nguyên tố đó có kí hiệu quốc tế Xe và tên quốc tế xenon. Đặc điểm phân loại phù hợp là noble gas.",
+        "explanation": "Số hiệu nguyên tử Z=54 xác định duy nhất nguyên tố này trong bảng tuần hoàn. Nguyên tố đó có kí hiệu quốc tế Xe và tên quốc tế xenon. Đặc điểm phân loại phù hợp là khí hiếm.",
         "timeLimitSec": 18
       },
       {
-        "equation": "Nguyên tố có số hiệu nguyên tử Z=55, thuộc chu kỳ 6, và được phân loại là alkali metal.",
+        "equation": "Nguyên tố có số hiệu nguyên tử Z=55, thuộc chu kỳ 6, và được phân loại là kim loại kiềm.",
         "acceptedAnswers": [
           "Cs",
           "caesium"
         ],
-        "explanation": "Số hiệu nguyên tử Z=55 xác định duy nhất nguyên tố này trong bảng tuần hoàn. Nguyên tố đó có kí hiệu quốc tế Cs và tên quốc tế caesium. Đặc điểm phân loại phù hợp là alkali metal.",
+        "explanation": "Số hiệu nguyên tử Z=55 xác định duy nhất nguyên tố này trong bảng tuần hoàn. Nguyên tố đó có kí hiệu quốc tế Cs và tên quốc tế caesium. Đặc điểm phân loại phù hợp là kim loại kiềm.",
         "timeLimitSec": 18
       },
       {
-        "equation": "Nguyên tố có số hiệu nguyên tử Z=56, thuộc chu kỳ 6, và được phân loại là alkaline-earth metal.",
+        "equation": "Nguyên tố có số hiệu nguyên tử Z=56, thuộc chu kỳ 6, và được phân loại là kim loại kiềm thổ.",
         "acceptedAnswers": [
           "Ba",
           "barium"
         ],
-        "explanation": "Số hiệu nguyên tử Z=56 xác định duy nhất nguyên tố này trong bảng tuần hoàn. Nguyên tố đó có kí hiệu quốc tế Ba và tên quốc tế barium. Đặc điểm phân loại phù hợp là alkaline-earth metal.",
+        "explanation": "Số hiệu nguyên tử Z=56 xác định duy nhất nguyên tố này trong bảng tuần hoàn. Nguyên tố đó có kí hiệu quốc tế Ba và tên quốc tế barium. Đặc điểm phân loại phù hợp là kim loại kiềm thổ.",
         "timeLimitSec": 18
       },
       {
-        "equation": "Nguyên tố có số hiệu nguyên tử Z=57, thuộc chu kỳ 6, và được phân loại là lanthanide.",
+        "equation": "Nguyên tố có số hiệu nguyên tử Z=57, thuộc chu kỳ 6, và được phân loại là họ lantan.",
         "acceptedAnswers": [
           "La",
           "lanthanum"
         ],
-        "explanation": "Số hiệu nguyên tử Z=57 xác định duy nhất nguyên tố này trong bảng tuần hoàn. Nguyên tố đó có kí hiệu quốc tế La và tên quốc tế lanthanum. Đặc điểm phân loại phù hợp là lanthanide.",
+        "explanation": "Số hiệu nguyên tử Z=57 xác định duy nhất nguyên tố này trong bảng tuần hoàn. Nguyên tố đó có kí hiệu quốc tế La và tên quốc tế lanthanum. Đặc điểm phân loại phù hợp là họ lantan.",
         "timeLimitSec": 18
       },
       {
-        "equation": "Nguyên tố có số hiệu nguyên tử Z=58, thuộc chu kỳ 6, và được phân loại là lanthanide.",
+        "equation": "Nguyên tố có số hiệu nguyên tử Z=58, thuộc chu kỳ 6, và được phân loại là họ lantan.",
         "acceptedAnswers": [
           "Ce",
           "cerium"
         ],
-        "explanation": "Số hiệu nguyên tử Z=58 xác định duy nhất nguyên tố này trong bảng tuần hoàn. Nguyên tố đó có kí hiệu quốc tế Ce và tên quốc tế cerium. Đặc điểm phân loại phù hợp là lanthanide.",
+        "explanation": "Số hiệu nguyên tử Z=58 xác định duy nhất nguyên tố này trong bảng tuần hoàn. Nguyên tố đó có kí hiệu quốc tế Ce và tên quốc tế cerium. Đặc điểm phân loại phù hợp là họ lantan.",
         "timeLimitSec": 18
       },
       {
-        "equation": "Nguyên tố có số hiệu nguyên tử Z=59, thuộc chu kỳ 6, và được phân loại là lanthanide.",
+        "equation": "Nguyên tố có số hiệu nguyên tử Z=59, thuộc chu kỳ 6, và được phân loại là họ lantan.",
         "acceptedAnswers": [
           "Pr",
           "praseodymium"
         ],
-        "explanation": "Số hiệu nguyên tử Z=59 xác định duy nhất nguyên tố này trong bảng tuần hoàn. Nguyên tố đó có kí hiệu quốc tế Pr và tên quốc tế praseodymium. Đặc điểm phân loại phù hợp là lanthanide.",
+        "explanation": "Số hiệu nguyên tử Z=59 xác định duy nhất nguyên tố này trong bảng tuần hoàn. Nguyên tố đó có kí hiệu quốc tế Pr và tên quốc tế praseodymium. Đặc điểm phân loại phù hợp là họ lantan.",
         "timeLimitSec": 18
       },
       {
-        "equation": "Nguyên tố có số hiệu nguyên tử Z=60, thuộc chu kỳ 6, và được phân loại là lanthanide.",
+        "equation": "Nguyên tố có số hiệu nguyên tử Z=60, thuộc chu kỳ 6, và được phân loại là họ lantan.",
         "acceptedAnswers": [
           "Nd",
           "neodymium"
         ],
-        "explanation": "Số hiệu nguyên tử Z=60 xác định duy nhất nguyên tố này trong bảng tuần hoàn. Nguyên tố đó có kí hiệu quốc tế Nd và tên quốc tế neodymium. Đặc điểm phân loại phù hợp là lanthanide.",
+        "explanation": "Số hiệu nguyên tử Z=60 xác định duy nhất nguyên tố này trong bảng tuần hoàn. Nguyên tố đó có kí hiệu quốc tế Nd và tên quốc tế neodymium. Đặc điểm phân loại phù hợp là họ lantan.",
         "timeLimitSec": 18
       },
       {
-        "equation": "Nguyên tố có số hiệu nguyên tử Z=61, thuộc chu kỳ 6, và được phân loại là lanthanide.",
+        "equation": "Nguyên tố có số hiệu nguyên tử Z=61, thuộc chu kỳ 6, và được phân loại là họ lantan.",
         "acceptedAnswers": [
           "Pm",
           "promethium"
         ],
-        "explanation": "Số hiệu nguyên tử Z=61 xác định duy nhất nguyên tố này trong bảng tuần hoàn. Nguyên tố đó có kí hiệu quốc tế Pm và tên quốc tế promethium. Đặc điểm phân loại phù hợp là lanthanide.",
+        "explanation": "Số hiệu nguyên tử Z=61 xác định duy nhất nguyên tố này trong bảng tuần hoàn. Nguyên tố đó có kí hiệu quốc tế Pm và tên quốc tế promethium. Đặc điểm phân loại phù hợp là họ lantan.",
         "timeLimitSec": 18
       },
       {
-        "equation": "Nguyên tố có số hiệu nguyên tử Z=62, thuộc chu kỳ 6, và được phân loại là lanthanide.",
+        "equation": "Nguyên tố có số hiệu nguyên tử Z=62, thuộc chu kỳ 6, và được phân loại là họ lantan.",
         "acceptedAnswers": [
           "Sm",
           "samarium"
         ],
-        "explanation": "Số hiệu nguyên tử Z=62 xác định duy nhất nguyên tố này trong bảng tuần hoàn. Nguyên tố đó có kí hiệu quốc tế Sm và tên quốc tế samarium. Đặc điểm phân loại phù hợp là lanthanide.",
+        "explanation": "Số hiệu nguyên tử Z=62 xác định duy nhất nguyên tố này trong bảng tuần hoàn. Nguyên tố đó có kí hiệu quốc tế Sm và tên quốc tế samarium. Đặc điểm phân loại phù hợp là họ lantan.",
         "timeLimitSec": 18
       },
       {
-        "equation": "Nguyên tố có số hiệu nguyên tử Z=63, thuộc chu kỳ 6, và được phân loại là lanthanide.",
+        "equation": "Nguyên tố có số hiệu nguyên tử Z=63, thuộc chu kỳ 6, và được phân loại là họ lantan.",
         "acceptedAnswers": [
           "Eu",
           "europium"
         ],
-        "explanation": "Số hiệu nguyên tử Z=63 xác định duy nhất nguyên tố này trong bảng tuần hoàn. Nguyên tố đó có kí hiệu quốc tế Eu và tên quốc tế europium. Đặc điểm phân loại phù hợp là lanthanide.",
+        "explanation": "Số hiệu nguyên tử Z=63 xác định duy nhất nguyên tố này trong bảng tuần hoàn. Nguyên tố đó có kí hiệu quốc tế Eu và tên quốc tế europium. Đặc điểm phân loại phù hợp là họ lantan.",
         "timeLimitSec": 18
       },
       {
-        "equation": "Nguyên tố có số hiệu nguyên tử Z=64, thuộc chu kỳ 6, và được phân loại là lanthanide.",
+        "equation": "Nguyên tố có số hiệu nguyên tử Z=64, thuộc chu kỳ 6, và được phân loại là họ lantan.",
         "acceptedAnswers": [
           "Gd",
           "gadolinium"
         ],
-        "explanation": "Số hiệu nguyên tử Z=64 xác định duy nhất nguyên tố này trong bảng tuần hoàn. Nguyên tố đó có kí hiệu quốc tế Gd và tên quốc tế gadolinium. Đặc điểm phân loại phù hợp là lanthanide.",
+        "explanation": "Số hiệu nguyên tử Z=64 xác định duy nhất nguyên tố này trong bảng tuần hoàn. Nguyên tố đó có kí hiệu quốc tế Gd và tên quốc tế gadolinium. Đặc điểm phân loại phù hợp là họ lantan.",
         "timeLimitSec": 18
       },
       {
-        "equation": "Nguyên tố có số hiệu nguyên tử Z=65, thuộc chu kỳ 6, và được phân loại là lanthanide.",
+        "equation": "Nguyên tố có số hiệu nguyên tử Z=65, thuộc chu kỳ 6, và được phân loại là họ lantan.",
         "acceptedAnswers": [
           "Tb",
           "terbium"
         ],
-        "explanation": "Số hiệu nguyên tử Z=65 xác định duy nhất nguyên tố này trong bảng tuần hoàn. Nguyên tố đó có kí hiệu quốc tế Tb và tên quốc tế terbium. Đặc điểm phân loại phù hợp là lanthanide.",
+        "explanation": "Số hiệu nguyên tử Z=65 xác định duy nhất nguyên tố này trong bảng tuần hoàn. Nguyên tố đó có kí hiệu quốc tế Tb và tên quốc tế terbium. Đặc điểm phân loại phù hợp là họ lantan.",
         "timeLimitSec": 18
       },
       {
-        "equation": "Nguyên tố có số hiệu nguyên tử Z=66, thuộc chu kỳ 6, và được phân loại là lanthanide.",
+        "equation": "Nguyên tố có số hiệu nguyên tử Z=66, thuộc chu kỳ 6, và được phân loại là họ lantan.",
         "acceptedAnswers": [
           "Dy",
           "dysprosium"
         ],
-        "explanation": "Số hiệu nguyên tử Z=66 xác định duy nhất nguyên tố này trong bảng tuần hoàn. Nguyên tố đó có kí hiệu quốc tế Dy và tên quốc tế dysprosium. Đặc điểm phân loại phù hợp là lanthanide.",
+        "explanation": "Số hiệu nguyên tử Z=66 xác định duy nhất nguyên tố này trong bảng tuần hoàn. Nguyên tố đó có kí hiệu quốc tế Dy và tên quốc tế dysprosium. Đặc điểm phân loại phù hợp là họ lantan.",
         "timeLimitSec": 18
       },
       {
-        "equation": "Nguyên tố có số hiệu nguyên tử Z=67, thuộc chu kỳ 6, và được phân loại là lanthanide.",
+        "equation": "Nguyên tố có số hiệu nguyên tử Z=67, thuộc chu kỳ 6, và được phân loại là họ lantan.",
         "acceptedAnswers": [
           "Ho",
           "holmium"
         ],
-        "explanation": "Số hiệu nguyên tử Z=67 xác định duy nhất nguyên tố này trong bảng tuần hoàn. Nguyên tố đó có kí hiệu quốc tế Ho và tên quốc tế holmium. Đặc điểm phân loại phù hợp là lanthanide.",
+        "explanation": "Số hiệu nguyên tử Z=67 xác định duy nhất nguyên tố này trong bảng tuần hoàn. Nguyên tố đó có kí hiệu quốc tế Ho và tên quốc tế holmium. Đặc điểm phân loại phù hợp là họ lantan.",
         "timeLimitSec": 18
       },
       {
-        "equation": "Nguyên tố có số hiệu nguyên tử Z=68, thuộc chu kỳ 6, và được phân loại là lanthanide.",
+        "equation": "Nguyên tố có số hiệu nguyên tử Z=68, thuộc chu kỳ 6, và được phân loại là họ lantan.",
         "acceptedAnswers": [
           "Er",
           "erbium"
         ],
-        "explanation": "Số hiệu nguyên tử Z=68 xác định duy nhất nguyên tố này trong bảng tuần hoàn. Nguyên tố đó có kí hiệu quốc tế Er và tên quốc tế erbium. Đặc điểm phân loại phù hợp là lanthanide.",
+        "explanation": "Số hiệu nguyên tử Z=68 xác định duy nhất nguyên tố này trong bảng tuần hoàn. Nguyên tố đó có kí hiệu quốc tế Er và tên quốc tế erbium. Đặc điểm phân loại phù hợp là họ lantan.",
         "timeLimitSec": 18
       },
       {
-        "equation": "Nguyên tố có số hiệu nguyên tử Z=69, thuộc chu kỳ 6, và được phân loại là lanthanide.",
+        "equation": "Nguyên tố có số hiệu nguyên tử Z=69, thuộc chu kỳ 6, và được phân loại là họ lantan.",
         "acceptedAnswers": [
           "Tm",
           "thulium"
         ],
-        "explanation": "Số hiệu nguyên tử Z=69 xác định duy nhất nguyên tố này trong bảng tuần hoàn. Nguyên tố đó có kí hiệu quốc tế Tm và tên quốc tế thulium. Đặc điểm phân loại phù hợp là lanthanide.",
+        "explanation": "Số hiệu nguyên tử Z=69 xác định duy nhất nguyên tố này trong bảng tuần hoàn. Nguyên tố đó có kí hiệu quốc tế Tm và tên quốc tế thulium. Đặc điểm phân loại phù hợp là họ lantan.",
         "timeLimitSec": 18
       },
       {
-        "equation": "Nguyên tố có số hiệu nguyên tử Z=70, thuộc chu kỳ 6, và được phân loại là lanthanide.",
+        "equation": "Nguyên tố có số hiệu nguyên tử Z=70, thuộc chu kỳ 6, và được phân loại là họ lantan.",
         "acceptedAnswers": [
           "Yb",
           "ytterbium"
         ],
-        "explanation": "Số hiệu nguyên tử Z=70 xác định duy nhất nguyên tố này trong bảng tuần hoàn. Nguyên tố đó có kí hiệu quốc tế Yb và tên quốc tế ytterbium. Đặc điểm phân loại phù hợp là lanthanide.",
+        "explanation": "Số hiệu nguyên tử Z=70 xác định duy nhất nguyên tố này trong bảng tuần hoàn. Nguyên tố đó có kí hiệu quốc tế Yb và tên quốc tế ytterbium. Đặc điểm phân loại phù hợp là họ lantan.",
         "timeLimitSec": 18
       },
       {
-        "equation": "Nguyên tố có số hiệu nguyên tử Z=71, thuộc chu kỳ 6, và được phân loại là lanthanide.",
+        "equation": "Nguyên tố có số hiệu nguyên tử Z=71, thuộc chu kỳ 6, và được phân loại là họ lantan.",
         "acceptedAnswers": [
           "Lu",
           "lutetium"
         ],
-        "explanation": "Số hiệu nguyên tử Z=71 xác định duy nhất nguyên tố này trong bảng tuần hoàn. Nguyên tố đó có kí hiệu quốc tế Lu và tên quốc tế lutetium. Đặc điểm phân loại phù hợp là lanthanide.",
+        "explanation": "Số hiệu nguyên tử Z=71 xác định duy nhất nguyên tố này trong bảng tuần hoàn. Nguyên tố đó có kí hiệu quốc tế Lu và tên quốc tế lutetium. Đặc điểm phân loại phù hợp là họ lantan.",
         "timeLimitSec": 18
       },
       {
-        "equation": "Nguyên tố có số hiệu nguyên tử Z=72, thuộc chu kỳ 6, và được phân loại là transition metal.",
+        "equation": "Nguyên tố có số hiệu nguyên tử Z=72, thuộc chu kỳ 6, và được phân loại là kim loại chuyển tiếp.",
         "acceptedAnswers": [
           "Hf",
           "hafnium"
         ],
-        "explanation": "Số hiệu nguyên tử Z=72 xác định duy nhất nguyên tố này trong bảng tuần hoàn. Nguyên tố đó có kí hiệu quốc tế Hf và tên quốc tế hafnium. Đặc điểm phân loại phù hợp là transition metal.",
+        "explanation": "Số hiệu nguyên tử Z=72 xác định duy nhất nguyên tố này trong bảng tuần hoàn. Nguyên tố đó có kí hiệu quốc tế Hf và tên quốc tế hafnium. Đặc điểm phân loại phù hợp là kim loại chuyển tiếp.",
         "timeLimitSec": 18
       },
       {
-        "equation": "Nguyên tố có số hiệu nguyên tử Z=73, thuộc chu kỳ 6, và được phân loại là transition metal.",
+        "equation": "Nguyên tố có số hiệu nguyên tử Z=73, thuộc chu kỳ 6, và được phân loại là kim loại chuyển tiếp.",
         "acceptedAnswers": [
           "Ta",
           "tantalum"
         ],
-        "explanation": "Số hiệu nguyên tử Z=73 xác định duy nhất nguyên tố này trong bảng tuần hoàn. Nguyên tố đó có kí hiệu quốc tế Ta và tên quốc tế tantalum. Đặc điểm phân loại phù hợp là transition metal.",
+        "explanation": "Số hiệu nguyên tử Z=73 xác định duy nhất nguyên tố này trong bảng tuần hoàn. Nguyên tố đó có kí hiệu quốc tế Ta và tên quốc tế tantalum. Đặc điểm phân loại phù hợp là kim loại chuyển tiếp.",
         "timeLimitSec": 18
       },
       {
-        "equation": "Nguyên tố có số hiệu nguyên tử Z=74, thuộc chu kỳ 6, và được phân loại là transition metal.",
+        "equation": "Nguyên tố có số hiệu nguyên tử Z=74, thuộc chu kỳ 6, và được phân loại là kim loại chuyển tiếp.",
         "acceptedAnswers": [
           "W",
           "tungsten"
         ],
-        "explanation": "Số hiệu nguyên tử Z=74 xác định duy nhất nguyên tố này trong bảng tuần hoàn. Nguyên tố đó có kí hiệu quốc tế W và tên quốc tế tungsten. Đặc điểm phân loại phù hợp là transition metal.",
+        "explanation": "Số hiệu nguyên tử Z=74 xác định duy nhất nguyên tố này trong bảng tuần hoàn. Nguyên tố đó có kí hiệu quốc tế W và tên quốc tế tungsten. Đặc điểm phân loại phù hợp là kim loại chuyển tiếp.",
         "timeLimitSec": 18
       },
       {
-        "equation": "Nguyên tố có số hiệu nguyên tử Z=75, thuộc chu kỳ 6, và được phân loại là transition metal.",
+        "equation": "Nguyên tố có số hiệu nguyên tử Z=75, thuộc chu kỳ 6, và được phân loại là kim loại chuyển tiếp.",
         "acceptedAnswers": [
           "Re",
           "rhenium"
         ],
-        "explanation": "Số hiệu nguyên tử Z=75 xác định duy nhất nguyên tố này trong bảng tuần hoàn. Nguyên tố đó có kí hiệu quốc tế Re và tên quốc tế rhenium. Đặc điểm phân loại phù hợp là transition metal.",
+        "explanation": "Số hiệu nguyên tử Z=75 xác định duy nhất nguyên tố này trong bảng tuần hoàn. Nguyên tố đó có kí hiệu quốc tế Re và tên quốc tế rhenium. Đặc điểm phân loại phù hợp là kim loại chuyển tiếp.",
         "timeLimitSec": 18
       },
       {
-        "equation": "Nguyên tố có số hiệu nguyên tử Z=76, thuộc chu kỳ 6, và được phân loại là transition metal.",
+        "equation": "Nguyên tố có số hiệu nguyên tử Z=76, thuộc chu kỳ 6, và được phân loại là kim loại chuyển tiếp.",
         "acceptedAnswers": [
           "Os",
           "osmium"
         ],
-        "explanation": "Số hiệu nguyên tử Z=76 xác định duy nhất nguyên tố này trong bảng tuần hoàn. Nguyên tố đó có kí hiệu quốc tế Os và tên quốc tế osmium. Đặc điểm phân loại phù hợp là transition metal.",
+        "explanation": "Số hiệu nguyên tử Z=76 xác định duy nhất nguyên tố này trong bảng tuần hoàn. Nguyên tố đó có kí hiệu quốc tế Os và tên quốc tế osmium. Đặc điểm phân loại phù hợp là kim loại chuyển tiếp.",
         "timeLimitSec": 18
       },
       {
-        "equation": "Nguyên tố có số hiệu nguyên tử Z=77, thuộc chu kỳ 6, và được phân loại là transition metal.",
+        "equation": "Nguyên tố có số hiệu nguyên tử Z=77, thuộc chu kỳ 6, và được phân loại là kim loại chuyển tiếp.",
         "acceptedAnswers": [
           "Ir",
           "iridium"
         ],
-        "explanation": "Số hiệu nguyên tử Z=77 xác định duy nhất nguyên tố này trong bảng tuần hoàn. Nguyên tố đó có kí hiệu quốc tế Ir và tên quốc tế iridium. Đặc điểm phân loại phù hợp là transition metal.",
+        "explanation": "Số hiệu nguyên tử Z=77 xác định duy nhất nguyên tố này trong bảng tuần hoàn. Nguyên tố đó có kí hiệu quốc tế Ir và tên quốc tế iridium. Đặc điểm phân loại phù hợp là kim loại chuyển tiếp.",
         "timeLimitSec": 18
       },
       {
-        "equation": "Nguyên tố có số hiệu nguyên tử Z=78, thuộc chu kỳ 6, và được phân loại là transition metal.",
+        "equation": "Nguyên tố có số hiệu nguyên tử Z=78, thuộc chu kỳ 6, và được phân loại là kim loại chuyển tiếp.",
         "acceptedAnswers": [
           "Pt",
           "platinum"
         ],
-        "explanation": "Số hiệu nguyên tử Z=78 xác định duy nhất nguyên tố này trong bảng tuần hoàn. Nguyên tố đó có kí hiệu quốc tế Pt và tên quốc tế platinum. Đặc điểm phân loại phù hợp là transition metal.",
+        "explanation": "Số hiệu nguyên tử Z=78 xác định duy nhất nguyên tố này trong bảng tuần hoàn. Nguyên tố đó có kí hiệu quốc tế Pt và tên quốc tế platinum. Đặc điểm phân loại phù hợp là kim loại chuyển tiếp.",
         "timeLimitSec": 18
       },
       {
-        "equation": "Nguyên tố có số hiệu nguyên tử Z=79, thuộc chu kỳ 6, và được phân loại là transition metal.",
+        "equation": "Nguyên tố có số hiệu nguyên tử Z=79, thuộc chu kỳ 6, và được phân loại là kim loại chuyển tiếp.",
         "acceptedAnswers": [
           "Au",
           "gold"
         ],
-        "explanation": "Số hiệu nguyên tử Z=79 xác định duy nhất nguyên tố này trong bảng tuần hoàn. Nguyên tố đó có kí hiệu quốc tế Au và tên quốc tế gold. Đặc điểm phân loại phù hợp là transition metal.",
+        "explanation": "Số hiệu nguyên tử Z=79 xác định duy nhất nguyên tố này trong bảng tuần hoàn. Nguyên tố đó có kí hiệu quốc tế Au và tên quốc tế gold. Đặc điểm phân loại phù hợp là kim loại chuyển tiếp.",
         "timeLimitSec": 18
       },
       {
-        "equation": "Nguyên tố có số hiệu nguyên tử Z=80, thuộc chu kỳ 6, và được phân loại là transition metal.",
+        "equation": "Nguyên tố có số hiệu nguyên tử Z=80, thuộc chu kỳ 6, và được phân loại là kim loại chuyển tiếp.",
         "acceptedAnswers": [
           "Hg",
           "mercury"
         ],
-        "explanation": "Số hiệu nguyên tử Z=80 xác định duy nhất nguyên tố này trong bảng tuần hoàn. Nguyên tố đó có kí hiệu quốc tế Hg và tên quốc tế mercury. Đặc điểm phân loại phù hợp là transition metal.",
+        "explanation": "Số hiệu nguyên tử Z=80 xác định duy nhất nguyên tố này trong bảng tuần hoàn. Nguyên tố đó có kí hiệu quốc tế Hg và tên quốc tế mercury. Đặc điểm phân loại phù hợp là kim loại chuyển tiếp.",
         "timeLimitSec": 18
       },
       {
-        "equation": "Nguyên tố có số hiệu nguyên tử Z=81, thuộc chu kỳ 6, và được phân loại là post-transition metal.",
+        "equation": "Nguyên tố có số hiệu nguyên tử Z=81, thuộc chu kỳ 6, và được phân loại là kim loại sau chuyển tiếp.",
         "acceptedAnswers": [
           "Tl",
           "thallium"
         ],
-        "explanation": "Số hiệu nguyên tử Z=81 xác định duy nhất nguyên tố này trong bảng tuần hoàn. Nguyên tố đó có kí hiệu quốc tế Tl và tên quốc tế thallium. Đặc điểm phân loại phù hợp là post-transition metal.",
+        "explanation": "Số hiệu nguyên tử Z=81 xác định duy nhất nguyên tố này trong bảng tuần hoàn. Nguyên tố đó có kí hiệu quốc tế Tl và tên quốc tế thallium. Đặc điểm phân loại phù hợp là kim loại sau chuyển tiếp.",
         "timeLimitSec": 18
       },
       {
-        "equation": "Nguyên tố có số hiệu nguyên tử Z=82, thuộc chu kỳ 6, và được phân loại là post-transition metal.",
+        "equation": "Nguyên tố có số hiệu nguyên tử Z=82, thuộc chu kỳ 6, và được phân loại là kim loại sau chuyển tiếp.",
         "acceptedAnswers": [
           "Pb",
           "lead"
         ],
-        "explanation": "Số hiệu nguyên tử Z=82 xác định duy nhất nguyên tố này trong bảng tuần hoàn. Nguyên tố đó có kí hiệu quốc tế Pb và tên quốc tế lead. Đặc điểm phân loại phù hợp là post-transition metal.",
+        "explanation": "Số hiệu nguyên tử Z=82 xác định duy nhất nguyên tố này trong bảng tuần hoàn. Nguyên tố đó có kí hiệu quốc tế Pb và tên quốc tế lead. Đặc điểm phân loại phù hợp là kim loại sau chuyển tiếp.",
         "timeLimitSec": 18
       },
       {
-        "equation": "Nguyên tố có số hiệu nguyên tử Z=83, thuộc chu kỳ 6, và được phân loại là post-transition metal.",
+        "equation": "Nguyên tố có số hiệu nguyên tử Z=83, thuộc chu kỳ 6, và được phân loại là kim loại sau chuyển tiếp.",
         "acceptedAnswers": [
           "Bi",
           "bismuth"
         ],
-        "explanation": "Số hiệu nguyên tử Z=83 xác định duy nhất nguyên tố này trong bảng tuần hoàn. Nguyên tố đó có kí hiệu quốc tế Bi và tên quốc tế bismuth. Đặc điểm phân loại phù hợp là post-transition metal.",
+        "explanation": "Số hiệu nguyên tử Z=83 xác định duy nhất nguyên tố này trong bảng tuần hoàn. Nguyên tố đó có kí hiệu quốc tế Bi và tên quốc tế bismuth. Đặc điểm phân loại phù hợp là kim loại sau chuyển tiếp.",
         "timeLimitSec": 18
       },
       {
-        "equation": "Nguyên tố có số hiệu nguyên tử Z=84, thuộc chu kỳ 6, và được phân loại là post-transition metal.",
+        "equation": "Nguyên tố có số hiệu nguyên tử Z=84, thuộc chu kỳ 6, và được phân loại là kim loại sau chuyển tiếp.",
         "acceptedAnswers": [
           "Po",
           "polonium"
         ],
-        "explanation": "Số hiệu nguyên tử Z=84 xác định duy nhất nguyên tố này trong bảng tuần hoàn. Nguyên tố đó có kí hiệu quốc tế Po và tên quốc tế polonium. Đặc điểm phân loại phù hợp là post-transition metal.",
+        "explanation": "Số hiệu nguyên tử Z=84 xác định duy nhất nguyên tố này trong bảng tuần hoàn. Nguyên tố đó có kí hiệu quốc tế Po và tên quốc tế polonium. Đặc điểm phân loại phù hợp là kim loại sau chuyển tiếp.",
         "timeLimitSec": 18
       },
       {
@@ -10870,1046 +10338,1046 @@ export const FALLBACK_QUESTIONS: Record<string, Record<string, any[]>> = {
         "timeLimitSec": 18
       },
       {
-        "equation": "Nguyên tố có số hiệu nguyên tử Z=86, thuộc chu kỳ 6, và được phân loại là noble gas.",
+        "equation": "Nguyên tố có số hiệu nguyên tử Z=86, thuộc chu kỳ 6, và được phân loại là khí hiếm.",
         "acceptedAnswers": [
           "Rn",
           "radon"
         ],
-        "explanation": "Số hiệu nguyên tử Z=86 xác định duy nhất nguyên tố này trong bảng tuần hoàn. Nguyên tố đó có kí hiệu quốc tế Rn và tên quốc tế radon. Đặc điểm phân loại phù hợp là noble gas.",
+        "explanation": "Số hiệu nguyên tử Z=86 xác định duy nhất nguyên tố này trong bảng tuần hoàn. Nguyên tố đó có kí hiệu quốc tế Rn và tên quốc tế radon. Đặc điểm phân loại phù hợp là khí hiếm.",
         "timeLimitSec": 18
       },
       {
-        "equation": "Nguyên tố có số hiệu nguyên tử Z=87, thuộc chu kỳ 7, và được phân loại là alkali metal.",
+        "equation": "Nguyên tố có số hiệu nguyên tử Z=87, thuộc chu kỳ 7, và được phân loại là kim loại kiềm.",
         "acceptedAnswers": [
           "Fr",
           "francium"
         ],
-        "explanation": "Số hiệu nguyên tử Z=87 xác định duy nhất nguyên tố này trong bảng tuần hoàn. Nguyên tố đó có kí hiệu quốc tế Fr và tên quốc tế francium. Đặc điểm phân loại phù hợp là alkali metal.",
+        "explanation": "Số hiệu nguyên tử Z=87 xác định duy nhất nguyên tố này trong bảng tuần hoàn. Nguyên tố đó có kí hiệu quốc tế Fr và tên quốc tế francium. Đặc điểm phân loại phù hợp là kim loại kiềm.",
         "timeLimitSec": 18
       },
       {
-        "equation": "Nguyên tố có số hiệu nguyên tử Z=88, thuộc chu kỳ 7, và được phân loại là alkaline-earth metal.",
+        "equation": "Nguyên tố có số hiệu nguyên tử Z=88, thuộc chu kỳ 7, và được phân loại là kim loại kiềm thổ.",
         "acceptedAnswers": [
           "Ra",
           "radium"
         ],
-        "explanation": "Số hiệu nguyên tử Z=88 xác định duy nhất nguyên tố này trong bảng tuần hoàn. Nguyên tố đó có kí hiệu quốc tế Ra và tên quốc tế radium. Đặc điểm phân loại phù hợp là alkaline-earth metal.",
+        "explanation": "Số hiệu nguyên tử Z=88 xác định duy nhất nguyên tố này trong bảng tuần hoàn. Nguyên tố đó có kí hiệu quốc tế Ra và tên quốc tế radium. Đặc điểm phân loại phù hợp là kim loại kiềm thổ.",
         "timeLimitSec": 18
       },
       {
-        "equation": "Nguyên tố có số hiệu nguyên tử Z=89, thuộc chu kỳ 7, và được phân loại là actinide.",
+        "equation": "Nguyên tố có số hiệu nguyên tử Z=89, thuộc chu kỳ 7, và được phân loại là họ actini.",
         "acceptedAnswers": [
           "Ac",
           "actinium"
         ],
-        "explanation": "Số hiệu nguyên tử Z=89 xác định duy nhất nguyên tố này trong bảng tuần hoàn. Nguyên tố đó có kí hiệu quốc tế Ac và tên quốc tế actinium. Đặc điểm phân loại phù hợp là actinide.",
+        "explanation": "Số hiệu nguyên tử Z=89 xác định duy nhất nguyên tố này trong bảng tuần hoàn. Nguyên tố đó có kí hiệu quốc tế Ac và tên quốc tế actinium. Đặc điểm phân loại phù hợp là họ actini.",
         "timeLimitSec": 18
       },
       {
-        "equation": "Nguyên tố có số hiệu nguyên tử Z=90, thuộc chu kỳ 7, và được phân loại là actinide.",
+        "equation": "Nguyên tố có số hiệu nguyên tử Z=90, thuộc chu kỳ 7, và được phân loại là họ actini.",
         "acceptedAnswers": [
           "Th",
           "thorium"
         ],
-        "explanation": "Số hiệu nguyên tử Z=90 xác định duy nhất nguyên tố này trong bảng tuần hoàn. Nguyên tố đó có kí hiệu quốc tế Th và tên quốc tế thorium. Đặc điểm phân loại phù hợp là actinide.",
+        "explanation": "Số hiệu nguyên tử Z=90 xác định duy nhất nguyên tố này trong bảng tuần hoàn. Nguyên tố đó có kí hiệu quốc tế Th và tên quốc tế thorium. Đặc điểm phân loại phù hợp là họ actini.",
         "timeLimitSec": 18
       },
       {
-        "equation": "Nguyên tố có số hiệu nguyên tử Z=91, thuộc chu kỳ 7, và được phân loại là actinide.",
+        "equation": "Nguyên tố có số hiệu nguyên tử Z=91, thuộc chu kỳ 7, và được phân loại là họ actini.",
         "acceptedAnswers": [
           "Pa",
           "protactinium"
         ],
-        "explanation": "Số hiệu nguyên tử Z=91 xác định duy nhất nguyên tố này trong bảng tuần hoàn. Nguyên tố đó có kí hiệu quốc tế Pa và tên quốc tế protactinium. Đặc điểm phân loại phù hợp là actinide.",
+        "explanation": "Số hiệu nguyên tử Z=91 xác định duy nhất nguyên tố này trong bảng tuần hoàn. Nguyên tố đó có kí hiệu quốc tế Pa và tên quốc tế protactinium. Đặc điểm phân loại phù hợp là họ actini.",
         "timeLimitSec": 18
       },
       {
-        "equation": "Nguyên tố có số hiệu nguyên tử Z=92, thuộc chu kỳ 7, và được phân loại là actinide.",
+        "equation": "Nguyên tố có số hiệu nguyên tử Z=92, thuộc chu kỳ 7, và được phân loại là họ actini.",
         "acceptedAnswers": [
           "U",
           "uranium"
         ],
-        "explanation": "Số hiệu nguyên tử Z=92 xác định duy nhất nguyên tố này trong bảng tuần hoàn. Nguyên tố đó có kí hiệu quốc tế U và tên quốc tế uranium. Đặc điểm phân loại phù hợp là actinide.",
+        "explanation": "Số hiệu nguyên tử Z=92 xác định duy nhất nguyên tố này trong bảng tuần hoàn. Nguyên tố đó có kí hiệu quốc tế U và tên quốc tế uranium. Đặc điểm phân loại phù hợp là họ actini.",
         "timeLimitSec": 18
       },
       {
-        "equation": "Nguyên tố có số hiệu nguyên tử Z=93, thuộc chu kỳ 7, và được phân loại là actinide.",
+        "equation": "Nguyên tố có số hiệu nguyên tử Z=93, thuộc chu kỳ 7, và được phân loại là họ actini.",
         "acceptedAnswers": [
           "Np",
           "neptunium"
         ],
-        "explanation": "Số hiệu nguyên tử Z=93 xác định duy nhất nguyên tố này trong bảng tuần hoàn. Nguyên tố đó có kí hiệu quốc tế Np và tên quốc tế neptunium. Đặc điểm phân loại phù hợp là actinide.",
+        "explanation": "Số hiệu nguyên tử Z=93 xác định duy nhất nguyên tố này trong bảng tuần hoàn. Nguyên tố đó có kí hiệu quốc tế Np và tên quốc tế neptunium. Đặc điểm phân loại phù hợp là họ actini.",
         "timeLimitSec": 18
       },
       {
-        "equation": "Nguyên tố có số hiệu nguyên tử Z=94, thuộc chu kỳ 7, và được phân loại là actinide.",
+        "equation": "Nguyên tố có số hiệu nguyên tử Z=94, thuộc chu kỳ 7, và được phân loại là họ actini.",
         "acceptedAnswers": [
           "Pu",
           "plutonium"
         ],
-        "explanation": "Số hiệu nguyên tử Z=94 xác định duy nhất nguyên tố này trong bảng tuần hoàn. Nguyên tố đó có kí hiệu quốc tế Pu và tên quốc tế plutonium. Đặc điểm phân loại phù hợp là actinide.",
+        "explanation": "Số hiệu nguyên tử Z=94 xác định duy nhất nguyên tố này trong bảng tuần hoàn. Nguyên tố đó có kí hiệu quốc tế Pu và tên quốc tế plutonium. Đặc điểm phân loại phù hợp là họ actini.",
         "timeLimitSec": 18
       },
       {
-        "equation": "Nguyên tố có số hiệu nguyên tử Z=95, thuộc chu kỳ 7, và được phân loại là actinide.",
+        "equation": "Nguyên tố có số hiệu nguyên tử Z=95, thuộc chu kỳ 7, và được phân loại là họ actini.",
         "acceptedAnswers": [
           "Am",
           "americium"
         ],
-        "explanation": "Số hiệu nguyên tử Z=95 xác định duy nhất nguyên tố này trong bảng tuần hoàn. Nguyên tố đó có kí hiệu quốc tế Am và tên quốc tế americium. Đặc điểm phân loại phù hợp là actinide.",
+        "explanation": "Số hiệu nguyên tử Z=95 xác định duy nhất nguyên tố này trong bảng tuần hoàn. Nguyên tố đó có kí hiệu quốc tế Am và tên quốc tế americium. Đặc điểm phân loại phù hợp là họ actini.",
         "timeLimitSec": 18
       },
       {
-        "equation": "Nguyên tố có số hiệu nguyên tử Z=96, thuộc chu kỳ 7, và được phân loại là actinide.",
+        "equation": "Nguyên tố có số hiệu nguyên tử Z=96, thuộc chu kỳ 7, và được phân loại là họ actini.",
         "acceptedAnswers": [
           "Cm",
           "curium"
         ],
-        "explanation": "Số hiệu nguyên tử Z=96 xác định duy nhất nguyên tố này trong bảng tuần hoàn. Nguyên tố đó có kí hiệu quốc tế Cm và tên quốc tế curium. Đặc điểm phân loại phù hợp là actinide.",
+        "explanation": "Số hiệu nguyên tử Z=96 xác định duy nhất nguyên tố này trong bảng tuần hoàn. Nguyên tố đó có kí hiệu quốc tế Cm và tên quốc tế curium. Đặc điểm phân loại phù hợp là họ actini.",
         "timeLimitSec": 18
       },
       {
-        "equation": "Nguyên tố có số hiệu nguyên tử Z=97, thuộc chu kỳ 7, và được phân loại là actinide.",
+        "equation": "Nguyên tố có số hiệu nguyên tử Z=97, thuộc chu kỳ 7, và được phân loại là họ actini.",
         "acceptedAnswers": [
           "Bk",
           "berkelium"
         ],
-        "explanation": "Số hiệu nguyên tử Z=97 xác định duy nhất nguyên tố này trong bảng tuần hoàn. Nguyên tố đó có kí hiệu quốc tế Bk và tên quốc tế berkelium. Đặc điểm phân loại phù hợp là actinide.",
+        "explanation": "Số hiệu nguyên tử Z=97 xác định duy nhất nguyên tố này trong bảng tuần hoàn. Nguyên tố đó có kí hiệu quốc tế Bk và tên quốc tế berkelium. Đặc điểm phân loại phù hợp là họ actini.",
         "timeLimitSec": 18
       },
       {
-        "equation": "Nguyên tố có số hiệu nguyên tử Z=98, thuộc chu kỳ 7, và được phân loại là actinide.",
+        "equation": "Nguyên tố có số hiệu nguyên tử Z=98, thuộc chu kỳ 7, và được phân loại là họ actini.",
         "acceptedAnswers": [
           "Cf",
           "californium"
         ],
-        "explanation": "Số hiệu nguyên tử Z=98 xác định duy nhất nguyên tố này trong bảng tuần hoàn. Nguyên tố đó có kí hiệu quốc tế Cf và tên quốc tế californium. Đặc điểm phân loại phù hợp là actinide.",
+        "explanation": "Số hiệu nguyên tử Z=98 xác định duy nhất nguyên tố này trong bảng tuần hoàn. Nguyên tố đó có kí hiệu quốc tế Cf và tên quốc tế californium. Đặc điểm phân loại phù hợp là họ actini.",
         "timeLimitSec": 18
       },
       {
-        "equation": "Nguyên tố có số hiệu nguyên tử Z=99, thuộc chu kỳ 7, và được phân loại là actinide.",
+        "equation": "Nguyên tố có số hiệu nguyên tử Z=99, thuộc chu kỳ 7, và được phân loại là họ actini.",
         "acceptedAnswers": [
           "Es",
           "einsteinium"
         ],
-        "explanation": "Số hiệu nguyên tử Z=99 xác định duy nhất nguyên tố này trong bảng tuần hoàn. Nguyên tố đó có kí hiệu quốc tế Es và tên quốc tế einsteinium. Đặc điểm phân loại phù hợp là actinide.",
+        "explanation": "Số hiệu nguyên tử Z=99 xác định duy nhất nguyên tố này trong bảng tuần hoàn. Nguyên tố đó có kí hiệu quốc tế Es và tên quốc tế einsteinium. Đặc điểm phân loại phù hợp là họ actini.",
         "timeLimitSec": 18
       },
       {
-        "equation": "Nguyên tố có số hiệu nguyên tử Z=100, thuộc chu kỳ 7, và được phân loại là actinide.",
+        "equation": "Nguyên tố có số hiệu nguyên tử Z=100, thuộc chu kỳ 7, và được phân loại là họ actini.",
         "acceptedAnswers": [
           "Fm",
           "fermium"
         ],
-        "explanation": "Số hiệu nguyên tử Z=100 xác định duy nhất nguyên tố này trong bảng tuần hoàn. Nguyên tố đó có kí hiệu quốc tế Fm và tên quốc tế fermium. Đặc điểm phân loại phù hợp là actinide.",
+        "explanation": "Số hiệu nguyên tử Z=100 xác định duy nhất nguyên tố này trong bảng tuần hoàn. Nguyên tố đó có kí hiệu quốc tế Fm và tên quốc tế fermium. Đặc điểm phân loại phù hợp là họ actini.",
         "timeLimitSec": 18
       }
     ],
     "medium": [
       {
-        "equation": "Xác định nguyên tố thuộc p-block, chu kỳ 1, có số hiệu nguyên tử Z=1.",
+        "equation": "Xác định nguyên tố thuộc khối p, chu kỳ 1, có số hiệu nguyên tử Z=1.",
         "acceptedAnswers": [
           "H",
           "hydrogen"
         ],
-        "explanation": "Z=1 là dữ kiện quyết định danh tính nguyên tố. Vị trí của nguyên tố nằm ở chu kỳ 1 và khối p-block; kí hiệu quốc tế là H, tên quốc tế là hydrogen.",
+        "explanation": "Z=1 là dữ kiện quyết định danh tính nguyên tố. Vị trí của nguyên tố nằm ở chu kỳ 1 và khối khối p; kí hiệu quốc tế là H, tên quốc tế là hydrogen.",
         "timeLimitSec": 24
       },
       {
-        "equation": "Xác định nguyên tố thuộc s-block, chu kỳ 1, có số hiệu nguyên tử Z=2.",
+        "equation": "Xác định nguyên tố thuộc khối s, chu kỳ 1, có số hiệu nguyên tử Z=2.",
         "acceptedAnswers": [
           "He",
           "helium"
         ],
-        "explanation": "Z=2 là dữ kiện quyết định danh tính nguyên tố. Vị trí của nguyên tố nằm ở chu kỳ 1 và khối s-block; kí hiệu quốc tế là He, tên quốc tế là helium.",
+        "explanation": "Z=2 là dữ kiện quyết định danh tính nguyên tố. Vị trí của nguyên tố nằm ở chu kỳ 1 và khối khối s; kí hiệu quốc tế là He, tên quốc tế là helium.",
         "timeLimitSec": 24
       },
       {
-        "equation": "Xác định nguyên tố thuộc s-block, chu kỳ 2, có số hiệu nguyên tử Z=3.",
+        "equation": "Xác định nguyên tố thuộc khối s, chu kỳ 2, có số hiệu nguyên tử Z=3.",
         "acceptedAnswers": [
           "Li",
           "lithium"
         ],
-        "explanation": "Z=3 là dữ kiện quyết định danh tính nguyên tố. Vị trí của nguyên tố nằm ở chu kỳ 2 và khối s-block; kí hiệu quốc tế là Li, tên quốc tế là lithium.",
+        "explanation": "Z=3 là dữ kiện quyết định danh tính nguyên tố. Vị trí của nguyên tố nằm ở chu kỳ 2 và khối khối s; kí hiệu quốc tế là Li, tên quốc tế là lithium.",
         "timeLimitSec": 24
       },
       {
-        "equation": "Xác định nguyên tố thuộc s-block, chu kỳ 2, có số hiệu nguyên tử Z=4.",
+        "equation": "Xác định nguyên tố thuộc khối s, chu kỳ 2, có số hiệu nguyên tử Z=4.",
         "acceptedAnswers": [
           "Be",
           "beryllium"
         ],
-        "explanation": "Z=4 là dữ kiện quyết định danh tính nguyên tố. Vị trí của nguyên tố nằm ở chu kỳ 2 và khối s-block; kí hiệu quốc tế là Be, tên quốc tế là beryllium.",
+        "explanation": "Z=4 là dữ kiện quyết định danh tính nguyên tố. Vị trí của nguyên tố nằm ở chu kỳ 2 và khối khối s; kí hiệu quốc tế là Be, tên quốc tế là beryllium.",
         "timeLimitSec": 24
       },
       {
-        "equation": "Xác định nguyên tố thuộc p-block, chu kỳ 2, có số hiệu nguyên tử Z=5.",
+        "equation": "Xác định nguyên tố thuộc khối p, chu kỳ 2, có số hiệu nguyên tử Z=5.",
         "acceptedAnswers": [
           "B",
           "boron"
         ],
-        "explanation": "Z=5 là dữ kiện quyết định danh tính nguyên tố. Vị trí của nguyên tố nằm ở chu kỳ 2 và khối p-block; kí hiệu quốc tế là B, tên quốc tế là boron.",
+        "explanation": "Z=5 là dữ kiện quyết định danh tính nguyên tố. Vị trí của nguyên tố nằm ở chu kỳ 2 và khối khối p; kí hiệu quốc tế là B, tên quốc tế là boron.",
         "timeLimitSec": 24
       },
       {
-        "equation": "Xác định nguyên tố thuộc p-block, chu kỳ 2, có số hiệu nguyên tử Z=6.",
+        "equation": "Xác định nguyên tố thuộc khối p, chu kỳ 2, có số hiệu nguyên tử Z=6.",
         "acceptedAnswers": [
           "C",
           "carbon"
         ],
-        "explanation": "Z=6 là dữ kiện quyết định danh tính nguyên tố. Vị trí của nguyên tố nằm ở chu kỳ 2 và khối p-block; kí hiệu quốc tế là C, tên quốc tế là carbon.",
+        "explanation": "Z=6 là dữ kiện quyết định danh tính nguyên tố. Vị trí của nguyên tố nằm ở chu kỳ 2 và khối khối p; kí hiệu quốc tế là C, tên quốc tế là carbon.",
         "timeLimitSec": 24
       },
       {
-        "equation": "Xác định nguyên tố thuộc p-block, chu kỳ 2, có số hiệu nguyên tử Z=7.",
+        "equation": "Xác định nguyên tố thuộc khối p, chu kỳ 2, có số hiệu nguyên tử Z=7.",
         "acceptedAnswers": [
           "N",
           "nitrogen"
         ],
-        "explanation": "Z=7 là dữ kiện quyết định danh tính nguyên tố. Vị trí của nguyên tố nằm ở chu kỳ 2 và khối p-block; kí hiệu quốc tế là N, tên quốc tế là nitrogen.",
+        "explanation": "Z=7 là dữ kiện quyết định danh tính nguyên tố. Vị trí của nguyên tố nằm ở chu kỳ 2 và khối khối p; kí hiệu quốc tế là N, tên quốc tế là nitrogen.",
         "timeLimitSec": 24
       },
       {
-        "equation": "Xác định nguyên tố thuộc p-block, chu kỳ 2, có số hiệu nguyên tử Z=8.",
+        "equation": "Xác định nguyên tố thuộc khối p, chu kỳ 2, có số hiệu nguyên tử Z=8.",
         "acceptedAnswers": [
           "O",
           "oxygen"
         ],
-        "explanation": "Z=8 là dữ kiện quyết định danh tính nguyên tố. Vị trí của nguyên tố nằm ở chu kỳ 2 và khối p-block; kí hiệu quốc tế là O, tên quốc tế là oxygen.",
+        "explanation": "Z=8 là dữ kiện quyết định danh tính nguyên tố. Vị trí của nguyên tố nằm ở chu kỳ 2 và khối khối p; kí hiệu quốc tế là O, tên quốc tế là oxygen.",
         "timeLimitSec": 24
       },
       {
-        "equation": "Xác định nguyên tố thuộc p-block, chu kỳ 2, có số hiệu nguyên tử Z=9.",
+        "equation": "Xác định nguyên tố thuộc khối p, chu kỳ 2, có số hiệu nguyên tử Z=9.",
         "acceptedAnswers": [
           "F",
           "fluorine"
         ],
-        "explanation": "Z=9 là dữ kiện quyết định danh tính nguyên tố. Vị trí của nguyên tố nằm ở chu kỳ 2 và khối p-block; kí hiệu quốc tế là F, tên quốc tế là fluorine.",
+        "explanation": "Z=9 là dữ kiện quyết định danh tính nguyên tố. Vị trí của nguyên tố nằm ở chu kỳ 2 và khối khối p; kí hiệu quốc tế là F, tên quốc tế là fluorine.",
         "timeLimitSec": 24
       },
       {
-        "equation": "Xác định nguyên tố thuộc p-block, chu kỳ 2, có số hiệu nguyên tử Z=10.",
+        "equation": "Xác định nguyên tố thuộc khối p, chu kỳ 2, có số hiệu nguyên tử Z=10.",
         "acceptedAnswers": [
           "Ne",
           "neon"
         ],
-        "explanation": "Z=10 là dữ kiện quyết định danh tính nguyên tố. Vị trí của nguyên tố nằm ở chu kỳ 2 và khối p-block; kí hiệu quốc tế là Ne, tên quốc tế là neon.",
+        "explanation": "Z=10 là dữ kiện quyết định danh tính nguyên tố. Vị trí của nguyên tố nằm ở chu kỳ 2 và khối khối p; kí hiệu quốc tế là Ne, tên quốc tế là neon.",
         "timeLimitSec": 24
       },
       {
-        "equation": "Xác định nguyên tố thuộc s-block, chu kỳ 3, có số hiệu nguyên tử Z=11.",
+        "equation": "Xác định nguyên tố thuộc khối s, chu kỳ 3, có số hiệu nguyên tử Z=11.",
         "acceptedAnswers": [
           "Na",
           "sodium"
         ],
-        "explanation": "Z=11 là dữ kiện quyết định danh tính nguyên tố. Vị trí của nguyên tố nằm ở chu kỳ 3 và khối s-block; kí hiệu quốc tế là Na, tên quốc tế là sodium.",
+        "explanation": "Z=11 là dữ kiện quyết định danh tính nguyên tố. Vị trí của nguyên tố nằm ở chu kỳ 3 và khối khối s; kí hiệu quốc tế là Na, tên quốc tế là sodium.",
         "timeLimitSec": 24
       },
       {
-        "equation": "Xác định nguyên tố thuộc s-block, chu kỳ 3, có số hiệu nguyên tử Z=12.",
+        "equation": "Xác định nguyên tố thuộc khối s, chu kỳ 3, có số hiệu nguyên tử Z=12.",
         "acceptedAnswers": [
           "Mg",
           "magnesium"
         ],
-        "explanation": "Z=12 là dữ kiện quyết định danh tính nguyên tố. Vị trí của nguyên tố nằm ở chu kỳ 3 và khối s-block; kí hiệu quốc tế là Mg, tên quốc tế là magnesium.",
+        "explanation": "Z=12 là dữ kiện quyết định danh tính nguyên tố. Vị trí của nguyên tố nằm ở chu kỳ 3 và khối khối s; kí hiệu quốc tế là Mg, tên quốc tế là magnesium.",
         "timeLimitSec": 24
       },
       {
-        "equation": "Xác định nguyên tố thuộc p-block, chu kỳ 3, có số hiệu nguyên tử Z=13.",
+        "equation": "Xác định nguyên tố thuộc khối p, chu kỳ 3, có số hiệu nguyên tử Z=13.",
         "acceptedAnswers": [
           "Al",
           "aluminium"
         ],
-        "explanation": "Z=13 là dữ kiện quyết định danh tính nguyên tố. Vị trí của nguyên tố nằm ở chu kỳ 3 và khối p-block; kí hiệu quốc tế là Al, tên quốc tế là aluminium.",
+        "explanation": "Z=13 là dữ kiện quyết định danh tính nguyên tố. Vị trí của nguyên tố nằm ở chu kỳ 3 và khối khối p; kí hiệu quốc tế là Al, tên quốc tế là aluminium.",
         "timeLimitSec": 24
       },
       {
-        "equation": "Xác định nguyên tố thuộc p-block, chu kỳ 3, có số hiệu nguyên tử Z=14.",
+        "equation": "Xác định nguyên tố thuộc khối p, chu kỳ 3, có số hiệu nguyên tử Z=14.",
         "acceptedAnswers": [
           "Si",
           "silicon"
         ],
-        "explanation": "Z=14 là dữ kiện quyết định danh tính nguyên tố. Vị trí của nguyên tố nằm ở chu kỳ 3 và khối p-block; kí hiệu quốc tế là Si, tên quốc tế là silicon.",
+        "explanation": "Z=14 là dữ kiện quyết định danh tính nguyên tố. Vị trí của nguyên tố nằm ở chu kỳ 3 và khối khối p; kí hiệu quốc tế là Si, tên quốc tế là silicon.",
         "timeLimitSec": 24
       },
       {
-        "equation": "Xác định nguyên tố thuộc p-block, chu kỳ 3, có số hiệu nguyên tử Z=15.",
+        "equation": "Xác định nguyên tố thuộc khối p, chu kỳ 3, có số hiệu nguyên tử Z=15.",
         "acceptedAnswers": [
           "P",
           "phosphorus"
         ],
-        "explanation": "Z=15 là dữ kiện quyết định danh tính nguyên tố. Vị trí của nguyên tố nằm ở chu kỳ 3 và khối p-block; kí hiệu quốc tế là P, tên quốc tế là phosphorus.",
+        "explanation": "Z=15 là dữ kiện quyết định danh tính nguyên tố. Vị trí của nguyên tố nằm ở chu kỳ 3 và khối khối p; kí hiệu quốc tế là P, tên quốc tế là phosphorus.",
         "timeLimitSec": 24
       },
       {
-        "equation": "Xác định nguyên tố thuộc p-block, chu kỳ 3, có số hiệu nguyên tử Z=16.",
+        "equation": "Xác định nguyên tố thuộc khối p, chu kỳ 3, có số hiệu nguyên tử Z=16.",
         "acceptedAnswers": [
           "S",
           "sulfur"
         ],
-        "explanation": "Z=16 là dữ kiện quyết định danh tính nguyên tố. Vị trí của nguyên tố nằm ở chu kỳ 3 và khối p-block; kí hiệu quốc tế là S, tên quốc tế là sulfur.",
+        "explanation": "Z=16 là dữ kiện quyết định danh tính nguyên tố. Vị trí của nguyên tố nằm ở chu kỳ 3 và khối khối p; kí hiệu quốc tế là S, tên quốc tế là sulfur.",
         "timeLimitSec": 24
       },
       {
-        "equation": "Xác định nguyên tố thuộc p-block, chu kỳ 3, có số hiệu nguyên tử Z=17.",
+        "equation": "Xác định nguyên tố thuộc khối p, chu kỳ 3, có số hiệu nguyên tử Z=17.",
         "acceptedAnswers": [
           "Cl",
           "chlorine"
         ],
-        "explanation": "Z=17 là dữ kiện quyết định danh tính nguyên tố. Vị trí của nguyên tố nằm ở chu kỳ 3 và khối p-block; kí hiệu quốc tế là Cl, tên quốc tế là chlorine.",
+        "explanation": "Z=17 là dữ kiện quyết định danh tính nguyên tố. Vị trí của nguyên tố nằm ở chu kỳ 3 và khối khối p; kí hiệu quốc tế là Cl, tên quốc tế là chlorine.",
         "timeLimitSec": 24
       },
       {
-        "equation": "Xác định nguyên tố thuộc p-block, chu kỳ 3, có số hiệu nguyên tử Z=18.",
+        "equation": "Xác định nguyên tố thuộc khối p, chu kỳ 3, có số hiệu nguyên tử Z=18.",
         "acceptedAnswers": [
           "Ar",
           "argon"
         ],
-        "explanation": "Z=18 là dữ kiện quyết định danh tính nguyên tố. Vị trí của nguyên tố nằm ở chu kỳ 3 và khối p-block; kí hiệu quốc tế là Ar, tên quốc tế là argon.",
+        "explanation": "Z=18 là dữ kiện quyết định danh tính nguyên tố. Vị trí của nguyên tố nằm ở chu kỳ 3 và khối khối p; kí hiệu quốc tế là Ar, tên quốc tế là argon.",
         "timeLimitSec": 24
       },
       {
-        "equation": "Xác định nguyên tố thuộc s-block, chu kỳ 4, có số hiệu nguyên tử Z=19.",
+        "equation": "Xác định nguyên tố thuộc khối s, chu kỳ 4, có số hiệu nguyên tử Z=19.",
         "acceptedAnswers": [
           "K",
           "potassium"
         ],
-        "explanation": "Z=19 là dữ kiện quyết định danh tính nguyên tố. Vị trí của nguyên tố nằm ở chu kỳ 4 và khối s-block; kí hiệu quốc tế là K, tên quốc tế là potassium.",
+        "explanation": "Z=19 là dữ kiện quyết định danh tính nguyên tố. Vị trí của nguyên tố nằm ở chu kỳ 4 và khối khối s; kí hiệu quốc tế là K, tên quốc tế là potassium.",
         "timeLimitSec": 24
       },
       {
-        "equation": "Xác định nguyên tố thuộc s-block, chu kỳ 4, có số hiệu nguyên tử Z=20.",
+        "equation": "Xác định nguyên tố thuộc khối s, chu kỳ 4, có số hiệu nguyên tử Z=20.",
         "acceptedAnswers": [
           "Ca",
           "calcium"
         ],
-        "explanation": "Z=20 là dữ kiện quyết định danh tính nguyên tố. Vị trí của nguyên tố nằm ở chu kỳ 4 và khối s-block; kí hiệu quốc tế là Ca, tên quốc tế là calcium.",
+        "explanation": "Z=20 là dữ kiện quyết định danh tính nguyên tố. Vị trí của nguyên tố nằm ở chu kỳ 4 và khối khối s; kí hiệu quốc tế là Ca, tên quốc tế là calcium.",
         "timeLimitSec": 24
       },
       {
-        "equation": "Xác định nguyên tố thuộc d-block, chu kỳ 4, có số hiệu nguyên tử Z=21.",
+        "equation": "Xác định nguyên tố thuộc khối d, chu kỳ 4, có số hiệu nguyên tử Z=21.",
         "acceptedAnswers": [
           "Sc",
           "scandium"
         ],
-        "explanation": "Z=21 là dữ kiện quyết định danh tính nguyên tố. Vị trí của nguyên tố nằm ở chu kỳ 4 và khối d-block; kí hiệu quốc tế là Sc, tên quốc tế là scandium.",
+        "explanation": "Z=21 là dữ kiện quyết định danh tính nguyên tố. Vị trí của nguyên tố nằm ở chu kỳ 4 và khối khối d; kí hiệu quốc tế là Sc, tên quốc tế là scandium.",
         "timeLimitSec": 24
       },
       {
-        "equation": "Xác định nguyên tố thuộc d-block, chu kỳ 4, có số hiệu nguyên tử Z=22.",
+        "equation": "Xác định nguyên tố thuộc khối d, chu kỳ 4, có số hiệu nguyên tử Z=22.",
         "acceptedAnswers": [
           "Ti",
           "titanium"
         ],
-        "explanation": "Z=22 là dữ kiện quyết định danh tính nguyên tố. Vị trí của nguyên tố nằm ở chu kỳ 4 và khối d-block; kí hiệu quốc tế là Ti, tên quốc tế là titanium.",
+        "explanation": "Z=22 là dữ kiện quyết định danh tính nguyên tố. Vị trí của nguyên tố nằm ở chu kỳ 4 và khối khối d; kí hiệu quốc tế là Ti, tên quốc tế là titanium.",
         "timeLimitSec": 24
       },
       {
-        "equation": "Xác định nguyên tố thuộc d-block, chu kỳ 4, có số hiệu nguyên tử Z=23.",
+        "equation": "Xác định nguyên tố thuộc khối d, chu kỳ 4, có số hiệu nguyên tử Z=23.",
         "acceptedAnswers": [
           "V",
           "vanadium"
         ],
-        "explanation": "Z=23 là dữ kiện quyết định danh tính nguyên tố. Vị trí của nguyên tố nằm ở chu kỳ 4 và khối d-block; kí hiệu quốc tế là V, tên quốc tế là vanadium.",
+        "explanation": "Z=23 là dữ kiện quyết định danh tính nguyên tố. Vị trí của nguyên tố nằm ở chu kỳ 4 và khối khối d; kí hiệu quốc tế là V, tên quốc tế là vanadium.",
         "timeLimitSec": 24
       },
       {
-        "equation": "Xác định nguyên tố thuộc d-block, chu kỳ 4, có số hiệu nguyên tử Z=24.",
+        "equation": "Xác định nguyên tố thuộc khối d, chu kỳ 4, có số hiệu nguyên tử Z=24.",
         "acceptedAnswers": [
           "Cr",
           "chromium"
         ],
-        "explanation": "Z=24 là dữ kiện quyết định danh tính nguyên tố. Vị trí của nguyên tố nằm ở chu kỳ 4 và khối d-block; kí hiệu quốc tế là Cr, tên quốc tế là chromium.",
+        "explanation": "Z=24 là dữ kiện quyết định danh tính nguyên tố. Vị trí của nguyên tố nằm ở chu kỳ 4 và khối khối d; kí hiệu quốc tế là Cr, tên quốc tế là chromium.",
         "timeLimitSec": 24
       },
       {
-        "equation": "Xác định nguyên tố thuộc d-block, chu kỳ 4, có số hiệu nguyên tử Z=25.",
+        "equation": "Xác định nguyên tố thuộc khối d, chu kỳ 4, có số hiệu nguyên tử Z=25.",
         "acceptedAnswers": [
           "Mn",
           "manganese"
         ],
-        "explanation": "Z=25 là dữ kiện quyết định danh tính nguyên tố. Vị trí của nguyên tố nằm ở chu kỳ 4 và khối d-block; kí hiệu quốc tế là Mn, tên quốc tế là manganese.",
+        "explanation": "Z=25 là dữ kiện quyết định danh tính nguyên tố. Vị trí của nguyên tố nằm ở chu kỳ 4 và khối khối d; kí hiệu quốc tế là Mn, tên quốc tế là manganese.",
         "timeLimitSec": 24
       },
       {
-        "equation": "Xác định nguyên tố thuộc d-block, chu kỳ 4, có số hiệu nguyên tử Z=26.",
+        "equation": "Xác định nguyên tố thuộc khối d, chu kỳ 4, có số hiệu nguyên tử Z=26.",
         "acceptedAnswers": [
           "Fe",
           "iron"
         ],
-        "explanation": "Z=26 là dữ kiện quyết định danh tính nguyên tố. Vị trí của nguyên tố nằm ở chu kỳ 4 và khối d-block; kí hiệu quốc tế là Fe, tên quốc tế là iron.",
+        "explanation": "Z=26 là dữ kiện quyết định danh tính nguyên tố. Vị trí của nguyên tố nằm ở chu kỳ 4 và khối khối d; kí hiệu quốc tế là Fe, tên quốc tế là iron.",
         "timeLimitSec": 24
       },
       {
-        "equation": "Xác định nguyên tố thuộc d-block, chu kỳ 4, có số hiệu nguyên tử Z=27.",
+        "equation": "Xác định nguyên tố thuộc khối d, chu kỳ 4, có số hiệu nguyên tử Z=27.",
         "acceptedAnswers": [
           "Co",
           "cobalt"
         ],
-        "explanation": "Z=27 là dữ kiện quyết định danh tính nguyên tố. Vị trí của nguyên tố nằm ở chu kỳ 4 và khối d-block; kí hiệu quốc tế là Co, tên quốc tế là cobalt.",
+        "explanation": "Z=27 là dữ kiện quyết định danh tính nguyên tố. Vị trí của nguyên tố nằm ở chu kỳ 4 và khối khối d; kí hiệu quốc tế là Co, tên quốc tế là cobalt.",
         "timeLimitSec": 24
       },
       {
-        "equation": "Xác định nguyên tố thuộc d-block, chu kỳ 4, có số hiệu nguyên tử Z=28.",
+        "equation": "Xác định nguyên tố thuộc khối d, chu kỳ 4, có số hiệu nguyên tử Z=28.",
         "acceptedAnswers": [
           "Ni",
           "nickel"
         ],
-        "explanation": "Z=28 là dữ kiện quyết định danh tính nguyên tố. Vị trí của nguyên tố nằm ở chu kỳ 4 và khối d-block; kí hiệu quốc tế là Ni, tên quốc tế là nickel.",
+        "explanation": "Z=28 là dữ kiện quyết định danh tính nguyên tố. Vị trí của nguyên tố nằm ở chu kỳ 4 và khối khối d; kí hiệu quốc tế là Ni, tên quốc tế là nickel.",
         "timeLimitSec": 24
       },
       {
-        "equation": "Xác định nguyên tố thuộc d-block, chu kỳ 4, có số hiệu nguyên tử Z=29.",
+        "equation": "Xác định nguyên tố thuộc khối d, chu kỳ 4, có số hiệu nguyên tử Z=29.",
         "acceptedAnswers": [
           "Cu",
           "copper"
         ],
-        "explanation": "Z=29 là dữ kiện quyết định danh tính nguyên tố. Vị trí của nguyên tố nằm ở chu kỳ 4 và khối d-block; kí hiệu quốc tế là Cu, tên quốc tế là copper.",
+        "explanation": "Z=29 là dữ kiện quyết định danh tính nguyên tố. Vị trí của nguyên tố nằm ở chu kỳ 4 và khối khối d; kí hiệu quốc tế là Cu, tên quốc tế là copper.",
         "timeLimitSec": 24
       },
       {
-        "equation": "Xác định nguyên tố thuộc d-block, chu kỳ 4, có số hiệu nguyên tử Z=30.",
+        "equation": "Xác định nguyên tố thuộc khối d, chu kỳ 4, có số hiệu nguyên tử Z=30.",
         "acceptedAnswers": [
           "Zn",
           "zinc"
         ],
-        "explanation": "Z=30 là dữ kiện quyết định danh tính nguyên tố. Vị trí của nguyên tố nằm ở chu kỳ 4 và khối d-block; kí hiệu quốc tế là Zn, tên quốc tế là zinc.",
+        "explanation": "Z=30 là dữ kiện quyết định danh tính nguyên tố. Vị trí của nguyên tố nằm ở chu kỳ 4 và khối khối d; kí hiệu quốc tế là Zn, tên quốc tế là zinc.",
         "timeLimitSec": 24
       },
       {
-        "equation": "Xác định nguyên tố thuộc p-block, chu kỳ 4, có số hiệu nguyên tử Z=31.",
+        "equation": "Xác định nguyên tố thuộc khối p, chu kỳ 4, có số hiệu nguyên tử Z=31.",
         "acceptedAnswers": [
           "Ga",
           "gallium"
         ],
-        "explanation": "Z=31 là dữ kiện quyết định danh tính nguyên tố. Vị trí của nguyên tố nằm ở chu kỳ 4 và khối p-block; kí hiệu quốc tế là Ga, tên quốc tế là gallium.",
+        "explanation": "Z=31 là dữ kiện quyết định danh tính nguyên tố. Vị trí của nguyên tố nằm ở chu kỳ 4 và khối khối p; kí hiệu quốc tế là Ga, tên quốc tế là gallium.",
         "timeLimitSec": 24
       },
       {
-        "equation": "Xác định nguyên tố thuộc p-block, chu kỳ 4, có số hiệu nguyên tử Z=32.",
+        "equation": "Xác định nguyên tố thuộc khối p, chu kỳ 4, có số hiệu nguyên tử Z=32.",
         "acceptedAnswers": [
           "Ge",
           "germanium"
         ],
-        "explanation": "Z=32 là dữ kiện quyết định danh tính nguyên tố. Vị trí của nguyên tố nằm ở chu kỳ 4 và khối p-block; kí hiệu quốc tế là Ge, tên quốc tế là germanium.",
+        "explanation": "Z=32 là dữ kiện quyết định danh tính nguyên tố. Vị trí của nguyên tố nằm ở chu kỳ 4 và khối khối p; kí hiệu quốc tế là Ge, tên quốc tế là germanium.",
         "timeLimitSec": 24
       },
       {
-        "equation": "Xác định nguyên tố thuộc p-block, chu kỳ 4, có số hiệu nguyên tử Z=33.",
+        "equation": "Xác định nguyên tố thuộc khối p, chu kỳ 4, có số hiệu nguyên tử Z=33.",
         "acceptedAnswers": [
           "As",
           "arsenic"
         ],
-        "explanation": "Z=33 là dữ kiện quyết định danh tính nguyên tố. Vị trí của nguyên tố nằm ở chu kỳ 4 và khối p-block; kí hiệu quốc tế là As, tên quốc tế là arsenic.",
+        "explanation": "Z=33 là dữ kiện quyết định danh tính nguyên tố. Vị trí của nguyên tố nằm ở chu kỳ 4 và khối khối p; kí hiệu quốc tế là As, tên quốc tế là arsenic.",
         "timeLimitSec": 24
       },
       {
-        "equation": "Xác định nguyên tố thuộc p-block, chu kỳ 4, có số hiệu nguyên tử Z=34.",
+        "equation": "Xác định nguyên tố thuộc khối p, chu kỳ 4, có số hiệu nguyên tử Z=34.",
         "acceptedAnswers": [
           "Se",
           "selenium"
         ],
-        "explanation": "Z=34 là dữ kiện quyết định danh tính nguyên tố. Vị trí của nguyên tố nằm ở chu kỳ 4 và khối p-block; kí hiệu quốc tế là Se, tên quốc tế là selenium.",
+        "explanation": "Z=34 là dữ kiện quyết định danh tính nguyên tố. Vị trí của nguyên tố nằm ở chu kỳ 4 và khối khối p; kí hiệu quốc tế là Se, tên quốc tế là selenium.",
         "timeLimitSec": 24
       },
       {
-        "equation": "Xác định nguyên tố thuộc p-block, chu kỳ 4, có số hiệu nguyên tử Z=35.",
+        "equation": "Xác định nguyên tố thuộc khối p, chu kỳ 4, có số hiệu nguyên tử Z=35.",
         "acceptedAnswers": [
           "Br",
           "bromine"
         ],
-        "explanation": "Z=35 là dữ kiện quyết định danh tính nguyên tố. Vị trí của nguyên tố nằm ở chu kỳ 4 và khối p-block; kí hiệu quốc tế là Br, tên quốc tế là bromine.",
+        "explanation": "Z=35 là dữ kiện quyết định danh tính nguyên tố. Vị trí của nguyên tố nằm ở chu kỳ 4 và khối khối p; kí hiệu quốc tế là Br, tên quốc tế là bromine.",
         "timeLimitSec": 24
       },
       {
-        "equation": "Xác định nguyên tố thuộc p-block, chu kỳ 4, có số hiệu nguyên tử Z=36.",
+        "equation": "Xác định nguyên tố thuộc khối p, chu kỳ 4, có số hiệu nguyên tử Z=36.",
         "acceptedAnswers": [
           "Kr",
           "krypton"
         ],
-        "explanation": "Z=36 là dữ kiện quyết định danh tính nguyên tố. Vị trí của nguyên tố nằm ở chu kỳ 4 và khối p-block; kí hiệu quốc tế là Kr, tên quốc tế là krypton.",
+        "explanation": "Z=36 là dữ kiện quyết định danh tính nguyên tố. Vị trí của nguyên tố nằm ở chu kỳ 4 và khối khối p; kí hiệu quốc tế là Kr, tên quốc tế là krypton.",
         "timeLimitSec": 24
       },
       {
-        "equation": "Xác định nguyên tố thuộc s-block, chu kỳ 5, có số hiệu nguyên tử Z=37.",
+        "equation": "Xác định nguyên tố thuộc khối s, chu kỳ 5, có số hiệu nguyên tử Z=37.",
         "acceptedAnswers": [
           "Rb",
           "rubidium"
         ],
-        "explanation": "Z=37 là dữ kiện quyết định danh tính nguyên tố. Vị trí của nguyên tố nằm ở chu kỳ 5 và khối s-block; kí hiệu quốc tế là Rb, tên quốc tế là rubidium.",
+        "explanation": "Z=37 là dữ kiện quyết định danh tính nguyên tố. Vị trí của nguyên tố nằm ở chu kỳ 5 và khối khối s; kí hiệu quốc tế là Rb, tên quốc tế là rubidium.",
         "timeLimitSec": 24
       },
       {
-        "equation": "Xác định nguyên tố thuộc s-block, chu kỳ 5, có số hiệu nguyên tử Z=38.",
+        "equation": "Xác định nguyên tố thuộc khối s, chu kỳ 5, có số hiệu nguyên tử Z=38.",
         "acceptedAnswers": [
           "Sr",
           "strontium"
         ],
-        "explanation": "Z=38 là dữ kiện quyết định danh tính nguyên tố. Vị trí của nguyên tố nằm ở chu kỳ 5 và khối s-block; kí hiệu quốc tế là Sr, tên quốc tế là strontium.",
+        "explanation": "Z=38 là dữ kiện quyết định danh tính nguyên tố. Vị trí của nguyên tố nằm ở chu kỳ 5 và khối khối s; kí hiệu quốc tế là Sr, tên quốc tế là strontium.",
         "timeLimitSec": 24
       },
       {
-        "equation": "Xác định nguyên tố thuộc d-block, chu kỳ 5, có số hiệu nguyên tử Z=39.",
+        "equation": "Xác định nguyên tố thuộc khối d, chu kỳ 5, có số hiệu nguyên tử Z=39.",
         "acceptedAnswers": [
           "Y",
           "yttrium"
         ],
-        "explanation": "Z=39 là dữ kiện quyết định danh tính nguyên tố. Vị trí của nguyên tố nằm ở chu kỳ 5 và khối d-block; kí hiệu quốc tế là Y, tên quốc tế là yttrium.",
+        "explanation": "Z=39 là dữ kiện quyết định danh tính nguyên tố. Vị trí của nguyên tố nằm ở chu kỳ 5 và khối khối d; kí hiệu quốc tế là Y, tên quốc tế là yttrium.",
         "timeLimitSec": 24
       },
       {
-        "equation": "Xác định nguyên tố thuộc d-block, chu kỳ 5, có số hiệu nguyên tử Z=40.",
+        "equation": "Xác định nguyên tố thuộc khối d, chu kỳ 5, có số hiệu nguyên tử Z=40.",
         "acceptedAnswers": [
           "Zr",
           "zirconium"
         ],
-        "explanation": "Z=40 là dữ kiện quyết định danh tính nguyên tố. Vị trí của nguyên tố nằm ở chu kỳ 5 và khối d-block; kí hiệu quốc tế là Zr, tên quốc tế là zirconium.",
+        "explanation": "Z=40 là dữ kiện quyết định danh tính nguyên tố. Vị trí của nguyên tố nằm ở chu kỳ 5 và khối khối d; kí hiệu quốc tế là Zr, tên quốc tế là zirconium.",
         "timeLimitSec": 24
       },
       {
-        "equation": "Xác định nguyên tố thuộc d-block, chu kỳ 5, có số hiệu nguyên tử Z=41.",
+        "equation": "Xác định nguyên tố thuộc khối d, chu kỳ 5, có số hiệu nguyên tử Z=41.",
         "acceptedAnswers": [
           "Nb",
           "niobium"
         ],
-        "explanation": "Z=41 là dữ kiện quyết định danh tính nguyên tố. Vị trí của nguyên tố nằm ở chu kỳ 5 và khối d-block; kí hiệu quốc tế là Nb, tên quốc tế là niobium.",
+        "explanation": "Z=41 là dữ kiện quyết định danh tính nguyên tố. Vị trí của nguyên tố nằm ở chu kỳ 5 và khối khối d; kí hiệu quốc tế là Nb, tên quốc tế là niobium.",
         "timeLimitSec": 24
       },
       {
-        "equation": "Xác định nguyên tố thuộc d-block, chu kỳ 5, có số hiệu nguyên tử Z=42.",
+        "equation": "Xác định nguyên tố thuộc khối d, chu kỳ 5, có số hiệu nguyên tử Z=42.",
         "acceptedAnswers": [
           "Mo",
           "molybdenum"
         ],
-        "explanation": "Z=42 là dữ kiện quyết định danh tính nguyên tố. Vị trí của nguyên tố nằm ở chu kỳ 5 và khối d-block; kí hiệu quốc tế là Mo, tên quốc tế là molybdenum.",
+        "explanation": "Z=42 là dữ kiện quyết định danh tính nguyên tố. Vị trí của nguyên tố nằm ở chu kỳ 5 và khối khối d; kí hiệu quốc tế là Mo, tên quốc tế là molybdenum.",
         "timeLimitSec": 24
       },
       {
-        "equation": "Xác định nguyên tố thuộc d-block, chu kỳ 5, có số hiệu nguyên tử Z=43.",
+        "equation": "Xác định nguyên tố thuộc khối d, chu kỳ 5, có số hiệu nguyên tử Z=43.",
         "acceptedAnswers": [
           "Tc",
           "technetium"
         ],
-        "explanation": "Z=43 là dữ kiện quyết định danh tính nguyên tố. Vị trí của nguyên tố nằm ở chu kỳ 5 và khối d-block; kí hiệu quốc tế là Tc, tên quốc tế là technetium.",
+        "explanation": "Z=43 là dữ kiện quyết định danh tính nguyên tố. Vị trí của nguyên tố nằm ở chu kỳ 5 và khối khối d; kí hiệu quốc tế là Tc, tên quốc tế là technetium.",
         "timeLimitSec": 24
       },
       {
-        "equation": "Xác định nguyên tố thuộc d-block, chu kỳ 5, có số hiệu nguyên tử Z=44.",
+        "equation": "Xác định nguyên tố thuộc khối d, chu kỳ 5, có số hiệu nguyên tử Z=44.",
         "acceptedAnswers": [
           "Ru",
           "ruthenium"
         ],
-        "explanation": "Z=44 là dữ kiện quyết định danh tính nguyên tố. Vị trí của nguyên tố nằm ở chu kỳ 5 và khối d-block; kí hiệu quốc tế là Ru, tên quốc tế là ruthenium.",
+        "explanation": "Z=44 là dữ kiện quyết định danh tính nguyên tố. Vị trí của nguyên tố nằm ở chu kỳ 5 và khối khối d; kí hiệu quốc tế là Ru, tên quốc tế là ruthenium.",
         "timeLimitSec": 24
       },
       {
-        "equation": "Xác định nguyên tố thuộc d-block, chu kỳ 5, có số hiệu nguyên tử Z=45.",
+        "equation": "Xác định nguyên tố thuộc khối d, chu kỳ 5, có số hiệu nguyên tử Z=45.",
         "acceptedAnswers": [
           "Rh",
           "rhodium"
         ],
-        "explanation": "Z=45 là dữ kiện quyết định danh tính nguyên tố. Vị trí của nguyên tố nằm ở chu kỳ 5 và khối d-block; kí hiệu quốc tế là Rh, tên quốc tế là rhodium.",
+        "explanation": "Z=45 là dữ kiện quyết định danh tính nguyên tố. Vị trí của nguyên tố nằm ở chu kỳ 5 và khối khối d; kí hiệu quốc tế là Rh, tên quốc tế là rhodium.",
         "timeLimitSec": 24
       },
       {
-        "equation": "Xác định nguyên tố thuộc d-block, chu kỳ 5, có số hiệu nguyên tử Z=46.",
+        "equation": "Xác định nguyên tố thuộc khối d, chu kỳ 5, có số hiệu nguyên tử Z=46.",
         "acceptedAnswers": [
           "Pd",
           "palladium"
         ],
-        "explanation": "Z=46 là dữ kiện quyết định danh tính nguyên tố. Vị trí của nguyên tố nằm ở chu kỳ 5 và khối d-block; kí hiệu quốc tế là Pd, tên quốc tế là palladium.",
+        "explanation": "Z=46 là dữ kiện quyết định danh tính nguyên tố. Vị trí của nguyên tố nằm ở chu kỳ 5 và khối khối d; kí hiệu quốc tế là Pd, tên quốc tế là palladium.",
         "timeLimitSec": 24
       },
       {
-        "equation": "Xác định nguyên tố thuộc d-block, chu kỳ 5, có số hiệu nguyên tử Z=47.",
+        "equation": "Xác định nguyên tố thuộc khối d, chu kỳ 5, có số hiệu nguyên tử Z=47.",
         "acceptedAnswers": [
           "Ag",
           "silver"
         ],
-        "explanation": "Z=47 là dữ kiện quyết định danh tính nguyên tố. Vị trí của nguyên tố nằm ở chu kỳ 5 và khối d-block; kí hiệu quốc tế là Ag, tên quốc tế là silver.",
+        "explanation": "Z=47 là dữ kiện quyết định danh tính nguyên tố. Vị trí của nguyên tố nằm ở chu kỳ 5 và khối khối d; kí hiệu quốc tế là Ag, tên quốc tế là silver.",
         "timeLimitSec": 24
       },
       {
-        "equation": "Xác định nguyên tố thuộc d-block, chu kỳ 5, có số hiệu nguyên tử Z=48.",
+        "equation": "Xác định nguyên tố thuộc khối d, chu kỳ 5, có số hiệu nguyên tử Z=48.",
         "acceptedAnswers": [
           "Cd",
           "cadmium"
         ],
-        "explanation": "Z=48 là dữ kiện quyết định danh tính nguyên tố. Vị trí của nguyên tố nằm ở chu kỳ 5 và khối d-block; kí hiệu quốc tế là Cd, tên quốc tế là cadmium.",
+        "explanation": "Z=48 là dữ kiện quyết định danh tính nguyên tố. Vị trí của nguyên tố nằm ở chu kỳ 5 và khối khối d; kí hiệu quốc tế là Cd, tên quốc tế là cadmium.",
         "timeLimitSec": 24
       },
       {
-        "equation": "Xác định nguyên tố thuộc p-block, chu kỳ 5, có số hiệu nguyên tử Z=49.",
+        "equation": "Xác định nguyên tố thuộc khối p, chu kỳ 5, có số hiệu nguyên tử Z=49.",
         "acceptedAnswers": [
           "In",
           "indium"
         ],
-        "explanation": "Z=49 là dữ kiện quyết định danh tính nguyên tố. Vị trí của nguyên tố nằm ở chu kỳ 5 và khối p-block; kí hiệu quốc tế là In, tên quốc tế là indium.",
+        "explanation": "Z=49 là dữ kiện quyết định danh tính nguyên tố. Vị trí của nguyên tố nằm ở chu kỳ 5 và khối khối p; kí hiệu quốc tế là In, tên quốc tế là indium.",
         "timeLimitSec": 24
       },
       {
-        "equation": "Xác định nguyên tố thuộc p-block, chu kỳ 5, có số hiệu nguyên tử Z=50.",
+        "equation": "Xác định nguyên tố thuộc khối p, chu kỳ 5, có số hiệu nguyên tử Z=50.",
         "acceptedAnswers": [
           "Sn",
           "tin"
         ],
-        "explanation": "Z=50 là dữ kiện quyết định danh tính nguyên tố. Vị trí của nguyên tố nằm ở chu kỳ 5 và khối p-block; kí hiệu quốc tế là Sn, tên quốc tế là tin.",
+        "explanation": "Z=50 là dữ kiện quyết định danh tính nguyên tố. Vị trí của nguyên tố nằm ở chu kỳ 5 và khối khối p; kí hiệu quốc tế là Sn, tên quốc tế là tin.",
         "timeLimitSec": 24
       },
       {
-        "equation": "Xác định nguyên tố thuộc p-block, chu kỳ 5, có số hiệu nguyên tử Z=51.",
+        "equation": "Xác định nguyên tố thuộc khối p, chu kỳ 5, có số hiệu nguyên tử Z=51.",
         "acceptedAnswers": [
           "Sb",
           "antimony"
         ],
-        "explanation": "Z=51 là dữ kiện quyết định danh tính nguyên tố. Vị trí của nguyên tố nằm ở chu kỳ 5 và khối p-block; kí hiệu quốc tế là Sb, tên quốc tế là antimony.",
+        "explanation": "Z=51 là dữ kiện quyết định danh tính nguyên tố. Vị trí của nguyên tố nằm ở chu kỳ 5 và khối khối p; kí hiệu quốc tế là Sb, tên quốc tế là antimony.",
         "timeLimitSec": 24
       },
       {
-        "equation": "Xác định nguyên tố thuộc p-block, chu kỳ 5, có số hiệu nguyên tử Z=52.",
+        "equation": "Xác định nguyên tố thuộc khối p, chu kỳ 5, có số hiệu nguyên tử Z=52.",
         "acceptedAnswers": [
           "Te",
           "tellurium"
         ],
-        "explanation": "Z=52 là dữ kiện quyết định danh tính nguyên tố. Vị trí của nguyên tố nằm ở chu kỳ 5 và khối p-block; kí hiệu quốc tế là Te, tên quốc tế là tellurium.",
+        "explanation": "Z=52 là dữ kiện quyết định danh tính nguyên tố. Vị trí của nguyên tố nằm ở chu kỳ 5 và khối khối p; kí hiệu quốc tế là Te, tên quốc tế là tellurium.",
         "timeLimitSec": 24
       },
       {
-        "equation": "Xác định nguyên tố thuộc p-block, chu kỳ 5, có số hiệu nguyên tử Z=53.",
+        "equation": "Xác định nguyên tố thuộc khối p, chu kỳ 5, có số hiệu nguyên tử Z=53.",
         "acceptedAnswers": [
           "I",
           "iodine"
         ],
-        "explanation": "Z=53 là dữ kiện quyết định danh tính nguyên tố. Vị trí của nguyên tố nằm ở chu kỳ 5 và khối p-block; kí hiệu quốc tế là I, tên quốc tế là iodine.",
+        "explanation": "Z=53 là dữ kiện quyết định danh tính nguyên tố. Vị trí của nguyên tố nằm ở chu kỳ 5 và khối khối p; kí hiệu quốc tế là I, tên quốc tế là iodine.",
         "timeLimitSec": 24
       },
       {
-        "equation": "Xác định nguyên tố thuộc p-block, chu kỳ 5, có số hiệu nguyên tử Z=54.",
+        "equation": "Xác định nguyên tố thuộc khối p, chu kỳ 5, có số hiệu nguyên tử Z=54.",
         "acceptedAnswers": [
           "Xe",
           "xenon"
         ],
-        "explanation": "Z=54 là dữ kiện quyết định danh tính nguyên tố. Vị trí của nguyên tố nằm ở chu kỳ 5 và khối p-block; kí hiệu quốc tế là Xe, tên quốc tế là xenon.",
+        "explanation": "Z=54 là dữ kiện quyết định danh tính nguyên tố. Vị trí của nguyên tố nằm ở chu kỳ 5 và khối khối p; kí hiệu quốc tế là Xe, tên quốc tế là xenon.",
         "timeLimitSec": 24
       },
       {
-        "equation": "Xác định nguyên tố thuộc s-block, chu kỳ 6, có số hiệu nguyên tử Z=55.",
+        "equation": "Xác định nguyên tố thuộc khối s, chu kỳ 6, có số hiệu nguyên tử Z=55.",
         "acceptedAnswers": [
           "Cs",
           "caesium"
         ],
-        "explanation": "Z=55 là dữ kiện quyết định danh tính nguyên tố. Vị trí của nguyên tố nằm ở chu kỳ 6 và khối s-block; kí hiệu quốc tế là Cs, tên quốc tế là caesium.",
+        "explanation": "Z=55 là dữ kiện quyết định danh tính nguyên tố. Vị trí của nguyên tố nằm ở chu kỳ 6 và khối khối s; kí hiệu quốc tế là Cs, tên quốc tế là caesium.",
         "timeLimitSec": 24
       },
       {
-        "equation": "Xác định nguyên tố thuộc s-block, chu kỳ 6, có số hiệu nguyên tử Z=56.",
+        "equation": "Xác định nguyên tố thuộc khối s, chu kỳ 6, có số hiệu nguyên tử Z=56.",
         "acceptedAnswers": [
           "Ba",
           "barium"
         ],
-        "explanation": "Z=56 là dữ kiện quyết định danh tính nguyên tố. Vị trí của nguyên tố nằm ở chu kỳ 6 và khối s-block; kí hiệu quốc tế là Ba, tên quốc tế là barium.",
+        "explanation": "Z=56 là dữ kiện quyết định danh tính nguyên tố. Vị trí của nguyên tố nằm ở chu kỳ 6 và khối khối s; kí hiệu quốc tế là Ba, tên quốc tế là barium.",
         "timeLimitSec": 24
       },
       {
-        "equation": "Xác định nguyên tố thuộc f-block, chu kỳ 6, có số hiệu nguyên tử Z=57.",
+        "equation": "Xác định nguyên tố thuộc khối f, chu kỳ 6, có số hiệu nguyên tử Z=57.",
         "acceptedAnswers": [
           "La",
           "lanthanum"
         ],
-        "explanation": "Z=57 là dữ kiện quyết định danh tính nguyên tố. Vị trí của nguyên tố nằm ở chu kỳ 6 và khối f-block; kí hiệu quốc tế là La, tên quốc tế là lanthanum.",
+        "explanation": "Z=57 là dữ kiện quyết định danh tính nguyên tố. Vị trí của nguyên tố nằm ở chu kỳ 6 và khối khối f; kí hiệu quốc tế là La, tên quốc tế là lanthanum.",
         "timeLimitSec": 24
       },
       {
-        "equation": "Xác định nguyên tố thuộc f-block, chu kỳ 6, có số hiệu nguyên tử Z=58.",
+        "equation": "Xác định nguyên tố thuộc khối f, chu kỳ 6, có số hiệu nguyên tử Z=58.",
         "acceptedAnswers": [
           "Ce",
           "cerium"
         ],
-        "explanation": "Z=58 là dữ kiện quyết định danh tính nguyên tố. Vị trí của nguyên tố nằm ở chu kỳ 6 và khối f-block; kí hiệu quốc tế là Ce, tên quốc tế là cerium.",
+        "explanation": "Z=58 là dữ kiện quyết định danh tính nguyên tố. Vị trí của nguyên tố nằm ở chu kỳ 6 và khối khối f; kí hiệu quốc tế là Ce, tên quốc tế là cerium.",
         "timeLimitSec": 24
       },
       {
-        "equation": "Xác định nguyên tố thuộc f-block, chu kỳ 6, có số hiệu nguyên tử Z=59.",
+        "equation": "Xác định nguyên tố thuộc khối f, chu kỳ 6, có số hiệu nguyên tử Z=59.",
         "acceptedAnswers": [
           "Pr",
           "praseodymium"
         ],
-        "explanation": "Z=59 là dữ kiện quyết định danh tính nguyên tố. Vị trí của nguyên tố nằm ở chu kỳ 6 và khối f-block; kí hiệu quốc tế là Pr, tên quốc tế là praseodymium.",
+        "explanation": "Z=59 là dữ kiện quyết định danh tính nguyên tố. Vị trí của nguyên tố nằm ở chu kỳ 6 và khối khối f; kí hiệu quốc tế là Pr, tên quốc tế là praseodymium.",
         "timeLimitSec": 24
       },
       {
-        "equation": "Xác định nguyên tố thuộc f-block, chu kỳ 6, có số hiệu nguyên tử Z=60.",
+        "equation": "Xác định nguyên tố thuộc khối f, chu kỳ 6, có số hiệu nguyên tử Z=60.",
         "acceptedAnswers": [
           "Nd",
           "neodymium"
         ],
-        "explanation": "Z=60 là dữ kiện quyết định danh tính nguyên tố. Vị trí của nguyên tố nằm ở chu kỳ 6 và khối f-block; kí hiệu quốc tế là Nd, tên quốc tế là neodymium.",
+        "explanation": "Z=60 là dữ kiện quyết định danh tính nguyên tố. Vị trí của nguyên tố nằm ở chu kỳ 6 và khối khối f; kí hiệu quốc tế là Nd, tên quốc tế là neodymium.",
         "timeLimitSec": 24
       },
       {
-        "equation": "Xác định nguyên tố thuộc f-block, chu kỳ 6, có số hiệu nguyên tử Z=61.",
+        "equation": "Xác định nguyên tố thuộc khối f, chu kỳ 6, có số hiệu nguyên tử Z=61.",
         "acceptedAnswers": [
           "Pm",
           "promethium"
         ],
-        "explanation": "Z=61 là dữ kiện quyết định danh tính nguyên tố. Vị trí của nguyên tố nằm ở chu kỳ 6 và khối f-block; kí hiệu quốc tế là Pm, tên quốc tế là promethium.",
+        "explanation": "Z=61 là dữ kiện quyết định danh tính nguyên tố. Vị trí của nguyên tố nằm ở chu kỳ 6 và khối khối f; kí hiệu quốc tế là Pm, tên quốc tế là promethium.",
         "timeLimitSec": 24
       },
       {
-        "equation": "Xác định nguyên tố thuộc f-block, chu kỳ 6, có số hiệu nguyên tử Z=62.",
+        "equation": "Xác định nguyên tố thuộc khối f, chu kỳ 6, có số hiệu nguyên tử Z=62.",
         "acceptedAnswers": [
           "Sm",
           "samarium"
         ],
-        "explanation": "Z=62 là dữ kiện quyết định danh tính nguyên tố. Vị trí của nguyên tố nằm ở chu kỳ 6 và khối f-block; kí hiệu quốc tế là Sm, tên quốc tế là samarium.",
+        "explanation": "Z=62 là dữ kiện quyết định danh tính nguyên tố. Vị trí của nguyên tố nằm ở chu kỳ 6 và khối khối f; kí hiệu quốc tế là Sm, tên quốc tế là samarium.",
         "timeLimitSec": 24
       },
       {
-        "equation": "Xác định nguyên tố thuộc f-block, chu kỳ 6, có số hiệu nguyên tử Z=63.",
+        "equation": "Xác định nguyên tố thuộc khối f, chu kỳ 6, có số hiệu nguyên tử Z=63.",
         "acceptedAnswers": [
           "Eu",
           "europium"
         ],
-        "explanation": "Z=63 là dữ kiện quyết định danh tính nguyên tố. Vị trí của nguyên tố nằm ở chu kỳ 6 và khối f-block; kí hiệu quốc tế là Eu, tên quốc tế là europium.",
+        "explanation": "Z=63 là dữ kiện quyết định danh tính nguyên tố. Vị trí của nguyên tố nằm ở chu kỳ 6 và khối khối f; kí hiệu quốc tế là Eu, tên quốc tế là europium.",
         "timeLimitSec": 24
       },
       {
-        "equation": "Xác định nguyên tố thuộc f-block, chu kỳ 6, có số hiệu nguyên tử Z=64.",
+        "equation": "Xác định nguyên tố thuộc khối f, chu kỳ 6, có số hiệu nguyên tử Z=64.",
         "acceptedAnswers": [
           "Gd",
           "gadolinium"
         ],
-        "explanation": "Z=64 là dữ kiện quyết định danh tính nguyên tố. Vị trí của nguyên tố nằm ở chu kỳ 6 và khối f-block; kí hiệu quốc tế là Gd, tên quốc tế là gadolinium.",
+        "explanation": "Z=64 là dữ kiện quyết định danh tính nguyên tố. Vị trí của nguyên tố nằm ở chu kỳ 6 và khối khối f; kí hiệu quốc tế là Gd, tên quốc tế là gadolinium.",
         "timeLimitSec": 24
       },
       {
-        "equation": "Xác định nguyên tố thuộc f-block, chu kỳ 6, có số hiệu nguyên tử Z=65.",
+        "equation": "Xác định nguyên tố thuộc khối f, chu kỳ 6, có số hiệu nguyên tử Z=65.",
         "acceptedAnswers": [
           "Tb",
           "terbium"
         ],
-        "explanation": "Z=65 là dữ kiện quyết định danh tính nguyên tố. Vị trí của nguyên tố nằm ở chu kỳ 6 và khối f-block; kí hiệu quốc tế là Tb, tên quốc tế là terbium.",
+        "explanation": "Z=65 là dữ kiện quyết định danh tính nguyên tố. Vị trí của nguyên tố nằm ở chu kỳ 6 và khối khối f; kí hiệu quốc tế là Tb, tên quốc tế là terbium.",
         "timeLimitSec": 24
       },
       {
-        "equation": "Xác định nguyên tố thuộc f-block, chu kỳ 6, có số hiệu nguyên tử Z=66.",
+        "equation": "Xác định nguyên tố thuộc khối f, chu kỳ 6, có số hiệu nguyên tử Z=66.",
         "acceptedAnswers": [
           "Dy",
           "dysprosium"
         ],
-        "explanation": "Z=66 là dữ kiện quyết định danh tính nguyên tố. Vị trí của nguyên tố nằm ở chu kỳ 6 và khối f-block; kí hiệu quốc tế là Dy, tên quốc tế là dysprosium.",
+        "explanation": "Z=66 là dữ kiện quyết định danh tính nguyên tố. Vị trí của nguyên tố nằm ở chu kỳ 6 và khối khối f; kí hiệu quốc tế là Dy, tên quốc tế là dysprosium.",
         "timeLimitSec": 24
       },
       {
-        "equation": "Xác định nguyên tố thuộc f-block, chu kỳ 6, có số hiệu nguyên tử Z=67.",
+        "equation": "Xác định nguyên tố thuộc khối f, chu kỳ 6, có số hiệu nguyên tử Z=67.",
         "acceptedAnswers": [
           "Ho",
           "holmium"
         ],
-        "explanation": "Z=67 là dữ kiện quyết định danh tính nguyên tố. Vị trí của nguyên tố nằm ở chu kỳ 6 và khối f-block; kí hiệu quốc tế là Ho, tên quốc tế là holmium.",
+        "explanation": "Z=67 là dữ kiện quyết định danh tính nguyên tố. Vị trí của nguyên tố nằm ở chu kỳ 6 và khối khối f; kí hiệu quốc tế là Ho, tên quốc tế là holmium.",
         "timeLimitSec": 24
       },
       {
-        "equation": "Xác định nguyên tố thuộc f-block, chu kỳ 6, có số hiệu nguyên tử Z=68.",
+        "equation": "Xác định nguyên tố thuộc khối f, chu kỳ 6, có số hiệu nguyên tử Z=68.",
         "acceptedAnswers": [
           "Er",
           "erbium"
         ],
-        "explanation": "Z=68 là dữ kiện quyết định danh tính nguyên tố. Vị trí của nguyên tố nằm ở chu kỳ 6 và khối f-block; kí hiệu quốc tế là Er, tên quốc tế là erbium.",
+        "explanation": "Z=68 là dữ kiện quyết định danh tính nguyên tố. Vị trí của nguyên tố nằm ở chu kỳ 6 và khối khối f; kí hiệu quốc tế là Er, tên quốc tế là erbium.",
         "timeLimitSec": 24
       },
       {
-        "equation": "Xác định nguyên tố thuộc f-block, chu kỳ 6, có số hiệu nguyên tử Z=69.",
+        "equation": "Xác định nguyên tố thuộc khối f, chu kỳ 6, có số hiệu nguyên tử Z=69.",
         "acceptedAnswers": [
           "Tm",
           "thulium"
         ],
-        "explanation": "Z=69 là dữ kiện quyết định danh tính nguyên tố. Vị trí của nguyên tố nằm ở chu kỳ 6 và khối f-block; kí hiệu quốc tế là Tm, tên quốc tế là thulium.",
+        "explanation": "Z=69 là dữ kiện quyết định danh tính nguyên tố. Vị trí của nguyên tố nằm ở chu kỳ 6 và khối khối f; kí hiệu quốc tế là Tm, tên quốc tế là thulium.",
         "timeLimitSec": 24
       },
       {
-        "equation": "Xác định nguyên tố thuộc f-block, chu kỳ 6, có số hiệu nguyên tử Z=70.",
+        "equation": "Xác định nguyên tố thuộc khối f, chu kỳ 6, có số hiệu nguyên tử Z=70.",
         "acceptedAnswers": [
           "Yb",
           "ytterbium"
         ],
-        "explanation": "Z=70 là dữ kiện quyết định danh tính nguyên tố. Vị trí của nguyên tố nằm ở chu kỳ 6 và khối f-block; kí hiệu quốc tế là Yb, tên quốc tế là ytterbium.",
+        "explanation": "Z=70 là dữ kiện quyết định danh tính nguyên tố. Vị trí của nguyên tố nằm ở chu kỳ 6 và khối khối f; kí hiệu quốc tế là Yb, tên quốc tế là ytterbium.",
         "timeLimitSec": 24
       },
       {
-        "equation": "Xác định nguyên tố thuộc f-block, chu kỳ 6, có số hiệu nguyên tử Z=71.",
+        "equation": "Xác định nguyên tố thuộc khối f, chu kỳ 6, có số hiệu nguyên tử Z=71.",
         "acceptedAnswers": [
           "Lu",
           "lutetium"
         ],
-        "explanation": "Z=71 là dữ kiện quyết định danh tính nguyên tố. Vị trí của nguyên tố nằm ở chu kỳ 6 và khối f-block; kí hiệu quốc tế là Lu, tên quốc tế là lutetium.",
+        "explanation": "Z=71 là dữ kiện quyết định danh tính nguyên tố. Vị trí của nguyên tố nằm ở chu kỳ 6 và khối khối f; kí hiệu quốc tế là Lu, tên quốc tế là lutetium.",
         "timeLimitSec": 24
       },
       {
-        "equation": "Xác định nguyên tố thuộc d-block, chu kỳ 6, có số hiệu nguyên tử Z=72.",
+        "equation": "Xác định nguyên tố thuộc khối d, chu kỳ 6, có số hiệu nguyên tử Z=72.",
         "acceptedAnswers": [
           "Hf",
           "hafnium"
         ],
-        "explanation": "Z=72 là dữ kiện quyết định danh tính nguyên tố. Vị trí của nguyên tố nằm ở chu kỳ 6 và khối d-block; kí hiệu quốc tế là Hf, tên quốc tế là hafnium.",
+        "explanation": "Z=72 là dữ kiện quyết định danh tính nguyên tố. Vị trí của nguyên tố nằm ở chu kỳ 6 và khối khối d; kí hiệu quốc tế là Hf, tên quốc tế là hafnium.",
         "timeLimitSec": 24
       },
       {
-        "equation": "Xác định nguyên tố thuộc d-block, chu kỳ 6, có số hiệu nguyên tử Z=73.",
+        "equation": "Xác định nguyên tố thuộc khối d, chu kỳ 6, có số hiệu nguyên tử Z=73.",
         "acceptedAnswers": [
           "Ta",
           "tantalum"
         ],
-        "explanation": "Z=73 là dữ kiện quyết định danh tính nguyên tố. Vị trí của nguyên tố nằm ở chu kỳ 6 và khối d-block; kí hiệu quốc tế là Ta, tên quốc tế là tantalum.",
+        "explanation": "Z=73 là dữ kiện quyết định danh tính nguyên tố. Vị trí của nguyên tố nằm ở chu kỳ 6 và khối khối d; kí hiệu quốc tế là Ta, tên quốc tế là tantalum.",
         "timeLimitSec": 24
       },
       {
-        "equation": "Xác định nguyên tố thuộc d-block, chu kỳ 6, có số hiệu nguyên tử Z=74.",
+        "equation": "Xác định nguyên tố thuộc khối d, chu kỳ 6, có số hiệu nguyên tử Z=74.",
         "acceptedAnswers": [
           "W",
           "tungsten"
         ],
-        "explanation": "Z=74 là dữ kiện quyết định danh tính nguyên tố. Vị trí của nguyên tố nằm ở chu kỳ 6 và khối d-block; kí hiệu quốc tế là W, tên quốc tế là tungsten.",
+        "explanation": "Z=74 là dữ kiện quyết định danh tính nguyên tố. Vị trí của nguyên tố nằm ở chu kỳ 6 và khối khối d; kí hiệu quốc tế là W, tên quốc tế là tungsten.",
         "timeLimitSec": 24
       },
       {
-        "equation": "Xác định nguyên tố thuộc d-block, chu kỳ 6, có số hiệu nguyên tử Z=75.",
+        "equation": "Xác định nguyên tố thuộc khối d, chu kỳ 6, có số hiệu nguyên tử Z=75.",
         "acceptedAnswers": [
           "Re",
           "rhenium"
         ],
-        "explanation": "Z=75 là dữ kiện quyết định danh tính nguyên tố. Vị trí của nguyên tố nằm ở chu kỳ 6 và khối d-block; kí hiệu quốc tế là Re, tên quốc tế là rhenium.",
+        "explanation": "Z=75 là dữ kiện quyết định danh tính nguyên tố. Vị trí của nguyên tố nằm ở chu kỳ 6 và khối khối d; kí hiệu quốc tế là Re, tên quốc tế là rhenium.",
         "timeLimitSec": 24
       },
       {
-        "equation": "Xác định nguyên tố thuộc d-block, chu kỳ 6, có số hiệu nguyên tử Z=76.",
+        "equation": "Xác định nguyên tố thuộc khối d, chu kỳ 6, có số hiệu nguyên tử Z=76.",
         "acceptedAnswers": [
           "Os",
           "osmium"
         ],
-        "explanation": "Z=76 là dữ kiện quyết định danh tính nguyên tố. Vị trí của nguyên tố nằm ở chu kỳ 6 và khối d-block; kí hiệu quốc tế là Os, tên quốc tế là osmium.",
+        "explanation": "Z=76 là dữ kiện quyết định danh tính nguyên tố. Vị trí của nguyên tố nằm ở chu kỳ 6 và khối khối d; kí hiệu quốc tế là Os, tên quốc tế là osmium.",
         "timeLimitSec": 24
       },
       {
-        "equation": "Xác định nguyên tố thuộc d-block, chu kỳ 6, có số hiệu nguyên tử Z=77.",
+        "equation": "Xác định nguyên tố thuộc khối d, chu kỳ 6, có số hiệu nguyên tử Z=77.",
         "acceptedAnswers": [
           "Ir",
           "iridium"
         ],
-        "explanation": "Z=77 là dữ kiện quyết định danh tính nguyên tố. Vị trí của nguyên tố nằm ở chu kỳ 6 và khối d-block; kí hiệu quốc tế là Ir, tên quốc tế là iridium.",
+        "explanation": "Z=77 là dữ kiện quyết định danh tính nguyên tố. Vị trí của nguyên tố nằm ở chu kỳ 6 và khối khối d; kí hiệu quốc tế là Ir, tên quốc tế là iridium.",
         "timeLimitSec": 24
       },
       {
-        "equation": "Xác định nguyên tố thuộc d-block, chu kỳ 6, có số hiệu nguyên tử Z=78.",
+        "equation": "Xác định nguyên tố thuộc khối d, chu kỳ 6, có số hiệu nguyên tử Z=78.",
         "acceptedAnswers": [
           "Pt",
           "platinum"
         ],
-        "explanation": "Z=78 là dữ kiện quyết định danh tính nguyên tố. Vị trí của nguyên tố nằm ở chu kỳ 6 và khối d-block; kí hiệu quốc tế là Pt, tên quốc tế là platinum.",
+        "explanation": "Z=78 là dữ kiện quyết định danh tính nguyên tố. Vị trí của nguyên tố nằm ở chu kỳ 6 và khối khối d; kí hiệu quốc tế là Pt, tên quốc tế là platinum.",
         "timeLimitSec": 24
       },
       {
-        "equation": "Xác định nguyên tố thuộc d-block, chu kỳ 6, có số hiệu nguyên tử Z=79.",
+        "equation": "Xác định nguyên tố thuộc khối d, chu kỳ 6, có số hiệu nguyên tử Z=79.",
         "acceptedAnswers": [
           "Au",
           "gold"
         ],
-        "explanation": "Z=79 là dữ kiện quyết định danh tính nguyên tố. Vị trí của nguyên tố nằm ở chu kỳ 6 và khối d-block; kí hiệu quốc tế là Au, tên quốc tế là gold.",
+        "explanation": "Z=79 là dữ kiện quyết định danh tính nguyên tố. Vị trí của nguyên tố nằm ở chu kỳ 6 và khối khối d; kí hiệu quốc tế là Au, tên quốc tế là gold.",
         "timeLimitSec": 24
       },
       {
-        "equation": "Xác định nguyên tố thuộc d-block, chu kỳ 6, có số hiệu nguyên tử Z=80.",
+        "equation": "Xác định nguyên tố thuộc khối d, chu kỳ 6, có số hiệu nguyên tử Z=80.",
         "acceptedAnswers": [
           "Hg",
           "mercury"
         ],
-        "explanation": "Z=80 là dữ kiện quyết định danh tính nguyên tố. Vị trí của nguyên tố nằm ở chu kỳ 6 và khối d-block; kí hiệu quốc tế là Hg, tên quốc tế là mercury.",
+        "explanation": "Z=80 là dữ kiện quyết định danh tính nguyên tố. Vị trí của nguyên tố nằm ở chu kỳ 6 và khối khối d; kí hiệu quốc tế là Hg, tên quốc tế là mercury.",
         "timeLimitSec": 24
       },
       {
-        "equation": "Xác định nguyên tố thuộc p-block, chu kỳ 6, có số hiệu nguyên tử Z=81.",
+        "equation": "Xác định nguyên tố thuộc khối p, chu kỳ 6, có số hiệu nguyên tử Z=81.",
         "acceptedAnswers": [
           "Tl",
           "thallium"
         ],
-        "explanation": "Z=81 là dữ kiện quyết định danh tính nguyên tố. Vị trí của nguyên tố nằm ở chu kỳ 6 và khối p-block; kí hiệu quốc tế là Tl, tên quốc tế là thallium.",
+        "explanation": "Z=81 là dữ kiện quyết định danh tính nguyên tố. Vị trí của nguyên tố nằm ở chu kỳ 6 và khối khối p; kí hiệu quốc tế là Tl, tên quốc tế là thallium.",
         "timeLimitSec": 24
       },
       {
-        "equation": "Xác định nguyên tố thuộc p-block, chu kỳ 6, có số hiệu nguyên tử Z=82.",
+        "equation": "Xác định nguyên tố thuộc khối p, chu kỳ 6, có số hiệu nguyên tử Z=82.",
         "acceptedAnswers": [
           "Pb",
           "lead"
         ],
-        "explanation": "Z=82 là dữ kiện quyết định danh tính nguyên tố. Vị trí của nguyên tố nằm ở chu kỳ 6 và khối p-block; kí hiệu quốc tế là Pb, tên quốc tế là lead.",
+        "explanation": "Z=82 là dữ kiện quyết định danh tính nguyên tố. Vị trí của nguyên tố nằm ở chu kỳ 6 và khối khối p; kí hiệu quốc tế là Pb, tên quốc tế là lead.",
         "timeLimitSec": 24
       },
       {
-        "equation": "Xác định nguyên tố thuộc p-block, chu kỳ 6, có số hiệu nguyên tử Z=83.",
+        "equation": "Xác định nguyên tố thuộc khối p, chu kỳ 6, có số hiệu nguyên tử Z=83.",
         "acceptedAnswers": [
           "Bi",
           "bismuth"
         ],
-        "explanation": "Z=83 là dữ kiện quyết định danh tính nguyên tố. Vị trí của nguyên tố nằm ở chu kỳ 6 và khối p-block; kí hiệu quốc tế là Bi, tên quốc tế là bismuth.",
+        "explanation": "Z=83 là dữ kiện quyết định danh tính nguyên tố. Vị trí của nguyên tố nằm ở chu kỳ 6 và khối khối p; kí hiệu quốc tế là Bi, tên quốc tế là bismuth.",
         "timeLimitSec": 24
       },
       {
-        "equation": "Xác định nguyên tố thuộc p-block, chu kỳ 6, có số hiệu nguyên tử Z=84.",
+        "equation": "Xác định nguyên tố thuộc khối p, chu kỳ 6, có số hiệu nguyên tử Z=84.",
         "acceptedAnswers": [
           "Po",
           "polonium"
         ],
-        "explanation": "Z=84 là dữ kiện quyết định danh tính nguyên tố. Vị trí của nguyên tố nằm ở chu kỳ 6 và khối p-block; kí hiệu quốc tế là Po, tên quốc tế là polonium.",
+        "explanation": "Z=84 là dữ kiện quyết định danh tính nguyên tố. Vị trí của nguyên tố nằm ở chu kỳ 6 và khối khối p; kí hiệu quốc tế là Po, tên quốc tế là polonium.",
         "timeLimitSec": 24
       },
       {
-        "equation": "Xác định nguyên tố thuộc p-block, chu kỳ 6, có số hiệu nguyên tử Z=85.",
+        "equation": "Xác định nguyên tố thuộc khối p, chu kỳ 6, có số hiệu nguyên tử Z=85.",
         "acceptedAnswers": [
           "At",
           "astatine"
         ],
-        "explanation": "Z=85 là dữ kiện quyết định danh tính nguyên tố. Vị trí của nguyên tố nằm ở chu kỳ 6 và khối p-block; kí hiệu quốc tế là At, tên quốc tế là astatine.",
+        "explanation": "Z=85 là dữ kiện quyết định danh tính nguyên tố. Vị trí của nguyên tố nằm ở chu kỳ 6 và khối khối p; kí hiệu quốc tế là At, tên quốc tế là astatine.",
         "timeLimitSec": 24
       },
       {
-        "equation": "Xác định nguyên tố thuộc p-block, chu kỳ 6, có số hiệu nguyên tử Z=86.",
+        "equation": "Xác định nguyên tố thuộc khối p, chu kỳ 6, có số hiệu nguyên tử Z=86.",
         "acceptedAnswers": [
           "Rn",
           "radon"
         ],
-        "explanation": "Z=86 là dữ kiện quyết định danh tính nguyên tố. Vị trí của nguyên tố nằm ở chu kỳ 6 và khối p-block; kí hiệu quốc tế là Rn, tên quốc tế là radon.",
+        "explanation": "Z=86 là dữ kiện quyết định danh tính nguyên tố. Vị trí của nguyên tố nằm ở chu kỳ 6 và khối khối p; kí hiệu quốc tế là Rn, tên quốc tế là radon.",
         "timeLimitSec": 24
       },
       {
-        "equation": "Xác định nguyên tố thuộc s-block, chu kỳ 7, có số hiệu nguyên tử Z=87.",
+        "equation": "Xác định nguyên tố thuộc khối s, chu kỳ 7, có số hiệu nguyên tử Z=87.",
         "acceptedAnswers": [
           "Fr",
           "francium"
         ],
-        "explanation": "Z=87 là dữ kiện quyết định danh tính nguyên tố. Vị trí của nguyên tố nằm ở chu kỳ 7 và khối s-block; kí hiệu quốc tế là Fr, tên quốc tế là francium.",
+        "explanation": "Z=87 là dữ kiện quyết định danh tính nguyên tố. Vị trí của nguyên tố nằm ở chu kỳ 7 và khối khối s; kí hiệu quốc tế là Fr, tên quốc tế là francium.",
         "timeLimitSec": 24
       },
       {
-        "equation": "Xác định nguyên tố thuộc s-block, chu kỳ 7, có số hiệu nguyên tử Z=88.",
+        "equation": "Xác định nguyên tố thuộc khối s, chu kỳ 7, có số hiệu nguyên tử Z=88.",
         "acceptedAnswers": [
           "Ra",
           "radium"
         ],
-        "explanation": "Z=88 là dữ kiện quyết định danh tính nguyên tố. Vị trí của nguyên tố nằm ở chu kỳ 7 và khối s-block; kí hiệu quốc tế là Ra, tên quốc tế là radium.",
+        "explanation": "Z=88 là dữ kiện quyết định danh tính nguyên tố. Vị trí của nguyên tố nằm ở chu kỳ 7 và khối khối s; kí hiệu quốc tế là Ra, tên quốc tế là radium.",
         "timeLimitSec": 24
       },
       {
-        "equation": "Xác định nguyên tố thuộc f-block, chu kỳ 7, có số hiệu nguyên tử Z=89.",
+        "equation": "Xác định nguyên tố thuộc khối f, chu kỳ 7, có số hiệu nguyên tử Z=89.",
         "acceptedAnswers": [
           "Ac",
           "actinium"
         ],
-        "explanation": "Z=89 là dữ kiện quyết định danh tính nguyên tố. Vị trí của nguyên tố nằm ở chu kỳ 7 và khối f-block; kí hiệu quốc tế là Ac, tên quốc tế là actinium.",
+        "explanation": "Z=89 là dữ kiện quyết định danh tính nguyên tố. Vị trí của nguyên tố nằm ở chu kỳ 7 và khối khối f; kí hiệu quốc tế là Ac, tên quốc tế là actinium.",
         "timeLimitSec": 24
       },
       {
-        "equation": "Xác định nguyên tố thuộc f-block, chu kỳ 7, có số hiệu nguyên tử Z=90.",
+        "equation": "Xác định nguyên tố thuộc khối f, chu kỳ 7, có số hiệu nguyên tử Z=90.",
         "acceptedAnswers": [
           "Th",
           "thorium"
         ],
-        "explanation": "Z=90 là dữ kiện quyết định danh tính nguyên tố. Vị trí của nguyên tố nằm ở chu kỳ 7 và khối f-block; kí hiệu quốc tế là Th, tên quốc tế là thorium.",
+        "explanation": "Z=90 là dữ kiện quyết định danh tính nguyên tố. Vị trí của nguyên tố nằm ở chu kỳ 7 và khối khối f; kí hiệu quốc tế là Th, tên quốc tế là thorium.",
         "timeLimitSec": 24
       },
       {
-        "equation": "Xác định nguyên tố thuộc f-block, chu kỳ 7, có số hiệu nguyên tử Z=91.",
+        "equation": "Xác định nguyên tố thuộc khối f, chu kỳ 7, có số hiệu nguyên tử Z=91.",
         "acceptedAnswers": [
           "Pa",
           "protactinium"
         ],
-        "explanation": "Z=91 là dữ kiện quyết định danh tính nguyên tố. Vị trí của nguyên tố nằm ở chu kỳ 7 và khối f-block; kí hiệu quốc tế là Pa, tên quốc tế là protactinium.",
+        "explanation": "Z=91 là dữ kiện quyết định danh tính nguyên tố. Vị trí của nguyên tố nằm ở chu kỳ 7 và khối khối f; kí hiệu quốc tế là Pa, tên quốc tế là protactinium.",
         "timeLimitSec": 24
       },
       {
-        "equation": "Xác định nguyên tố thuộc f-block, chu kỳ 7, có số hiệu nguyên tử Z=92.",
+        "equation": "Xác định nguyên tố thuộc khối f, chu kỳ 7, có số hiệu nguyên tử Z=92.",
         "acceptedAnswers": [
           "U",
           "uranium"
         ],
-        "explanation": "Z=92 là dữ kiện quyết định danh tính nguyên tố. Vị trí của nguyên tố nằm ở chu kỳ 7 và khối f-block; kí hiệu quốc tế là U, tên quốc tế là uranium.",
+        "explanation": "Z=92 là dữ kiện quyết định danh tính nguyên tố. Vị trí của nguyên tố nằm ở chu kỳ 7 và khối khối f; kí hiệu quốc tế là U, tên quốc tế là uranium.",
         "timeLimitSec": 24
       },
       {
-        "equation": "Xác định nguyên tố thuộc f-block, chu kỳ 7, có số hiệu nguyên tử Z=93.",
+        "equation": "Xác định nguyên tố thuộc khối f, chu kỳ 7, có số hiệu nguyên tử Z=93.",
         "acceptedAnswers": [
           "Np",
           "neptunium"
         ],
-        "explanation": "Z=93 là dữ kiện quyết định danh tính nguyên tố. Vị trí của nguyên tố nằm ở chu kỳ 7 và khối f-block; kí hiệu quốc tế là Np, tên quốc tế là neptunium.",
+        "explanation": "Z=93 là dữ kiện quyết định danh tính nguyên tố. Vị trí của nguyên tố nằm ở chu kỳ 7 và khối khối f; kí hiệu quốc tế là Np, tên quốc tế là neptunium.",
         "timeLimitSec": 24
       },
       {
-        "equation": "Xác định nguyên tố thuộc f-block, chu kỳ 7, có số hiệu nguyên tử Z=94.",
+        "equation": "Xác định nguyên tố thuộc khối f, chu kỳ 7, có số hiệu nguyên tử Z=94.",
         "acceptedAnswers": [
           "Pu",
           "plutonium"
         ],
-        "explanation": "Z=94 là dữ kiện quyết định danh tính nguyên tố. Vị trí của nguyên tố nằm ở chu kỳ 7 và khối f-block; kí hiệu quốc tế là Pu, tên quốc tế là plutonium.",
+        "explanation": "Z=94 là dữ kiện quyết định danh tính nguyên tố. Vị trí của nguyên tố nằm ở chu kỳ 7 và khối khối f; kí hiệu quốc tế là Pu, tên quốc tế là plutonium.",
         "timeLimitSec": 24
       },
       {
-        "equation": "Xác định nguyên tố thuộc f-block, chu kỳ 7, có số hiệu nguyên tử Z=95.",
+        "equation": "Xác định nguyên tố thuộc khối f, chu kỳ 7, có số hiệu nguyên tử Z=95.",
         "acceptedAnswers": [
           "Am",
           "americium"
         ],
-        "explanation": "Z=95 là dữ kiện quyết định danh tính nguyên tố. Vị trí của nguyên tố nằm ở chu kỳ 7 và khối f-block; kí hiệu quốc tế là Am, tên quốc tế là americium.",
+        "explanation": "Z=95 là dữ kiện quyết định danh tính nguyên tố. Vị trí của nguyên tố nằm ở chu kỳ 7 và khối khối f; kí hiệu quốc tế là Am, tên quốc tế là americium.",
         "timeLimitSec": 24
       },
       {
-        "equation": "Xác định nguyên tố thuộc f-block, chu kỳ 7, có số hiệu nguyên tử Z=96.",
+        "equation": "Xác định nguyên tố thuộc khối f, chu kỳ 7, có số hiệu nguyên tử Z=96.",
         "acceptedAnswers": [
           "Cm",
           "curium"
         ],
-        "explanation": "Z=96 là dữ kiện quyết định danh tính nguyên tố. Vị trí của nguyên tố nằm ở chu kỳ 7 và khối f-block; kí hiệu quốc tế là Cm, tên quốc tế là curium.",
+        "explanation": "Z=96 là dữ kiện quyết định danh tính nguyên tố. Vị trí của nguyên tố nằm ở chu kỳ 7 và khối khối f; kí hiệu quốc tế là Cm, tên quốc tế là curium.",
         "timeLimitSec": 24
       },
       {
-        "equation": "Xác định nguyên tố thuộc f-block, chu kỳ 7, có số hiệu nguyên tử Z=97.",
+        "equation": "Xác định nguyên tố thuộc khối f, chu kỳ 7, có số hiệu nguyên tử Z=97.",
         "acceptedAnswers": [
           "Bk",
           "berkelium"
         ],
-        "explanation": "Z=97 là dữ kiện quyết định danh tính nguyên tố. Vị trí của nguyên tố nằm ở chu kỳ 7 và khối f-block; kí hiệu quốc tế là Bk, tên quốc tế là berkelium.",
+        "explanation": "Z=97 là dữ kiện quyết định danh tính nguyên tố. Vị trí của nguyên tố nằm ở chu kỳ 7 và khối khối f; kí hiệu quốc tế là Bk, tên quốc tế là berkelium.",
         "timeLimitSec": 24
       },
       {
-        "equation": "Xác định nguyên tố thuộc f-block, chu kỳ 7, có số hiệu nguyên tử Z=98.",
+        "equation": "Xác định nguyên tố thuộc khối f, chu kỳ 7, có số hiệu nguyên tử Z=98.",
         "acceptedAnswers": [
           "Cf",
           "californium"
         ],
-        "explanation": "Z=98 là dữ kiện quyết định danh tính nguyên tố. Vị trí của nguyên tố nằm ở chu kỳ 7 và khối f-block; kí hiệu quốc tế là Cf, tên quốc tế là californium.",
+        "explanation": "Z=98 là dữ kiện quyết định danh tính nguyên tố. Vị trí của nguyên tố nằm ở chu kỳ 7 và khối khối f; kí hiệu quốc tế là Cf, tên quốc tế là californium.",
         "timeLimitSec": 24
       },
       {
-        "equation": "Xác định nguyên tố thuộc f-block, chu kỳ 7, có số hiệu nguyên tử Z=99.",
+        "equation": "Xác định nguyên tố thuộc khối f, chu kỳ 7, có số hiệu nguyên tử Z=99.",
         "acceptedAnswers": [
           "Es",
           "einsteinium"
         ],
-        "explanation": "Z=99 là dữ kiện quyết định danh tính nguyên tố. Vị trí của nguyên tố nằm ở chu kỳ 7 và khối f-block; kí hiệu quốc tế là Es, tên quốc tế là einsteinium.",
+        "explanation": "Z=99 là dữ kiện quyết định danh tính nguyên tố. Vị trí của nguyên tố nằm ở chu kỳ 7 và khối khối f; kí hiệu quốc tế là Es, tên quốc tế là einsteinium.",
         "timeLimitSec": 24
       },
       {
-        "equation": "Xác định nguyên tố thuộc f-block, chu kỳ 7, có số hiệu nguyên tử Z=100.",
+        "equation": "Xác định nguyên tố thuộc khối f, chu kỳ 7, có số hiệu nguyên tử Z=100.",
         "acceptedAnswers": [
           "Fm",
           "fermium"
         ],
-        "explanation": "Z=100 là dữ kiện quyết định danh tính nguyên tố. Vị trí của nguyên tố nằm ở chu kỳ 7 và khối f-block; kí hiệu quốc tế là Fm, tên quốc tế là fermium.",
+        "explanation": "Z=100 là dữ kiện quyết định danh tính nguyên tố. Vị trí của nguyên tố nằm ở chu kỳ 7 và khối khối f; kí hiệu quốc tế là Fm, tên quốc tế là fermium.",
         "timeLimitSec": 24
       }
     ],
     "hard": [
       {
-        "equation": "Nguyên tố Z=1: the lightest chemical element and the most abundant element in the universe. Hãy nhập kí hiệu hoặc tên quốc tế của nguyên tố.",
+        "equation": "Nguyên tố Z=1: nguyên tố hóa học nhẹ nhất và phổ biến nhất trong vũ trụ. Hãy nhập kí hiệu hoặc tên quốc tế của nguyên tố.",
         "acceptedAnswers": [
           "H",
           "hydrogen"
@@ -11918,7 +11386,7 @@ export const FALLBACK_QUESTIONS: Record<string, Record<string, any[]>> = {
         "timeLimitSec": 32
       },
       {
-        "equation": "Nguyên tố Z=2: a noble gas with a very low boiling point and strong chemical inertness. Hãy nhập kí hiệu hoặc tên quốc tế của nguyên tố.",
+        "equation": "Nguyên tố Z=2: khí hiếm có nhiệt độ sôi rất thấp và hầu như trơ về mặt hóa học. Hãy nhập kí hiệu hoặc tên quốc tế của nguyên tố.",
         "acceptedAnswers": [
           "He",
           "helium"
@@ -11927,7 +11395,7 @@ export const FALLBACK_QUESTIONS: Record<string, Record<string, any[]>> = {
         "timeLimitSec": 32
       },
       {
-        "equation": "Nguyên tố Z=3: the lightest metal and an alkali metal in period 2. Hãy nhập kí hiệu hoặc tên quốc tế của nguyên tố.",
+        "equation": "Nguyên tố Z=3: kim loại nhẹ nhất, thuộc nhóm kim loại kiềm ở chu kỳ 2. Hãy nhập kí hiệu hoặc tên quốc tế của nguyên tố.",
         "acceptedAnswers": [
           "Li",
           "lithium"
@@ -11936,7 +11404,7 @@ export const FALLBACK_QUESTIONS: Record<string, Record<string, any[]>> = {
         "timeLimitSec": 32
       },
       {
-        "equation": "Nguyên tố Z=4: an alkaline-earth metal in period 2. Hãy nhập kí hiệu hoặc tên quốc tế của nguyên tố.",
+        "equation": "Nguyên tố Z=4: kim loại kiềm thổ thuộc chu kỳ 2. Hãy nhập kí hiệu hoặc tên quốc tế của nguyên tố.",
         "acceptedAnswers": [
           "Be",
           "beryllium"
@@ -11945,7 +11413,7 @@ export const FALLBACK_QUESTIONS: Record<string, Record<string, any[]>> = {
         "timeLimitSec": 32
       },
       {
-        "equation": "Nguyên tố Z=5: a metalloid used in borosilicate glass and boron compounds. Hãy nhập kí hiệu hoặc tên quốc tế của nguyên tố.",
+        "equation": "Nguyên tố Z=5: á kim dùng trong thủy tinh borosilicate và các hợp chất chứa bo. Hãy nhập kí hiệu hoặc tên quốc tế của nguyên tố.",
         "acceptedAnswers": [
           "B",
           "boron"
@@ -11954,7 +11422,7 @@ export const FALLBACK_QUESTIONS: Record<string, Record<string, any[]>> = {
         "timeLimitSec": 32
       },
       {
-        "equation": "Nguyên tố Z=6: the element that forms diamond and graphite allotropes. Hãy nhập kí hiệu hoặc tên quốc tế của nguyên tố.",
+        "equation": "Nguyên tố Z=6: nguyên tố tạo nên các dạng thù hình kim cương và than chì (graphite). Hãy nhập kí hiệu hoặc tên quốc tế của nguyên tố.",
         "acceptedAnswers": [
           "C",
           "carbon"
@@ -11963,7 +11431,7 @@ export const FALLBACK_QUESTIONS: Record<string, Record<string, any[]>> = {
         "timeLimitSec": 32
       },
       {
-        "equation": "Nguyên tố Z=7: the main component of Earth's atmosphere by volume. Hãy nhập kí hiệu hoặc tên quốc tế của nguyên tố.",
+        "equation": "Nguyên tố Z=7: thành phần chính chiếm tỉ lệ thể tích lớn nhất trong khí quyển Trái Đất. Hãy nhập kí hiệu hoặc tên quốc tế của nguyên tố.",
         "acceptedAnswers": [
           "N",
           "nitrogen"
@@ -11972,7 +11440,7 @@ export const FALLBACK_QUESTIONS: Record<string, Record<string, any[]>> = {
         "timeLimitSec": 32
       },
       {
-        "equation": "Nguyên tố Z=8: the element that makes up about one fifth of dry air. Hãy nhập kí hiệu hoặc tên quốc tế của nguyên tố.",
+        "equation": "Nguyên tố Z=8: nguyên tố chiếm khoảng một phần năm thể tích không khí khô. Hãy nhập kí hiệu hoặc tên quốc tế của nguyên tố.",
         "acceptedAnswers": [
           "O",
           "oxygen"
@@ -11981,7 +11449,7 @@ export const FALLBACK_QUESTIONS: Record<string, Record<string, any[]>> = {
         "timeLimitSec": 32
       },
       {
-        "equation": "Nguyên tố Z=9: the most electronegative element. Hãy nhập kí hiệu hoặc tên quốc tế của nguyên tố.",
+        "equation": "Nguyên tố Z=9: nguyên tố có độ âm điện lớn nhất trong bảng tuần hoàn. Hãy nhập kí hiệu hoặc tên quốc tế của nguyên tố.",
         "acceptedAnswers": [
           "F",
           "fluorine"
@@ -11990,7 +11458,7 @@ export const FALLBACK_QUESTIONS: Record<string, Record<string, any[]>> = {
         "timeLimitSec": 32
       },
       {
-        "equation": "Nguyên tố Z=10: a noble gas famous for its characteristic glow in discharge tubes. Hãy nhập kí hiệu hoặc tên quốc tế của nguyên tố.",
+        "equation": "Nguyên tố Z=10: khí hiếm nổi tiếng với ánh sáng phát quang đặc trưng trong đèn phóng điện. Hãy nhập kí hiệu hoặc tên quốc tế của nguyên tố.",
         "acceptedAnswers": [
           "Ne",
           "neon"
@@ -11999,7 +11467,7 @@ export const FALLBACK_QUESTIONS: Record<string, Record<string, any[]>> = {
         "timeLimitSec": 32
       },
       {
-        "equation": "Nguyên tố Z=11: an alkali metal commonly associated with sodium chloride. Hãy nhập kí hiệu hoặc tên quốc tế của nguyên tố.",
+        "equation": "Nguyên tố Z=11: kim loại kiềm phổ biến có trong muối ăn (NaCl). Hãy nhập kí hiệu hoặc tên quốc tế của nguyên tố.",
         "acceptedAnswers": [
           "Na",
           "sodium"
@@ -12008,7 +11476,7 @@ export const FALLBACK_QUESTIONS: Record<string, Record<string, any[]>> = {
         "timeLimitSec": 32
       },
       {
-        "equation": "Nguyên tố Z=12: an alkaline-earth metal that burns with an intense white light. Hãy nhập kí hiệu hoặc tên quốc tế của nguyên tố.",
+        "equation": "Nguyên tố Z=12: kim loại kiềm thổ cháy phát ra ánh sáng trắng chói đặc trưng. Hãy nhập kí hiệu hoặc tên quốc tế của nguyên tố.",
         "acceptedAnswers": [
           "Mg",
           "magnesium"
@@ -12017,7 +11485,7 @@ export const FALLBACK_QUESTIONS: Record<string, Record<string, any[]>> = {
         "timeLimitSec": 32
       },
       {
-        "equation": "Nguyên tố Z=13: a lightweight metal widely used in structural materials. Hãy nhập kí hiệu hoặc tên quốc tế của nguyên tố.",
+        "equation": "Nguyên tố Z=13: kim loại nhẹ được dùng rộng rãi trong vật liệu kết cấu và hàng không. Hãy nhập kí hiệu hoặc tên quốc tế của nguyên tố.",
         "acceptedAnswers": [
           "Al",
           "aluminium"
@@ -12035,7 +11503,7 @@ export const FALLBACK_QUESTIONS: Record<string, Record<string, any[]>> = {
         "timeLimitSec": 32
       },
       {
-        "equation": "Nguyên tố Z=15: a nonmetal with important allotropes including white and red phosphorus. Hãy nhập kí hiệu hoặc tên quốc tế của nguyên tố.",
+        "equation": "Nguyên tố Z=15: phi kim có các dạng thù hình quan trọng như dạng trắng và dạng đỏ. Hãy nhập kí hiệu hoặc tên quốc tế của nguyên tố.",
         "acceptedAnswers": [
           "P",
           "phosphorus"
@@ -12044,7 +11512,7 @@ export const FALLBACK_QUESTIONS: Record<string, Record<string, any[]>> = {
         "timeLimitSec": 32
       },
       {
-        "equation": "Nguyên tố Z=16: a yellow nonmetal widely present in sulfide and sulfate minerals. Hãy nhập kí hiệu hoặc tên quốc tế của nguyên tố.",
+        "equation": "Nguyên tố Z=16: phi kim có màu vàng tươi, phổ biến trong các khoáng vật sulfide và sulfate. Hãy nhập kí hiệu hoặc tên quốc tế của nguyên tố.",
         "acceptedAnswers": [
           "S",
           "sulfur"
@@ -12053,7 +11521,7 @@ export const FALLBACK_QUESTIONS: Record<string, Record<string, any[]>> = {
         "timeLimitSec": 32
       },
       {
-        "equation": "Nguyên tố Z=17: a halogen widely used for water disinfection. Hãy nhập kí hiệu hoặc tên quốc tế của nguyên tố.",
+        "equation": "Nguyên tố Z=17: halogen được dùng phổ biến trong khử trùng nước sinh hoạt. Hãy nhập kí hiệu hoặc tên quốc tế của nguyên tố.",
         "acceptedAnswers": [
           "Cl",
           "chlorine"
@@ -12062,7 +11530,7 @@ export const FALLBACK_QUESTIONS: Record<string, Record<string, any[]>> = {
         "timeLimitSec": 32
       },
       {
-        "equation": "Nguyên tố Z=18: a noble gas used as an inert shielding atmosphere. Hãy nhập kí hiệu hoặc tên quốc tế của nguyên tố.",
+        "equation": "Nguyên tố Z=18: khí hiếm thường dùng làm môi trường khí trơ bảo vệ trong hàn cắt kim loại. Hãy nhập kí hiệu hoặc tên quốc tế của nguyên tố.",
         "acceptedAnswers": [
           "Ar",
           "argon"
@@ -12071,7 +11539,7 @@ export const FALLBACK_QUESTIONS: Record<string, Record<string, any[]>> = {
         "timeLimitSec": 32
       },
       {
-        "equation": "Nguyên tố Z=19: an alkali metal whose salts are important in fertilizers. Hãy nhập kí hiệu hoặc tên quốc tế của nguyên tố.",
+        "equation": "Nguyên tố Z=19: kim loại kiềm có các muối đóng vai trò thiết yếu trong phân bón nông nghiệp. Hãy nhập kí hiệu hoặc tên quốc tế của nguyên tố.",
         "acceptedAnswers": [
           "K",
           "potassium"
@@ -12080,7 +11548,7 @@ export const FALLBACK_QUESTIONS: Record<string, Record<string, any[]>> = {
         "timeLimitSec": 32
       },
       {
-        "equation": "Nguyên tố Z=20: an alkaline-earth metal important in calcium phosphate minerals. Hãy nhập kí hiệu hoặc tên quốc tế của nguyên tố.",
+        "equation": "Nguyên tố Z=20: kim loại kiềm thổ quan trọng trong khoáng vật phosphate và cấu tạo xương. Hãy nhập kí hiệu hoặc tên quốc tế của nguyên tố.",
         "acceptedAnswers": [
           "Ca",
           "calcium"
@@ -12089,7 +11557,7 @@ export const FALLBACK_QUESTIONS: Record<string, Record<string, any[]>> = {
         "timeLimitSec": 32
       },
       {
-        "equation": "Nguyên tố Z=21: có các tính chất đặc trưng của transition metal. Hãy nhập kí hiệu hoặc tên quốc tế của nguyên tố.",
+        "equation": "Nguyên tố Z=21: có các tính chất đặc trưng của kim loại chuyển tiếp. Hãy nhập kí hiệu hoặc tên quốc tế của nguyên tố.",
         "acceptedAnswers": [
           "Sc",
           "scandium"
@@ -12098,7 +11566,7 @@ export const FALLBACK_QUESTIONS: Record<string, Record<string, any[]>> = {
         "timeLimitSec": 32
       },
       {
-        "equation": "Nguyên tố Z=22: có các tính chất đặc trưng của transition metal. Hãy nhập kí hiệu hoặc tên quốc tế của nguyên tố.",
+        "equation": "Nguyên tố Z=22: có các tính chất đặc trưng của kim loại chuyển tiếp. Hãy nhập kí hiệu hoặc tên quốc tế của nguyên tố.",
         "acceptedAnswers": [
           "Ti",
           "titanium"
@@ -12107,7 +11575,7 @@ export const FALLBACK_QUESTIONS: Record<string, Record<string, any[]>> = {
         "timeLimitSec": 32
       },
       {
-        "equation": "Nguyên tố Z=23: có các tính chất đặc trưng của transition metal. Hãy nhập kí hiệu hoặc tên quốc tế của nguyên tố.",
+        "equation": "Nguyên tố Z=23: có các tính chất đặc trưng của kim loại chuyển tiếp. Hãy nhập kí hiệu hoặc tên quốc tế của nguyên tố.",
         "acceptedAnswers": [
           "V",
           "vanadium"
@@ -12116,7 +11584,7 @@ export const FALLBACK_QUESTIONS: Record<string, Record<string, any[]>> = {
         "timeLimitSec": 32
       },
       {
-        "equation": "Nguyên tố Z=24: có các tính chất đặc trưng của transition metal. Hãy nhập kí hiệu hoặc tên quốc tế của nguyên tố.",
+        "equation": "Nguyên tố Z=24: có các tính chất đặc trưng của kim loại chuyển tiếp. Hãy nhập kí hiệu hoặc tên quốc tế của nguyên tố.",
         "acceptedAnswers": [
           "Cr",
           "chromium"
@@ -12125,7 +11593,7 @@ export const FALLBACK_QUESTIONS: Record<string, Record<string, any[]>> = {
         "timeLimitSec": 32
       },
       {
-        "equation": "Nguyên tố Z=25: có các tính chất đặc trưng của transition metal. Hãy nhập kí hiệu hoặc tên quốc tế của nguyên tố.",
+        "equation": "Nguyên tố Z=25: có các tính chất đặc trưng của kim loại chuyển tiếp. Hãy nhập kí hiệu hoặc tên quốc tế của nguyên tố.",
         "acceptedAnswers": [
           "Mn",
           "manganese"
@@ -12134,7 +11602,7 @@ export const FALLBACK_QUESTIONS: Record<string, Record<string, any[]>> = {
         "timeLimitSec": 32
       },
       {
-        "equation": "Nguyên tố Z=26: a transition metal central to steel production. Hãy nhập kí hiệu hoặc tên quốc tế của nguyên tố.",
+        "equation": "Nguyên tố Z=26: a kim loại chuyển tiếp central to steel production. Hãy nhập kí hiệu hoặc tên quốc tế của nguyên tố.",
         "acceptedAnswers": [
           "Fe",
           "iron"
@@ -12143,7 +11611,7 @@ export const FALLBACK_QUESTIONS: Record<string, Record<string, any[]>> = {
         "timeLimitSec": 32
       },
       {
-        "equation": "Nguyên tố Z=27: có các tính chất đặc trưng của transition metal. Hãy nhập kí hiệu hoặc tên quốc tế của nguyên tố.",
+        "equation": "Nguyên tố Z=27: có các tính chất đặc trưng của kim loại chuyển tiếp. Hãy nhập kí hiệu hoặc tên quốc tế của nguyên tố.",
         "acceptedAnswers": [
           "Co",
           "cobalt"
@@ -12152,7 +11620,7 @@ export const FALLBACK_QUESTIONS: Record<string, Record<string, any[]>> = {
         "timeLimitSec": 32
       },
       {
-        "equation": "Nguyên tố Z=28: có các tính chất đặc trưng của transition metal. Hãy nhập kí hiệu hoặc tên quốc tế của nguyên tố.",
+        "equation": "Nguyên tố Z=28: có các tính chất đặc trưng của kim loại chuyển tiếp. Hãy nhập kí hiệu hoặc tên quốc tế của nguyên tố.",
         "acceptedAnswers": [
           "Ni",
           "nickel"
@@ -12161,7 +11629,7 @@ export const FALLBACK_QUESTIONS: Record<string, Record<string, any[]>> = {
         "timeLimitSec": 32
       },
       {
-        "equation": "Nguyên tố Z=29: a transition metal widely used in electrical conductors. Hãy nhập kí hiệu hoặc tên quốc tế của nguyên tố.",
+        "equation": "Nguyên tố Z=29: kim loại chuyển tiếp có độ dẫn điện cao, dùng rộng rãi làm dây dẫn điện. Hãy nhập kí hiệu hoặc tên quốc tế của nguyên tố.",
         "acceptedAnswers": [
           "Cu",
           "copper"
@@ -12170,7 +11638,7 @@ export const FALLBACK_QUESTIONS: Record<string, Record<string, any[]>> = {
         "timeLimitSec": 32
       },
       {
-        "equation": "Nguyên tố Z=30: a transition metal commonly used to protect iron by galvanizing. Hãy nhập kí hiệu hoặc tên quốc tế của nguyên tố.",
+        "equation": "Nguyên tố Z=30: kim loại chuyển tiếp thường dùng để mạ bảo vệ sắt thép chống ăn mòn. Hãy nhập kí hiệu hoặc tên quốc tế của nguyên tố.",
         "acceptedAnswers": [
           "Zn",
           "zinc"
@@ -12179,7 +11647,7 @@ export const FALLBACK_QUESTIONS: Record<string, Record<string, any[]>> = {
         "timeLimitSec": 32
       },
       {
-        "equation": "Nguyên tố Z=31: có các tính chất đặc trưng của post-transition metal. Hãy nhập kí hiệu hoặc tên quốc tế của nguyên tố.",
+        "equation": "Nguyên tố Z=31: có các tính chất đặc trưng của kim loại sau chuyển tiếp. Hãy nhập kí hiệu hoặc tên quốc tế của nguyên tố.",
         "acceptedAnswers": [
           "Ga",
           "gallium"
@@ -12188,7 +11656,7 @@ export const FALLBACK_QUESTIONS: Record<string, Record<string, any[]>> = {
         "timeLimitSec": 32
       },
       {
-        "equation": "Nguyên tố Z=32: có các tính chất đặc trưng của metalloid. Hãy nhập kí hiệu hoặc tên quốc tế của nguyên tố.",
+        "equation": "Nguyên tố Z=32: có các tính chất đặc trưng của á kim. Hãy nhập kí hiệu hoặc tên quốc tế của nguyên tố.",
         "acceptedAnswers": [
           "Ge",
           "germanium"
@@ -12197,7 +11665,7 @@ export const FALLBACK_QUESTIONS: Record<string, Record<string, any[]>> = {
         "timeLimitSec": 32
       },
       {
-        "equation": "Nguyên tố Z=33: có các tính chất đặc trưng của metalloid. Hãy nhập kí hiệu hoặc tên quốc tế của nguyên tố.",
+        "equation": "Nguyên tố Z=33: có các tính chất đặc trưng của á kim. Hãy nhập kí hiệu hoặc tên quốc tế của nguyên tố.",
         "acceptedAnswers": [
           "As",
           "arsenic"
@@ -12206,7 +11674,7 @@ export const FALLBACK_QUESTIONS: Record<string, Record<string, any[]>> = {
         "timeLimitSec": 32
       },
       {
-        "equation": "Nguyên tố Z=34: có các tính chất đặc trưng của nonmetal. Hãy nhập kí hiệu hoặc tên quốc tế của nguyên tố.",
+        "equation": "Nguyên tố Z=34: có các tính chất đặc trưng của phi kim. Hãy nhập kí hiệu hoặc tên quốc tế của nguyên tố.",
         "acceptedAnswers": [
           "Se",
           "selenium"
@@ -12215,7 +11683,7 @@ export const FALLBACK_QUESTIONS: Record<string, Record<string, any[]>> = {
         "timeLimitSec": 32
       },
       {
-        "equation": "Nguyên tố Z=35: the only halogen that is liquid near room temperature. Hãy nhập kí hiệu hoặc tên quốc tế của nguyên tố.",
+        "equation": "Nguyên tố Z=35: halogen duy nhất ở thể lỏng trong điều kiện nhiệt độ phòng. Hãy nhập kí hiệu hoặc tên quốc tế của nguyên tố.",
         "acceptedAnswers": [
           "Br",
           "bromine"
@@ -12224,7 +11692,7 @@ export const FALLBACK_QUESTIONS: Record<string, Record<string, any[]>> = {
         "timeLimitSec": 32
       },
       {
-        "equation": "Nguyên tố Z=36: có các tính chất đặc trưng của noble gas. Hãy nhập kí hiệu hoặc tên quốc tế của nguyên tố.",
+        "equation": "Nguyên tố Z=36: có các tính chất đặc trưng của khí hiếm. Hãy nhập kí hiệu hoặc tên quốc tế của nguyên tố.",
         "acceptedAnswers": [
           "Kr",
           "krypton"
@@ -12233,7 +11701,7 @@ export const FALLBACK_QUESTIONS: Record<string, Record<string, any[]>> = {
         "timeLimitSec": 32
       },
       {
-        "equation": "Nguyên tố Z=37: có các tính chất đặc trưng của alkali metal. Hãy nhập kí hiệu hoặc tên quốc tế của nguyên tố.",
+        "equation": "Nguyên tố Z=37: có các tính chất đặc trưng của kim loại kiềm. Hãy nhập kí hiệu hoặc tên quốc tế của nguyên tố.",
         "acceptedAnswers": [
           "Rb",
           "rubidium"
@@ -12242,7 +11710,7 @@ export const FALLBACK_QUESTIONS: Record<string, Record<string, any[]>> = {
         "timeLimitSec": 32
       },
       {
-        "equation": "Nguyên tố Z=38: có các tính chất đặc trưng của alkaline-earth metal. Hãy nhập kí hiệu hoặc tên quốc tế của nguyên tố.",
+        "equation": "Nguyên tố Z=38: có các tính chất đặc trưng của kim loại kiềm thổ. Hãy nhập kí hiệu hoặc tên quốc tế của nguyên tố.",
         "acceptedAnswers": [
           "Sr",
           "strontium"
@@ -12251,7 +11719,7 @@ export const FALLBACK_QUESTIONS: Record<string, Record<string, any[]>> = {
         "timeLimitSec": 32
       },
       {
-        "equation": "Nguyên tố Z=39: có các tính chất đặc trưng của transition metal. Hãy nhập kí hiệu hoặc tên quốc tế của nguyên tố.",
+        "equation": "Nguyên tố Z=39: có các tính chất đặc trưng của kim loại chuyển tiếp. Hãy nhập kí hiệu hoặc tên quốc tế của nguyên tố.",
         "acceptedAnswers": [
           "Y",
           "yttrium"
@@ -12260,7 +11728,7 @@ export const FALLBACK_QUESTIONS: Record<string, Record<string, any[]>> = {
         "timeLimitSec": 32
       },
       {
-        "equation": "Nguyên tố Z=40: có các tính chất đặc trưng của transition metal. Hãy nhập kí hiệu hoặc tên quốc tế của nguyên tố.",
+        "equation": "Nguyên tố Z=40: có các tính chất đặc trưng của kim loại chuyển tiếp. Hãy nhập kí hiệu hoặc tên quốc tế của nguyên tố.",
         "acceptedAnswers": [
           "Zr",
           "zirconium"
@@ -12269,7 +11737,7 @@ export const FALLBACK_QUESTIONS: Record<string, Record<string, any[]>> = {
         "timeLimitSec": 32
       },
       {
-        "equation": "Nguyên tố Z=41: có các tính chất đặc trưng của transition metal. Hãy nhập kí hiệu hoặc tên quốc tế của nguyên tố.",
+        "equation": "Nguyên tố Z=41: có các tính chất đặc trưng của kim loại chuyển tiếp. Hãy nhập kí hiệu hoặc tên quốc tế của nguyên tố.",
         "acceptedAnswers": [
           "Nb",
           "niobium"
@@ -12278,7 +11746,7 @@ export const FALLBACK_QUESTIONS: Record<string, Record<string, any[]>> = {
         "timeLimitSec": 32
       },
       {
-        "equation": "Nguyên tố Z=42: có các tính chất đặc trưng của transition metal. Hãy nhập kí hiệu hoặc tên quốc tế của nguyên tố.",
+        "equation": "Nguyên tố Z=42: có các tính chất đặc trưng của kim loại chuyển tiếp. Hãy nhập kí hiệu hoặc tên quốc tế của nguyên tố.",
         "acceptedAnswers": [
           "Mo",
           "molybdenum"
@@ -12287,7 +11755,7 @@ export const FALLBACK_QUESTIONS: Record<string, Record<string, any[]>> = {
         "timeLimitSec": 32
       },
       {
-        "equation": "Nguyên tố Z=43: có các tính chất đặc trưng của transition metal. Hãy nhập kí hiệu hoặc tên quốc tế của nguyên tố.",
+        "equation": "Nguyên tố Z=43: có các tính chất đặc trưng của kim loại chuyển tiếp. Hãy nhập kí hiệu hoặc tên quốc tế của nguyên tố.",
         "acceptedAnswers": [
           "Tc",
           "technetium"
@@ -12296,7 +11764,7 @@ export const FALLBACK_QUESTIONS: Record<string, Record<string, any[]>> = {
         "timeLimitSec": 32
       },
       {
-        "equation": "Nguyên tố Z=44: có các tính chất đặc trưng của transition metal. Hãy nhập kí hiệu hoặc tên quốc tế của nguyên tố.",
+        "equation": "Nguyên tố Z=44: có các tính chất đặc trưng của kim loại chuyển tiếp. Hãy nhập kí hiệu hoặc tên quốc tế của nguyên tố.",
         "acceptedAnswers": [
           "Ru",
           "ruthenium"
@@ -12305,7 +11773,7 @@ export const FALLBACK_QUESTIONS: Record<string, Record<string, any[]>> = {
         "timeLimitSec": 32
       },
       {
-        "equation": "Nguyên tố Z=45: có các tính chất đặc trưng của transition metal. Hãy nhập kí hiệu hoặc tên quốc tế của nguyên tố.",
+        "equation": "Nguyên tố Z=45: có các tính chất đặc trưng của kim loại chuyển tiếp. Hãy nhập kí hiệu hoặc tên quốc tế của nguyên tố.",
         "acceptedAnswers": [
           "Rh",
           "rhodium"
@@ -12314,7 +11782,7 @@ export const FALLBACK_QUESTIONS: Record<string, Record<string, any[]>> = {
         "timeLimitSec": 32
       },
       {
-        "equation": "Nguyên tố Z=46: có các tính chất đặc trưng của transition metal. Hãy nhập kí hiệu hoặc tên quốc tế của nguyên tố.",
+        "equation": "Nguyên tố Z=46: có các tính chất đặc trưng của kim loại chuyển tiếp. Hãy nhập kí hiệu hoặc tên quốc tế của nguyên tố.",
         "acceptedAnswers": [
           "Pd",
           "palladium"
@@ -12323,7 +11791,7 @@ export const FALLBACK_QUESTIONS: Record<string, Record<string, any[]>> = {
         "timeLimitSec": 32
       },
       {
-        "equation": "Nguyên tố Z=47: có các tính chất đặc trưng của transition metal. Hãy nhập kí hiệu hoặc tên quốc tế của nguyên tố.",
+        "equation": "Nguyên tố Z=47: có các tính chất đặc trưng của kim loại chuyển tiếp. Hãy nhập kí hiệu hoặc tên quốc tế của nguyên tố.",
         "acceptedAnswers": [
           "Ag",
           "silver"
@@ -12332,7 +11800,7 @@ export const FALLBACK_QUESTIONS: Record<string, Record<string, any[]>> = {
         "timeLimitSec": 32
       },
       {
-        "equation": "Nguyên tố Z=48: có các tính chất đặc trưng của transition metal. Hãy nhập kí hiệu hoặc tên quốc tế của nguyên tố.",
+        "equation": "Nguyên tố Z=48: có các tính chất đặc trưng của kim loại chuyển tiếp. Hãy nhập kí hiệu hoặc tên quốc tế của nguyên tố.",
         "acceptedAnswers": [
           "Cd",
           "cadmium"
@@ -12341,7 +11809,7 @@ export const FALLBACK_QUESTIONS: Record<string, Record<string, any[]>> = {
         "timeLimitSec": 32
       },
       {
-        "equation": "Nguyên tố Z=49: có các tính chất đặc trưng của post-transition metal. Hãy nhập kí hiệu hoặc tên quốc tế của nguyên tố.",
+        "equation": "Nguyên tố Z=49: có các tính chất đặc trưng của kim loại sau chuyển tiếp. Hãy nhập kí hiệu hoặc tên quốc tế của nguyên tố.",
         "acceptedAnswers": [
           "In",
           "indium"
@@ -12350,7 +11818,7 @@ export const FALLBACK_QUESTIONS: Record<string, Record<string, any[]>> = {
         "timeLimitSec": 32
       },
       {
-        "equation": "Nguyên tố Z=50: có các tính chất đặc trưng của post-transition metal. Hãy nhập kí hiệu hoặc tên quốc tế của nguyên tố.",
+        "equation": "Nguyên tố Z=50: có các tính chất đặc trưng của kim loại sau chuyển tiếp. Hãy nhập kí hiệu hoặc tên quốc tế của nguyên tố.",
         "acceptedAnswers": [
           "Sn",
           "tin"
@@ -12359,7 +11827,7 @@ export const FALLBACK_QUESTIONS: Record<string, Record<string, any[]>> = {
         "timeLimitSec": 32
       },
       {
-        "equation": "Nguyên tố Z=51: có các tính chất đặc trưng của metalloid. Hãy nhập kí hiệu hoặc tên quốc tế của nguyên tố.",
+        "equation": "Nguyên tố Z=51: có các tính chất đặc trưng của á kim. Hãy nhập kí hiệu hoặc tên quốc tế của nguyên tố.",
         "acceptedAnswers": [
           "Sb",
           "antimony"
@@ -12368,7 +11836,7 @@ export const FALLBACK_QUESTIONS: Record<string, Record<string, any[]>> = {
         "timeLimitSec": 32
       },
       {
-        "equation": "Nguyên tố Z=52: có các tính chất đặc trưng của metalloid. Hãy nhập kí hiệu hoặc tên quốc tế của nguyên tố.",
+        "equation": "Nguyên tố Z=52: có các tính chất đặc trưng của á kim. Hãy nhập kí hiệu hoặc tên quốc tế của nguyên tố.",
         "acceptedAnswers": [
           "Te",
           "tellurium"
@@ -12377,7 +11845,7 @@ export const FALLBACK_QUESTIONS: Record<string, Record<string, any[]>> = {
         "timeLimitSec": 32
       },
       {
-        "equation": "Nguyên tố Z=53: a halogen commonly found as iodide/iodate in nutrition-related chemistry. Hãy nhập kí hiệu hoặc tên quốc tế của nguyên tố.",
+        "equation": "Nguyên tố Z=53: halogen thường có mặt dưới dạng muối iodide/iodate trong muối ăn dinh dưỡng. Hãy nhập kí hiệu hoặc tên quốc tế của nguyên tố.",
         "acceptedAnswers": [
           "I",
           "iodine"
@@ -12386,7 +11854,7 @@ export const FALLBACK_QUESTIONS: Record<string, Record<string, any[]>> = {
         "timeLimitSec": 32
       },
       {
-        "equation": "Nguyên tố Z=54: a noble gas used in some high-intensity lamps. Hãy nhập kí hiệu hoặc tên quốc tế của nguyên tố.",
+        "equation": "Nguyên tố Z=54: khí hiếm được dùng trong một số loại đèn phóng điện cường độ cao. Hãy nhập kí hiệu hoặc tên quốc tế của nguyên tố.",
         "acceptedAnswers": [
           "Xe",
           "xenon"
@@ -12395,7 +11863,7 @@ export const FALLBACK_QUESTIONS: Record<string, Record<string, any[]>> = {
         "timeLimitSec": 32
       },
       {
-        "equation": "Nguyên tố Z=55: có các tính chất đặc trưng của alkali metal. Hãy nhập kí hiệu hoặc tên quốc tế của nguyên tố.",
+        "equation": "Nguyên tố Z=55: có các tính chất đặc trưng của kim loại kiềm. Hãy nhập kí hiệu hoặc tên quốc tế của nguyên tố.",
         "acceptedAnswers": [
           "Cs",
           "caesium"
@@ -12404,7 +11872,7 @@ export const FALLBACK_QUESTIONS: Record<string, Record<string, any[]>> = {
         "timeLimitSec": 32
       },
       {
-        "equation": "Nguyên tố Z=56: có các tính chất đặc trưng của alkaline-earth metal. Hãy nhập kí hiệu hoặc tên quốc tế của nguyên tố.",
+        "equation": "Nguyên tố Z=56: có các tính chất đặc trưng của kim loại kiềm thổ. Hãy nhập kí hiệu hoặc tên quốc tế của nguyên tố.",
         "acceptedAnswers": [
           "Ba",
           "barium"
@@ -12413,7 +11881,7 @@ export const FALLBACK_QUESTIONS: Record<string, Record<string, any[]>> = {
         "timeLimitSec": 32
       },
       {
-        "equation": "Nguyên tố Z=57: có các tính chất đặc trưng của lanthanide. Hãy nhập kí hiệu hoặc tên quốc tế của nguyên tố.",
+        "equation": "Nguyên tố Z=57: có các tính chất đặc trưng của họ lantan. Hãy nhập kí hiệu hoặc tên quốc tế của nguyên tố.",
         "acceptedAnswers": [
           "La",
           "lanthanum"
@@ -12422,7 +11890,7 @@ export const FALLBACK_QUESTIONS: Record<string, Record<string, any[]>> = {
         "timeLimitSec": 32
       },
       {
-        "equation": "Nguyên tố Z=58: có các tính chất đặc trưng của lanthanide. Hãy nhập kí hiệu hoặc tên quốc tế của nguyên tố.",
+        "equation": "Nguyên tố Z=58: có các tính chất đặc trưng của họ lantan. Hãy nhập kí hiệu hoặc tên quốc tế của nguyên tố.",
         "acceptedAnswers": [
           "Ce",
           "cerium"
@@ -12431,7 +11899,7 @@ export const FALLBACK_QUESTIONS: Record<string, Record<string, any[]>> = {
         "timeLimitSec": 32
       },
       {
-        "equation": "Nguyên tố Z=59: có các tính chất đặc trưng của lanthanide. Hãy nhập kí hiệu hoặc tên quốc tế của nguyên tố.",
+        "equation": "Nguyên tố Z=59: có các tính chất đặc trưng của họ lantan. Hãy nhập kí hiệu hoặc tên quốc tế của nguyên tố.",
         "acceptedAnswers": [
           "Pr",
           "praseodymium"
@@ -12440,7 +11908,7 @@ export const FALLBACK_QUESTIONS: Record<string, Record<string, any[]>> = {
         "timeLimitSec": 32
       },
       {
-        "equation": "Nguyên tố Z=60: có các tính chất đặc trưng của lanthanide. Hãy nhập kí hiệu hoặc tên quốc tế của nguyên tố.",
+        "equation": "Nguyên tố Z=60: có các tính chất đặc trưng của họ lantan. Hãy nhập kí hiệu hoặc tên quốc tế của nguyên tố.",
         "acceptedAnswers": [
           "Nd",
           "neodymium"
@@ -12449,7 +11917,7 @@ export const FALLBACK_QUESTIONS: Record<string, Record<string, any[]>> = {
         "timeLimitSec": 32
       },
       {
-        "equation": "Nguyên tố Z=61: có các tính chất đặc trưng của lanthanide. Hãy nhập kí hiệu hoặc tên quốc tế của nguyên tố.",
+        "equation": "Nguyên tố Z=61: có các tính chất đặc trưng của họ lantan. Hãy nhập kí hiệu hoặc tên quốc tế của nguyên tố.",
         "acceptedAnswers": [
           "Pm",
           "promethium"
@@ -12458,7 +11926,7 @@ export const FALLBACK_QUESTIONS: Record<string, Record<string, any[]>> = {
         "timeLimitSec": 32
       },
       {
-        "equation": "Nguyên tố Z=62: có các tính chất đặc trưng của lanthanide. Hãy nhập kí hiệu hoặc tên quốc tế của nguyên tố.",
+        "equation": "Nguyên tố Z=62: có các tính chất đặc trưng của họ lantan. Hãy nhập kí hiệu hoặc tên quốc tế của nguyên tố.",
         "acceptedAnswers": [
           "Sm",
           "samarium"
@@ -12467,7 +11935,7 @@ export const FALLBACK_QUESTIONS: Record<string, Record<string, any[]>> = {
         "timeLimitSec": 32
       },
       {
-        "equation": "Nguyên tố Z=63: có các tính chất đặc trưng của lanthanide. Hãy nhập kí hiệu hoặc tên quốc tế của nguyên tố.",
+        "equation": "Nguyên tố Z=63: có các tính chất đặc trưng của họ lantan. Hãy nhập kí hiệu hoặc tên quốc tế của nguyên tố.",
         "acceptedAnswers": [
           "Eu",
           "europium"
@@ -12476,7 +11944,7 @@ export const FALLBACK_QUESTIONS: Record<string, Record<string, any[]>> = {
         "timeLimitSec": 32
       },
       {
-        "equation": "Nguyên tố Z=64: có các tính chất đặc trưng của lanthanide. Hãy nhập kí hiệu hoặc tên quốc tế của nguyên tố.",
+        "equation": "Nguyên tố Z=64: có các tính chất đặc trưng của họ lantan. Hãy nhập kí hiệu hoặc tên quốc tế của nguyên tố.",
         "acceptedAnswers": [
           "Gd",
           "gadolinium"
@@ -12485,7 +11953,7 @@ export const FALLBACK_QUESTIONS: Record<string, Record<string, any[]>> = {
         "timeLimitSec": 32
       },
       {
-        "equation": "Nguyên tố Z=65: có các tính chất đặc trưng của lanthanide. Hãy nhập kí hiệu hoặc tên quốc tế của nguyên tố.",
+        "equation": "Nguyên tố Z=65: có các tính chất đặc trưng của họ lantan. Hãy nhập kí hiệu hoặc tên quốc tế của nguyên tố.",
         "acceptedAnswers": [
           "Tb",
           "terbium"
@@ -12494,7 +11962,7 @@ export const FALLBACK_QUESTIONS: Record<string, Record<string, any[]>> = {
         "timeLimitSec": 32
       },
       {
-        "equation": "Nguyên tố Z=66: có các tính chất đặc trưng của lanthanide. Hãy nhập kí hiệu hoặc tên quốc tế của nguyên tố.",
+        "equation": "Nguyên tố Z=66: có các tính chất đặc trưng của họ lantan. Hãy nhập kí hiệu hoặc tên quốc tế của nguyên tố.",
         "acceptedAnswers": [
           "Dy",
           "dysprosium"
@@ -12503,7 +11971,7 @@ export const FALLBACK_QUESTIONS: Record<string, Record<string, any[]>> = {
         "timeLimitSec": 32
       },
       {
-        "equation": "Nguyên tố Z=67: có các tính chất đặc trưng của lanthanide. Hãy nhập kí hiệu hoặc tên quốc tế của nguyên tố.",
+        "equation": "Nguyên tố Z=67: có các tính chất đặc trưng của họ lantan. Hãy nhập kí hiệu hoặc tên quốc tế của nguyên tố.",
         "acceptedAnswers": [
           "Ho",
           "holmium"
@@ -12512,7 +11980,7 @@ export const FALLBACK_QUESTIONS: Record<string, Record<string, any[]>> = {
         "timeLimitSec": 32
       },
       {
-        "equation": "Nguyên tố Z=68: có các tính chất đặc trưng của lanthanide. Hãy nhập kí hiệu hoặc tên quốc tế của nguyên tố.",
+        "equation": "Nguyên tố Z=68: có các tính chất đặc trưng của họ lantan. Hãy nhập kí hiệu hoặc tên quốc tế của nguyên tố.",
         "acceptedAnswers": [
           "Er",
           "erbium"
@@ -12521,7 +11989,7 @@ export const FALLBACK_QUESTIONS: Record<string, Record<string, any[]>> = {
         "timeLimitSec": 32
       },
       {
-        "equation": "Nguyên tố Z=69: có các tính chất đặc trưng của lanthanide. Hãy nhập kí hiệu hoặc tên quốc tế của nguyên tố.",
+        "equation": "Nguyên tố Z=69: có các tính chất đặc trưng của họ lantan. Hãy nhập kí hiệu hoặc tên quốc tế của nguyên tố.",
         "acceptedAnswers": [
           "Tm",
           "thulium"
@@ -12530,7 +11998,7 @@ export const FALLBACK_QUESTIONS: Record<string, Record<string, any[]>> = {
         "timeLimitSec": 32
       },
       {
-        "equation": "Nguyên tố Z=70: có các tính chất đặc trưng của lanthanide. Hãy nhập kí hiệu hoặc tên quốc tế của nguyên tố.",
+        "equation": "Nguyên tố Z=70: có các tính chất đặc trưng của họ lantan. Hãy nhập kí hiệu hoặc tên quốc tế của nguyên tố.",
         "acceptedAnswers": [
           "Yb",
           "ytterbium"
@@ -12539,7 +12007,7 @@ export const FALLBACK_QUESTIONS: Record<string, Record<string, any[]>> = {
         "timeLimitSec": 32
       },
       {
-        "equation": "Nguyên tố Z=71: có các tính chất đặc trưng của lanthanide. Hãy nhập kí hiệu hoặc tên quốc tế của nguyên tố.",
+        "equation": "Nguyên tố Z=71: có các tính chất đặc trưng của họ lantan. Hãy nhập kí hiệu hoặc tên quốc tế của nguyên tố.",
         "acceptedAnswers": [
           "Lu",
           "lutetium"
@@ -12548,7 +12016,7 @@ export const FALLBACK_QUESTIONS: Record<string, Record<string, any[]>> = {
         "timeLimitSec": 32
       },
       {
-        "equation": "Nguyên tố Z=72: có các tính chất đặc trưng của transition metal. Hãy nhập kí hiệu hoặc tên quốc tế của nguyên tố.",
+        "equation": "Nguyên tố Z=72: có các tính chất đặc trưng của kim loại chuyển tiếp. Hãy nhập kí hiệu hoặc tên quốc tế của nguyên tố.",
         "acceptedAnswers": [
           "Hf",
           "hafnium"
@@ -12557,7 +12025,7 @@ export const FALLBACK_QUESTIONS: Record<string, Record<string, any[]>> = {
         "timeLimitSec": 32
       },
       {
-        "equation": "Nguyên tố Z=73: có các tính chất đặc trưng của transition metal. Hãy nhập kí hiệu hoặc tên quốc tế của nguyên tố.",
+        "equation": "Nguyên tố Z=73: có các tính chất đặc trưng của kim loại chuyển tiếp. Hãy nhập kí hiệu hoặc tên quốc tế của nguyên tố.",
         "acceptedAnswers": [
           "Ta",
           "tantalum"
@@ -12566,7 +12034,7 @@ export const FALLBACK_QUESTIONS: Record<string, Record<string, any[]>> = {
         "timeLimitSec": 32
       },
       {
-        "equation": "Nguyên tố Z=74: the element with an exceptionally high melting point used in high-temperature applications. Hãy nhập kí hiệu hoặc tên quốc tế của nguyên tố.",
+        "equation": "Nguyên tố Z=74: kim loại có nhiệt độ nóng chảy đặc biệt cao, dùng làm dây tóc và vật liệu chịu nhiệt. Hãy nhập kí hiệu hoặc tên quốc tế của nguyên tố.",
         "acceptedAnswers": [
           "W",
           "tungsten"
@@ -12575,7 +12043,7 @@ export const FALLBACK_QUESTIONS: Record<string, Record<string, any[]>> = {
         "timeLimitSec": 32
       },
       {
-        "equation": "Nguyên tố Z=75: có các tính chất đặc trưng của transition metal. Hãy nhập kí hiệu hoặc tên quốc tế của nguyên tố.",
+        "equation": "Nguyên tố Z=75: có các tính chất đặc trưng của kim loại chuyển tiếp. Hãy nhập kí hiệu hoặc tên quốc tế của nguyên tố.",
         "acceptedAnswers": [
           "Re",
           "rhenium"
@@ -12584,7 +12052,7 @@ export const FALLBACK_QUESTIONS: Record<string, Record<string, any[]>> = {
         "timeLimitSec": 32
       },
       {
-        "equation": "Nguyên tố Z=76: có các tính chất đặc trưng của transition metal. Hãy nhập kí hiệu hoặc tên quốc tế của nguyên tố.",
+        "equation": "Nguyên tố Z=76: có các tính chất đặc trưng của kim loại chuyển tiếp. Hãy nhập kí hiệu hoặc tên quốc tế của nguyên tố.",
         "acceptedAnswers": [
           "Os",
           "osmium"
@@ -12593,7 +12061,7 @@ export const FALLBACK_QUESTIONS: Record<string, Record<string, any[]>> = {
         "timeLimitSec": 32
       },
       {
-        "equation": "Nguyên tố Z=77: có các tính chất đặc trưng của transition metal. Hãy nhập kí hiệu hoặc tên quốc tế của nguyên tố.",
+        "equation": "Nguyên tố Z=77: có các tính chất đặc trưng của kim loại chuyển tiếp. Hãy nhập kí hiệu hoặc tên quốc tế của nguyên tố.",
         "acceptedAnswers": [
           "Ir",
           "iridium"
@@ -12602,7 +12070,7 @@ export const FALLBACK_QUESTIONS: Record<string, Record<string, any[]>> = {
         "timeLimitSec": 32
       },
       {
-        "equation": "Nguyên tố Z=78: có các tính chất đặc trưng của transition metal. Hãy nhập kí hiệu hoặc tên quốc tế của nguyên tố.",
+        "equation": "Nguyên tố Z=78: có các tính chất đặc trưng của kim loại chuyển tiếp. Hãy nhập kí hiệu hoặc tên quốc tế của nguyên tố.",
         "acceptedAnswers": [
           "Pt",
           "platinum"
@@ -12611,7 +12079,7 @@ export const FALLBACK_QUESTIONS: Record<string, Record<string, any[]>> = {
         "timeLimitSec": 32
       },
       {
-        "equation": "Nguyên tố Z=79: a dense noble metal with a characteristic yellow metallic appearance. Hãy nhập kí hiệu hoặc tên quốc tế của nguyên tố.",
+        "equation": "Nguyên tố Z=79: kim loại quý có khối lượng riêng lớn và ánh kim màu vàng đặc trưng. Hãy nhập kí hiệu hoặc tên quốc tế của nguyên tố.",
         "acceptedAnswers": [
           "Au",
           "gold"
@@ -12620,7 +12088,7 @@ export const FALLBACK_QUESTIONS: Record<string, Record<string, any[]>> = {
         "timeLimitSec": 32
       },
       {
-        "equation": "Nguyên tố Z=80: a metal that is liquid near room temperature. Hãy nhập kí hiệu hoặc tên quốc tế của nguyên tố.",
+        "equation": "Nguyên tố Z=80: kim loại ở thể lỏng trong điều kiện nhiệt độ phòng. Hãy nhập kí hiệu hoặc tên quốc tế của nguyên tố.",
         "acceptedAnswers": [
           "Hg",
           "mercury"
@@ -12629,7 +12097,7 @@ export const FALLBACK_QUESTIONS: Record<string, Record<string, any[]>> = {
         "timeLimitSec": 32
       },
       {
-        "equation": "Nguyên tố Z=81: có các tính chất đặc trưng của post-transition metal. Hãy nhập kí hiệu hoặc tên quốc tế của nguyên tố.",
+        "equation": "Nguyên tố Z=81: có các tính chất đặc trưng của kim loại sau chuyển tiếp. Hãy nhập kí hiệu hoặc tên quốc tế của nguyên tố.",
         "acceptedAnswers": [
           "Tl",
           "thallium"
@@ -12638,7 +12106,7 @@ export const FALLBACK_QUESTIONS: Record<string, Record<string, any[]>> = {
         "timeLimitSec": 32
       },
       {
-        "equation": "Nguyên tố Z=82: a dense post-transition metal with a long history of use in batteries. Hãy nhập kí hiệu hoặc tên quốc tế của nguyên tố.",
+        "equation": "Nguyên tố Z=82: kim loại nặng có lịch sử sử dụng lâu đời trong ắc quy và tấm chắn bức xạ. Hãy nhập kí hiệu hoặc tên quốc tế của nguyên tố.",
         "acceptedAnswers": [
           "Pb",
           "lead"
@@ -12647,7 +12115,7 @@ export const FALLBACK_QUESTIONS: Record<string, Record<string, any[]>> = {
         "timeLimitSec": 32
       },
       {
-        "equation": "Nguyên tố Z=83: có các tính chất đặc trưng của post-transition metal. Hãy nhập kí hiệu hoặc tên quốc tế của nguyên tố.",
+        "equation": "Nguyên tố Z=83: có các tính chất đặc trưng của kim loại sau chuyển tiếp. Hãy nhập kí hiệu hoặc tên quốc tế của nguyên tố.",
         "acceptedAnswers": [
           "Bi",
           "bismuth"
@@ -12656,7 +12124,7 @@ export const FALLBACK_QUESTIONS: Record<string, Record<string, any[]>> = {
         "timeLimitSec": 32
       },
       {
-        "equation": "Nguyên tố Z=84: có các tính chất đặc trưng của post-transition metal. Hãy nhập kí hiệu hoặc tên quốc tế của nguyên tố.",
+        "equation": "Nguyên tố Z=84: có các tính chất đặc trưng của kim loại sau chuyển tiếp. Hãy nhập kí hiệu hoặc tên quốc tế của nguyên tố.",
         "acceptedAnswers": [
           "Po",
           "polonium"
@@ -12674,7 +12142,7 @@ export const FALLBACK_QUESTIONS: Record<string, Record<string, any[]>> = {
         "timeLimitSec": 32
       },
       {
-        "equation": "Nguyên tố Z=86: có các tính chất đặc trưng của noble gas. Hãy nhập kí hiệu hoặc tên quốc tế của nguyên tố.",
+        "equation": "Nguyên tố Z=86: có các tính chất đặc trưng của khí hiếm. Hãy nhập kí hiệu hoặc tên quốc tế của nguyên tố.",
         "acceptedAnswers": [
           "Rn",
           "radon"
@@ -12683,7 +12151,7 @@ export const FALLBACK_QUESTIONS: Record<string, Record<string, any[]>> = {
         "timeLimitSec": 32
       },
       {
-        "equation": "Nguyên tố Z=87: có các tính chất đặc trưng của alkali metal. Hãy nhập kí hiệu hoặc tên quốc tế của nguyên tố.",
+        "equation": "Nguyên tố Z=87: có các tính chất đặc trưng của kim loại kiềm. Hãy nhập kí hiệu hoặc tên quốc tế của nguyên tố.",
         "acceptedAnswers": [
           "Fr",
           "francium"
@@ -12692,7 +12160,7 @@ export const FALLBACK_QUESTIONS: Record<string, Record<string, any[]>> = {
         "timeLimitSec": 32
       },
       {
-        "equation": "Nguyên tố Z=88: có các tính chất đặc trưng của alkaline-earth metal. Hãy nhập kí hiệu hoặc tên quốc tế của nguyên tố.",
+        "equation": "Nguyên tố Z=88: có các tính chất đặc trưng của kim loại kiềm thổ. Hãy nhập kí hiệu hoặc tên quốc tế của nguyên tố.",
         "acceptedAnswers": [
           "Ra",
           "radium"
@@ -12701,7 +12169,7 @@ export const FALLBACK_QUESTIONS: Record<string, Record<string, any[]>> = {
         "timeLimitSec": 32
       },
       {
-        "equation": "Nguyên tố Z=89: có các tính chất đặc trưng của actinide. Hãy nhập kí hiệu hoặc tên quốc tế của nguyên tố.",
+        "equation": "Nguyên tố Z=89: có các tính chất đặc trưng của họ actini. Hãy nhập kí hiệu hoặc tên quốc tế của nguyên tố.",
         "acceptedAnswers": [
           "Ac",
           "actinium"
@@ -12710,7 +12178,7 @@ export const FALLBACK_QUESTIONS: Record<string, Record<string, any[]>> = {
         "timeLimitSec": 32
       },
       {
-        "equation": "Nguyên tố Z=90: có các tính chất đặc trưng của actinide. Hãy nhập kí hiệu hoặc tên quốc tế của nguyên tố.",
+        "equation": "Nguyên tố Z=90: có các tính chất đặc trưng của họ actini. Hãy nhập kí hiệu hoặc tên quốc tế của nguyên tố.",
         "acceptedAnswers": [
           "Th",
           "thorium"
@@ -12719,7 +12187,7 @@ export const FALLBACK_QUESTIONS: Record<string, Record<string, any[]>> = {
         "timeLimitSec": 32
       },
       {
-        "equation": "Nguyên tố Z=91: có các tính chất đặc trưng của actinide. Hãy nhập kí hiệu hoặc tên quốc tế của nguyên tố.",
+        "equation": "Nguyên tố Z=91: có các tính chất đặc trưng của họ actini. Hãy nhập kí hiệu hoặc tên quốc tế của nguyên tố.",
         "acceptedAnswers": [
           "Pa",
           "protactinium"
@@ -12728,7 +12196,7 @@ export const FALLBACK_QUESTIONS: Record<string, Record<string, any[]>> = {
         "timeLimitSec": 32
       },
       {
-        "equation": "Nguyên tố Z=92: an actinide famous for isotopes used in nuclear-energy chemistry. Hãy nhập kí hiệu hoặc tên quốc tế của nguyên tố.",
+        "equation": "Nguyên tố Z=92: nguyên tố thuộc họ actini nổi tiếng với các đồng vị dùng trong năng lượng hạt nhân. Hãy nhập kí hiệu hoặc tên quốc tế của nguyên tố.",
         "acceptedAnswers": [
           "U",
           "uranium"
@@ -12737,7 +12205,7 @@ export const FALLBACK_QUESTIONS: Record<string, Record<string, any[]>> = {
         "timeLimitSec": 32
       },
       {
-        "equation": "Nguyên tố Z=93: có các tính chất đặc trưng của actinide. Hãy nhập kí hiệu hoặc tên quốc tế của nguyên tố.",
+        "equation": "Nguyên tố Z=93: có các tính chất đặc trưng của họ actini. Hãy nhập kí hiệu hoặc tên quốc tế của nguyên tố.",
         "acceptedAnswers": [
           "Np",
           "neptunium"
@@ -12746,7 +12214,7 @@ export const FALLBACK_QUESTIONS: Record<string, Record<string, any[]>> = {
         "timeLimitSec": 32
       },
       {
-        "equation": "Nguyên tố Z=94: có các tính chất đặc trưng của actinide. Hãy nhập kí hiệu hoặc tên quốc tế của nguyên tố.",
+        "equation": "Nguyên tố Z=94: có các tính chất đặc trưng của họ actini. Hãy nhập kí hiệu hoặc tên quốc tế của nguyên tố.",
         "acceptedAnswers": [
           "Pu",
           "plutonium"
@@ -12755,7 +12223,7 @@ export const FALLBACK_QUESTIONS: Record<string, Record<string, any[]>> = {
         "timeLimitSec": 32
       },
       {
-        "equation": "Nguyên tố Z=95: có các tính chất đặc trưng của actinide. Hãy nhập kí hiệu hoặc tên quốc tế của nguyên tố.",
+        "equation": "Nguyên tố Z=95: có các tính chất đặc trưng của họ actini. Hãy nhập kí hiệu hoặc tên quốc tế của nguyên tố.",
         "acceptedAnswers": [
           "Am",
           "americium"
@@ -12764,7 +12232,7 @@ export const FALLBACK_QUESTIONS: Record<string, Record<string, any[]>> = {
         "timeLimitSec": 32
       },
       {
-        "equation": "Nguyên tố Z=96: có các tính chất đặc trưng của actinide. Hãy nhập kí hiệu hoặc tên quốc tế của nguyên tố.",
+        "equation": "Nguyên tố Z=96: có các tính chất đặc trưng của họ actini. Hãy nhập kí hiệu hoặc tên quốc tế của nguyên tố.",
         "acceptedAnswers": [
           "Cm",
           "curium"
@@ -12773,7 +12241,7 @@ export const FALLBACK_QUESTIONS: Record<string, Record<string, any[]>> = {
         "timeLimitSec": 32
       },
       {
-        "equation": "Nguyên tố Z=97: có các tính chất đặc trưng của actinide. Hãy nhập kí hiệu hoặc tên quốc tế của nguyên tố.",
+        "equation": "Nguyên tố Z=97: có các tính chất đặc trưng của họ actini. Hãy nhập kí hiệu hoặc tên quốc tế của nguyên tố.",
         "acceptedAnswers": [
           "Bk",
           "berkelium"
@@ -12782,7 +12250,7 @@ export const FALLBACK_QUESTIONS: Record<string, Record<string, any[]>> = {
         "timeLimitSec": 32
       },
       {
-        "equation": "Nguyên tố Z=98: có các tính chất đặc trưng của actinide. Hãy nhập kí hiệu hoặc tên quốc tế của nguyên tố.",
+        "equation": "Nguyên tố Z=98: có các tính chất đặc trưng của họ actini. Hãy nhập kí hiệu hoặc tên quốc tế của nguyên tố.",
         "acceptedAnswers": [
           "Cf",
           "californium"
@@ -12791,7 +12259,7 @@ export const FALLBACK_QUESTIONS: Record<string, Record<string, any[]>> = {
         "timeLimitSec": 32
       },
       {
-        "equation": "Nguyên tố Z=99: có các tính chất đặc trưng của actinide. Hãy nhập kí hiệu hoặc tên quốc tế của nguyên tố.",
+        "equation": "Nguyên tố Z=99: có các tính chất đặc trưng của họ actini. Hãy nhập kí hiệu hoặc tên quốc tế của nguyên tố.",
         "acceptedAnswers": [
           "Es",
           "einsteinium"
@@ -12800,7 +12268,7 @@ export const FALLBACK_QUESTIONS: Record<string, Record<string, any[]>> = {
         "timeLimitSec": 32
       },
       {
-        "equation": "Nguyên tố Z=100: có các tính chất đặc trưng của actinide. Hãy nhập kí hiệu hoặc tên quốc tế của nguyên tố.",
+        "equation": "Nguyên tố Z=100: có các tính chất đặc trưng của họ actini. Hãy nhập kí hiệu hoặc tên quốc tế của nguyên tố.",
         "acceptedAnswers": [
           "Fm",
           "fermium"

@@ -492,12 +492,12 @@ export const SolidSubstanceMesh = React.memo(function SolidSubstanceMesh({
     const assigned = unresolvedMetalMassForSubstrate(vessel!, substance, coating.product) * mass / coating.substrateMass_g;
     return { ...coating, attachedMass_g: assigned, colorFraction: assigned > 0 ? assigned / (assigned + mass) : 0 };
   });
-  const powder = morphology === 'POWDER';
+  const preparedProfile = vessel?.preparedSolidProfiles?.[substance];
+  const powder = morphology === 'POWDER' && !(preparedProfile && !pulverized && !product && (preparedProfile.polygon || preparedProfile.shape!=='block'));
   const grainTexture = useMemo(() => getNoiseTexture(128, 128), []);
   const color = new THREE.Color(material.color);
   if (powder) for (const attachment of staticAttachments) color.lerp(new THREE.Color(attachment.color), attachment.colorFraction);
   const customShape = vessel?.customSolidShapes?.[substance];
-  const preparedProfile = vessel?.preparedSolidProfiles?.[substance];
   const hasSlicedPolygon = !powder && Boolean(preparedProfile?.polygon && preparedProfile.cutEdges && preparedProfile.polygon.length >= 3);
   const geometry = useMemo(() => {
     if (hasSlicedPolygon && preparedProfile?.polygon && preparedProfile.cutEdges) {
@@ -512,7 +512,7 @@ export const SolidSubstanceMesh = React.memo(function SolidSubstanceMesh({
     const bendAmount = preparedProfile?.bendAmount ?? customShape?.bendAmount ?? 0;
     const cutCount = preparedProfile?.cutCount ?? 0;
     const lengthScale = preparedProfile?.lengthScale ?? 1.0;
-    if (!powder && shape && ((shape !== 'block' && shape !== 'straight') || (cutCount > 0 && shape === 'straight'))) {
+    if (!powder && shape && ((shape !== 'block' && shape !== 'straight') || ((preparedProfile || cutCount > 0) && shape === 'straight'))) {
       return createShapedMetalGeometry(morphology, shape, bendAmount, lengthScale);
     }
     return createStockSolidGeometry(morphology, substance);
@@ -656,8 +656,8 @@ export const SolidSubstanceMesh = React.memo(function SolidSubstanceMesh({
       : powder && powderGeometry ? <mesh geometry={powderGeometry} raycast={NOOP_RAYCAST} renderOrder={3}>
       <meshStandardMaterial color={color} roughness={material.roughness} metalness={material.metalness}
         bumpMap={grainTexture} bumpScale={0.003} />
-    </mesh> : hasSlicedPolygon && slicedDualMaterials ? <instancedMesh ref={chunksRef} name={`stock_solid_${vesselId}_${substance}`} args={[geometry, slicedDualMaterials, count]} raycast={NOOP_RAYCAST} renderOrder={3} />
-    : <instancedMesh ref={chunksRef} name={`stock_solid_${vesselId}_${substance}`} args={[geometry, undefined, count]} raycast={NOOP_RAYCAST} renderOrder={3}>
+    </mesh> : hasSlicedPolygon && slicedDualMaterials ? <instancedMesh ref={chunksRef} frustumCulled={false} name={`stock_solid_${vesselId}_${substance}`} args={[geometry, slicedDualMaterials, count]} raycast={NOOP_RAYCAST} renderOrder={3} />
+    : <instancedMesh ref={chunksRef} frustumCulled={false} name={`stock_solid_${vesselId}_${substance}`} args={[geometry, undefined, count]} raycast={NOOP_RAYCAST} renderOrder={3}>
       <meshPhysicalMaterial color={color} roughness={material.roughness} metalness={material.metalness}
         specularIntensity={material.specularIntensity} anisotropy={reduced ? 0 : material.anisotropy}
         clearcoat={deliquescence * 0.92} clearcoatRoughness={0.06}

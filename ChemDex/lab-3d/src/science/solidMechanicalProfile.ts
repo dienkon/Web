@@ -513,17 +513,21 @@ export function createShapedMetalGeometry(
     curveSegments: isRibbon ? 4 : 10,
     bevelEnabled: false,
   });
+  const path=curve.getSpacedPoints(steps);
   g.computeBoundingBox();
   if (g.boundingBox) {
     const c = g.boundingBox.getCenter(new THREE.Vector3());
     g.translate(-c.x, -c.y, -c.z);
+    for(const point of path) point.sub(c);
   }
 
   const vol = geometryVolume(g);
   if (vol > 1e-12) {
     const norm = Math.cbrt(1 / vol);
     g.scale(norm, norm, norm);
+    for(const point of path) point.multiplyScalar(norm);
   }
+  g.userData.specimenPath=path;
   g.computeVertexNormals();
   g.computeBoundingSphere();
   return g;

@@ -1,0 +1,21 @@
+.mass-demo{padding:16px;margin-bottom:16px;background:linear-gradient(145deg,#143752,#102338);color:#eaf7ff;border-radius:24px;font:14px/1.45 system-ui}
+.mass-demo header,.beam-controls,.beam-result{display:flex;justify-content:space-between;gap:5px;align-items:center}
+.mass-demo button{border:1px solid #a7daf044;border-radius:10px;padding:7px;color:inherit;cursor:pointer}
+.mass-demo button:disabled{opacity:.65}
+.mass-demo button[aria-pressed=true],.mass-demo .mass-apply{background:#9ef1d9;color:#114039;font-weight:650}
+.mass-demo p{font-size:13px;color:#bbd5e9;margin:12px 0}
+.beam-scene{position:relative;height:174px;perspective:620px;isolation:isolate}
+.beam-axis,.beam-arm{position:absolute;left:50%;border-radius:6px;background:linear-gradient(90deg,#728eac,#e2eef9,#53708b)}
+.beam-axis{bottom:9px;height:85px;width:14px;translate:-50% 0}
+.beam-axis:after{content:"";position:absolute;bottom:-3px;left:-22px;width:58px;height:12px;border-radius:50%;background:#7598ac;box-shadow:0 4px #436983}
+.beam-arm{width:64%;top:93px;height:7px;background:linear-gradient(#fff7c2,#b67c2b);transform:translateX(-50%) rotate(calc(var(--tilt)*10deg))}
+.beam-scene button[data-pan]{display:flex;align-items:center;justify-content:end;flex-direction:column;position:absolute;top:19px;left:calc(50% + var(--side)*30%);width:39%;height:110px;transform:translate(-50%,calc(var(--tilt)*var(--side)*16px));border:0;padding:0;gap:6px}
+.beam-scene button[data-pan]:after{content:"";width:100%;height:25px;bottom:22px;border-radius:50%;position:absolute;z-index:-1;background:linear-gradient(#b6ccd9,#99aebc);box-shadow:0 5px #638098}
+.beam-scene button[data-pan] b{background:#122538;border-radius:10px;padding:1px 7px}
+.weights{display:flex;flex-wrap:wrap-reverse;align-items:end;justify-content:center;width:100%;gap:3px;transform:rotateX(-9deg) rotateY(-12deg);transform-style:preserve-3d}
+.weights i{display:grid;place-items:center;width:28%;color:#10314b;font:700 10px system-ui;background:linear-gradient(120deg,#acfaee,#38b2a5);box-shadow:3px -3px #217972,inset 0 2px #dcfffa;border-radius:3px}
+.beam-controls button{flex:1;touch-action:none;background:#28536a}
+.beam-controls button:active{position:relative;z-index:5}
+.mass-apply{width:100%;margin-top:12px}
+.beam-result{font-size:12px;text-align:center}
+@media(prefers-reduced-motion:no-preference){.beam-arm,.beam-scene [data-pan]{transition:transform .48s cubic-bezier(.3,1.5,.4,1)}}

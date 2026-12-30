@@ -27,14 +27,7 @@ export default function Structures() {
         <>
           <section className="hero structure-hero">
             <div>
-              <div className="eyebrow">
-                PHÒNG QUAN SÁT CẤU TRÚC & LIÊN KẾT 3D
-              </div>
-              <h1>Khám phá cấu trúc hóa học trong không gian 3D.</h1>
-              <p>
-                Khám phá phân tử, thành phần ion và mạng tinh thể; nguồn tọa độ
-                và mức mô phỏng được ghi theo từng chất.
-              </p>
+              <h1>Cấu trúc 3D</h1>
               <div
                 className="showcase-strip"
                 aria-label="Cấu trúc 3D tiêu biểu"
@@ -53,15 +46,6 @@ export default function Structures() {
                 ))}
               </div>
             </div>
-            <div className="hero-stat structure-hero-stat">
-              <strong>
-                {report.curated + report.additional + report.solutes.length}
-              </strong>
-              <span>MÔ HÌNH CẤU TRÚC 3D</span>
-              <div className="hero-stat-sub">
-                {report.curated} mô hình tuyển chọn
-              </div>
-            </div>
           </section>
           <div
             className="structure-mode-tabs"
@@ -75,7 +59,7 @@ export default function Structures() {
               aria-selected="true"
               data-struct-tab="library"
             >
-              🧬 Thư viện 3D (
+              Thư viện (
               {report.curated + report.additional + report.solutes.length})
             </button>
             <button
@@ -85,8 +69,7 @@ export default function Structures() {
               aria-selected="false"
               data-struct-tab="builder"
             >
-              🧩 Tự lắp ghép phân tử 3D{" "}
-              <span className="mode-tab-pill">Mới</span>
+              Ghép phân tử
             </button>
             <button
               type="button"
@@ -95,7 +78,7 @@ export default function Structures() {
               aria-selected="false"
               data-struct-tab="orbitals"
             >
-              ⚛️ Orbital &amp; Phân lớp 3D
+              Orbital
             </button>
           </div>
         </>
@@ -111,6 +94,9 @@ export default function Structures() {
               defaultValue={params.get("q") ?? ""}
             />
           </label>
+          <details>
+            <summary>Bộ lọc</summary>
+            <div className="structure-options">
           <label>
             <span className="sr-only">Loại cấu trúc</span>
             <select id="kind">
@@ -137,16 +123,18 @@ export default function Structures() {
           <label className="toolbar-check">
             <input type="checkbox" id="favorites" /> ★ Yêu thích
           </label>
+            </div>
+          </details>
           <button className="button primary" id="remote" type="button">
             Tra PubChem ↗
           </button>
           <button className="button" id="generate" type="button">
-            Tự tạo từ công thức
+            Tạo từ công thức
           </button>
         </div>
         <div className="results-meta">
           <span id="count" role="status"></span>
-          <span>Xoay 3D, đo khoảng cách và góc trên cấu dạng đang xem</span>
+
         </div>
         <div className="catalog-layout">
           <section className="catalog-list">

@@ -93,7 +93,13 @@ test('a substance with a supported laboratory reaction gets an observation examp
   let eligible=0;
   for(const meta of json('trung-tam/src/data/reference-index.generated.json').filter(d=>d.lessonKind==='substance-guide')){
     const full=json(documentFile(meta));if(full.chemicalEvidence.material)continue;
-    const formulas=new Set(subjects.filter(s=>meta.substanceIds.includes(s.id)).map(s=>s.formula));
+    const identities=subjects.filter(s=>meta.substanceIds.includes(s.id));
+    // Molecular catalog terms do not encode the charge of a free ion.
+    if (identities.some(s=>s.kind==='ion')) {
+      assert.deepEqual(full.chemicalEvidence.reactionIds,[],meta.id);
+      assert.match(meta.chemicalFormula,/[⁺⁻]$/,meta.id);
+    }
+    const formulas=new Set(identities.filter(s=>s.kind!=='ion').map(s=>s.formula));
     const matches=catalog.entries.filter(r=>[...r.reactants,...r.products].some(t=>formulas.has(t.formula))&&resolveLabExperiment(r.equation));
     if(matches.length){eligible++;assert.ok(full.chemicalEvidence.reactionIds.includes(matches[0].id),meta.id);}
   }

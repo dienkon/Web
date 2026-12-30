@@ -1,3 +1,4 @@
+import { wetAssays, titrations, buretteProgram } from './wetProtocols';
 import { dyeRanges } from '../../science/indicatorAppearance';
 import { CHEMICAL_DATABASE } from '../../data/chemicals';
 import { DROPPER_CAPACITY_ML, liquidDosePlan } from '../../handling/liquidDosePlan';
@@ -36,7 +37,8 @@ export interface AutoDonor {
   dropFallHeight?: number;
   dropFlight?: VerticalDropFlight;
   liquidDrops?: AutoLiquidDrop[];
-  doseMode: 'pour' | 'dropper';
+  doseMode: 'pour' | 'dropper' | 'burette';
+  metering?: ReturnType<typeof buretteProgram>;
   solid?: AutoSolidDose;
 }
 
@@ -80,7 +82,7 @@ function mergeContents(contents: readonly SubstanceContent[]) {
 }
 
 /** Turn authored inventories into finite physical transfers without inventing solvent. */
-export function automaticDonors(contents: readonly SubstanceContent[], program: ReactionProgram): AutoDonorPlan {
+export function automaticDonors(contents: readonly SubstanceContent[], program: ReactionProgram, assay = true): AutoDonorPlan {
   const rows = mergeContents(contents);
   const water = rows.find(row => sameMolecularFormula(row.formula, 'H2O') && (row.phase ?? row.state) === 'l');
   const preparations = rows.flatMap(row => {
@@ -174,11 +176,15 @@ export function automaticDonors(contents: readonly SubstanceContent[], program: 
     feso4_kmno4_h2so4: 'KMnO4', k2cr2o7_feso4: 'K2Cr2O7',
     cl2_kbr: 'Cl2', kbr_cl2: 'Cl2', ki_cl2: 'Cl2', br2_ki: 'Br2', na2s2o3_i2: 'Na2S2O3',
   };
+  const permanganate = program.id === 'kmno4_na2c2o4_titration' || program.id === 'kmno4_oxalic';
+  if (permanganate) donors.sort((a,b)=>Number(a.row.formula==='KMnO4')-Number(b.row.formula==='KMnO4'));
   const finalReagent = addLast[program.id];
   if (finalReagent) donors.sort((a,b) => Number(a.row.formula === finalReagent) - Number(b.row.formula === finalReagent));
   // Separate an initial pipette charge from the remaining stock. Both
   // aliquots retain the same molarity and their share of the carrier water.
+  const lastSolution = donors.filter(d => d.row.phase === 'aq').at(-1);
   const reagent = program.chemistry.ionPair ? program.chemistry.species[1].formula
+    : assay && wetAssays.has(program.id) ? lastSolution?.row.formula
     : finalReagent ? finalReagent : program.id === 'fecl3_kscn' ? 'KSCN' : program.id === 'cuso4_nh3' ? 'NH3'
     : ['cuso4_naoh', 'fecl3_naoh', 'alcl3_naoh'].includes(program.id) ? 'NaOH' : null;
   const index = donors.findIndex(d => d.row.formula === reagent && d.row.phase === 'aq');
@@ -195,6 +201,11 @@ export function automaticDonors(contents: readonly SubstanceContent[], program: 
     donors.splice(index, 1, aliquot(DROPPER_CAPACITY_ML), aliquot(stock.solutionVolume_ml - DROPPER_CAPACITY_ML));
   }
 
+  if (titrations.has(program.id) || program.id==='kmno4_na2c2o4_titration') {
+    const base = lastSolution!;
+    base.doseMode = 'burette';
+    base.metering = buretteProgram(base);
+  }
   const order = (donor: AutoDonor) => donor.row.phase === 'l' && sameMolecularFormula(donor.row.formula, 'H2O') ? 0
     : donor.row.phase === 'g' ? 2 : 1;
   return { donors: donors.sort((a, b) => order(a) - order(b)), addedWater_g: 0,

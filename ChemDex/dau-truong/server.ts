@@ -150,6 +150,10 @@ async function startServer() {
   app.use(express.urlencoded({ limit: "5mb", extended: true }));
 
   const apiRouter = express.Router();
+  apiRouter.post('/arena/room', async (req,res) => {
+    const {default:arena}=await import('../server/routes/arena');
+    await arena(req,res);
+  });
 
   // API Route for Local Question Generation
   apiRouter.post("/generate-questions", async (req, res) => {
@@ -161,10 +165,10 @@ async function startServer() {
       // 1. Nếu là luyện tập Solo và có tùy chỉnh thời gian: áp dụng custom (0 = vô hạn thời gian)
       // 2. Nếu là phòng ghép đấu nhiều người: thời gian phụ thuộc độ khó câu hỏi (Min 45s, Max 120s / 2 phút)
       questionsData.forEach((q) => {
-        if (isPractice && customTimeLimitSec !== undefined) {
+        if (isPractice && customTimeLimitSec !== undefined && Number(customTimeLimitSec) >= 0) {
           q.timeLimitSec = Number(customTimeLimitSec);
         } else {
-          q.timeLimitSec = getRoomQuestionTimeLimit(q.mode || mode, q.difficulty || difficulty, q.equation);
+          q.timeLimitSec = getRoomQuestionTimeLimit(q.mode || mode, q.difficulty || difficulty, [q.equation, ...(q.options || [])].join(" "));
         }
       });
 

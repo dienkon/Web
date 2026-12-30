@@ -9,14 +9,16 @@ import {
   getSolidMechanicalProfile,
 } from '../../science/solidMechanicalProfile';
 import { buildSlicedSpecimenGeometry } from '../../science/specimenSlicer';
-import { prepPieceDisplayScale, PREP_PAD_HALF_X, PREP_PAD_HALF_Z } from '../../engine/benchPrepEngine';
+import { metalFootprint, metalTileRotation, METAL_TILE_SCALE, prepPieceDisplayScale, PREP_PAD_HALF_X, PREP_PAD_HALF_Z } from '../../engine/benchPrepEngine';
 import { createStockSolidGeometry } from './stockSolidGeometry';
 import { stockSolidMaterial } from '../../science/stockAppearance';
 import { LAB_PHYSICS } from '../../engine/interactionEngine';
 import { vesselInterior } from '../../science/vesselDimensions';
 import { vesselLiquidSurfaceY } from '../../science/vesselGeometry';
 import { vesselLocalToWorld } from '../../science/vesselScale';
-import { SCENE_GRAVITY, scenePointToSI } from '../../science/sceneUnits';
+import { stockReceiverProblem } from '../../handling/stockDoseTarget';
+import { geometryVolume } from '../../science/stockSolidGeometry';
+import { CENTIMETERS_PER_SCENE_UNIT, SCENE_GRAVITY, scenePointToSI } from '../../science/sceneUnits';
 import { vfxBus } from '../../vfx/bus';
 import { labSound } from '../../utils/audio';
 import { NOOP_RAYCAST } from '../../utils/raycast';
@@ -54,8 +56,10 @@ function buildPreparedPieceGeometry(piece: BenchSpecimenPiece, normalizeUnitVolu
     };
   }
   if (profile.canBend) {
+    const geometry=createShapedMetalGeometry(morphology,piece.shape,piece.bendAmount,piece.lengthScale??1);
+    metalFootprint(piece,geometry.userData.specimenPath);
     return {
-      geometry: createShapedMetalGeometry(morphology, piece.shape, piece.bendAmount, piece.lengthScale ?? 1.0),
+      geometry,
       hasDualMaterial: false,
     };
   }
@@ -71,7 +75,7 @@ interface SpecimenPieceMeshProps {
   isBeingDragged: boolean;
   hudOpen: boolean;
   activeTool: 'scalpel' | 'bender' | 'forceps';
-  onPointerDownPiece: (piece: BenchSpecimenPiece, clientX: number, clientY: number, localTilePt: [number, number]) => void;
+  onPointerDownPiece: (piece: BenchSpecimenPiece, clientX: number, clientY: number, localTilePt: [number, number], pointerId:number) => void;
   onDoubleCut: (piece: BenchSpecimenPiece) => void;
 }
 
@@ -185,7 +189,7 @@ const SpecimenPieceMesh = React.memo(function SpecimenPieceMesh({
         const prep = useAppStore.getState().benchPrep;
         const lx = prep ? e.point.x - prep.position[0] : piece.localOffset[0];
         const lz = prep ? e.point.z - prep.position[2] : piece.localOffset[1];
-        onPointerDownPiece(piece, e.clientX, e.clientY, [lx, lz]);
+        if(e.isPrimary!==false && e.button===0) onPointerDownPiece(piece, e.clientX, e.clientY, [lx, lz], e.pointerId);
       }}
       onDoubleClick={(e) => {
         e.stopPropagation();
@@ -228,8 +232,8 @@ const SpecimenPieceMesh = React.memo(function SpecimenPieceMesh({
       ) : (
         <mesh
           geometry={built.geometry}
-          scale={[scale * 0.92, scale * 0.92, scale * 0.92]}
-          rotation={piece.shape === 'coil' ? [0.18, 0.4, 0] : [Math.PI / 2, 0, 0.12]}
+          scale={scale*METAL_TILE_SCALE}
+          rotation={metalTileRotation(piece.shape)}
           castShadow
           receiveShadow
         >
@@ -265,7 +269,13 @@ const BenchDropFlight = React.memo(function BenchDropFlight({ drop }: { drop: Pe
   const morphology = useMemo(() => getSolidMorphology(drop.piece.formula), [drop.piece.formula]);
   const baseMat = useMemo(() => stockSolidMaterial(chemical, morphology, drop.piece.formula), [chemical, morphology, drop.piece.formula]);
   const built = useMemo(() => buildPreparedPieceGeometry(drop.piece, false), [drop.piece]);
-  const scale = useMemo(() => prepPieceDisplayScale(drop.piece) * 0.85, [drop.piece]);
+  const scale = prepPieceDisplayScale(drop.piece);
+  const physicalScale = useMemo(() => {
+    const volume=geometryVolume(built.geometry);
+    return volume>0 && chemical?.density ? Math.cbrt(drop.piece.mass_g/(chemical.density*volume))/CENTIMETERS_PER_SCENE_UNIT : scale;
+  }, [built.geometry,chemical,drop.piece,scale]);
+  const timing=useRef(0);
+  const restRotation=useMemo(()=>metalTileRotation(drop.piece.shape),[drop.piece.shape]);
 
   const dualMaterials = useMemo(() => {
     if (!built.hasDualMaterial) return null;
@@ -300,8 +310,9 @@ const BenchDropFlight = React.memo(function BenchDropFlight({ drop }: { drop: Pe
       return;
     }
 
-    const dt = Math.min(0.05, delta);
-    elapsedRef.current += dt;
+    if(state.isSimulationPaused || document.hidden) return;
+    // Do not turn a short toss into seconds of slow motion on a busy renderer.
+    elapsedRef.current += Math.min(elapsedRef.current===0?.07:.45,delta)*state.timeScale;
     const t = elapsedRef.current;
 
     const interior = vesselInterior(vessel.type);
@@ -315,14 +326,16 @@ const BenchDropFlight = React.memo(function BenchDropFlight({ drop }: { drop: Pe
     const dropDistance = Math.max(0.25, mouthWorld[1] - impactWorld[1]);
     const fallDuration = Math.sqrt((2 * dropDistance) / SCENE_GRAVITY);
 
-    const carryDuration = 0.42;
-    const openDuration = 0.10;
+    if(!timing.current) timing.current=Math.min(.34,.095+.052*Math.hypot(
+      drop.startWorldPos[0]-mouthWorld[0],drop.startWorldPos[1]-mouthWorld[1],drop.startWorldPos[2]-mouthWorld[2]));
+    const carryDuration = timing.current;
+    const openDuration = 0.064;
     const releaseAt = carryDuration + openDuration * 0.5;
 
     // Cubic arc from startWorldPos -> high arch -> mouthWorld
     const uCarry = Math.min(1, t / carryDuration);
     const smoothCarry = uCarry * uCarry * (3 - 2 * uCarry);
-    const archLift = Math.sin(smoothCarry * Math.PI) * 0.72;
+    const archLift = Math.sin(smoothCarry * Math.PI) * Math.min(.62,carryDuration*1.6);
     const carryX = THREE.MathUtils.lerp(drop.startWorldPos[0], mouthWorld[0], smoothCarry);
     const carryY = THREE.MathUtils.lerp(drop.startWorldPos[1], mouthWorld[1], smoothCarry) + archLift;
     const carryZ = THREE.MathUtils.lerp(drop.startWorldPos[2], mouthWorld[2], smoothCarry);
@@ -342,16 +355,20 @@ const BenchDropFlight = React.memo(function BenchDropFlight({ drop }: { drop: Pe
     }
 
     if (pieceRef.current) {
+      const [rx,ry,rz]=built.hasDualMaterial ? [0,0,0] : restRotation;
+      pieceRef.current.scale.setScalar(THREE.MathUtils.lerp(built.hasDualMaterial?1:METAL_TILE_SCALE,physicalScale/scale,smoothCarry));
       if (t < releaseAt) {
         pieceRef.current.visible = true;
         pieceRef.current.position.set(carryX, carryY, carryZ);
-        pieceRef.current.rotation.set(0, smoothCarry * 0.5, 0);
+        pieceRef.current.rotation.set(rx*(1-smoothCarry),ry*(1-smoothCarry)+smoothCarry*.5,rz*(1-smoothCarry));
       } else {
         const fallT = t - releaseAt;
         const fallY = mouthWorld[1] - 0.5 * SCENE_GRAVITY * fallT * fallT;
         if (!impactedRef.current && fallT >= fallDuration) {
           impactedRef.current = true;
-          pieceRef.current.visible = false;
+          // Retain the exact mesh at impact until the store accepts the dose.
+          pieceRef.current.position.set(...impactWorld);
+          pieceRef.current.rotation.set(fallDuration*3.8,.5+fallDuration*2.4,fallDuration*1.9);
           if (hasLiquid) {
             vfxBus.emit('pour:impact', {
               targetId: drop.targetVesselId,
@@ -372,16 +389,16 @@ const BenchDropFlight = React.memo(function BenchDropFlight({ drop }: { drop: Pe
           const contacts = [{
             mass_g: drop.piece.mass_g,
             position_m: scenePointToSI(impactWorld),
-            rotation: [0, 0, 0, 1] as [number, number, number, number],
+            rotation: pieceRef.current.quaternion.toArray() as [number, number, number, number],
             velocity_m_s: scenePointToSI([0, impactVel, 0]),
-            angularVelocity_rad_s: [0.4, 0.2, 0.3] as [number, number, number],
+            angularVelocity_rad_s: [3.8, 2.4, 1.9] as [number, number, number],
           }];
           committedRef.current = true;
           void state.commitPendingBenchDrop(drop.id, contacts);
         } else if (!impactedRef.current) {
           pieceRef.current.visible = true;
           pieceRef.current.position.set(mouthWorld[0], Math.max(impactWorld[1], fallY), mouthWorld[2]);
-          pieceRef.current.rotation.set(fallT * 3.8, fallT * 2.4, fallT * 1.9);
+          pieceRef.current.rotation.set(fallT * 3.8, .5 + fallT * 2.4, fallT * 1.9);
         }
       }
     }
@@ -408,8 +425,7 @@ const BenchDropFlight = React.memo(function BenchDropFlight({ drop }: { drop: Pe
         ) : (
           <mesh
             geometry={built.geometry}
-            scale={[scale * 0.9, scale * 0.9, scale * 0.9]}
-            rotation={drop.piece.shape === 'coil' ? [0.18, 0.4, 0] : [Math.PI / 2, 0, 0.12]}
+            scale={scale}
             castShadow
           >
             <meshStandardMaterial
@@ -467,6 +483,7 @@ export const SpecimenPrepStation = React.memo(function SpecimenPrepStation() {
     startBend: number;
     shape: BenchSpecimenPiece['shape'];
   } | null>(null);
+  const pointer=useRef<number|null>(null);
   const pieceMoveDragRef = useRef<{
     pieceId: string;
     startClientX: number;
@@ -488,7 +505,7 @@ export const SpecimenPrepStation = React.memo(function SpecimenPrepStation() {
     let bestId: string | null = null;
     let bestDist = 1.65;
     for (const [id, v] of Object.entries(vessels)) {
-      if (id.startsWith('lesson_vessel_') || v.isShattered || v.isSealed || v.type === 'hot_plate') continue;
+      if (stockReceiverProblem(v,'solid')) continue;
       const d = Math.hypot(v.position[0] - worldX, v.position[2] - worldZ);
       if (d < bestDist) {
         bestDist = d;
@@ -509,7 +526,17 @@ export const SpecimenPrepStation = React.memo(function SpecimenPrepStation() {
   };
 
   useEffect(() => {
-    const handlePointerMove = (e: PointerEvent) => {
+    let scheduled=0;
+    let latest: PointerEvent | undefined;
+    const handlePointerMove = (e:PointerEvent)=>{
+      if(e.pointerId!==pointer.current) return;
+      latest=e;
+      if(!scheduled) scheduled=requestAnimationFrame(()=>{
+        scheduled=0;
+        if(latest) move(latest);
+      });
+    };
+    const move = (e: PointerEvent) => {
       const prep = useAppStore.getState().benchPrep;
       if (!prep) return;
 
@@ -539,7 +566,7 @@ export const SpecimenPrepStation = React.memo(function SpecimenPrepStation() {
       const moveSession = pieceMoveDragRef.current;
       if (!moveSession) return;
       const moved = Math.hypot(e.clientX - moveSession.startClientX, e.clientY - moveSession.startClientY);
-      if (moved < 5) return;
+      if (moved < 5 && !moveSession.liftedOffTile) return;
 
       const tileHit = intersectPointerWithPlane(e.clientX, e.clientY, _tilePlane);
       const insideTile =
@@ -568,11 +595,17 @@ export const SpecimenPrepStation = React.memo(function SpecimenPrepStation() {
         dragWorldPos.current.copy(airHit);
         const targetId = findNearestDropVessel(airHit.x, airHit.z);
         setDragTargetVesselId(targetId);
-        setHoveredVesselId(targetId);
+        if(useAppStore.getState().hoveredVesselId!==targetId) setHoveredVesselId(targetId);
       }
     };
 
     const handlePointerUp = (e: PointerEvent) => {
+      if(e.pointerId!==pointer.current) return;
+      if(scheduled) cancelAnimationFrame(scheduled);
+      scheduled=0;
+      latest=undefined;
+      move(e);
+      pointer.current=null;
       // Commit drag-to-slice line!
       if (sliceDragRef.current.active) {
         const { start, end } = sliceDragRef.current;
@@ -618,9 +651,29 @@ export const SpecimenPrepStation = React.memo(function SpecimenPrepStation() {
       }
     };
 
+    const cancel=(event?:Event)=>{
+      if(pointer.current===null || (event && 'pointerId' in event && event.pointerId!==pointer.current)) return;
+      if(scheduled) cancelAnimationFrame(scheduled);
+      scheduled=0;
+      latest=undefined;
+      pointer.current=null;
+      sliceDragRef.current.active=false;
+      bendDragRef.current=null;
+      pieceMoveDragRef.current=null;
+      setDraggingPrepPieceId(null);
+      setPrepInteracting(false);
+      setDragTargetVesselId(null);
+      setHoveredVesselId(null);
+      document.body.style.cursor='default';
+    };
+    window.addEventListener('blur',cancel);
+    window.addEventListener('pointercancel',cancel);
     window.addEventListener('pointermove', handlePointerMove);
     window.addEventListener('pointerup', handlePointerUp);
     return () => {
+      cancel();
+      window.removeEventListener('blur',cancel);
+      window.removeEventListener('pointercancel',cancel);
       window.removeEventListener('pointermove', handlePointerMove);
       window.removeEventListener('pointerup', handlePointerUp);
     };
@@ -816,7 +869,7 @@ export const SpecimenPrepStation = React.memo(function SpecimenPrepStation() {
     // 5. Lifted dragged piece preview
     if (dragMeshRef.current && useAppStore.getState().draggingPrepPieceId) {
       dragMeshRef.current.position.copy(dragWorldPos.current);
-      dragMeshRef.current.rotation.y += 0.025;
+      dragMeshRef.current.rotation.y = 0;
     }
   });
 
@@ -873,6 +926,8 @@ export const SpecimenPrepStation = React.memo(function SpecimenPrepStation() {
                 e.stopPropagation();
                 const lx = e.point.x - benchPrep.position[0];
                 const lz = e.point.z - benchPrep.position[2];
+                if(pointer.current!==null || e.isPrimary===false || e.button!==0) return;
+                pointer.current=e.pointerId;
                 sliceDragRef.current = { active: true, start: [lx, lz], end: [lx, lz] };
                 hoverTileLocalRef.current = { active: true, x: lx, z: lz };
                 setPrepInteracting(true);
@@ -923,6 +978,8 @@ export const SpecimenPrepStation = React.memo(function SpecimenPrepStation() {
               e.stopPropagation();
               const lx = e.point.x - benchPrep.position[0];
               const lz = e.point.z - benchPrep.position[2];
+              if(pointer.current!==null || e.isPrimary===false || e.button!==0) return;
+              pointer.current=e.pointerId;
               sliceDragRef.current = { active: true, start: [lx, lz], end: [lx, lz] };
               hoverTileLocalRef.current = { active: true, x: lx, z: lz };
               setPrepInteracting(true);
@@ -1024,7 +1081,9 @@ export const SpecimenPrepStation = React.memo(function SpecimenPrepStation() {
               isBeingDragged={draggingPrepPieceId === piece.id}
               hudOpen={benchPrepHudOpen}
               activeTool={benchPrep.activeTool}
-              onPointerDownPiece={(p, clientX, clientY, localTilePt) => {
+              onPointerDownPiece={(p, clientX, clientY, localTilePt, pointerId) => {
+                if(pointer.current!==null) return;
+                pointer.current=pointerId;
                 selectPrepPiece(p.id);
                 const prof = getSolidMechanicalProfile(p.formula);
                 if (benchPrepHudOpen && benchPrep.activeTool === 'bender' && prof.canBend) {
@@ -1061,14 +1120,15 @@ export const SpecimenPrepStation = React.memo(function SpecimenPrepStation() {
       )}
 
       {/* Smooth Parabolic Forceps Drop-In Animations for Pieces Released into Vessels */}
-      {pendingBenchDrops.map(drop => (
+      {pendingBenchDrops.map(drop => !drop.direct && (
         <BenchDropFlight key={drop.id} drop={drop} />
       ))}
 
       {/* Floating Lifted Preview while dragging a piece directly into a vessel */}
       {draggedPiece && draggedBuilt && (
         <group ref={dragMeshRef} position={dragWorldPos.current.toArray()}>
-          <mesh geometry={draggedBuilt.geometry} scale={[0.24, 0.24, 0.24]} raycast={NOOP_RAYCAST} castShadow>
+          <mesh geometry={draggedBuilt.geometry} rotation={draggedBuilt.hasDualMaterial?undefined:metalTileRotation(draggedPiece.shape)}
+            scale={prepPieceDisplayScale(draggedPiece)*(draggedBuilt.hasDualMaterial?1:METAL_TILE_SCALE)} raycast={NOOP_RAYCAST} castShadow>
             <meshStandardMaterial color={draggedColor} roughness={0.22} metalness={0.85} />
           </mesh>
         </group>

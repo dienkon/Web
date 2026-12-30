@@ -1,0 +1,9 @@
+.station-ui{position:fixed;inset:0;z-index:24000;display:flex;flex-direction:column;justify-content:space-between;align-items:center;touch-action:none;padding:12px;background:transparent;color:#112f43;font:500 14px/1.4 system-ui}
+.station-ui header,.station-ui footer{display:flex;align-items:center;justify-content:space-between;gap:14px;border-radius:17px;background:#fffffff5;border:1px solid #b2d5d9;width:min(960px,100%);padding:10px 16px;box-shadow:0 6px 22px #143b4912}
+.station-ui strong,.station-ui small{display:block}.station-ui strong{font-size:17px}.station-ui small{color:#215968;font-weight:650}
+.station-ui button{min-height:44px;color:white;background:#075d67;border-radius:11px;padding:8px 14px;white-space:nowrap;font-weight:700}
+.station-ui footer>div:last-child{display:flex;gap:5px}
+.station-ui button.station-lock{position:absolute;top:23%;background:#114665}
+body:has([data-practice]) :is(.game-input-surface,.app-shell) canvas{visibility:visible}
+body:has([data-practice]) #root :is([data-ui],.scene-html,.fps-crosshair){visibility:hidden}
+@media(max-width:600px),(max-height:560px){.station-ui{padding:5px;font-size:12px}.station-ui header,.station-ui footer{padding:5px 9px;gap:6px}.station-ui strong{font-size:13px}.station-ui button{padding:5px 9px;min-height:36px}.station-ui footer{flex-wrap:wrap}}

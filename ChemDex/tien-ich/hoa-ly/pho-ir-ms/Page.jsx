@@ -6,14 +6,9 @@ export default function Page() {
   return (
     <>
       <main className="max-w-5xl mx-auto space-y-6">
-        <ToolBank />
+        <ToolBank title="Phân tích Phổ hồng ngoại (IR) & MS" />
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <a
-            href="/tien-ich/"
-            className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white border border-slate-200 shadow-sm text-xs font-bold text-sky-700 hover:bg-sky-50 hover:border-sky-200 transition"
-          >
-            <i className="fa-solid fa-arrow-left" /> Quay lại Tổ hợp Tiện ích
-          </a>
+          
           <span className="px-3 py-1 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
             Hóa Học 11 · Chương trình GDPT 2018
           </span>

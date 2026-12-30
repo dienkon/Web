@@ -1,3 +1,4 @@
+import PracticeStage from "./PracticeStage";
 import React, { Suspense, useState } from 'react';
 import { Canvas } from '@react-three/fiber';
 import { OrbitControls, PerspectiveCamera, useProgress } from '@react-three/drei';
@@ -19,6 +20,7 @@ import { RendererInfoProbe } from '../../systems/performance/RendererInfoProbe';
 import { LabCinematic } from './lab/LabCinematic';
 import { FocusMarker } from './FocusMarker';
 import { FrameScheduler } from '../../systems/performance/FrameScheduler';
+import { WebGLRecoveryGuard } from '../../systems/performance/WebGLRecoveryGuard';
 
 const SHOWCASE_PLAYER: PlayerState = {
   equipment: { hasGoggles: true, hasLabCoat: true, hasGloves: true, hasMask: false, hairTied: true, hasClosedShoes: true },
@@ -49,6 +51,7 @@ export const LabScene: React.FC = () => {
   // R3F reapplies Canvas props on render. Keep this prop in sync with the
   // adaptive resolution so opening a tool/menu cannot reset a learned budget.
   const [dpr, setDpr] = useState(() => initialDpr(settings.graphicsQuality, coarse));
+  const [contextLost, setContextLost] = useState(false);
   const showRendererInfo = import.meta.env.DEV
     && typeof window !== 'undefined'
     && new URLSearchParams(window.location.search).get('debug') === '1';
@@ -63,6 +66,27 @@ export const LabScene: React.FC = () => {
       {!cinematic && <ExtinguisherHUD />}
 
       <Loader />
+      {contextLost && (
+        <div
+          data-ui
+          role="alert"
+          className="absolute inset-0 z-50 grid place-items-center bg-slate-900/80 p-4 text-center text-white backdrop-blur-sm"
+        >
+          <div className="max-w-sm rounded-2xl border border-slate-700 bg-slate-900 p-5 shadow-2xl space-y-3">
+            <h3 className="text-base font-extrabold">Ngữ cảnh đồ họa 3D tạm gián đoạn</h3>
+            <p className="text-xs text-slate-300 leading-relaxed">
+              Hệ thống đang tự động khôi phục WebGL. Nếu khung hình chưa quay lại sau vài giây, bạn có thể tải lại phòng thực hành.
+            </p>
+            <button
+              type="button"
+              onClick={() => window.location.reload()}
+              className="rounded-xl bg-cyan-500 px-4 py-2 text-xs font-bold text-slate-950 hover:bg-cyan-400"
+            >
+              Khôi phục phòng 3D
+            </button>
+          </div>
+        </div>
+      )}
       <Canvas
         frameloop="demand"
         shadows={settings.graphicsQuality === 'ultra'}
@@ -77,7 +101,11 @@ export const LabScene: React.FC = () => {
       >
         {showRendererInfo && <RendererInfoProbe />}
         <AdaptivePerformance onDprChange={setDpr} />
-        <FrameScheduler />
+        <WebGLRecoveryGuard
+          onContextLost={() => setContextLost(true)}
+          onContextRestored={() => setContextLost(false)}
+        />
+        <FrameScheduler /><PracticeStage/>
         <PerspectiveCamera makeDefault position={[-0.2, 2.2, 5.4]} fov={68} />
         
         {view === 'start' ? (

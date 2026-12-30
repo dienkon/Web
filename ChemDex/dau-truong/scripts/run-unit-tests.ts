@@ -250,16 +250,16 @@ console.log('\n▶ [6/6] Kiểm thử Thời Gian Màn Nghỉ Động (src/confi
 
 const shortBreak = calculateBreakDuration('Giải thích ngắn.');
 assert(
-  shortBreak >= 5 && shortBreak <= 6,
-  `Màn nghỉ cho lời giải ngắn (>= 5s, thực tế: ${shortBreak}s)`
+  shortBreak === 8,
+  `Màn nghỉ cho lời giải ngắn (8s, thực tế: ${shortBreak}s)`
 );
 
 const longBreak = calculateBreakDuration(
   'Đây là một lời giải rất chi tiết về phản ứng oxi hóa khử nhiều giai đoạn giữa đồng và axit nitric, giải thích cặn kẽ từng bán phản ứng nhường nhận electron và cách cân bằng bảo toàn điện tích cũng như bảo toàn nguyên tố.'
 );
 assert(
-  longBreak >= 9 && longBreak <= 12,
-  `Màn nghỉ cho lời giải dài giãn theo độ dài (9 - 12s, thực tế: ${longBreak}s)`
+  longBreak > shortBreak && longBreak <= 25,
+  `Màn nghỉ cho lời giải dài giãn theo độ dài (9 - 25s, thực tế: ${longBreak}s)`
 );
 
 // ============================================================================

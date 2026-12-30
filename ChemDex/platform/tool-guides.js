@@ -93,7 +93,7 @@ export const TOOL_GUIDES = [
     steps: [
       'Gõ từ khóa công cụ cần dùng (ví dụ: "pH", "chuỗi", "bảo toàn e", "phổ IR", "tính tan") vào ô tìm kiếm nhanh phía trên.',
       'Hoặc bấm các nhóm lọc: Phương trình, Tính toán Đại cương, Hóa Lý & Phân tích, Tra cứu Lý thuyết.',
-      'Dùng khung "Tra cứu chất Offline" ngay đầu trang để nhập công thức bất kỳ và kiểm tra khối lượng mol, dãy đồng đẳng, thành phần ion và các phản ứng liên quan trong kho 11.245+ phương trình.',
+      'Dùng khung "Tra cứu chất Offline" ngay đầu trang để nhập công thức bất kỳ và kiểm tra khối lượng mol, dãy đồng đẳng, thành phần ion và các phản ứng liên quan trong kho 11.000+ phương trình.',
       'Nhấp vào thẻ công cụ tương ứng để mở giao diện tính toán chuyên biệt.',
     ],
     example: {
@@ -138,15 +138,15 @@ export const TOOL_GUIDES = [
     href: '/lab-2d/',
     category: 'Phân hệ Chính',
     title: '6. Phòng Thí Nghiệm Ảo 2D',
-    badge: '11.245+ PƯ + 131 Bài SGK + Lọ Mất Nhãn',
+    badge: '11.000+ PƯ + 131 Bài SGK + Lọ Mất Nhãn',
     color: '#38bdf8',
-    purpose: 'Phòng thí nghiệm Hóa học 2D trực quan tốc độ cao với kho hơn 11.245 phương trình cân bằng chuẩn, 131 bài thực hành SGK, mô phỏng chuẩn độ pH, phổ UV-Vis, độ dẫn điện và trò chơi nhận biết Lọ mất nhãn.',
+    purpose: 'Phòng thí nghiệm Hóa học 2D trực quan tốc độ cao với kho hơn 11.000 phương trình cân bằng chuẩn, 131 bài thực hành SGK, mô phỏng chuẩn độ pH, phổ UV-Vis, độ dẫn điện và trò chơi nhận biết Lọ mất nhãn.',
     steps: [
       'Mở Kho Hóa Chất & Dụng Cụ bên trái (trên desktop hiển thị sẵn; trên điện thoại chạm nút "Kho"). Chọn tab Dụng cụ để thêm Cốc 250 mL, Bình tam giác, Ống nghiệm, Đèn Bunsen, Bếp khuấy từ hoặc Buret lên bàn.',
       'Chuyển sang tab Hóa chất, kéo-thả (hoặc nhấp chọn bình rồi bấm "+") để rót axit, bazơ, muối, kim loại hoặc chất chỉ thị vào bình đang chọn.',
       'Dùng thanh công cụ phía dưới (Bàn tay, Pipet, Đũa khuấy, Thìa xúc, Giấy quỳ, Bọt biển) hoặc nhấp vào bình để Rót sang bình khác, Đun nóng, Khuấy, Đậy nút, Nối ống dẫn khí 2 bình.',
       'Quan sát Bảng Thông Số Bình bên phải gồm: Thể tích, Khối lượng, Nhiệt độ, pH, Độ dẫn κ, Thông số Hóa lý Toàn diện (I, γ±, a_w, P_vap, T_b, T_f, Π) và danh sách phương trình xảy ra.',
-      'Bấm "Kho 11K+ PƯ" trên thanh tiêu đề để tra cứu 11.245+ phản ứng, lọc theo hiện tượng (Kết tủa, Sinh khí, Đun nóng, Xúc tác, Hữu cơ) và bấm "Chạy trên bàn 2D" để tự động pha chế!',
+      'Bấm "Kho 11K+ PƯ" trên thanh tiêu đề để tra cứu 11.000+ phản ứng, lọc theo hiện tượng (Kết tủa, Sinh khí, Đun nóng, Xúc tác, Hữu cơ) và bấm "Chạy trên bàn 2D" để tự động pha chế!',
       'Thử thách bản thân với nút "Lọ mất nhãn" (nhỏ thuốc thử nhận biết 6 chặng vô cơ & hữu cơ) hoặc mở "Trợ lý AI" để giải thích hiện tượng.',
     ],
     example: {
@@ -177,7 +177,7 @@ export const TOOL_GUIDES = [
       'Thao tác trong không gian 3D: kéo chuột phải / 1 ngón để xoay góc nhìn, cuộn chuột để zoom. Bật chế độ "Di chuyển" để nhấc bình lại gần bình khác rồi thả (hoặc bấm chuột giữa + lăn chuột) để nghiêng rót dòng chất lỏng 3D thực tế.',
       'Nhấp vào bình bất kỳ để mở Bảng Thông Tin Bình bên phải: theo dõi Thể tích, Nhiệt độ, pH thực tế, và mở mục "Thông số Hóa lý & Nhiệt động Toàn diện" để xem đầy đủ pH/pOH, [H⁺], lực ion I, γ±, hoạt độ nước a_w, P_vap, T_b, T_f, Π, độ dẫn κ, thế oxi hóa E_h, ρ, η, C_p và TDS.',
       'Bấm nút "Truy vấn AI (Thông số & Thao tác)" trong bảng Thông tin bình để nhận giải thích cơ chế phản ứng, nhiệt động học và đặt câu hỏi chuyên sâu ngay trên hỗn hợp hiện có.',
-      'Mở tab "Kho phản ứng" để tra cứu 11.245+ phương trình & 15.000 chuỗi 3 bước và bấm "Thử trên bàn 3D" hoặc chọn chế độ "Tự động" để xem thí nghiệm trình diễn chuẩn.',
+      'Mở tab "Kho phản ứng" để tra cứu 11.000+ phương trình & 15.000 chuỗi 3 bước và bấm "Thử trên bàn 3D" hoặc chọn chế độ "Tự động" để xem thí nghiệm trình diễn chuẩn.',
     ],
     example: {
       input: 'Thêm Bình tam giác 250 mL -> Thêm 10 mL H2O + KMnO4 + H2O2 (30%) -> Mở Bảng Thông tin bình & bấm "Truy vấn AI"',
@@ -229,13 +229,13 @@ export const TOOL_GUIDES = [
     purpose: 'Luyện phản xạ trắc nghiệm Hóa học THPT theo phong cách đấu trường game: chơi Khách 1 chạm không cần đăng ký, tạo phòng thi cùng bạn bè/lớp học, chuỗi ngày Streak và ôn lại các câu từng làm sai.',
     steps: [
       'Bấm "Chơi Khách ngay" (hoặc đăng nhập để lưu bảng xếp hạng) rồi chọn chế độ: Luyện tập Solo, Thử thách hằng ngày hoặc Tạo/Vào phòng đấu.',
-      'Chọn khối lớp / chuyên đề mục tiêu và độ khó câu hỏi (Cơ bản, Vận dụng, Vận dụng cao).',
+      'Chọn dạng bài và độ khó. Chế độ tự động dành 45–120 giây mỗi câu, tùy độ khó và độ dài. Khi luyện tập bạn có thể tắt đồng hồ.',
       'Trả lời nhanh từng câu hỏi trong thời gian đếm ngược để nhận điểm thưởng tốc độ và giữ chuỗi Combo.',
       'Sau mỗi trận, xem giải thích chi tiết từng câu và mở "Sổ tay câu sai" để làm lại đúng những kiến thức còn yếu.',
     ],
     example: {
-      input: 'Tạo phòng đấu -> Chọn chủ đề "Hóa 12 – Este & Lipit" -> 15 câu -> Gửi mã phòng cho lớp',
-      output: 'Sinh bộ đề 15 câu chuẩn kiến thức kèm bảng điểm trực tiếp và thống kê tỉ lệ đúng từng câu.',
+      input: 'Tạo phòng đấu → Chọn Thí nghiệm và an toàn → 5 câu → Gửi mã phòng cho lớp',
+      output: 'Bộ đề 5 câu kèm bảng điểm trực tiếp và thời gian đọc lời giải sau mỗi câu.',
     },
     formulas: [
       'Điểm = Điểm cơ bản + Thưởng tốc độ + Hệ số chuỗi đúng liên tiếp (Combo Streak)',
@@ -251,14 +251,14 @@ export const TOOL_GUIDES = [
     href: '/tien-ich/phuong-trinh/nhan-dien-pthh-thong-minh/',
     category: 'Phương trình',
     title: '10. Nhận Diện PTHH Thông Minh (OCR & Cân Bằng)',
-    badge: 'Quét ảnh + Kho 11.245+ PƯ',
+    badge: 'Quét ảnh + Kho 11.000+ PƯ',
     color: '#ec4899',
-    purpose: 'Chụp ảnh hoặc nhập văn bản phương trình hóa học chưa cân bằng để hệ thống tự nhận diện, cân bằng chính xác bằng đại số tuyến tính (phân số nguyên tối giản), xác định chất oxi hóa – chất khử và đối chiếu với kho 11.245+ phương trình.',
+    purpose: 'Chụp ảnh hoặc nhập văn bản phương trình hóa học chưa cân bằng để hệ thống tự nhận diện, cân bằng chính xác bằng đại số tuyến tính (phân số nguyên tối giản), xác định chất oxi hóa – chất khử và đối chiếu với kho 11.000+ phương trình.',
     steps: [
       'Cách 1 (Nhập chữ): Gõ phương trình chưa cân bằng vào ô nhập, ví dụ: KMnO4 + HCl -> KCl + MnCl2 + Cl2 + H2O (dùng -> hoặc =).',
       'Cách 2 (Quét ảnh): Tải ảnh chụp đề bài/vở ghi lên khung OCR để tự động tách phương trình hóa học.',
       'Bấm "Cân bằng & Phân tích" để nhận hệ số nguyên tối giản, kiểm tra bảo toàn từng nguyên tố, chỉ rõ chất oxi hóa, chất khử và số electron trao đổi.',
-      'Mở mục "Kho mẫu đối chiếu" bên dưới để lọc trong 11.245+ phương trình chuẩn theo công thức hoặc chủ đề và bấm "Nạp mẫu chưa cân bằng" để luyện tập.',
+      'Mở mục "Kho mẫu đối chiếu" bên dưới để lọc trong 11.000+ phương trình chuẩn theo công thức hoặc chủ đề và bấm "Nạp mẫu chưa cân bằng" để luyện tập.',
     ],
     example: {
       input: 'Cu + HNO3 -> Cu(NO3)2 + NO + H2O',
@@ -279,7 +279,7 @@ export const TOOL_GUIDES = [
     title: '11. Phân Tích & Tạo Chuỗi Phản Ứng',
     badge: '15.000 Chuỗi 3 bước + Tìm đường',
     color: '#ec4899',
-    purpose: 'Tự động viết đầy đủ phương trình, điều kiện và hiện tượng cho một sơ đồ chuyển hóa cho sẵn, HOẶC tự tìm đường chuyển hóa hóa học ngắn nhất / đủ số bước giữa hai chất bất kỳ từ kho 11.245+ phản ứng.',
+    purpose: 'Tự động viết đầy đủ phương trình, điều kiện và hiện tượng cho một sơ đồ chuyển hóa cho sẵn, HOẶC tự tìm đường chuyển hóa hóa học ngắn nhất / đủ số bước giữa hai chất bất kỳ từ kho 11.000+ phản ứng.',
     steps: [
       'Tab "Phân tích chuỗi": Nhập sơ đồ chuyển hóa cách nhau bởi dấu -> (ví dụ: Fe -> FeCl2 -> Fe(OH)2 -> Fe(OH)3 -> Fe2O3) rồi bấm Phân tích.',
       'Tab "Tạo chuỗi": Nhập Chất đầu (ví dụ: Cu), Chất cuối (ví dụ: Cu(OH)2) và Số bước tối thiểu (1–8) để hệ thống tìm đường đi có thật trong kho phản ứng.',
@@ -677,7 +677,7 @@ export const TOOL_GUIDES = [
     title: '26. Bảng Tính Tan & Tra Cứu Cặp Ion',
     badge: 'Bảng màu trực quan + Tra cặp Cation/Anion',
     color: '#10b981',
-    purpose: 'Tra cứu tức thì độ tan trong nước của các muối, bazơ và axit (Tan, Ít tan, Không tan/Kết tủa, Thủy phân) kèm màu sắc kết tủa và phương trình tạo kết tủa mẫu từ kho 11.245+ phản ứng.',
+    purpose: 'Tra cứu tức thì độ tan trong nước của các muối, bazơ và axit (Tan, Ít tan, Không tan/Kết tủa, Thủy phân) kèm màu sắc kết tủa và phương trình tạo kết tủa mẫu từ kho 11.000+ phản ứng.',
     steps: [
       'Dùng bộ chọn nhanh Cation (Ag⁺, Ba²⁺, Cu²⁺, Fe³⁺, Pb²⁺…) và Anion (Cl⁻, SO₄²⁻, CO₃²⁻, OH⁻, S²⁻…) để kiểm tra ngay độ tan và phương trình minh họa.',
       'Hoặc tra trực tiếp trên Bảng ma trận tính tan (T = tan, I = ít tan, K = kết tủa, — = không tồn tại/thủy phân).',
@@ -797,14 +797,12 @@ export const TOOL_GUIDES = [
     href: '/tien-ich/tra-cuu/doc-danh-phap/',
     category: 'Tra cứu Lý thuyết',
     title: '31. Đọc Danh Pháp Hóa Học (IUPAC & Tên Thường)',
-    badge: 'Từ điển Offline + Trợ lý AI + Audio',
+    badge: 'Tra cứu theo tên và công thức',
     color: '#10b981',
-    purpose: 'Đọc chuẩn tên IUPAC tiếng Anh (GDPT 2018), tên tiếng Việt và tên thường của bất kỳ hợp chất vô cơ hoặc hữu cơ nào — tra nhanh từ từ điển cục bộ hoặc hỏi AI với hợp chất phức tạp.',
+    purpose: 'Đối chiếu tên thường, tên tiếng Anh và công thức hóa học.',
     steps: [
-      'Nhập công thức hóa học (ví dụ: Fe2(SO4)3, NaHCO3, CH3COOC2H5, KMnO4) hoặc nhập tên gọi để tìm ngược công thức.',
-      'Xem ngay tên IUPAC chuẩn tiếng Anh (iron(III) sulfate, sodium hydrogencarbonate, ethyl ethanoate…), phiên âm cách đọc và tên thường/tên thương mại.',
-      'Bấm nút Loa (Audio) để nghe phát âm tiếng Anh chuẩn hóa học.',
-      'Nếu là hợp chất hữu cơ phức tạp chưa có trong từ điển offline, bấm "Hỏi AI đọc danh pháp" để phân tích tên hệ thống chi tiết.',
+      'Nhập tên chất hoặc công thức, chú ý chữ hoa và chữ thường.',
+      'Lọc theo nhóm chất. Khi có nhiều đồng phân, so sánh công thức cấu tạo trước khi chọn tên.',
     ],
     example: {
       input: 'Nhập "NaHCO3" hoặc "CH3COOC2H5"',

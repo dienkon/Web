@@ -15,6 +15,7 @@ import { LabMinimapHUD } from './hud/LabMinimapHUD';
 import { WaterDropletsOverlay } from './hud/WaterDropletsOverlay';
 import { SafetyPractice } from './SafetyPractice';
 import { Sheet } from '../../ui/Sheet';
+import { resumeFPSAfterUiClose } from '../../systems/input/pointerLockHelper';
 
 function taskPhase(id: string, phase?: number) {
   if (phase) return phase;
@@ -80,7 +81,10 @@ export const HUD: React.FC = () => {
         && !menuButton.current?.contains(event.target as Node)) setMenu(false);
     };
     const key = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') { setMenu(false); menuButton.current?.focus(); }
+      if (event.key === 'Escape') {
+        setMenu(false);
+        resumeFPSAfterUiClose();
+      }
     };
     window.addEventListener('pointerdown', close);
     window.addEventListener('keydown', key);
@@ -147,7 +151,7 @@ export const HUD: React.FC = () => {
         </article>)}
       </div>
     </Sheet>
-    {practice && <div className="lab-practice-layer" data-ui><SafetyPractice onClose={() => setPractice(false)} /></div>}
+    {practice && <div className="lab-practice-layer" data-ui><SafetyPractice onClose={() => { setPractice(false); resumeFPSAfterUiClose(); }} /></div>}
     <WaterDropletsOverlay active={waterEffect.active} type={waterEffect.type} />
   </>;
 };

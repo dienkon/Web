@@ -72,8 +72,12 @@ for (const { id } of programs) {
       || p.remaining > m.supplied + 1e-6 || !Number.isFinite(p.formed + p.remaining + p.solidMg))
       || e.trace.events.filter(x => x.text.startsWith('Kết quả mô hình')).length !== 1) problems.push('material');
   }
+  if(e.assay && (e.trace.drops.length!==4 || e.trace.drops.some(d=>!Number.isFinite(d.solid_g))
+    || e.trace.firstDoseMass_g===undefined)) problems.push('inspection');
+  if(e.procedure && e.steps.some((_,i)=>!e.procedure!.measurements[i] ||
+    /undefined|\b(?:NaN|Infinity)\b/.test(e.procedure!.measurements[i].text))) problems.push('missing step reading');
   if (e.trace.events.every(x => x.text.startsWith('Tiếp nhận'))) problems.push('missing observation');
-  rows.push({ id, problems, seconds: e.elapsed, minTemp, maxTemp, maxDrift, peakSolid_g: peak,
+  rows.push({ id, problems, measurements:e.procedure?.measurements, seconds: e.elapsed, minTemp, maxTemp, maxDrift, peakSolid_g: peak,
     finalSolid_g: e.sample.precipitateAmount_g ?? 0, solid: e.sample.precipitateSubstance,
     firstDoseSolid_g: e.trace.firstDoseMass_g, finalColor: e.sample.liquidColor,
     ksp: end?.ksp, initialRatio: first && first.q / first.ksp, finalRatio: end && !end.belowResolution ? end.q / end.ksp : null, belowResolution: end?.belowResolution, ph25: end?.ph,

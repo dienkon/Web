@@ -395,7 +395,9 @@ code, pre, .font-mono {
           }
           if (!/404|test-3d/.test(e.name)) {
             if (!s.includes('chemdex-theme-boot')) {
-              const themeBoot = '<script id="chemdex-theme-boot">try{var _r=localStorage.getItem("chemdex:theme"),_t=_r?(_r[0]==="\\""?JSON.parse(_r):_r):(localStorage.getItem("chemdex_doc_theme")||"dark");if(_t!=="light"&&_t!=="dark")_t="dark";var _d=document.documentElement;_d.dataset.theme=_t;_d.classList.toggle("dark",_t==="dark");_d.classList.toggle("cd-light-mode",_t==="light");_d.classList.toggle("light-mode",_t==="light");}catch(e){}</script>';
+              // Set a usable initial palette even with blocked storage or a malformed preference.
+              // Arena defaults to bright classroom light mode unless user explicitly chose dark.
+              const themeBoot = `<script id="chemdex-theme-boot">(()=>{let theme=location.pathname.startsWith("/dau-truong")?"light":"dark";try{for(const key of ["chemdex:theme","chemdex_doc_theme","chem_theme"]){const raw=localStorage.getItem(key);if(raw==="light"||raw==='"light"'){theme="light";break}if(raw==="dark"||raw==='"dark"'){theme="dark";break}}}catch{}const el=document.documentElement;el.dataset.theme=theme;el.classList.toggle("dark",theme==="dark");el.classList.toggle("cd-light-mode",theme==="light");el.classList.toggle("light-mode",theme==="light")})()</script>`;
               s = s.replace("<head>", "<head>" + themeBoot);
             }
             if (
@@ -445,13 +447,49 @@ code, pre, .font-mono {
     packageTools(output);
     // Publish only after all compilers and validation have succeeded.
     const backup = path.join(root, ".cache/build/previous");
+    const pauseBuf = new Int32Array(new SharedArrayBuffer(4));
+    function renameWithRetry(from, to) {
+      for (let attempt = 0; attempt < 6; attempt++) {
+        try {
+          fs.renameSync(from, to);
+          return;
+        } catch (err) {
+          if (attempt === 5 || !["EPERM", "EBUSY", "EACCES"].includes(err?.code)) {
+            if (["EPERM", "EBUSY", "EACCES"].includes(err?.code)) {
+              err.message += " (stop any running scripts/preview.mjs or file watcher holding dist)";
+            }
+            throw err;
+          }
+          Atomics.wait(pauseBuf, 0, 0, 150 * (attempt + 1));
+        }
+      }
+    }
     fs.rmSync(backup, { recursive: true, force: true });
-    if (fs.existsSync(dist)) fs.renameSync(dist, backup);
-    try {
-      fs.renameSync(output, dist);
-    } catch (error) {
-      if (fs.existsSync(backup)) fs.renameSync(backup, dist);
-      throw error;
+    let swapped = false;
+    if (fs.existsSync(dist)) {
+      try {
+        renameWithRetry(dist, backup);
+        try {
+          renameWithRetry(output, dist);
+          swapped = true;
+        } catch (error) {
+          if (fs.existsSync(backup)) renameWithRetry(backup, dist);
+          throw error;
+        }
+      } catch (err) {
+        if (!["EPERM", "EBUSY", "EACCES"].includes(err?.code)) throw err;
+        // Windows file watchers (IDE/AV) often hold the top-level `dist` directory handle
+        // so renaming `dist` fails with EPERM while syncing inside `dist` succeeds cleanly.
+        for (const entry of fs.readdirSync(dist)) {
+          fs.rmSync(path.join(dist, entry), { recursive: true, force: true });
+        }
+        fs.cpSync(output, dist, { recursive: true, force: true });
+        fs.rmSync(output, { recursive: true, force: true });
+        swapped = true;
+      }
+    }
+    if (!swapped) {
+      renameWithRetry(output, dist);
     }
     fs.rmSync(backup, { recursive: true, force: true });
   },

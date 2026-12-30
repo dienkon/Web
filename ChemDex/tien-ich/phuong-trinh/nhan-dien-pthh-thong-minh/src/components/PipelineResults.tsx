@@ -97,7 +97,7 @@ export const PipelineResults: React.FC<PipelineResultsProps> = ({
     setSubmittingFeedback(true);
     setFeedbackError(null);
     try {
-      const response = await fetch("/api/feedback", {
+      const response = await fetch("/api/feedback/", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({

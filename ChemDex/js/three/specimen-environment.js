@@ -1,28 +1,86 @@
 import * as THREE from 'three';
 
-// Viewing studio only. Kept separate from the scientific specimen coordinates.
+function createSoftShadowTexture() {
+  if (typeof document === 'undefined') return null;
+  const size = 256;
+  const canvas = document.createElement('canvas');
+  canvas.width = size;
+  canvas.height = size;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return null;
+
+  const grad = ctx.createRadialGradient(
+    size * 0.5,
+    size * 0.5,
+    size * 0.03,
+    size * 0.5,
+    size * 0.5,
+    size * 0.48,
+  );
+  grad.addColorStop(0, 'rgba(15, 23, 42, 0.30)');
+  grad.addColorStop(0.36, 'rgba(15, 23, 42, 0.14)');
+  grad.addColorStop(0.70, 'rgba(15, 23, 42, 0.03)');
+  grad.addColorStop(1, 'rgba(15, 23, 42, 0)');
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, size, size);
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.needsUpdate = true;
+  return tex;
+}
+
+// Seamless infinite geological studio contact shadow & shadow-catcher.
+// Zero distracting props, zero hard horizon line, strictly separate from specimen coordinates.
 export function specimenEnvironment(object, up = 'y') {
   const bounds = new THREE.Box3().setFromObject(object);
-  const size = bounds.getSize(new THREE.Vector3()), center = bounds.getCenter(new THREE.Vector3());
+  const size = bounds.getSize(new THREE.Vector3());
+  const center = bounds.getCenter(new THREE.Vector3());
+  const footprint =
+    up === 'z'
+      ? Math.max(size.x, size.y, 0.8)
+      : Math.max(size.x, size.z, 0.8);
   const scale = Math.max(size.x, size.y, size.z, 1);
-  const studio = new THREE.Group(); studio.name = 'Không gian trưng bày';
-  const material = (color, roughness = .75, metalness = 0) => new THREE.MeshStandardMaterial({ color, roughness, metalness });
-  const add = (geometry, mat, x, y, z) => {
-    const mesh = new THREE.Mesh(geometry, mat); mesh.position.set(x,y,z); mesh.receiveShadow = true; studio.add(mesh); return mesh;
-  };
-  const floor = material('#b6cbd0'), edge = material('#607f88', .35, .35), glass = material('#deedf0', .2, .1);
-  add(new THREE.BoxGeometry(scale*7,scale*.07,scale*6),floor,0,-scale*.10,0);
-  add(new THREE.CylinderGeometry(scale*.72,scale*.78,scale*.11,64),edge,0,-scale*.02,0);
-  add(new THREE.CylinderGeometry(scale*.69,scale*.69,scale*.035,64),glass,0,scale*.05,0);
-  add(new THREE.BoxGeometry(scale*7,scale*3,scale*.07),material('#cfdee0'),0,scale*1.4,-scale*2.8);
-  // Rack and sealed sample containers provide scale cues without depicting reagents.
-  add(new THREE.BoxGeometry(scale*.9,scale*.06,scale*.35),edge,scale*1.55,0,-scale*.9);
-  for (let i=0;i<4;i++) {
-    add(new THREE.CylinderGeometry(scale*.07,scale*.07,scale*.36,20),glass,scale*(1.25+i*.2),scale*.20,-scale*.9);
-    add(new THREE.CylinderGeometry(scale*.077,scale*.077,scale*.035,20),material('#438999'),scale*(1.25+i*.2),scale*.40,-scale*.9);
+
+  const studio = new THREE.Group();
+  studio.name = 'Phông trưng bày khoáng vật';
+
+  // Soft radial ambient-occlusion contact shadow directly under specimen footprint
+  const shadowTex = createSoftShadowTexture();
+  if (shadowTex) {
+    const contactGeo = new THREE.PlaneGeometry(footprint * 2.05, footprint * 2.05);
+    contactGeo.rotateX(-Math.PI / 2);
+    const contactMat = new THREE.MeshBasicMaterial({
+      map: shadowTex,
+      transparent: true,
+      depthWrite: false,
+      opacity: 0.78,
+    });
+    const contactMesh = new THREE.Mesh(contactGeo, contactMat);
+    contactMesh.position.set(0, -0.004 * scale, 0);
+    studio.add(contactMesh);
   }
-  if (up === 'z') { studio.rotation.x = Math.PI/2; studio.position.set(center.x,center.y,bounds.min.z-scale*.10); }
-  else studio.position.set(center.x,bounds.min.y-scale*.10,center.z);
-  studio.userData.interpretation = 'Illustrative display studio; not part of crystal geometry or measured specimen.';
+
+  // Seamless directional shadow-catcher plane (invisible outside cast shadow -> infinite cyclorama!)
+  const shadowReceiverGeo = new THREE.CircleGeometry(scale * 3.2, 48);
+  shadowReceiverGeo.rotateX(-Math.PI / 2);
+  const shadowReceiverMat = new THREE.ShadowMaterial({
+    color: '#0f172a',
+    opacity: 0.20,
+  });
+  const shadowReceiver = new THREE.Mesh(shadowReceiverGeo, shadowReceiverMat);
+  shadowReceiver.receiveShadow = true;
+  shadowReceiver.position.set(0, -0.001 * scale, 0);
+  studio.add(shadowReceiver);
+
+  if (up === 'z') {
+    studio.rotation.x = Math.PI / 2;
+    studio.position.set(center.x, center.y, bounds.min.z - scale * 0.008);
+  } else {
+    studio.position.set(center.x, bounds.min.y - scale * 0.008, center.z);
+  }
+
+  studio.userData.interpretation =
+    'Seamless geological studio contact shadow catcher; not part of measured crystal coordinates or specimen geometry.';
   return studio;
 }

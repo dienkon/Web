@@ -1,5 +1,7 @@
 import type { BenchPrepState, BenchSpecimenPiece } from '../types/chemistry';
-import { getSolidMechanicalProfile, type SpecimenBendShape } from '../science/solidMechanicalProfile';
+import { Euler, type Vector3 } from 'three';
+import { getSolidMorphology } from '../data/chemicals';
+import { createShapedMetalGeometry, getSolidMechanicalProfile, type SpecimenBendShape } from '../science/solidMechanicalProfile';
 import {
   createInitialSpecimenPolygon,
   slicePolygonByLine,
@@ -10,6 +12,48 @@ import {
 export const PREP_PAD_HALF_X = 0.62;
 export const PREP_PAD_HALF_Z = 0.40;
 export const MAX_PREP_PIECES = 14;
+export const METAL_TILE_SCALE=.92;
+export function metalTileRotation(shape:SpecimenBendShape):[number,number,number] {
+  return shape==='coil'?[.18,.4,0]:[Math.PI/2,0,.12];
+}
+
+// Project the same arc-length samples as the extruded mesh onto the cutting tile.
+const footprints=new Map<string,Vec2[]>();
+export function metalFootprint(piece:BenchSpecimenPiece,meshPath?:Vector3[]) {
+  const key=[piece.formula,piece.shape,piece.bendAmount,piece.lengthScale].join('|');
+  let points=footprints.get(key);
+  if(!points) {
+    const mesh=meshPath?null:createShapedMetalGeometry(getSolidMorphology(piece.formula),piece.shape,piece.bendAmount,piece.lengthScale);
+    const path:Vector3[]=meshPath??mesh!.userData.specimenPath;
+    const rotation=new Euler(...metalTileRotation(piece.shape));
+    points=path.map(p=>{
+      const q=p.clone().applyEuler(rotation);
+      return [q.x*METAL_TILE_SCALE,q.z*METAL_TILE_SCALE] as Vec2;
+    });
+    mesh?.dispose();
+    if(footprints.size>=48) footprints.delete(footprints.keys().next().value!);
+    footprints.set(key,points);
+  }
+  return points;
+}
+function metalCut(piece:BenchSpecimenPiece,start:Vec2,dx:number,dz:number,scale:number) {
+  const angle=piece.rotationY??0, c=Math.cos(angle)/scale, s=Math.sin(angle)/scale;
+  const x=start[0]-piece.localOffset[0], z=start[1]-piece.localOffset[1];
+  const ax=x*c-z*s, az=x*s+z*c, bx=dx*c-dz*s, bz=dx*s+dz*c;
+  const path=metalFootprint(piece);
+  let first=Infinity,ratio=0;
+  for(let i=1;i<path.length;i++){
+    const [px,pz]=path[i-1], vx=path[i][0]-px,vz=path[i][1]-pz;
+    const det=bx*vz-bz*vx;
+    if(Math.abs(det)<1e-9) continue;
+    const t=((px-ax)*vz-(pz-az)*vx)/det, u=((px-ax)*bz-(pz-az)*bx)/det;
+    if(t>=0 && t<=1 && u>=0 && u<=1 && t<first) {
+      first=t;
+      ratio=(i-1+u)/(path.length-1);
+    }
+  }
+  return Number.isFinite(first)?{ratio,point:[start[0]+first*dx,start[1]+first*dz] as Vec2}:null;
+}
 const MAX_UNDO_STEPS = 12;
 
 export function clampPadOffset(x: number, z: number): [number, number] {
@@ -168,7 +212,7 @@ export function cutSpecimenOnBench(
     pieceA = {
       ...source,
       mass_g: rawMassA,
-      lengthScale: Math.max(0.32, Math.min(1.0, curLen * Math.max(0.42, clampedRatio))),
+      lengthScale: curLen * rawMassA / source.mass_g,
       localOffset: clampPadOffset(source.localOffset[0] - nx * sep * 0.55, source.localOffset[1] - nz * sep * 0.55),
       cutCount: source.cutCount + 1,
       freshCutAt_ms: now_ms,
@@ -180,7 +224,7 @@ export function cutSpecimenOnBench(
       ...source,
       id: `spec_${now_ms}_${Math.random().toString(36).slice(2, 7)}`,
       mass_g: rawMassB,
-      lengthScale: Math.max(0.32, Math.min(1.0, curLen * Math.max(0.42, 1 - clampedRatio))),
+      lengthScale: curLen * rawMassB / source.mass_g,
       localOffset: clampPadOffset(source.localOffset[0] + nx * sep * 0.65, source.localOffset[1] + nz * sep * 0.65),
       cutCount: source.cutCount + 1,
       freshCutAt_ms: now_ms,
@@ -241,7 +285,7 @@ export function sliceBenchAlongLine(
   let lastShavingsKind: 'metal_snip' | 'crystal_chips' | 'soft_slice' = 'soft_slice';
 
   for (const source of prep.pieces) {
-    if (nextPieces.length + (prep.pieces.length - nextPieces.length) + cutsMade >= MAX_PREP_PIECES) {
+    if (prep.pieces.length + cutsMade >= MAX_PREP_PIECES) {
       nextPieces.push(source);
       continue;
     }
@@ -325,15 +369,12 @@ export function sliceBenchAlongLine(
       lastShavingsColor = profile.freshCutColor;
       lastShavingsKind = shavingsKindFor(source.formula);
     } else {
-      // Ductile bar/ribbon/wire: check if drag line passes through its bounding footprint
-      const hitRadius = scale * (0.72 + 0.35 * (source.lengthScale ?? 1.0));
-      if (distToSeg > hitRadius) {
+      const hit=metalCut(source,lineStart,segDx,segDz,scale);
+      if(!hit) {
         nextPieces.push(source);
         continue;
       }
-      // Compute proportional split position along the wire's local X axis
-      const signedOffset = (nearX - source.localOffset[0]) / Math.max(0.08, hitRadius);
-      const ratio = Math.max(0.22, Math.min(0.78, 0.5 + signedOffset * 0.38));
+      const ratio=hit.ratio;
       const massA = Math.round(source.mass_g * ratio * 10000) / 10000;
       const massB = Math.round((source.mass_g - massA) * 10000) / 10000;
       if (massA < profile.minPieceMass_g - 1e-9 || massB < profile.minPieceMass_g - 1e-9) {
@@ -348,7 +389,7 @@ export function sliceBenchAlongLine(
       const pieceA: BenchSpecimenPiece = {
         ...source,
         mass_g: massA,
-        lengthScale: Math.max(0.32, Math.min(1.0, curLen * Math.max(0.42, ratio))),
+        lengthScale: curLen * massA / source.mass_g,
         localOffset: clampPadOffset(source.localOffset[0] + nx * sep * 0.55, source.localOffset[1] + nz * sep * 0.55),
         cutCount: source.cutCount + 1,
         freshCutAt_ms: now_ms,
@@ -359,7 +400,7 @@ export function sliceBenchAlongLine(
         ...source,
         id: `spec_${now_ms}_${cutsMade}_${Math.random().toString(36).slice(2, 6)}`,
         mass_g: massB,
-        lengthScale: Math.max(0.32, Math.min(1.0, curLen * Math.max(0.42, 1 - ratio))),
+        lengthScale: curLen * massB / source.mass_g,
         localOffset: clampPadOffset(source.localOffset[0] - nx * sep * 0.55, source.localOffset[1] - nz * sep * 0.55),
         cutCount: source.cutCount + 1,
         freshCutAt_ms: now_ms,
@@ -370,7 +411,7 @@ export function sliceBenchAlongLine(
       cutsMade++;
       lastKind = 'cut';
       lastPieceId = pieceB.id;
-      lastHitPos = [nearX, nearZ];
+      lastHitPos = hit.point;
       lastShavingsColor = profile.freshCutColor;
       lastShavingsKind = shavingsKindFor(source.formula);
     }

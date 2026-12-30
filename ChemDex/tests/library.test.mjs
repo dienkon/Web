@@ -120,3 +120,64 @@ test('library search handles Vietnamese accents, molecular subscripts and combin
   assert.deepEqual(filterLibraryDocs(docs,'H₂O').map(d=>d.id),['chat-nuoc']);
   assert.deepEqual(find('nonexistent molecule 987654'),[]);
 });
+
+test('neutral nitrogen dioxide and nitrite have distinct models, lessons and references', () => {
+  const read = file => JSON.parse(fs.readFileSync(file, 'utf8'));
+  const gas = read('shared/structure-catalog.generated.json').find(row=>row.id==='lab3d-label-NO2');
+  const links = read('shared/library-links.generated.json');
+  const refs = read('shared/study-references.generated.json').formulas;
+  assert.notEqual(gas.kind,'ion');
+  assert.notEqual(gas.cid,946);
+  assert.notEqual(links[gas.id],links['cid-946']);
+  assert.equal(refs.NO2,links[gas.id]);
+  assert.equal(refs['NO2-'],links['cid-946']);
+  const nitrite = read(documentFile(docs.find(d=>d.id===links['cid-946'])));
+  assert.equal(nitrite.chemicalFormula,'NO₂⁻');
+  assert.deepEqual(nitrite.substanceIds,['cid-946']);
+  assert.doesNotMatch(nitrite.content,/NO2\(g\)/);
+});
+
+test('all curated ions use charged study-reference keys, charged dossier captions, accurate molar masses, and direct subject links', () => {
+  const read = file => JSON.parse(fs.readFileSync(file, 'utf8'));
+  const weights = new Map(read('shared/elements.json').map(e => [e.symbol, e.mass]));
+  const compounds = read('shared/compounds.json');
+  const links = read('shared/library-links.generated.json');
+  const refs = read('shared/study-references.generated.json').formulas;
+  const coverage = read('shared/library-coverage.generated.json');
+
+  // 1. Molar mass check across all curated compounds (catches CsCl 36.45 regression)
+  for (const c of compounds) {
+    if (c.material || typeof c.molarMass !== 'number') continue;
+    const counts = parseFormula(c.formula);
+    const expected = Object.entries(counts).reduce((sum, [el, n]) => sum + weights.get(el) * n, 0);
+    assert.ok(Math.abs(c.molarMass - expected) < 0.5, `${c.id} (${c.formula}): molarMass ${c.molarMass} != ${expected.toFixed(3)}`);
+    assert.equal(new Set(c.aliases ?? []).size, (c.aliases ?? []).length, `${c.id} aliases must not repeat`);
+  }
+
+  // 2. All 7 curated ions carry charged keys and charged captions without uncharged Hill-key collisions
+  const ionCases = [
+    ['cid-769', 'HCO3-', 'CHO3', 'HCO₃⁻'],
+    ['cid-19660', 'CO3^2-', 'CO3', 'CO₃²⁻'],
+    ['cid-1117', 'SO4^2-', 'O4S', 'SO₄²⁻'],
+    ['cid-223', 'NH4+', 'H4N', 'NH₄⁺'],
+    ['cid-961', 'OH-', 'HO', 'OH⁻'],
+    ['cid-943', 'NO3-', 'NO3', 'NO₃⁻'],
+    ['cid-946', 'NO2-', null, 'NO₂⁻'],
+  ];
+  for (const [id, chargedKey, forbiddenNeutralKey, pretty] of ionCases) {
+    assert.equal(refs[chargedKey], links[id], `${id} charged study-reference key ${chargedKey}`);
+    if (forbiddenNeutralKey) {
+      assert.notEqual(refs[forbiddenNeutralKey], links[id], `${id} must not claim uncharged key ${forbiddenNeutralKey}`);
+    }
+    const meta = docs.find(d => d.id === links[id]);
+    assert.equal(meta.chemicalFormula, pretty, `${id} chemicalFormula`);
+    const full = read(documentFile(meta));
+    assert.doesNotMatch(full.content, /Ion [^\n(]+\((?:CHO3|CO3|O4S|H4N|HO|NO3|NO2)\)/, `${id} content caption must show charge`);
+    assert.doesNotMatch(full.editorialEvidence?.story?.reason ?? '', /\((?:CHO3|CO3|O4S|H4N|HO|NO3|NO2)\)/, `${id} editorialEvidence must show charge`);
+  }
+
+  // 3. Every covered subject ID has an explicit direct link in its primary article
+  const byId = new Map(docs.map(d => [d.id, d]));
+  const indirect = coverage.subjects.filter(s => !(byId.get(s.primaryArticleId)?.substanceIds ?? []).includes(s.id));
+  assert.deepEqual(indirect, [], 'All 1,561 subjects must be explicitly linked via substanceIds');
+});

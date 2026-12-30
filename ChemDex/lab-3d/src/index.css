@@ -359,3 +359,60 @@ html[data-theme="dark"] .lab-performance-details {
   border-color: #334155 !important;
   color: #e2e8f0 !important;
 }
+/* Inventory controls sit above a moving scene. Keep their surfaces opaque. */
+.lab-inventory-tabs {
+  --strip: #f1f5f9;
+  --ink: #334155;
+  --selected: #fff;
+  --accent: #075985;
+  --edge: #0369a1;
+  --hover: #e0f2fe;
+  background: var(--strip);
+}
+html[data-theme="dark"] .lab-inventory-tabs {
+  --strip: #17253b;
+  --ink: #cbd5e1;
+  --selected: #111c2e;
+  --accent: #e0f2fe;
+  --edge: #38bdf8;
+  --hover: #234464;
+}
+.lab-app .lab-inventory-tabs button {
+  min-height: 40px;
+  color: var(--ink) !important;
+  background: transparent !important;
+  border-bottom: 2px solid transparent;
+}
+.lab-app .lab-inventory-tabs button:hover { background: var(--hover) !important; }
+.lab-app .lab-inventory-tabs button[aria-pressed="true"] {
+  color: var(--accent) !important;
+  border-bottom-color: var(--edge) !important;
+  background: var(--selected) !important;
+}
+.lab-inventory-tabs button:focus-visible, .lab-lessons :focus-visible {
+  outline: 2px solid #0284c7;
+  outline-offset: -2px;
+}
+@media (pointer: coarse) {
+  .lab-inventory-tabs button { min-height: 44px; min-width: 44px; letter-spacing: 0; }
+}
+html[data-theme="dark"] .lab-app {
+  & :is(.bg-white\/88,.bg-white\/92,.lab-measurement-palette summary) {
+    background: #17253b !important;
+    color: #e2e8f0 !important;
+    border-color: #475569 !important;
+  }
+  & :is(.bg-white\/88,.bg-white\/92) :is(.text-slate-500,.text-slate-600),
+  & :is(.bg-white\/88,.bg-white\/92).text-slate-600 { color:#cbd5e1 !important; }
+  & .lab-lessons :is(.text-teal-700,.text-teal-800,.text-teal-900,.text-emerald-700,.text-emerald-800) { color:#99f6e4 !important; }
+  & .lab-lessons :is(.text-cyan-700,.text-cyan-800,.text-cyan-900,.text-blue-700,.text-indigo-600) { color:#bae6fd !important; }
+  & .lab-lessons :is(.bg-cyan-100,.bg-teal-100,.bg-emerald-100) { background:#134e4a !important; color:#ccfbf1 !important; }
+  & .lab-lessons :is(.text-amber-700,.text-amber-800,.text-amber-900,.text-orange-800) { color:#fde68a !important; }
+  & .lab-lessons :is(.text-red-700,.text-red-800,.text-rose-700) { color:#fecdd3 !important; }
+  & .lab-lessons button:not([aria-pressed="true"]):is(.bg-white,.bg-slate-50,.text-slate-600):hover {
+    background:#234464 !important;
+    color:#f0f9ff !important;
+  }
+  & .lab-lessons button[aria-pressed="true"] { box-shadow: inset 0 -2px #5eead4; }
+  & .lab-lessons :is(.text-slate-400,.text-slate-500,.text-slate-600) { color:#cbd5e1 !important; }
+}

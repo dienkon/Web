@@ -1,3 +1,5 @@
+import { moderateText } from "../../../shared/communityModeration";
+import { questionImage } from "../../../shared/questionImage";
 import React, { useState, useEffect, useRef } from "react";
 import { auth, db, loginWithGoogle, logout } from "../lib/firebase";
 import {
@@ -167,6 +169,7 @@ function AccountCommunity({
     action: "chat" | "moderate" | "search-posts",
     payload: Record<string, unknown>,
   ): Promise<T> => {
+    if (action === "moderate") return moderateText(payload.text) as T;
     const response = await fetch(COMMUNITY_API, {
       method: "POST",
       headers: {
@@ -179,7 +182,8 @@ function AccountCommunity({
     const data = await response.json().catch(() => ({}));
 
     if (!response.ok) {
-      throw new Error(data?.error || `Community API lỗi ${response.status}`);
+      const message = typeof data?.error === "string" ? data.error : data?.error?.message;
+      throw new Error(typeof message === "string" ? message : "Dịch vụ đang bận. Vui lòng thử lại sau.");
     }
 
     return data as T;
@@ -258,9 +262,16 @@ function AccountCommunity({
 
   // Toast Notice State
   const [toastMessage, setToastMessage] = useState<string | null>(null);
+  const toastTimerRef = useRef<number | null>(null);
   const showToast = (msg: string) => {
+    if (toastTimerRef.current !== null) {
+      window.clearTimeout(toastTimerRef.current);
+    }
     setToastMessage(msg);
-    setTimeout(() => setToastMessage(null), 3000);
+    toastTimerRef.current = window.setTimeout(() => {
+      setToastMessage(null);
+      toastTimerRef.current = null;
+    }, 3000);
   };
 
   // Edit Post State
@@ -284,12 +295,14 @@ function AccountCommunity({
     if (postAiHints[post.id]?.loading) return;
     setPostAiHints((prev) => ({ ...prev, [post.id]: { loading: true } }));
     try {
+      const image = post.imageUrls?.[0] || (post.imageUrl && isImageUrl(post.imageUrl) ? post.imageUrl : "");
       const res = await callCommunityApi<CommunityChatResponse>('chat', {
-        message: `Hãy gợi ý ngắn gọn hướng giải bài hóa học sau (nêu bước chính, công thức/phương trình cần dùng theo danh pháp IUPAC GDPT 2018, không dài dòng):\n\n${post.content}`,
+        image: image ? await questionImage(image) : undefined,
+        messages: [{role:"user", content: `Hãy gợi ý ngắn gọn hướng giải bài hóa học sau (nêu bước chính, công thức/phương trình cần dùng theo danh pháp IUPAC GDPT 2018, không dài dòng):\n\n${post.content}` }],
       });
       setPostAiHints((prev) => ({ ...prev, [post.id]: { loading: false, text: res.text || 'ChemAI chưa có gợi ý cho câu này.' } }));
     } catch (err: any) {
-      setPostAiHints((prev) => ({ ...prev, [post.id]: { loading: false, error: err?.message || 'Không kết nối được ChemAI. Hãy thử mở tab Trợ lý AI.' } }));
+      setPostAiHints((prev) => ({ ...prev, [post.id]: { loading: false, error: err?.name === 'EncodingError' ? 'Chưa đọc được ảnh. Hãy nhập đề bằng chữ hoặc thử lại.' : err?.message || 'Chưa kết nối được. Vui lòng thử lại.' } }));
     }
   };
 
@@ -798,7 +811,7 @@ function AccountCommunity({
     }
   }, [chatMessages, activeTab]);
 
-  // Create Post with AI Moderation
+  // Create Post with local moderation
   const handleCreatePost = async () => {
     if (posting.current || !user || auth.currentUser?.uid !== user.uid) return;
     posting.current = true;
@@ -906,7 +919,7 @@ function AccountCommunity({
     }
   };
 
-  // Comment on Post with AI Moderation
+  // Comment on Post with local moderation
   const handleComment = async (postId: string) => {
     if (!user) return alert("Vui lòng đăng nhập để bình luận!");
     const text = commentText[postId]?.trim();
@@ -1275,7 +1288,7 @@ function AccountCommunity({
     setIsUploading(false);
   };
 
-  // Edit Comment / Reply with AI Moderation
+  // Edit Comment / Reply with local moderation
   const handleSaveEditComment = async () => {
     if (!editingComment || !user) return;
     const {
@@ -2278,9 +2291,8 @@ function AccountCommunity({
 
                     <button
                       type="button"
-                      onClick={() => handleAskAiHintForPost(post)}
+                      title="Gửi nội dung và ảnh đầu tiên của bài cho ChemAI để gợi ý" onClick={() => handleAskAiHintForPost(post)}
                       className="flex items-center gap-1 text-xs font-bold text-amber-300 hover:text-amber-200 transition px-2.5 py-1.5 rounded-lg bg-amber-500/10 border border-amber-500/30 hover:bg-amber-500/20"
-                      title="Gọi ChemAI gợi ý hướng giải nhanh"
                     >
                       <Sparkles size={14} />
                       <span className="hidden sm:inline">{postAiHints[post.id]?.loading ? 'Đang gợi ý...' : 'Gợi ý ChemAI'}</span>
@@ -2305,7 +2317,7 @@ function AccountCommunity({
                     {postAiHints[post.id].loading ? (
                       <div className="text-slate-300 animate-pulse">ChemAI đang phân tích đề bài và lập hướng giải...</div>
                     ) : postAiHints[post.id].error ? (
-                      <div className="text-rose-300">{postAiHints[post.id].error}</div>
+                      <div className="text-rose-800 dark:text-rose-200">{postAiHints[post.id].error}</div>
                     ) : (
                       <div className="prose prose-invert prose-xs max-w-none leading-relaxed">
                         <Markdown remarkPlugins={[remarkGfm, remarkMath]} rehypePlugins={[rehypeKatex]}>{postAiHints[post.id].text || ''}</Markdown>
@@ -3187,7 +3199,7 @@ function AccountCommunity({
                               </div>
                             )}
                             <textarea
-                              placeholder="Viết bình luận (AI kiểm duyệt)..."
+                              placeholder="Viết bình luận…"
                               value={commentText[post.id] || ""}
                               onChange={(e) =>
                                 setCommentText({
@@ -4386,7 +4398,7 @@ function AccountCommunity({
                                     </div>
                                   )}
                                 <textarea
-                                  placeholder="Viết bình luận (AI kiểm duyệt)..."
+                                  placeholder="Viết bình luận…"
                                   value={commentText[post.id] || ""}
                                   onChange={(e) =>
                                     setCommentText({

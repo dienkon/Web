@@ -73,8 +73,8 @@ export default function RoomCreator() {
         <div className="space-y-10">
           {/* Game Mode */}
           <div>
-            <h3 className="text-sm font-bold uppercase tracking-widest text-slate-500 dark:text-slate-400 flex items-center gap-2 mb-6">
-              <Beaker size={18} className="text-cyan-400" />
+            <h3 className="text-sm font-bold uppercase tracking-widest text-slate-600 dark:text-slate-400 flex items-center gap-2 mb-6">
+              <Beaker size={18} className="text-blue-600 dark:text-cyan-400" />
               Chọn Minigame
             </h3>
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
@@ -85,22 +85,22 @@ export default function RoomCreator() {
                   onClick={() => setMode(g.id as GameMode)}
                   className={`p-4 rounded-2xl border text-left transition-all ${
                     mode === g.id 
-                      ? (g.id === 'ranked_mixed' ? 'border-amber-500 bg-amber-500/10 shadow-[0_0_15px_rgba(245,158,11,0.2)]' : 'border-cyan-500 bg-cyan-500/10 shadow-[0_0_15px_rgba(34,211,238,0.15)]') 
-                      : (g.id === 'ranked_mixed' ? 'border-amber-200/50 dark:border-amber-900/30 bg-amber-50/50 dark:bg-amber-900/10 hover:border-amber-300 hover:bg-amber-100/50 dark:hover:border-amber-700' : 'border-slate-200 dark:border-slate-700 hover:border-slate-300 dark:hover:border-slate-600 bg-slate-100/40 dark:bg-slate-800/40 hover:bg-slate-100 dark:hover:bg-slate-800')
+                      ? (g.id === 'ranked_mixed' ? 'border-amber-500 bg-amber-50 dark:bg-amber-500/10 shadow-[0_0_15px_rgba(245,158,11,0.18)]' : 'border-blue-600 dark:border-cyan-500 bg-blue-50 dark:bg-cyan-500/10 shadow-[0_0_15px_rgba(37,99,235,0.15)]') 
+                      : (g.id === 'ranked_mixed' ? 'border-amber-200/80 dark:border-amber-900/30 bg-amber-50/50 dark:bg-amber-900/10 hover:border-amber-400 hover:bg-amber-100/50 dark:hover:border-amber-700' : 'border-slate-200 dark:border-slate-700 hover:border-blue-300 dark:hover:border-slate-600 bg-slate-50/70 dark:bg-slate-800/40 hover:bg-slate-100 dark:hover:bg-slate-800')
                   }`}
                 >
                   <div className="flex items-center justify-between mb-1">
-                    <span className={`font-bold text-base ${mode === g.id ? (g.id === 'ranked_mixed' ? 'text-amber-500' : 'text-cyan-400') : (g.id === 'ranked_mixed' ? 'text-amber-600 dark:text-amber-400' : 'text-slate-800 dark:text-slate-100')}`}>
+                    <span className={`font-bold text-base ${mode === g.id ? (g.id === 'ranked_mixed' ? 'text-amber-700 dark:text-amber-400' : 'text-blue-700 dark:text-cyan-400') : (g.id === 'ranked_mixed' ? 'text-amber-700 dark:text-amber-400' : 'text-slate-900 dark:text-slate-100')}`}>
                       {g.name}
                     </span>
                     {g.isNew && (
-                      <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-emerald-500 text-white uppercase">
+                      <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-emerald-600 text-white uppercase">
                         Mới
                       </span>
                     )}
                   </div>
-                  <div className="text-xs text-slate-500 line-clamp-1">{g.description}</div>
-                  <div className="text-[11px] font-semibold text-cyan-600 dark:text-cyan-400 mt-1">{g.subjectName} • {g.gradeText}</div>
+                  <div className="text-xs text-slate-600 dark:text-slate-400 line-clamp-1">{g.description}</div>
+                  <div className="text-[11px] font-semibold text-blue-700 dark:text-cyan-400 mt-1">{g.subjectName} • {g.gradeText}</div>
                 </button>
               ))}
             </div>
@@ -111,14 +111,14 @@ export default function RoomCreator() {
             <>
               <hr className="border-slate-200/50 dark:border-slate-700/50" />
               <div>
-                <h3 className="text-sm font-bold uppercase tracking-widest text-slate-500 dark:text-slate-400 flex items-center gap-2 mb-6">
-                  <Settings size={18} className="text-cyan-400" />
+                <h3 className="text-sm font-bold uppercase tracking-widest text-slate-600 dark:text-slate-400 flex items-center gap-2 mb-6">
+                  <Settings size={18} className="text-blue-600 dark:text-cyan-400" />
                   Tùy chỉnh trận đấu
                 </h3>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
                   <div>
-                    <label className="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-3">Độ khó</label>
-                    <div className="flex bg-white/50 dark:bg-slate-900/50 rounded-xl p-1 border border-slate-200 dark:border-slate-700">
+                    <label className="block text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-400 mb-3">Độ khó</label>
+                    <div className="flex bg-slate-50 dark:bg-slate-900/50 rounded-xl p-1 border border-slate-200 dark:border-slate-700">
                       {['easy', 'medium', 'hard', 'random'].map(level => (
                         <button
                           key={level}
@@ -126,11 +126,11 @@ export default function RoomCreator() {
                           onClick={() => setDifficulty(level as Difficulty)}
                           className={`flex-1 capitalize py-2.5 rounded-lg text-sm font-bold transition-colors ${
                             difficulty === level 
-                              ? level === 'easy' ? 'bg-green-500/20 text-green-400 shadow-sm' 
-                                : level === 'medium' ? 'bg-yellow-500/20 text-yellow-400 shadow-sm'
-                                : level === 'hard' ? 'bg-red-500/20 text-red-400 shadow-sm'
-                                : 'bg-purple-500/20 text-purple-400 shadow-sm'
-                              : 'text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800'
+                              ? level === 'easy' ? 'bg-emerald-100 dark:bg-emerald-500/20 text-emerald-800 dark:text-emerald-400 shadow-sm' 
+                                : level === 'medium' ? 'bg-amber-100 dark:bg-amber-500/20 text-amber-800 dark:text-amber-400 shadow-sm'
+                                : level === 'hard' ? 'bg-rose-100 dark:bg-rose-500/20 text-rose-800 dark:text-rose-400 shadow-sm'
+                                : 'bg-violet-100 dark:bg-violet-500/20 text-violet-800 dark:text-violet-400 shadow-sm'
+                              : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800'
                           }`}
                         >
                           {level === 'easy' ? 'Dễ' : level === 'medium' ? 'Trung bình' : level === 'hard' ? 'Khó' : 'Ngẫu nhiên'}
@@ -140,8 +140,8 @@ export default function RoomCreator() {
                   </div>
 
                   <div>
-                    <label className="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-3">
-                      Số màn chơi: <span className="text-cyan-400 font-black">{totalRounds}</span> / 15 màn
+                    <label className="block text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-400 mb-3">
+                      Số màn chơi: <span className="text-blue-700 dark:text-cyan-400 font-black">{totalRounds}</span> / 15 màn
                     </label>
                     <div className="flex items-center gap-4 bg-white/50 dark:bg-slate-900/50 rounded-xl p-3 border border-slate-200 dark:border-slate-700">
                       <button
@@ -177,9 +177,9 @@ export default function RoomCreator() {
 
           {/* Room Size */}
           <div>
-            <h3 className="text-sm font-bold uppercase tracking-widest text-slate-500 dark:text-slate-400 flex items-center gap-2 mb-6">
-              <Users size={18} className="text-cyan-400" />
-              Số lượng người chơi tối đa: <span className="text-cyan-400 font-black">{maxPlayers}</span> / 20 người
+            <h3 className="text-sm font-bold uppercase tracking-widest text-slate-600 dark:text-slate-400 flex items-center gap-2 mb-6">
+              <Users size={18} className="text-blue-600 dark:text-cyan-400" />
+              Số lượng người chơi tối đa: <span className="text-blue-700 dark:text-cyan-400 font-black">{maxPlayers}</span> / 20 người
             </h3>
             <div className="flex items-center gap-4 bg-white/50 dark:bg-slate-900/50 rounded-xl p-3 border border-slate-200 dark:border-slate-700 max-w-md">
               <button
@@ -215,7 +215,7 @@ export default function RoomCreator() {
                 Quy định thời gian phòng ghép đấu
               </div>
               <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
-                Thời gian mỗi câu được tự động tính toán theo mức độ khó của câu hỏi (<strong>Tối thiểu 45 giây — Tối đa 2 phút / 120s</strong>). Câu hỏi dễ có 45s - 50s, trung bình 60s - 75s, câu khó 90s - 120s giúp các đấu thủ có đủ thời gian cân bằng và suy luận logic.
+                Mỗi câu có <strong>45–120 giây</strong> tùy dạng bài và độ khó. Đề dài được cộng thời gian đọc cả câu hỏi và các lựa chọn, tối đa 120 giây.
               </p>
               <p className="text-[11px] text-slate-500 dark:text-slate-400">
                 💡 <em>Lưu ý: Tùy chỉnh thời gian thi đấu tự do hoặc không giới hạn thời gian chỉ áp dụng trong chế độ <Link to="/practice" className="text-cyan-500 underline font-semibold hover:text-cyan-400">Luyện Tập Solo</Link>.</em>

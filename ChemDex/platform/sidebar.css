@@ -51,6 +51,7 @@
   .chemdex-shell { --cd-mobile-header-height:48px; }
   .chemdex-shell body { padding-left:0; padding-top:48px; min-height:100dvh; }
   #chemdex-sidebar { width:268px; max-width:86vw; transform:translateX(-100%); visibility:hidden; transition:transform .18s,visibility .18s; }
+  html:not(.cd-menu-open) #chemdex-sidebar { pointer-events:none; }
   .cd-menu-open #chemdex-sidebar { transform:none; visibility:visible; }
   .cd-mobile-bar { display:flex; align-items:center; justify-content:space-between; position:fixed; top:0; left:0; z-index:6000; width:100%; height:48px; padding:0 10px 0 8px; border-bottom:1px solid #334155; background:#1e293bf5; backdrop-filter:blur(12px); box-sizing:border-box; }
   .cd-mobile-toggle { display:inline-flex; align-items:center; gap:10px; height:40px; padding:0 10px; border:0; border-radius:9px; color:#7dd3fc; background:transparent; font:700 14px 'Manrope',system-ui,sans-serif; cursor:pointer; }
@@ -98,7 +99,9 @@
 .chemdex-shell body[data-cd-standalone] { color:#e2e8f0; background:#0f172a; padding-right:20px; padding-top:24px; padding-bottom:24px; }
 html[data-theme="light"].chemdex-shell body[data-cd-standalone] { color:#0f172a; background:#f8fafc; }
 .chemdex-shell body[data-cd-standalone] :is(#root) > main { margin:auto; }
-.chemdex-shell body[data-cd-standalone] :is(#root) > a.fixed { display:none; }
+.chemdex-shell body[data-cd-standalone] #root { max-width:100%; min-width:0; }
+.chemdex-shell body[data-cd-standalone] #root main { min-width:0; }
+
 html[data-theme="dark"].chemdex-shell [data-cd-standalone] .glass-effect,
 html[data-theme="dark"].chemdex-shell [data-cd-standalone] .bg-white,
 html[data-theme="dark"].chemdex-shell [data-cd-standalone] .bg-white\/90,
@@ -682,6 +685,10 @@ html[data-vt-kind="view-switch"]::view-transition-new(root) {
     display 0.24s allow-discrete,
     overlay 0.24s allow-discrete;
 }
+#quick-search:not([open]),
+#cd-onboarding-dialog:not([open]) {
+  pointer-events: none;
+}
 #quick-search[open],
 #cd-onboarding-dialog[open] {
   opacity: 1;
@@ -792,3 +799,50 @@ html.chemdex-shell[data-theme="light"] #cd-mobile-theme > svg {
     transform: none !important;
   }
 }
+
+/* Shared motion and interaction defaults across the embedded applications. */
+:root {
+  --cd-fast: 130ms;
+  --cd-panel-time: 210ms;
+  --cd-ease: cubic-bezier(.2,.75,.25,1);
+  --cd-focus: #0284c7;
+}
+:root[data-theme="dark"] { --cd-focus: #67e8f9; }
+:where(button,a,input,select,textarea,summary,[tabindex]):focus-visible {
+  outline: 3px solid var(--cd-focus);
+  outline-offset: 3px;
+}
+:where(button,[role="button"],.button,.preset-chip) { touch-action: manipulation; }
+:where(.quick-tool,.tool-card,.preset-chip,.mineral-toolbar button,.crystal-toolbar button,#chemdex-sidebar a) {
+  transition: background-color var(--cd-fast), border-color var(--cd-fast), box-shadow var(--cd-panel-time), translate var(--cd-panel-time) var(--cd-ease);
+}
+@media(hover:hover) and (prefers-reduced-motion:no-preference) {
+  :is(.quick-tool,.tool-card):hover {
+    translate: 0 -2px;
+    box-shadow: 0 10px 28px rgb(8 47 73 / .14);
+    border-color:var(--cd-focus);
+  }
+  .periodic-table [data-symbol]:hover { z-index: 4; outline:2px solid var(--cd-focus); outline-offset:1px; }
+}
+@media(prefers-reduced-motion:no-preference) {
+  @keyframes cd-enter { from { opacity:0; translate:0 5px } to { opacity:1; translate:0 0 } }
+  :where(dialog[open],[role="dialog"],[role="alert"],.mineral-toolbar) {animation:cd-enter var(--cd-panel-time) var(--cd-ease)}
+  :where(.button,.preset-chip,.mineral-toolbar button,.crystal-toolbar button):active {translate:0 1px}
+}
+@media(pointer:coarse) {
+  :is(.mineral-toolbar,.crystal-toolbar,.quick-tool-actions,#chemdex-sidebar) :is(button,a,summary),
+  .button,.preset-chip {min-height:44px;min-width:44px}
+  :is(.mineral-toolbar,.crystal-toolbar) {flex-wrap:wrap;gap:8px}
+}
+@media(prefers-reduced-motion:reduce) {
+  :is(#chemdex-sidebar,.periodic-table,.quick-tools,.model-shell,[role="dialog"]) *,
+  :where(button,a,.tool-card,.quick-tool) {
+    transition-duration:0s!important; animation-duration:.01ms!important;
+    animation-iteration-count:1!important; scroll-behavior:auto!important;
+  }
+}
+
+.chemdex-shell [data-cd-standalone] .cd-tool-bank{width:100%;margin:0 auto}
+html[data-theme=light] [data-cd-standalone] :is(.text-slate-400,.text-gray-400,.text-slate-500){color:#465b74}
+html[data-theme=light] [data-cd-standalone] .text-emerald-600{color:#04644d}
+html[data-theme=dark] [data-cd-standalone] :is(.text-slate-400,.text-slate-500,.text-gray-400){color:#c1d1e4}

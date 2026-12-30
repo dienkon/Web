@@ -155,6 +155,14 @@ export interface EquipmentState {
   mixedness?: number; // 0..1 — 0 = layers/stratified, 1 = homogeneous
   dissolvingRate?: number; // visual solute dissolving indicator 0..1
 
+  // Mystery Unlabeled-Bottle Challenge metadata (interactive 2D workbench mode)
+  mysterySlot?: 'A' | 'B' | 'C' | 'D';
+  mysteryChemicalId?: string;
+  mysteryHidden?: boolean;
+  mysteryFormula?: string;
+  mysteryName?: string;
+  mysteryLastPhenomenon?: string;
+
   // Active tool settings
   isOn?: boolean; // For burner / hot plate / pH meter
   heatIntensity?: number; // 0 to 1

@@ -1,3 +1,6 @@
+import {PracticalSimulation} from '../ui/PracticalSimulation';
+import {SceneHtml} from './SceneHtml';
+import {dressing} from '../../data/practicalWork';
 import React, { useRef, useState, useEffect } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { isSceneInputBlocked } from '../../systems/input/sceneInput';
@@ -9,6 +12,7 @@ import { useInteractionStore } from '../../core/InteractionSystem';
 import { PlayerState } from '../../types';
 import { SAFETY_RULES } from '../../data/rules';
 import { interactionBus, INTERACTION_PRIORITY } from '../../systems/input/InteractionBus';
+import { hasGameMouse, wasPointerLockJustAcquired } from '../../systems/input/pointerLockHelper';
 
 interface Props {
   id: string;
@@ -45,6 +49,7 @@ export const InteractableItem: React.FC<Props> = ({
   const isCompleted = useStore((s) => s.tasks.find((t) => t.id === taskId)?.completed);
   const player = useStore((s) => s.player);
   const completeTask = useStore((s) => s.completeTask);
+  const [dressingNow,dress]=useState(false);
   const equipItem = useStore((s) => s.equipItem);
   const setActiveRuleDialog = useStore((s) => s.setActiveRuleDialog);
   const addError = useStore((s) => s.addError);
@@ -119,6 +124,10 @@ export const InteractableItem: React.FC<Props> = ({
 
   const handleClick = (e?: any) => {
     if (e && e.stopPropagation) e.stopPropagation();
+    // Never trigger an item on the click that is acquiring Pointer Lock on desktop.
+    if (e && e.pointerType === 'mouse' && hasGameMouse() && (!document.pointerLockElement || wasPointerLockJustAcquired())) {
+      return;
+    }
     if (!isActive || isSceneInputBlocked() || useInteractionStore.getState().nearestId !== id) return;
 
     const now = Date.now();
@@ -152,6 +161,9 @@ export const InteractableItem: React.FC<Props> = ({
       }
     }
 
+    if(type==='equip'&&equipKey&&['hasMask','hasGloves','hasGoggles','hasLabCoat','hairTied'].includes(equipKey)){
+      dress(true);return;
+    }
     if (dialogSequence) {
       startDialog(dialogSequence, dialogCallback);
     } else if (dialogCallback) {
@@ -189,6 +201,9 @@ export const InteractableItem: React.FC<Props> = ({
   }, [showPrompt, disabled, type, isCompleted]);
 
   if (!visible) return null;
+  if(dressingNow&&equipKey)return <SceneHtml zIndexRange={[1100,0]}><PracticalSimulation work={dressing(equipKey)} onClose={()=>dress(false)} onComplete={()=>{
+    dress(false);equipItem(equipKey);if(taskId)completeTask(taskId);useStore.getState().saveGame();
+  }}/></SceneHtml>;
 
   return (
     <group 
@@ -202,8 +217,12 @@ export const InteractableItem: React.FC<Props> = ({
       <a.group position-y={y} rotation-y={rotationY}>
         {children}
       </a.group>
-
-
+      {showPrompt && !animating && (
+        <mesh ref={glowRef} rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.04, -0.06]}>
+          <ringGeometry args={[0.13, 0.165, 28]} />
+          <meshBasicMaterial color="#38bdf8" transparent opacity={0.55} side={THREE.DoubleSide} depthWrite={false} />
+        </mesh>
+      )}
     </group>
   );
 };

@@ -5,6 +5,7 @@ import { Slider, Switch } from '../../ui/Controls';
 import { useStore } from '../../store/useStore';
 import { vi } from '../../i18n/vi';
 import { Volume2, Monitor, Eye, Play, BookOpen, RotateCcw, LogOut } from 'lucide-react';
+import { resumeFPSAfterUiClose } from '../../systems/input/pointerLockHelper';
 
 export const SettingsModal: React.FC = () => {
   const show = useStore((s) => s.showSettings);
@@ -18,6 +19,7 @@ export const SettingsModal: React.FC = () => {
   const handleRestart = () => {
     setShow(false);
     startGame();
+    resumeFPSAfterUiClose();
   };
 
   const handleQuit = () => {
@@ -156,7 +158,10 @@ export const SettingsModal: React.FC = () => {
           <Button
             variant="primary"
             icon={<Play className="w-4 h-4" />}
-            onClick={() => setShow(false)}
+            onClick={() => {
+              setShow(false);
+              resumeFPSAfterUiClose();
+            }}
           >
             {vi.settings.resume}
           </Button>

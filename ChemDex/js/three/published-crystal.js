@@ -228,7 +228,12 @@ export function mountPublishedCrystal(container, meta) {
   let environment, showEnvironment = false, showAtoms = true, showConnections=true, showHydrogenBonds=true, showCompleteClusters=true, showVacancies=false, autoRotate=false, renderNeeded=true;
   const hiddenElements = new Set();
   let renderer,scene,camera,controls,current,data,resizeObserver,visibilityObserver,raf=0,destroyed=false,visible=true,repeat=1,showCell=false,packed=false,packingScale=1,pendingFit=true,pickedHighlight=null;
-  const invalidate=()=>{renderNeeded=true;};
+  let frame;
+  const invalidate=()=>{
+    renderNeeded=true;
+    if(frame && !raf && !destroyed && visible && !document.hidden) raf=requestAnimationFrame(frame);
+  };
+  document.addEventListener('visibilitychange',invalidate);
   const rotating=container.querySelector('[data-crystal-rotate]');
   const fit=()=>{
     const rect=stage.getBoundingClientRect();if(rect.width<1||rect.height<1){pendingFit=true;return;}
@@ -314,7 +319,7 @@ export function mountPublishedCrystal(container, meta) {
         }
       });
       resizeObserver=new ResizeObserver(()=>{const r=stage.getBoundingClientRect();if(r.width<1||r.height<1)return;renderer.setSize(r.width,r.height,false);camera.aspect=r.width/r.height;camera.updateProjectionMatrix();controls.handleResize();if(pendingFit&&current)fit();invalidate();});resizeObserver.observe(stage);
-      visibilityObserver=new IntersectionObserver(entries=>visible=entries[0].isIntersecting);visibilityObserver.observe(stage);
+      visibilityObserver=new IntersectionObserver(entries=>{visible=entries[0].isIntersecting;invalidate()});visibilityObserver.observe(stage);
       rebuild();
       if(current.userData.canCompleteClusters)displayNotes.insertAdjacentHTML('beforeend','<p>Chế độ trọn cụm bổ sung các bản sao tịnh tiến qua biên để tránh cắt ngang nhóm nguyên tử; dữ liệu hydrogen có thêm một lớp cụm cho/nhận lân cận. Các bản sao ngoài ô không làm tăng thành phần ô cơ sở. Chỉ khép cụm hữu hạn có vị trí đầy; mạng kéo dài vô hạn và dữ liệu bán phần giữ cách cắt tại mặt ô. Dùng “Cắt tại biên ô” để trở về hình ô mạng.</p>');
       if(current.userData.hydrogenBondEvidence==='source-cif')displayNotes.insertAdjacentHTML('beforeend','<p>Nét đứt xanh: liên kết hydrogen trong bảng geom_hbond của CIF nguồn, khai triển cùng các phép đối xứng và tịnh tiến của ô mạng. Không tự thêm những liên kết hydrogen khác chưa được bảng nguồn ghi nhận. Cách xác định vị trí H và điều kiện mẫu nằm trong phần nguồn bên dưới.</p>');
@@ -329,14 +334,16 @@ export function mountPublishedCrystal(container, meta) {
       }
       container.querySelector('[data-crystal-sites]').innerHTML=`<p>${data.asymmetricSites.length} vị trí bất đối xứng · ${data.symmetryOperations.length} phép đối xứng · ${data.mixedSiteCount} vị trí có nhiều loại nguyên tử. Trọng số thành phần trong ô: ${esc(Object.entries(data.cellComposition).map(([e,n])=>`${e}: ${n}`).join('; '))}.</p><div class="crystal-site-table"><table><thead><tr><th>Vị trí</th><th>Nguyên tố</th><th>x</th><th>y</th><th>z</th><th>Chiếm chỗ</th></tr></thead><tbody>${data.asymmetricSites.map(s=>`<tr><td>${esc(s.label)}</td><td>${esc(s.element)}</td>${s.fractional.map(v=>`<td>${v}</td>`).join('')}<td>${s.occupancy}</td></tr>`).join('')}</tbody></table></div>`;
       let lastTime=performance.now();
-      const loop=now=>{if(destroyed)return;const dt=Math.min((now-lastTime)/1000,.05);lastTime=now;
+      frame=now=>{raf=0;if(destroyed)return;const dt=Math.min((now-lastTime)/1000,.05);lastTime=now;
         if(visible&&document.visibilityState!=='hidden'){
           controls.autoRotate=autoRotate;
           const moved=controls.update(dt);
           if(moved)invalidate();
           if(renderNeeded){renderer.render(scene,camera);stage.dataset.drawCalls=String(renderer.info.render.calls);renderNeeded=false;}
-        }raf=requestAnimationFrame(loop);
-      };raf=requestAnimationFrame(loop);
+          if(autoRotate)invalidate();
+        }
+      };invalidate();
+      renderer.domElement.addEventListener('webglcontextrestored',invalidate);
     }catch(error){if(!destroyed){status.textContent='Chưa tải được mạng tinh thể. Bạn có thể thử lại hoặc tải tệp CIF ở phần nguồn.';container.querySelector('[data-crystal-start]')?.removeAttribute('disabled');renderer?.dispose();}}
   });
   rotating.addEventListener('click',()=>{autoRotate=!autoRotate;if(controls)controls.autoRotate=autoRotate;rotating.textContent=autoRotate?'Tạm dừng xoay':'Tự động xoay';rotating.setAttribute('aria-pressed',String(autoRotate));invalidate();});
@@ -355,5 +362,5 @@ export function mountPublishedCrystal(container, meta) {
   container.querySelector('[data-crystal-atoms]').addEventListener('click',event=>{showAtoms=!showAtoms;applyAtomVisibility();event.currentTarget.textContent=showAtoms?'Ẩn nguyên tử':'Hiện nguyên tử';event.currentTarget.setAttribute('aria-pressed',String(showAtoms));});
   container.querySelector('[data-crystal-environment]').addEventListener('click',event=>{showEnvironment=!showEnvironment;if(showEnvironment&&!environment){environment=specimenEnvironment(current,'z');scene.add(environment);}if(environment)environment.visible=showEnvironment;event.currentTarget.textContent=showEnvironment?'Ẩn cảnh trưng bày':'Hiện cảnh trưng bày';event.currentTarget.setAttribute('aria-pressed',String(showEnvironment));invalidate();});
   container.querySelector('[data-crystal-fullscreen]').addEventListener('click',()=>{stage.requestFullscreen?.().catch(()=>{});});
-  return {destroy(){destroyed=true;cancelAnimationFrame(raf);resizeObserver?.disconnect();visibilityObserver?.disconnect();controls?.dispose();pickedHighlight=null;disposeCrystal(current);disposeCrystal(environment);renderer?.dispose();container.replaceChildren();}};
+  return {destroy(){document.removeEventListener('visibilitychange',invalidate);destroyed=true;cancelAnimationFrame(raf);resizeObserver?.disconnect();visibilityObserver?.disconnect();controls?.dispose();pickedHighlight=null;disposeCrystal(current);disposeCrystal(environment);renderer?.dispose();container.replaceChildren();}};
 }

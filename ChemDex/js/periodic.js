@@ -589,7 +589,9 @@ function showElementDetails(el) {
 
   const occurrence = el.occurrence || {};
   const structure = el.structure || {};
-  const imageGallery = mediaToCards(el.images, {
+  const hasPhoto = el.naturalState?.image && el.naturalState.kind !== "diagram";
+  const gallery = (el.images || []).filter(item => !String(item.src || item).includes("/periodic-table/diagrams/") && item.src !== el.naturalState?.image);
+  const imageGallery = mediaToCards(gallery, {
     defaultTitle: "Hình ảnh",
     emptyText: "Chưa có hình ảnh minh họa.",
     kindHint: "image",
@@ -772,10 +774,10 @@ function showElementDetails(el) {
               <div class="glass p-5 rounded-2xl border border-slate-700">
                 <h4 class="text-white font-semibold mb-4">b. Trạng thái tự nhiên</h4>
 
-                <div class="grid md:grid-cols-[180px_1fr] gap-4">
-                  <div class="h-44 bg-slate-900/50 rounded-xl flex items-center justify-center overflow-hidden">
+                <div class="grid ${hasPhoto ? "md:grid-cols-[180px_1fr]" : ""} gap-4">
+                  <div ${hasPhoto ? "" : "hidden"} class="${hasPhoto ? "" : "hidden "}h-44 bg-slate-900/50 rounded-xl flex items-center justify-center overflow-hidden">
                     ${
-                      el.naturalState?.image
+                      hasPhoto
                         ? `<img src="${escapeHtml(el.naturalState.image)}" class="w-full h-full object-contain" loading="lazy" alt="${escapeHtml(el.naturalState.alt || 'Mẫu tham chiếu')}" onerror="this.classList.add('hidden'); this.nextElementSibling?.classList.remove('hidden');"><i class="fa-solid fa-gem hidden text-4xl text-slate-600"></i>`
                         : `<i class="fa-solid fa-gem text-4xl text-slate-600"></i>`
                     }
@@ -797,8 +799,8 @@ function showElementDetails(el) {
                     ${occurrence.mineral ? `<p class="element-fact-note">${escapeHtml(occurrence.mineral.available ? occurrence.mineral.relation : occurrence.mineral.reason)}</p>` : ''}
                   </div>
                 </div>
-                ${el.naturalState?.caption ? `<p class="element-fact-note mt-3">${escapeHtml(el.naturalState.alt || '')}. ${escapeHtml(el.naturalState.caption)}</p>` : ''}
-                ${el.naturalState?.source ? `<p class="element-image-credit"><a href="${escapeHtml(el.naturalState.source)}" target="_blank" rel="noopener noreferrer">Trang ảnh gốc ↗</a>${el.naturalState.author ? ` · ${escapeHtml(el.naturalState.author)}` : ''}${el.naturalState.licenseUrl ? ` · <a href="${escapeHtml(el.naturalState.licenseUrl)}" target="_blank" rel="noopener noreferrer">${escapeHtml(el.naturalState.license)}</a>` : el.naturalState.license ? ` · ${escapeHtml(el.naturalState.license)}` : ''}</p>` : ''}
+                ${hasPhoto && el.naturalState?.caption ? `<p class="element-fact-note mt-3">${escapeHtml(el.naturalState.alt || '')}. ${escapeHtml(el.naturalState.caption)}</p>` : ''}
+                ${hasPhoto && el.naturalState?.source ? `<p class="element-image-credit"><a href="${escapeHtml(el.naturalState.source)}" target="_blank" rel="noopener noreferrer">Trang ảnh gốc ↗</a>${el.naturalState.author ? ` · ${escapeHtml(el.naturalState.author)}` : ''}${el.naturalState.licenseUrl ? ` · <a href="${escapeHtml(el.naturalState.licenseUrl)}" target="_blank" rel="noopener noreferrer">${escapeHtml(el.naturalState.license)}</a>` : el.naturalState.license ? ` · ${escapeHtml(el.naturalState.license)}` : ''}</p>` : ''}
               </div>
 
               <div id="sec-structure-isotopes" class="glass p-5 rounded-2xl border border-slate-700 scroll-mt-24">
@@ -806,11 +808,7 @@ function showElementDetails(el) {
                 ${Array.isArray(el.isotopes) && el.isotopes.length ? `<p class="element-fact-note">${escapeHtml(el.isotopeNote)}</p><div class="isotope-table-wrap"><table class="isotope-table"><thead><tr><th>Đồng vị</th><th>Neutron</th><th>Hàm lượng tự nhiên</th><th>Độ bền / Chu kỳ bán rã</th><th>Nguồn</th></tr></thead><tbody>${el.isotopes.map(row=>`<tr><th scope="row">${escapeHtml(row.isotope)}</th><td>${row.neutrons}</td><td>${escapeHtml(row.abundancePercent ? row.abundancePercent+' %' : '—')}</td><td>${escapeHtml(row.halfLifeDisplay || row.halfLife)}${row.note ? `<small>${escapeHtml(row.note)}</small>` : ''}</td><td><a href="${escapeHtml(row.source)}" target="_blank" rel="noopener noreferrer">↗<span class="sr-only">Nguồn ${escapeHtml(row.isotope)}</span></a></td></tr>`).join('')}</tbody></table></div>` : `<div class="text-slate-300 leading-relaxed">${formatIsotopeText(el.general?.isotope || "Chưa có dữ liệu đồng vị trong phiên bản này.")}</div>`}
               </div>
 
-              <div class="mt-5">
-                <div class="grid md:grid-cols-2 gap-4">
-                  ${imageGallery.html}
-                </div>
-              </div>
+              ${gallery.length ? `<div class="mt-5 grid md:grid-cols-2 gap-4">${imageGallery.html}</div>` : ""}
             </div>
 
             ${sectionMedia("structure")}

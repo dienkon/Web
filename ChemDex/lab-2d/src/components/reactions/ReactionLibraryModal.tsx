@@ -74,13 +74,14 @@ export const ReactionLibraryModal: React.FC<ReactionLibraryModalProps> = ({ isOp
   const [currCategory, setCurrCategory] = useState<string>('all');
   const [selectedCurrId, setSelectedCurrId] = useState<string>('hcl_naoh');
 
-  // Tab 2: 2,017 shared catalog
+  // Tab 2: 11,000+ shared catalog
   const [catQuery, setCatQuery] = useState('');
   const [catFamily, setCatFamily] = useState<string>('all');
+  const [catTrait, setCatTrait] = useState<'all' | 'precip' | 'gas' | 'heat' | 'catalyst' | 'reversible' | 'organic'>('all');
   const [catPage, setCatPage] = useState(0);
   const [selectedCatId, setSelectedCatId] = useState<string | null>(null);
 
-  // Tab 3: 12,272 3-step Chains
+  // Tab 3: 15,000 3-step Chains
   const [chainMode, setChainMode] = useState<'analyze' | 'find'>('analyze');
   const [chainInput, setChainInput] = useState('Cu -> CuSO4 -> Cu(OH)2 -> CuO -> Cu');
   const [chainPresetQuery, setChainPresetQuery] = useState('');
@@ -135,12 +136,38 @@ export const ReactionLibraryModal: React.FC<ReactionLibraryModalProps> = ({ isOp
 
   const catalogSearchResult = useMemo(() => {
     if (!bundle) return { total: 0, entries: [] as ReactionEntry[] };
-    return bundle.searchReactions(bundle.index, catQuery, {
-      family: catFamily,
-      limit: 40,
-      offset: catPage * 40,
+    if (catTrait === 'all') {
+      return bundle.searchReactions(bundle.index, catQuery, {
+        family: catFamily,
+        limit: 40,
+        offset: catPage * 40,
+      });
+    }
+    const qFold = foldVi(catQuery).trim();
+    const filtered = bundle.catalog.entries.filter((entry) => {
+      if (catFamily !== 'all' && entry.family !== catFamily) return false;
+      if (catTrait === 'precip') {
+        if (!((entry.effects?.solids?.length ?? 0) > 0 || entry.products.some((p) => p.phase === 's'))) return false;
+      } else if (catTrait === 'gas') {
+        if (!((entry.effects?.gases?.length ?? 0) > 0 || entry.products.some((p) => p.phase === 'g'))) return false;
+      } else if (catTrait === 'heat') {
+        const desc = (entry.conditions?.description_vi ?? '').toLowerCase();
+        if (!(entry.family === 'thermal' || entry.family === 'combustion' || entry.conditions?.activation === 'heating' || /đun|nung|nhiệt/.test(desc))) return false;
+      } else if (catTrait === 'catalyst') {
+        const desc = (entry.conditions?.description_vi ?? '').toLowerCase();
+        if (!(Boolean(entry.conditions?.catalyst) || desc.includes('xúc tác'))) return false;
+      } else if (catTrait === 'reversible') {
+        if (!(Boolean(entry.reversible) || entry.equation.includes('⇌'))) return false;
+      } else if (catTrait === 'organic') {
+        if (!['esterification', 'saponification', 'organic_conversion', 'combustion'].includes(entry.family)) return false;
+      }
+      if (!qFold) return true;
+      const hay = foldVi(`${entry.title_vi} ${entry.equation} ${entry.topic_vi ?? ''} ${entry.observation_vi ?? ''}`);
+      return hay.includes(qFold);
     });
-  }, [bundle, catQuery, catFamily, catPage]);
+    const start = catPage * 40;
+    return { total: filtered.length, entries: filtered.slice(start, start + 40) };
+  }, [bundle, catQuery, catFamily, catTrait, catPage]);
 
   const selectedCatalogEntry: ReactionEntry | undefined = useMemo(() => {
     if (!bundle) return undefined;
@@ -341,15 +368,15 @@ export const ReactionLibraryModal: React.FC<ReactionLibraryModalProps> = ({ isOp
               id: 'catalog' as const,
               icon: <Compass className="w-3.5 h-3.5" />,
               label: vi
-                ? `Kho phương trình (${(bundle?.catalog.count ?? 2017).toLocaleString(vi ? 'vi-VN' : 'en')})`
-                : `Equations (${(bundle?.catalog.count ?? 2017).toLocaleString('en')})`,
+                ? `Kho phương trình (${bundle?.catalog.count.toLocaleString('vi-VN') ?? '…'})`
+                : `Equations (${bundle?.catalog.count.toLocaleString('en') ?? '…'})`,
             },
             {
               id: 'chains' as const,
               icon: <GitBranch className="w-3.5 h-3.5" />,
               label: vi
-                ? `Chuỗi phản ứng (${(bundle?.chains.length ?? 12272).toLocaleString('vi-VN')})`
-                : `Chains (${(bundle?.chains.length ?? 12272).toLocaleString('en')})`,
+                ? `Chuỗi phản ứng (${(bundle?.chains.length ?? 15000).toLocaleString('vi-VN')})`
+                : `Chains (${(bundle?.chains.length ?? 15000).toLocaleString('en')})`,
             },
             {
               id: 'balancer' as const,
@@ -388,7 +415,7 @@ export const ReactionLibraryModal: React.FC<ReactionLibraryModalProps> = ({ isOp
         {!bundle && !loadError && activeTab !== 'balancer' && (
           <div className="flex-1 flex flex-col items-center justify-center gap-2 text-xs text-slate-500">
             <Loader2 className="w-6 h-6 animate-spin text-emerald-600" />
-            <span>{vi ? 'Đang lập chỉ mục 1.300 phương trình & 131 thí nghiệm...' : 'Indexing 1,300 equations...'}</span>
+            <span>{vi ? 'Đang lập chỉ mục 11.200+ phương trình chuẩn & 131 thí nghiệm...' : 'Indexing 11,200+ equations...'}</span>
           </div>
         )}
 
@@ -690,16 +717,45 @@ export const ReactionLibraryModal: React.FC<ReactionLibraryModalProps> = ({ isOp
                     }}
                     className={`flex-1 px-2.5 py-1.5 rounded-xl border text-xs font-semibold ${inputCls}`}
                   >
-                    <option value="all">Tất cả nhóm ({bundle.catalog.count})</option>
+                    <option value="all">Tất cả nhóm ({bundle.catalog.count.toLocaleString('vi-VN')})</option>
                     {Object.entries(bundle.catalog.counts.families).map(([fam, count]) => (
                       <option key={fam} value={fam}>
-                        {FAMILY_LABELS_VI[fam] || fam} ({count})
+                        {FAMILY_LABELS_VI[fam] || fam} ({count.toLocaleString('vi-VN')})
                       </option>
                     ))}
                   </select>
                   <span className="text-[11px] font-mono font-bold text-emerald-600 shrink-0">
-                    {catalogSearchResult.total} KQ
+                    {catalogSearchResult.total.toLocaleString('vi-VN')} KQ
                   </span>
+                </div>
+                <div className="flex flex-wrap items-center gap-1">
+                  {([
+                    ['all', vi ? 'Mọi hiện tượng' : 'All'],
+                    ['precip', vi ? 'Kết tủa ↓' : 'Precip ↓'],
+                    ['gas', vi ? 'Sinh khí ↑' : 'Gas ↑'],
+                    ['heat', vi ? 'Đun nóng Δ' : 'Heat Δ'],
+                    ['catalyst', vi ? 'Xúc tác' : 'Catalyst'],
+                    ['reversible', vi ? 'Thuận nghịch ⇌' : 'Reversible ⇌'],
+                    ['organic', vi ? 'Hữu cơ' : 'Organic'],
+                  ] as const).map(([trait, label]) => (
+                    <button
+                      key={trait}
+                      type="button"
+                      onClick={() => {
+                        setCatTrait(trait);
+                        setCatPage(0);
+                      }}
+                      className={`px-2 py-0.5 rounded-lg text-[10.5px] font-semibold transition-colors cursor-pointer ${
+                        catTrait === trait
+                          ? 'bg-emerald-600 text-white'
+                          : isDark
+                            ? 'bg-slate-800 text-slate-300 hover:bg-slate-700'
+                            : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                      }`}
+                    >
+                      {label}
+                    </button>
+                  ))}
                 </div>
               </div>
 

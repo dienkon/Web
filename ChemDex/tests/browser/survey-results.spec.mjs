@@ -27,6 +27,13 @@ const CLASS_12A1_CODES = new Set([
 ]);
 
 test.describe('Minigame 20-round VIP draw (/ket-qua-khao-sat)', () => {
+  test.beforeEach(async ({page}) => {
+    // The public result is already visible after the drawing. Recreate the
+    // pre-draw UI without touching the actual clock, result or participant pool.
+    await page.clock.install({time:new Date('2026-11-20T17:30:00+07:00')});
+    await page.route('**/api/health*', route=>route.fulfill({status:200,json:{time:'2026-11-20T17:30:00+07:00'}}));
+  });
+
   test('renders bright white layout, preserves exact 20-round schedule and 57-number pool, hides numbers before 18:00', async ({ page }) => {
     const errors = [];
     page.on('pageerror', (err) => errors.push(err.message));
@@ -63,7 +70,7 @@ test.describe('Minigame 20-round VIP draw (/ket-qua-khao-sat)', () => {
   });
 
   test('VIP 3-drum spin sequentially locks digits with drum-3 focus, filters candidates, and allocates exact 2 Gemini / 2x20k / 8x10k winners', async ({ page }) => {
-    await page.goto('/ket-qua-khao-sat/');
+    await page.goto('/ket-qua-khao-sat/?demo=1');
 
     await page.locator('#demo-toggle-btn').click();
     await expect(page.locator('#demo-dock')).toHaveClass(/is-open/);

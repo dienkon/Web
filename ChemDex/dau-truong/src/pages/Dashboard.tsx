@@ -2,87 +2,26 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useAuthStore, calculateRank } from '../store/useAuthStore';
 import { Trophy, Play, Users, Activity, Flame, ArrowRight, ShieldCheck, Zap } from 'lucide-react';
-import { collection, query, orderBy, limit, onSnapshot, getDocs } from 'firebase/firestore';
+import { collection, query, orderBy, limit, getDocs } from 'firebase/firestore';
+import { useOpenRooms } from '../store/useOpenRooms';
 import { db } from '../services/firebase';
 
 export default function Dashboard() {
   const { profile } = useAuthStore();
-  const [platformStats, setPlatformStats] = useState({ totalUsers: 0, totalMatches: 0 });
+  const { rooms } = useOpenRooms();
   const [topUsers, setTopUsers] = useState<any[]>([]);
-  const [roomStats, setRoomStats] = useState({
-    totalRooms: 0,
-    totalPlayers: 0,
-    byMode: {
-      balance: 0,
-      fill_blank: 0,
-      compound_name: 0,
-      element_quiz: 0,
-      oxidation_state: 0,
-    } as Record<string, number>,
-  });
   const [loading, setLoading] = useState(true);
+  const byMode: Record<string, number> = {};
+  for (const room of rooms) byMode[room.mode] = (byMode[room.mode] || 0) + 1;
+  const roomStats = {
+    totalRooms: rooms.length, byMode,
+    totalPlayers: new Set(rooms.flatMap(room => Object.keys(room.players || {}))).size,
+  };
 
   useEffect(() => {
-    // 1. Listen to real-time rooms from Firestore
-    const qRooms = query(collection(db, 'rooms'));
-    const unsubscribeRooms = onSnapshot(qRooms, (snapshot) => {
-      let activeRoomCount = 0;
-      let activePlayerCount = 0;
-      const modeCounts: Record<string, number> = {
-        balance: 0,
-        fill_blank: 0,
-        compound_name: 0,
-        element_quiz: 0,
-        oxidation_state: 0,
-      };
-
-      snapshot.docs.forEach((docSnap) => {
-        const room = docSnap.data();
-        if (room.status === 'lobby' || room.status === 'preparing' || room.status?.startsWith('round')) {
-          activeRoomCount++;
-          const players = room.players ? Object.keys(room.players).length : 0;
-          activePlayerCount += players;
-
-          if (room.mode && modeCounts[room.mode] !== undefined) {
-            modeCounts[room.mode]++;
-          }
-        }
-      });
-
-      setRoomStats({
-        totalRooms: activeRoomCount,
-        totalPlayers: activePlayerCount,
-        byMode: modeCounts,
-      });
-    }, (err) => console.error("Realtime rooms error:", err));
-
-    // 2. Fetch real top 5 users + total users count + total matches count
-    const fetchPlatformData = async () => {
-      try {
-        const qUsers = query(collection(db, 'users'), orderBy('xp', 'desc'));
-        const userSnap = await getDocs(qUsers);
-        const list: any[] = [];
-        userSnap.forEach((doc) => {
-          list.push({ id: doc.id, ...doc.data() });
-        });
-        setTopUsers(list.slice(0, 5));
-
-        const matchesSnap = await getDocs(collection(db, 'matches'));
-
-        setPlatformStats({
-          totalUsers: userSnap.size,
-          totalMatches: matchesSnap.size,
-        });
-      } catch (e) {
-        console.error("Platform data error:", e);
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    fetchPlatformData();
-
-    return () => unsubscribeRooms();
+    const top = query(collection(db, 'users'), orderBy('xp', 'desc'), limit(5));
+    getDocs(top).then(snap => setTopUsers(snap.docs.map(doc => ({ ...doc.data(), id: doc.id }))))
+      .catch(() => setTopUsers([])).finally(() => setLoading(false));
   }, []);
 
   const totalMatches = profile?.totalMatches || 0;
@@ -106,8 +45,8 @@ export default function Dashboard() {
               Chào mừng, {profile?.displayName }!
             </h2>
             <p className="text-blue-100 text-sm max-w-md leading-relaxed">
-              Tranh tài kiến thức Hóa Học thực tế cùng cộng đồng. Đã có{' '}
-              <strong className="text-amber-300 font-extrabold">{roomStats.totalPlayers}</strong> người chơi trực tuyến.
+              Cùng bạn bè thử sức với Hóa học. Hiện có{' '}
+              <strong className="text-amber-300 font-extrabold">{roomStats.totalPlayers}</strong> người chơi ở sảnh.
             </p>
             <div className="flex flex-wrap items-center gap-4 mt-6">
               <Link
@@ -217,7 +156,7 @@ export default function Dashboard() {
                 Sử dụng danh pháp IUPAC quốc tế chuẩn xác.
               </p>
               <div className="flex items-center justify-between text-[11px] font-bold">
-                <span className="text-purple-600 dark:text-purple-400">{roomStats.byMode.compound_name || 0} phòng live</span>
+                <span className="text-purple-600 dark:text-purple-400">{roomStats.byMode.compound_name || 0} phòng</span>
               </div>
             </Link>
           </div>

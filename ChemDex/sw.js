@@ -150,7 +150,20 @@ self.addEventListener("fetch", event => {
   const req = event.request;
   const url = new URL(req.url);
   if (req.method !== "GET" || url.origin !== location.origin || url.pathname.startsWith("/api/") || req.headers.has("range")) return;
-  const file = url.pathname.replace(/\/index\.html$/, "/");
+  if (/^\/assets\/periodic-table\/minerals\/[a-z0-9-]+\.glb$/i.test(url.pathname)) {
+    event.respondWith((async()=>{
+      const cache=await caches.open('chemdex-minerals');
+      try {
+        const response=await fetch(req);
+        if(response.status===200 && !response.headers.get('content-type')?.includes('text/html'))
+          await cache.put(req,response.clone()).catch(()=>{});
+        return response;
+      } catch(error) {const saved=await cache.match(req);if(saved)return saved;throw error}
+    })());
+    return;
+  }
+  const file = req.mode === 'navigate' && /^\/dau-truong\/(practice|solo|login)\/?$/.test(url.pathname)
+    ? '/dau-truong/' : url.pathname.replace(/\/index\.html$/, "/");
   event.respondWith((async () => {
     const navigate = req.mode === "navigate";
     const pinned = !navigate && event.clientId ? await readRecord(pinPath(event.clientId)) : null;

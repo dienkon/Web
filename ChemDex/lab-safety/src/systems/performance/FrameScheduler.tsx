@@ -3,33 +3,45 @@ import { useThree } from '@react-three/fiber';
 import { useStore } from '../../store/useStore';
 import { isSceneInputBlocked } from '../input/sceneInput';
 
+/**
+ * Native VSync frame scheduler:
+ * - Active gameplay (medium/high/ultra/auto): drives at full native display VSync
+ *   without drift-prone fixed-timestep accumulators that cause micro-stutter on 60/75/120/144Hz monitors!
+ * - Low/potato mode: clean 30 fps pacing.
+ * - Paused / UI modal open: relaxed 15 fps to save GPU/battery.
+ */
 export function FrameScheduler() {
   const invalidate = useThree(state => state.invalidate);
   useEffect(() => {
     let frame = 0;
-    let nextFrame = 0;
+    let lastPaced = 0;
     let disposed = false;
     const tick = (time: number) => {
       if (disposed) return;
       frame = requestAnimationFrame(tick);
       if (document.hidden) {
-        nextFrame = time;
+        lastPaced = time;
         return;
       }
       const state = useStore.getState();
       const quality = state.settings.graphicsQuality;
-      // 30/60 divide common display refresh rates evenly; 40 on a 60 Hz screen
-      // alternates short and long frames and makes walking look jerky.
-      const activeRate = quality === 'potato' || quality === 'low' ? 30 : 60;
-      const fps = state.cinematic ? activeRate : isSceneInputBlocked(state) ? 15 : activeRate;
-      const interval = 1000 / fps;
-      if (time + .5 < nextFrame) return;
-      if (nextFrame === 0 || time - nextFrame > interval * 3) nextFrame = time;
-      nextFrame += interval;
-      invalidate();
+      const isActiveGameplay = !!document.querySelector("[data-practice]") || state.cinematic || !isSceneInputBlocked(state);
+
+      if (isActiveGameplay && quality !== 'potato' && quality !== 'low') {
+        // Pure VSync lock: zero beat-frequency frame drops!
+        invalidate();
+        return;
+      }
+
+      const targetFps = isActiveGameplay ? 30 : 15;
+      const minInterval = 1000 / targetFps - 1.5;
+      if (time - lastPaced >= minInterval) {
+        lastPaced = time;
+        invalidate();
+      }
     };
     const visible = () => {
-      nextFrame = 0;
+      lastPaced = 0;
       if (!document.hidden) invalidate();
     };
     document.addEventListener('visibilitychange', visible);

@@ -179,7 +179,7 @@ export const GeminiAssistantModal: React.FC<GeminiAssistantModalProps> = ({ isOp
           {isLoading && (
             <div className="flex items-center gap-2 text-xs text-slate-500 italic p-2">
               <Sparkles className="w-4 h-4 text-blue-600 animate-spin" />
-              <span>{language === 'vi' ? 'Gemini 3.5 Flash Lite đang suy nghĩ và tính toán...' : 'Gemini is reasoning...'}</span>
+              <span>{language === 'vi' ? 'Trợ lý Hóa học AI đang phân tích và tính toán...' : 'AI Chemistry Tutor is reasoning...'}</span>
             </div>
           )}
         </div>

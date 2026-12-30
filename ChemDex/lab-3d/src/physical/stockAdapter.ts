@@ -20,6 +20,9 @@ import type { Quat } from './types';
 import { attachedMetalForCarrier } from '../science/metalSurfaceAppearance';
 import { supportsVesselVortex, vesselVortexSurface } from '../science/vesselLiquidMotion';
 
+// Immutable prep profiles survive mass and motion ticks. CPU-only meshes are
+// released with the profile instead of rebuilding bevels on every worker sync.
+const preparedGeometry=new WeakMap<object,{geometry:BufferGeometry;points:number[]}>();
 const geometries = new Map<string, BufferGeometry>();
 const vertices = new Map<string, number[]>();
 const definitions = new Map<string, ReturnType<typeof vesselDefinition>>();
@@ -60,25 +63,27 @@ export function stockContainer(v: VesselState, restore: boolean, vortex?: import
     const prepared = v.preparedSolidProfiles?.[formula];
     const customShape = v.customSolidShapes?.[formula];
     let geometry = stockGeometry(formula);
-    let tempGeo: BufferGeometry | null = null;
-    if (prepared?.polygon && prepared.cutEdges && prepared.polygon.length >= 3) {
-      tempGeo = buildSlicedSpecimenGeometry(prepared.polygon, prepared.cutEdges, prepared.thicknessRatio ?? 0.68, true);
-      geometry = tempGeo;
-      group.vertices = Array.from(tempGeo.getAttribute('position').array);
-      group.wire = undefined;
-      group.convexParts = undefined;
-    } else if (prepared && ((prepared.shape !== 'block' && prepared.shape !== 'straight') || (prepared.cutCount > 0 && prepared.shape === 'straight'))) {
-      tempGeo = createShapedMetalGeometry(getSolidMorphology(formula), prepared.shape, prepared.bendAmount, prepared.lengthScale ?? 1.0);
-      geometry = tempGeo;
-      group.vertices = Array.from(tempGeo.getAttribute('position').array);
-      group.wire = undefined;
-      group.convexParts = undefined;
-    } else if (customShape && customShape.shape !== 'block' && customShape.shape !== 'straight') {
-      tempGeo = createShapedMetalGeometry(getSolidMorphology(formula), customShape.shape, customShape.bendAmount);
-      geometry = tempGeo;
-      group.vertices = Array.from(tempGeo.getAttribute('position').array);
-      group.wire = undefined;
-      group.convexParts = undefined;
+    const profile=prepared??customShape;
+    if(profile) {
+      let built=preparedGeometry.get(profile);
+      if(!built) {
+        const cut=prepared?.polygon && prepared.cutEdges && prepared.polygon.length>=3;
+        const mesh=cut ? buildSlicedSpecimenGeometry(prepared!.polygon!,prepared!.cutEdges!,prepared!.thicknessRatio??.68,true)
+          : profile.shape!=='block' && (prepared || profile.shape!=='straight')
+            ? createShapedMetalGeometry(getSolidMorphology(formula),profile.shape,profile.bendAmount,prepared?.lengthScale??1)
+            : null;
+        if(mesh) {
+          built={geometry:mesh,points:Array.from(mesh.getAttribute('position').array)};
+          preparedGeometry.set(profile,built);
+        }
+      }
+      if(built){
+        geometry=built.geometry;
+        group.vertices=built.points;
+        group.powder=false;
+        group.wire=undefined;
+        group.convexParts=undefined;
+      }
     }
     const q = new Quaternion(), p = new Vector3(), scale = new Vector3();
     const isPreparedSingle = Boolean(
@@ -100,7 +105,6 @@ export function stockContainer(v: VesselState, restore: boolean, vortex?: import
       const position_m = scenePointToSI(vesselLocalToWorld(v, p.toArray()));
       return { position_m, rotation: bodyQ.clone().multiply(q).toArray() as Quat };
     });
-    tempGeo?.dispose();
     groups.push(group);
   }
   let fluid: StockContainerInput['fluid'];

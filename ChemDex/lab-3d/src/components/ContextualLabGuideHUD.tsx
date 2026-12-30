@@ -327,6 +327,15 @@ export const ContextualLabGuideHUD = React.memo(function ContextualLabGuideHUD({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [diagnosticSignature, selectedId, tourActive, isPresentationMode]);
 
+  const remainingSolid=useAppStore(s=>{
+    const v=activeKinInfo && s.vessels[activeKinInfo.vesselId];
+    if(!v?.preparedSolidProfiles) return '';
+    return Object.keys(v.preparedSolidProfiles).flatMap(formula=>{
+      const grams=v.contents.reduce((n,c)=>c.formula===formula && c.phase==='s' && (!c.location||c.location==='bulk') && !c.solidOrigin ? n+c.mass_g : n,0);
+      return grams>1e-9?[formula+' '+(grams*1000).toLocaleString('en-US',{maximumSignificantDigits:4})+' mg']:[];
+    }).join(' · ');
+  });
+
   const activeChainedSteps = useMemo(() => {
     if (tourActive || isPresentationMode) return [];
     const st = useAppStore.getState();
@@ -547,6 +556,14 @@ export const ContextualLabGuideHUD = React.memo(function ContextualLabGuideHUD({
               ))}
             </div>
 
+            {remainingSolid && activeKinInfo && (
+              <button type="button" data-testid="prep-focus-solid"
+                onClick={()=>useAppStore.getState().focusVessel(activeKinInfo.vesselId,true)}
+                className="flex w-full items-center justify-between gap-2 rounded-lg bg-sky-50 px-2 py-1 text-[11px] font-semibold text-sky-900 hover:bg-sky-100">
+                <span className="tabular-nums">{t('Remaining solid','Chất rắn còn lại')} · {remainingSolid}</span>
+                <span className="shrink-0 text-sky-700">{t('Close-up','Xem cận cảnh')} ↗</span>
+              </button>
+            )}
             {activeChainedSteps.length > 0 && (
               <div
                 data-testid="live-chained-reactions"

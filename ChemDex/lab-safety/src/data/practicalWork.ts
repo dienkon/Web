@@ -40,17 +40,40 @@ export const PRACTICAL_WORK: Record<string, PracticalWork> = {
 // Stable identity survives translated/custom titles and cloned post-phase exercises.
 Object.entries(PRACTICAL_WORK).forEach(([id, work]) => { work.visualId = id; });
 
-export function collectionWork(title: string, sharp: boolean, chemical = false): PracticalWork {
- return {...createCollectionWork(title,sharp,chemical),visualId:`collect-${sharp?'sharps':chemical?'chemical':'domestic'}`};
+export function collectionWork(title: string, sharp: boolean, chemical = false, kindOverride?: 'glass'): PracticalWork {
+ const visualKey = kindOverride === 'glass' ? 'glass' : sharp ? 'sharps' : chemical ? 'chemical' : 'domestic';
+ return {...createCollectionWork(title,sharp,chemical,kindOverride==='glass'),visualId:`collect-${visualKey}`};
 }
-function createCollectionWork(title: string, sharp: boolean, chemical = false): PracticalWork {
- return {title:`Thu gom · ${title}`,surface:'floor',objects:[o('brush','Chổi','brush',150,220),o('pan','Hốt rác','pan',650,300),...Array.from({length:5},(_,i)=>o(`piece${i}`,sharp?'Mảnh thủy tinh':'Mẫu rác',sharp?'shard':chemical?'absorbent':'paper',300+i*45,180+(i%2)*100))],steps:[...Array.from({length:5},(_,i)=>trace('brush',[[300+i*45,180+(i%2)*100],[560,300],[620,300]],`Quét mảnh ${i+1}/5 vào hốt`,'Chổi đẩy từng mảnh vào hốt; không dùng tay nhặt vật sắc.')),drag('pan',[760,380],'Nâng hốt và đưa rác vào vật chứa','Mẫu huấn luyện đã được xác định và cho phép thu gom.')]};
+function createCollectionWork(title: string, sharp: boolean, chemical = false, isGlass = false): PracticalWork {
+ return {title:`Thu gom · ${title}`,surface:'floor',objects:[o('brush','Chổi','brush',150,220),o('pan','Hốt rác','pan',650,300),...Array.from({length:5},(_,i)=>o(`piece${i}`,isGlass?'Mảnh thủy tinh vỡ':sharp?'Vật sắc nhọn':'Mẫu rác',sharp?'shard':chemical?'absorbent':'paper',300+i*45,180+(i%2)*100))],steps:[...Array.from({length:5},(_,i)=>trace('brush',[[300+i*45,180+(i%2)*100],[560,300],[620,300]],`Quét mảnh ${i+1}/5 vào hốt`,'Chổi đẩy từng mảnh vào hốt; không dùng tay nhặt mảnh thủy tinh hoặc vật sắc.')),drag('pan',[760,380],'Nâng hốt và đưa rác tới trạm phân loại','Mẫu huấn luyện đã được xác định và thu gom an toàn bằng dụng cụ.')]};
 }
-export function disposalWork(kind: string): PracticalWork {
- const work=createDisposalWork(kind);
- return {...work,visualId:`dispose-${kind==='sharps'?'sharps':kind==='domestic'?'domestic':'chemical'}`,objects:work.objects.map(object=>({...object,model:object.id==='sharps'?'sharpsBox':object.id==='chemical'?'chemicalBin':object.model}))};
+export function disposalWork(kind:string):PracticalWork{
+ const bins=[
+  o('domestic','Giấy sạch','bin',105,175),
+  o('chemical','Rắn nhiễm HC','chemicalBin',278,175),
+  o('liquid','Thải lỏng','carboy',450,175),
+  o('sharps','Vật sắc nhọn','sharpsBox',622,175),
+  o('glassBin','Thủy tinh vỡ','bin',795,175),
+ ];
+ const targetId=kind==='glass'?'glassBin':kind;
+ const target=bins.find(b=>b.id===targetId)??bins[1];
+ const wasteLabel=kind==='glass'?'Hốt mảnh thủy tinh vỡ':kind==='sharps'?'Vật sắc nhọn':kind==='liquid'?'Mẫu thải lỏng':kind==='domestic'?'Giấy lau sạch':'Rác rắn nhiễm hóa chất';
+ return {title:'Phân loại chất thải · 5 vật chứa',visualId:'dispose-'+kind,
+   objects:[...bins,o('waste',wasteLabel,kind==='liquid'?'bottle':'bag',450,395)],
+   steps:[hold(target.id,target.at,'Đọc nhãn và mở đúng nắp vật chứa · '+target.label,'Kiểm tra nhãn trên mô hình 3D rồi nhấn mở nắp vật chứa phù hợp.'),
+    drag('waste',target.at,'Đưa mẫu qua miệng và thả vào '+target.label,'Đưa mẫu thẳng vào miệng vật chứa đang mở để mẫu rơi gọn vào trong.'),
+    hold(target.id,target.at,'Đóng nắp và kiểm tra vạch chứa','Đóng kín nắp sau khi thả và xác nhận nhãn, vạch đầy an toàn.')]}
 }
-function createDisposalWork(kind: string): PracticalWork {
- const target: Point = kind==='sharps'?[720,260]:kind==='domestic'?[230,260]:[480,260];
- return {title:'Phân loại chất thải đang cầm',objects:[o('waste','Mẫu đang chứa','bag',450,400),o('domestic','Giấy sạch','bin',230,260,'#22c55e'),o('chemical','Rắn nhiễm hóa chất','bin',480,260,'#eab308'),o('sharps','Hộp cứng vật sắc','bin',720,260,'#ef4444')],steps:[hold(kind==='sharps'?'sharps':kind==='domestic'?'domestic':'chemical',target,'Kiểm tra nhãn vật chứa phù hợp','Phân loại theo tính chất mẫu và hướng dẫn của phòng lab.'),drag('waste',target,'Đưa mẫu vào đúng vật chứa','Không bỏ vào bồn rửa hoặc trộn các nhóm chất thải.'),hold(kind==='sharps'?'sharps':kind==='domestic'?'domestic':'chemical',target,'Đóng và kiểm tra vật chứa','Đảm bảo chất thải nằm gọn, không vượt vạch chứa.')]};
+export function dressing(key:string):PracticalWork{
+ if(key==='hasGloves')return {title:'Đeo găng tay nitrile 3D',visualId:'equip-gloves',
+  objects:[o('dispenser','Hộp găng nitrile','glove',450,105),o('glove','Găng tay phải','glove',305,215),o('glove2','Găng tay trái','glove',595,215)],
+  steps:[
+   drag('glove',[540,340],'Lấy găng thứ nhất khỏi khe hộp găng'),
+   trace('glove',[[540,340],[540,295],[540,255]],'Mở cổ găng và luồn bàn tay phải vào găng','Giữ phần cổ găng, xỏ đều các ngón tay phải cho găng ôm sát.'),
+   drag('glove2',[360,340],'Lấy găng thứ hai khỏi hộp găng'),
+   trace('glove2',[[360,340],[360,295],[360,255]],'Mở cổ găng và luồn bàn tay trái vào găng','Xỏ bàn tay trái vào găng thứ hai, vuốt phẳng phần cổ tay.'),
+   hold('dispenser',[450,105],'Kiểm tra độ vừa vặn và cổ găng trên cả hai tay','Xác nhận hai găng nguyên vẹn, không rách thủng trước khi thực hành.')
+  ]};
+ const [id,label]=key==='hasMask'?['mask','Khẩu trang']:key==='hasLabCoat'?['coat','Áo blouse']:key==='hairTied'?['tie','Dây buộc tóc']:['goggles','Kính bảo hộ'];
+ return {title:label,visualId:'equip-'+id,objects:[o(id,label,'goggles',285,230)],steps:[drag(id,[575,285],'Cầm và đưa '+label.toLowerCase()+' vào vị trí trang bị')]};
 }

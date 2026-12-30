@@ -6,6 +6,7 @@ import { vi } from '../../i18n/vi';
 import { interactionBus, INTERACTION_PRIORITY } from '../../systems/input/InteractionBus';
 import { useDialogFocus } from '../../academy/hooks/useDialogFocus';
 import { useScenarioModal } from '../../scenarios/useScenarioModal';
+import { resumeFPSAfterUiClose } from '../../systems/input/pointerLockHelper';
 
 export const RuleDialog: React.FC = () => {
  const rule = useStore(s => s.activeRuleDialog);
@@ -15,7 +16,7 @@ function RuleContent(){
  const rule = useStore(s=>s.activeRuleDialog)!;
  const setRule=useStore(s=>s.setActiveRuleDialog);
  const [details,setDetails]=useState(false),id=useId(),ref=useRef<HTMLElement>(null);
- const close=useCallback(()=>setRule(null),[setRule]);
+ const close=useCallback(()=>{setRule(null);resumeFPSAfterUiClose();},[setRule]);
  useDialogFocus(ref,close);
  useScenarioModal(true);
  useEffect(()=>interactionBus.subscribe({priority:INTERACTION_PRIORITY.DIALOG,onInteract:close}),[close]);

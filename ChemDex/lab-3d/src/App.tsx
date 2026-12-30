@@ -105,9 +105,10 @@ function LeftSidebar({ activeTab, setActiveTab, guidedStep, onOpenTitration }: {
   return (
     <ResizableSidebar side="left" hidden={!leftSidebarOpen} className="bg-white border-r border-slate-200 shadow-sm">
       {/* Sidebar Tabs */}
-      <div className="flex items-center border-b border-slate-200 bg-slate-50/50">
+      <div className="lab-inventory-tabs flex items-center border-b border-slate-200" role="group" aria-label={t("Inventory sections", "Các mục trong kho")}>
         <button
           data-tour="chemicals-tab"
+          aria-pressed={activeTab === 'chemicals'}
           onClick={() => setActiveTab('chemicals')}
           className={`flex-1 py-2.5 text-[11px] font-bold uppercase tracking-wider transition-colors ${
             activeTab === 'chemicals' ? 'bg-white text-blue-600 border-b-2 border-blue-600' : 'text-slate-500 hover:bg-slate-100'
@@ -117,6 +118,7 @@ function LeftSidebar({ activeTab, setActiveTab, guidedStep, onOpenTitration }: {
         </button>
         <button
           data-tour="equipment-tab"
+          aria-pressed={activeTab === 'instruments'}
           onClick={() => setActiveTab('instruments')}
           className={`flex-1 py-2.5 text-[11px] font-bold uppercase tracking-wider transition-colors ${
             activeTab === 'instruments' ? 'bg-white text-blue-600 border-b-2 border-blue-600' : 'text-slate-500 hover:bg-slate-100'
@@ -126,6 +128,7 @@ function LeftSidebar({ activeTab, setActiveTab, guidedStep, onOpenTitration }: {
         </button>
         <button
           data-tour="lessons-tab"
+          aria-pressed={activeTab === 'experiments'}
           onClick={() => setActiveTab('experiments')}
           className={`flex-1 py-2.5 text-[11px] font-bold uppercase tracking-wider transition-colors ${
             activeTab === 'experiments' ? 'bg-white text-blue-600 border-b-2 border-blue-600' : 'text-slate-500 hover:bg-slate-100'
@@ -134,6 +137,7 @@ function LeftSidebar({ activeTab, setActiveTab, guidedStep, onOpenTitration }: {
           {t('Guide', 'Bài học')}
         </button>
         <button
+          aria-pressed={activeTab === 'safety'}
           onClick={() => setActiveTab('safety')}
           className={`flex-1 py-2.5 text-[11px] font-bold uppercase tracking-wider transition-colors ${
             activeTab === 'safety' ? 'bg-white text-amber-600 border-b-2 border-amber-600' : 'text-slate-500 hover:bg-slate-100'
@@ -568,7 +572,7 @@ function LeftSidebar({ activeTab, setActiveTab, guidedStep, onOpenTitration }: {
 
       {/* CURRICULUM & EXPERIMENTS TAB */}
       {(activeTab === 'experiments' || keepPractice) && (
-        <div className={activeTab === 'experiments' ? 'flex-1 p-3.5 overflow-y-auto' : 'hidden'}>
+        <div className={activeTab === 'experiments' ? 'lab-lessons flex-1 p-3.5 overflow-y-auto' : 'hidden'}>
           <React.Suspense fallback={<p className="text-xs text-slate-500 p-2">{t('Loading experiments...', 'Đang tải danh sách bài học...')}</p>}>
             <GuidedExperimentPanel onOpenTitration={onOpenTitration} visible={leftSidebarOpen && activeTab === 'experiments'} />
           </React.Suspense>

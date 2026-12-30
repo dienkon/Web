@@ -43,6 +43,11 @@ describe('automatic accepted liquid volume', () => {
     const water = experiment.donors.find(item => item.row.formula === 'H2O')!;
     const alkali = experiment.donors.find(item => item.row.formula === 'KOH')!;
     const alcohol = new AutoExperiment('ethanol_sodium', false).donors.find(item => item.row.formula === 'C2H5OH')!;
+    // This synthetic no-acid fixture explicitly pours the stock. The actual
+    // neutralization uses a burette and has separate metering tests.
+    expect(alkali.doseMode).toBe('burette');
+    alkali.doseMode = 'pour';
+    delete alkali.metering;
     experiment.donors.splice(0, experiment.donors.length, water, alkali, alcohol);
     expect(alkali.doseMode).toBe('pour'); expect(alcohol.doseMode).toBe('dropper');
     expect(alkali.totalMass_g / alkali.solutionVolume_ml).toBeCloseTo(1.05, 10);

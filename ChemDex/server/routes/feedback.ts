@@ -4,15 +4,19 @@ export default async function handler(req: any, res: any) {
   }
 
   try {
-    const { rawOCR, finalEquation, rating, comment } = req.body || {};
+    const { rawOCR, finalEquation, rating, comment, title, description } = req.body || {};
 
-    if (!rating) {
+    if (!rating && !title && !description) {
       return res
         .status(400)
-        .json({ error: "Rating is required (like or dislike)." });
+        .json({ error: "Rating or feedback details are required." });
     }
 
-    console.info('[Feedback received]', {rating, timestamp: new Date().toISOString()});
+    console.info('[Feedback received]', {
+      rating: rating || 'bug-report',
+      hasTitle: Boolean(title),
+      timestamp: new Date().toISOString(),
+    });
 
     return res.json({ success: true, message: "Feedback received!" });
   } catch (err: any) {

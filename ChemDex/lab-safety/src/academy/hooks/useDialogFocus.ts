@@ -39,7 +39,14 @@ export function useDialogFocus(ref: RefObject<HTMLElement | null>, onEscape: () 
     root.addEventListener('keydown', key);
     return () => {
       root.removeEventListener('keydown', key);
-      if (previous?.isConnected) previous.focus();
+      // Do not re-focus an in-game HUD button when closing a modal over an active FPS 3D scene;
+      // otherwise keyboard movement & pointer-lock resume cleanly!
+      const inActiveFps = document.documentElement.classList.contains('game-active');
+      if (!inActiveFps && previous?.isConnected) {
+        previous.focus();
+      } else if (document.activeElement instanceof HTMLElement) {
+        try { document.activeElement.blur(); } catch {}
+      }
     };
   }, [ref, onEscape]);
 }

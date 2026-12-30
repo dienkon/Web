@@ -1,3 +1,16 @@
+// Qualitative observations from RSC Education, Testing salts for anions and cations.
+// Inlined as pure TS so Vercel CommonJS api/dispatch never crashes requiring .mjs.
+const precipitates = [
+  { formula: 'AgCl', ion: 'Cl⁻', reagent: 'AgNO3', color: 'trắng' },
+  { formula: 'AgBr', ion: 'Br⁻', reagent: 'AgNO3', color: 'kem nhạt' },
+  { formula: 'AgI', ion: 'I⁻', reagent: 'AgNO3', color: 'vàng tươi' },
+  { formula: 'BaSO4', ion: 'SO₄²⁻', reagent: 'BaCl2', color: 'trắng' },
+  { formula: 'Cu(OH)2', ion: 'Cu²⁺', reagent: 'NaOH', color: 'xanh lam' },
+  { formula: 'Fe(OH)2', ion: 'Fe²⁺', reagent: 'NaOH', color: 'xanh lục nhạt' },
+  { formula: 'Fe(OH)3', ion: 'Fe³⁺', reagent: 'NaOH', color: 'nâu đỏ' },
+  { formula: 'Zn(OH)2', ion: 'Zn²⁺', reagent: 'NaOH', color: 'trắng' },
+  { formula: 'Al(OH)3', ion: 'Al³⁺', reagent: 'NaOH', color: 'trắng' },
+] as const;
 // src/data/chemistryPureGenerators.ts
 // Bộ sinh đề ngẫu nhiên chuyên sâu 100% HÓA HỌC cho ChemDex Arena (THCS & THPT)
 // Tuyệt đối không chứa Toán, Lí hay các môn ngoài Hóa học.
@@ -62,7 +75,7 @@ export function generateMolCalcQuestion(difficulty: 'easy' | 'medium' | 'hard'):
         difficulty,
         grade: 8,
         chapter: 'Mol và Tính toán Hóa học',
-        equation: `Tính khối lượng mol phân tử của hợp chất [${item.formula}] (đơn vị: g/mol).`,
+        equation: `Tính khối lượng mol của hợp chất ${item.formula} (đơn vị: g/mol).`,
         correctValue: item.M,
         acceptedAnswers: [String(item.M), String(item.M).replace('.', ',')],
         unit: 'g/mol',
@@ -106,7 +119,7 @@ export function generateMolCalcQuestion(difficulty: 'easy' | 'medium' | 'hard'):
       difficulty,
       grade: 8,
       chapter: 'Chất khí và Thể tích mol',
-      equation: `Tính thể tích của ${n} mol khí oxi (O2) ở điều kiện tiêu chuẩn (đktc, lít).`,
+      equation: `Tính thể tích của ${n} mol khí oxi (O2) ở 0 °C và 1 atm (lít, lấy Vₘ = 22,4 L/mol).`,
       correctValue: V,
       acceptedAnswers: [String(V), String(V).replace('.', ',')],
       unit: 'lít',
@@ -192,7 +205,7 @@ export function generateMolCalcQuestion(difficulty: 'easy' | 'medium' | 'hard'):
       M: 24,
       n: pickRandom([0.1, 0.2, 0.25, 0.3, 0.5]),
       pt: 'Mg + 2HCl -> MgCl2 + H2',
-      ask: 'H2 (ở đktc)',
+      ask: 'H2 (0 °C, 1 atm, lấy Vₘ = 22,4 L/mol)',
       calcV: (nVal: number) => roundDecimal(nVal * 22.4, 2),
     },
     {
@@ -200,7 +213,7 @@ export function generateMolCalcQuestion(difficulty: 'easy' | 'medium' | 'hard'):
       M: 56,
       n: pickRandom([0.1, 0.2, 0.3, 0.5]),
       pt: 'Fe + 2HCl -> FeCl2 + H2',
-      ask: 'H2 (ở đktc)',
+      ask: 'H2 (0 °C, 1 atm, lấy Vₘ = 22,4 L/mol)',
       calcV: (nVal: number) => roundDecimal(nVal * 22.4, 2),
     },
     {
@@ -208,7 +221,7 @@ export function generateMolCalcQuestion(difficulty: 'easy' | 'medium' | 'hard'):
       M: 65,
       n: pickRandom([0.1, 0.2, 0.4]),
       pt: 'Zn + H2SO4 -> ZnSO4 + H2',
-      ask: 'H2 (ở đktc)',
+      ask: 'H2 (0 °C, 1 atm, lấy Vₘ = 22,4 L/mol)',
       calcV: (nVal: number) => roundDecimal(nVal * 22.4, 2),
     },
   ];
@@ -222,7 +235,7 @@ export function generateMolCalcQuestion(difficulty: 'easy' | 'medium' | 'hard'):
     difficulty,
     grade: 9,
     chapter: 'Tính toán theo Phương trình Hóa học',
-    equation: `Cho ${m} gam ${r.metal} phản ứng hoàn toàn với dung dịch axit dư theo sơ đồ:\n${r.pt}\nTính thể tích khí ${r.ask} thoát ra (lít).`,
+    equation: `Cho ${m} gam ${r.metal} phản ứng hoàn toàn với dung dịch axit loãng dư theo sơ đồ:\n${r.pt}\nTính thể tích khí ${r.ask} thoát ra (lít).`,
     correctValue: vGas,
     acceptedAnswers: [String(vGas), String(vGas).replace('.', ',')],
     unit: 'lít',
@@ -248,15 +261,15 @@ export const CHEMISTRY_RECOGNITION_DATA = [
     explanation: 'Khí SO2 có tính khử mạnh, phản ứng làm mất màu nâu đỏ của dung dịch brom: SO2 + Br2 + 2H2O -> 2HBr + H2SO4.'
   },
   {
-    target: 'Ion SO4 2- (Gốc sunfat trong H2SO4, Na2SO4)',
-    feature: 'Tạo kết tủa trắng BaSO4 bền không tan trong mọi axit mạnh',
+    target: 'Ion SO₄²⁻ (Gốc sunfat trong H2SO4, Na2SO4)',
+    feature: 'Tạo kết tủa trắng BaSO4 không tan đáng kể trong HCl loãng',
     options: [
-      'Tạo kết tủa trắng BaSO4 bền không tan trong mọi axit mạnh',
+      'Tạo kết tủa trắng BaSO4 không tan đáng kể trong HCl loãng',
       'Tạo kết tủa vàng tươi AgI',
       'Sủi bọt khí không màu có mùi trứng thối',
       'Làm phenolphtalein chuyển sang màu hồng đậm'
     ],
-    explanation: 'Dung dịch chứa muối bari (BaCl2, Ba(OH)2) là thuốc thử đặc trưng nhất để nhận biết ion sunfat SO4 2- do tạo kết tủa trắng BaSO4 không tan trong axit.'
+    explanation: 'Dung dịch chứa muối bari (BaCl2, Ba(OH)2) là thuốc thử đặc trưng nhất để nhận biết ion sunfat SO₄²⁻ do tạo kết tủa trắng BaSO4 không tan đáng kể trong HCl loãng.'
   },
   {
     target: 'Ion Cl- (Gốc clorua trong HCl, NaCl)',
@@ -326,14 +339,80 @@ export const CHEMISTRY_RECOGNITION_DATA = [
   },
   {
     target: 'Baking soda (Natri hiđrocacbonat - NaHCO3)',
-    feature: 'Làm bột nở trong bánh bông lan và làm thuốc giảm đau dạ dày',
+    feature: 'Giải phóng CO2 khi gặp axit, giúp bột bánh nở',
     options: [
-      'Làm bột nở trong bánh bông lan và làm thuốc giảm đau dạ dày',
+      'Giải phóng CO2 khi gặp axit, giúp bột bánh nở',
       'Sản xuất phân đạm bón cho cây lúa nước',
       'Chất diệt khuẩn sát trùng dụng cụ phẫu thuật y tế',
       'Chất xúc tác trong phản ứng luyện gang thép'
     ],
-    explanation: 'NaHCO3 bị nhiệt phân sinh khí CO2 làm xốp bánh. Trong y học, NaHCO3 trung hòa bớt axit HCl dư trong dạ dày: NaHCO3 + HCl -> NaCl + CO2 + H2O.'
+    explanation: 'NaHCO3 bị nhiệt phân sinh khí CO2 làm xốp bánh. NaHCO3 cũng giải phóng CO2 khi gặp axit, ví dụ: NaHCO3 + HCl -> NaCl + CO2 + H2O.'
+  },
+  {
+    target: 'Khí NH3 (Amoniac)',
+    feature: 'Có mùi khai đặc trưng và làm giấy quỳ tím ẩm chuyển sang màu xanh',
+    options: [
+      'Có mùi khai đặc trưng và làm giấy quỳ tím ẩm chuyển sang màu xanh',
+      'Làm đục nước vôi trong ngay lập tức',
+      'Làm mất màu dung dịch nước brom trong bóng tối',
+      'Cháy với ngọn lửa màu vàng rực và tạo kết tủa trắng'
+    ],
+    explanation: 'NH3 tan nhiều trong nước tạo môi trường bazơ yếu (NH3 + H2O <=> NH4+ + OH-) nên làm quỳ tím ẩm hóa xanh.'
+  },
+  {
+    target: 'Ion Fe³⁺ (trong dung dịch FeCl3)',
+    feature: 'Tác dụng với dung dịch NaOH tạo kết tủa màu nâu đỏ Fe(OH)3',
+    options: [
+      'Tác dụng với dung dịch NaOH tạo kết tủa màu nâu đỏ Fe(OH)3',
+      'Tác dụng với dung dịch NaOH tạo kết tủa xanh lam',
+      'Tác dụng với dung dịch BaCl2 tạo kết tủa trắng',
+      'Làm mất màu dung dịch phenolphtalein màu hồng'
+    ],
+    explanation: 'Ion Fe³⁺ phản ứng với OH⁻ tạo kết tủa hiđroxit màu nâu đỏ đặc trưng: Fe³⁺ + 3OH⁻ -> Fe(OH)3↓.'
+  },
+  {
+    target: 'Ion Cu²⁺ (trong dung dịch CuSO4)',
+    feature: 'Tác dụng với dung dịch kiềm tạo kết tủa màu xanh lam Cu(OH)2',
+    options: [
+      'Tác dụng với dung dịch kiềm tạo kết tủa màu xanh lam Cu(OH)2',
+      'Tác dụng với dung dịch kiềm tạo kết tủa trắng xanh hóa nâu',
+      'Tác dụng với dung dịch AgNO3 tạo kết tủa màu vàng tươi',
+      'Tạo khí không màu hóa nâu ngoài không khí'
+    ],
+    explanation: 'Cu²⁺ + 2OH⁻ -> Cu(OH)2↓ (màu xanh lam). Kết tủa này tan được trong dung dịch NH3 dư tạo phức xanh thẫm.'
+  },
+  {
+    target: 'Ion CO₃²⁻ (Muối cacbonat tan như Na2CO3)',
+    feature: 'Tác dụng với dung dịch HCl loãng tạo bọt khí CO2 làm đục nước vôi trong',
+    options: [
+      'Tác dụng với dung dịch HCl loãng tạo bọt khí CO2 làm đục nước vôi trong',
+      'Tác dụng với dung dịch HCl tạo kết tủa trắng không tan',
+      'Tác dụng với dung dịch NaOH giải phóng khí có mùi khai',
+      'Làm quỳ tím chuyển sang màu đỏ tươi'
+    ],
+    explanation: 'CO₃²⁻ + 2H⁺ -> CO2↑ + H2O. Khí CO2 sinh ra không màu, không mùi và làm đục dung dịch Ca(OH)2.'
+  },
+  {
+    target: 'Khí O2 (Oxi)',
+    feature: 'Làm tàn đóm đỏ bùng cháy sáng trở lại',
+    options: [
+      'Làm tàn đóm đỏ bùng cháy sáng trở lại',
+      'Làm tắt ngay que đóm đang cháy',
+      'Làm mất màu dung dịch thuốc tím KMnO4 ở nhiệt độ thường',
+      'Tạo khói trắng đặc khi tiếp xúc với hơi HCl'
+    ],
+    explanation: 'O2 duy trì mạnh sự cháy, do đó que đóm còn tàn đỏ khi đưa vào bình chứa khí O2 sẽ bùng cháy rực rỡ.'
+  },
+  {
+    target: 'Ion NH₄⁺ (Muối amoni như NH4Cl)',
+    feature: 'Đun nhẹ với dung dịch NaOH sinh khí có mùi khai làm xanh quỳ tím ẩm',
+    options: [
+      'Đun nhẹ với dung dịch NaOH sinh khí có mùi khai làm xanh quỳ tím ẩm',
+      'Tác dụng với dung dịch HCl loãng sinh khí làm đục nước vôi trong',
+      'Tác dụng với dung dịch NaOH tạo kết tủa màu nâu đỏ',
+      'Tác dụng với dung dịch BaCl2 tạo kết tủa màu trắng'
+    ],
+    explanation: 'Ion NH₄⁺ tác dụng với ion OH⁻ khi đun nóng giải phóng khí amoniac: NH₄⁺ + OH⁻ -> NH3↑ + H2O.'
   },
 ];
 
@@ -408,6 +487,60 @@ export const PH_QUESTIONS_DATA = [
     options: ['Vôi bột (CaO hoặc Ca(OH)2)', 'Phân đạm ure ((NH2)2CO)', 'Muối ăn (NaCl)', 'Dung dịch axit sunfuric loãng'],
     answer: 'Vôi bột (CaO hoặc Ca(OH)2)',
     explanation: 'Đất chua có pH < 7 chứa nhiều ion H+. Vôi tôi Ca(OH)2 có tính bazơ giúp trung hòa ion H+, nâng pH của đất lên mức màu mỡ.'
+  },
+  {
+    equation: 'Dung dịch axit nitric (HNO3) có nồng độ 0.001M (phân li hoàn toàn) có giá trị pH bằng bao nhiêu?',
+    options: ['pH = 3', 'pH = 1', 'pH = 11', 'pH = 4'],
+    answer: 'pH = 3',
+    explanation: 'HNO3 là axit mạnh: [H+] = 0.001M = 10^-3 M => pH = -log(10^-3) = 3.'
+  },
+  {
+    equation: 'Dung dịch KOH 0.001M ở 25°C có giá trị pH bằng bao nhiêu?',
+    options: ['pH = 11', 'pH = 3', 'pH = 12', 'pH = 10'],
+    answer: 'pH = 11',
+    explanation: 'KOH phân li hoàn toàn cho [OH-] = 10^-3 M => pOH = 3 => pH = 14 - 3 = 11.'
+  },
+  {
+    equation: 'Dung dịch H2SO4 0.005M (giả thiết phân li hoàn toàn cả 2 nấc) có giá trị pH bằng bao nhiêu?',
+    options: ['pH = 2', 'pH = 2.3', 'pH = 3', 'pH = 12'],
+    answer: 'pH = 2',
+    explanation: 'Mỗi phân tử H2SO4 phân li hoàn toàn tạo 2 H+: [H+] = 2 × 0.005 = 0.01M = 10^-2 M => pH = 2.'
+  },
+  {
+    equation: 'Dung dịch nào sau đây có giá trị pH > 7 do phản ứng thủy phân của ion muối trong nước?',
+    options: ['Dung dịch Na2CO3', 'Dung dịch NaCl', 'Dung dịch NH4Cl', 'Dung dịch KNO3'],
+    answer: 'Dung dịch Na2CO3',
+    explanation: 'Ion CO3^2- thủy phân trong nước tạo ion OH-: CO3^2- + H2O <=> HCO3^- + OH^-, nên dung dịch Na2CO3 có môi trường kiềm (pH > 7).'
+  },
+  {
+    equation: 'Dung dịch muối NH4Cl 0.1M có môi trường và khoảng giá trị pH như thế nào?',
+    options: ['Môi trường axit (pH < 7)', 'Môi trường bazơ (pH > 7)', 'Môi trường trung tính (pH = 7)', 'Không xác định được pH'],
+    answer: 'Môi trường axit (pH < 7)',
+    explanation: 'Ion NH4+ bị thủy phân trong nước: NH4+ + H2O <=> NH3 + H3O+, tạo môi trường axit nhẹ có pH < 7.'
+  },
+  {
+    equation: 'Khi pha loãng 10 lần một dung dịch axit mạnh HCl có pH = 2 bằng nước cất, giá trị pH mới bằng bao nhiêu?',
+    options: ['pH = 3', 'pH = 1', 'pH = 20', 'pH = 2.5'],
+    answer: 'pH = 3',
+    explanation: 'Pha loãng 10 lần làm [H+] giảm 10 lần từ 10^-2 M xuống 10^-3 M, nên pH tăng thêm 1 đơn vị thành pH = 3.'
+  },
+  {
+    equation: 'Trong phép chuẩn độ dung dịch NaOH chưa biết nồng độ bằng dung dịch chuẩn HCl 0.1M với chất chỉ thị phenolphtalein, điểm tương đương xuất hiện khi nào?',
+    options: ['Dung dịch vừa mất màu hồng sang không màu', 'Dung dịch chuyển từ không màu sang màu đỏ thẫm', 'Xuất hiện kết tủa trắng không tan', 'Dung dịch chuyển sang màu xanh lam'],
+    answer: 'Dung dịch vừa mất màu hồng sang không màu',
+    explanation: 'Ban đầu dung dịch NaOH có phenolphtalein màu hồng. Khi nhỏ HCl tới điểm tương đương (pH ≈ 7), phenolphtalein chuyển về trạng thái không màu.'
+  },
+  {
+    equation: 'Theo thuyết Bronsted - Lowry, vai trò của phân tử NH3 trong cân bằng NH3 + H2O <=> NH4+ + OH- là gì?',
+    options: ['Bazơ (nhận proton H+)', 'Axit (nhường proton H+)', 'Chất lưỡng tính', 'Chất oxi hóa mạnh'],
+    answer: 'Bazơ (nhận proton H+)',
+    explanation: 'Trong cân bằng trên, NH3 nhận 1 proton H+ từ H2O để tạo thành NH4+, do đó NH3 đóng vai trò là bazơ theo Bronsted - Lowry.'
+  },
+  {
+    equation: 'Khi trộn 100 mL dung dịch Ba(OH)2 0.05M với 100 mL dung dịch HCl 0.1M thu được dung dịch có pH bằng bao nhiêu?',
+    options: ['pH = 7', 'pH = 1', 'pH = 12', 'pH = 13'],
+    answer: 'pH = 7',
+    explanation: 'n(OH-) = 2 × 0.05 × 0.1 = 0.01 mol; n(H+) = 0.1 × 0.1 = 0.01 mol. Phản ứng trung hòa vừa đủ tạo muối trung tính BaCl2 => pH = 7.'
   },
 ];
 
@@ -484,6 +617,60 @@ export const ORGANIC_QUESTIONS_DATA = [
     answer: 'Chất hoạt động bề mặt tạo nhũ tương phân tán dầu mỡ vào nước',
     explanation: 'Nước rửa chén chứa phân tử chất hoạt động bề mặt có 1 đầu ưa nước và 1 đuôi kỵ nước (ưa dầu), giúp bọc các giọt chất béo và phân tán vào nước.'
   },
+  {
+    equation: 'Hiđrocacbon nào sau đây thuộc dãy đồng đẳng ankin, có một liên kết ba C≡C và phản ứng tạo kết tủa với AgNO3 trong NH3?',
+    options: ['Axetilen (CH≡CH)', 'Etilen (CH2=CH2)', 'Etan (CH3-CH3)', 'Benzen (C6H6)'],
+    answer: 'Axetilen (CH≡CH)',
+    explanation: 'Axetilen (ethyne, HC≡CH) là alk-1-yne có nguyên tử H linh động gắn vào cacbon mang nối ba nên tạo kết tủa vàng nhạt Ag2C2 với AgNO3/NH3.'
+  },
+  {
+    equation: 'Phản ứng đặc trưng của ankan (như metan CH4) với khí clo (Cl2) khi có chiếu sáng là phản ứng gì?',
+    options: ['Phản ứng thế nguyên tử hiđro bằng nguyên tử clo', 'Phản ứng cộng mở vòng', 'Phản ứng trùng hợp tạo polime', 'Phản ứng tráng bạc'],
+    answer: 'Phản ứng thế nguyên tử hiđro bằng nguyên tử clo',
+    explanation: 'Ankan chỉ có liên kết đơn C-C và C-H bền vững nên phản ứng đặc trưng là phản ứng thế halogen khi có ánh sáng hoặc đun nóng: CH4 + Cl2 ->[as] CH3Cl + HCl.'
+  },
+  {
+    equation: 'Thuốc thử nào dùng để phân biệt nhanh anđehit axetic (CH3CHO) với ancol etylic (C2H5OH)?',
+    options: ['Dung dịch AgNO3 trong NH3 (đun nóng)', 'Quỳ tím ẩm', 'Dung dịch NaCl bão hòa', 'Nước cất ở nhiệt độ phòng'],
+    answer: 'Dung dịch AgNO3 trong NH3 (đun nóng)',
+    explanation: 'CH3CHO có nhóm chức -CHO nên tham gia phản ứng tráng bạc tạo lớp Ag sáng bóng, còn C2H5OH không phản ứng.'
+  },
+  {
+    equation: 'Oxi hóa không hoàn toàn ancol bậc một (R-CH2OH) bằng CuO đun nóng thu được sản phẩm hữu cơ chính thuộc loại hợp chất nào?',
+    options: ['Anđehit (R-CHO)', 'Xeton (R-CO-R)', 'Este (R-COO-R)', 'Anken'],
+    answer: 'Anđehit (R-CHO)',
+    explanation: 'Ancol bậc một tác dụng với CuO đun nóng bị oxi hóa thành anđehit: R-CH2OH + CuO ->[t°] R-CHO + Cu + H2O.'
+  },
+  {
+    equation: 'Hợp chất hữu cơ X vừa tác dụng với dung dịch HCl, vừa tác dụng với dung dịch NaOH (tính lưỡng tính). X có thể là chất nào?',
+    options: ['Glyxin (H2N-CH2-COOH)', 'Etyl axetat (CH3COOC2H5)', 'Ancol etylic (C2H5OH)', 'Saccarozơ (C12H22O11)'],
+    answer: 'Glyxin (H2N-CH2-COOH)',
+    explanation: 'Glyxin là amino axit chứa đồng thời nhóm bazơ (-NH2) và nhóm axit (-COOH) nên có tính chất lưỡng tính.'
+  },
+  {
+    equation: 'Hợp chất cacbohiđrat nào sau đây thuộc loại đisaccarit và bị thủy phân trong môi trường axit tạo ra glucozơ và fructozơ?',
+    options: ['Saccarozơ (C12H22O11)', 'Glucozơ (C6H12O6)', 'Tinh bột ((C6H10O5)n)', 'Xenlulozơ ((C6H10O5)n)'],
+    answer: 'Saccarozơ (C12H22O11)',
+    explanation: 'Saccarozơ (đường mía) là đisaccarit cấu tạo từ 1 gốc α-glucozơ và 1 gốc β-fructozơ: C12H22O11 + H2O ->[H+, t°] C6H12O6 (glucozơ) + C6H12O6 (fructozơ).'
+  },
+  {
+    equation: 'Dung dịch metylamin (CH3NH2) trong nước làm giấy quỳ tím chuyển sang màu gì?',
+    options: ['Màu xanh', 'Màu đỏ', 'Không đổi màu', 'Mất màu hoàn toàn'],
+    answer: 'Màu xanh',
+    explanation: 'Metylamin là amin béo có tính bazơ mạnh hơn NH3, tan trong nước tạo OH- nên làm quỳ tím hóa xanh.'
+  },
+  {
+    equation: 'Phản ứng đặc trưng dùng để nhận biết peptit từ tripeptit trở lên (có từ 2 liên kết peptit trở lên) là phản ứng màu biure với thuốc thử nào?',
+    options: ['Cu(OH)2 trong môi trường kiềm (tạo màu tím)', 'Dung dịch nước brom (tạo kết tủa trắng)', 'Dung dịch I2 (tạo màu xanh tím)', 'Quỳ tím ẩm (chuyển màu đỏ)'],
+    answer: 'Cu(OH)2 trong môi trường kiềm (tạo màu tím)',
+    explanation: 'Các peptit có từ hai liên kết peptit (-CO-NH-) trở lên phản ứng với Cu(OH)2 trong môi trường kiềm tạo phức chất màu tím đặc trưng (phản ứng màu biure).'
+  },
+  {
+    equation: 'Etyl fomat (HCOOC2H5) có công thức phân tử nào và có khả năng tham gia phản ứng tráng bạc không?',
+    options: ['C3H6O2 và có tham gia phản ứng tráng bạc', 'C3H6O2 và không tham gia phản ứng tráng bạc', 'C4H8O2 và có tham gia phản ứng tráng bạc', 'C2H4O2 và không tham gia phản ứng tráng bạc'],
+    answer: 'C3H6O2 và có tham gia phản ứng tráng bạc',
+    explanation: 'Este của axit fomic (HCOOR) có nhóm H-COO- mang đặc điểm cấu trúc tương tự nhóm -CHO nên tham gia được phản ứng tráng bạc với AgNO3/NH3.'
+  },
 ];
 
 export function generateOrganicQuestion(difficulty: 'easy' | 'medium' | 'hard'): ChemistryGeneratedQuestion {
@@ -521,7 +708,8 @@ export function generateOrganicQuestion(difficulty: 'easy' | 'medium' | 'hard'):
 /**
  * 5. THÍ NGHIỆM & AN TOÀN PHÒNG HÓA HỌC (experiment_lab)
  */
-export const EXPERIMENT_LAB_DATA = [
+// NHS, Acid and chemical burns — https://www.nhs.uk/conditions/acid-and-chemical-burns/
+const safetyQuestions = [
   {
     equation: 'Khi pha loãng axit sunfuric đặc (H2SO4 đặc), thao tác an toàn bắt buộc phải thực hiện là gì?',
     options: [
@@ -534,37 +722,27 @@ export const EXPERIMENT_LAB_DATA = [
     explanation: 'Axit sunfuric đặc tan trong nước tỏa lượng nhiệt rất lớn. Nếu rót nước vào axit, nước sôi đột ngột làm bắn axit ra ngoài gây bỏng cực kỳ nguy hiểm. Bắt buộc rót từ từ axit vào nước.'
   },
   {
-    equation: 'Khi ngửi mùi của một chất khí mới sinh ra trong ống nghiệm phòng thí nghiệm, thao tác đúng là gì?',
-    options: [
-      'Dùng bàn tay phẩy nhẹ luồng khí từ miệng ống nghiệm về phía mũi',
-      'Áp sát mũi trực tiếp vào miệng ống nghiệm hít thật sâu',
-      'Đưa ống nghiệm vào gần mắt để quan sát trước khi ngửi',
-      'Đậy chặt ống nghiệm rồi lắc mạnh sát tai'
-    ],
-    answer: 'Dùng bàn tay phẩy nhẹ luồng khí từ miệng ống nghiệm về phía mũi',
-    explanation: 'Tuyệt đối không áp sát mũi vào hóa chất vì nhiều chất khí (Cl2, SO2, NH3, H2S...) có tính độc và gây kích ứng niêm mạc dữ dội. Chỉ dùng tay phẩy nhẹ hơi khí về phía mũi.'
+    equation: 'Khí mới sinh ra chưa được xác định. Em nên làm gì?',
+    options: ['Tránh hít khí và báo giáo viên', 'Ngửi trực tiếp', 'Phẩy khí về phía mũi', 'Tự đốt thử'],
+    answer: 'Tránh hít khí và báo giáo viên',
+    explanation: 'Không dùng mùi để nhận biết khí chưa rõ danh tính. Khí có thể độc hoặc gây kích ứng.'
   },
   {
-    equation: 'Khi đốt khí hiđro (H2) sinh ra từ phản ứng giữa kim loại Zn và dung dịch HCl, trước khi đốt bắt buộc phải làm gì?',
-    options: [
-      'Thử độ tinh khiết của khí hiđro bằng ống nghiệm nhỏ',
-      'Thổi thêm khí oxi vào đầu ống dẫn khí',
-      'Ngâm ống dẫn khí vào nước đá lạnh',
-      'Cho thêm cồn vào phễu dẫn khí'
-    ],
-    answer: 'Thử độ tinh khiết của khí hiđro bằng ống nghiệm nhỏ',
-    explanation: 'Hỗn hợp khí H2 và O2 (hoặc không khí) theo tỉ lệ thể tích 2:1 là hỗn hợp nổ cực mạnh. Phải thử độ tinh khiết (thu vào ống nghiệm nhỏ và đốt, nếu chỉ nghe tiếng nổ nhẹ là tinh khiết) trước khi châm lửa đốt.'
+    equation: 'Vì sao không được tự châm lửa vào dòng khí H2 có thể lẫn không khí?',
+    options: ['Hỗn hợp có thể gây nổ', 'H2 là chất oxi hóa mạnh', 'H2 không cháy', 'H2 tạo kết tủa với O2'],
+    answer: 'Hỗn hợp có thể gây nổ',
+    explanation: 'Hiđro dễ cháy. Khi lẫn không khí và gặp nguồn lửa, hỗn hợp có thể nổ.'
   },
   {
     equation: 'Nếu không may bị dung dịch axit đặc bắn vào da tay trong phòng thí nghiệm, bước sơ cứu đầu tiên cần làm là gì?',
     options: [
-      'Rửa ngay dưới vòi nước chảy liên tục trong nhiều phút, sau đó rửa bằng NaHCO3 loãng',
+      'Xả ngay bằng nhiều nước sạch, báo giáo viên và gọi cấp cứu',
       'Bôi ngay dung dịch NaOH đặc để trung hòa',
       'Lấy khăn khô chà xát thật mạnh lên vết thương',
       'Bôi dầu ăn hoặc mỡ động vật lên vết bỏng'
     ],
-    answer: 'Rửa ngay dưới vòi nước chảy liên tục trong nhiều phút, sau đó rửa bằng NaHCO3 loãng',
-    explanation: 'Rửa dưới dòng nước chảy liên tục giúp làm loãng nhanh và cuốn trôi axit, giảm thiểu tổn thương ăn mòn mô da. Tuyệt đối không dùng bazơ mạnh (NaOH) vì phản ứng trung hòa tỏa nhiệt gây bỏng kép.'
+    answer: 'Xả ngay bằng nhiều nước sạch, báo giáo viên và gọi cấp cứu',
+    explanation: 'Rửa dưới dòng nước chảy liên tục giúp làm loãng nhanh và cuốn trôi axit, giảm thiểu tổn thương ăn mòn mô da. Không tự trung hòa trên da hay bôi thêm hóa chất. Cần được cấp cứu y tế.'
   },
   {
     equation: 'Dụng cụ nào sau đây được dùng để đo chính xác thể tích chất lỏng trong phép chuẩn độ dung dịch?',
@@ -574,9 +752,34 @@ export const EXPERIMENT_LAB_DATA = [
   },
 ];
 
-export function generateExperimentLabQuestion(difficulty: 'easy' | 'medium' | 'hard'): ChemistryGeneratedQuestion {
+const colors = [...new Set(precipitates.map(p => p.color))];
+export const EXPERIMENT_LAB_DATA = [
+  ...safetyQuestions.map(q => ({ ...q, difficulty: 'easy' })),
+  ...precipitates.flatMap(({formula, ion, reagent, color}, i) => {
+    const explanation = `Khi thêm vừa đủ ${reagent}, ion ${ion} tạo kết tủa ${formula} màu ${color}. Xét mẫu đơn, không có ion cản trở và tích hoạt độ ion vượt Ksp.`;
+    const alternatives = precipitates.filter(p => p.formula !== formula);
+    return [
+      {
+        difficulty: 'medium',
+        equation: `Cho vừa đủ ${reagent} vào dung dịch chứa ${ion}. Kết tủa mới tạo có màu gì? (Không có ion cản trở.)`,
+        options: [color, ...colors.filter(c => c !== color).slice(0, 3)],
+        answer: color, explanation,
+      },
+      {
+        difficulty: 'hard',
+        equation: `Mẫu chỉ chứa một muối tan. Thêm vừa đủ ${reagent} thấy kết tủa ${color}. Nếu ion cần nhận biết là ${ion}, công thức kết tủa là gì?`,
+        options: [formula, ...[0, 1, 2].map(j => alternatives[(i+j)%alternatives.length].formula)],
+        answer: formula, explanation,
+      },
+    ];
+  }),
+];
+
+export function generateExperimentLabQuestion(difficulty: 'easy' | 'medium' | 'hard', seen?: ReadonlySet<string>): ChemistryGeneratedQuestion {
   const id = `lab_${difficulty}_${Date.now()}_${randInt(100, 999)}`;
-  const item = pickRandom(EXPERIMENT_LAB_DATA);
+  const pool = EXPERIMENT_LAB_DATA.filter(q => q.difficulty === difficulty);
+  const remaining = pool.filter(q => !seen?.has(q.equation));
+  const item = pickRandom(remaining.length ? remaining : pool);
   const shuffledOptions = [...item.options].sort(() => Math.random() - 0.5);
   let correctIdx = shuffledOptions.indexOf(item.answer);
   if (correctIdx === -1) {

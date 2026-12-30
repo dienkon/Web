@@ -251,8 +251,10 @@ describe('Lab-2D Upgrades: Exact Pouring Pos, Smart Chemistry, Realistic Physics
       expect(useLabStore.getState().equipment[plateId].setPoint_c).toBe(180);
 
       // Ceramic surface heats smoothly over time
-      const heated = stepHotPlateThermal(useLabStore.getState().equipment[plateId], 6.0, 25);
-      expect(heated).toBeGreaterThan(55);
+      const plate = useLabStore.getState().equipment[plateId];
+      const heated = stepHotPlateThermal(plate, 6.0, 25);
+      // 600 W for six seconds adds at most 9 K to a 400 J/K plate.
+      expect(heated).toBeCloseTo(25 + (plate.temperature_c + 9 - 25) * Math.exp(-1.2 * 6 / 400), 9);
 
       // Residual heat still warms vessel even immediately after power is switched OFF
       const hotOffPlate = { ...useLabStore.getState().equipment[plateId], isOn: false, temperature_c: 140 };

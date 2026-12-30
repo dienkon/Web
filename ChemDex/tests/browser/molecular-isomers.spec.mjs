@@ -35,6 +35,8 @@ test('mobile formula examples stay readable and named profiles keep their own id
  await expect(page.getByRole('combobox',{name:'Đồng phân đang xem'})).toHaveCount(0);
 });
 
+test.describe('uncached geometry',()=>{
+test.use({serviceWorkers:'block'});
 test('a missing selected source never falls back to a different formula-generated isomer',async({page})=>{
  await page.route('**/shared/structures/isomers/62695.sdf',route=>route.fulfill({status:503,body:'unavailable'}));
  await page.goto('/tien-ich/cau-truc-3d/?compound=formula-C4H8&isomer=pubchem-62695');
@@ -43,6 +45,7 @@ test('a missing selected source never falls back to a different formula-generate
  expect(await viewer.evaluate(v=>v.raw)).toBe(null);
  await viewer.getByRole('combobox',{name:'Đồng phân đang xem'}).selectOption('pubchem-7844');
  await expect(viewer.locator('.viewer-status')).toContainText('But-1-ene · 12 nguyên tử');
+});
 });
 
 test('the short library lesson links a named isomer and embeds the same selector',async({page})=>{

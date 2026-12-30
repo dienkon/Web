@@ -137,3 +137,13 @@ test('Vietnamese water labels survive source, prose and catalog processing',()=>
   assert.equal(entry.id,'water');
   assert.equal(chemicalData({formula:'H2O',name_vi:'water'}).name_vi,'Nước');
 });
+
+test('chemical terminology leaves isomer prose and generated route identifiers intact',()=>{
+  assert.equal(chemicalText('Chọn tên đồng phân'), 'Chọn tên đồng phân');
+  for(const file of ['library-links','library-routes','study-references']){
+    const map=JSON.parse(fs.readFileSync('shared/'+file+'.generated.json','utf8'));
+    const transformed=chemicalData(map);
+    for(const [key,value] of Object.entries(map.formulas??map))
+      assert.equal((transformed.formulas??transformed)[key],value,key);
+  }
+});

@@ -1,31 +1,69 @@
-import { useState } from "react";
-import catalog from "../../../../shared/reaction-catalog.generated.json";
-const topics = [...new Set(catalog.entries.map((x) => x.topic_vi))].sort();
+import { useEffect, useMemo, useState } from "react";
+import { loadSharedReactionCatalog } from "../../../../shared/chemistry/catalog-loader.mjs";
+import type { ReactionCatalog } from "../../../../shared/chemistry/reaction-catalog.mjs";
+
 export default function EquationBank({
   choose,
 }: {
   choose: (s: string) => void;
 }) {
+  const [catalog, setCatalog] = useState<ReactionCatalog | null>(null);
+  const [error, setError] = useState(false);
   const [topic, select] = useState("");
   const [query, search] = useState("");
   const [offset, set] = useState(0);
-  const rows = catalog.entries.filter(
-    (r) =>
-      (!topic || r.topic_vi === topic) &&
-      (!query ||
-        [...r.reactants, ...r.products].some(
-          (p) => p.formula === query.trim(),
-        )),
+
+  useEffect(() => {
+    let active = true;
+    loadSharedReactionCatalog()
+      .then((data) => {
+        if (active) setCatalog(data);
+      })
+      .catch(() => {
+        if (active) setError(true);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const topics = useMemo(
+    () =>
+      catalog
+        ? [...new Set(catalog.entries.map((x) => x.topic_vi))].sort()
+        : [],
+    [catalog],
   );
+
+  const rows = useMemo(() => {
+    if (!catalog) return [];
+    const q = query.trim();
+    return catalog.entries.filter(
+      (r) =>
+        (!topic || r.topic_vi === topic) &&
+        (!q ||
+          [...r.reactants, ...r.products].some(
+            (p) => p.formula === q || p.formula.toLowerCase().includes(q.toLowerCase()),
+          )),
+    );
+  }, [catalog, topic, query]);
+
+  if (error) {
+    return <p className="text-sm text-rose-600 mt-3">Không thể tải kho phương trình đối chiếu.</p>;
+  }
+  if (!catalog) {
+    return <p className="text-sm text-slate-500 mt-3">Đang tải kho 11.000+ phương trình chuẩn…</p>;
+  }
+
   return (
     <div className="space-y-3 mt-3 text-sm">
       <p>
-        Chọn một phương trình để so với văn bản nhận dạng. Khi nạp mẫu, các hệ
+        Chọn một phương trình trong kho {catalog.entries.length.toLocaleString("vi")} phản ứng để so với văn bản nhận dạng. Khi nạp mẫu, các hệ
         số được bỏ để thử cân bằng lại.
       </p>
       <input
         className="border rounded p-2 w-full"
-        placeholder="Lọc theo công thức"
+        placeholder="Lọc theo công thức (VD: KMnO4, Cu, FeCl3)"
         value={query}
         onChange={(e) => {
           search(e.target.value);
@@ -46,7 +84,7 @@ export default function EquationBank({
           <option key={x}>{x}</option>
         ))}
       </select>
-      <p>{rows.length} phương trình</p>
+      <p>{rows.length.toLocaleString("vi")} phương trình</p>
       {rows.slice(offset, offset + 4).map((r) => (
         <div className="border-t py-2" key={r.id}>
           <b>{r.equation}</b>

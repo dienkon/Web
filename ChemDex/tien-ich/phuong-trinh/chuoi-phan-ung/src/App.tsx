@@ -1,3 +1,4 @@
+import ToolBack from "../../../../src/ToolBack";
 import {lazy as lazyBank, Suspense as BankLoading, useState as useBankState} from "react";
 const ChainBank=lazyBank(()=>import("./ChainBank"));
 function Bank({choose}:{choose:(s:string)=>void}){
@@ -6,11 +7,12 @@ function Bank({choose}:{choose:(s:string)=>void}){
  <summary className="cursor-pointer font-bold">Kho chuỗi phản ứng</summary>
  {open&&<BankLoading fallback={<p>Đang mở kho…</p>}><ChainBank choose={choose}/></BankLoading>}</details>
 }
-import React, { useState, useEffect, FormEvent } from "react";
-import { motion, AnimatePresence } from "motion/react";
+import React, { useState, useEffect, useCallback, FormEvent } from "react";
+import { motion } from "motion/react";
 import {
   Atom,
   ArrowRight,
+  ArrowLeftRight,
   History,
   Sparkles,
   Copy,
@@ -20,12 +22,12 @@ import {
   RefreshCw,
   AlertTriangle,
   Check,
-  FileJson,
   GraduationCap,
   FlaskConical,
-  Undo2,
   ChevronRight,
   Info,
+  Shuffle,
+  RotateCcw,
 } from "lucide-react";
 
 import { ReactionStep, HistoryItem, Theme } from "./types";
@@ -34,7 +36,7 @@ import ResultCard from "./components/ResultCard";
 import LoadingState from "./components/LoadingState";
 import HistoryDrawer from "./components/HistoryDrawer";
 import Toast, { ToastMessage } from "./components/Toast";
-import { requestCatalogChain } from "./localCatalog";
+import { loadLocalCatalog, requestCatalogChain } from "./localCatalog";
 
 const TAB_1_EXAMPLES = [
   "Fe -> FeCl2 -> Fe(OH)2 -> Fe(OH)3 -> Fe2O3",
@@ -44,6 +46,12 @@ const TAB_1_EXAMPLES = [
 ];
 
 const TAB_2_EXAMPLES = [
+  {
+    start: "H2O",
+    end: "NaOH",
+    minSteps: 1,
+    label: "Nước sang Natri hiđroxit (1 bước)",
+  },
   {
     start: "S",
     end: "H2SO4",
@@ -69,6 +77,31 @@ const TAB_2_EXAMPLES = [
     label: "Sắt sang Sắt(III) Oxit (3 bước)",
   },
 ];
+
+const normalizeSubscripts = (value: string): string =>
+  String(value ?? "")
+    .replace(/[₀-₉]/g, (c) => String("₀₁₂₃₄₅₆₇₈₉".indexOf(c)))
+    .replace(/\s+/g, "");
+
+const renderFormulaPretty = (formula: string) =>
+  String(formula ?? "")
+    .split(/(\d+)/)
+    .map((part, idx) =>
+      idx % 2 === 1 ? <sub key={idx}>{part}</sub> : <React.Fragment key={idx}>{part}</React.Fragment>,
+    );
+
+const readGlobalTheme = (): Theme => {
+  const dt = document.documentElement.dataset.theme;
+  if (dt === "dark" || dt === "light") return dt;
+  try {
+    for (const key of ["chemdex:theme", "chem_theme", "chemdex_doc_theme"]) {
+      const raw = localStorage.getItem(key);
+      if (raw === "dark" || raw === '"dark"') return "dark";
+      if (raw === "light" || raw === '"light"') return "light";
+    }
+  } catch {}
+  return document.documentElement.classList.contains("dark") ? "dark" : "light";
+};
 
 const cleanFormula = (raw: string): string => {
   let s = String(raw ?? "").trim();
@@ -196,16 +229,23 @@ export default function App() {
   // TAB
   // =========================================================
 
-  const [activeTab, setActiveTab] = useState<"analyze" | "generate">("analyze");
+  const initialParams = React.useMemo(() => new URLSearchParams(window.location.search), []);
+  const [activeTab, setActiveTab] = useState<"analyze" | "generate">(
+    initialParams.has("start") || initialParams.has("end") ? "generate" : "analyze",
+  );
 
   // =========================================================
   // INPUT STATES
   // =========================================================
 
-  const [chainInput, setChainInput] = useState(() => (new URLSearchParams(window.location.search).get("q") ?? "").slice(0, 300));
-  const [startInput, setStartInput] = useState("");
-  const [endInput, setEndInput] = useState("");
-  const [minStepsInput, setMinStepsInput] = useState(3);
+  const [chainInput, setChainInput] = useState(() => (initialParams.get("q") ?? "").slice(0, 300));
+  const [startInput, setStartInput] = useState(() => (initialParams.get("start") ?? "").slice(0, 100));
+  const [endInput, setEndInput] = useState(() => (initialParams.get("end") ?? "").slice(0, 100));
+  const [intermediateInput, setIntermediateInput] = useState(() => (initialParams.get("mid") ?? "").slice(0, 100));
+  const [showIntermediate, setShowIntermediate] = useState(() => Boolean(initialParams.get("mid")));
+  const [minStepsInput, setMinStepsInput] = useState(() =>
+    /^[1-6]$/.test(initialParams.get("min") || "") ? Number(initialParams.get("min")) : 1,
+  );
 
   // =========================================================
   // RESULT STATES
@@ -214,12 +254,15 @@ export default function App() {
   const [loading, setLoading] = useState(false);
   const [steps, setSteps] = useState<ReactionStep[]>([]);
   const [apiError, setApiError] = useState<string | null>(null);
+  const [shorterSteps, setShorterSteps] = useState<number | null>(null);
+  const [hitLimit, setHitLimit] = useState(false);
+  const [fieldHints, setFieldHints] = useState<Record<string, string[]>>({});
 
   // =========================================================
   // UI STATES
   // =========================================================
 
-  const [theme, setTheme] = useState<Theme>("light");
+  const [theme, setTheme] = useState<Theme>(() => readGlobalTheme());
   const [history, setHistory] = useState<HistoryItem[]>([]);
   const [historyOpen, setHistoryOpen] = useState(false);
   const [toasts, setToasts] = useState<ToastMessage[]>([]);
@@ -230,15 +273,15 @@ export default function App() {
   // =========================================================
 
   useEffect(() => {
-    const savedTheme = localStorage.getItem("chem-theme") as Theme | null;
-
-    if (savedTheme === "dark") {
-      setTheme("dark");
-      document.documentElement.classList.add("dark");
-    } else {
-      setTheme("light");
-      document.documentElement.classList.remove("dark");
-    }
+    const syncTheme = () => setTheme(readGlobalTheme());
+    syncTheme();
+    const observer = new MutationObserver(syncTheme);
+    observer.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ["data-theme", "class"],
+    });
+    window.addEventListener("chemdex:theme-change", syncTheme);
+    window.addEventListener("storage", syncTheme);
 
     const savedHistory = localStorage.getItem("chem-history");
 
@@ -255,38 +298,70 @@ export default function App() {
         localStorage.removeItem("chem-history");
       }
     }
+    return () => {
+      observer.disconnect();
+      window.removeEventListener("chemdex:theme-change", syncTheme);
+      window.removeEventListener("storage", syncTheme);
+    };
   }, []);
 
   // =========================================================
-  // TOAST
+  // TOAST (DEDUPLICATED, MAX 2, STABLE ID)
   // =========================================================
 
-  const addToast = (type: "success" | "error" | "info", text: string) => {
-    const newToast: ToastMessage = {
-      id: Math.random().toString(36).substring(2, 9),
-      type,
-      text,
-    };
+  const addToast = useCallback(
+    (
+      type: "success" | "error" | "info",
+      text: string,
+      action?: ToastMessage["action"],
+    ) => {
+      const cleanText = text.trim();
+      if (!cleanText) return;
+      const now = Date.now();
+      setToasts((prev) => {
+        const existingIndex = prev.findIndex(
+          (t) => t.type === type && t.text === cleanText,
+        );
+        if (existingIndex !== -1) {
+          const next = [...prev];
+          next[existingIndex] = { ...next[existingIndex], updatedAt: now, action };
+          return next;
+        }
+        const nextToast: ToastMessage = {
+          id: `${type}-${now}-${Math.random().toString(36).slice(2, 6)}`,
+          type,
+          text: cleanText,
+          updatedAt: now,
+          action,
+        };
+        return [...prev, nextToast].slice(-2);
+      });
+    },
+    [],
+  );
 
-    setToasts((prev) => [...prev, newToast]);
-  };
-
-  const removeToast = (id: string) => {
+  const removeToast = useCallback((id: string) => {
     setToasts((prev) => prev.filter((toast) => toast.id !== id));
-  };
+  }, []);
 
   // =========================================================
   // THEME
   // =========================================================
 
   const toggleTheme = () => {
-    const newTheme = theme === "light" ? "dark" : "light";
-
+    const newTheme: Theme = theme === "light" ? "dark" : "light";
     setTheme(newTheme);
-
-    localStorage.setItem("chem-theme", newTheme);
-
-    document.documentElement.classList.toggle("dark", newTheme === "dark");
+    try {
+      localStorage.setItem("chemdex:theme", JSON.stringify(newTheme));
+      localStorage.setItem("chem_theme", newTheme);
+      localStorage.setItem("chemdex_doc_theme", newTheme);
+    } catch {}
+    const root = document.documentElement;
+    root.dataset.theme = newTheme;
+    root.classList.toggle("dark", newTheme === "dark");
+    root.classList.toggle("cd-light-mode", newTheme === "light");
+    root.classList.toggle("light-mode", newTheme === "light");
+    window.dispatchEvent(new CustomEvent("chemdex:theme-change", { detail: { theme: newTheme } }));
 
     addToast(
       "info",
@@ -387,7 +462,7 @@ export default function App() {
   };
 
   const loadHistoryItem = (item: HistoryItem) => {
-    setActiveTab(item.type);
+    clear();setActiveTab(item.type);
     setSteps(Array.isArray(item.steps) ? item.steps : []);
     setApiError(null);
 
@@ -415,257 +490,233 @@ export default function App() {
   // TAB 1 — ANALYZE
   // =========================================================
 
-  const handleAnalyzeSubmit = async (e?: FormEvent, customInput?: string) => {
-    if (e) {
-      e.preventDefault();
+  const request = React.useRef(0);
+  const flight = React.useRef("");
+  const [retry, setRetry] = useState(false);
+  const [variant, setVariant] = useState(0);
+  const [last, setLast] = useState(false);
+  const [options, setOptions] = useState<string[]>([]);
+  const [invalid, mark] = useState<Record<string, string>>({});
+  const clear = () => {
+    request.current++;
+    flight.current = "";
+    setLoading(false);
+    setRetry(false);
+    setShorterSteps(null);
+    setHitLimit(false);
+    setFieldHints({});
+    setSteps([]);
+    setApiError(null);
+    mark({});
+    setVariant(0);
+    setLast(false);
+  };
+  useEffect(() => {
+    const url = new URL(location.href);
+    for (const k of ["q", "start", "end", "min", "mid"]) url.searchParams.delete(k);
+    if (activeTab === "generate") {
+      if (startInput.trim()) url.searchParams.set("start", startInput.trim());
+      if (endInput.trim()) url.searchParams.set("end", endInput.trim());
+      if (startInput.trim() || endInput.trim()) {
+        url.searchParams.set("min", String(minStepsInput));
+      }
+      if (intermediateInput.trim()) {
+        url.searchParams.set("mid", intermediateInput.trim());
+      }
+    } else if (chainInput.trim()) {
+      url.searchParams.set("q", chainInput.trim());
     }
+    window.history.replaceState(null, "", url);
+  }, [activeTab, chainInput, startInput, endInput, minStepsInput, intermediateInput]);
 
-    /*
-     * QUAN TRỌNG:
-     *
-     * customInput và chainInput đều phải là string.
-     *
-     * Không bao giờ lấy:
-     * e
-     * e.target
-     * textarea
-     * HTMLTextAreaElement
-     *
-     * đưa thẳng vào JSON.stringify().
-     */
+  useEffect(() => {
+    const onPopState = () => {
+      const p = new URLSearchParams(window.location.search);
+      if (p.has("start") || p.has("end")) {
+        setActiveTab("generate");
+        setStartInput((p.get("start") ?? "").slice(0, 100));
+        setEndInput((p.get("end") ?? "").slice(0, 100));
+        setIntermediateInput((p.get("mid") ?? "").slice(0, 100));
+        if (/^[1-6]$/.test(p.get("min") || "")) setMinStepsInput(Number(p.get("min")));
+      } else {
+        setActiveTab("analyze");
+        setChainInput((p.get("q") ?? "").slice(0, 300));
+      }
+    };
+    window.addEventListener("popstate", onPopState);
+    return () => window.removeEventListener("popstate", onPopState);
+  }, []);
 
-    const targetInput = String(customInput ?? chainInput).trim();
-
-    if (!targetInput) {
-      addToast("error", "Vui lòng nhập chuỗi phản ứng!");
-      return;
-    }
-
+  function suggest(value: string) {
+    const key = normalizeSubscripts(value).toLowerCase();
+    void loadLocalCatalog()
+      .then((index) => {
+        const list = index.catalog.species
+          .map((x) => x.formula)
+          .filter((x) => (!key ? true : x.toLowerCase().startsWith(key) || (key.length >= 2 && x.toLowerCase().includes(key))))
+          .sort((a, b) => {
+            const aStarts = a.toLowerCase().startsWith(key) ? 0 : 1;
+            const bStarts = b.toLowerCase().startsWith(key) ? 0 : 1;
+            return aStarts - bStarts || a.length - b.length || a.localeCompare(b);
+          })
+          .slice(0, 15);
+        setOptions(list);
+      })
+      .catch(() => {});
+  }
+  async function run(body: Parameters<typeof requestCatalogChain>[0]) {
+    const key = JSON.stringify(body);
+    if (flight.current === key) return;
+    const ticket = ++request.current;
+    flight.current = key;
     setLoading(true);
     setApiError(null);
-    setSteps([]);
-
-    const requestBody = {
-      action: "analyze" as const,
-      chain: targetInput,
-    };
-
+    setShorterSteps(null);
+    setHitLimit(false);
+    setFieldHints({});
+    mark({});
+    setRetry(false);
+    if (!body.skip) {
+      setSteps([]);
+      setVariant(0);
+      setLast(false);
+    }
     try {
-      const data = await requestCatalogChain(requestBody);
-
-      if (data?.error) {
-        setApiError(String(data.error));
-
-        addToast("error", String(data.error));
-
+      const index = await loadLocalCatalog();
+      if (ticket !== request.current) return;
+      const errors: Record<string, string> = {};
+      const hints: Record<string, string[]> = {};
+      const findNearest = (raw: string | undefined) => {
+        const cleaned = normalizeSubscripts(raw || "").toLowerCase();
+        if (!cleaned) return [];
+        const prefix = cleaned.slice(0, Math.min(2, cleaned.length));
+        return index.catalog.species
+          .map((x) => x.formula)
+          .filter((f) => f.toLowerCase().startsWith(cleaned) || f.toLowerCase().startsWith(prefix))
+          .sort((a, b) => a.length - b.length || a.localeCompare(b))
+          .slice(0, 4);
+      };
+      if (body.action === "generate") {
+        for (const [name, raw] of [
+          ["start", body.start],
+          ["end", body.end],
+        ] as const) {
+          if (index.resolve(raw)) continue;
+          const nearest = findNearest(raw);
+          if (nearest.length) hints[name] = nearest;
+          errors[name] = !raw?.trim()
+            ? "Nhập công thức chất."
+            : `Chưa có "${raw.trim()}" trong kho phản ứng.` +
+              (nearest.length ? " Chọn gợi ý gần nhất bên dưới." : " Kiểm tra ký hiệu nguyên tố (ví dụ: Fe, H₂O, NaOH).");
+        }
+        if (body.intermediate?.trim() && !index.resolve(body.intermediate)) {
+          const nearest = findNearest(body.intermediate);
+          if (nearest.length) hints.mid = nearest;
+          errors.mid = `Chưa nhận diện chất trung gian "${body.intermediate.trim()}".`;
+        }
+      } else {
+        const parts = String(body.chain ?? "")
+          .trim()
+          .split(/\s*(?:->|=>|→|⇒|⟶)\s*/)
+          .filter(Boolean);
+        if (parts.length < 2) {
+          errors.chain = "Nhập ít nhất hai chất, nối bằng -> hoặc → (ví dụ: Fe -> FeCl2 -> Fe(OH)2).";
+        } else {
+          const bad = parts.filter((p) => !index.resolve(p));
+          if (bad.length) {
+            const nearest = findNearest(bad[0]);
+            if (nearest.length) hints.chain = nearest;
+            errors.chain = `Công thức chưa có trong kho hoặc cần kiểm tra lại: ${bad.join(", ")}.`;
+          }
+        }
+      }
+      if (Object.keys(errors).length) {
+        mark(errors);
+        setFieldHints(hints);
         return;
       }
-
-      if (Array.isArray(data?.steps) && data.steps.length > 0) {
-        setSteps(data.steps);
-
-        saveToHistory("analyze", targetInput, data.steps);
-
-        addToast("success", "Phân tích chuỗi phản ứng thành công!");
-
-        return;
-      }
-
-      throw new Error("Dữ liệu trả về trống hoặc lỗi cấu trúc.");
-    } catch (error: any) {
-      console.error("Analyze Error:", error);
-
-      /*
-       * Retry đúng 1 lần.
-       */
-
-      addToast("info", "Hệ thống đang thử phân tích lại một lần nữa...");
-
-      try {
-        const retryBody = {
-          action: "analyze" as const,
-          chain: targetInput,
-        };
-
-        const dataRetry = await requestCatalogChain(retryBody);
-
-        if (dataRetry?.error) {
-          setApiError(String(dataRetry.error));
-
-          addToast("error", String(dataRetry.error));
-
+      const data = await requestCatalogChain(body);
+      if (ticket !== request.current) return;
+      if (data.status !== "found") {
+        if (body.skip) {
+          setLast(true);
+          addToast("info", "Đã hiển thị tất cả phương án phù hợp trong kho.");
           return;
         }
-
-        if (Array.isArray(dataRetry?.steps) && dataRetry.steps.length > 0) {
-          setSteps(dataRetry.steps);
-
-          saveToHistory("analyze", targetInput, dataRetry.steps);
-
-          addToast(
-            "success",
-            "Phân tích chuỗi phản ứng thành công ở lần thử thứ hai!",
-          );
-
-          return;
+        let message = data.error || "Chưa tìm thấy chuỗi phù hợp trong kho dữ liệu hiện tại.";
+        if (data.status === "limit") {
+          setHitLimit(true);
         }
-
-        throw new Error("API không trả về steps hợp lệ.");
-      } catch (retryError: any) {
-        const message =
-          retryError?.message ||
-          error?.message ||
-          "Đã xảy ra lỗi hệ thống sau 2 lần thử.";
-
+        if (body.action === "generate" && Number(body.minSteps) > 1 && (data.status === "not-found" || data.status === "limit")) {
+          const short = await requestCatalogChain({ ...body, minSteps: 1, skip: 0 });
+          if (ticket !== request.current) return;
+          if (short.status === "found" && short.steps.length < Number(body.minSteps)) {
+            setShorterSteps(short.steps.length);
+            message = `Chưa có chuỗi dài tối thiểu ${body.minSteps} bước trong giới hạn tìm kiếm, nhưng kho có chuỗi hợp lệ ${short.steps.length} bước.`;
+          }
+        }
         setApiError(message);
-
-        addToast("error", "Không tải được kho phản ứng. Hãy thử lại khi kết nối ổn định.");
+        return;
+      }
+      setSteps(data.steps);
+      setVariant(body.skip || 0);
+      setLast((body.skip || 0) >= 9);
+      saveToHistory(
+        body.action,
+        body.chain || data.substances?.join(" → ") || "",
+        data.steps,
+        { start: body.start, end: body.end, minSteps: body.minSteps },
+      );
+    } catch {
+      if (ticket === request.current) {
+        setApiError("Không tải được kho phản ứng. Kiểm tra kết nối rồi bấm Thử lại.");
+        setRetry(true);
       }
     } finally {
-      setLoading(false);
+      if (ticket === request.current) {
+        flight.current = "";
+        setLoading(false);
+      }
     }
-  };
-
-  // =========================================================
-  // TAB 2 — GENERATE
-  // =========================================================
-
-  const handleGenerateSubmit = async (
+  }
+  function handleAnalyzeSubmit(e?: FormEvent, custom?: string) {
+    e?.preventDefault();
+    return run({ action: "analyze", chain: (custom ?? chainInput).trim() });
+  }
+  function handleGenerateSubmit(
     e?: FormEvent,
-    customParams?: {
-      start: string;
-      end: string;
-      minSteps: number;
-    },
-  ) => {
-    if (e) {
-      e.preventDefault();
+    custom?: { start?: string; end?: string; minSteps?: number; intermediate?: string },
+    skip = 0,
+  ) {
+    e?.preventDefault();
+    return run({
+      action: "generate",
+      start: (custom?.start ?? startInput).trim(),
+      end: (custom?.end ?? endInput).trim(),
+      minSteps: custom?.minSteps ?? minStepsInput,
+      intermediate: (custom?.intermediate ?? intermediateInput).trim(),
+      skip,
+    });
+  }
+
+  // Auto-run when opened via URL params (?q=... or ?start=...&end=...)
+  const didAutoRun = React.useRef(false);
+  useEffect(() => {
+    if (didAutoRun.current) return;
+    didAutoRun.current = true;
+    const p = new URLSearchParams(window.location.search);
+    if ((p.get("start") || "").trim() && (p.get("end") || "").trim()) {
+      void handleGenerateSubmit(undefined, {
+        start: p.get("start") || "",
+        end: p.get("end") || "",
+        minSteps: /^[1-6]$/.test(p.get("min") || "") ? Number(p.get("min")) : 1,
+        intermediate: p.get("mid") || "",
+      });
+    } else if ((p.get("q") || "").trim()) {
+      void handleAnalyzeSubmit(undefined, p.get("q") || "");
     }
-
-    const start = String(customParams ? customParams.start : startInput).trim();
-
-    const end = String(customParams ? customParams.end : endInput).trim();
-
-    const minSteps = Number(
-      customParams ? customParams.minSteps : minStepsInput,
-    );
-
-    if (!start) {
-      addToast("error", "Chất đầu không được để trống!");
-      return;
-    }
-
-    if (!end) {
-      addToast("error", "Chất cuối không được để trống!");
-      return;
-    }
-
-    if (!Number.isInteger(minSteps) || minSteps < 1) {
-      addToast("error", "Số phương trình trung gian tối thiểu là 1!");
-      return;
-    }
-
-    setLoading(true);
-    setApiError(null);
-    setSteps([]);
-
-    const summaryInput = `${start} -> ... -> ${end} (≥${minSteps} pđ)`;
-
-    const requestBody = {
-      action: "generate" as const,
-      start,
-      end,
-      minSteps,
-    };
-
-    try {
-      const data = await requestCatalogChain(requestBody);
-
-      if (data?.error) {
-        setApiError(String(data.error));
-
-        addToast("info", "Kho hiện chưa có chuỗi đáp ứng yêu cầu này.");
-
-        return;
-      }
-
-      if (Array.isArray(data?.steps) && data.steps.length > 0) {
-        setSteps(data.steps);
-
-        saveToHistory("generate", summaryInput, data.steps, {
-          start,
-          end,
-          minSteps,
-        });
-
-        addToast(
-          "success",
-          "Đã tìm thấy chuỗi từ kho phản ứng có nguồn!",
-        );
-
-        return;
-      }
-
-      throw new Error("Đã xảy ra lỗi xử lý dữ liệu.");
-    } catch (error: any) {
-      console.error("Generate Error:", error);
-
-      addToast("info", "Đang thiết lập lại thông số chuỗi phản ứng hóa học...");
-
-      try {
-        const retryBody = {
-          action: "generate" as const,
-          start,
-          end,
-          minSteps,
-        };
-
-        const dataRetry = await requestCatalogChain(retryBody);
-
-        if (dataRetry?.error) {
-          setApiError(String(dataRetry.error));
-
-          addToast("error", String(dataRetry.error));
-
-          return;
-        }
-
-        if (Array.isArray(dataRetry?.steps) && dataRetry.steps.length > 0) {
-          setSteps(dataRetry.steps);
-
-          saveToHistory("generate", summaryInput, dataRetry.steps, {
-            start,
-            end,
-            minSteps,
-          });
-
-          addToast(
-            "success",
-            "Đã tạo chuỗi phản ứng thành công ở lượt thử lại!",
-          );
-
-          return;
-        }
-
-        throw new Error("Không tìm thấy chuỗi phản ứng khả thi.");
-      } catch (retryError: any) {
-        const message =
-          retryError?.message ||
-          error?.message ||
-          "Không tìm thấy chuỗi phản ứng khả thi.";
-
-        setApiError(message);
-
-        addToast("error", "Lỗi liên kết hóa học.");
-      }
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  // =========================================================
-  // EXAMPLES
-  // =========================================================
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const handleSelectExampleTab1 = (example: string) => {
     setChainInput(example);
@@ -782,13 +833,7 @@ export default function App() {
         <header className="border-b border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900 sticky top-0 z-30 transition-colors shadow-xs">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
             <div className="flex items-center gap-3">
-              <a
-                href="../index.html"
-                className="p-2 rounded-xl border border-slate-200 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-500 dark:text-slate-450 hover:text-slate-900 dark:hover:text-white transition-colors cursor-pointer mr-1.5 flex items-center gap-1.5"
-                title="Quay lại danh mục"
-              >
-                <Undo2 className="w-4 h-4" />
-              </a>
+              <ToolBack/>
 
               <div className="w-10 h-10 rounded-xl bg-indigo-600/10 dark:bg-indigo-400/10 flex items-center justify-center text-indigo-600 dark:text-indigo-400 border border-indigo-100 dark:border-indigo-900/60 shadow-inner">
                 <FlaskConical className="w-5.5 h-5.5" />
@@ -848,7 +893,7 @@ export default function App() {
               <div className="flex p-1 bg-slate-100 dark:bg-slate-950 rounded-2xl border border-slate-150 dark:border-slate-850">
                 <button
                   onClick={() => {
-                    setActiveTab("analyze");
+                    clear();setActiveTab("analyze");
                     setApiError(null);
                     setSteps([]);
                   }}
@@ -864,7 +909,7 @@ export default function App() {
 
                 <button
                   onClick={() => {
-                    setActiveTab("generate");
+                    clear();setActiveTab("generate");
                     setApiError(null);
                     setSteps([]);
                   }}
@@ -914,11 +959,26 @@ export default function App() {
                     <textarea
                       id="chain"
                       value={chainInput}
-                      onChange={(e) => setChainInput(e.target.value)}
-                      placeholder="Ví dụ: Fe -> FeCl2 -> Fe(OH)2 -> FeO"
+                      onChange={(e) => {clear();setChainInput(e.target.value);}}
+                      placeholder="Ví dụ: Fe -> FeCl2 -> Fe(OH)2 -> FeO hoặc H₂O -> NaOH"
                       rows={3}
-                      className="w-full px-4 py-3 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-950 focus:bg-white dark:focus:bg-slate-900 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 text-lg font-medium transition-all duration-200 resize-none outline-none text-slate-900 dark:text-white"
+                      className="w-full px-4 py-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/50 dark:bg-slate-950 focus:bg-white dark:focus:bg-slate-900 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 text-lg font-medium transition-all duration-200 resize-none outline-none text-slate-900 dark:text-white"
                     />
+                    {invalid.chain && (
+                      <div role="alert" className="text-xs font-semibold text-rose-700 dark:text-rose-300 space-y-1.5">
+                        <p>{invalid.chain}</p>
+                        {!!fieldHints.chain?.length && (
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <span className="text-slate-600 dark:text-slate-400">Gợi ý gần nhất:</span>
+                            {fieldHints.chain.map((f) => (
+                              <span key={f} className="px-2 py-0.5 rounded-md bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-200 font-mono">
+                                {f}
+                              </span>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+                    )}
                   </div>
 
                   <div className="flex gap-2.5">
@@ -943,7 +1003,7 @@ export default function App() {
                     <button
                       type="button"
                       onClick={() => {
-                        setChainInput("");
+                        clear();setChainInput("");
                         setSteps([]);
                         setApiError(null);
                       }}
@@ -961,11 +1021,33 @@ export default function App() {
 
               {activeTab === "generate" && (
                 <form onSubmit={handleGenerateSubmit} className="space-y-4">
+                  <datalist id="chemical-options">{options.map(x=><option key={x} value={x}/>)}</datalist>
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <button
+                      type="button"
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-200 border border-indigo-200/70 dark:border-indigo-800 hover:bg-indigo-100 dark:hover:bg-indigo-900/60 transition-colors cursor-pointer"
+                      onClick={() => {
+                        clear();
+                        setStartInput(endInput);
+                        setEndInput(startInput);
+                      }}
+                    >
+                      <ArrowLeftRight className="w-3.5 h-3.5" />
+                      Đảo chất đầu ↔ chất cuối
+                    </button>
+                    <button
+                      type="button"
+                      className="text-xs font-semibold text-slate-600 dark:text-slate-300 hover:text-indigo-600 dark:hover:text-indigo-300 underline cursor-pointer"
+                      onClick={() => setShowIntermediate((v) => !v)}
+                    >
+                      {showIntermediate ? "Ẩn chất trung gian" : "+ Thêm chất trung gian"}
+                    </button>
+                  </div>
                   <div className="grid grid-cols-2 gap-4">
                     <div className="space-y-1.5">
                       <label
                         htmlFor="start"
-                        className="text-xs font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500"
+                        className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400"
                       >
                         Chất đầu
                       </label>
@@ -973,17 +1055,37 @@ export default function App() {
                       <input
                         id="start"
                         type="text"
+                        list="chemical-options"
                         value={startInput}
-                        onChange={(e) => setStartInput(e.target.value)}
-                        placeholder="Ví dụ: Fe"
-                        className="w-full px-4 py-3 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-950 focus:bg-white dark:focus:bg-slate-900 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 text-sm font-semibold text-slate-900 dark:text-white transition-all outline-none"
+                        onChange={(e) => {clear();setStartInput(e.target.value);suggest(e.target.value);}}
+                        placeholder="Ví dụ: H₂O hoặc Fe"
+                        className="w-full px-4 py-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/50 dark:bg-slate-950 focus:bg-white dark:focus:bg-slate-900 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 text-sm font-semibold text-slate-900 dark:text-white transition-all outline-none"
                       />
+                      {invalid.start && (
+                        <div role="alert" className="text-xs font-semibold text-rose-700 dark:text-rose-300 space-y-1">
+                          <p>{invalid.start}</p>
+                          {!!fieldHints.start?.length && (
+                            <div className="flex flex-wrap gap-1">
+                              {fieldHints.start.map((f) => (
+                                <button
+                                  key={f}
+                                  type="button"
+                                  onClick={() => { clear(); setStartInput(f); }}
+                                  className="px-2 py-0.5 rounded-md bg-indigo-50 dark:bg-indigo-950 text-indigo-700 dark:text-indigo-200 border border-indigo-200 dark:border-indigo-800 font-mono cursor-pointer"
+                                >
+                                  {f}
+                                </button>
+                              ))}
+                            </div>
+                          )}
+                        </div>
+                      )}
                     </div>
 
                     <div className="space-y-1.5">
                       <label
                         htmlFor="end"
-                        className="text-xs font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500"
+                        className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400"
                       >
                         Chất cuối
                       </label>
@@ -991,13 +1093,72 @@ export default function App() {
                       <input
                         id="end"
                         type="text"
+                        list="chemical-options"
                         value={endInput}
-                        onChange={(e) => setEndInput(e.target.value)}
-                        placeholder="Ví dụ: Fe2O3"
-                        className="w-full px-4 py-3 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-950 focus:bg-white dark:focus:bg-slate-900 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 text-sm font-semibold text-slate-900 dark:text-white transition-all outline-none"
+                        onChange={(e) => {clear();setEndInput(e.target.value);suggest(e.target.value);}}
+                        placeholder="Ví dụ: NaOH hoặc Fe₂O₃"
+                        className="w-full px-4 py-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/50 dark:bg-slate-950 focus:bg-white dark:focus:bg-slate-900 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 text-sm font-semibold text-slate-900 dark:text-white transition-all outline-none"
                       />
+                      {invalid.end && (
+                        <div role="alert" className="text-xs font-semibold text-rose-700 dark:text-rose-300 space-y-1">
+                          <p>{invalid.end}</p>
+                          {!!fieldHints.end?.length && (
+                            <div className="flex flex-wrap gap-1">
+                              {fieldHints.end.map((f) => (
+                                <button
+                                  key={f}
+                                  type="button"
+                                  onClick={() => { clear(); setEndInput(f); }}
+                                  className="px-2 py-0.5 rounded-md bg-indigo-50 dark:bg-indigo-950 text-indigo-700 dark:text-indigo-200 border border-indigo-200 dark:border-indigo-800 font-mono cursor-pointer"
+                                >
+                                  {f}
+                                </button>
+                              ))}
+                            </div>
+                          )}
+                        </div>
+                      )}
                     </div>
                   </div>
+
+                  {showIntermediate && (
+                    <div className="space-y-1.5">
+                      <label
+                        htmlFor="intermediate"
+                        className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400"
+                      >
+                        Chất trung gian (tùy chọn)
+                      </label>
+                      <input
+                        id="intermediate"
+                        type="text"
+                        list="chemical-options"
+                        value={intermediateInput}
+                        onChange={(e) => {clear();setIntermediateInput(e.target.value);suggest(e.target.value);}}
+                        placeholder="Ví dụ: FeCl3 hoặc SO2"
+                        className="w-full px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/50 dark:bg-slate-950 focus:bg-white dark:focus:bg-slate-900 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 text-sm font-semibold text-slate-900 dark:text-white transition-all outline-none"
+                      />
+                      {invalid.mid && (
+                        <div role="alert" className="text-xs font-semibold text-rose-700 dark:text-rose-300 space-y-1">
+                          <p>{invalid.mid}</p>
+                          {!!fieldHints.mid?.length && (
+                            <div className="flex flex-wrap gap-1">
+                              {fieldHints.mid.map((f) => (
+                                <button
+                                  key={f}
+                                  type="button"
+                                  onClick={() => { clear(); setIntermediateInput(f); }}
+                                  className="px-2 py-0.5 rounded-md bg-indigo-50 dark:bg-indigo-950 text-indigo-700 dark:text-indigo-200 border border-indigo-200 dark:border-indigo-800 font-mono cursor-pointer"
+                                >
+                                  {f}
+                                </button>
+                              ))}
+                            </div>
+                          )}
+                        </div>
+                      )}
+                    </div>
+                  )}
 
                   <div className="space-y-1.5">
                     <div className="flex justify-between items-center">
@@ -1021,7 +1182,7 @@ export default function App() {
                         max="6"
                         value={minStepsInput}
                         onChange={(e) =>
-                          setMinStepsInput(parseInt(e.target.value, 10))
+                          (clear(),setMinStepsInput(parseInt(e.target.value, 10)))
                         }
                         className="w-full h-2 bg-slate-100 dark:bg-slate-800 rounded-lg appearance-none cursor-pointer accent-indigo-600 outline-none"
                       />
@@ -1043,7 +1204,7 @@ export default function App() {
                                 ? "text-indigo-600 dark:text-indigo-400 scale-105 font-extrabold"
                                 : "text-slate-400 dark:text-slate-500"
                             }`}
-                            onClick={() => setMinStepsInput(num)}
+                            onClick={() => {clear();setMinStepsInput(num)}}
                           >
                             {num === 1
                               ? "1 bước"
@@ -1084,7 +1245,7 @@ export default function App() {
                     <button
                       type="button"
                       onClick={() => {
-                        setStartInput("");
+                        clear();setStartInput("");
                         setEndInput("");
                         setSteps([]);
                         setApiError(null);
@@ -1227,29 +1388,88 @@ export default function App() {
                       </p>
                     </div>
 
-                    <div className="text-[11px] text-slate-400 dark:text-slate-500 font-medium">
-                      Hãy kiểm tra lại hóa trị của các nguyên tố hoặc sử dụng
-                      các chất có phản ứng trong thực tế.
+                    <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
+                      {retry && (
+                        <button
+                          type="button"
+                          onClick={() => (activeTab === "generate" ? handleGenerateSubmit() : handleAnalyzeSubmit())}
+                          className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold cursor-pointer transition-colors"
+                        >
+                          <RotateCcw className="w-3.5 h-3.5" />
+                          Thử lại
+                        </button>
+                      )}
+                      {shorterSteps !== null && activeTab === "generate" && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setMinStepsInput(shorterSteps);
+                            void handleGenerateSubmit(undefined, { minSteps: shorterSteps }, 0);
+                          }}
+                          className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold cursor-pointer transition-colors"
+                        >
+                          <Sparkles className="w-3.5 h-3.5" />
+                          Tìm lại với {shorterSteps} bước
+                        </button>
+                      )}
+                      {hitLimit && activeTab === "generate" && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setShowIntermediate(true);
+                            setTimeout(() => document.getElementById("intermediate")?.focus(), 50);
+                          }}
+                          className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold cursor-pointer transition-colors"
+                        >
+                          Thêm chất trung gian
+                        </button>
+                      )}
                     </div>
                   </motion.div>
                 ) : steps.length > 0 ? (
                   <div className="space-y-6">
-                    <div className="p-4 rounded-2xl bg-emerald-50/30 dark:bg-emerald-950/10 border border-emerald-100/50 dark:border-emerald-900/40 flex items-center gap-3">
-                      <span className="flex items-center justify-center w-8 h-8 rounded-full bg-emerald-100 dark:bg-emerald-900/60 text-emerald-600 dark:text-emerald-400 shrink-0">
-                        <Check className="w-4.5 h-4.5" />
-                      </span>
+                    <div className="p-4 rounded-2xl bg-emerald-50/40 dark:bg-emerald-950/20 border border-emerald-200/70 dark:border-emerald-800/50 flex flex-wrap items-center justify-between gap-3">
+                      <div className="flex items-center gap-3">
+                        <span className="flex items-center justify-center w-8 h-8 rounded-full bg-emerald-100 dark:bg-emerald-900/60 text-emerald-700 dark:text-emerald-300 shrink-0">
+                          <Check className="w-4.5 h-4.5" />
+                        </span>
 
-                      <div>
-                        <p className="text-xs font-extrabold text-slate-700 dark:text-slate-200">
-                          Tìm thấy {steps.length} phản ứng hóa học liên tiếp
-                          thành công!
-                        </p>
+                        <div>
+                          <p className="text-xs font-extrabold text-slate-800 dark:text-slate-100">
+                            Tìm thấy {steps.length} phản ứng hóa học liên tiếp
+                            {variant > 0 ? ` (Phương án #${variant + 1})` : ""}!
+                          </p>
 
-                        <p className="text-[10px] text-slate-400 dark:text-slate-500">
-                          Tất cả các phương trình phản ứng đều được kiểm nghiệm
-                          cân bằng chính xác.
-                        </p>
+                          <p className="text-[11px] text-slate-600 dark:text-slate-400">
+                            Tất cả phương trình đã được đối chiếu bảo toàn nguyên tố và điện tích trong kho.
+                          </p>
+                        </div>
                       </div>
+
+                      {activeTab === "generate" && (
+                        <div className="flex items-center gap-2">
+                          {variant > 0 && (
+                            <button
+                              type="button"
+                              disabled={loading}
+                              onClick={() => void handleGenerateSubmit(undefined, undefined, 0)}
+                              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-bold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors cursor-pointer"
+                            >
+                              <RotateCcw className="w-3.5 h-3.5" />
+                              Phương án #1
+                            </button>
+                          )}
+                          <button
+                            type="button"
+                            disabled={loading || last}
+                            onClick={() => void handleGenerateSubmit(undefined, undefined, variant + 1)}
+                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white text-xs font-bold transition-colors cursor-pointer"
+                          >
+                            <Shuffle className="w-3.5 h-3.5" />
+                            {last ? "Hết phương án" : "Xem phương án khác"}
+                          </button>
+                        </div>
+                      )}
                     </div>
 
                     <div className="space-y-5">
@@ -1263,7 +1483,7 @@ export default function App() {
                       ))}
                     </div>
 
-                    {activeTab === "generate" && (
+                    {steps.length > 0 && (
                       <motion.div
                         initial={{
                           opacity: 0,
@@ -1274,21 +1494,34 @@ export default function App() {
                           y: 0,
                         }}
                         transition={{
-                          duration: 0.4,
+                          duration: 0.35,
                           ease: "easeOut",
                         }}
-                        className="mt-8 p-5 rounded-2xl bg-indigo-50/40 dark:bg-indigo-950/20 border border-indigo-100/60 dark:border-indigo-900/40 space-y-3"
+                        className="mt-8 p-5 rounded-2xl bg-indigo-50/50 dark:bg-indigo-950/25 border border-indigo-200/60 dark:border-indigo-900/50 space-y-3"
                       >
-                        <div className="text-xs font-extrabold uppercase tracking-widest text-indigo-600 dark:text-indigo-400">
-                          Chuỗi phản ứng hoàn chỉnh
+                        <div className="flex items-center justify-between gap-2">
+                          <div className="text-xs font-extrabold uppercase tracking-widest text-indigo-700 dark:text-indigo-300">
+                            Chuỗi chuyển hóa &amp; chất trung gian
+                          </div>
+                          {getReactionChain(steps, startInput, endInput).length > 2 && (
+                            <span className="text-[11px] font-semibold text-slate-600 dark:text-slate-300">
+                              {getReactionChain(steps, startInput, endInput).length - 2} chất trung gian
+                            </span>
+                          )}
                         </div>
 
-                        <div className="flex flex-wrap items-center gap-y-3 gap-x-2 text-sm font-bold font-mono text-slate-800 dark:text-white bg-white dark:bg-slate-900 p-4 rounded-xl border border-indigo-100/30 dark:border-indigo-950 shadow-inner">
+                        <div className="flex flex-wrap items-center gap-y-3 gap-x-2 text-sm font-bold font-mono text-slate-800 dark:text-white bg-white dark:bg-slate-900 p-4 rounded-xl border border-indigo-100 dark:border-indigo-950 shadow-inner">
                           {getReactionChain(steps, startInput, endInput).map(
                             (substance, idx, arr) => (
                               <React.Fragment key={`${substance}-${idx}`}>
-                                <span className="px-3 py-1 bg-indigo-50/50 dark:bg-indigo-950/40 text-indigo-700 dark:text-indigo-300 rounded-lg border border-indigo-100/30 font-extrabold shadow-2xs">
-                                  {substance}
+                                <span
+                                  className={`px-3 py-1 rounded-lg border font-extrabold shadow-2xs ${
+                                    idx === 0 || idx === arr.length - 1
+                                      ? "bg-indigo-100/80 dark:bg-indigo-900/60 text-indigo-800 dark:text-indigo-200 border-indigo-300/70 dark:border-indigo-700"
+                                      : "bg-slate-50 dark:bg-slate-800 text-slate-800 dark:text-slate-100 border-slate-200 dark:border-slate-700"
+                                  }`}
+                                >
+                                  {renderFormulaPretty(substance)}
                                 </span>
 
                                 {idx < arr.length - 1 && (

@@ -6,7 +6,9 @@ import { gcd, balanceEquation, equationKey, formatEquation, parseFormula } from 
 import { curatedReactions } from '../shared/chemistry/curated-reactions.mjs';
 import { netIonicEquation } from '../shared/chemistry/ionic.mjs';
 import { validateCatalog } from '../shared/chemistry/reaction-catalog.mjs';
+import { precipitates as reviewedSolids } from '../shared/chemistry/precipitates.mjs';
 import { reactionGuide } from '../shared/chemistry/reaction-guide.mjs';
+import { appendExpandedReactionFamilies } from './reaction-catalog-expansion.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const sources = JSON.parse(fs.readFileSync(path.join(root, 'shared/chemistry/catalog-sources.json'), 'utf8'));
@@ -45,12 +47,15 @@ export function buildReactionCatalog(){
     const reactants=attach(balanced.reactants),products=attach(balanced.products);
     for(const row of [...reactants,...products])register(row.formula,row.phase);
     const id=`rx_${createHash('sha256').update(key).digest('hex').slice(0,16)}`;
-    const hazardous=[...new Set([...reactants,...products].flatMap(row=>Object.keys(parseFormula(row.formula))))].filter(s=>['Pb','Cd','Cr','Ba'].includes(s));
+    const hazardous=[...new Set([...reactants,...products].flatMap(row=>Object.keys(parseFormula(row.formula))))].filter(s=>['Pb','Cd','Cr','Ba','Hg','Tl','Be'].includes(s));
     const row={id,family,topic_vi:topics[family]??family,title_vi:`${topics[family]??family}: ${left.join(' + ')}`,equation:formatEquation(reactants,products,reversible),reactants,products,reversible,
       conditions:{description_vi:condition,...conditions},observation_vi:observation??'Hiện tượng phụ thuộc nồng độ, môi trường và trạng thái mẫu; không suy ra màu từ phương trình đơn thuần.',explanation_vi:explanation,
       evidence:{type:evidence,sourceIds:sourceIds??['openstax-reaction-types'],scope:evidenceScope},familySignature:net??key,transfers:transfers??[],
       effects:{gases:products.filter(r=>r.phase==='g').map(r=>r.formula),solids:products.filter(r=>r.phase==='s').map(r=>r.formula),deltaH_kJ_per_mol:null,color:null,calibrated:false},
       safety_vi:hazardous.length?`Có chất chứa ${hazardous.join(', ')}; dữ liệu học tập, cần quy trình và xử lý chất thải chuyên biệt khi thực nghiệm.`:'Dữ liệu học tập về phương trình và điều kiện; không thay thế quy trình thực hành.',caveats,runtime:'reference_only',...extra};
+    if (row.family === 'precipitation' && reviewedSolids.some(p => row.effects.solids.includes(p.formula))) {
+      row.evidence.sourceIds = [...new Set([...row.evidence.sourceIds, 'rsc-salt-tests'])];
+    }
     if (!observation) row.observation_vi = reactionGuide(row).observations_vi.join(' ');
     rows.push(row);seen.add(key);return row;
   }
@@ -114,7 +119,7 @@ export function buildReactionCatalog(){
   }
   const metals=[['Mg2',-2.37],['Al3',-1.66],['Mn2',-1.18],['Zn2',-0.76],['Fe2',-0.44],['Cd2',-0.40],['Co2',-0.28],['Ni2',-0.25],['Sn2',-0.14],['Pb2',-0.13],['Cu2',0.34],['Ag1',0.80]];
   for(let i=0;i<metals.length;i++)for(let j=i+1;j<metals.length;j++){
-    const [sourceKey,es]=metals[i],[targetKey,et]=metals[j];if(et-es<0.12||['Pb2','Sn2'].includes(sourceKey)||targetKey==='Sn2'||sourceKey==='Fe2'&&targetKey==='Ag1')continue;
+    const [sourceKey,es]=metals[i],[targetKey,et]=metals[j];if(et-es<0.12||['Pb2','Sn2'].includes(sourceKey)||['Sn2','Al3','Mn2'].includes(targetKey)||sourceKey==='Fe2'&&targetKey==='Ag1')continue;
     const c=ion(sourceKey),target=ion(targetKey);
     for(const a of ['NO3','SO4','Cl','CH3COO']){if(!soluble(target,a)||!soluble(c,a))continue;const sourceSalt=registerSalt(target,a,'aq'),product=registerSalt(c,a,'aq');register(c.formula,'s');register(target.formula,'s');
       add({family:'displacement',left:[c.formula,sourceSalt],right:[product,target.formula],phases:{[c.formula]:'s',[target.formula]:'s'},condition:'Dung dịch muối không acid hóa mạnh; bề mặt kim loại hoạt động, không có ligand chi phối; chiều thuận theo thế điện cực.',explanation:`Cặp ${c.formula}/${target.formula} có chênh lệch thế chuẩn thuận lợi; bảo toàn electron và ion đối.`,observation:`Có thể xuất hiện ${target.formula} bám trên kim loại; tốc độ/hình thái phụ thuộc bề mặt.`,transfers:[{from:c.formula,to:product,carrier:c.formula,workup:'Lọc tách kim loại tạo thành và kim loại dư.'},{from:sourceSalt,to:target.formula,carrier:target.formula,workup:'Tách và rửa kim loại thu được.'}],net:`displacement:${c.formula}:${target.formula}`,sourceIds:['openstax-electrodes'],caveats:['Chiều nhiệt động không bảo đảm tốc độ hoặc độ chọn lọc trong mọi điều kiện.']});
@@ -319,7 +324,7 @@ export function buildReactionCatalog(){
   }
   // 22) Metal displacements with bromide salts + organic acid/metal H2 releases (HCOOH, C2H5COOH)
   for(let i=0;i<metals.length;i++)for(let j=i+1;j<metals.length;j++){
-    const [sourceKey,es]=metals[i],[targetKey,et]=metals[j];if(et-es<0.12||['Pb2','Sn2'].includes(sourceKey)||targetKey==='Sn2'||sourceKey==='Fe2'&&targetKey==='Ag1')continue;
+    const [sourceKey,es]=metals[i],[targetKey,et]=metals[j];if(et-es<0.12||['Pb2','Sn2'].includes(sourceKey)||['Sn2','Al3','Mn2'].includes(targetKey)||sourceKey==='Fe2'&&targetKey==='Ag1')continue;
     const c=ion(sourceKey),target=ion(targetKey);
     if(!soluble(target,'Br')||!soluble(c,'Br'))continue;
     const sourceSalt=registerSalt(target,'Br','aq'),product=registerSalt(c,'Br','aq');register(c.formula,'s');register(target.formula,'s');
@@ -365,10 +370,11 @@ export function buildReactionCatalog(){
     add({family:'combustion',left:[fuel,'O2'],right:['CO2','H2O'],phases:{[fuel]:phase,O2:'g',CO2:'g',H2O:'g'},condition:'Mồi cháy, O2 dư; cháy hoàn toàn. Hydrocarbon dùng chất đại diện mạch thẳng (riêng C6H6: benzen, C7H8: toluen); không suy phản ứng chọn lọc từ công thức phân tử.',explanation:'Carbon thành CO2, hydrogen thành H2O; thiếu O2 có thể tạo CO hoặc muội nên phương trình này không mô tả đủ.',transfers:[{from:fuel,to:'CO2',carrier:'C',workup:'Thu và tách khí nếu bước sau dùng CO2.'}],net:`combustion:${fuel}`,sourceIds:['openstax-combustion'],caveats:['Với alkene/alkyne, chất đại diện là mạch thẳng có liên kết bội ở đầu mạch; không gộp dữ liệu nhiệt hoặc pha của mọi đồng phân.']});
   }
   for(const authored of curatedReactions)add({...authored,evidence:'established-transformation',sourceIds:authored.sourceIds?.[0]==='openstax-reaction-types'&&authored.family==='thermal'?['openstax-oxides']:authored.sourceIds});
+  appendExpandedReactionFamilies({ add, register });
   for(const [acid,a,count] of acids.filter(([formula])=>['HCl','HBr','HI','HNO3','H2SO4'].includes(formula)))register(acid,'aq',{ions:[{formula:'H',charge:1,count},{formula:a,charge:-anions[a].charge,count:1}]});
   for(const row of rows){row.ionic=netIonicEquation(row,speciesRegistry);row.netTransformation=row.ionic.key;}
   rows.sort((a,b)=>a.family.localeCompare(b.family)||a.equation.localeCompare(b.equation));
-  return {schema:'chemdex.catalog/2',version:2,reviewedOn:'2026-11-13',observationGuideVersion:1,count:rows.length,counts:{molecularReactions:rows.length,netTransformations:new Set(rows.map(r=>r.netTransformation)).size,families:Object.fromEntries([...new Set(rows.map(r=>r.family))].sort().map(f=>[f,rows.filter(r=>r.family===f).length])),runtimePrograms:0},evidencePolicy:'Các phương trình được kiểm tra cấu trúc và cân bằng; family-rule ghi nguồn quy tắc họ phản ứng, chưa xác nhận thực nghiệm riêng từng mẫu. Phương trình khác ion đối đếm riêng ở molecularReactions, gộp ở netTransformations. Không có bản sao chỉ đổi màu/thời lượng.',sources,species:[...speciesRegistry.values()].sort((a,b)=>a.formula.localeCompare(b.formula)),entries:rows};
+  return {schema:'chemdex.catalog/2',version:2,reviewedOn:'2026-12-16',observationGuideVersion:1,count:rows.length,counts:{molecularReactions:rows.length,netTransformations:new Set(rows.map(r=>r.netTransformation)).size,families:Object.fromEntries([...new Set(rows.map(r=>r.family))].sort().map(f=>[f,rows.filter(r=>r.family===f).length])),runtimePrograms:0},evidencePolicy:'Các phương trình được kiểm tra cấu trúc và cân bằng; family-rule ghi nguồn quy tắc họ phản ứng, chưa xác nhận thực nghiệm riêng từng mẫu. Phương trình khác ion đối đếm riêng ở molecularReactions, gộp ở netTransformations. Không có bản sao chỉ đổi màu/thời lượng.',sources,species:[...speciesRegistry.values()].sort((a,b)=>a.formula.localeCompare(b.formula)),entries:rows};
 }
-export function generateCatalogFile(destination){const result=buildReactionCatalog(),audit=validateCatalog(result);if(!audit.valid||result.count<=1000)throw new Error(`Catalog gate failed: ${JSON.stringify(audit.errors)}; count=${result.count}`);const output=destination?path.resolve(destination):path.join(root,'shared/reaction-catalog.generated.json');fs.mkdirSync(path.dirname(output),{recursive:true});fs.writeFileSync(output,JSON.stringify(result,null,2)+'\n');console.log(JSON.stringify({output,count:result.count,counts:result.counts},null,2));return result;}
+export function generateCatalogFile(destination){const result=buildReactionCatalog(),audit=validateCatalog(result);if(!audit.valid||result.count<=1000)throw new Error(`Catalog gate failed: ${JSON.stringify(audit.errors.slice(0,25))}; count=${result.count}`);const output=destination?path.resolve(destination):path.join(root,'shared/reaction-catalog.generated.json');fs.mkdirSync(path.dirname(output),{recursive:true});fs.writeFileSync(output,JSON.stringify(result)+'\n');console.log(JSON.stringify({output,count:result.count,counts:result.counts},null,2));return result;}
 if(process.argv[1]&&path.resolve(process.argv[1])===fileURLToPath(import.meta.url))generateCatalogFile(process.argv[2]);

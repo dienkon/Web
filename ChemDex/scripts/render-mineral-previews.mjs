@@ -21,24 +21,32 @@ const catalog = {models: crystals || wiki ? sourceCatalog.structures : sourceCat
 const onlyId=process.argv.find(arg=>arg.startsWith('--id='))?.slice(5);
 const ids=(onlyId??process.argv.find(arg=>arg.startsWith('--ids='))?.slice(6))?.split(',');
 if(ids){const unknown=ids.filter(id=>!catalog.models.some(model=>model.id===id));if(unknown.length)throw Error(`Unknown model IDs: ${unknown.join(', ')}`);catalog.models=catalog.models.filter(model=>ids.includes(model.id));}
-const pageHTML = `<!doctype html><html><head><meta charset="utf-8"><script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js","three/":"/node_modules/three/"}}</script><style>body{margin:0;background:${crystals||wiki?'#f5fafc':'#0c1520'}}canvas{display:block}</style></head><body><script type="module">
+const pageHTML = `<!doctype html><html><head><meta charset="utf-8"><script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js","three/":"/node_modules/three/"}}</script><style>body{margin:0;background:${crystals||wiki?'#f5fafc':'#e8eef4'}}canvas{display:block}</style></head><body><script type="module">
 import * as THREE from 'three';
 import {frameCrystal} from '/js/three/published-crystal.js';
+import {specimenEnvironment} from '/js/three/specimen-environment.js';
 import {GLTFLoader} from '/node_modules/three/examples/jsm/loaders/GLTFLoader.js';
 import {RoomEnvironment} from '/node_modules/three/examples/jsm/environments/RoomEnvironment.js';
-const renderer=new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});renderer.setSize(640,480);renderer.setPixelRatio(1);renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=.85;document.body.append(renderer.domElement);
-const scene=new THREE.Scene();scene.background=new THREE.Color('${crystals||wiki?'#f5fafc':'#0c1520'}');
-const pmrem=new THREE.PMREMGenerator(renderer);scene.environment=pmrem.fromScene(new RoomEnvironment(),.04).texture;scene.environmentIntensity=.4;
-scene.add(new THREE.HemisphereLight('#d6ecff','#353047',.75));
-for(const [position,intensity] of [[[4,7,5],2],[[-4,2,-2],1]]){const l=new THREE.DirectionalLight('#eef5ff',intensity);l.position.set(...position);scene.add(l);}
+const renderer=new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});renderer.setSize(640,480);renderer.setPixelRatio(1);renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=${crystals||wiki?'.85':'1.04'};renderer.shadowMap.enabled=${!(crystals||wiki)};renderer.shadowMap.type=THREE.PCFSoftShadowMap;document.body.append(renderer.domElement);
+const scene=new THREE.Scene();scene.background=new THREE.Color('${crystals||wiki?'#f5fafc':'#e8eef4'}');
+const pmrem=new THREE.PMREMGenerator(renderer);scene.environment=pmrem.fromScene(new RoomEnvironment(),.04).texture;scene.environmentIntensity=${crystals||wiki?'.4':'.82'};
+scene.add(new THREE.HemisphereLight('#f8fbff','${crystals||wiki?'#353047':'#c7d3e0'}',${crystals||wiki?'.75':'.58'}));
+const key=new THREE.DirectionalLight('#fffaf2',${crystals||wiki?'2':'2.15'});key.position.set(4.5,6.8,4.8);if(${!(crystals||wiki)}){key.castShadow=true;key.shadow.mapSize.set(1024,1024);key.shadow.bias=-0.0005;}scene.add(key);
+const fill=new THREE.DirectionalLight('#dceeff',${crystals||wiki?'1':'.78'});fill.position.set(-5.2,2.4,2.2);scene.add(fill);
+const rim=new THREE.DirectionalLight('#ffffff',${crystals||wiki?'0':'1.15'});rim.position.set(-1.8,4.2,-5.6);scene.add(rim);
 const camera=new THREE.PerspectiveCamera(36,640/480,.01,100);
-const loader=new GLTFLoader();let current;
+const loader=new GLTFLoader();let current,envStudio;
 window.renderMineral=async url=>{
+ if(envStudio){scene.remove(envStudio);envStudio.traverse(n=>{n.geometry?.dispose();if(n.material){for(const m of Array.isArray(n.material)?n.material:[n.material])m.dispose();}});envStudio=null;}
  if(current){scene.remove(current);current.traverse(n=>{n.geometry?.dispose();if(n.material){for(const m of Array.isArray(n.material)?n.material:[n.material])m.dispose();}});}
- const loaded=await loader.loadAsync(url);current=loaded.scene;scene.add(current);
- const box=new THREE.Box3().setFromObject(current),center=box.getCenter(new THREE.Vector3()),size=box.getSize(new THREE.Vector3());
- const distance=Math.max(size.x,size.y,size.z)/2/Math.tan(THREE.MathUtils.degToRad(camera.fov/2))*1.65;
- camera.position.copy(center).add(new THREE.Vector3(1.5,.85,2).normalize().multiplyScalar(distance));camera.lookAt(center);camera.updateProjectionMatrix();
+ const loaded=await loader.loadAsync(url);current=loaded.scene;
+ current.traverse(c=>{if(c.isMesh){c.castShadow=true;c.receiveShadow=true;}});
+ scene.add(current);
+ if(${!(crystals||wiki)}){envStudio=specimenEnvironment(current);scene.add(envStudio);}
+ const box=new THREE.Box3().setFromObject(current),center=box.getCenter(new THREE.Vector3()),size=box.getSize(new THREE.Vector3()),sphere=box.getBoundingSphere(new THREE.Sphere());
+ const vFov=THREE.MathUtils.degToRad(camera.fov),hFov=2*Math.atan(Math.tan(vFov/2)*(640/480));
+ const distance=(Math.max(sphere.radius,.35)/Math.sin(Math.min(vFov,hFov)*0.5))*1.18;
+ camera.position.copy(center).add(new THREE.Vector3(1.15,.62,1.55).normalize().multiplyScalar(distance));camera.lookAt(center);camera.updateProjectionMatrix();
  if(${crystals||wiki})frameCrystal(camera,{target:new THREE.Vector3(),update(){}},current,640/480);
  renderer.render(scene,camera);await new Promise(r=>requestAnimationFrame(r));renderer.render(scene,camera);
  return {meshes:current.children.length,bounds:size.toArray(),canvas:renderer.domElement.toDataURL('image/png')};
@@ -56,7 +64,13 @@ await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
 let browser;
 const results=[];
 try{
-  browser=await chromium.launch({headless:true,args:['--enable-unsafe-swiftshader']});
+  for (const ch of [process.env.CHROME_CHANNEL, 'msedge', 'chrome', undefined]) {
+    try {
+      browser = await chromium.launch({ channel: ch, headless: true, args: ['--enable-unsafe-swiftshader'] });
+      break;
+    } catch {}
+  }
+  if (!browser) throw new Error('No Chromium/Edge/Chrome browser available');
   const page=await browser.newPage({viewport:{width:640,height:480}});
   const errors=[];page.on('pageerror',error=>errors.push(error.message));
   await page.goto(`http://127.0.0.1:${server.address().port}`);await page.waitForFunction(()=>window.ready);

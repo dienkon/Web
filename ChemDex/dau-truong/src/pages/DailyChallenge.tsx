@@ -5,7 +5,8 @@ import React, { useState, useEffect } from 'react';
 import { Flame, Trophy, Calendar, CheckCircle2, XCircle, ArrowRight, RotateCcw, Sparkles, Award } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { ChemText } from '../components/common/ChemText';
-import { generateStemQuestion, GeneratedQuestion } from '../data/stemGenerators';
+import { generateChemistryQuestion, type ChemistryGeneratedQuestion as GeneratedQuestion } from '../data/chemistryPureGenerators';
+import { getModeInfo } from '../data/modes';
 import { NumericGame } from '../features/gameplay/NumericGame';
 import { ChoiceGame } from '../features/gameplay/ChoiceGame';
 import { validateGameAnswer } from '../games/registry';
@@ -19,6 +20,7 @@ export default function DailyChallenge() {
   const [questions, setQuestions] = useState<GeneratedQuestion[]>([]);
   const [currentIdx, setCurrentIdx] = useState(0);
   const [userAnswers, setUserAnswers] = useState<Record<number, { ans: string; isCorrect: boolean }>>({});
+  const [showingFeedback, setShowingFeedback] = useState(false);
   const [completed, setCompleted] = useState(false);
   const [streakDays, setStreakDays] = useState(1);
   const [lastCompletedDate, setLastCompletedDate] = useState<string | null>(null);
@@ -31,17 +33,19 @@ export default function DailyChallenge() {
         const parsed = JSON.parse(raw);
         setStreakDays(parsed.streak || 1);
         setLastCompletedDate(parsed.lastDate || null);
-        if (parsed.lastDate === todayStr && parsed.savedAnswers) {
+        if (parsed.lastDate === todayStr && parsed.savedAnswers && parsed.questions?.length === 5) {
           setUserAnswers(parsed.savedAnswers);
+          setQuestions(parsed.questions);
           setCompleted(true);
+          return;
         }
       }
     } catch (e) {}
 
     // Sinh 5 câu hỏi ngẫu nhiên cho ngày hôm nay
-    const modes = ['mol_calc', 'math_algebra', 'physics_calc', 'unit_convert', 'science_mcq'];
+    const modes = ['mol_calc', 'solution_ph', 'substance_match', 'organic_reactions', 'experiment_lab'];
     const diffs: ('easy' | 'medium' | 'hard')[] = ['easy', 'medium', 'medium', 'hard', 'medium'];
-    const dailySet: GeneratedQuestion[] = modes.map((m, i) => generateStemQuestion(m, diffs[i]));
+    const dailySet: GeneratedQuestion[] = modes.map((m, i) => generateChemistryQuestion(m, diffs[i]));
     setQuestions(dailySet);
   }, [todayStr]);
 
@@ -66,11 +70,14 @@ export default function DailyChallenge() {
       [currentIdx]: { ans: answer, isCorrect },
     };
     setUserAnswers(updated);
+    setShowingFeedback(true);
+  };
 
+  const handleNextDaily = () => {
+    setShowingFeedback(false);
     if (currentIdx + 1 < questions.length) {
-      setCurrentIdx(prev => prev + 1);
+      setCurrentIdx((prev) => prev + 1);
     } else {
-      // Đã hoàn thành 5 câu
       setCompleted(true);
       const isYesterday = (dStr: string) => {
         const d = new Date(dStr);
@@ -88,11 +95,15 @@ export default function DailyChallenge() {
       setStreakDays(newStreak);
 
       try {
-        localStorage.setItem(DAILY_KEY, JSON.stringify({
-          lastDate: todayStr,
-          streak: newStreak,
-          savedAnswers: updated,
-        }));
+        localStorage.setItem(
+          DAILY_KEY,
+          JSON.stringify({
+            lastDate: todayStr,
+            streak: newStreak,
+            savedAnswers: userAnswers,
+            questions,
+          }),
+        );
       } catch (e) {}
     }
   };
@@ -111,10 +122,10 @@ export default function DailyChallenge() {
           </div>
           <h1 className="text-2xl md:text-3xl font-extrabold text-slate-900 dark:text-white flex items-center gap-2.5">
             <Flame className="w-8 h-8 text-amber-500 fill-amber-500 animate-pulse" />
-            <span>Thử Thách Hằng Ngày (Daily STEM)</span>
+            <span>Thử Thách Hằng Ngày</span>
           </h1>
           <p className="text-sm text-slate-500 dark:text-slate-400">
-            5 câu hỏi kiến thức khoa học ngẫu nhiên mỗi ngày. Giữ lửa chuỗi ngày học tập liên tục!
+            5 câu hỏi hóa học ngẫu nhiên mỗi ngày. Giữ lửa chuỗi ngày học tập liên tục!
           </p>
         </div>
 
@@ -123,17 +134,17 @@ export default function DailyChallenge() {
           <Flame className="w-6 h-6 text-amber-500 fill-amber-500" />
           <div>
             <div className="text-[11px] font-semibold text-amber-700 dark:text-amber-300">Chuỗi ngày (Streak)</div>
-            <div className="text-lg font-black text-amber-600 dark:text-amber-400">{streakDays} Ngày Liên Tiếp 🔥</div>
+            <div className="text-lg font-black text-amber-800 dark:text-amber-300">{streakDays} Ngày Liên Tiếp 🔥</div>
           </div>
         </div>
       </div>
 
       {!completed && currentQ ? (
-        <div className="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 shadow-md p-6 md:p-8">
+        <div className="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 shadow-md p-3 sm:p-6 md:p-8">
           {/* Progress bar */}
-          <div className="flex items-center justify-between text-xs font-semibold text-slate-400 mb-2">
+          <div className="flex items-center justify-between text-xs font-semibold text-slate-600 dark:text-slate-300 mb-2">
             <span>Câu {currentIdx + 1} / {questions.length}</span>
-            <span className="capitalize text-cyan-600 dark:text-cyan-400 font-bold">{currentQ.mode} • Lớp {currentQ.grade}</span>
+            <span className="capitalize text-cyan-600 dark:text-cyan-400 font-bold">{getModeInfo(currentQ.mode).shortName} • Lớp {currentQ.grade}</span>
           </div>
           <div className="w-full h-2 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden mb-6">
             <div
@@ -142,11 +153,77 @@ export default function DailyChallenge() {
             />
           </div>
 
-          {/* Render Game tương ứng */}
-          {currentQ.options && currentQ.options.length > 0 ? (
-            <ChoiceGame question={currentQ} onSubmit={handleAnswer} fontSize="lg" />
+          {/* Render Game tương ứng hoặc thẻ phản hồi tức thì */}
+          {showingFeedback && userAnswers[currentIdx] ? (
+            <div className="space-y-5">
+              <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 text-base sm:text-lg font-bold text-slate-900 dark:text-slate-100">
+                <ChemText text={currentQ.equation} />
+              </div>
+
+              <div
+                className="arena-review"
+                data-result={userAnswers[currentIdx].isCorrect ? 'right' : 'wrong'}
+              >
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <strong className="flex items-center gap-2 text-slate-900 dark:text-white">
+                    {userAnswers[currentIdx].isCorrect ? (
+                      <>
+                        <CheckCircle2 className="w-5 h-5 text-emerald-600 dark:text-emerald-400" />
+                        <span>Chính xác!</span>
+                      </>
+                    ) : (
+                      <>
+                        <XCircle className="w-5 h-5 text-rose-600 dark:text-rose-400" />
+                        <span>Chưa chính xác</span>
+                      </>
+                    )}
+                  </strong>
+                  <span className="text-xs font-bold text-slate-600 dark:text-slate-300">
+                    {currentQ.chapter}
+                  </span>
+                </div>
+
+                <div className="mt-3 grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
+                  <div className="p-3 rounded-xl bg-white/85 dark:bg-slate-900/75 border border-slate-200/80 dark:border-slate-700/80">
+                    <div className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">
+                      Câu trả lời của bạn
+                    </div>
+                    <div className="font-bold text-slate-900 dark:text-slate-100">
+                      <ChemText text={userAnswers[currentIdx].ans} />
+                    </div>
+                  </div>
+                  <div className="p-3 rounded-xl bg-white/85 dark:bg-slate-900/75 border border-emerald-200/80 dark:border-emerald-800/60">
+                    <div className="text-[11px] font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-400 mb-1">
+                      Đáp án chuẩn
+                    </div>
+                    <div className="font-bold text-emerald-800 dark:text-emerald-300">
+                      <ChemText text={String(currentQ.correctValue)} />
+                      {currentQ.unit ? ` ${currentQ.unit}` : ''}
+                    </div>
+                  </div>
+                </div>
+
+                <p className="text-sm text-slate-700 dark:text-slate-200 whitespace-pre-line">
+                  <strong className="!text-sm text-slate-900 dark:text-white">Giải thích: </strong>
+                  <ChemText text={currentQ.explanation} />
+                </p>
+              </div>
+
+              <div className="flex justify-end">
+                <button
+                  type="button"
+                  onClick={handleNextDaily}
+                  className="arena-confirm inline-flex items-center gap-2 cursor-pointer"
+                >
+                  <span>{currentIdx + 1 < questions.length ? 'Câu tiếp theo' : 'Xem tổng kết'}</span>
+                  <ArrowRight className="w-4 h-4" />
+                </button>
+              </div>
+            </div>
+          ) : currentQ.options && currentQ.options.length > 0 ? (
+            <ChoiceGame key={currentQ.id} question={currentQ} onSubmit={handleAnswer} fontSize="lg" />
           ) : (
-            <NumericGame question={currentQ} onSubmit={handleAnswer} fontSize="lg" />
+            <NumericGame key={currentQ.id} question={currentQ} onSubmit={handleAnswer} fontSize="lg" />
           )}
         </div>
       ) : (

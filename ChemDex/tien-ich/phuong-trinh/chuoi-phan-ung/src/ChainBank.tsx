@@ -1,13 +1,26 @@
 import { useState, useMemo } from "react";
-import data from "../../../../shared/reaction-chains.generated.json";
 import { loadLocalCatalog } from "./localCatalog";
+import {
+  loadSharedReactionChains,
+  type SharedChainRecord,
+} from "../../../../shared/chemistry/catalog-loader.mjs";
 import type { CatalogIndex } from "../../../../shared/chemistry/reaction-catalog.mjs";
 
 const normalize = (s: string) =>
-  s.trim().replace(/[₀-₉]/g, (c) => String("₀₁₂₃₄₅₆₇₈₉".indexOf(c)));
+  s
+    .trim()
+    .replace(/\s+/g, "")
+    .replace(/[₀-₉]/g, (c) => String("₀₁₂₃₄₅₆₇₈₉".indexOf(c)));
+const matchFormula = (actual: string, query: string) => {
+  const q = normalize(query);
+  if (!q) return true;
+  return actual === q || actual.toLowerCase() === q.toLowerCase();
+};
 const size = 5;
 export default function ChainBank({ choose }: { choose: (s: string) => void }) {
   const [index, setIndex] = useState<CatalogIndex>();
+  const [chains, setChains] = useState<SharedChainRecord[]>([]);
+  const [loading, setLoading] = useState(false);
   const [error, setError] = useState(false);
   const [filter, setFilter] = useState({
     start: "",
@@ -19,11 +32,11 @@ export default function ChainBank({ choose }: { choose: (s: string) => void }) {
   const rows = useMemo(
     () =>
       index
-        ? data.chains.filter((c) =>
+        ? chains.filter((c) =>
             c.reactionIds.every((id) => index.byId.has(id)),
           )
         : [],
-    [index],
+    [index, chains],
   );
   const topics = useMemo(
     () =>
@@ -34,16 +47,18 @@ export default function ChainBank({ choose }: { choose: (s: string) => void }) {
           ),
         ),
       ].sort(),
-    [rows],
+    [rows, index],
   );
   const matches = useMemo(
     () =>
       rows.filter((c) => {
         const [a, b, d, e] = c.substances;
         return (
-          (!filter.start || a === normalize(filter.start)) &&
-          (!filter.end || e === normalize(filter.end)) &&
-          (!filter.middle || [b, d].includes(normalize(filter.middle))) &&
+          matchFormula(a, filter.start) &&
+          matchFormula(e, filter.end) &&
+          (!filter.middle ||
+            matchFormula(b, filter.middle) ||
+            matchFormula(d, filter.middle)) &&
           (!filter.topic ||
             c.reactionIds.some(
               (id) => index!.byId.get(id)!.topic_vi === filter.topic,
@@ -67,13 +82,20 @@ export default function ChainBank({ choose }: { choose: (s: string) => void }) {
       {!index ? (
         <button
           className={input}
-          onClick={() =>
-            loadLocalCatalog()
-              .then(setIndex)
+          disabled={loading}
+          onClick={() => {
+            setLoading(true);
+            setError(false);
+            Promise.all([loadLocalCatalog(), loadSharedReactionChains()])
+              .then(([idx, chainData]) => {
+                setChains(chainData.chains || []);
+                setIndex(idx);
+              })
               .catch(() => setError(true))
-          }
+              .finally(() => setLoading(false));
+          }}
         >
-          {error ? "Thử lại" : "Mở chỉ mục chuỗi"}
+          {loading ? "Đang tải 15.000 chuỗi & 11.000+ phản ứng…" : error ? "Thử lại" : "Mở chỉ mục chuỗi"}
         </button>
       ) : (
         <>
@@ -120,7 +142,7 @@ export default function ChainBank({ choose }: { choose: (s: string) => void }) {
             ))}
           </select>
           <div role="status">
-            {matches.length} / {rows.length} chuỗi ·{" "}
+            {matches.length.toLocaleString("vi")} / {rows.length.toLocaleString("vi")} chuỗi ·{" "}
             <button
               className="underline"
               onClick={() => {
@@ -137,9 +159,9 @@ export default function ChainBank({ choose }: { choose: (s: string) => void }) {
               khác.
             </p>
           )}
-          {matches.slice(page, page + size).map((c) => (
+          {matches.slice(page, page + size).map((c, idx) => (
             <details
-              key={c.id}
+              key={c.id ?? `${c.substances.join("-")}-${idx}`}
               className="rounded-xl border p-3 space-y-3"
               data-chain-row=""
             >

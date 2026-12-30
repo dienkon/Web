@@ -1,58 +1,11 @@
-import {CHEMICAL_NAMING_INSTRUCTION} from '../chemistry/naming.js';
-import { GoogleGenAI } from "@google/genai";
-
-const BACKUP_GEMINI_KEY = '';
-
-function getCandidateKeys(): string[] {
-  const keys: string[] = [];
-  const envKey = process.env.GEMINI_API_KEY?.trim();
-  const googleKey = process.env.GOOGLE_API_KEY?.trim();
-
-  if (envKey && envKey !== "MY_GEMINI_API_KEY" && !envKey.includes("placeholder")) {
-    keys.push(envKey);
-  }
-  if (googleKey && googleKey !== "MY_GEMINI_API_KEY" && !googleKey.includes("placeholder") && !keys.includes(googleKey)) {
-    keys.push(googleKey);
-  }
-  if (BACKUP_GEMINI_KEY && !keys.includes(BACKUP_GEMINI_KEY)) {
-    keys.push(BACKUP_GEMINI_KEY);
-  }
-  return keys;
-}
-
-function getGeminiClient(specificKey?: string): GoogleGenAI | null {
-  const apiKey = specificKey?.trim() || getCandidateKeys()[0];
-  if (!apiKey) {
-    return null;
-  }
-  try {
-    return new GoogleGenAI({
-      apiKey,
-      httpOptions: {
-        headers: {
-          "User-Agent": "aistudio-build",
-        },
-      },
-    });
-  } catch (err) {
-    console.warn("[Gemini Init Warning]:", err);
-    return null;
-  }
-}
-
-function safeParseJson(raw: string): any {
-  const cleaned = raw.replace(/^```json\s*/i, "").replace(/\s*```$/i, "").trim();
-  try {
-    return JSON.parse(cleaned);
-  } catch {
-    try {
-      const fixed = cleaned.replace(/\\(?!["\\/bfnrt]|u[0-9a-fA-F]{4})/g, "\\\\");
-      return JSON.parse(fixed);
-    } catch {
-      return null;
-    }
-  }
-}
+import { CHEMICAL_NAMING_INSTRUCTION } from '../chemistry/naming';
+import {
+  DEFAULT_GEMINI_MODEL,
+  callWithGeminiFallback,
+  generateContentWithModelFallback,
+  getCandidateKeys,
+  safeParseJson,
+} from '../gemini/client';
 
 function getDeterministicResult(
   substances: string[],
@@ -78,13 +31,13 @@ function getDeterministicResult(
       ? isIce
         ? "Nước đá / Nước cất (H₂O rắn tan chảy)"
         : isWater
-        ? "Nước tinh khiết / Nước cất (H₂O)"
-        : `Hỗn hợp các chất: ${subStr}`
+          ? "Nước tinh khiết / Nước cất (H₂O)"
+          : `Hỗn hợp các chất: ${subStr}`
       : isIce
-      ? "Ice / Distilled Water (H₂O solid phase)"
-      : isWater
-      ? "Pure Distilled Water (H₂O)"
-      : `Mixture of substances: ${subStr}`,
+        ? "Ice / Distilled Water (H₂O solid phase)"
+        : isWater
+          ? "Pure Distilled Water (H₂O)"
+          : `Mixture of substances: ${subStr}`,
     equation: isIce ? "H₂O(s) ⇌ H₂O(l)" : isWater ? "H₂O" : subStr ? `${subStr} (hỗn hợp)` : "H₂O",
     reactants: substances.length > 0 ? substances : ["H2O"],
     products: substances.length > 0 ? substances : ["H2O"],
@@ -165,71 +118,7 @@ Your task is to predict the chemical outcome of mixing reagents and compose an e
 SAFETY & EDUCATIONAL FRAMING:
 This is an educational visual simulation. Dangerous combinations (acid+bleach -> Cl2, water into conc. H2SO4, heavy metals, toxic gases) MUST be shown with hazard overlays and safety warnings, NEVER with step-by-step real-world synthesis instructions or quantities.
 
-You MUST return ONLY valid JSON matching this schema:
-{
-  "reaction_id": "String (lowercase canonical id, e.g. 'caco3_hcl')",
-  "summary": "String describing the reaction briefly",
-  "equation": "Balanced full equation with states, e.g. CaCO3(s) + 2HCl(aq) -> CaCl2(aq) + H2O(l) + CO2(g)",
-  "ionic_equation": "String (optional)",
-  "conditions": "String (optional)",
-  "reactants": ["Array of chemical formulas"],
-  "products": ["Array of chemical formulas"],
-  "safety_notes": "String describing safety precautions",
-  "observable_changes": "String describing visual changes (color, gas, precipitate)",
-  "new_vessel_state": {
-    "liquid_color": "Hex string (e.g. #ffffff)",
-    "liquid_level": number (0 to 1),
-    "temperature_c": number,
-    "has_precipitate": boolean,
-    "precipitate_color": "Hex string (optional)",
-    "precipitate_substance": "Formula string (optional)",
-    "precipitate_amount_g": number,
-    "is_boiling": boolean,
-    "has_gas": boolean,
-    "gas_color": "Hex string (optional)",
-    "is_explosion": boolean
-  },
-  "program": {
-    "schema": "chemdex.program/1",
-    "id": "canonical_id",
-    "provenance": "ai",
-    "chemistry": {
-      "equation": "Balanced equation",
-      "species": [
-        { "formula": "Formula", "role": "reactant", "coeff": 1, "phase": "aq", "colorHex": "#ffffff" }
-      ],
-      "deltaH_kJ_per_mol": number,
-      "kinetics": { "model": "instant", "halfTime_s": 1.5 },
-      "hazards": ["GHS05_corrosive"]
-    },
-    "visual": {
-      "duration_s": 4.0,
-      "timeline": [
-        {
-          "id": "atom_1",
-          "atom": "liquidSwirl",
-          "anchor": "bulk",
-          "window": [0.0, 0.8],
-          "intensity": 1.0,
-          "params": {}
-        }
-      ],
-      "after": {
-        "liquidColor": "#ffffff",
-        "liquidOpacity": 1.0,
-        "turbidity": 0.0,
-        "gasesOffgassed": []
-      }
-    },
-    "explain": { "observation_vi": "...", "observation_en": "...", "why_vi": "...", "why_en": "..." },
-    "confidence": 0.95
-  },
-  "effects": [],
-  "confidence": 0.95,
-  "is_dangerous": boolean,
-  "warning_message": "String (optional)"
-}
-
+You MUST return ONLY valid JSON matching the chemdex.program/1 reaction schema.
 RULES:
 1. ONLY return the JSON object. Do not include markdown code blocks.
 2. Balance all chemical equations accurately.
@@ -237,13 +126,15 @@ RULES:
 4. If mixing water into concentrated acid, set is_dangerous=true, is_explosion=true, and return warning_message.`;
 
 export default async function handler(req: any, res: any) {
-  // Support both Edge Request and Node.js (req, res)
   const isNode = Boolean(res && typeof res.status === "function");
 
+  if (req.method === "OPTIONS") {
+    if (isNode) return res.status(204).end();
+    return new Response(null, { status: 204 });
+  }
+
   if (req.method !== "POST") {
-    if (isNode) {
-      return res.status(405).json({ error: "Method not allowed" });
-    }
+    if (isNode) return res.status(405).json({ error: "Method not allowed" });
     return new Response(JSON.stringify({ error: "Method not allowed" }), {
       status: 405,
       headers: { "Content-Type": "application/json" },
@@ -273,9 +164,7 @@ export default async function handler(req: any, res: any) {
   }
 
   const fallback = getDeterministicResult(substances, volume, lang, isHeated);
-  const ai = getGeminiClient();
-
-  if (!ai || substances.length === 0) {
+  if (!getCandidateKeys().length || substances.length === 0) {
     if (isNode) return res.status(200).json(fallback);
     return new Response(JSON.stringify(fallback), {
       status: 200,
@@ -290,38 +179,22 @@ export default async function handler(req: any, res: any) {
       lang === "vi" ? "Vietnamese" : "English"
     }. Compose both summary and reaction program.`;
 
-    const preferredModel = process.env.GEMINI_MODEL || "gemini-2.5-flash";
-    let response;
-    try {
-      response = await ai.models.generateContent({
-        model: preferredModel,
-        contents: [{ role: "user", parts: [{ text: input }] }],
-        config: {
-          systemInstruction: SYSTEM_PROMPT + '\n' + CHEMICAL_NAMING_INSTRUCTION,
-          responseMimeType: "application/json",
-        },
-      });
-    } catch {
-      response = await ai.models.generateContent({
-        model: "gemini-2.5-flash",
-        contents: [{ role: "user", parts: [{ text: input }] }],
-        config: {
-          systemInstruction: SYSTEM_PROMPT + '\n' + CHEMICAL_NAMING_INSTRUCTION,
-          responseMimeType: "application/json",
-        },
-      });
-    }
+    const response = await callWithGeminiFallback((ai) =>
+      generateContentWithModelFallback(
+        ai,
+        process.env.GEMINI_MODEL || DEFAULT_GEMINI_MODEL,
+        () => ({
+          contents: [{ role: "user", parts: [{ text: input }] }],
+          config: {
+            abortSignal: AbortSignal.timeout(25000),
+            systemInstruction: SYSTEM_PROMPT + '\n' + CHEMICAL_NAMING_INSTRUCTION,
+            responseMimeType: "application/json",
+          },
+        })
+      )
+    );
 
-    const text = response?.text;
-    if (!text) {
-      if (isNode) return res.status(200).json(fallback);
-      return new Response(JSON.stringify(fallback), {
-        status: 200,
-        headers: { "Content-Type": "application/json" },
-      });
-    }
-
-    const parsed = safeParseJson(text);
+    const parsed = safeParseJson(response?.text);
     if (!parsed || typeof parsed !== "object") {
       if (isNode) return res.status(200).json(fallback);
       return new Response(JSON.stringify(fallback), {

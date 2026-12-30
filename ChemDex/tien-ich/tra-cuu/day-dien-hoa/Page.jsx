@@ -1,18 +1,14 @@
+import { Electrodes } from "../../../src/StudyTables";
 import ToolBank from "../../../src/ToolBank";
 import { useLayoutEffect } from "react";
 export default function Page() {
   useLayoutEffect(initialize, []);
   return (
     <>
-      <a
-        href="../../"
-        className="fixed top-4 left-4 md:top-6 md:left-6 z-50 flex items-center justify-center w-10 h-10 bg-white rounded-full shadow-[0_2px_10px_rgb(0,0,0,0.06)] border border-slate-100 text-slate-400 hover:text-slate-800 hover:scale-105 active:scale-95 transition-all duration-200"
-      >
-        <i className="fa-solid fa-arrow-left" />
-      </a>
-      <main className="w-full max-w-md">
-        <ToolBank />
-        <div className="glass-effect rounded-[2rem] shadow-[0_8px_30px_rgb(0,0,0,0.04)] border border-white p-6 sm:p-8">
+      
+      <main className="w-full max-w-3xl">
+        <ToolBank title="Dãy điện hóa & HĐHH" />
+        <div className="glass-effect rounded-[2rem] shadow-[0_8px_30px_rgb(0,0,0,0.04)] border border-white p-3 sm:p-6">
           <div className="space-y-6">
             <div className="flex space-x-2 border-b border-slate-200">
               <button
@@ -83,7 +79,7 @@ export default function Page() {
                 </li>
                 <li>
                   - <span className="font-bold text-slate-900">Sau H:</span>{" "}
-                  Không tác dụng với axit loãng (trừ HNO₃, H₂SO₄ đặc nóng).
+                  Thường không giải phóng H₂ với HCl hoặc H₂SO₄ loãng. Xét riêng các axit có tính oxi hóa mạnh.
                 </li>
                 <li>
                   -{" "}
@@ -95,86 +91,7 @@ export default function Page() {
             </div>
 
             <div id="electro" className="tab-content hidden space-y-4">
-              <p className="text-xs text-slate-500 font-semibold mb-2">
-                Quy tắc Alpha (α) và cặp oxi hóa - khử:
-              </p>
-              <div className="p-4 bg-emerald-50 border border-emerald-200 rounded-2xl overflow-x-auto text-sm">
-                <table className="w-full min-w-max text-center">
-                  <thead>
-                    <tr className="border-b border-emerald-200 text-emerald-800">
-                      <th className="py-2">Chất oxi hóa (Ion)</th>
-                      <th className="py-2">Chất khử (Kim loại)</th>
-                      <th className="py-2">Thế điện cực (E°)</th>
-                    </tr>
-                  </thead>
-                  <tbody className="text-slate-700">
-                    <tr className="border-b border-emerald-100/50">
-                      <td>K⁺</td>
-                      <td>K</td>
-                      <td>-2.92 V</td>
-                    </tr>
-                    <tr className="border-b border-emerald-100/50">
-                      <td>Na⁺</td>
-                      <td>Na</td>
-                      <td>-2.71 V</td>
-                    </tr>
-                    <tr className="border-b border-emerald-100/50">
-                      <td>Mg²⁺</td>
-                      <td>Mg</td>
-                      <td>-2.37 V</td>
-                    </tr>
-                    <tr className="border-b border-emerald-100/50">
-                      <td>Al³⁺</td>
-                      <td>Al</td>
-                      <td>-1.66 V</td>
-                    </tr>
-                    <tr className="border-b border-emerald-100/50">
-                      <td>Zn²⁺</td>
-                      <td>Zn</td>
-                      <td>-0.76 V</td>
-                    </tr>
-                    <tr className="border-b border-emerald-100/50">
-                      <td>Fe²⁺</td>
-                      <td>Fe</td>
-                      <td>-0.44 V</td>
-                    </tr>
-                    <tr className="border-b border-emerald-100/50">
-                      <td>Pb²⁺</td>
-                      <td>Pb</td>
-                      <td>-0.13 V</td>
-                    </tr>
-                    <tr className="border-b border-emerald-200 bg-emerald-100/50 font-bold text-emerald-900">
-                      <td>2H⁺</td>
-                      <td>H₂</td>
-                      <td>0.00 V</td>
-                    </tr>
-                    <tr className="border-b border-emerald-100/50">
-                      <td>Cu²⁺</td>
-                      <td>Cu</td>
-                      <td>+0.34 V</td>
-                    </tr>
-                    <tr className="border-b border-emerald-100/50">
-                      <td>Fe³⁺</td>
-                      <td>Fe²⁺</td>
-                      <td>+0.77 V</td>
-                    </tr>
-                    <tr className="border-b border-emerald-100/50">
-                      <td>Ag⁺</td>
-                      <td>Ag</td>
-                      <td>+0.80 V</td>
-                    </tr>
-                    <tr className="border-b border-emerald-100/50">
-                      <td>Au³⁺</td>
-                      <td>Au</td>
-                      <td>+1.50 V</td>
-                    </tr>
-                  </tbody>
-                </table>
-              </div>
-              <p className="text-sm text-slate-700 font-medium">
-                Quy tắc α: Chất oxi hóa mạnh hơn sẽ phản ứng với chất khử mạnh
-                hơn tạo ra chất oxi hóa yếu hơn và chất khử yếu hơn.
-              </p>
+              <Electrodes />
             </div>
           </div>
         </div>

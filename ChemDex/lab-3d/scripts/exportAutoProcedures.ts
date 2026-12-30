@@ -3,6 +3,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { AUTO_EXPERIMENTS, AutoExperiment } from '../src/vfx/autoplay/AutoExperiment';
 
 type Trace = {
+  measurements?: { time:number; text:string }[];
   id: string; problems: string[]; finalSolid_g: number; seconds: number; minTemp: number | null; maxTemp: number | null;
   events: { time: number; text: string }[]; finalRatio?: number | null; belowResolution?: boolean; ph25?: number | null; ksp?: number; solid?: string;
   drops: { time: number; volume_ml: number; ratio?: number; solid_g: number }[];
@@ -25,9 +26,19 @@ const lines = [
   '',
   '## Các điểm đã đối chiếu với tài liệu',
   '',
+  '- [RSC · Dấu chữ thập](https://edu.rsc.org/experiments/the-effect-of-concentration-on-reaction-rate/743.article) — Bấm giờ khi axit tiếp xúc thiosunfat, nhìn qua mẫu từ trên xuống. Phần mềm dùng độ tương phản minh họa exp(−4m/V), m là lượng S rắn tính bằng mg và V là thể tích mL. Đồng hồ dừng khi độ tương phản còn 10%. Ngưỡng này chưa hiệu chuẩn quang học.',
+  '- [RSC · Đồng hồ iốt](https://edu.rsc.org/experiments/iodine-clock-reaction-demonstration-method/744.article) — Dùng nền trắng và ghi thời điểm xanh đen đầu tiên. Hệ iodat và bisulfit trong bài khác công thức thuốc thử của tài liệu.',
+  '- [Auburn High School · Đo độ giảm khối lượng](https://sites.google.com/education.vic.gov.au/ahschemistry/senior-chemistry-practical-manual/07-reaction-kinetics/measuring-the-effect-of-temperature-on-rate-of-reaction) — Theo dõi CO₂ thoát ra khi đá vôi gặp HCl. Cân mô phỏng trừ bì bình rỗng, đọc khối lượng mẫu hiện có. Trong khi cấp chất, khối lượng tăng do dòng vào. Lượng khí thoát lấy riêng từ kiểm kê.',
+  '- [RSC · Phản ứng thế kim loại](https://edu.rsc.org/experiments/displacement-reactions-between-metals-and-their-salts/720.article) — Đối chiếu bề mặt kim loại và màu dung dịch. Vòng sáng hỗ trợ quan sát trong cảnh 3D. Khối lượng kim loại mới tính cả phần không bám.',
+  '- [RSC · Gia nhiệt gián tiếp](https://edu.rsc.org/experiments/microscale-preparation-of-ethyl-benzoate/561.article) — Tham khảo nguyên tắc cách thủy, không dùng lượng mẫu hay nhiệt độ của bài benzoat cho bài axetat. Bể và đèn báo minh họa giai đoạn cấp nhiệt. Đầu dò đọc nhiệt độ mẫu từ mô hình, chưa mô phỏng riêng trao đổi nhiệt giữa nước bể và bình.',
+  '- Điện cực hiển thị pH tính ở 25 °C. Chưa mô phỏng hiệu chuẩn bằng dung dịch đệm hoặc thời gian đáp ứng của cảm biến.',
+  '',
   '- [Đại học Colorado Boulder · Al(OH)₃ lưỡng tính](https://www.colorado.edu/lab/lecture-demo-manual/e760-acid-base-amphoterism-aluminum-hydroxide) — Khi thêm kiềm vào dung dịch muối nhôm, keo xuất hiện rồi tan khi kiềm dư. Hai bài aluminat trực tiếp mô phỏng thứ tự ngược lại với giả thiết trộn đều, chưa tính đám keo cục bộ.',
   '- [AUST · Fe(II) và thuốc tím](https://www.aust.edu/lab_manuals/MPE/ME/me_chem_1108.pdf#page=11) — Axit hóa mẫu trước khi thêm thuốc tím. Bài dùng một lượng hữu hạn, không tự tạo màu hồng bền của thuốc thử dư.',
   '- [RSC · Phản ứng thế halogen](https://edu.rsc.org/download?ac=512210) — Thêm dung dịch halogen vào mẫu halogenua. Số đọc sau từng giọt dùng kiểm kê mô phỏng, không suy ra nồng độ từ màu.',
+  '- [Đại học Wisconsin–Madison · Oxi hóa oxalat](https://demolab.chem.wisc.edu/kinetics-the-reaction-between-oxalate-ion-and-permanganate/) — Mẫu natri oxalat trong môi trường axit được làm ấm trước khi cấp thuốc tím từ buret. Mô phỏng ấn định lượng cấp và chưa xác định điểm cuối bằng màu hồng bền.',
+  '- [RSC · Theo dõi pH khi chuẩn độ](https://edu.rsc.org/download?ac=500862#page=16) — Mô hình theo dõi pH của mẫu đã trộn ở 25 °C. Buret cấp theo thể tích đặt trước và giảm tốc cuối lượt. Không giả định pH luôn bằng 7 hay mô phỏng sai số điện cực.',
+  '- [RSC · Phản ứng thế kim loại](https://edu.rsc.org/experiments/displacement-reactions-between-metals-and-their-salts/720.article) — Đối chiếu kim loại ban đầu, lớp bám và dung dịch sau phản ứng.',
   '- [RSC · CuO và axit sulfuric](https://edu.rsc.org/experiments/reacting-copperii-oxide-with-sulfuric-acid/1917.article) — Làm ấm, thêm từng phần CuO, khuấy đến khi có chất rắn dư rồi lọc. Mốc 45 °C và ba phần CuO là tham số mô phỏng. Phép lọc lý tưởng bỏ qua dung dịch giữ trong giấy và hao hụt khi rót.',
   '- [RSC · Cô cách thủy](https://edu.rsc.org/ideas/how-to-teach-practical-planning-skills/4016878.article) và [Teixeira và cộng sự · Bảng 2 về độ tan](https://www.ic.unicamp.br/~stolfi/EXPORT/projects/wikipedia/popol_vuh/00-DOCS/teixeira-crystal-growing.pdf#page=17) — Từ dịch lọc, cô đến bão hòa ở 60 °C rồi để nguội đến 25 °C. Nội suy tỉ lệ khối lượng CuSO₄ khan trên khối lượng nước ở 20, 30 và 60 °C. Mỗi mol tinh thể lấy khỏi dung dịch một mol muối và năm mol nước. Giả định cân bằng tức thời, bỏ qua ảnh hưởng của axit vết, nhiệt kết tinh và bay hơi khi nguội. Thời gian, thể tích và hình thái tinh thể chỉ minh họa.',
   '- [RSC · Este hóa](https://edu.rsc.org/experiments/making-esters-from-alcohols-and-acids/1743.article) — Bài este hóa tự động có H₂SO₄ đặc mô phỏng gia nhiệt gián tiếp và dừng trước khâu xử lý hỗn hợp. Mức chuyển hóa 65% là giả định của phần mềm.',
@@ -86,7 +97,16 @@ for (const [index, entry] of AUTO_EXPERIMENTS.entries()) {
         + (trace.belowResolution ? '. Lượng ion dư dưới độ phân giải của mô hình nên không báo Q/Ksp cuối' : ', Q/Ksp còn ' + trace.finalRatio!.toPrecision(5))
         + (trace.ph25 != null ? '. pH ước tính ở 25 °C bằng ' + trace.ph25.toFixed(2) : '') + '.', '');
   }
-  lines.push(...e.steps.map((step,i) => (i+1) + '. ' + step), '',
+  if(e.assay && !c.ionPair) {
+    if(trace.drops.length!==4 || trace.drops.some(x=>!Number.isFinite(x.solid_g))) throw Error('Missing assay '+entry.id);
+    lines.push('**Kiểm tra trước khi cấp phần còn lại** · Rắn trong mẫu sau mỗi giọt 0,5 giây mô phỏng.','',
+      '| Giọt | Thời điểm (s) | Đã thêm (mL) | Rắn (mg) |','|---:|---:|---:|---:|',
+      ...trace.drops.map((d,i)=>'| '+[i+1,d.time.toFixed(2),d.volume_ml.toFixed(2),(d.solid_g*1000).toPrecision(3)].join(' | ')+' |'),'');
+  }
+  lines.push(...e.steps.map((step,i) => {
+    const reading=trace.measurements?.[i];
+    return (i+1)+'. '+step+(reading?' — '+reading.time.toFixed(1)+' s · '+reading.text:'');
+  }), '',
     '**Dự kiến** ' + explain.observation_vi, '', '**Giải thích** ' + explain.why_vi);
   e.stocks.dispose();
 }

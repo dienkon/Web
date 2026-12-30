@@ -1,3 +1,5 @@
+import ToolBack from "./ToolBack";
+
 export default function Workspace({ title, children }) {
   return (
     <>
@@ -6,7 +8,8 @@ export default function Workspace({ title, children }) {
       </a>
       <header id="site-header">
         <span className="shell-breadcrumb">
-          ChemDex <span>/</span> {title}
+          {title === "Cấu trúc 3D" ? <ToolBack /> : "ChemDex"}{" "}
+          <span>/</span> {title}
         </span>
         <a className="shell-home" href="/">
           Bảng tuần hoàn ↗

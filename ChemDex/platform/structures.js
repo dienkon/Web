@@ -126,7 +126,8 @@ function render() {
     );
   });
   $("count").textContent =
-    `${filtered.length} kết quả · ${records.filter((c) => c.structure?.dimension === "3d").length} bản ghi có tọa độ nguồn · Các mô hình dựng từ công thức có nhãn minh họa`;
+    `${filtered.length} cấu trúc`;
+  $("cards").parentElement.scrollTop = 0;
   $("cards").innerHTML =
     filtered
       .map((c) => {
@@ -348,7 +349,7 @@ async function remote() {
     '<p class="muted" role="status">Đang tra cứu PubChem…</p>';
   try {
     const response = await fetch(
-      `/api/chemistry/search?q=${encodeURIComponent(value)}`,
+      `/api/chemistry/search/?q=${encodeURIComponent(value)}`,
       { signal: controller.signal },
     );
     const data = await response.json();
@@ -380,7 +381,7 @@ async function remote() {
                 format: "sdf",
                 dimension: "3d",
                 remote: true,
-                url: `/api/chemistry/structure?cid=${c.cid}`,
+                url: `/api/chemistry/structure/?cid=${c.cid}`,
                 source: `https://pubchem.ncbi.nlm.nih.gov/compound/${c.cid}`,
                 provenance: "PubChem computed conformer",
               },

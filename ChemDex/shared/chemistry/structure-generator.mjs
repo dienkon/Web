@@ -4,7 +4,7 @@ import ionicComponents from '../ionic-components.generated.json' with {type:'jso
 export function structureFormula(value) {
   return normalizeFormula(
     String(value).replace(
-      /\s*\((?:dil|conc|glacial|dilute|concentrated|solid|liquid|gas|ribbon|powder|granules|dust|filings|nail|turnings|foil|chips|carbon|\d+(?:\.\d+)?%)\)/gi,
+      /\s*\((?:dil|conc|glacial|dilute|concentrated|solid|liquid|gas|ribbon|powder|granules|dust|filings|nail|turnings|foil|chips|carbon|\d+(?:\.\d+)?%|\d+(?:\.\d+)?\s*M)\)/gi,
       '',
     ),
   )

@@ -84,15 +84,15 @@ function NeutralizationCurve({ experiment: e }: { experiment: AutoExperiment }) 
 }
 function IonComparison({ experiment: e }: { experiment: AutoExperiment }) {
   const pair = e.program.chemistry.ionPair;
-  if (!pair) return null;
-  const solid = e.program.chemistry.species[2].formula;
+  if (!e.assay) return null;
+  const solid = e.program.chemistry.species.find(s=>s.phase==='s' && s.role==='product')!.formula;
   const { firstContact, firstDoseMass_g } = e.trace;
-  const state = gallerySaturation(e.program, e.sample.contents, e.sample.volume_ml);
+  const state = pair ? gallerySaturation(e.program, e.sample.contents, e.sample.volume_ml) : null;
   const ratio = (q: number, ksp: number) => (q / ksp).toPrecision(3);
   return <section className="space-y-2 rounded-xl border border-slate-200 p-3 leading-relaxed" data-testid="ion-comparison">
     <h3 className="font-semibold text-slate-900">Theo dõi <ChemicalFormula formula={solid} /></h3>
-    <p><ChemicalFormula formula={pair.cation} /> và <ChemicalFormula formula={pair.anion} /> tạo pha rắn theo tỉ lệ mol {pair.cationCount} ∶ {pair.anionCount}.</p>
-    <p>Ion khán giả theo phương trình gồm <ChemicalFormula formula={pair.spectatorCation} /> và <ChemicalFormula formula={pair.spectatorAnion} />.</p>
+    {pair && <><p><ChemicalFormula formula={pair.cation} /> và <ChemicalFormula formula={pair.anion} /> tạo pha rắn theo tỉ lệ mol {pair.cationCount} ∶ {pair.anionCount}.</p>
+    <p>Ion khán giả theo phương trình gồm <ChemicalFormula formula={pair.spectatorCation} /> và <ChemicalFormula formula={pair.spectatorAnion} />.</p></>}
     <dl className="space-y-1 rounded-lg bg-slate-50 p-2 text-[11px] tabular-nums">
       <div className="flex justify-between gap-2"><dt>Sau phần nhỏ giọt</dt><dd>{firstDoseMass_g === undefined ? '—' : (firstDoseMass_g * 1000).toPrecision(3) + ' mg'}</dd></div>
       <div className="flex justify-between gap-2"><dt>Khối lượng rắn hiện tại</dt><dd>{((e.sample.precipitateAmount_g ?? 0) * 1000).toPrecision(3)} mg</dd></div>
@@ -194,7 +194,11 @@ function Timeline({ experiment: e }: { experiment: AutoExperiment }) {
       <ol className="space-y-3">{e.steps.map((step, i) => <li key={i} aria-current={i === e.stepIndex ? 'step' : undefined}
         className={`flex items-start gap-2.5 ${i === e.stepIndex ? 'text-cyan-700' : i < e.stepIndex ? 'text-slate-500' : 'text-slate-400'}`}>
         <span className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[10px] ${i === e.stepIndex ? 'bg-cyan-600 text-white' : 'bg-slate-100'}`}>
-          {i < e.stepIndex || e.phase === 'complete' ? <Check size={12} /> : i + 1}</span><span className="pt-0.5 leading-relaxed">{step}</span>
+          {i < e.stepIndex || e.phase === 'complete' ? <Check size={12} /> : i + 1}</span><span className="min-w-0 break-words pt-0.5 leading-relaxed">{step}
+          {e.procedure?.measurements[i] && <span data-testid="step-reading" className="mt-0.5 block text-[11px] font-normal tabular-nums text-slate-600">
+            {e.procedure.measurements[i].time.toFixed(1)} s · {e.procedure.measurements[i].text}
+          </span>}
+        </span>
       </li>)}</ol>
     </section>
     <section className="grid grid-cols-2 gap-2 font-mono">
@@ -281,7 +285,10 @@ export default function AutoLabWorkspace({ onExit }: { onExit: () => void }) {
     // compact corner launcher is used, so they never cover the reaction view.
     useAppStore.setState({ leftSidebarOpen: false, rightSidebarOpen: false });
     const narrow = window.matchMedia('(max-width: 1023px)');
-    const resize = () => { if (narrow.matches) useAppStore.setState({ leftSidebarOpen: false, rightSidebarOpen: false }); };
+    const resize = () => {
+      if (narrow.matches && !document.querySelector('dialog[open][data-textbook]'))
+        useAppStore.setState({ leftSidebarOpen: false, rightSidebarOpen: false });
+    };
     narrow.addEventListener('change', resize);
     return () => {
       narrow.removeEventListener('change', resize);

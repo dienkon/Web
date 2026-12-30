@@ -1,3 +1,4 @@
+import MassBalance from "../../../src/MassBalance";
 import ToolBank from "../../../src/ToolBank";
 import { composition } from "../../../src/composition.mjs";
 import { useLayoutEffect } from "react";
@@ -5,14 +6,10 @@ export default function Page() {
   useLayoutEffect(initialize, []);
   return (
     <>
-      <a
-        href="../../"
-        className="fixed top-4 left-4 md:top-6 md:left-6 z-50 flex items-center justify-center w-10 h-10 bg-white rounded-full shadow-[0_2px_10px_rgb(0,0,0,0.06)] border border-slate-100 text-slate-400 hover:text-slate-800 hover:scale-105 active:scale-95 transition-all duration-200"
-      >
-        <i className="fa-solid fa-arrow-left" />
-      </a>
+      
       <main className="w-full max-w-md">
-        <ToolBank />
+        <ToolBank title="Chuyển đổi lượng chất" />
+        <MassBalance />
         <div className="glass-effect rounded-[2rem] shadow-[0_8px_30px_rgb(0,0,0,0.04)] border border-white p-6 sm:p-8">
           <label>
             Công thức hóa học

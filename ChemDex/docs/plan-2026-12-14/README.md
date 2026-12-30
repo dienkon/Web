@@ -4,7 +4,11 @@
 
 Phạm vi là toàn bộ ChemDex trên nhánh `main`, gồm trang chính, 22 tiện ích, 7 ứng dụng con, dữ liệu, API và bản đóng gói. Tài liệu này đề xuất thứ tự triển khai. Mã sản phẩm chưa được sửa trong đợt nghiên cứu. Kết quả phản ánh cả thay đổi cục bộ trên nền `4ff5bbc3`. Có 769 mục trạng thái Git trong 5 nhóm thư mục trước khi thêm tài liệu, trong đó Git có thể gộp cả thư mục mới thành một mục.
 
-## Tiến độ triển khai ngày 15/12/2026
+## Tiến độ triển khai đến 17/12/2026
+
+Theo quyết định ngày 17/12, trang Tiện ích không còn ô tra cứu chung và nút tải gói. Các kịch bản kiểm thử gọi service worker trong hồ sơ riêng. Việc truy cập danh mục không tự tải toàn bộ kho. [Kết quả Windows và hiệu năng](windows-performance.vi.md) nêu giới hạn của phép thử trên một máy.
+
+Ngày 15/12, hai bản từ cùng nguồn có mã gói `96b34f7ec0b85f98940a`. Lần dựng sạch sau đó khớp với bản dùng cache trên cả 7.002 tệp. Kết quả này chỉ áp dụng cho nguồn tại thời điểm đó.
 
 [Bảng công việc](cong-viec.csv) ghi kết quả theo mã. Các nhận xét trong tài liệu nghiên cứu mô tả thời điểm trước khi sửa. Trạng thái đã kiểm cục bộ chỉ áp dụng cho các ca nêu trong cột kết quả. Chưa có xác nhận trên thiết bị thật, CI từ xa hoặc phê duyệt của giáo viên.
 

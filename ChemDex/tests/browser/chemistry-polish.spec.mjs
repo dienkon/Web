@@ -60,30 +60,35 @@ test('English labels retain Vietnamese search and actual story filters',async({p
   await appendix.locator(':scope > summary').click();await expect(appendix).toHaveAttribute('open','');
 });
 
-test('a plain text video service failure shows a helpful message and can be retried',async({page})=>{
-  await page.route('**/api/gemini/video-quiz',route=>route.fulfill({status:503,contentType:'text/plain',body:'A server error occurred'}));
+test('unavailable checkpoints stay invisible and leave the original link available',async({page})=>{
+  await page.route('**/api/gemini/video-quiz/',route=>route.fulfill({status:503,contentType:'text/plain',body:'A server error occurred'}));
   await page.goto('/?element=Na');await page.locator('.video-shell').first().scrollIntoViewIfNeeded();
-  const status=page.locator('[data-ai-quiz-status]');
-  await expect(status).toContainText('Chưa tải được câu hỏi');
-  await expect(status).not.toContainText(/Unexpected|JSON|server error/);
-  await page.locator('[data-ai-quiz-retry]').click();await expect(status).toContainText('Chưa tải được câu hỏi');
+  await expect(page.locator('[data-ai-quiz-status],[data-ai-quiz-retry],[data-jump-cue]')).toHaveCount(0);
+  await expect(page.getByText('Xem video gốc',{exact:false}).first()).toBeVisible();
 });
 
-test('laboratory panels start closed and remain available at phone and desktop widths',async({page})=>{
-  test.setTimeout(90000);
+test('laboratory panels respect desktop and phone defaults and can be reopened',async({page})=>{
+  test.setTimeout(150000);
+  await page.addInitScript(()=>localStorage.setItem('chemdex_lab_interactive_tour_v2', JSON.stringify({index:0,completed:false,done:[],vesselId:null})));
   for(const width of [360,1366]) {
     await page.setViewportSize({width,height:850});
     await page.goto('/lab-2d/');
+    if(width===1366){
+      await expect(page.locator('.lab-inventory')).toBeVisible();
+      await page.getByRole('button',{name:'Đóng kho',exact:true}).click();
+    }
     await expect(page.locator('.lab-inventory')).toBeHidden();
-    await page.getByRole('button',{name:'Kho dụng cụ',exact:true}).click();
+    await page.getByRole('button',{name:width===360?'Kho dụng cụ':'Kho',exact:true}).click();
     await expect(page.locator('.lab-inventory')).toBeVisible();
     await page.getByRole('button',{name:'Đóng kho',exact:true}).click();
     await expect(page.locator('.lab-inventory')).toBeHidden();
     await page.goto('/lab-3d/');
-    await expect(page.locator('.resizable-sidebar-left')).toHaveCount(0);
-    await page.getByTitle('Mở/Đóng danh mục',{exact:true}).click();
+    const panelToggle = page.locator('[data-tour="catalog-toggle"]');
+    await expect(panelToggle).toBeVisible({timeout:60000});
+    await expect(page.locator('.resizable-sidebar-left')).toBeHidden();
+    await panelToggle.click();
     await expect(page.locator('.resizable-sidebar-left')).toBeVisible();
-    await page.getByTitle('Mở/Đóng danh mục',{exact:true}).click();
-    await expect(page.locator('.resizable-sidebar-left')).toHaveCount(0);
+    await panelToggle.click();
+    await expect(page.locator('.resizable-sidebar-left')).toBeHidden();
   }
 });

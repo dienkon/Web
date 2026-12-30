@@ -1,5 +1,6 @@
 import { chromium } from '@playwright/test';
 import assert from 'node:assert/strict';
+import { prepareLabAuditSession } from './fixtures/labAuditSession.mjs';
 import { mkdirSync, writeFileSync } from 'node:fs';
 
 const origin = process.env.LAB_AUDIT_ORIGIN ?? 'http://127.0.0.1:6767';
@@ -7,6 +8,8 @@ const output = process.env.LAB_AUDIT_OUTPUT ?? 'artifacts/automatic-experiments'
 mkdirSync(output, { recursive: true });
 const browser = await chromium.launch({ headless: true, args: ['--use-angle=swiftshader', '--enable-webgl', '--enable-unsafe-swiftshader'] });
 const page = await browser.newPage({ viewport: { width: 1440, height: 960 } });
+await prepareLabAuditSession(page);
+page.setDefaultTimeout(90000);
 await page.addInitScript(() => performance.setResourceTimingBufferSize(5000));
 const errors = [];
 page.on('pageerror', error => errors.push(error.stack ?? error.message));
@@ -34,7 +37,7 @@ async function openCatalog() {
 
 async function selectExperiment(name) {
   await openCatalog();
-  await page.getByRole('button', { name, exact: true }).first().click();
+  await page.locator('#automatic-lab [data-sidebar=left]').getByText(name, { exact: true }).first().click();
   await page.waitForFunction(() => !document.querySelector('#automatic-lab [data-sidebar]'));
 }
 

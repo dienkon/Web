@@ -5,6 +5,8 @@
   "cleanUrls": false,
   "trailingSlash": true,
   "redirects": [
+    { "source": "/tien-ich/phuong-trinh/index.html", "destination": "/tien-ich/", "permanent": false },
+    { "source": "/tien-ich/phuong-trinh/", "destination": "/tien-ich/", "permanent": false },
     {
       "source": "/lab/",
       "destination": "/lab-3d/",
@@ -42,6 +44,8 @@
     }
   ],
   "rewrites": [
+    { "source": "/dau-truong/:path([^.]*)/", "destination": "/dau-truong/index.html" },
+    { "source": "/dau-truong/:path([^.]*)", "destination": "/dau-truong/index.html" },
     {
       "source": "/api/:path*/",
       "destination": "/api/dispatch?__route=:path*"
@@ -97,7 +101,8 @@
   ],
   "functions": {
     "api/dispatch.ts": {
-      "maxDuration": 60
+      "maxDuration": 60,
+      "includeFiles": "shared/{reaction-catalog.generated,video-catalog,video-questions.generated}.json"
     }
   }
 }

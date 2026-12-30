@@ -2,7 +2,7 @@ import {emptyStir,stirMotion,traceStroke,pathLength,pointAlong} from '../src/cor
 import assert from 'node:assert/strict';
 import { LAB_SCENARIOS } from '../src/scenarios/catalog';
 import { newScenarioAttempt, restoreScenarioAttempt, transitionScenario } from '../src/scenarios/engine';
-import { PRACTICAL_WORK, collectionWork, disposalWork } from '../src/data/practicalWork';
+import { PRACTICAL_WORK, collectionWork, disposalWork, dressing } from '../src/data/practicalWork';
 import { instrumentWork } from '../src/data/instrumentWork';
 import { SAFETY_ROUNDS } from '../src/data/safetyRounds';
 import { INITIAL_TASKS } from '../src/data/tasks';
@@ -20,7 +20,7 @@ import { HAZARD_LABEL_WORK } from '../src/data/hazardLabelWork';
 
 let steps=0;
 const kinds: InstrumentKind[]=['washBottle','ventilation','gas','blanket','locker','clock','smokeAlarm','balance','volume','titration','heat','wash','storage','glass','ph','hood','workspace','seat','drawer','door','electrical','board','ppe','extinguisher','spillKit','firstAid','shower','mirror','waste'];
-const works=[ACID_WORK,HAZARD_LABEL_WORK,...Object.values(PRACTICAL_WORK),...POST_PHASE_IDS.map(getPostPhaseWork),collectionWork('Mảnh vỡ',true),collectionWork('Giấy',false),...['chemical','sharps','domestic'].map(disposalWork),...kinds.map(kind=>instrumentWork({id:kind,title:kind,kind,position:[0,0,0]}))];
+const works=[ACID_WORK,HAZARD_LABEL_WORK,...Object.values(PRACTICAL_WORK),...POST_PHASE_IDS.map(getPostPhaseWork),collectionWork('Mảnh vỡ',true,false,'glass'),collectionWork('Vật sắc',true),collectionWork('Giấy',false),...['chemical','sharps','domestic','glass','liquid'].map(disposalWork),dressing('hasGloves'),...kinds.map(kind=>instrumentWork({id:kind,title:kind,kind,position:[0,0,0]}))];
 for(const work of works){
  assert.ok(work.visualId,work.title+' missing visual identity');
  assert.ok(work.visualId in SCENE_VISUALS||work.visualId in INSTRUMENT_VISUALS,work.title+' has no registered visual profile');

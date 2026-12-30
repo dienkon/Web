@@ -35,30 +35,43 @@ export function GogglesAsset({strapDepth=.13,name='asset-goggles',wrapDepth=0}:{
  </group>;
 }
 
-export function MaskAsset({earDepth=.024,name='asset-mask',wrapDepth=0,earLift=.02}:{earDepth?:number;name?:string;wrapDepth?:number;earLift?:number}){
+export function MaskAsset({earDepth=.024,name='asset-mask',wrapDepth=0,earLift=.018}:{earDepth?:number;name?:string;wrapDepth?:number;earLift?:number}){
  const z=(x:number,base:number)=>base-wrapDepth*Math.pow(x/.085,2);
  const geometry=useMemo(()=>{
-  const g=new THREE.PlaneGeometry(.17,.086,32,12),p=g.attributes.position;
-  for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i);p.setZ(i,.013*Math.cos(x/.085*Math.PI/2)+.0016*Math.sin(y/.086*Math.PI*6)-wrapDepth*Math.pow(x/.085,2));}g.computeVertexNormals();return g;
+  const g=new THREE.PlaneGeometry(.172,.088,36,18),p=g.attributes.position;
+  for(let i=0;i<p.count;i++){
+   const x=p.getX(i),y=p.getY(i);
+   const nx=x/.086,ny=y/.044;
+   const arch=.0155*Math.cos(nx*Math.PI/2)*(1-.18*ny*ny);
+   const pleats=.0026*Math.sin(ny*Math.PI*3)*(1-.25*nx*nx);
+   p.setZ(i,arch+pleats-wrapDepth*nx*nx);
+  }
+  g.computeVertexNormals();return g;
  },[wrapDepth]);
  useEffect(()=>()=>geometry.dispose(),[geometry]);
  const trim=useBakedGeometry(()=>{
   const parts:BakedPart[]=[];
-  for(const y of [-.028,0,.028])parts.push(tubePart([[-.083,y,z(-.083,.002)],[0,y,.0168],[.083,y,z(.083,.002)]],.0012,W.maskEdge));
+  for(const y of [-.026,0,.026])parts.push(tubePart([[-.084,y,z(-.084,.0025)],[0,y,.018],[.084,y,z(.084,.0025)]],.0014,W.maskEdge));
   for(const side of [-1,1]){
-   parts.push(tubePart([[side*.084,-.042,z(.084,.002)],[side*.084,0,z(.084,.002)],[side*.084,.042,z(.084,.002)]],.0018,W.maskEdge));
-   parts.push(tubePart([[side*.085,.031,-wrapDepth],[side*.12,earLift,-earDepth*.90],[side*.125,earLift-.028,-earDepth],[side*.085,-.032,-wrapDepth]],.0018,'#d4e3de'));
+   parts.push(tubePart([[side*.085,-.043,z(.085,.002)],[side*.085,0,z(.085,.002)],[side*.085,.043,z(.085,.002)]],.0019,W.maskEdge));
+   parts.push(tubePart([
+    [side*.085,.032,-wrapDepth],
+    [side*.118,earLift+.008,-earDepth*.72],
+    [side*.126,earLift-.014,-earDepth],
+    [side*.114,earLift-.032,-earDepth*.75],
+    [side*.085,-.031,-wrapDepth]
+   ],.0021,'#e2efe9'));
   }
-  for(const y of [-.042,.042])parts.push(tubePart([[-.081,y,z(-.081,.003)],[0,y,.016],[.081,y,z(.081,.003)]],.0015,W.maskEdge));
-  parts.push(tubePart([[-.031,.036,z(-.031,.015)],[0,.038,.018],[.031,.036,z(.031,.015)]],.0013,'#77979d'));
+  for(const y of [-.043,.043])parts.push(tubePart([[-.082,y,z(-.082,.003)],[0,y,.017],[.082,y,z(.082,.003)]],.0017,W.maskEdge));
+  parts.push(tubePart([[-.034,.037,z(-.034,.016)],[0,.039,.02],[.034,.037,z(.034,.016)]],.0016,'#628792'));
   return parts;
  },[wrapDepth,earDepth,earLift]);
- return <group name={name} userData={{assetId:'mask',wardrobe:{fabric:W.mask,wrapDepth,earDepth,earLift}}} position={[0,.045,0]}>
-  <mesh geometry={geometry}><meshStandardMaterial color={W.mask} roughness={.95} side={THREE.DoubleSide}/></mesh>
-  <mesh geometry={trim}><meshStandardMaterial vertexColors roughness={.95}/></mesh>
+ return <group name={name} userData={{assetId:'mask',wardrobe:{fabric:W.mask,wrapDepth,earDepth,earLift}}} position={[0,.046,0]}>
+  <mesh geometry={geometry} castShadow><meshStandardMaterial color={W.mask} roughness={.92} side={THREE.DoubleSide}/></mesh>
+  <mesh geometry={trim}><meshStandardMaterial vertexColors roughness={.88}/></mesh>
   {[-1,1].map(side=><React.Fragment key={side}>
    <object3D name={`wardrobe-mask-cheek-${side}`} position={[side*.085,0,-wrapDepth]}/>
-   <object3D name={`wardrobe-mask-ear-${side}`} position={[side*.1225,earLift-.014,-earDepth*.95]}/>
+   <object3D name={`wardrobe-mask-ear-${side}`} position={[side*.124,earLift-.014,-earDepth*.95]}/>
   </React.Fragment>)}
  </group>;
 }

@@ -1,3 +1,5 @@
+import { BenchTools } from './BenchTools';
+import { MeteredBurette, ContrastCard } from './WetApparatus';
 import { CopperBasin } from './CopperBasin';
 import type { MovieCapture } from './AutoMovie';
 import type { ObservationPhotos } from './observationPhotos';
@@ -133,6 +135,12 @@ function Donor({ experiment: e, index }: { experiment: AutoExperiment; index: nu
     const active = index === e.donorIndex;
     const pose = active ? e.donorPose : { position: donorHome(index), tilt: 0 };
     group.current.position.set(...pose.position); group.current.rotation.z = pose.tilt;
+    // Park spent stock flasks clear of the water bath thermometer.
+    if(e.procedure?.bench?.setup.tool==='bath' && index<e.donorIndex) {
+      const u=Math.min(1,e.phaseTime/.55);
+      const parking=index===e.donorIndex-1 && (e.phase==='carry'||(e.phase==='condition' && e.donorIndex===e.donors.length)) ? u*u*(3-2*u) : 1;
+      group.current.position.x-=parking*1.3;
+    }
     if (e.phase === 'prepare') {
       const t = Math.max(0, Math.min(1, (e.phaseTime - index * 0.1) / 0.7));
       group.current.position.x -= (1 - t) * 1.5;
@@ -140,6 +148,7 @@ function Donor({ experiment: e, index }: { experiment: AutoExperiment; index: nu
     }
   });
   const donor = e.donors[index];
+  if (donor.metering) return <MeteredBurette experiment={e} index={index}/>;
   if (donor.row.phase === 'g') return <AutoGasApparatus experiment={e} index={index}><ChemicalLabel text={`${donor.row.formula} · ${gasVolumeMl(donor.row.moles).toFixed(1)} mL`} position={[0, 0, 0]} /></AutoGasApparatus>;
   if (donor.row.phase === 's') return (
     <AutoSolidSpatulaDonor experiment={e} index={index}>
@@ -171,7 +180,7 @@ function Transfer({ experiment: e }: { experiment: AutoExperiment }) {
   useFrame(() => {
     const donor = e.donors[e.donorIndex], phase = donor?.row.phase;
     const active = e.streamActive, lip = e.donorLip, surface = receiverSurfaceWorld(e.sample)[1];
-    const contact = donor?.doseMode === 'dropper' ? false
+    const contact = donor?.doseMode !== 'pour' ? false
       : e.phase === 'dose' && e.phaseTime >= AUTO_TIMING.tilt + AUTO_TIMING.flight && donor?.fraction < 1;
     // Match the derivative of the smoothstep delivery curve at the receiver.
     const u = THREE.MathUtils.clamp((e.phaseTime - AUTO_TIMING.tilt - AUTO_TIMING.flight) / AUTO_TIMING.flow, 0, 1);
@@ -284,7 +293,7 @@ function Transfer({ experiment: e }: { experiment: AutoExperiment }) {
 }
 function ConditionTools({ experiment: e }: { experiment: AutoExperiment }) {
   const flame = useRef<THREE.Mesh>(null), heat = useRef<THREE.Mesh>(null), rod = useRef<THREE.Group>(null);
-  const heating = e.copperSalt || e.protocol === 'golden-rain' || e.heatingRequested || (e.program.chemistry.conditions?.minTemp_c ?? 25) > 25
+  const heating = e.oxalateTitration || e.copperSalt || e.protocol === 'golden-rain' || e.heatingRequested || (e.program.chemistry.conditions?.minTemp_c ?? 25) > 25
     || !!getLessonDefinition(e.program.id)?.conditions.some(c => c.kind === 'temperature' && (c.minimum ?? 25) > 25);
   const emission = e.flameTest;
   const combustion = e.id.endsWith('_combustion');
@@ -325,7 +334,7 @@ function ConditionTools({ experiment: e }: { experiment: AutoExperiment }) {
   });
   return <>
     {(emission || combustion) && <EmissionFlame experiment={e} color={String(flameColor ?? '#60a5fa')} standalone={emission}/>}
-    {heating && !emission && !combustion && <HeatingPlate experiment={e} />}
+    {heating && e.procedure?.bench?.setup.tool!=='bath' && !emission && !combustion && <HeatingPlate experiment={e} />}
     {ignition && <mesh ref={heat} rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.028, 0]}><ringGeometry args={[0.29, 0.4, 48]} /><meshBasicMaterial color="#ff9b44" transparent opacity={0.05} depthWrite={false} /></mesh>}
     {ignition && <mesh ref={flame} name="auto_condition_flame" position={[ignition ? 0.5 : 0, ignition ? 0.38 : 0.72, 0]} visible={false}><coneGeometry args={[0.11, 0.42, 16]} /><meshBasicMaterial color={ignition ? '#38bdf8' : '#ff9b42'} transparent opacity={0.75} depthWrite={false} /></mesh>}
     {stirring && <group ref={rod}><mesh><cylinderGeometry args={[0.025, 0.025, 1.95, 12]} /><meshPhysicalMaterial color="#d9eff8" transparent opacity={0.55} roughness={0.05} depthWrite={false} /></mesh></group>}
@@ -366,7 +375,7 @@ function EmissionFlame({ experiment: e, color, standalone }: { experiment: AutoE
 }
 function HeatingPlate({ experiment }: { experiment: AutoExperiment }) {
   const indicator = useRef<THREE.Mesh>(null);
-  useFrame(() => { if (indicator.current) indicator.current.visible = experiment.copperSalt ? (experiment.phase === 'warm' || (!!experiment.recovery && experiment.phase === 'concentrate')) && experiment.sourceEnabled : experiment.esterConversion !== undefined
+  useFrame(() => { if (indicator.current) indicator.current.visible = experiment.copperSalt || experiment.oxalateTitration ? (experiment.phase === 'warm' || (!!experiment.recovery && experiment.phase === 'concentrate')) && experiment.sourceEnabled : experiment.esterConversion !== undefined
     ? experiment.sourceEnabled && ['condition', 'react'].includes(experiment.phase) : experiment.flame; });
   // The outer glass bottom is at y=0.04; the thin electrical heating pad stays below it.
   return <group name="auto_hotplate">
@@ -522,6 +531,8 @@ function Choreography({ experiment: e }: { experiment: AutoExperiment }) {
   if (e.flameTest) return <><WireTest experiment={e}/><EmissionFlame experiment={e} color={e.flameAppearance.color} standalone/></>;
   return <>
     {e.donors.map((d, i) => <Donor key={`${d.row.formula}:${i}`} experiment={e} index={i} />)}
+    {e.procedure?.bench && <BenchTools e={e}/>}
+    {e.assay && <ContrastCard experiment={e}/>}
     {e.copperSalt && <><CopperFilter experiment={e} /><CopperBasin experiment={e}/></>}
     <Transfer experiment={e} /><ConditionTools experiment={e} /><BenchShadows experiment={e} />
     {e.hasGasSupply && <AutoGasReceiver experiment={e} />}
@@ -669,6 +680,34 @@ function Director({ experiment: e, publish, capture, photos }: { experiment: Aut
         target.set(e.camera === 'wide' ? -0.6 : 0, 1.3, 0);
       }
       if (controls.current) controls.current.minDistance = e.recovery ? .65 : 2.5;
+      if (e.assay && e.camera === 'close' && ['inspect','settle','observe','complete'].includes(e.phase)) {
+        // Sight across the lower suspension so the card remains behind the liquid.
+        target.set(0, .39, 0);
+        position.set(.55, .63, Math.max(3.25, 2.86 * size.height / Math.max(size.width, 1)));
+      }
+      if (e.donors[e.donorIndex]?.metering && e.camera !== 'wide') {
+        const fine=e.phase==='dose' && e.phaseTime>=6.7;
+        target.set(.27,fine?1.44:2.52,0);
+        position.set(1.45,fine?2.3:3.75,fine?4.8:8.6);
+      }
+      const tool=e.procedure?.bench?.setup.tool;
+      if(tool && e.camera!=='wide' && e.camera!=='transfer') {
+        const distance=Math.max(1,1.04*size.height/size.width);
+        if(tool==='cross'||tool==='clock'){
+          target.set(0,.14,.33);
+          position.set(0,5.65*distance,.91);
+        } else if(tool==='balance'){
+          target.set(0,.78,.45);
+          position.set(.62,2.59,4.68*distance);
+        } else if(tool==='macro'){
+          const close=e.phase==='react'||e.phase==='observe'||e.phase==='complete';
+          target.set(.12,close?.32:1.25,0);
+          position.set(close?.6:2.4,close?1.26:3.65,(close?2.85:5.8)*distance);
+        } else {
+          target.set(-.63,1.05,.18);
+          position.set(.25,2.64,6.05*distance);
+        }
+      }
       if (e.recovery && e.camera !== 'wide') {
         const close = e.phase !== 'concentrate';
         target.set(0,close ? .61 : .58,0);

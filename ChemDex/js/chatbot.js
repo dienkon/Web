@@ -565,7 +565,10 @@ async function sendChatMessage() {
     });
     if (requestContext !== contextKey()) return;
     if (res.status === 429) throw new Error("rate-limit");
-    const data = await res.json();
+    const contentType = res.headers.get("content-type") || "";
+    const data = contentType.includes("application/json")
+      ? await res.json().catch(() => ({}))
+      : {};
     if (requestContext !== contextKey()) return;
     if (!res.ok) {
       throw new Error(data?.error || `HTTP ${res.status}`);
@@ -578,9 +581,11 @@ async function sendChatMessage() {
     if (requestContext !== contextKey()) return;
     if (!input.value) input.value = userMsg;
     retryMessage = { text: userMsg, bubble };
-    answer = err.message === "rate-limit" ? "Đã đạt giới hạn yêu cầu. Hãy thử lại sau."
-      : err.name === "TimeoutError" ? "AI phản hồi quá lâu. Bạn có thể gửi lại câu hỏi."
-      : "Chưa nhận được câu trả lời. Bạn có thể thử lại hoặc dùng gợi ý có sẵn.";
+    // Keep the actual error visible. Local answers are available through
+    // explicit suggestions, never as a replacement for a failed question.
+    answer = err?.message === "rate-limit" ? "Đã đạt giới hạn yêu cầu. Hãy thử lại sau ít phút."
+      : err?.name === "TimeoutError" ? "AI phản hồi quá lâu. Bạn có thể gửi lại câu hỏi."
+      : "Chưa nhận được câu trả lời. Bạn có thể gửi lại hoặc chọn gợi ý tra cứu nhanh.";
   }
 
   const loading = document.getElementById("chat-loading");

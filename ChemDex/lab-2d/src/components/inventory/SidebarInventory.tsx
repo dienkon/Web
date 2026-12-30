@@ -79,6 +79,7 @@ export const SidebarInventory: React.FC = () => {
     activeExperiment,
     completedExperiments,
     setMobilePanel,
+    toggleDesktopLeft,
     toggleReactionLibrary,
     language,
   } = useLabStore(
@@ -91,6 +92,7 @@ export const SidebarInventory: React.FC = () => {
       activeExperiment: s.activeExperiment,
       completedExperiments: s.completedExperiments,
       setMobilePanel: s.setMobilePanel,
+      toggleDesktopLeft: s.toggleDesktopLeft,
       toggleReactionLibrary: s.toggleReactionLibrary,
       language: s.language,
     }))
@@ -169,8 +171,13 @@ export const SidebarInventory: React.FC = () => {
         </span>
         <button
           type="button"
-          onClick={() => setMobilePanel(null)}
-          className="p-1 rounded-lg text-slate-500 hover:bg-slate-200"
+          onClick={() => {
+            setMobilePanel(null);
+            if (typeof window !== 'undefined' && window.innerWidth >= 1024) {
+              toggleDesktopLeft(false);
+            }
+          }}
+          className="p-1 rounded-lg text-slate-500 hover:bg-slate-200 cursor-pointer"
           aria-label="Đóng kho"
         >
           <X size={15} />
@@ -481,7 +488,7 @@ export const SidebarInventory: React.FC = () => {
               <BookOpen className="w-4 h-4 text-emerald-600 shrink-0" />
               <span className="text-left min-w-0">
                 <span className="block text-[11.5px] font-bold leading-tight truncate">
-                  {vi ? 'Kho 131 Thí nghiệm & 1.300 PƯ' : '131+ Experiments & 1,300 Equations'}
+                  {vi ? 'Kho 131 Thí nghiệm & 11.200+ PƯ' : '131+ Experiments & 11,200+ Equations'}
                 </span>
                 <span className="block text-[10px] text-emerald-700/80 truncate">
                   {vi ? 'Phân tích chuỗi, điều kiện & chạy trên bàn 2D' : 'Reaction chains, conditions & 2D bench runner'}

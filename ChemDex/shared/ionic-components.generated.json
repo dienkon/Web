@@ -2,6 +2,390 @@
   "schema": "chemdex.ionic-components/1",
   "interpretation": "Formula-ratio component diagrams. Not a prediction of dissolution, crystal coordination or electron density.",
   "entries": {
+    "(C15H31COO)2Ba": [
+      {
+        "formula": "Ba",
+        "charge": 2,
+        "count": 1
+      },
+      {
+        "formula": "C15H31COO",
+        "charge": -1,
+        "count": 2
+      }
+    ],
+    "(C15H31COO)2Ca": [
+      {
+        "formula": "Ca",
+        "charge": 2,
+        "count": 1
+      },
+      {
+        "formula": "C15H31COO",
+        "charge": -1,
+        "count": 2
+      }
+    ],
+    "(C17H33COO)2Ba": [
+      {
+        "formula": "Ba",
+        "charge": 2,
+        "count": 1
+      },
+      {
+        "formula": "C17H33COO",
+        "charge": -1,
+        "count": 2
+      }
+    ],
+    "(C17H33COO)2Ca": [
+      {
+        "formula": "Ca",
+        "charge": 2,
+        "count": 1
+      },
+      {
+        "formula": "C17H33COO",
+        "charge": -1,
+        "count": 2
+      }
+    ],
+    "(C17H35COO)2Ba": [
+      {
+        "formula": "Ba",
+        "charge": 2,
+        "count": 1
+      },
+      {
+        "formula": "C17H35COO",
+        "charge": -1,
+        "count": 2
+      }
+    ],
+    "(C17H35COO)2Ca": [
+      {
+        "formula": "Ca",
+        "charge": 2,
+        "count": 1
+      },
+      {
+        "formula": "C17H35COO",
+        "charge": -1,
+        "count": 2
+      }
+    ],
+    "(C2H3COO)2Ba": [
+      {
+        "formula": "Ba",
+        "charge": 2,
+        "count": 1
+      },
+      {
+        "formula": "C2H3COO",
+        "charge": -1,
+        "count": 2
+      }
+    ],
+    "(C2H3COO)2Ca": [
+      {
+        "formula": "Ca",
+        "charge": 2,
+        "count": 1
+      },
+      {
+        "formula": "C2H3COO",
+        "charge": -1,
+        "count": 2
+      }
+    ],
+    "(C2H5COO)2Ba": [
+      {
+        "formula": "Ba",
+        "charge": 2,
+        "count": 1
+      },
+      {
+        "formula": "C2H5COO",
+        "charge": -1,
+        "count": 2
+      }
+    ],
+    "(C2H5COO)2Ca": [
+      {
+        "formula": "Ca",
+        "charge": 2,
+        "count": 1
+      },
+      {
+        "formula": "C2H5COO",
+        "charge": -1,
+        "count": 2
+      }
+    ],
+    "(C3H5COO)2Ba": [
+      {
+        "formula": "Ba",
+        "charge": 2,
+        "count": 1
+      },
+      {
+        "formula": "C3H5COO",
+        "charge": -1,
+        "count": 2
+      }
+    ],
+    "(C3H5COO)2Ca": [
+      {
+        "formula": "Ca",
+        "charge": 2,
+        "count": 1
+      },
+      {
+        "formula": "C3H5COO",
+        "charge": -1,
+        "count": 2
+      }
+    ],
+    "(C3H7COO)2Ba": [
+      {
+        "formula": "Ba",
+        "charge": 2,
+        "count": 1
+      },
+      {
+        "formula": "C3H7COO",
+        "charge": -1,
+        "count": 2
+      }
+    ],
+    "(C3H7COO)2Ca": [
+      {
+        "formula": "Ca",
+        "charge": 2,
+        "count": 1
+      },
+      {
+        "formula": "C3H7COO",
+        "charge": -1,
+        "count": 2
+      }
+    ],
+    "(C4H9COO)2Ba": [
+      {
+        "formula": "Ba",
+        "charge": 2,
+        "count": 1
+      },
+      {
+        "formula": "C4H9COO",
+        "charge": -1,
+        "count": 2
+      }
+    ],
+    "(C4H9COO)2Ca": [
+      {
+        "formula": "Ca",
+        "charge": 2,
+        "count": 1
+      },
+      {
+        "formula": "C4H9COO",
+        "charge": -1,
+        "count": 2
+      }
+    ],
+    "(C5H11COO)2Ba": [
+      {
+        "formula": "Ba",
+        "charge": 2,
+        "count": 1
+      },
+      {
+        "formula": "C5H11COO",
+        "charge": -1,
+        "count": 2
+      }
+    ],
+    "(C5H11COO)2Ca": [
+      {
+        "formula": "Ca",
+        "charge": 2,
+        "count": 1
+      },
+      {
+        "formula": "C5H11COO",
+        "charge": -1,
+        "count": 2
+      }
+    ],
+    "(C6H13COO)2Ba": [
+      {
+        "formula": "Ba",
+        "charge": 2,
+        "count": 1
+      },
+      {
+        "formula": "C6H13COO",
+        "charge": -1,
+        "count": 2
+      }
+    ],
+    "(C6H13COO)2Ca": [
+      {
+        "formula": "Ca",
+        "charge": 2,
+        "count": 1
+      },
+      {
+        "formula": "C6H13COO",
+        "charge": -1,
+        "count": 2
+      }
+    ],
+    "(C6H5COO)2Ba": [
+      {
+        "formula": "Ba",
+        "charge": 2,
+        "count": 1
+      },
+      {
+        "formula": "C6H5COO",
+        "charge": -1,
+        "count": 2
+      }
+    ],
+    "(C6H5COO)2Ca": [
+      {
+        "formula": "Ca",
+        "charge": 2,
+        "count": 1
+      },
+      {
+        "formula": "C6H5COO",
+        "charge": -1,
+        "count": 2
+      }
+    ],
+    "(C7H15COO)2Ba": [
+      {
+        "formula": "Ba",
+        "charge": 2,
+        "count": 1
+      },
+      {
+        "formula": "C7H15COO",
+        "charge": -1,
+        "count": 2
+      }
+    ],
+    "(C7H15COO)2Ca": [
+      {
+        "formula": "Ca",
+        "charge": 2,
+        "count": 1
+      },
+      {
+        "formula": "C7H15COO",
+        "charge": -1,
+        "count": 2
+      }
+    ],
+    "(C8H17COO)2Ba": [
+      {
+        "formula": "Ba",
+        "charge": 2,
+        "count": 1
+      },
+      {
+        "formula": "C8H17COO",
+        "charge": -1,
+        "count": 2
+      }
+    ],
+    "(C8H17COO)2Ca": [
+      {
+        "formula": "Ca",
+        "charge": 2,
+        "count": 1
+      },
+      {
+        "formula": "C8H17COO",
+        "charge": -1,
+        "count": 2
+      }
+    ],
+    "(C9H19COO)2Ba": [
+      {
+        "formula": "Ba",
+        "charge": 2,
+        "count": 1
+      },
+      {
+        "formula": "C9H19COO",
+        "charge": -1,
+        "count": 2
+      }
+    ],
+    "(C9H19COO)2Ca": [
+      {
+        "formula": "Ca",
+        "charge": 2,
+        "count": 1
+      },
+      {
+        "formula": "C9H19COO",
+        "charge": -1,
+        "count": 2
+      }
+    ],
+    "(CH3COO)2Ba": [
+      {
+        "formula": "Ba",
+        "charge": 2,
+        "count": 1
+      },
+      {
+        "formula": "CH3COO",
+        "charge": -1,
+        "count": 2
+      }
+    ],
+    "(CH3COO)2Ca": [
+      {
+        "formula": "Ca",
+        "charge": 2,
+        "count": 1
+      },
+      {
+        "formula": "CH3COO",
+        "charge": -1,
+        "count": 2
+      }
+    ],
+    "(HCOO)2Ba": [
+      {
+        "formula": "Ba",
+        "charge": 2,
+        "count": 1
+      },
+      {
+        "formula": "HCOO",
+        "charge": -1,
+        "count": 2
+      }
+    ],
+    "(HCOO)2Ca": [
+      {
+        "formula": "Ca",
+        "charge": 2,
+        "count": 1
+      },
+      {
+        "formula": "HCOO",
+        "charge": -1,
+        "count": 2
+      }
+    ],
     "(NH4)2C2O4": [
       {
         "formula": "NH4",
@@ -38,6 +422,18 @@
         "count": 1
       }
     ],
+    "(NH4)2HPO4": [
+      {
+        "formula": "NH4",
+        "charge": 1,
+        "count": 2
+      },
+      {
+        "formula": "HPO4",
+        "charge": -2,
+        "count": 1
+      }
+    ],
     "(NH4)2S": [
       {
         "formula": "NH4",
@@ -46,6 +442,30 @@
       },
       {
         "formula": "S",
+        "charge": -2,
+        "count": 1
+      }
+    ],
+    "(NH4)2S2O3": [
+      {
+        "formula": "NH4",
+        "charge": 1,
+        "count": 2
+      },
+      {
+        "formula": "S2O3",
+        "charge": -2,
+        "count": 1
+      }
+    ],
+    "(NH4)2SO3": [
+      {
+        "formula": "NH4",
+        "charge": 1,
+        "count": 2
+      },
+      {
+        "formula": "SO3",
         "charge": -2,
         "count": 1
       }
@@ -71,6 +491,18 @@
       {
         "formula": "PO4",
         "charge": -3,
+        "count": 1
+      }
+    ],
+    "Ag2C2O4": [
+      {
+        "formula": "Ag",
+        "charge": 1,
+        "count": 2
+      },
+      {
+        "formula": "C2O4",
+        "charge": -2,
         "count": 1
       }
     ],
@@ -110,6 +542,30 @@
         "count": 1
       }
     ],
+    "Ag2S2O3": [
+      {
+        "formula": "Ag",
+        "charge": 1,
+        "count": 2
+      },
+      {
+        "formula": "S2O3",
+        "charge": -2,
+        "count": 1
+      }
+    ],
+    "Ag2SiO3": [
+      {
+        "formula": "Ag",
+        "charge": 1,
+        "count": 2
+      },
+      {
+        "formula": "SiO3",
+        "charge": -2,
+        "count": 1
+      }
+    ],
     "Ag2SO3": [
       {
         "formula": "Ag",
@@ -118,6 +574,18 @@
       },
       {
         "formula": "SO3",
+        "charge": -2,
+        "count": 1
+      }
+    ],
+    "Ag2SO4": [
+      {
+        "formula": "Ag",
+        "charge": 1,
+        "count": 2
+      },
+      {
+        "formula": "SO4",
         "charge": -2,
         "count": 1
       }
@@ -146,6 +614,18 @@
         "count": 1
       }
     ],
+    "AgBrO3": [
+      {
+        "formula": "Ag",
+        "charge": 1,
+        "count": 1
+      },
+      {
+        "formula": "BrO3",
+        "charge": -1,
+        "count": 1
+      }
+    ],
     "AgCl": [
       {
         "formula": "Ag",
@@ -154,6 +634,42 @@
       },
       {
         "formula": "Cl",
+        "charge": -1,
+        "count": 1
+      }
+    ],
+    "AgClO3": [
+      {
+        "formula": "Ag",
+        "charge": 1,
+        "count": 1
+      },
+      {
+        "formula": "ClO3",
+        "charge": -1,
+        "count": 1
+      }
+    ],
+    "AgClO4": [
+      {
+        "formula": "Ag",
+        "charge": 1,
+        "count": 1
+      },
+      {
+        "formula": "ClO4",
+        "charge": -1,
+        "count": 1
+      }
+    ],
+    "AgF": [
+      {
+        "formula": "Ag",
+        "charge": 1,
+        "count": 1
+      },
+      {
+        "formula": "F",
         "charge": -1,
         "count": 1
       }
@@ -170,6 +686,18 @@
         "count": 1
       }
     ],
+    "AgIO3": [
+      {
+        "formula": "Ag",
+        "charge": 1,
+        "count": 1
+      },
+      {
+        "formula": "IO3",
+        "charge": -1,
+        "count": 1
+      }
+    ],
     "AgNO3": [
       {
         "formula": "Ag",
@@ -180,6 +708,42 @@
         "formula": "NO3",
         "charge": -1,
         "count": 1
+      }
+    ],
+    "AgSCN": [
+      {
+        "formula": "Ag",
+        "charge": 1,
+        "count": 1
+      },
+      {
+        "formula": "SCN",
+        "charge": -1,
+        "count": 1
+      }
+    ],
+    "Al(ClO3)3": [
+      {
+        "formula": "Al",
+        "charge": 3,
+        "count": 1
+      },
+      {
+        "formula": "ClO3",
+        "charge": -1,
+        "count": 3
+      }
+    ],
+    "Al(ClO4)3": [
+      {
+        "formula": "Al",
+        "charge": 3,
+        "count": 1
+      },
+      {
+        "formula": "ClO4",
+        "charge": -1,
+        "count": 3
       }
     ],
     "Al(NO3)3": [
@@ -203,6 +767,18 @@
       {
         "formula": "OH",
         "charge": -1,
+        "count": 3
+      }
+    ],
+    "Al2(C2O4)3": [
+      {
+        "formula": "Al",
+        "charge": 3,
+        "count": 2
+      },
+      {
+        "formula": "C2O4",
+        "charge": -2,
         "count": 3
       }
     ],
@@ -242,6 +818,18 @@
         "count": 3
       }
     ],
+    "AlF3": [
+      {
+        "formula": "Al",
+        "charge": 3,
+        "count": 1
+      },
+      {
+        "formula": "F",
+        "charge": -1,
+        "count": 3
+      }
+    ],
     "AlI3": [
       {
         "formula": "Al",
@@ -266,6 +854,66 @@
         "count": 1
       }
     ],
+    "Ba(C2H5COO)2": [
+      {
+        "formula": "Ba",
+        "charge": 2,
+        "count": 1
+      },
+      {
+        "formula": "C2H5COO",
+        "charge": -1,
+        "count": 2
+      }
+    ],
+    "Ba(C3H7COO)2": [
+      {
+        "formula": "Ba",
+        "charge": 2,
+        "count": 1
+      },
+      {
+        "formula": "C3H7COO",
+        "charge": -1,
+        "count": 2
+      }
+    ],
+    "Ba(C4H9COO)2": [
+      {
+        "formula": "Ba",
+        "charge": 2,
+        "count": 1
+      },
+      {
+        "formula": "C4H9COO",
+        "charge": -1,
+        "count": 2
+      }
+    ],
+    "Ba(C5H11COO)2": [
+      {
+        "formula": "Ba",
+        "charge": 2,
+        "count": 1
+      },
+      {
+        "formula": "C5H11COO",
+        "charge": -1,
+        "count": 2
+      }
+    ],
+    "Ba(C6H5COO)2": [
+      {
+        "formula": "Ba",
+        "charge": 2,
+        "count": 1
+      },
+      {
+        "formula": "C6H5COO",
+        "charge": -1,
+        "count": 2
+      }
+    ],
     "Ba(CH3COO)2": [
       {
         "formula": "Ba",
@@ -274,6 +922,30 @@
       },
       {
         "formula": "CH3COO",
+        "charge": -1,
+        "count": 2
+      }
+    ],
+    "Ba(ClO3)2": [
+      {
+        "formula": "Ba",
+        "charge": 2,
+        "count": 1
+      },
+      {
+        "formula": "ClO3",
+        "charge": -1,
+        "count": 2
+      }
+    ],
+    "Ba(ClO4)2": [
+      {
+        "formula": "Ba",
+        "charge": 2,
+        "count": 1
+      },
+      {
+        "formula": "ClO4",
         "charge": -1,
         "count": 2
       }
@@ -302,6 +974,18 @@
         "count": 2
       }
     ],
+    "Ba(IO3)2": [
+      {
+        "formula": "Ba",
+        "charge": 2,
+        "count": 1
+      },
+      {
+        "formula": "IO3",
+        "charge": -1,
+        "count": 2
+      }
+    ],
     "Ba(NO3)2": [
       {
         "formula": "Ba",
@@ -322,6 +1006,18 @@
       },
       {
         "formula": "OH",
+        "charge": -1,
+        "count": 2
+      }
+    ],
+    "Ba(SCN)2": [
+      {
+        "formula": "Ba",
+        "charge": 2,
+        "count": 1
+      },
+      {
+        "formula": "SCN",
         "charge": -1,
         "count": 2
       }
@@ -410,6 +1106,18 @@
         "count": 2
       }
     ],
+    "BaHPO4": [
+      {
+        "formula": "Ba",
+        "charge": 2,
+        "count": 1
+      },
+      {
+        "formula": "HPO4",
+        "charge": -2,
+        "count": 1
+      }
+    ],
     "BaI2": [
       {
         "formula": "Ba",
@@ -420,6 +1128,30 @@
         "formula": "I",
         "charge": -1,
         "count": 2
+      }
+    ],
+    "BaS": [
+      {
+        "formula": "Ba",
+        "charge": 2,
+        "count": 1
+      },
+      {
+        "formula": "S",
+        "charge": -2,
+        "count": 1
+      }
+    ],
+    "BaSiO3": [
+      {
+        "formula": "Ba",
+        "charge": 2,
+        "count": 1
+      },
+      {
+        "formula": "SiO3",
+        "charge": -2,
+        "count": 1
       }
     ],
     "BaSO3": [
@@ -443,6 +1175,450 @@
       {
         "formula": "SO4",
         "charge": -2,
+        "count": 1
+      }
+    ],
+    "Be(C2H5COO)2": [
+      {
+        "formula": "Be",
+        "charge": 2,
+        "count": 1
+      },
+      {
+        "formula": "C2H5COO",
+        "charge": -1,
+        "count": 2
+      }
+    ],
+    "Be(C3H7COO)2": [
+      {
+        "formula": "Be",
+        "charge": 2,
+        "count": 1
+      },
+      {
+        "formula": "C3H7COO",
+        "charge": -1,
+        "count": 2
+      }
+    ],
+    "Be(C4H9COO)2": [
+      {
+        "formula": "Be",
+        "charge": 2,
+        "count": 1
+      },
+      {
+        "formula": "C4H9COO",
+        "charge": -1,
+        "count": 2
+      }
+    ],
+    "Be(C5H11COO)2": [
+      {
+        "formula": "Be",
+        "charge": 2,
+        "count": 1
+      },
+      {
+        "formula": "C5H11COO",
+        "charge": -1,
+        "count": 2
+      }
+    ],
+    "Be(CH3COO)2": [
+      {
+        "formula": "Be",
+        "charge": 2,
+        "count": 1
+      },
+      {
+        "formula": "CH3COO",
+        "charge": -1,
+        "count": 2
+      }
+    ],
+    "Be(ClO3)2": [
+      {
+        "formula": "Be",
+        "charge": 2,
+        "count": 1
+      },
+      {
+        "formula": "ClO3",
+        "charge": -1,
+        "count": 2
+      }
+    ],
+    "Be(ClO4)2": [
+      {
+        "formula": "Be",
+        "charge": 2,
+        "count": 1
+      },
+      {
+        "formula": "ClO4",
+        "charge": -1,
+        "count": 2
+      }
+    ],
+    "Be(HCOO)2": [
+      {
+        "formula": "Be",
+        "charge": 2,
+        "count": 1
+      },
+      {
+        "formula": "HCOO",
+        "charge": -1,
+        "count": 2
+      }
+    ],
+    "Be(NO3)2": [
+      {
+        "formula": "Be",
+        "charge": 2,
+        "count": 1
+      },
+      {
+        "formula": "NO3",
+        "charge": -1,
+        "count": 2
+      }
+    ],
+    "Be(OH)2": [
+      {
+        "formula": "Be",
+        "charge": 2,
+        "count": 1
+      },
+      {
+        "formula": "OH",
+        "charge": -1,
+        "count": 2
+      }
+    ],
+    "Be3(PO4)2": [
+      {
+        "formula": "Be",
+        "charge": 2,
+        "count": 3
+      },
+      {
+        "formula": "PO4",
+        "charge": -3,
+        "count": 2
+      }
+    ],
+    "BeBr2": [
+      {
+        "formula": "Be",
+        "charge": 2,
+        "count": 1
+      },
+      {
+        "formula": "Br",
+        "charge": -1,
+        "count": 2
+      }
+    ],
+    "BeC2O4": [
+      {
+        "formula": "Be",
+        "charge": 2,
+        "count": 1
+      },
+      {
+        "formula": "C2O4",
+        "charge": -2,
+        "count": 1
+      }
+    ],
+    "BeCl2": [
+      {
+        "formula": "Be",
+        "charge": 2,
+        "count": 1
+      },
+      {
+        "formula": "Cl",
+        "charge": -1,
+        "count": 2
+      }
+    ],
+    "BeCO3": [
+      {
+        "formula": "Be",
+        "charge": 2,
+        "count": 1
+      },
+      {
+        "formula": "CO3",
+        "charge": -2,
+        "count": 1
+      }
+    ],
+    "BeF2": [
+      {
+        "formula": "Be",
+        "charge": 2,
+        "count": 1
+      },
+      {
+        "formula": "F",
+        "charge": -1,
+        "count": 2
+      }
+    ],
+    "BeI2": [
+      {
+        "formula": "Be",
+        "charge": 2,
+        "count": 1
+      },
+      {
+        "formula": "I",
+        "charge": -1,
+        "count": 2
+      }
+    ],
+    "BeSO4": [
+      {
+        "formula": "Be",
+        "charge": 2,
+        "count": 1
+      },
+      {
+        "formula": "SO4",
+        "charge": -2,
+        "count": 1
+      }
+    ],
+    "C15H31COOCs": [
+      {
+        "formula": "Cs",
+        "charge": 1,
+        "count": 1
+      },
+      {
+        "formula": "C15H31COO",
+        "charge": -1,
+        "count": 1
+      }
+    ],
+    "C15H31COOK": [
+      {
+        "formula": "K",
+        "charge": 1,
+        "count": 1
+      },
+      {
+        "formula": "C15H31COO",
+        "charge": -1,
+        "count": 1
+      }
+    ],
+    "C15H31COOLi": [
+      {
+        "formula": "Li",
+        "charge": 1,
+        "count": 1
+      },
+      {
+        "formula": "C15H31COO",
+        "charge": -1,
+        "count": 1
+      }
+    ],
+    "C15H31COONa": [
+      {
+        "formula": "Na",
+        "charge": 1,
+        "count": 1
+      },
+      {
+        "formula": "C15H31COO",
+        "charge": -1,
+        "count": 1
+      }
+    ],
+    "C15H31COORb": [
+      {
+        "formula": "Rb",
+        "charge": 1,
+        "count": 1
+      },
+      {
+        "formula": "C15H31COO",
+        "charge": -1,
+        "count": 1
+      }
+    ],
+    "C17H33COOCs": [
+      {
+        "formula": "Cs",
+        "charge": 1,
+        "count": 1
+      },
+      {
+        "formula": "C17H33COO",
+        "charge": -1,
+        "count": 1
+      }
+    ],
+    "C17H33COOK": [
+      {
+        "formula": "K",
+        "charge": 1,
+        "count": 1
+      },
+      {
+        "formula": "C17H33COO",
+        "charge": -1,
+        "count": 1
+      }
+    ],
+    "C17H33COOLi": [
+      {
+        "formula": "Li",
+        "charge": 1,
+        "count": 1
+      },
+      {
+        "formula": "C17H33COO",
+        "charge": -1,
+        "count": 1
+      }
+    ],
+    "C17H33COONa": [
+      {
+        "formula": "Na",
+        "charge": 1,
+        "count": 1
+      },
+      {
+        "formula": "C17H33COO",
+        "charge": -1,
+        "count": 1
+      }
+    ],
+    "C17H33COORb": [
+      {
+        "formula": "Rb",
+        "charge": 1,
+        "count": 1
+      },
+      {
+        "formula": "C17H33COO",
+        "charge": -1,
+        "count": 1
+      }
+    ],
+    "C17H35COOCs": [
+      {
+        "formula": "Cs",
+        "charge": 1,
+        "count": 1
+      },
+      {
+        "formula": "C17H35COO",
+        "charge": -1,
+        "count": 1
+      }
+    ],
+    "C17H35COOK": [
+      {
+        "formula": "K",
+        "charge": 1,
+        "count": 1
+      },
+      {
+        "formula": "C17H35COO",
+        "charge": -1,
+        "count": 1
+      }
+    ],
+    "C17H35COOLi": [
+      {
+        "formula": "Li",
+        "charge": 1,
+        "count": 1
+      },
+      {
+        "formula": "C17H35COO",
+        "charge": -1,
+        "count": 1
+      }
+    ],
+    "C17H35COONa": [
+      {
+        "formula": "Na",
+        "charge": 1,
+        "count": 1
+      },
+      {
+        "formula": "C17H35COO",
+        "charge": -1,
+        "count": 1
+      }
+    ],
+    "C17H35COORb": [
+      {
+        "formula": "Rb",
+        "charge": 1,
+        "count": 1
+      },
+      {
+        "formula": "C17H35COO",
+        "charge": -1,
+        "count": 1
+      }
+    ],
+    "C2H3COOK": [
+      {
+        "formula": "K",
+        "charge": 1,
+        "count": 1
+      },
+      {
+        "formula": "C2H3COO",
+        "charge": -1,
+        "count": 1
+      }
+    ],
+    "C2H3COOLi": [
+      {
+        "formula": "Li",
+        "charge": 1,
+        "count": 1
+      },
+      {
+        "formula": "C2H3COO",
+        "charge": -1,
+        "count": 1
+      }
+    ],
+    "C2H3COONa": [
+      {
+        "formula": "Na",
+        "charge": 1,
+        "count": 1
+      },
+      {
+        "formula": "C2H3COO",
+        "charge": -1,
+        "count": 1
+      }
+    ],
+    "C2H5COOCs": [
+      {
+        "formula": "Cs",
+        "charge": 1,
+        "count": 1
+      },
+      {
+        "formula": "C2H5COO",
+        "charge": -1,
         "count": 1
       }
     ],
@@ -478,6 +1654,78 @@
       },
       {
         "formula": "C2H5COO",
+        "charge": -1,
+        "count": 1
+      }
+    ],
+    "C2H5COORb": [
+      {
+        "formula": "Rb",
+        "charge": 1,
+        "count": 1
+      },
+      {
+        "formula": "C2H5COO",
+        "charge": -1,
+        "count": 1
+      }
+    ],
+    "C2H5COOTl": [
+      {
+        "formula": "Tl",
+        "charge": 1,
+        "count": 1
+      },
+      {
+        "formula": "C2H5COO",
+        "charge": -1,
+        "count": 1
+      }
+    ],
+    "C3H5COOK": [
+      {
+        "formula": "K",
+        "charge": 1,
+        "count": 1
+      },
+      {
+        "formula": "C3H5COO",
+        "charge": -1,
+        "count": 1
+      }
+    ],
+    "C3H5COOLi": [
+      {
+        "formula": "Li",
+        "charge": 1,
+        "count": 1
+      },
+      {
+        "formula": "C3H5COO",
+        "charge": -1,
+        "count": 1
+      }
+    ],
+    "C3H5COONa": [
+      {
+        "formula": "Na",
+        "charge": 1,
+        "count": 1
+      },
+      {
+        "formula": "C3H5COO",
+        "charge": -1,
+        "count": 1
+      }
+    ],
+    "C3H7COOCs": [
+      {
+        "formula": "Cs",
+        "charge": 1,
+        "count": 1
+      },
+      {
+        "formula": "C3H7COO",
         "charge": -1,
         "count": 1
       }
@@ -518,9 +1766,57 @@
         "count": 1
       }
     ],
+    "C3H7COORb": [
+      {
+        "formula": "Rb",
+        "charge": 1,
+        "count": 1
+      },
+      {
+        "formula": "C3H7COO",
+        "charge": -1,
+        "count": 1
+      }
+    ],
+    "C3H7COOTl": [
+      {
+        "formula": "Tl",
+        "charge": 1,
+        "count": 1
+      },
+      {
+        "formula": "C3H7COO",
+        "charge": -1,
+        "count": 1
+      }
+    ],
+    "C4H9COOCs": [
+      {
+        "formula": "Cs",
+        "charge": 1,
+        "count": 1
+      },
+      {
+        "formula": "C4H9COO",
+        "charge": -1,
+        "count": 1
+      }
+    ],
     "C4H9COOK": [
       {
         "formula": "K",
+        "charge": 1,
+        "count": 1
+      },
+      {
+        "formula": "C4H9COO",
+        "charge": -1,
+        "count": 1
+      }
+    ],
+    "C4H9COOLi": [
+      {
+        "formula": "Li",
         "charge": 1,
         "count": 1
       },
@@ -542,9 +1838,165 @@
         "count": 1
       }
     ],
+    "C4H9COORb": [
+      {
+        "formula": "Rb",
+        "charge": 1,
+        "count": 1
+      },
+      {
+        "formula": "C4H9COO",
+        "charge": -1,
+        "count": 1
+      }
+    ],
+    "C4H9COOTl": [
+      {
+        "formula": "Tl",
+        "charge": 1,
+        "count": 1
+      },
+      {
+        "formula": "C4H9COO",
+        "charge": -1,
+        "count": 1
+      }
+    ],
+    "C5H11COOCs": [
+      {
+        "formula": "Cs",
+        "charge": 1,
+        "count": 1
+      },
+      {
+        "formula": "C5H11COO",
+        "charge": -1,
+        "count": 1
+      }
+    ],
+    "C5H11COOK": [
+      {
+        "formula": "K",
+        "charge": 1,
+        "count": 1
+      },
+      {
+        "formula": "C5H11COO",
+        "charge": -1,
+        "count": 1
+      }
+    ],
+    "C5H11COOLi": [
+      {
+        "formula": "Li",
+        "charge": 1,
+        "count": 1
+      },
+      {
+        "formula": "C5H11COO",
+        "charge": -1,
+        "count": 1
+      }
+    ],
+    "C5H11COONa": [
+      {
+        "formula": "Na",
+        "charge": 1,
+        "count": 1
+      },
+      {
+        "formula": "C5H11COO",
+        "charge": -1,
+        "count": 1
+      }
+    ],
+    "C5H11COORb": [
+      {
+        "formula": "Rb",
+        "charge": 1,
+        "count": 1
+      },
+      {
+        "formula": "C5H11COO",
+        "charge": -1,
+        "count": 1
+      }
+    ],
+    "C5H11COOTl": [
+      {
+        "formula": "Tl",
+        "charge": 1,
+        "count": 1
+      },
+      {
+        "formula": "C5H11COO",
+        "charge": -1,
+        "count": 1
+      }
+    ],
+    "C6H13COOK": [
+      {
+        "formula": "K",
+        "charge": 1,
+        "count": 1
+      },
+      {
+        "formula": "C6H13COO",
+        "charge": -1,
+        "count": 1
+      }
+    ],
+    "C6H13COOLi": [
+      {
+        "formula": "Li",
+        "charge": 1,
+        "count": 1
+      },
+      {
+        "formula": "C6H13COO",
+        "charge": -1,
+        "count": 1
+      }
+    ],
+    "C6H13COONa": [
+      {
+        "formula": "Na",
+        "charge": 1,
+        "count": 1
+      },
+      {
+        "formula": "C6H13COO",
+        "charge": -1,
+        "count": 1
+      }
+    ],
+    "C6H5COOCs": [
+      {
+        "formula": "Cs",
+        "charge": 1,
+        "count": 1
+      },
+      {
+        "formula": "C6H5COO",
+        "charge": -1,
+        "count": 1
+      }
+    ],
     "C6H5COOK": [
       {
         "formula": "K",
+        "charge": 1,
+        "count": 1
+      },
+      {
+        "formula": "C6H5COO",
+        "charge": -1,
+        "count": 1
+      }
+    ],
+    "C6H5COOLi": [
+      {
+        "formula": "Li",
         "charge": 1,
         "count": 1
       },
@@ -566,6 +2018,186 @@
         "count": 1
       }
     ],
+    "C6H5COORb": [
+      {
+        "formula": "Rb",
+        "charge": 1,
+        "count": 1
+      },
+      {
+        "formula": "C6H5COO",
+        "charge": -1,
+        "count": 1
+      }
+    ],
+    "C7H15COOK": [
+      {
+        "formula": "K",
+        "charge": 1,
+        "count": 1
+      },
+      {
+        "formula": "C7H15COO",
+        "charge": -1,
+        "count": 1
+      }
+    ],
+    "C7H15COOLi": [
+      {
+        "formula": "Li",
+        "charge": 1,
+        "count": 1
+      },
+      {
+        "formula": "C7H15COO",
+        "charge": -1,
+        "count": 1
+      }
+    ],
+    "C7H15COONa": [
+      {
+        "formula": "Na",
+        "charge": 1,
+        "count": 1
+      },
+      {
+        "formula": "C7H15COO",
+        "charge": -1,
+        "count": 1
+      }
+    ],
+    "C8H17COOK": [
+      {
+        "formula": "K",
+        "charge": 1,
+        "count": 1
+      },
+      {
+        "formula": "C8H17COO",
+        "charge": -1,
+        "count": 1
+      }
+    ],
+    "C8H17COOLi": [
+      {
+        "formula": "Li",
+        "charge": 1,
+        "count": 1
+      },
+      {
+        "formula": "C8H17COO",
+        "charge": -1,
+        "count": 1
+      }
+    ],
+    "C8H17COONa": [
+      {
+        "formula": "Na",
+        "charge": 1,
+        "count": 1
+      },
+      {
+        "formula": "C8H17COO",
+        "charge": -1,
+        "count": 1
+      }
+    ],
+    "C9H19COOK": [
+      {
+        "formula": "K",
+        "charge": 1,
+        "count": 1
+      },
+      {
+        "formula": "C9H19COO",
+        "charge": -1,
+        "count": 1
+      }
+    ],
+    "C9H19COOLi": [
+      {
+        "formula": "Li",
+        "charge": 1,
+        "count": 1
+      },
+      {
+        "formula": "C9H19COO",
+        "charge": -1,
+        "count": 1
+      }
+    ],
+    "C9H19COONa": [
+      {
+        "formula": "Na",
+        "charge": 1,
+        "count": 1
+      },
+      {
+        "formula": "C9H19COO",
+        "charge": -1,
+        "count": 1
+      }
+    ],
+    "Ca(C2H5COO)2": [
+      {
+        "formula": "Ca",
+        "charge": 2,
+        "count": 1
+      },
+      {
+        "formula": "C2H5COO",
+        "charge": -1,
+        "count": 2
+      }
+    ],
+    "Ca(C3H7COO)2": [
+      {
+        "formula": "Ca",
+        "charge": 2,
+        "count": 1
+      },
+      {
+        "formula": "C3H7COO",
+        "charge": -1,
+        "count": 2
+      }
+    ],
+    "Ca(C4H9COO)2": [
+      {
+        "formula": "Ca",
+        "charge": 2,
+        "count": 1
+      },
+      {
+        "formula": "C4H9COO",
+        "charge": -1,
+        "count": 2
+      }
+    ],
+    "Ca(C5H11COO)2": [
+      {
+        "formula": "Ca",
+        "charge": 2,
+        "count": 1
+      },
+      {
+        "formula": "C5H11COO",
+        "charge": -1,
+        "count": 2
+      }
+    ],
+    "Ca(C6H5COO)2": [
+      {
+        "formula": "Ca",
+        "charge": 2,
+        "count": 1
+      },
+      {
+        "formula": "C6H5COO",
+        "charge": -1,
+        "count": 2
+      }
+    ],
     "Ca(CH3COO)2": [
       {
         "formula": "Ca",
@@ -574,6 +2206,30 @@
       },
       {
         "formula": "CH3COO",
+        "charge": -1,
+        "count": 2
+      }
+    ],
+    "Ca(ClO3)2": [
+      {
+        "formula": "Ca",
+        "charge": 2,
+        "count": 1
+      },
+      {
+        "formula": "ClO3",
+        "charge": -1,
+        "count": 2
+      }
+    ],
+    "Ca(ClO4)2": [
+      {
+        "formula": "Ca",
+        "charge": 2,
+        "count": 1
+      },
+      {
+        "formula": "ClO4",
         "charge": -1,
         "count": 2
       }
@@ -602,6 +2258,18 @@
         "count": 2
       }
     ],
+    "Ca(IO3)2": [
+      {
+        "formula": "Ca",
+        "charge": 2,
+        "count": 1
+      },
+      {
+        "formula": "IO3",
+        "charge": -1,
+        "count": 2
+      }
+    ],
     "Ca(NO3)2": [
       {
         "formula": "Ca",
@@ -622,6 +2290,18 @@
       },
       {
         "formula": "OH",
+        "charge": -1,
+        "count": 2
+      }
+    ],
+    "Ca(SCN)2": [
+      {
+        "formula": "Ca",
+        "charge": 2,
+        "count": 1
+      },
+      {
+        "formula": "SCN",
         "charge": -1,
         "count": 2
       }
@@ -686,6 +2366,18 @@
         "count": 1
       }
     ],
+    "CaCrO4": [
+      {
+        "formula": "Ca",
+        "charge": 2,
+        "count": 1
+      },
+      {
+        "formula": "CrO4",
+        "charge": -2,
+        "count": 1
+      }
+    ],
     "CaF2": [
       {
         "formula": "Ca",
@@ -698,6 +2390,18 @@
         "count": 2
       }
     ],
+    "CaHPO4": [
+      {
+        "formula": "Ca",
+        "charge": 2,
+        "count": 1
+      },
+      {
+        "formula": "HPO4",
+        "charge": -2,
+        "count": 1
+      }
+    ],
     "CaI2": [
       {
         "formula": "Ca",
@@ -708,6 +2412,30 @@
         "formula": "I",
         "charge": -1,
         "count": 2
+      }
+    ],
+    "CaS": [
+      {
+        "formula": "Ca",
+        "charge": 2,
+        "count": 1
+      },
+      {
+        "formula": "S",
+        "charge": -2,
+        "count": 1
+      }
+    ],
+    "CaSiO3": [
+      {
+        "formula": "Ca",
+        "charge": 2,
+        "count": 1
+      },
+      {
+        "formula": "SiO3",
+        "charge": -2,
+        "count": 1
       }
     ],
     "CaSO3": [
@@ -734,6 +2462,54 @@
         "count": 1
       }
     ],
+    "Cd(C2H5COO)2": [
+      {
+        "formula": "Cd",
+        "charge": 2,
+        "count": 1
+      },
+      {
+        "formula": "C2H5COO",
+        "charge": -1,
+        "count": 2
+      }
+    ],
+    "Cd(C3H7COO)2": [
+      {
+        "formula": "Cd",
+        "charge": 2,
+        "count": 1
+      },
+      {
+        "formula": "C3H7COO",
+        "charge": -1,
+        "count": 2
+      }
+    ],
+    "Cd(C4H9COO)2": [
+      {
+        "formula": "Cd",
+        "charge": 2,
+        "count": 1
+      },
+      {
+        "formula": "C4H9COO",
+        "charge": -1,
+        "count": 2
+      }
+    ],
+    "Cd(C5H11COO)2": [
+      {
+        "formula": "Cd",
+        "charge": 2,
+        "count": 1
+      },
+      {
+        "formula": "C5H11COO",
+        "charge": -1,
+        "count": 2
+      }
+    ],
     "Cd(CH3COO)2": [
       {
         "formula": "Cd",
@@ -742,6 +2518,30 @@
       },
       {
         "formula": "CH3COO",
+        "charge": -1,
+        "count": 2
+      }
+    ],
+    "Cd(ClO3)2": [
+      {
+        "formula": "Cd",
+        "charge": 2,
+        "count": 1
+      },
+      {
+        "formula": "ClO3",
+        "charge": -1,
+        "count": 2
+      }
+    ],
+    "Cd(ClO4)2": [
+      {
+        "formula": "Cd",
+        "charge": 2,
+        "count": 1
+      },
+      {
+        "formula": "ClO4",
         "charge": -1,
         "count": 2
       }
@@ -842,6 +2642,30 @@
         "count": 1
       }
     ],
+    "CdCrO4": [
+      {
+        "formula": "Cd",
+        "charge": 2,
+        "count": 1
+      },
+      {
+        "formula": "CrO4",
+        "charge": -2,
+        "count": 1
+      }
+    ],
+    "CdF2": [
+      {
+        "formula": "Cd",
+        "charge": 2,
+        "count": 1
+      },
+      {
+        "formula": "F",
+        "charge": -1,
+        "count": 2
+      }
+    ],
     "CdI2": [
       {
         "formula": "Cd",
@@ -866,6 +2690,30 @@
         "count": 1
       }
     ],
+    "CdSiO3": [
+      {
+        "formula": "Cd",
+        "charge": 2,
+        "count": 1
+      },
+      {
+        "formula": "SiO3",
+        "charge": -2,
+        "count": 1
+      }
+    ],
+    "CdSO3": [
+      {
+        "formula": "Cd",
+        "charge": 2,
+        "count": 1
+      },
+      {
+        "formula": "SO3",
+        "charge": -2,
+        "count": 1
+      }
+    ],
     "CdSO4": [
       {
         "formula": "Cd",
@@ -878,9 +2726,237 @@
         "count": 1
       }
     ],
+    "Ce(C2H5COO)3": [
+      {
+        "formula": "Ce",
+        "charge": 3,
+        "count": 1
+      },
+      {
+        "formula": "C2H5COO",
+        "charge": -1,
+        "count": 3
+      }
+    ],
+    "Ce(C3H7COO)3": [
+      {
+        "formula": "Ce",
+        "charge": 3,
+        "count": 1
+      },
+      {
+        "formula": "C3H7COO",
+        "charge": -1,
+        "count": 3
+      }
+    ],
+    "Ce(C4H9COO)3": [
+      {
+        "formula": "Ce",
+        "charge": 3,
+        "count": 1
+      },
+      {
+        "formula": "C4H9COO",
+        "charge": -1,
+        "count": 3
+      }
+    ],
+    "Ce(C5H11COO)3": [
+      {
+        "formula": "Ce",
+        "charge": 3,
+        "count": 1
+      },
+      {
+        "formula": "C5H11COO",
+        "charge": -1,
+        "count": 3
+      }
+    ],
+    "Ce(CH3COO)3": [
+      {
+        "formula": "Ce",
+        "charge": 3,
+        "count": 1
+      },
+      {
+        "formula": "CH3COO",
+        "charge": -1,
+        "count": 3
+      }
+    ],
+    "Ce(ClO3)3": [
+      {
+        "formula": "Ce",
+        "charge": 3,
+        "count": 1
+      },
+      {
+        "formula": "ClO3",
+        "charge": -1,
+        "count": 3
+      }
+    ],
+    "Ce(ClO4)3": [
+      {
+        "formula": "Ce",
+        "charge": 3,
+        "count": 1
+      },
+      {
+        "formula": "ClO4",
+        "charge": -1,
+        "count": 3
+      }
+    ],
+    "Ce(HCOO)3": [
+      {
+        "formula": "Ce",
+        "charge": 3,
+        "count": 1
+      },
+      {
+        "formula": "HCOO",
+        "charge": -1,
+        "count": 3
+      }
+    ],
+    "Ce(IO3)3": [
+      {
+        "formula": "Ce",
+        "charge": 3,
+        "count": 1
+      },
+      {
+        "formula": "IO3",
+        "charge": -1,
+        "count": 3
+      }
+    ],
+    "Ce(NO3)3": [
+      {
+        "formula": "Ce",
+        "charge": 3,
+        "count": 1
+      },
+      {
+        "formula": "NO3",
+        "charge": -1,
+        "count": 3
+      }
+    ],
+    "Ce(OH)3": [
+      {
+        "formula": "Ce",
+        "charge": 3,
+        "count": 1
+      },
+      {
+        "formula": "OH",
+        "charge": -1,
+        "count": 3
+      }
+    ],
+    "Ce2(C2O4)3": [
+      {
+        "formula": "Ce",
+        "charge": 3,
+        "count": 2
+      },
+      {
+        "formula": "C2O4",
+        "charge": -2,
+        "count": 3
+      }
+    ],
+    "Ce2(SO4)3": [
+      {
+        "formula": "Ce",
+        "charge": 3,
+        "count": 2
+      },
+      {
+        "formula": "SO4",
+        "charge": -2,
+        "count": 3
+      }
+    ],
+    "CeBr3": [
+      {
+        "formula": "Ce",
+        "charge": 3,
+        "count": 1
+      },
+      {
+        "formula": "Br",
+        "charge": -1,
+        "count": 3
+      }
+    ],
+    "CeCl3": [
+      {
+        "formula": "Ce",
+        "charge": 3,
+        "count": 1
+      },
+      {
+        "formula": "Cl",
+        "charge": -1,
+        "count": 3
+      }
+    ],
+    "CeF3": [
+      {
+        "formula": "Ce",
+        "charge": 3,
+        "count": 1
+      },
+      {
+        "formula": "F",
+        "charge": -1,
+        "count": 3
+      }
+    ],
+    "CeI3": [
+      {
+        "formula": "Ce",
+        "charge": 3,
+        "count": 1
+      },
+      {
+        "formula": "I",
+        "charge": -1,
+        "count": 3
+      }
+    ],
+    "CePO4": [
+      {
+        "formula": "Ce",
+        "charge": 3,
+        "count": 1
+      },
+      {
+        "formula": "PO4",
+        "charge": -3,
+        "count": 1
+      }
+    ],
     "CH3COOAg": [
       {
         "formula": "Ag",
+        "charge": 1,
+        "count": 1
+      },
+      {
+        "formula": "CH3COO",
+        "charge": -1,
+        "count": 1
+      }
+    ],
+    "CH3COOCs": [
+      {
+        "formula": "Cs",
         "charge": 1,
         "count": 1
       },
@@ -926,6 +3002,78 @@
         "count": 1
       }
     ],
+    "CH3COORb": [
+      {
+        "formula": "Rb",
+        "charge": 1,
+        "count": 1
+      },
+      {
+        "formula": "CH3COO",
+        "charge": -1,
+        "count": 1
+      }
+    ],
+    "CH3COOTl": [
+      {
+        "formula": "Tl",
+        "charge": 1,
+        "count": 1
+      },
+      {
+        "formula": "CH3COO",
+        "charge": -1,
+        "count": 1
+      }
+    ],
+    "Co(C2H5COO)2": [
+      {
+        "formula": "Co",
+        "charge": 2,
+        "count": 1
+      },
+      {
+        "formula": "C2H5COO",
+        "charge": -1,
+        "count": 2
+      }
+    ],
+    "Co(C3H7COO)2": [
+      {
+        "formula": "Co",
+        "charge": 2,
+        "count": 1
+      },
+      {
+        "formula": "C3H7COO",
+        "charge": -1,
+        "count": 2
+      }
+    ],
+    "Co(C4H9COO)2": [
+      {
+        "formula": "Co",
+        "charge": 2,
+        "count": 1
+      },
+      {
+        "formula": "C4H9COO",
+        "charge": -1,
+        "count": 2
+      }
+    ],
+    "Co(C5H11COO)2": [
+      {
+        "formula": "Co",
+        "charge": 2,
+        "count": 1
+      },
+      {
+        "formula": "C5H11COO",
+        "charge": -1,
+        "count": 2
+      }
+    ],
     "Co(CH3COO)2": [
       {
         "formula": "Co",
@@ -934,6 +3082,30 @@
       },
       {
         "formula": "CH3COO",
+        "charge": -1,
+        "count": 2
+      }
+    ],
+    "Co(ClO3)2": [
+      {
+        "formula": "Co",
+        "charge": 2,
+        "count": 1
+      },
+      {
+        "formula": "ClO3",
+        "charge": -1,
+        "count": 2
+      }
+    ],
+    "Co(ClO4)2": [
+      {
+        "formula": "Co",
+        "charge": 2,
+        "count": 1
+      },
+      {
+        "formula": "ClO4",
         "charge": -1,
         "count": 2
       }
@@ -1022,6 +3194,30 @@
         "count": 2
       }
     ],
+    "CoCO3": [
+      {
+        "formula": "Co",
+        "charge": 2,
+        "count": 1
+      },
+      {
+        "formula": "CO3",
+        "charge": -2,
+        "count": 1
+      }
+    ],
+    "CoF2": [
+      {
+        "formula": "Co",
+        "charge": 2,
+        "count": 1
+      },
+      {
+        "formula": "F",
+        "charge": -1,
+        "count": 2
+      }
+    ],
     "CoI2": [
       {
         "formula": "Co",
@@ -1046,6 +3242,18 @@
         "count": 1
       }
     ],
+    "CoSiO3": [
+      {
+        "formula": "Co",
+        "charge": 2,
+        "count": 1
+      },
+      {
+        "formula": "SiO3",
+        "charge": -2,
+        "count": 1
+      }
+    ],
     "CoSO4": [
       {
         "formula": "Co",
@@ -1056,6 +3264,30 @@
         "formula": "SO4",
         "charge": -2,
         "count": 1
+      }
+    ],
+    "Cr(ClO3)3": [
+      {
+        "formula": "Cr",
+        "charge": 3,
+        "count": 1
+      },
+      {
+        "formula": "ClO3",
+        "charge": -1,
+        "count": 3
+      }
+    ],
+    "Cr(ClO4)3": [
+      {
+        "formula": "Cr",
+        "charge": 3,
+        "count": 1
+      },
+      {
+        "formula": "ClO4",
+        "charge": -1,
+        "count": 3
       }
     ],
     "Cr(NO3)3": [
@@ -1079,6 +3311,18 @@
       {
         "formula": "OH",
         "charge": -1,
+        "count": 3
+      }
+    ],
+    "Cr2(C2O4)3": [
+      {
+        "formula": "Cr",
+        "charge": 3,
+        "count": 2
+      },
+      {
+        "formula": "C2O4",
+        "charge": -2,
         "count": 3
       }
     ],
@@ -1118,6 +3362,18 @@
         "count": 3
       }
     ],
+    "CrF3": [
+      {
+        "formula": "Cr",
+        "charge": 3,
+        "count": 1
+      },
+      {
+        "formula": "F",
+        "charge": -1,
+        "count": 3
+      }
+    ],
     "CrI3": [
       {
         "formula": "Cr",
@@ -1142,6 +3398,402 @@
         "count": 1
       }
     ],
+    "Cs2Be(OH)4": [
+      {
+        "formula": "Cs",
+        "charge": 1,
+        "count": 2
+      },
+      {
+        "formula": "Be(OH)4",
+        "charge": -2,
+        "count": 1
+      }
+    ],
+    "Cs2C2O4": [
+      {
+        "formula": "Cs",
+        "charge": 1,
+        "count": 2
+      },
+      {
+        "formula": "C2O4",
+        "charge": -2,
+        "count": 1
+      }
+    ],
+    "Cs2CO3": [
+      {
+        "formula": "Cs",
+        "charge": 1,
+        "count": 2
+      },
+      {
+        "formula": "CO3",
+        "charge": -2,
+        "count": 1
+      }
+    ],
+    "Cs2CrO4": [
+      {
+        "formula": "Cs",
+        "charge": 1,
+        "count": 2
+      },
+      {
+        "formula": "CrO4",
+        "charge": -2,
+        "count": 1
+      }
+    ],
+    "Cs2HPO4": [
+      {
+        "formula": "Cs",
+        "charge": 1,
+        "count": 2
+      },
+      {
+        "formula": "HPO4",
+        "charge": -2,
+        "count": 1
+      }
+    ],
+    "Cs2Pb(OH)4": [
+      {
+        "formula": "Cs",
+        "charge": 1,
+        "count": 2
+      },
+      {
+        "formula": "Pb(OH)4",
+        "charge": -2,
+        "count": 1
+      }
+    ],
+    "Cs2S": [
+      {
+        "formula": "Cs",
+        "charge": 1,
+        "count": 2
+      },
+      {
+        "formula": "S",
+        "charge": -2,
+        "count": 1
+      }
+    ],
+    "Cs2SiO3": [
+      {
+        "formula": "Cs",
+        "charge": 1,
+        "count": 2
+      },
+      {
+        "formula": "SiO3",
+        "charge": -2,
+        "count": 1
+      }
+    ],
+    "Cs2Sn(OH)4": [
+      {
+        "formula": "Cs",
+        "charge": 1,
+        "count": 2
+      },
+      {
+        "formula": "Sn(OH)4",
+        "charge": -2,
+        "count": 1
+      }
+    ],
+    "Cs2SO3": [
+      {
+        "formula": "Cs",
+        "charge": 1,
+        "count": 2
+      },
+      {
+        "formula": "SO3",
+        "charge": -2,
+        "count": 1
+      }
+    ],
+    "Cs2SO4": [
+      {
+        "formula": "Cs",
+        "charge": 1,
+        "count": 2
+      },
+      {
+        "formula": "SO4",
+        "charge": -2,
+        "count": 1
+      }
+    ],
+    "Cs2Zn(OH)4": [
+      {
+        "formula": "Cs",
+        "charge": 1,
+        "count": 2
+      },
+      {
+        "formula": "Zn(OH)4",
+        "charge": -2,
+        "count": 1
+      }
+    ],
+    "Cs3PO4": [
+      {
+        "formula": "Cs",
+        "charge": 1,
+        "count": 3
+      },
+      {
+        "formula": "PO4",
+        "charge": -3,
+        "count": 1
+      }
+    ],
+    "CsAl(OH)4": [
+      {
+        "formula": "Cs",
+        "charge": 1,
+        "count": 1
+      },
+      {
+        "formula": "Al(OH)4",
+        "charge": -1,
+        "count": 1
+      }
+    ],
+    "CsBr": [
+      {
+        "formula": "Cs",
+        "charge": 1,
+        "count": 1
+      },
+      {
+        "formula": "Br",
+        "charge": -1,
+        "count": 1
+      }
+    ],
+    "CsCl": [
+      {
+        "formula": "Cs",
+        "charge": 1,
+        "count": 1
+      },
+      {
+        "formula": "Cl",
+        "charge": -1,
+        "count": 1
+      }
+    ],
+    "CsClO3": [
+      {
+        "formula": "Cs",
+        "charge": 1,
+        "count": 1
+      },
+      {
+        "formula": "ClO3",
+        "charge": -1,
+        "count": 1
+      }
+    ],
+    "CsClO4": [
+      {
+        "formula": "Cs",
+        "charge": 1,
+        "count": 1
+      },
+      {
+        "formula": "ClO4",
+        "charge": -1,
+        "count": 1
+      }
+    ],
+    "CsCr(OH)4": [
+      {
+        "formula": "Cs",
+        "charge": 1,
+        "count": 1
+      },
+      {
+        "formula": "Cr(OH)4",
+        "charge": -1,
+        "count": 1
+      }
+    ],
+    "CsF": [
+      {
+        "formula": "Cs",
+        "charge": 1,
+        "count": 1
+      },
+      {
+        "formula": "F",
+        "charge": -1,
+        "count": 1
+      }
+    ],
+    "CsGa(OH)4": [
+      {
+        "formula": "Cs",
+        "charge": 1,
+        "count": 1
+      },
+      {
+        "formula": "Ga(OH)4",
+        "charge": -1,
+        "count": 1
+      }
+    ],
+    "CsH2PO4": [
+      {
+        "formula": "Cs",
+        "charge": 1,
+        "count": 1
+      },
+      {
+        "formula": "H2PO4",
+        "charge": -1,
+        "count": 1
+      }
+    ],
+    "CsHCO3": [
+      {
+        "formula": "Cs",
+        "charge": 1,
+        "count": 1
+      },
+      {
+        "formula": "HCO3",
+        "charge": -1,
+        "count": 1
+      }
+    ],
+    "CsHSO4": [
+      {
+        "formula": "Cs",
+        "charge": 1,
+        "count": 1
+      },
+      {
+        "formula": "HSO4",
+        "charge": -1,
+        "count": 1
+      }
+    ],
+    "CsI": [
+      {
+        "formula": "Cs",
+        "charge": 1,
+        "count": 1
+      },
+      {
+        "formula": "I",
+        "charge": -1,
+        "count": 1
+      }
+    ],
+    "CsNO2": [
+      {
+        "formula": "Cs",
+        "charge": 1,
+        "count": 1
+      },
+      {
+        "formula": "NO2",
+        "charge": -1,
+        "count": 1
+      }
+    ],
+    "CsNO3": [
+      {
+        "formula": "Cs",
+        "charge": 1,
+        "count": 1
+      },
+      {
+        "formula": "NO3",
+        "charge": -1,
+        "count": 1
+      }
+    ],
+    "CsOH": [
+      {
+        "formula": "Cs",
+        "charge": 1,
+        "count": 1
+      },
+      {
+        "formula": "OH",
+        "charge": -1,
+        "count": 1
+      }
+    ],
+    "CsSCN": [
+      {
+        "formula": "Cs",
+        "charge": 1,
+        "count": 1
+      },
+      {
+        "formula": "SCN",
+        "charge": -1,
+        "count": 1
+      }
+    ],
+    "Cu(C2H5COO)2": [
+      {
+        "formula": "Cu",
+        "charge": 2,
+        "count": 1
+      },
+      {
+        "formula": "C2H5COO",
+        "charge": -1,
+        "count": 2
+      }
+    ],
+    "Cu(C3H7COO)2": [
+      {
+        "formula": "Cu",
+        "charge": 2,
+        "count": 1
+      },
+      {
+        "formula": "C3H7COO",
+        "charge": -1,
+        "count": 2
+      }
+    ],
+    "Cu(C4H9COO)2": [
+      {
+        "formula": "Cu",
+        "charge": 2,
+        "count": 1
+      },
+      {
+        "formula": "C4H9COO",
+        "charge": -1,
+        "count": 2
+      }
+    ],
+    "Cu(C5H11COO)2": [
+      {
+        "formula": "Cu",
+        "charge": 2,
+        "count": 1
+      },
+      {
+        "formula": "C5H11COO",
+        "charge": -1,
+        "count": 2
+      }
+    ],
     "Cu(CH3COO)2": [
       {
         "formula": "Cu",
@@ -1154,6 +3806,30 @@
         "count": 2
       }
     ],
+    "Cu(ClO3)2": [
+      {
+        "formula": "Cu",
+        "charge": 2,
+        "count": 1
+      },
+      {
+        "formula": "ClO3",
+        "charge": -1,
+        "count": 2
+      }
+    ],
+    "Cu(ClO4)2": [
+      {
+        "formula": "Cu",
+        "charge": 2,
+        "count": 1
+      },
+      {
+        "formula": "ClO4",
+        "charge": -1,
+        "count": 2
+      }
+    ],
     "Cu(HCOO)2": [
       {
         "formula": "Cu",
@@ -1162,6 +3838,18 @@
       },
       {
         "formula": "HCOO",
+        "charge": -1,
+        "count": 2
+      }
+    ],
+    "Cu(IO3)2": [
+      {
+        "formula": "Cu",
+        "charge": 2,
+        "count": 1
+      },
+      {
+        "formula": "IO3",
         "charge": -1,
         "count": 2
       }
@@ -1238,6 +3926,42 @@
         "count": 2
       }
     ],
+    "CuCrO4": [
+      {
+        "formula": "Cu",
+        "charge": 2,
+        "count": 1
+      },
+      {
+        "formula": "CrO4",
+        "charge": -2,
+        "count": 1
+      }
+    ],
+    "CuF2": [
+      {
+        "formula": "Cu",
+        "charge": 2,
+        "count": 1
+      },
+      {
+        "formula": "F",
+        "charge": -1,
+        "count": 2
+      }
+    ],
+    "CuHPO4": [
+      {
+        "formula": "Cu",
+        "charge": 2,
+        "count": 1
+      },
+      {
+        "formula": "HPO4",
+        "charge": -2,
+        "count": 1
+      }
+    ],
     "CuS": [
       {
         "formula": "Cu",
@@ -1246,6 +3970,18 @@
       },
       {
         "formula": "S",
+        "charge": -2,
+        "count": 1
+      }
+    ],
+    "CuSiO3": [
+      {
+        "formula": "Cu",
+        "charge": 2,
+        "count": 1
+      },
+      {
+        "formula": "SiO3",
         "charge": -2,
         "count": 1
       }
@@ -1262,6 +3998,54 @@
         "count": 1
       }
     ],
+    "Fe(C2H5COO)2": [
+      {
+        "formula": "Fe",
+        "charge": 2,
+        "count": 1
+      },
+      {
+        "formula": "C2H5COO",
+        "charge": -1,
+        "count": 2
+      }
+    ],
+    "Fe(C3H7COO)2": [
+      {
+        "formula": "Fe",
+        "charge": 2,
+        "count": 1
+      },
+      {
+        "formula": "C3H7COO",
+        "charge": -1,
+        "count": 2
+      }
+    ],
+    "Fe(C4H9COO)2": [
+      {
+        "formula": "Fe",
+        "charge": 2,
+        "count": 1
+      },
+      {
+        "formula": "C4H9COO",
+        "charge": -1,
+        "count": 2
+      }
+    ],
+    "Fe(C5H11COO)2": [
+      {
+        "formula": "Fe",
+        "charge": 2,
+        "count": 1
+      },
+      {
+        "formula": "C5H11COO",
+        "charge": -1,
+        "count": 2
+      }
+    ],
     "Fe(CH3COO)2": [
       {
         "formula": "Fe",
@@ -1272,6 +4056,54 @@
         "formula": "CH3COO",
         "charge": -1,
         "count": 2
+      }
+    ],
+    "Fe(ClO3)2": [
+      {
+        "formula": "Fe",
+        "charge": 2,
+        "count": 1
+      },
+      {
+        "formula": "ClO3",
+        "charge": -1,
+        "count": 2
+      }
+    ],
+    "Fe(ClO3)3": [
+      {
+        "formula": "Fe",
+        "charge": 3,
+        "count": 1
+      },
+      {
+        "formula": "ClO3",
+        "charge": -1,
+        "count": 3
+      }
+    ],
+    "Fe(ClO4)2": [
+      {
+        "formula": "Fe",
+        "charge": 2,
+        "count": 1
+      },
+      {
+        "formula": "ClO4",
+        "charge": -1,
+        "count": 2
+      }
+    ],
+    "Fe(ClO4)3": [
+      {
+        "formula": "Fe",
+        "charge": 3,
+        "count": 1
+      },
+      {
+        "formula": "ClO4",
+        "charge": -1,
+        "count": 3
       }
     ],
     "Fe(HCOO)2": [
@@ -1331,6 +4163,18 @@
       {
         "formula": "OH",
         "charge": -1,
+        "count": 3
+      }
+    ],
+    "Fe2(C2O4)3": [
+      {
+        "formula": "Fe",
+        "charge": 3,
+        "count": 2
+      },
+      {
+        "formula": "C2O4",
+        "charge": -2,
         "count": 3
       }
     ],
@@ -1430,6 +4274,30 @@
         "count": 1
       }
     ],
+    "FeF2": [
+      {
+        "formula": "Fe",
+        "charge": 2,
+        "count": 1
+      },
+      {
+        "formula": "F",
+        "charge": -1,
+        "count": 2
+      }
+    ],
+    "FeF3": [
+      {
+        "formula": "Fe",
+        "charge": 3,
+        "count": 1
+      },
+      {
+        "formula": "F",
+        "charge": -1,
+        "count": 3
+      }
+    ],
     "FeI2": [
       {
         "formula": "Fe",
@@ -1466,6 +4334,18 @@
         "count": 1
       }
     ],
+    "FeSiO3": [
+      {
+        "formula": "Fe",
+        "charge": 2,
+        "count": 1
+      },
+      {
+        "formula": "SiO3",
+        "charge": -2,
+        "count": 1
+      }
+    ],
     "FeSO4": [
       {
         "formula": "Fe",
@@ -1478,9 +4358,153 @@
         "count": 1
       }
     ],
+    "Ga(ClO3)3": [
+      {
+        "formula": "Ga",
+        "charge": 3,
+        "count": 1
+      },
+      {
+        "formula": "ClO3",
+        "charge": -1,
+        "count": 3
+      }
+    ],
+    "Ga(ClO4)3": [
+      {
+        "formula": "Ga",
+        "charge": 3,
+        "count": 1
+      },
+      {
+        "formula": "ClO4",
+        "charge": -1,
+        "count": 3
+      }
+    ],
+    "Ga(NO3)3": [
+      {
+        "formula": "Ga",
+        "charge": 3,
+        "count": 1
+      },
+      {
+        "formula": "NO3",
+        "charge": -1,
+        "count": 3
+      }
+    ],
+    "Ga(OH)3": [
+      {
+        "formula": "Ga",
+        "charge": 3,
+        "count": 1
+      },
+      {
+        "formula": "OH",
+        "charge": -1,
+        "count": 3
+      }
+    ],
+    "Ga2(C2O4)3": [
+      {
+        "formula": "Ga",
+        "charge": 3,
+        "count": 2
+      },
+      {
+        "formula": "C2O4",
+        "charge": -2,
+        "count": 3
+      }
+    ],
+    "Ga2(SO4)3": [
+      {
+        "formula": "Ga",
+        "charge": 3,
+        "count": 2
+      },
+      {
+        "formula": "SO4",
+        "charge": -2,
+        "count": 3
+      }
+    ],
+    "GaBr3": [
+      {
+        "formula": "Ga",
+        "charge": 3,
+        "count": 1
+      },
+      {
+        "formula": "Br",
+        "charge": -1,
+        "count": 3
+      }
+    ],
+    "GaCl3": [
+      {
+        "formula": "Ga",
+        "charge": 3,
+        "count": 1
+      },
+      {
+        "formula": "Cl",
+        "charge": -1,
+        "count": 3
+      }
+    ],
+    "GaF3": [
+      {
+        "formula": "Ga",
+        "charge": 3,
+        "count": 1
+      },
+      {
+        "formula": "F",
+        "charge": -1,
+        "count": 3
+      }
+    ],
+    "GaI3": [
+      {
+        "formula": "Ga",
+        "charge": 3,
+        "count": 1
+      },
+      {
+        "formula": "I",
+        "charge": -1,
+        "count": 3
+      }
+    ],
+    "GaPO4": [
+      {
+        "formula": "Ga",
+        "charge": 3,
+        "count": 1
+      },
+      {
+        "formula": "PO4",
+        "charge": -3,
+        "count": 1
+      }
+    ],
     "HCOOAg": [
       {
         "formula": "Ag",
+        "charge": 1,
+        "count": 1
+      },
+      {
+        "formula": "HCOO",
+        "charge": -1,
+        "count": 1
+      }
+    ],
+    "HCOOCs": [
+      {
+        "formula": "Cs",
         "charge": 1,
         "count": 1
       },
@@ -1526,6 +4550,318 @@
         "count": 1
       }
     ],
+    "HCOORb": [
+      {
+        "formula": "Rb",
+        "charge": 1,
+        "count": 1
+      },
+      {
+        "formula": "HCOO",
+        "charge": -1,
+        "count": 1
+      }
+    ],
+    "HCOOTl": [
+      {
+        "formula": "Tl",
+        "charge": 1,
+        "count": 1
+      },
+      {
+        "formula": "HCOO",
+        "charge": -1,
+        "count": 1
+      }
+    ],
+    "Hg(ClO3)2": [
+      {
+        "formula": "Hg",
+        "charge": 2,
+        "count": 1
+      },
+      {
+        "formula": "ClO3",
+        "charge": -1,
+        "count": 2
+      }
+    ],
+    "Hg(ClO4)2": [
+      {
+        "formula": "Hg",
+        "charge": 2,
+        "count": 1
+      },
+      {
+        "formula": "ClO4",
+        "charge": -1,
+        "count": 2
+      }
+    ],
+    "Hg(IO3)2": [
+      {
+        "formula": "Hg",
+        "charge": 2,
+        "count": 1
+      },
+      {
+        "formula": "IO3",
+        "charge": -1,
+        "count": 2
+      }
+    ],
+    "Hg(NO3)2": [
+      {
+        "formula": "Hg",
+        "charge": 2,
+        "count": 1
+      },
+      {
+        "formula": "NO3",
+        "charge": -1,
+        "count": 2
+      }
+    ],
+    "Hg3(PO4)2": [
+      {
+        "formula": "Hg",
+        "charge": 2,
+        "count": 3
+      },
+      {
+        "formula": "PO4",
+        "charge": -3,
+        "count": 2
+      }
+    ],
+    "HgBr2": [
+      {
+        "formula": "Hg",
+        "charge": 2,
+        "count": 1
+      },
+      {
+        "formula": "Br",
+        "charge": -1,
+        "count": 2
+      }
+    ],
+    "HgC2O4": [
+      {
+        "formula": "Hg",
+        "charge": 2,
+        "count": 1
+      },
+      {
+        "formula": "C2O4",
+        "charge": -2,
+        "count": 1
+      }
+    ],
+    "HgCl2": [
+      {
+        "formula": "Hg",
+        "charge": 2,
+        "count": 1
+      },
+      {
+        "formula": "Cl",
+        "charge": -1,
+        "count": 2
+      }
+    ],
+    "HgCO3": [
+      {
+        "formula": "Hg",
+        "charge": 2,
+        "count": 1
+      },
+      {
+        "formula": "CO3",
+        "charge": -2,
+        "count": 1
+      }
+    ],
+    "HgCrO4": [
+      {
+        "formula": "Hg",
+        "charge": 2,
+        "count": 1
+      },
+      {
+        "formula": "CrO4",
+        "charge": -2,
+        "count": 1
+      }
+    ],
+    "HgI2": [
+      {
+        "formula": "Hg",
+        "charge": 2,
+        "count": 1
+      },
+      {
+        "formula": "I",
+        "charge": -1,
+        "count": 2
+      }
+    ],
+    "HgS": [
+      {
+        "formula": "Hg",
+        "charge": 2,
+        "count": 1
+      },
+      {
+        "formula": "S",
+        "charge": -2,
+        "count": 1
+      }
+    ],
+    "In(ClO3)3": [
+      {
+        "formula": "In",
+        "charge": 3,
+        "count": 1
+      },
+      {
+        "formula": "ClO3",
+        "charge": -1,
+        "count": 3
+      }
+    ],
+    "In(ClO4)3": [
+      {
+        "formula": "In",
+        "charge": 3,
+        "count": 1
+      },
+      {
+        "formula": "ClO4",
+        "charge": -1,
+        "count": 3
+      }
+    ],
+    "In(NO3)3": [
+      {
+        "formula": "In",
+        "charge": 3,
+        "count": 1
+      },
+      {
+        "formula": "NO3",
+        "charge": -1,
+        "count": 3
+      }
+    ],
+    "In(OH)3": [
+      {
+        "formula": "In",
+        "charge": 3,
+        "count": 1
+      },
+      {
+        "formula": "OH",
+        "charge": -1,
+        "count": 3
+      }
+    ],
+    "In2(C2O4)3": [
+      {
+        "formula": "In",
+        "charge": 3,
+        "count": 2
+      },
+      {
+        "formula": "C2O4",
+        "charge": -2,
+        "count": 3
+      }
+    ],
+    "In2(SO4)3": [
+      {
+        "formula": "In",
+        "charge": 3,
+        "count": 2
+      },
+      {
+        "formula": "SO4",
+        "charge": -2,
+        "count": 3
+      }
+    ],
+    "InBr3": [
+      {
+        "formula": "In",
+        "charge": 3,
+        "count": 1
+      },
+      {
+        "formula": "Br",
+        "charge": -1,
+        "count": 3
+      }
+    ],
+    "InCl3": [
+      {
+        "formula": "In",
+        "charge": 3,
+        "count": 1
+      },
+      {
+        "formula": "Cl",
+        "charge": -1,
+        "count": 3
+      }
+    ],
+    "InF3": [
+      {
+        "formula": "In",
+        "charge": 3,
+        "count": 1
+      },
+      {
+        "formula": "F",
+        "charge": -1,
+        "count": 3
+      }
+    ],
+    "InI3": [
+      {
+        "formula": "In",
+        "charge": 3,
+        "count": 1
+      },
+      {
+        "formula": "I",
+        "charge": -1,
+        "count": 3
+      }
+    ],
+    "InPO4": [
+      {
+        "formula": "In",
+        "charge": 3,
+        "count": 1
+      },
+      {
+        "formula": "PO4",
+        "charge": -3,
+        "count": 1
+      }
+    ],
+    "K2Be(OH)4": [
+      {
+        "formula": "K",
+        "charge": 1,
+        "count": 2
+      },
+      {
+        "formula": "Be(OH)4",
+        "charge": -2,
+        "count": 1
+      }
+    ],
     "K2C2O4": [
       {
         "formula": "K",
@@ -1562,6 +4898,30 @@
         "count": 1
       }
     ],
+    "K2HPO4": [
+      {
+        "formula": "K",
+        "charge": 1,
+        "count": 2
+      },
+      {
+        "formula": "HPO4",
+        "charge": -2,
+        "count": 1
+      }
+    ],
+    "K2Pb(OH)4": [
+      {
+        "formula": "K",
+        "charge": 1,
+        "count": 2
+      },
+      {
+        "formula": "Pb(OH)4",
+        "charge": -2,
+        "count": 1
+      }
+    ],
     "K2S": [
       {
         "formula": "K",
@@ -1570,6 +4930,42 @@
       },
       {
         "formula": "S",
+        "charge": -2,
+        "count": 1
+      }
+    ],
+    "K2S2O3": [
+      {
+        "formula": "K",
+        "charge": 1,
+        "count": 2
+      },
+      {
+        "formula": "S2O3",
+        "charge": -2,
+        "count": 1
+      }
+    ],
+    "K2SiO3": [
+      {
+        "formula": "K",
+        "charge": 1,
+        "count": 2
+      },
+      {
+        "formula": "SiO3",
+        "charge": -2,
+        "count": 1
+      }
+    ],
+    "K2Sn(OH)4": [
+      {
+        "formula": "K",
+        "charge": 1,
+        "count": 2
+      },
+      {
+        "formula": "Sn(OH)4",
         "charge": -2,
         "count": 1
       }
@@ -1598,6 +4994,18 @@
         "count": 1
       }
     ],
+    "K2Zn(OH)4": [
+      {
+        "formula": "K",
+        "charge": 1,
+        "count": 2
+      },
+      {
+        "formula": "Zn(OH)4",
+        "charge": -2,
+        "count": 1
+      }
+    ],
     "K3PO4": [
       {
         "formula": "K",
@@ -1610,6 +5018,18 @@
         "count": 1
       }
     ],
+    "KAl(OH)4": [
+      {
+        "formula": "K",
+        "charge": 1,
+        "count": 1
+      },
+      {
+        "formula": "Al(OH)4",
+        "charge": -1,
+        "count": 1
+      }
+    ],
     "KBr": [
       {
         "formula": "K",
@@ -1618,6 +5038,18 @@
       },
       {
         "formula": "Br",
+        "charge": -1,
+        "count": 1
+      }
+    ],
+    "KBrO3": [
+      {
+        "formula": "K",
+        "charge": 1,
+        "count": 1
+      },
+      {
+        "formula": "BrO3",
         "charge": -1,
         "count": 1
       }
@@ -1634,6 +5066,42 @@
         "count": 1
       }
     ],
+    "KClO3": [
+      {
+        "formula": "K",
+        "charge": 1,
+        "count": 1
+      },
+      {
+        "formula": "ClO3",
+        "charge": -1,
+        "count": 1
+      }
+    ],
+    "KClO4": [
+      {
+        "formula": "K",
+        "charge": 1,
+        "count": 1
+      },
+      {
+        "formula": "ClO4",
+        "charge": -1,
+        "count": 1
+      }
+    ],
+    "KCr(OH)4": [
+      {
+        "formula": "K",
+        "charge": 1,
+        "count": 1
+      },
+      {
+        "formula": "Cr(OH)4",
+        "charge": -1,
+        "count": 1
+      }
+    ],
     "KF": [
       {
         "formula": "K",
@@ -1642,6 +5110,30 @@
       },
       {
         "formula": "F",
+        "charge": -1,
+        "count": 1
+      }
+    ],
+    "KGa(OH)4": [
+      {
+        "formula": "K",
+        "charge": 1,
+        "count": 1
+      },
+      {
+        "formula": "Ga(OH)4",
+        "charge": -1,
+        "count": 1
+      }
+    ],
+    "KH2PO4": [
+      {
+        "formula": "K",
+        "charge": 1,
+        "count": 1
+      },
+      {
+        "formula": "H2PO4",
         "charge": -1,
         "count": 1
       }
@@ -1677,13 +5169,8 @@
         "count": 1
       },
       {
-        "formula": "H",
-        "charge": 1,
-        "count": 1
-      },
-      {
-        "formula": "SO4",
-        "charge": -2,
+        "formula": "HSO4",
+        "charge": -1,
         "count": 1
       }
     ],
@@ -1695,6 +5182,30 @@
       },
       {
         "formula": "I",
+        "charge": -1,
+        "count": 1
+      }
+    ],
+    "KIO3": [
+      {
+        "formula": "K",
+        "charge": 1,
+        "count": 1
+      },
+      {
+        "formula": "IO3",
+        "charge": -1,
+        "count": 1
+      }
+    ],
+    "KNO2": [
+      {
+        "formula": "K",
+        "charge": 1,
+        "count": 1
+      },
+      {
+        "formula": "NO2",
         "charge": -1,
         "count": 1
       }
@@ -1723,6 +5234,246 @@
         "count": 1
       }
     ],
+    "KSCN": [
+      {
+        "formula": "K",
+        "charge": 1,
+        "count": 1
+      },
+      {
+        "formula": "SCN",
+        "charge": -1,
+        "count": 1
+      }
+    ],
+    "La(C2H5COO)3": [
+      {
+        "formula": "La",
+        "charge": 3,
+        "count": 1
+      },
+      {
+        "formula": "C2H5COO",
+        "charge": -1,
+        "count": 3
+      }
+    ],
+    "La(C3H7COO)3": [
+      {
+        "formula": "La",
+        "charge": 3,
+        "count": 1
+      },
+      {
+        "formula": "C3H7COO",
+        "charge": -1,
+        "count": 3
+      }
+    ],
+    "La(C4H9COO)3": [
+      {
+        "formula": "La",
+        "charge": 3,
+        "count": 1
+      },
+      {
+        "formula": "C4H9COO",
+        "charge": -1,
+        "count": 3
+      }
+    ],
+    "La(C5H11COO)3": [
+      {
+        "formula": "La",
+        "charge": 3,
+        "count": 1
+      },
+      {
+        "formula": "C5H11COO",
+        "charge": -1,
+        "count": 3
+      }
+    ],
+    "La(CH3COO)3": [
+      {
+        "formula": "La",
+        "charge": 3,
+        "count": 1
+      },
+      {
+        "formula": "CH3COO",
+        "charge": -1,
+        "count": 3
+      }
+    ],
+    "La(ClO3)3": [
+      {
+        "formula": "La",
+        "charge": 3,
+        "count": 1
+      },
+      {
+        "formula": "ClO3",
+        "charge": -1,
+        "count": 3
+      }
+    ],
+    "La(ClO4)3": [
+      {
+        "formula": "La",
+        "charge": 3,
+        "count": 1
+      },
+      {
+        "formula": "ClO4",
+        "charge": -1,
+        "count": 3
+      }
+    ],
+    "La(HCOO)3": [
+      {
+        "formula": "La",
+        "charge": 3,
+        "count": 1
+      },
+      {
+        "formula": "HCOO",
+        "charge": -1,
+        "count": 3
+      }
+    ],
+    "La(IO3)3": [
+      {
+        "formula": "La",
+        "charge": 3,
+        "count": 1
+      },
+      {
+        "formula": "IO3",
+        "charge": -1,
+        "count": 3
+      }
+    ],
+    "La(NO3)3": [
+      {
+        "formula": "La",
+        "charge": 3,
+        "count": 1
+      },
+      {
+        "formula": "NO3",
+        "charge": -1,
+        "count": 3
+      }
+    ],
+    "La(OH)3": [
+      {
+        "formula": "La",
+        "charge": 3,
+        "count": 1
+      },
+      {
+        "formula": "OH",
+        "charge": -1,
+        "count": 3
+      }
+    ],
+    "La2(C2O4)3": [
+      {
+        "formula": "La",
+        "charge": 3,
+        "count": 2
+      },
+      {
+        "formula": "C2O4",
+        "charge": -2,
+        "count": 3
+      }
+    ],
+    "La2(SO4)3": [
+      {
+        "formula": "La",
+        "charge": 3,
+        "count": 2
+      },
+      {
+        "formula": "SO4",
+        "charge": -2,
+        "count": 3
+      }
+    ],
+    "LaBr3": [
+      {
+        "formula": "La",
+        "charge": 3,
+        "count": 1
+      },
+      {
+        "formula": "Br",
+        "charge": -1,
+        "count": 3
+      }
+    ],
+    "LaCl3": [
+      {
+        "formula": "La",
+        "charge": 3,
+        "count": 1
+      },
+      {
+        "formula": "Cl",
+        "charge": -1,
+        "count": 3
+      }
+    ],
+    "LaF3": [
+      {
+        "formula": "La",
+        "charge": 3,
+        "count": 1
+      },
+      {
+        "formula": "F",
+        "charge": -1,
+        "count": 3
+      }
+    ],
+    "LaI3": [
+      {
+        "formula": "La",
+        "charge": 3,
+        "count": 1
+      },
+      {
+        "formula": "I",
+        "charge": -1,
+        "count": 3
+      }
+    ],
+    "LaPO4": [
+      {
+        "formula": "La",
+        "charge": 3,
+        "count": 1
+      },
+      {
+        "formula": "PO4",
+        "charge": -3,
+        "count": 1
+      }
+    ],
+    "Li2Be(OH)4": [
+      {
+        "formula": "Li",
+        "charge": 1,
+        "count": 2
+      },
+      {
+        "formula": "Be(OH)4",
+        "charge": -2,
+        "count": 1
+      }
+    ],
     "Li2C2O4": [
       {
         "formula": "Li",
@@ -1743,6 +5494,90 @@
       },
       {
         "formula": "CO3",
+        "charge": -2,
+        "count": 1
+      }
+    ],
+    "Li2CrO4": [
+      {
+        "formula": "Li",
+        "charge": 1,
+        "count": 2
+      },
+      {
+        "formula": "CrO4",
+        "charge": -2,
+        "count": 1
+      }
+    ],
+    "Li2HPO4": [
+      {
+        "formula": "Li",
+        "charge": 1,
+        "count": 2
+      },
+      {
+        "formula": "HPO4",
+        "charge": -2,
+        "count": 1
+      }
+    ],
+    "Li2Pb(OH)4": [
+      {
+        "formula": "Li",
+        "charge": 1,
+        "count": 2
+      },
+      {
+        "formula": "Pb(OH)4",
+        "charge": -2,
+        "count": 1
+      }
+    ],
+    "Li2S": [
+      {
+        "formula": "Li",
+        "charge": 1,
+        "count": 2
+      },
+      {
+        "formula": "S",
+        "charge": -2,
+        "count": 1
+      }
+    ],
+    "Li2S2O3": [
+      {
+        "formula": "Li",
+        "charge": 1,
+        "count": 2
+      },
+      {
+        "formula": "S2O3",
+        "charge": -2,
+        "count": 1
+      }
+    ],
+    "Li2SiO3": [
+      {
+        "formula": "Li",
+        "charge": 1,
+        "count": 2
+      },
+      {
+        "formula": "SiO3",
+        "charge": -2,
+        "count": 1
+      }
+    ],
+    "Li2Sn(OH)4": [
+      {
+        "formula": "Li",
+        "charge": 1,
+        "count": 2
+      },
+      {
+        "formula": "Sn(OH)4",
         "charge": -2,
         "count": 1
       }
@@ -1771,6 +5606,18 @@
         "count": 1
       }
     ],
+    "Li2Zn(OH)4": [
+      {
+        "formula": "Li",
+        "charge": 1,
+        "count": 2
+      },
+      {
+        "formula": "Zn(OH)4",
+        "charge": -2,
+        "count": 1
+      }
+    ],
     "Li3PO4": [
       {
         "formula": "Li",
@@ -1780,6 +5627,18 @@
       {
         "formula": "PO4",
         "charge": -3,
+        "count": 1
+      }
+    ],
+    "LiAl(OH)4": [
+      {
+        "formula": "Li",
+        "charge": 1,
+        "count": 1
+      },
+      {
+        "formula": "Al(OH)4",
+        "charge": -1,
         "count": 1
       }
     ],
@@ -1807,6 +5666,42 @@
         "count": 1
       }
     ],
+    "LiClO3": [
+      {
+        "formula": "Li",
+        "charge": 1,
+        "count": 1
+      },
+      {
+        "formula": "ClO3",
+        "charge": -1,
+        "count": 1
+      }
+    ],
+    "LiClO4": [
+      {
+        "formula": "Li",
+        "charge": 1,
+        "count": 1
+      },
+      {
+        "formula": "ClO4",
+        "charge": -1,
+        "count": 1
+      }
+    ],
+    "LiCr(OH)4": [
+      {
+        "formula": "Li",
+        "charge": 1,
+        "count": 1
+      },
+      {
+        "formula": "Cr(OH)4",
+        "charge": -1,
+        "count": 1
+      }
+    ],
     "LiF": [
       {
         "formula": "Li",
@@ -1815,6 +5710,30 @@
       },
       {
         "formula": "F",
+        "charge": -1,
+        "count": 1
+      }
+    ],
+    "LiGa(OH)4": [
+      {
+        "formula": "Li",
+        "charge": 1,
+        "count": 1
+      },
+      {
+        "formula": "Ga(OH)4",
+        "charge": -1,
+        "count": 1
+      }
+    ],
+    "LiH2PO4": [
+      {
+        "formula": "Li",
+        "charge": 1,
+        "count": 1
+      },
+      {
+        "formula": "H2PO4",
         "charge": -1,
         "count": 1
       }
@@ -1839,6 +5758,18 @@
       },
       {
         "formula": "HSO3",
+        "charge": -1,
+        "count": 1
+      }
+    ],
+    "LiHSO4": [
+      {
+        "formula": "Li",
+        "charge": 1,
+        "count": 1
+      },
+      {
+        "formula": "HSO4",
         "charge": -1,
         "count": 1
       }
@@ -1879,6 +5810,78 @@
         "count": 1
       }
     ],
+    "LiSCN": [
+      {
+        "formula": "Li",
+        "charge": 1,
+        "count": 1
+      },
+      {
+        "formula": "SCN",
+        "charge": -1,
+        "count": 1
+      }
+    ],
+    "Mg(C2H5COO)2": [
+      {
+        "formula": "Mg",
+        "charge": 2,
+        "count": 1
+      },
+      {
+        "formula": "C2H5COO",
+        "charge": -1,
+        "count": 2
+      }
+    ],
+    "Mg(C3H7COO)2": [
+      {
+        "formula": "Mg",
+        "charge": 2,
+        "count": 1
+      },
+      {
+        "formula": "C3H7COO",
+        "charge": -1,
+        "count": 2
+      }
+    ],
+    "Mg(C4H9COO)2": [
+      {
+        "formula": "Mg",
+        "charge": 2,
+        "count": 1
+      },
+      {
+        "formula": "C4H9COO",
+        "charge": -1,
+        "count": 2
+      }
+    ],
+    "Mg(C5H11COO)2": [
+      {
+        "formula": "Mg",
+        "charge": 2,
+        "count": 1
+      },
+      {
+        "formula": "C5H11COO",
+        "charge": -1,
+        "count": 2
+      }
+    ],
+    "Mg(C6H5COO)2": [
+      {
+        "formula": "Mg",
+        "charge": 2,
+        "count": 1
+      },
+      {
+        "formula": "C6H5COO",
+        "charge": -1,
+        "count": 2
+      }
+    ],
     "Mg(CH3COO)2": [
       {
         "formula": "Mg",
@@ -1887,6 +5890,30 @@
       },
       {
         "formula": "CH3COO",
+        "charge": -1,
+        "count": 2
+      }
+    ],
+    "Mg(ClO3)2": [
+      {
+        "formula": "Mg",
+        "charge": 2,
+        "count": 1
+      },
+      {
+        "formula": "ClO3",
+        "charge": -1,
+        "count": 2
+      }
+    ],
+    "Mg(ClO4)2": [
+      {
+        "formula": "Mg",
+        "charge": 2,
+        "count": 1
+      },
+      {
+        "formula": "ClO4",
         "charge": -1,
         "count": 2
       }
@@ -2011,6 +6038,18 @@
         "count": 2
       }
     ],
+    "MgHPO4": [
+      {
+        "formula": "Mg",
+        "charge": 2,
+        "count": 1
+      },
+      {
+        "formula": "HPO4",
+        "charge": -2,
+        "count": 1
+      }
+    ],
     "MgI2": [
       {
         "formula": "Mg",
@@ -2021,6 +6060,30 @@
         "formula": "I",
         "charge": -1,
         "count": 2
+      }
+    ],
+    "MgS": [
+      {
+        "formula": "Mg",
+        "charge": 2,
+        "count": 1
+      },
+      {
+        "formula": "S",
+        "charge": -2,
+        "count": 1
+      }
+    ],
+    "MgSiO3": [
+      {
+        "formula": "Mg",
+        "charge": 2,
+        "count": 1
+      },
+      {
+        "formula": "SiO3",
+        "charge": -2,
+        "count": 1
       }
     ],
     "MgSO3": [
@@ -2047,6 +6110,54 @@
         "count": 1
       }
     ],
+    "Mn(C2H5COO)2": [
+      {
+        "formula": "Mn",
+        "charge": 2,
+        "count": 1
+      },
+      {
+        "formula": "C2H5COO",
+        "charge": -1,
+        "count": 2
+      }
+    ],
+    "Mn(C3H7COO)2": [
+      {
+        "formula": "Mn",
+        "charge": 2,
+        "count": 1
+      },
+      {
+        "formula": "C3H7COO",
+        "charge": -1,
+        "count": 2
+      }
+    ],
+    "Mn(C4H9COO)2": [
+      {
+        "formula": "Mn",
+        "charge": 2,
+        "count": 1
+      },
+      {
+        "formula": "C4H9COO",
+        "charge": -1,
+        "count": 2
+      }
+    ],
+    "Mn(C5H11COO)2": [
+      {
+        "formula": "Mn",
+        "charge": 2,
+        "count": 1
+      },
+      {
+        "formula": "C5H11COO",
+        "charge": -1,
+        "count": 2
+      }
+    ],
     "Mn(CH3COO)2": [
       {
         "formula": "Mn",
@@ -2055,6 +6166,30 @@
       },
       {
         "formula": "CH3COO",
+        "charge": -1,
+        "count": 2
+      }
+    ],
+    "Mn(ClO3)2": [
+      {
+        "formula": "Mn",
+        "charge": 2,
+        "count": 1
+      },
+      {
+        "formula": "ClO3",
+        "charge": -1,
+        "count": 2
+      }
+    ],
+    "Mn(ClO4)2": [
+      {
+        "formula": "Mn",
+        "charge": 2,
+        "count": 1
+      },
+      {
+        "formula": "ClO4",
         "charge": -1,
         "count": 2
       }
@@ -2155,6 +6290,18 @@
         "count": 1
       }
     ],
+    "MnF2": [
+      {
+        "formula": "Mn",
+        "charge": 2,
+        "count": 1
+      },
+      {
+        "formula": "F",
+        "charge": -1,
+        "count": 2
+      }
+    ],
     "MnI2": [
       {
         "formula": "Mn",
@@ -2179,6 +6326,30 @@
         "count": 1
       }
     ],
+    "MnSiO3": [
+      {
+        "formula": "Mn",
+        "charge": 2,
+        "count": 1
+      },
+      {
+        "formula": "SiO3",
+        "charge": -2,
+        "count": 1
+      }
+    ],
+    "MnSO3": [
+      {
+        "formula": "Mn",
+        "charge": 2,
+        "count": 1
+      },
+      {
+        "formula": "SO3",
+        "charge": -2,
+        "count": 1
+      }
+    ],
     "MnSO4": [
       {
         "formula": "Mn",
@@ -2187,6 +6358,18 @@
       },
       {
         "formula": "SO4",
+        "charge": -2,
+        "count": 1
+      }
+    ],
+    "Na2Be(OH)4": [
+      {
+        "formula": "Na",
+        "charge": 1,
+        "count": 2
+      },
+      {
+        "formula": "Be(OH)4",
         "charge": -2,
         "count": 1
       }
@@ -2227,6 +6410,30 @@
         "count": 1
       }
     ],
+    "Na2HPO4": [
+      {
+        "formula": "Na",
+        "charge": 1,
+        "count": 2
+      },
+      {
+        "formula": "HPO4",
+        "charge": -2,
+        "count": 1
+      }
+    ],
+    "Na2Pb(OH)4": [
+      {
+        "formula": "Na",
+        "charge": 1,
+        "count": 2
+      },
+      {
+        "formula": "Pb(OH)4",
+        "charge": -2,
+        "count": 1
+      }
+    ],
     "Na2S": [
       {
         "formula": "Na",
@@ -2235,6 +6442,42 @@
       },
       {
         "formula": "S",
+        "charge": -2,
+        "count": 1
+      }
+    ],
+    "Na2S2O3": [
+      {
+        "formula": "Na",
+        "charge": 1,
+        "count": 2
+      },
+      {
+        "formula": "S2O3",
+        "charge": -2,
+        "count": 1
+      }
+    ],
+    "Na2SiO3": [
+      {
+        "formula": "Na",
+        "charge": 1,
+        "count": 2
+      },
+      {
+        "formula": "SiO3",
+        "charge": -2,
+        "count": 1
+      }
+    ],
+    "Na2Sn(OH)4": [
+      {
+        "formula": "Na",
+        "charge": 1,
+        "count": 2
+      },
+      {
+        "formula": "Sn(OH)4",
         "charge": -2,
         "count": 1
       }
@@ -2263,6 +6506,18 @@
         "count": 1
       }
     ],
+    "Na2Zn(OH)4": [
+      {
+        "formula": "Na",
+        "charge": 1,
+        "count": 2
+      },
+      {
+        "formula": "Zn(OH)4",
+        "charge": -2,
+        "count": 1
+      }
+    ],
     "Na3PO4": [
       {
         "formula": "Na",
@@ -2275,6 +6530,18 @@
         "count": 1
       }
     ],
+    "NaAl(OH)4": [
+      {
+        "formula": "Na",
+        "charge": 1,
+        "count": 1
+      },
+      {
+        "formula": "Al(OH)4",
+        "charge": -1,
+        "count": 1
+      }
+    ],
     "NaBr": [
       {
         "formula": "Na",
@@ -2283,6 +6550,18 @@
       },
       {
         "formula": "Br",
+        "charge": -1,
+        "count": 1
+      }
+    ],
+    "NaBrO3": [
+      {
+        "formula": "Na",
+        "charge": 1,
+        "count": 1
+      },
+      {
+        "formula": "BrO3",
         "charge": -1,
         "count": 1
       }
@@ -2299,6 +6578,42 @@
         "count": 1
       }
     ],
+    "NaClO3": [
+      {
+        "formula": "Na",
+        "charge": 1,
+        "count": 1
+      },
+      {
+        "formula": "ClO3",
+        "charge": -1,
+        "count": 1
+      }
+    ],
+    "NaClO4": [
+      {
+        "formula": "Na",
+        "charge": 1,
+        "count": 1
+      },
+      {
+        "formula": "ClO4",
+        "charge": -1,
+        "count": 1
+      }
+    ],
+    "NaCr(OH)4": [
+      {
+        "formula": "Na",
+        "charge": 1,
+        "count": 1
+      },
+      {
+        "formula": "Cr(OH)4",
+        "charge": -1,
+        "count": 1
+      }
+    ],
     "NaF": [
       {
         "formula": "Na",
@@ -2307,6 +6622,30 @@
       },
       {
         "formula": "F",
+        "charge": -1,
+        "count": 1
+      }
+    ],
+    "NaGa(OH)4": [
+      {
+        "formula": "Na",
+        "charge": 1,
+        "count": 1
+      },
+      {
+        "formula": "Ga(OH)4",
+        "charge": -1,
+        "count": 1
+      }
+    ],
+    "NaH2PO4": [
+      {
+        "formula": "Na",
+        "charge": 1,
+        "count": 1
+      },
+      {
+        "formula": "H2PO4",
         "charge": -1,
         "count": 1
       }
@@ -2342,13 +6681,8 @@
         "count": 1
       },
       {
-        "formula": "H",
-        "charge": 1,
-        "count": 1
-      },
-      {
-        "formula": "SO4",
-        "charge": -2,
+        "formula": "HSO4",
+        "charge": -1,
         "count": 1
       }
     ],
@@ -2360,6 +6694,30 @@
       },
       {
         "formula": "I",
+        "charge": -1,
+        "count": 1
+      }
+    ],
+    "NaIO3": [
+      {
+        "formula": "Na",
+        "charge": 1,
+        "count": 1
+      },
+      {
+        "formula": "IO3",
+        "charge": -1,
+        "count": 1
+      }
+    ],
+    "NaNO2": [
+      {
+        "formula": "Na",
+        "charge": 1,
+        "count": 1
+      },
+      {
+        "formula": "NO2",
         "charge": -1,
         "count": 1
       }
@@ -2388,6 +6746,18 @@
         "count": 1
       }
     ],
+    "NaSCN": [
+      {
+        "formula": "Na",
+        "charge": 1,
+        "count": 1
+      },
+      {
+        "formula": "SCN",
+        "charge": -1,
+        "count": 1
+      }
+    ],
     "NH4Br": [
       {
         "formula": "NH4",
@@ -2396,6 +6766,18 @@
       },
       {
         "formula": "Br",
+        "charge": -1,
+        "count": 1
+      }
+    ],
+    "NH4C2H5COO": [
+      {
+        "formula": "NH4",
+        "charge": 1,
+        "count": 1
+      },
+      {
+        "formula": "C2H5COO",
         "charge": -1,
         "count": 1
       }
@@ -2424,6 +6806,30 @@
         "count": 1
       }
     ],
+    "NH4ClO3": [
+      {
+        "formula": "NH4",
+        "charge": 1,
+        "count": 1
+      },
+      {
+        "formula": "ClO3",
+        "charge": -1,
+        "count": 1
+      }
+    ],
+    "NH4ClO4": [
+      {
+        "formula": "NH4",
+        "charge": 1,
+        "count": 1
+      },
+      {
+        "formula": "ClO4",
+        "charge": -1,
+        "count": 1
+      }
+    ],
     "NH4F": [
       {
         "formula": "NH4",
@@ -2432,6 +6838,18 @@
       },
       {
         "formula": "F",
+        "charge": -1,
+        "count": 1
+      }
+    ],
+    "NH4HCOO": [
+      {
+        "formula": "NH4",
+        "charge": 1,
+        "count": 1
+      },
+      {
+        "formula": "HCOO",
         "charge": -1,
         "count": 1
       }
@@ -2448,6 +6866,18 @@
         "count": 1
       }
     ],
+    "NH4IO3": [
+      {
+        "formula": "NH4",
+        "charge": 1,
+        "count": 1
+      },
+      {
+        "formula": "IO3",
+        "charge": -1,
+        "count": 1
+      }
+    ],
     "NH4NO3": [
       {
         "formula": "NH4",
@@ -2460,6 +6890,66 @@
         "count": 1
       }
     ],
+    "NH4SCN": [
+      {
+        "formula": "NH4",
+        "charge": 1,
+        "count": 1
+      },
+      {
+        "formula": "SCN",
+        "charge": -1,
+        "count": 1
+      }
+    ],
+    "Ni(C2H5COO)2": [
+      {
+        "formula": "Ni",
+        "charge": 2,
+        "count": 1
+      },
+      {
+        "formula": "C2H5COO",
+        "charge": -1,
+        "count": 2
+      }
+    ],
+    "Ni(C3H7COO)2": [
+      {
+        "formula": "Ni",
+        "charge": 2,
+        "count": 1
+      },
+      {
+        "formula": "C3H7COO",
+        "charge": -1,
+        "count": 2
+      }
+    ],
+    "Ni(C4H9COO)2": [
+      {
+        "formula": "Ni",
+        "charge": 2,
+        "count": 1
+      },
+      {
+        "formula": "C4H9COO",
+        "charge": -1,
+        "count": 2
+      }
+    ],
+    "Ni(C5H11COO)2": [
+      {
+        "formula": "Ni",
+        "charge": 2,
+        "count": 1
+      },
+      {
+        "formula": "C5H11COO",
+        "charge": -1,
+        "count": 2
+      }
+    ],
     "Ni(CH3COO)2": [
       {
         "formula": "Ni",
@@ -2468,6 +6958,30 @@
       },
       {
         "formula": "CH3COO",
+        "charge": -1,
+        "count": 2
+      }
+    ],
+    "Ni(ClO3)2": [
+      {
+        "formula": "Ni",
+        "charge": 2,
+        "count": 1
+      },
+      {
+        "formula": "ClO3",
+        "charge": -1,
+        "count": 2
+      }
+    ],
+    "Ni(ClO4)2": [
+      {
+        "formula": "Ni",
+        "charge": 2,
+        "count": 1
+      },
+      {
+        "formula": "ClO4",
         "charge": -1,
         "count": 2
       }
@@ -2556,6 +7070,30 @@
         "count": 2
       }
     ],
+    "NiCO3": [
+      {
+        "formula": "Ni",
+        "charge": 2,
+        "count": 1
+      },
+      {
+        "formula": "CO3",
+        "charge": -2,
+        "count": 1
+      }
+    ],
+    "NiF2": [
+      {
+        "formula": "Ni",
+        "charge": 2,
+        "count": 1
+      },
+      {
+        "formula": "F",
+        "charge": -1,
+        "count": 2
+      }
+    ],
     "NiI2": [
       {
         "formula": "Ni",
@@ -2580,6 +7118,18 @@
         "count": 1
       }
     ],
+    "NiSiO3": [
+      {
+        "formula": "Ni",
+        "charge": 2,
+        "count": 1
+      },
+      {
+        "formula": "SiO3",
+        "charge": -2,
+        "count": 1
+      }
+    ],
     "NiSO4": [
       {
         "formula": "Ni",
@@ -2590,6 +7140,54 @@
         "formula": "SO4",
         "charge": -2,
         "count": 1
+      }
+    ],
+    "Pb(C2H5COO)2": [
+      {
+        "formula": "Pb",
+        "charge": 2,
+        "count": 1
+      },
+      {
+        "formula": "C2H5COO",
+        "charge": -1,
+        "count": 2
+      }
+    ],
+    "Pb(C3H7COO)2": [
+      {
+        "formula": "Pb",
+        "charge": 2,
+        "count": 1
+      },
+      {
+        "formula": "C3H7COO",
+        "charge": -1,
+        "count": 2
+      }
+    ],
+    "Pb(C4H9COO)2": [
+      {
+        "formula": "Pb",
+        "charge": 2,
+        "count": 1
+      },
+      {
+        "formula": "C4H9COO",
+        "charge": -1,
+        "count": 2
+      }
+    ],
+    "Pb(C5H11COO)2": [
+      {
+        "formula": "Pb",
+        "charge": 2,
+        "count": 1
+      },
+      {
+        "formula": "C5H11COO",
+        "charge": -1,
+        "count": 2
       }
     ],
     "Pb(CH3COO)2": [
@@ -2604,6 +7202,30 @@
         "count": 2
       }
     ],
+    "Pb(ClO3)2": [
+      {
+        "formula": "Pb",
+        "charge": 2,
+        "count": 1
+      },
+      {
+        "formula": "ClO3",
+        "charge": -1,
+        "count": 2
+      }
+    ],
+    "Pb(ClO4)2": [
+      {
+        "formula": "Pb",
+        "charge": 2,
+        "count": 1
+      },
+      {
+        "formula": "ClO4",
+        "charge": -1,
+        "count": 2
+      }
+    ],
     "Pb(HCOO)2": [
       {
         "formula": "Pb",
@@ -2612,6 +7234,18 @@
       },
       {
         "formula": "HCOO",
+        "charge": -1,
+        "count": 2
+      }
+    ],
+    "Pb(IO3)2": [
+      {
+        "formula": "Pb",
+        "charge": 2,
+        "count": 1
+      },
+      {
+        "formula": "IO3",
         "charge": -1,
         "count": 2
       }
@@ -2636,6 +7270,18 @@
       },
       {
         "formula": "OH",
+        "charge": -1,
+        "count": 2
+      }
+    ],
+    "Pb(SCN)2": [
+      {
+        "formula": "Pb",
+        "charge": 2,
+        "count": 1
+      },
+      {
+        "formula": "SCN",
         "charge": -1,
         "count": 2
       }
@@ -2724,6 +7370,18 @@
         "count": 2
       }
     ],
+    "PbHPO4": [
+      {
+        "formula": "Pb",
+        "charge": 2,
+        "count": 1
+      },
+      {
+        "formula": "HPO4",
+        "charge": -2,
+        "count": 1
+      }
+    ],
     "PbI2": [
       {
         "formula": "Pb",
@@ -2744,6 +7402,30 @@
       },
       {
         "formula": "S",
+        "charge": -2,
+        "count": 1
+      }
+    ],
+    "PbS2O3": [
+      {
+        "formula": "Pb",
+        "charge": 2,
+        "count": 1
+      },
+      {
+        "formula": "S2O3",
+        "charge": -2,
+        "count": 1
+      }
+    ],
+    "PbSiO3": [
+      {
+        "formula": "Pb",
+        "charge": 2,
+        "count": 1
+      },
+      {
+        "formula": "SiO3",
         "charge": -2,
         "count": 1
       }
@@ -2772,6 +7454,414 @@
         "count": 1
       }
     ],
+    "Rb2Be(OH)4": [
+      {
+        "formula": "Rb",
+        "charge": 1,
+        "count": 2
+      },
+      {
+        "formula": "Be(OH)4",
+        "charge": -2,
+        "count": 1
+      }
+    ],
+    "Rb2C2O4": [
+      {
+        "formula": "Rb",
+        "charge": 1,
+        "count": 2
+      },
+      {
+        "formula": "C2O4",
+        "charge": -2,
+        "count": 1
+      }
+    ],
+    "Rb2CO3": [
+      {
+        "formula": "Rb",
+        "charge": 1,
+        "count": 2
+      },
+      {
+        "formula": "CO3",
+        "charge": -2,
+        "count": 1
+      }
+    ],
+    "Rb2CrO4": [
+      {
+        "formula": "Rb",
+        "charge": 1,
+        "count": 2
+      },
+      {
+        "formula": "CrO4",
+        "charge": -2,
+        "count": 1
+      }
+    ],
+    "Rb2HPO4": [
+      {
+        "formula": "Rb",
+        "charge": 1,
+        "count": 2
+      },
+      {
+        "formula": "HPO4",
+        "charge": -2,
+        "count": 1
+      }
+    ],
+    "Rb2Pb(OH)4": [
+      {
+        "formula": "Rb",
+        "charge": 1,
+        "count": 2
+      },
+      {
+        "formula": "Pb(OH)4",
+        "charge": -2,
+        "count": 1
+      }
+    ],
+    "Rb2S": [
+      {
+        "formula": "Rb",
+        "charge": 1,
+        "count": 2
+      },
+      {
+        "formula": "S",
+        "charge": -2,
+        "count": 1
+      }
+    ],
+    "Rb2SiO3": [
+      {
+        "formula": "Rb",
+        "charge": 1,
+        "count": 2
+      },
+      {
+        "formula": "SiO3",
+        "charge": -2,
+        "count": 1
+      }
+    ],
+    "Rb2Sn(OH)4": [
+      {
+        "formula": "Rb",
+        "charge": 1,
+        "count": 2
+      },
+      {
+        "formula": "Sn(OH)4",
+        "charge": -2,
+        "count": 1
+      }
+    ],
+    "Rb2SO3": [
+      {
+        "formula": "Rb",
+        "charge": 1,
+        "count": 2
+      },
+      {
+        "formula": "SO3",
+        "charge": -2,
+        "count": 1
+      }
+    ],
+    "Rb2SO4": [
+      {
+        "formula": "Rb",
+        "charge": 1,
+        "count": 2
+      },
+      {
+        "formula": "SO4",
+        "charge": -2,
+        "count": 1
+      }
+    ],
+    "Rb2Zn(OH)4": [
+      {
+        "formula": "Rb",
+        "charge": 1,
+        "count": 2
+      },
+      {
+        "formula": "Zn(OH)4",
+        "charge": -2,
+        "count": 1
+      }
+    ],
+    "Rb3PO4": [
+      {
+        "formula": "Rb",
+        "charge": 1,
+        "count": 3
+      },
+      {
+        "formula": "PO4",
+        "charge": -3,
+        "count": 1
+      }
+    ],
+    "RbAl(OH)4": [
+      {
+        "formula": "Rb",
+        "charge": 1,
+        "count": 1
+      },
+      {
+        "formula": "Al(OH)4",
+        "charge": -1,
+        "count": 1
+      }
+    ],
+    "RbBr": [
+      {
+        "formula": "Rb",
+        "charge": 1,
+        "count": 1
+      },
+      {
+        "formula": "Br",
+        "charge": -1,
+        "count": 1
+      }
+    ],
+    "RbCl": [
+      {
+        "formula": "Rb",
+        "charge": 1,
+        "count": 1
+      },
+      {
+        "formula": "Cl",
+        "charge": -1,
+        "count": 1
+      }
+    ],
+    "RbClO3": [
+      {
+        "formula": "Rb",
+        "charge": 1,
+        "count": 1
+      },
+      {
+        "formula": "ClO3",
+        "charge": -1,
+        "count": 1
+      }
+    ],
+    "RbClO4": [
+      {
+        "formula": "Rb",
+        "charge": 1,
+        "count": 1
+      },
+      {
+        "formula": "ClO4",
+        "charge": -1,
+        "count": 1
+      }
+    ],
+    "RbCr(OH)4": [
+      {
+        "formula": "Rb",
+        "charge": 1,
+        "count": 1
+      },
+      {
+        "formula": "Cr(OH)4",
+        "charge": -1,
+        "count": 1
+      }
+    ],
+    "RbF": [
+      {
+        "formula": "Rb",
+        "charge": 1,
+        "count": 1
+      },
+      {
+        "formula": "F",
+        "charge": -1,
+        "count": 1
+      }
+    ],
+    "RbGa(OH)4": [
+      {
+        "formula": "Rb",
+        "charge": 1,
+        "count": 1
+      },
+      {
+        "formula": "Ga(OH)4",
+        "charge": -1,
+        "count": 1
+      }
+    ],
+    "RbH2PO4": [
+      {
+        "formula": "Rb",
+        "charge": 1,
+        "count": 1
+      },
+      {
+        "formula": "H2PO4",
+        "charge": -1,
+        "count": 1
+      }
+    ],
+    "RbHCO3": [
+      {
+        "formula": "Rb",
+        "charge": 1,
+        "count": 1
+      },
+      {
+        "formula": "HCO3",
+        "charge": -1,
+        "count": 1
+      }
+    ],
+    "RbHSO4": [
+      {
+        "formula": "Rb",
+        "charge": 1,
+        "count": 1
+      },
+      {
+        "formula": "HSO4",
+        "charge": -1,
+        "count": 1
+      }
+    ],
+    "RbI": [
+      {
+        "formula": "Rb",
+        "charge": 1,
+        "count": 1
+      },
+      {
+        "formula": "I",
+        "charge": -1,
+        "count": 1
+      }
+    ],
+    "RbNO2": [
+      {
+        "formula": "Rb",
+        "charge": 1,
+        "count": 1
+      },
+      {
+        "formula": "NO2",
+        "charge": -1,
+        "count": 1
+      }
+    ],
+    "RbNO3": [
+      {
+        "formula": "Rb",
+        "charge": 1,
+        "count": 1
+      },
+      {
+        "formula": "NO3",
+        "charge": -1,
+        "count": 1
+      }
+    ],
+    "RbOH": [
+      {
+        "formula": "Rb",
+        "charge": 1,
+        "count": 1
+      },
+      {
+        "formula": "OH",
+        "charge": -1,
+        "count": 1
+      }
+    ],
+    "RbSCN": [
+      {
+        "formula": "Rb",
+        "charge": 1,
+        "count": 1
+      },
+      {
+        "formula": "SCN",
+        "charge": -1,
+        "count": 1
+      }
+    ],
+    "Sn(ClO3)2": [
+      {
+        "formula": "Sn",
+        "charge": 2,
+        "count": 1
+      },
+      {
+        "formula": "ClO3",
+        "charge": -1,
+        "count": 2
+      }
+    ],
+    "Sn(ClO4)2": [
+      {
+        "formula": "Sn",
+        "charge": 2,
+        "count": 1
+      },
+      {
+        "formula": "ClO4",
+        "charge": -1,
+        "count": 2
+      }
+    ],
+    "Sn(NO3)2": [
+      {
+        "formula": "Sn",
+        "charge": 2,
+        "count": 1
+      },
+      {
+        "formula": "NO3",
+        "charge": -1,
+        "count": 2
+      }
+    ],
+    "Sn(OH)2": [
+      {
+        "formula": "Sn",
+        "charge": 2,
+        "count": 1
+      },
+      {
+        "formula": "OH",
+        "charge": -1,
+        "count": 2
+      }
+    ],
+    "Sn3(PO4)2": [
+      {
+        "formula": "Sn",
+        "charge": 2,
+        "count": 3
+      },
+      {
+        "formula": "PO4",
+        "charge": -3,
+        "count": 2
+      }
+    ],
     "SnBr2": [
       {
         "formula": "Sn",
@@ -2782,6 +7872,18 @@
         "formula": "Br",
         "charge": -1,
         "count": 2
+      }
+    ],
+    "SnC2O4": [
+      {
+        "formula": "Sn",
+        "charge": 2,
+        "count": 1
+      },
+      {
+        "formula": "C2O4",
+        "charge": -2,
+        "count": 1
       }
     ],
     "SnCl2": [
@@ -2796,6 +7898,42 @@
         "count": 2
       }
     ],
+    "SnF2": [
+      {
+        "formula": "Sn",
+        "charge": 2,
+        "count": 1
+      },
+      {
+        "formula": "F",
+        "charge": -1,
+        "count": 2
+      }
+    ],
+    "SnI2": [
+      {
+        "formula": "Sn",
+        "charge": 2,
+        "count": 1
+      },
+      {
+        "formula": "I",
+        "charge": -1,
+        "count": 2
+      }
+    ],
+    "SnS": [
+      {
+        "formula": "Sn",
+        "charge": 2,
+        "count": 1
+      },
+      {
+        "formula": "S",
+        "charge": -2,
+        "count": 1
+      }
+    ],
     "SnSO4": [
       {
         "formula": "Sn",
@@ -2806,6 +7944,66 @@
         "formula": "SO4",
         "charge": -2,
         "count": 1
+      }
+    ],
+    "Sr(C2H5COO)2": [
+      {
+        "formula": "Sr",
+        "charge": 2,
+        "count": 1
+      },
+      {
+        "formula": "C2H5COO",
+        "charge": -1,
+        "count": 2
+      }
+    ],
+    "Sr(C3H7COO)2": [
+      {
+        "formula": "Sr",
+        "charge": 2,
+        "count": 1
+      },
+      {
+        "formula": "C3H7COO",
+        "charge": -1,
+        "count": 2
+      }
+    ],
+    "Sr(C4H9COO)2": [
+      {
+        "formula": "Sr",
+        "charge": 2,
+        "count": 1
+      },
+      {
+        "formula": "C4H9COO",
+        "charge": -1,
+        "count": 2
+      }
+    ],
+    "Sr(C5H11COO)2": [
+      {
+        "formula": "Sr",
+        "charge": 2,
+        "count": 1
+      },
+      {
+        "formula": "C5H11COO",
+        "charge": -1,
+        "count": 2
+      }
+    ],
+    "Sr(C6H5COO)2": [
+      {
+        "formula": "Sr",
+        "charge": 2,
+        "count": 1
+      },
+      {
+        "formula": "C6H5COO",
+        "charge": -1,
+        "count": 2
       }
     ],
     "Sr(CH3COO)2": [
@@ -2820,6 +8018,42 @@
         "count": 2
       }
     ],
+    "Sr(ClO3)2": [
+      {
+        "formula": "Sr",
+        "charge": 2,
+        "count": 1
+      },
+      {
+        "formula": "ClO3",
+        "charge": -1,
+        "count": 2
+      }
+    ],
+    "Sr(ClO4)2": [
+      {
+        "formula": "Sr",
+        "charge": 2,
+        "count": 1
+      },
+      {
+        "formula": "ClO4",
+        "charge": -1,
+        "count": 2
+      }
+    ],
+    "Sr(HCO3)2": [
+      {
+        "formula": "Sr",
+        "charge": 2,
+        "count": 1
+      },
+      {
+        "formula": "HCO3",
+        "charge": -1,
+        "count": 2
+      }
+    ],
     "Sr(HCOO)2": [
       {
         "formula": "Sr",
@@ -2828,6 +8062,18 @@
       },
       {
         "formula": "HCOO",
+        "charge": -1,
+        "count": 2
+      }
+    ],
+    "Sr(IO3)2": [
+      {
+        "formula": "Sr",
+        "charge": 2,
+        "count": 1
+      },
+      {
+        "formula": "IO3",
         "charge": -1,
         "count": 2
       }
@@ -2852,6 +8098,18 @@
       },
       {
         "formula": "OH",
+        "charge": -1,
+        "count": 2
+      }
+    ],
+    "Sr(SCN)2": [
+      {
+        "formula": "Sr",
+        "charge": 2,
+        "count": 1
+      },
+      {
+        "formula": "SCN",
         "charge": -1,
         "count": 2
       }
@@ -2940,6 +8198,18 @@
         "count": 2
       }
     ],
+    "SrHPO4": [
+      {
+        "formula": "Sr",
+        "charge": 2,
+        "count": 1
+      },
+      {
+        "formula": "HPO4",
+        "charge": -2,
+        "count": 1
+      }
+    ],
     "SrI2": [
       {
         "formula": "Sr",
@@ -2950,6 +8220,30 @@
         "formula": "I",
         "charge": -1,
         "count": 2
+      }
+    ],
+    "SrS": [
+      {
+        "formula": "Sr",
+        "charge": 2,
+        "count": 1
+      },
+      {
+        "formula": "S",
+        "charge": -2,
+        "count": 1
+      }
+    ],
+    "SrSiO3": [
+      {
+        "formula": "Sr",
+        "charge": 2,
+        "count": 1
+      },
+      {
+        "formula": "SiO3",
+        "charge": -2,
+        "count": 1
       }
     ],
     "SrSO3": [
@@ -2976,6 +8270,222 @@
         "count": 1
       }
     ],
+    "Tl2C2O4": [
+      {
+        "formula": "Tl",
+        "charge": 1,
+        "count": 2
+      },
+      {
+        "formula": "C2O4",
+        "charge": -2,
+        "count": 1
+      }
+    ],
+    "Tl2CrO4": [
+      {
+        "formula": "Tl",
+        "charge": 1,
+        "count": 2
+      },
+      {
+        "formula": "CrO4",
+        "charge": -2,
+        "count": 1
+      }
+    ],
+    "Tl2S": [
+      {
+        "formula": "Tl",
+        "charge": 1,
+        "count": 2
+      },
+      {
+        "formula": "S",
+        "charge": -2,
+        "count": 1
+      }
+    ],
+    "Tl2SO4": [
+      {
+        "formula": "Tl",
+        "charge": 1,
+        "count": 2
+      },
+      {
+        "formula": "SO4",
+        "charge": -2,
+        "count": 1
+      }
+    ],
+    "Tl3PO4": [
+      {
+        "formula": "Tl",
+        "charge": 1,
+        "count": 3
+      },
+      {
+        "formula": "PO4",
+        "charge": -3,
+        "count": 1
+      }
+    ],
+    "TlBr": [
+      {
+        "formula": "Tl",
+        "charge": 1,
+        "count": 1
+      },
+      {
+        "formula": "Br",
+        "charge": -1,
+        "count": 1
+      }
+    ],
+    "TlCl": [
+      {
+        "formula": "Tl",
+        "charge": 1,
+        "count": 1
+      },
+      {
+        "formula": "Cl",
+        "charge": -1,
+        "count": 1
+      }
+    ],
+    "TlClO3": [
+      {
+        "formula": "Tl",
+        "charge": 1,
+        "count": 1
+      },
+      {
+        "formula": "ClO3",
+        "charge": -1,
+        "count": 1
+      }
+    ],
+    "TlClO4": [
+      {
+        "formula": "Tl",
+        "charge": 1,
+        "count": 1
+      },
+      {
+        "formula": "ClO4",
+        "charge": -1,
+        "count": 1
+      }
+    ],
+    "TlF": [
+      {
+        "formula": "Tl",
+        "charge": 1,
+        "count": 1
+      },
+      {
+        "formula": "F",
+        "charge": -1,
+        "count": 1
+      }
+    ],
+    "TlI": [
+      {
+        "formula": "Tl",
+        "charge": 1,
+        "count": 1
+      },
+      {
+        "formula": "I",
+        "charge": -1,
+        "count": 1
+      }
+    ],
+    "TlIO3": [
+      {
+        "formula": "Tl",
+        "charge": 1,
+        "count": 1
+      },
+      {
+        "formula": "IO3",
+        "charge": -1,
+        "count": 1
+      }
+    ],
+    "TlNO3": [
+      {
+        "formula": "Tl",
+        "charge": 1,
+        "count": 1
+      },
+      {
+        "formula": "NO3",
+        "charge": -1,
+        "count": 1
+      }
+    ],
+    "TlOH": [
+      {
+        "formula": "Tl",
+        "charge": 1,
+        "count": 1
+      },
+      {
+        "formula": "OH",
+        "charge": -1,
+        "count": 1
+      }
+    ],
+    "Zn(C2H5COO)2": [
+      {
+        "formula": "Zn",
+        "charge": 2,
+        "count": 1
+      },
+      {
+        "formula": "C2H5COO",
+        "charge": -1,
+        "count": 2
+      }
+    ],
+    "Zn(C3H7COO)2": [
+      {
+        "formula": "Zn",
+        "charge": 2,
+        "count": 1
+      },
+      {
+        "formula": "C3H7COO",
+        "charge": -1,
+        "count": 2
+      }
+    ],
+    "Zn(C4H9COO)2": [
+      {
+        "formula": "Zn",
+        "charge": 2,
+        "count": 1
+      },
+      {
+        "formula": "C4H9COO",
+        "charge": -1,
+        "count": 2
+      }
+    ],
+    "Zn(C5H11COO)2": [
+      {
+        "formula": "Zn",
+        "charge": 2,
+        "count": 1
+      },
+      {
+        "formula": "C5H11COO",
+        "charge": -1,
+        "count": 2
+      }
+    ],
     "Zn(CH3COO)2": [
       {
         "formula": "Zn",
@@ -2984,6 +8494,30 @@
       },
       {
         "formula": "CH3COO",
+        "charge": -1,
+        "count": 2
+      }
+    ],
+    "Zn(ClO3)2": [
+      {
+        "formula": "Zn",
+        "charge": 2,
+        "count": 1
+      },
+      {
+        "formula": "ClO3",
+        "charge": -1,
+        "count": 2
+      }
+    ],
+    "Zn(ClO4)2": [
+      {
+        "formula": "Zn",
+        "charge": 2,
+        "count": 1
+      },
+      {
+        "formula": "ClO4",
         "charge": -1,
         "count": 2
       }
@@ -3084,6 +8618,42 @@
         "count": 1
       }
     ],
+    "ZnCrO4": [
+      {
+        "formula": "Zn",
+        "charge": 2,
+        "count": 1
+      },
+      {
+        "formula": "CrO4",
+        "charge": -2,
+        "count": 1
+      }
+    ],
+    "ZnF2": [
+      {
+        "formula": "Zn",
+        "charge": 2,
+        "count": 1
+      },
+      {
+        "formula": "F",
+        "charge": -1,
+        "count": 2
+      }
+    ],
+    "ZnHPO4": [
+      {
+        "formula": "Zn",
+        "charge": 2,
+        "count": 1
+      },
+      {
+        "formula": "HPO4",
+        "charge": -2,
+        "count": 1
+      }
+    ],
     "ZnI2": [
       {
         "formula": "Zn",
@@ -3104,6 +8674,30 @@
       },
       {
         "formula": "S",
+        "charge": -2,
+        "count": 1
+      }
+    ],
+    "ZnSiO3": [
+      {
+        "formula": "Zn",
+        "charge": 2,
+        "count": 1
+      },
+      {
+        "formula": "SiO3",
+        "charge": -2,
+        "count": 1
+      }
+    ],
+    "ZnSO3": [
+      {
+        "formula": "Zn",
+        "charge": 2,
+        "count": 1
+      },
+      {
+        "formula": "SO3",
         "charge": -2,
         "count": 1
       }

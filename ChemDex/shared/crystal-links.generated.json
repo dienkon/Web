@@ -309,6 +309,9 @@
   "formula-AlI3": [
     "cod-8104000"
   ],
+  "formula-B": [
+    "nguyen-to-b"
+  ],
   "formula-Ba": [
     "nguyen-to-ba"
   ],
@@ -323,6 +326,12 @@
   ],
   "formula-BaO": [
     "chat-barium-oxide"
+  ],
+  "formula-Be": [
+    "nguyen-to-be"
+  ],
+  "formula-Bi": [
+    "nguyen-to-bi"
   ],
   "formula-Ca": [
     "nguyen-to-ca"
@@ -357,6 +366,9 @@
   "formula-CdS": [
     "chat-greenockite"
   ],
+  "formula-CePO4": [
+    "monazite"
+  ],
   "formula-Cl2": [
     "chat-solid-chlorine"
   ],
@@ -390,6 +402,9 @@
   "formula-CrBr3": [
     "chat-chromium-bromide"
   ],
+  "formula-Cs": [
+    "nguyen-to-cs"
+  ],
   "formula-Cu2O": [
     "chat-cuprite"
   ],
@@ -398,6 +413,9 @@
   ],
   "formula-CuSO4·5H2O": [
     "chat-chalcanthite"
+  ],
+  "formula-F2": [
+    "chat-solid-fluorine-alpha"
   ],
   "formula-FeBr2": [
     "chat-ferrous-bromide"
@@ -410,6 +428,18 @@
   ],
   "formula-FeO": [
     "chat-wustite-reference"
+  ],
+  "formula-Ga": [
+    "nguyen-to-ga"
+  ],
+  "formula-H3BO3": [
+    "chat-sassolite"
+  ],
+  "formula-HgS": [
+    "cinnabar"
+  ],
+  "formula-In": [
+    "nguyen-to-in"
   ],
   "formula-K": [
     "nguyen-to-k"
@@ -431,6 +461,9 @@
   ],
   "formula-KHCO3": [
     "chat-kalicinite"
+  ],
+  "formula-La": [
+    "nguyen-to-la"
   ],
   "formula-Li2CO3": [
     "chat-zabuyelite"
@@ -555,14 +588,26 @@
   "formula-PbSO4": [
     "chat-anglesite"
   ],
+  "formula-Rb": [
+    "nguyen-to-rb"
+  ],
+  "formula-Si": [
+    "nguyen-to-si"
+  ],
   "formula-SiO2": [
     "quartz"
   ],
   "formula-Sn": [
     "nguyen-to-sn"
   ],
+  "formula-SnO2": [
+    "cassiterite"
+  ],
   "formula-SnSO4": [
     "chat-tin-sulfate"
+  ],
+  "formula-Sr": [
+    "nguyen-to-sr"
   ],
   "formula-Sr(NO3)2": [
     "chat-strontium-nitrate"
@@ -588,6 +633,15 @@
   "formula-SrSO4": [
     "celestine"
   ],
+  "formula-Tl": [
+    "nguyen-to-tl"
+  ],
+  "formula-V": [
+    "nguyen-to-v"
+  ],
+  "formula-W": [
+    "nguyen-to-w"
+  ],
   "formula-ZnBr2": [
     "chat-zinc-bromide"
   ],
@@ -606,26 +660,20 @@
   "formula-ZnS": [
     "sphalerite"
   ],
-  "lab3d-478": [
+  "lab3d-label-NiSO4.6H2O": [
     "chat-retgersite"
   ],
-  "lab3d-479": [
+  "lab3d-label-FeSO4.7H2O": [
     "chat-melanterite"
   ],
-  "atom-Be": [
-    "nguyen-to-be"
+  "lab3d-label-CaF2": [
+    "fluorite"
   ],
-  "atom-B": [
-    "nguyen-to-b"
+  "lab3d-label-Ne": [
+    "chat-solid-neon"
   ],
   "atom-F": [
     "chat-solid-fluorine-alpha"
-  ],
-  "atom-Ne": [
-    "chat-solid-neon"
-  ],
-  "atom-Si": [
-    "nguyen-to-si"
   ],
   "atom-Cl": [
     "chat-solid-chlorine"
@@ -638,12 +686,6 @@
   ],
   "atom-Ti": [
     "nguyen-to-ti"
-  ],
-  "atom-V": [
-    "nguyen-to-v"
-  ],
-  "atom-Ga": [
-    "nguyen-to-ga"
   ],
   "atom-Ge": [
     "nguyen-to-ge"
@@ -659,12 +701,6 @@
   ],
   "atom-Kr": [
     "chat-solid-krypton"
-  ],
-  "atom-Rb": [
-    "nguyen-to-rb"
-  ],
-  "atom-Sr": [
-    "nguyen-to-sr"
   ],
   "atom-Y": [
     "nguyen-to-y"
@@ -690,9 +726,6 @@
   "atom-Pd": [
     "nguyen-to-pd"
   ],
-  "atom-In": [
-    "nguyen-to-in"
-  ],
   "atom-Sb": [
     "nguyen-to-sb"
   ],
@@ -704,12 +737,6 @@
   ],
   "atom-Xe": [
     "chat-solid-xenon"
-  ],
-  "atom-Cs": [
-    "nguyen-to-cs"
-  ],
-  "atom-La": [
-    "nguyen-to-la"
   ],
   "atom-Ce": [
     "nguyen-to-ce"
@@ -759,9 +786,6 @@
   "atom-Ta": [
     "nguyen-to-ta"
   ],
-  "atom-W": [
-    "nguyen-to-w"
-  ],
   "atom-Re": [
     "nguyen-to-re"
   ],
@@ -776,12 +800,6 @@
   ],
   "atom-Au": [
     "nguyen-to-au"
-  ],
-  "atom-Tl": [
-    "nguyen-to-tl"
-  ],
-  "atom-Bi": [
-    "nguyen-to-bi"
   ],
   "atom-Po": [
     "nguyen-to-po"

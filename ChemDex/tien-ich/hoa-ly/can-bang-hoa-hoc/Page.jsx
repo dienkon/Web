@@ -6,14 +6,9 @@ export default function Page() {
   useLayoutEffect(initialize, []);
   return (
     <>
-      <a
-        href="../../"
-        className="fixed top-4 left-4 md:top-6 md:left-6 z-50 flex items-center justify-center w-10 h-10 bg-white rounded-full shadow-[0_2px_10px_rgb(0,0,0,0.06)] border border-slate-100 text-slate-400 hover:text-slate-800 hover:scale-105 active:scale-95 transition-all duration-200"
-      >
-        <i className="fa-solid fa-arrow-left" />
-      </a>
+      
       <main className="w-full max-w-md">
-        <ToolBank />
+        <ToolBank title="Hằng số cân bằng (Kc, Kp)" />
         <div className="glass-effect rounded-[2rem] shadow-[0_8px_30px_rgb(0,0,0,0.04)] border border-white p-6 sm:p-8">
           <div className="space-y-4">
             <p className="text-xs text-slate-500 font-semibold mb-2">

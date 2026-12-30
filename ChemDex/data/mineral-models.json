@@ -14,7 +14,8 @@
       "sourceSearch": "https://rruff.info/Spodumene",
       "model": "/assets/periodic-table/minerals/spodumene.glb",
       "preview": "/assets/periodic-table/minerals/spodumene.png",
-      "disclaimer": "Mô hình hình thái tinh thể được ChemDex dựng bằng hình học: minh họa hình dáng, màu sắc gần đúng; không phải ảnh quét mẫu thật, không theo tỉ lệ và không biểu diễn tọa độ mạng tinh thể thực nghiệm."
+      "disclaimer": "Mô hình hình thái tinh thể được ChemDex dựng bằng hình học: minh họa hình dáng, màu sắc gần đúng; không phải ảnh quét mẫu thật, không theo tỉ lệ và không biểu diễn tọa độ mạng tinh thể thực nghiệm.",
+      "status": "pending"
     },
     {
       "available": true,
@@ -29,7 +30,8 @@
       "sourceSearch": "https://rruff.info/Beryl",
       "model": "/assets/periodic-table/minerals/beryl.glb",
       "preview": "/assets/periodic-table/minerals/beryl.png",
-      "disclaimer": "Mô hình hình thái tinh thể được ChemDex dựng bằng hình học: minh họa hình dáng, màu sắc gần đúng; không phải ảnh quét mẫu thật, không theo tỉ lệ và không biểu diễn tọa độ mạng tinh thể thực nghiệm."
+      "disclaimer": "Mô hình hình thái tinh thể được ChemDex dựng bằng hình học: minh họa hình dáng, màu sắc gần đúng; không phải ảnh quét mẫu thật, không theo tỉ lệ và không biểu diễn tọa độ mạng tinh thể thực nghiệm.",
+      "status": "pending"
     },
     {
       "available": true,
@@ -44,7 +46,8 @@
       "sourceSearch": "https://rruff.info/Borax",
       "model": "/assets/periodic-table/minerals/borax.glb",
       "preview": "/assets/periodic-table/minerals/borax.png",
-      "disclaimer": "Mô hình hình thái tinh thể được ChemDex dựng bằng hình học: minh họa hình dáng, màu sắc gần đúng; không phải ảnh quét mẫu thật, không theo tỉ lệ và không biểu diễn tọa độ mạng tinh thể thực nghiệm."
+      "disclaimer": "Mô hình hình thái tinh thể được ChemDex dựng bằng hình học: minh họa hình dáng, màu sắc gần đúng; không phải ảnh quét mẫu thật, không theo tỉ lệ và không biểu diễn tọa độ mạng tinh thể thực nghiệm.",
+      "status": "pending"
     },
     {
       "available": true,
@@ -59,7 +62,13 @@
       "sourceSearch": "https://rruff.info/Graphite",
       "model": "/assets/periodic-table/minerals/graphite.glb",
       "preview": "/assets/periodic-table/minerals/graphite.png",
-      "disclaimer": "Mô hình hình thái tinh thể được ChemDex dựng bằng hình học: minh họa hình dáng, màu sắc gần đúng; không phải ảnh quét mẫu thật, không theo tỉ lệ và không biểu diễn tọa độ mạng tinh thể thực nghiệm."
+      "disclaimer": "Mô hình hình thái tinh thể được ChemDex dựng bằng hình học: minh họa hình dáng, màu sắc gần đúng; không phải ảnh quét mẫu thật, không theo tỉ lệ và không biểu diễn tọa độ mạng tinh thể thực nghiệm.",
+      "status": "approved",
+      "surfaceNotes": "Các lớp phân cắt song song, cạnh gãy bậc thang, bề mặt nhờn ánh xám chì.",
+      "optics": "Ánh bán kim hơi nhờn, đục.",
+      "verifiedAngles": 6,
+      "verifiedDate": "2026-12-30",
+      "generator": "ChemDex custom mineral sculptor 2026-12"
     },
     {
       "available": true,
@@ -74,7 +83,13 @@
       "sourceSearch": "https://rruff.info/Fluorite",
       "model": "/assets/periodic-table/minerals/fluorite.glb",
       "preview": "/assets/periodic-table/minerals/fluorite.png",
-      "disclaimer": "Mô hình hình thái tinh thể được ChemDex dựng bằng hình học: minh họa hình dáng, màu sắc gần đúng; không phải ảnh quét mẫu thật, không theo tỉ lệ và không biểu diễn tọa độ mạng tinh thể thực nghiệm."
+      "disclaimer": "Mô hình hình thái tinh thể được ChemDex dựng bằng hình học: minh họa hình dáng, màu sắc gần đúng; không phải ảnh quét mẫu thật, không theo tỉ lệ và không biểu diễn tọa độ mạng tinh thể thực nghiệm.",
+      "status": "approved",
+      "surfaceNotes": "Mặt tinh thể có vùng ăn mòn vi mô xen kẽ cạnh sắc, phân vùng sắc độ xanh.",
+      "optics": "Ánh thủy tinh, bán trong suốt (chiết suất n ≈ 1,434).",
+      "verifiedAngles": 6,
+      "verifiedDate": "2026-12-30",
+      "generator": "ChemDex custom mineral sculptor 2026-12"
     },
     {
       "available": true,
@@ -89,7 +104,8 @@
       "sourceSearch": "https://rruff.info/Halite",
       "model": "/assets/periodic-table/minerals/halite.glb",
       "preview": "/assets/periodic-table/minerals/halite.png",
-      "disclaimer": "Mô hình hình thái tinh thể được ChemDex dựng bằng hình học: minh họa hình dáng, màu sắc gần đúng; không phải ảnh quét mẫu thật, không theo tỉ lệ và không biểu diễn tọa độ mạng tinh thể thực nghiệm."
+      "disclaimer": "Mô hình hình thái tinh thể được ChemDex dựng bằng hình học: minh họa hình dáng, màu sắc gần đúng; không phải ảnh quét mẫu thật, không theo tỉ lệ và không biểu diễn tọa độ mạng tinh thể thực nghiệm.",
+      "status": "pending"
     },
     {
       "available": true,
@@ -104,7 +120,8 @@
       "sourceSearch": "https://rruff.info/Magnesite",
       "model": "/assets/periodic-table/minerals/magnesite.glb",
       "preview": "/assets/periodic-table/minerals/magnesite.png",
-      "disclaimer": "Mô hình hình thái tinh thể được ChemDex dựng bằng hình học: minh họa hình dáng, màu sắc gần đúng; không phải ảnh quét mẫu thật, không theo tỉ lệ và không biểu diễn tọa độ mạng tinh thể thực nghiệm."
+      "disclaimer": "Mô hình hình thái tinh thể được ChemDex dựng bằng hình học: minh họa hình dáng, màu sắc gần đúng; không phải ảnh quét mẫu thật, không theo tỉ lệ và không biểu diễn tọa độ mạng tinh thể thực nghiệm.",
+      "status": "pending"
     },
     {
       "available": true,
@@ -119,7 +136,13 @@
       "sourceSearch": "https://rruff.info/Bauxite",
       "model": "/assets/periodic-table/minerals/bauxite.glb",
       "preview": "/assets/periodic-table/minerals/bauxite.png",
-      "disclaimer": "Mô hình hình thái tinh thể được ChemDex dựng bằng hình học: minh họa hình dáng, màu sắc gần đúng; không phải ảnh quét mẫu thật, không theo tỉ lệ và không biểu diễn tọa độ mạng tinh thể thực nghiệm."
+      "disclaimer": "Mô hình hình thái tinh thể được ChemDex dựng bằng hình học: minh họa hình dáng, màu sắc gần đúng; không phải ảnh quét mẫu thật, không theo tỉ lệ và không biểu diễn tọa độ mạng tinh thể thực nghiệm.",
+      "status": "approved",
+      "surfaceNotes": "Bề mặt sần sùi, rỗ khí nhỏ, nhiều hạt tròn kích thước 2–8 mm màu đỏ nâu, gỉ sắt và vàng đất.",
+      "optics": "Ánh đất mờ, đục hoàn toàn.",
+      "verifiedAngles": 6,
+      "verifiedDate": "2026-12-30",
+      "generator": "ChemDex custom mineral sculptor 2026-12"
     },
     {
       "available": true,
@@ -134,7 +157,13 @@
       "sourceSearch": "https://rruff.info/Quartz",
       "model": "/assets/periodic-table/minerals/quartz.glb",
       "preview": "/assets/periodic-table/minerals/quartz.png",
-      "disclaimer": "Mô hình hình thái tinh thể được ChemDex dựng bằng hình học: minh họa hình dáng, màu sắc gần đúng; không phải ảnh quét mẫu thật, không theo tỉ lệ và không biểu diễn tọa độ mạng tinh thể thực nghiệm."
+      "disclaimer": "Mô hình hình thái tinh thể được ChemDex dựng bằng hình học: minh họa hình dáng, màu sắc gần đúng; không phải ảnh quét mẫu thật, không theo tỉ lệ và không biểu diễn tọa độ mạng tinh thể thực nghiệm.",
+      "status": "approved",
+      "surfaceNotes": "Vân sinh trưởng ngang đặc trưng trên mặt lăng trụ, gốc trắng sữa chuyển dần trong suốt ở chóp.",
+      "optics": "Ánh thủy tinh mạnh, bán trong suốt đến trong suốt (chiết suất n ≈ 1,544).",
+      "verifiedAngles": 6,
+      "verifiedDate": "2026-12-30",
+      "generator": "ChemDex custom mineral sculptor 2026-12"
     },
     {
       "available": true,
@@ -149,7 +178,8 @@
       "sourceSearch": "https://rruff.info/Fluorapatite",
       "model": "/assets/periodic-table/minerals/apatite.glb",
       "preview": "/assets/periodic-table/minerals/apatite.png",
-      "disclaimer": "Mô hình hình thái tinh thể được ChemDex dựng bằng hình học: minh họa hình dáng, màu sắc gần đúng; không phải ảnh quét mẫu thật, không theo tỉ lệ và không biểu diễn tọa độ mạng tinh thể thực nghiệm."
+      "disclaimer": "Mô hình hình thái tinh thể được ChemDex dựng bằng hình học: minh họa hình dáng, màu sắc gần đúng; không phải ảnh quét mẫu thật, không theo tỉ lệ và không biểu diễn tọa độ mạng tinh thể thực nghiệm.",
+      "status": "pending"
     },
     {
       "available": true,
@@ -164,7 +194,13 @@
       "sourceSearch": "https://rruff.info/Sulfur",
       "model": "/assets/periodic-table/minerals/sulfur.glb",
       "preview": "/assets/periodic-table/minerals/sulfur.png",
-      "disclaimer": "Mô hình hình thái tinh thể được ChemDex dựng bằng hình học: minh họa hình dáng, màu sắc gần đúng; không phải ảnh quét mẫu thật, không theo tỉ lệ và không biểu diễn tọa độ mạng tinh thể thực nghiệm."
+      "disclaimer": "Mô hình hình thái tinh thể được ChemDex dựng bằng hình học: minh họa hình dáng, màu sắc gần đúng; không phải ảnh quét mẫu thật, không theo tỉ lệ và không biểu diễn tọa độ mạng tinh thể thực nghiệm.",
+      "status": "approved",
+      "surfaceNotes": "Tinh thể đa diện cắt đỉnh {001} dày đặc, sắc vàng trong sáng.",
+      "optics": "Ánh nhựa - thủy tinh, bán trong suốt (chiết suất n ≈ 1,96).",
+      "verifiedAngles": 6,
+      "verifiedDate": "2026-12-30",
+      "generator": "ChemDex custom mineral sculptor 2026-12"
     },
     {
       "available": true,
@@ -179,7 +215,8 @@
       "sourceSearch": "https://rruff.info/Sylvite",
       "model": "/assets/periodic-table/minerals/sylvite.glb",
       "preview": "/assets/periodic-table/minerals/sylvite.png",
-      "disclaimer": "Mô hình hình thái tinh thể được ChemDex dựng bằng hình học: minh họa hình dáng, màu sắc gần đúng; không phải ảnh quét mẫu thật, không theo tỉ lệ và không biểu diễn tọa độ mạng tinh thể thực nghiệm."
+      "disclaimer": "Mô hình hình thái tinh thể được ChemDex dựng bằng hình học: minh họa hình dáng, màu sắc gần đúng; không phải ảnh quét mẫu thật, không theo tỉ lệ và không biểu diễn tọa độ mạng tinh thể thực nghiệm.",
+      "status": "pending"
     },
     {
       "available": true,
@@ -194,7 +231,8 @@
       "sourceSearch": "https://rruff.info/Calcite",
       "model": "/assets/periodic-table/minerals/calcite.glb",
       "preview": "/assets/periodic-table/minerals/calcite.png",
-      "disclaimer": "Mô hình hình thái tinh thể được ChemDex dựng bằng hình học: minh họa hình dáng, màu sắc gần đúng; không phải ảnh quét mẫu thật, không theo tỉ lệ và không biểu diễn tọa độ mạng tinh thể thực nghiệm."
+      "disclaimer": "Mô hình hình thái tinh thể được ChemDex dựng bằng hình học: minh họa hình dáng, màu sắc gần đúng; không phải ảnh quét mẫu thật, không theo tỉ lệ và không biểu diễn tọa độ mạng tinh thể thực nghiệm.",
+      "status": "pending"
     },
     {
       "available": true,
@@ -209,7 +247,8 @@
       "sourceSearch": "https://rruff.info/Thortveitite",
       "model": "/assets/periodic-table/minerals/thortveitite.glb",
       "preview": "/assets/periodic-table/minerals/thortveitite.png",
-      "disclaimer": "Mô hình hình thái tinh thể được ChemDex dựng bằng hình học: minh họa hình dáng, màu sắc gần đúng; không phải ảnh quét mẫu thật, không theo tỉ lệ và không biểu diễn tọa độ mạng tinh thể thực nghiệm."
+      "disclaimer": "Mô hình hình thái tinh thể được ChemDex dựng bằng hình học: minh họa hình dáng, màu sắc gần đúng; không phải ảnh quét mẫu thật, không theo tỉ lệ và không biểu diễn tọa độ mạng tinh thể thực nghiệm.",
+      "status": "pending"
     },
     {
       "available": true,
@@ -224,7 +263,8 @@
       "sourceSearch": "https://rruff.info/Rutile",
       "model": "/assets/periodic-table/minerals/rutile.glb",
       "preview": "/assets/periodic-table/minerals/rutile.png",
-      "disclaimer": "Mô hình hình thái tinh thể được ChemDex dựng bằng hình học: minh họa hình dáng, màu sắc gần đúng; không phải ảnh quét mẫu thật, không theo tỉ lệ và không biểu diễn tọa độ mạng tinh thể thực nghiệm."
+      "disclaimer": "Mô hình hình thái tinh thể được ChemDex dựng bằng hình học: minh họa hình dáng, màu sắc gần đúng; không phải ảnh quét mẫu thật, không theo tỉ lệ và không biểu diễn tọa độ mạng tinh thể thực nghiệm.",
+      "status": "pending"
     },
     {
       "available": true,
@@ -239,7 +279,8 @@
       "sourceSearch": "https://rruff.info/Vanadinite",
       "model": "/assets/periodic-table/minerals/vanadinite.glb",
       "preview": "/assets/periodic-table/minerals/vanadinite.png",
-      "disclaimer": "Mô hình hình thái tinh thể được ChemDex dựng bằng hình học: minh họa hình dáng, màu sắc gần đúng; không phải ảnh quét mẫu thật, không theo tỉ lệ và không biểu diễn tọa độ mạng tinh thể thực nghiệm."
+      "disclaimer": "Mô hình hình thái tinh thể được ChemDex dựng bằng hình học: minh họa hình dáng, màu sắc gần đúng; không phải ảnh quét mẫu thật, không theo tỉ lệ và không biểu diễn tọa độ mạng tinh thể thực nghiệm.",
+      "status": "pending"
     },
     {
       "available": true,
@@ -254,7 +295,8 @@
       "sourceSearch": "https://rruff.info/Chromite",
       "model": "/assets/periodic-table/minerals/chromite.glb",
       "preview": "/assets/periodic-table/minerals/chromite.png",
-      "disclaimer": "Mô hình hình thái tinh thể được ChemDex dựng bằng hình học: minh họa hình dáng, màu sắc gần đúng; không phải ảnh quét mẫu thật, không theo tỉ lệ và không biểu diễn tọa độ mạng tinh thể thực nghiệm."
+      "disclaimer": "Mô hình hình thái tinh thể được ChemDex dựng bằng hình học: minh họa hình dáng, màu sắc gần đúng; không phải ảnh quét mẫu thật, không theo tỉ lệ và không biểu diễn tọa độ mạng tinh thể thực nghiệm.",
+      "status": "pending"
     },
     {
       "available": true,
@@ -269,7 +311,8 @@
       "sourceSearch": "https://rruff.info/Pyrolusite",
       "model": "/assets/periodic-table/minerals/pyrolusite.glb",
       "preview": "/assets/periodic-table/minerals/pyrolusite.png",
-      "disclaimer": "Mô hình hình thái tinh thể được ChemDex dựng bằng hình học: minh họa hình dáng, màu sắc gần đúng; không phải ảnh quét mẫu thật, không theo tỉ lệ và không biểu diễn tọa độ mạng tinh thể thực nghiệm."
+      "disclaimer": "Mô hình hình thái tinh thể được ChemDex dựng bằng hình học: minh họa hình dáng, màu sắc gần đúng; không phải ảnh quét mẫu thật, không theo tỉ lệ và không biểu diễn tọa độ mạng tinh thể thực nghiệm.",
+      "status": "pending"
     },
     {
       "available": true,
@@ -284,7 +327,13 @@
       "sourceSearch": "https://rruff.info/Hematite",
       "model": "/assets/periodic-table/minerals/hematite.glb",
       "preview": "/assets/periodic-table/minerals/hematite.png",
-      "disclaimer": "Mô hình hình thái tinh thể được ChemDex dựng bằng hình học: minh họa hình dáng, màu sắc gần đúng; không phải ảnh quét mẫu thật, không theo tỉ lệ và không biểu diễn tọa độ mạng tinh thể thực nghiệm."
+      "disclaimer": "Mô hình hình thái tinh thể được ChemDex dựng bằng hình học: minh họa hình dáng, màu sắc gần đúng; không phải ảnh quét mẫu thật, không theo tỉ lệ và không biểu diễn tọa độ mạng tinh thể thực nghiệm.",
+      "status": "approved",
+      "surfaceNotes": "Mặt phẳng ánh gương đen thép kèm bậc tăng trưởng hình học sắc nét.",
+      "optics": "Ánh kim sáng như gương, đục.",
+      "verifiedAngles": 6,
+      "verifiedDate": "2026-12-30",
+      "generator": "ChemDex custom mineral sculptor 2026-12"
     },
     {
       "available": true,
@@ -299,7 +348,8 @@
       "sourceSearch": "https://rruff.info/Cobaltite",
       "model": "/assets/periodic-table/minerals/cobaltite.glb",
       "preview": "/assets/periodic-table/minerals/cobaltite.png",
-      "disclaimer": "Mô hình hình thái tinh thể được ChemDex dựng bằng hình học: minh họa hình dáng, màu sắc gần đúng; không phải ảnh quét mẫu thật, không theo tỉ lệ và không biểu diễn tọa độ mạng tinh thể thực nghiệm."
+      "disclaimer": "Mô hình hình thái tinh thể được ChemDex dựng bằng hình học: minh họa hình dáng, màu sắc gần đúng; không phải ảnh quét mẫu thật, không theo tỉ lệ và không biểu diễn tọa độ mạng tinh thể thực nghiệm.",
+      "status": "pending"
     },
     {
       "available": true,
@@ -314,7 +364,8 @@
       "sourceSearch": "https://rruff.info/Pentlandite",
       "model": "/assets/periodic-table/minerals/pentlandite.glb",
       "preview": "/assets/periodic-table/minerals/pentlandite.png",
-      "disclaimer": "Mô hình hình thái tinh thể được ChemDex dựng bằng hình học: minh họa hình dáng, màu sắc gần đúng; không phải ảnh quét mẫu thật, không theo tỉ lệ và không biểu diễn tọa độ mạng tinh thể thực nghiệm."
+      "disclaimer": "Mô hình hình thái tinh thể được ChemDex dựng bằng hình học: minh họa hình dáng, màu sắc gần đúng; không phải ảnh quét mẫu thật, không theo tỉ lệ và không biểu diễn tọa độ mạng tinh thể thực nghiệm.",
+      "status": "pending"
     },
     {
       "available": true,
@@ -329,7 +380,8 @@
       "sourceSearch": "https://rruff.info/Chalcopyrite",
       "model": "/assets/periodic-table/minerals/chalcopyrite.glb",
       "preview": "/assets/periodic-table/minerals/chalcopyrite.png",
-      "disclaimer": "Mô hình hình thái tinh thể được ChemDex dựng bằng hình học: minh họa hình dáng, màu sắc gần đúng; không phải ảnh quét mẫu thật, không theo tỉ lệ và không biểu diễn tọa độ mạng tinh thể thực nghiệm."
+      "disclaimer": "Mô hình hình thái tinh thể được ChemDex dựng bằng hình học: minh họa hình dáng, màu sắc gần đúng; không phải ảnh quét mẫu thật, không theo tỉ lệ và không biểu diễn tọa độ mạng tinh thể thực nghiệm.",
+      "status": "pending"
     },
     {
       "available": true,
@@ -344,7 +396,8 @@
       "sourceSearch": "https://rruff.info/Sphalerite",
       "model": "/assets/periodic-table/minerals/sphalerite.glb",
       "preview": "/assets/periodic-table/minerals/sphalerite.png",
-      "disclaimer": "Mô hình hình thái tinh thể được ChemDex dựng bằng hình học: minh họa hình dáng, màu sắc gần đúng; không phải ảnh quét mẫu thật, không theo tỉ lệ và không biểu diễn tọa độ mạng tinh thể thực nghiệm."
+      "disclaimer": "Mô hình hình thái tinh thể được ChemDex dựng bằng hình học: minh họa hình dáng, màu sắc gần đúng; không phải ảnh quét mẫu thật, không theo tỉ lệ và không biểu diễn tọa độ mạng tinh thể thực nghiệm.",
+      "status": "pending"
     },
     {
       "available": true,
@@ -359,7 +412,8 @@
       "sourceSearch": "https://rruff.info/Germanite",
       "model": "/assets/periodic-table/minerals/germanite.glb",
       "preview": "/assets/periodic-table/minerals/germanite.png",
-      "disclaimer": "Mô hình hình thái tinh thể được ChemDex dựng bằng hình học: minh họa hình dáng, màu sắc gần đúng; không phải ảnh quét mẫu thật, không theo tỉ lệ và không biểu diễn tọa độ mạng tinh thể thực nghiệm."
+      "disclaimer": "Mô hình hình thái tinh thể được ChemDex dựng bằng hình học: minh họa hình dáng, màu sắc gần đúng; không phải ảnh quét mẫu thật, không theo tỉ lệ và không biểu diễn tọa độ mạng tinh thể thực nghiệm.",
+      "status": "pending"
     },
     {
       "available": true,
@@ -374,7 +428,8 @@
       "sourceSearch": "https://rruff.info/Arsenopyrite",
       "model": "/assets/periodic-table/minerals/arsenopyrite.glb",
       "preview": "/assets/periodic-table/minerals/arsenopyrite.png",
-      "disclaimer": "Mô hình hình thái tinh thể được ChemDex dựng bằng hình học: minh họa hình dáng, màu sắc gần đúng; không phải ảnh quét mẫu thật, không theo tỉ lệ và không biểu diễn tọa độ mạng tinh thể thực nghiệm."
+      "disclaimer": "Mô hình hình thái tinh thể được ChemDex dựng bằng hình học: minh họa hình dáng, màu sắc gần đúng; không phải ảnh quét mẫu thật, không theo tỉ lệ và không biểu diễn tọa độ mạng tinh thể thực nghiệm.",
+      "status": "pending"
     },
     {
       "available": true,
@@ -389,7 +444,8 @@
       "sourceSearch": "https://rruff.info/Clausthalite",
       "model": "/assets/periodic-table/minerals/clausthalite.glb",
       "preview": "/assets/periodic-table/minerals/clausthalite.png",
-      "disclaimer": "Mô hình hình thái tinh thể được ChemDex dựng bằng hình học: minh họa hình dáng, màu sắc gần đúng; không phải ảnh quét mẫu thật, không theo tỉ lệ và không biểu diễn tọa độ mạng tinh thể thực nghiệm."
+      "disclaimer": "Mô hình hình thái tinh thể được ChemDex dựng bằng hình học: minh họa hình dáng, màu sắc gần đúng; không phải ảnh quét mẫu thật, không theo tỉ lệ và không biểu diễn tọa độ mạng tinh thể thực nghiệm.",
+      "status": "pending"
     },
     {
       "available": true,
@@ -404,7 +460,8 @@
       "sourceSearch": "https://rruff.info/Lepidolite",
       "model": "/assets/periodic-table/minerals/lepidolite.glb",
       "preview": "/assets/periodic-table/minerals/lepidolite.png",
-      "disclaimer": "Mô hình hình thái tinh thể được ChemDex dựng bằng hình học: minh họa hình dáng, màu sắc gần đúng; không phải ảnh quét mẫu thật, không theo tỉ lệ và không biểu diễn tọa độ mạng tinh thể thực nghiệm."
+      "disclaimer": "Mô hình hình thái tinh thể được ChemDex dựng bằng hình học: minh họa hình dáng, màu sắc gần đúng; không phải ảnh quét mẫu thật, không theo tỉ lệ và không biểu diễn tọa độ mạng tinh thể thực nghiệm.",
+      "status": "pending"
     },
     {
       "available": true,
@@ -419,7 +476,8 @@
       "sourceSearch": "https://rruff.info/Celestine",
       "model": "/assets/periodic-table/minerals/celestine.glb",
       "preview": "/assets/periodic-table/minerals/celestine.png",
-      "disclaimer": "Mô hình hình thái tinh thể được ChemDex dựng bằng hình học: minh họa hình dáng, màu sắc gần đúng; không phải ảnh quét mẫu thật, không theo tỉ lệ và không biểu diễn tọa độ mạng tinh thể thực nghiệm."
+      "disclaimer": "Mô hình hình thái tinh thể được ChemDex dựng bằng hình học: minh họa hình dáng, màu sắc gần đúng; không phải ảnh quét mẫu thật, không theo tỉ lệ và không biểu diễn tọa độ mạng tinh thể thực nghiệm.",
+      "status": "pending"
     },
     {
       "available": true,
@@ -434,7 +492,8 @@
       "sourceSearch": "https://rruff.info/Xenotime-(Y)",
       "model": "/assets/periodic-table/minerals/xenotime.glb",
       "preview": "/assets/periodic-table/minerals/xenotime.png",
-      "disclaimer": "Mô hình hình thái tinh thể được ChemDex dựng bằng hình học: minh họa hình dáng, màu sắc gần đúng; không phải ảnh quét mẫu thật, không theo tỉ lệ và không biểu diễn tọa độ mạng tinh thể thực nghiệm."
+      "disclaimer": "Mô hình hình thái tinh thể được ChemDex dựng bằng hình học: minh họa hình dáng, màu sắc gần đúng; không phải ảnh quét mẫu thật, không theo tỉ lệ và không biểu diễn tọa độ mạng tinh thể thực nghiệm.",
+      "status": "pending"
     },
     {
       "available": true,
@@ -449,7 +508,8 @@
       "sourceSearch": "https://rruff.info/Zircon",
       "model": "/assets/periodic-table/minerals/zircon.glb",
       "preview": "/assets/periodic-table/minerals/zircon.png",
-      "disclaimer": "Mô hình hình thái tinh thể được ChemDex dựng bằng hình học: minh họa hình dáng, màu sắc gần đúng; không phải ảnh quét mẫu thật, không theo tỉ lệ và không biểu diễn tọa độ mạng tinh thể thực nghiệm."
+      "disclaimer": "Mô hình hình thái tinh thể được ChemDex dựng bằng hình học: minh họa hình dáng, màu sắc gần đúng; không phải ảnh quét mẫu thật, không theo tỉ lệ và không biểu diễn tọa độ mạng tinh thể thực nghiệm.",
+      "status": "pending"
     },
     {
       "available": true,
@@ -464,7 +524,8 @@
       "sourceSearch": "https://rruff.info/Columbite-(Fe)",
       "model": "/assets/periodic-table/minerals/columbite.glb",
       "preview": "/assets/periodic-table/minerals/columbite.png",
-      "disclaimer": "Mô hình hình thái tinh thể được ChemDex dựng bằng hình học: minh họa hình dáng, màu sắc gần đúng; không phải ảnh quét mẫu thật, không theo tỉ lệ và không biểu diễn tọa độ mạng tinh thể thực nghiệm."
+      "disclaimer": "Mô hình hình thái tinh thể được ChemDex dựng bằng hình học: minh họa hình dáng, màu sắc gần đúng; không phải ảnh quét mẫu thật, không theo tỉ lệ và không biểu diễn tọa độ mạng tinh thể thực nghiệm.",
+      "status": "pending"
     },
     {
       "available": true,
@@ -479,7 +540,8 @@
       "sourceSearch": "https://rruff.info/Molybdenite",
       "model": "/assets/periodic-table/minerals/molybdenite.glb",
       "preview": "/assets/periodic-table/minerals/molybdenite.png",
-      "disclaimer": "Mô hình hình thái tinh thể được ChemDex dựng bằng hình học: minh họa hình dáng, màu sắc gần đúng; không phải ảnh quét mẫu thật, không theo tỉ lệ và không biểu diễn tọa độ mạng tinh thể thực nghiệm."
+      "disclaimer": "Mô hình hình thái tinh thể được ChemDex dựng bằng hình học: minh họa hình dáng, màu sắc gần đúng; không phải ảnh quét mẫu thật, không theo tỉ lệ và không biểu diễn tọa độ mạng tinh thể thực nghiệm.",
+      "status": "pending"
     },
     {
       "available": true,
@@ -494,7 +556,8 @@
       "sourceSearch": "https://rruff.info/Laurite",
       "model": "/assets/periodic-table/minerals/laurite.glb",
       "preview": "/assets/periodic-table/minerals/laurite.png",
-      "disclaimer": "Mô hình hình thái tinh thể được ChemDex dựng bằng hình học: minh họa hình dáng, màu sắc gần đúng; không phải ảnh quét mẫu thật, không theo tỉ lệ và không biểu diễn tọa độ mạng tinh thể thực nghiệm."
+      "disclaimer": "Mô hình hình thái tinh thể được ChemDex dựng bằng hình học: minh họa hình dáng, màu sắc gần đúng; không phải ảnh quét mẫu thật, không theo tỉ lệ và không biểu diễn tọa độ mạng tinh thể thực nghiệm.",
+      "status": "pending"
     },
     {
       "available": true,
@@ -509,7 +572,8 @@
       "sourceSearch": "https://rruff.info/Platinum",
       "model": "/assets/periodic-table/minerals/native-platinum.glb",
       "preview": "/assets/periodic-table/minerals/native-platinum.png",
-      "disclaimer": "Mô hình hình thái tinh thể được ChemDex dựng bằng hình học: minh họa hình dáng, màu sắc gần đúng; không phải ảnh quét mẫu thật, không theo tỉ lệ và không biểu diễn tọa độ mạng tinh thể thực nghiệm."
+      "disclaimer": "Mô hình hình thái tinh thể được ChemDex dựng bằng hình học: minh họa hình dáng, màu sắc gần đúng; không phải ảnh quét mẫu thật, không theo tỉ lệ và không biểu diễn tọa độ mạng tinh thể thực nghiệm.",
+      "status": "pending"
     },
     {
       "available": true,
@@ -524,7 +588,13 @@
       "sourceSearch": "https://rruff.info/Acanthite",
       "model": "/assets/periodic-table/minerals/acanthite.glb",
       "preview": "/assets/periodic-table/minerals/acanthite.png",
-      "disclaimer": "Mô hình hình thái tinh thể được ChemDex dựng bằng hình học: minh họa hình dáng, màu sắc gần đúng; không phải ảnh quét mẫu thật, không theo tỉ lệ và không biểu diễn tọa độ mạng tinh thể thực nghiệm."
+      "disclaimer": "Mô hình hình thái tinh thể được ChemDex dựng bằng hình học: minh họa hình dáng, màu sắc gần đúng; không phải ảnh quét mẫu thật, không theo tỉ lệ và không biểu diễn tọa độ mạng tinh thể thực nghiệm.",
+      "status": "approved",
+      "surfaceNotes": "Bề mặt kim loại xám đen gồ ghề, hốc vi tinh thể, ánh xám xanh nhẹ trên cạnh.",
+      "optics": "Ánh kim mờ đến bán kim, đục hoàn toàn.",
+      "verifiedAngles": 6,
+      "verifiedDate": "2026-12-30",
+      "generator": "ChemDex custom mineral sculptor 2026-12"
     },
     {
       "available": true,
@@ -539,7 +609,8 @@
       "sourceSearch": "https://rruff.info/Cassiterite",
       "model": "/assets/periodic-table/minerals/cassiterite.glb",
       "preview": "/assets/periodic-table/minerals/cassiterite.png",
-      "disclaimer": "Mô hình hình thái tinh thể được ChemDex dựng bằng hình học: minh họa hình dáng, màu sắc gần đúng; không phải ảnh quét mẫu thật, không theo tỉ lệ và không biểu diễn tọa độ mạng tinh thể thực nghiệm."
+      "disclaimer": "Mô hình hình thái tinh thể được ChemDex dựng bằng hình học: minh họa hình dáng, màu sắc gần đúng; không phải ảnh quét mẫu thật, không theo tỉ lệ và không biểu diễn tọa độ mạng tinh thể thực nghiệm.",
+      "status": "pending"
     },
     {
       "available": true,
@@ -554,7 +625,8 @@
       "sourceSearch": "https://rruff.info/Stibnite",
       "model": "/assets/periodic-table/minerals/stibnite.glb",
       "preview": "/assets/periodic-table/minerals/stibnite.png",
-      "disclaimer": "Mô hình hình thái tinh thể được ChemDex dựng bằng hình học: minh họa hình dáng, màu sắc gần đúng; không phải ảnh quét mẫu thật, không theo tỉ lệ và không biểu diễn tọa độ mạng tinh thể thực nghiệm."
+      "disclaimer": "Mô hình hình thái tinh thể được ChemDex dựng bằng hình học: minh họa hình dáng, màu sắc gần đúng; không phải ảnh quét mẫu thật, không theo tỉ lệ và không biểu diễn tọa độ mạng tinh thể thực nghiệm.",
+      "status": "pending"
     },
     {
       "available": true,
@@ -569,7 +641,8 @@
       "sourceSearch": "https://rruff.info/Calaverite",
       "model": "/assets/periodic-table/minerals/calaverite.glb",
       "preview": "/assets/periodic-table/minerals/calaverite.png",
-      "disclaimer": "Mô hình hình thái tinh thể được ChemDex dựng bằng hình học: minh họa hình dáng, màu sắc gần đúng; không phải ảnh quét mẫu thật, không theo tỉ lệ và không biểu diễn tọa độ mạng tinh thể thực nghiệm."
+      "disclaimer": "Mô hình hình thái tinh thể được ChemDex dựng bằng hình học: minh họa hình dáng, màu sắc gần đúng; không phải ảnh quét mẫu thật, không theo tỉ lệ và không biểu diễn tọa độ mạng tinh thể thực nghiệm.",
+      "status": "pending"
     },
     {
       "available": true,
@@ -584,7 +657,8 @@
       "sourceSearch": "https://rruff.info/Pollucite",
       "model": "/assets/periodic-table/minerals/pollucite.glb",
       "preview": "/assets/periodic-table/minerals/pollucite.png",
-      "disclaimer": "Mô hình hình thái tinh thể được ChemDex dựng bằng hình học: minh họa hình dáng, màu sắc gần đúng; không phải ảnh quét mẫu thật, không theo tỉ lệ và không biểu diễn tọa độ mạng tinh thể thực nghiệm."
+      "disclaimer": "Mô hình hình thái tinh thể được ChemDex dựng bằng hình học: minh họa hình dáng, màu sắc gần đúng; không phải ảnh quét mẫu thật, không theo tỉ lệ và không biểu diễn tọa độ mạng tinh thể thực nghiệm.",
+      "status": "pending"
     },
     {
       "available": true,
@@ -599,7 +673,8 @@
       "sourceSearch": "https://rruff.info/Barite",
       "model": "/assets/periodic-table/minerals/barite.glb",
       "preview": "/assets/periodic-table/minerals/barite.png",
-      "disclaimer": "Mô hình hình thái tinh thể được ChemDex dựng bằng hình học: minh họa hình dáng, màu sắc gần đúng; không phải ảnh quét mẫu thật, không theo tỉ lệ và không biểu diễn tọa độ mạng tinh thể thực nghiệm."
+      "disclaimer": "Mô hình hình thái tinh thể được ChemDex dựng bằng hình học: minh họa hình dáng, màu sắc gần đúng; không phải ảnh quét mẫu thật, không theo tỉ lệ và không biểu diễn tọa độ mạng tinh thể thực nghiệm.",
+      "status": "pending"
     },
     {
       "available": true,
@@ -614,7 +689,8 @@
       "sourceSearch": "https://rruff.info/Monazite-(Ce)",
       "model": "/assets/periodic-table/minerals/monazite.glb",
       "preview": "/assets/periodic-table/minerals/monazite.png",
-      "disclaimer": "Mô hình hình thái tinh thể được ChemDex dựng bằng hình học: minh họa hình dáng, màu sắc gần đúng; không phải ảnh quét mẫu thật, không theo tỉ lệ và không biểu diễn tọa độ mạng tinh thể thực nghiệm."
+      "disclaimer": "Mô hình hình thái tinh thể được ChemDex dựng bằng hình học: minh họa hình dáng, màu sắc gần đúng; không phải ảnh quét mẫu thật, không theo tỉ lệ và không biểu diễn tọa độ mạng tinh thể thực nghiệm.",
+      "status": "pending"
     },
     {
       "available": true,
@@ -629,7 +705,8 @@
       "sourceSearch": "https://rruff.info/Tantalite-(Fe)",
       "model": "/assets/periodic-table/minerals/tantalite.glb",
       "preview": "/assets/periodic-table/minerals/tantalite.png",
-      "disclaimer": "Mô hình hình thái tinh thể được ChemDex dựng bằng hình học: minh họa hình dáng, màu sắc gần đúng; không phải ảnh quét mẫu thật, không theo tỉ lệ và không biểu diễn tọa độ mạng tinh thể thực nghiệm."
+      "disclaimer": "Mô hình hình thái tinh thể được ChemDex dựng bằng hình học: minh họa hình dáng, màu sắc gần đúng; không phải ảnh quét mẫu thật, không theo tỉ lệ và không biểu diễn tọa độ mạng tinh thể thực nghiệm.",
+      "status": "pending"
     },
     {
       "available": true,
@@ -644,7 +721,8 @@
       "sourceSearch": "https://rruff.info/Scheelite",
       "model": "/assets/periodic-table/minerals/scheelite.glb",
       "preview": "/assets/periodic-table/minerals/scheelite.png",
-      "disclaimer": "Mô hình hình thái tinh thể được ChemDex dựng bằng hình học: minh họa hình dáng, màu sắc gần đúng; không phải ảnh quét mẫu thật, không theo tỉ lệ và không biểu diễn tọa độ mạng tinh thể thực nghiệm."
+      "disclaimer": "Mô hình hình thái tinh thể được ChemDex dựng bằng hình học: minh họa hình dáng, màu sắc gần đúng; không phải ảnh quét mẫu thật, không theo tỉ lệ và không biểu diễn tọa độ mạng tinh thể thực nghiệm.",
+      "status": "pending"
     },
     {
       "available": true,
@@ -659,7 +737,13 @@
       "sourceSearch": "https://rruff.info/Gold",
       "model": "/assets/periodic-table/minerals/native-gold.glb",
       "preview": "/assets/periodic-table/minerals/native-gold.png",
-      "disclaimer": "Mô hình hình thái tinh thể được ChemDex dựng bằng hình học: minh họa hình dáng, màu sắc gần đúng; không phải ảnh quét mẫu thật, không theo tỉ lệ và không biểu diễn tọa độ mạng tinh thể thực nghiệm."
+      "disclaimer": "Mô hình hình thái tinh thể được ChemDex dựng bằng hình học: minh họa hình dáng, màu sắc gần đúng; không phải ảnh quét mẫu thật, không theo tỉ lệ và không biểu diễn tọa độ mạng tinh thể thực nghiệm.",
+      "status": "approved",
+      "surfaceNotes": "Các phiến bát diện dẹt xếp chồng, có rãnh và hốc tự nhiên.",
+      "optics": "Ánh kim vàng 24K đặc trưng, phản xạ cao.",
+      "verifiedAngles": 6,
+      "verifiedDate": "2026-12-30",
+      "generator": "ChemDex custom mineral sculptor 2026-12"
     },
     {
       "available": true,
@@ -674,7 +758,8 @@
       "sourceSearch": "https://rruff.info/Cinnabar",
       "model": "/assets/periodic-table/minerals/cinnabar.glb",
       "preview": "/assets/periodic-table/minerals/cinnabar.png",
-      "disclaimer": "Mô hình hình thái tinh thể được ChemDex dựng bằng hình học: minh họa hình dáng, màu sắc gần đúng; không phải ảnh quét mẫu thật, không theo tỉ lệ và không biểu diễn tọa độ mạng tinh thể thực nghiệm."
+      "disclaimer": "Mô hình hình thái tinh thể được ChemDex dựng bằng hình học: minh họa hình dáng, màu sắc gần đúng; không phải ảnh quét mẫu thật, không theo tỉ lệ và không biểu diễn tọa độ mạng tinh thể thực nghiệm.",
+      "status": "pending"
     },
     {
       "available": true,
@@ -689,7 +774,13 @@
       "sourceSearch": "https://rruff.info/Galena",
       "model": "/assets/periodic-table/minerals/galena.glb",
       "preview": "/assets/periodic-table/minerals/galena.png",
-      "disclaimer": "Mô hình hình thái tinh thể được ChemDex dựng bằng hình học: minh họa hình dáng, màu sắc gần đúng; không phải ảnh quét mẫu thật, không theo tỉ lệ và không biểu diễn tọa độ mạng tinh thể thực nghiệm."
+      "disclaimer": "Mô hình hình thái tinh thể được ChemDex dựng bằng hình học: minh họa hình dáng, màu sắc gần đúng; không phải ảnh quét mẫu thật, không theo tỉ lệ và không biểu diễn tọa độ mạng tinh thể thực nghiệm.",
+      "status": "approved",
+      "surfaceNotes": "Mặt phân cắt bậc thang sắc nét, cạnh sứt nhẹ, đi kèm tinh thể pyrite vàng ánh đồng trong khe.",
+      "optics": "Ánh kim bạc chì sáng rõ, đục hoàn toàn.",
+      "verifiedAngles": 6,
+      "verifiedDate": "2026-12-30",
+      "generator": "ChemDex custom mineral sculptor 2026-12"
     },
     {
       "available": true,
@@ -704,7 +795,8 @@
       "sourceSearch": "https://rruff.info/Bismuthinite",
       "model": "/assets/periodic-table/minerals/bismuthinite.glb",
       "preview": "/assets/periodic-table/minerals/bismuthinite.png",
-      "disclaimer": "Mô hình hình thái tinh thể được ChemDex dựng bằng hình học: minh họa hình dáng, màu sắc gần đúng; không phải ảnh quét mẫu thật, không theo tỉ lệ và không biểu diễn tọa độ mạng tinh thể thực nghiệm."
+      "disclaimer": "Mô hình hình thái tinh thể được ChemDex dựng bằng hình học: minh họa hình dáng, màu sắc gần đúng; không phải ảnh quét mẫu thật, không theo tỉ lệ và không biểu diễn tọa độ mạng tinh thể thực nghiệm.",
+      "status": "pending"
     },
     {
       "available": true,
@@ -719,7 +811,8 @@
       "sourceSearch": "https://rruff.info/Uraninite",
       "model": "/assets/periodic-table/minerals/uraninite.glb",
       "preview": "/assets/periodic-table/minerals/uraninite.png",
-      "disclaimer": "Mô hình hình thái tinh thể được ChemDex dựng bằng hình học: minh họa hình dáng, màu sắc gần đúng; không phải ảnh quét mẫu thật, không theo tỉ lệ và không biểu diễn tọa độ mạng tinh thể thực nghiệm."
+      "disclaimer": "Mô hình hình thái tinh thể được ChemDex dựng bằng hình học: minh họa hình dáng, màu sắc gần đúng; không phải ảnh quét mẫu thật, không theo tỉ lệ và không biểu diễn tọa độ mạng tinh thể thực nghiệm.",
+      "status": "pending"
     },
     {
       "available": true,
@@ -734,7 +827,8 @@
       "sourceSearch": "https://rruff.info/Thorite",
       "model": "/assets/periodic-table/minerals/thorite.glb",
       "preview": "/assets/periodic-table/minerals/thorite.png",
-      "disclaimer": "Mô hình hình thái tinh thể được ChemDex dựng bằng hình học: minh họa hình dáng, màu sắc gần đúng; không phải ảnh quét mẫu thật, không theo tỉ lệ và không biểu diễn tọa độ mạng tinh thể thực nghiệm."
+      "disclaimer": "Mô hình hình thái tinh thể được ChemDex dựng bằng hình học: minh họa hình dáng, màu sắc gần đúng; không phải ảnh quét mẫu thật, không theo tỉ lệ và không biểu diễn tọa độ mạng tinh thể thực nghiệm.",
+      "status": "pending"
     }
   ]
 }

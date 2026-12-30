@@ -225,7 +225,7 @@ function planFreeIronNailCopper(vessel: VesselState, language: Language) {
   for (const row of vessel.contents) {
     if (row.moles <= 1e-9 || (row.location && row.location !== 'bulk')) continue;
     const phase = row.phase ?? row.state;
-    if (phase === 's' && row.formula === 'Fe (nail)' && row.mass_g > 1e-6) {
+    if (phase === 's' && (row.formula === 'Fe (nail)' || (row.formula === 'Fe' && vessel.preparedSolidProfiles?.Fe)) && row.mass_g > 1e-6) {
       hasNail = true;
     } else if (phase === 'aq' && sameMolecularFormula(row.formula, 'CuSO4')) {
       hasCopperSulfate = true;
@@ -773,7 +773,7 @@ export interface AppState {
   setTimeScale: (scale: number) => void;
 
   mixSubstances: (targetId: string, newChemical: string, addedVolume_ml?: number, onAccepted?: () => void,
-    options?: { catalogPhase?: 's'|'l'|'g'|'aq'; revealInspector?: boolean; doseId?: number; isFirstSlice?: boolean; isFinalSlice?: boolean; reactionSource?: 'manual' | 'chained' | 'gas_tube' }) => Promise<void>;
+    options?: { benchPiece?: PendingBenchDrop['piece']; catalogPhase?: 's'|'l'|'g'|'aq'; revealInspector?: boolean; doseId?: number; isFirstSlice?: boolean; isFinalSlice?: boolean; reactionSource?: 'manual' | 'chained' | 'gas_tube' }) => Promise<void>;
   pourVessel: (fromId: string, toId: string, customAmount_ml?: number, options?: { revealInspector?: boolean }) => Promise<void>;
   resetWorkbench: () => void;
 }
@@ -939,6 +939,9 @@ export const useAppStore = create<AppState>((set, get) => {
   };
   const movingStockReceiver = (state: AppState, targetId: string) => !!state.draggingVesselId
     && moveCarriedVesselIds({ ...state, moveMode: true }).has(targetId);
+  // Two asynchronous resolutions against one old receiver can overwrite one another.
+  const landingByVessel = new Map<string,Promise<boolean>>();
+  const landingIds = new Set<string>();
   const animatedDoses = new AnimatedDoseQueue(
     async job => {
       resolvingStockReceivers.set(job.id, job.targetId);
@@ -6121,152 +6124,67 @@ export const useAppStore = create<AppState>((set, get) => {
       return true;
     },
     dropBenchSpecimenToVessel: async (pieceId, vesselId, options) => {
-      const state = get();
-      const prep = state.benchPrep;
+      const state = get(), prep = state.benchPrep, target = state.vessels[vesselId];
       const piece = prep?.pieces.find(p => p.id === pieceId);
-      const target = state.vessels[vesselId];
-      if (!prep || !piece || !target) return false;
-      if (target.isShattered || target.isSealed) {
-        get().showToast(uiText('Không thể thả mẫu vào bình đang đậy nút kín hoặc đã vỡ.'), 'warning');
+      if (!prep || !piece || !target || vesselId.startsWith('lesson_vessel_') || state.instrumentRinse?.bottleId===vesselId) return false;
+      if (target.isShattered || target.isSealed || stockReceiverProblem(target,'solid')) {
+        state.showToast(uiText('Không thể thả mẫu vào dụng cụ này.'), 'warning');
         return false;
       }
-      const remainingPieces = prep.pieces.filter(p => p.id !== pieceId);
-      const nextPrep = remainingPieces.length > 0
-        ? {
-            ...prep,
-            pieces: remainingPieces,
-            selectedPieceId: remainingPieces[remainingPieces.length - 1].id,
-          }
-        : null;
-
-      if (options?.animated) {
-        const startWorldPos: [number, number, number] = options.startWorldPos ?? [
-          prep.position[0] + piece.localOffset[0],
-          prep.position[1] + 0.14,
-          prep.position[2] + piece.localOffset[1],
-        ];
-        const drop: PendingBenchDrop = {
-          id: `drop_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
-          piece: {
-            ...piece,
-            localOffset: [...piece.localOffset],
-            polygon: piece.polygon ? piece.polygon.map(pt => [...pt] as [number, number]) : undefined,
-            cutEdges: piece.cutEdges ? [...piece.cutEdges] : undefined,
-          },
-          startWorldPos,
-          targetVesselId: vesselId,
-          createdAt_ms: Date.now(),
-        };
-        set(s => ({
-          draggingPrepPieceId: null,
-          isPrepInteracting: false,
-          benchPrep: nextPrep,
-          benchPrepHudOpen: nextPrep ? s.benchPrepHudOpen : false,
-          pendingBenchDrops: [...s.pendingBenchDrops, drop],
-        }));
-        labSound.playTap();
-        return true;
-      }
-
-      const preserveCustomShape = piece.shape !== 'block' && piece.shape !== 'straight' && piece.bendAmount > 0;
-      const preparedProfile: PreparedSolidProfile = {
-        shape: piece.shape,
-        bendAmount: piece.bendAmount,
-        polygon: piece.polygon ? piece.polygon.map(pt => [...pt] as [number, number]) : undefined,
-        cutEdges: piece.cutEdges ? [...piece.cutEdges] : undefined,
-        thicknessRatio: piece.thicknessRatio,
-        lengthScale: piece.lengthScale,
-        cutCount: piece.cutCount,
-        freshCutAt_ms: piece.freshCutAt_ms,
+      const pieces = prep.pieces.filter(p => p.id !== pieceId);
+      // Undo must never resurrect a piece already delivered to the glass.
+      const nextPrep = pieces.length ? {...prep, pieces, selectedPieceId:pieces.at(-1)!.id, undoStack:[]} : null;
+      const drop: PendingBenchDrop = {
+        id:'drop_'+Date.now()+'_'+Math.random().toString(36).slice(2,8),
+        piece, targetVesselId:vesselId, createdAt_ms:Date.now(), trayPosition:prep.position,
+        direct:!options?.animated,
+        startWorldPos:options?.startWorldPos ?? [prep.position[0]+piece.localOffset[0],prep.position[1]+.14,prep.position[2]+piece.localOffset[1]],
       };
-      set(s => {
-        const curTarget = s.vessels[vesselId];
-        const nextVessels = curTarget
-          ? {
-              ...s.vessels,
-              [vesselId]: {
-                ...curTarget,
-                ...(preserveCustomShape
-                  ? {
-                      customSolidShapes: {
-                        ...(curTarget.customSolidShapes ?? {}),
-                        [piece.formula]: { shape: piece.shape, bendAmount: piece.bendAmount },
-                      },
-                    }
-                  : {}),
-                preparedSolidProfiles: {
-                  ...(curTarget.preparedSolidProfiles ?? {}),
-                  [piece.formula]: preparedProfile,
-                },
-              },
-            }
-          : s.vessels;
-        return {
-          vessels: nextVessels,
-          draggingPrepPieceId: null,
-          isPrepInteracting: false,
-          benchPrep: nextPrep,
-          benchPrepHudOpen: nextPrep ? s.benchPrepHudOpen : false,
-        };
-      });
-      await get().mixSubstances(vesselId, piece.formula, piece.mass_g, undefined, {
-        revealInspector: true,
-        reactionSource: 'manual',
-      });
+      set({ draggingPrepPieceId:null, isPrepInteracting:false, benchPrep:nextPrep,
+        benchPrepHudOpen:!!nextPrep && state.benchPrepHudOpen, pendingBenchDrops:[...state.pendingBenchDrops,drop] });
+      if (drop.direct) return get().commitPendingBenchDrop(drop.id);
+      labSound.playTap();
       return true;
     },
     commitPendingBenchDrop: async (dropId, impactContacts) => {
-      const state = get();
-      const drop = state.pendingBenchDrops.find(d => d.id === dropId);
-      if (!drop) return false;
-      const { piece, targetVesselId } = drop;
-      const target = state.vessels[targetVesselId];
-      set(s => ({ pendingBenchDrops: s.pendingBenchDrops.filter(d => d.id !== dropId) }));
-      if (!target || target.isShattered || target.isSealed) return false;
-
-      const preserveCustomShape = piece.shape !== 'block' && piece.shape !== 'straight' && piece.bendAmount > 0;
-      const preparedProfile: PreparedSolidProfile = {
-        shape: piece.shape,
-        bendAmount: piece.bendAmount,
-        polygon: piece.polygon ? piece.polygon.map(pt => [...pt] as [number, number]) : undefined,
-        cutEdges: piece.cutEdges ? [...piece.cutEdges] : undefined,
-        thicknessRatio: piece.thicknessRatio,
-        lengthScale: piece.lengthScale,
-        cutCount: piece.cutCount,
-        freshCutAt_ms: piece.freshCutAt_ms,
+      const drop=get().pendingBenchDrops.find(d=>d.id===dropId);
+      if(!drop || landingIds.has(dropId)) return false;
+      landingIds.add(dropId);
+      const {piece,targetVesselId:id}=drop;
+      const previous=landingByVessel.get(id);
+      const land=async()=>{
+        if(previous) await previous;
+        if(!get().pendingBenchDrops.includes(drop)) return false;
+        let accepted=false;
+        const receipt=stageStockContact(id,piece.formula,impactContacts);
+        try {
+          await get().mixSubstances(id,piece.formula,piece.mass_g,()=>{
+            accepted=true;
+            resolveStockContact(receipt);
+            set(s=>({pendingBenchDrops:s.pendingBenchDrops.filter(d=>d!==drop)}));
+          }, {benchPiece:piece,revealInspector:!!drop.direct,reactionSource:'manual'});
+        } catch(error) {
+          set({mixError:error instanceof Error?error.message:String(error)});
+        } finally {
+          if(!accepted) {
+            if(receipt!==null) acknowledgeStockContacts([receipt]);
+            if(get().pendingBenchDrops.includes(drop)) {
+              const prep=get().benchPrep;
+              set(s=>({pendingBenchDrops:s.pendingBenchDrops.filter(d=>d!==drop),
+                benchPrep:{position:drop.trayPosition??[0,LAB_PHYSICS.TABLE_SURFACE_Y,2.35],activeTool:'forceps',...prep,
+                  pieces:[...(prep?.pieces??[]),piece],selectedPieceId:piece.id,undoStack:[]}}));
+              get().showToast(uiText('Bình không nhận được mẫu. Đã trả mảnh về khay.'),'warning');
+            }
+          }
+        }
+        return accepted;
       };
-      set(s => {
-        const curTarget = s.vessels[targetVesselId];
-        if (!curTarget) return s;
-        return {
-          vessels: {
-            ...s.vessels,
-            [targetVesselId]: {
-              ...curTarget,
-              ...(preserveCustomShape
-                ? {
-                    customSolidShapes: {
-                      ...(curTarget.customSolidShapes ?? {}),
-                      [piece.formula]: { shape: piece.shape, bendAmount: piece.bendAmount },
-                    },
-                  }
-                : {}),
-              preparedSolidProfiles: {
-                ...(curTarget.preparedSolidProfiles ?? {}),
-                [piece.formula]: preparedProfile,
-              },
-            },
-          },
-        };
-      });
-      if (impactContacts?.length) {
-        stageStockContact(targetVesselId, piece.formula, impactContacts);
+      const job=land();
+      landingByVessel.set(id,job);
+      try {return await job;} finally {
+        landingIds.delete(dropId);
+        if(landingByVessel.get(id)===job) landingByVessel.delete(id);
       }
-      await get().mixSubstances(targetVesselId, piece.formula, piece.mass_g, undefined, {
-        revealInspector: false,
-        reactionSource: 'manual',
-      });
-      return true;
     },
     removePrepPiece: (pieceId) => {
       const prep = get().benchPrep;
@@ -6380,7 +6298,7 @@ export const useAppStore = create<AppState>((set, get) => {
       newChemical,
       addedVolume_ml = 20,
       onAccepted,
-      { catalogPhase, revealInspector = true, doseId, isFirstSlice = true, isFinalSlice = true, reactionSource = 'manual' } = {},
+      { benchPiece, catalogPhase, revealInspector = true, doseId, isFirstSlice = true, isFinalSlice = true, reactionSource = 'manual' } = {},
     ) => {
       if (get().instrumentRinse?.bottleId === targetId) {
         set({ mixError: uiText('Dừng rửa dụng cụ trước khi thêm hóa chất vào bình cấp nước.') }); return;
@@ -6390,8 +6308,18 @@ export const useAppStore = create<AppState>((set, get) => {
       const inspectorPatch = revealInspector && (!isAnimatedDose || isFirstSlice) ? { rightSidebarOpen: true } : {};
       let acknowledged = false;
       const accept = () => { if (!acknowledged) { acknowledged = true; onAccepted?.(); } };
-      const contactDoseId = onAccepted ? get().pouringChemical?.id : undefined;
-      const original = get().vessels[targetId];
+      const contactDoseId = onAccepted && !benchPiece ? get().pouringChemical?.id : undefined;
+      const receiver = get().vessels[targetId];
+      // Attach geometry to the same commit as its matter, never before acceptance.
+      const original = receiver && benchPiece ? {
+        ...receiver,
+        preparedSolidProfiles: { ...receiver.preparedSolidProfiles, [newChemical]: {
+          shape: benchPiece.shape, bendAmount: benchPiece.bendAmount, polygon: benchPiece.polygon,
+          cutEdges: benchPiece.cutEdges, thicknessRatio: benchPiece.thicknessRatio, lengthScale: benchPiece.lengthScale,
+          cutCount: benchPiece.cutCount, freshCutAt_ms: benchPiece.freshCutAt_ms,
+        } satisfies PreparedSolidProfile },
+        customSolidShapes: { ...receiver.customSolidShapes, [newChemical]: {shape:benchPiece.shape,bendAmount:benchPiece.bendAmount} },
+      } : receiver;
       if (!original || targetId.startsWith('lesson_vessel_') || original.isSealed || original.isShattered
         || !Number.isFinite(addedVolume_ml) || addedVolume_ml <= 0) return;
       const chemData = catalogPhase ? catalogStock(newChemical,catalogPhase) : findChemical(newChemical);

@@ -2,6 +2,7 @@ import React, { useCallback, useId, useRef } from 'react';
 import { motion, AnimatePresence, useDragControls } from 'framer-motion';
 import { useDialogFocus } from '../academy/hooks/useDialogFocus';
 import { X } from 'lucide-react';
+import { resumeFPSAfterUiClose } from '../systems/input/pointerLockHelper';
 
 export interface SheetProps {
   isOpen: boolean;
@@ -23,7 +24,12 @@ export const Sheet: React.FC<SheetProps> = ({
   const panel = useRef<HTMLDivElement>(null);
   const titleId = useId();
   const controls = useDragControls();
-  const close = useCallback(() => { if (isOpen) onClose(); }, [isOpen, onClose]);
+  const close = useCallback(() => {
+    if (isOpen) {
+      onClose();
+      resumeFPSAfterUiClose();
+    }
+  }, [isOpen, onClose]);
   useDialogFocus(panel, close);
 
   return (
@@ -35,7 +41,7 @@ export const Sheet: React.FC<SheetProps> = ({
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            onClick={onClose}
+            onClick={close}
             className="fixed inset-0 bg-slate-100/90"
           />
 
@@ -52,7 +58,7 @@ export const Sheet: React.FC<SheetProps> = ({
             dragElastic={{ top: 0.05, bottom: 0.6 }}
             onDragEnd={(_, info) => {
               if (info.offset.y > 120 || info.velocity.y > 500) {
-                onClose();
+                close();
               }
             }}
             className={`lab-sheet-dialog relative z-10 w-full ${maxWidth} bg-white rounded-t-[28px] sm:rounded-[28px] border border-[var(--line)] shadow-2xl overflow-hidden max-h-[90dvh] flex flex-col`}
@@ -70,7 +76,7 @@ export const Sheet: React.FC<SheetProps> = ({
                   {subtitle && <p className="text-xs sm:text-sm text-[var(--ink-2)] mt-0.5 font-medium">{subtitle}</p>}
                 </div>
                 <button
-                  onClick={onClose}
+                  onClick={close}
                   className="w-9 h-9 rounded-full bg-white hover:bg-slate-100 border border-[var(--line)] flex items-center justify-center text-[var(--ink-2)] hover:text-[var(--ink)] transition-colors active:scale-95"
                   aria-label="Đóng"
                 >

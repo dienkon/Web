@@ -3,6 +3,7 @@ import { Canvas } from '@react-three/fiber';
 import { PerspectiveCamera } from '@react-three/drei';
 import * as THREE from 'three';
 import { AdaptivePerformance, initialDpr } from '../systems/performance/AdaptivePerformance';
+import { WebGLRecoveryGuard } from '../systems/performance/WebGLRecoveryGuard';
 import { useCoarsePointer } from '../systems/device/useCoarsePointer';
 import { LabAtmosphere } from '../components/3d/fx/LabAtmosphere';
 import { useStore } from '../store/useStore';
@@ -24,6 +25,7 @@ export const Rescue3DScene: React.FC = () => {
   const coarse = useCoarsePointer();
   const settings = useStore((s) => s.settings);
   const [dpr, setDpr] = useState(() => initialDpr(settings.graphicsQuality, coarse));
+  const [contextLost, setContextLost] = useState(false);
 
   const handleFloorClick = useCallback((x: number, z: number) => {
     const state = useRescue3DStore.getState();
@@ -61,6 +63,27 @@ export const Rescue3DScene: React.FC = () => {
 
   return (
     <div className="game-input-surface absolute inset-0 bg-[#F7FAFD]">
+      {contextLost && (
+        <div
+          data-ui
+          role="alert"
+          className="absolute inset-0 z-50 grid place-items-center bg-slate-900/80 p-4 text-center text-white backdrop-blur-sm"
+        >
+          <div className="max-w-sm rounded-2xl border border-slate-700 bg-slate-900 p-5 shadow-2xl space-y-3">
+            <h3 className="text-base font-extrabold">Ngữ cảnh WebGL tạm gián đoạn</h3>
+            <p className="text-xs text-slate-300 leading-relaxed">
+              Đang chờ khôi phục GPU cho phòng Lab 3D. Nhấn nút bên dưới nếu cần tải lại nhanh.
+            </p>
+            <button
+              type="button"
+              onClick={() => window.location.reload()}
+              className="rounded-xl bg-cyan-500 px-4 py-2 text-xs font-bold text-slate-950 hover:bg-cyan-400"
+            >
+              Tải lại cảnh 3D
+            </button>
+          </div>
+        </div>
+      )}
       <Canvas
         shadows={settings.graphicsQuality === 'ultra' || settings.graphicsQuality === 'high'}
         dpr={dpr}
@@ -73,6 +96,10 @@ export const Rescue3DScene: React.FC = () => {
         }}
       >
         <AdaptivePerformance onDprChange={setDpr} />
+        <WebGLRecoveryGuard
+          onContextLost={() => setContextLost(true)}
+          onContextRestored={() => setContextLost(false)}
+        />
         <PerspectiveCamera makeDefault position={[0, 1.62, 5.4]} fov={68} near={0.08} far={90} />
 
         {/* Mode 1 Sunlit Clinical White Lab Lighting & Atmosphere */}

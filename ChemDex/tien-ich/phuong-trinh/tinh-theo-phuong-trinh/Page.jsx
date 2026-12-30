@@ -6,21 +6,12 @@ export default function Page() {
   return (
     <>
       <div className="w-full max-w-4xl flex items-center justify-between mb-8">
-        <a
-          href="../../"
-          className="group flex items-center text-textMuted hover:text-primary transition-colors text-sm font-medium bg-secondary hover:bg-blue-50 px-3 py-2 rounded-lg border border-borderLight hover:border-blue-200"
-        >
-          <i
-            data-lucide="arrow-left"
-            className="w-4 h-4 mr-2 group-hover:-translate-x-1 transition-transform"
-          />
-          Quay lại
-        </a>
+        
         <div className="text-right"></div>
       </div>
 
       <main className="w-full max-w-4xl bg-white rounded-2xl shadow-[0_8px_30px_rgb(0,0,0,0.04)] border border-borderLight p-6 sm:p-8">
-        <ToolBank />
+        <ToolBank title="Tỉ lượng theo phương trình" />
         <header className="mb-8 text-center sm:text-left border-b border-borderLight pb-6">
           <h1 className="text-2xl sm:text-3xl font-semibold text-textMain tracking-tight">
             Máy Tính Tỉ Lượng

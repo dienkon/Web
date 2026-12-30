@@ -64,7 +64,7 @@ export function getRoomQuestionTimeLimit(mode: string, difficulty: string, promp
   // Nếu đề bài dài (nhiều chất hoặc bài toán tự luận), bù thêm thời gian đọc đề
   if (promptText && promptText.length > 80) {
     const extraChars = promptText.length - 80;
-    const extraSec = Math.round((extraChars / 100) * 2);
+    const extraSec = Math.ceil(extraChars / 60) * 5;
     time += extraSec;
   }
 
@@ -76,6 +76,7 @@ export function getRoomQuestionTimeLimit(mode: string, difficulty: string, promp
  * Các tùy chọn thời gian custom dành cho chế độ LUYỆN TẬP SOLO
  */
 export const PRACTICE_TIME_OPTIONS = [
+  { value: -1, label: 'Tự động · 45–120 giây', desc: 'Theo dạng bài, độ khó và độ dài' },
   { value: 0, label: 'Không giới hạn (∞)', desc: 'Thư giãn, không tính giờ' },
   { value: 30, label: '30 giây', desc: 'Rèn phản xạ nhanh' },
   { value: 45, label: '45 giây', desc: 'Tiêu chuẩn thi đấu' },
@@ -132,14 +133,10 @@ export const SCORING_RULES = {
   PARTIAL_RATIO_FACTOR: 0.50,
 };
 
-/**
- * Tính toán thời gian màn nghỉ giữa các vòng (giây):
- * Tự động điều chỉnh theo độ dài lời giải: clamp(4 + len/20, 5, 12)
- */
-export function calculateBreakDuration(explanation?: string): number {
-  if (!explanation) return 5;
-  const raw = 4 + explanation.length / 20;
-  return Math.min(12, Math.max(5, Math.round(raw)));
+// Khoảng 3 từ/giây và 2 giây để xem kết quả, giới hạn 8–25 giây.
+export function calculateBreakDuration(explanation = ''): number {
+  const words = explanation.trim().split(/\s+/).length;
+  return Math.min(25, Math.max(8, Math.ceil(words / 3) + 2));
 }
 
 /**

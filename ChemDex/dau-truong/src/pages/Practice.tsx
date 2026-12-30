@@ -1,6 +1,7 @@
 // src/pages/Practice.tsx
 // Phòng luyện tập Solo toàn diện hỗ trợ đầy đủ 14 chế độ Hóa học & STEM
 
+import {beginPractice,PracticeLog} from './RoundBoard';
 import React, { useState, useEffect } from 'react';
 import { useRoomStore, GameMode, Difficulty } from '../store/useRoomStore';
 import { useAuthStore } from '../store/useAuthStore';
@@ -39,7 +40,15 @@ export default function Practice() {
   const [searchParams] = useSearchParams();
 
   const [loading, setLoading] = useState(false);
-  const [selectedCategory, setSelectedCategory] = useState<string>('all');
+  const requestedMode = searchParams.get('mode') || '';
+  const requestedChapter = searchParams.get('chapter') || '';
+  const [selectedCategory, setSelectedCategory] = useState<string>(() => {
+    if (requestedMode) {
+      const found = ALL_GAME_MODES.find((m) => m.id === requestedMode);
+      if (found) return found.category;
+    }
+    return 'all';
+  });
 
   const [difficulty, setDifficulty] = useState<Difficulty>(() => {
     const urlDiff = searchParams.get('difficulty');
@@ -71,25 +80,16 @@ export default function Practice() {
     const saved = localStorage.getItem('arena_practice_time');
     if (saved !== null) {
       const parsed = parseInt(saved, 10);
-      if (!isNaN(parsed) && parsed >= 0) return parsed;
+      if (!isNaN(parsed) && PRACTICE_TIME_OPTIONS.some(option => option.value === parsed)) return parsed;
     }
-    return 45; // Mặc định 45s
+    return -1;
   });
 
   const handleStartPractice = async (mode: GameMode) => {
-    if (!profile) return;
     setLoading(true);
     try {
-      const roomId = await createRoom(profile.uid, profile, {
-        mode,
-        difficulty,
-        maxPlayers: 1,
-        totalRounds,
-        customTimeLimitSec,
-      });
-      await startGame();
-      showToast("Khởi tạo trận đấu luyện tập thành công!", "success");
-      navigate(`/match/${roomId}`);
+      beginPractice(mode,difficulty,totalRounds,customTimeLimitSec);
+      navigate('/solo');
     } catch (e) {
       console.error(e);
       showToast('Không thể bắt đầu luyện tập. Vui lòng thử lại.', "error");
@@ -105,8 +105,18 @@ export default function Practice() {
 
   return (
     <div className="max-w-6xl mx-auto flex flex-col h-full space-y-8">
+      <nav className="flex flex-wrap items-center gap-4 text-blue-700 dark:text-blue-300 font-bold text-sm">
+        <Link to="/" className="hover:underline">← Tổng quan</Link>
+        <Link to="/solo" className="hover:underline">Phiên gần nhất</Link>
+        {requestedChapter && (
+          <span className="ml-auto px-3 py-1 rounded-full bg-violet-100 dark:bg-violet-950/60 text-violet-800 dark:text-violet-200 text-xs">
+            Chuyên đề đang chọn: {requestedChapter}
+          </span>
+        )}
+      </nav>
+      <PracticeLog />
       {/* Top Banner: Thử thách hằng ngày, Sổ tay câu sai & Đề chuẩn GDPT 2018 */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         <Link
           to="/daily"
           className="p-5 rounded-3xl bg-gradient-to-r from-amber-500/15 via-orange-500/15 to-rose-500/15 border border-amber-300/80 dark:border-amber-800/60 flex items-center justify-between hover:scale-[1.01] transition-all shadow-xs group"
@@ -116,7 +126,7 @@ export default function Practice() {
               <Flame className="w-6 h-6 fill-white" />
             </div>
             <div>
-              <div className="text-xs font-bold uppercase tracking-wider text-amber-600 dark:text-amber-400">Mỗi ngày 5 câu</div>
+              <div className="text-xs font-bold uppercase tracking-wider text-amber-800 dark:text-amber-400">Mỗi ngày 5 câu</div>
               <div className="text-base font-extrabold text-slate-900 dark:text-white">Thử Thách Hằng Ngày</div>
             </div>
           </div>
@@ -132,7 +142,7 @@ export default function Practice() {
               <BookOpen className="w-6 h-6" />
             </div>
             <div>
-              <div className="text-xs font-bold uppercase tracking-wider text-rose-600 dark:text-rose-400">Ôn lại điểm yếu</div>
+              <div className="text-xs font-bold uppercase tracking-wider text-rose-800 dark:text-rose-400">Ôn lại điểm yếu</div>
               <div className="text-base font-extrabold text-slate-900 dark:text-white">Sổ Tay Câu Sai</div>
             </div>
           </div>
@@ -141,25 +151,25 @@ export default function Practice() {
 
       </div>
 
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+      <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-4">
         <div>
           <h1 className="text-3xl font-black text-slate-900 dark:text-white mb-1 uppercase tracking-tight">
             Phòng Luyện Tập Solo
           </h1>
-          <p className="text-sm text-slate-500 dark:text-slate-400">
-            Lựa chọn trong 14 chế độ thi đấu Hóa học và STEM để nâng cao kỹ năng và tốc độ phản xạ.
+          <p className="text-sm text-slate-600 dark:text-slate-300">
+            Tự luyện với {ALL_GAME_MODES.length} chế độ. Kết quả được lưu trên thiết bị và không cộng XP xếp hạng.
           </p>
         </div>
 
         {/* Selectors Group */}
-        <div className="flex flex-col sm:flex-row gap-3 items-start md:items-center">
+        <div className="flex flex-wrap gap-3 items-start md:items-center">
           {/* Difficulty Selector */}
-          <div className="bg-white dark:bg-slate-900 p-1.5 rounded-2xl border border-slate-200 dark:border-slate-800 flex items-center gap-1.5 shadow-sm">
-            <div className="text-xs font-bold uppercase tracking-wider text-slate-400 px-2 flex items-center gap-1 shrink-0">
+          <div className="bg-white dark:bg-slate-900 p-1.5 rounded-2xl border border-slate-200 dark:border-slate-800 flex flex-wrap items-center gap-1.5 shadow-sm">
+            <div className="text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300 px-2 flex items-center gap-1 shrink-0">
               <Flame size={14} className="text-amber-500" />
               <span>Cấp độ:</span>
             </div>
-            <div className="flex gap-1">
+            <div className="flex flex-wrap gap-1">
               {[
                 { id: 'easy', name: 'Dễ' },
                 { id: 'medium', name: 'Vừa' },
@@ -171,7 +181,7 @@ export default function Practice() {
                   onClick={() => setDifficulty(lvl.id as Difficulty)}
                   className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all ${
                     difficulty === lvl.id
-                      ? 'bg-cyan-500 text-white shadow-xs'
+                      ? 'bg-cyan-800 text-white shadow-xs'
                       : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800'
                   }`}
                 >
@@ -182,8 +192,8 @@ export default function Practice() {
           </div>
 
           {/* Rounds Selector */}
-          <div className="bg-white dark:bg-slate-900 p-1.5 rounded-2xl border border-slate-200 dark:border-slate-800 flex items-center gap-2 shadow-sm">
-            <div className="text-xs font-bold uppercase tracking-wider text-slate-400 px-2 flex items-center gap-1 shrink-0">
+          <div className="bg-white dark:bg-slate-900 p-1.5 rounded-2xl border border-slate-200 dark:border-slate-800 flex flex-wrap items-center gap-2 shadow-sm">
+            <div className="text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300 px-2 flex items-center gap-1 shrink-0">
               <Trophy size={14} className="text-cyan-500" />
               <span>Số màn:</span>
             </div>
@@ -191,17 +201,17 @@ export default function Practice() {
               <button
                 type="button"
                 onClick={() => setTotalRounds(Math.max(1, totalRounds - 1))}
-                className="w-7 h-7 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-700 font-bold transition-colors"
+                className="w-11 h-11 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-700 font-bold transition-colors"
               >
                 -
               </button>
-              <span className="font-extrabold text-cyan-600 dark:text-cyan-400 text-sm w-5 text-center">
+              <span className="font-extrabold text-cyan-800 dark:text-cyan-300 text-sm w-5 text-center">
                 {totalRounds}
               </span>
               <button
                 type="button"
                 onClick={() => setTotalRounds(Math.min(20, totalRounds + 1))}
-                className="w-7 h-7 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-700 font-bold transition-colors"
+                className="w-11 h-11 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-700 font-bold transition-colors"
               >
                 +
               </button>
@@ -209,8 +219,8 @@ export default function Practice() {
           </div>
 
           {/* Custom Time Limit Selector (Chỉ áp dụng Luyện tập) */}
-          <div className="bg-white dark:bg-slate-900 p-1.5 rounded-2xl border border-slate-200 dark:border-slate-800 flex items-center gap-2 shadow-sm">
-            <div className="text-xs font-bold uppercase tracking-wider text-slate-400 px-2 flex items-center gap-1 shrink-0" title="Thời gian làm bài mỗi câu (Chỉ áp dụng trong Luyện tập Solo)">
+          <div className="bg-white dark:bg-slate-900 p-1.5 rounded-2xl border border-slate-200 dark:border-slate-800 flex flex-wrap items-center gap-2 shadow-sm">
+            <div className="text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300 px-2 flex items-center gap-1 shrink-0" title="Thời gian làm bài mỗi câu (Chỉ áp dụng trong Luyện tập Solo)">
               <Clock size={14} className="text-amber-500" />
               <span>Thời gian:</span>
             </div>
@@ -271,17 +281,19 @@ export default function Practice() {
       )}
 
       {/* Grid danh sách chế độ */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
         {filteredModes.map((m: ModeInfo) => {
           const IconComp = ICON_MAP[m.icon] || FlaskConical;
           return (
             <div
-              key={m.id}
+              key={m.id} data-mode={m.id}
+              role="button" tabIndex={0}
+              onKeyDown={event=>{if(['Enter',' '].includes(event.key)){event.preventDefault();handleStartPractice(m.id as GameMode)}}}
               onClick={() => handleStartPractice(m.id as GameMode)}
               className="bg-white dark:bg-slate-900 p-5 rounded-3xl border border-slate-200 dark:border-slate-800 hover:border-cyan-500/60 dark:hover:border-cyan-500/60 cursor-pointer group transition-all shadow-sm hover:shadow-lg flex flex-col justify-between relative overflow-hidden"
             >
               {m.isNew && (
-                <div className="absolute top-4 right-4 px-2 py-0.5 rounded-full text-[10px] font-black bg-gradient-to-r from-emerald-500 to-teal-500 text-white uppercase tracking-wider shadow-xs">
+                <div className="self-start mb-2 px-2 py-0.5 rounded-full text-[10px] font-black bg-gradient-to-r from-emerald-800 to-teal-800 text-white uppercase tracking-wider shadow-xs">
                   Mới
                 </div>
               )}
@@ -292,22 +304,28 @@ export default function Practice() {
                     <IconComp className="w-6 h-6" />
                   </div>
                   <div>
-                    <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">
+                    <span className="text-[11px] font-bold text-slate-600 dark:text-slate-300 uppercase tracking-wider">
                       {m.subjectName} • {m.gradeText}
                     </span>
-                    <h3 className="text-base font-extrabold text-slate-900 dark:text-white group-hover:text-cyan-500 transition-colors">
+                    <h3 className="text-base font-extrabold text-slate-900 dark:text-white group-hover:text-cyan-800 dark:group-hover:text-cyan-200 transition-colors">
                       {m.name}
                     </h3>
                   </div>
                 </div>
 
-                <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed mb-4">
+                <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed mb-4">
                   {m.description}
+                  <span className="mode-example">{({
+                    balance:"□ Fe + □ O₂ → □ Fe₂O₃",fill_blank:"CaO + H₂O → ?",compound_name:"FeCl₃ gọi là gì?",
+                    element_quiz:"Nguyên tố có Z = 8",oxidation_state:"S trong H₂SO₄",mol_calc:"Số mol trong 18 g H₂O",
+                    solution_ph:"pH của dung dịch HCl 0,01 M",organic_reactions:"Nhận biết tinh bột",substance_match:"Nhận biết CO₂",
+                    experiment_lab:"Quan sát sự kết tủa",mixed:"Phối hợp các dạng câu hỏi",ranked_mixed:"15 câu • 3 mức độ"
+                  } as Record<string,string>)[m.id]}</span>
                 </p>
               </div>
 
-              <div className="pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between text-xs font-bold text-cyan-600 dark:text-cyan-400 group-hover:text-cyan-500">
-                <span>Vào Luyện Tập ({difficulty.toUpperCase()})</span>
+              <div className="pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between text-xs font-bold text-cyan-800 dark:text-cyan-300 group-hover:text-cyan-800 dark:group-hover:text-cyan-200">
+                <span>Vào Luyện Tập ({{easy:'Dễ',medium:'Vừa',hard:'Khó',random:'Trộn'}[difficulty]})</span>
                 <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-1" />
               </div>
             </div>

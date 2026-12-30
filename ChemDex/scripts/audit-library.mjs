@@ -14,7 +14,7 @@ export function auditLibrary() {
     docIds.add(meta.id);
     let full;
     try {full=read(documentFile(meta));}catch{errors.push(`Missing document: ${meta.id}`);continue;}
-    for(const key of ['id','title','category','summary','chemicalFormula','aliases','substanceIds'])
+    for(const key of ['id','title','category','summary','chemicalFormula','tags','aliases','substanceIds'])
       if(JSON.stringify(full[key])!==JSON.stringify(meta[key]))errors.push(`Metadata mismatch: ${meta.id}.${key}`);
     const explicit=meta.substanceIds??[];
     for(const id of explicit)if(!ids.has(id))errors.push(`Unknown subject: ${meta.id} -> ${id}`);

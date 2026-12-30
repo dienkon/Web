@@ -4,6 +4,7 @@ import { useStore } from '../../store/useStore';
 import { vi } from '../../i18n/vi';
 import { GraduationCap, Volume2, FastForward } from 'lucide-react';
 import { interactionBus, INTERACTION_PRIORITY } from '../../systems/input/InteractionBus';
+import { resumeFPSAfterUiClose } from '../../systems/input/pointerLockHelper';
 
 export const TeacherDialog: React.FC = () => {
   const isDialogActive = useStore((s) => s.isDialogActive);
@@ -79,8 +80,10 @@ export const TeacherDialog: React.FC = () => {
       setDisplayedText(currentMessage);
       setIsTyping(false);
     } else {
+      const isLast = currentDialogIndex >= dialogMessages.length - 1;
       // Tap advances to next
       nextDialog();
+      if (isLast) resumeFPSAfterUiClose();
     }
   };
 
@@ -131,6 +134,7 @@ export const TeacherDialog: React.FC = () => {
               onClick={(e) => {
                 e.stopPropagation();
                 closeDialog();
+                resumeFPSAfterUiClose();
               }}
               className="px-2.5 py-1 text-xs font-semibold text-slate-600 hover:text-slate-700 transition-colors rounded-lg hover:bg-black/5"
             >

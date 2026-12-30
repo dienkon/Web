@@ -334,7 +334,8 @@ export default function MatchArea() {
       </button>
     </div>
 
-    {/* Players score row - riêng một hàng, lướt ngang khi tràn */}
+    {/* Players score row - chỉ hiển thị khi có nhiều hơn 1 người chơi */}
+    {Object.keys(currentRoom.players).length > 1 && (
     <div className="w-full overflow-x-auto pb-1 custom-scrollbar">
       <div className="flex items-center gap-2.5 min-w-max">
         {Object.values(currentRoom.players).map((p) => (
@@ -369,9 +370,10 @@ export default function MatchArea() {
         ))}
       </div>
     </div>
+    )}
 
     {/* Main Game Screen */}
-    <div className={`flex-1 bg-slate-100 dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 p-6 md:p-8 flex flex-col shadow-xl min-h-[500px] min-w-0 ${
+    <div className={`flex-1 bg-slate-100 dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 p-3 sm:p-5 md:p-6 flex flex-col shadow-xl min-h-[min(500px,70dvh)] min-w-0 ${
       fontSize === 'sm' ? 'arena-font-sm' :
       fontSize === 'lg' ? 'arena-font-lg' :
       fontSize === 'xl' ? 'arena-font-xl' : 'arena-font-md'
@@ -689,19 +691,10 @@ function BreakScreen({
 }
 
 function Timer({ roundEndTime, onTimeUp }: { roundEndTime?: number; onTimeUp: () => void }) {
-  if (roundEndTime === 0) {
-    return (
-      <div className="flex justify-center">
-        <div className="text-sm md:text-base font-extrabold px-6 py-2 rounded-xl bg-white dark:bg-slate-900 border border-emerald-500/40 text-emerald-500 dark:text-emerald-400 flex items-center gap-2 shadow-xs">
-          <span>⏱️</span>
-          <span>∞ Không giới hạn thời gian (Luyện tập)</span>
-        </div>
-      </div>
-    );
-  }
-
   const [timeLeft, setTimeLeft] = useState(0);
   const timeUpFired = useRef(false);
+  const onExpiry = useRef(onTimeUp);
+  useEffect(() => { onExpiry.current = onTimeUp; }, [onTimeUp]);
 
   useEffect(() => {
     if (!roundEndTime || roundEndTime === 0) return;
@@ -709,7 +702,7 @@ function Timer({ roundEndTime, onTimeUp }: { roundEndTime?: number; onTimeUp: ()
 
     const tick = () => {
       const now = Date.now();
-      const remaining = Math.max(0, Math.floor((roundEndTime - now) / 1000));
+      const remaining = Math.max(0, Math.ceil((roundEndTime - now) / 1000));
       setTimeLeft(remaining);
 
       // Play clock tick countdown sound when time is short
@@ -724,7 +717,7 @@ function Timer({ roundEndTime, onTimeUp }: { roundEndTime?: number; onTimeUp: ()
 
       if (remaining <= 0 && !timeUpFired.current) {
         timeUpFired.current = true;
-        onTimeUp();
+        onExpiry.current();
       }
     };
 
@@ -732,6 +725,17 @@ function Timer({ roundEndTime, onTimeUp }: { roundEndTime?: number; onTimeUp: ()
     const t = setInterval(tick, 1000);
     return () => clearInterval(t);
   }, [roundEndTime]);
+
+  if (roundEndTime === 0) {
+    return (
+      <div className="flex justify-center">
+        <div className="text-sm md:text-base font-extrabold px-6 py-2 rounded-xl bg-white dark:bg-slate-900 border border-emerald-500/40 text-emerald-500 dark:text-emerald-400 flex items-center gap-2 shadow-xs">
+          <span>⏱️</span>
+          <span>∞ Không giới hạn thời gian (Luyện tập)</span>
+        </div>
+      </div>
+    );
+  }
 
   const minutes = Math.floor(timeLeft / 60);
   const seconds = timeLeft % 60;

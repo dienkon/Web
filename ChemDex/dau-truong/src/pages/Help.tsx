@@ -19,7 +19,7 @@ export default function Help() {
 
       {/* Modern High-Contrast Tabs - Horizontally scrollable on small screens */}
       <div className="relative w-full overflow-hidden">
-        <div className="flex border-b border-slate-200 dark:border-slate-800 space-x-1 overflow-x-auto pb-2 custom-scrollbar scrollbar-thin scrollbar-thumb-slate-300 dark:scrollbar-thumb-slate-700 w-full flex-nowrap shrink-0">
+        <div className="flex flex-wrap gap-1 border-b border-slate-200 dark:border-slate-800  pb-2 custom-scrollbar scrollbar-thin scrollbar-thumb-slate-300 dark:scrollbar-thumb-slate-700 w-full shrink-0">
           {[
             { id: 'rules', label: 'Luật Chơi & Tính Điểm', icon: Target },
             { id: 'ranks', label: 'Hệ Thống Rank & XP', icon: Award },
@@ -32,7 +32,7 @@ export default function Help() {
               <button
                 key={tab.id}
                 onClick={() => setActiveTab(tab.id as TabType)}
-                className={`flex items-center gap-2 px-4 py-2.5 text-xs md:text-sm font-bold uppercase tracking-wider transition-all rounded-t-xl whitespace-nowrap cursor-pointer border-b-2 shrink-0 ${
+                className={`flex items-center gap-2 px-4 py-2.5 text-xs md:text-sm font-bold uppercase tracking-wider transition-all rounded-xl text-left max-w-full cursor-pointer border-b-2 ${
                   isActive
                     ? 'border-cyan-500 text-cyan-600 dark:text-cyan-400 bg-cyan-50/50 dark:bg-cyan-500/5'
                     : 'border-transparent text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-100/30 dark:bg-slate-800/30'
@@ -69,19 +69,19 @@ export default function Help() {
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4 my-4">
                 <div className="bg-slate-50 dark:bg-slate-800/30 p-4 rounded-xl border border-slate-100 dark:border-slate-800">
                   <div className="font-extrabold text-emerald-600 dark:text-green-400 text-sm uppercase tracking-wider mb-1">
-                    🎯 Trả Lời Đúng (+1 Điểm Cơ Bản)
+                    🎯 Điểm theo độ khó
                   </div>
                   <p className="text-xs text-slate-500 dark:text-slate-400">
-                    Bất kỳ câu trả lời nào khớp hoàn toàn với đáp án hóa học chuẩn sẽ nhận ngay 1.0 điểm cơ bản.
+                    Hệ số câu dễ là 1, câu vừa là 1,5 và câu khó là 2. Điểm được chuẩn hóa theo số vòng. Cân bằng đúng nhưng chưa tối giản nhận nửa số điểm.
                   </p>
                 </div>
 
                 <div className="bg-slate-50 dark:bg-slate-800/30 p-4 rounded-xl border border-slate-100 dark:border-slate-800">
                   <div className="font-extrabold text-cyan-600 dark:text-cyan-400 text-sm uppercase tracking-wider mb-1">
-                    ⚡ Thưởng Tốc Độ (Lên Tới +0.5 Điểm)
+                    ⚡ Tốc độ trả lời
                   </div>
                   <p className="text-xs text-slate-500 dark:text-slate-400">
-                    Trả lời càng nhanh, điểm cộng tốc độ càng cao! Nhận tối đa +0.5 điểm nếu hoàn thành ngay giây đầu tiên, giảm dần theo thời gian.
+                    Hệ số tốc độ giảm từ 100% đến 70% theo thời gian còn lại. Người trả lời đúng đầu tiên được cộng 20% điểm cơ sở.
                   </p>
                 </div>
 
@@ -90,7 +90,7 @@ export default function Help() {
                     🔥 Chuỗi Thắng (Streak Bonus)
                   </div>
                   <p className="text-xs text-slate-500 dark:text-slate-400">
-                    Đạt chuỗi trả lời đúng liên tiếp để nhân thêm điểm số và gia tăng áp lực lên các đối thủ cùng phòng.
+                    Từ câu đúng thứ ba liên tiếp, hệ số chuỗi tăng thêm 10% mỗi câu, tối đa 30%.
                   </p>
                 </div>
 
@@ -107,8 +107,8 @@ export default function Help() {
               <div className="p-4 bg-amber-500/10 border border-amber-500/30 rounded-xl flex gap-3 text-amber-800 dark:text-amber-300 text-xs">
                 <ShieldAlert className="shrink-0 text-amber-500" size={18} />
                 <div>
-                  <span className="font-bold uppercase block mb-1">Thiết Lập Thời Gian Chờ (Break Screen):</span>
-                  Giữa các lượt đấu sẽ có một màn hình tạm nghỉ ngắn giúp người chơi theo dõi kết quả của các thành viên khác, chuẩn bị tinh thần và bảo đảm tính đồng bộ trực tiếp giữa các trình duyệt.
+                  <span className="font-bold uppercase block mb-1">Thời gian mỗi lượt</span>
+                  Phòng đấu dành 45–120 giây cho mỗi câu và 8–25 giây đọc lời giải tùy độ dài. Khi luyện tập, bạn có thể tự chọn thời gian hoặc tắt đếm ngược và chủ động chuyển câu.
                 </div>
               </div>
             </div>
@@ -134,7 +134,7 @@ export default function Help() {
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 my-6">
                   {[
-                    { rank: 'Huyền Thoại Graphene (C_sp²)', range: '18,000+ XP', color: 'bg-gradient-to-r from-purple-500 via-indigo-600 to-cyan-500 text-slate-900 dark:text-white font-extrabold shadow-lg border border-purple-400' },
+                    { rank: 'Huyền Thoại Graphene (C_sp²)', range: '18,000+ XP', color: 'bg-gradient-to-r from-purple-500 via-indigo-800 to-cyan-800 text-white font-extrabold shadow-lg border border-purple-400' },
                     { rank: 'Kim Cương Hóa Học (C)', range: '14,000 - 17,999 XP', color: 'bg-cyan-100 text-cyan-900 dark:bg-cyan-950/40 dark:text-cyan-300 dark:border-cyan-500/30 font-bold border' },
                     { rank: 'Rubi Lửa (Cr-Al2O3)', range: '10,500 - 13,999 XP', color: 'bg-rose-100 text-rose-950 dark:bg-rose-950/40 dark:text-rose-300 dark:border-rose-500/30 font-bold border' },
                     { rank: 'Saphia Tinh Khiết (Al2O3)', range: '7,500 - 10,499 XP', color: 'bg-blue-100 text-blue-900 dark:bg-blue-950/40 dark:text-blue-300 dark:border-blue-500/30 font-bold border' },
@@ -147,7 +147,7 @@ export default function Help() {
                   ].map((item, i) => (
                     <div key={i} className={`p-3.5 rounded-xl text-center flex flex-col justify-center ${item.color}`}>
                       <div className="text-[9px] uppercase tracking-wider mb-1 opacity-80">Rank #{10 - i}</div>
-                      <div className="font-black text-xs sm:text-sm whitespace-nowrap overflow-hidden text-ellipsis">{item.rank}</div>
+                      <div className="font-black text-xs sm:text-sm break-words">{item.rank}</div>
                       <div className="text-[10px] mt-1 font-mono">{item.range}</div>
                     </div>
                   ))}
@@ -184,7 +184,7 @@ export default function Help() {
             </div>
 
             <p className="text-slate-600 dark:text-slate-400 text-sm">
-              ChemArena cung cấp 5 minigame cốt lõi kiểm tra toàn diện năng lực Hóa Học của bạn. Dưới đây là hướng dẫn nhập liệu chi tiết cho từng chế độ:
+              Hướng dẫn nhập đáp án cho 5 dạng bài cơ bản trong 12 chế độ của Đấu trường.
             </p>
 
             {/* Scrollable details wrapper to prevent layout overflow */}

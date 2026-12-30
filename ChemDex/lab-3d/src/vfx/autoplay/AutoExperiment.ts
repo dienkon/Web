@@ -1,4 +1,6 @@
 import { dyeRanges } from '../../science/indicatorAppearance';
+import { Procedure } from './Procedure';
+import { wetAssays } from './wetProtocols';
 import { CopperRecovery } from './copperRecovery';
 import { MaterialObservation, materialFocus } from './materialObservation';
 import { acidBase, ObservationTrace, observationTarget } from './observationTrace';
@@ -76,7 +78,7 @@ import { projectAqueousSolution } from '../../engine/aqueousProjection';
 import { stepHydrogenExhaustCombustion, sodiumExternalIgnition } from '../../engine/hydrogenExhaustCombustion';
 import { isSodiumWaterReaction, sodiumMetalMass } from '../../science/sodiumWater';
 
-export type AutoPhase = 'prepare' | 'warm' | 'dissolve' | 'filter' | 'concentrate' | 'crystallize' | 'carry' | 'dose' | 'return' | 'condition' | 'react' | 'cool' | 'settle' | 'observe' | 'complete' | 'error';
+export type AutoPhase = 'prepare' | 'inspect' | 'warm' | 'dissolve' | 'filter' | 'concentrate' | 'crystallize' | 'carry' | 'dose' | 'return' | 'condition' | 'react' | 'cool' | 'settle' | 'observe' | 'complete' | 'error';
 export type AutoCamera = 'wide' | 'transfer' | 'close' | 'surface';
 type AutoProtocol = 'golden-rain';
 function experimentCategory(program: ReactionProgram) {
@@ -147,6 +149,8 @@ export class AutoExperiment {
       ? Math.min(1, this.phaseTime * 3) * Math.pow(1 - this.progress, 1.4) : 0;
   }
   readonly steps: string[];
+  readonly procedure?: Procedure;
+  get assay() { return !this.protocol && (!!this.program.chemistry.ionPair || wetAssays.has(this.id)); }
   sample: VesselState;
   phase: AutoPhase = 'prepare';
   phaseTime = 0;
@@ -166,6 +170,7 @@ export class AutoExperiment {
   get dissolution() { return ['nh4no3_dissolution','naoh_dissolution','cacl2_dissolution'].includes(this.id); }
   get dyeTest() { return dyeRanges[this.id]; }
   get acidDilution() { return this.id === 'h2so4_dilution' || this.id === 'water_into_h2so4'; }
+  get oxalateTitration() { return this.id==='kmno4_na2c2o4_titration'; }
   get copperSalt() { return this.id === 'cuo_h2so4_dissolve'; }
   filterCake?: SubstanceContent;
   recovery?: CopperRecovery;
@@ -181,7 +186,8 @@ export class AutoExperiment {
     if (this.filtering) return 0;
     if (this.copperSalt && this.donorIndex >= 2) return this.stirringIntensity;
     if (this.protocol === 'golden-rain' && this.goldenRainStage !== 'dissolve') return 0;
-    if ((this.acidDilution || this.directAluminate || this.dyeTest || acidBase.has(this.id)) && this.donorIndex >= this.donors.length - 1) {
+    if (this.oxalateTitration && this.phase==='warm') return this.stirringIntensity;
+    if ((this.oxalateTitration || this.acidDilution || this.directAluminate || this.dyeTest || acidBase.has(this.id)) && this.donorIndex >= this.donors.length - 1) {
       const intensity = this.acidDilution ? .3 : this.stirringIntensity;
       if (this.phase === 'carry') return intensity * smooth(this.phaseTime / .9);
       if (['dose', 'return', 'condition', 'react'].includes(this.phase)) return intensity;
@@ -239,7 +245,7 @@ export class AutoExperiment {
   private heat(dt: number) {
     this.wallThermalHandoff = { includedDryHeat_J: 0, enabled: false };
     if (this.lesson) return;
-    if (this.copperSalt) {
+    if (this.copperSalt || this.oxalateTitration) {
       // Illustrative electrical input, switched off before the first solid enters.
       const power = this.sourceEnabled && this.phase === 'warm' ? 95 : 0;
       this.electricalHeat_J += power * dt;
@@ -340,7 +346,7 @@ export class AutoExperiment {
     this.heatTarget = definition?.conditions.find(c => c.kind === 'temperature')?.minimum
       ?? this.program.chemistry.conditions?.minTemp_c ?? 25;
     // Even the solvent travels from a finite donor; a new bench starts empty.
-    const dosePlan = automaticDonors(this.baseline.contents, this.program);
+    const dosePlan = automaticDonors(this.baseline.contents, this.program, !this.protocol);
     if (dosePlan.addedWater_g > 0) {
       const water = { formula: 'H2O', phase: 'l', mass_g: dosePlan.addedWater_g,
         moles: dosePlan.addedWater_g / 18.015 };
@@ -365,14 +371,14 @@ export class AutoExperiment {
     if (id === copperHydration.id) this.donors.reverse();
     const focus = materialFocus.get(id);
     if (focus) this.material = new MaterialObservation(this, focus);
-    if (this.canStir && (this.copperSalt || this.acidDilution || this.directAluminate || this.dyeTest || acidBase.has(id) || this.protocol === 'golden-rain' || id.endsWith('_dissolution'))) this.stirringIntensity = 0.3;
+    if (this.canStir && (this.oxalateTitration || this.copperSalt || this.acidDilution || this.directAluminate || this.dyeTest || acidBase.has(id) || this.protocol === 'golden-rain' || id.endsWith('_dissolution'))) this.stirringIntensity = 0.3;
     this.sample = { ...shell(),
       liquidColor: '#f1f5f9', isSealed: this.baseline.isSealed && this.donors.every(d => d.row.phase === 'g'), studioProgramId: this.program.id };
     const transferSteps = this.donors.map((d, index) => {
       const amount = d.row.phase === 's' ? d.row.mass_g : d.row.phase === 'g' ? gasVolumeMl(d.row.moles) : d.solutionVolume_ml;
       const continuation = index > 0 && this.donors[index - 1].row.formula === d.row.formula;
       if (this.acidDilution && index === 1) return 'Khuấy nhẹ và thêm từ từ axit vào nước bằng pipet ảo';
-      return `${continuation ? 'Sau khi quan sát, thêm phần còn lại · ' : ''}${d.row.phase === 'g' ? 'Dẫn' : d.row.phase === 's' ? 'Chuyển chất rắn' : d.doseMode === 'dropper' ? 'Nhỏ bằng pipet' : 'Rót dung dịch'} ${d.row.formula} · ${amount.toPrecision(3)} ${d.row.phase === 's' ? 'g' : 'mL'}`;
+      return `${continuation ? 'Sau khi quan sát, thêm phần còn lại · ' : ''}${d.row.phase === 'g' ? 'Dẫn' : d.row.phase === 's' ? 'Chuyển chất rắn' : d.doseMode === 'burette' ? 'Định lượng bằng buret' : d.doseMode === 'dropper' ? 'Nhỏ bằng pipet' : 'Rót dung dịch'} ${d.row.formula} · ${amount.toPrecision(3)} ${d.row.phase === 's' ? 'g' : 'mL'}`;
     });
     this.steps = this.copperSalt ? ['Chuẩn bị bình và đế gia nhiệt điện', ...transferSteps.slice(0,2),
       'Làm ấm dung dịch rồi tắt đế điện',
@@ -389,10 +395,15 @@ export class AutoExperiment {
         'Quan sát kết tủa PbI₂ vàng mịn', 'Gia nhiệt bằng đế điện và khuấy đến khi kết tủa tan hết', 'Tắt đế gia nhiệt điện, chờ dung dịch nguội', 'Theo dõi phiến vàng mọc và lắng', 'Quan sát lớp cặn và dung dịch phía trên']
       : [this.acidDilution ? 'Kiểm tra thứ tự an toàn · Nước vào bình trước, axit thêm sau' : this.program.chemistry.ionPair ? 'So sánh màu hai dung dịch trước khi trộn' : 'Dọn bàn và dàn dụng cụ cần dùng', ...transferSteps,
         this.conditionText, observationTarget(this), 'Đối chiếu sản phẩm và các mốc quan sát'];
+    if (!this.copperSalt && !this.flameTest && !this.protocol) {
+      this.procedure = new Procedure(this,transferSteps,observationTarget(this));
+      this.steps = this.procedure.steps;
+    }
     if (this.flameTest) this.log.push(this.steps[0]);
     else this.log.push('Đã dọn bàn tự động: chỉ giữ bình nhận và các chất cần cho lượt này.');
   }
   get stepIndex() {
+    if (this.procedure) return this.procedure.index(this);
     if (this.copperSalt) {
       if (this.phase === 'prepare') return 0;
       if (this.phase === 'warm') return 3;
@@ -418,6 +429,16 @@ export class AutoExperiment {
       : this.phase === 'condition' ? this.donors.length + 1 : this.phase === 'react' ? this.donors.length + 2 : this.steps.length - 1;
   }
   get caption() {
+    if (this.procedure && !this.error) {
+      if (this.phase === 'prepare') return this.procedure.steps[0];
+      const bench=this.procedure.bench;
+      if(bench && this.phase==='observe' && this.phaseTime>=2)
+        return this.steps[this.stepIndex]+' · '+bench.detail(this);
+      if(bench && ['react','condition'].includes(this.phase) && !this.trace.live(this))
+        return this.steps[this.stepIndex]+' · '+bench.detail(this);
+      if (this.phase === 'inspect') return 'Dừng thêm thuốc thử · ' + ((this.sample.precipitateAmount_g??0)*1000).toPrecision(3) + ' mg pha rắn sau bốn giọt. ' + this.procedure.focus.contact;
+      if (this.phase === 'observe' && this.phaseTime < 3) return this.procedure.focus.finish;
+    }
     if (this.copperSalt && !this.error) {
       if (this.recovery) return this.phase === 'concentrate'
         ? 'Cô cách thủy ×40 · ' + this.sample.temperature_c.toFixed(1) + ' °C · Đã bay hơi ' + this.recovery.evaporated.toFixed(2) + ' g nước · ' + (this.recovery.saturation*100).toFixed(1) + '% bão hòa'
@@ -441,6 +462,13 @@ export class AutoExperiment {
     const quantity = `${received.toPrecision(3)} / ${amount.toPrecision(3)} ${d?.row.phase === 's' ? 'g' : 'mL'} đã vào bình.`;
     const live = this.trace.live(this);
     const observation = live ? ' ' + live : '';
+    if (d?.metering && !this.error) {
+      if (this.phase === 'warm') return 'Làm ấm mẫu oxalat đã axit hóa · '+this.sample.temperature_c.toFixed(1)+' °C · Chưa mở buret';
+      if (this.phase === 'carry' && this.oxalateTitration) return 'Ngừng gia nhiệt · Kiểm tra màu mẫu trước khi thêm KMnO₄';
+      if (this.phase === 'carry') return 'Buret đã tráng bằng ' + d.row.formula + ' · Đọc vạch đầu và pH mẫu khi khuấy.';
+      if (this.phase === 'dose') return (this.phaseTime < 7 ? 'Mở khóa buret' : 'Giảm tốc, thêm từng giọt') + ' · ' + received.toFixed(3) + ' mL ' + d.row.formula + ' trong bình.' + observation;
+      if (this.phase === 'return') return 'Khóa buret · Đọc thể tích cuối ' + received.toFixed(3) + ' mL.' + observation;
+    }
     return this.error ?? (this.phase === 'prepare' ? live || 'Dọn bàn tự động, đặt bình nhận rỗng và sắp các chất cần dùng lên khay.'
       : this.phase === 'carry' ? d?.row.phase === 'g' ? `Lắp ống dẫn ${d.row.formula}, nối đầu cấp khí vào bình phản ứng.` : d?.row.phase === 's' ? `Dùng thìa xúc chất rắn ${d.row.formula} đưa đến miệng bình nhận.` : d?.doseMode === 'dropper' ? `Đưa pipet chứa ${d.row.formula} đến phía trên mặt dung dịch.` : `Nhấc ${d?.row.formula} đến miệng bình nhận.`
       : this.phase === 'dose' ? d?.row.phase === 'g'
@@ -487,6 +515,7 @@ export class AutoExperiment {
       : { label: 'Phản ứng', value: `${(this.progress * 100).toFixed(1)}%` };
   }
   get conditionText() {
+    if (this.oxalateTitration) return 'Theo dõi màu tím còn lại và bọt khí CO₂. Bài cấp lượng hữu hạn, không ép xuất hiện màu hồng bền.';
     if (this.dissolution) return 'So sánh nhiệt độ khi khuấy với nhiệt độ trước lúc thêm chất rắn.';
     if (this.dyeTest) return 'So sánh màu chỉ thị trước và sau từng giọt thuốc thử. Màu trung gian có thể bị bỏ qua nếu pH thay đổi nhanh.';
     if (acidBase.has(this.id)) return 'Theo dõi pH và nhiệt độ khi trộn. Thêm đủ lượng bazơ theo phương trình không luôn cho pH bằng 7.';
@@ -520,18 +549,23 @@ export class AutoExperiment {
     if (phase === 'dose') {
       const donor = this.donors[this.donorIndex];
       donor.doseStartedAt = this.elapsed;
-      if (donor.doseMode === 'dropper') {
+      if (donor.doseMode !== 'pour') {
         donor.liquidDrops = [];
         donor.dropStartedAt = this.elapsed;
         donor.dropFlight = verticalDropFlight(this.donorLip, receiverSurfaceWorld(this.sample)[1]);
         donor.dropFallHeight = donor.dropFlight.start[1] - donor.dropFlight.target[1];
         donor.dropSchedule = dropSchedule(donor.solutionVolume_ml, donor.dropFallHeight, donor.dropFlight.gravity);
+        if (donor.metering) {
+          donor.dropSchedule.count = donor.metering.length;
+          donor.dropSchedule.lastImpact = donor.metering.at(-1)!.at + donor.dropFlight.flightTime;
+        }
       }
       // A gas donor uses a connected inlet after the open liquid transfers.
       if (this.donors[this.donorIndex].row.phase === 'g') this.sample.isSealed = true;
     }
     if (phase === 'condition') this.conditioningStartTemp = this.sample.temperature_c;
-    if (this.automaticCamera && this.copperSalt && ['warm','dissolve','filter'].includes(phase)) this.camera = 'close';
+    if (this.automaticCamera && this.phase==='inspect') this.camera='close';
+    else if (this.automaticCamera && this.copperSalt && ['warm','dissolve','filter'].includes(phase)) this.camera = 'close';
     else if (this.automaticCamera && phase === 'return' && this.trace.live(this)) this.camera = 'close';
     else if (this.automaticCamera && this.id === 'fe_cl2_burn' && ['condition', 'react', 'observe'].includes(phase)) this.camera = 'close';
     else if (this.automaticCamera && ((this.program === copperHydration && this.donorIndex >= 1) || phase === 'cool')) this.camera = 'close';
@@ -624,7 +658,7 @@ export class AutoExperiment {
     else if (this.phase === 'dose') {
       const donor = this.donors[this.donorIndex];
       const solidContact = donor.solid ? this.advanceSolidDose(donor) : undefined;
-      const liquidArrivals = donor.doseMode === 'dropper' ? this.advanceLiquidDrops(donor) : undefined;
+      const liquidArrivals = donor.doseMode !== 'pour' ? this.advanceLiquidDrops(donor) : undefined;
       const fraction = this.transferFraction;
       const portion = fraction - donor.fraction;
       const receiverBeforeDose = this.sample;
@@ -707,13 +741,23 @@ export class AutoExperiment {
       this.advanceContact(dt);
       if (fraction >= 1) this.enter('return');
     } else if (this.phase === 'return' && this.phaseTime >= AUTO_TIMING.upright + AUTO_TIMING.return) {
-      if (this.copperSalt && this.donorIndex >= 2) this.enter('dissolve');
+      if (this.assay && this.donorIndex === this.donors.length-2 && this.donors[this.donorIndex].doseMode==='dropper') {
+        this.enter('inspect');
+      } else if (this.copperSalt && this.donorIndex >= 2) this.enter('dissolve');
       else {
         this.donorIndex++;
-        this.enter(this.copperSalt && this.donorIndex === 2 ? 'warm' : this.donorIndex < this.donors.length ? 'carry' : 'condition');
+        this.enter((this.copperSalt && this.donorIndex === 2) || (this.oxalateTitration && this.donorIndex===this.donors.length-1) ? 'warm' : this.donorIndex < this.donors.length ? 'carry' : 'condition');
+      }
+    } else if (this.phase === 'inspect') {
+      this.advanceContact(dt);
+      if (this.phaseTime >= 3) {
+        if (this.trace.drops.length!==4 || this.trace.drops.some(d=>d.solid_g===undefined))
+          throw Error('Chưa ghi nhận đủ bốn giọt vào bình.');
+        this.donorIndex++;
+        this.enter('carry');
       }
     } else if (this.phase === 'warm') {
-      if (this.sample.temperature_c >= 45) this.enter('carry');
+      if (this.sample.temperature_c >= (this.oxalateTitration ? 60 : 45)) this.enter('carry');
       else if (this.phaseTime > 120) throw Error('Mẫu chưa đạt nhiệt độ làm ấm.');
     } else if (this.phase === 'dissolve') {
       this.advanceContact(dt);
@@ -972,9 +1016,9 @@ export class AutoExperiment {
     if (!schedule || startedAt === undefined || !(donor.solutionVolume_ml > 0)) return [];
     const drops = donor.liquidDrops ?? (donor.liquidDrops = []);
     for (let index = drops.length; index < schedule.count; index++) {
-      const releaseAt = startedAt + schedule.releaseStart + index * schedule.period;
+      const releaseAt = startedAt + (donor.metering?.[index].at ?? schedule.releaseStart + index * schedule.period);
       if (this.elapsed + 1e-12 < releaseAt) break;
-      const volume_ml = liquidDropAmount(donor.solutionVolume_ml, index);
+      const volume_ml = donor.metering?.[index].volume ?? liquidDropAmount(donor.solutionVolume_ml, index);
       if (!(volume_ml > 0)) break;
       const outlet = this.donorLipAt(releaseAt - startedAt);
       const flight = verticalDropFlight(outlet, receiverSurfaceWorld(this.sample)[1]);
@@ -1085,6 +1129,7 @@ export class AutoExperiment {
   donorPoseAt(time: number): { position: [number, number, number]; tilt: number } {
     if (this.donors[this.donorIndex]?.row.phase === 'g') return { position: gasSourceHome(this.gasOrdinal(this.donorIndex), this.donors[this.donorIndex].row.moles), tilt: 0 };
     const donor = this.donors[this.donorIndex];
+    if (donor?.doseMode === 'burette') return {position:[this.sample.position[0]+.35,receiverLipWorld(this.sample)[1]+.22,this.sample.position[2]],tilt:0};
     const isSolid = donor?.row.phase === 's';
     const home = donorHome(this.donorIndex);
     const hover: [number, number, number] = donor?.doseMode === 'dropper'
@@ -1118,7 +1163,7 @@ export class AutoExperiment {
     const donor = this.donors[this.donorIndex];
     const dose = donor?.solid;
     if (dose) return dose.arrived / dose.pieces.length;
-    if (donor?.doseMode === 'dropper' && donor.dropSchedule && donor.dropStartedAt !== undefined) {
+    if (donor && donor.doseMode !== 'pour' && donor.dropSchedule && donor.dropStartedAt !== undefined) {
       const drops = donor.liquidDrops ?? [];
       // A remainder like 0.300… - 0.2 can exceed two nominal drops by one ULP.
       if (drops.length === donor.dropSchedule.count && drops.every(drop => drop.arrived)) return 1;
@@ -1128,7 +1173,7 @@ export class AutoExperiment {
   }
   get streamActive() {
     const donor = this.donors[this.donorIndex];
-    return donor?.row.phase !== 'g' && donor?.doseMode !== 'dropper' && this.phase === 'dose' && this.phaseTime >= AUTO_TIMING.tilt
+    return donor?.row.phase !== 'g' && donor?.doseMode === 'pour' && this.phase === 'dose' && this.phaseTime >= AUTO_TIMING.tilt
       && this.phaseTime < AUTO_TIMING.tilt + AUTO_TIMING.flow + AUTO_TIMING.flight;
   }
   get dropperActive() { return this.phase === 'dose' && this.donors[this.donorIndex]?.doseMode === 'dropper'; }
@@ -1139,6 +1184,7 @@ export class AutoExperiment {
   donorLipAt(time: number): [number, number, number] {
     const { position, tilt } = this.donorPoseAt(time);
     const donor = this.donors[this.donorIndex];
+    if (donor?.doseMode === 'burette') return position;
     if (donor?.doseMode === 'dropper') return [position[0], position[1] + AUTO_DROPPER_TIP_LOCAL_Y * AUTO_DROPPER_SCALE, position[2]];
     if (donor?.row.phase === 's') {
       const x = 0.54, y = 0.04;

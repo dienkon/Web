@@ -1,3 +1,12 @@
+import {
+  handSession,
+  blurUiFocus,
+  requestLabPointerLock,
+  markPointerLockAcquired,
+  wasPointerLockJustAcquired,
+  clampMouseDelta,
+} from '../../../systems/input/pointerLockHelper';
+import {useFpsCapture} from '../../../systems/input/useFpsCapture';
 import React, { useEffect, useRef } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
@@ -69,10 +78,16 @@ export const FirstPersonController: React.FC = () => {
   const spotLightRef = useRef<THREE.SpotLight>(null);
   const spotLightTarget = useRef(new THREE.Object3D());
 
-  // Automatically release pointer lock whenever a quest, quiz, or dialog modal opens!
+  // Automatically release pointer lock whenever a quest, quiz, or dialog modal opens;
+  // when all modals close, blur any residual HUD button focus so WASD & mouse look resume immediately!
+  const paused=useFpsCapture(gl.domElement,!isModalOrQuestActive && runState==='RUNNING' && view==='game');
+  const wasBlockedRef = useRef<boolean>(false);
+  const restoreLock = useRef(false);
   useEffect(() => {
-    if (isModalOrQuestActive || runState !== 'RUNNING' || view !== 'game') {
-      if (document.pointerLockElement) {
+    const blockedNow = isModalOrQuestActive || runState !== 'RUNNING' || view !== 'game';
+    if (blockedNow) {
+      if (!handSession() && document.pointerLockElement === gl.domElement) {
+        restoreLock.current = true;
         try {
           document.exitPointerLock();
         } catch {}
@@ -80,7 +95,14 @@ export const FirstPersonController: React.FC = () => {
       isLocked.current = false;
       inputManager.resetAll();
       gl.domElement.style.cursor = 'default';
+    } else if (wasBlockedRef.current) {
+      blurUiFocus();
+      inputManager.resetPointers();
+      if (restoreLock.current && !coarse && document.hasFocus()) requestLabPointerLock(gl.domElement);
+      restoreLock.current = false;
+      gl.domElement.style.cursor = isLocked.current ? 'none' : 'crosshair';
     }
+    wasBlockedRef.current = blockedNow;
   }, [isModalOrQuestActive, runState, view, gl.domElement]);
 
   useEffect(() => {
@@ -111,43 +133,62 @@ export const FirstPersonController: React.FC = () => {
 
     const onPointerLockChange = () => {
       const locked = document.pointerLockElement === canvas;
+      if (locked && inputIsBlocked() && !handSession()) {
+        restoreLock.current = true;
+        document.exitPointerLock();
+        return;
+      }
+      if (!locked && isLocked.current && inputIsBlocked()) restoreLock.current = true;
       isLocked.current = locked;
-      canvas.style.cursor = locked ? 'none' : 'default';
-      // Acquiring mouse look must preserve a movement key already held down.
-      if (locked) inputManager.resetPointers();
-      else inputManager.resetAll();
+      canvas.style.cursor = locked ? 'none' : (inputIsBlocked() ? 'default' : 'crosshair');
+      if (locked) {
+        markPointerLockAcquired();
+        blurUiFocus();
+        inputManager.resetPointers();
+      } else {
+        // Keep keyboard movement usable even if pointer lock was exited!
+        inputManager.resetPointers();
+      }
+    };
+
+    const onResumeFps = () => {
+      dragged = false;
+      pressPoint = null;
+      blurUiFocus();
+      inputManager.resetPointers();
+      if (!inputIsBlocked()) {
+        if (!coarse && document.hasFocus()) requestLabPointerLock(canvas);
+        canvas.style.cursor = isLocked.current ? 'none' : 'crosshair';
+      }
     };
 
     const onClick = (event: PointerEvent) => {
       if (!dragged && (event.pointerType === 'mouse' || !('pointerType' in event)) && !isUiTarget(event.target) && !inputIsBlocked()) {
-        if (!isLocked.current && canvas.requestPointerLock) {
-          try {
-            const p = canvas.requestPointerLock();
-            if (p && typeof (p as any).catch === 'function') {
-              (p as any).catch(() => {});
-            }
-          } catch {}
+        blurUiFocus();
+        if (!isLocked.current) {
+          requestLabPointerLock(canvas);
+        } else if (!handSession() && !wasPointerLockJustAcquired()) {
+          dispatchInteractionInput();
         }
       }
     };
 
     const onPointerDown = (event: PointerEvent) => {
       if (event.button !== 0 || inputIsBlocked() || isUiTarget(event.target)) return;
+      blurUiFocus();
       pressPoint={x:event.clientX,y:event.clientY};dragged=false;
-      if (inputManager.beginLook(event.pointerId, event.clientX, event.clientY)) {
+      if (event.pointerType !== 'mouse' && inputManager.beginLook(event.pointerId, event.clientX, event.clientY)) {
         if (document.pointerLockElement !== canvas) {
-          try { canvas.setPointerCapture(event.pointerId); } catch { /* Window listeners still end a mouse drag if capture is unavailable. */ }
+          try { canvas.setPointerCapture(event.pointerId); } catch { /* ignore */ }
         }
       }
     };
 
     const onPointerMove = (event: PointerEvent) => {
       if (inputIsBlocked()) return;
-      if(pressPoint&&Math.hypot(event.clientX-pressPoint.x,event.clientY-pressPoint.y)>6)dragged=true;
-      if (event.pointerType === 'mouse' && isLocked.current) {
-        inputManager.addMouseLook(event.movementX, event.movementY);
-        return;
-      }
+      if(pressPoint&&Math.hypot(event.clientX-pressPoint.x,event.clientY-pressPoint.y)>12)dragged=true;
+      if (event.pointerType === 'mouse') return;
+
       inputManager.updateLook(event.pointerId, event.clientX, event.clientY);
     };
 
@@ -157,7 +198,14 @@ export const FirstPersonController: React.FC = () => {
       if (canvas.hasPointerCapture(event.pointerId)) canvas.releasePointerCapture(event.pointerId);
     };
 
+    const mouse=(event:MouseEvent)=>{
+      if(document.pointerLockElement===canvas&&!inputIsBlocked()&&!handSession()){
+        inputManager.addMouseLook(clampMouseDelta(event.movementX),clampMouseDelta(event.movementY));
+      }
+    };
+    window.addEventListener('mousemove',mouse);
     document.addEventListener('pointerlockchange', onPointerLockChange);
+    window.addEventListener('lab:resume-fps', onResumeFps);
     canvas.addEventListener('click', onClick as EventListener);
     canvas.addEventListener('pointerdown', onPointerDown);
     window.addEventListener('pointermove', onPointerMove);
@@ -165,7 +213,9 @@ export const FirstPersonController: React.FC = () => {
     window.addEventListener('pointercancel', onPointerEnd);
 
     return () => {
+      window.removeEventListener('mousemove',mouse);
       document.removeEventListener('pointerlockchange', onPointerLockChange);
+      window.removeEventListener('lab:resume-fps', onResumeFps);
       canvas.removeEventListener('click', onClick as EventListener);
       canvas.removeEventListener('pointerdown', onPointerDown);
       window.removeEventListener('pointermove', onPointerMove);
@@ -191,9 +241,19 @@ export const FirstPersonController: React.FC = () => {
     };
 
     const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.target instanceof Element && event.target.closest('[data-ui], [role="dialog"], input, textarea, button, select')) return;
+      // Only ignore keyboard input while typing inside text inputs/selects or open modal dialogs —
+      // NEVER let a focused HUD button inside [data-ui] swallow WASD movement!
+      if (
+        event.target instanceof Element &&
+        event.target.closest('input, textarea, select, [contenteditable="true"], [role="dialog"]')
+      ) {
+        return;
+      }
       if (event.code === 'KeyE' || event.code === 'Space' || event.code === 'Enter') {
         if (event.repeat || useStore.getState().view !== 'game') return;
+        if (event.target instanceof HTMLButtonElement && (event.code === 'Space' || event.code === 'Enter') && event.target.closest('[data-ui]')) {
+          return;
+        }
         event.preventDefault();
         dispatchInteractionInput();
         return;
@@ -247,7 +307,7 @@ export const FirstPersonController: React.FC = () => {
       headBobOffset.current = 0;
       return;
     }
-    const frameDelta = Math.max(0, Math.min(delta, .1));
+    const frameDelta = Math.max(0, Math.min(delta, 0.05));
     if (view !== 'game' || runState !== 'RUNNING') {
       velocity.current.x = 0; velocity.current.z = 0;
       headBobOffset.current = 0;
@@ -255,7 +315,7 @@ export const FirstPersonController: React.FC = () => {
       return;
     }
 
-    if (isModalOrQuestActive) {
+    if (isModalOrQuestActive || paused.current) {
       playerCoords.isMoving = false;
       velocity.current.x = 0;
       velocity.current.z = 0;

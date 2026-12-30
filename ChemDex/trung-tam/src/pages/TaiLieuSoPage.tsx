@@ -46,11 +46,18 @@ function AccountLibrary({ uid }: { uid?: string }) {
   
   const [toastMsg, setToastMsg] = useState('');
   const [toastVisible, setToastVisible] = useState(false);
+  const toastTimerRef = useRef<number | null>(null);
 
   const showToast = (msg: string) => {
+    if (toastTimerRef.current !== null) {
+      window.clearTimeout(toastTimerRef.current);
+    }
     setToastMsg(msg);
     setToastVisible(true);
-    setTimeout(() => setToastVisible(false), 3000);
+    toastTimerRef.current = window.setTimeout(() => {
+      setToastVisible(false);
+      toastTimerRef.current = null;
+    }, 3000);
   };
 
   const handleDocClick = async (requestedId: string, replace = false) => {
@@ -88,16 +95,36 @@ function AccountLibrary({ uid }: { uid?: string }) {
   };
 
   useEffect(() => {
-    const docTheme = localStorage.getItem('chemdex_doc_theme');
-    if (docTheme === 'dark') {
-      document.body.classList.remove('light-mode');
-      document.documentElement.classList.add('dark');
-      document.documentElement.dataset.theme = 'dark';
-    } else {
-      document.body.classList.add('light-mode');
-      document.documentElement.classList.remove('dark');
-      document.documentElement.dataset.theme = 'light';
-    }
+    const syncTheme = (nextTheme?: 'light' | 'dark') => {
+      let resolved = nextTheme;
+      if (!resolved) {
+        const dt = document.documentElement.dataset.theme;
+        if (dt === 'light' || dt === 'dark') {
+          resolved = dt;
+        } else {
+          try {
+            const raw = localStorage.getItem('chemdex:theme');
+            const parsed = raw ? (raw.startsWith('"') ? JSON.parse(raw) : raw) : null;
+            if (parsed === 'light' || parsed === 'dark') resolved = parsed;
+          } catch {}
+        }
+      }
+      if (!resolved) {
+        const docTheme = localStorage.getItem('chemdex_doc_theme');
+        resolved = docTheme === 'light' ? 'light' : 'dark';
+      }
+      const isLight = resolved === 'light';
+      document.body.classList.toggle('light-mode', isLight);
+      document.documentElement.classList.toggle('dark', !isLight);
+      document.documentElement.classList.toggle('cd-light-mode', isLight);
+      document.documentElement.dataset.theme = resolved;
+    };
+    syncTheme();
+    const onThemeChange = (ev: Event) => {
+      const t = (ev as CustomEvent<{ theme?: 'light' | 'dark' }>).detail?.theme;
+      syncTheme(t);
+    };
+    window.addEventListener('chemdex:theme-change', onThemeChange);
     // Keep existing saved documents and opaque pre-migration links working.
     const migrate = (ids: string[]) => [...new Set(ids.map(resolveDocId).filter(Boolean))] as string[];
     setBookmarkedIds(migrate);
@@ -113,7 +140,7 @@ function AccountLibrary({ uid }: { uid?: string }) {
     };
     openLocation();
     window.addEventListener('popstate', openLocation);
-    return () => { pendingDocRequest.current++; window.removeEventListener('popstate', openLocation); };
+    return () => { pendingDocRequest.current++; window.removeEventListener('popstate', openLocation); window.removeEventListener('chemdex:theme-change', onThemeChange); };
   }, []);
 
   const toggleBookmark = (id: string) => {

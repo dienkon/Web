@@ -78,14 +78,15 @@ function forElement({name, element, detail}) {
   return compose({story, scope: 'element', contextLabel: name, reviewBasis: element.symbol === 'Fr' ? 'source-read-2026-11-15' : 'existing-element-dossier', applicationScope: practical ? 'element' : 'related-element', applicationKind: element.symbol === 'Fr' ? 'no-known-use' : researchOnly ? 'research-only' : hasHistoricalUse ? 'historical-and-current' : 'use', applicationTitle: researchOnly ? 'Vai trò trong nghiên cứu và giới hạn ứng dụng' : hasHistoricalUse ? 'Từ các ứng dụng trước đây đến hướng nghiên cứu hiện nay' : undefined, photo: photos.get(elementPhotos[element.symbol]) ?? selected.find(a => a.applicationImage)?.applicationImage});
 }
 
-export function substanceNarrative({id, subject, name, element, detail}) {
+export function substanceNarrative({id, subject, name, displayFormula, element, detail}) {
   const exact = [...substanceFeaturesWave4, ...substanceFeaturesWave3, ...substanceFeaturesWave2, ...substanceStories, ...applicationStories].find(story => story.ids.includes(id));
   if (exact) return compose({story: exact, scope: 'substance', applicationScope: exact.applicationScope ?? 'substance', contextLabel: name, photo: photos.get(substancePhotos[id])});
   if (element) {
     const narrative = forElement({name, element, detail});
     if (narrative) return narrative;
   }
-  const reason = `Chưa có câu chuyện và ứng dụng được đối chiếu riêng cho ${name} (${subject.formula}); giữ nguyên bài tra cứu, không gán lịch sử hay công dụng của nguyên tố thành phần cho hợp chất.`;
+  const formulaLabel = displayFormula ?? subject.formula;
+  const reason = `Chưa có câu chuyện và ứng dụng được đối chiếu riêng cho ${name} (${formulaLabel}); giữ nguyên bài tra cứu, không gán lịch sử hay công dụng của nguyên tố thành phần cho hợp chất.`;
   return {title: null, summary: null, sections: [], editorialEvidence: {
     language: 'vi', scope: 'substance', contextLabel: name, reviewBasis: 'editorial-audit-2026-11-15',
     story: {status: 'missing', sources: [], reason},

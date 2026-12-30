@@ -17,30 +17,45 @@ export const FireFX = () => {
   useEffect(()=>()=>smokeTexture.dispose(),[smokeTexture]);
   const smokePositions = useMemo(() => new Float32Array(24 * 3), []);
   useFrame(({ clock, camera }, delta) => {
-    SimulationClock.tick(delta, isSceneInputBlocked(), dt => fireSimulation.update(dt));
+    const dtClamped = Math.min(delta, 0.05);
+    SimulationClock.tick(dtClamped, isSceneInputBlocked(), dt => fireSimulation.update(dt));
     if (!flames.current || !smoke.current) return;
     const s = useStore.getState();
-    if(!isSceneInputBlocked(s) && !s.settings.reduceMotion)uniforms.uTime.value+=Math.min(delta,.05);
-    const cells = fireSimulation.sources.flatMap(f => f.cells).filter(c => c.intensity > 0.05);
-    flames.current.visible = smoke.current.visible = s.view === 'game' && cells.length > 0;
-    let index = 0;
-    for (const cell of cells) {
-      for (let n = 0; n < 3 && index < COUNT; n++, index++) {
-        const angle = n * Math.PI * 2 / 3;
-        const pulse = s.settings.reduceMotion ? 1 : 0.85 + Math.sin(clock.elapsedTime * 9 + n * 2) * 0.15;
-        const height = (n % 2 ? 0.48 : 0.7) * cell.intensity * pulse;
-        dummy.position.set(cell.x + Math.cos(angle) * 0.16, cell.y + height / 2, cell.z + Math.sin(angle) * 0.16);
-        dummy.quaternion.copy(camera.quaternion);
-        dummy.scale.set(0.3 * cell.intensity, height, 1); dummy.updateMatrix();
-        flames.current.setMatrixAt(index, dummy.matrix);
+    if (!isSceneInputBlocked(s) && !s.settings.reduceMotion) uniforms.uTime.value += dtClamped;
 
+    // Zero-allocation scan for active fire cells
+    let index = 0;
+    let firstCell: { x: number; y: number; z: number; intensity: number } | null = null;
+    if (s.view === 'game') {
+      for (let si = 0; si < fireSimulation.sources.length; si++) {
+        const srcCells = fireSimulation.sources[si].cells;
+        for (let ci = 0; ci < srcCells.length; ci++) {
+          const cell = srcCells[ci];
+          if (cell.intensity <= 0.05) continue;
+          if (!firstCell) firstCell = cell;
+          for (let n = 0; n < 3 && index < COUNT; n++, index++) {
+            const angle = (n * Math.PI * 2) / 3;
+            const pulse = s.settings.reduceMotion ? 1 : 0.85 + Math.sin(clock.elapsedTime * 9 + n * 2) * 0.15;
+            const height = (n % 2 ? 0.48 : 0.7) * cell.intensity * pulse;
+            dummy.position.set(cell.x + Math.cos(angle) * 0.16, cell.y + height / 2, cell.z + Math.sin(angle) * 0.16);
+            dummy.quaternion.copy(camera.quaternion);
+            dummy.scale.set(0.3 * cell.intensity, height, 1);
+            dummy.updateMatrix();
+            flames.current.setMatrixAt(index, dummy.matrix);
+          }
+        }
       }
     }
-    flames.current.count = index; flames.current.instanceMatrix.needsUpdate = true;
+    const visible = index > 0;
+    flames.current.visible = visible;
+    smoke.current.visible = visible;
+    if (!visible) return;
+    flames.current.count = index;
+    flames.current.instanceMatrix.needsUpdate = true;
     if (flames.current.instanceColor) flames.current.instanceColor.needsUpdate = true;
-    if (cells[0]) {
-      const cell = cells[0];
-      (smoke.current.material as THREE.PointsMaterial).opacity=.35*cell.intensity;
+    if (firstCell) {
+      const cell = firstCell;
+      (smoke.current.material as THREE.PointsMaterial).opacity = 0.35 * cell.intensity;
       for (let i = 0; i < 24; i++) {
         const rise = (clock.elapsedTime * 0.6 + i / 24) % 1;
         smokePositions[i * 3] = cell.x + Math.sin(i * 2.4 + rise) * rise * 0.45;

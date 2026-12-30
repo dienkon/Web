@@ -3,6 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
+import { questionImage } from "../../../../../shared/questionImage";
 import React, { useRef, useState, useEffect } from "react";
 import {
   Upload,
@@ -37,6 +38,35 @@ export const ImageUploader: React.FC<ImageUploaderProps> = ({
   const [loading, setLoading] = useState(false);
   const [ocrError, setOcrError] = useState<string | null>(null);
 
+  const generation = useRef(0);
+  useEffect(() => () => {
+    if (imagePreview?.startsWith('blob:')) URL.revokeObjectURL(imagePreview);
+  }, [imagePreview]);
+  async function readPhoto() {
+    if (!imagePreview || (loading && !ocrProgress)) return;
+    setOcrProgress(null);
+    const request = ++generation.current;
+    setLoading(true);
+    setOcrError(null);
+    try {
+      const image = await questionImage(imagePreview);
+      const response = await fetch('/api/gemini/verify/', {
+        method:'POST', headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({action:'read-image', image}),
+        signal:AbortSignal.timeout(55000),
+      });
+      const data = await response.json().catch(()=>({}));
+      if (request !== generation.current) return;
+      if (!response.ok || !data.text) throw Error(data.error || 'Chưa đọc được phương trình. Hãy cắt sát dòng công thức và thử lại.');
+      setRawOCRText(data.text);
+      onOCRComplete(data.text, 0);
+    } catch (error) {
+      if(request === generation.current) setOcrError(error instanceof Error ? error.message : 'Chưa đọc được ảnh.');
+    } finally {
+      if(request === generation.current) setLoading(false);
+    }
+  }
+
   // Process selected or pasted file
   const processFile = async (file: File) => {
     if (!file.type.startsWith("image/")) {
@@ -44,10 +74,12 @@ export const ImageUploader: React.FC<ImageUploaderProps> = ({
       return;
     }
 
+    const request = ++generation.current;
     setOcrError(null);
     setLoading(true);
     setOcrProgress({ status: t.uploadingText, progress: 0.1 });
 
+    if (fileInputRef.current) fileInputRef.current.value = "";
     // Generate local preview URL
     const previewUrl = URL.createObjectURL(file);
     setImagePreview(previewUrl);
@@ -58,6 +90,7 @@ export const ImageUploader: React.FC<ImageUploaderProps> = ({
       const { text, confidence } = await recognizeImageText(
         file,
         (progressObj) => {
+          if (request !== generation.current) return;
           setOcrProgress({
             status: progressObj.status,
             progress: progressObj.progress,
@@ -65,15 +98,16 @@ export const ImageUploader: React.FC<ImageUploaderProps> = ({
         },
       );
 
+      if (request !== generation.current) return;
       setOcrProgress({ status: "Completed!", progress: 1.0 });
       setRawOCRText(text);
       onOCRComplete(text, confidence);
     } catch (err: any) {
+      if (request !== generation.current) return;
       console.error("OCR process error:", err);
-      setOcrError(`${t.ocrErrorPrefix} ${err.message || err}`);
+      setOcrError("Chưa đọc được ảnh trên thiết bị. Bạn có thể gửi ảnh cho ChemAI hoặc nhập phương trình.");
     } finally {
-      setLoading(false);
-      setOcrProgress(null);
+      if (request === generation.current) { setLoading(false); setOcrProgress(null); }
     }
   };
 
@@ -132,6 +166,9 @@ export const ImageUploader: React.FC<ImageUploaderProps> = ({
 
   const clearImage = (e: React.MouseEvent) => {
     e.stopPropagation();
+    generation.current++;
+    setLoading(false);
+    setOcrProgress(null);
     setImagePreview(null);
     setRawOCRText("");
     setOcrError(null);
@@ -139,6 +176,9 @@ export const ImageUploader: React.FC<ImageUploaderProps> = ({
 
   return (
     <div className="flex flex-col gap-4">
+      {imagePreview && <button type="button" disabled={loading && !ocrProgress} onClick={readPhoto} className="rounded-xl px-4 py-3 text-sm font-bold text-white bg-indigo-700 disabled:opacity-50">
+        Gửi ảnh cho ChemAI đọc lại
+      </button>}
       {/* Upload Zone */}
       <div
         id="image-drop-zone"
@@ -259,7 +299,7 @@ export const ImageUploader: React.FC<ImageUploaderProps> = ({
               {t.ocrProcessing}
             </h4>
             <p className="text-xs text-slate-500 mt-1 text-center font-mono max-w-sm">
-              {ocrProgress?.status || "Processing..."}
+              {ocrProgress?.status || "Đang đọc ảnh bằng ChemAI…"}
             </p>
 
             <div className="w-48 bg-slate-100 h-1.5 rounded-full mt-4 overflow-hidden border border-slate-200">

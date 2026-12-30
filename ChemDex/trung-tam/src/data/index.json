@@ -20,6 +20,9 @@
       "Hiđro",
       "Hydrogen"
     ],
+    "substanceIds": [
+      "atom-H"
+    ],
     "editorialEvidence": {
       "language": "vi",
       "scope": "element",
@@ -771,7 +774,8 @@
       "khí thiên nhiên"
     ],
     "substanceIds": [
-      "cid-297"
+      "cid-297",
+      "lab3d-label-CH4"
     ],
     "readingMinutes": 2,
     "slug": "metan-ch4",

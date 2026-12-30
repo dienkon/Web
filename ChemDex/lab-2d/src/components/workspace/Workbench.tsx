@@ -2,6 +2,7 @@ import React, { useRef, useState, useEffect, useCallback } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { useLabStore } from '../../store/useLabStore';
 import { useLabEnvironment } from '../../store/useLabEnvironment';
+import { useUnknownWorkbenchStore } from '../../store/useUnknownWorkbenchStore';
 import { PointerDragPayload, usePointerDragStore } from '../../store/usePointerDragStore';
 import { EquipmentRenderer } from '../equipment/EquipmentRenderer';
 import { ApparatusDripStreamVfx, PourStreamVfx } from '../vfx/PourStreamVfx';
@@ -151,9 +152,17 @@ export const Workbench: React.FC = () => {
 
   const viewportRef = useRef<HTMLDivElement>(null);
   const [pan, setPan] = useState<{ x: number; y: number }>({ x: 0, y: 0 });
+  const panRef = useRef<{ x: number; y: number }>({ x: 0, y: 0 });
+  panRef.current = pan;
+  const zoomRef = useRef<number>(workbenchZoom);
+  const lastExternalZoomRef = useRef<number>(workbenchZoom);
+  const zoomAnchoredInternallyRef = useRef<boolean>(false);
+  const userCameraLockedRef = useRef<boolean>(false);
+  const hasInitialFitRef = useRef<boolean>(false);
+  const lastFitTriggerRef = useRef<number>(fitTriggerCount);
   const panDragRef = useRef<{ startX: number; startY: number; origX: number; origY: number } | null>(null);
   const activeTouchesRef = useRef<Map<number, { x: number; y: number }>>(new Map());
-  const pinchStartRef = useRef<{ dist: number; zoom: number } | null>(null);
+  const pinchStartRef = useRef<{ dist: number; zoom: number; midX: number; midY: number; origPanX: number; origPanY: number } | null>(null);
 
   const [draggingId, setDraggingId] = useState<string | null>(null);
   const [dragOffset, setDragOffset] = useState<{ x: number; y: number }>({ x: 0, y: 0 });
@@ -224,6 +233,9 @@ export const Workbench: React.FC = () => {
       const boxCenterX = (minX + maxX) / 2;
       const boxCenterY = (minY + maxY) / 2;
 
+      zoomAnchoredInternallyRef.current = true;
+      zoomRef.current = roundedZoom;
+      lastExternalZoomRef.current = roundedZoom;
       setWorkbenchZoom(roundedZoom);
       setPan({
         x: Math.round(vw / 2 - boxCenterX * roundedZoom),
@@ -238,6 +250,9 @@ export const Workbench: React.FC = () => {
         : Math.max(0.54, Math.min(1, usableW / BENCH_W, usableH / BENCH_H));
 
     const roundedZoom = Math.round(targetZoom * 100) / 100;
+    zoomAnchoredInternallyRef.current = true;
+    zoomRef.current = roundedZoom;
+    lastExternalZoomRef.current = roundedZoom;
     setWorkbenchZoom(roundedZoom);
     const scaledW = BENCH_W * roundedZoom;
     const scaledH = BENCH_H * roundedZoom;
@@ -247,20 +262,71 @@ export const Workbench: React.FC = () => {
     });
   }, [setWorkbenchZoom]);
 
+  // Fit ONLY once on initial mount or when the user explicitly clicks "Fit to Screen"
   useEffect(() => {
-    fitToViewport();
+    const explicitFit = fitTriggerCount !== lastFitTriggerRef.current;
+    if (!hasInitialFitRef.current || explicitFit) {
+      hasInitialFitRef.current = true;
+      lastFitTriggerRef.current = fitTriggerCount;
+      userCameraLockedRef.current = false;
+      fitToViewport();
+    }
   }, [fitToViewport, fitTriggerCount]);
 
+  // Anchor toolbar +/- zoom button changes smoothly around viewport center without frame jumping
+  useEffect(() => {
+    const prevZoom = lastExternalZoomRef.current;
+    lastExternalZoomRef.current = workbenchZoom;
+    zoomRef.current = workbenchZoom;
+    if (zoomAnchoredInternallyRef.current) {
+      zoomAnchoredInternallyRef.current = false;
+      return;
+    }
+    if (prevZoom > 0 && Math.abs(workbenchZoom - prevZoom) > 1e-4) {
+      userCameraLockedRef.current = true;
+      const vp = viewportRef.current;
+      if (vp) {
+        const cx = vp.clientWidth / 2;
+        const cy = vp.clientHeight / 2;
+        const ratio = workbenchZoom / prevZoom;
+        setPan((prev) => ({
+          x: Math.round((cx - (cx - prev.x) * ratio) * 10) / 10,
+          y: Math.round((cy - (cy - prev.y) * ratio) * 10) / 10,
+        }));
+      }
+    }
+  }, [workbenchZoom]);
+
+  // Preserve current zoomed frame & center point whenever sidebars/banners resize viewport
   useEffect(() => {
     const vp = viewportRef.current;
     if (!vp || typeof ResizeObserver === 'undefined') return;
     const observer = new ResizeObserver((entries) => {
       const rect = entries[0]?.contentRect;
-      if (!rect) return;
+      if (!rect || rect.width < 40 || rect.height < 40) return;
       const prev = lastViewportSizeRef.current;
-      if (Math.abs(rect.width - prev.w) > 24 || Math.abs(rect.height - prev.h) > 24) {
+      if (prev.w === 0 && prev.h === 0) {
         lastViewportSizeRef.current = { w: rect.width, h: rect.height };
-        fitToViewport();
+        if (!hasInitialFitRef.current) {
+          hasInitialFitRef.current = true;
+          fitToViewport();
+        }
+        return;
+      }
+      const dw = rect.width - prev.w;
+      const dh = rect.height - prev.h;
+      if (Math.abs(dw) > 1 || Math.abs(dh) > 1) {
+        lastViewportSizeRef.current = { w: rect.width, h: rect.height };
+        // NEVER reset user zoom or re-fit when zoomed/panned or working on bench!
+        // Simply keep the focal center anchored smoothly across layout changes.
+        if (userCameraLockedRef.current || Object.keys(useLabStore.getState().equipment).length > 0) {
+          setPan((p) => ({
+            x: Math.round((p.x + dw / 2) * 10) / 10,
+            y: Math.round((p.y + dh / 2) * 10) / 10,
+          }));
+        } else if (Math.abs(dw) > 40 || Math.abs(dh) > 40) {
+          fitToViewport();
+        }
       }
     });
     observer.observe(vp);
@@ -359,6 +425,25 @@ export const Workbench: React.FC = () => {
         return;
       }
 
+      if (detail.payload.kind === 'unknown_reagent') {
+        const allEq = Object.values(useLabStore.getState().equipment);
+        const hitVessel = allEq.find(
+          (v) =>
+            v.isContainer &&
+            v.mysterySlot &&
+            pt.x >= v.x - 24 &&
+            pt.x <= v.x + v.width + 24 &&
+            pt.y >= v.y - 24 &&
+            pt.y <= v.y + v.height + 24
+        );
+        if (hitVessel) {
+          useUnknownWorkbenchStore
+            .getState()
+            .applyReagentToMysteryVessel(hitVessel.id, detail.payload.reagentId);
+        }
+        return;
+      }
+
       if (detail.payload.kind === 'chemical') {
         const allEq = Object.values(useLabStore.getState().equipment);
         const hitVessel = allEq.find(
@@ -371,6 +456,15 @@ export const Workbench: React.FC = () => {
         );
 
         if (hitVessel) {
+          if (hitVessel.mysterySlot) {
+            const handled = useUnknownWorkbenchStore
+              .getState()
+              .applyReagentToMysteryVessel(hitVessel.id, detail.payload.chemicalId);
+            if (handled) {
+              useLabStore.getState().setMobilePanel(null);
+              return;
+            }
+          }
           doseChemicalIntoVessel(hitVessel, detail.payload.chemicalId, pt.x);
         } else {
           const newId = addEquipment('beaker', dropX, dropY);
@@ -474,6 +568,9 @@ export const Workbench: React.FC = () => {
     if (activeTool === 'litmus' && eq.isContainer) {
       soundEngine.click();
       setActiveLitmusVesselId(id);
+      if (eq.mysterySlot) {
+        useUnknownWorkbenchStore.getState().recordLitmusTestOnMystery(id);
+      }
       return;
     }
 
@@ -503,10 +600,18 @@ export const Workbench: React.FC = () => {
       activeTouchesRef.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
       if (activeTouchesRef.current.size === 2) {
         const pts = Array.from(activeTouchesRef.current.values());
+        const rect = viewportRef.current?.getBoundingClientRect();
+        const midX = (pts[0].x + pts[1].x) / 2 - (rect?.left ?? 0);
+        const midY = (pts[0].y + pts[1].y) / 2 - (rect?.top ?? 0);
         pinchStartRef.current = {
           dist: Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y),
-          zoom: workbenchZoom,
+          zoom: zoomRef.current,
+          midX,
+          midY,
+          origPanX: panRef.current.x,
+          origPanY: panRef.current.y,
         };
+        userCameraLockedRef.current = true;
         setDraggingId(null);
         panDragRef.current = null;
         return;
@@ -541,7 +646,22 @@ export const Workbench: React.FC = () => {
         const pts = Array.from(activeTouchesRef.current.values());
         const dist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
         if (pinchStartRef.current.dist > 10) {
-          setWorkbenchZoom(pinchStartRef.current.zoom * (dist / pinchStartRef.current.dist));
+          const nextZoom = Math.max(
+            0.32,
+            Math.min(2.2, Math.round(pinchStartRef.current.zoom * (dist / pinchStartRef.current.dist) * 100) / 100)
+          );
+          const ratio = nextZoom / pinchStartRef.current.zoom;
+          const rect = viewportRef.current?.getBoundingClientRect();
+          const curMidX = (pts[0].x + pts[1].x) / 2 - (rect?.left ?? 0);
+          const curMidY = (pts[0].y + pts[1].y) / 2 - (rect?.top ?? 0);
+          userCameraLockedRef.current = true;
+          zoomAnchoredInternallyRef.current = true;
+          zoomRef.current = nextZoom;
+          setPan({
+            x: curMidX - (pinchStartRef.current.midX - pinchStartRef.current.origPanX) * ratio,
+            y: curMidY - (pinchStartRef.current.midY - pinchStartRef.current.origPanY) * ratio,
+          });
+          setWorkbenchZoom(nextZoom);
         }
         return;
       }
@@ -590,9 +710,14 @@ export const Workbench: React.FC = () => {
 
     if (!draggingId) {
       if (panDragRef.current) {
+        const dx = e.clientX - panDragRef.current.startX;
+        const dy = e.clientY - panDragRef.current.startY;
+        if (Math.abs(dx) > 3 || Math.abs(dy) > 3) {
+          userCameraLockedRef.current = true;
+        }
         setPan({
-          x: panDragRef.current.origX + (e.clientX - panDragRef.current.startX),
-          y: panDragRef.current.origY + (e.clientY - panDragRef.current.startY),
+          x: panDragRef.current.origX + dx,
+          y: panDragRef.current.origY + dy,
         });
       }
       return;
@@ -891,14 +1016,19 @@ export const Workbench: React.FC = () => {
     const rect = viewportRef.current.getBoundingClientRect();
     const cursorX = e.clientX - rect.left;
     const cursorY = e.clientY - rect.top;
-    const factor = e.deltaY > 0 ? 0.92 : 1.09;
-    const nextZoom = Math.max(0.32, Math.min(2.2, Math.round(workbenchZoom * factor * 100) / 100));
-    if (nextZoom === workbenchZoom) return;
+    const curZoom = zoomRef.current;
+    const curPan = panRef.current;
+    const factor = e.deltaY > 0 ? 0.93 : 1.075;
+    const nextZoom = Math.max(0.32, Math.min(2.2, Math.round(curZoom * factor * 100) / 100));
+    if (nextZoom === curZoom) return;
 
-    const ratio = nextZoom / workbenchZoom;
+    userCameraLockedRef.current = true;
+    zoomAnchoredInternallyRef.current = true;
+    zoomRef.current = nextZoom;
+    const ratio = nextZoom / curZoom;
     setPan({
-      x: cursorX - (cursorX - pan.x) * ratio,
-      y: cursorY - (cursorY - pan.y) * ratio,
+      x: Math.round((cursorX - (cursorX - curPan.x) * ratio) * 10) / 10,
+      y: Math.round((cursorY - (cursorY - curPan.y) * ratio) * 10) / 10,
     });
     setWorkbenchZoom(nextZoom);
   };
@@ -946,7 +1076,11 @@ export const Workbench: React.FC = () => {
   const liveAnnouncement = buildLiveAnnouncementText(history, safetyAlerts, language);
 
   let externalDragHoverVessel: EquipmentState | null = null;
-  if (isDraggingMoved && activeDrag?.kind === 'chemical' && viewportRef.current) {
+  if (
+    isDraggingMoved &&
+    (activeDrag?.kind === 'chemical' || activeDrag?.kind === 'unknown_reagent') &&
+    viewportRef.current
+  ) {
     const vpRect = viewportRef.current.getBoundingClientRect();
     if (
       dragClientX >= vpRect.left &&
@@ -959,10 +1093,11 @@ export const Workbench: React.FC = () => {
         allEquipmentList.find(
           (v) =>
             v.isContainer &&
-            pt.x >= v.x - 16 &&
-            pt.x <= v.x + v.width + 16 &&
-            pt.y >= v.y - 16 &&
-            pt.y <= v.y + v.height + 16
+            (activeDrag.kind !== 'unknown_reagent' || Boolean(v.mysterySlot)) &&
+            pt.x >= v.x - 22 &&
+            pt.x <= v.x + v.width + 22 &&
+            pt.y >= v.y - 22 &&
+            pt.y <= v.y + v.height + 22
         ) ?? null;
     }
   }
@@ -1099,7 +1234,8 @@ export const Workbench: React.FC = () => {
         style={{
           width: `${BENCH_W}px`,
           height: `${BENCH_H}px`,
-          transform: `translate(${pan.x}px, ${pan.y}px) scale(${workbenchZoom})`,
+          transform: `translate3d(${pan.x}px, ${pan.y}px, 0) scale(${workbenchZoom})`,
+          willChange: 'transform',
         }}
       >
         {/* Snap Alignment Guides */}

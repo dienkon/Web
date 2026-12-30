@@ -10,6 +10,8 @@ import {
   aqueousBoilingPoint,
   burnerHeatToVessel,
   hotPlateHeatToVessel,
+  distributePlateHeat,
+  stepHotPlateThermal,
   stepMixing,
   stepPour,
   probeDipCoupling,
@@ -162,15 +164,34 @@ describe('hotPlateHeatToVessel', () => {
   const beaker = baseEq({ x: 230, y: 240, height: 160, temperature_c: 25 });
 
   it('delivers heat when beaker sits on the plate', () => {
-    expect(hotPlateHeatToVessel(plate, beaker)).toBeGreaterThan(0);
+    expect(hotPlateHeatToVessel(plate, beaker)).toBe(0);
+    expect(hotPlateHeatToVessel({ ...plate, temperature_c: 100 }, beaker)).toBe(300);
   });
 
   it('no heat when beaker is displaced', () => {
-    expect(hotPlateHeatToVessel(plate, { ...beaker, x: 800 })).toBe(0);
+    expect(hotPlateHeatToVessel({ ...plate, temperature_c: 100 }, { ...beaker, x: 800 })).toBe(0);
   });
 
-  it('no heat when plate is off', () => {
+  it('no heat when plate is off and cold', () => {
     expect(hotPlateHeatToVessel({ ...plate, isOn: false }, beaker)).toBe(0);
+  });
+
+  it.each([30, 60, 120])('retains sub-tenth-degree changes at %i Hz', hz => {
+    let current = { ...plate, temperature_c: 150, isOn: false };
+    for (let i = 0; i < hz; i++) current.temperature_c = stepHotPlateThermal(current, 1 / hz, 25);
+    expect(current.temperature_c).toBeCloseTo(25 + 125 * Math.exp(-1.2 / 400), 9);
+  });
+
+  it('deducts delivered energy once across multiple receivers, independent of iteration order', () => {
+    const hot = { ...plate, temperature_c: 150, isOn: false };
+    const targets = [beaker, { ...beaker, id: 'second', temperature_c: 80 }];
+    const result = distributePlateHeat(hot, targets, .1);
+    expect(result.watts.size).toBe(2);
+    expect(result.watts.get('second')).toBe(280);
+    expect(result.watts.get(beaker.id)).toBe(500);
+    expect((150 - result.temperature_c) * 400).toBeCloseTo(78, 9);
+    expect(distributePlateHeat(hot, targets.reverse(), .1)).toEqual(result);
+    expect(distributePlateHeat(hot, targets, 0).temperature_c).toBe(150);
   });
 });
 

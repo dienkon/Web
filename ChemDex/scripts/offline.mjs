@@ -6,6 +6,8 @@ export function packageTools(dir) {
   const files = ["index.html", "nguyen-to.html", "manifest.webmanifest"];
   for (const root of [
     "tien-ich",
+    "dau-truong",
+    "assets/periodic-table/minerals",
     "web",
     "vendor",
     "css",

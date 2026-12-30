@@ -1,0 +1,62 @@
+{
+  "id": "c2h5cooc10h21-c2h5cooc10h21",
+  "slug": "c2h5cooc10h21-c2h5cooc10h21",
+  "documentPath": "reference/c2h5cooc10h21-c2h5cooc10h21/index.json",
+  "legacyIds": [
+    "ho-so-d163c0035178"
+  ],
+  "title": "C2H5COOC10H21 (C₂H₅COOC₁₀H₂₁): thành phần, mô hình và phản ứng",
+  "author": "ChemDex · Học cấu trúc",
+  "category": "hopchat",
+  "summary": "C2H5COOC10H21: phân tử / cấu tạo, cách đọc mô hình và nguồn dữ liệu. Phản ứng đi kèm điều kiện; câu hỏi có lời giải.",
+  "image": "/assets/library/photos/topic-default.jpg",
+  "chemicalFormula": "C₂H₅COOC₁₀H₂₁",
+  "tags": [
+    "Cấu trúc & Phản ứng",
+    "C2H5COOC10H21",
+    "Este hóa",
+    "Thủy phân"
+  ],
+  "aliases": [
+    "C2H5COOC10H21"
+  ],
+  "substanceIds": [
+    "formula-C2H5COOC10H21"
+  ],
+  "documentKind": "reference",
+  "lessonKind": "substance-guide",
+  "readingMinutes": 7,
+  "editorialEvidence": {
+    "language": "vi",
+    "scope": "substance",
+    "contextLabel": "C2H5COOC10H21",
+    "reviewBasis": "editorial-audit-2026-11-15",
+    "story": {
+      "status": "missing",
+      "sources": [],
+      "reason": "Chưa có câu chuyện và ứng dụng được đối chiếu riêng cho C2H5COOC10H21 (C2H5COOC10H21); giữ nguyên bài tra cứu, không gán lịch sử hay công dụng của nguyên tố thành phần cho hợp chất."
+    },
+    "application": {
+      "status": "missing",
+      "sources": [],
+      "reason": "Chưa có câu chuyện và ứng dụng được đối chiếu riêng cho C2H5COOC10H21 (C2H5COOC10H21); giữ nguyên bài tra cứu, không gán lịch sử hay công dụng của nguyên tố thành phần cho hợp chất."
+    }
+  },
+  "chemicalEvidence": {
+    "formula": "C2H5COOC10H21",
+    "representativeId": "formula-C2H5COOC10H21",
+    "counts": {
+      "C": 13,
+      "H": 26,
+      "O": 2
+    },
+    "mass": 214.349,
+    "material": false,
+    "reactionIds": [
+      "rx_48722c786b3ea578",
+      "rx_d87b0f728ef112bc",
+      "rx_090a0ae34136dd29"
+    ]
+  },
+  "content": "## Nhận diện C2H5COOC10H21\n\n![C2H5COOC10H21 (C₂H₅COOC₁₀H₂₁)](/assets/library/photos/topic-default.jpg)\n\n**C2H5COOC10H21 (C₂H₅COOC₁₀H₂₁)** được nhận diện bằng tên và công thức trong hồ sơ này.  Công thức cho biết thành phần; để đọc cách nối nguyên tử, hãy đối chiếu đúng tên chất và mô hình đang chọn.\n\n## Đọc công thức và tính khối lượng\n\nTheo một đơn vị công thức **C₂H₅COOC₁₀H₂₁**, số đếm gồm **41 nguyên tử** thuộc **3 nguyên tố**:\n\n| Nguyên tố | Số nguyên tử | Giá trị khối lượng nguyên tử trong kho |\n| --- | --- | --- |\n| Cacbon (C) | 13 | 12,011 |\n| Hiđro (H) | 26 | 1,008 |\n| Oxi (O) | 2 | 15,999 |\n\nCộng số nguyên tử nhân với giá trị khối lượng nguyên tử tương ứng:\n\nM = 13 × 12,011 + 26 × 1,008 + 2 × 15,999 ≈ **214,349 g/mol**. Đây là phép tính theo công thức đã ghi, không phải số đo khối lượng của một mẫu cụ thể.\n\nCông thức phân tử không cho biết duy nhất mọi liên kết và cấu dạng. Xoay mô hình chỉ đổi góc nhìn, không làm thay đổi số nguyên tử.\n\nVí dụ phần trăm khối lượng của C theo công thức:\n\n$$\nw(\\mathrm{C}) = \\frac{13 \\times 12.011}{214.349} \\times 100\\% \\approx 72.85\\%\n$$\n\nKết quả này xét thành phần theo công thức; dung dịch pha thêm dung môi có nồng độ khối lượng khác.\n\n## Đọc mô hình 3D\n\nMô hình hiện tại là **cấu tạo và hình học minh họa**. Mô hình cấu trúc phân tử hữu cơ 3D: thể hiện bộ khung cacbon lai hóa sp³/sp²/sp, nhóm chức đặc trưng và toàn bộ các liên kết cộng hóa trị. Không gắn nhãn dữ liệu thực nghiệm cho các tọa độ được bố trí để minh họa.\n\n1. [Mở mô hình C2H5COOC10H21](/tien-ich/cau-truc-3d/?compound=formula-C2H5COOC10H21), đọc tên chất và cách biểu diễn đang chọn.\n2. Xoay để thấy các vị trí bị che; thử ẩn hydrogen hoặc nhãn khi cần nhìn khung rõ hơn.\n3. Nếu hồ sơ có mục Tinh thể, bật/tắt đường nối để so sánh vị trí nguyên tử với mạng lân cận. Que nối trong tinh thể giúp quan sát lân cận, không tự gán bậc liên kết.\n4. Nếu đo khoảng cách hoặc góc, ghi rõ mô hình và bộ tọa độ. Không đo khoảng cách giữa các nhóm được tách trong sơ đồ thành phần rồi xem đó là số đo của chất thật.\n\nBệ, lọ mẫu và các chi tiết cảnh là hình minh họa. Chúng không bổ sung nguyên tử, sửa tọa độ hay thay đổi tệp SDF/CIF tải xuống.\n\n## Phản ứng liên quan\n\nCác ví dụ dưới đây được chọn vì công thức trong hồ sơ xuất hiện ở vế chất phản ứng hoặc sản phẩm. Đọc cùng điều kiện và phạm vi nguồn; số lượng phương trình trong kho không phải số thí nghiệm đã được đo cho mẫu của bạn. Ký hiệu (s), (l), (g), (aq) lần lượt chỉ rắn, lỏng, khí và dung dịch nước.\n\n### 1. Este hóa\n\n```text\nC2H5COOH(l) + C10H21OH(l) ⇌ C2H5COOC10H21(l) + H2O(l)\n```\n\n**Điều kiện:** Đun hồi lưu axit propionic (C2H5COOH) và ancol mạch thẳng C10H21OH, xúc tác H2SO4 đặc; phản ứng thuận nghịch.\n\n**Quan sát theo hồ sơ:** Phương trình không có sản phẩm khí; không tự sinh bọt hoặc mây khí. Phương trình không có sản phẩm rắn; không tự tạo kết tủa.\n\nPhản ứng este hóa giữa nhóm –COOH của C2H5COOH và –OH của C10H21OH tạo este C2H5COOC10H21 và nước.\n\nMũi tên ⇌ chỉ quá trình thuận nghịch; cân bằng phương trình không có nghĩa chất phản ứng chuyển hóa hoàn toàn.\n\nNguồn quy tắc của họ phản ứng: [OpenStax Organic Chemistry — Chemistry of Esters](https://openstax.org/books/organic-chemistry/pages/21-6-chemistry-of-esters). Đây là căn cứ cho quy tắc, không phải biên bản đo riêng phương trình này.\n\n### 2. Thủy phân\n\n```text\nC2H5COOC10H21(l) + H2O(l) ⇌ C2H5COOH(l) + C10H21OH(l)\n```\n\n**Điều kiện:** Đun nóng este C2H5COOC10H21 với nước dư, xúc tác axit H2SO4 hoặc HCl loãng; phản ứng thuận nghịch.\n\n**Quan sát theo hồ sơ:** Phương trình không có sản phẩm khí; không tự sinh bọt hoặc mây khí. Phương trình không có sản phẩm rắn; không tự tạo kết tủa.\n\nThủy phân este C2H5COOC10H21 trong môi trường axit tái tạo axit cacboxylic C2H5COOH và ancol C10H21OH.\n\nMũi tên ⇌ chỉ quá trình thuận nghịch; cân bằng phương trình không có nghĩa chất phản ứng chuyển hóa hoàn toàn.\n\nNguồn quy tắc của họ phản ứng: [OpenStax Organic Chemistry — Chemistry of Esters](https://openstax.org/books/organic-chemistry/pages/21-6-chemistry-of-esters). Đây là căn cứ cho quy tắc, không phải biên bản đo riêng phương trình này.\n\n### 3. Thủy phân este trong kiềm\n\n```text\n2C2H5COOC10H21(l) + Ba(OH)2(aq) → (C2H5COO)2Ba(aq) + 2C10H21OH(aq)\n```\n\n**Điều kiện:** Đun nóng este C2H5COOC10H21 với dung dịch kiềm Ba(OH)2 dư; phản ứng xà phòng hóa một chiều.\n\n**Quan sát theo hồ sơ:** Phương trình không có sản phẩm khí; không tự sinh bọt hoặc mây khí. Phương trình không có sản phẩm rắn; không tự tạo kết tủa.\n\nIon OH− tấn công nhóm cacbonyl thủy phân hoàn toàn C2H5COOC10H21 tạo muối cacboxylat (C2H5COO)2Ba và ancol C10H21OH.\n\n**Phương trình ion rút gọn:** `C2H5COOC10H21(l) + OH^-(aq) → C2H5COO^-(aq) + C10H21OH(aq)`\n\nNguồn quy tắc của họ phản ứng: [OpenStax Organic Chemistry — Chemistry of Esters](https://openstax.org/books/organic-chemistry/pages/21-6-chemistry-of-esters). Đây là căn cứ cho quy tắc, không phải biên bản đo riêng phương trình này.\n\n## Tự kiểm tra\n\n**Câu 1.** Theo công thức C₂H₅COOC₁₀H₂₁, có bao nhiêu nguyên tử C và bao nhiêu nguyên tử tất cả?\n\n**Câu 2.** Trong phương trình đầu tiên, chất của hồ sơ xuất hiện ở vế nào? Có thể bỏ điều kiện phản ứng và vẫn kết luận chắc chắn hiện tượng không?\n\n<details><summary>Xem lời giải</summary>\n\n**Câu 1:** Theo công thức có **13 nguyên tử C**, tổng số đếm là **41**. Cần đọc thêm cấu tạo để biết cách nối nguyên tử.\n\n**Câu 2:** Công thức xuất hiện ở vế sản phẩm trong ví dụ này. Điều kiện ảnh hưởng dạng tồn tại, chiều phản ứng và hiện tượng, nên phải đọc cùng phương trình.\n\n</details>\n\n## Nguồn và đọc tiếp\n\n- [Mô hình tương tác · C2H5COOC10H21](/tien-ich/cau-truc-3d/?compound=formula-C2H5COOC10H21)\n- [OpenStax · Khối lượng theo công thức và mol](https://openstax.org/books/chemistry-2e/pages/3-1-formula-mass-and-the-mole-concept)\n- [OpenStax · Thành phần phần trăm và công thức hóa học](https://openstax.org/books/chemistry-2e/pages/3-2-determining-empirical-and-molecular-formulas)\n- [OpenStax · Hợp chất ion và hợp chất phân tử](https://openstax.org/books/chemistry-2e/pages/2-6-ionic-and-molecular-compounds)\n- [OpenStax · Mạng tinh thể](https://openstax.org/books/chemistry-2e/pages/10-6-lattice-structures-in-crystalline-solids)\n\nPhân biệt dữ liệu định danh, tọa độ mô hình và quy tắc phản ứng. Mỗi nguồn hỗ trợ phần thông tin tương ứng; một đường dẫn không bảo đảm mọi tính chất ở mọi điều kiện."
+}

@@ -41,7 +41,11 @@ describe('Observation photos', () => {
     }
     expect(e.phase).toBe('complete');
     const shots=book.frames;
-    const [a,b]=initialPair(shots);
+    const [early,final]=initialPair(shots,e.id);
+    expect(shots[early].moment).toBe('micro');
+    expect(shots[early].amount).toBeLessThan(shots[final].amount!);
+    const a=shots.findIndex(frame=>frame.moment==='settling'), b=final;
+    expect(a).toBeGreaterThan(early);
     expect(shots[a].moment).toBe('settling');
     expect(shots[b].moment).toBe('after');
     expect(shots[a].acceleration).toBeGreaterThan(1);

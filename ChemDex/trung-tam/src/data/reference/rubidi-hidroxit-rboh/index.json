@@ -1,0 +1,64 @@
+{
+  "id": "rubidi-hidroxit-rboh",
+  "slug": "rubidi-hidroxit-rboh",
+  "documentPath": "reference/rubidi-hidroxit-rboh/index.json",
+  "legacyIds": [
+    "ho-so-86b3dfeb8c0d"
+  ],
+  "title": "rubiđi hiđroxit (RbOH): thành phần, mô hình và phản ứng",
+  "author": "ChemDex · Học cấu trúc",
+  "category": "hopchat",
+  "summary": "rubiđi hiđroxit: đơn vị công thức, cách đọc mô hình và nguồn dữ liệu. Phản ứng đi kèm điều kiện; câu hỏi có lời giải.",
+  "image": "/assets/library/photos/topic-default.jpg",
+  "chemicalFormula": "RbOH",
+  "tags": [
+    "Thành phần ion",
+    "RbOH",
+    "Tổng hợp",
+    "Tổng hợp"
+  ],
+  "aliases": [
+    "rubiđi hiđroxit",
+    "RbOH"
+  ],
+  "substanceIds": [
+    "formula-RbOH"
+  ],
+  "documentKind": "reference",
+  "lessonKind": "substance-guide",
+  "readingMinutes": 8,
+  "editorialEvidence": {
+    "language": "vi",
+    "scope": "substance",
+    "contextLabel": "rubiđi hiđroxit",
+    "reviewBasis": "editorial-audit-2026-11-15",
+    "story": {
+      "status": "missing",
+      "sources": [],
+      "reason": "Chưa có câu chuyện và ứng dụng được đối chiếu riêng cho rubiđi hiđroxit (RbOH); giữ nguyên bài tra cứu, không gán lịch sử hay công dụng của nguyên tố thành phần cho hợp chất."
+    },
+    "application": {
+      "status": "missing",
+      "sources": [],
+      "reason": "Chưa có câu chuyện và ứng dụng được đối chiếu riêng cho rubiđi hiđroxit (RbOH); giữ nguyên bài tra cứu, không gán lịch sử hay công dụng của nguyên tố thành phần cho hợp chất."
+    }
+  },
+  "chemicalEvidence": {
+    "formula": "RbOH",
+    "representativeId": "formula-RbOH",
+    "counts": {
+      "Rb": 1,
+      "O": 1,
+      "H": 1
+    },
+    "mass": 102.475,
+    "material": false,
+    "reactionIds": [
+      "rx_aa6d71c3a3070d43",
+      "rx_0b6742d1c197d703",
+      "rx_1102998caf6c43df",
+      "rx_8522ea95d4d30093"
+    ]
+  },
+  "content": "## Nhận diện rubiđi hiđroxit\n\n![rubiđi hiđroxit (RbOH)](/assets/library/photos/topic-default.jpg)\n\n**rubiđi hiđroxit (RbOH)** được nhận diện bằng tên và công thức trong hồ sơ này.  Công thức cho biết thành phần; để đọc cách nối nguyên tử, hãy đối chiếu đúng tên chất và mô hình đang chọn.\n\n## Đọc công thức và tính khối lượng\n\nTheo một đơn vị công thức **RbOH**, số đếm gồm **3 nguyên tử** thuộc **3 nguyên tố**:\n\n| Nguyên tố | Số nguyên tử | Giá trị khối lượng nguyên tử trong kho |\n| --- | --- | --- |\n| Rubidium (Rb) | 1 | 85,468 |\n| Oxi (O) | 1 | 15,999 |\n| Hiđro (H) | 1 | 1,008 |\n\nCộng số nguyên tử nhân với giá trị khối lượng nguyên tử tương ứng:\n\nM = 1 × 85,468 + 1 × 15,999 + 1 × 1,008 ≈ **102,475 g/mol**. Đây là phép tính theo công thức đã ghi, không phải số đo khối lượng của một mẫu cụ thể.\n\nVới mạng rắn, đơn vị công thức dùng để đọc tỉ lệ thành phần; không vì thế kết luận có một phân tử riêng lẻ gồm đúng các nguyên tử trong dòng công thức.\n\nVí dụ phần trăm khối lượng của Rb theo công thức:\n\n$$\nw(\\mathrm{Rb}) = \\frac{1 \\times 85.468}{102.475} \\times 100\\% \\approx 83.40\\%\n$$\n\nKết quả này xét thành phần theo công thức; dung dịch pha thêm dung môi có nồng độ khối lượng khác.\n\n## Đọc mô hình 3D\n\nMô hình hiện tại là **sơ đồ thành phần**. Thành phần ion theo tỉ lệ công thức. Liên kết bên trong nhóm được minh họa bằng khung cấu tạo; vị trí giữa các nhóm được bố trí để dễ xem. Mở Tinh thể để xem cách xếp trong pha rắn. Điện tích ghi cho toàn nhóm. Không gắn nhãn dữ liệu thực nghiệm cho các tọa độ được bố trí để minh họa.\n\n1. [Mở mô hình rubiđi hiđroxit](/tien-ich/cau-truc-3d/?compound=formula-RbOH), đọc tên chất và cách biểu diễn đang chọn.\n2. Xoay để thấy các vị trí bị che; thử ẩn hydrogen hoặc nhãn khi cần nhìn khung rõ hơn.\n3. Nếu hồ sơ có mục Tinh thể, bật/tắt đường nối để so sánh vị trí nguyên tử với mạng lân cận. Que nối trong tinh thể giúp quan sát lân cận, không tự gán bậc liên kết.\n4. Nếu đo khoảng cách hoặc góc, ghi rõ mô hình và bộ tọa độ. Không đo khoảng cách giữa các nhóm được tách trong sơ đồ thành phần rồi xem đó là số đo của chất thật.\n\nBệ, lọ mẫu và các chi tiết cảnh là hình minh họa. Chúng không bổ sung nguyên tử, sửa tọa độ hay thay đổi tệp SDF/CIF tải xuống.\n\n## Từ công thức đến sơ đồ thành phần\n\nSơ đồ **RbOH** tách các nhóm sau để đọc số nguyên tử và điện tích:\n\n- **1 × Rb**, điện tích mỗi nhóm **+1**.\n- **1 × OH**, điện tích mỗi nhóm **-1**.\n\nTổng điện tích theo số nhóm: **1 × (+1) + 1 × (-1) = 0**. Điện tích của ion đa nguyên tử thuộc toàn bộ nhóm. Nước kết tinh, nếu có, được đếm như thành phần trung hòa; cách nước phối trí phải xem dữ liệu pha rắn.\n\nCác nhóm được đặt cách nhau để dễ nhìn. Đây không phải hình chụp dung dịch: độ tan, pH và dạng tồn tại cần xét thêm dung môi, nồng độ, phản ứng và cân bằng.\n\n## Phản ứng liên quan\n\nCác ví dụ dưới đây được chọn vì công thức trong hồ sơ xuất hiện ở vế chất phản ứng hoặc sản phẩm. Đọc cùng điều kiện và phạm vi nguồn; số lượng phương trình trong kho không phải số thí nghiệm đã được đo cho mẫu của bạn. Ký hiệu (s), (l), (g), (aq) lần lượt chỉ rắn, lỏng, khí và dung dịch nước.\n\n### 1. Tổng hợp\n\n```text\n2Rb(s) + 2H2O(l) → 2RbOH(aq) + H2(g)\n```\n\n**Điều kiện:** Kim loại kiềm Rb tiếp xúc nước (rất mãnh liệt với K/Rb/Cs; chỉ dùng mô tả học tập).\n\n**Quan sát theo hồ sơ:** H2(g): không màu, nhẹ hơn không khí. Phương trình không có sản phẩm rắn; không tự tạo kết tủa.\n\nKim loại kiềm Rb khử nước giải phóng H2↑ và tạo dung dịch kiềm RbOH.\n\n**Phương trình ion rút gọn:** `2Rb(s) + 2H2O(l) → 2Rb^+(aq) + 2OH^-(aq) + H2(g)`\n\nNguồn quy tắc của họ phản ứng: [University of Washington — Alkali Metals in Water](https://chem.washington.edu/lecture-demos/activity-series-alkali-metals-water). Đây là căn cứ cho quy tắc, không phải biên bản đo riêng phương trình này.\n\n### 2. Tổng hợp\n\n```text\nRb2O(s) + H2O(l) → 2RbOH(aq)\n```\n\n**Điều kiện:** Hòa tan oxit bazơ mạnh Rb2O vào nước tạo dung dịch kiềm RbOH.\n\n**Quan sát theo hồ sơ:** Phương trình không có sản phẩm khí; không tự sinh bọt hoặc mây khí. Phương trình không có sản phẩm rắn; không tự tạo kết tủa.\n\nOxit kim loại kiềm hydrat hóa hoàn toàn tạo hiđroxit tan RbOH.\n\n**Phương trình ion rút gọn:** `Rb2O(s) + H2O(l) → 2Rb^+(aq) + 2OH^-(aq)`\n\nNguồn quy tắc của họ phản ứng: [OpenStax Chemistry 2e, 18.9 — Compounds of Oxygen](https://openstax.org/books/chemistry-2e/pages/18-9-occurrence-preparation-and-compounds-of-oxygen). Đây là căn cứ cho quy tắc, không phải biên bản đo riêng phương trình này.\n\n### 3. Muối amoni và kiềm\n\n```text\n(NH4)2C2O4(aq) + 2RbOH(aq) → Rb2C2O4(aq) + 2NH3(g) + 2H2O(l)\n```\n\n**Điều kiện:** Kiềm RbOH đủ, đun ấm nhẹ để khí NH3 thoát ra khỏi dung dịch (làm xanh quỳ tím ẩm).\n\n**Quan sát theo hồ sơ:** Thoát khí NH3 không màu làm xanh giấy quỳ tím ẩm.\n\nIon NH4+ nhường proton cho OH− tạo NH3↑ và H2O; muối sinh ra là Rb2C2O4.\n\n**Phương trình ion rút gọn:** `NH4^+(aq) + OH^-(aq) → NH3(g) + H2O(l)`\n\nNguồn quy tắc của họ phản ứng: [OpenStax Chemistry 2e, 18.7 — Occurrence, Preparation, and Properties of Nitrogen](https://openstax.org/books/chemistry-2e/pages/18-7-occurrence-preparation-and-properties-of-nitrogen) · [Royal Society of Chemistry — Testing Salts for Anions and Cations](https://edu.rsc.org/experiments/testing-salts-for-anions-and-cations/464.article). Đây là căn cứ cho quy tắc, không phải biên bản đo riêng phương trình này.\n\n### 4. Chất lưỡng tính\n\n```text\n2Al(s) + 2RbOH(aq) + 6H2O(l) → 2RbAl(OH)4(aq) + 3H2(g)\n```\n\n**Điều kiện:** Dung dịch RbOH đủ dư; Nhôm kim loại tan trong dung dịch kiềm giải phóng khí H2 mạnh.\n\n**Quan sát theo hồ sơ:** H2(g): không màu, nhẹ hơn không khí. Phương trình không có sản phẩm rắn; không tự tạo kết tủa.\n\nNhôm kim loại tan trong dung dịch kiềm giải phóng khí H2 mạnh.\n\n**Phương trình ion rút gọn:** `2Al(s) + 2OH^-(aq) + 6H2O(l) → 2Al(OH)4^-(aq) + 3H2(g)`\n\nNguồn quy tắc của họ phản ứng: [OpenStax Chemistry 2e, 4.2 — Classifying Chemical Reactions](https://openstax.org/books/chemistry-2e/pages/4-2-classifying-chemical-reactions) · [OpenStax Chemistry 2e, 18.9 — Compounds of Oxygen](https://openstax.org/books/chemistry-2e/pages/18-9-occurrence-preparation-and-compounds-of-oxygen). Đây là căn cứ cho quy tắc, không phải biên bản đo riêng phương trình này.\n\n## Tự kiểm tra\n\n**Câu 1.** Theo công thức RbOH, có bao nhiêu nguyên tử Rb và bao nhiêu nguyên tử tất cả?\n\n**Câu 2.** Trong phương trình đầu tiên, chất của hồ sơ xuất hiện ở vế nào? Có thể bỏ điều kiện phản ứng và vẫn kết luận chắc chắn hiện tượng không?\n\n<details><summary>Xem lời giải</summary>\n\n**Câu 1:** Theo công thức có **1 nguyên tử Rb**, tổng số đếm là **3**. Đây là cách đọc tỉ lệ theo đơn vị công thức, không khẳng định một phân tử rời trong mạng.\n\n**Câu 2:** Công thức xuất hiện ở vế sản phẩm trong ví dụ này. Điều kiện ảnh hưởng dạng tồn tại, chiều phản ứng và hiện tượng, nên phải đọc cùng phương trình.\n\n</details>\n\n## Nguồn và đọc tiếp\n\n- [Mô hình tương tác · rubiđi hiđroxit](/tien-ich/cau-truc-3d/?compound=formula-RbOH)\n- [OpenStax · Khối lượng theo công thức và mol](https://openstax.org/books/chemistry-2e/pages/3-1-formula-mass-and-the-mole-concept)\n- [OpenStax · Thành phần phần trăm và công thức hóa học](https://openstax.org/books/chemistry-2e/pages/3-2-determining-empirical-and-molecular-formulas)\n- [OpenStax · Hợp chất ion và hợp chất phân tử](https://openstax.org/books/chemistry-2e/pages/2-6-ionic-and-molecular-compounds)\n- [OpenStax · Mạng tinh thể](https://openstax.org/books/chemistry-2e/pages/10-6-lattice-structures-in-crystalline-solids)\n\nPhân biệt dữ liệu định danh, tọa độ mô hình và quy tắc phản ứng. Mỗi nguồn hỗ trợ phần thông tin tương ứng; một đường dẫn không bảo đảm mọi tính chất ở mọi điều kiện."
+}

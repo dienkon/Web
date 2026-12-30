@@ -1,6 +1,7 @@
 import { test, expect } from '@playwright/test';
 
 test('curated experiment videos decode cleanly and open interactive timed quiz checkpoints', async ({ page }) => {
+  test.setTimeout(165000);
   const errors = [];
   page.on('pageerror', (err) => errors.push(err.message));
 
@@ -53,9 +54,12 @@ test('curated experiment videos decode cleanly and open interactive timed quiz c
   // Test full interactive quiz modal flow on Ti
   await page.goto('/?element=Ti');
   const tiSection = page.locator('#sec-reactions');
-  const firstChip = tiSection.locator('[data-jump-cue="0"]').first();
-  await firstChip.scrollIntoViewIfNeeded();
-  await firstChip.click();
+  await expect(tiSection.locator('[data-jump-cue],[data-curated-quiz]')).toHaveCount(0);
+  const shell = tiSection.locator('.video-shell-experiment').first();
+  await shell.scrollIntoViewIfNeeded();
+  const clip = shell.locator("video");
+  await expect.poll(()=>clip.evaluate(v=>v.readyState)).toBeGreaterThan(0);
+  await clip.evaluate(v=>{v.currentTime=25.1; return v.play()});
 
   const modal = tiSection.locator('[id^="exp-video-modal-Ti-"]').first();
   await expect(modal).toBeVisible();

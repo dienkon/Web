@@ -13,7 +13,7 @@ import { useRoomStore } from '../store/useRoomStore';
 
 export default function Settings() {
   const { profile } = useAuthStore();
-  const { theme, toggleTheme } = useThemeStore();
+  const { theme } = useThemeStore();
   const navigate = useNavigate();
 
   // Load functional settings with real persistence in localStorage
@@ -138,8 +138,7 @@ export default function Settings() {
     setReportSuccess(false);
 
     try {
-      const baseUrl = import.meta.env.BASE_URL.endsWith('/') ? import.meta.env.BASE_URL : `${import.meta.env.BASE_URL}/`;
-      const res = await fetch(`${baseUrl}api/report-bug`, {
+      const res = await fetch('/api/report-bug/', {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -187,22 +186,17 @@ export default function Settings() {
           </h3>
           <div className="bg-slate-50 dark:bg-slate-800/30 border border-slate-200 dark:border-slate-800 rounded-xl p-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
             <div>
-              <div className="font-bold text-slate-800 dark:text-slate-200 text-sm md:text-base">Chế độ hiển thị màn hình</div>
+              <div className="font-bold text-slate-800 dark:text-slate-200 text-sm md:text-base">
+                Chế độ hiển thị đồng bộ toàn hệ thống ({theme === 'light' ? 'Nền sáng' : 'Nền tối'})
+              </div>
               <div className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-                Lựa chọn giữa giao diện tối huyền bí bảo vệ mắt hoặc giao diện sáng tinh tế.
+                Đổi sáng / tối bằng nút duy nhất ở thanh điều hướng ChemDex bên trái — tự động áp dụng đồng bộ cho toàn bộ nền tảng.
               </div>
             </div>
-            <button 
-              onClick={toggleTheme}
-              className={`px-5 py-2.5 rounded-xl text-xs md:text-sm font-extrabold flex items-center gap-2 transition-all shadow-md cursor-pointer shrink-0 self-start sm:self-auto ${
-                theme === 'light' 
-                  ? 'bg-amber-400 text-slate-900 hover:bg-amber-300' 
-                  : 'bg-cyan-500 text-slate-950 hover:bg-cyan-400'
-              }`}
-            >
-              {theme === 'light' ? <Sun size={16} /> : <Moon size={16} />}
-              <span>{theme === 'light' ? 'Chuyển Sang Tối' : 'Chuyển Sang Sáng'}</span>
-            </button>
+            <span className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-bold border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 shrink-0 self-start sm:self-auto">
+              {theme === 'light' ? <Sun size={15} className="text-amber-500" /> : <Moon size={15} className="text-cyan-400" />}
+              <span>{theme === 'light' ? 'Đang dùng Nền sáng' : 'Đang dùng Nền tối'}</span>
+            </span>
           </div>
         </section>
 

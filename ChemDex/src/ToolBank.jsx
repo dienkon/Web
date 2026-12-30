@@ -1,3 +1,4 @@
+import ToolBack from "./ToolBack";
 import { useMemo, useRef, useState } from "react";
 import "./bank.css";
 import { indexBank, searchBank } from "./bank-search.mjs";
@@ -21,7 +22,7 @@ function apply({ values, tab, action, radio }) {
   else if (last) last.dispatchEvent(new Event("input", { bubbles: true }));
   last?.scrollIntoView({ block: "center" });
 }
-export default function ToolBank() {
+export default function ToolBank({ title, subtitle }) {
   const modal = useRef(null);
   const [bank, set] = useState(null),
     [error, fail] = useState(false);
@@ -54,9 +55,16 @@ export default function ToolBank() {
   );
   return (
     <div className="cd-tool-bank">
-      <button type="button" className="bank-open" onClick={open}>
-        ▤ Kho dữ liệu {bank ? "· " + bank.rows.length : "ngoại tuyến"}
-      </button>
+      <div className="cd-tool-head">
+        <ToolBack />
+        <div className="cd-tool-title-group">
+          <strong>{title}</strong>
+          {subtitle && <span className="cd-tool-subtitle">{subtitle}</span>}
+        </div>
+        <button type="button" className="bank-open" onClick={open}>
+          Tra cứu ví dụ
+        </button>
+      </div>
       <dialog ref={modal} aria-label="Kho dữ liệu công cụ">
         <div className="bank-head">
           <button type="button" onClick={() => modal.current.close()}>
@@ -65,7 +73,7 @@ export default function ToolBank() {
           <h2>
             {bank?.title ||
               (error
-                ? "Chưa mở được kho. Hãy tải lại gói ngoại tuyến."
+                ? "Chưa mở được ví dụ. Vui lòng thử lại."
                 : "Đang mở kho…")}
           </h2>
         </div>

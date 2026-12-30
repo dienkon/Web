@@ -8,7 +8,22 @@ const read=relative=>JSON.parse(fs.readFileSync(path.join(root,relative),'utf8')
 const write=(relative,value)=>{
   const target=path.join(root,relative);
   fs.mkdirSync(path.dirname(target),{recursive:true});
-  fs.writeFileSync(target,JSON.stringify(value,null,2)+'\n');
+  const text=JSON.stringify(value,null,2)+'\n';
+  if(fs.existsSync(target)){
+    try{
+      if(fs.readFileSync(target,'utf8')===text)return;
+    }catch{}
+  }
+  for(let attempt=0;attempt<6;attempt++){
+    try{
+      fs.writeFileSync(target,text);
+      return;
+    }catch(err){
+      if(attempt===5)throw err;
+      const until=Date.now()+60*(attempt+1);
+      while(Date.now()<until){}
+    }
+  }
 };
 
 // Curated Vietnamese manuscripts are the source of truth. This builder only

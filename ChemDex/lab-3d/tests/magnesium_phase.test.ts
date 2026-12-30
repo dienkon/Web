@@ -41,3 +41,13 @@ describe('Reversible magnesium hydroxide pool', () => {
     expect(partitionMagnesiumHydroxide(acid, 0.1)).toBeNull();
   });
 });
+describe('Projection after finite dissolution', () => {
+  it.each([25, 40])('retains actual dissolved inventory at %s °C', temperature_c => {
+    const v = { ...sample(), temperature_c };
+    Object.assign(v, partitionMagnesiumHydroxide(v, 0.1));
+    expect(dissolved(v)).toBeGreaterThan(0);
+    expect(v.phReferenceTemperature_c).toBe(temperature_c);
+    for (let i = 0; i < 100; i++) expect(projectAqueousSolution(v)).toBeNull();
+    expect(projectAqueousSolution({ ...v, ph: 7 })?.ph).toBeCloseTo(v.ph, 9);
+  });
+});

@@ -6,7 +6,8 @@
 import { useEffect } from 'react';
 import { BrowserRouter, Routes, Route, Navigate, useNavigate, useLocation } from 'react-router-dom';
 import { useAuthStore } from './store/useAuthStore';
-import { useRoomStore } from './store/useRoomStore';
+import MatchArea from './pages/MatchArea';
+import { serverScoring, useRoomStore } from './store/useRoomStore';
 import { useThemeStore } from './store/useThemeStore';
 import { doc, getDoc } from 'firebase/firestore';
 import { db } from './services/firebase';
@@ -15,7 +16,7 @@ import Dashboard from './pages/Dashboard';
 import Login from './pages/Login';
 import RoomCreator from './pages/RoomCreator';
 import Lobby from './pages/Lobby';
-import MatchArea from './pages/MatchArea';
+import RoundBoard from './pages/RoundBoard';
 import JoinRoom from './pages/JoinRoom';
 import Leaderboard from './pages/Leaderboard';
 import Profile from './pages/Profile';
@@ -37,7 +38,7 @@ function AutoReconnect() {
 
   useEffect(() => {
     const checkActiveRoom = async () => {
-      if (!profile?.uid) return;
+      if (!profile?.uid || ['/practice','/solo'].includes(location.pathname)) return;
       
       const savedRoomId = localStorage.getItem('chem_active_room_id');
       if (!savedRoomId) return;
@@ -88,7 +89,8 @@ export default function App() {
     init();
   }, [init]);
 
-  if (loading) {
+  const standalonePractice=/\/(practice|solo)\/?$/.test(location.pathname);
+  if (loading && !standalonePractice && navigator.onLine) {
     return (
       <div className="min-h-screen bg-slate-50 dark:bg-slate-900 flex items-center justify-center">
         <div className="w-12 h-12 border-4 border-cyan-500 border-t-transparent rounded-full animate-spin"></div>
@@ -102,6 +104,8 @@ export default function App() {
     <ToastContainer />
 
     <Routes>
+      <Route element={<MainLayout />}><Route path="/practice" element={<Practice />} /></Route>
+      <Route path="/solo" element={<div className="min-h-screen dark:bg-slate-950"><RoundBoard local /></div>} />
       <Route
         path="/login"
         element={!user ? <Login /> : <Navigate to="/" />}
@@ -114,13 +118,13 @@ export default function App() {
         <Route index element={<Dashboard />} />
         <Route path="create-room" element={<RoomCreator />} />
         <Route path="room/:roomId" element={<Lobby />} />
-        <Route path="match/:roomId" element={<MatchArea />} />
+        <Route path="match/:roomId" element={serverScoring ? <RoundBoard /> : <MatchArea />} />
         <Route path="join" element={<JoinRoom />} />
         <Route
           path="matchmaking"
           element={<Navigate to="/join" replace />}
         />
-        <Route path="practice" element={<Practice />} />
+
         <Route path="daily" element={<DailyChallenge />} />
         <Route path="mistakes" element={<MistakeNotebook />} />
         <Route path="chapters" element={<ChapterReview />} />

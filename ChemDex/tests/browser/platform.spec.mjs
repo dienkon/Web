@@ -85,13 +85,13 @@ test("known structures render or provide a meaningful WebGL fallback", async ({
   }
   await page.locator("#search").fill("benzen");
   await page.locator('[data-id="cid-241"]').click();
-  await expect(page.locator("#selected h2")).toHaveText("Benzen");
+  await expect(page.locator("#selected h2")).toHaveText("benzene");
 });
 test("remote errors preserve offline library and API errors are JSON", async ({
   page,
   request,
 }) => {
-  await page.route("**/api/chemistry/search?**", (route) =>
+  await page.route("**/api/chemistry/search/?**", (route) =>
     route.fulfill({
       status: 503,
       contentType: "application/json",
@@ -114,13 +114,14 @@ test("remote errors preserve offline library and API errors are JSON", async ({
 });
 test("shared PubChem CID restores the selected remote record", async ({page}) => {
   const cid=99999999;
-  await page.route("**/api/chemistry/search?**", route=>route.fulfill({
+  await page.route("**/api/chemistry/search/?**", route=>route.fulfill({
     json:{results:[{cid,name_en:"Reference water fixture",formula:"H2O",molarMass:18.015,kind:"molecule"}]},
   }));
-  await page.route("**/api/chemistry/structure?**", route=>route.fulfill({
+  await page.route("**/api/chemistry/structure/?**", route=>route.fulfill({
     json:{cid,dimension:"3d",format:"sdf",data:fs.readFileSync("shared/structures/962.sdf","utf8")},
   }));
   await page.goto("/tien-ich/cau-truc-3d/");
+  await expect(page.locator("#selected h2")).toBeVisible();
   await page.locator("#search").fill(String(cid));
   await page.locator("#remote").click();
   await expect(page.locator("#selected h2")).toHaveText("Reference water fixture");

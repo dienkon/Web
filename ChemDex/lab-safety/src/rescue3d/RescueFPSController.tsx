@@ -1,3 +1,4 @@
+import {useFpsCapture} from '../systems/input/useFpsCapture';
 import React, { useEffect, useMemo, useRef } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
@@ -13,12 +14,21 @@ import {
   type RescueToolId,
 } from './rescue3dTypes';
 import { rescueAvatarRef, useRescue3DStore } from './useRescue3DStore';
+import {
+  blurUiFocus,
+  requestLabPointerLock,
+  markPointerLockAcquired,
+  wasPointerLockJustAcquired,
+  clampMouseDelta,
+} from '../systems/input/pointerLockHelper';
 
 const WALK_SPEED = 3.15; // m/s brisk emergency response walk
 const SPRINT_SPEED = 4.75; // m/s sprint
 const CROUCH_SPEED = 1.65; // m/s crouch
 const STATION_REACH = 2.35; // meters
 const TOOL_STREAM_REACH = 2.95; // meters for CO2 horn / sand scoop / powder stream
+const _toTarget = new THREE.Vector3();
+const _overviewCamPos = new THREE.Vector3(0, 17.5, 5.2);
 
 /** Resolves what station or hazard the player is looking at (or standing right beside) in First-Person view. */
 export function resolveFPSFocusTarget(
@@ -30,7 +40,7 @@ export function resolveFPSFocusTarget(
 
   const px = rescueAvatarRef.x;
   const pz = rescueAvatarRef.z;
-  const toTarget = new THREE.Vector3();
+  const toTarget = _toTarget;
 
   let bestScore = -Infinity;
   let bestTarget: RescueFocusTarget | null = null;
@@ -201,6 +211,8 @@ export const RescueFPSController: React.FC = () => {
   const positionTuple = useRef<[number, number, number]>([rescueAvatarRef.x, 0, rescueAvatarRef.z]);
   const walkBobTimer = useRef(0);
   const tickAccum = useRef(0);
+  const focusAccum = useRef(0);
+  const wasOverlayBlockingRef = useRef(false);
 
   const cameraEuler = useMemo(() => new THREE.Euler(0, 0, 0, 'YXZ'), []);
   const camForward = useMemo(() => new THREE.Vector3(0, 0, -1), []);
@@ -210,7 +222,9 @@ export const RescueFPSController: React.FC = () => {
 
   const isOverlayBlocking = phase !== 'playing' || minimapExpanded || cameraMode !== 'fps';
 
-  // Release pointer lock cleanly whenever briefing, victory, failure, or tactical map opens
+  const paused=useFpsCapture(gl.domElement,!isOverlayBlocking);
+  // Release pointer lock cleanly whenever briefing, victory, failure, or tactical map opens;
+  // restore crosshair & clear stale button focus when closing UI!
   useEffect(() => {
     if (isOverlayBlocking) {
       if (typeof document !== 'undefined' && document.pointerLockElement === gl.domElement) {
@@ -225,7 +239,11 @@ export const RescueFPSController: React.FC = () => {
       keyActionHeld.current = false;
       useRescue3DStore.getState().setUsingTool(false);
       gl.domElement.style.cursor = 'default';
+    } else if (wasOverlayBlockingRef.current) {
+      blurUiFocus();
+      gl.domElement.style.cursor = document.pointerLockElement === gl.domElement ? 'none' : 'crosshair';
     }
+    wasOverlayBlockingRef.current = isOverlayBlocking;
   }, [isOverlayBlocking, gl.domElement]);
 
   // Pointer Lock + Mouse Drag Look + Touch Look + Primary Spray Trigger
@@ -247,7 +265,10 @@ export const RescueFPSController: React.FC = () => {
       const locked = document.pointerLockElement === canvas;
       rescueAvatarRef.pointerLocked = locked;
       canvas.style.cursor = locked ? 'none' : 'crosshair';
-      if (!locked) {
+      if (locked) {
+        markPointerLockAcquired();
+        blurUiFocus();
+      } else {
         mouseLeftHeld.current = false;
         if (!keyActionHeld.current) useRescue3DStore.getState().setUsingTool(false);
       }
@@ -261,19 +282,13 @@ export const RescueFPSController: React.FC = () => {
         pressStart = { x: e.clientX, y: e.clientY };
         dragged = false;
         if (document.pointerLockElement === canvas) {
+          if (wasPointerLockJustAcquired()) return;
           mouseLeftHeld.current = true;
           const focus = useRescue3DStore.getState().focusedTarget;
           if (focus && (focus.kind !== 'hazard' || focus.mode === 'instant')) {
             triggerRescueActionNow();
           } else {
             useRescue3DStore.getState().setUsingTool(true);
-          }
-        } else {
-          activeLookPointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
-          try {
-            canvas.setPointerCapture(e.pointerId);
-          } catch {
-            // ignore
           }
         }
         return;
@@ -293,11 +308,8 @@ export const RescueFPSController: React.FC = () => {
       const sens = 0.0022 * (settings.cameraSensitivity || 1);
       const invert = settings.invertY ? -1 : 1;
 
-      if (e.pointerType === 'mouse' && document.pointerLockElement === canvas) {
-        rescueAvatarRef.lookDelta.x += e.movementX * sens;
-        rescueAvatarRef.lookDelta.y += e.movementY * sens * invert;
-        return;
-      }
+      if (e.pointerType === 'mouse') return;
+
 
       const prev = activeLookPointers.get(e.pointerId);
       if (!prev) return;
@@ -305,7 +317,7 @@ export const RescueFPSController: React.FC = () => {
       const dy = e.clientY - prev.y;
       prev.x = e.clientX;
       prev.y = e.clientY;
-      if (pressStart && Math.hypot(e.clientX - pressStart.x, e.clientY - pressStart.y) > 6) {
+      if (pressStart && Math.hypot(e.clientX - pressStart.x, e.clientY - pressStart.y) > 12) {
         dragged = true;
       }
       const touchScale = e.pointerType === 'touch' ? 1.55 : 1.15;
@@ -330,17 +342,31 @@ export const RescueFPSController: React.FC = () => {
 
     const onClick = (e: MouseEvent) => {
       if (!canControlFPS() || isUiElement(e.target)) return;
-      if (!dragged && document.pointerLockElement !== canvas && canvas.requestPointerLock) {
-        try {
-          const req = canvas.requestPointerLock() as unknown as Promise<void> | undefined;
-          if (req && typeof req.catch === 'function') req.catch(() => {});
-        } catch {
-          // ignore headless/sandboxed pointer lock rejection
-        }
+      blurUiFocus();
+      if (!dragged && document.pointerLockElement !== canvas) {
+        requestLabPointerLock(canvas);
       }
     };
 
+    const onResumeFps = () => {
+      dragged = false;
+      pressStart = null;
+      activeLookPointers.clear();
+      blurUiFocus();
+      if (canControlFPS()) {
+        canvas.style.cursor = document.pointerLockElement === canvas ? 'none' : 'crosshair';
+      }
+    };
+
+    const mouse=(e:MouseEvent)=>{
+      if(document.pointerLockElement!==canvas||!canControlFPS())return;
+      const sens=.0022*(settings.cameraSensitivity||1);
+      rescueAvatarRef.lookDelta.x+=clampMouseDelta(e.movementX)*sens;
+      rescueAvatarRef.lookDelta.y+=clampMouseDelta(e.movementY)*sens*(settings.invertY?-1:1);
+    };
+    window.addEventListener('mousemove',mouse);
     document.addEventListener('pointerlockchange', onPointerLockChange);
+    window.addEventListener('lab:resume-fps', onResumeFps);
     canvas.addEventListener('pointerdown', onPointerDown);
     window.addEventListener('pointermove', onPointerMove);
     window.addEventListener('pointerup', endPointer);
@@ -348,7 +374,9 @@ export const RescueFPSController: React.FC = () => {
     canvas.addEventListener('click', onClick);
 
     return () => {
+      window.removeEventListener('mousemove',mouse);
       document.removeEventListener('pointerlockchange', onPointerLockChange);
+      window.removeEventListener('lab:resume-fps', onResumeFps);
       canvas.removeEventListener('pointerdown', onPointerDown);
       window.removeEventListener('pointermove', onPointerMove);
       window.removeEventListener('pointerup', endPointer);
@@ -416,17 +444,24 @@ export const RescueFPSController: React.FC = () => {
       useRescue3DStore.getState().setUsingTool(false);
     };
 
+    const onVisibility = () => {
+      if (document.hidden) onBlur();
+    };
+
     window.addEventListener('keydown', onKeyDown);
     window.addEventListener('keyup', onKeyUp);
     window.addEventListener('blur', onBlur);
+    document.addEventListener('visibilitychange', onVisibility);
     return () => {
       window.removeEventListener('keydown', onKeyDown);
       window.removeEventListener('keyup', onKeyUp);
       window.removeEventListener('blur', onBlur);
+      document.removeEventListener('visibilitychange', onVisibility);
     };
   }, []);
 
   useFrame(({ clock }, rawDelta) => {
+    if(paused.current)return;
     const dt = Math.max(0, Math.min(rawDelta, 0.05));
     const state = useRescue3DStore.getState();
 
@@ -459,7 +494,7 @@ export const RescueFPSController: React.FC = () => {
 
     // Tactical top-down overview camera mode
     if (state.cameraMode === 'overview') {
-      camera.position.lerp(new THREE.Vector3(0, 17.5, 5.2), 1 - Math.exp(-7 * dt));
+      camera.position.lerp(_overviewCamPos, 1 - Math.exp(-7 * dt));
       camera.lookAt(0, 0, -0.2);
     }
 
@@ -576,9 +611,14 @@ export const RescueFPSController: React.FC = () => {
       spotTarget.updateMatrixWorld();
     }
 
-    // Resolve live crosshair focus target & apply continuous suppression stream when spraying
-    const focus = resolveFPSFocusTarget(camera.position, camForward);
-    state.setFocusedTarget(focus);
+    // Resolve live crosshair focus target at 15 Hz (zero 60 FPS Zustand churn!)
+    focusAccum.current += dt;
+    let focus = state.focusedTarget;
+    if (focusAccum.current >= 0.066 || !focus) {
+      focusAccum.current = 0;
+      focus = resolveFPSFocusTarget(camera.position, camForward);
+      state.setFocusedTarget(focus);
+    }
 
     const sprayingNow =
       (mouseLeftHeld.current || keyActionHeld.current || rescueAvatarRef.isSpraying) &&

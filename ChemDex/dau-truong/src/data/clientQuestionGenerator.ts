@@ -5,7 +5,7 @@
 import { FALLBACK_QUESTIONS } from './chemistryQuestions';
 import { EXPANDED_QUESTIONS } from './expandedQuestionBank';
 import { cleanAndUpgradeQuestion } from './questionCleaner';
-import { generateChemistryQuestion } from './chemistryPureGenerators';
+import { generateChemistryQuestion, generateExperimentLabQuestion } from './chemistryPureGenerators';
 import { getRoomQuestionTimeLimit } from '../config/gameConfig';
 
 const PURE_CHEMISTRY_MODES = [
@@ -50,26 +50,41 @@ export function generateClientQuestions(
   const safeCount = Math.max(1, count || 5);
   const difficulties: ('easy' | 'medium' | 'hard')[] = ['easy', 'medium', 'hard'];
   const questions: any[] = [];
+  const seen = new Set<string>();
+  function draw(type: string, level: typeof difficulties[number]) {
+    if (type === 'experiment_lab') {
+      const labQuestion = generateExperimentLabQuestion(level, seen);
+      seen.add(labQuestion.equation);
+      return labQuestion;
+    }
+    let question = generateSingleQuestion(type, level);
+    for (let attempt=0; attempt<24 && seen.has(question.equation); attempt++) {
+      question = generateSingleQuestion(type, level);
+    }
+    seen.add(question.equation);
+    return question;
+  }
 
   // 1. Chế độ Đấu Hạng Hóa Học (ranked_mixed)
   if (mode === 'ranked_mixed') {
     const selectedModes = shuffle([...PURE_CHEMISTRY_MODES]).slice(0, 5);
-    selectedModes.forEach(m => {
-      difficulties.forEach(diff => {
-        questions.push(generateSingleQuestion(m, diff));
+    difficulties.forEach(diff => {
+      shuffle(selectedModes).forEach(m => {
+        questions.push(draw(m, diff));
       });
     });
-    return finalizeQuestions(shuffle(questions).slice(0, safeCount), customTimeLimitSec, isPractice);
+    return finalizeQuestions(questions.slice(0, safeCount), customTimeLimitSec, isPractice);
   }
 
   // 2. Chế độ Hỗn Hợp Hóa Học (mixed)
   if (mode === 'mixed') {
+    const modes = shuffle(PURE_CHEMISTRY_MODES);
     for (let i = 0; i < safeCount; i++) {
-      const randomMode = PURE_CHEMISTRY_MODES[i % PURE_CHEMISTRY_MODES.length];
+      const randomMode = modes[i % PURE_CHEMISTRY_MODES.length];
       const targetDiff: 'easy' | 'medium' | 'hard' = difficulty === 'random'
         ? pickRandomItem(difficulties)
         : (difficulty as any);
-      questions.push(generateSingleQuestion(randomMode, targetDiff));
+      questions.push(draw(randomMode, targetDiff));
     }
     return finalizeQuestions(questions, customTimeLimitSec, isPractice);
   }
@@ -79,7 +94,7 @@ export function generateClientQuestions(
     const targetDiff: 'easy' | 'medium' | 'hard' = difficulty === 'random'
       ? pickRandomItem(difficulties)
       : (difficulty as any);
-    questions.push(generateSingleQuestion(mode, targetDiff));
+    questions.push(draw(mode, targetDiff));
   }
 
   return finalizeQuestions(questions, customTimeLimitSec, isPractice);
@@ -97,7 +112,7 @@ function generateSingleQuestion(mode: string, difficulty: 'easy' | 'medium' | 'h
   // B. Nếu thuộc các chế độ ngân hàng tĩnh (balance, fill_blank, compound_name, element_quiz, oxidation_state)
   // Ưu tiên kết hợp giữa EXPANDED_QUESTIONS và FALLBACK_QUESTIONS
   const expandedMatches = EXPANDED_QUESTIONS.filter(
-    q => q.mode === mode && (q.difficulty === difficulty || difficulty === 'medium')
+    q => q.mode === mode && q.difficulty === difficulty
   );
 
   const fallbackList = FALLBACK_QUESTIONS[mode]?.[difficulty] || FALLBACK_QUESTIONS[mode]?.['medium'] || [];
@@ -126,10 +141,10 @@ function generateSingleQuestion(mode: string, difficulty: 'easy' | 'medium' | 'h
 function finalizeQuestions(questions: any[], customTimeLimitSec?: number, isPractice?: boolean): any[] {
   return questions.map(q => {
     const clone = { ...q };
-    if (isPractice && customTimeLimitSec !== undefined) {
+    if (isPractice && customTimeLimitSec !== undefined && customTimeLimitSec >= 0) {
       clone.timeLimitSec = Number(customTimeLimitSec);
     } else {
-      clone.timeLimitSec = getRoomQuestionTimeLimit(clone.mode, clone.difficulty, clone.equation);
+      clone.timeLimitSec = getRoomQuestionTimeLimit(clone.mode, clone.difficulty, [clone.equation, ...(clone.options || [])].join(' '));
     }
     return clone;
   });

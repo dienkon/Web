@@ -40,6 +40,7 @@ import {
 } from './rescue3dTypes';
 import { rescueAvatarRef, useRescue3DStore } from './useRescue3DStore';
 import { triggerRescueActionNow } from './Rescue3DScene';
+import { resumeFPSAfterUiClose } from '../systems/input/pointerLockHelper';
 
 function formatClock(sec: number): string {
   const s = Math.max(0, Math.ceil(sec));
@@ -226,9 +227,18 @@ const RescueFloorplanRadar: React.FC<{ compact?: boolean }> = ({ compact = false
   useEffect(() => {
     const id = window.setInterval(() => {
       if (!document.hidden) {
-        setPose([rescueAvatarRef.x, rescueAvatarRef.z, rescueAvatarRef.yaw]);
+        setPose((prev) => {
+          if (
+            Math.abs(prev[0] - rescueAvatarRef.x) < 0.03 &&
+            Math.abs(prev[1] - rescueAvatarRef.z) < 0.03 &&
+            Math.abs(prev[2] - rescueAvatarRef.yaw) < 0.03
+          ) {
+            return prev;
+          }
+          return [rescueAvatarRef.x, rescueAvatarRef.z, rescueAvatarRef.yaw];
+        });
       }
-    }, 90);
+    }, 110);
     return () => window.clearInterval(id);
   }, []);
 
@@ -274,7 +284,11 @@ const RescueFloorplanRadar: React.FC<{ compact?: boolean }> = ({ compact = false
           </div>
           <button
             type="button"
-            onClick={() => setExpanded(!expanded)}
+            onClick={() => {
+              const next = !expanded;
+              setExpanded(next);
+              if (!next) resumeFPSAfterUiClose();
+            }}
             className="rounded-lg border border-slate-200 bg-white p-1 text-slate-600 hover:bg-slate-100 hover:text-slate-900"
             aria-label={expanded ? 'Đóng sơ đồ' : 'Phóng to sơ đồ'}
           >
@@ -603,7 +617,11 @@ export const Rescue3DHUD: React.FC<{ onExitToMenu: () => void }> = ({ onExitToMe
 
             <button
               type="button"
-              onClick={() => setMinimapExpanded(!minimapExpanded)}
+              onClick={() => {
+                const next = !minimapExpanded;
+                setMinimapExpanded(next);
+                if (!next) resumeFPSAfterUiClose();
+              }}
               aria-pressed={minimapExpanded}
               className="lab-icon-button"
               title="Sơ đồ phòng Lab [M]"
@@ -625,7 +643,11 @@ export const Rescue3DHUD: React.FC<{ onExitToMenu: () => void }> = ({ onExitToMe
 
             <button
               type="button"
-              onClick={() => setCameraMode(cameraMode === 'fps' ? 'overview' : 'fps')}
+              onClick={() => {
+                const next = cameraMode === 'fps' ? 'overview' : 'fps';
+                setCameraMode(next);
+                if (next === 'fps') resumeFPSAfterUiClose();
+              }}
               aria-pressed={cameraMode === 'overview'}
               className="lab-icon-button"
               title="Đổi Góc nhìn thứ nhất / Toàn cảnh [C]"
@@ -918,7 +940,10 @@ export const Rescue3DHUD: React.FC<{ onExitToMenu: () => void }> = ({ onExitToMe
               <button
                 type="button"
                 data-rescue-start="true"
-                onClick={startMission}
+                onClick={() => {
+                  startMission();
+                  resumeFPSAfterUiClose();
+                }}
                 className="inline-flex min-h-12 flex-1 sm:flex-initial items-center justify-center gap-2 rounded-2xl bg-teal-700 px-6 py-3 text-sm font-black text-white shadow-md hover:bg-teal-800"
               >
                 <Play className="h-4 w-4 fill-current" />

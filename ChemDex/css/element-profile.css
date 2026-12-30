@@ -69,8 +69,26 @@
 .crystal-explanation { min-height: 260px; display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 1rem; padding: 1.5rem; background: radial-gradient(ellipse at top,#20364c,#0b1523); }
 .crystal-explanation p { color: #c8dfed; line-height: 1.75; font-size: .9rem; }
 .crystal-explanation small { color: #8ca9bd; line-height: 1.6; }
-.mineral-poster { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
-.model-shell { height: clamp(320px,36vw,430px); }
+.mineral-poster { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; background: radial-gradient(circle at 50% 42%, #f4f7fa 0%, #dde6ef 100%); }
+.model-shell { height: clamp(320px,36vw,440px); }
+.mineral-shell-studio { background: radial-gradient(circle at 50% 42%, #f5f8fb 0%, #dfe8f0 100%); border: 1px solid #cbd8e6; }
+.mineral-start-overlay { background: linear-gradient(180deg, rgba(15,23,42,0.06) 0%, rgba(15,23,42,0.44) 100%); gap: 8px; padding: 16px; }
+.mineral-start-overlay:hover { background: linear-gradient(180deg, rgba(15,23,42,0.12) 0%, rgba(15,23,42,0.56) 100%); }
+.mineral-start-pill { display: inline-flex; align-items: center; gap: 10px; padding: 11px 20px; border-radius: 999px; background: rgba(15, 35, 66, 0.9); color: #ffffff; font-weight: 700; font-size: 0.92rem; box-shadow: 0 8px 24px rgba(15, 23, 42, 0.28); border: 1px solid rgba(148, 197, 255, 0.35); }
+.mineral-start-sub { font-size: 0.76rem; color: #f8fafc; background: rgba(15, 23, 42, 0.62); padding: 4px 12px; border-radius: 999px; }
+.mineral-compare-stage { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+.mineral-compare-stage.is-comparing { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.mineral-compare-stage:fullscreen { width: 100vw; height: 100dvh; padding: 16px; background: #e8eef4; align-items: stretch; }
+.mineral-compare-stage:fullscreen .model-shell { height: 100%; }
+.mineral-photo-pane, .mineral-photo-figure { position: relative; margin: 0; border-radius: 12px; overflow: hidden; border: 1px solid #cbd8e6; background: #f8fafc; display: flex; flex-direction: column; }
+.mineral-photo-pane img, .mineral-photo-figure img { width: 100%; height: clamp(260px, 32vw, 390px); object-fit: contain; background: #f1f5f9; display: block; }
+.mineral-photo-tag { position: absolute; top: 10px; left: 10px; z-index: 2; padding: 4px 10px; border-radius: 999px; background: rgba(15, 23, 42, 0.78); color: #ffffff; font-size: 11px; font-weight: 700; }
+.mineral-provenance { padding: 10px 12px; font-size: 12px; line-height: 1.5; color: #334155; background: #f1f5f9; border-top: 1px solid #dbe5f0; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 12px; }
+.mineral-provenance a { color: #0369a1; text-decoration: underline; font-weight: 600; }
+.mineral-real-card { border: 1px solid #35506b; border-radius: 14px; padding: 14px; background: rgba(15, 28, 46, 0.55); }
+.mineral-real-meta { margin-top: 10px; display: grid; gap: 6px; font-size: 0.86rem; color: #cbd5e1; line-height: 1.6; }
+.mineral-status-note { font-size: 0.78rem; color: #93c5fd; background: rgba(30, 58, 138, 0.28); border: 1px solid rgba(96, 165, 250, 0.3); padding: 7px 11px; border-radius: 8px; }
+@media (max-width: 760px) { .mineral-compare-stage.is-comparing { grid-template-columns: minmax(0, 1fr); } }
 .crystal-scene-wrap:has(.published-crystal) { height:auto; overflow:visible; min-height:0; }
 .published-crystal { border:1px solid #bdd4df; border-radius:16px; padding:16px; background:#f8fcfd; color:#173d50; min-width:0; overflow:hidden; }
 .crystal-heading { display:flex; flex-direction:column; gap:4px; margin-bottom:12px; }
@@ -295,10 +313,12 @@
 }
 
 /* === Curated Experiment Video Player & Interactive Quiz Card === */
-.video-shell.video-shell-experiment {
-  min-height: 440px;
-  height: min(62vh, 520px);
-  max-height: 540px;
+.video-shell, .video-shell.video-shell-experiment {
+  min-height: 0;
+  height: auto;
+  aspect-ratio: 16 / 9;
+  max-width: 138.66vh;
+  margin-inline: auto;
   background: radial-gradient(circle at center, #0f172a 0%, #020617 100%);
   border: 1px solid rgba(56, 189, 248, 0.22);
 }
@@ -403,12 +423,18 @@
   flex-shrink: 0;
 }
 @media (max-width: 640px) {
-  .video-shell.video-shell-experiment {
-    min-height: 360px;
-    height: min(56vh, 440px);
+  #heatmap-controls, .pt-toolbar:has(#heatmap-controls) {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    min-width: 0;
+    scrollbar-width: none;
   }
+  #heatmap-controls { flex: 1; padding: 3px; }
+  #heatmap-controls > button, #heatmap-controls + div { flex: none; white-space: nowrap; }
+  .video-shell [id^="video-controls-"] > div { padding: 6px; }
+  .video-shell [id^="video-controls-"] button { width: 30px; height: 32px; }
+  .video-shell [id^="video-time-"] { font-size: 11px; white-space: nowrap; }
 }
-
 /* === Light Mode Overrides for Element Profile & Experiment Videos === */
 html[data-theme="light"] .application-figure figcaption {
   border-bottom-color: #e2e8f0;
@@ -985,4 +1011,14 @@ html[data-theme="light"] .cd-dock-btn.cd-dock-top {
     transition: none !important;
     animation: none !important;
   }
+}
+
+@media(max-width: 600px){
+ .video-shell [id^="video-controls-"] .flex {gap:3px;flex-wrap:nowrap}
+ .video-shell [id^="video-controls-"] label {padding:0}
+ .video-shell [id^="video-controls-"] select {width:54px; padding:4px 2px;font-size:12px}
+ .video-shell [id^="video-controls-"] input[type=range] {margin-bottom:2px}
+}
+@media(max-width:355px){
+ .video-shell [id^="video-controls-"] :is([id^=video-back-],[id^=video-forward-]){display:none}
 }

@@ -67,8 +67,8 @@ export const OBJECTIVE_LOCATIONS: Record<string, ObjectiveData> = {
   },
   task_mask: {
     id: 'task_mask',
-    title: 'Đeo khẩu trang phòng độc',
-    position: [-2.5, 0.65, 7.0],
+    title: 'Đeo khẩu trang thực hành',
+    position: [-3, 0.68, 6.96],
     color: '#14b8a6', // Teal
   },
 

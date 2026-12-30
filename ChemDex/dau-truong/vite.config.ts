@@ -6,6 +6,8 @@ import path from "path";
 
 export default defineConfig(() => {
   return {
+    // Only the protocol choice is public. Never include the service account in the client.
+    define: { 'import.meta.env.VITE_ARENA_SERVER': JSON.stringify(process.env.FIREBASE_SERVICE_ACCOUNT_JSON?.trim() ? '1' : '0') },
     cacheDir: path.resolve(__dirname, "../.cache/vite/arena"),
     base: '/dau-truong/',
     plugins: [chemicalNamesPlugin(),react(), tailwindcss()],

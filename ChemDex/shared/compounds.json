@@ -10,10 +10,7 @@
     "aliases": [
       "Nước",
       "water",
-      "H2O",
-      "water",
-      "water",
-      "water"
+      "H2O"
     ],
     "structure": {
       "format": "sdf",
@@ -60,10 +57,7 @@
     "aliases": [
       "Etanol",
       "ethanol",
-      "C2H6O",
-      "ethanol",
-      "ethanol",
-      "ethanol"
+      "C2H6O"
     ],
     "structure": {
       "format": "sdf",
@@ -87,10 +81,7 @@
     "aliases": [
       "Metanol",
       "methanol",
-      "CH4O",
-      "methanol",
-      "methanol",
-      "methanol"
+      "CH4O"
     ],
     "structure": {
       "format": "sdf",
@@ -139,10 +130,7 @@
     "aliases": [
       "Axeton",
       "acetone",
-      "C3H6O",
-      "acetone",
-      "acetone",
-      "acetone"
+      "C3H6O"
     ],
     "structure": {
       "format": "sdf",
@@ -166,10 +154,7 @@
     "aliases": [
       "Axit axetic",
       "acetic acid",
-      "C2H4O2",
-      "acetic acid",
-      "acetic acid",
-      "acetic acid"
+      "C2H4O2"
     ],
     "structure": {
       "format": "sdf",
@@ -193,10 +178,7 @@
     "aliases": [
       "Amoniac",
       "ammonia",
-      "H3N",
-      "ammonia",
-      "ammonia",
-      "ammonia"
+      "H3N"
     ],
     "structure": {
       "format": "sdf",
@@ -242,10 +224,7 @@
     "aliases": [
       "Nitơ",
       "nitrogen",
-      "N2",
-      "nitrogen",
-      "nitrogen",
-      "nitrogen"
+      "N2"
     ],
     "structure": {
       "format": "sdf",
@@ -290,10 +269,7 @@
     "aliases": [
       "Oxi",
       "oxygen",
-      "O2",
-      "oxygen",
-      "oxygen",
-      "oxygen"
+      "O2"
     ],
     "structure": {
       "format": "sdf",
@@ -338,10 +314,7 @@
     "aliases": [
       "Hiđro",
       "hydrogen",
-      "H2",
-      "hydrogen",
-      "hydrogen",
-      "hydrogen"
+      "H2"
     ],
     "structure": {
       "format": "sdf",
@@ -386,10 +359,7 @@
     "aliases": [
       "Cacbon đioxit",
       "carbon dioxide",
-      "CO2",
-      "carbon dioxide",
-      "carbon dioxide",
-      "carbon dioxide"
+      "CO2"
     ],
     "structure": {
       "format": "sdf",
@@ -432,10 +402,7 @@
     "aliases": [
       "Cacbon monoxit",
       "carbon monoxide",
-      "CO",
-      "carbon monoxide",
-      "carbon monoxide",
-      "carbon monoxide"
+      "CO"
     ],
     "structure": {
       "format": "sdf",
@@ -480,10 +447,7 @@
     "aliases": [
       "Metan",
       "methane",
-      "CH4",
-      "methane",
-      "methane",
-      "methane"
+      "CH4"
     ],
     "structure": {
       "format": "sdf",
@@ -535,10 +499,7 @@
     "aliases": [
       "Etan",
       "ethane",
-      "C2H6",
-      "ethane",
-      "ethane",
-      "ethane"
+      "C2H6"
     ],
     "structure": {
       "format": "sdf",
@@ -589,8 +550,6 @@
       "Eten",
       "ethylene",
       "C2H4",
-      "ethene",
-      "ethene",
       "ethene"
     ],
     "structure": {
@@ -638,8 +597,6 @@
       "Axetilen",
       "acetylene",
       "C2H2",
-      "ethyne",
-      "ethyne",
       "ethyne"
     ],
     "structure": {
@@ -692,10 +649,7 @@
     "aliases": [
       "Propan",
       "propane",
-      "C3H8",
-      "propane",
-      "propane",
-      "propane"
+      "C3H8"
     ],
     "structure": {
       "format": "sdf",
@@ -720,8 +674,6 @@
       "Propen",
       "propylene",
       "C3H6",
-      "propene",
-      "propene",
       "propene"
     ],
     "structure": {
@@ -746,10 +698,7 @@
     "aliases": [
       "Butan",
       "butane",
-      "C4H10",
-      "butane",
-      "butane",
-      "butane"
+      "C4H10"
     ],
     "structure": {
       "format": "sdf",
@@ -773,10 +722,7 @@
     "aliases": [
       "Isobutan",
       "isobutane",
-      "C4H10",
-      "isobutane",
-      "isobutane",
-      "isobutane"
+      "C4H10"
     ],
     "structure": {
       "format": "sdf",
@@ -800,10 +746,7 @@
     "aliases": [
       "Benzen",
       "benzene",
-      "C6H6",
-      "benzene",
-      "benzene",
-      "benzene"
+      "C6H6"
     ],
     "structure": {
       "format": "sdf",
@@ -855,10 +798,7 @@
     "aliases": [
       "Toluen",
       "toluene",
-      "C7H8",
-      "toluene",
-      "toluene",
-      "toluene"
+      "C7H8"
     ],
     "structure": {
       "format": "sdf",
@@ -882,10 +822,7 @@
     "aliases": [
       "Phenol",
       "phenol",
-      "C6H6O",
-      "phenol",
-      "phenol",
-      "phenol"
+      "C6H6O"
     ],
     "structure": {
       "format": "sdf",
@@ -909,10 +846,7 @@
     "aliases": [
       "Anilin",
       "aniline",
-      "C6H7N",
-      "aniline",
-      "aniline",
-      "aniline"
+      "C6H7N"
     ],
     "structure": {
       "format": "sdf",
@@ -936,10 +870,7 @@
     "aliases": [
       "Fomanđehit",
       "formaldehyde",
-      "CH2O",
-      "formaldehyde",
-      "formaldehyde",
-      "formaldehyde"
+      "CH2O"
     ],
     "structure": {
       "format": "sdf",
@@ -963,10 +894,7 @@
     "aliases": [
       "Axetanđehit",
       "acetaldehyde",
-      "C2H4O",
-      "acetaldehyde",
-      "acetaldehyde",
-      "acetaldehyde"
+      "C2H4O"
     ],
     "structure": {
       "format": "sdf",
@@ -990,10 +918,7 @@
     "aliases": [
       "Axit fomic",
       "formic acid",
-      "CH2O2",
-      "formic acid",
-      "formic acid",
-      "formic acid"
+      "CH2O2"
     ],
     "structure": {
       "format": "sdf",
@@ -1017,10 +942,7 @@
     "aliases": [
       "Etyl axetat",
       "ethyl acetate",
-      "C4H8O2",
-      "ethyl acetate",
-      "ethyl acetate",
-      "ethyl acetate"
+      "C4H8O2"
     ],
     "structure": {
       "format": "sdf",
@@ -1044,10 +966,7 @@
     "aliases": [
       "Axetamit",
       "acetamide",
-      "C2H5NO",
-      "acetamide",
-      "acetamide",
-      "acetamide"
+      "C2H5NO"
     ],
     "structure": {
       "format": "sdf",
@@ -1071,10 +990,7 @@
     "aliases": [
       "Urê",
       "urea",
-      "CH4N2O",
-      "urea",
-      "urea",
-      "urea"
+      "CH4N2O"
     ],
     "structure": {
       "format": "sdf",
@@ -1098,10 +1014,7 @@
     "aliases": [
       "Glucozơ",
       "D-glucose",
-      "C6H12O6",
-      "D-glucose",
-      "D-glucose",
-      "D-glucose"
+      "C6H12O6"
     ],
     "structure": {
       "format": "sdf",
@@ -1125,10 +1038,7 @@
     "aliases": [
       "Fructozơ",
       "D-fructose",
-      "C6H12O6",
-      "D-fructose",
-      "D-fructose",
-      "D-fructose"
+      "C6H12O6"
     ],
     "structure": {
       "format": "sdf",
@@ -1152,10 +1062,7 @@
     "aliases": [
       "Saccarozơ",
       "sucrose",
-      "C12H22O11",
-      "sucrose",
-      "sucrose",
-      "sucrose"
+      "C12H22O11"
     ],
     "structure": {
       "format": "sdf",
@@ -1179,10 +1086,7 @@
     "aliases": [
       "Glixerol",
       "glycerol",
-      "C3H8O3",
-      "glycerol",
-      "glycerol",
-      "glycerol"
+      "C3H8O3"
     ],
     "structure": {
       "format": "sdf",
@@ -1206,10 +1110,7 @@
     "aliases": [
       "Hiđro peoxit",
       "hydrogen peroxide",
-      "H2O2",
-      "hydrogen peroxide",
-      "hydrogen peroxide",
-      "hydrogen peroxide"
+      "H2O2"
     ],
     "structure": {
       "format": "sdf",
@@ -1233,10 +1134,7 @@
     "aliases": [
       "Ozon",
       "ozone",
-      "O3",
-      "ozone",
-      "ozone",
-      "ozone"
+      "O3"
     ],
     "structure": {
       "format": "sdf",
@@ -1260,10 +1158,7 @@
     "aliases": [
       "Lưu huỳnh đioxit",
       "sulfur dioxide",
-      "O2S",
-      "sulfur dioxide",
-      "sulfur dioxide",
-      "sulfur dioxide"
+      "O2S"
     ],
     "structure": {
       "format": "sdf",
@@ -1287,10 +1182,7 @@
     "aliases": [
       "Lưu huỳnh trioxit",
       "sulfur trioxide",
-      "O3S",
-      "sulfur trioxide",
-      "sulfur trioxide",
-      "sulfur trioxide"
+      "O3S"
     ],
     "structure": {
       "format": "sdf",
@@ -1314,10 +1206,7 @@
     "aliases": [
       "Đinitơ monoxit",
       "nitrous oxide",
-      "N2O",
-      "nitrous oxide",
-      "nitrous oxide",
-      "nitrous oxide"
+      "N2O"
     ],
     "structure": {
       "format": "sdf",
@@ -1341,10 +1230,7 @@
     "aliases": [
       "Hiđro clorua",
       "hydrogen chloride",
-      "ClH",
-      "hydrogen chloride",
-      "hydrogen chloride",
-      "hydrogen chloride"
+      "ClH"
     ],
     "structure": {
       "format": "sdf",
@@ -1368,10 +1254,7 @@
     "aliases": [
       "Hiđro florua",
       "hydrogen fluoride",
-      "FH",
-      "hydrogen fluoride",
-      "hydrogen fluoride",
-      "hydrogen fluoride"
+      "FH"
     ],
     "structure": {
       "format": "sdf",
@@ -1395,10 +1278,7 @@
     "aliases": [
       "Hiđro sunfua",
       "hydrogen sulfide",
-      "H2S",
-      "hydrogen sulfide",
-      "hydrogen sulfide",
-      "hydrogen sulfide"
+      "H2S"
     ],
     "structure": {
       "format": "sdf",
@@ -1422,10 +1302,7 @@
     "aliases": [
       "Axit nitric",
       "nitric acid",
-      "HNO3",
-      "nitric acid",
-      "nitric acid",
-      "nitric acid"
+      "HNO3"
     ],
     "structure": {
       "format": "sdf",
@@ -1449,10 +1326,7 @@
     "aliases": [
       "Axit sulfuric",
       "sulfuric acid",
-      "H2O4S",
-      "sulfuric acid",
-      "sulfuric acid",
-      "sulfuric acid"
+      "H2O4S"
     ],
     "structure": {
       "format": "sdf",
@@ -1476,10 +1350,7 @@
     "aliases": [
       "Axit phosphoric",
       "phosphoric acid",
-      "H3O4P",
-      "phosphoric acid",
-      "phosphoric acid",
-      "phosphoric acid"
+      "H3O4P"
     ],
     "structure": {
       "format": "sdf",
@@ -1503,10 +1374,7 @@
     "aliases": [
       "Xiclohexan",
       "cyclohexane",
-      "C6H12",
-      "cyclohexane",
-      "cyclohexane",
-      "cyclohexane"
+      "C6H12"
     ],
     "structure": {
       "format": "sdf",
@@ -1530,10 +1398,7 @@
     "aliases": [
       "Naphtalen",
       "naphthalene",
-      "C10H8",
-      "naphthalene",
-      "naphthalene",
-      "naphthalene"
+      "C10H8"
     ],
     "structure": {
       "format": "sdf",
@@ -1557,10 +1422,7 @@
     "aliases": [
       "Aspirin",
       "aspirin",
-      "C9H8O4",
-      "aspirin",
-      "aspirin",
-      "aspirin"
+      "C9H8O4"
     ],
     "structure": {
       "format": "sdf",
@@ -1584,10 +1446,7 @@
     "aliases": [
       "Cafein",
       "caffeine",
-      "C8H10N4O2",
-      "caffeine",
-      "caffeine",
-      "caffeine"
+      "C8H10N4O2"
     ],
     "structure": {
       "format": "sdf",
@@ -1611,10 +1470,7 @@
     "aliases": [
       "Ion hiđrocacbonat",
       "bicarbonate",
-      "CHO3",
-      "bicarbonate",
-      "bicarbonate",
-      "bicarbonate"
+      "CHO3"
     ],
     "structure": {
       "format": "sdf",
@@ -1638,10 +1494,7 @@
     "aliases": [
       "Ion cacbonat",
       "carbonate",
-      "CO3",
-      "carbonate",
-      "carbonate",
-      "carbonate"
+      "CO3"
     ],
     "structure": {
       "format": "sdf",
@@ -1665,10 +1518,7 @@
     "aliases": [
       "Ion sunfat",
       "sulfate",
-      "O4S",
-      "sulfate",
-      "sulfate",
-      "sulfate"
+      "O4S"
     ],
     "structure": {
       "format": "sdf",
@@ -1692,10 +1542,7 @@
     "aliases": [
       "Ion amoni",
       "ammonium",
-      "H4N",
-      "ammonium",
-      "ammonium",
-      "ammonium"
+      "H4N"
     ],
     "structure": {
       "format": "sdf",
@@ -1719,10 +1566,7 @@
     "aliases": [
       "Ion hiđroxit",
       "hydroxide",
-      "HO",
-      "hydroxide",
-      "hydroxide",
-      "hydroxide"
+      "HO"
     ],
     "structure": {
       "format": "sdf",
@@ -1746,10 +1590,7 @@
     "aliases": [
       "Ion nitrat",
       "nitrate",
-      "NO3",
-      "nitrate",
-      "nitrate",
-      "nitrate"
+      "NO3"
     ],
     "structure": {
       "format": "sdf",
@@ -1773,10 +1614,7 @@
     "aliases": [
       "Ion nitrit",
       "nitrite",
-      "NO2",
-      "nitrite",
-      "nitrite",
-      "nitrite"
+      "NO2"
     ],
     "structure": {
       "format": "sdf",
@@ -1831,7 +1669,7 @@
       "source": "https://www.uni-potsdam.de/en/crystallography/lehre/merge-cube-lehre-mit-erweiterter-realtitaet/strukturdatenbank/salze",
       "retrievedAt": "2026-10-26"
     },
-    "molarMass": 36.45
+    "molarMass": 168.36
   },
   {
     "id": "crystal-caf2",

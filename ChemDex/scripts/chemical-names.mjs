@@ -125,9 +125,12 @@ names.delete('nước cất');
 // calls, observer, or name guessing is required in a running application.
 const escape = value => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const phrasePattern = new RegExp(`(?<![\\p{L}\\p{N}_])(?:${[...names.keys()].sort((a,b)=>b.length-a.length).map(escape).join('|')})(?![\\p{L}\\p{N}_])`, 'giu');
-const protectedPattern = /(?:https?:\/\/|\/[\w-])[^\s<>"'`)]*|(?<![\p{L}])(?:đồng (?:bộ|thời|ý|hành|nhất|đều|nghĩa|vị)|cộng đồng|hội đồng|hợp đồng|bất đồng|bo (?:góc|tròn|mạch)|chì(?:a|m)|bạc (?:màu|hà)|vàng (?:nhạt|cam|nâu|đậm|óng|tươi|mịn|kem|chanh|rơm)|(?:màu|mưa|phiến|ánh|sắc|kết tủa|xanh lục|dung dịch) vàng|vàng-trắng|ngậm nước|(?:đất|nhà|các|nhiều|mọi) nước|nước (?:ngoài|ta|này|khác|Anh|Pháp|Đức|Mỹ|Ý|Nga|Thụy Điển|Nhật|Trung Quốc|Việt Nam|rửa bát))(?![\p{L}])/giu;
+const protectedPattern = /(?:https?:\/\/|\/[\w-])[^\s<>"'`)]*|(?<![\p{L}])(?:(?:số|chất|tính|phản ứng|cặp|bán phản ứng|trạng thái|quá trình|mức|khả năng|chất khử và chất|khử\s*[-–]\s*)?\s*ox[iy]\s*[-–]?\s*hóa|đồng (?:phân|bộ|thời|ý|hành|nhất|đều|nghĩa|vị)|cộng đồng|hội đồng|hợp đồng|bất đồng|bo (?:góc|tròn|mạch)|chì(?:a|m)|bạc (?:màu|hà)|vàng (?:nhạt|cam|nâu|đậm|óng|tươi|mịn|kem|chanh|rơm)|(?:màu|mưa|phiến|ánh|sắc|kết tủa|xanh lục|dung dịch) vàng|vàng-trắng|ngậm nước|(?:đất|nhà|các|nhiều|mọi) nước|nước (?:ngoài|ta|này|khác|Anh|Pháp|Đức|Mỹ|Ý|Nga|Thụy Điển|Nhật|Trung Quốc|Việt Nam|rửa bát))(?![\p{L}])/giu;
 
+const routeSlugs = new Set(Object.entries(read('shared/library-routes.generated.json')).flat());
 export function chemicalText(text, {exact = false} = {}) {
+  // Generated route tables store slugs as values under dynamic keys.
+  if (routeSlugs.has(text)) return text;
   if (exact && names.has(key(text))) return names.get(key(text));
   // Paths, formulae, storage keys and URLs must keep their original identity.
   if (/^(?:https?:|data:|\.?\.?\/|#[\w-]+$)/.test(text)) return text;
@@ -178,7 +181,7 @@ export function chemicalSource(source, filename = 'file.js') {
     if (ts.isCallExpression(node) && ts.isIdentifier(node.expression) && node.expression.text === 'uiText') return;
     if (ts.isPropertyAssignment(node)) {
       const field=node.name.getText(tree).replace(/^['"]|['"]$/g,'');
-      if ((identityKeys.has(field) && !['name_en','nameEn'].includes(field)) || /aliases|searchNames|keywords/i.test(field)) return;
+      if ((identityKeys.has(field) && !['name_en','nameEn'].includes(field)) || /aliases|searchNames|keywords|sgkVn|commonNames|acceptedAnswers/i.test(field)) return;
     }
     if (ts.isObjectLiteralExpression(node)) {
       const property = name => node.properties.find(p=>ts.isPropertyAssignment(p) && p.name.getText(tree)===name);
@@ -232,6 +235,9 @@ export function chemicalNamesPlugin() {
   return {
     name: 'chemdex-chemical-names', enforce: 'pre',
     transform(source, id) {
+      // The textbook uses the printed terminology. Blind element substitution
+      // changes "oxi hoá" to "oxygen hoá" and colour names to metal names.
+      if (id.replaceAll('\\','/').endsWith('/vfx/autoplay/textbook.ts')) return;
       if (id.includes('node_modules') || id.includes('?') || !/\.(?:[cm]?jsx?|tsx?|json)$/.test(id)) return;
       const code = id.endsWith('.json') ? JSON.stringify(chemicalData(JSON.parse(source))) : chemicalSource(source,id);
       return code===source ? null : {code,map:null};

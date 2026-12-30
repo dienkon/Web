@@ -4,10 +4,10 @@
 // QUESTION DATABASE
 // ============================================================
 
-async function getAcademicQuestions() {
-  const module = await import("../../dau-truong/src/data/chemistryQuestions.js");
+import { FALLBACK_QUESTIONS } from '../../dau-truong/src/data/chemistryQuestions';
 
-  return module.FALLBACK_QUESTIONS;
+async function getAcademicQuestions() {
+  return FALLBACK_QUESTIONS;
 }
 
 // ============================================================

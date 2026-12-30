@@ -112,7 +112,7 @@ export const InteractiveTasks: React.FC = () => {
       {/* Task: Trang bị Kính bảo hộ */}
       <InteractableItem
         id="equip_goggles"
-        position={[-3.0, 1.25, 7.1]}
+        position={[-3.0, 1.25, 6.98]}
         label="Lấy Kính bảo hộ (Phím E)"
         type="equip"
         equipKey="hasGoggles"
@@ -122,7 +122,7 @@ export const InteractiveTasks: React.FC = () => {
       >
         <group>
           <mesh visible={false}>
-            <boxGeometry args={[0.7, 0.4, 0.3]} />
+            <boxGeometry args={[0.78, 0.4, 0.34]} />
             <meshBasicMaterial transparent opacity={0} />
           </mesh>
         </group>
@@ -131,7 +131,7 @@ export const InteractiveTasks: React.FC = () => {
       {/* Task: Mặc Áo blouse trắng */}
       <InteractableItem
         id="equip_coat"
-        position={[-4.0, 1.35, 7.1]}
+        position={[-4.0, 1.35, 7.08]}
         label="Mặc Áo blouse trắng (Phím E)"
         type="equip"
         equipKey="hasLabCoat"
@@ -141,7 +141,7 @@ export const InteractiveTasks: React.FC = () => {
       >
         <group>
           <mesh visible={false}>
-            <boxGeometry args={[0.9, 1.1, 0.3]} />
+            <boxGeometry args={[0.9, 1.1, 0.34]} />
             <meshBasicMaterial transparent opacity={0} />
           </mesh>
         </group>
@@ -150,36 +150,36 @@ export const InteractiveTasks: React.FC = () => {
       {/* Task: Đeo Găng tay bảo hộ Nitrile */}
       <InteractableItem
         id="equip_gloves"
-        position={[-2.05, 1.25, 7.1]}
+        position={[-2.0, 1.24, 6.98]}
         label="Đeo Găng tay bảo hộ Nitrile (Phím E)"
         type="equip"
         equipKey="hasGloves"
         taskId="task_gloves"
-        successMessage="Đã đeo găng tay nitrile bảo vệ da tay khỏi hóa chất ăn mòn!"
+        successMessage="Đã đeo găng tay thực hành."
         isGlowing={!isTaskDone('task_gloves')}
       >
         <group>
           <mesh visible={false}>
-            <boxGeometry args={[0.6, 0.4, 0.3]} />
+            <boxGeometry args={[0.76, 0.4, 0.34]} />
             <meshBasicMaterial transparent opacity={0} />
           </mesh>
         </group>
       </InteractableItem>
 
-      {/* Task: Đeo Khẩu trang phòng độc */}
+      {/* Task: Đeo Khẩu trang thực hành */}
       <InteractableItem
         id="equip_mask"
-        position={[-2.5, 0.65, 7.1]}
-        label="Đeo Khẩu trang phòng độc (Phím E)"
+        position={[-3.0, 0.68, 7.0]}
+        label="Đeo Khẩu trang thực hành (Phím E)"
         type="equip"
         equipKey="hasMask"
         taskId="task_mask"
-        successMessage="Đã đeo khẩu trang phòng độc bảo vệ đường hô hấp!"
+        successMessage="Đã đeo khẩu trang thực hành."
         isGlowing={!isTaskDone('task_mask')}
       >
         <group>
           <mesh visible={false}>
-            <boxGeometry args={[0.5, 0.3, 0.3]} />
+            <boxGeometry args={[0.6, 0.32, 0.34]} />
             <meshBasicMaterial transparent opacity={0} />
           </mesh>
         </group>

@@ -15,11 +15,18 @@ export function openSearch(opener) {
       dialog.querySelector("#quick-search-status").textContent = input.value.trim() ? `${results.length} kết quả phù hợp` : "Gợi ý để bắt đầu";
       dialog.querySelector("#quick-search-results").innerHTML = results.length ? results.map((r) => `<a class="search-result" href="${r.href}"><span class="result-mark">${escape(r.mark)}</span><span><strong>${escape(r.title)}</strong><small>${escape(r.detail)}</small></span><span class="result-kind">${r.kind} ↗</span></a>`).join("") : '<p class="empty">Chưa tìm thấy. Thử ký hiệu nguyên tố hoặc tên công cụ, ví dụ Cu, 29, tính pH.</p>';
     };
+    const closeDialog = () => {
+      dialog.inert = true;
+      if (dialog.open) dialog.close();
+    };
     input.addEventListener("input", render);
-    dialog.querySelector("[data-close]").onclick = () => dialog.close();
-    dialog.addEventListener("click", (event) => { if (event.target === dialog) { const rect = dialog.getBoundingClientRect(); if (event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top || event.clientY > rect.bottom) dialog.close(); } });
+    dialog.addEventListener("close", () => {
+      if (!dialog.open) dialog.inert = true;
+    });
+    dialog.querySelector("[data-close]").onclick = closeDialog;
+    dialog.addEventListener("click", (event) => { if (event.target === dialog) { const rect = dialog.getBoundingClientRect(); if (event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top || event.clientY > rect.bottom) closeDialog(); } });
     dialog.addEventListener("keydown", (event) => {
-      if (event.key === "Escape") { event.preventDefault(); dialog.close(); return; }
+      if (event.key === "Escape") { event.preventDefault(); closeDialog(); return; }
       const links = [...dialog.querySelectorAll(".search-result")], index = links.indexOf(document.activeElement);
       if (event.key === "ArrowDown" || event.key === "ArrowUp") {
         event.preventDefault();
@@ -30,6 +37,7 @@ export function openSearch(opener) {
     dialog.renderResults = render;
   }
   if (dialog.open) return;
+  dialog.inert = false;
   dialog.querySelector("input").value = "";
   dialog.renderResults();
   focusDialog(dialog, opener);

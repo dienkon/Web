@@ -1,45 +1,17 @@
-import { useEffect, useState } from 'react';
-import { collection, query, where, onSnapshot } from 'firebase/firestore';
-import { db } from '../services/firebase';
+import { useState } from 'react';
+import { useOpenRooms } from '../store/useOpenRooms';
 import { Link, useNavigate } from 'react-router-dom';
 import { Users, Search, Activity, Play, Trophy, Sparkles, Filter } from 'lucide-react';
+import { ALL_GAME_MODES, getModeInfo } from '../data/modes';
 
 export default function JoinRoom() {
-  const [rooms, setRooms] = useState<any[]>([]);
-  const [loading, setLoading] = useState(true);
+  const {rooms, loading} = useOpenRooms();
   const [searchTerm, setSearchTerm] = useState('');
   const [filterMode, setFilterMode] = useState<string>('all');
   const [filterDifficulty, setFilterDifficulty] = useState<string>('all');
   const [filterAvailability, setFilterAvailability] = useState<'all' | 'available'>('all');
   const [filterRanked, setFilterRanked] = useState<'all' | 'ranked' | 'casual'>('all');
   const navigate = useNavigate();
-
-  useEffect(() => {
-    const q = query(
-      collection(db, 'rooms'),
-      where('status', '==', 'lobby')
-    );
-
-    const unsubscribe = onSnapshot(q, (snapshot) => {
-      const now = Date.now();
-      const roomData = snapshot.docs.map(doc => ({
-        id: doc.id,
-        ...doc.data()
-      })).filter((room: any) => {
-        if (!room.createdAt) return true;
-        const createdAt = room.createdAt.toMillis ? room.createdAt.toMillis() : room.createdAt;
-        // Hide rooms older than 10 minutes if still in lobby
-        return (now - createdAt) < 600000;
-      });
-      setRooms(roomData);
-      setLoading(false);
-    }, (err) => {
-      console.warn("JoinRoom onSnapshot error (likely logged out):", err);
-      setLoading(false);
-    });
-
-    return () => unsubscribe();
-  }, []);
 
   const filteredRooms = rooms.filter(room => {
     const searchLower = searchTerm.toLowerCase();
@@ -92,13 +64,12 @@ export default function JoinRoom() {
                 onChange={(e) => setFilterMode(e.target.value)}
                 className="bg-transparent text-slate-900 dark:text-white font-bold focus:outline-none cursor-pointer"
               >
-                <option value="all" className="bg-slate-100 dark:bg-slate-800 text-slate-900 dark:text-white">Tất cả chế độ</option>
-                <option value="balance" className="bg-slate-100 dark:bg-slate-800 text-slate-900 dark:text-white">Cân bằng phương trình</option>
-                <option value="fill_blank" className="bg-slate-100 dark:bg-slate-800 text-slate-900 dark:text-white">Điền khuyết phản ứng</option>
-                <option value="compound_name" className="bg-slate-100 dark:bg-slate-800 text-slate-900 dark:text-white">Gọi tên hợp chất</option>
-                <option value="element_quiz" className="bg-slate-100 dark:bg-slate-800 text-slate-900 dark:text-white">Đoán nguyên tố</option>
-                <option value="mixed" className="bg-slate-100 dark:bg-slate-800 text-slate-900 dark:text-white">Chế độ Hỗn hợp</option>
-                <option value="oxidation_state" className="bg-slate-100 dark:bg-slate-800 text-slate-900 dark:text-white">Xác định Số Oxi Hóa</option>
+                <option value="all" className="bg-slate-100 dark:bg-slate-800 text-slate-900 dark:text-white">Tất cả chế độ (12)</option>
+                {ALL_GAME_MODES.map((m) => (
+                  <option key={m.id} value={m.id} className="bg-slate-100 dark:bg-slate-800 text-slate-900 dark:text-white">
+                    {m.name}
+                  </option>
+                ))}
               </select>
             </div>
 
@@ -181,25 +152,18 @@ export default function JoinRoom() {
                 if (room.mode === 'fill_blank') ModeIcon = Play;
                 if (room.mode === 'compound_name') ModeIcon = Trophy;
 
-                const modeLabels: Record<string, string> = {
-                  balance: 'Cân bằng PT',
-                  fill_blank: 'Điền khuyết',
-                  compound_name: 'Gọi tên hợp chất',
-                  element_quiz: 'Đoán nguyên tố',
-                  mixed: 'Hỗn hợp',
-                  oxidation_state: 'Số Oxi Hóa',
-                };
+                const modeLabel = getModeInfo(room.mode).shortName || room.mode;
 
                 return (
-                  <div key={room.id} className="bg-slate-50 dark:bg-slate-800/40 border border-slate-200 dark:border-slate-700/60 rounded-xl p-5 hover:border-cyan-500/50 hover:bg-white dark:hover:bg-slate-100 dark:bg-slate-800 transition-all group flex flex-col shadow-sm">
+                  <div key={room.id} className="bg-slate-50 dark:bg-slate-800/40 border border-slate-200 dark:border-slate-700/60 rounded-xl p-5 hover:border-blue-500/50 hover:bg-white dark:hover:bg-slate-800 transition-all group flex flex-col shadow-sm">
                     <div className="flex justify-between items-start mb-4">
                       <div className="flex items-center gap-3">
-                        <div className="w-10 h-10 rounded-lg bg-slate-200 dark:bg-slate-900 flex items-center justify-center border border-slate-300 dark:border-slate-700 text-cyan-600 dark:text-cyan-400 group-hover:bg-cyan-500 group-hover:text-slate-900 transition-colors">
+                        <div className="w-10 h-10 rounded-lg bg-blue-50 dark:bg-slate-900 flex items-center justify-center border border-blue-200 dark:border-slate-700 text-blue-600 dark:text-blue-400 group-hover:bg-blue-600 group-hover:text-white transition-colors">
                           <ModeIcon size={20} />
                         </div>
                         <div>
                           <div className="font-bold text-slate-900 dark:text-slate-200 text-sm flex items-center gap-2">
-                            {modeLabels[room.mode] || room.mode}
+                            {modeLabel}
                             {room.isRanked && (
                               <span className="bg-amber-500/20 text-amber-600 dark:text-amber-400 border border-amber-500/30 text-[10px] px-1.5 py-0.5 rounded font-black uppercase">Ranked</span>
                             )}

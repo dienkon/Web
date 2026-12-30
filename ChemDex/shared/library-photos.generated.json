@@ -2017,7 +2017,7 @@
     "ion-hidrocacbonat-cho3": {
       "image": "/assets/library/photos/substances/ion-hidrocacbonat-cho3.png",
       "alt": "Mô hình 3D phân tử / tinh thể của Ion hiđrocacbonat",
-      "caption": "Mô hình cấu trúc 3D Ion hiđrocacbonat (CHO3) từ Wikimedia Commons.",
+      "caption": "Mô hình cấu trúc 3D Ion hiđrocacbonat (HCO₃⁻) từ Wikimedia Commons.",
       "sourceName": "Wikipedia / Wikimedia Commons",
       "sourceUrl": "https://en.wikipedia.org/wiki/Bicarbonate",
       "kind": "model",
@@ -2027,7 +2027,7 @@
     "ion-cacbonat-co3": {
       "image": "/assets/library/photos/substances/ion-cacbonat-co3.png",
       "alt": "Mô hình 3D phân tử / tinh thể của Ion cacbonat",
-      "caption": "Mô hình cấu trúc 3D Ion cacbonat (CO3) từ Wikimedia Commons.",
+      "caption": "Mô hình cấu trúc 3D Ion cacbonat (CO₃²⁻) từ Wikimedia Commons.",
       "sourceName": "Wikipedia / Wikimedia Commons",
       "sourceUrl": "https://en.wikipedia.org/wiki/Carbonate",
       "kind": "model",
@@ -2037,7 +2037,7 @@
     "ion-sunfat-o4s": {
       "image": "/assets/library/photos/substances/ion-sunfat-o4s.png",
       "alt": "Mô hình 3D phân tử / tinh thể của Ion sunfat",
-      "caption": "Mô hình cấu trúc 3D Ion sunfat (O4S) từ Wikimedia Commons.",
+      "caption": "Mô hình cấu trúc 3D Ion sunfat (SO₄²⁻) từ Wikimedia Commons.",
       "sourceName": "Wikipedia / Wikimedia Commons",
       "sourceUrl": "https://en.wikipedia.org/wiki/Sulfate",
       "kind": "model",
@@ -2047,7 +2047,7 @@
     "ion-amoni-h4n": {
       "image": "/assets/library/photos/substances/ion-amoni-h4n.png",
       "alt": "Mô hình 3D phân tử / tinh thể của Ion amoni",
-      "caption": "Mô hình cấu trúc 3D Ion amoni (H4N) từ Wikimedia Commons.",
+      "caption": "Mô hình cấu trúc 3D Ion amoni (NH₄⁺) từ Wikimedia Commons.",
       "sourceName": "Wikipedia / Wikimedia Commons",
       "sourceUrl": "https://en.wikipedia.org/wiki/Ammonium",
       "kind": "model",
@@ -2057,7 +2057,7 @@
     "ion-hidroxit-ho": {
       "image": "/assets/library/photos/substances/ion-hidroxit-ho.png",
       "alt": "Mô hình 3D phân tử / tinh thể của Ion hiđroxit",
-      "caption": "Mô hình cấu trúc 3D Ion hiđroxit (HO) từ Wikimedia Commons.",
+      "caption": "Mô hình cấu trúc 3D Ion hiđroxit (OH⁻) từ Wikimedia Commons.",
       "sourceName": "Wikipedia / Wikimedia Commons",
       "sourceUrl": "https://en.wikipedia.org/wiki/Hydroxide",
       "kind": "model",
@@ -2067,7 +2067,7 @@
     "ion-nitrat-no3": {
       "image": "/assets/library/photos/substances/ion-nitrat-no3.png",
       "alt": "Mô hình 3D phân tử / tinh thể của Ion nitrat",
-      "caption": "Mô hình cấu trúc 3D Ion nitrat (NO3) từ Wikimedia Commons.",
+      "caption": "Mô hình cấu trúc 3D Ion nitrat (NO₃⁻) từ Wikimedia Commons.",
       "sourceName": "Wikipedia / Wikimedia Commons",
       "sourceUrl": "https://en.wikipedia.org/wiki/Nitrate",
       "kind": "model",
@@ -2077,7 +2077,7 @@
     "ion-nitrit-no2": {
       "image": "/assets/library/photos/substances/ion-nitrit-no2.png",
       "alt": "Mô hình 3D phân tử / tinh thể của Ion nitrit",
-      "caption": "Mô hình cấu trúc 3D Ion nitrit (NO2) từ Wikimedia Commons.",
+      "caption": "Mô hình cấu trúc 3D Ion nitrit (NO₂⁻) từ Wikimedia Commons.",
       "sourceName": "Wikipedia / Wikimedia Commons",
       "sourceUrl": "https://en.wikipedia.org/wiki/Nitrite",
       "kind": "model",

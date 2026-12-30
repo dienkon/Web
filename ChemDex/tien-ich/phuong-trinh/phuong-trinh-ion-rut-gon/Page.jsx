@@ -5,27 +5,10 @@ export default function Page() {
   useLayoutEffect(initialize, []);
   return (
     <>
-      <a
-        href="../../"
-        className="absolute top-4 left-4 sm:top-8 sm:left-8 text-gray-400 hover:text-gray-900 font-medium flex items-center gap-2 transition-colors duration-200 z-10 bg-white/80 backdrop-blur-sm py-2 px-3 rounded-lg border border-transparent hover:border-gray-200"
-      >
-        <svg
-          xmlns="http://www.w3.org/2000/svg"
-          className="h-5 w-5"
-          viewBox="0 0 20 20"
-          fill="currentColor"
-        >
-          <path
-            fillRule="evenodd"
-            d="M9.707 16.707a1 1 0 01-1.414 0l-6-6a1 1 0 010-1.414l6-6a1 1 0 011.414 1.414L5.414 9H17a1 1 0 110 2H5.414l4.293 4.293a1 1 0 010 1.414z"
-            clipRule="evenodd"
-          />
-        </svg>
-        <span>Quay lại</span>
-      </a>
+      
 
-      <main className="flex-grow flex flex-col items-center pt-24 pb-12 px-4 sm:px-6 w-full max-w-4xl mx-auto">
-        <ToolBank />
+      <main className="flex-grow flex flex-col items-center pt-3 pb-12 px-4 sm:px-6 w-full max-w-4xl mx-auto">
+        <ToolBank title="Phương trình ion rút gọn" />
         <div className="text-center mb-10 w-full">
           <h1 className="text-3xl sm:text-4xl font-bold tracking-tight mb-3 text-gray-900">
             Phân Tích Ion

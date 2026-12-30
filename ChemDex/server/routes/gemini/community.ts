@@ -1,19 +1,18 @@
+import { validJpeg } from "./image";
+import { moderateText } from "../../../shared/communityModeration";
 import {
+  DEFAULT_GEMINI_MODEL,
+  publicGeminiFailure,
   callWithGeminiFallback,
   generateContentWithModelFallback,
   safeParseJson,
 } from "./client";
 
-const MAIN_MODEL = "gemini-3.5-flash-lite";
+const MAIN_MODEL = process.env.GEMINI_MODEL || DEFAULT_GEMINI_MODEL;
 
 type ChatMessage = {
   role: "user" | "model";
   content: string;
-};
-
-type ModerationResult = {
-  approved: boolean;
-  reason: string;
 };
 
 type SearchResult = {
@@ -102,7 +101,7 @@ export default async function handler(req: any, res: any) {
     // CHAT
     // =====================================================
     if (action === "chat") {
-      const messages = body?.messages;
+      const messages = body?.messages ?? (typeof body?.message === 'string' ? [{role:'user',content:body.message}] : null);
 
       if (!Array.isArray(messages)) {
         return res.status(400).json({
@@ -110,7 +109,7 @@ export default async function handler(req: any, res: any) {
         });
       }
 
-      const formattedContents = messages
+      const formattedContents: {role:string;parts:({text:string}|{inlineData:{mimeType:string;data:string}})[]}[] = messages
         .filter(
           (m: any): m is ChatMessage =>
             m &&
@@ -128,6 +127,11 @@ export default async function handler(req: any, res: any) {
         });
       }
 
+      if (body.image) {
+        const last = formattedContents[formattedContents.length - 1];
+        if (last?.role !== 'user' || !validJpeg(body.image)) return res.status(400).json({error:'Ảnh đề bài không hợp lệ.'});
+        last.parts.push({inlineData:{mimeType:'image/jpeg',data:body.image}});
+      }
       const response = await callWithGeminiFallback(async (ai) => {
         return await generateContentWithModelFallback(
           ai,
@@ -151,52 +155,7 @@ export default async function handler(req: any, res: any) {
     // MODERATE
     // =====================================================
     if (action === "moderate") {
-      const text =
-        typeof body?.text === "string" ? body.text.trim() : "";
-
-      const type = body?.type === "post" ? "post" : "comment";
-
-      if (!text) {
-        return res.status(200).json({
-          approved: true,
-          reason: "Nội dung trống",
-        });
-      }
-
-      try {
-        const prompt = `Bạn là hệ thống kiểm duyệt nội dung tự động cho Diễn đàn Hóa Học ChemDex.
-
-Kiểm tra xem nội dung ${type === "post" ? "bài viết" : "bình luận"} sau có vi phạm các quy tắc: xúc phạm, phản cảm, tục tĩu, quảng cáo rác, spam, phá hoại hay không.
-
-Nội dung:
-"${text}"
-
-Hãy trả về DUY NHẤT JSON hợp lệ theo định dạng:
-{
-  "approved": true/false,
-  "reason": "Lý do ngắn gọn nếu từ chối hoặc 'Phù hợp' nếu chấp nhận"
-}
-
-Không thêm Markdown.
-Không thêm giải thích ngoài JSON.`;
-
-        const response = await generateJson(prompt, "");
-        const parsed = (safeParseJson(response?.text) || {}) as Partial<ModerationResult>;
-
-        return res.status(200).json({
-          approved: typeof parsed.approved === "boolean" ? parsed.approved : true,
-          reason:
-            typeof parsed.reason === "string" && parsed.reason.trim()
-              ? parsed.reason
-              : "Phù hợp",
-        });
-      } catch (modErr) {
-        console.warn("Moderation fallback due to AI error:", modErr);
-        return res.status(200).json({
-          approved: true,
-          reason: "Phù hợp (Dự phòng)",
-        });
-      }
+      return res.status(200).json(moderateText(body.text));
     }
 
     // =====================================================
@@ -272,10 +231,7 @@ Không thêm giải thích ngoài JSON.`;
         "action không hợp lệ. Sử dụng: ask, chat, moderate hoặc search-posts.",
     });
   } catch (error: any) {
-    console.error("COMMUNITY GEMINI API ERROR:", error);
-
-    return res.status(500).json({
-      error: error?.message || "Đã xảy ra lỗi khi xử lý Community AI.",
-    });
+    const failure = publicGeminiFailure(error);
+    return res.status(failure.status).json({error:failure.error});
   }
 }

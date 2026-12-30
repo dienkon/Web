@@ -41,17 +41,48 @@ export function sanitizeHtml(html) {
   return clean;
 }
 
+const activeToasts = new Map();
+
 export function showToast(message, type = "info", duration = 3500) {
+  const text = String(message ?? "").trim();
+  if (!text) return;
   let container = document.getElementById("de-toast-container");
   if (!container) {
     container = document.createElement("div");
     container.id = "de-toast-container";
     container.className = "de-toast-container";
+    container.style.pointerEvents = "none";
     document.body.appendChild(container);
+  }
+
+  const key = `${type}::${text}`;
+  const removeNode = (k) => {
+    const entry = activeToasts.get(k);
+    if (!entry) return;
+    clearTimeout(entry.timer);
+    activeToasts.delete(k);
+    entry.el.style.transition = "opacity 0.25s ease, transform 0.25s ease";
+    entry.el.style.opacity = "0";
+    entry.el.style.transform = "translateX(20px)";
+    setTimeout(() => entry.el.remove(), 260);
+  };
+
+  const existing = activeToasts.get(key);
+  if (existing) {
+    clearTimeout(existing.timer);
+    existing.timer = setTimeout(() => removeNode(key), duration);
+    return;
+  }
+
+  while (activeToasts.size >= 2) {
+    const oldestKey = activeToasts.keys().next().value;
+    removeNode(oldestKey);
   }
 
   const toast = document.createElement("div");
   toast.className = `de-toast toast-${type}`;
+  toast.style.pointerEvents = "auto";
+  toast.setAttribute("role", type === "error" ? "alert" : "status");
 
   let iconHtml = '<i class="fa-solid fa-circle-info text-blue-400"></i>';
   if (type === "success") iconHtml = '<i class="fa-solid fa-circle-check text-emerald-400"></i>';
@@ -60,17 +91,13 @@ export function showToast(message, type = "info", duration = 3500) {
 
   toast.innerHTML = `
     ${iconHtml}
-    <span class="flex-1 text-sm">${escapeHtml(message)}</span>
+    <span class="flex-1 text-sm">${escapeHtml(text)}</span>
   `;
 
   container.appendChild(toast);
 
-  setTimeout(() => {
-    toast.style.transition = "opacity 0.3s ease, transform 0.3s ease";
-    toast.style.opacity = "0";
-    toast.style.transform = "translateX(20px)";
-    setTimeout(() => toast.remove(), 300);
-  }, duration);
+  const timer = setTimeout(() => removeNode(key), duration);
+  activeToasts.set(key, { el: toast, timer });
 }
 
 export function showConfirmModal({

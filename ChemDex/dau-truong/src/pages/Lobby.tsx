@@ -7,15 +7,11 @@ import { Copy, Users, Play, Loader2, LogOut, MessageSquare, UserX, Settings, Sha
 import { renderTitleBadge } from '../utils/titleStyles';
 import { collection, addDoc, serverTimestamp } from 'firebase/firestore';
 import { db } from '../services/firebase';
+import { ALL_GAME_MODES } from '../data/modes';
 
-const modeLabelMap: Record<string, string> = {
-  balance: 'Cân bằng PT',
-  fill_blank: 'Điền khuyết',
-  compound_name: 'Gọi tên hợp chất',
-  element_quiz: 'Đoán nguyên tố',
-  oxidation_state: 'Số Oxi Hóa',
-  ranked_mixed: 'Đấu Xếp Hạng',
-};
+const modeLabelMap: Record<string, string> = Object.fromEntries(
+  ALL_GAME_MODES.map((m) => [m.id, m.shortName]),
+);
 
 export default function Lobby() {
   const { roomId } = useParams();
@@ -103,9 +99,9 @@ export default function Lobby() {
   // Cleanup when navigating away from room page
   useEffect(() => {
     return () => {
-      const isStillInRoom = window.location.pathname.startsWith('/room/') || window.location.pathname.startsWith('/match/');
+      const isStillInRoom = /\/(room|match)\//.test(window.location.pathname);
       if (!isNavigatingToMatchRef.current && profile?.uid && !isStillInRoom) {
-        leaveRoom(profile.uid);
+        void leaveRoom(profile.uid);
       }
     };
   }, [profile?.uid, leaveRoom]);
@@ -180,7 +176,7 @@ export default function Lobby() {
             )}
             <button 
               onClick={() => {
-                leaveRoom(profile.uid);
+                void leaveRoom(profile.uid);
                 navigate('/');
               }}
               title="Thoát phòng"
@@ -384,13 +380,13 @@ export default function Lobby() {
                     <select
                       value={editMode}
                       onChange={(e) => setEditMode(e.target.value as any)}
-                      className="w-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl px-4 py-3 text-sm text-slate-700 dark:text-slate-200 focus:outline-none focus:border-cyan-500 cursor-pointer"
+                      className="w-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl px-4 py-3 text-sm text-slate-700 dark:text-slate-200 focus:outline-none focus:border-blue-500 cursor-pointer"
                     >
-                      <option value="balance">Cân Bằng Phương Trình</option>
-                      <option value="fill_blank">Điền Khuyết Phản Ứng</option>
-                      <option value="compound_name">Gọi Tên Hợp Chất</option>
-                      <option value="element_quiz">Đoán Nguyên Tố</option>
-                      <option value="oxidation_state">Xác Định Số Oxi Hóa</option>
+                      {ALL_GAME_MODES.filter((m) => m.id !== 'ranked_mixed').map((m) => (
+                        <option key={m.id} value={m.id}>
+                          {m.name}
+                        </option>
+                      ))}
                     </select>
                   </div>
 

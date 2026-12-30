@@ -6,7 +6,7 @@ import type { ReactionProgram } from '../shared/programSchema';
 import type { SubstanceContent, VesselState } from '../types/chemistry';
 import type { ActiveKineticsState, Language } from '../store/useAppStore';
 import { CHEMICAL_DATABASE } from '../data/chemicals';
-import { computeMolarMass, applyProgramToLedger } from './ledger';
+import { computeMolarMass, applyProgramToLedger, programMaximumReactionMoles } from './ledger';
 import { readComposition } from '../science/balance';
 import { identifySpecies, sameMolecularFormula } from '../science/speciesIdentity';
 import { bulkInventory } from '../science/reagentAvailability';
@@ -155,7 +155,9 @@ export function createStudioSample(program: ReactionProgram, shell: VesselState,
 
 export function planStudioProgram(program: ReactionProgram, vessel: VesselState, language: Language) {
   const reactionContents = bulkInventory(vessel.contents);
-  if (program.chemistry.ionPair && galleryExtent(program, reactionContents, vessel.volume_ml) === 0) {
+  if ((program.chemistry.ionPair && galleryExtent(program, reactionContents, vessel.volume_ml) === 0)
+    || (['cacl2_na2so4', 'cacl2_cuso4'].includes(program.id)
+      && programMaximumReactionMoles(program, vessel, reactionContents) <= 1e-12)) {
     return { unmet: [language === 'vi' ? 'Tích ion chưa vượt Ksp trong mô hình lý tưởng ở 25 °C.'
       : 'The ion product does not exceed Ksp in the ideal 25 °C model.'], kinetics: null };
   }

@@ -31,17 +31,40 @@ export function SessionManager() {
       );
 
   useEffect(() => {
-    try {
-      const savedTheme = JSON.parse(localStorage.getItem('chemdex:theme') ?? '"light"');
-      document.documentElement.dataset.theme = savedTheme;
-      if (savedTheme === 'dark' || savedTheme === 'light') {
-        useLabEnvironment.getState().setLabTheme(savedTheme);
+    const readGlobalTheme = (): 'light' | 'dark' => {
+      const dt = document.documentElement.dataset.theme;
+      if (dt === 'light' || dt === 'dark') return dt;
+      try {
+        const raw = localStorage.getItem('chemdex:theme');
+        if (raw) {
+          const parsed = raw.startsWith('"') ? JSON.parse(raw) : raw;
+          if (parsed === 'light' || parsed === 'dark') return parsed;
+        }
+      } catch {
+        // Storage disabled
       }
-    } catch {
-      // Storage disabled
-    }
+      return 'dark';
+    };
 
+    const syncTheme = (next?: 'light' | 'dark') => {
+      const theme = next ?? readGlobalTheme();
+      document.documentElement.dataset.theme = theme;
+      useLabEnvironment.getState().setLabTheme(theme);
+    };
+
+    syncTheme();
+
+    const onThemeChange = (ev: Event) => {
+      const detailTheme = (ev as CustomEvent<{ theme?: 'light' | 'dark' }>).detail?.theme;
+      syncTheme(detailTheme);
+    };
+    const onStorage = (ev: StorageEvent) => {
+      if (ev.key === 'chemdex:theme') syncTheme();
+    };
     const openHandler = () => setOpen(true);
+
+    window.addEventListener('chemdex:theme-change', onThemeChange);
+    window.addEventListener('storage', onStorage);
     window.addEventListener('chemdex:sessions', openHandler);
 
     let live = true;
@@ -49,6 +72,8 @@ export function SessionManager() {
     return () => {
       live = false;
       stop();
+      window.removeEventListener('chemdex:theme-change', onThemeChange);
+      window.removeEventListener('storage', onStorage);
       window.removeEventListener('chemdex:sessions', openHandler);
     };
   }, []);

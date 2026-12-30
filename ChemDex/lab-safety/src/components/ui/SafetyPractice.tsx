@@ -3,7 +3,7 @@ import { useStore } from '../../store/useStore';
 import { PracticalSimulation } from './PracticalSimulation';
 import { PRACTICAL_WORK, disposalWork } from '../../data/practicalWork';
 export function SafetyPractice({waste=false,onClose}:{waste?:boolean;onClose:()=>void}) {
- const held=useStore(s=>s.player.inventory.heldTrashType??'chemical');
+ const held=useStore(s=>s.player.inventory.heldTrashType ?? (s.player.inventory.heldWasteId==='glass'?'glass':'chemical'));
  const finish=()=>{
   if(!waste){onClose();return;}
   const state=useStore.getState();if(!state.player.inventory.isHoldingTrash)return;

@@ -7,8 +7,12 @@
 
 import type { ReactionCatalog, ReactionEntry, CatalogIndex, ChainResult } from '../../../shared/chemistry/reaction-catalog.d.mts';
 import type { ReactionGuide } from '../../../shared/chemistry/reaction-guide.d.mts';
-import { ensureCatalogCompiled } from '../chemistry/reactions/curriculumAndCatalogCompiler';
+import {
+  loadSharedReactionCatalog,
+  loadSharedReactionChains,
+} from '@shared/chemistry/catalog-loader.mjs';
 
+import { ensureCatalogCompiled } from '../chemistry/reactions/curriculumAndCatalogCompiler';
 export type { ReactionCatalog, ReactionEntry, CatalogIndex, ChainResult, ReactionGuide };
 
 export interface CurriculumReactant {
@@ -96,23 +100,23 @@ export function loadReactionHubBundle(): Promise<LoadedReactionHubBundle> {
 
   cachedBundlePromise = Promise.all([
     import('./curriculum/reactions.vi.json'),
-    import('@shared/reaction-catalog.generated.json'),
-    import('@shared/reaction-chains.generated.json'),
+    loadSharedReactionCatalog(),
+    loadSharedReactionChains(),
     import('@shared/chemistry/reaction-catalog.mjs'),
     import('@shared/chemistry/reaction-guide.mjs'),
     ensureCatalogCompiled(),
-  ]).then(([currMod, catMod, chainsMod, catHelpers, guideHelpers]) => {
+  ]).then(([currMod, catalogRaw, chainsRaw, catHelpers, guideHelpers]) => {
     const rawCurr = (currMod.default || currMod) as { reactions?: CurriculumReactionEntry[] } | CurriculumReactionEntry[];
     const curriculum = Array.isArray(rawCurr) ? rawCurr : (rawCurr.reactions ?? []);
-    const catalog = (catMod.default || catMod) as unknown as ReactionCatalog;
-    const chainsRaw = (chainsMod.default || chainsMod) as unknown as { chains?: PresetChainItem[] };
+    const catalog = catalogRaw as unknown as ReactionCatalog;
+    const chainsData = chainsRaw as unknown as { chains?: PresetChainItem[] };
     const index = catHelpers.createCatalogIndex(catalog);
 
     return {
       curriculum,
       catalog,
       index,
-      chains: chainsRaw.chains ?? [],
+      chains: chainsData.chains ?? [],
       searchReactions: catHelpers.searchReactions,
       analyzeChain: catHelpers.analyzeChain,
       findChain: catHelpers.findChain,
@@ -135,7 +139,7 @@ export function foldVi(value: string): string {
 }
 
 export const FAMILY_LABELS_VI: Record<string, string> = {
-  all: 'Tất cả (2.017)',
+  all: 'Tất cả nhóm',
   precipitation: 'Kết tủa trao đổi ion',
   neutralization: 'Trung hòa Axit–Bazơ',
   metal_acid: 'Kim loại + Axit',

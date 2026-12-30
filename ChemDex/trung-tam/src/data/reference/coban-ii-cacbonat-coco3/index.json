@@ -1,0 +1,64 @@
+{
+  "id": "coban-ii-cacbonat-coco3",
+  "slug": "coban-ii-cacbonat-coco3",
+  "documentPath": "reference/coban-ii-cacbonat-coco3/index.json",
+  "legacyIds": [
+    "ho-so-6021c5d37467"
+  ],
+  "title": "coban(II) cacbonat (CoCO₃): thành phần, mô hình và phản ứng",
+  "author": "ChemDex · Học cấu trúc",
+  "category": "hopchat",
+  "summary": "coban(II) cacbonat: đơn vị công thức, cách đọc mô hình và nguồn dữ liệu. Phản ứng đi kèm điều kiện; câu hỏi có lời giải.",
+  "image": "/assets/library/photos/topic-default.jpg",
+  "chemicalFormula": "CoCO₃",
+  "tags": [
+    "Thành phần ion",
+    "CoCO3",
+    "Kết tủa",
+    "Kết tủa"
+  ],
+  "aliases": [
+    "coban(II) cacbonat",
+    "CoCO3"
+  ],
+  "substanceIds": [
+    "formula-CoCO3"
+  ],
+  "documentKind": "reference",
+  "lessonKind": "substance-guide",
+  "readingMinutes": 8,
+  "editorialEvidence": {
+    "language": "vi",
+    "scope": "substance",
+    "contextLabel": "coban(II) cacbonat",
+    "reviewBasis": "editorial-audit-2026-11-15",
+    "story": {
+      "status": "missing",
+      "sources": [],
+      "reason": "Chưa có câu chuyện và ứng dụng được đối chiếu riêng cho coban(II) cacbonat (CoCO3); giữ nguyên bài tra cứu, không gán lịch sử hay công dụng của nguyên tố thành phần cho hợp chất."
+    },
+    "application": {
+      "status": "missing",
+      "sources": [],
+      "reason": "Chưa có câu chuyện và ứng dụng được đối chiếu riêng cho coban(II) cacbonat (CoCO3); giữ nguyên bài tra cứu, không gán lịch sử hay công dụng của nguyên tố thành phần cho hợp chất."
+    }
+  },
+  "chemicalEvidence": {
+    "formula": "CoCO3",
+    "representativeId": "formula-CoCO3",
+    "counts": {
+      "Co": 1,
+      "C": 1,
+      "O": 3
+    },
+    "mass": 118.941,
+    "material": false,
+    "reactionIds": [
+      "rx_47bf8f2977a182a3",
+      "rx_7f290d8a29a2ccc8",
+      "rx_9d5a7e7bc3b1b6c6",
+      "rx_91343fe28ef7b4de"
+    ]
+  },
+  "content": "## Nhận diện coban(II) cacbonat\n\n![coban(II) cacbonat (CoCO₃)](/assets/library/photos/topic-default.jpg)\n\n**coban(II) cacbonat (CoCO₃)** được nhận diện bằng tên và công thức trong hồ sơ này.  Công thức cho biết thành phần; để đọc cách nối nguyên tử, hãy đối chiếu đúng tên chất và mô hình đang chọn.\n\n## Đọc công thức và tính khối lượng\n\nTheo một đơn vị công thức **CoCO₃**, số đếm gồm **5 nguyên tử** thuộc **3 nguyên tố**:\n\n| Nguyên tố | Số nguyên tử | Giá trị khối lượng nguyên tử trong kho |\n| --- | --- | --- |\n| Coban (Co) | 1 | 58,933 |\n| Cacbon (C) | 1 | 12,011 |\n| Oxi (O) | 3 | 15,999 |\n\nCộng số nguyên tử nhân với giá trị khối lượng nguyên tử tương ứng:\n\nM = 1 × 58,933 + 1 × 12,011 + 3 × 15,999 ≈ **118,941 g/mol**. Đây là phép tính theo công thức đã ghi, không phải số đo khối lượng của một mẫu cụ thể.\n\nVới mạng rắn, đơn vị công thức dùng để đọc tỉ lệ thành phần; không vì thế kết luận có một phân tử riêng lẻ gồm đúng các nguyên tử trong dòng công thức.\n\nVí dụ phần trăm khối lượng của Co theo công thức:\n\n$$\nw(\\mathrm{Co}) = \\frac{1 \\times 58.933}{118.941} \\times 100\\% \\approx 49.55\\%\n$$\n\nKết quả này xét thành phần theo công thức; dung dịch pha thêm dung môi có nồng độ khối lượng khác.\n\n## Đọc mô hình 3D\n\nMô hình hiện tại là **sơ đồ thành phần**. Thành phần ion theo tỉ lệ công thức. Liên kết bên trong nhóm được minh họa bằng khung cấu tạo; vị trí giữa các nhóm được bố trí để dễ xem. Mở Tinh thể để xem cách xếp trong pha rắn. Điện tích ghi cho toàn nhóm. Không gắn nhãn dữ liệu thực nghiệm cho các tọa độ được bố trí để minh họa.\n\n1. [Mở mô hình coban(II) cacbonat](/tien-ich/cau-truc-3d/?compound=formula-CoCO3), đọc tên chất và cách biểu diễn đang chọn.\n2. Xoay để thấy các vị trí bị che; thử ẩn hydrogen hoặc nhãn khi cần nhìn khung rõ hơn.\n3. Nếu hồ sơ có mục Tinh thể, bật/tắt đường nối để so sánh vị trí nguyên tử với mạng lân cận. Que nối trong tinh thể giúp quan sát lân cận, không tự gán bậc liên kết.\n4. Nếu đo khoảng cách hoặc góc, ghi rõ mô hình và bộ tọa độ. Không đo khoảng cách giữa các nhóm được tách trong sơ đồ thành phần rồi xem đó là số đo của chất thật.\n\nBệ, lọ mẫu và các chi tiết cảnh là hình minh họa. Chúng không bổ sung nguyên tử, sửa tọa độ hay thay đổi tệp SDF/CIF tải xuống.\n\n## Từ công thức đến sơ đồ thành phần\n\nSơ đồ **CoCO₃** tách các nhóm sau để đọc số nguyên tử và điện tích:\n\n- **1 × Co**, điện tích mỗi nhóm **+2**.\n- **1 × CO3**, điện tích mỗi nhóm **-2**.\n\nTổng điện tích theo số nhóm: **1 × (+2) + 1 × (-2) = 0**. Điện tích của ion đa nguyên tử thuộc toàn bộ nhóm. Nước kết tinh, nếu có, được đếm như thành phần trung hòa; cách nước phối trí phải xem dữ liệu pha rắn.\n\nCác nhóm được đặt cách nhau để dễ nhìn. Đây không phải hình chụp dung dịch: độ tan, pH và dạng tồn tại cần xét thêm dung môi, nồng độ, phản ứng và cân bằng.\n\n## Phản ứng liên quan\n\nCác ví dụ dưới đây được chọn vì công thức trong hồ sơ xuất hiện ở vế chất phản ứng hoặc sản phẩm. Đọc cùng điều kiện và phạm vi nguồn; số lượng phương trình trong kho không phải số thí nghiệm đã được đo cho mẫu của bạn. Ký hiệu (s), (l), (g), (aq) lần lượt chỉ rắn, lỏng, khí và dung dịch nước.\n\n### 1. Kết tủa\n\n```text\nCo(C2H5COO)2(aq) + (NH4)2CO3(aq) → CoCO3(s) + 2NH4C2H5COO(aq)\n```\n\n**Điều kiện:** Dung dịch nước; tích hoạt độ ion thỏa Q > Ksp của CoCO3.\n\n**Quan sát theo hồ sơ:** CoCO3(s): chưa gán màu/hình thái riêng. Phương trình không có sản phẩm khí; không tự sinh bọt hoặc mây khí.\n\nIon Co(2+) kết hợp ion CO3(2−) tạo pha rắn ít tan CoCO3; ion đối tạo thành NH4C2H5COO trong dung dịch.\n\n**Phương trình ion rút gọn:** `Co^2+(aq) + CO3^2-(aq) → CoCO3(s)`\n\nNguồn quy tắc của họ phản ứng: [OpenStax Chemistry 2e, 4.2 — Classifying Chemical Reactions](https://openstax.org/books/chemistry-2e/pages/4-2-classifying-chemical-reactions) · [Purdue University — Solubility and Complex-Ion Equilibria](https://chemed.chem.purdue.edu/genchem/topicreview/bp/ch18/soluble.php) · [OpenStax Chemistry 2e, 15.1 — Precipitation and Dissolution](https://openstax.org/books/chemistry-2e/pages/15-1-precipitation-and-dissolution). Đây là căn cứ cho quy tắc, không phải biên bản đo riêng phương trình này.\n\n### 2. Kết tủa\n\n```text\nCo(C2H5COO)2(aq) + Cs2CO3(aq) → CoCO3(s) + 2C2H5COOCs(aq)\n```\n\n**Điều kiện:** Dung dịch nước; tích hoạt độ ion thỏa Q > Ksp của CoCO3.\n\n**Quan sát theo hồ sơ:** CoCO3(s): chưa gán màu/hình thái riêng. Phương trình không có sản phẩm khí; không tự sinh bọt hoặc mây khí.\n\nIon Co(2+) kết hợp ion CO3(2−) tạo pha rắn ít tan CoCO3; ion đối tạo thành C2H5COOCs trong dung dịch.\n\n**Phương trình ion rút gọn:** `Co^2+(aq) + CO3^2-(aq) → CoCO3(s)`\n\nNguồn quy tắc của họ phản ứng: [OpenStax Chemistry 2e, 4.2 — Classifying Chemical Reactions](https://openstax.org/books/chemistry-2e/pages/4-2-classifying-chemical-reactions) · [Purdue University — Solubility and Complex-Ion Equilibria](https://chemed.chem.purdue.edu/genchem/topicreview/bp/ch18/soluble.php) · [OpenStax Chemistry 2e, 15.1 — Precipitation and Dissolution](https://openstax.org/books/chemistry-2e/pages/15-1-precipitation-and-dissolution). Đây là căn cứ cho quy tắc, không phải biên bản đo riêng phương trình này.\n\n### 3. Cacbonat và axit\n\n```text\nCoCO3(s) + 2C2H5COOH(l) → Co(C2H5COO)2(aq) + CO2(g) + H2O(l)\n```\n\n**Điều kiện:** Axit C2H5COOH đủ để chuyển hóa hoàn toàn muối cacbonat thành muối tan Co(C2H5COO)2 và khí CO2.\n\n**Quan sát theo hồ sơ:** Sủi bọt khí CO2 không màu; chất rắn tan dần nếu là muối cacbonat ít tan.\n\nProton từ C2H5COOH phản ứng với CO3²− tạo H2CO3 kém bền phân hủy thành CO2↑ và H2O.\n\n**Phương trình ion rút gọn:** `CoCO3(s) + 2C2H5COOH(l) → Co^2+(aq) + 2C2H5COO^-(aq) + CO2(g) + H2O(l)`\n\nNguồn quy tắc của họ phản ứng: [OpenStax Chemistry 2e, 18.6 — Carbonates](https://openstax.org/books/chemistry-2e/pages/18-6-occurrence-preparation-and-properties-of-carbonates) · [OpenStax Chemistry 2e, 14.7 — Acid-Base Titrations](https://openstax.org/books/chemistry-2e/pages/14-7-acid-base-titrations). Đây là căn cứ cho quy tắc, không phải biên bản đo riêng phương trình này.\n\n### 4. Nhiệt phân\n\n```text\nCoCO3(s) → CoO(s) + CO2(g)\n```\n\n**Điều kiện:** Nung nóng muối cacbonat CoCO3 ở nhiệt độ cao để phân hủy thành oxit CoO và CO2.\n\n**Quan sát theo hồ sơ:** CO2(g): không màu, nặng hơn không khí. CoO(s): chưa gán màu/hình thái riêng.\n\nNhiệt phân CoCO3 giải phóng khí CO2 và để lại oxit kim loại CoO.\n\nNguồn quy tắc của họ phản ứng: [OpenStax Chemistry 2e, 18.6 — Carbonates](https://openstax.org/books/chemistry-2e/pages/18-6-occurrence-preparation-and-properties-of-carbonates). Đây là căn cứ cho quy tắc, không phải biên bản đo riêng phương trình này.\n\n## Tự kiểm tra\n\n**Câu 1.** Theo công thức CoCO₃, có bao nhiêu nguyên tử Co và bao nhiêu nguyên tử tất cả?\n\n**Câu 2.** Trong phương trình đầu tiên, chất của hồ sơ xuất hiện ở vế nào? Có thể bỏ điều kiện phản ứng và vẫn kết luận chắc chắn hiện tượng không?\n\n<details><summary>Xem lời giải</summary>\n\n**Câu 1:** Theo công thức có **1 nguyên tử Co**, tổng số đếm là **5**. Đây là cách đọc tỉ lệ theo đơn vị công thức, không khẳng định một phân tử rời trong mạng.\n\n**Câu 2:** Công thức xuất hiện ở vế sản phẩm trong ví dụ này. Điều kiện ảnh hưởng dạng tồn tại, chiều phản ứng và hiện tượng, nên phải đọc cùng phương trình.\n\n</details>\n\n## Nguồn và đọc tiếp\n\n- [Mô hình tương tác · coban(II) cacbonat](/tien-ich/cau-truc-3d/?compound=formula-CoCO3)\n- [OpenStax · Khối lượng theo công thức và mol](https://openstax.org/books/chemistry-2e/pages/3-1-formula-mass-and-the-mole-concept)\n- [OpenStax · Thành phần phần trăm và công thức hóa học](https://openstax.org/books/chemistry-2e/pages/3-2-determining-empirical-and-molecular-formulas)\n- [OpenStax · Hợp chất ion và hợp chất phân tử](https://openstax.org/books/chemistry-2e/pages/2-6-ionic-and-molecular-compounds)\n- [OpenStax · Mạng tinh thể](https://openstax.org/books/chemistry-2e/pages/10-6-lattice-structures-in-crystalline-solids)\n\nPhân biệt dữ liệu định danh, tọa độ mô hình và quy tắc phản ứng. Mỗi nguồn hỗ trợ phần thông tin tương ứng; một đường dẫn không bảo đảm mọi tính chất ở mọi điều kiện."
+}

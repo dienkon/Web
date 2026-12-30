@@ -10,7 +10,7 @@ for (const filename of ['.env.local', '.env']) {
   if (fs.existsSync(target)) loadEnvFile(target);
 }
 const root = path.resolve(import.meta.dirname, ".."),
-  output = path.join(root, "dist"),
+  output = path.resolve(root, process.env.CHEMDEX_PREVIEW_DIR || "dist"),
   port = Number(process.env.PORT) || 4173;
 const standalone = process.argv[1] && path.resolve(process.argv[1]) === import.meta.filename;
 if (standalone && (
@@ -65,11 +65,15 @@ export async function servePreview(req, res) {
   try {
     const url = new URL(req.url, "http://localhost");
     let pathname = decodeURIComponent(url.pathname);
+    if (/^\/tien-ich\/phuong-trinh\/(?:index\.html)?$/.test(pathname)) {
+      res.writeHead(307, {Location:"/tien-ich/"});
+      return res.end();
+    }
     if (pathname.startsWith("/api/")) {
       let body = "";
       for await (const chunk of req) {
         body += chunk;
-        if (body.length > 30000) {
+        if (body.length > (/^\/api\/gemini\/(verify|community)\/?$/.test(pathname) ? 3048000 : 48000)) {
           res.writeHead(413);
           res.end("Payload too large");
           return;
@@ -138,6 +142,8 @@ export async function servePreview(req, res) {
       res.writeHead(403);
       return res.end("Forbidden");
     }
+    if (/^\/dau-truong\/[^.]+$/.test(pathname))
+      file = path.join(output,'dau-truong/index.html');
     if (fs.existsSync(file) && fs.statSync(file).isDirectory())
       file = path.join(file, "index.html");
     if (

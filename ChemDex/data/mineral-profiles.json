@@ -1,0 +1,1402 @@
+{
+  "date": "2026-12-30",
+  "policy": "Chỉ các mẫu có status=approved (đã kiểm định đủ 6 góc nhìn đối chiếu ảnh thật) mới được hiển thị trình xem 3D và liên kết GLB. Mẫu pending/rejected chỉ hiển thị ảnh mẫu thật và dữ liệu khoáng vật.",
+  "count": 49,
+  "profiles": [
+    {
+      "id": "spodumene",
+      "name": "Spodumene",
+      "formula": "LiAlSi₂O₆",
+      "elements": [
+        {
+          "number": 3,
+          "symbol": "Li",
+          "nameEn": "Lithium"
+        }
+      ],
+      "crystalSystem": "monoclinic",
+      "habit": "prismatic",
+      "color": "#b7c9a2",
+      "optics": "Đang chờ biên soạn thông số quang học chi tiết từ ảnh mẫu thực tế.",
+      "surfaceNotes": "Chưa dựng hình học riêng; đang hiển thị ảnh mẫu thật.",
+      "matrixNotes": "Đối chiếu theo ảnh mẫu khoáng vật trong nguồn Wikimedia Commons.",
+      "referencePhoto": {
+        "file": "/assets/periodic-table/mineral-photos/spodumene.jpg",
+        "author": "Robert M. Lavinsky",
+        "license": "CC BY-SA 3.0",
+        "source": "https://commons.wikimedia.org/wiki/File:Spodumene-usa59abg.jpg"
+      },
+      "status": "pending"
+    },
+    {
+      "id": "beryl",
+      "name": "Beryl",
+      "formula": "Be₃Al₂Si₆O₁₈",
+      "elements": [
+        {
+          "number": 4,
+          "symbol": "Be",
+          "nameEn": "Beryllium"
+        }
+      ],
+      "crystalSystem": "hexagonal",
+      "habit": "hexagonal",
+      "color": "#68b9b2",
+      "optics": "Đang chờ biên soạn thông số quang học chi tiết từ ảnh mẫu thực tế.",
+      "surfaceNotes": "Chưa dựng hình học riêng; đang hiển thị ảnh mẫu thật.",
+      "matrixNotes": "Đối chiếu theo ảnh mẫu khoáng vật trong nguồn Wikimedia Commons.",
+      "referencePhoto": {
+        "file": "/assets/periodic-table/mineral-photos/beryl.jpg",
+        "author": "Reno Chris at English Wikipedia",
+        "license": "Public domain",
+        "source": "https://commons.wikimedia.org/wiki/File:Beryl09.jpg"
+      },
+      "status": "pending"
+    },
+    {
+      "id": "borax",
+      "name": "Borax",
+      "formula": "Na₂B₄O₇·10H₂O",
+      "elements": [
+        {
+          "number": 5,
+          "symbol": "B",
+          "nameEn": "Boron"
+        }
+      ],
+      "crystalSystem": "monoclinic",
+      "habit": "prismatic",
+      "color": "#d7e5ef",
+      "optics": "Đang chờ biên soạn thông số quang học chi tiết từ ảnh mẫu thực tế.",
+      "surfaceNotes": "Chưa dựng hình học riêng; đang hiển thị ảnh mẫu thật.",
+      "matrixNotes": "Đối chiếu theo ảnh mẫu khoáng vật trong nguồn Wikimedia Commons.",
+      "referencePhoto": {
+        "file": "/assets/periodic-table/mineral-photos/borax.jpg",
+        "author": "Aram Dulyan ( User:Aramgutang )",
+        "license": "Public domain",
+        "source": "https://commons.wikimedia.org/wiki/File:Borax_crystals.jpg"
+      },
+      "status": "pending"
+    },
+    {
+      "id": "graphite",
+      "name": "Graphite",
+      "formula": "C",
+      "elements": [
+        {
+          "number": 6,
+          "symbol": "C",
+          "nameEn": "Carbon"
+        }
+      ],
+      "crystalSystem": "hexagonal",
+      "habit": "Khối phân phiến nhiều lớp xếp chồng (foliated laminated sheets)",
+      "color": "#59626c",
+      "optics": "Ánh bán kim hơi nhờn, đục.",
+      "surfaceNotes": "Các lớp phân cắt song song, cạnh gãy bậc thang, bề mặt nhờn ánh xám chì.",
+      "matrixNotes": "Khối carbon phân lớp tự sinh.",
+      "referencePhoto": {
+        "file": "/assets/periodic-table/mineral-photos/graphite.jpg",
+        "author": "Robert M. Lavinsky",
+        "license": "CC BY-SA 3.0",
+        "source": "https://commons.wikimedia.org/wiki/File:Graphite-233436.jpg"
+      },
+      "status": "approved",
+      "verifiedAngles": 6,
+      "verifiedDate": "2026-12-30"
+    },
+    {
+      "id": "fluorite",
+      "name": "Fluorite",
+      "formula": "CaF₂",
+      "elements": [
+        {
+          "number": 9,
+          "symbol": "F",
+          "nameEn": "Fluorine"
+        }
+      ],
+      "crystalSystem": "cubic",
+      "habit": "Tinh thể lập phương - bát diện xanh lục ngọc trên nền đá mica sáng màu",
+      "color": "#a77ae0",
+      "optics": "Ánh thủy tinh, bán trong suốt (chiết suất n ≈ 1,434).",
+      "surfaceNotes": "Mặt tinh thể có vùng ăn mòn vi mô xen kẽ cạnh sắc, phân vùng sắc độ xanh.",
+      "matrixNotes": "Đá nền mica - thạch anh màu kem vàng nhạt.",
+      "referencePhoto": {
+        "file": "/assets/periodic-table/mineral-photos/fluorite.jpg",
+        "author": "CarlesMillan",
+        "license": "CC BY-SA 3.0",
+        "source": "https://commons.wikimedia.org/wiki/File:3192M-fluorite1.jpg"
+      },
+      "status": "approved",
+      "verifiedAngles": 6,
+      "verifiedDate": "2026-12-30"
+    },
+    {
+      "id": "halite",
+      "name": "Halite",
+      "formula": "NaCl",
+      "elements": [
+        {
+          "number": 11,
+          "symbol": "Na",
+          "nameEn": "Sodium"
+        },
+        {
+          "number": 17,
+          "symbol": "Cl",
+          "nameEn": "Chlorine"
+        }
+      ],
+      "crystalSystem": "cubic",
+      "habit": "cubic",
+      "color": "#cce8ee",
+      "optics": "Đang chờ biên soạn thông số quang học chi tiết từ ảnh mẫu thực tế.",
+      "surfaceNotes": "Chưa dựng hình học riêng; đang hiển thị ảnh mẫu thật.",
+      "matrixNotes": "Đối chiếu theo ảnh mẫu khoáng vật trong nguồn Wikimedia Commons.",
+      "referencePhoto": {
+        "file": "/assets/periodic-table/mineral-photos/halite.jpg",
+        "author": "Lech Darski",
+        "license": "CC BY-SA 4.0",
+        "source": "https://commons.wikimedia.org/wiki/File:Halit_(NaCl)_-_Kopalnia_soli_Wieliczka,_Polska.jpg"
+      },
+      "status": "pending"
+    },
+    {
+      "id": "magnesite",
+      "name": "Magnesite",
+      "formula": "MgCO₃",
+      "elements": [
+        {
+          "number": 12,
+          "symbol": "Mg",
+          "nameEn": "Magnesium"
+        }
+      ],
+      "crystalSystem": "trigonal",
+      "habit": "rhombohedral",
+      "color": "#d2cec0",
+      "optics": "Đang chờ biên soạn thông số quang học chi tiết từ ảnh mẫu thực tế.",
+      "surfaceNotes": "Chưa dựng hình học riêng; đang hiển thị ảnh mẫu thật.",
+      "matrixNotes": "Đối chiếu theo ảnh mẫu khoáng vật trong nguồn Wikimedia Commons.",
+      "referencePhoto": {
+        "file": "/assets/periodic-table/mineral-photos/magnesite.jpg",
+        "author": "Robert M. Lavinsky",
+        "license": "CC BY-SA 3.0",
+        "source": "https://commons.wikimedia.org/wiki/File:Magnesite-121892.jpg"
+      },
+      "status": "pending"
+    },
+    {
+      "id": "bauxite",
+      "name": "Bauxite",
+      "formula": "Hỗn hợp gibbsite, boehmite, diaspore và tạp chất",
+      "elements": [
+        {
+          "number": 13,
+          "symbol": "Al",
+          "nameEn": "Aluminium"
+        },
+        {
+          "number": 31,
+          "symbol": "Ga",
+          "nameEn": "Gallium"
+        }
+      ],
+      "crystalSystem": "mixture",
+      "habit": "Quặng laterite dạng khối góc cạnh giàu cấu trúc hạt trứng cá (pisolitic)",
+      "color": "#b86b42",
+      "optics": "Ánh đất mờ, đục hoàn toàn.",
+      "surfaceNotes": "Bề mặt sần sùi, rỗ khí nhỏ, nhiều hạt tròn kích thước 2–8 mm màu đỏ nâu, gỉ sắt và vàng đất.",
+      "matrixNotes": "Quặng hỗn hợp tích tụ trên nền đất đá phong hóa.",
+      "referencePhoto": {
+        "file": "/assets/periodic-table/mineral-photos/bauxite.jpg",
+        "author": "saphon",
+        "license": "CC BY-SA 1.0",
+        "source": "https://commons.wikimedia.org/wiki/File:Bauxite_h%C3%A9rault.JPG"
+      },
+      "status": "approved",
+      "verifiedAngles": 6,
+      "verifiedDate": "2026-12-30"
+    },
+    {
+      "id": "quartz",
+      "name": "Quartz",
+      "formula": "SiO₂",
+      "elements": [
+        {
+          "number": 14,
+          "symbol": "Si",
+          "nameEn": "Silicon"
+        }
+      ],
+      "crystalSystem": "trigonal",
+      "habit": "Cụm lăng trụ lục giác hệ tam phương với chóp mặt thoi r/z bất đối xứng",
+      "color": "#c3d9e8",
+      "optics": "Ánh thủy tinh mạnh, bán trong suốt đến trong suốt (chiết suất n ≈ 1,544).",
+      "surfaceNotes": "Vân sinh trưởng ngang đặc trưng trên mặt lăng trụ, gốc trắng sữa chuyển dần trong suốt ở chóp.",
+      "matrixNotes": "Nền tinh thể thạch anh kết tụ tự nhiên.",
+      "referencePhoto": {
+        "file": "/assets/periodic-table/mineral-photos/quartz.jpg",
+        "author": "Didier Descouens",
+        "license": "CC BY-SA 4.0",
+        "source": "https://commons.wikimedia.org/wiki/File:Quartz_Br%C3%A9sil.jpg"
+      },
+      "status": "approved",
+      "verifiedAngles": 6,
+      "verifiedDate": "2026-12-30"
+    },
+    {
+      "id": "apatite",
+      "name": "Fluorapatite",
+      "formula": "Ca₅(PO₄)₃F",
+      "elements": [
+        {
+          "number": 15,
+          "symbol": "P",
+          "nameEn": "Phosphorus"
+        }
+      ],
+      "crystalSystem": "hexagonal",
+      "habit": "hexagonal",
+      "color": "#6dafa3",
+      "optics": "Đang chờ biên soạn thông số quang học chi tiết từ ảnh mẫu thực tế.",
+      "surfaceNotes": "Chưa dựng hình học riêng; đang hiển thị ảnh mẫu thật.",
+      "matrixNotes": "Đối chiếu theo ảnh mẫu khoáng vật trong nguồn Wikimedia Commons.",
+      "referencePhoto": {
+        "file": "/assets/periodic-table/mineral-photos/apatite.jpg",
+        "author": "Thomas Spann",
+        "license": "CC BY 2.0",
+        "source": "https://commons.wikimedia.org/wiki/File:Apatite_on_Siderite_(13156440584).jpg"
+      },
+      "status": "pending"
+    },
+    {
+      "id": "sulfur",
+      "name": "Sulfur tự sinh",
+      "formula": "S₈",
+      "elements": [
+        {
+          "number": 16,
+          "symbol": "S",
+          "nameEn": "Sulfur"
+        }
+      ],
+      "crystalSystem": "orthorhombic",
+      "habit": "Lớp tinh thể lưỡng tháp trực thoi màu vàng chanh phủ dày trên đá nền",
+      "color": "#e6c342",
+      "optics": "Ánh nhựa - thủy tinh, bán trong suốt (chiết suất n ≈ 1,96).",
+      "surfaceNotes": "Tinh thể đa diện cắt đỉnh {001} dày đặc, sắc vàng trong sáng.",
+      "matrixNotes": "Đá vôi/đá macnơ màu xám vàng nhạt.",
+      "referencePhoto": {
+        "file": "/assets/periodic-table/mineral-photos/sulfur.jpg",
+        "author": "Ivar Leidus",
+        "license": "CC BY-SA 4.0",
+        "source": "https://commons.wikimedia.org/wiki/File:Sulfur_-_El_Desierto_mine,_San_Pablo_de_Napa,_Daniel_Campos_Province,_Potos%C3%AD,_Bolivia.jpg"
+      },
+      "status": "approved",
+      "verifiedAngles": 6,
+      "verifiedDate": "2026-12-30"
+    },
+    {
+      "id": "sylvite",
+      "name": "Sylvite",
+      "formula": "KCl",
+      "elements": [
+        {
+          "number": 19,
+          "symbol": "K",
+          "nameEn": "Potassium"
+        }
+      ],
+      "crystalSystem": "cubic",
+      "habit": "cubic",
+      "color": "#edc3b7",
+      "optics": "Đang chờ biên soạn thông số quang học chi tiết từ ảnh mẫu thực tế.",
+      "surfaceNotes": "Chưa dựng hình học riêng; đang hiển thị ảnh mẫu thật.",
+      "matrixNotes": "Đối chiếu theo ảnh mẫu khoáng vật trong nguồn Wikimedia Commons.",
+      "referencePhoto": {
+        "file": "/assets/periodic-table/mineral-photos/sylvite.jpg",
+        "author": "Luis Miguel Bugallo Sánchez ( Lmbuga Commons )( Lmbuga Galipedia ) Publicada por/ Publish by : Luis Miguel Bugallo Sánchez",
+        "license": "CC BY-SA 3.0",
+        "source": "https://commons.wikimedia.org/wiki/File:Mineral_Silvina_GDFL105.jpg"
+      },
+      "status": "pending"
+    },
+    {
+      "id": "calcite",
+      "name": "Calcite",
+      "formula": "CaCO₃",
+      "elements": [
+        {
+          "number": 20,
+          "symbol": "Ca",
+          "nameEn": "Calcium"
+        }
+      ],
+      "crystalSystem": "trigonal",
+      "habit": "rhombohedral",
+      "color": "#e5d8b9",
+      "optics": "Đang chờ biên soạn thông số quang học chi tiết từ ảnh mẫu thực tế.",
+      "surfaceNotes": "Chưa dựng hình học riêng; đang hiển thị ảnh mẫu thật.",
+      "matrixNotes": "Đối chiếu theo ảnh mẫu khoáng vật trong nguồn Wikimedia Commons.",
+      "referencePhoto": {
+        "file": "/assets/periodic-table/mineral-photos/calcite.png",
+        "author": "PaleoNeolitic (montage creator)",
+        "license": "CC BY 4.0",
+        "source": "https://commons.wikimedia.org/wiki/File:Calcite_Variation.png"
+      },
+      "status": "pending"
+    },
+    {
+      "id": "thortveitite",
+      "name": "Thortveitite",
+      "formula": "(Sc,Y)₂Si₂O₇",
+      "elements": [
+        {
+          "number": 21,
+          "symbol": "Sc",
+          "nameEn": "Scandium"
+        }
+      ],
+      "crystalSystem": "monoclinic",
+      "habit": "prismatic",
+      "color": "#6c8470",
+      "optics": "Đang chờ biên soạn thông số quang học chi tiết từ ảnh mẫu thực tế.",
+      "surfaceNotes": "Chưa dựng hình học riêng; đang hiển thị ảnh mẫu thật.",
+      "matrixNotes": "Đối chiếu theo ảnh mẫu khoáng vật trong nguồn Wikimedia Commons.",
+      "referencePhoto": {
+        "file": "/assets/periodic-table/mineral-photos/thortveitite.jpg",
+        "author": "Robert M. Lavinsky",
+        "license": "CC BY-SA 3.0",
+        "source": "https://commons.wikimedia.org/wiki/File:Thortveitite-ea14a.jpg"
+      },
+      "status": "pending"
+    },
+    {
+      "id": "rutile",
+      "name": "Rutile",
+      "formula": "TiO₂",
+      "elements": [
+        {
+          "number": 22,
+          "symbol": "Ti",
+          "nameEn": "Titanium"
+        }
+      ],
+      "crystalSystem": "tetragonal",
+      "habit": "prismatic",
+      "color": "#9b5038",
+      "optics": "Đang chờ biên soạn thông số quang học chi tiết từ ảnh mẫu thực tế.",
+      "surfaceNotes": "Chưa dựng hình học riêng; đang hiển thị ảnh mẫu thật.",
+      "matrixNotes": "Đối chiếu theo ảnh mẫu khoáng vật trong nguồn Wikimedia Commons.",
+      "referencePhoto": {
+        "file": "/assets/periodic-table/mineral-photos/rutile.jpg",
+        "author": "Robert M. Lavinsky",
+        "license": "CC BY-SA 3.0",
+        "source": "https://commons.wikimedia.org/wiki/File:Rutile-ww7a.jpg"
+      },
+      "status": "pending"
+    },
+    {
+      "id": "vanadinite",
+      "name": "Vanadinite",
+      "formula": "Pb₅(VO₄)₃Cl",
+      "elements": [
+        {
+          "number": 23,
+          "symbol": "V",
+          "nameEn": "Vanadium"
+        }
+      ],
+      "crystalSystem": "hexagonal",
+      "habit": "hexagonal",
+      "color": "#c54b29",
+      "optics": "Đang chờ biên soạn thông số quang học chi tiết từ ảnh mẫu thực tế.",
+      "surfaceNotes": "Chưa dựng hình học riêng; đang hiển thị ảnh mẫu thật.",
+      "matrixNotes": "Đối chiếu theo ảnh mẫu khoáng vật trong nguồn Wikimedia Commons.",
+      "referencePhoto": {
+        "file": "/assets/periodic-table/mineral-photos/vanadinite.jpg",
+        "author": "Didier Descouens",
+        "license": "CC BY-SA 4.0",
+        "source": "https://commons.wikimedia.org/wiki/File:Mibladene_Vanadinite.jpg"
+      },
+      "status": "pending"
+    },
+    {
+      "id": "chromite",
+      "name": "Chromite",
+      "formula": "FeCr₂O₄",
+      "elements": [
+        {
+          "number": 24,
+          "symbol": "Cr",
+          "nameEn": "Chromium"
+        }
+      ],
+      "crystalSystem": "cubic",
+      "habit": "octahedral",
+      "color": "#51515d",
+      "optics": "Đang chờ biên soạn thông số quang học chi tiết từ ảnh mẫu thực tế.",
+      "surfaceNotes": "Chưa dựng hình học riêng; đang hiển thị ảnh mẫu thật.",
+      "matrixNotes": "Đối chiếu theo ảnh mẫu khoáng vật trong nguồn Wikimedia Commons.",
+      "referencePhoto": {
+        "file": "/assets/periodic-table/mineral-photos/chromite.jpg",
+        "author": "Robert M. Lavinsky",
+        "license": "CC BY-SA 3.0",
+        "source": "https://commons.wikimedia.org/wiki/File:Chromite-201529.jpg"
+      },
+      "status": "pending"
+    },
+    {
+      "id": "pyrolusite",
+      "name": "Pyrolusite",
+      "formula": "MnO₂",
+      "elements": [
+        {
+          "number": 25,
+          "symbol": "Mn",
+          "nameEn": "Manganese"
+        }
+      ],
+      "crystalSystem": "tetragonal",
+      "habit": "needles",
+      "color": "#596070",
+      "optics": "Đang chờ biên soạn thông số quang học chi tiết từ ảnh mẫu thực tế.",
+      "surfaceNotes": "Chưa dựng hình học riêng; đang hiển thị ảnh mẫu thật.",
+      "matrixNotes": "Đối chiếu theo ảnh mẫu khoáng vật trong nguồn Wikimedia Commons.",
+      "referencePhoto": {
+        "file": "/assets/periodic-table/mineral-photos/pyrolusite.jpg",
+        "author": "Unknown author Unknown author",
+        "license": "Public domain",
+        "source": "https://commons.wikimedia.org/wiki/File:Pyrolusite_-_USGS_ID_Stose,_GW_1425.jpg"
+      },
+      "status": "pending"
+    },
+    {
+      "id": "hematite",
+      "name": "Hematite",
+      "formula": "Fe₂O₃",
+      "elements": [
+        {
+          "number": 26,
+          "symbol": "Fe",
+          "nameEn": "Iron"
+        }
+      ],
+      "crystalSystem": "trigonal",
+      "habit": "Cụm phiến lục giác vát cạnh xếp hoa hồng sắt (specular iron rose)",
+      "color": "#75636b",
+      "optics": "Ánh kim sáng như gương, đục.",
+      "surfaceNotes": "Mặt phẳng ánh gương đen thép kèm bậc tăng trưởng hình học sắc nét.",
+      "matrixNotes": "Các phiến tinh thể giao nhau thành khối tự đứng.",
+      "referencePhoto": {
+        "file": "/assets/periodic-table/mineral-photos/hematite.jpg",
+        "author": "Wikipedia Loves Art participant \" Assignment_Houston_One \"",
+        "license": "CC BY-SA 2.5",
+        "source": "https://commons.wikimedia.org/wiki/File:WLA_hmns_Hematite.jpg"
+      },
+      "status": "approved",
+      "verifiedAngles": 6,
+      "verifiedDate": "2026-12-30"
+    },
+    {
+      "id": "cobaltite",
+      "name": "Cobaltite",
+      "formula": "CoAsS",
+      "elements": [
+        {
+          "number": 27,
+          "symbol": "Co",
+          "nameEn": "Cobalt"
+        }
+      ],
+      "crystalSystem": "orthorhombic",
+      "habit": "cubic",
+      "color": "#9ca2b0",
+      "optics": "Đang chờ biên soạn thông số quang học chi tiết từ ảnh mẫu thực tế.",
+      "surfaceNotes": "Chưa dựng hình học riêng; đang hiển thị ảnh mẫu thật.",
+      "matrixNotes": "Đối chiếu theo ảnh mẫu khoáng vật trong nguồn Wikimedia Commons.",
+      "referencePhoto": {
+        "file": "/assets/periodic-table/mineral-photos/cobaltite.jpg",
+        "author": "User Tor Svensson",
+        "license": "CC BY-SA 3.0",
+        "source": "https://commons.wikimedia.org/wiki/File:Koboltglans.jpg"
+      },
+      "status": "pending"
+    },
+    {
+      "id": "pentlandite",
+      "name": "Pentlandite",
+      "formula": "(Fe,Ni)₉S₈",
+      "elements": [
+        {
+          "number": 28,
+          "symbol": "Ni",
+          "nameEn": "Nickel"
+        }
+      ],
+      "crystalSystem": "cubic",
+      "habit": "aggregate",
+      "color": "#b49a65",
+      "optics": "Đang chờ biên soạn thông số quang học chi tiết từ ảnh mẫu thực tế.",
+      "surfaceNotes": "Chưa dựng hình học riêng; đang hiển thị ảnh mẫu thật.",
+      "matrixNotes": "Đối chiếu theo ảnh mẫu khoáng vật trong nguồn Wikimedia Commons.",
+      "referencePhoto": {
+        "file": "/assets/periodic-table/mineral-photos/pentlandite.jpg",
+        "author": "John Sobolewski (JSS)",
+        "license": "CC BY 3.0",
+        "source": "https://commons.wikimedia.org/wiki/File:Pentlandite,_Pyrrhotite-540342.jpg"
+      },
+      "status": "pending"
+    },
+    {
+      "id": "chalcopyrite",
+      "name": "Chalcopyrite",
+      "formula": "CuFeS₂",
+      "elements": [
+        {
+          "number": 29,
+          "symbol": "Cu",
+          "nameEn": "Copper"
+        }
+      ],
+      "crystalSystem": "tetragonal",
+      "habit": "bipyramid",
+      "color": "#c6a74b",
+      "optics": "Đang chờ biên soạn thông số quang học chi tiết từ ảnh mẫu thực tế.",
+      "surfaceNotes": "Chưa dựng hình học riêng; đang hiển thị ảnh mẫu thật.",
+      "matrixNotes": "Đối chiếu theo ảnh mẫu khoáng vật trong nguồn Wikimedia Commons.",
+      "referencePhoto": {
+        "file": "/assets/periodic-table/mineral-photos/chalcopyrite.jpg",
+        "author": "Robert M. Lavinsky",
+        "license": "CC BY-SA 3.0",
+        "source": "https://commons.wikimedia.org/wiki/File:Chalcopyrite-199453.jpg"
+      },
+      "status": "pending"
+    },
+    {
+      "id": "sphalerite",
+      "name": "Sphalerite",
+      "formula": "ZnS",
+      "elements": [
+        {
+          "number": 30,
+          "symbol": "Zn",
+          "nameEn": "Zinc"
+        },
+        {
+          "number": 48,
+          "symbol": "Cd",
+          "nameEn": "Cadmium"
+        },
+        {
+          "number": 49,
+          "symbol": "In",
+          "nameEn": "Indium"
+        }
+      ],
+      "crystalSystem": "cubic",
+      "habit": "tetrahedral",
+      "color": "#a68046",
+      "optics": "Đang chờ biên soạn thông số quang học chi tiết từ ảnh mẫu thực tế.",
+      "surfaceNotes": "Chưa dựng hình học riêng; đang hiển thị ảnh mẫu thật.",
+      "matrixNotes": "Đối chiếu theo ảnh mẫu khoáng vật trong nguồn Wikimedia Commons.",
+      "referencePhoto": {
+        "file": "/assets/periodic-table/mineral-photos/sphalerite.jpg",
+        "author": "Ivar Leidus",
+        "license": "CC BY-SA 4.0",
+        "source": "https://commons.wikimedia.org/wiki/File:Sphalerite_-_Creede,_Mineral_County,_Colorado,_USA.jpg"
+      },
+      "status": "pending"
+    },
+    {
+      "id": "germanite",
+      "name": "Germanite",
+      "formula": "Cu₂₆Fe₄Ge₄S₃₂",
+      "elements": [
+        {
+          "number": 32,
+          "symbol": "Ge",
+          "nameEn": "Germanium"
+        }
+      ],
+      "crystalSystem": "cubic",
+      "habit": "aggregate",
+      "color": "#ad7e72",
+      "optics": "Đang chờ biên soạn thông số quang học chi tiết từ ảnh mẫu thực tế.",
+      "surfaceNotes": "Chưa dựng hình học riêng; đang hiển thị ảnh mẫu thật.",
+      "matrixNotes": "Đối chiếu theo ảnh mẫu khoáng vật trong nguồn Wikimedia Commons.",
+      "referencePhoto": {
+        "file": "/assets/periodic-table/mineral-photos/germanite.jpg",
+        "author": "Robert M. Lavinsky",
+        "license": "CC BY-SA 3.0",
+        "source": "https://commons.wikimedia.org/wiki/File:Germanite-231229.jpg"
+      },
+      "status": "pending"
+    },
+    {
+      "id": "arsenopyrite",
+      "name": "Arsenopyrite",
+      "formula": "FeAsS",
+      "elements": [
+        {
+          "number": 33,
+          "symbol": "As",
+          "nameEn": "Arsenic"
+        }
+      ],
+      "crystalSystem": "monoclinic",
+      "habit": "prismatic",
+      "color": "#a7aaad",
+      "optics": "Đang chờ biên soạn thông số quang học chi tiết từ ảnh mẫu thực tế.",
+      "surfaceNotes": "Chưa dựng hình học riêng; đang hiển thị ảnh mẫu thật.",
+      "matrixNotes": "Đối chiếu theo ảnh mẫu khoáng vật trong nguồn Wikimedia Commons.",
+      "referencePhoto": {
+        "file": "/assets/periodic-table/mineral-photos/arsenopyrite.jpg",
+        "author": "Robert M. Lavinsky",
+        "license": "CC BY-SA 3.0",
+        "source": "https://commons.wikimedia.org/wiki/File:Arsenopyrite-117874.jpg"
+      },
+      "status": "pending"
+    },
+    {
+      "id": "clausthalite",
+      "name": "Clausthalite",
+      "formula": "PbSe",
+      "elements": [
+        {
+          "number": 34,
+          "symbol": "Se",
+          "nameEn": "Selenium"
+        }
+      ],
+      "crystalSystem": "cubic",
+      "habit": "cubic",
+      "color": "#8b939b",
+      "optics": "Đang chờ biên soạn thông số quang học chi tiết từ ảnh mẫu thực tế.",
+      "surfaceNotes": "Chưa dựng hình học riêng; đang hiển thị ảnh mẫu thật.",
+      "matrixNotes": "Đối chiếu theo ảnh mẫu khoáng vật trong nguồn Wikimedia Commons.",
+      "referencePhoto": {
+        "file": "/assets/periodic-table/mineral-photos/clausthalite.jpg",
+        "author": "Robert M. Lavinsky",
+        "license": "CC BY-SA 3.0",
+        "source": "https://commons.wikimedia.org/wiki/File:Clausthalite-207330.jpg"
+      },
+      "status": "pending"
+    },
+    {
+      "id": "lepidolite",
+      "name": "Lepidolite (nhóm mica lithium)",
+      "formula": "K(Li,Al)₃(Si,Al)₄O₁₀(F,OH)₂",
+      "elements": [
+        {
+          "number": 37,
+          "symbol": "Rb",
+          "nameEn": "Rubidium"
+        }
+      ],
+      "crystalSystem": "monoclinic",
+      "habit": "plates",
+      "color": "#b190bc",
+      "optics": "Đang chờ biên soạn thông số quang học chi tiết từ ảnh mẫu thực tế.",
+      "surfaceNotes": "Chưa dựng hình học riêng; đang hiển thị ảnh mẫu thật.",
+      "matrixNotes": "Đối chiếu theo ảnh mẫu khoáng vật trong nguồn Wikimedia Commons.",
+      "referencePhoto": {
+        "file": "/assets/periodic-table/mineral-photos/lepidolite.jpg",
+        "author": "Robert M. Lavinsky",
+        "license": "CC BY-SA 3.0",
+        "source": "https://commons.wikimedia.org/wiki/File:Boromuscovite-Lepidolite-ch38a.jpg"
+      },
+      "status": "pending"
+    },
+    {
+      "id": "celestine",
+      "name": "Celestine",
+      "formula": "SrSO₄",
+      "elements": [
+        {
+          "number": 38,
+          "symbol": "Sr",
+          "nameEn": "Strontium"
+        }
+      ],
+      "crystalSystem": "orthorhombic",
+      "habit": "blades",
+      "color": "#8cbedb",
+      "optics": "Đang chờ biên soạn thông số quang học chi tiết từ ảnh mẫu thực tế.",
+      "surfaceNotes": "Chưa dựng hình học riêng; đang hiển thị ảnh mẫu thật.",
+      "matrixNotes": "Đối chiếu theo ảnh mẫu khoáng vật trong nguồn Wikimedia Commons.",
+      "referencePhoto": {
+        "file": "/assets/periodic-table/mineral-photos/celestine.jpg",
+        "author": "Ivar Leidus",
+        "license": "CC BY-SA 4.0",
+        "source": "https://commons.wikimedia.org/wiki/File:Celestine_-_Sakoany_deposit,_Katsepy,_Mitsinjo,_Boeny,_Madagascar.jpg"
+      },
+      "status": "pending"
+    },
+    {
+      "id": "xenotime",
+      "name": "Xenotime-(Y)",
+      "formula": "YPO₄",
+      "elements": [
+        {
+          "number": 39,
+          "symbol": "Y",
+          "nameEn": "Yttrium"
+        },
+        {
+          "number": 65,
+          "symbol": "Tb",
+          "nameEn": "Terbium"
+        },
+        {
+          "number": 66,
+          "symbol": "Dy",
+          "nameEn": "Dysprosium"
+        },
+        {
+          "number": 67,
+          "symbol": "Ho",
+          "nameEn": "Holmium"
+        },
+        {
+          "number": 68,
+          "symbol": "Er",
+          "nameEn": "Erbium"
+        },
+        {
+          "number": 69,
+          "symbol": "Tm",
+          "nameEn": "Thulium"
+        },
+        {
+          "number": 70,
+          "symbol": "Yb",
+          "nameEn": "Ytterbium"
+        },
+        {
+          "number": 71,
+          "symbol": "Lu",
+          "nameEn": "Lutetium"
+        }
+      ],
+      "crystalSystem": "tetragonal",
+      "habit": "bipyramid",
+      "color": "#af8c55",
+      "optics": "Đang chờ biên soạn thông số quang học chi tiết từ ảnh mẫu thực tế.",
+      "surfaceNotes": "Chưa dựng hình học riêng; đang hiển thị ảnh mẫu thật.",
+      "matrixNotes": "Đối chiếu theo ảnh mẫu khoáng vật trong nguồn Wikimedia Commons.",
+      "referencePhoto": {
+        "file": "/assets/periodic-table/mineral-photos/xenotime.jpg",
+        "author": "Robert M. Lavinsky",
+        "license": "CC BY-SA 3.0",
+        "source": "https://commons.wikimedia.org/wiki/File:Xenotime_with_Rutile-08-2-78ab.jpg"
+      },
+      "status": "pending"
+    },
+    {
+      "id": "zircon",
+      "name": "Zircon",
+      "formula": "ZrSiO₄",
+      "elements": [
+        {
+          "number": 40,
+          "symbol": "Zr",
+          "nameEn": "Zirconium"
+        },
+        {
+          "number": 72,
+          "symbol": "Hf",
+          "nameEn": "Hafnium"
+        }
+      ],
+      "crystalSystem": "tetragonal",
+      "habit": "bipyramid",
+      "color": "#b88655",
+      "optics": "Đang chờ biên soạn thông số quang học chi tiết từ ảnh mẫu thực tế.",
+      "surfaceNotes": "Chưa dựng hình học riêng; đang hiển thị ảnh mẫu thật.",
+      "matrixNotes": "Đối chiếu theo ảnh mẫu khoáng vật trong nguồn Wikimedia Commons.",
+      "referencePhoto": {
+        "file": "/assets/periodic-table/mineral-photos/zircon.jpg",
+        "author": "Robert M. Lavinsky",
+        "license": "CC BY-SA 3.0",
+        "source": "https://commons.wikimedia.org/wiki/File:Zircon-dtn1a.jpg"
+      },
+      "status": "pending"
+    },
+    {
+      "id": "columbite",
+      "name": "Columbite-(Fe)",
+      "formula": "FeNb₂O₆",
+      "elements": [
+        {
+          "number": 41,
+          "symbol": "Nb",
+          "nameEn": "Niobium"
+        }
+      ],
+      "crystalSystem": "orthorhombic",
+      "habit": "prismatic",
+      "color": "#585361",
+      "optics": "Đang chờ biên soạn thông số quang học chi tiết từ ảnh mẫu thực tế.",
+      "surfaceNotes": "Chưa dựng hình học riêng; đang hiển thị ảnh mẫu thật.",
+      "matrixNotes": "Đối chiếu theo ảnh mẫu khoáng vật trong nguồn Wikimedia Commons.",
+      "referencePhoto": {
+        "file": "/assets/periodic-table/mineral-photos/columbite.jpg",
+        "author": "Robert M. Lavinsky",
+        "license": "CC BY-SA 3.0",
+        "source": "https://commons.wikimedia.org/wiki/File:Columbite-75444.jpg"
+      },
+      "status": "pending"
+    },
+    {
+      "id": "molybdenite",
+      "name": "Molybdenite",
+      "formula": "MoS₂",
+      "elements": [
+        {
+          "number": 42,
+          "symbol": "Mo",
+          "nameEn": "Molybdenum"
+        },
+        {
+          "number": 75,
+          "symbol": "Re",
+          "nameEn": "Rhenium"
+        }
+      ],
+      "crystalSystem": "hexagonal",
+      "habit": "plates",
+      "color": "#737b91",
+      "optics": "Đang chờ biên soạn thông số quang học chi tiết từ ảnh mẫu thực tế.",
+      "surfaceNotes": "Chưa dựng hình học riêng; đang hiển thị ảnh mẫu thật.",
+      "matrixNotes": "Đối chiếu theo ảnh mẫu khoáng vật trong nguồn Wikimedia Commons.",
+      "referencePhoto": {
+        "file": "/assets/periodic-table/mineral-photos/molybdenite.jpg",
+        "author": "Didier Descouens",
+        "license": "CC BY 3.0",
+        "source": "https://commons.wikimedia.org/wiki/File:Molybdenite_quebec2.jpg"
+      },
+      "status": "pending"
+    },
+    {
+      "id": "laurite",
+      "name": "Laurite",
+      "formula": "RuS₂",
+      "elements": [
+        {
+          "number": 44,
+          "symbol": "Ru",
+          "nameEn": "Ruthenium"
+        }
+      ],
+      "crystalSystem": "cubic",
+      "habit": "octahedral",
+      "color": "#8e969f",
+      "optics": "Đang chờ biên soạn thông số quang học chi tiết từ ảnh mẫu thực tế.",
+      "surfaceNotes": "Chưa dựng hình học riêng; đang hiển thị ảnh mẫu thật.",
+      "matrixNotes": "Đối chiếu theo ảnh mẫu khoáng vật trong nguồn Wikimedia Commons.",
+      "referencePhoto": {
+        "file": "/assets/periodic-table/mineral-photos/laurite.jpg",
+        "author": "David Hospital",
+        "license": "CC BY-SA 4.0",
+        "source": "https://commons.wikimedia.org/wiki/File:Laurite.jpg"
+      },
+      "status": "pending"
+    },
+    {
+      "id": "native-platinum",
+      "name": "Platinum tự sinh",
+      "formula": "Pt (thường chứa kim loại nhóm platinum khác)",
+      "elements": [
+        {
+          "number": 45,
+          "symbol": "Rh",
+          "nameEn": "Rhodium"
+        },
+        {
+          "number": 46,
+          "symbol": "Pd",
+          "nameEn": "Palladium"
+        },
+        {
+          "number": 76,
+          "symbol": "Os",
+          "nameEn": "Osmium"
+        },
+        {
+          "number": 77,
+          "symbol": "Ir",
+          "nameEn": "Iridium"
+        },
+        {
+          "number": 78,
+          "symbol": "Pt",
+          "nameEn": "Platinum"
+        }
+      ],
+      "crystalSystem": "cubic",
+      "habit": "nugget",
+      "color": "#afb4c1",
+      "optics": "Đang chờ biên soạn thông số quang học chi tiết từ ảnh mẫu thực tế.",
+      "surfaceNotes": "Chưa dựng hình học riêng; đang hiển thị ảnh mẫu thật.",
+      "matrixNotes": "Đối chiếu theo ảnh mẫu khoáng vật trong nguồn Wikimedia Commons.",
+      "referencePhoto": {
+        "file": "/assets/periodic-table/mineral-photos/native-platinum.jpg",
+        "author": "Robert M. Lavinsky",
+        "license": "CC BY-SA 3.0",
+        "source": "https://commons.wikimedia.org/wiki/File:Platinum-274992.jpg"
+      },
+      "status": "pending"
+    },
+    {
+      "id": "acanthite",
+      "name": "Acanthite",
+      "formula": "Ag₂S",
+      "elements": [
+        {
+          "number": 47,
+          "symbol": "Ag",
+          "nameEn": "Silver"
+        }
+      ],
+      "crystalSystem": "monoclinic",
+      "habit": "Cụm tinh thể dạng nhánh cây/mũi giáo bất đối xứng (arborescent dendritic spears)",
+      "color": "#626374",
+      "optics": "Ánh kim mờ đến bán kim, đục hoàn toàn.",
+      "surfaceNotes": "Bề mặt kim loại xám đen gồ ghề, hốc vi tinh thể, ánh xám xanh nhẹ trên cạnh.",
+      "matrixNotes": "Khối sulfide tự sinh không cần đá nền phẳng.",
+      "referencePhoto": {
+        "file": "/assets/periodic-table/mineral-photos/acanthite.jpg",
+        "author": "Ivar Leidus",
+        "license": "CC BY-SA 4.0",
+        "source": "https://commons.wikimedia.org/wiki/File:Acanthite_-_Imiter_mine,_Jbel_Saghro,_Tinghir,_Dr%C3%A2a-Tafilalet,_Morocco.jpg"
+      },
+      "status": "approved",
+      "verifiedAngles": 6,
+      "verifiedDate": "2026-12-30"
+    },
+    {
+      "id": "cassiterite",
+      "name": "Cassiterite",
+      "formula": "SnO₂",
+      "elements": [
+        {
+          "number": 50,
+          "symbol": "Sn",
+          "nameEn": "Tin"
+        }
+      ],
+      "crystalSystem": "tetragonal",
+      "habit": "bipyramid",
+      "color": "#805342",
+      "optics": "Đang chờ biên soạn thông số quang học chi tiết từ ảnh mẫu thực tế.",
+      "surfaceNotes": "Chưa dựng hình học riêng; đang hiển thị ảnh mẫu thật.",
+      "matrixNotes": "Đối chiếu theo ảnh mẫu khoáng vật trong nguồn Wikimedia Commons.",
+      "referencePhoto": {
+        "file": "/assets/periodic-table/mineral-photos/cassiterite.jpg",
+        "author": "CarlesMillan",
+        "license": "CC BY-SA 3.0",
+        "source": "https://commons.wikimedia.org/wiki/File:4447M-cassiterite.jpg"
+      },
+      "status": "pending"
+    },
+    {
+      "id": "stibnite",
+      "name": "Stibnite",
+      "formula": "Sb₂S₃",
+      "elements": [
+        {
+          "number": 51,
+          "symbol": "Sb",
+          "nameEn": "Antimony"
+        }
+      ],
+      "crystalSystem": "orthorhombic",
+      "habit": "needles",
+      "color": "#a6acbf",
+      "optics": "Đang chờ biên soạn thông số quang học chi tiết từ ảnh mẫu thực tế.",
+      "surfaceNotes": "Chưa dựng hình học riêng; đang hiển thị ảnh mẫu thật.",
+      "matrixNotes": "Đối chiếu theo ảnh mẫu khoáng vật trong nguồn Wikimedia Commons.",
+      "referencePhoto": {
+        "file": "/assets/periodic-table/mineral-photos/stibnite.jpg",
+        "author": "H. Zell",
+        "license": "CC BY-SA 3.0",
+        "source": "https://commons.wikimedia.org/wiki/File:Antimonit_02.jpg"
+      },
+      "status": "pending"
+    },
+    {
+      "id": "calaverite",
+      "name": "Calaverite",
+      "formula": "AuTe₂",
+      "elements": [
+        {
+          "number": 52,
+          "symbol": "Te",
+          "nameEn": "Tellurium"
+        }
+      ],
+      "crystalSystem": "monoclinic",
+      "habit": "prismatic",
+      "color": "#b3a571",
+      "optics": "Đang chờ biên soạn thông số quang học chi tiết từ ảnh mẫu thực tế.",
+      "surfaceNotes": "Chưa dựng hình học riêng; đang hiển thị ảnh mẫu thật.",
+      "matrixNotes": "Đối chiếu theo ảnh mẫu khoáng vật trong nguồn Wikimedia Commons.",
+      "referencePhoto": {
+        "file": "/assets/periodic-table/mineral-photos/calaverite.jpg",
+        "author": "Robert M. Lavinsky",
+        "license": "CC BY-SA 3.0",
+        "source": "https://commons.wikimedia.org/wiki/File:Calaverite-214667.jpg"
+      },
+      "status": "pending"
+    },
+    {
+      "id": "pollucite",
+      "name": "Pollucite",
+      "formula": "(Cs,Na)₂Al₂Si₄O₁₂·2H₂O",
+      "elements": [
+        {
+          "number": 55,
+          "symbol": "Cs",
+          "nameEn": "Cesium"
+        }
+      ],
+      "crystalSystem": "cubic",
+      "habit": "aggregate",
+      "color": "#cbc5c7",
+      "optics": "Đang chờ biên soạn thông số quang học chi tiết từ ảnh mẫu thực tế.",
+      "surfaceNotes": "Chưa dựng hình học riêng; đang hiển thị ảnh mẫu thật.",
+      "matrixNotes": "Đối chiếu theo ảnh mẫu khoáng vật trong nguồn Wikimedia Commons.",
+      "referencePhoto": {
+        "file": "/assets/periodic-table/mineral-photos/pollucite.jpg",
+        "author": "Robert M. Lavinsky",
+        "license": "CC BY-SA 3.0",
+        "source": "https://commons.wikimedia.org/wiki/File:Pollucite-193819.jpg"
+      },
+      "status": "pending"
+    },
+    {
+      "id": "barite",
+      "name": "Barite",
+      "formula": "BaSO₄",
+      "elements": [
+        {
+          "number": 56,
+          "symbol": "Ba",
+          "nameEn": "Barium"
+        }
+      ],
+      "crystalSystem": "orthorhombic",
+      "habit": "blades",
+      "color": "#d6c5ab",
+      "optics": "Đang chờ biên soạn thông số quang học chi tiết từ ảnh mẫu thực tế.",
+      "surfaceNotes": "Chưa dựng hình học riêng; đang hiển thị ảnh mẫu thật.",
+      "matrixNotes": "Đối chiếu theo ảnh mẫu khoáng vật trong nguồn Wikimedia Commons.",
+      "referencePhoto": {
+        "file": "/assets/periodic-table/mineral-photos/barite.jpg",
+        "author": "Ivar Leidus",
+        "license": "CC BY-SA 4.0",
+        "source": "https://commons.wikimedia.org/wiki/File:Barite_-_Cerro_Warihuyn,_Miraflores,_Huamalies,_Huanuco,_Peru.jpg"
+      },
+      "status": "pending"
+    },
+    {
+      "id": "monazite",
+      "name": "Monazite-(Ce)",
+      "formula": "(Ce,La,Nd,Th)PO₄",
+      "elements": [
+        {
+          "number": 57,
+          "symbol": "La",
+          "nameEn": "Lanthanum"
+        },
+        {
+          "number": 58,
+          "symbol": "Ce",
+          "nameEn": "Cerium"
+        },
+        {
+          "number": 59,
+          "symbol": "Pr",
+          "nameEn": "Praseodymium"
+        },
+        {
+          "number": 60,
+          "symbol": "Nd",
+          "nameEn": "Neodymium"
+        },
+        {
+          "number": 62,
+          "symbol": "Sm",
+          "nameEn": "Samarium"
+        },
+        {
+          "number": 63,
+          "symbol": "Eu",
+          "nameEn": "Europium"
+        },
+        {
+          "number": 64,
+          "symbol": "Gd",
+          "nameEn": "Gadolinium"
+        }
+      ],
+      "crystalSystem": "monoclinic",
+      "habit": "prismatic",
+      "color": "#b98a4c",
+      "optics": "Đang chờ biên soạn thông số quang học chi tiết từ ảnh mẫu thực tế.",
+      "surfaceNotes": "Chưa dựng hình học riêng; đang hiển thị ảnh mẫu thật.",
+      "matrixNotes": "Đối chiếu theo ảnh mẫu khoáng vật trong nguồn Wikimedia Commons.",
+      "referencePhoto": {
+        "file": "/assets/periodic-table/mineral-photos/monazite.jpg",
+        "author": "Robert M. Lavinsky",
+        "license": "CC BY-SA 3.0",
+        "source": "https://commons.wikimedia.org/wiki/File:Monazite-(Ce)-164025.jpg"
+      },
+      "status": "pending"
+    },
+    {
+      "id": "tantalite",
+      "name": "Tantalite-(Fe)",
+      "formula": "FeTa₂O₆",
+      "elements": [
+        {
+          "number": 73,
+          "symbol": "Ta",
+          "nameEn": "Tantalum"
+        }
+      ],
+      "crystalSystem": "orthorhombic",
+      "habit": "prismatic",
+      "color": "#625964",
+      "optics": "Đang chờ biên soạn thông số quang học chi tiết từ ảnh mẫu thực tế.",
+      "surfaceNotes": "Chưa dựng hình học riêng; đang hiển thị ảnh mẫu thật.",
+      "matrixNotes": "Đối chiếu theo ảnh mẫu khoáng vật trong nguồn Wikimedia Commons.",
+      "referencePhoto": {
+        "file": "/assets/periodic-table/mineral-photos/tantalite.jpg",
+        "author": "Photograph by Andrew Silver",
+        "license": "Public domain",
+        "source": "https://commons.wikimedia.org/wiki/File:Tantalite.jpg"
+      },
+      "status": "pending"
+    },
+    {
+      "id": "scheelite",
+      "name": "Scheelite",
+      "formula": "CaWO₄",
+      "elements": [
+        {
+          "number": 74,
+          "symbol": "W",
+          "nameEn": "Tungsten"
+        }
+      ],
+      "crystalSystem": "tetragonal",
+      "habit": "bipyramid",
+      "color": "#d2aa71",
+      "optics": "Đang chờ biên soạn thông số quang học chi tiết từ ảnh mẫu thực tế.",
+      "surfaceNotes": "Chưa dựng hình học riêng; đang hiển thị ảnh mẫu thật.",
+      "matrixNotes": "Đối chiếu theo ảnh mẫu khoáng vật trong nguồn Wikimedia Commons.",
+      "referencePhoto": {
+        "file": "/assets/periodic-table/mineral-photos/scheelite.jpg",
+        "author": "Robert M. Lavinsky",
+        "license": "CC BY-SA 3.0",
+        "source": "https://commons.wikimedia.org/wiki/File:Scheelite-224167.jpg"
+      },
+      "status": "pending"
+    },
+    {
+      "id": "native-gold",
+      "name": "Gold tự sinh",
+      "formula": "Au (có thể tạo hợp kim tự nhiên với Ag)",
+      "elements": [
+        {
+          "number": 79,
+          "symbol": "Au",
+          "nameEn": "Gold"
+        }
+      ],
+      "crystalSystem": "cubic",
+      "habit": "Khối lá và nhánh tinh thể vàng tự sinh bất quy tắc (arborescent crystalline leaf)",
+      "color": "#d9ac3b",
+      "optics": "Ánh kim vàng 24K đặc trưng, phản xạ cao.",
+      "surfaceNotes": "Các phiến bát diện dẹt xếp chồng, có rãnh và hốc tự nhiên.",
+      "matrixNotes": "Mẫu kim loại tự sinh nguyên khối.",
+      "referencePhoto": {
+        "file": "/assets/periodic-table/mineral-photos/native-gold.jpg",
+        "author": "Robert M. Lavinsky",
+        "license": "CC BY-SA 3.0",
+        "source": "https://commons.wikimedia.org/wiki/File:Gold-280481.jpg"
+      },
+      "status": "approved",
+      "verifiedAngles": 6,
+      "verifiedDate": "2026-12-30"
+    },
+    {
+      "id": "cinnabar",
+      "name": "Cinnabar",
+      "formula": "HgS",
+      "elements": [
+        {
+          "number": 80,
+          "symbol": "Hg",
+          "nameEn": "Mercury"
+        }
+      ],
+      "crystalSystem": "trigonal",
+      "habit": "rhombohedral",
+      "color": "#b9303a",
+      "optics": "Đang chờ biên soạn thông số quang học chi tiết từ ảnh mẫu thực tế.",
+      "surfaceNotes": "Chưa dựng hình học riêng; đang hiển thị ảnh mẫu thật.",
+      "matrixNotes": "Đối chiếu theo ảnh mẫu khoáng vật trong nguồn Wikimedia Commons.",
+      "referencePhoto": {
+        "file": "/assets/periodic-table/mineral-photos/cinnabar.jpg",
+        "author": "H. Zell",
+        "license": "CC BY-SA 3.0",
+        "source": "https://commons.wikimedia.org/wiki/File:Cinnabarit_01.jpg"
+      },
+      "status": "pending"
+    },
+    {
+      "id": "galena",
+      "name": "Galena",
+      "formula": "PbS",
+      "elements": [
+        {
+          "number": 81,
+          "symbol": "Tl",
+          "nameEn": "Thallium"
+        },
+        {
+          "number": 82,
+          "symbol": "Pb",
+          "nameEn": "Lead"
+        }
+      ],
+      "crystalSystem": "cubic",
+      "habit": "Cụm tinh thể lập phương - bát diện vát góc (cuboctahedral {100}+{111})",
+      "color": "#8c96a5",
+      "optics": "Ánh kim bạc chì sáng rõ, đục hoàn toàn.",
+      "surfaceNotes": "Mặt phân cắt bậc thang sắc nét, cạnh sứt nhẹ, đi kèm tinh thể pyrite vàng ánh đồng trong khe.",
+      "matrixNotes": "Khối tinh thể liên kết trực tiếp.",
+      "referencePhoto": {
+        "file": "/assets/periodic-table/mineral-photos/galena.jpg",
+        "author": "Ivar Leidus",
+        "license": "CC BY-SA 4.0",
+        "source": "https://commons.wikimedia.org/wiki/File:Galena_-_Huallanca,_Bologesi,_Ancash,_Peru.jpg"
+      },
+      "status": "approved",
+      "verifiedAngles": 6,
+      "verifiedDate": "2026-12-30"
+    },
+    {
+      "id": "bismuthinite",
+      "name": "Bismuthinite",
+      "formula": "Bi₂S₃",
+      "elements": [
+        {
+          "number": 83,
+          "symbol": "Bi",
+          "nameEn": "Bismuth"
+        }
+      ],
+      "crystalSystem": "orthorhombic",
+      "habit": "needles",
+      "color": "#9b9aab",
+      "optics": "Đang chờ biên soạn thông số quang học chi tiết từ ảnh mẫu thực tế.",
+      "surfaceNotes": "Chưa dựng hình học riêng; đang hiển thị ảnh mẫu thật.",
+      "matrixNotes": "Đối chiếu theo ảnh mẫu khoáng vật trong nguồn Wikimedia Commons.",
+      "referencePhoto": {
+        "file": "/assets/periodic-table/mineral-photos/bismuthinite.jpg",
+        "author": "Didier Descouens",
+        "license": "CC BY-SA 4.0",
+        "source": "https://commons.wikimedia.org/wiki/File:Bismuthinite.jpg"
+      },
+      "status": "pending"
+    },
+    {
+      "id": "uraninite",
+      "name": "Uraninite",
+      "formula": "UO₂₊ₓ (có sản phẩm phân rã và tạp chất)",
+      "elements": [
+        {
+          "number": 84,
+          "symbol": "Po",
+          "nameEn": "Polonium"
+        },
+        {
+          "number": 85,
+          "symbol": "At",
+          "nameEn": "Astatine"
+        },
+        {
+          "number": 87,
+          "symbol": "Fr",
+          "nameEn": "Francium"
+        },
+        {
+          "number": 88,
+          "symbol": "Ra",
+          "nameEn": "Radium"
+        },
+        {
+          "number": 89,
+          "symbol": "Ac",
+          "nameEn": "Actinium"
+        },
+        {
+          "number": 91,
+          "symbol": "Pa",
+          "nameEn": "Protactinium"
+        },
+        {
+          "number": 92,
+          "symbol": "U",
+          "nameEn": "Uranium"
+        }
+      ],
+      "crystalSystem": "cubic",
+      "habit": "cubic",
+      "color": "#45534a",
+      "optics": "Đang chờ biên soạn thông số quang học chi tiết từ ảnh mẫu thực tế.",
+      "surfaceNotes": "Chưa dựng hình học riêng; đang hiển thị ảnh mẫu thật.",
+      "matrixNotes": "Đối chiếu theo ảnh mẫu khoáng vật trong nguồn Wikimedia Commons.",
+      "referencePhoto": {
+        "file": "/assets/periodic-table/mineral-photos/uraninite.jpg",
+        "author": "Geomartin",
+        "license": "CC BY-SA 3.0",
+        "source": "https://commons.wikimedia.org/wiki/File:Pitchblende_schlema-alberoda.JPG"
+      },
+      "status": "pending"
+    },
+    {
+      "id": "thorite",
+      "name": "Thorite",
+      "formula": "ThSiO₄",
+      "elements": [
+        {
+          "number": 90,
+          "symbol": "Th",
+          "nameEn": "Thorium"
+        }
+      ],
+      "crystalSystem": "tetragonal",
+      "habit": "bipyramid",
+      "color": "#8d6548",
+      "optics": "Đang chờ biên soạn thông số quang học chi tiết từ ảnh mẫu thực tế.",
+      "surfaceNotes": "Chưa dựng hình học riêng; đang hiển thị ảnh mẫu thật.",
+      "matrixNotes": "Đối chiếu theo ảnh mẫu khoáng vật trong nguồn Wikimedia Commons.",
+      "referencePhoto": {
+        "file": "/assets/periodic-table/mineral-photos/thorite.jpg",
+        "author": "Robert M. Lavinsky",
+        "license": "CC BY-SA 3.0",
+        "source": "https://commons.wikimedia.org/wiki/File:Thorite-288916.jpg"
+      },
+      "status": "pending"
+    }
+  ],
+  "approvedCount": 9,
+  "pendingCount": 40
+}

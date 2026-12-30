@@ -41,6 +41,20 @@ body {
   min-height: 100vh;
 }
 
+html, body, #root {
+  max-width: 100%;
+  overflow-x: clip;
+}
+
+header > div {
+  flex-wrap: wrap;
+  row-gap: 8px;
+}
+
+main, section, form, .grid, .flex {
+  min-width: 0;
+}
+
 html.dark body {
   background-color: #1e293b;
   color: #f1f5f9;

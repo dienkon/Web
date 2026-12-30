@@ -20,7 +20,7 @@ try{
  await wait('window.__LAB_RENDERER_INFO__?.mirrorUpdates>0','live reflection');check(true,'mirror updates actual character reflection');await capture('room-mirror-reflection');
  const frame=models.find(m=>m.name==='asset-mirror-frame');check(frame&&Math.abs(frame.min[1])<.002&&frame.min[0]>-1.5,'mirror stand rests on floor and clears PPE cabinet');
  await aim([-3,0,5.4],[-3,1.25,7.1],'equip_goggles');await capture('room-ppe-station');
- const tasks=[['equip_goggles','hasGoggles',[-3,1.25,7.1]],['equip_coat','hasLabCoat',[-4,1.35,7.1]],['equip_gloves','hasGloves',[-2.05,1.25,7.1]],['equip_mask','hasMask',[-2.5,.65,7.1]]];
+ const tasks=[['equip_goggles','hasGoggles',[-3,1.25,6.98]],['equip_coat','hasLabCoat',[-4,1.35,7.08]],['equip_gloves','hasGloves',[-2.0,1.24,6.98]],['equip_mask','hasMask',[-3.0,.68,7.0]]];
  for(const [id,key,at] of tasks){await aim([at[0],0,5.4],at,id);await interact();await wait(`window.__PPE_TEST_STORE__.getState().player.equipment.${key}`,'equip '+key);check(true,'real quest interaction works with detailed station: '+id);await delay(700);}
  check(errors.length===0,'no PPE integration runtime exceptions');await writeFile('docs/asset-studies/ppe-integration-checks.json',JSON.stringify({passed:true,checks,errors},null,2));
 }catch(error){await capture('ppe-integration-failure');await writeFile('docs/asset-studies/ppe-integration-checks.json',JSON.stringify({passed:false,checks,errors,error:String(error)},null,2));throw error;}

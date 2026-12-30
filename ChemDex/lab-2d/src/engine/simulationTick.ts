@@ -293,17 +293,12 @@ export function stepHotPlateThermal(
   if (plate.type !== 'hot_plate' || dt <= 0) return plate.temperature_c ?? ambient_c;
   const cur = Number.isFinite(plate.temperature_c) ? plate.temperature_c : ambient_c;
   const setPoint = Math.max(ambient_c, Math.min(350, plate.setPoint_c ?? 120));
-  if (plate.isOn) {
-    if (cur < setPoint) {
-      const rate_c_s = (PLATE_POWER_W / PLATE_HEAT_CAPACITY_J_K) * 4.2; // ~6.3 °C/s responsive ceramic top
-      return Math.min(setPoint, Math.round((cur + rate_c_s * dt) * 10) / 10);
-    }
-    // Gentle cooling down if user lowered setPoint below current plate temp
-    const cool = cur + (setPoint - cur) * Math.min(1, dt * 0.25);
-    return Math.round(cool * 10) / 10;
-  }
-  const cooled = ambient_c + (cur - ambient_c) * Math.exp((-14 * dt) / PLATE_HEAT_CAPACITY_J_K);
-  return Math.abs(cooled - ambient_c) < 0.15 ? ambient_c : Math.round(cooled * 10) / 10;
+  // Match the Lab 3D plate model. Round readings only in the UI.
+  const electrical = plate.isOn
+    ? Math.min(PLATE_POWER_W * dt, Math.max(0, setPoint - cur) * PLATE_HEAT_CAPACITY_J_K)
+    : 0;
+  const warmed = cur + electrical / PLATE_HEAT_CAPACITY_J_K;
+  return ambient_c + (warmed - ambient_c) * Math.exp(-1.2 * dt / PLATE_HEAT_CAPACITY_J_K);
 }
 
 /** Hot plate conductive coupling: plate must physically touch the vessel. */
@@ -314,18 +309,32 @@ export function hotPlateHeatToVessel(plate: EquipmentState, eq: EquipmentState):
   const dy = Math.abs(eq.y + eq.height - (plate.y + 14));
   const legacyDy = Math.abs(eq.y + eq.height - plate.y);
   if (dx > plate.width * 0.55 || Math.min(dy, legacyDy) > 26) return 0;
-  if (plate.isOn) {
-    const effectivePlateTemp = Math.max(plate.temperature_c ?? AMBIENT_TEMP_C, plate.setPoint_c ?? 120);
-    const diff = effectivePlateTemp - eq.temperature_c;
-    if (diff <= 0) return 0;
-    return PLATE_CONTACT_W_K * diff; // watts proportional to ΔT
+  return PLATE_CONTACT_W_K * Math.max(0, plate.temperature_c - eq.temperature_c);
+}
+
+/** Split the finite stored heat among receivers before updating any vessel. */
+export function distributePlateHeat(plate: EquipmentState, receivers: EquipmentState[], dt: number) {
+  const watts = new Map<string, number>();
+  if (dt <= 0 || !Number.isFinite(dt)) return { watts, temperature_c: plate.temperature_c };
+  let requested = 0;
+  let coldest = plate.temperature_c;
+  for (const eq of receivers) {
+    if (!eq.isContainer) continue;
+    const power = hotPlateHeatToVessel(plate, eq);
+    if (!(power > 0)) continue;
+    const mass = eq.volume_ml > .05 ? Math.max(0, eq.mass_g - (eq.tare_g ?? 0)) : 0;
+    const cp = calculateMixturePhysicalProperties(eq.contents, eq.volume_ml, eq.temperature_c).cp_J_kgK / 1000;
+    const capacity = GLASS_HEAT_CAPACITY_J_K + mass * cp;
+    const equilibrium = (plate.temperature_c - eq.temperature_c) / (1 / PLATE_HEAT_CAPACITY_J_K + 1 / capacity);
+    const amount = Math.min(power * dt, equilibrium);
+    coldest = Math.min(coldest, eq.temperature_c);
+    requested += amount;
+    watts.set(eq.id, amount / dt);
   }
-  // Residual heat conduction while ceramic plate is still hot (> 45°C) after turning off
-  const residualTemp = plate.temperature_c ?? AMBIENT_TEMP_C;
-  if (residualTemp > 45 && residualTemp > eq.temperature_c + 1) {
-    return PLATE_CONTACT_W_K * 0.45 * (residualTemp - eq.temperature_c);
-  }
-  return 0;
+  const available = (plate.temperature_c - coldest) * PLATE_HEAT_CAPACITY_J_K;
+  const scale = requested > 0 ? Math.min(1, available / requested) : 0;
+  for (const [id, power] of watts) watts.set(id, power * scale);
+  return { watts, temperature_c: plate.temperature_c - requested * scale / PLATE_HEAT_CAPACITY_J_K };
 }
 
 /** Compute mixing / dissolution progress for a vessel. */

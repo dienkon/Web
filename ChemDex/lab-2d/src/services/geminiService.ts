@@ -85,12 +85,12 @@ export async function testGeminiApiKey(
     return { ok: false, model: '', error: 'API Key trống' };
   }
 
-  const modelsToTry = [getGeminiModel(), 'gemini-2.5-flash', 'gemini-1.5-flash', 'gemini-2.0-flash'];
+  const modelsToTry = [getGeminiModel(), 'gemini-2.5-flash', 'gemini-2.5-flash-lite', 'gemini-2.0-flash'];
   let lastError = '';
 
   for (const model of modelsToTry) {
     try {
-      const url = '/api/gemini/generate';
+      const url = '/api/gemini/generate/';
       const res = await fetch(url, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', ...(apiKey && apiKey !== '__server__' ? {'X-User-Api-Key':apiKey,'X-Gemini-Model':model} : {}) },
@@ -274,11 +274,11 @@ Return JSON strictly following this schema:
 }
 Output ONLY raw valid JSON, no markdown codeblocks, no extra prose.`;
 
-  const models = [...new Set([getGeminiModel(), 'gemini-2.5-flash'])];
+  const models = [...new Set([getGeminiModel(), 'gemini-2.5-flash', 'gemini-2.5-flash-lite'])];
 
   for (const model of models) {
     try {
-      const url = '/api/gemini/generate';
+      const url = '/api/gemini/generate/';
       const res = await fetch(url, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', ...(apiKey && apiKey !== '__server__' ? {'X-User-Api-Key':apiKey,'X-Gemini-Model':model} : {}) },
@@ -368,11 +368,11 @@ Nhiệt độ: ${currentVesselContext.temperature_c.toFixed(1)}°C
 Nhiệm vụ của bạn là giải đáp mọi thắc mắc của học sinh về thí nghiệm hóa học, giải thích phương trình phản ứng, sự chuyển electron (oxi hóa - khử), màu sắc, kết tủa, cân bằng hóa học và an toàn thí nghiệm.
 Trả lời bằng tiếng Việt chuẩn mực, sư phạm, dùng định dạng Markdown đẹp, công thức hóa học rõ ràng (ví dụ H₂SO₄, Cu²⁺, Fe(OH)₃).`;
 
-  const models = [...new Set([getGeminiModel(), 'gemini-2.5-flash'])];
+  const models = [...new Set([getGeminiModel(), 'gemini-2.5-flash', 'gemini-2.5-flash-lite'])];
 
   for (const model of models) {
     try {
-      const url = '/api/gemini/generate';
+      const url = '/api/gemini/generate/';
       const res = await fetch(url, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', ...(apiKey && apiKey !== '__server__' ? {'X-User-Api-Key':apiKey,'X-Gemini-Model':model} : {}) },

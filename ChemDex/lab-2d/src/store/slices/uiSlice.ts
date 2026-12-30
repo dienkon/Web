@@ -7,6 +7,8 @@ export type UiSlice = Pick<
   | 'isPresentationMode'
   | 'isShowcaseActive'
   | 'mobilePanel'
+  | 'desktopLeftOpen'
+  | 'desktopRightOpen'
   | 'workbenchZoom'
   | 'fitTriggerCount'
   | 'isTransferModalOpen'
@@ -29,6 +31,8 @@ export type UiSlice = Pick<
   | 'setPresentationMode'
   | 'setShowcaseActive'
   | 'setMobilePanel'
+  | 'toggleDesktopLeft'
+  | 'toggleDesktopRight'
   | 'setWorkbenchZoom'
   | 'requestFitWorkbench'
   | 'setActiveSidebarTab'
@@ -54,6 +58,8 @@ export const createUiSlice: LabSliceCreator<UiSlice> = (set, get) => ({
   isPresentationMode: false,
   isShowcaseActive: false,
   mobilePanel: null,
+  desktopLeftOpen: true,
+  desktopRightOpen: true,
   workbenchZoom: 1,
   fitTriggerCount: 0,
   isTransferModalOpen: false,
@@ -77,6 +83,8 @@ export const createUiSlice: LabSliceCreator<UiSlice> = (set, get) => ({
   setPresentationMode: (on) => set(s => ({ isPresentationMode: on !== undefined ? on : !s.isPresentationMode })),
   setShowcaseActive: (active) => set({ isShowcaseActive: active }),
   setMobilePanel: (panel) => set({ mobilePanel: panel }),
+  toggleDesktopLeft: (open) => set(s => ({ desktopLeftOpen: open !== undefined ? open : !s.desktopLeftOpen })),
+  toggleDesktopRight: (open) => set(s => ({ desktopRightOpen: open !== undefined ? open : !s.desktopRightOpen })),
   setWorkbenchZoom: (zoom) => set({ workbenchZoom: Math.max(0.32, Math.min(2.2, Math.round(zoom * 100) / 100)) }),
   requestFitWorkbench: () => set(s => ({ fitTriggerCount: s.fitTriggerCount + 1 })),
   setActiveSidebarTab: (tab) => set({ activeSidebarTab: tab }),

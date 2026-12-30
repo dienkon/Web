@@ -23,7 +23,7 @@ describe('Phase 6 UX: Catalog Loading Indicator & Keyboard/A11y Controls', () =>
         language: 'vi',
       })
     );
-    expect(loadingHtml).toContain('Đang tải thư viện 1 300 phản ứng…');
+    expect(loadingHtml).toContain('Đang tải kho 11.200+ phản ứng…');
 
     useLabStore.getState().setCatalogReady(true);
     expect(useLabStore.getState().catalogReady).toBe(true);

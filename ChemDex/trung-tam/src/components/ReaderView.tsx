@@ -2,7 +2,7 @@ import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { DocFull, getCategoryConfig, DocMeta } from '../utils/config';
 import { 
   ArrowLeft, Bookmark, BookmarkCheck, Share2, Printer, Type, Play, Pause, 
-  Square, ExternalLink, ArrowRight, Sun, Moon, SlidersHorizontal, Volume2, 
+  Square, ExternalLink, ArrowRight, SlidersHorizontal, Volume2, 
   Sparkles, Atom, FlaskConical, X 
 } from 'lucide-react';
 import Markdown from 'react-markdown';
@@ -122,10 +122,20 @@ export function ReaderView({ progressKey = 'chemdex:reading-progress:v1', doc, o
   };
 
   useEffect(() => {
-    const checkMode = () => {
-      setIsLight(document.body.classList.contains('light-mode'));
+    const checkMode = (ev?: Event) => {
+      const detailTheme = (ev as CustomEvent<{ theme?: string }> | undefined)?.detail?.theme;
+      if (detailTheme === 'light' || detailTheme === 'dark') {
+        setIsLight(detailTheme === 'light');
+        return;
+      }
+      setIsLight(
+        document.documentElement.dataset.theme === 'light' ||
+          document.body.classList.contains('light-mode')
+      );
     };
     checkMode();
+    window.addEventListener('chemdex:theme-change', checkMode);
+    return () => window.removeEventListener('chemdex:theme-change', checkMode);
   }, []);
 
   // Close speech settings popover on click outside
@@ -142,22 +152,6 @@ export function ReaderView({ progressKey = 'chemdex:reading-progress:v1', doc, o
       document.removeEventListener('mousedown', handleClickOutside);
     };
   }, [showSpeechSettings]);
-
-  const toggleTheme = () => {
-    setIsLight(prev => {
-      const next = !prev;
-      if (next) {
-        document.body.classList.add('light-mode');
-        localStorage.setItem('theme', 'light');
-        localStorage.setItem('chemdex_doc_theme', 'light');
-      } else {
-        document.body.classList.remove('light-mode');
-        localStorage.setItem('theme', 'dark');
-        localStorage.setItem('chemdex_doc_theme', 'dark');
-      }
-      return next;
-    });
-  };
 
   if (!doc) return null;
 
@@ -215,14 +209,6 @@ export function ReaderView({ progressKey = 'chemdex:reading-progress:v1', doc, o
         </button>
 
         <div className="flex items-center gap-1 sm:gap-1.5 relative">
-          <button 
-            onClick={toggleTheme}
-            className="p-1.5 rounded-lg hover:bg-slate-800/40 dark:hover:bg-slate-800/50 transition-colors"
-            title={isLight ? "Chuyển sang chế độ tối" : "Chuyển sang chế độ sáng"}
-          >
-            {isLight ? <Moon size={16} /> : <Sun size={16} className="text-amber-400" />}
-          </button>
-
           <button 
             onClick={cycleFontSize}
             className="p-1.5 rounded-lg hover:bg-slate-800/40 dark:hover:bg-slate-800/50 transition-colors"

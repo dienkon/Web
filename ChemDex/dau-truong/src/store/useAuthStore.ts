@@ -67,18 +67,8 @@ export function checkAndUpdateStreak(currentStreak: number, lastActiveStr: strin
   }
 }
 
-export function calculateRank(xp: number): string {
-  if (xp >= 18000) return 'Huyền Thoại Graphene (C_sp²)';
-  if (xp >= 14000) return 'Kim Cương Hóa Học (C)';
-  if (xp >= 10500) return 'Rubi Lửa (Cr-Al2O3)';
-  if (xp >= 7500) return 'Saphia Tinh Khiết (Al2O3)';
-  if (xp >= 5000) return 'Hợp Kim Titan (Ti-Al)';
-  if (xp >= 3000) return 'Bạch Kim (Pt)';
-  if (xp >= 1500) return 'Vàng Ròng (Au)';
-  if (xp >= 700) return 'Bạc Nguyên Chất (Ag)';
-  if (xp >= 300) return 'Đồng Đỏ (Cu)';
-  return 'Sắt Thô (Fe)';
-}
+import {calculateRank} from '../features/gameplay/rank';
+export {calculateRank};
 
 export const useAuthStore = create<AuthState>((set, get) => ({
   user: null,
@@ -87,8 +77,10 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   initialized: false,
   setUser: (user, profile) => set({ user, profile, loading: false }),
   init: () => {
-    set({ loading: true });
+    if(get().initialized)return;
+    set({ loading: true, initialized:true });
     onAuthStateChanged(auth, async (firebaseUser) => {
+      try {
       if (firebaseUser) {
         const userRef = doc(db, 'users', firebaseUser.uid);
         const userSnap = await getDoc(userRef);
@@ -174,6 +166,9 @@ export const useAuthStore = create<AuthState>((set, get) => ({
         set({ user: firebaseUser, profile: profileData, loading: false, initialized: true });
       } else {
         set({ user: null, profile: null, loading: false, initialized: true });
+      }
+      } catch {
+        set({user:null,profile:null,loading:false,initialized:true});
       }
     });
   },

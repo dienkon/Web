@@ -31,7 +31,7 @@ test('discovery links open a source profile inside the digital library',async({p
 test('reaction substances and supported protocols expose real links',async({page})=>{
  await page.goto('/?element=Na');
  await expect(page.locator('.chemical-reference').first()).toBeAttached();
- await expect(page.locator('a[href="/lab-3d/?experiment=alkali_metal_water_na&observe=1"]').first()).toBeAttached();
+ await expect(page.locator('a[href="/lab-3d/?mode=auto&reaction=na_h2o"]').first()).toBeAttached();
 });
 
 test('library header stays on screen and sourced compound crystals retain controls',async({page})=>{
@@ -77,16 +77,17 @@ test('molecular and gas-element articles open the exact model in an embedded vie
  }
 });
 
-test('video URL analysis installs timed questions, pauses at the scene and respects the off switch',async({page})=>{
+test('video URL analysis installs timed questions, pauses at the scene without exposing the quiz in advance',async({page})=>{
  await page.route('https://www.youtube.com/iframe_api',route=>route.fulfill({contentType:'application/javascript',body:`window.__videoTime=0;window.YT={PlayerState:{PLAYING:1},Player:function(host,config){const p={getCurrentTime:()=>window.__videoTime,getDuration:()=>100,getPlayerState:()=>1,pauseVideo:()=>{window.__videoPaused=true},playVideo:()=>{},setPlaybackRate:()=>{},getPlaybackRate:()=>1,seekTo:t=>window.__videoTime=t,destroy:()=>{}};setTimeout(()=>config.events.onReady({target:p}),0);return p;}};window.onYouTubeIframeAPIReady();`}));
- await page.route('**/api/gemini/video-quiz',route=>route.fulfill({json:{durationSeconds:100,cues:[{id:'ai-0',seconds:12,question:'Khí nào tạo ra trong phản ứng Na với nước?',options:['H2','O2','N2','CO2'],answer:0,explain:'Natri đẩy hydrogen ra khỏi nước.'}]}}));
+ await page.route('**/api/gemini/video-quiz/',route=>route.fulfill({json:{durationSeconds:100,cues:[{id:'ai-0',seconds:12,question:'Khí nào tạo ra trong phản ứng Na với nước?',options:['H2','O2','N2','CO2'],answer:0,explain:'Natri đẩy hydrogen ra khỏi nước.'}]}}));
  await page.goto('/?element=Na');const video=page.locator('.video-shell').first();await video.scrollIntoViewIfNeeded();
- await expect(page.locator('[data-ai-quiz-status]')).toContainText('1 câu hỏi');
+ await expect(page.locator('[data-ai-quiz-status], [data-ai-quiz]')).toHaveCount(0);
+ await page.waitForFunction(()=>window.__videoTime===0);
  await page.evaluate(()=>window.__videoTime=12.2);
  const modal=page.locator('[id^="video-modal-Na-"]');await expect(modal).toBeVisible();await expect(modal).toContainText('Khí nào tạo ra');
  expect(await page.evaluate(()=>window.__videoPaused)).toBe(true);
  await modal.getByRole('button',{name:'Bỏ qua',exact:true}).click();await expect(modal).toBeHidden();
- await page.locator('[data-ai-quiz]').uncheck();await page.evaluate(()=>window.__videoTime=12.3);await expect(modal).toBeHidden();
+await page.evaluate(()=>window.__videoTime=12.3);await expect(modal).toBeHidden();
 });
 
 test('a linked equation prepares the matching Lab 3D preset and opens its guide',async({page})=>{

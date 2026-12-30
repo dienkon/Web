@@ -37,6 +37,8 @@ test('molecular scenery changes presentation without changing atoms, distances o
  const viewer=page.locator('chem-structure-viewer');
  await expect(viewer.locator('.viewer-status')).toContainText('3 nguyên tử');
  const snapshot=()=>viewer.evaluate(element=>({atoms:element.parsedModel.atoms,raw:element.raw,rendered:element.viewer?.getModel()?.selectedAtoms({}).map(a=>({elem:a.elem,x:a.x,y:a.y,z:a.z})),environment:!!element.environment}));
+ expect((await snapshot()).environment).toBe(false);
+ await viewer.getByRole('button',{name:'Hiện cảnh trưng bày',exact:true}).click();
  const before=await snapshot();expect(before.environment).toBe(true);expect(before.rendered).toHaveLength(3);
  await viewer.getByRole('button',{name:'Ẩn cảnh trưng bày',exact:true}).click();
  const after=await snapshot();expect(after.environment).toBe(false);expect(after.atoms).toEqual(before.atoms);expect(after.rendered).toEqual(before.rendered);expect(after.raw).toBe(before.raw);

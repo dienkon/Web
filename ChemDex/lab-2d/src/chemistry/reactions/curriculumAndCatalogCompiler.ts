@@ -129,7 +129,7 @@ const PRECIPITATE_STYLE_MAP: Record<string, { colorHex: string; morphology: Prec
   PBI2: { colorHex: '#eab308', morphology: 'plates' },
   'CU(OH)2': { colorHex: '#0284c7', morphology: 'gel' },
   'FE(OH)3': { colorHex: '#9a3412', morphology: 'floc' },
-  'FE(OH)2': { colorHex: '#cbd5e1', morphology: 'gel' },
+  'FE(OH)2': { colorHex: SHARED_PRECIPITATE_PROFILES['Fe(OH)2'].colorHex, morphology: 'gel' },
   'AL(OH)3': { colorHex: '#f8fafc', morphology: 'gel' },
   'ZN(OH)2': { colorHex: '#f8fafc', morphology: 'gel' },
   'MG(OH)2': { colorHex: '#f8fafc', morphology: 'gel' },
@@ -627,23 +627,46 @@ function compileCatalogReactions(entries: RawCatalogEntry[]): CompiledReactionEn
   return compiled;
 }
 
+import { loadSharedReactionCatalog } from '@shared/chemistry/catalog-loader.mjs';
+
 export const COMPILED_CURRICULUM_REACTIONS: CompiledReactionEntry[] = compileCurriculumReactions();
 export const COMPILED_CATALOG_REACTIONS: CompiledReactionEntry[] = [];
 export const ALL_COMPILED_REACTIONS: CompiledReactionEntry[] = [...COMPILED_CURRICULUM_REACTIONS];
 
 const COMPILED_BY_ID = new Map<string, CompiledReactionEntry>();
-const COMPILED_BY_SPECIES = new Map<string, CompiledReactionEntry[]>();
+const COMPILED_BY_SPECIES = new Map<string, Set<CompiledReactionEntry>>();
+const COMPILED_BY_REACTANT_KEY = new Map<string, CompiledReactionEntry[]>();
+const COMPILED_FOUR_PLUS_REACTANTS: CompiledReactionEntry[] = [];
+
+function buildReactantSetKey(normalizedFormulas: string[]): string {
+  const unique = Array.from(new Set(normalizedFormulas)).sort();
+  return unique.join('|');
+}
 
 function registerCompiledReactions(entries: readonly CompiledReactionEntry[]): void {
   for (const rx of entries) {
     if (!COMPILED_BY_ID.has(rx.id)) {
       COMPILED_BY_ID.set(rx.id, rx);
     }
-    for (const r of rx.reactants) {
-      const key = normalizeFormula(r.formula);
-      const bucket = COMPILED_BY_SPECIES.get(key) ?? [];
-      if (!bucket.includes(rx)) bucket.push(rx);
-      COMPILED_BY_SPECIES.set(key, bucket);
+    const uniqueNorms = Array.from(new Set(rx.reactants.map(r => normalizeFormula(r.formula)))).sort();
+    for (const key of uniqueNorms) {
+      let bucket = COMPILED_BY_SPECIES.get(key);
+      if (!bucket) {
+        bucket = new Set();
+        COMPILED_BY_SPECIES.set(key, bucket);
+      }
+      bucket.add(rx);
+    }
+    if (uniqueNorms.length > 0 && uniqueNorms.length <= 3) {
+      const setKey = uniqueNorms.join('|');
+      let list = COMPILED_BY_REACTANT_KEY.get(setKey);
+      if (!list) {
+        list = [];
+        COMPILED_BY_REACTANT_KEY.set(setKey, list);
+      }
+      list.push(rx);
+    } else if (uniqueNorms.length > 3) {
+      COMPILED_FOUR_PLUS_REACTANTS.push(rx);
     }
   }
 }
@@ -670,14 +693,14 @@ export function onCatalogReady(listener: () => void): () => void {
 }
 
 /**
- * Dynamically imports the 1,300-entry shared reaction catalog JSON on idle/demand,
- * keeping initial bundle size fast while preserving all compiled lookups once ready.
+ * Lazily fetches and indexes the 11,000+ shared reaction catalog JSON on idle/demand,
+ * keeping initial bundle size minimal while providing O(1) reactant-set lookup once ready.
  */
 export function ensureCatalogCompiled(): Promise<void> {
   if (catalogReady) return Promise.resolve();
   if (catalogLoadPromise) return catalogLoadPromise;
 
-  catalogLoadPromise = import('@shared/reaction-catalog.generated.json')
+  catalogLoadPromise = loadSharedReactionCatalog()
     .then((mod) => {
       const data = mod as unknown as {
         default?: { entries?: RawCatalogEntry[] };
@@ -715,13 +738,63 @@ export function getCompiledReactionById(id: string): CompiledReactionEntry | und
   return COMPILED_BY_ID.get(id);
 }
 
+/**
+ * O(1) combinatorial reactant-set lookup for vessels with <= 16 distinct species,
+ * avoiding linear scans over thousands of H2O/HCl/NaOH entries per simulation tick.
+ * Also considers atmospheric O2 when open vessels contain combustible substances.
+ */
 export function getCompiledReactionCandidates(formulas: string[]): CompiledReactionEntry[] {
+  const uniqueKeys = Array.from(new Set(formulas.map(f => normalizeFormula(f)))).sort();
+  if (uniqueKeys.length === 0) return [];
+
+  // Include O2 as virtual key for open-air combustion/oxidation candidate matching
+  const lookupKeys = uniqueKeys.includes('O2')
+    ? uniqueKeys
+    : [...uniqueKeys, 'O2'].sort();
+
   const seen = new Set<CompiledReactionEntry>();
-  for (const f of formulas) {
-    const key = normalizeFormula(f);
-    for (const rx of COMPILED_BY_SPECIES.get(key) ?? []) {
-      seen.add(rx);
+
+  if (lookupKeys.length <= 16) {
+    const n = lookupKeys.length;
+    for (let i = 0; i < n; i++) {
+      const k1 = lookupKeys[i];
+      const singles = COMPILED_BY_REACTANT_KEY.get(k1);
+      if (singles) {
+        for (let s = 0; s < singles.length; s++) seen.add(singles[s]);
+      }
+      for (let j = i + 1; j < n; j++) {
+        const k2 = `${k1}|${lookupKeys[j]}`;
+        const pairs = COMPILED_BY_REACTANT_KEY.get(k2);
+        if (pairs) {
+          for (let s = 0; s < pairs.length; s++) seen.add(pairs[s]);
+        }
+        for (let k = j + 1; k < n; k++) {
+          const k3 = `${k2}|${lookupKeys[k]}`;
+          const triples = COMPILED_BY_REACTANT_KEY.get(k3);
+          if (triples) {
+            for (let s = 0; s < triples.length; s++) seen.add(triples[s]);
+          }
+        }
+      }
     }
+    if (COMPILED_FOUR_PLUS_REACTANTS.length > 0) {
+      const keySet = new Set(lookupKeys);
+      for (const rx of COMPILED_FOUR_PLUS_REACTANTS) {
+        if (rx.reactants.every(r => keySet.has(normalizeFormula(r.formula)))) {
+          seen.add(rx);
+        }
+      }
+    }
+    return Array.from(seen);
+  }
+
+  for (const key of uniqueKeys) {
+    const bucket = COMPILED_BY_SPECIES.get(key);
+    if (!bucket) continue;
+    for (const rx of bucket) seen.add(rx);
   }
   return Array.from(seen);
 }
+
+// Keep unused helper reference clean
+void buildReactantSetKey;

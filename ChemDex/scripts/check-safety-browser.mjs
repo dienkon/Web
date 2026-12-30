@@ -6,12 +6,13 @@ import { spawn } from 'node:child_process';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from '@playwright/test';
+import { servePreview } from './preview.mjs';
 const selected = new Set(process.argv.slice(3));
 const enabled = name => !selected.size || selected.has(name);
 
 const root = fileURLToPath(new URL('../lab-safety/', import.meta.url));
 const channel = process.argv[2] || (process.platform === 'win32' ? 'msedge' : 'chrome');
-const drivers = ['public-assets','navigation','practical','advanced-practice','academy'];
+const drivers = ['public-assets','navigation','practical','advanced-practice','academy','integrated'];
 for (const name of selected) if (!drivers.includes(name)) throw Error('Unknown check ' + name);
 const out = resolve('.cache/safety-browser');
 await mkdir(out, {recursive: true});
@@ -35,7 +36,26 @@ async function run(name, cwd, env) {
 // This driver serves the production build at two different prefixes.
 if (enabled('public-assets')) await run('public-assets',root,{});
 
-if (!drivers.slice(1).some(enabled)) process.exit(process.exitCode ?? 0);
+async function runWithBrowser(name, appUrl) {
+  const reservation = http();
+  const port = await listen(reservation);
+  await new Promise(resolve => reservation.close(resolve));
+  const browser = await chromium.launch({channel, headless:true,
+    args:['--remote-debugging-port='+port,'--remote-debugging-address=127.0.0.1','--enable-unsafe-swiftshader']});
+  try {
+    await run(name,report,{P0_CDP_ORIGIN:'http://127.0.0.1:'+port,
+      P0_APP_URL:appUrl});
+  } finally { await browser.close(); }
+}
+
+if (enabled('integrated')) {
+  const server = http(servePreview);
+  const port = await listen(server);
+  try {
+    await runWithBrowser('integrated', 'http://127.0.0.1:' + port + '/lab-safety/');
+  } finally { server.close(); }
+}
+if (!drivers.some(name => !['public-assets','integrated'].includes(name) && enabled(name))) process.exit(process.exitCode ?? 0);
 
 // These drivers import TypeScript stores directly. Use a fresh browser and a
 // private development server so no existing browser data or reports are used.
@@ -54,14 +74,6 @@ try {
   if (enabled('navigation')) await run('navigation',root,{P0_APP_URL:dev.resolvedUrls.local[0]});
   for (const name of ['practical','advanced-practice','academy']) {
     if (!enabled(name)) continue;
-    const reservation = http();
-    const port = await listen(reservation);
-    await new Promise(resolve => reservation.close(resolve));
-    const browser = await chromium.launch({channel, headless:true,
-      args:['--remote-debugging-port='+port,'--remote-debugging-address=127.0.0.1','--enable-unsafe-swiftshader']});
-    try {
-      await run(name,report,{P0_CDP_ORIGIN:'http://127.0.0.1:'+port,
-        P0_APP_URL:dev.resolvedUrls.local[0]+'?debug=1'});
-    } finally { await browser.close(); }
+    await runWithBrowser(name, dev.resolvedUrls.local[0]+'?debug=1');
   }
 } finally { await dev.close(); }

@@ -19,6 +19,10 @@ export function chemicalConstraintErrors(entry) {
     if(!/loãng/.test(entry.conditions?.description_vi??''))errors.push('Metal-acid H2 cases must specify dilute nonoxidizing conditions');
   }
   if(entry.family==='displacement'&&entry.reactants.some(row=>row.phase==='s'&&['Li','Na','K','Ca','Ba'].includes(row.formula)))errors.push('Water-reactive metals cannot use a generic aqueous displacement template');
+  if(entry.family==='displacement' && entry.reactants.some(r=>r.phase==='aq')){
+    if(entry.products.some(r=>r.formula==='Hg' && r.phase==='s'))errors.push('Ambient aqueous displacement cannot deposit solid mercury');
+    if(entry.evidence?.type==='family-rule' && ['Be','Al','Mn','Cr'].some(m=>right.has(m)))errors.push('Aqueous metal recovery needs specific evidence beyond standard potentials');
+  }
   if(entry.family==='neutralization'&&left.has('NH3')&&right.has('H2O'))errors.push('NH3 protonation must not invent a water product');
   if(entry.family==='thermal'){
     if((left.has('NaNO3')&&!right.has('NaNO2'))||(left.has('KNO3')&&!right.has('KNO2')))errors.push('Na/K nitrate thermal route must use nitrite');

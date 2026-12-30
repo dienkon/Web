@@ -174,7 +174,7 @@ export const ALL_GAME_MODES: ModeInfo[] = [
     gradeLevels: [8, 9, 10, 11, 12],
     icon: 'RefreshCw',
     badgeColor: 'from-rose-500 to-red-600',
-    description: 'Quan sát hiện tượng thí nghiệm, thao tác dụng cụ lab (buret, pipet) và quy tắc an toàn hóa chất.',
+    description: 'Nhận biết màu và công thức kết tủa, chọn dụng cụ đo và xử lý tình huống an toàn.',
     format: 'Trắc nghiệm 4 lựa chọn (A-D)',
     isNew: true,
   },
@@ -207,7 +207,7 @@ export const ALL_GAME_MODES: ModeInfo[] = [
     gradeLevels: [8, 9, 10, 11, 12],
     icon: 'Trophy',
     badgeColor: 'from-amber-400 to-yellow-500',
-    description: 'Chế độ xếp hạng tiêu chuẩn dành riêng cho các Hóa thủ: độ khó tăng tiến, kiểm tra năng lực toàn diện.',
+    description: '15 câu cố định qua 3 lượt từ dễ đến khó. Mỗi lượt gồm 5 dạng bài.',
     format: 'Chuẩn Rank Hóa Học',
   },
 ];

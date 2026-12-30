@@ -18,9 +18,11 @@ export const InteractionManager: React.FC = () => {
   const direction = useRef(new THREE.Vector3());
   const ray = useRef(new THREE.Raycaster());
   const intersections = useRef<THREE.Intersection[]>([]);
+  const targetHits = useRef<THREE.Intersection[]>([]);
+  const occluderCache = useRef<{ childCount: number; meshes: THREE.Mesh[] }>({ childCount: -1, meshes: [] });
 
   useFrame((_, delta) => {
-    elapsed.current += delta;
+    elapsed.current += Math.min(delta, 0.05);
     const game = useStore.getState();
     const store = useInteractionStore.getState();
     if (isSceneInputBlocked(game)) {
@@ -30,7 +32,7 @@ export const InteractionManager: React.FC = () => {
       elapsed.current = 0;
       return;
     }
-    if (elapsed.current < FOCUS_POLICY.sampleSeconds) return;
+    if (elapsed.current < Math.max(FOCUS_POLICY.sampleSeconds, 0.08)) return;
     const dt = elapsed.current;
     elapsed.current = 0;
     camera.getWorldDirection(direction.current);
@@ -59,20 +61,27 @@ export const InteractionManager: React.FC = () => {
         return true;
       });
     });
-    // Compare the closest surface only when equipment has a plausible aim hit.
-    // Transparent labels, floor rings and the player's held tool never block focus.
+    // Compare against a cached opaque-mesh list instead of recursively raycasting every particle/node in scene.children!
     const firstEquipment = visible.find(entry => entry.candidate.requireSurfaceHit);
     if (firstEquipment) {
+      if (occluderCache.current.childCount !== scene.children.length) {
+        const meshes: THREE.Mesh[] = [];
+        scene.traverse(obj => {
+          const mesh = obj as THREE.Mesh;
+          if (!mesh.isMesh || (mesh as THREE.InstancedMesh).isInstancedMesh) return;
+          if (mesh.userData.focusOverlay || mesh.name.startsWith('held-') || mesh.name === 'detected-item-green-ring') return;
+          const materials = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
+          if (materials.every(m => !m || !m.visible || m.opacity < 0.4)) return;
+          meshes.push(mesh);
+        });
+        occluderCache.current = { childCount: scene.children.length, meshes };
+      }
       intersections.current.length = 0;
-      ray.current.intersectObjects(scene.children, true, intersections.current);
+      ray.current.intersectObjects(occluderCache.current.meshes, false, intersections.current);
       const firstSurface = intersections.current.find(hit => {
-        const mesh = hit.object as THREE.Mesh;
-        if (!mesh.isMesh || !mesh.visible&&!mesh.userData.staticRenderProxy) return false;
-        const materials = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
-        if (materials.every(material => !material.visible || material.opacity < .4)) return false;
         let node: THREE.Object3D | null = hit.object;
         while (node) {
-          if ((!node.visible&&!node.userData.staticRenderProxy) || node.userData.focusOverlay || node.name.startsWith('held-') || node.name === 'detected-item-green-ring') return false;
+          if ((!node.visible && !node.userData.staticRenderProxy) || node.userData.focusOverlay || node.name.startsWith('held-')) return false;
           node = node.parent;
         }
         return true;
@@ -81,11 +90,9 @@ export const InteractionManager: React.FC = () => {
         for (let index = visible.length - 1; index >= 0; index--) {
           const item = store.interactables[visible[index].candidate.id];
           if (!item.requireSurfaceHit || !item.object) continue;
-          const targetHits: THREE.Intersection[] = [];
-          ray.current.intersectObject(item.object, true, targetHits);
-          // A clear vessel can be the intended target even when the first opaque
-          // surface is the bench behind it. Only nearer geometry blocks access.
-          if (targetHits.some(hit => hit.distance <= firstSurface.distance + .015)) continue;
+          targetHits.current.length = 0;
+          ray.current.intersectObject(item.object, true, targetHits.current);
+          if (targetHits.current.some(hit => hit.distance <= firstSurface.distance + .015)) continue;
           let ancestor: THREE.Object3D | null = firstSurface.object;
           while (ancestor && ancestor !== item.object) ancestor = ancestor.parent;
           if (!ancestor) visible.splice(index, 1);

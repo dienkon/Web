@@ -30,16 +30,13 @@ service cloud.firestore {
     // =========================================================================
     match /users/{userId} {
       allow read: if true;
-      // Chỉ chính chủ tài khoản mới được tạo hoặc cập nhật hồ sơ & chỉ số của mình
-      allow create: if isOwner(userId);
-      allow update: if isOwner(userId);
-      allow delete: if false;
-
-      // Subcollection: Lịch sử trận đấu cá nhân của user
+      allow create: if isOwner(userId) && request.resource.data.get('xp',0) == 0
+        && request.resource.data.get('totalMatches',0) == 0
+        && request.resource.data.get('winCount',0) == 0 && request.resource.data.get('lossCount',0) == 0;
+      allow update: if isOwner(userId) && !request.resource.data.diff(resource.data).affectedKeys()
+        .hasAny(['xp','totalMatches','winCount','lossCount','rank']);
       match /matches/{matchId} {
         allow read: if isOwner(userId);
-        allow create: if isOwner(userId);
-        allow update, delete: if false;
       }
     }
 
@@ -75,25 +72,8 @@ service cloud.firestore {
     // 4. ĐẤU TRƯỜNG HÓA HỌC (Phòng đấu, Tin nhắn, Trận đấu toàn cục)
     // =========================================================================
     match /rooms/{roomId} {
-      allow read: if true;
-      // Chỉ người tạo phòng (host) mới được khởi tạo phòng
-      allow create: if isAuthenticated() && request.resource.data.hostId == request.auth.uid;
-      
-      // Host có toàn quyền điều khiển phòng (chuyển vòng, đổi trạng thái)
-      // Người chơi tham gia chỉ được phép cập nhật thông tin người chơi (players) hoặc thời gian
-      allow update: if isAuthenticated() && (
-        resource.data.hostId == request.auth.uid ||
-        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['players', 'updatedAt'])
-      );
-      
-      // Chỉ host mới được xóa phòng
-      allow delete: if isAuthenticated() && resource.data.hostId == request.auth.uid;
-
-      match /messages/{messageId} {
-        allow read: if true;
-        allow create: if isAuthenticated() && request.resource.data.uid == request.auth.uid;
-        allow update, delete: if false;
-      }
+      allow read: if isAuthenticated() && (resource.data.status == 'lobby' || request.auth.uid in resource.data.players);
+      allow write: if false;
     }
 
     match /global_chat/{msgId} {

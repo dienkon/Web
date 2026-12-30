@@ -104,8 +104,28 @@ test('generation respects minSteps, species order, finite bounds and no repeated
 test('unsupported links stay unknown; parser does not silently repair CO into cobalt',()=>{
   assert.equal(index.resolve('CO'),'CO');assert.equal(index.resolve('Co'),'Co');assert.equal(index.resolve('co'),null);
   assert.equal(index.resolve('H₂SO₄'),'H2SO4');
+  assert.equal(index.resolve('H₂O'),'H2O');
   for(const input of ['Cu -> NaOH','Xe -> Au','Cu -> <script>','Fe -> -> FeCl2'])assert.notEqual(analyzeChain(index,input).status,'found');
   const result=solveCatalogRequest(index,{action:'generate',start:'Xe',end:'Au',minSteps:3});assert.ok(result.error);assert.deepEqual(result.steps,[]);assert.equal(result.source,'catalog');
+});
+test('direct starter links support H2O -> NaOH, acid-to-salt and alternatives without bogus shortcuts',()=>{
+  const waterNaoh=findChain(index,'H₂O','NaOH',{minSteps:1});
+  assert.equal(waterNaoh.status,'found');
+  assert.equal(waterNaoh.steps.length,1);
+  assert.match(waterNaoh.steps[0].equation,/Na2O.*H2O.*2NaOH/);
+  const alt=findChain(index,'H2O','NaOH',{minSteps:1,skip:1});
+  assert.equal(alt.status,'found');
+  assert.notEqual(alt.steps[0].reactionId,waterNaoh.steps[0].reactionId);
+  assert.equal(analyzeChain(index,'H₂O -> NaOH').status,'found');
+  const acidSalt=findChain(index,'H2SO4','CuSO4',{minSteps:1});
+  assert.equal(acidSalt.status,'found');
+  assert.equal(acidSalt.steps.length,1);
+  const hclNacl=findChain(index,'HCl','NaCl',{minSteps:1});
+  assert.equal(hclNacl.status,'found');
+  assert.equal(hclNacl.steps.length,1);
+  const viaMid=findChain(index,'Fe','Fe2O3',{minSteps:3,intermediate:'FeCl3'});
+  assert.equal(viaMid.status,'found');
+  assert.ok(viaMid.substances.includes('FeCl3'));
 });
 test('search supports Unicode formulas, accents, filters and bounded pagination',()=>{
   assert.ok(searchReactions(index,'CuSO₄').total>0);

@@ -2,7 +2,19 @@
 
 [Quay lại kế hoạch](README.md) · [Bài thử cục bộ](probe-tools.mjs)
 
-## Hai lỗi ưu tiên cao
+## Đối chiếu ngày 17/12/2026
+
+[Kịch bản phương trình trên Edge](../../tests/browser/stoichiometry.spec.mjs) đạt 4/4 lượt có mạng và ngoại tuyến. Mỗi lượt ngoại tuyến chuẩn bị gói trong hồ sơ thử qua service worker rồi ngắt mạng trước khi mở tiện ích.
+
+| Công cụ | Đối chiếu | Dữ liệu sai và cách sửa |
+| --- | --- | --- |
+| Số oxi hóa | Trong H₂O, H là +1 và O là −2. Trong H₂O₂, O là −1. | Gõ `H2(` xóa kết quả cũ và báo lỗi khi gửi. Sửa công thức để tính lại. Đổi điện tích cũng xóa kết quả. |
+| Ion rút gọn | Với AgNO₃ và NaCl, kiểm Na⁺ và NO₃⁻ trong phương trình ion đầy đủ. Phương trình rút gọn chỉ còn Ag⁺ + Cl⁻ → AgCl. | Thiếu NaNO₃ ở vế phải thì dừng trước khi tách ion. Bổ sung sản phẩm và thử lại cả khi có ký hiệu pha và khi suy ra pha từ kho. |
+| Tính theo phương trình | Với 2H₂ + O₂ → 2H₂O, tăng O₂ từ 1 lên 2 mol làm H₂O tăng từ 2 lên 4 mol. | Không tính với số mol âm hoặc hệ số chưa cân bằng. Khi hai ô mâu thuẫn, giữ cả hai để người học sửa. Đổi phương trình xóa bảng số liệu cũ. |
+
+[Bài thử hàm](../../tests/stoichiometry.test.mjs) kiểm thêm phép tính ngược từ khối lượng sản phẩm, lượng rất nhỏ và công thức có nhóm nguyên tử. Kho riêng của từng tiện ích ưu tiên kết quả khớp công thức, ví dụ AgCl trước AgClO₃. [Bài thử kho](../../tests/tool-banks.test.mjs) phân biệt CO và Co.
+
+## Hai lỗi ưu tiên cao ghi nhận ban đầu
 
 **C1 · Kết quả pH sai trạng thái.** Trên Edge, vào `/tien-ich/hoa-ly/tinh-ph/`, chọn tính sau từng lần nhập. Ở ô nồng độ ion mạnh, nhập 0,01 M được 2,000. Thay bằng −1, 0 hoặc xóa trắng, cả ba lần kết quả 2,000 vẫn hiện. Trong tab đệm với pKa 4,76 và nồng độ axit 0,1, nhập nồng độ muối 0,1 cho 4,760. Thay muối bằng 0 cho `-Infinity`, bằng −1 cho `NaN`.
 

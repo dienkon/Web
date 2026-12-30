@@ -2,7 +2,7 @@ import * as THREE from "three";
 import studyReferences from '../shared/study-references.generated.json' with { type: 'json' };
 import videoCatalog from '../shared/video-catalog.json' with { type: 'json' };
 import substanceCrystals from '../data/substance-crystal-models.json' with { type: 'json' };
-import { resolveLabExperiment } from '../shared/chemistry/study-links.mjs';
+import { resolveAutoExperiment } from '../shared/chemistry/auto-links.mjs';
 import {mountPublishedCrystal} from './three/published-crystal.js';
 import { SmoothOrbitControls } from "./three/smooth-controls.js";
 
@@ -245,7 +245,8 @@ function buildReactionLatex(r = {}) {
   });
 
   const raw = rawInput
-    .replace(/\\rightleftharpoons|\\leftrightarrow|\\rightarrow/g, "→")
+    .replace(/\\rightleftharpoons|\\leftrightarrow/g, "⇌")
+    .replace(/\\rightarrow/g, "→")
     .replace(/^\\\[|\\\]$/g, "");
 
   const splitArrow = raw.split(/(?:→|->|⇌|↔|=)/, 2);
@@ -274,8 +275,8 @@ function buildReactionLatex(r = {}) {
       </span>`
     : `<span class="mx-4 align-middle flex items-center justify-center w-8 flex-shrink-0">${arrowSymbol === "⇌" ? arrowSvgReversible : arrowSvgRight}</span>`;
 
-  const lab = resolveLabExperiment(raw, r.kind);
-  return `<span class="equation-side">${left}</span> ${arrowHtml} <span class="equation-side">${right}</span>${lab ? ` <a class="equation-lab-link" href="${lab.href}" title="Mở bộ dụng cụ và hóa chất của phản ứng này">⚗ Quan sát trong Lab 3D</a>` : ''}`;
+  const lab = resolveAutoExperiment(raw, r.kind);
+  return `<span class="equation-side">${left}</span> ${arrowHtml} <span class="equation-side">${right}</span>${lab ? ` <a class="equation-lab-link" href="${lab.href}" title="Mở đúng phản ứng trên bàn tự động">⚗ Xem thí nghiệm tự động</a>` : ''}`;
 }
 
 function parseElectronShellsFromConfig(config = "", atomicNumber = 0) {
@@ -2078,44 +2079,15 @@ function getElectronOrbitalLayout(el) {
 }
 
 function renderSectionVideoHints(block) {
-  const cues = Array.isArray(block.cues)
-    ? block.cues
-    : Array.isArray(block.questions)
-      ? block.questions
-      : Array.isArray(block.popups)
-        ? block.popups
-        : [];
   const equations = Array.isArray(block.equations)
     ? block.equations.filter(Boolean)
     : [];
   const phenomenon = String(block.phenomenon || "").trim();
   const condition = String(block.condition || "").trim();
   const safety = String(block.safety || "").trim();
-  if (!cues.length && !equations.length && !phenomenon && !condition && !safety) {
+  if (!equations.length && !phenomenon && !condition && !safety) {
     return "";
   }
-  const cueButtons = cues.length
-    ? `
-      <div class="exp-video-cues">
-        <span class="exp-video-cues-label"><i class="fa-solid fa-circle-question"></i> Mốc câu hỏi:</span>
-        ${cues
-          .map((cue, idx) => {
-            const at =
-              cue.at ??
-              cue.time ??
-              cue.start ??
-              cue.timestamp ??
-              cue.timecode ??
-              cue.mark;
-            const secs = parseTimecodeToSeconds(at);
-            const label =
-              secs != null ? formatDurationShort(secs) : String(at || "");
-            return `<button type="button" class="exp-cue-chip" data-jump-cue="${idx}">Câu ${idx + 1} · ${escapeHtml(label)}</button>`;
-          })
-          .join("")}
-      </div>
-    `
-    : "";
   const eqHtml = equations.length
     ? `
       <div class="exp-meta-item">
@@ -2140,7 +2112,6 @@ function renderSectionVideoHints(block) {
   const hasDetails = Boolean(eqHtml || phenHtml || condHtml || safetyHtml);
   return `
     <div class="exp-video-footer">
-      ${cueButtons}
       ${hasDetails ? `<div class="exp-video-meta">${eqHtml}${phenHtml}${condHtml}${safetyHtml}</div>` : ""}
     </div>
   `;
@@ -2321,8 +2292,7 @@ function createVideoQuizBlock(container, block, el) {
       </div>
     </div>
 
-    <div class="video-source-row"><a href="${escapeHtml(sourceHref)}" target="_blank" rel="noopener noreferrer">Xem video gốc ↗</a>${isCatalogVideo ? '<label><input type="checkbox" data-ai-quiz checked> Câu hỏi theo cảnh</label><span data-ai-quiz-status role="status"></span><button type="button" data-ai-quiz-retry hidden>Thử phân tích lại</button>' : cues.length ? `<label><input type="checkbox" data-curated-quiz checked> Câu hỏi tương tác (${cues.length} câu)</label><span class="text-xs text-emerald-300" data-curated-quiz-status>Tự dừng tại mốc câu hỏi</span>` : ''}</div>
-    ${block.desc ? `<div class="detail-media-note">${escapeHtml(block.desc)}</div>` : ""}
+    <div class="video-source-row"><a href="${escapeHtml(sourceHref)}" target="_blank" rel="noopener noreferrer">Xem video gốc ↗</a></div>
     ${renderSectionVideoHints(block)}
   </div>
 `;
@@ -2822,8 +2792,6 @@ function createVideoQuizBlock(container, block, el) {
 
   const checkCues = () => {
     if (
-      container.querySelector('[data-ai-quiz]')?.checked === false ||
-      container.querySelector('[data-curated-quiz]')?.checked === false ||
       !modal.classList.contains('hidden')
     )
       return;
@@ -2866,16 +2834,6 @@ function createVideoQuizBlock(container, block, el) {
   backBtn.onclick = () => seekTo(getCurrentTime() - 10);
   forwardBtn.onclick = () => seekTo(getCurrentTime() + 10);
   fsBtn.onclick = toggleFullscreen;
-  container.querySelectorAll("[data-jump-cue]").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      const idx = Number(btn.getAttribute("data-jump-cue"));
-      const targetCue = cues[idx];
-      if (!targetCue) return;
-      seekTo(targetCue.seconds);
-      played.add(targetCue.id);
-      showModal(targetCue);
-    });
-  });
   tapLayer.onclick = () => {
     if (isPlaying()) {
       pausePlayback();
@@ -2926,6 +2884,10 @@ function createVideoQuizBlock(container, block, el) {
   const setupVideoElement = (video) => {
     player = video;
     video.addEventListener("loadedmetadata", () => {
+      if (video.videoWidth && video.videoHeight) {
+        shell.style.aspectRatio = video.videoWidth + "/" + video.videoHeight;
+        shell.style.maxWidth = (78 * video.videoWidth / video.videoHeight) + "vh";
+      }
       currentVideoDuration = Number(video.duration) || 0;
       setSpeed(speedSelect.value);
       hideLoading();
@@ -3042,11 +3004,7 @@ function createVideoQuizBlock(container, block, el) {
   }, { rootMargin: '150px' });
   lazyObserver.observe(container);
   async function analyzeVideo() {
-    const output = container.querySelector('[data-ai-quiz-status]');
-    if (!output || destroyed) return;
-    const retry = container.querySelector('[data-ai-quiz-retry]');
-    retry.hidden = true;
-    output.textContent = 'Đang phân tích các cảnh…';
+    if (!isCatalogVideo || destroyed || cues.length) return;
     try {
       const res = await fetch('/api/gemini/video-quiz/', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ url: src }), signal: AbortSignal.any([analysisAbort.signal, AbortSignal.timeout(95000)]) });
       if (!res.ok || !res.headers.get('content-type')?.includes('application/json')) throw Error('Video questions unavailable');
@@ -3058,10 +3016,8 @@ function createVideoQuizBlock(container, block, el) {
         cues.push({ ...cue, question: escapeHtml(cue.question), options: cue.options.map(escapeHtml), shown: false, done: false });
       }
       cues.sort((a,b) => a.seconds-b.seconds);
-      output.textContent = `${data.cues.length} câu hỏi AI theo cảnh · có thể tắt`;
-    } catch (error) { if (!destroyed) { output.textContent = 'Chưa tải được câu hỏi cho video. Bạn vẫn có thể xem video hoặc thử lại sau.'; retry.hidden = false; } }
+    } catch { /* Optional checkpoints never block playback. */ }
   }
-  container.querySelector('[data-ai-quiz-retry]')?.addEventListener('click', analyzeVideo);
   showControls();
   scheduleControlsHide();
 

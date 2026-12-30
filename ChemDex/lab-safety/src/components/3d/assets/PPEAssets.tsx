@@ -52,17 +52,22 @@ export function LabCoatAsset(){
 
 export function GloveDispenserAsset({size='M',color='#719ba9'}:{size?:string;color?:string}){
  return <group name="asset-glove-dispenser" userData={{assetId:'glove-dispenser'}}>
-  <Solid size={[.18,.12,.006]} at={[0,.06,-.047]} color={color}/>
+  <Solid size={[.182,.122,.006]} at={[0,.061,-.047]} color={color}/>
   {[-1,1].map(side=><React.Fragment key={side}>
-   <Solid size={[.006,.12,.09]} at={[side*.087,.06,0]} color={color}/>
-   <Solid size={[.18,.006,.09]} at={[0,.06+side*.057,0]} color={color}/>
+   <Solid size={[.006,.122,.092]} at={[side*.088,.061,0]} color={color}/>
+   <Solid size={[.182,.006,.092]} at={[0,.061+side*.058,0]} color={color}/>
   </React.Fragment>)}
-  <Solid size={[.18,.044,.004]} at={[0,.098,.047]} color={color}/>
-  <Solid size={[.18,.044,.004]} at={[0,.022,.047]} color={color}/>
-  {[-1,1].map(side=><Solid key={side} size={[.035,.032,.004]} at={[side*.0725,.06,.047]} color={color}/>)}
-  <AssetLabel lines={['NITRILE · '+size,'GĂNG THỰC HÀNH']} size={[.145,.032]} at={[0,.098,.05]}/>
-  <group position={[.012,.074,.051]} rotation={[-.4,0,Math.PI]} scale={.2}><GloveAsset color={WARDROBE.glove}/></group>
-  <Pipe points={[[-.08,.117,.045],[.08,.117,.045]]} radius={.0008} color="#b3cdd0" metal={0}/>
+  {/* Front face framing a clear central pull-slot opening */}
+  <Solid size={[.182,.042,.005]} at={[0,.101,.047]} color={color}/>
+  <Solid size={[.182,.038,.005]} at={[0,.021,.047]} color={color}/>
+  {[-1,1].map(side=><Solid key={side} size={[.034,.044,.005]} at={[side*.074,.061,.047]} color={color}/>)}
+  <AssetLabel lines={['NITRILE · CỠ '+size,'KÉO GĂNG TẠI ĐÂY']} size={[.156,.034]} at={[0,.101,.051]} ink="#0f3b5c" paper="#f8fdff"/>
+  {/* Recessed dark pull-slot with white hygiene rim and emerging folded nitrile glove */}
+  <Solid size={[.116,.038,.004]} at={[0,.061,.046]} color="#0f293d" rounded/>
+  <Solid size={[.108,.03,.005]} at={[0,.061,.049]} color="#e2f1f8" rounded/>
+  <Solid size={[.098,.022,.006]} at={[0,.061,.051]} color="#0c2233" rounded/>
+  <group position={[0,.064,.058]} rotation={[-.55,0,Math.PI]} scale={.24}><GloveAsset color={WARDROBE.glove}/></group>
+  <Pipe points={[[-.08,.119,.046],[.08,.119,.046]]} radius={.001} color="#c2dde2" metal={0}/>
  </group>;
 }
 

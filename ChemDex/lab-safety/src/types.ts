@@ -80,7 +80,7 @@ export interface PlayerState {
     hasFireExtinguisher?: boolean;
     isHoldingTrash?: boolean;
     heldWasteId?: string | null;
-    heldTrashType?: 'domestic' | 'chemical' | 'sharps' | null;
+    heldTrashType?: 'domestic' | 'chemical' | 'glass' | 'sharps' | 'liquid' | null;
     hasSweeper?: boolean;
   };
   flags: {

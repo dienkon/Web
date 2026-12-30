@@ -104,10 +104,17 @@
 .lab-inventory,
 .lab-inspector {
   flex-shrink: 0;
-  display:none;
+  display: flex;
+  transition: width 160ms ease, opacity 160ms ease;
 }
-.lab-app[data-mobile-panel="inventory"] .lab-inventory,
-.lab-app[data-mobile-panel="inspector"] .lab-inspector { display:flex; }
+@media (min-width: 1024px) {
+  .lab-app[data-desktop-left="false"] .lab-inventory {
+    display: none;
+  }
+  .lab-app[data-desktop-right="false"] .lab-inspector {
+    display: none;
+  }
+}
 
 .lab-app button:focus-visible,
 .lab-app a:focus-visible {
