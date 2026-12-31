@@ -71,7 +71,18 @@ import {
   updateUserPresence,
   stopUserPresence,
   subscribeOnlinePresence,
-} from './firebase-client.js?v=20261231g';
+} from './firebase-client.js?v=20261231i';
+import {
+  initChatDock,
+  syncChatDockVisibility,
+  notifyChatDockPresenceChanged,
+  notifyChatDockAuthChanged,
+  notifyChatDockRouteChanged,
+  openChatDockPanel,
+  openDirectChatWithUser,
+  closeChatDockPanel,
+  isChatDockOpen,
+} from './chat-dock.js?v=20261231i';
 import {
   mountProblemScratchpad,
   destroyProblemScratchpad,
@@ -113,7 +124,7 @@ import {
   isCommandPaletteOpen,
   openComplexityCalculatorModal,
   openSnippetPickerModal,
-} from './student-tools.js?v=20261231e';
+} from './student-tools.js?v=20261231i';
 import {
   IDE_ENVIRONMENTS,
   getSavedIdeEnv,
@@ -368,9 +379,22 @@ function isEditorialUnlockedForUser(probCode) {
 }
 
 function getUserProblemScore(probCode) {
-  if (!state.user || !state.user.bestScores) return null;
-  const v = state.user.bestScores[probCode];
-  return typeof v === 'number' ? v : null;
+  if (!state.user) return null;
+  const pubV = state.myPublicProfile?.examScores?.[probCode];
+  const fsV = state.user.bestScores?.[probCode];
+  const hasPub = typeof pubV === 'number';
+  const hasFs = typeof fsV === 'number';
+  if (hasPub && hasFs) return Math.max(pubV, fsV);
+  if (hasPub) return pubV;
+  if (hasFs) return fsV;
+  return null;
+}
+
+function formatScoreSmart(val) {
+  const n = Number(val || 0);
+  if (Math.abs(n - Math.round(n)) < 1e-6) return String(Math.round(n));
+  if (Math.abs(n * 10 - Math.round(n * 10)) < 1e-4) return n.toFixed(1);
+  return n.toFixed(2);
 }
 
 function isUserProblemAC(probCode) {
@@ -516,13 +540,15 @@ function getUnfinishedRecentWork(limit = 6) {
     }
   } catch (_) {}
 
-  // 3. Hydrate partial-score problems from Roadmap / Exams
-  const rmScores = state.roadmapProgress?.scores || {};
+  // 3. Hydrate partial-score problems from Cloud (if logged in) or localStorage (if guest)
+  const rmScores = (state.user && state.myPublicProfile)
+    ? (state.myPublicProfile.roadmapScores || {})
+    : (state.roadmapProgress?.scores || {});
   for (const [code, sc] of Object.entries(rmScores)) {
     if (Number(sc) > 0 && !isUserProblemAC(code) && !dismissed[code]) {
       const cur = byCode.get(code) || { code, ts: Date.now() - 7200 * 1000, edited: true };
       cur.bestPts = Math.max(Number(cur.bestPts || 0), Number(sc));
-      cur.maxPts = 100;
+      cur.maxPts = getRoadmapProblemMaxPoints(code);
       byCode.set(code, cur);
     }
   }
@@ -615,7 +641,11 @@ function recordLocalActivityHit(verdict, ptsGain = 0) {
 }
 
 function isRoadmapCodeDone(code) {
-  return !!(state.myPublicProfile?.roadmapDone?.[code] || state.roadmapProgress?.done?.[code]);
+  // When signed in and Cloud RTDB profile is loaded, treat Cloud as single source of truth (no cross-account localStorage bleed!)
+  if (state.user && state.myPublicProfile) {
+    return Boolean(state.myPublicProfile.roadmapDone?.[code]);
+  }
+  return Boolean(state.roadmapProgress?.done?.[code]);
 }
 
 function isRoadmapItemDone(item) {
@@ -623,14 +653,12 @@ function isRoadmapItemDone(item) {
 }
 
 function getRoadmapItemScore(code) {
-  const cloudV = state.myPublicProfile?.roadmapScores?.[code];
+  if (state.user && state.myPublicProfile) {
+    const cloudV = state.myPublicProfile.roadmapScores?.[code];
+    return typeof cloudV === 'number' ? cloudV : null;
+  }
   const localV = state.roadmapProgress?.scores?.[code];
-  const hasC = typeof cloudV === 'number';
-  const hasL = typeof localV === 'number';
-  if (hasC && hasL) return Math.max(cloudV, localV);
-  if (hasC) return cloudV;
-  if (hasL) return localV;
-  return null;
+  return typeof localV === 'number' ? localV : null;
 }
 
 function getRankTitleInfo(totalPoints, solvedCount = 0) {
@@ -787,143 +815,79 @@ function openMyArmory() {
   });
 }
 
-function formatPresenceActionText(u) {
-  const dc = u.probCode ? getProbDisplayCode(u.probCode) : '';
-  if (u.state === 'submitting' && dc) return `🚀 Đang nộp ${dc}`;
-  if (u.state === 'exam') return `🛡 ${u.activity || 'Đang thi thật'}`;
-  if (u.state === 'coding' && dc) return `💻 Đang làm ${dc}`;
-  if (u.state === 'standings') return '🏆 Đang xem BXH';
-  return u.activity || 'Đang trực tuyến';
+function getCurrentProblemForChat() {
+  if (state.route.page === 'problem') {
+    const code = resolveProbRouteCode(state.route.param || state.activeProblemRef?.code || '');
+    if (code) {
+      const info = state.problemsMap.get(code) || state.roadmapProblemsMap.get(code);
+      const isRm = Boolean(state.roadmapProblemsMap.has(code));
+      const maxPoints = isRm
+        ? getRoadmapProblemMaxPoints(code)
+        : (parseFloat(String(info?.prob?.points || 7).replace(',', '.')) || 7);
+      const bestScore = isRm ? getRoadmapItemScore(code) : getUserProblemScore(code);
+      return {
+        code,
+        displayCode: getProbDisplayCode(code),
+        name: state.activeProblemRef?.name || info?.prob?.name || info?.meta?.name || '',
+        subtitle: info?.exam ? `Đề ${info.exam.num}` : (info?.chapter ? `Chương ${info.chapter.num}` : ''),
+        maxPoints,
+        bestScore,
+        isAc: isUserProblemAC(code),
+        rating: isRm ? Number(info?.meta?.rating || 0) : 0,
+      };
+    }
+  }
+  return null;
+}
+
+function getSkillMapSummaryForChat() {
+  const catalog = getProblemCatalogSafe();
+  const topics = [];
+  let totalProblems = 0;
+  let totalSolved = 0;
+  let masteredTopics = 0;
+  let readyTopics = 0;
+  let activeTopicTitle = '';
+  for (const t of SKILL_TOPICS) {
+    const list = catalog?.problemsByTopic?.get(t.id) || [];
+    let ac = 0;
+    for (const p of list) {
+      if (isUserProblemAC(p.code)) ac++;
+    }
+    const total = list.length;
+    const pct = total > 0 ? Math.round((ac / total) * 100) : 0;
+    if (t.ready) {
+      readyTopics++;
+      totalProblems += total;
+      totalSolved += ac;
+      if (total > 0 && pct >= 75) masteredTopics++;
+      else if (ac > 0 && !activeTopicTitle) activeTopicTitle = t.shortTitle || t.title;
+    }
+    topics.push({
+      id: t.id,
+      icon: t.icon,
+      title: t.title,
+      shortTitle: t.shortTitle,
+      color: t.color,
+      ac,
+      total,
+      pct,
+      ready: Boolean(t.ready),
+    });
+  }
+  return {
+    topics,
+    totalProblems,
+    totalSolved,
+    masteredTopics,
+    readyTopics,
+    activeTopicTitle: activeTopicTitle || topics[0]?.shortTitle || 'Bản đồ Kỹ năng',
+  };
 }
 
 function renderOnlinePresenceDock() {
-  const dock = $('onlinePresenceDock');
-  if (!dock) return;
-
-  // Hide cleanly during Real Exam Mode or IDE Fullscreen so it never distracts
-  if (state.realExam.active || state.ideFullscreen) {
-    dock.style.display = 'none';
-    return;
-  }
-  dock.style.display = 'block';
-
-  const list = getEffectiveOnlineUsers();
-  const codingList = list.filter(u => u.state === 'coding' || u.state === 'submitting' || u.state === 'exam');
-  const shownList = state.onlineDockFilter === 'coding' ? codingList : list;
-
-  // Compact live ticker snippet for collapsed pill
-  const featured = codingList.find(u => u.uid !== state.user?.uid) || codingList[0] || list[0];
-  let tickerHtml = '';
-  if (featured) {
-    const shortName = String(featured.displayName || featured.username || '').split(/\s+/).slice(-1)[0];
-    if (featured.probCode) {
-      tickerHtml = `<span class="od-pill-sep">·</span><span class="od-pill-ticker">${escapeHtml(shortName)} → <strong class="mono">${escapeHtml(getProbDisplayCode(featured.probCode))}</strong></span>`;
-    } else if (list.length === 1 && state.user && featured.uid === state.user.uid) {
-      tickerHtml = `<span class="od-pill-sep">·</span><span class="od-pill-ticker">Bạn đang online</span>`;
-    }
-  } else {
-    tickerHtml = `<span class="od-pill-sep">·</span><span class="od-pill-ticker">Đăng nhập để hiện trạng thái</span>`;
-  }
-
-  const miniAvStack = list.slice(0, 3).map(u => {
-    const tier = getCompetitiveTier(u.totalPoints, u.solvedCount);
-    return `<span class="od-mini-av" title="${escapeHtml(u.displayName || u.username)}">${renderCostumedAvatarSvg({
-      username: u.username,
-      avatarColor: u.avatarColor,
-      tier,
-      size: 22,
-      showRankFrame: false,
-    })}</span>`;
-  }).join('');
-
-  const rowsHtml = shownList.length
-    ? shownList.map(u => {
-        const tier = getCompetitiveTier(u.totalPoints, u.solvedCount);
-        const isMe = state.user && u.uid === state.user.uid;
-        const canJumpProb = Boolean(u.probCode) && u.state !== 'exam';
-        const actLabel = formatPresenceActionText(u);
-        return `
-          <div class="od-user-row${isMe ? ' is-me' : ''}">
-            <a href="#/profile/${encodeURIComponent(u.username)}" class="od-user-av-link" title="Xem hồ sơ ${escapeHtml(u.displayName || u.username)}">
-              ${renderCostumedAvatarSvg({
-                username: u.username,
-                avatarColor: u.avatarColor,
-                tier,
-                size: 34,
-                showRankFrame: true,
-                isOnline: true,
-              })}
-            </a>
-            <div class="od-user-info">
-              <div class="od-user-name-line">
-                <a href="#/profile/${encodeURIComponent(u.username)}" class="od-user-name">${escapeHtml(u.displayName || u.username)}</a>
-                ${isMe ? '<span class="od-me-tag">Bạn</span>' : ''}
-                ${renderRankCrestSvg(tier, 15, 'od-mini-crest')}
-              </div>
-              <div class="od-user-act-line">
-                ${canJumpProb
-                  ? `<a href="#/problem/${encodeURIComponent(u.probCode)}" class="od-prob-pill" title="Bấm để vào làm cùng bài ${escapeHtml(u.probCode)} (${escapeHtml(u.probName || '')})">
-                       <span class="od-act-txt">${escapeHtml(actLabel)}</span>
-                       <span class="od-race-arrow">⚔</span>
-                     </a>`
-                  : `<span class="od-act-muted">${escapeHtml(actLabel)}</span>`}
-              </div>
-            </div>
-          </div>`;
-      }).join('')
-    : `<div class="od-empty">
-         ${state.onlineDockFilter === 'coding'
-           ? 'Chưa có ai đang mở bài code lúc này.'
-           : (state.user ? 'Đang đồng bộ danh sách trực tuyến...' : 'Đăng nhập để hiển thị trạng thái trực tuyến và so kè cùng bạn bè!')}
-       </div>`;
-
-  dock.innerHTML = `
-    <div class="od-popover${state.onlineDockOpen ? ' open' : ''}" id="onlineDockPopover" role="dialog" aria-label="Người đang trực tuyến">
-      <div class="od-pop-hdr">
-        <div style="display:flex;align-items:center;gap:6px;">
-          <span class="od-live-dot"></span>
-          <strong>Đang trực tuyến (${list.length})</strong>
-        </div>
-        <div style="display:flex;align-items:center;gap:4px;">
-          <div class="od-filter-seg">
-            <button type="button" class="od-fbtn ${state.onlineDockFilter === 'all' ? 'active' : ''}" data-od-filter="all">Tất cả</button>
-            <button type="button" class="od-fbtn ${state.onlineDockFilter === 'coding' ? 'active' : ''}" data-od-filter="coding">Code (${codingList.length})</button>
-          </div>
-          <button type="button" class="od-close-btn" id="btnCloseOnlineDock" title="Thu gọn">✕</button>
-        </div>
-      </div>
-      <div class="od-pop-list">${rowsHtml}</div>
-      ${!state.user ? `
-        <div class="od-pop-foot">
-          <button type="button" class="btn btn-sm btn-primary" data-action="open-auth" style="width:100%;justify-content:center;">🔑 Đăng nhập để hiện trạng thái làm bài</button>
-        </div>` : ''}
-    </div>
-
-    <button type="button" id="btnToggleOnlineDock" class="od-pill-btn${state.onlineDockOpen ? ' is-open' : ''}" title="Xem ai đang online và đang làm bài gì">
-      <span class="od-live-dot"></span>
-      ${miniAvStack ? `<span class="od-av-stack">${miniAvStack}</span>` : ''}
-      <span class="od-pill-count">${list.length} Online</span>
-      ${tickerHtml}
-      <span class="od-pill-chev">${state.onlineDockOpen ? '▾' : '▴'}</span>
-    </button>`;
-
-  $('btnToggleOnlineDock')?.addEventListener('click', (e) => {
-    e.stopPropagation();
-    state.onlineDockOpen = !state.onlineDockOpen;
-    renderOnlinePresenceDock();
-  });
-  $('btnCloseOnlineDock')?.addEventListener('click', (e) => {
-    e.stopPropagation();
-    state.onlineDockOpen = false;
-    renderOnlinePresenceDock();
-  });
-  dock.querySelectorAll('[data-od-filter]').forEach(btn => {
-    btn.addEventListener('click', (e) => {
-      e.stopPropagation();
-      state.onlineDockFilter = btn.dataset.odFilter;
-      renderOnlinePresenceDock();
-    });
-  });
+  syncChatDockVisibility();
+  notifyChatDockPresenceChanged();
 }
 
 function animateCountUpNumbers(containerEl) {
@@ -1960,6 +1924,7 @@ function renderCurrentPage() {
   syncRouteSubscriptions(page);
   syncCurrentUserPresence();
   renderOnlinePresenceDock();
+  notifyChatDockRouteChanged();
 
   if (page === 'home') renderHomePage();
   else if (page === 'map') renderSkillMapPage($('appRoot'), getSharedUiCtx(), param);
@@ -2474,7 +2439,7 @@ function renderRoadmapChaptersContainer() {
             <td class="tr" style="min-width:215px;">
               <div style="display:flex;gap:6px;align-items:center;justify-content:flex-end;flex-wrap:wrap;">
                 ${bestSc !== null
-                  ? `<span class="badge ${done ? 'badge-AC' : 'badge-PARTIAL'} mono">${bestSc.toFixed(Math.abs(bestSc - Math.round(bestSc)) < 1e-6 ? 0 : 1)}/${p.points}đ</span>`
+                  ? `<span class="badge ${done ? 'badge-AC' : 'badge-PARTIAL'} mono">${formatScoreSmart(bestSc)}/${p.points}đ</span>`
                   : `<span class="tag-chip mono" title="Điểm tối đa theo mức Rate ${p.rating}">🏆 ${p.points}đ</span>`}
                 <a href="#/problem/${p.code}" class="btn btn-sm btn-primary">🚀 Giải (20 tests)</a>
               </div>
@@ -2816,7 +2781,7 @@ function renderProblemsTableBody() {
     const primaryTopic = SKILL_TOPICS_MAP.get(p.primaryTopicId);
     const statusCell = ac
       ? '<span class="badge badge-AC">✓ AC</span>'
-      : (sc !== null ? `<span class="badge badge-PARTIAL mono">${Number(sc).toFixed(p.kind === 'exam' ? 1 : 0)}đ</span>` : '<span style="color:var(--text-muted);">—</span>');
+      : (sc !== null && Number(sc) > 0 ? `<span class="badge badge-PARTIAL mono">${formatScoreSmart(sc)}/${p.points}đ</span>` : '<span style="color:var(--text-muted);">—</span>');
 
     const tagChips = (p.tags || []).slice(0, 3).map(tg =>
       `<button type="button" class="tag-chip tag-chip-btn ${String(f.probTag || '').toLowerCase() === tg.toLowerCase() ? 'active' : ''}" data-pick-raw-tag="${escapeHtml(tg)}" title="Lọc theo nhãn: ${escapeHtml(tg)}">${escapeHtml(tg)}</button>`
@@ -3618,8 +3583,8 @@ async function renderProblemDetailPage(probCodeRaw) {
                       <div class="ide-dd-sec">
                         <label class="ide-dd-lbl">Chế độ chấm điểm</label>
                         <select id="scoreModeSel" class="select" style="width:100%;padding:5px 8px;font-size:12px;">
-                          <option value="test" ${state.scoreMode === 'test' ? 'selected' : ''}>Tỷ lệ từng test (Mặc định)</option>
-                          <option value="subtask" ${state.scoreMode === 'subtask' ? 'selected' : ''}>Subtask OI (All-or-Nothing)</option>
+                          <option value="test" ${state.scoreMode === 'test' ? 'selected' : ''}>Tỷ lệ từng test &amp; Subtask (Mặc định)</option>
+                          <option value="subtask" ${state.scoreMode === 'subtask' ? 'selected' : ''}>Subtask OI (AC trọn Subtask ăn % điểm)</option>
                         </select>
                       </div>
                       <div class="ide-dd-sec" style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
@@ -5098,11 +5063,21 @@ async function handleSubmit20Tests(exam, prob) {
       });
 
       let overall = ceLog ? 'CE' : 'AC';
+      let failVerdict = '';
       if (!ceLog) {
         for (const p of ['RTE', 'MLE', 'TLE', 'WA', 'NO_OUT']) {
-          if (foundNonAc.has(p)) { overall = p; break; }
+          if (foundNonAc.has(p)) { failVerdict = p; break; }
+        }
+        if (acTotal === suite.tests.length && suite.tests.length > 0) {
+          overall = 'AC';
+          earnedTotal = Number(suite.maxPoints);
+        } else if (earnedTotal > 0) {
+          overall = 'PARTIAL';
+        } else if (failVerdict) {
+          overall = failVerdict;
         }
       }
+      const finalEarned = Math.min(Number(suite.maxPoints), Number(earnedTotal.toFixed(2)));
 
       record = {
         id: generateSubId(),
@@ -5111,7 +5086,7 @@ async function handleSubmit20Tests(exam, prob) {
         examId: exam.id,
         probCode: prob.code,
         scoreMode,
-        earnedPoints: Number(earnedTotal.toFixed(2)),
+        earnedPoints: finalEarned,
         maxPoints: suite.maxPoints,
         verdict: overall,
         acTests: acTotal,
@@ -5123,7 +5098,8 @@ async function handleSubmit20Tests(exam, prob) {
           code: prob.code,
           title: prob.name,
           status: ceLog ? 'CE' : 'OK',
-          earnedPoints: Number(earnedTotal.toFixed(2)),
+          failVerdict,
+          earnedPoints: finalEarned,
           maxPoints: suite.maxPoints,
           compileLog: ceLog,
           subtasks: subtaskResults,
@@ -5240,6 +5216,10 @@ async function handleSubmit20Tests(exam, prob) {
         }).catch(() => {});
       }
 
+      const prevBestBeforeSub = isRoadmap
+        ? Number(state.myPublicProfile?.roadmapScores?.[prob.code] || 0)
+        : Number(state.myPublicProfile?.examScores?.[prob.code] || state.user?.bestScores?.[prob.code] || 0);
+      const earnedGainBeforeSync = Math.max(0, Number((Number(record.earnedPoints || 0) - prevBestBeforeSub).toFixed(2)));
       const payloadToSync = {
         ...record,
         examId: isRoadmap ? (prob.chapterId || exam.id) : exam.id,
@@ -5257,16 +5237,24 @@ async function handleSubmit20Tests(exam, prob) {
             renderAuthHeader();
           }
           syncCurrentUserPresence();
+          notifyChatDockRouteChanged();
           state.problemSubsCache.delete(prob.code);
           if (state.route.page === 'problem' && state.activeProblemTab === 'mysubs' && !state.realExam.active) {
             renderProblemSubsTab(prob, true);
           }
+          const pctNow = Number(record.maxPoints || 0) > 0
+            ? Math.round((Number(record.earnedPoints || 0) / Number(record.maxPoints)) * 100)
+            : 0;
           const msg = record.verdict === 'AC'
             ? (isRoadmap
-                ? `🎉 AC 100%! Đã mở khóa Code mẫu ${prob.code} & cộng điểm BXH`
+                ? `🎉 AC 100%! Đã mở khóa Code mẫu ${getProbDisplayCode(prob.code)} & cộng điểm BXH`
                 : `🎉 AC 100%! Đã cộng điểm ${prob.code} lên BXH & Map chăm chỉ`)
-            : `☁ Đã lưu bài nộp ${res?.subId || record.id} lên Bài nộp & Hồ sơ`;
-          showToast(msg, 'ok', 2800);
+            : (Number(record.earnedPoints || 0) > 0
+                ? (earnedGainBeforeSync > 0
+                    ? `🎯 Ăn điểm Subtask! Đạt ${formatScoreSmart(record.earnedPoints)}/${formatScoreSmart(record.maxPoints)}đ (${pctNow}%) · +${formatScoreSmart(earnedGainBeforeSync)}đ lên BXH!`
+                    : `◐ Đạt ${formatScoreSmart(record.earnedPoints)}/${formatScoreSmart(record.maxPoints)}đ (${pctNow}%) · giữ nguyên kỷ lục cao nhất`)
+                : `☁ Đã lưu bài nộp ${res?.subId || record.id} lên Bài nộp & Hồ sơ`);
+          showToast(msg, 'ok', 3200);
         })
         .catch(fbErr => {
           console.warn('Firebase sync note:', fbErr.message);
@@ -5325,16 +5313,23 @@ function buildVerdictBreakdownHtml(pr, rec = null) {
     return summary + `<p style="color:var(--text-muted);">Không có bảng chi tiết Subtask.</p>`;
   }
 
+  const totalProbMax = subtasks.reduce((s, x) => s + Number(x.maxPoints || 0), 0) || Number(rec?.maxPoints || 0);
   const cards = subtasks.map(sr => {
     const pass = sr.acCount === sr.totalCount && sr.totalCount > 0;
+    const isPartialSub = !pass && Number(sr.earnedPoints || 0) > 0;
     const pct = sr.totalCount ? Math.round((sr.acCount / sr.totalCount) * 100) : 0;
+    const weightPct = totalProbMax > 0 ? Math.round((Number(sr.maxPoints || 0) / totalProbMax) * 100) : 0;
+    const cls = pass ? 'pass' : (isPartialSub ? 'partial' : 'fail');
+    const col = pass ? 'var(--success)' : (isPartialSub ? 'var(--warn)' : 'var(--danger)');
     return `
-      <div class="subtask-card ${pass ? 'pass' : 'fail'}">
+      <div class="subtask-card ${cls}">
         <div class="subtask-top">
-          <span>${escapeHtml(sr.name)}</span>
-          <span style="color:${pass ? 'var(--success)' : 'var(--danger)'};">${Number(sr.earnedPoints).toFixed(2)}/${Number(sr.maxPoints).toFixed(2)}</span>
+          <span>${escapeHtml(sr.name)}${weightPct ? ` <small style="opacity:0.7;">(${weightPct}%)</small>` : ''}</span>
+          <span style="color:${col};">${Number(sr.earnedPoints).toFixed(2)}/${Number(sr.maxPoints).toFixed(2)}</span>
         </div>
-        <div style="font-size:11.5px;color:var(--text-muted);margin-top:2px;">${sr.acCount}/${sr.totalCount} test AC</div>
+        <div style="font-size:11.5px;color:var(--text-muted);margin-top:2px;">
+          ${sr.acCount}/${sr.totalCount} test AC${pass ? ' · ✓ Trọn Subtask' : (isPartialSub ? ' · ◐ Ăn điểm thành phần' : '')}
+        </div>
         <div class="progress-bar"><div class="progress-fill ${pass ? '' : 'warn'}" style="width:${pct}%"></div></div>
       </div>`;
   }).join('');
@@ -6159,16 +6154,10 @@ function renderStandingsPage(animateEntrance = true, playCurtain = false) {
       </div>
     </div>` : '';
 
-  // Compact Live Online Strip right inside the Arena Header
-  const onlineBannerChips = onlineList.slice(0, 6).map(u => {
-    const udc = u.probCode ? getProbDisplayCode(u.probCode) : '';
-    const label = udc && u.state !== 'exam'
-      ? `${escapeHtml((u.displayName || u.username).split(/\s+/).slice(-1)[0])} → ${escapeHtml(udc)}`
-      : escapeHtml((u.displayName || u.username).split(/\s+/).slice(-1)[0]);
-    if (u.probCode && u.state !== 'exam') {
-      return `<a href="#/problem/${encodeURIComponent(u.probCode)}" class="arena-on-chip" title="${escapeHtml(u.displayName || u.username)} đang làm ${escapeHtml(udc)} — bấm để vào đua cùng!"><span class="od-live-dot"></span><span>${label}</span></a>`;
-    }
-    return `<a href="#/profile/${encodeURIComponent(u.username)}" class="arena-on-chip"><span class="od-live-dot"></span><span>${label}</span></a>`;
+  // Ultra-compact Live Online Strip inside the Arena Header (click to expand details & chat)
+  const onlineBannerChips = onlineList.slice(0, 3).map(u => {
+    const shortName = escapeHtml((u.displayName || u.username).split(/\s+/).slice(-1)[0]);
+    return `<a href="#/profile/${encodeURIComponent(u.username)}" class="arena-on-chip"><span class="od-live-dot"></span><span>${shortName}</span></a>`;
   }).join('');
 
   const rmTotalForArena = getRoadmapOverallStats().total;
@@ -6183,7 +6172,7 @@ function renderStandingsPage(animateEntrance = true, playCurtain = false) {
             <div style="min-width:0;">
               <div class="arena-kicker">HSG·OJ COMPETITIVE SEASON 2026 · ${COMPETITIVE_TIERS.length} HARDCORE TIERS</div>
               <h1 class="arena-title">Đấu Trường Xếp Hạng HSG Tin Học</h1>
-              <div class="arena-sub">Tích lũy điểm theo độ khó Rate (10–100đ/bài) từ <strong>5 Đề thi cấp Tỉnh</strong> &amp; <strong>${rmTotalForArena.toLocaleString('vi-VN')} bài Lộ trình</strong> · Chinh phục <strong>${COMPETITIVE_TIERS.length} bậc Rank SVG</strong> (đỉnh 39.000đ) · Mở khóa <strong>${COMPETITIVE_OUTFITS.length} Chiến Giáp</strong>!</div>
+              <div class="arena-sub">Tích lũy điểm theo độ khó Rate (10–100đ/bài) từ <strong>5 Đề thi cấp Tỉnh</strong> &amp; <strong>${rmTotalForArena.toLocaleString('vi-VN')} bài Lộ trình</strong> · <strong>AC từng Subtask vẫn ăn % điểm</strong> · Chinh phục <strong>${COMPETITIVE_TIERS.length} bậc Rank SVG</strong> &amp; <strong>${COMPETITIVE_OUTFITS.length} Chiến Giáp</strong>!</div>
             </div>
           </div>
           <div class="arena-masthead-actions">
@@ -6193,8 +6182,8 @@ function renderStandingsPage(animateEntrance = true, playCurtain = false) {
         </div>
         ${onlineList.length ? `
           <div class="arena-live-strip">
-            <span class="arena-live-label"><span class="od-live-dot"></span> <strong>${onlineList.length}</strong> thí sinh đang trực tuyến:</span>
-            <div class="arena-live-chips">${onlineBannerChips}${onlineList.length > 6 ? `<button type="button" id="btnArenaExpandOnline" class="arena-on-chip">+${onlineList.length - 6} khác</button>` : ''}</div>
+            <span class="arena-live-label"><span class="od-live-dot"></span> <strong>${onlineList.length}</strong> đang online</span>
+            <div class="arena-live-chips">${onlineBannerChips}<button type="button" id="btnArenaExpandOnline" class="arena-on-chip">Chi tiết &amp; Chat 💬</button></div>
           </div>` : ''}
       </div>
 
@@ -6239,8 +6228,7 @@ function renderStandingsPage(animateEntrance = true, playCurtain = false) {
   $('btnStandingsLogin')?.addEventListener('click', () => openAuthModal('register'));
   $('btnChaseRaceNow')?.addEventListener('click', () => getSharedUiCtx().pickRandomUnsolvedProblem());
   $('btnArenaExpandOnline')?.addEventListener('click', () => {
-    state.onlineDockOpen = true;
-    renderOnlinePresenceDock();
+    openChatDockPanel('online');
   });
 
   document.querySelectorAll('[data-duel-uid]').forEach(btn => {
@@ -6411,13 +6399,26 @@ async function renderProfilePage(usernameParam = '') {
     recentSubs = await fetchUserRecentSubmissions(prof.uid, 20).catch(() => []);
   } else if (state.user) {
     const cloudProf = await fetchPublicProfileByUid(state.user.uid, true).catch(() => null);
-    const examScores = { ...(cloudProf?.examScores || {}), ...(state.user.bestScores || {}) };
-    const roadmapScores = { ...(cloudProf?.roadmapScores || {}), ...(state.roadmapProgress?.scores || {}) };
-    const roadmapDone = { ...(cloudProf?.roadmapDone || {}), ...(state.roadmapProgress?.done || {}) };
-    const mergedActivity = { ...(state.localActivity || {}), ...(cloudProf?.activity || {}) };
-    const examPts = Object.values(examScores).reduce((s, v) => s + (Number(v) || 0), 0);
-    const rmPts = Object.values(roadmapScores).reduce((s, v) => s + (Number(v) || 0), 0);
-    const examSolved = Object.values(state.user.acProblems || {}).filter(Boolean).length;
+    // Cloud RTDB is the single authoritative source of truth (never let stale localStorage overwrite Cloud!)
+    const examScores = {};
+    for (const [k, v] of Object.entries(cloudProf?.examScores || {})) examScores[k] = Number(v || 0);
+    for (const [k, v] of Object.entries(state.user.bestScores || {})) {
+      examScores[k] = Math.max(Number(examScores[k] || 0), Number(v || 0));
+    }
+    const roadmapScores = cloudProf
+      ? { ...(cloudProf.roadmapScores || {}) }
+      : { ...(state.roadmapProgress?.scores || {}) };
+    const roadmapDone = cloudProf
+      ? { ...(cloudProf.roadmapDone || {}) }
+      : { ...(state.roadmapProgress?.done || {}) };
+    const mergedActivity = cloudProf?.activity
+      ? { ...cloudProf.activity }
+      : { ...(state.localActivity || {}) };
+    const examPts = Number(Object.values(examScores).reduce((s, v) => s + (Number(v) || 0), 0).toFixed(2));
+    const rmPts = Number(Object.values(roadmapScores).reduce((s, v) => s + (Number(v) || 0), 0).toFixed(2));
+    const examSolved = cloudProf
+      ? Number(cloudProf.examSolved || 0)
+      : Object.values(state.user.acProblems || {}).filter(Boolean).length;
     const rmSolved = Object.values(roadmapDone).filter(Boolean).length;
     const st = computeActivityStreaks(mergedActivity);
 
@@ -6430,10 +6431,10 @@ async function renderProfilePage(usernameParam = '') {
       targetGoal: cloudProf?.targetGoal || 'Chinh phục Giải HSG Tin học THPT',
       avatarColor: cloudProf?.avatarColor || '#2563eb',
       joinedAt: cloudProf?.joinedAt || state.user.createdAt || new Date().toISOString(),
-      totalPoints: Number((examPts + rmPts).toFixed(2)),
-      examPoints: Number(examPts.toFixed(2)),
-      roadmapPoints: Number(rmPts.toFixed(2)),
-      solvedCount: examSolved + rmSolved,
+      totalPoints: cloudProf ? Number(cloudProf.totalPoints ?? (examPts + rmPts)) : Number((examPts + rmPts).toFixed(2)),
+      examPoints: cloudProf ? Number(cloudProf.examPoints ?? examPts) : examPts,
+      roadmapPoints: cloudProf ? Number(cloudProf.roadmapPoints ?? rmPts) : rmPts,
+      solvedCount: cloudProf ? Number(cloudProf.solvedCount ?? (examSolved + rmSolved)) : (examSolved + rmSolved),
       examSolved,
       roadmapSolved: rmSolved,
       totalSubs: Number(cloudProf?.totalSubs || Object.values(mergedActivity).reduce((s, a) => s + Number(a.subs || 0), 0)),
@@ -6615,7 +6616,9 @@ async function renderProfilePage(usernameParam = '') {
               <button type="button" id="btnProfileArmory" class="btn btn-sm arena-armory-btn">🎭 Đổi Trang Phục</button>
               <button type="button" id="btnToggleEditProfile" class="btn btn-sm" style="background:rgba(255,255,255,0.2);color:#fff;border-color:rgba(255,255,255,0.4);">✏ Chỉnh sửa</button>
               <button type="button" id="btnSyncLocalCloud" class="btn btn-sm" style="background:#10b981;color:#fff;border-color:#10b981;" title="Tải lại điểm số chính thức đã xác thực từ Firebase">☁ Làm mới BXH</button>
-            ` : `<a href="#/standings" class="btn btn-sm" style="background:rgba(255,255,255,0.18);color:#fff;border-color:rgba(255,255,255,0.35);">← Bảng xếp hạng</a>`}
+            ` : `
+              ${prof.uid ? `<button type="button" id="btnProfileDirectChat" class="btn btn-sm" style="background:#2563eb;color:#fff;border-color:#3b82f6;">💬 Nhắn tin</button>` : ''}
+              <a href="#/standings" class="btn btn-sm" style="background:rgba(255,255,255,0.18);color:#fff;border-color:rgba(255,255,255,0.35);">← Bảng xếp hạng</a>`}
             ${(isAdmin() && prof.uid) ? `<a href="#/admin/${encodeURIComponent(prof.uid)}" class="btn btn-sm" style="background:#f59e0b;color:#fff;border-color:#f59e0b;">⚙ Quản lý HS này</a>` : ''}
           </div>
         </div>
@@ -6734,6 +6737,17 @@ async function renderProfilePage(usernameParam = '') {
 
   $('btnProfileLogin')?.addEventListener('click', () => openAuthModal('register'));
   $('btnProfileArmory')?.addEventListener('click', () => openMyArmory());
+  $('btnProfileDirectChat')?.addEventListener('click', () => {
+    if (!prof.uid) return;
+    openDirectChatWithUser({
+      uid: prof.uid,
+      username: prof.username,
+      displayName: prof.displayName,
+      avatarColor: prof.avatarColor,
+      totalPoints: prof.totalPoints,
+      solvedCount: prof.solvedCount,
+    });
+  });
 
   $('btnToggleEditProfile')?.addEventListener('click', () => {
     const c = $('editProfileCard');
@@ -7189,9 +7203,8 @@ async function init() {
         $('rankArmoryBackdrop').classList.remove('open');
       } else if ($('rivalDuelBackdrop')?.classList.contains('open')) {
         $('rivalDuelBackdrop').classList.remove('open');
-      } else if (state.onlineDockOpen) {
-        state.onlineDockOpen = false;
-        renderOnlinePresenceDock();
+      } else if (isChatDockOpen()) {
+        closeChatDockPanel();
       } else if ($('subDetailModal')?.classList.contains('open')) {
         $('subDetailModal').classList.remove('open');
         state.modalCm = null;
@@ -7353,10 +7366,6 @@ async function init() {
       $('probToolsDropdown')?.classList.remove('open');
       $('btnProbToolsMenu')?.setAttribute('aria-expanded', 'false');
     }
-    if (!e.target.closest('#onlinePresenceDock') && state.onlineDockOpen) {
-      state.onlineDockOpen = false;
-      renderOnlinePresenceDock();
-    }
     if (!e.target.closest('#staticScannerPopover') && !e.target.closest('#btnStaticScanPill')) {
       if ($('staticScannerPopover')) $('staticScannerPopover').style.display = 'none';
     }
@@ -7420,6 +7429,25 @@ async function init() {
 
   await detectEngine();
 
+  // Mount Compact Online Pill & Messenger/Zalo Realtime Chat Hub (World Chat + 1-on-1 DMs)
+  initChatDock({
+    getUser: () => state.user,
+    getMyPublicProfile: () => state.myPublicProfile,
+    getMyStats: () => getMyTotalStats(),
+    isAdmin: () => isAdmin(),
+    isHidden: () => Boolean(state.realExam.active || state.ideFullscreen),
+    getOnlineUsers: () => getEffectiveOnlineUsers(),
+    getOnlineByUidMap: () => getOnlineByUidMap(),
+    getProbDisplayCode: (code) => getProbDisplayCode(code),
+    getCurrentProblem: () => getCurrentProblemForChat(),
+    getCurrentCode: () => (state.cmEditor ? state.cmEditor.getValue() : ''),
+    getLastVerdict: () => state.lastVerdict,
+    getSkillMapSummary: () => getSkillMapSummaryForChat(),
+    getLeaderboard: () => state.leaderboard,
+    openAuth: () => openAuthModal('login'),
+    showToast: (msg, type, dur) => showToast(msg, type, dur),
+  });
+
   // Subscribe to realtime Online Presence (RTDB + graceful local fallback)
   state.unsubPresence = subscribeOnlinePresence((list, meta) => {
     state.onlineUsers = list;
@@ -7441,6 +7469,7 @@ async function init() {
       state.myPublicProfile = null;
     }
     renderAuthHeader();
+    notifyChatDockAuthChanged();
     renderOnlinePresenceDock();
     if (state.route.page !== 'problem') renderCurrentPage();
     else {
@@ -7482,7 +7511,7 @@ async function init() {
   try {
     if (!sessionStorage.getItem('hsgoj_welcomed_v1') && state.route.page !== 'standings' && !state.realExam.active) {
       sessionStorage.setItem('hsgoj_welcomed_v1', '1');
-      const totalAll = state.problemCatalog?.allProblems?.length || 899;
+      const totalAll = state.problemCatalog?.allProblems?.length || 1040;
       playGrandEntranceCurtain({
         kicker: 'CHÀO MỪNG ĐẾN VỚI ĐẤU TRƯỜNG HSG TIN HỌC THPT',
         title: '⚡ HSG·OJ C++17 ARENA',

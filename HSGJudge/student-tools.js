@@ -182,20 +182,29 @@ export function buildVerdictCoachHtml(rec, codeRaw, prob, nextProb, escapeHtml) 
       </div>`;
   }
 
+  // Partial-credit celebration + diagnostic tips for remaining subtasks!
+  const isPartial = v === 'PARTIAL' || (v !== 'AC' && v !== 'CE' && Number(rec.earnedPoints || 0) > 0);
+  const diagV = (v === 'PARTIAL' ? (rec.problem?.failVerdict || 'WA') : v);
+  const subs = Array.isArray(rec.problem?.subtasks) ? rec.problem.subtasks : [];
+  const fullSubsPassed = subs.filter(sr => sr.totalCount > 0 && sr.acCount === sr.totalCount).length;
+  const pctEarned = Number(rec.maxPoints || 0) > 0
+    ? Math.round((Number(rec.earnedPoints || 0) / Number(rec.maxPoints)) * 100)
+    : 0;
+
   const tips = [];
-  if (v === 'CE') {
+  if (diagV === 'CE') {
     const log = String(rec.problem?.compileLog || '');
     if (/expected ['"]?;['"]?/i.test(log)) tips.push('Thiếu dấu chấm phẩy <code>;</code> ở cuối lệnh (kiểm tra cả dòng ngay phía trên dòng báo lỗi).');
     if (/was not declared in this scope/i.test(log)) tips.push('Biến/hàm chưa được khai báo hoặc sai chữ hoa/thường (kiểm tra phạm vi dấu ngoặc <code>{ }</code> và <code>using namespace std;</code>).');
     if (/no matching function|cannot convert/i.test(log)) tips.push('Sai kiểu tham số truyền vào hàm (ví dụ <code>max(int, long long)</code> — hãy ép cùng kiểu <code>long long</code> hoặc dùng <code>max&lt;long long&gt;(...)</code>).');
     if (/expected ['"]?\}['"]?|at end of input/i.test(log)) tips.push('Thiếu dấu đóng ngoặc nhọn <code>}</code> hoặc đóng ngoặc tròn <code>)</code>.');
     if (!tips.length) tips.push('Bấm trực tiếp vào liên kết dòng lỗi màu đỏ trong khung GCC ở trên để nhảy con trỏ thẳng tới vị trí cần sửa.');
-  } else if (v === 'TLE') {
+  } else if (diagV === 'TLE') {
     if (/\bendl\b/.test(code)) tips.push('Phát hiện dùng <code>endl</code> (gây xả bộ đệm liên tục rất chậm) — đổi toàn bộ sang <code>\'\\n\'</code> để tăng tốc gấp 5–10 lần!');
     if (!/sync_with_stdio\s*\(\s*false\s*\)/.test(code)) tips.push('Chưa bật nhập xuất nhanh: thêm <code>ios::sync_with_stdio(false); cin.tie(nullptr);</code> ở đầu <code>main()</code>.');
     if (/unordered_map|unordered_set/.test(code)) tips.push('<code>unordered_map</code> có thể bị xung đột hash về $O(N^2)$ trên test lớn — thử đổi sang <code>sort</code> + <code>lower_bound</code> hoặc <code>map</code>.');
     tips.push('Kiểm tra độ phức tạp thuật toán với giới hạn N lớn nhất ở Subtask cuối (bấm nút <strong>🧮 Big-O</strong> phía trên để ước lượng nhanh).');
-  } else if (v === 'WA') {
+  } else if (diagV === 'WA') {
     const probText = `${prob?.shortLimit || ''} ${JSON.stringify(prob?.subtasksTable || '')}`;
     const hasHugeLimit = /10\^\{?(?:9|1[0-8])\}?|1000000000|MOD|10\^9\+7/i.test(probText);
     if (hasHugeLimit && !/\blong\s+long\b|\bint64_t\b|\b#define\s+int\s+long\s+long\b/.test(code)) {
@@ -206,18 +215,28 @@ export function buildVerdictCoachHtml(rec, codeRaw, prob, nextProb, escapeHtml) 
     }
     if (/\bfloat\b/.test(code)) tips.push('Tránh dùng <code>float</code> (độ chính xác thấp) — hãy đổi sang <code>double</code> hoặc <code>long double</code>.');
     tips.push('Kiểm tra các test biên: <code>n = 1</code>, <code>k = 0</code>, đáp án bằng <code>0</code> hoặc số âm, và dùng <strong>⚡ Chạy all VD</strong> để xem Diff từng ký tự.');
-  } else if (v === 'RTE') {
+  } else if (diagV === 'RTE') {
     tips.push('Kiểm tra truy cập ngoài giới hạn mảng/vector (vd khai báo <code>a[n]</code> nhưng truy cập <code>a[n]</code> với chỉ số 1..n — nên cấp phát <code>n + 5</code>).');
     if (/\b(?:top|front|back|pop)\s*\(/.test(code)) tips.push('Kiểm tra <code>!st.empty()</code> / <code>!q.empty()</code> trước khi gọi <code>top()</code>, <code>front()</code>, <code>back()</code> hoặc <code>pop()</code>.');
     tips.push('Kiểm tra phép chia hoặc lấy dư cho <code>0</code>, và nếu khai báo mảng lớn (vd <code>ll a[1000005]</code>) hãy đặt ra ngoài <code>main()</code> (biến toàn cục) để tránh tràn Stack!');
-  } else if (v === 'MLE') {
+  } else if (diagV === 'MLE') {
     tips.push('Bộ nhớ vượt 256 MB — kiểm tra lại mảng 2 chiều <code>dp[N][N]</code> (bấm <strong>🧮 Big-O</strong> để xem MB) và thử nén xuống mảng 1 chiều hoặc dùng <code>int</code>/<code>bool</code> thay vì <code>long long</code>.');
   }
 
-  if (!tips.length) return '';
-  return `
+  const partialBanner = isPartial ? `
+    <div class="coach-box coach-partial">
+      <div>
+        <strong>🎯 Đã ăn ${Number(rec.earnedPoints || 0).toFixed(2)} / ${Number(rec.maxPoints || 0).toFixed(2)} điểm (${pctEarned}%${subs.length ? ` · Pass ${fullSubsPassed}/${subs.length} Subtask` : ''})!</strong>
+        <div style="font-size:12px;opacity:0.92;margin-top:2px;">
+          Điểm Subtask đã tự động cộng vào tổng điểm Bảng xếp hạng. Cố gắng tối ưu các test còn lại (${escapeHtml(diagV)}) để ăn trọn 100% nhé!
+        </div>
+      </div>
+    </div>` : '';
+
+  if (!tips.length) return partialBanner;
+  return partialBanner + `
     <div class="coach-box coach-warn">
-      <div class="coach-title">🩺 Gợi ý chẩn đoán nhanh (${escapeHtml(v)} · ${rec.acTests}/${rec.totalTests} test AC):</div>
+      <div class="coach-title">🩺 Gợi ý tối ưu test còn lại (${escapeHtml(diagV)} · ${rec.acTests}/${rec.totalTests} test AC):</div>
       <ul class="coach-list">${tips.map(t => `<li>${t}</li>`).join('')}</ul>
     </div>`;
 }

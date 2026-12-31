@@ -756,10 +756,10 @@ function summarizeProfileMetrics(prof) {
       }
     }
   }
-  roadmapPoints = Math.min(55000, Number(roadmapPoints.toFixed(2)));
+  roadmapPoints = Math.min(90000, Number(roadmapPoints.toFixed(2)));
 
-  const totalPoints = Math.min(56000, Number((examPoints + roadmapPoints).toFixed(2)));
-  const solvedCount = Math.min(1015, examSolved + roadmapSolved);
+  const totalPoints = Math.min(91000, Number((examPoints + roadmapPoints).toFixed(2)));
+  const solvedCount = Math.min(1515, examSolved + roadmapSolved);
   const { currentStreak, maxStreak } = computeActivityStreaks(prof.activity || {});
 
   return {
@@ -770,7 +770,7 @@ function summarizeProfileMetrics(prof) {
     roadmapPoints,
     totalPoints,
     examSolved: Math.min(15, examSolved),
-    roadmapSolved: Math.min(1000, roadmapSolved),
+    roadmapSolved: Math.min(1500, roadmapSolved),
     solvedCount,
     currentStreak,
     maxStreak,
@@ -1015,10 +1015,12 @@ export async function recordCloudSubmission(userProfile, record) {
     : (/^De_0[1-5]$/.test(String(record.examId || '')) ? record.examId : 'De_01');
   const maxCap = isRm ? 100 : (OFFICIAL_EXAM_MAX_POINTS[probCode] || 7);
   const maxPoints = Math.min(maxCap, Math.max(0, Number(record.maxPoints) || maxCap));
-  const earnedPoints = Math.min(maxPoints, Math.max(0, Number(record.earnedPoints) || 0));
   const totalTests = Math.min(20, Math.max(0, Math.round(Number(record.totalTests) || 20)));
   const acTests = Math.min(totalTests, Math.max(0, Math.round(Number(record.acTests) || 0)));
   const verdict = VALID_VERDICTS.has(record.verdict) ? record.verdict : 'RTE';
+  // Snap full-AC score strictly to maxPoints so subtask float rounding never loses 0.01pt
+  const rawEarned = verdict === 'AC' ? maxPoints : (Number(record.earnedPoints) || 0);
+  const earnedPoints = Math.min(maxPoints, Math.max(0, rawEarned));
   const scoreMode = String(record.scoreMode || 'test').toLowerCase().replace(/[^a-z0-9_-]/g, '').slice(0, 32) || 'test';
   const lessonId = isRm ? `L${probCode.slice(1, 3)}` : '';
 
@@ -1925,6 +1927,8 @@ export async function adminRevokeSubmissionsAndRecalculate(uid, subIdsToDelete =
     if (s.verdict === 'AC') {
       acSubs++;
       if (t >= lastAcAt) lastAcAt = t;
+    } else if (Number(s.earnedPoints || 0) > 0 && t >= lastAcAt) {
+      lastAcAt = t;
     }
     if (isRoadmapCode(pc)) {
       const cap = Number(probMaxMap[pc] || s.maxPoints || 100);
@@ -2783,4 +2787,667 @@ export function subscribeOnlinePresence(callback) {
     window.removeEventListener('storage', onStorage);
     clearInterval(pruneTimer);
   };
+}
+
+// ============================================================================
+//  RTDB Realtime World Chat, 1-on-1 Private DM & IndexedDB Media Cache
+//  (0 Firestore Reads — 100% Realtime Database + Permanent Local Image Cache)
+// ============================================================================
+
+const VALID_CHAT_REACTIONS = new Set(['like', 'heart', 'haha', 'fire', 'wow']);
+const VALID_CHAT_ATTACH_TYPES = new Set(['problem', 'map', 'code']);
+const CHAT_MEDIA_IDB_NAME = 'hsgoj_chat_media_v1';
+const CHAT_MEDIA_IDB_STORE = 'media';
+const CHAT_MEDIA_MAX_CACHE = 180;
+
+const chatMediaMemCache = new Map();
+const chatMediaInFlight = new Map();
+let chatMediaDbPromise = null;
+let chatDirectoryCache = null; // { ts, items }
+
+function openChatMediaDb() {
+  if (chatMediaDbPromise) return chatMediaDbPromise;
+  if (typeof indexedDB === 'undefined') return Promise.resolve(null);
+  chatMediaDbPromise = new Promise((resolve) => {
+    try {
+      const req = indexedDB.open(CHAT_MEDIA_IDB_NAME, 1);
+      req.onupgradeneeded = () => {
+        const idb = req.result;
+        if (!idb.objectStoreNames.contains(CHAT_MEDIA_IDB_STORE)) {
+          const store = idb.createObjectStore(CHAT_MEDIA_IDB_STORE, { keyPath: 'key' });
+          store.createIndex('savedAt', 'savedAt', { unique: false });
+        }
+      };
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => resolve(null);
+    } catch (_) {
+      resolve(null);
+    }
+  });
+  return chatMediaDbPromise;
+}
+
+async function idbGetChatMedia(cacheKey) {
+  try {
+    const idb = await openChatMediaDb();
+    if (!idb) return null;
+    return await new Promise((resolve) => {
+      const tx = idb.transaction(CHAT_MEDIA_IDB_STORE, 'readonly');
+      const req = tx.objectStore(CHAT_MEDIA_IDB_STORE).get(cacheKey);
+      req.onsuccess = () => resolve(req.result || null);
+      req.onerror = () => resolve(null);
+    });
+  } catch (_) {
+    return null;
+  }
+}
+
+async function idbPutChatMedia(cacheKey, entry) {
+  try {
+    const idb = await openChatMediaDb();
+    if (!idb) return;
+    await new Promise((resolve) => {
+      const tx = idb.transaction(CHAT_MEDIA_IDB_STORE, 'readwrite');
+      const store = tx.objectStore(CHAT_MEDIA_IDB_STORE);
+      store.put({
+        key: cacheKey,
+        dataUrl: entry.dataUrl,
+        w: Number(entry.w || 0),
+        h: Number(entry.h || 0),
+        savedAt: Date.now(),
+      });
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => resolve();
+    });
+    // Opportunistic prune when cache grows large
+    const count = await new Promise((resolve) => {
+      const tx = idb.transaction(CHAT_MEDIA_IDB_STORE, 'readonly');
+      const req = tx.objectStore(CHAT_MEDIA_IDB_STORE).count();
+      req.onsuccess = () => resolve(Number(req.result || 0));
+      req.onerror = () => resolve(0);
+    });
+    if (count > CHAT_MEDIA_MAX_CACHE) {
+      const toDrop = count - Math.floor(CHAT_MEDIA_MAX_CACHE * 0.8);
+      await new Promise((resolve) => {
+        const tx = idb.transaction(CHAT_MEDIA_IDB_STORE, 'readwrite');
+        const idx = tx.objectStore(CHAT_MEDIA_IDB_STORE).index('savedAt');
+        let dropped = 0;
+        const curReq = idx.openCursor();
+        curReq.onsuccess = () => {
+          const cursor = curReq.result;
+          if (cursor && dropped < toDrop) {
+            cursor.delete();
+            dropped++;
+            cursor.continue();
+          }
+        };
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => resolve();
+      });
+    }
+  } catch (_) {}
+}
+
+function cacheChatMediaEntry(cacheKey, entry) {
+  if (!cacheKey || !entry?.dataUrl) return;
+  chatMediaMemCache.set(cacheKey, entry);
+  idbPutChatMedia(cacheKey, entry).catch(() => {});
+}
+
+export function getCachedChatMediaSync(scope, mediaId) {
+  if (!mediaId) return null;
+  return chatMediaMemCache.get(`${scope}:${mediaId}`) || null;
+}
+
+export async function fetchChatMedia(scope, mediaId, dmRoomId = '') {
+  if (!mediaId) return null;
+  const cacheKey = `${scope}:${mediaId}`;
+  if (chatMediaMemCache.has(cacheKey)) {
+    quotaStats.cacheHits++;
+    return chatMediaMemCache.get(cacheKey);
+  }
+  if (chatMediaInFlight.has(cacheKey)) {
+    return chatMediaInFlight.get(cacheKey);
+  }
+
+  const job = (async () => {
+    const idbHit = await idbGetChatMedia(cacheKey);
+    if (idbHit && idbHit.dataUrl) {
+      const entry = { dataUrl: idbHit.dataUrl, w: idbHit.w || 0, h: idbHit.h || 0 };
+      chatMediaMemCache.set(cacheKey, entry);
+      quotaStats.cacheHits++;
+      return entry;
+    }
+    const path = scope === 'world'
+      ? `public/chat_media/${mediaId}`
+      : `dm_media/${dmRoomId}/${mediaId}`;
+    const snap = await get(ref(rtdb, path));
+    quotaStats.rtdbOps++;
+    if (!snap.exists()) return null;
+    const v = snap.val();
+    if (!v || typeof v.dataUrl !== 'string') return null;
+    const entry = { dataUrl: v.dataUrl, w: Number(v.w || 0), h: Number(v.h || 0) };
+    cacheChatMediaEntry(cacheKey, entry);
+    return entry;
+  })();
+
+  chatMediaInFlight.set(cacheKey, job);
+  try {
+    return await job;
+  } finally {
+    chatMediaInFlight.delete(cacheKey);
+  }
+}
+
+function generateChatId(prefix) {
+  const tsPart = Math.max(1, Math.floor(getServerNowMs())).toString(36).toUpperCase();
+  const randPart = Math.random().toString(36).slice(2, 8).toUpperCase().padEnd(6, 'X');
+  return `${prefix}_${tsPart}_${randPart}`.replace(/[^A-Za-z0-9_]/g, '').slice(0, 38);
+}
+
+function safeChatUsername(raw) {
+  let u = normalizeUsername(raw);
+  if (u.length < 3) u = (u + 'student').slice(0, 12);
+  return u.slice(0, 24);
+}
+
+export function makeDmRoomId(uidA, uidB) {
+  const a = String(uidA || '').trim();
+  const b = String(uidB || '').trim();
+  if (!a || !b || a === b) throw new Error('Không thể tạo phòng chat với chính mình.');
+  return a < b ? `${a}__${b}` : `${b}__${a}`;
+}
+
+function parseChatSnapshot(snap) {
+  const list = [];
+  if (snap && snap.exists()) {
+    snap.forEach((child) => {
+      const val = child.val();
+      if (val && typeof val === 'object') {
+        list.push({ id: child.key, ...val });
+      }
+    });
+  }
+  list.sort((a, b) => (Number(a.ts || 0) - Number(b.ts || 0)) || String(a.id).localeCompare(String(b.id)));
+  return list;
+}
+
+function buildChatMessagePayload(senderInfo, payload, uploadedMedia, nowTs) {
+  const uid = String(senderInfo?.uid || '').trim();
+  if (!uid) throw new Error('Bạn cần đăng nhập để gửi tin nhắn.');
+  const username = safeChatUsername(senderInfo.username);
+  const displayName = String(senderInfo.displayName || username).trim().slice(0, 50) || username;
+  const avatarColor = String(senderInfo.avatarColor || '#2563eb').trim().slice(0, 24);
+  const totalPoints = Math.min(250000, Math.max(0, Number(Number(senderInfo.totalPoints || 0).toFixed(2))));
+  const solvedCount = Math.min(2015, Math.max(0, Math.round(Number(senderInfo.solvedCount || 0))));
+  const role = senderInfo.role === 'admin' || uid === ROOT_ADMIN_UID ? 'admin' : 'student';
+
+  const text = String(payload?.text || '').replace(/\r\n/g, '\n').trim().slice(0, 1500);
+  const rec = {
+    uid,
+    username,
+    displayName,
+    avatarColor,
+    totalPoints,
+    solvedCount,
+    role,
+    ts: nowTs,
+  };
+  if (text) rec.text = text;
+
+  if (uploadedMedia.length > 0) {
+    const imageUrls = {};
+    const mediaIds = {};
+    const meta = [];
+    let hasUrl = false;
+    let hasId = false;
+    uploadedMedia.slice(0, 4).forEach((m, idx) => {
+      if (m.url && m.url.startsWith('https://res.cloudinary.com/')) {
+        imageUrls[String(idx)] = m.url;
+        hasUrl = true;
+        meta.push({ url: m.url, w: Math.round(m.w || 0), h: Math.round(m.h || 0) });
+      } else if (m.id) {
+        mediaIds[String(idx)] = m.id;
+        hasId = true;
+        meta.push({ id: m.id, w: Math.round(m.w || 0), h: Math.round(m.h || 0) });
+      }
+    });
+    if (hasUrl) rec.imageUrls = imageUrls;
+    if (hasId) rec.mediaIds = mediaIds;
+    if (meta.length) rec.mediaMeta = JSON.stringify(meta).slice(0, 2400);
+  }
+
+  if (payload?.attach && VALID_CHAT_ATTACH_TYPES.has(payload.attach.type)) {
+    rec.attachType = payload.attach.type;
+    rec.attachJson = JSON.stringify(payload.attach.data || {}).slice(0, 4000);
+  }
+
+  if (payload?.replyTo && payload.replyTo.msgId) {
+    rec.replyTo = {
+      msgId: String(payload.replyTo.msgId).slice(0, 48),
+      displayName: String(payload.replyTo.displayName || '').trim().slice(0, 50) || 'Thí sinh',
+      preview: String(payload.replyTo.preview || '').trim().slice(0, 140) || 'Tin nhắn',
+    };
+  }
+
+  if (!rec.text && !rec.imageUrls && !rec.mediaIds && !rec.attachType) {
+    throw new Error('Vui lòng nhập nội dung hoặc đính kèm ảnh.');
+  }
+  return rec;
+}
+
+function summarizeChatPreview(rec) {
+  const imgCount = Object.keys(rec.imageUrls || {}).length + Object.keys(rec.mediaIds || {}).length;
+  if (rec.text) {
+    return {
+      lastText: rec.text.replace(/\s+/g, ' ').slice(0, 150),
+      lastKind: imgCount > 0 ? 'image' : (rec.attachType || 'text'),
+    };
+  }
+  if (rec.attachType === 'code') {
+    let label = '💻 Đã gửi đoạn code C++';
+    try {
+      const d = JSON.parse(rec.attachJson || '{}');
+      if (d.probCode || d.title) label = `💻 Code ${d.probCode || d.title}`;
+    } catch (_) {}
+    return { lastText: label.slice(0, 150), lastKind: 'code' };
+  }
+  if (rec.attachType === 'problem') {
+    let label = '🧩 Đã chia sẻ bài tập';
+    try {
+      const d = JSON.parse(rec.attachJson || '{}');
+      if (d.displayCode || d.code) label = `🧩 Chia sẻ bài ${d.displayCode || d.code}`;
+    } catch (_) {}
+    return { lastText: label.slice(0, 150), lastKind: 'problem' };
+  }
+  if (rec.attachType === 'map') {
+    let label = '🗺 Chia sẻ Bản đồ Kỹ năng';
+    try {
+      const d = JSON.parse(rec.attachJson || '{}');
+      if (d.topicTitle) label = `🗺 Bản đồ: ${d.topicTitle}`;
+    } catch (_) {}
+    return { lastText: label.slice(0, 150), lastKind: 'map' };
+  }
+  if (imgCount > 0) {
+    return {
+      lastText: imgCount > 1 ? `📷 Đã gửi ${imgCount} ảnh` : '📷 Đã gửi một ảnh',
+      lastKind: 'image',
+    };
+  }
+  return { lastText: 'Tin nhắn mới', lastKind: 'text' };
+}
+
+// --------------------- Cloudinary Direct Upload (Zero Firestore/RTDB Image Bloat!) ---------------------
+const DEFAULT_CLOUDINARY_CONFIG = {
+  cloudName: 'wmhlc35i',
+  uploadPreset: 'hsgjudge_chat_preset',
+  folder: 'hsgjudge_chat',
+};
+
+let cloudinaryConfigCache = null; // { ts, cfg }
+
+export async function getCloudinaryChatConfig(forceRefresh = false) {
+  if (!forceRefresh && cloudinaryConfigCache && Date.now() - cloudinaryConfigCache.ts <= 5 * 60 * 1000) {
+    return cloudinaryConfigCache.cfg;
+  }
+  try {
+    const snap = await get(ref(rtdb, 'public/chat_config/cloudinary'));
+    quotaStats.rtdbOps++;
+    if (snap.exists()) {
+      const v = snap.val() || {};
+      if (v.cloudName && v.uploadPreset) {
+        const cfg = {
+          cloudName: String(v.cloudName).trim(),
+          uploadPreset: String(v.uploadPreset).trim(),
+          folder: String(v.folder || 'hsgjudge_chat').trim(),
+        };
+        cloudinaryConfigCache = { ts: Date.now(), cfg };
+        return cfg;
+      }
+    }
+  } catch (_) {}
+  cloudinaryConfigCache = { ts: Date.now(), cfg: { ...DEFAULT_CLOUDINARY_CONFIG } };
+  return cloudinaryConfigCache.cfg;
+}
+
+export async function adminSaveCloudinaryChatConfig({ cloudName, uploadPreset, folder = 'hsgjudge_chat' }) {
+  const cleanCloud = String(cloudName || '').trim();
+  const cleanPreset = String(uploadPreset || '').trim();
+  const cleanFolder = String(folder || 'hsgjudge_chat').trim().slice(0, 64);
+  if (!cleanCloud || !cleanPreset) throw new Error('Thiếu Cloud Name hoặc Upload Preset Cloudinary.');
+  const payload = {
+    cloudName: cleanCloud,
+    uploadPreset: cleanPreset,
+    folder: cleanFolder,
+    updatedAt: getServerNowMs(),
+  };
+  await set(ref(rtdb, 'public/chat_config/cloudinary'), payload);
+  quotaStats.rtdbOps++;
+  cloudinaryConfigCache = { ts: Date.now(), cfg: { cloudName: cleanCloud, uploadPreset: cleanPreset, folder: cleanFolder } };
+  return payload;
+}
+
+function dataUrlToBlob(dataUrl) {
+  const parts = String(dataUrl).split(',');
+  const mimeMatch = parts[0].match(/:(.*?);/);
+  const mime = mimeMatch ? mimeMatch[1] : 'image/webp';
+  const bin = atob(parts[1] || '');
+  const bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  return new Blob([bytes], { type: mime });
+}
+
+export async function uploadImageToCloudinary(imgInput, scopeFolder = 'hsgjudge_chat') {
+  const cfg = await getCloudinaryChatConfig(false);
+  if (!cfg?.cloudName || !cfg?.uploadPreset) {
+    throw new Error('Cloudinary chưa được cấu hình.');
+  }
+  const fileBlob = imgInput instanceof Blob ? imgInput : dataUrlToBlob(imgInput.dataUrl);
+  const ext = (fileBlob.type || '').includes('png') ? 'png'
+    : ((fileBlob.type || '').includes('gif') ? 'gif' : ((fileBlob.type || '').includes('webp') ? 'webp' : 'jpg'));
+
+  const attemptUpload = async (includeFolder) => {
+    const fd = new FormData();
+    fd.append('file', fileBlob, `hsgoj_${Date.now()}.${ext}`);
+    fd.append('upload_preset', cfg.uploadPreset);
+    if (includeFolder && (cfg.folder || scopeFolder)) {
+      fd.append('folder', cfg.folder || scopeFolder);
+    }
+    const res = await fetch(`https://api.cloudinary.com/v1_1/${encodeURIComponent(cfg.cloudName)}/image/upload`, {
+      method: 'POST',
+      body: fd,
+    });
+    if (!res.ok) {
+      const errTxt = await res.text().catch(() => '');
+      const err = new Error(`Cloudinary HTTP ${res.status}: ${errTxt.slice(0, 120)}`);
+      err.status = res.status;
+      throw err;
+    }
+    const data = await res.json();
+    if (!data?.secure_url || !String(data.secure_url).startsWith('https://res.cloudinary.com/')) {
+      throw new Error('Cloudinary không trả về secure_url hợp lệ.');
+    }
+    return {
+      url: String(data.secure_url),
+      w: Number(data.width || imgInput.w || 800),
+      h: Number(data.height || imgInput.h || 600),
+    };
+  };
+
+  try {
+    return await attemptUpload(true);
+  } catch (err) {
+    // If unsigned preset locks its own asset folder, retry cleanly without explicit folder param
+    if (err?.status === 400) {
+      return await attemptUpload(false);
+    }
+    throw err;
+  }
+}
+
+async function uploadChatImages(scope, uid, images, nowTs, dmRoomId = '') {
+  const validImgs = (Array.isArray(images) ? images : []).filter(
+    img => img && typeof img.dataUrl === 'string' && img.dataUrl.startsWith('data:image/')
+  ).slice(0, 4);
+  if (!validImgs.length) return [];
+
+  const folder = scope === 'world' ? 'hsgjudge_chat/world' : 'hsgjudge_chat/dm';
+
+  return await Promise.all(validImgs.map(async (img) => {
+    const w = Math.max(1, Math.min(4096, Math.round(Number(img.w || 800))));
+    const h = Math.max(1, Math.min(4096, Math.round(Number(img.h || 600))));
+    // 1. Primary: Upload straight to Cloudinary CDN (0 KB Firestore, 0 KB RTDB base64!)
+    try {
+      const uploaded = await uploadImageToCloudinary(img, folder);
+      return { url: uploaded.url, w: uploaded.w || w, h: uploaded.h || h };
+    } catch (cloudErr) {
+      console.warn('Cloudinary upload fallback -> RTDB:', cloudErr?.message || cloudErr);
+    }
+    // 2. Resilient Fallback: RTDB media node + local IndexedDB cache if Cloudinary is unreachable
+    const mediaId = generateChatId('MED');
+    const path = scope === 'world'
+      ? `public/chat_media/${mediaId}`
+      : `dm_media/${dmRoomId}/${mediaId}`;
+    await set(ref(rtdb, path), {
+      uid,
+      dataUrl: img.dataUrl,
+      w,
+      h,
+      ts: nowTs,
+    });
+    quotaStats.rtdbOps++;
+    cacheChatMediaEntry(`${scope}:${mediaId}`, { dataUrl: img.dataUrl, w, h });
+    return { id: mediaId, w, h };
+  }));
+}
+
+// --- World Chat (Persistent on RTDB /public/world_chat) ---
+export function subscribeWorldChat(limit = 45, callback) {
+  const q = rtdbQuery(ref(rtdb, 'public/world_chat'), orderByChild('ts'), limitToLast(limit));
+  return onValue(q, (snap) => {
+    quotaStats.rtdbOps++;
+    callback(parseChatSnapshot(snap), { ok: true });
+  }, (err) => {
+    callback([], { ok: false, error: err?.code || err?.message || 'permission_denied' });
+  });
+}
+
+export async function fetchOlderWorldChat(beforeTs, limit = 30) {
+  const q = rtdbQuery(
+    ref(rtdb, 'public/world_chat'),
+    orderByChild('ts'),
+    endBefore(Number(beforeTs)),
+    limitToLast(limit)
+  );
+  const snap = await get(q);
+  quotaStats.rtdbOps++;
+  return parseChatSnapshot(snap);
+}
+
+export async function sendWorldChatMessage(senderInfo, payload) {
+  const nowTs = getServerNowMs();
+  const uid = String(senderInfo?.uid || '').trim();
+  if (!uid) throw new Error('Bạn cần đăng nhập để nhắn tin.');
+  const uploaded = await uploadChatImages('world', uid, payload?.images, nowTs);
+  const rec = buildChatMessagePayload(senderInfo, payload, uploaded, nowTs);
+  const msgId = generateChatId('MSG');
+  await set(ref(rtdb, `public/world_chat/${msgId}`), rec);
+  quotaStats.rtdbOps++;
+  return { id: msgId, ...rec };
+}
+
+export async function deleteWorldChatMessage(msgId, mediaIds = []) {
+  if (!msgId) return;
+  await remove(ref(rtdb, `public/world_chat/${msgId}`));
+  quotaStats.rtdbOps++;
+  for (const mid of (mediaIds || [])) {
+    if (mid) remove(ref(rtdb, `public/chat_media/${mid}`)).catch(() => {});
+  }
+}
+
+export async function toggleWorldChatReaction(msgId, uid, emojiKey, currentlyActive) {
+  if (!msgId || !uid || !VALID_CHAT_REACTIONS.has(emojiKey)) return;
+  const rRef = ref(rtdb, `public/world_chat/${msgId}/reactions/${emojiKey}/${uid}`);
+  if (currentlyActive) await remove(rRef);
+  else await set(rRef, true);
+  quotaStats.rtdbOps++;
+}
+
+// --- Private 1-on-1 DM Chat (Persistent on RTDB /dm_chats & /user_dm_inbox) ---
+export function subscribeUserDmInbox(myUid, callback) {
+  if (!myUid) {
+    callback([], { ok: true });
+    return () => {};
+  }
+  const inboxRef = ref(rtdb, `user_dm_inbox/${myUid}`);
+  return onValue(inboxRef, (snap) => {
+    quotaStats.rtdbOps++;
+    const threads = [];
+    if (snap.exists()) {
+      snap.forEach((child) => {
+        const partnerUid = child.key;
+        const val = child.val() || {};
+        const t = val.thread;
+        if (!t || !t.roomId) return;
+        const lastReadAt = Number(val.lastReadAt || 0);
+        const lastTs = Number(t.lastTs || 0);
+        threads.push({
+          partnerUid,
+          roomId: t.roomId,
+          partnerUsername: t.partnerUsername || 'student',
+          partnerDisplayName: t.partnerDisplayName || t.partnerUsername || 'Thí sinh',
+          partnerAvatarColor: t.partnerAvatarColor || '#2563eb',
+          partnerTotalPoints: Number(t.partnerTotalPoints || 0),
+          partnerSolvedCount: Number(t.partnerSolvedCount || 0),
+          lastText: t.lastText || '',
+          lastKind: t.lastKind || 'text',
+          lastSenderUid: t.lastSenderUid || '',
+          lastTs,
+          lastReadAt,
+          unread: Boolean(t.lastSenderUid && t.lastSenderUid !== myUid && lastTs > lastReadAt),
+        });
+      });
+    }
+    threads.sort((a, b) => b.lastTs - a.lastTs);
+    callback(threads, { ok: true });
+  }, (err) => {
+    callback([], { ok: false, error: err?.code || err?.message || 'permission_denied' });
+  });
+}
+
+export function subscribeDmRoom(myUid, partnerUid, limit = 45, callback) {
+  if (!myUid || !partnerUid || myUid === partnerUid) {
+    callback([], { ok: true });
+    return () => {};
+  }
+  const roomId = makeDmRoomId(myUid, partnerUid);
+  const q = rtdbQuery(ref(rtdb, `dm_chats/${roomId}`), orderByChild('ts'), limitToLast(limit));
+  return onValue(q, (snap) => {
+    quotaStats.rtdbOps++;
+    callback(parseChatSnapshot(snap), { ok: true, roomId });
+  }, (err) => {
+    callback([], { ok: false, roomId, error: err?.code || err?.message || 'permission_denied' });
+  });
+}
+
+export async function fetchOlderDmMessages(myUid, partnerUid, beforeTs, limit = 30) {
+  const roomId = makeDmRoomId(myUid, partnerUid);
+  const q = rtdbQuery(
+    ref(rtdb, `dm_chats/${roomId}`),
+    orderByChild('ts'),
+    endBefore(Number(beforeTs)),
+    limitToLast(limit)
+  );
+  const snap = await get(q);
+  quotaStats.rtdbOps++;
+  return parseChatSnapshot(snap);
+}
+
+export async function markDmRoomRead(myUid, partnerUid, ts = null) {
+  if (!myUid || !partnerUid || myUid === partnerUid) return;
+  const readTs = Math.min(getServerNowMs() + 5000, Number(ts || getServerNowMs()));
+  try {
+    await set(ref(rtdb, `user_dm_inbox/${myUid}/${partnerUid}/lastReadAt`), readTs);
+    quotaStats.rtdbOps++;
+  } catch (_) {}
+}
+
+export async function sendDmMessage(senderInfo, partnerInfo, payload) {
+  const myUid = String(senderInfo?.uid || '').trim();
+  const partnerUid = String(partnerInfo?.uid || '').trim();
+  if (!myUid) throw new Error('Bạn cần đăng nhập để gửi tin nhắn.');
+  if (!partnerUid || partnerUid === myUid) throw new Error('Người nhận không hợp lệ.');
+
+  const roomId = makeDmRoomId(myUid, partnerUid);
+  const nowTs = getServerNowMs();
+  const uploaded = await uploadChatImages(`dm:${roomId}`, myUid, payload?.images, nowTs, roomId);
+  const rec = buildChatMessagePayload(senderInfo, payload, uploaded, nowTs);
+  const msgId = generateChatId('MSG');
+
+  await set(ref(rtdb, `dm_chats/${roomId}/${msgId}`), rec);
+  quotaStats.rtdbOps++;
+
+  const { lastText, lastKind } = summarizeChatPreview(rec);
+  const partnerThreadForMe = {
+    roomId,
+    partnerUid,
+    partnerUsername: safeChatUsername(partnerInfo.username),
+    partnerDisplayName: String(partnerInfo.displayName || partnerInfo.username || 'Thí sinh').trim().slice(0, 50) || 'Thí sinh',
+    partnerAvatarColor: String(partnerInfo.avatarColor || '#2563eb').trim().slice(0, 24),
+    partnerTotalPoints: Math.min(250000, Math.max(0, Number(Number(partnerInfo.totalPoints || 0).toFixed(2)))),
+    partnerSolvedCount: Math.min(2015, Math.max(0, Math.round(Number(partnerInfo.solvedCount || 0)))),
+    lastText,
+    lastKind,
+    lastSenderUid: myUid,
+    lastTs: nowTs,
+  };
+  const myThreadForPartner = {
+    roomId,
+    partnerUid: myUid,
+    partnerUsername: rec.username,
+    partnerDisplayName: rec.displayName,
+    partnerAvatarColor: rec.avatarColor,
+    partnerTotalPoints: rec.totalPoints,
+    partnerSolvedCount: rec.solvedCount,
+    lastText,
+    lastKind,
+    lastSenderUid: myUid,
+    lastTs: nowTs,
+  };
+
+  await Promise.all([
+    set(ref(rtdb, `user_dm_inbox/${myUid}/${partnerUid}/thread`), partnerThreadForMe),
+    set(ref(rtdb, `user_dm_inbox/${myUid}/${partnerUid}/lastReadAt`), nowTs),
+    set(ref(rtdb, `user_dm_inbox/${partnerUid}/${myUid}/thread`), myThreadForPartner),
+  ]);
+  quotaStats.rtdbOps += 3;
+
+  return { id: msgId, roomId, ...rec };
+}
+
+export async function deleteDmMessage(myUid, partnerUid, msgId, mediaIds = []) {
+  if (!myUid || !partnerUid || !msgId) return;
+  const roomId = makeDmRoomId(myUid, partnerUid);
+  await remove(ref(rtdb, `dm_chats/${roomId}/${msgId}`));
+  quotaStats.rtdbOps++;
+  for (const mid of (mediaIds || [])) {
+    if (mid) remove(ref(rtdb, `dm_media/${roomId}/${mid}`)).catch(() => {});
+  }
+}
+
+export async function toggleDmReaction(myUid, partnerUid, msgId, uid, emojiKey, currentlyActive) {
+  if (!myUid || !partnerUid || !msgId || !uid || !VALID_CHAT_REACTIONS.has(emojiKey)) return;
+  const roomId = makeDmRoomId(myUid, partnerUid);
+  const rRef = ref(rtdb, `dm_chats/${roomId}/${msgId}/reactions/${emojiKey}/${uid}`);
+  if (currentlyActive) await remove(rRef);
+  else await set(rRef, true);
+  quotaStats.rtdbOps++;
+}
+
+export async function fetchChatDirectoryUsers(forceRefresh = false) {
+  if (!forceRefresh && chatDirectoryCache && Date.now() - chatDirectoryCache.ts <= 5 * 60 * 1000) {
+    quotaStats.cacheHits++;
+    return chatDirectoryCache.items;
+  }
+  const snap = await get(ref(rtdb, 'public/leaderboard'));
+  quotaStats.rtdbOps++;
+  const items = [];
+  if (snap.exists()) {
+    snap.forEach((child) => {
+      const v = child.val();
+      if (v && v.username) {
+        items.push({
+          uid: child.key,
+          username: v.username,
+          displayName: v.displayName || v.username,
+          avatarColor: v.avatarColor || '#2563eb',
+          totalPoints: Number(v.totalPoints || 0),
+          solvedCount: Number(v.solvedCount || 0),
+        });
+      }
+    });
+  }
+  items.sort((a, b) => b.totalPoints - a.totalPoints);
+  chatDirectoryCache = { ts: Date.now(), items };
+  return items;
 }

@@ -328,11 +328,21 @@ function runSuiteJudge({ probCode, studentName, code, scoreMode }) {
         });
 
         let overall = ceLog ? 'CE' : 'AC';
+        let failVerdict = '';
         if (!ceLog) {
           for (const p of ['RTE', 'MLE', 'TLE', 'WA', 'NO_OUT']) {
-            if (foundNonAc.has(p)) { overall = p; break; }
+            if (foundNonAc.has(p)) { failVerdict = p; break; }
+          }
+          if (acTotal === suite.tests.length && suite.tests.length > 0) {
+            overall = 'AC';
+            earnedTotal = Number(suite.maxPoints);
+          } else if (earnedTotal > 0) {
+            overall = 'PARTIAL';
+          } else if (failVerdict) {
+            overall = failVerdict;
           }
         }
+        const finalEarned = Math.min(Number(suite.maxPoints), Number(earnedTotal.toFixed(2)));
 
         cleanup();
         resolve({
@@ -342,7 +352,7 @@ function runSuiteJudge({ probCode, studentName, code, scoreMode }) {
           examId: `CH${String(suite.chapter || 1).padStart(2, '0')}`,
           probCode: cleanProb,
           scoreMode: mode,
-          earnedPoints: Number(earnedTotal.toFixed(2)),
+          earnedPoints: finalEarned,
           maxPoints: Number(suite.maxPoints),
           verdict: overall,
           acTests: acTotal,
@@ -354,7 +364,8 @@ function runSuiteJudge({ probCode, studentName, code, scoreMode }) {
             code: cleanProb,
             title: cleanProb,
             status: ceLog ? 'CE' : 'OK',
-            earnedPoints: Number(earnedTotal.toFixed(2)),
+            failVerdict,
+            earnedPoints: finalEarned,
             maxPoints: Number(suite.maxPoints),
             compileLog: ceLog,
             subtasks: subtaskResults,
@@ -503,8 +514,9 @@ const server = http.createServer(async (req, res) => {
         return sendJson(req, res, 500, { error: 'Không nhận được kết quả chấm bài từ judge.exe' });
       }
 
-      // Compute summary verdict
+      // Compute summary verdict (emit PARTIAL when student earns partial subtask/test points!)
       let overallVerdict = 'AC';
+      let failVerdict = '';
       let maxCpuMs = 0;
       let maxMemMB = 0;
       let totalTests = 0;
@@ -524,8 +536,17 @@ const server = http.createServer(async (req, res) => {
           }
         }
         for (const p of priority) {
-          if (found.has(p)) { overallVerdict = p; break; }
+          if (found.has(p)) { failVerdict = p; break; }
         }
+        if (acTests === totalTests && totalTests > 0) {
+          overallVerdict = 'AC';
+          problem.earnedPoints = Number(problem.maxPoints);
+        } else if (Number(problem.earnedPoints || 0) > 0) {
+          overallVerdict = 'PARTIAL';
+        } else if (failVerdict) {
+          overallVerdict = failVerdict;
+        }
+        problem.failVerdict = failVerdict;
       }
 
       const record = {

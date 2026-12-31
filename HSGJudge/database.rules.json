@@ -54,22 +54,22 @@
             ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 50"
           },
           "totalPoints": {
-            ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 56000"
+            ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 91000"
           },
           "examPoints": {
             ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 100"
           },
           "roadmapPoints": {
-            ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 55000"
+            ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 90000"
           },
           "solvedCount": {
-            ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 1015 && newData.val() % 1 === 0"
+            ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 1515 && newData.val() % 1 === 0"
           },
           "examSolved": {
             ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 15 && newData.val() % 1 === 0"
           },
           "roadmapSolved": {
-            ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 1000 && newData.val() % 1 === 0"
+            ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 1500 && newData.val() % 1 === 0"
           },
           "currentStreak": {
             ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 5000 && newData.val() % 1 === 0"
@@ -103,7 +103,7 @@
         ".indexOn": ["username", "totalPoints"],
         "$uid": {
           ".write": "auth != null && ((auth.uid === $uid && newData.exists()) || auth.uid === 'keB3Fu3zTKf7uq0gDdrtDTsv3fS2' || root.child('admins').child(auth.uid).val() === true)",
-          ".validate": "newData.hasChildren(['username', 'displayName', 'updatedAt']) && ((auth.uid === 'keB3Fu3zTKf7uq0gDdrtDTsv3fS2' || root.child('admins').child(auth.uid).val() === true) || (newData.child('totalPoints').val() <= (newData.child('examPoints').exists() ? newData.child('examPoints').val() : 0) + (newData.child('roadmapPoints').exists() ? newData.child('roadmapPoints').val() : 0) + 0.05 && newData.child('solvedCount').val() <= (newData.child('examSolved').exists() ? newData.child('examSolved').val() : 0) + (newData.child('roadmapSolved').exists() ? newData.child('roadmapSolved').val() : 0) && ((!data.exists() && newData.child('totalPoints').val() === 0 && newData.child('roadmapPoints').val() === 0 && newData.child('examPoints').val() === 0 && newData.child('solvedCount').val() === 0 && newData.child('roadmapSolved').val() === 0 && newData.child('examSolved').val() === 0 && !newData.child('roadmapScores').exists() && !newData.child('roadmapDone').exists() && !newData.child('examScores').exists()) || (data.exists() && ((newData.child('totalPoints').val() <= (data.child('totalPoints').exists() ? data.child('totalPoints').val() : 0) + 0.01 && newData.child('roadmapPoints').val() <= (data.child('roadmapPoints').exists() ? data.child('roadmapPoints').val() : 0) + 0.01 && newData.child('examPoints').val() <= (data.child('examPoints').exists() ? data.child('examPoints').val() : 0) + 0.01 && newData.child('solvedCount').val() <= (data.child('solvedCount').exists() ? data.child('solvedCount').val() : 0) && newData.child('roadmapSolved').val() <= (data.child('roadmapSolved').exists() ? data.child('roadmapSolved').val() : 0) && newData.child('examSolved').val() <= (data.child('examSolved').exists() ? data.child('examSolved').val() : 0) && newData.child('totalSubs').val() <= (data.child('totalSubs').exists() ? data.child('totalSubs').val() : 0) && newData.child('acSubs').val() <= (data.child('acSubs').exists() ? data.child('acSubs').val() : 0)) || (newData.child('lastSubId').isString() && (!data.child('lastSubId').exists() || newData.child('lastSubId').val() !== data.child('lastSubId').val()) && root.child('public/submissions').child(newData.child('lastSubId').val()).child('uid').val() === auth.uid && root.child('public/submissions').child(newData.child('lastSubId').val()).child('ts').val() >= now - 90000 && newData.child('lastSubAt').val() === root.child('public/submissions').child(newData.child('lastSubId').val()).child('ts').val() && newData.child('totalSubs').val() <= (data.child('totalSubs').exists() ? data.child('totalSubs').val() : 0) + 1 && newData.child('acSubs').val() <= (data.child('acSubs').exists() ? data.child('acSubs').val() : 0) + (root.child('public/submissions').child(newData.child('lastSubId').val()).child('verdict').val() === 'AC' ? 1 : 0) && newData.child('roadmapPoints').val() <= (data.child('roadmapPoints').exists() ? data.child('roadmapPoints').val() : 0) + (root.child('public/submissions').child(newData.child('lastSubId').val()).child('kind').val() === 'roadmap' ? root.child('public/submissions').child(newData.child('lastSubId').val()).child('earnedPoints').val() + 0.05 : 0.01) && newData.child('examPoints').val() <= (data.child('examPoints').exists() ? data.child('examPoints').val() : 0) + (root.child('public/submissions').child(newData.child('lastSubId').val()).child('kind').val() === 'exam' ? root.child('public/submissions').child(newData.child('lastSubId').val()).child('earnedPoints').val() + 0.05 : 0.01) && newData.child('roadmapSolved').val() <= (data.child('roadmapSolved').exists() ? data.child('roadmapSolved').val() : 0) + (root.child('public/submissions').child(newData.child('lastSubId').val()).child('kind').val() === 'roadmap' && root.child('public/submissions').child(newData.child('lastSubId').val()).child('verdict').val() === 'AC' ? 1 : 0) && newData.child('examSolved').val() <= (data.child('examSolved').exists() ? data.child('examSolved').val() : 0) + (root.child('public/submissions').child(newData.child('lastSubId').val()).child('kind').val() === 'exam' && root.child('public/submissions').child(newData.child('lastSubId').val()).child('verdict').val() === 'AC' ? 1 : 0) && ((newData.child('totalPoints').val() <= (data.child('totalPoints').exists() ? data.child('totalPoints').val() : 0) + 0.01 && newData.child('solvedCount').val() <= (data.child('solvedCount').exists() ? data.child('solvedCount').val() : 0)) || (newData.child('lastAcAt').val() === root.child('public/submissions').child(newData.child('lastSubId').val()).child('ts').val() && (!data.child('lastAcAt').exists() || newData.child('lastAcAt').val() >= data.child('lastAcAt').val() + 10000)))))))))",
+          ".validate": "newData.hasChildren(['username', 'displayName', 'updatedAt']) && ((auth.uid === 'keB3Fu3zTKf7uq0gDdrtDTsv3fS2' || root.child('admins').child(auth.uid).val() === true) || (newData.child('totalPoints').val() <= (newData.child('examPoints').exists() ? newData.child('examPoints').val() : 0) + (newData.child('roadmapPoints').exists() ? newData.child('roadmapPoints').val() : 0) + 0.05 && newData.child('solvedCount').val() <= (newData.child('examSolved').exists() ? newData.child('examSolved').val() : 0) + (newData.child('roadmapSolved').exists() ? newData.child('roadmapSolved').val() : 0) && ((!data.exists() && newData.child('totalPoints').val() === 0 && newData.child('roadmapPoints').val() === 0 && newData.child('examPoints').val() === 0 && newData.child('solvedCount').val() === 0 && newData.child('roadmapSolved').val() === 0 && newData.child('examSolved').val() === 0 && !newData.child('roadmapScores').exists() && !newData.child('roadmapDone').exists() && !newData.child('examScores').exists()) || (data.exists() && ((newData.child('totalPoints').val() <= (data.child('totalPoints').exists() ? data.child('totalPoints').val() : 0) + 0.01 && newData.child('roadmapPoints').val() <= (data.child('roadmapPoints').exists() ? data.child('roadmapPoints').val() : 0) + 0.01 && newData.child('examPoints').val() <= (data.child('examPoints').exists() ? data.child('examPoints').val() : 0) + 0.01 && newData.child('solvedCount').val() <= (data.child('solvedCount').exists() ? data.child('solvedCount').val() : 0) && newData.child('roadmapSolved').val() <= (data.child('roadmapSolved').exists() ? data.child('roadmapSolved').val() : 0) && newData.child('examSolved').val() <= (data.child('examSolved').exists() ? data.child('examSolved').val() : 0) && newData.child('totalSubs').val() <= (data.child('totalSubs').exists() ? data.child('totalSubs').val() : 0) && newData.child('acSubs').val() <= (data.child('acSubs').exists() ? data.child('acSubs').val() : 0)) || (newData.child('lastSubId').isString() && (!data.child('lastSubId').exists() || newData.child('lastSubId').val() !== data.child('lastSubId').val()) && root.child('public/submissions').child(newData.child('lastSubId').val()).child('uid').val() === auth.uid && root.child('public/submissions').child(newData.child('lastSubId').val()).child('ts').val() >= now - 90000 && newData.child('lastSubAt').val() === root.child('public/submissions').child(newData.child('lastSubId').val()).child('ts').val() && newData.child('totalSubs').val() <= (data.child('totalSubs').exists() ? data.child('totalSubs').val() : 0) + 1 && newData.child('acSubs').val() <= (data.child('acSubs').exists() ? data.child('acSubs').val() : 0) + (root.child('public/submissions').child(newData.child('lastSubId').val()).child('verdict').val() === 'AC' ? 1 : 0) && newData.child('roadmapPoints').val() <= (data.child('roadmapPoints').exists() ? data.child('roadmapPoints').val() : 0) + (root.child('public/submissions').child(newData.child('lastSubId').val()).child('kind').val() === 'roadmap' ? root.child('public/submissions').child(newData.child('lastSubId').val()).child('earnedPoints').val() + 0.05 : 0.01) && newData.child('examPoints').val() <= (data.child('examPoints').exists() ? data.child('examPoints').val() : 0) + (root.child('public/submissions').child(newData.child('lastSubId').val()).child('kind').val() === 'exam' ? root.child('public/submissions').child(newData.child('lastSubId').val()).child('earnedPoints').val() + 0.05 : 0.01) && newData.child('roadmapSolved').val() <= (data.child('roadmapSolved').exists() ? data.child('roadmapSolved').val() : 0) + (root.child('public/submissions').child(newData.child('lastSubId').val()).child('kind').val() === 'roadmap' && root.child('public/submissions').child(newData.child('lastSubId').val()).child('verdict').val() === 'AC' ? 1 : 0) && newData.child('examSolved').val() <= (data.child('examSolved').exists() ? data.child('examSolved').val() : 0) + (root.child('public/submissions').child(newData.child('lastSubId').val()).child('kind').val() === 'exam' && root.child('public/submissions').child(newData.child('lastSubId').val()).child('verdict').val() === 'AC' ? 1 : 0) && ((newData.child('totalPoints').val() <= (data.child('totalPoints').exists() ? data.child('totalPoints').val() : 0) + 0.01 && newData.child('solvedCount').val() <= (data.child('solvedCount').exists() ? data.child('solvedCount').val() : 0)) || (newData.child('lastAcAt').val() === root.child('public/submissions').child(newData.child('lastSubId').val()).child('ts').val() && (!data.child('lastAcAt').exists() || newData.child('lastAcAt').val() >= data.child('lastAcAt').val() + 5000)))))))))",
           "username": {
             ".validate": "newData.isString() && newData.val().matches(/^[a-z0-9_]{3,24}$/) && (!data.exists() || data.val() === newData.val())"
           },
@@ -126,22 +126,22 @@
             ".validate": "newData.isString() && newData.val().length >= 10 && newData.val().length <= 40"
           },
           "totalPoints": {
-            ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 56000"
+            ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 91000"
           },
           "examPoints": {
             ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 100"
           },
           "roadmapPoints": {
-            ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 55000"
+            ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 90000"
           },
           "solvedCount": {
-            ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 1015 && newData.val() % 1 === 0"
+            ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 1515 && newData.val() % 1 === 0"
           },
           "examSolved": {
             ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 15 && newData.val() % 1 === 0"
           },
           "roadmapSolved": {
-            ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 1000 && newData.val() % 1 === 0"
+            ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 1500 && newData.val() % 1 === 0"
           },
           "totalSubs": {
             ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 100000 && newData.val() % 1 === 0"
@@ -238,9 +238,183 @@
           "probCode": { ".validate": "newData.isString() && newData.val().length <= 24" },
           "probName": { ".validate": "newData.isString() && newData.val().length <= 80" },
           "avatarColor": { ".validate": "newData.isString() && newData.val().length <= 24" },
-          "totalPoints": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 56000" },
-          "solvedCount": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 1015 && newData.val() % 1 === 0" },
+          "totalPoints": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 250000" },
+          "solvedCount": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 2015 && newData.val() % 1 === 0" },
           "lastSeen": { ".validate": "newData.isNumber() && newData.val() <= now + 60000" },
+          "$other": { ".validate": false }
+        }
+      },
+
+      "chat_config": {
+        ".read": true,
+        ".write": "auth != null && (auth.uid === 'keB3Fu3zTKf7uq0gDdrtDTsv3fS2' || root.child('admins').child(auth.uid).val() === true)",
+        "cloudinary": {
+          "cloudName": { ".validate": "newData.isString() && newData.val().matches(/^[a-z0-9_-]{2,64}$/)" },
+          "uploadPreset": { ".validate": "newData.isString() && newData.val().matches(/^[A-Za-z0-9_-]{2,80}$/)" },
+          "folder": { ".validate": "newData.isString() && newData.val().length <= 64" },
+          "updatedAt": { ".validate": "newData.isNumber()" },
+          "$other": { ".validate": false }
+        },
+        "$other": { ".validate": false }
+      },
+
+      "world_chat": {
+        ".read": true,
+        ".indexOn": ["ts", "uid"],
+        "$msgId": {
+          ".write": "auth != null && ((!data.exists() && newData.exists() && newData.child('uid').val() === auth.uid) || (data.exists() && !newData.exists() && (data.child('uid').val() === auth.uid || auth.uid === 'keB3Fu3zTKf7uq0gDdrtDTsv3fS2' || root.child('admins').child(auth.uid).val() === true)))",
+          ".validate": "$msgId.matches(/^MSG_[A-Za-z0-9_]{6,40}$/) && (!newData.exists() || (newData.hasChildren(['uid', 'username', 'displayName', 'ts']) && ((newData.child('text').isString() && newData.child('text').val().length > 0) || newData.child('imageUrls').exists() || newData.child('mediaIds').exists() || newData.child('attachType').exists())))",
+          "uid": { ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 128 && (!data.exists() ? newData.val() === auth.uid : newData.val() === data.val())" },
+          "username": { ".validate": "newData.isString() && newData.val().matches(/^[a-z0-9_]{3,24}$/) && (!data.exists() || newData.val() === data.val())" },
+          "displayName": { ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 50 && (!data.exists() || newData.val() === data.val())" },
+          "avatarColor": { ".validate": "newData.isString() && newData.val().length <= 24" },
+          "totalPoints": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 250000" },
+          "solvedCount": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 2015 && newData.val() % 1 === 0" },
+          "role": { ".validate": "newData.isString() && newData.val().matches(/^(student|admin)$/)" },
+          "text": { ".validate": "newData.isString() && newData.val().length <= 1500" },
+          "imageUrls": {
+            "$idx": {
+              ".validate": "$idx.matches(/^[0-3]$/) && newData.isString() && newData.val().length >= 15 && newData.val().length <= 500 && newData.val().beginsWith('https://res.cloudinary.com/')"
+            }
+          },
+          "mediaIds": {
+            "$idx": {
+              ".validate": "$idx.matches(/^[0-3]$/) && newData.isString() && newData.val().matches(/^MED_[A-Za-z0-9_]{6,40}$/)"
+            }
+          },
+          "mediaMeta": { ".validate": "newData.isString() && newData.val().length <= 2400" },
+          "attachType": { ".validate": "newData.isString() && newData.val().matches(/^(problem|map|code)$/)" },
+          "attachJson": { ".validate": "newData.isString() && newData.val().length <= 4000" },
+          "replyTo": {
+            "msgId": { ".validate": "newData.isString() && newData.val().length <= 48" },
+            "displayName": { ".validate": "newData.isString() && newData.val().length <= 50" },
+            "preview": { ".validate": "newData.isString() && newData.val().length <= 140" },
+            "$other": { ".validate": false }
+          },
+          "reactions": {
+            "$emoji": {
+              ".validate": "$emoji.matches(/^(like|heart|haha|fire|wow)$/)",
+              "$uid": {
+                ".write": "auth != null && auth.uid === $uid && root.child('public/world_chat').child($msgId).exists()",
+                ".validate": "!newData.exists() || newData.val() === true"
+              }
+            }
+          },
+          "ts": { ".validate": "newData.isNumber() && newData.val() <= now + 60000 && (!data.exists() || newData.val() === data.val())" },
+          "$other": { ".validate": false }
+        }
+      },
+
+      "chat_media": {
+        ".read": true,
+        "$mediaId": {
+          ".write": "auth != null && ((!data.exists() && newData.exists() && newData.child('uid').val() === auth.uid) || (data.exists() && !newData.exists() && (data.child('uid').val() === auth.uid || auth.uid === 'keB3Fu3zTKf7uq0gDdrtDTsv3fS2' || root.child('admins').child(auth.uid).val() === true)))",
+          ".validate": "$mediaId.matches(/^MED_[A-Za-z0-9_]{6,40}$/) && (!newData.exists() || newData.hasChildren(['uid', 'dataUrl', 'ts']))",
+          "uid": { ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 128" },
+          "dataUrl": { ".validate": "newData.isString() && newData.val().length >= 30 && newData.val().length <= 380000 && (newData.val().beginsWith('data:image/webp;base64,') || newData.val().beginsWith('data:image/jpeg;base64,') || newData.val().beginsWith('data:image/png;base64,') || newData.val().beginsWith('data:image/gif;base64,'))" },
+          "w": { ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 4096" },
+          "h": { ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 4096" },
+          "ts": { ".validate": "newData.isNumber() && newData.val() <= now + 60000" },
+          "$other": { ".validate": false }
+        }
+      }
+    },
+
+    "dm_chats": {
+      ".read": false,
+      ".write": false,
+      "$roomId": {
+        ".read": "auth != null && $roomId.matches(/^[A-Za-z0-9-]{6,64}__[A-Za-z0-9-]{6,64}$/) && ($roomId.beginsWith(auth.uid + '__') || $roomId.endsWith('__' + auth.uid))",
+        ".indexOn": ["ts"],
+        "$msgId": {
+          ".write": "auth != null && $roomId.matches(/^[A-Za-z0-9-]{6,64}__[A-Za-z0-9-]{6,64}$/) && ($roomId.beginsWith(auth.uid + '__') || $roomId.endsWith('__' + auth.uid)) && ((!data.exists() && newData.exists() && newData.child('uid').val() === auth.uid) || (data.exists() && !newData.exists() && data.child('uid').val() === auth.uid))",
+          ".validate": "$msgId.matches(/^MSG_[A-Za-z0-9_]{6,40}$/) && (!newData.exists() || (newData.hasChildren(['uid', 'username', 'displayName', 'ts']) && ((newData.child('text').isString() && newData.child('text').val().length > 0) || newData.child('imageUrls').exists() || newData.child('mediaIds').exists() || newData.child('attachType').exists())))",
+          "uid": { ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 128 && (!data.exists() ? newData.val() === auth.uid : newData.val() === data.val())" },
+          "username": { ".validate": "newData.isString() && newData.val().matches(/^[a-z0-9_]{3,24}$/) && (!data.exists() || newData.val() === data.val())" },
+          "displayName": { ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 50 && (!data.exists() || newData.val() === data.val())" },
+          "avatarColor": { ".validate": "newData.isString() && newData.val().length <= 24" },
+          "totalPoints": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 250000" },
+          "solvedCount": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 2015 && newData.val() % 1 === 0" },
+          "role": { ".validate": "newData.isString() && newData.val().matches(/^(student|admin)$/)" },
+          "text": { ".validate": "newData.isString() && newData.val().length <= 1500" },
+          "imageUrls": {
+            "$idx": {
+              ".validate": "$idx.matches(/^[0-3]$/) && newData.isString() && newData.val().length >= 15 && newData.val().length <= 500 && newData.val().beginsWith('https://res.cloudinary.com/')"
+            }
+          },
+          "mediaIds": {
+            "$idx": {
+              ".validate": "$idx.matches(/^[0-3]$/) && newData.isString() && newData.val().matches(/^MED_[A-Za-z0-9_]{6,40}$/)"
+            }
+          },
+          "mediaMeta": { ".validate": "newData.isString() && newData.val().length <= 2400" },
+          "attachType": { ".validate": "newData.isString() && newData.val().matches(/^(problem|map|code)$/)" },
+          "attachJson": { ".validate": "newData.isString() && newData.val().length <= 4000" },
+          "replyTo": {
+            "msgId": { ".validate": "newData.isString() && newData.val().length <= 48" },
+            "displayName": { ".validate": "newData.isString() && newData.val().length <= 50" },
+            "preview": { ".validate": "newData.isString() && newData.val().length <= 140" },
+            "$other": { ".validate": false }
+          },
+          "reactions": {
+            "$emoji": {
+              ".validate": "$emoji.matches(/^(like|heart|haha|fire|wow)$/)",
+              "$uid": {
+                ".write": "auth != null && auth.uid === $uid && ($roomId.beginsWith(auth.uid + '__') || $roomId.endsWith('__' + auth.uid)) && root.child('dm_chats').child($roomId).child($msgId).exists()",
+                ".validate": "!newData.exists() || newData.val() === true"
+              }
+            }
+          },
+          "ts": { ".validate": "newData.isNumber() && newData.val() <= now + 60000 && (!data.exists() || newData.val() === data.val())" },
+          "$other": { ".validate": false }
+        }
+      }
+    },
+
+    "dm_media": {
+      ".read": false,
+      ".write": false,
+      "$roomId": {
+        ".read": "auth != null && $roomId.matches(/^[A-Za-z0-9-]{6,64}__[A-Za-z0-9-]{6,64}$/) && ($roomId.beginsWith(auth.uid + '__') || $roomId.endsWith('__' + auth.uid))",
+        "$mediaId": {
+          ".write": "auth != null && $roomId.matches(/^[A-Za-z0-9-]{6,64}__[A-Za-z0-9-]{6,64}$/) && ($roomId.beginsWith(auth.uid + '__') || $roomId.endsWith('__' + auth.uid)) && ((!data.exists() && newData.exists() && newData.child('uid').val() === auth.uid) || (data.exists() && !newData.exists() && data.child('uid').val() === auth.uid))",
+          ".validate": "$mediaId.matches(/^MED_[A-Za-z0-9_]{6,40}$/) && (!newData.exists() || newData.hasChildren(['uid', 'dataUrl', 'ts']))",
+          "uid": { ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 128" },
+          "dataUrl": { ".validate": "newData.isString() && newData.val().length >= 30 && newData.val().length <= 380000 && (newData.val().beginsWith('data:image/webp;base64,') || newData.val().beginsWith('data:image/jpeg;base64,') || newData.val().beginsWith('data:image/png;base64,') || newData.val().beginsWith('data:image/gif;base64,'))" },
+          "w": { ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 4096" },
+          "h": { ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 4096" },
+          "ts": { ".validate": "newData.isNumber() && newData.val() <= now + 60000" },
+          "$other": { ".validate": false }
+        }
+      }
+    },
+
+    "user_dm_inbox": {
+      ".read": false,
+      ".write": false,
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid",
+        "$partnerUid": {
+          "thread": {
+            ".write": "auth != null && $uid !== $partnerUid && (auth.uid === $uid || auth.uid === $partnerUid) && newData.exists()",
+            ".validate": "newData.hasChildren(['roomId', 'partnerUid', 'partnerUsername', 'partnerDisplayName', 'lastText', 'lastSenderUid', 'lastTs']) && newData.child('partnerUid').val() === $partnerUid && (newData.child('roomId').val() === $uid + '__' + $partnerUid || newData.child('roomId').val() === $partnerUid + '__' + $uid)",
+            "roomId": { ".validate": "newData.isString() && newData.val().length >= 22 && newData.val().length <= 140" },
+            "partnerUid": { ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 128" },
+            "partnerUsername": { ".validate": "newData.isString() && newData.val().matches(/^[a-z0-9_]{3,24}$/)" },
+            "partnerDisplayName": { ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 50" },
+            "partnerAvatarColor": { ".validate": "newData.isString() && newData.val().length <= 24" },
+            "partnerTotalPoints": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 250000" },
+            "partnerSolvedCount": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 2015 && newData.val() % 1 === 0" },
+            "lastText": { ".validate": "newData.isString() && newData.val().length <= 160" },
+            "lastKind": { ".validate": "newData.isString() && newData.val().matches(/^(text|image|problem|map|code)$/)" },
+            "lastSenderUid": { ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 128 && (auth.uid === $uid || newData.val() === auth.uid)" },
+            "lastTs": { ".validate": "newData.isNumber() && newData.val() <= now + 60000" },
+            "$other": { ".validate": false }
+          },
+          "lastReadAt": {
+            ".write": "auth != null && auth.uid === $uid",
+            ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= now + 60000"
+          },
           "$other": { ".validate": false }
         }
       }
