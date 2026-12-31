@@ -1,3 +1,4 @@
+import {practicals,practicalKeys,type PracticalKey} from './schoolPracticals.ts';
 // Printed folios in Hóa học 10–12, Kết nối tri thức. Amounts are scaled for
 // the virtual stock and glassware. Each variant gets a separate open beaker.
 export type Grade = 10 | 11 | 12;
@@ -9,6 +10,7 @@ export interface BenchExperiment {
   equation: string;
   portions: Portion[];
   observe: string;
+  practical?: PracticalKey;
   gasMode?: import('../engine/gasEquilibrium').GasMode;
   conductivity?: boolean;
   heat?: number;
@@ -71,6 +73,7 @@ const drySalt = (grade: Grade, page: number) =>
     'Các ion bị giữ trong mạng tinh thể. Thử đèn rồi thêm nước để kiểm tra lại.',
   );
 export const benchExperiments: BenchExperiment[] = [
+  ...practicalKeys.map(practical=>({...practicals[practical],practical,portions:[]})),
   plate(
     10,
     38,

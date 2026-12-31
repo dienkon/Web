@@ -16,6 +16,8 @@ import { getGlassMaterials, getCeramicMaterials, createVesselLatheGeometry } fro
 import { RealisticLiquid } from '../../vfx/materials/liquid';
 import { Bubbles } from '../../vfx/particles';
 import { PourController } from '../../pour/controller/PourController';
+import {PracticalRack} from './PracticalRack';
+import {usePractical} from '../PracticalBench';
 import { GasRack } from './GasRack';
 import { useGasRig } from '../GasBench';
 import { ConductivityProbe, SchoolElectrodes } from './SchoolElectrodes';
@@ -513,8 +515,10 @@ export const Beaker = React.memo(function Beaker({ position, id }: { position: [
     }
   }, FRAME_ORDER.vesselPose);
 
+  const showPractical=usePractical(s=>s.id===id);
   const showGasRig = useGasRig(s=>s.id===id);
   if (!vessel) return null;
+  if(showPractical && !vessel.isShattered && !vessel.contents.length)return <PracticalRack position={position}/>;
   if (showGasRig && !vessel.isShattered && !vessel.contents.length) return <GasRack position={position}/>;
 
   return (

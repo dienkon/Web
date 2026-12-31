@@ -45,7 +45,7 @@ try {
       const book = page.getByRole("button", { name: /SGK Kết nối tri thức/ });
       await book.click();
       const rows = page.locator("[data-sgk-page]");
-      assert.equal(await rows.count(), 83);
+      assert.equal(await rows.count(), 109);
       if (process.env.SGK_GAS) {
         const run = process.env.SGK_GAS;
         await page

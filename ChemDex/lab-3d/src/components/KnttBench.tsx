@@ -1,3 +1,4 @@
+import { PracticalControls, mountPractical } from './PracticalBench';
 import { GasControls, mountGasRig } from './GasBench';
 import { connectCell, indicatorLamp } from '../engine/schoolCell';
 import { holdNail } from './NailControl';
@@ -54,6 +55,7 @@ function openSample(row: BenchExperiment) {
     return;
   }
   mountGasRig(id, row.gasMode);
+  mountPractical(id, row.practical);
   useTray.setState({ row, id });
   useAppStore.setState({ leftSidebarOpen: false, rightSidebarOpen: false, moveMode: false, mixError: null });
   get().setSimulationPaused(false);
@@ -65,8 +67,9 @@ export function useTrayVessel() {
   return useAppStore((s) => (id && s.vessels[id] && !s.vessels[id].isShattered ? id : null));
 }
 
+const ordered = [...benchExperiments].sort((a, b) => a.grade - b.grade || a.page - b.page);
 export function KnttBenchCatalog() {
-  return <KnttCatalog manual entries={benchExperiments} onChoose={openSample} />;
+  return <KnttCatalog manual entries={ordered} onChoose={openSample} />;
 }
 
 function pour(id: string, [formula, amount]: Portion) {
@@ -123,16 +126,26 @@ export function KnttTray() {
   const ph = useAppStore((s) => (s.vessels[id]?.volume_ml > 0 ? s.vessels[id].ph.toFixed(1) : null));
   const displaced = useAppStore(
     (s) =>
-      !!row?.gasMode &&
+      !!(row?.gasMode || row?.practical) &&
       (!!s.vessels[id]?.contents.length || !!s.vessels[id]?.isSealed || !!s.vessels[id]?.isLocked),
   );
   React.useEffect(() => {
-    if (row?.gasMode && (!available || displaced)) {
+    if ((row?.gasMode || row?.practical) && (!available || displaced)) {
+      mountPractical('');
       mountGasRig('');
       useTray.setState({ row: null, id: '' });
     }
   }, [available, displaced, row]);
   if (!row || !available) return null;
+  if (row.practical)
+    return (
+      <PracticalControls
+        close={() => {
+          mountPractical('');
+          useTray.setState({ row: null, id: '' });
+        }}
+      />
+    );
   if (row.gasMode)
     return (
       <GasControls

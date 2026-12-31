@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { BookOpen, Search } from 'lucide-react';
 import type { Grade } from '../data/knttBench';
 
-type Experiment = { grade: Grade; page: number; title: string; equation: string; keywords?: string };
+type Experiment = { grade: Grade; page: number; title: string; equation: string; practical?:string; keywords?: string };
 const normalize = (s: string) =>
   s
     .toLowerCase()
@@ -73,6 +73,7 @@ export function KnttCatalog<T extends Experiment>({
             {matches.map((row) => (
               <button
                 key={[row.grade, row.page, row.title, row.equation].join('/')}
+                data-practical-key={row.practical}
                 data-sgk-page={row.grade + '-' + row.page}
                 className="block w-full rounded-lg border border-slate-200 bg-white p-2.5 text-left hover:border-teal-600 hover:bg-teal-50"
                 onClick={(e) => onChoose(row, e.currentTarget)}

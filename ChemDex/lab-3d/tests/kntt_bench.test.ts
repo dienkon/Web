@@ -66,6 +66,11 @@ it("compares Mg in cold and heated water on the plate", async () => {
 it.each(benchExperiments)(
   "$grade p$page $title",
   async (row) => {
+    if (row.practical) {
+      const { practicals } = await import("../src/data/schoolPracticals");
+      expect(practicals[row.practical].title).toBe(row.title);
+      return;
+    }
     if (row.gasMode) {
       const mode = row.gasMode;
       const [a, b, c] = initialSamples(mode);
