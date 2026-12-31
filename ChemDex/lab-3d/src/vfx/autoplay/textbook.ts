@@ -23,6 +23,16 @@ export const palette = {
   copper: '#b95c37',
   silver: '#d6e1eb',
   straw: '#fff0ad',
+  paleBlue: '#afdcf3',
+  azure: '#71bbe7',
+  turquoise: '#39adc2',
+  blueBlack: '#20194c',
+  amber: '#e6a344',
+  crimson: '#fe2356',
+  sodium: '#ffce28',
+  vermilion: '#ff462e',
+  apple: '#91e450',
+  salmon: '#ff663d',
 };
 export type Tint = keyof typeof palette;
 export interface Sample {
@@ -43,6 +53,12 @@ export interface Sample {
   thin?: boolean;
   heat?: boolean;
   porousChar?: boolean;
+  nail?: boolean;
+  zinc?: boolean;
+  cross?: boolean;
+  deposit?: 'copper' | 'brown';
+  suspension?: 'fine' | 'gel' | 'cloud';
+  fill?: number;
   compressed?: boolean;
   floating?: boolean;
 }
@@ -67,7 +83,7 @@ const water: Sample = { liquid: 'clear' },
   bromine: Sample = { liquid: 'orange' },
   purple: Sample = { liquid: 'violet' },
   copperOH: Sample = { ...water, solid: 'blue' },
-  brick: Sample = { ...water, solid: 'brick' },
+  brick: Sample = { ...water, solid: 'brick', suspension: 'fine' },
   white: Sample = { ...water, solid: 'white' },
   steel: Sample = { ...water, metal: 'grey' };
 const gas = (bubbles = 8, sample: Sample = water): Sample => ({ ...sample, bubbles });
@@ -85,20 +101,15 @@ function study(
   return { grade, page, title, columns, stages, note, related };
 }
 const displacement = [
-  step('Đinh sắt sạch trong CuSO₄', { ...blue, metal: 'grey' }),
-  step('Sau vài phút', { liquid: 'blue', metal: 'copper' }),
-  step('Khi Cu²⁺ gần hết, nếu Fe dư', { liquid: 'mint', metal: 'copper' }),
+  step('Đinh sắt sạch trong CuSO₄', { ...blue, nail: true, metal: 'grey' }),
+  step('Sau vài phút', { liquid: 'turquoise', nail: true, metal: 'grey', deposit: 'copper' }),
+  step('Khi Cu²⁺ gần hết, nếu Fe dư', { liquid: 'mint', nail: true, metal: 'grey', deposit: 'copper' }),
 ];
 const ironNote =
   'Fe + Cu²⁺ → Fe²⁺ + Cu. Đồng đỏ nâu bám trên đinh. Màu xanh lam nhạt dần, có thể còn rõ nếu Cu²⁺ dư.';
 const conductivity = [
   step('Nối mạch thử', { solid: 'white' }, water, water),
-  step(
-    'So sánh đèn',
-    { solid: 'white', light: false },
-    { ...water, light: false },
-    { ...water, light: true },
-  ),
+  step('So sánh đèn', { solid: 'white', light: false }, { ...water, light: false }, { ...water, light: true }),
 ];
 const ions =
   'Trong tinh thể, các ion bị giữ ở nút mạng. Trong nước muối, ion chuyển động và mang điện. Đèn tắt chỉ cho thấy dòng quá nhỏ để thấy bằng mắt.';
@@ -158,6 +169,7 @@ export const studies: Study[] = [
     [
       step('Nước có phenolphthalein', water, water),
       step('Tiếp xúc kim loại', gas(14, { ...pink, metal: 'silver', floating: true }), steel),
+      step('Khi Na đã phản ứng hết', pink, steel),
     ],
     'Na nổi, chuyển động, giải phóng H₂ và tạo NaOH làm hồng chỉ thị. Mg có màng bảo vệ nên biến đổi rất chậm.',
     'na_h2o',
@@ -254,14 +266,24 @@ export const studies: Study[] = [
     'Tốc độ và nồng độ Na₂S₂O₃',
     ['0,05 M', '0,10 M', '0,30 M'],
     [
-      step('Cùng thể tích và nhiệt độ', water, water, water),
+      step(
+        'Cùng thể tích và nhiệt độ',
+        { ...water, cross: true },
+        { ...water, cross: true },
+        { ...water, cross: true },
+      ),
       step(
         'Thêm H₂SO₄ 0,5 M, cùng mốc quan sát',
-        water,
-        { liquid: 'cream' },
-        { liquid: 'straw', solid: 'yellow' },
+        { ...water, cross: true },
+        { liquid: 'cream', cross: true },
+        { liquid: 'straw', solid: 'cream', suspension: 'cloud', cross: true },
       ),
-      step('Để lâu hơn', { liquid: 'cream' }, { liquid: 'straw' }, { liquid: 'straw', solid: 'yellow' }),
+      step(
+        'Để lâu hơn',
+        { liquid: 'cream', cross: true },
+        { liquid: 'straw', solid: 'cream', suspension: 'cloud', cross: true },
+        { liquid: 'straw', solid: 'cream', suspension: 'cloud', cross: true },
+      ),
     ],
     'S₂O₃²⁻ + 2H⁺ → S↓ + SO₂ + H₂O. Lưu huỳnh phân tán làm mờ dấu quan sát nhanh hơn ở nồng độ cao. SO₂ độc.',
     'thiosulfate_acid_clock',
@@ -282,10 +304,7 @@ export const studies: Study[] = [
     98,
     'Diện tích bề mặt đá vôi',
     ['Viên', 'Đập nhỏ'],
-    [
-      step('Cùng khối lượng CaCO₃', white, white),
-      step('Cùng lượng HCl 0,5 M', gas(4, white), gas(16, white)),
-    ],
+    [step('Cùng khối lượng CaCO₃', white, white), step('Cùng lượng HCl 0,5 M', gas(4, white), gas(16, white))],
     'CaCO₃ + 2H⁺ → Ca²⁺ + CO₂↑ + H₂O. Đá đập nhỏ sủi mạnh hơn lúc đầu. Cùng lượng chất giới hạn thì lượng khí cuối cùng như nhau.',
     'caco3_hcl',
   ),
@@ -417,12 +436,7 @@ export const studies: Study[] = [
     'Nhiệt độ và thuỷ phân acetate',
     ['Đối chứng', 'Lạnh', 'Nóng'],
     [
-      step(
-        'CH₃COONa 0,5 M có phenolphthalein',
-        { liquid: 'blush' },
-        { liquid: 'blush' },
-        { liquid: 'blush' },
-      ),
+      step('CH₃COONa 0,5 M có phenolphthalein', { liquid: 'blush' }, { liquid: 'blush' }, { liquid: 'blush' }),
       step('So sánh như hình 1.3', { liquid: 'blush' }, water, pink),
     ],
     'CH₃COO⁻ + H₂O ⇌ CH₃COOH + OH⁻. Mẫu nóng hồng đậm hơn mẫu lạnh theo hình SGK. Độ đậm còn phụ thuộc chỉ thị và nhiệt độ.',
@@ -531,6 +545,7 @@ export const studies: Study[] = [
     ['Saccharose'],
     [
       step('Đường trắng', { solid: 'white' }),
+      step('Ngả hổ phách', { solid: 'amber' }),
       step('Sẫm dần', { solid: 'brown' }),
       step('Khối carbon xốp', { solid: 'black', heat: true, porousChar: true }),
     ],
@@ -542,7 +557,11 @@ export const studies: Study[] = [
     53,
     'Nhận biết sulfate',
     ['Na₂SO₄'],
-    [step('Ban đầu', water), step('Thêm BaCl₂', white)],
+    [
+      step('Ban đầu', water),
+      step('Thêm BaCl₂', { ...white, suspension: 'cloud' }),
+      step('Để lắng', { ...white, suspension: 'fine' }),
+    ],
     'Ba²⁺ + SO₄²⁻ → BaSO₄↓ trắng. Với mẫu lạ cần loại trừ ion gây nhiễu.',
     'bacl2_na2so4',
   ),
@@ -551,7 +570,10 @@ export const studies: Study[] = [
     64,
     'Chưng cất ethanol và nước',
     ['Bình đun', 'Bình hứng'],
-    [step('Ban đầu', water, {}), step('Hơi được ngưng tụ', gas(6, water), water)],
+    [
+      step('Ban đầu', water, { ...water, fill: 0 }),
+      step('Hơi được ngưng tụ', gas(6, { ...water, fill: 0.74 }), { ...water, fill: 0.32 }),
+    ],
     'Với rượu loãng, phần cất đầu giàu ethanol hơn hỗn hợp ban đầu. Nhiệt độ sôi phụ thuộc thành phần và áp suất. Bọt ở bình đun là hơi.',
   ),
   study(
@@ -770,10 +792,7 @@ export const studies: Study[] = [
     8,
     'Thuỷ phân ethyl acetate',
     ['H₂SO₄ 20%', 'NaOH 30%'],
-    [
-      step('Hai lớp ban đầu', layers, layers),
-      step('Sau cách thuỷ 60–70 °C', { ...layers, thin: true }, water),
-    ],
+    [step('Hai lớp ban đầu', layers, layers), step('Sau cách thuỷ 60–70 °C', { ...layers, thin: true }, water)],
     'Trong acid, phản ứng thuận nghịch nên lớp ester phía trên nhỏ đi. NaOH dư chuyển ester thành acetate và ethanol, tạo một pha.',
     'ethyl_acetate_saponification',
   ),
@@ -827,7 +846,7 @@ export const studies: Study[] = [
     29,
     'Hồ tinh bột và iodine',
     ['Tinh bột'],
-    [step('Hồ 1%', { liquid: 'white' }), step('Thêm iodine trong KI', { liquid: 'indigo' })],
+    [step('Hồ 1%', { liquid: 'white' }), step('Thêm iodine trong KI', { liquid: 'blueBlack' })],
     'Polyiodide trong cấu trúc xoắn amylose tạo màu xanh tím đậm. Đây là màu của hệ phân tán.',
     'i2_starch',
   ),
@@ -873,7 +892,7 @@ export const studies: Study[] = [
     ['FeCl₃', 'CuSO₄'],
     [
       step('Ban đầu', { liquid: 'gold' }, blue),
-      step('Thêm methylamine', { ...water, solid: 'brown' }, copperOH),
+      step('Thêm methylamine', { ...water, solid: 'brown', suspension: 'gel' }, copperOH),
       step('Thêm dư vào ống đồng', { ...water, solid: 'brown' }, deep),
     ],
     'Fe(OH)₃ nâu đỏ. Cu(OH)₂ xanh lam tan trong methylamine dư do tạo phức xanh đậm.',
@@ -913,7 +932,7 @@ export const studies: Study[] = [
     ['Zn + CuSO₄'],
     [
       step('Ban đầu', { ...blue, metal: 'grey' }),
-      step('Sau phản ứng với Zn dư', { ...water, metal: 'copper' }),
+      step('Sau phản ứng với Zn dư', { ...water, metal: 'grey', deposit: 'copper' }),
     ],
     'Zn + Cu²⁺ → Zn²⁺ + Cu. Đồng bám trên kẽm. Cả oxi hoá và khử diễn ra trên cùng thanh.',
     'zn_cuso4',
@@ -962,12 +981,12 @@ export const studies: Study[] = [
       'Điện phân ' + salt,
       ['Cathode (−)', 'Anode (+)'],
       [
+        step('Hai vùng trong cùng bình, điện cực trơ', { ...blue, metal: 'black' }, { ...blue, metal: 'black' }),
         step(
-          'Hai vùng trong cùng bình, điện cực trơ',
-          { ...blue, metal: 'black' },
-          { ...blue, metal: 'black' },
+          'Có dòng điện một chiều',
+          { liquid: 'paleBlue', metal: 'black', deposit: 'copper' },
+          gas(7, { liquid: 'paleBlue', metal: 'black' }),
         ),
-        step('Có dòng điện một chiều', { ...blue, metal: 'copper' }, gas(7, { ...blue, metal: 'black' })),
       ],
       'Cu²⁺ + 2e⁻ → Cu đỏ bám cathode. ' +
         (i ? 'Anode giải phóng O₂ và tạo H⁺.' : 'Trong điều kiện SGK, Cl⁻ bị oxi hoá tạo Cl₂ độc ở anode.') +
@@ -1034,8 +1053,8 @@ export const studies: Study[] = [
     'Ăn mòn điện hoá sắt',
     ['Đinh sắt'],
     [
-      step('Nước tiếp xúc không khí', steel),
-      step('Khoảng ba ngày', { ...water, metal: 'brown', solid: 'brown' }),
+      step('Nước tiếp xúc không khí', { ...steel, nail: true }),
+      step('Khoảng ba ngày', { ...water, nail: true, metal: 'grey', deposit: 'brown', solid: 'brown' }),
     ],
     'Sắt bị oxi hoá, oxygen hoà tan bị khử. Gỉ nâu đỏ là hỗn hợp sản phẩm ăn mòn, mức gỉ phụ thuộc môi trường.',
   ),
@@ -1045,8 +1064,12 @@ export const studies: Study[] = [
     'Bảo vệ sắt bằng kẽm',
     ['Đinh trần', 'Đinh nối Zn'],
     [
-      step('Nước máy', steel, steel),
-      step('Sau khoảng ba ngày', { ...water, metal: 'brown', solid: 'brown' }, steel),
+      step('Nước máy', { ...steel, nail: true }, { ...steel, nail: true, zinc: true }),
+      step(
+        'Sau khoảng ba ngày',
+        { ...water, nail: true, metal: 'grey', deposit: 'brown', solid: 'brown' },
+        { ...steel, nail: true, zinc: true },
+      ),
     ],
     'Zn tiếp xúc điện với Fe trong chất điện li bị oxi hoá ưu tiên. Đinh được bảo vệ gỉ chậm hơn.',
   ),
@@ -1063,6 +1086,7 @@ export const studies: Study[] = [
         gas(10, { ...steel, floating: true }),
         gas(16, { ...steel, floating: true, flame: 'lilac' }),
       ),
+      step('Khi kim loại đã phản ứng hết', water, water, water),
     ],
     '2M + 2H₂O → 2MOH + H₂↑. Li di chuyển chậm, Na thường nóng chảy thành giọt chạy nhanh. K có thể bốc cháy. Không có chỉ thị thì dung dịch vẫn không màu.',
     'li_h2o',
@@ -1075,7 +1099,13 @@ export const studies: Study[] = [
       ['Li', 'Na', 'K'],
       [
         step('Kim loại', { metal: 'grey' }, { metal: 'grey' }, { metal: 'grey' }),
-        step('Cháy', flame('red'), flame('gold'), flame('lilac')),
+        step('Cháy', flame('crimson'), flame('sodium'), flame('lilac')),
+        step(
+          'Sản phẩm minh hoạ',
+          { solid: 'white' },
+          { solid: i ? 'straw' : 'white' },
+          { solid: i ? 'yellow' : 'white' },
+        ),
       ],
       i
         ? 'Trong oxygen dư thường ưu tiên tạo Li₂O, Na₂O₂ và KO₂ tương ứng. Có thể thu được hỗn hợp sản phẩm.'
@@ -1087,7 +1117,10 @@ export const studies: Study[] = [
     112,
     'Thử màu ngọn lửa nhóm IA',
     ['LiCl', 'NaCl', 'KCl'],
-    [step('Trước khi thử', {}, {}, {}), step('Màu đặc trưng', flame('red'), flame('gold'), flame('lilac'))],
+    [
+      step('Ngọn lửa nền', flame('deep'), flame('deep'), flame('deep')),
+      step('Màu đặc trưng', flame('crimson'), flame('sodium'), flame('lilac')),
+    ],
     'Li đỏ tía, Na vàng, K tím nhạt. Vết sodium có thể che màu potassium.',
     'flame_k',
   ),
@@ -1097,8 +1130,8 @@ export const studies: Study[] = [
     'Màu ngọn lửa nhóm IIA',
     ['Ca', 'Sr', 'Ba'],
     [
-      step('Ban đầu', { metal: 'grey' }, { metal: 'grey' }, { metal: 'grey' }),
-      step('Màu đặc trưng', flame('orange'), flame('red'), flame('green')),
+      step('Ngọn lửa nền', flame('deep'), flame('deep'), flame('deep')),
+      step('Màu đặc trưng', flame('salmon'), flame('vermilion'), flame('apple')),
     ],
     'Calcium đỏ cam, strontium đỏ son và barium lục.',
     'flame_sr',
@@ -1110,7 +1143,7 @@ export const studies: Study[] = [
     ['CaCl₂', 'BaCl₂'],
     sulfate.map((s) => ({
       ...s,
-      samples: s.samples.map((v) => (s === sulfate[0] ? v : { ...v, liquid: 'blue' as const })),
+      samples: s.samples.map((v) => (s === sulfate[0] ? v : { ...v, liquid: 'paleBlue' as const })),
     })),
     sulfateNote + ' Màu xanh của Cu²⁺ từ CuSO₄ có thể rất nhạt.',
     'cuso4_bacl2',
@@ -1159,7 +1192,11 @@ export const studies: Study[] = [
     138,
     'AlCl₃ với NaOH',
     ['AlCl₃'],
-    [step('Ban đầu', water), step('Thêm ít NaOH', white), step('Mở rộng khi kiềm dư', water)],
+    [
+      step('Ban đầu', water),
+      step('Thêm ít NaOH', { ...white, suspension: 'gel' }),
+      step('Mở rộng khi kiềm dư', water),
+    ],
     'Al³⁺ + 3OH⁻ → Al(OH)₃↓ trắng dạng keo. Với kiềm dư, Al(OH)₃ + OH⁻ → [Al(OH)₄]⁻.',
     'alcl3_naoh_excess',
   ),

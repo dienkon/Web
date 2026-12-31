@@ -1,4 +1,4 @@
-import {charSurface} from './charSurface';
+import {charSurface,fitCharToGlass} from './charSurface';
 import {carbonColumn} from '../../science/carbonColumn';
 import React, {useEffect, useMemo, useRef} from 'react';
 import {useFrame} from '@react-three/fiber';
@@ -79,6 +79,10 @@ export function ColdLight({experiment:e}:{experiment:Pick<AutoExperiment,'sample
 export function PorousProduct({experiment:e}:{experiment:Pick<AutoExperiment,'sample'|'id'>}){
   const {floorY,maximumRadius,topY}=vesselInterior(e.sample.type);
   const width=Math.min(1,maximumRadius);
+  const vesselType=e.sample.type;
+  const limitAt=useMemo(()=> (height:number) =>
+    vesselInnerRadius(vesselType, Math.min(topY-floorY-.001, height+.001)), [vesselType,topY,floorY]);
+  const lastFit=useRef(-1);
   const root=useRef<THREE.Group>(null);
   const garden=e.id.startsWith('chemical_garden_');
   const copper=e.id==='chemical_garden_cuso4';
@@ -124,7 +128,11 @@ export function PorousProduct({experiment:e}:{experiment:Pick<AutoExperiment,'sa
     root.current.visible=mass>1e-7;
     if (!garden && !volcano) {
       const foam = carbonColumn(mass, e.sample.capacity_ml, maximumRadius, topY-floorY);
-      root.current.scale.set(foam.radius/.235,foam.height,foam.radius/.235);
+      if (mass>0 && (lastFit.current<0 || Math.abs(foam.height-lastFit.current)>.003)) {
+        fitCharToGlass(forms[0] as THREE.LatheGeometry,foam.radius,foam.height,limitAt);
+        lastFit.current=foam.height;
+      }
+      root.current.scale.set(foam.radius,foam.height,foam.radius);
       return;
     }
     const height=garden?Math.max(0,vesselLiquidSurfaceY(e.sample)-floorY-.02):.5;
@@ -133,10 +141,10 @@ export function PorousProduct({experiment:e}:{experiment:Pick<AutoExperiment,'sa
   });
   const radius=garden?.29:volcano?.45:.235;
   return <group ref={root} position-y={floorY+.001} visible={false}>
-    <mesh scale={[radius,.078,radius]} position-y={.012}>
+    {(garden || volcano) && <mesh scale={[radius,.078,radius]} position-y={.012}>
       <sphereGeometry args={[1,22,10,0,Math.PI*2,0,Math.PI/2]}/>
       <meshStandardMaterial roughness={1} color={garden?(copper?'#175d77':'#523984'):volcano?'#2f482b':'#151417'}/>
-    </mesh>
+    </mesh>}
     {forms.map((geometry,i)=><mesh key={i} geometry={geometry} renderOrder={garden ? 4 : 1}>
       <meshStandardMaterial color={garden?(copper?'#008eae':'#7656b0'):volcano?['#45713c','#385c30','#4a6839'][i%3]:'#ffffff'} vertexColors={!garden && !volcano}
         roughness={.92} side={THREE.DoubleSide} transparent={garden} opacity={garden ? .86 : 1}/>

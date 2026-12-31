@@ -237,7 +237,7 @@ export function chemicalNamesPlugin() {
     transform(source, id) {
       // The textbook uses the printed terminology. Blind element substitution
       // changes "oxi hoá" to "oxygen hoá" and colour names to metal names.
-      if (id.replaceAll('\\','/').endsWith('/vfx/autoplay/textbook.ts')) return;
+      if (id.replaceAll('\\','/').match(/\/vfx\/autoplay\/(?:textbook|observationPlans)\.ts$/)) return;
       if (id.includes('node_modules') || id.includes('?') || !/\.(?:[cm]?jsx?|tsx?|json)$/.test(id)) return;
       const code = id.endsWith('.json') ? JSON.stringify(chemicalData(JSON.parse(source))) : chemicalSource(source,id);
       return code===source ? null : {code,map:null};
