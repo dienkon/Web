@@ -67,7 +67,7 @@ export function KnttCatalog<T extends Experiment>({
             />
           </label>
           <p className="text-slate-600" role="status">
-            {matches.length} mục · {manual ? 'Chọn bài để mở cốc sạch trên bàn' : 'Chọn phản ứng để chạy tự động'}
+            {matches.length} mục · {manual ? 'Chọn bài để đặt dụng cụ lên bàn' : 'Chọn phản ứng để chạy tự động'}
           </p>
           <div className="max-h-[48dvh] overflow-y-auto space-y-1.5">
             {matches.map((row) => (

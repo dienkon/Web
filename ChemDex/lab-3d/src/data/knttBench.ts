@@ -9,6 +9,7 @@ export interface BenchExperiment {
   equation: string;
   portions: Portion[];
   observe: string;
+  gasMode?: import('../engine/gasEquilibrium').GasMode;
   conductivity?: boolean;
   heat?: number;
   electrolyte?: 'CuSO4' | 'CuCl2';
@@ -323,6 +324,21 @@ export const benchExperiments: BenchExperiment[] = [
       ['Dung dịch vẫn trong.', 'AgCl trắng.', 'AgBr vàng kem.', 'AgI vàng.'][i],
     ),
   ),
+  {
+    ...plate(11, 6, 'Cân bằng hydrogen và iodine', 'H₂(g) + I₂(g) ⇌ 2HI(g)', [],
+      'Ban đầu A (trái) chứa H₂ và I₂, B (phải) chứa HI. So màu tím của I₂ ở cùng nhiệt độ.'),
+    gasMode: 'iodine',
+  },
+  {
+    ...plate(11, 10, 'Nhiệt độ và cân bằng NO₂', '2NO₂(g) ⇌ N₂O₄(g)', [],
+      'Ống giữa ở 25 °C. Thay đổi nhiệt độ hai ống bên và so màu nâu đỏ của NO₂.'),
+    gasMode: 'thermal',
+  },
+  {
+    ...plate(11, 13, 'Nén hỗn hợp NO₂ và N₂O₄', '2NO₂(g) ⇌ N₂O₄(g)', [],
+      'Nén nhanh ở 25 °C. So màu ngay lúc nén với khi cân bằng trở lại.'),
+    gasMode: 'compression',
+  },
   plate(
     11,
     11,

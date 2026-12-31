@@ -1,3 +1,11 @@
+import {
+  advanceGas,
+  equilibriumAmount,
+  gasOpacity,
+  initialSamples,
+  nitrogenKc,
+  nitrogenTotal,
+} from "../src/engine/gasEquilibrium";
 import { connectCell, indicatorLamp } from "../src/engine/schoolCell";
 import { separatedLayers } from "../src/science/liquidLayers";
 import { beforeEach, expect, it } from "vitest";
@@ -58,6 +66,43 @@ it("compares Mg in cold and heated water on the plate", async () => {
 it.each(benchExperiments)(
   "$grade p$page $title",
   async (row) => {
+    if (row.gasMode) {
+      const mode = row.gasMode;
+      const [a, b, c] = initialSamples(mode);
+      const settle = (s: typeof a) => {
+        for (let i = 0; i < 300; i++) s = advanceGas(mode, s, 0.2);
+        expect(s.colored).toBeCloseTo(equilibriumAmount(mode, s), 6);
+        if (mode !== "iodine") {
+          const n2o4 = (nitrogenTotal - s.colored) / 2;
+          expect((n2o4 * s.volume) / s.colored ** 2).toBeCloseTo(
+            nitrogenKc(s.temperature),
+            5,
+          );
+        }
+        return s;
+      };
+      if (mode === "iodine") {
+        expect(gasOpacity(mode, a)).toBeGreaterThan(gasOpacity(mode, b));
+        const out = settle(a);
+        expect(out).toEqual(settle(b));
+        expect(((2 * (1 - out.colored)) / out.colored) ** 2).toBeCloseTo(50);
+      } else if (mode === "thermal") {
+        const cold = settle({ ...a, target: 5 }),
+          hot = settle({ ...c, target: 65 });
+        expect(gasOpacity(mode, cold)).toBeLessThan(gasOpacity(mode, b));
+        expect(gasOpacity(mode, hot)).toBeGreaterThan(gasOpacity(mode, b));
+        expect(settle({ ...hot, target: 25 })).toEqual(b);
+      } else {
+        const compressed = { ...a, volume: 25 };
+        const final = settle(compressed);
+        expect(gasOpacity(mode, compressed)).toBeGreaterThan(
+          gasOpacity(mode, final),
+        );
+        expect(gasOpacity(mode, final)).toBeGreaterThan(gasOpacity(mode, a));
+        expect(settle({ ...final, volume: 50 })).toEqual(a);
+      }
+      return;
+    }
     const status = [];
     for (const [f, n] of row.portions) {
       expect(

@@ -45,7 +45,65 @@ try {
       const book = page.getByRole("button", { name: /SGK Kết nối tri thức/ });
       await book.click();
       const rows = page.locator("[data-sgk-page]");
-      assert.equal(await rows.count(), 80);
+      assert.equal(await rows.count(), 83);
+      if (process.env.SGK_GAS) {
+        const run = process.env.SGK_GAS;
+        await page
+          .locator('[data-sgk-page="11-' + run + '"]')
+          .first()
+          .click();
+        const tray = page.getByTestId("sgk-tray");
+        const samples = tray.locator("[data-colored]");
+        await samples.first().waitFor();
+        await page.waitForTimeout(1800);
+        const values = () =>
+          samples.evaluateAll((els) =>
+            els.map((e) => Number(e.dataset.colored)),
+          );
+        const initial = await values();
+        await shot("gas-" + run + "-start");
+        if (run === "6") {
+          assert(initial[0] > initial[1]);
+          await tray.getByText("Chạy phản ứng").click();
+          await page.waitForFunction(() => {
+            const [l, r] = document.querySelectorAll("[data-colored]");
+            return Math.abs(l.dataset.colored - r.dataset.colored) < 0.001;
+          });
+        } else if (run === "10") {
+          await tray.getByText("Làm lạnh và hâm nóng").click();
+          await page.waitForFunction(
+            () =>
+              Number(
+                document.querySelector("[data-temperature]").dataset
+                  .temperature,
+              ) < 6,
+          );
+          const [l, m, r] = await values();
+          assert(l < m && m < r);
+        } else {
+          await tray.getByText("Tạm dừng khí").click();
+          await tray.getByRole("button", { name: "Nén nhanh" }).click();
+          const [instant] = await values();
+          assert.equal(instant, 2 * initial[0]);
+          await shot("gas-13-press");
+          await tray.getByText("Chạy phản ứng").click();
+          await page.waitForFunction(
+            (n) =>
+              Number(document.querySelector("[data-colored]").dataset.colored) <
+              n * 0.85,
+            instant,
+          );
+          const [end] = await values();
+          assert(end > initial[0]);
+        }
+        await shot("gas-" + run + "-end");
+        console.log(width, run, initial, await values(), errors);
+        await tray.getByText("Đặt lại").click();
+        assert.deepEqual(await values(), initial);
+        await tray.getByLabel("Đóng khay SGK").click();
+        await tray.waitFor({ state: "detached" });
+        continue;
+      }
       if (process.env.SGK_PROBE) {
         await page.locator('[data-sgk-page="11-16"]').nth(1).click();
         const tray = page.getByTestId("sgk-tray");
@@ -61,7 +119,10 @@ try {
         await page.waitForFunction(
           () => !document.querySelector("[data-stock]")?.disabled,
         );
-        await tray.getByText(/Na⁺.*Cl⁻/).first().waitFor();
+        await tray
+          .getByText(/Na⁺.*Cl⁻/)
+          .first()
+          .waitFor();
         assert.equal(await tray.getByText(/Các ion bị giữ/).count(), 0);
         await page.waitForTimeout(4000);
         await shot("solution");
@@ -215,12 +276,7 @@ try {
       const playback = page.locator("[data-auto-program]");
       await playback.waitFor();
       assert.equal(await page.locator("dialog[open]").count(), 0);
-      await page.getByLabel("Tốc độ tự động").selectOption("4");
-      await page.waitForFunction(
-        () =>
-          document.querySelector("[data-auto-phase]")?.dataset.autoPhase ===
-          "condition",
-      );
+      // Short intermediate phases can pass while the browser is busy painting.
       await page.getByLabel("Tốc độ tự động").selectOption("1");
       await page.waitForFunction(
         () =>

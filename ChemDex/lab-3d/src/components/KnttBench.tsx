@@ -1,3 +1,4 @@
+import { GasControls, mountGasRig } from './GasBench';
 import { connectCell, indicatorLamp } from '../engine/schoolCell';
 import { holdNail } from './NailControl';
 import React from 'react';
@@ -38,6 +39,7 @@ function openSample(row: BenchExperiment) {
       !v.contents.length &&
       v.volume_ml === 0 &&
       !v.schoolCell &&
+      !v.conductivityProbe &&
       !v.studioProgramId &&
       !v.heldByTongsId &&
       !v.id.startsWith('lesson_vessel_') &&
@@ -51,6 +53,7 @@ function openSample(row: BenchExperiment) {
     state.showToast('Cần thêm chỗ trống để đặt cốc mới.', 'warning');
     return;
   }
+  mountGasRig(id, row.gasMode);
   useTray.setState({ row, id });
   useAppStore.setState({ leftSidebarOpen: false, rightSidebarOpen: false, moveMode: false, mixError: null });
   get().setSimulationPaused(false);
@@ -118,7 +121,28 @@ export function KnttTray() {
   const precipitate = useAppStore((s) => s.vessels[id]?.precipitateSubstance);
   const last = useAppStore((s) => s.vessels[id]?.lastReactionId);
   const ph = useAppStore((s) => (s.vessels[id]?.volume_ml > 0 ? s.vessels[id].ph.toFixed(1) : null));
+  const displaced = useAppStore(
+    (s) =>
+      !!row?.gasMode &&
+      (!!s.vessels[id]?.contents.length || !!s.vessels[id]?.isSealed || !!s.vessels[id]?.isLocked),
+  );
+  React.useEffect(() => {
+    if (row?.gasMode && (!available || displaced)) {
+      mountGasRig('');
+      useTray.setState({ row: null, id: '' });
+    }
+  }, [available, displaced, row]);
   if (!row || !available) return null;
+  if (row.gasMode)
+    return (
+      <GasControls
+        row={row}
+        close={() => {
+          mountGasRig('');
+          useTray.setState({ row: null, id: '' });
+        }}
+      />
+    );
   const nail = row.portions.find(([f]) => f === 'Fe (nail)');
   const blocked = paused || busy || holding;
   return (
@@ -133,7 +157,8 @@ export function KnttTray() {
           className="inline-flex items-center gap-1 font-bold text-teal-800"
           onClick={() => get().focusVessel(id, true)}
         >
-          <Focus size={15} /> Hóa {row.grade} · tr. {row.page} · {saltInWater ? 'Dẫn điện · nước muối' : row.title}
+          <Focus size={15} /> Hóa {row.grade} · tr. {row.page} ·{' '}
+          {saltInWater ? 'Dẫn điện · nước muối' : row.title}
         </button>
         <span className="ml-auto tabular-nums">
           {ph && !nail && !row.electrolyte && !row.conductivity && 'pH ' + ph + ' · '}
@@ -305,7 +330,8 @@ export function KnttTray() {
       <p className="leading-relaxed break-words">
         {saltInWater ? (
           <>
-            <strong>NaCl(s) → Na⁺(aq) + Cl⁻(aq)</strong> · Các ion chuyển động tự do trong dung dịch nên nước muối dẫn điện.
+            <strong>NaCl(s) → Na⁺(aq) + Cl⁻(aq)</strong> · Các ion chuyển động tự do trong dung dịch nên nước
+            muối dẫn điện.
           </>
         ) : (
           <>
