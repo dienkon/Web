@@ -857,7 +857,8 @@ export function renderVirtualContestCardHtml(ctx) {
           }).join('')}
         </div>
       </div>
-      <div style="display:flex;gap:6px;align-items:center;">
+      <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
+        <button type="button" id="btnExportVcPdf" class="btn btn-sm btn-soft" title="Xuất toàn bộ Đề Tự Ghép ra file PDF A4">📄 Xuất PDF</button>
         <a href="#/problem/${active.problems[0].code}" class="btn btn-sm btn-primary">Tiếp tục làm →</a>
         <button type="button" id="btnEndVirtualContest" class="btn btn-sm">Kết thúc đề</button>
       </div>

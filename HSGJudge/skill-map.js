@@ -8,7 +8,7 @@
 //      * Auto-adaptive Compact Tier View for phones & touch devices
 // ============================================================================
 
-import { SKILL_TOPICS, SKILL_TOPICS_MAP } from './topics-catalog.js?v=20261230b';
+import { SKILL_TOPICS, SKILL_TOPICS_MAP } from './topics-catalog.js?v=20261231e';
 
 const MAP_WIDTH = 1220;
 const MAP_HEIGHT = 1255;
@@ -242,7 +242,7 @@ function renderTopicInspectorDrawer(inspector, ctx, stats, topicId, onJumpTopic,
           <span>Đã nắm vững lý thuyết &amp; mẫu code dạng <strong>${esc(t.shortName)}</strong></span>
         </label>
         <div class="sm-insp-cta-row">
-          ${nextUnsolved ? `<a href="#/problem/${nextUnsolved.code}" class="btn btn-primary btn-sm" style="flex:1;justify-content:center;">🚀 ${st.ac === 0 ? 'Bắt đầu' : 'Làm tiếp'}: ${nextUnsolved.code}</a>` : ''}
+          ${nextUnsolved ? `<a href="#/problem/${nextUnsolved.code}" class="btn btn-primary btn-sm" style="flex:1;justify-content:center;">🚀 ${st.ac === 0 ? 'Bắt đầu' : 'Làm tiếp'}: ${esc(nextUnsolved.alias || nextUnsolved.code)}</a>` : ''}
           <button type="button" id="btnSmRandomTopicProb" class="btn btn-sm btn-soft" title="Chọn ngẫu nhiên 1 bài chưa AC trong nhánh này">🎲 Ngẫu nhiên</button>
         </div>
         <button type="button" id="btnSmOpenInProblemset" class="btn btn-sm" style="width:100%;margin-top:7px;">
@@ -295,9 +295,9 @@ function renderTopicInspectorDrawer(inspector, ctx, stats, topicId, onJumpTopic,
                     <a href="#/problem/${p.code}" class="sm-prob-name">${ac ? '✅ ' : ''}${esc(p.name)}</a>
                   </div>
                   <div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap;margin-top:3px;">
-                    <span class="mono" style="font-size:11px;font-weight:700;color:var(--primary);">${esc(p.code)}</span>
+                    <span class="prob-alias-pill mono" style="font-size:10.5px;padding:1px 6px;">${esc(p.alias || p.code)}</span>
                     <span class="rate-pill ${p.tierClass}" style="padding:1px 6px;font-size:10.5px;"><span class="elo">${p.rating}</span></span>
-                    <span style="font-size:11px;color:var(--text-muted);">${esc(p.sourceLabel)}</span>
+                    ${p.sourceExam ? `<span class="source-exam-mini" title="${esc(p.sourceExam)}">📜 Đề Tỉnh</span>` : `<span style="font-size:11px;color:var(--text-muted);">${esc(p.sourceLabel)}</span>`}
                     ${bm ? '<span title="Đã lưu">⭐</span>' : ''}
                   </div>
                 </div>
@@ -320,7 +320,7 @@ function renderTopicInspectorDrawer(inspector, ctx, stats, topicId, onJumpTopic,
     const src = pool.length ? pool : st.problems;
     if (!src.length) return;
     const pick = src[Math.floor(Math.random() * src.length)];
-    ctx.showToast(`🎲 Gợi ý ngẫu nhiên: ${pick.code} — ${pick.name}`, 'info', 2200);
+    ctx.showToast(`🎲 Gợi ý ngẫu nhiên: ${pick.alias || pick.code} — ${pick.name}`, 'info', 2200);
     ctx.navigate(`#/problem/${pick.code}`);
   });
 
@@ -712,8 +712,8 @@ function renderChapterJourneyMap(host, ctx) {
       done += lDone;
       const lComplete = l.ready && probs.length > 0 && lDone === probs.length;
       return `
-        <a href="#/roadmap/${l.id}" class="sm-trail-lesson ${l.ready ? (lComplete ? 'done' : (lDone > 0 ? 'prog' : '')) : 'upcoming'}" title="Bài ${String(l.num).padStart(2, '0')}: ${esc(l.title)}">
-          <span class="mono">B${String(l.num).padStart(2, '0')}</span>
+        <a href="#/roadmap/${l.id}" class="sm-trail-lesson ${l.ready ? (lComplete ? 'done' : (lDone > 0 ? 'prog' : '')) : 'upcoming'}" title="Chuyên đề ${String(l.num).padStart(2, '0')}: ${esc(l.title)}">
+          <span class="mono">CĐ${String(l.num).padStart(2, '0')}</span>
           <span>${esc(l.title.length > 34 ? l.title.slice(0, 32) + '…' : l.title)}</span>
           ${l.ready ? `<span class="mono" style="margin-left:auto;font-weight:700;">${lDone}/${probs.length}</span>` : `<span style="margin-left:auto;">⏳</span>`}
         </a>`;
@@ -732,7 +732,7 @@ function renderChapterJourneyMap(host, ctx) {
             <div>
               <h3 style="margin:0;font-size:16px;color:var(--text-strong);">${esc(ch.title)}</h3>
               <div style="font-size:12px;color:var(--text-muted);margin-top:3px;">
-                Bài ${String(ch.lessonStart).padStart(2, '0')}–${String(ch.lessonEnd).padStart(2, '0')} · Rate ${esc(ch.ratingRange)}
+                Chuyên đề ${String(ch.lessonStart).padStart(2, '0')}–${String(ch.lessonEnd).padStart(2, '0')} · Rate ${esc(ch.ratingRange)}
               </div>
             </div>
             ${ch.ready

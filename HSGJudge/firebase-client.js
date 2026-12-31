@@ -720,8 +720,8 @@ function summarizeProfileMetrics(prof) {
       roadmapDone[k] = true;
       roadmapSolved++;
       if (!(k in roadmapScores)) {
-        roadmapScores[k] = 100;
-        roadmapPoints += 100;
+        roadmapScores[k] = 20;
+        roadmapPoints += 20;
       }
     }
   }
@@ -835,7 +835,12 @@ export async function syncLocalRoadmapToCloudProfile(userProfile, localProgress 
   for (const [k, v] of Object.entries(localProgress.done || {})) {
     if (ROADMAP_CODE_RE.test(k) && v) {
       roadmapDone[k] = true;
-      roadmapScores[k] = Math.max(Number(roadmapScores[k] || 0), 100);
+      const localSc = Math.min(100, Math.max(0, Number(localProgress.scores?.[k] || 0)));
+      if (localSc > 0) {
+        roadmapScores[k] = Math.max(Number(roadmapScores[k] || 0), localSc);
+      } else if (!(k in roadmapScores) || Number(roadmapScores[k]) <= 0) {
+        roadmapScores[k] = 20;
+      }
     }
   }
 
@@ -2364,4 +2369,258 @@ export async function adminUpdateAiAuditReview(subId, { reviewStatus, reviewNote
     quotaStats.rtdbOps++;
   } catch (_) {}
   return patch;
+}
+
+// --------------------- RTDB Realtime Online Presence (0 Firestore Reads!) ---------------------
+const VALID_PRESENCE_STATES = new Set(['coding', 'submitting', 'exam', 'standings', 'browsing', 'idle']);
+const PRESENCE_STALE_MS = 3 * 60 * 1000; // 3 minutes TTL
+const PRESENCE_LOCAL_KEY = 'hsgoj_presence_local_v1';
+
+let presenceRtdbAllowed = true;
+let presenceConnUnsub = null;
+let presenceHeartbeatId = null;
+let presenceLastPayload = null;
+let presenceActiveUid = null;
+let presenceBc = null;
+const presenceLocalListeners = new Set();
+
+function ensurePresenceChannel() {
+  if (presenceBc || typeof BroadcastChannel === 'undefined') return presenceBc;
+  try {
+    presenceBc = new BroadcastChannel('hsgoj_presence_v1');
+    presenceBc.onmessage = () => {
+      for (const fn of presenceLocalListeners) {
+        try { fn(); } catch (_) {}
+      }
+    };
+  } catch (_) {}
+  return presenceBc;
+}
+
+function readLocalPresenceMap() {
+  try {
+    const raw = localStorage.getItem(PRESENCE_LOCAL_KEY);
+    if (!raw) return {};
+    const parsed = JSON.parse(raw);
+    if (!parsed || typeof parsed !== 'object') return {};
+    const now = Date.now();
+    const clean = {};
+    for (const [k, v] of Object.entries(parsed)) {
+      if (v && Number(v.lastSeen || 0) > now - PRESENCE_STALE_MS) {
+        clean[k] = v;
+      }
+    }
+    return clean;
+  } catch (_) {
+    return {};
+  }
+}
+
+function writeLocalPresenceEntry(uid, payload) {
+  try {
+    const map = readLocalPresenceMap();
+    if (payload) map[uid] = payload;
+    else delete map[uid];
+    localStorage.setItem(PRESENCE_LOCAL_KEY, JSON.stringify(map));
+    ensurePresenceChannel()?.postMessage({ t: Date.now() });
+    for (const fn of presenceLocalListeners) {
+      try { fn(); } catch (_) {}
+    }
+  } catch (_) {}
+}
+
+function sanitizePresencePayload(userProfile, patch = {}) {
+  const username = normalizeUsername(userProfile?.username) || 'student';
+  const displayName = String(patch.displayName || userProfile?.displayName || username).trim().slice(0, 50) || username;
+  const st = VALID_PRESENCE_STATES.has(patch.state) ? patch.state : 'browsing';
+  const probCode = String(patch.probCode || '').trim().slice(0, 24);
+  const probName = String(patch.probName || '').trim().slice(0, 80);
+  const activity = String(
+    patch.activity ||
+    (probCode ? `Đang làm ${probCode}` : 'Đang trực tuyến')
+  ).trim().slice(0, 80) || 'Đang trực tuyến';
+  const avatarColor = String(patch.avatarColor || '#2563eb').trim().slice(0, 24);
+  const totalPoints = Math.min(250000, Math.max(0, Number(Number(patch.totalPoints || 0).toFixed(2))));
+  const solvedCount = Math.min(2015, Math.max(0, Math.round(Number(patch.solvedCount || 0))));
+
+  const out = {
+    username,
+    displayName,
+    activity,
+    state: st,
+    avatarColor,
+    totalPoints,
+    solvedCount,
+    lastSeen: Date.now(),
+  };
+  if (probCode) out.probCode = probCode;
+  if (probName) out.probName = probName;
+  return out;
+}
+
+async function writePresenceToRtdb(uid, payload) {
+  if (!uid || !payload || !presenceRtdbAllowed) return false;
+  try {
+    const pRef = ref(rtdb, `public/presence/${uid}`);
+    await set(pRef, payload);
+    quotaStats.rtdbOps++;
+    return true;
+  } catch (err) {
+    if (String(err?.code || err?.message || '').toLowerCase().includes('permission')) {
+      presenceRtdbAllowed = false;
+    }
+    return false;
+  }
+}
+
+export function startUserPresence(userProfile, initialPatch = {}) {
+  if (!userProfile || !userProfile.uid) return;
+  const uid = userProfile.uid;
+  presenceActiveUid = uid;
+  presenceLastPayload = sanitizePresencePayload(userProfile, initialPatch);
+  writeLocalPresenceEntry(uid, { uid, ...presenceLastPayload });
+
+  if (presenceConnUnsub) {
+    try { presenceConnUnsub(); } catch (_) {}
+    presenceConnUnsub = null;
+  }
+  if (presenceHeartbeatId) {
+    clearInterval(presenceHeartbeatId);
+    presenceHeartbeatId = null;
+  }
+
+  // Attach Firebase RTDB .info/connected + onDisconnect auto-cleanup
+  const connectedRef = ref(rtdb, '.info/connected');
+  presenceConnUnsub = onValue(connectedRef, async (snap) => {
+    if (snap.val() !== true || !presenceActiveUid || !presenceLastPayload) return;
+    if (!presenceRtdbAllowed) return;
+    const pRef = ref(rtdb, `public/presence/${presenceActiveUid}`);
+    try {
+      await onDisconnect(pRef).remove();
+      await writePresenceToRtdb(presenceActiveUid, { ...presenceLastPayload, lastSeen: Date.now() });
+    } catch (_) {}
+  }, () => {});
+
+  // Lightweight heartbeat every 50s while tab is active
+  presenceHeartbeatId = setInterval(() => {
+    if (!presenceActiveUid || !presenceLastPayload) return;
+    const refreshed = { ...presenceLastPayload, lastSeen: Date.now() };
+    presenceLastPayload = refreshed;
+    writeLocalPresenceEntry(presenceActiveUid, { uid: presenceActiveUid, ...refreshed });
+    if (presenceRtdbAllowed) {
+      writePresenceToRtdb(presenceActiveUid, refreshed).catch(() => {});
+    }
+  }, 50000);
+}
+
+export function updateUserPresence(userProfile, patch = {}) {
+  if (!userProfile || !userProfile.uid) return;
+  const uid = userProfile.uid;
+  const payload = sanitizePresencePayload(userProfile, {
+    ...(presenceLastPayload || {}),
+    ...patch,
+  });
+  presenceActiveUid = uid;
+  presenceLastPayload = payload;
+  writeLocalPresenceEntry(uid, { uid, ...payload });
+  if (presenceRtdbAllowed) {
+    writePresenceToRtdb(uid, payload).catch(() => {});
+  }
+}
+
+export async function stopUserPresence(uid) {
+  const targetUid = uid || presenceActiveUid;
+  if (presenceConnUnsub) {
+    try { presenceConnUnsub(); } catch (_) {}
+    presenceConnUnsub = null;
+  }
+  if (presenceHeartbeatId) {
+    clearInterval(presenceHeartbeatId);
+    presenceHeartbeatId = null;
+  }
+  presenceActiveUid = null;
+  presenceLastPayload = null;
+  if (targetUid) {
+    writeLocalPresenceEntry(targetUid, null);
+    if (presenceRtdbAllowed) {
+      try {
+        const pRef = ref(rtdb, `public/presence/${targetUid}`);
+        await onDisconnect(pRef).cancel().catch(() => {});
+        await remove(pRef);
+        quotaStats.rtdbOps++;
+      } catch (_) {}
+    }
+  }
+}
+
+export function subscribeOnlinePresence(callback) {
+  let rtdbItems = [];
+  let rtdbMode = 'rtdb';
+  const emitMerged = () => {
+    const now = Date.now();
+    const byUid = new Map();
+    for (const item of rtdbItems) {
+      if (item && item.uid && Number(item.lastSeen || 0) > now - PRESENCE_STALE_MS) {
+        byUid.set(item.uid, item);
+      }
+    }
+    const localMap = readLocalPresenceMap();
+    for (const [uid, item] of Object.entries(localMap)) {
+      const existing = byUid.get(uid);
+      if (!existing || Number(item.lastSeen || 0) > Number(existing.lastSeen || 0)) {
+        byUid.set(uid, { ...item, uid });
+      }
+    }
+    const list = Array.from(byUid.values());
+    const stateOrder = { exam: 0, submitting: 1, coding: 2, standings: 3, browsing: 4, idle: 5 };
+    list.sort((a, b) => {
+      const sa = stateOrder[a.state] ?? 9;
+      const sb = stateOrder[b.state] ?? 9;
+      if (sa !== sb) return sa - sb;
+      return Number(b.lastSeen || 0) - Number(a.lastSeen || 0);
+    });
+    callback(list, { mode: rtdbMode });
+  };
+
+  presenceLocalListeners.add(emitMerged);
+  ensurePresenceChannel();
+  const onStorage = (e) => {
+    if (e.key === PRESENCE_LOCAL_KEY) emitMerged();
+  };
+  window.addEventListener('storage', onStorage);
+
+  // Prune stale users every 30s
+  const pruneTimer = setInterval(emitMerged, 30000);
+
+  let unsubRtdb = () => {};
+  try {
+    const presRef = ref(rtdb, 'public/presence');
+    unsubRtdb = onValue(presRef, (snap) => {
+      quotaStats.rtdbOps++;
+      rtdbMode = 'rtdb';
+      const arr = [];
+      if (snap.exists()) {
+        snap.forEach((child) => {
+          arr.push({ uid: child.key, ...child.val() });
+        });
+      }
+      rtdbItems = arr;
+      emitMerged();
+    }, () => {
+      rtdbMode = 'fallback';
+      rtdbItems = [];
+      emitMerged();
+    });
+  } catch (_) {
+    rtdbMode = 'fallback';
+    emitMerged();
+  }
+
+  emitMerged();
+  return () => {
+    try { unsubRtdb(); } catch (_) {}
+    presenceLocalListeners.delete(emitMerged);
+    window.removeEventListener('storage', onStorage);
+    clearInterval(pruneTimer);
+  };
 }

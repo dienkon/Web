@@ -8,7 +8,7 @@
 //  - Visual Sample Diff Comparator & Problem Practice Stopwatch
 // ============================================================================
 
-import { SKILL_TOPICS, SKILL_TOPICS_MAP } from './topics-catalog.js?v=20261231a';
+import { SKILL_TOPICS, SKILL_TOPICS_MAP } from './topics-catalog.js?v=20261231e';
 
 const STORAGE_BOOKMARKS_KEY = 'hsgoj_bookmarks_v1';
 const STORAGE_NOTES_KEY = 'hsgoj_prob_notes_v1';
@@ -177,7 +177,7 @@ export function buildVerdictCoachHtml(rec, codeRaw, prob, nextProb, escapeHtml) 
               Mẹo: Ghi lại ý tưởng vào tab <strong>📝 Ghi chú</strong> hoặc đối chiếu với Code mẫu để tối ưu thêm!
             </div>
           </div>
-          ${nextProb ? `<a href="#/problem/${nextProb.code}" class="btn btn-sm btn-primary">➡ Bài tiếp theo: ${escapeHtml(nextProb.code)}</a>` : ''}
+          ${nextProb ? `<a href="#/problem/${nextProb.code}" class="btn btn-sm btn-primary">➡ Bài tiếp theo: ${escapeHtml(nextProb.alias || nextProb.code)}</a>` : ''}
         </div>
       </div>`;
   }
@@ -637,12 +637,12 @@ export function openCommandPalette(ctx) {
 
   const quickActions = [
     { kind: 'action', icon: '🗺', title: 'Mở Bản đồ Cây Kỹ Năng HSG (Skill Tree)', sub: '19 nhánh thuật toán trực quan', run: () => ctx.navigate('#/map') },
-    { kind: 'action', icon: '📋', title: 'Mở Danh sách Dạng bài & Checklist', sub: 'Lọc 782 bài theo 16 dạng thuật toán', run: () => ctx.openProblemsetChecklist() },
+    { kind: 'action', icon: '📋', title: 'Mở Danh sách Dạng bài & Checklist', sub: `Lọc ${catalog.allProblems.length} bài theo 16 dạng thuật toán`, run: () => ctx.openProblemsetChecklist() },
     { kind: 'action', icon: '🎲', title: 'Chọn ngẫu nhiên 1 bài phù hợp trình độ', sub: 'Chưa AC · Gần mức ELO hiện tại', run: () => ctx.pickRandomUnsolvedProblem() },
     { kind: 'action', icon: '📄', title: 'Cài đặt Code Mẫu Mặc Định (Lưu trên máy)', sub: 'Tùy chỉnh khung C++17 nạp sẵn cho mọi bài tập', run: () => ctx.openCustomTemplateSettings?.() },
     { kind: 'action', icon: '🧮', title: 'Mở Máy tính Độ phức tạp & Bộ nhớ C++', sub: 'Kiểm tra Big-O & MB theo giới hạn N', run: () => openComplexityCalculatorModal(ctx) },
     { kind: 'action', icon: '📖', title: 'Mở Sổ tay Tra cứu C++17 HSG', sub: 'Kiểu dữ liệu, công thức, STL, ASCII & phép Bit', run: () => openHsgHandbookModal(ctx, 'cheatsheet') },
-    { kind: 'action', icon: '🎯', title: 'Tự ghép Đề thi thử bấm giờ (Virtual Contest)', sub: 'Bốc ngẫu nhiên 3–4 bài theo độ khó từ 782 bài', run: () => ctx.navigate('#/contests') },
+    { kind: 'action', icon: '🎯', title: 'Tự ghép Đề thi thử bấm giờ (Virtual Contest)', sub: `Bốc ngẫu nhiên 3–4 bài theo độ khó từ ${catalog.allProblems.length} bài`, run: () => ctx.navigate('#/contests') },
     { kind: 'action', icon: '⭐', title: 'Xem các bài tập đã lưu (Bookmarks)', sub: `${bookmarksCache.size} bài đã đánh dấu ôn lại`, run: () => ctx.openProblemsetBookmarks() },
     { kind: 'action', icon: '🌗', title: 'Chuyển giao diện Sáng / Tối', sub: 'Đổi nhanh theme Light / Dracula Dark', run: () => document.getElementById('btnThemeToggle')?.click() },
   ];
@@ -683,23 +683,25 @@ export function openCommandPalette(ctx) {
           });
         }
       }
-      // 3. Matching problems (code exact/prefix matches ranked first!)
+      // 3. Matching problems (alias & code exact/prefix matches ranked first!)
       const probMatches = [];
       for (const p of catalog.allProblems) {
         const codeL = p.code.toLowerCase();
-        if (codeL === q) probMatches.push({ p, rank: 0 });
-        else if (codeL.startsWith(q)) probMatches.push({ p, rank: 1 });
+        const aliasL = (p.alias || p.code).toLowerCase();
+        if (aliasL === q || codeL === q) probMatches.push({ p, rank: 0 });
+        else if (aliasL.startsWith(q) || codeL.startsWith(q)) probMatches.push({ p, rank: 1 });
         else if (p.name.toLowerCase().includes(q)) probMatches.push({ p, rank: 2 });
         else if (p.searchHay.includes(q)) probMatches.push({ p, rank: 3 });
       }
       probMatches.sort((a, b) => a.rank - b.rank || a.p.rating - b.p.rating);
       for (const { p } of probMatches.slice(0, 22)) {
         const ac = ctx.isProblemSolved(p.code);
+        const dc = p.alias || p.code;
         results.push({
           kind: 'problem',
-          icon: ac ? '✅' : (p.kind === 'exam' ? '📝' : '📘'),
-          title: `${p.code} — ${p.name}`,
-          sub: `${p.sourceLabel} · Rate ${p.rating} · ${(p.tags || []).slice(0, 3).join(', ')}`,
+          icon: ac ? '✅' : (p.sourceExam ? '📜' : (p.kind === 'exam' ? '📝' : '📘')),
+          title: `${dc} — ${p.name}`,
+          sub: `${p.sourceExam ? `${p.sourceExam} · ` : `${p.sourceLabel} · `}Rate ${p.rating} · ${(p.tags || []).slice(0, 3).join(', ')}`,
           badge: ac ? 'AC' : String(p.rating),
           run: () => ctx.navigate(`#/problem/${p.code}`),
         });

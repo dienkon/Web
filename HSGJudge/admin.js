@@ -1601,7 +1601,8 @@ function renderInspRoadmapTab(body, stu, pub) {
       for (const p of (l.problems || [])) {
         tot++;
         const sc = Number(rmScores[p.code] || 0);
-        if (rmDone[p.code] || sc >= 99.9) ac++;
+        const maxP = Number(p.points || 100);
+        if (rmDone[p.code] || sc >= maxP - 1e-6) ac++;
         else if (sc > 0) partial++;
         pts += sc;
       }
@@ -1628,7 +1629,8 @@ function renderInspRoadmapTab(body, stu, pub) {
   const attempted = [];
   for (const [code, entry] of (ctx.state.roadmapProblemsMap || new Map()).entries()) {
     const sc = Number(rmScores[code] || 0);
-    const done = Boolean(rmDone[code] || sc >= 99.9);
+    const maxP = Number(entry.meta?.points || 100);
+    const done = Boolean(rmDone[code] || sc >= maxP - 1e-6);
     if (!done && sc <= 0) continue;
     if (adminState.inspectRmChapter !== 'ALL' && entry.chapter.id !== adminState.inspectRmChapter) continue;
     if (adminState.inspectRmStatus === 'DONE' && !done) continue;
@@ -1695,10 +1697,14 @@ function renderInspRoadmapTab(body, stu, pub) {
       </div>
       ${attempted.length ? `
         <div class="solved-wall">
-          ${attempted.map(a => `
-            <a href="#/problem/${a.code}" class="solved-chip ${a.done ? '' : 'partial'} adm-prob-jump" title="${esc(a.meta.name || a.code)} (${a.chapter.id} · ${a.lesson.id}): ${a.sc.toFixed(0)}/100đ">
-              ${a.done ? '✓' : '◐'} ${a.code}${!a.done ? ` (${a.sc.toFixed(0)}đ)` : ''}
-            </a>`).join('')}
+          ${attempted.map(a => {
+            const maxP = Number(a.meta?.points || 100);
+            const dc = a.meta?.alias || a.code;
+            return `
+            <a href="#/problem/${a.code}" class="solved-chip ${a.done ? '' : 'partial'} adm-prob-jump" title="${esc(a.meta.name || dc)} (${a.chapter.id} · ${a.lesson.id}): ${a.sc.toFixed(a.sc % 1 ? 1 : 0)}/${maxP}đ">
+              ${a.done ? '✓' : '◐'} ${esc(dc)}${!a.done ? ` (${a.sc.toFixed(0)}/${maxP}đ)` : ''}
+            </a>`;
+          }).join('')}
         </div>
       ` : `<p style="color:var(--text-muted);font-size:13px;margin:0;">Chưa có bài Lộ trình nào khớp bộ lọc.</p>`}
     </div>

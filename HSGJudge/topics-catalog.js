@@ -390,6 +390,8 @@ export function buildUnifiedProblemCatalog(exams = [], roadmapData = null) {
 
       allProblems.push({
         code: p.code,
+        alias: p.alias || p.code,
+        sourceExam: p.sourceExam || '',
         name: p.name,
         kind: 'exam',
         sourceLabel: `Đề ${ex.num} · B${idx + 1}`,
@@ -438,9 +440,11 @@ export function buildUnifiedProblemCatalog(exams = [], roadmapData = null) {
         const diffKey = p.rating <= 1150 ? 'easy' : (p.rating <= 1550 ? 'med' : 'hard');
         allProblems.push({
           code: p.code,
+          alias: p.alias || p.code,
+          sourceExam: p.sourceExam || '',
           name: p.name,
           kind: 'roadmap',
-          sourceLabel: `C${String(ch.num).padStart(2, '0')} · Bài ${String(les.num).padStart(2, '0')}`,
+          sourceLabel: `C${String(ch.num).padStart(2, '0')} · CĐ ${String(les.num).padStart(2, '0')}`,
           examId: ch.id,
           chapterId: ch.id,
           chapterNum: ch.num,
@@ -461,7 +465,7 @@ export function buildUnifiedProblemCatalog(exams = [], roadmapData = null) {
           tags,
           topicIds,
           primaryTopicId,
-          searchHay: `${p.code} ${p.name} ${p.shortDesc || ''} bài ${les.num} ${les.id} ${les.title} ${ch.id} ${ch.title} ${p.tier || ''} ${p.rating} ${tags.join(' ')} ${topicIds.map(id => SKILL_TOPICS_MAP.get(id)?.name || '').join(' ')}`.toLowerCase(),
+          searchHay: `${p.code} ${p.alias || ''} ${p.sourceExam || ''} ${p.name} ${p.shortDesc || ''} chuyên đề ${les.num} bài ${les.num} ${les.id} ${les.title} ${ch.id} ${ch.title} ${p.tier || ''} ${p.rating} ${tags.join(' ')} ${topicIds.map(id => SKILL_TOPICS_MAP.get(id)?.name || '').join(' ')}`.toLowerCase(),
         });
       }
     }
