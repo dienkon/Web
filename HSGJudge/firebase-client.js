@@ -93,6 +93,37 @@ export const auth = getAuth(app);
 export const db = getFirestore(app);
 export const rtdb = getDatabase(app);
 
+// Sync live Firebase server clock offset (0 quota cost) so anti-backdate rules never trip on PC clock skew
+let serverTimeOffsetMs = 0;
+try {
+  onValue(ref(rtdb, '.info/serverTimeOffset'), (snap) => {
+    const off = Number(snap.val());
+    if (Number.isFinite(off)) serverTimeOffsetMs = off;
+  }, () => {});
+} catch (_) {}
+
+export function getServerNowMs() {
+  return Date.now() + serverTimeOffsetMs;
+}
+
+export async function computeCodeSha256Hex(code) {
+  const text = String(code || '');
+  try {
+    if (typeof crypto !== 'undefined' && crypto.subtle && typeof TextEncoder !== 'undefined') {
+      const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
+      return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('').slice(0, 32);
+    }
+  } catch (_) {}
+  let h1 = 0x811c9dc5;
+  let h2 = 0x9e3779b9;
+  for (let i = 0; i < text.length; i++) {
+    const c = text.charCodeAt(i);
+    h1 = Math.imul(h1 ^ c, 0x01000193) >>> 0;
+    h2 = Math.imul(h2 ^ (c + i), 0x85ebca6b) >>> 0;
+  }
+  return h1.toString(16).padStart(8, '0') + h2.toString(16).padStart(8, '0');
+}
+
 export const SUBMISSIONS_PAGE_SIZE = 20;
 export const SUBMISSIONS_MAX_LOADED = 200;
 
@@ -100,6 +131,7 @@ export const SUBMISSIONS_MAX_LOADED = 200;
 const userProfileCache = new Map();
 const publicProfileCache = new Map(); // uid -> { ts, data }
 const editorialMemCache = new Map();
+const roadmapSolutionCache = new Map(); // probCode -> codeCpp
 const submissionCodeCache = new Map();
 const adminUserSubsCache = new Map(); // uid -> { ts, items }
 
@@ -478,45 +510,44 @@ export async function registerWithUsername(usernameRaw, password, displayNameRaw
   await setDoc(doc(db, 'users', cred.user.uid), profile);
   trackFsWrite('users', 1, `register:${username}`);
 
-  const nowTs = Date.now();
-  await Promise.all([
-    set(ref(rtdb, `public/leaderboard/${cred.user.uid}`), {
-      username,
-      displayName,
-      totalPoints: 0,
-      examPoints: 0,
-      roadmapPoints: 0,
-      solvedCount: 0,
-      examSolved: 0,
-      roadmapSolved: 0,
-      currentStreak: 0,
-      maxStreak: 0,
-      totalSubs: 0,
-      acSubs: 0,
-      avatarColor: '#2563eb',
-      updatedAt: nowTs,
-    }),
-    set(ref(rtdb, `public/profiles/${cred.user.uid}`), {
-      username,
-      displayName,
-      bio: '',
-      school: '',
-      targetGoal: 'Chinh phục Giải HSG Tin học THPT',
-      avatarColor: '#2563eb',
-      joinedAt: nowIso,
-      totalPoints: 0,
-      examPoints: 0,
-      roadmapPoints: 0,
-      solvedCount: 0,
-      examSolved: 0,
-      roadmapSolved: 0,
-      totalSubs: 0,
-      acSubs: 0,
-      currentStreak: 0,
-      maxStreak: 0,
-      updatedAt: nowTs,
-    }),
-  ]);
+  const nowTs = getServerNowMs();
+  // Write public/profiles FIRST so RTDB leaderboard mirror rule sees the profile immediately!
+  await set(ref(rtdb, `public/profiles/${cred.user.uid}`), {
+    username,
+    displayName,
+    bio: '',
+    school: '',
+    targetGoal: 'Chinh phục Giải HSG Tin học THPT',
+    avatarColor: '#2563eb',
+    joinedAt: nowIso,
+    totalPoints: 0,
+    examPoints: 0,
+    roadmapPoints: 0,
+    solvedCount: 0,
+    examSolved: 0,
+    roadmapSolved: 0,
+    totalSubs: 0,
+    acSubs: 0,
+    currentStreak: 0,
+    maxStreak: 0,
+    updatedAt: nowTs,
+  });
+  await set(ref(rtdb, `public/leaderboard/${cred.user.uid}`), {
+    username,
+    displayName,
+    totalPoints: 0,
+    examPoints: 0,
+    roadmapPoints: 0,
+    solvedCount: 0,
+    examSolved: 0,
+    roadmapSolved: 0,
+    currentStreak: 0,
+    maxStreak: 0,
+    totalSubs: 0,
+    acSubs: 0,
+    avatarColor: '#2563eb',
+    updatedAt: nowTs,
+  });
   quotaStats.rtdbOps += 2;
 
   const fullProfile = { uid: cred.user.uid, ...profile };
@@ -725,10 +756,10 @@ function summarizeProfileMetrics(prof) {
       }
     }
   }
-  roadmapPoints = Math.min(250000, Number(roadmapPoints.toFixed(2)));
+  roadmapPoints = Math.min(55000, Number(roadmapPoints.toFixed(2)));
 
-  const totalPoints = Math.min(250000, Number((examPoints + roadmapPoints).toFixed(2)));
-  const solvedCount = Math.min(2015, examSolved + roadmapSolved);
+  const totalPoints = Math.min(56000, Number((examPoints + roadmapPoints).toFixed(2)));
+  const solvedCount = Math.min(1015, examSolved + roadmapSolved);
   const { currentStreak, maxStreak } = computeActivityStreaks(prof.activity || {});
 
   return {
@@ -739,7 +770,7 @@ function summarizeProfileMetrics(prof) {
     roadmapPoints,
     totalPoints,
     examSolved: Math.min(15, examSolved),
-    roadmapSolved: Math.min(2000, roadmapSolved),
+    roadmapSolved: Math.min(1000, roadmapSolved),
     solvedCount,
     currentStreak,
     maxStreak,
@@ -756,13 +787,14 @@ export async function updateMyPublicProfileMeta(userProfile, metaPatch = {}) {
   const school = String(metaPatch.school ?? existing.school ?? '').trim().slice(0, 80);
   const targetGoal = String(metaPatch.targetGoal ?? existing.targetGoal ?? '').trim().slice(0, 80);
   const avatarColor = String(metaPatch.avatarColor || existing.avatarColor || '#2563eb').trim().slice(0, 24);
-  const nowTs = Date.now();
+  const nowTs = getServerNowMs();
 
-  const mergedExamScores = { ...(existing.examScores || {}), ...(userProfile.bestScores || {}) };
+  // Keep existing verified server scores strictly intact during profile metadata edits (never mutate scores without a submission!)
+  const existingExamScores = { ...(existing.examScores || {}) };
   const metrics = summarizeProfileMetrics({
     ...existing,
-    examScores: mergedExamScores,
-    _examAc: userProfile.acProblems || {},
+    examScores: existingExamScores,
+    _examAc: {},
   });
 
   const nextProfile = {
@@ -773,18 +805,21 @@ export async function updateMyPublicProfileMeta(userProfile, metaPatch = {}) {
     targetGoal,
     avatarColor,
     joinedAt: existing.joinedAt || userProfile.createdAt || new Date().toISOString(),
-    totalPoints: metrics.totalPoints,
-    examPoints: metrics.examPoints,
-    roadmapPoints: metrics.roadmapPoints,
-    solvedCount: metrics.solvedCount,
-    examSolved: metrics.examSolved,
-    roadmapSolved: metrics.roadmapSolved,
+    totalPoints: Number(existing.totalPoints ?? metrics.totalPoints),
+    examPoints: Number(existing.examPoints ?? metrics.examPoints),
+    roadmapPoints: Number(existing.roadmapPoints ?? metrics.roadmapPoints),
+    solvedCount: Number(existing.solvedCount ?? metrics.solvedCount),
+    examSolved: Number(existing.examSolved ?? metrics.examSolved),
+    roadmapSolved: Number(existing.roadmapSolved ?? metrics.roadmapSolved),
     totalSubs: Number(existing.totalSubs || 0),
     acSubs: Number(existing.acSubs || 0),
     currentStreak: metrics.currentStreak,
     maxStreak: Math.max(Number(existing.maxStreak || 0), metrics.maxStreak),
     updatedAt: nowTs,
   };
+  if (existing.lastSubId) nextProfile.lastSubId = existing.lastSubId;
+  if (Number(existing.lastSubAt || 0) > 0) nextProfile.lastSubAt = Number(existing.lastSubAt);
+  if (Number(existing.lastAcAt || 0) > 0) nextProfile.lastAcAt = Number(existing.lastAcAt);
   if (Object.keys(metrics.examScores).length) nextProfile.examScores = metrics.examScores;
   if (Object.keys(metrics.roadmapScores).length) nextProfile.roadmapScores = metrics.roadmapScores;
   if (Object.keys(metrics.roadmapDone).length) nextProfile.roadmapDone = metrics.roadmapDone;
@@ -808,114 +843,21 @@ export async function updateMyPublicProfileMeta(userProfile, metaPatch = {}) {
   };
   if (Object.keys(metrics.examScores).length) lbPayload.scores = metrics.examScores;
 
-  await Promise.all([
-    set(ref(rtdb, `public/profiles/${uid}`), nextProfile),
-    set(ref(rtdb, `public/leaderboard/${uid}`), lbPayload),
-  ]);
+  // Write profile FIRST, then mirror leaderboard (required by hardened RTDB rules!)
+  await set(ref(rtdb, `public/profiles/${uid}`), nextProfile);
+  await set(ref(rtdb, `public/leaderboard/${uid}`), lbPayload);
   quotaStats.rtdbOps += 2;
   const full = { uid, ...nextProfile };
   publicProfileCache.set(uid, { ts: Date.now(), data: full });
   return full;
 }
 
-export async function syncLocalRoadmapToCloudProfile(userProfile, localProgress = {}, localActivity = {}) {
+// Security Hardening: NEVER push unverified localStorage scores to Cloud RTDB!
+// Instead, safely pull the authoritative Cloud RTDB profile down to the client.
+export async function syncLocalRoadmapToCloudProfile(userProfile) {
   if (!userProfile || !userProfile.uid) return null;
-  const uid = userProfile.uid;
-  const existing = (await fetchPublicProfileByUid(uid, true)) || {};
-  const username = normalizeUsername(existing.username || userProfile.username) || 'student';
-  const displayName = String(existing.displayName || userProfile.displayName || username).slice(0, 50);
-
-  const roadmapScores = { ...(existing.roadmapScores || {}) };
-  const roadmapDone = { ...(existing.roadmapDone || {}) };
-  for (const [k, v] of Object.entries(localProgress.scores || {})) {
-    if (ROADMAP_CODE_RE.test(k)) {
-      roadmapScores[k] = Math.max(Number(roadmapScores[k] || 0), Math.min(100, Math.max(0, Number(v) || 0)));
-    }
-  }
-  for (const [k, v] of Object.entries(localProgress.done || {})) {
-    if (ROADMAP_CODE_RE.test(k) && v) {
-      roadmapDone[k] = true;
-      const localSc = Math.min(100, Math.max(0, Number(localProgress.scores?.[k] || 0)));
-      if (localSc > 0) {
-        roadmapScores[k] = Math.max(Number(roadmapScores[k] || 0), localSc);
-      } else if (!(k in roadmapScores) || Number(roadmapScores[k]) <= 0) {
-        roadmapScores[k] = 20;
-      }
-    }
-  }
-
-  const activity = { ...(existing.activity || {}) };
-  for (const [day, entry] of Object.entries(localActivity || {})) {
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(day) || !entry) continue;
-    const prev = activity[day] || { subs: 0, ac: 0, pts: 0 };
-    activity[day] = {
-      subs: Math.max(Number(prev.subs || 0), Math.min(5000, Math.round(Number(entry.subs || 0)))),
-      ac: Math.max(Number(prev.ac || 0), Math.min(5000, Math.round(Number(entry.ac || 0)))),
-      pts: Math.max(Number(prev.pts || 0), Math.min(50000, Number(Number(entry.pts || 0).toFixed(2)))),
-    };
-  }
-
-  const mergedExamScores = { ...(existing.examScores || {}), ...(userProfile.bestScores || {}) };
-  const metrics = summarizeProfileMetrics({
-    examScores: mergedExamScores,
-    roadmapScores,
-    roadmapDone,
-    activity,
-    _examAc: userProfile.acProblems || {},
-  });
-
-  const nowTs = Date.now();
-  const nextProfile = {
-    username,
-    displayName,
-    bio: String(existing.bio || '').slice(0, 160),
-    school: String(existing.school || '').slice(0, 80),
-    targetGoal: String(existing.targetGoal || 'Chinh phục Giải HSG Tin học THPT').slice(0, 80),
-    avatarColor: String(existing.avatarColor || '#2563eb').slice(0, 24),
-    joinedAt: existing.joinedAt || userProfile.createdAt || new Date().toISOString(),
-    totalPoints: metrics.totalPoints,
-    examPoints: metrics.examPoints,
-    roadmapPoints: metrics.roadmapPoints,
-    solvedCount: metrics.solvedCount,
-    examSolved: metrics.examSolved,
-    roadmapSolved: metrics.roadmapSolved,
-    totalSubs: Math.max(Number(existing.totalSubs || 0), Object.values(activity).reduce((s, a) => s + Number(a.subs || 0), 0)),
-    acSubs: Math.max(Number(existing.acSubs || 0), Object.values(activity).reduce((s, a) => s + Number(a.ac || 0), 0)),
-    currentStreak: metrics.currentStreak,
-    maxStreak: Math.max(Number(existing.maxStreak || 0), metrics.maxStreak),
-    updatedAt: nowTs,
-  };
-  if (Object.keys(metrics.examScores).length) nextProfile.examScores = metrics.examScores;
-  if (Object.keys(metrics.roadmapScores).length) nextProfile.roadmapScores = metrics.roadmapScores;
-  if (Object.keys(metrics.roadmapDone).length) nextProfile.roadmapDone = metrics.roadmapDone;
-  if (Object.keys(activity).length) nextProfile.activity = activity;
-
-  const lbPayload = {
-    username,
-    displayName,
-    totalPoints: nextProfile.totalPoints,
-    examPoints: nextProfile.examPoints,
-    roadmapPoints: nextProfile.roadmapPoints,
-    solvedCount: nextProfile.solvedCount,
-    examSolved: nextProfile.examSolved,
-    roadmapSolved: nextProfile.roadmapSolved,
-    currentStreak: nextProfile.currentStreak,
-    maxStreak: nextProfile.maxStreak,
-    totalSubs: nextProfile.totalSubs,
-    acSubs: nextProfile.acSubs,
-    avatarColor: nextProfile.avatarColor,
-    updatedAt: nowTs,
-  };
-  if (Object.keys(metrics.examScores).length) lbPayload.scores = metrics.examScores;
-
-  await Promise.all([
-    set(ref(rtdb, `public/profiles/${uid}`), nextProfile),
-    set(ref(rtdb, `public/leaderboard/${uid}`), lbPayload),
-  ]);
-  quotaStats.rtdbOps += 2;
-  const full = { uid, ...nextProfile };
-  publicProfileCache.set(uid, { ts: Date.now(), data: full });
-  return full;
+  const cloudProf = await fetchPublicProfileByUid(userProfile.uid, true);
+  return cloudProf;
 }
 
 // --------------------- RTDB Public Locks (0 Firestore Reads!) ---------------------
@@ -1043,12 +985,27 @@ export async function fetchProtectedEditorial(probCode) {
   return data;
 }
 
+// --------------------- Protected Roadmap Solution Fetch (RTDB Rule-Locked to AC/Admin!) ---------------------
+export async function fetchRoadmapSolution(probCode) {
+  if (!isRoadmapCode(probCode)) return null;
+  if (roadmapSolutionCache.has(probCode)) {
+    trackCacheSave(1);
+    return roadmapSolutionCache.get(probCode);
+  }
+  const snap = await get(ref(rtdb, `roadmap_solutions/${probCode}`));
+  quotaStats.rtdbOps++;
+  if (!snap.exists()) return null;
+  const code = String(snap.val() || '');
+  if (code) roadmapSolutionCache.set(probCode, code);
+  return code || null;
+}
+
 // --------------------- Unified Record Submission (Official Exams + Roadmap!) ---------------------
 export async function recordCloudSubmission(userProfile, record) {
   if (!userProfile || !userProfile.uid) return null;
   const uid = userProfile.uid;
-  const nowIso = record.timestamp || new Date().toISOString();
-  const ts = Number.isFinite(Date.parse(nowIso)) ? Date.parse(nowIso) : Date.now();
+  const ts = getServerNowMs();
+  const nowIso = new Date(ts).toISOString();
   const subId = sanitizeSubId(record.id);
 
   const isRm = isRoadmapCode(record.probCode);
@@ -1056,7 +1013,7 @@ export async function recordCloudSubmission(userProfile, record) {
   const examId = isRm
     ? (/^CH(0[1-9]|1[0-2])$/.test(String(record.examId || '')) ? record.examId : 'CH01')
     : (/^De_0[1-5]$/.test(String(record.examId || '')) ? record.examId : 'De_01');
-  const maxCap = isRm ? 100 : 7;
+  const maxCap = isRm ? 100 : (OFFICIAL_EXAM_MAX_POINTS[probCode] || 7);
   const maxPoints = Math.min(maxCap, Math.max(0, Number(record.maxPoints) || maxCap));
   const earnedPoints = Math.min(maxPoints, Math.max(0, Number(record.earnedPoints) || 0));
   const totalTests = Math.min(20, Math.max(0, Math.round(Number(record.totalTests) || 20)));
@@ -1066,12 +1023,15 @@ export async function recordCloudSubmission(userProfile, record) {
   const lessonId = isRm ? `L${probCode.slice(1, 3)}` : '';
 
   const safeCode = (String(record.code || '// empty').slice(0, 32768)) || '// empty';
+  const codeLen = Math.min(32768, Math.max(1, safeCode.trim().length));
+  const codeHash = await computeCodeSha256Hex(safeCode);
+  const judgeEngine = record.judgeEngine === 'local' ? 'local' : 'cloud';
   const problemWithAudit = record.aiAudit && typeof record.aiAudit === 'object'
     ? { ...(record.problem || {}), _aiAudit: compactAiAuditForResultJson(record.aiAudit) }
     : record.problem;
   const safeResult = compactResultJson(problemWithAudit);
 
-  // 1. Unified public submission metadata -> RTDB (0 Firestore writes!)
+  // 1. Unified public submission metadata -> RTDB (server-validated maxPoints, cooldown, codeLen/codeHash!)
   const rtdbSubPayload = {
     uid,
     username: normalizeUsername(userProfile.username) || 'student',
@@ -1087,6 +1047,9 @@ export async function recordCloudSubmission(userProfile, record) {
     maxCpuMs: Math.min(120000, Math.max(0, Math.round(Number(record.maxCpuMs) || 0))),
     maxMemMB: Math.min(2048, Math.max(0, Number(record.maxMemMB) || 0)),
     scoreMode,
+    codeLen,
+    codeHash,
+    judgeEngine,
     ts,
     createdAt: nowIso,
   };
@@ -1159,14 +1122,15 @@ export async function recordCloudSubmission(userProfile, record) {
     saveUserProfileToCache(uid, fresh);
   }
 
-  // 4. Update unified RTDB public/profiles/{uid} (with 365-day Activity Dot Map!) & public/leaderboard/{uid}
+  // 4. Update unified RTDB public/profiles/{uid} (with 365-day Activity Dot Map & submission proof!) & public/leaderboard/{uid}
   const existingPub = (await fetchPublicProfileByUid(uid, true)) || {};
-  const examScores = { ...(existingPub.examScores || {}), ...(fresh.bestScores || {}) };
+  const examScores = { ...(existingPub.examScores || {}) };
   const roadmapScores = { ...(existingPub.roadmapScores || {}) };
   const roadmapDone = { ...(existingPub.roadmapDone || {}) };
 
   const roundedEarned = Number(earnedPoints.toFixed(2));
   let pointGain = 0;
+  let newlySolved = false;
   if (isRm) {
     const prev = Number(roadmapScores[probCode] || 0);
     if (roundedEarned > prev) {
@@ -1176,12 +1140,15 @@ export async function recordCloudSubmission(userProfile, record) {
       roadmapScores[probCode] = roundedEarned;
       pointGain = roundedEarned;
     }
-    if (verdict === 'AC' || roundedEarned >= maxPoints - 1e-6) {
+    if (verdict === 'AC') {
+      if (roadmapDone[probCode] !== true) newlySolved = true;
       roadmapDone[probCode] = true;
     }
   } else {
     const prev = Number((existingPub.examScores || {})[probCode] || 0);
     if (roundedEarned > prev) pointGain = Number((roundedEarned - prev).toFixed(2));
+    const maxP = OFFICIAL_EXAM_MAX_POINTS[probCode] || 7;
+    if (prev < maxP - 1e-6 && (verdict === 'AC' || roundedEarned >= maxP - 1e-6)) newlySolved = true;
     examScores[probCode] = Math.max(prev, roundedEarned);
   }
 
@@ -1200,13 +1167,17 @@ export async function recordCloudSubmission(userProfile, record) {
     roadmapScores,
     roadmapDone,
     activity,
-    _examAc: fresh.acProblems || {},
+    _examAc: {},
   });
 
   const username = normalizeUsername(existingPub.username || fresh.username) || 'student';
   const displayName = String(existingPub.displayName || fresh.displayName || username).slice(0, 50);
   const avatarColor = String(existingPub.avatarColor || '#2563eb').slice(0, 24);
-  const nowTs = Date.now();
+  const nowTs = getServerNowMs();
+  const prevTotalPts = Number(existingPub.totalPoints || 0);
+  const prevSolved = Number(existingPub.solvedCount || 0);
+  const gainedScoreOrSolve = (metrics.totalPoints > prevTotalPts + 0.01) || (metrics.solvedCount > prevSolved) || pointGain > 0 || newlySolved;
+  const nextLastAcAt = gainedScoreOrSolve ? ts : Number(existingPub.lastAcAt || 0);
 
   const nextPubProfile = {
     username,
@@ -1226,8 +1197,11 @@ export async function recordCloudSubmission(userProfile, record) {
     acSubs: Math.min(100000, Number(existingPub.acSubs || 0) + (verdict === 'AC' ? 1 : 0)),
     currentStreak: metrics.currentStreak,
     maxStreak: Math.max(Number(existingPub.maxStreak || 0), metrics.maxStreak),
+    lastSubId: subId,
+    lastSubAt: ts,
     updatedAt: nowTs,
   };
+  if (nextLastAcAt > 0) nextPubProfile.lastAcAt = nextLastAcAt;
   if (Object.keys(metrics.examScores).length) nextPubProfile.examScores = metrics.examScores;
   if (Object.keys(metrics.roadmapScores).length) nextPubProfile.roadmapScores = metrics.roadmapScores;
   if (Object.keys(metrics.roadmapDone).length) nextPubProfile.roadmapDone = metrics.roadmapDone;
@@ -1251,10 +1225,9 @@ export async function recordCloudSubmission(userProfile, record) {
   };
   if (Object.keys(metrics.examScores).length) lbPayload.scores = metrics.examScores;
 
-  await Promise.all([
-    set(ref(rtdb, `public/profiles/${uid}`), nextPubProfile),
-    set(ref(rtdb, `public/leaderboard/${uid}`), lbPayload),
-  ]);
+  // Write profile FIRST, then leaderboard (enforced by RTDB cross-mirror security rule!)
+  await set(ref(rtdb, `public/profiles/${uid}`), nextPubProfile);
+  await set(ref(rtdb, `public/leaderboard/${uid}`), lbPayload);
   quotaStats.rtdbOps += 2;
   const fullPub = { uid, ...nextPubProfile };
   publicProfileCache.set(uid, { ts: Date.now(), data: fullPub });
@@ -1867,6 +1840,9 @@ export async function adminUpdateStudentExamScores(uid, examScoresInput = {}) {
     maxStreak: Math.max(Number(existingPub.maxStreak || 0), metrics.maxStreak),
     updatedAt: nowTs,
   };
+  if (existingPub.lastSubId) nextPub.lastSubId = existingPub.lastSubId;
+  if (Number(existingPub.lastSubAt || 0) > 0) nextPub.lastSubAt = Number(existingPub.lastSubAt);
+  if (Number(existingPub.lastAcAt || 0) > 0) nextPub.lastAcAt = Number(existingPub.lastAcAt);
   if (Object.keys(metrics.examScores).length) nextPub.examScores = metrics.examScores;
   if (Object.keys(metrics.roadmapScores).length) nextPub.roadmapScores = metrics.roadmapScores;
   if (Object.keys(metrics.roadmapDone).length) nextPub.roadmapDone = metrics.roadmapDone;
@@ -1890,10 +1866,8 @@ export async function adminUpdateStudentExamScores(uid, examScoresInput = {}) {
   };
   if (Object.keys(metrics.examScores).length) lbPayload.scores = metrics.examScores;
 
-  await Promise.all([
-    set(ref(rtdb, `public/profiles/${uid}`), nextPub),
-    set(ref(rtdb, `public/leaderboard/${uid}`), lbPayload),
-  ]);
+  await set(ref(rtdb, `public/profiles/${uid}`), nextPub);
+  await set(ref(rtdb, `public/leaderboard/${uid}`), lbPayload);
   quotaStats.rtdbOps += 2;
 
   const fullPub = { uid, ...nextPub };
@@ -1914,6 +1888,131 @@ export async function adminFetchLatestSubmissions(pageSize = 25) {
   quotaStats.rtdbOps++;
   const items = parseSubsSnapshot(snap);
   return { items, hasMore: items.length >= pageSize };
+}
+
+// 0-Firestore-Read full submissions snapshot for Admin Forensic Anti-Cheat Audit
+export async function adminFetchAllSubmissionsSnapshot() {
+  const snap = await get(ref(rtdb, 'public/submissions'));
+  quotaStats.rtdbOps++;
+  return parseSubsSnapshot(snap);
+}
+
+// Admin Forensic Tool: Revoke cheated submissions & cleanly recalculate student profile + leaderboard!
+export async function adminRevokeSubmissionsAndRecalculate(uid, subIdsToDelete = [], probMaxMap = {}) {
+  if (!uid) throw new Error('Thiếu UID học sinh.');
+  const delSet = new Set((subIdsToDelete || []).filter(Boolean));
+  for (const sid of delSet) {
+    await adminDeleteSubmission(sid);
+  }
+
+  const existingPub = (await fetchPublicProfileByUid(uid, true)) || {};
+  const allSubs = await adminFetchAllSubmissionsSnapshot();
+  const remainSubs = allSubs.filter(s => s.uid === uid && !delSet.has(s.id));
+  remainSubs.sort((a, b) => Number(a.ts || 0) - Number(b.ts || 0));
+
+  const roadmapScores = {};
+  const roadmapDone = {};
+  const examScores = {};
+  let lastSubId = null;
+  let lastSubAt = 0;
+  let lastAcAt = 0;
+  let acSubs = 0;
+
+  for (const s of remainSubs) {
+    const pc = String(s.probCode || '');
+    const t = Number(s.ts || 0);
+    if (t >= lastSubAt) { lastSubAt = t; lastSubId = s.id; }
+    if (s.verdict === 'AC') {
+      acSubs++;
+      if (t >= lastAcAt) lastAcAt = t;
+    }
+    if (isRoadmapCode(pc)) {
+      const cap = Number(probMaxMap[pc] || s.maxPoints || 100);
+      const ep = Math.min(cap, Math.max(0, Number(s.earnedPoints || 0)));
+      roadmapScores[pc] = Number(Math.max(Number(roadmapScores[pc] || 0), ep).toFixed(2));
+      if (s.verdict === 'AC' || ep >= cap - 1e-6) {
+        roadmapDone[pc] = true;
+        roadmapScores[pc] = Number(cap.toFixed(2));
+      }
+    } else if (OFFICIAL_EXAM_CODES.has(pc)) {
+      const cap = OFFICIAL_EXAM_MAX_POINTS[pc] || 7;
+      const ep = Math.min(cap, Math.max(0, Number(s.earnedPoints || 0)));
+      examScores[pc] = Number(Math.max(Number(examScores[pc] || 0), ep).toFixed(2));
+    }
+  }
+
+  const metrics = summarizeProfileMetrics({
+    examScores,
+    roadmapScores,
+    roadmapDone,
+    activity: existingPub.activity || {},
+    _examAc: {},
+  });
+
+  const username = normalizeUsername(existingPub.username) || 'student';
+  const displayName = String(existingPub.displayName || username).slice(0, 50);
+  const avatarColor = String(existingPub.avatarColor || '#2563eb').slice(0, 24);
+  const nowTs = getServerNowMs();
+
+  const nextPub = {
+    username,
+    displayName,
+    bio: String(existingPub.bio || '').slice(0, 160),
+    school: String(existingPub.school || '').slice(0, 80),
+    targetGoal: String(existingPub.targetGoal || 'Chinh phục Giải HSG Tin học THPT').slice(0, 80),
+    avatarColor,
+    joinedAt: existingPub.joinedAt || new Date().toISOString(),
+    totalPoints: metrics.totalPoints,
+    examPoints: metrics.examPoints,
+    roadmapPoints: metrics.roadmapPoints,
+    solvedCount: metrics.solvedCount,
+    examSolved: metrics.examSolved,
+    roadmapSolved: metrics.roadmapSolved,
+    totalSubs: remainSubs.length,
+    acSubs,
+    currentStreak: metrics.currentStreak,
+    maxStreak: Math.max(Number(existingPub.maxStreak || 0), metrics.maxStreak),
+    updatedAt: nowTs,
+  };
+  if (lastSubId) nextPub.lastSubId = lastSubId;
+  if (lastSubAt > 0) nextPub.lastSubAt = lastSubAt;
+  if (lastAcAt > 0) nextPub.lastAcAt = lastAcAt;
+  if (Object.keys(metrics.examScores).length) nextPub.examScores = metrics.examScores;
+  if (Object.keys(metrics.roadmapScores).length) nextPub.roadmapScores = metrics.roadmapScores;
+  if (Object.keys(metrics.roadmapDone).length) nextPub.roadmapDone = metrics.roadmapDone;
+  if (existingPub.activity && Object.keys(existingPub.activity).length) nextPub.activity = existingPub.activity;
+
+  const lbPayload = {
+    username,
+    displayName,
+    totalPoints: nextPub.totalPoints,
+    examPoints: nextPub.examPoints,
+    roadmapPoints: nextPub.roadmapPoints,
+    solvedCount: nextPub.solvedCount,
+    examSolved: nextPub.examSolved,
+    roadmapSolved: nextPub.roadmapSolved,
+    currentStreak: nextPub.currentStreak,
+    maxStreak: nextPub.maxStreak,
+    totalSubs: nextPub.totalSubs,
+    acSubs: nextPub.acSubs,
+    avatarColor,
+    updatedAt: nowTs,
+  };
+  if (Object.keys(metrics.examScores).length) lbPayload.scores = metrics.examScores;
+
+  await set(ref(rtdb, `public/profiles/${uid}`), nextPub);
+  await set(ref(rtdb, `public/leaderboard/${uid}`), lbPayload);
+  quotaStats.rtdbOps += 2;
+
+  const fullPub = { uid, ...nextPub };
+  publicProfileCache.set(uid, { ts: Date.now(), data: fullPub });
+  if (adminAllProfilesCache) adminAllProfilesCache.map.set(uid, fullPub);
+  if (adminRosterCache) {
+    const idx = adminRosterCache.items.findIndex(x => x.uid === uid);
+    if (idx >= 0) adminRosterCache.items[idx] = { uid, ...lbPayload };
+    else adminRosterCache.items.push({ uid, ...lbPayload });
+  }
+  return fullPub;
 }
 
 export async function adminDeleteSubmission(subId) {
@@ -2300,6 +2399,67 @@ export async function recordSubmissionAiAudit(userProfile, subMeta, aiAudit) {
     console.warn('AI audit RTDB note:', err.message);
   }
   return hydrateAiAuditEntry(subId, payload);
+}
+
+// Silent Critical Anti-Tamper / Tampermonkey Alert -> RTDB /admin_ai_audit/TMP_...
+export async function recordTamperAlert(userProfile, info = {}) {
+  if (!userProfile || !userProfile.uid) return null;
+  const ts = getServerNowMs();
+  const nowIso = new Date(ts).toISOString();
+  const tmpId = `TMP_${ts.toString(36).toUpperCase()}_${Math.random().toString(36).slice(2, 6).toUpperCase()}`;
+  const probCode = isAnyValidProblemCode(info.probCode) ? info.probCode : 'B01_01';
+  const examId = /^(De_0[1-5]|CH(0[1-9]|1[0-2]))$/.test(String(info.examId || ''))
+    ? info.examId
+    : (isRoadmapCode(probCode) ? 'CH01' : 'De_01');
+  const summary = String(info.summary || 'Phát hiện can thiệp trình duyệt / Tampermonkey').slice(0, 275);
+  const signals = Array.isArray(info.signals) && info.signals.length
+    ? info.signals.slice(0, 8)
+    : [{
+        id: 'tamper_shield',
+        category: 'tamper',
+        severity: 'critical',
+        weight: 100,
+        label: summary.slice(0, 120),
+        detail: String(info.detail || 'Hệ thống Anti-Tamper đã chặn và ghi nhận dấu hiệu giả mạo.').slice(0, 180),
+        evidence: String(info.evidence || '').slice(0, 110),
+      }];
+
+  const payload = sanitizeAiAuditRtdbPayload({
+    uid: userProfile.uid,
+    username: userProfile.username,
+    displayName: userProfile.displayName || userProfile.username,
+    probCode,
+    examId,
+    verdict: VALID_VERDICTS.has(info.verdict) ? info.verdict : 'WA',
+    earnedPoints: 0,
+    maxPoints: Number(info.maxPoints || 10),
+    codeLines: Number(info.codeLines || 0),
+    ts,
+    createdAt: nowIso,
+  }, {
+    score: 100,
+    staticScore: 100,
+    behaviorScore: 100,
+    riskLevel: 'critical',
+    confidence: 'high',
+    source: 'hybrid',
+    topReasons: `🛡 [ANTI-TAMPER] ${summary}`.slice(0, 300),
+    signals,
+    telemetrySummary: info.telemetry || { tamper: true },
+    codeFingerprint: String(info.codeHash || 'TAMPER').slice(0, 32),
+  });
+
+  writeLocalAiAuditEntry(tmpId, payload);
+  if (adminAiAuditsCache?.map) {
+    adminAiAuditsCache.map.set(tmpId, hydrateAiAuditEntry(tmpId, payload));
+  }
+  try {
+    await set(ref(rtdb, `admin_ai_audit/${tmpId}`), payload);
+    quotaStats.rtdbOps++;
+    return tmpId;
+  } catch (_) {
+    return null;
+  }
 }
 
 export async function adminFetchAiAudits(maxItems = 250, forceRefresh = false) {

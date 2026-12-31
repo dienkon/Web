@@ -40,17 +40,20 @@ import {
   adminUpdateStudentAccount,
   adminUpdateStudentExamScores,
   adminFetchLatestSubmissions,
+  adminFetchAllSubmissionsSnapshot,
+  adminRevokeSubmissionsAndRecalculate,
   adminDeleteSubmission,
   adminDeleteStudentData,
   adminFetchAiAudits,
   adminSaveAiAuditRecord,
   adminUpdateAiAuditReview,
   fetchPrivateSubmissionCode,
+  computeCodeSha256Hex,
   getQuotaStats,
   getFirestoreAuditLog,
   getCacheInventory,
   clearClientCaches,
-} from './firebase-client.js?v=20261230b';
+} from './firebase-client.js?v=20261231g';
 import {
   analyzeSubmissionForAI,
   estimateMinPlausibleCodingSec,
@@ -153,6 +156,12 @@ const adminState = {
   aiSandboxCode: '',
   aiSandboxScenario: 'static', // 'static' | 'fast_paste_15s' | 'devcpp_300s' | 'manual_typing'
   aiSandboxResult: null,
+
+  // Anti-Hack / Anti-Tampermonkey Forensic Audit state
+  forensicReport: null,       // { scannedAt, totalSubs, rows: [...] }
+  forensicScanning: false,
+  forensicVerifyingUid: null,
+  forensicVerifyResults: new Map(), // uid -> { checked, passed, failedSubs: [...], missingCodeSubs: [...], details: [...] }
 };
 
 let activeRoot = null;
@@ -521,7 +530,7 @@ function renderAdminShell() {
     { id: 'overview', icon: '📊', label: 'Tổng quan lớp', badge: attentionCount > 0 ? `${attentionCount} ⚠` : '' },
     { id: 'matrix', icon: '📈', label: 'Ma trận điểm' },
     { id: 'submissions', icon: '📄', label: 'Bài nộp lớp' },
-    { id: 'ai_guard', icon: '🛡', label: 'Chống AI', badge: aiFlaggedCount > 0 ? `${aiFlaggedCount} 🤖` : '' },
+    { id: 'ai_guard', icon: '🛡', label: 'Chống AI & Hack', badge: aiFlaggedCount > 0 ? `${aiFlaggedCount} ⚠` : '' },
     { id: 'locks', icon: '🔐', label: 'Khóa đáp án & Lớp' },
     { id: 'quota', icon: '⚡', label: 'Quota & Cache', badge: `${qStats.firestoreReads} FS` },
   ];
@@ -3133,6 +3142,323 @@ function renderQuotaAndCacheTab(host, students) {
 }
 
 // ============================================================================
+//  FORENSIC ANTI-HACK & REAL C++17 RE-JUDGE AUDITOR (Tampermonkey / Ghost Scores / Bots)
+// ============================================================================
+function buildProbMaxPointsMap(ctx) {
+  const map = { ...OFFICIAL_EXAM_MAX_POINTS };
+  const chapters = ctx?.state?.roadmapIndex?.chapters || [];
+  for (const ch of chapters) {
+    for (const les of ch.lessons || []) {
+      for (const p of les.problems || []) {
+        if (p?.code) map[p.code] = Number(p.points || 20);
+      }
+    }
+  }
+  return map;
+}
+
+async function runFullForensicIntegrityScan(students, ctx) {
+  const [profilesMap, allSubs, auditRes] = await Promise.all([
+    adminFetchAllPublicProfiles(true),
+    adminFetchAllSubmissionsSnapshot(),
+    adminFetchAiAudits(400, true).catch(() => ({ map: adminState.aiAuditsMap, mode: adminState.aiAuditsMode })),
+  ]);
+  adminState.profilesMap = profilesMap;
+  adminState.aiAuditsMap = auditRes.map;
+  adminState.aiAuditsMode = auditRes.mode;
+
+  const probMaxMap = buildProbMaxPointsMap(ctx);
+  const subsByUid = new Map();
+  for (const s of allSubs) {
+    if (!subsByUid.has(s.uid)) subsByUid.set(s.uid, []);
+    subsByUid.get(s.uid).push(s);
+  }
+
+  const tamperAlertsByUid = new Map();
+  for (const a of adminState.aiAuditsMap.values()) {
+    const isTamper = String(a.subId || '').startsWith('TMP_') ||
+      String(a.topReasons || '').includes('[ANTI-TAMPER]') ||
+      (Array.isArray(a.signals) && a.signals.some(sg => sg.category === 'tamper'));
+    if (isTamper) {
+      if (!tamperAlertsByUid.has(a.uid)) tamperAlertsByUid.set(a.uid, []);
+      tamperAlertsByUid.get(a.uid).push(a);
+    }
+  }
+
+  const lbByUid = new Map(adminState.rosterRaw.map(r => [r.uid, r]));
+  const allUids = Array.from(new Set([...profilesMap.keys(), ...lbByUid.keys(), ...students.map(s => s.uid)]));
+  const rows = [];
+
+  for (const uid of allUids) {
+    const prof = profilesMap.get(uid) || {};
+    const lb = lbByUid.get(uid) || {};
+    const usubs = (subsByUid.get(uid) || []).slice().sort((a, b) => Number(a.ts || 0) - Number(b.ts || 0));
+    const subProbBest = new Map();
+    const tinyAcSubs = [];
+
+    for (const s of usubs) {
+      const pc = String(s.probCode || '');
+      const ep = Number(s.earnedPoints || 0);
+      subProbBest.set(pc, Math.max(subProbBest.get(pc) || 0, ep));
+      if (s.verdict === 'AC' && Number(s.codeLen || 0) > 0 && Number(s.codeLen) < 35) {
+        tinyAcSubs.push(s);
+      }
+    }
+
+    const flags = [];
+    let severity = 0; // 0 clean, 1 warn, 2 critical
+
+    // 1. Tampermonkey / Anti-Tamper critical alerts
+    const tAlerts = tamperAlertsByUid.get(uid) || [];
+    if (tAlerts.length > 0) {
+      severity = 2;
+      flags.push(`🚨 ${tAlerts.length} cảnh báo Anti-Tamper/Tampermonkey (${tAlerts[0].probCode}: ${String(tAlerts[0].topReasons || '').slice(0, 70)})`);
+    }
+
+    // 2. Ghost scores ("Ko mã nguồn luôn" / direct profile score writes without matching submissions!)
+    const ghostProbs = [];
+    const overCapProbs = [];
+    for (const [pc, sc] of Object.entries(prof.roadmapScores || {})) {
+      const val = Number(sc || 0);
+      const trueCap = Number(probMaxMap[pc] || 100);
+      if (val > trueCap + 0.05) overCapProbs.push(`${pc}(${val}>${trueCap})`);
+      if (val > 0 && (!subProbBest.has(pc) || val > (subProbBest.get(pc) || 0) + 0.2)) {
+        ghostProbs.push(`${pc}(${val}đ)`);
+      }
+    }
+    for (const [pc, done] of Object.entries(prof.roadmapDone || {})) {
+      if (done === true && !subProbBest.has(pc) && !ghostProbs.some(x => x.startsWith(pc + '('))) {
+        ghostProbs.push(`${pc}(AC ảo)`);
+      }
+    }
+    if (ghostProbs.length > 0) {
+      severity = 2;
+      flags.push(`👻 Điểm ảo không có bài nộp: ${ghostProbs.slice(0, 5).join(', ')}${ghostProbs.length > 5 ? ` (+${ghostProbs.length - 5})` : ''}`);
+    }
+    if (overCapProbs.length > 0) {
+      severity = 2;
+      flags.push(`📈 Điểm vượt trần Rate bài: ${overCapProbs.slice(0, 5).join(', ')}`);
+    }
+
+    // 3. Profile vs Leaderboard mismatch
+    const profPts = Number(prof.totalPoints || 0);
+    const lbPts = Number(lb.totalPoints || 0);
+    if (Math.abs(profPts - lbPts) > 0.2) {
+      severity = Math.max(severity, 2);
+      flags.push(`⚖ Lệch điểm Profile (${profPts}đ) ≠ BXH (${lbPts}đ)`);
+    }
+
+    // 4. Tiny/empty source AC
+    if (tinyAcSubs.length > 0) {
+      severity = 2;
+      flags.push(`📄 ${tinyAcSubs.length} bài AC có codeLen < 35 ký tự`);
+    }
+
+    // 5. Automated timer-scanner / rapid burst detector ("Cho thời gian nó quét qua")
+    const acDistinctSubs = [];
+    const seenAcProb = new Set();
+    for (const s of usubs) {
+      if (s.verdict === 'AC' && !seenAcProb.has(s.probCode)) {
+        seenAcProb.add(s.probCode);
+        acDistinctSubs.push(s);
+      }
+    }
+    let fastBurstMax = 0;
+    for (let i = 0; i < acDistinctSubs.length; i++) {
+      let j = i;
+      while (j < acDistinctSubs.length && Number(acDistinctSubs[j].ts || 0) - Number(acDistinctSubs[i].ts || 0) <= 120000) j++;
+      if (j - i > fastBurstMax) fastBurstMax = j - i;
+    }
+    if (fastBurstMax >= 4) {
+      severity = 2;
+      flags.push(`⏱ Bot quét bài tốc độ cao: ${fastBurstMax} bài AC khác nhau trong 2 phút`);
+    } else if (fastBurstMax >= 3) {
+      severity = Math.max(severity, 1);
+      flags.push(`⚡ Nộp AC dồn dập: ${fastBurstMax} bài AC khác nhau trong 2 phút`);
+    }
+
+    // Metronomic interval regularity check across recent >=5 submissions
+    if (usubs.length >= 5) {
+      const gaps = [];
+      for (let i = 1; i < usubs.length; i++) {
+        const g = (Number(usubs[i].ts || 0) - Number(usubs[i - 1].ts || 0)) / 1000;
+        if (g >= 2 && g <= 180) gaps.push(g);
+      }
+      if (gaps.length >= 4) {
+        const tail = gaps.slice(-6);
+        const mean = tail.reduce((a, b) => a + b, 0) / tail.length;
+        const std = Math.sqrt(tail.reduce((a, b) => a + (b - mean) * (b - mean), 0) / tail.length);
+        const cv = mean > 0 ? std / mean : 1;
+        if (cv < 0.08 && mean <= 90) {
+          severity = 2;
+          flags.push(`🤖 Nghi ngờ vòng lặp hẹn giờ (setInterval ~${mean.toFixed(1)}s, lệch ${Math.round(cv * 100)}%)`);
+        }
+      }
+    }
+
+    rows.push({
+      uid,
+      username: prof.username || lb.username || '?',
+      displayName: prof.displayName || lb.displayName || prof.username || '?',
+      totalPoints: profPts,
+      solvedCount: Number(prof.solvedCount || 0),
+      subCount: usubs.length,
+      acSubCount: usubs.filter(s => s.verdict === 'AC').length,
+      acSubs: usubs.filter(s => s.verdict === 'AC').reverse(),
+      tamperAlerts: tAlerts,
+      ghostProbs,
+      flags,
+      severity,
+    });
+  }
+
+  rows.sort((a, b) => (b.severity - a.severity) || (b.flags.length - a.flags.length) || (b.totalPoints - a.totalPoints));
+  adminState.forensicReport = {
+    scannedAt: Date.now(),
+    totalSubs: allSubs.length,
+    rows,
+  };
+  return adminState.forensicReport;
+}
+
+async function runRealCppVerificationForStudent(row, ctx) {
+  const acSubsToCheck = (row.acSubs || []).slice(0, 6); // Verify up to 6 latest distinct AC submissions
+  const seenProb = new Set();
+  const targets = [];
+  for (const s of acSubsToCheck) {
+    if (!seenProb.has(s.probCode)) {
+      seenProb.add(s.probCode);
+      targets.push(s);
+    }
+  }
+  const details = [];
+  const failedSubs = [];
+  const missingCodeSubs = [];
+
+  const normTokens = (str) => String(str || '').trim().split(/\s+/).filter(Boolean);
+  const tokensMatch = (exp, act) => {
+    const e = normTokens(exp);
+    const a = normTokens(act);
+    if (e.length !== a.length) return false;
+    for (let i = 0; i < e.length; i++) if (e[i] !== a[i]) return false;
+    return true;
+  };
+
+  for (const sub of targets) {
+    const priv = await fetchPrivateSubmissionCode(sub.id).catch(() => null);
+    if (!priv || !priv.code || String(priv.code).trim().length < 20) {
+      missingCodeSubs.push(sub.id);
+      failedSubs.push(sub.id);
+      details.push({ subId: sub.id, probCode: sub.probCode, ok: false, reason: '🚨 KHÔNG CÓ MÃ NGUỒN trong Firestore submission_codes!' });
+      continue;
+    }
+
+    // Verify SHA-256 hash integrity if recorded
+    if (sub.codeHash) {
+      const actualHash = await computeCodeSha256Hex(priv.code);
+      if (actualHash && actualHash !== sub.codeHash) {
+        failedSubs.push(sub.id);
+        details.push({ subId: sub.id, probCode: sub.probCode, ok: false, reason: '🚨 Mã nguồn không khớp codeHash đã nộp!' });
+        continue;
+      }
+    }
+
+    // Re-compile & re-run real C++17 on Teacher's clean browser/server!
+    try {
+      if (ctx.state.engineMode === 'local') {
+        const isRm = isRoadmapCode(sub.probCode);
+        const endpoint = isRm ? `${ctx.state.apiBase}/api/submit-suite` : `${ctx.state.apiBase}/api/submit`;
+        const res = await fetch(endpoint, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ examId: sub.examId || 'CH01', probCode: sub.probCode, studentName: row.username, code: priv.code, scoreMode: 'test' }),
+        });
+        const r = await res.json();
+        if (r.verdict === 'AC') {
+          details.push({ subId: sub.id, probCode: sub.probCode, ok: true, reason: `✅ Local g++ xác thực AC ${r.acTests}/${r.totalTests} tests` });
+        } else {
+          failedSubs.push(sub.id);
+          details.push({ subId: sub.id, probCode: sub.probCode, ok: false, reason: `🚨 CHẤM LẠI THẤT BẠI: Local g++ trả ${r.verdict} (${r.acTests}/${r.totalTests} tests) trong khi HS báo AC!` });
+        }
+      } else {
+        // Teacher clean Cloud GCC spot-check on 3 tests (first, middle, last)
+        let suite = null;
+        if (isRoadmapCode(sub.probCode)) {
+          const lesId = `L${sub.probCode.slice(1, 3)}`;
+          const r = await fetch(`./data/roadmap_tests/${lesId}.json`);
+          if (r.ok) {
+            const pack = await r.json();
+            suite = pack?.problems?.[sub.probCode] || null;
+          }
+        } else {
+          const r = await fetch(`./data/cloud_tests/${sub.probCode}.json`);
+          if (r.ok) suite = await r.json();
+        }
+        if (!suite || !Array.isArray(suite.tests) || !suite.tests.length) {
+          details.push({ subId: sub.id, probCode: sub.probCode, ok: true, reason: 'ℹ Có mã nguồn thật trong Firestore (bỏ qua chạy test do thiếu tệp test)' });
+          continue;
+        }
+        const idxs = Array.from(new Set([0, Math.floor(suite.tests.length / 2), suite.tests.length - 1]));
+        const stripped = String(priv.code).replace(/^\s*freopen\s*\([^;]*\);\s*$/gm, '// cloud');
+        let allPassed = true;
+        let failReason = '';
+        for (const ti of idxs) {
+          const t = suite.tests[ti];
+          const gRes = await fetch('https://godbolt.org/api/compiler/g142/compile', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+            body: JSON.stringify({
+              source: stripped,
+              options: {
+                userArguments: '-std=c++17 -O2 -fdiagnostics-color=never',
+                compilerOptions: { executorRequest: true },
+                filters: { execute: true },
+                executeParameters: { args: '', stdin: t.inp || '' },
+              },
+            }),
+          });
+          const d = await gRes.json();
+          if (d.buildResult && d.buildResult.code !== 0) {
+            allPassed = false;
+            failReason = 'Lỗi biên dịch (CE) khi chấm lại!';
+            break;
+          }
+          if (d.timedOut || d.code !== 0) {
+            allPassed = false;
+            failReason = d.timedOut ? `TLE ở test #${ti + 1}` : `RTE (exit ${d.code}) ở test #${ti + 1}`;
+            break;
+          }
+          const out = (d.stdout || []).map(x => x.text).join('\n');
+          if (!tokensMatch(t.out, out)) {
+            allPassed = false;
+            failReason = `WA ở test #${ti + 1} (${t.name})`;
+            break;
+          }
+        }
+        if (allPassed) {
+          details.push({ subId: sub.id, probCode: sub.probCode, ok: true, reason: `✅ Chấm lại GCC 14.2 khớp ${idxs.length}/${idxs.length} test mẫu/biên` });
+        } else {
+          failedSubs.push(sub.id);
+          details.push({ subId: sub.id, probCode: sub.probCode, ok: false, reason: `🚨 CHẤM LẠI THẤT BẠI: ${failReason} (HS báo AC!)` });
+        }
+      }
+    } catch (err) {
+      details.push({ subId: sub.id, probCode: sub.probCode, ok: true, reason: `⚠ Lỗi mạng khi chấm lại: ${err.message}` });
+    }
+  }
+
+  const resObj = {
+    checked: targets.length,
+    passed: details.filter(d => d.ok).length,
+    failedSubs,
+    missingCodeSubs,
+    details,
+  };
+  adminState.forensicVerifyResults.set(row.uid, resObj);
+  return resObj;
+}
+
+// ============================================================================
 //  TAB 4B: ADMIN ANTI-AI CHEAT DETECTION AUDIT CENTER (ADMIN-ONLY · NON-BLOCKING)
 // ============================================================================
 async function scanSingleSubmissionRetroactively(subMeta, ctx) {
@@ -3299,7 +3625,88 @@ async function renderAdminAiGuardTab(host, students) {
       </div>`;
   })() : '';
 
+  const fRep = adminState.forensicReport;
+  const fSuspectCount = fRep ? fRep.rows.filter(r => r.severity > 0).length : 0;
+  const forensicPanelHtml = `
+    <div class="card" style="padding:16px 18px;margin-bottom:14px;border:1.5px solid ${fSuspectCount > 0 ? 'var(--danger)' : 'var(--border)'};">
+      <div class="card-hdr" style="flex-wrap:wrap;gap:8px;">
+        <div>
+          <h2 class="card-title">🛡 Kiểm Toán Anti-Hack (Chống Tampermonkey · Điểm Ảo · Ko Mã Nguồn · Bot Hẹn Giờ)</h2>
+          <div style="font-size:12px;color:var(--text-muted);margin-top:2px;">
+            Đối chiếu chéo toàn bộ <code class="inline">profiles ↔ leaderboard ↔ submissions</code> (0 Firestore reads) &amp; hỗ trợ <strong>chấm lại bằng trình biên dịch C++17 thật</strong> để bắt sống học sinh giả lập kết quả AC!
+          </div>
+        </div>
+        <button type="button" id="btnRunForensicScan" class="btn btn-sm btn-danger" ${adminState.forensicScanning ? 'disabled' : ''}>
+          ${adminState.forensicScanning ? '⏳ Đang kiểm toán toàn hệ thống...' : (fRep ? '🔄 Quét lại toàn hệ thống (0 FS)' : '🔍 Quét gian lận & Điểm ảo ngay (0 FS)')}
+        </button>
+      </div>
+      ${fRep ? `
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;font-size:12px;">
+          <span class="tag-chip mono">Đã đối chiếu ${fRep.rows.length} tài khoản · ${fRep.totalSubs} bài nộp</span>
+          <span class="badge ${fSuspectCount > 0 ? 'badge-WA' : 'badge-AC'}">${fSuspectCount > 0 ? `🚨 ${fSuspectCount} tài khoản có dấu hiệu bất thường` : '✅ 100% tài khoản khớp dữ liệu bài nộp'}</span>
+          <span class="tag-chip">Cập nhật: ${fmtRelativeTime(fRep.scannedAt)}</span>
+        </div>
+        <div class="table-scroll-wrap">
+          <table class="oj-table">
+            <thead>
+              <tr>
+                <th>Tài khoản</th>
+                <th class="tr">Điểm · AC</th>
+                <th>Trạng thái Kiểm toán Tự động</th>
+                <th class="tc">Xác minh C++ Thật &amp; Xử lý</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${fRep.rows.map(r => {
+                const vr = adminState.forensicVerifyResults.get(r.uid);
+                const isVerifying = adminState.forensicVerifyingUid === r.uid;
+                const badgeCls = r.severity === 2 ? 'badge-WA' : (r.severity === 1 ? 'badge-TLE' : 'badge-AC');
+                const badgeTxt = r.severity === 2 ? '🚨 Nghi hack' : (r.severity === 1 ? '⚠ Lưu ý' : '✅ Sạch');
+                const verifyHtml = vr ? `
+                  <div style="margin-top:6px;padding:6px 8px;border-radius:6px;background:var(--surface-2);font-size:11.5px;text-align:left;">
+                    <strong>${vr.failedSubs.length > 0 ? `🚨 PHÁT HIỆN ${vr.failedSubs.length}/${vr.checked} BÀI AC GIẢ!` : `✅ Đã chấm lại ${vr.passed}/${vr.checked} bài AC — Code thật hợp lệ`}</strong>
+                    ${vr.details.map(d => `<div class="mono" style="margin-top:2px;color:${d.ok ? 'var(--success)' : 'var(--danger)'};">${esc(d.probCode)}: ${esc(d.reason)}</div>`).join('')}
+                  </div>` : '';
+                return `
+                  <tr class="${r.severity === 2 || (vr && vr.failedSubs.length > 0) ? 'ai-row-flagged' : ''}">
+                    <td>
+                      <button type="button" class="adm-link-btn" data-ai-inspect-uid="${esc(r.uid)}">
+                        <strong>${esc(r.displayName)}</strong>
+                        <span class="mono" style="font-size:11px;color:var(--text-muted);">@${esc(r.username)}</span>
+                      </button>
+                    </td>
+                    <td class="tr mono">
+                      <strong>${Number(r.totalPoints || 0).toFixed(1)}đ</strong>
+                      <div style="font-size:11px;color:var(--text-muted);">${r.solvedCount} AC · ${r.subCount} nộp</div>
+                    </td>
+                    <td>
+                      <span class="badge ${badgeCls}" style="margin-bottom:4px;">${badgeTxt}</span>
+                      ${r.flags.length
+                        ? r.flags.map(fl => `<div style="font-size:12px;color:var(--text-strong);margin-top:2px;">• ${esc(fl)}</div>`).join('')
+                        : '<div style="font-size:12px;color:var(--text-muted);">Khớp 100% bài nộp, không có điểm ảo hay cảnh báo Tampermonkey.</div>'}
+                      ${verifyHtml}
+                    </td>
+                    <td class="tc">
+                      <div style="display:flex;gap:4px;justify-content:center;flex-wrap:wrap;">
+                        ${r.acSubCount > 0 ? `
+                          <button type="button" class="btn btn-sm btn-soft" data-forensic-verify="${esc(r.uid)}" ${isVerifying ? 'disabled' : ''} title="Tải code từ Firestore và chấm lại bằng C++17 thật (${Math.min(6, r.acSubCount)} bài AC gần nhất)">
+                            ${isVerifying ? '⏳ Đang chấm lại...' : '⚙ Chấm lại C++ thật'}
+                          </button>` : ''}
+                        ${(r.ghostProbs.length > 0 || (vr && vr.failedSubs.length > 0)) ? `
+                          <button type="button" class="btn btn-sm btn-danger" data-forensic-revoke="${esc(r.uid)}" title="Xóa bài AC giả mạo và tính lại điểm chuẩn xác cho học sinh này">
+                            🧹 Thu hồi điểm gian lận
+                          </button>` : ''}
+                      </div>
+                    </td>
+                  </tr>`;
+              }).join('')}
+            </tbody>
+          </table>
+        </div>` : `<div style="font-size:12.5px;color:var(--text-muted);">Bấm <strong>🔍 Quét gian lận &amp; Điểm ảo ngay</strong> để kiểm tra toàn bộ học sinh (phát hiện điểm không có mã nguồn, vượt trần Rate, lệch BXH, bot hẹn giờ quét bài, và cảnh báo Tampermonkey).</div>`}
+    </div>`;
+
   host.innerHTML = `
+    ${forensicPanelHtml}
     <div class="callout" style="margin:0 0 14px 0;border-left-color:var(--primary);">
       <div class="callout-title" style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;">
         <span>🛡 Bộ Lọc Giám Sát Chống AI Gian Lận (Chế độ Báo Cáo Admin · KHÔNG Chặn Bài Nộp)</span>
@@ -3525,6 +3932,72 @@ async function renderAdminAiGuardTab(host, students) {
       ${sandboxResultHtml}
     </div>
   `;
+
+  $('btnRunForensicScan')?.addEventListener('click', async () => {
+    if (adminState.forensicScanning) return;
+    adminState.forensicScanning = true;
+    renderAdminAiGuardTab(host, students);
+    try {
+      const rep = await runFullForensicIntegrityScan(students, ctx);
+      const bad = rep.rows.filter(r => r.severity > 0).length;
+      ctx.showToast(
+        bad > 0
+          ? `🚨 Quét xong ${rep.rows.length} tài khoản: phát hiện ${bad} tài khoản có dấu hiệu bất thường!`
+          : `✅ Quét xong ${rep.rows.length} tài khoản (${rep.totalSubs} bài nộp) — 100% khớp & sạch!`,
+        bad > 0 ? 'warn' : 'ok',
+        3200
+      );
+    } catch (err) {
+      ctx.showToast('⚠ Lỗi kiểm toán: ' + err.message, 'warn', 3200);
+    } finally {
+      adminState.forensicScanning = false;
+      renderAdminShell();
+    }
+  });
+
+  host.querySelectorAll('[data-forensic-verify]').forEach(btn => {
+    btn.addEventListener('click', async () => {
+      const uid = btn.dataset.forensicVerify;
+      const row = adminState.forensicReport?.rows?.find(x => x.uid === uid);
+      if (!row || adminState.forensicVerifyingUid) return;
+      adminState.forensicVerifyingUid = uid;
+      renderAdminAiGuardTab(host, students);
+      try {
+        const res = await runRealCppVerificationForStudent(row, ctx);
+        ctx.showToast(
+          res.failedSubs.length > 0
+            ? `🚨 PHÁT HIỆN ${res.failedSubs.length}/${res.checked} bài AC của @${row.username} KHÔNG QUA C++ THẬT!`
+            : `✅ Đã chấm lại ${res.passed}/${res.checked} bài AC của @${row.username} — Hợp lệ!`,
+          res.failedSubs.length > 0 ? 'warn' : 'ok',
+          3600
+        );
+      } finally {
+        adminState.forensicVerifyingUid = null;
+        renderAdminAiGuardTab(host, students);
+      }
+    });
+  });
+
+  host.querySelectorAll('[data-forensic-revoke]').forEach(btn => {
+    btn.addEventListener('click', async () => {
+      const uid = btn.dataset.forensicRevoke;
+      const row = adminState.forensicReport?.rows?.find(x => x.uid === uid);
+      if (!row) return;
+      const vr = adminState.forensicVerifyResults.get(uid);
+      const badIds = vr?.failedSubs || [];
+      if (!confirm(`Thu hồi ${badIds.length} bài nộp gian lận và tính lại toàn bộ điểm chuẩn (loại bỏ mọi điểm ảo) cho @${row.username}?`)) return;
+      try {
+        const probMaxMap = buildProbMaxPointsMap(ctx);
+        const updated = await adminRevokeSubmissionsAndRecalculate(uid, badIds, probMaxMap);
+        adminState.forensicVerifyResults.delete(uid);
+        await runFullForensicIntegrityScan(students, ctx);
+        ctx.showToast(`🧹 Đã thu hồi điểm gian lận của @${row.username} → còn ${updated.totalPoints}đ (${updated.solvedCount} AC)!`, 'ok', 3400);
+        renderAdminShell();
+      } catch (err) {
+        ctx.showToast('⚠ Lỗi thu hồi điểm: ' + err.message, 'warn', 3200);
+      }
+    });
+  });
 
   $('aiFilterRisk')?.addEventListener('change', (e) => { adminState.aiFilterRisk = e.target.value; renderAdminAiGuardTab(host, students); });
   $('aiFilterGroup')?.addEventListener('change', (e) => { adminState.aiFilterGroup = e.target.value; renderAdminAiGuardTab(host, students); });

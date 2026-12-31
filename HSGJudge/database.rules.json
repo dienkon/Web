@@ -8,7 +8,24 @@
       ".write": "auth != null && auth.uid === 'keB3Fu3zTKf7uq0gDdrtDTsv3fS2'"
     },
 
+    "roadmap_solutions": {
+      ".read": false,
+      ".write": "auth != null && (auth.uid === 'keB3Fu3zTKf7uq0gDdrtDTsv3fS2' || root.child('admins').child(auth.uid).val() === true)",
+      "$prob": {
+        ".read": "auth != null && (auth.uid === 'keB3Fu3zTKf7uq0gDdrtDTsv3fS2' || root.child('admins').child(auth.uid).val() === true || root.child('public/profiles').child(auth.uid).child('roadmapDone').child($prob).val() === true)",
+        ".validate": "$prob.matches(/^B(0[1-9]|[1-9][0-9])_(0[1-9]|[1-9][0-9])$/) && newData.isString() && newData.val().length >= 10 && newData.val().length <= 65536"
+      }
+    },
+
     "public": {
+      "prob_max_points": {
+        ".read": true,
+        ".write": "auth != null && (auth.uid === 'keB3Fu3zTKf7uq0gDdrtDTsv3fS2' || root.child('admins').child(auth.uid).val() === true)",
+        "$prob": {
+          ".validate": "$prob.matches(/^B(0[1-9]|[1-9][0-9])_(0[1-9]|[1-9][0-9])$/) && newData.isNumber() && newData.val() >= 1 && newData.val() <= 100"
+        }
+      },
+
       "locks": {
         ".read": true,
         ".write": "auth != null && (auth.uid === 'keB3Fu3zTKf7uq0gDdrtDTsv3fS2' || root.child('admins').child(auth.uid).val() === true)",
@@ -28,8 +45,8 @@
         ".read": true,
         ".indexOn": ["totalPoints", "examPoints", "roadmapPoints", "solvedCount", "username"],
         "$uid": {
-          ".write": "auth != null && (auth.uid === $uid || auth.uid === 'keB3Fu3zTKf7uq0gDdrtDTsv3fS2' || root.child('admins').child(auth.uid).val() === true)",
-          ".validate": "newData.hasChildren(['username', 'displayName', 'totalPoints', 'solvedCount', 'updatedAt'])",
+          ".write": "auth != null && ((auth.uid === $uid && newData.exists()) || auth.uid === 'keB3Fu3zTKf7uq0gDdrtDTsv3fS2' || root.child('admins').child(auth.uid).val() === true)",
+          ".validate": "newData.hasChildren(['username', 'displayName', 'totalPoints', 'solvedCount', 'updatedAt']) && ((auth.uid === 'keB3Fu3zTKf7uq0gDdrtDTsv3fS2' || root.child('admins').child(auth.uid).val() === true) || (root.child('public/profiles').child($uid).exists() && newData.child('totalPoints').val() === root.child('public/profiles').child($uid).child('totalPoints').val() && newData.child('examPoints').val() === root.child('public/profiles').child($uid).child('examPoints').val() && newData.child('roadmapPoints').val() === root.child('public/profiles').child($uid).child('roadmapPoints').val() && newData.child('solvedCount').val() === root.child('public/profiles').child($uid).child('solvedCount').val() && newData.child('examSolved').val() === root.child('public/profiles').child($uid).child('examSolved').val() && newData.child('roadmapSolved').val() === root.child('public/profiles').child($uid).child('roadmapSolved').val() && newData.child('totalSubs').val() === root.child('public/profiles').child($uid).child('totalSubs').val() && newData.child('acSubs').val() === root.child('public/profiles').child($uid).child('acSubs').val()))",
           "username": {
             ".validate": "newData.isString() && newData.val().matches(/^[a-z0-9_]{3,24}$/) && (!data.exists() || data.val() === newData.val())"
           },
@@ -37,22 +54,22 @@
             ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 50"
           },
           "totalPoints": {
-            ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 250000"
+            ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 56000"
           },
           "examPoints": {
             ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 100"
           },
           "roadmapPoints": {
-            ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 250000"
+            ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 55000"
           },
           "solvedCount": {
-            ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 2015 && newData.val() % 1 === 0"
+            ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 1015 && newData.val() % 1 === 0"
           },
           "examSolved": {
             ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 15 && newData.val() % 1 === 0"
           },
           "roadmapSolved": {
-            ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 2000 && newData.val() % 1 === 0"
+            ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 1000 && newData.val() % 1 === 0"
           },
           "currentStreak": {
             ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 5000 && newData.val() % 1 === 0"
@@ -85,8 +102,8 @@
         ".read": true,
         ".indexOn": ["username", "totalPoints"],
         "$uid": {
-          ".write": "auth != null && (auth.uid === $uid || auth.uid === 'keB3Fu3zTKf7uq0gDdrtDTsv3fS2' || root.child('admins').child(auth.uid).val() === true)",
-          ".validate": "newData.hasChildren(['username', 'displayName', 'updatedAt'])",
+          ".write": "auth != null && ((auth.uid === $uid && newData.exists()) || auth.uid === 'keB3Fu3zTKf7uq0gDdrtDTsv3fS2' || root.child('admins').child(auth.uid).val() === true)",
+          ".validate": "newData.hasChildren(['username', 'displayName', 'updatedAt']) && ((auth.uid === 'keB3Fu3zTKf7uq0gDdrtDTsv3fS2' || root.child('admins').child(auth.uid).val() === true) || (newData.child('totalPoints').val() <= (newData.child('examPoints').exists() ? newData.child('examPoints').val() : 0) + (newData.child('roadmapPoints').exists() ? newData.child('roadmapPoints').val() : 0) + 0.05 && newData.child('solvedCount').val() <= (newData.child('examSolved').exists() ? newData.child('examSolved').val() : 0) + (newData.child('roadmapSolved').exists() ? newData.child('roadmapSolved').val() : 0) && ((!data.exists() && newData.child('totalPoints').val() === 0 && newData.child('roadmapPoints').val() === 0 && newData.child('examPoints').val() === 0 && newData.child('solvedCount').val() === 0 && newData.child('roadmapSolved').val() === 0 && newData.child('examSolved').val() === 0 && !newData.child('roadmapScores').exists() && !newData.child('roadmapDone').exists() && !newData.child('examScores').exists()) || (data.exists() && ((newData.child('totalPoints').val() <= (data.child('totalPoints').exists() ? data.child('totalPoints').val() : 0) + 0.01 && newData.child('roadmapPoints').val() <= (data.child('roadmapPoints').exists() ? data.child('roadmapPoints').val() : 0) + 0.01 && newData.child('examPoints').val() <= (data.child('examPoints').exists() ? data.child('examPoints').val() : 0) + 0.01 && newData.child('solvedCount').val() <= (data.child('solvedCount').exists() ? data.child('solvedCount').val() : 0) && newData.child('roadmapSolved').val() <= (data.child('roadmapSolved').exists() ? data.child('roadmapSolved').val() : 0) && newData.child('examSolved').val() <= (data.child('examSolved').exists() ? data.child('examSolved').val() : 0) && newData.child('totalSubs').val() <= (data.child('totalSubs').exists() ? data.child('totalSubs').val() : 0) && newData.child('acSubs').val() <= (data.child('acSubs').exists() ? data.child('acSubs').val() : 0)) || (newData.child('lastSubId').isString() && (!data.child('lastSubId').exists() || newData.child('lastSubId').val() !== data.child('lastSubId').val()) && root.child('public/submissions').child(newData.child('lastSubId').val()).child('uid').val() === auth.uid && root.child('public/submissions').child(newData.child('lastSubId').val()).child('ts').val() >= now - 90000 && newData.child('lastSubAt').val() === root.child('public/submissions').child(newData.child('lastSubId').val()).child('ts').val() && newData.child('totalSubs').val() <= (data.child('totalSubs').exists() ? data.child('totalSubs').val() : 0) + 1 && newData.child('acSubs').val() <= (data.child('acSubs').exists() ? data.child('acSubs').val() : 0) + (root.child('public/submissions').child(newData.child('lastSubId').val()).child('verdict').val() === 'AC' ? 1 : 0) && newData.child('roadmapPoints').val() <= (data.child('roadmapPoints').exists() ? data.child('roadmapPoints').val() : 0) + (root.child('public/submissions').child(newData.child('lastSubId').val()).child('kind').val() === 'roadmap' ? root.child('public/submissions').child(newData.child('lastSubId').val()).child('earnedPoints').val() + 0.05 : 0.01) && newData.child('examPoints').val() <= (data.child('examPoints').exists() ? data.child('examPoints').val() : 0) + (root.child('public/submissions').child(newData.child('lastSubId').val()).child('kind').val() === 'exam' ? root.child('public/submissions').child(newData.child('lastSubId').val()).child('earnedPoints').val() + 0.05 : 0.01) && newData.child('roadmapSolved').val() <= (data.child('roadmapSolved').exists() ? data.child('roadmapSolved').val() : 0) + (root.child('public/submissions').child(newData.child('lastSubId').val()).child('kind').val() === 'roadmap' && root.child('public/submissions').child(newData.child('lastSubId').val()).child('verdict').val() === 'AC' ? 1 : 0) && newData.child('examSolved').val() <= (data.child('examSolved').exists() ? data.child('examSolved').val() : 0) + (root.child('public/submissions').child(newData.child('lastSubId').val()).child('kind').val() === 'exam' && root.child('public/submissions').child(newData.child('lastSubId').val()).child('verdict').val() === 'AC' ? 1 : 0) && ((newData.child('totalPoints').val() <= (data.child('totalPoints').exists() ? data.child('totalPoints').val() : 0) + 0.01 && newData.child('solvedCount').val() <= (data.child('solvedCount').exists() ? data.child('solvedCount').val() : 0)) || (newData.child('lastAcAt').val() === root.child('public/submissions').child(newData.child('lastSubId').val()).child('ts').val() && (!data.child('lastAcAt').exists() || newData.child('lastAcAt').val() >= data.child('lastAcAt').val() + 10000)))))))))",
           "username": {
             ".validate": "newData.isString() && newData.val().matches(/^[a-z0-9_]{3,24}$/) && (!data.exists() || data.val() === newData.val())"
           },
@@ -109,22 +126,22 @@
             ".validate": "newData.isString() && newData.val().length >= 10 && newData.val().length <= 40"
           },
           "totalPoints": {
-            ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 250000"
+            ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 56000"
           },
           "examPoints": {
             ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 100"
           },
           "roadmapPoints": {
-            ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 250000"
+            ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 55000"
           },
           "solvedCount": {
-            ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 2015 && newData.val() % 1 === 0"
+            ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 1015 && newData.val() % 1 === 0"
           },
           "examSolved": {
             ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 15 && newData.val() % 1 === 0"
           },
           "roadmapSolved": {
-            ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 2000 && newData.val() % 1 === 0"
+            ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 1000 && newData.val() % 1 === 0"
           },
           "totalSubs": {
             ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 100000 && newData.val() % 1 === 0"
@@ -138,22 +155,31 @@
           "maxStreak": {
             ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 5000 && newData.val() % 1 === 0"
           },
+          "lastSubId": {
+            ".validate": "newData.isString() && newData.val().matches(/^SUB_[A-Z0-9_]{6,36}$/)"
+          },
+          "lastSubAt": {
+            ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= now + 60000 && ((auth.uid === 'keB3Fu3zTKf7uq0gDdrtDTsv3fS2' || root.child('admins').child(auth.uid).val() === true) || !data.exists() || newData.val() >= data.val())"
+          },
+          "lastAcAt": {
+            ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= now + 60000 && ((auth.uid === 'keB3Fu3zTKf7uq0gDdrtDTsv3fS2' || root.child('admins').child(auth.uid).val() === true) || !data.exists() || newData.val() >= data.val())"
+          },
           "updatedAt": {
             ".validate": "newData.isNumber() && newData.val() <= now + 60000"
           },
           "examScores": {
             "$prob": {
-              ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 7 && $prob.matches(/^(CHIA3|TANSUAT|CAUTHANG|MATKHAU|DOANCON|CATGO|SONT|HAICON|THUVANG|UOCSO|PHONGHOP|BALO|XAUDOIXUNG|DEMCAP|DAYTANG)$/)"
+              ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 7 && $prob.matches(/^(CHIA3|TANSUAT|CAUTHANG|MATKHAU|DOANCON|CATGO|SONT|HAICON|THUVANG|UOCSO|PHONGHOP|BALO|XAUDOIXUNG|DEMCAP|DAYTANG)$/) && ((auth.uid === 'keB3Fu3zTKf7uq0gDdrtDTsv3fS2' || root.child('admins').child(auth.uid).val() === true) || newData.val() <= (data.exists() ? data.val() : 0) + 0.001 || (newData.parent().parent().child('lastSubId').isString() && root.child('public/submissions').child(newData.parent().parent().child('lastSubId').val()).child('probCode').val() === $prob && newData.val() <= root.child('public/submissions').child(newData.parent().parent().child('lastSubId').val()).child('earnedPoints').val() + 0.05))"
             }
           },
           "roadmapScores": {
             "$prob": {
-              ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 100 && $prob.matches(/^B(0[1-9]|[1-9][0-9])_(0[1-9]|[1-9][0-9])$/)"
+              ".validate": "newData.isNumber() && newData.val() >= 0 && $prob.matches(/^B(0[1-9]|[1-9][0-9])_(0[1-9]|[1-9][0-9])$/) && root.child('public/prob_max_points').child($prob).exists() && newData.val() <= root.child('public/prob_max_points').child($prob).val() && ((auth.uid === 'keB3Fu3zTKf7uq0gDdrtDTsv3fS2' || root.child('admins').child(auth.uid).val() === true) || newData.val() <= (data.exists() ? data.val() : 0) + 0.001 || (newData.parent().parent().child('lastSubId').isString() && root.child('public/submissions').child(newData.parent().parent().child('lastSubId').val()).child('probCode').val() === $prob && newData.val() <= root.child('public/submissions').child(newData.parent().parent().child('lastSubId').val()).child('earnedPoints').val() + 0.05))"
             }
           },
           "roadmapDone": {
             "$prob": {
-              ".validate": "newData.isBoolean() && $prob.matches(/^B(0[1-9]|[1-9][0-9])_(0[1-9]|[1-9][0-9])$/)"
+              ".validate": "newData.isBoolean() && $prob.matches(/^B(0[1-9]|[1-9][0-9])_(0[1-9]|[1-9][0-9])$/) && ((auth.uid === 'keB3Fu3zTKf7uq0gDdrtDTsv3fS2' || root.child('admins').child(auth.uid).val() === true) || newData.val() !== true || (data.exists() && data.val() === true) || (newData.parent().parent().child('lastSubId').isString() && root.child('public/submissions').child(newData.parent().parent().child('lastSubId').val()).child('probCode').val() === $prob && root.child('public/submissions').child(newData.parent().parent().child('lastSubId').val()).child('verdict').val() === 'AC'))"
             }
           },
           "activity": {
@@ -173,8 +199,8 @@
         ".read": true,
         ".indexOn": ["ts", "probCode", "uid", "kind"],
         "$subId": {
-          ".write": "auth != null && ((!data.exists() && newData.child('uid').val() === auth.uid) || auth.uid === 'keB3Fu3zTKf7uq0gDdrtDTsv3fS2' || root.child('admins').child(auth.uid).val() === true)",
-          ".validate": "$subId.matches(/^SUB_[A-Z0-9_]{6,36}$/) && newData.hasChildren(['uid', 'username', 'displayName', 'examId', 'probCode', 'verdict', 'earnedPoints', 'maxPoints', 'acTests', 'totalTests', 'maxCpuMs', 'maxMemMB', 'scoreMode', 'ts', 'createdAt'])",
+          ".write": "auth != null && ((auth.uid === 'keB3Fu3zTKf7uq0gDdrtDTsv3fS2' || root.child('admins').child(auth.uid).val() === true) || (!data.exists() && newData.exists() && newData.child('uid').val() === auth.uid && (!root.child('public/profiles').child(auth.uid).child('lastSubAt').exists() || now >= root.child('public/profiles').child(auth.uid).child('lastSubAt').val() + 5000)))",
+          ".validate": "$subId.matches(/^SUB_[A-Z0-9_]{6,36}$/) && newData.hasChildren(['uid', 'username', 'displayName', 'examId', 'probCode', 'verdict', 'earnedPoints', 'maxPoints', 'acTests', 'totalTests', 'maxCpuMs', 'maxMemMB', 'scoreMode', 'ts', 'createdAt']) && ((auth.uid === 'keB3Fu3zTKf7uq0gDdrtDTsv3fS2' || root.child('admins').child(auth.uid).val() === true) || (newData.hasChildren(['codeLen', 'codeHash']) && ((newData.child('verdict').val() !== 'AC' && newData.child('earnedPoints').val() === 0) || newData.child('codeLen').val() >= 35)))",
           "uid": { ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 128" },
           "username": { ".validate": "newData.isString() && newData.val().matches(/^[a-z0-9_]{3,24}$/)" },
           "displayName": { ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 50" },
@@ -183,14 +209,17 @@
           "kind": { ".validate": "newData.isString() && newData.val().matches(/^(exam|roadmap)$/)" },
           "lessonId": { ".validate": "newData.isString() && newData.val().matches(/^L(0[1-9]|[1-9][0-9])$/)" },
           "verdict": { ".validate": "newData.isString() && newData.val().matches(/^(AC|WA|TLE|MLE|RTE|CE|NO_OUT|PARTIAL)$/)" },
-          "earnedPoints": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= newData.parent().child('maxPoints').val()" },
-          "maxPoints": { ".validate": "newData.isNumber() && newData.val() >= 0 && ((newData.parent().child('examId').val().beginsWith('De_') && newData.val() <= 7) || (!newData.parent().child('examId').val().beginsWith('De_') && newData.val() <= 100))" },
-          "acTests": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 20 && newData.val() <= newData.parent().child('totalTests').val()" },
+          "earnedPoints": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= newData.parent().child('maxPoints').val() && (newData.parent().child('verdict').val() !== 'AC' || newData.val() >= newData.parent().child('maxPoints').val() - 0.01)" },
+          "maxPoints": { ".validate": "newData.isNumber() && newData.val() >= 0 && ((newData.parent().child('examId').val().beginsWith('De_') && newData.val() <= 7) || (!newData.parent().child('examId').val().beginsWith('De_') && root.child('public/prob_max_points').child(newData.parent().child('probCode').val()).exists() && newData.val() === root.child('public/prob_max_points').child(newData.parent().child('probCode').val()).val()))" },
+          "acTests": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 20 && newData.val() <= newData.parent().child('totalTests').val() && (newData.parent().child('verdict').val() !== 'AC' || (newData.val() === newData.parent().child('totalTests').val() && newData.parent().child('totalTests').val() > 0))" },
           "totalTests": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 20" },
           "maxCpuMs": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 120000" },
           "maxMemMB": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 2048" },
           "scoreMode": { ".validate": "newData.isString() && newData.val().matches(/^[a-z0-9_-]{1,32}$/)" },
-          "ts": { ".validate": "newData.isNumber() && newData.val() <= now + 60000" },
+          "codeLen": { ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 32768 && newData.val() % 1 === 0" },
+          "codeHash": { ".validate": "newData.isString() && newData.val().matches(/^[a-f0-9]{8,64}$/)" },
+          "judgeEngine": { ".validate": "newData.isString() && newData.val().matches(/^(local|cloud)$/)" },
+          "ts": { ".validate": "newData.isNumber() && newData.val() <= now + 60000 && ((auth.uid === 'keB3Fu3zTKf7uq0gDdrtDTsv3fS2' || root.child('admins').child(auth.uid).val() === true) || newData.val() >= now - 120000)" },
           "createdAt": { ".validate": "newData.isString() && newData.val().length >= 19 && newData.val().length <= 40" },
           "$other": { ".validate": false }
         }
@@ -209,8 +238,8 @@
           "probCode": { ".validate": "newData.isString() && newData.val().length <= 24" },
           "probName": { ".validate": "newData.isString() && newData.val().length <= 80" },
           "avatarColor": { ".validate": "newData.isString() && newData.val().length <= 24" },
-          "totalPoints": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 250000" },
-          "solvedCount": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 2015 && newData.val() % 1 === 0" },
+          "totalPoints": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 56000" },
+          "solvedCount": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 1015 && newData.val() % 1 === 0" },
           "lastSeen": { ".validate": "newData.isNumber() && newData.val() <= now + 60000" },
           "$other": { ".validate": false }
         }
@@ -318,7 +347,7 @@
       ".indexOn": ["ts", "aiScore", "uid", "probCode", "reviewStatus", "codeFingerprint"],
       "$subId": {
         ".write": "auth != null && ((!data.exists() && newData.child('uid').val() === auth.uid) || auth.uid === 'keB3Fu3zTKf7uq0gDdrtDTsv3fS2' || root.child('admins').child(auth.uid).val() === true)",
-        ".validate": "$subId.matches(/^SUB_[A-Z0-9_]{6,36}$/) && newData.hasChildren(['uid', 'username', 'probCode', 'aiScore', 'riskLevel', 'ts', 'createdAt'])",
+        ".validate": "$subId.matches(/^(SUB|TMP)_[A-Z0-9_]{6,36}$/) && newData.hasChildren(['uid', 'username', 'probCode', 'aiScore', 'riskLevel', 'ts', 'createdAt'])",
         "uid": { ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 128" },
         "username": { ".validate": "newData.isString() && newData.val().matches(/^[a-z0-9_]{3,24}$/)" },
         "displayName": { ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 60" },

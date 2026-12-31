@@ -20,6 +20,18 @@
 // ============================================================================
 
 import {
+  safeFetch,
+  safePerfNow,
+  scanUserscriptEnvironment,
+  verifyGodboltResponseBrand,
+  readVerifiedJson,
+  runGodboltCanaryCheck,
+  validateCppCodeForVerdict,
+  recordSubmitCadenceAndCheckBot,
+  startExamTamperWatchdog,
+  stopExamTamperWatchdog,
+} from './security-guard.js?v=20261231g';
+import {
   SUBMISSIONS_PAGE_SIZE,
   SUBMISSIONS_MAX_LOADED,
   registerWithUsername,
@@ -41,7 +53,9 @@ import {
   isRoadmapCode,
   unlockAccountWithKey,
   fetchProtectedEditorial,
+  fetchRoadmapSolution,
   recordCloudSubmission,
+  recordTamperAlert,
   fetchPrivateSubmissionCode,
   startLiveExamSession,
   syncLiveExamState,
@@ -57,7 +71,7 @@ import {
   updateUserPresence,
   stopUserPresence,
   subscribeOnlinePresence,
-} from './firebase-client.js?v=20261231f';
+} from './firebase-client.js?v=20261231g';
 import {
   mountProblemScratchpad,
   destroyProblemScratchpad,
@@ -1618,6 +1632,12 @@ async function startRealExam(examId, durationMin = 180, maxViolations = 5) {
     }
   }, 1500);
 
+  // Secondary Anti-Tampermonkey polling watchdog (resists event-suppression userscripts!)
+  startExamTamperWatchdog((vType, vDetail) => {
+    if (!re.active) return;
+    recordRealExamViolation(vType, vDetail, { showOverlay: true, cooldownMs: 2500 });
+  });
+
   navigate(`#/problem/${firstProb}`);
   showToast(`🛡 Đã bật Phòng Thi Thật ${ex.title} — Giám thị đang quan sát trực tuyến`, 'ok', 3200);
 }
@@ -1635,6 +1655,7 @@ async function endRealExam(status = 'finished') {
   if (re.codeSyncTimer) clearTimeout(re.codeSyncTimer);
   if (re.unsubAdminAction) re.unsubAdminAction();
   re.timerId = re.heartbeatId = re.devtoolsId = re.codeSyncTimer = re.unsubAdminAction = null;
+  stopExamTamperWatchdog();
 
   hideExamLockOverlay();
   updateRealExamBannerUI();
@@ -4385,8 +4406,25 @@ async function renderEditorialTab(prob) {
       ${codeSectionHtml}`;
 
     renderMath(host);
+    const ensureCloudRoadmapCode = async () => {
+      if (prob._cloudCodeCpp) return prob._cloudCodeCpp;
+      if (prob.codeCpp) {
+        prob._cloudCodeCpp = prob.codeCpp;
+        return prob.codeCpp;
+      }
+      if (!state.user) {
+        throw new Error('Vui lòng đăng nhập tài khoản đã đạt AC bài này để tải Code mẫu được bảo vệ trên Firebase.');
+      }
+      const fetched = await fetchRoadmapSolution(prob.code);
+      if (!fetched) {
+        throw new Error('Chưa tìm thấy code mẫu trên máy chủ hoặc tài khoản chưa đạt AC được xác nhận trên Firebase.');
+      }
+      prob._cloudCodeCpp = fetched;
+      return fetched;
+    };
+
     host.querySelectorAll('[data-rm-spoiler]').forEach(btn => {
-      btn.addEventListener('click', () => {
+      btn.addEventListener('click', async () => {
         const box = btn.closest('.spoiler-box');
         if (!box) return;
         box.classList.toggle('open');
@@ -4395,16 +4433,23 @@ async function renderEditorialTab(prob) {
           if (btn.dataset.rmCodeSpoiler && codeUnlocked) {
             const cmHost = $('rmSolCodeHost');
             if (cmHost && !cmHost._cm) {
-              const isDark = document.body.classList.contains('dark-theme');
-              cmHost._cm = window.CodeMirror(cmHost, {
-                value: prob.codeCpp || '',
-                mode: 'text/x-c++src',
-                theme: isDark ? 'dracula' : 'eclipse',
-                readOnly: true,
-                lineNumbers: true,
-                viewportMargin: Infinity,
-              });
-              requestAnimationFrame(() => cmHost._cm.refresh());
+              cmHost.innerHTML = `<div style="padding:14px;font-size:12.5px;color:var(--text-muted);">🔐 Đang xác thực quyền AC &amp; tải Code mẫu C++17 được bảo vệ từ Firebase...</div>`;
+              try {
+                const solCode = await ensureCloudRoadmapCode();
+                cmHost.innerHTML = '';
+                const isDark = document.body.classList.contains('dark-theme');
+                cmHost._cm = window.CodeMirror(cmHost, {
+                  value: solCode,
+                  mode: 'text/x-c++src',
+                  theme: isDark ? 'dracula' : 'eclipse',
+                  readOnly: true,
+                  lineNumbers: true,
+                  viewportMargin: Infinity,
+                });
+                requestAnimationFrame(() => cmHost._cm.refresh());
+              } catch (err) {
+                cmHost.innerHTML = `<div class="err-text" style="padding:12px;">🔒 ${escapeHtml(err?.message || 'Không có quyền đọc code mẫu (Firebase Security Rules).')}</div>`;
+              }
             } else if (cmHost && cmHost._cm) {
               requestAnimationFrame(() => cmHost._cm.refresh());
             }
@@ -4414,14 +4459,24 @@ async function renderEditorialTab(prob) {
     });
 
     if (codeUnlocked) {
-      $('btnCopyRmSol')?.addEventListener('click', () => {
-        navigator.clipboard?.writeText(prob.codeCpp || '');
-        showToast('📋 Đã sao chép code mẫu C++17', 'ok', 1600);
+      $('btnCopyRmSol')?.addEventListener('click', async () => {
+        try {
+          const solCode = await ensureCloudRoadmapCode();
+          navigator.clipboard?.writeText(solCode);
+          showToast('📋 Đã sao chép code mẫu C++17', 'ok', 1600);
+        } catch (err) {
+          showToast('🔒 ' + (err?.message || 'Không thể tải code mẫu'), 'warn', 2600);
+        }
       });
-      $('btnLoadRmSol')?.addEventListener('click', () => {
-        state.cmEditor?.setValue(prob.codeCpp || '');
-        if (window.innerWidth <= 960) switchMobilePane('code');
-        showToast('↗ Đã nạp code mẫu vào trình soạn thảo', 'ok', 1600);
+      $('btnLoadRmSol')?.addEventListener('click', async () => {
+        try {
+          const solCode = await ensureCloudRoadmapCode();
+          state.cmEditor?.setValue(solCode);
+          if (window.innerWidth <= 960) switchMobilePane('code');
+          showToast('↗ Đã nạp code mẫu vào trình soạn thảo', 'ok', 1600);
+        } catch (err) {
+          showToast('🔒 ' + (err?.message || 'Không thể tải code mẫu'), 'warn', 2600);
+        }
       });
     }
     return;
@@ -4674,7 +4729,8 @@ function formatCompileLogHtml(raw, probCode = 'main') {
 }
 
 async function runGodboltCpp17(code, stdinText, probCode = 'main') {
-  const res = await fetch('https://godbolt.org/api/compiler/g142/compile', {
+  const t0 = safePerfNow();
+  const res = await safeFetch('https://godbolt.org/api/compiler/g142/compile', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
     body: JSON.stringify({
@@ -4687,21 +4743,29 @@ async function runGodboltCpp17(code, stdinText, probCode = 'main') {
       },
     }),
   });
+  const wallMs = Math.round(safePerfNow() - t0);
+  const brand = verifyGodboltResponseBrand(res);
+  if (!brand.ok) {
+    const tamperErr = new Error(brand.reason);
+    tamperErr.isTamper = true;
+    tamperErr.tamperReason = brand.reason;
+    throw tamperErr;
+  }
   if (!res.ok) throw new Error('Cloud GCC API trả về HTTP ' + res.status);
-  const d = await res.json();
+  const d = await readVerifiedJson(res);
   if (d.buildResult && d.buildResult.code !== 0) {
     const errText = [...(d.buildResult.stderr || []), ...(d.buildResult.stdout || [])].map(x => x.text).join('\n');
-    return { status: 'CE', compileLog: cleanCompilerLog(errText, probCode) || 'Compilation Error', output: '', timeMs: 0 };
+    return { status: 'CE', compileLog: cleanCompilerLog(errText, probCode) || 'Compilation Error', output: '', timeMs: 0, wallMs };
   }
   if (d.timedOut) {
-    return { status: 'TLE', detail: 'Time Limit Exceeded (Cloud GCC)', output: '', timeMs: d.execTime || 1000 };
+    return { status: 'TLE', detail: 'Time Limit Exceeded (Cloud GCC)', output: '', timeMs: d.execTime || 1000, wallMs };
   }
   const stdout = (d.stdout || []).map(x => x.text).join('\n');
   const stderr = cleanCompilerLog((d.stderr || []).map(x => x.text).join('\n'), probCode);
   if (d.code !== 0) {
-    return { status: 'RTE', detail: `Runtime Error (exit code ${d.code})`, output: stdout, stderr, timeMs: d.execTime || 0 };
+    return { status: 'RTE', detail: `Runtime Error (exit code ${d.code})`, output: stdout, stderr, timeMs: d.execTime || 0, wallMs };
   }
-  return { status: 'OK', detail: '', output: stdout, stderr, timeMs: d.execTime || 0 };
+  return { status: 'OK', detail: '', output: stdout, stderr, timeMs: d.execTime || 0, wallMs };
 }
 
 function compareTokens(expected, actual) {
@@ -4880,11 +4944,13 @@ async function handleSubmit20Tests(exam, prob) {
   const strictFileIO = $('strictFileIoChk')?.checked || false;
   const studentName = state.user.username;
 
-  // Silent Non-Blocking Anti-AI Analysis (Admin-only reporting; NEVER blocks or alerts student!)
+  // Silent Non-Blocking Anti-AI Analysis (Admin-only reporting) + Anti-Tamper Shield!
   const behaviorSnap = state.behaviorTracker ? state.behaviorTracker.getSnapshot(code) : null;
   const aiAuditReport = analyzeSubmissionForAI(code, behaviorSnap, {
-    referenceCode: prob.codeCpp || null,
+    referenceCode: prob._cloudCodeCpp || prob.codeCpp || null,
   });
+  const envScanPre = scanUserscriptEnvironment();
+  const judgeStartMs = safePerfNow();
 
   const testCount = prob.testCount || 20;
   const isRoadmap = !!prob.isRoadmap;
@@ -4905,25 +4971,67 @@ async function handleSubmit20Tests(exam, prob) {
       </div>
     </div>`;
 
+  const triggerHardTamperBlock = (reasonsList, detailText = '') => {
+    const summary = reasonsList.map(r => r.label || String(r)).filter(Boolean).join(' · ') || 'Phát hiện can thiệp trình duyệt / Tampermonkey';
+    const signals = reasonsList.map((r, idx) => ({
+      id: r.id || `tamper_${idx}`,
+      category: 'tamper',
+      severity: 'critical',
+      weight: 100,
+      label: String(r.label || r).slice(0, 120),
+      detail: String(r.detail || detailText || 'Hệ thống Anti-Tamper đã từ chối ghi điểm giả mạo.').slice(0, 180),
+      evidence: `Engine: ${state.engineMode} · CodeLen: ${code.trim().length}`,
+    }));
+    recordTamperAlert(state.user, {
+      probCode: prob.code,
+      examId: isRoadmap ? (prob.chapterId || exam.id) : exam.id,
+      verdict: 'WA',
+      maxPoints: prob.points || 20,
+      codeLines: code.split('\n').filter(l => l.trim()).length,
+      summary,
+      detail: detailText,
+      signals,
+      telemetry: { tamperBlocked: true, engine: state.engineMode, codeLen: code.trim().length },
+    }).catch(() => {});
+
+    $('ctab-verdict').innerHTML = `
+      <div class="callout danger" style="margin:8px 0;">
+        <div class="callout-title">🛡 Đã chặn lượt chấm không hợp lệ (Anti-Tamper Shield)</div>
+        <div style="font-size:13px;line-height:1.55;">
+          Hệ thống phát hiện dấu hiệu can thiệp trình duyệt (Tampermonkey / giả lập <code class="inline">fetch</code> / mã nguồn không hợp lệ):<br/>
+          <strong>${escapeHtml(summary)}</strong><br/>
+          Lượt chấm này <strong>không được ghi nhận điểm lên BXH</strong> và đã gửi cảnh báo tới Giáo viên. Nếu bạn dùng tiện ích trình duyệt, hãy tắt Tampermonkey cho trang này và tải lại (F5).
+        </div>
+      </div>`;
+    btn.disabled = false;
+    updateSubmitButtonAuthUI();
+    syncCurrentUserPresence();
+  };
+
   try {
+    if (envScanPre.hardTamper) {
+      triggerHardTamperBlock(envScanPre.hardFlags, 'Hàm mạng gốc của trình duyệt đã bị ghi đè trước khi nộp bài.');
+      return;
+    }
+
     let record;
     if (state.engineMode === 'local') {
       const endpoint = isRoadmap ? `${state.apiBase}/api/submit-suite` : `${state.apiBase}/api/submit`;
-      const res = await fetch(endpoint, {
+      const res = await safeFetch(endpoint, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ examId: exam.id, probCode: prob.code, studentName, code, scoreMode, strictFileIO, aiAudit: aiAuditReport }),
       });
-      record = await res.json();
+      record = await readVerifiedJson(res);
       if (!res.ok) throw new Error(record.error || 'Lỗi chấm bài Local');
     } else {
       let suite;
       if (isRoadmap) {
         suite = await fetchRoadmapTestSuite(prob);
       } else {
-        const suiteRes = await fetch(`./data/cloud_tests/${prob.code}.json`);
+        const suiteRes = await safeFetch(`./data/cloud_tests/${prob.code}.json`);
         if (!suiteRes.ok) throw new Error(`Không tải được bộ test ${prob.code} (HTTP ${suiteRes.status})`);
-        suite = await suiteRes.json();
+        suite = await readVerifiedJson(suiteRes);
       }
       const results = new Array(suite.tests.length);
       let done = 0;
@@ -5023,6 +5131,71 @@ async function handleSubmit20Tests(exam, prob) {
       };
     }
 
+    // ---- POST-JUDGE INTEGRITY VERIFICATION (Blocks Tampermonkey fake-AC & flags timer bots!) ----
+    const judgeWallMs = Math.round(safePerfNow() - judgeStartMs);
+    const isCloudJudge = state.engineMode !== 'local';
+    const envScanPost = scanUserscriptEnvironment();
+    const codeCheck = await validateCppCodeForVerdict(code, record.verdict, record.earnedPoints, record.maxPoints, prob);
+    const cadenceCheck = recordSubmitCadenceAndCheckBot(prob.code, record.verdict, judgeWallMs, isCloudJudge);
+
+    const hardReasons = [
+      ...envScanPost.hardFlags,
+      ...codeCheck.hardFlags,
+      ...cadenceCheck.hardFlags,
+    ];
+
+    // Run randomized C++17 Compiler Canary on Cloud Judge whenever points are earned!
+    if (!hardReasons.length && isCloudJudge && (record.verdict === 'AC' || Number(record.earnedPoints || 0) > 0)) {
+      const canary = await runGodboltCanaryCheck();
+      if (canary.tamper) {
+        hardReasons.push({
+          id: 'godbolt_canary_fail',
+          label: canary.reason,
+          detail: 'Kiểm tra xác thực biên dịch ngẫu nhiên C++17 thất bại.',
+        });
+      }
+    }
+
+    if (hardReasons.length > 0) {
+      triggerHardTamperBlock(hardReasons, 'Không vượt qua lớp xác thực Anti-Tamper sau khi chấm.');
+      return;
+    }
+
+    // Merge soft security flags (Userscript globals, rapid bot cadence, exact ref digest) into Admin-only audit
+    const softSecurityFlags = [
+      ...envScanPre.softFlags,
+      ...envScanPost.softFlags,
+      ...codeCheck.softFlags,
+      ...cadenceCheck.softFlags,
+    ];
+    if (softSecurityFlags.length > 0 && aiAuditReport) {
+      const seenIds = new Set();
+      const extraSignals = [];
+      let boost = 0;
+      for (const sf of softSecurityFlags) {
+        if (seenIds.has(sf.id)) continue;
+        seenIds.add(sf.id);
+        const w = sf.id === 'metronomic_timer_loop' || sf.id === 'rapid_ac_burst_75s' || sf.id === 'exact_ref_solution_digest' ? 45 : 25;
+        boost += w;
+        extraSignals.push({
+          id: sf.id,
+          category: 'tamper',
+          severity: w >= 40 ? 'critical' : 'high',
+          weight: w,
+          label: `🛡 ${sf.label}`,
+          detail: sf.detail,
+          evidence: `Wall: ${judgeWallMs}ms · Engine: ${isCloudJudge ? 'cloud' : 'local'}`,
+        });
+      }
+      aiAuditReport.score = Math.min(100, Number(aiAuditReport.score || 0) + boost);
+      if (aiAuditReport.score >= 85) aiAuditReport.riskLevel = 'critical';
+      else if (aiAuditReport.score >= 70) aiAuditReport.riskLevel = 'high';
+      else if (aiAuditReport.score >= 50) aiAuditReport.riskLevel = 'medium';
+      aiAuditReport.signals = [...extraSignals, ...(aiAuditReport.signals || [])].slice(0, 8);
+      const secPrefix = extraSignals.map(s => s.label).join(' · ');
+      aiAuditReport.topReasons = `${secPrefix}${aiAuditReport.topReasons ? ' | ' + aiAuditReport.topReasons : ''}`.slice(0, 300);
+    }
+
     state.lastVerdict = record;
     renderVerdictUI(record, prob);
     if (record.verdict === 'AC') {
@@ -5067,7 +5240,12 @@ async function handleSubmit20Tests(exam, prob) {
         }).catch(() => {});
       }
 
-      const payloadToSync = { ...record, examId: isRoadmap ? (prob.chapterId || exam.id) : exam.id, aiAudit: aiAuditReport };
+      const payloadToSync = {
+        ...record,
+        examId: isRoadmap ? (prob.chapterId || exam.id) : exam.id,
+        judgeEngine: isCloudJudge ? 'cloud' : 'local',
+        aiAudit: aiAuditReport,
+      };
       recordCloudSubmission(state.user, payloadToSync)
         .then(res => {
           if (res?.updatedProfile) {
@@ -5092,7 +5270,12 @@ async function handleSubmit20Tests(exam, prob) {
         })
         .catch(fbErr => {
           console.warn('Firebase sync note:', fbErr.message);
-          showToast('⚠ Đã chấm xong nhưng lỗi đồng bộ Firebase: ' + fbErr.message, 'warn', 3500);
+          const errStr = String(fbErr?.message || '');
+          if (errStr.toLowerCase().includes('permission_denied')) {
+            showToast('⏳ Nộp bài quá nhanh hoặc không khớp quy tắc máy chủ — vui lòng chờ 10 giây rồi thử lại!', 'warn', 4200);
+          } else {
+            showToast('⚠ Đã chấm xong nhưng lỗi đồng bộ Firebase: ' + errStr, 'warn', 3500);
+          }
         });
     } else if (isRoadmap) {
       if (state.route.page === 'problem' && state.activeProblemTab === 'mysubs') {
@@ -5103,6 +5286,10 @@ async function handleSubmit20Tests(exam, prob) {
       }
     }
   } catch (err) {
+    if (err?.isTamper) {
+      triggerHardTamperBlock([{ id: 'godbolt_brand_tamper', label: err.tamperReason || err.message, detail: 'Phản hồi từ máy chủ chấm bị giả mạo trên trình duyệt.' }]);
+      return;
+    }
     $('ctab-verdict').innerHTML = `<div class="ce-box">Lỗi khi chấm bài: ${escapeHtml(err.message)}</div>`;
     btn.disabled = false;
     updateSubmitButtonAuthUI();
@@ -6427,7 +6614,7 @@ async function renderProfilePage(usernameParam = '') {
             ${(!isGuestPreview && isViewingSelf) ? `
               <button type="button" id="btnProfileArmory" class="btn btn-sm arena-armory-btn">🎭 Đổi Trang Phục</button>
               <button type="button" id="btnToggleEditProfile" class="btn btn-sm" style="background:rgba(255,255,255,0.2);color:#fff;border-color:rgba(255,255,255,0.4);">✏ Chỉnh sửa</button>
-              <button type="button" id="btnSyncLocalCloud" class="btn btn-sm" style="background:#10b981;color:#fff;border-color:#10b981;">☁ Đồng bộ BXH</button>
+              <button type="button" id="btnSyncLocalCloud" class="btn btn-sm" style="background:#10b981;color:#fff;border-color:#10b981;" title="Tải lại điểm số chính thức đã xác thực từ Firebase">☁ Làm mới BXH</button>
             ` : `<a href="#/standings" class="btn btn-sm" style="background:rgba(255,255,255,0.18);color:#fff;border-color:rgba(255,255,255,0.35);">← Bảng xếp hạng</a>`}
             ${(isAdmin() && prof.uid) ? `<a href="#/admin/${encodeURIComponent(prof.uid)}" class="btn btn-sm" style="background:#f59e0b;color:#fff;border-color:#f59e0b;">⚙ Quản lý HS này</a>` : ''}
           </div>
@@ -6590,12 +6777,12 @@ async function renderProfilePage(usernameParam = '') {
     const btn = $('btnSyncLocalCloud');
     btn.disabled = true;
     try {
-      const updated = await syncLocalRoadmapToCloudProfile(state.user, state.roadmapProgress, state.localActivity);
-      state.myPublicProfile = updated;
-      showToast('☁ Đã đồng bộ toàn bộ điểm Lộ trình & Map chấm lên BXH!', 'ok', 2600);
+      const updated = await syncLocalRoadmapToCloudProfile(state.user);
+      if (updated) state.myPublicProfile = updated;
+      showToast('☁ Đã làm mới điểm số chính thức từ Firebase!', 'ok', 2400);
       renderProfilePage('');
     } catch (err) {
-      showToast('⚠ Lỗi đồng bộ: ' + err.message, 'warn', 3200);
+      showToast('⚠ Lỗi làm mới: ' + err.message, 'warn', 3200);
     } finally {
       btn.disabled = false;
     }
@@ -6616,7 +6803,7 @@ async function renderAdminPage(routeParam = '') {
   try {
     if (!adminModulePromise) {
       root.innerHTML = `<div class="container-wide"><div class="card" style="text-align:center;padding:34px;color:var(--text-muted);">⏳ Đang nạp mô-đun Trung tâm Quản trị...</div></div>`;
-      adminModulePromise = import('./admin.js?v=20261231f');
+      adminModulePromise = import('./admin.js?v=20261231g');
     }
     const { renderAdminDashboard } = await adminModulePromise;
     if (state.route.page !== 'admin') return;
