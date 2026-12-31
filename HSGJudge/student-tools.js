@@ -3,12 +3,17 @@
 //  - Bookmarks (Lưu bài ôn lại) + Personal Problem Notes (Ghi chú lời giải)
 //  - Topic Theory Checklist (Đánh dấu đã học lý thuyết dạng bài)
 //  - HSG C++17 Algorithm Snippet Library (whitelisted from Anti-AI paste guard)
-//  - Global Command Palette (Ctrl + K) across all 782 problems & 16 topics
+//  - Global Command Palette (Ctrl + K) across 1,278+ problems, 19 topics & 63 provinces
 //  - Interactive Big-O Complexity & RAM Limit Estimator for HSG contests
 //  - Visual Sample Diff Comparator & Problem Practice Stopwatch
 // ============================================================================
 
-import { SKILL_TOPICS, SKILL_TOPICS_MAP } from './topics-catalog.js?v=20261231e';
+import {
+  SKILL_TOPICS,
+  SKILL_TOPICS_MAP,
+  VIETNAM_63_PROVINCES,
+  normalizeViSearch,
+} from './topics-catalog.js?v=20270101a';
 
 const STORAGE_BOOKMARKS_KEY = 'hsgoj_bookmarks_v1';
 const STORAGE_NOTES_KEY = 'hsgoj_prob_notes_v1';
@@ -543,6 +548,103 @@ int lisLen = (int)tails.size();`,
     long long rangeSum(int l, int r) const { return sum(r) - sum(l - 1); }
 };`,
   },
+  {
+    id: 'segtree_lazy',
+    title: 'Segment Tree + Lazy Propagation (Cộng đoạn & Tổng đoạn)',
+    category: 'Cấu trúc dữ liệu',
+    complexity: 'O(log N)',
+    code: `struct LazySegTree {
+    int n;
+    vector<long long> st, lz;
+    LazySegTree(int n) : n(n), st(4 * n + 5, 0), lz(4 * n + 5, 0) {}
+    void push(int id, int l, int r) {
+        if (!lz[id]) return;
+        int m = (l + r) >> 1;
+        st[id << 1] += lz[id] * (m - l + 1); lz[id << 1] += lz[id];
+        st[id << 1 | 1] += lz[id] * (r - m); lz[id << 1 | 1] += lz[id];
+        lz[id] = 0;
+    }
+    void update(int id, int l, int r, int u, int v, long long val) {
+        if (v < l || r < u) return;
+        if (u <= l && r <= v) { st[id] += val * (r - l + 1); lz[id] += val; return; }
+        push(id, l, r);
+        int m = (l + r) >> 1;
+        update(id << 1, l, m, u, v, val);
+        update(id << 1 | 1, m + 1, r, u, v, val);
+        st[id] = st[id << 1] + st[id << 1 | 1];
+    }
+    long long query(int id, int l, int r, int u, int v) {
+        if (v < l || r < u) return 0;
+        if (u <= l && r <= v) return st[id];
+        push(id, l, r);
+        int m = (l + r) >> 1;
+        return query(id << 1, l, m, u, v) + query(id << 1 | 1, m + 1, r, u, v);
+    }
+};`,
+  },
+  {
+    id: 'kmp_pi',
+    title: 'Hàm tiền tố KMP (Prefix Function & Khớp mẫu O(N + M))',
+    category: 'Thuật toán Xâu',
+    complexity: 'O(N + M)',
+    code: `vector<int> prefixFunction(const string &s) {
+    int n = (int)s.size();
+    vector<int> pi(n, 0);
+    for (int i = 1; i < n; ++i) {
+        int j = pi[i - 1];
+        while (j > 0 && s[i] != s[j]) j = pi[j - 1];
+        if (s[i] == s[j]) ++j;
+        pi[i] = j;
+    }
+    return pi;
+}`,
+  },
+  {
+    id: 'rolling_hash',
+    title: 'Rolling Hash (Băm chuỗi so sánh đoạn con O(1))',
+    category: 'Thuật toán Xâu',
+    complexity: 'Build O(N) · Query O(1)',
+    code: `struct PolyHash {
+    static const long long MOD = 1000000007LL, BASE = 311LL;
+    vector<long long> h, p;
+    PolyHash(const string &s) : h(s.size() + 1, 0), p(s.size() + 1, 1) {
+        for (size_t i = 0; i < s.size(); ++i) {
+            p[i + 1] = (p[i] * BASE) % MOD;
+            h[i + 1] = (h[i] * BASE + (unsigned char)s[i]) % MOD;
+        }
+    }
+    long long get(int l, int r) const { // 1-indexed [l, r]
+        return (h[r] - h[l - 1] * p[r - l + 1] % MOD + MOD) % MOD;
+    }
+};`,
+  },
+  {
+    id: 'matrix_exp',
+    title: 'Lũy thừa Ma trận vuông K×K (Matrix Exponentiation)',
+    category: 'Đỉnh cao VOI',
+    complexity: 'O(K³ log N)',
+    code: `const long long MOD = 1000000007LL;
+using Mat = vector<vector<long long>>;
+Mat mulMat(const Mat &A, const Mat &B) {
+    int k = (int)A.size();
+    Mat C(k, vector<long long>(k, 0));
+    for (int i = 0; i < k; ++i)
+        for (int t = 0; t < k; ++t) if (A[i][t])
+            for (int j = 0; j < k; ++j)
+                C[i][j] = (C[i][j] + A[i][t] * B[t][j]) % MOD;
+    return C;
+}
+Mat powMat(Mat A, long long e) {
+    int k = (int)A.size();
+    Mat R(k, vector<long long>(k, 0));
+    for (int i = 0; i < k; ++i) R[i][i] = 1;
+    for (; e > 0; e >>= 1) {
+        if (e & 1) R = mulMat(R, A);
+        A = mulMat(A, A);
+    }
+    return R;
+}`,
+  },
 ];
 
 // --------------------- Visual Sample Diff Builder ---------------------
@@ -614,7 +716,7 @@ function ensureCommandPaletteDom() {
     <div class="modal cmd-palette-modal">
       <div class="cmd-input-row">
         <span class="cmd-search-icon">🔍</span>
-        <input id="cmdPaletteInput" class="cmd-input" type="text" placeholder="Tìm nhanh 782 bài tập, 16 dạng bài, hoặc gõ lệnh (vd: DP, B01_01, chặt nhị phân, bản đồ...)" autocomplete="off" />
+        <input id="cmdPaletteInput" class="cmd-input" type="text" placeholder="Tìm nhanh 1.278 bài, 19 dạng bài, 63 tỉnh/TP không dấu (vd: ha noi, kmp, bit, dp...)" autocomplete="off" />
         <kbd class="cmd-kbd">ESC</kbd>
       </div>
       <div id="cmdPaletteList" class="cmd-list"></div>
@@ -655,8 +757,9 @@ export function openCommandPalette(ctx) {
   let currentItems = [];
 
   const quickActions = [
-    { kind: 'action', icon: '🗺', title: 'Mở Bản đồ Cây Kỹ Năng HSG (Skill Tree)', sub: '19 nhánh thuật toán trực quan', run: () => ctx.navigate('#/map') },
-    { kind: 'action', icon: '📋', title: 'Mở Danh sách Dạng bài & Checklist', sub: `Lọc ${catalog.allProblems.length} bài theo 16 dạng thuật toán`, run: () => ctx.openProblemsetChecklist() },
+    { kind: 'action', icon: '🗺', title: 'Mở Bản đồ Cây Kỹ Năng HSG (Skill Tree)', sub: '19/19 nhánh thuật toán đã mở hoàn chỉnh', run: () => ctx.navigate('#/map') },
+    { kind: 'action', icon: '🏛', title: 'Khám phá Đề HSG 63 Tỉnh/TP Việt Nam', sub: `${catalog.provincialCount || 320} bài trích đề chính thức từ đủ ${catalog.provincesCoveredCount || 63}/63 tỉnh/thành`, run: () => ctx.openProblemsetProvinces?.() },
+    { kind: 'action', icon: '📋', title: 'Mở Danh sách 19 Dạng bài & Checklist', sub: `Lọc ${catalog.allProblems.length} bài theo 19 dạng thuật toán`, run: () => ctx.openProblemsetChecklist() },
     { kind: 'action', icon: '🎲', title: 'Chọn ngẫu nhiên 1 bài phù hợp trình độ', sub: 'Chưa AC · Gần mức ELO hiện tại', run: () => ctx.pickRandomUnsolvedProblem() },
     { kind: 'action', icon: '📄', title: 'Cài đặt Code Mẫu Mặc Định (Lưu trên máy)', sub: 'Tùy chỉnh khung C++17 nạp sẵn cho mọi bài tập', run: () => ctx.openCustomTemplateSettings?.() },
     { kind: 'action', icon: '🧮', title: 'Mở Máy tính Độ phức tạp & Bộ nhớ C++', sub: 'Kiểm tra Big-O & MB theo giới hạn N', run: () => openComplexityCalculatorModal(ctx) },
@@ -668,9 +771,10 @@ export function openCommandPalette(ctx) {
 
   const renderList = (queryRaw) => {
     const q = String(queryRaw || '').trim().toLowerCase();
+    const qNorm = normalizeViSearch(queryRaw);
     const results = [];
 
-    if (!q) {
+    if (!qNorm) {
       // Show quick actions + top topics + bookmarked problems
       for (const act of quickActions) results.push(act);
       for (const t of SKILL_TOPICS.filter(x => x.ready).slice(0, 6)) {
@@ -684,33 +788,49 @@ export function openCommandPalette(ctx) {
         });
       }
     } else {
-      // 1. Matching quick actions
+      // 1. Matching quick actions (diacritic-insensitive)
       for (const act of quickActions) {
-        if (`${act.title} ${act.sub}`.toLowerCase().includes(q)) results.push(act);
+        if (normalizeViSearch(`${act.title} ${act.sub}`).includes(qNorm)) results.push(act);
       }
-      // 2. Matching topics
+      // 2. Matching Vietnam 63 Provinces
+      for (const prov of VIETNAM_63_PROVINCES) {
+        if (normalizeViSearch(prov).includes(qNorm)) {
+          const list = catalog.problemsByProvince?.get(prov) || [];
+          const acCnt = list.filter(p => ctx.isProblemSolved(p.code)).length;
+          results.push({
+            kind: 'province',
+            icon: '🏛',
+            title: `Tỉnh/TP: ${prov}`,
+            sub: `${list.length} bài trích đề HSG chính thức · Đã AC ${acCnt}/${list.length}`,
+            badge: '63 Tỉnh',
+            run: () => ctx.openProblemsetWithProvince?.(prov),
+          });
+        }
+      }
+      // 3. Matching topics (diacritic-insensitive)
       for (const t of SKILL_TOPICS) {
-        const hay = `${t.name} ${t.shortName} ${t.desc} ${(t.tagKeywords || []).join(' ')}`.toLowerCase();
-        if (hay.includes(q)) {
+        const hay = normalizeViSearch(`${t.name} ${t.shortName} ${t.desc} ${(t.tagKeywords || []).join(' ')}`);
+        if (hay.includes(qNorm)) {
           const cnt = (catalog.problemsByTopic.get(t.id) || []).length;
           results.push({
             kind: 'topic',
             icon: t.icon,
             title: `Dạng bài: ${t.name}`,
-            sub: t.ready ? `${cnt} bài · Mở trên Bản đồ / Kho bài` : 'Đợt 2 · Sắp mở',
-            run: () => (t.ready ? ctx.openProblemsetWithTopic(t.id) : ctx.navigate(`#/map/${t.id}`)),
+            sub: `${cnt} bài · Rate ${t.eloRange} · Mở trong Kho bài`,
+            run: () => ctx.openProblemsetWithTopic(t.id),
           });
         }
       }
-      // 3. Matching problems (alias & code exact/prefix matches ranked first!)
+      // 4. Matching problems (alias & code exact/prefix matches ranked first, diacritic-insensitive!)
       const probMatches = [];
       for (const p of catalog.allProblems) {
         const codeL = p.code.toLowerCase();
         const aliasL = (p.alias || p.code).toLowerCase();
+        const nameNorm = normalizeViSearch(p.name);
         if (aliasL === q || codeL === q) probMatches.push({ p, rank: 0 });
         else if (aliasL.startsWith(q) || codeL.startsWith(q)) probMatches.push({ p, rank: 1 });
-        else if (p.name.toLowerCase().includes(q)) probMatches.push({ p, rank: 2 });
-        else if (p.searchHay.includes(q)) probMatches.push({ p, rank: 3 });
+        else if (nameNorm.includes(qNorm)) probMatches.push({ p, rank: 2 });
+        else if ((p.searchHayNorm || p.searchHay).includes(qNorm)) probMatches.push({ p, rank: 3 });
       }
       probMatches.sort((a, b) => a.rank - b.rank || a.p.rating - b.p.rating);
       for (const { p } of probMatches.slice(0, 22)) {
@@ -983,9 +1103,9 @@ export function openSnippetPickerModal(ctx, onInsertSnippet) {
   const listHost = snippetModalEl.querySelector('#snippetListHost');
 
   const renderSnips = (qRaw) => {
-    const q = String(qRaw || '').trim().toLowerCase();
+    const qNorm = normalizeViSearch(qRaw);
     const filtered = HSG_CPP_SNIPPETS.filter(sn =>
-      !q || `${sn.title} ${sn.category} ${sn.complexity} ${sn.code}`.toLowerCase().includes(q)
+      !qNorm || normalizeViSearch(`${sn.title} ${sn.category} ${sn.complexity} ${sn.code}`).includes(qNorm)
     );
     listHost.innerHTML = filtered.map(sn => `
       <div class="snippet-card">

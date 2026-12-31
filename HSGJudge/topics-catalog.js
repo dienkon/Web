@@ -1,13 +1,86 @@
 // ============================================================================
-//  HSG·OJ — Canonical Algorithm Topic Taxonomy & Skill Tree Metadata
-//  - Classifies ALL 782 ready problems (15 Official Exam + 767 Roadmap) into
-//    16 live HSG algorithm topics + 3 upcoming Apex (Đợt 2) nodes.
+//  HSG·OJ — Canonical Algorithm Topic Taxonomy, 63-Province Index & Skill Tree
+//  - Classifies ALL ready problems (15 Official Exam + 1,263 Roadmap = 1,278)
+//    into 19 live HSG algorithm topics & 63/63 Provinces of Vietnam.
 //  - Powers:
-//      1. Unified Problem Search & Multi-Topic Filtering (#/problems)
-//      2. Interactive Topic Directory & Mastery Checklist
-//      3. Interactive Visual Skill Tree Map (#/map)
-//      4. Smart Next-Problem Recommendations & Daily Challenge
+//      1. Unified Problem Search (diacritic-insensitive) & Multi-Topic Filtering
+//      2. Vietnam 63-Province HSG Exam Explorer (#/problems/provinces)
+//      3. Interactive Topic Directory & Mastery Checklist (#/problems/topics)
+//      4. Interactive Visual Skill Tree Map (#/map — 19/19 nodes unlocked)
+//      5. Smart Next-Problem Recommendations & Daily Challenge
 // ============================================================================
+
+export function normalizeViSearch(str) {
+  return String(str || '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/đ/g, 'd')
+    .replace(/Đ/g, 'd')
+    .toLowerCase()
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+export const VIETNAM_PROVINCE_REGIONS = [
+  {
+    id: 'north',
+    name: 'Miền Bắc',
+    shortName: 'Miền Bắc',
+    icon: '🏔',
+    color: '#2563eb',
+    provinces: [
+      'Hà Nội', 'Hải Phòng', 'Quảng Ninh', 'Bắc Ninh', 'Bắc Giang', 'Hải Dương', 'Hưng Yên',
+      'Thái Bình', 'Nam Định', 'Ninh Bình', 'Hà Nam', 'Vĩnh Phúc', 'Phú Thọ', 'Thái Nguyên',
+      'Bắc Kạn', 'Cao Bằng', 'Lạng Sơn', 'Tuyên Quang', 'Hà Giang', 'Lào Cai', 'Yên Bái',
+      'Sơn La', 'Điện Biên', 'Lai Châu', 'Hòa Bình',
+    ],
+  },
+  {
+    id: 'central',
+    name: 'Miền Trung & Tây Nguyên',
+    shortName: 'Miền Trung · TN',
+    icon: '🌊',
+    color: '#0d9488',
+    provinces: [
+      'Thanh Hóa', 'Nghệ An', 'Hà Tĩnh', 'Quảng Bình', 'Quảng Trị', 'Thừa Thiên Huế',
+      'Đà Nẵng', 'Quảng Nam', 'Quảng Ngãi', 'Bình Định', 'Phú Yên', 'Khánh Hòa',
+      'Ninh Thuận', 'Bình Thuận', 'Kon Tum', 'Gia Lai', 'Đắk Lắk', 'Đắk Nông', 'Lâm Đồng',
+    ],
+  },
+  {
+    id: 'south',
+    name: 'Miền Nam & ĐBSCL',
+    shortName: 'Miền Nam',
+    icon: '🌾',
+    color: '#d97706',
+    provinces: [
+      'TP. Hồ Chí Minh', 'Bà Rịa - Vũng Tàu', 'Bình Dương', 'Bình Phước', 'Đồng Nai', 'Tây Ninh',
+      'Long An', 'Tiền Giang', 'Bến Tre', 'Trà Vinh', 'Vĩnh Long', 'Đồng Tháp', 'An Giang',
+      'Kiên Giang', 'Cần Thơ', 'Hậu Giang', 'Sóc Trăng', 'Bạc Liêu', 'Cà Mau',
+    ],
+  },
+];
+
+export const VIETNAM_63_PROVINCES = VIETNAM_PROVINCE_REGIONS.flatMap(r => r.provinces);
+
+const PROVINCE_NORM_PAIRS = VIETNAM_63_PROVINCES.map(name => ({
+  name,
+  norm: normalizeViSearch(name),
+}));
+
+export function extractProvinceFromSourceExam(sourceExam) {
+  if (!sourceExam) return '';
+  const s = normalizeViSearch(sourceExam);
+  if (s.includes('tp. hcm') || s.includes('tp.hcm') || s.includes('ho chi minh') || s.includes('tphcm')) return 'TP. Hồ Chí Minh';
+  if (s.includes('ba ria') || s.includes('vung tau')) return 'Bà Rịa - Vũng Tàu';
+  if (s.includes('thua thien') || s.includes('tp. hue') || s.includes('tinh hue')) return 'Thừa Thiên Huế';
+  if (s.includes('dak lak') || s.includes('dac lac')) return 'Đắk Lắk';
+  if (s.includes('dak nong') || s.includes('dac nong')) return 'Đắk Nông';
+  for (const { name, norm } of PROVINCE_NORM_PAIRS) {
+    if (s.includes(norm)) return name;
+  }
+  return '';
+}
 
 export const SKILL_TOPICS = [
   // ---------- TIER 1: KHỞI NGUYÊN C++17 ----------
@@ -303,13 +376,13 @@ export const SKILL_TOPICS = [
     tier: 6,
     tierLabel: 'Tầng 6 · Thực chiến & Đỉnh cao',
     eloRange: '1500 – 2000',
-    desc: 'Chương 10 (Sắp mở Đợt 2): Cây Fenwick (BIT), Segment Tree + Lazy Propagation, Disjoint Set Union (DSU) và Sparse Table RMQ O(1).',
+    desc: 'Chương 10: Cây Fenwick (BIT), Quy hoạch động tối ưu BIT, Segment Tree + Lazy Propagation, Disjoint Set Union (DSU) và Sparse Table RMQ O(1).',
     prereqs: ['stack_queue_deque', 'stl_set_map'],
     pos: { x: 185, y: 980 },
     lessonIds: ['L85', 'L86', 'L87', 'L88', 'L89', 'L90'],
     examCodes: [],
-    tagKeywords: ['fenwick', 'segment tree', 'dsu', 'sparse table'],
-    ready: false,
+    tagKeywords: ['fenwick', 'bit', 'segment tree', 'lazy propagation', 'dsu', 'sparse table', 'rmq', 'lca'],
+    ready: true,
   },
   {
     id: 'adv_strings',
@@ -320,13 +393,13 @@ export const SKILL_TOPICS = [
     tier: 6,
     tierLabel: 'Tầng 6 · Thực chiến & Đỉnh cao',
     eloRange: '1550 – 2000',
-    desc: 'Chương 11 (Sắp mở Đợt 2): Hàm tiền tố KMP, Z-Function, Rolling Hash so sánh xâu con O(1), Cây Trie và thuật toán Manacher.',
+    desc: 'Chương 11: Hàm tiền tố KMP, Z-Function, Rolling Hash so sánh xâu con O(1), Cây Trie / Binary Trie XOR và thuật toán Manacher O(N).',
     prereqs: ['dp_2d_knapsack'],
     pos: { x: 875, y: 980 },
     lessonIds: ['L91', 'L92', 'L93', 'L94', 'L95'],
     examCodes: [],
-    tagKeywords: ['kmp', 'z-function', 'rolling hash', 'trie', 'manacher'],
-    ready: false,
+    tagKeywords: ['kmp', 'z-function', 'rolling hash', 'hash', 'trie', 'binary trie', 'manacher', 'palindrome'],
+    ready: true,
   },
 
   // ---------- TIER 7: APEX VOI ----------
@@ -339,13 +412,13 @@ export const SKILL_TOPICS = [
     tier: 7,
     tierLabel: 'Tầng 7 · Quốc gia',
     eloRange: '1650 – 2150',
-    desc: 'Chương 12 (Sắp mở Đợt 2): Meet-in-the-Middle, Quy hoạch động Bitmask/Chữ số/Đoạn, và Lũy thừa Ma trận cho truy hồi tuyến tính.',
+    desc: 'Chương 9 & 12: QHĐ đoạn (Interval DP), QHĐ đếm & Xác suất kỳ vọng, Meet-in-the-Middle, DP Bitmask, Digit DP và Lũy thừa Ma trận.',
     prereqs: ['backtrack_bitmask', 'exam_boss', 'adv_queries', 'adv_strings'],
     pos: { x: 530, y: 1145 },
     lessonIds: ['L82', 'L83', 'L84', 'L96', 'L97', 'L98', 'L99'],
     examCodes: [],
-    tagKeywords: ['meet-in-the-middle', 'dp bitmask', 'digit dp', 'matrix exp', 'interval dp'],
-    ready: false,
+    tagKeywords: ['meet-in-the-middle', 'dp bitmask', 'bitmask', 'digit dp', 'matrix exp', 'lũy thừa ma trận', 'interval dp', 'qhđ đoạn', 'xác suất', 'kỳ vọng'],
+    ready: true,
   },
 ];
 
@@ -388,10 +461,13 @@ export function buildUnifiedProblemCatalog(exams = [], roadmapData = null) {
       if (rawTags.length === 0) rawTags.push('Đề HSG Tỉnh');
       for (const tg of rawTags) tagCounts.set(tg, (tagCounts.get(tg) || 0) + 1);
 
+      const province = extractProvinceFromSourceExam(p.sourceExam || '');
+      const searchHay = `${p.code} ${p.alias || ''} ${p.sourceExam || ''} ${province} ${p.name} ${p.coreTopic || ''} ${p.diffLabel || ''} đề ${ex.num} ${rawTags.join(' ')} ${topicIds.map(id => SKILL_TOPICS_MAP.get(id)?.name || '').join(' ')}`.toLowerCase();
       allProblems.push({
         code: p.code,
         alias: p.alias || p.code,
         sourceExam: p.sourceExam || '',
+        province,
         name: p.name,
         kind: 'exam',
         sourceLabel: `Đề ${ex.num} · B${idx + 1}`,
@@ -412,12 +488,13 @@ export function buildUnifiedProblemCatalog(exams = [], roadmapData = null) {
         tags: rawTags,
         topicIds,
         primaryTopicId,
-        searchHay: `${p.code} ${p.name} ${p.coreTopic || ''} ${p.diffLabel || ''} đề ${ex.num} ${rawTags.join(' ')} ${topicIds.map(id => SKILL_TOPICS_MAP.get(id)?.name || '').join(' ')}`.toLowerCase(),
+        searchHay,
+        searchHayNorm: normalizeViSearch(searchHay),
       });
     });
   }
 
-  // 2. Roadmap Original Problems (767 ready problems)
+  // 2. Roadmap Original & Provincial HSG Problems (all 12 chapters / 99 lessons)
   for (const ch of (roadmapData?.chapters || [])) {
     for (const les of (ch.lessons || [])) {
       if (!les.ready) continue;
@@ -438,10 +515,13 @@ export function buildUnifiedProblemCatalog(exams = [], roadmapData = null) {
         for (const tg of tags) tagCounts.set(tg, (tagCounts.get(tg) || 0) + 1);
 
         const diffKey = p.rating <= 1150 ? 'easy' : (p.rating <= 1550 ? 'med' : 'hard');
+        const province = extractProvinceFromSourceExam(p.sourceExam || '');
+        const searchHay = `${p.code} ${p.alias || ''} ${p.sourceExam || ''} ${province} ${p.name} ${p.shortDesc || ''} chuyên đề ${les.num} bài ${les.num} ${les.id} ${les.title} ${ch.id} ${ch.title} ${p.tier || ''} ${p.rating} ${tags.join(' ')} ${topicIds.map(id => SKILL_TOPICS_MAP.get(id)?.name || '').join(' ')}`.toLowerCase();
         allProblems.push({
           code: p.code,
           alias: p.alias || p.code,
           sourceExam: p.sourceExam || '',
+          province,
           name: p.name,
           kind: 'roadmap',
           sourceLabel: `C${String(ch.num).padStart(2, '0')} · CĐ ${String(les.num).padStart(2, '0')}`,
@@ -465,7 +545,8 @@ export function buildUnifiedProblemCatalog(exams = [], roadmapData = null) {
           tags,
           topicIds,
           primaryTopicId,
-          searchHay: `${p.code} ${p.alias || ''} ${p.sourceExam || ''} ${p.name} ${p.shortDesc || ''} chuyên đề ${les.num} bài ${les.num} ${les.id} ${les.title} ${ch.id} ${ch.title} ${p.tier || ''} ${p.rating} ${tags.join(' ')} ${topicIds.map(id => SKILL_TOPICS_MAP.get(id)?.name || '').join(' ')}`.toLowerCase(),
+          searchHay,
+          searchHayNorm: normalizeViSearch(searchHay),
         });
       }
     }
@@ -484,6 +565,21 @@ export function buildUnifiedProblemCatalog(exams = [], roadmapData = null) {
     list.sort((a, b) => (a.rating - b.rating) || a.code.localeCompare(b.code));
   }
 
+  // Build province -> problem lists map across all 63 provinces of Vietnam
+  const problemsByProvince = new Map();
+  for (const prov of VIETNAM_63_PROVINCES) problemsByProvince.set(prov, []);
+  let provincialCount = 0;
+  for (const item of allProblems) {
+    if (item.sourceExam) provincialCount++;
+    if (item.province && problemsByProvince.has(item.province)) {
+      problemsByProvince.get(item.province).push(item);
+    }
+  }
+  for (const list of problemsByProvince.values()) {
+    list.sort((a, b) => (a.rating - b.rating) || a.code.localeCompare(b.code));
+  }
+  const provincesCoveredCount = Array.from(problemsByProvince.values()).filter(list => list.length > 0).length;
+
   // Popular tags list (sorted by frequency)
   const popularTags = Array.from(tagCounts.entries())
     .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'vi'))
@@ -493,6 +589,9 @@ export function buildUnifiedProblemCatalog(exams = [], roadmapData = null) {
     allProblems,
     byCode: new Map(allProblems.map(p => [p.code, p])),
     problemsByTopic,
+    problemsByProvince,
+    provincialCount,
+    provincesCoveredCount,
     popularTags,
   };
 }

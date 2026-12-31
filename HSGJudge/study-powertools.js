@@ -4,11 +4,11 @@
 //  2. Random Test Case Generator (Array, Queries, Matrix, String, Tree, Graph)
 //     + Local Saved Custom Test Cases per problem
 //  3. Stress Tester (Chấm chéo Code chính vs Code trâu — Auto Counterexample Finder)
-//  4. Custom Virtual Contest Builder (Tự ghép đề 3–4 bài bấm giờ từ 782 bài)
+//  4. Custom Virtual Contest Builder (Tự ghép đề 3–4 bài bấm giờ từ 1.278 bài)
 // ============================================================================
 
-import { SKILL_TOPICS } from './topics-catalog.js?v=20261231a';
-import { buildSampleDiffHtml } from './student-tools.js?v=20261231a';
+import { SKILL_TOPICS } from './topics-catalog.js?v=20270101a';
+import { buildSampleDiffHtml } from './student-tools.js?v=20270101a';
 
 const STORAGE_COUNTDOWN_KEY = 'hsgoj_exam_countdown_v1';
 const STORAGE_CUSTOM_TESTS_KEY = 'hsgoj_custom_tests_v1';
@@ -787,7 +787,7 @@ export function mountStressTestPanel({ hostEl, prob, ctx, getMainCode, runCppCod
 }
 
 // ============================================================================
-//  4. CUSTOM VIRTUAL CONTEST BUILDER (TỰ GHÉP ĐỀ THI THỬ TỪ 782 BÀI)
+//  4. CUSTOM VIRTUAL CONTEST BUILDER (TỰ GHÉP ĐỀ THI THỬ TỪ 1.278 BÀI)
 // ============================================================================
 export function getActiveVirtualContest() {
   const vc = readJson(STORAGE_VCONTEST_KEY, null);
@@ -870,7 +870,7 @@ export function renderVirtualContestCardHtml(ctx) {
         <div>
           <h2 class="card-title">🎯 Tự Ghép Đề Thi Thử Ngẫu Nhiên (Virtual Contest)</h2>
           <div style="font-size:12.5px;color:var(--text-muted);margin-top:2px;">
-            Hệ thống tự bốc 3 hoặc 4 bài chưa AC theo thang độ khó tăng dần (Dễ → Trung bình → Khó) từ kho 782 bài để bạn luyện thi bấm giờ!
+            Hệ thống tự bốc 3 hoặc 4 bài chưa AC theo thang độ khó tăng dần (Dễ → Trung bình → Khó) từ kho ${(ctx.getProblemCatalog?.()?.allProblems?.length || 1278).toLocaleString('vi-VN')} bài để bạn luyện thi bấm giờ!
           </div>
         </div>
       </div>

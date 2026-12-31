@@ -8,7 +8,7 @@
 //      * Auto-adaptive Compact Tier View for phones & touch devices
 // ============================================================================
 
-import { SKILL_TOPICS, SKILL_TOPICS_MAP } from './topics-catalog.js?v=20261231e';
+import { SKILL_TOPICS, SKILL_TOPICS_MAP } from './topics-catalog.js?v=20270101a';
 
 const MAP_WIDTH = 1220;
 const MAP_HEIGHT = 1255;
@@ -150,7 +150,7 @@ export function renderSkillMapPage(root, ctx, routeParam = '') {
             <span class="sm-hero-pill">🔥 ${activeTopicsCount} đang luyện</span>
           </div>
           <p class="sm-hero-sub">
-            Lộ trình trực quan từ <strong>Nhập môn C++17 (800)</strong> tới <strong>5 Đề Thi HSG Tỉnh &amp; Đỉnh cao VOI (2150)</strong>.
+            Lộ trình trực quan đủ <strong>19/19 nhánh kỹ năng · 12 Chương / 99 Chuyên đề</strong> từ <strong>Nhập môn C++17 (800)</strong> tới <strong>5 Đề Thi HSG Tỉnh &amp; Đỉnh cao VOI (2150)</strong>.
             Bấm chọn từng nhánh để xem kiến thức tiên quyết, tiến độ AC và mở bài luyện ngay.
           </p>
         </div>
@@ -482,7 +482,7 @@ function renderInteractiveSkillTree(host, ctx, catalog, stats, recommendedId) {
             <span class="sm-leg-item"><span class="sm-leg-dot" style="background:#16a34a;"></span>Thành thạo (≥75%)</span>
             <span class="sm-leg-item"><span class="sm-leg-dot" style="background:#2563eb;"></span>Đang luyện</span>
             <span class="sm-leg-item"><span class="sm-leg-dot" style="background:#f59e0b;"></span>Gợi ý tiếp theo</span>
-            <span class="sm-leg-item"><span class="sm-leg-dot" style="background:#94a3b8;"></span>Đợt 2</span>
+            <span class="sm-leg-item"><span class="sm-leg-dot" style="background:#94a3b8;"></span>Sẵn sàng (19/19 mở)</span>
           </div>
           <div class="sm-zoom-tools">
             <button type="button" id="btnSmFocusRec" class="btn btn-sm btn-soft" title="Chuyển mượt tới kỹ năng gợi ý tiếp theo">🎯 Mục tiêu tiếp</button>

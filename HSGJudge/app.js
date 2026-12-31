@@ -97,11 +97,15 @@ import {
 import {
   SKILL_TOPICS,
   SKILL_TOPICS_MAP,
+  VIETNAM_PROVINCE_REGIONS,
+  VIETNAM_63_PROVINCES,
+  normalizeViSearch,
+  extractProvinceFromSourceExam,
   buildUnifiedProblemCatalog,
   getDailyChallengeProblems,
   getSmartRecommendedProblems,
-} from './topics-catalog.js?v=20261231e';
-import { renderSkillMapPage } from './skill-map.js?v=20261231e';
+} from './topics-catalog.js?v=20270101a';
+import { renderSkillMapPage } from './skill-map.js?v=20270101a';
 import {
   getBookmarksSet,
   isBookmarked,
@@ -124,7 +128,7 @@ import {
   isCommandPaletteOpen,
   openComplexityCalculatorModal,
   openSnippetPickerModal,
-} from './student-tools.js?v=20261231i';
+} from './student-tools.js?v=20270101a';
 import {
   IDE_ENVIRONMENTS,
   getSavedIdeEnv,
@@ -152,7 +156,7 @@ import {
   createVirtualContest,
   pickVirtualContestProblems,
   renderVirtualContestCardHtml,
-} from './study-powertools.js?v=20261231c';
+} from './study-powertools.js?v=20270101a';
 import {
   COMPETITIVE_TIERS,
   COMPETITIVE_OUTFITS,
@@ -230,7 +234,8 @@ const state = {
     search: '',
     tier: 'ALL',
     status: 'ALL',
-    source: 'ALL', // 'ALL' | 'provincial' | 'original'
+    source: 'ALL',   // 'ALL' | 'provincial' | 'original'
+    province: 'ALL', // 'ALL' | province name from VIETNAM_63_PROVINCES
   },
   user: null,             // Firebase user profile or null
   myPublicProfile: null,  // RTDB public/profiles/{uid}
@@ -304,13 +309,18 @@ const state = {
     exam: 'ALL',
     diff: 'ALL',
     status: 'ALL',
-    probTab: 'catalog',   // 'catalog' | 'topics' | 'saved'
-    probKind: 'ALL',      // 'ALL' | 'exam' | 'roadmap'
-    probTopics: [],       // selected SKILL_TOPICS ids (multi-select)
-    probTag: '',          // exact raw tag filter
-    probTier: 'ALL',      // 'ALL' | 'tier-novice' .. 'tier-expert'
-    probSort: 'default',  // 'default' | 'rating_asc' | 'rating_desc' | 'name_asc'
+    probTab: 'catalog',       // 'catalog' | 'provinces' | 'topics' | 'saved'
+    probKind: 'ALL',          // 'ALL' | 'provincial' | 'exam' | 'roadmap'
+    probProvince: 'ALL',      // 'ALL' | province name
+    probTopics: [],           // selected SKILL_TOPICS ids (multi-select)
+    probTag: '',              // exact raw tag filter
+    probTier: 'ALL',          // 'ALL' | 'tier-novice' .. 'tier-expert'
+    probSort: 'default',      // 'default' | 'rating_asc' | 'rating_desc' | 'name_asc'
     probPage: 1,
+    probTopicDrawerOpen: false,
+    provRegion: 'ALL',        // 'ALL' | 'north' | 'central' | 'south'
+    provSearch: '',
+    provStatus: 'ALL',        // 'ALL' | 'todo' | 'started'
     subUser: '',
     subKind: 'ALL',
     subProb: '',
@@ -976,7 +986,7 @@ async function ensureRoadmapProblemLoaded(code) {
   const chId = entry.chapter.id;
   let chMap = state.roadmapChapterDetailsCache.get(chId);
   if (!chMap) {
-    const res = await fetch(`./data/roadmap_chapters/${chId}.json`);
+    const res = await fetch(`./data/roadmap_chapters/${chId}.json?v=20270101a`);
     if (!res.ok) throw new Error(`Không tải được dữ liệu ${chId} (HTTP ${res.status})`);
     const json = await res.json();
     chMap = json.problems || {};
@@ -1004,7 +1014,7 @@ async function fetchRoadmapTestSuite(prob) {
   const lessonId = prob.lessonId || `L${String(prob.lessonNum || prob.code.slice(1, 3)).padStart(2, '0')}`;
   let bundle = state.roadmapLessonTestsCache.get(lessonId);
   if (!bundle) {
-    const res = await fetch(`./data/roadmap_tests/${lessonId}.json`);
+    const res = await fetch(`./data/roadmap_tests/${lessonId}.json?v=20270101a`);
     if (!res.ok) throw new Error(`Không tải được gói test ${lessonId} (HTTP ${res.status})`);
     bundle = await res.json();
     state.roadmapLessonTestsCache.set(lessonId, bundle);
@@ -1891,8 +1901,16 @@ function renderCurrentPage() {
   }
 
   const isRoadmapProbPage = page === 'problem' && state.roadmapProblemsMap.has(param);
+  document.body.classList.toggle('is-problem-page', page === 'problem');
   document.querySelectorAll('#mainNav .nav-link').forEach(a => {
     const r = a.dataset.route;
+    const active = r === page ||
+      (r === 'problems' && page === 'problem' && !isRoadmapProbPage) ||
+      (r === 'roadmap' && isRoadmapProbPage);
+    a.classList.toggle('active', active);
+  });
+  document.querySelectorAll('#mobileBottomNav .mnav-item').forEach(a => {
+    const r = a.dataset.mnav;
     const active = r === page ||
       (r === 'problems' && page === 'problem' && !isRoadmapProbPage) ||
       (r === 'roadmap' && isRoadmapProbPage);
@@ -1970,6 +1988,20 @@ function getSharedUiCtx() {
     openProblemsetWithTopic: (topicId) => {
       state.filters.probTab = 'catalog';
       state.filters.probTopics = topicId ? [topicId] : [];
+      state.filters.probProvince = 'ALL';
+      state.filters.probTag = '';
+      state.filters.probPage = 1;
+      navigate('#/problems');
+    },
+    openProblemsetProvinces: () => {
+      state.filters.probTab = 'provinces';
+      navigate('#/problems');
+    },
+    openProblemsetWithProvince: (provName) => {
+      state.filters.probTab = 'catalog';
+      state.filters.probProvince = provName || 'ALL';
+      state.filters.probKind = provName ? 'provincial' : 'ALL';
+      state.filters.probTopics = [];
       state.filters.probTag = '';
       state.filters.probPage = 1;
       navigate('#/problems');
@@ -2149,11 +2181,17 @@ function renderHomePage() {
     <div class="container page-fade-in">
       <div class="hero">
         <div>
+          <div class="hero-kicker-row">
+            <span class="hero-kicker-pill">🇻🇳 Phủ kín ${catalog.provincesCoveredCount || 63}/63 Tỉnh/TP Việt Nam</span>
+            <span class="hero-kicker-pill">🧭 Trọn bộ ${rm.readyLessons}/${rm.totalLessons} Chuyên đề · 12/12 Chương</span>
+            <span class="hero-kicker-pill">⚡ ${((rm.total + totalProbs) * 20).toLocaleString('vi-VN')} GCC Tests</span>
+          </div>
           <h1>Hệ thống Luyện Thi &amp; Chấm Bài HSG Tin Học THPT</h1>
-          <p>Hơn <strong>${(rm.total + totalProbs).toLocaleString('vi-VN')} bài tập C++17 (20 test/bài)</strong> gồm <strong>Bản đồ Cây Kỹ Năng 19 nhánh</strong>, <strong>Lộ trình ${rm.readyLessons}/${rm.totalLessons} chuyên đề</strong> + <strong>5 Đề thi chuẩn cấp Tỉnh</strong>, tích hợp <strong>3 giao diện IDE (Web · VS Code · Dev-C++)</strong>, <strong>Sinh test &amp; Chấm chéo Stress Test</strong> &amp; <strong>Map chăm chỉ 365 ngày</strong>.</p>
+          <p><strong>${(rm.total + totalProbs).toLocaleString('vi-VN')} bài tập C++17 (20 test/bài)</strong> gồm <strong>Bản đồ Cây Kỹ Năng 19/19 nhánh</strong>, <strong>trọn bộ 12 Chương / ${rm.totalLessons} Chuyên đề</strong> từ Nhập môn tới Đỉnh cao VOI, <strong>${catalog.provincialCount || 320} bài trích đề HSG chính thức đủ 63/63 Tỉnh/TP</strong> + <strong>5 Đề chuẩn cấp Tỉnh</strong>.</p>
           <div class="hero-actions">
-            <a href="#/map" class="btn" style="background:linear-gradient(135deg,#0ea5e9,#6366f1);color:#fff;border-color:transparent;">🗺 Bản đồ Cây Kỹ Năng</a>
-            <a href="#/problems" class="btn" style="background:#10b981;color:#fff;border-color:#10b981;">📋 Tìm bài theo Dạng (${catalog.allProblems.length})</a>
+            <a href="#/problems/provinces" class="btn hero-btn-prov">🏛 Đề HSG 63 Tỉnh/TP (${catalog.provincialCount || 320})</a>
+            <a href="#/map" class="btn" style="background:linear-gradient(135deg,#0ea5e9,#6366f1);color:#fff;border-color:transparent;">🗺 Bản đồ Cây Kỹ Năng (19)</a>
+            <a href="#/problems" class="btn" style="background:#10b981;color:#fff;border-color:#10b981;">🔎 Kho bài &amp; Lọc (${catalog.allProblems.length.toLocaleString('vi-VN')})</a>
             <button type="button" id="heroBtnHandbook" class="btn" style="background:rgba(255,255,255,0.2);color:#fff;border-color:rgba(255,255,255,0.4);">📖 Sổ tay C++17</button>
             <a href="#/contests" class="btn" style="background:#fff;color:#1d4ed8;border-color:#fff;">🛡 5 Đề thi &amp; Tự ghép đề</a>
             <button type="button" id="heroBtnRandomProb" class="btn" style="background:rgba(255,255,255,0.14);color:#fff;border-color:rgba(255,255,255,0.32);">🎲 Bốc bài ngẫu nhiên</button>
@@ -2257,6 +2295,7 @@ function renderHomePage() {
           </div>
           <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
             <span class="badge badge-AC mono" style="padding:5px 11px;font-size:12.5px;">Đã AC: ${rm.doneTotal}/${rm.total}</span>
+            <a href="#/problems/provinces" class="btn btn-soft">🏛 63 Tỉnh/TP</a>
             <a href="#/map" class="btn btn-soft">🗺 Bản đồ Cây</a>
             <a href="#/roadmap" class="btn btn-primary">Mở Lộ trình học →</a>
           </div>
@@ -2341,6 +2380,28 @@ function renderHomePage() {
   });
 }
 
+function buildProvinceOptionsHtml(catalog, selectedProv = 'ALL') {
+  const byProv = catalog?.problemsByProvince;
+  const groups = VIETNAM_PROVINCE_REGIONS.map(reg => {
+    const opts = reg.provinces.map(prov => {
+      const cnt = (byProv?.get(prov) || []).length;
+      const sel = selectedProv === prov ? ' selected' : '';
+      return `<option value="${escapeHtml(prov)}"${sel}>${escapeHtml(prov)} (${cnt} bài)</option>`;
+    }).join('');
+    return `<optgroup label="${reg.icon} ${escapeHtml(reg.name)} (${reg.provinces.length} tỉnh/TP)">${opts}</optgroup>`;
+  }).join('');
+  return `<option value="ALL"${selectedProv === 'ALL' ? ' selected' : ''}>🏛 Mọi tỉnh/TP (63/63)</option>${groups}`;
+}
+
+const TIER_LABELS_VI = {
+  'tier-novice': '★ Nhập môn (800–950)',
+  'tier-basic': '★★ Cơ bản (1000–1150)',
+  'tier-medium': '★★★ Trung bình (1200–1350)',
+  'tier-good': '★★★★ Khá (1400–1550)',
+  'tier-hard': '★★★★★ Khó (1600–1750)',
+  'tier-expert': '👑 Chuyên sâu (1800+)',
+};
+
 // ============================================================================
 //  PAGE 1B: 3-LEVEL HIERARCHICAL ROADMAP (12 CHAPTERS · 99 LESSONS · 20 TESTS)
 // ============================================================================
@@ -2349,15 +2410,16 @@ function renderRoadmapChaptersContainer() {
   if (!container || !state.roadmapData) return;
 
   const f = state.roadmapFilters;
-  const q = f.search.trim().toLowerCase();
-  const hasFilter = Boolean(q || f.tier !== 'ALL' || f.status !== 'ALL' || (f.source && f.source !== 'ALL'));
+  const qNorm = normalizeViSearch(f.search);
+  const provFilter = f.province && f.province !== 'ALL' ? f.province : '';
+  const hasFilter = Boolean(qNorm || provFilter || f.tier !== 'ALL' || f.status !== 'ALL' || (f.source && f.source !== 'ALL'));
   const chapters = state.roadmapData.chapters || [];
   let visibleProbsCount = 0;
   let visibleLessonsCount = 0;
   const htmlParts = [];
 
   for (const ch of chapters) {
-    if (!q && f.chapter !== 'ALL' && f.source !== 'provincial' && ch.id !== f.chapter) continue;
+    if (!qNorm && !provFilter && f.chapter !== 'ALL' && f.source !== 'provincial' && ch.id !== f.chapter) continue;
 
     let chDone = 0;
     let chTotal = 0;
@@ -2384,7 +2446,7 @@ function renderRoadmapChaptersContainer() {
                   </div>
                 </div>
               </div>
-              <span class="badge badge-locked">⏳ Đợt 2</span>
+              <span class="badge badge-locked">⏳ Đang cập nhật</span>
             </div>
           </div>`);
         continue;
@@ -2394,12 +2456,14 @@ function renderRoadmapChaptersContainer() {
         if (f.tier !== 'ALL' && p.tierClass !== f.tier) return false;
         if (f.source === 'provincial' && !p.sourceExam) return false;
         if (f.source === 'original' && p.sourceExam) return false;
+        if (provFilter && extractProvinceFromSourceExam(p.sourceExam || '') !== provFilter) return false;
         const done = isRoadmapCodeDone(p.code);
         if (f.status === 'done' && !done) return false;
         if (f.status === 'todo' && done) return false;
-        if (q) {
-          const hay = `${p.code} ${p.alias || ''} ${p.sourceExam || ''} ${p.name} ${p.shortDesc || ''} chuyên đề ${les.num} bài ${les.num} ${les.id} ${les.title} ${p.tier} ${p.rating} ${(p.tags || []).join(' ')} ${ch.title}`.toLowerCase();
-          if (!hay.includes(q)) return false;
+        if (qNorm) {
+          const prov = extractProvinceFromSourceExam(p.sourceExam || '');
+          const hay = normalizeViSearch(`${p.code} ${p.alias || ''} ${p.sourceExam || ''} ${prov} ${p.name} ${p.shortDesc || ''} chuyen de ${les.num} bai ${les.num} ${les.id} ${les.title} ${p.tier} ${p.rating} ${(p.tags || []).join(' ')} ${ch.title}`);
+          if (!hay.includes(qNorm)) return false;
         }
         return true;
       });
@@ -2416,6 +2480,7 @@ function renderRoadmapChaptersContainer() {
         const done = isRoadmapCodeDone(p.code);
         const bestSc = getRoadmapItemScore(p.code);
         const dispCode = p.alias || p.code;
+        const prov = extractProvinceFromSourceExam(p.sourceExam || '');
         const tagsHtml = (p.tags || []).slice(0, 3).map(t => `<span class="tag-chip">${escapeHtml(t)}</span>`).join('');
         return `
           <tr class="${done ? 'roadmap-row-done' : ''} roadmap-row-orig">
@@ -2430,21 +2495,52 @@ function renderRoadmapChaptersContainer() {
               <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:2px;">
                 <a href="#/problem/${p.code}" style="font-weight:700;color:var(--text-strong);text-decoration:none;">${escapeHtml(p.name)}</a>
                 <span class="prob-alias-pill mono">${escapeHtml(dispCode)}</span>
+                ${prov ? `<span class="prov-mini-pill">🏛 ${escapeHtml(prov)}</span>` : ''}
                 ${done ? '<span class="badge badge-AC" style="font-size:10.5px;">✓ AC</span>' : ''}
               </div>
               ${p.sourceExam ? `<div style="margin:3px 0 4px 0;"><span class="source-exam-badge">📜 ${escapeHtml(p.sourceExam)}</span></div>` : ''}
               <div style="font-size:12px;color:var(--text-muted);margin-bottom:4px;line-height:1.4;">${cleanBackticks(p.shortDesc || '')}</div>
               <div style="display:flex;gap:4px;flex-wrap:wrap;">${tagsHtml}</div>
             </td>
-            <td class="tr" style="min-width:215px;">
+            <td class="tr" style="min-width:205px;">
               <div style="display:flex;gap:6px;align-items:center;justify-content:flex-end;flex-wrap:wrap;">
                 ${bestSc !== null
                   ? `<span class="badge ${done ? 'badge-AC' : 'badge-PARTIAL'} mono">${formatScoreSmart(bestSc)}/${p.points}đ</span>`
                   : `<span class="tag-chip mono" title="Điểm tối đa theo mức Rate ${p.rating}">🏆 ${p.points}đ</span>`}
-                <a href="#/problem/${p.code}" class="btn btn-sm btn-primary">🚀 Giải (20 tests)</a>
+                <a href="#/problem/${p.code}" class="btn btn-sm btn-primary">🚀 Giải</a>
               </div>
             </td>
           </tr>`;
+      }).join('') : '';
+
+      const mobileCardsHtml = isOpen ? filteredProbs.map(p => {
+        const done = isRoadmapCodeDone(p.code);
+        const bestSc = getRoadmapItemScore(p.code);
+        const dispCode = p.alias || p.code;
+        const prov = extractProvinceFromSourceExam(p.sourceExam || '');
+        return `
+          <div class="mprob-card ${done ? 'is-ac' : ''}">
+            <div class="mprob-top">
+              <div class="mprob-codes">
+                <span class="mono" style="font-size:11px;color:var(--text-muted);font-weight:700;">#${p.order}</span>
+                <a href="#/problem/${p.code}" class="prob-alias-pill mono">${escapeHtml(dispCode)}</a>
+                ${prov ? `<span class="prov-mini-pill">🏛 ${escapeHtml(prov)}</span>` : ''}
+                ${done ? '<span class="badge badge-AC" style="font-size:10px;">✓ AC</span>' : ''}
+              </div>
+              <span class="rate-pill ${p.tierClass}" style="padding:1.5px 7px;font-size:10.5px;"><span class="elo">${p.rating}</span></span>
+            </div>
+            <a href="#/problem/${p.code}" class="mprob-title">${escapeHtml(p.name)}</a>
+            ${p.sourceExam ? `<div class="mprob-source">📜 ${escapeHtml(p.sourceExam)}</div>` : ''}
+            <div class="mprob-foot">
+              <div class="mprob-meta-left">
+                ${bestSc !== null
+                  ? `<span class="badge ${done ? 'badge-AC' : 'badge-PARTIAL'} mono" style="font-size:10.5px;">${formatScoreSmart(bestSc)}/${p.points}đ</span>`
+                  : `<span class="tag-chip mono">🏆 ${p.points}đ</span>`}
+                ${(p.tags || []).slice(0, 2).map(t => `<span class="tag-chip">${escapeHtml(t)}</span>`).join('')}
+              </div>
+              <a href="#/problem/${p.code}" class="btn btn-sm ${done ? '' : 'btn-primary'} mprob-cta">${done ? 'Xem' : 'Giải →'}</a>
+            </div>
+          </div>`;
       }).join('') : '';
 
       const provInLes = probs.filter(p => p.sourceExam).length;
@@ -2459,7 +2555,7 @@ function renderRoadmapChaptersContainer() {
                   <span class="tag-chip mono">${filteredProbs.length}${hasFilter ? `/${probs.length}` : ''} bài · ${probs.length * 20} tests</span>
                   <span class="tag-chip mono">Rate ${escapeHtml(les.ratingRange)}</span>
                   ${provInLes > 0 ? `<span class="source-exam-mini">📜 ${provInLes} đề Tỉnh</span>` : ''}
-                  ${(les.keySkills || []).map(s => `<span class="tag-chip">${escapeHtml(s)}</span>`).join('')}
+                  ${(les.keySkills || []).slice(0, 3).map(s => `<span class="tag-chip">${escapeHtml(s)}</span>`).join('')}
                 </div>
               </div>
             </div>
@@ -2475,7 +2571,7 @@ function renderRoadmapChaptersContainer() {
           </button>
           <div class="lesson-acc-body">
             ${isOpen ? `
-              <div class="table-scroll-wrap">
+              <div class="table-scroll-wrap desktop-only-table">
                 <table class="oj-table">
                   <thead>
                     <tr>
@@ -2487,7 +2583,8 @@ function renderRoadmapChaptersContainer() {
                   </thead>
                   <tbody>${rowsHtml}</tbody>
                 </table>
-              </div>` : ''}
+              </div>
+              <div class="mprob-cards-list mobile-only-cards">${mobileCardsHtml}</div>` : ''}
           </div>
         </div>`);
     }
@@ -2503,9 +2600,7 @@ function renderRoadmapChaptersContainer() {
               <h2>${escapeHtml(ch.icon || '📘')} ${escapeHtml(ch.title)}</h2>
               <span class="tag-chip mono">CĐ ${String(ch.lessonStart).padStart(2, '0')}–${String(ch.lessonEnd).padStart(2, '0')}</span>
               <span class="tag-chip mono">Rate ${escapeHtml(ch.ratingRange)}</span>
-              ${ch.ready
-                ? `<span class="badge badge-AC mono">${ch.problemCount} bài · ${(ch.problemCount * 20).toLocaleString('vi-VN')} tests</span>`
-                : `<span class="badge badge-locked">⏳ Sắp mở (Đợt 2 · ${ch.plannedProblems} bài)</span>`}
+              <span class="badge badge-AC mono">${ch.problemCount} bài · ${(ch.problemCount * 20).toLocaleString('vi-VN')} tests</span>
             </div>
             <p>${cleanBackticks(ch.summary)}</p>
           </div>
@@ -2525,13 +2620,27 @@ function renderRoadmapChaptersContainer() {
 
   container.innerHTML = htmlParts.length
     ? htmlParts.join('')
-    : `<div class="card" style="text-align:center;padding:28px;color:var(--text-muted);">Không tìm thấy bài tập nào khớp bộ lọc hiện tại.</div>`;
+    : `<div class="card empty-filter-card">
+         <div style="font-size:28px;margin-bottom:6px;">🔎</div>
+         <strong>Không tìm thấy bài tập nào khớp bộ lọc hiện tại</strong>
+         <div style="font-size:12.5px;color:var(--text-muted);margin:4px 0 12px 0;">Thử chọn "Tất cả 12 Chương" hoặc xóa bớt điều kiện lọc tỉnh/Rate nhé!</div>
+         <button type="button" id="btnRmEmptyReset" class="btn btn-sm btn-primary">↺ Đặt lại bộ lọc Lộ trình</button>
+       </div>`;
 
   if ($('rmCountBadge')) {
-    $('rmCountBadge').textContent = `Hiển thị ${visibleProbsCount} bài (${visibleLessonsCount} mục lục)`;
+    $('rmCountBadge').textContent = `${visibleProbsCount.toLocaleString('vi-VN')} bài · ${visibleLessonsCount} CĐ`;
   }
+  const clearBtn = $('rmSearchClear');
+  if (clearBtn) clearBtn.style.display = f.search ? 'inline-flex' : 'none';
+  const resetBtn = $('btnRmResetFilters');
+  if (resetBtn) resetBtn.style.display = hasFilter ? 'inline-flex' : 'none';
 
   renderMath(container);
+
+  $('btnRmEmptyReset')?.addEventListener('click', () => {
+    Object.assign(state.roadmapFilters, { search: '', tier: 'ALL', status: 'ALL', source: 'ALL', province: 'ALL' });
+    renderRoadmapPage();
+  });
 
   container.querySelectorAll('[data-toggle-lesson]').forEach(btn => {
     btn.addEventListener('click', () => {
@@ -2546,7 +2655,7 @@ function renderRoadmapChaptersContainer() {
 function renderRoadmapPage(paramRaw = '') {
   const root = $('appRoot');
   if (!state.roadmapData) {
-    root.innerHTML = `<div class="container"><div class="card" style="text-align:center;padding:30px;">Đang tải lộ trình 12 Chương · 99 Mục lục...</div></div>`;
+    root.innerHTML = `<div class="container"><div class="card" style="text-align:center;padding:30px;">Đang tải lộ trình 12 Chương · 99 Chuyên đề...</div></div>`;
     return;
   }
 
@@ -2563,6 +2672,7 @@ function renderRoadmapPage(paramRaw = '') {
   }
 
   const rm = getRoadmapOverallStats();
+  const catalog = getProblemCatalogSafe();
   const f = state.roadmapFilters;
   const chapters = state.roadmapData.chapters || [];
   let provTotalCount = 0;
@@ -2583,34 +2693,34 @@ function renderRoadmapPage(paramRaw = '') {
           if (isRoadmapCodeDone(p.code)) d++;
         }
       }
-      return `<button type="button" class="chapter-pill ${f.chapter === ch.id ? 'active' : ''} ${ch.ready ? '' : 'ch-upcoming'}" data-rm-ch="${ch.id}" title="${escapeHtml(ch.title)}">
+      return `<button type="button" class="chapter-pill ${f.chapter === ch.id ? 'active' : ''}" data-rm-ch="${ch.id}" title="${escapeHtml(ch.title)}">
         ${escapeHtml(ch.icon || '')} C${String(ch.num).padStart(2, '0')} · ${escapeHtml(ch.shortTitle || '')}
-        <span class="ch-cnt">${ch.ready ? `${d}/${tot}` : 'Đợt 2'}</span>
+        <span class="ch-cnt">${d}/${tot}</span>
       </button>`;
     }),
   ].join('');
 
   root.innerHTML = `
-    <div class="container">
+    <div class="container page-fade-in">
       <div class="roadmap-hero">
         <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:14px;flex-wrap:wrap;">
           <div>
-            <h1>🧭 Lộ trình 12 Chương · 99 Chuyên đề HSG Tin học THPT (C++17)</h1>
-            <p>Tuyển tập <strong>${rm.total.toLocaleString('vi-VN')} bài tập chuyên đề chuẩn hóa</strong> bao gồm <strong>${provTotalCount} bài trích từ Đề thi HSG chính thức các Tỉnh/TP (An Giang, Hà Nội, TP.HCM, Đà Nẵng, Quảng Nam...)</strong>. Mỗi bài có mã Olympiad riêng, đủ <strong>3 Subtask · 20 bộ test kiểm chứng bằng GCC C++17</strong> và tự động đồng bộ điểm lên BXH!</p>
+            <h1>🧭 Trọn bộ Lộ trình 12 Chương · 99 Chuyên đề HSG (C++17)</h1>
+            <p>Hoàn chỉnh <strong>12/12 Chương · ${rm.total.toLocaleString('vi-VN')} bài tập chuyên đề chuẩn hóa</strong> từ Nhập môn tới BIT/Segment Tree/KMP/VOI, gồm <strong>${provTotalCount} bài trích đề HSG chính thức phủ kín 63/63 Tỉnh/TP Việt Nam</strong> · 20 bộ test kiểm chứng GCC C++17!</p>
           </div>
           <div style="display:flex;gap:8px;flex-wrap:wrap;">
-            <a href="#/map" class="btn btn-sm" style="background:#f59e0b;color:#fff;border-color:#f59e0b;">🗺 Xem Bản đồ Cây Kỹ Năng</a>
-            <a href="#/problems" class="btn btn-sm" style="background:rgba(255,255,255,0.2);color:#fff;border-color:rgba(255,255,255,0.4);">📋 Lọc theo Dạng bài</a>
-            <a href="#/profile" class="btn btn-sm" style="background:rgba(255,255,255,0.14);color:#fff;border-color:rgba(255,255,255,0.32);">👤 Hồ sơ &amp; Map chăm chỉ</a>
+            <a href="#/problems/provinces" class="btn btn-sm hero-btn-prov">🏛 Khám phá 63 Tỉnh/TP</a>
+            <a href="#/map" class="btn btn-sm" style="background:#f59e0b;color:#fff;border-color:#f59e0b;">🗺 Bản đồ Cây (19/19)</a>
+            <a href="#/problems" class="btn btn-sm" style="background:rgba(255,255,255,0.2);color:#fff;border-color:rgba(255,255,255,0.4);">🔎 Kho bài &amp; Lọc</a>
           </div>
         </div>
         <div class="roadmap-stats-row">
           <div class="roadmap-stat-box">
-            <div class="lbl">Mục lục đã phát hành</div>
-            <div class="val">${rm.readyLessons} / ${rm.totalLessons} bài học</div>
+            <div class="lbl">Chuyên đề đã phát hành</div>
+            <div class="val">${rm.readyLessons} / ${rm.totalLessons} chuyên đề</div>
           </div>
           <div class="roadmap-stat-box">
-            <div class="lbl">Kho bài tự sáng tác</div>
+            <div class="lbl">Kho bài &amp; Bộ test GCC</div>
             <div class="val">${rm.total.toLocaleString('vi-VN')} bài (${rm.totalTests.toLocaleString('vi-VN')} tests)</div>
           </div>
           <div class="roadmap-stat-box">
@@ -2618,8 +2728,8 @@ function renderRoadmapPage(paramRaw = '') {
             <div class="val">${rm.doneTotal} / ${rm.total} AC (${Math.round((rm.doneTotal / Math.max(1, rm.total)) * 100)}%)</div>
           </div>
           <div class="roadmap-stat-box">
-            <div class="lbl">Điểm Lộ trình tích lũy</div>
-            <div class="val">${rm.pointsTotal.toLocaleString('vi-VN')} đ</div>
+            <div class="lbl">Phủ sóng HSG Việt Nam</div>
+            <div class="val">63/63 Tỉnh (${provTotalCount} bài)</div>
           </div>
         </div>
       </div>
@@ -2628,16 +2738,26 @@ function renderRoadmapPage(paramRaw = '') {
 
       <div class="chapter-pills" id="rmChapterPills">${chPillsHtml}</div>
 
-      <div class="card" style="padding:12px 14px;margin-bottom:14px;">
-        <div class="filter-bar" style="margin-bottom:0;">
-          <input id="rmSearch" class="input" style="flex:1;min-width:210px;" placeholder="Tìm tên bài, mã bài (BIENDOI, FARMER...), tỉnh (An Giang, Quảng Nam...), kỹ năng..." value="${escapeHtml(f.search)}" />
-          <select id="rmSource" class="select">
-            <option value="ALL" ${(f.source || 'ALL') === 'ALL' ? 'selected' : ''}>Tất cả nguồn (${rm.total})</option>
-            <option value="provincial" ${f.source === 'provincial' ? 'selected' : ''}>📜 Trích Đề HSG các Tỉnh (${provTotalCount})</option>
-            <option value="original" ${f.source === 'original' ? 'selected' : ''}>📘 Chuyên đề nền tảng (${rm.total - provTotalCount})</option>
+      <div class="filter-studio" style="margin-bottom:14px;">
+        <div class="filter-studio-top">
+          <div class="search-capsule">
+            <span class="search-ico" aria-hidden="true">🔍</span>
+            <input id="rmSearch" class="search-capsule-input" type="search" placeholder="Tìm không dấu: mã bài (BITTONG, KMP...), tên bài, tỉnh (ha noi, ca mau, dak nong...), kỹ năng..." value="${escapeHtml(f.search)}" autocomplete="off" />
+            <button type="button" id="rmSearchClear" class="search-clear-btn" title="Xóa từ khóa" style="display:${f.search ? 'inline-flex' : 'none'};">✕</button>
+            <span id="rmCountBadge" class="search-count-pill mono"></span>
+          </div>
+          <div class="source-seg-group" role="group" aria-label="Nguồn bài lộ trình">
+            <button type="button" class="source-seg-btn ${(f.source || 'ALL') === 'ALL' ? 'active' : ''}" data-rm-src="ALL">Tất cả <span class="seg-cnt">${rm.total}</span></button>
+            <button type="button" class="source-seg-btn ${f.source === 'provincial' ? 'active' : ''}" data-rm-src="provincial">🏛 63 Tỉnh/TP <span class="seg-cnt">${provTotalCount}</span></button>
+            <button type="button" class="source-seg-btn ${f.source === 'original' ? 'active' : ''}" data-rm-src="original">📘 Nền tảng <span class="seg-cnt">${rm.total - provTotalCount}</span></button>
+          </div>
+        </div>
+        <div class="filter-controls-row">
+          <select id="rmProvince" class="select filter-sel-prov" aria-label="Lọc theo tỉnh/thành phố">
+            ${buildProvinceOptionsHtml(catalog, f.province || 'ALL')}
           </select>
-          <select id="rmTier" class="select">
-            <option value="ALL" ${f.tier === 'ALL' ? 'selected' : ''}>Mọi mức Rate</option>
+          <select id="rmTier" class="select" aria-label="Lọc theo mức Rate">
+            <option value="ALL" ${f.tier === 'ALL' ? 'selected' : ''}>⭐ Mọi mức Rate</option>
             <option value="tier-novice" ${f.tier === 'tier-novice' ? 'selected' : ''}>★ Nhập môn (800–950)</option>
             <option value="tier-basic" ${f.tier === 'tier-basic' ? 'selected' : ''}>★★ Cơ bản (1000–1150)</option>
             <option value="tier-medium" ${f.tier === 'tier-medium' ? 'selected' : ''}>★★★ Trung bình (1200–1350)</option>
@@ -2645,14 +2765,16 @@ function renderRoadmapPage(paramRaw = '') {
             <option value="tier-hard" ${f.tier === 'tier-hard' ? 'selected' : ''}>★★★★★ Khó (1600–1750)</option>
             <option value="tier-expert" ${f.tier === 'tier-expert' ? 'selected' : ''}>👑 Chuyên sâu (1800–2150)</option>
           </select>
-          <select id="rmStatus" class="select">
+          <select id="rmStatus" class="select" aria-label="Lọc theo trạng thái">
             <option value="ALL" ${f.status === 'ALL' ? 'selected' : ''}>Mọi trạng thái</option>
             <option value="todo" ${f.status === 'todo' ? 'selected' : ''}>Chưa AC</option>
             <option value="done" ${f.status === 'done' ? 'selected' : ''}>Đã AC</option>
           </select>
-          <button type="button" id="btnRmExpandAll" class="btn btn-sm">▾ Mở chuyên đề</button>
-          <button type="button" id="btnRmCollapseAll" class="btn btn-sm">▴ Thu gọn</button>
-          <span id="rmCountBadge" class="tag-chip mono" style="align-self:center;"></span>
+          <div style="display:flex;gap:6px;margin-left:auto;flex-wrap:wrap;">
+            <button type="button" id="btnRmExpandAll" class="btn btn-sm">▾ Mở hết</button>
+            <button type="button" id="btnRmCollapseAll" class="btn btn-sm">▴ Thu gọn</button>
+            <button type="button" id="btnRmResetFilters" class="btn btn-sm btn-soft" style="display:none;">↺ Đặt lại</button>
+          </div>
         </div>
       </div>
 
@@ -2660,9 +2782,36 @@ function renderRoadmapPage(paramRaw = '') {
     </div>`;
 
   $('rmSearch').addEventListener('input', e => { state.roadmapFilters.search = e.target.value; renderRoadmapChaptersContainer(); });
-  $('rmSource').addEventListener('change', e => { state.roadmapFilters.source = e.target.value; renderRoadmapChaptersContainer(); });
+  $('rmSearchClear').addEventListener('click', () => {
+    state.roadmapFilters.search = '';
+    $('rmSearch').value = '';
+    $('rmSearch').focus();
+    renderRoadmapChaptersContainer();
+  });
+  $('rmProvince').addEventListener('change', e => {
+    state.roadmapFilters.province = e.target.value;
+    if (e.target.value !== 'ALL') state.roadmapFilters.source = 'provincial';
+    root.querySelectorAll('[data-rm-src]').forEach(b => b.classList.toggle('active', b.dataset.rmSrc === (state.roadmapFilters.source || 'ALL')));
+    renderRoadmapChaptersContainer();
+  });
   $('rmTier').addEventListener('change', e => { state.roadmapFilters.tier = e.target.value; renderRoadmapChaptersContainer(); });
   $('rmStatus').addEventListener('change', e => { state.roadmapFilters.status = e.target.value; renderRoadmapChaptersContainer(); });
+  $('btnRmResetFilters').addEventListener('click', () => {
+    Object.assign(state.roadmapFilters, { search: '', tier: 'ALL', status: 'ALL', source: 'ALL', province: 'ALL' });
+    renderRoadmapPage();
+  });
+
+  root.querySelectorAll('[data-rm-src]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      state.roadmapFilters.source = btn.dataset.rmSrc;
+      if (btn.dataset.rmSrc === 'original') {
+        state.roadmapFilters.province = 'ALL';
+        if ($('rmProvince')) $('rmProvince').value = 'ALL';
+      }
+      root.querySelectorAll('[data-rm-src]').forEach(b => b.classList.toggle('active', b === btn));
+      renderRoadmapChaptersContainer();
+    });
+  });
 
   $('btnRmExpandAll').addEventListener('click', () => {
     const chList = state.roadmapFilters.chapter === 'ALL' ? chapters : chapters.filter(c => c.id === state.roadmapFilters.chapter);
@@ -2697,16 +2846,17 @@ function renderRoadmapPage(paramRaw = '') {
 }
 
 // ============================================================================
-//  PAGE 2: UNIFIED PROBLEMSET (782 BÀI) · SEARCH BY TOPIC · TOPIC CHECKLIST
+//  PAGE 2: UNIFIED PROBLEMSET (1,278 BÀI) · FILTER STUDIO · 63 PROVINCES · 19 TOPICS
 // ============================================================================
 const PROBLEMS_PER_PAGE = 30;
 
 function getFilteredUnifiedProblems() {
   const catalog = getProblemCatalogSafe();
   const f = state.filters;
-  const q = String(f.search || '').trim().toLowerCase();
+  const qNorm = normalizeViSearch(f.search);
   const selTopics = Array.isArray(f.probTopics) ? f.probTopics : [];
   const rawTag = String(f.probTag || '').trim().toLowerCase();
+  const provFilter = f.probProvince && f.probProvince !== 'ALL' ? f.probProvince : '';
   const bmSet = getBookmarksSet();
   const noteSet = getNotedCodesSet();
 
@@ -2722,6 +2872,7 @@ function getFilteredUnifiedProblems() {
       if (f.probKind === 'provincial' && !p.sourceExam) return false;
     }
 
+    if (provFilter && p.province !== provFilter) return false;
     if (f.exam !== 'ALL' && p.examId !== f.exam) return false;
     if (f.diff !== 'ALL' && p.diffKey !== f.diff) return false;
     if (f.probTier !== 'ALL' && p.tierClass !== f.probTier) return false;
@@ -2732,7 +2883,6 @@ function getFilteredUnifiedProblems() {
     if (f.status === 'BOOKMARK' && !bmSet.has(p.code)) return false;
 
     if (selTopics.length > 0) {
-      // Problem matches if it belongs to ANY selected topic (clean union for browsing)
       const hasTopic = selTopics.some(tid => p.topicIds.includes(tid));
       if (!hasTopic) return false;
     }
@@ -2742,7 +2892,7 @@ function getFilteredUnifiedProblems() {
       if (!hasTag) return false;
     }
 
-    if (q && !p.searchHay.includes(q)) return false;
+    if (qNorm && !(p.searchHayNorm || p.searchHay).includes(qNorm)) return false;
     return true;
   });
 
@@ -2756,13 +2906,101 @@ function getFilteredUnifiedProblems() {
   return out;
 }
 
+function renderActiveFilterChipsBar() {
+  const host = $('probActiveFiltersHost');
+  if (!host) return;
+  const f = state.filters;
+  const chips = [];
+  if (f.search.trim()) {
+    chips.push({ key: 'search', label: `🔍 "${f.search.trim()}"` });
+  }
+  if (f.probTab === 'catalog' && f.probKind !== 'ALL') {
+    const kLbl = f.probKind === 'provincial' ? '🏛 Đề HSG 63 Tỉnh' : (f.probKind === 'exam' ? '📝 5 Đề chuẩn' : '🧭 Lộ trình 12C');
+    chips.push({ key: 'kind', label: kLbl });
+  }
+  if (f.probProvince && f.probProvince !== 'ALL') {
+    chips.push({ key: 'province', label: `🏛 ${f.probProvince}` });
+  }
+  if (f.probTier !== 'ALL') {
+    chips.push({ key: 'tier', label: TIER_LABELS_VI[f.probTier] || f.probTier });
+  }
+  if (f.status !== 'ALL') {
+    const stLbl = { TODO: 'Chưa AC', PARTIAL: 'Đang làm dở', AC: 'Đã AC', BOOKMARK: '⭐ Đã lưu' }[f.status] || f.status;
+    chips.push({ key: 'status', label: `Trạng thái: ${stLbl}` });
+  }
+  for (const tid of (f.probTopics || [])) {
+    const t = SKILL_TOPICS_MAP.get(tid);
+    if (t) chips.push({ key: `topic:${tid}`, label: `${t.icon} ${t.shortName}` });
+  }
+  if (f.probTag) {
+    chips.push({ key: 'tag', label: `#${f.probTag}` });
+  }
+
+  if (!chips.length) {
+    host.innerHTML = '';
+    host.style.display = 'none';
+    return;
+  }
+
+  host.style.display = 'flex';
+  host.innerHTML = `
+    <span class="af-lbl">Đang lọc:</span>
+    ${chips.map(c => `<button type="button" class="af-chip" data-rm-af="${escapeHtml(c.key)}" title="Bỏ bộ lọc này">${escapeHtml(c.label)} <span class="af-x">✕</span></button>`).join('')}
+    <button type="button" class="af-reset-btn" id="btnAfResetAll">↺ Xóa tất cả</button>`;
+
+  host.querySelectorAll('[data-rm-af]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const k = btn.dataset.rmAf;
+      if (k === 'search') state.filters.search = '';
+      else if (k === 'kind') state.filters.probKind = 'ALL';
+      else if (k === 'province') state.filters.probProvince = 'ALL';
+      else if (k === 'tier') state.filters.probTier = 'ALL';
+      else if (k === 'status') state.filters.status = 'ALL';
+      else if (k === 'tag') state.filters.probTag = '';
+      else if (k.startsWith('topic:')) {
+        const tid = k.slice(6);
+        state.filters.probTopics = (state.filters.probTopics || []).filter(x => x !== tid);
+      }
+      state.filters.probPage = 1;
+      renderProblemsPage();
+    });
+  });
+
+  $('btnAfResetAll')?.addEventListener('click', () => {
+    Object.assign(state.filters, {
+      search: '', exam: 'ALL', diff: 'ALL', status: 'ALL',
+      probKind: 'ALL', probProvince: 'ALL', probTopics: [], probTag: '',
+      probTier: 'ALL', probSort: 'default', probPage: 1,
+    });
+    renderProblemsPage();
+  });
+}
+
+function buildPageNumbersList(cur, total) {
+  if (total <= 7) return Array.from({ length: total }, (_, i) => i + 1);
+  const pages = new Set([1, total, cur, cur - 1, cur + 1]);
+  if (cur <= 3) { pages.add(2); pages.add(3); pages.add(4); }
+  if (cur >= total - 2) { pages.add(total - 1); pages.add(total - 2); pages.add(total - 3); }
+  const sorted = Array.from(pages).filter(p => p >= 1 && p <= total).sort((a, b) => a - b);
+  const out = [];
+  for (let i = 0; i < sorted.length; i++) {
+    if (i > 0 && sorted[i] - sorted[i - 1] > 1) out.push('…');
+    out.push(sorted[i]);
+  }
+  return out;
+}
+
 function renderProblemsTableBody() {
   const f = state.filters;
   const tbody = $('problemsTbody');
+  const mobileHost = $('problemsMobileCards');
   const countEl = $('problemsCount');
+  const searchCountEl = $('fSearchCount');
+  const clearBtn = $('fSearchClear');
   const pagEl = $('problemsPagination');
   if (!tbody) return;
 
+  const catalog = getProblemCatalogSafe();
   const matched = getFilteredUnifiedProblems();
   const totalPages = Math.max(1, Math.ceil(matched.length / PROBLEMS_PER_PAGE));
   if (f.probPage > totalPages) f.probPage = totalPages;
@@ -2771,7 +3009,10 @@ function renderProblemsTableBody() {
   const startIdx = (f.probPage - 1) * PROBLEMS_PER_PAGE;
   const slice = matched.slice(startIdx, startIdx + PROBLEMS_PER_PAGE);
 
-  if (countEl) countEl.textContent = `${matched.length} / ${getProblemCatalogSafe().allProblems.length} bài`;
+  if (countEl) countEl.textContent = `${matched.length.toLocaleString('vi-VN')} / ${catalog.allProblems.length.toLocaleString('vi-VN')} bài`;
+  if (searchCountEl) searchCountEl.textContent = `${matched.length.toLocaleString('vi-VN')} bài`;
+  if (clearBtn) clearBtn.style.display = f.search ? 'inline-flex' : 'none';
+  renderActiveFilterChipsBar();
 
   const rows = slice.map(p => {
     const ac = isUserProblemAC(p.code);
@@ -2792,14 +3033,14 @@ function renderProblemsTableBody() {
         <td class="tc">${statusCell}</td>
         <td class="mono">
           <a href="#/problem/${p.code}" class="prob-alias-pill" style="text-decoration:none;">${escapeHtml(p.alias || p.code)}</a>
-          <div style="font-size:10.5px;color:var(--text-muted);margin-top:3px;">${p.sourceExam ? '📜 Đề HSG Tỉnh' : (p.kind === 'exam' ? '📝 Đề thi' : '🧭 Chuyên đề')}</div>
+          <div style="font-size:10.5px;color:var(--text-muted);margin-top:3px;">${p.province ? `🏛 ${escapeHtml(p.province)}` : (p.sourceExam ? '📜 Đề HSG Tỉnh' : (p.kind === 'exam' ? '📝 Đề thi' : '🧭 Chuyên đề'))}</div>
         </td>
         <td>
           <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
             <a href="#/problem/${p.code}" style="font-weight:700;color:var(--text-strong);">${escapeHtml(p.name)}</a>
             ${hasNote ? '<span class="tag-chip" style="font-size:10.5px;" title="Bạn có ghi chú cá nhân cho bài này">📝 Ghi chú</span>' : ''}
           </div>
-          ${p.sourceExam ? `<div style="margin-top:3px;"><span class="source-exam-badge">📜 ${escapeHtml(p.sourceExam)}</span></div>` : ''}
+          ${p.sourceExam ? `<div style="margin-top:3px;display:flex;gap:5px;flex-wrap:wrap;align-items:center;">${p.province ? `<button type="button" class="prov-mini-pill prov-mini-btn" data-quick-prov="${escapeHtml(p.province)}" title="Lọc tất cả bài của ${escapeHtml(p.province)}">🏛 ${escapeHtml(p.province)}</button>` : ''}<span class="source-exam-badge">📜 ${escapeHtml(p.sourceExam)}</span></div>` : ''}
           <div style="display:flex;gap:4px;flex-wrap:wrap;margin-top:4px;align-items:center;">
             ${primaryTopic ? `<button type="button" class="topic-mini-badge" style="--tp-c:${primaryTopic.color};" data-quick-topic="${primaryTopic.id}">${primaryTopic.icon} ${escapeHtml(primaryTopic.shortName)}</button>` : ''}
             ${tagChips}
@@ -2824,49 +3065,297 @@ function renderProblemsTableBody() {
 
   tbody.innerHTML = rows.length
     ? rows.join('')
-    : '<tr><td colspan="7" class="tc" style="padding:26px;color:var(--text-muted);">Không tìm thấy bài tập nào phù hợp với bộ lọc hiện tại. Hãy thử bỏ bớt bộ lọc dạng bài hoặc từ khóa!</td></tr>';
+    : '<tr><td colspan="7" class="tc" style="padding:28px;color:var(--text-muted);">Không tìm thấy bài tập nào phù hợp với bộ lọc hiện tại. Hãy thử bỏ bớt bộ lọc dạng bài, tỉnh hoặc từ khóa!</td></tr>';
+
+  if (mobileHost) {
+    mobileHost.innerHTML = slice.length
+      ? slice.map(p => {
+          const ac = isUserProblemAC(p.code);
+          const sc = p.kind === 'exam' ? getUserProblemScore(p.code) : getRoadmapItemScore(p.code);
+          const bm = isBookmarked(p.code);
+          const primaryTopic = SKILL_TOPICS_MAP.get(p.primaryTopicId);
+          return `
+            <div class="mprob-card ${ac ? 'is-ac' : ''}">
+              <div class="mprob-top">
+                <div class="mprob-codes">
+                  <a href="#/problem/${p.code}" class="prob-alias-pill mono">${escapeHtml(p.alias || p.code)}</a>
+                  ${ac ? '<span class="badge badge-AC" style="font-size:10px;">✓ AC</span>' : (sc !== null && Number(sc) > 0 ? `<span class="badge badge-PARTIAL mono" style="font-size:10px;">${formatScoreSmart(sc)}/${p.points}đ</span>` : '')}
+                  ${p.province ? `<button type="button" class="prov-mini-pill prov-mini-btn" data-quick-prov="${escapeHtml(p.province)}">🏛 ${escapeHtml(p.province)}</button>` : `<span class="mprob-src-lbl mono">${escapeHtml(p.sourceLabel)}</span>`}
+                </div>
+                <span class="rate-pill ${p.tierClass}" style="padding:1.5px 7px;font-size:10.5px;"><span class="elo">${p.rating}</span></span>
+              </div>
+              <a href="#/problem/${p.code}" class="mprob-title">${escapeHtml(p.name)}</a>
+              ${p.sourceExam ? `<div class="mprob-source">📜 ${escapeHtml(p.sourceExam)}</div>` : ''}
+              <div class="mprob-foot">
+                <div class="mprob-meta-left">
+                  ${primaryTopic ? `<button type="button" class="topic-mini-badge" style="--tp-c:${primaryTopic.color};" data-quick-topic="${primaryTopic.id}">${primaryTopic.icon} ${escapeHtml(primaryTopic.shortName)}</button>` : ''}
+                  <span class="tag-chip mono">${escapeHtml(p.pointsLabel)}</span>
+                </div>
+                <div class="mprob-actions">
+                  <button type="button" class="btn-bm-star ${bm ? 'active' : ''}" data-toggle-bm="${p.code}" aria-label="Lưu bài">${bm ? '⭐' : '☆'}</button>
+                  <a href="#/problem/${p.code}" class="btn btn-sm ${ac ? '' : 'btn-primary'} mprob-cta">${ac ? 'Xem' : 'Giải →'}</a>
+                </div>
+              </div>
+            </div>`;
+        }).join('')
+      : `<div class="empty-filter-card">
+           <div style="font-size:26px;margin-bottom:5px;">🔎</div>
+           <strong>Không có bài nào khớp bộ lọc</strong>
+           <div style="font-size:12.5px;color:var(--text-muted);margin-top:4px;">Bấm vào nút ✕ trên các thẻ lọc phía trên để mở rộng kết quả.</div>
+         </div>`;
+  }
 
   renderMath(tbody);
+  if (mobileHost) renderMath(mobileHost);
 
-  tbody.querySelectorAll('[data-toggle-bm]').forEach(btn => {
-    btn.addEventListener('click', () => {
-      const code = btn.dataset.toggleBm;
-      const nowBm = toggleBookmark(code);
-      showToast(nowBm ? `⭐ Đã lưu ${code} vào danh sách ôn lại` : `Đã bỏ lưu ${code}`, 'ok', 1500);
-      renderProblemsTableBody();
-      const savedBadge = $('probSavedTabCnt');
-      if (savedBadge) savedBadge.textContent = String(new Set([...getBookmarksSet(), ...getNotedCodesSet()]).size);
+  const bindListEvents = (scope) => {
+    if (!scope) return;
+    scope.querySelectorAll('[data-toggle-bm]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const code = btn.dataset.toggleBm;
+        const nowBm = toggleBookmark(code);
+        showToast(nowBm ? `⭐ Đã lưu ${code} vào danh sách ôn lại` : `Đã bỏ lưu ${code}`, 'ok', 1500);
+        renderProblemsTableBody();
+        const savedBadge = $('probSavedTabCnt');
+        if (savedBadge) savedBadge.textContent = String(new Set([...getBookmarksSet(), ...getNotedCodesSet()]).size);
+      });
     });
-  });
 
-  tbody.querySelectorAll('[data-pick-raw-tag]').forEach(btn => {
-    btn.addEventListener('click', () => {
-      const tg = btn.dataset.pickRawTag;
-      state.filters.probTag = state.filters.probTag === tg ? '' : tg;
-      state.filters.probPage = 1;
-      renderProblemsPage();
+    scope.querySelectorAll('[data-pick-raw-tag]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const tg = btn.dataset.pickRawTag;
+        state.filters.probTag = state.filters.probTag === tg ? '' : tg;
+        state.filters.probPage = 1;
+        renderProblemsPage();
+      });
     });
-  });
 
-  tbody.querySelectorAll('[data-quick-topic]').forEach(btn => {
-    btn.addEventListener('click', () => {
-      const tid = btn.dataset.quickTopic;
-      state.filters.probTopics = [tid];
-      state.filters.probPage = 1;
-      renderProblemsPage();
+    scope.querySelectorAll('[data-quick-topic]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const tid = btn.dataset.quickTopic;
+        state.filters.probTopics = [tid];
+        state.filters.probPage = 1;
+        renderProblemsPage();
+      });
     });
-  });
+
+    scope.querySelectorAll('[data-quick-prov]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const prov = btn.dataset.quickProv;
+        state.filters.probProvince = state.filters.probProvince === prov ? 'ALL' : prov;
+        state.filters.probKind = state.filters.probProvince === 'ALL' ? 'ALL' : 'provincial';
+        state.filters.probPage = 1;
+        renderProblemsPage();
+      });
+    });
+  };
+  bindListEvents(tbody);
+  bindListEvents(mobileHost);
 
   if (pagEl) {
+    const pageNums = buildPageNumbersList(f.probPage, totalPages);
     pagEl.innerHTML = `
-      <span>Hiển thị ${matched.length ? startIdx + 1 : 0}–${Math.min(startIdx + PROBLEMS_PER_PAGE, matched.length)} / <strong>${matched.length}</strong> bài (Trang ${f.probPage}/${totalPages})</span>
-      <div style="display:flex;gap:6px;align-items:center;">
+      <span class="pag-info">Hiển thị <strong>${matched.length ? startIdx + 1 : 0}–${Math.min(startIdx + PROBLEMS_PER_PAGE, matched.length)}</strong> / <strong>${matched.length.toLocaleString('vi-VN')}</strong> bài</span>
+      <div class="pag-controls">
         <button type="button" id="btnProbPrevPage" class="btn btn-sm" ${f.probPage <= 1 ? 'disabled' : ''}>← Trước</button>
+        <div class="pag-nums">
+          ${pageNums.map(p => p === '…'
+            ? '<span class="pag-dots">…</span>'
+            : `<button type="button" class="pag-num-btn ${p === f.probPage ? 'active' : ''}" data-goto-page="${p}">${p}</button>`
+          ).join('')}
+        </div>
         <button type="button" id="btnProbNextPage" class="btn btn-sm" ${f.probPage >= totalPages ? 'disabled' : ''}>Sau →</button>
       </div>`;
-    $('btnProbPrevPage')?.addEventListener('click', () => { state.filters.probPage--; renderProblemsTableBody(); window.scrollTo({ top: 0, behavior: 'smooth' }); });
-    $('btnProbNextPage')?.addEventListener('click', () => { state.filters.probPage++; renderProblemsTableBody(); window.scrollTo({ top: 0, behavior: 'smooth' }); });
+    const goPage = (p) => {
+      state.filters.probPage = p;
+      renderProblemsTableBody();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    };
+    $('btnProbPrevPage')?.addEventListener('click', () => goPage(f.probPage - 1));
+    $('btnProbNextPage')?.addEventListener('click', () => goPage(f.probPage + 1));
+    pagEl.querySelectorAll('[data-goto-page]').forEach(btn => {
+      btn.addEventListener('click', () => goPage(Number(btn.dataset.gotoPage)));
+    });
   }
+}
+
+function renderProvincesExplorerSection(host) {
+  const catalog = getProblemCatalogSafe();
+  const f = state.filters;
+  let provincesStarted = 0;
+  let provincesMastered = 0;
+  let totalProvProbs = 0;
+  let totalProvAc = 0;
+
+  for (const prov of VIETNAM_63_PROVINCES) {
+    const list = catalog.problemsByProvince.get(prov) || [];
+    const ac = list.filter(p => isUserProblemAC(p.code)).length;
+    totalProvProbs += list.length;
+    totalProvAc += ac;
+    if (ac > 0) provincesStarted++;
+    if (list.length > 0 && ac === list.length) provincesMastered++;
+  }
+
+  const renderGrid = () => {
+    const gridHost = $('provRegionsGridHost');
+    if (!gridHost) return;
+    const qNorm = normalizeViSearch(f.provSearch || '');
+    const regFilter = f.provRegion || 'ALL';
+    const stFilter = f.provStatus || 'ALL';
+    let shownCount = 0;
+
+    const sectionsHtml = VIETNAM_PROVINCE_REGIONS
+      .filter(reg => regFilter === 'ALL' || reg.id === regFilter)
+      .map(reg => {
+        let regProbs = 0;
+        let regAc = 0;
+        const cards = [];
+        for (const prov of reg.provinces) {
+          const list = catalog.problemsByProvince.get(prov) || [];
+          const ac = list.filter(p => isUserProblemAC(p.code)).length;
+          regProbs += list.length;
+          regAc += ac;
+          if (qNorm && !normalizeViSearch(prov).includes(qNorm)) continue;
+          if (stFilter === 'started' && ac === 0) continue;
+          if (stFilter === 'todo' && list.length > 0 && ac === list.length) continue;
+          shownCount++;
+          const pct = list.length ? Math.round((ac / list.length) * 100) : 0;
+          const minR = list.length ? list[0].rating : 0;
+          const maxR = list.length ? list[list.length - 1].rating : 0;
+          const stateCls = list.length > 0 && ac === list.length ? 'is-mastered' : (ac > 0 ? 'is-started' : '');
+          cards.push(`
+            <button type="button" class="prov-card ${stateCls}" data-open-province="${escapeHtml(prov)}" style="--reg-c:${reg.color};">
+              <div class="prov-card-top">
+                <strong class="prov-card-name">${escapeHtml(prov)}</strong>
+                <span class="prov-card-badge mono">${list.length > 0 && ac === list.length ? '🌟' : (ac > 0 ? '🔥' : '📜')} ${list.length} bài</span>
+              </div>
+              <div class="prov-card-meta">
+                <span>${ac}/${list.length} AC (${pct}%)</span>
+                <span class="mono">${minR ? `R ${minR}${maxR !== minR ? `–${maxR}` : ''}` : ''}</span>
+              </div>
+              <div class="progress-bar" style="height:5px;">
+                <div class="progress-fill" style="width:${pct}%;background:${reg.color};"></div>
+              </div>
+            </button>`);
+        }
+        if (!cards.length) return '';
+        const regPct = regProbs ? Math.round((regAc / regProbs) * 100) : 0;
+        return `
+          <section class="prov-region-sec">
+            <div class="prov-region-hdr">
+              <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                <span class="prov-region-ico" style="background:${reg.color}1a;color:${reg.color};">${reg.icon}</span>
+                <h3>${escapeHtml(reg.name)}</h3>
+                <span class="tag-chip mono">${cards.length} tỉnh/TP · ${regProbs} bài</span>
+              </div>
+              <span class="mono" style="font-size:12px;font-weight:700;color:${reg.color};">AC: ${regAc}/${regProbs} (${regPct}%)</span>
+            </div>
+            <div class="prov-grid">${cards.join('')}</div>
+          </section>`;
+      }).join('');
+
+    gridHost.innerHTML = sectionsHtml || `
+      <div class="empty-filter-card">
+        <div style="font-size:26px;margin-bottom:5px;">🗺</div>
+        <strong>Không tìm thấy tỉnh/TP nào khớp "${escapeHtml(f.provSearch || '')}"</strong>
+      </div>`;
+
+    const clearEl = $('provSearchClear');
+    if (clearEl) clearEl.style.display = f.provSearch ? 'inline-flex' : 'none';
+    const cntEl = $('provShownCount');
+    if (cntEl) cntEl.textContent = `${shownCount}/63 tỉnh`;
+
+    gridHost.querySelectorAll('[data-open-province]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const prov = btn.dataset.openProvince;
+        state.filters.probTab = 'catalog';
+        state.filters.probProvince = prov;
+        state.filters.probKind = 'provincial';
+        state.filters.probTopics = [];
+        state.filters.probTag = '';
+        state.filters.probPage = 1;
+        renderProblemsPage();
+      });
+    });
+  };
+
+  host.innerHTML = `
+    <div class="prov-hero-strip">
+      <div>
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+          <strong style="font-size:16px;color:var(--text-strong);">🇻🇳 Kho Đề Thi HSG Tin Học 63/63 Tỉnh Thành Việt Nam</strong>
+          <span class="badge badge-AC mono">Phủ kín 63/63 tỉnh</span>
+        </div>
+        <div style="font-size:12.5px;color:var(--text-muted);margin-top:3px;">
+          Tổng hợp <strong>${totalProvProbs} bài trích từ đề thi HSG chính thức</strong> của đầy đủ 63 tỉnh/thành phố (Miền Bắc · Miền Trung - Tây Nguyên · Miền Nam). Bấm vào bất kỳ tỉnh nào để luyện ngay!
+        </div>
+      </div>
+      <div class="prov-hero-kpis">
+        <span class="badge badge-med mono">🏛 Đã chạm: ${provincesStarted}/63 tỉnh</span>
+        <span class="badge badge-AC mono">🌟 Trọn bộ: ${provincesMastered}/63 tỉnh</span>
+        <span class="tag-chip mono">✓ AC: ${totalProvAc}/${totalProvProbs} bài</span>
+      </div>
+    </div>
+
+    <div class="filter-studio" style="margin-bottom:14px;">
+      <div class="filter-studio-top">
+        <div class="search-capsule">
+          <span class="search-ico" aria-hidden="true">🔍</span>
+          <input id="provSearchInp" class="search-capsule-input" type="search" placeholder="Tìm nhanh tỉnh/TP không dấu (vd: ha noi, dak nong, ca mau, hue, quang ngai...)" value="${escapeHtml(f.provSearch || '')}" autocomplete="off" />
+          <button type="button" id="provSearchClear" class="search-clear-btn" title="Xóa" style="display:${f.provSearch ? 'inline-flex' : 'none'};">✕</button>
+          <span id="provShownCount" class="search-count-pill mono">63/63 tỉnh</span>
+        </div>
+        <div class="source-seg-group" role="group" aria-label="Lọc theo miền">
+          <button type="button" class="source-seg-btn ${(f.provRegion || 'ALL') === 'ALL' ? 'active' : ''}" data-prov-reg="ALL">Cả nước <span class="seg-cnt">63</span></button>
+          ${VIETNAM_PROVINCE_REGIONS.map(r => `<button type="button" class="source-seg-btn ${f.provRegion === r.id ? 'active' : ''}" data-prov-reg="${r.id}">${r.icon} ${escapeHtml(r.shortName)} <span class="seg-cnt">${r.provinces.length}</span></button>`).join('')}
+        </div>
+      </div>
+      <div class="filter-controls-row" style="justify-content:space-between;">
+        <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+          <span style="font-size:12px;color:var(--text-muted);font-weight:600;">Trạng thái tỉnh:</span>
+          <button type="button" class="btn btn-sm ${(f.provStatus || 'ALL') === 'ALL' ? 'btn-primary' : ''}" data-prov-st="ALL">Tất cả</button>
+          <button type="button" class="btn btn-sm ${f.provStatus === 'todo' ? 'btn-primary' : ''}" data-prov-st="todo">Chưa hoàn thành</button>
+          <button type="button" class="btn btn-sm ${f.provStatus === 'started' ? 'btn-primary' : ''}" data-prov-st="started">🔥 Đã có AC</button>
+        </div>
+        <button type="button" id="btnProvOpenAllCatalog" class="btn btn-sm btn-soft">📜 Xem toàn bộ ${totalProvProbs} bài Đề Tỉnh →</button>
+      </div>
+    </div>
+
+    <div id="provRegionsGridHost"></div>`;
+
+  $('provSearchInp')?.addEventListener('input', e => {
+    state.filters.provSearch = e.target.value;
+    renderGrid();
+  });
+  $('provSearchClear')?.addEventListener('click', () => {
+    state.filters.provSearch = '';
+    $('provSearchInp').value = '';
+    $('provSearchInp').focus();
+    renderGrid();
+  });
+  host.querySelectorAll('[data-prov-reg]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      state.filters.provRegion = btn.dataset.provReg;
+      host.querySelectorAll('[data-prov-reg]').forEach(b => b.classList.toggle('active', b === btn));
+      renderGrid();
+    });
+  });
+  host.querySelectorAll('[data-prov-st]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      state.filters.provStatus = btn.dataset.provSt;
+      host.querySelectorAll('[data-prov-st]').forEach(b => b.classList.toggle('btn-primary', b === btn));
+      renderGrid();
+    });
+  });
+  $('btnProvOpenAllCatalog')?.addEventListener('click', () => {
+    state.filters.probTab = 'catalog';
+    state.filters.probKind = 'provincial';
+    state.filters.probProvince = 'ALL';
+    state.filters.probPage = 1;
+    renderProblemsPage();
+  });
+
+  renderGrid();
 }
 
 function renderTopicsChecklistSection(host) {
@@ -2886,7 +3375,7 @@ function renderTopicsChecklistSection(host) {
     const pct = list.length ? Math.round((acCount / list.length) * 100) : 0;
     const checked = isTopicTheoryChecked(t.id);
     const masteryBadge = !t.ready
-      ? '<span class="badge badge-locked">⏳ Đợt 2</span>'
+      ? '<span class="badge badge-locked">⏳ Đang cập nhật</span>'
       : pct >= 75
         ? '<span class="badge badge-AC">🌟 Thành thạo</span>'
         : pct >= 30
@@ -2915,53 +3404,50 @@ function renderTopicsChecklistSection(host) {
         </div>
         <p class="topic-dir-desc">${escapeHtml(t.desc)}</p>
 
-        ${t.ready ? `
-          <div style="display:flex;justify-content:space-between;align-items:center;font-size:12px;margin-bottom:4px;">
-            <span style="color:var(--text-muted);">Tiến độ giải bài</span>
-            <strong class="mono" style="color:${pct >= 75 ? 'var(--success)' : 'var(--text-strong)'};">${acCount} / ${list.length} bài AC (${pct}%)</strong>
-          </div>
-          <div class="progress-bar" style="height:7px;margin-bottom:10px;">
-            <div class="progress-fill" style="width:${pct}%;background:${t.color};"></div>
-          </div>
+        <div style="display:flex;justify-content:space-between;align-items:center;font-size:12px;margin-bottom:4px;">
+          <span style="color:var(--text-muted);">Tiến độ giải bài</span>
+          <strong class="mono" style="color:${pct >= 75 ? 'var(--success)' : 'var(--text-strong)'};">${acCount} / ${list.length} bài AC (${pct}%)</strong>
+        </div>
+        <div class="progress-bar" style="height:7px;margin-bottom:10px;">
+          <div class="progress-fill" style="width:${pct}%;background:${t.color};"></div>
+        </div>
 
-          <label class="topic-theory-toggle">
-            <input type="checkbox" data-chk-topic-theory="${t.id}" ${checked ? 'checked' : ''} />
-            <span>Đã nắm vững lý thuyết &amp; mẫu cài đặt dạng này</span>
-          </label>
+        <label class="topic-theory-toggle">
+          <input type="checkbox" data-chk-topic-theory="${t.id}" ${checked ? 'checked' : ''} />
+          <span>Đã nắm vững lý thuyết &amp; mẫu cài đặt dạng này</span>
+        </label>
 
-          <div class="prob-pills-row" style="margin:8px 0 10px 0;">${samplePills}</div>
+        <div class="prob-pills-row" style="margin:8px 0 10px 0;">${samplePills}</div>
 
-          <div class="topic-dir-actions">
-            <button type="button" class="btn btn-sm btn-primary" data-dir-filter-topic="${t.id}">🔎 Xem ${list.length} bài</button>
-            ${starter ? `<a href="#/problem/${starter.code}" class="btn btn-sm btn-soft">🚀 Làm: ${escapeHtml(starter.alias || starter.code)}</a>` : ''}
-            <button type="button" class="btn btn-sm" data-dir-random-topic="${t.id}" title="Bốc ngẫu nhiên 1 bài chưa AC của dạng này">🎲</button>
-            <a href="#/map/${t.id}" class="btn btn-sm" title="Xem vị trí trên Bản đồ Cây Kỹ Năng">🗺</a>
-          </div>` : `
-          <div style="font-size:12px;color:var(--text-muted);margin-top:8px;">
-            Gồm ${t.lessonIds.length} chuyên đề nâng cao (${t.lessonIds.join(', ')}) — đang biên soạn Đợt 2.
-          </div>`}
+        <div class="topic-dir-actions">
+          <button type="button" class="btn btn-sm btn-primary" data-dir-filter-topic="${t.id}">🔎 Xem ${list.length} bài</button>
+          ${starter ? `<a href="#/problem/${starter.code}" class="btn btn-sm btn-soft">🚀 Làm: ${escapeHtml(starter.alias || starter.code)}</a>` : ''}
+          <button type="button" class="btn btn-sm" data-dir-random-topic="${t.id}" title="Bốc ngẫu nhiên 1 bài chưa AC của dạng này">🎲</button>
+          <a href="#/map/${t.id}" class="btn btn-sm" title="Xem vị trí trên Bản đồ Cây Kỹ Năng">🗺</a>
+        </div>
       </div>`;
   };
 
   host.innerHTML = `
     <div class="topic-checklist-summary">
       <div>
-        <strong>📋 Danh sách Checklist 16 Dạng bài HSG C++17 (Chuẩn Đề Thi Tỉnh)</strong>
+        <strong>📋 Danh sách Checklist ${liveTopics.length}/${SKILL_TOPICS.length} Dạng bài HSG C++17 (Chuẩn Đề Thi Tỉnh &amp; VOI)</strong>
         <div style="font-size:12.5px;color:var(--text-muted);margin-top:2px;">
-          Tích chọn các dạng bạn đã học lý thuyết, theo dõi tỷ lệ AC từng dạng và bấm <strong>🔎 Xem bài</strong> để luyện tập trung!
+          Đầy đủ cả 19 nhánh kỹ năng từ Nhập môn tới BIT/SegTree/KMP/VOI — tích chọn lý thuyết đã học và bấm <strong>🔎 Xem bài</strong> để luyện tập trung!
         </div>
       </div>
       <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
         <span class="badge badge-AC mono">☑ Lý thuyết: ${totalChecked}/${liveTopics.length}</span>
         <span class="badge badge-med mono">🌟 Thành thạo: ${masteredCnt}/${liveTopics.length}</span>
-        <a href="#/map" class="btn btn-sm btn-primary">🗺 Mở Cây Kỹ Năng trực quan →</a>
+        <a href="#/map" class="btn btn-sm btn-primary">🗺 Mở Cây Kỹ Năng →</a>
       </div>
     </div>
 
     <div class="topic-dir-grid">${liveTopics.map(renderCard).join('')}</div>
 
-    <h3 style="margin:22px 0 10px 0;font-size:15px;color:var(--text-muted);">⏳ Chuyên đề Nâng cao Sắp Mở (Đợt 2 · Chương 10–12)</h3>
-    <div class="topic-dir-grid">${upcomingTopics.map(renderCard).join('')}</div>`;
+    ${upcomingTopics.length ? `
+      <h3 style="margin:22px 0 10px 0;font-size:15px;color:var(--text-muted);">⏳ Chuyên đề sắp mở</h3>
+      <div class="topic-dir-grid">${upcomingTopics.map(renderCard).join('')}</div>` : ''}`;
 
   host.querySelectorAll('[data-chk-topic-theory]').forEach(chk => {
     chk.addEventListener('change', () => {
@@ -2977,6 +3463,7 @@ function renderTopicsChecklistSection(host) {
     btn.addEventListener('click', () => {
       state.filters.probTab = 'catalog';
       state.filters.probTopics = [btn.dataset.dirFilterTopic];
+      state.filters.probProvince = 'ALL';
       state.filters.probTag = '';
       state.filters.probPage = 1;
       renderProblemsPage();
@@ -2990,7 +3477,7 @@ function renderTopicsChecklistSection(host) {
       const pool = todo.length ? todo : list;
       if (!pool.length) return;
       const pick = pool[Math.floor(Math.random() * pool.length)];
-      showToast(`🎲 Ngẫu nhiên: ${pick.code} — ${pick.name}`, 'info', 2200);
+      showToast(`🎲 Ngẫu nhiên: ${pick.alias || pick.code} — ${pick.name}`, 'info', 2200);
       navigate(`#/problem/${pick.code}`);
     });
   });
@@ -2999,10 +3486,12 @@ function renderTopicsChecklistSection(host) {
 function renderProblemsPage(paramRaw = '') {
   const f = state.filters;
   if (paramRaw === 'topics') f.probTab = 'topics';
+  else if (paramRaw === 'provinces') f.probTab = 'provinces';
   else if (paramRaw === 'saved') f.probTab = 'saved';
   else if (paramRaw && SKILL_TOPICS_MAP.has(paramRaw)) {
     f.probTab = 'catalog';
     f.probTopics = [paramRaw];
+    f.probProvince = 'ALL';
     f.probPage = 1;
   }
 
@@ -3010,28 +3499,30 @@ function renderProblemsPage(paramRaw = '') {
   const liveTopics = SKILL_TOPICS.filter(t => t.ready);
   const selTopics = new Set(f.probTopics || []);
   const savedTotal = new Set([...getBookmarksSet(), ...getNotedCodesSet()]).size;
+  const provCount = catalog.provincialCount || catalog.allProblems.filter(x => x.sourceExam).length;
 
   const root = $('appRoot');
   root.innerHTML = `
-    <div class="container-wide">
-      <div class="card" style="padding:16px 18px;">
+    <div class="container-wide page-fade-in">
+      <div class="card prob-page-card">
         <div class="card-hdr" style="flex-wrap:wrap;gap:10px;margin-bottom:12px;">
           <div>
-            <h2 class="card-title">📚 Kho Bài Tập &amp; Danh Sách Dạng Bài HSG (<span id="problemsCount">${catalog.allProblems.length} bài</span>)</h2>
+            <h2 class="card-title">📚 Kho Bài Tập &amp; Đề HSG 63 Tỉnh/TP (<span id="problemsCount">${catalog.allProblems.length.toLocaleString('vi-VN')} bài</span>)</h2>
             <div style="font-size:12.5px;color:var(--text-muted);margin-top:2px;">
-              Tìm kiếm hợp nhất cả <strong>5 Đề thi chuẩn (15 bài)</strong> lẫn <strong>${catalog.allProblems.length - 15} bài Lộ trình &amp; Đề HSG các Tỉnh</strong> theo dạng thuật toán, tên tỉnh, nhãn kỹ năng &amp; mức Rate!
+              Tìm kiếm không dấu siêu nhanh trên <strong>${catalog.allProblems.length.toLocaleString('vi-VN')} bài</strong> · <strong>19 Dạng thuật toán</strong> · <strong>63/63 Tỉnh/TP Việt Nam</strong> · <strong>5 Đề thi chuẩn</strong>!
             </div>
           </div>
           <div style="display:flex;gap:7px;flex-wrap:wrap;align-items:center;">
             <button type="button" id="btnProbRandom" class="btn btn-sm btn-soft">🎲 Bốc bài ngẫu nhiên</button>
-            <a href="#/map" class="btn btn-sm btn-primary">🗺 Xem Cây Kỹ Năng →</a>
+            <a href="#/map" class="btn btn-sm btn-primary">🗺 Cây Kỹ Năng →</a>
           </div>
         </div>
 
-        <div class="sub-tabs" style="margin-top:0;margin-bottom:14px;">
-          <button type="button" class="sub-tab ${f.probTab === 'catalog' ? 'active' : ''}" data-ptab-view="catalog">🔎 Tìm &amp; Lọc ${catalog.allProblems.length} Bài</button>
-          <button type="button" class="sub-tab ${f.probTab === 'topics' ? 'active' : ''}" data-ptab-view="topics">📋 Danh sách 16 Dạng bài (Checklist)</button>
-          <button type="button" class="sub-tab ${f.probTab === 'saved' ? 'active' : ''}" data-ptab-view="saved">⭐ Đã lưu &amp; Ghi chú (<span id="probSavedTabCnt">${savedTotal}</span>)</button>
+        <div class="sub-tabs prob-main-tabs" style="margin-top:0;margin-bottom:14px;">
+          <button type="button" class="sub-tab ${f.probTab === 'catalog' ? 'active' : ''}" data-ptab-view="catalog">🔎 Kho bài &amp; Lọc (${catalog.allProblems.length.toLocaleString('vi-VN')})</button>
+          <button type="button" class="sub-tab ${f.probTab === 'provinces' ? 'active' : ''}" data-ptab-view="provinces">🏛 63 Tỉnh/TP (${provCount})</button>
+          <button type="button" class="sub-tab ${f.probTab === 'topics' ? 'active' : ''}" data-ptab-view="topics">📋 ${liveTopics.length} Dạng bài</button>
+          <button type="button" class="sub-tab ${f.probTab === 'saved' ? 'active' : ''}" data-ptab-view="saved">⭐ Đã lưu (<span id="probSavedTabCnt">${savedTotal}</span>)</button>
         </div>
 
         <div id="problemsMainBody"></div>
@@ -3052,17 +3543,21 @@ function renderProblemsPage(paramRaw = '') {
     const pool = todo.length ? todo : matched;
     if (!pool.length) { showToast('Không có bài nào trong bộ lọc hiện tại!', 'warn', 1800); return; }
     const pick = pool[Math.floor(Math.random() * pool.length)];
-    showToast(`🎲 Gợi ý bài: ${pick.code} — ${pick.name}`, 'info', 2200);
+    showToast(`🎲 Gợi ý bài: ${pick.alias || pick.code} — ${pick.name}`, 'info', 2200);
     navigate(`#/problem/${pick.code}`);
   });
 
   const body = $('problemsMainBody');
+  if (f.probTab === 'provinces') {
+    renderProvincesExplorerSection(body);
+    return;
+  }
   if (f.probTab === 'topics') {
     renderTopicsChecklistSection(body);
     return;
   }
 
-  // Interactive Topic Filter Chips (16 live algorithm topics!)
+  // Collapsible Topic & Tag Drawer (19 live algorithm topics!)
   const topicChipsHtml = liveTopics.map(t => {
     const list = catalog.problemsByTopic.get(t.id) || [];
     const ac = list.filter(p => isUserProblemAC(p.code)).length;
@@ -3080,74 +3575,98 @@ function renderProblemsPage(paramRaw = '') {
       #${escapeHtml(tag)} <span style="opacity:0.65;">(${count})</span>
     </button>`).join('');
 
-  const hasActiveFilters = Boolean(
-    f.search || f.probKind !== 'ALL' || f.exam !== 'ALL' || f.diff !== 'ALL' ||
-    f.probTier !== 'ALL' || f.status !== 'ALL' || selTopics.size > 0 || f.probTag
-  );
+  const topicTagActiveCount = selTopics.size + (f.probTag ? 1 : 0);
+  const drawerOpen = Boolean(f.probTopicDrawerOpen);
 
   body.innerHTML = `
-    ${f.probTab === 'catalog' ? `
-      <div class="topic-filter-panel">
-        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:7px;gap:8px;flex-wrap:wrap;">
-          <span style="font-size:12.5px;font-weight:700;color:var(--text-strong);">🏷 Lọc nhanh theo Dạng bài (bấm để chọn 1 hoặc nhiều dạng):</span>
-          <div style="display:flex;gap:6px;align-items:center;">
-            ${selTopics.size > 0 ? `<button type="button" id="btnClearTopics" class="btn btn-sm" style="padding:2px 8px;font-size:11.5px;">✕ Bỏ chọn ${selTopics.size} dạng</button>` : ''}
-            <button type="button" id="btnJumpTopicsChecklist" class="btn btn-sm btn-soft" style="padding:2px 9px;font-size:11.5px;">📋 Mở bảng Checklist Dạng bài</button>
-          </div>
-        </div>
-        <div class="topic-chips-wrap">${topicChipsHtml}</div>
-        <div class="raw-tags-strip">
-          <span style="font-size:11.5px;color:var(--text-muted);font-weight:600;margin-right:4px;">Nhãn phổ biến:</span>
-          ${topRawTagsHtml}
-          ${f.probTag ? `<button type="button" id="btnClearRawTag" class="btn btn-sm" style="padding:1px 7px;font-size:11px;">✕ Bỏ nhãn "${escapeHtml(f.probTag)}"</button>` : ''}
-        </div>
-      </div>` : `
+    ${f.probTab === 'saved' ? `
       <div class="callout" style="margin:0 0 12px 0;">
         <div class="callout-title">⭐ Danh sách bài bạn đã Đánh dấu (Bookmarks) hoặc có Ghi chú lời giải cá nhân</div>
         <div style="font-size:12.5px;">Bấm vào biểu tượng <strong>☆ / ⭐</strong> trên bất kỳ bài tập nào hoặc ghi chú ý tưởng trong trang làm bài để lưu ôn tập lại!</div>
-      </div>`}
+      </div>` : ''}
 
-    <div class="filter-bar">
-      <input id="fSearch" class="input" style="flex:1;min-width:220px;" placeholder="Tìm mã bài (BIENDOI, FARMER, CHIA3), tên bài, tên tỉnh (An Giang, Hà Nội...), kỹ thuật..." value="${escapeHtml(f.search)}" />
+    <div class="filter-studio">
+      <div class="filter-studio-top">
+        <div class="search-capsule">
+          <span class="search-ico" aria-hidden="true">🔍</span>
+          <input id="fSearch" class="search-capsule-input" type="search" placeholder="Tìm không dấu: mã bài (BITTONG, KMP...), tên bài, tỉnh (ha noi, dak nong...), kỹ thuật..." value="${escapeHtml(f.search)}" autocomplete="off" />
+          <button type="button" id="fSearchClear" class="search-clear-btn" title="Xóa từ khóa" style="display:${f.search ? 'inline-flex' : 'none'};">✕</button>
+          <span id="fSearchCount" class="search-count-pill mono"></span>
+        </div>
+
+        ${f.probTab === 'catalog' ? `
+          <div class="source-seg-group" role="group" aria-label="Lọc theo nguồn bài">
+            <button type="button" class="source-seg-btn ${f.probKind === 'ALL' ? 'active' : ''}" data-pkind="ALL">Tất cả <span class="seg-cnt">${catalog.allProblems.length}</span></button>
+            <button type="button" class="source-seg-btn ${f.probKind === 'provincial' ? 'active' : ''}" data-pkind="provincial">🏛 63 Tỉnh/TP <span class="seg-cnt">${provCount}</span></button>
+            <button type="button" class="source-seg-btn ${f.probKind === 'roadmap' ? 'active' : ''}" data-pkind="roadmap">🧭 Lộ trình 12C <span class="seg-cnt">${catalog.allProblems.length - 15}</span></button>
+            <button type="button" class="source-seg-btn ${f.probKind === 'exam' ? 'active' : ''}" data-pkind="exam">📝 5 Đề chuẩn <span class="seg-cnt">15</span></button>
+          </div>` : ''}
+      </div>
+
+      <div class="filter-controls-row">
+        ${f.probTab === 'catalog' ? `
+          <select id="fProvince" class="select filter-sel-prov" aria-label="Lọc theo Tỉnh/Thành phố">
+            ${buildProvinceOptionsHtml(catalog, f.probProvince || 'ALL')}
+          </select>` : ''}
+        <select id="fTier" class="select" aria-label="Lọc theo mức Rate">
+          <option value="ALL" ${f.probTier === 'ALL' ? 'selected' : ''}>⭐ Mọi mức Rate</option>
+          <option value="tier-novice" ${f.probTier === 'tier-novice' ? 'selected' : ''}>★ Nhập môn (800–950)</option>
+          <option value="tier-basic" ${f.probTier === 'tier-basic' ? 'selected' : ''}>★★ Cơ bản (1000–1150)</option>
+          <option value="tier-medium" ${f.probTier === 'tier-medium' ? 'selected' : ''}>★★★ Trung bình (1200–1350)</option>
+          <option value="tier-good" ${f.probTier === 'tier-good' ? 'selected' : ''}>★★★★ Khá (1400–1550)</option>
+          <option value="tier-hard" ${f.probTier === 'tier-hard' ? 'selected' : ''}>★★★★★ Khó (1600–1750)</option>
+          <option value="tier-expert" ${f.probTier === 'tier-expert' ? 'selected' : ''}>👑 Chuyên sâu (1800+)</option>
+        </select>
+        <select id="fStatus" class="select" aria-label="Lọc theo trạng thái làm bài">
+          <option value="ALL" ${f.status === 'ALL' ? 'selected' : ''}>Mọi trạng thái</option>
+          <option value="TODO" ${f.status === 'TODO' ? 'selected' : ''}>Chưa AC</option>
+          <option value="PARTIAL" ${f.status === 'PARTIAL' ? 'selected' : ''}>Đang làm dở</option>
+          <option value="AC" ${f.status === 'AC' ? 'selected' : ''}>Đã AC</option>
+          <option value="BOOKMARK" ${f.status === 'BOOKMARK' ? 'selected' : ''}>⭐ Đã lưu</option>
+        </select>
+        <select id="fSort" class="select" aria-label="Sắp xếp kết quả">
+          <option value="default" ${f.probSort === 'default' ? 'selected' : ''}>Sắp xếp: Mặc định</option>
+          <option value="rating_asc" ${f.probSort === 'rating_asc' ? 'selected' : ''}>Rate: Dễ → Khó</option>
+          <option value="rating_desc" ${f.probSort === 'rating_desc' ? 'selected' : ''}>Rate: Khó → Dễ</option>
+          <option value="name_asc" ${f.probSort === 'name_asc' ? 'selected' : ''}>Tên bài A → Z</option>
+        </select>
+        ${f.probTab === 'catalog' ? `
+          <button type="button" id="btnToggleTopicDrawer" class="btn btn-sm filter-drawer-toggle ${drawerOpen || topicTagActiveCount > 0 ? 'is-active' : ''}" aria-expanded="${drawerOpen ? 'true' : 'false'}">
+            <span>🏷 Dạng bài (${liveTopics.length}) &amp; Nhãn</span>
+            ${topicTagActiveCount > 0 ? `<span class="drawer-cnt-badge">${topicTagActiveCount}</span>` : ''}
+            <span class="drawer-chev">${drawerOpen ? '▴' : '▾'}</span>
+          </button>` : ''}
+      </div>
+
       ${f.probTab === 'catalog' ? `
-        <select id="fKind" class="select">
-          <option value="ALL" ${f.probKind === 'ALL' ? 'selected' : ''}>Tất cả nguồn (${catalog.allProblems.length})</option>
-          <option value="provincial" ${f.probKind === 'provincial' ? 'selected' : ''}>📜 Trích Đề HSG các Tỉnh (${catalog.allProblems.filter(x => x.sourceExam).length})</option>
-          <option value="exam" ${f.probKind === 'exam' ? 'selected' : ''}>📝 5 Đề thi chuẩn (15)</option>
-          <option value="roadmap" ${f.probKind === 'roadmap' ? 'selected' : ''}>🧭 Lộ trình chuyên đề (${catalog.allProblems.length - 15})</option>
-        </select>` : ''}
-      <select id="fTier" class="select">
-        <option value="ALL" ${f.probTier === 'ALL' ? 'selected' : ''}>Mọi mức Rate</option>
-        <option value="tier-novice" ${f.probTier === 'tier-novice' ? 'selected' : ''}>★ Nhập môn (800–950)</option>
-        <option value="tier-basic" ${f.probTier === 'tier-basic' ? 'selected' : ''}>★★ Cơ bản (1000–1150)</option>
-        <option value="tier-medium" ${f.probTier === 'tier-medium' ? 'selected' : ''}>★★★ Trung bình (1200–1350)</option>
-        <option value="tier-good" ${f.probTier === 'tier-good' ? 'selected' : ''}>★★★★ Khá (1400–1550)</option>
-        <option value="tier-hard" ${f.probTier === 'tier-hard' ? 'selected' : ''}>★★★★★ Khó (1600–1750)</option>
-        <option value="tier-expert" ${f.probTier === 'tier-expert' ? 'selected' : ''}>👑 Chuyên sâu (1800+)</option>
-      </select>
-      <select id="fStatus" class="select">
-        <option value="ALL" ${f.status === 'ALL' ? 'selected' : ''}>Mọi trạng thái</option>
-        <option value="TODO" ${f.status === 'TODO' ? 'selected' : ''}>Chưa AC</option>
-        <option value="PARTIAL" ${f.status === 'PARTIAL' ? 'selected' : ''}>Đang làm dở</option>
-        <option value="AC" ${f.status === 'AC' ? 'selected' : ''}>Đã AC</option>
-        <option value="BOOKMARK" ${f.status === 'BOOKMARK' ? 'selected' : ''}>⭐ Đã lưu</option>
-      </select>
-      <select id="fSort" class="select">
-        <option value="default" ${f.probSort === 'default' ? 'selected' : ''}>Sắp xếp: Mặc định</option>
-        <option value="rating_asc" ${f.probSort === 'rating_asc' ? 'selected' : ''}>Rate: Dễ → Khó</option>
-        <option value="rating_desc" ${f.probSort === 'rating_desc' ? 'selected' : ''}>Rate: Khó → Dễ</option>
-        <option value="name_asc" ${f.probSort === 'name_asc' ? 'selected' : ''}>Tên bài A → Z</option>
-      </select>
-      ${hasActiveFilters ? `<button type="button" id="btnResetProbFilters" class="btn btn-sm">↺ Đặt lại</button>` : ''}
+        <div id="probTopicDrawer" class="topic-drawer ${drawerOpen ? 'open' : ''}">
+          <div class="topic-drawer-inner">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;gap:8px;flex-wrap:wrap;">
+              <span style="font-size:12px;font-weight:700;color:var(--text-strong);">Chọn 1 hoặc nhiều dạng bài HSG (19/19 đã mở):</span>
+              <div style="display:flex;gap:6px;align-items:center;">
+                ${selTopics.size > 0 ? `<button type="button" id="btnClearTopics" class="btn btn-sm" style="padding:2px 8px;font-size:11.5px;">✕ Bỏ ${selTopics.size} dạng</button>` : ''}
+                <button type="button" id="btnJumpTopicsChecklist" class="btn btn-sm btn-soft" style="padding:2px 9px;font-size:11.5px;">📋 Mở Checklist chi tiết</button>
+              </div>
+            </div>
+            <div class="topic-chips-wrap">${topicChipsHtml}</div>
+            <div class="raw-tags-strip">
+              <span style="font-size:11.5px;color:var(--text-muted);font-weight:600;margin-right:4px;">Nhãn nổi bật:</span>
+              ${topRawTagsHtml}
+              ${f.probTag ? `<button type="button" id="btnClearRawTag" class="btn btn-sm" style="padding:1px 7px;font-size:11px;">✕ Bỏ #${escapeHtml(f.probTag)}</button>` : ''}
+            </div>
+          </div>
+        </div>` : ''}
+
+      <div id="probActiveFiltersHost" class="active-filters-bar" style="display:none;"></div>
     </div>
 
-    <div class="table-scroll-wrap">
+    <div class="table-scroll-wrap desktop-only-table">
       <table class="oj-table">
         <thead>
           <tr>
             <th class="tc" style="width:78px;">Trạng thái</th>
-            <th style="width:108px;">Mã bài</th>
-            <th>Tên bài · Dạng thuật toán &amp; Nhãn</th>
+            <th style="width:120px;">Mã bài</th>
+            <th>Tên bài · Dạng thuật toán &amp; Nguồn đề</th>
             <th class="tc" style="width:105px;">Nguồn bài</th>
             <th class="tc" style="width:125px;">Mức Rate</th>
             <th class="tc" style="width:68px;">Điểm</th>
@@ -3157,23 +3676,62 @@ function renderProblemsPage(paramRaw = '') {
         <tbody id="problemsTbody"></tbody>
       </table>
     </div>
+    <div id="problemsMobileCards" class="mprob-cards-list mobile-only-cards"></div>
     <div id="problemsPagination" class="pagination-bar"></div>`;
 
   renderProblemsTableBody();
 
-  $('fSearch')?.addEventListener('input', e => { state.filters.search = e.target.value; state.filters.probPage = 1; renderProblemsTableBody(); });
-  $('fKind')?.addEventListener('change', e => { state.filters.probKind = e.target.value; state.filters.probPage = 1; renderProblemsTableBody(); });
+  $('fSearch')?.addEventListener('input', e => {
+    state.filters.search = e.target.value;
+    state.filters.probPage = 1;
+    renderProblemsTableBody();
+  });
+  $('fSearchClear')?.addEventListener('click', () => {
+    state.filters.search = '';
+    state.filters.probPage = 1;
+    const inp = $('fSearch');
+    if (inp) { inp.value = ''; inp.focus(); }
+    renderProblemsTableBody();
+  });
+  body.querySelectorAll('[data-pkind]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      state.filters.probKind = btn.dataset.pkind;
+      if (btn.dataset.pkind === 'exam') {
+        state.filters.probProvince = 'ALL';
+        if ($('fProvince')) $('fProvince').value = 'ALL';
+      }
+      state.filters.probPage = 1;
+      body.querySelectorAll('[data-pkind]').forEach(b => b.classList.toggle('active', b === btn));
+      renderProblemsTableBody();
+    });
+  });
+  $('fProvince')?.addEventListener('change', e => {
+    state.filters.probProvince = e.target.value;
+    if (e.target.value !== 'ALL') state.filters.probKind = 'provincial';
+    body.querySelectorAll('[data-pkind]').forEach(b => b.classList.toggle('active', b.dataset.pkind === state.filters.probKind));
+    state.filters.probPage = 1;
+    renderProblemsTableBody();
+  });
   $('fTier')?.addEventListener('change', e => { state.filters.probTier = e.target.value; state.filters.probPage = 1; renderProblemsTableBody(); });
   $('fStatus')?.addEventListener('change', e => { state.filters.status = e.target.value; state.filters.probPage = 1; renderProblemsTableBody(); });
   $('fSort')?.addEventListener('change', e => { state.filters.probSort = e.target.value; state.filters.probPage = 1; renderProblemsTableBody(); });
 
+  $('btnToggleTopicDrawer')?.addEventListener('click', () => {
+    state.filters.probTopicDrawerOpen = !state.filters.probTopicDrawerOpen;
+    const dr = $('probTopicDrawer');
+    const btn = $('btnToggleTopicDrawer');
+    if (dr) dr.classList.toggle('open', state.filters.probTopicDrawerOpen);
+    if (btn) {
+      btn.setAttribute('aria-expanded', state.filters.probTopicDrawerOpen ? 'true' : 'false');
+      const ch = btn.querySelector('.drawer-chev');
+      if (ch) ch.textContent = state.filters.probTopicDrawerOpen ? '▴' : '▾';
+      btn.classList.toggle('is-active', state.filters.probTopicDrawerOpen || topicTagActiveCount > 0);
+    }
+  });
+
   $('btnClearTopics')?.addEventListener('click', () => { state.filters.probTopics = []; state.filters.probPage = 1; renderProblemsPage(); });
   $('btnClearRawTag')?.addEventListener('click', () => { state.filters.probTag = ''; state.filters.probPage = 1; renderProblemsPage(); });
   $('btnJumpTopicsChecklist')?.addEventListener('click', () => { state.filters.probTab = 'topics'; renderProblemsPage(); });
-  $('btnResetProbFilters')?.addEventListener('click', () => {
-    Object.assign(state.filters, { search: '', exam: 'ALL', diff: 'ALL', status: 'ALL', probKind: 'ALL', probTopics: [], probTag: '', probTier: 'ALL', probSort: 'default', probPage: 1 });
-    renderProblemsPage();
-  });
 
   body.querySelectorAll('[data-toggle-topic]').forEach(btn => {
     btn.addEventListener('click', () => {
@@ -6817,7 +7375,7 @@ async function renderAdminPage(routeParam = '') {
   try {
     if (!adminModulePromise) {
       root.innerHTML = `<div class="container-wide"><div class="card" style="text-align:center;padding:34px;color:var(--text-muted);">⏳ Đang nạp mô-đun Trung tâm Quản trị...</div></div>`;
-      adminModulePromise = import('./admin.js?v=20261231g');
+      adminModulePromise = import('./admin.js?v=20270101a');
     }
     const { renderAdminDashboard } = await adminModulePromise;
     if (state.route.page !== 'admin') return;
@@ -7293,8 +7851,8 @@ async function init() {
 
   // Load public problem catalog + V2 12-Chapter / 99-Lesson Roadmap Index in parallel
   const [res, rmRes] = await Promise.all([
-    fetch('./data/problems.json'),
-    fetch('./data/roadmap_index.json').catch(() => null),
+    fetch('./data/problems.json?v=20270101a'),
+    fetch('./data/roadmap_index.json?v=20270101a').catch(() => null),
   ]);
   state.exams = await res.json();
   for (const ex of state.exams) {
@@ -7511,11 +8069,11 @@ async function init() {
   try {
     if (!sessionStorage.getItem('hsgoj_welcomed_v1') && state.route.page !== 'standings' && !state.realExam.active) {
       sessionStorage.setItem('hsgoj_welcomed_v1', '1');
-      const totalAll = state.problemCatalog?.allProblems?.length || 1040;
+      const totalAll = state.problemCatalog?.allProblems?.length || 1278;
       playGrandEntranceCurtain({
         kicker: 'CHÀO MỪNG ĐẾN VỚI ĐẤU TRƯỜNG HSG TIN HỌC THPT',
         title: '⚡ HSG·OJ C++17 ARENA',
-        subtitle: `${totalAll.toLocaleString('vi-VN')} Bài Tập & Đề HSG Các Tỉnh · 12 Bậc Rank Khốc Liệt · 20 Tests/Bài`,
+        subtitle: `${totalAll.toLocaleString('vi-VN')} Bài Tập · 12 Chương / 99 Chuyên Đề · 63/63 Tỉnh/TP Việt Nam · 20 Tests/Bài`,
         tier: COMPETITIVE_TIERS[COMPETITIVE_TIERS.length - 1],
       });
     }

@@ -53,7 +53,7 @@ import {
   getFirestoreAuditLog,
   getCacheInventory,
   clearClientCaches,
-} from './firebase-client.js?v=20261231g';
+} from './firebase-client.js?v=20261231i';
 import {
   analyzeSubmissionForAI,
   estimateMinPlausibleCodingSec,
@@ -268,7 +268,7 @@ function buildMergedStudents(ctx) {
   }
 
   const now = Date.now();
-  const totalRmCount = ctx.state.roadmapProblemsMap?.size || 767;
+  const totalRmCount = ctx.state.roadmapProblemsMap?.size || 1263;
   const students = [];
 
   for (const [uid, raw] of byUid.entries()) {
@@ -718,7 +718,7 @@ function renderStudentsTab(host, students) {
   const active7d = nonAdmins.filter(s => s.daysSinceActive <= 7).length;
   const attentionCnt = nonAdmins.filter(s => s.needsAttention).length;
   const avgPts = nonAdmins.length ? (nonAdmins.reduce((sum, s) => sum + s.totalPoints, 0) / nonAdmins.length) : 0;
-  const totalRm = ctx.state.roadmapProblemsMap?.size || 767;
+  const totalRm = ctx.state.roadmapProblemsMap?.size || 1263;
 
   const filtered = filterAndSortStudents(students);
   const totalPages = Math.max(1, Math.ceil(filtered.length / adminState.stuPageSize));
@@ -1322,7 +1322,7 @@ function renderInspProfileTab(body, stu, pub, subs) {
   const ctx = activeCtx;
   const esc = ctx.escapeHtml;
   const groups = Object.values(adminState.crmData?.groups || {}).sort((a, b) => a.name.localeCompare(b.name, 'vi'));
-  const totalRm = ctx.state.roadmapProblemsMap?.size || 767;
+  const totalRm = ctx.state.roadmapProblemsMap?.size || 1263;
 
   // Verdict distribution from recent 50 submissions
   const vCounts = { AC: 0, WA: 0, TLE: 0, RTE: 0, CE: 0, MLE: 0, OTHER: 0 };
@@ -1650,7 +1650,7 @@ function renderInspRoadmapTab(body, stu, pub) {
 
   body.innerHTML = `
     <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px;">
-      <span class="tag-chip">🧭 Đã AC: <strong>${stu.roadmapSolved}</strong> / ${ctx.state.roadmapProblemsMap?.size || 767} bài (${stu.roadmapPct}%)</span>
+      <span class="tag-chip">🧭 Đã AC: <strong>${stu.roadmapSolved}</strong> / ${ctx.state.roadmapProblemsMap?.size || 1263} bài (${stu.roadmapPct}%)</span>
       <span class="tag-chip">🏆 Điểm Lộ trình: <strong>${stu.roadmapPoints.toFixed(0)} đ</strong></span>
       ${bestCh ? `<span class="tag-chip" style="border-color:var(--success);color:var(--success);">💪 Mạnh nhất: C${String(bestCh.ch.num).padStart(2, '0')} (${bestCh.pct}%)</span>` : ''}
       ${weakCh ? `<span class="tag-chip" style="border-color:var(--warn);color:var(--warn);">📌 Cần luyện thêm: C${String(weakCh.ch.num).padStart(2, '0')} (${weakCh.pct}%)</span>` : ''}

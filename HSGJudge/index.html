@@ -21,9 +21,9 @@
   <script src="./vendor/codemirror/closebrackets.js"></script>
   <script src="./vendor/codemirror/active-line.js"></script>
 
-  <link rel="stylesheet" href="./styles.css?v=20261231i" />
+  <link rel="stylesheet" href="./styles.css?v=20270101a" />
   <link rel="modulepreload" href="./security-guard.js?v=20261231g" />
-  <script type="module" src="./app.js?v=20261231i"></script>
+  <script type="module" src="./app.js?v=20270101a"></script>
 </head>
 <body>
 
@@ -56,7 +56,7 @@
         <button id="btnStopTimer" class="btn btn-sm" style="padding:1px 6px;font-size:11px;">Dừng</button>
       </div>
 
-      <button id="btnCmdPalette" class="cmd-trigger-btn" title="Tìm nhanh 1040 bài tập, 16 dạng bài &amp; lệnh (Ctrl + K)">
+      <button id="btnCmdPalette" class="cmd-trigger-btn" title="Tìm nhanh 1.278 bài tập, 19 dạng bài &amp; 63 tỉnh/TP (Ctrl + K)">
         <span>🔍</span>
         <span class="cmd-trigger-lbl">Tìm nhanh</span>
         <kbd>Ctrl+K</kbd>
@@ -92,6 +92,30 @@
 
   <!-- DYNAMIC PAGE ROOT -->
   <main id="appRoot"></main>
+
+  <!-- MOBILE BOTTOM NAVIGATION DOCK (VISIBLE ON <= 768px OUTSIDE PROBLEM IDE & REAL EXAM) -->
+  <nav id="mobileBottomNav" class="mobile-bottom-nav" aria-label="Điều hướng nhanh di động">
+    <a class="mnav-item" href="#/home" data-mnav="home">
+      <span class="mnav-ico" aria-hidden="true">🏠</span>
+      <span class="mnav-lbl">Trang chủ</span>
+    </a>
+    <a class="mnav-item" href="#/roadmap" data-mnav="roadmap">
+      <span class="mnav-ico" aria-hidden="true">🧭</span>
+      <span class="mnav-lbl">Lộ trình</span>
+    </a>
+    <a class="mnav-item" href="#/problems" data-mnav="problems">
+      <span class="mnav-ico" aria-hidden="true">📚</span>
+      <span class="mnav-lbl">Bài tập</span>
+    </a>
+    <a class="mnav-item" href="#/map" data-mnav="map">
+      <span class="mnav-ico" aria-hidden="true">🗺</span>
+      <span class="mnav-lbl">Bản đồ</span>
+    </a>
+    <a class="mnav-item" href="#/standings" data-mnav="standings">
+      <span class="mnav-ico" aria-hidden="true">🏆</span>
+      <span class="mnav-lbl">Xếp hạng</span>
+    </a>
+  </nav>
 
   <!-- MODAL: LOGIN / REGISTER (SIMPLE USERNAME + PASSWORD) -->
   <div id="authModal" class="modal-backdrop">
