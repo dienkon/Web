@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Beaker, ChevronDown, FlaskConical, HelpCircle, Info, Layers, Move, Wand2 } from 'lucide-react';
+import { Beaker, ChevronDown, HelpCircle, Info, Layers, Move, Wand2 } from 'lucide-react';
 import { useAppStore } from '../store/useAppStore';
 import { LAB_TOUR_STEPS } from '../data/labTour';
 
@@ -34,7 +34,7 @@ export function LabNavigation({ workspace, onWorkspaceChange, onOpenGuide, guide
     <div ref={root} className="relative shrink-0">
       <button ref={trigger} className="lab-brand" aria-expanded={open} aria-controls="chemdex-corner-menu"
         aria-label={t('ChemDex menu', 'Menu ChemDex')} onClick={() => setOpen(value => !value)}>
-        <FlaskConical size={19} /><span className="hidden sm:inline">ChemDex <span className="font-normal text-slate-500">Lab</span></span><ChevronDown size={12} />
+        <img src={new URL("../../../assets/icon/chemdex-64.png", import.meta.url).href} alt="" width="28" height="28" className="rounded-lg" /><span className="hidden sm:inline">ChemDex <span className="font-normal text-slate-500">Lab</span></span><ChevronDown size={12} />
       </button>
       {open && <div id="chemdex-corner-menu" className="lab-corner-menu">
         <p className="px-3 pb-2 text-[10px] font-bold uppercase tracking-widest text-slate-400">ChemDex</p>

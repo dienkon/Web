@@ -130,7 +130,7 @@ export default function AcademyHub() {
       className={`academy-shell ${profile.preferences.highContrast ? 'academy-high-contrast' : ''} ${profile.preferences.largeText ? 'academy-large-text' : ''} ${profile.preferences.reducedMotion ? 'academy-reduce-motion' : ''}`}
     >
       {navigationOpen && <NavigationDrawer onClose={closeNavigation}>
-        <div className="academy-brand"><span aria-hidden="true">⚗</span><div><strong>ChemDex</strong><small>ACADEMY</small></div></div>
+        <div className="academy-brand"><img src={new URL("../../../assets/icon/chemdex-64.png", import.meta.url).href} alt="" width="36" height="36" className="rounded-lg" /><div><strong>ChemDex</strong><small>ACADEMY</small></div></div>
         <nav aria-label="Học viện">
           {NAV.map(item => <button type="button" key={item.id} className={page === item.id && !game ? 'is-active' : ''} aria-current={page === item.id && !game ? 'page' : undefined} onClick={() => navigate(item.id)}><span aria-hidden="true">{item.icon}</span><strong>{item.title}</strong></button>)}
         </nav>

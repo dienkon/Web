@@ -51,7 +51,11 @@ export default defineConfig({
           })),
           {
             tag: "link",
-            attrs: { rel: "icon", href: "/assets/icon/logo.png" },
+            attrs: { rel: "icon", href: "/assets/icon/chemdex-32.png", sizes: "32x32" },
+          },
+          {
+            tag: "link",
+            attrs: { rel: "apple-touch-icon", href: "/assets/icon/chemdex-180.png" },
           },
           {
             tag: "link",

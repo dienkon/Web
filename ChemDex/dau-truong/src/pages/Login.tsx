@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { loginWithGoogle, loginAnonymously } from '../services/firebase';
-import { FlaskConical } from 'lucide-react';
 
 export default function Login() {
   const navigate = useNavigate();
@@ -38,9 +37,7 @@ export default function Login() {
     <div className="min-h-screen bg-slate-50 dark:bg-slate-900 flex items-center justify-center p-4">
       <div className="w-full max-w-md bg-white dark:bg-slate-950 rounded-2xl shadow-2xl p-8 border border-slate-200/50 dark:border-slate-700/50">
         <div className="flex flex-col items-center mb-8">
-          <div className="w-16 h-16 bg-gradient-to-br from-cyan-500 to-blue-600 rounded-2xl flex items-center justify-center shadow-lg shadow-cyan-500/20 mb-4">
-            <FlaskConical className="text-slate-900 dark:text-white" size={32} />
-          </div>
+          <img src={new URL("../../../assets/icon/chemdex-192.png", import.meta.url).href} alt="" width="64" height="64" className="rounded-2xl shadow-sm mb-4" />
           <h1 className="text-3xl font-bold text-slate-900 dark:text-white text-center">ChemDex Arena</h1>
           <button className="w-full p-3 text-cyan-700 dark:text-cyan-300 font-bold" onClick={()=>navigate('/practice')}>Luyện tập không cần đăng nhập →</button>
           <p className="text-slate-500 dark:text-slate-400 text-center mt-2">Đăng nhập bằng tài khoản ChemDex hiện có</p>

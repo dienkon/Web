@@ -1,7 +1,6 @@
 import React from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import {
-  Beaker,
   Sparkles,
   Atom,
   Activity,
@@ -60,9 +59,7 @@ export const Header: React.FC = () => {
       {/* Brand + Subtle ChemDex Portal Links */}
       <div className="flex items-center gap-2.5 min-w-0">
         <div className="flex items-center gap-2 shrink-0">
-          <div className="w-7 h-7 rounded-lg bg-gradient-to-br from-blue-600 to-cyan-600 flex items-center justify-center text-white shadow-xs">
-            <Beaker className="w-4 h-4" />
-          </div>
+          <img src={new URL("../../../../assets/icon/chemdex-64.png", import.meta.url).href} alt="" width="28" height="28" className="rounded-lg" />
           <div className="leading-tight">
             <h1 className="text-xs sm:text-sm font-extrabold text-slate-900 tracking-tight flex items-center gap-1">
               <span>ChemDex</span>

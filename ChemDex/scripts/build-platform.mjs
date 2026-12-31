@@ -387,6 +387,9 @@ code, pre, .font-mono {
               /<script[^>]*src=["']https:\/\/cdn\.jsdelivr\.net\/npm\/mathjax@[^"']*["'][^>]*><\/script>/g,
               "",
             );
+          // Sub-apps can supply their own development icons, including inline SVG.
+          s = s.replace(/<link\s+rel=["'](?:shortcut icon|icon|apple-touch-icon)["'](?:[^>"']|"[^"]*"|'[^']*')*>/gi, "")
+            .replace("</head>", '<link rel="icon" type="image/png" sizes="32x32" href="/assets/icon/chemdex-32.png"><link rel="apple-touch-icon" sizes="180x180" href="/assets/icon/chemdex-180.png"></head>');
           if (!s.includes('href="/css/offline-fonts.css"')) {
             s = s.replace(
               "</head>",

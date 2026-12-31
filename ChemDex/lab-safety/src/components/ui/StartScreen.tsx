@@ -3,7 +3,7 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { useStore } from '../../store/useStore';
 import { vi } from '../../i18n/vi';
 import {
-  AlertOctagon, ArrowRight, Atom, BookOpen, Check, ChevronDown, Compass, ExternalLink, FlaskConical, Maximize2,
+  AlertOctagon, ArrowRight, Atom, BookOpen, Check, ChevronDown, Compass, ExternalLink, Maximize2,
   Gamepad2, GraduationCap, Map as MapIcon, Play, RotateCcw, Settings, ShieldAlert, ShieldCheck, Sparkles,
   User, Zap,
 } from 'lucide-react';
@@ -72,7 +72,7 @@ export const StartScreen: React.FC<StartScreenProps> = ({
         <header className="flex items-center justify-between pointer-events-auto">
           <a href="/" className="group inline-flex items-center gap-3" aria-label="Về trang chủ ChemDex">
             <span className="relative grid h-11 w-11 place-items-center rounded-2xl border border-slate-200 bg-white/95 text-cyan-600 shadow-sm backdrop-blur-none">
-              <FlaskConical className="h-5 w-5" />
+              <img src={new URL("../../../../assets/icon/chemdex-64.png", import.meta.url).href} alt="" width="40" height="40" className="rounded-xl" />
               <span className="absolute -right-1 -top-1 h-2.5 w-2.5 rounded-full border-2 border-slate-950 bg-emerald-400" />
             </span>
             <span>
