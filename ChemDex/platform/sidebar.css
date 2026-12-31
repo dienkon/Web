@@ -11,8 +11,8 @@
 #chemdex-sidebar button:focus-visible,#chemdex-sidebar a:focus-visible,#chemdex-sidebar summary:focus-visible { outline:2px solid #38bdf8; outline-offset:2px; }
 #chemdex-sidebar .cd-brand { display:flex; align-items:center; gap:12px; padding:4px 9px 22px; font-size:24px; font-weight:800; color:#60a5fa; letter-spacing:.6px; }
 #chemdex-sidebar .cd-brand .cd-nav-label > span { color:#67e8f9; }
-#chemdex-sidebar .cd-logo { display:grid; place-items:center; flex-shrink:0; width:36px; height:36px; color:white; background:linear-gradient(135deg,#3b82f6,#22d3ee); border-radius:10px; box-shadow:0 4px 20px #3b82f62b; }
-#chemdex-sidebar .cd-logo svg { width:27px; height:27px; }
+#chemdex-sidebar .cd-logo { display:grid; place-items:center; flex-shrink:0; width:36px; height:36px; overflow:hidden; background:white; border-radius:10px; box-shadow:0 4px 20px #3b82f62b; }
+#chemdex-sidebar .cd-logo img { display:block; width:100%; height:100%; object-fit:contain; }
 #chemdex-sidebar .cd-quick-search { width:100%; display:flex; gap:9px; align-items:center; padding:9px 10px; margin-bottom:20px; color:#94a3b8; border:1px solid #47556980; border-radius:8px; background:#33415566; text-align:left; font-size:12px; }
 #chemdex-sidebar kbd { margin-left:auto; font:10px inherit; white-space:nowrap; }
 #chemdex-sidebar nav { display:block; margin:0; flex:1; min-height:0; overflow-y:auto; overflow-x:hidden; }
