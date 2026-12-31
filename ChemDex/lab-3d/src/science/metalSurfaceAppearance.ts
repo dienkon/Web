@@ -1,3 +1,4 @@
+import { schoolDisplacements } from './schoolDisplacements';
 import type { SubstanceContent, VesselState } from '../types/chemistry';
 import { isSuspensionRow } from './precipitateInventory';
 import { identifySpecies, sameMolecularFormula } from './speciesIdentity';
@@ -21,6 +22,10 @@ const routes: Record<string, { id: string; substrate: string; product: string; c
   zn_pbno32: { id: 'zn_pbno32', substrate: 'Zn', product: 'Pb', color: '#676b70' },
   'zn+pb(no3)2': { id: 'zn+pb(no3)2', substrate: 'Zn', product: 'Pb', color: '#676b70' },
 };
+for (const {id, chemistry} of schoolDisplacements) {
+  const [substrate, , , product] = chemistry.species;
+  routes[id] = { id, substrate: substrate.formula, product: product.formula, color: product.colorHex! };
+}
 const aliases: Record<string, string> = { fe_cuso4_displacement: 'fe_cuso4', zn_cuso4_displacement: 'zn_cuso4',
   cu_agno3_displacement: 'cu_agno3', zn_agno3_displacement: 'zn_agno3', mg_cuso4_displacement: 'mg_cuso4',
   fe_agno3_displacement: 'fe_agno3', fe_cucl2_displacement: 'fe_cucl2', al_cuso4_displacement: 'al_cuso4',
@@ -103,6 +108,11 @@ export function unresolvedMetalMassForSubstrate(vessel: VesselState, substrate: 
 /** Reference bulk metal densities in g/mL; the deposited porosity and its
  * hydrodynamic envelope are not resolved by this material-volume budget. */
 export const DEPOSIT_DENSITY_G_ML: Readonly<Record<string, number>> = { Cu: 8.96, Ag: 10.5, Pb: 11.34, Fe: 7.87 };
+/** Same equivalent-volume envelope used for a plated nail in StockWorld. */
+export function platedNailScale(core_g: number, copper_g: number) {
+  if (!(core_g > 0 && copper_g > 0)) return 1;
+  return Math.cbrt(1 + copper_g / DEPOSIT_DENSITY_G_ML.Cu / (core_g / DEPOSIT_DENSITY_G_ML.Fe));
+}
 export function attachedMetalForCarrier(vessel: VesselState, carrierId: string): { mass_g: number; volume_ml: number } {
   let mass_g = 0, volume_ml = 0;
   for (const [product, density] of Object.entries(DEPOSIT_DENSITY_G_ML)) {

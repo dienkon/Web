@@ -14,7 +14,7 @@ const aliases: Record<string, string> = {
   NaOH: 'xút', Na2CO3: 'soda', CH3COOH: 'giấm axit axetic',
   C2H5OH: 'cồn etanol', C12H22O11: 'đường mía', C6H12O6: 'đường nho glucozơ',
   Fe: 'sắt dây sắt', Cu: 'đồng dây đồng', Al: 'nhôm lá nhôm', Mg: 'dây magie',
-  Na: 'natri', K: 'kali', Zn: 'kẽm', S: 'lưu huỳnh', CaCO3: 'đá vôi',
+  Au: 'vang gold', Ag: 'bac silver', Pb: 'chi lead', Sn: 'thiec tin', Pt: 'bach kim platin', Na: 'natri', K: 'kali', Zn: 'kẽm', S: 'lưu huỳnh', CaCO3: 'đá vôi',
 };
 
 export function inventoryText(value: string) {

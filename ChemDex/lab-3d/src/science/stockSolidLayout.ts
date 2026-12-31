@@ -124,6 +124,7 @@ const initialPlans = new WeakMap<BufferGeometry, GeometryPlans>();
  * A whole nail is never split. No successful or fallback path shrinks mass. */
 export function createStockSolidLayout(type: string, morphology: SolidMorphology, geometry: BufferGeometry,
   materialVolume: number, initialVolume = materialVolume, floor?: number, openTop = true, fixedCount?: number): StockSolidLayout {
+  fixedCount ??= geometry.userData.dosePieces;
   if (fixedCount !== undefined && (!Number.isSafeInteger(fixedCount) || fixedCount < 1)) throw new Error('Invalid stock piece count');
   let cache = initialPlans.get(geometry);
   const p = geometry.attributes.position;

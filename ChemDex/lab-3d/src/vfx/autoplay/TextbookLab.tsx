@@ -4,6 +4,16 @@ import { Canvas, useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { palette, studies, titrate, type Study, type Sample, type Tint } from './textbook';
 
+import {charSurface} from './charSurface';
+
+function CharModel(){
+  const mesh=React.useMemo(charSurface,[]);
+  useEffect(()=>()=>mesh.dispose(),[mesh]);
+  return <mesh position-y={-.81} scale={[1.5,1.87,1.5]} geometry={mesh}>
+    <meshStandardMaterial vertexColors roughness={.92}/>
+  </mesh>;
+}
+
 function Bubbles({ count }: { count: number }) {
   const ref = useRef<THREE.InstancedMesh>(null);
   const transform = React.useMemo(() => new THREE.Object3D(), []);
@@ -279,7 +289,7 @@ function Model({ s, x }: { s: Sample; x: number }) {
       {s.top && (
         <Layer tint={s.top} h={1.12 - fill} y={fill / 2 - 0.26} alpha={s.top === 'clear' ? 0.35 : 0.94} />
       )}
-      {s.solid && <Layer tint={s.solid} y={s.heat ? -0.26 : -0.68} h={s.heat ? 1.12 : 0.27} />}
+      {s.porousChar ? <CharModel/> : s.solid && <Layer tint={s.solid} y={s.heat ? -0.26 : -0.68} h={s.heat ? 1.12 : 0.27} />}
       {s.metal && (
         <mesh position={[0, s.floating ? 0.27 : 0.06, 0.1]} rotation-z={s.floating ? 1.57 : -0.14}>
           <cylinderGeometry args={[0.082, 0.082, s.floating ? 0.34 : 1.38, 24]} />
@@ -545,6 +555,14 @@ function Viewer({ study: d }: { study: Study }) {
       )}
       {samples.some((s: Sample) => s.heat) && <strong className="text-orange-700">Nhiệt độ tăng ↑</strong>}
       <p className="leading-relaxed">{d.note}</p>
+      {d.related === 'carbon_snake_sucrose' && <p className="text-xs leading-relaxed">
+        <a className="underline text-teal-800" href="https://www.youtube.com/watch?v=BCGIfjl5gE4&t=15s" rel="noopener noreferrer" target="_blank">
+          Video đối chiếu · Ông giáo dạy hóa ↗</a> · 0:16 ngả màu · 0:26 sẫm đen · 0:37 vượt miệng cốc.
+      </p>}
+      {d.related === 'fe_cuso4' && <p className="text-xs leading-relaxed">
+        <a className="underline text-teal-800" href="https://www.youtube.com/watch?v=1yfxsbX31v0&t=34s" rel="noopener noreferrer" target="_blank">
+          Video đối chiếu · Fe và CuSO₄ ↗</a> · 0:35 dung dịch xanh · 0:47 lớp bám nâu đỏ. Mốc video có thể đã cắt dựng.
+      </p>}
       <p className="text-xs text-slate-500">
         Minh hoạ định tính theo giai đoạn. Hình khối biểu diễn mẫu, màu và pha. Kích thước, số bọt và thời
         gian không phải số đo. Chỉ dùng để quan sát trên màn hình.

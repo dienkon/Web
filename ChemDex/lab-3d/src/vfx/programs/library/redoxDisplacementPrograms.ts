@@ -40,7 +40,7 @@ export const REDOX_DISPLACEMENT_PROGRAMS: ReactionProgram[] = [
       }
     },
     explain: {
-      observation_vi: 'Đồng màu nâu đỏ bám trên phần sắt tiếp xúc với dung dịch. Màu xanh lam nhạt dần và có thể chuyển sang xanh lục nhạt.',
+      observation_vi: 'Cu màu nâu đỏ bám dần trên phần Fe tiếp xúc với dung dịch. Màu xanh lam nhạt dần và có thể chuyển sang xanh lục nhạt.',
       observation_en: 'Reddish-brown copper deposits on the immersed iron. The blue solution fades and may turn pale green.',
       why_vi: 'Fe nhường electron tạo Fe²⁺. Ion Cu²⁺ nhận electron tạo Cu trên bề mặt sắt. Khi nồng độ Cu²⁺ giảm, màu xanh lam nhạt dần.',
       why_en: 'Iron atoms lose electrons to form Fe²⁺. Cu²⁺ ions gain electrons and form copper on the iron surface. The blue colour fades as Cu²⁺ is consumed.'

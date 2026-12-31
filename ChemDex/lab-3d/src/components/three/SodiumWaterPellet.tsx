@@ -116,6 +116,7 @@ export function SodiumWaterPellet({ vesselId }: { vesselId: string }) {
 
     if (v.isShattered) {
       pellet.current.visible = false;
+      if (slicedPellet.current) slicedPellet.current.visible = false;
       if (meniscus.current) meniscus.current.visible = false;
       if (flame.current) flame.current.visible = false;
       if (flashSphere.current) flashSphere.current.visible = false;
@@ -194,8 +195,13 @@ export function SodiumWaterPellet({ vesselId }: { vesselId: string }) {
     }
 
     // 1. Silvery molten sodium sphere / exact sliced solid block (before melting)
-    const showSliced = Boolean(slicedPellet.current && slicedGeometry && mass > 1e-10 && melt < 0.28);
-    pellet.current.visible = mass > 1e-10 && !showSliced;
+    // After breakup the remaining metal is dispersed, no longer a single
+    // intact pellet. Keep the chemical ledger in charge of the residual mass.
+    const disrupted = v.isShattered || (active && kinetics?.initialVesselBaseline &&
+      sodiumContactRegime(kinetics.initialVesselBaseline) === 'disruptive' &&
+      (v.isExplosion || reactedFraction >= .5));
+    const showSliced = !disrupted && Boolean(slicedPellet.current && slicedGeometry && mass > 1e-10 && melt < 0.28);
+    pellet.current.visible = mass > 1e-10 && !showSliced && !disrupted;
     const jitterY = active && hasWater ? Math.sin(m.time * 42) * 0.0025 * (0.4 + melt) : 0;
     pellet.current.position.set(m.x, body.centerY + jitterY, m.z);
     pellet.current.scale.setScalar(radius);
@@ -221,7 +227,7 @@ export function SodiumWaterPellet({ vesselId }: { vesselId: string }) {
 
     // 2. Meniscus indentation + lively surface ripples behind the darting bead
     if (meniscus.current) {
-      meniscus.current.visible = hasWater && mass > 1e-10;
+      meniscus.current.visible = !disrupted && hasWater && mass > 1e-10;
       meniscus.current.position.set(m.x, surface + 0.002, m.z);
       meniscus.current.scale.setScalar(radius * (1.55 + Math.sin(m.time * 24) * 0.12));
     }

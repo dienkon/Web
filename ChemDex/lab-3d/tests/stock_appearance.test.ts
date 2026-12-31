@@ -37,8 +37,9 @@ describe('Individual stock state and appearance coverage', () => {
     expect(geometryVolume(geometry)).toBeCloseTo(1, 5);
     expect(geometry.boundingSphere!.radius).toBeGreaterThan(0);
     const material = stockSolidMaterial(c, morphology);
-    if (!['Fe', 'Cu', 'Zn', 'Mg', 'Al', 'Na', 'K', 'Li', 'Be', 'Ca'].some(m => c.formula === m || c.formula.startsWith(m + ' ('))
-      && morphology !== 'LUSTROUS_PLATES') expect(material.metalness).toBe(0);
+    const metals = ['Fe','Cu','Zn','Mg','Al','Na','K','Li','Be','Ca','Ni','Au','Ag','Pt','Sn','Co','Cr','Mn','Pb','Ti','W','V','Sc','Ba','Sr'];
+    if (metals.includes(c.formula.split(' ')[0])) expect(material.metalness).toBeGreaterThan(0);
+    else if (morphology !== 'LUSTROUS_PLATES') expect(material.metalness).toBe(0);
     geometry.dispose();
   });
   it('keeps a nail, foil, ribbon and filings distinct, and preserves hydrate stoichiometry', () => {

@@ -48,6 +48,8 @@ export interface ChemicalDefinition {
 }
 
 export interface SubstanceContent {
+  /** Dispersed sodium retained in the spill ledger after glass fragmentation. */
+  fragmentedSodium?: boolean;
   /** Indigo carmine optical state, carried with the dissolved dye. */
   indigoOxidation?: number;
   /** Solid formed by chemistry, distinct from a separately added solid chunk. */
@@ -192,6 +194,8 @@ export interface VesselState {
   precipitateSubstance?: string;
   precipitateMorphology?: string;
   precipitateAmount_g?: number;
+  /** Explicit sedimentation time lapse. Does not accelerate chemistry. */
+  settlingPreview?: boolean;
   /** Cumulative suspended-solid outflow by canonical formula, g. A transport
    * transaction updates this with inventory; physics consumes only the delta. */
   precipitateOutflow_g?: Record<string, number>;
@@ -569,5 +573,5 @@ export interface ReactionHistoryEntry {
   tempBefore?: number;
   tempAfter?: number;
   source: 'manual' | 'chained' | 'gas_tube';
-  status: 'running' | 'completed';
+  status: 'running' | 'completed' | 'interrupted';
 }

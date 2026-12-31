@@ -99,6 +99,7 @@ function aggregateContents(groups: (SubstanceContent[] | undefined)[], totalVolu
       && target.liquidLayer === item.liquidLayer && target.location === item.location
       && target.solidOrigin === item.solidOrigin && target.precipitateFormation === item.precipitateFormation);
     if (found) {
+      if (found.fragmentedSodium && !item.fragmentedSodium && item.mass_g > 0) delete found.fragmentedSodium;
       found.mass_g += item.mass_g; found.moles += item.moles;
       for (const key of ['volume_ml', 'initialMass_g', 'initialMoles'] as const) {
         if (item[key] !== undefined) found[key] = (found[key] ?? 0) + item[key]!;

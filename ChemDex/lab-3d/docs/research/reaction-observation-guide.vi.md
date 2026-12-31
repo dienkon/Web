@@ -179,7 +179,7 @@ Tạo lại bằng `npm run curriculum:export`. Mỗi mục ghép phương trìn
 
 **Khi tiếp xúc:** H3PO4 (aq) + NaOH (aq): biến đổi chỉ bắt đầu khi các pha tiếp xúc; tia đang bay chưa tác động đến bình nhận.
 
-**Diễn biến:** Dung dịch tỏa nhiệt mạnh, trong suốt không màu.
+**Diễn biến:** Dung dịch vẫn trong, nhiệt độ tăng. Theo dõi pH qua ba nấc phân li.
 
 **Khi để yên:** Đối chiếu màu, pha và lượng chất còn lại; dung dịch trong không chứng minh phản ứng đã hoàn tất.
 
@@ -187,7 +187,7 @@ Tạo lại bằng `npm run curriculum:export`. Mỗi mục ghép phương trìn
 
 **Thời gian:** Thời gian clip 4.5 s là minh họa. Bán thời gian khai báo 0.4 s là tham số mô hình, chưa phải số đo của mẫu. Thời gian thực phụ thuộc nồng độ, nhiệt độ, mức trộn và bề mặt; thời gian tạo kết tủa khác thời gian lắng. Đồng hồ ×1 dùng giây mô phỏng, chế độ tăng tốc rút ngắn cả chuyển động hạt.
 
-**Giải thích:** Axit photphoric ba nấc bị trung hòa hoàn toàn.
+**Giải thích:** H₃PO₄ nhường proton theo ba nấc. Khi thêm đủ ba đương lượng kiềm, sự thủy phân của ion photphat làm dung dịch có tính bazơ.
 
 **Đối chiếu:** H3PO4 là axit đa nấc; 1:3 chỉ là phương trình trung hòa tổng, không phải mọi lần trộn.
 
@@ -1092,7 +1092,7 @@ Tạo lại bằng `npm run curriculum:export`. Mỗi mục ghép phương trìn
 
 **Khi tiếp xúc:** Fe (s) + CuSO4 (aq): biến đổi bắt đầu tại bề mặt tiếp xúc; diện tích và lớp phủ bề mặt ảnh hưởng tốc độ.
 
-**Diễn biến:** Phần đinh sắt ngập trong dung dịch được phủ một lớp mạ đồng mịn màu đỏ hồng/đỏ gạch satin bám khít (vi tinh thể <1 µm), màu xanh lam của dung dịch nhạt dần chuyển sang xanh lục rất nhạt.
+**Diễn biến:** Cu màu nâu đỏ bám dần trên phần Fe tiếp xúc với dung dịch. Màu xanh lam nhạt dần và có thể chuyển sang xanh lục nhạt.
 
 **Khi để yên:** Cu mới sinh chủ yếu bám trên bề mặt chất rắn ban đầu. Chỉ phần bong ra mới tạo huyền phù hoặc cặn đáy.
 
@@ -1100,10 +1100,11 @@ Tạo lại bằng `npm run curriculum:export`. Mỗi mục ghép phương trìn
 
 **Thời gian:** Thời gian clip 8.5 s là minh họa. Bán thời gian khai báo 4.5 s là tham số mô hình, chưa phải số đo của mẫu. Thời gian thực phụ thuộc nồng độ, nhiệt độ, mức trộn và bề mặt; thời gian tạo kết tủa khác thời gian lắng. Đồng hồ ×1 dùng giây mô phỏng, chế độ tăng tốc rút ngắn cả chuyển động hạt.
 
-**Giải thích:** Chênh lệch thế điện cực vừa phải (ΔE° = +0.78 V) và ion SO₄²⁻ không gây ăn mòn lỗ cục bộ giúp nguyên tử Cu có thời gian sắp xếp thành lớp mạ đồng đều bám sát bề mặt Fe.
+**Giải thích:** Fe nhường electron tạo Fe²⁺. Ion Cu²⁺ nhận electron tạo Cu trên bề mặt sắt. Khi nồng độ Cu²⁺ giảm, màu xanh lam nhạt dần.
 
-**Đối chiếu:** Cu tạo màng mạ vi tinh thể mịn (<1 µm) màu đỏ hồng/đỏ gạch satin bám khít phần Fe ngập dung dịch (ΔE° = +0.78 V); ion Fe(II) ở dung dịch, không phát tia lấp lánh trôi nổi.
+**Đối chiếu:** Đồng màu nâu đỏ xuất hiện trên sắt. Độ mịn và độ dày của lớp đồng trong mô phỏng chỉ mang tính minh họa.
 
+- [NCERT: Displacement of copper by iron](https://www.ncert.nic.in/pdf/publication/sciencelaboratorymanuals/classVItoVIII/science/fhelm203.pdf#page=27)
 - [RSC: Displacement reactions of metals](https://edu.rsc.org/download?ac=513064)
 - [Cambridge University Press: particle size, density, viscosity and Stokes settling](https://assets.cambridge.org/97811071/36670/excerpt/9781107136670_excerpt.pdf)
 
@@ -1284,7 +1285,7 @@ Tạo lại bằng `npm run curriculum:export`. Mỗi mục ghép phương trìn
 
 **Khi tiếp xúc:** FeCl3 (aq) + KSCN (aq): biến đổi chỉ bắt đầu khi các pha tiếp xúc; tia đang bay chưa tác động đến bình nhận.
 
-**Diễn biến:** Dung dịch màu vàng rơm lập tức chuyển sang màu đỏ máu (blood red) cực kỳ đậm đà và rực rỡ.
+**Diễn biến:** Sau khi thêm KSCN, dung dịch chuyển từ vàng nhạt sang đỏ. So sánh độ đậm màu sau từng giọt.
 
 **Khi để yên:** Đối chiếu màu, pha và lượng chất còn lại; dung dịch trong không chứng minh phản ứng đã hoàn tất.
 
@@ -1292,7 +1293,7 @@ Tạo lại bằng `npm run curriculum:export`. Mỗi mục ghép phương trìn
 
 **Thời gian:** Thời gian clip 4.5 s là minh họa. Bán thời gian khai báo 0.05 s là tham số mô hình, chưa phải số đo của mẫu. Thời gian thực phụ thuộc nồng độ, nhiệt độ, mức trộn và bề mặt; thời gian tạo kết tủa khác thời gian lắng. Đồng hồ ×1 dùng giây mô phỏng, chế độ tăng tốc rút ngắn cả chuyển động hạt.
 
-**Giải thích:** Ion Fe3+ và SCN- tạo phức cation pentaaquathiocyanatoiron(III) có hệ số hấp thụ quang học cực lớn.
+**Giải thích:** Fe³⁺ kết hợp thuận nghịch với SCN⁻. Mô hình chỉ xét phức 1∶1 ở 25 °C. Độ đậm màu phụ thuộc nồng độ phức trong dung dịch.
 
 **Đối chiếu:** Cân bằng phối tử, thường biểu diễn FeSCN2+ trong dung dịch loãng; không phải chuyển hóa hoàn toàn.
 
@@ -1422,7 +1423,7 @@ Tạo lại bằng `npm run curriculum:export`. Mỗi mục ghép phương trìn
 
 **Khi tiếp xúc:** Na (s) + H2O (l): biến đổi bắt đầu tại bề mặt tiếp xúc; diện tích và lớp phủ bề mặt ảnh hưởng tốc độ.
 
-**Diễn biến:** Mẩu natri nóng chảy vo tròn thành viên bi bạc lướt nhanh trên mặt nước, giải phóng H2 không màu, tạo NaOH. Chỉ thị phenolphthalein nếu có chuyển hồng; cháy vàng phụ thuộc điều kiện. Khí theo phương trình: H2; phân biệt bọt trong dịch với màu khí phía trên.
+**Diễn biến:** Mẩu natri có thể nóng chảy thành giọt sáng màu, di chuyển trên mặt nước và giải phóng H₂. Dung dịch tạo thành chứa NaOH. Nếu có phenolphthalein, vùng kiềm chuyển hồng. Khí theo phương trình: H2; phân biệt bọt trong dịch với màu khí phía trên.
 
 **Khi để yên:** Đối chiếu màu, pha và lượng chất còn lại; dung dịch trong không chứng minh phản ứng đã hoàn tất.
 
@@ -1700,7 +1701,7 @@ Tạo lại bằng `npm run curriculum:export`. Mỗi mục ghép phương trìn
 
 **Khi tiếp xúc:** AgCl (s) + NH3 (aq): biến đổi bắt đầu tại bề mặt tiếp xúc; diện tích và lớp phủ bề mặt ảnh hưởng tốc độ.
 
-**Diễn biến:** Kết tủa vón trắng AgCl tan hoàn toàn thành dung dịch không màu trong suốt.
+**Diễn biến:** Kết tủa trắng AgCl tan dần. Dung dịch trong trở lại khi có đủ NH₃ tự do.
 
 **Khi để yên:** Đối chiếu màu, pha và lượng chất còn lại; dung dịch trong không chứng minh phản ứng đã hoàn tất.
 
@@ -2510,6 +2511,34 @@ Tạo lại bằng `npm run curriculum:export`. Mỗi mục ghép phương trìn
 **Đối chiếu:** HCl đủ đặc và môi trường axit tạo chlorine; không phải phép chuẩn độ permanganate dùng HCl.
 
 - [RSC: Silver and lead halides](https://edu.rsc.org/experiments/silver-and-lead-halides/1770.article)
+
+## (C6H11O6)2Cu + NaOH + H2O (glucose_complex_alkaline)
+
+**Phương trình:** 2(C6H11O6)2Cu + NaOH + H2O -> C6H11O7Na + Cu2O + 3C6H12O6
+
+**Điều kiện:** alkaline; Mốc nhiệt của kịch bản: 65 °C
+
+1. Chuẩn bị riêng (C6H11O6)2Cu (aq), NaOH (aq), H2O (l); đối chiếu nhãn hóa chất và trang bị bảo hộ trước khi ghép mẫu.
+2. Cho các chất tiếp xúc có kiểm soát theo phương trình 2(C6H11O6)2Cu + NaOH + H2O -> C6H11O7Na + Cu2O + 3C6H12O6. alkaline
+3. Kết tủa Cu2O đỏ gạch hình thành khi đủ điều kiện.
+4. Để hệ tiến triển hoàn toàn rồi đối chiếu trạng thái cuối với phương trình: Nhóm chức khử của glucose bị oxi hóa thành gluconat trong kiềm.
+
+**Khi tiếp xúc:** (C6H11O6)2Cu (aq) + NaOH (aq) + H2O (l): biến đổi chỉ bắt đầu khi các pha tiếp xúc; tia đang bay chưa tác động đến bình nhận.
+
+**Diễn biến:** Kết tủa Cu2O đỏ gạch hình thành khi đủ điều kiện.
+
+**Khi để yên:** Cu2O còn lơ lửng rồi mới lắng. Lớp cặn tăng theo khối lượng hạt thực sự tới đáy; mật độ đục phụ thuộc lượng rắn trên thể tích dịch. Hạt lớn, chênh lệch khối lượng riêng lớn và dịch ít nhớt thường lắng nhanh hơn.
+
+**Xúc tác:** Kịch bản không yêu cầu xúc tác thêm vào. Chất phản ứng hoặc thuốc thử dư không được coi là xúc tác chỉ vì làm phản ứng nhanh hơn.
+
+**Thời gian:** Thời gian clip 12 s là minh họa. Bán thời gian khai báo 9 s là tham số mô hình, chưa phải số đo của mẫu. Thời gian thực phụ thuộc nồng độ, nhiệt độ, mức trộn và bề mặt; thời gian tạo kết tủa khác thời gian lắng. Đồng hồ ×1 dùng giây mô phỏng, chế độ tăng tốc rút ngắn cả chuyển động hạt.
+
+**Giải thích:** Nhóm chức khử của glucose bị oxi hóa thành gluconat trong kiềm.
+
+**Đối chiếu:** Mô hình hai giai đoạn dùng phức Cu(II) và glucose giản lược. Trong kiềm nóng tạo Cu₂O, giải phóng phần glucose chưa bị oxi hóa.
+
+- [Polish public education platform: Glucose and fructose](https://zpe.gov.pl/a/sugars---glucose-and-fructose/D19A4LKCS)
+- [Cambridge University Press: particle size, density, viscosity and Stokes settling](https://assets.cambridge.org/97811071/36670/excerpt/9781107136670_excerpt.pdf)
 
 ## Na2S2O3 + HCl (thiosulfate_acid_clock)
 
@@ -4137,6 +4166,641 @@ Tạo lại bằng `npm run curriculum:export`. Mỗi mục ghép phương trìn
 **Đối chiếu:** CO2 làm đục nước barit tạo kết tủa trắng BaCO3; dư CO2 kết tủa tan tạo Ba(HCO3)2.
 
 - [RSC: Thermal decomposition of calcium carbonate](https://edu.rsc.org/experiments/thermal-decomposition-of-calcium-carbonate/704.article)
+- [Cambridge University Press: particle size, density, viscosity and Stokes settling](https://assets.cambridge.org/97811071/36670/excerpt/9781107136670_excerpt.pdf)
+
+## H2 + O2 (h2_o2_pop_test)
+
+**Phương trình:** 2H2(g) + O2(g) -> 2H2O(g)
+
+**Điều kiện:** Cần tia lửa hoặc que đóm/bật lửa mồi cháy hỗn hợp khí H₂ và O₂ (thử độ tinh khiết H₂ hoặc đốt bọt xà phòng H₂).
+
+1. Chuẩn bị riêng H2 (g), O2 (g); đối chiếu nhãn hóa chất và trang bị bảo hộ trước khi ghép mẫu.
+2. Cho các chất tiếp xúc có kiểm soát theo phương trình 2H2(g) + O2(g) -> 2H2O(g). Cần tia lửa hoặc que đóm/bật lửa mồi cháy hỗn hợp khí H₂ và O₂ (thử độ tinh khiết H₂ hoặc đốt bọt xà phòng H₂).
+3. Có thể thấy ánh chớp ngắn và nghe tiếng pốc. Trên kính nguội có thể đọng giọt nước, không có muội đen.
+4. Để hệ tiến triển hoàn toàn rồi đối chiếu trạng thái cuối với phương trình: Phản ứng tỏa nhiệt lớn (-483.6 kJ/mol) tạo hơi nước tinh khiết ngưng tụ ngay trên thành bình nguội.
+
+**Khi tiếp xúc:** H2 (g) + O2 (g): biến đổi chỉ bắt đầu khi các pha tiếp xúc; tia đang bay chưa tác động đến bình nhận.
+
+**Diễn biến:** Có thể thấy ánh chớp ngắn và nghe tiếng pốc. Trên kính nguội có thể đọng giọt nước, không có muội đen. Khí theo phương trình: H2O; phân biệt bọt trong dịch với màu khí phía trên.
+
+**Khi để yên:** Đối chiếu màu, pha và lượng chất còn lại; dung dịch trong không chứng minh phản ứng đã hoàn tất.
+
+**Xúc tác:** Kịch bản không yêu cầu xúc tác thêm vào. Chất phản ứng hoặc thuốc thử dư không được coi là xúc tác chỉ vì làm phản ứng nhanh hơn.
+
+**Thời gian:** Thời gian clip 3.4 s là minh họa. Bán thời gian khai báo 0.25 s là tham số mô hình, chưa phải số đo của mẫu. Thời gian thực phụ thuộc nồng độ, nhiệt độ, mức trộn và bề mặt; thời gian tạo kết tủa khác thời gian lắng. Đồng hồ ×1 dùng giây mô phỏng, chế độ tăng tốc rút ngắn cả chuyển động hạt.
+
+**Giải thích:** Phản ứng tỏa nhiệt lớn (-483.6 kJ/mol) tạo hơi nước tinh khiết ngưng tụ ngay trên thành bình nguội.
+
+**Đối chiếu:** Hỗn hợp khí H2 + O2 cần mồi cháy; phát tiếng nổ pop đặc trưng và ngưng tụ hơi nước sạch không muội.
+
+- [RSC: Displacement reactions of metals](https://edu.rsc.org/download?ac=513064)
+
+## Li + O2 (li_o2_crimson_burn)
+
+**Phương trình:** 4Li(s) + O2(g) -> 2Li2O(s)
+
+**Điều kiện:** Cần đốt mồi kim loại liti trong oxi/không khí.
+
+1. Chuẩn bị riêng Li (s), O2 (g); đối chiếu nhãn hóa chất và trang bị bảo hộ trước khi ghép mẫu.
+2. Cho các chất tiếp xúc có kiểm soát theo phương trình 4Li(s) + O2(g) -> 2Li2O(s). Cần đốt mồi kim loại liti trong oxi/không khí.
+3. Kim loại Liti cháy rực với ngọn lửa màu đỏ son chói lọi (vạch phổ 670.8 nm) và khói trắng mịn của Li₂O.
+4. Để hệ tiến triển hoàn toàn rồi đối chiếu trạng thái cuối với phương trình: Nguyên tử Li bị kích thích nhiệt phát xạ mạnh vạch cộng hưởng đỏ son ở 670.8 nm khi tạo oxit Li₂O.
+
+**Khi tiếp xúc:** Li (s) + O2 (g): biến đổi bắt đầu tại bề mặt tiếp xúc; diện tích và lớp phủ bề mặt ảnh hưởng tốc độ.
+
+**Diễn biến:** Kim loại Liti cháy rực với ngọn lửa màu đỏ son chói lọi (vạch phổ 670.8 nm) và khói trắng mịn của Li₂O.
+
+**Khi để yên:** Chất rắn sinh ra là sản phẩm rắn hoặc hạt trong pha khí. Chỉ mô tả lắng trong dịch khi mẫu thực sự có pha lỏng; không tự dựng lớp cặn ngập nước cho mẫu khô.
+
+**Xúc tác:** Kịch bản không yêu cầu xúc tác thêm vào. Chất phản ứng hoặc thuốc thử dư không được coi là xúc tác chỉ vì làm phản ứng nhanh hơn.
+
+**Thời gian:** Thời gian clip 6.2 s là minh họa. Bán thời gian khai báo 1.1 s là tham số mô hình, chưa phải số đo của mẫu. Thời gian thực phụ thuộc nồng độ, nhiệt độ, mức trộn và bề mặt; thời gian tạo kết tủa khác thời gian lắng. Đồng hồ ×1 dùng giây mô phỏng, chế độ tăng tốc rút ngắn cả chuyển động hạt.
+
+**Giải thích:** Nguyên tử Li bị kích thích nhiệt phát xạ mạnh vạch cộng hưởng đỏ son ở 670.8 nm khi tạo oxit Li₂O.
+
+**Đối chiếu:** Kim loại Li đốt cháy trong O2 phát xạ vạch đỏ son 670.8 nm rất đặc trưng và tạo khói trắng Li2O.
+
+- [University of Washington: Alkali metals in water](https://chem.washington.edu/lecture-demos/activity-series-alkali-metals-water)
+- [Cambridge University Press: particle size, density, viscosity and Stokes settling](https://assets.cambridge.org/97811071/36670/excerpt/9781107136670_excerpt.pdf)
+
+## Be + HCl (be_hcl_passivated)
+
+**Phương trình:** Be(s) + 2HCl(aq) -> BeCl2(aq) + H2(g)
+
+**Điều kiện:** Dung dịch HCl loãng; độ trễ phụ thuộc trạng thái màng oxit BeO.
+
+1. Chuẩn bị riêng Be (s), HCl (aq); đối chiếu nhãn hóa chất và trang bị bảo hộ trước khi ghép mẫu.
+2. Cho các chất tiếp xúc có kiểm soát theo phương trình Be(s) + 2HCl(aq) -> BeCl2(aq) + H2(g). Dung dịch HCl loãng; độ trễ phụ thuộc trạng thái màng oxit BeO.
+3. Ban đầu mảnh beri có thể ít biến đổi do lớp màng oxit BeO rất bền; sau khi axit hòa tan màng, bọt khí H₂ mịn bắt đầu sủi đều quanh bề mặt kim loại.
+4. Để hệ tiến triển hoàn toàn rồi đối chiếu trạng thái cuối với phương trình: Màng oxit BeO mỏng bảo vệ bề mặt kim loại giống Al₂O₃; khi bị HCl hòa tan, Be khử H⁺ sinh H₂ (lưu ý muối Beri rất độc).
+
+**Khi tiếp xúc:** Be (s) + HCl (aq): biến đổi bắt đầu tại bề mặt tiếp xúc; diện tích và lớp phủ bề mặt ảnh hưởng tốc độ.
+
+**Diễn biến:** Ban đầu mảnh beri có thể ít biến đổi do lớp màng oxit BeO rất bền; sau khi axit hòa tan màng, bọt khí H₂ mịn bắt đầu sủi đều quanh bề mặt kim loại. Khí theo phương trình: H2; phân biệt bọt trong dịch với màu khí phía trên.
+
+**Khi để yên:** Đối chiếu màu, pha và lượng chất còn lại; dung dịch trong không chứng minh phản ứng đã hoàn tất.
+
+**Xúc tác:** Kịch bản không yêu cầu xúc tác thêm vào. Chất phản ứng hoặc thuốc thử dư không được coi là xúc tác chỉ vì làm phản ứng nhanh hơn.
+
+**Thời gian:** Thời gian clip 8.5 s là minh họa. Bán thời gian khai báo 3.6 s là tham số mô hình, chưa phải số đo của mẫu. Thời gian thực phụ thuộc nồng độ, nhiệt độ, mức trộn và bề mặt; thời gian tạo kết tủa khác thời gian lắng. Đồng hồ ×1 dùng giây mô phỏng, chế độ tăng tốc rút ngắn cả chuyển động hạt.
+
+**Giải thích:** Màng oxit BeO mỏng bảo vệ bề mặt kim loại giống Al₂O₃; khi bị HCl hòa tan, Be khử H⁺ sinh H₂ (lưu ý muối Beri rất độc).
+
+**Đối chiếu:** Màng oxit bền BeO tạo độ trễ cảm ứng ngắn trước khi Be giải phóng bọt H2 mịn trong HCl loãng; muối Be2+ độc.
+
+- [RSC: Displacement reactions of metals](https://edu.rsc.org/download?ac=513064)
+
+## Be + NaOH + H2O (be_naoh_amphoteric)
+
+**Phương trình:** Be(s) + 2NaOH(aq) + 2H2O(l) -> Na2Be(OH)4(aq) + H2(g)
+
+**Điều kiện:** Tính lưỡng tính đặc trưng giống Nhôm (quan hệ đường chéo Be–Al).
+
+1. Chuẩn bị riêng Be (s), NaOH (aq), H2O (l); đối chiếu nhãn hóa chất và trang bị bảo hộ trước khi ghép mẫu.
+2. Cho các chất tiếp xúc có kiểm soát theo phương trình Be(s) + 2NaOH(aq) + 2H2O(l) -> Na2Be(OH)4(aq) + H2(g). Tính lưỡng tính đặc trưng giống Nhôm (quan hệ đường chéo Be–Al).
+3. Khác với Mg và Ca, mảnh Beri tan được trong dung dịch kiềm mạnh NaOH kèm bọt khí H₂ nhỏ nổi đều (tính lưỡng tính đường chéo giống Al).
+4. Để hệ tiến triển hoàn toàn rồi đối chiếu trạng thái cuối với phương trình: Beri có bán kính ion rất nhỏ và mật độ điện tích lớn nên tạo phức hiđroxo tan [Be(OH)₄]²⁻ trong kiềm.
+
+**Khi tiếp xúc:** Be (s) + NaOH (aq) + H2O (l): biến đổi bắt đầu tại bề mặt tiếp xúc; diện tích và lớp phủ bề mặt ảnh hưởng tốc độ.
+
+**Diễn biến:** Khác với Mg và Ca, mảnh Beri tan được trong dung dịch kiềm mạnh NaOH kèm bọt khí H₂ nhỏ nổi đều (tính lưỡng tính đường chéo giống Al). Khí theo phương trình: H2; phân biệt bọt trong dịch với màu khí phía trên.
+
+**Khi để yên:** Đối chiếu màu, pha và lượng chất còn lại; dung dịch trong không chứng minh phản ứng đã hoàn tất.
+
+**Xúc tác:** Kịch bản không yêu cầu xúc tác thêm vào. Chất phản ứng hoặc thuốc thử dư không được coi là xúc tác chỉ vì làm phản ứng nhanh hơn.
+
+**Thời gian:** Thời gian clip 8.5 s là minh họa. Bán thời gian khai báo 4 s là tham số mô hình, chưa phải số đo của mẫu. Thời gian thực phụ thuộc nồng độ, nhiệt độ, mức trộn và bề mặt; thời gian tạo kết tủa khác thời gian lắng. Đồng hồ ×1 dùng giây mô phỏng, chế độ tăng tốc rút ngắn cả chuyển động hạt.
+
+**Giải thích:** Beri có bán kính ion rất nhỏ và mật độ điện tích lớn nên tạo phức hiđroxo tan [Be(OH)₄]²⁻ trong kiềm.
+
+**Đối chiếu:** Quan hệ đường chéo Be–Al: Beri là kim loại kiềm thổ duy nhất có tính lưỡng tính tan trong dung dịch NaOH giải phóng H2.
+
+- [RSC: Testing salts for anions and cations](https://edu.rsc.org/experiments/testing-salts-for-anions-and-cations/464.article)
+
+## BeCl2 + NaOH (becl2_naoh_gel)
+
+**Phương trình:** BeCl2(aq) + 2NaOH(aq) -> Be(OH)2(s) + 2NaCl(aq)
+
+**Điều kiện:** Theo pha và điều kiện của phương trình.
+
+1. Chuẩn bị riêng BeCl2 (aq), NaOH (aq); đối chiếu nhãn hóa chất và trang bị bảo hộ trước khi ghép mẫu.
+2. Cho các chất tiếp xúc có kiểm soát theo phương trình BeCl2(aq) + 2NaOH(aq) -> Be(OH)2(s) + 2NaCl(aq). Điều kiện chuẩn phòng thí nghiệm.
+3. Xuất hiện kết tủa keo trắng bán trong suốt Be(OH)₂ dạng đám mây mềm giống Al(OH)₃ (tan lại nếu nhỏ dư NaOH).
+4. Để hệ tiến triển hoàn toàn rồi đối chiếu trạng thái cuối với phương trình: Be(OH)₂ ít tan trong nước trung tính nhưng có tính lưỡng tính rõ rệt.
+
+**Khi tiếp xúc:** BeCl2 (aq) + NaOH (aq): biến đổi chỉ bắt đầu khi các pha tiếp xúc; tia đang bay chưa tác động đến bình nhận.
+
+**Diễn biến:** Xuất hiện kết tủa keo trắng bán trong suốt Be(OH)₂ dạng đám mây mềm giống Al(OH)₃ (tan lại nếu nhỏ dư NaOH).
+
+**Khi để yên:** Be(OH)2 còn lơ lửng rồi mới lắng. Lớp cặn tăng theo khối lượng hạt thực sự tới đáy; mật độ đục phụ thuộc lượng rắn trên thể tích dịch. Hạt lớn, chênh lệch khối lượng riêng lớn và dịch ít nhớt thường lắng nhanh hơn.
+
+**Xúc tác:** Kịch bản không yêu cầu xúc tác thêm vào. Chất phản ứng hoặc thuốc thử dư không được coi là xúc tác chỉ vì làm phản ứng nhanh hơn.
+
+**Thời gian:** Thời gian clip 4.5 s là minh họa. Bán thời gian khai báo 0.6 s là tham số mô hình, chưa phải số đo của mẫu. Thời gian thực phụ thuộc nồng độ, nhiệt độ, mức trộn và bề mặt; thời gian tạo kết tủa khác thời gian lắng. Đồng hồ ×1 dùng giây mô phỏng, chế độ tăng tốc rút ngắn cả chuyển động hạt.
+
+**Giải thích:** Be(OH)₂ ít tan trong nước trung tính nhưng có tính lưỡng tính rõ rệt.
+
+**Đối chiếu:** Be(OH)2 tạo kết tủa keo trắng bán trong suốt và tan lại trong kiềm dư tương tự Al(OH)3.
+
+- [RSC: Testing salts for anions and cations](https://edu.rsc.org/experiments/testing-salts-for-anions-and-cations/464.article)
+- [Cambridge University Press: particle size, density, viscosity and Stokes settling](https://assets.cambridge.org/97811071/36670/excerpt/9781107136670_excerpt.pdf)
+
+## H3BO3 + CH3OH (boron_methanol_green_flame)
+
+**Phương trình:** H3BO3(s) + 3CH3OH(l) -> B(OCH3)3(l) + 3H2O(l)
+
+**Điều kiện:** Đun ấm hoặc châm lửa hỗn hợp H₃BO₃ + CH₃OH tạo hơi trimetyl borat cháy màu xanh lục ngọc bích rực rỡ.; Mốc nhiệt của kịch bản: 55 °C
+
+1. Chuẩn bị riêng H3BO3 (s), CH3OH (l); đối chiếu nhãn hóa chất và trang bị bảo hộ trước khi ghép mẫu.
+2. Cho các chất tiếp xúc có kiểm soát theo phương trình H3BO3(s) + 3CH3OH(l) -> B(OCH3)3(l) + 3H2O(l). Đun ấm hoặc châm lửa hỗn hợp H₃BO₃ + CH₃OH tạo hơi trimetyl borat cháy màu xanh lục ngọc bích rực rỡ.
+3. Toàn bộ mặt thoáng bùng lên ngọn lửa xanh lục ngọc lục bảo (546 nm) trong vắt, uốn lượn mềm mại và không hề có khói muội đen — dấu hiệu nhận biết kinh điển của nguyên tố Bo!
+4. Để hệ tiến triển hoàn toàn rồi đối chiếu trạng thái cuối với phương trình: Hơi trimetyl borat B(OCH₃)₃ cháy sinh gốc kích thích BO₂* phát xạ mạnh trong vùng lục 518–548 nm.
+
+**Khi tiếp xúc:** H3BO3 (s) + CH3OH (l): biến đổi bắt đầu tại bề mặt tiếp xúc; diện tích và lớp phủ bề mặt ảnh hưởng tốc độ.
+
+**Diễn biến:** Toàn bộ mặt thoáng bùng lên ngọn lửa xanh lục ngọc lục bảo (546 nm) trong vắt, uốn lượn mềm mại và không hề có khói muội đen — dấu hiệu nhận biết kinh điển của nguyên tố Bo!
+
+**Khi để yên:** Đối chiếu màu, pha và lượng chất còn lại; dung dịch trong không chứng minh phản ứng đã hoàn tất.
+
+**Xúc tác:** Kịch bản không yêu cầu xúc tác thêm vào. Chất phản ứng hoặc thuốc thử dư không được coi là xúc tác chỉ vì làm phản ứng nhanh hơn.
+
+**Thời gian:** Thời gian clip 8 s là minh họa. Bán thời gian khai báo 1.4 s là tham số mô hình, chưa phải số đo của mẫu. Thời gian thực phụ thuộc nồng độ, nhiệt độ, mức trộn và bề mặt; thời gian tạo kết tủa khác thời gian lắng. Đồng hồ ×1 dùng giây mô phỏng, chế độ tăng tốc rút ngắn cả chuyển động hạt.
+
+**Giải thích:** Hơi trimetyl borat B(OCH₃)₃ cháy sinh gốc kích thích BO₂* phát xạ mạnh trong vùng lục 518–548 nm.
+
+**Đối chiếu:** H3BO3 + CH3OH tạo este dễ bay hơi trimetyl borat B(OCH3)3 cháy ngọn lửa xanh lục ngọc lục bảo 546 nm không khói muội.
+
+- [RSC: Fermentation of glucose using yeast](https://edu.rsc.org/experiments/fermentation-of-glucose-using-yeast-14-16-years/470.article)
+
+## C12H22O11 (carbon_snake_sucrose)
+
+**Phương trình:** C12H22O11(s) -> 12C(s) + 11H2O(g)
+
+**Điều kiện:** H₂SO₄ đặc hút nước mãnh liệt từ đường saccarozơ (thực hiện trong tủ hút).
+
+1. Chuẩn bị riêng C12H22O11 (s); đối chiếu nhãn hóa chất và trang bị bảo hộ trước khi ghép mẫu.
+2. Cho các chất tiếp xúc có kiểm soát theo phương trình C12H22O11(s) -> 12C(s) + 11H2O(g). H₂SO₄ đặc hút nước mãnh liệt từ đường saccarozơ (thực hiện trong tủ hút).
+3. Đường chuyển sang màu hổ phách, nâu rồi đen. Hơi nước làm khối than xốp nở dần. Nếu lượng đủ lớn, khối than có thể trồi khỏi cốc.
+4. Để hệ tiến triển hoàn toàn rồi đối chiếu trạng thái cuối với phương trình: H₂SO₄ đặc rút nước cực mạnh, tỏa nhiệt lớn làm hơi nước và khí CO₂/SO₂ phụ thổi phồng khối cacbon thành cột xốp cứng.
+
+**Khi tiếp xúc:** C12H22O11 (s): biến đổi bắt đầu tại bề mặt tiếp xúc; diện tích và lớp phủ bề mặt ảnh hưởng tốc độ.
+
+**Diễn biến:** Đường chuyển sang màu hổ phách, nâu rồi đen. Hơi nước làm khối than xốp nở dần. Nếu lượng đủ lớn, khối than có thể trồi khỏi cốc. Khí theo phương trình: H2O; phân biệt bọt trong dịch với màu khí phía trên.
+
+**Khi để yên:** Chất rắn sinh ra là sản phẩm rắn hoặc hạt trong pha khí. Chỉ mô tả lắng trong dịch khi mẫu thực sự có pha lỏng; không tự dựng lớp cặn ngập nước cho mẫu khô.
+
+**Xúc tác:** Xúc tác: H2SO4 (conc) (l). Cần hiện diện đúng pha và tiếp xúc mẫu; không trừ lượng xúc tác theo hệ số chất phản ứng. Nhiệt độ không thay thế sự có mặt của xúc tác.
+
+**Thời gian:** Thời gian clip 11 s là minh họa. Bán thời gian khai báo 3.5 s là tham số mô hình, chưa phải số đo của mẫu. Thời gian thực phụ thuộc nồng độ, nhiệt độ, mức trộn và bề mặt; thời gian tạo kết tủa khác thời gian lắng. Đồng hồ ×1 dùng giây mô phỏng, chế độ tăng tốc rút ngắn cả chuyển động hạt.
+
+**Giải thích:** H₂SO₄ đặc rút nước cực mạnh, tỏa nhiệt lớn làm hơi nước và khí CO₂/SO₂ phụ thổi phồng khối cacbon thành cột xốp cứng.
+
+**Đối chiếu:** H2SO4 đặc rút nước mãnh liệt từ đường saccarozơ sau 2–3 giây cảm ứng tạo cột than đen xốp và hơi nước nóng.
+
+- [Polish public education platform: Glucose and fructose](https://zpe.gov.pl/a/sugars---glucose-and-fructose/D19A4LKCS)
+- [Cambridge University Press: particle size, density, viscosity and Stokes settling](https://assets.cambridge.org/97811071/36670/excerpt/9781107136670_excerpt.pdf)
+
+## C + O2 (c_o2_ember_burn)
+
+**Phương trình:** C(s) + O2(g) -> CO2(g)
+
+**Điều kiện:** Đốt nóng đỏ mẩu than rồi đưa vào khí O₂ tinh khiết.
+
+1. Chuẩn bị riêng C (s), O2 (g); đối chiếu nhãn hóa chất và trang bị bảo hộ trước khi ghép mẫu.
+2. Cho các chất tiếp xúc có kiểm soát theo phương trình C(s) + O2(g) -> CO2(g). Đốt nóng đỏ mẩu than rồi đưa vào khí O₂ tinh khiết.
+3. Mẩu than đỏ rực ở bề mặt và tiêu hao dần. Khí CO₂ không màu.
+4. Để hệ tiến triển hoàn toàn rồi đối chiếu trạng thái cuối với phương trình: Nồng độ O₂ cao tăng mạnh tốc độ oxi hóa bề mặt cacbon, tỏa -393.5 kJ/mol.
+
+**Khi tiếp xúc:** C (s) + O2 (g): biến đổi bắt đầu tại bề mặt tiếp xúc; diện tích và lớp phủ bề mặt ảnh hưởng tốc độ.
+
+**Diễn biến:** Mẩu than đỏ rực ở bề mặt và tiêu hao dần. Khí CO₂ không màu. Khí theo phương trình: CO2; phân biệt bọt trong dịch với màu khí phía trên.
+
+**Khi để yên:** Đối chiếu màu, pha và lượng chất còn lại; dung dịch trong không chứng minh phản ứng đã hoàn tất.
+
+**Xúc tác:** Kịch bản không yêu cầu xúc tác thêm vào. Chất phản ứng hoặc thuốc thử dư không được coi là xúc tác chỉ vì làm phản ứng nhanh hơn.
+
+**Thời gian:** Thời gian clip 7 s là minh họa. Bán thời gian khai báo 2.2 s là tham số mô hình, chưa phải số đo của mẫu. Thời gian thực phụ thuộc nồng độ, nhiệt độ, mức trộn và bề mặt; thời gian tạo kết tủa khác thời gian lắng. Đồng hồ ×1 dùng giây mô phỏng, chế độ tăng tốc rút ngắn cả chuyển động hạt.
+
+**Giải thích:** Nồng độ O₂ cao tăng mạnh tốc độ oxi hóa bề mặt cacbon, tỏa -393.5 kJ/mol.
+
+**Đối chiếu:** Mẩu than nóng đỏ bùng cháy sáng chói trong O2 tinh khiết kèm mưa tia lửa phân nhánh tạo CO2.
+
+- [RSC: Thermal decomposition of calcium carbonate](https://edu.rsc.org/experiments/thermal-decomposition-of-calcium-carbonate/704.article)
+
+## F2 + H2O (f2_water_hypergolic)
+
+**Phương trình:** 2F2(g) + 2H2O(l) -> 4HF(aq) + O2(g)
+
+**Điều kiện:** Khí F₂ oxi hóa nước mãnh liệt ngay ở nhiệt độ phòng — phản ứng cực kỳ nguy hiểm chỉ mô phỏng an toàn.
+
+1. Chuẩn bị riêng F2 (g), H2O (l); đối chiếu nhãn hóa chất và trang bị bảo hộ trước khi ghép mẫu.
+2. Cho các chất tiếp xúc có kiểm soát theo phương trình 2F2(g) + 2H2O(l) -> 4HF(aq) + O2(g). Khí F₂ oxi hóa nước mãnh liệt ngay ở nhiệt độ phòng — phản ứng cực kỳ nguy hiểm chỉ mô phỏng an toàn.
+3. Ngay khi dòng khí Flo (F₂) chạm mặt nước, tia lửa cam-trắng lóe bùng lên ("nước bốc cháy"), sủi bọt khí O₂ dữ dội và tỏa làn sương trắng HF cay nồng ăn mòn mờ thành thủy tinh!
+4. Để hệ tiến triển hoàn toàn rồi đối chiếu trạng thái cuối với phương trình: Flo có độ âm điện lớn nhất (3.98), mạnh hơn cả O₂ nên cướp electron trực tiếp từ nguyên tử O trong H₂O.
+
+**Khi tiếp xúc:** F2 (g) + H2O (l): biến đổi chỉ bắt đầu khi các pha tiếp xúc; tia đang bay chưa tác động đến bình nhận.
+
+**Diễn biến:** Ngay khi dòng khí Flo (F₂) chạm mặt nước, tia lửa cam-trắng lóe bùng lên ("nước bốc cháy"), sủi bọt khí O₂ dữ dội và tỏa làn sương trắng HF cay nồng ăn mòn mờ thành thủy tinh! Khí theo phương trình: O2; phân biệt bọt trong dịch với màu khí phía trên.
+
+**Khi để yên:** Đối chiếu màu, pha và lượng chất còn lại; dung dịch trong không chứng minh phản ứng đã hoàn tất.
+
+**Xúc tác:** Kịch bản không yêu cầu xúc tác thêm vào. Chất phản ứng hoặc thuốc thử dư không được coi là xúc tác chỉ vì làm phản ứng nhanh hơn.
+
+**Thời gian:** Thời gian clip 5.5 s là minh họa. Bán thời gian khai báo 0.45 s là tham số mô hình, chưa phải số đo của mẫu. Thời gian thực phụ thuộc nồng độ, nhiệt độ, mức trộn và bề mặt; thời gian tạo kết tủa khác thời gian lắng. Đồng hồ ×1 dùng giây mô phỏng, chế độ tăng tốc rút ngắn cả chuyển động hạt.
+
+**Giải thích:** Flo có độ âm điện lớn nhất (3.98), mạnh hơn cả O₂ nên cướp electron trực tiếp từ nguyên tử O trong H₂O.
+
+**Đối chiếu:** Flo là phi kim hoạt động mạnh nhất, oxi hóa trực tiếp nước thành O2 và HF kèm lóe sáng mạnh; chỉ mô phỏng an toàn.
+
+- [RSC: Silver and lead halides](https://edu.rsc.org/experiments/silver-and-lead-halides/1770.article)
+
+## SiO2 + HF (hf_glass_etching)
+
+**Phương trình:** SiO2(s) + 4HF(aq) -> SiF4(g) + 2H2O(l)
+
+**Điều kiện:** Phản ứng đặc trưng dùng khắc mờ thủy tinh; thực tế phải chứa HF trong bình nhựa PTFE/PE.
+
+1. Chuẩn bị riêng SiO2 (s), HF (aq); đối chiếu nhãn hóa chất và trang bị bảo hộ trước khi ghép mẫu.
+2. Cho các chất tiếp xúc có kiểm soát theo phương trình SiO2(s) + 4HF(aq) -> SiF4(g) + 2H2O(l). Phản ứng đặc trưng dùng khắc mờ thủy tinh; thực tế phải chứa HF trong bình nhựa PTFE/PE.
+3. Bột cát thạch anh SiO₂ tan dần, thành bình thủy tinh chuyển mờ nhám đục vĩnh viễn kèm sương trắng khí SiF₄ bốc lên.
+4. Để hệ tiến triển hoàn toàn rồi đối chiếu trạng thái cuối với phương trình: Liên kết Si–F cực bền giúp axit yếu HF phá vỡ mạng tinh thể SiO₂ mà ngay cả HCl/H₂SO₄ đặc cũng không làm được.
+
+**Khi tiếp xúc:** SiO2 (s) + HF (aq): biến đổi bắt đầu tại bề mặt tiếp xúc; diện tích và lớp phủ bề mặt ảnh hưởng tốc độ.
+
+**Diễn biến:** Bột cát thạch anh SiO₂ tan dần, thành bình thủy tinh chuyển mờ nhám đục vĩnh viễn kèm sương trắng khí SiF₄ bốc lên. Khí theo phương trình: SiF4; phân biệt bọt trong dịch với màu khí phía trên.
+
+**Khi để yên:** Đối chiếu màu, pha và lượng chất còn lại; dung dịch trong không chứng minh phản ứng đã hoàn tất.
+
+**Xúc tác:** Kịch bản không yêu cầu xúc tác thêm vào. Chất phản ứng hoặc thuốc thử dư không được coi là xúc tác chỉ vì làm phản ứng nhanh hơn.
+
+**Thời gian:** Thời gian clip 7.5 s là minh họa. Bán thời gian khai báo 3 s là tham số mô hình, chưa phải số đo của mẫu. Thời gian thực phụ thuộc nồng độ, nhiệt độ, mức trộn và bề mặt; thời gian tạo kết tủa khác thời gian lắng. Đồng hồ ×1 dùng giây mô phỏng, chế độ tăng tốc rút ngắn cả chuyển động hạt.
+
+**Giải thích:** Liên kết Si–F cực bền giúp axit yếu HF phá vỡ mạng tinh thể SiO₂ mà ngay cả HCl/H₂SO₄ đặc cũng không làm được.
+
+**Đối chiếu:** Axit HF phá vỡ mạng tinh thể SiO2 tạo khí SiF4 và khắc mờ nhám thành thủy tinh.
+
+- [RSC: Silver and lead halides](https://edu.rsc.org/experiments/silver-and-lead-halides/1770.article)
+
+## Fe(SCN)3 + NaF (fescn3_naf_bleach)
+
+**Phương trình:** Fe(SCN)3(aq) + 6NaF(aq) -> Na3[FeF6](aq) + 3NaSCN(aq)
+
+**Điều kiện:** Theo pha và điều kiện của phương trình.
+
+1. Chuẩn bị riêng Fe(SCN)3 (aq), NaF (aq); đối chiếu nhãn hóa chất và trang bị bảo hộ trước khi ghép mẫu.
+2. Cho các chất tiếp xúc có kiểm soát theo phương trình Fe(SCN)3(aq) + 6NaF(aq) -> Na3[FeF6](aq) + 3NaSCN(aq). Điều kiện chuẩn phòng thí nghiệm.
+3. Dung dịch phức sắt(III) thioxianat màu đỏ máu đậm lập tức mất màu hoàn toàn, trở lại trong suốt như nước khi nhỏ NaF!
+4. Để hệ tiến triển hoàn toàn rồi đối chiếu trạng thái cuối với phương trình: Ion F⁻ tạo phức bát diện không màu [FeF₆]³⁻ bền hơn nhiều so với phức đỏ [Fe(SCN)]²⁺.
+
+**Khi tiếp xúc:** Fe(SCN)3 (aq) + NaF (aq): biến đổi chỉ bắt đầu khi các pha tiếp xúc; tia đang bay chưa tác động đến bình nhận.
+
+**Diễn biến:** Dung dịch phức sắt(III) thioxianat màu đỏ máu đậm lập tức mất màu hoàn toàn, trở lại trong suốt như nước khi nhỏ NaF!
+
+**Khi để yên:** Đối chiếu màu, pha và lượng chất còn lại; dung dịch trong không chứng minh phản ứng đã hoàn tất.
+
+**Xúc tác:** Kịch bản không yêu cầu xúc tác thêm vào. Chất phản ứng hoặc thuốc thử dư không được coi là xúc tác chỉ vì làm phản ứng nhanh hơn.
+
+**Thời gian:** Thời gian clip 3.5 s là minh họa. Bán thời gian khai báo 0.4 s là tham số mô hình, chưa phải số đo của mẫu. Thời gian thực phụ thuộc nồng độ, nhiệt độ, mức trộn và bề mặt; thời gian tạo kết tủa khác thời gian lắng. Đồng hồ ×1 dùng giây mô phỏng, chế độ tăng tốc rút ngắn cả chuyển động hạt.
+
+**Giải thích:** Ion F⁻ tạo phức bát diện không màu [FeF₆]³⁻ bền hơn nhiều so với phức đỏ [Fe(SCN)]²⁺.
+
+**Đối chiếu:** Ion F− tạo phức không màu [FeF6]3− bền hơn [Fe(SCN)]2+, làm mất màu đỏ máu ngay lập tức.
+
+- [RSC: Testing salts for anions and cations](https://edu.rsc.org/experiments/testing-salts-for-anions-and-cations/464.article)
+
+## Na + Cl2 (na_cl2_synthesis)
+
+**Phương trình:** 2Na(s) + Cl2(g) -> 2NaCl(s)
+
+**Điều kiện:** Đun nóng chảy mẩu Na rồi đưa vào bình khí Cl₂ màu vàng lục.; Mốc nhiệt của kịch bản: 95 °C
+
+1. Chuẩn bị riêng Na (s), Cl2 (g); đối chiếu nhãn hóa chất và trang bị bảo hộ trước khi ghép mẫu.
+2. Cho các chất tiếp xúc có kiểm soát theo phương trình 2Na(s) + Cl2(g) -> 2NaCl(s). Đun nóng chảy mẩu Na rồi đưa vào bình khí Cl₂ màu vàng lục.
+3. Mẩu Natri nóng chảy bùng cháy dữ dội với ánh sáng vàng cam 589 nm chói lọi, màu vàng lục của khí Cl₂ biến mất nhường chỗ cho đám khói trắng dày đặc của tinh thể muối ăn NaCl!
+4. Để hệ tiến triển hoàn toàn rồi đối chiếu trạng thái cuối với phương trình: Phản ứng tổng hợp ion cực mạnh (-822.4 kJ/mol) tạo mạng tinh thể NaCl bền vững và kích thích vạch D natri 589 nm.
+
+**Khi tiếp xúc:** Na (s) + Cl2 (g): biến đổi bắt đầu tại bề mặt tiếp xúc; diện tích và lớp phủ bề mặt ảnh hưởng tốc độ.
+
+**Diễn biến:** Mẩu Natri nóng chảy bùng cháy dữ dội với ánh sáng vàng cam 589 nm chói lọi, màu vàng lục của khí Cl₂ biến mất nhường chỗ cho đám khói trắng dày đặc của tinh thể muối ăn NaCl!
+
+**Khi để yên:** Chất rắn sinh ra là sản phẩm rắn hoặc hạt trong pha khí. Chỉ mô tả lắng trong dịch khi mẫu thực sự có pha lỏng; không tự dựng lớp cặn ngập nước cho mẫu khô.
+
+**Xúc tác:** Kịch bản không yêu cầu xúc tác thêm vào. Chất phản ứng hoặc thuốc thử dư không được coi là xúc tác chỉ vì làm phản ứng nhanh hơn.
+
+**Thời gian:** Thời gian clip 6.5 s là minh họa. Bán thời gian khai báo 0.85 s là tham số mô hình, chưa phải số đo của mẫu. Thời gian thực phụ thuộc nồng độ, nhiệt độ, mức trộn và bề mặt; thời gian tạo kết tủa khác thời gian lắng. Đồng hồ ×1 dùng giây mô phỏng, chế độ tăng tốc rút ngắn cả chuyển động hạt.
+
+**Giải thích:** Phản ứng tổng hợp ion cực mạnh (-822.4 kJ/mol) tạo mạng tinh thể NaCl bền vững và kích thích vạch D natri 589 nm.
+
+**Đối chiếu:** Na nóng chảy bùng cháy ánh vàng rực 589 nm trong khí Cl2 vàng lục tạo khói trắng dày tinh thể NaCl.
+
+- [RSC: Silver and lead halides](https://edu.rsc.org/experiments/silver-and-lead-halides/1770.article)
+- [University of Washington: Alkali metals in water](https://chem.washington.edu/lecture-demos/activity-series-alkali-metals-water)
+- [Cambridge University Press: particle size, density, viscosity and Stokes settling](https://assets.cambridge.org/97811071/36670/excerpt/9781107136670_excerpt.pdf)
+
+## Mg + CO2 (mg_co2_dry_ice_burn)
+
+**Phương trình:** 2Mg(s) + CO2(g) -> 2MgO(s) + C(s)
+
+**Điều kiện:** Châm cháy dải Mg trước khi đưa vào khí CO₂ / hốc đá khô; chứng minh không được dùng bình CO₂ dập đám cháy Mg!
+
+1. Chuẩn bị riêng Mg (s), CO2 (g); đối chiếu nhãn hóa chất và trang bị bảo hộ trước khi ghép mẫu.
+2. Cho các chất tiếp xúc có kiểm soát theo phương trình 2Mg(s) + CO2(g) -> 2MgO(s) + C(s). Châm cháy dải Mg trước khi đưa vào khí CO₂ / hốc đá khô; chứng minh không được dùng bình CO₂ dập đám cháy Mg!
+3. Thay vì tắt lịm, dải Mg đang cháy tiếp tục bùng lóe sáng trắng chói dữ dội ngay bên trong CO₂/đá khô, để lại hỗn hợp tro trắng MgO lốm đốm muội than đen kịt C!
+4. Để hệ tiến triển hoàn toàn rồi đối chiếu trạng thái cuối với phương trình: Magie có ái lực với oxi lớn hơn cacbon nên trực tiếp khử CO₂ thành cacbon đơn chất đen.
+
+**Khi tiếp xúc:** Mg (s) + CO2 (g): biến đổi bắt đầu tại bề mặt tiếp xúc; diện tích và lớp phủ bề mặt ảnh hưởng tốc độ.
+
+**Diễn biến:** Thay vì tắt lịm, dải Mg đang cháy tiếp tục bùng lóe sáng trắng chói dữ dội ngay bên trong CO₂/đá khô, để lại hỗn hợp tro trắng MgO lốm đốm muội than đen kịt C!
+
+**Khi để yên:** Chất rắn sinh ra là sản phẩm rắn hoặc hạt trong pha khí. Chỉ mô tả lắng trong dịch khi mẫu thực sự có pha lỏng; không tự dựng lớp cặn ngập nước cho mẫu khô.
+
+**Xúc tác:** Kịch bản không yêu cầu xúc tác thêm vào. Chất phản ứng hoặc thuốc thử dư không được coi là xúc tác chỉ vì làm phản ứng nhanh hơn.
+
+**Thời gian:** Thời gian clip 7.2 s là minh họa. Bán thời gian khai báo 1 s là tham số mô hình, chưa phải số đo của mẫu. Thời gian thực phụ thuộc nồng độ, nhiệt độ, mức trộn và bề mặt; thời gian tạo kết tủa khác thời gian lắng. Đồng hồ ×1 dùng giây mô phỏng, chế độ tăng tốc rút ngắn cả chuyển động hạt.
+
+**Giải thích:** Magie có ái lực với oxi lớn hơn cacbon nên trực tiếp khử CO₂ thành cacbon đơn chất đen.
+
+**Đối chiếu:** Mg có ái lực oxi cao hơn C nên vẫn tiếp tục cháy sáng chói trong khí CO2/đá khô, tạo tro trắng MgO và muội đen C.
+
+- [RSC: Thermal decomposition of calcium carbonate](https://edu.rsc.org/experiments/thermal-decomposition-of-calcium-carbonate/704.article)
+- [Cambridge University Press: particle size, density, viscosity and Stokes settling](https://assets.cambridge.org/97811071/36670/excerpt/9781107136670_excerpt.pdf)
+
+## Fe2O3 + Al (al_fe2o3_thermite)
+
+**Phương trình:** Fe2O3(s) + 2Al(s) -> Al2O3(s) + 2Fe(s)
+
+**Điều kiện:** Cần năng lượng hoạt hóa rất cao (dây mồi Mg hoặc đốt nhiệt độ cao) để khởi phát phản ứng nhiệt nhôm.
+
+1. Chuẩn bị riêng Fe2O3 (s), Al (s); đối chiếu nhãn hóa chất và trang bị bảo hộ trước khi ghép mẫu.
+2. Cho các chất tiếp xúc có kiểm soát theo phương trình Fe2O3(s) + 2Al(s) -> Al2O3(s) + 2Fe(s). Cần năng lượng hoạt hóa rất cao (dây mồi Mg hoặc đốt nhiệt độ cao) để khởi phát phản ứng nhiệt nhôm.
+3. Hỗn hợp bột Al + Fe₂O₃ bùng nổ ánh sáng vàng-trắng chói lòa (~2500 °C), phun vòi mưa tia lửa sáng rực và tạo khối sắt nóng chảy trắng-cam nguội dần thành xỉ sắt & Al₂O₃!
+4. Để hệ tiến triển hoàn toàn rồi đối chiếu trạng thái cuối với phương trình: Nhôm khử Fe₂O₃ tỏa nhiệt khổng lồ (-851.5 kJ/mol), vượt xa điểm nóng chảy 1538 °C của sắt.
+
+**Khi tiếp xúc:** Fe2O3 (s) + Al (s): biến đổi bắt đầu tại bề mặt tiếp xúc; diện tích và lớp phủ bề mặt ảnh hưởng tốc độ.
+
+**Diễn biến:** Hỗn hợp bột Al + Fe₂O₃ bùng nổ ánh sáng vàng-trắng chói lòa (~2500 °C), phun vòi mưa tia lửa sáng rực và tạo khối sắt nóng chảy trắng-cam nguội dần thành xỉ sắt & Al₂O₃!
+
+**Khi để yên:** Chất rắn sinh ra là sản phẩm rắn hoặc hạt trong pha khí. Chỉ mô tả lắng trong dịch khi mẫu thực sự có pha lỏng; không tự dựng lớp cặn ngập nước cho mẫu khô.
+
+**Xúc tác:** Kịch bản không yêu cầu xúc tác thêm vào. Chất phản ứng hoặc thuốc thử dư không được coi là xúc tác chỉ vì làm phản ứng nhanh hơn.
+
+**Thời gian:** Thời gian clip 8.5 s là minh họa. Bán thời gian khai báo 1.2 s là tham số mô hình, chưa phải số đo của mẫu. Thời gian thực phụ thuộc nồng độ, nhiệt độ, mức trộn và bề mặt; thời gian tạo kết tủa khác thời gian lắng. Đồng hồ ×1 dùng giây mô phỏng, chế độ tăng tốc rút ngắn cả chuyển động hạt.
+
+**Giải thích:** Nhôm khử Fe₂O₃ tỏa nhiệt khổng lồ (-851.5 kJ/mol), vượt xa điểm nóng chảy 1538 °C của sắt.
+
+**Đối chiếu:** Phản ứng nhiệt nhôm cần mồi nhiệt độ rất cao; tỏa nhiệt cực lớn (~2500 °C) tạo sắt nóng chảy và xỉ Al2O3.
+
+- [RSC: Displacement reactions of metals](https://edu.rsc.org/download?ac=513064)
+- [Cambridge University Press: particle size, density, viscosity and Stokes settling](https://assets.cambridge.org/97811071/36670/excerpt/9781107136670_excerpt.pdf)
+
+## Al + I2 (al_i2_water_catalyst)
+
+**Phương trình:** 2Al(s) + 3I2(s) -> 2AlI3(s)
+
+**Điều kiện:** Hỗn hợp bột Al + I₂ khô hoàn toàn trơ; chỉ cần nhỏ 1–2 giọt nước xúc tác sẽ bùng cháy phun cột khói tím dày đặc!
+
+1. Chuẩn bị riêng Al (s), I2 (s); đối chiếu nhãn hóa chất và trang bị bảo hộ trước khi ghép mẫu.
+2. Cho các chất tiếp xúc có kiểm soát theo phương trình 2Al(s) + 3I2(s) -> 2AlI3(s). Hỗn hợp bột Al + I₂ khô hoàn toàn trơ; chỉ cần nhỏ 1–2 giọt nước xúc tác sẽ bùng cháy phun cột khói tím dày đặc!
+3. Sau 1–2 giây nhỏ giọt nước, hỗn hợp bột Al + I₂ bùng lên cột khói hơi iot màu tím thẫm cuồn cuộn kèm ngọn lửa cam-tím và mưa tia lửa rực rỡ!
+4. Để hệ tiến triển hoàn toàn rồi đối chiếu trạng thái cuối với phương trình: Nước hòa tan một phần I₂ và phá màng oxit trên Al, khởi phát phản ứng tỏa nhiệt mạnh làm thăng hoa lượng lớn I₂ tím.
+
+**Khi tiếp xúc:** Al (s) + I2 (s): biến đổi bắt đầu tại bề mặt tiếp xúc; diện tích và lớp phủ bề mặt ảnh hưởng tốc độ.
+
+**Diễn biến:** Sau 1–2 giây nhỏ giọt nước, hỗn hợp bột Al + I₂ bùng lên cột khói hơi iot màu tím thẫm cuồn cuộn kèm ngọn lửa cam-tím và mưa tia lửa rực rỡ!
+
+**Khi để yên:** Chất rắn sinh ra là sản phẩm rắn hoặc hạt trong pha khí. Chỉ mô tả lắng trong dịch khi mẫu thực sự có pha lỏng; không tự dựng lớp cặn ngập nước cho mẫu khô.
+
+**Xúc tác:** Xúc tác: H2O (l). Cần hiện diện đúng pha và tiếp xúc mẫu; không trừ lượng xúc tác theo hệ số chất phản ứng. Nhiệt độ không thay thế sự có mặt của xúc tác.
+
+**Thời gian:** Thời gian clip 7.5 s là minh họa. Bán thời gian khai báo 1.1 s là tham số mô hình, chưa phải số đo của mẫu. Thời gian thực phụ thuộc nồng độ, nhiệt độ, mức trộn và bề mặt; thời gian tạo kết tủa khác thời gian lắng. Đồng hồ ×1 dùng giây mô phỏng, chế độ tăng tốc rút ngắn cả chuyển động hạt.
+
+**Giải thích:** Nước hòa tan một phần I₂ và phá màng oxit trên Al, khởi phát phản ứng tỏa nhiệt mạnh làm thăng hoa lượng lớn I₂ tím.
+
+**Đối chiếu:** Hỗn hợp bột Al + I2 khô bền; một giọt nước xúc tác khởi phát phản ứng tỏa nhiệt mạnh làm thăng hoa cột khói tím I2 dày đặc.
+
+- [RSC: Silver and lead halides](https://edu.rsc.org/experiments/silver-and-lead-halides/1770.article)
+- [Cambridge University Press: particle size, density, viscosity and Stokes settling](https://assets.cambridge.org/97811071/36670/excerpt/9781107136670_excerpt.pdf)
+
+## Na2SiO3 + HCl (na2sio3_hcl_silica_gel)
+
+**Phương trình:** Na2SiO3(aq) + 2HCl(aq) -> H2SiO3(s) + 2NaCl(aq)
+
+**Điều kiện:** Theo pha và điều kiện của phương trình.
+
+1. Chuẩn bị riêng Na2SiO3 (aq), HCl (aq); đối chiếu nhãn hóa chất và trang bị bảo hộ trước khi ghép mẫu.
+2. Cho các chất tiếp xúc có kiểm soát theo phương trình Na2SiO3(aq) + 2HCl(aq) -> H2SiO3(s) + 2NaCl(aq). Điều kiện chuẩn phòng thí nghiệm.
+3. Dung dịch thủy tinh lỏng Na₂SiO₃ đông tụ nhanh thành khối keo trắng bán trong suốt giống thạch (Silica gel H₂SiO₃).
+4. Để hệ tiến triển hoàn toàn rồi đối chiếu trạng thái cuối với phương trình: Axit mạnh HCl đẩy axit rất yếu H₂SiO₃ ra khỏi muối, các phân tử axit silixic trùng ngưng tạo mạng gel 3D.
+
+**Khi tiếp xúc:** Na2SiO3 (aq) + HCl (aq): biến đổi chỉ bắt đầu khi các pha tiếp xúc; tia đang bay chưa tác động đến bình nhận.
+
+**Diễn biến:** Dung dịch thủy tinh lỏng Na₂SiO₃ đông tụ nhanh thành khối keo trắng bán trong suốt giống thạch (Silica gel H₂SiO₃).
+
+**Khi để yên:** H2SiO3 còn lơ lửng rồi mới lắng. Lớp cặn tăng theo khối lượng hạt thực sự tới đáy; mật độ đục phụ thuộc lượng rắn trên thể tích dịch. Hạt lớn, chênh lệch khối lượng riêng lớn và dịch ít nhớt thường lắng nhanh hơn.
+
+**Xúc tác:** Kịch bản không yêu cầu xúc tác thêm vào. Chất phản ứng hoặc thuốc thử dư không được coi là xúc tác chỉ vì làm phản ứng nhanh hơn.
+
+**Thời gian:** Thời gian clip 5.2 s là minh họa. Bán thời gian khai báo 1.2 s là tham số mô hình, chưa phải số đo của mẫu. Thời gian thực phụ thuộc nồng độ, nhiệt độ, mức trộn và bề mặt; thời gian tạo kết tủa khác thời gian lắng. Đồng hồ ×1 dùng giây mô phỏng, chế độ tăng tốc rút ngắn cả chuyển động hạt.
+
+**Giải thích:** Axit mạnh HCl đẩy axit rất yếu H₂SiO₃ ra khỏi muối, các phân tử axit silixic trùng ngưng tạo mạng gel 3D.
+
+**Đối chiếu:** Axit hóa dung dịch thủy tinh lỏng Na2SiO3 tạo khối keo bán trong suốt axit silixic H2SiO3 (silica gel).
+
+- [RSC: Testing salts for anions and cations](https://edu.rsc.org/experiments/testing-salts-for-anions-and-cations/464.article)
+- [Cambridge University Press: particle size, density, viscosity and Stokes settling](https://assets.cambridge.org/97811071/36670/excerpt/9781107136670_excerpt.pdf)
+
+## Na2SiO3 + CuSO4 (chemical_garden_cuso4)
+
+**Phương trình:** Na2SiO3(aq) + CuSO4(s) -> CuSiO3(s) + Na2SO4(aq)
+
+**Điều kiện:** Theo pha và điều kiện của phương trình.
+
+1. Chuẩn bị riêng Na2SiO3 (aq), CuSO4 (s); đối chiếu nhãn hóa chất và trang bị bảo hộ trước khi ghép mẫu.
+2. Cho các chất tiếp xúc có kiểm soát theo phương trình Na2SiO3(aq) + CuSO4(s) -> CuSiO3(s) + Na2SO4(aq). Điều kiện chuẩn phòng thí nghiệm.
+3. Vườn hóa học (Chemical Garden): Từ tinh thể CuSO₄ dưới đáy cốc Na₂SiO₃, các nhánh ống silicat màu xanh ngọc bích vươn thẳng lên trên như rạn san hô dưới nước!
+4. Để hệ tiến triển hoàn toàn rồi đối chiếu trạng thái cuối với phương trình: Màng bán thấm CuSiO₃ bao quanh tinh thể bị áp suất thẩm thấu làm vỡ đỉnh, đẩy dung dịch Cu²⁺ trào lên tạo ống mới nối tiếp.
+
+**Khi tiếp xúc:** Na2SiO3 (aq) + CuSO4 (s): biến đổi bắt đầu tại bề mặt tiếp xúc; diện tích và lớp phủ bề mặt ảnh hưởng tốc độ.
+
+**Diễn biến:** Vườn hóa học (Chemical Garden): Từ tinh thể CuSO₄ dưới đáy cốc Na₂SiO₃, các nhánh ống silicat màu xanh ngọc bích vươn thẳng lên trên như rạn san hô dưới nước!
+
+**Khi để yên:** CuSiO3 còn lơ lửng rồi mới lắng. Lớp cặn tăng theo khối lượng hạt thực sự tới đáy; mật độ đục phụ thuộc lượng rắn trên thể tích dịch. Hạt lớn, chênh lệch khối lượng riêng lớn và dịch ít nhớt thường lắng nhanh hơn.
+
+**Xúc tác:** Kịch bản không yêu cầu xúc tác thêm vào. Chất phản ứng hoặc thuốc thử dư không được coi là xúc tác chỉ vì làm phản ứng nhanh hơn.
+
+**Thời gian:** Thời gian clip 9 s là minh họa. Bán thời gian khai báo 3.5 s là tham số mô hình, chưa phải số đo của mẫu. Thời gian thực phụ thuộc nồng độ, nhiệt độ, mức trộn và bề mặt; thời gian tạo kết tủa khác thời gian lắng. Đồng hồ ×1 dùng giây mô phỏng, chế độ tăng tốc rút ngắn cả chuyển động hạt.
+
+**Giải thích:** Màng bán thấm CuSiO₃ bao quanh tinh thể bị áp suất thẩm thấu làm vỡ đỉnh, đẩy dung dịch Cu²⁺ trào lên tạo ống mới nối tiếp.
+
+**Đối chiếu:** Áp suất thẩm thấu làm vỡ đỉnh màng bán thấm CuSiO3 khiến các nhánh ống silicat xanh ngọc mọc thẳng đứng.
+
+- [RSC: Testing salts for anions and cations](https://edu.rsc.org/experiments/testing-salts-for-anions-and-cations/464.article)
+- [Cambridge University Press: particle size, density, viscosity and Stokes settling](https://assets.cambridge.org/97811071/36670/excerpt/9781107136670_excerpt.pdf)
+
+## Na2SiO3 + CoCl2 (chemical_garden_cocl2)
+
+**Phương trình:** Na2SiO3(aq) + CoCl2(s) -> CoSiO3(s) + 2NaCl(aq)
+
+**Điều kiện:** Theo pha và điều kiện của phương trình.
+
+1. Chuẩn bị riêng Na2SiO3 (aq), CoCl2 (s); đối chiếu nhãn hóa chất và trang bị bảo hộ trước khi ghép mẫu.
+2. Cho các chất tiếp xúc có kiểm soát theo phương trình Na2SiO3(aq) + CoCl2(s) -> CoSiO3(s) + 2NaCl(aq). Điều kiện chuẩn phòng thí nghiệm.
+3. Vườn hóa học: Tinh thể CoCl₂ hồng trong thủy tinh lỏng Na₂SiO₃ mọc nhanh các chồi ống màu xanh tím coban đậm vươn cao!
+4. Để hệ tiến triển hoàn toàn rồi đối chiếu trạng thái cuối với phương trình: Áp suất thẩm thấu liên tục phá vỡ đỉnh màng bán thấm CoSiO₃, tạo các cột tinh thể mọc thẳng đứng.
+
+**Khi tiếp xúc:** Na2SiO3 (aq) + CoCl2 (s): biến đổi bắt đầu tại bề mặt tiếp xúc; diện tích và lớp phủ bề mặt ảnh hưởng tốc độ.
+
+**Diễn biến:** Vườn hóa học: Tinh thể CoCl₂ hồng trong thủy tinh lỏng Na₂SiO₃ mọc nhanh các chồi ống màu xanh tím coban đậm vươn cao!
+
+**Khi để yên:** CoSiO3 còn lơ lửng rồi mới lắng. Lớp cặn tăng theo khối lượng hạt thực sự tới đáy; mật độ đục phụ thuộc lượng rắn trên thể tích dịch. Hạt lớn, chênh lệch khối lượng riêng lớn và dịch ít nhớt thường lắng nhanh hơn.
+
+**Xúc tác:** Kịch bản không yêu cầu xúc tác thêm vào. Chất phản ứng hoặc thuốc thử dư không được coi là xúc tác chỉ vì làm phản ứng nhanh hơn.
+
+**Thời gian:** Thời gian clip 9 s là minh họa. Bán thời gian khai báo 3.2 s là tham số mô hình, chưa phải số đo của mẫu. Thời gian thực phụ thuộc nồng độ, nhiệt độ, mức trộn và bề mặt; thời gian tạo kết tủa khác thời gian lắng. Đồng hồ ×1 dùng giây mô phỏng, chế độ tăng tốc rút ngắn cả chuyển động hạt.
+
+**Giải thích:** Áp suất thẩm thấu liên tục phá vỡ đỉnh màng bán thấm CoSiO₃, tạo các cột tinh thể mọc thẳng đứng.
+
+**Đối chiếu:** Tinh thể CoCl2 trong dung dịch Na2SiO3 mọc các chồi ống silicat màu xanh tím coban nhờ áp suất thẩm thấu.
+
+- [RSC: Testing salts for anions and cations](https://edu.rsc.org/experiments/testing-salts-for-anions-and-cations/464.article)
+- [Cambridge University Press: particle size, density, viscosity and Stokes settling](https://assets.cambridge.org/97811071/36670/excerpt/9781107136670_excerpt.pdf)
+
+## Si + NaOH + H2O (si_naoh_h2)
+
+**Phương trình:** Si(s) + 2NaOH(aq) + H2O(l) -> Na2SiO3(aq) + 2H2(g)
+
+**Điều kiện:** Đun ấm dung dịch NaOH để hòa tan tinh thể Silic.; Mốc nhiệt của kịch bản: 45 °C
+
+1. Chuẩn bị riêng Si (s), NaOH (aq), H2O (l); đối chiếu nhãn hóa chất và trang bị bảo hộ trước khi ghép mẫu.
+2. Cho các chất tiếp xúc có kiểm soát theo phương trình Si(s) + 2NaOH(aq) + H2O(l) -> Na2SiO3(aq) + 2H2(g). Đun ấm dung dịch NaOH để hòa tan tinh thể Silic.
+3. Mảnh tinh thể Silic xám ánh kim xanh sủi bọt khí H₂ liên tục trong dung dịch NaOH ấm và tan dần tạo dung dịch natri silicat trong suốt.
+4. Để hệ tiến triển hoàn toàn rồi đối chiếu trạng thái cuối với phương trình: Silic phản ứng với kiềm mạnh khi đun ấm giải phóng lượng H₂ gấp đôi số mol Si.
+
+**Khi tiếp xúc:** Si (s) + NaOH (aq) + H2O (l): biến đổi bắt đầu tại bề mặt tiếp xúc; diện tích và lớp phủ bề mặt ảnh hưởng tốc độ.
+
+**Diễn biến:** Mảnh tinh thể Silic xám ánh kim xanh sủi bọt khí H₂ liên tục trong dung dịch NaOH ấm và tan dần tạo dung dịch natri silicat trong suốt. Khí theo phương trình: H2; phân biệt bọt trong dịch với màu khí phía trên.
+
+**Khi để yên:** Đối chiếu màu, pha và lượng chất còn lại; dung dịch trong không chứng minh phản ứng đã hoàn tất.
+
+**Xúc tác:** Kịch bản không yêu cầu xúc tác thêm vào. Chất phản ứng hoặc thuốc thử dư không được coi là xúc tác chỉ vì làm phản ứng nhanh hơn.
+
+**Thời gian:** Thời gian clip 8.5 s là minh họa. Bán thời gian khai báo 4.5 s là tham số mô hình, chưa phải số đo của mẫu. Thời gian thực phụ thuộc nồng độ, nhiệt độ, mức trộn và bề mặt; thời gian tạo kết tủa khác thời gian lắng. Đồng hồ ×1 dùng giây mô phỏng, chế độ tăng tốc rút ngắn cả chuyển động hạt.
+
+**Giải thích:** Silic phản ứng với kiềm mạnh khi đun ấm giải phóng lượng H₂ gấp đôi số mol Si.
+
+**Đối chiếu:** Tinh thể Silic tan đều trong dung dịch kiềm ấm NaOH giải phóng 2 mol H2 trên mỗi mol Si.
+
+- [RSC: Testing salts for anions and cations](https://edu.rsc.org/experiments/testing-salts-for-anions-and-cations/464.article)
+
+## P + O2 (red_p_o2_sun)
+
+**Phương trình:** 4P(s) + 5O2(g) -> 2P2O5(s)
+
+**Điều kiện:** Đốt nóng photpho đỏ trên muôi rồi đưa vào bình khí O₂.
+
+1. Chuẩn bị riêng P (s), O2 (g); đối chiếu nhãn hóa chất và trang bị bảo hộ trước khi ghép mẫu.
+2. Cho các chất tiếp xúc có kiểm soát theo phương trình 4P(s) + 5O2(g) -> 2P2O5(s). Đốt nóng photpho đỏ trên muôi rồi đưa vào bình khí O₂.
+3. Photpho đỏ bùng cháy trong khí O₂ tỏa ánh sáng vàng-trắng chói lòa như một "mặt trời thu nhỏ" và phun ngập bình đám khói trắng dày đặc như tuyết của P₄O₁₀ (P₂O₅)!
+4. Để hệ tiến triển hoàn toàn rồi đối chiếu trạng thái cuối với phương trình: Phản ứng tỏa nhiệt cực lớn (-2984 kJ/mol) tạo tinh thể siêu mịn P₄O₁₀ lơ lửng dày đặc như mây tuyết.
+
+**Khi tiếp xúc:** P (s) + O2 (g): biến đổi bắt đầu tại bề mặt tiếp xúc; diện tích và lớp phủ bề mặt ảnh hưởng tốc độ.
+
+**Diễn biến:** Photpho đỏ bùng cháy trong khí O₂ tỏa ánh sáng vàng-trắng chói lòa như một "mặt trời thu nhỏ" và phun ngập bình đám khói trắng dày đặc như tuyết của P₄O₁₀ (P₂O₅)!
+
+**Khi để yên:** Chất rắn sinh ra là sản phẩm rắn hoặc hạt trong pha khí. Chỉ mô tả lắng trong dịch khi mẫu thực sự có pha lỏng; không tự dựng lớp cặn ngập nước cho mẫu khô.
+
+**Xúc tác:** Kịch bản không yêu cầu xúc tác thêm vào. Chất phản ứng hoặc thuốc thử dư không được coi là xúc tác chỉ vì làm phản ứng nhanh hơn.
+
+**Thời gian:** Thời gian clip 7.8 s là minh họa. Bán thời gian khai báo 0.9 s là tham số mô hình, chưa phải số đo của mẫu. Thời gian thực phụ thuộc nồng độ, nhiệt độ, mức trộn và bề mặt; thời gian tạo kết tủa khác thời gian lắng. Đồng hồ ×1 dùng giây mô phỏng, chế độ tăng tốc rút ngắn cả chuyển động hạt.
+
+**Giải thích:** Phản ứng tỏa nhiệt cực lớn (-2984 kJ/mol) tạo tinh thể siêu mịn P₄O₁₀ lơ lửng dày đặc như mây tuyết.
+
+**Đối chiếu:** Photpho đỏ bùng cháy trong O2 phát sáng vàng-trắng chói lòa như mặt trời kèm cột khói trắng dày đặc P4O10.
+
+- [RSC: A visible reduction](https://edu.rsc.org/exhibition-chemistry/a-visible-reduction/2000038.article)
+- [Cambridge University Press: particle size, density, viscosity and Stokes settling](https://assets.cambridge.org/97811071/36670/excerpt/9781107136670_excerpt.pdf)
+
+## P4 + O2 (white_p4_autoignite)
+
+**Phương trình:** P4(s) + 5O2(g) -> P4O10(s)
+
+**Điều kiện:** Photpho trắng P₄ tự phát quang xanh lục và tự bốc cháy ngay ngoài không khí (>34 °C).
+
+1. Chuẩn bị riêng P4 (s), O2 (g); đối chiếu nhãn hóa chất và trang bị bảo hộ trước khi ghép mẫu.
+2. Cho các chất tiếp xúc có kiểm soát theo phương trình P4(s) + 5O2(g) -> P4O10(s). Photpho trắng P₄ tự phát quang xanh lục và tự bốc cháy ngay ngoài không khí (>34 °C).
+3. Photpho trắng có thể phát sáng yếu khi oxi hóa chậm. Nếu bắt cháy, ánh sáng mạnh hơn và tạo khói oxit trắng.
+4. Để hệ tiến triển hoàn toàn rồi đối chiếu trạng thái cuối với phương trình: Cấu trúc tứ diện P₄ có sức căng vòng lớn (góc 60°) nên oxi hóa tự phát ngay ở nhiệt độ thường.
+
+**Khi tiếp xúc:** P4 (s) + O2 (g): biến đổi bắt đầu tại bề mặt tiếp xúc; diện tích và lớp phủ bề mặt ảnh hưởng tốc độ.
+
+**Diễn biến:** Photpho trắng có thể phát sáng yếu khi oxi hóa chậm. Nếu bắt cháy, ánh sáng mạnh hơn và tạo khói oxit trắng.
+
+**Khi để yên:** Chất rắn sinh ra là sản phẩm rắn hoặc hạt trong pha khí. Chỉ mô tả lắng trong dịch khi mẫu thực sự có pha lỏng; không tự dựng lớp cặn ngập nước cho mẫu khô.
+
+**Xúc tác:** Kịch bản không yêu cầu xúc tác thêm vào. Chất phản ứng hoặc thuốc thử dư không được coi là xúc tác chỉ vì làm phản ứng nhanh hơn.
+
+**Thời gian:** Thời gian clip 8.2 s là minh họa. Bán thời gian khai báo 0.85 s là tham số mô hình, chưa phải số đo của mẫu. Thời gian thực phụ thuộc nồng độ, nhiệt độ, mức trộn và bề mặt; thời gian tạo kết tủa khác thời gian lắng. Đồng hồ ×1 dùng giây mô phỏng, chế độ tăng tốc rút ngắn cả chuyển động hạt.
+
+**Giải thích:** Cấu trúc tứ diện P₄ có sức căng vòng lớn (góc 60°) nên oxi hóa tự phát ngay ở nhiệt độ thường.
+
+**Đối chiếu:** Photpho trắng P4 phát quang lạnh xanh lục rồi tự bốc cháy mạnh trong không khí tạo khói trắng P4O10 rất độc.
+
+- [RSC: A visible reduction](https://edu.rsc.org/exhibition-chemistry/a-visible-reduction/2000038.article)
+- [Cambridge University Press: particle size, density, viscosity and Stokes settling](https://assets.cambridge.org/97811071/36670/excerpt/9781107136670_excerpt.pdf)
+
+## P2O5 + H2O (p2o5_water_hiss)
+
+**Phương trình:** P2O5(s) + 3H2O(l) -> 2H3PO4(aq)
+
+**Điều kiện:** Theo pha và điều kiện của phương trình.
+
+1. Chuẩn bị riêng P2O5 (s), H2O (l); đối chiếu nhãn hóa chất và trang bị bảo hộ trước khi ghép mẫu.
+2. Cho các chất tiếp xúc có kiểm soát theo phương trình P2O5(s) + 3H2O(l) -> 2H3PO4(aq). Điều kiện chuẩn phòng thí nghiệm.
+3. Bột trắng tuyết P₂O₅ xèo mạnh bốc hơi nước nóng khi gặp nước, tan nhanh thành dung dịch axit H₃PO₄ làm quỳ tím hóa đỏ!
+4. Để hệ tiến triển hoàn toàn rồi đối chiếu trạng thái cuối với phương trình: P₂O₅ (P₄O₁₀) là chất hút nước cực mạnh, phản ứng hydrat hóa tỏa nhiệt lớn sinh axit photphoric.
+
+**Khi tiếp xúc:** P2O5 (s) + H2O (l): biến đổi bắt đầu tại bề mặt tiếp xúc; diện tích và lớp phủ bề mặt ảnh hưởng tốc độ.
+
+**Diễn biến:** Bột trắng tuyết P₂O₅ xèo mạnh bốc hơi nước nóng khi gặp nước, tan nhanh thành dung dịch axit H₃PO₄ làm quỳ tím hóa đỏ!
+
+**Khi để yên:** Đối chiếu màu, pha và lượng chất còn lại; dung dịch trong không chứng minh phản ứng đã hoàn tất.
+
+**Xúc tác:** Kịch bản không yêu cầu xúc tác thêm vào. Chất phản ứng hoặc thuốc thử dư không được coi là xúc tác chỉ vì làm phản ứng nhanh hơn.
+
+**Thời gian:** Thời gian clip 4.8 s là minh họa. Bán thời gian khai báo 0.65 s là tham số mô hình, chưa phải số đo của mẫu. Thời gian thực phụ thuộc nồng độ, nhiệt độ, mức trộn và bề mặt; thời gian tạo kết tủa khác thời gian lắng. Đồng hồ ×1 dùng giây mô phỏng, chế độ tăng tốc rút ngắn cả chuyển động hạt.
+
+**Giải thích:** P₂O₅ (P₄O₁₀) là chất hút nước cực mạnh, phản ứng hydrat hóa tỏa nhiệt lớn sinh axit photphoric.
+
+**Đối chiếu:** P2O5 hút nước cực mạnh, xèo sôi bốc hơi nước tạo dung dịch axit H3PO4.
+
+- [RSC: Preparing salts by neutralisation of oxides and carbonates](https://edu.rsc.org/experiments/preparing-salts-by-neutralisation-of-oxides-and-carbonates/1762.article)
+
+## Fe + Cl2 (fe_cl2_burn)
+
+**Phương trình:** 2Fe(s) + 3Cl2(g) -> 2FeCl3(s)
+
+**Điều kiện:** Chỉ mô phỏng trong buồng kín. Khí clo độc.
+
+1. Chuẩn bị riêng Fe (s), Cl2 (g); đối chiếu nhãn hóa chất và trang bị bảo hộ trước khi ghép mẫu.
+2. Cho các chất tiếp xúc có kiểm soát theo phương trình 2Fe(s) + 3Cl2(g) -> 2FeCl3(s). Chỉ mô phỏng trong buồng kín. Khí clo độc.
+3. Dây Fe sáng rực, màu vàng lục của Cl₂ nhạt dần. Khói nâu FeCl₃ xuất hiện rồi bám lên thành bình.
+4. Để hệ tiến triển hoàn toàn rồi đối chiếu trạng thái cuối với phương trình: Sắt bị oxi hóa lên +3. Màn khói là các hạt FeCl₃ ngưng tụ. Khí clo độc, chỉ quan sát trong mô phỏng.
+
+**Khi tiếp xúc:** Fe (s) + Cl2 (g): biến đổi bắt đầu tại bề mặt tiếp xúc; diện tích và lớp phủ bề mặt ảnh hưởng tốc độ.
+
+**Diễn biến:** Dây Fe sáng rực, màu vàng lục của Cl₂ nhạt dần. Khói nâu FeCl₃ xuất hiện rồi bám lên thành bình.
+
+**Khi để yên:** Chất rắn sinh ra là sản phẩm rắn hoặc hạt trong pha khí. Chỉ mô tả lắng trong dịch khi mẫu thực sự có pha lỏng; không tự dựng lớp cặn ngập nước cho mẫu khô.
+
+**Xúc tác:** Kịch bản không yêu cầu xúc tác thêm vào. Chất phản ứng hoặc thuốc thử dư không được coi là xúc tác chỉ vì làm phản ứng nhanh hơn.
+
+**Thời gian:** Thời gian clip 8 s là minh họa. Bán thời gian khai báo 1.2 s là tham số mô hình, chưa phải số đo của mẫu. Thời gian thực phụ thuộc nồng độ, nhiệt độ, mức trộn và bề mặt; thời gian tạo kết tủa khác thời gian lắng. Đồng hồ ×1 dùng giây mô phỏng, chế độ tăng tốc rút ngắn cả chuyển động hạt.
+
+**Giải thích:** Sắt bị oxi hóa lên +3. Màn khói là các hạt FeCl₃ ngưng tụ. Khí clo độc, chỉ quan sát trong mô phỏng.
+
+**Đối chiếu:** Trong mô phỏng, đám khói nâu biểu diễn sản phẩm iron(III) chloride. Nguồn mô tả hiện tượng định tính, chưa xác nhận tốc độ hay cường độ phát sáng của mô hình.
+
+- [UW–Madison Demonstration Lab · Reaction of Chlorine with Iron](https://demolab.chem.wisc.edu/types-of-chemical-reactions-reaction-of-chlorine-with-iron/)
 - [Cambridge University Press: particle size, density, viscosity and Stokes settling](https://assets.cambridge.org/97811071/36670/excerpt/9781107136670_excerpt.pdf)
 
 ## C2H4 + Br2 (ethene_bromine)

@@ -28,7 +28,7 @@ export function identifySpecies(input: string): SpeciesIdentity {
   });
   // These describe the macroscopic stock, not molecular groups. Keep the full
   // label on stock rows for rendering; normalize it only for chemical identity.
-  formula = formula.replace(/\s*\((wire|ribbon|powder|granules|dust|filings|nail|turnings|foil|chips|carbon)\)/gi, '');
+  formula = formula.replace(/\s*\((wire|coil [1-4]|ribbon|powder|granules|dust|filings|nail|turnings|foil|chips|carbon)\)/gi, '');
   formula = formula.replace(/\s*\(\d+(?:\.\d+)?(?:%|\s*M)\)/g, '');
   formula = formula.replace(/^(?:chemical[-_]|reagent[-_])/i, '').replace(/\s+/g, '');
   const identity: Readonly<SpeciesIdentity> = Object.freeze({ formula, phase, concentration });

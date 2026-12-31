@@ -145,7 +145,7 @@ export const AddingAnimation = React.memo(function AddingAnimation({
   useEffect(() => () => solidGeometry?.dispose(), [solidGeometry]);
   const solidMaterial = stockSolidMaterial(chemData, morphology);
 
-  const solidChunkCount = stockSolidChunkCount(morphology);
+  const solidChunkCount = stockSolidChunkCount(morphology, chemical);
   const solidDose = useRef<SolidStockDose | null>(null);
   const solidFlights = useRef(new Map<number, SolidStockFlight>());
   const solidArrivals = useRef(new Set<number>());

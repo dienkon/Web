@@ -92,6 +92,9 @@ it('links the immersed copper mask to unspent CuSO4, and silver brightness to at
   expect(copperBathMask(sample())).toBeLessThan(before);
   expect(copperBathMask(sample())).toBeGreaterThan(0);
   advance(14);
+  expect(mol('Cu', 's')).toBeGreaterThan(0);
+  expect(mol('Cu', 's')).toBeLessThan(0.005);
+  advance(45);
   expect(mol('Cu', 's')).toBeCloseTo(0.005, 6);
   expect(copperBathMask(sample())).toBeCloseTo(0, 5);
   expect(silverFringe(0.002, 0.3)).toBeLessThan(silverFringe(0.1, 0.3));

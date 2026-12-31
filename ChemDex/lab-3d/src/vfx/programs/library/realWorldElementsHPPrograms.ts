@@ -292,7 +292,7 @@ export const REAL_WORLD_ELEMENTS_HP_PROGRAMS: ReactionProgram[] = [
       },
     },
     explain: {
-      observation_vi: 'Đường trắng hóa vàng rơm → hổ phách → đen kịt sau ~2–3 giây cảm ứng, rồi sôi bốc hơi nước nóng nghi ngút và đùn vọt lên cột than đen xốp ("Rắn Carbon") cao quá miệng cốc!',
+      observation_vi: 'Đường chuyển sang màu hổ phách, nâu rồi đen. Hơi nước làm khối than xốp nở dần. Nếu lượng đủ lớn, khối than có thể trồi khỏi cốc.',
       observation_en: 'White sugar turns golden-amber then jet black after a brief induction delay, steaming furiously as a towering porous black Carbon Snake extrudes upward.',
       why_vi: 'H₂SO₄ đặc rút nước cực mạnh, tỏa nhiệt lớn làm hơi nước và khí CO₂/SO₂ phụ thổi phồng khối cacbon thành cột xốp cứng.',
       why_en: 'Concentrated H2SO4 dehydrates sucrose exothermically while escaping steam inflates the carbon into a rigid porous tower.',

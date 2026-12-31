@@ -1,3 +1,4 @@
+import { freePrecipitateCohorts } from '../science/freePrecipitateCohorts';
 import React, { useMemo, useState } from 'react';
 import { Flame, Sparkles, ShieldAlert, RefreshCw, FileText, ChevronRight, X, Zap } from 'lucide-react';
 import { HOT_PLATE_RECEIVERS, STUDY_PLATE_TARGET, onHotPlate } from '../engine/hotPlateEnergy';
@@ -315,7 +316,8 @@ export const ContextualLabGuideHUD = React.memo(function ContextualLabGuideHUD({
           run: `${vesselId}:${kin.startTime}:${kin.reactionId}`,
           ionic: st.lastMixResult?.equation === kin.equation ? st.lastMixResult.ionic_equation : undefined,
           hasGas: kin.hasGas,
-          hasPrecipitate: kin.hasPrecipitate && (kin.equation.includes('↓')
+          hasPrecipitate: kin.hasPrecipitate && !!st.vessels[vesselId] && freePrecipitateCohorts(st.vessels[vesselId]).length > 0
+            && (kin.equation.includes('↓')
             || (st.vessels[vesselId]?.precipitateAmount_g ?? 0) > (kin.initialVesselBaseline?.precipitateAmount_g ?? 0)
               && !!kin.initialVesselBaseline),
           deltaH: kin.program?.chemistry.deltaH_kJ_per_mol ?? null,

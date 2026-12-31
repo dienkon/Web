@@ -1869,6 +1869,41 @@ CHEMICAL_DATABASE.push(
   {formula:'CH3COOCH3',name_vi:'Metyl axetat',name_en:'Methyl acetate',type:'liquid',category:'organic',
     color:'#f8fafc',molarMass:74.08,density:.932,hazards:['flammable','irritant'],ppe:['goggles','gloves']},
 );
+// Elemental reference specimens at room temperature. Registration is not
+// a claim that every possible reaction has an implemented kinetic model.
+const schoolMetals: [string,string,string,number,number,string][] = [
+  ['Au','Vàng','Gold',196.96657,19.32,'#efbd38'],
+  ['Ag','Bạc','Silver',107.8682,10.49,'#e4e7ee'],
+  ['Pt','Platin','Platinum',195.084,21.45,'#caced0'],
+  ['Sn','Thiếc','Tin',118.71,7.31,'#b5c0c7'],
+  ['Ni','Niken','Nickel',58.6934,8.90,'#b9b9b3'],
+  ['Co','Coban','Cobalt',58.9332,8.90,'#9da6b2'],
+  ['Cr','Crom','Chromium',51.9961,7.19,'#a6b2bd'],
+  ['Mn','Mangan','Manganese',54.938,7.21,'#92969c'],
+  ['Pb','Chì','Lead',207.2,11.34,'#727b8a'],
+  ['Ti','Titan','Titanium',47.867,4.51,'#929aa4'],
+  ['W','Vonfram','Tungsten',183.84,19.25,'#78818c'],
+  ['V','Vanadi','Vanadium',50.9415,6.11,'#a4afba'],
+  ['Sc','Scandi','Scandium',44.9559,2.99,'#bdc3c9'],
+  ['Ba','Bari','Barium',137.327,3.62,'#c0c2bb'],
+  ['Sr','Stronti','Strontium',87.62,2.64,'#bdc1bc'],
+];
+for (const [formula,name_vi,name_en,molarMass,density,color] of schoolMetals) {
+  if (CHEMICAL_DATABASE.some(c=>c.formula===formula)) continue;
+  CHEMICAL_DATABASE.push({formula,name_vi,name_en,molarMass,density,color,type:'solid',category:'metal',
+    solidMorphology:'CHIPS',ppe:['gloves','goggles'],hazards:
+      ['Ba','Sr'].includes(formula) ? ['reactive_water'] : ['Co','Pb','Mn'].includes(formula) ? ['health_hazard'] : [],
+    safetyNotes_vi:'Mẫu mô phỏng. Dữ liệu nguy hại và phản ứng chưa đầy đủ.',
+    safetyNotes_en:'Virtual sample. Incomplete hazard and reaction coverage.'});
+}
+for(const c of CHEMICAL_DATABASE) {
+  if(c.type==='solid' && /^(Fe|Cu|Zn|Mg|Al|Na|K|Li|Be|Ca|Ag|Au|Pb|Ni)( |$)/.test(c.formula)) c.category='metal';
+}
+for (const turns of [1,2,3,4]) {
+  const copper = CHEMICAL_DATABASE.find(c=>c.formula==='Cu')!;
+  CHEMICAL_DATABASE.push({...copper,formula:'Cu (coil '+turns+')',name_vi:'Dây Cu · '+turns+' vòng',
+    name_en:'Copper wire · '+turns+' turns', color:'#b87346'});
+}
 // Resolve full stock identities after supplemental stocks have been registered.
 // Shelf tint, dispensed aliquot and solid renderer share the same appearance.
 CHEMICAL_DATABASE.forEach(applyStockAppearance);

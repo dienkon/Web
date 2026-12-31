@@ -1,5 +1,6 @@
 import { afterEach, expect, it } from 'vitest';
 import { createSodiumMotion, stepSodiumMotion } from '../src/science/sodiumMotion';
+import { spillSodiumBody } from '../src/vfx/geometry/spillSodium';
 import { sodiumContactRegime } from '../src/science/sodiumWater';
 import { useAppStore } from '../src/store/useAppStore';
 import { createStudioSample } from '../src/engine/studioProgram';
@@ -86,6 +87,11 @@ it('quick Studio sodium samples use the live contact engine and can be tested re
   await runContactScenario('contact', 'sodium_large');
   useAppStore.getState().tickSimulation(0.05);
   expect(useAppStore.getState().vessels.contact.isShattered).toBe(true);
+  expect(useAppStore.getState().reactionHistory[0]?.status).toBe('interrupted');
+  const residue = Object.values(useAppStore.getState().spills)[0];
+  expect(spillSodiumBody(residue, null).mass_g).toBeGreaterThan(0);
+  expect(spillSodiumBody(residue, null).intact).toBe(false);
+  expect(spillSodiumBody(stepSpillChemistry(residue, .05), null).intact).toBe(false);
   useAppStore.getState().replaceShatteredVessel('contact');
   await runContactScenario('contact', 'sodium_small');
   expect(useAppStore.getState().activeKinetics.contact.program?.id).toBe('na_h2o');

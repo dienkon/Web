@@ -1,3 +1,5 @@
+import { acidPeroxideCopper } from '../engine/benchPrograms';
+import { schoolDisplacements } from '../science/schoolDisplacements';
 import { resolveAutoExperiment } from '../../../shared/chemistry/auto-links.mjs';
 import React, { useEffect, useMemo, useState } from 'react';
 import { LibraryProgramLauncher, ReactionQuickStartPanel } from './ReactionQuickStartPanel';
@@ -32,9 +34,30 @@ type ReactionEntry = {
   } | null };
 };
 
+// Bench-only programs have no prerecorded demo or lesson protocol.
+const manualEntries: ReactionEntry[] = [acidPeroxideCopper, ...schoolDisplacements].map(program => {
+  const { chemistry, explain } = program;
+  return {
+    id: program.id,
+    title_vi: chemistry.species.filter(s => s.role === 'reactant').map(s => s.formula).join(' + '),
+    topic_vi: 'Kim loại · Tự thao tác',
+    equation: chemistry.equation,
+    runtime: 'bench',
+    protocolStatus: 'manual',
+    observation_vi: explain.observation_vi,
+    explanation_vi: explain.why_vi,
+    safety_vi: chemistry.warning_vi ?? 'Chỉ quan sát trên màn hình.',
+    quantityPolicy: 'Màu và tốc độ được minh họa định tính.',
+    conditions: { description_vi: program.id === 'cu_acid_peroxide'
+      ? 'Mô hình tỏa nhiệt, tốc độ phụ thuộc nhiệt độ và diện tích tiếp xúc. Chưa mô phỏng đầy đủ các khí và phản ứng phụ.'
+      : 'Giả định bề mặt kim loại sạch. Mô hình chưa dự báo mức tăng nhiệt.' },
+    steps: [], effects: {},
+  };
+});
+
 function searchText(value: string) {
   return value.trim().toLocaleLowerCase('vi').normalize('NFKD')
-    .replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/\s+/g, ' ');
+    .replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/\s*\+\s*/g, '+').replace(/\s+/g, ' ');
 }
 
 export default function ReactionLibraryPanel() {
@@ -53,7 +76,7 @@ export default function ReactionLibraryPanel() {
   useEffect(() => {
     let mounted = true;
     import('../data/curriculum/reactions.vi.json').then(module => {
-      if (mounted) setEntries(module.default.reactions as ReactionEntry[]);
+      if (mounted) setEntries([...manualEntries, ...module.default.reactions as ReactionEntry[]]);
     }).catch(() => { if (mounted) setError(true); });
     return () => { mounted = false; };
   }, [attempt]);
@@ -78,7 +101,7 @@ export default function ReactionLibraryPanel() {
   }, [selectedId]);
   const selected = entries.find(entry => entry.id === selectedId);
 
-  const links = useMemo(() => new Map(entries.map(entry => [entry.id,resolveAutoExperiment(entry.equation)])),[entries]);
+  const links = useMemo(() => new Map(entries.map(entry => [entry.id,entry.runtime === 'bench' ? undefined : resolveAutoExperiment(entry.equation)])),[entries]);
   const auto = selected && links.get(selected.id);
   return <>
     <div className="grid grid-cols-3 gap-1 rounded-xl bg-slate-100 p-1 text-xs" role="group" aria-label="Chọn thư viện phản ứng">
@@ -107,6 +130,7 @@ export default function ReactionLibraryPanel() {
           className="block w-full rounded-lg border border-slate-100 bg-slate-50 p-2.5 text-left hover:border-teal-500 hover:bg-teal-50">
           <span className="flex items-center justify-between gap-1 font-semibold text-slate-900">
             <span className="min-w-0 break-words">{entry.title_vi}</span>
+            {entry.runtime === 'bench' && <span className="shrink-0 rounded-full bg-teal-100 px-2 py-0.5 text-[10px] text-teal-900">Thao tác</span>}
             {links.get(entry.id) && <span className="shrink-0 rounded-full bg-cyan-100 px-2 py-0.5 text-[10px] text-cyan-900">▶ Tự động</span>}
           </span>
           <span className="mt-1 line-clamp-2 text-[11px] leading-relaxed text-slate-600">{entry.observation_vi || entry.topic_vi}</span>
@@ -130,7 +154,9 @@ export default function ReactionLibraryPanel() {
       <p>{selected.conditions.description_vi ?? [selected.conditions.medium, selected.conditions.catalyst,
         selected.conditions.minTemp_c !== undefined ? `Nhiệt độ tối thiểu trong mô hình: ${selected.conditions.minTemp_c} °C` : null].filter(Boolean).join(' · ')}</p>
       <p className="rounded border border-amber-200 bg-amber-50 p-2">{selected.safety_vi} {selected.quantityPolicy}</p>
-      <p className="text-slate-600">{selected.protocolStatus === 'qualitative_outline' ? 'Đề cương định tính: cần quy trình cụ thể của giáo viên để thực hành.' : 'Trình tự quan sát riêng cho phản ứng.'}</p>
+      {selected.runtime === 'bench' ? <p className="font-semibold text-teal-800">Thao tác trong phòng 3D · Chọn mẫu từ kho hóa chất.</p>
+        : <p className="text-slate-600">{selected.protocolStatus === 'qualitative_outline' ? 'Đề cương định tính: cần quy trình cụ thể của giáo viên để thực hành.' : 'Trình tự quan sát riêng cho phản ứng.'}</p>}
+      {selected.steps.length > 0 && <>
       <ol className="space-y-2">
         {selected.steps.map((item, index) => <li key={item.order} className={`rounded p-2 ${index === step ? 'bg-white ring-1 ring-teal-600' : 'bg-white/50'}`}>
           <button className="text-left" onClick={() => setStep(index)} aria-current={index === step ? 'step' : undefined}>
@@ -143,6 +169,7 @@ export default function ReactionLibraryPanel() {
         <span>Bước đọc {step + 1}/{selected.steps.length}</span>
         <button disabled={step === selected.steps.length - 1} onClick={() => setStep(value => value + 1)} className="rounded border bg-white px-2 py-1 disabled:opacity-40">Tiếp</button>
       </div>
+      </>}
       <p><strong>Quan sát: </strong>{selected.observation_vi}</p>
       <p><strong>Giải thích: </strong>{selected.explanation_vi}</p>
       {selected.observationGuide && <aside className="space-y-2 rounded border border-teal-200 bg-white p-3" aria-label="Diễn biến theo thời gian">

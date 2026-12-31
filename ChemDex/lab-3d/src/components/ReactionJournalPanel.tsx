@@ -19,6 +19,7 @@ import type { ReactionHistoryEntry } from '../types/chemistry';
 import { ChemicalEquationCard, ChemicalFormula } from './ChemicalEquationView';
 import { detectLiveChainedReactions } from '../engine/chainedReactions';
 import { getSubstanceScienceSummary } from '../data/reactionScienceData';
+import { isSodiumWaterReaction } from '../science/sodiumWater';
 import { uiText } from '../utils/uiText';
 
 interface ReactionEntryCardProps {
@@ -36,6 +37,7 @@ const ReactionEntryCard = React.memo(function ReactionEntryCard({
   const [selectedSpecies, setSelectedSpecies] = useState<string | null>(null);
   const vessel = useAppStore(state => state.vessels[entry.vesselId] ?? null);
   const kinetics = useAppStore(state => state.activeKinetics[entry.vesselId] ?? null);
+  const interruptedSodium = entry.status === 'interrupted' && isSodiumWaterReaction(entry.reactionId);
   const setSelectedVesselId = useAppStore(state => state.setSelectedVesselId);
 
   const isEn = language === 'en';
@@ -104,7 +106,7 @@ const ReactionEntryCard = React.memo(function ReactionEntryCard({
               </span>
             ) : (
               <span className="inline-flex items-center rounded-full bg-slate-200/80 px-1.5 py-0.5 text-[9.5px] font-semibold text-slate-600">
-                {t('Done', uiText('Hoàn tất'))}
+                {entry.status === 'interrupted' ? t('Glass broke', uiText('Bình đã vỡ')) : t('Done', uiText('Hoàn tất'))}
               </span>
             )}
             {entry.source === 'gas_tube' && (
@@ -139,7 +141,10 @@ const ReactionEntryCard = React.memo(function ReactionEntryCard({
           {/* Summary */}
           {entry.summary && (
             <p className="text-[11.5px] font-semibold text-slate-800 leading-relaxed bg-slate-50 rounded-lg px-2.5 py-2 border border-slate-200/70">
-              {entry.summary}
+              {interruptedSodium
+                ? t('The vessel broke during the reaction. Remaining material was transferred to the bench.',
+                  uiText('Bình vỡ khi Na phản ứng với nước. Phần chất còn lại đã tràn ra bàn.'))
+                : entry.summary}
             </p>
           )}
 
@@ -178,7 +183,9 @@ const ReactionEntryCard = React.memo(function ReactionEntryCard({
                 {t('Temp', uiText('Nhiệt độ'))}
               </div>
               <div className="font-mono font-bold mt-0.5">
-                {entry.tempBefore !== undefined && entry.tempAfter !== undefined
+                {entry.status === 'running' && vessel && entry.tempBefore !== undefined
+                  ? `${entry.tempBefore.toFixed(0)}→${vessel.temperature_c.toFixed(1)}°C`
+                  : entry.tempBefore !== undefined && entry.tempAfter !== undefined
                   ? `${entry.tempBefore.toFixed(0)}→${entry.tempAfter.toFixed(0)}°C`
                   : `${(vessel?.temperature_c ?? 25).toFixed(1)}°C`}
               </div>
@@ -187,7 +194,10 @@ const ReactionEntryCard = React.memo(function ReactionEntryCard({
             <div className="rounded-lg border border-slate-200 bg-slate-50 px-2 py-1.5 text-slate-800">
               <div className="text-[9px] uppercase tracking-wider text-slate-400 font-bold">pH</div>
               <div className="font-mono font-bold mt-0.5">
-                {entry.phBefore !== undefined && entry.phAfter !== undefined
+                {entry.reactionId === 'carbon_snake_sucrose' ? '—'
+                  : entry.status === 'running' && vessel && entry.phBefore !== undefined && Number.isFinite(vessel.ph)
+                  ? `${entry.phBefore.toFixed(1)}→${vessel.ph.toFixed(1)}`
+                  : entry.phBefore !== undefined && entry.phAfter !== undefined
                   ? `${entry.phBefore.toFixed(1)}→${entry.phAfter.toFixed(1)}`
                   : (vessel?.ph ?? 7).toFixed(1)}
               </div>
@@ -203,7 +213,7 @@ const ReactionEntryCard = React.memo(function ReactionEntryCard({
           )}
 
           {/* Real-world Observable Phenomena */}
-          {entry.observableChanges && (
+          {!interruptedSodium && entry.observableChanges && (
             <div className="space-y-1">
               <h4 className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
                 {t('Physical Phenomena', uiText('Hiện tượng quan sát được'))}

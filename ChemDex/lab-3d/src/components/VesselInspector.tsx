@@ -1,3 +1,4 @@
+import { freePrecipitateCohorts } from '../science/freePrecipitateCohorts';
 import { AluminumGelMeter } from './AluminumGelMeter';
 import { shardManager } from '../damage/Shards';
 import { ManualGasTest } from './GasProbeControls';
@@ -181,6 +182,7 @@ export function VesselInspector() {
     });
   };
 
+  const hasSuspension = vessel.hasPrecipitate && freePrecipitateCohorts(vessel).length > 0;
   return (
     <div className="space-y-3.5 animate-in fade-in duration-200">
       {/* Vessel Header Card */}
@@ -342,7 +344,7 @@ export function VesselInspector() {
 
       <AluminumGelMeter />
       {/* Physical State Tags (Precipitate, Gas, Fog, Fumes, Bumping, Pulverized) */}
-      {(vessel.hasPrecipitate || vessel.hasGas || vessel.isExplosion || vessel.isSuperheated || vessel.bumpingSurge || (vessel.condensationMist || 0) > 0.15 || (vessel.fumingIntensity || 0) > 0.2 || vessel.isPulverized) && (
+      {(hasSuspension || vessel.hasGas || vessel.isExplosion || vessel.isSuperheated || vessel.bumpingSurge || (vessel.condensationMist || 0) > 0.15 || (vessel.fumingIntensity || 0) > 0.2 || vessel.isPulverized) && (
         <div className="flex flex-wrap gap-1.5">
           {vessel.isSuperheated && (
             <span className="text-[10px] font-bold px-2 py-0.5 rounded-lg bg-red-50 text-red-800 border border-red-200 flex items-center gap-1 animate-pulse">
@@ -374,12 +376,22 @@ export function VesselInspector() {
               {t('Finely Pulverized', 'Đã nghiền mịn')}
             </span>
           )}
-          {vessel.hasPrecipitate && (
+          {hasSuspension && (
             <span className="text-[10px] font-semibold px-2 py-0.5 rounded-lg bg-amber-50 text-amber-800 border border-amber-200 flex items-center gap-1">
               <Sparkles size={11} className="text-amber-600" />
               {t('Precipitate', 'Kết tủa')}
             </span>
           )}
+          {hasSuspension && <button type="button"
+            title={t('Only while still and unheated. Does not speed up reactions.', 'Chỉ khi để yên và ngừng đun. Không tăng tốc phản ứng.')}
+            aria-pressed={!!vessel.settlingPreview}
+            onClick={() => useAppStore.setState(state=>{
+              const v=state.vessels[vessel.id];
+              return v ? {vessels:{...state.vessels,[v.id]:{...v,settlingPreview:!v.settlingPreview}}} : {};
+            })}
+            className="rounded-lg border border-teal-300 py-1 px-2 text-[11px] font-semibold text-teal-800 aria-pressed:bg-teal-100">
+            {vessel.settlingPreview ? t('Settling ×60 · reset','Lắng ×60 · về 1×') : t('Speed up settling ×60','Tua lắng ×60')}
+          </button>}
           {vessel.hasGas && (
             <span className="text-[10px] font-semibold px-2 py-0.5 rounded-lg bg-blue-50 text-blue-800 border border-blue-200 flex items-center gap-1">
               <span className="w-1.5 h-1.5 rounded-full bg-blue-500 animate-ping" />
@@ -573,13 +585,13 @@ export function VesselInspector() {
           >
             <span className="flex items-center gap-1.5">
               <Activity size={13} className="text-sky-600 shrink-0" />
-              <span>{t('Full PhysChem & VLE Parameters', 'Thông số Hóa lý & Nhiệt động Toàn diện')}</span>
+              <span>{t('Full PhysChem & VLE Parameters', 'Thông số hóa lý và nhiệt động')}</span>
             </span>
             {showUniversalParams ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
           </button>
           {showUniversalParams && (
             <div className="px-3 pb-3 pt-1.5 space-y-2 border-t border-sky-200/60 text-[10.5px]">
-              <div className="grid grid-cols-2 gap-x-3 gap-y-1">
+              <div className="grid grid-cols-1 divide-y divide-sky-200/50 text-xs [&>div]:gap-3 [&>div]:items-baseline [&>div]:py-1.5 [&>div>span:last-child]:text-right [&>div>span:last-child]:tabular-nums [&>div>span]:min-w-0 [&>div>span]:[overflow-wrap:anywhere]">
                 {universal.ph !== null && (
                   <>
                     <div className="flex justify-between">

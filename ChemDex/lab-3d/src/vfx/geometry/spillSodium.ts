@@ -37,5 +37,8 @@ export function spillSodiumBody(spill: SpillState, drop: SessileDropShape | null
   const density = liquidMass / Math.max(1e-12, spill.volume_ml);
   const centerY = Math.max(-shape.bottom * radius,
     wet ? surface - sodiumPelletWaterline(shape, SODIUM_DENSITY_G_ML / Math.max(1e-9, density)) * radius : 0);
-  return { mass_g, active, wet, melt, shape, radius, horizontalRadius, boundary, x, z, surface, centerY };
+  // Preserve contact and gas anchors while dispersed metal is consumed.
+  const intact = mass_g > 1e-10 && !contents.some(c => c.formula === 'Na' && c.fragmentedSodium)
+    && spill.sodiumContact?.regime !== 'disruptive';
+  return { intact, mass_g, active, wet, melt, shape, radius, horizontalRadius, boundary, x, z, surface, centerY };
 }

@@ -42,6 +42,7 @@ export interface Sample {
   mirror?: boolean;
   thin?: boolean;
   heat?: boolean;
+  porousChar?: boolean;
   compressed?: boolean;
   floating?: boolean;
 }
@@ -531,7 +532,7 @@ export const studies: Study[] = [
     [
       step('Đường trắng', { solid: 'white' }),
       step('Sẫm dần', { solid: 'brown' }),
-      step('Khối carbon xốp', { solid: 'black', heat: true }),
+      step('Khối carbon xốp', { solid: 'black', heat: true, porousChar: true }),
     ],
     'Đường bị tách nước, hỗn hợp nóng lên và trương phồng do hơi và khí. Có thể phát sinh SO₂ độc.',
     'carbon_snake_sucrose',

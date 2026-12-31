@@ -85,7 +85,7 @@ export const COMBUSTION_PYROTECHNIC_PROGRAMS: ReactionProgram[] = [
       }
     },
     explain: {
-      observation_vi: 'Mẩu natri nóng chảy vo tròn thành viên bi bạc lướt nhanh trên mặt nước, giải phóng H2 không màu, tạo NaOH. Chỉ thị phenolphthalein nếu có chuyển hồng; cháy vàng phụ thuộc điều kiện.',
+      observation_vi: 'Mẩu natri có thể nóng chảy thành giọt sáng màu, di chuyển trên mặt nước và giải phóng H₂. Dung dịch tạo thành chứa NaOH. Nếu có phenolphthalein, vùng kiềm chuyển hồng.',
       observation_en: 'Sodium melts into a silvery sphere skittering across surface, releasing colorless H2 and forming NaOH. Phenolphthalein turns pink if present; ignition is conditional.',
       why_vi: 'Nhiệt tỏa ra làm nóng chảy natri (nóng chảy ở 97.8 °C); khí thoát bất đối xứng góp phần làm viên Na di chuyển. Mô hình chuyển động là xấp xỉ định tính.',
       why_en: 'Reaction heat melts sodium into a sphere; asymmetric gas evolution contributes to motion. The recoil model is a qualitative approximation.'

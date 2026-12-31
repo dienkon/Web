@@ -496,6 +496,13 @@ export const SolidSubstanceMesh = React.memo(function SolidSubstanceMesh({
   const powder = morphology === 'POWDER' && !(preparedProfile && !pulverized && !product && (preparedProfile.polygon || preparedProfile.shape!=='block'));
   const grainTexture = useMemo(() => getNoiseTexture(128, 128), []);
   const color = new THREE.Color(material.color);
+  const sugar = substance.startsWith('C12H22O11') && vessel?.lastReactionId==='carbon_snake_sucrose';
+  if (sugar) {
+    const char = vessel.contents.reduce((sum,c)=>sum+(c.formula==='C' && c.phase==='s' ? c.mass_g : 0),0);
+    const converted = char / Math.max(1e-9,char+mass*.421);
+    color.lerp(new THREE.Color('#c4842a'),Math.min(1,converted*18));
+    color.lerp(new THREE.Color('#201714'),Math.min(1,Math.max(0,(converted-.055)*4)));
+  }
   if (powder) for (const attachment of staticAttachments) color.lerp(new THREE.Color(attachment.color), attachment.colorFraction);
   const customShape = vessel?.customSolidShapes?.[substance];
   const hasSlicedPolygon = !powder && Boolean(preparedProfile?.polygon && preparedProfile.cutEdges && preparedProfile.polygon.length >= 3);
@@ -653,7 +660,7 @@ export const SolidSubstanceMesh = React.memo(function SolidSubstanceMesh({
   if (!(sceneVolume > 0)) return null;
   return <group name={`stock-solid-${substance}`}>
     {powder && vessel?.stockMotion?.grains.some(p => p.formula === substance && p.mass_g > 0) && density
-      ? <ContactPowder vessel={vessel} formula={substance} mass_g={mass} density={density} color={material.color} />
+      ? <ContactPowder vessel={vessel} formula={substance} mass_g={mass} density={density} color={sugar ? '#'+color.getHexString() : material.color} />
       : powder && powderGeometry ? <mesh geometry={powderGeometry} raycast={NOOP_RAYCAST} renderOrder={3}>
       <meshStandardMaterial color={color} roughness={material.roughness} metalness={material.metalness}
         bumpMap={grainTexture} bumpScale={0.003} />

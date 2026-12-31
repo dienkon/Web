@@ -20,7 +20,11 @@ function DosageModalDialog({ pendingDispense, guidedAmount }: InnerProps) {
   const language = useAppStore(state => state.language);
   const activeTool = useAppStore(state => state.activeTool);
 
-  const { chemical, targetVesselId } = pendingDispense;
+  const { chemical: initialStock, targetVesselId } = pendingDispense;
+  const [chemical, chooseStock] = useState(initialStock === 'Cu' && !guidedAmount ? 'Cu (coil 1)' : initialStock);
+  const options = initialStock.startsWith('Cu (coil ') || ['Cu','Cu (turnings)'].includes(initialStock)
+    ? ['Cu (coil 1)','Cu (coil 2)','Cu (coil 3)','Cu (coil 4)','Cu (turnings)']
+    : ['Fe','Fe (nail)','Fe (filings)'].includes(initialStock) ? ['Fe','Fe (nail)','Fe (filings)'] : [];
   const chemDef = React.useMemo(() => getChemical(chemical), [chemical]);
 
   const isSolid = chemDef.type === 'solid';
@@ -29,6 +33,10 @@ function DosageModalDialog({ pendingDispense, guidedAmount }: InnerProps) {
   // Smart default measurement values based on chemical physical state (a real steel nail weighs ~4 g)
   const defaultAmount = chemical === 'Na' ? 0.1 : chemical === 'Fe (nail)' ? 4.0 : isSolid ? 2.0 : isGas ? 50 : (isIndicator ? 2 : 5);
   const [amount, setAmount] = useState<number>(guidedAmount ?? defaultAmount);
+  const massMin = chemical === 'Na' ? .05 : .01;
+  const massMax = chemical === 'Na' ? 2 : 10;
+  const invalidMass = isSolid && !guidedAmount && (!Number.isFinite(amount) || amount < massMin || amount > massMax
+    || Math.abs(amount*100-Math.round(amount*100))>1e-7);
   const plannedVolume_ml = isIndicator ? amount * NOMINAL_DROP_ML : amount;
   const dosePlan = liquidDosePlan(isSolid || isGas ? 0 : plannedVolume_ml);
   const gasMeta = React.useMemo(
@@ -40,7 +48,7 @@ function DosageModalDialog({ pendingDispense, guidedAmount }: InnerProps) {
 
   const [deliveryError, setDeliveryError] = useState('');
   const handleConfirm = React.useCallback(() => {
-    if (!Number.isFinite(amount) || amount <= 0) return;
+    if (invalidMass || !Number.isFinite(amount) || amount <= 0) return;
     const store = useAppStore.getState();
     const receiver = store.vessels[targetVesselId];
     if (receiver?.isSealed) {
@@ -66,7 +74,7 @@ function DosageModalDialog({ pendingDispense, guidedAmount }: InnerProps) {
     // Trigger pour animation (audio is synchronized precisely with spout exit & liquid impact)
     triggerPour(chemical, targetVesselId, isIndicator ? amount * NOMINAL_DROP_ML : amount);
     setPendingDispense(null);
-  }, [isGas, language, isSolid, chemical, targetVesselId, isIndicator, amount, triggerPour, setPendingDispense, activeTool, chemDef.color]);
+  }, [invalidMass, isGas, language, isSolid, chemical, targetVesselId, isIndicator, amount, triggerPour, setPendingDispense, activeTool, chemDef.color]);
 
   const confirmRef = React.useRef(handleConfirm);
   confirmRef.current = handleConfirm;
@@ -96,7 +104,7 @@ function DosageModalDialog({ pendingDispense, guidedAmount }: InnerProps) {
       onClick={() => setPendingDispense(null)}
     >
       <div data-tour="dose-dialog" data-dose-amount={amount}
-        className="w-full max-w-sm bg-white rounded-2xl shadow-2xl border border-slate-200 overflow-hidden animate-in zoom-in-95 duration-150"
+        className="w-full max-w-sm bg-white rounded-2xl shadow-2xl border border-slate-200 max-h-[92dvh] overflow-y-auto animate-in zoom-in-95 duration-150"
         onClick={e => e.stopPropagation()}
       >
         {/* Header with Smart Mode Badge */}
@@ -167,13 +175,33 @@ function DosageModalDialog({ pendingDispense, guidedAmount }: InnerProps) {
                 <span className="text-[10px] text-slate-400 font-medium">{t('Unit: Grams (g)', 'Đơn vị: Gam (g)')}</span>
               </div>
 
+              {!guidedAmount && options.length>0 && <label className="flex items-center gap-2 text-xs font-semibold">
+                {t('Form','Hình dạng')}
+                <select className="min-w-0 flex-1 rounded-lg border border-slate-300 p-2" value={chemical}
+                  onChange={e=>chooseStock(e.target.value)} data-testid="stock-form">
+                  {options.map(f=><option key={f} value={f}>{f.startsWith('Cu (coil ') ? t('Copper · '+f[9]+' turns','Cu · '+f[9]+' vòng')
+                    : f==='Fe (nail)' ? t('Iron nail','Đinh Fe')
+                    : f==='Fe (filings)' ? t('Iron filings','Mạt Fe')
+                    : f==='Fe' ? t('Iron powder','Bột Fe')
+                    : f==='Cu (turnings)' ? t('6 turnings','6 mảnh đồng')
+                    : t(getChemical(f).name_en,getChemical(f).name_vi)}</option>)}
+                </select>
+              </label>}
               {/* Digital Scale Readout Display */}
               <div className="bg-emerald-50/75 rounded-xl p-3.5 border border-emerald-200 text-center">
                 <span className="text-[9px] uppercase tracking-wider font-bold text-emerald-700 block mb-0.5">
                   {t('Digital Scale Readout', 'Chỉ Số Cân Điện Tử')}
                 </span>
                 <div className="font-mono text-3xl font-black text-emerald-800 tracking-wider">
-                  {amount.toFixed(2)} <span className="text-base text-emerald-600 font-normal">g</span>
+                  <input type="number" step={.01} min={massMin} max={massMax} inputMode="decimal"
+                    aria-label={t('Mass (g)','Khối lượng (g)')} aria-invalid={invalidMass}
+                    value={Number.isFinite(amount)?amount:''}
+                    onChange={e=>setAmount(e.currentTarget.valueAsNumber)}
+                    className="w-36 max-w-full border-b border-emerald-300 bg-transparent text-center" />
+                  <span className="text-base text-emerald-600 font-normal"> g</span>
+                  {invalidMass && <p role="alert" className="text-xs text-red-700">
+                    {massMin}–{massMax} g · {t('Step','Bước')} 0.01 g
+                  </p>}
                 </div>
               </div>
 
@@ -191,15 +219,13 @@ function DosageModalDialog({ pendingDispense, guidedAmount }: InnerProps) {
               <div className="space-y-1">
                 <input 
                   type="range" 
-                  min={chemical === 'Na' ? "0.05" : "0.1"}
-                  max={chemical === 'Na' ? "2.0" : "10.0"}
-                  step={chemical === 'Na' ? "0.05" : "0.1"}
-                  value={amount}
+                  min={massMin} max={massMax} step={.01}
+                  value={Number.isFinite(amount) ? amount : massMin}
                   onChange={e => setAmount(parseFloat(e.target.value))}
                   className="w-full h-2 rounded-lg appearance-none cursor-pointer accent-emerald-600 bg-slate-200"
                 />
                 <div className="flex justify-between text-[10px] text-slate-400 font-mono">
-                  <span>{chemical === 'Na' ? '0.05g' : '0.1g'}</span>
+                  <span>{chemical === 'Na' ? '0.05g' : '0.01g'}</span>
                   <span>{chemical === 'Na' ? '2.0g' : '10.0g'}</span>
                 </div>
               </div>
@@ -423,7 +449,7 @@ function DosageModalDialog({ pendingDispense, guidedAmount }: InnerProps) {
             <button
               type="button"
               onClick={handleConfirm}
-              data-tour="dose-confirm"
+              data-tour="dose-confirm" disabled={invalidMass}
               className={`flex-2 flex items-center justify-center gap-2 py-2.5 rounded-xl text-white text-xs font-bold shadow-md transition-all ${
                 isSolid 
                   ? 'bg-emerald-600 hover:bg-emerald-700 shadow-emerald-600/20'
@@ -437,7 +463,7 @@ function DosageModalDialog({ pendingDispense, guidedAmount }: InnerProps) {
               <Check size={16} />
               <span>
                 {isSolid 
-                    ? (activeTool === 'spatula' ? t(`Load ${amount.toFixed(1)}g on spatula`, `Lấy ${amount.toFixed(1)}g lên thìa`) : t(`Add ${amount.toFixed(1)}g to Vessel`, `Cân & Thêm ${amount.toFixed(1)}g`))
+                    ? invalidMass ? t('Check mass','Kiểm tra khối lượng') : (activeTool === 'spatula' ? t(`Load ${amount.toFixed(2)}g on spatula`, `Lấy ${amount.toFixed(2)}g lên thìa`) : t(`Add ${amount.toFixed(2)}g to Vessel`, `Cân & Thêm ${amount.toFixed(2)}g`))
                   : isGas
                   ? t(`Deliver ${Math.round(amount)} mL Gas`, `Dẫn ${Math.round(amount)} mL khí`)
                   : isIndicator
@@ -459,6 +485,6 @@ export function DosageModal({ guidedAmount }: { guidedAmount?: number }) {
   
   if (!pendingDispense) return null;
 
-  return <DosageModalDialog pendingDispense={pendingDispense} guidedAmount={guidedAmount} />;
+  return <DosageModalDialog key={pendingDispense.chemical+pendingDispense.targetVesselId} pendingDispense={pendingDispense} guidedAmount={guidedAmount} />;
 }
 

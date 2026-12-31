@@ -1,3 +1,4 @@
+import { schoolDisplacements } from '../science/schoolDisplacements';
 import { ALL_HANDCRAFTED_PROGRAMS, ION_GALLERY } from '../vfx/programs/library';
 
 import { availableInBulk, availableReagent } from '../science/reagentAvailability';
@@ -11,7 +12,7 @@ import type { VesselState } from '../types/chemistry';
 // Other lessons keep their own controller. No specimen is created here.
 const contact = new Set(
   `
-  white_p4_autoignite ethene_bromine ethyne_bromine glycine_naoh glycine_hcl phenol_bromine
+  cu_acid_peroxide white_p4_autoignite ethene_bromine ethyne_bromine glycine_naoh glycine_hcl phenol_bromine
   agi_na2s2o3 bino33_ki chemical_garden_cocl2 chemical_garden_cuso4
   fescn3_naf_bleach al_i2_water_catalyst carbon_snake_sucrose glycerol_cuoh2_complex
   ethanol_na_sandbox cl2_naoh h2s_cuso4 h2s_pbno32 h2s_agno3 so2_br2 so2_kmno4
@@ -21,6 +22,7 @@ const contact = new Set(
     .trim()
     .split(/\s+/),
 );
+for (const program of schoolDisplacements) contact.add(program.id);
 const thermal = new Set(
   `
   nahco3_heat nano2_nh4cl cu_conc_h2so4 si_naoh_h2 kclo3_decomp nh42cr2o7_volcano
@@ -48,7 +50,37 @@ export function endsWithGasPulse(p: ReactionProgram | undefined) {
 const thermalAnchors = new Set<string>();
 const index = new Map<string, ReactionProgram[]>();
 const molecular = (f: string) => identifySpecies(f).formula;
-for (const source of [...ALL_HANDCRAFTED_PROGRAMS, ...ION_GALLERY]) {
+// Net ionic approximation in aqueous acid. Chloride complexation and
+// competing peroxide decomposition are not resolved in this branch.
+export const acidPeroxideCopper: ReactionProgram = {
+  schema:'chemdex.program/1', id:'cu_acid_peroxide', provenance:'handcrafted',
+  chemistry:{
+    equation:'Cu(s) + 2HCl(aq) + H2O2(aq) -> CuCl2(aq) + 2H2O(l)',
+    ionic:'Cu + 2H+ + H2O2 -> Cu2+ + 2H2O',
+    species:[
+      {formula:'Cu',phase:'s',role:'reactant',coeff:1},
+      {formula:'HCl',phase:'aq',role:'reactant',coeff:2},
+      {formula:'H2O2',phase:'aq',role:'reactant',coeff:1},
+      {formula:'CuCl2',phase:'aq',role:'product',coeff:1,colorHex:'#46a9ba'},
+      {formula:'H2O',phase:'l',role:'product',coeff:2}
+    ],
+    // 2 H2O(l) + Cu2+(aq) - H2O2(aq), kJ per mole of reaction.
+    // 2 × (-285.83) + 64.77 - (-191.17), see docs/research/manual-materials.vi.md.
+    deltaH_kJ_per_mol: -315.72, deltaHReferenceTemperature_K:298.15,
+    kinetics:{model:'surface_limited',halfTime_s:24,stirSensitivity:.25},
+    hazards:['GHS05_corrosive'],
+    warning_vi:'Chỉ mô phỏng. Hệ acid và peroxide có thể sinh khí nguy hiểm. Không thử ngoài đời.',
+    warning_en:'Simulation only. Acidic peroxide can emit hazardous gases. Do not reproduce.'
+  },
+  visual:{duration_s:48,timeline:[],after:{liquidColor:'#46a9ba',liquidOpacity:.65,turbidity:0,solidsRemaining:[],gasesOffgassed:[]}},
+  explain:{
+    observation_vi:'Cu tan dần, dung dịch chuyển xanh và nhận nhiệt. Màu phụ thuộc nồng độ chloride.',
+    observation_en:'Copper dissolves gradually, producing a blue-green solution and heat.',
+    why_vi:'Peroxide oxi hóa Cu thành Cu²⁺ trong môi trường acid. HCl loãng riêng lẻ không cho hiệu ứng này.',
+    why_en:'Peroxide oxidises copper in acid. Dilute hydrochloric acid alone does not.'
+  },confidence:.7
+};
+for (const source of [acidPeroxideCopper, ...schoolDisplacements, ...ALL_HANDCRAFTED_PROGRAMS, ...ION_GALLERY]) {
   const { id, chemistry: c } = source;
   // Keep the existing chloride equilibrium and its calibrated NH3 follow-up.
   if (id === 'ion_agno3_kcl') continue;

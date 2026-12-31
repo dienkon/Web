@@ -1,9 +1,9 @@
 import * as THREE from 'three';
 import type { SolidMorphology } from '../types/chemistry';
 
-export function stockSolidChunkCount(morphology: SolidMorphology): number {
+export function stockSolidChunkCount(morphology: SolidMorphology, formula = ''): number {
   return morphology === 'NAIL' ? 1 : morphology === 'FOIL' ? 2 : morphology === 'RIBBON' ? 3
-    : morphology === 'TURNINGS' ? 12 : morphology === 'FILINGS' ? 48 : morphology === 'PELLET' ? 5
+    : morphology === 'TURNINGS' ? (formula.startsWith('Cu (coil ') ? 1 : formula === 'Cu (turnings)' ? 6 : 12) : morphology === 'FILINGS' ? 48 : morphology === 'PELLET' ? 5
     : morphology === 'POWDER' ? 28 : 22;
 }
 
@@ -99,17 +99,20 @@ export function createStockSolidGeometry(morphology: SolidMorphology, formula = 
     case 'RIBBON': g = ribbonGeometry(); break;
     case 'TURNINGS': {
       const wire = new THREE.Shape(); wire.absarc(0, 0, 0.06, 0, Math.PI * 2, false);
-      const path = new THREE.CatmullRomCurve3(Array.from({ length: 33 }, (_, i) => {
-        const angle = i / 32 * Math.PI * 1.8;
-        return new THREE.Vector3(Math.cos(angle) * 0.7, i / 32 * 0.25, Math.sin(angle) * 0.7);
+      const single = formula.startsWith('Cu (coil ');
+      const turns = single ? Number(formula.charAt(9)) : .9;
+      const segments = single ? turns*24 : 32;
+      const path = new THREE.CatmullRomCurve3(Array.from({ length: segments+1 }, (_, i) => {
+        const angle = i / segments * 2 * Math.PI * turns;
+        return new THREE.Vector3(Math.cos(angle) * 0.7, i / segments * 0.25 * (single ? turns : 1), Math.sin(angle) * 0.7);
       }));
-      g = new THREE.ExtrudeGeometry(wire, { extrudePath: path, steps: 32, curveSegments: 8, bevelEnabled: false });
+      g = new THREE.ExtrudeGeometry(wire, { extrudePath: path, steps: segments, curveSegments: single ? 5 : 8, bevelEnabled: false });
       g.computeBoundingBox();
       const center = g.boundingBox!.getCenter(new THREE.Vector3());
       g.translate(-center.x, -center.y, -center.z);
       // Same spaced stations and center transform used by ExtrudeGeometry.
       // The contact model keeps the coil's hole instead of convex-filling it.
-      g.userData.stockWire = { points: path.getSpacedPoints(32).map(point => point.sub(center)), radius: 0.06 };
+      g.userData.stockWire = { points: path.getSpacedPoints(segments).map(point => point.sub(center)), radius: 0.06 };
       break;
     }
     case 'FILINGS': g = new THREE.BoxGeometry(0.14, 0.23, 0.065); break;
@@ -148,6 +151,7 @@ export function createStockSolidGeometry(morphology: SolidMorphology, formula = 
     case 'GRANULES': g = new THREE.IcosahedronGeometry(0.65, 0); g.scale(1, 0.8, 0.9); break;
     default: g = new THREE.IcosahedronGeometry(0.6, 0); break;
   }
+  if(morphology==='TURNINGS' && formula.startsWith('Cu (coil ')) g.userData.dosePieces = stockSolidChunkCount(morphology,formula);
   const volume = geometryVolume(g);
   if (!(volume > 0)) { g.dispose(); throw new Error(`Invalid closed stock geometry: ${morphology}`); }
   const normalization = Math.cbrt(1 / volume);

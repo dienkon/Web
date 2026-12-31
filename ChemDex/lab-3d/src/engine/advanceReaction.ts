@@ -85,10 +85,24 @@ export function advanceReaction(kinetics: ActiveKineticsState, vessel: VesselSta
   const rate = kinetics.program?.chemistry.kinetics;
   const mixingFactor = stirring && (rate?.model === 'diffusion_limited' || rate?.model === 'surface_limited')
     ? 1 + (rate.stirSensitivity ?? 0) : 1;
+  // Classroom playback is condensed. For manual work keep long-running
+  // surface reactions visible. Relative rates are illustrative, not fitted.
+  let contactTime = dt * mixingFactor;
+  if (vessel.id !== 'auto_receiver' && !vessel.studioProgramId && !vessel.ironCopperPractice && !vessel.id.startsWith('lesson_vessel_')) {
+    switch (kinetics.program?.id) {
+      case 'fe_cuso4': case 'fe_cucl2': contactTime /= 4; break;
+      case 'cu_agno3': contactTime /= 9; break;
+      case 'al_cuso4': case 'zn_cuso4': contactTime /= 3; break;
+      case 'carbon_snake_sucrose': contactTime /= 2; break;
+      case 'cu_acid_peroxide':
+        contactTime *= Math.max(.25,Math.min(3, Math.pow(1.5,(vessel.temperature_c-25)/10)));
+        break;
+    }
+  }
   const candidate = !assessment.ready ? previous : kinetics.rateModel === 'metal_hcl'
     ? advanceMetalAcidProgress(kinetics, vessel, dt, stirring, contactFraction)
     : limited ? advanceHeatActivatedProgress(kinetics, vessel, dt * mixingFactor, contactFraction)
-    : advanceCatalyticProgress(kinetics, vessel, dt * mixingFactor, contactFraction);
+    : advanceCatalyticProgress(kinetics, vessel, contactTime, contactFraction);
   const baseline = kinetics.initialVesselBaseline, replayBase = kinetics.replayProgressBase ?? 0;
   const materialLimit = baseline && kinetics.materialStages ? aluminumStockProgressLimit(kinetics.materialStages, baseline, vessel)
     : baseline && kinetics.program ? programStockProgressLimit(kinetics.program, baseline, vessel) : 1;

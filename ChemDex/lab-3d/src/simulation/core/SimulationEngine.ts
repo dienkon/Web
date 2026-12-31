@@ -337,7 +337,7 @@ export class VesselSimulationManager {
       system.setParticleBudget(Math.floor(this.maxPrecipitateParticles / components.length)
         + (index < this.maxPrecipitateParticles % components.length ? 1 : 0));
       system.update(dt, {
-      settlingScale: options.settlingScale,
+      settlingScale: options.settlingScale ?? (vessel.settlingPreview && !agitation && !heatPower_W ? 60 : 1),
       temp_c: newTemp,
       ambientTemp_c,
       convectionFluidModel: fluid.convectionFluidModel,

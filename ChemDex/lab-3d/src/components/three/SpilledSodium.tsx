@@ -27,7 +27,7 @@ export function SpilledSodium({ spill, drop, airSpeed_m_s, contact }: { spill: S
       stepSodiumMotion(motion.current, dt, before.boundary, 0.6 + before.melt * 0.5);
     const body = spillSodiumBody(spill, drop, motion.current.x, motion.current.z, airSpeed_m_s);
     motion.current.x = body.x; motion.current.z = body.z;
-    mesh.current.visible = body.mass_g > 1e-10;
+    mesh.current.visible = body.intact;
     mesh.current.position.set(body.x, body.centerY, body.z);
     mesh.current.scale.setScalar(body.radius);
     if (body.active) mesh.current.rotation.y += dt * (1 + body.melt * 4);

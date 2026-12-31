@@ -3960,12 +3960,16 @@ export const useAppStore = create<AppState>((set, get) => {
         delete updatedDissolving[id];
 
         const spills = mergeWorkbenchSpill(s.spills, v.position, released.spill.volume_ml,
-          released.spill.substances, liquidColor, v.name, released.spill.mass_g, released.spill.contents, v.temperature_c, v.liquidOptics);
+          released.spill.substances, liquidColor, v.name, released.spill.mass_g,
+          kind === 'fragmentation' ? released.spill.contents.map(row =>
+            row.formula === 'Na' ? { ...row, fragmentedSodium: true } : row) : released.spill.contents,
+          v.temperature_c, v.liquidOptics);
         if ((released.spill.volume_ml > 0 || released.spill.mass_g > 0) && spills === s.spills) return s;
         committed = true;
         return { 
           vessels: updated,
           spills,
+          reactionHistory: completeVesselReactionHistory(s.reactionHistory, { ...v, isShattered: true }),
           inFlightPours: s.inFlightPours.map(p => p.stage === 'surface' && p.targetId === id ? detachSurfaceDrop(p, v) : p),
           activeKinetics: updatedKinetics,
           pendingReactions: updatedPending,

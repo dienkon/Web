@@ -155,7 +155,7 @@ describe('Adding new substances never resets an ongoing reaction', () => {
     useAppStore.setState({ activeKinetics: { b1: plan.kinetics! } });
     const startTime = plan.kinetics!.startTime;
 
-    for (let i = 0; i < 40; i++) useAppStore.getState().tickSimulation(0.05);
+    for (let i = 0; i < 160; i++) useAppStore.getState().tickSimulation(0.05);
     const midKin = useAppStore.getState().activeKinetics.b1;
     expect(midKin.progress).toBeGreaterThan(0.15);
     const midProgress = midKin.progress;

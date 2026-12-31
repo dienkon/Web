@@ -51,7 +51,7 @@ function supportY(profile: VesselProfile, radius: number) {
  * never passes through a narrow neck, shrinks to fit, or tumbles through glass.
  * The rigid-contact solver takes over at its first liquid/wall contact. */
 export function planSolidStockDose(vessel: VesselState, formula: string, amount_g: number): SolidStockDose | null {
-  const chemical = findChemical(formula), count = stockSolidChunkCount(getSolidMorphology(formula));
+  const chemical = findChemical(formula), count = stockSolidChunkCount(getSolidMorphology(formula), formula);
   if (chemical.type !== 'solid' || !(chemical.density! > 0) || !Number.isFinite(chemical.density)) return null;
   const scale = Math.cbrt(amount_g / chemical.density! / count) / CENTIMETERS_PER_SCENE_UNIT;
   return planSolidGeometryDose(vessel, geometryFor(formula), scale, amount_g, count);

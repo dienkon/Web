@@ -1,3 +1,5 @@
+import {charSurface} from './charSurface';
+import {carbonColumn} from '../../science/carbonColumn';
 import React, {useEffect, useMemo, useRef} from 'react';
 import {useFrame} from '@react-three/fiber';
 import * as THREE from 'three';
@@ -75,7 +77,7 @@ export function ColdLight({experiment:e}:{experiment:Pick<AutoExperiment,'sample
 // Render a coherent, porous product instead of a second scattering suspension.
 // Geometry is illustrative. Growth depends on inventory, never on frame count.
 export function PorousProduct({experiment:e}:{experiment:Pick<AutoExperiment,'sample'|'id'>}){
-  const {floorY,maximumRadius}=vesselInterior(e.sample.type);
+  const {floorY,maximumRadius,topY}=vesselInterior(e.sample.type);
   const width=Math.min(1,maximumRadius);
   const root=useRef<THREE.Group>(null);
   const garden=e.id.startsWith('chemical_garden_');
@@ -83,27 +85,28 @@ export function PorousProduct({experiment:e}:{experiment:Pick<AutoExperiment,'sa
   const volcano=e.id==='nh42cr2o7_volcano';
   const formula=garden?(copper?'CuSiO3':'CoSiO3'):volcano?'Cr2O3':'C';
   const forms=useMemo(()=>{
-    const count=garden?21:volcano?28:7;
+    if (!garden && !volcano) return [charSurface()];
+    const count=garden?21:28;
     return Array.from({length:count},(_,i)=>{
       const a=i*2.39996, r=Math.sqrt((i+.3)/count);
       const x=Math.sin(a)*r, z=Math.cos(a)*r;
       const points=Array.from({length:22},(_,j)=>{
         const f=j/21;
-        const drift=garden?.05:volcano?.025:.10;
-        const spread=garden?.22+f*.26:volcano?.37:.14;
+        const drift=garden?.05:.025;
+        const spread=garden?.22+f*.26:.37;
         return new THREE.Vector3(x*spread+drift*Math.sin(f*9+a)*f,
-          f*(volcano?.88-.57*r+.19*Math.sin(i*5.31):garden?.61+.31*Math.sin(i*5.31):1-.26*r),
+          f*(volcano?.88-.57*r+.19*Math.sin(i*5.31): .61+.31*Math.sin(i*5.31)),
           z*spread+drift*Math.cos(f*8+a)*f);
       });
       const path=new THREE.CatmullRomCurve3(points);
-      const geometry=new THREE.TubeGeometry(path,36,garden?.024+.012*(i%4)/3:volcano?.114:.089,10,false);
+      const geometry=new THREE.TubeGeometry(path,36,garden?.024+.012*(i%4)/3:.114,10,false);
       const positions=geometry.getAttribute('position');
       for(let j=0;j<positions.count;j++){
         const v=new THREE.Vector3().fromBufferAttribute(positions,j);
         const f=Math.floor(j/11)/36, center=path.getPointAt(f);
         // Vary by position so adjacent rings do not form horizontal ridges.
         const noise=Math.sin(v.x*93+v.z*64+v.y*67+a)*Math.cos(v.z*129-v.y*37);
-        const cap=volcano?Math.min(1,Math.sqrt((1-f)*6)):1;
+        const cap=garden?1:Math.min(1,Math.sqrt((1-f)*(volcano?6:12)));
         const offset=volcano ? .043*noise*Math.min(1,f*8,cap) : 0;
         v.sub(center).multiplyScalar((1+(volcano?.35:.2)*noise)*cap).add(center);
         v.y+=offset;
@@ -119,7 +122,12 @@ export function PorousProduct({experiment:e}:{experiment:Pick<AutoExperiment,'sa
     let mass=0;
     for(const c of e.sample.contents)if(c.formula===formula && c.phase==='s' && (!c.location||c.location==='bulk'))mass+=c.mass_g;
     root.current.visible=mass>1e-7;
-    const height=garden?Math.max(0,vesselLiquidSurfaceY(e.sample)-floorY-.02):volcano?.5:1.75;
+    if (!garden && !volcano) {
+      const foam = carbonColumn(mass, e.sample.capacity_ml, maximumRadius, topY-floorY);
+      root.current.scale.set(foam.radius/.235,foam.height,foam.radius/.235);
+      return;
+    }
+    const height=garden?Math.max(0,vesselLiquidSurfaceY(e.sample)-floorY-.02):.5;
     const growth=Math.min(1,Math.cbrt(mass/(volcano?.152:.14)));
     root.current.scale.set(width*growth,height*growth,width*growth);
   });
@@ -130,7 +138,7 @@ export function PorousProduct({experiment:e}:{experiment:Pick<AutoExperiment,'sa
       <meshStandardMaterial roughness={1} color={garden?(copper?'#175d77':'#523984'):volcano?'#2f482b':'#151417'}/>
     </mesh>
     {forms.map((geometry,i)=><mesh key={i} geometry={geometry} renderOrder={garden ? 4 : 1}>
-      <meshStandardMaterial color={garden?(copper?'#008eae':'#7656b0'):volcano?['#45713c','#385c30','#4a6839'][i%3]:'#252326'}
+      <meshStandardMaterial color={garden?(copper?'#008eae':'#7656b0'):volcano?['#45713c','#385c30','#4a6839'][i%3]:'#ffffff'} vertexColors={!garden && !volcano}
         roughness={.92} side={THREE.DoubleSide} transparent={garden} opacity={garden ? .86 : 1}/>
     </mesh>)}
   </group>;

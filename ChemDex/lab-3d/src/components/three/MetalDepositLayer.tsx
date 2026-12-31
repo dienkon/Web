@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import type { VesselState } from '../../types/chemistry';
-import { attachedMetalMassForCarrier, DEPOSIT_DENSITY_G_ML, metalSurfaceAppearances, unresolvedMetalMassForSubstrate } from '../../science/metalSurfaceAppearance';
+import { platedNailScale, attachedMetalMassForCarrier, DEPOSIT_DENSITY_G_ML, metalSurfaceAppearances, unresolvedMetalMassForSubstrate } from '../../science/metalSurfaceAppearance';
 import { DEPOSIT_AGGREGATES_PER_CARRIER, metalDepositAnchors, metalDepositPlacementInto, type MetalDepositAnchor } from '../../science/metalDepositGeometry';
 import { resolveMetalDepositSpec, type MetalDepositHabit } from '../../science/metalDepositMorphology';
 import { copperBathMask, silverFringe } from '../../science/benchObservation';
@@ -734,7 +734,7 @@ function MetalDepositLayer({ substrate, product, readFrame, capacity }: {
     // Update material reflectance & fresh->mature color per reaction morphology
     const mat = matRef.current;
     if (mat) {
-      const coverage = Math.min(1, Math.pow(totalMass / Math.max(0.012, coating.substrateMass_g * 0.035), 0.45));
+      const coverage = 1-Math.exp(-totalMass/Math.max(.018,coating.substrateMass_g*.028));
       _colorFresh.set(spec.aggregateColorFresh);
       _colorMature.set(spec.aggregateColorMature);
       mat.color.copy(_colorFresh).lerp(_colorMature, coverage * 0.78);
@@ -860,6 +860,8 @@ export function ConformalPlatingSheath({ substrate, readFrame, capacity }: {
     const tex = getPlatingTextureSet();
     return new THREE.MeshStandardMaterial({
       color: '#d65a31',
+      transparent: true,
+      depthWrite: false,
       map: tex.colorMap,
       bumpMap: tex.bumpMap,
       bumpScale: 0.14,
@@ -972,7 +974,9 @@ export function ConformalPlatingSheath({ substrate, readFrame, capacity }: {
       return;
     }
 
-    const coverage = Math.min(1, Math.pow(totalPlated / Math.max(0.012, conformal.substrateMass_g * 0.035), 0.42));
+    // A trace deposit must not instantly repaint the entire wet portion.
+    const coverage = 1-Math.exp(-totalPlated/Math.max(.018,conformal.substrateMass_g*.028));
+    sheathMaterial.opacity = coverage;
     _colorFresh.set(spec.sheathColorFresh);
     _colorMature.set(spec.sheathColorMature);
     sheathMaterial.color.copy(_colorFresh).lerp(_colorMature, coverage * 0.75);
@@ -1005,11 +1009,13 @@ export function ConformalPlatingSheath({ substrate, readFrame, capacity }: {
       Math.round(coverage * 24),
       Math.round(waterline * 100),
     ];
+    const platedNail = substrate === 'Fe (nail)' && conformal.product === 'Cu';
     const activeIndices: number[] = [];
     for (let i = 0; i < carriers.length && activeIndices.length < capacity; i++) {
       if (!(masses[i] > 1e-10)) continue;
       const e = carriers[i].matrix.elements;
       sigParts.push(`${i}:${Math.round(e[12] * 200)}:${Math.round(e[13] * 200)}:${Math.round(e[14] * 200)}:${Math.round(e[5] * 80)}`);
+      if (platedNail) sigParts.push(String(Math.round(masses[i] * 1000)));
       activeIndices.push(i);
     }
 
@@ -1030,7 +1036,9 @@ export function ConformalPlatingSheath({ substrate, readFrame, capacity }: {
     for (let k = 0; k < activeIndices.length; k++) {
       const idx = activeIndices[k];
       carriers[idx].matrix.decompose(_sheathPos, _sheathQuat, _sheathScale);
-      _sheathScale.multiplyScalar(growScale);
+      const grain = platedNail && carriers[idx].id
+        ? vessel.stockMotion?.grains.find(p => p.id === carriers[idx].id) : undefined;
+      _sheathScale.multiplyScalar(grain ? platedNailScale(grain.mass_g, masses[idx]) : growScale);
       activeMatrices.push(new THREE.Matrix4().compose(_sheathPos, _sheathQuat, _sheathScale));
     }
 

@@ -114,7 +114,11 @@ export function PrecipitateParticleLayer({ vesselId, formula, cohortKey = formul
         scratch.euler.set(p.brownianSeed, p.brownianSeed * 2.4, p.brownianSeed * 0.7);
         scratch.quaternion.setFromEuler(scratch.euler);
       }
-      const boundRadius = readablePrecipitateRadius(p, liveSystem.profile, liveSystem.renderBounds, readable);
+      const displayRadius = readablePrecipitateRadius(p, liveSystem.profile, liveSystem.renderBounds, readable);
+      // A parcel can represent thousands of crystals. Keep its glyph small in
+      // narrow tubes without changing sedimentation, turbidity or mass.
+      const boundRadius = liveHabit === 'crystal_plate' || liveSystem.profile.morphology === 'crystalline'
+        ? Math.min(displayRadius, .011 * Math.min(1, liveSystem.renderBounds?.radius ?? 1)) : displayRadius;
       if (liveHabit === 'gel' || liveHabit === 'floc' || liveHabit === 'curd') {
         const s = p.brownianSeed;
         const sx = 0.70 + 0.30 * Math.abs(Math.sin(s * 1.3));

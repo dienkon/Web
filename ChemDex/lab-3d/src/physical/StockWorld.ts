@@ -55,7 +55,7 @@ const convexChange = (before: RAPIER.ColliderDesc, after: RAPIER.ColliderDesc) =
   return maximum / S;
 };
 type Grain = { body: RAPIER.RigidBody; colliders: RAPIER.Collider[]; owner: string; pose: StockGrainPose; group: StockGroupInput; escaped: boolean;
-  carried: boolean; coating: { mass_g: number; volume_ml: number }; volume_m3: number; collisionShapes: GrainShape[] };
+  carried: boolean; coating: { mass_g: number; volume_ml: number }; volume_m3: number; hullVolume_m3: number; collisionShapes: GrainShape[] };
 let initialized: Promise<void> | undefined;
 
 /** Lowest signed offset (m) of a grain's finite mesh relative to its center along a unit world axis. */
@@ -221,7 +221,7 @@ export class StockWorld {
       .setFriction(group.powder ? 0.55 : 0.42).setRestitution(group.powder ? 0.06 : 0.22), body));
     const pose: StockGrainPose = { id, formula: group.formula, mass_g, scale_m: scale, position_m, rotation,
       velocity_m_s, angularVelocity_rad_s, sleeping: false, powder: group.powder };
-    this.grains.set(id, { body, colliders, owner, group, pose, escaped: false, carried: false, coating, volume_m3, collisionShapes: descriptors });
+    this.grains.set(id, { body, colliders, owner, group, pose, escaped: false, carried: false, coating, volume_m3, hullVolume_m3: volume_m3, collisionShapes: descriptors });
     const suffix = Number(id.split(':').at(-1)); if (Number.isSafeInteger(suffix)) this.sequence = Math.max(this.sequence, suffix);
   }
   private resize(g: Grain, group: StockGroupInput, mass_g: number) {
@@ -289,8 +289,10 @@ export class StockWorld {
       const coating = group.carrierCoatings?.[g.pose.id] ?? { mass_g: 0, volume_ml: 0 };
       const coreVolume = mass_g / 1000 / group.density_kg_m3;
       const volume_m3 = coreVolume + coating.volume_ml * 1e-6;
-      const relVolDiff = Math.abs(volume_m3 - g.volume_m3) / Math.max(1e-15, g.volume_m3);
-      if (relVolDiff <= 0.015) {
+      // Compare with the last BUILT hull. Comparing consecutive ledger deltas
+      // kept the initial collision shape forever at high frame rates.
+      const relVolDiff = Math.abs(volume_m3 - g.hullVolume_m3) / Math.max(1e-15, g.hullVolume_m3);
+      if (relVolDiff <= (group.formula === 'Fe (nail)' ? .003 : .015)) {
         // Keep Rapier rigid body & resting contacts alive across micro-steps of reaction consumption/plating.
         g.colliders[0].setMass((mass_g + coating.mass_g) / 1000);
         g.body.recomputeMassPropertiesFromColliders();

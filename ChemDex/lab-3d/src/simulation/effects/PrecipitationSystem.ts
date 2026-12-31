@@ -709,7 +709,7 @@ export class PrecipitationSystem {
       p.vy += (netVy - p.vy) * fullResp.relaxation;
       p.vz += (netVz - p.vz) * fullResp.relaxation;
       const localSpeed = Math.hypot(p.vx, p.vy, p.vz);
-      const tumbleRate = Math.min(3.2, localSpeed * 6.5 + stirring * 1.8 + (crystalline ? 0.55 : 0));
+      const tumbleRate = Math.min(3.2, localSpeed * (crystalline ? 4 : 6.5) + stirring * 1.8);
       p.tumblePhase = (p.tumblePhase ?? 0) + particleDt * tumbleRate;
 
       // Check if reached floor sediment bed

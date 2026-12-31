@@ -349,7 +349,7 @@ function LeftSidebar({ activeTab, setActiveTab, guidedStep, onOpenTitration }: {
                           ? selected.id
                           : Object.values(st.vessels).find(v => !stockReceiverProblem(v, chem.type))?.id;
                         if (target) {
-                          st.triggerPour(chem.formula, target, quickAmount);
+                          st.triggerPour(chem.formula==='Cu' ? 'Cu (coil 1)' : chem.formula, target, quickAmount);
                         }
                       }}
                       className={`inline-flex items-center gap-0.5 px-2 py-1 rounded-lg text-[10px] font-semibold transition-all cursor-pointer ${

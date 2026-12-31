@@ -74,6 +74,7 @@ export function upsertReactionHistoryEntry(
   const recentIdx = history.findIndex(entry =>
     entry.vesselId === vesselAfter.id
     && normalizeReactionKey(entry.reactionId, entry.equation) === key
+    && entry.status !== 'interrupted'
     && (entry.status === 'running' || (now - entry.timestamp < 2500 && source === entry.source))
   );
 
@@ -147,12 +148,12 @@ export function completeVesselReactionHistory(
   let changed = false;
   const targetKey = reactionId ? normalizeReactionKey(reactionId, undefined) : null;
   const next = history.map(entry => {
-    if (entry.vesselId !== vessel.id || entry.status === 'completed') return entry;
+    if (entry.vesselId !== vessel.id || entry.status !== 'running') return entry;
     if (targetKey && normalizeReactionKey(entry.reactionId, entry.equation) !== targetKey) return entry;
     changed = true;
     return {
       ...entry,
-      status: 'completed' as const,
+      status: vessel.isShattered ? 'interrupted' as const : 'completed' as const,
       phAfter: Number.isFinite(vessel.ph) ? Math.round(vessel.ph * 100) / 100 : entry.phAfter,
       tempAfter: Number.isFinite(vessel.temperature_c) ? Math.round(vessel.temperature_c * 10) / 10 : entry.tempAfter,
       hasPrecipitate: entry.hasPrecipitate || !!vessel.hasPrecipitate,
