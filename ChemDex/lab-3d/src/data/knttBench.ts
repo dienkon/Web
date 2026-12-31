@@ -9,7 +9,9 @@ export interface BenchExperiment {
   equation: string;
   portions: Portion[];
   observe: string;
+  conductivity?: boolean;
   heat?: number;
+  electrolyte?: 'CuSO4' | 'CuCl2';
   activation?: 'kmno4_thermal' | 'fe_s_combination' | 's_oxygen';
 }
 const plate = (
@@ -31,11 +33,11 @@ const silver: Portion[] = [
   ['NH3 (aq)', 3],
 ];
 const nail: Portion[] = [
-  ['CuSO4', 10],
+  ['CuSO4 (0.1 M)', 30],
   ['Fe (nail)', 0.5],
 ];
-const iron = 'Fe + CuSO₄ → FeSO₄ + Cu';
-const coating = 'Theo dõi lớp đồng đỏ nâu trên phần đinh ngập trong dung dịch và màu xanh nhạt dần.';
+const iron = 'Fe(s) + CuSO₄(aq) → FeSO₄(aq) + Cu(s)';
+const coating = 'Theo dõi lớp Cu đỏ nâu trên phần đinh ngập trong dung dịch và màu xanh nhạt dần.';
 const zinc = 'Zn + H₂SO₄ → ZnSO₄ + H₂↑';
 const zincBath: Portion[] = [
   ['H2SO4 (dil)', 5],
@@ -48,6 +50,25 @@ const haloform: Portion[] = [
 ];
 const yellow = 'Quan sát màu iodine giảm và kết tủa CHI₃ vàng nhạt.';
 const starch = 'Theo dõi màu xanh tím của phức iodine với hồ tinh bột.';
+function conductivity(
+  grade: Grade,
+  page: number,
+  title: string,
+  equation: string,
+  portions: Portion[],
+  observe: string,
+): BenchExperiment {
+  return { ...plate(grade, page, 'Dẫn điện · ' + title, equation, portions, observe), conductivity: true };
+}
+const drySalt = (grade: Grade, page: number) =>
+  conductivity(
+    grade,
+    page,
+    'muối khan',
+    'NaCl(s)',
+    [['NaCl', 2]],
+    'Các ion bị giữ trong mạng tinh thể. Thử đèn rồi thêm nước để kiểm tra lại.',
+  );
 export const benchExperiments: BenchExperiment[] = [
   plate(
     10,
@@ -59,6 +80,22 @@ export const benchExperiments: BenchExperiment[] = [
       ['Cl2', 2],
     ],
     'Iodine làm dung dịch ngả nâu.',
+  ),
+  plate(
+    10,
+    38,
+    'Na trong nước · so với Mg',
+    '2Na(s) + 2H₂O(l) → 2NaOH(aq) + H₂(g)↑',
+    [['H2O', 30], indicator, ['Na', 0.05]],
+    'Quan sát chuyển động trên mặt nước, bọt khí và vệt hồng. Chỉ dùng trong mô phỏng.',
+  ),
+  plate(
+    10,
+    38,
+    'Mg trong nước nguội · đối chứng',
+    'Mg + H₂O · rất chậm ở nhiệt độ thường',
+    [['H2O', 20], indicator, ['Mg', 0.05]],
+    'So với Na trong nước. Trong khoảng quan sát ngắn, Mg hầu như không sủi bọt.',
   ),
   plate(
     10,
@@ -96,15 +133,35 @@ export const benchExperiments: BenchExperiment[] = [
     ],
     'Thêm acid từng phần. Khi carbonate còn dư có thể tạo bicarbonate trước khi thấy bọt.',
   ),
-  plate(10, 73, 'Sắt đẩy đồng', iron, nail, coating),
+  conductivity(
+    10,
+    54,
+    'nước đường',
+    'C₁₂H₂₂O₁₁(aq)',
+    [['C12H22O11', 20]],
+    'Saccharose tan ở dạng phân tử. Đèn tắt.',
+  ),
+  drySalt(10, 54),
+  conductivity(
+    10,
+    54,
+    'nước muối bão hòa',
+    'NaCl(s) ⇌ Na⁺(aq) + Cl⁻(aq)',
+    [
+      ['H2O', 10],
+      ['NaCl', 4],
+    ],
+    'Chờ hòa tan, có thể khuấy. Ion trong dung dịch dẫn điện dù còn muối dưới đáy.',
+  ),
+  plate(10, 73, 'Fe đẩy Cu khỏi dung dịch CuSO₄', iron, nail, coating),
   plate(
     10,
     73,
-    'Sắt trong acid loãng',
-    'Fe + H₂SO₄ → FeSO₄ + H₂↑',
+    'Đinh Fe trong acid loãng',
+    'Fe(s) + H₂SO₄(aq) → FeSO₄(aq) + H₂(g)↑',
     [
       ['H2SO4 (dil)', 6],
-      ['Fe', 0.08],
+      ['Fe (nail)', 0.5],
     ],
     'Quan sát bọt khí quanh sắt.',
   ),
@@ -168,6 +225,17 @@ export const benchExperiments: BenchExperiment[] = [
   plate(
     10,
     99,
+    'H₂O₂ · đối chứng không xúc tác',
+    '2H₂O₂ → 2H₂O + O₂↑ (rất chậm)',
+    [
+      ['H2O', 15],
+      ['H2O2 (30%)', 0.5],
+    ],
+    'Trong thời gian quan sát ngắn, so lượng bọt với cốc có MnO₂.',
+  ),
+  plate(
+    10,
+    99,
     'Phân huỷ H₂O₂ với MnO₂',
     '2H₂O₂ → 2H₂O + O₂↑',
     [
@@ -178,6 +246,15 @@ export const benchExperiments: BenchExperiment[] = [
     'So lượng bọt trước và sau khi thêm xúc tác đen.',
   ),
   plate(10, 102, 'Kẽm trong sulfuric acid', zinc, zincBath, 'Quan sát H₂ thoát ra trên bề mặt kẽm.'),
+  plate(
+    10,
+    107,
+    'Sự thăng hoa của iodine',
+    'I₂(s) ⇌ I₂(g)',
+    [['I2 (solid)', 0.1]],
+    'Quan sát sự chuyển pha khi làm ấm. Tắt bếp để mẫu nguội.',
+    70,
+  ),
   plate(
     10,
     110,
@@ -263,6 +340,16 @@ export const benchExperiments: BenchExperiment[] = [
     [['CH3COONa (0.5 M)', 10], indicator, ['CH3COOH (dil)', 1]],
     'Theo dõi màu hồng khi thêm acid.',
   ),
+  conductivity(11, 16, 'nước tinh khiết', 'H₂O(l)', [['H2O', 20]], 'Lượng ion rất nhỏ, đèn không sáng rõ.'),
+  drySalt(11, 16),
+  conductivity(
+    11,
+    16,
+    'nước muối',
+    'NaCl(aq) → Na⁺(aq) + Cl⁻(aq)',
+    [['NaCl (aq)', 20]],
+    'Ion chuyển động trong dung dịch làm đèn sáng.',
+  ),
   plate(
     11,
     25,
@@ -317,6 +404,28 @@ export const benchExperiments: BenchExperiment[] = [
       ['BaCl2', 3],
     ],
     'Kết tủa trắng xuất hiện ở vùng tiếp xúc.',
+  ),
+  plate(
+    11,
+    86,
+    'Hexane và nước bromine · giai đoạn phân lớp',
+    'Br₂(aq) ⇌ Br₂ (trong hexane)',
+    [
+      ['Hexane', 5],
+      ['Br2', 5],
+    ],
+    'Quan sát hai lớp và sự phân bố bromine khi khuấy ở nhiệt độ phòng, trong tối. Phần này chỉ mô phỏng sự chiết.',
+  ),
+  plate(
+    11,
+    88,
+    'Hexane và thuốc tím',
+    'C₆H₁₄ + KMnO₄ (aq) · ở nhiệt độ phòng',
+    [
+      ['Hexane', 5],
+      ['KMnO4', 3],
+    ],
+    'Sau khi để yên, lớp hexane không màu ở trên. Lớp nước phía dưới giữ màu tím.',
   ),
   plate(
     11,
@@ -389,6 +498,28 @@ export const benchExperiments: BenchExperiment[] = [
     'CH₃CHO + 3I₂ + 4NaOH → CHI₃↓ + HCOONa + 3NaI + 3H₂O',
     [...haloform, ['CH3CHO', 0.5]],
     yellow,
+  ),
+  plate(
+    11,
+    149,
+    'Acetic acid và quỳ tím',
+    'CH₃COOH + H₂O ⇌ CH₃COO⁻ + H₃O⁺',
+    [
+      ['CH3COOH (dil)', 4],
+      ['Litmus', 0.1],
+    ],
+    'Dung dịch quỳ chuyển đỏ. Dùng quỳ dạng dung dịch trên bàn.',
+  ),
+  plate(
+    11,
+    149,
+    'Acetic acid và magnesium',
+    '2CH₃COOH + Mg → (CH₃COO)₂Mg + H₂↑',
+    [
+      ['CH3COOH (dil)', 6],
+      ['Mg', 0.025],
+    ],
+    'Magnesium tan dần, giải phóng khí hydrogen.',
   ),
   plate(
     11,
@@ -502,8 +633,40 @@ export const benchExperiments: BenchExperiment[] = [
     ],
     'Đồng bám lên kẽm, dung dịch xanh nhạt dần.',
   ),
+  {
+    ...plate(
+      12,
+      79,
+      'Điện phân CuCl₂ · điện cực trơ',
+      'CuCl₂(aq) → Cu(s) + Cl₂(g)',
+      [['CuCl2', 30]],
+      'Tại cực dương, 2Cl⁻ → Cl₂ + 2e⁻. Đồng bám cực âm, chlorine thoát ở cực dương. Chỉ mô phỏng.',
+    ),
+    electrolyte: 'CuCl2',
+  },
+  {
+    ...plate(
+      12,
+      80,
+      'Điện phân CuSO₄ · điện cực trơ',
+      '2CuSO₄(aq) + 2H₂O(l) → 2Cu(s) + O₂(g) + 2H₂SO₄(aq)',
+      [['CuSO4', 30]],
+      'Cực âm bám đồng, cực dương có bọt oxygen. Cốc chung thay cho ống chữ U, điện cực trơ lý tưởng.',
+    ),
+    electrolyte: 'CuSO4',
+  },
   plate(12, 92, 'Kẽm và acid loãng', zinc, zincBath, 'Theo dõi bọt H₂ trên bề mặt kim loại.'),
-  plate(12, 93, 'Đinh sắt và CuSO₄', iron, nail, coating),
+  plate(
+    12,
+    93,
+    'Đinh Fe và CuSO₄',
+    iron,
+    [
+      ['Fe (nail)', 0.5],
+      ['CuSO4 (1 M)', 3],
+    ],
+    coating,
+  ),
   ...['Ca', 'Ba'].flatMap((x) =>
     ['Cu', 'Na2'].map((salt, i) =>
       plate(

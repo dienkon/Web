@@ -1,3 +1,5 @@
+import { connectCell, indicatorLamp } from "../src/engine/schoolCell";
+import { separatedLayers } from "../src/science/liquidLayers";
 import { beforeEach, expect, it } from "vitest";
 import { useAppStore } from "../src/store/useAppStore";
 import { bulkMoles } from "../src/science/benchObservation";
@@ -89,7 +91,63 @@ it.each(benchExperiments)(
     expect(
       s.contents.every((c) => c.moles >= 0 && Number.isFinite(c.moles)),
     ).toBe(true);
-    if (row.title.startsWith("Cu trong HCl")) {
+    if (row.conductivity) {
+      expect(indicatorLamp(s)).toBe(row.title.includes("nước muối"));
+      if (row.title.includes("muối khan")) {
+        await dose("H2O", 20);
+        expect(indicatorLamp(sample())).toBe(true);
+      }
+    } else if (row.electrolyte) {
+      const connected = connectCell(s, row.electrolyte);
+      expect(connected).toBeTruthy();
+      useAppStore.setState((state) => ({
+        vessels: { ...state.vessels, [id]: connected! },
+      }));
+      wait(10);
+      const after = sample(),
+        cell = after.schoolCell!;
+      expect(after.liquidColor).not.toBe("#f8fafc");
+      expect(cell.charge_C).toBeCloseTo(5, 5);
+      expect(cell.copper_g).toBeCloseTo((5 * 63.546) / (2 * 96485.33212), 8);
+      expect(cell.gas_mol).toBeCloseTo(
+        5 / ((row.electrolyte === "CuSO4" ? 4 : 2) * 96485.33212),
+        9,
+      );
+      const gas = row.electrolyte === "CuSO4" ? "O2" : "Cl2";
+      expect(
+        after.mass_g + cell.copper_g + after.escapedGas_g![gas],
+      ).toBeCloseTo(s.mass_g, 5);
+      useAppStore.setState((state) => ({
+        vessels: {
+          ...state.vessels,
+          [id]: { ...after, schoolCell: { ...cell, current_A: 0 } },
+        },
+      }));
+      wait(2);
+      expect(sample().schoolCell?.charge_C).toBe(cell.charge_C);
+    } else if (row.page === 107) {
+      expect(s.escapedGas_g?.I2).toBeCloseTo(0.1, 4);
+      expect(mol("I2 (solid)")).toBeLessThan(1e-8);
+    } else if (row.page === 86) {
+      expect(separatedLayers(s).lower).toBe("aqueous");
+      expect(
+        s.contents.some(
+          (c) =>
+            c.liquidLayer === "organic" && c.formula === "Br2" && c.moles > 0,
+        ),
+      ).toBe(true);
+    } else if (row.title.startsWith("Hexane")) {
+      expect(separatedLayers(s).lower).toBe("aqueous");
+      expect(separatedLayers(s).upperVolume_ml).toBeCloseTo(5);
+      expect(mol("KMnO4")).toBeGreaterThan(0);
+      expect(mol("MnO2")).toBe(0);
+    } else if (row.title.startsWith("H₂O₂ ·")) {
+      expect(s.hasGas).toBe(false);
+    } else if (row.title.startsWith("Mg trong nước nguội ·")) {
+      expect(mol("Mg")).toBeGreaterThan(0);
+      expect(mol("Mg(OH)2")).toBe(0);
+      expect(s.hasGas).toBe(false);
+    } else if (row.title.startsWith("Cu trong HCl")) {
       expect(mol("Cu")).toBeCloseTo(0.05 / 63.546, 5);
       expect(s.hasGas).toBe(false);
     } else if (row.title.startsWith("Nhận biết NaF")) {

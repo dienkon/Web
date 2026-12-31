@@ -104,6 +104,10 @@ export interface VesselState {
   /** Accepted stirring motion shared by chemistry, rigid contacts and rendering. */
   liquidMotion?: import('../science/vesselLiquidMotion').VesselLiquidMotionState;
   dynamicSolids?: import('../physical/types').DynamicSolid[];
+  /** Travel from just above the liquid (0) to the inner floor (1). */
+  nailTravel?: number;
+  conductivityProbe?: boolean;
+  schoolCell?: import('../engine/schoolCell').SchoolCell;
   stockMotion?: { tick: number; grains: import('../physical/stockTypes').StockGrainPose[] };
   dynamicLoad_g?: number;
   viscosity_mPa_s?: number;

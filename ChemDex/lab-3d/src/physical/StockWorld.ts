@@ -391,6 +391,26 @@ export class StockWorld {
           const coating = group.carrierCoatings?.[g.pose.id];
           if (g.coating.mass_g !== (coating?.mass_g ?? 0) || g.coating.volume_ml !== (coating?.volume_ml ?? 0)) this.resize(g, group, g.pose.mass_g);
         }
+        // A single nail stays in the clamp until release. Keep its carrier
+        // identity across changes in core mass and copper coating.
+        if (group.formula === 'Fe (nail)') {
+          const nails = [...this.grains.values()].filter(g => g.owner === v.id && !g.escaped && g.pose.formula === group.formula);
+          for (const g of nails) {
+            if (v.heldNail && nails.length === 1) {
+              const target = vec(solver(v.heldNail.position_m));
+              const rotation = quat(v.heldNail.rotation);
+              g.body.setBodyType(RAPIER.RigidBodyType.KinematicPositionBased, true);
+              g.body.setTranslation(target, true);
+              g.body.setNextKinematicTranslation(target);
+              g.body.setRotation(rotation, true);
+              g.body.setNextKinematicRotation(rotation);
+            } else if (g.body.isKinematic()) {
+              g.body.setBodyType(RAPIER.RigidBodyType.Dynamic, true);
+              g.body.setLinvel(vec([0,0,0]), true);
+              g.body.setAngvel(vec([0,0,0]), true);
+            }
+          }
+        }
         for (const c of contacts) if (c.resolved) this.appliedContacts.push(c.id);
       }
     }
@@ -466,7 +486,7 @@ export class StockWorld {
         targets.set(id, { position: p, rotation: q, fromPosition, fromRotation });
       }
       const momentum = new Map<string, { before: Vec3; mass: number }>();
-      for (const g of this.grains.values()) if (!g.escaped && !g.carried) {
+      for (const g of this.grains.values()) if (!g.escaped && !g.carried && !g.body.isKinematic()) {
         const row = momentum.get(g.owner) ?? { before: [0, 0, 0] as Vec3, mass: 0 }, v = si(g.body.linvel()), mass = g.body.mass();
         row.mass += mass; for (let i = 0; i < 3; i++) row.before[i] += mass * v[i]; momentum.set(g.owner, row);
       }
@@ -490,7 +510,7 @@ export class StockWorld {
             }
           }
         }
-        if (g.escaped || g.carried) continue;
+        if (g.escaped || g.carried || g.body.isKinematic()) continue;
         const fluid = this.containers.get(g.owner)?.input.fluid; g.body.resetForces(false);
         if (fluid) {
           const position = si(g.body.translation()), p = vec(position), radius = g.colliders[0].shape instanceof RAPIER.Ball ? g.colliders[0].shape.radius / S
@@ -536,7 +556,7 @@ export class StockWorld {
       // Momentum balance includes friction, pressure/drag and all internal
       // grain contacts. Unlike a last solver-substep manifold impulse, this
       // is the complete reaction impulse over the fixed physical step.
-      for (const g of this.grains.values()) if (!g.escaped && !g.carried) {
+      for (const g of this.grains.values()) if (!g.escaped && !g.carried && !g.body.isKinematic()) {
         const row = momentum.get(g.owner)!, v = si(g.body.linvel()), mass = g.body.mass();
         for (let i = 0; i < 3; i++) row.before[i] -= mass * v[i];
       }

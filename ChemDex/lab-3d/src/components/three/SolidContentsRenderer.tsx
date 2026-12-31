@@ -609,6 +609,12 @@ export const SolidSubstanceMesh = React.memo(function SolidSubstanceMesh({
     [powder, sceneVolume, attachedSceneVolume, vessel?.type, vesselRadius]);
   useEffect(() => () => powderGeometry?.dispose(), [powderGeometry]);
   const chunksRef = useRef<THREE.InstancedMesh>(null);
+  const clamp = useRef<THREE.Group>(null);
+  const head = useMemo(() => {
+    if (substance !== 'Fe (nail)') return null;
+    if (!geometry.boundingBox) geometry.computeBoundingBox();
+    return geometry.boundingBox!.max;
+  }, [substance, geometry]);
   const uploaded = useRef<{ mesh: THREE.InstancedMesh; layout: StockSolidLayout } | null>(null);
   const coatingFrame = () => {
     const app = visualStore.getState();
@@ -652,6 +658,11 @@ export const SolidSubstanceMesh = React.memo(function SolidSubstanceMesh({
           : presentedStockLocalMatrix(vessel, { ...p, scale_m: p.scale_m * motionScale }, bodyMatrix, carried));
       }
       _dummyMat4.decompose(_dummyPos, _dummyQuat, _dummyScale);
+      if (clamp.current && head && i === 0) {
+        clamp.current.position.copy(_dummyPos);
+        clamp.current.position.y += head.y * _dummyScale.y;
+        clamp.current.scale.set(head.x * _dummyScale.x, 1, head.x * _dummyScale.x);
+      }
       chunksRef.current.setMatrixAt(i, _dummyMat4);
 
     }
@@ -673,6 +684,22 @@ export const SolidSubstanceMesh = React.memo(function SolidSubstanceMesh({
         clearcoat={deliquescence * 0.92} clearcoatRoughness={0.06}
         flatShading={material.flatShading} />
     </instancedMesh>}
+    {head && vessel?.nailTravel !== undefined && <group ref={clamp}>
+      {[-1,1].map(side=><group key={side} position-x={side}>
+        <mesh position-y={.56} raycast={NOOP_RAYCAST}>
+          <boxGeometry args={[.16,1.19,.48]}/>
+          <meshStandardMaterial color="#94a3b8" metalness={.78} roughness={.35}/>
+        </mesh>
+        <mesh position-y={.94} raycast={NOOP_RAYCAST}>
+          <boxGeometry args={[.29,.5,.68]}/>
+          <meshStandardMaterial color="#1b6b73" roughness={.68}/>
+        </mesh>
+      </group>)}
+      <mesh position-y={1.18} raycast={NOOP_RAYCAST}>
+        <boxGeometry args={[2.28,.035,.67]}/>
+        <meshStandardMaterial color="#1b6b73"/>
+      </mesh>
+    </group>}
     {!powder && <ConformalPlatingSheath substrate={substance} readFrame={coatingFrame} capacity={count} />}
     {!powder && <MetalDepositLayers substrate={substance} readFrame={coatingFrame} capacity={count} />}
   </group>;

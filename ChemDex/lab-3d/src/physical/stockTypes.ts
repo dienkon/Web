@@ -23,6 +23,7 @@ export interface StockGroupInput {
 }
 export interface StockContainerInput {
   id: string; shapeKey: string; colliders: ColliderShape[]; position_m: Vec3; rotation: Quat;
+  heldNail?: { position_m: Vec3; rotation: Quat };
   sealed?: boolean;
   groups: StockGroupInput[]; saved?: StockGrainPose[]; restore: boolean;
   cavity?: { points: [number, number][] };

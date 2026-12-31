@@ -16,6 +16,7 @@ import { getGlassMaterials, getCeramicMaterials, createVesselLatheGeometry } fro
 import { RealisticLiquid } from '../../vfx/materials/liquid';
 import { Bubbles } from '../../vfx/particles';
 import { PourController } from '../../pour/controller/PourController';
+import { ConductivityProbe, SchoolElectrodes } from './SchoolElectrodes';
 import { SolidContentsRenderer } from './SolidContentsRenderer';
 import { VesselState } from '../../types/chemistry';
 import { openRadialMenu } from '../../ui/RadialMenu';
@@ -570,6 +571,8 @@ export const Beaker = React.memo(function Beaker({ position, id }: { position: [
           <mesh geometry={latheGeom.outer} material={glassMats.front} renderOrder={6} />
 
           {/* Realistic 3D Solid Contents: Powder Mounds, Metal Chunks, Crystal Facets */}
+          {vessel.conductivityProbe && <ConductivityProbe vessel={vessel} />}
+          {vessel.schoolCell && <SchoolElectrodes vessel={vessel} />}
           <SolidContentsRenderer vesselId={id} radius={0.82} baseY={-0.95} />
 
           {/* Stirring Glass Rod Effect */}

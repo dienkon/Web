@@ -277,6 +277,9 @@ export function reactionStockContactFraction(program: ReactionProgram | undefine
   if (!program) return 1;
   // The guided iron dose waits for a carrier pose. Generic static specimens
   // still use the existing bulk-contact approximation.
+  if (vessel.nailTravel !== undefined && program.chemistry.species.some(s => s.role === 'reactant' && s.formula === 'Fe')) {
+    if (vessel.nailTravel === 0 || !vessel.stockMotion?.grains.some(g => g.formula === 'Fe (nail)' && g.mass_g > 0)) return 0;
+  }
   const ironDose = vessel.ironCopperPractice;
   if (program.id === 'fe_cuso4' && ironDose?.sampleRevision === (vessel.effectSampleRevision ?? 0)
     && ironDose.enteredIron_g > 0 && !vessel.stockMotion?.grains.some(grain => grain.mass_g > 0 && sameMolecularFormula(grain.formula, 'Fe'))) return 0;

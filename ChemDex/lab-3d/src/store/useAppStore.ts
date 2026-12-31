@@ -93,6 +93,7 @@ import {
 } from '../engine/chainedReactions';
 import { stepHydrateTransitions, stepSolidSublimation, stepSolventExtraction } from '../science/phaseTransitions';
 import { partitionSodiumChloride } from '../engine/sodiumChloridePhase';
+import { stepSchoolCell } from '../engine/schoolCell';
 import { partitionCalcite } from '../engine/calcitePhase';
 import { partitionBarite } from '../engine/baritePhase';
 import { partitionCalciumHydroxide } from '../engine/calciumHydroxidePhase';
@@ -2493,7 +2494,7 @@ export const useAppStore = create<AppState>((set, get) => {
         && !anyAqueousChange
         && !anyFunnelFlow && !anyLiquidMotion
         && !anyOpenGasTube
-        && !Object.values(state.vessels).some(v => v.probeAir || probeActive(v.gasProbe))
+        && !Object.values(state.vessels).some(v => v.schoolCell?.current_A || v.probeAir || probeActive(v.gasProbe))
       ) {
         return;
       }
@@ -3000,6 +3001,12 @@ export const useAppStore = create<AppState>((set, get) => {
 
       for (const id of Object.keys(newVessels)) {
         let vessel = newVessels[id];
+        if (vessel.schoolCell?.current_A) {
+          const idle = !newKinetics[id] && !state.pouringChemical && !state.isMixing;
+          vessel = newVessels[id] = idle ? stepSchoolCell(vessel, effectiveDt)
+            : {...vessel,schoolCell:{...vessel.schoolCell,current_A:0}};
+          vesselsUpdated = true;
+        }
         const escaped = projectEscapedGas(vessel);
         if (escaped) {
           vessel = newVessels[id] = { ...vessel, ...escaped };

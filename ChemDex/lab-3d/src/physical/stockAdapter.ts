@@ -126,7 +126,20 @@ export function stockContainer(v: VesselState, restore: boolean, vortex?: import
     }
   }
   const transform = vesselBodyTransform(v);
-  return { id: v.id, shapeKey: key, sealed: v.isSealed, colliders: definition.colliders, position_m: scenePointToSI(v.position), rotation, groups,
+  let heldNail: StockContainerInput['heldNail'];
+  const nail = groups.find(group => group.formula === 'Fe (nail)');
+  if (nail && v.nailTravel !== undefined && Number.isFinite(v.nailTravel) && !v.isSealed && v.type === 'beaker') {
+    const geometry = stockGeometry(nail.formula);
+    if (!geometry.boundingBox) geometry.computeBoundingBox();
+    const scale = Math.cbrt(solidSceneVolume(v, nail.mass_g * 1000 / nail.density_kg_m3));
+    const {floorY, topY} = vesselInterior(v.type);
+    const start = Math.min(topY - 0.015, vesselLiquidSurfaceY(v) + 0.06);
+    const tip = start + (floorY + 0.004 - start) * Math.min(1, Math.max(0, v.nailTravel));
+    const center = tip - geometry.boundingBox!.min.y * scale;
+    heldNail = { position_m: scenePointToSI(vesselLocalToWorld(v, [0, center, 0])), rotation };
+    nail.seed = [heldNail];
+  }
+  return { heldNail, id: v.id, shapeKey: key, sealed: v.isSealed, colliders: definition.colliders, position_m: scenePointToSI(v.position), rotation, groups,
     cavity: { points: vesselInterior(v.type).points.map(([r, y]) => [r * transform.scale * U, (y * transform.scale + transform.offsetY) * U]) },
     saved: v.stockMotion?.grains, restore,
     fluid };

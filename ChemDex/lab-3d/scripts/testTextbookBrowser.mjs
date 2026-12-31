@@ -9,7 +9,11 @@ const out = process.env.LAB_AUDIT_OUTPUT ?? "artifacts/textbook";
 await mkdir(out, { recursive: true });
 const browser = await chromium.launch({
   channel: "chrome",
-  args: ["--enable-unsafe-swiftshader", "--use-angle=swiftshader"],
+  args: [
+    "--disable-dev-shm-usage",
+    "--enable-unsafe-swiftshader",
+    "--use-angle=swiftshader",
+  ],
 });
 const errors = [];
 try {
@@ -41,7 +45,117 @@ try {
       const book = page.getByRole("button", { name: /SGK Kết nối tri thức/ });
       await book.click();
       const rows = page.locator("[data-sgk-page]");
-      assert.equal(await rows.count(), 64);
+      assert.equal(await rows.count(), 80);
+      if (process.env.SGK_PROBE) {
+        await page.locator('[data-sgk-page="11-16"]').nth(1).click();
+        const tray = page.getByTestId("sgk-tray");
+        await tray.locator("[data-stock]").first().click();
+        await page.waitForFunction(
+          () => document.querySelector("[data-stock]")?.disabled,
+        );
+        await tray.getByRole("button", { name: "Thử dẫn điện" }).click();
+        await page.locator('[data-lamp="false"]').waitFor();
+        await shot("salt");
+        await tray.getByRole("button", { name: "Thêm 20 mL nước" }).click();
+        await page.locator('[data-lamp="true"]').waitFor();
+        await page.waitForFunction(
+          () => !document.querySelector("[data-stock]")?.disabled,
+        );
+        await tray.getByText(/Na⁺.*Cl⁻/).first().waitFor();
+        assert.equal(await tray.getByText(/Các ion bị giữ/).count(), 0);
+        await page.waitForTimeout(4000);
+        await shot("solution");
+        console.log(width, "conductivity", errors);
+        continue;
+      }
+      if (process.env.SGK_CELL) {
+        await page
+          .locator(
+            width === 390
+              ? '[data-sgk-page="12-79"]'
+              : '[data-sgk-page="12-80"]',
+          )
+          .first()
+          .click();
+        const tray = page.getByTestId("sgk-tray");
+        await tray.locator("[data-stock]").first().click();
+        await page.waitForFunction(
+          () => document.querySelector("[data-stock]")?.disabled,
+        );
+        await tray.getByText(/Cấp điện/).click();
+        await page.waitForFunction(
+          () =>
+            Number(document.querySelector("[data-charge]")?.dataset.charge) >
+            0.7,
+        );
+        await shot("cell");
+        await tray.getByText("Ngắt điện").click();
+        await tray.getByText(/Cấp điện/).waitFor();
+        const stopped = await tray
+          .locator("[data-charge]")
+          .getAttribute("data-charge");
+        await page.waitForTimeout(650);
+        assert.equal(
+          await tray.locator("[data-charge]").getAttribute("data-charge"),
+          stopped,
+        );
+        console.log(width, stopped, errors);
+        continue;
+      }
+      if (process.env.SGK_NAIL) {
+        await page.locator('[data-sgk-page="10-73"]').first().click();
+        const tray = page.getByTestId("sgk-tray");
+        await tray.locator("[data-stock]").first().click();
+        await page.waitForFunction(
+          () => document.querySelector("[data-stock]")?.disabled,
+        );
+        await page.waitForFunction(
+          () => !document.querySelector("[data-stock]")?.disabled,
+        );
+        await tray.getByRole("button", { name: "Nhúng từ từ" }).click();
+        const slider = page.getByRole("slider", { name: /Độ hạ đinh/ });
+        await page.waitForFunction(
+          () =>
+            document.querySelector("[aria-label^='Độ hạ đinh']")?.disabled ===
+            false,
+        );
+        const wet = () => page.locator("[data-wet]").getAttribute("data-wet");
+        assert.equal(await wet(), "0");
+        await shot("dry");
+        const box = await slider.boundingBox();
+        const x = box.x + box.width / 2;
+        await page.mouse.move(x, box.y + 8);
+        await page.mouse.down();
+        await page.mouse.move(x, box.y + box.height * 0.53, { steps: 10 });
+        await page.mouse.up();
+        await page.waitForFunction(
+          () => Number(document.querySelector("[data-wet]")?.dataset.wet) > 0,
+        );
+        const first = Number(await wet());
+        await shot("partial");
+        await slider.press("End");
+        await page.waitForFunction(
+          (n) => Number(document.querySelector("[data-wet]")?.dataset.wet) > n,
+          first,
+        );
+        const deep = Number(await wet());
+        await page.waitForTimeout(2200);
+        await shot("immersed");
+        await slider.press("Home");
+        await page.waitForFunction(
+          () => document.querySelector("[data-wet]")?.dataset.wet === "0",
+        );
+        await page.waitForTimeout(900);
+        await shot("raised");
+        await page
+          .getByRole("button", { name: "Thả đinh", exact: true })
+          .click();
+        await slider.waitFor({ state: "detached" });
+        await page.waitForTimeout(2000);
+        await shot("released");
+        console.log(width, first, deep, errors);
+        continue;
+      }
       await page.getByRole("button", { name: "Lớp 11", exact: true }).click();
       await page.getByLabel("Tìm thí nghiệm SGK").fill("iodoform");
       assert.equal(await rows.count(), 2);
@@ -91,7 +205,7 @@ try {
       await page.locator("#automatic-lab-tab").click();
       await page.locator('[data-tour="auto-catalog-toggle"]').click();
       await book.click();
-      assert.equal(await rows.count(), 75);
+      assert.equal(await rows.count(), 82);
       await page.getByRole("button", { name: "Lớp 11", exact: true }).click();
       const run = process.env.SGK_AUTO_PAGE ?? (width > 1000 ? "44" : "45");
       await page

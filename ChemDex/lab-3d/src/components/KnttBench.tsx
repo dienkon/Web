@@ -1,3 +1,5 @@
+import { connectCell, indicatorLamp } from '../engine/schoolCell';
+import { holdNail } from './NailControl';
 import React from 'react';
 import { create } from 'zustand';
 import { Focus, X } from 'lucide-react';
@@ -11,8 +13,20 @@ const get = useAppStore.getState;
 
 function openSample(row: BenchExperiment) {
   const state = get();
+  const previous = state.vessels[useTray.getState().id];
+  if (previous?.schoolCell?.current_A) {
+    state.showToast('Ngắt điện trước khi đổi thí nghiệm.', 'warning');
+    return;
+  }
   if (state.pouringChemical || state.isMixing || state.draggingVesselId) {
     state.showToast('Chờ thao tác hiện tại kết thúc.', 'warning');
+    return;
+  }
+  if (
+    previous?.nailTravel !== undefined &&
+    previous.contents.some((c) => c.formula === 'Fe (nail)' && c.mass_g > 1e-9)
+  ) {
+    state.showToast('Thả đinh trước khi đổi thí nghiệm.', 'warning');
     return;
   }
   const empty = Object.values(state.vessels).find(
@@ -23,6 +37,7 @@ function openSample(row: BenchExperiment) {
       !v.isSealed &&
       !v.contents.length &&
       v.volume_ml === 0 &&
+      !v.schoolCell &&
       !v.studioProgramId &&
       !v.heldByTongsId &&
       !v.id.startsWith('lesson_vessel_') &&
@@ -76,6 +91,18 @@ function pour(id: string, [formula, amount]: Portion) {
 
 export function KnttTray() {
   const { row, id } = useTray();
+  const probe = useAppStore((s) => s.vessels[id]?.conductivityProbe);
+  const lamp = useAppStore((s) => (probe && s.vessels[id] ? indicatorLamp(s.vessels[id]) : null));
+  const saltInWater = useAppStore((s) => {
+    if (!row?.conductivity || row.portions[0][0] !== 'NaCl') return false;
+    const v = s.vessels[id];
+    return !!v && v.volume_ml > 0 && indicatorLamp(v) === true;
+  });
+  const cell = useAppStore((s) => s.vessels[id]?.schoolCell);
+  const hasSample = useAppStore((s) =>
+    s.vessels[id]?.contents.some((c) => c.formula === 'Fe (nail)' && c.mass_g > 0),
+  );
+  const holding = useAppStore((s) => s.vessels[id]?.nailTravel !== undefined) && hasSample;
   const available = useAppStore((s) => !!id && !!s.vessels[id] && !s.vessels[id].isShattered);
   const busy = useAppStore(
     (s) => !!id && (s.isMixing || !!s.pouringChemical || !!s.draggingVesselId || s.moveMode),
@@ -92,7 +119,8 @@ export function KnttTray() {
   const last = useAppStore((s) => s.vessels[id]?.lastReactionId);
   const ph = useAppStore((s) => (s.vessels[id]?.volume_ml > 0 ? s.vessels[id].ph.toFixed(1) : null));
   if (!row || !available) return null;
-  const blocked = paused || busy;
+  const nail = row.portions.find(([f]) => f === 'Fe (nail)');
+  const blocked = paused || busy || holding;
   return (
     <section
       data-testid="sgk-tray"
@@ -105,14 +133,15 @@ export function KnttTray() {
           className="inline-flex items-center gap-1 font-bold text-teal-800"
           onClick={() => get().focusVessel(id, true)}
         >
-          <Focus size={15} /> Hóa {row.grade} · tr. {row.page} · {row.title}
+          <Focus size={15} /> Hóa {row.grade} · tr. {row.page} · {saltInWater ? 'Dẫn điện · nước muối' : row.title}
         </button>
         <span className="ml-auto tabular-nums">
-          {ph && 'pH ' + ph + ' · '}
+          {ph && !nail && !row.electrolyte && !row.conductivity && 'pH ' + ph + ' · '}
           {temp} °C
         </span>
         <button
           className="rounded p-1 hover:bg-slate-100"
+          disabled={!!cell?.current_A}
           aria-label="Đóng khay SGK"
           onClick={() => useTray.setState({ row: null, id: '' })}
         >
@@ -126,8 +155,8 @@ export function KnttTray() {
             <button
               key={i}
               data-stock={f}
-              draggable={!blocked}
-              disabled={blocked}
+              draggable={!blocked && !cell && !(f === 'Fe (nail)' && hasSample)}
+              disabled={blocked || !!cell || (f === 'Fe (nail)' && hasSample)}
               title={stock.name_vi + ' · Bấm để thêm vào cốc SGK hoặc kéo vào cốc trên bàn'}
               className="flex items-center gap-1.5 cursor-grab rounded-lg border border-teal-200 bg-teal-50 px-2.5 py-2 font-semibold text-teal-950 hover:bg-teal-100 disabled:opacity-50"
               onClick={() => pour(id, [f, n])}
@@ -145,13 +174,86 @@ export function KnttTray() {
                 className="rounded-full border border-slate-300 size-3"
                 style={{ backgroundColor: stock.color }}
               />
-              {f}{' '}
+              {f === 'Fe (nail)' ? 'Thả đinh Fe' : f}{' '}
               <span className="font-normal">
                 {n} {stock.type === 'solid' ? 'g' : 'mL'}
               </span>
             </button>
           );
         })}
+        {row.conductivity && (
+          <>
+            <button
+              className="rounded-lg bg-teal-700 px-3 py-2 text-white font-bold disabled:opacity-50"
+              disabled={blocked}
+              onClick={() => {
+                const v = get().vessels[id];
+                if (!probe && indicatorLamp(v) === null)
+                  return get().showToast(
+                    'Dùng mẫu nước, đường hoặc NaCl theo bài. Kiểm tra mức ngập đầu dò.',
+                    'warning',
+                  );
+                useAppStore.setState((s) => ({
+                  vessels: { ...s.vessels, [id]: { ...v, conductivityProbe: !probe } },
+                }));
+              }}
+            >
+              {probe ? 'Rút đầu dò' : 'Thử dẫn điện'}
+            </button>
+            {probe && row.portions[0][0] === 'NaCl' && (
+              <button
+                className="rounded-lg border border-teal-200 px-3 py-2 text-teal-900"
+                disabled={blocked}
+                onClick={() => pour(id, ['H2O', 20])}
+              >
+                Thêm 20 mL nước
+              </button>
+            )}
+            {probe && (
+              <span className="self-center font-bold" data-lamp={String(lamp)}>
+                {lamp === null ? 'Kiểm tra mẫu' : lamp ? 'Đèn sáng' : 'Đèn tắt'}
+              </span>
+            )}
+          </>
+        )}
+        {row.electrolyte && (
+          <>
+            <button
+              disabled={busy || (paused && !cell?.current_A)}
+              className="rounded-lg bg-teal-700 px-3 py-2 text-white font-bold disabled:opacity-50"
+              onClick={() => {
+                const v = get().vessels[id];
+                const next = v.schoolCell?.current_A
+                  ? { ...v, schoolCell: { ...v.schoolCell, current_A: 0 } }
+                  : connectCell(v, row.electrolyte!);
+                if (!next)
+                  return get().showToast(
+                    'Thêm đúng dung dịch, kiểm tra mức ngập và lượng Cu²⁺ còn lại.',
+                    'warning',
+                  );
+                useAppStore.setState((s) => ({ vessels: { ...s.vessels, [id]: next } }));
+              }}
+            >
+              {cell?.current_A ? 'Ngắt điện' : 'Cấp điện · 0,5 A'}
+            </button>
+            {cell && (
+              <span className="self-center" data-charge={cell.charge_C}>
+                (−) Cu {(cell.copper_g * 1000).toFixed(2)} mg · (+){' '}
+                {cell.electrolyte === 'CuSO4' ? 'O₂' : 'Cl₂'} {(cell.gas_mol * 1e6).toFixed(1)} µmol
+              </span>
+            )}
+          </>
+        )}
+        {nail && (
+          <button
+            type="button"
+            disabled={blocked}
+            onClick={() => void holdNail(id, nail[1])}
+            className="rounded-lg px-3 py-2 font-bold text-white bg-teal-700 disabled:opacity-50"
+          >
+            {holding ? 'Đang kẹp' : hasSample ? 'Kẹp lại đinh' : 'Nhúng từ từ'}
+          </button>
+        )}
         {row.activation === 's_oxygen' && (
           <button
             disabled={blocked}
@@ -201,12 +303,22 @@ export function KnttTray() {
         )}
       </div>
       <p className="leading-relaxed break-words">
-        <strong>{row.equation}</strong> · {row.observe}
+        {saltInWater ? (
+          <>
+            <strong>NaCl(s) → Na⁺(aq) + Cl⁻(aq)</strong> · Các ion chuyển động tự do trong dung dịch nên nước muối dẫn điện.
+          </>
+        ) : (
+          <>
+            <strong>{row.equation}</strong> · {row.observe}
+          </>
+        )}
       </p>
       <p className="text-[11px] text-slate-500">
         {progress !== null
           ? 'Đang phản ứng · ' + progress + '%'
-          : 'Bấm từng chất từ trái sang phải hoặc kéo vào cốc. Lượng dùng cho mô phỏng.'}
+          : nail
+            ? 'Dùng nút Nhúng từ từ sau khi thêm dung dịch hoặc thả trực tiếp. Kéo thanh dọc để điều chỉnh.'
+            : 'Bấm từng chất từ trái sang phải hoặc kéo vào cốc. Lượng dùng cho mô phỏng.'}
         {precipitate && <strong className="ml-2 text-teal-800">Chất rắn · {precipitate}</strong>}
       </p>
       {error && (

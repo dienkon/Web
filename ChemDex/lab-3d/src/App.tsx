@@ -1,3 +1,4 @@
+import { NailControl } from './components/NailControl';
 import { KnttTray } from './components/KnttBench';
 import React, { useState, useEffect, useMemo } from 'react';
 import { LabScene } from './components/three/LabScene';
@@ -918,6 +919,7 @@ export default function App() {
         <main
           data-lab-viewport className="flex-1 min-w-0 flex flex-col relative bg-slate-100 overflow-hidden"
         >
+          <NailControl />
           {/* Top-Left Floating Controls: Measurement Telemetry HUD */}
           <div className="absolute top-3 left-3 right-3 z-20 pointer-events-none flex flex-col items-start gap-2">
             <MeasurementHUD />

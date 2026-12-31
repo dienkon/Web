@@ -898,6 +898,7 @@ export function ConformalPlatingSheath({ substrate, readFrame, capacity }: {
     clippedGeoRef.current?.dispose();
     clippedGeoRef.current = null;
   }, [sheathMaterial, microGrainMaterial, emptyGeometry]);
+  const platedHeight = useRef({carrier: "", localY: -Infinity});
   const highWaterRef = useRef<{ rev: number; maxLocalY: number }>({ rev: -1, maxLocalY: -Infinity });
   const uploadSig = useRef('');
   const useClippedMesh = capacity <= 6;
@@ -998,10 +999,23 @@ export function ConformalPlatingSheath({ substrate, readFrame, capacity }: {
     microGrainMaterial.roughness = Math.min(1, spec.sheathRoughness * 1.32);
 
     const maxVesselTopY = vesselInterior(vessel.type).topY - 0.02;
-    const waterline = frame.worldSpace
+    let waterline = frame.worldSpace
       ? 1e6
       : (Number.isFinite(liquidLocalY) ? Math.min(liquidLocalY - 0.003, maxVesselTopY) : -1e6);
 
+    // Store the plating front in shaft coordinates so lifting a nail
+    // exposes the copper already attached to it.
+    if (substrate === 'Fe (nail)' && carriers.length === 1 && !frame.worldSpace) {
+      const carrier = carriers[0];
+      const key = rev + ':' + carrier.id;
+      if (platedHeight.current.carrier !== key) platedHeight.current = {carrier:key,localY:-Infinity};
+      const m = carrier.matrix.elements;
+      if (vessel.nailTravel !== undefined && m[5] > 0) {
+        const front = (waterline - m[13]) / m[5];
+        platedHeight.current.localY = Math.max(platedHeight.current.localY, front);
+        waterline = m[13] + m[5] * platedHeight.current.localY;
+      }
+    }
     const sigParts = [
       useClippedMesh ? 'clip' : 'inst',
       spec.id,

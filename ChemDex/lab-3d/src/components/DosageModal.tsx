@@ -1,3 +1,4 @@
+import { holdNail } from './NailControl';
 import React, { useState, useEffect } from 'react';
 import { useAppStore, getChemical } from '../store/useAppStore';
 import { Scale, Droplet, Beaker, Check, X, TestTube, Wind, ArrowUp, ArrowDown } from 'lucide-react';
@@ -446,6 +447,12 @@ function DosageModalDialog({ pendingDispense, guidedAmount }: InnerProps) {
             >
               {t('Cancel', 'Hủy')}
             </button>
+            {chemical === 'Fe (nail)' && targetVessel.type === 'beaker' && targetVessel.volume_ml > 0 && !guidedAmount && activeTool !== 'spatula' && (
+              <button type="button" disabled={invalidMass} className="rounded-xl bg-teal-700 text-xs px-2 text-white font-bold"
+                onClick={() => { setPendingDispense(null); void holdNail(targetVesselId, amount); }}>
+                {t('Lower slowly', 'Nhúng từ từ')}
+              </button>
+            )}
             <button
               type="button"
               onClick={handleConfirm}
