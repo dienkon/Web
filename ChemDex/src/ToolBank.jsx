@@ -1,5 +1,5 @@
 import ToolBack from "./ToolBack";
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import "./bank.css";
 import { indexBank, searchBank } from "./bank-search.mjs";
 const modules = import.meta.glob("../tien-ich/*/*/bank.mjs");
@@ -26,9 +26,13 @@ export default function ToolBank({ title, subtitle }) {
   const modal = useRef(null);
   const [bank, set] = useState(null),
     [error, fail] = useState(false);
-  const [query, search] = useState(""),
+  const [practice, setPractice] = useState(false);
+  const [query, search] = useState(() => (new URLSearchParams(location.search).get("bank") ?? "").slice(0,80)),
     [group, filter] = useState(""),
     [page, jump] = useState(0);
+  useEffect(() => {
+    if (new URLSearchParams(location.search).has("bank")) void open();
+  }, []);
   async function open() {
     modal.current.showModal();
     if (bank) return;
@@ -105,6 +109,11 @@ export default function ToolBank({ title, subtitle }) {
                 ))}
               </select>
             </div>
+            <div className="bank-options">
+              <label><input type="checkbox" checked={practice}
+                onChange={e=>setPractice(e.target.checked)} /> Tự luyện · ẩn lời giải</label>
+              {(query || group) && <button type="button" onClick={()=>{search("");filter("");jump(0);}}>Xóa lọc</button>}
+            </div>
             <div className="bank-nav">
               <button
                 type="button"
@@ -130,7 +139,7 @@ export default function ToolBank({ title, subtitle }) {
                 <article key={i}>
                   <small>{r.group}</small>
                   <h3>{r.title}</h3>
-                  <p>{r.detail}</p>
+                  {practice ? <details><summary>Xem lời giải</summary><p>{r.detail}</p></details> : <p>{r.detail}</p>}
                   {r.values && (
                     <button
                       type="button"

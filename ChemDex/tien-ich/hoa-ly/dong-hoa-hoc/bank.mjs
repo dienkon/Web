@@ -16,3 +16,15 @@ export const rows = grid(
     { "dh-k": "", "dh-A": a, "dh-ea": e, "dh-t": t },
   ),
 );
+
+for (const [a,k,t] of grid([1e7,1e10,1e12],[.001,.1,1,10],[280,300,320,350])) {
+  const ea=8.314*t*Math.log(a/k);
+  rows.push(example("Tìm năng lượng hoạt hóa", "A = "+a+" s⁻¹ · k = "+k+" s⁻¹ · "+t+" K",
+    "Ea = RT ln(A/k) ≈ "+fmt(ea)+" J/mol ≈ "+fmt(ea/1000)+" kJ/mol.",
+    {"dh-ea":"","dh-A":a,"dh-k":k,"dh-t":t}));
+}
+for (const [a,k,e] of grid([1e8,1e10,1e12],[.01,.1,1,10],[40000,50000,60000])) {
+  rows.push(example("Tìm nhiệt độ", "A = "+a+" s⁻¹ · k = "+k+" s⁻¹ · Ea = "+e/1000+" kJ/mol",
+    "T = Ea / [R ln(A/k)] ≈ "+fmt(e/(8.314*Math.log(a/k)))+" K khi Ea tính bằng J/mol.",
+    {"dh-t":"","dh-A":a,"dh-k":k,"dh-ea":e}));
+}

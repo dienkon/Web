@@ -47,7 +47,9 @@ export function bindPhysicalInputs(prefix, names, solve, action) {
     }
   };
   for (const field of Object.values(fields)) {
-    field.addEventListener('input', () => {
+    field.addEventListener('input', event => {
+      // A preset has already replaced every field, including the old result.
+      if (!event.isTrusted) computed.clear();
       clear(field);
       if (!button && field.value !== '') calculate(field);
     }, { signal });

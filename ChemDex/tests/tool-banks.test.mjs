@@ -129,3 +129,51 @@ test("bank search retains formula case for ranking, accents and multi-word filte
   assert.equal(searchBank(index, "KHÍ co₂")[0].title, "CO2(g)");
   assert.deepEqual(searchBank(index, "(+["), []);
 });
+
+test("inverse exercises reproduce their answers in the interactive calculators", async () => {
+  const { solveRatio } = await import("../src/ratioInputs.mjs");
+  const { equilibrium, gibbs, arrhenius, beerLambert } =
+    await import("../shared/chemistry/physical-calculators.mjs");
+  const { fmt } = await import("../src/sampleGrid.mjs");
+  const exercises = [
+    ["dai-cuong/tinh-toan-dung-dich", 146, ["Tìm số mol", "Tìm thể tích", "Tìm khối lượng chất tan", "Tìm khối lượng dung dịch", "Thể tích dung dịch gốc"]],
+    ["dai-cuong/hieu-suat-phan-ung", 84, ["Tìm sản lượng thực tế", "Tìm sản lượng lý thuyết"]],
+    ["hoa-ly/nhiet-dong-luc-hoc", 102, ["Nhiệt độ cân bằng", "Tìm enthalpy", "Tìm entropy"]],
+    ["hoa-ly/dong-hoa-hoc", 84, ["Tìm năng lượng hoạt hóa", "Tìm nhiệt độ"]],
+    ["hoa-ly/quang-pho", 84, ["Tìm nồng độ từ độ truyền qua"]],
+    ["hoa-ly/can-bang-hoa-hoc", 96, ["Kc · 3 chất", "Kp · 3 chất"]],
+  ];
+  const ratios = {
+    "c-molar": ["molar", "n", "v", "c"],
+    "c-percent": ["percent", "mct", "mdd", "c"],
+    yield: ["yield", "actual", "theoretical", "h"],
+    dilution: ["dilution", "c1", "v1", "c2", "v2"],
+  };
+  const solvers = { cb: equilibrium, nd: gibbs, dh: arrhenius, bl: beerLambert };
+  for (const [path, count, groups] of exercises) {
+    const { rows } = await import("../tien-ich/" + path + "/bank.mjs");
+    const subset = rows.filter(r => groups.includes(r.group));
+    assert.equal(new Set(subset.map(r => r.group + r.title)).size, count, path);
+    assert.equal(subset.length, count, path);
+    for (const { values, title, detail, tab } of subset) {
+      const input = Object.fromEntries(Object.entries(values)
+        .filter(([,v]) => v !== "")
+        .map(([id,v]) => [id.split("-")[1], v]));
+      const prefix = Object.keys(values)[0].split("-")[0];
+      let result;
+      if (tab) {
+        const [kind, ...keys] = ratios[tab];
+        const args = keys.map(k => input[k]);
+        assert.equal(args.filter(v => v === undefined).length, 1);
+        result = solveRatio(kind, args, args.indexOf(undefined)).result;
+      } else {
+        const output = solvers[prefix](input);
+        assert.equal(output.error, undefined, title);
+        result = prefix === "bl" ? output.c : Object.values(output)[0];
+      }
+      assert.ok(Number.isFinite(result), title);
+      const answer = detail.split(/ [=≈] /).slice(prefix === "bl" ? 3 : 1);
+      assert.ok(answer.some(part => parseFloat(part) === Number(fmt(result))), title + " → " + detail);
+    }
+  }
+});

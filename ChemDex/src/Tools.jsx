@@ -15,6 +15,7 @@ import {
   GROUP_DOT,
 } from "./toolData";
 import Workspace from "./Workspace";
+import BankDirectory from "./BankDirectory";
 
 // Only SVG literals from toolData are rendered as markup.
 function ToolIcon({ id }) {
@@ -334,11 +335,12 @@ export default function Tools() {
               )
             }
           >
-            📖 Bộ hướng dẫn 31 công cụ
+            📖 Hướng dẫn sử dụng
           </button>
         </div>
       </section>
 
+      <BankDirectory />
       <QuickTools />
       <div className="tools-filter-bar">
         <div className="toolbar panel tools-toolbar">

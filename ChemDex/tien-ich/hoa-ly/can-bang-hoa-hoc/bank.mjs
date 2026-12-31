@@ -34,3 +34,13 @@ export const rows = grid(
     ["cbType", mode],
   ),
 );
+
+for (const [mode,x,y,z] of grid(["kc","kp"],[.1,.2,.5,1],[.1,.25,.5],[.05,.1,.4,1])) {
+  const unit=mode==="kc" ? " M" : "";
+  rows.push(
+    example(mode==="kc" ? "Kc · 3 chất" : "Kp · 3 chất",
+      "A + 2B ⇌ C · A = "+x+unit+", B = "+y+unit+", C = "+z+unit,
+      "Đặt hệ số D bằng 0. K = C/(AB²) ≈ "+fmt(z/(x*y*y))+".",
+      {"cb-a":1,"cb-b":2,"cb-c":1,"cb-d":0,"cb-ca":x,"cb-cb":y,"cb-cc":z,"cb-cd":""},null,"calcK",["cbType",mode])
+  );
+}

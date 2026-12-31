@@ -18,3 +18,10 @@ export const rows = grid(
     { "bl-t": "", "bl-a": "", "bl-e": e, "bl-l": l, "bl-c": c },
   ),
 );
+
+for (const [e,l,t] of grid([100,250,500,1000],[.5,1,2],[5,10,20,25,50,75,90])) {
+  const a=-Math.log10(t/100);
+  rows.push(example("Tìm nồng độ từ độ truyền qua", "T = "+t+"% · ε = "+e+" L/(mol·cm) · ℓ = "+l+" cm",
+    "A = −log₁₀(T/100) ≈ "+fmt(a)+". C = A/(εℓ) ≈ "+fmt(a/(e*l))+" M.",
+    {"bl-c":"","bl-a":"","bl-e":e,"bl-l":l,"bl-t":t}));
+}

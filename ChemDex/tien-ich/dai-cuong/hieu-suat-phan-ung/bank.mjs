@@ -44,3 +44,15 @@ export const rows = [
     ),
   ),
 ];
+
+for (const [theoretical,h] of grid([2,5,10,16,25,50],[25,50,60,75,80,90,98])) {
+  const actual=Number((theoretical*h/100).toPrecision(6));
+  rows.push(
+    example("Tìm sản lượng thực tế", "Lý thuyết "+theoretical+" g · H = "+h+"%",
+      "m thực tế = H × m lý thuyết / 100 = "+actual+" g.",
+      {"y-actual":"","y-theoretical":theoretical,"y-h":h},"yield"),
+    example("Tìm sản lượng lý thuyết", "Thực tế "+actual+" g · H = "+h+"%",
+      "m lý thuyết = 100 × m thực tế / H = "+theoretical+" g.",
+      {"y-actual":actual,"y-theoretical":"","y-h":h},"yield")
+  );
+}

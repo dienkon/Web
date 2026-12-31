@@ -177,7 +177,7 @@ Trao đổi bài tập, chia sẻ nội dung, bài đăng/bình luận và thao 
 
 ### 11. Dữ liệu cục bộ của các tiện ích
 
-Trang `/tien-ich/` mở danh mục công cụ. Ô tra cứu nhanh chung và nút tải gói đã được bỏ khỏi giao diện. Mở một tiện ích để dùng kho riêng của công cụ đó. Chỉ truy cập danh mục sẽ không tải trước toàn bộ tiện ích.
+Trang `/tien-ich/` mở danh mục công cụ. Bấm **Tra kho** để tìm trong 19 kho ví dụ. Chọn kết quả để mở công cụ và bật **Tự luyện** nếu muốn tự giải trước khi xem đáp án. Chỉ truy cập danh mục sẽ không tải trước toàn bộ tiện ích.
 
 - Trong công cụ đổi lượng chất, nhập `CuSO4·5H2O` để tính khối lượng mol. Bộ phân tích kiểm tra cú pháp và thành phần. Nó không xác nhận chất tồn tại.
 - Bảng tính tan cho chọn riêng từng ion và xem phương trình minh họa.

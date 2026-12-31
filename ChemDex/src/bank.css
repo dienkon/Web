@@ -6,6 +6,7 @@
     sans-serif;
   text-align: left;
 }
+.cd-tool-bank dialog, .cd-tool-bank dialog * { box-sizing: border-box; }
 .cd-tool-bank dialog {
   margin: auto;
   width: min(94vw, 650px);
@@ -90,4 +91,14 @@
 .cd-tool-bank h3 {
   font-weight: bold;
   font-size: 16px;
+}
+
+.bank-options { display: flex; gap: 6px 12px; flex-wrap: wrap; align-items: center; justify-content: space-between; margin: 10px 0; font-size: 14px; }
+.bank-options label { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
+.cd-tool-bank .bank-options input { flex: 0 0 17px; width: 17px; height: 17px; padding: 0; accent-color: #036a83; }
+.bank-rows summary { cursor: pointer; font-weight: 600; padding: 6px 0; }
+@media (max-width: 420px) {
+  .cd-tool-bank dialog { padding: 12px; max-height: 92dvh; }
+  .cd-tool-bank .bank-nav button, .cd-tool-bank .bank-options button { padding: 7px 9px; }
+  .cd-tool-bank .bank-rows { max-height: none; overflow: visible; }
 }
