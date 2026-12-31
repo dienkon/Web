@@ -8,13 +8,12 @@
 //  - Visual Sample Diff Comparator & Problem Practice Stopwatch
 // ============================================================================
 
-import { SKILL_TOPICS, SKILL_TOPICS_MAP } from './topics-catalog.js?v=20261230b';
+import { SKILL_TOPICS, SKILL_TOPICS_MAP } from './topics-catalog.js?v=20261231a';
 
 const STORAGE_BOOKMARKS_KEY = 'hsgoj_bookmarks_v1';
 const STORAGE_NOTES_KEY = 'hsgoj_prob_notes_v1';
 const STORAGE_THEORY_CHK_KEY = 'hsgoj_topic_theory_v1';
 const STORAGE_DAILY_GOAL_KEY = 'hsgoj_daily_goal_v1';
-const STORAGE_FLASHCARDS_DONE_KEY = 'hsgoj_flashcards_done_v1';
 
 function readJson(key, fallback) {
   try {
@@ -223,27 +222,12 @@ export function buildVerdictCoachHtml(rec, codeRaw, prob, nextProb, escapeHtml) 
     </div>`;
 }
 
-// --------------------- HSG C++17 Quick Handbook & 3D Flashcards Modal ---------------------
-const HSG_FLASHCARDS = [
-  { id: 'fc1', tag: 'Số học', q: 'Công thức chia trần nguyên ⌈A / B⌉ cho A, B nguyên dương tới 10¹⁸ (không dùng double)?', a: '(A + B - 1) / B  hoặc  (A - 1) / B + 1 (tránh tràn khi A gần 10¹⁸). Không dùng ceil((double)A/B) vì double chỉ chính xác ~15 chữ số!', prob: 'B03_01' },
-  { id: 'fc2', tag: 'Modulo', q: 'Trong C++, phép tính (-7) % 5 ra bao nhiêu? Cách lấy dư không âm luôn đúng trong [0, M-1]?', a: 'C++ trả về -2 (giữ dấu số bị chia). Luôn viết: ((x % M) + M) % M để kết quả nằm gọn trong [0, M - 1].', prob: 'B03_03' },
-  { id: 'fc3', tag: 'I/O & TLE', q: 'Vì sao dùng endl trong vòng lặp 10⁵ lần hay gây TLE trên Online Judge?', a: 'endl vừa xuống dòng vừa gọi flush() xả bộ đệm ra hệ điều hành mỗi lần in. Thay bằng \'\\n\' kết hợp ios::sync_with_stdio(false); cin.tie(nullptr); sẽ nhanh hơn 5–10 lần!', prob: 'B01_01' },
-  { id: 'fc4', tag: 'Chặt nhị phân', q: 'Dấu hiệu nhận biết bài toán dùng Chặt nhị phân trên đáp án (BS on Answer)?', a: 'Đề hỏi "Tìm giá trị LỚN NHẤT / NHỎ NHẤT sao cho thỏa điều kiện P(x)" và hàm P(x) có tính ĐƠN ĐIỆU (nếu x thỏa thì mọi x\' nhỏ/lớn hơn cũng thỏa), đồng thời kiểm tra P(x) chạy được trong O(N).', prob: 'CATGO' },
-  { id: 'fc5', tag: 'Prefix Sum', q: 'Cách đếm số đoạn con liên tiếp [l, r] có tổng chia hết cho K trong O(N)?', a: 'Tổng(l..r) chia hết cho K ⇔ pref[r] % K == pref[l-1] % K. Dùng mảng đếm cnt[rem] (khởi tạo cnt[0] = 1), mỗi bước cộng ans += cnt[rem] rồi tăng cnt[rem]++.', prob: 'DOANCON' },
-  { id: 'fc6', tag: 'Hai con trỏ', q: 'Điều kiện bắt buộc để dùng kỹ thuật Hai con trỏ (Sliding Window) đếm đoạn có tổng ≤ S?', a: 'Tất cả phần tử mảng phải KHÔNG ÂM (a[i] ≥ 0) để khi tăng r tổng chỉ tăng và khi tăng l tổng chỉ giảm (tính đơn điệu). Nếu có số âm, phải dùng Prefix Sum + Deque/BIT!', prob: 'HAICON' },
-  { id: 'fc7', tag: 'QHĐ Balo', q: 'Khi nén DP Ba lô 0/1 xuống mảng 1 chiều dp[w], tại sao phải duyệt w từ W giảm về w[i]?', a: 'Duyệt ngược từ W về w[i] đảm bảo trạng thái dp[w - w[i]] vẫn là của tầng (i-1) — tức mỗi món chỉ được chọn TỐI ĐA 1 LẦN. Nếu duyệt xuôi, 1 món có thể bị chọn lặp nhiều lần (Unbounded Knapsack)!', prob: 'BALO' },
-  { id: 'fc8', tag: 'QHĐ LIS', q: 'Ý tưởng tối ưu Dãy con tăng nghiêm ngặt dài nhất (LIS) từ O(N²) xuống O(N log N)?', a: 'Duy trì mảng tails[k] = phần tử kết thúc NHỎ NHẤT của một dãy con tăng độ dài k+1. Với mỗi x, tìm lower_bound(tails, x) để thay thế hoặc push_back. Với tăng KHÔNG giảm, dùng upper_bound!', prob: 'DAYTANG' },
-  { id: 'fc9', tag: 'Tham lam', q: 'Bài toán Xếp lịch phòng họp (chọn nhiều khoảng không giao nhau nhất) sắp xếp theo tiêu chí nào?', a: 'Sắp xếp tăng dần theo THỜI ĐIỂM KẾT THÚC r[i]! Chọn cuộc họp kết thúc sớm nhất luôn để lại nhiều thời gian trống nhất cho các cuộc họp sau.', prob: 'PHONGHOP' },
-  { id: 'fc10', tag: 'Sàng nguyên tố', q: 'Khi cần phân tích thừa số nguyên tố cho Q = 10⁵ truy vấn (x ≤ 10⁶), dùng gì nhanh nhất?', a: 'Dùng Sàng SPF (Smallest Prime Factor) dựng 1 lần trong O(M log log M), sau đó mỗi truy vấn chỉ mất O(log x) bằng vòng lặp while (x > 1) { p = spf[x]; x /= p; }!', prob: 'SONT' },
-  { id: 'fc11', tag: 'Mảng hiệu', q: 'Cập nhật cộng +V lên đoạn [L, R] lặp lại Q = 10⁵ lần rồi mới in mảng cuối cùng dùng kỹ thuật gì?', a: 'Mảng hiệu (Difference Array): chỉ cần diff[L] += V; diff[R + 1] -= V trong O(1) mỗi truy vấn, cuối cùng lấy tổng tiền tố 1 lượt O(N)!', prob: 'B49_01' },
-  { id: 'fc12', tag: 'Bộ nhớ Stack', q: 'Vì sao khai báo long long a[1000005] bên trong hàm main() hay bị RTE (Crash)?', a: 'Bộ nhớ Stack cục bộ thường chỉ giới hạn ~1–8 MB trên Windows/Linux. Mảng lớn (>10⁵ phần tử) cần khai báo ở biến TOÀN CỤC (ngoài main) hoặc dùng std::vector (cấp phát trên Heap)!', prob: 'TANSUAT' },
-];
-
+// --------------------- HSG C++17 Technical Reference Handbook Modal ---------------------
 let handbookModalEl = null;
 
 export function openHsgHandbookModal(ctx, initialTab = 'cheatsheet') {
   if (ctx.state.realExam?.active) {
-    ctx.showToast('🛡 Sổ tay ôn tập bị tắt trong Phòng Thi Thật', 'warn', 1800);
+    ctx.showToast('🛡 Sổ tay tra cứu bị tắt trong Phòng Thi Thật', 'warn', 1800);
     return;
   }
   if (!handbookModalEl) {
@@ -251,9 +235,9 @@ export function openHsgHandbookModal(ctx, initialTab = 'cheatsheet') {
     el.id = 'handbookBackdrop';
     el.className = 'modal-backdrop';
     el.innerHTML = `
-      <div class="modal" style="width:min(760px, 96vw);max-height:88vh;display:flex;flex-direction:column;">
+      <div class="modal" style="width:min(780px, 96vw);max-height:88vh;display:flex;flex-direction:column;">
         <div class="modal-hdr">
-          <h3 style="margin:0;color:var(--text-strong);font-size:16.5px;">📖 Sổ Tay C++17 HSG &amp; Thẻ Ghi Nhớ Thuật Toán</h3>
+          <h3 style="margin:0;color:var(--text-strong);font-size:16.5px;">📖 Sổ Tay Tra Cứu C++17 HSG</h3>
           <button type="button" class="btn btn-sm" id="btnCloseHandbook">✕</button>
         </div>
         <div id="handbookBody" style="overflow-y:auto;padding-right:2px;"></div>
@@ -264,23 +248,14 @@ export function openHsgHandbookModal(ctx, initialTab = 'cheatsheet') {
     handbookModalEl = el;
   }
 
-  const esc = ctx.escapeHtml;
-  let activeTab = initialTab;
-  let cardIdx = 0;
-  let flipped = false;
-  let doneSet = new Set(readJson(STORAGE_FLASHCARDS_DONE_KEY, []));
-
-  const saveDone = () => writeJson(STORAGE_FLASHCARDS_DONE_KEY, Array.from(doneSet));
+  let activeTab = initialTab === 'reference' ? 'reference' : 'cheatsheet';
 
   const render = () => {
     const body = handbookModalEl.querySelector('#handbookBody');
-    const fc = HSG_FLASHCARDS[cardIdx];
-    const isCardDone = doneSet.has(fc.id);
-
     body.innerHTML = `
       <div class="sub-tabs" style="margin-top:0;margin-bottom:12px;">
-        <button type="button" class="sub-tab ${activeTab === 'cheatsheet' ? 'active' : ''}" data-hb-tab="cheatsheet">📘 Công thức &amp; Bẫy HSG</button>
-        <button type="button" class="sub-tab ${activeTab === 'flashcards' ? 'active' : ''}" data-hb-tab="flashcards">🃏 Flashcards Ôn nhanh (${doneSet.size}/${HSG_FLASHCARDS.length} đã thuộc)</button>
+        <button type="button" class="sub-tab ${activeTab === 'cheatsheet' ? 'active' : ''}" data-hb-tab="cheatsheet">📘 Công thức, STL &amp; Bẫy HSG</button>
+        <button type="button" class="sub-tab ${activeTab === 'reference' ? 'active' : ''}" data-hb-tab="reference">📊 Bảng ASCII, Phép Bit &amp; GCC Built-in</button>
       </div>
 
       ${activeTab === 'cheatsheet' ? `
@@ -305,8 +280,8 @@ export function openHsgHandbookModal(ctx, initialTab = 'cheatsheet') {
               <li><strong>Đồng dư số âm:</strong> <code class="inline">((x % M) + M) % M</code></li>
               <li><strong>Số bội của K trong [L, R]:</strong> <code class="inline">R / K - (L - 1) / K</code></li>
               <li><strong>Tổng 1..N (tránh tràn):</strong> <code class="inline">N % 2 == 0 ? (N/2)*(N+1) : N*((N+1)/2)</code></li>
-              <li><strong>Bật / Tắt / Kiểm tra bit k:</strong> <code class="inline">x | (1LL&lt;&lt;k)</code>, <code class="inline">(x &gt;&gt; k) &amp; 1</code></li>
               <li><strong>Xuất 2 chữ số thập phân:</strong> <code class="inline">cout &lt;&lt; fixed &lt;&lt; setprecision(2) &lt;&lt; ans;</code></li>
+              <li><strong>Đọc hết đến cuối file (EOF):</strong> <code class="inline">while (cin &gt;&gt; x)</code></li>
             </ul>
           </div>
           <div class="hb-card">
@@ -333,38 +308,52 @@ export function openHsgHandbookModal(ctx, initialTab = 'cheatsheet') {
           </div>
         </div>
       ` : `
-        <div class="fc-stage">
-          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;gap:8px;flex-wrap:wrap;">
-            <span class="tag-chip mono">Thẻ ${cardIdx + 1} / ${HSG_FLASHCARDS.length} · ${esc(fc.tag)}</span>
-            <span style="font-size:12px;color:var(--text-muted);">Bấm vào thẻ để lật xem đáp án</span>
+        <div class="hb-grid">
+          <div class="hb-card">
+            <h4>1. Mã ASCII quan trọng</h4>
+            <table class="oj-table" style="font-size:12px;">
+              <thead><tr><th>Ký tự</th><th>Mã ASCII</th><th>Ghi chú nhanh</th></tr></thead>
+              <tbody>
+                <tr><td class="mono">' ' (Space)</td><td class="mono">32</td><td>Khoảng trắng</td></tr>
+                <tr><td class="mono">'0' .. '9'</td><td class="mono">48 .. 57</td><td>Số = <code class="inline">c - '0'</code></td></tr>
+                <tr><td class="mono">'A' .. 'Z'</td><td class="mono">65 .. 90</td><td>Thứ tự 0..25 = <code class="inline">c - 'A'</code></td></tr>
+                <tr><td class="mono">'a' .. 'z'</td><td class="mono">97 .. 122</td><td>Đổi hoa↔thường: <code class="inline">c ^ 32</code></td></tr>
+              </tbody>
+            </table>
           </div>
-
-          <div class="fc-card-wrap ${flipped ? 'is-flipped' : ''}" id="fcFlipCard" role="button" tabindex="0">
-            <div class="fc-card-inner">
-              <div class="fc-face fc-front">
-                <div class="fc-face-badge">❓ CÂU HỎI ÔN TẬP (${esc(fc.tag)})</div>
-                <div class="fc-face-text">${esc(fc.q)}</div>
-                <div class="fc-face-hint">👆 Chạm / bấm để lật xem câu trả lời</div>
-              </div>
-              <div class="fc-face fc-back">
-                <div class="fc-face-badge" style="color:var(--success);">💡 ĐÁP ÁN CHUẨN HSG</div>
-                <div class="fc-face-text" style="font-size:14px;">${esc(fc.a)}</div>
-                <div class="fc-face-hint">
-                  <a href="#/problem/${fc.prob}" id="fcJumpProb" class="btn btn-sm btn-primary">🚀 Thực hành ngay: ${fc.prob}</a>
-                </div>
-              </div>
-            </div>
+          <div class="hb-card">
+            <h4>2. Mốc lũy thừa 2 hay dùng</h4>
+            <table class="oj-table" style="font-size:12px;">
+              <thead><tr><th>Lũy thừa</th><th>Giá trị</th><th>Ứng dụng</th></tr></thead>
+              <tbody>
+                <tr><td class="mono">2¹⁰</td><td class="mono">1,024</td><td>≈ 10³ · 1 KB</td></tr>
+                <tr><td class="mono">2²⁰</td><td class="mono">1,048,576</td><td>≈ 10⁶ · DP Bitmask N ≤ 20</td></tr>
+                <tr><td class="mono">2³⁰</td><td class="mono">1,073,741,824</td><td>≈ 1.07 × 10⁹ (gần INF int)</td></tr>
+                <tr><td class="mono">2³¹ - 1</td><td class="mono">2,147,483,647</td><td><code class="inline">INT_MAX</code></td></tr>
+                <tr><td class="mono">2⁶⁰</td><td class="mono">≈ 1.15 × 10¹⁸</td><td>Mốc INF an toàn cho <code class="inline">long long</code></td></tr>
+              </tbody>
+            </table>
           </div>
-
-          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:12px;flex-wrap:wrap;">
-            <div style="display:flex;gap:6px;">
-              <button type="button" id="btnFcPrev" class="btn btn-sm">← Thẻ trước</button>
-              <button type="button" id="btnFcFlip" class="btn btn-sm btn-soft">🔄 Lật thẻ</button>
-              <button type="button" id="btnFcNext" class="btn btn-sm">Thẻ sau →</button>
-            </div>
-            <button type="button" id="btnFcMarkDone" class="btn btn-sm ${isCardDone ? 'btn-success' : ''}">
-              ${isCardDone ? '✅ Đã thuộc thẻ này' : '☐ Đánh dấu đã thuộc'}
-            </button>
+          <div class="hb-card">
+            <h4>3. Thao tác Bitwise &amp; Hàm GCC Built-in</h4>
+            <ul class="hb-list">
+              <li><strong>Kiểm tra bit k:</strong> <code class="inline">(x &gt;&gt; k) &amp; 1</code></li>
+              <li><strong>Bật / Tắt / Đảo bit k:</strong> <code class="inline">x | (1LL&lt;&lt;k)</code> · <code class="inline">x &amp; ~(1LL&lt;&lt;k)</code> · <code class="inline">x ^ (1LL&lt;&lt;k)</code></li>
+              <li><strong>Bit 1 thấp nhất (Fenwick):</strong> <code class="inline">x &amp; -x</code></li>
+              <li><strong>Đếm số bit 1:</strong> <code class="inline">__builtin_popcountll(x)</code></li>
+              <li><strong>Vị trí bit cao nhất (⌊log₂ x⌋):</strong> <code class="inline">__lg(x)</code> hoặc <code class="inline">63 - __builtin_clzll(x)</code></li>
+              <li><strong>Số bit 0 ở cuối:</strong> <code class="inline">__builtin_ctzll(x)</code></li>
+            </ul>
+          </div>
+          <div class="hb-card">
+            <h4>4. Mẫu đọc/ghi File phòng thi &amp; Comparator</h4>
+            <ul class="hb-list">
+              <li><strong>Đọc/ghi file chuẩn:</strong> <code class="inline">freopen("TEN.INP","r",stdin); freopen("TEN.OUT","w",stdout);</code></li>
+              <li><strong>Sort giảm dần:</strong> <code class="inline">sort(a.begin(), a.end(), greater&lt;long long&gt;());</code></li>
+              <li><strong>Min-Heap PQ:</strong> <code class="inline">priority_queue&lt;ll, vector&lt;ll&gt;, greater&lt;ll&gt;&gt; pq;</code></li>
+              <li><strong>Đọc cả dòng:</strong> <code class="inline">string s; getline(cin &gt;&gt; ws, s);</code></li>
+              <li><strong>Xóa phần tử trùng:</strong> <code class="inline">sort(all(a)); a.erase(unique(all(a)), a.end());</code></li>
+            </ul>
           </div>
         </div>
       `}
@@ -372,33 +361,6 @@ export function openHsgHandbookModal(ctx, initialTab = 'cheatsheet') {
 
     body.querySelectorAll('[data-hb-tab]').forEach(btn => {
       btn.addEventListener('click', () => { activeTab = btn.dataset.hbTab; render(); });
-    });
-
-    const flipCard = body.querySelector('#fcFlipCard');
-    flipCard?.addEventListener('click', (e) => {
-      if (e.target.closest('a')) { handbookModalEl.classList.remove('open'); return; }
-      flipped = !flipped;
-      flipCard.classList.toggle('is-flipped', flipped);
-    });
-    body.querySelector('#btnFcFlip')?.addEventListener('click', () => {
-      flipped = !flipped;
-      flipCard?.classList.toggle('is-flipped', flipped);
-    });
-    body.querySelector('#btnFcPrev')?.addEventListener('click', () => {
-      cardIdx = (cardIdx - 1 + HSG_FLASHCARDS.length) % HSG_FLASHCARDS.length;
-      flipped = false;
-      render();
-    });
-    body.querySelector('#btnFcNext')?.addEventListener('click', () => {
-      cardIdx = (cardIdx + 1) % HSG_FLASHCARDS.length;
-      flipped = false;
-      render();
-    });
-    body.querySelector('#btnFcMarkDone')?.addEventListener('click', () => {
-      if (doneSet.has(fc.id)) doneSet.delete(fc.id);
-      else doneSet.add(fc.id);
-      saveDone();
-      render();
     });
   };
 
@@ -677,9 +639,10 @@ export function openCommandPalette(ctx) {
     { kind: 'action', icon: '🗺', title: 'Mở Bản đồ Cây Kỹ Năng HSG (Skill Tree)', sub: '19 nhánh thuật toán trực quan', run: () => ctx.navigate('#/map') },
     { kind: 'action', icon: '📋', title: 'Mở Danh sách Dạng bài & Checklist', sub: 'Lọc 782 bài theo 16 dạng thuật toán', run: () => ctx.openProblemsetChecklist() },
     { kind: 'action', icon: '🎲', title: 'Chọn ngẫu nhiên 1 bài phù hợp trình độ', sub: 'Chưa AC · Gần mức ELO hiện tại', run: () => ctx.pickRandomUnsolvedProblem() },
+    { kind: 'action', icon: '📄', title: 'Cài đặt Code Mẫu Mặc Định (Lưu trên máy)', sub: 'Tùy chỉnh khung C++17 nạp sẵn cho mọi bài tập', run: () => ctx.openCustomTemplateSettings?.() },
     { kind: 'action', icon: '🧮', title: 'Mở Máy tính Độ phức tạp & Bộ nhớ C++', sub: 'Kiểm tra Big-O & MB theo giới hạn N', run: () => openComplexityCalculatorModal(ctx) },
-    { kind: 'action', icon: '📖', title: 'Mở Sổ tay C++17 HSG & Flashcards ôn nhanh', sub: 'Công thức vàng, bẫy phòng thi & 12 thẻ lật 3D', run: () => openHsgHandbookModal(ctx, 'cheatsheet') },
-    { kind: 'action', icon: '🃏', title: 'Ôn tập Flashcards thuật toán 3D', sub: 'Lật thẻ nhớ nhanh DP, BS, Prefix, STL, Sàng', run: () => openHsgHandbookModal(ctx, 'flashcards') },
+    { kind: 'action', icon: '📖', title: 'Mở Sổ tay Tra cứu C++17 HSG', sub: 'Kiểu dữ liệu, công thức, STL, ASCII & phép Bit', run: () => openHsgHandbookModal(ctx, 'cheatsheet') },
+    { kind: 'action', icon: '🎯', title: 'Tự ghép Đề thi thử bấm giờ (Virtual Contest)', sub: 'Bốc ngẫu nhiên 3–4 bài theo độ khó từ 782 bài', run: () => ctx.navigate('#/contests') },
     { kind: 'action', icon: '⭐', title: 'Xem các bài tập đã lưu (Bookmarks)', sub: `${bookmarksCache.size} bài đã đánh dấu ôn lại`, run: () => ctx.openProblemsetBookmarks() },
     { kind: 'action', icon: '🌗', title: 'Chuyển giao diện Sáng / Tối', sub: 'Đổi nhanh theme Light / Dracula Dark', run: () => document.getElementById('btnThemeToggle')?.click() },
   ];

@@ -71,7 +71,7 @@ import {
   buildUnifiedProblemCatalog,
   getDailyChallengeProblems,
   getSmartRecommendedProblems,
-} from './topics-catalog.js?v=20261230b';
+} from './topics-catalog.js?v=20261231a';
 import { renderSkillMapPage } from './skill-map.js?v=20261230b';
 import {
   getBookmarksSet,
@@ -95,7 +95,35 @@ import {
   isCommandPaletteOpen,
   openComplexityCalculatorModal,
   openSnippetPickerModal,
-} from './student-tools.js?v=20261230b';
+} from './student-tools.js?v=20261231a';
+import {
+  IDE_ENVIRONMENTS,
+  getSavedIdeEnv,
+  saveIdeEnv,
+  applyIdeEnvironmentToEditor,
+  updateIdeStatusBar,
+  attachEnvironmentAutocomplete,
+  hasCustomTemplate,
+  resolveStarterTemplate,
+  openCustomTemplateModal,
+  closeCustomTemplateModal,
+  getCodeSnapshots,
+  saveCodeSnapshot,
+  openSnapshotsModal,
+  scanCppStaticPitfalls,
+} from './ide-environments.js?v=20261231b';
+import {
+  mountExamCountdown,
+  destroyExamCountdown,
+  getSavedCustomTests,
+  mountCustomTestTools,
+  mountStressTestPanel,
+  getActiveVirtualContest,
+  clearActiveVirtualContest,
+  createVirtualContest,
+  pickVirtualContestProblems,
+  renderVirtualContestCardHtml,
+} from './study-powertools.js?v=20261231a';
 
 const STORAGE_CODE_PREFIX = 'hsgoj_code_v2_';
 const STORAGE_SERVER_KEY = 'hsgoj_server_url_v2';
@@ -169,6 +197,11 @@ const state = {
   engineMode: 'checking', // 'local' | 'cloud'
   route: { page: 'home', param: '' },
   cmEditor: null,
+  cmAutocomplete: null,
+  ideEnv: getSavedIdeEnv(),
+  activeProblemRef: null,
+  staticScanTimer: null,
+  staticFindings: [],
   modalCm: null,
   activeProblemTab: 'statement',
   activeConsoleTab: 'verdict',
@@ -484,21 +517,8 @@ function formatSecHms(sec) {
   return `${h}:${m}:${s}`;
 }
 
-function starterTemplate(code) {
-  return `#include <bits/stdc++.h>
-using namespace std;
-
-int main() {
-    ios::sync_with_stdio(false);
-    cin.tie(nullptr);
-
-    // Local Judge ho tro ca freopen lan cin/cout; Cloud Judge tu dong doc stdin
-    // freopen("${code}.INP", "r", stdin);
-    // freopen("${code}.OUT", "w", stdout);
-
-    return 0;
-}
-`;
+function starterTemplate(codeOrProb) {
+  return resolveStarterTemplate(codeOrProb);
 }
 
 // ============================================================================
@@ -680,7 +700,8 @@ function setIdeFullscreen(enabled) {
   if (col) col.classList.toggle('ide-fullscreen', state.ideFullscreen);
   const btn = $('btnToggleFullscreen');
   if (btn) {
-    btn.textContent = state.ideFullscreen ? '⤡ Thu gọn' : '⛶ Phóng to';
+    btn.textContent = state.ideFullscreen ? '⤡' : '⛶';
+    btn.title = state.ideFullscreen ? 'Thu gọn màn hình code' : 'Phóng to tối đa màn hình code';
     btn.classList.toggle('btn-fullscreen-active', state.ideFullscreen);
   }
   const collapseBtn = $('btnToggleConsole');
@@ -1146,7 +1167,15 @@ function applyTheme(isDark) {
   $('btnThemeToggle').textContent = isDark ? '☀ Sáng' : '🌙 Tối';
   localStorage.setItem(STORAGE_THEME_KEY, isDark ? 'dark' : 'light');
   const cmTheme = isDark ? 'dracula' : 'eclipse';
-  if (state.cmEditor) state.cmEditor.setOption('theme', cmTheme);
+  if (state.cmEditor) {
+    applyIdeEnvironmentToEditor(state.cmEditor, state.ideEnv, {
+      isSiteDark: isDark,
+      editorCard: $('ideEditorCard'),
+      statusBarEl: $('ideStatusBar'),
+      tabBarEl: $('ideChromeTabBar'),
+      probCode: state.activeProblemRef?.code || 'main',
+    });
+  }
   if (state.modalCm) state.modalCm.setOption('theme', cmTheme);
   if (state.proctorCm) state.proctorCm.setOption('theme', cmTheme);
   document.querySelectorAll('.cm-readonly-host').forEach(el => {
@@ -1225,12 +1254,13 @@ function renderAuthHeader() {
 }
 
 // --------------------- Practice Contest Timer ---------------------
-function startContestTimer(examId) {
+function startContestTimer(examId, durationMin = 180, customLabel = '') {
   if (state.contestTimer?.intervalId) clearInterval(state.contestTimer.intervalId);
-  const endAt = Date.now() + 180 * 60 * 1000;
+  const endAt = Date.now() + Math.max(1, Number(durationMin) || 180) * 60 * 1000;
+  const prefix = customLabel || examId.replace('_', ' ');
   const tick = () => {
     const rem = Math.max(0, Math.floor((endAt - Date.now()) / 1000));
-    $('contestTimerLabel').textContent = `${examId.replace('_', ' ')} · ${formatSecHms(rem)}`;
+    $('contestTimerLabel').textContent = `${prefix} · ${formatSecHms(rem)}`;
     if (rem === 0) clearInterval(state.contestTimer.intervalId);
   };
   state.contestTimer = { examId, endAt, intervalId: setInterval(tick, 1000) };
@@ -1281,9 +1311,16 @@ function renderCurrentPage() {
     a.classList.toggle('active', active);
   });
 
+  if (page !== 'home') {
+    destroyExamCountdown();
+  }
   if (page !== 'problem') {
     destroyProblemScratchpad();
     stopPracticeStopwatch();
+    if (state.cmAutocomplete) { state.cmAutocomplete.destroy(); state.cmAutocomplete = null; }
+    if (state.staticScanTimer) { clearTimeout(state.staticScanTimer); state.staticScanTimer = null; }
+    state.staticFindings = [];
+    state.activeProblemRef = null;
     state.behaviorTracker = null;
     state.cmEditor = null;
     if (state.ideFullscreen) setIdeFullscreen(false);
@@ -1353,6 +1390,13 @@ function getSharedUiCtx() {
     openProblemsetBookmarks: () => {
       state.filters.probTab = 'saved';
       navigate('#/problems');
+    },
+    openCustomTemplateSettings: () => {
+      openCustomTemplateModal(getSharedUiCtx(), {
+        prob: state.activeProblemRef,
+        cmEditor: state.cmEditor,
+        onApplied: () => state.behaviorTracker?.markTemplateReset(),
+      });
     },
     pickRandomUnsolvedProblem: () => {
       const cat = getProblemCatalogSafe();
@@ -1449,18 +1493,21 @@ function renderHomePage() {
       <div class="hero">
         <div>
           <h1>Hệ thống Luyện Thi &amp; Chấm Bài HSG Tin Học THPT</h1>
-          <p>Hơn <strong>${(rm.total + totalProbs).toLocaleString('vi-VN')} bài tập C++17 (20 test/bài)</strong> gồm <strong>Bản đồ Cây Kỹ Năng 19 nhánh</strong>, <strong>Lộ trình ${rm.readyLessons}/${rm.totalLessons} chuyên đề</strong> + <strong>5 Đề thi chuẩn cấp Tỉnh</strong>, tích hợp <strong>Tìm kiếm dạng bài</strong>, <strong>Sổ tay Flashcards</strong> &amp; <strong>Map chăm chỉ 365 ngày</strong>.</p>
+          <p>Hơn <strong>${(rm.total + totalProbs).toLocaleString('vi-VN')} bài tập C++17 (20 test/bài)</strong> gồm <strong>Bản đồ Cây Kỹ Năng 19 nhánh</strong>, <strong>Lộ trình ${rm.readyLessons}/${rm.totalLessons} chuyên đề</strong> + <strong>5 Đề thi chuẩn cấp Tỉnh</strong>, tích hợp <strong>3 giao diện IDE (Web · VS Code · Dev-C++)</strong>, <strong>Sinh test &amp; Chấm chéo Stress Test</strong> &amp; <strong>Map chăm chỉ 365 ngày</strong>.</p>
           <div class="hero-actions">
             <a href="#/map" class="btn" style="background:linear-gradient(135deg,#0ea5e9,#6366f1);color:#fff;border-color:transparent;">🗺 Bản đồ Cây Kỹ Năng</a>
             <a href="#/problems" class="btn" style="background:#10b981;color:#fff;border-color:#10b981;">📋 Tìm bài theo Dạng (${catalog.allProblems.length})</a>
-            <button type="button" id="heroBtnHandbook" class="btn" style="background:rgba(255,255,255,0.2);color:#fff;border-color:rgba(255,255,255,0.4);">📖 Sổ tay &amp; Flashcards</button>
-            <a href="#/contests" class="btn" style="background:#fff;color:#1d4ed8;border-color:#fff;">🛡 5 Đề thi thử &amp; Thi thật</a>
+            <button type="button" id="heroBtnHandbook" class="btn" style="background:rgba(255,255,255,0.2);color:#fff;border-color:rgba(255,255,255,0.4);">📖 Sổ tay C++17</button>
+            <a href="#/contests" class="btn" style="background:#fff;color:#1d4ed8;border-color:#fff;">🛡 5 Đề thi &amp; Tự ghép đề</a>
             <button type="button" id="heroBtnRandomProb" class="btn" style="background:rgba(255,255,255,0.14);color:#fff;border-color:rgba(255,255,255,0.32);">🎲 Bốc bài ngẫu nhiên</button>
             ${isAdmin() ? `<a href="#/proctor" class="btn" style="background:#dc2626;color:#fff;border-color:#dc2626;">👁 Phòng Giám Sát</a>` : ''}
             ${!state.user ? `<button id="heroLoginBtn" class="btn" style="background:#f59e0b;color:#fff;border-color:#f59e0b;">Đăng nhập / Đăng ký</button>` : ''}
           </div>
         </div>
       </div>
+
+      <!-- HSG EXAM FLIP-CLOCK COUNTDOWN -->
+      <div id="homeCountdownHost"></div>
 
       <!-- DAILY CHALLENGE, DAILY GOAL RING & SMART STUDENT RECOMMENDATIONS -->
       <div class="home-study-grid">
@@ -1471,7 +1518,7 @@ function renderHomePage() {
               <div style="font-size:12px;color:var(--text-muted);">Đổi mới mỗi ngày — duy trì chuỗi chăm chỉ 365 ngày của bạn!</div>
             </div>
             <div style="display:flex;gap:5px;align-items:center;">
-              <button type="button" id="homeOpenHandbook" class="btn btn-sm btn-soft" title="Sổ tay công thức & Flashcards 3D">📖 Sổ tay</button>
+              <button type="button" id="homeOpenHandbook" class="btn btn-sm btn-soft" title="Sổ tay tra cứu C++17 (Kiểu dữ liệu, STL, ASCII, Bit)">📖 Sổ tay</button>
               <button type="button" id="homeOpenCompCalc" class="btn btn-sm btn-soft" title="Máy tính độ phức tạp & bộ nhớ C++">🧮 Big-O</button>
             </div>
           </div>
@@ -1599,10 +1646,10 @@ function renderHomePage() {
           <div class="card">
             <div class="card-hdr"><h2 class="card-title">Phím tắt &amp; Mẹo dùng IDE</h2></div>
             <ul style="margin:0;padding-left:18px;font-size:13px;color:var(--text);">
-              <li style="margin-bottom:6px;"><strong><code class="inline">Ctrl + /</code>:</strong> Comment / Uncomment nhanh 1 hoặc nhiều dòng chuẩn 100% VS Code.</li>
-              <li style="margin-bottom:6px;"><strong><code class="inline">Ctrl + S</code>:</strong> Lưu nhanh nháp code vào trình duyệt (không bật hộp thoại lưu trang).</li>
-              <li style="margin-bottom:6px;"><strong>Thanh kéo ở giữa:</strong> Kéo qua lại tự do giữa khung Đề và khung Code (nháy đúp để đặt lại).</li>
-              <li style="margin-bottom:6px;"><strong><code class="inline">⛶ Phóng to</code> / <code class="inline">A- A+</code>:</strong> Phóng tối đa màn hình code và zoom độc lập Đề / Code.</li>
+              <li style="margin-bottom:6px;"><strong>3 Giao diện IDE:</strong> Đổi ngay giữa <strong>Web</strong>, <strong>VS Code Dark+</strong> (bật IntelliSense + snippet) và <strong>Dev-C++ 5.11</strong> (màu Classic Plus chuẩn, tắt gợi ý code như phòng thi).</li>
+              <li style="margin-bottom:6px;"><strong>Code mẫu mặc định (Local):</strong> Cài sẵn khung <code class="inline">#define</code> / <code class="inline">freopen</code> của riêng bạn trong <code class="inline">⚙ Tùy chọn</code>, lưu ngay trên máy.</li>
+              <li style="margin-bottom:6px;"><strong>⚔ Stress Test &amp; 🎲 Sinh test:</strong> Tự sinh test biên hoặc chấm chéo Code chính vs Code trâu để tìm phản ví dụ khi bị WA.</li>
+              <li style="margin-bottom:6px;"><strong><code class="inline">Ctrl + /</code> &amp; <code class="inline">Ctrl + S</code>:</strong> Comment dòng chuẩn VS Code, lưu nháp nhanh và tạo <strong>📌 Mốc code</strong> trước khi sửa lớn.</li>
               <li><strong>🛡 Thi thật:</strong> Khóa toàn màn hình, chặn F12/DevTools/gian lận và truyền trực tiếp về Giám thị.</li>
             </ul>
           </div>
@@ -1611,10 +1658,11 @@ function renderHomePage() {
     </div>`;
 
   renderMath(root);
+  mountExamCountdown($('homeCountdownHost'), getSharedUiCtx());
   const heroBtn = $('heroLoginBtn');
   if (heroBtn) heroBtn.addEventListener('click', () => openAuthModal('register'));
   $('heroBtnRandomProb')?.addEventListener('click', () => getSharedUiCtx().pickRandomUnsolvedProblem());
-  $('heroBtnHandbook')?.addEventListener('click', () => openHsgHandbookModal(getSharedUiCtx(), 'flashcards'));
+  $('heroBtnHandbook')?.addEventListener('click', () => openHsgHandbookModal(getSharedUiCtx(), 'cheatsheet'));
   $('homeOpenHandbook')?.addEventListener('click', () => openHsgHandbookModal(getSharedUiCtx(), 'cheatsheet'));
   $('homeOpenCompCalc')?.addEventListener('click', () => openComplexityCalculatorModal(getSharedUiCtx()));
   $('homeDailyGoalSel')?.addEventListener('change', (e) => {
@@ -2514,14 +2562,40 @@ function renderContestsPage() {
   }).join('');
 
   const root = $('appRoot');
-  root.innerHTML = `<div class="container">${cards}</div>`;
+  const uiCtx = getSharedUiCtx();
+  root.innerHTML = `<div class="container">${renderVirtualContestCardHtml(uiCtx)}${cards}</div>`;
   renderMath(root);
+
+  $('btnGenerateVirtualContest')?.addEventListener('click', () => {
+    const topicId = $('vcTopicSel')?.value || 'ALL';
+    const count = Number($('vcCountSel')?.value) || 3;
+    const dur = Number($('vcDurSel')?.value) || 180;
+    const cat = getProblemCatalogSafe();
+    const picked = pickVirtualContestProblems(cat, isUserProblemAC, { count, topicId, onlyUnsolved: true });
+    if (!picked.length) {
+      showToast('Không tìm thấy bài tập phù hợp để tạo đề!', 'warn', 2000);
+      return;
+    }
+    const topicObj = SKILL_TOPICS_MAP.get(topicId);
+    const title = topicObj ? `Đề ${topicObj.shortName} (${picked.length} bài)` : `Đề tự ghép HSG (${picked.length} bài)`;
+    const vc = createVirtualContest({ title, problems: picked, durationMin: dur });
+    startContestTimer(vc.id, dur, 'Đề tự ghép');
+    showToast(`🚀 Đã tạo ${title} · ${dur} phút!`, 'ok', 2200);
+    navigate(`#/problem/${picked[0].code}`);
+  });
+
+  $('btnEndVirtualContest')?.addEventListener('click', () => {
+    clearActiveVirtualContest();
+    stopContestTimer();
+    showToast('Đã kết thúc Đề thi thử tự ghép', 'info', 1800);
+    renderContestsPage();
+  });
 
   root.querySelectorAll('[data-start-contest]').forEach(btn => {
     btn.addEventListener('click', () => {
       const exId = btn.dataset.startContest;
       const ex = state.exams.find(x => x.id === exId);
-      startContestTimer(exId);
+      startContestTimer(exId, 180);
       if (ex && ex.problems[0]) navigate(`#/problem/${ex.problems[0].code}`);
     });
   });
@@ -2535,6 +2609,9 @@ function renderContestsPage() {
 // ============================================================================
 async function renderProblemDetailPage(probCodeRaw) {
   destroyProblemScratchpad();
+  if (state.cmAutocomplete) { state.cmAutocomplete.destroy(); state.cmAutocomplete = null; }
+  if (state.staticScanTimer) { clearTimeout(state.staticScanTimer); state.staticScanTimer = null; }
+  state.staticFindings = [];
   const root = $('appRoot');
   let info = state.problemsMap.get(probCodeRaw);
   if (!info && state.roadmapProblemsMap.has(probCodeRaw)) {
@@ -2554,21 +2631,31 @@ async function renderProblemDetailPage(probCodeRaw) {
   const exam = isRoadmap ? info.chapter : info.exam;
   const lesson = isRoadmap ? info.lesson : null;
   const prob = info.prob;
+  state.activeProblemRef = prob;
   const idx = info.idx;
   const testCount = prob.testCount || 20;
   const diffKey = prob.diffClass === 'diff-easy' ? 'easy' : (prob.diffClass === 'diff-med' ? 'med' : 'hard');
   const inRealExam = state.realExam.active && !isRoadmap;
   const unlocked = isRoadmap ? true : isEditorialUnlockedForUser(prob.code);
+  const activeVc = !inRealExam ? getActiveVirtualContest() : null;
+  const inActiveVc = Boolean(activeVc && activeVc.problems.some(x => x.code === prob.code));
+  const snapCount = getCodeSnapshots(prob.code).length;
+  const customTplActive = hasCustomTemplate();
 
-  const switcher = isRoadmap
-    ? (lesson?.problems || []).map(p => `
+  const switcher = inActiveVc
+    ? activeVc.problems.map((p, i) => `
         <a class="btn btn-sm ${p.code === prob.code ? 'btn-primary' : ''}" href="#/problem/${p.code}" title="${escapeHtml(p.name)}">
-          #${p.order} ${p.code} ${isRoadmapCodeDone(p.code) ? '✓' : ''}
+          🎯 B${i + 1}: ${p.code} ${isUserProblemAC(p.code) ? '✓' : ''}
         </a>`).join('')
-    : exam.problems.map((p, i) => `
-        <a class="btn btn-sm ${p.code === prob.code ? 'btn-primary' : ''}" href="#/problem/${p.code}">
-          Bài ${i + 1}: ${p.code} ${isUserProblemAC(p.code) ? '✓' : ''}
-        </a>`).join('');
+    : isRoadmap
+      ? (lesson?.problems || []).map(p => `
+          <a class="btn btn-sm ${p.code === prob.code ? 'btn-primary' : ''}" href="#/problem/${p.code}" title="${escapeHtml(p.name)}">
+            #${p.order} ${p.code} ${isRoadmapCodeDone(p.code) ? '✓' : ''}
+          </a>`).join('')
+      : exam.problems.map((p, i) => `
+          <a class="btn btn-sm ${p.code === prob.code ? 'btn-primary' : ''}" href="#/problem/${p.code}">
+            Bài ${i + 1}: ${p.code} ${isUserProblemAC(p.code) ? '✓' : ''}
+          </a>`).join('');
 
   const subRows = (prob.subtasksTable || []).map(row => {
     const [s, pct, lim] = Array.isArray(row) ? row : [row.sub, row.pct, row.limit];
@@ -2623,7 +2710,7 @@ async function renderProblemDetailPage(probCodeRaw) {
               <button type="button" id="btnSwToggle" class="sw-btn" title="Bắt đầu / Tạm dừng">▶</button>
               <button type="button" id="btnSwReset" class="sw-btn" title="Đặt lại">↺</button>
             </div>
-            <button type="button" id="btnOpenHandbook" class="btn btn-sm" title="Sổ tay công thức C++17 & Flashcards HSG">📖 Sổ tay</button>
+            <button type="button" id="btnOpenHandbook" class="btn btn-sm" title="Sổ tay tra cứu C++17 HSG (Kiểu dữ liệu, STL, ASCII, Bit)">📖 Sổ tay</button>
             <button type="button" id="btnOpenCompCalc" class="btn btn-sm" title="Máy tính độ phức tạp Big-O & Bộ nhớ C++">🧮 Big-O</button>
           `}
           <div class="zoom-ctrl" title="Phóng to / Thu nhỏ chữ đề bài">
@@ -2724,12 +2811,18 @@ async function renderProblemDetailPage(probCodeRaw) {
 
         <!-- RIGHT COLUMN: CODEMIRROR C++17 EDITOR + JUDGE RESULTS -->
         <section id="ideColumn" class="ide-column${state.ideFullscreen ? ' ide-fullscreen' : ''}">
-          <div class="ide-card ide-editor-card">
+          <div id="ideEditorCard" class="ide-card ide-editor-card ide-env-${state.ideEnv}">
             <div class="ide-toolbar ide-toolbar-clean">
               <div class="ide-tb-group">
                 <span class="badge badge-med mono">C++17 · ${prob.code}</span>
+                <div class="ide-env-switcher" role="group" aria-label="Chọn giao diện trình soạn thảo">
+                  ${Object.values(IDE_ENVIRONMENTS).map(env => `
+                    <button type="button" class="ide-env-btn ${state.ideEnv === env.id ? 'active' : ''}" data-ide-env="${env.id}" title="${escapeHtml(env.desc)}">
+                      <span>${env.badgeIcon}</span><span>${escapeHtml(env.shortLabel)}</span>
+                    </button>`).join('')}
+                </div>
                 <div class="ide-more-wrap">
-                  <button type="button" id="btnIdeMoreMenu" class="btn btn-sm" aria-expanded="false" title="Chế độ chấm, cỡ chữ, căn lề, khung mẫu & tệp .cpp">⚙ Tùy chọn ▾</button>
+                  <button type="button" id="btnIdeMoreMenu" class="btn btn-sm" aria-expanded="false" title="Code mẫu mặc định, chế độ chấm, cỡ chữ, căn lề & tệp .cpp">⚙ Tùy chọn ▾</button>
                   <div id="ideMoreDropdown" class="ide-more-dropdown">
                     <div class="ide-dd-sec">
                       <label class="ide-dd-lbl">Chế độ chấm điểm</label>
@@ -2751,8 +2844,9 @@ async function renderProblemDetailPage(probCodeRaw) {
                       <span>Strict File I/O (.INP/.OUT)</span>
                     </label>
                     <div class="ide-dd-divider"></div>
+                    <button type="button" id="btnCustomTplSettings" class="ide-dd-item">⚙ Cài đặt Code mẫu mặc định (Local)${customTplActive ? ' ●' : ''}</button>
+                    <button type="button" id="btnInsertTpl" class="ide-dd-item">📄 Nạp lại Code mẫu mặc định</button>
                     <button type="button" id="btnFormatCode" class="ide-dd-item">↺ Căn lề gọn mã nguồn C++17</button>
-                    <button type="button" id="btnInsertTpl" class="ide-dd-item">📄 Khôi phục khung mẫu cơ bản</button>
                     <button type="button" id="btnDownloadCpp" class="ide-dd-item">💾 Tải mã nguồn về máy (.cpp)</button>
                     ${inRealExam ? '' : `
                       <label class="ide-dd-item" style="cursor:pointer;">
@@ -2762,18 +2856,22 @@ async function renderProblemDetailPage(probCodeRaw) {
                     `}
                   </div>
                 </div>
-                <button type="button" id="btnToggleFullscreen" class="btn btn-sm ${state.ideFullscreen ? 'btn-fullscreen-active' : ''}" title="Phóng to tối đa màn hình code">
-                  ${state.ideFullscreen ? '⤡ Thu gọn' : '⛶ Phóng to'}
+                <button type="button" id="btnToggleFullscreen" class="btn btn-sm ${state.ideFullscreen ? 'btn-fullscreen-active' : ''}" title="${state.ideFullscreen ? 'Thu gọn màn hình code' : 'Phóng to tối đa màn hình code'}">
+                  ${state.ideFullscreen ? '⤡' : '⛶'}
                 </button>
               </div>
               <div class="ide-tb-group">
+                <button type="button" id="btnOpenSnapshots" class="btn btn-sm" title="Lưu / Khôi phục các mốc phiên bản code cục bộ (kèm Diff)">📌 Mốc${snapCount ? ` (${snapCount})` : ''}</button>
                 ${inRealExam ? '' : `<button type="button" id="btnOpenSnippets" class="btn btn-sm btn-soft" title="Thư viện 10 mẫu thuật toán C++17 chuẩn HSG">📦 Mẫu</button>`}
-                <button type="button" id="btnRunAllSamples" class="btn btn-sm btn-soft" title="Chạy thử đồng loạt toàn bộ Ví dụ và so sánh Diff tự động">⚡ All VD</button>
+                <button type="button" id="btnRunAllSamples" class="btn btn-sm btn-soft" title="Chạy thử đồng loạt toàn bộ Ví dụ (+ Test cá nhân có đáp án) và so sánh Diff">⚡ All VD</button>
                 <button type="button" id="btnRunCode" class="btn btn-sm btn-success" title="Chạy thử với Input tùy chọn (Ctrl + Enter)">▶ Chạy thử</button>
                 <button type="button" id="btnSubmitCode" data-test-count="${testCount}" class="btn btn-sm ${state.user ? 'btn-primary' : ''}" title="${state.user ? `Nộp mã nguồn chấm đủ ${testCount} bộ test (Ctrl + Shift + Enter)` : 'Bạn cần đăng nhập để nộp bài chấm test và lên bảng xếp hạng'}">${state.user ? `🚀 Nộp bài (${testCount} tests)` : `🔒 Đăng nhập để nộp (${testCount} tests)`}</button>
               </div>
             </div>
+            <div id="ideChromeTabBar" class="ide-chrome-tabbar" style="display:none;"></div>
             <div id="codeEditorHost" style="--code-font-size:${state.codeFontSize}px;"></div>
+            <div id="staticScannerPopover" class="static-scan-popover" style="display:none;"></div>
+            <div id="ideStatusBar" class="ide-statusbar ide-sb-${state.ideEnv}"></div>
             <div id="mobileSymBar" class="mobile-sym-bar" aria-label="Phím tắt ký tự C++17 cho điện thoại">
               <button type="button" class="sym-key sym-action" data-sym="tab">Tab</button>
               <button type="button" class="sym-key sym-action" data-sym="comment">//</button>
@@ -2803,8 +2901,9 @@ async function renderProblemDetailPage(probCodeRaw) {
           <div id="ideConsoleCard" class="ide-card ide-console-card${state.consoleCollapsed ? ' console-collapsed' : ''}" style="padding:12px 15px;">
             <div class="console-hdr-row" style="border-bottom:1px solid var(--border);margin-bottom:10px;padding-bottom:8px;">
               <div class="sub-tabs" style="margin:0;padding:0;border:none;">
-                <button class="sub-tab ${state.activeConsoleTab === 'verdict' ? 'active' : ''}" data-ctab="verdict">Kết quả chấm ${testCount} Test &amp; Subtask</button>
-                <button class="sub-tab ${state.activeConsoleTab === 'custom' ? 'active' : ''}" data-ctab="custom">Chạy thử Ví dụ / Custom Input</button>
+                <button class="sub-tab ${state.activeConsoleTab === 'verdict' ? 'active' : ''}" data-ctab="verdict">Kết quả (${testCount} Tests)</button>
+                <button class="sub-tab ${state.activeConsoleTab === 'custom' ? 'active' : ''}" data-ctab="custom">Chạy thử &amp; Input</button>
+                ${inRealExam ? '' : `<button class="sub-tab ${state.activeConsoleTab === 'stress' ? 'active' : ''}" data-ctab="stress">⚔ Stress Test</button>`}
               </div>
               <button type="button" id="btnToggleConsole" class="btn btn-sm" style="display:${state.ideFullscreen ? 'inline-flex' : 'none'};">
                 ${state.consoleCollapsed ? '▴ Hiện bảng kết quả' : '▾ Ẩn bảng kết quả'}
@@ -2824,15 +2923,19 @@ async function renderProblemDetailPage(probCodeRaw) {
               </div>
 
               <div id="ctab-custom" style="display:${state.activeConsoleTab === 'custom' ? 'block' : 'none'};">
+                <div id="customTestToolsHost" style="display:none;margin-bottom:8px;"></div>
                 <div class="io-grid">
                   <div class="io-box">
-                    <div style="display:flex;justify-content:space-between;align-items:center;">
+                    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:4px;">
                       <strong style="font-size:12px;color:var(--text-muted);">INPUT CHẠY THỬ</strong>
-                      <span style="display:inline-flex;gap:4px;">
+                      <span style="display:inline-flex;gap:4px;flex-wrap:wrap;">
                         <button class="btn btn-sm" style="padding:1px 7px;font-size:11px;" id="btnSample0">VD 1</button>
                         ${prob.samples.length > 1 ? `<button class="btn btn-sm" style="padding:1px 7px;font-size:11px;" id="btnSample1">VD 2</button>` : ''}
+                        <button type="button" class="btn btn-sm btn-soft" style="padding:1px 7px;font-size:11px;" id="btnToggleTestGen" title="Sinh test ngẫu nhiên & test biên (mảng, truy vấn, ma trận, xâu, cây, đồ thị)">🎲 Sinh test</button>
+                        <button type="button" class="btn btn-sm" style="padding:1px 7px;font-size:11px;" id="btnToggleSaveTest" title="Lưu Input hiện tại (+ đáp án kỳ vọng) thành test cá nhân của bài này">+ Lưu test</button>
                       </span>
                     </div>
+                    <div id="customTestPillsHost" class="custom-test-pills"></div>
                     <textarea id="customInTa" spellcheck="false">${escapeHtml(prob.samples[0]?.inp || '')}</textarea>
                   </div>
                   <div class="io-box">
@@ -2845,6 +2948,8 @@ async function renderProblemDetailPage(probCodeRaw) {
                 </div>
                 <div id="sampleDiffHost" style="margin-top:8px;"></div>
               </div>
+
+              ${inRealExam ? '' : `<div id="ctab-stress" style="display:${state.activeConsoleTab === 'stress' ? 'block' : 'none'};"></div>`}
             </div>
           </div>
         </section>
@@ -2854,9 +2959,9 @@ async function renderProblemDetailPage(probCodeRaw) {
   renderMath($('ptab-statement'));
   bindSplitResizer();
 
-  // Mount CodeMirror 5 C++17 Editor with Syntax Highlighting, VS Code Ctrl+/, Ctrl+S & Silent Anti-AI Telemetry!
+  // Mount CodeMirror 5 C++17 Editor with Multi-IDE Theme (Web / VS Code / Dev-C++), Context Autocomplete & Static Pitfall Scanner!
   const savedCode = localStorage.getItem(STORAGE_CODE_PREFIX + prob.code);
-  const initialCode = savedCode !== null ? savedCode : starterTemplate(prob.code);
+  const initialCode = savedCode !== null ? savedCode : starterTemplate(prob);
   state.behaviorTracker = createEditorBehaviorTracker(prob.code, initialCode);
   const isDark = document.body.classList.contains('dark-theme');
   state.cmEditor = window.CodeMirror($('codeEditorHost'), {
@@ -2879,6 +2984,120 @@ async function renderProblemDetailPage(probCodeRaw) {
     },
   });
 
+  // Static Pitfall Scanner badge helper + Status Bar updater
+  const buildScannerBadgeHtml = () => {
+    if (inRealExam) return '';
+    const list = state.staticFindings || [];
+    if (!list.length) {
+      return `<button type="button" id="btnStaticScanPill" class="sb-scan-pill sb-scan-ok" title="Quét lỗi tĩnh C++17 (không dùng AI): không phát hiện bẫy phổ biến">✔ Sạch bẫy tĩnh</button>`;
+    }
+    const hasErr = list.some(f => f.level === 'err');
+    return `<button type="button" id="btnStaticScanPill" class="sb-scan-pill ${hasErr ? 'sb-scan-err' : 'sb-scan-warn'}" title="Bấm để xem ${list.length} cảnh báo tĩnh (freopen, stack, endl, ngoặc...)">${hasErr ? '⛔' : '⚠'} ${list.length} lưu ý tĩnh</button>`;
+  };
+
+  const renderStaticScannerPopover = () => {
+    const pop = $('staticScannerPopover');
+    if (!pop) return;
+    const list = state.staticFindings || [];
+    if (!list.length) {
+      pop.innerHTML = `
+        <div class="ssp-hdr">
+          <strong>🔍 Quét lỗi tĩnh C++17 (100% quy tắc, không AI)</strong>
+          <button type="button" class="btn btn-sm" id="btnCloseStaticPop" style="padding:1px 6px;">✕</button>
+        </div>
+        <div style="font-size:12.5px;color:var(--success);padding:4px 0;">✅ Không phát hiện lỗi ngoặc, sai tên file freopen, mảng lớn trong main() hay endl trong vòng lặp.</div>`;
+    } else {
+      pop.innerHTML = `
+        <div class="ssp-hdr">
+          <strong>🔍 Phát hiện ${list.length} lưu ý tĩnh trong ${escapeHtml(prob.code)}.cpp</strong>
+          <button type="button" class="btn btn-sm" id="btnCloseStaticPop" style="padding:1px 6px;">✕</button>
+        </div>
+        <div class="ssp-list">
+          ${list.map(f => `
+            <button type="button" class="ssp-item ssp-${f.level}" data-ssp-line="${f.line}">
+              <span class="ssp-line-tag mono">Dòng ${f.line}</span>
+              <span class="ssp-body">
+                <strong>${escapeHtml(f.title)}</strong>
+                <span>${escapeHtml(f.detail)}</span>
+              </span>
+            </button>`).join('')}
+        </div>`;
+    }
+    pop.querySelector('#btnCloseStaticPop')?.addEventListener('click', () => { pop.style.display = 'none'; });
+    pop.querySelectorAll('[data-ssp-line]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const ln = Math.max(1, Number(btn.dataset.sspLine) || 1);
+        state.cmEditor?.setCursor({ line: ln - 1, ch: 0 });
+        state.cmEditor?.scrollIntoView({ line: ln - 1, ch: 0 }, 90);
+        state.cmEditor?.focus();
+        pop.style.display = 'none';
+      });
+    });
+  };
+
+  const refreshIdeStatus = () => {
+    const sb = $('ideStatusBar');
+    if (!sb || !state.cmEditor) return;
+    updateIdeStatusBar(state.cmEditor, state.ideEnv, sb, buildScannerBadgeHtml());
+    sb.querySelector('#btnStaticScanPill')?.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const pop = $('staticScannerPopover');
+      if (!pop) return;
+      const show = pop.style.display === 'none';
+      if (show) renderStaticScannerPopover();
+      pop.style.display = show ? 'block' : 'none';
+    });
+  };
+
+  const scheduleStaticScan = (immediate = false) => {
+    if (inRealExam || !state.cmEditor) return;
+    clearTimeout(state.staticScanTimer);
+    const run = () => {
+      if (!state.cmEditor) return;
+      state.staticFindings = scanCppStaticPitfalls(state.cmEditor.getValue(), prob);
+      refreshIdeStatus();
+      const pop = $('staticScannerPopover');
+      if (pop && pop.style.display !== 'none') renderStaticScannerPopover();
+    };
+    if (immediate) run();
+    else state.staticScanTimer = setTimeout(run, 550);
+  };
+
+  const applySelectedIdeEnv = (nextEnv, notify = false) => {
+    state.ideEnv = saveIdeEnv(nextEnv);
+    root.querySelectorAll('[data-ide-env]').forEach(b => {
+      b.classList.toggle('active', b.dataset.ideEnv === state.ideEnv);
+    });
+    applyIdeEnvironmentToEditor(state.cmEditor, state.ideEnv, {
+      isSiteDark: document.body.classList.contains('dark-theme'),
+      editorCard: $('ideEditorCard'),
+      statusBarEl: $('ideStatusBar'),
+      tabBarEl: $('ideChromeTabBar'),
+      probCode: prob.code,
+    });
+    refreshIdeStatus();
+    state.cmAutocomplete?.hide();
+    if (notify) {
+      const meta = IDE_ENVIRONMENTS[state.ideEnv];
+      showToast(`${meta.badgeIcon} Đã chuyển sang ${meta.label} — ${meta.statusHint}`, 'ok', 2200);
+    }
+  };
+
+  // Apply initial saved IDE environment (Web / VS Code / Dev-C++) + context-aware autocomplete
+  applySelectedIdeEnv(state.ideEnv, false);
+  state.cmAutocomplete = attachEnvironmentAutocomplete(state.cmEditor, {
+    getEnv: () => state.ideEnv,
+    isRealExam: () => state.realExam.active,
+    onDevCppHintBlocked: () => showToast('⬜ Chế độ Dev-C++ 5.11: tắt gợi ý code chuẩn phòng thi', 'info', 2000),
+  });
+  scheduleStaticScan(true);
+
+  root.querySelectorAll('[data-ide-env]').forEach(btn => {
+    btn.addEventListener('click', () => applySelectedIdeEnv(btn.dataset.ideEnv, true));
+  });
+
+  state.cmEditor.on('cursorActivity', () => refreshIdeStatus());
+
   // Single authoritative Ctrl+/ (Cmd+/) VS Code line-comment handler (immune to double-fire & IME layouts)
   state.cmEditor.on('keydown', (cmInst, e) => {
     if ((e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && (e.key === '/' || e.code === 'Slash' || e.code === 'NumpadDivide')) {
@@ -2893,6 +3112,7 @@ async function renderProblemDetailPage(probCodeRaw) {
     const val = state.cmEditor.getValue();
     state.behaviorTracker?.onCodeMirrorChange(changeObj, val.length);
     localStorage.setItem(STORAGE_CODE_PREFIX + prob.code, val);
+    scheduleStaticScan(false);
     if (state.realExam.active) {
       scheduleLiveExamCodeSync(prob.code, val);
     }
@@ -3105,9 +3325,85 @@ async function renderProblemDetailPage(probCodeRaw) {
   $('btnSample0').addEventListener('click', () => { $('customInTa').value = prob.samples[0].inp; });
   if ($('btnSample1')) $('btnSample1').addEventListener('click', () => { $('customInTa').value = prob.samples[1].inp; });
 
+  // Mount Random Test Generator & Local Saved Custom Test Cases
+  const customTestTools = mountCustomTestTools({
+    prob,
+    ctx: getSharedUiCtx(),
+    hostEl: $('customTestToolsHost'),
+    pillsHostEl: $('customTestPillsHost'),
+    onLoadInput: (inp) => {
+      if ($('customInTa')) $('customInTa').value = inp;
+    },
+    onRunNow: () => handleRunSample(prob),
+  });
+  $('btnToggleTestGen')?.addEventListener('click', () => customTestTools?.toggleGenerator());
+  $('btnToggleSaveTest')?.addEventListener('click', () => customTestTools?.toggleSaveForm());
+
+  // Mount Stress Test (Chấm chéo Code chính vs Code trâu)
+  if (!inRealExam && $('ctab-stress')) {
+    mountStressTestPanel({
+      hostEl: $('ctab-stress'),
+      prob,
+      ctx: getSharedUiCtx(),
+      getMainCode: () => state.cmEditor?.getValue() || '',
+      runCppCode: (codeStr, stdinText) => runSingleCppExec(codeStr, stdinText, prob.code),
+      compareTokens,
+      onLoadCounterexample: (inp) => {
+        if ($('customInTa')) $('customInTa').value = inp;
+        switchConsoleTab('custom');
+        showToast('📥 Đã nạp test phản ví dụ vào Input chạy thử!', 'ok', 1800);
+      },
+    });
+  }
+
+  const refreshSnapBtnCount = () => {
+    const b = $('btnOpenSnapshots');
+    if (!b) return;
+    const c = getCodeSnapshots(prob.code).length;
+    b.textContent = `📌 Mốc${c ? ` (${c})` : ''}`;
+  };
+
+  $('btnCustomTplSettings')?.addEventListener('click', () => {
+    openCustomTemplateModal(getSharedUiCtx(), {
+      prob,
+      cmEditor: state.cmEditor,
+      onApplied: () => {
+        state.behaviorTracker?.markTemplateReset();
+        refreshSnapBtnCount();
+      },
+    });
+  });
+
+  $('btnOpenSnapshots')?.addEventListener('click', () => {
+    openSnapshotsModal(getSharedUiCtx(), {
+      prob,
+      cmEditor: state.cmEditor,
+      getLastVerdict: () => state.lastVerdict,
+      onRestored: () => {
+        state.behaviorTracker?.markTemplateReset();
+        refreshSnapBtnCount();
+      },
+    });
+    // Also update count when modal closes after saving/deleting
+    const snapModal = $('snapshotsBackdrop');
+    if (snapModal) {
+      const obs = new MutationObserver(() => {
+        refreshSnapBtnCount();
+        if (!snapModal.classList.contains('open')) obs.disconnect();
+      });
+      obs.observe(snapModal, { attributes: true, attributeFilter: ['class'] });
+    }
+  });
+
   $('btnInsertTpl').addEventListener('click', () => {
+    const oldCode = state.cmEditor?.getValue() || '';
+    if (oldCode.trim()) {
+      saveCodeSnapshot(prob.code, oldCode, { label: 'Tự backup trước khi nạp Code mẫu' });
+      refreshSnapBtnCount();
+    }
     state.behaviorTracker?.markTemplateReset();
-    state.cmEditor.setValue(starterTemplate(prob.code));
+    state.cmEditor.setValue(starterTemplate(prob));
+    showToast(hasCustomTemplate() ? '📄 Đã nạp Code mẫu cá nhân của bạn!' : '📄 Đã khôi phục khung mẫu cơ bản', 'ok', 1800);
   });
   $('btnOpenSnippets')?.addEventListener('click', () => {
     openSnippetPickerModal(getSharedUiCtx(), (sn) => {
@@ -3162,6 +3458,7 @@ function switchConsoleTab(tab) {
   document.querySelectorAll('[data-ctab]').forEach(b => b.classList.toggle('active', b.dataset.ctab === tab));
   if ($('ctab-verdict')) $('ctab-verdict').style.display = tab === 'verdict' ? 'block' : 'none';
   if ($('ctab-custom')) $('ctab-custom').style.display = tab === 'custom' ? 'block' : 'none';
+  if ($('ctab-stress')) $('ctab-stress').style.display = tab === 'stress' ? 'block' : 'none';
 }
 
 // --------------------- Editorial Tab (FIXED FULL-HEIGHT RENDERING — ZERO CLIPPING!) ---------------------
@@ -3581,6 +3878,18 @@ function compareTokens(expected, actual) {
   return { ok: true, detail: 'Chính xác' };
 }
 
+async function runSingleCppExec(code, customInput, probCode = 'main') {
+  if (state.engineMode === 'local') {
+    const res = await fetch(`${state.apiBase}/api/run`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ probCode, code, customInput }),
+    });
+    return await res.json();
+  }
+  return await runGodboltCpp17(code, customInput, probCode);
+}
+
 async function handleRunSample(prob) {
   if (state.realExam.active && state.realExam.lockedByViolation) return;
   const code = state.cmEditor?.getValue() || '';
@@ -3597,17 +3906,7 @@ async function handleRunSample(prob) {
   if ($('sampleDiffHost')) $('sampleDiffHost').innerHTML = '';
 
   try {
-    let r;
-    if (state.engineMode === 'local') {
-      const res = await fetch(`${state.apiBase}/api/run`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ probCode: prob.code, code, customInput }),
-      });
-      r = await res.json();
-    } else {
-      r = await runGodboltCpp17(code, customInput, prob.code);
-    }
+    const r = await runSingleCppExec(code, customInput, prob.code);
 
     if (r.status === 'CE') {
       $('runTimeBadge').textContent = 'CE';
@@ -3620,11 +3919,19 @@ async function handleRunSample(prob) {
       if (cleanErr) txt += `\n\n--- stderr ---\n${cleanErr}`;
       $('customOutPre').textContent = txt;
 
-      // Auto-compare with official sample if customInput matches any sample!
-      const matchIdx = (prob.samples || []).findIndex(s => String(s.inp || '').trim() === customInput.trim());
-      if (matchIdx >= 0 && r.status === 'OK' && $('sampleDiffHost')) {
-        const diff = buildSampleDiffHtml(prob.samples[matchIdx].out, r.output || '', escapeHtml);
-        $('sampleDiffHost').innerHTML = `<div style="font-size:11.5px;color:var(--text-muted);margin-bottom:4px;">Tự động đối chiếu với <strong>Ví dụ ${matchIdx + 1}</strong>:</div>${diff.html}`;
+      // Auto-compare with official sample OR saved custom test with expected output!
+      if (r.status === 'OK' && $('sampleDiffHost')) {
+        const matchIdx = (prob.samples || []).findIndex(s => String(s.inp || '').trim() === customInput.trim());
+        if (matchIdx >= 0) {
+          const diff = buildSampleDiffHtml(prob.samples[matchIdx].out, r.output || '', escapeHtml);
+          $('sampleDiffHost').innerHTML = `<div style="font-size:11.5px;color:var(--text-muted);margin-bottom:4px;">Tự động đối chiếu với <strong>Ví dụ ${matchIdx + 1}</strong>:</div>${diff.html}`;
+        } else {
+          const ctMatch = getSavedCustomTests(prob.code).find(t => t.expected && String(t.inp || '').trim() === customInput.trim());
+          if (ctMatch) {
+            const diff = buildSampleDiffHtml(ctMatch.expected, r.output || '', escapeHtml);
+            $('sampleDiffHost').innerHTML = `<div style="font-size:11.5px;color:var(--text-muted);margin-bottom:4px;">Tự động đối chiếu với test cá nhân <strong>${escapeHtml(ctMatch.name)}</strong>:</div>${diff.html}`;
+          }
+        }
       }
     }
   } catch (err) {
@@ -3639,8 +3946,12 @@ async function handleRunAllSamples(prob) {
   if (state.realExam.active && state.realExam.lockedByViolation) return;
   const code = state.cmEditor?.getValue() || '';
   if (!code.trim()) return;
-  const samples = prob.samples || [];
-  if (!samples.length) {
+  const officialCases = (prob.samples || []).map((s, i) => ({ label: `Ví dụ ${i + 1}`, inp: s.inp, out: s.out }));
+  const customCases = getSavedCustomTests(prob.code)
+    .filter(t => t.expected)
+    .map(t => ({ label: `Test cá nhân: ${t.name}`, inp: t.inp, out: t.expected }));
+  const allCases = [...officialCases, ...customCases];
+  if (!allCases.length) {
     showToast('Bài này chưa có ví dụ mẫu để chạy thử.', 'warn', 1800);
     return;
   }
@@ -3652,24 +3963,14 @@ async function handleRunAllSamples(prob) {
 
   const btn = $('btnRunAllSamples');
   const diffHost = $('sampleDiffHost');
-  if (btn) { btn.disabled = true; btn.textContent = '⏳ Đang chạy VD...'; }
-  if (diffHost) diffHost.innerHTML = `<div style="padding:10px;text-align:center;color:var(--primary);font-weight:600;">⚡ Đang biên dịch &amp; chạy ${samples.length} ví dụ mẫu...</div>`;
+  if (btn) { btn.disabled = true; btn.textContent = '⏳ Đang chạy...'; }
+  if (diffHost) diffHost.innerHTML = `<div style="padding:10px;text-align:center;color:var(--primary);font-weight:600;">⚡ Đang biên dịch &amp; chạy ${allCases.length} bộ test mẫu...</div>`;
 
   try {
     const results = [];
-    for (let i = 0; i < samples.length; i++) {
-      const s = samples[i];
-      let r;
-      if (state.engineMode === 'local') {
-        const res = await fetch(`${state.apiBase}/api/run`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ probCode: prob.code, code, customInput: s.inp }),
-        });
-        r = await res.json();
-      } else {
-        r = await runGodboltCpp17(code, s.inp, prob.code);
-      }
+    for (let i = 0; i < allCases.length; i++) {
+      const s = allCases[i];
+      const r = await runSingleCppExec(code, s.inp, prob.code);
       results.push({ idx: i, sample: s, res: r });
       if (r.status === 'CE') break;
     }
@@ -3682,12 +3983,12 @@ async function handleRunAllSamples(prob) {
     }
 
     let passCount = 0;
-    const cardsHtml = results.map(({ idx, sample, res }) => {
+    const cardsHtml = results.map(({ sample, res }) => {
       if (res.status !== 'OK') {
         return `
           <div class="sample-run-card fail">
             <div class="sample-run-hdr">
-              <strong>Ví dụ ${idx + 1}</strong>
+              <strong>${escapeHtml(sample.label)}</strong>
               <span class="badge badge-${res.status}">${res.status} · ${res.timeMs || 0}ms</span>
             </div>
             <div style="font-size:12px;color:var(--danger);">${escapeHtml(res.detail || 'Lỗi thực thi')}</div>
@@ -3698,20 +3999,20 @@ async function handleRunAllSamples(prob) {
       return `
         <div class="sample-run-card ${diff.ok ? 'pass' : 'fail'}">
           <div class="sample-run-hdr">
-            <strong>Ví dụ ${idx + 1}</strong>
+            <strong>${escapeHtml(sample.label)}</strong>
             <span class="badge ${diff.ok ? 'badge-AC' : 'badge-WA'}">${diff.ok ? '✓ PASS' : '✖ WA'} · ${res.timeMs || 0}ms</span>
           </div>
           ${diff.html}
         </div>`;
     }).join('');
 
-    $('runTimeBadge').textContent = `${passCount}/${samples.length} VD PASS`;
+    $('runTimeBadge').textContent = `${passCount}/${allCases.length} PASS`;
     if (results.length) $('customOutPre').textContent = results[0].res.output || '(rỗng)';
     if (diffHost) {
       diffHost.innerHTML = `
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
-          <strong style="font-size:12.5px;color:${passCount === samples.length ? 'var(--success)' : 'var(--danger)'};">
-            ⚡ Kết quả Chạy thử toàn bộ Ví dụ: ${passCount}/${samples.length} khớp đáp án mẫu
+          <strong style="font-size:12.5px;color:${passCount === allCases.length ? 'var(--success)' : 'var(--danger)'};">
+            ⚡ Kết quả Chạy thử toàn bộ Ví dụ${customCases.length ? ' (+ Test cá nhân)' : ''}: ${passCount}/${allCases.length} khớp đáp án
           </strong>
         </div>
         <div class="sample-run-list">${cardsHtml}</div>`;
@@ -3719,7 +4020,7 @@ async function handleRunAllSamples(prob) {
   } catch (err) {
     if (diffHost) diffHost.innerHTML = `<div class="err-text">Lỗi chạy ví dụ: ${escapeHtml(err.message)}</div>`;
   } finally {
-    if (btn) { btn.disabled = false; btn.textContent = '⚡ Chạy all VD'; }
+    if (btn) { btn.disabled = false; btn.textContent = '⚡ All VD'; }
   }
 }
 
@@ -5530,12 +5831,18 @@ async function init() {
     if (e.key === 'Escape') {
       if (isCommandPaletteOpen()) {
         closeCommandPalette();
+      } else if ($('customTplBackdrop')?.classList.contains('open')) {
+        closeCustomTemplateModal();
+      } else if ($('snapshotsBackdrop')?.classList.contains('open')) {
+        $('snapshotsBackdrop').classList.remove('open');
       } else if ($('handbookBackdrop')?.classList.contains('open')) {
         $('handbookBackdrop').classList.remove('open');
       } else if ($('complexityCalcBackdrop')?.classList.contains('open')) {
         $('complexityCalcBackdrop').classList.remove('open');
       } else if ($('snippetPickerBackdrop')?.classList.contains('open')) {
         $('snippetPickerBackdrop').classList.remove('open');
+      } else if ($('staticScannerPopover') && $('staticScannerPopover').style.display !== 'none') {
+        $('staticScannerPopover').style.display = 'none';
       } else if ($('subDetailModal')?.classList.contains('open')) {
         $('subDetailModal').classList.remove('open');
         state.modalCm = null;
@@ -5692,6 +5999,9 @@ async function init() {
     if (!e.target.closest('.ide-more-wrap')) {
       $('ideMoreDropdown')?.classList.remove('open');
       $('btnIdeMoreMenu')?.setAttribute('aria-expanded', 'false');
+    }
+    if (!e.target.closest('#staticScannerPopover') && !e.target.closest('#btnStaticScanPill')) {
+      if ($('staticScannerPopover')) $('staticScannerPopover').style.display = 'none';
     }
   });
   $('btnCmdPalette')?.addEventListener('click', () => openCommandPalette(getSharedUiCtx()));
