@@ -12,7 +12,8 @@ import { MixResult } from '../shared/schemas';
 import { CHEMICAL_DATABASE, catalogStock, findChemical, isImmiscibleOrganic, getSolidMorphology } from '../data/chemicals';
 import { VesselState, BurnerState, BuretteState, BuretteFlight, PipetteFlight, TitrationPoint, VesselType, SpillState, BurnerFlameState, SolidMorphology, BenchPrepState, PendingBenchDrop, PreparedSolidProfile, GasTubeConnection, ReactionHistoryEntry } from '../types/chemistry';
 import { getSolidMechanicalProfile, type SpecimenBendShape } from '../science/solidMechanicalProfile';
-import { createInitialBenchSpecimen, cutSpecimenOnBench, sliceBenchAlongLine, shapeSpecimenOnBench, moveSpecimenOnBench, undoBenchPrepAction, clampPadOffset } from '../engine/benchPrepEngine';
+import { GLASS_SIZES } from '../handling/inventory';
+import { createInitialBenchSpecimen, cutSpecimenOnBench, sliceBenchAlongLine, shapeSpecimenOnBench, moveSpecimenOnBench, undoBenchPrepAction, freeTrayOffset, benchOffset, MAX_PREP_PIECES, TRIPOD_TOP } from '../engine/benchPrepEngine';
 import { upsertReactionHistoryEntry, completeVesselReactionHistory, resolveCatalogGasFormula } from '../engine/reactionJournal';
 import { evaluateLocalChemistry, findPendingReaction, initReactionCache, executeMultiStepReactions, chemicalFormulaMatches } from '../engine/chemistryEngine';
 import { checkSafetyViolations } from '../engine/safetyEngine';
@@ -526,6 +527,7 @@ export interface AppState {
   isSimulationPaused: boolean;
   setSimulationPaused: (val: boolean) => void;
   cameraPreset: CameraPreset;
+  cameraPresetRevision: number;
   setCameraPreset: (preset: CameraPreset) => void;
   cameraFocusPosition: [number, number, number] | null;
   setCameraFocusPosition: (pos: [number, number, number] | null) => void;
@@ -588,7 +590,7 @@ export interface AppState {
   vessels: Record<string, VesselState>;
   vesselIds: string[];
   setVesselState: (id: string, state: Partial<VesselState>, inventoryChange?: 'withdrawal') => void;
-  addVessel: (type: VesselType, name?: string, preferredPosition?: readonly number[]) => void;
+  addVessel: (type: VesselType, name?: string, preferredPosition?: readonly number[], size?: number) => void;
   duplicateVessel: (id: string) => void;
   removeVessel: (id: string) => void;
   toggleLockVessel: (id: string) => void;
@@ -742,8 +744,8 @@ export interface AppState {
   setBenchPrepTool: (tool: 'scalpel' | 'bender' | 'forceps') => void;
   cutBenchSpecimen: (pieceId: string, ratio?: number) => boolean;
   sliceBenchSpecimenLine: (lineStart: [number, number], lineEnd: [number, number]) => boolean;
-  shapeBenchSpecimen: (pieceId: string, shape: SpecimenBendShape, bendAmount?: number, recordUndo?: boolean) => boolean;
-  moveBenchSpecimen: (pieceId: string, x: number, z: number) => void;
+  shapeBenchSpecimen: (pieceId: string, shape: SpecimenBendShape, bendAmount?: number, recordUndo?: boolean, bendPoints?: readonly number[]) => boolean;
+  moveBenchSpecimen: (pieceId: string, x: number, z: number, tripodId?: string) => void;
   undoBenchPrep: () => boolean;
   dropBenchSpecimenToVessel: (pieceId: string, vesselId: string, options?: { animated?: boolean; startWorldPos?: [number, number, number] }) => Promise<boolean>;
   commitPendingBenchDrop: (dropId: string, impactContacts?: import('../physical/stockTypes').StockContactBirth[]) => Promise<boolean>;
@@ -2377,7 +2379,11 @@ export const useAppStore = create<AppState>((set, get) => {
       if (val) debounceSaveLocalState(get().vessels, get().burners);
     },
     cameraPreset: 'perspective',
-    setCameraPreset: (preset) => set({ cameraPreset: preset }),
+    cameraPresetRevision: 0,
+    setCameraPreset: (preset) => set(s => s.isScreenLocked ? s : {
+      cameraPreset: preset, cameraPresetRevision: s.cameraPresetRevision + 1,
+      cameraFocusPosition: null, detailFocusId: null,
+    }),
     cameraFocusPosition: null,
     setCameraFocusPosition: (pos) => set({ cameraFocusPosition: pos, detailFocusId: null }),
 
@@ -3707,7 +3713,7 @@ export const useAppStore = create<AppState>((set, get) => {
       });
     },
 
-    addVessel: (type, customName, preferredPosition) => {
+    addVessel: (type, customName, preferredPosition, size) => {
       const id = `${type}_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
       const name = customName || `${
         type === 'beaker' ? 'Beaker' : 
@@ -3728,7 +3734,7 @@ export const useAppStore = create<AppState>((set, get) => {
         type === 'hot_plate' ? 'Bếp gia nhiệt' :
         'Test Tube'
       } ${Object.keys(get().vessels).length + 1}`;
-      const capacity_ml = 
+      const capacity_ml = size && GLASS_SIZES[type]?.includes(size) ? size :
         type === 'flask' ? 250 : 
         type === 'beaker' ? 100 : 
         type === 'cylinder' ? 100 : 
@@ -4373,6 +4379,9 @@ export const useAppStore = create<AppState>((set, get) => {
         return { 
           burners: updated,
           burnerIds: Object.keys(updated),
+          ...(s.benchPrep?.pieces.some(p => p.tripodId === id) ? { benchPrep: {
+            ...s.benchPrep, undoStack: [], pieces: s.benchPrep.pieces.map(p => p.tripodId === id ? {...p, tripodId: undefined} : p),
+          }} : {}),
           selectedBurnerId: s.selectedBurnerId === id ? null : s.selectedBurnerId,
           hoveredBurnerId: s.hoveredBurnerId === id ? null : s.hoveredBurnerId,
         };
@@ -4692,7 +4701,7 @@ export const useAppStore = create<AppState>((set, get) => {
           ? [benchPos[0], restingVesselHeight(vessel.type, vessel.capacity_ml), benchPos[2]]
           : [Math.min(12, burner.position[0] + 2.2), restingVesselHeight(vessel.type, vessel.capacity_ml), burner.position[2]];
       } else {
-        const occupied = Object.values(state.vessels).some(other => other.id !== vesselId
+        const occupied = state.benchPrep?.pieces.some(p => p.tripodId === bId) || Object.values(state.vessels).some(other => other.id !== vesselId
           && Math.hypot(other.position[0] - burner.position[0], other.position[2] - burner.position[2]) < 0.5
           && other.position[1] - burner.position[1] > 1.5);
         if (occupied) {
@@ -6015,19 +6024,21 @@ export const useAppStore = create<AppState>((set, get) => {
       const profile = getSolidMechanicalProfile(formula);
       const state = get();
       const existingPrep = state.benchPrep;
-      const defaultPos: [number, number, number] = position
+      if (existingPrep && existingPrep.pieces.length >= MAX_PREP_PIECES) {
+        state.showToast(state.language === 'en' ? 'Remove a piece first' : 'Đã đủ 14 mảnh, hãy dọn bớt mẫu', 'warning');
+        return false;
+      }
+      const defaultPos: [number, number, number] = existingPrep?.position ?? (position
         ? [
             Math.max(-5.2, Math.min(5.2, position[0])),
             LAB_PHYSICS.TABLE_SURFACE_Y,
             Math.max(-1.6, Math.min(3.3, position[2])),
           ]
-        : existingPrep?.position ?? [0.0, LAB_PHYSICS.TABLE_SURFACE_Y, 2.35];
+        : [0.0, LAB_PHYSICS.TABLE_SURFACE_Y, 2.35]);
 
-      const offsetCount = existingPrep?.pieces.length ?? 0;
-      const offsetX = offsetCount === 0 ? 0 : ((offsetCount % 3) - 1) * 0.28;
-      const offsetZ = offsetCount === 0 ? 0 : (Math.floor(offsetCount / 3) - 0.5) * 0.22;
-      const newPiece = createInitialBenchSpecimen(formula, mass_g, clampPadOffset(offsetX, offsetZ));
-      const nextPieces = existingPrep ? [...existingPrep.pieces.slice(-11), newPiece] : [newPiece];
+      const newPiece = createInitialBenchSpecimen(formula, mass_g, freeTrayOffset(existingPrep?.pieces ?? []));
+      if (position) newPiece.localOffset = benchOffset({position:defaultPos},position[0]-defaultPos[0],position[2]-defaultPos[2]);
+      const nextPieces = [...(existingPrep?.pieces ?? []), newPiece];
       const defaultTool: 'scalpel' | 'bender' | 'forceps' = profile.canBend
         ? 'bender'
         : profile.canCut || profile.canCleave
@@ -6052,10 +6063,8 @@ export const useAppStore = create<AppState>((set, get) => {
       const prep = get().benchPrep;
       if (!prep) return;
       const piece = pieceId ? prep.pieces.find(p => p.id === pieceId) : null;
-      const profile = piece ? getSolidMechanicalProfile(piece.formula) : null;
-      const nextTool = profile
-        ? (profile.canBend ? 'bender' : (profile.canCut || profile.canCleave ? 'scalpel' : 'forceps'))
-        : prep.activeTool;
+      const nextTool = prep.activeTool === 'forceps' || !piece || piece.tripodId ? 'forceps'
+        : getSolidMechanicalProfile(piece.formula).canBend ? 'bender' : 'scalpel';
       set({
         benchPrep: {
           ...prep,
@@ -6098,10 +6107,10 @@ export const useAppStore = create<AppState>((set, get) => {
       }
       return true;
     },
-    shapeBenchSpecimen: (pieceId, shape, bendAmount = 0.78, recordUndo = true) => {
+    shapeBenchSpecimen: (pieceId, shape, bendAmount = 0.78, recordUndo = true, bendPoints) => {
       const prep = get().benchPrep;
       if (!prep) return false;
-      const nextPrep = shapeSpecimenOnBench(prep, pieceId, shape, bendAmount, Date.now(), recordUndo);
+      const nextPrep = shapeSpecimenOnBench(prep, pieceId, shape, bendAmount, Date.now(), recordUndo, bendPoints);
       if (!nextPrep) return false;
       set({ benchPrep: nextPrep });
       if (recordUndo) {
@@ -6109,10 +6118,22 @@ export const useAppStore = create<AppState>((set, get) => {
       }
       return true;
     },
-    moveBenchSpecimen: (pieceId, x, z) => {
+    moveBenchSpecimen: (pieceId, x, z, tripodId) => {
       const prep = get().benchPrep;
       if (!prep) return;
-      set({ benchPrep: moveSpecimenOnBench(prep, pieceId, x, z) });
+      if (tripodId) {
+        const {burners,vessels} = get();
+        const burner = burners[tripodId];
+        if (!burner || burner.primedChemical || prep.pieces.some(p => p.id !== pieceId && p.tripodId === tripodId)
+          || Object.values(vessels).some(v => Math.hypot(v.position[0]-burner.position[0],v.position[2]-burner.position[2]) < .5
+            && v.position[1]-burner.position[1] > 1.5)) {
+          get().showToast(get().language === 'en' ? 'Tripod occupied' : 'Kiềng đang có mẫu hoặc bình', 'warning');
+          return;
+        }
+        x = burner.position[0] - prep.position[0];
+        z = burner.position[2] - prep.position[2];
+      }
+      set({ benchPrep: moveSpecimenOnBench(prep, pieceId, x, z, tripodId) });
     },
     undoBenchPrep: () => {
       const prep = get().benchPrep;
@@ -6134,11 +6155,14 @@ export const useAppStore = create<AppState>((set, get) => {
       const pieces = prep.pieces.filter(p => p.id !== pieceId);
       // Undo must never resurrect a piece already delivered to the glass.
       const nextPrep = pieces.length ? {...prep, pieces, selectedPieceId:pieces.at(-1)!.id, undoStack:[]} : null;
+      const support = piece.tripodId && state.burners[piece.tripodId];
       const drop: PendingBenchDrop = {
         id:'drop_'+Date.now()+'_'+Math.random().toString(36).slice(2,8),
         piece, targetVesselId:vesselId, createdAt_ms:Date.now(), trayPosition:prep.position,
         direct:!options?.animated,
-        startWorldPos:options?.startWorldPos ?? [prep.position[0]+piece.localOffset[0],prep.position[1]+.14,prep.position[2]+piece.localOffset[1]],
+        startWorldPos:options?.startWorldPos ?? (support
+          ? [support.position[0],support.position[1]+TRIPOD_TOP+.08,support.position[2]]
+          : [prep.position[0]+piece.localOffset[0],prep.position[1]+.14,prep.position[2]+piece.localOffset[1]]),
       };
       set({ draggingPrepPieceId:null, isPrepInteracting:false, benchPrep:nextPrep,
         benchPrepHudOpen:!!nextPrep && state.benchPrepHudOpen, pendingBenchDrops:[...state.pendingBenchDrops,drop] });
@@ -6158,7 +6182,9 @@ export const useAppStore = create<AppState>((set, get) => {
         let accepted=false;
         const receipt=stageStockContact(id,piece.formula,impactContacts);
         try {
-          await get().mixSubstances(id,piece.formula,piece.mass_g,()=>{
+          const live = get();
+          if (live.instrumentRinse?.bottleId === id || stockReceiverProblem(live.vessels[id],'solid')) return false;
+          await live.mixSubstances(id,piece.formula,piece.mass_g,()=>{
             accepted=true;
             resolveStockContact(receipt);
             set(s=>({pendingBenchDrops:s.pendingBenchDrops.filter(d=>d!==drop)}));
@@ -6172,7 +6198,8 @@ export const useAppStore = create<AppState>((set, get) => {
               const prep=get().benchPrep;
               set(s=>({pendingBenchDrops:s.pendingBenchDrops.filter(d=>d!==drop),
                 benchPrep:{position:drop.trayPosition??[0,LAB_PHYSICS.TABLE_SURFACE_Y,2.35],activeTool:'forceps',...prep,
-                  pieces:[...(prep?.pieces??[]),piece],selectedPieceId:piece.id,undoStack:[]}}));
+                  pieces:[...(prep?.pieces??[]),piece.tripodId ? {...piece,tripodId:undefined,localOffset:freeTrayOffset(prep?.pieces??[])} : piece],
+                  selectedPieceId:piece.id,undoStack:[]}}));
               get().showToast(uiText('Bình không nhận được mẫu. Đã trả mảnh về khay.'),'warning');
             }
           }
@@ -6193,7 +6220,7 @@ export const useAppStore = create<AppState>((set, get) => {
       set(s => ({
         draggingPrepPieceId: s.draggingPrepPieceId === pieceId ? null : s.draggingPrepPieceId,
         benchPrep: remaining.length > 0
-          ? { ...prep, pieces: remaining, selectedPieceId: remaining[remaining.length - 1].id }
+          ? { ...prep, undoStack: [], pieces: remaining, selectedPieceId: remaining[remaining.length - 1].id }
           : null,
         benchPrepHudOpen: remaining.length > 0 ? s.benchPrepHudOpen : false,
       }));
@@ -6315,7 +6342,7 @@ export const useAppStore = create<AppState>((set, get) => {
         ...receiver,
         preparedSolidProfiles: { ...receiver.preparedSolidProfiles, [newChemical]: {
           shape: benchPiece.shape, bendAmount: benchPiece.bendAmount, polygon: benchPiece.polygon,
-          cutEdges: benchPiece.cutEdges, thicknessRatio: benchPiece.thicknessRatio, lengthScale: benchPiece.lengthScale,
+          cutEdges: benchPiece.cutEdges, thicknessRatio: benchPiece.thicknessRatio, lengthScale: benchPiece.lengthScale, bendPoints: benchPiece.bendPoints,
           cutCount: benchPiece.cutCount, freshCutAt_ms: benchPiece.freshCutAt_ms,
         } satisfies PreparedSolidProfile },
         customSolidShapes: { ...receiver.customSolidShapes, [newChemical]: {shape:benchPiece.shape,bendAmount:benchPiece.bendAmount} },

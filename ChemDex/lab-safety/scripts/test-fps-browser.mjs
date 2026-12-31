@@ -22,10 +22,17 @@ try {
       const game = await import(url || '/src/store/useStore.ts');
       window.coords = game.playerCoords;
       window.addEventListener('lab:control-mode', e => { window.controlMode = e.detail.mode; });
-      game.useStore.getState().startGame();
     });
+    await page.locator('.start-primary').click();
     await page.waitForFunction(() => window.controlMode === 'fps');
     const read = () => page.evaluate(() => [window.coords.position, window.coords.rotationY]);
+    await page.waitForSelector('canvas');
+    // Moving immediately must work without clicking a resume prompt first.
+    const start = await read();
+    await page.keyboard.down('w');
+    await page.waitForFunction(z => window.coords.position[2] < z - .05, start[0][2], {timeout:15000});
+    await page.keyboard.up('w');
+    await page.waitForTimeout(450);
     const initial = await read();
     const resume = page.locator('[data-ui=resume]');
     assert.equal(await resume.count(), 0);

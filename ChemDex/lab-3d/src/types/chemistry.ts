@@ -461,6 +461,7 @@ export interface PreparedSolidProfile {
   cutEdges?: boolean[];
   thicknessRatio?: number;
   lengthScale?: number;
+  bendPoints?: number[];
   cutCount: number;
   freshCutAt_ms: number | null;
 }
@@ -476,6 +477,7 @@ export interface PendingBenchDrop {
 }
 
 export interface BenchSpecimenPiece {
+  tripodId?: string;
   id: string;
   formula: string;
   mass_g: number;
@@ -492,6 +494,7 @@ export interface BenchSpecimenPiece {
   thicknessRatio?: number;
   /** Remaining proportional length (0.3..1.0) after cutting ductile strips/wires/foils. */
   lengthScale?: number;
+  bendPoints?: number[];
   /** Orientation angle (rad) on the porcelain tile. */
   rotationY?: number;
   /** Tactile Fruit-Jelly-style separation pop impulse decaying smoothly after each slice. */

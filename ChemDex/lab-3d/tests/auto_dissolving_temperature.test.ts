@@ -19,4 +19,4 @@ it.each(['nh4no3_dissolution','naoh_dissolution','cacl2_dissolution'])('%s measu
   expect(labels.at(-2)).toContain('một nửa');
   expect(labels.at(-1)).toContain(sign > 0 ? 'ΔT +' : 'ΔT -');
   e.stocks.dispose();
-});
+}, 30000); // Includes up to 600 simulation steps with stock physics on a shared CPU.

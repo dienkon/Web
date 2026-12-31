@@ -12,7 +12,7 @@ import {
   Undo2, Redo2, Move, Pause, Play,
   RotateCcw, Globe, Presentation, BookOpen, Compass, Volume2, VolumeX,
   Lock, Unlock, FileText, Wrench, SlidersHorizontal, X, Flag, Flame, Award,
-  Scissors, Wind
+  Scissors, Wind, Pin, PinOff, ZoomIn, ZoomOut
 } from 'lucide-react';
 
 const InstrumentPanel = lazy(() => import('./InstrumentPanel'));
@@ -112,6 +112,20 @@ export function WorkbenchToolbar() {
     </div>
     <button onClick={() => setMoveMode(!moveMode)} aria-pressed={moveMode} className={`${button} ${moveMode ? 'lab-control-active' : ''}`}
       aria-label={t('Move equipment', 'Di chuyển dụng cụ')} title={t('Move equipment', 'Di chuyển dụng cụ')}><Move size={15} /><span className="hidden md:inline">{t('Move', 'Di chuyển')}</span></button>
+    <button data-testid="view-lock" onClick={toggleScreenLock} aria-pressed={isScreenLocked}
+      aria-label={isScreenLocked ? t('Unlock view', 'Mở khóa góc nhìn') : t('Lock view', 'Khóa góc nhìn')}
+      title={isScreenLocked ? t('Unlock view', 'Mở khóa góc nhìn') : t('Lock view, keep zoom', 'Khóa góc nhìn, vẫn cho phép thu phóng')}
+      className={`${button} ${isScreenLocked ? 'lab-control-active' : ''}`}>
+      {isScreenLocked ? <Lock size={15} /> : <Unlock size={15} />}
+      <span className="hidden xl:inline">{isScreenLocked ? t('Unlock', 'Mở khóa') : t('Lock view', 'Khóa góc')}</span>
+    </button>
+    {[.8, 1.25].map(factor => {
+      const label = factor < 1 ? t('Zoom in', 'Phóng to') : t('Zoom out', 'Thu nhỏ');
+      return <button key={factor} title={label} aria-label={label} className={button}
+        onClick={() => window.dispatchEvent(new CustomEvent('lab:zoom', { detail: factor }))}>
+        {factor < 1 ? <ZoomIn size={15} /> : <ZoomOut size={15} />}
+      </button>;
+    })}
     <button onClick={() => selectedVesselId && toggleLockVessel(selectedVesselId)} disabled={!hasSelectedVessel}
       data-tour="vessel-lock"
       aria-pressed={isSelectedVesselLocked}
@@ -119,8 +133,7 @@ export function WorkbenchToolbar() {
       title={!hasSelectedVessel ? t('Select a vessel to lock its position', 'Chọn bình để khóa vị trí')
         : isSelectedVesselLocked ? t('Unlock selected vessel', 'Mở khóa bình đang chọn') : t('Lock selected vessel', 'Khóa bình đang chọn')}
       className={`${button} ${isSelectedVesselLocked ? 'bg-amber-100 text-amber-800' : ''} disabled:cursor-not-allowed disabled:opacity-45`}>
-      {isSelectedVesselLocked ? <Lock size={15} /> : <Unlock size={15} />}
-      <span className="hidden md:inline">{isSelectedVesselLocked ? t('Unlock', 'Mở khóa') : t('Lock', 'Khóa')}</span>
+      {isSelectedVesselLocked ? <PinOff size={15} /> : <Pin size={15} />}
     </button>
     <button
       type="button"
@@ -250,7 +263,7 @@ export function WorkbenchToolbar() {
           </div>
           <p className="lab-setting-label">{t('View', 'Góc nhìn')}</p>
           <div className="flex flex-wrap gap-1">
-            {(['perspective', 'top', 'front', 'side'] as const).map((preset, index) => <button key={preset} onClick={() => setCameraPreset(preset)}
+            {(['perspective', 'top', 'front', 'side'] as const).map((preset, index) => <button key={preset} disabled={isScreenLocked} onClick={() => setCameraPreset(preset)}
               aria-pressed={cameraPreset === preset} className={`${button} ${cameraPreset === preset ? 'lab-control-active' : ''}`}>
               {[t('3D', '3D'), t('Top', 'Trên'), t('Front', 'Trước'), t('Side', 'Hông')][index]}</button>)}
             <button onClick={toggleScreenLock} className={`${button} ${isScreenLocked ? 'lab-control-active' : ''}`} aria-pressed={isScreenLocked}>

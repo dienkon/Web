@@ -1,7 +1,8 @@
 import type { BenchPrepState, BenchSpecimenPiece } from '../types/chemistry';
+import { LAB_PHYSICS } from './interactionEngine';
 import { Euler, type Vector3 } from 'three';
 import { getSolidMorphology } from '../data/chemicals';
-import { createShapedMetalGeometry, getSolidMechanicalProfile, type SpecimenBendShape } from '../science/solidMechanicalProfile';
+import { createShapedMetalGeometry, getSolidMechanicalProfile, normalizeBendPoints, type SpecimenBendShape } from '../science/solidMechanicalProfile';
 import {
   createInitialSpecimenPolygon,
   slicePolygonByLine,
@@ -20,10 +21,10 @@ export function metalTileRotation(shape:SpecimenBendShape):[number,number,number
 // Project the same arc-length samples as the extruded mesh onto the cutting tile.
 const footprints=new Map<string,Vec2[]>();
 export function metalFootprint(piece:BenchSpecimenPiece,meshPath?:Vector3[]) {
-  const key=[piece.formula,piece.shape,piece.bendAmount,piece.lengthScale].join('|');
+  const key=[piece.formula,piece.shape,piece.bendAmount,piece.lengthScale,piece.bendPoints].join('|');
   let points=footprints.get(key);
   if(!points) {
-    const mesh=meshPath?null:createShapedMetalGeometry(getSolidMorphology(piece.formula),piece.shape,piece.bendAmount,piece.lengthScale);
+    const mesh=meshPath?null:createShapedMetalGeometry(getSolidMorphology(piece.formula),piece.shape,piece.bendAmount,piece.lengthScale,piece.bendPoints);
     const path:Vector3[]=meshPath??mesh!.userData.specimenPath;
     const rotation=new Euler(...metalTileRotation(piece.shape));
     points=path.map(p=>{
@@ -54,6 +55,22 @@ function metalCut(piece:BenchSpecimenPiece,start:Vec2,dx:number,dz:number,scale:
   }
   return Number.isFinite(first)?{ratio,point:[start[0]+first*dx,start[1]+first*dz] as Vec2}:null;
 }
+// Resample each side of a hand-bent wire independently. Copying all five
+// control points to both children would repeat the entire bend twice.
+function cutNodes(piece: BenchSpecimenPiece, start: number, end: number) {
+  if (piece.shape !== 'free') return undefined;
+  const path = metalFootprint(piece);
+  const samples = Array.from({length:5}, (_,i) => {
+    const u = (start + (end-start)*i/4)*(path.length-1);
+    const j = Math.min(path.length-2,Math.floor(u));
+    return path[j][1] + (path[j+1][1]-path[j][1])*(u-j);
+  });
+  const center = (Math.max(...samples)+Math.min(...samples))/2;
+  const span = Math.max(...path.map(p=>p[0]))-Math.min(...path.map(p=>p[0]));
+  const scale = Math.max(.001, span*(end-start)*.46/1.5, ...samples.map(y=>Math.abs(y-center)));
+  return samples.map(y=>(y-center)/scale);
+}
+
 const MAX_UNDO_STEPS = 12;
 
 export function clampPadOffset(x: number, z: number): [number, number] {
@@ -142,7 +159,7 @@ export function cutSpecimenOnBench(
   if (idx < 0) return null;
   const source = prep.pieces[idx];
   const profile = getSolidMechanicalProfile(source.formula);
-  if (!profile.canCut && !profile.canCleave) return null;
+  if (source.tripodId || (!profile.canCut && !profile.canCleave)) return null;
 
   const clampedRatio = Math.max(0.2, Math.min(0.8, ratio));
   const rawMassA = Math.round(source.mass_g * clampedRatio * 10000) / 10000;
@@ -177,7 +194,7 @@ export function cutSpecimenOnBench(
       pieceA = {
         ...source,
         mass_g: mA,
-        localOffset: clampPadOffset(source.localOffset[0] + shiftA[0] + normTile[0] * kerf, source.localOffset[1] + shiftA[1] + normTile[1] * kerf),
+        localOffset: cutOffset(prep, source, source.localOffset[0] + shiftA[0] + normTile[0] * kerf, source.localOffset[1] + shiftA[1] + normTile[1] * kerf),
         polygon: sliced.polyA,
         cutEdges: sliced.cutEdgesA,
         cutCount: source.cutCount + 1,
@@ -190,7 +207,7 @@ export function cutSpecimenOnBench(
         ...source,
         id: `spec_${now_ms}_${Math.random().toString(36).slice(2, 7)}`,
         mass_g: mB,
-        localOffset: clampPadOffset(source.localOffset[0] + shiftB[0] - normTile[0] * kerf, source.localOffset[1] + shiftB[1] - normTile[1] * kerf),
+        localOffset: cutOffset(prep, source, source.localOffset[0] + shiftB[0] - normTile[0] * kerf, source.localOffset[1] + shiftB[1] - normTile[1] * kerf),
         polygon: sliced.polyB,
         cutEdges: sliced.cutEdgesB,
         cutCount: source.cutCount + 1,
@@ -213,7 +230,8 @@ export function cutSpecimenOnBench(
       ...source,
       mass_g: rawMassA,
       lengthScale: curLen * rawMassA / source.mass_g,
-      localOffset: clampPadOffset(source.localOffset[0] - nx * sep * 0.55, source.localOffset[1] - nz * sep * 0.55),
+      bendPoints: cutNodes(source, 0, rawMassA / source.mass_g),
+      localOffset: cutOffset(prep, source, source.localOffset[0] - nx * sep * 0.55, source.localOffset[1] - nz * sep * 0.55),
       cutCount: source.cutCount + 1,
       freshCutAt_ms: now_ms,
       cutAxis: nextAxis,
@@ -225,7 +243,8 @@ export function cutSpecimenOnBench(
       id: `spec_${now_ms}_${Math.random().toString(36).slice(2, 7)}`,
       mass_g: rawMassB,
       lengthScale: curLen * rawMassB / source.mass_g,
-      localOffset: clampPadOffset(source.localOffset[0] + nx * sep * 0.65, source.localOffset[1] + nz * sep * 0.65),
+      bendPoints: cutNodes(source, rawMassA / source.mass_g, 1),
+      localOffset: cutOffset(prep, source, source.localOffset[0] + nx * sep * 0.65, source.localOffset[1] + nz * sep * 0.65),
       cutCount: source.cutCount + 1,
       freshCutAt_ms: now_ms,
       cutAxis: nextAxis,
@@ -285,7 +304,7 @@ export function sliceBenchAlongLine(
   let lastShavingsKind: 'metal_snip' | 'crystal_chips' | 'soft_slice' = 'soft_slice';
 
   for (const source of prep.pieces) {
-    if (prep.pieces.length + cutsMade >= MAX_PREP_PIECES) {
+    if (source.tripodId || prep.pieces.length + cutsMade >= MAX_PREP_PIECES) {
       nextPieces.push(source);
       continue;
     }
@@ -339,7 +358,7 @@ export function sliceBenchAlongLine(
       const pieceA: BenchSpecimenPiece = {
         ...source,
         mass_g: massA,
-        localOffset: clampPadOffset(source.localOffset[0] + shiftA[0] + normTile[0] * kerf, source.localOffset[1] + shiftA[1] + normTile[1] * kerf),
+        localOffset: cutOffset(prep, source, source.localOffset[0] + shiftA[0] + normTile[0] * kerf, source.localOffset[1] + shiftA[1] + normTile[1] * kerf),
         polygon: sliced.polyA,
         cutEdges: sliced.cutEdgesA,
         cutCount: source.cutCount + 1,
@@ -352,7 +371,7 @@ export function sliceBenchAlongLine(
         ...source,
         id: `spec_${now_ms}_${cutsMade}_${Math.random().toString(36).slice(2, 6)}`,
         mass_g: massB,
-        localOffset: clampPadOffset(source.localOffset[0] + shiftB[0] - normTile[0] * kerf, source.localOffset[1] + shiftB[1] - normTile[1] * kerf),
+        localOffset: cutOffset(prep, source, source.localOffset[0] + shiftB[0] - normTile[0] * kerf, source.localOffset[1] + shiftB[1] - normTile[1] * kerf),
         polygon: sliced.polyB,
         cutEdges: sliced.cutEdgesB,
         cutCount: source.cutCount + 1,
@@ -390,7 +409,8 @@ export function sliceBenchAlongLine(
         ...source,
         mass_g: massA,
         lengthScale: curLen * massA / source.mass_g,
-        localOffset: clampPadOffset(source.localOffset[0] + nx * sep * 0.55, source.localOffset[1] + nz * sep * 0.55),
+        bendPoints: cutNodes(source, 0, ratio),
+        localOffset: cutOffset(prep, source, source.localOffset[0] + nx * sep * 0.55, source.localOffset[1] + nz * sep * 0.55),
         cutCount: source.cutCount + 1,
         freshCutAt_ms: now_ms,
         popImpulse: [nx * 0.055, nz * 0.055],
@@ -401,7 +421,8 @@ export function sliceBenchAlongLine(
         id: `spec_${now_ms}_${cutsMade}_${Math.random().toString(36).slice(2, 6)}`,
         mass_g: massB,
         lengthScale: curLen * massB / source.mass_g,
-        localOffset: clampPadOffset(source.localOffset[0] - nx * sep * 0.55, source.localOffset[1] - nz * sep * 0.55),
+        bendPoints: cutNodes(source, ratio, 1),
+        localOffset: cutOffset(prep, source, source.localOffset[0] - nx * sep * 0.55, source.localOffset[1] - nz * sep * 0.55),
         cutCount: source.cutCount + 1,
         freshCutAt_ms: now_ms,
         popImpulse: [-nx * 0.055, -nz * 0.055],
@@ -451,17 +472,19 @@ export function shapeSpecimenOnBench(
   bendAmount: number,
   now_ms = Date.now(),
   recordUndo = true,
+  bendPoints?: readonly number[],
 ): BenchPrepState | null {
   const idx = prep.pieces.findIndex(p => p.id === pieceId);
   if (idx < 0) return null;
   const source = prep.pieces[idx];
   const profile = getSolidMechanicalProfile(source.formula);
-  if (!profile.canBend || !profile.availableShapes.includes(shape)) return null;
+  if (source.tripodId || !profile.canBend || !profile.availableShapes.includes(shape)) return null;
 
   const clampedBend = Math.max(0, Math.min(1, Number.isFinite(bendAmount) ? bendAmount : 0.75));
   const updated: BenchSpecimenPiece = {
     ...source,
     shape,
+    bendPoints: shape === 'free' ? normalizeBendPoints(bendPoints ?? source.bendPoints) : undefined,
     bendAmount: shape === 'straight' ? 0 : Math.max(0.15, clampedBend),
   };
   const pieces = prep.pieces.slice();
@@ -470,7 +493,7 @@ export function shapeSpecimenOnBench(
     ...prep,
     pieces,
     selectedPieceId: updated.id,
-    ...(recordUndo && source.shape !== shape ? { undoStack: pushUndoSnapshot(prep) } : {}),
+    ...(recordUndo ? { undoStack: pushUndoSnapshot(prep) } : {}),
     lastCutAnim: {
       pieceId: updated.id,
       at_ms: now_ms,
@@ -480,18 +503,57 @@ export function shapeSpecimenOnBench(
   };
 }
 
-/** Reposition a cut/bent piece smoothly anywhere on the porcelain prep tile. */
+export function onPrepTile([x,z]: [number, number]) {
+  return Math.abs(x) <= .83 && Math.abs(z) <= .57;
+}
+
+// Pick the least crowded point on the tray. Wires lie primarily along X,
+// so leave more room in that direction. Explicit drops retain their coordinates.
+export function freeTrayOffset(pieces: BenchSpecimenPiece[], ignoreId?: string): [number, number] {
+  const occupied = pieces.filter(p => p.id !== ignoreId && !p.tripodId && onPrepTile(p.localOffset));
+  let best: [number, number] = [0, 0];
+  let clearance = 0;
+  for (const x of [0, -0.31, 0.31, -PREP_PAD_HALF_X, PREP_PAD_HALF_X]) {
+    for (const z of [0, -0.2, 0.2, -PREP_PAD_HALF_Z, PREP_PAD_HALF_Z]) {
+      const distance = Math.min(...occupied.map(p => {
+        const [px, pz] = p.localOffset;
+        return Math.hypot((x-px) / (p.shape === 'block' ? 1 : 2), z-pz);
+      }));
+      if (distance > clearance) {
+        best = [x, z];
+        clearance = distance;
+      }
+    }
+  }
+  return best;
+}
+
+export function benchOffset(prep: Pick<BenchPrepState, 'position'>, x: number, z: number): [number,number] {
+  const bounds = LAB_PHYSICS.TABLE_BOUNDS;
+  const [px,,pz] = prep.position;
+  return [Math.max(bounds.minX - px, Math.min(bounds.maxX - px, x)),
+    Math.max(bounds.minZ - pz, Math.min(bounds.maxZ - pz, z))];
+}
+
+function cutOffset(prep: BenchPrepState, source: BenchSpecimenPiece, x: number, z: number) {
+  return onPrepTile(source.localOffset) ? clampPadOffset(x,z) : benchOffset(prep,x,z);
+}
+
+export const TRIPOD_TOP = 1.49;
+
 export function moveSpecimenOnBench(
   prep: BenchPrepState,
   pieceId: string,
   x: number,
   z: number,
+  tripodId?: string,
 ): BenchPrepState {
   const idx = prep.pieces.findIndex(p => p.id === pieceId);
   if (idx < 0) return prep;
-  const clamped = clampPadOffset(x, z);
+  if (!Number.isFinite(x) || !Number.isFinite(z)) return prep;
+  const clamped = benchOffset(prep,x,z);
   const pieces = prep.pieces.slice();
-  pieces[idx] = { ...pieces[idx], localOffset: clamped };
+  pieces[idx] = { ...pieces[idx], localOffset: clamped, tripodId, popAt_ms: undefined };
   return { ...prep, pieces, selectedPieceId: pieceId };
 }
 

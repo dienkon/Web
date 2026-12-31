@@ -513,7 +513,7 @@ export const SolidSubstanceMesh = React.memo(function SolidSubstanceMesh({
     const cutCount = preparedProfile?.cutCount ?? 0;
     const lengthScale = preparedProfile?.lengthScale ?? 1.0;
     if (!powder && shape && ((shape !== 'block' && shape !== 'straight') || ((preparedProfile || cutCount > 0) && shape === 'straight'))) {
-      return createShapedMetalGeometry(morphology, shape, bendAmount, lengthScale);
+      return createShapedMetalGeometry(morphology, shape, bendAmount, lengthScale, preparedProfile?.bendPoints);
     }
     return createStockSolidGeometry(morphology, substance);
   }, [
@@ -526,6 +526,7 @@ export const SolidSubstanceMesh = React.memo(function SolidSubstanceMesh({
     preparedProfile?.bendAmount,
     preparedProfile?.cutCount,
     preparedProfile?.lengthScale,
+    preparedProfile?.bendPoints,
     customShape?.shape,
     customShape?.bendAmount,
     morphology,

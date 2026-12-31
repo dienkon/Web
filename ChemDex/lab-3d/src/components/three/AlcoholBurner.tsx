@@ -57,6 +57,7 @@ export const AlcoholBurner = React.memo(function AlcoholBurner({
   const setSelectedBurnerId = useAppStore(state => state.setSelectedBurnerId);
   const active = useAppStore(state => state.burners[id] ? burnerIsBurning(state.burners[id]) : isOn);
   const isSelected = useAppStore(state => state.selectedBurnerId === id);
+  const handlingPiece = useAppStore(state => !!state.draggingPrepPieceId || !!state.benchPrep?.pieces.some(piece => piece.tripodId===id));
   const isDropTarget = useAppStore(state => state.hoveredBurnerId === id && !!state.isDraggingChemical);
   const primedChemical = useAppStore(state => state.burners[id]?.primedChemical);
 
@@ -210,7 +211,7 @@ export const AlcoholBurner = React.memo(function AlcoholBurner({
         <meshBasicMaterial transparent opacity={0} depthWrite={false} />
       </mesh>
 
-      {(isHovered || isDropTarget) && <BurnerStatus id={id} isDropTarget={isDropTarget} />}
+      {((isHovered && !handlingPiece) || isDropTarget) && <BurnerStatus id={id} isDropTarget={isDropTarget} />}
 
       {/* Subtle hover / selected highlight ring on table */}
       {(isHovered || isSelected || isDropTarget) && (

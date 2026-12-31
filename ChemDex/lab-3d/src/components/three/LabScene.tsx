@@ -1,3 +1,4 @@
+import { stockReceiverProblem } from '../../handling/stockDoseTarget';
 import { BenchContacts, SlateSurface } from '../../render/BenchContacts';
 import {watchInterruption} from './interactions/watchInterruption';
 import {RodPalette,RodTargets} from './interactions/RodControls';
@@ -21,6 +22,7 @@ import { AlcoholBurner } from './AlcoholBurner';
 import { AddingAnimation, VesselPourAnimation } from './PouringBottle';
 import { SodiumDoseAnimation } from './SodiumDoseAnimation';
 import { GasDeliveryAnimation } from './GasDeliveryAnimation';
+import { prepLanding } from '../../handling/prepDropTarget';
 import { SpecimenPrepStation } from './SpecimenPrepStation';
 import { GasDeliveryTubeRenderer } from './GasDeliveryTubeRenderer';
 import { PerformanceHUD } from './PerformanceHUD';
@@ -80,6 +82,7 @@ const TILE_NORMAL_SCALE = new THREE.Vector2(0.3, 0.3);
 function ShadowMapUpdater() {
   const gl = useThree(state => state.gl);
   const lastSigRef = useRef('');
+  const lastPrep = useRef(useAppStore.getState().benchPrep);
   const warmupFramesRef = useRef(8);
 
   useEffect(() => {
@@ -101,7 +104,7 @@ function ShadowMapUpdater() {
     }
     const s = useAppStore.getState();
     // Always update during active dragging, pouring, or shattering animations
-    if (s.draggingVesselId || s.pouringChemical || s.vesselPourAnimation || s.inFlightPours.length > 0) {
+    if (s.isPrepInteracting || s.pendingBenchDrops.length || s.draggingVesselId || s.pouringChemical || s.vesselPourAnimation || s.inFlightPours.length > 0) {
       gl.shadowMap.needsUpdate = true;
       return;
     }
@@ -116,7 +119,8 @@ function ShadowMapUpdater() {
       if (!b) continue;
       sig += `;b${id}:${b.position[0].toFixed(2)},${b.position[2].toFixed(2)}`;
     }
-    if (sig !== lastSigRef.current) {
+    if (sig !== lastSigRef.current || lastPrep.current !== s.benchPrep) {
+      lastPrep.current = s.benchPrep;
       lastSigRef.current = sig;
       gl.shadowMap.needsUpdate = true;
     }
@@ -150,7 +154,7 @@ function DragDropRaycaster() {
 
     type DropTarget = { kind: 'vessel' | 'burner'; id: string } | null;
 
-    const getNearestDropTarget = (clientX: number, clientY: number): DropTarget => {
+    const getNearestDropTarget = (clientX: number, clientY: number, formula = useAppStore.getState().isDraggingChemical): DropTarget => {
       const rect = cachedRect.width > 0 ? cachedRect : canvasEl.getBoundingClientRect();
       if (
         clientX < rect.left ||
@@ -173,6 +177,12 @@ function DragDropRaycaster() {
       const vessels = state.vessels;
       const burners = state.burners;
 
+      if (formula && getChemical(formula)?.type === 'solid') {
+        const hit = prepLanding(raycaster.ray,vessels,burners,state.instrumentRinse?.bottleId);
+        if (hit?.kind === 'vessel' || hit?.kind === 'blocked') return {kind:'vessel',id:hit.id};
+        if (hit?.kind === 'tripod') return {kind:'burner',id:hit.id};
+        return null;
+      }
       // 1. Check 2D screen proximity to burner flame zone first so aiming right at the flame always hits the burner
       let bestScreenBurner: { id: string; px: number } | null = null;
       for (const [id, burner] of Object.entries(burners)) {
@@ -297,22 +307,18 @@ function DragDropRaycaster() {
       const formula = e.dataTransfer?.getData('chemical') || useAppStore.getState().isDraggingChemical;
       if (!formula) return;
 
-      const target = getNearestDropTarget(e.clientX, e.clientY);
+      const target = getNearestDropTarget(e.clientX, e.clientY, formula);
 
       if (target?.kind === 'burner') {
         applyChemicalToBurner(target.id, formula, { source: 'drop' });
       } else if (target?.kind === 'vessel') {
-        setPendingDispense({ chemical: formula, targetVesselId: target.id });
+        const st = useAppStore.getState();
+        const problem = getChemical(formula)?.type === 'solid' && stockReceiverProblem(st.vessels[target.id],'solid');
+        if (problem) st.showToast(problem,'warning');
+        else setPendingDispense({ chemical: formula, targetVesselId: target.id });
       } else if (getChemical(formula)?.type === 'solid') {
-        // Dropping a solid directly onto empty bench opens the 3D cutting & shaping prep station
-        const rect = canvasEl.getBoundingClientRect();
-        mouse.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
-        mouse.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
-        raycaster.setFromCamera(mouse, camera);
-        const dropPos: [number, number, number] | undefined = raycaster.ray.intersectPlane(tablePlane, intersectPoint)
-          ? [intersectPoint.x, LAB_PHYSICS.TABLE_SURFACE_Y, intersectPoint.z]
-          : undefined;
-        useAppStore.getState().placeSpecimenOnPrepBench(formula, undefined, dropPos);
+        const hit = prepLanding(raycaster.ray,{}, {});
+        if (hit?.kind === 'table') useAppStore.getState().placeSpecimenOnPrepBench(formula,undefined,hit.position);
       }
       lastHoveredKey = null;
       setHoveredVesselId(null);

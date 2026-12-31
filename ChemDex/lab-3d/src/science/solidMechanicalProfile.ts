@@ -4,7 +4,7 @@ import { identifySpecies } from './speciesIdentity';
 import { geometryVolume } from './stockSolidGeometry';
 
 export type SpecimenActionMode = 'cut' | 'bend' | 'cleave' | 'scoop';
-export type SpecimenBendShape = 'block' | 'straight' | 'l_bend' | 'hook' | 'coil' | 'zigzag';
+export type SpecimenBendShape = 'block' | 'straight' | 'l_bend' | 'hook' | 'coil' | 'zigzag' | 'free';
 
 export interface SolidMechanicalProfile {
   formula: string;
@@ -146,7 +146,7 @@ const PROFILES: Record<string, Omit<SolidMechanicalProfile, 'formula'>> = {
     defaultPrepMass_g: 2.0,
     minPieceMass_g: 0.2,
     defaultShape: 'straight',
-    availableShapes: ['straight', 'l_bend', 'hook', 'coil', 'zigzag'],
+    availableShapes: ['straight', 'l_bend', 'hook', 'coil', 'zigzag', 'free'],
     meltingPoint_c: 327.5,
     boilingPoint_c: 1749,
     density_g_cm3: 11.34,
@@ -169,7 +169,7 @@ const PROFILES: Record<string, Omit<SolidMechanicalProfile, 'formula'>> = {
     defaultPrepMass_g: 1.5,
     minPieceMass_g: 0.15,
     defaultShape: 'straight',
-    availableShapes: ['straight', 'l_bend', 'hook', 'coil', 'zigzag'],
+    availableShapes: ['straight', 'l_bend', 'hook', 'coil', 'zigzag', 'free'],
     meltingPoint_c: 1084.6,
     boilingPoint_c: 2562,
     density_g_cm3: 8.96,
@@ -192,7 +192,7 @@ const PROFILES: Record<string, Omit<SolidMechanicalProfile, 'formula'>> = {
     defaultPrepMass_g: 0.5,
     minPieceMass_g: 0.05,
     defaultShape: 'straight',
-    availableShapes: ['straight', 'l_bend', 'hook', 'coil', 'zigzag'],
+    availableShapes: ['straight', 'l_bend', 'hook', 'coil', 'zigzag', 'free'],
     meltingPoint_c: 650,
     boilingPoint_c: 1091,
     density_g_cm3: 1.738,
@@ -215,7 +215,7 @@ const PROFILES: Record<string, Omit<SolidMechanicalProfile, 'formula'>> = {
     defaultPrepMass_g: 0.8,
     minPieceMass_g: 0.08,
     defaultShape: 'straight',
-    availableShapes: ['straight', 'l_bend', 'hook', 'coil', 'zigzag'],
+    availableShapes: ['straight', 'l_bend', 'hook', 'coil', 'zigzag', 'free'],
     meltingPoint_c: 660.3,
     boilingPoint_c: 2470,
     density_g_cm3: 2.7,
@@ -238,7 +238,7 @@ const PROFILES: Record<string, Omit<SolidMechanicalProfile, 'formula'>> = {
     defaultPrepMass_g: 1.5,
     minPieceMass_g: 0.2,
     defaultShape: 'straight',
-    availableShapes: ['straight', 'l_bend', 'hook', 'zigzag'],
+    availableShapes: ['straight', 'l_bend', 'hook', 'zigzag', 'free'],
     meltingPoint_c: 1538,
     boilingPoint_c: 2862,
     density_g_cm3: 7.874,
@@ -261,7 +261,7 @@ const PROFILES: Record<string, Omit<SolidMechanicalProfile, 'formula'>> = {
     defaultPrepMass_g: 1.5,
     minPieceMass_g: 0.15,
     defaultShape: 'straight',
-    availableShapes: ['straight', 'l_bend', 'hook', 'zigzag'],
+    availableShapes: ['straight', 'l_bend', 'hook', 'zigzag', 'free'],
     meltingPoint_c: 419.5,
     boilingPoint_c: 907,
     density_g_cm3: 7.14,
@@ -401,6 +401,11 @@ export function computeFreshCutSheen(
   return Math.pow(0.5, age_s / tarnishHalfLife_s);
 }
 
+export function normalizeBendPoints(points?: readonly number[]): number[] {
+  return [0, .45, 0, -.45, 0].map((v, i) =>
+    Number.isFinite(points?.[i]) ? Math.max(-1, Math.min(1, points![i])) : v);
+}
+
 /**
  * Parametric, volume-normalized closed 3D geometry for user-bent/shaped ductile metals
  * (Cu wire, Mg ribbon, Al foil, Fe nail/wire, Zn strip).
@@ -411,6 +416,7 @@ export function createShapedMetalGeometry(
   shape: SpecimenBendShape,
   bendAmount = 0.65,
   lengthScale = 1.0,
+  bendPoints?: readonly number[],
 ): THREE.BufferGeometry {
   const b = Math.max(0.05, Math.min(1, Number.isFinite(bendAmount) ? bendAmount : 0.65));
   const lenFactor = Math.max(0.32, Math.min(1.0, Number.isFinite(lengthScale) ? lengthScale : 1.0));
@@ -438,7 +444,13 @@ export function createShapedMetalGeometry(
   const pts: THREE.Vector3[] = [];
   const steps = shape === 'coil' ? 46 : shape === 'zigzag' ? 32 : 28;
 
-  if (shape === 'l_bend') {
+  if (shape === 'free') {
+    // Ordered nodes keep the metal continuous even when adjacent handles cross in height.
+    const nodes = normalizeBendPoints(bendPoints);
+    nodes.forEach((value, i) => pts.push(new THREE.Vector3(
+      (i / (nodes.length - 1) - .5) * 1.5 * lenFactor, value * .46 * lenFactor, 0,
+    )));
+  } else if (shape === 'l_bend') {
     // Crisp laboratory L-bend (adjustable 20°..130° elbow with realistic minimum bend radius)
     const bendRad = (0.20 + 0.88 * b) * (Math.PI * 0.72);
     const arm = 0.72 * lenFactor;

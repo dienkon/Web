@@ -30,7 +30,10 @@ import { CheatSheet } from './ui/CheatSheet';
 import { Toast } from './components/Toast';
 import { RadialMenu } from './ui/RadialMenu';
 import { handleLabKeyDown } from './input/KeyMap';
-import {beginBuretteControl} from './handling/instrumentOperations';
+import { GLASS_SIZES, inventoryText, chemicalIndex, searchChemicals } from './handling/inventory';
+import type { VesselType } from './types/chemistry';
+import { getSolidMechanicalProfile } from './science/solidMechanicalProfile';
+import {beginBuretteControl, currentInstrumentPosition} from './handling/instrumentOperations';
 import { EXPERIMENT_CURRICULUM } from './data/experiments';
 import { ChemicalFormula } from './components/ChemicalEquationView';
 import { ContextualLabGuideHUD } from './components/ContextualLabGuideHUD';
@@ -67,7 +70,9 @@ function LeftSidebar({ activeTab, setActiveTab, guidedStep, onOpenTitration }: {
   const isPouringDose = useAppStore(state => Boolean(state.pouringChemical));
   const [search, setSearch] = useState('');
   const [equipSearch, setEquipSearch] = useState('');
-  const [filterType, setFilterType] = useState<'all' | 'liquid' | 'solid' | 'gas' | 'indicator' | 'flame'>('all');
+  const [sizes,setSizes] = useState<Record<string,number>>({});
+  const stockIndex = useMemo(()=>chemicalIndex(CHEMICALS),[]);
+  const [filterType, setFilterType] = useState<'all' | 'liquid' | 'solid' | 'gas' | 'indicator' | 'flame' | 'bend' | 'metal' | 'organic'>('all');
   const hasBurnerOnBench = useAppStore(state => state.burnerIds.length > 0);
   useEffect(() => {
     if (guidedStep === 'add-beaker') setEquipSearch('');
@@ -79,16 +84,15 @@ function LeftSidebar({ activeTab, setActiveTab, guidedStep, onOpenTitration }: {
 
   // Filter chemicals (memoized to eliminate lag during drag and typing)
   const filteredChemicals = React.useMemo(() => {
-    return CHEMICALS.filter(c => {
-      const matchesSearch = c.formula.toLowerCase().includes(search.toLowerCase()) ||
-        [c.name_en,c.name_vi,c.name_search??''].some(name=>name.toLowerCase().includes(search.toLowerCase()));
-      if (!matchesSearch) return false;
+    return searchChemicals(stockIndex,search).filter(c => {
+      if (filterType === 'bend') return c.type==='solid' && getSolidMechanicalProfile(c.formula).canBend;
+      if (filterType === 'metal' || filterType === 'organic') return c.category===filterType;
       if (filterType === 'all') return true;
       if (filterType === 'indicator') return c.category === 'indicator';
       if (filterType === 'flame') return getFlameCatalogHighlight(c.formula) !== null;
       return c.type === filterType;
     });
-  }, [search, filterType, language]);
+  }, [search, filterType, stockIndex]);
 
   const safetySubstancesKey = useAppStore(state =>
     activeTab === 'safety'
@@ -182,7 +186,7 @@ function LeftSidebar({ activeTab, setActiveTab, guidedStep, onOpenTitration }: {
             </div>
 
             <div className="flex flex-wrap gap-1">
-              {(['all', 'liquid', 'solid', 'gas', 'indicator', 'flame'] as const).map(ft => (
+              {(['all', 'liquid', 'solid', 'gas', 'indicator', 'flame', 'metal', 'organic', 'bend'] as const).map(ft => (
                 <button
                   key={ft}
                   type="button"
@@ -206,6 +210,9 @@ function LeftSidebar({ activeTab, setActiveTab, guidedStep, onOpenTitration }: {
                     : ft === 'solid' ? t('Solid', 'Rắn')
                     : ft === 'gas' ? t('Gas', 'Khí')
                     : ft === 'indicator' ? t('Indicator', 'Chỉ thị')
+                    : ft === 'bend' ? t('Bendable', 'Uốn được')
+                    : ft === 'organic' ? t('Organic', 'Hữu cơ')
+                    : ft === 'metal' ? t('Metals', 'Kim loại')
                     : t('Flame', uiText('Thử lửa'))}
                 </button>
               ))}
@@ -214,6 +221,10 @@ function LeftSidebar({ activeTab, setActiveTab, guidedStep, onOpenTitration }: {
 
           {/* Chemical List */}
           <div className="flex-1 overflow-y-auto p-2 space-y-1">
+            <div className="px-1 text-[11px] text-slate-500" role="status">
+              {filteredChemicals.length} / {CHEMICALS.length} {t('chemicals','hóa chất')}
+              {!filteredChemicals.length && <button className="ml-2 text-sky-700" onClick={()=>{setSearch('');setFilterType('all');}}>{t('Reset','Xóa lọc')}</button>}
+            </div>
             {filteredChemicals.map((chem, idx) => {
               const flameMeta = getFlameCatalogHighlight(chem.formula);
               const isGas = chem.type === 'gas';
@@ -457,13 +468,14 @@ function LeftSidebar({ activeTab, setActiveTab, guidedStep, onOpenTitration }: {
             title_vi: 'Dụng cụ & Đo lường',
             items: [
               { type: 'tool_prep_bench', name_en: 'Cutting & Bending Mat', name_vi: 'Khay sứ cắt & uốn kim loại', cap: 'Prep', icon: <Scissors size={18} className="text-sky-600" /> },
-              { type: 'retort_stand', name_en: 'Retort Stand', name_vi: 'Giá thí nghiệm sắt', cap: 'Stand', icon: <div className="w-3 h-5 border-l-2 border-slate-700 flex flex-col justify-end"><div className="w-3 h-1 bg-slate-800" /></div> },
-              { type: 'retort_clamp', name_en: 'Retort Clamp', name_vi: 'Kẹp sắt vặn ốc', cap: 'Clamp', icon: <div className="w-4 h-2 border-t-2 border-b-2 border-slate-600" /> },
+              { type: 'retort_stand', name_en: 'Retort Stand', name_vi: 'Giá đỡ thí nghiệm', cap: 'Stand', icon: <div className="w-3 h-5 border-l-2 border-slate-700 flex flex-col justify-end"><div className="w-3 h-1 bg-slate-800" /></div> },
+              { type: 'retort_clamp', name_en: 'Retort Clamp', name_vi: 'Kẹp vặn ốc', cap: 'Clamp', icon: <div className="w-4 h-2 border-t-2 border-b-2 border-slate-600" /> },
               { type: 'mortar_pestle', name_en: 'Mortar & Pestle', name_vi: 'Cối & Chày sứ', cap: '80mL', icon: <div className="w-4 h-3.5 border-2 border-violet-500 rounded-b-lg bg-violet-50 flex items-center justify-center text-[10px]">🥣</div> },
               { type: 'test_tube_rack', name_en: 'Test Tube Rack', name_vi: 'Giá để ống nghiệm', cap: 'Rack', icon: <div className="w-5 h-3 border-2 border-amber-800 rounded-xs flex gap-0.5 justify-center items-center"><div className="w-1 h-2 bg-blue-400 rounded-xs" /><div className="w-1 h-2 bg-purple-400 rounded-xs" /></div> },
               { type: 'tongs', name_en: 'Crucible Tongs', name_vi: 'Kẹp gắp chén nung', cap: 'Tongs', icon: <div className="w-4 h-4 border-2 border-slate-600 rounded-full flex items-center justify-center text-[9px] font-bold">✂</div> },
               { type: 'tool_balance', name_en: 'Analytical Balance', name_vi: 'Cân phân tích điện tử', cap: '0.001g', icon: <Scale size={18} className="text-indigo-600" /> },
               { type: 'tool_stirring_rod', name_en: 'Glass Stirring Rod', name_vi: 'Đũa thủy tinh', cap: 'Tool', icon: <Wand2 size={18} className="text-blue-500" /> },
+              { type: 'tool_ph_meter', name_en: 'Digital pH meter', name_vi: 'Máy đo pH', cap: 'pH', icon: <Droplet size={18} className="text-teal-600" /> },
               { type: 'tool_thermometer', name_en: 'Thermometer Probe', name_vi: 'Nhiệt kế điện tử', cap: 'Tool', icon: <Thermometer size={18} className="text-rose-500" /> },
               { type: 'tool_spatula', name_en: 'Chemical Spatula', name_vi: 'Thìa lấy hóa chất', cap: 'Tool', icon: <div className="w-4 h-1 bg-slate-500 rounded-full" /> },
               { type: 'tool_sponge', name_en: 'Cleaning Sponge', name_vi: 'Bọt biển / Khăn lau vết loang', cap: 'Clean', icon: <div className="w-4 h-3.5 border-2 border-emerald-500 rounded bg-emerald-100 flex items-center justify-center text-[10px]">🧽</div> },
@@ -481,6 +493,11 @@ function LeftSidebar({ activeTab, setActiveTab, guidedStep, onOpenTitration }: {
           } else if (item.type === 'tool_stirring_rod') {
             const cur = useAppStore.getState().activeTool;
             useAppStore.getState().setActiveTool(cur === 'stirring_rod' ? 'none' : 'stirring_rod');
+          } else if (item.type === 'tool_ph_meter') {
+            const st = useAppStore.getState();
+            st.setMoveMode(false);
+            st.setActiveTool(st.activeTool === 'ph_meter' ? 'none' : 'ph_meter');
+            if (window.innerWidth < 1024) useAppStore.setState({leftSidebarOpen:false});
           } else if (item.type === 'tool_thermometer') {
             const cur = useAppStore.getState().activeTool;
             useAppStore.getState().setActiveTool(cur === 'thermometer' ? 'none' : 'thermometer');
@@ -491,7 +508,7 @@ function LeftSidebar({ activeTab, setActiveTab, guidedStep, onOpenTitration }: {
             const cur = useAppStore.getState().activeTool;
             useAppStore.getState().setActiveTool(cur === 'sponge' ? 'none' : 'sponge');
           } else if (item.type === 'tool_balance') {
-            useAppStore.getState().setCameraPreset('front');
+            useAppStore.getState().setCameraFocusPosition([...currentInstrumentPosition('balance')]);
           } else if (item.type === 'tool_burette') {
             beginBuretteControl();
           } else if (item.type === 'tool_gas_tube') {
@@ -501,11 +518,14 @@ function LeftSidebar({ activeTab, setActiveTab, guidedStep, onOpenTitration }: {
           } else {
             const tour = useLabTour.getState();
             const practising = tour.active && LAB_TOUR_STEPS[tour.index].id === 'add-beaker' && item.type === 'beaker';
-            addVessel(item.type, language === 'en' ? item.name_en : item.name_vi, practising ? [0, 0, 4] : undefined);
+            const size = practising ? 100 : sizes[item.type];
+            const label = (language === 'en' ? item.name_en : item.name_vi).replace(/\s*\d+\s*mL$/i,'');
+            addVessel(item.type, size ? label+' '+size+' mL' : (language === 'en' ? item.name_en : item.name_vi),
+              practising ? [0, 0, 4] : undefined, size);
           }
         };
 
-        const q = equipSearch.trim().toLowerCase();
+        const q = inventoryText(equipSearch);
 
         return (
           <div className="flex-1 flex flex-col overflow-hidden bg-slate-50/40">
@@ -526,12 +546,11 @@ function LeftSidebar({ activeTab, setActiveTab, guidedStep, onOpenTitration }: {
             {/* Categorized Sections */}
             <div className="flex-1 p-3 overflow-y-auto space-y-3.5">
               {categories.map(cat => {
-                const visibleItems = cat.items.filter(it =>
-                  !q ||
-                  it.name_en.toLowerCase().includes(q) ||
-                  it.name_vi.toLowerCase().includes(q) ||
-                  it.type.toLowerCase().includes(q)
-                );
+                const visibleItems = cat.items.filter(it => {
+                  const text = inventoryText([it.name_en,it.name_vi,it.type,it.cap,cat.title_vi,cat.title_en,
+                    ...(GLASS_SIZES[it.type as VesselType] ?? []).map(size=>size+'ml')].join(' '));
+                  return q.split(/\s+/).every(term=>text.includes(term));
+                });
                 if (visibleItems.length === 0) return null;
 
                 return (
@@ -542,25 +561,29 @@ function LeftSidebar({ activeTab, setActiveTab, guidedStep, onOpenTitration }: {
                     </div>
 
                     <div className="grid grid-cols-2 gap-2">
-                      {visibleItems.map(item => (
+                      {visibleItems.map(item => {
+                        const options = GLASS_SIZES[item.type as VesselType];
+                        const size = sizes[item.type] ?? parseInt(item.cap);
+                        const label = (language === 'en' ? item.name_en : item.name_vi).replace(/\s*\d+\s*mL$/i,'');
+                        return <div key={item.type} className="min-w-0 flex flex-col gap-1">
                         <button
-                          key={item.type}
                           data-tour={item.type === 'beaker' ? 'add-beaker' : undefined}
                           onClick={() => handleEquipClick(item)}
-                          className="flex flex-col items-center justify-center p-2.5 bg-white border border-slate-200/80 rounded-xl hover:bg-blue-50 hover:border-blue-300 hover:shadow-xs transition-all group relative text-center"
-                          title={language === 'en' ? item.name_en : item.name_vi}
+                          className="flex-1 flex flex-col items-center justify-center p-2.5 bg-white border border-slate-200/80 rounded-xl hover:bg-blue-50 hover:border-blue-300 hover:shadow-xs transition-all group relative text-center"
+                          title={options ? label+' '+size+' mL' : label}
                         >
-                          <div className="mb-1.5 group-hover:scale-110 transition-transform">
-                            {item.icon}
-                          </div>
-                          <span className="text-[11px] font-bold text-slate-800 group-hover:text-blue-700 leading-tight">
-                            {language === 'en' ? item.name_en : item.name_vi}
-                          </span>
-                          <span className="text-[9px] text-slate-400 font-mono mt-0.5">
-                            {item.cap}
-                          </span>
+                          <div className="mb-1.5 group-hover:scale-110 transition-transform">{item.icon}</div>
+                          <span className="text-[11px] font-bold leading-tight">{label}</span>
+                          {!options && (language === 'en' || /[0-9]|^pH$/.test(item.cap)) &&
+                            <span className="text-[10px] font-mono mt-0.5">{item.cap}</span>}
                         </button>
-                      ))}
+                        {options && <select aria-label={t('Capacity','Dung tích')+' · '+label} value={size}
+                          className="w-full rounded-lg border border-slate-200 bg-white p-1 text-xs"
+                          onChange={e=>setSizes(prev=>({...prev,[item.type]:Number(e.target.value)}))}>
+                          {options.map(n=><option key={n} value={n}>{n} mL</option>)}
+                        </select>}
+                        </div>;
+                      })}
                     </div>
                   </div>
                 );

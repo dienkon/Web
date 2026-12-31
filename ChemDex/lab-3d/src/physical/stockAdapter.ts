@@ -70,7 +70,7 @@ export function stockContainer(v: VesselState, restore: boolean, vortex?: import
         const cut=prepared?.polygon && prepared.cutEdges && prepared.polygon.length>=3;
         const mesh=cut ? buildSlicedSpecimenGeometry(prepared!.polygon!,prepared!.cutEdges!,prepared!.thicknessRatio??.68,true)
           : profile.shape!=='block' && (prepared || profile.shape!=='straight')
-            ? createShapedMetalGeometry(getSolidMorphology(formula),profile.shape,profile.bendAmount,prepared?.lengthScale??1)
+            ? createShapedMetalGeometry(getSolidMorphology(formula),profile.shape,profile.bendAmount,prepared?.lengthScale??1,prepared?.bendPoints)
             : null;
         if(mesh) {
           built={geometry:mesh,points:Array.from(mesh.getAttribute('position').array)};

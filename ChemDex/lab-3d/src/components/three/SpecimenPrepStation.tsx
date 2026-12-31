@@ -1,22 +1,22 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import { useAppStore, getChemical, getSolidMorphology } from '../../store/useAppStore';
 import type { BenchSpecimenPiece, PendingBenchDrop } from '../../types/chemistry';
 import {
-  computeFreshCutSheen,
+  computeFreshCutSheen, normalizeBendPoints,
   createShapedMetalGeometry,
   getSolidMechanicalProfile,
 } from '../../science/solidMechanicalProfile';
 import { buildSlicedSpecimenGeometry } from '../../science/specimenSlicer';
-import { metalFootprint, metalTileRotation, METAL_TILE_SCALE, prepPieceDisplayScale, PREP_PAD_HALF_X, PREP_PAD_HALF_Z } from '../../engine/benchPrepEngine';
+import { metalFootprint, metalTileRotation, METAL_TILE_SCALE, prepPieceDisplayScale, onPrepTile, TRIPOD_TOP } from '../../engine/benchPrepEngine';
 import { createStockSolidGeometry } from './stockSolidGeometry';
 import { stockSolidMaterial } from '../../science/stockAppearance';
 import { LAB_PHYSICS } from '../../engine/interactionEngine';
 import { vesselInterior } from '../../science/vesselDimensions';
 import { vesselLiquidSurfaceY } from '../../science/vesselGeometry';
 import { vesselLocalToWorld } from '../../science/vesselScale';
-import { stockReceiverProblem } from '../../handling/stockDoseTarget';
+import { prepLanding, type PrepLanding } from '../../handling/prepDropTarget';
 import { geometryVolume } from '../../science/stockSolidGeometry';
 import { CENTIMETERS_PER_SCENE_UNIT, SCENE_GRAVITY, scenePointToSI } from '../../science/sceneUnits';
 import { vfxBus } from '../../vfx/bus';
@@ -56,7 +56,7 @@ function buildPreparedPieceGeometry(piece: BenchSpecimenPiece, normalizeUnitVolu
     };
   }
   if (profile.canBend) {
-    const geometry=createShapedMetalGeometry(morphology,piece.shape,piece.bendAmount,piece.lengthScale??1);
+    const geometry=createShapedMetalGeometry(morphology,piece.shape,piece.bendAmount,piece.lengthScale??1,piece.bendPoints);
     metalFootprint(piece,geometry.userData.specimenPath);
     return {
       geometry,
@@ -102,6 +102,7 @@ const SpecimenPieceMesh = React.memo(function SpecimenPieceMesh({
     piece.shape,
     piece.bendAmount,
     piece.lengthScale,
+    piece.bendPoints,
     piece.thicknessRatio,
     piece.polygon,
     piece.cutEdges,
@@ -136,14 +137,23 @@ const SpecimenPieceMesh = React.memo(function SpecimenPieceMesh({
     dualMaterials?.forEach(m => m.dispose());
   }, [dualMaterials]);
 
+  const support = useAppStore(s => piece.tripodId ? s.burners[piece.tripodId]?.position : undefined);
+  const tray = useAppStore(s => s.benchPrep?.position);
+  const x = support && tray ? support[0] - tray[0] : piece.localOffset[0];
+  const z = support && tray ? support[2] - tray[2] : piece.localOffset[1];
+  const surface = support && tray ? support[1] + TRIPOD_TOP - tray[1] : onPrepTile(piece.localOffset) ? .058 : 0;
   const baseY = useMemo(() => {
-    built.geometry.computeBoundingBox();
-    const minY = built.geometry.boundingBox?.min.y ?? -0.35;
-    if (built.hasDualMaterial) {
-      return 0.059 - minY * scale;
+    const vertices = built.geometry.getAttribute('position');
+    const rotation = new THREE.Euler(...metalTileRotation(piece.shape));
+    const pt = new THREE.Vector3();
+    let bottom = Infinity;
+    for (let i = 0; i < vertices.count; ++i) {
+      pt.fromBufferAttribute(vertices, i);
+      if (!built.hasDualMaterial) pt.applyEuler(rotation);
+      bottom = Math.min(bottom, pt.y);
     }
-    return 0.062 + scale * 0.42;
-  }, [built.geometry, built.hasDualMaterial, scale]);
+    return surface + .002 - bottom * scale * (built.hasDualMaterial ? 1 : METAL_TILE_SCALE);
+  }, [built, scale, surface, piece.shape]);
 
   // Animate real-time fresh-cut tarnish AND crisp Fruit-Jelly-style separation recoil pop
   useFrame(() => {
@@ -172,7 +182,7 @@ const SpecimenPieceMesh = React.memo(function SpecimenPieceMesh({
           popLift = Math.sin(u * Math.PI) * 0.028 * Math.exp(-u * 2.5);
         }
       }
-      groupRef.current.position.set(piece.localOffset[0] + popX, baseY + popLift, piece.localOffset[1] + popZ);
+      groupRef.current.position.set(x + popX, baseY + popLift, z + popZ);
     }
   });
 
@@ -181,10 +191,10 @@ const SpecimenPieceMesh = React.memo(function SpecimenPieceMesh({
   return (
     <group
       ref={groupRef}
-      position={[piece.localOffset[0], baseY, piece.localOffset[1]]}
+      name={`prep_piece_${piece.id}`} position={[x, baseY, z]}
       rotation={[0, piece.rotationY ?? 0, 0]}
       onPointerDown={(e) => {
-        if (hudOpen && activeTool === 'scalpel') return; // Tile plane handles continuous drag-to-slice seamlessly
+        if (hudOpen && activeTool === 'scalpel' && onPrepTile(piece.localOffset) && !support) return; // Tile plane handles continuous drag-to-slice seamlessly
         e.stopPropagation();
         const prep = useAppStore.getState().benchPrep;
         const lx = prep ? e.point.x - prep.position[0] : piece.localOffset[0];
@@ -215,7 +225,7 @@ const SpecimenPieceMesh = React.memo(function SpecimenPieceMesh({
     >
       {/* Crisp subtle selection halo on the bright porcelain tile */}
       {isSelected && hudOpen && (
-        <mesh position={[0, -baseY + 0.060, 0]} rotation={[-Math.PI / 2, 0, 0]} raycast={NOOP_RAYCAST}>
+        <mesh position={[0, -baseY + surface + .003, 0]} rotation={[-Math.PI / 2, 0, 0]} raycast={NOOP_RAYCAST}>
           <ringGeometry args={[scale * 0.62, scale * 0.72, 32]} />
           <meshBasicMaterial color="#0ea5e9" transparent opacity={0.82} side={THREE.DoubleSide} depthWrite={false} />
         </mesh>
@@ -466,7 +476,19 @@ export const SpecimenPrepStation = React.memo(function SpecimenPrepStation() {
   const cutPlaneRef = useRef<THREE.Mesh>(null);
   const cutChipsRef = useRef<THREE.InstancedMesh>(null);
 
-  const [dragTargetVesselId, setDragTargetVesselId] = useState<string | null>(null);
+  const landing = useRef<PrepLanding | null>(null);
+  const ring = useRef<THREE.Mesh>(null);
+  const rect = useRef<DOMRect | null>(null);
+  useEffect(() => {
+    const refresh = () => { rect.current = gl.domElement.getBoundingClientRect(); };
+    const observer = new ResizeObserver(refresh);
+    observer.observe(gl.domElement);
+    window.addEventListener('scroll', refresh, true);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener('scroll', refresh, true);
+    };
+  }, [gl]);
   const dragWorldPos = useRef(new THREE.Vector3(0, LAB_PHYSICS.TABLE_SURFACE_Y + 1.15, 2.35));
 
   // Hover & interactive pointer states on the porcelain tile (Fruit Jelly Studio style!)
@@ -481,6 +503,9 @@ export const SpecimenPrepStation = React.memo(function SpecimenPrepStation() {
     pieceId: string;
     startY: number;
     startBend: number;
+    recorded: boolean;
+    points: number[];
+    node: number;
     shape: BenchSpecimenPiece['shape'];
   } | null>(null);
   const pointer=useRef<number|null>(null);
@@ -489,8 +514,6 @@ export const SpecimenPrepStation = React.memo(function SpecimenPrepStation() {
     startClientX: number;
     startClientY: number;
     liftedOffTile: boolean;
-    offsetX: number;
-    offsetZ: number;
   } | null>(null);
 
   // Subtle physical micro-shavings / crystal-cleave chip pool (ONLY for hard metals & brittle crystals)
@@ -500,26 +523,11 @@ export const SpecimenPrepStation = React.memo(function SpecimenPrepStation() {
     chips: Array<{ x: number; y: number; z: number; vx: number; vy: number; vz: number; s: number }>;
   }>({ triggerAt: 0, color: '#cbd5e1', chips: [] });
 
-  const findNearestDropVessel = (worldX: number, worldZ: number): string | null => {
-    const vessels = useAppStore.getState().vessels;
-    let bestId: string | null = null;
-    let bestDist = 1.65;
-    for (const [id, v] of Object.entries(vessels)) {
-      if (stockReceiverProblem(v,'solid')) continue;
-      const d = Math.hypot(v.position[0] - worldX, v.position[2] - worldZ);
-      if (d < bestDist) {
-        bestDist = d;
-        bestId = id;
-      }
-    }
-    return bestId;
-  };
-
   const intersectPointerWithPlane = (clientX: number, clientY: number, plane: THREE.Plane): THREE.Vector3 | null => {
-    const rect = gl.domElement.getBoundingClientRect();
+    const bounds = rect.current ?? gl.domElement.getBoundingClientRect();
     _ndc.set(
-      ((clientX - rect.left) / rect.width) * 2 - 1,
-      -((clientY - rect.top) / rect.height) * 2 + 1,
+      ((clientX - bounds.left) / bounds.width) * 2 - 1,
+      -((clientY - bounds.top) / bounds.height) * 2 + 1,
     );
     _raycaster.setFromCamera(_ndc, camera);
     return _raycaster.ray.intersectPlane(plane, _hitPoint) ? _hitPoint : null;
@@ -556,9 +564,13 @@ export const SpecimenPrepStation = React.memo(function SpecimenPrepStation() {
       if (bendDragRef.current?.active) {
         const bSession = bendDragRef.current;
         const dy = (bSession.startY - e.clientY) / 140;
-        const nextBend = Math.max(0.15, Math.min(1.0, bSession.startBend + dy));
-        const nextShape = bSession.shape === 'straight' ? 'l_bend' : bSession.shape;
-        shapeBenchSpecimen(bSession.pieceId, nextShape, Math.round(nextBend * 20) / 20, false);
+        if (!bSession.recorded && Math.abs(dy) < .02) return;
+        const nextBend = Math.max(.15, Math.min(1, bSession.startBend + dy));
+        const nextShape = bSession.shape === 'straight' ? 'free' : bSession.shape;
+        const nodes = bSession.points.slice();
+        nodes[bSession.node] += dy * 2;
+        shapeBenchSpecimen(bSession.pieceId, nextShape, Math.round(nextBend * 100) / 100, !bSession.recorded, nodes);
+        bSession.recorded = true;
         return;
       }
 
@@ -568,35 +580,22 @@ export const SpecimenPrepStation = React.memo(function SpecimenPrepStation() {
       const moved = Math.hypot(e.clientX - moveSession.startClientX, e.clientY - moveSession.startClientY);
       if (moved < 5 && !moveSession.liftedOffTile) return;
 
-      const tileHit = intersectPointerWithPlane(e.clientX, e.clientY, _tilePlane);
-      const insideTile =
-        tileHit !== null &&
-        Math.abs(tileHit.x - prep.position[0]) <= PREP_PAD_HALF_X + 0.16 &&
-        Math.abs(tileHit.z - prep.position[2]) <= PREP_PAD_HALF_Z + 0.16;
-
-      if (insideTile && !moveSession.liftedOffTile && tileHit) {
-        moveBenchSpecimen(
-          moveSession.pieceId,
-          tileHit.x - prep.position[0] - moveSession.offsetX,
-          tileHit.z - prep.position[2] - moveSession.offsetZ,
-        );
-        document.body.style.cursor = 'grabbing';
-        return;
-      }
-
-      // Lifted off ceramic tile -> float in 3D tweezers over vessels!
       if (!moveSession.liftedOffTile) {
         moveSession.liftedOffTile = true;
         setDraggingPrepPieceId(moveSession.pieceId);
         document.body.style.cursor = 'grabbing';
       }
-      const airHit = intersectPointerWithPlane(e.clientX, e.clientY, _dragPlane);
-      if (airHit) {
-        dragWorldPos.current.copy(airHit);
-        const targetId = findNearestDropVessel(airHit.x, airHit.z);
-        setDragTargetVesselId(targetId);
-        if(useAppStore.getState().hoveredVesselId!==targetId) setHoveredVesselId(targetId);
-      }
+      const hit = intersectPointerWithPlane(e.clientX,e.clientY,_dragPlane);
+      const state = useAppStore.getState();
+      const bounds = rect.current;
+      const outside = bounds && (e.clientX < bounds.left || e.clientX > bounds.right || e.clientY < bounds.top || e.clientY > bounds.bottom);
+      const target = landing.current = outside ? null : prepLanding(_raycaster.ray, state.vessels, state.burners, state.instrumentRinse?.bottleId);
+      if (target) {
+        dragWorldPos.current.set(...target.position);
+        dragWorldPos.current.y += target.kind === 'table' ? .18 : .38;
+      } else if (hit) dragWorldPos.current.copy(hit);
+      const vesselId = target?.kind === 'vessel' ? target.id : null;
+      if (state.hoveredVesselId !== vesselId) setHoveredVesselId(vesselId);
     };
 
     const handlePointerUp = (e: PointerEvent) => {
@@ -632,15 +631,22 @@ export const SpecimenPrepStation = React.memo(function SpecimenPrepStation() {
       setPrepInteracting(false);
       document.body.style.cursor = 'default';
       if (moveSession.liftedOffTile) {
-        const targetId = findNearestDropVessel(dragWorldPos.current.x, dragWorldPos.current.z);
+        const target = landing.current;
+        landing.current = null;
         setDraggingPrepPieceId(null);
-        setDragTargetVesselId(null);
         setHoveredVesselId(null);
-        if (targetId) {
-          void dropBenchSpecimenToVessel(moveSession.pieceId, targetId, {
+        const prep = useAppStore.getState().benchPrep;
+        if (target?.kind === 'vessel') {
+          void dropBenchSpecimenToVessel(moveSession.pieceId, target.id, {
             animated: true,
             startWorldPos: dragWorldPos.current.toArray() as [number, number, number],
           });
+        } else if (target?.kind === 'blocked') {
+          const st = useAppStore.getState();
+          st.showToast(st.language==='en' ? 'Choose an open vessel' : 'Chọn bình mở, còn nguyên vẹn', 'warning');
+        } else if (prep && target) {
+          moveBenchSpecimen(moveSession.pieceId, target.position[0] - prep.position[0],
+            target.position[2] - prep.position[2], target.kind === 'tripod' ? target.id : undefined);
         }
       } else {
         // Quick click on a resting bench specimen while HUD is closed reopens the prep studio HUD!
@@ -658,11 +664,12 @@ export const SpecimenPrepStation = React.memo(function SpecimenPrepStation() {
       latest=undefined;
       pointer.current=null;
       sliceDragRef.current.active=false;
+      if (bendDragRef.current?.recorded) useAppStore.getState().undoBenchPrep();
       bendDragRef.current=null;
       pieceMoveDragRef.current=null;
       setDraggingPrepPieceId(null);
       setPrepInteracting(false);
-      setDragTargetVesselId(null);
+      landing.current=null;
       setHoveredVesselId(null);
       document.body.style.cursor='default';
     };
@@ -870,6 +877,15 @@ export const SpecimenPrepStation = React.memo(function SpecimenPrepStation() {
     if (dragMeshRef.current && useAppStore.getState().draggingPrepPieceId) {
       dragMeshRef.current.position.copy(dragWorldPos.current);
       dragMeshRef.current.rotation.y = 0;
+      const target = landing.current;
+      if (ring.current) {
+        ring.current.visible = !!target && target.kind !== 'blocked';
+        if (target) {
+          ring.current.position.set(...target.position);
+          ring.current.position.y += target.kind === 'table' ? .065 : .025;
+          ring.current.scale.setScalar(target.radius);
+        }
+      }
     }
   });
 
@@ -882,10 +898,6 @@ export const SpecimenPrepStation = React.memo(function SpecimenPrepStation() {
     [draggedPiece],
   );
   useEffect(() => () => draggedBuilt?.geometry.dispose(), [draggedBuilt]);
-
-  const targetVesselPos = useAppStore(state =>
-    dragTargetVesselId && state.vessels[dragTargetVesselId] ? state.vessels[dragTargetVesselId].position : null,
-  );
 
   if (!benchPrep && pendingBenchDrops.length === 0) return null;
 
@@ -1084,14 +1096,21 @@ export const SpecimenPrepStation = React.memo(function SpecimenPrepStation() {
               onPointerDownPiece={(p, clientX, clientY, localTilePt, pointerId) => {
                 if(pointer.current!==null) return;
                 pointer.current=pointerId;
+                rect.current = gl.domElement.getBoundingClientRect();
                 selectPrepPiece(p.id);
                 const prof = getSolidMechanicalProfile(p.formula);
-                if (benchPrepHudOpen && benchPrep.activeTool === 'bender' && prof.canBend) {
+                if (benchPrepHudOpen && benchPrep.activeTool === 'bender' && prof.canBend && !p.tripodId) {
+                  const path = metalFootprint(p);
+                  const span = (path.at(-1)![0]-path[0][0]) * prepPieceDisplayScale(p);
+                  const fraction = span > 0 ? .5 + (localTilePt[0]-p.localOffset[0])/span : .5;
                   bendDragRef.current = {
                     active: true,
                     pieceId: p.id,
                     startY: clientY,
                     startBend: p.bendAmount || 0.35,
+                    recorded: false,
+                    points: p.bendPoints ? normalizeBendPoints(p.bendPoints) : [0,0,0,0,0],
+                    node: Math.max(0, Math.min(4, Math.round(fraction*4))),
                     shape: p.shape,
                   };
                   setPrepInteracting(true);
@@ -1102,8 +1121,6 @@ export const SpecimenPrepStation = React.memo(function SpecimenPrepStation() {
                     startClientX: clientX,
                     startClientY: clientY,
                     liftedOffTile: false,
-                    offsetX: localTilePt[0] - p.localOffset[0],
-                    offsetZ: localTilePt[1] - p.localOffset[1],
                   };
                   setPrepInteracting(true);
                 }
@@ -1134,10 +1151,9 @@ export const SpecimenPrepStation = React.memo(function SpecimenPrepStation() {
         </group>
       )}
 
-      {/* Glowing Drop Target Ring above hovered vessel during drag */}
-      {draggedPiece && targetVesselPos && (
-        <mesh position={[targetVesselPos[0], targetVesselPos[1] + 1.05, targetVesselPos[2]]} rotation={[-Math.PI / 2, 0, 0]} raycast={NOOP_RAYCAST}>
-          <ringGeometry args={[0.52, 0.66, 32]} />
+      {draggedPiece && (
+        <mesh ref={ring} visible={false} rotation={[-Math.PI / 2, 0, 0]} raycast={NOOP_RAYCAST}>
+          <ringGeometry args={[.91, 1.1, 40]} />
           <meshBasicMaterial color="#10b981" transparent opacity={0.9} side={THREE.DoubleSide} depthWrite={false} />
         </mesh>
       )}

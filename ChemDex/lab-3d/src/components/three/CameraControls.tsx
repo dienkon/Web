@@ -46,7 +46,7 @@ export const CameraControls = React.memo(function CameraControls({
   enableZoom = true,
   enablePan = true,
   dampingFactor = 0.05,
-  minDistance = 3.5,
+  minDistance = 1.35,
   maxDistance = 25,
   minPolarAngle = 0.08,
   maxPolarAngle = Math.PI / 2 - 0.04,
@@ -58,6 +58,7 @@ export const CameraControls = React.memo(function CameraControls({
   const manualView = useRef(false);
   const controlsRef = useRef<OrbitControlsImpl>(null);
 
+  const presetRevision = useAppStore(state => state.cameraPresetRevision);
   const cameraPreset = useAppStore(state => state.cameraPreset);
   const cameraFocusPosition = useAppStore(state => state.cameraFocusPosition);
   const detailFocus = useAppStore(state => !!state.detailFocusId);
@@ -101,13 +102,45 @@ export const CameraControls = React.memo(function CameraControls({
     };
   }, [camera]);
 
+  // Flush residual orbit damping without letting it move an already locked view.
+  React.useLayoutEffect(() => {
+    const controls = controlsRef.current;
+    if (!controls || !isScreenLocked) return;
+    const position = camera.position.clone();
+    const target = controls.target.clone();
+    controls.enableDamping = false;
+    controls.update();
+    camera.position.copy(position);
+    controls.target.copy(target);
+    controls.enableDamping = true;
+    controls.update();
+    manualView.current = true;
+    isTransitioning.current = false;
+  }, [camera, isScreenLocked]);
+
   useEffect(() => {
+    const zoom = (event: Event) => {
+      const controls = controlsRef.current;
+      if (!controls?.enabled || !controls.enableZoom) return;
+      const factor = (event as CustomEvent<number>).detail;
+      if (factor !== .8 && factor !== 1.25) return;
+      manualView.current = true;
+      isTransitioning.current = false;
+      camera.position.sub(controls.target).multiplyScalar(factor).add(controls.target);
+      controls.update();
+    };
+    window.addEventListener('lab:zoom', zoom);
+    return () => window.removeEventListener('lab:zoom', zoom);
+  }, [camera]);
+
+  useEffect(() => {
+    if (useAppStore.getState().isScreenLocked) return;
     manualView.current = false;
-  }, [cameraPreset, cameraFocusPosition, detailFocus, tourFocus]);
+  }, [presetRevision, cameraPreset, cameraFocusPosition, detailFocus, tourFocus]);
 
   // Synchronize target camera coordinates with store camera preset or focus position
   useEffect(() => {
-    if (manualView.current) return;
+    if (manualView.current || useAppStore.getState().isScreenLocked) return;
     isTransitioning.current = true;
 
     if (cameraFocusPosition && detailFocus && !tourFocus) {
@@ -155,7 +188,7 @@ export const CameraControls = React.memo(function CameraControls({
     }
     const offset = targetCamPos.current.sub(targetLookAt.current);
     offset.setLength(Math.min(maxDistance, offset.length() * scale)).add(targetLookAt.current);
-  }, [cameraPreset, cameraFocusPosition, detailFocus, minDistance, minPolarAngle, maxDistance, tourFocus, scale]);
+  }, [presetRevision, cameraPreset, cameraFocusPosition, detailFocus, minDistance, minPolarAngle, maxDistance, tourFocus, scale]);
 
   // Remove only the viewport overlay before OrbitControls updates at priority -1.
   const prefersReducedMotionRef = useRef(false);
@@ -189,12 +222,12 @@ export const CameraControls = React.memo(function CameraControls({
         isTransitioning.current = false;
       }
     }
-    const shake = stepCameraShake(shakeState.current, simulationFrameDt(delta, useAppStore.getState()), prefersReducedMotionRef.current);
+    const shake = stepCameraShake(shakeState.current, simulationFrameDt(delta, useAppStore.getState()), prefersReducedMotionRef.current || isScreenLocked);
     shakeProjection.current.apply(camera, shake);
   });
 
   // Auto-lock controls while actively pouring, dragging a vessel in 3D space, or when screen is locked
-  const isCameraFrozen = isDraggingTool || isDraggingVessel || isScreenLocked || isPourTiltLocked || isPouring;
+  const isCameraFrozen = isDraggingTool || isDraggingVessel || isPourTiltLocked || isPouring;
   const controlsActive = !isCameraFrozen;
 
   return (
@@ -206,9 +239,9 @@ export const CameraControls = React.memo(function CameraControls({
         isTransitioning.current = false;
       }}
       enabled={controlsActive}
-      enableRotate={enableRotate && !isCameraFrozen}
+      enableRotate={enableRotate && !isCameraFrozen && !isScreenLocked}
       enableZoom={enableZoom && !isCameraFrozen}
-      enablePan={enablePan && !isCameraFrozen}
+      enablePan={enablePan && !isCameraFrozen && !isScreenLocked}
       enableDamping={true}
       dampingFactor={dampingFactor}
       minDistance={minDistance}
