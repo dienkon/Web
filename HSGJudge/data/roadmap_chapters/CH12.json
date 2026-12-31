@@ -1,0 +1,2256 @@
+{
+  "chapterId": "CH12",
+  "chapterNum": 12,
+  "problems": {
+    "B96_01": {
+      "code": "B96_01",
+      "alias": "MITMCOUNT",
+      "lessonNum": 96,
+      "lessonId": "L96",
+      "chapterNum": 12,
+      "chapterId": "CH12",
+      "order": 1,
+      "name": "Đếm số tập con có tổng đúng bằng X (Meet-in-the-Middle)",
+      "rating": 1650,
+      "tier": "★★★★★ Khó",
+      "tierClass": "tier-hard",
+      "points": 75,
+      "testCount": 20,
+      "tags": [
+        "Meet-in-the-Middle",
+        "Binary Search",
+        "CSES"
+      ],
+      "timeLimit": "1.0 giây",
+      "memoryLimit": "256 MB",
+      "shortDesc": "Cho mảng N ≤ 36 số nguyên dương và mục tiêu X ≤ 10^{12}. Đếm số lượng tập con có tổng các phần tử đúng bằng X.",
+      "statementHtml": "<p>Cho dãy $N$ số nguyên dương $a_1, a_2, \\dots, a_N$ ($1 \\le N \\le 36$, $1 \\le a_i \\le 10^9$) và số nguyên dương $X$ ($1 \\le X \\le 10^{12}$). Hãy đếm số cách chọn ra một tập con các chỉ số sao cho tổng các phần tử được chọn <strong>đúng bằng $X$</strong>.</p>",
+      "inputHtml": "<ul><li>Dòng 1: hai số nguyên dương $N, X$.</li><li>Dòng 2: $N$ số nguyên dương $a_1, \\dots, a_N$.</li></ul>",
+      "outputHtml": "<p>Một số nguyên duy nhất là số tập con thỏa mãn.</p>",
+      "subtasksTable": [
+        {
+          "sub": "Subtask 1",
+          "pct": "30% (6 test)",
+          "limit": "$N \\le 20$."
+        },
+        {
+          "sub": "Subtask 2",
+          "pct": "30% (6 test)",
+          "limit": "$N \\le 28$."
+        },
+        {
+          "sub": "Subtask 3",
+          "pct": "40% (8 test)",
+          "limit": "$N \\le 36, X \\le 10^{12}$."
+        }
+      ],
+      "samples": [
+        {
+          "inp": "4 5\n1 2 3 2",
+          "out": "3"
+        }
+      ],
+      "sampleNoteHtml": "<p>3 tập con có tổng bằng 5: `{1, 2(vị trí 2), 2(vị trí 4)}`, `{2(vị trí 2), 3}`, `{3, 2(vị trí 4)}`.</p>",
+      "subtaskHints": [
+        "Chia mảng làm 2 nửa kích thước $\\approx N/2 \\le 18$. Sinh toàn bộ tối đa $2^{18} = 262144$ tổng của mỗi nửa, sắp xếp nửa phải rồi với mỗi tổng $s$ ở nửa trái dùng `equal_range` (hoặc hai con trỏ sau khi sort cả hai) đếm số lần xuất hiện của $X - s$!"
+      ],
+      "trapNote": "Dùng `sort` + `two pointers` (hoặc `equal_range`) trên `vector<long long>` nhanh hơn `unordered_map` tới 10 lần và tiết kiệm RAM tuyệt đối!",
+      "solDigest": "f11dc030531a5b73",
+      "hasCloudCode": true
+    },
+    "B96_02": {
+      "code": "B96_02",
+      "alias": "MITMMAXLE",
+      "lessonNum": 96,
+      "lessonId": "L96",
+      "chapterNum": 12,
+      "chapterId": "CH12",
+      "order": 2,
+      "name": "Tổng tập con lớn nhất không vượt quá giới hạn S",
+      "rating": 1690,
+      "tier": "★★★★★ Khó",
+      "tierClass": "tier-hard",
+      "points": 79,
+      "testCount": 20,
+      "tags": [
+        "Meet-in-the-Middle",
+        "Binary Search",
+        "Tối ưu"
+      ],
+      "timeLimit": "1.0 giây",
+      "memoryLimit": "256 MB",
+      "shortDesc": "Cho mảng N ≤ 36 số nguyên dương và giới hạn S ≤ 10^{12}. Tìm tổng lớn nhất có thể của một tập con sao cho tổng không vượt quá S.",
+      "statementHtml": "<p>Cho dãy $N$ số nguyên dương $a_1, a_2, \\dots, a_N$ ($1 \\le N \\le 36$, $1 \\le a_i \\le 10^{11}$) và ngân sách $S$ ($0 \\le S \\le 10^{12}$). Hãy chọn một tập con (có thể rỗng) sao cho tổng các phần tử đạt <strong>giá trị lớn nhất</strong> nhưng không vượt quá $S$.</p>",
+      "inputHtml": "<ul><li>Dòng 1: hai số nguyên $N, S$.</li><li>Dòng 2: $N$ số nguyên dương $a_1, \\dots, a_N$.</li></ul>",
+      "outputHtml": "<p>Một số nguyên duy nhất là tổng lớn nhất không vượt quá $S$.</p>",
+      "subtasksTable": [
+        {
+          "sub": "Subtask 1",
+          "pct": "30% (6 test)",
+          "limit": "$N \\le 20$."
+        },
+        {
+          "sub": "Subtask 2",
+          "pct": "30% (6 test)",
+          "limit": "$N \\le 28$."
+        },
+        {
+          "sub": "Subtask 3",
+          "pct": "40% (8 test)",
+          "limit": "$N \\le 36, S \\le 10^{12}$."
+        }
+      ],
+      "samples": [
+        {
+          "inp": "5 17\n2 3 5 7 11",
+          "out": "17"
+        }
+      ],
+      "sampleNoteHtml": "<p>Chọn `{2, 3, 5, 7}` hoặc `{2, 4...}` $\\Rightarrow 2+3+5+7 = 17$ (hoặc `{2, 3, 11} = 16`, `{5, 11} = 16`, `{2, 5, 11} = 18 > 17$).</p>",
+      "subtaskHints": [
+        "Sinh mọi tổng $\\le S$ của nửa trái và nửa phải. Sắp xếp nửa phải tăng dần; với mỗi $s$ ở nửa trái tìm phần tử lớn nhất $\\le S - s$ ở nửa phải bằng `upper_bound` lùi 1 bước!"
+      ],
+      "trapNote": "Luôn cắt nhánh không đẩy vào vector các tổng đã lớn hơn $S$ để giảm mạnh kích thước hai nửa.",
+      "solDigest": "78974f0ac258fe52",
+      "hasCloudCode": true
+    },
+    "B96_03": {
+      "code": "B96_03",
+      "alias": "MITM4SUM",
+      "lessonNum": 96,
+      "lessonId": "L96",
+      "chapterNum": 12,
+      "chapterId": "CH12",
+      "order": 3,
+      "name": "Đếm bộ bốn có tổng bằng 0 từ bốn mảng (4SUM-Zero)",
+      "rating": 1730,
+      "tier": "★★★★★ Khó",
+      "tierClass": "tier-hard",
+      "points": 83,
+      "testCount": 20,
+      "tags": [
+        "Meet-in-the-Middle",
+        "4-SUM",
+        "Sắp xếp"
+      ],
+      "timeLimit": "1.0 giây",
+      "memoryLimit": "256 MB",
+      "shortDesc": "Cho 4 mảng A, B, C, D, mỗi mảng gồm N ≤ 1000 số nguyên. Đếm số lượng bộ bốn chỉ số (i, j, k, l) sao cho A[i] + B[j] + C[k] + D[l] = 0.",
+      "statementHtml": "<p>Cho bốn dãy số nguyên $A, B, C, D$, mỗi dãy gồm đúng $N$ phần tử ($1 \\le N \\le 1000$, giá trị nằm trong $[-10^8, 10^8]$). Hãy đếm số lượng bộ bốn chỉ số $(i, j, k, l)$ ($1 \\le i, j, k, l \\le N$) sao cho $A_i + B_j + C_k + D_l = 0$.</p>",
+      "inputHtml": "<ul><li>Dòng 1: số nguyên dương $N$ ($1 \\le N \\le 1000$).</li><li>4 dòng tiếp theo: lần lượt là các mảng $A, B, C, D$, mỗi dòng gồm $N$ số nguyên.</li></ul>",
+      "outputHtml": "<p>Một số nguyên duy nhất là số bộ bốn thỏa mãn.</p>",
+      "subtasksTable": [
+        {
+          "sub": "Subtask 1",
+          "pct": "30% (6 test)",
+          "limit": "$N \\le 30$."
+        },
+        {
+          "sub": "Subtask 2",
+          "pct": "30% (6 test)",
+          "limit": "$N \\le 300$."
+        },
+        {
+          "sub": "Subtask 3",
+          "pct": "40% (8 test)",
+          "limit": "$N \\le 1000$."
+        }
+      ],
+      "samples": [
+        {
+          "inp": "2\n1 2\n-2 -1\n-1 2\n0 2",
+          "out": "2"
+        }
+      ],
+      "sampleNoteHtml": "<p>2 bộ bốn: `(1, -2, -1, 2)` và `(2, -1, -1, 0)`.</p>",
+      "subtaskHints": [
+        "Tạo mảng `AB` gồm $N^2$ tổng $A_i + B_j$ và mảng `CD` gồm $N^2$ tổng $C_k + D_l$. Sắp xếp cả hai mảng rồi dùng 2 con trỏ ghép các cặp `AB[p] + CD[q] == 0` (nhân số lượng phần tử bằng nhau của hai phía) trong $O(N^2 \\log N)$!"
+      ],
+      "trapNote": "Số bộ bốn có thể lên tới $N^4 = 10^{12}$, bắt buộc dùng `long long`!",
+      "solDigest": "07977e2ba3a47ccf",
+      "hasCloudCode": true
+    },
+    "B96_04": {
+      "code": "B96_04",
+      "alias": "MITMBALANCE",
+      "lessonNum": 96,
+      "lessonId": "L96",
+      "chapterNum": 12,
+      "chapterId": "CH12",
+      "order": 4,
+      "name": "Chia mảng thành hai phần chênh lệch tổng nhỏ nhất",
+      "rating": 1780,
+      "tier": "👑 Chuyên sâu",
+      "tierClass": "tier-expert",
+      "points": 88,
+      "testCount": 20,
+      "tags": [
+        "Meet-in-the-Middle",
+        "Phân hoạch",
+        "Binary Search"
+      ],
+      "timeLimit": "1.0 giây",
+      "memoryLimit": "256 MB",
+      "shortDesc": "Cho N ≤ 34 quả táo có khối lượng a_i ≤ 10^{11}. Chia tất cả táo vào 2 nhóm sao cho hiệu tuyệt đối giữa tổng khối lượng hai nhóm là nhỏ nhất.",
+      "statementHtml": "<p>Có $N$ quả táo ($1 \\le N \\le 34$), quả thứ $i$ có khối lượng $a_i$ ($1 \\le a_i \\le 10^{11}$). Hãy chia toàn bộ $N$ quả táo thành hai nhóm sao cho độ chênh lệch tuyệt đối $|S_1 - S_2|$ giữa tổng khối lượng hai nhóm là <strong>nhỏ nhất có thể</strong>.</p>",
+      "inputHtml": "<ul><li>Dòng 1: số nguyên dương $N$ ($1 \\le N \\le 34$).</li><li>Dòng 2: $N$ số nguyên dương $a_1, \\dots, a_N$.</li></ul>",
+      "outputHtml": "<p>Một số nguyên duy nhất là chênh lệch tổng nhỏ nhất $|S_1 - S_2|$.</p>",
+      "subtasksTable": [
+        {
+          "sub": "Subtask 1",
+          "pct": "30% (6 test)",
+          "limit": "$N \\le 20$."
+        },
+        {
+          "sub": "Subtask 2",
+          "pct": "30% (6 test)",
+          "limit": "$N \\le 28$."
+        },
+        {
+          "sub": "Subtask 3",
+          "pct": "40% (8 test)",
+          "limit": "$N \\le 34, a_i \\le 10^{11}$."
+        }
+      ],
+      "samples": [
+        {
+          "inp": "5\n3 2 7 4 1",
+          "out": "1"
+        }
+      ],
+      "sampleNoteHtml": "<p>Chia `{2, 3, 4}` (tổng 9) và `{1, 7}` (tổng 8) $\\Rightarrow$ chênh lệch $|9 - 8| = 1$.</p>",
+      "subtaskHints": [
+        "Nếu tổng cả mảng là $T$ và nhóm 1 có tổng $S_1$, chênh lệch là $|T - 2 S_1|$. Dùng Meet-in-the-Middle sinh mọi tổng hai nửa; với mỗi tổng $x$ nửa trái, dùng `lower_bound` tìm tổng $y$ nửa phải gần $T/2 - x$ nhất (kiểm tra cả vị trí `it` và `it - 1`)!"
+      ],
+      "trapNote": "Kiểm tra cả phần tử tại `it` lẫn `it - 1` vì tổng tối ưu có thể hơi lớn hơn $T/2$ hoặc hơi nhỏ hơn $T/2$!",
+      "solDigest": "1e8ca04014aedba2",
+      "hasCloudCode": true
+    },
+    "B96_05": {
+      "code": "B96_05",
+      "alias": "MITMKNAP",
+      "lessonNum": 96,
+      "lessonId": "L96",
+      "chapterNum": 12,
+      "chapterId": "CH12",
+      "order": 5,
+      "name": "Ba lô 0/1 sức chứa khổng lồ với N ≤ 34",
+      "rating": 1830,
+      "tier": "👑 Chuyên sâu",
+      "tierClass": "tier-expert",
+      "points": 93,
+      "testCount": 20,
+      "tags": [
+        "Meet-in-the-Middle",
+        "Ba lô 0/1",
+        "Lọc trội"
+      ],
+      "timeLimit": "1.0 giây",
+      "memoryLimit": "256 MB",
+      "shortDesc": "Có N ≤ 34 vật phẩm (w_i, v_i ≤ 10^{11}) và ba lô sức chứa W ≤ 10^{12}. Tìm tổng giá trị lớn nhất mang được khi W quá lớn để chạy DP Ba lô thông thường.",
+      "statementHtml": "<p>Có $N$ vật phẩm ($1 \\le N \\le 34$), vật thứ $i$ có trọng lượng $w_i$ và giá trị $v_i$ ($1 \\le w_i, v_i \\le 10^{11}$). Chiếc ba lô chịu được tổng trọng lượng tối đa $W$ ($1 \\le W \\le 10^{12}$).</p><p>Tìm tổng giá trị lớn nhất có thể chọn (mỗi vật tối đa 1 lần).</p>",
+      "inputHtml": "<ul><li>Dòng 1: hai số nguyên $N, W$.</li><li>$N$ dòng tiếp theo: hai số $w_i, v_i$.</li></ul>",
+      "outputHtml": "<p>Một số nguyên duy nhất là tổng giá trị lớn nhất.</p>",
+      "subtasksTable": [
+        {
+          "sub": "Subtask 1",
+          "pct": "30% (6 test)",
+          "limit": "$N \\le 18$."
+        },
+        {
+          "sub": "Subtask 2",
+          "pct": "30% (6 test)",
+          "limit": "$N \\le 26$."
+        },
+        {
+          "sub": "Subtask 3",
+          "pct": "40% (8 test)",
+          "limit": "$N \\le 34, W \\le 10^{12}$."
+        }
+      ],
+      "samples": [
+        {
+          "inp": "4 10\n4 6\n5 8\n6 9\n3 4",
+          "out": "15"
+        }
+      ],
+      "sampleNoteHtml": "<p>Chọn vật 1 `(4, 6)` và vật 3 `(6, 9)` nặng $10$, giá trị $15$.</p>",
+      "subtaskHints": [
+        "Chia đôi tập $N$ vật phẩm. Ở nửa phải, sinh mọi cặp `(w, v)` hợp lệ ($w \\le W$), sắp xếp tăng theo `w` rồi <strong>lọc Pareto (prefix max theo `v`)</strong>: loại bỏ mọi cặp có `w` lớn hơn nhưng `v` không lớn hơn! Khi đó với mỗi cặp `(w1, v1)` ở nửa trái, chỉ cần `upper_bound` theo trọng lượng `W - w1` trên danh sách đã lọc!"
+      ],
+      "trapNote": "Bước lọc trội (hoặc xây mảng `prefMaxV` sau khi sort theo `w`) cực kỳ gọn — chỉ cần giữ 1 mảng `prefMaxV[i] = max(prefMaxV[i-1], R[i].v)` sau khi sort `R` theo `w`!",
+      "solDigest": "7686809b807cb1df",
+      "hasCloudCode": true
+    },
+    "B96_06": {
+      "code": "B96_06",
+      "alias": "MITMMOD",
+      "lessonNum": 96,
+      "lessonId": "L96",
+      "chapterNum": 12,
+      "chapterId": "CH12",
+      "order": 6,
+      "name": "Tổng tập con lớn nhất theo modulo M (CF 888E)",
+      "rating": 1870,
+      "tier": "👑 Chuyên sâu",
+      "tierClass": "tier-expert",
+      "points": 97,
+      "testCount": 20,
+      "tags": [
+        "Meet-in-the-Middle",
+        "Modulo",
+        "Binary Search"
+      ],
+      "timeLimit": "1.0 giây",
+      "memoryLimit": "256 MB",
+      "shortDesc": "Cho mảng N ≤ 34 số nguyên dương và modulo M ≤ 10^9. Tìm giá trị lớn nhất của (tổng một tập con) mod M.",
+      "statementHtml": "<p>Cho dãy $N$ số nguyên dương $a_1, a_2, \\dots, a_N$ ($1 \\le N \\le 34$, $1 \\le a_i \\le 10^9$) và số nguyên dương $M$ ($1 \\le M \\le 10^9$). Hãy tìm giá trị <strong>lớn nhất</strong> của $\\left(\\sum_{i \\in T} a_i\\right) \\bmod M$ trên mọi tập con $T \\subseteq \\{1, \\dots, N\\}$.</p>",
+      "inputHtml": "<ul><li>Dòng 1: hai số nguyên dương $N, M$.</li><li>Dòng 2: $N$ số nguyên dương $a_1, \\dots, a_N$.</li></ul>",
+      "outputHtml": "<p>Một số nguyên duy nhất là phần dư lớn nhất đạt được.</p>",
+      "subtasksTable": [
+        {
+          "sub": "Subtask 1",
+          "pct": "30% (6 test)",
+          "limit": "$N \\le 20$."
+        },
+        {
+          "sub": "Subtask 2",
+          "pct": "30% (6 test)",
+          "limit": "$N \\le 28$."
+        },
+        {
+          "sub": "Subtask 3",
+          "pct": "40% (8 test)",
+          "limit": "$N \\le 34, M \\le 10^9$."
+        }
+      ],
+      "samples": [
+        {
+          "inp": "4 4\n5 2 4 1",
+          "out": "3"
+        }
+      ],
+      "sampleNoteHtml": "<p>Chọn `{5, 2}` có tổng $7 \\equiv 3 \\pmod 4$ (hoặc `{2, 1}`).</p>",
+      "subtaskHints": [
+        "Sinh mọi tổng mod $M$ (nằm trong $[0, M-1]$) cho hai nửa `L` và `R`. Do $x + y < 2M$, với mỗi $x \\in L$ chỉ có hai ứng viên tối ưu từ $R$: (1) phần tử lớn nhất $y \\in R$ thỏa $y < M - x$ (tạo tổng $< M$), hoặc (2) phần tử lớn nhất `R.back()` (tạo $(x + y) \\bmod M$)!"
+      ],
+      "trapNote": "Cực kỳ đẹp: với mỗi $x \\in L$, chỉ cần thử `lower_bound(R, M - x)` lùi 1 VÀ `R.back()`!",
+      "solDigest": "a3d05cde9d23abab",
+      "hasCloudCode": true
+    },
+    "B96_07": {
+      "code": "B96_07",
+      "alias": "MITMRANGE",
+      "lessonNum": 96,
+      "lessonId": "L96",
+      "chapterNum": 12,
+      "chapterId": "CH12",
+      "order": 7,
+      "name": "Đếm số tập con có tổng nằm trong đoạn [A, B]",
+      "rating": 1910,
+      "tier": "👑 Chuyên sâu",
+      "tierClass": "tier-expert",
+      "points": 100,
+      "testCount": 20,
+      "tags": [
+        "Meet-in-the-Middle",
+        "Hai con trỏ",
+        "SPOJ SUMFOUR"
+      ],
+      "timeLimit": "1.0 giây",
+      "memoryLimit": "256 MB",
+      "shortDesc": "Cho mảng N ≤ 34 số nguyên (có thể âm) và đoạn [A, B]. Đếm số tập con (kể cả tập rỗng có tổng 0) có tổng các phần tử thuộc đoạn [A, B].",
+      "statementHtml": "<p>Cho dãy $N$ số nguyên $a_1, a_2, \\dots, a_N$ ($1 \\le N \\le 34$, $|a_i| \\le 10^8$) và hai số nguyên $A, B$ ($-10^{10} \\le A \\le B \\le 10^{10}$). Hãy đếm số lượng tập con (tính cả tập rỗng có tổng bằng $0$) có tổng các phần tử nằm trong đoạn $[A, B]$.</p>",
+      "inputHtml": "<ul><li>Dòng 1: ba số nguyên $N, A, B$.</li><li>Dòng 2: $N$ số nguyên $a_1, \\dots, a_N$.</li></ul>",
+      "outputHtml": "<p>Một số nguyên duy nhất là số tập con hợp lệ.</p>",
+      "subtasksTable": [
+        {
+          "sub": "Subtask 1",
+          "pct": "30% (6 test)",
+          "limit": "$N \\le 18$."
+        },
+        {
+          "sub": "Subtask 2",
+          "pct": "30% (6 test)",
+          "limit": "$N \\le 26$."
+        },
+        {
+          "sub": "Subtask 3",
+          "pct": "40% (8 test)",
+          "limit": "$N \\le 34$."
+        }
+      ],
+      "samples": [
+        {
+          "inp": "3 -1 2\n1 -2 3",
+          "out": "5"
+        }
+      ],
+      "sampleNoteHtml": "<p>5 tập con hợp lệ: `{}` (0), `{1}` (1), `{1,-2}` (-1), `{-2,3}` (1), `{1,-2,3}` (2).</p>",
+      "subtaskHints": [
+        "Sắp xếp `L` và `R`. Với mỗi $x \\in L$, số phần tử $y \\in R$ thỏa $A - x \\le y \\le B - x$ chính là `upper_bound(R, B - x) - lower_bound(R, A - x)` (hoặc dùng 2 con trỏ chạy tuyến tính $O(2^{N/2})$)!"
+      ],
+      "trapNote": "Dùng `long long` vì đáp án có thể đạt $2^{34} \\approx 1.7 \\cdot 10^{10}$ (vượt `int` 32-bit)!",
+      "solDigest": "b56518d0178a64b4",
+      "hasCloudCode": true
+    },
+    "B96_08": {
+      "code": "B96_08",
+      "alias": "MITMXORGRID",
+      "lessonNum": 96,
+      "lessonId": "L96",
+      "chapterNum": 12,
+      "chapterId": "CH12",
+      "order": 8,
+      "name": "Đếm đường đi trên lưới có tổng XOR bằng K (Meet on Diagonal)",
+      "rating": 1950,
+      "tier": "👑 Chuyên sâu",
+      "tierClass": "tier-expert",
+      "points": 100,
+      "testCount": 20,
+      "tags": [
+        "Meet-in-the-Middle",
+        "Lưới",
+        "Codeforces"
+      ],
+      "timeLimit": "1.0 giây",
+      "memoryLimit": "256 MB",
+      "shortDesc": "Lưới N×M (N, M ≤ 18) chứa số a_{i,j} ≤ 10^{18}. Đi từ (1,1) đến (N,M) chỉ sang phải/xuống dưới. Đếm số đường đi có XOR tất cả ô đi qua bằng K.",
+      "statementHtml": "<p>Cho lưới $N \\times M$ ($1 \\le N, M \\le 18$), ô $(i, j)$ ghi số nguyên không âm $a_{i,j}$ ($0 \\le a_{i,j} \\le 10^{18}$), và số nguyên không âm $K$ ($0 \\le K \\le 10^{18}$). Từ $(1, 1)$, mỗi bước chỉ đi sang phải hoặc xuống dưới tới $(N, M)$.</p><p>Đếm số đường đi sao cho phép XOR của tất cả các ô đi qua đúng bằng $K$.</p>",
+      "inputHtml": "<ul><li>Dòng 1: ba số nguyên $N, M, K$.</li><li>$N$ dòng tiếp theo: mỗi dòng $M$ số nguyên $a_{i,j}$.</li></ul>",
+      "outputHtml": "<p>Một số nguyên duy nhất là số đường đi thỏa mãn.</p>",
+      "subtasksTable": [
+        {
+          "sub": "Subtask 1",
+          "pct": "30% (6 test)",
+          "limit": "$N, M \\le 8$."
+        },
+        {
+          "sub": "Subtask 2",
+          "pct": "30% (6 test)",
+          "limit": "$N, M \\le 13$."
+        },
+        {
+          "sub": "Subtask 3",
+          "pct": "40% (8 test)",
+          "limit": "$N, M \\le 18$."
+        }
+      ],
+      "samples": [
+        {
+          "inp": "3 3 11\n2 1 5\n7 10 0\n12 6 4",
+          "out": "3"
+        }
+      ],
+      "sampleNoteHtml": "<p>Có đúng 3 đường đi từ `(1,1)` đến `(3,3)` có tổng XOR bằng $11$.</p>",
+      "subtaskHints": [
+        "<strong>Gặp nhau trên đường chéo giữa!</strong> Đường đi dài đúng $S = N + M - 2$ bước: nửa đầu đi đúng `half = S / 2` bước từ $(1,1)$ dừng tại các ô trên đường chéo $i + j = \\text{half}$, lưu tần suất XOR vào `cnt[i][xor]`. Nửa sau đi ngược đúng `S - half` bước từ $(N, M)$ gặp đúng đường chéo đó và tra `cnt[i][curXor ^ K ^ a[i][j]]`!"
+      ],
+      "trapNote": "Chú ý đừng tính hai lần ô giao nhau $(i, j)$ trên đường chéo (hoặc loại bỏ `a[i][j]` ở nửa sau trước khi tra cứu)!",
+      "solDigest": "31f2b055f8808cd5",
+      "hasCloudCode": true
+    },
+    "B96_09": {
+      "code": "B96_09",
+      "alias": "MITM3SIGN",
+      "lessonNum": 96,
+      "lessonId": "L96",
+      "chapterNum": 12,
+      "chapterId": "CH12",
+      "order": 9,
+      "name": "Gán ba trạng thái (+1, -1, 0) đạt tổng K với N ≤ 24",
+      "rating": 2000,
+      "tier": "👑 Chuyên sâu",
+      "tierClass": "tier-expert",
+      "points": 100,
+      "testCount": 20,
+      "tags": [
+        "Meet-in-the-Middle",
+        "Hệ cơ số 3",
+        "Đếm cách"
+      ],
+      "timeLimit": "1.0 giây",
+      "memoryLimit": "256 MB",
+      "shortDesc": "Cho N ≤ 24 số nguyên dương và mục tiêu K. Với mỗi phần tử có 3 lựa chọn: cộng (+a_i), trừ (-a_i) hoặc bỏ qua (0). Đếm số cách đạt tổng đúng bằng K.",
+      "statementHtml": "<p>Cho dãy $N$ số nguyên dương $a_1, a_2, \\dots, a_N$ ($1 \\le N \\le 24$, $1 \\le a_i \\le 10^9$) và số nguyên $K$ ($|K| \\le 10^{12}$). Với mỗi $i \\in [1, N]$, bạn chọn hệ số $c_i \\in \\{-1, 0, +1\\}$. Đếm số bộ $(c_1, \\dots, c_N)$ sao cho $\\sum_{i=1}^N c_i a_i = K$.</p>",
+      "inputHtml": "<ul><li>Dòng 1: hai số nguyên $N, K$.</li><li>Dòng 2: $N$ số nguyên dương $a_1, \\dots, a_N$.</li></ul>",
+      "outputHtml": "<p>Một số nguyên duy nhất là số cách chọn thỏa mãn.</p>",
+      "subtasksTable": [
+        {
+          "sub": "Subtask 1",
+          "pct": "30% (6 test)",
+          "limit": "$N \\le 12$."
+        },
+        {
+          "sub": "Subtask 2",
+          "pct": "30% (6 test)",
+          "limit": "$N \\le 18$."
+        },
+        {
+          "sub": "Subtask 3",
+          "pct": "40% (8 test)",
+          "limit": "$N \\le 24$."
+        }
+      ],
+      "samples": [
+        {
+          "inp": "3 2\n1 2 3",
+          "out": "3"
+        }
+      ],
+      "sampleNoteHtml": "<p>3 cách: `(0, +1, 0)` $= 2$; `(-1, 0, +1)` $= -1+3 = 2$; `(+1, -1, +1)` $= 1-2+3 = 2$.</p>",
+      "subtaskHints": [
+        "Thử trực tiếp mất $3^{24} \\approx 2.8 \\cdot 10^{11}$ (TLE), nhưng chia đôi chỉ còn $2 \\times 3^{12} \\approx 10^6$ trạng thái! Sinh mảng tổng hai nửa, sort rồi ghép bằng 2 con trỏ / `equal_range`!"
+      ],
+      "trapNote": "Dùng `long long` cho tổng và đáp án (tối đa $3^{24}$ vẫn không thể vượt khi có 1 số lớn, nhưng vẫn nên để `long long`).",
+      "solDigest": "1f06452ca146bdcf",
+      "hasCloudCode": true
+    },
+    "B96_10": {
+      "code": "B96_10",
+      "alias": "MITMEXACTK",
+      "lessonNum": 96,
+      "lessonId": "L96",
+      "chapterNum": 12,
+      "chapterId": "CH12",
+      "order": 10,
+      "name": "Đếm tập con có đúng K phần tử và tổng bằng S",
+      "rating": 2050,
+      "tier": "👑 Chuyên sâu",
+      "tierClass": "tier-expert",
+      "points": 100,
+      "testCount": 20,
+      "tags": [
+        "Meet-in-the-Middle",
+        "Phân nhóm kích thước",
+        "Binary Search"
+      ],
+      "timeLimit": "1.0 giây",
+      "memoryLimit": "256 MB",
+      "shortDesc": "Cho mảng N ≤ 34 số nguyên, kích thước K và tổng S. Đếm số tập con có đúng K phần tử sao cho tổng các phần tử đúng bằng S.",
+      "statementHtml": "<p>Cho dãy $N$ số nguyên $a_1, a_2, \\dots, a_N$ ($1 \\le K \\le N \\le 34$, $|a_i| \\le 10^9$) và mục tiêu $S$ ($|S| \\le 10^{12}$). Hãy đếm số cách chọn ra <strong>đúng $K$ phần tử</strong> có tổng đúng bằng $S$.</p>",
+      "inputHtml": "<ul><li>Dòng 1: ba số nguyên $N, K, S$.</li><li>Dòng 2: $N$ số nguyên $a_1, \\dots, a_N$.</li></ul>",
+      "outputHtml": "<p>Một số nguyên duy nhất là số tập con thỏa mãn.</p>",
+      "subtasksTable": [
+        {
+          "sub": "Subtask 1",
+          "pct": "30% (6 test)",
+          "limit": "$N \\le 18$."
+        },
+        {
+          "sub": "Subtask 2",
+          "pct": "30% (6 test)",
+          "limit": "$N \\le 26$."
+        },
+        {
+          "sub": "Subtask 3",
+          "pct": "40% (8 test)",
+          "limit": "$N \\le 34$."
+        }
+      ],
+      "samples": [
+        {
+          "inp": "5 3 6\n1 2 3 4 0",
+          "out": "2"
+        }
+      ],
+      "sampleNoteHtml": "<p>2 tập con đúng 3 phần tử có tổng bằng 6: `{1, 2, 3}` và `{2, 4, 0}`.</p>",
+      "subtaskHints": [
+        "Chia mảng làm 2 nửa `n1, n2`, nhưng thay vì đổ chung vào 1 vector, hãy chia các tổng theo <strong>số lượng phần tử đã chọn</strong>: `L[c]` và `R[c]` ($0 \\le c \\le 17$)! Sau đó ghép từng cặp `c1` ở nửa trái với `c2 = K - c1` ở nửa phải bằng `equal_range`!"
+      ],
+      "trapNote": "Chỉ duyệt các giá trị `c1` sao cho `0 <= K - c1 <= n2`, nhớ sort riêng từng bucket `R[c2]`.",
+      "solDigest": "d326f0d0ab9affd3",
+      "hasCloudCode": true
+    },
+    "B97_01": {
+      "code": "B97_01",
+      "alias": "BMASSIGN",
+      "lessonNum": 97,
+      "lessonId": "L97",
+      "chapterNum": 12,
+      "chapterId": "CH12",
+      "order": 1,
+      "name": "Phân công N việc cho N người chi phí nhỏ nhất",
+      "rating": 1700,
+      "tier": "★★★★★ Khó",
+      "tierClass": "tier-hard",
+      "points": 80,
+      "testCount": 20,
+      "tags": [
+        "DP Bitmask",
+        "Phân công",
+        "Tối ưu"
+      ],
+      "timeLimit": "1.0 giây",
+      "memoryLimit": "256 MB",
+      "shortDesc": "Có N ≤ 20 công nhân và N công việc với ma trận chi phí C[i][j]. Phân công song ánh 1-1 sao cho tổng chi phí thực hiện nhỏ nhất.",
+      "statementHtml": "<p>Có $N$ công nhân và $N$ công việc ($1 \\le N \\le 20$). Chi phí để công nhân thứ $i$ thực hiện công việc thứ $j$ là $C_{i,j}$ ($0 \\le C_{i,j} \\le 10^9$). Mỗi công nhân làm đúng một việc và mỗi việc do đúng một công nhân đảm nhận.</p><p>Tìm tổng chi phí phân công nhỏ nhất.</p>",
+      "inputHtml": "<ul><li>Dòng 1: số nguyên dương $N$ ($1 \\le N \\le 20$).</li><li>$N$ dòng tiếp theo: mỗi dòng $N$ số nguyên $C_{i,j}$.</li></ul>",
+      "outputHtml": "<p>Một số nguyên duy nhất là tổng chi phí nhỏ nhất.</p>",
+      "subtasksTable": [
+        {
+          "sub": "Subtask 1",
+          "pct": "30% (6 test)",
+          "limit": "$N \\le 9$."
+        },
+        {
+          "sub": "Subtask 2",
+          "pct": "30% (6 test)",
+          "limit": "$N \\le 15$."
+        },
+        {
+          "sub": "Subtask 3",
+          "pct": "40% (8 test)",
+          "limit": "$N \\le 20$."
+        }
+      ],
+      "samples": [
+        {
+          "inp": "3\n9 2 7\n6 4 3\n5 8 1",
+          "out": "9"
+        }
+      ],
+      "sampleNoteHtml": "<p>Người 1 làm việc 2 (`2`), người 2 làm việc 1 (`6`), người 3 làm việc 3 (`1`) $\\Rightarrow 2+6+1=9$.</p>",
+      "subtaskHints": [
+        "Gọi `dp[mask]` là chi phí nhỏ nhất khi các công việc đã có người nhận tương ứng tập bit `mask`. Số công nhân đã phân chính là `i = __builtin_popcount(mask)` (không cần lưu thêm chiều `i`!) $\\Rightarrow$ độ phức tạp chỉ $O(N \\cdot 2^N)$!"
+      ],
+      "trapNote": "Dùng `i = __builtin_popcount(mask)` giúp cắt bỏ hoàn toàn chiều thứ nhất `dp[i][mask]`, chỉ tốn $2^{20}$ phần tử `long long` (~8 MB RAM)!",
+      "solDigest": "7366e5b39f3a5dbe",
+      "hasCloudCode": true
+    },
+    "B97_02": {
+      "code": "B97_02",
+      "alias": "OLYMPICNT",
+      "sourceExam": "Đề HSG Tin học THPT (Lớp 12) tỉnh Ninh Thuận 2012–2013 · Bài 3 (Chọn đội tuyển Olympic)",
+      "lessonNum": 97,
+      "lessonId": "L97",
+      "chapterNum": 12,
+      "chapterId": "CH12",
+      "order": 2,
+      "name": "Chọn đội tuyển Olympic — Phân công K VĐV vào K môn tối đa điểm",
+      "rating": 1740,
+      "tier": "★★★★★ Khó",
+      "tierClass": "tier-hard",
+      "points": 84,
+      "testCount": 20,
+      "tags": [
+        "DP Bitmask",
+        "Phân công K",
+        "HSG Tỉnh"
+      ],
+      "timeLimit": "1.0 giây",
+      "memoryLimit": "256 MB",
+      "shortDesc": "Có N VĐV và M môn (1 ≤ K ≤ N, M ≤ 16) với ma trận điểm A[i][j]. Chọn đúng K VĐV ghép 1-1 với K môn sao cho tổng điểm đạt được lớn nhất.",
+      "statementHtml": "<p>Kết quả thi đấu của $N$ vận động viên trên $M$ môn thi ($1 \\le N, M \\le 16$) được đánh giá bởi bảng điểm nguyên không âm $A_{i,j}$ ($0 \\le A_{i,j} \\le 10^6$). Ban huấn luyện cần chọn ra đúng $K$ vận động viên và $K$ môn thi ($1 \\le K \\le \\min(N, M)$) sao cho mỗi vận động viên được chọn thi đấu đúng $1$ môn và không có hai vận động viên nào thi cùng một môn.</p><p>Tìm tổng điểm lớn nhất có thể đạt được của đội tuyển.</p>",
+      "inputHtml": "<ul><li>Dòng 1: ba số nguyên dương $N, M, K$ ($1 \\le K \\le \\min(N, M) \\le 16$).</li><li>$N$ dòng tiếp theo: mỗi dòng $M$ số nguyên không âm $A_{i,j}$.</li></ul>",
+      "outputHtml": "<p>Một số nguyên duy nhất là tổng điểm lớn nhất của đội tuyển $K$ người.</p>",
+      "subtasksTable": [
+        {
+          "sub": "Subtask 1",
+          "pct": "30% (6 test)",
+          "limit": "$N, M \\le 8$."
+        },
+        {
+          "sub": "Subtask 2",
+          "pct": "30% (6 test)",
+          "limit": "$N, M \\le 12$."
+        },
+        {
+          "sub": "Subtask 3",
+          "pct": "40% (8 test)",
+          "limit": "$N, M \\le 16$."
+        }
+      ],
+      "samples": [
+        {
+          "inp": "3 3 2\n1 5 0\n5 7 4\n3 6 3",
+          "out": "11"
+        },
+        {
+          "inp": "3 3 3\n1 5 0\n5 7 4\n3 6 3",
+          "out": "13"
+        }
+      ],
+      "sampleNoteHtml": "<p>Với $K=2$: VĐV 2 môn 1 (`5`) + VĐV 3 môn 2 (`6`) $= 11$. Với $K=3$: VĐV 1 môn 2 (`5`) + VĐV 2 môn 1 (`5`) + VĐV 3 môn 3 (`3`) $= 13$.</p>",
+      "subtaskHints": [
+        "Duyệt từng VĐV $i = 0..N-1$ (khác bài $N=M$ ở chỗ VĐV có thể KHÔNG được chọn!). Dùng mảng 1 chiều `dp[mask]` (duyệt ngược `mask` hoặc mảng phụ `ndp`) đại diện tập môn đã có người nhận: mỗi VĐV có thể không chọn (giữ nguyên `mask`) hoặc ghép với một môn $j$ chưa bật trong `mask` (nếu `popcount(mask) < K`). Cuối cùng lấy max trên mọi `mask` có `popcount(mask) == K`!"
+      ],
+      "trapNote": "Chú ý nếu $N < M$, ta có thể chuyển vị ma trận để $M$ luôn là chiều nhỏ hơn nhằm giảm số trạng thái $2^M$!",
+      "solDigest": "cbe900fe8903bbef",
+      "hasCloudCode": true
+    },
+    "B97_03": {
+      "code": "B97_03",
+      "alias": "BMTSPP",
+      "lessonNum": 97,
+      "lessonId": "L97",
+      "chapterNum": 12,
+      "chapterId": "CH12",
+      "order": 3,
+      "name": "Đường đi Hamilton ngắn nhất trên đồ thị đầy đủ",
+      "rating": 1780,
+      "tier": "👑 Chuyên sâu",
+      "tierClass": "tier-expert",
+      "points": 88,
+      "testCount": 20,
+      "tags": [
+        "DP Bitmask",
+        "TSP",
+        "Hamilton"
+      ],
+      "timeLimit": "1.0 giây",
+      "memoryLimit": "256 MB",
+      "shortDesc": "Cho đồ thị có hướng đủ N ≤ 18 đỉnh với ma trận khoảng cách d[i][j]. Tìm độ dài đường đi ngắn nhất đi qua tất cả N đỉnh, mỗi đỉnh đúng 1 lần (xuất phát và kết thúc tùy ý).",
+      "statementHtml": "<p>Cho $N$ thành phố ($1 \\le N \\le 18$) và ma trận chi phí đi lại $d_{i,j}$ ($0 \\le d_{i,j} \\le 10^9$, $d_{i,i} = 0$). Bạn có thể xuất phát tại một thành phố bất kỳ và kết thúc tại một thành phố bất kỳ, miễn là đi thăm <strong>tất cả $N$ thành phố, mỗi nơi đúng một lần</strong>.</p><p>Tìm tổng chi phí đường đi ngắn nhất.</p>",
+      "inputHtml": "<ul><li>Dòng 1: số nguyên dương $N$ ($1 \\le N \\le 18$).</li><li>$N$ dòng tiếp theo: mỗi dòng $N$ số nguyên $d_{i,j}$.</li></ul>",
+      "outputHtml": "<p>Một số nguyên duy nhất là chi phí đường đi ngắn nhất.</p>",
+      "subtasksTable": [
+        {
+          "sub": "Subtask 1",
+          "pct": "30% (6 test)",
+          "limit": "$N \\le 9$."
+        },
+        {
+          "sub": "Subtask 2",
+          "pct": "30% (6 test)",
+          "limit": "$N \\le 14$."
+        },
+        {
+          "sub": "Subtask 3",
+          "pct": "40% (8 test)",
+          "limit": "$N \\le 18$."
+        }
+      ],
+      "samples": [
+        {
+          "inp": "4\n0 10 15 20\n5 0 9 10\n6 13 0 12\n8 8 9 0",
+          "out": "23"
+        }
+      ],
+      "sampleNoteHtml": "<p>Đường đi `4 -> 2 -> 3 -> 1` có tổng chi phí $8 + 9 + 6 = 23$ là ngắn nhất.</p>",
+      "subtaskHints": [
+        "Gọi `dp[mask][u]` là chi phí nhỏ nhất để đi qua tập đỉnh `mask` và kết thúc tại đỉnh `u`. Khởi tạo `dp[1 << i][i] = 0` cho mọi đỉnh `i`!"
+      ],
+      "trapNote": "Đây là đường đi Hamilton mở (không quay lại đỉnh xuất phát) nên khởi tạo `dp[1 << i][i] = 0` cho MỌI $i$ và lấy min trên mọi `dp[FULL][u]`.",
+      "solDigest": "2387b8892477b5ef",
+      "hasCloudCode": true
+    },
+    "B97_04": {
+      "code": "B97_04",
+      "alias": "BMTSPC",
+      "lessonNum": 97,
+      "lessonId": "L97",
+      "chapterNum": 12,
+      "chapterId": "CH12",
+      "order": 4,
+      "name": "Chu trình người giao hàng ngắn nhất (TSP Cycle)",
+      "rating": 1820,
+      "tier": "👑 Chuyên sâu",
+      "tierClass": "tier-expert",
+      "points": 92,
+      "testCount": 20,
+      "tags": [
+        "DP Bitmask",
+        "TSP",
+        "Chu trình Hamilton"
+      ],
+      "timeLimit": "1.0 giây",
+      "memoryLimit": "256 MB",
+      "shortDesc": "Người giao hàng xuất phát từ thành phố 1, đi qua tất cả N ≤ 18 thành phố mỗi nơi đúng 1 lần rồi quay về thành phố 1. Tìm tổng chi phí nhỏ nhất.",
+      "statementHtml": "<p>Cho $N$ thành phố ($2 \\le N \\le 18$) và ma trận chi phí $d_{i,j}$ ($0 \\le d_{i,j} \\le 10^9$). Người giao hàng xuất phát từ thành phố $1$, cần đi qua tất cả $N-1$ thành phố còn lại mỗi nơi đúng một lần rồi <strong>quay trở về thành phố $1$</strong>.</p><p>Tìm tổng chi phí nhỏ nhất của chu trình.</p>",
+      "inputHtml": "<ul><li>Dòng 1: số nguyên dương $N$ ($2 \\le N \\le 18$).</li><li>$N$ dòng tiếp theo: mỗi dòng $N$ số nguyên $d_{i,j}$.</li></ul>",
+      "outputHtml": "<p>Một số nguyên duy nhất là chi phí chu trình ngắn nhất.</p>",
+      "subtasksTable": [
+        {
+          "sub": "Subtask 1",
+          "pct": "30% (6 test)",
+          "limit": "$N \\le 9$."
+        },
+        {
+          "sub": "Subtask 2",
+          "pct": "30% (6 test)",
+          "limit": "$N \\le 14$."
+        },
+        {
+          "sub": "Subtask 3",
+          "pct": "40% (8 test)",
+          "limit": "$N \\le 18$."
+        }
+      ],
+      "samples": [
+        {
+          "inp": "4\n0 10 15 20\n5 0 9 10\n6 13 0 12\n8 8 9 0",
+          "out": "35"
+        }
+      ],
+      "sampleNoteHtml": "<p>Chu trình `1 -> 2 -> 4 -> 3 -> 1` tốn $10 + 10 + 9 + 6 = 35$.</p>",
+      "subtaskHints": [
+        "Cố định đỉnh xuất phát là `0` (thành phố 1): chỉ cần `mask` trên $N - 1$ đỉnh còn lại (giảm $2\\times$ bộ nhớ và thời gian!). Cuối cùng đáp án $= \\min_{u > 0} (dp[\\text{FULL}][u] + d[u][0])$!"
+      ],
+      "trapNote": "Nhờ cố định bit `0` luôn bật (bắt đầu ở thành phố 1), trạng thái `mask` chỉ cần chạy trên $2^{N-1}$ thay vì $2^N$!",
+      "solDigest": "62e079ae837a4963",
+      "hasCloudCode": true
+    },
+    "B97_05": {
+      "code": "B97_05",
+      "alias": "BMHAMCNT",
+      "lessonNum": 97,
+      "lessonId": "L97",
+      "chapterNum": 12,
+      "chapterId": "CH12",
+      "order": 5,
+      "name": "Đếm số đường đi Hamilton từ 1 đến N (Hamiltonian Flights)",
+      "rating": 1860,
+      "tier": "👑 Chuyên sâu",
+      "tierClass": "tier-expert",
+      "points": 96,
+      "testCount": 20,
+      "tags": [
+        "DP Bitmask",
+        "Đếm đường đi",
+        "CSES"
+      ],
+      "timeLimit": "1.0 giây",
+      "memoryLimit": "256 MB",
+      "shortDesc": "Cho đồ thị có hướng N ≤ 18 đỉnh, M cạnh (có thể có đa cạnh). Đếm số đường đi từ đỉnh 1 đến đỉnh N đi qua tất cả N đỉnh mỗi đỉnh đúng 1 lần, mod 10^9+7.",
+      "statementHtml": "<p>Có $N$ thành phố ($2 \\le N \\le 18$) và $M$ chuyến bay một chiều ($0 \\le M \\le N^2$, có thể có nhiều chuyến bay song song giữa cùng một cặp thành phố). Đếm số lộ trình từ thành phố $1$ đến thành phố $N$ đi qua <strong>tất cả $N$ thành phố, mỗi nơi đúng một lần</strong> theo modulo $10^9 + 7$.</p>",
+      "inputHtml": "<ul><li>Dòng 1: hai số nguyên $N, M$.</li><li>$M$ dòng tiếp theo: hai số $u, v$ mô tả chuyến bay từ $u$ đến $v$.</li></ul>",
+      "outputHtml": "<p>Một số nguyên duy nhất là số lộ trình modulo $10^9 + 7$.</p>",
+      "subtasksTable": [
+        {
+          "sub": "Subtask 1",
+          "pct": "30% (6 test)",
+          "limit": "$N \\le 9$."
+        },
+        {
+          "sub": "Subtask 2",
+          "pct": "30% (6 test)",
+          "limit": "$N \\le 14$."
+        },
+        {
+          "sub": "Subtask 3",
+          "pct": "40% (8 test)",
+          "limit": "$N \\le 18$."
+        }
+      ],
+      "samples": [
+        {
+          "inp": "4 6\n1 2\n1 3\n2 3\n3 2\n2 4\n3 4",
+          "out": "2"
+        }
+      ],
+      "sampleNoteHtml": "<p>2 lộ trình: `1 -> 2 -> 3 -> 4` và `1 -> 3 -> 2 -> 4`.</p>",
+      "subtaskHints": [
+        "Gọi `dp[mask][u]` là số cách đi từ đỉnh `0` đến đỉnh `u` qua tập `mask`. Tối ưu tốc độ: chỉ xét các `mask` đã bật bit `0`, và bỏ qua `mask` nào đã bật bit `N-1` (trừ khi `mask == FULL`) vì không được đi qua đích sớm!"
+      ],
+      "trapNote": "Dùng danh sách kề (hoặc ma trận đếm cạnh `cnt[u][v]`) để xử lý đúng cả đồ thị có đa cạnh!",
+      "solDigest": "c8f763559289c9f6",
+      "hasCloudCode": true
+    },
+    "B97_06": {
+      "code": "B97_06",
+      "alias": "BMMATCHING",
+      "lessonNum": 97,
+      "lessonId": "L97",
+      "chapterNum": 12,
+      "chapterId": "CH12",
+      "order": 6,
+      "name": "Đếm số cách ghép cặp hoàn hảo hai phía (AtCoder DP O)",
+      "rating": 1900,
+      "tier": "👑 Chuyên sâu",
+      "tierClass": "tier-expert",
+      "points": 100,
+      "testCount": 20,
+      "tags": [
+        "DP Bitmask",
+        "Đếm ghép cặp",
+        "Modulo"
+      ],
+      "timeLimit": "1.0 giây",
+      "memoryLimit": "256 MB",
+      "shortDesc": "Cho ma trận tương thích N×N (N ≤ 20) gồm 0/1 giữa N nam và N nữ. Đếm số cách ghép thành N cặp tương thích theo modulo 10^9+7.",
+      "statementHtml": "<p>Có $N$ bạn nam và $N$ bạn nữ ($1 \\le N \\le 20$). Ma trận $A$ kích thước $N \\times N$ ($A_{i,j} \\in \\{0, 1\\}$) cho biết bạn nam $i$ và bạn nữ $j$ có tương thích với nhau hay không ($1$ là có, $0$ là không).</p><p>Đếm số cách ghép toàn bộ thành $N$ cặp nam-nữ sao cho mỗi người thuộc đúng $1$ cặp và mọi cặp đều tương thích, kết quả theo modulo $10^9 + 7$.</p>",
+      "inputHtml": "<ul><li>Dòng 1: số nguyên dương $N$ ($1 \\le N \\le 20$).</li><li>$N$ dòng tiếp theo: mỗi dòng $N$ số $0$ hoặc $1$.</li></ul>",
+      "outputHtml": "<p>Một số nguyên duy nhất là số cách ghép cặp modulo $10^9 + 7$.</p>",
+      "subtasksTable": [
+        {
+          "sub": "Subtask 1",
+          "pct": "30% (6 test)",
+          "limit": "$N \\le 9$."
+        },
+        {
+          "sub": "Subtask 2",
+          "pct": "30% (6 test)",
+          "limit": "$N \\le 15$."
+        },
+        {
+          "sub": "Subtask 3",
+          "pct": "40% (8 test)",
+          "limit": "$N \\le 20$."
+        }
+      ],
+      "samples": [
+        {
+          "inp": "3\n0 1 1\n1 0 1\n1 1 1",
+          "out": "3"
+        }
+      ],
+      "sampleNoteHtml": "<p>3 cách ghép hợp lệ: `(1-2, 2-1, 3-3)`, `(1-2, 2-3, 3-1)`, `(1-3, 2-1, 3-2)`.</p>",
+      "subtaskHints": [
+        "Giống bài phân công: `dp[mask]` là số cách ghép `i = __builtin_popcount(mask)` bạn nam đầu tiên với tập bạn nữ `mask`! Dùng bitmask `compat[i]` để chỉ lặp trên các bit thỏa `avail = compat[i] & (~mask)` bằng `__builtin_ctz` cực nhanh!"
+      ],
+      "trapNote": "Dùng `avail = compat[i] & (~mask)` với `avail &= avail - 1` giúp cắt mạnh hằng số, $N = 20$ chạy dưới 40ms!",
+      "solDigest": "5d146e70bea803d4",
+      "hasCloudCode": true
+    },
+    "B97_07": {
+      "code": "B97_07",
+      "alias": "BMELEVATOR",
+      "lessonNum": 97,
+      "lessonId": "L97",
+      "chapterNum": 12,
+      "chapterId": "CH12",
+      "order": 7,
+      "name": "Số chuyến thang máy tối thiểu (Elevator Rides)",
+      "rating": 1950,
+      "tier": "👑 Chuyên sâu",
+      "tierClass": "tier-expert",
+      "points": 100,
+      "testCount": 20,
+      "tags": [
+        "DP Bitmask",
+        "Cặp trạng thái",
+        "CSES"
+      ],
+      "timeLimit": "1.0 giây",
+      "memoryLimit": "256 MB",
+      "shortDesc": "Có N ≤ 20 người cân nặng w_i và thang máy tải trọng tối đa X. Tìm số chuyến thang máy ít nhất để đưa tất cả N người lên tầng trên.",
+      "statementHtml": "<p>Có $N$ người ($1 \\le N \\le 20$) muốn đi thang máy, người thứ $i$ nặng $w_i$ ($1 \\le w_i \\le X \\le 10^9$). Mỗi chuyến thang máy chở được tổng trọng lượng tối đa là $X$.</p><p>Tìm số chuyến thang máy ít nhất để chở hết tất cả $N$ người.</p>",
+      "inputHtml": "<ul><li>Dòng 1: hai số nguyên dương $N, X$.</li><li>Dòng 2: $N$ số nguyên dương $w_1, \\dots, w_N$.</li></ul>",
+      "outputHtml": "<p>Một số nguyên duy nhất là số chuyến thang máy ít nhất.</p>",
+      "subtasksTable": [
+        {
+          "sub": "Subtask 1",
+          "pct": "30% (6 test)",
+          "limit": "$N \\le 10$."
+        },
+        {
+          "sub": "Subtask 2",
+          "pct": "30% (6 test)",
+          "limit": "$N \\le 15$."
+        },
+        {
+          "sub": "Subtask 3",
+          "pct": "40% (8 test)",
+          "limit": "$N \\le 20$."
+        }
+      ],
+      "samples": [
+        {
+          "inp": "4 10\n4 8 6 1",
+          "out": "2"
+        }
+      ],
+      "sampleNoteHtml": "<p>Chuyến 1 chở `{4, 6}` (nặng 10), chuyến 2 chở `{8, 1}` (nặng 9) $\\Rightarrow 2$ chuyến.</p>",
+      "subtaskHints": [
+        "Thay vì duyệt tập con $O(3^N)$, mỗi trạng thái `dp[mask]` lưu cặp tối ưu `{rides, lastWeight}` (số chuyến ít nhất, và nếu cùng số chuyến thì trọng lượng chuyến cuối nhỏ nhất)! Khi thêm người $i$: nếu `lastWeight + w[i] <= X` thì xếp chung chuyến cuối, ngược lại mở chuyến mới `{rides + 1, w[i]}`! Chỉ tốn $O(N \\cdot 2^N)$!"
+      ],
+      "trapNote": "Khởi tạo `dp[0] = {1, 0}` (1 chuyến đang rỗng 0 kg) giúp công thức chuyển trạng thái cực kỳ gọn gàng không cần nhánh đặc biệt!",
+      "solDigest": "293f0b4a7399d136",
+      "hasCloudCode": true
+    },
+    "B97_08": {
+      "code": "B97_08",
+      "alias": "BMGROUPING",
+      "lessonNum": 97,
+      "lessonId": "L97",
+      "chapterNum": 12,
+      "chapterId": "CH12",
+      "order": 8,
+      "name": "Phân nhóm tương thích cực đại bằng duyệt Submask O(3^N)",
+      "rating": 2000,
+      "tier": "👑 Chuyên sâu",
+      "tierClass": "tier-expert",
+      "points": 100,
+      "testCount": 20,
+      "tags": [
+        "DP Bitmask",
+        "Submask DP",
+        "AtCoder DP U"
+      ],
+      "timeLimit": "1.0 giây",
+      "memoryLimit": "256 MB",
+      "shortDesc": "Có N ≤ 15 chú thỏ với ma trận độ hợp nhau a[i][j] (có thể âm). Chia N chú thỏ vào số nhóm tùy ý sao cho tổng a[i][j] của mọi cặp (i < j) cùng nhóm là lớn nhất.",
+      "statementHtml": "<p>Có $N$ chú thỏ đánh số từ $1$ đến $N$ ($1 \\le N \\le 15$). Với mỗi cặp $(i, j)$, độ tương thích là $a_{i,j}$ ($|a_{i,j}| \\le 10^9$, $a_{i,j} = a_{j,i}$, $a_{i,i} = 0$). Bạn cần chia $N$ chú thỏ thành một số nhóm bất kỳ (từ $1$ đến $N$ nhóm) sao cho tổng $a_{i,j}$ trên tất cả các cặp $(i < j)$ nằm trong cùng một nhóm đạt <strong>giá trị lớn nhất</strong>.</p>",
+      "inputHtml": "<ul><li>Dòng 1: số nguyên dương $N$ ($1 \\le N \\le 15$).</li><li>$N$ dòng tiếp theo: ma trận đối xứng $N \\times N$ các số nguyên $a_{i,j}$.</li></ul>",
+      "outputHtml": "<p>Một số nguyên duy nhất là tổng điểm tương thích lớn nhất.</p>",
+      "subtasksTable": [
+        {
+          "sub": "Subtask 1",
+          "pct": "30% (6 test)",
+          "limit": "$N \\le 8$."
+        },
+        {
+          "sub": "Subtask 2",
+          "pct": "30% (6 test)",
+          "limit": "$N \\le 12$."
+        },
+        {
+          "sub": "Subtask 3",
+          "pct": "40% (8 test)",
+          "limit": "$N \\le 15$."
+        }
+      ],
+      "samples": [
+        {
+          "inp": "3\n0 10 20\n10 0 -100\n20 -100 0",
+          "out": "20"
+        }
+      ],
+      "sampleNoteHtml": "<p>Chia nhóm `{1, 3}` (điểm `20`) và nhóm `{2}` (điểm `0`) $\\Rightarrow$ tổng `20`.</p>",
+      "subtaskHints": [
+        "Tính trước `score[mask]` là tổng điểm nội bộ của tập `mask` (nếu cho cả `mask` vào 1 nhóm) trong $O(N \\cdot 2^N)$. Sau đó duyệt mọi tập con `sub` của `mask` bằng mẹo `for (int sub = mask; sub > 0; sub = (sub - 1) & mask)`: `dp[mask] = max(dp[mask], score[sub] + dp[mask ^ sub])`! Tổng số phép lặp đúng bằng $3^N$ (~14 triệu với $N=15$)!"
+      ],
+      "trapNote": "Điểm mỗi nhóm có thể âm (nên luôn có phương án tách rời hoàn toàn được tối thiểu `0`), dùng `long long`!",
+      "solDigest": "6bd19ea693221cb9",
+      "hasCloudCode": true
+    },
+    "B97_09": {
+      "code": "B97_09",
+      "alias": "BMINDEP",
+      "lessonNum": 97,
+      "lessonId": "L97",
+      "chapterNum": 12,
+      "chapterId": "CH12",
+      "order": 9,
+      "name": "Tập độc lập lớn nhất có tổng trọng số cực đại (DP Bitmask)",
+      "rating": 2050,
+      "tier": "👑 Chuyên sâu",
+      "tierClass": "tier-expert",
+      "points": 100,
+      "testCount": 20,
+      "tags": [
+        "DP Bitmask",
+        "Tập độc lập",
+        "Đồ thị"
+      ],
+      "timeLimit": "1.0 giây",
+      "memoryLimit": "256 MB",
+      "shortDesc": "Cho đồ thị vô hướng N ≤ 20 đỉnh (mỗi đỉnh có trọng số w_i > 0). Chọn tập con các đỉnh đôi một KHÔNG có cạnh nối sao cho tổng trọng số lớn nhất.",
+      "statementHtml": "<p>Cho đồ thị vô hướng gồm $N$ đỉnh ($1 \\le N \\le 20$) và $M$ cạnh. Đỉnh thứ $i$ có trọng số nguyên dương $w_i$ ($1 \\le w_i \\le 10^9$). Một tập con các đỉnh gọi là <strong>tập độc lập</strong> nếu không có hai đỉnh nào trong tập có cạnh nối trực tiếp với nhau.</p><p>Tìm tổng trọng số lớn nhất của một tập độc lập.</p>",
+      "inputHtml": "<ul><li>Dòng 1: hai số nguyên $N, M$.</li><li>Dòng 2: $N$ số nguyên dương $w_1, \\dots, w_N$.</li><li>$M$ dòng tiếp theo: hai số $u, v$ mô tả cạnh nối.</li></ul>",
+      "outputHtml": "<p>Một số nguyên duy nhất là tổng trọng số lớn nhất của tập độc lập.</p>",
+      "subtasksTable": [
+        {
+          "sub": "Subtask 1",
+          "pct": "30% (6 test)",
+          "limit": "$N \\le 10$."
+        },
+        {
+          "sub": "Subtask 2",
+          "pct": "30% (6 test)",
+          "limit": "$N \\le 16$."
+        },
+        {
+          "sub": "Subtask 3",
+          "pct": "40% (8 test)",
+          "limit": "$N \\le 20$."
+        }
+      ],
+      "samples": [
+        {
+          "inp": "4 3\n10 20 30 40\n1 2\n2 3\n3 4",
+          "out": "60"
+        }
+      ],
+      "sampleNoteHtml": "<p>Chọn đỉnh 2 (`20`) và đỉnh 4 (`40`) không kề nhau cho tổng $60$.</p>",
+      "subtaskHints": [
+        "Lưu `adjMask[u]` là bitmask tập láng giềng của $u$. Gọi `dp[mask]` là tổng trọng số tập độc lập lớn nhất nằm hoàn toàn trong `mask`: chọn bit nhỏ nhất $b$ của `mask`: hoặc KHÔNG lấy $b$ (`dp[mask ^ (1<<b)]`), hoặc LẤY $b$ (`w[b] + dp[mask & ~(adjMask[b] | (1<<b))]`)! Độ phức tạp chỉ đúng $O(2^N)$!"
+      ],
+      "trapNote": "Chuyển trạng thái $O(1)$ cho mỗi `mask` nhờ phép bitmask `mask & ~forbid[b]` — không cần bất kỳ vòng lặp nào bên trong, $N = 20$ chạy chưa tới 15ms!",
+      "solDigest": "45d83a51591ca0b9",
+      "hasCloudCode": true
+    },
+    "B97_10": {
+      "code": "B97_10",
+      "alias": "BMDOMINO",
+      "lessonNum": 97,
+      "lessonId": "L97",
+      "chapterNum": 12,
+      "chapterId": "CH12",
+      "order": 10,
+      "name": "Lát gạch domino trên bảng N×M (Broken Profile DP)",
+      "rating": 2100,
+      "tier": "👑 Chuyên sâu",
+      "tierClass": "tier-expert",
+      "points": 100,
+      "testCount": 20,
+      "tags": [
+        "DP Bitmask",
+        "Broken Profile",
+        "CSES"
+      ],
+      "timeLimit": "1.0 giây",
+      "memoryLimit": "256 MB",
+      "shortDesc": "Đếm số cách lát kín bảng chữ nhật kích thước N×M (N ≤ 10, M ≤ 200) bằng các viên gạch domino 1×2 và 2×1, theo modulo 10^9+7.",
+      "statementHtml": "<p>Cho bảng chữ nhật kích thước $N \\times M$ ($1 \\le N \\le 10$, $1 \\le M \\le 200$). Đếm số cách phủ kín hoàn toàn bảng bằng các viên gạch domino kích thước $1 \\times 2$ hoặc $2 \\times 1$ (không chồng lấn, không thò ra ngoài), lấy kết quả theo modulo $10^9 + 7$.</p>",
+      "inputHtml": "<ul><li>Dòng duy nhất: hai số nguyên dương $N, M$ ($1 \\le N \\le 10, 1 \\le M \\le 200$).</li></ul>",
+      "outputHtml": "<p>Một số nguyên duy nhất là số cách lát gạch theo modulo $10^9 + 7$.</p>",
+      "subtasksTable": [
+        {
+          "sub": "Subtask 1",
+          "pct": "30% (6 test)",
+          "limit": "$N \\le 4, M \\le 20$."
+        },
+        {
+          "sub": "Subtask 2",
+          "pct": "30% (6 test)",
+          "limit": "$N \\le 8, M \\le 80$."
+        },
+        {
+          "sub": "Subtask 3",
+          "pct": "40% (8 test)",
+          "limit": "$N \\le 10, M \\le 200$."
+        }
+      ],
+      "samples": [
+        {
+          "inp": "4 7",
+          "out": "781"
+        }
+      ],
+      "sampleNoteHtml": "<p>Bảng $4 \\times 7$ có đúng `781` cách lát kín bằng domino $1 \\times 2$.</p>",
+      "subtaskHints": [
+        "<strong>DP Trạng thái đường biên theo từng ô (Cell-by-cell Broken Profile):</strong> Duyệt từng cột `c = 0..M-1` và từng hàng `r = 0..N-1`, `dp[mask]` lưu số cách lát với đường biên `mask` gồm $N$ bit: nếu bit `r` đã bật (ô đã bị lấp bởi gạch ngang từ cột trước) thì tắt bit `r`; nếu bit `r` tắt, ta có thể (1) đặt gạch ngang sang cột sau (bật bit `r`), hoặc (2) nếu `r + 1 < N` và bit `r + 1` cũng đang tắt thì đặt gạch dọc phủ `(r, r+1)` (bật bit `r + 1` sẽ bị xử lý ở bước sau? Hoặc bật bit `r + 1` luôn trong `mask`)! Tổng độ phức tạp chỉ $O(N \\cdot M \\cdot 2^N)$ (~2 triệu phép toán)!"
+      ],
+      "trapNote": "Kiểm tra nhanh nếu $N \\cdot M$ lẻ thì đáp án chắc chắn là `0`. Kỹ thuật chuyển theo từng ô tránh hoàn toàn bước duyệt tập con $2^N \\times 2^N$!",
+      "solDigest": "eb637dceb0d47c81",
+      "hasCloudCode": true
+    },
+    "B98_01": {
+      "code": "B98_01",
+      "alias": "BITSUMTN",
+      "sourceExam": "Đề HSG Tin học THPT (Lớp 12) tỉnh Thái Nguyên 2023–2024 · Bài 1 (BITSUM)",
+      "lessonNum": 98,
+      "lessonId": "L98",
+      "chapterNum": 12,
+      "chapterId": "CH12",
+      "order": 1,
+      "name": "Tổng số bit 1 trong biểu diễn nhị phân từ 1 đến N",
+      "rating": 1700,
+      "tier": "★★★★★ Khó",
+      "tierClass": "tier-hard",
+      "points": 80,
+      "testCount": 20,
+      "tags": [
+        "Digit DP",
+        "Bit nhị phân",
+        "HSG Tỉnh"
+      ],
+      "timeLimit": "1.0 giây",
+      "memoryLimit": "256 MB",
+      "shortDesc": "Cho số nguyên dương N ≤ 10^{15}. Tính tổng số lượng bit 1 trong biểu diễn nhị phân của tất cả các số nguyên từ 1 đến N.",
+      "statementHtml": "<p>Cho số nguyên dương $N$ ($1 \\le N \\le 10^{15}$). Hãy đếm tổng số chữ số <code>1</code> (bit 1) xuất hiện trong biểu diễn nhị phân của tất cả các số nguyên từ $1$ đến $N$.</p>",
+      "inputHtml": "<ul><li>Dòng duy nhất: số nguyên dương $N$ ($1 \\le N \\le 10^{15}$).</li></ul>",
+      "outputHtml": "<p>Một số nguyên duy nhất là tổng số bit 1.</p>",
+      "subtasksTable": [
+        {
+          "sub": "Subtask 1",
+          "pct": "30% (6 test)",
+          "limit": "$N \\le 1000$."
+        },
+        {
+          "sub": "Subtask 2",
+          "pct": "30% (6 test)",
+          "limit": "$N \\le 10^6$."
+        },
+        {
+          "sub": "Subtask 3",
+          "pct": "40% (8 test)",
+          "limit": "$N \\le 10^{15}$."
+        }
+      ],
+      "samples": [
+        {
+          "inp": "6",
+          "out": "9"
+        }
+      ],
+      "sampleNoteHtml": "<p>Các biểu diễn nhị phân từ 1 đến 6: `1, 10, 11, 100, 101, 110` có tổng cộng $1+1+2+1+2+2 = 9$ bit `1`.</p>",
+      "subtaskHints": [
+        "Có hai cách cực đẹp trong $O(\\log N)$: (1) <strong>Digit DP trên các bit nhị phân</strong> `dp[pos][tight] = {cnt, sumBits}`; hoặc (2) đếm độc lập từng vị trí bit $b \\in [0..50]$ theo chu kỳ $2^{b+1}$ trên đoạn $[0, N]$!"
+      ],
+      "trapNote": "Dùng `long long` (với $N = 10^{15}$, tổng số bit 1 khoảng $2.5 \\cdot 10^{16}$, vẫn nằm gọn trong `long long` 64-bit có dấu!).",
+      "solDigest": "a20d5135ee6aee09",
+      "hasCloudCode": true
+    },
+    "B98_02": {
+      "code": "B98_02",
+      "alias": "DIGITSUMR",
+      "lessonNum": 98,
+      "lessonId": "L98",
+      "chapterNum": 12,
+      "chapterId": "CH12",
+      "order": 2,
+      "name": "Tổng các chữ số của mọi số nguyên trong đoạn [L, R]",
+      "rating": 1740,
+      "tier": "★★★★★ Khó",
+      "tierClass": "tier-hard",
+      "points": 84,
+      "testCount": 20,
+      "tags": [
+        "Digit DP",
+        "Đoạn [L, R]",
+        "Tổng chữ số"
+      ],
+      "timeLimit": "1.0 giây",
+      "memoryLimit": "256 MB",
+      "shortDesc": "Cho L, R (0 ≤ L ≤ R ≤ 10^{16}). Tính tổng tất cả các chữ số thập phân của mọi số nguyên nằm trong đoạn [L, R] theo modulo 10^9+7.",
+      "statementHtml": "<p>Cho hai số nguyên $L, R$ ($0 \\le L \\le R \\le 10^{16}$). Tính tổng tất cả các chữ số thập phân của mọi số nguyên từ $L$ đến $R$, lấy kết quả theo modulo $10^9 + 7$.</p>",
+      "inputHtml": "<ul><li>Dòng duy nhất: hai số nguyên $L, R$.</li></ul>",
+      "outputHtml": "<p>Một số nguyên duy nhất là tổng các chữ số theo modulo $10^9 + 7$.</p>",
+      "subtasksTable": [
+        {
+          "sub": "Subtask 1",
+          "pct": "30% (6 test)",
+          "limit": "$R \\le 10^5$."
+        },
+        {
+          "sub": "Subtask 2",
+          "pct": "30% (6 test)",
+          "limit": "$R \\le 10^{10}$."
+        },
+        {
+          "sub": "Subtask 3",
+          "pct": "40% (8 test)",
+          "limit": "$R \\le 10^{16}$."
+        }
+      ],
+      "samples": [
+        {
+          "inp": "8 11",
+          "out": "20"
+        }
+      ],
+      "sampleNoteHtml": "<p>Tổng chữ số của `8, 9, 10, 11`: $8 + 9 + (1+0) + (1+1) = 20$.</p>",
+      "subtaskHints": [
+        "Áp dụng công thức hiệu `F(R) - F(L - 1)` với Digit DP trả về cặp `{count, digitSum}` tại mỗi trạng thái `(pos, tight)`: nếu đặt chữ số $d$, nó đóng góp `sub.sum + sub.cnt * d`!"
+      ],
+      "trapNote": "Khi $L = 0$, không gọi `F(-1)` (trả về `0`). Khi lấy hiệu `F(R) - F(L-1)` nhớ cộng `+ MOD` trước `% MOD`!",
+      "solDigest": "1f88d118f86b4ece",
+      "hasCloudCode": true
+    },
+    "B98_03": {
+      "code": "B98_03",
+      "alias": "DIGITMODD",
+      "lessonNum": 98,
+      "lessonId": "L98",
+      "chapterNum": 12,
+      "chapterId": "CH12",
+      "order": 3,
+      "name": "Đếm số trong [1, K] có tổng chữ số chia hết cho D (AtCoder DP S)",
+      "rating": 1780,
+      "tier": "👑 Chuyên sâu",
+      "tierClass": "tier-expert",
+      "points": 88,
+      "testCount": 20,
+      "tags": [
+        "Digit DP",
+        "Số lớn",
+        "Modulo"
+      ],
+      "timeLimit": "1.0 giây",
+      "memoryLimit": "256 MB",
+      "shortDesc": "Cho số nguyên cực lớn K (đến 1000 chữ số) và số nguyên dương D ≤ 100. Đếm số lượng số nguyên dương x ∈ [1, K] có tổng các chữ số chia hết cho D, mod 10^9+7.",
+      "statementHtml": "<p>Cho số nguyên dương cực lớn $K$ (có tối đa $1000$ chữ số thập phân) và số nguyên dương $D$ ($1 \\le D \\le 100$). Đếm số lượng số nguyên dương $x$ ($1 \\le x \\le K$) sao cho tổng các chữ số thập phân của $x$ chia hết cho $D$. In kết quả theo modulo $10^9 + 7$.</p>",
+      "inputHtml": "<ul><li>Dòng 1: xâu biểu diễn số nguyên dương $K$ ($1 \\le |K| \\le 1000$).</li><li>Dòng 2: số nguyên dương $D$ ($1 \\le D \\le 100$).</li></ul>",
+      "outputHtml": "<p>Một số nguyên duy nhất là số lượng thỏa mãn theo modulo $10^9 + 7$.</p>",
+      "subtasksTable": [
+        {
+          "sub": "Subtask 1",
+          "pct": "30% (6 test)",
+          "limit": "$|K| \\le 6$."
+        },
+        {
+          "sub": "Subtask 2",
+          "pct": "30% (6 test)",
+          "limit": "$|K| \\le 100$."
+        },
+        {
+          "sub": "Subtask 3",
+          "pct": "40% (8 test)",
+          "limit": "$|K| \\le 1000, D \\le 100$."
+        }
+      ],
+      "samples": [
+        {
+          "inp": "30\n4",
+          "out": "6"
+        }
+      ],
+      "sampleNoteHtml": "<p>6 số trong `[1..30]` có tổng chữ số chia hết cho 4: `4, 8, 13, 17, 22, 26`.</p>",
+      "subtaskHints": [
+        "DP chữ số lặp theo từng vị trí `pos = 0..|K|-1` với trạng thái `(rem, tight)` (với `rem = sum % D` nằm trong `0..D-1`). Cuối cùng trừ đi `1` (loại số `0` có tổng chữ số `0` chia hết cho `D`)!"
+      ],
+      "trapNote": "PHẢI trừ đi `1` ở kết quả cuối để loại số `0` (vì đề yêu cầu $1 \\le x \\le K$), nhớ `(ans - 1 + MOD) % MOD`!",
+      "solDigest": "12c936c60c00be99",
+      "hasCloudCode": true
+    },
+    "B98_04": {
+      "code": "B98_04",
+      "alias": "DIGITNOADJ",
+      "lessonNum": 98,
+      "lessonId": "L98",
+      "chapterNum": 12,
+      "chapterId": "CH12",
+      "order": 4,
+      "name": "Đếm số không có hai chữ số kề nhau giống nhau (CSES)",
+      "rating": 1820,
+      "tier": "👑 Chuyên sâu",
+      "tierClass": "tier-expert",
+      "points": 92,
+      "testCount": 20,
+      "tags": [
+        "Digit DP",
+        "Leading Zero",
+        "CSES"
+      ],
+      "timeLimit": "1.0 giây",
+      "memoryLimit": "256 MB",
+      "shortDesc": "Cho L, R (0 ≤ L ≤ R ≤ 10^{18}). Đếm số nguyên trong đoạn [L, R] mà không có hai chữ số liền kề nào giống nhau.",
+      "statementHtml": "<p>Cho hai số nguyên $L, R$ ($0 \\le L \\le R \\le 10^{18}$). Đếm số lượng số nguyên $x \\in [L, R]$ sao cho trong biểu diễn thập phân của $x$, không có hai chữ số đứng kề nhau nào giống nhau.</p>",
+      "inputHtml": "<ul><li>Dòng duy nhất: hai số nguyên $L, R$ ($0 \\le L \\le R \\le 10^{18}$).</li></ul>",
+      "outputHtml": "<p>Một số nguyên duy nhất là số lượng thỏa mãn.</p>",
+      "subtasksTable": [
+        {
+          "sub": "Subtask 1",
+          "pct": "30% (6 test)",
+          "limit": "$R \\le 10^5$."
+        },
+        {
+          "sub": "Subtask 2",
+          "pct": "30% (6 test)",
+          "limit": "$R \\le 10^{10}$."
+        },
+        {
+          "sub": "Subtask 3",
+          "pct": "40% (8 test)",
+          "limit": "$R \\le 10^{18}$."
+        }
+      ],
+      "samples": [
+        {
+          "inp": "123 321",
+          "out": "171"
+        }
+      ],
+      "sampleNoteHtml": "<p>Trong đoạn `[123, 321]` có đúng `171` số không chứa hai chữ số liên tiếp giống nhau.</p>",
+      "subtaskHints": [
+        "<strong>Bẫy kinh điển Leading Zero!</strong> Số `5` viết đệm 0 ở đầu là `0005` vẫn HỢP LỆ (hai số `0` vô nghĩa ở đầu KHÔNG được tính là hai chữ số kề nhau giống nhau!). Phải lưu trạng thái `started` (hoặc `prev = 10` khi chưa bắt đầu chữ số khác 0 nào)!"
+      ],
+      "trapNote": "Số `0` là hợp lệ (`started = 0` đến tận cuối cùng vẫn đếm là 1 số: số `0`), nên khi $L = 0$ chỉ cần gọi thẳng `solve(R)` mà không trừ `solve(-1)`!",
+      "solDigest": "f5981c72b10dbf61",
+      "hasCloudCode": true
+    },
+    "B98_05": {
+      "code": "B98_05",
+      "alias": "DIGITNONDEC",
+      "lessonNum": 98,
+      "lessonId": "L98",
+      "chapterNum": 12,
+      "chapterId": "CH12",
+      "order": 5,
+      "name": "Đếm số có các chữ số không giảm trong đoạn [L, R]",
+      "rating": 1860,
+      "tier": "👑 Chuyên sâu",
+      "tierClass": "tier-expert",
+      "points": 96,
+      "testCount": 20,
+      "tags": [
+        "Digit DP",
+        "Đơn điệu",
+        "Đoạn [L, R]"
+      ],
+      "timeLimit": "1.0 giây",
+      "memoryLimit": "256 MB",
+      "shortDesc": "Cho L, R (1 ≤ L ≤ R ≤ 10^{18}). Đếm số nguyên x ∈ [L, R] mà các chữ số thập phân từ trái sang phải tạo thành dãy không giảm (d_1 ≤ d_2 ≤ ... ≤ d_k).",
+      "statementHtml": "<p>Một số nguyên dương được gọi là <strong>số leo thang</strong> nếu các chữ số của nó đọc từ trái sang phải tạo thành một dãy không giảm (ví dụ <code>1225</code>, <code>7</code>, <code>339</code> là số leo thang; <code>132</code>, <code>20</code> thì không).</p><p>Cho hai số nguyên dương $L, R$ ($1 \\le L \\le R \\le 10^{18}$), hãy đếm số lượng số leo thang nằm trong đoạn $[L, R]$.</p>",
+      "inputHtml": "<ul><li>Dòng duy nhất: hai số nguyên dương $L, R$.</li></ul>",
+      "outputHtml": "<p>Một số nguyên duy nhất là số lượng số leo thang trong $[L, R]$.</p>",
+      "subtasksTable": [
+        {
+          "sub": "Subtask 1",
+          "pct": "30% (6 test)",
+          "limit": "$R \\le 10^5$."
+        },
+        {
+          "sub": "Subtask 2",
+          "pct": "30% (6 test)",
+          "limit": "$R \\le 10^{10}$."
+        },
+        {
+          "sub": "Subtask 3",
+          "pct": "40% (8 test)",
+          "limit": "$R \\le 10^{18}$."
+        }
+      ],
+      "samples": [
+        {
+          "inp": "10 25",
+          "out": "13"
+        }
+      ],
+      "sampleNoteHtml": "<p>Các số leo thang trong `[10, 25]`: `11..19` (9 số) và `22, 23, 24, 25` (4 số) $\\Rightarrow 13$ số.</p>",
+      "subtaskHints": [
+        "Lưu chữ số trước đó `prev` (bắt đầu `prev = 0` — vì leading zeros toàn là `0` nên chữ số đầu tiên $\\ge 0$ hoàn toàn tương thích tự nhiên mà không cần cờ `started`!). Mỗi bước chỉ duyệt `d` từ `prev` đến `lim`!"
+      ],
+      "trapNote": "Kiểm tra số `0`: vì đề yêu cầu $1 \\le L \\le R$, hàm `solve(R) - solve(L - 1)` sẽ tự triệt tiêu số `0` ở cả hai vế!",
+      "solDigest": "50af2fbb01d7ff74",
+      "hasCloudCode": true
+    },
+    "B98_06": {
+      "code": "B98_06",
+      "alias": "DIGITCLASSY",
+      "lessonNum": 98,
+      "lessonId": "L98",
+      "chapterNum": 12,
+      "chapterId": "CH12",
+      "order": 6,
+      "name": "Đếm số thanh lịch có tối đa K chữ số khác 0 (Classy Numbers)",
+      "rating": 1900,
+      "tier": "👑 Chuyên sâu",
+      "tierClass": "tier-expert",
+      "points": 100,
+      "testCount": 20,
+      "tags": [
+        "Digit DP",
+        "Codeforces",
+        "Đếm chữ số"
+      ],
+      "timeLimit": "1.0 giây",
+      "memoryLimit": "256 MB",
+      "shortDesc": "Cho T ≤ 50 truy vấn (L, R, K) với 1 ≤ L ≤ R ≤ 10^{18}, 1 ≤ K ≤ 5. Đếm số lượng số trong [L, R] chứa tối đa K chữ số khác 0.",
+      "statementHtml": "<p>Một số nguyên dương gọi là <strong>$K$-thanh lịch</strong> nếu biểu diễn thập phân của nó chứa <strong>không quá $K$ chữ số khác $0$</strong> (ví dụ với $K = 3$: `4000`, `102030`, `5` đều hợp lệ; `1234` thì không).</p><p>Cho $T$ truy vấn ($1 \\le T \\le 50$), mỗi truy vấn gồm ba số $L, R, K$ ($1 \\le L \\le R \\le 10^{18}, 1 \\le K \\le 5$). Đếm số lượng số $K$-thanh lịch trong $[L, R]$.</p>",
+      "inputHtml": "<ul><li>Dòng 1: số truy vấn $T$.</li><li>$T$ dòng tiếp theo: ba số nguyên dương $L, R, K$.</li></ul>",
+      "outputHtml": "<p>Gồm $T$ dòng, mỗi dòng là số lượng thỏa mãn.</p>",
+      "subtasksTable": [
+        {
+          "sub": "Subtask 1",
+          "pct": "30% (6 test)",
+          "limit": "$R \\le 10^5$."
+        },
+        {
+          "sub": "Subtask 2",
+          "pct": "30% (6 test)",
+          "limit": "$R \\le 10^{10}$."
+        },
+        {
+          "sub": "Subtask 3",
+          "pct": "40% (8 test)",
+          "limit": "$R \\le 10^{18}, K \\le 5$."
+        }
+      ],
+      "samples": [
+        {
+          "inp": "2\n1 1000 3\n1024 1024 3",
+          "out": "1000\n1"
+        }
+      ],
+      "sampleNoteHtml": "<p>Mọi số từ 1 đến 1000 đều có $\\le 3$ chữ số khác 0 nên tất cả 1000 số đều hợp lệ. Số `1024` có đúng 3 chữ số khác 0 (`1, 2, 4`).</p>",
+      "subtaskHints": [
+        "Digit DP với trạng thái `(pos, nonZeroCnt, tight)` (với `nonZeroCnt <= K`). Mỗi khi đặt chữ số `d != 0`, tăng `nonZeroCnt + 1` (bỏ qua nếu vượt `K`)!"
+      ],
+      "trapNote": "Chỉ dùng memoization cho nhánh `tight == 0` hoặc reset `vis` mỗi truy vấn — vì $T \\le 50$ và số trạng thái chỉ $20 \\times 6 \\times 2 = 240$, chạy toàn bộ 50 truy vấn chưa tới 1ms!",
+      "solDigest": "97b1d64de25a1751",
+      "hasCloudCode": true
+    },
+    "B98_07": {
+      "code": "B98_07",
+      "alias": "DIGITNO62",
+      "lessonNum": 98,
+      "lessonId": "L98",
+      "chapterNum": 12,
+      "chapterId": "CH12",
+      "order": 7,
+      "name": "Đếm số may mắn không chứa 4 và không chứa cặp \"62\"",
+      "rating": 1950,
+      "tier": "👑 Chuyên sâu",
+      "tierClass": "tier-expert",
+      "points": 100,
+      "testCount": 20,
+      "tags": [
+        "Digit DP",
+        "Mẫu cấm",
+        "Kinh điển"
+      ],
+      "timeLimit": "1.0 giây",
+      "memoryLimit": "256 MB",
+      "shortDesc": "Cho L, R (1 ≤ L ≤ R ≤ 10^{18}). Đếm số nguyên trong [L, R] mà biểu diễn thập phân không chứa chữ số 4 và không chứa hai chữ số liên tiếp \"62\".",
+      "statementHtml": "<p>Một biển số nguyên dương được coi là <strong>may mắn</strong> nếu trong biểu diễn thập phân của nó không xuất hiện chữ số <code>4</code> và không xuất hiện hai chữ số <code>62</code> đứng liền kề nhau (ví dụ `612` hợp lệ, còn `620` hay `14` không hợp lệ).</p><p>Cho hai số nguyên dương $L, R$ ($1 \\le L \\le R \\le 10^{18}$), đếm số lượng số may mắn trong đoạn $[L, R]$.</p>",
+      "inputHtml": "<ul><li>Dòng duy nhất: hai số nguyên dương $L, R$.</li></ul>",
+      "outputHtml": "<p>Một số nguyên duy nhất là số lượng số may mắn.</p>",
+      "subtasksTable": [
+        {
+          "sub": "Subtask 1",
+          "pct": "30% (6 test)",
+          "limit": "$R \\le 10^5$."
+        },
+        {
+          "sub": "Subtask 2",
+          "pct": "30% (6 test)",
+          "limit": "$R \\le 10^{10}$."
+        },
+        {
+          "sub": "Subtask 3",
+          "pct": "40% (8 test)",
+          "limit": "$R \\le 10^{18}$."
+        }
+      ],
+      "samples": [
+        {
+          "inp": "1 100",
+          "out": "80"
+        }
+      ],
+      "sampleNoteHtml": "<p>Trong `[1..100]` có 19 số chứa chữ số `4` (`4, 14..94, 40..49`) và số `62` bị loại $\\Rightarrow 100 - 20 = 80$.</p>",
+      "subtaskHints": [
+        "Chỉ cần lưu cờ `prevIs6` (`0` hoặc `1`) trong trạng thái Digit DP `(pos, prevIs6, tight)`: bỏ qua nếu `d == 4` hoặc `(prevIs6 && d == 2)`!"
+      ],
+      "trapNote": "Cặp cấm `\"62\"` không bắt đầu bằng `0` nên hoàn toàn không bị ảnh hưởng bởi leading zero!",
+      "solDigest": "e9e4ada1d3712cb5",
+      "hasCloudCode": true
+    },
+    "B98_08": {
+      "code": "B98_08",
+      "alias": "DIGITPRIME",
+      "lessonNum": 98,
+      "lessonId": "L98",
+      "chapterNum": 12,
+      "chapterId": "CH12",
+      "order": 8,
+      "name": "Đếm số trong [L, R] có tổng chữ số là số nguyên tố",
+      "rating": 2000,
+      "tier": "👑 Chuyên sâu",
+      "tierClass": "tier-expert",
+      "points": 100,
+      "testCount": 20,
+      "tags": [
+        "Digit DP",
+        "Số nguyên tố",
+        "Tổng chữ số"
+      ],
+      "timeLimit": "1.0 giây",
+      "memoryLimit": "256 MB",
+      "shortDesc": "Cho L, R (1 ≤ L ≤ R ≤ 10^{18}). Đếm số nguyên trong đoạn [L, R] sao cho tổng các chữ số thập phân của nó là một số nguyên tố.",
+      "statementHtml": "<p>Cho hai số nguyên dương $L, R$ ($1 \\le L \\le R \\le 10^{18}$). Hãy đếm số lượng số nguyên $x \\in [L, R]$ sao cho tổng các chữ số thập phân của $x$ là một <strong>số nguyên tố</strong>.</p>",
+      "inputHtml": "<ul><li>Dòng duy nhất: hai số nguyên dương $L, R$.</li></ul>",
+      "outputHtml": "<p>Một số nguyên duy nhất là số lượng thỏa mãn.</p>",
+      "subtasksTable": [
+        {
+          "sub": "Subtask 1",
+          "pct": "30% (6 test)",
+          "limit": "$R \\le 10^5$."
+        },
+        {
+          "sub": "Subtask 2",
+          "pct": "30% (6 test)",
+          "limit": "$R \\le 10^{10}$."
+        },
+        {
+          "sub": "Subtask 3",
+          "pct": "40% (8 test)",
+          "limit": "$R \\le 10^{18}$."
+        }
+      ],
+      "samples": [
+        {
+          "inp": "1 20",
+          "out": "9"
+        }
+      ],
+      "sampleNoteHtml": "<p>9 số trong `[1..20]` có tổng chữ số là số nguyên tố: `2, 3, 5, 7, 11, 12, 14, 16, 20`.</p>",
+      "subtaskHints": [
+        "Số $R \\le 10^{18}$ có tối đa 19 chữ số nên tổng chữ số tối đa chỉ bằng $9 \\times 18 = 162$! Sàng trước mảng `isPrime[0..170]` rồi chạy Digit DP trạng thái `(pos, sum, tight)` — chỉ $20 \\times 170 \\times 2 = 6800$ trạng thái!"
+      ],
+      "trapNote": "Số `0` và `1` không phải số nguyên tố (`isPrime[0] = isPrime[1] = 0`).",
+      "solDigest": "9739be6bd7b5b2a4",
+      "hasCloudCode": true
+    },
+    "B98_09": {
+      "code": "B98_09",
+      "alias": "DIGITMAGIC",
+      "lessonNum": 98,
+      "lessonId": "L98",
+      "chapterNum": 12,
+      "chapterId": "CH12",
+      "order": 9,
+      "name": "Đếm số D-Magic chia hết cho M trên đoạn cực lớn (CF 628D)",
+      "rating": 2050,
+      "tier": "👑 Chuyên sâu",
+      "tierClass": "tier-expert",
+      "points": 100,
+      "testCount": 20,
+      "tags": [
+        "Digit DP",
+        "Số cực lớn",
+        "Codeforces"
+      ],
+      "timeLimit": "1.0 giây",
+      "memoryLimit": "256 MB",
+      "shortDesc": "Cho M ≤ 500, chữ số D và hai số nguyên L, R cùng độ dài (đến 500 chữ số). Đếm số x ∈ [L, R] chia hết cho M sao cho mọi vị trí chẵn đều bằng D và mọi vị trí lẻ đều khác D, mod 10^9+7.",
+      "statementHtml": "<p>Cho hai số nguyên $M$ ($1 \\le M \\le 500$), $D$ ($0 \\le D \\le 9$) và hai số nguyên dương $L, R$ có <strong>cùng số chữ số</strong> ($1 \\le |L| = |R| \\le 500$, $L \\le R$, không có chữ số 0 ở đầu). Một số có cùng độ dài với $L, R$ gọi là <strong>$D$-Magic</strong> nếu ở mọi vị trí chẵn (vị trí thứ $2, 4, 6, \\dots$ tính từ trái sang) chữ số đúng bằng $D$, còn ở mọi vị trí lẻ (vị trí $1, 3, 5, \\dots$) chữ số phải <strong>khác $D$</strong>.</p><p>Đếm số lượng số $D$-Magic trong $[L, R]$ chia hết cho $M$ theo modulo $10^9 + 7$.</p>",
+      "inputHtml": "<ul><li>Dòng 1: hai số nguyên $M, D$.</li><li>Dòng 2: xâu biểu diễn số $L$.</li><li>Dòng 3: xâu biểu diễn số $R$.</li></ul>",
+      "outputHtml": "<p>Một số nguyên duy nhất là kết quả theo modulo $10^9 + 7$.</p>",
+      "subtasksTable": [
+        {
+          "sub": "Subtask 1",
+          "pct": "30% (6 test)",
+          "limit": "$|L| \\le 6, M \\le 50$."
+        },
+        {
+          "sub": "Subtask 2",
+          "pct": "30% (6 test)",
+          "limit": "$|L| \\le 100, M \\le 200$."
+        },
+        {
+          "sub": "Subtask 3",
+          "pct": "40% (8 test)",
+          "limit": "$|L| \\le 500, M \\le 500$."
+        }
+      ],
+      "samples": [
+        {
+          "inp": "2 6\n10\n99",
+          "out": "8"
+        }
+      ],
+      "sampleNoteHtml": "<p>Các số 2 chữ số có vị trí 2 là `6`, vị trí 1 khác `6` và chia hết cho 2: `16, 26, 36, 46, 56, 76, 86, 96` (8 số).</p>",
+      "subtaskHints": [
+        "Vì $L$ và $R$ có cùng độ dài không có số 0 vô nghĩa, ta làm Digit DP <strong>song biên `(tightL, tightR)`</strong> trên đúng độ dài $|R|$! Tại mỗi vị trí `pos`: nếu `(pos + 1)` chẵn thì chỉ thử `d = D`; nếu lẻ thì thử mọi `d != D` trong `[lo..hi]`, cập nhật `nrem = (rem * 10 + d) % M`!"
+      ],
+      "trapNote": "Dùng DP song biên `(tightL, tightR)` tránh hoàn toàn việc phải viết phép trừ chuỗi số lớn `L - 1`!",
+      "solDigest": "8696450f1485537b",
+      "hasCloudCode": true
+    },
+    "B98_10": {
+      "code": "B98_10",
+      "alias": "DIGITSTEP",
+      "lessonNum": 98,
+      "lessonId": "L98",
+      "chapterNum": 12,
+      "chapterId": "CH12",
+      "order": 10,
+      "name": "Đếm số bước nhảy (Hai chữ số kề hơn kém đúng 1) trong [L, R]",
+      "rating": 2100,
+      "tier": "👑 Chuyên sâu",
+      "tierClass": "tier-expert",
+      "points": 100,
+      "testCount": 20,
+      "tags": [
+        "Digit DP",
+        "Leading Zero",
+        "Stepping Numbers"
+      ],
+      "timeLimit": "1.0 giây",
+      "memoryLimit": "256 MB",
+      "shortDesc": "Số Stepping có mọi cặp chữ số liên tiếp hơn kém nhau đúng 1 (|d_i - d_{i+1}| = 1). Cho L, R (1 ≤ L ≤ R ≤ 10^{18}), đếm số Stepping trong [L, R].",
+      "statementHtml": "<p>Một số nguyên dương gọi là <strong>số bước nhảy (Stepping Number)</strong> nếu mọi cặp chữ số đứng kề nhau trong biểu diễn thập phân của nó có hiệu tuyệt đối đúng bằng $1$ (các số có 1 chữ số $1..9$ mặc nhiên thỏa mãn; ví dụ `121`, `9876`, `5` hợp lệ, còn `13`, `22` không hợp lệ).</p><p>Cho $L, R$ ($1 \\le L \\le R \\le 10^{18}$), đếm số lượng số bước nhảy trong đoạn $[L, R]$.</p>",
+      "inputHtml": "<ul><li>Dòng duy nhất: hai số nguyên dương $L, R$.</li></ul>",
+      "outputHtml": "<p>Một số nguyên duy nhất là số lượng số bước nhảy trong $[L, R]$.</p>",
+      "subtasksTable": [
+        {
+          "sub": "Subtask 1",
+          "pct": "30% (6 test)",
+          "limit": "$R \\le 10^5$."
+        },
+        {
+          "sub": "Subtask 2",
+          "pct": "30% (6 test)",
+          "limit": "$R \\le 10^{10}$."
+        },
+        {
+          "sub": "Subtask 3",
+          "pct": "40% (8 test)",
+          "limit": "$R \\le 10^{18}$."
+        }
+      ],
+      "samples": [
+        {
+          "inp": "1 25",
+          "out": "13"
+        }
+      ],
+      "sampleNoteHtml": "<p>`1..9` (9 số) và `10, 12, 21, 23` (4 số) $\\Rightarrow 13$ số.</p>",
+      "subtaskHints": [
+        "Dùng trạng thái `(pos, prev, tight)` với `prev = 10` biểu thị vẫn đang ở chuỗi số 0 vô nghĩa ở đầu (leading zero): khi `prev == 10` được đặt bất kỳ chữ số nào, còn khi `prev < 10` chỉ đặt `d` thỏa `abs(d - prev) == 1`!"
+      ],
+      "trapNote": "Chú ý khi `prev == 10` và đặt `d == 0`, trạng thái kế tiếp VẪN là `prev = 10` (chưa bắt đầu chữ số có nghĩa)!",
+      "solDigest": "65fd767e2a3029b0",
+      "hasCloudCode": true
+    },
+    "B99_01": {
+      "code": "B99_01",
+      "alias": "MATFIB",
+      "lessonNum": 99,
+      "lessonId": "L99",
+      "chapterNum": 12,
+      "chapterId": "CH12",
+      "order": 1,
+      "name": "Số Fibonacci thứ N với N ≤ 10^{18} (Nhân ma trận)",
+      "rating": 1750,
+      "tier": "★★★★★ Khó",
+      "tierClass": "tier-hard",
+      "points": 85,
+      "testCount": 20,
+      "tags": [
+        "Matrix Exp",
+        "Fibonacci",
+        "Truy hồi"
+      ],
+      "timeLimit": "1.0 giây",
+      "memoryLimit": "256 MB",
+      "shortDesc": "Cho Q ≤ 1000 số nguyên không âm N ≤ 10^{18}. Với mỗi N, tính số Fibonacci thứ N (F_0=0, F_1=1, F_n = F_{n-1} + F_{n-2}) theo modulo 10^9+7.",
+      "statementHtml": "<p>Dãy Fibonacci định nghĩa bởi $F_0 = 0, F_1 = 1$, và $F_n = F_{n-1} + F_{n-2}$ với mọi $n \\ge 2$. Cho $Q$ truy vấn ($1 \\le Q \\le 1000$), mỗi truy vấn cho một số nguyên $N$ ($0 \\le N \\le 10^{18}$), hãy tính $F_N \\bmod (10^9 + 7)$.</p>",
+      "inputHtml": "<ul><li>Dòng 1: số nguyên dương $Q$.</li><li>$Q$ dòng tiếp theo: mỗi dòng một số nguyên $N$ ($0 \\le N \\le 10^{18}$).</li></ul>",
+      "outputHtml": "<p>Gồm $Q$ dòng, mỗi dòng là giá trị $F_N \\bmod (10^9 + 7)$.</p>",
+      "subtasksTable": [
+        {
+          "sub": "Subtask 1",
+          "pct": "30% (6 test)",
+          "limit": "$N \\le 10^5$."
+        },
+        {
+          "sub": "Subtask 2",
+          "pct": "30% (6 test)",
+          "limit": "$N \\le 10^{12}$."
+        },
+        {
+          "sub": "Subtask 3",
+          "pct": "40% (8 test)",
+          "limit": "$Q \\le 1000, N \\le 10^{18}$."
+        }
+      ],
+      "samples": [
+        {
+          "inp": "3\n0\n10\n50",
+          "out": "0\n55\n586268941"
+        }
+      ],
+      "sampleNoteHtml": "<p>$F_0 = 0$, $F_{10} = 55$, $F_{50} = 12586269025 \\equiv 586268941 \\pmod{10^9+7}$.</p>",
+      "subtaskHints": [
+        "Ta có $\\begin{pmatrix} 1 & 1 \\\\ 1 & 0 \\end{pmatrix}^N = \\begin{pmatrix} F_{N+1} & F_N \\\\ F_N & F_{N-1} \\end{pmatrix}$! Dùng lũy thừa nhị phân ma trận $2 \\times 2$ trong $O(\\log N)$ cho mỗi truy vấn."
+      ],
+      "trapNote": "Xử lý riêng $N = 0$ trả về `0`; với $N \\ge 1$, phần tử `[0][1]` của $M^N$ chính là $F_N$!",
+      "solDigest": "e77a6cc44ea350dd",
+      "hasCloudCode": true
+    },
+    "B99_02": {
+      "code": "B99_02",
+      "alias": "MATTRIB",
+      "lessonNum": 99,
+      "lessonId": "L99",
+      "chapterNum": 12,
+      "chapterId": "CH12",
+      "order": 2,
+      "name": "Truy hồi tuyến tính bậc 3 tổng quát với N ≤ 10^{18}",
+      "rating": 1790,
+      "tier": "👑 Chuyên sâu",
+      "tierClass": "tier-expert",
+      "points": 89,
+      "testCount": 20,
+      "tags": [
+        "Matrix Exp",
+        "Truy hồi bậc 3",
+        "Modulo"
+      ],
+      "timeLimit": "1.0 giây",
+      "memoryLimit": "256 MB",
+      "shortDesc": "Cho a_0, a_1, a_2 và hệ số c_1, c_2, c_3 của truy hồi a_n = c_1·a_{n-1} + c_2·a_{n-2} + c_3·a_{n-3}. Tính a_N mod (10^9+7) với N ≤ 10^{18}.",
+      "statementHtml": "<p>Cho dãy số thỏa mãn công thức truy hồi tuyến tính bậc $3$: $a_n = c_1 a_{n-1} + c_2 a_{n-2} + c_3 a_{n-3}$ với mọi $n \\ge 3$, biết trước $a_0, a_1, a_2$ và các hệ số không âm $c_1, c_2, c_3$ ($\\le 10^9$). Hãy tính $a_N \\bmod (10^9 + 7)$ với $0 \\le N \\le 10^{18}$.</p>",
+      "inputHtml": "<ul><li>Dòng 1: số nguyên không âm $N$ ($0 \\le N \\le 10^{18}$).</li><li>Dòng 2: ba số $a_0, a_1, a_2$.</li><li>Dòng 3: ba số $c_1, c_2, c_3$.</li></ul>",
+      "outputHtml": "<p>Một số nguyên duy nhất là $a_N \\bmod (10^9 + 7)$.</p>",
+      "subtasksTable": [
+        {
+          "sub": "Subtask 1",
+          "pct": "30% (6 test)",
+          "limit": "$N \\le 10^5$."
+        },
+        {
+          "sub": "Subtask 2",
+          "pct": "30% (6 test)",
+          "limit": "$N \\le 10^{12}$."
+        },
+        {
+          "sub": "Subtask 3",
+          "pct": "40% (8 test)",
+          "limit": "$N \\le 10^{18}$."
+        }
+      ],
+      "samples": [
+        {
+          "inp": "5\n0 1 1\n1 1 1",
+          "out": "7"
+        }
+      ],
+      "sampleNoteHtml": "<p>Dãy Tribonacci: $a_0=0, a_1=1, a_2=1, a_3=2, a_4=4, a_5=7$.</p>",
+      "subtaskHints": [
+        "Dựng ma trận chuyển $3 \\times 3$: hàng 1 là $(c_1, c_2, c_3)$, hàng 2 là $(1, 0, 0)$, hàng 3 là $(0, 1, 0)$. Nhân $M^{N-2}$ với vector cột $(a_2, a_1, a_0)^T$!"
+      ],
+      "trapNote": "Kiểm tra $N \\le 2$ để in trực tiếp $a_N \\bmod (10^9+7)$ trước khi tính lũy thừa $N - 2$!",
+      "solDigest": "95ebad9925bf40bc",
+      "hasCloudCode": true
+    },
+    "B99_03": {
+      "code": "B99_03",
+      "alias": "MATDICE",
+      "lessonNum": 99,
+      "lessonId": "L99",
+      "chapterNum": 12,
+      "chapterId": "CH12",
+      "order": 3,
+      "name": "Đếm cách tung xúc xắc có tổng N ≤ 10^{18} (Throwing Dice)",
+      "rating": 1830,
+      "tier": "👑 Chuyên sâu",
+      "tierClass": "tier-expert",
+      "points": 93,
+      "testCount": 20,
+      "tags": [
+        "Matrix Exp",
+        "Xúc xắc",
+        "CSES"
+      ],
+      "timeLimit": "1.0 giây",
+      "memoryLimit": "256 MB",
+      "shortDesc": "Đếm số cách tung xúc xắc 6 mặt (1..6, có phân biệt thứ tự) sao cho tổng điểm đạt đúng N (N ≤ 10^{18}), theo modulo 10^9+7.",
+      "statementHtml": "<p>Bạn tung một con xúc xắc 6 mặt (ghi số $1..6$) bao nhiêu lần tùy ý (có phân biệt thứ tự các lần tung). Hãy đếm số cách đạt được tổng điểm <strong>đúng bằng $N$</strong> ($1 \\le N \\le 10^{18}$), kết quả lấy theo modulo $10^9 + 7$.</p>",
+      "inputHtml": "<ul><li>Dòng duy nhất: số nguyên dương $N$ ($1 \\le N \\le 10^{18}$).</li></ul>",
+      "outputHtml": "<p>Một số nguyên duy nhất là số cách theo modulo $10^9 + 7$.</p>",
+      "subtasksTable": [
+        {
+          "sub": "Subtask 1",
+          "pct": "30% (6 test)",
+          "limit": "$N \\le 10^5$."
+        },
+        {
+          "sub": "Subtask 2",
+          "pct": "30% (6 test)",
+          "limit": "$N \\le 10^{12}$."
+        },
+        {
+          "sub": "Subtask 3",
+          "pct": "40% (8 test)",
+          "limit": "$N \\le 10^{18}$."
+        }
+      ],
+      "samples": [
+        {
+          "inp": "3",
+          "out": "4"
+        }
+      ],
+      "sampleNoteHtml": "<p>4 cách: `1+1+1`, `1+2`, `2+1`, `3`.</p>",
+      "subtaskHints": [
+        "Truy hồi bậc 6: $f(n) = f(n-1) + f(n-2) + \\dots + f(n-6)$ với $f(0) = 1$ và $f(k) = 0$ cho $k < 0$. Lũy thừa ma trận chuyển $6 \\times 6$ mũ $N$: phần tử `[0][0]` của $M^N$ chính là $f(N)$!"
+      ],
+      "trapNote": "Khởi tạo trạng thái ban đầu là vector `(f(0), f(-1), ..., f(-5)) = (1, 0, 0, 0, 0, 0)` cực kỳ gọn: đáp án chính là `res.a[0][0]` của $M^N$!",
+      "solDigest": "deb88b653c32d3a6",
+      "hasCloudCode": true
+    },
+    "B99_04": {
+      "code": "B99_04",
+      "alias": "MATPATHK",
+      "lessonNum": 99,
+      "lessonId": "L99",
+      "chapterNum": 12,
+      "chapterId": "CH12",
+      "order": 4,
+      "name": "Đếm số đường đi có độ dài đúng K trên đồ thị (Graph Paths I)",
+      "rating": 1880,
+      "tier": "👑 Chuyên sâu",
+      "tierClass": "tier-expert",
+      "points": 98,
+      "testCount": 20,
+      "tags": [
+        "Matrix Exp",
+        "Đồ thị có hướng",
+        "CSES"
+      ],
+      "timeLimit": "1.0 giây",
+      "memoryLimit": "256 MB",
+      "shortDesc": "Cho đồ thị có hướng N ≤ 60 đỉnh, M cạnh (có thể đa cạnh/khuyên) và K ≤ 10^{18}. Đếm số đường đi độ dài đúng K cạnh từ đỉnh 1 đến đỉnh N, mod 10^9+7.",
+      "statementHtml": "<p>Cho đồ thị có hướng $N$ đỉnh ($1 \\le N \\le 60$) và $M$ cạnh ($0 \\le M \\le N^2$, có thể có cạnh khuyên và đa cạnh). Đếm số đường đi (được phép lặp đỉnh, lặp cạnh) từ đỉnh $1$ đến đỉnh $N$ đi qua <strong>đúng $K$ cạnh</strong> ($1 \\le K \\le 10^{18}$) theo modulo $10^9 + 7$.</p>",
+      "inputHtml": "<ul><li>Dòng 1: ba số nguyên $N, M, K$.</li><li>$M$ dòng tiếp theo: hai số $u, v$ mô tả cạnh có hướng $u \\to v$.</li></ul>",
+      "outputHtml": "<p>Một số nguyên duy nhất là số đường đi thỏa mãn theo modulo $10^9 + 7$.</p>",
+      "subtasksTable": [
+        {
+          "sub": "Subtask 1",
+          "pct": "30% (6 test)",
+          "limit": "$N \\le 15, K \\le 1000$."
+        },
+        {
+          "sub": "Subtask 2",
+          "pct": "30% (6 test)",
+          "limit": "$N \\le 35, K \\le 10^9$."
+        },
+        {
+          "sub": "Subtask 3",
+          "pct": "40% (8 test)",
+          "limit": "$N \\le 60, K \\le 10^{18}$."
+        }
+      ],
+      "samples": [
+        {
+          "inp": "3 4 8\n1 2\n1 3\n2 3\n3 1",
+          "out": "5"
+        }
+      ],
+      "sampleNoteHtml": "<p>Có đúng $5$ đường đi độ dài $8$ từ đỉnh $1$ đến đỉnh $3$ (gồm $3$ đường kết thúc bằng $1\\to 3$ và $2$ đường kết thúc bằng $1\\to 2\\to 3$).</p>",
+      "subtaskHints": [
+        "Lập ma trận kề $A$ ($A[u][v]$ là số lượng cạnh trực tiếp từ $u$ đến $v$). Phần tử $(A^K)[1][N]$ chính là số đường đi có đúng $K$ cạnh từ $1$ đến $N$! Độ phức tạp $O(N^3 \\log K)$."
+      ],
+      "trapNote": "Dùng `A[u][v]++` (không phải `A[u][v] = 1`) để xử lý chính xác đồ thị có đa cạnh!",
+      "solDigest": "1ac7db0971a540f0",
+      "hasCloudCode": true
+    },
+    "B99_05": {
+      "code": "B99_05",
+      "alias": "MATMINPATH",
+      "lessonNum": 99,
+      "lessonId": "L99",
+      "chapterNum": 12,
+      "chapterId": "CH12",
+      "order": 5,
+      "name": "Đường đi ngắn nhất đúng K cạnh (Min-Plus Matrix Exp)",
+      "rating": 1920,
+      "tier": "👑 Chuyên sâu",
+      "tierClass": "tier-expert",
+      "points": 100,
+      "testCount": 20,
+      "tags": [
+        "Matrix Exp",
+        "Min-Plus",
+        "CSES"
+      ],
+      "timeLimit": "1.0 giây",
+      "memoryLimit": "256 MB",
+      "shortDesc": "Đồ thị có hướng N ≤ 60 đỉnh, M cạnh có trọng số w_i và K ≤ 10^9. Tìm độ dài ngắn nhất của đường đi từ 1 đến N đi qua đúng K cạnh (hoặc -1 nếu không có).",
+      "statementHtml": "<p>Cho đồ thị có hướng $N$ đỉnh ($1 \\le N \\le 60$) và $M$ cạnh ($0 \\le M \\le N^2$), cạnh thứ $i$ đi từ $u_i$ đến $v_i$ có trọng số nguyên dương $w_i$ ($1 \\le w_i \\le 10^9$). Tìm tổng trọng số <strong>nhỏ nhất</strong> của một đường đi từ đỉnh $1$ đến đỉnh $N$ gồm <strong>đúng $K$ cạnh</strong> ($1 \\le K \\le 10^9$). Nếu không tồn tại, in <code>-1</code>.</p>",
+      "inputHtml": "<ul><li>Dòng 1: ba số nguyên $N, M, K$.</li><li>$M$ dòng tiếp theo: ba số nguyên $u_i, v_i, w_i$.</li></ul>",
+      "outputHtml": "<p>Độ dài ngắn nhất của đường đi đúng $K$ cạnh, hoặc <code>-1</code>.</p>",
+      "subtasksTable": [
+        {
+          "sub": "Subtask 1",
+          "pct": "30% (6 test)",
+          "limit": "$N \\le 15, K \\le 100$."
+        },
+        {
+          "sub": "Subtask 2",
+          "pct": "30% (6 test)",
+          "limit": "$N \\le 35, K \\le 10^5$."
+        },
+        {
+          "sub": "Subtask 3",
+          "pct": "40% (8 test)",
+          "limit": "$N \\le 60, K \\le 10^9$."
+        }
+      ],
+      "samples": [
+        {
+          "inp": "3 4 8\n1 2 5\n2 3 4\n3 1 1\n3 2 2",
+          "out": "27"
+        }
+      ],
+      "sampleNoteHtml": "<p>Đường đi ngắn nhất 8 cạnh từ 1 đến 3 có tổng trọng số `27`.</p>",
+      "subtaskHints": [
+        "Thay phép nhân ma trận `(+ , *)` bằng đại số nhiệt đới <strong>Min-Plus `(min, +)`</strong>: `C[i][j] = min_k(A[i][k] + B[k][j])`! Ma trận đơn vị trong Min-Plus có `0` trên đường chéo chính và `+INF` ở mọi ô còn lại!"
+      ],
+      "trapNote": "Dùng `INF = (1LL << 60)` (~$1.15 \\cdot 10^{18}$), chỉ cộng khi `a[i][k] < INF && b[k][j] < INF` để tránh tràn 64-bit, và lấy `min` khi có đa cạnh giữa cùng cặp $(u, v)$!",
+      "solDigest": "41915bbde986e4b7",
+      "hasCloudCode": true
+    },
+    "B99_06": {
+      "code": "B99_06",
+      "alias": "MATFIBSUM",
+      "lessonNum": 99,
+      "lessonId": "L99",
+      "chapterNum": 12,
+      "chapterId": "CH12",
+      "order": 6,
+      "name": "Tổng tiền tố dãy truy hồi bậc 2 với N ≤ 10^{18}",
+      "rating": 1960,
+      "tier": "👑 Chuyên sâu",
+      "tierClass": "tier-expert",
+      "points": 100,
+      "testCount": 20,
+      "tags": [
+        "Matrix Exp",
+        "Tổng tiền tố",
+        "Truy hồi"
+      ],
+      "timeLimit": "1.0 giây",
+      "memoryLimit": "256 MB",
+      "shortDesc": "Cho dãy a_1, a_2 và truy hồi a_n = p·a_{n-1} + q·a_{n-2}. Tính tổng S_N = (a_1 + a_2 + ... + a_N) mod (10^9+7) với N ≤ 10^{18}.",
+      "statementHtml": "<p>Cho dãy số thỏa mãn $a_1, a_2$ cho trước và $a_n = p \\cdot a_{n-1} + q \\cdot a_{n-2}$ với mọi $n \\ge 3$ ($0 \\le a_1, a_2, p, q \\le 10^9$). Hãy tính tổng tiền tố $S_N = (a_1 + a_2 + \\dots + a_N) \\bmod (10^9 + 7)$ với $1 \\le N \\le 10^{18}$.</p>",
+      "inputHtml": "<ul><li>Dòng 1: số nguyên dương $N$ ($1 \\le N \\le 10^{18}$).</li><li>Dòng 2: bốn số nguyên $a_1, a_2, p, q$.</li></ul>",
+      "outputHtml": "<p>Một số nguyên duy nhất là $S_N \\bmod (10^9 + 7)$.</p>",
+      "subtasksTable": [
+        {
+          "sub": "Subtask 1",
+          "pct": "30% (6 test)",
+          "limit": "$N \\le 10^5$."
+        },
+        {
+          "sub": "Subtask 2",
+          "pct": "30% (6 test)",
+          "limit": "$N \\le 10^{12}$."
+        },
+        {
+          "sub": "Subtask 3",
+          "pct": "40% (8 test)",
+          "limit": "$N \\le 10^{18}$."
+        }
+      ],
+      "samples": [
+        {
+          "inp": "5\n1 1 1 1",
+          "out": "12"
+        }
+      ],
+      "sampleNoteHtml": "<p>Tổng 5 số Fibonacci đầu tiên: $1 + 1 + 2 + 3 + 5 = 12$.</p>",
+      "subtaskHints": [
+        "Bổ sung biến $S_n$ trực tiếp vào vector trạng thái kích thước $3$: $(S_n, a_n, a_{n-1})^T$! Khi đó $S_n = S_{n-1} + p \\cdot a_{n-1} + q \\cdot a_{n-2}$, chỉ cần lũy thừa một ma trận $3 \\times 3$!"
+      ],
+      "trapNote": "Kỹ thuật thêm hàng tích lũy tổng vào ma trận hoạt động tổng quát cho MỌI dãy truy hồi tuyến tính bậc $k$ (tạo ma trận $(k+1) \\times (k+1)$)!",
+      "solDigest": "9cf1429e2d7171b9",
+      "hasCloudCode": true
+    },
+    "B99_07": {
+      "code": "B99_07",
+      "alias": "MATTILING3",
+      "lessonNum": 99,
+      "lessonId": "L99",
+      "chapterNum": 12,
+      "chapterId": "CH12",
+      "order": 7,
+      "name": "Lát gạch domino trên hành lang 3×N với N ≤ 10^{18}",
+      "rating": 2000,
+      "tier": "👑 Chuyên sâu",
+      "tierClass": "tier-expert",
+      "points": 100,
+      "testCount": 20,
+      "tags": [
+        "Matrix Exp",
+        "Lát gạch",
+        "Bitmask + Matrix"
+      ],
+      "timeLimit": "1.0 giây",
+      "memoryLimit": "256 MB",
+      "shortDesc": "Đếm số cách lát kín hành lang kích thước 3×N (N ≤ 10^{18}) bằng các viên domino 1×2 và 2×1 theo modulo 10^9+7.",
+      "statementHtml": "<p>Cho hành lang kích thước $3 \\times N$ ($1 \\le N \\le 10^{18}$). Đếm số cách phủ kín hoàn toàn hành lang bằng các viên gạch domino kích thước $1 \\times 2$ hoặc $2 \\times 1$, lấy kết quả theo modulo $10^9 + 7$.</p>",
+      "inputHtml": "<ul><li>Dòng duy nhất: số nguyên dương $N$ ($1 \\le N \\le 10^{18}$).</li></ul>",
+      "outputHtml": "<p>Một số nguyên duy nhất là số cách lát gạch theo modulo $10^9 + 7$.</p>",
+      "subtasksTable": [
+        {
+          "sub": "Subtask 1",
+          "pct": "30% (6 test)",
+          "limit": "$N \\le 30$."
+        },
+        {
+          "sub": "Subtask 2",
+          "pct": "30% (6 test)",
+          "limit": "$N \\le 10^6$."
+        },
+        {
+          "sub": "Subtask 3",
+          "pct": "40% (8 test)",
+          "limit": "$N \\le 10^{18}$."
+        }
+      ],
+      "samples": [
+        {
+          "inp": "2",
+          "out": "3"
+        },
+        {
+          "inp": "4",
+          "out": "11"
+        }
+      ],
+      "sampleNoteHtml": "<p>Bảng $3 \\times 2$ có $3$ cách lát; bảng $3 \\times 4$ có $11$ cách lát.</p>",
+      "subtaskHints": [
+        "Kết hợp DP Bitmask cột kích thước $3$ (8 trạng thái $0..7$) với Lũy thừa ma trận $8 \\times 8$! (Hoặc chứng minh với $N = 2k$ chẵn thì $f(k) = 4 f(k-1) - f(k-2)$ với $f(0)=1, f(1)=3$, còn $N$ lẻ bằng `0`!)"
+      ],
+      "trapNote": "Nếu dùng công thức truy hồi $f(k) = 4 f(k-1) - f(k-2)$, chú ý hệ số `-1` khi chuyển sang modulo $10^9+7$ là `MOD - 1`!",
+      "solDigest": "88e34ccc32265e6b",
+      "hasCloudCode": true
+    },
+    "B99_08": {
+      "code": "B99_08",
+      "alias": "MATFORBIDSTR",
+      "lessonNum": 99,
+      "lessonId": "L99",
+      "chapterNum": 12,
+      "chapterId": "CH12",
+      "order": 8,
+      "name": "Đếm xâu độ dài N ≤ 10^{18} tránh các cặp ký tự cấm kề nhau",
+      "rating": 2050,
+      "tier": "👑 Chuyên sâu",
+      "tierClass": "tier-expert",
+      "points": 100,
+      "testCount": 20,
+      "tags": [
+        "Matrix Exp",
+        "Xâu ký tự",
+        "Đồ thị chuyển"
+      ],
+      "timeLimit": "1.0 giây",
+      "memoryLimit": "256 MB",
+      "shortDesc": "Cho bảng chữ cái M ≤ 26 ký tự đầu tiên, K cặp ký tự cấm đứng liền kề nhau và độ dài N ≤ 10^{18}. Đếm số xâu độ dài N hợp lệ theo modulo 10^9+7.",
+      "statementHtml": "<p>Xét bảng chữ cái gồm $M$ chữ cái Latin thường đầu tiên ($1 \\le M \\le 26$). Có $K$ cặp ký tự có thứ tự $(c_1, c_2)$ bị cấm đứng liền kề nhau (tức $c_2$ không được đứng ngay sau $c_1$). Đếm số lượng xâu độ dài $N$ ($1 \\le N \\le 10^{18}$) hợp lệ theo modulo $10^9 + 7$.</p>",
+      "inputHtml": "<ul><li>Dòng 1: ba số nguyên $N, M, K$ ($1 \\le N \\le 10^{18}, 1 \\le M \\le 26, 0 \\le K \\le M^2$).</li><li>$K$ dòng tiếp theo: mỗi dòng một xâu 2 ký tự mô tả cặp bị cấm.</li></ul>",
+      "outputHtml": "<p>Một số nguyên duy nhất là số xâu hợp lệ modulo $10^9 + 7$.</p>",
+      "subtasksTable": [
+        {
+          "sub": "Subtask 1",
+          "pct": "30% (6 test)",
+          "limit": "$N \\le 10^4$."
+        },
+        {
+          "sub": "Subtask 2",
+          "pct": "30% (6 test)",
+          "limit": "$N \\le 10^9$."
+        },
+        {
+          "sub": "Subtask 3",
+          "pct": "40% (8 test)",
+          "limit": "$N \\le 10^{18}, M \\le 26$."
+        }
+      ],
+      "samples": [
+        {
+          "inp": "3 2 1\naa",
+          "out": "5"
+        }
+      ],
+      "sampleNoteHtml": "<p>Xâu độ dài 3 từ `{a, b}` không có `\"aa\"` gồm 5 xâu: `bbb, bba, bab, abb, aba`.</p>",
+      "subtaskHints": [
+        "Dựng ma trận chuyển $M \\times M$ ban đầu toàn `1`, gán `base[u][v] = 0` với mỗi cặp cấm `(u, v)`. Tính $T = \\text{base}^{N - 1}$ rồi cộng toàn bộ các phần tử của $T$!"
+      ],
+      "trapNote": "Kiểm tra $N = 1$: đáp án là $M$, tránh tính mũ `0` nếu không nhân vector 1!",
+      "solDigest": "9d4a37fe00353768",
+      "hasCloudCode": true
+    },
+    "B99_09": {
+      "code": "B99_09",
+      "alias": "MATSUMPOW",
+      "lessonNum": 99,
+      "lessonId": "L99",
+      "chapterNum": 12,
+      "chapterId": "CH12",
+      "order": 9,
+      "name": "Tổng lũy thừa ma trận A + A^2 + ... + A^K (Đường đi độ dài ≤ K)",
+      "rating": 2100,
+      "tier": "👑 Chuyên sâu",
+      "tierClass": "tier-expert",
+      "points": 100,
+      "testCount": 20,
+      "tags": [
+        "Matrix Exp",
+        "Chia để trị ma trận",
+        "VOI"
+      ],
+      "timeLimit": "1.0 giây",
+      "memoryLimit": "256 MB",
+      "shortDesc": "Cho đồ thị có hướng N ≤ 40 đỉnh, M cạnh và K ≤ 10^{18}. Đếm tổng số đường đi có độ dài từ 1 đến K cạnh từ đỉnh 1 đến đỉnh N, theo modulo 10^9+7.",
+      "statementHtml": "<p>Cho đồ thị có hướng $N$ đỉnh ($1 \\le N \\le 40$) và $M$ cạnh ($0 \\le M \\le N^2$). Đếm tổng số đường đi từ đỉnh $1$ đến đỉnh $N$ có độ dài <strong>từ $1$ đến $K$ cạnh</strong> ($1 \\le K \\le 10^{18}$) theo modulo $10^9 + 7$.</p>",
+      "inputHtml": "<ul><li>Dòng 1: ba số nguyên $N, M, K$.</li><li>$M$ dòng tiếp theo: hai số $u, v$.</li></ul>",
+      "outputHtml": "<p>Một số nguyên duy nhất là tổng số đường đi độ dài $\\in [1, K]$ theo modulo $10^9 + 7$.</p>",
+      "subtasksTable": [
+        {
+          "sub": "Subtask 1",
+          "pct": "30% (6 test)",
+          "limit": "$N \\le 15, K \\le 500$."
+        },
+        {
+          "sub": "Subtask 2",
+          "pct": "30% (6 test)",
+          "limit": "$N \\le 25, K \\le 10^9$."
+        },
+        {
+          "sub": "Subtask 3",
+          "pct": "40% (8 test)",
+          "limit": "$N \\le 40, K \\le 10^{18}$."
+        }
+      ],
+      "samples": [
+        {
+          "inp": "3 3 3\n1 2\n2 3\n1 3",
+          "out": "2"
+        }
+      ],
+      "sampleNoteHtml": "<p>Độ dài 1: `1->3` (1); độ dài 2: `1->2->3` (1); độ dài 3: không có (0) $\\Rightarrow$ tổng `2`.</p>",
+      "subtaskHints": [
+        "<strong>Chia để trị lũy thừa ma trận:</strong> đặt $S(K) = A + A^2 + \\dots + A^K$ và $P(K) = A^K$. Khi $K$ chẵn: $S(2m) = S(m) \\cdot (I + P(m))$ và $P(2m) = P(m)^2$; khi $K$ lẻ: $S(K) = S(K-1) + P(K)$! Chạy nhanh gấp 8 lần cách nhân đôi kích thước ma trận $2N \\times 2N$!"
+      ],
+      "trapNote": "Hoặc thêm 1 đỉnh đích giả `N+1` tự khuyên về chính nó và mọi cạnh tới `N` đều nối thêm sang `N+1` — chỉ tăng kích thước từ $N$ lên $N+1$ (thậm chí còn gọn hơn nữa)! Hãy kiểm tra cả 2 cách: dùng đỉnh hấp thụ `N` nối cạnh `N -> N+1` và `N+1 -> N+1` sẽ cho số đường đi độ dài $\\in [1..K]$ từ $1$ đến $N$ chính là $(B^{K+1})[1][N+1]$!",
+      "solDigest": "30ee293ecc31da96",
+      "hasCloudCode": true
+    },
+    "B99_10": {
+      "code": "B99_10",
+      "alias": "MATPOLYREC",
+      "lessonNum": 99,
+      "lessonId": "L99",
+      "chapterNum": 12,
+      "chapterId": "CH12",
+      "order": 10,
+      "name": "Truy hồi không thuần nhất kèm đa thức bậc 2 (N ≤ 10^{18})",
+      "rating": 2150,
+      "tier": "👑 Chuyên sâu",
+      "tierClass": "tier-expert",
+      "points": 100,
+      "testCount": 20,
+      "tags": [
+        "Matrix Exp",
+        "Không thuần nhất",
+        "Chuyên sâu"
+      ],
+      "timeLimit": "1.0 giây",
+      "memoryLimit": "256 MB",
+      "shortDesc": "Cho dãy a_n = c_1·a_{n-1} + c_2·a_{n-2} + p·n^2 + q·n + r (n ≥ 2) với a_0, a_1 cho trước. Tính a_N mod (10^9+7) với N ≤ 10^{18}.",
+      "statementHtml": "<p>Cho dãy số thỏa mãn công thức truy hồi không thuần nhất: $$a_n = c_1 a_{n-1} + c_2 a_{n-2} + p n^2 + q n + r \\quad (\\forall n \\ge 2)$$ biết trước $a_0, a_1$ và các hệ số không âm $c_1, c_2, p, q, r \\le 10^9$. Hãy tính $a_N \\bmod (10^9 + 7)$ với $0 \\le N \\le 10^{18}$.</p>",
+      "inputHtml": "<ul><li>Dòng 1: số nguyên không âm $N$ ($0 \\le N \\le 10^{18}$).</li><li>Dòng 2: hai số $a_0, a_1$.</li><li>Dòng 3: năm số $c_1, c_2, p, q, r$.</li></ul>",
+      "outputHtml": "<p>Một số nguyên duy nhất là $a_N \\bmod (10^9 + 7)$.</p>",
+      "subtasksTable": [
+        {
+          "sub": "Subtask 1",
+          "pct": "30% (6 test)",
+          "limit": "$N \\le 10^5$."
+        },
+        {
+          "sub": "Subtask 2",
+          "pct": "30% (6 test)",
+          "limit": "$N \\le 10^{12}$."
+        },
+        {
+          "sub": "Subtask 3",
+          "pct": "40% (8 test)",
+          "limit": "$N \\le 10^{18}$."
+        }
+      ],
+      "samples": [
+        {
+          "inp": "3\n1 2\n1 1 1 0 0",
+          "out": "18"
+        }
+      ],
+      "sampleNoteHtml": "<p>$a_2 = 2 + 1 + 1\\cdot 2^2 = 7$; $a_3 = 7 + 2 + 1\\cdot 3^2 = 18$.</p>",
+      "subtaskHints": [
+        "Đưa thêm các hạng tử đa thức $(n+1)^2, (n+1), 1$ vào vector trạng thái kích thước $5$: $V_k = (a_k, a_{k-1}, (k+1)^2, k+1, 1)^T$! Nhờ hằng đẳng thức $(k+2)^2 = (k+1)^2 + 2(k+1) + 1$, phép chuyển từ $V_k$ sang $V_{k+1}$ là một ma trận hằng $5 \\times 5$!"
+      ],
+      "trapNote": "Tại trạng thái ban đầu $k = 1$, vector là $(a_1, a_0, 2^2, 2, 1)^T = (a_1, a_0, 4, 2, 1)^T$, sau đó nhân với $M^{N - 1}$!",
+      "solDigest": "fc7b9411011ccd5d",
+      "hasCloudCode": true
+    }
+  }
+}

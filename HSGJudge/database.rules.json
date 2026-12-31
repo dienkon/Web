@@ -54,22 +54,22 @@
             ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 50"
           },
           "totalPoints": {
-            ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 91000"
+            ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 251000"
           },
           "examPoints": {
             ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 100"
           },
           "roadmapPoints": {
-            ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 90000"
+            ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 250000"
           },
           "solvedCount": {
-            ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 1515 && newData.val() % 1 === 0"
+            ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 3015 && newData.val() % 1 === 0"
           },
           "examSolved": {
             ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 15 && newData.val() % 1 === 0"
           },
           "roadmapSolved": {
-            ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 1500 && newData.val() % 1 === 0"
+            ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 3000 && newData.val() % 1 === 0"
           },
           "currentStreak": {
             ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 5000 && newData.val() % 1 === 0"
@@ -126,22 +126,22 @@
             ".validate": "newData.isString() && newData.val().length >= 10 && newData.val().length <= 40"
           },
           "totalPoints": {
-            ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 91000"
+            ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 251000"
           },
           "examPoints": {
             ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 100"
           },
           "roadmapPoints": {
-            ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 90000"
+            ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 250000"
           },
           "solvedCount": {
-            ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 1515 && newData.val() % 1 === 0"
+            ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 3015 && newData.val() % 1 === 0"
           },
           "examSolved": {
             ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 15 && newData.val() % 1 === 0"
           },
           "roadmapSolved": {
-            ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 1500 && newData.val() % 1 === 0"
+            ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 3000 && newData.val() % 1 === 0"
           },
           "totalSubs": {
             ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 100000 && newData.val() % 1 === 0"
@@ -238,8 +238,8 @@
           "probCode": { ".validate": "newData.isString() && newData.val().length <= 24" },
           "probName": { ".validate": "newData.isString() && newData.val().length <= 80" },
           "avatarColor": { ".validate": "newData.isString() && newData.val().length <= 24" },
-          "totalPoints": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 250000" },
-          "solvedCount": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 2015 && newData.val() % 1 === 0" },
+          "totalPoints": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 251000" },
+          "solvedCount": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 3015 && newData.val() % 1 === 0" },
           "lastSeen": { ".validate": "newData.isNumber() && newData.val() <= now + 60000" },
           "$other": { ".validate": false }
         }
@@ -268,8 +268,8 @@
           "username": { ".validate": "newData.isString() && newData.val().matches(/^[a-z0-9_]{3,24}$/) && (!data.exists() || newData.val() === data.val())" },
           "displayName": { ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 50 && (!data.exists() || newData.val() === data.val())" },
           "avatarColor": { ".validate": "newData.isString() && newData.val().length <= 24" },
-          "totalPoints": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 250000" },
-          "solvedCount": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 2015 && newData.val() % 1 === 0" },
+          "totalPoints": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 251000" },
+          "solvedCount": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 3015 && newData.val() % 1 === 0" },
           "role": { ".validate": "newData.isString() && newData.val().matches(/^(student|admin)$/)" },
           "text": { ".validate": "newData.isString() && newData.val().length <= 1500" },
           "imageUrls": {
@@ -333,8 +333,8 @@
           "username": { ".validate": "newData.isString() && newData.val().matches(/^[a-z0-9_]{3,24}$/) && (!data.exists() || newData.val() === data.val())" },
           "displayName": { ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 50 && (!data.exists() || newData.val() === data.val())" },
           "avatarColor": { ".validate": "newData.isString() && newData.val().length <= 24" },
-          "totalPoints": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 250000" },
-          "solvedCount": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 2015 && newData.val() % 1 === 0" },
+          "totalPoints": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 251000" },
+          "solvedCount": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 3015 && newData.val() % 1 === 0" },
           "role": { ".validate": "newData.isString() && newData.val().matches(/^(student|admin)$/)" },
           "text": { ".validate": "newData.isString() && newData.val().length <= 1500" },
           "imageUrls": {

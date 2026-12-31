@@ -1,0 +1,2838 @@
+{
+  "chapterId": "CH11",
+  "chapterNum": 11,
+  "problems": {
+    "B91_01": {
+      "code": "B91_01",
+      "alias": "KMPSEARCH",
+      "lessonNum": 91,
+      "lessonId": "L91",
+      "chapterNum": 11,
+      "chapterId": "CH11",
+      "order": 1,
+      "name": "Tìm số lần xuất hiện và vị trí biên của xâu mẫu (KMP)",
+      "rating": 1550,
+      "tier": "★★★★ Khá",
+      "tierClass": "tier-good",
+      "points": 65,
+      "testCount": 20,
+      "tags": [
+        "KMP",
+        "Prefix Function",
+        "So khớp xâu"
+      ],
+      "timeLimit": "1.0 giây",
+      "memoryLimit": "256 MB",
+      "shortDesc": "Cho văn bản S và xâu mẫu P (|S|, |P| ≤ 2·10^5). Đếm số lần P xuất hiện (có thể chồng nhau) trong S, đồng thời in vị trí bắt đầu đầu tiên và cuối cùng (1-indexed).",
+      "statementHtml": "<p>Cho xâu văn bản $S$ và xâu mẫu $P$ chỉ gồm chữ cái Latin thường ($1 \\le |P| \\le |S| \\le 2 \\cdot 10^5$). Hãy đếm số lần xuất hiện của $P$ trong $S$ (các lần xuất hiện được phép chồng lấp lên nhau), và tìm vị trí bắt đầu (đánh số từ $1$) của lần xuất hiện đầu tiên và cuối cùng.</p><p>Nếu $P$ không xuất hiện trong $S$, chỉ in <code>0</code>.</p>",
+      "inputHtml": "<ul><li>Dòng 1: xâu văn bản $S$.</li><li>Dòng 2: xâu mẫu $P$.</li></ul>",
+      "outputHtml": "<p>Nếu có xuất hiện, in 3 số nguyên: số lần xuất hiện, vị trí đầu tiên và vị trí cuối cùng. Nếu không xuất hiện, in <code>0</code>.</p>",
+      "subtasksTable": [
+        {
+          "sub": "Subtask 1",
+          "pct": "30% (6 test)",
+          "limit": "$|S|, |P| \\le 2000$."
+        },
+        {
+          "sub": "Subtask 2",
+          "pct": "30% (6 test)",
+          "limit": "$|S|, |P| \\le 30000$."
+        },
+        {
+          "sub": "Subtask 3",
+          "pct": "40% (8 test)",
+          "limit": "$|S|, |P| \\le 2 \\cdot 10^5$."
+        }
+      ],
+      "samples": [
+        {
+          "inp": "ababaababa\naba",
+          "out": "4 1 8"
+        }
+      ],
+      "sampleNoteHtml": "<p>`aba` xuất hiện tại các vị trí `1, 3, 6, 8`: tổng $4$ lần, đầu tiên `1`, cuối cùng `8`.</p>",
+      "subtaskHints": [
+        "Tính hàm tiền tố $\\pi$ của $P$ trong $O(|P|)$, sau đó quét $S$ dùng con trỏ trạng thái $j$: mỗi lần $j == |P|$ thì ghi nhận vị trí bắt đầu $i - |P| + 2$ rồi lùi $j = \\pi[j - 1]$ để không bỏ sót lần xuất hiện chồng lấp!"
+      ],
+      "trapNote": "Khi tìm thấy khớp ($j == |P|$), PHẢI lùi $j = \\pi[j - 1]$ (chứ không gán $j = 0$) để bắt đúng các lần xuất hiện gối nhau như `aba` trong `ababa`!",
+      "solDigest": "12f61fbdf0b037c0",
+      "hasCloudCode": true
+    },
+    "B91_02": {
+      "code": "B91_02",
+      "alias": "KMPCHUKY",
+      "lessonNum": 91,
+      "lessonId": "L91",
+      "chapterNum": 11,
+      "chapterId": "CH11",
+      "order": 2,
+      "name": "Chu kỳ nhỏ nhất sinh ra xâu (String Period)",
+      "rating": 1600,
+      "tier": "★★★★★ Khó",
+      "tierClass": "tier-hard",
+      "points": 70,
+      "testCount": 20,
+      "tags": [
+        "KMP",
+        "Chu kỳ xâu",
+        "Prefix Function"
+      ],
+      "timeLimit": "1.0 giây",
+      "memoryLimit": "256 MB",
+      "shortDesc": "Cho xâu S độ dài N ≤ 2·10^5. Tìm độ dài p nhỏ nhất sao cho S là tiền tố của xâu lặp vô hạn T^∞ (với |T| = p), và độ dài q nhỏ nhất mà S = U^k (q | N).",
+      "statementHtml": "<p>Cho xâu $S$ độ dài $N$ ($1 \\le N \\le 2 \\cdot 10^5$) chỉ gồm chữ cái thường. Hãy tìm hai số nguyên dương:</p><ol><li>$p$ nhỏ nhất sao cho $S[i] = S[i - p]$ với mọi $p \\le i < N$ (tức $S$ là tiền tố của một xâu lặp chu kỳ $p$).</li><li>$q$ nhỏ nhất sao cho $q \\mid N$ và $S$ được tạo bởi đúng $N/q$ lần lặp lại liên tiếp tiền tố độ dài $q$.</li></ol>",
+      "inputHtml": "<ul><li>Dòng duy nhất: xâu $S$ ($1 \\le |S| \\le 2 \\cdot 10^5$).</li></ul>",
+      "outputHtml": "<p>Một dòng duy nhất chứa hai số nguyên dương $p$ và $q$.</p>",
+      "subtasksTable": [
+        {
+          "sub": "Subtask 1",
+          "pct": "30% (6 test)",
+          "limit": "$|S| \\le 2000$."
+        },
+        {
+          "sub": "Subtask 2",
+          "pct": "30% (6 test)",
+          "limit": "$|S| \\le 30000$."
+        },
+        {
+          "sub": "Subtask 3",
+          "pct": "40% (8 test)",
+          "limit": "$|S| \\le 2 \\cdot 10^5$."
+        }
+      ],
+      "samples": [
+        {
+          "inp": "abcabca",
+          "out": "3 7"
+        },
+        {
+          "inp": "ababab",
+          "out": "2 2"
+        }
+      ],
+      "sampleNoteHtml": "<p>Với `abcabca`: chu kỳ tiền tố ngắn nhất là `abc` ($p=3$), nhưng $3 \\nmid 7$ nên chu kỳ chia hết $q = 7$. Với `ababab`: $p = q = 2$.</p>",
+      "subtaskHints": [
+        "Tính hàm tiền tố KMP $\\pi$: chu kỳ nhỏ nhất luôn là `p = N - pi[N - 1]`. Nếu `N % p == 0` thì `q = p`, ngược lại `q = N`!"
+      ],
+      "trapNote": "Chứng minh kinh điển: nếu $S$ có chu kỳ chia hết $q < N$ thì $p = N - \\pi[N-1]$ bắt buộc phải là ước của $N$ (và $q = p$)!",
+      "solDigest": "0f71d868da7319b0",
+      "hasCloudCode": true
+    },
+    "B91_03": {
+      "code": "B91_03",
+      "alias": "KMPBORDER",
+      "lessonNum": 91,
+      "lessonId": "L91",
+      "chapterNum": 11,
+      "chapterId": "CH11",
+      "order": 3,
+      "name": "Liệt kê mọi độ dài biên của xâu (Finding Borders)",
+      "rating": 1650,
+      "tier": "★★★★★ Khó",
+      "tierClass": "tier-hard",
+      "points": 75,
+      "testCount": 20,
+      "tags": [
+        "KMP",
+        "Border",
+        "CSES"
+      ],
+      "timeLimit": "1.0 giây",
+      "memoryLimit": "256 MB",
+      "shortDesc": "Cho xâu S độ dài N ≤ 2·10^5. Biên (border) là xâu con không rỗng nhỏ hơn S vừa là tiền tố vừa là hậu tố của S. Liệt kê tất cả độ dài biên theo thứ tự tăng dần.",
+      "statementHtml": "<p>Cho xâu $S$ độ dài $N$ ($1 \\le N \\le 2 \\cdot 10^5$) chỉ gồm chữ cái thường. Một số nguyên $k$ ($1 \\le k < N$) gọi là <strong>độ dài biên</strong> (border) của $S$ nếu tiền tố độ dài $k$ của $S$ trùng khớp hoàn toàn với hậu tố độ dài $k$ của $S$.</p><p>Hãy liệt kê tất cả các độ dài biên theo thứ tự tăng dần (nếu không có biên nào thì in <code>0</code>).</p>",
+      "inputHtml": "<ul><li>Dòng duy nhất: xâu $S$ ($1 \\le |S| \\le 2 \\cdot 10^5$).</li></ul>",
+      "outputHtml": "<p>Một dòng chứa tất cả độ dài biên tăng dần cách nhau bởi dấu cách, hoặc <code>0</code> nếu không có.</p>",
+      "subtasksTable": [
+        {
+          "sub": "Subtask 1",
+          "pct": "30% (6 test)",
+          "limit": "$|S| \\le 2000$."
+        },
+        {
+          "sub": "Subtask 2",
+          "pct": "30% (6 test)",
+          "limit": "$|S| \\le 30000$."
+        },
+        {
+          "sub": "Subtask 3",
+          "pct": "40% (8 test)",
+          "limit": "$|S| \\le 2 \\cdot 10^5$."
+        }
+      ],
+      "samples": [
+        {
+          "inp": "abcababcab",
+          "out": "2 5"
+        }
+      ],
+      "sampleNoteHtml": "<p>Các biên thực sự là `ab` (độ dài 2) và `abcab` (độ dài 5).</p>",
+      "subtaskHints": [
+        "Bắt đầu từ `k = pi[N - 1]`, liên tục nhảy `k = pi[k - 1]` cho đến khi `k == 0` sẽ thu được TẤT CẢ các độ dài biên theo thứ tự giảm dần — chỉ cần đảo ngược rồi in!"
+      ],
+      "trapNote": "Kiểm tra trường hợp xâu không có biên nào (ví dụ `abcdef`) thì in `0`.",
+      "solDigest": "9ad41b1091f46cf5",
+      "hasCloudCode": true
+    },
+    "B91_04": {
+      "code": "B91_04",
+      "alias": "KMPPREFCNT",
+      "lessonNum": 91,
+      "lessonId": "L91",
+      "chapterNum": 11,
+      "chapterId": "CH11",
+      "order": 4,
+      "name": "Tổng số lần xuất hiện của tất cả các tiền tố trong xâu",
+      "rating": 1700,
+      "tier": "★★★★★ Khó",
+      "tierClass": "tier-hard",
+      "points": 80,
+      "testCount": 20,
+      "tags": [
+        "KMP",
+        "Cây tiền tố",
+        "DP trên KMP"
+      ],
+      "timeLimit": "1.0 giây",
+      "memoryLimit": "256 MB",
+      "shortDesc": "Cho xâu S độ dài N ≤ 2·10^5. Với mỗi độ dài L = 1..N, gọi c[L] là số lần tiền tố S[1..L] xuất hiện trong S. Tính tổng c[1] + c[2] + ... + c[N].",
+      "statementHtml": "<p>Cho xâu $S$ độ dài $N$ ($1 \\le N \\le 2 \\cdot 10^5$) chỉ gồm chữ cái thường. Với mỗi $L$ ($1 \\le L \\le N$), gọi $c_L$ là số lần xâu tiền tố $S[1..L]$ xuất hiện dưới dạng xâu con liên tiếp trong $S$.</p><p>Hãy tính tổng $\\sum_{L=1}^{N} c_L$.</p>",
+      "inputHtml": "<ul><li>Dòng duy nhất: xâu $S$ ($1 \\le |S| \\le 2 \\cdot 10^5$).</li></ul>",
+      "outputHtml": "<p>Một số nguyên duy nhất là tổng số lần xuất hiện của tất cả các tiền tố.</p>",
+      "subtasksTable": [
+        {
+          "sub": "Subtask 1",
+          "pct": "30% (6 test)",
+          "limit": "$|S| \\le 2000$."
+        },
+        {
+          "sub": "Subtask 2",
+          "pct": "30% (6 test)",
+          "limit": "$|S| \\le 30000$."
+        },
+        {
+          "sub": "Subtask 3",
+          "pct": "40% (8 test)",
+          "limit": "$|S| \\le 2 \\cdot 10^5$."
+        }
+      ],
+      "samples": [
+        {
+          "inp": "ababa",
+          "out": "9"
+        }
+      ],
+      "sampleNoteHtml": "<p>Tiền tố `a`(3), `ab`(2), `aba`(2), `abab`(1), `ababa`(1) $\\Rightarrow 3+2+2+1+1 = 9$.</p>",
+      "subtaskHints": [
+        "Khởi tạo `cnt[pi[i]]++` cho mọi $i$, rồi duyệt ngược $len$ từ $N$ xuống $1$: cộng `cnt[pi[len-1]] += cnt[len]` (mỗi tiền tố độ dài `len` cũng kéo theo border của nó xuất hiện!), cuối cùng cộng `+1` cho chính mỗi tiền tố. Tổng độ phức tạp đúng $O(N)$!"
+      ],
+      "trapNote": "Kết quả với xâu toàn ký tự `a` dài $2 \\cdot 10^5$ bằng $N(N+1)/2 \\approx 2 \\cdot 10^{10}$, bắt buộc dùng `long long`!",
+      "solDigest": "a6c6ce69e3772cfd",
+      "hasCloudCode": true
+    },
+    "B91_05": {
+      "code": "B91_05",
+      "alias": "KMPCYCLE",
+      "lessonNum": 91,
+      "lessonId": "L91",
+      "chapterNum": 11,
+      "chapterId": "CH11",
+      "order": 5,
+      "name": "Số bước xoay vòng tối thiểu biến xâu A thành xâu B",
+      "rating": 1740,
+      "tier": "★★★★★ Khó",
+      "tierClass": "tier-hard",
+      "points": 84,
+      "testCount": 20,
+      "tags": [
+        "KMP",
+        "Xoay vòng",
+        "So khớp xâu"
+      ],
+      "timeLimit": "1.0 giây",
+      "memoryLimit": "256 MB",
+      "shortDesc": "Cho hai xâu A và B cùng độ dài N ≤ 2·10^5. Tìm số phép dịch trái vòng (chuyển ký tự đầu xuống cuối) ít nhất để biến A thành B, hoặc in -1 nếu không thể.",
+      "statementHtml": "<p>Cho hai xâu $A$ và $B$ cùng độ dài $N$ ($1 \\le N \\le 2 \\cdot 10^5$) chỉ gồm chữ cái thường. Mỗi phép dịch trái vòng chuyển ký tự đầu tiên của xâu xuống vị trí cuối cùng (ví dụ <code>abcd</code> $\\to$ <code>bcda</code>).</p><p>Tìm số phép dịch trái vòng ít nhất (có thể bằng $0$) để biến $A$ thành $B$. Nếu không tồn tại cách biến đổi, in <code>-1</code>.</p>",
+      "inputHtml": "<ul><li>Dòng 1: xâu $A$.</li><li>Dòng 2: xâu $B$.</li></ul>",
+      "outputHtml": "<p>Một số nguyên duy nhất là số bước dịch trái ít nhất, hoặc <code>-1</code>.</p>",
+      "subtasksTable": [
+        {
+          "sub": "Subtask 1",
+          "pct": "30% (6 test)",
+          "limit": "$N \\le 2000$."
+        },
+        {
+          "sub": "Subtask 2",
+          "pct": "30% (6 test)",
+          "limit": "$N \\le 30000$."
+        },
+        {
+          "sub": "Subtask 3",
+          "pct": "40% (8 test)",
+          "limit": "$N \\le 2 \\cdot 10^5$."
+        }
+      ],
+      "samples": [
+        {
+          "inp": "abcde\ncdeab",
+          "out": "2"
+        }
+      ],
+      "sampleNoteHtml": "<p>Dịch trái `abcde` 2 lần được `cdeab`.</p>",
+      "subtaskHints": [
+        "Mọi phép dịch trái vòng của $A$ đều là một xâu con độ dài $N$ của xâu nhân đôi $T = A + A$! Chỉ cần dùng KMP tìm vị trí xuất hiện đầu tiên (0-indexed) của $B$ trong $A + A$ (chỉ lấy vị trí $< N$)!"
+      ],
+      "trapNote": "Kiểm tra `A.size() != B.size()` phòng trường hợp đặc biệt và giới hạn chỉ số bắt đầu tìm thấy `< N`.",
+      "solDigest": "389edf27f0664eeb",
+      "hasCloudCode": true
+    },
+    "B91_06": {
+      "code": "B91_06",
+      "alias": "KMPDISTINCT",
+      "lessonNum": 91,
+      "lessonId": "L91",
+      "chapterNum": 11,
+      "chapterId": "CH11",
+      "order": 6,
+      "name": "Đếm số xâu con phân biệt bằng hàm tiền tố KMP",
+      "rating": 1780,
+      "tier": "👑 Chuyên sâu",
+      "tierClass": "tier-expert",
+      "points": 88,
+      "testCount": 20,
+      "tags": [
+        "KMP",
+        "Xâu con phân biệt",
+        "Prefix Function"
+      ],
+      "timeLimit": "1.0 giây",
+      "memoryLimit": "256 MB",
+      "shortDesc": "Cho xâu S độ dài N ≤ 3000. Đếm tổng số xâu con liên tiếp không rỗng đôi một khác nhau của S bằng thuật toán KMP tăng dần.",
+      "statementHtml": "<p>Cho xâu $S$ độ dài $N$ ($1 \\le N \\le 3000$) chỉ gồm chữ cái Latin thường. Hãy đếm tổng số <strong>xâu con liên tiếp không rỗng đôi một khác nhau</strong> của $S$.</p>",
+      "inputHtml": "<ul><li>Dòng duy nhất: xâu $S$ ($1 \\le |S| \\le 3000$).</li></ul>",
+      "outputHtml": "<p>Một số nguyên duy nhất là số xâu con phân biệt.</p>",
+      "subtasksTable": [
+        {
+          "sub": "Subtask 1",
+          "pct": "30% (6 test)",
+          "limit": "$|S| \\le 100$."
+        },
+        {
+          "sub": "Subtask 2",
+          "pct": "30% (6 test)",
+          "limit": "$|S| \\le 800$."
+        },
+        {
+          "sub": "Subtask 3",
+          "pct": "40% (8 test)",
+          "limit": "$|S| \\le 3000$."
+        }
+      ],
+      "samples": [
+        {
+          "inp": "ababa",
+          "out": "9"
+        }
+      ],
+      "sampleNoteHtml": "<p>9 xâu con khác nhau: `a, b, ab, ba, aba, bab, abab, baba, ababa`.</p>",
+      "subtaskHints": [
+        "Khi thêm ký tự thứ $i$ vào cuối tiền tố $S[0..i-1]$, số xâu con MỚI xuất hiện lần đầu bằng `(i + 1) - max_pi`, trong đó `max_pi` là giá trị lớn nhất của mảng hàm tiền tố $\\pi$ trên xâu đảo ngược $\\text{rev}(S[0..i])$! Độ phức tạp $O(N^2)$ nhưng hằng số siêu nhỏ và bộ nhớ chỉ $O(N)$!"
+      ],
+      "trapNote": "Dùng `long long` cho tổng vì tối đa $N(N+1)/2 \\approx 4.5 \\cdot 10^6$ (tốt hơn cứ dùng `long long`).",
+      "solDigest": "bb2a4c9cc677ca81",
+      "hasCloudCode": true
+    },
+    "B91_07": {
+      "code": "B91_07",
+      "alias": "KMPCENSOR",
+      "lessonNum": 91,
+      "lessonId": "L91",
+      "chapterNum": 11,
+      "chapterId": "CH11",
+      "order": 7,
+      "name": "Kiểm duyệt xóa liên tiếp xâu cấm (KMP + Stack)",
+      "rating": 1820,
+      "tier": "👑 Chuyên sâu",
+      "tierClass": "tier-expert",
+      "points": 92,
+      "testCount": 20,
+      "tags": [
+        "KMP",
+        "Stack",
+        "USACO"
+      ],
+      "timeLimit": "1.0 giây",
+      "memoryLimit": "256 MB",
+      "shortDesc": "Cho văn bản S và từ cấm P (|S|, |P| ≤ 2·10^5). Lặp lại việc xóa lần xuất hiện đầu tiên của P trong S (phần còn lại tự ghép liền) đến khi không còn P. In xâu kết quả (hoặc EMPTY nếu rỗng).",
+      "statementHtml": "<p>Cho xâu văn bản $S$ và xâu cấm $P$ chỉ gồm chữ cái thường ($1 \\le |P| \\le |S| \\le 2 \\cdot 10^5$). Lặp lại thao tác sau cho đến khi $P$ không còn xuất hiện trong $S$: tìm lần xuất hiện <strong>đầu tiên</strong> (bên trái nhất) của $P$ trong $S$ và xóa nó đi (phần bên trái và bên phải lập tức nối liền lại, có thể tạo ra lần xuất hiện mới của $P$).</p><p>In ra xâu kết quả cuối cùng (nếu xâu trở thành rỗng, in <code>EMPTY</code>).</p>",
+      "inputHtml": "<ul><li>Dòng 1: xâu $S$.</li><li>Dòng 2: xâu cấm $P$.</li></ul>",
+      "outputHtml": "<p>Xâu kết quả sau khi xóa sạch $P$, hoặc <code>EMPTY</code> nếu rỗng.</p>",
+      "subtasksTable": [
+        {
+          "sub": "Subtask 1",
+          "pct": "30% (6 test)",
+          "limit": "$|S| \\le 2000$."
+        },
+        {
+          "sub": "Subtask 2",
+          "pct": "30% (6 test)",
+          "limit": "$|S| \\le 30000$."
+        },
+        {
+          "sub": "Subtask 3",
+          "pct": "40% (8 test)",
+          "limit": "$|S| \\le 2 \\cdot 10^5$."
+        }
+      ],
+      "samples": [
+        {
+          "inp": "whatthemomooofun\nmoo",
+          "out": "whatthefun"
+        }
+      ],
+      "sampleNoteHtml": "<p>`whatthemomooofun` $\\to$ xóa `moo` ở giữa thành `whatthemoofun` $\\to$ xóa tiếp `moo` thành `whatthefun`.</p>",
+      "subtaskHints": [
+        "Duy trì ngăn xếp kết quả `res` song song với ngăn xếp trạng thái KMP `st` (lưu giá trị `j` tương ứng sau mỗi ký tự trong `res`). Khi `j == |P|`, pop đúng $|P|$ phần tử khỏi cả `res` và `st`, rồi khôi phục ngay `j = st.back()`! Tổng thời gian đúng $O(|S| + |P|)$!"
+      ],
+      "trapNote": "Nhờ lưu `st` song song với `res`, mỗi ký tự chỉ push và pop tối đa 1 lần $\\Rightarrow$ không bao giờ bị suy biến $O(|S| \\cdot |P|)$!",
+      "solDigest": "bdf7147f67de0280",
+      "hasCloudCode": true
+    },
+    "B91_08": {
+      "code": "B91_08",
+      "alias": "KMPPREFPAL",
+      "lessonNum": 91,
+      "lessonId": "L91",
+      "chapterNum": 11,
+      "chapterId": "CH11",
+      "order": 8,
+      "name": "Tiền tố đối xứng dài nhất bằng kỹ thuật đảo xâu KMP",
+      "rating": 1860,
+      "tier": "👑 Chuyên sâu",
+      "tierClass": "tier-expert",
+      "points": 96,
+      "testCount": 20,
+      "tags": [
+        "KMP",
+        "Palindrome",
+        "Prefix Function"
+      ],
+      "timeLimit": "1.0 giây",
+      "memoryLimit": "256 MB",
+      "shortDesc": "Cho xâu S độ dài N ≤ 2·10^5. Tìm số ký tự ít nhất cần chèn vào ĐẦU xâu S để thu được một xâu đối xứng.",
+      "statementHtml": "<p>Cho xâu $S$ độ dài $N$ ($1 \\le N \\le 2 \\cdot 10^5$) chỉ gồm chữ cái thường. Bạn chỉ được phép chèn thêm các ký tự vào <strong>đầu bên trái</strong> của xâu $S$.</p><p>Tìm số lượng ký tự ít nhất cần chèn để biến $S$ thành một xâu đối xứng.</p>",
+      "inputHtml": "<ul><li>Dòng duy nhất: xâu $S$ ($1 \\le |S| \\le 2 \\cdot 10^5$).</li></ul>",
+      "outputHtml": "<p>Một số nguyên duy nhất là số ký tự ít nhất cần chèn vào đầu xâu.</p>",
+      "subtasksTable": [
+        {
+          "sub": "Subtask 1",
+          "pct": "30% (6 test)",
+          "limit": "$|S| \\le 2000$."
+        },
+        {
+          "sub": "Subtask 2",
+          "pct": "30% (6 test)",
+          "limit": "$|S| \\le 30000$."
+        },
+        {
+          "sub": "Subtask 3",
+          "pct": "40% (8 test)",
+          "limit": "$|S| \\le 2 \\cdot 10^5$."
+        }
+      ],
+      "samples": [
+        {
+          "inp": "aacecaaa",
+          "out": "1"
+        },
+        {
+          "inp": "abcd",
+          "out": "3"
+        }
+      ],
+      "sampleNoteHtml": "<p>Với `aacecaaa`, tiền tố đối xứng dài nhất là `aacecaa` (độ dài 7), chỉ cần chèn `a` vào đầu ($8-7=1$). Với `abcd`, chèn `dcb` ($4-1=3$).</p>",
+      "subtaskHints": [
+        "Số ký tự cần chèn vào đầu bằng $N - L$, trong đó $L$ là độ dài <strong>tiền tố đối xứng dài nhất</strong> của $S$. Lập xâu $T = S + \\text{\"\\#\"} + \\text{rev}(S)$ và tính hàm tiền tố $\\pi$: giá trị cuối cùng $\\pi[|T|-1]$ chính là $L$ trong $O(N)$!"
+      ],
+      "trapNote": "PHẢI chèn ký tự phân cách `#` (không có trong $S$) giữa $S$ và $\\text{rev}(S)$ để biên không vượt quá độ dài $N$!",
+      "solDigest": "92173b6df9c3fddf",
+      "hasCloudCode": true
+    },
+    "B91_09": {
+      "code": "B91_09",
+      "alias": "KMPAUTO",
+      "lessonNum": 91,
+      "lessonId": "L91",
+      "chapterNum": 11,
+      "chapterId": "CH11",
+      "order": 9,
+      "name": "Đếm xâu không chứa xâu cấm bằng KMP Automaton + DP",
+      "rating": 1910,
+      "tier": "👑 Chuyên sâu",
+      "tierClass": "tier-expert",
+      "points": 100,
+      "testCount": 20,
+      "tags": [
+        "KMP Automaton",
+        "Quy hoạch động",
+        "Modulo"
+      ],
+      "timeLimit": "1.0 giây",
+      "memoryLimit": "256 MB",
+      "shortDesc": "Đếm số xâu độ dài N ≤ 1000 gồm chữ cái in thường (a..z) KHÔNG chứa xâu cấm P (|P| ≤ 50) làm xâu con liên tiếp, theo modulo 10^9+7.",
+      "statementHtml": "<p>Cho số nguyên dương $N$ ($1 \\le N \\le 1000$) và xâu cấm $P$ ($1 \\le |P| \\le 50$) chỉ gồm các chữ cái Latin thường <code>a..z</code>.</p><p>Hãy đếm số lượng xâu độ dài $N$ (chỉ gồm chữ cái <code>a..z</code>) <strong>không chứa</strong> $P$ dưới dạng xâu con liên tiếp, lấy phần dư khi chia cho $10^9 + 7$.</p>",
+      "inputHtml": "<ul><li>Dòng 1: số nguyên dương $N$ ($1 \\le N \\le 1000$).</li><li>Dòng 2: xâu cấm $P$ ($1 \\le |P| \\le 50$).</li></ul>",
+      "outputHtml": "<p>Một số nguyên duy nhất là số xâu hợp lệ theo modulo $10^9 + 7$.</p>",
+      "subtasksTable": [
+        {
+          "sub": "Subtask 1",
+          "pct": "30% (6 test)",
+          "limit": "$N \\le 10, |P| \\le 5$."
+        },
+        {
+          "sub": "Subtask 2",
+          "pct": "30% (6 test)",
+          "limit": "$N \\le 200, |P| \\le 20$."
+        },
+        {
+          "sub": "Subtask 3",
+          "pct": "40% (8 test)",
+          "limit": "$N \\le 1000, |P| \\le 50$."
+        }
+      ],
+      "samples": [
+        {
+          "inp": "2\nab",
+          "out": "675"
+        }
+      ],
+      "sampleNoteHtml": "<p>Tổng số xâu độ dài 2 là $26^2 = 676$, chỉ có duy nhất `ab` bị cấm $\\Rightarrow 675$.</p>",
+      "subtaskHints": [
+        "Dựng bảng chuyển trạng thái <strong>KMP Automaton</strong> `aut[j][c]` cho $0 \\le j < |P|$ và $c \\in [0..25]$: nếu $c == P[j]$ thì sang $j+1$, ngược lại sang `aut[pi[j-1]][c]` (với $j=0$ thì về $0$). Sau đó DP `dp[step][j]` bỏ qua mọi chuyển dịch đạt trạng thái $|P|$!"
+      ],
+      "trapNote": "Dựng sẵn `aut[j][c]` trong $O(26 \\cdot |P|)$ giúp bước chuyển DP chỉ mất $O(26 \\cdot N \\cdot |P|) \\approx 1.3 \\cdot 10^6$ phép toán — siêu tốc!",
+      "solDigest": "406c9b725c59d617",
+      "hasCloudCode": true
+    },
+    "B91_10": {
+      "code": "B91_10",
+      "alias": "TROCHOILD",
+      "sourceExam": "Đề HSG Tin học THPT (Lớp 12) tỉnh Lâm Đồng 2022–2023 · Câu 2 (TROCHOI)",
+      "lessonNum": 91,
+      "lessonId": "L91",
+      "chapterNum": 11,
+      "chapterId": "CH11",
+      "order": 10,
+      "name": "Trò chơi ô chữ — Đếm đường đi trên lưới chứa từ khóa P",
+      "rating": 1950,
+      "tier": "👑 Chuyên sâu",
+      "tierClass": "tier-expert",
+      "points": 100,
+      "testCount": 20,
+      "tags": [
+        "KMP Automaton",
+        "DP lưới",
+        "HSG Tỉnh"
+      ],
+      "timeLimit": "1.0 giây",
+      "memoryLimit": "256 MB",
+      "shortDesc": "Bảng chữ cái in hoa M×N (M, N ≤ 25) và từ khóa P (|P| ≤ 25). Đếm số đường đi chỉ sang phải/xuống dưới từ (1,1) đến (M,N) tạo thành xâu chứa P làm xâu con liên tiếp, mod D.",
+      "statementHtml": "<p>Cho bảng kích thước $M \\times N$ ($1 \\le M, N \\le 25$) chứa các chữ cái Latin in hoa <code>A..Z</code>, một từ khóa $P$ ($1 \\le |P| \\le 25$, chữ cái in hoa) và số nguyên dương $D$ ($2 \\le D \\le 10^9$).</p><p>Bắt đầu từ ô $(1, 1)$, mỗi bước chỉ được đi sang phải $(i, j+1)$ hoặc xuống dưới $(i+1, j)$ cho đến khi tới ô $(M, N)$. Ghép tất cả các chữ cái đi qua thành một xâu độ dài $M + N - 1$. Hãy đếm số đường đi tạo thành xâu <strong>chứa $P$</strong> làm xâu con liên tiếp, kết quả lấy phần dư khi chia cho $D$.</p>",
+      "inputHtml": "<ul><li>Dòng 1: ba số nguyên dương $M, N, D$.</li><li>$M$ dòng tiếp theo: mỗi dòng một xâu độ dài $N$ (chữ in hoa).</li><li>Dòng cuối: xâu từ khóa $P$.</li></ul>",
+      "outputHtml": "<p>Một số nguyên duy nhất là số đường đi thỏa mãn theo modulo $D$.</p>",
+      "subtasksTable": [
+        {
+          "sub": "Subtask 1",
+          "pct": "30% (6 test)",
+          "limit": "$M, N \\le 8$."
+        },
+        {
+          "sub": "Subtask 2",
+          "pct": "30% (6 test)",
+          "limit": "$M, N \\le 15$."
+        },
+        {
+          "sub": "Subtask 3",
+          "pct": "40% (8 test)",
+          "limit": "$M, N, |P| \\le 25, D \\le 10^9$."
+        }
+      ],
+      "samples": [
+        {
+          "inp": "3 3 10\nVOI\nVOI\nVVV\nVOI",
+          "out": "2"
+        }
+      ],
+      "sampleNoteHtml": "<p>Có đúng 2 đường đi từ `(1,1)` đến `(3,3)` tạo xâu chứa `VOI`: đường `(1,1)-(1,2)-(1,3)-(2,3)-(3,3)` (`VOIIV`) và đường `(1,1)-(2,1)-(2,2)-(2,3)-(3,3)` (`VVOIV`). Kết quả $2 \\bmod 10 = 2$.</p>",
+      "subtaskHints": [
+        "Dựng KMP Automaton `nxt[s][c]` cho $P$ với quy ước trạng thái $|P|$ là <strong>trạng thái hấp thụ</strong> (`nxt[|P|][c] = |P|` — đã chứa $P$ thì mãi mãi chứa $P$!). Sau đó DP `dp[i][j][s]` là số đường đi từ $(1,1)$ tới $(i,j)$ đang ở trạng thái KMP `s`! Đáp án là `dp[M][N][|P|]`!"
+      ],
+      "trapNote": "Trạng thái $|P|$ phải tự quay về $|P|$ với mọi ký tự `c` (đã xuất hiện từ khóa $P$ rồi thì các bước sau không cần khớp lại nữa). Khởi tạo từ `dp[1][1][nxt[0][grid[1][1]]] = 1 % D`!",
+      "solDigest": "cc14f61d76f33522",
+      "hasCloudCode": true
+    },
+    "B92_01": {
+      "code": "B92_01",
+      "alias": "ZFUNCBASE",
+      "lessonNum": 92,
+      "lessonId": "L92",
+      "chapterNum": 11,
+      "chapterId": "CH11",
+      "order": 1,
+      "name": "Xây dựng mảng hàm Z tuyến tính O(N)",
+      "rating": 1550,
+      "tier": "★★★★ Khá",
+      "tierClass": "tier-good",
+      "points": 65,
+      "testCount": 20,
+      "tags": [
+        "Z-Function",
+        "LCP",
+        "Tuyến tính"
+      ],
+      "timeLimit": "1.0 giây",
+      "memoryLimit": "256 MB",
+      "shortDesc": "Cho xâu S độ dài N ≤ 2·10^5. Với mỗi vị trí i ∈ [1..N-1], Z[i] là độ dài tiền tố chung dài nhất giữa S và hậu tố S[i..N-1]. Tính tổng và giá trị lớn nhất của mảng Z.",
+      "statementHtml": "<p>Cho xâu $S$ độ dài $N$ ($1 \\le N \\le 2 \\cdot 10^5$, đánh chỉ số từ $0$) chỉ gồm chữ cái thường. Mảng hàm $Z$ định nghĩa $Z[0] = 0$, và với $1 \\le i < N$, $Z[i]$ là độ dài tiền tố chung dài nhất (LCP) giữa $S$ và hậu tố $S[i..N-1]$.</p><p>Hãy tính tổng $\\sum_{i=1}^{N-1} Z[i]$ và giá trị lớn nhất $\\max_{0 \\le i < N} Z[i]$.</p>",
+      "inputHtml": "<ul><li>Dòng duy nhất: xâu $S$ ($1 \\le |S| \\le 2 \\cdot 10^5$).</li></ul>",
+      "outputHtml": "<p>Một dòng duy nhất chứa hai số nguyên: tổng mảng $Z$ và giá trị lớn nhất trong mảng $Z$.</p>",
+      "subtasksTable": [
+        {
+          "sub": "Subtask 1",
+          "pct": "30% (6 test)",
+          "limit": "$|S| \\le 2000$."
+        },
+        {
+          "sub": "Subtask 2",
+          "pct": "30% (6 test)",
+          "limit": "$|S| \\le 30000$."
+        },
+        {
+          "sub": "Subtask 3",
+          "pct": "40% (8 test)",
+          "limit": "$|S| \\le 2 \\cdot 10^5$."
+        }
+      ],
+      "samples": [
+        {
+          "inp": "abacaba",
+          "out": "5 3"
+        }
+      ],
+      "sampleNoteHtml": "<p>Mảng $Z = [0, 0, 1, 0, 3, 0, 1]$: tổng bằng $5$ và giá trị lớn nhất bằng $3$.</p>",
+      "subtaskHints": [
+        "Duy trì Z-box `[l, r]` phải nhất đã biết khớp tiền tố: nếu $i \\le r$ thì khởi tạo `z[i] = min(r - i + 1, z[i - l])`, sau đó mở rộng từng ký tự và cập nhật `l = i, r = i + z[i] - 1`. Vì `r` chỉ tăng tối đa $N$ lần nên tổng độ phức tạp là $O(N)$!"
+      ],
+      "trapNote": "Tổng mảng $Z$ của xâu toàn `a` dài $2 \\cdot 10^5$ đạt $N(N-1)/2 \\approx 2 \\cdot 10^{10}$, bắt buộc dùng `long long`!",
+      "solDigest": "6698dcf519aeee14",
+      "hasCloudCode": true
+    },
+    "B92_02": {
+      "code": "B92_02",
+      "alias": "ZSEARCH",
+      "lessonNum": 92,
+      "lessonId": "L92",
+      "chapterNum": 11,
+      "chapterId": "CH11",
+      "order": 2,
+      "name": "Đếm số lần xuất hiện xâu mẫu bằng hàm Z",
+      "rating": 1590,
+      "tier": "★★★★★ Khó",
+      "tierClass": "tier-hard",
+      "points": 69,
+      "testCount": 20,
+      "tags": [
+        "Z-Function",
+        "So khớp xâu",
+        "Chuỗi"
+      ],
+      "timeLimit": "1.0 giây",
+      "memoryLimit": "256 MB",
+      "shortDesc": "Cho văn bản S và xâu mẫu P (|S|, |P| ≤ 2·10^5). Dùng hàm Z trên P + \"#\" + S để đếm số lần P xuất hiện trong S.",
+      "statementHtml": "<p>Cho xâu văn bản $S$ và xâu mẫu $P$ ($1 \\le |P| \\le |S| \\le 2 \\cdot 10^5$) chỉ gồm chữ cái Latin thường. Đếm số lần xâu $P$ xuất hiện trong $S$ (được phép chồng lấp).</p>",
+      "inputHtml": "<ul><li>Dòng 1: xâu văn bản $S$.</li><li>Dòng 2: xâu mẫu $P$.</li></ul>",
+      "outputHtml": "<p>Một số nguyên duy nhất là số lần xuất hiện của $P$ trong $S$.</p>",
+      "subtasksTable": [
+        {
+          "sub": "Subtask 1",
+          "pct": "30% (6 test)",
+          "limit": "$|S| \\le 2000$."
+        },
+        {
+          "sub": "Subtask 2",
+          "pct": "30% (6 test)",
+          "limit": "$|S| \\le 30000$."
+        },
+        {
+          "sub": "Subtask 3",
+          "pct": "40% (8 test)",
+          "limit": "$|S| \\le 2 \\cdot 10^5$."
+        }
+      ],
+      "samples": [
+        {
+          "inp": "saippuakauppias\npp",
+          "out": "2"
+        }
+      ],
+      "sampleNoteHtml": "<p>`pp` xuất hiện 2 lần trong `saippuakauppias`.</p>",
+      "subtaskHints": [
+        "Ghép `T = P + \"#\" + S`, tính mảng $Z$ của $T$ trong $O(|S| + |P|)$. Mọi vị trí $i > |P|$ có `Z[i] == |P|` đều là một lần xuất hiện chính xác của $P$!"
+      ],
+      "trapNote": "Ký tự phân cách `#` đảm bảo `Z[i]` không bao giờ vượt quá `|P|`.",
+      "solDigest": "eb78197aae499c94",
+      "hasCloudCode": true
+    },
+    "B92_03": {
+      "code": "B92_03",
+      "alias": "ZPERIOD",
+      "lessonNum": 92,
+      "lessonId": "L92",
+      "chapterNum": 11,
+      "chapterId": "CH11",
+      "order": 3,
+      "name": "Liệt kê mọi độ dài chu kỳ của xâu (Finding Periods)",
+      "rating": 1630,
+      "tier": "★★★★★ Khó",
+      "tierClass": "tier-hard",
+      "points": 73,
+      "testCount": 20,
+      "tags": [
+        "Z-Function",
+        "Chu kỳ xâu",
+        "CSES"
+      ],
+      "timeLimit": "1.0 giây",
+      "memoryLimit": "256 MB",
+      "shortDesc": "Cho xâu S độ dài N ≤ 2·10^5. Chu kỳ p (1 ≤ p ≤ N) thỏa S là tiền tố của xâu lặp vô hạn S[0..p-1]. Đếm số lượng chu kỳ và tính tổng tất cả các độ dài chu kỳ.",
+      "statementHtml": "<p>Cho xâu $S$ độ dài $N$ ($1 \\le N \\le 2 \\cdot 10^5$) chỉ gồm chữ cái thường. Một số nguyên dương $p \\in [1, N]$ gọi là <strong>chu kỳ</strong> của $S$ nếu $S[i] = S[i \\bmod p]$ với mọi $0 \\le i < N$ (tức $S$ là tiền tố của xâu lặp lại vô hạn tiền tố độ dài $p$).</p><p>Hãy in ra số lượng các chu kỳ $p$ hợp lệ và tổng tất cả các độ dài chu kỳ đó.</p>",
+      "inputHtml": "<ul><li>Dòng duy nhất: xâu $S$ ($1 \\le |S| \\le 2 \\cdot 10^5$).</li></ul>",
+      "outputHtml": "<p>Một dòng gồm hai số nguyên: số lượng chu kỳ và tổng độ dài các chu kỳ.</p>",
+      "subtasksTable": [
+        {
+          "sub": "Subtask 1",
+          "pct": "30% (6 test)",
+          "limit": "$|S| \\le 2000$."
+        },
+        {
+          "sub": "Subtask 2",
+          "pct": "30% (6 test)",
+          "limit": "$|S| \\le 30000$."
+        },
+        {
+          "sub": "Subtask 3",
+          "pct": "40% (8 test)",
+          "limit": "$|S| \\le 2 \\cdot 10^5$."
+        }
+      ],
+      "samples": [
+        {
+          "inp": "abcabca",
+          "out": "3 16"
+        }
+      ],
+      "sampleNoteHtml": "<p>Các chu kỳ hợp lệ là `3`, `6`, `7`: có $3$ chu kỳ và tổng $3+6+7=16$.</p>",
+      "subtaskHints": [
+        "Điều kiện cần và đủ để $p < N$ là chu kỳ của $S$ cực kỳ đơn giản với hàm $Z$: `p + Z[p] == N`! Và $p = N$ luôn là một chu kỳ."
+      ],
+      "trapNote": "Dùng `long long` cho tổng độ dài chu kỳ (với xâu toàn `a`, tổng bằng $N(N+1)/2$).",
+      "solDigest": "a03005305cc45d37",
+      "hasCloudCode": true
+    },
+    "B92_04": {
+      "code": "B92_04",
+      "alias": "ZPASSWORD",
+      "lessonNum": 92,
+      "lessonId": "L92",
+      "chapterNum": 11,
+      "chapterId": "CH11",
+      "order": 4,
+      "name": "Mật khẩu ẩn — Biên xuất hiện ở phần giữa xâu",
+      "rating": 1680,
+      "tier": "★★★★★ Khó",
+      "tierClass": "tier-hard",
+      "points": 78,
+      "testCount": 20,
+      "tags": [
+        "Z-Function",
+        "Border",
+        "Codeforces"
+      ],
+      "timeLimit": "1.0 giây",
+      "memoryLimit": "256 MB",
+      "shortDesc": "Cho xâu S độ dài N ≤ 2·10^5. Tìm xâu con T dài nhất vừa là tiền tố, vừa là hậu tố, vừa xuất hiện ở phần giữa S (không chạm đầu hay cuối). Nếu không có in NONE.",
+      "statementHtml": "<p>Cho xâu $S$ độ dài $N$ ($1 \\le N \\le 2 \\cdot 10^5$) chỉ gồm chữ cái thường. Tìm xâu $T$ không rỗng có <strong>độ dài lớn nhất</strong> thỏa mãn đồng thời 3 điều kiện:</p><ul><li>$T$ là tiền tố của $S$;</li><li>$T$ là hậu tố của $S$;</li><li>$T$ xuất hiện ít nhất một lần ở phần giữa của $S$ (tức tại chỉ số bắt đầu $i$ với $0 < i$ và $i + |T| < N$).</li></ul><p>In ra xâu $T$ tìm được (hoặc <code>NONE</code> nếu không tồn tại).</p>",
+      "inputHtml": "<ul><li>Dòng duy nhất: xâu $S$ ($1 \\le |S| \\le 2 \\cdot 10^5$).</li></ul>",
+      "outputHtml": "<p>Xâu $T$ dài nhất thỏa mãn, hoặc <code>NONE</code>.</p>",
+      "subtasksTable": [
+        {
+          "sub": "Subtask 1",
+          "pct": "30% (6 test)",
+          "limit": "$|S| \\le 2000$."
+        },
+        {
+          "sub": "Subtask 2",
+          "pct": "30% (6 test)",
+          "limit": "$|S| \\le 30000$."
+        },
+        {
+          "sub": "Subtask 3",
+          "pct": "40% (8 test)",
+          "limit": "$|S| \\le 2 \\cdot 10^5$."
+        }
+      ],
+      "samples": [
+        {
+          "inp": "fixprefixsuffix",
+          "out": "fix"
+        },
+        {
+          "inp": "abcdabc",
+          "out": "NONE"
+        }
+      ],
+      "sampleNoteHtml": "<p>`fix` là tiền tố, hậu tố và xuất hiện ở giữa (`pre`+`fix`+`suf`). Với `abcdabc`, `abc` chỉ xuất hiện ở đầu và cuối.</p>",
+      "subtaskHints": [
+        "Duyệt $i$ từ $1$ đến $N-1$ giữ biến `maxZ` là giá trị $Z$ lớn nhất ở các vị trí đứng TRƯỚC $i$: nếu `i + Z[i] == N` (hậu tố khớp tiền tố độ dài `len = N - i`) VÀ `maxZ >= len`, thì `len` chính là đáp án lớn nhất vì $i$ đang tăng (tức `len` đang giảm)!"
+      ],
+      "trapNote": "Cập nhật `maxZ = max(maxZ, z[i])` SAU khi kiểm tra điều kiện `i + z[i] == n && maxZ >= n - i` để không tự tính chính hậu tố ở vị trí $i$ là lần xuất hiện ở giữa!",
+      "solDigest": "8b1193cd71df8741",
+      "hasCloudCode": true
+    },
+    "B92_05": {
+      "code": "B92_05",
+      "alias": "ZPOWER",
+      "lessonNum": 92,
+      "lessonId": "L92",
+      "chapterNum": 11,
+      "chapterId": "CH11",
+      "order": 5,
+      "name": "Nén xâu thành lũy thừa lặp cực đại T^k",
+      "rating": 1720,
+      "tier": "★★★★★ Khó",
+      "tierClass": "tier-hard",
+      "points": 82,
+      "testCount": 20,
+      "tags": [
+        "Z-Function",
+        "Chu kỳ",
+        "Nén xâu"
+      ],
+      "timeLimit": "1.0 giây",
+      "memoryLimit": "256 MB",
+      "shortDesc": "Cho Q ≤ 50 xâu (tổng độ dài ≤ 2·10^5). Với mỗi xâu S, tìm số nguyên dương k lớn nhất sao cho S = T + T + ... + T (k lần ghép của một xâu T).",
+      "statementHtml": "<p>Cho $Q$ xâu ký tự ($1 \\le Q \\le 50$, tổng độ dài tất cả các xâu không vượt quá $2 \\cdot 10^5$). Với mỗi xâu $S$, hãy tìm số mũ lặp $k$ <strong>lớn nhất</strong> sao cho tồn tại xâu $T$ thỏa mãn $S = \\underbrace{T + T + \\dots + T}_{k \\text{ lần}}$.</p>",
+      "inputHtml": "<ul><li>Dòng 1: số nguyên dương $Q$.</li><li>$Q$ dòng tiếp theo: mỗi dòng một xâu $S_i$.</li></ul>",
+      "outputHtml": "<p>Gồm $Q$ dòng, mỗi dòng là số mũ $k$ lớn nhất tương ứng.</p>",
+      "subtasksTable": [
+        {
+          "sub": "Subtask 1",
+          "pct": "30% (6 test)",
+          "limit": "Tổng độ dài $\\le 2000$."
+        },
+        {
+          "sub": "Subtask 2",
+          "pct": "30% (6 test)",
+          "limit": "Tổng độ dài $\\le 30000$."
+        },
+        {
+          "sub": "Subtask 3",
+          "pct": "40% (8 test)",
+          "limit": "Tổng độ dài $\\le 2 \\cdot 10^5$."
+        }
+      ],
+      "samples": [
+        {
+          "inp": "3\nabcd\naaaa\nababab",
+          "out": "1\n4\n3"
+        }
+      ],
+      "sampleNoteHtml": "<p>`abcd` = `(abcd)^1`, `aaaa` = `a^4`, `ababab` = `(ab)^3`.</p>",
+      "subtaskHints": [
+        "Với mỗi xâu $S$ độ dài $n$, tính hàm $Z$ rồi tìm vị trí $p$ nhỏ nhất ($1 \\le p < n$) sao cho `n % p == 0 && p + z[p] == n`: khi đó đáp án là `n / p`, còn nếu không có thì là `1`!"
+      ],
+      "trapNote": "Dừng vòng lặp ngay tại $p$ nhỏ nhất thỏa mãn vì $p$ nhỏ nhất sẽ cho $k = n / p$ lớn nhất.",
+      "solDigest": "cf32940d7a355c91",
+      "hasCloudCode": true
+    },
+    "B92_06": {
+      "code": "B92_06",
+      "alias": "ZSIMILARITY",
+      "lessonNum": 92,
+      "lessonId": "L92",
+      "chapterNum": 11,
+      "chapterId": "CH11",
+      "order": 6,
+      "name": "Tổng độ tương đồng của xâu với mọi hậu tố (String Similarity)",
+      "rating": 1760,
+      "tier": "👑 Chuyên sâu",
+      "tierClass": "tier-expert",
+      "points": 86,
+      "testCount": 20,
+      "tags": [
+        "Z-Function",
+        "Hậu tố",
+        "LCP"
+      ],
+      "timeLimit": "1.0 giây",
+      "memoryLimit": "256 MB",
+      "shortDesc": "Độ tương đồng của 2 xâu là độ dài tiền tố chung dài nhất (LCP). Cho Q ≤ 20 xâu (tổng độ dài ≤ 2·10^5), tính tổng độ tương đồng của mỗi xâu S với tất cả N hậu tố của nó.",
+      "statementHtml": "<p>Độ tương đồng giữa hai xâu $A$ và $B$ được định nghĩa là độ dài tiền tố chung dài nhất (LCP) của chúng. Cho $Q$ xâu ($1 \\le Q \\le 20$, tổng độ dài $\\le 2 \\cdot 10^5$). Với mỗi xâu $S$ độ dài $N$, hãy tính tổng độ tương đồng giữa $S$ và tất cả $N$ hậu tố không rỗng $S[0..N-1], S[1..N-1], \\dots, S[N-1..N-1]$.</p>",
+      "inputHtml": "<ul><li>Dòng 1: số nguyên dương $Q$.</li><li>$Q$ dòng tiếp theo: mỗi dòng một xâu $S_i$.</li></ul>",
+      "outputHtml": "<p>Gồm $Q$ dòng, mỗi dòng là tổng độ tương đồng tương ứng.</p>",
+      "subtasksTable": [
+        {
+          "sub": "Subtask 1",
+          "pct": "30% (6 test)",
+          "limit": "Tổng độ dài $\\le 2000$."
+        },
+        {
+          "sub": "Subtask 2",
+          "pct": "30% (6 test)",
+          "limit": "Tổng độ dài $\\le 30000$."
+        },
+        {
+          "sub": "Subtask 3",
+          "pct": "40% (8 test)",
+          "limit": "Tổng độ dài $\\le 2 \\cdot 10^5$."
+        }
+      ],
+      "samples": [
+        {
+          "inp": "2\nababaa\naa",
+          "out": "11\n3"
+        }
+      ],
+      "sampleNoteHtml": "<p>Với `ababaa`: các hậu tố có LCP lần lượt là `6, 0, 3, 0, 1, 1` $\\Rightarrow$ tổng $11$. Với `aa`: `2 + 1 = 3`.</p>",
+      "subtaskHints": [
+        "Hậu tố đầu tiên chính là $S$ có LCP bằng $N$; các hậu tố $i = 1..N-1$ có LCP chính là $Z[i]$! Đáp án đơn giản là $N + \\sum_{i=1}^{N-1} Z[i]$."
+      ],
+      "trapNote": "Đừng quên cộng thêm $N$ (cho hậu tố tại vị trí $0$) và dùng `long long`!",
+      "solDigest": "83909722b284b69c",
+      "hasCloudCode": true
+    },
+    "B92_07": {
+      "code": "B92_07",
+      "alias": "ZMISMATCH1",
+      "lessonNum": 92,
+      "lessonId": "L92",
+      "chapterNum": 11,
+      "chapterId": "CH11",
+      "order": 7,
+      "name": "Tìm khớp xâu mẫu cho phép sai khác tối đa 1 ký tự",
+      "rating": 1810,
+      "tier": "👑 Chuyên sâu",
+      "tierClass": "tier-expert",
+      "points": 91,
+      "testCount": 20,
+      "tags": [
+        "Z-Function",
+        "Khớp mờ",
+        "Xuôi và Ngược"
+      ],
+      "timeLimit": "1.0 giây",
+      "memoryLimit": "256 MB",
+      "shortDesc": "Cho văn bản S và xâu mẫu P (|S|, |P| ≤ 2·10^5). Đếm số vị trí bắt đầu trong S mà đoạn con độ dài |P| khác P ở tối đa 1 vị trí ký tự.",
+      "statementHtml": "<p>Cho xâu văn bản $S$ và xâu mẫu $P$ ($1 \\le |P| \\le |S| \\le 2 \\cdot 10^5$) chỉ gồm chữ cái thường. Một xâu con liên tiếp độ dài $|P|$ của $S$ gọi là <strong>gần khớp</strong> với $P$ nếu nó khác $P$ ở <strong>tối đa $1$ vị trí</strong>.</p><p>Đếm số lượng vị trí bắt đầu trong $S$ tạo ra xâu con gần khớp với $P$.</p>",
+      "inputHtml": "<ul><li>Dòng 1: xâu $S$.</li><li>Dòng 2: xâu mẫu $P$.</li></ul>",
+      "outputHtml": "<p>Một số nguyên duy nhất là số vị trí gần khớp.</p>",
+      "subtasksTable": [
+        {
+          "sub": "Subtask 1",
+          "pct": "30% (6 test)",
+          "limit": "$|S| \\le 2000$."
+        },
+        {
+          "sub": "Subtask 2",
+          "pct": "30% (6 test)",
+          "limit": "$|S| \\le 30000$."
+        },
+        {
+          "sub": "Subtask 3",
+          "pct": "40% (8 test)",
+          "limit": "$|S| \\le 2 \\cdot 10^5$."
+        }
+      ],
+      "samples": [
+        {
+          "inp": "abacaba\naba",
+          "out": "3"
+        }
+      ],
+      "sampleNoteHtml": "<p>Các đoạn dài 3 của `abacaba`: `aba` (0 sai), `bac` (3 sai), `aca` (1 sai), `cab` (3 sai), `aba` (0 sai) $\\Rightarrow$ có 3 vị trí (`0, 2, 4`).</p>",
+      "subtaskHints": [
+        "Tính hàm $Z$ xuôi `z1` trên `P + \"#\" + S` để biết độ dài tiền tố khớp từ trái, và hàm $Z$ ngược `z2` trên `rev(P) + \"#\" + rev(S)` để biết độ dài hậu tố khớp từ phải! Đoạn `S[i .. i+m-1]` sai tối đa 1 ký tự $\\iff \\text{prefMatch}(i) + \\text{suffMatch}(i) \\ge |P| - 1$!"
+      ],
+      "trapNote": "Cẩn thận khi quy đổi chỉ số trong xâu đảo ngược `rev(S)`: đoạn `[i .. i+m-1]` của $S$ bắt đầu tại chỉ số `n - (i + m)` trong `rev(S)`!",
+      "solDigest": "ef70ca9664f45e33",
+      "hasCloudCode": true
+    },
+    "B92_08": {
+      "code": "B92_08",
+      "alias": "ZMINMERGE",
+      "lessonNum": 92,
+      "lessonId": "L92",
+      "chapterNum": 11,
+      "chapterId": "CH11",
+      "order": 8,
+      "name": "Xâu ngắn nhất chứa cả ba xâu A, B, C làm xâu con",
+      "rating": 1860,
+      "tier": "👑 Chuyên sâu",
+      "tierClass": "tier-expert",
+      "points": 96,
+      "testCount": 20,
+      "tags": [
+        "Z-Function",
+        "Chồng lấp xâu",
+        "Hoán vị"
+      ],
+      "timeLimit": "1.0 giây",
+      "memoryLimit": "256 MB",
+      "shortDesc": "Cho 3 xâu A, B, C (mỗi xâu dài ≤ 10^5). Tìm độ dài ngắn nhất của một xâu chứa cả A, B và C làm xâu con liên tiếp.",
+      "statementHtml": "<p>Cho ba xâu ký tự $A, B, C$ chỉ gồm chữ cái thường ($1 \\le |A|, |B|, |C| \\le 10^5$). Hãy tìm độ dài <strong>ngắn nhất</strong> của một xâu $W$ sao cho cả $A$, $B$ và $C$ đều là xâu con liên tiếp của $W$.</p>",
+      "inputHtml": "<ul><li>Gồm 3 dòng lần lượt chứa các xâu $A, B, C$.</li></ul>",
+      "outputHtml": "<p>Một số nguyên duy nhất là độ dài ngắn nhất của xâu $W$.</p>",
+      "subtasksTable": [
+        {
+          "sub": "Subtask 1",
+          "pct": "30% (6 test)",
+          "limit": "$|A|, |B|, |C| \\le 200$."
+        },
+        {
+          "sub": "Subtask 2",
+          "pct": "30% (6 test)",
+          "limit": "$|A|, |B|, |C| \\le 10000$."
+        },
+        {
+          "sub": "Subtask 3",
+          "pct": "40% (8 test)",
+          "limit": "$|A|, |B|, |C| \\le 10^5$."
+        }
+      ],
+      "samples": [
+        {
+          "inp": "abac\ncaba\nbacx",
+          "out": "6"
+        }
+      ],
+      "sampleNoteHtml": "<p>Xâu ngắn nhất là `cabacx` (độ dài $6$), chứa cả `caba`, `abac` và `bacx`.</p>",
+      "subtaskHints": [
+        "Thử tất cả $3! = 6$ thứ tự ghép 3 xâu! Với mỗi cặp ghép $X$ theo sau bởi $Y$, dùng hàm $Z$ trên `Y + \"#\" + X`: nếu tồn tại vị trí $i > |Y|$ có `Z[i] == |Y|` thì $Y$ đã nằm gọn trong $X$; ngược lại tìm độ dài chồng lấp lớn nhất $i + Z[i] == |T|$ rồi nối phần dư của $Y$!"
+      ],
+      "trapNote": "PHẢI xử lý trường hợp $Y$ nằm trọn bên trong $X$ (trả về nguyên $X$ mà không nối thêm gì) — thiếu bước này sẽ sai ngay với `cabac` chứa `abac`!",
+      "solDigest": "a95bac14ed625a5f",
+      "hasCloudCode": true
+    },
+    "B92_09": {
+      "code": "B92_09",
+      "alias": "ZPREFGEK",
+      "lessonNum": 92,
+      "lessonId": "L92",
+      "chapterNum": 11,
+      "chapterId": "CH11",
+      "order": 9,
+      "name": "Tiền tố dài nhất xuất hiện ít nhất K lần trong xâu",
+      "rating": 1900,
+      "tier": "👑 Chuyên sâu",
+      "tierClass": "tier-expert",
+      "points": 100,
+      "testCount": 20,
+      "tags": [
+        "Z-Function",
+        "Mảng cộng dồn",
+        "Tần suất"
+      ],
+      "timeLimit": "1.0 giây",
+      "memoryLimit": "256 MB",
+      "shortDesc": "Cho xâu S độ dài N ≤ 2·10^5 và số nguyên dương K. Tìm độ dài lớn nhất của một tiền tố xuất hiện ít nhất K lần trong S (in 0 nếu không có).",
+      "statementHtml": "<p>Cho xâu $S$ độ dài $N$ ($1 \\le N \\le 2 \\cdot 10^5$) chỉ gồm chữ cái thường và số nguyên dương $K$ ($1 \\le K \\le N$). Tìm độ dài $L$ <strong>lớn nhất</strong> sao cho tiền tố $S[0..L-1]$ xuất hiện ít nhất $K$ lần trong $S$ (được phép chồng lấp). Nếu không có tiền tố nào thỏa mãn, in <code>0</code>.</p>",
+      "inputHtml": "<ul><li>Dòng 1: số nguyên dương $K$.</li><li>Dòng 2: xâu $S$.</li></ul>",
+      "outputHtml": "<p>Một số nguyên duy nhất là độ dài $L$ lớn nhất tìm được.</p>",
+      "subtasksTable": [
+        {
+          "sub": "Subtask 1",
+          "pct": "30% (6 test)",
+          "limit": "$|S| \\le 2000$."
+        },
+        {
+          "sub": "Subtask 2",
+          "pct": "30% (6 test)",
+          "limit": "$|S| \\le 30000$."
+        },
+        {
+          "sub": "Subtask 3",
+          "pct": "40% (8 test)",
+          "limit": "$|S| \\le 2 \\cdot 10^5$."
+        }
+      ],
+      "samples": [
+        {
+          "inp": "3\nababababa",
+          "out": "5"
+        }
+      ],
+      "sampleNoteHtml": "<p>Tiền tố `ababa` (độ dài 5) xuất hiện 3 lần tại các vị trí `0, 2, 4`, còn độ dài 6 chỉ xuất hiện 2 lần.</p>",
+      "subtaskHints": [
+        "Mỗi vị trí $i$ có `Z[i] = v` đóng góp `+1` lần xuất hiện cho TẤT CẢ các tiền tố có độ dài $1, 2, \\dots, v$! Do đó chỉ cần đếm tần suất `freq[z[i]]++` (nhớ `z[0] = N`), rồi cộng dồn hậu tố `cnt[len] = cnt[len + 1] + freq[len]` từ $N$ xuống $1$!"
+      ],
+      "trapNote": "Đặt `z[0] = n` (toàn bộ xâu là tiền tố dài $n$ xuất hiện tại vị trí 0) để không bị thiếu đúng 1 lần đếm cho mọi tiền tố!",
+      "solDigest": "46261124d7586706",
+      "hasCloudCode": true
+    },
+    "B92_10": {
+      "code": "B92_10",
+      "alias": "ZROTCOMPARE",
+      "lessonNum": 92,
+      "lessonId": "L92",
+      "chapterNum": 11,
+      "chapterId": "CH11",
+      "order": 10,
+      "name": "Phân loại tất cả phép xoay vòng so với xâu gốc bằng hàm Z",
+      "rating": 1950,
+      "tier": "👑 Chuyên sâu",
+      "tierClass": "tier-expert",
+      "points": 100,
+      "testCount": 20,
+      "tags": [
+        "Z-Function",
+        "Xoay vòng",
+        "Thứ tự từ điển"
+      ],
+      "timeLimit": "1.0 giây",
+      "memoryLimit": "256 MB",
+      "shortDesc": "Cho xâu S độ dài N ≤ 2·10^5. Xét N phép xoay vòng (k = 0..N-1). Đếm số phép xoay vòng nhỏ hơn, bằng, và lớn hơn S theo thứ tự từ điển.",
+      "statementHtml": "<p>Cho xâu $S$ độ dài $N$ ($1 \\le N \\le 2 \\cdot 10^5$) chỉ gồm chữ cái thường. Xét $N$ phép dịch trái vòng $S_0, S_1, \\dots, S_{N-1}$, trong đó $S_k$ là xâu thu được sau khi chuyển $k$ ký tự đầu của $S$ ra cuối xâu.</p><p>Hãy đếm lần lượt ba số: số phép xoay vòng có thứ tự từ điển <strong>nhỏ hơn</strong> $S$, <strong>bằng</strong> $S$, và <strong>lớn hơn</strong> $S$.</p>",
+      "inputHtml": "<ul><li>Dòng duy nhất: xâu $S$ ($1 \\le |S| \\le 2 \\cdot 10^5$).</li></ul>",
+      "outputHtml": "<p>Một dòng gồm ba số nguyên: số phép nhỏ hơn, số phép bằng, và số phép lớn hơn $S$.</p>",
+      "subtasksTable": [
+        {
+          "sub": "Subtask 1",
+          "pct": "30% (6 test)",
+          "limit": "$|S| \\le 2000$."
+        },
+        {
+          "sub": "Subtask 2",
+          "pct": "30% (6 test)",
+          "limit": "$|S| \\le 30000$."
+        },
+        {
+          "sub": "Subtask 3",
+          "pct": "40% (8 test)",
+          "limit": "$|S| \\le 2 \\cdot 10^5$."
+        }
+      ],
+      "samples": [
+        {
+          "inp": "baba",
+          "out": "2 2 0"
+        }
+      ],
+      "sampleNoteHtml": "<p>4 phép xoay vòng: `baba` (=), `abab` (<), `baba` (=), `abab` (<) $\\Rightarrow$ `2 2 0`.</p>",
+      "subtaskHints": [
+        "Tính hàm $Z$ trên xâu nhân đôi `T = S + S`. Với mỗi phép xoay bắt đầu tại $k \\in [0..N-1]$, độ dài LCP với $S$ là `len = min(N, Z[k])` (với `Z[0] = N`): nếu `len == N` thì bằng nhau, ngược lại chỉ cần so sánh đúng 1 cặp ký tự đầu tiên khác nhau `T[k + len]` với `T[len]` trong $O(1)$!"
+      ],
+      "trapNote": "Chú ý đặt `Z[0] = N` (hoặc tính riêng `k = 0` luôn thuộc nhóm bằng `eq = 1`, vòng lặp chạy $k = 1..N-1$).",
+      "solDigest": "2cb1cb6867d938c6",
+      "hasCloudCode": true
+    },
+    "B93_01": {
+      "code": "B93_01",
+      "alias": "HASHEQ",
+      "lessonNum": 93,
+      "lessonId": "L93",
+      "chapterNum": 11,
+      "chapterId": "CH11",
+      "order": 1,
+      "name": "So sánh bằng nhau hai đoạn xâu trong O(1) (Double Hash)",
+      "rating": 1600,
+      "tier": "★★★★★ Khó",
+      "tierClass": "tier-hard",
+      "points": 70,
+      "testCount": 20,
+      "tags": [
+        "Rolling Hash",
+        "Double Mod",
+        "O(1)"
+      ],
+      "timeLimit": "1.0 giây",
+      "memoryLimit": "256 MB",
+      "shortDesc": "Cho xâu S dài N ≤ 2·10^5 và Q ≤ 10^5 truy vấn (l1, r1, l2, r2). Kiểm tra hai đoạn xâu S[l1..r1] và S[l2..r2] có giống hệt nhau không (YES/NO).",
+      "statementHtml": "<p>Cho xâu $S$ độ dài $N$ ($1 \\le N \\le 2 \\cdot 10^5$, đánh chỉ số từ $1$) chỉ gồm chữ cái Latin thường và $Q$ truy vấn ($1 \\le Q \\le 10^5$). Mỗi truy vấn cho bốn chỉ số $l_1, r_1, l_2, r_2$ ($1 \\le l_1 \\le r_1 \\le N$, $1 \\le l_2 \\le r_2 \\le N$), hãy kiểm tra xem đoạn xâu $S[l_1..r_1]$ có hoàn toàn giống với $S[l_2..r_2]$ hay không.</p>",
+      "inputHtml": "<ul><li>Dòng 1: xâu $S$.</li><li>Dòng 2: số nguyên dương $Q$.</li><li>$Q$ dòng tiếp theo: bốn số nguyên $l_1, r_1, l_2, r_2$.</li></ul>",
+      "outputHtml": "<p>Gồm $Q$ dòng, mỗi dòng in <code>YES</code> hoặc <code>NO</code>.</p>",
+      "subtasksTable": [
+        {
+          "sub": "Subtask 1",
+          "pct": "30% (6 test)",
+          "limit": "$N, Q \\le 2000$."
+        },
+        {
+          "sub": "Subtask 2",
+          "pct": "30% (6 test)",
+          "limit": "$N, Q \\le 30000$."
+        },
+        {
+          "sub": "Subtask 3",
+          "pct": "40% (8 test)",
+          "limit": "$N \\le 2 \\cdot 10^5, Q \\le 10^5$."
+        }
+      ],
+      "samples": [
+        {
+          "inp": "abacaba\n3\n1 3 5 7\n1 4 4 7\n2 3 6 7",
+          "out": "YES\nNO\nYES"
+        }
+      ],
+      "sampleNoteHtml": "<p>`S[1..3] = S[5..7] = \"aba\"` (YES); `S[1..4] = \"abac\" != \"caba\"` (NO); `S[2..3] = S[6..7] = \"ba\"` (YES).</p>",
+      "subtaskHints": [
+        "Dùng <strong>Double Rolling Hash</strong> với hai modulo nguyên tố độc lập ($10^9+7$ và $10^9+9$) và hai cơ số khác nhau (`311, 317`) để xác suất va chạm gần như bằng $0$. Hash đoạn $[l, r]$ bằng `(h[r] - h[l-1] * pow[r-l+1]) mod M` trong $O(1)$!"
+      ],
+      "trapNote": "Kiểm tra trước độ dài `r1 - l1 != r2 - l2` thì in ngay `NO`, và luôn cộng `+ MOD` trước khi `% MOD` khi trừ hash!",
+      "solDigest": "a6076849f072e53e",
+      "hasCloudCode": true
+    },
+    "B93_02": {
+      "code": "B93_02",
+      "alias": "HASHLCP",
+      "lessonNum": 93,
+      "lessonId": "L93",
+      "chapterNum": 11,
+      "chapterId": "CH11",
+      "order": 2,
+      "name": "So sánh thứ tự từ điển hai đoạn xâu bằng Hash + Nhị phân",
+      "rating": 1650,
+      "tier": "★★★★★ Khó",
+      "tierClass": "tier-hard",
+      "points": 75,
+      "testCount": 20,
+      "tags": [
+        "Rolling Hash",
+        "Tìm kiếm nhị phân",
+        "LCP"
+      ],
+      "timeLimit": "1.0 giây",
+      "memoryLimit": "256 MB",
+      "shortDesc": "Cho xâu S dài N ≤ 10^5 và Q ≤ 10^5 truy vấn so sánh thứ tự từ điển giữa S[l1..r1] và S[l2..r2]. In <, =, hoặc >.",
+      "statementHtml": "<p>Cho xâu $S$ độ dài $N$ ($1 \\le N \\le 10^5$, đánh chỉ số từ $1$) chỉ gồm chữ cái thường và $Q$ truy vấn ($1 \\le Q \\le 10^5$). Mỗi truy vấn cho hai đoạn xâu $S[l_1..r_1]$ và $S[l_2..r_2]$, hãy so sánh chúng theo <strong>thứ tự từ điển</strong> và in ra <code>&lt;</code>, <code>=</code> hoặc <code>&gt;</code>.</p>",
+      "inputHtml": "<ul><li>Dòng 1: xâu $S$.</li><li>Dòng 2: số nguyên dương $Q$.</li><li>$Q$ dòng tiếp theo: bốn số $l_1, r_1, l_2, r_2$.</li></ul>",
+      "outputHtml": "<p>Gồm $Q$ dòng, mỗi dòng in một ký tự <code>&lt;</code>, <code>=</code> hoặc <code>&gt;</code>.</p>",
+      "subtasksTable": [
+        {
+          "sub": "Subtask 1",
+          "pct": "30% (6 test)",
+          "limit": "$N, Q \\le 2000$."
+        },
+        {
+          "sub": "Subtask 2",
+          "pct": "30% (6 test)",
+          "limit": "$N, Q \\le 30000$."
+        },
+        {
+          "sub": "Subtask 3",
+          "pct": "40% (8 test)",
+          "limit": "$N, Q \\le 10^5$."
+        }
+      ],
+      "samples": [
+        {
+          "inp": "abacaba\n3\n1 3 5 7\n1 4 5 7\n2 4 1 3",
+          "out": "=\n>\n>"
+        }
+      ],
+      "sampleNoteHtml": "<p>`\"aba\" == \"aba\"`, `\"abac\" > \"aba\"` (dài hơn), `\"bac\" > \"aba\"`.</p>",
+      "subtaskHints": [
+        "Chặt nhị phân độ dài tiền tố chung dài nhất $k \\in [0, \\min(len_1, len_2)]$ bằng hàm kiểm tra bằng nhau $O(1)$ từ Double Hash! Nếu $k == \\min(len_1, len_2)$ thì so sánh độ dài hai đoạn, ngược lại so sánh đúng cặp ký tự `S[l1 + k]` và `S[l2 + k]`!"
+      ],
+      "trapNote": "Mỗi truy vấn chỉ tốn $O(\\log N)$, nên $Q = 10^5$ chạy mượt dưới 100ms!",
+      "solDigest": "3cb5b344dc588a5c",
+      "hasCloudCode": true
+    },
+    "B93_03": {
+      "code": "B93_03",
+      "alias": "XAUCONPT",
+      "sourceExam": "Đề HSG Tin học THPT tỉnh Phú Thọ · Bài 3 (Xâu con lặp dài nhất)",
+      "lessonNum": 93,
+      "lessonId": "L93",
+      "chapterNum": 11,
+      "chapterId": "CH11",
+      "order": 3,
+      "name": "Xâu con liên tiếp dài nhất xuất hiện ít nhất 2 lần",
+      "rating": 1700,
+      "tier": "★★★★★ Khó",
+      "tierClass": "tier-hard",
+      "points": 80,
+      "testCount": 20,
+      "tags": [
+        "Rolling Hash",
+        "Tìm kiếm nhị phân",
+        "HSG Tỉnh"
+      ],
+      "timeLimit": "1.0 giây",
+      "memoryLimit": "256 MB",
+      "shortDesc": "Cho xâu S độ dài N ≤ 10^5. Tìm độ dài lớn nhất của một xâu con liên tiếp xuất hiện ít nhất 2 lần trong S (được phép chồng lấp lên nhau).",
+      "statementHtml": "<p>Cho xâu $S$ độ dài $N$ ($1 \\le N \\le 10^5$) chỉ gồm các chữ cái Latin thường. Hãy tìm độ dài <strong>lớn nhất</strong> của một xâu con liên tiếp xuất hiện ở ít nhất $2$ vị trí bắt đầu khác nhau trong $S$ (các lần xuất hiện có thể chồng lấp lên nhau).</p><p>Nếu không có xâu con nào xuất hiện từ $2$ lần trở lên, in <code>0</code>.</p>",
+      "inputHtml": "<ul><li>Dòng duy nhất: xâu $S$ ($1 \\le |S| \\le 10^5$).</li></ul>",
+      "outputHtml": "<p>Một số nguyên duy nhất là độ dài lớn nhất tìm được.</p>",
+      "subtasksTable": [
+        {
+          "sub": "Subtask 1",
+          "pct": "30% (6 test)",
+          "limit": "$|S| \\le 500$."
+        },
+        {
+          "sub": "Subtask 2",
+          "pct": "30% (6 test)",
+          "limit": "$|S| \\le 15000$."
+        },
+        {
+          "sub": "Subtask 3",
+          "pct": "40% (8 test)",
+          "limit": "$|S| \\le 10^5$."
+        }
+      ],
+      "samples": [
+        {
+          "inp": "ababa",
+          "out": "3"
+        },
+        {
+          "inp": "abcdef",
+          "out": "0"
+        }
+      ],
+      "sampleNoteHtml": "<p>`aba` độ dài 3 xuất hiện tại vị trí 1 và 3 trong `ababa`. Trong `abcdef` không có ký tự nào lặp lại nên kết quả `0`.</p>",
+      "subtaskHints": [
+        "Tính đơn điệu: nếu tồn tại xâu con lặp độ dài $L$ thì cũng tồn tại ở mọi độ dài $< L$! Chặt nhị phân $L \\in [1, N-1]$: gom toàn bộ $N - L + 1$ giá trị Double Hash (gói thành 1 số `uint64_t = (h1 << 32) | h2`), sắp xếp rồi kiểm tra hai phần tử kề nhau bằng nhau trong $O(N \\log^2 N)$!"
+      ],
+      "trapNote": "Dùng `sort` trên `vector<uint64_t>` thay cho `unordered_set` để tránh TLE do hash collision và giải phóng bộ nhớ cực nhanh!",
+      "solDigest": "3db4edeccfcf57d4",
+      "hasCloudCode": true
+    },
+    "B93_04": {
+      "code": "B93_04",
+      "alias": "HASHLCS",
+      "lessonNum": 93,
+      "lessonId": "L93",
+      "chapterNum": 11,
+      "chapterId": "CH11",
+      "order": 4,
+      "name": "Xâu con chung liên tiếp dài nhất của hai xâu",
+      "rating": 1750,
+      "tier": "★★★★★ Khó",
+      "tierClass": "tier-hard",
+      "points": 85,
+      "testCount": 20,
+      "tags": [
+        "Rolling Hash",
+        "Tìm kiếm nhị phân",
+        "Xâu con chung"
+      ],
+      "timeLimit": "1.0 giây",
+      "memoryLimit": "256 MB",
+      "shortDesc": "Cho hai xâu A và B (|A|, |B| ≤ 10^5). Tìm độ dài lớn nhất của một xâu con liên tiếp xuất hiện trong cả A và B.",
+      "statementHtml": "<p>Cho hai xâu $A$ và $B$ ($1 \\le |A|, |B| \\le 10^5$) chỉ gồm chữ cái thường. Hãy tìm độ dài <strong>lớn nhất</strong> của một xâu con liên tiếp xuất hiện trong cả $A$ và $B$.</p>",
+      "inputHtml": "<ul><li>Dòng 1: xâu $A$.</li><li>Dòng 2: xâu $B$.</li></ul>",
+      "outputHtml": "<p>Một số nguyên duy nhất là độ dài xâu con chung liên tiếp dài nhất.</p>",
+      "subtasksTable": [
+        {
+          "sub": "Subtask 1",
+          "pct": "30% (6 test)",
+          "limit": "$|A|, |B| \\le 500$."
+        },
+        {
+          "sub": "Subtask 2",
+          "pct": "30% (6 test)",
+          "limit": "$|A|, |B| \\le 15000$."
+        },
+        {
+          "sub": "Subtask 3",
+          "pct": "40% (8 test)",
+          "limit": "$|A|, |B| \\le 10^5$."
+        }
+      ],
+      "samples": [
+        {
+          "inp": "abcdeab\nxcdeay",
+          "out": "4"
+        }
+      ],
+      "sampleNoteHtml": "<p>Xâu con liên tiếp chung dài nhất là `cdea` (độ dài $4$).</p>",
+      "subtaskHints": [
+        "Chặt nhị phân độ dài $L \\in [1, \\min(|A|, |B|)]$: sinh toàn bộ Double Hash độ dài $L$ của $A$, sắp xếp, rồi dùng `binary_search` kiểm tra xem có hash độ dài $L$ nào của $B$ khớp không!"
+      ],
+      "trapNote": "Dùng `sort` + `binary_search` trên `vector<uint64_t>` cực kỳ ổn định và tiết kiệm bộ nhớ hơn nhiều so với `unordered_set`.",
+      "solDigest": "4eee8330329a1d22",
+      "hasCloudCode": true
+    },
+    "B93_05": {
+      "code": "B93_05",
+      "alias": "HASHPALQ",
+      "lessonNum": 93,
+      "lessonId": "L93",
+      "chapterNum": 11,
+      "chapterId": "CH11",
+      "order": 5,
+      "name": "Truy vấn đối xứng O(1) bằng Hash xuôi và Hash ngược",
+      "rating": 1790,
+      "tier": "👑 Chuyên sâu",
+      "tierClass": "tier-expert",
+      "points": 89,
+      "testCount": 20,
+      "tags": [
+        "Rolling Hash",
+        "Palindrome",
+        "Xuôi và Ngược"
+      ],
+      "timeLimit": "1.0 giây",
+      "memoryLimit": "256 MB",
+      "shortDesc": "Cho xâu S dài N ≤ 2·10^5 và Q ≤ 10^5 truy vấn hỏi S[l..r] có phải xâu đối xứng không, đồng thời đếm tổng số truy vấn trả về YES.",
+      "statementHtml": "<p>Cho xâu $S$ độ dài $N$ ($1 \\le N \\le 2 \\cdot 10^5$, đánh chỉ số từ $1$) và $Q$ truy vấn ($1 \\le Q \\le 10^5$). Mỗi truy vấn cho cặp $(l, r)$ ($1 \\le l \\le r \\le N$), hãy kiểm tra xem xâu con $S[l..r]$ có đối xứng hay không bằng cách so sánh Rolling Hash xuôi và ngược.</p>",
+      "inputHtml": "<ul><li>Dòng 1: xâu $S$.</li><li>Dòng 2: số nguyên dương $Q$.</li><li>$Q$ dòng tiếp theo: hai số nguyên $l, r$.</li></ul>",
+      "outputHtml": "<p>Gồm $Q$ dòng, mỗi dòng in <code>YES</code> hoặc <code>NO</code>.</p>",
+      "subtasksTable": [
+        {
+          "sub": "Subtask 1",
+          "pct": "30% (6 test)",
+          "limit": "$N, Q \\le 2000$."
+        },
+        {
+          "sub": "Subtask 2",
+          "pct": "30% (6 test)",
+          "limit": "$N, Q \\le 30000$."
+        },
+        {
+          "sub": "Subtask 3",
+          "pct": "40% (8 test)",
+          "limit": "$N \\le 2 \\cdot 10^5, Q \\le 10^5$."
+        }
+      ],
+      "samples": [
+        {
+          "inp": "abacdcaba\n3\n1 9\n3 7\n1 4",
+          "out": "YES\nYES\nNO"
+        }
+      ],
+      "sampleNoteHtml": "<p>`S[1..9] = abacdcaba` (`YES`), `S[3..7] = acdca` (`YES`), `S[1..4] = abac` (`NO`).</p>",
+      "subtaskHints": [
+        "Tính bảng Double Hash xuôi `hf` cho $S$ và bảng Double Hash ngược `hr` cho $\\text{rev}(S)$. Đoạn $[l, r]$ của $S$ tương ứng với đoạn $[N - r + 1, N - l + 1]$ trong $\\text{rev}(S)$: đối xứng $\\iff \\text{hf}(l, r) == \\text{hr}(N - r + 1, N - l + 1)$!"
+      ],
+      "trapNote": "Kiểm tra cẩn thận công thức đổi chỉ số 1-indexed sang xâu đảo ngược: `rl = n - r + 1`, `rr = n - l + 1`.",
+      "solDigest": "3075cccd5db36ae0",
+      "hasCloudCode": true
+    },
+    "B93_06": {
+      "code": "B93_06",
+      "alias": "HASHDISTK",
+      "lessonNum": 93,
+      "lessonId": "L93",
+      "chapterNum": 11,
+      "chapterId": "CH11",
+      "order": 6,
+      "name": "Đếm số xâu con phân biệt có độ dài đúng K",
+      "rating": 1830,
+      "tier": "👑 Chuyên sâu",
+      "tierClass": "tier-expert",
+      "points": 93,
+      "testCount": 20,
+      "tags": [
+        "Rolling Hash",
+        "Đếm phân biệt",
+        "Cửa sổ trượt"
+      ],
+      "timeLimit": "1.0 giây",
+      "memoryLimit": "256 MB",
+      "shortDesc": "Cho xâu S dài N ≤ 2·10^5 và số nguyên dương K ≤ N. Đếm số lượng xâu con liên tiếp độ dài K đôi một khác nhau trong S.",
+      "statementHtml": "<p>Cho xâu $S$ độ dài $N$ ($1 \\le K \\le N \\le 2 \\cdot 10^5$) chỉ gồm chữ cái thường. Hãy đếm có bao nhiêu <strong>xâu con liên tiếp độ dài đúng $K$</strong> đôi một khác nhau xuất hiện trong $S$.</p>",
+      "inputHtml": "<ul><li>Dòng 1: hai số nguyên dương $N, K$.</li><li>Dòng 2: xâu $S$ độ dài $N$.</li></ul>",
+      "outputHtml": "<p>Một số nguyên duy nhất là số xâu con độ dài $K$ phân biệt.</p>",
+      "subtasksTable": [
+        {
+          "sub": "Subtask 1",
+          "pct": "30% (6 test)",
+          "limit": "$N \\le 2000$."
+        },
+        {
+          "sub": "Subtask 2",
+          "pct": "30% (6 test)",
+          "limit": "$N \\le 30000$."
+        },
+        {
+          "sub": "Subtask 3",
+          "pct": "40% (8 test)",
+          "limit": "$N \\le 2 \\cdot 10^5$."
+        }
+      ],
+      "samples": [
+        {
+          "inp": "7 3\nabacaba",
+          "out": "4"
+        }
+      ],
+      "sampleNoteHtml": "<p>Các đoạn dài 3: `aba, bac, aca, cab, aba` $\\Rightarrow$ 4 xâu phân biệt.</p>",
+      "subtaskHints": [
+        "Tính Double Hash cho cả $N - K + 1$ cửa sổ độ dài $K$, đưa vào `vector<uint64_t>`, `sort` + `unique` rồi in kích thước!"
+      ],
+      "trapNote": "Dùng Double Hash 64-bit (`(h1 << 32) | h2`) giúp tránh va chạm sinh nhật (Birthday Paradox) khi $N = 2 \\cdot 10^5$!",
+      "solDigest": "f6c7d2609e22ffd6",
+      "hasCloudCode": true
+    },
+    "B93_07": {
+      "code": "B93_07",
+      "alias": "HASHMINROT",
+      "lessonNum": 93,
+      "lessonId": "L93",
+      "chapterNum": 11,
+      "chapterId": "CH11",
+      "order": 7,
+      "name": "Phép xoay vòng nhỏ nhất theo thứ tự từ điển (Minimal Rotation)",
+      "rating": 1870,
+      "tier": "👑 Chuyên sâu",
+      "tierClass": "tier-expert",
+      "points": 97,
+      "testCount": 20,
+      "tags": [
+        "Rolling Hash",
+        "Tìm kiếm nhị phân",
+        "CSES"
+      ],
+      "timeLimit": "1.0 giây",
+      "memoryLimit": "256 MB",
+      "shortDesc": "Cho xâu S độ dài N ≤ 10^5. Trong N phép xoay vòng của S, tìm và in ra xâu có thứ tự từ điển nhỏ nhất.",
+      "statementHtml": "<p>Cho xâu $S$ độ dài $N$ ($1 \\le N \\le 10^5$) chỉ gồm chữ cái thường. Một phép xoay vòng của $S$ thu được bằng cách cắt một tiền tố bất kỳ đưa xuống cuối xâu.</p><p>Tìm xâu có <strong>thứ tự từ điển nhỏ nhất</strong> trong tất cả $N$ phép xoay vòng của $S$.</p>",
+      "inputHtml": "<ul><li>Dòng duy nhất: xâu $S$ ($1 \\le |S| \\le 10^5$).</li></ul>",
+      "outputHtml": "<p>Xâu xoay vòng nhỏ nhất theo thứ tự từ điển.</p>",
+      "subtasksTable": [
+        {
+          "sub": "Subtask 1",
+          "pct": "30% (6 test)",
+          "limit": "$|S| \\le 1000$."
+        },
+        {
+          "sub": "Subtask 2",
+          "pct": "30% (6 test)",
+          "limit": "$|S| \\le 20000$."
+        },
+        {
+          "sub": "Subtask 3",
+          "pct": "40% (8 test)",
+          "limit": "$|S| \\le 10^5$."
+        }
+      ],
+      "samples": [
+        {
+          "inp": "acab",
+          "out": "abac"
+        }
+      ],
+      "sampleNoteHtml": "<p>4 phép xoay vòng: `acab, caba, abac, baca` $\\Rightarrow$ nhỏ nhất là `abac`.</p>",
+      "subtaskHints": [
+        "Nhân đôi xâu `T = S + S` rồi dựng Double Rolling Hash! Duyệt $i = 1..N-1$ so sánh phép xoay `i` với ứng viên tốt nhất `best` bằng Hash + Binary Search tìm LCP trong $O(\\log N)$! Tổng thời gian $O(N \\log N)$ siêu gọn!"
+      ],
+      "trapNote": "Trước khi chặt nhị phân LCP, so sánh ngay ký tự đầu tiên `T[i]` và `T[best]` — nếu khác nhau thì biết kết quả ngay trong $O(1)$, tăng tốc cực lớn!",
+      "solDigest": "9ef03b6eec3867a4",
+      "hasCloudCode": true
+    },
+    "B93_08": {
+      "code": "B93_08",
+      "alias": "HASHGOODSUB",
+      "lessonNum": 93,
+      "lessonId": "L93",
+      "chapterNum": 11,
+      "chapterId": "CH11",
+      "order": 8,
+      "name": "Đếm số xâu con phân biệt chứa tối đa K ký tự xấu",
+      "rating": 1910,
+      "tier": "👑 Chuyên sâu",
+      "tierClass": "tier-expert",
+      "points": 100,
+      "testCount": 20,
+      "tags": [
+        "Rolling Hash",
+        "Đếm phân biệt",
+        "Codeforces"
+      ],
+      "timeLimit": "1.0 giây",
+      "memoryLimit": "256 MB",
+      "shortDesc": "Cho xâu S dài N ≤ 1500, xâu 26 bit đánh dấu chữ cái tốt (1) / xấu (0) và số K. Đếm số xâu con liên tiếp phân biệt chứa không quá K ký tự xấu.",
+      "statementHtml": "<p>Cho xâu $S$ độ dài $N$ ($1 \\le N \\le 1500$) chỉ gồm chữ cái thường <code>a..z</code>, một xâu nhị phân độ dài $26$ đánh dấu từng chữ cái từ <code>a</code> đến <code>z</code> là <strong>tốt</strong> (<code>1</code>) hoặc <strong>xấu</strong> (<code>0</code>), và số nguyên không âm $K$ ($0 \\le K \\le N$).</p><p>Hãy đếm số lượng <strong>xâu con liên tiếp không rỗng phân biệt</strong> của $S$ chứa tối đa $K$ ký tự xấu.</p>",
+      "inputHtml": "<ul><li>Dòng 1: xâu $S$ ($1 \\le |S| \\le 1500$).</li><li>Dòng 2: xâu nhị phân độ dài $26$.</li><li>Dòng 3: số nguyên $K$.</li></ul>",
+      "outputHtml": "<p>Một số nguyên duy nhất là số xâu con phân biệt hợp lệ.</p>",
+      "subtasksTable": [
+        {
+          "sub": "Subtask 1",
+          "pct": "30% (6 test)",
+          "limit": "$|S| \\le 100$."
+        },
+        {
+          "sub": "Subtask 2",
+          "pct": "30% (6 test)",
+          "limit": "$|S| \\le 500$."
+        },
+        {
+          "sub": "Subtask 3",
+          "pct": "40% (8 test)",
+          "limit": "$|S| \\le 1500$."
+        }
+      ],
+      "samples": [
+        {
+          "inp": "ababab\n01000000000000000000000000\n1",
+          "out": "5"
+        }
+      ],
+      "sampleNoteHtml": "<p>Chỉ có `b` là tốt, `a` là xấu. Với $K=1$, 5 xâu hợp lệ phân biệt là: `a, b, ab, ba, bab`.</p>",
+      "subtaskHints": [
+        "Duyệt mọi vị trí bắt đầu $i = 0..N-1$, kéo dài $j$ từ $i$ sang phải đồng thời cập nhật cuốn chiếu hai giá trị hash `(h1, h2)` và đếm số ký tự xấu `bad`: ngay khi `bad > K` thì `break`! Gom tất cả `uint64_t = (h1 << 32) | h2` hợp lệ rồi `sort` + `unique`!"
+      ],
+      "trapNote": "Dùng Double Hash 64-bit và `sort` trên `vector<uint64_t>` cực kỳ nhanh ($\\le 1.1 \\cdot 10^6$ phần tử) và KHÔNG bị hack va chạm như Single Hash 32-bit!",
+      "solDigest": "fe45cbc9d5d2408e",
+      "hasCloudCode": true
+    },
+    "B93_09": {
+      "code": "B93_09",
+      "alias": "HASHPERIODQ",
+      "lessonNum": 93,
+      "lessonId": "L93",
+      "chapterNum": 11,
+      "chapterId": "CH11",
+      "order": 9,
+      "name": "Kiểm tra chu kỳ của đoạn con S[l..r] trong O(1)",
+      "rating": 1950,
+      "tier": "👑 Chuyên sâu",
+      "tierClass": "tier-expert",
+      "points": 100,
+      "testCount": 20,
+      "tags": [
+        "Rolling Hash",
+        "Chu kỳ đoạn",
+        "O(1)"
+      ],
+      "timeLimit": "1.0 giây",
+      "memoryLimit": "256 MB",
+      "shortDesc": "Cho xâu S dài N ≤ 2·10^5 và Q ≤ 10^5 truy vấn (l, r, p): kiểm tra xem đoạn con S[l..r] có nhận p làm chu kỳ (S[i] = S[i+p] với mọi l ≤ i ≤ r-p) hay không.",
+      "statementHtml": "<p>Cho xâu $S$ độ dài $N$ ($1 \\le N \\le 2 \\cdot 10^5$, đánh chỉ số từ $1$) chỉ gồm chữ cái thường và $Q$ truy vấn ($1 \\le Q \\le 10^5$). Mỗi truy vấn cho ba số nguyên $l, r, p$ ($1 \\le l \\le r \\le N$, $1 \\le p \\le r - l + 1$), yêu cầu kiểm tra xem $p$ có phải là một <strong>chu kỳ</strong> của xâu con $S[l..r]$ hay không (tức $S[i] = S[i + p]$ với mọi $l \\le i \\le r - p$).</p>",
+      "inputHtml": "<ul><li>Dòng 1: xâu $S$.</li><li>Dòng 2: số nguyên dương $Q$.</li><li>$Q$ dòng tiếp theo: ba số nguyên $l, r, p$.</li></ul>",
+      "outputHtml": "<p>Gồm $Q$ dòng, mỗi dòng in <code>YES</code> hoặc <code>NO</code>.</p>",
+      "subtasksTable": [
+        {
+          "sub": "Subtask 1",
+          "pct": "30% (6 test)",
+          "limit": "$N, Q \\le 2000$."
+        },
+        {
+          "sub": "Subtask 2",
+          "pct": "30% (6 test)",
+          "limit": "$N, Q \\le 30000$."
+        },
+        {
+          "sub": "Subtask 3",
+          "pct": "40% (8 test)",
+          "limit": "$N \\le 2 \\cdot 10^5, Q \\le 10^5$."
+        }
+      ],
+      "samples": [
+        {
+          "inp": "abcabcabx\n3\n1 8 3\n1 9 3\n4 8 3",
+          "out": "YES\nNO\nYES"
+        }
+      ],
+      "sampleNoteHtml": "<p>`S[1..8] = \"abcabcab\"` có chu kỳ `3` (`YES`); `S[1..9]` hỏng ở `x` (`NO`); `S[4..8] = \"abcab\"` có chu kỳ `3` (`YES`).</p>",
+      "subtaskHints": [
+        "Bổ đề vàng: $p$ là chu kỳ của đoạn $[l, r]$ $\\iff$ tiền tố $S[l .. r - p]$ bằng hệt hậu tố $S[l + p .. r]$! Chỉ cần 1 lần so sánh Double Hash trong $O(1)$!"
+      ],
+      "trapNote": "Khi $p = r - l + 1$ (bằng đúng độ dài đoạn), đoạn rỗng so với đoạn rỗng luôn là `YES`!",
+      "solDigest": "1c18aa71f30a0cdf",
+      "hasCloudCode": true
+    },
+    "B93_10": {
+      "code": "B93_10",
+      "alias": "HASHBITPAL",
+      "lessonNum": 93,
+      "lessonId": "L93",
+      "chapterNum": 11,
+      "chapterId": "CH11",
+      "order": 10,
+      "name": "Kiểm tra đối xứng động khi sửa ký tự (BIT + Rolling Hash)",
+      "rating": 2000,
+      "tier": "👑 Chuyên sâu",
+      "tierClass": "tier-expert",
+      "points": 100,
+      "testCount": 20,
+      "tags": [
+        "Rolling Hash",
+        "Fenwick Tree",
+        "Palindrome động"
+      ],
+      "timeLimit": "1.0 giây",
+      "memoryLimit": "256 MB",
+      "shortDesc": "Cho xâu S dài N ≤ 10^5 và Q ≤ 10^5 truy vấn: đổi S[pos] = c, hoặc kiểm tra đoạn S[l..r] hiện tại có đối xứng không (YES/NO).",
+      "statementHtml": "<p>Cho xâu $S$ độ dài $N$ ($1 \\le N \\le 10^5$, đánh chỉ số từ $1$) chỉ gồm chữ cái thường và $Q$ truy vấn ($1 \\le Q \\le 10^5$):</p><ul><li><code>1 p c</code>: đổi ký tự tại vị trí $p$ thành chữ cái thường $c$.</li><li><code>2 l r</code>: kiểm tra xem đoạn con $S[l..r]$ hiện tại có phải là xâu đối xứng hay không (in <code>YES</code> hoặc <code>NO</code>).</li></ul>",
+      "inputHtml": "<ul><li>Dòng 1: hai số nguyên dương $N, Q$.</li><li>Dòng 2: xâu $S$ độ dài $N$.</li><li>$Q$ dòng tiếp theo: mỗi dòng một truy vấn.</li></ul>",
+      "outputHtml": "<p>Với mỗi truy vấn loại 2, in <code>YES</code> hoặc <code>NO</code> trên một dòng.</p>",
+      "subtasksTable": [
+        {
+          "sub": "Subtask 1",
+          "pct": "30% (6 test)",
+          "limit": "$N, Q \\le 2000$."
+        },
+        {
+          "sub": "Subtask 2",
+          "pct": "30% (6 test)",
+          "limit": "$N, Q \\le 30000$."
+        },
+        {
+          "sub": "Subtask 3",
+          "pct": "40% (8 test)",
+          "limit": "$N, Q \\le 10^5$."
+        }
+      ],
+      "samples": [
+        {
+          "inp": "7 5\nabacaba\n2 1 7\n1 2 d\n2 1 7\n1 6 d\n2 1 7",
+          "out": "YES\nNO\nYES"
+        }
+      ],
+      "sampleNoteHtml": "<p>`abacaba` đối xứng; đổi vị trí 2 thành `d` $\\to$ `adacaba` (NO); đổi vị trí 6 thành `d` $\\to$ `adacada` (YES).</p>",
+      "subtaskHints": [
+        "Biểu diễn đa thức hash theo lũy thừa tăng: $H_{\\text{xuôi}}(l, r) = \\sum_{i=l}^r S[i] \\cdot B^i$ và $H_{\\text{ngược}}(l, r) = \\sum_{i=l}^r S[i] \\cdot B^{N+1-i}$ lưu trên 2 cây Fenwick! Để so sánh hai đoạn mà KHÔNG CẦN chia nghịch đảo: nhân $H_{\\text{xuôi}}(l, r)$ với $B^{N + 1 - r}$ và nhân $H_{\\text{ngược}}(l, r)$ với $B^l$ — hai vế sẽ có cùng hệ số mũ!"
+      ],
+      "trapNote": "Nhân chéo với `powB[N + 1 - r]` và `powB[l]` thay vì chia nghịch đảo vừa gọn vừa nhanh hơn nhiều, dùng 2 modulo để chống va chạm tuyệt đối!",
+      "solDigest": "654c168babeed799",
+      "hasCloudCode": true
+    },
+    "B94_01": {
+      "code": "B94_01",
+      "alias": "TRIEPREFIX",
+      "lessonNum": 94,
+      "lessonId": "L94",
+      "chapterNum": 11,
+      "chapterId": "CH11",
+      "order": 1,
+      "name": "Từ điển Trie đếm số từ bắt đầu bằng tiền tố P",
+      "rating": 1600,
+      "tier": "★★★★★ Khó",
+      "tierClass": "tier-hard",
+      "points": 70,
+      "testCount": 20,
+      "tags": [
+        "Trie",
+        "Đếm tiền tố",
+        "Từ điển"
+      ],
+      "timeLimit": "1.0 giây",
+      "memoryLimit": "256 MB",
+      "shortDesc": "Cho N từ trong từ điển và Q truy vấn (tổng độ dài ≤ 3·10^5). Với mỗi xâu tiền tố P, đếm có bao nhiêu từ trong từ điển bắt đầu bằng P.",
+      "statementHtml": "<p>Cho $N$ xâu ký tự (có thể trùng nhau) trong từ điển và $Q$ truy vấn ($1 \\le N, Q \\le 10^5$, tổng độ dài tất cả xâu trong đầu vào $\\le 3 \\cdot 10^5$, chỉ gồm chữ cái thường <code>a..z</code>).</p><p>Với mỗi xâu truy vấn $P$, hãy đếm số lượng từ trong từ điển nhận $P$ làm tiền tố.</p>",
+      "inputHtml": "<ul><li>Dòng 1: hai số nguyên dương $N, Q$.</li><li>$N$ dòng tiếp theo: các từ trong từ điển.</li><li>$Q$ dòng cuối: các xâu tiền tố $P$.</li></ul>",
+      "outputHtml": "<p>Gồm $Q$ dòng, mỗi dòng là số lượng từ bắt đầu bằng $P$.</p>",
+      "subtasksTable": [
+        {
+          "sub": "Subtask 1",
+          "pct": "30% (6 test)",
+          "limit": "$N, Q \\le 500$."
+        },
+        {
+          "sub": "Subtask 2",
+          "pct": "30% (6 test)",
+          "limit": "Tổng độ dài $\\le 50000$."
+        },
+        {
+          "sub": "Subtask 3",
+          "pct": "40% (8 test)",
+          "limit": "Tổng độ dài $\\le 3 \\cdot 10^5$."
+        }
+      ],
+      "samples": [
+        {
+          "inp": "4 3\napple\napp\napricot\nbanana\napp\nap\ncat",
+          "out": "2\n3\n0"
+        }
+      ],
+      "sampleNoteHtml": "<p>`app` khớp `apple, app` (2); `ap` khớp `apple, app, apricot` (3); `cat` khớp 0.</p>",
+      "subtaskHints": [
+        "Dựng cây Trie với mảng `nxt[node][26]` và `pass[node]` (số từ đi qua nút `node`). Mỗi từ chèn tăng `pass[u]++` dọc đường; truy vấn $P$ chỉ cần đi theo từng ký tự của $P$ rồi trả `pass[u]` (nếu đứt đường trả `0`)!"
+      ],
+      "trapNote": "Dùng `vector<array<int, 26>>` cấp phát động theo nhu cầu (`reserve`) để không lãng phí bộ nhớ và tránh con trỏ rò rỉ.",
+      "solDigest": "6df4371fc485bf8e",
+      "hasCloudCode": true
+    },
+    "B94_02": {
+      "code": "B94_02",
+      "alias": "TRIEPHONE",
+      "lessonNum": 94,
+      "lessonId": "L94",
+      "chapterNum": 11,
+      "chapterId": "CH11",
+      "order": 2,
+      "name": "Kiểm tra danh bạ nhất quán (Không trùng tiền tố)",
+      "rating": 1640,
+      "tier": "★★★★★ Khó",
+      "tierClass": "tier-hard",
+      "points": 74,
+      "testCount": 20,
+      "tags": [
+        "Trie",
+        "Tiền tố",
+        "Danh bạ"
+      ],
+      "timeLimit": "1.0 giây",
+      "memoryLimit": "256 MB",
+      "shortDesc": "Cho T ≤ 20 bộ dữ liệu, mỗi bộ gồm N số điện thoại (xâu chữ số 0..9). Kiểm tra xem có số nào là tiền tố của một số khác trong cùng bộ không (YES nếu nhất quán, NO nếu có xung đột).",
+      "statementHtml": "<p>Cho $T$ bộ test ($1 \\le T \\le 20$). Mỗi bộ gồm $N$ số điện thoại (xâu chữ số <code>0..9</code>, độ dài $\\le 20$, tổng độ dài toàn input $\\le 3 \\cdot 10^5$). Một danh bạ được gọi là <strong>nhất quán</strong> nếu không có số nào là tiền tố của một số khác (kể cả hai số giống hệt nhau).</p><p>Với mỗi bộ test, in <code>YES</code> nếu danh bạ nhất quán, ngược lại in <code>NO</code>.</p>",
+      "inputHtml": "<ul><li>Dòng 1: số bộ test $T$.</li><li>Mỗi bộ test: dòng đầu ghi $N$, tiếp theo là $N$ xâu chữ số.</li></ul>",
+      "outputHtml": "<p>Gồm $T$ dòng, mỗi dòng in <code>YES</code> hoặc <code>NO</code>.</p>",
+      "subtasksTable": [
+        {
+          "sub": "Subtask 1",
+          "pct": "30% (6 test)",
+          "limit": "$N \\le 200$."
+        },
+        {
+          "sub": "Subtask 2",
+          "pct": "30% (6 test)",
+          "limit": "$N \\le 3000$."
+        },
+        {
+          "sub": "Subtask 3",
+          "pct": "40% (8 test)",
+          "limit": "Tổng độ dài $\\le 3 \\cdot 10^5$."
+        }
+      ],
+      "samples": [
+        {
+          "inp": "2\n3\n911\n97625999\n91125426\n2\n113\n12340",
+          "out": "NO\nYES"
+        }
+      ],
+      "sampleNoteHtml": "<p>Bộ 1: `911` là tiền tố của `91125426` $\\Rightarrow$ `NO`. Bộ 2 không có tiền tố trùng $\\Rightarrow$ `YES`.</p>",
+      "subtaskHints": [
+        "Khi chèn một xâu vào cây Trie: xảy ra xung đột nếu (1) đi qua một nút đã có `isEnd[u] == true` (từ cũ là tiền tố của từ mới), HOẶC (2) sau khi chèn xong từ mới mà không tạo ra nút mới nào (từ mới là tiền tố của từ cũ, tức nút cuối có `pass[u] > 1`)!"
+      ],
+      "trapNote": "Kiểm tra đủ CẢ HAI chiều: từ chèn trước là tiền tố của từ chèn sau VÀ từ chèn sau là tiền tố của từ chèn trước!",
+      "solDigest": "7e0b942176ca4276",
+      "hasCloudCode": true
+    },
+    "B94_03": {
+      "code": "B94_03",
+      "alias": "TRIELCPPAIR",
+      "lessonNum": 94,
+      "lessonId": "L94",
+      "chapterNum": 11,
+      "chapterId": "CH11",
+      "order": 3,
+      "name": "Tổng giá trị tiền tố chung lớn nhất trên cây Trie",
+      "rating": 1690,
+      "tier": "★★★★★ Khó",
+      "tierClass": "tier-hard",
+      "points": 79,
+      "testCount": 20,
+      "tags": [
+        "Trie",
+        "LCP",
+        "Tối ưu"
+      ],
+      "timeLimit": "1.0 giây",
+      "memoryLimit": "256 MB",
+      "shortDesc": "Cho N xâu (tổng độ dài ≤ 3·10^5). Tìm giá trị lớn nhất của (độ dài tiền tố P) × (số xâu có tiền tố P) trên mọi xâu tiền tố P xuất hiện trong tập.",
+      "statementHtml": "<p>Cho $N$ xâu ký tự ($1 \\le N \\le 10^5$, tổng độ dài $\\le 3 \\cdot 10^5$, chỉ gồm chữ cái thường). Với mỗi tiền tố không rỗng $P$, điểm của $P$ được định nghĩa là $|P| \\times \\text{cnt}(P)$, trong đó $\\text{cnt}(P)$ là số xâu trong tập nhận $P$ làm tiền tố.</p><p>Tìm điểm số lớn nhất có thể đạt được.</p>",
+      "inputHtml": "<ul><li>Dòng 1: số nguyên dương $N$.</li><li>$N$ dòng tiếp theo: các xâu ký tự.</li></ul>",
+      "outputHtml": "<p>Một số nguyên duy nhất là điểm số lớn nhất.</p>",
+      "subtasksTable": [
+        {
+          "sub": "Subtask 1",
+          "pct": "30% (6 test)",
+          "limit": "$N \\le 500$."
+        },
+        {
+          "sub": "Subtask 2",
+          "pct": "30% (6 test)",
+          "limit": "Tổng độ dài $\\le 50000$."
+        },
+        {
+          "sub": "Subtask 3",
+          "pct": "40% (8 test)",
+          "limit": "Tổng độ dài $\\le 3 \\cdot 10^5$."
+        }
+      ],
+      "samples": [
+        {
+          "inp": "4\nabcd\nabce\nabcf\nxyz",
+          "out": "9"
+        }
+      ],
+      "sampleNoteHtml": "<p>Tiền tố `abc` (độ dài 3) xuất hiện trong 3 xâu $\\Rightarrow 3 \\times 3 = 9$.</p>",
+      "subtaskHints": [
+        "Mỗi nút `u` trên Trie đại diện cho một tiền tố độ dài `depth[u]` và có `pass[u]` từ đi qua: chỉ cần lấy `max(depth[u] * pass[u])` trên mọi nút của Trie trong $O(\\sum |S_i|)$!"
+      ],
+      "trapNote": "Dùng `long long` cho tích `1LL * depth * pass[u]`!",
+      "solDigest": "0ac1f3645b65f7f8",
+      "hasCloudCode": true
+    },
+    "B94_04": {
+      "code": "B94_04",
+      "alias": "TRIEWORDDP",
+      "lessonNum": 94,
+      "lessonId": "L94",
+      "chapterNum": 11,
+      "chapterId": "CH11",
+      "order": 4,
+      "name": "Đếm số cách ghép xâu từ từ điển (Word Combinations)",
+      "rating": 1740,
+      "tier": "★★★★★ Khó",
+      "tierClass": "tier-hard",
+      "points": 84,
+      "testCount": 20,
+      "tags": [
+        "Trie",
+        "Quy hoạch động",
+        "CSES"
+      ],
+      "timeLimit": "1.0 giây",
+      "memoryLimit": "256 MB",
+      "shortDesc": "Cho xâu S dài N ≤ 3000 và từ điển K từ phân biệt (tổng độ dài ≤ 10^5). Đếm số cách tách S thành các từ liên tiếp thuộc từ điển, mod 10^9+7.",
+      "statementHtml": "<p>Cho xâu $S$ độ dài $N$ ($1 \\le N \\le 3000$) và từ điển gồm $K$ từ đôi một khác nhau (chỉ gồm chữ cái thường, tổng độ dài các từ $\\le 10^5$). Mỗi từ trong từ điển có thể được sử dụng nhiều lần.</p><p>Đếm số cách phân tách $S$ thành dãy các từ thuộc từ điển, kết quả lấy phần dư khi chia cho $10^9 + 7$.</p>",
+      "inputHtml": "<ul><li>Dòng 1: xâu $S$.</li><li>Dòng 2: số nguyên dương $K$.</li><li>$K$ dòng tiếp theo: mỗi dòng một từ trong từ điển.</li></ul>",
+      "outputHtml": "<p>Một số nguyên duy nhất là số cách phân tách theo modulo $10^9 + 7$.</p>",
+      "subtasksTable": [
+        {
+          "sub": "Subtask 1",
+          "pct": "30% (6 test)",
+          "limit": "$|S| \\le 50, K \\le 50$."
+        },
+        {
+          "sub": "Subtask 2",
+          "pct": "30% (6 test)",
+          "limit": "$|S| \\le 800$."
+        },
+        {
+          "sub": "Subtask 3",
+          "pct": "40% (8 test)",
+          "limit": "$|S| \\le 3000$, tổng độ dài từ điển $\\le 10^5$."
+        }
+      ],
+      "samples": [
+        {
+          "inp": "ababc\n4\nab\nabab\nc\ncb",
+          "out": "2"
+        }
+      ],
+      "sampleNoteHtml": "<p>2 cách ghép: `ab + ab + c` và `abab + c`.</p>",
+      "subtaskHints": [
+        "Chèn tất cả từ vào Trie. Gọi `dp[i]` là số cách ghép hậu tố `S[i..N-1]` (`dp[N] = 1`). Duyệt $i$ từ $N-1$ về $0$, dò từng ký tự `S[j]` trên cây Trie từ gốc: nếu nút hiện tại là kết thúc một từ thì cộng `dp[i] += dp[j+1]`, nếu không có cạnh chuyển thì dừng ngay!"
+      ],
+      "trapNote": "Dùng `dp` từ cuối về đầu (hoặc đầu về cuối) kết hợp cắt nhánh sớm khi rời khỏi Trie chạy cực nhanh trong $O(N^2)$!",
+      "solDigest": "5ae38030de7bfdab",
+      "hasCloudCode": true
+    },
+    "B94_05": {
+      "code": "B94_05",
+      "alias": "TRIEMAXXOR",
+      "lessonNum": 94,
+      "lessonId": "L94",
+      "chapterNum": 11,
+      "chapterId": "CH11",
+      "order": 5,
+      "name": "Cặp hai số có phép XOR lớn nhất (Bitwise Trie)",
+      "rating": 1780,
+      "tier": "👑 Chuyên sâu",
+      "tierClass": "tier-expert",
+      "points": 88,
+      "testCount": 20,
+      "tags": [
+        "Bitwise Trie",
+        "XOR",
+        "Tham lam bit"
+      ],
+      "timeLimit": "1.0 giây",
+      "memoryLimit": "256 MB",
+      "shortDesc": "Cho mảng N ≤ 10^5 số nguyên không âm (< 2^{30}). Tìm giá trị lớn nhất của a_i XOR a_j trên mọi cặp chỉ số (i, j).",
+      "statementHtml": "<p>Cho dãy $N$ số nguyên không âm $a_1, a_2, \\dots, a_N$ ($1 \\le N \\le 10^5$, $0 \\le a_i < 2^{30}$). Hãy tìm giá trị lớn nhất của phép toán XOR bit $a_i \\oplus a_j$ trên mọi cặp $1 \\le i, j \\le N$.</p>",
+      "inputHtml": "<ul><li>Dòng 1: số nguyên dương $N$ ($1 \\le N \\le 10^5$).</li><li>Dòng 2: $N$ số nguyên không âm $a_1, \\dots, a_N$.</li></ul>",
+      "outputHtml": "<p>Một số nguyên duy nhất là giá trị XOR lớn nhất.</p>",
+      "subtasksTable": [
+        {
+          "sub": "Subtask 1",
+          "pct": "30% (6 test)",
+          "limit": "$N \\le 1000$."
+        },
+        {
+          "sub": "Subtask 2",
+          "pct": "30% (6 test)",
+          "limit": "$N \\le 20000$."
+        },
+        {
+          "sub": "Subtask 3",
+          "pct": "40% (8 test)",
+          "limit": "$N \\le 10^5, 0 \\le a_i < 2^{30}$."
+        }
+      ],
+      "samples": [
+        {
+          "inp": "5\n3 10 5 25 2",
+          "out": "28"
+        }
+      ],
+      "sampleNoteHtml": "<p>Cặp $(5, 25)$ có $5 \\oplus 25 = 28$ lớn nhất.</p>",
+      "subtaskHints": [
+        "Xây cây <strong>Bitwise Trie</strong> (mỗi nút có 2 con `0` và `1`) từ bit cao nhất (bit 29) xuống bit 0. Với mỗi số $x$, tham lam rẽ sang nhánh `bit ^ 1` (ngược bit hiện tại) nếu tồn tại để bật bit kết quả lên `1`! Độ phức tạp $O(30 N)$."
+      ],
+      "trapNote": "Duyệt bit từ <strong>cao xuống thấp</strong> (`b = 29` về `0`) vì $2^b > 2^{b-1} + \\dots + 1$.",
+      "solDigest": "98a01e1c78540995",
+      "hasCloudCode": true
+    },
+    "B94_06": {
+      "code": "B94_06",
+      "alias": "TRIESUBXOR",
+      "lessonNum": 94,
+      "lessonId": "L94",
+      "chapterNum": 11,
+      "chapterId": "CH11",
+      "order": 6,
+      "name": "Đoạn con liên tiếp có tổng XOR lớn nhất (Max Subarray XOR)",
+      "rating": 1830,
+      "tier": "👑 Chuyên sâu",
+      "tierClass": "tier-expert",
+      "points": 93,
+      "testCount": 20,
+      "tags": [
+        "Bitwise Trie",
+        "Prefix XOR",
+        "Đoạn con"
+      ],
+      "timeLimit": "1.0 giây",
+      "memoryLimit": "256 MB",
+      "shortDesc": "Cho mảng N ≤ 10^5 số nguyên không âm (< 2^{30}). Tìm giá trị lớn nhất của a[l] XOR a[l+1] XOR ... XOR a[r] trên mọi đoạn con liên tiếp không rỗng.",
+      "statementHtml": "<p>Cho dãy $N$ số nguyên không âm $a_1, a_2, \\dots, a_N$ ($1 \\le N \\le 10^5$, $0 \\le a_i < 2^{30}$). Hãy tìm giá trị lớn nhất của $a_l \\oplus a_{l+1} \\oplus \\dots \\oplus a_r$ trên mọi cặp $1 \\le l \\le r \\le N$.</p>",
+      "inputHtml": "<ul><li>Dòng 1: số nguyên dương $N$ ($1 \\le N \\le 10^5$).</li><li>Dòng 2: $N$ số nguyên không âm $a_1, \\dots, a_N$.</li></ul>",
+      "outputHtml": "<p>Một số nguyên duy nhất là XOR đoạn con lớn nhất.</p>",
+      "subtasksTable": [
+        {
+          "sub": "Subtask 1",
+          "pct": "30% (6 test)",
+          "limit": "$N \\le 1000$."
+        },
+        {
+          "sub": "Subtask 2",
+          "pct": "30% (6 test)",
+          "limit": "$N \\le 20000$."
+        },
+        {
+          "sub": "Subtask 3",
+          "pct": "40% (8 test)",
+          "limit": "$N \\le 10^5, 0 \\le a_i < 2^{30}$."
+        }
+      ],
+      "samples": [
+        {
+          "inp": "4\n5 1 5 9",
+          "out": "13"
+        }
+      ],
+      "sampleNoteHtml": "<p>Đoạn `[1, 5, 9]` có $1 \\oplus 5 \\oplus 9 = 13$ lớn nhất (hoặc `[5, 9]` có $5 \\oplus 9 = 12$).</p>",
+      "subtaskHints": [
+        "Đặt $P_0 = 0$ và $P_i = a_1 \\oplus \\dots \\oplus a_i$. Khi đó XOR đoạn $[l, r]$ chính bằng $P_r \\oplus P_{l-1}$! Chèn sẵn `0` vào Bitwise Trie rồi với mỗi $P_i$ tìm max XOR với các $P$ trước đó rồi chèn $P_i$ vào!"
+      ],
+      "trapNote": "PHẢI chèn sẵn `P[0] = 0` vào Bitwise Trie trước vòng lặp để xét được mọi đoạn con bắt đầu từ vị trí $1$!",
+      "solDigest": "b6a16b068c131b0d",
+      "hasCloudCode": true
+    },
+    "B94_07": {
+      "code": "B94_07",
+      "alias": "TRIEDYNXOR",
+      "lessonNum": 94,
+      "lessonId": "L94",
+      "chapterNum": 11,
+      "chapterId": "CH11",
+      "order": 7,
+      "name": "Đa tập động thêm, xóa và hỏi Max XOR (Vasiliy Multiset)",
+      "rating": 1870,
+      "tier": "👑 Chuyên sâu",
+      "tierClass": "tier-expert",
+      "points": 97,
+      "testCount": 20,
+      "tags": [
+        "Bitwise Trie",
+        "Thêm xóa động",
+        "Codeforces"
+      ],
+      "timeLimit": "1.0 giây",
+      "memoryLimit": "256 MB",
+      "shortDesc": "Quản lý đa tập ban đầu chứa sẵn số {0} qua Q ≤ 10^5 lệnh: \"+ x\" thêm x, \"- x\" xóa 1 bản sao của x, \"? x\" tìm max(x XOR y) với y thuộc đa tập.",
+      "statementHtml": "<p>Quản lý một đa tập (multiset) ban đầu chứa sẵn đúng một số <code>0</code>. Thực hiện $Q$ thao tác ($1 \\le Q \\le 10^5$):</p><ul><li><code>+ x</code>: thêm một bản sao của $x$ ($1 \\le x < 2^{30}$) vào đa tập.</li><li><code>- x</code>: xóa một bản sao của $x$ khỏi đa tập (đảm bảo $x$ đang tồn tại).</li><li><code>? x</code>: in ra giá trị lớn nhất của $x \\oplus y$ với $y$ thuộc đa tập hiện tại.</li></ul>",
+      "inputHtml": "<ul><li>Dòng 1: số nguyên dương $Q$.</li><li>$Q$ dòng tiếp theo: mỗi dòng một lệnh <code>+ x</code>, <code>- x</code> hoặc <code>? x</code>.</li></ul>",
+      "outputHtml": "<p>Với mỗi lệnh <code>? x</code>, in giá trị XOR lớn nhất trên một dòng.</p>",
+      "subtasksTable": [
+        {
+          "sub": "Subtask 1",
+          "pct": "30% (6 test)",
+          "limit": "$Q \\le 1000$."
+        },
+        {
+          "sub": "Subtask 2",
+          "pct": "30% (6 test)",
+          "limit": "$Q \\le 30000$."
+        },
+        {
+          "sub": "Subtask 3",
+          "pct": "40% (8 test)",
+          "limit": "$Q \\le 10^5, x < 2^{30}$."
+        }
+      ],
+      "samples": [
+        {
+          "inp": "6\n+ 8\n+ 9\n? 1\n- 9\n? 1\n- 8",
+          "out": "9\n9"
+        }
+      ],
+      "sampleNoteHtml": "<p>Với `{0, 8, 9}`: `1^8=9` (và `1^9=8`), max là `9`. Xóa `9` còn `{0, 8}`, `1^8=9` vẫn là `9`.</p>",
+      "subtaskHints": [
+        "Mỗi nút Bitwise Trie lưu thêm biến đếm `cnt[u]` (số phần tử hiện đi qua nút `u`). Khi thêm cộng `+1`, khi xóa trừ `-1`! Khi truy vấn chỉ rẽ sang nhánh `v = nxt[u][bit ^ 1]` nếu `v != 0 && cnt[v] > 0`!"
+      ],
+      "trapNote": "Đừng quên kiểm tra `cnt[nxt[u][bit ^ 1]] > 0` (không chỉ check `nxt[u][bit ^ 1] != 0`) vì nút cũ sau khi xóa có thể rỗng `cnt == 0`!",
+      "solDigest": "16b4bd7f5697f090",
+      "hasCloudCode": true
+    },
+    "B94_08": {
+      "code": "B94_08",
+      "alias": "TRIECOUNTXOR",
+      "lessonNum": 94,
+      "lessonId": "L94",
+      "chapterNum": 11,
+      "chapterId": "CH11",
+      "order": 8,
+      "name": "Đếm số cặp phần tử có phép XOR nhỏ hơn K",
+      "rating": 1910,
+      "tier": "👑 Chuyên sâu",
+      "tierClass": "tier-expert",
+      "points": 100,
+      "testCount": 20,
+      "tags": [
+        "Bitwise Trie",
+        "Đếm cặp XOR",
+        "Bitwise"
+      ],
+      "timeLimit": "1.0 giây",
+      "memoryLimit": "256 MB",
+      "shortDesc": "Cho mảng N ≤ 10^5 số nguyên không âm (< 2^{30}) và ngưỡng K. Đếm số cặp chỉ số (i, j) với 1 ≤ i < j ≤ N sao cho (a_i XOR a_j) < K.",
+      "statementHtml": "<p>Cho dãy $N$ số nguyên không âm $a_1, a_2, \\dots, a_N$ ($1 \\le N \\le 10^5$, $0 \\le a_i < 2^{30}$) và số nguyên dương $K$ ($1 \\le K < 2^{30}$). Hãy đếm số lượng cặp chỉ số $(i, j)$ với $1 \\le i < j \\le N$ thỏa mãn $(a_i \\oplus a_j) < K$.</p>",
+      "inputHtml": "<ul><li>Dòng 1: hai số nguyên dương $N, K$.</li><li>Dòng 2: $N$ số nguyên không âm $a_1, \\dots, a_N$.</li></ul>",
+      "outputHtml": "<p>Một số nguyên duy nhất là số cặp thỏa mãn.</p>",
+      "subtasksTable": [
+        {
+          "sub": "Subtask 1",
+          "pct": "30% (6 test)",
+          "limit": "$N \\le 1000$."
+        },
+        {
+          "sub": "Subtask 2",
+          "pct": "30% (6 test)",
+          "limit": "$N \\le 20000$."
+        },
+        {
+          "sub": "Subtask 3",
+          "pct": "40% (8 test)",
+          "limit": "$N \\le 10^5, a_i, K < 2^{30}$."
+        }
+      ],
+      "samples": [
+        {
+          "inp": "4 3\n1 2 3 4",
+          "out": "2"
+        }
+      ],
+      "sampleNoteHtml": "<p>Các cặp có XOR $< 3$: $(1, 3) \\to 2$ và $(2, 3) \\to 1$ $\\Rightarrow$ 2 cặp.</p>",
+      "subtaskHints": [
+        "Với mỗi phần tử $x$ (trước khi chèn $x$ vào Trie), đi từ bit 29 xuống 0 so với bit của $K$: nếu bit thứ $b$ của $K$ bằng `1`, mọi số đi theo nhánh làm bit XOR bằng `0` (tức nhánh `xb`) CHẮC CHẮN nhỏ hơn $K$ nên cộng ngay `cnt[nxt[u][xb]]`, rồi rẽ tiếp sang nhánh `xb ^ 1` (khớp bit `1` của $K$); nếu bit thứ $b$ của $K$ bằng `0`, chỉ được đi tiếp sang nhánh `xb`!"
+      ],
+      "trapNote": "Kết quả tối đa là $N(N-1)/2 \\approx 5 \\cdot 10^9$, dùng `long long`!",
+      "solDigest": "d571a802f85369f9",
+      "hasCloudCode": true
+    },
+    "B94_09": {
+      "code": "B94_09",
+      "alias": "TRIEKTHXOR",
+      "lessonNum": 94,
+      "lessonId": "L94",
+      "chapterNum": 11,
+      "chapterId": "CH11",
+      "order": 9,
+      "name": "Tìm giá trị nhỏ thứ K sau khi XOR toàn tập với X",
+      "rating": 1950,
+      "tier": "👑 Chuyên sâu",
+      "tierClass": "tier-expert",
+      "points": 100,
+      "testCount": 20,
+      "tags": [
+        "Bitwise Trie",
+        "Order Statistic",
+        "XOR"
+      ],
+      "timeLimit": "1.0 giây",
+      "memoryLimit": "256 MB",
+      "shortDesc": "Cho mảng N ≤ 10^5 số (< 2^{30}) và Q ≤ 10^5 truy vấn (x, k): nếu XOR tất cả phần tử của mảng với x rồi sắp xếp tăng dần, tìm phần tử đứng thứ k (1-indexed).",
+      "statementHtml": "<p>Cho dãy $N$ số nguyên không âm $a_1, a_2, \\dots, a_N$ ($1 \\le N \\le 10^5$, $0 \\le a_i < 2^{30}$) và $Q$ truy vấn ($1 \\le Q \\le 10^5$). Mỗi truy vấn cho hai số $(x, k)$ ($0 \\le x < 2^{30}, 1 \\le k \\le N$), hãy tìm phần tử <strong>nhỏ thứ $k$</strong> trong dãy gồm $N$ phần tử $(a_1 \\oplus x, a_2 \\oplus x, \\dots, a_N \\oplus x)$.</p>",
+      "inputHtml": "<ul><li>Dòng 1: hai số nguyên dương $N, Q$.</li><li>Dòng 2: $N$ số nguyên $a_1, \\dots, a_N$.</li><li>$Q$ dòng tiếp theo: hai số $x, k$.</li></ul>",
+      "outputHtml": "<p>Gồm $Q$ dòng, mỗi dòng là giá trị nhỏ thứ $k$ tương ứng.</p>",
+      "subtasksTable": [
+        {
+          "sub": "Subtask 1",
+          "pct": "30% (6 test)",
+          "limit": "$N, Q \\le 1000$."
+        },
+        {
+          "sub": "Subtask 2",
+          "pct": "30% (6 test)",
+          "limit": "$N, Q \\le 20000$."
+        },
+        {
+          "sub": "Subtask 3",
+          "pct": "40% (8 test)",
+          "limit": "$N, Q \\le 10^5$."
+        }
+      ],
+      "samples": [
+        {
+          "inp": "4 3\n1 3 5 7\n2 1\n2 2\n2 4",
+          "out": "1\n3\n7"
+        }
+      ],
+      "sampleNoteHtml": "<p>XOR với `2`: `{3, 1, 7, 5}` sắp xếp thành `{1, 3, 5, 7}` $\\Rightarrow$ nhỏ thứ 1 là `1`, thứ 2 là `3`, thứ 4 là `7`.</p>",
+      "subtaskHints": [
+        "Chèn toàn bộ $N$ số vào Bitwise Trie (lưu `cnt[u]`). Với truy vấn `(x, k)`, đi từ bit 29 xuống 0: nhánh cho bit XOR bằng `0` (nhỏ hơn) là `leftBranch = nxt[u][xb]`. Nếu `cnt[leftBranch] >= k` thì đi sang `leftBranch`, ngược lại trừ `k -= cnt[leftBranch]`, bật bit kết quả `res |= (1 << b)` và đi sang `nxt[u][xb ^ 1]`!"
+      ],
+      "trapNote": "Cẩn thận khi `leftBranch == 0` thì số lượng bên nhánh nhỏ hơn bằng `0` (tránh truy cập `cnt[0]` nhầm gốc!).",
+      "solDigest": "4d43958e34132cdc",
+      "hasCloudCode": true
+    },
+    "B94_10": {
+      "code": "B94_10",
+      "alias": "TRIEMEX",
+      "lessonNum": 94,
+      "lessonId": "L94",
+      "chapterNum": 11,
+      "chapterId": "CH11",
+      "order": 10,
+      "name": "Tìm MEX sau mỗi phép XOR toàn mảng (Bitwise Trie)",
+      "rating": 2000,
+      "tier": "👑 Chuyên sâu",
+      "tierClass": "tier-expert",
+      "points": 100,
+      "testCount": 20,
+      "tags": [
+        "Bitwise Trie",
+        "MEX",
+        "Codeforces"
+      ],
+      "timeLimit": "1.0 giây",
+      "memoryLimit": "256 MB",
+      "shortDesc": "Cho mảng N ≤ 10^5 số (0 ≤ a_i < 2^{19}) và Q ≤ 10^5 truy vấn x: XOR toàn bộ mảng với x (tích lũy) rồi in MEX (số nguyên không âm nhỏ nhất không xuất hiện trong mảng).",
+      "statementHtml": "<p>Cho dãy $N$ số nguyên không âm $a_1, a_2, \\dots, a_N$ ($1 \\le N \\le 10^5$, $0 \\le a_i < 2^{19}$) và $Q$ truy vấn ($1 \\le Q \\le 10^5$). Ở mỗi truy vấn, cho số nguyên $x$ ($0 \\le x < 2^{19}$): bạn thực hiện gán $a_i \\leftarrow a_i \\oplus x$ cho <strong>tất cả</strong> $1 \\le i \\le N$ (thay đổi được giữ lại cho các truy vấn sau), sau đó in ra $\\text{mex}(a)$ — số nguyên không âm nhỏ nhất không xuất hiện trong mảng.</p>",
+      "inputHtml": "<ul><li>Dòng 1: hai số nguyên dương $N, Q$.</li><li>Dòng 2: $N$ số nguyên $a_1, \\dots, a_N$.</li><li>$Q$ dòng tiếp theo: mỗi dòng một số nguyên $x$.</li></ul>",
+      "outputHtml": "<p>Gồm $Q$ dòng, mỗi dòng là giá trị $\\text{mex}$ sau truy vấn tương ứng.</p>",
+      "subtasksTable": [
+        {
+          "sub": "Subtask 1",
+          "pct": "30% (6 test)",
+          "limit": "$N, Q \\le 1000$."
+        },
+        {
+          "sub": "Subtask 2",
+          "pct": "30% (6 test)",
+          "limit": "$N, Q \\le 20000$."
+        },
+        {
+          "sub": "Subtask 3",
+          "pct": "40% (8 test)",
+          "limit": "$N, Q \\le 10^5, a_i, x < 2^{19}$."
+        }
+      ],
+      "samples": [
+        {
+          "inp": "4 3\n0 1 2 3\n1\n2\n4",
+          "out": "4\n4\n0"
+        }
+      ],
+      "sampleNoteHtml": "<p>Sau XOR `1`: `{1,0,3,2}` $\\to$ mex `4`. Sau XOR tiếp `2` (tổng XOR `3`): `{2,3,0,1}` $\\to$ mex `4`. Sau XOR tiếp `4` (tổng XOR `7`): `{7,6,5,4}` $\\to$ mex `0`.</p>",
+      "subtaskHints": [
+        "Thay vì sửa mảng, chỉ cần tích lũy `curXor ^= x`! Loại trùng mảng $a$ rồi chèn các giá trị <strong>PHÂN BIỆT</strong> vào Bitwise Trie 19 bit (`b = 18..0`), lưu số lá phân biệt `cnt[u]`. Một cây con ở độ sâu `b` đầy đủ $\\iff \\text{cnt}[u] == 2^b$! Nếu nhánh nhỏ hơn (`xb`) bị đầy đủ $2^b$ phần tử thì bắt buộc sang nhánh `xb ^ 1` và bật bit `b` của MEX!"
+      ],
+      "trapNote": "BẮT BUỘC loại bỏ các phần tử trùng nhau (`sort` + `unique`) TRƯỚC khi chèn vào Trie, nếu không `cnt[u] == (1 << b)` sẽ sai khi mảng có số lặp!",
+      "solDigest": "1c8ec515301af108",
+      "hasCloudCode": true
+    },
+    "B95_01": {
+      "code": "B95_01",
+      "alias": "DOIXUNGBN",
+      "sourceExam": "Đề HSG Tin học THCS (Lớp 9) tỉnh Bắc Ninh 2025–2026 · Bài 3 (DOIXUNG)",
+      "lessonNum": 95,
+      "lessonId": "L95",
+      "chapterNum": 11,
+      "chapterId": "CH11",
+      "order": 1,
+      "name": "Xâu con đối xứng dài nhất tuyến tính O(N) (Manacher)",
+      "rating": 1600,
+      "tier": "★★★★★ Khó",
+      "tierClass": "tier-hard",
+      "points": 70,
+      "testCount": 20,
+      "tags": [
+        "Manacher",
+        "Palindrome",
+        "HSG Tỉnh"
+      ],
+      "timeLimit": "1.0 giây",
+      "memoryLimit": "256 MB",
+      "shortDesc": "Cho xâu S độ dài N ≤ 2·10^5. Tìm độ dài lớn nhất của một xâu con liên tiếp đối xứng trong S bằng thuật toán Manacher O(N).",
+      "statementHtml": "<p>Cho xâu $S$ độ dài $N$ ($1 \\le N \\le 2 \\cdot 10^5$) chỉ gồm các chữ cái Latin thường. Hãy tìm độ dài <strong>lớn nhất</strong> của một xâu con liên tiếp đối xứng (đọc xuôi và ngược như nhau) xuất hiện trong $S$.</p>",
+      "inputHtml": "<ul><li>Dòng duy nhất: xâu $S$ ($1 \\le |S| \\le 2 \\cdot 10^5$).</li></ul>",
+      "outputHtml": "<p>Một số nguyên duy nhất là độ dài xâu con đối xứng dài nhất.</p>",
+      "subtasksTable": [
+        {
+          "sub": "Subtask 1",
+          "pct": "30% (6 test)",
+          "limit": "$|S| \\le 1000$."
+        },
+        {
+          "sub": "Subtask 2",
+          "pct": "30% (6 test)",
+          "limit": "$|S| \\le 30000$."
+        },
+        {
+          "sub": "Subtask 3",
+          "pct": "40% (8 test)",
+          "limit": "$|S| \\le 2 \\cdot 10^5$."
+        }
+      ],
+      "samples": [
+        {
+          "inp": "babadab",
+          "out": "5"
+        }
+      ],
+      "sampleNoteHtml": "<p>Xâu con đối xứng dài nhất là `badab` (độ dài $5$).</p>",
+      "subtaskHints": [
+        "Chèn ký tự ngăn cách `#` giữa mọi ký tự (`#a#b#a#`) để gom cả đối xứng chẵn và lẻ thành một dạng duy nhất! Duy trì đoạn đối xứng phải nhất `[l, r]` với đối xứng gương `mirror = l + r - i`: bán kính tối đa trừ 1 chính là độ dài đối xứng trong xâu gốc!"
+      ],
+      "trapNote": "Mở rộng hai đầu bằng sentinel `^` và `$` giúp bỏ hoàn toàn kiểm tra biên mảng trong vòng `while`!",
+      "solDigest": "b5243676037cbe25",
+      "hasCloudCode": true
+    },
+    "B95_02": {
+      "code": "B95_02",
+      "alias": "MANACHERCNT",
+      "lessonNum": 95,
+      "lessonId": "L95",
+      "chapterNum": 11,
+      "chapterId": "CH11",
+      "order": 2,
+      "name": "Đếm tổng số xâu con liên tiếp đối xứng trong O(N)",
+      "rating": 1640,
+      "tier": "★★★★★ Khó",
+      "tierClass": "tier-hard",
+      "points": 74,
+      "testCount": 20,
+      "tags": [
+        "Manacher",
+        "Đếm Palindrome",
+        "Tuyến tính"
+      ],
+      "timeLimit": "1.0 giây",
+      "memoryLimit": "256 MB",
+      "shortDesc": "Cho xâu S độ dài N ≤ 2·10^5. Đếm tổng số cặp chỉ số (l, r) (1 ≤ l ≤ r ≤ N) sao cho S[l..r] là xâu đối xứng.",
+      "statementHtml": "<p>Cho xâu $S$ độ dài $N$ ($1 \\le N \\le 2 \\cdot 10^5$) chỉ gồm chữ cái thường. Hãy đếm tổng số <strong>xâu con liên tiếp không rỗng</strong> (tính theo vị trí $(l, r)$) của $S$ là xâu đối xứng.</p>",
+      "inputHtml": "<ul><li>Dòng duy nhất: xâu $S$ ($1 \\le |S| \\le 2 \\cdot 10^5$).</li></ul>",
+      "outputHtml": "<p>Một số nguyên duy nhất là tổng số xâu con đối xứng.</p>",
+      "subtasksTable": [
+        {
+          "sub": "Subtask 1",
+          "pct": "30% (6 test)",
+          "limit": "$|S| \\le 1000$."
+        },
+        {
+          "sub": "Subtask 2",
+          "pct": "30% (6 test)",
+          "limit": "$|S| \\le 30000$."
+        },
+        {
+          "sub": "Subtask 3",
+          "pct": "40% (8 test)",
+          "limit": "$|S| \\le 2 \\cdot 10^5$."
+        }
+      ],
+      "samples": [
+        {
+          "inp": "aaa",
+          "out": "6"
+        },
+        {
+          "inp": "ababa",
+          "out": "9"
+        }
+      ],
+      "sampleNoteHtml": "<p>`aaa` có 6 xâu con đều đối xứng; `ababa` có 5 độ dài 1, 3 độ dài 3 (`aba, bab, aba`), 1 độ dài 5 $\\Rightarrow 9$.</p>",
+      "subtaskHints": [
+        "Trên xâu biến đổi `#s0#s1#...#`, mỗi tâm `i` có bán kính `p[i]` đóng góp đúng `(p[i] + 1) / 2` xâu con đối xứng thực sự trong $S$! Tổng kết quả $= \\sum \\lfloor (p[i] + 1)/2 \\rfloor$."
+      ],
+      "trapNote": "Với xâu toàn `a` dài $2 \\cdot 10^5$, đáp án là $N(N+1)/2 \\approx 2 \\cdot 10^{10}$, bắt buộc dùng `long long`!",
+      "solDigest": "58daf22acf4b2a53",
+      "hasCloudCode": true
+    },
+    "B95_03": {
+      "code": "B95_03",
+      "alias": "QPALINHY",
+      "sourceExam": "Đề HSG Tin học THPT tỉnh Hưng Yên 2024–2025 · Câu 3 (QPALIN)",
+      "lessonNum": 95,
+      "lessonId": "L95",
+      "chapterNum": 11,
+      "chapterId": "CH11",
+      "order": 3,
+      "name": "Truy vấn kiểm tra xâu con đối xứng O(1) (QPALIN)",
+      "rating": 1680,
+      "tier": "★★★★★ Khó",
+      "tierClass": "tier-hard",
+      "points": 78,
+      "testCount": 20,
+      "tags": [
+        "Manacher",
+        "Truy vấn O(1)",
+        "HSG Tỉnh"
+      ],
+      "timeLimit": "1.0 giây",
+      "memoryLimit": "256 MB",
+      "shortDesc": "Cho xâu S dài N ≤ 3·10^5 và Q ≤ 3·10^5 truy vấn (l, r): in 1 nếu xâu con S[l..r] là đối xứng, ngược lại in 0.",
+      "statementHtml": "<p>Cho xâu $S$ độ dài $N$ ($1 \\le N \\le 3 \\cdot 10^5$, đánh chỉ số từ $1$) chỉ gồm các chữ cái Latin thường và $Q$ truy vấn ($1 \\le Q \\le 3 \\cdot 10^5$). Mỗi truy vấn gồm hai số nguyên $l, r$ ($1 \\le l \\le r \\le N$), yêu cầu kiểm tra xem xâu con $S[l..r]$ có đối xứng hay không.</p><p>Nếu $S[l..r]$ là xâu đối xứng thì in <code>1</code>, ngược lại in <code>0</code>.</p>",
+      "inputHtml": "<ul><li>Dòng 1: hai số nguyên dương $N, Q$.</li><li>Dòng 2: xâu $S$ độ dài $N$.</li><li>$Q$ dòng tiếp theo: hai số nguyên $l_i, r_i$.</li></ul>",
+      "outputHtml": "<p>Gồm $Q$ dòng, mỗi dòng in <code>1</code> hoặc <code>0</code>.</p>",
+      "subtasksTable": [
+        {
+          "sub": "Subtask 1",
+          "pct": "30% (6 test)",
+          "limit": "$N, Q \\le 2000$."
+        },
+        {
+          "sub": "Subtask 2",
+          "pct": "30% (6 test)",
+          "limit": "$N, Q \\le 50000$."
+        },
+        {
+          "sub": "Subtask 3",
+          "pct": "40% (8 test)",
+          "limit": "$N, Q \\le 3 \\cdot 10^5$."
+        }
+      ],
+      "samples": [
+        {
+          "inp": "5 1\nabcba\n1 5",
+          "out": "1"
+        },
+        {
+          "inp": "10 4\nabacdcabaa\n9 10\n8 10\n4 6\n1 9",
+          "out": "1\n0\n1\n1"
+        }
+      ],
+      "sampleNoteHtml": "<p>Ở ví dụ 2: `S[9..10]=\"aa\"` (1), `S[8..10]=\"baa\"` (0), `S[4..6]=\"cdc\"` (1), `S[1..9]=\"abacdcaba\"` (1).</p>",
+      "subtaskHints": [
+        "Sau khi tính mảng bán kính Manacher `p` trên xâu `#s1#s2#...#sN#` (0-indexed với sentinel `^` ở đầu, ký tự thứ $k$ của $S$ nằm ở vị trí `2*k`), tâm của đoạn $[l, r]$ nằm đúng tại `center = l + r`! Đoạn $[l, r]$ đối xứng $\\iff p[l + r] \\ge r - l + 1$ trong ĐÚNG $O(1)$ và không lo va chạm Hash!"
+      ],
+      "trapNote": "Kiểm tra chỉ số cực đẹp: với `t = \"^#\" + s1 + \"#\" + s2 + ...`, `s1` ở index 2, `s2` ở index 4, `sk` ở `2*k` $\\Rightarrow$ trung điểm của `2*l` và `2*r` chính là `l + r`!",
+      "solDigest": "2d4e3a06d79b0353",
+      "hasCloudCode": true
+    },
+    "B95_04": {
+      "code": "B95_04",
+      "alias": "MANACHERGEK",
+      "lessonNum": 95,
+      "lessonId": "L95",
+      "chapterNum": 11,
+      "chapterId": "CH11",
+      "order": 4,
+      "name": "Đếm số xâu con đối xứng có độ dài ít nhất K",
+      "rating": 1720,
+      "tier": "★★★★★ Khó",
+      "tierClass": "tier-hard",
+      "points": 82,
+      "testCount": 20,
+      "tags": [
+        "Manacher",
+        "Palindrome",
+        "Đếm theo ngưỡng"
+      ],
+      "timeLimit": "1.0 giây",
+      "memoryLimit": "256 MB",
+      "shortDesc": "Cho xâu S dài N ≤ 2·10^5 và số nguyên dương K ≤ N. Đếm tổng số xâu con liên tiếp đối xứng có độ dài lớn hơn hoặc bằng K.",
+      "statementHtml": "<p>Cho xâu $S$ độ dài $N$ ($1 \\le K \\le N \\le 2 \\cdot 10^5$) chỉ gồm chữ cái thường. Đếm tổng số cặp chỉ số $(l, r)$ ($1 \\le l \\le r \\le N$) sao cho $S[l..r]$ là xâu đối xứng và có độ dài $r - l + 1 \\ge K$.</p>",
+      "inputHtml": "<ul><li>Dòng 1: hai số nguyên dương $N, K$.</li><li>Dòng 2: xâu $S$ độ dài $N$.</li></ul>",
+      "outputHtml": "<p>Một số nguyên duy nhất là số xâu con đối xứng có độ dài $\\ge K$.</p>",
+      "subtasksTable": [
+        {
+          "sub": "Subtask 1",
+          "pct": "30% (6 test)",
+          "limit": "$N \\le 1000$."
+        },
+        {
+          "sub": "Subtask 2",
+          "pct": "30% (6 test)",
+          "limit": "$N \\le 30000$."
+        },
+        {
+          "sub": "Subtask 3",
+          "pct": "40% (8 test)",
+          "limit": "$N \\le 2 \\cdot 10^5$."
+        }
+      ],
+      "samples": [
+        {
+          "inp": "5 3\nababa",
+          "out": "4"
+        }
+      ],
+      "sampleNoteHtml": "<p>4 xâu con đối xứng độ dài $\\ge 3$: `aba` (1..3), `bab` (2..4), `aba` (3..5), `ababa` (1..5).</p>",
+      "subtaskHints": [
+        "Mỗi tâm `i` trong Manacher tạo ra các xâu đối xứng có độ dài cùng tính chẵn lẻ: nếu `p[i] >= K`, độ dài hợp lệ nhỏ nhất cùng tính chẵn lẻ với `p[i]` là `minL = K + ((p[i] - K) & 1)` (nếu `minL <= p[i]` thì đóng góp `(p[i] - minL) / 2 + 1` xâu)!"
+      ],
+      "trapNote": "Chú ý tính chẵn lẻ của tâm: tâm là ký tự thật chỉ sinh độ dài LẺ, tâm là `#` chỉ sinh độ dài CHẴN!",
+      "solDigest": "5e0f934d250494cc",
+      "hasCloudCode": true
+    },
+    "B95_05": {
+      "code": "B95_05",
+      "alias": "MANACHEREND",
+      "lessonNum": 95,
+      "lessonId": "L95",
+      "chapterNum": 11,
+      "chapterId": "CH11",
+      "order": 5,
+      "name": "Xâu con đối xứng dài nhất kết thúc tại mỗi vị trí",
+      "rating": 1760,
+      "tier": "👑 Chuyên sâu",
+      "tierClass": "tier-expert",
+      "points": 86,
+      "testCount": 20,
+      "tags": [
+        "Manacher",
+        "Lan truyền tuyến tính",
+        "Palindrome"
+      ],
+      "timeLimit": "1.0 giây",
+      "memoryLimit": "256 MB",
+      "shortDesc": "Cho xâu S dài N ≤ 2·10^5. Với mỗi vị trí i = 1..N, gọi best[i] là độ dài xâu con đối xứng dài nhất kết thúc đúng tại i. Tính tổng best[1] + ... + best[N].",
+      "statementHtml": "<p>Cho xâu $S$ độ dài $N$ ($1 \\le N \\le 2 \\cdot 10^5$, đánh chỉ số từ $1$) chỉ gồm chữ cái thường. Với mỗi $i \\in [1, N]$, gọi $f_i$ là độ dài lớn nhất của một xâu con liên tiếp đối xứng kết thúc đúng tại vị trí $i$.</p><p>Hãy tính tổng $\\sum_{i=1}^{N} f_i$.</p>",
+      "inputHtml": "<ul><li>Dòng duy nhất: xâu $S$ ($1 \\le |S| \\le 2 \\cdot 10^5$).</li></ul>",
+      "outputHtml": "<p>Một số nguyên duy nhất là tổng $\\sum f_i$.</p>",
+      "subtasksTable": [
+        {
+          "sub": "Subtask 1",
+          "pct": "30% (6 test)",
+          "limit": "$|S| \\le 1000$."
+        },
+        {
+          "sub": "Subtask 2",
+          "pct": "30% (6 test)",
+          "limit": "$|S| \\le 30000$."
+        },
+        {
+          "sub": "Subtask 3",
+          "pct": "40% (8 test)",
+          "limit": "$|S| \\le 2 \\cdot 10^5$."
+        }
+      ],
+      "samples": [
+        {
+          "inp": "ababa",
+          "out": "13"
+        }
+      ],
+      "sampleNoteHtml": "<p>Tại $i = 1..5$: `f = [1, 1, 3, 3, 5]` (`a, b, aba, bab, ababa`), tổng $1+1+3+3+5 = 13$.</p>",
+      "subtaskHints": [
+        "Mỗi tâm Manacher cập nhật đầu phải cực đại `R` của nó: `bestEnd[R] = max(bestEnd[R], len)`. Sau đó truyền ngược một lượt duy nhất từ phải sang trái: `bestEnd[i] = max(bestEnd[i], bestEnd[i + 1] - 2)`! Vì nếu một xâu đối xứng dài $L$ kết thúc tại $i + 1$, bóc hai đầu của nó cho ta một xâu đối xứng dài $L - 2$ kết thúc đúng tại $i$!"
+      ],
+      "trapNote": "Kỹ thuật lan truyền `bestEnd[i] = max(bestEnd[i], bestEnd[i+1] - 2)` biến bài toán có vẻ cần Segment Tree thành chỉ 2 dòng code $O(N)$!",
+      "solDigest": "2b06605e92de1d87",
+      "hasCloudCode": true
+    },
+    "B95_06": {
+      "code": "B95_06",
+      "alias": "MANACHERTWO",
+      "lessonNum": 95,
+      "lessonId": "L95",
+      "chapterNum": 11,
+      "chapterId": "CH11",
+      "order": 6,
+      "name": "Tổng độ dài lớn nhất của hai xâu con đối xứng không giao nhau",
+      "rating": 1810,
+      "tier": "👑 Chuyên sâu",
+      "tierClass": "tier-expert",
+      "points": 91,
+      "testCount": 20,
+      "tags": [
+        "Manacher",
+        "Tiền tố - Hậu tố",
+        "Tối ưu"
+      ],
+      "timeLimit": "1.0 giây",
+      "memoryLimit": "256 MB",
+      "shortDesc": "Cho xâu S dài N ≤ 2·10^5 (N ≥ 2). Chọn hai xâu con liên tiếp đối xứng không giao nhau có tổng độ dài lớn nhất.",
+      "statementHtml": "<p>Cho xâu $S$ độ dài $N$ ($2 \\le N \\le 2 \\cdot 10^5$) chỉ gồm chữ cái thường. Tìm tổng độ dài <strong>lớn nhất</strong> của hai xâu con liên tiếp đối xứng không rỗng $S[l_1..r_1]$ và $S[l_2..r_2]$ hoàn toàn không giao nhau ($r_1 < l_2$).</p>",
+      "inputHtml": "<ul><li>Dòng duy nhất: xâu $S$ ($2 \\le |S| \\le 2 \\cdot 10^5$).</li></ul>",
+      "outputHtml": "<p>Một số nguyên duy nhất là tổng độ dài lớn nhất.</p>",
+      "subtasksTable": [
+        {
+          "sub": "Subtask 1",
+          "pct": "30% (6 test)",
+          "limit": "$|S| \\le 1000$."
+        },
+        {
+          "sub": "Subtask 2",
+          "pct": "30% (6 test)",
+          "limit": "$|S| \\le 30000$."
+        },
+        {
+          "sub": "Subtask 3",
+          "pct": "40% (8 test)",
+          "limit": "$|S| \\le 2 \\cdot 10^5$."
+        }
+      ],
+      "samples": [
+        {
+          "inp": "abacdedc",
+          "out": "8"
+        }
+      ],
+      "sampleNoteHtml": "<p>`aba` (dài 3) và `cdedc` (dài 5) không giao nhau, tổng độ dài $3+5 = 8$.</p>",
+      "subtaskHints": [
+        "Tính `bestEnd[i]` (xâu đối xứng dài nhất kết thúc tại $i$) và `bestStart[i]` (bắt đầu tại $i$) trong $O(N)$ từ Manacher + lan truyền `-2`. Sau đó lấy cực đại tiền tố `prefMax[i] = max(prefMax[i-1], bestEnd[i])` và cực đại hậu tố `suffMax[i] = max(suffMax[i+1], bestStart[i])`: đáp án là `max_{1 <= i < N}(prefMax[i] + suffMax[i+1])`!"
+      ],
+      "trapNote": "Với xâu đối xứng toàn bộ độ dài $N$ (như `aaaaa`), ta vẫn tách được thành hai đoạn rời nhau có tổng độ dài $N$!",
+      "solDigest": "5cbfe8e19d09bc3f",
+      "hasCloudCode": true
+    },
+    "B95_07": {
+      "code": "B95_07",
+      "alias": "MANACHERPROD",
+      "lessonNum": 95,
+      "lessonId": "L95",
+      "chapterNum": 11,
+      "chapterId": "CH11",
+      "order": 7,
+      "name": "Tích độ dài lớn nhất hai xâu con đối xứng lẻ không giao nhau",
+      "rating": 1850,
+      "tier": "👑 Chuyên sâu",
+      "tierClass": "tier-expert",
+      "points": 95,
+      "testCount": 20,
+      "tags": [
+        "Manacher",
+        "Tối ưu tích",
+        "Palindrome lẻ"
+      ],
+      "timeLimit": "1.0 giây",
+      "memoryLimit": "256 MB",
+      "shortDesc": "Cho xâu S dài N ≤ 2·10^5 (N ≥ 2). Chọn hai xâu con liên tiếp đối xứng có độ dài LẺ không giao nhau sao cho tích độ dài của chúng lớn nhất.",
+      "statementHtml": "<p>Cho xâu $S$ độ dài $N$ ($2 \\le N \\le 2 \\cdot 10^5$) chỉ gồm chữ cái thường. Tìm giá trị lớn nhất của tích độ dài $|A| \\times |B|$ giữa hai xâu con liên tiếp không giao nhau $A$ và $B$ sao cho cả $A$ và $B$ đều là xâu đối xứng có <strong>độ dài lẻ</strong>.</p>",
+      "inputHtml": "<ul><li>Dòng duy nhất: xâu $S$ ($2 \\le |S| \\le 2 \\cdot 10^5$).</li></ul>",
+      "outputHtml": "<p>Một số nguyên duy nhất là tích độ dài lớn nhất.</p>",
+      "subtasksTable": [
+        {
+          "sub": "Subtask 1",
+          "pct": "30% (6 test)",
+          "limit": "$|S| \\le 1000$."
+        },
+        {
+          "sub": "Subtask 2",
+          "pct": "30% (6 test)",
+          "limit": "$|S| \\le 30000$."
+        },
+        {
+          "sub": "Subtask 3",
+          "pct": "40% (8 test)",
+          "limit": "$|S| \\le 2 \\cdot 10^5$."
+        }
+      ],
+      "samples": [
+        {
+          "inp": "ababbb",
+          "out": "9"
+        }
+      ],
+      "sampleNoteHtml": "<p>Chọn `aba` (dài 3) và `bbb` (dài 3): tích $3 \\times 3 = 9$.</p>",
+      "subtaskHints": [
+        "Chạy Manacher chỉ trên các tâm lẻ `d[i]` (hoặc lọc các tâm chẵn trên xâu `#`). Bóc hai đầu giữ nguyên tính lẻ (`-2`), tính `prefMaxOdd[i]` và `suffMaxOdd[i+1]` rồi lấy `max(1LL * pref[i] * suff[i+1])`!"
+      ],
+      "trapNote": "Dùng `long long` vì tích hai độ dài lên tới $(N/2)^2 \\approx 10^{10}$!",
+      "solDigest": "3924f02e4301289f",
+      "hasCloudCode": true
+    },
+    "B95_08": {
+      "code": "B95_08",
+      "alias": "MANACHERSUFF",
+      "lessonNum": 95,
+      "lessonId": "L95",
+      "chapterNum": 11,
+      "chapterId": "CH11",
+      "order": 8,
+      "name": "Xây dựng xâu đối xứng ngắn nhất bằng cách thêm vào cuối",
+      "rating": 1890,
+      "tier": "👑 Chuyên sâu",
+      "tierClass": "tier-expert",
+      "points": 99,
+      "testCount": 20,
+      "tags": [
+        "Manacher",
+        "Hậu tố đối xứng",
+        "Xây dựng xâu"
+      ],
+      "timeLimit": "1.0 giây",
+      "memoryLimit": "256 MB",
+      "shortDesc": "Cho xâu S dài N ≤ 2·10^5. Tìm số ký tự ít nhất cần chèn vào CUỐI xâu S để thu được một xâu đối xứng, và độ dài của xâu đối xứng ngắn nhất đó.",
+      "statementHtml": "<p>Cho xâu $S$ độ dài $N$ ($1 \\le N \\le 2 \\cdot 10^5$) chỉ gồm chữ cái thường. Bạn chỉ được phép chèn thêm ký tự vào <strong>cuối bên phải</strong> của $S$ để thu được một xâu đối xứng.</p><p>Tìm số ký tự ít nhất cần chèn và độ dài cuối cùng của xâu đối xứng thu được.</p>",
+      "inputHtml": "<ul><li>Dòng duy nhất: xâu $S$ ($1 \\le |S| \\le 2 \\cdot 10^5$).</li></ul>",
+      "outputHtml": "<p>Một dòng gồm hai số nguyên: số ký tự ít nhất cần thêm và độ dài xâu đối xứng ngắn nhất.</p>",
+      "subtasksTable": [
+        {
+          "sub": "Subtask 1",
+          "pct": "30% (6 test)",
+          "limit": "$|S| \\le 1000$."
+        },
+        {
+          "sub": "Subtask 2",
+          "pct": "30% (6 test)",
+          "limit": "$|S| \\le 30000$."
+        },
+        {
+          "sub": "Subtask 3",
+          "pct": "40% (8 test)",
+          "limit": "$|S| \\le 2 \\cdot 10^5$."
+        }
+      ],
+      "samples": [
+        {
+          "inp": "abcb",
+          "out": "1 5"
+        },
+        {
+          "inp": "ababa",
+          "out": "0 5"
+        }
+      ],
+      "sampleNoteHtml": "<p>`abcb` có hậu tố đối xứng dài nhất là `bcb` (dài 3), chỉ cần thêm 1 ký tự `a` vào cuối thành `abcba` (dài 5).</p>",
+      "subtaskHints": [
+        "Chạy Manacher trên $S$: tìm giá trị `p[i]` lớn nhất trong các tâm có đầu phải chạm tới cuối xâu (`i + p[i] == m - 2`). Đó chính là độ dài hậu tố đối xứng dài nhất $L$, suy ra cần thêm $N - L$ ký tự!"
+      ],
+      "trapNote": "Với xâu `t = \"^#s0#s1#...#$\"`, vị trí `#` cuối cùng nằm ở `m - 2`, nên điều kiện chạm tới cuối xâu là `i + p[i] == m - 2`!",
+      "solDigest": "67ec18f585c742d3",
+      "hasCloudCode": true
+    },
+    "B95_09": {
+      "code": "B95_09",
+      "alias": "MANACHERPAIRS",
+      "lessonNum": 95,
+      "lessonId": "L95",
+      "chapterNum": 11,
+      "chapterId": "CH11",
+      "order": 9,
+      "name": "Đếm số cặp xâu con đối xứng không giao nhau (O(N))",
+      "rating": 1940,
+      "tier": "👑 Chuyên sâu",
+      "tierClass": "tier-expert",
+      "points": 100,
+      "testCount": 20,
+      "tags": [
+        "Manacher",
+        "Mảng hiệu",
+        "Đếm cặp"
+      ],
+      "timeLimit": "1.0 giây",
+      "memoryLimit": "256 MB",
+      "shortDesc": "Cho xâu S dài N ≤ 2·10^5. Đếm số cặp xâu con đối xứng (A, B) hoàn toàn rời nhau sao cho A nằm hoàn toàn bên trái B (r_A < l_B), lấy phần dư khi chia cho 10^9+7.",
+      "statementHtml": "<p>Cho xâu $S$ độ dài $N$ ($1 \\le N \\le 2 \\cdot 10^5$) chỉ gồm chữ cái thường. Đếm số lượng bộ bốn chỉ số $(l_1, r_1, l_2, r_2)$ thỏa mãn $1 \\le l_1 \\le r_1 < l_2 \\le r_2 \\le N$ sao cho cả $S[l_1..r_1]$ và $S[l_2..r_2]$ đều là xâu đối xứng.</p><p>In kết quả theo modulo $10^9 + 7$.</p>",
+      "inputHtml": "<ul><li>Dòng duy nhất: xâu $S$ ($1 \\le |S| \\le 2 \\cdot 10^5$).</li></ul>",
+      "outputHtml": "<p>Một số nguyên duy nhất là số cặp thỏa mãn modulo $10^9 + 7$.</p>",
+      "subtasksTable": [
+        {
+          "sub": "Subtask 1",
+          "pct": "30% (6 test)",
+          "limit": "$|S| \\le 300$."
+        },
+        {
+          "sub": "Subtask 2",
+          "pct": "30% (6 test)",
+          "limit": "$|S| \\le 10000$."
+        },
+        {
+          "sub": "Subtask 3",
+          "pct": "40% (8 test)",
+          "limit": "$|S| \\le 2 \\cdot 10^5$."
+        }
+      ],
+      "samples": [
+        {
+          "inp": "aba",
+          "out": "3"
+        }
+      ],
+      "sampleNoteHtml": "<p>3 cặp đối xứng rời nhau: `(\"a\"[1],\"b\"[2])`, `(\"a\"[1],\"a\"[3])`, `(\"b\"[2],\"a\"[3])`.</p>",
+      "subtaskHints": [
+        "Dùng mảng hiệu cộng dồn trên Manacher để tính trong $O(N)$: `startCnt[i]` (số xâu đối xứng bắt đầu tại $i$) và `endCnt[i]` (số xâu đối xứng kết thúc tại $i$). Một tâm bán kính `p[i]` cộng `+1` vào đoạn `[lIdx .. midL]` của `startCnt` và `[midR .. rIdx]` của `endCnt`! Sau đó đáp án $= \\sum_{i=1}^{N-1} \\text{prefEnd}[i] \\cdot \\text{startCnt}[i+1]$!"
+      ],
+      "trapNote": "Cẩn thận khi quy đổi đầu mút từ xâu `#` sang chỉ số `1..N`: với tâm lẻ `i = 2*k` (ký tự thật), `midL = midR = k`, `k - rad .. k` và `k .. k + rad`; với tâm chẵn `i = 2*k + 1` (dấu `#` giữa $k$ và $k+1$), `midL = k`, `midR = k + 1`!",
+      "solDigest": "d284127165f41507",
+      "hasCloudCode": true
+    },
+    "B95_10": {
+      "code": "B95_10",
+      "alias": "MANACHERDOUBLE",
+      "lessonNum": 95,
+      "lessonId": "L95",
+      "chapterNum": 11,
+      "chapterId": "CH11",
+      "order": 10,
+      "name": "Xâu con đối xứng kép A + B dài nhất",
+      "rating": 2000,
+      "tier": "👑 Chuyên sâu",
+      "tierClass": "tier-expert",
+      "points": 100,
+      "testCount": 20,
+      "tags": [
+        "Manacher",
+        "Đối xứng kép",
+        "Tối ưu O(N)"
+      ],
+      "timeLimit": "1.0 giây",
+      "memoryLimit": "256 MB",
+      "shortDesc": "Cho xâu S dài N ≤ 2·10^5 (N ≥ 2). Tìm độ dài lớn nhất của một xâu con liên tiếp có thể tách thành hai xâu đối xứng không rỗng nối sát nhau A + B.",
+      "statementHtml": "<p>Cho xâu $S$ độ dài $N$ ($2 \\le N \\le 2 \\cdot 10^5$) chỉ gồm chữ cái thường. Một xâu con liên tiếp được gọi là <strong>đối xứng kép</strong> nếu nó có thể chia thành hai phần không rỗng đứng liền kề nhau $A + B$ sao cho cả $A$ và $B$ đều là xâu đối xứng.</p><p>Tìm độ dài lớn nhất của một xâu con liên tiếp đối xứng kép trong $S$.</p>",
+      "inputHtml": "<ul><li>Dòng duy nhất: xâu $S$ ($2 \\le |S| \\le 2 \\cdot 10^5$).</li></ul>",
+      "outputHtml": "<p>Một số nguyên duy nhất là độ dài lớn nhất của xâu con đối xứng kép.</p>",
+      "subtasksTable": [
+        {
+          "sub": "Subtask 1",
+          "pct": "30% (6 test)",
+          "limit": "$|S| \\le 1000$."
+        },
+        {
+          "sub": "Subtask 2",
+          "pct": "30% (6 test)",
+          "limit": "$|S| \\le 30000$."
+        },
+        {
+          "sub": "Subtask 3",
+          "pct": "40% (8 test)",
+          "limit": "$|S| \\le 2 \\cdot 10^5$."
+        }
+      ],
+      "samples": [
+        {
+          "inp": "xabacddcy",
+          "out": "7"
+        }
+      ],
+      "sampleNoteHtml": "<p>Xâu con `abacddc` = `aba` (3) + `cddc` (4) có độ dài $7$.</p>",
+      "subtaskHints": [
+        "Khác với bài hai đoạn không giao nhau, ở đây $A$ và $B$ phải <strong>NỐI SÁT NHAU</strong> tại đúng ranh giới giữa $i$ và $i+1$! Vậy chỉ cần lấy trực tiếp `max_{1 <= i < N}(bestEnd[i] + bestStart[i + 1])` từ hai mảng `bestEnd` và `bestStart` (không lấy prefix/suffix max)!"
+      ],
+      "trapNote": "Điểm ranh giới giữa $A$ và $B$ là giữa vị trí $i$ và $i+1$: `bestEnd[i]` là đối xứng dài nhất kết thúc ĐÚNG tại $i$, `bestStart[i+1]` là đối xứng dài nhất bắt đầu ĐÚNG tại $i+1$!",
+      "solDigest": "7c00b3976f460889",
+      "hasCloudCode": true
+    }
+  }
+}

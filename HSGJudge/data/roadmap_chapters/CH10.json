@@ -1,0 +1,3488 @@
+{
+  "chapterId": "CH10",
+  "chapterNum": 10,
+  "problems": {
+    "B85_01": {
+      "code": "B85_01",
+      "alias": "BITTONG",
+      "lessonNum": 85,
+      "lessonId": "L85",
+      "chapterNum": 10,
+      "chapterId": "CH10",
+      "order": 1,
+      "name": "Cập nhật điểm và tính tổng đoạn (Fenwick cơ bản)",
+      "rating": 1500,
+      "tier": "★★★★ Khá",
+      "tierClass": "tier-good",
+      "points": 60,
+      "testCount": 20,
+      "tags": [
+        "Fenwick Tree",
+        "BIT",
+        "Truy vấn đoạn"
+      ],
+      "timeLimit": "1.0 giây",
+      "memoryLimit": "256 MB",
+      "shortDesc": "Cho mảng N ≤ 10^5 phần tử và Q ≤ 10^5 truy vấn: cộng v vào phần tử vị trí p, hoặc tính tổng đoạn [l, r].",
+      "statementHtml": "<p>Cho dãy số nguyên $a_1, a_2, \\dots, a_N$ ($1 \\le N \\le 10^5$, $|a_i| \\le 10^9$) và $Q$ truy vấn ($1 \\le Q \\le 10^5$) thuộc hai loại:</p><ul><li><code>1 p v</code>: cộng thêm $v$ ($|v| \\le 10^9$) vào phần tử $a_p$ ($1 \\le p \\le N$).</li><li><code>2 l r</code>: in ra tổng $a_l + a_{l+1} + \\dots + a_r$ ($1 \\le l \\le r \\le N$).</li></ul>",
+      "inputHtml": "<ul><li>Dòng 1: hai số nguyên dương $N, Q$.</li><li>Dòng 2: $N$ số nguyên $a_1, \\dots, a_N$.</li><li>$Q$ dòng tiếp theo: mỗi dòng một truy vấn.</li></ul>",
+      "outputHtml": "<p>Với mỗi truy vấn loại 2, in kết quả trên một dòng.</p>",
+      "subtasksTable": [
+        {
+          "sub": "Subtask 1",
+          "pct": "30% (6 test)",
+          "limit": "$N, Q \\le 2000$."
+        },
+        {
+          "sub": "Subtask 2",
+          "pct": "30% (6 test)",
+          "limit": "$N, Q \\le 30000$."
+        },
+        {
+          "sub": "Subtask 3",
+          "pct": "40% (8 test)",
+          "limit": "$N, Q \\le 10^5$."
+        }
+      ],
+      "samples": [
+        {
+          "inp": "5 4\n1 2 3 4 5\n2 1 3\n1 2 10\n2 1 3\n2 2 5",
+          "out": "6\n16\n24"
+        }
+      ],
+      "sampleNoteHtml": "<p>Ban đầu tổng $[1,3]=6$. Sau khi tăng $a_2$ thêm $10$ (thành $12$), tổng $[1,3]=16$ và $[2,5]=24$.</p>",
+      "subtaskHints": [
+        "Dùng cây Fenwick (Binary Indexed Tree): `add(p, v)` nhảy `p += p & -p`, `sum(p)` nhảy `p -= p & -p`, tổng đoạn $[l, r] = \\text{sum}(r) - \\text{sum}(l-1)$. Mỗi thao tác $O(\\log N)$."
+      ],
+      "trapNote": "Dùng `long long` vì tổng có thể vượt $10^{14}$. Không được truy vấn `p = 0` trong vòng lặp `add(p, v)` kẻo lặp vô hạn!",
+      "solDigest": "bc8d16076590bf53",
+      "hasCloudCode": true
+    },
+    "B85_02": {
+      "code": "B85_02",
+      "alias": "NGHICHTHE",
+      "lessonNum": 85,
+      "lessonId": "L85",
+      "chapterNum": 10,
+      "chapterId": "CH10",
+      "order": 2,
+      "name": "Đếm số cặp nghịch thế trong mảng tổng quát",
+      "rating": 1540,
+      "tier": "★★★★ Khá",
+      "tierClass": "tier-good",
+      "points": 64,
+      "testCount": 20,
+      "tags": [
+        "Fenwick Tree",
+        "Nghịch thế",
+        "Rời rạc hóa"
+      ],
+      "timeLimit": "1.0 giây",
+      "memoryLimit": "256 MB",
+      "shortDesc": "Cho mảng N ≤ 10^5 số nguyên (|a_i| ≤ 10^9). Đếm số cặp chỉ số (i, j) sao cho i < j và a_i > a_j.",
+      "statementHtml": "<p>Cho dãy $N$ số nguyên $a_1, a_2, \\dots, a_N$ ($1 \\le N \\le 10^5$, $|a_i| \\le 10^9$). Một cặp chỉ số $(i, j)$ gọi là <strong>cặp nghịch thế</strong> nếu $1 \\le i < j \\le N$ và $a_i > a_j$.</p><p>Hãy đếm tổng số cặp nghịch thế của dãy đã cho.</p>",
+      "inputHtml": "<ul><li>Dòng 1: số nguyên dương $N$ ($1 \\le N \\le 10^5$).</li><li>Dòng 2: $N$ số nguyên $a_1, \\dots, a_N$.</li></ul>",
+      "outputHtml": "<p>Một số nguyên duy nhất là số lượng cặp nghịch thế.</p>",
+      "subtasksTable": [
+        {
+          "sub": "Subtask 1",
+          "pct": "30% (6 test)",
+          "limit": "$N \\le 1000$."
+        },
+        {
+          "sub": "Subtask 2",
+          "pct": "30% (6 test)",
+          "limit": "$N \\le 10^5, 1 \\le a_i \\le N$."
+        },
+        {
+          "sub": "Subtask 3",
+          "pct": "40% (8 test)",
+          "limit": "$N \\le 10^5, |a_i| \\le 10^9$."
+        }
+      ],
+      "samples": [
+        {
+          "inp": "5\n2 4 1 3 5",
+          "out": "3"
+        }
+      ],
+      "sampleNoteHtml": "<p>Có 3 cặp nghịch thế: $(2, 1)$, $(4, 1)$, $(4, 3)$.</p>",
+      "subtaskHints": [
+        "Rời rạc hóa mảng $a$ về miền $[1..M]$. Duyệt $i$ từ $1$ đến $N$: số phần tử trước $i$ lớn hơn $a_i$ là `(i - 1) - bit.sum(rank(a_i))`, sau đó `bit.add(rank(a_i), 1)`."
+      ],
+      "trapNote": "Số cặp nghịch thế tối đa là $N(N-1)/2 \\approx 5 \\cdot 10^9$, vượt quá 32-bit `int` — bắt buộc dùng `long long`!",
+      "solDigest": "9c28c79092c720e2",
+      "hasCloudCode": true
+    },
+    "B85_03": {
+      "code": "B85_03",
+      "alias": "BOBE3TANG",
+      "lessonNum": 85,
+      "lessonId": "L85",
+      "chapterNum": 10,
+      "chapterId": "CH10",
+      "order": 3,
+      "name": "Đếm bộ ba tăng nghiêm ngặt bằng hai cây Fenwick",
+      "rating": 1580,
+      "tier": "★★★★★ Khó",
+      "tierClass": "tier-hard",
+      "points": 68,
+      "testCount": 20,
+      "tags": [
+        "Fenwick Tree",
+        "Đếm bộ ba",
+        "Rời rạc hóa"
+      ],
+      "timeLimit": "1.0 giây",
+      "memoryLimit": "256 MB",
+      "shortDesc": "Cho mảng N ≤ 10^5 số nguyên. Đếm số bộ ba chỉ số (i, j, k) thỏa mãn i < j < k và a_i < a_j < a_k.",
+      "statementHtml": "<p>Cho dãy $N$ số nguyên $a_1, a_2, \\dots, a_N$ ($1 \\le N \\le 10^5$, $|a_i| \\le 10^9$). Hãy đếm số lượng bộ ba chỉ số $(i, j, k)$ thỏa mãn $1 \\le i < j < k \\le N$ và $a_i < a_j < a_k$.</p>",
+      "inputHtml": "<ul><li>Dòng 1: số nguyên dương $N$ ($1 \\le N \\le 10^5$).</li><li>Dòng 2: $N$ số nguyên $a_1, \\dots, a_N$.</li></ul>",
+      "outputHtml": "<p>Một số nguyên duy nhất là số bộ ba tăng nghiêm ngặt.</p>",
+      "subtasksTable": [
+        {
+          "sub": "Subtask 1",
+          "pct": "30% (6 test)",
+          "limit": "$N \\le 200$."
+        },
+        {
+          "sub": "Subtask 2",
+          "pct": "30% (6 test)",
+          "limit": "$N \\le 3000$."
+        },
+        {
+          "sub": "Subtask 3",
+          "pct": "40% (8 test)",
+          "limit": "$N \\le 10^5, |a_i| \\le 10^9$."
+        }
+      ],
+      "samples": [
+        {
+          "inp": "5\n1 5 2 3 4",
+          "out": "4"
+        }
+      ],
+      "sampleNoteHtml": "<p>4 bộ ba tăng: `(1,2,3)`, `(1,2,4)`, `(1,3,4)`, `(2,3,4)`.</p>",
+      "subtaskHints": [
+        "Cố định phần tử đứng giữa $j$: số bộ ba nhận $j$ làm giữa bằng `leftLess[j] * rightGreater[j]`. Dùng 1 cây BIT duyệt xuôi tính `leftLess[j]` và 1 cây BIT duyệt ngược tính `rightGreater[j]`!"
+      ],
+      "trapNote": "Với $N = 10^5$, đáp án tối đa là $\\binom{N}{3} \\approx 1.6 \\cdot 10^{14}$, dùng `long long`.",
+      "solDigest": "b2264b5328eb8e5c",
+      "hasCloudCode": true
+    },
+    "B85_04": {
+      "code": "B85_04",
+      "alias": "BITKTH",
+      "lessonNum": 85,
+      "lessonId": "L85",
+      "chapterNum": 10,
+      "chapterId": "CH10",
+      "order": 4,
+      "name": "Tìm phần tử nhỏ thứ K trong tập động (BIT Lifting)",
+      "rating": 1620,
+      "tier": "★★★★★ Khó",
+      "tierClass": "tier-hard",
+      "points": 72,
+      "testCount": 20,
+      "tags": [
+        "Fenwick Tree",
+        "Binary Lifting",
+        "Order Statistic"
+      ],
+      "timeLimit": "1.0 giây",
+      "memoryLimit": "256 MB",
+      "shortDesc": "Quản lý đa tập các số nguyên trong [1..N] (N ≤ 10^5) qua Q ≤ 10^5 truy vấn: thêm x, xóa 1 bản sao của x, hoặc tìm phần tử nhỏ thứ K hiện có.",
+      "statementHtml": "<p>Quản lý một đa tập (multiset) ban đầu rỗng chứa các số nguyên thuộc đoạn $[1, N]$ ($1 \\le N \\le 10^5$). Thực hiện $Q$ truy vấn ($1 \\le Q \\le 10^5$):</p><ul><li><code>1 x</code>: thêm một bản sao của $x$ ($1 \\le x \\le N$) vào đa tập.</li><li><code>2 x</code>: xóa một bản sao của $x$ khỏi đa tập (nếu $x$ đang tồn tại trong đa tập; nếu không thì bỏ qua).</li><li><code>3 k</code>: in ra phần tử nhỏ thứ $k$ (đánh số từ $1$) trong đa tập hiện tại; nếu đa tập có ít hơn $k$ phần tử thì in <code>-1</code>.</li></ul>",
+      "inputHtml": "<ul><li>Dòng 1: hai số nguyên dương $N, Q$.</li><li>$Q$ dòng tiếp theo: mỗi dòng một truy vấn thuộc một trong 3 loại trên.</li></ul>",
+      "outputHtml": "<p>Với mỗi truy vấn loại 3, in kết quả trên một dòng.</p>",
+      "subtasksTable": [
+        {
+          "sub": "Subtask 1",
+          "pct": "30% (6 test)",
+          "limit": "$N, Q \\le 2000$."
+        },
+        {
+          "sub": "Subtask 2",
+          "pct": "30% (6 test)",
+          "limit": "$N, Q \\le 30000$."
+        },
+        {
+          "sub": "Subtask 3",
+          "pct": "40% (8 test)",
+          "limit": "$N, Q \\le 10^5$."
+        }
+      ],
+      "samples": [
+        {
+          "inp": "10 6\n1 5\n1 2\n1 5\n3 2\n2 2\n3 2",
+          "out": "5\n5"
+        }
+      ],
+      "sampleNoteHtml": "<p>Sau 3 lệnh thêm: `{2, 5, 5}`, nhỏ thứ 2 là `5`. Xóa `2` còn `{5, 5}`, nhỏ thứ 2 vẫn là `5`.</p>",
+      "subtaskHints": [
+        "Dùng kỹ thuật <strong>BIT Binary Lifting</strong> nhảy từng bit từ $2^{17}$ xuống $2^0$: nếu `pos + step <= N && bit[pos + step] < k` thì `k -= bit[pos + step]; pos += step`. Kết quả là `pos + 1` chỉ trong đúng $O(\\log N)$!"
+      ],
+      "trapNote": "Phải giữ thêm mảng đếm `cnt[x]` để đảm bảo lệnh `2 x` KHÔNG xóa khi `cnt[x] == 0` (tránh làm tần suất âm!).",
+      "solDigest": "8e85ca4bd59fa820",
+      "hasCloudCode": true
+    },
+    "B85_05": {
+      "code": "B85_05",
+      "alias": "BITRUPQ",
+      "lessonNum": 85,
+      "lessonId": "L85",
+      "chapterNum": 10,
+      "chapterId": "CH10",
+      "order": 5,
+      "name": "Cộng đoạn và hỏi giá trị phần tử (Difference BIT)",
+      "rating": 1660,
+      "tier": "★★★★★ Khó",
+      "tierClass": "tier-hard",
+      "points": 76,
+      "testCount": 20,
+      "tags": [
+        "Fenwick Tree",
+        "Mảng hiệu",
+        "Range Update"
+      ],
+      "timeLimit": "1.0 giây",
+      "memoryLimit": "256 MB",
+      "shortDesc": "Cho mảng N ≤ 10^5 phần tử và Q ≤ 10^5 truy vấn: cộng v vào mọi phần tử trên đoạn [l, r], hoặc in giá trị hiện tại tại vị trí p.",
+      "statementHtml": "<p>Cho mảng $N$ số nguyên $a_1, a_2, \\dots, a_N$ ($1 \\le N \\le 10^5$, $|a_i| \\le 10^9$) và $Q$ truy vấn ($1 \\le Q \\le 10^5$):</p><ul><li><code>1 l r v</code>: cộng thêm $v$ ($|v| \\le 10^9$) vào mọi $a_i$ với $l \\le i \\le r$.</li><li><code>2 p</code>: in ra giá trị hiện tại của $a_p$.</li></ul>",
+      "inputHtml": "<ul><li>Dòng 1: hai số nguyên dương $N, Q$.</li><li>Dòng 2: $N$ số nguyên $a_1, \\dots, a_N$.</li><li>$Q$ dòng tiếp theo: mỗi dòng một truy vấn.</li></ul>",
+      "outputHtml": "<p>Với mỗi truy vấn loại 2, in giá trị $a_p$ trên một dòng.</p>",
+      "subtasksTable": [
+        {
+          "sub": "Subtask 1",
+          "pct": "30% (6 test)",
+          "limit": "$N, Q \\le 2000$."
+        },
+        {
+          "sub": "Subtask 2",
+          "pct": "30% (6 test)",
+          "limit": "$N, Q \\le 30000$."
+        },
+        {
+          "sub": "Subtask 3",
+          "pct": "40% (8 test)",
+          "limit": "$N, Q \\le 10^5$."
+        }
+      ],
+      "samples": [
+        {
+          "inp": "5 4\n10 20 30 40 50\n1 2 4 5\n2 3\n1 1 5 -10\n2 3",
+          "out": "35\n25"
+        }
+      ],
+      "sampleNoteHtml": "<p>Sau lệnh 1: $a_3 = 30+5 = 35$. Sau lệnh 3: $a_3 = 35-10 = 25$.</p>",
+      "subtaskHints": [
+        "Kết hợp <strong>Mảng hiệu (Difference Array)</strong> với cây BIT: cộng $v$ trên $[l, r]$ tương ứng `bit.add(l, v)` và `bit.add(r + 1, -v)`. Giá trị hiện tại $a_p = a_{\\text{gốc}}[p] + \\text{bit.sum}(p)$!"
+      ],
+      "trapNote": "Cẩn thận khi $r = N$: lệnh `add(r + 1, -v)` cần kiểm tra `r + 1 <= n` (hoặc cấp phát BIT kích thước $N + 2$).",
+      "solDigest": "69cd45572f4ce64b",
+      "hasCloudCode": true
+    },
+    "B85_06": {
+      "code": "B85_06",
+      "alias": "BITRURQ",
+      "lessonNum": 85,
+      "lessonId": "L85",
+      "chapterNum": 10,
+      "chapterId": "CH10",
+      "order": 6,
+      "name": "Cộng đoạn và tính tổng đoạn bằng hai cây Fenwick",
+      "rating": 1700,
+      "tier": "★★★★★ Khó",
+      "tierClass": "tier-hard",
+      "points": 80,
+      "testCount": 20,
+      "tags": [
+        "Fenwick Tree",
+        "Range Update Range Query",
+        "Toán học"
+      ],
+      "timeLimit": "1.0 giây",
+      "memoryLimit": "256 MB",
+      "shortDesc": "Hỗ trợ đồng thời cộng v trên đoạn [l, r] và tính tổng đoạn [l, r] trên mảng N ≤ 10^5 với Q ≤ 10^5 truy vấn chỉ bằng hai cây BIT.",
+      "statementHtml": "<p>Cho mảng $N$ số nguyên ban đầu bằng $0$ ($1 \\le N \\le 10^5$) và $Q$ truy vấn ($1 \\le Q \\le 10^5$):</p><ul><li><code>1 l r v</code>: cộng thêm $v$ ($|v| \\le 10^7$) vào mọi phần tử có chỉ số thuộc $[l, r]$.</li><li><code>2 l r</code>: in ra tổng tất cả các phần tử trên đoạn $[l, r]$.</li></ul>",
+      "inputHtml": "<ul><li>Dòng 1: hai số nguyên dương $N, Q$.</li><li>$Q$ dòng tiếp theo: mỗi dòng một truy vấn loại 1 hoặc loại 2.</li></ul>",
+      "outputHtml": "<p>Với mỗi truy vấn loại 2, in tổng đoạn tương ứng trên một dòng.</p>",
+      "subtasksTable": [
+        {
+          "sub": "Subtask 1",
+          "pct": "30% (6 test)",
+          "limit": "$N, Q \\le 2000$."
+        },
+        {
+          "sub": "Subtask 2",
+          "pct": "30% (6 test)",
+          "limit": "$N, Q \\le 30000$."
+        },
+        {
+          "sub": "Subtask 3",
+          "pct": "40% (8 test)",
+          "limit": "$N, Q \\le 10^5$."
+        }
+      ],
+      "samples": [
+        {
+          "inp": "5 4\n1 1 3 2\n1 2 5 3\n2 1 3\n2 2 5",
+          "out": "12\n16"
+        }
+      ],
+      "sampleNoteHtml": "<p>Mảng sau 2 lệnh cộng là `[2, 5, 5, 3, 3]`. Tổng $[1,3]=12$, tổng $[2,5]=16$.</p>",
+      "subtaskHints": [
+        "Viết $\\sum_{i=1}^{x} a_i = \\sum_{i=1}^x \\sum_{j=1}^i d_j = (x+1)\\sum_{j=1}^x d_j - \\sum_{j=1}^x j \\cdot d_j$. Chỉ cần 2 cây Fenwick `B1` lưu $d_j$ và `B2` lưu $j \\cdot d_j$ là xong cả Range Add lẫn Range Sum cực gọn và nhanh hơn Segment Tree Lazy!"
+      ],
+      "trapNote": "Dùng `long long` cho mọi phép nhân `v * l` và `(x + 1) * sum(B1, x)` kẻo tràn 32-bit.",
+      "solDigest": "39be22b582696ece",
+      "hasCloudCode": true
+    },
+    "B85_07": {
+      "code": "B85_07",
+      "alias": "BIT2DTONG",
+      "lessonNum": 85,
+      "lessonId": "L85",
+      "chapterNum": 10,
+      "chapterId": "CH10",
+      "order": 7,
+      "name": "Truy vấn tổng hình chữ nhật động (Fenwick 2D)",
+      "rating": 1750,
+      "tier": "★★★★★ Khó",
+      "tierClass": "tier-hard",
+      "points": 85,
+      "testCount": 20,
+      "tags": [
+        "Fenwick 2D",
+        "Ma trận",
+        "Truy vấn động"
+      ],
+      "timeLimit": "1.0 giây",
+      "memoryLimit": "256 MB",
+      "shortDesc": "Cho ma trận N×M (≤ 500) và Q ≤ 50000 truy vấn: cộng v vào ô (x, y) hoặc tính tổng hình chữ nhật con từ (x1, y1) đến (x2, y2).",
+      "statementHtml": "<p>Cho ma trận kích thước $N \\times M$ ($1 \\le N, M \\le 500$) ban đầu toàn số $0$ và $Q$ truy vấn ($1 \\le Q \\le 50000$):</p><ul><li><code>1 x y v</code>: cộng thêm $v$ ($|v| \\le 10^9$) vào ô $(x, y)$.</li><li><code>2 x1 y1 x2 y2</code>: tính tổng tất cả các ô trong hình chữ nhật con có góc trên-trái $(x_1, y_1)$ và góc dưới-phải $(x_2, y_2)$ ($1 \\le x_1 \\le x_2 \\le N, 1 \\le y_1 \\le y_2 \\le M$).</li></ul>",
+      "inputHtml": "<ul><li>Dòng 1: ba số nguyên dương $N, M, Q$.</li><li>$Q$ dòng tiếp theo: mỗi dòng một truy vấn.</li></ul>",
+      "outputHtml": "<p>Với mỗi truy vấn loại 2, in tổng hình chữ nhật con trên một dòng.</p>",
+      "subtasksTable": [
+        {
+          "sub": "Subtask 1",
+          "pct": "30% (6 test)",
+          "limit": "$N, M \\le 30, Q \\le 500$."
+        },
+        {
+          "sub": "Subtask 2",
+          "pct": "30% (6 test)",
+          "limit": "$N, M \\le 200, Q \\le 10000$."
+        },
+        {
+          "sub": "Subtask 3",
+          "pct": "40% (8 test)",
+          "limit": "$N, M \\le 500, Q \\le 50000$."
+        }
+      ],
+      "samples": [
+        {
+          "inp": "3 3 4\n1 1 2 5\n1 2 3 7\n2 1 1 2 3\n2 2 2 3 3",
+          "out": "12\n7"
+        }
+      ],
+      "sampleNoteHtml": "<p>Hình chữ nhật $(1,1)-(2,3)$ chứa cả hai ô $(1,2)$ và $(2,3)$ nên tổng $5+7=12$; $(2,2)-(3,3)$ chỉ chứa $(2,3)$ nên tổng $7$.</p>",
+      "subtaskHints": [
+        "Lồng hai vòng lặp BIT `for (int i = x; i <= N; i += i & -i) for (int j = y; j <= M; j += j & -j) bit[i][j] += v;`. Truy vấn tổng HCN bằng công thức bao hàm - loại trừ 4 góc trong $O(\\log N \\log M)$."
+      ],
+      "trapNote": "Nhớ reset biến `j = y` bên trong vòng lặp theo `i` (đừng dùng `for (; y <= M; y += y & -y)` vì vòng lặp đầu sẽ làm `y` vượt `M`!).",
+      "solDigest": "f819b2a5adf256ea",
+      "hasCloudCode": true
+    },
+    "B85_08": {
+      "code": "B85_08",
+      "alias": "CHISOHOANVI",
+      "lessonNum": 85,
+      "lessonId": "L85",
+      "chapterNum": 10,
+      "chapterId": "CH10",
+      "order": 8,
+      "name": "Đếm số phần tử nhỏ hơn hoặc bằng X trong đoạn [L, R]",
+      "rating": 1800,
+      "tier": "👑 Chuyên sâu",
+      "tierClass": "tier-expert",
+      "points": 90,
+      "testCount": 20,
+      "tags": [
+        "Fenwick Tree",
+        "Truy vấn Offline",
+        "Sắp xếp"
+      ],
+      "timeLimit": "1.0 giây",
+      "memoryLimit": "256 MB",
+      "shortDesc": "Cho mảng tĩnh N ≤ 10^5 số và Q ≤ 10^5 truy vấn (l, r, x): đếm bao nhiêu chỉ số i ∈ [l, r] có a_i ≤ x.",
+      "statementHtml": "<p>Cho dãy tĩnh gồm $N$ số nguyên $a_1, a_2, \\dots, a_N$ ($1 \\le N \\le 10^5$, $|a_i| \\le 10^9$) và $Q$ truy vấn ($1 \\le Q \\le 10^5$). Mỗi truy vấn cho ba số $(l, r, x)$ ($1 \\le l \\le r \\le N$, $|x| \\le 10^9$), yêu cầu đếm số lượng chỉ số $i \\in [l, r]$ thỏa mãn $a_i \\le x$.</p>",
+      "inputHtml": "<ul><li>Dòng 1: hai số nguyên dương $N, Q$.</li><li>Dòng 2: $N$ số nguyên $a_1, \\dots, a_N$.</li><li>$Q$ dòng tiếp theo: ba số nguyên $l, r, x$.</li></ul>",
+      "outputHtml": "<p>Gồm $Q$ dòng, mỗi dòng là đáp án của truy vấn tương ứng.</p>",
+      "subtasksTable": [
+        {
+          "sub": "Subtask 1",
+          "pct": "30% (6 test)",
+          "limit": "$N, Q \\le 2000$."
+        },
+        {
+          "sub": "Subtask 2",
+          "pct": "30% (6 test)",
+          "limit": "$N, Q \\le 20000$."
+        },
+        {
+          "sub": "Subtask 3",
+          "pct": "40% (8 test)",
+          "limit": "$N, Q \\le 10^5$."
+        }
+      ],
+      "samples": [
+        {
+          "inp": "5 3\n5 1 4 2 3\n1 5 3\n2 4 2\n1 3 1",
+          "out": "3\n2\n1"
+        }
+      ],
+      "sampleNoteHtml": "<p>Đoạn $[1,5]$ có 3 số $\\le 3$ là `{1,2,3}`; đoạn $[2,4]$ có 2 số $\\le 2$ là `{1,2}`; đoạn $[1,3]$ có 1 số $\\le 1$ là `{1}`.</p>",
+      "subtaskHints": [
+        "<strong>Xử lý Offline:</strong> Sắp xếp các phần tử $(a_i, i)$ tăng dần theo $a_i$ và sắp xếp các truy vấn $(x_q, l_q, r_q, id_q)$ tăng dần theo $x_q$. Dùng 2 con trỏ chèn lần lượt các vị trí $i$ có $a_i \\le x_q$ vào cây BIT (`add(i, 1)`), rồi trả lời ngay bằng `sum(r_q) - sum(l_q - 1)`!"
+      ],
+      "trapNote": "Nhớ lưu lại chỉ số gốc `id` của từng truy vấn trước khi sắp xếp để in kết quả đúng thứ tự ban đầu.",
+      "solDigest": "f482ac4b96cd6078",
+      "hasCloudCode": true
+    },
+    "B85_09": {
+      "code": "B85_09",
+      "alias": "DISTINCTQ",
+      "lessonNum": 85,
+      "lessonId": "L85",
+      "chapterNum": 10,
+      "chapterId": "CH10",
+      "order": 9,
+      "name": "Đếm số giá trị phân biệt trong đoạn [L, R] (DQUERY)",
+      "rating": 1850,
+      "tier": "👑 Chuyên sâu",
+      "tierClass": "tier-expert",
+      "points": 95,
+      "testCount": 20,
+      "tags": [
+        "Fenwick Tree",
+        "Truy vấn Offline",
+        "DQUERY"
+      ],
+      "timeLimit": "1.0 giây",
+      "memoryLimit": "256 MB",
+      "shortDesc": "Cho mảng N ≤ 10^5 số nguyên và Q ≤ 10^5 truy vấn (l, r): đếm số lượng giá trị đôi một khác nhau trong đoạn a[l..r].",
+      "statementHtml": "<p>Cho dãy $N$ số nguyên $a_1, a_2, \\dots, a_N$ ($1 \\le N \\le 10^5$, $1 \\le a_i \\le 10^9$) và $Q$ truy vấn ($1 \\le Q \\le 10^5$). Mỗi truy vấn gồm hai số nguyên $l, r$ ($1 \\le l \\le r \\le N$), yêu cầu cho biết có bao nhiêu <strong>giá trị khác nhau</strong> xuất hiện trong đoạn con $a_l, a_{l+1}, \\dots, a_r$.</p>",
+      "inputHtml": "<ul><li>Dòng 1: hai số nguyên dương $N, Q$.</li><li>Dòng 2: $N$ số nguyên $a_1, \\dots, a_N$.</li><li>$Q$ dòng tiếp theo: hai số nguyên $l, r$.</li></ul>",
+      "outputHtml": "<p>Gồm $Q$ dòng, mỗi dòng là số lượng giá trị phân biệt trong đoạn tương ứng.</p>",
+      "subtasksTable": [
+        {
+          "sub": "Subtask 1",
+          "pct": "30% (6 test)",
+          "limit": "$N, Q \\le 2000$."
+        },
+        {
+          "sub": "Subtask 2",
+          "pct": "30% (6 test)",
+          "limit": "$N, Q \\le 30000, a_i \\le 10^5$."
+        },
+        {
+          "sub": "Subtask 3",
+          "pct": "40% (8 test)",
+          "limit": "$N, Q \\le 10^5, a_i \\le 10^9$."
+        }
+      ],
+      "samples": [
+        {
+          "inp": "5 3\n1 1 2 1 3\n1 5\n2 4\n3 5",
+          "out": "3\n2\n3"
+        }
+      ],
+      "sampleNoteHtml": "<p>Đoạn $[1,5]$ có `{1,2,3}` (3); $[2,4]$ có `{1,2}` (2); $[3,5]$ có `{2,1,3}` (3).</p>",
+      "subtaskHints": [
+        "Sắp xếp truy vấn tăng dần theo đầu phải $r$. Khi duyệt chỉ số $i$ từ $1$ đến $N$, chỉ giữ giá trị `+1` tại vị trí xuất hiện <strong>GẦN NHẤT</strong> của mỗi giá trị: nếu `lastPos[a[i]] > 0` thì `add(lastPos[a[i]], -1)`, rồi `add(i, +1)` và cập nhật `lastPos[a[i]] = i`. Mọi truy vấn kết thúc tại $r=i$ chỉ cần `sum(r) - sum(l-1)`!"
+      ],
+      "trapNote": "Rời rạc hóa `a[i]` về $1..N$ để dùng mảng `lastPos[1..N]` thay cho `unordered_map` — vừa nhanh gấp 5 lần vừa tránh nguy cơ hash collision!",
+      "solDigest": "491913cfd7d7410e",
+      "hasCloudCode": true
+    },
+    "B85_10": {
+      "code": "B85_10",
+      "alias": "SUBTREEBIT",
+      "lessonNum": 85,
+      "lessonId": "L85",
+      "chapterNum": 10,
+      "chapterId": "CH10",
+      "order": 10,
+      "name": "Cập nhật đỉnh và tính tổng cây con (Euler Tour + BIT)",
+      "rating": 1900,
+      "tier": "👑 Chuyên sâu",
+      "tierClass": "tier-expert",
+      "points": 100,
+      "testCount": 20,
+      "tags": [
+        "Fenwick Tree",
+        "Euler Tour",
+        "Truy vấn trên cây"
+      ],
+      "timeLimit": "1.0 giây",
+      "memoryLimit": "256 MB",
+      "shortDesc": "Cho cây N ≤ 10^5 đỉnh gốc 1 có trọng số w_i và Q ≤ 10^5 truy vấn: cộng v vào đỉnh u, hoặc tính tổng trọng số toàn bộ cây con gốc u.",
+      "statementHtml": "<p>Cho cây gồm $N$ đỉnh đánh số từ $1$ đến $N$ ($1 \\le N \\le 10^5$), gốc tại đỉnh $1$. Đỉnh $i$ ban đầu có giá trị $w_i$ ($|w_i| \\le 10^9$). Thực hiện $Q$ truy vấn ($1 \\le Q \\le 10^5$):</p><ul><li><code>1 u x</code>: gán lại giá trị đỉnh $u$ thành $x$ ($|x| \\le 10^9$).</li><li><code>2 u</code>: tính tổng giá trị của tất cả các đỉnh nằm trong cây con gốc $u$ (bao gồm cả $u$).</li></ul>",
+      "inputHtml": "<ul><li>Dòng 1: hai số nguyên dương $N, Q$.</li><li>Dòng 2: $N$ số nguyên $w_1, \\dots, w_N$.</li><li>$N-1$ dòng tiếp theo: hai số $u, v$ mô tả cạnh cây.</li><li>$Q$ dòng cuối: mỗi dòng một truy vấn.</li></ul>",
+      "outputHtml": "<p>Với mỗi truy vấn loại 2, in tổng cây con trên một dòng.</p>",
+      "subtasksTable": [
+        {
+          "sub": "Subtask 1",
+          "pct": "30% (6 test)",
+          "limit": "$N, Q \\le 2000$."
+        },
+        {
+          "sub": "Subtask 2",
+          "pct": "30% (6 test)",
+          "limit": "$N, Q \\le 30000$."
+        },
+        {
+          "sub": "Subtask 3",
+          "pct": "40% (8 test)",
+          "limit": "$N, Q \\le 10^5$."
+        }
+      ],
+      "samples": [
+        {
+          "inp": "5 3\n4 2 5 2 1\n1 2\n1 3\n3 4\n3 5\n2 3\n1 5 10\n2 3",
+          "out": "8\n17"
+        }
+      ],
+      "sampleNoteHtml": "<p>Cây con gốc $3$ gồm `{3, 4, 5}` có tổng $5+2+1=8$. Sau khi đổi $w_5 = 10$, tổng mới là $5+2+10=17$.</p>",
+      "subtaskHints": [
+        "Trải phẳng cây bằng <strong>Euler Tour</strong> (`tin[u]`, `tout[u]`): toàn bộ cây con gốc $u$ trở thành đoạn liên tiếp `[tin[u], tout[u]]`! Dùng DFS lặp (stack) tránh tràn stack, sau đó dùng BIT cơ bản xử lý gán điểm (`add(tin[u], x - w[u])`) và tổng đoạn!"
+      ],
+      "trapNote": "Lệnh loại 1 là <strong>gán</strong> thành $x$ (chứ không phải cộng thêm $x$), nên phải truyền độ lệch `x - w[u]` vào BIT và cập nhật `w[u] = x`!",
+      "solDigest": "a7e0443eb75eba82",
+      "hasCloudCode": true
+    },
+    "B86_01": {
+      "code": "B86_01",
+      "alias": "BITMAXPREF",
+      "lessonNum": 86,
+      "lessonId": "L86",
+      "chapterNum": 10,
+      "chapterId": "CH10",
+      "order": 1,
+      "name": "Cập nhật cực đại điểm và truy vấn max tiền tố",
+      "rating": 1550,
+      "tier": "★★★★ Khá",
+      "tierClass": "tier-good",
+      "points": 65,
+      "testCount": 20,
+      "tags": [
+        "BIT Max",
+        "Fenwick Tree",
+        "Tiền tố"
+      ],
+      "timeLimit": "1.0 giây",
+      "memoryLimit": "256 MB",
+      "shortDesc": "Quản lý mảng N ≤ 10^5 (ban đầu bằng 0) qua Q ≤ 10^5 truy vấn: cập nhật a[p] = max(a[p], v), hoặc hỏi max(a[1..r]).",
+      "statementHtml": "<p>Cho mảng $N$ phần tử ban đầu đều bằng $0$ ($1 \\le N \\le 10^5$) và $Q$ truy vấn ($1 \\le Q \\le 10^5$):</p><ul><li><code>1 p v</code>: cập nhật $a_p \\leftarrow \\max(a_p, v)$ ($1 \\le p \\le N, 1 \\le v \\le 10^{12}$).</li><li><code>2 r</code>: in ra giá trị lớn nhất trong tiền tố $\\max(a_1, a_2, \\dots, a_r)$.</li></ul>",
+      "inputHtml": "<ul><li>Dòng 1: hai số nguyên dương $N, Q$.</li><li>$Q$ dòng tiếp theo: mỗi dòng một truy vấn.</li></ul>",
+      "outputHtml": "<p>Với mỗi truy vấn loại 2, in kết quả trên một dòng.</p>",
+      "subtasksTable": [
+        {
+          "sub": "Subtask 1",
+          "pct": "30% (6 test)",
+          "limit": "$N, Q \\le 2000$."
+        },
+        {
+          "sub": "Subtask 2",
+          "pct": "30% (6 test)",
+          "limit": "$N, Q \\le 30000$."
+        },
+        {
+          "sub": "Subtask 3",
+          "pct": "40% (8 test)",
+          "limit": "$N, Q \\le 10^5$."
+        }
+      ],
+      "samples": [
+        {
+          "inp": "5 5\n1 3 10\n2 2\n2 4\n1 2 25\n2 4",
+          "out": "0\n10\n25"
+        }
+      ],
+      "sampleNoteHtml": "<p>Sau `1 3 10`: max `[1..2]` là `0`, max `[1..4]` là `10`. Sau `1 2 25`: max `[1..4]` là `25`.</p>",
+      "subtaskHints": [
+        "Cây Fenwick cực đại hoạt động khi phép cập nhật là đơn điệu tăng (`bit[i] = max(bit[i], v)`) và phép hỏi là cực đại tiền tố `[1..r]` (`res = max(res, bit[i])`). Đây chính là nền tảng tăng tốc mọi bài DP LIS / Weighted LIS xuống $O(N \\log N)$!"
+      ],
+      "trapNote": "BIT Max chỉ hỗ trợ cực đại tiền tố `[1..r]` (không thể lấy hiệu như BIT tổng) và cập nhật chỉ tăng không giảm!",
+      "solDigest": "560828de6f6e26f4",
+      "hasCloudCode": true
+    },
+    "B86_02": {
+      "code": "B86_02",
+      "alias": "WLISTONG",
+      "lessonNum": 86,
+      "lessonId": "L86",
+      "chapterNum": 10,
+      "chapterId": "CH10",
+      "order": 2,
+      "name": "Dãy con tăng có tổng trọng số lớn nhất (Weighted LIS)",
+      "rating": 1600,
+      "tier": "★★★★★ Khó",
+      "tierClass": "tier-hard",
+      "points": 70,
+      "testCount": 20,
+      "tags": [
+        "BIT Max",
+        "Weighted LIS",
+        "Rời rạc hóa"
+      ],
+      "timeLimit": "1.0 giây",
+      "memoryLimit": "256 MB",
+      "shortDesc": "Cho N ≤ 10^5 bông hoa có chiều cao h_i và vẻ đẹp w_i. Chọn dãy con có chiều cao tăng nghiêm ngặt sao cho tổng vẻ đẹp lớn nhất.",
+      "statementHtml": "<p>Dọc lối đi có $N$ bông hoa xếp thành hàng ($1 \\le N \\le 10^5$), bông thứ $i$ có chiều cao $h_i$ ($1 \\le h_i \\le 10^9$) và điểm vẻ đẹp $w_i$ ($1 \\le w_i \\le 10^9$). Bạn muốn giữ lại một dãy con các bông hoa sao cho chiều cao của chúng <strong>tăng nghiêm ngặt</strong> từ trái sang phải.</p><p>Tìm tổng điểm vẻ đẹp lớn nhất có thể giữ lại.</p>",
+      "inputHtml": "<ul><li>Dòng 1: số nguyên dương $N$ ($1 \\le N \\le 10^5$).</li><li>Dòng 2: $N$ số nguyên dương $h_1, \\dots, h_N$.</li><li>Dòng 3: $N$ số nguyên dương $w_1, \\dots, w_N$.</li></ul>",
+      "outputHtml": "<p>Một số nguyên duy nhất là tổng điểm vẻ đẹp lớn nhất.</p>",
+      "subtasksTable": [
+        {
+          "sub": "Subtask 1",
+          "pct": "30% (6 test)",
+          "limit": "$N \\le 1000$."
+        },
+        {
+          "sub": "Subtask 2",
+          "pct": "30% (6 test)",
+          "limit": "$N \\le 10^5$, $h$ là hoán vị $1..N$."
+        },
+        {
+          "sub": "Subtask 3",
+          "pct": "40% (8 test)",
+          "limit": "$N \\le 10^5, h_i, w_i \\le 10^9$."
+        }
+      ],
+      "samples": [
+        {
+          "inp": "4\n3 1 4 2\n10 20 30 40",
+          "out": "60"
+        }
+      ],
+      "sampleNoteHtml": "<p>Chọn hoa $2$ ($h=1, w=20$) và hoa $4$ ($h=2, w=40$) cho tổng $60$.</p>",
+      "subtaskHints": [
+        "Rời rạc hóa chiều cao $h_i$ về $1..M$. Với mỗi hoa $i$: `dp = bit.query(rk[i] - 1) + w[i]`, rồi `bit.update(rk[i], dp)`. Đáp án là `max(dp)`."
+      ],
+      "trapNote": "Chú ý truy vấn `rk[i] - 1` (KHÔNG phải `rk[i]`) vì chiều cao yêu cầu <strong>tăng nghiêm ngặt</strong> ($h_j < h_i$).",
+      "solDigest": "c8656fcc3dae87cf",
+      "hasCloudCode": true
+    },
+    "B86_03": {
+      "code": "B86_03",
+      "alias": "LISTDEM",
+      "lessonNum": 86,
+      "lessonId": "L86",
+      "chapterNum": 10,
+      "chapterId": "CH10",
+      "order": 3,
+      "name": "Đếm số lượng dãy con tăng dài nhất (LIS Count)",
+      "rating": 1640,
+      "tier": "★★★★★ Khó",
+      "tierClass": "tier-hard",
+      "points": 74,
+      "testCount": 20,
+      "tags": [
+        "BIT Max",
+        "LIS",
+        "Đếm số cách"
+      ],
+      "timeLimit": "1.0 giây",
+      "memoryLimit": "256 MB",
+      "shortDesc": "Cho mảng N ≤ 10^5 số nguyên. Tìm độ dài dãy con tăng nghiêm ngặt dài nhất và đếm số lượng dãy con đạt độ dài lớn nhất đó theo mod 10^9+7.",
+      "statementHtml": "<p>Cho dãy $N$ số nguyên $a_1, a_2, \\dots, a_N$ ($1 \\le N \\le 10^5$, $|a_i| \\le 10^9$). Hãy tìm độ dài lớn nhất $L$ của một dãy con tăng nghiêm ngặt và số lượng dãy con tăng nghiêm ngặt đạt đúng độ dài $L$ (hai dãy con khác nhau nếu tập chỉ số của chúng khác nhau), lấy số lượng theo modulo $10^9 + 7$.</p>",
+      "inputHtml": "<ul><li>Dòng 1: số nguyên dương $N$ ($1 \\le N \\le 10^5$).</li><li>Dòng 2: $N$ số nguyên $a_1, \\dots, a_N$.</li></ul>",
+      "outputHtml": "<p>Một dòng duy nhất chứa hai số nguyên: độ dài lớn nhất $L$ và số lượng dãy con tăng dài nhất theo modulo $10^9 + 7$.</p>",
+      "subtasksTable": [
+        {
+          "sub": "Subtask 1",
+          "pct": "30% (6 test)",
+          "limit": "$N \\le 1000$."
+        },
+        {
+          "sub": "Subtask 2",
+          "pct": "30% (6 test)",
+          "limit": "$N \\le 20000$."
+        },
+        {
+          "sub": "Subtask 3",
+          "pct": "40% (8 test)",
+          "limit": "$N \\le 10^5$."
+        }
+      ],
+      "samples": [
+        {
+          "inp": "5\n1 3 5 4 7",
+          "out": "4 2"
+        }
+      ],
+      "sampleNoteHtml": "<p>Độ dài LIS là $4$, gồm 2 dãy: `[1,3,5,7]` và `[1,3,4,7]`.</p>",
+      "subtaskHints": [
+        "Mỗi nút cây Fenwick lưu một cặp `{maxLen, ways}` với phép hợp `merge(a, b)`: nếu độ dài lớn hơn thì lấy cái lớn hơn, nếu độ dài bằng nhau thì cộng `ways` mod $10^9+7$!"
+      ],
+      "trapNote": "Khi `best.len == 0` (chưa có phần tử nhỏ hơn đứng trước), khởi tạo `cur = {1, 1}` (độ dài 1 có 1 cách chọn).",
+      "solDigest": "55ac5d0f79419d7e",
+      "hasCloudCode": true
+    },
+    "B86_04": {
+      "code": "B86_04",
+      "alias": "FESTIVALDN",
+      "sourceExam": "Đề HSG Tin học THPT tỉnh Đắk Nông 2022–2023 (Ngày 1) · Bài 3 (FESTIVAL)",
+      "lessonNum": 86,
+      "lessonId": "L86",
+      "chapterNum": 10,
+      "chapterId": "CH10",
+      "order": 4,
+      "name": "Lễ 30/4 — Dãy con dạng chữ M dài nhất",
+      "rating": 1700,
+      "tier": "★★★★★ Khó",
+      "tierClass": "tier-hard",
+      "points": 80,
+      "testCount": 20,
+      "tags": [
+        "BIT Max",
+        "Đa trạng thái",
+        "HSG Tỉnh"
+      ],
+      "timeLimit": "1.0 giây",
+      "memoryLimit": "256 MB",
+      "shortDesc": "Cho dãy N ≤ 50000 chiều cao. Tìm độ dài lớn nhất của một dãy con dạng chữ M (tăng - giảm - tăng - giảm nghiêm ngặt, mỗi nhánh ≥ 2 phần tử), hoặc 0 nếu không tồn tại.",
+      "statementHtml": "<p>Trong lễ diễu hành kỷ niệm 30/4, có $N$ người tham gia xếp thành một hàng ngang ($1 \\le N \\le 50000$), người thứ $i$ có chiều cao $a_i$ ($1 \\le a_i \\le 10^9$). Một đội hình được gọi là có <strong>dạng chữ M</strong> nếu gồm 4 đoạn liên tiếp nối đầu nhau: tăng nghiêm ngặt lên đỉnh 1, giảm nghiêm ngặt xuống thung lũng, tăng nghiêm ngặt lên đỉnh 2, rồi giảm nghiêm ngặt xuống chân cuối (tức tồn tại các chỉ số $i_1 < \\dots < i_p < \\dots < i_q < \\dots < i_r < \\dots < i_k$ với $1 < p < q < r < k$, độ dài $k \\ge 5$).</p><p>Tìm độ dài lớn nhất của một dãy con (không nhất thiết liên tiếp) có dạng chữ M. Nếu không tìm được thì in <code>0</code>.</p>",
+      "inputHtml": "<ul><li>Dòng 1: số nguyên dương $N$ ($1 \\le N \\le 50000$).</li><li>Dòng 2: $N$ số nguyên dương $a_1, \\dots, a_N$.</li></ul>",
+      "outputHtml": "<p>Một số nguyên duy nhất là độ dài lớn nhất của dãy con dạng chữ M (hoặc <code>0</code>).</p>",
+      "subtasksTable": [
+        {
+          "sub": "Subtask 1",
+          "pct": "30% (6 test)",
+          "limit": "$N \\le 200$."
+        },
+        {
+          "sub": "Subtask 2",
+          "pct": "30% (6 test)",
+          "limit": "$N \\le 3000$."
+        },
+        {
+          "sub": "Subtask 3",
+          "pct": "40% (8 test)",
+          "limit": "$N \\le 50000, a_i \\le 10^9$."
+        }
+      ],
+      "samples": [
+        {
+          "inp": "15\n1 20 15 30 25 20 15 40 30 20 10 5 4 6 8",
+          "out": "12"
+        }
+      ],
+      "sampleNoteHtml": "<p>Dãy chữ M dài 12: `1 20 15 30 25 20 15 40 30 20 10 5`? Cụ thể: lên `1 -> 20` (đỉnh 1), xuống `20 -> 15` (đáy), lên `15 -> 30 -> 40`? Hoặc lên `1 -> 20`, xuống `20 -> 15`, lên `15 -> 30`, xuống `30 -> 25 -> 20 -> 15 -> 10 -> 5 -> 4` (tổng 10); hoặc lên `1 -> 20 -> 30` (3), xuống `30 -> 25 -> 20 -> 15` (6), lên `15 -> 40` (7), xuống `40 -> 30 -> 20 -> 10 -> 5 -> 4` (12)!</p>",
+      "subtaskHints": [
+        "Rời rạc hóa chiều cao về $1..M$ và duy trì <strong>5 pha trạng thái</strong> trên 5 cây BIT (2 BIT tiền tố cho pha đi lên, 2 BIT hậu tố cho pha đi xuống): Pha 0 (chỉ mới chọn 1 phần tử đầu), Pha 1 (đang lên 1, $\\ge 2$), Pha 2 (đang xuống 1, $\\ge 3$), Pha 3 (đang lên 2, $\\ge 4$), Pha 4 (đang xuống 2, $\\ge 5$). Mỗi phần tử $a_i$ cập nhật cả 4 pha trong $O(\\log N)$!"
+      ],
+      "trapNote": "Phải tính xong giá trị mới cho cả 4 pha của $a_i$ TRƯỚC khi đẩy ngược vào các cây BIT để tránh 1 phần tử vừa kết thúc pha $t$ vừa tự kéo dài pha $t+1$!",
+      "solDigest": "9c2d66facacf898f",
+      "hasCloudCode": true
+    },
+    "B86_05": {
+      "code": "B86_05",
+      "alias": "CHINHDONQN",
+      "sourceExam": "Đề HSG Tin học THPT (Lớp 12) tỉnh Quảng Ngãi 2024–2025 · Bài 3 (Chỉnh đốn hàng ngũ)",
+      "lessonNum": 86,
+      "lessonId": "L86",
+      "chapterNum": 10,
+      "chapterId": "CH10",
+      "order": 5,
+      "name": "Chỉnh đốn hàng ngũ — Số lần gọi tên ít nhất",
+      "rating": 1730,
+      "tier": "★★★★★ Khó",
+      "tierClass": "tier-hard",
+      "points": 83,
+      "testCount": 20,
+      "tags": [
+        "BIT Max",
+        "LIS",
+        "HSG Tỉnh"
+      ],
+      "timeLimit": "1.0 giây",
+      "memoryLimit": "256 MB",
+      "shortDesc": "Cho hoán vị 1..N (N ≤ 10^5). Mỗi lần gọi tên một người lính, người đó tự di chuyển về vị trí hợp lý theo thứ tự tăng dần. Tìm số người lính tối thiểu cần gọi tên và độ dài nhóm đứng yên tối đa.",
+      "statementHtml": "<p>Quân đội có $N$ người lính xếp thành hàng ngang ($1 \\le N \\le 10^5$), chỉ số của họ tạo thành một hoán vị $p_1, p_2, \\dots, p_N$ của $1..N$. Khi Đô đốc gọi tên một người lính có chỉ số $x$, người này sẽ liên tục đổi chỗ với người đứng kề bên phải (nếu $x$ lớn hơn) hoặc bên trái (nếu $x$ nhỏ hơn) cho đến khi không còn nghịch thế kề — tức người đó có thể được đưa về đúng vị trí cần thiết trong hàng.</p><p>Hãy xác định số lượng người lính <strong>tối thiểu</strong> cần gọi tên để cả hàng ngũ được sắp xếp tăng dần từ $1$ đến $N$.</p>",
+      "inputHtml": "<ul><li>Dòng 1: số nguyên dương $N$ ($1 \\le N \\le 10^5$).</li><li>Dòng 2: hoán vị $p_1, p_2, \\dots, p_N$ của $1..N$.</li></ul>",
+      "outputHtml": "<p>Một số nguyên duy nhất là số lượng người lính ít nhất cần gọi tên.</p>",
+      "subtasksTable": [
+        {
+          "sub": "Subtask 1",
+          "pct": "30% (6 test)",
+          "limit": "$N \\le 100$."
+        },
+        {
+          "sub": "Subtask 2",
+          "pct": "30% (6 test)",
+          "limit": "$N \\le 5000$."
+        },
+        {
+          "sub": "Subtask 3",
+          "pct": "40% (8 test)",
+          "limit": "$N \\le 10^5$."
+        }
+      ],
+      "samples": [
+        {
+          "inp": "5\n3 5 1 4 2",
+          "out": "3"
+        }
+      ],
+      "sampleNoteHtml": "<p>Dãy con tăng dài nhất có độ dài $2$ (ví dụ `3 5` hoặc `3 4` hoặc `1 4`), nên giữ nguyên $2$ người và gọi tên $5 - 2 = 3$ người còn lại (`1, 2, 4`).</p>",
+      "subtaskHints": [
+        "Những người lính KHÔNG bị gọi tên phải giữ nguyên thứ tự tương đối tăng dần từ trái sang phải — do đó tập người không gọi tên là một dãy con tăng của hoán vị! Số người cần gọi tên tối thiểu chính bằng $N - \\text{LIS}(p)$. Dùng BIT Max tìm LIS trong $O(N \\log N)$."
+      ],
+      "trapNote": "Vì đầu vào đã là hoán vị $1..N$ nên không cần rời rạc hóa — dùng trực tiếp giá trị `p[i]` làm chỉ số cây BIT!",
+      "solDigest": "b8db39d46f97d5c5",
+      "hasCloudCode": true
+    },
+    "B86_06": {
+      "code": "B86_06",
+      "alias": "PHONGBI2D",
+      "lessonNum": 86,
+      "lessonId": "L86",
+      "chapterNum": 10,
+      "chapterId": "CH10",
+      "order": 6,
+      "name": "Lồng phong bì 2 chiều nhiều lớp nhất (Russian Dolls)",
+      "rating": 1760,
+      "tier": "👑 Chuyên sâu",
+      "tierClass": "tier-expert",
+      "points": 86,
+      "testCount": 20,
+      "tags": [
+        "BIT Max",
+        "Sắp xếp 2 chiều",
+        "LIS"
+      ],
+      "timeLimit": "1.0 giây",
+      "memoryLimit": "256 MB",
+      "shortDesc": "Cho N ≤ 10^5 phong bì có kích thước (w_i, h_i). Phong bì A lồng được vào B nếu w_A < w_B và h_A < h_B (không xoay). Tìm số phong bì lồng nhau tối đa.",
+      "statementHtml": "<p>Cho $N$ chiếc phong bì ($1 \\le N \\le 10^5$), chiếc thứ $i$ có chiều rộng $w_i$ và chiều cao $h_i$ ($1 \\le w_i, h_i \\le 10^9$). Một phong bì $(w_1, h_1)$ có thể đặt lọt vào bên trong phong bì $(w_2, h_2)$ nếu $w_1 < w_2$ và $h_1 < h_2$ (không được xoay phong bì).</p><p>Tìm số lượng phong bì tối đa có thể lồng nối tiếp nhau.</p>",
+      "inputHtml": "<ul><li>Dòng 1: số nguyên dương $N$ ($1 \\le N \\le 10^5$).</li><li>$N$ dòng tiếp theo: hai số nguyên dương $w_i, h_i$.</li></ul>",
+      "outputHtml": "<p>Một số nguyên duy nhất là số phong bì lồng nhau nhiều nhất.</p>",
+      "subtasksTable": [
+        {
+          "sub": "Subtask 1",
+          "pct": "30% (6 test)",
+          "limit": "$N \\le 1000$."
+        },
+        {
+          "sub": "Subtask 2",
+          "pct": "30% (6 test)",
+          "limit": "$N \\le 20000$, các $w_i$ đôi một khác nhau."
+        },
+        {
+          "sub": "Subtask 3",
+          "pct": "40% (8 test)",
+          "limit": "$N \\le 10^5, w_i, h_i \\le 10^9$."
+        }
+      ],
+      "samples": [
+        {
+          "inp": "4\n5 4\n6 4\n6 7\n2 3",
+          "out": "3"
+        }
+      ],
+      "sampleNoteHtml": "<p>Chuỗi tối ưu gồm $3$ phong bì: $(2,3) \\to (5,4) \\to (6,7)$.</p>",
+      "subtaskHints": [
+        "Sắp xếp các phong bì <strong>tăng dần theo $w_i$</strong>; nếu cùng $w_i$ thì <strong>giảm dần theo $h_i$</strong>! Khi đó mọi cặp cùng $w_i$ không bao giờ lồng được vào nhau khi tìm LIS theo $h_i$ bằng BIT Max!"
+      ],
+      "trapNote": "Nếu quên sort $h_i$ GIẢM DẦN khi $w_i$ bằng nhau, hai phong bì `(6, 4)` và `(6, 7)` sẽ bị lồng nhầm vào nhau!",
+      "solDigest": "30ec4e469e55b206",
+      "hasCloudCode": true
+    },
+    "B86_07": {
+      "code": "B86_07",
+      "alias": "CAYCAUXAU",
+      "lessonNum": 86,
+      "lessonId": "L86",
+      "chapterNum": 10,
+      "chapterId": "CH10",
+      "order": 7,
+      "name": "Bắc cầu qua sông không cắt nhau tổng lợi ích lớn nhất",
+      "rating": 1800,
+      "tier": "👑 Chuyên sâu",
+      "tierClass": "tier-expert",
+      "points": 90,
+      "testCount": 20,
+      "tags": [
+        "BIT Max",
+        "Weighted LIS",
+        "Hình học"
+      ],
+      "timeLimit": "1.0 giây",
+      "memoryLimit": "256 MB",
+      "shortDesc": "Có N ≤ 10^5 dự án cầu nối tọa độ x_i (bờ Bắc) tới y_i (bờ Nam) mang lợi ích w_i. Chọn tập cầu đôi một không cắt nhau (và không chung đầu mút) có tổng lợi ích lớn nhất.",
+      "statementHtml": "<p>Hai bờ sông song song có $N$ dự án cầu ($1 \\le N \\le 10^5$), dự án thứ $i$ nối điểm có tọa độ $x_i$ ở bờ Bắc với điểm có tọa độ $y_i$ ở bờ Nam và mang lại lợi ích kinh tế $w_i$ ($1 \\le x_i, y_i, w_i \\le 10^9$). Hai cây cầu $(x_a, y_a)$ và $(x_b, y_b)$ <strong>không cắt nhau và không chung đầu mút</strong> khi và chỉ khi $(x_a < x_b \\text{ và } y_a < y_b)$ hoặc $(x_a > x_b \\text{ và } y_a > y_b)$.</p><p>Tìm tổng lợi ích lớn nhất có thể đạt được.</p>",
+      "inputHtml": "<ul><li>Dòng 1: số nguyên dương $N$ ($1 \\le N \\le 10^5$).</li><li>$N$ dòng tiếp theo: ba số nguyên dương $x_i, y_i, w_i$.</li></ul>",
+      "outputHtml": "<p>Một số nguyên duy nhất là tổng lợi ích lớn nhất.</p>",
+      "subtasksTable": [
+        {
+          "sub": "Subtask 1",
+          "pct": "30% (6 test)",
+          "limit": "$N \\le 1000$."
+        },
+        {
+          "sub": "Subtask 2",
+          "pct": "30% (6 test)",
+          "limit": "$N \\le 20000$."
+        },
+        {
+          "sub": "Subtask 3",
+          "pct": "40% (8 test)",
+          "limit": "$N \\le 10^5$."
+        }
+      ],
+      "samples": [
+        {
+          "inp": "4\n1 4 10\n2 2 15\n3 5 20\n4 3 12",
+          "out": "35"
+        }
+      ],
+      "sampleNoteHtml": "<p>Chọn cầu $(2, 2)$ lợi ích $15$ và cầu $(3, 5)$ lợi ích $20$, không cắt nhau, tổng $35$.</p>",
+      "subtaskHints": [
+        "Sắp xếp tăng theo $x_i$, cùng $x_i$ thì giảm theo $y_i$ (tránh chọn 2 cầu chung đầu mút bờ Bắc). Rời rạc hóa $y_i$ và dùng BIT Max tìm Weighted LIS theo $y_i$!"
+      ],
+      "trapNote": "Dùng `long long` vì tổng lợi ích lên tới $10^{14}$. Nếu hai cầu trùng cả $(x_i, y_i)$ thì chỉ được chọn 1 vì cấm chung đầu mút — sort giảm $y_i$ và truy vấn `id - 1` tự động đảm bảo điều này!",
+      "solDigest": "26c019f2714e3f3a",
+      "hasCloudCode": true
+    },
+    "B86_08": {
+      "code": "B86_08",
+      "alias": "CHONDOANW",
+      "lessonNum": 86,
+      "lessonId": "L86",
+      "chapterNum": 10,
+      "chapterId": "CH10",
+      "order": 8,
+      "name": "Lập lịch công việc có thưởng (Weighted Interval Scheduling)",
+      "rating": 1840,
+      "tier": "👑 Chuyên sâu",
+      "tierClass": "tier-expert",
+      "points": 94,
+      "testCount": 20,
+      "tags": [
+        "BIT Max",
+        "Lập lịch",
+        "Rời rạc hóa"
+      ],
+      "timeLimit": "1.0 giây",
+      "memoryLimit": "256 MB",
+      "shortDesc": "Có N ≤ 10^5 dự án bắt đầu ngày l_i, kết thúc ngày r_i, thù lao p_i. Mỗi ngày chỉ làm 1 dự án (2 dự án không được có ngày chung). Tìm tổng thù lao lớn nhất.",
+      "statementHtml": "<p>Có $N$ dự án ($1 \\le N \\le 10^5$). Dự án thứ $i$ bắt đầu vào ngày $l_i$, kết thúc vào ngày $r_i$ ($1 \\le l_i \\le r_i \\le 10^9$) và mang lại thù lao $p_i$ ($1 \\le p_i \\le 10^9$). Bạn chỉ có thể làm tối đa một dự án trong cùng một ngày (tức nếu chọn cả hai dự án $i$ và $j$ thì phải có $r_i < l_j$ hoặc $r_j < l_i$).</p><p>Tìm tổng thù lao lớn nhất có thể nhận được.</p>",
+      "inputHtml": "<ul><li>Dòng 1: số nguyên dương $N$ ($1 \\le N \\le 10^5$).</li><li>$N$ dòng tiếp theo: ba số nguyên dương $l_i, r_i, p_i$.</li></ul>",
+      "outputHtml": "<p>Một số nguyên duy nhất là tổng thù lao lớn nhất.</p>",
+      "subtasksTable": [
+        {
+          "sub": "Subtask 1",
+          "pct": "30% (6 test)",
+          "limit": "$N \\le 1000$."
+        },
+        {
+          "sub": "Subtask 2",
+          "pct": "30% (6 test)",
+          "limit": "$N \\le 20000, r_i \\le 10^5$."
+        },
+        {
+          "sub": "Subtask 3",
+          "pct": "40% (8 test)",
+          "limit": "$N \\le 10^5, l_i, r_i, p_i \\le 10^9$."
+        }
+      ],
+      "samples": [
+        {
+          "inp": "4\n2 4 4\n3 6 6\n6 8 2\n5 7 3",
+          "out": "7"
+        }
+      ],
+      "sampleNoteHtml": "<p>Chọn dự án `[2, 4]` (thù lao 4) và `[5, 7]` (thù lao 3) $\\Rightarrow$ tổng $7$.</p>",
+      "subtaskHints": [
+        "Rời rạc hóa toàn bộ $2N$ mốc thời gian $l_i, r_i$, sắp xếp các dự án tăng dần theo $r_i$. Với mỗi dự án `(l, r, p)`: `dp = bit.query(id(l) - 1) + p` rồi `bit.update(id(r), dp)`!"
+      ],
+      "trapNote": "Hai dự án `[3, 6]` và `[6, 8]` trùng nhau ngày 6 nên KHÔNG chọn cùng lúc — truy vấn `id(l) - 1` đảm bảo chặt chẽ $r_{\\text{trước}} < l$.",
+      "solDigest": "66c6c27756765755",
+      "hasCloudCode": true
+    },
+    "B86_09": {
+      "code": "B86_09",
+      "alias": "LISGIANCACH",
+      "lessonNum": 86,
+      "lessonId": "L86",
+      "chapterNum": 10,
+      "chapterId": "CH10",
+      "order": 9,
+      "name": "Dãy con tăng giãn cách tối thiểu K vị trí",
+      "rating": 1880,
+      "tier": "👑 Chuyên sâu",
+      "tierClass": "tier-expert",
+      "points": 98,
+      "testCount": 20,
+      "tags": [
+        "BIT Max",
+        "LIS có ràng buộc",
+        "Trì hoãn cập nhật"
+      ],
+      "timeLimit": "1.0 giây",
+      "memoryLimit": "256 MB",
+      "shortDesc": "Cho mảng N ≤ 10^5 số nguyên và khoảng cách K. Tìm dãy con tăng nghiêm ngặt dài nhất sao cho hai phần tử liên tiếp được chọn cách nhau ít nhất K chỉ số (i_{t} - i_{t-1} ≥ K).",
+      "statementHtml": "<p>Cho dãy $N$ số nguyên $a_1, a_2, \\dots, a_N$ ($1 \\le K \\le N \\le 10^5$, $|a_i| \\le 10^9$). Hãy tìm độ dài lớn nhất của một dãy con tăng nghiêm ngặt $a_{i_1} < a_{i_2} < \\dots < a_{i_m}$ sao cho hai vị trí liên tiếp trong dãy con cách nhau <strong>ít nhất $K$ bước</strong>, tức là $i_{t} - i_{t-1} \\ge K$ với mọi $2 \\le t \\le m$.</p>",
+      "inputHtml": "<ul><li>Dòng 1: hai số nguyên dương $N, K$ ($1 \\le K \\le N \\le 10^5$).</li><li>Dòng 2: $N$ số nguyên $a_1, \\dots, a_N$.</li></ul>",
+      "outputHtml": "<p>Một số nguyên duy nhất là độ dài lớn nhất tìm được.</p>",
+      "subtasksTable": [
+        {
+          "sub": "Subtask 1",
+          "pct": "30% (6 test)",
+          "limit": "$N \\le 1000$."
+        },
+        {
+          "sub": "Subtask 2",
+          "pct": "30% (6 test)",
+          "limit": "$N \\le 20000$."
+        },
+        {
+          "sub": "Subtask 3",
+          "pct": "40% (8 test)",
+          "limit": "$N \\le 10^5$."
+        }
+      ],
+      "samples": [
+        {
+          "inp": "7 2\n1 2 3 4 5 6 7",
+          "out": "4"
+        }
+      ],
+      "sampleNoteHtml": "<p>Với $K = 2$, hai phần tử liên tiếp không được đứng kề nhau: chọn chỉ số `1, 3, 5, 7` được độ dài $4$.</p>",
+      "subtaskHints": [
+        "Kỹ thuật <strong>Trì hoãn đẩy vào BIT</strong>: tại bước $i$, trước khi tính `dp[i]`, ta mới đẩy kết quả `dp[i - K]` (vị trí vừa đủ xa $K$ bước!) vào cây BIT Max! Sau đó truy vấn `dp[i] = bit.query(rk[i] - 1) + 1`."
+      ],
+      "trapNote": "Với $K = 1$, `i - K = i - 1` được đẩy ngay trước khi xử lý `i` — trùng khớp hoàn toàn bài toán LIS chuẩn!",
+      "solDigest": "6c0ba625e912da9b",
+      "hasCloudCode": true
+    },
+    "B86_10": {
+      "code": "B86_10",
+      "alias": "BOXSTACK3D",
+      "lessonNum": 86,
+      "lessonId": "L86",
+      "chapterNum": 10,
+      "chapterId": "CH10",
+      "order": 10,
+      "name": "Xếp chồng khối hộp tổng chiều cao lớn nhất",
+      "rating": 1940,
+      "tier": "👑 Chuyên sâu",
+      "tierClass": "tier-expert",
+      "points": 100,
+      "testCount": 20,
+      "tags": [
+        "BIT Max",
+        "Sắp xếp",
+        "Weighted LIS"
+      ],
+      "timeLimit": "1.0 giây",
+      "memoryLimit": "256 MB",
+      "shortDesc": "Có N ≤ 50000 khối hộp chữ nhật (a_i, b_i, c_i). Mỗi khối được dùng tối đa 1 lần (có thể chọn 1 trong 3 cách đặt đáy), hộp trên có 2 cạnh đáy đều nhỏ hơn hẳn hộp dưới. Tìm chiều cao tháp lớn nhất.",
+      "statementHtml": "<p>Có $N$ loại hộp chữ nhật ($1 \\le N \\le 50000$), hộp loại $i$ có ba kích thước $(a_i, b_i, c_i)$ ($1 \\le a_i, b_i, c_i \\le 10^9$). Với mỗi loại hộp, bạn có thể xoay tùy ý để chọn một mặt làm đáy $(W, L)$ (với $W \\le L$) và cạnh còn lại làm chiều cao $H$, và có thể đặt nhiều bản sao cùng loại hộp nếu thỏa điều kiện xếp chồng: hộp đặt bên trên phải có cả chiều rộng và chiều dài đáy <strong>nhỏ hơn nghiêm ngặt</strong> hộp ngay dưới ($W_{\\text{trên}} < W_{\\text{dưới}}$ và $L_{\\text{trên}} < L_{\\text{dưới}}$).</p><p>Tìm chiều cao lớn nhất của tòa tháp xây được.</p>",
+      "inputHtml": "<ul><li>Dòng 1: số nguyên dương $N$ ($1 \\le N \\le 50000$).</li><li>$N$ dòng tiếp theo: ba số nguyên dương $a_i, b_i, c_i$.</li></ul>",
+      "outputHtml": "<p>Một số nguyên duy nhất là chiều cao tháp lớn nhất.</p>",
+      "subtasksTable": [
+        {
+          "sub": "Subtask 1",
+          "pct": "30% (6 test)",
+          "limit": "$N \\le 300$."
+        },
+        {
+          "sub": "Subtask 2",
+          "pct": "30% (6 test)",
+          "limit": "$N \\le 5000$."
+        },
+        {
+          "sub": "Subtask 3",
+          "pct": "40% (8 test)",
+          "limit": "$N \\le 50000, a_i, b_i, c_i \\le 10^9$."
+        }
+      ],
+      "samples": [
+        {
+          "inp": "2\n4 6 7\n1 2 3",
+          "out": "15"
+        }
+      ],
+      "sampleNoteHtml": "<p>Xếp 4 tầng `(1,2,h=3)` $\\to$ `(2,3,h=1)` $\\to$ `(4,6,h=7)` $\\to$ `(6,7,h=4)`: chiều rộng $1<2<4<6$, chiều dài $2<3<6<7$, tổng chiều cao $3+1+7+4=15$.</p>",
+      "subtaskHints": [
+        "Mỗi hộp sinh tối đa 3 phép xoay có $W \\le L$: `(min(a,b), max(a,b), c)`, `(min(a,c), max(a,c), b)`, `(min(b,c), max(b,c), a)`. Vì điều kiện lồng yêu cầu chặt $W_1 < W_2, L_1 < L_2$, mỗi phép xoay tự động xuất hiện tối đa 1 lần trong tháp! Dùng sắp xếp theo $W$ tăng, nhóm cùng $W$ cập nhật đồng loạt vào BIT Max theo $L$."
+      ],
+      "trapNote": "Nhớ xử lý theo từng nhóm có cùng $W$ (truy vấn BIT hết nhóm trước rồi mới update BIT cả nhóm) để 2 hộp cùng $W$ không bao giờ xếp lên nhau!",
+      "solDigest": "76b2240068ae90ee",
+      "hasCloudCode": true
+    },
+    "B87_01": {
+      "code": "B87_01",
+      "alias": "SEGTREEMIN",
+      "lessonNum": 87,
+      "lessonId": "L87",
+      "chapterNum": 10,
+      "chapterId": "CH10",
+      "order": 1,
+      "name": "Segment Tree lặp cập nhật điểm và truy vấn Min",
+      "rating": 1550,
+      "tier": "★★★★ Khá",
+      "tierClass": "tier-good",
+      "points": 65,
+      "testCount": 20,
+      "tags": [
+        "Segment Tree",
+        "RMQ",
+        "Lặp"
+      ],
+      "timeLimit": "1.0 giây",
+      "memoryLimit": "256 MB",
+      "shortDesc": "Cho mảng N ≤ 10^5 phần tử và Q ≤ 10^5 truy vấn: gán a[p] = v, hoặc tìm min(a[l..r]).",
+      "statementHtml": "<p>Cho dãy $N$ số nguyên $a_1, a_2, \\dots, a_N$ ($1 \\le N \\le 10^5$, $|a_i| \\le 10^9$) và $Q$ truy vấn ($1 \\le Q \\le 10^5$):</p><ul><li><code>1 p v</code>: gán $a_p \\leftarrow v$ ($1 \\le p \\le N, |v| \\le 10^9$).</li><li><code>2 l r</code>: tìm giá trị nhỏ nhất $\\min(a_l, a_{l+1}, \\dots, a_r)$.</li></ul>",
+      "inputHtml": "<ul><li>Dòng 1: hai số nguyên dương $N, Q$.</li><li>Dòng 2: $N$ số nguyên $a_1, \\dots, a_N$.</li><li>$Q$ dòng tiếp theo: mỗi dòng một truy vấn.</li></ul>",
+      "outputHtml": "<p>Với mỗi truy vấn loại 2, in kết quả trên một dòng.</p>",
+      "subtasksTable": [
+        {
+          "sub": "Subtask 1",
+          "pct": "30% (6 test)",
+          "limit": "$N, Q \\le 2000$."
+        },
+        {
+          "sub": "Subtask 2",
+          "pct": "30% (6 test)",
+          "limit": "$N, Q \\le 30000$."
+        },
+        {
+          "sub": "Subtask 3",
+          "pct": "40% (8 test)",
+          "limit": "$N, Q \\le 10^5$."
+        }
+      ],
+      "samples": [
+        {
+          "inp": "5 4\n5 2 8 1 4\n2 1 3\n1 2 9\n2 1 3\n2 3 5",
+          "out": "2\n5\n1"
+        }
+      ],
+      "sampleNoteHtml": "<p>Ban đầu $\\min[1..3]=2$. Sau khi đổi $a_2=9$, $\\min[1..3]=5$, còn $\\min[3..5]=1$.</p>",
+      "subtaskHints": [
+        "Dùng <strong>Iterative Segment Tree</strong> (mảng kích thước $2N$, 0-indexed): lá nằm ở `seg[n + i]`, nút cha ở `seg[i] = min(seg[2*i], seg[2*i+1])`. Truy vấn nửa mở `[l, r)` cực nhanh không cần đệ quy!"
+      ],
+      "trapNote": "Trong Segment Tree lặp, chú ý đầu phải `r` là nửa mở `[l, r)` (tức truyền `l-1` và `r` cho 1-indexed `[l, r]`).",
+      "solDigest": "961bf1d802ac2472",
+      "hasCloudCode": true
+    },
+    "B87_02": {
+      "code": "B87_02",
+      "alias": "SEGGCD",
+      "lessonNum": 87,
+      "lessonId": "L87",
+      "chapterNum": 10,
+      "chapterId": "CH10",
+      "order": 2,
+      "name": "Truy vấn ước chung lớn nhất động trên đoạn",
+      "rating": 1600,
+      "tier": "★★★★★ Khó",
+      "tierClass": "tier-hard",
+      "points": 70,
+      "testCount": 20,
+      "tags": [
+        "Segment Tree",
+        "GCD",
+        "Số học"
+      ],
+      "timeLimit": "1.0 giây",
+      "memoryLimit": "256 MB",
+      "shortDesc": "Cho mảng N ≤ 10^5 số nguyên dương và Q ≤ 10^5 truy vấn: gán a[p] = v, hoặc tính GCD(a[l..r]).",
+      "statementHtml": "<p>Cho dãy $N$ số nguyên dương $a_1, a_2, \\dots, a_N$ ($1 \\le N \\le 10^5$, $1 \\le a_i \\le 10^9$) và $Q$ truy vấn ($1 \\le Q \\le 10^5$):</p><ul><li><code>1 p v</code>: đổi giá trị $a_p \\leftarrow v$ ($1 \\le v \\le 10^9$).</li><li><code>2 l r</code>: in ra ước chung lớn nhất $\\gcd(a_l, a_{l+1}, \\dots, a_r)$.</li></ul>",
+      "inputHtml": "<ul><li>Dòng 1: hai số nguyên dương $N, Q$.</li><li>Dòng 2: $N$ số nguyên dương $a_1, \\dots, a_N$.</li><li>$Q$ dòng tiếp theo: mỗi dòng một truy vấn.</li></ul>",
+      "outputHtml": "<p>Với mỗi truy vấn loại 2, in $\\gcd$ trên một dòng.</p>",
+      "subtasksTable": [
+        {
+          "sub": "Subtask 1",
+          "pct": "30% (6 test)",
+          "limit": "$N, Q \\le 2000$."
+        },
+        {
+          "sub": "Subtask 2",
+          "pct": "30% (6 test)",
+          "limit": "$N, Q \\le 30000$."
+        },
+        {
+          "sub": "Subtask 3",
+          "pct": "40% (8 test)",
+          "limit": "$N, Q \\le 10^5, a_i \\le 10^9$."
+        }
+      ],
+      "samples": [
+        {
+          "inp": "4 4\n12 18 24 10\n2 1 3\n2 2 4\n1 4 30\n2 1 4",
+          "out": "6\n2\n6"
+        }
+      ],
+      "sampleNoteHtml": "<p>$\\gcd(12,18,24)=6$, $\\gcd(18,24,10)=2$. Sau khi đổi $a_4=30$, $\\gcd(12,18,24,30)=6$.</p>",
+      "subtaskHints": [
+        "Phép toán `std::gcd` có tính kết hợp và phần tử đơn vị là `0` (`gcd(x, 0) = x`). Lắp trực tiếp vào Iterative Segment Tree!"
+      ],
+      "trapNote": "Dùng `std::gcd` của C++17 (`<numeric>`). Khi khởi tạo biến tích lũy `ans = 0`, `gcd(0, x) = x` hoàn toàn chính xác.",
+      "solDigest": "55008a895e133077",
+      "hasCloudCode": true
+    },
+    "B87_03": {
+      "code": "B87_03",
+      "alias": "SEGMINCNT",
+      "lessonNum": 87,
+      "lessonId": "L87",
+      "chapterNum": 10,
+      "chapterId": "CH10",
+      "order": 3,
+      "name": "Giá trị nhỏ nhất và số lần xuất hiện trên đoạn",
+      "rating": 1650,
+      "tier": "★★★★★ Khó",
+      "tierClass": "tier-hard",
+      "points": 75,
+      "testCount": 20,
+      "tags": [
+        "Segment Tree",
+        "Node ghép",
+        "RMQ"
+      ],
+      "timeLimit": "1.0 giây",
+      "memoryLimit": "256 MB",
+      "shortDesc": "Cho mảng N ≤ 10^5 và Q ≤ 10^5 truy vấn: gán a[p] = v, hoặc in ra giá trị nhỏ nhất trên đoạn [l, r] kèm số lần xuất hiện của giá trị đó.",
+      "statementHtml": "<p>Cho dãy $N$ số nguyên $a_1, a_2, \\dots, a_N$ ($1 \\le N \\le 10^5$, $|a_i| \\le 10^9$) và $Q$ truy vấn ($1 \\le Q \\le 10^5$):</p><ul><li><code>1 p v</code>: gán $a_p \\leftarrow v$.</li><li><code>2 l r</code>: tìm giá trị nhỏ nhất $m$ trong đoạn $[l, r]$ và số lượng vị trí $i \\in [l, r]$ thỏa mãn $a_i = m$.</li></ul>",
+      "inputHtml": "<ul><li>Dòng 1: hai số nguyên dương $N, Q$.</li><li>Dòng 2: $N$ số nguyên $a_1, \\dots, a_N$.</li><li>$Q$ dòng tiếp theo: mỗi dòng một truy vấn.</li></ul>",
+      "outputHtml": "<p>Với mỗi truy vấn loại 2, in hai số nguyên $m$ và số lần xuất hiện trên một dòng.</p>",
+      "subtasksTable": [
+        {
+          "sub": "Subtask 1",
+          "pct": "30% (6 test)",
+          "limit": "$N, Q \\le 2000$."
+        },
+        {
+          "sub": "Subtask 2",
+          "pct": "30% (6 test)",
+          "limit": "$N, Q \\le 30000$."
+        },
+        {
+          "sub": "Subtask 3",
+          "pct": "40% (8 test)",
+          "limit": "$N, Q \\le 10^5$."
+        }
+      ],
+      "samples": [
+        {
+          "inp": "5 4\n3 2 2 5 2\n2 1 5\n1 2 5\n2 1 4\n2 2 5",
+          "out": "2 3\n2 1\n2 2"
+        }
+      ],
+      "sampleNoteHtml": "<p>Ban đầu trên $[1,5]$ số nhỏ nhất là `2` xuất hiện $3$ lần. Đổi $a_2 = 5$: trên $[1,4]$ có một số `2`, trên $[2,5]$ có hai số `2`.</p>",
+      "subtaskHints": [
+        "Mỗi nút lưu cấu trúc `{mn, cnt}` với hàm gộp `merge(L, R)`: lấy nút có `mn` nhỏ hơn, nếu bằng nhau thì cộng `cnt`."
+      ],
+      "trapNote": "Phần tử đơn vị cho nút rỗng là `{INF, 0}` — đừng khởi tạo `{INF, 1}` nếu không khi đoạn chỉ toàn `INF` sẽ đếm dư!",
+      "solDigest": "465e42d98009d790",
+      "hasCloudCode": true
+    },
+    "B87_04": {
+      "code": "B87_04",
+      "alias": "SEGFIRSTGE",
+      "lessonNum": 87,
+      "lessonId": "L87",
+      "chapterNum": 10,
+      "chapterId": "CH10",
+      "order": 4,
+      "name": "Tìm vị trí đầu tiên lớn hơn hoặc bằng X trong đoạn [L, R]",
+      "rating": 1700,
+      "tier": "★★★★★ Khó",
+      "tierClass": "tier-hard",
+      "points": 80,
+      "testCount": 20,
+      "tags": [
+        "Segment Tree",
+        "Tree Walk",
+        "Tìm kiếm"
+      ],
+      "timeLimit": "1.0 giây",
+      "memoryLimit": "256 MB",
+      "shortDesc": "Cho mảng N ≤ 10^5 và Q ≤ 10^5 truy vấn: gán a[p] = v, hoặc tìm chỉ số nhỏ nhất i ∈ [l, r] thỏa a[i] ≥ x (hoặc -1 nếu không tồn tại).",
+      "statementHtml": "<p>Cho dãy $N$ số nguyên $a_1, a_2, \\dots, a_N$ ($1 \\le N \\le 10^5$, $|a_i| \\le 10^9$) và $Q$ truy vấn ($1 \\le Q \\le 10^5$):</p><ul><li><code>1 p v</code>: gán $a_p \\leftarrow v$.</li><li><code>2 l r x</code>: tìm chỉ số nhỏ nhất $i \\in [l, r]$ sao cho $a_i \\ge x$. Nếu không tồn tại, in <code>-1</code>.</li></ul>",
+      "inputHtml": "<ul><li>Dòng 1: hai số nguyên dương $N, Q$.</li><li>Dòng 2: $N$ số nguyên $a_1, \\dots, a_N$.</li><li>$Q$ dòng tiếp theo: mỗi dòng một truy vấn.</li></ul>",
+      "outputHtml": "<p>Với mỗi truy vấn loại 2, in chỉ số nhỏ nhất tìm được (hoặc <code>-1</code>).</p>",
+      "subtasksTable": [
+        {
+          "sub": "Subtask 1",
+          "pct": "30% (6 test)",
+          "limit": "$N, Q \\le 2000$."
+        },
+        {
+          "sub": "Subtask 2",
+          "pct": "30% (6 test)",
+          "limit": "$N, Q \\le 30000$."
+        },
+        {
+          "sub": "Subtask 3",
+          "pct": "40% (8 test)",
+          "limit": "$N, Q \\le 10^5$."
+        }
+      ],
+      "samples": [
+        {
+          "inp": "5 4\n1 3 2 4 6\n2 1 5 4\n2 1 3 4\n1 2 5\n2 1 5 4",
+          "out": "4\n-1\n2"
+        }
+      ],
+      "sampleNoteHtml": "<p>Ban đầu vị trí đầu tiên $\\ge 4$ là `4`, trên `[1,3]` không có (`-1`). Đổi $a_2=5$ thì vị trí đầu tiên là `2`.</p>",
+      "subtaskHints": [
+        "Dựng Segment Tree lưu `max` trên mỗi đoạn. Khi đi tìm trong `[ql, qr]`: nếu đoạn nút nằm ngoài `[ql, qr]` hoặc `seg[id] < x` thì cắt nhánh trả về `-1` ngay! Ưu tiên đi nhánh trái trước; nếu trái không có mới đi nhánh phải. Độ phức tạp đúng $O(\\log N)$ mỗi truy vấn (không bị $O(\\log^2 N)$ như chặt nhị phân ngoài)!"
+      ],
+      "trapNote": "Cắt nhánh `if (seg[id] < x) return -1;` là chìa khóa giúp tổng số nút đi thăm tối đa là $O(\\log N)$.",
+      "solDigest": "49f6ee055299f54a",
+      "hasCloudCode": true
+    },
+    "B87_05": {
+      "code": "B87_05",
+      "alias": "SEGGSS",
+      "lessonNum": 87,
+      "lessonId": "L87",
+      "chapterNum": 10,
+      "chapterId": "CH10",
+      "order": 5,
+      "name": "Đoạn con liên tiếp tổng lớn nhất động (GSS3)",
+      "rating": 1750,
+      "tier": "★★★★★ Khó",
+      "tierClass": "tier-hard",
+      "points": 85,
+      "testCount": 20,
+      "tags": [
+        "Segment Tree",
+        "Kadane động",
+        "GSS3"
+      ],
+      "timeLimit": "1.0 giây",
+      "memoryLimit": "256 MB",
+      "shortDesc": "Cho mảng N ≤ 10^5 số nguyên (có thể âm) và Q ≤ 10^5 truy vấn: gán a[p] = v, hoặc tìm tổng lớn nhất của một đoạn con liên tiếp không rỗng nằm trong [l, r].",
+      "statementHtml": "<p>Cho dãy $N$ số nguyên $a_1, a_2, \\dots, a_N$ ($1 \\le N \\le 10^5$, $|a_i| \\le 10^9$) và $Q$ truy vấn ($1 \\le Q \\le 10^5$):</p><ul><li><code>1 p v</code>: gán $a_p \\leftarrow v$ ($|v| \\le 10^9$).</li><li><code>2 l r</code>: tìm giá trị lớn nhất của $\\sum_{k=i}^j a_k$ với mọi cặp $l \\le i \\le j \\le r$ (đoạn con phải có ít nhất 1 phần tử).</li></ul>",
+      "inputHtml": "<ul><li>Dòng 1: hai số nguyên dương $N, Q$.</li><li>Dòng 2: $N$ số nguyên $a_1, \\dots, a_N$.</li><li>$Q$ dòng tiếp theo: mỗi dòng một truy vấn.</li></ul>",
+      "outputHtml": "<p>Với mỗi truy vấn loại 2, in tổng đoạn con lớn nhất (có thể âm) trên một dòng.</p>",
+      "subtasksTable": [
+        {
+          "sub": "Subtask 1",
+          "pct": "30% (6 test)",
+          "limit": "$N, Q \\le 2000$."
+        },
+        {
+          "sub": "Subtask 2",
+          "pct": "30% (6 test)",
+          "limit": "$N, Q \\le 30000$."
+        },
+        {
+          "sub": "Subtask 3",
+          "pct": "40% (8 test)",
+          "limit": "$N, Q \\le 10^5$."
+        }
+      ],
+      "samples": [
+        {
+          "inp": "5 4\n-2 1 -3 4 -1\n2 1 5\n2 1 3\n1 3 5\n2 1 5",
+          "out": "4\n1\n10"
+        }
+      ],
+      "sampleNoteHtml": "<p>Ban đầu đoạn con tổng lớn nhất trên `[1,5]` là `[4]` ($=4$). Đổi $a_3=5$ thành `[-2, 1, 5, 4, -1]`, đoạn `[1, 5, 4]` cho tổng $10$.</p>",
+      "subtaskHints": [
+        "Mỗi nút lưu 4 thông số: `sum` (tổng cả đoạn), `pref` (tiền tố lớn nhất không rỗng), `suff` (hậu tố lớn nhất không rỗng), `best` (đoạn con lớn nhất không rỗng). Khi gộp `L` và `R`: `best = max({L.best, R.best, L.suff + R.pref})`!"
+      ],
+      "trapNote": "Phép gộp `comb(L, R)` KHÔNG có tính giao hoán! Trong Segment Tree lặp phải giữ riêng 2 kết quả `resL` (gộp `comb(resL, seg[l++])`) và `resR` (gộp `comb(seg[--r], resR)`), cuối cùng trả `comb(resL, resR)`!",
+      "solDigest": "bdb3b653e086a416",
+      "hasCloudCode": true
+    },
+    "B87_06": {
+      "code": "B87_06",
+      "alias": "SEGALTBIT",
+      "lessonNum": 87,
+      "lessonId": "L87",
+      "chapterNum": 10,
+      "chapterId": "CH10",
+      "order": 6,
+      "name": "Cây nhị phân luân phiên phép OR và XOR",
+      "rating": 1800,
+      "tier": "👑 Chuyên sâu",
+      "tierClass": "tier-expert",
+      "points": 90,
+      "testCount": 20,
+      "tags": [
+        "Segment Tree",
+        "Bitwise",
+        "Cấu trúc cây"
+      ],
+      "timeLimit": "1.0 giây",
+      "memoryLimit": "256 MB",
+      "shortDesc": "Cho dãy 2^K phần tử (K ≤ 17). Gộp từng cặp kề nhau bằng phép OR (tầng 1), rồi XOR (tầng 2), lặp luân phiên đến khi còn 1 số. Xử lý Q ≤ 10^5 lệnh gán điểm và in giá trị gốc.",
+      "statementHtml": "<p>Cho dãy $2^K$ số nguyên không âm ($1 \\le K \\le 17$, $0 \\le a_i < 2^{30}$). Ta rút gọn dãy thành $1$ số duy nhất qua $K$ vòng: vòng $1$ gộp từng cặp kề bằng phép <strong>OR bit</strong> (<code>|</code>), vòng $2$ gộp từng cặp bằng phép <strong>XOR bit</strong> (<code>^</code>), vòng $3$ lại dùng OR, vòng $4$ dùng XOR, cứ thế luân phiên cho đến khi chỉ còn đúng $1$ phần tử $v$.</p><p>Có $Q$ truy vấn ($1 \\le Q \\le 10^5$), mỗi truy vấn <code>p b</code> gán $a_p \\leftarrow b$ rồi yêu cầu in ra giá trị $v$ mới.</p>",
+      "inputHtml": "<ul><li>Dòng 1: hai số nguyên dương $K, Q$ ($1 \\le K \\le 17, 1 \\le Q \\le 10^5$).</li><li>Dòng 2: $2^K$ số nguyên không âm $a_1, \\dots, a_{2^K}$.</li><li>$Q$ dòng tiếp theo: hai số $p, b$ ($1 \\le p \\le 2^K, 0 \\le b < 2^{30}$).</li></ul>",
+      "outputHtml": "<p>Gồm $Q$ dòng, mỗi dòng là giá trị $v$ sau truy vấn tương ứng.</p>",
+      "subtasksTable": [
+        {
+          "sub": "Subtask 1",
+          "pct": "30% (6 test)",
+          "limit": "$K \\le 8, Q \\le 500$."
+        },
+        {
+          "sub": "Subtask 2",
+          "pct": "30% (6 test)",
+          "limit": "$K \\le 13, Q \\le 10000$."
+        },
+        {
+          "sub": "Subtask 3",
+          "pct": "40% (8 test)",
+          "limit": "$K \\le 17, Q \\le 10^5$."
+        }
+      ],
+      "samples": [
+        {
+          "inp": "2 4\n1 6 3 5\n1 4\n3 4\n1 2\n1 2",
+          "out": "1\n3\n3\n3"
+        }
+      ],
+      "sampleNoteHtml": "<p>Lệnh 1 (`a=[4,6,3,5]`): tầng 1 OR $\\to [6, 7]$, tầng 2 XOR $\\to 6 \\oplus 7 = 1$.</p>",
+      "subtaskHints": [
+        "Cấu trúc này CHÍNH LÀ một cây Segment Tree đầy đủ kích thước $2^K$! Khi cập nhật ngược từ lá lên gốc (`idx >>= 1`), chỉ cần đảo cờ `useOr = !useOr` ở mỗi tầng (`true` ở tầng 1 ngay trên lá), và đáp án luôn là `seg[1]`!"
+      ],
+      "trapNote": "Cực kỳ gọn bằng Segment Tree lặp: không cần đệ quy, mỗi truy vấn chỉ tốn đúng $K \\le 17$ phép bit!",
+      "solDigest": "1e26d1921c7cf5cd",
+      "hasCloudCode": true
+    },
+    "B87_07": {
+      "code": "B87_07",
+      "alias": "SEGHOTEL",
+      "lessonNum": 87,
+      "lessonId": "L87",
+      "chapterNum": 10,
+      "chapterId": "CH10",
+      "order": 7,
+      "name": "Phân phòng khách sạn đầu tiên đủ sức chứa (Hotel Queries)",
+      "rating": 1840,
+      "tier": "👑 Chuyên sâu",
+      "tierClass": "tier-expert",
+      "points": 94,
+      "testCount": 20,
+      "tags": [
+        "Segment Tree",
+        "Tree Walk",
+        "Mô phỏng"
+      ],
+      "timeLimit": "1.0 giây",
+      "memoryLimit": "256 MB",
+      "shortDesc": "Có N ≤ 10^5 khách sạn với số phòng trống h_i và M ≤ 10^5 đoàn khách cần r_j phòng. Mỗi đoàn chọn khách sạn chỉ số nhỏ nhất còn ≥ r_j phòng trống (nếu có thì trừ r_j, ngược lại in 0).",
+      "statementHtml": "<p>Dọc bờ biển có $N$ khách sạn đánh số từ $1$ đến $N$ ($1 \\le N \\le 10^5$), khách sạn thứ $i$ hiện có $h_i$ phòng trống ($1 \\le h_i \\le 10^9$). Lần lượt có $M$ đoàn khách đến ($1 \\le M \\le 10^5$), đoàn thứ $j$ cần thuê $r_j$ phòng tại cùng một khách sạn.</p><p>Mỗi đoàn sẽ được sắp xếp vào khách sạn có <strong>chỉ số nhỏ nhất</strong> còn ít nhất $r_j$ phòng trống, sau đó số phòng trống của khách sạn đó giảm đi $r_j$. Nếu không có khách sạn nào đủ phòng, in <code>0</code>.</p>",
+      "inputHtml": "<ul><li>Dòng 1: hai số nguyên dương $N, M$.</li><li>Dòng 2: $N$ số nguyên dương $h_1, \\dots, h_N$.</li><li>Dòng 3: $M$ số nguyên dương $r_1, \\dots, r_M$.</li></ul>",
+      "outputHtml": "<p>Một dòng gồm $M$ số nguyên là số hiệu khách sạn được chọn (hoặc <code>0</code>) của từng đoàn.</p>",
+      "subtasksTable": [
+        {
+          "sub": "Subtask 1",
+          "pct": "30% (6 test)",
+          "limit": "$N, M \\le 2000$."
+        },
+        {
+          "sub": "Subtask 2",
+          "pct": "30% (6 test)",
+          "limit": "$N, M \\le 30000$."
+        },
+        {
+          "sub": "Subtask 3",
+          "pct": "40% (8 test)",
+          "limit": "$N, M \\le 10^5$."
+        }
+      ],
+      "samples": [
+        {
+          "inp": "8 5\n3 2 4 1 5 5 2 6\n4 4 7 1 1",
+          "out": "3 5 0 1 1"
+        }
+      ],
+      "sampleNoteHtml": "<p>Đoàn 1 ($4$) vào KS 3 (còn 0); đoàn 2 ($4$) vào KS 5 (còn 1); đoàn 3 ($7$) không KS nào đủ (`0`); đoàn 4, 5 ($1, 1$) đều vào KS 1.</p>",
+      "subtaskHints": [
+        "Dựng Segment Tree lưu max phòng trống. Nếu `seg[1] < r` in `0`; ngược lại đi xuống cây ưu tiên con trái nếu `seg[2*id] >= r`, tới lá thì trừ `r` và cập nhật ngược lên gốc — vừa tìm vừa giảm trong đúng 1 lần đi xuống $O(\\log N)$!"
+      ],
+      "trapNote": "Thực hiện cả tìm kiếm lẫn cập nhật trừ phòng trong cùng một hàm đệ quy giúp code cực ngắn và nhanh gấp đôi.",
+      "solDigest": "6d28dcfbbea88c9d",
+      "hasCloudCode": true
+    },
+    "B87_08": {
+      "code": "B87_08",
+      "alias": "SEGMAXDIFF",
+      "lessonNum": 87,
+      "lessonId": "L87",
+      "chapterNum": 10,
+      "chapterId": "CH10",
+      "order": 8,
+      "name": "Lợi nhuận mua bán cổ phiếu cực đại trên đoạn động",
+      "rating": 1880,
+      "tier": "👑 Chuyên sâu",
+      "tierClass": "tier-expert",
+      "points": 98,
+      "testCount": 20,
+      "tags": [
+        "Segment Tree",
+        "Node ghép",
+        "Tối ưu đoạn"
+      ],
+      "timeLimit": "1.0 giây",
+      "memoryLimit": "256 MB",
+      "shortDesc": "Giá cổ phiếu N ≤ 10^5 ngày và Q ≤ 10^5 truy vấn: cập nhật giá ngày p, hoặc tìm lợi nhuận lớn nhất a[j] - a[i] (với l ≤ i ≤ j ≤ r) nếu mua một lần rồi bán trong đoạn [l, r].",
+      "statementHtml": "<p>Cho dãy giá cổ phiếu $a_1, a_2, \\dots, a_N$ ($1 \\le N \\le 10^5$, $1 \\le a_i \\le 10^9$) và $Q$ truy vấn ($1 \\le Q \\le 10^5$):</p><ul><li><code>1 p v</code>: cập nhật giá ngày $p$ thành $v$.</li><li><code>2 l r</code>: tìm lợi nhuận tối đa khi chọn hai ngày $l \\le i \\le j \\le r$ (mua ngày $i$, bán ngày $j$, có thể mua bán cùng ngày lãi $0$), tức tính $\\max_{l \\le i \\le j \\le r} (a_j - a_i)$.</li></ul>",
+      "inputHtml": "<ul><li>Dòng 1: hai số nguyên dương $N, Q$.</li><li>Dòng 2: $N$ số nguyên dương $a_1, \\dots, a_N$.</li><li>$Q$ dòng tiếp theo: mỗi dòng một truy vấn.</li></ul>",
+      "outputHtml": "<p>Với mỗi truy vấn loại 2, in lợi nhuận tối đa trên một dòng.</p>",
+      "subtasksTable": [
+        {
+          "sub": "Subtask 1",
+          "pct": "30% (6 test)",
+          "limit": "$N, Q \\le 2000$."
+        },
+        {
+          "sub": "Subtask 2",
+          "pct": "30% (6 test)",
+          "limit": "$N, Q \\le 30000$."
+        },
+        {
+          "sub": "Subtask 3",
+          "pct": "40% (8 test)",
+          "limit": "$N, Q \\le 10^5$."
+        }
+      ],
+      "samples": [
+        {
+          "inp": "6 4\n7 1 5 3 6 4\n2 1 6\n2 1 2\n1 5 10\n2 3 6",
+          "out": "5\n0\n7"
+        }
+      ],
+      "sampleNoteHtml": "<p>Trên `[1,6]` mua ngày 2 (giá 1) bán ngày 5 (giá 6) lãi $5$; trên `[1,2]` giá giảm nên lãi $0$; đổi $a_5=10$ thì trên `[3,6]` mua ngày 4 (giá 3) bán ngày 5 (giá 10) lãi $7$.</p>",
+      "subtaskHints": [
+        "Mỗi nút lưu `{mn, mx, profit}`. Khi gộp đoạn trái `L` và đoạn phải `R`: `profit = max({L.profit, R.profit, R.mx - L.mn})` (mua ở nửa trái, bán ở nửa phải)!"
+      ],
+      "trapNote": "Phép gộp không giao hoán (mua TRƯỚC bán SAU), nên khi dùng Iterative Segment Tree bắt buộc tách `resL` và `resR` giống bài GSS3!",
+      "solDigest": "9c9ed53a76635c8c",
+      "hasCloudCode": true
+    },
+    "B87_09": {
+      "code": "B87_09",
+      "alias": "SEGSECOND",
+      "lessonNum": 87,
+      "lessonId": "L87",
+      "chapterNum": 10,
+      "chapterId": "CH10",
+      "order": 9,
+      "name": "Tổng hai phần tử lớn nhất trên đoạn động",
+      "rating": 1910,
+      "tier": "👑 Chuyên sâu",
+      "tierClass": "tier-expert",
+      "points": 100,
+      "testCount": 20,
+      "tags": [
+        "Segment Tree",
+        "Top-2",
+        "Node ghép"
+      ],
+      "timeLimit": "1.0 giây",
+      "memoryLimit": "256 MB",
+      "shortDesc": "Cho mảng N ≤ 10^5 số nguyên dương và Q ≤ 10^5 truy vấn: gán a[p] = v, hoặc tìm tổng lớn nhất của 2 phần tử ở 2 vị trí phân biệt trong đoạn [l, r] (l < r).",
+      "statementHtml": "<p>Cho dãy $N$ số nguyên dương $a_1, a_2, \\dots, a_N$ ($2 \\le N \\le 10^5$, $1 \\le a_i \\le 10^9$) và $Q$ truy vấn ($1 \\le Q \\le 10^5$):</p><ul><li><code>1 p v</code>: gán $a_p \\leftarrow v$.</li><li><code>2 l r</code> ($1 \\le l < r \\le N$): tìm giá trị lớn nhất của $a_i + a_j$ với hai chỉ số phân biệt $l \\le i < j \\le r$.</li></ul>",
+      "inputHtml": "<ul><li>Dòng 1: hai số nguyên dương $N, Q$.</li><li>Dòng 2: $N$ số nguyên dương $a_1, \\dots, a_N$.</li><li>$Q$ dòng tiếp theo: mỗi dòng một truy vấn.</li></ul>",
+      "outputHtml": "<p>Với mỗi truy vấn loại 2, in tổng hai phần tử lớn nhất trên một dòng.</p>",
+      "subtasksTable": [
+        {
+          "sub": "Subtask 1",
+          "pct": "30% (6 test)",
+          "limit": "$N, Q \\le 2000$."
+        },
+        {
+          "sub": "Subtask 2",
+          "pct": "30% (6 test)",
+          "limit": "$N, Q \\le 30000$."
+        },
+        {
+          "sub": "Subtask 3",
+          "pct": "40% (8 test)",
+          "limit": "$N, Q \\le 10^5$."
+        }
+      ],
+      "samples": [
+        {
+          "inp": "5 4\n1 2 3 4 5\n2 1 5\n1 2 10\n2 1 4\n2 2 5",
+          "out": "9\n14\n15"
+        }
+      ],
+      "sampleNoteHtml": "<p>Ban đầu max2 của `[1..5]` là $5+4=9$. Đổi $a_2=10$: trên `[1..4]` là $10+4=14$, trên `[2..5]` là $10+5=15$.</p>",
+      "subtaskHints": [
+        "Mỗi nút lưu 2 số lớn nhất `{m1, m2}` (với $m_1 \\ge m_2$, lá là `{a[i], -INF}`). Khi gộp hai nút `a` và `b`: chọn 2 số lớn nhất trong 4 số `{a.m1, a.m2, b.m1, b.m2}` (chú ý hai vị trí bằng giá trị vẫn tính riêng, ví dụ `[5, 5]` cho `m1=5, m2=5`)!"
+      ],
+      "trapNote": "Hai phần tử có thể bằng giá trị nhau nhưng ở hai chỉ số khác nhau (như `5 + 5 = 10`) — KHÔNG được loại trùng giá trị khi lấy top-2!",
+      "solDigest": "7e45b90cacad1f4f",
+      "hasCloudCode": true
+    },
+    "B87_10": {
+      "code": "B87_10",
+      "alias": "SEGXOA",
+      "lessonNum": 87,
+      "lessonId": "L87",
+      "chapterNum": 10,
+      "chapterId": "CH10",
+      "order": 10,
+      "name": "Xóa dần phần tử theo vị trí thứ K (List Removals)",
+      "rating": 1950,
+      "tier": "👑 Chuyên sâu",
+      "tierClass": "tier-expert",
+      "points": 100,
+      "testCount": 20,
+      "tags": [
+        "Segment Tree",
+        "Tree Walk",
+        "Order Statistic"
+      ],
+      "timeLimit": "1.0 giây",
+      "memoryLimit": "256 MB",
+      "shortDesc": "Cho danh sách N ≤ 10^5 phần tử và N chỉ số p_1..p_N. Ở bước i, lấy ra và xóa phần tử đang đứng ở vị trí thứ p_i trong danh sách còn lại. In thứ tự các phần tử bị xóa.",
+      "statementHtml": "<p>Cho một danh sách gồm $N$ số nguyên $a_1, a_2, \\dots, a_N$ ($1 \\le N \\le 10^5$, $1 \\le a_i \\le 10^9$). Bạn thực hiện $N$ bước xóa liên tiếp: ở bước thứ $i$, bạn được cho số nguyên $p_i$ ($1 \\le p_i \\le N - i + 1$), bạn cần in ra giá trị phần tử hiện đang đứng ở vị trí thứ $p_i$ trong danh sách còn lại, rồi xóa nó khỏi danh sách.</p>",
+      "inputHtml": "<ul><li>Dòng 1: số nguyên dương $N$ ($1 \\le N \\le 10^5$).</li><li>Dòng 2: $N$ số nguyên $a_1, \\dots, a_N$.</li><li>Dòng 3: $N$ số nguyên $p_1, \\dots, p_N$.</li></ul>",
+      "outputHtml": "<p>Một dòng gồm $N$ số nguyên là các phần tử bị xóa theo đúng thứ tự.</p>",
+      "subtasksTable": [
+        {
+          "sub": "Subtask 1",
+          "pct": "30% (6 test)",
+          "limit": "$N \\le 2000$."
+        },
+        {
+          "sub": "Subtask 2",
+          "pct": "30% (6 test)",
+          "limit": "$N \\le 30000$."
+        },
+        {
+          "sub": "Subtask 3",
+          "pct": "40% (8 test)",
+          "limit": "$N \\le 10^5$."
+        }
+      ],
+      "samples": [
+        {
+          "inp": "5\n2 6 1 4 2\n3 1 3 1 1",
+          "out": "1 2 2 6 4"
+        }
+      ],
+      "sampleNoteHtml": "<p>Xóa vị trí 3 (`1`) $\\to [2,6,4,2]$; vị trí 1 (`2`) $\\to [6,4,2]$; vị trí 3 (`2`) $\\to [6,4]$; vị trí 1 (`6`) $\\to [4]$; vị trí 1 (`4`).</p>",
+      "subtaskHints": [
+        "Dựng Segment Tree lưu số phần tử CÒN SỐNG trên mỗi đoạn (ban đầu mọi lá bằng `1`). Để tìm và xóa phần tử sống thứ $k$: nếu `seg[2*id] >= k` đi con trái, ngược lại trừ `k -= seg[2*id]` và đi con phải; tới lá gán `seg[id] = 0` rồi cập nhật lên gốc!"
+      ],
+      "trapNote": "Mỗi bước chỉ mất đúng $O(\\log N)$ không cần chặt nhị phân bên ngoài, tổng thời gian $O(N \\log N)$.",
+      "solDigest": "983f650fbc232095",
+      "hasCloudCode": true
+    },
+    "B88_01": {
+      "code": "B88_01",
+      "alias": "LAZYADDSUM",
+      "lessonNum": 88,
+      "lessonId": "L88",
+      "chapterNum": 10,
+      "chapterId": "CH10",
+      "order": 1,
+      "name": "Cộng đoạn và tính tổng đoạn (Lazy Segment Tree)",
+      "rating": 1600,
+      "tier": "★★★★★ Khó",
+      "tierClass": "tier-hard",
+      "points": 70,
+      "testCount": 20,
+      "tags": [
+        "Lazy Segment Tree",
+        "Cộng đoạn",
+        "Tổng đoạn"
+      ],
+      "timeLimit": "1.0 giây",
+      "memoryLimit": "256 MB",
+      "shortDesc": "Cho mảng N ≤ 10^5 và Q ≤ 10^5 truy vấn: cộng v lên mọi phần tử đoạn [l, r], hoặc tính tổng đoạn [l, r].",
+      "statementHtml": "<p>Cho dãy $N$ số nguyên $a_1, a_2, \\dots, a_N$ ($1 \\le N \\le 10^5$, $|a_i| \\le 10^9$) và $Q$ truy vấn ($1 \\le Q \\le 10^5$):</p><ul><li><code>1 l r v</code>: cộng thêm $v$ ($|v| \\le 10^7$) vào mọi $a_i$ với $l \\le i \\le r$.</li><li><code>2 l r</code>: in ra tổng $a_l + a_{l+1} + \\dots + a_r$.</li></ul>",
+      "inputHtml": "<ul><li>Dòng 1: hai số nguyên dương $N, Q$.</li><li>Dòng 2: $N$ số nguyên $a_1, \\dots, a_N$.</li><li>$Q$ dòng tiếp theo: mỗi dòng một truy vấn.</li></ul>",
+      "outputHtml": "<p>Với mỗi truy vấn loại 2, in tổng đoạn trên một dòng.</p>",
+      "subtasksTable": [
+        {
+          "sub": "Subtask 1",
+          "pct": "30% (6 test)",
+          "limit": "$N, Q \\le 2000$."
+        },
+        {
+          "sub": "Subtask 2",
+          "pct": "30% (6 test)",
+          "limit": "$N, Q \\le 30000$."
+        },
+        {
+          "sub": "Subtask 3",
+          "pct": "40% (8 test)",
+          "limit": "$N, Q \\le 10^5$."
+        }
+      ],
+      "samples": [
+        {
+          "inp": "5 4\n1 2 3 4 5\n1 2 4 3\n2 1 5\n1 1 3 -2\n2 2 4",
+          "out": "24\n14"
+        }
+      ],
+      "sampleNoteHtml": "<p>Sau lệnh 1: `[1,5,6,7,5]` tổng $24$. Sau lệnh 3: `[-1,3,4,7,5]` tổng `[2..4]` bằng $3+4+7=14$.</p>",
+      "subtaskHints": [
+        "Dùng mảng `lazy[id]` lưu lượng cộng trễ chưa đẩy xuống hai con. Khi áp nhãn `v` lên nút quản lý $[l, r]$: `seg[id] += v * (r - l + 1)` và `lazy[id] += v`. Nhớ `push(id, l, r)` trước khi rẽ xuống hai con!"
+      ],
+      "trapNote": "Dùng `long long` cho cả `seg` lẫn `lazy`, và nhớ nhân `v` với độ dài đoạn `(r - l + 1)` khi cộng vào `seg[id]`.",
+      "solDigest": "b06e491117181432",
+      "hasCloudCode": true
+    },
+    "B88_02": {
+      "code": "B88_02",
+      "alias": "LAZYADDMIN",
+      "lessonNum": 88,
+      "lessonId": "L88",
+      "chapterNum": 10,
+      "chapterId": "CH10",
+      "order": 2,
+      "name": "Cộng đoạn và truy vấn Min trên đoạn (Lazy RMQ)",
+      "rating": 1640,
+      "tier": "★★★★★ Khó",
+      "tierClass": "tier-hard",
+      "points": 74,
+      "testCount": 20,
+      "tags": [
+        "Lazy Segment Tree",
+        "Cộng đoạn",
+        "RMQ"
+      ],
+      "timeLimit": "1.0 giây",
+      "memoryLimit": "256 MB",
+      "shortDesc": "Cho mảng N ≤ 10^5 phần tử và Q ≤ 10^5 truy vấn: cộng v lên đoạn [l, r], hoặc tìm min(a[l..r]).",
+      "statementHtml": "<p>Cho dãy $N$ số nguyên $a_1, a_2, \\dots, a_N$ ($1 \\le N \\le 10^5$, $|a_i| \\le 10^9$) và $Q$ truy vấn ($1 \\le Q \\le 10^5$):</p><ul><li><code>1 l r v</code>: cộng thêm $v$ ($|v| \\le 10^9$) vào mọi $a_i$ với $l \\le i \\le r$.</li><li><code>2 l r</code>: tìm giá trị nhỏ nhất $\\min(a_l, \\dots, a_r)$.</li></ul>",
+      "inputHtml": "<ul><li>Dòng 1: hai số nguyên dương $N, Q$.</li><li>Dòng 2: $N$ số nguyên $a_1, \\dots, a_N$.</li><li>$Q$ dòng tiếp theo: mỗi dòng một truy vấn.</li></ul>",
+      "outputHtml": "<p>Với mỗi truy vấn loại 2, in giá trị nhỏ nhất trên một dòng.</p>",
+      "subtasksTable": [
+        {
+          "sub": "Subtask 1",
+          "pct": "30% (6 test)",
+          "limit": "$N, Q \\le 2000$."
+        },
+        {
+          "sub": "Subtask 2",
+          "pct": "30% (6 test)",
+          "limit": "$N, Q \\le 30000$."
+        },
+        {
+          "sub": "Subtask 3",
+          "pct": "40% (8 test)",
+          "limit": "$N, Q \\le 10^5$."
+        }
+      ],
+      "samples": [
+        {
+          "inp": "5 5\n5 2 8 1 4\n2 1 5\n1 3 5 5\n2 3 5\n1 1 2 -3\n2 1 5",
+          "out": "1\n6\n-1"
+        }
+      ],
+      "sampleNoteHtml": "<p>Ban đầu min là `1`. Cộng 5 vào `[3..5]` thành `[5,2,13,6,9]` $\\Rightarrow \\min[3..5]=6$. Trừ 3 trên `[1..2]` thành `[2,-1,13,6,9]` $\\Rightarrow \\min[1..5]=-1$.</p>",
+      "subtaskHints": [
+        "Khi cộng $v$ lên toàn đoạn $[l, r]$, giá trị nhỏ nhất của đoạn cũng tăng đúng $v$ (`seg[id] += v; lz[id] += v;`) — KHÔNG nhân độ dài đoạn!"
+      ],
+      "trapNote": "Giá trị trả về khi đoạn nằm ngoài vùng hỏi phải là `+INF` (`1LL << 60`), không được trả `0` khi mảng có số âm!",
+      "solDigest": "05e43b8c6cb15f1c",
+      "hasCloudCode": true
+    },
+    "B88_03": {
+      "code": "B88_03",
+      "alias": "LAZYASSIGN",
+      "lessonNum": 88,
+      "lessonId": "L88",
+      "chapterNum": 10,
+      "chapterId": "CH10",
+      "order": 3,
+      "name": "Gán đồng loạt trên đoạn và tính tổng đoạn",
+      "rating": 1680,
+      "tier": "★★★★★ Khó",
+      "tierClass": "tier-hard",
+      "points": 78,
+      "testCount": 20,
+      "tags": [
+        "Lazy Segment Tree",
+        "Gán đoạn",
+        "Tổng đoạn"
+      ],
+      "timeLimit": "1.0 giây",
+      "memoryLimit": "256 MB",
+      "shortDesc": "Cho mảng N ≤ 10^5 và Q ≤ 10^5 truy vấn: gán mọi phần tử trên đoạn [l, r] thành v, hoặc tính tổng đoạn [l, r].",
+      "statementHtml": "<p>Cho dãy $N$ số nguyên $a_1, a_2, \\dots, a_N$ ($1 \\le N \\le 10^5$, $|a_i| \\le 10^9$) và $Q$ truy vấn ($1 \\le Q \\le 10^5$):</p><ul><li><code>1 l r v</code>: gán tất cả $a_i \\leftarrow v$ ($|v| \\le 10^9$) với mọi $l \\le i \\le r$.</li><li><code>2 l r</code>: in ra tổng $a_l + \\dots + a_r$.</li></ul>",
+      "inputHtml": "<ul><li>Dòng 1: hai số nguyên dương $N, Q$.</li><li>Dòng 2: $N$ số nguyên $a_1, \\dots, a_N$.</li><li>$Q$ dòng tiếp theo: mỗi dòng một truy vấn.</li></ul>",
+      "outputHtml": "<p>Với mỗi truy vấn loại 2, in tổng đoạn trên một dòng.</p>",
+      "subtasksTable": [
+        {
+          "sub": "Subtask 1",
+          "pct": "30% (6 test)",
+          "limit": "$N, Q \\le 2000$."
+        },
+        {
+          "sub": "Subtask 2",
+          "pct": "30% (6 test)",
+          "limit": "$N, Q \\le 30000$."
+        },
+        {
+          "sub": "Subtask 3",
+          "pct": "40% (8 test)",
+          "limit": "$N, Q \\le 10^5$."
+        }
+      ],
+      "samples": [
+        {
+          "inp": "5 4\n1 2 3 4 5\n1 2 4 0\n2 1 5\n1 1 3 10\n2 2 5",
+          "out": "6\n25"
+        }
+      ],
+      "sampleNoteHtml": "<p>Sau gán `0` lên `[2..4]`: `[1,0,0,0,5]` tổng $6$. Sau gán `10` lên `[1..3]`: `[10,10,10,0,5]` tổng `[2..5]` bằng $25$.</p>",
+      "subtaskHints": [
+        "Vì giá trị gán $v$ có thể bằng `0` (hoặc số âm bất kỳ), PHẢI dùng thêm mảng cờ boolean `hasSet[id]` thay vì kiểm tra `lz[id] != 0`!"
+      ],
+      "trapNote": "Bẫy kinh điển: gán đoạn thành `0` sẽ bị bỏ qua nếu chỉ check `if (lz[id] != 0)`! Luôn có cờ `hasSet[id]`.",
+      "solDigest": "d6ab891735b82d07",
+      "hasCloudCode": true
+    },
+    "B88_04": {
+      "code": "B88_04",
+      "alias": "LAZYFLIP",
+      "lessonNum": 88,
+      "lessonId": "L88",
+      "chapterNum": 10,
+      "chapterId": "CH10",
+      "order": 4,
+      "name": "Lật trạng thái đèn trên đoạn và đếm số đèn sáng",
+      "rating": 1720,
+      "tier": "★★★★★ Khó",
+      "tierClass": "tier-hard",
+      "points": 82,
+      "testCount": 20,
+      "tags": [
+        "Lazy Segment Tree",
+        "Flip Bit",
+        "Đếm bit 1"
+      ],
+      "timeLimit": "1.0 giây",
+      "memoryLimit": "256 MB",
+      "shortDesc": "Có N ≤ 10^5 bóng đèn có trạng thái 0/1 ban đầu và Q ≤ 10^5 thao tác: đảo trạng thái tất cả bóng đèn trong [l, r], hoặc đếm số đèn đang sáng trong [l, r].",
+      "statementHtml": "<p>Dọc hành lang có $N$ bóng đèn đánh số từ $1$ đến $N$ ($1 \\le N \\le 10^5$), cho trước xâu nhị phân $S$ biểu thị trạng thái ban đầu (<code>1</code> là đang sáng, <code>0</code> là tắt). Thực hiện $Q$ truy vấn ($1 \\le Q \\le 10^5$):</p><ul><li><code>1 l r</code>: gạt công tắc đảo trạng thái (<code>0</code> thành <code>1</code>, <code>1</code> thành <code>0</code>) tất cả bóng đèn trong đoạn $[l, r]$.</li><li><code>2 l r</code>: đếm số bóng đèn đang sáng trong đoạn $[l, r]$.</li></ul>",
+      "inputHtml": "<ul><li>Dòng 1: hai số nguyên dương $N, Q$.</li><li>Dòng 2: xâu nhị phân $S$ độ dài $N$.</li><li>$Q$ dòng tiếp theo: mỗi dòng một truy vấn.</li></ul>",
+      "outputHtml": "<p>Với mỗi truy vấn loại 2, in số bóng đèn đang sáng trên một dòng.</p>",
+      "subtasksTable": [
+        {
+          "sub": "Subtask 1",
+          "pct": "30% (6 test)",
+          "limit": "$N, Q \\le 2000$."
+        },
+        {
+          "sub": "Subtask 2",
+          "pct": "30% (6 test)",
+          "limit": "$N, Q \\le 30000$."
+        },
+        {
+          "sub": "Subtask 3",
+          "pct": "40% (8 test)",
+          "limit": "$N, Q \\le 10^5$."
+        }
+      ],
+      "samples": [
+        {
+          "inp": "6 4\n010110\n2 1 6\n1 2 5\n2 1 6\n2 2 4",
+          "out": "3\n1\n1"
+        }
+      ],
+      "sampleNoteHtml": "<p>Ban đầu `010110` có 3 đèn sáng. Đảo `[2..5]` thành `001000` $\\Rightarrow$ trên `[1..6]` còn 1 đèn sáng và trên `[2..4]` có 1 đèn sáng.</p>",
+      "subtaskHints": [
+        "Khi đảo cả đoạn $[l, r]$, số bóng sáng mới là `(r - l + 1) - seg[id]`, và cờ trễ chỉ cần `lz[id] ^= 1` (đảo hai lần triệt tiêu nhau)!"
+      ],
+      "trapNote": "Dùng `lz[id] ^= 1` (XOR 1) thay vì gán `lz[id] = 1`, vì 2 lần đảo liên tiếp trên cùng nút phải về `0`!",
+      "solDigest": "f21be26966d20ecd",
+      "hasCloudCode": true
+    },
+    "B88_05": {
+      "code": "B88_05",
+      "alias": "LAZYADDMAX",
+      "lessonNum": 88,
+      "lessonId": "L88",
+      "chapterNum": 10,
+      "chapterId": "CH10",
+      "order": 5,
+      "name": "Cộng đoạn và tìm vị trí đầu tiên đạt ngưỡng X",
+      "rating": 1760,
+      "tier": "👑 Chuyên sâu",
+      "tierClass": "tier-expert",
+      "points": 86,
+      "testCount": 20,
+      "tags": [
+        "Lazy Segment Tree",
+        "Tree Walk",
+        "Cộng đoạn"
+      ],
+      "timeLimit": "1.0 giây",
+      "memoryLimit": "256 MB",
+      "shortDesc": "Cho mảng N ≤ 10^5 và Q ≤ 10^5 truy vấn: cộng v lên đoạn [l, r], hoặc tìm chỉ số nhỏ nhất i ∈ [1, N] có a[i] ≥ x (hoặc -1 nếu không có).",
+      "statementHtml": "<p>Cho dãy $N$ số nguyên $a_1, a_2, \\dots, a_N$ ($1 \\le N \\le 10^5$, $|a_i| \\le 10^9$) và $Q$ truy vấn ($1 \\le Q \\le 10^5$):</p><ul><li><code>1 l r v</code>: cộng thêm $v$ ($|v| \\le 10^9$) vào mọi phần tử trên đoạn $[l, r]$.</li><li><code>2 x</code>: tìm chỉ số nhỏ nhất $i \\in [1, N]$ sao cho $a_i \\ge x$. Nếu không tồn tại, in <code>-1</code>.</li></ul>",
+      "inputHtml": "<ul><li>Dòng 1: hai số nguyên dương $N, Q$.</li><li>Dòng 2: $N$ số nguyên $a_1, \\dots, a_N$.</li><li>$Q$ dòng tiếp theo: mỗi dòng một truy vấn.</li></ul>",
+      "outputHtml": "<p>Với mỗi truy vấn loại 2, in chỉ số nhỏ nhất (hoặc <code>-1</code>) trên một dòng.</p>",
+      "subtasksTable": [
+        {
+          "sub": "Subtask 1",
+          "pct": "30% (6 test)",
+          "limit": "$N, Q \\le 2000$."
+        },
+        {
+          "sub": "Subtask 2",
+          "pct": "30% (6 test)",
+          "limit": "$N, Q \\le 30000$."
+        },
+        {
+          "sub": "Subtask 3",
+          "pct": "40% (8 test)",
+          "limit": "$N, Q \\le 10^5$."
+        }
+      ],
+      "samples": [
+        {
+          "inp": "5 4\n1 3 2 4 5\n2 4\n1 1 3 3\n2 4\n2 10",
+          "out": "4\n1\n-1"
+        }
+      ],
+      "sampleNoteHtml": "<p>Ban đầu vị trí đầu tiên $\\ge 4$ là `4`. Sau khi cộng `3` vào `[1..3]` được `[4,6,5,4,5]` nên vị trí đầu tiên $\\ge 4$ là `1`, còn $\\ge 10$ không có (`-1`).</p>",
+      "subtaskHints": [
+        "Kết hợp Lazy Max với Tree Walk: luôn nhớ gọi `push(id)` TRƯỚC khi so sánh `seg[id << 1] >= x` để đi xuống nhánh trái hay phải!"
+      ],
+      "trapNote": "Quên `push(id)` khi đi tìm xuống cây là lỗi phổ biến nhất khi kết hợp Lazy Propagation với Tree Walk!",
+      "solDigest": "21ae3a072e79636b",
+      "hasCloudCode": true
+    },
+    "B88_06": {
+      "code": "B88_06",
+      "alias": "LAZYADDSET",
+      "lessonNum": 88,
+      "lessonId": "L88",
+      "chapterNum": 10,
+      "chapterId": "CH10",
+      "order": 6,
+      "name": "Cộng đoạn, gán đoạn và tính tổng đoạn kết hợp",
+      "rating": 1800,
+      "tier": "👑 Chuyên sâu",
+      "tierClass": "tier-expert",
+      "points": 90,
+      "testCount": 20,
+      "tags": [
+        "Lazy Segment Tree",
+        "Đa nhãn Lazy",
+        "CSES"
+      ],
+      "timeLimit": "1.0 giây",
+      "memoryLimit": "256 MB",
+      "shortDesc": "Hỗ trợ đồng thời 3 truy vấn trên mảng N ≤ 10^5 với Q ≤ 10^5 lệnh: cộng v lên đoạn [l, r], gán đoạn [l, r] thành v, và tính tổng đoạn [l, r].",
+      "statementHtml": "<p>Cho dãy $N$ số nguyên $a_1, a_2, \\dots, a_N$ ($1 \\le N \\le 10^5$, $|a_i| \\le 10^7$) và $Q$ truy vấn ($1 \\le Q \\le 10^5$):</p><ul><li><code>1 l r v</code>: cộng thêm $v$ ($|v| \\le 10^7$) vào mọi phần tử trên đoạn $[l, r]$.</li><li><code>2 l r v</code>: gán tất cả phần tử trên đoạn $[l, r]$ thành $v$ ($|v| \\le 10^7$).</li><li><code>3 l r</code>: in ra tổng các phần tử trên đoạn $[l, r]$.</li></ul>",
+      "inputHtml": "<ul><li>Dòng 1: hai số nguyên dương $N, Q$.</li><li>Dòng 2: $N$ số nguyên $a_1, \\dots, a_N$.</li><li>$Q$ dòng tiếp theo: mỗi dòng một truy vấn.</li></ul>",
+      "outputHtml": "<p>Với mỗi truy vấn loại 3, in tổng đoạn trên một dòng.</p>",
+      "subtasksTable": [
+        {
+          "sub": "Subtask 1",
+          "pct": "30% (6 test)",
+          "limit": "$N, Q \\le 2000$."
+        },
+        {
+          "sub": "Subtask 2",
+          "pct": "30% (6 test)",
+          "limit": "$N, Q \\le 30000$."
+        },
+        {
+          "sub": "Subtask 3",
+          "pct": "40% (8 test)",
+          "limit": "$N, Q \\le 10^5$."
+        }
+      ],
+      "samples": [
+        {
+          "inp": "6 5\n2 3 1 1 5 3\n3 3 5\n1 2 4 2\n3 3 5\n2 2 4 5\n3 3 5",
+          "out": "7\n11\n15"
+        }
+      ],
+      "sampleNoteHtml": "<p>Ban đầu `[3..5]` là `1+1+5=7`. Cộng `2` lên `[2..4]` được `[2,5,3,3,5,3]` $\\Rightarrow$ `3+3+5=11`. Gán `5` lên `[2..4]` được `[2,5,5,5,5,3]` $\\Rightarrow$ `15`.</p>",
+      "subtaskHints": [
+        "Thứ tự ưu tiên nhãn rất quan trọng: khi có lệnh <strong>GÁN</strong> (`set`), nó ghi đè và xóa sạch nhãn <strong>CỘNG</strong> (`add = 0`) cũ; khi có lệnh <strong>CỘNG</strong> (`add`), nếu đang có nhãn `hasSet` thì cộng thẳng vào `lzSet += v`, ngược lại cộng vào `lzAdd += v`!"
+      ],
+      "trapNote": "Khi `push` xuống con, phải đẩy nhãn `hasSet` TRƯỚC rồi mới đẩy nhãn `lzAdd` (hoặc gộp cộng thẳng vào `lzSet` khi `hasSet == 1`)!",
+      "solDigest": "c46b21e277bd5b47",
+      "hasCloudCode": true
+    },
+    "B88_07": {
+      "code": "B88_07",
+      "alias": "LAZYAFFINE",
+      "lessonNum": 88,
+      "lessonId": "L88",
+      "chapterNum": 10,
+      "chapterId": "CH10",
+      "order": 7,
+      "name": "Biến đổi tuyến tính ax + b trên đoạn theo modulo",
+      "rating": 1850,
+      "tier": "👑 Chuyên sâu",
+      "tierClass": "tier-expert",
+      "points": 95,
+      "testCount": 20,
+      "tags": [
+        "Lazy Segment Tree",
+        "Affine Transform",
+        "Modulo"
+      ],
+      "timeLimit": "1.0 giây",
+      "memoryLimit": "256 MB",
+      "shortDesc": "Cho mảng N ≤ 10^5 và Q ≤ 10^5 truy vấn: cập nhật mọi a[i] = (b * a[i] + c) mod (10^9+7) trên đoạn [l, r], hoặc tính tổng đoạn [l, r] mod (10^9+7).",
+      "statementHtml": "<p>Cho dãy $N$ số nguyên không âm $a_1, a_2, \\dots, a_N$ ($1 \\le N \\le 10^5$, $0 \\le a_i < 10^9+7$) và $Q$ truy vấn ($1 \\le Q \\le 10^5$):</p><ul><li><code>1 l r b c</code>: với mọi $i \\in [l, r]$, gán $a_i \\leftarrow (b \\cdot a_i + c) \\bmod (10^9 + 7)$ ($0 \\le b, c < 10^9+7$).</li><li><code>2 l r</code>: in ra tổng $(a_l + \\dots + a_r) \\bmod (10^9 + 7)$.</li></ul>",
+      "inputHtml": "<ul><li>Dòng 1: hai số nguyên dương $N, Q$.</li><li>Dòng 2: $N$ số nguyên $a_1, \\dots, a_N$.</li><li>$Q$ dòng tiếp theo: mỗi dòng một truy vấn.</li></ul>",
+      "outputHtml": "<p>Với mỗi truy vấn loại 2, in tổng đoạn modulo $10^9 + 7$.</p>",
+      "subtasksTable": [
+        {
+          "sub": "Subtask 1",
+          "pct": "30% (6 test)",
+          "limit": "$N, Q \\le 2000$."
+        },
+        {
+          "sub": "Subtask 2",
+          "pct": "30% (6 test)",
+          "limit": "$N, Q \\le 30000$."
+        },
+        {
+          "sub": "Subtask 3",
+          "pct": "40% (8 test)",
+          "limit": "$N, Q \\le 10^5$."
+        }
+      ],
+      "samples": [
+        {
+          "inp": "4 4\n1 2 3 4\n1 1 3 2 1\n2 1 4\n1 2 4 0 5\n2 1 4",
+          "out": "19\n18"
+        }
+      ],
+      "sampleNoteHtml": "<p>Sau lệnh 1: `[3,5,7,4]`, tổng $19$. Lệnh 3 ($b=0, c=5$ chính là gán `5`!) $\\to [3,5,5,5]$, tổng $18$.</p>",
+      "subtaskHints": [
+        "Nhãn trễ là cặp hàm tuyến tính `(mul, add)` với phần tử đơn vị `(1, 0)`. Khi chồng hàm mới `(b, c)` lên nhãn cũ `(m, a)`: $b(m x + a) + c = (b m) x + (b a + c)$! Đẹp kỳ diệu: gán đoạn chỉ là trường hợp riêng $b = 0$, cộng đoạn là $b = 1$, nhân đoạn là $c = 0$!"
+      ],
+      "trapNote": "Khởi tạo `lzMul` toàn bộ bằng `1` (chứ không phải `0`!) và chỉ `push` khi `lzMul[id] != 1 || lzAdd[id] != 0`.",
+      "solDigest": "4f9b16028e939e4a",
+      "hasCloudCode": true
+    },
+    "B88_08": {
+      "code": "B88_08",
+      "alias": "LAZYXORBIT",
+      "lessonNum": 88,
+      "lessonId": "L88",
+      "chapterNum": 10,
+      "chapterId": "CH10",
+      "order": 8,
+      "name": "XOR trên đoạn và tính tổng đoạn (Bitwise Lazy)",
+      "rating": 1890,
+      "tier": "👑 Chuyên sâu",
+      "tierClass": "tier-expert",
+      "points": 99,
+      "testCount": 20,
+      "tags": [
+        "Lazy Segment Tree",
+        "XOR",
+        "Tách bit"
+      ],
+      "timeLimit": "1.0 giây",
+      "memoryLimit": "256 MB",
+      "shortDesc": "Cho mảng N ≤ 50000 số nguyên 0 ≤ a_i < 2^{20} và Q ≤ 50000 truy vấn: thay mọi a[i] thành a[i] XOR x trên đoạn [l, r], hoặc tính tổng đoạn [l, r].",
+      "statementHtml": "<p>Cho dãy $N$ số nguyên không âm $a_1, a_2, \\dots, a_N$ ($1 \\le N \\le 50000$, $0 \\le a_i < 2^{20}$) và $Q$ truy vấn ($1 \\le Q \\le 50000$):</p><ul><li><code>1 l r x</code>: với mọi $i \\in [l, r]$, gán $a_i \\leftarrow a_i \\oplus x$ ($0 \\le x < 2^{20}$).</li><li><code>2 l r</code>: in ra tổng $a_l + a_{l+1} + \\dots + a_r$.</li></ul>",
+      "inputHtml": "<ul><li>Dòng 1: hai số nguyên dương $N, Q$.</li><li>Dòng 2: $N$ số nguyên $a_1, \\dots, a_N$.</li><li>$Q$ dòng tiếp theo: mỗi dòng một truy vấn.</li></ul>",
+      "outputHtml": "<p>Với mỗi truy vấn loại 2, in tổng đoạn trên một dòng.</p>",
+      "subtasksTable": [
+        {
+          "sub": "Subtask 1",
+          "pct": "30% (6 test)",
+          "limit": "$N, Q \\le 1000$."
+        },
+        {
+          "sub": "Subtask 2",
+          "pct": "30% (6 test)",
+          "limit": "$N, Q \\le 15000$."
+        },
+        {
+          "sub": "Subtask 3",
+          "pct": "40% (8 test)",
+          "limit": "$N, Q \\le 50000, a_i, x < 2^{20}$."
+        }
+      ],
+      "samples": [
+        {
+          "inp": "5 4\n4 10 3 13 7\n2 2 4\n1 1 3 3\n2 2 4\n2 1 5",
+          "out": "26\n22\n36"
+        }
+      ],
+      "sampleNoteHtml": "<p>Ban đầu `[2..4]` là $10+3+13=26$. XOR `3` lên `[1..3]` được `[7, 9, 0, 13, 7]`: tổng `[2..4]=22`, tổng `[1..5]=36$.</p>",
+      "subtaskHints": [
+        "Tách thành 20 bit độc lập! Mỗi nút Segment Tree lưu mảng `cnt[20]` (số lượng phần tử có bit thứ $b$ bằng `1`) và nhãn `lz[id]` là mặt nạ XOR. Khi áp `x`: với mỗi bit $b$ bật trong `x`, `cnt[b] = len - cnt[b]`. Tổng đoạn $= \\sum_{b=0}^{19} 2^b \\cdot \\text{cnt}[b]$!"
+      ],
+      "trapNote": "Dùng `long long` khi nhân `(1LL << b) * cnt[b]` vì tổng đoạn có thể lên tới $50000 \\times 10^6 \\approx 5 \\cdot 10^{10}$.",
+      "solDigest": "8de8b89960f19b34",
+      "hasCloudCode": true
+    },
+    "B88_09": {
+      "code": "B88_09",
+      "alias": "LAZYSTEP",
+      "lessonNum": 88,
+      "lessonId": "L88",
+      "chapterNum": 10,
+      "chapterId": "CH10",
+      "order": 9,
+      "name": "Cộng cấp số cộng 1, 2, 3, ... lên đoạn (Polynomial Queries)",
+      "rating": 1940,
+      "tier": "👑 Chuyên sâu",
+      "tierClass": "tier-expert",
+      "points": 100,
+      "testCount": 20,
+      "tags": [
+        "Lazy Segment Tree",
+        "Cấp số cộng",
+        "CSES"
+      ],
+      "timeLimit": "1.0 giây",
+      "memoryLimit": "256 MB",
+      "shortDesc": "Cho mảng N ≤ 10^5 và Q ≤ 10^5 truy vấn: cộng 1 vào a[l], cộng 2 vào a[l+1], ..., cộng (r-l+1) vào a[r]; hoặc tính tổng đoạn [l, r].",
+      "statementHtml": "<p>Cho dãy $N$ số nguyên $a_1, a_2, \\dots, a_N$ ($1 \\le N \\le 10^5$, $1 \\le a_i \\le 10^6$) và $Q$ truy vấn ($1 \\le Q \\le 10^5$):</p><ul><li><code>1 l r</code>: cộng thêm $1$ vào $a_l$, cộng $2$ vào $a_{l+1}$, $\\dots$, cộng $(r - l + 1)$ vào $a_r$.</li><li><code>2 l r</code>: in ra tổng $a_l + a_{l+1} + \\dots + a_r$.</li></ul>",
+      "inputHtml": "<ul><li>Dòng 1: hai số nguyên dương $N, Q$.</li><li>Dòng 2: $N$ số nguyên $a_1, \\dots, a_N$.</li><li>$Q$ dòng tiếp theo: mỗi dòng một truy vấn.</li></ul>",
+      "outputHtml": "<p>Với mỗi truy vấn loại 2, in tổng đoạn trên một dòng.</p>",
+      "subtasksTable": [
+        {
+          "sub": "Subtask 1",
+          "pct": "30% (6 test)",
+          "limit": "$N, Q \\le 2000$."
+        },
+        {
+          "sub": "Subtask 2",
+          "pct": "30% (6 test)",
+          "limit": "$N, Q \\le 30000$."
+        },
+        {
+          "sub": "Subtask 3",
+          "pct": "40% (8 test)",
+          "limit": "$N, Q \\le 10^5$."
+        }
+      ],
+      "samples": [
+        {
+          "inp": "5 3\n4 2 3 1 7\n2 1 5\n1 1 5\n2 1 5",
+          "out": "17\n32"
+        }
+      ],
+      "sampleNoteHtml": "<p>Ban đầu tổng là $17$. Cộng $1,2,3,4,5$ tăng thêm $15 \\Rightarrow 32$.</p>",
+      "subtaskHints": [
+        "Cộng $i - l + 1$ vào vị trí $i$ thực chất là cộng một hàm bậc nhất $k \\cdot i + b$ (với $k = 1, b = 1 - l$)! Do tổng hai hàm bậc nhất vẫn là hàm bậc nhất, mỗi nút chỉ cần lưu hai nhãn cộng `lzK` (hệ số của $i$) và `lzB` (hằng số)!"
+      ],
+      "trapNote": "Tổng của $k \\cdot i + b$ trên đoạn $[l, r]$ độ dài `len = r - l + 1` bằng `k * (l + r) * len / 2 + b * len` — dùng `long long` để không tràn `(l + r) * len`!",
+      "solDigest": "84fc2cb8d80f2c56",
+      "hasCloudCode": true
+    },
+    "B88_10": {
+      "code": "B88_10",
+      "alias": "LAZYBRACKET",
+      "lessonNum": 88,
+      "lessonId": "L88",
+      "chapterNum": 10,
+      "chapterId": "CH10",
+      "order": 10,
+      "name": "Kiểm tra dãy ngoặc cân bằng động bằng Lazy Min",
+      "rating": 2000,
+      "tier": "👑 Chuyên sâu",
+      "tierClass": "tier-expert",
+      "points": 100,
+      "testCount": 20,
+      "tags": [
+        "Lazy Segment Tree",
+        "Dãy ngoặc",
+        "Prefix Min"
+      ],
+      "timeLimit": "1.0 giây",
+      "memoryLimit": "256 MB",
+      "shortDesc": "Cho xâu ngoặc độ dài N ≤ 10^5 chỉ gồm ( và ). Xử lý Q ≤ 10^5 lệnh đảo ngoặc tại vị trí p và kiểm tra ngay toàn bộ xâu có phải dãy ngoặc đúng không (YES/NO).",
+      "statementHtml": "<p>Cho xâu $S$ độ dài $N$ ($2 \\le N \\le 10^5$) chỉ gồm hai ký tự <code>(</code> và <code>)</code>. Thực hiện $Q$ thao tác ($1 \\le Q \\le 10^5$): mỗi thao tác cho một vị trí $p$ ($1 \\le p \\le N$), hãy đảo ký tự tại vị trí $p$ (<code>(</code> thành <code>)</code> hoặc ngược lại) và cho biết toàn bộ xâu $S$ lúc này có phải là một <strong>dãy ngoặc đúng</strong> hay không (in <code>YES</code> hoặc <code>NO</code>).</p>",
+      "inputHtml": "<ul><li>Dòng 1: hai số nguyên dương $N, Q$.</li><li>Dòng 2: xâu ngoặc $S$ độ dài $N$.</li><li>$Q$ dòng tiếp theo: mỗi dòng một số nguyên $p$.</li></ul>",
+      "outputHtml": "<p>Gồm $Q$ dòng, mỗi dòng in <code>YES</code> hoặc <code>NO</code>.</p>",
+      "subtasksTable": [
+        {
+          "sub": "Subtask 1",
+          "pct": "30% (6 test)",
+          "limit": "$N, Q \\le 2000$."
+        },
+        {
+          "sub": "Subtask 2",
+          "pct": "30% (6 test)",
+          "limit": "$N, Q \\le 30000$."
+        },
+        {
+          "sub": "Subtask 3",
+          "pct": "40% (8 test)",
+          "limit": "$N, Q \\le 10^5$."
+        }
+      ],
+      "samples": [
+        {
+          "inp": "4 4\n(())\n2\n3\n4\n1",
+          "out": "NO\nYES\nNO\nNO"
+        }
+      ],
+      "sampleNoteHtml": "<p>Đổi vị trí 2 $\\to$ `()))` (NO); đổi vị trí 3 $\\to$ `()()` (YES); đổi vị trí 4 $\\to$ `()((` (NO); đổi vị trí 1 $\\to$ `))((` (NO).</p>",
+      "subtaskHints": [
+        "Quy ước `(` = `+1`, `)` = `-1` và dựng mảng tổng tiền tố `pref[1..N]`. Khi đảo ký tự tại vị trí $p$, toàn bộ hậu tố `pref[p..N]` tăng `+2` hoặc giảm `-2`! Dùng Lazy Segment Tree duy trì `min(pref[1..N])` và theo dõi `total = pref[N]`: xâu hợp lệ $\\iff \\text{total} == 0 \\text{ và } \\text{seg}[1] \\ge 0$!"
+      ],
+      "trapNote": "Đây là ứng dụng cực thông minh của Lazy Add + Min cho dãy ngoặc động: truy vấn toàn xâu chỉ cần kiểm tra `seg[1] >= 0 && total == 0` trong $O(1)$!",
+      "solDigest": "f7db1cfde1b3577f",
+      "hasCloudCode": true
+    },
+    "B89_01": {
+      "code": "B89_01",
+      "alias": "NETWORKCM",
+      "sourceExam": "Đề HSG Tin học THPT (Lớp 10–11) tỉnh Cà Mau 2020–2021 · Bài 3 (NETWORK)",
+      "lessonNum": 89,
+      "lessonId": "L89",
+      "chapterNum": 10,
+      "chapterId": "CH10",
+      "order": 1,
+      "name": "Mạng máy tính — Số máy in tối thiểu (DSU)",
+      "rating": 1500,
+      "tier": "★★★★ Khá",
+      "tierClass": "tier-good",
+      "points": 60,
+      "testCount": 20,
+      "tags": [
+        "DSU",
+        "Thành phần liên thông",
+        "HSG Tỉnh"
+      ],
+      "timeLimit": "1.0 giây",
+      "memoryLimit": "256 MB",
+      "shortDesc": "Phòng máy có N ≤ 10^5 máy tính và M ≤ 10^5 dây cáp nối hai chiều. Mỗi nhóm máy liên thông chỉ cần 1 máy in dùng chung. Tìm số máy in ít nhất cần lắp đặt.",
+      "statementHtml": "<p>Một trung tâm có $N$ máy tính đánh số từ $1$ đến $N$ ($1 \\le N \\le 10^5$) và $M$ sợi dây cáp mạng ($0 \\le M \\le 10^5$), mỗi sợi nối trực tiếp hai máy tính $(u, v)$ theo hai chiều. Hai máy tính có thể dùng chung máy in nếu chúng thuộc cùng một mạng liên thông (có đường truyền trực tiếp hoặc gián tiếp qua các máy khác).</p><p>Tìm số lượng máy in tối thiểu cần trang bị sao cho mọi máy tính đều có thể in được.</p>",
+      "inputHtml": "<ul><li>Dòng 1: hai số nguyên $N, M$ ($1 \\le N \\le 10^5, 0 \\le M \\le 10^5$).</li><li>$M$ dòng tiếp theo: hai số nguyên $u, v$ ($1 \\le u, v \\le N$).</li></ul>",
+      "outputHtml": "<p>Một số nguyên duy nhất là số máy in ít nhất cần lắp đặt.</p>",
+      "subtasksTable": [
+        {
+          "sub": "Subtask 1",
+          "pct": "30% (6 test)",
+          "limit": "$N, M \\le 500$."
+        },
+        {
+          "sub": "Subtask 2",
+          "pct": "30% (6 test)",
+          "limit": "$N, M \\le 20000$."
+        },
+        {
+          "sub": "Subtask 3",
+          "pct": "40% (8 test)",
+          "limit": "$N, M \\le 10^5$."
+        }
+      ],
+      "samples": [
+        {
+          "inp": "5 3\n1 2\n2 3\n4 5",
+          "out": "2"
+        }
+      ],
+      "sampleNoteHtml": "<p>Có 2 mạng liên thông là `{1, 2, 3}` và `{4, 5}`, nên cần ít nhất $2$ máy in.</p>",
+      "subtaskHints": [
+        "Khởi tạo DSU gồm `comp = N` thành phần rời nhau. Mỗi lần đọc cạnh `(u, v)`, nếu `unite(u, v)` thành công (hai đỉnh khác nhóm) thì giảm `comp--`. Đáp án cuối cùng chính là `comp`!"
+      ],
+      "trapNote": "Chú ý trường hợp $M = 0$ (mỗi máy một nhóm $\\Rightarrow$ đáp án là $N$) hoặc có cạnh khuyên/cạnh song song (`unite` tự bỏ qua).",
+      "solDigest": "1bd6ed073194d7b9",
+      "hasCloudCode": true
+    },
+    "B89_02": {
+      "code": "B89_02",
+      "alias": "GHEPNHOMPY",
+      "sourceExam": "Đề HSG Tin học THPT tỉnh Phú Yên 2021–2022 · Bài 3 (Ghép nhóm)",
+      "lessonNum": 89,
+      "lessonId": "L89",
+      "chapterNum": 10,
+      "chapterId": "CH10",
+      "order": 2,
+      "name": "Ghép nhóm dã ngoại — Liệt kê các nhóm liên thông",
+      "rating": 1540,
+      "tier": "★★★★ Khá",
+      "tierClass": "tier-good",
+      "points": 64,
+      "testCount": 20,
+      "tags": [
+        "DSU",
+        "Phân nhóm",
+        "HSG Tỉnh"
+      ],
+      "timeLimit": "1.0 giây",
+      "memoryLimit": "256 MB",
+      "shortDesc": "Có N ≤ 20000 học sinh và M ≤ 50000 lần ghép cặp bạn cùng nhóm. Người có mã số nhỏ nhất làm nhóm trưởng. In số lượng nhóm và danh sách mã số từng nhóm theo thứ tự tăng dần.",
+      "statementHtml": "<p>Trong buổi dã ngoại có $N$ học sinh mang mã số từ $1$ đến $N$ ($1 \\le N \\le 20000$). Bí thư Đoàn đọc $M$ cặp học sinh $(a, b)$ ($0 \\le M \\le 50000$) ghép vào cùng một nhóm (có tính bắc cầu: nếu $1$ cùng nhóm $2$ và $2$ cùng nhóm $3$ thì cả ba thuộc cùng một nhóm). Trong mỗi nhóm, học sinh có mã số nhỏ nhất làm nhóm trưởng.</p><p>Hãy in ra số nhóm $k$ sau khi ghép, và trên $k$ dòng tiếp theo liệt kê mã số các thành viên tăng dần của từng nhóm (các nhóm sắp xếp theo mã số nhóm trưởng tăng dần).</p>",
+      "inputHtml": "<ul><li>Dòng 1: hai số nguyên $N, M$ ($1 \\le N \\le 20000, 0 \\le M \\le 50000$).</li><li>$M$ dòng tiếp theo: hai số nguyên dương $a, b$.</li></ul>",
+      "outputHtml": "<ul><li>Dòng 1: số lượng nhóm $k$.</li><li>$k$ dòng tiếp theo: danh sách mã học sinh tăng dần của từng nhóm.</li></ul>",
+      "subtasksTable": [
+        {
+          "sub": "Subtask 1",
+          "pct": "30% (6 test)",
+          "limit": "$N \\le 100, M \\le 300$."
+        },
+        {
+          "sub": "Subtask 2",
+          "pct": "30% (6 test)",
+          "limit": "$N \\le 2000, M \\le 5000$."
+        },
+        {
+          "sub": "Subtask 3",
+          "pct": "40% (8 test)",
+          "limit": "$N \\le 20000, M \\le 50000$."
+        }
+      ],
+      "samples": [
+        {
+          "inp": "8 6\n2 5\n3 7\n8 6\n5 1\n4 3\n5 7",
+          "out": "2\n1 2 3 4 5 7\n6 8"
+        }
+      ],
+      "sampleNoteHtml": "<p>Sau 6 lần ghép có 2 nhóm: nhóm trưởng `1` gồm `{1,2,3,4,5,7}` và nhóm trưởng `6` gồm `{6,8}`.</p>",
+      "subtaskHints": [
+        "Khi gộp trong DSU, luôn chọn gốc có mã số NHỎ HƠN làm đại diện (`if (a > b) swap(a, b); p[b] = a;`). Sau đó duyệt $i$ từ $1$ đến $N$ đẩy `i` vào `groups[find(i)]` — tự động vừa tăng dần thành viên vừa tăng dần nhóm trưởng!"
+      ],
+      "trapNote": "Chọn gốc nhỏ hơn khi gộp vẫn kết hợp nén đường dẫn `find(x)` chạy cực nhanh $O((N+M)\\log N)$.",
+      "solDigest": "bed1ed65efcb7a76",
+      "hasCloudCode": true
+    },
+    "B89_03": {
+      "code": "B89_03",
+      "alias": "BUSINESSBD",
+      "sourceExam": "Đề HSG Tin học THPT (Lớp 12) tỉnh Bình Dương 2021–2022 · Câu 3 (BUSINESS)",
+      "lessonNum": 89,
+      "lessonId": "L89",
+      "chapterNum": 10,
+      "chapterId": "CH10",
+      "order": 3,
+      "name": "Mở rộng mạng đường nông thôn phục vụ nhiều làng nhất",
+      "rating": 1580,
+      "tier": "★★★★★ Khó",
+      "tierClass": "tier-hard",
+      "points": 68,
+      "testCount": 20,
+      "tags": [
+        "DSU",
+        "Thành phần liên thông",
+        "HSG Tỉnh"
+      ],
+      "timeLimit": "1.0 giây",
+      "memoryLimit": "256 MB",
+      "shortDesc": "Có N ≤ 10^5 ngôi làng và M ≤ 10^5 con đường hai chiều. Được phép xây thêm tối đa 1 con đường mới và đặt 1 nhà máy ở 1 làng. Tìm số làng tối đa có thể đi tới nhà máy.",
+      "statementHtml": "<p>Một huyện có $N$ ngôi làng đánh số từ $1$ đến $N$ ($1 \\le N \\le 10^5$) và $M$ con đường hai chiều nối các cặp làng ($0 \\le M \\le 10^5$). Doanh nghiệp muốn đặt $1$ nhà máy chế biến tại một ngôi làng và đầu tư xây dựng <strong>thêm tối đa $1$ con đường mới</strong> nối hai ngôi làng bất kỳ sao cho số lượng ngôi làng có thể đi tới nhà máy (trực tiếp hoặc gián tiếp) là lớn nhất có thể.</p><p>Tìm số lượng ngôi làng tối đa có thể phục vụ được.</p>",
+      "inputHtml": "<ul><li>Dòng 1: hai số nguyên $N, M$ ($1 \\le N \\le 10^5, 0 \\le M \\le 10^5$).</li><li>$M$ dòng tiếp theo: hai số nguyên $u, v$ mô tả đường nối hiện có.</li></ul>",
+      "outputHtml": "<p>Một số nguyên duy nhất là số ngôi làng tối đa được phục vụ.</p>",
+      "subtasksTable": [
+        {
+          "sub": "Subtask 1",
+          "pct": "30% (6 test)",
+          "limit": "$N, M \\le 500$."
+        },
+        {
+          "sub": "Subtask 2",
+          "pct": "30% (6 test)",
+          "limit": "$N, M \\le 10^4$."
+        },
+        {
+          "sub": "Subtask 3",
+          "pct": "40% (8 test)",
+          "limit": "$N, M \\le 10^5$."
+        }
+      ],
+      "samples": [
+        {
+          "inp": "10 1\n1 2",
+          "out": "3"
+        },
+        {
+          "inp": "5 2\n1 4\n2 3",
+          "out": "4"
+        }
+      ],
+      "sampleNoteHtml": "<p>Ví dụ 1: có 1 nhóm cỡ 2 (`{1,2}`) và 8 làng lẻ (cỡ 1) $\\Rightarrow$ nối `{1,2}` với 1 làng lẻ được $2+1=3$. Ví dụ 2: nối `{1,4}` với `{2,3}` được $2+2=4$.</p>",
+      "subtaskHints": [
+        "Dùng DSU tìm kích thước mọi thành phần liên thông. Nếu chỉ có đúng 1 thành phần thì đáp án là $N$; ngược lại chỉ cần nối hai thành phần liên thông có kích thước lớn nhất và lớn nhì $\\Rightarrow$ đáp án là `max1 + max2`!"
+      ],
+      "trapNote": "Đừng quên xử lý trường hợp đồ thị vốn đã liên thông (chỉ có 1 thành phần): đáp án là `max1 = N`, không được cộng thêm rác!",
+      "solDigest": "e03fa79ccd27fc99",
+      "hasCloudCode": true
+    },
+    "B89_04": {
+      "code": "B89_04",
+      "alias": "DSUROAD",
+      "lessonNum": 89,
+      "lessonId": "L89",
+      "chapterNum": 10,
+      "chapterId": "CH10",
+      "order": 4,
+      "name": "Theo dõi số thành phần và kích thước cực đại (Road Construction)",
+      "rating": 1620,
+      "tier": "★★★★★ Khó",
+      "tierClass": "tier-hard",
+      "points": 72,
+      "testCount": 20,
+      "tags": [
+        "DSU",
+        "Union by Size",
+        "CSES"
+      ],
+      "timeLimit": "1.0 giây",
+      "memoryLimit": "256 MB",
+      "shortDesc": "Có N ≤ 10^5 thành phố ban đầu tách rời và M ≤ 10^5 con đường được xây lần lượt. Sau mỗi con đường mới, in số thành phần liên thông và kích thước thành phần lớn nhất.",
+      "statementHtml": "<p>Ban đầu có $N$ thành phố rời rạc đánh số từ $1$ đến $N$ ($1 \\le N \\le 10^5$). Lần lượt có $M$ con đường hai chiều ($1 \\le M \\le 10^5$) được xây dựng nối hai thành phố $(u_i, v_i)$.</p><p>Ngay sau khi mỗi con đường được hoàn thành, hãy in ra hai số nguyên: số lượng thành phần liên thông hiện tại và số thành phố trong thành phần liên thông lớn nhất.</p>",
+      "inputHtml": "<ul><li>Dòng 1: hai số nguyên dương $N, M$.</li><li>$M$ dòng tiếp theo: hai số nguyên $u_i, v_i$.</li></ul>",
+      "outputHtml": "<p>Gồm $M$ dòng, mỗi dòng ghi hai số: số thành phần liên thông và kích thước lớn nhất.</p>",
+      "subtasksTable": [
+        {
+          "sub": "Subtask 1",
+          "pct": "30% (6 test)",
+          "limit": "$N, M \\le 500$."
+        },
+        {
+          "sub": "Subtask 2",
+          "pct": "30% (6 test)",
+          "limit": "$N, M \\le 20000$."
+        },
+        {
+          "sub": "Subtask 3",
+          "pct": "40% (8 test)",
+          "limit": "$N, M \\le 10^5$."
+        }
+      ],
+      "samples": [
+        {
+          "inp": "5 3\n1 2\n1 3\n4 5",
+          "out": "4 2\n3 3\n2 3"
+        }
+      ],
+      "sampleNoteHtml": "<p>Sau `(1,2)`: 4 nhóm, max=2. Sau `(1,3)`: 3 nhóm, max=3. Sau `(4,5)`: 2 nhóm, max=3.</p>",
+      "subtaskHints": [
+        "Duy trì hai biến toàn cục `comps = N` và `maxSz = 1`. Mỗi lần `unite(u, v)` gộp 2 thành phần khác nhau thành `a`, cập nhật `comps--` và `maxSz = max(maxSz, sz[a])`!"
+      ],
+      "trapNote": "Nếu hai đỉnh $u, v$ đã cùng thành phần thì không giảm `comps`, vẫn in ra `comps` và `maxSz` hiện tại.",
+      "solDigest": "1a3015bef3c4b685",
+      "hasCloudCode": true
+    },
+    "B89_05": {
+      "code": "B89_05",
+      "alias": "DSUMST",
+      "lessonNum": 89,
+      "lessonId": "L89",
+      "chapterNum": 10,
+      "chapterId": "CH10",
+      "order": 5,
+      "name": "Cây khung nhỏ nhất bằng thuật toán Kruskal + DSU",
+      "rating": 1660,
+      "tier": "★★★★★ Khó",
+      "tierClass": "tier-hard",
+      "points": 76,
+      "testCount": 20,
+      "tags": [
+        "DSU",
+        "Kruskal",
+        "Cây khung nhỏ nhất"
+      ],
+      "timeLimit": "1.0 giây",
+      "memoryLimit": "256 MB",
+      "shortDesc": "Cho đồ thị vô hướng N ≤ 10^5 đỉnh, M ≤ 2·10^5 cạnh có trọng số w_i. Tìm tổng trọng số nhỏ nhất của cây khung nối thông cả N đỉnh (hoặc in IMPOSSIBLE nếu không liên thông).",
+      "statementHtml": "<p>Cho đồ thị vô hướng gồm $N$ đỉnh ($1 \\le N \\le 10^5$) và $M$ cạnh ($0 \\le M \\le 2 \\cdot 10^5$), cạnh thứ $i$ nối $(u_i, v_i)$ với chi phí sửa chữa $w_i$ ($1 \\le w_i \\le 10^9$).</p><p>Tìm tổng chi phí nhỏ nhất để chọn ra một tập cạnh giúp tất cả $N$ đỉnh liên thông với nhau. Nếu không thể làm cả $N$ đỉnh liên thông, in ra <code>IMPOSSIBLE</code>.</p>",
+      "inputHtml": "<ul><li>Dòng 1: hai số nguyên $N, M$.</li><li>$M$ dòng tiếp theo: ba số nguyên $u_i, v_i, w_i$.</li></ul>",
+      "outputHtml": "<p>Tổng chi phí nhỏ nhất của cây khung, hoặc <code>IMPOSSIBLE</code>.</p>",
+      "subtasksTable": [
+        {
+          "sub": "Subtask 1",
+          "pct": "30% (6 test)",
+          "limit": "$N, M \\le 500$."
+        },
+        {
+          "sub": "Subtask 2",
+          "pct": "30% (6 test)",
+          "limit": "$N, M \\le 20000$."
+        },
+        {
+          "sub": "Subtask 3",
+          "pct": "40% (8 test)",
+          "limit": "$N \\le 10^5, M \\le 2 \\cdot 10^5$."
+        }
+      ],
+      "samples": [
+        {
+          "inp": "5 6\n1 2 3\n2 3 5\n2 4 2\n3 4 8\n5 1 7\n5 4 4",
+          "out": "14"
+        }
+      ],
+      "sampleNoteHtml": "<p>Chọn 4 cạnh trọng số `2, 3, 4, 5` nối thông cả 5 đỉnh với tổng chi phí $14$.</p>",
+      "subtaskHints": [
+        "Sắp xếp $M$ cạnh tăng dần theo trọng số $w_i$. Duyệt từng cạnh, nếu hai đầu mút thuộc hai thành phần khác nhau trong DSU thì gộp lại, cộng `w` vào tổng và tăng `used++`. Cuối cùng kiểm tra `used == N - 1`!"
+      ],
+      "trapNote": "Dùng `long long` cho tổng trọng số MST (tối đa $\\approx 10^{14}$) và nhớ kiểm tra trường hợp $N = 1$ (đáp án `0`, không phải `IMPOSSIBLE`!).",
+      "solDigest": "7beb6dd313b8eae7",
+      "hasCloudCode": true
+    },
+    "B89_06": {
+      "code": "B89_06",
+      "alias": "DSUCHUTRINH",
+      "lessonNum": 89,
+      "lessonId": "L89",
+      "chapterNum": 10,
+      "chapterId": "CH10",
+      "order": 6,
+      "name": "Phát hiện cạnh đầu tiên tạo chu trình và đếm cạnh thừa",
+      "rating": 1700,
+      "tier": "★★★★★ Khó",
+      "tierClass": "tier-hard",
+      "points": 80,
+      "testCount": 20,
+      "tags": [
+        "DSU",
+        "Chu trình",
+        "Đồ thị"
+      ],
+      "timeLimit": "1.0 giây",
+      "memoryLimit": "256 MB",
+      "shortDesc": "Lần lượt thêm M ≤ 10^5 cạnh vô hướng vào đồ thị N ≤ 10^5 đỉnh. Tìm chỉ số cạnh đầu tiên tạo chu trình (hoặc -1 nếu không có) và tổng số cạnh thừa (nối hai đỉnh đã liên thông).",
+      "statementHtml": "<p>Cho đồ thị $N$ đỉnh ban đầu không có cạnh ($1 \\le N \\le 10^5$). Lần lượt có $M$ cạnh vô hướng $(u_i, v_i)$ ($1 \\le M \\le 10^5$, đánh số từ $1$ đến $M$) được thêm vào đồ thị. Một cạnh gọi là <strong>cạnh thừa</strong> nếu khi thêm nó vào, hai đỉnh $u_i$ và $v_i$ đã nằm trong cùng một thành phần liên thông (tạo ra chu trình mới).</p><p>Hãy tìm hai số: chỉ số của cạnh thừa <strong>đầu tiên</strong> (in <code>-1</code> nếu không có cạnh thừa nào) và tổng số cạnh thừa trong $M$ cạnh.</p>",
+      "inputHtml": "<ul><li>Dòng 1: hai số nguyên dương $N, M$.</li><li>$M$ dòng tiếp theo: hai số $u_i, v_i$.</li></ul>",
+      "outputHtml": "<p>Một dòng duy nhất chứa hai số nguyên: chỉ số cạnh thừa đầu tiên (hoặc <code>-1</code>) và tổng số cạnh thừa.</p>",
+      "subtasksTable": [
+        {
+          "sub": "Subtask 1",
+          "pct": "30% (6 test)",
+          "limit": "$N, M \\le 500$."
+        },
+        {
+          "sub": "Subtask 2",
+          "pct": "30% (6 test)",
+          "limit": "$N, M \\le 20000$."
+        },
+        {
+          "sub": "Subtask 3",
+          "pct": "40% (8 test)",
+          "limit": "$N, M \\le 10^5$."
+        }
+      ],
+      "samples": [
+        {
+          "inp": "4 5\n1 2\n2 3\n1 3\n3 4\n2 4",
+          "out": "3 2"
+        }
+      ],
+      "sampleNoteHtml": "<p>Cạnh thứ 3 `(1, 3)` là cạnh đầu tiên khép chu trình `1-2-3`, cạnh thứ 5 `(2, 4)` là cạnh thừa thứ hai. Kết quả `3 2`.</p>",
+      "subtaskHints": [
+        "Dùng DSU kiểm tra từng cạnh theo đúng thứ tự nhập: nếu `find(u) == find(v)` thì tăng biến đếm cạnh thừa và ghi nhận chỉ số đầu tiên nếu chưa ghi!"
+      ],
+      "trapNote": "Cạnh khuyên `(u, u)` cũng tạo chu trình ngay lập tức vì `find(u) == find(u)`.",
+      "solDigest": "5a9328436f1b730c",
+      "hasCloudCode": true
+    },
+    "B89_07": {
+      "code": "B89_07",
+      "alias": "DSUREVERSE",
+      "lessonNum": 89,
+      "lessonId": "L89",
+      "chapterNum": 10,
+      "chapterId": "CH10",
+      "order": 7,
+      "name": "Phá hủy dần mảng theo thứ tự ngược (Offline DSU)",
+      "rating": 1750,
+      "tier": "★★★★★ Khó",
+      "tierClass": "tier-hard",
+      "points": 85,
+      "testCount": 20,
+      "tags": [
+        "DSU",
+        "Reverse Offline",
+        "Đoạn liên tiếp"
+      ],
+      "timeLimit": "1.0 giây",
+      "memoryLimit": "256 MB",
+      "shortDesc": "Cho mảng N ≤ 10^5 số không âm a_i và hoán vị xóa p_1..p_N. Sau mỗi bước xóa vị trí p_i, tìm tổng lớn nhất của một đoạn liên tiếp các phần tử chưa bị xóa.",
+      "statementHtml": "<p>Cho dãy $N$ số nguyên không âm $a_1, a_2, \\dots, a_N$ ($1 \\le N \\le 10^5$, $0 \\le a_i \\le 10^9$) và một hoán vị $p_1, p_2, \\dots, p_N$ của $1..N$. Ở bước thứ $i$, phần tử tại vị trí $p_i$ bị phá hủy (chia dãy thành các đoạn liên tiếp rời nhau bởi các ô đã bị hủy).</p><p>Ngay sau mỗi bước phá hủy $i = 1..N$, hãy in ra tổng lớn nhất của một đoạn con liên tiếp gồm các phần tử chưa bị phá hủy (in <code>0</code> nếu mọi phần tử đã bị phá hủy).</p>",
+      "inputHtml": "<ul><li>Dòng 1: số nguyên dương $N$ ($1 \\le N \\le 10^5$).</li><li>Dòng 2: $N$ số nguyên không âm $a_1, \\dots, a_N$.</li><li>Dòng 3: hoán vị $p_1, \\dots, p_N$.</li></ul>",
+      "outputHtml": "<p>Gồm $N$ dòng, dòng thứ $i$ là tổng đoạn lớn nhất ngay sau khi phá hủy vị trí $p_i$.</p>",
+      "subtasksTable": [
+        {
+          "sub": "Subtask 1",
+          "pct": "30% (6 test)",
+          "limit": "$N \\le 500$."
+        },
+        {
+          "sub": "Subtask 2",
+          "pct": "30% (6 test)",
+          "limit": "$N \\le 20000$."
+        },
+        {
+          "sub": "Subtask 3",
+          "pct": "40% (8 test)",
+          "limit": "$N \\le 10^5$."
+        }
+      ],
+      "samples": [
+        {
+          "inp": "4\n1 3 2 5\n3 4 1 2",
+          "out": "5\n4\n3\n0"
+        }
+      ],
+      "sampleNoteHtml": "<p>Xóa 3 $\\to [1,3], [5]$ max `5`; xóa 4 $\\to [1,3]$ max `4`; xóa 1 $\\to [3]$ max `3`; xóa 2 $\\to$ rỗng `0`.</p>",
+      "subtaskHints": [
+        "<strong>Tư duy đảo ngược thời gian (Reverse Offline DSU):</strong> DSU không hỗ trợ tách tập, nhưng nếu đi ngược từ bước $N$ về $1$, việc XÓA một vị trí trở thành KHÔI PHỤC một vị trí rồi gộp với ô trái $p-1$ và ô phải $p+1$ nếu chúng đã được khôi phục! Mỗi lần gộp cộng dồn `sum[root]` và cập nhật `curMax`!"
+      ],
+      "trapNote": "Kết quả sau bước $N$ luôn là `0`. Đi ngược `i = N..1`: lưu `ans[i] = curMax`, RỒI MỚI khôi phục vị trí `p[i]` cho bước `i - 1`!",
+      "solDigest": "d81134b9094eed8b",
+      "hasCloudCode": true
+    },
+    "B89_08": {
+      "code": "B89_08",
+      "alias": "DSUPARITY",
+      "lessonNum": 89,
+      "lessonId": "L89",
+      "chapterNum": 10,
+      "chapterId": "CH10",
+      "order": 8,
+      "name": "Phân chia hai phe đồng minh và đối thủ (Bipartite DSU)",
+      "rating": 1800,
+      "tier": "👑 Chuyên sâu",
+      "tierClass": "tier-expert",
+      "points": 90,
+      "testCount": 20,
+      "tags": [
+        "DSU",
+        "Đồ thị hai phía",
+        "Mâu thuẫn"
+      ],
+      "timeLimit": "1.0 giây",
+      "memoryLimit": "256 MB",
+      "shortDesc": "Có N ≤ 10^5 người và Q ≤ 10^5 câu khẳng định (cùng phe hoặc khác phe). Tìm chỉ số câu khẳng định đầu tiên mâu thuẫn với các câu trước đó (hoặc 0 nếu hoàn toàn nhất quán).",
+      "statementHtml": "<p>Có $N$ người được chia vào hai phe (phe A hoặc phe B, chưa rõ ai thuộc phe nào, $1 \\le N \\le 10^5$). Lần lượt nhận $Q$ thông tin ($1 \\le Q \\le 10^5$, đánh số từ $1$ đến $Q$):</p><ul><li><code>1 u v</code>: $u$ và $v$ thuộc <strong>cùng một phe</strong>.</li><li><code>2 u v</code>: $u$ và $v$ thuộc <strong>hai phe khác nhau</strong>.</li></ul><p>Tìm chỉ số của thông tin <strong>đầu tiên</strong> mâu thuẫn với các thông tin hợp lệ trước đó. Nếu tất cả $Q$ thông tin đều nhất quán, in <code>0</code>.</p>",
+      "inputHtml": "<ul><li>Dòng 1: hai số nguyên dương $N, Q$.</li><li>$Q$ dòng tiếp theo: ba số $t, u, v$.</li></ul>",
+      "outputHtml": "<p>Một số nguyên duy nhất là chỉ số thông tin mâu thuẫn đầu tiên (hoặc <code>0</code>).</p>",
+      "subtasksTable": [
+        {
+          "sub": "Subtask 1",
+          "pct": "30% (6 test)",
+          "limit": "$N, Q \\le 500$."
+        },
+        {
+          "sub": "Subtask 2",
+          "pct": "30% (6 test)",
+          "limit": "$N, Q \\le 20000$."
+        },
+        {
+          "sub": "Subtask 3",
+          "pct": "40% (8 test)",
+          "limit": "$N, Q \\le 10^5$."
+        }
+      ],
+      "samples": [
+        {
+          "inp": "4 4\n1 1 2\n2 2 3\n2 3 4\n2 1 4",
+          "out": "4"
+        }
+      ],
+      "sampleNoteHtml": "<p>Từ 3 câu đầu: `1==2`, `2!=3`, `3!=4` suy ra `1` và `4` phải CÙNG phe. Câu 4 nói `1!=4` nên mâu thuẫn đầu tiên là `4`.</p>",
+      "subtaskHints": [
+        "<strong>Kỹ thuật Nhân đôi đỉnh (2-SAT / Enemy DSU):</strong> Với mỗi người $u$, tạo hai đỉnh: $u$ (cùng phe $u$) và $u + N$ (khác phe $u$). Nếu $u, v$ cùng phe thì gộp `(u, v)` và `(u+N, v+N)`; nếu khác phe thì gộp `(u, v+N)` và `(u+N, v)`. Mâu thuẫn xảy ra ngay khi `find(u) == find(u + N)`!"
+      ],
+      "trapNote": "Cực kỳ sạch sẽ và không bao giờ nhầm dấu XOR: kiểm tra mâu thuẫn TRƯỚC khi gộp (cùng phe thì cấm `find(u) == find(v+N)`, khác phe thì cấm `find(u) == find(v)`).",
+      "solDigest": "58c7fe1d26a57aba",
+      "hasCloudCode": true
+    },
+    "B89_09": {
+      "code": "B89_09",
+      "alias": "DSUWEIGHT",
+      "lessonNum": 89,
+      "lessonId": "L89",
+      "chapterNum": 10,
+      "chapterId": "CH10",
+      "order": 9,
+      "name": "DSU có trọng số hiệu giá trị (Potential Union-Find)",
+      "rating": 1850,
+      "tier": "👑 Chuyên sâu",
+      "tierClass": "tier-expert",
+      "points": 95,
+      "testCount": 20,
+      "tags": [
+        "DSU",
+        "Weighted DSU",
+        "Hiệu tiềm năng"
+      ],
+      "timeLimit": "1.0 giây",
+      "memoryLimit": "256 MB",
+      "shortDesc": "Có N ≤ 10^5 biến chưa biết x_1..x_N và Q ≤ 10^5 truy vấn: cho biết x[v] - x[u] = w (đảm bảo nhất quán), hoặc hỏi giá trị x[v] - x[u] (in ? nếu chưa đủ dữ kiện).",
+      "statementHtml": "<p>Có $N$ đại lượng ẩn $x_1, x_2, \\dots, x_N$ ($1 \\le N \\le 10^5$). Xử lý $Q$ truy vấn ($1 \\le Q \\le 10^5$):</p><ul><li><code>0 u v w</code>: khẳng định $x_v - x_u = w$ ($|w| \\le 10^9$). Dữ liệu đảm bảo mọi khẳng định đều không mâu thuẫn với nhau.</li><li><code>1 u v</code>: in ra hiệu $x_v - x_u$ nếu có thể suy ra duy nhất từ các khẳng định trước đó, ngược lại in dấu chấm hỏi <code>?</code>.</li></ul>",
+      "inputHtml": "<ul><li>Dòng 1: hai số nguyên dương $N, Q$.</li><li>$Q$ dòng tiếp theo: mỗi dòng một truy vấn.</li></ul>",
+      "outputHtml": "<p>Với mỗi truy vấn loại 1, in giá trị hiệu hoặc <code>?</code> trên một dòng.</p>",
+      "subtasksTable": [
+        {
+          "sub": "Subtask 1",
+          "pct": "30% (6 test)",
+          "limit": "$N, Q \\le 500$."
+        },
+        {
+          "sub": "Subtask 2",
+          "pct": "30% (6 test)",
+          "limit": "$N, Q \\le 20000$."
+        },
+        {
+          "sub": "Subtask 3",
+          "pct": "40% (8 test)",
+          "limit": "$N, Q \\le 10^5$."
+        }
+      ],
+      "samples": [
+        {
+          "inp": "5 6\n0 1 2 5\n0 2 3 10\n1 1 3\n0 4 3 3\n1 1 4\n1 1 5",
+          "out": "15\n12\n?"
+        }
+      ],
+      "sampleNoteHtml": "<p>$x_2 - x_1 = 5, x_3 - x_2 = 10 \\Rightarrow x_3 - x_1 = 15$. Thêm $x_3 - x_4 = 3 \\Rightarrow x_4 - x_1 = 12$. Còn $x_5$ chưa liên thông nên in `?`.</p>",
+      "subtaskHints": [
+        "Lưu `pot[u] = x[u] - x[parent[u]]`. Khi nén đường dẫn `find(u)`: `int r = find(p[u]); pot[u] += pot[p[u]]; return p[u] = r;`. Khi đó với $u, v$ cùng gốc `r`, $x_v - x_u = \\text{pot}[v] - \\text{pot}[u]$!"
+      ],
+      "trapNote": "Phải gọi `int r = find(p[u])` TRƯỚC khi cộng `pot[u] += pot[p[u]]` (nếu ghi `p[u] = find(p[u])` trước sẽ làm mất `p[u]` cũ!).",
+      "solDigest": "7e8202fd931decf2",
+      "hasCloudCode": true
+    },
+    "B89_10": {
+      "code": "B89_10",
+      "alias": "DSUEXP",
+      "lessonNum": 89,
+      "lessonId": "L89",
+      "chapterNum": 10,
+      "chapterId": "CH10",
+      "order": 10,
+      "name": "Cộng điểm kinh nghiệm toàn đội trong DSU (Experience)",
+      "rating": 1880,
+      "tier": "👑 Chuyên sâu",
+      "tierClass": "tier-expert",
+      "points": 98,
+      "testCount": 20,
+      "tags": [
+        "DSU",
+        "Union by Size",
+        "Lazy Tag DSU"
+      ],
+      "timeLimit": "1.0 giây",
+      "memoryLimit": "256 MB",
+      "shortDesc": "Có N ≤ 10^5 người chơi (ban đầu 0 điểm) và Q ≤ 10^5 thao tác: gộp 2 đội chứa u và v, cộng v điểm cho mọi người hiện đang cùng đội với u, hoặc hỏi điểm của u.",
+      "statementHtml": "<p>Trong trò chơi trực tuyến có $N$ người chơi đánh số từ $1$ đến $N$ ($1 \\le N \\le 10^5$), ban đầu mỗi người là một đội riêng và có $0$ điểm kinh nghiệm. Thực hiện $Q$ thao tác ($1 \\le Q \\le 10^5$):</p><ul><li><code>join u v</code>: sáp nhập đội chứa $u$ và đội chứa $v$ thành một đội (nếu đã cùng đội thì bỏ qua).</li><li><code>add u x</code>: cộng thêm $x$ ($1 \\le x \\le 10^6$) điểm kinh nghiệm cho tất cả người chơi <strong>hiện đang</strong> thuộc đội chứa $u$.</li><li><code>get u</code>: in ra tổng điểm kinh nghiệm hiện tại của người chơi $u$.</li></ul>",
+      "inputHtml": "<ul><li>Dòng 1: hai số nguyên dương $N, Q$.</li><li>$Q$ dòng tiếp theo: mỗi dòng một lệnh <code>join u v</code>, <code>add u x</code> hoặc <code>get u</code>.</li></ul>",
+      "outputHtml": "<p>Với mỗi lệnh <code>get u</code>, in điểm kinh nghiệm của $u$ trên một dòng.</p>",
+      "subtasksTable": [
+        {
+          "sub": "Subtask 1",
+          "pct": "30% (6 test)",
+          "limit": "$N, Q \\le 1000$."
+        },
+        {
+          "sub": "Subtask 2",
+          "pct": "30% (6 test)",
+          "limit": "$N, Q \\le 30000$."
+        },
+        {
+          "sub": "Subtask 3",
+          "pct": "40% (8 test)",
+          "limit": "$N, Q \\le 10^5$."
+        }
+      ],
+      "samples": [
+        {
+          "inp": "3 6\nadd 1 100\njoin 1 3\nadd 1 50\nget 1\nget 2\nget 3",
+          "out": "150\n0\n50"
+        }
+      ],
+      "sampleNoteHtml": "<p>`1` nhận $100$ trước khi gộp với `3`, sau đó cả `{1, 3}` nhận thêm $50$ $\\Rightarrow$ `1` có $150$, `2` có $0$, `3` có $50$.</p>",
+      "subtaskHints": [
+        "Dùng DSU <strong>Union-by-Size KHÔNG nén đường dẫn</strong> (chiều cao tối đa $\\log_2 N$): lưu `bonus[root] += x`. Khi gộp cây nhỏ `b` vào cây lớn `a`, gán `p[b] = a` và `diff[b] = -bonus[a]` để khử phần điểm cũ của `a` mà `b` không được hưởng! Điểm của $u$ bằng tổng dọc đường từ $u$ lên gốc: `bonus[root] + sum(diff)`!"
+      ],
+      "trapNote": "Cực kỳ thanh lịch: chỉ khoảng 15 dòng code, hoàn toàn không lo lỗi khi nén đường dẫn vì Union-by-Size đã đảm bảo độ sâu $\\le \\log_2 N \\approx 17$!",
+      "solDigest": "1ae18251b382de8d",
+      "hasCloudCode": true
+    },
+    "B89_11": {
+      "code": "B89_11",
+      "alias": "MINBUSHY",
+      "sourceExam": "Đề HSG Tin học THPT tỉnh Hưng Yên 2024–2025 · Câu 4 (MINBUS)",
+      "lessonNum": 89,
+      "lessonId": "L89",
+      "chapterNum": 10,
+      "chapterId": "CH10",
+      "order": 11,
+      "name": "Tuyến xe buýt nhỏ nhất đi qua từng nút giao trên cây",
+      "rating": 1920,
+      "tier": "👑 Chuyên sâu",
+      "tierClass": "tier-expert",
+      "points": 100,
+      "testCount": 20,
+      "tags": [
+        "DSU trên cây",
+        "Nhảy đỉnh",
+        "HSG Tỉnh"
+      ],
+      "timeLimit": "1.0 giây",
+      "memoryLimit": "256 MB",
+      "shortDesc": "Cho cây N ≤ 10^5 nút giao và M ≤ 10^5 tuyến xe buýt đánh số 1..M chạy dọc đường đi đơn (p_j, q_j). Với mỗi nút giao, tìm chỉ số tuyến buýt nhỏ nhất đi qua nó (hoặc 0).",
+      "statementHtml": "<p>Thành phố có $N$ nút giao thông nối với nhau tạo thành một cây ($1 \\le N \\le 10^5$). Có $M$ tuyến xe buýt đánh số từ $1$ đến $M$ ($1 \\le M \\le 10^5$); tuyến thứ $j$ chạy dọc theo đường đi đơn duy nhất giữa hai nút giao $p_j$ và $q_j$ (bao gồm cả $p_j$ và $q_j$).</p><p>Với mỗi nút giao $i = 1..N$, hãy xác định số hiệu tuyến xe buýt <strong>nhỏ nhất</strong> đi qua nút giao $i$ (nếu không có tuyến nào đi qua thì in <code>0</code>).</p>",
+      "inputHtml": "<ul><li>Dòng 1: hai số nguyên dương $N, M$.</li><li>$N-1$ dòng tiếp theo: hai số $u, v$ mô tả cạnh của cây.</li><li>$M$ dòng cuối: hai số $p_j, q_j$ mô tả hai đầu mút của tuyến xe buýt thứ $j$.</li></ul>",
+      "outputHtml": "<p>Một dòng gồm $N$ số nguyên là số hiệu tuyến buýt nhỏ nhất qua từng nút giao $1..N$.</p>",
+      "subtasksTable": [
+        {
+          "sub": "Subtask 1",
+          "pct": "30% (6 test)",
+          "limit": "$N, M \\le 2000$."
+        },
+        {
+          "sub": "Subtask 2",
+          "pct": "30% (6 test)",
+          "limit": "$N, M \\le 25000$."
+        },
+        {
+          "sub": "Subtask 3",
+          "pct": "40% (8 test)",
+          "limit": "$N, M \\le 10^5$."
+        }
+      ],
+      "samples": [
+        {
+          "inp": "5 2\n1 2\n1 3\n2 4\n2 5\n4 5\n3 5",
+          "out": "2 1 2 1 1"
+        }
+      ],
+      "sampleNoteHtml": "<p>Tuyến 1 qua `{4, 2, 5}` gán nhãn `1`. Tuyến 2 qua `{3, 1, 2, 5}` gán nhãn `2` cho hai đỉnh chưa tô là `3` và `1`. Kết quả `2 1 2 1 1`.</p>",
+      "subtaskHints": [
+        "<strong>DSU nhảy qua đỉnh đã tô trên cây!</strong> Gốc hóa cây tại đỉnh `1`, tính `parent[u]` và `depth[u]` bằng BFS. Khởi tạo `nxt[u] = u`. Duyệt tuyến buýt theo thứ tự $j = 1 \\dots M$: leo đồng thời từ `u = find(p_j)` và `v = find(q_j)` lên đỉnh cao hơn (luôn nhảy đỉnh sâu hơn lên cha): mỗi đỉnh chưa tô được gán `ans[x] = j` và lập tức nối `nxt[x] = find(parent[x])`! Mỗi đỉnh chỉ bị tô ĐÚNG 1 lần $\\Rightarrow$ tổng độ phức tạp $O((N+M)\\alpha(N))$ mà KHÔNG CẦN CẢ LCA!"
+      ],
+      "trapNote": "Tuyệt chiêu không cần LCA: tại mỗi bước so sánh `depth[u]` và `depth[v]`, lấy đỉnh sâu hơn tô màu rồi gộp `nxt[u] = find(parent[u])` cho tới khi `u == v`, cuối cùng tô nốt đỉnh `u` nếu chưa tô! Hãy kiểm tra cẩn thận điều kiện dừng khi `u == v` (đỉnh `u` có thể đã tô từ tuyến trước đó nên không dừng nhầm nếu nhảy quá lên trên!).",
+      "solDigest": "35929de4a0bce22c",
+      "hasCloudCode": true
+    },
+    "B89_12": {
+      "code": "B89_12",
+      "alias": "DSUBOTTLENECK",
+      "lessonNum": 89,
+      "lessonId": "L89",
+      "chapterNum": 10,
+      "chapterId": "CH10",
+      "order": 12,
+      "name": "Truy vấn giới hạn tải trọng đường đi (DSU Small-to-Large)",
+      "rating": 1950,
+      "tier": "👑 Chuyên sâu",
+      "tierClass": "tier-expert",
+      "points": 100,
+      "testCount": 20,
+      "tags": [
+        "DSU",
+        "Small-to-Large",
+        "Bottleneck"
+      ],
+      "timeLimit": "1.0 giây",
+      "memoryLimit": "256 MB",
+      "shortDesc": "Đồ thị vô hướng N ≤ 50000 đỉnh, M ≤ 10^5 cạnh có độ khó w_i và Q ≤ 50000 truy vấn (u, v): tìm độ khó lớn nhất NHỎ NHẤT trên đường đi từ u đến v (hoặc -1 nếu không có đường).",
+      "statementHtml": "<p>Cho đồ thị vô hướng gồm $N$ đỉnh ($1 \\le N \\le 50000$) và $M$ cạnh ($0 \\le M \\le 10^5$), cạnh thứ $i$ nối $(u_i, v_i)$ có độ nguy hiểm $w_i$ ($1 \\le w_i \\le 10^9$). Có $Q$ truy vấn ($1 \\le Q \\le 50000$), mỗi truy vấn cho hai đỉnh phân biệt $(a, b)$, yêu cầu tìm giá trị nhỏ nhất của <strong>cạnh nguy hiểm nhất</strong> trên một đường đi từ $a$ đến $b$ (nếu không có đường đi thì in <code>-1</code>).</p>",
+      "inputHtml": "<ul><li>Dòng 1: ba số nguyên $N, M, Q$.</li><li>$M$ dòng tiếp theo: ba số nguyên $u_i, v_i, w_i$.</li><li>$Q$ dòng cuối: hai số nguyên $a_j, b_j$.</li></ul>",
+      "outputHtml": "<p>Gồm $Q$ dòng, mỗi dòng là đáp án của truy vấn tương ứng.</p>",
+      "subtasksTable": [
+        {
+          "sub": "Subtask 1",
+          "pct": "30% (6 test)",
+          "limit": "$N, M, Q \\le 500$."
+        },
+        {
+          "sub": "Subtask 2",
+          "pct": "30% (6 test)",
+          "limit": "$N, M, Q \\le 10000$."
+        },
+        {
+          "sub": "Subtask 3",
+          "pct": "40% (8 test)",
+          "limit": "$N, Q \\le 50000, M \\le 10^5$."
+        }
+      ],
+      "samples": [
+        {
+          "inp": "4 4 2\n1 2 5\n2 3 3\n3 4 4\n1 4 10\n1 4\n2 4",
+          "out": "5\n4"
+        }
+      ],
+      "sampleNoteHtml": "<p>Từ $1 \\to 4$ đi theo $1-2-3-4$ có cạnh lớn nhất là `5` (tốt hơn cạnh trực tiếp `10`); từ $2 \\to 4$ đi $2-3-4$ có cạnh lớn nhất là `4`.</p>",
+      "subtaskHints": [
+        "<strong>Kruskal + DSU Small-to-Large:</strong> Sắp xếp cạnh tăng dần theo $w_i$. Mỗi đỉnh lưu danh sách các chỉ số truy vấn gắn với nó; khi gộp thành phần nhỏ `b` vào lớn `a`, duyệt từng truy vấn của `b`: nếu đầu kia đã nằm trong `a` thì trả lời ngay `ans[qid] = w`! Tổng độ phức tạp chỉ $O((M + Q) \\log N)$!"
+      ],
+      "trapNote": "Nếu hai đầu truy vấn trùng nhau ($a = b$), đáp án là `0`. Với Small-to-Large, nhớ `swap` cả vector danh sách truy vấn khi `qlist[a].size() < qlist[b].size()`!",
+      "solDigest": "5a830043ca371e1c",
+      "hasCloudCode": true
+    },
+    "B90_01": {
+      "code": "B90_01",
+      "alias": "SPARSERMQ",
+      "lessonNum": 90,
+      "lessonId": "L90",
+      "chapterNum": 10,
+      "chapterId": "CH10",
+      "order": 1,
+      "name": "Truy vấn Min tĩnh trong O(1) (Sparse Table cơ bản)",
+      "rating": 1550,
+      "tier": "★★★★ Khá",
+      "tierClass": "tier-good",
+      "points": 65,
+      "testCount": 20,
+      "tags": [
+        "Sparse Table",
+        "RMQ O(1)",
+        "Tĩnh"
+      ],
+      "timeLimit": "1.0 giây",
+      "memoryLimit": "256 MB",
+      "shortDesc": "Cho mảng tĩnh N ≤ 10^5 số nguyên và Q ≤ 2·10^5 truy vấn hỏi giá trị nhỏ nhất trên đoạn [l, r]. Trả lời mỗi truy vấn trong O(1).",
+      "statementHtml": "<p>Cho dãy tĩnh $N$ số nguyên $a_1, a_2, \\dots, a_N$ ($1 \\le N \\le 10^5$, $|a_i| \\le 10^9$) và $Q$ truy vấn ($1 \\le Q \\le 2 \\cdot 10^5$). Mỗi truy vấn cho hai chỉ số $l, r$ ($1 \\le l \\le r \\le N$), yêu cầu tìm $\\min(a_l, a_{l+1}, \\dots, a_r)$.</p>",
+      "inputHtml": "<ul><li>Dòng 1: hai số nguyên dương $N, Q$.</li><li>Dòng 2: $N$ số nguyên $a_1, \\dots, a_N$.</li><li>$Q$ dòng tiếp theo: hai số nguyên $l, r$.</li></ul>",
+      "outputHtml": "<p>Gồm $Q$ dòng, mỗi dòng là giá trị nhỏ nhất của đoạn tương ứng.</p>",
+      "subtasksTable": [
+        {
+          "sub": "Subtask 1",
+          "pct": "30% (6 test)",
+          "limit": "$N, Q \\le 2000$."
+        },
+        {
+          "sub": "Subtask 2",
+          "pct": "30% (6 test)",
+          "limit": "$N, Q \\le 30000$."
+        },
+        {
+          "sub": "Subtask 3",
+          "pct": "40% (8 test)",
+          "limit": "$N \\le 10^5, Q \\le 2 \\cdot 10^5$."
+        }
+      ],
+      "samples": [
+        {
+          "inp": "6 3\n5 2 8 1 4 3\n1 3\n2 5\n5 6",
+          "out": "2\n1\n3"
+        }
+      ],
+      "sampleNoteHtml": "<p>$\\min[1..3]=2$, $\\min[2..5]=1$, $\\min[5..6]=3$.</p>",
+      "subtaskHints": [
+        "Dựng bảng thưa `st[k][i] = min(a[i .. i + 2^k - 1])` trong $O(N \\log N)$. Với truy vấn $[l, r]$, chọn $k = \\lfloor \\log_2(r - l + 1) \\rfloor$: kết quả là `min(st[k][l], st[k][r - (1<<k) + 1])` trong đúng $O(1)$!"
+      ],
+      "trapNote": "Tính sẵn mảng `lg[i] = lg[i >> 1] + 1` (hoặc dùng `31 - __builtin_clz(len)`) để tránh gọi hàm số thực `log2` chậm và sai số.",
+      "solDigest": "5b3f9c1ef74264e5",
+      "hasCloudCode": true
+    },
+    "B90_02": {
+      "code": "B90_02",
+      "alias": "SPARSEDIFF",
+      "lessonNum": 90,
+      "lessonId": "L90",
+      "chapterNum": 10,
+      "chapterId": "CH10",
+      "order": 2,
+      "name": "Biên độ dao động Max - Min trên đoạn tĩnh O(1)",
+      "rating": 1590,
+      "tier": "★★★★★ Khó",
+      "tierClass": "tier-hard",
+      "points": 69,
+      "testCount": 20,
+      "tags": [
+        "Sparse Table",
+        "Min-Max",
+        "RMQ O(1)"
+      ],
+      "timeLimit": "1.0 giây",
+      "memoryLimit": "256 MB",
+      "shortDesc": "Cho dãy N ≤ 10^5 số đo độ cao và Q ≤ 10^5 truy vấn (l, r): tính biên độ max(a[l..r]) - min(a[l..r]) trong O(1).",
+      "statementHtml": "<p>Một tuyến đường địa hình gồm $N$ điểm đo độ cao $h_1, h_2, \\dots, h_N$ ($1 \\le N \\le 10^5$, $|h_i| \\le 10^9$). Với mỗi trong $Q$ truy vấn ($1 \\le Q \\le 10^5$) cho đoạn $[l, r]$, hãy tính biên độ chênh lệch độ cao $\\max_{l \\le i \\le r} h_i - \\min_{l \\le i \\le r} h_i$.</p>",
+      "inputHtml": "<ul><li>Dòng 1: hai số nguyên dương $N, Q$.</li><li>Dòng 2: $N$ số nguyên $h_1, \\dots, h_N$.</li><li>$Q$ dòng tiếp theo: hai số $l, r$.</li></ul>",
+      "outputHtml": "<p>Gồm $Q$ dòng, mỗi dòng là biên độ $\\max - \\min$ của đoạn tương ứng.</p>",
+      "subtasksTable": [
+        {
+          "sub": "Subtask 1",
+          "pct": "30% (6 test)",
+          "limit": "$N, Q \\le 2000$."
+        },
+        {
+          "sub": "Subtask 2",
+          "pct": "30% (6 test)",
+          "limit": "$N, Q \\le 30000$."
+        },
+        {
+          "sub": "Subtask 3",
+          "pct": "40% (8 test)",
+          "limit": "$N, Q \\le 10^5$."
+        }
+      ],
+      "samples": [
+        {
+          "inp": "6 3\n1 7 3 4 2 5\n1 5\n4 6\n2 2",
+          "out": "6\n3\n0"
+        }
+      ],
+      "sampleNoteHtml": "<p>`[1..5]`: $7-1=6$; `[4..6]`: $5-2=3$; `[2..2]`: $7-7=0$.</p>",
+      "subtaskHints": [
+        "Dựng song song hai bảng thưa `stMin` và `stMax`. Hiệu `mx - mn` có thể lên tới $2 \\cdot 10^9$ (tràn `int` 32-bit nếu có số âm), nên ép kiểu `long long` khi trừ!"
+      ],
+      "trapNote": "Chú ý nếu $h_i \\in [-10^9, 10^9]$ thì $\\max - \\min$ có thể bằng $2 \\cdot 10^9$, dùng `long long` cho phép trừ!",
+      "solDigest": "98a741460ff55cf9",
+      "hasCloudCode": true
+    },
+    "B90_03": {
+      "code": "B90_03",
+      "alias": "SPARSEGCD",
+      "lessonNum": 90,
+      "lessonId": "L90",
+      "chapterNum": 10,
+      "chapterId": "CH10",
+      "order": 3,
+      "name": "Truy vấn ước chung lớn nhất tĩnh trong O(1)",
+      "rating": 1630,
+      "tier": "★★★★★ Khó",
+      "tierClass": "tier-hard",
+      "points": 73,
+      "testCount": 20,
+      "tags": [
+        "Sparse Table",
+        "GCD",
+        "Lũy đẳng"
+      ],
+      "timeLimit": "1.0 giây",
+      "memoryLimit": "256 MB",
+      "shortDesc": "Cho mảng tĩnh N ≤ 10^5 số nguyên dương và Q ≤ 10^5 truy vấn hỏi GCD(a[l..r]). Tận dụng tính lũy đẳng của GCD để trả lời tức thì.",
+      "statementHtml": "<p>Cho dãy tĩnh $N$ số nguyên dương $a_1, a_2, \\dots, a_N$ ($1 \\le N \\le 10^5$, $1 \\le a_i \\le 10^9$) và $Q$ truy vấn ($1 \\le Q \\le 10^5$). Với mỗi truy vấn $[l, r]$, hãy tính $\\gcd(a_l, a_{l+1}, \\dots, a_r)$.</p>",
+      "inputHtml": "<ul><li>Dòng 1: hai số nguyên dương $N, Q$.</li><li>Dòng 2: $N$ số nguyên dương $a_1, \\dots, a_N$.</li><li>$Q$ dòng tiếp theo: hai số $l, r$.</li></ul>",
+      "outputHtml": "<p>Gồm $Q$ dòng, mỗi dòng là $\\gcd$ trên đoạn tương ứng.</p>",
+      "subtasksTable": [
+        {
+          "sub": "Subtask 1",
+          "pct": "30% (6 test)",
+          "limit": "$N, Q \\le 2000$."
+        },
+        {
+          "sub": "Subtask 2",
+          "pct": "30% (6 test)",
+          "limit": "$N, Q \\le 30000$."
+        },
+        {
+          "sub": "Subtask 3",
+          "pct": "40% (8 test)",
+          "limit": "$N, Q \\le 10^5$."
+        }
+      ],
+      "samples": [
+        {
+          "inp": "5 3\n12 18 24 16 8\n1 3\n3 5\n1 5",
+          "out": "6\n8\n2"
+        }
+      ],
+      "sampleNoteHtml": "<p>$\\gcd(12,18,24)=6$, $\\gcd(24,16,8)=8$, $\\gcd(12,18,24,16,8)=2$.</p>",
+      "subtaskHints": [
+        "Vì $\\gcd(x, x) = x$ (tính lũy đẳng — idempotent), hai đoạn con độ dài $2^k$ phủ chồng lên nhau vẫn cho kết quả $\\gcd$ chính xác hoàn toàn trong $O(1)$ phép `gcd`!"
+      ],
+      "trapNote": "Ngược lại với phép cộng (không lũy đẳng), các phép `min`, `max`, `gcd`, `and`, `or` đều dùng được truy vấn chồng lặp $O(1)$ trên Sparse Table!",
+      "solDigest": "036bf5bfa584c0c8",
+      "hasCloudCode": true
+    },
+    "B90_04": {
+      "code": "B90_04",
+      "alias": "SPARSEANDOR",
+      "lessonNum": 90,
+      "lessonId": "L90",
+      "chapterNum": 10,
+      "chapterId": "CH10",
+      "order": 4,
+      "name": "Truy vấn AND bit và OR bit tĩnh trên đoạn O(1)",
+      "rating": 1670,
+      "tier": "★★★★★ Khó",
+      "tierClass": "tier-hard",
+      "points": 77,
+      "testCount": 20,
+      "tags": [
+        "Sparse Table",
+        "Bitwise",
+        "Lũy đẳng"
+      ],
+      "timeLimit": "1.0 giây",
+      "memoryLimit": "256 MB",
+      "shortDesc": "Cho mảng tĩnh N ≤ 10^5 số nguyên không âm và Q ≤ 10^5 truy vấn (l, r): tính cả phép AND bit lẫn OR bit trên đoạn [l, r] trong O(1).",
+      "statementHtml": "<p>Cho dãy tĩnh $N$ số nguyên không âm $a_1, a_2, \\dots, a_N$ ($1 \\le N \\le 10^5$, $0 \\le a_i < 2^{30}$) và $Q$ truy vấn ($1 \\le Q \\le 10^5$). Với mỗi truy vấn $[l, r]$, hãy in ra hai số nguyên là $(a_l \\& a_{l+1} \\& \\dots \\& a_r)$ và $(a_l \\mid a_{l+1} \\mid \\dots \\mid a_r)$.</p>",
+      "inputHtml": "<ul><li>Dòng 1: hai số nguyên dương $N, Q$.</li><li>Dòng 2: $N$ số nguyên không âm $a_1, \\dots, a_N$.</li><li>$Q$ dòng tiếp theo: hai số $l, r$.</li></ul>",
+      "outputHtml": "<p>Gồm $Q$ dòng, mỗi dòng in kết quả AND và OR cách nhau một dấu cách.</p>",
+      "subtasksTable": [
+        {
+          "sub": "Subtask 1",
+          "pct": "30% (6 test)",
+          "limit": "$N, Q \\le 2000$."
+        },
+        {
+          "sub": "Subtask 2",
+          "pct": "30% (6 test)",
+          "limit": "$N, Q \\le 30000$."
+        },
+        {
+          "sub": "Subtask 3",
+          "pct": "40% (8 test)",
+          "limit": "$N, Q \\le 10^5$."
+        }
+      ],
+      "samples": [
+        {
+          "inp": "4 2\n6 7 3 2\n1 3\n2 4",
+          "out": "2 7\n2 7"
+        }
+      ],
+      "sampleNoteHtml": "<p>Đoạn `[1..3]` (`6, 7, 3`): AND $= 2$, OR $= 7$. Đoạn `[2..4]` (`7, 3, 2`): AND $= 2$, OR $= 7$.</p>",
+      "subtaskHints": [
+        "Cả phép AND bit và OR bit đều lũy đẳng ($x \\& x = x, x \\mid x = x$), dựng hai bảng Sparse Table song song trả lời trong đúng $O(1)$!"
+      ],
+      "trapNote": "Kiểu `unsigned int` (hoặc `int` với $a_i < 2^{30}$) đảm bảo phép bit không bị dấu âm.",
+      "solDigest": "b8822020827ab5e4",
+      "hasCloudCode": true
+    },
+    "B90_05": {
+      "code": "B90_05",
+      "alias": "SPARSEGCDK",
+      "lessonNum": 90,
+      "lessonId": "L90",
+      "chapterNum": 10,
+      "chapterId": "CH10",
+      "order": 5,
+      "name": "Đếm số đoạn con có ước chung lớn nhất bằng K",
+      "rating": 1720,
+      "tier": "★★★★★ Khó",
+      "tierClass": "tier-hard",
+      "points": 82,
+      "testCount": 20,
+      "tags": [
+        "Sparse Table",
+        "GCD",
+        "Tìm kiếm nhị phân"
+      ],
+      "timeLimit": "1.0 giây",
+      "memoryLimit": "256 MB",
+      "shortDesc": "Cho mảng N ≤ 10^5 số nguyên dương và số nguyên dương K. Đếm số lượng đoạn con liên tiếp [l, r] thỏa mãn GCD(a[l..r]) = K.",
+      "statementHtml": "<p>Cho dãy $N$ số nguyên dương $a_1, a_2, \\dots, a_N$ ($1 \\le N \\le 10^5$, $1 \\le a_i \\le 10^9$) và số nguyên dương $K$ ($1 \\le K \\le 10^9$). Hãy đếm số lượng cặp chỉ số $(l, r)$ ($1 \\le l \\le r \\le N$) sao cho $\\gcd(a_l, a_{l+1}, \\dots, a_r) = K$.</p>",
+      "inputHtml": "<ul><li>Dòng 1: hai số nguyên dương $N, K$.</li><li>Dòng 2: $N$ số nguyên dương $a_1, \\dots, a_N$.</li></ul>",
+      "outputHtml": "<p>Một số nguyên duy nhất là số đoạn con thỏa mãn.</p>",
+      "subtasksTable": [
+        {
+          "sub": "Subtask 1",
+          "pct": "30% (6 test)",
+          "limit": "$N \\le 1000$."
+        },
+        {
+          "sub": "Subtask 2",
+          "pct": "30% (6 test)",
+          "limit": "$N \\le 20000$."
+        },
+        {
+          "sub": "Subtask 3",
+          "pct": "40% (8 test)",
+          "limit": "$N \\le 10^5$."
+        }
+      ],
+      "samples": [
+        {
+          "inp": "5 2\n6 4 2 8 3",
+          "out": "7"
+        }
+      ],
+      "sampleNoteHtml": "<p>7 đoạn con có $\\gcd = 2$: `[1..2]`, `[1..3]`, `[1..4]`, `[2..3]`, `[2..4]`, `[3..3]`, `[3..4]`.</p>",
+      "subtaskHints": [
+        "Với mỗi vị trí bắt đầu $l$, hàm $f(r) = \\gcd(a_l \\dots a_r)$ là hàm <strong>không tăng</strong> theo $r$! Nhờ Sparse Table GCD $O(1)$, chỉ cần 2 lần chặt nhị phân tìm biên trái đầu tiên `r1` có `gcd(l, r) <= K` và biên phải cuối cùng `r2` có `gcd(l, r) >= K` $\\Rightarrow$ đóng góp `max(0, r2 - r1 + 1)` trong $O(N \\log N)$!"
+      ],
+      "trapNote": "Số đoạn con có thể lên tới $N(N+1)/2 \\approx 5 \\cdot 10^9$, bắt buộc dùng `long long`!",
+      "solDigest": "f62dc2cef1a0099f",
+      "hasCloudCode": true
+    },
+    "B90_06": {
+      "code": "B90_06",
+      "alias": "SPARSEMAXK",
+      "lessonNum": 90,
+      "lessonId": "L90",
+      "chapterNum": 10,
+      "chapterId": "CH10",
+      "order": 6,
+      "name": "Đoạn con dài nhất có chênh lệch cực đại không quá K",
+      "rating": 1760,
+      "tier": "👑 Chuyên sâu",
+      "tierClass": "tier-expert",
+      "points": 86,
+      "testCount": 20,
+      "tags": [
+        "Sparse Table",
+        "Hai con trỏ",
+        "RMQ O(1)"
+      ],
+      "timeLimit": "1.0 giây",
+      "memoryLimit": "256 MB",
+      "shortDesc": "Cho mảng N ≤ 10^5 số nguyên và ngưỡng K ≥ 0. Tìm độ dài lớn nhất của một đoạn con liên tiếp [l, r] có max(a[l..r]) - min(a[l..r]) ≤ K.",
+      "statementHtml": "<p>Cho dãy $N$ số nguyên $a_1, a_2, \\dots, a_N$ ($1 \\le N \\le 10^5$, $|a_i| \\le 10^9$) và số nguyên không âm $K$ ($0 \\le K \\le 2 \\cdot 10^9$). Một đoạn con liên tiếp $[l, r]$ gọi là <strong>ổn định</strong> nếu $\\max(a_l \\dots a_r) - \\min(a_l \\dots a_r) \\le K$.</p><p>Tìm độ dài lớn nhất của một đoạn con liên tiếp ổn định.</p>",
+      "inputHtml": "<ul><li>Dòng 1: hai số nguyên $N, K$.</li><li>Dòng 2: $N$ số nguyên $a_1, \\dots, a_N$.</li></ul>",
+      "outputHtml": "<p>Một số nguyên duy nhất là độ dài đoạn con dài nhất.</p>",
+      "subtasksTable": [
+        {
+          "sub": "Subtask 1",
+          "pct": "30% (6 test)",
+          "limit": "$N \\le 1000$."
+        },
+        {
+          "sub": "Subtask 2",
+          "pct": "30% (6 test)",
+          "limit": "$N \\le 20000$."
+        },
+        {
+          "sub": "Subtask 3",
+          "pct": "40% (8 test)",
+          "limit": "$N \\le 10^5$."
+        }
+      ],
+      "samples": [
+        {
+          "inp": "7 2\n4 2 2 3 4 5 3",
+          "out": "5"
+        }
+      ],
+      "sampleNoteHtml": "<p>Đoạn con `[4, 2, 2, 3, 4]` có độ dài $5$ và biên độ $4 - 2 = 2 \\le 2$.</p>",
+      "subtaskHints": [
+        "Kết hợp Sparse Table Min/Max $O(1)$ với kỹ thuật <strong>Hai con trỏ (Two Pointers)</strong>: tăng $r$ từ $1$ đến $N$, khi `getMax(l, r) - getMin(l, r) > K` thì tăng $l$ lên! Tổng thời gian $O(N \\log N)$."
+      ],
+      "trapNote": "Dùng `long long` cho phép trừ `mx - mn` và ngưỡng `K` vì $K$ lên tới $2 \\cdot 10^9$.",
+      "solDigest": "6ead62d2db0d46b7",
+      "hasCloudCode": true
+    },
+    "B90_07": {
+      "code": "B90_07",
+      "alias": "SPARSEJUMP",
+      "lessonNum": 90,
+      "lessonId": "L90",
+      "chapterNum": 10,
+      "chapterId": "CH10",
+      "order": 7,
+      "name": "Bước nhảy thứ K trên đồ thị hàm (Planets Queries I)",
+      "rating": 1800,
+      "tier": "👑 Chuyên sâu",
+      "tierClass": "tier-expert",
+      "points": 90,
+      "testCount": 20,
+      "tags": [
+        "Binary Lifting",
+        "Sparse Table",
+        "CSES"
+      ],
+      "timeLimit": "1.0 giây",
+      "memoryLimit": "256 MB",
+      "shortDesc": "Có N ≤ 10^5 hành tinh, mỗi hành tinh i có cổng dịch chuyển 1 chiều đến t[i]. Xử lý Q ≤ 10^5 truy vấn: xuất phát ở x, sau đúng K ≤ 10^9 lần dịch chuyển sẽ tới hành tinh nào?",
+      "statementHtml": "<p>Hệ sao gồm $N$ hành tinh đánh số từ $1$ đến $N$ ($1 \\le N \\le 10^5$). Tại mỗi hành tinh $i$ có duy nhất một cổng dịch chuyển một chiều đưa tàu vũ trụ tới hành tinh $t_i$ ($1 \\le t_i \\le N$).</p><p>Xử lý $Q$ truy vấn ($1 \\le Q \\le 10^5$): cho hành tinh xuất phát $x$ và số bước $K$ ($0 \\le K \\le 10^9$), cho biết hành tinh đích sau đúng $K$ bước dịch chuyển.</p>",
+      "inputHtml": "<ul><li>Dòng 1: hai số nguyên dương $N, Q$.</li><li>Dòng 2: $N$ số nguyên $t_1, \\dots, t_N$.</li><li>$Q$ dòng tiếp theo: hai số $x, K$.</li></ul>",
+      "outputHtml": "<p>Gồm $Q$ dòng, mỗi dòng là số hiệu hành tinh đích tương ứng.</p>",
+      "subtasksTable": [
+        {
+          "sub": "Subtask 1",
+          "pct": "30% (6 test)",
+          "limit": "$N, Q \\le 1000, K \\le 1000$."
+        },
+        {
+          "sub": "Subtask 2",
+          "pct": "30% (6 test)",
+          "limit": "$N, Q \\le 30000, K \\le 10^6$."
+        },
+        {
+          "sub": "Subtask 3",
+          "pct": "40% (8 test)",
+          "limit": "$N, Q \\le 10^5, K \\le 10^9$."
+        }
+      ],
+      "samples": [
+        {
+          "inp": "4 3\n2 1 1 4\n1 2\n3 4\n4 1000000000",
+          "out": "1\n2\n4"
+        }
+      ],
+      "sampleNoteHtml": "<p>Từ 1 sau 2 bước: $1\\to 2\\to 1$. Từ 3 sau 4 bước: $3\\to 1\\to 2\\to 1\\to 2$. Từ 4 tự lặp mãi ở 4.</p>",
+      "subtaskHints": [
+        "Xây bảng nhảy nhị phân `up[k][u]` là hành tinh đến sau $2^k$ bước ($0 \\le k < 30$): `up[k][u] = up[k-1][up[k-1][u]]`. Với mỗi truy vấn, phân tích nhị phân $K$: nếu bit $k$ bật thì nhảy `x = up[k][x]`!"
+      ],
+      "trapNote": "Đặt chiều `k` ở chỉ số ngoài `up[k][u]` giúp tăng tốc cache đáng kể khi dựng bảng $30 \\times 10^5$!",
+      "solDigest": "5d9f3a38018c95d3",
+      "hasCloudCode": true
+    },
+    "B90_08": {
+      "code": "B90_08",
+      "alias": "SPARSELCA",
+      "lessonNum": 90,
+      "lessonId": "L90",
+      "chapterNum": 10,
+      "chapterId": "CH10",
+      "order": 8,
+      "name": "Tổ tiên chung gần nhất và khoảng cách trên cây (LCA)",
+      "rating": 1850,
+      "tier": "👑 Chuyên sâu",
+      "tierClass": "tier-expert",
+      "points": 95,
+      "testCount": 20,
+      "tags": [
+        "Binary Lifting",
+        "LCA",
+        "Cây"
+      ],
+      "timeLimit": "1.0 giây",
+      "memoryLimit": "256 MB",
+      "shortDesc": "Cho cây N ≤ 10^5 đỉnh gốc 1 và Q ≤ 10^5 truy vấn (u, v): tìm đỉnh tổ tiên chung gần nhất LCA(u, v) và khoảng cách số cạnh giữa u và v.",
+      "statementHtml": "<p>Cho một cây gồm $N$ đỉnh đánh số từ $1$ đến $N$ ($1 \\le N \\le 10^5$), chọn đỉnh $1$ làm gốc. Xử lý $Q$ truy vấn ($1 \\le Q \\le 10^5$), mỗi truy vấn gồm hai đỉnh $(u, v)$, yêu cầu tìm tổ tiên chung gần nhất $w = \\text{LCA}(u, v)$ và khoảng cách số cạnh trên đường đi đơn giữa $u$ và $v$.</p>",
+      "inputHtml": "<ul><li>Dòng 1: hai số nguyên dương $N, Q$.</li><li>$N-1$ dòng tiếp theo: hai số $u, v$ mô tả cạnh của cây.</li><li>$Q$ dòng cuối: hai số $u, v$ cần truy vấn.</li></ul>",
+      "outputHtml": "<p>Gồm $Q$ dòng, mỗi dòng in hai số: $\\text{LCA}(u, v)$ và khoảng cách giữa $u, v$.</p>",
+      "subtasksTable": [
+        {
+          "sub": "Subtask 1",
+          "pct": "30% (6 test)",
+          "limit": "$N, Q \\le 1000$."
+        },
+        {
+          "sub": "Subtask 2",
+          "pct": "30% (6 test)",
+          "limit": "$N, Q \\le 25000$."
+        },
+        {
+          "sub": "Subtask 3",
+          "pct": "40% (8 test)",
+          "limit": "$N, Q \\le 10^5$."
+        }
+      ],
+      "samples": [
+        {
+          "inp": "5 3\n1 2\n1 3\n2 4\n2 5\n4 5\n4 3\n2 5",
+          "out": "2 2\n1 3\n2 1"
+        }
+      ],
+      "sampleNoteHtml": "<p>`LCA(4,5)=2` (cách 2); `LCA(4,3)=1` (cách 3); `LCA(2,5)=2` (cách 1).</p>",
+      "subtaskHints": [
+        "Dựng bảng Binary Lifting `up[k][u]` từ BFS gốc `1`. Cân bằng độ sâu `u, v`, nếu bằng nhau trả `u`, ngược lại nhảy đồng thời từ `k = LOG-1` xuống `0` khi `up[k][u] != up[k][v]`, trả `up[0][u]`. Khoảng cách bằng `dep[u] + dep[v] - 2 * dep[lca]`."
+      ],
+      "trapNote": "Dùng BFS tính `dep` và `up[0]` để không bao giờ tràn stack ngay cả khi cây là đường thẳng $10^5$ đỉnh!",
+      "solDigest": "d6546e17070f0a73",
+      "hasCloudCode": true
+    },
+    "B90_09": {
+      "code": "B90_09",
+      "alias": "SPARSEPATHMAX",
+      "lessonNum": 90,
+      "lessonId": "L90",
+      "chapterNum": 10,
+      "chapterId": "CH10",
+      "order": 9,
+      "name": "Trọng số cạnh lớn nhất trên đường đi giữa hai đỉnh trên cây",
+      "rating": 1900,
+      "tier": "👑 Chuyên sâu",
+      "tierClass": "tier-expert",
+      "points": 100,
+      "testCount": 20,
+      "tags": [
+        "Binary Lifting",
+        "LCA",
+        "Cây có trọng số"
+      ],
+      "timeLimit": "1.0 giây",
+      "memoryLimit": "256 MB",
+      "shortDesc": "Cho cây có trọng số N ≤ 10^5 đỉnh và Q ≤ 10^5 truy vấn (u, v): tìm trọng số cạnh lớn nhất nằm trên đường đi đơn giữa u và v (0 nếu u = v).",
+      "statementHtml": "<p>Cho cây gồm $N$ đỉnh ($1 \\le N \\le 10^5$), mỗi cạnh nối $(u, v)$ có trọng số nguyên dương $w$ ($1 \\le w \\le 10^9$). Xử lý $Q$ truy vấn ($1 \\le Q \\le 10^5$), mỗi truy vấn cho hai đỉnh $(u, v)$, yêu cầu tìm trọng số cạnh <strong>lớn nhất</strong> trên đường đi đơn duy nhất từ $u$ đến $v$ (nếu $u = v$ thì in <code>0</code>).</p>",
+      "inputHtml": "<ul><li>Dòng 1: hai số nguyên dương $N, Q$.</li><li>$N-1$ dòng tiếp theo: ba số nguyên $u, v, w$.</li><li>$Q$ dòng cuối: hai số $u, v$.</li></ul>",
+      "outputHtml": "<p>Gồm $Q$ dòng, mỗi dòng là trọng số cạnh lớn nhất trên đường đi tương ứng.</p>",
+      "subtasksTable": [
+        {
+          "sub": "Subtask 1",
+          "pct": "30% (6 test)",
+          "limit": "$N, Q \\le 1000$."
+        },
+        {
+          "sub": "Subtask 2",
+          "pct": "30% (6 test)",
+          "limit": "$N, Q \\le 25000$."
+        },
+        {
+          "sub": "Subtask 3",
+          "pct": "40% (8 test)",
+          "limit": "$N, Q \\le 10^5$."
+        }
+      ],
+      "samples": [
+        {
+          "inp": "5 3\n1 2 5\n1 3 8\n2 4 3\n2 5 9\n4 5\n4 3\n3 3",
+          "out": "9\n8\n0"
+        }
+      ],
+      "sampleNoteHtml": "<p>Đường $4-2-5$ có cạnh max `9`; đường $4-2-1-3$ có cạnh max `8`; $3\\to 3$ bằng `0`.</p>",
+      "subtaskHints": [
+        "Bên cạnh `up[k][u]`, lưu thêm `mx[k][u]` là trọng số cạnh lớn nhất trên đoạn từ $u$ lên tổ tiên thứ $2^k$: `mx[k][u] = max(mx[k-1][u], mx[k-1][up[k-1][u]])`. Khi nhảy lên LCA, gom `ans = max(ans, mx[k][u])` ở mỗi bước nhảy!"
+      ],
+      "trapNote": "Sau vòng nhảy song song tới ngay dưới LCA (`u != v`), ĐỪNG QUÊN cập nhật nốt hai cạnh cuối `max({ans, mx[0][u], mx[0][v]})`!",
+      "solDigest": "c31ee57206e85d12",
+      "hasCloudCode": true
+    },
+    "B90_10": {
+      "code": "B90_10",
+      "alias": "SPARSE2DRMQ",
+      "lessonNum": 90,
+      "lessonId": "L90",
+      "chapterNum": 10,
+      "chapterId": "CH10",
+      "order": 10,
+      "name": "Truy vấn Max hình chữ nhật tĩnh trong O(1) (Sparse Table 2D)",
+      "rating": 1950,
+      "tier": "👑 Chuyên sâu",
+      "tierClass": "tier-expert",
+      "points": 100,
+      "testCount": 20,
+      "tags": [
+        "Sparse Table 2D",
+        "Ma trận",
+        "RMQ O(1)"
+      ],
+      "timeLimit": "1.0 giây",
+      "memoryLimit": "256 MB",
+      "shortDesc": "Cho ma trận tĩnh N×M (N, M ≤ 200) và Q ≤ 10^5 truy vấn hỏi giá trị lớn nhất trong hình chữ nhật con (r1, c1) đến (r2, c2) trong O(1).",
+      "statementHtml": "<p>Cho ma trận tĩnh kích thước $N \\times M$ ($1 \\le N, M \\le 200$, $|a_{i,j}| \\le 10^9$) và $Q$ truy vấn ($1 \\le Q \\le 10^5$). Mỗi truy vấn cho bốn số $r_1, c_1, r_2, c_2$ ($1 \\le r_1 \\le r_2 \\le N, 1 \\le c_1 \\le c_2 \\le M$), yêu cầu tìm giá trị lớn nhất của mọi phần tử trong hình chữ nhật con góc $(r_1, c_1)$ đến $(r_2, c_2)$.</p>",
+      "inputHtml": "<ul><li>Dòng 1: ba số nguyên dương $N, M, Q$.</li><li>$N$ dòng tiếp theo: mỗi dòng $M$ số nguyên $a_{i,j}$.</li><li>$Q$ dòng cuối: bốn số $r_1, c_1, r_2, c_2$.</li></ul>",
+      "outputHtml": "<p>Gồm $Q$ dòng, mỗi dòng là giá trị lớn nhất của hình chữ nhật con tương ứng.</p>",
+      "subtasksTable": [
+        {
+          "sub": "Subtask 1",
+          "pct": "30% (6 test)",
+          "limit": "$N, M \\le 30, Q \\le 500$."
+        },
+        {
+          "sub": "Subtask 2",
+          "pct": "30% (6 test)",
+          "limit": "$N, M \\le 100, Q \\le 10000$."
+        },
+        {
+          "sub": "Subtask 3",
+          "pct": "40% (8 test)",
+          "limit": "$N, M \\le 200, Q \\le 10^5$."
+        }
+      ],
+      "samples": [
+        {
+          "inp": "3 3 2\n1 5 2\n8 3 9\n4 7 6\n1 1 2 2\n2 2 3 3",
+          "out": "8\n9"
+        }
+      ],
+      "sampleNoteHtml": "<p>HCN `(1,1)-(2,2)` chứa `{1,5,8,3}` max `8`; HCN `(2,2)-(3,3)` chứa `{3,9,7,6}` max `9`.</p>",
+      "subtaskHints": [
+        "Mở rộng Sparse Table sang 2 chiều: `st[kr][kc][r][c]` là max của khối $2^{kr} \\times 2^{kc}$ bắt đầu tại `(r, c)`. Xây theo cột (`kr = 0`) trước, rồi xây theo hàng (`kr >= 1`). Truy vấn phủ bằng 4 góc khối $2^{kr} \\times 2^{kc}$ trong đúng $O(1)$!"
+      ],
+      "trapNote": "Với $N, M \\le 200$, $K \\le 8$, bộ nhớ `8 * 8 * 200 * 200 * 4 bytes` chỉ khoảng 10 MB — hoàn toàn nhẹ nhàng và siêu nhanh!",
+      "solDigest": "9e1a683688a9dbc4",
+      "hasCloudCode": true
+    }
+  }
+}
