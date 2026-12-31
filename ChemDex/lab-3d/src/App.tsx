@@ -1,3 +1,4 @@
+import { KnttTray } from './components/KnttBench';
 import React, { useState, useEffect, useMemo } from 'react';
 import { LabScene } from './components/three/LabScene';
 import { useAppStore, CHEMICALS, getChemical } from './store/useAppStore';
@@ -965,6 +966,7 @@ export default function App() {
           </React.Suspense>
         )}
       </div>
+      <KnttTray />
       </React.Suspense>}
     </div>
   );

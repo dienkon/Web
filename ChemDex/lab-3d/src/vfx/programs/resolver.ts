@@ -21,6 +21,7 @@ import { aluminumReactionExtent } from '../../science/aluminumHydroxideEquilibri
 import { resolveSharedCatalogProgram } from './sharedCatalogBridge';
 
 export interface ResolveEnv {
+  localOnly?: boolean;
   ignitedProgramId?: string;
   temperature_c?: number;
   isHeated?: boolean;
@@ -303,6 +304,10 @@ export async function resolveReactionProgram(
   if (catalogProgram) {
     return { program: catalogProgram, provenance: 'rule-derived' };
   }
+
+  // A comparison or incomplete SGK mixture must stay reproducible offline,
+  // including when a previous free-form AI answer exists in cache.
+  if (env.localOnly) return { program: createFallbackProgram(substances, env), provenance: 'fallback' };
 
   // 3. Cache lookup
   const cached = getCachedProgram(key, env.lang);

@@ -76,6 +76,32 @@ const water: Term = ['H2O', 1, 'l'],
   co2: Term = ['CO2', 1, 'g'];
 export const manualPrograms = [
   reaction(
+    'glycerol_aqueous_cuoh2',
+    [['C3H5(OH)3', 2], ['Cu(OH)2', 1, 's']],
+    [['(C3H7O3)2Cu'], ['H2O', 2, 'l']],
+    'Cu(OH)₂ tan dần trong dung dịch glycerol, tạo phức xanh đậm.',
+    'Copper hydroxide dissolves in aqueous glycerol to form a deep blue complex.',
+  ),
+  // KNTT 11, p.142. Net haloform reaction. Iodine stock is measured in I2
+  // equivalents. The intermediate hypoiodite is not a second source of iodine.
+  ...(['CH3COCH3', 'CH3CHO'] as const).map((carbonyl) => reaction(
+    carbonyl === 'CH3CHO' ? 'ethanal_iodoform' : 'acetone_iodoform',
+    [[carbonyl, 1, carbonyl === 'CH3CHO' ? 'aq' : 'l'], ['I2', 3], ['NaOH', 4]],
+    [[carbonyl === 'CH3CHO' ? 'HCOONa' : 'CH3COONa'], ['CHI3', 1, 's'], ['NaI', 3], ['H2O', 3, 'l']],
+    'Iodine nhạt màu, xuất hiện kết tủa iodoform vàng nhạt.',
+    'The iodine colour fades and pale yellow iodoform precipitates.',
+    '#ffeb89',
+  )),
+  reaction(
+    'mg_hot_water',
+    [['Mg', 1, 's'], ['H2O', 2, 'l']],
+    [['Mg(OH)2', 1, 's'], ['H2', 1, 'g']],
+    'Trong nước nóng, có bọt khí trên Mg và huyền phù trắng. Phenolphthalein ngả hồng.',
+    'Bubbles form on magnesium in hot water. Phenolphthalein turns pink in the basic suspension.',
+    '#f1f5f9',
+    65,
+  ),
+  reaction(
     'silver_oxide_ammonia',
     [['AgNO3', 2], ['NH3', 2], water],
     [
@@ -219,7 +245,7 @@ export const manualPrograms = [
   ),
 ];
 const byId = new Map(manualPrograms.map((p) => [p.id, p]));
-const chelates = ['glucose_cuoh2_complex', 'saccharose_cuoh2_complex', 'glycerol_cuoh2_complex'];
+const chelates = ['glucose_cuoh2_complex', 'saccharose_cuoh2_complex', 'glycerol_cuoh2_complex', 'glycerol_aqueous_cuoh2'];
 const heated = [
   'glucose_tollens_mirror',
   'ch3cho_tollens_mirror',
@@ -324,6 +350,11 @@ export function manualCandidate(v: VesselState, followUp = false, previewMirror 
         };
       }
     }
+  }
+  // A short observation window represents negligible reaction in cold water.
+  if (has('Mg', 's') && !v.isSealed && v.temperature_c < 100) {
+    const hot = pick(['mg_hot_water'], ['Mg', 'Mg(OH)2', 'Phenolphthalein', 'H2']);
+    if (hot) return hot;
   }
   if (has('CH3NH2') && has('CuSO4')) {
     const initial = pick(

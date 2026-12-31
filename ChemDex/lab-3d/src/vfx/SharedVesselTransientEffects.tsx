@@ -624,7 +624,7 @@ export function SharedVesselTransientEffects({ vesselId, recipe, frame = 'scene'
     <>
       {porous && <PorousProduct experiment={{id:activeRxId,sample:vessel}} />}
       {power > .001 && <ColdLight experiment={{sample:vessel, coldLightPower:power}} />}
-      {burn && blackbodyGlow > .04 && (profile === 'luminousFlame' || profile === 'blueFlame' || profile === 'borate') &&
+      {burn && blackbodyGlow > .04 && (profile === 'luminousFlame' || profile === 'blueFlame' || profile === 'sulfur' || profile === 'borate') &&
         <group position-y={vesselLiquidSurfaceY(vessel)}>
           {Array.from({length:7}, (_, i) => (
             <sprite key={i} position-y={.24 + i * .1} scale={[.68 - .073 * i, .68, 1]}

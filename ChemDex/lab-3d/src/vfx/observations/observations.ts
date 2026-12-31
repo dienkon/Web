@@ -344,6 +344,8 @@ export const liveBurns = new Map<string, Burn>([
   ['methane_combustion', 'blueFlame'],
   ['ethanol_combustion', 'blueFlame'],
   ['c_o2_ember_burn', 'graphite'],
+  ['fe_s_combination', 'graphite'],
+  ['s_oxygen', 'sulfur'],
   ['h2_o2_pop_test', 'flash'],
   ['mg_o2_burn', 'magnesium'],
   ['mg_co2_dry_ice_burn', 'carbon'],

@@ -477,12 +477,14 @@ export const SolidSubstanceMesh = React.memo(function SolidSubstanceMesh({
     && (vessel.volume_ml <= 0.05 || !isSuspensionRow(c, vessel.contents, vessel.precipitateSubstance))) ?? [];
   const mass = rows.reduce((sum, row) => sum + Math.max(0, row.mass_g), 0);
   const product = rows.some(c => c.solidOrigin === 'precipitate') ? getPrecipitateProfile(substance) : null;
-  const density = product && product.modelBasis !== 'generic_fallback'
+  const dryManganate = substance === 'K2MnO4' && vessel?.volume_ml === 0;
+  const density = dryManganate ? 2.78 : product && product.modelBasis !== 'generic_fallback'
     ? product.particleDensity_g_cm3 : chemical?.type === 'solid' ? chemical.density : undefined;
   const pulverized = vessel?.isPulverized;
   const morphology: SolidMorphology = pulverized || product ? 'POWDER' : getSolidMorphology(stockChemical?.formula ?? substance);
   const material = stockSolidMaterial(chemical, morphology, substance);
-  if (product) { material.color = product.color; material.roughness = product.roughness; material.metalness = product.metalness ?? 0; }
+  if (dryManganate) material.color = '#23583b';
+  else if (product) { material.color = product.color; material.roughness = product.roughness; material.metalness = product.metalness ?? 0; }
   const deliquescence = vessel ? deliquescenceGlossFactor(substance, vessel) : 0;
   if (deliquescence > 0) {
     material.roughness = material.roughness * (1 - 0.78 * deliquescence);

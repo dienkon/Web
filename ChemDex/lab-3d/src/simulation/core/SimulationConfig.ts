@@ -390,6 +390,12 @@ export const PRECIPITATE_PROFILES: Record<string, PrecipitateProfile> = {
   },
   // See docs/research/cuprous-oxide-and-chromates.vi.md for sources/limits.
   // Equivalent-sphere radius 1 um is illustrative; display size never sets drag.
+  // PubChem CID 6374. Particle size and aggregation are visual estimates.
+  CHI3: {
+    id: 'CHI3', modelBasis: 'uncalibrated_transport', morphology: 'fine_powder', visualHabit: 'fine_powder', color: '#ffeb89',
+    particleDensity_g_cm3: 4.008, baseParticleRadius_mm: 0.003, displayRadius_scene: 0.0015,
+    aggregationRate: 0.4, cloudinessFactor: 0.9, specularReflectivity: 0.08, roughness: 0.85,
+  },
   'Cu2O': {
     id: 'Cu2O', morphology: 'fine_powder', visualHabit: 'fine_powder', color: '#b84326',
     particleDensity_g_cm3: 6.0, baseParticleRadius_mm: 0.001, displayRadius_scene: 0.001,

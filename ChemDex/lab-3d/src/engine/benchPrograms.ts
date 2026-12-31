@@ -1,3 +1,4 @@
+import { schoolPrograms } from '../vfx/autoplay/knttPrograms';
 import { schoolDisplacements } from '../science/schoolDisplacements';
 import { ALL_HANDCRAFTED_PROGRAMS, ION_GALLERY } from '../vfx/programs/library';
 
@@ -25,7 +26,7 @@ const contact = new Set(
 for (const program of schoolDisplacements) contact.add(program.id);
 const thermal = new Set(
   `
-  nahco3_heat nano2_nh4cl cu_conc_h2so4 si_naoh_h2 kclo3_decomp nh42cr2o7_volcano
+  kmno4_thermal nahco3_heat nano2_nh4cl cu_conc_h2so4 si_naoh_h2 kclo3_decomp nh42cr2o7_volcano
   boron_methanol_green_flame methyl_acetate_saponification sucrose_hydrolysis
   starch_hydrolysis ethyl_acetate_synthesis
 `
@@ -80,7 +81,7 @@ export const acidPeroxideCopper: ReactionProgram = {
     why_en:'Peroxide oxidises copper in acid. Dilute hydrochloric acid alone does not.'
   },confidence:.7
 };
-for (const source of [acidPeroxideCopper, ...schoolDisplacements, ...ALL_HANDCRAFTED_PROGRAMS, ...ION_GALLERY]) {
+for (const source of [acidPeroxideCopper, ...schoolDisplacements, ...schoolPrograms, ...ALL_HANDCRAFTED_PROGRAMS, ...ION_GALLERY]) {
   const { id, chemistry: c } = source;
   // Keep the existing chloride equilibrium and its calibrated NH3 follow-up.
   if (id === 'ion_agno3_kcl') continue;
@@ -179,6 +180,7 @@ export type BenchOperation =
 // Furnace / reactor setpoints belong to the explicitly selected virtual
 // apparatus, never to the glass wall, ambient pressure or sample thermometer.
 export const reactorRanges: Record<string, readonly [number, number]> = {
+  kmno4_thermal: [220, 220],
   kclo3_decomp: [180, 180],
   nh42cr2o7_volcano: [180, 180],
   glucose_fermentation: [30, 35],

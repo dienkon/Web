@@ -1,3 +1,4 @@
+import { KnttBenchCatalog } from './KnttBench';
 import { acidPeroxideCopper } from '../engine/benchPrograms';
 import { schoolDisplacements } from '../science/schoolDisplacements';
 import { resolveAutoExperiment } from '../../../shared/chemistry/auto-links.mjs';
@@ -104,6 +105,7 @@ export default function ReactionLibraryPanel() {
   const links = useMemo(() => new Map(entries.map(entry => [entry.id,entry.runtime === 'bench' ? undefined : resolveAutoExperiment(entry.equation)])),[entries]);
   const auto = selected && links.get(selected.id);
   return <>
+    <KnttBenchCatalog />
     <div className="grid grid-cols-3 gap-1 rounded-xl bg-slate-100 p-1 text-xs" role="group" aria-label="Chọn thư viện phản ứng">
       {['Bài thực hành','Kho & chuỗi','Mẫu nhanh'].map((label,i) =>
         <button key={label} aria-label={i === 1 ? 'Kho mở rộng & chuỗi' : label} aria-pressed={tab === i} onClick={() => { if (i === 1) setCatalogOpened(true); setTab(i); }}

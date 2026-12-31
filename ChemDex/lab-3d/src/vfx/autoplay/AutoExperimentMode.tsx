@@ -1,3 +1,5 @@
+import { KnttCatalog } from '../../components/KnttCatalog';
+import { autoExperimentsByPage } from '../../data/knttAuto';
 import React, { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Play, Pause, X, Maximize, RotateCcw, SkipForward, Search, Film, Camera, Check, ChevronRight } from 'lucide-react';
@@ -22,9 +24,12 @@ function searchable(value: string) {
 const recommended = ['fe_cl2_burn', 'cuso4_hydration', 'flame_sr', 'ion_cocl2_na2c2o4', 'cu_hno3_conc', 'nh3_hcl', 'h2o2_mno2', 'cuso4_naoh', 'pbno32_ki', 'golden_rain', 'fe_cuso4', 'mg_o2_burn', 'thiosulfate_acid_clock'];
 const priority = (id:string) => recommended.includes(id) ? recommended.indexOf(id) : recommended.length;
 const ranked = [...AUTO_EXPERIMENTS].sort((a,b) => priority(a.id) - priority(b.id));
-const TextbookLab = React.lazy(() => import('./TextbookLab'));
+const schoolRuns = autoExperimentsByPage.map(ref => {
+  const run = AUTO_EXPERIMENTS.find(item=>item.id === ref.id)!;
+  return { ...ref, title:run.title, equation:run.program.chemistry.equation.replace('->','→'), keywords:run.program.explain.observation_vi };
+});
 export function AutoExperimentCatalog({ onStart, activeId }: { onStart: (id: string, button?: HTMLButtonElement) => void; activeId?: string }) {
-  const [textbook, openBook] = useState(false);
+
   const [query, setQuery] = useState(''), [category, setCategory] = useState('all');
   const tourStep = useLabTour(state => state.active ? LAB_TOUR_STEPS[state.index].id : null);
   useEffect(() => {
@@ -39,10 +44,7 @@ export function AutoExperimentCatalog({ onStart, activeId }: { onStart: (id: str
       searchable(`${e.title} ${aliases[e.id] ?? ''} ${e.program.chemistry.equation} ${e.program.explain.observation_vi}`).includes(term))), [query, category]);
   return <section aria-label="Thí nghiệm tự động" className="space-y-3">
     <h3 className="flex items-center gap-2 font-bold text-slate-900"><Film size={16} className="text-cyan-700"/>Thí nghiệm tự động</h3>
-    <button className="w-full rounded-lg bg-teal-700 p-2 font-semibold text-white" onClick={() => openBook(true)}>SGK Kết nối tri thức · 10–12</button>
-    {textbook && <React.Suspense fallback={<p>Đang mở SGK…</p>}>
-      <TextbookLab searchable={searchable} close={() => openBook(false)} play={id => { openBook(false); onStart(id); }} />
-    </React.Suspense>}
+    <KnttCatalog entries={schoolRuns} onChoose={(row,button) => onStart(row.id,button)} />
     <label className="flex items-center gap-2 rounded-lg border bg-white p-2"><Search size={14} /><input data-tour="auto-search" aria-label="Tìm thí nghiệm tự động" className="min-w-0 flex-1 outline-none" placeholder="Tên, công thức, hiện tượng…" value={query} onChange={e => setQuery(e.target.value)} /></label>
     <select aria-label="Nhóm thí nghiệm tự động" className="w-full rounded-lg border bg-white p-2" value={category} onChange={e => setCategory(e.target.value)}>
       <option value="all">Tất cả {AUTO_EXPERIMENTS.length} thí nghiệm của hệ thống</option>

@@ -86,7 +86,9 @@ group('alcl3_naoh_excess al2so43_naoh_excess aloh3_naoh',
   'Đối chiếu lượng Al(OH)₃ còn lại với lượng aluminat tan. Độ trong không cho biết nồng độ');
 group('cuoh2_decomp','Xác nhận màu của Cu(OH)₂ trước khi gia nhiệt ảo',
   'Theo dõi vùng chuyển từ xanh sang đen','Đối chiếu CuO màu đen với lượng Cu(OH)₂ chưa chuyển hóa');
-group('nahco3_heat kclo3_decomp nh42cr2o7_volcano',
+group('fe_s_combination','Phân biệt màu bột sắt và sulfur','Quan sát vùng nóng sáng khi phản ứng bắt đầu','So màu FeS với hỗn hợp ban đầu');
+group('s_oxygen','Xác định chất rắn màu vàng','Theo dõi ngọn lửa xanh lam','Đối chiếu lượng SO₂ với lượng sulfur đã phản ứng');
+group('kmno4_thermal nahco3_heat kclo3_decomp nh42cr2o7_volcano',
   'Chỉ xem mô phỏng nhiệt phân. Ghi trạng thái chất rắn ban đầu',
   'Ghi thời điểm mô hình bắt đầu sinh khí','So sánh lượng chất rắn trước và sau khi khí thoát ra');
 group('cuo_hcl cuo_hcl_dissolve fe2o3_hcl fe2o3_hcl_dissolve fe2o3_h2so4_dissolve mgo_hcl',

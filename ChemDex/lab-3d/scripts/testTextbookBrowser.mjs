@@ -1,114 +1,147 @@
 // Run against a local Lab dev or preview server with LAB_AUDIT_ORIGIN set.
-import assert from 'node:assert/strict';
-import { mkdir, writeFile } from 'node:fs/promises';
-import { chromium } from '@playwright/test';
-import { prepareLabAuditSession } from './fixtures/labAuditSession.mjs';
+import assert from "node:assert/strict";
+import { mkdir } from "node:fs/promises";
+import { chromium } from "@playwright/test";
+import { prepareLabAuditSession } from "./fixtures/labAuditSession.mjs";
 
-const url = new URL(process.env.LAB_AUDIT_ORIGIN ?? 'http://127.0.0.1:5269/');
-url.searchParams.set('mode', 'auto');
-const out = process.env.LAB_AUDIT_OUTPUT ?? 'artifacts/textbook';
+const url = process.env.LAB_AUDIT_ORIGIN ?? "http://127.0.0.1:5281/";
+const out = process.env.LAB_AUDIT_OUTPUT ?? "artifacts/textbook";
 await mkdir(out, { recursive: true });
 const browser = await chromium.launch({
-  channel: 'chrome',
-  args: ['--enable-unsafe-swiftshader', '--use-angle=swiftshader'],
+  channel: "chrome",
+  args: ["--enable-unsafe-swiftshader", "--use-angle=swiftshader"],
 });
-const failures = [],
-  rows = [];
+const errors = [];
 try {
-  const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
-  await prepareLabAuditSession(page);
-  page.setDefaultTimeout(60000);
-  page.on('pageerror', (error) => failures.push(error.message));
-  page.on('console', (m) => {
-    if (m.type() === 'error' || /shader (warning|error)|WebGL: INVALID|too many active WebGL/i.test(m.text())) {
-      failures.push(m.text().slice(0, 240));
-    }
-  });
-  await page.addInitScript(() => {
-    for (const method of ['drawElements', 'drawArrays', 'drawElementsInstanced']) {
-      const original = WebGL2RenderingContext.prototype[method];
-      WebGL2RenderingContext.prototype[method] = function (...args) {
-        if (this.canvas.closest?.('[data-textbook]')) {
-          this.canvas.dataset.draws = String(1 + Number(this.canvas.dataset.draws || 0));
-        }
-        return original.apply(this, args);
-      };
-    }
-  });
-  await page.goto(url.href, { waitUntil: 'domcontentloaded' });
-  await page.getByRole('button', { name: 'Chọn phản ứng', exact: true }).click();
-  await page
-    .getByRole('button', { name: /SGK Kết nối tri thức/ })
-    .first()
-    .click();
-  const book = page.locator('[data-textbook]');
-  const select = book.getByLabel('Thí nghiệm SGK', { exact: true });
-  const range = book.locator('article input[type=range]');
-  const canvas = book.locator('canvas');
-  const title = book.locator('h3');
-  await canvas.waitFor();
-  const draws = () => canvas.evaluate((el) => Number(el.dataset.draws || 0));
-  const waitForPaint = (prev) =>
-    page.waitForFunction((previous) => {
-      const el = document.querySelector('[data-textbook] canvas');
-      return Number(el?.dataset.draws) > previous;
-    }, prev);
-  for (const width of [1280, 360]) {
-    await page.setViewportSize({ width, height: width === 1280 ? 900 : 640 });
-    for (const [grade, count] of [
-      [10, 27],
-      [11, 38],
-      [12, 43],
-    ]) {
-      await book.getByRole('button', { name: 'Lớp ' + grade, exact: true }).click();
-      assert.equal(await select.locator('option').count(), count);
-      for (let index = 0; index < count; index++) {
-        await select.selectOption(String(index));
-        const name = await title.textContent();
-        const expected = await select.evaluate((el) => el.selectedOptions[0].textContent.split(' · ').at(-1));
-        assert.ok(name.includes(expected), name);
-        assert.equal(await range.inputValue(), '0', name);
-        const manual = (await range.getAttribute('aria-label')) === 'Thể tích thuốc thử';
-        if (!manual && index === 0) {
-          await book.getByLabel('Tốc độ minh họa').selectOption('2');
-          const play = book.locator('[data-study-play]');
-          await play.click();
-          await page.waitForFunction(
-            () => Number(document.querySelector('[data-textbook] article input[type=range]').value) > 0.01,
-          );
-          await play.click();
-          const paused = await range.inputValue();
-          await page.waitForTimeout(140);
-          assert.equal(await range.inputValue(), paused, name);
-        }
-        const end = Number(await range.getAttribute('max'));
-        const marks = manual ? [1, end - 1 + 0.01] : Array.from({ length: end * 2 }, (_, n) => (n + 1) / 2);
-        for (const value of marks) {
-          const previous = await draws();
-          await range.evaluate((input, next) => {
-            Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(input, next);
-            input.dispatchEvent(new Event('input', { bubbles: true }));
-          }, value);
-          assert.equal(Number(await range.inputValue()), value, name);
-          await waitForPaint(previous);
-        }
-        if (manual && width === 1280) {
-          await book.locator('[data-endpoint]').filter({ hasText: 'bền khoảng' }).waitFor({ timeout: 35000 });
-        }
-        const overflow = await book.evaluate((el) => el.scrollWidth - el.clientWidth);
-        assert.ok(overflow <= 1, name + ' overflow ' + overflow);
-        rows.push({ grade, index, width, name, overflow, draws: await draws() });
-        if (process.env.LAB_AUDIT_SCREENSHOTS === '1') {
-          await canvas.screenshot({ path: out + '/' + width + '-' + grade + '-' + index + '.jpg' });
-        }
+  for (const width of [1280, 390]) {
+    const page = await browser.newPage({
+      viewport: { width, height: width === 390 ? 844 : 840 },
+    });
+    await prepareLabAuditSession(page);
+    page.setDefaultTimeout(90000);
+    page.on("pageerror", (e) => errors.push(e.message));
+    page.on("console", (m) => {
+      if (
+        m.type() === "error" ||
+        /shader (warning|error)|WebGL: INVALID|too many active WebGL/i.test(
+          m.text(),
+        )
+      )
+        errors.push(m.text().slice(0, 240));
+    });
+    const shot = (key) =>
+      page.screenshot({ path: out + "/" + width + "-" + key + ".png" });
+    try {
+      await page.goto(url, { waitUntil: "domcontentloaded" });
+      const catalog = page.locator('[data-tour="catalog-toggle"]');
+      await catalog.waitFor();
+      if ((await catalog.getAttribute("aria-expanded")) !== "true")
+        await catalog.click();
+      await page.locator('[data-tour="lessons-tab"]').click();
+      const book = page.getByRole("button", { name: /SGK Kết nối tri thức/ });
+      await book.click();
+      const rows = page.locator("[data-sgk-page]");
+      assert.equal(await rows.count(), 64);
+      await page.getByRole("button", { name: "Lớp 11", exact: true }).click();
+      await page.getByLabel("Tìm thí nghiệm SGK").fill("iodoform");
+      assert.equal(await rows.count(), 2);
+      await shot("catalog");
+      await rows.first().click();
+      const tray = page.getByTestId("sgk-tray");
+      await tray.waitFor();
+      await page.locator("[data-lab-viewport] canvas").first().waitFor();
+      await page.waitForTimeout(2400);
+      assert.equal(await page.locator("dialog[open]").count(), 0);
+      await shot("start");
+      const portions = tray.locator("[data-stock]");
+      for (let i = 0; i < 3; i++) {
+        const item = portions.nth(i);
+        if (i === 0 && width > 1000) {
+          const canvas = page.locator("[data-lab-viewport] canvas").first();
+          const rect = await canvas.boundingBox();
+          await item.dragTo(canvas, {
+            targetPosition: { x: rect.width / 2, y: rect.height / 2 },
+          });
+        } else await item.click();
+        await page.waitForFunction(
+          () => document.querySelector("[data-stock]")?.disabled,
+          null,
+          {
+            timeout: 12000,
+          },
+        );
+        await page.waitForFunction(
+          () => !document.querySelector("[data-stock]")?.disabled,
+        );
+        console.log(width, i, await item.innerText());
       }
-      console.log(width, grade, count);
+      await page
+        .locator('[data-testid="sgk-tray"][data-solid="CHI3"]')
+        .waitFor();
+      assert.equal(
+        await page
+          .locator('[data-tour="inspect-toggle"]')
+          .getAttribute("aria-expanded"),
+        "false",
+      );
+      await page.waitForTimeout(1600);
+      await shot("result");
+      assert.equal(await tray.locator('[role="alert"]').count(), 0);
+      assert.equal(await page.locator("dialog[open]").count(), 0);
+      await page.locator("#automatic-lab-tab").click();
+      await page.locator('[data-tour="auto-catalog-toggle"]').click();
+      await book.click();
+      assert.equal(await rows.count(), 75);
+      await page.getByRole("button", { name: "Lớp 11", exact: true }).click();
+      const run = process.env.SGK_AUTO_PAGE ?? (width > 1000 ? "44" : "45");
+      await page
+        .locator('[data-sgk-page="11-' + run + '"]')
+        .first()
+        .click();
+      const playback = page.locator("[data-auto-program]");
+      await playback.waitFor();
+      assert.equal(await page.locator("dialog[open]").count(), 0);
+      await page.getByLabel("Tốc độ tự động").selectOption("4");
+      await page.waitForFunction(
+        () =>
+          document.querySelector("[data-auto-phase]")?.dataset.autoPhase ===
+          "condition",
+      );
+      await page.getByLabel("Tốc độ tự động").selectOption("1");
+      await page.waitForFunction(
+        () =>
+          document.querySelector("[data-auto-phase]")?.dataset.autoPhase ===
+          "react",
+      );
+      // Freeze an early frame so the transient flame/glow survives slow GPU readback.
+      await page.evaluate(() =>
+        document.querySelector('[data-tour="auto-pause"]').click(),
+      );
+      await page.locator('[data-auto-paused="true"]').waitFor();
+      await shot("react");
+      await page.getByLabel("Tốc độ tự động").selectOption("4");
+      await page.getByLabel("Tiếp tục tự động").click();
+      await page.waitForFunction(
+        () =>
+          document.querySelector("[data-auto-phase]")?.dataset.autoPhase ===
+          "complete",
+      );
+      await shot("auto");
+      console.log(
+        "completed",
+        width,
+        await playback.getAttribute("data-auto-program"),
+        errors,
+      );
+    } catch (error) {
+      await shot("error");
+      console.log(errors, (await page.locator("body").innerText()).slice(-570));
+      throw error;
+    } finally {
+      await page.close();
     }
   }
-  assert.equal(rows.length, 216);
-  assert.deepEqual(failures, []);
-  console.log('PASS', rows.length);
+  assert.deepEqual(errors, []);
 } finally {
-  await writeFile(out + '/screen.json', JSON.stringify({ rows, failures }, null, 2));
   await browser.close();
 }

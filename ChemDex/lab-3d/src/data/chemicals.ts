@@ -1856,6 +1856,7 @@ const manualStocks: [string,string,string,number,number,string,ChemicalDefinitio
   ['Ni','Niken · xúc tác','Nickel catalyst',58.69,8.9,'#a1a1aa',['health_hazard']],
   ['Bi(NO3)3','Bismuth(III) nitrat','Bismuth(III) nitrate',394.99,1.06,'#fafafa',['oxidizer'],.1],
   ['Fe(SCN)3','Mẫu phức sắt(III) thiocyanate quy đổi','Iron thiocyanate model solution',230.09,1.01,'#ae161e',['irritant'],.01],
+  ['I2 (0.05 M)','Iodine trong KI · quy đổi theo I₂','Iodine in KI · I₂ equivalents',253.81,1.03,'#78441a',['irritant'],0.05],
   ['C3H5(OH)3 (aq)','Dung dịch glixerol','Glycerol solution',92.094,1.03,'#ffffff',[],1],
   ['C6H10O5 (aq)','Hồ tinh bột · theo mắt xích','Starch dispersion per repeat unit',162.14,1.01,'#f8fafc',[],.06],
 ];

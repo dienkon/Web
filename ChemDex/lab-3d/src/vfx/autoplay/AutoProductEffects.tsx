@@ -8,13 +8,15 @@ import type {AutoExperiment} from './AutoExperiment';
 import {getSoftParticleTexture} from '../textures';
 import {vesselInterior,solidSceneVolume,vesselInnerRadius} from '../../science/vesselDimensions';
 
-export const dryHeating = new Set(['cuoh2_decomp','nahco3_heat','caco3_heat','kclo3_decomp']);
+export const dryHeating = new Set(['cuoh2_decomp','nahco3_heat','caco3_heat','kclo3_decomp','kmno4_thermal','fe_s_combination','s_oxygen']);
 
 // Track the mixed pile even while the reaction releases a trace of water.
 // Some of these formulas have only an aqueous stock entry in the library.
 const powders:Record<string,[number,string]>={
   'Cu(OH)2':[3.37,'#53b2e2'], CuO:[6.31,'#17181a'], NaHCO3:[2.2,'#f6f5ee'],
   Na2CO3:[2.54,'#f3f3ed'], CaCO3:[2.71,'#ede9df'], CaO:[3.34,'#e5ded0'],
+  Fe:[7.87,'#77787c'], S:[2.07,'#f6d648'], FeS:[4.84,'#25252b'],
+  KMnO4:[2.7,'#392448'], K2MnO4:[2.78,'#23583b'],
   KClO3:[2.32,'#f5f4ee'], KCl:[1.98,'#f2f3ed'], MnO2:[5.03,'#342f32']
 };
 function HeatedPowder({experiment:e}:{experiment:AutoExperiment}){
@@ -31,6 +33,10 @@ function HeatedPowder({experiment:e}:{experiment:AutoExperiment}){
       volume+=c.mass_g/spec[0];
       mass+=c.mass_g;
       material.color.lerp(shade.set(spec[1]),c.mass_g/mass);
+    }
+    if(e.id==='fe_s_combination'){
+      material.emissive.set('#ff541b');
+      material.emissiveIntensity=e.phase==='react' ? 2.4*Math.sin(Math.PI*Math.sqrt(e.progress)) : 0;
     }
     root.current.visible=volume>1e-8;
     // Approximate a loosely packed cone with a 28 degree angle of repose.

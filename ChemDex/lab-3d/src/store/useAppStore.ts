@@ -681,12 +681,13 @@ export interface AppState {
 
   // Interactive Drag & Pour
   isDraggingChemical: string | null;
-  setIsDraggingChemical: (chem: string | null) => void;
+  draggedPortion?: number;
+  setIsDraggingChemical: (chem: string | null, amount?: number) => void;
   pouringChemical: AnimatedStockDose | null;
   stockDosePending: boolean;
   contactPour: (doseId?: number) => void;
   advancePourContact: (doseId: number, fraction: number, contacts?: import('../physical/stockTypes').StockContactBirth[]) => Promise<void>;
-  triggerPour: (chemical: string, targetId: string, amount?: number) => void;
+  triggerPour: (chemical: string, targetId: string, amount?: number, textbook?: boolean) => void;
   beginSpatulaDose: (targetId: string) => boolean;
   clearPour: (doseId?: number) => void;
 
@@ -775,7 +776,7 @@ export interface AppState {
   setTimeScale: (scale: number) => void;
 
   mixSubstances: (targetId: string, newChemical: string, addedVolume_ml?: number, onAccepted?: () => void,
-    options?: { benchPiece?: PendingBenchDrop['piece']; catalogPhase?: 's'|'l'|'g'|'aq'; revealInspector?: boolean; doseId?: number; isFirstSlice?: boolean; isFinalSlice?: boolean; reactionSource?: 'manual' | 'chained' | 'gas_tube' }) => Promise<void>;
+    options?: { benchPiece?: PendingBenchDrop['piece']; catalogPhase?: 's'|'l'|'g'|'aq'; localOnly?: boolean; revealInspector?: boolean; doseId?: number; isFirstSlice?: boolean; isFinalSlice?: boolean; reactionSource?: 'manual' | 'chained' | 'gas_tube' }) => Promise<void>;
   pourVessel: (fromId: string, toId: string, customAmount_ml?: number, options?: { revealInspector?: boolean }) => Promise<void>;
   resetWorkbench: () => void;
 }
@@ -962,7 +963,8 @@ export const useAppStore = create<AppState>((set, get) => {
       let accepted = false;
       try {
         await get().mixSubstances(job.targetId, job.chemical, job.amount, () => { accepted = true; }, {
-          revealInspector: get().activeExperimentId !== IRON_COPPER_PRACTICE.id || !ironCopperReceipt(target),
+          localOnly: liveDose?.textbook,
+          revealInspector: !liveDose?.textbook && (get().activeExperimentId !== IRON_COPPER_PRACTICE.id || !ironCopperReceipt(target)),
           doseId: job.id,
           isFirstSlice: sliceIndex === 0,
           isFinalSlice,
@@ -2704,7 +2706,7 @@ export const useAppStore = create<AppState>((set, get) => {
           const pending = newPending[vId];
           const contents = newVessels[vId].contents;
           const followUp = curTemp >= 45 && contents.some(c => c.moles > 1e-10 &&
-            (c.formula === 'Cu(OH)2' || c.formula === 'AgNO3' || c.formula === '[Ag(NH3)2]NO3' || c.formula === 'CH3COOC2H5'))
+            (c.formula === 'Cu(OH)2' || c.formula === 'AgNO3' || c.formula === '[Ag(NH3)2]NO3' || c.formula === 'CH3COOC2H5' || (curTemp >= 65 && c.formula === 'Mg')))
             && manualCandidate(newVessels[vId],true);
           if (followUp || (curTemp >= 45 && heatedBenchReady(newVessels[vId])) || (pending && curTemp >= pending.minTemp_c)
             || (curTemp >= 65 && curTemp <= 98 && glucoseCopperProgram(newVessels[vId]))) {
@@ -5186,14 +5188,14 @@ export const useAppStore = create<AppState>((set, get) => {
     },
 
     isDraggingChemical: null,
-    setIsDraggingChemical: (chem) => {
-      if (get().isDraggingChemical === chem) return;
-      set({ isDraggingChemical: chem });
+    setIsDraggingChemical: (chem, amount) => {
+      if (get().isDraggingChemical === chem && get().draggedPortion === amount) return;
+      set({ isDraggingChemical: chem, draggedPortion: amount });
     },
 
     pouringChemical: null,
     stockDosePending: false,
-    triggerPour: (chemical, targetId, amount) => {
+    triggerPour: (chemical, targetId, amount, textbook) => {
       if (movingStockReceiver(get(), targetId)) {
         set({ mixError: uiText('Đặt bình nhận xuống trước khi cấp hóa chất.') }); return;
       }
@@ -5210,7 +5212,7 @@ export const useAppStore = create<AppState>((set, get) => {
       if (chemData.type === 'liquid' && !stockLiquidTarget(target)) {
         set({ mixError: uiText('Không có đường cấp hóa chất qua miệng bình ở tư thế hiện tại.') }); return;
       }
-      set({ pouringChemical: { id: ++_stockDoseId, chemical, targetId, type: chemData.type,
+      set({ pouringChemical: { id: ++_stockDoseId, chemical, targetId, textbook, type: chemData.type,
         amount: amt, releasedAmount: 0, awaitingContact: true } });
     },
     beginSpatulaDose: targetId => {
@@ -6329,7 +6331,7 @@ export const useAppStore = create<AppState>((set, get) => {
       newChemical,
       addedVolume_ml = 20,
       onAccepted,
-      { benchPiece, catalogPhase, revealInspector = true, doseId, isFirstSlice = true, isFinalSlice = true, reactionSource = 'manual' } = {},
+      { benchPiece, catalogPhase, localOnly, revealInspector = true, doseId, isFirstSlice = true, isFinalSlice = true, reactionSource = 'manual' } = {},
     ) => {
       if (get().instrumentRinse?.bottleId === targetId) {
         set({ mixError: uiText('Dừng rửa dụng cụ trước khi thêm hóa chất vào bình cấp nước.') }); return;
@@ -6937,7 +6939,7 @@ export const useAppStore = create<AppState>((set, get) => {
         const { program: resolvedProgram, provenance } = await resolveReactionProgram(
           newSubstances,
           existingContents,
-          { isHeated, temperature_c: vessel.temperature_c, volume_ml: newTotalVolume_ml, lang: get().language }
+          { localOnly, isHeated, temperature_c: vessel.temperature_c, volume_ml: newTotalVolume_ml, lang: get().language }
         );
 
         if (get().pourEpoch !== mixEpoch) return;

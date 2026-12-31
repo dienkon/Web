@@ -1,3 +1,4 @@
+import { useTrayVessel } from './KnttBench';
 import { freePrecipitateCohorts } from '../science/freePrecipitateCohorts';
 import React, { useMemo, useState } from 'react';
 import { Flame, Sparkles, ShieldAlert, RefreshCw, FileText, ChevronRight, X, Zap } from 'lucide-react';
@@ -263,6 +264,7 @@ export const ContextualLabGuideHUD = React.memo(function ContextualLabGuideHUD({
   onOpenReactionInspector: () => void;
 }) {
   // Keep hints readable without intercepting native chemical drops over the glass.
+  const trayVessel = useTrayVessel();
   const draggingStock = useAppStore(s => !!s.isDraggingChemical);
   const tourActive = useLabTour(s => s.active);
   const isPresentationMode = useAppStore(s => s.isPresentationMode);
@@ -353,7 +355,7 @@ export const ContextualLabGuideHUD = React.memo(function ContextualLabGuideHUD({
   const topGuidance = guidanceItems.find(item => !dismissedIds[item.id]) ?? null;
 
   const displayEquation = activeKinInfo?.equation ?? null;
-  const showReactionBanner = Boolean(displayEquation && dismissedRun !== activeKinInfo?.run);
+  const showReactionBanner = Boolean(displayEquation && activeKinInfo?.vesselId !== trayVessel && dismissedRun !== activeKinInfo?.run);
   const analyzedBanner = displayEquation ? analyzeChemicalEquation(displayEquation, activeKinInfo?.ionic) : null;
 
   return (

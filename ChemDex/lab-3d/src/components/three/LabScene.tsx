@@ -315,7 +315,10 @@ function DragDropRaycaster() {
         const st = useAppStore.getState();
         const problem = getChemical(formula)?.type === 'solid' && stockReceiverProblem(st.vessels[target.id],'solid');
         if (problem) st.showToast(problem,'warning');
-        else setPendingDispense({ chemical: formula, targetVesselId: target.id });
+        else if (st.isDraggingChemical === formula && st.draggedPortion !== undefined) {
+          if (!st.isMixing && !st.isSimulationPaused && !st.moveMode && !st.pouringChemical)
+            st.triggerPour(formula, target.id, st.draggedPortion, true);
+        } else setPendingDispense({ chemical: formula, targetVesselId: target.id });
       } else if (getChemical(formula)?.type === 'solid') {
         const hit = prepLanding(raycaster.ray,{}, {});
         if (hit?.kind === 'table') useAppStore.getState().placeSpecimenOnPrepBench(formula,undefined,hit.position);

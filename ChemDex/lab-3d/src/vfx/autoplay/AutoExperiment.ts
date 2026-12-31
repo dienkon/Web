@@ -1,3 +1,4 @@
+import { schoolPrograms } from './knttPrograms';
 import { dyeRanges } from '../../science/indicatorAppearance';
 import { Procedure } from './Procedure';
 import { wetAssays } from './wetProtocols';
@@ -96,12 +97,15 @@ function experimentCategory(program: ReactionProgram) {
 }
 
 const indicatorTitles: Record<string, string> = {
+  kmno4_thermal: 'Nhiệt phân thuốc tím',
+  fe_s_combination: 'Sắt và sulfur',
+  s_oxygen: 'Sulfur cháy trong oxygen',
   phenolphthalein_naoh: 'Phenolphthalein + NaOH',
   methyl_orange_hcl: 'Metyl da cam + HCl',
   bromothymol_blue_base: 'Xanh bromothymol trong môi trường bazơ',
   i2_starch: 'Iốt + hồ tinh bột',
 };
-export const AUTO_EXPERIMENTS = [...[...ALL_HANDCRAFTED_PROGRAMS, ...flameComparisons, ...ION_GALLERY].map(program => ({
+export const AUTO_EXPERIMENTS = [...[...ALL_HANDCRAFTED_PROGRAMS, ...flameComparisons, ...ION_GALLERY, ...schoolPrograms].map(program => ({
   id: program.id, program, protocol: undefined as AutoProtocol | undefined,
   title: program.id === 'water_into_h2so4' ? 'An toàn · Vì sao không đổ nước vào H₂SO₄ đặc?' :
     program.id === 'h2so4_dilution' ? 'Pha loãng H₂SO₄ · Theo dõi nhiệt độ' :

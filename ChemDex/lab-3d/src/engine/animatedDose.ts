@@ -1,4 +1,5 @@
 export interface AnimatedStockDose {
+  textbook?: boolean;
   id: number;
   chemical: string;
   targetId: string;

@@ -286,7 +286,7 @@ export default function AutoLabWorkspace({ onExit }: { onExit: () => void }) {
     useAppStore.setState({ leftSidebarOpen: false, rightSidebarOpen: false });
     const narrow = window.matchMedia('(max-width: 1023px)');
     const resize = () => {
-      if (narrow.matches && !document.querySelector('dialog[open][data-textbook]'))
+      if (narrow.matches)
         useAppStore.setState({ leftSidebarOpen: false, rightSidebarOpen: false });
     };
     narrow.addEventListener('change', resize);
