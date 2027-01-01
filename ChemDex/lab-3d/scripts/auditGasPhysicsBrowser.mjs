@@ -160,6 +160,13 @@ try {
     }
     await page.screenshot({ path: out + '/' + name + '.png' });
   }
+  async function openInspector() {
+    await page.evaluate(() => {
+      runLab.s().setSimulationPaused(true);
+      runLab.s().openVesselInfo('beaker_1');
+    });
+    await page.getByRole('button', { name: /^(Thông tin bình|Vessel)$/i }).click({ timeout: 12000 });
+  }
   for (const [name, first, n, second, m] of [
     ['peroxide', 'H2O2 (30%)', 20, 'MnO2', 0.05],
     ['chalk', 'HCl (dil)', 55, 'CaCO3', 0.5],
@@ -208,6 +215,35 @@ try {
     console.log(JSON.stringify(row));
     results.push(row);
     writeFileSync(out + '/' + name + '.json', JSON.stringify(trace, null, 2));
+    if (process.env.METERS) {
+      await openInspector();
+      const gas = page.getByTestId('gas-observation');
+      await gas.waitFor({ timeout: 10000 });
+      await gas.scrollIntoViewIfNeeded();
+      const reading = await gas.innerText();
+      assert.match(reading, /mmol\/s/);
+      if (name === 'peroxide') assert.match(reading, /kJ/);
+      writeFileSync(out + '/' + name + '-meter.txt', reading);
+      await capture(name + '-meter');
+      await page.evaluate(() => runLab.s().setRightSidebarOpen(false));
+    }
+  }
+  if (process.env.METERS) {
+    await page.evaluate(() => runLab.prepare('H2O', 30));
+    await page.waitForTimeout(1200);
+    await openInspector();
+    const warm = page.getByTestId('sample-warm');
+    const cool = page.getByTestId('sample-cool');
+    const readings = [];
+    for (const btn of [warm, warm, warm, cool]) {
+      await btn.click({ timeout: 10000 });
+      readings.push(await page.evaluate(() => [runLab.v().temperature_c, runLab.v().isBoiling]));
+    }
+    writeFileSync(out + '/heat.json', JSON.stringify(readings));
+    for (const [i, [temp, boiling]] of readings.entries()) {
+      assert(Math.abs(temp - [60, 95, 100, 25][i]) < 0.5);
+      assert(!boiling);
+    }
   }
   writeFileSync(out + '/results.json', JSON.stringify({ renderer, results, errors, interruptions }, null, 2));
   assert.ok(results.length);

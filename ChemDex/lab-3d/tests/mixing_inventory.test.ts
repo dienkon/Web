@@ -98,7 +98,7 @@ describe('Finite mixing and dissolution inventory', () => {
     expect(useAppStore.getState().vessels[vessel.id]).toEqual(vessel);
     expect(useAppStore.getState().activeKinetics).toEqual({});
     expect(useAppStore.getState().dissolvingSubstances[vessel.id].Zn).toBe(0.2);
-    vi.advanceTimersByTime(2500);
+    useAppStore.getState().tickSimulation(2.5);
     expect(useAppStore.getState().stirringVesselId).toBeNull();
   });
   it('inverting a stoppered flask preserves all solid and precipitate inventory', () => {

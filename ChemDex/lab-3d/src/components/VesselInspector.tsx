@@ -1,4 +1,8 @@
 import { freePrecipitateCohorts } from '../science/freePrecipitateCohorts';
+import { metalSurfaceAppearances } from '../science/metalSurfaceAppearance';
+import { SolidObservation } from './SolidObservation';
+import { GasObservation } from './GasObservation';
+import { quickHeatPatch, quickHeatTarget, roomTemperature } from '../engine/quickHeat';
 import { AluminumGelMeter } from './AluminumGelMeter';
 import { shardManager } from '../damage/Shards';
 import { ManualGasTest } from './GasProbeControls';
@@ -30,6 +34,7 @@ import { uiText } from '../utils/uiText';
 
 export function VesselInspector() {
   const selectedVesselId = useAppStore(s => s.selectedVesselId);
+  const paused = useAppStore(s => s.isSimulationPaused);
   const vessel = useAppStore(s => (s.selectedVesselId ? s.vessels[s.selectedVesselId] : null));
   const vesselIds = useAppStore(s => s.vesselIds);
   const burnerIds = useAppStore(s => s.burnerIds);
@@ -170,19 +175,17 @@ export function VesselInspector() {
       : universal?.hasAqueous ? t('Insufficient data', 'Chưa đủ dữ liệu') : t('No aqueous phase', 'Chưa có pha nước');
   };
 
-  const handleCoolDown = () => {
-    setVesselState(vessel.id, { temperature_c: 25, isBoiling: false });
+  const adjustTemperature = (action: 'warm' | 'cool') => {
+    const state = useAppStore.getState();
+    const current = state.vessels[vessel.id];
+    if (!current || state.pouringChemical || state.isMixing) return;
+    const patch = quickHeatPatch(current, action);
+    if (patch) setVesselState(current.id, patch);
   };
 
-  const handleHeatUp = () => {
-    const newTemp = Math.min(100, vessel.temperature_c + 35);
-    setVesselState(vessel.id, { 
-      temperature_c: newTemp, 
-      isBoiling: newTemp >= 95 
-    });
-  };
-
-  const hasSuspension = vessel.hasPrecipitate && freePrecipitateCohorts(vessel).length > 0;
+  const cohorts = freePrecipitateCohorts(vessel);
+  const deposits = metalSurfaceAppearances(vessel);
+  const hasSuspension = cohorts.length > 0;
   return (
     <div className="space-y-3.5 animate-in fade-in duration-200">
       {/* Vessel Header Card */}
@@ -298,16 +301,20 @@ export function VesselInspector() {
             <span className="flex items-center gap-1"><Thermometer size={12} /> {t('Temp', 'Nhiệt độ')}</span>
             <div className="flex items-center gap-0.5">
               <button 
-                onClick={handleCoolDown}
-                title={t('Cool to room temperature (25°C)', 'Làm nguội về nhiệt độ phòng')}
-                className="p-0.5 hover:text-blue-600 rounded transition-colors"
+                onClick={() => adjustTemperature('cool')}
+                data-testid="sample-cool"
+                disabled={quickHeatTarget(vessel, 'cool') === null}
+                title={t('Cool toward room temperature', 'Làm nguội về nhiệt độ phòng') + ' (' + formatTemperature(roomTemperature(vessel)) + ')'}
+                className="p-1.5 hover:text-blue-600 rounded transition-colors disabled:opacity-30"
               >
                 <Snowflake size={11} />
               </button>
               <button 
-                onClick={handleHeatUp}
-                title={t('Heat up (+35°C)', 'Gia nhiệt (+35°C)')}
-                className="p-0.5 hover:text-amber-600 rounded transition-colors"
+                onClick={() => adjustTemperature('warm')}
+                data-testid="sample-warm"
+                disabled={quickHeatTarget(vessel, 'warm') === null}
+                title={t('Warm by up to 35°C. Use the burner for boiling.', 'Tăng tối đa 35°C. Dùng đèn đun để duy trì sôi.')}
+                className="p-1.5 hover:text-amber-600 rounded transition-colors disabled:opacity-30"
               >
                 <Flame size={11} />
               </button>
@@ -382,16 +389,6 @@ export function VesselInspector() {
               {t('Precipitate', 'Kết tủa')}
             </span>
           )}
-          {hasSuspension && <button type="button"
-            title={t('Only while still and unheated. Does not speed up reactions.', 'Chỉ khi để yên và ngừng đun. Không tăng tốc phản ứng.')}
-            aria-pressed={!!vessel.settlingPreview}
-            onClick={() => useAppStore.setState(state=>{
-              const v=state.vessels[vessel.id];
-              return v ? {vessels:{...state.vessels,[v.id]:{...v,settlingPreview:!v.settlingPreview}}} : {};
-            })}
-            className="rounded-lg border border-teal-300 py-1 px-2 text-[11px] font-semibold text-teal-800 aria-pressed:bg-teal-100">
-            {vessel.settlingPreview ? t('Settling ×60 · reset','Lắng ×60 · về 1×') : t('Speed up settling ×60','Tua lắng ×60')}
-          </button>}
           {vessel.hasGas && (
             <span className="text-[10px] font-semibold px-2 py-0.5 rounded-lg bg-blue-50 text-blue-800 border border-blue-200 flex items-center gap-1">
               <span className="w-1.5 h-1.5 rounded-full bg-blue-500 animate-ping" />
@@ -400,6 +397,10 @@ export function VesselInspector() {
           )}
         </div>
       )}
+
+      {(hasSuspension || deposits.length > 0) && <SolidObservation
+        vessel={vessel} cohorts={cohorts} deposits={deposits} en={language === 'en'} />}
+      <GasObservation vessel={vessel} en={language === 'en'} />
 
       {/* Evaporative Waterline Stain Ring */}
       {((vessel.stainIntensity || 0) > 0.05) && (
@@ -496,12 +497,12 @@ export function VesselInspector() {
             </span>
           </div>
 
-          {((vessel.filterPaperResidue_g || 0) > 0 || (vessel.hasPrecipitate && (vessel.precipitateAmount_g || 0) > 0)) && (
+          {(vessel.filterPaperResidue_g || 0) > 0 && (
             <div className="bg-amber-50/90 border border-amber-200 p-2 rounded-lg text-[11px] space-y-1">
               <div className="flex justify-between items-center font-bold text-amber-900">
                 <span>{t('Filter Paper Residue Cake', 'Cặn kết tủa trên giấy lọc')}:</span>
                 <span className="font-mono">
-                  {((vessel.filterPaperResidue_g || 0) + (vessel.hasPrecipitate ? (vessel.precipitateAmount_g || 0) : 0)).toFixed(2)} g
+                  {(vessel.filterPaperResidue_g ?? 0).toFixed(4)} g
                 </span>
               </div>
               <div className="text-[10px] text-amber-700">
@@ -947,8 +948,9 @@ export function VesselInspector() {
           </button>
 
           <button
+            data-testid="sample-stir"
             onClick={() => useAppStore.getState().stirVessel(vessel.id)}
-            disabled={!canStirVessel(vessel)}
+            disabled={!canStirVessel(vessel) || paused}
             className="flex-1 flex items-center justify-center gap-1.5 py-2 px-2.5 rounded-xl bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 text-xs font-bold transition-all disabled:opacity-40 disabled:pointer-events-none shadow-2xs"
             title={t('Stir with glass rod', 'Khuấy đều bằng đũa thủy tinh')}
           >

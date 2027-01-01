@@ -12,6 +12,7 @@ export interface SuspensionParcels {
   sedimentBed?: { amount_g: number };
   renderBounds?: ParticleBounds;
   profile?: { color: string };
+  readonly effectiveColor?: string;
 }
 
 /** Optical reconstruction of the existing weighted parcels. This never moves
@@ -49,7 +50,7 @@ export class SuspensionDensityField {
       const suspendedMass = system.representedMass_g === undefined ? undefined
         : Math.max(0, system.representedMass_g - (system.sedimentBed?.amount_g ?? 0));
       if (suspendedMass !== undefined && suspendedMass <= 1e-12) continue;
-      this.color.set(system.profile?.color ?? '#ffffff');
+      this.color.set(system.effectiveColor ?? system.profile?.color ?? '#ffffff');
       const addOptics = (i: number, depth: number) => {
         this.optical[i * 4] += this.color.r * depth;
         this.optical[i * 4 + 1] += this.color.g * depth;

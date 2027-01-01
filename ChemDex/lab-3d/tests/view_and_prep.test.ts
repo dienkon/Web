@@ -2,7 +2,7 @@ import { beforeEach, expect, it } from 'vitest';
 import { Ray, Vector3 } from 'three';
 import { chemicalIndex, searchChemicals } from '../src/handling/inventory';
 import { CHEMICALS, useAppStore } from '../src/store/useAppStore';
-import { prepLanding } from '../src/handling/prepDropTarget';
+import { litBurnerAtRay, prepLanding } from '../src/handling/prepDropTarget';
 import { MAX_PREP_PIECES, TRIPOD_TOP, metalFootprint } from '../src/engine/benchPrepEngine';
 import { vesselInterior } from '../src/science/vesselDimensions';
 import { vesselLocalToWorld } from '../src/science/vesselScale';
@@ -54,6 +54,18 @@ it('targets actual posed openings from above and from the side, skipping a seale
   expect(prepLanding(new Ray(new Vector3(30,8,-3),new Vector3(0,-1,0)),{},{} )).toBeNull();
 });
 
+it('accepts side-view stock drops on the lit lamp without attaching prepared pieces to the wick', () => {
+  get().addBurner();
+  const id = get().burnerIds.at(-1)!;
+  const lamp = { ...get().burners[id], isOn: true, intensity: 1 };
+  const [x,y,z] = lamp.position;
+  const aim = (height: number, offset=0) => new Ray(new Vector3(x+offset,y+height,z+5),new Vector3(0,0,-1));
+  expect(litBurnerAtRay(aim(.55),{[id]:lamp})).toBe(id);
+  expect(litBurnerAtRay(aim(1.12),{[id]:lamp})).toBe(id);
+  expect(litBurnerAtRay(aim(.55,.6),{[id]:lamp})).toBeNull();
+  expect(litBurnerAtRay(aim(.55),{[id]:{...lamp,isOn:false}})).toBeNull();
+  expect(prepLanding(aim(.55),{},{[id]:lamp})).toBeNull();
+});
 it('supports one piece on a tripod and releases it when returning to the tray', () => {
   get().addBurner();
   const id=get().burnerIds.at(-1)!;

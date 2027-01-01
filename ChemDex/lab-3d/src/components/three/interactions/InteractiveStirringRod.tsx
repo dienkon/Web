@@ -47,7 +47,7 @@ export const InteractiveStirringRod = React.memo(function InteractiveStirringRod
     if (pulse) useToolDockStore.setState(state => ({ deployed: { ...state.deployed, stirring_rod: true } }));
   }, [pulse]);
 
-  useEffect(() => {
+  React.useLayoutEffect(() => {
     stirSpeedRef.current = 0;
     if (!isActive || !targetId) return;
     setRodContact(targetId, false);
@@ -64,7 +64,7 @@ export const InteractiveStirringRod = React.memo(function InteractiveStirringRod
     }, simulationFrameDt(rawDelta, app), app.pourEpoch)) { group.visible = true; return; }
     group.visible = dock.visible || pulse;
     if (app.isSimulationPaused) return;
-    const dt = Math.min(rawDelta, 0.05), nextId = stirringTarget(app);
+    const dt = Math.min(simulationFrameDt(rawDelta, app), 0.2), nextId = stirringTarget(app);
     if(isActive && hand.drag && !pulse){
       const rect=gl.domElement.getBoundingClientRect();
       ndc.set((hand.drag.x-rect.left)*2/rect.width-1,1-(hand.drag.y-rect.top)*2/rect.height);

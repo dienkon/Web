@@ -2503,7 +2503,7 @@ export const FilterFunnel = React.memo(function FilterFunnel({ position, id }: {
           </mesh>
 
           {/* Retained Precipitate Cake on Filter Paper Cone */}
-          {((vessel.filterPaperResidue_g || 0) > 0 || (vessel.hasPrecipitate && (vessel.precipitateAmount_g || 0) > 0)) && (
+          {(vessel.filterPaperResidue_g || 0) > 0 && (
             <mesh position={[0, 0.28, 0]}>
               <cylinderGeometry args={[0.48, 0.42, Math.max(0.006, Math.min(0.16, (vessel.filterPaperResidue_g || 0) * 0.015)), 24]} />
               <meshStandardMaterial 

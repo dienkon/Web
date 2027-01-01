@@ -1,4 +1,5 @@
 import { bulkMass, liveSolidPieces } from '../engine/solidPieces';
+import { quickHeatPatch } from '../engine/quickHeat';
 import { useTrayVessel } from './KnttBench';
 import { freePrecipitateCohorts } from '../science/freePrecipitateCohorts';
 import React, { useMemo, useState } from 'react';
@@ -427,7 +428,8 @@ export const ContextualLabGuideHUD = React.memo(function ContextualLabGuideHUD({
                     const target = topGuidance.targetTemp_c;
                     if (sample && target && target <= 100 && !sample.isSealed && !sample.isLocked &&
                         !sample.isShattered && !st.pouringChemical && !st.isMixing && sample.temperature_c < target) {
-                      st.setVesselState(sample.id, { temperature_c: target, isBoiling: target >= 95 });
+                      const patch = quickHeatPatch(sample, 'warm', target);
+                      if (patch) st.setVesselState(sample.id, patch);
                     }
                     st.focusVessel(topGuidance.vesselId, true);
                   }}

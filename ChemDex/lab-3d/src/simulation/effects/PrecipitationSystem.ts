@@ -101,11 +101,11 @@ export class PrecipitationSystem {
     const extent = 1 - Math.exp(-rate * this.lightExposure_s);
     this._photoBaseColor.set(this.profile.color);
     this._photoTargetColor.set(this.profile.photodarkenedColor);
-    if (extent < 0.45 && this.profile.id === 'AgCl') {
-      this._photoBaseColor.lerp(this._photoMidColor, extent / 0.45 * 0.55);
-      return '#' + this._photoBaseColor.getHexString();
-    }
-    this._photoBaseColor.lerp(this._photoTargetColor, extent);
+    if (this.profile.id === 'AgCl') {
+      // One continuous tint path through pale violet, with no flash at 45%.
+      this._photoBaseColor.lerp(this._photoMidColor, Math.min(1, extent / 0.45) * 0.55);
+      this._photoBaseColor.lerp(this._photoTargetColor, Math.max(0, (extent - 0.45) / 0.55));
+    } else this._photoBaseColor.lerp(this._photoTargetColor, extent);
     return '#' + this._photoBaseColor.getHexString();
   }
   private declaredSubstance: string;
@@ -192,13 +192,14 @@ export class PrecipitationSystem {
     this.declaredColor = declaredColor;
     const profile = getPrecipitateProfile(substance, formation, declaredColor);
     if (profile.id !== this.profile.id) {
+      this.lightExposure_s = 0;
       this.suspendedPopulation = new FlocculationPopulation(profile.particleDensity_g_cm3 * 1000);
       this.settledPopulation = new FlocculationPopulation(profile.particleDensity_g_cm3 * 1000);
       this.populationInitialized = false;
     }
     this.profile = profile;
     this.formulaMatchesProfile = sameMolecularFormula(substance, profile.id);
-    this.sedimentBed.color = this.profile.color;
+    this.sedimentBed.color = this.effectiveColor;
     this.sedimentBed.metalness = this.profile.metalness ?? 0;
     this.sedimentBed.morphology = this.profile.morphology;
     this.sedimentBed.roughness = this.profile.roughness;
@@ -255,6 +256,7 @@ export class PrecipitationSystem {
     this.suspendedPopulation.reset(); this.settledPopulation.reset(); this.populationInitialized = false; this.appliedShear_s_1 = 0;
     this.pourTurbulence = 0;
     this.lightExposure_s = 0;
+    this.sedimentBed.color = this.profile.color;
   }
 
   public update(dt: number, params: PrecipitationSimulationParams): void {
@@ -365,6 +367,15 @@ export class PrecipitationSystem {
       }
     } else {
       const added = targetMass - this.trackedMass_g;
+      // Freshly formed solid has not seen the lamp. Mix the darkened
+      // fractions by mass before converting back to equivalent exposure.
+      const rate = this.profile.photodarkeningRate ?? 0;
+      if (added > 0 && rate > 0 && this.lightExposure_s > 0) {
+        const dark = -Math.expm1(-rate * this.lightExposure_s);
+        const mixed = Math.min(1, dark * (this.trackedMass_g / targetMass));
+        if (mixed < 1) this.lightExposure_s = -Math.log1p(-mixed) / rate;
+        this.sedimentBed.color = this.effectiveColor;
+      }
       this.pendingMass_g += added;
       this.pendingNumberWeight += added / (this.profile.baseParticleRadius_mm * 1e-3) ** 3;
       if (flocculationModel) this.suspendedPopulation.addPrimarySolid(added, this.profile.baseParticleRadius_mm * 1e-3);

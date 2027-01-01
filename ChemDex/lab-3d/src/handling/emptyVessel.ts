@@ -26,6 +26,7 @@ export function collectVesselContents(vessel: VesselState) {
     effectHeatInput_W: 0, effectHeatHandle: undefined, effectsEnvironment: undefined,
     thermalHeatingPower_W: 0, thermalModelLimit: undefined,
     hasPrecipitate: false, precipitateAmount_g: 0, precipitateColor: undefined,
+    precipitateLight: undefined, settlingPreview: false,
     precipitateSubstance: undefined, precipitateMorphology: undefined,
     precipitateOutflow_g: undefined, precipitateCohortOutflow_g: undefined, leadIodidePhaseHistory: undefined,
     hasGas: false, gasColor: undefined, gasRate: 0, isBoiling: false, boilingIntensity: 0,

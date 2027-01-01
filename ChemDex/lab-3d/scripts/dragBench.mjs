@@ -12,8 +12,9 @@ if (process.argv.includes('--verify')) {
   console.log(cases.length, 'verified');
   process.exit(0);
 }
+const port = Number(process.env.LAB_DRAG_PORT ?? 6832);
 const server = await createServer({
-  server: { port: 6832, strictPort: true, host: '127.0.0.1', hmr: false, watch: null },
+  server: { port, strictPort: true, host: '127.0.0.1', hmr: false, watch: null },
 });
 await server.listen();
 const browser = await chromium.launch({
@@ -51,7 +52,7 @@ async function init() {
     };
   });
   await page.route('**/api/experiment/mix/**', (r) => r.fulfill({ json: {} }));
-  await page.goto('http://127.0.0.1:6832/', { waitUntil: 'domcontentloaded', timeout: 120000 });
+  await page.goto(`http://127.0.0.1:${port}/`, { waitUntil: 'domcontentloaded', timeout: 120000 });
   await page.locator('#manual-lab canvas').first().waitFor({ timeout: 120000 });
   await page.evaluate(async () => {
     const url = performance
@@ -264,7 +265,7 @@ async function run(r) {
     await form.locator('button').click();
   } else if (key === 'golden_rain') {
     await shot(key + '-mix');
-    const heat = page.locator('button[title*="35"]').first();
+    const heat = page.getByTestId('sample-warm');
     await heat.click();
     await page.getByRole('button', { name: /^(Thông tin bình|Vessel)$/i }).click();
     await heat.click();
@@ -273,13 +274,13 @@ async function run(r) {
     );
     await shot(key + '-hot');
     await page.getByRole('button', { name: /^(Thông tin bình|Vessel)$/i }).click();
-    await page.locator('button[title*="25°C"],button[title*="nhiệt độ phòng"]').first().click();
+    await page.getByTestId('sample-cool').click();
     await page.waitForFunction(() =>
       audit.v().contents.some((c) => c.formula === 'PbI2' && c.phase === 's' && c.moles > 1e-8),
     );
   } else if (r.temp) {
     for (let n = 0; n < 3 && (await inspect()).temp < r.temp + 1; n++)
-      await page.locator('button[title*="35"]').first().click();
+      await page.getByTestId('sample-warm').click();
   }
   await shot(key + '-0');
   await page.evaluate(async (key) => {

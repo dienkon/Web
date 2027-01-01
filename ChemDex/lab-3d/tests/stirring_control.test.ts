@@ -9,37 +9,51 @@ import { vesselWorldLiquidSurfaceY } from '../src/science/vesselGeometry';
 const original = useAppStore.getState();
 afterEach(() => { vi.useRealTimers(); vi.restoreAllMocks(); setRodInput('stir'); setRodContact('stir'); useAppStore.setState(original, true); });
 function setup() {
-  const v = { id: 'stir', volume_ml: 30, stirringIntensity: 0.3, contents: [
+  const v = { ...original.vessels.beaker_1, id: 'stir', mass_g:30, volume_ml: 30, stirringIntensity: 0.3, contents: [
     { formula: 'H2O', phase: 'l', mass_g: 30, moles: 30 / 18.015 },
   ] } as VesselState;
   useAppStore.setState({ vessels: { stir: v }, stirringVesselId: null, activeTool: 'none', selectedVesselId: 'stir' });
   return v;
 }
 describe('Inspector stirring applies a bounded pulse, without replaying chemistry', () => {
+  it('counts only immersed, unpaused simulation seconds across speed changes', () => {
+    const v = setup(), state = useAppStore.getState;
+    setRodContact(v.id, false);
+    state().stirVessel(v.id);
+    state().tickSimulation(3);
+    setRodContact(v.id, true);
+    useAppStore.setState({ isSimulationPaused: true });
+    state().tickSimulation(10);
+    useAppStore.setState({ isSimulationPaused: false, timeScale: 5 });
+    state().tickSimulation(0.48);
+    expect(state().stirringVesselId).toBe(v.id);
+    state().tickSimulation(0.02);
+    expect(state().stirringVesselId).toBeNull();
+  });
   it('drives the selected strength and preserves the chemical inventory', () => {
     vi.useFakeTimers(); const v = setup();
     useAppStore.getState().stirVessel(v.id);
     expect(vesselAgitation(v, useAppStore.getState())).toBe(0.3);
     expect(useAppStore.getState().vessels[v.id]).toBe(v);
-    vi.advanceTimersByTime(2500);
+    useAppStore.getState().tickSimulation(2.5);
     expect(vesselAgitation(v, useAppStore.getState())).toBe(0);
   });
   it('restarting the same vessel replaces the old stop deadline', () => {
     vi.useFakeTimers(); const v = setup();
     useAppStore.getState().stirVessel(v.id);
-    vi.advanceTimersByTime(2000);
+    useAppStore.getState().tickSimulation(2);
     useAppStore.getState().stirVessel(v.id);
-    vi.advanceTimersByTime(600);
+    useAppStore.getState().tickSimulation(0.6);
     expect(useAppStore.getState().stirringVesselId).toBe(v.id);
-    vi.advanceTimersByTime(1900);
+    useAppStore.getState().tickSimulation(1.9);
     expect(useAppStore.getState().stirringVesselId).toBeNull();
   });
   it('a direct rod selection invalidates an older timed pulse', () => {
     vi.useFakeTimers(); const v = setup();
     useAppStore.getState().stirVessel(v.id);
-    vi.advanceTimersByTime(1000);
+    useAppStore.getState().tickSimulation(1);
     useAppStore.getState().setStirringVesselId(v.id);
-    vi.advanceTimersByTime(2000);
+    useAppStore.getState().tickSimulation(2);
     expect(useAppStore.getState().stirringVesselId).toBe(v.id);
   });
   it('does not stir a second selected vessel while the rod is in the pulse vessel', () => {

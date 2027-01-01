@@ -1,5 +1,6 @@
 import { Ray, Vector3 } from 'three';
 import { TRIPOD_TOP } from '../engine/benchPrepEngine';
+import { burnerIsBurning } from '../engine/burnerEnergy';
 import { LAB_PHYSICS } from '../engine/interactionEngine';
 import { vesselInterior } from '../science/vesselDimensions';
 import { vesselBodyTransform, vesselLocalToWorld } from '../science/vesselScale';
@@ -7,6 +8,25 @@ import type { BurnerState, VesselState } from '../types/chemistry';
 import { stockReceiverProblem } from './stockDoseTarget';
 
 type Point = [number, number, number];
+
+/** Only a stock drop may target the flame. A prepared physical piece
+ * still needs a load-bearing surface on the gauze. */
+export function litBurnerAtRay(ray: Ray, burners: Record<string, BurnerState>): string | null {
+  const base = new Vector3(), wick = new Vector3(), tip = new Vector3();
+  let best: string | null = null, nearest = Infinity;
+  for (const burner of Object.values(burners)) {
+    if (!burnerIsBurning(burner)) continue;
+    const [x, y, z] = burner.position;
+    base.set(x, y + 0.35, z);
+    wick.set(x, y + 0.65, z);
+    tip.set(x, y + 1.25, z);
+    // Match the visible glass body and the much narrower shaft/flame.
+    if (ray.distanceSqToPoint(base) > 0.52 ** 2 && ray.distanceSqToSegment(wick, tip) > 0.19 ** 2) continue;
+    const distance = ray.origin.distanceToSquared(wick);
+    if (distance < nearest) { best = burner.id; nearest = distance; }
+  }
+  return best;
+}
 export type PrepLanding =
   | { kind: 'vessel'; id: string; position: Point; radius: number }
   | { kind: 'blocked'; id: string; position: Point; radius: number }

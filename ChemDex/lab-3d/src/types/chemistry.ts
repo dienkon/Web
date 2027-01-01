@@ -198,8 +198,10 @@ export interface VesselState {
   precipitateSubstance?: string;
   precipitateMorphology?: string;
   precipitateAmount_g?: number;
-  /** Explicit sedimentation time lapse. Does not accelerate chemistry. */
-  settlingPreview?: boolean;
+  /** Settling only. Legacy true selects 60×, false or absent is real time. */
+  settlingPreview?: boolean | 3600;
+  /** Demonstration lighting affects silver halide appearance only. */
+  precipitateLight?: 'shade' | 'ambient' | 'lamp';
   /** Cumulative suspended-solid outflow by canonical formula, g. A transport
    * transaction updates this with inventory; physics consumes only the delta. */
   precipitateOutflow_g?: Record<string, number>;

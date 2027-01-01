@@ -325,7 +325,7 @@ export class VesselSimulationManager {
     }, 0);
     const envRecord = vessel.environment as unknown as Record<string, unknown> | undefined;
     const chBoost = getVesselVisualChannels(vessel.id).photodarkeningBoost;
-    const lightIntensity = Math.max(
+    const lightIntensity = vessel.precipitateLight === 'shade' ? 0 : vessel.precipitateLight === 'lamp' ? 1 : Math.max(
       chBoost,
       (Boolean(envRecord?.uvLight) || Boolean(envRecord?.light)) ? 1.0 : 0,
     );
@@ -340,7 +340,8 @@ export class VesselSimulationManager {
       system.setParticleBudget(Math.floor(this.maxPrecipitateParticles / components.length)
         + (index < this.maxPrecipitateParticles % components.length ? 1 : 0));
       system.update(dt, {
-      settlingScale: options.settlingScale ?? (vessel.settlingPreview && !agitation && !heatPower_W ? 60 : 1),
+      settlingScale: options.settlingScale ?? (vessel.settlingPreview && !agitation && !heatPower_W
+        ? vessel.settlingPreview === 3600 ? 3600 : 60 : 1),
       temp_c: newTemp,
       ambientTemp_c,
       convectionFluidModel: fluid.convectionFluidModel,

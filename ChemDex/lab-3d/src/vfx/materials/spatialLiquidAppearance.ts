@@ -164,6 +164,13 @@ export function shadeSpatialLiquid(shader: THREE.WebGLProgramParametersWithUnifo
                   * cos(normQ.z * 20.0 + cos(normQ.y * 12.0 - t * 2.2) * 1.6);
       return plume;
     }
+    // Treat the appearance tint as an illustrative diameter-path measurement.
+    // A shallow layer should transmit more light than a full-width column.
+    float pathAbsorption(float tint, float span) {
+      float path = span / max(0.001, max(uAppearanceSize.x, uAppearanceSize.z));
+      float referenceTransmission = 1.0 - clamp(tint, 0.0, 0.98);
+      return 1.0 - pow(referenceTransmission, max(0.0, path));
+    }
     vec4 integrateLiquidColor(vec3 p, vec3 ray, float enter, float leave) {
       float span = leave - enter;
       if (span <= 0.00001) return sampleLiquidAppearance(p);
@@ -176,8 +183,7 @@ export function shadeSpatialLiquid(shader: THREE.WebGLProgramParametersWithUnifo
         }
         float chroma = max(avgColor.r, max(avgColor.g, avgColor.b)) - min(avgColor.r, min(avgColor.g, avgColor.b));
         float absorb = max(chroma, 1.0 - max(avgColor.r, max(avgColor.g, avgColor.b)));
-        float depthBoost = clamp(span / max(0.001, max(uAppearanceSize.x, uAppearanceSize.z)), 0.25, 1.0);
-        return vec4(avgColor, clamp(absorb * (0.65 + 0.35 * depthBoost), 0.0, 1.0));
+        return vec4(avgColor, pathAbsorption(absorb, span));
       }
       float ds = span / 6.0;
       vec3 accumColor = vec3(0.0);
@@ -224,8 +230,7 @@ export function shadeSpatialLiquid(shader: THREE.WebGLProgramParametersWithUnifo
       if (uTyndallScatter > 0.01) {
         avgColor = mix(avgColor, clamp(avgColor * 0.84 + vec3(0.74, 0.88, 0.99) * 0.28, 0.0, 1.0), uTyndallScatter * 0.36);
       }
-      float depthBoost = clamp(span / max(0.001, max(uAppearanceSize.x, uAppearanceSize.z)), 0.25, 1.0);
-      float effAbsorb = clamp(maxAbsorb * (0.65 + 0.35 * depthBoost), 0.0, 1.0);
+      float effAbsorb = pathAbsorption(maxAbsorb, span);
       return vec4(avgColor, effAbsorb);
     }
     vec3 _appRay;

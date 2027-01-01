@@ -22,7 +22,7 @@ import { AlcoholBurner } from './AlcoholBurner';
 import { AddingAnimation, VesselPourAnimation } from './PouringBottle';
 import { SodiumDoseAnimation } from './SodiumDoseAnimation';
 import { GasDeliveryAnimation } from './GasDeliveryAnimation';
-import { prepLanding } from '../../handling/prepDropTarget';
+import { litBurnerAtRay, prepLanding } from '../../handling/prepDropTarget';
 import { SpecimenPrepStation } from './SpecimenPrepStation';
 import { GasDeliveryTubeRenderer } from './GasDeliveryTubeRenderer';
 import { PerformanceHUD } from './PerformanceHUD';
@@ -181,6 +181,8 @@ function DragDropRaycaster() {
         const hit = prepLanding(raycaster.ray,vessels,burners,state.instrumentRinse?.bottleId);
         if (hit?.kind === 'vessel' || hit?.kind === 'blocked') return {kind:'vessel',id:hit.id};
         if (hit?.kind === 'tripod') return {kind:'burner',id:hit.id};
+        const lit = litBurnerAtRay(raycaster.ray, burners);
+        if (lit) return { kind: 'burner', id: lit };
         return null;
       }
       // 1. Check 2D screen proximity to burner flame zone first so aiming right at the flame always hits the burner

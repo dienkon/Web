@@ -870,7 +870,7 @@ let _stockDoseId = 0;
 
 export const useAppStore = create<AppState>((set, get) => {
   const benchFrameClock = new BenchFrameClock();
-  let stirringSequence = 0;
+  let stirPulse: { id: string; remaining_s: number } | null = null;
   let impactSequence = 0;
   function instrumentOptics(receiver: VesselState, color: string | undefined): DropOptics {
     const before = receiver.liquidColor || '#f8fafc';
@@ -2402,7 +2402,7 @@ export const useAppStore = create<AppState>((set, get) => {
     setIsPouring: (isPouring: boolean) => set(s => s.isPouring === isPouring ? s : ({ isPouring })),
 
     stirringVesselId: null,
-    setStirringVesselId: (id) => { stirringSequence++; set({ stirringVesselId: id }); },
+    setStirringVesselId: (id) => { stirPulse = null; set({ stirringVesselId: id }); },
 
     activeKinetics: {},
     pendingReactions: {},
@@ -2427,6 +2427,18 @@ export const useAppStore = create<AppState>((set, get) => {
       }
       if (state.isSimulationPaused || !Number.isFinite(dt) || dt <= 0
         || !Number.isFinite(state.timeScale) || state.timeScale <= 0) return;
+      // Count only accepted simulation time with the rod in the liquid.
+      // Travel, insertion, paused tabs and slow rendering must not eat a pulse.
+      if (stirPulse) {
+        const target = state.vessels[stirPulse.id];
+        if (state.stirringVesselId !== stirPulse.id) stirPulse = null;
+        else if (!target || !canStirVessel(target) || state.moveMode || state.draggingVesselId === target.id)
+          state.setStirringVesselId(null);
+        else if (vesselAgitation(target, state) > 0 || target.stirringIntensity === 0) {
+          stirPulse.remaining_s -= dt * state.timeScale;
+          if (stirPulse.remaining_s <= 1e-9) state.setStirringVesselId(null);
+        }
+      }
       const testFrame = typeof process !== 'undefined' && (process.env?.NODE_ENV === 'test' || !!process.env?.VITEST);
 
       const burners = Object.values(state.burners);
@@ -2482,6 +2494,10 @@ export const useAppStore = create<AppState>((set, get) => {
       // Fast exit if simulation state has no ongoing physical or chemical dynamics
       if (
         !hasActiveKinetics && !hasAliquotReaction && !Object.keys(state.spills).length
+        // A final gas pulse needs one quiet interval to return both meters to zero.
+        && !Object.values(state.vessels).some(v => v.gasFlux &&
+          (Object.values(v.gasFlux.generated_mol_s).some(rate => rate > 0)
+            || Object.values(v.gasFlux.escaped_mol_s).some(rate => rate > 0)))
         && !Object.values(state.vessels).some(v => pourContactRemaining(v.recentPourContact) > 0) &&
         !Object.values(state.vessels).some(v => (v.inversionRemaining_s ?? 0) > 0) &&
         !hasPendingReactions && 
@@ -4039,6 +4055,7 @@ export const useAppStore = create<AppState>((set, get) => {
           effectHeatInput_W: 0, effectHeatHandle: undefined,
           thermalHeatingPower_W: 0, hydrogenCombustion: undefined, probeAir: undefined, gasProbe: undefined, gasFlux: undefined,
           recentPourContact: undefined, liquidOptics: undefined, liquidColor: undefined,
+          precipitateLight: undefined, settlingPreview: false,
           isBoiling: false, boilingIntensity: 0, hasGas: false, gasRate: 0,
           hasPrecipitate: false, precipitateAmount_g: 0, precipitateSubstance: undefined,
           precipitateColor: undefined, precipitateMorphology: undefined, foam_ml: 0,
@@ -5180,14 +5197,8 @@ export const useAppStore = create<AppState>((set, get) => {
       labSound.playStir();
       useLabSkillsStore.getState().recordAction('vessel_stir');
       // Trigger 3D stirring rod visual effect
-      const sequence = ++stirringSequence;
+      stirPulse = continuous ? null : { id, remaining_s: 2.5 };
       set({ stirringVesselId: id });
-      if (continuous) return;
-      setTimeout(() => {
-        if (stirringSequence === sequence && get().stirringVesselId === id) {
-          set({ stirringVesselId: null });
-        }
-      }, 2500);
 
       // Mixing changes transport only. Replaying qualitative chemistry here used
       // labels as an unlimited reagent source and restarted completed effects.

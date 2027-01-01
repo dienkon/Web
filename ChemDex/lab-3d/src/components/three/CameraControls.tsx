@@ -148,7 +148,8 @@ export const CameraControls = React.memo(function CameraControls({
       const [x, y, z] = cameraFocusPosition;
       targetLookAt.current.set(x, y - 0.45, z);
       const distance = Math.min(maxDistance, Math.max(3.62 * scale, minDistance + 0.1));
-      targetCamPos.current.set(0, 0.78, 0.626).setLength(distance).add(targetLookAt.current);
+      // Move the front graduations away from the centre of the sample.
+      targetCamPos.current.set(0.4, 0.78, 0.482).setLength(distance).add(targetLookAt.current);
       return;
     }
 
