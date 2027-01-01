@@ -41,9 +41,12 @@ describe('Fe (nail) + CuSO4 copper plating attachment (Free Lab & stale stockMot
     expect(get().activeKinetics['beaker_1']?.program?.id).toBe('fe_cuso4');
 
     // Advance simulation so copper progressively plates onto the iron nail
-    for (let i = 0; i < 40; i++) {
-      get().tickSimulation(0.25);
-    }
+    for (let i = 0; i < 40; i++) get().tickSimulation(0.25);
+    // A long nail protrudes above this bath. Only its wet area plates.
+    const early = metalSurfaceAppearances(get().vessels.beaker_1).find(a => a.product === 'Cu')!;
+    expect(early.attachedMass_g).toBeGreaterThan(0);
+    expect(early.attachedMass_g).toBeLessThan(0.5);
+    for (let i = 0; i < 120; i++) get().tickSimulation(0.25);
 
     const beaker = get().vessels['beaker_1'];
     const appearances = metalSurfaceAppearances(beaker);
@@ -62,9 +65,12 @@ describe('Fe (nail) + CuSO4 copper plating attachment (Free Lab & stale stockMot
     await get().mixSubstances('beaker_1', 'CuSO4', 50);
 
     expect(get().activeKinetics['beaker_1']?.program?.id).toBe('fe_cuso4');
-    for (let i = 0; i < 40; i++) {
-      get().tickSimulation(0.25);
-    }
+    for (let i = 0; i < 40; i++) get().tickSimulation(0.25);
+    // A long nail protrudes above this bath. Only its wet area plates.
+    const early = metalSurfaceAppearances(get().vessels.beaker_1).find(a => a.product === 'Cu')!;
+    expect(early.attachedMass_g).toBeGreaterThan(0);
+    expect(early.attachedMass_g).toBeLessThan(0.5);
+    for (let i = 0; i < 120; i++) get().tickSimulation(0.25);
 
     const beaker = get().vessels['beaker_1'];
     const cuCoat = metalSurfaceAppearances(beaker).find(a => a.product === 'Cu');

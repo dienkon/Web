@@ -178,6 +178,7 @@ it('unsupported media, shallow films, sealed and broken vessels do not display a
     useAppStore.setState({ vessels: { target: v }, selectedVesselId: 'target' });
     expect(readInstrument('ph_meter').valid).toBe(false); expect(readInstrument('ph_meter').value).toBe('---');
   }
+  expect(formatPH(-1e-15)).toBe('0.00'); expect(formatPH(-0.15)).toBe('-0.15');
   expect(formatPH(NaN)).toBe('---'); expect(formatPH(14.3)).toBe('14.30'); expect(formatTemperature(NaN)).toBe('—°C');
 });
 

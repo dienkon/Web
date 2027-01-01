@@ -228,7 +228,7 @@ export const RealisticLiquid = React.memo(function RealisticLiquid({
       depthWrite: false,
     });
 
-    mat.customProgramCacheKey = () => `chemlab_spatial_liquid_v11_${appearance}`;
+    mat.customProgramCacheKey = () => `chemlab_spatial_liquid_v12_${appearance}`;
 
     mat.onBeforeCompile = (shader) => {
       shader.uniforms.uTime = uniforms.uTime;
@@ -433,9 +433,11 @@ export const RealisticLiquid = React.memo(function RealisticLiquid({
           }
         }
         // Capillary glass-wetting contact meniscus highlight along the inner vessel wall
-        float meniscusRim = smoothstep(0.84, 0.995, wallRadialNorm);
+        float meniscusRim = smoothstep(0.93, 0.998, wallRadialNorm);
+        float grazing = 1.0 - clamp(abs(dot(normalize(vViewPosition), normal)), 0.0, 1.0);
+        float reflection = pow(grazing, 5.0);
         gl_FragColor.rgb = mix(gl_FragColor.rgb, min(vec3(1.0), gl_FragColor.rgb * 1.16 + vec3(0.14)), meniscusRim * 0.35);
-        gl_FragColor.a = min(0.96, gl_FragColor.a + meniscusRim * 0.14);
+        gl_FragColor.a = min(0.96, gl_FragColor.a + meniscusRim * 0.24 + reflection * 0.48);
         #include <tonemapping_fragment>
       `);
 
@@ -449,7 +451,7 @@ export const RealisticLiquid = React.memo(function RealisticLiquid({
       if (appearance === 'foam') shadeFoamCells(shader, uniforms.uFoamCellScale, uniforms.uFoamCapRadius, true);
       else shadeSpatialLiquid(shader, spatialAppearance.uniforms, '(uWorldToVessel * vec4(vCapWorld, 1.0)).xyz', true);
     };
-    mat.customProgramCacheKey = () => `chemlab_meniscus_spatial_v10_drops_${appearance}`;
+    mat.customProgramCacheKey = () => `chemlab_meniscus_spatial_v11_drops_${appearance}`;
 
     return mat;
   }, [uniforms, initialColor, appearance, spatialAppearance, lightweight]);

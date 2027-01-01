@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef } from 'react';
+import { NOOP_RAYCAST } from '../../utils/raycast';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import type { VesselState } from '../../types/chemistry';
@@ -63,6 +64,20 @@ const MICRO_GRAIN_OFFSETS: readonly [number, number, number, number][] = [
 ];
 
 const MICRO_GRAIN_GEO = new THREE.DodecahedronGeometry(1, 0);
+
+// Break up thin triangle edges with grain coverage fixed to the vessel.
+// Keep opaque depth writes so grains behind the pile stay occluded.
+const powderFinish: THREE.MeshStandardMaterial['onBeforeCompile'] = shader => {
+  shader.vertexShader = 'attribute float powderDepth; varying float vBedDepth;\n' +
+    shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vBedDepth = powderDepth;');
+  shader.fragmentShader = 'varying float vBedDepth;\n' +
+    shader.fragmentShader.replace('#include <color_fragment>', `
+      #include <color_fragment>
+      float grain = texture2D(bumpMap, vBumpMapUv * 0.19).r;
+      if (vBedDepth < 0.08 + 0.92 * grain) discard;
+      diffuseColor.rgb *= (0.46 + 0.47 * grain) * mix(0.65, 1.0, smoothstep(0.0, 2.0, vBedDepth));
+    `);
+};
 
 export function ContactPowder({ vessel, formula, mass_g, density, color }: {
   vessel: VesselState; formula: string; mass_g: number; density: number; color: THREE.ColorRepresentation;
@@ -153,8 +168,8 @@ export function ContactPowder({ vessel, formula, mass_g, density, color }: {
   });
 
   return <group name={`contact_powder_${vessel.id}_${formula}`}>
-    {geometry && <mesh geometry={geometry} renderOrder={3}><meshStandardMaterial vertexColors roughness={0.94} metalness={0.08} bumpMap={texture} bumpScale={0.003} /></mesh>}
-    <instancedMesh ref={mesh} args={[MICRO_GRAIN_GEO, undefined, maxMicroInstances]} count={0} visible={false} frustumCulled={false} renderOrder={3} dispose={null}>
+    {geometry && <mesh geometry={geometry} raycast={NOOP_RAYCAST} renderOrder={3}><meshStandardMaterial onBeforeCompile={powderFinish} vertexColors roughness={0.94} metalness={0.08} bumpMap={texture} bumpScale={0.003} /></mesh>}
+    <instancedMesh raycast={NOOP_RAYCAST} ref={mesh} args={[MICRO_GRAIN_GEO, undefined, maxMicroInstances]} count={0} visible={false} frustumCulled={false} renderOrder={3} dispose={null}>
       <meshStandardMaterial roughness={0.95} metalness={0.1} bumpMap={texture} bumpScale={0.002} flatShading />
     </instancedMesh>
   </group>;

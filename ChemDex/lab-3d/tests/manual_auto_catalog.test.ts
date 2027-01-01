@@ -320,7 +320,7 @@ it('shows an instantaneous gas dose without creating more gas on later ticks', a
   try {
     g().resetWorkbench();
     g().setSimulationPaused(false);
-    await g().mixSubstances(id, 'CaCO3', 0.08);
+    await g().mixSubstances(id, 'Na2CO3', 5);
     await g().mixSubstances(id, 'HCl (dil)', 25);
     const amount = g().activeKinetics[id]?.contactGas_mol;
     expect(amount).toBeGreaterThan(0);

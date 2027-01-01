@@ -33,12 +33,12 @@ export function applyProgramWithThermalSinks(program: ReactionProgram, baseline:
     equilibriumTemperature_c: current.temperature_c,
     conditionTemperature_c: Math.max(baseline.temperature_c, current.temperature_c,
       program.chemistry.conditions?.minTemp_c ?? -Infinity) });
-  return applyLedgerWithThermalSinks(result, baseline, current, elapsed_s);
+  return applyLedgerWithThermalSinks(result, baseline, current, elapsed_s, program.id);
 }
 
 /** Shared by program replay and staged native chemistry. Composition and total
  * reaction heat are cumulative; only the new heat packet reaches the sample. */
-export function applyLedgerWithThermalSinks(result: Partial<VesselState>, baseline: VesselState, current: VesselState, elapsed_s = 0): Partial<VesselState> {
+export function applyLedgerWithThermalSinks(result: Partial<VesselState>, baseline: VesselState, current: VesselState, elapsed_s = 0, programId?: string): Partial<VesselState> {
   baseline = ensureHeadspaceReference(baseline);
   const gasBoundary = reconcileReplayGas(result, baseline, current);
   if (!gasBoundary) return { ...current, contents: current.contents.map(c => ({ ...c })), gasReplayBlocked: true };
@@ -71,6 +71,23 @@ export function applyLedgerWithThermalSinks(result: Partial<VesselState>, baseli
     thermalVaporEnthalpy_J: current.thermalVaporEnthalpy_J,
     thermalVaporSensibleEnthalpy_J: current.thermalVaporSensibleEnthalpy_J,
     mass_g: Math.max(0, (result.mass_g ?? baseline.mass_g) - removed + suppliedWater) };
+  // Binary peroxide: interpolate the original stock's apparent solute
+  // volume down to zero as it reacts. The water pool already includes
+  // product and any net evaporation. This avoids a last-frame level jump
+  // when the pure-water volume model takes over. No thermal expansion.
+  if (programId === 'h2o2_mno2' && baseline.volume_ml > 0
+    && baseline.contents.every(c => !c.mass_g || c.phase === 's' || c.phase === 'g'
+      || (c.phase === 'l' && sameMolecularFormula(c.formula, 'H2O'))
+      || (c.phase === 'aq' && sameMolecularFormula(c.formula, 'H2O2')))) {
+    const initialSolute = baseline.contents.reduce((sum,c) => sum + (c.phase === 'aq' ? c.mass_g : 0), 0);
+    const initialWater = baseline.contents.reduce((sum,c) => sum + (c.phase === 'l' ? c.mass_g : 0), 0);
+    const solute = contents.reduce((sum,c) => sum + (c.phase === 'aq' ? c.mass_g : 0), 0);
+    if (initialSolute > 0 && solute < initialSolute && initialWater <= baseline.volume_ml) {
+      inventory.volume_ml = available - removed + suppliedWater + (baseline.volume_ml - initialWater) * solute / initialSolute;
+      for (const c of contents) if (c.phase === 'aq' && inventory.volume_ml > 0)
+        c.concentration_M = c.moles * 1000 / inventory.volume_ml;
+    }
+  }
   const thermal = applyThermalEnergy(inventory, targetHeat - previousHeat, elapsed_s);
   const projected = { ...inventory, ...thermal, sealedHeadspace: current.sealedHeadspace ?? baseline.sealedHeadspace };
   return { ...result, ...thermal, stockMotion: inventory.stockMotion, ph: projected.ph, phModel: projected.phModel,

@@ -10,8 +10,7 @@ import { useToolDockStore } from '../../handling/toolDock';
 import { simulationFrameDt } from '../../core/clock';
 import { CameraShakeProjection, createCameraShake, kickCameraShake, stepCameraShake } from '../../vfx/cameraShake';
 
-// Reserve space for the two main vessels on the initial bench. Close-ups
-// keep their own framing so students can still inspect markings and drops.
+// Preserve horizontal room for the bench and the rim of a focused beaker.
 export function overviewScale(aspect: number) {
   return aspect > 0 ? Math.min(1.65, Math.max(1, .68 / aspect)) : 1;
 }
@@ -148,7 +147,8 @@ export const CameraControls = React.memo(function CameraControls({
       // the orbit minimum even in narrow viewports so interpolation can finish.
       const [x, y, z] = cameraFocusPosition;
       targetLookAt.current.set(x, y - 0.45, z);
-      targetCamPos.current.set(0, 0.78, 0.626).setLength(Math.max(3.62, minDistance + 0.1)).add(targetLookAt.current);
+      const distance = Math.min(maxDistance, Math.max(3.62 * scale, minDistance + 0.1));
+      targetCamPos.current.set(0, 0.78, 0.626).setLength(distance).add(targetLookAt.current);
       return;
     }
 

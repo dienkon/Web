@@ -87,6 +87,8 @@ export class VesselSimulationManager {
   private initialSystemAssigned = false;
   private bodyFrame?: { elements: number[]; matrix: THREE.Matrix4; up: THREE.Vector3; toWorld: (point: [number, number, number]) => [number, number, number] };
   private surfaceFrameCache?: { profile: object; volume: number; up: number[]; plane?: LiquidPlane; stock?: object | null };
+  private sourceFrame?: { vessel: VesselState; program: ReactionProgram; plane?: LiquidPlane; body?: THREE.Matrix4;
+    fillY: number; sources: ReturnType<typeof reactionGasSources> };
   private bedSurface = new SedimentSurface();
   private bedPlaneCache?: { profile: object; volume: number; normal: readonly number[]; plane: LiquidPlane };
   private bedPlane(profile: ReturnType<typeof getVesselProfile>, volume: number) {
@@ -133,6 +135,7 @@ export class VesselSimulationManager {
   }
 
   public reset(): void {
+    this.sourceFrame = undefined;
     this.vortex.reset();
     this.bedSurface.reset(); this.bedPlaneCache = undefined;
     this.sedimentBed.surfacePlane = undefined; this.sedimentBed.packedVolume_ml = 0; this.sedimentBed.surfaceStatus = 'empty';
@@ -449,8 +452,22 @@ export class VesselSimulationManager {
     // External mist still discharges into the room boundary used above.
     const bubblePressure_atm = sealedGasPressure({ ...surfaceVessel, temperature_c: newTemp });
     const hasGasGeneration = reactionGasRate > 0;
-    const reactionSources = hasGasGeneration ? reactionGasSources(vessel, options.reactionProgram,
-      { surfaceY: fillY, surfacePlane, bodyMatrixWorld: elements ? this.bodyFrame?.matrix : undefined }) : undefined;
+    // Manual chemistry publishes immutable vessel snapshots more slowly than
+    // the 120 Hz bubble integrator. Reuse only an identical solid/plane frame.
+    // A vortex, a moved body or a new receipt requires fresh wetted sites.
+    const program = options.reactionProgram;
+    const reusable = hasGasGeneration && options.liquidMotionAuthoritative && !surfacePlane?.vortex
+      && program?.chemistry.species.some(s => s.phase === 's' && s.role !== 'product');
+    const prev = this.sourceFrame;
+    let reactionSources: ReturnType<typeof reactionGasSources>;
+    if (reusable && prev && prev.vessel === vessel && prev.program === program && prev.plane === surfacePlane
+      && prev.body === bodyMatrix && prev.fillY === fillY) {
+      reactionSources = prev.sources;
+    } else {
+      reactionSources = hasGasGeneration ? reactionGasSources(vessel, program,
+        { surfaceY: fillY, surfacePlane, bodyMatrixWorld: bodyMatrix }) : undefined;
+      this.sourceFrame = reusable && program ? { vessel, program, plane: surfacePlane, body: bodyMatrix, fillY, sources: reactionSources } : undefined;
+    }
     if (fluid.carrierMode==='liquid' && Number.isFinite(transportBoilingPoint)
       && Number.isFinite(bubblePressure_atm) && bubblePressure_atm > 0
       && (boilingStage !== 'COLD_STABLE' || hasGasGeneration || this.boilingSystem.bubbles.length > 0) && newVolume_ml > 0.5) {

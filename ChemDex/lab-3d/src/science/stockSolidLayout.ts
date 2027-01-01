@@ -156,7 +156,9 @@ export function createStockSolidLayout(type: string, morphology: SolidMorphology
   };
   if (old) return usePlan(old);
   const base = fixedCount ?? stockSolidChunkCount(morphology), limit = fixedCount ?? (morphology === 'NAIL' ? 1 : 512);
-  const orientations = morphology === 'NAIL' ? [0, 1, 2] : morphology === 'RIBBON' ? [2, 0, 1] : [0, 1, 2];
+  // A loose nail rests on its side when the mouth and floor can fit it.
+  // A clamped nail has a separate explicit pose in the stock adapter.
+  const orientations = morphology === 'NAIL' ? [1, 2, 0] : morphology === 'RIBBON' ? [2, 0, 1] : [0, 1, 2];
   let firstMouthFit: { count: number; e: Envelope } | undefined;
   const mouth = vesselInterior(type).points.at(-1)![0];
   for (let count = base; count <= limit; count += Math.max(1, Math.floor(count * 0.08))) {

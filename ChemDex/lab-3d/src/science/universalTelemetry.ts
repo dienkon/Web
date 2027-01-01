@@ -30,7 +30,7 @@ export interface UniversalVesselTelemetry {
   deltaTf_c: number;
   osmoticPressure_atm: number;
   osmoticPressure_kPa: number;
-  vleBasis: 'pure-water' | 'ideal-dilute' | 'davies-raoult-extended' | 'nonaqueous';
+  vleBasis: 'pure-water' | 'ideal-dilute' | 'aqueous-peroxide' | 'davies-raoult-extended' | 'nonaqueous';
   // Transport & Electrochemistry
   conductivity_mS_cm: number;
   resistivity_ohm_cm: number | null;
@@ -580,7 +580,10 @@ export function computeUniversalVesselTelemetry(vessel: VesselState): UniversalV
     }
   }
 
-  if (vleBasis === 'davies-raoult-extended' && waterActivity !== null) {
+  if (strictBoundary.model === 'aqueous-peroxide') {
+    boilingPoint_c = strictBoundary.boiling_c;
+    vleBasis = 'aqueous-peroxide';
+  } else if (vleBasis === 'davies-raoult-extended' && waterActivity !== null) {
     // Combine colligative elevation for non-volatile particles + volatile co-solvent shift
     const nonvolatileMolality = waterKg > 1e-5
       ? dissolvedEntries

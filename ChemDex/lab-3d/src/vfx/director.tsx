@@ -24,7 +24,7 @@ import { buildProgramLedgerView, programAppearanceChanges } from './programs/pla
 import { metalAcidProgressRate, metalAcidMaximumExtent } from '../engine/metalAcidPlan';
 import { waterVisualState } from './waterVisualState';
 import { SimulationEngine } from '../simulation/core/SimulationEngine';
-import { gasPacketRate, gasVisualState } from './gasVisualState';
+import { gasVisualState } from './gasVisualState';
 import { LAB_PHYSICS } from '../engine/interactionEngine';
 import { precipitateComponents } from '../science/precipitateInventory';
 import { SharedVesselTransientEffects } from './SharedVesselTransientEffects';
@@ -443,12 +443,6 @@ export const VfxDirector = React.memo(function VfxDirector() {
         const liquidTopY = pos[1] + vesselWorldLiquidSurfaceY(vessel);
         const mouthY = pos[1] + worldProfile.lipLocal[1];
 
-        const contactRate = kinetics?.contactGas_mol && kinetics.progress < 1 && !vessel.isSealed
-          ? gasPacketRate(kinetics.contactGas_mol / kinetics.duration, vessel.temperature_c,
-            vessel.environment?.pressure_atm ?? 1) : 0;
-        const effectiveBubbleRate = !isSodiumWaterReaction(kinetics?.reactionId) && hasLiquid
-          ? Math.max(measuredGas.bubbleRate, contactRate) : 0;
-
         const effectivePrecipitate = hasLiquid && emission.precipitating && ((simRuntime && (simRuntime.precipitateRate > 0 || simRuntime.turbidity > 0.05))
           || sampled.precipitateActive
           || !!activeRecipe.precipitate);
@@ -464,7 +458,6 @@ export const VfxDirector = React.memo(function VfxDirector() {
               radius={localProfile.r(vesselLiquidSurfaceY(vessel))}
               mouthRadius={localProfile.mouthR}
               color={sampled.bubblesColor || '#ffffff'}
-              reactionGasRate={effectiveBubbleRate}
               reactionPrecipitateActive={effectivePrecipitate}
               reactionPrecipitateSubstance={vessel.precipitateSubstance || sampled.precipitateSubstance || activeRecipe.precipitate?.substance}
             /></VesselEffectsFrame>

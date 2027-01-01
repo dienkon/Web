@@ -1,6 +1,9 @@
 import type { VesselState } from '../types/chemistry';
 import { GAS_FUME_TABLE } from './catalog/gasTable';
 import { DEFAULT_LAB_ENVIRONMENT } from '../science/labEnvironment';
+import { sealedGasPressure } from '../engine/headspacePressure';
+import { isSodiumWaterReaction } from '../science/sodiumWater';
+import type { ActiveKineticsState } from '../store/useAppStore';
 
 /** PV=nRT display proxy, capped packets rather than a physical bubble count. */
 export function gasVolumeRateMl_s(mol_s: number, temperature_c: number, pressure_atm: number) {
@@ -13,11 +16,23 @@ export function gasPacketRate(mol_s: number, temperature_c: number, pressure_atm
   return Math.min(limit, gasVolumeRateMl_s(mol_s, temperature_c, pressure_atm) / packet_ml);
 }
 
+/** Read the current chemistry receipt at the physics tick, independently of
+ * React's much coarser mount/progress buckets. Instant contact effects spend
+ * their finite visual pulse without adding a second gas source. */
+export function reactionBubbleRate(v: VesselState, kinetics?: Pick<ActiveKineticsState,
+  'reactionId' | 'contactGas_mol' | 'progress' | 'duration'>) {
+  if (v.isShattered || !(v.volume_ml > 0) || isSodiumWaterReaction(kinetics?.reactionId)) return 0;
+  let generated = 0;
+  const rates = v.gasFlux?.generated_mol_s;
+  if (rates) for (const key in rates) if (Number.isFinite(rates[key]) && rates[key] > 0) generated += rates[key];
+  if (!v.isSealed && kinetics?.contactGas_mol && kinetics.duration > 0 && kinetics.progress < 1)
+    generated = Math.max(generated, kinetics.contactGas_mol / kinetics.duration);
+  return generated > 0 ? gasPacketRate(generated, v.temperature_c, sealedGasPressure(v)) : 0;
+}
+
 export function gasVisualState(v: VesselState) {
   const env = { ...DEFAULT_LAB_ENVIRONMENT, ...v.environment, ...v.effectsEnvironment };
-  const generated = Object.values(v.gasFlux?.generated_mol_s ?? {}).reduce((sum, rate) => sum + (Number.isFinite(rate) ? Math.max(0, rate) : 0), 0);
-  const bubbleRate = !v.isShattered && v.volume_ml > 0
-    ? gasPacketRate(generated, v.temperature_c, env.pressure_atm) : 0;
+  const bubbleRate = reactionBubbleRate(v);
   const visibleMap = new Map<string, { formula: string; mol_s: number; color: string; molarMass: number }>();
   for (const [rawFormula, rate] of Object.entries(v.gasFlux?.escaped_mol_s ?? {})) {
     const mol_s = !v.isShattered && !v.isSealed && Number.isFinite(rate) ? Math.max(0, rate) : 0;

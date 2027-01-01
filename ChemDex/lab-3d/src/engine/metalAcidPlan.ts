@@ -15,8 +15,8 @@ const PROGRAMS = ['mg_hcl', 'zn_hcl', 'fe_hcl'];
  * receiving this non-oxidizing-acid model. */
 export function planMetalAcid(vessel: VesselState, language: Language) {
   if (vessel.isShattered || !(vessel.volume_ml > 0)) return null;
-  const acid = vessel.contents.find(item => availableReagent(item, 'HCl', 'aq'));
-  if (!acid || identifySpecies(acid.formula).concentration === 'concentrated') return null;
+  const acids = vessel.contents.filter(item => availableReagent(item, 'HCl', 'aq'));
+  if (!acids.length || acids.some(c => identifySpecies(c.formula).concentration === 'concentrated')) return null;
   for (const id of PROGRAMS) {
     const program = getProgramById(id);
     if (!program) continue;
@@ -45,13 +45,24 @@ export function planMetalAcid(vessel: VesselState, language: Language) {
   return null;
 }
 
-export function metalAcidMaximumExtent(kinetics: ActiveKineticsState): number {
+/** Match the ledger across multiple doses, stock shapes and grade aliases.
+ * Keep the inventory fixed across the four stages of each RK4 substep. */
+function metalAcidInventory(kinetics: ActiveKineticsState) {
   const metal = kinetics.program?.chemistry.species.find(item => item.role === 'reactant' && item.phase === 's');
   const contents = kinetics.initialVesselBaseline?.contents;
-  if (!metal || !contents) return 0;
-  const solid = contents.find(item => availableReagent(item, metal.formula, 's'));
-  const acid = contents.find(item => availableReagent(item, 'HCl', 'aq'));
-  return Math.max(0, Math.min(solid?.moles ?? 0, (acid?.moles ?? 0) / 2));
+  if (!metal || !contents) return null;
+  let moles = 0, mass_g = 0, acidMoles = 0;
+  for (const row of contents) {
+    if (availableReagent(row, metal.formula, 's')) {
+      moles += row.moles;
+      mass_g += row.mass_g;
+    } else if (availableReagent(row, 'HCl', 'aq')) acidMoles += row.moles;
+  }
+  return { metal: metal.formula, moles, mass_g, acidMoles, extent: Math.min(moles, acidMoles / 2) };
+}
+
+export function metalAcidMaximumExtent(kinetics: ActiveKineticsState): number {
+  return metalAcidInventory(kinetics)?.extent ?? 0;
 }
 
 /** Qualitative surface model, NOT a fitted kinetic law. The existing program
@@ -65,23 +76,23 @@ export function metalAcidMaximumExtent(kinetics: ActiveKineticsState): number {
  */
 export function metalAcidProgressRate(kinetics: ActiveKineticsState, current: VesselState,
   stirred = false, progress = kinetics.progress, contactFraction = reactionStockContactFraction(kinetics.program, current)): number {
+  return progressRate(kinetics, current, stirred, progress, contactFraction, metalAcidInventory(kinetics));
+}
+
+function progressRate(kinetics: ActiveKineticsState, current: VesselState, stirred: boolean, progress: number,
+  contactFraction: number, solid: ReturnType<typeof metalAcidInventory>): number {
   if (kinetics.rateModel !== 'metal_hcl' || !kinetics.program || !kinetics.initialVesselBaseline
     || !(kinetics.program.chemistry.kinetics.halfTime_s > 0) || !(current.volume_ml > 0) || !Number.isFinite(current.temperature_c)
     || !Number.isFinite(progress) || current.isShattered || progress >= 1) return 0;
-  const metal = kinetics.program.chemistry.species.find(item => item.role === 'reactant' && item.phase === 's')!;
-  const baseline = kinetics.initialVesselBaseline;
-  const solid = baseline.contents.find(item => availableReagent(item, metal.formula, 's'));
-  const acid = baseline.contents.find(item => availableReagent(item, 'HCl', 'aq'));
-  if (!solid || !acid || !(solid.moles > 0)) return 0;
-  const extent = Math.min(solid.moles, acid.moles / 2);
-  if (!(extent > 0)) return 0;
+  if (!solid || !(solid.extent > 0)) return 0;
+  const { extent } = solid;
   const p = reactionReplayProgress(kinetics, progress);
   const referenceMoles = kinetics.surfaceReferenceMoles ?? solid.moles;
   const referenceMass = kinetics.surfaceReferenceMass_g ?? solid.mass_g;
   const remainingFraction = Math.max(0, (solid.moles - extent * p) / referenceMoles);
-  const acidConcentration = Math.max(0, acid.moles - 2 * extent * p) / (current.volume_ml / 1000);
+  const acidConcentration = Math.max(0, solid.acidMoles - 2 * extent * p) / (current.volume_ml / 1000);
   const massFactor = Math.cbrt(0.1 / Math.max(1e-12, referenceMass));
-  const areaFactor = metal.formula === 'Mg' ? (remainingFraction > 0 ? 1 : 0) : remainingFraction ** (2 / 3);
+  const areaFactor = solid.metal === 'Mg' ? (remainingFraction > 0 ? 1 : 0) : remainingFraction ** (2 / 3);
   const temperatureFactor = Math.max(0.05, Math.min(16, 2 ** ((current.temperature_c - 25) / 10)));
   const grinding = current.isPulverized ? 5 : 1;
   const stirring = stirred ? 1 + (kinetics.program.chemistry.kinetics?.stirSensitivity ?? 0.5) : 1;
@@ -96,7 +107,8 @@ export function advanceMetalAcidProgress(kinetics: ActiveKineticsState, current:
   let p = Number.isFinite(kinetics.progress) ? Math.max(0, Math.min(1, kinetics.progress)) : 0;
   if (!Number.isFinite(dt) || dt <= 0) return p;
   const steps = Math.min(200, Math.max(1, Math.ceil(dt / 0.025))), h = dt / steps;
-  const rate = (value: number) => metalAcidProgressRate(kinetics, current, stirred, value, contactFraction);
+  const inventory = metalAcidInventory(kinetics);
+  const rate = (value: number) => progressRate(kinetics, current, stirred, value, contactFraction, inventory);
   for (let i = 0; i < steps && p < 1; i++) {
     const a = rate(p), b = rate(p + h * a / 2), c = rate(p + h * b / 2), d = rate(p + h * c);
     p = Math.min(1, p + h * (a + 2 * b + 2 * c + d) / 6);

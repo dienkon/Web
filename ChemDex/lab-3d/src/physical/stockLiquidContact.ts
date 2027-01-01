@@ -156,9 +156,11 @@ export function stockLiquidContactFraction(vessel: VesselState, formula: string,
         wetFraction: area > 0 ? Math.max(0, Math.min(1, wet / area)) : 0, wetArea: Math.max(0, Math.min(area, wet)), totalArea: area });
     }
   } else {
-    const stock = findChemical(formula), chemical = stock.type === 'solid' ? stock : findChemical(`${formula} (s)`);
+    // A program supplies the molecular formula, the stock row supplies the shape.
+    const stockFormula = rows[0].formula;
+    const stock = findChemical(stockFormula), chemical = stock.type === 'solid' ? stock : findChemical(`${formula} (s)`);
     if (chemical.type !== 'solid' || !(chemical.density! > 0)) return 1;
-    const morphology = vessel.isPulverized ? 'POWDER' : getSolidMorphology(formula), volume = solidSceneVolume(vessel, mass / chemical.density!);
+    const morphology = vessel.isPulverized ? 'POWDER' : getSolidMorphology(stockFormula), volume = solidSceneVolume(vessel, mass / chemical.density!);
     if (morphology === 'POWDER') {
       const key = `${vessel.type}:${volume}`;
       let samples = powderSurfaces.get(key);
@@ -172,9 +174,9 @@ export function stockLiquidContactFraction(vessel: VesselState, formula: string,
     } else {
       const initial = rows.reduce((sum, row) => sum + Math.max(row.mass_g, row.initialMass_g
         ?? (row.initialMoles !== undefined ? row.initialMoles * chemical.molarMass : row.mass_g)), 0);
-      const layout = createStockSolidLayout(vessel.type, morphology, stockGeometry(formula), volume,
+      const layout = createStockSolidLayout(vessel.type, morphology, stockGeometry(stockFormula), volume,
         solidSceneVolume(vessel, initial / chemical.density!), interior.floorY, !vessel.isSealed);
-      const surface = stockSurfacePoints(formula, false);
+      const surface = stockSurfacePoints(stockFormula, false);
       for (const piece of layout.pieces) append(surface.points, surface.area, piece.matrix);
     }
   }

@@ -39,7 +39,7 @@ export const GAS_EVOLUTION_PROGRAMS: ReactionProgram[] = [
       after: {
         liquidColor: '#ffffff',
         liquidOpacity: 0.95,
-        turbidity: 0.05,
+        turbidity: 0,
         solidsRemaining: [{ formula: 'CaCO3', mass_g: 'fromLedger', morphologyChange: 'rounded_chips' }],
         gasesOffgassed: [{ species: 'CO2', mol: 'fromLedger', escaped: true }]
       }
@@ -465,7 +465,7 @@ export const GAS_EVOLUTION_PROGRAMS: ReactionProgram[] = [
       after: {
         liquidColor: '#ffffff',
         liquidOpacity: 0.95,
-        turbidity: 0.15,
+        turbidity: 0,
         solidsRemaining: [{ formula: 'MnO2', mass_g: 'fromLedger' }],
         gasesOffgassed: [{ species: 'O2', mol: 'fromLedger', escaped: true }]
       }

@@ -146,6 +146,29 @@ export class StockWorld {
     return radius > 0 ? RAPIER.ColliderDesc.cylinder(halfHeight * S, radius * S)
       .setTranslation(0, (high - halfHeight) * S, 0) : null;
   }
+  /** A tiny shrinking hull can slip into the joint between the base bevel
+   * and a wall wedge. Resolve only penetration of a stationary flat inner
+   * floor, within its footprint and above the outside of the glass. */
+  private supportSmallGrain(g: Grain) {
+    if (g.escaped || g.carried || g.body.isKinematic() || g.pose.scale_m > 0.002
+      || g.group.wire || g.group.convexParts?.length) return;
+    const cup = this.containers.get(g.owner), points = cup?.input.cavity?.points;
+    if (!cup || !points || points.length < 2 || points[0][1] !== points[1][1] || !(points[1][0] > 0)) return;
+    const q = cup.body.rotation();
+    if (Math.abs(q.x) + Math.abs(q.z) > 1e-6) return;
+    const origin = cup.body.translation(), center = g.body.translation();
+    const height = (center.y - origin.y) / S, floor = points[1][1];
+    if (height < cup.min || height > floor + 0.003 ||
+        Math.hypot(center.x - origin.x, center.z - origin.z) > points[1][0] * S) return;
+    const rotation = g.body.rotation();
+    const bottom = height + grainMinExtentAlong(g, { ...g.pose,
+      rotation: [rotation.x, rotation.y, rotation.z, rotation.w] }, new Vector3(0, 1, 0));
+    const overlap = floor - bottom;
+    if (overlap <= 0.00002) return;
+    g.body.setTranslation({ x: center.x, y: center.y + overlap * S, z: center.z }, true);
+    const velocity = g.body.linvel();
+    if (velocity.y < 0) g.body.setLinvel({ x: velocity.x, y: 0, z: velocity.z }, true);
+  }
   private wireShapes(group: StockGroupInput, coreScale: number, coatingVolume_m3: number) {
     const wire = group.wire;
     if (!wire || wire.points.length < 2 || !(wire.radius > 0)) return null;
@@ -272,12 +295,16 @@ export class StockWorld {
       const coreVolume = mass_g / 1000 / group.density_kg_m3;
       const volume_m3 = coreVolume + coating.volume_ml * 1e-6;
       const newRadius = Math.cbrt(volume_m3 * 3 / (4 * Math.PI));
-      const oldRadius = Math.cbrt(g.volume_m3 * 3 / (4 * Math.PI));
+      // Compare with the collider actually installed. Small ledger changes
+      // accumulate even when each frame shrinks the grain by less than 5 µm.
+      const oldRadius = Math.cbrt(g.hullVolume_m3 * 3 / (4 * Math.PI));
       const collider = g.colliders[0];
       if (Math.abs(newRadius - oldRadius) > 0.000005) {
         const desc = RAPIER.ColliderDesc.ball(newRadius * S);
         collider.setShape(desc.shape);
         g.collisionShapes = [{ desc, weight: 1 }];
+        g.hullVolume_m3 = volume_m3;
+        g.body.wakeUp();
       }
       collider.setMass((mass_g + coating.mass_g) / 1000);
       g.body.recomputeMassPropertiesFromColliders();
@@ -560,6 +587,7 @@ export class StockWorld {
         this.world.step();
       }
       this.world.timestep = DT;
+      if (sweep < 1e-7) for (const g of this.grains.values()) this.supportSmallGrain(g);
       // Momentum balance includes friction, pressure/drag and all internal
       // grain contacts. Unlike a last solver-substep manifold impulse, this
       // is the complete reaction impulse over the fixed physical step.

@@ -96,6 +96,45 @@ describe('finite stock contacts, independent of drawing', () => {
       new Vector3().fromBufferAttribute(vertices, i).multiplyScalar(g.scale_m).applyQuaternion(new Quaternion(...g.rotation)).y + g.position_m[1])));
     expect(lowest).toBeGreaterThanOrEqual(floor - 0.00005);
   });
+  it('keeps a shrinking zinc grain on the wet side of the beaker floor bevel', async () => {
+    // Pose captured in Chrome after the grain lost contact at 98.7% conversion.
+    const r = await create(), mass_g = 0.0012579265555724228;
+    const v = { id: 'zinc', type: 'beaker', capacity_ml: 100, position: [-2, -0.175, 0],
+      volume_ml: 55, mass_g: 55 + mass_g, contents: [
+        { formula: 'Zn', phase: 's', mass_g, moles: mass_g / 65.38 },
+        { formula: 'H2O', phase: 'l', mass_g: 55, moles: 55 / 18.015 },
+      ] } as VesselState;
+    const cup = stockContainer(v, false)!;
+    cup.groups[0].seed = [{ position_m: [-0.092202473, -0.040806637, 0.011730659],
+      rotation: [0.100066192, -0.067596257, 0.840672076, -0.5279091] }];
+    r.sync({ ...empty, containers: [cup] });
+    for (let i = 0; i < 15; i++) r.advance(1 / 30, false);
+    const pose = r.snapshot().grains[0].pose;
+    const floor = cup.position_m[1] + cup.cavity!.points[1][1];
+    expect(pose.position_m[1]).toBeGreaterThan(floor);
+    expect(pose.position_m[1]).toBeLessThan(floor + 0.001);
+    expect(pose.mass_g).toBeCloseTo(mass_g, 12);
+  });
+  it('settles a dissolving grain as sub-tolerance radius changes accumulate', async () => {
+    const r = await create(), v = { id: 'powder', type: 'beaker', capacity_ml: 100, position: [0, -0.135, 0],
+      volume_ml: 0, mass_g: 1, contents: [{ formula: 'CaCO3', phase: 's', mass_g: 1, moles: 1 / 100.086 }] } as VesselState;
+    const cup = stockContainer(v, false)!, group = cup.groups[0];
+    expect(group.powder).toBe(true);
+    group.seed = [group.seed[0]];
+    const setRadius = (mm: number) => {
+      group.mass_g = 4 * Math.PI / 3 * (mm / 1000) ** 3 * group.density_kg_m3 * 1000;
+      r.sync({ ...empty, containers: [cup] });
+    };
+    setRadius(1.5);
+    for (let i = 0; i < 90; i++) r.advance(1 / 30, false);
+    const height = () => r.snapshot().grains[0].pose.position_m[1];
+    const initial = height();
+    for (let i = 1; i <= 100; i++) {
+      setRadius(1.5 - i * 0.003);
+      r.advance(1 / 60, false);
+    }
+    expect((initial - height()) * 1000).toBeCloseTo(0.30, 1);
+  });
   it('closes the powder bed mesh around its finite packed volume', () => {
     for (const type of ['beaker', 'flask', 'test_tube']) {
       const geometry = createPowderContactGeometry(type, 0.05, [{ x: -0.2, y: -0.85, z: 0, radius: 0.04 }, { x: 0.25, y: -0.85, z: 0.1, radius: 0.04 }])!;

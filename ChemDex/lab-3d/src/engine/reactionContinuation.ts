@@ -6,6 +6,7 @@ import { sameMolecularFormula } from '../science/speciesIdentity';
 import { withLegacyPrecipitateOrigins } from '../science/precipitateInventory';
 import { copperAmmoniaInventory } from '../science/copperAmmoniaEquilibrium';
 import { landoltInventory } from '../science/landoltClock';
+import { solidReactantTotals } from './reactionInflowContinuation';
 
 export function continueReactionAfterOutflow(kinetics: ActiveKineticsState | undefined,
   remaining: VesselState, language: Language): ActiveKineticsState | null {
@@ -26,9 +27,7 @@ export function continueReactionAfterOutflow(kinetics: ActiveKineticsState | und
   } else if (kinetics.program!.chemistry.species.filter(s => s.role === 'reactant').some(s =>
     !baseline.contents.some(c => sameMolecularFormula(c.formula, s.formula) && (!c.phase || c.phase === s.phase)
       && (!c.location || c.location === 'bulk') && c.moles > 1e-12))) return null;
-  const metal = kinetics.program?.chemistry.species.find(s => s.role === 'reactant' && s.phase === 's');
-  const originalSolid = metal && kinetics.initialVesselBaseline.contents.find(c =>
-    sameMolecularFormula(c.formula, metal.formula) && c.phase === 's');
+  const originalSolid = solidReactantTotals(kinetics.initialVesselBaseline.contents, kinetics);
   return { ...kinetics, materialStages, initialVesselBaseline: baseline,
     ...(kinetics.program?.id === 'iodine_clock' ? { progress: 0 } : {}),
     replayProgressBase: kinetics.progress, targetPrecipitateMass_g: undefined,

@@ -92,6 +92,17 @@ export function advanceReaction(kinetics: ActiveKineticsState, vessel: VesselSta
   let contactTime = dt * mixingFactor;
   if (vessel.id !== 'auto_receiver' && !vessel.studioProgramId && !vessel.ironCopperPractice && !vessel.id.startsWith('lesson_vessel_')) {
     switch (kinetics.program?.id) {
+      case 'caco3_hcl': {
+        // Relative contact area only. Half-time in the program represents
+        // ordinary powder. Chips expose less surface per unit mass.
+        let mass = 0, chips = 0;
+        for (const row of vessel.contents) if (availableReagent(row, 'CaCO3', 's')) {
+          mass += row.mass_g;
+          if (row.formula.includes('(chips)')) chips += row.mass_g;
+        }
+        if (mass > 0) contactTime *= vessel.isPulverized ? 1.5 : 1 - 0.65 * chips / mass;
+        break;
+      }
       case 'fe_cuso4': case 'fe_cucl2': contactTime /= 4; break;
       case 'cu_agno3': contactTime /= 9; break;
       case 'al_cuso4': case 'zn_cuso4': contactTime /= 3; break;

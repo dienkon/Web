@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { planMetalAcid, metalAcidProgressRate, advanceMetalAcidProgress } from '../src/engine/metalAcidPlan';
+import { planMetalAcid, metalAcidProgressRate, advanceMetalAcidProgress, metalAcidMaximumExtent } from '../src/engine/metalAcidPlan';
 import { stockLiquidAliquot } from '../src/engine/stockAddition';
 import { findChemical } from '../src/data/chemicals';
 import { applyProgramWithThermalSinks } from '../src/engine/thermalLedger';
@@ -27,6 +27,20 @@ function specimen(metal = 'Zn', mass_g = 0.1, acidMoles = 0.05): VesselState {
 const moles = (vessel: VesselState, formula: string) => vessel.contents.filter(item => item.formula === formula).reduce((sum, item) => sum + item.moles, 0);
 
 describe('Metal/HCl inventory advances with reaction extent', () => {
+  it('uses the same finite amount for split stock rows and ignores retained filter cake', () => {
+    const input = specimen();
+    const split = {...input, contents: input.contents.flatMap(c => {
+      if (c.formula === 'H2O') return [c];
+      const half = {...c, mass_g:c.mass_g/2, moles:c.moles/2};
+      return [half, {...half, formula:c.formula === 'Zn' ? 'Zn (granules)' : 'HCl (dil)'}];
+    })};
+    split.contents.push({...input.contents.at(-1)!,location:'filter'});
+    const single = planMetalAcid(input,'vi')!.kinetics, combined = planMetalAcid(split,'vi')!.kinetics;
+    expect(metalAcidMaximumExtent(combined)).toBeCloseTo(metalAcidMaximumExtent(single),12);
+    expect(advanceMetalAcidProgress(combined,split,1,false,1)).toBeCloseTo(advanceMetalAcidProgress(single,input,1,false,1),12);
+    split.contents[1].formula = 'HCl (conc)';
+    expect(planMetalAcid(split,'vi')).toBeNull();
+  });
   for (const metal of ['Mg', 'Zn', 'Fe']) it(`keeps ${metal} and acid present until time advances, then produces the stoichiometric H2 amount`, () => {
     const input = specimen(metal), plan = planMetalAcid(input, 'vi')!;
     expect(plan.kinetics.rateModel).toBe('metal_hcl');

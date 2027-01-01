@@ -70,7 +70,8 @@ export function formatTemperature(value_c: number, unit: 'C' | 'F' | 'K' = 'C'):
 
 export function formatPH(value: number): string {
   if (!Number.isFinite(value)) return '---';
-  return value.toFixed(2);
+  const text = value.toFixed(2);
+  return text === '-0.00' ? '0.00' : text;
 }
 
 export function formatMass(value_g: number, unit: 'g' | 'mg' | 'kg' = 'g'): string {

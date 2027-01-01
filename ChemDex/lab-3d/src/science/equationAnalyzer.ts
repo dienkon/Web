@@ -618,8 +618,15 @@ export function analyzeChemicalEquation(
   let classification_en = 'Chemical Reaction';
   if (isRedox) {
     if (reactants.length === 1 && products.length > 1) {
-      classification_vi = 'Phản ứng nhiệt phân oxi hóa – khử';
-      classification_en = 'Redox Thermal Decomposition';
+      // Stoichiometry alone cannot establish heat as the trigger. In
+      // peroxide, oxygen at -1 both oxidizes to 0 and reduces to -2.
+      const disproportionation = redoxSteps.some(ox => ox.role === 'oxidation' &&
+        redoxSteps.some(red => red.role === 'reduction' && red.element === ox.element && red.fromOx === ox.fromOx));
+      const heat = /t°|nhiệt|đun nóng|heat|Δ|\d\s*°C/i.test(extractedCondition ?? '');
+      classification_vi = disproportionation ? 'Phản ứng tự oxi hóa – khử'
+        : heat ? 'Phản ứng nhiệt phân oxi hóa – khử' : 'Phản ứng phân hủy oxi hóa – khử';
+      classification_en = disproportionation ? 'Disproportionation'
+        : heat ? 'Redox Thermal Decomposition' : 'Redox Decomposition';
     } else {
       classification_vi = 'Phản ứng oxi hóa – khử';
       classification_en = 'Redox Reaction';

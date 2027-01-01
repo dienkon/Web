@@ -136,13 +136,15 @@ describe('Phase B — Solid Persistence & Stoichiometric Consumption (§4.7, §1
     // Only 0.005 mol CaCO3 is consumed by this acid dose.
     await store.mixSubstances(flaskId, 'HCl', 10);
 
+    expect(useAppStore.getState().vessels[flaskId].contents.find(c => c.formula === 'CaCO3')!.moles).toBe(nInitial);
+    for (let i = 0; i < 600 && useAppStore.getState().activeKinetics[flaskId]; i++) store.tickSimulation(.1);
+    expect(useAppStore.getState().activeKinetics[flaskId]).toBeUndefined();
     flask = useAppStore.getState().vessels[flaskId];
-    const remainingCaCO3 = flask.contents?.find(c => c.formula === 'CaCO3');
-    expect(remainingCaCO3).toBeDefined();
-
-    // The solid was NOT 100% wiped out; stoichiometric amount persists!
-    expect(remainingCaCO3!.moles).toBeCloseTo(nInitial - 0.005, 10);
-    expect(remainingCaCO3!.moles).toBeLessThan(0.020);
+    expect(flask.escapedGas_g?.CO2).toBeCloseTo(.005 * 44.009, 9);
+    // Calcite may repartition between solid and dissolved rows after HCl runs out.
+    const remaining = flask.contents.filter(c => c.formula === 'CaCO3');
+    expect(remaining.reduce((sum, c) => sum + c.moles, 0)).toBeCloseTo(nInitial - 0.005, 10);
+    expect(remaining.filter(c => c.phase === 's').reduce((sum, c) => sum + c.moles, 0)).toBeGreaterThan(0.0149);
     expect(flask.substances).toContain('CaCO3');
   });
 });

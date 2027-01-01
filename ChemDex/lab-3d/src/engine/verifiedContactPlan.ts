@@ -1,4 +1,5 @@
 import { identifySpecies } from '../science/speciesIdentity';
+import { availableInBulk, availableReagent } from '../science/reagentAvailability';
 import { programInputs, residualContact } from './residualContact';
 import { benchCandidates, benchReady } from './benchPrograms';
 import { manualCandidate } from './manualChemistry';
@@ -73,6 +74,21 @@ export function glucoseCopperProgram(vessel: VesselState) {
 /** Heat/catalyst-driven chemistry must enter a progressive ledger before the
  * instantaneous native solver consumes all reagents at once. */
 export function planConditionedContact(vessel: VesselState, language: Language, isHeated: boolean) {
+  // Keep the native multi-reaction solver for dissolved carbonate and
+  // competing reagents. A finite chalk dose erodes at its wetted surface.
+  if (vessel.volume_ml > 0 && !vessel.isShattered &&
+    vessel.contents.some(c => availableReagent(c, 'CaCO3', 's')) &&
+    vessel.contents.some(c => availableReagent(c, 'HCl', 'aq')) &&
+    vessel.contents.every(c => !availableInBulk(c) || availableReagent(c, 'CaCO3', 's')
+      || ['HCl', 'H2O', 'CaCl2', 'NaCl', 'KCl', 'CO2'].includes(identifySpecies(c.formula).formula))) {
+    const program = getProgramById('caco3_hcl');
+    const plan = program && planKnownContact(program, vessel, language);
+    if (plan) {
+      // Preserve the manual journal/controller id while using the shared ledger.
+      plan.mixResult.reaction_id = plan.kinetics.reactionId = 'caco3_hcl_gas';
+      return plan;
+    }
+  }
   const manual = manualCandidate(vessel);
   if (manual) {
     const plan = planKnownContact(manual,vessel,language);

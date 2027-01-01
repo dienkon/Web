@@ -256,7 +256,9 @@ export function shadeSpatialLiquid(shader: THREE.WebGLProgramParametersWithUnifo
     vec4 suspension = suspendedOptics(${position});
     float absorption = localAppearance.a;
     localAppearance.a = suspension.a;
-    float clearAlpha = ${surface ? '0.18' : '0.12'} + absorption * 0.65;
+    // The free surface is blended over the liquid shell and glass base.
+    // Keep a low normal-incidence floor so submerged solids remain visible.
+    float clearAlpha = ${surface ? '0.085' : '0.055'} + absorption * 0.72;
     float localAlpha = mix(clearAlpha, 0.96, localAppearance.a);
     // Scattered light traverses some of the remaining blue solution. Estimate
     // a half path in linear RGB. Only the particulate contribution is filtered.

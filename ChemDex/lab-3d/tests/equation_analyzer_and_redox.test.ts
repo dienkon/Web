@@ -11,6 +11,14 @@ import { ChemicalEquationCard, ChemicalFormula } from '../src/components/Chemica
 import type { VesselState } from '../src/types/chemistry';
 
 describe('Chemical Equation Analyzer, Ionic Derivation & Redox Electron Balance', () => {
+  it('distinguishes peroxide disproportionation from thermal decomposition', () => {
+    const peroxide = analyzeChemicalEquation('2H2O2(aq) -> 2H2O(l) + O2(g)', undefined, 'MnO2');
+    expect(peroxide.classification_vi).toBe('Phản ứng tự oxi hóa – khử');
+    expect(peroxide.classification_en).toBe('Disproportionation');
+    const chlorate = '2KClO3(s) -> 2KCl(s) + 3O2(g)';
+    expect(analyzeChemicalEquation(chlorate).classification_en).toBe('Redox Decomposition');
+    expect(analyzeChemicalEquation(chlorate, undefined, 't°').classification_en).toBe('Redox Thermal Decomposition');
+  });
   it('tokenizes subscripts, superscripts, hydrates, and complex ions while preserving ASCII text', () => {
     const hydrate = tokenizeChemicalFormula('CuSO4·5H2O');
     expect(hydrate.segments.some(s => s.kind === 'sub' && s.value === '4')).toBe(true);

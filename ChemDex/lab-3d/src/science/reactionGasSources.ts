@@ -26,6 +26,9 @@ type SurfaceSample = StockSurfaceSample;
 const meshes = new Map<string, { geometry: THREE.BufferGeometry; samples: SurfaceSample[] }>();
 const powderSurfaces = new Map<string, SurfaceSample[]>();
 const surfaceSamples = (geometry: THREE.BufferGeometry) => sampleGeometrySurface(geometry, 32);
+// Scratch coordinates never escape the synchronous sampling pass.
+const point = new THREE.Vector3(), normal = new THREE.Vector3(), outside = new THREE.Vector3();
+const normalMatrix = new THREE.Matrix3(), scaleVector = new THREE.Vector3();
 
 function stockMesh(formula: string, morphology: ReturnType<typeof getSolidMorphology>) {
   const key = `${morphology}:${formula}`;
@@ -61,15 +64,16 @@ export function reactionGasSources(vessel: VesselState, program?: ReactionProgra
   }
   const sources: ReactionGasSource[] = [];
   const append = (samples: SurfaceSample[], matrix: THREE.Matrix4) => {
-    const normalMatrix = new THREE.Matrix3().getNormalMatrix(matrix);
-    const scale = new THREE.Vector3().setFromMatrixScale(matrix).x;
+    normalMatrix.getNormalMatrix(matrix);
+    const scale = scaleVector.setFromMatrixScale(matrix).x;
     for (const sample of samples) {
-      const point = sample.point.clone().applyMatrix4(matrix), normal = sample.normal.clone().applyMatrix3(normalMatrix).normalize();
-      if (![point.x, point.y, point.z].every(Number.isFinite) || point.y <= interior.floorY + 1e-5
+      point.copy(sample.point).applyMatrix4(matrix);
+      if (!Number.isFinite(point.lengthSq()) || point.y <= interior.floorY + 1e-5
         || point.y >= interior.topY || Math.hypot(point.x, point.z) >= contourRadius(interior.points, point.y) - 1e-5
         || pointPlaneDepth(point, surfaceY, frame.surfacePlane) <= 0.002) continue;
       // A face pressed into the supporting glass is not a wetted interface.
-      const outside = point.clone().addScaledVector(normal, 0.002);
+      normal.copy(sample.normal).applyMatrix3(normalMatrix).normalize();
+      outside.copy(point).addScaledVector(normal, 0.002);
       if (outside.y <= interior.floorY || Math.hypot(outside.x, outside.z) >= contourRadius(interior.points, outside.y)) continue;
       sources.push({ point: point.toArray() as [number, number, number], radius: 0,
         weight: sample.area * scale * scale, normal: normal.toArray() as [number, number, number] });
@@ -87,21 +91,25 @@ export function reactionGasSources(vessel: VesselState, program?: ReactionProgra
     if (!rows.length && receipt) rows = receipt.contents.filter(row => sameMolecularFormula(row.formula, formula));
     const mass = rows.reduce((sum, row) => sum + row.mass_g, 0);
     if (!(mass > 0)) continue;
-    const stock = findChemical(formula), chemical = stock?.type === 'solid' ? stock : findChemical(`${formula} (s)`);
+    // Chemical identity drops the stock label. Geometry must retain it:
+    // an iron nail and a pile of iron filings share the same equation.
+    const stockFormula = rows[0].formula;
+    const stock = findChemical(stockFormula), chemical = stock?.type === 'solid' ? stock : findChemical(`${formula} (s)`);
     const declared = program?.chemistry.species.find(item => sameMolecularFormula(item.formula, formula));
     const density = chemical?.type === 'solid' ? chemical.density : declared?.density_g_ml;
     if (!(density! > 0)) continue;
-    const morphology = vessel.isPulverized ? 'POWDER' : getSolidMorphology(formula);
+    const morphology = vessel.isPulverized ? 'POWDER' : getSolidMorphology(stockFormula);
     const poses = sourceVessel.stockMotion?.grains.filter(p => p.mass_g > 0 && sameMolecularFormula(p.formula, formula)) ?? [];
     const represented = poses.reduce((sum, p) => sum + p.mass_g, 0);
     if (represented > 0) {
-      const mesh = stockMesh(formula, morphology === 'POWDER' ? 'PELLET' : morphology);
       for (const pose of poses) {
+        const shape = pose.powder || vessel.isPulverized ? 'POWDER' : getSolidMorphology(pose.formula);
+        const mesh = stockMesh(pose.formula, shape === 'POWDER' ? 'PELLET' : shape);
         const ratio = Math.min(1, mass / represented);
         const matrix = stockLocalMatrix(vessel, { ...pose, scale_m: pose.scale_m * Math.cbrt(ratio) }, frame.bodyMatrixWorld);
         // Powder is a coarse contact carrier; this emission envelope follows
         // its measured location, without claiming resolved microscopic sites.
-        if (morphology === 'POWDER') {
+        if (shape === 'POWDER') {
           const position = new THREE.Vector3().setFromMatrixPosition(matrix);
           const factor = Math.cbrt(solidSceneVolume(vessel, pose.mass_g * ratio / density!));
           matrix.makeScale(factor, factor, factor).setPosition(position);
@@ -124,7 +132,7 @@ export function reactionGasSources(vessel: VesselState, program?: ReactionProgra
       }
       append(samples, new THREE.Matrix4());
     } else {
-      const mesh = stockMesh(formula, morphology);
+      const mesh = stockMesh(stockFormula, morphology);
       const initial = represented > 0 ? unposedMass : rows.reduce((sum, row) => sum + Math.max(row.mass_g, row.initialMass_g
         ?? (row.initialMoles !== undefined && chemical ? row.initialMoles * chemical.molarMass : row.mass_g)), 0);
       const layout = createStockSolidLayout(vessel.type, morphology, mesh.geometry, solidSceneVolume(vessel, unposedMass / density!),

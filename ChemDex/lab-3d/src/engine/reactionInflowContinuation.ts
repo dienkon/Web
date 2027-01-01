@@ -42,7 +42,7 @@ export function isSameReactionId(a: string | undefined, b: string | undefined): 
   return na.startsWith(`${nb}_`) || nb.startsWith(`${na}_`);
 }
 
-function solidReactantTotals(contents: readonly SubstanceContent[], kinetics: ActiveKineticsState): { mass_g: number; moles: number } | null {
+export function solidReactantTotals(contents: readonly SubstanceContent[], kinetics: ActiveKineticsState): { mass_g: number; moles: number } | null {
   const solidSpecies = kinetics.program?.chemistry.species.find(s => s.role === 'reactant' && s.phase === 's');
   if (!solidSpecies) return null;
   let mass_g = 0;

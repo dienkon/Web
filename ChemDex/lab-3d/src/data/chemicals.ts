@@ -297,7 +297,7 @@ export const CHEMICAL_DATABASE: ChemicalDefinition[] = [
     name_vi: 'Oxy già đậm đặc (30%)',
     type: 'liquid',
     color: '#f8fafc',
-    molarMass: 34.015,
+    molarMass: 34.014,
     density: 1.11,
     defaultConcentration: 9.8,
     ph: 4.5,

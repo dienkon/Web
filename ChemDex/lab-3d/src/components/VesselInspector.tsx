@@ -685,7 +685,10 @@ export function VesselInspector() {
               )}
               <div className="flex items-center justify-between pt-1 border-t border-sky-200/50 text-[9.5px] text-slate-500">
                 <span>
-                  {universal.vleBasis === 'pure-water'
+                  {universal.vleBasis === 'aqueous-peroxide'
+                    ? t('H₂O₂ boiling point interpolated near 1 atm. Only water evaporates in this model.',
+                      'Nội suy điểm sôi H₂O₂ gần 1 atm. Mô hình chỉ tính nước bay hơi.')
+                    : universal.vleBasis === 'pure-water'
                     ? t('Model: Pure water IAPWS', 'Mô hình: Nước tinh khiết IAPWS')
                     : universal.vleBasis === 'ideal-dilute'
                       ? t('Model: Ideal-dilute VLE', 'Mô hình: VLE dung dịch loãng chuẩn')

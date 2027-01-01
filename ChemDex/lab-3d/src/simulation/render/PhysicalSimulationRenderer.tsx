@@ -15,6 +15,7 @@ import { physicalEffectsRuntime } from '../core/PhysicalEffectsRuntime';
 import { bubbleOpacity, withParticleOpacity } from './particleAppearance';
 import { activePrecipitateVessels, precipitateSceneBudget } from './precipitateBudget';
 import { studioProgramForReaction } from '../../engine/studioProgram';
+import { reactionBubbleRate } from '../../vfx/gasVisualState';
 import { NOOP_RAYCAST } from '../../utils/raycast';
 
 
@@ -25,7 +26,6 @@ export interface PhysicalSimulationRendererProps {
   radius: number;
   mouthRadius: number;
   color?: string;
-  reactionGasRate?: number;
   reactionPrecipitateActive?: boolean;
   reactionPrecipitateSubstance?: string;
   agitationOverride?: number; // Explicit carrier forcing for controlled specimen comparisons
@@ -38,7 +38,6 @@ export const PhysicalSimulationRenderer = React.memo(function PhysicalSimulation
   radius,
   mouthRadius,
   color = '#ffffff',
-  reactionGasRate = 0,
   reactionPrecipitateActive = false,
   reactionPrecipitateSubstance,
   agitationOverride,
@@ -112,8 +111,8 @@ export const PhysicalSimulationRenderer = React.memo(function PhysicalSimulation
   const scratchMat4 = useMemo(() => new THREE.Matrix4(), []);
   const bodyMatrix = useMemo(() => new THREE.Matrix4(), []);
   const bodyRotation = useMemo(() => new THREE.Matrix4(), []);
-  const forcing = useRef({ agitationOverride, reactionGasRate, reactionPrecipitateActive, reactionPrecipitateSubstance });
-  forcing.current = { agitationOverride, reactionGasRate, reactionPrecipitateActive, reactionPrecipitateSubstance };
+  const forcing = useRef({ agitationOverride, reactionPrecipitateActive, reactionPrecipitateSubstance });
+  forcing.current = { agitationOverride, reactionPrecipitateActive, reactionPrecipitateSubstance };
   useEffect(() => {
     if (external) return;
     return physicalEffectsRuntime.register(vesselId, dt => {
@@ -127,7 +126,7 @@ export const PhysicalSimulationRenderer = React.memo(function PhysicalSimulation
         liquidMotionAuthoritative: f.agitationOverride === undefined,
         heatPower_W: vessel.thermalHeatingPower_W ?? 0,
         agitation: f.agitationOverride === undefined ? vesselAgitation(vessel, app) : f.agitationOverride,
-        reactionGasRate: f.reactionGasRate,
+        reactionGasRate: reactionBubbleRate(vessel, app.activeKinetics[vesselId]),
         // An instant dose may already have consumed the entire solid surface.
         reactionProgram: app.activeKinetics[vesselId]?.contactGas_mol ? undefined :
           app.activeKinetics[vesselId]?.program ?? studioProgramForReaction(

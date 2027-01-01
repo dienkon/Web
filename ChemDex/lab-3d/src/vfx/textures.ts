@@ -424,9 +424,10 @@ export function getBubbleSpriteTexture(size = 128): THREE.CanvasTexture {
     const grad = ctx.createRadialGradient(center, center, 0, center, center, radius);
     grad.addColorStop(0.0, 'rgba(255, 255, 255, 0.04)');
     // A refracted dark rim remains legible against clear liquid on a pale bench.
-    grad.addColorStop(0.54, 'rgba(220, 245, 255, 0.08)');
-    grad.addColorStop(0.72, 'rgba(36, 72, 96, 0.84)');
-    grad.addColorStop(0.85, 'rgba(255, 255, 255, 0.65)');
+    grad.addColorStop(0.46, 'rgba(220, 245, 255, 0.08)');
+    grad.addColorStop(0.66, 'rgba(16, 42, 65, 0.93)');
+    grad.addColorStop(0.77, 'rgba(35, 67, 85, 0.89)');
+    grad.addColorStop(0.88, 'rgba(255, 255, 255, 0.82)');
     grad.addColorStop(0.96, 'rgba(255, 255, 255, 0.95)');
     grad.addColorStop(1.0, 'rgba(255, 255, 255, 0.0)');
 
@@ -438,7 +439,7 @@ export function getBubbleSpriteTexture(size = 128): THREE.CanvasTexture {
     // Specular highlight spot at top-left
     const spotX = center - radius * 0.38;
     const spotY = center - radius * 0.38;
-    const spotR = radius * 0.22;
+    const spotR = radius * 0.29;
     const spotGrad = ctx.createRadialGradient(spotX, spotY, 0, spotX, spotY, spotR);
     spotGrad.addColorStop(0.0, 'rgba(255, 255, 255, 0.95)');
     spotGrad.addColorStop(0.5, 'rgba(255, 255, 255, 0.45)');

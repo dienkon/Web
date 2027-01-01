@@ -624,9 +624,10 @@ export const SolidSubstanceMesh = React.memo(function SolidSubstanceMesh({
   // the shared deposit by surviving substrate mass instead of drawing it twice.
   const attachedSceneVolume = vessel ? solidSceneVolume(vessel, staticAttachments.reduce((sum, attachment) => sum
     + attachment.attachedMass_g / DEPOSIT_DENSITY_G_ML[attachment.product], 0)) : 0;
-  const powderGeometry = useMemo(() => powder && sceneVolume > 0 && vessel
+  const contactPowder = powder && vessel?.stockMotion?.grains.some(p => p.formula === substance && p.mass_g > 0) && !!density;
+  const powderGeometry = useMemo(() => powder && !contactPowder && sceneVolume > 0 && vessel
     ? createPowderPileGeometry(vessel.type, (sceneVolume + attachedSceneVolume) / 0.55, vesselRadius * 0.85) : null,
-    [powder, sceneVolume, attachedSceneVolume, vessel?.type, vesselRadius]);
+    [powder, contactPowder, sceneVolume, attachedSceneVolume, vessel?.type, vesselRadius]);
   useEffect(() => () => powderGeometry?.dispose(), [powderGeometry]);
   const chunksRef = useRef<THREE.InstancedMesh>(null);
   const clamp = useRef<THREE.Group>(null);
@@ -692,7 +693,7 @@ export const SolidSubstanceMesh = React.memo(function SolidSubstanceMesh({
 
   if (!(sceneVolume > 0)) return null;
   return <group name={`stock-solid-${substance}`}>
-    {powder && vessel?.stockMotion?.grains.some(p => p.formula === substance && p.mass_g > 0) && density
+    {contactPowder && vessel && density
       ? <ContactPowder vessel={vessel} formula={substance} mass_g={mass} density={density} color={sugar ? '#'+color.getHexString() : material.color} />
       : powder && powderGeometry ? <mesh geometry={powderGeometry} raycast={NOOP_RAYCAST} renderOrder={3}>
       <meshStandardMaterial color={color} roughness={material.roughness} metalness={material.metalness}

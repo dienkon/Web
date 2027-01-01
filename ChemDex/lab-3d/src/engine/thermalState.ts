@@ -133,14 +133,15 @@ export function applyThermalEnergy(vessel: VesselState, netEnergy: number, dt = 
   let vaporSensibleEnergy_J = 0;
   let solutionLimit: string | undefined = boundary.reason && boundary.reason !== 'unsupported-pressure'
     ? `${SOLUTION_MODEL_LIMIT}: ${boundary.reason}.` : undefined;
-  const supportedEvaporation = boundary.particle_mol > 0
+  const hasSolute = boundary.particle_mol > 0 || boundary.peroxide_g > 0;
+  const supportedEvaporation = hasSolute
     ? Math.min(availableWaterMass, Math.max(0, waterMass - boundary.minimumSupportedWater_g)) : availableWaterMass;
   if (!vessel.isSealed && availableWaterMass > 0 && boilingLatent > 0 && unconstrained > boilingPoint) {
     const sensibleToBoil = Math.max(0, boilingPoint - vessel.temperature_c) * heatCapacity;
     const initialSuperheat = Math.max(0, vessel.temperature_c - boilingPoint) * heatCapacity;
     const latentAvailable = Math.max(0, netEnergy - sensibleToBoil + initialSuperheat);
-    if (boundary.particle_mol > 0) {
-      const boiling = boilDiluteSolution({ water_g: waterMass, particle_mol: boundary.particle_mol,
+    if (hasSolute) {
+      const boiling = boilDiluteSolution({ water_g: waterMass, particle_mol: boundary.particle_mol, peroxide_g: boundary.peroxide_g,
         capacity_J_K: heatCapacity, pressure_Pa: boundary.pressure_Pa, availableHeat_J: latentAvailable,
         maxEvaporated_g: supportedEvaporation });
       if (boiling.valid) {
@@ -148,7 +149,9 @@ export function applyThermalEnergy(vessel: VesselState, netEnergy: number, dt = 
         vaporSensibleEnergy_J = boiling.vaporSensibleEnergy_J;
         temperature = boiling.temperature_c;
         outsideModel += boiling.remainingHeat_J;
-        if (boiling.limited) solutionLimit = `${SOLUTION_MODEL_LIMIT}: đã tới biên nồng độ dung dịch loãng.`;
+        if (boiling.limited) solutionLimit = boundary.peroxide_g > 0
+          ? `${SOLUTION_MODEL_LIMIT}: đã tới giới hạn 35% H₂O₂ theo khối lượng.`
+          : `${SOLUTION_MODEL_LIMIT}: đã tới biên nồng độ dung dịch loãng.`;
       } else {
         temperature = boilingPoint; outsideModel += latentAvailable;
         solutionLimit = `${SOLUTION_MODEL_LIMIT}: chưa hội tụ tích phân sôi của dung dịch.`;
