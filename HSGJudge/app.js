@@ -75,7 +75,7 @@ import {
   updateUserPresence,
   stopUserPresence,
   subscribeOnlinePresence,
-} from './firebase-client.js?v=20270101f';
+} from './firebase-client.js?v=20270101g';
 import {
   initChatDock,
   syncChatDockVisibility,
@@ -86,7 +86,7 @@ import {
   openDirectChatWithUser,
   closeChatDockPanel,
   isChatDockOpen,
-} from './chat-dock.js?v=20270101f';
+} from './chat-dock.js?v=20270101g';
 import {
   mountProblemScratchpad,
   destroyProblemScratchpad,
@@ -335,6 +335,11 @@ const state = {
     lockedByViolation: false,
     examScores: {},
     sessionCodes: {},
+    blankCodes: {},
+    submittedCodes: {},
+    probScoringRules: {},
+    isFirstRealExamForContest: true,
+    isGrading: false,
     acLockedProbs: new Set(),
     submittedProbs: new Set(),
     timerId: null,
@@ -776,7 +781,14 @@ function getAllContestsSafe() {
 
 function getActiveContestMultiplierForProblem(probCode) {
   if (state.realExam.active && state.realExam.allowedProbs.includes(probCode)) {
-    return { mode: 'real', multiplier: 10, contestId: state.realExam.examId || 'REAL_EXAM', label: 'Phòng Thi Thật ×10' };
+    const rule = state.realExam.probScoringRules?.[probCode];
+    if (rule?.tier === 'first_x10') {
+      return { mode: 'real', multiplier: 10, contestId: state.realExam.examId || 'REAL_EXAM', label: 'Thi thật Lần đầu · ×10' };
+    }
+    if (rule?.tier === 'already_ac') {
+      return { mode: 'real_repeat_ac', multiplier: 1, contestId: state.realExam.examId || 'REAL_EXAM', label: 'Thi lại · Đã AC (+0đ)' };
+    }
+    return { mode: 'real_retry', multiplier: 1, contestId: state.realExam.examId || 'REAL_EXAM', label: 'Thi lại · ×1 (Không ×10)' };
   }
   const ct = state.contestTimer;
   if (ct && ct.endAt > Date.now()) {
@@ -1649,58 +1661,61 @@ function getRealExamUsageForCurrentUser() {
 function getRealExamEligibility(examId) {
   const ex = findContestById(examId);
   if (!ex || !ex.problems?.length) {
-    return { canEnter: false, alreadyTakenExam: false, allSolvedOrUsed: false, eligibleProbs: [], blockedProbs: [], reason: 'Không tìm thấy đề thi hợp lệ.' };
-  }
-  const { usedExams, usedProbs } = getRealExamUsageForCurrentUser();
-  if (usedExams.has(examId) || ex.problems.some(p => usedProbs.has(p.code))) {
-    return {
-      canEnter: false,
-      alreadyTakenExam: true,
-      allSolvedOrUsed: false,
-      eligibleProbs: [],
-      blockedProbs: [...ex.problems],
-      reason: `Bạn đã tham gia Phòng Thi Thật cho ${ex.title} rồi! Mỗi đề thi chỉ được Thi thật 1 lần duy nhất.`,
-    };
-  }
-  const eligibleProbs = [];
-  const blockedProbs = [];
-  for (const p of ex.problems) {
-    if (isUserProblemAC(p.code) || usedProbs.has(p.code)) {
-      blockedProbs.push(p);
-    } else {
-      eligibleProbs.push(p);
-    }
-  }
-  if (!eligibleProbs.length) {
     return {
       canEnter: false,
       alreadyTakenExam: false,
-      allSolvedOrUsed: true,
-      eligibleProbs: [],
-      blockedProbs,
-      reason: `Tất cả các bài trong ${ex.title} bạn đã AC hoặc đã Thi thật trước đó — mỗi bài chỉ được Thi thật 1 lần duy nhất!`,
+      allAc: false,
+      firstX10Probs: [],
+      retryX1Probs: [],
+      alreadyAcProbs: [],
+      probRules: {},
+      reason: 'Không tìm thấy đề thi hợp lệ.',
     };
   }
+  const { usedExams, usedProbs } = getRealExamUsageForCurrentUser();
+  const alreadyTakenExam = usedExams.has(examId) || ex.problems.some(p => usedProbs.has(p.code));
+  const firstX10Probs = [];
+  const retryX1Probs = [];
+  const alreadyAcProbs = [];
+  const probRules = {};
+
+  for (const p of ex.problems) {
+    const wasAlreadyAcBefore = isUserProblemAC(p.code);
+    const wasRealUsedBefore = alreadyTakenExam || usedProbs.has(p.code);
+    if (wasAlreadyAcBefore) {
+      alreadyAcProbs.push(p);
+      probRules[p.code] = { tier: 'already_ac', multiplier: 1, wasAlreadyAcBefore: true, wasRealUsedBefore };
+    } else if (!wasRealUsedBefore) {
+      firstX10Probs.push(p);
+      probRules[p.code] = { tier: 'first_x10', multiplier: 10, wasAlreadyAcBefore: false, wasRealUsedBefore: false };
+    } else {
+      retryX1Probs.push(p);
+      probRules[p.code] = { tier: 'retry_x1', multiplier: 1, wasAlreadyAcBefore: false, wasRealUsedBefore: true };
+    }
+  }
+
   return {
     canEnter: true,
-    alreadyTakenExam: false,
-    allSolvedOrUsed: false,
-    eligibleProbs,
-    blockedProbs,
+    alreadyTakenExam,
+    allAc: alreadyAcProbs.length === ex.problems.length,
+    firstX10Probs,
+    retryX1Probs,
+    alreadyAcProbs,
+    probRules,
     reason: '',
   };
 }
 
 async function openRealExamModal(examId) {
   if (!state.user) {
-    showToast('⚠ Vui lòng đăng nhập tài khoản trước khi vào Phòng Thi Thật (×10 điểm)!', 'warn', 3000);
+    showToast('⚠ Vui lòng đăng nhập tài khoản trước khi vào Phòng Thi Thật!', 'warn', 3000);
     openAuthModal('login');
     return;
   }
   const ex = findContestById(examId);
   if (!ex || !ex.problems?.length) return;
 
-  // Refresh cloud Real Exam history before gating so clearing localStorage cannot bypass the 1-time lock!
+  // Refresh cloud Real Exam history before displaying attempt tier (First ×10 vs Retry ×1)
   if (!state.communityStats) {
     await ensureCommunityStatsLoaded(false).catch(() => {});
   }
@@ -1710,34 +1725,52 @@ async function openRealExamModal(examId) {
 
   const elig = getRealExamEligibility(examId);
   if (!elig.canEnter) {
-    showToast(`🔒 ${elig.reason}`, 'warn', 4200);
-    if (state.route.page === 'contests') renderContestsPage();
-    else if (state.route.page === 'home') renderHomePage();
+    showToast(`⚠ ${elig.reason}`, 'warn', 3200);
     return;
   }
 
   state.pendingRealExamId = examId;
-  const eligNames = elig.eligibleProbs.map(p => p.displayCode || p.alias || getProbDisplayCode(p.code) || p.code).join(', ');
-  $('realExamTargetName').textContent = `${ex.title} (${eligNames})`;
+  const allNames = ex.problems.map(p => p.displayCode || p.alias || getProbDisplayCode(p.code) || p.code).join(', ');
+  $('realExamTargetName').textContent = `${ex.title} (${allNames})`;
   const durSel = $('realExamDurationSel');
   if (durSel && ex.durationMin) {
     const optVal = String(ex.durationMin);
     if (Array.from(durSel.options).some(o => o.value === optVal)) durSel.value = optVal;
   }
-  if (elig.blockedProbs.length > 0) {
-    const blockedNames = elig.blockedProbs.map(p => p.displayCode || p.alias || getProbDisplayCode(p.code) || p.code).join(', ');
+
+  const fmtList = (arr) => arr.map(p => p.displayCode || p.alias || getProbDisplayCode(p.code) || p.code).join(', ');
+  if (elig.firstX10Probs.length > 0 && elig.alreadyAcProbs.length === 0) {
+    $('realExamRulesMsg').innerHTML = `
+      <div class="callout" style="margin:6px 0 0 0;padding:8px 11px;font-size:12.5px;border-left-color:#16a34a;background:rgba(22,163,74,0.08);">
+        <strong>⚡ LẦN ĐẦU THI THẬT — HỆ SỐ ×10 ĐIỂM XẾP HẠNG:</strong> Toàn bộ <strong>${elig.firstX10Probs.length} bài</strong> (<span class="mono">${escapeHtml(fmtList(elig.firstX10Probs))}</span>) sẽ khởi tạo <strong>code trắng</strong>, chỉ chạy thử <strong>Test Ví dụ</strong> trong giờ thi và chấm đồng loạt 20 tests/bài khi bạn bấm <em>Nộp toàn bài &amp; Chấm điểm</em>!
+      </div>`;
+  } else if (elig.firstX10Probs.length > 0 && elig.alreadyAcProbs.length > 0) {
     $('realExamRulesMsg').innerHTML = `
       <div class="callout warn" style="margin:6px 0 0 0;padding:8px 11px;font-size:12.5px;">
-        <strong>⚠ Loại trừ ${elig.blockedProbs.length} bài đã AC / đã thi thật:</strong> <span class="mono">${escapeHtml(blockedNames)}</span>.<br/>
-        Phiên Thi Thật ×10 chỉ áp dụng cho <strong>${elig.eligibleProbs.length} bài chưa hoàn thành</strong> (<span class="mono">${escapeHtml(eligNames)}</span>), mở <strong>code trắng hoàn toàn</strong> và chỉ được thi <strong>1 lần duy nhất</strong>!
+        <strong>⚡ ${elig.firstX10Probs.length} bài chưa AC được ×10 điểm:</strong> <span class="mono">${escapeHtml(fmtList(elig.firstX10Probs))}</span>.<br/>
+        <strong>✔ ${elig.alreadyAcProbs.length} bài đã AC trước đó (+0đ):</strong> <span class="mono">${escapeHtml(fmtList(elig.alreadyAcProbs))}</span> — vẫn mở code trắng để làm trọn đề thi nhưng <strong>không nhân ×10 và không cộng thêm điểm</strong>!
+      </div>`;
+  } else if (elig.retryX1Probs.length > 0) {
+    $('realExamRulesMsg').innerHTML = `
+      <div class="callout warn" style="margin:6px 0 0 0;padding:8px 11px;font-size:12.5px;">
+        <strong>🔁 LẦN THI THẬT LẠI (KHÔNG CÒN ×10):</strong> Bạn đã dùng lượt ×10 cho đề này trước đó.<br/>
+        • <strong>${elig.retryX1Probs.length} bài chưa AC</strong> (<span class="mono">${escapeHtml(fmtList(elig.retryX1Probs))}</span>): vẫn được cộng <strong>điểm thường (×1)</strong> nếu cải thiện kỷ lục.<br/>
+        ${elig.alreadyAcProbs.length ? `• <strong>${elig.alreadyAcProbs.length} bài đã AC</strong> (<span class="mono">${escapeHtml(fmtList(elig.alreadyAcProbs))}</span>): <strong>+0đ</strong> (chỉ chấm thử cuối giờ để luyện tập).` : '• Toàn bộ bài bắt đầu bằng <strong>code trắng</strong> và chấm cuối giờ giống thi thật!'}
       </div>`;
   } else {
     $('realExamRulesMsg').innerHTML = `
       <div class="callout" style="margin:6px 0 0 0;padding:8px 11px;font-size:12.5px;">
-        <strong>🔒 Lưu ý quan trọng:</strong> Toàn bộ ${elig.eligibleProbs.length} bài sẽ khởi tạo <strong>code trắng hoàn toàn</strong> (không nạp code đã lưu từ phần Luyện tập) và bạn chỉ có <strong>1 lượt Thi Thật duy nhất</strong> cho đề này!
+        <strong>✔ TẤT CẢ ${ex.problems.length} BÀI ĐÃ AC TRƯỚC ĐÓ (+0đ BXH):</strong> Bạn vẫn có thể vào Phòng Thi Thật (code trắng, chỉ test Ví dụ, chấm đủ 20 tests cuối giờ) để rèn tâm lý thi thật — <strong>không nhân ×10 và không cộng thêm điểm</strong>.
       </div>`;
   }
   $('realExamRulesModal').classList.add('open');
+}
+
+function isRealExamCodeModified(probCode) {
+  const re = state.realExam;
+  const cur = String(re.sessionCodes?.[probCode] || '').trim();
+  const blank = String(re.blankCodes?.[probCode] || '').trim();
+  return Boolean(cur && cur !== blank);
 }
 
 function updateRealExamBannerUI() {
@@ -1753,6 +1786,19 @@ function updateRealExamBannerUI() {
   banner.style.display = 'flex';
   const ex = findContestById(re.examId);
   $('realExamTitle').textContent = ex ? (ex.num ? `Đề ${ex.num}` : ex.title) : re.examId;
+  const modePill = $('realExamModePill');
+  if (modePill) {
+    modePill.innerHTML = re.isFirstRealExamForContest
+      ? '<span class="pulse-dot"></span> PHÒNG THI THẬT · ×10 LẦN ĐẦU'
+      : '<span class="pulse-dot"></span> PHÒNG THI THẬT · THI LẠI (×1)';
+  }
+  const pktBadge = $('realExamPacketBadge');
+  if (pktBadge) {
+    const lockedCnt = re.submittedProbs ? re.submittedProbs.size : 0;
+    const totalCnt = re.allowedProbs ? re.allowedProbs.length : 0;
+    pktBadge.textContent = `📦 Đã chốt: ${lockedCnt}/${totalCnt}`;
+    pktBadge.className = 'badge mono ' + (lockedCnt > 0 && lockedCnt === totalCnt ? 'badge-AC' : 'badge-med');
+  }
   const remSec = Math.max(0, Math.floor((re.endAt - Date.now()) / 1000));
   $('realExamTimer').textContent = formatSecHms(remSec);
   const vBadge = $('realExamViolBadge');
@@ -1760,6 +1806,96 @@ function updateRealExamBannerUI() {
   vBadge.className = 'badge ' + (re.violationsCount === 0 ? 'badge-AC' : (re.violationsCount >= re.maxViolations ? 'badge-WA' : 'badge-TLE'));
   const reFsBtn = $('btnRealExamReFullscreen');
   if (reFsBtn) reFsBtn.style.display = document.fullscreenElement ? 'none' : 'inline-flex';
+}
+
+function renderRealExamPacketPanel(currentProbCode = '') {
+  const host = $('ctab-verdict');
+  if (!host || !state.realExam.active) return;
+  const re = state.realExam;
+  const ex = findContestById(re.examId);
+  const probs = (ex?.problems || []).filter(p => re.allowedProbs.includes(p.code));
+  const lockedCnt = re.submittedProbs ? re.submittedProbs.size : 0;
+
+  const cardsHtml = probs.map((p, idx) => {
+    const disp = p.displayCode || p.alias || getProbDisplayCode(p.code) || p.code;
+    const rule = re.probScoringRules?.[p.code] || { tier: 'retry_x1', multiplier: 1 };
+    const isLocked = Boolean(re.submittedProbs?.has(p.code));
+    const isMod = isRealExamCodeModified(p.code);
+    const codeStr = isLocked ? (re.submittedCodes?.[p.code] || '') : (re.sessionCodes?.[p.code] || '');
+    const lineCnt = codeStr ? codeStr.split('\n').length : 0;
+    const tierBadge = rule.tier === 'first_x10'
+      ? '<span class="re-tier-pill tier-x10">⚡ ×10 Lần đầu</span>'
+      : rule.tier === 'retry_x1'
+        ? '<span class="re-tier-pill tier-x1">🔁 ×1 Thi lại</span>'
+        : '<span class="re-tier-pill tier-ac">✔ Đã AC (+0đ)</span>';
+    const statusText = isLocked
+      ? `<span style="color:var(--success);font-weight:700;">📦 Đã chốt bài nộp (${lineCnt} dòng)</span>`
+      : isMod
+        ? `<span style="color:var(--warn);font-weight:700;">✏ Đang viết (${lineCnt} dòng · chưa chốt)</span>`
+        : `<span style="color:var(--text-muted);">⬜ Code trắng (chưa làm)</span>`;
+    return `
+      <a href="#/problem/${p.code}" class="re-packet-card ${p.code === currentProbCode ? 'is-current' : ''} ${isLocked ? 'is-locked-in' : ''}">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
+          <strong class="mono" style="font-size:12.5px;">Bài ${idx + 1}: ${escapeHtml(disp)}</strong>
+          ${tierBadge}
+        </div>
+        <div style="font-size:12px;color:var(--text-muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escapeHtml(p.name || disp)}</div>
+        <div style="font-size:11.8px;">${statusText}</div>
+      </a>`;
+  }).join('');
+
+  host.innerHTML = `
+    <div class="re-packet-panel">
+      <div class="re-packet-notice">
+        <strong>🛡 Chế độ Phòng Thi Thật chuẩn HSG (Không chấm 20 test ẩn khi đang thi):</strong>
+        Bạn chỉ được chạy thử <strong>Test Ví dụ &amp; Input tự nhập</strong> (tab <em>Chạy thử &amp; Input</em>). Bấm <strong>📥 Chốt bài nộp</strong> cho từng bài, rồi bấm <strong>🏁 Nộp toàn bài &amp; Chấm điểm</strong> trên thanh đỏ khi hoàn tất để Hội đồng chấm đồng loạt 20 tests/bài!
+      </div>
+      <div class="re-packet-list">${cardsHtml}</div>
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;padding-top:2px;">
+        <span style="font-size:12px;color:var(--text-muted);">Đã chốt chính thức: <strong>${lockedCnt}/${probs.length} bài</strong> (code đang viết dở cũng sẽ được tự thu bài khi nộp).</span>
+        <button type="button" id="btnRealExamFinishFromConsole" class="btn btn-sm btn-danger">🏁 Nộp toàn bài &amp; Chấm 20 tests</button>
+      </div>
+    </div>`;
+
+  const tabBtn = document.querySelector('[data-ctab="verdict"]');
+  if (tabBtn) tabBtn.textContent = `📦 Bài nộp thi (${lockedCnt}/${probs.length})`;
+  host.querySelector('#btnRealExamFinishFromConsole')?.addEventListener('click', () => promptFinishAndGradeRealExam());
+}
+
+function saveRealExamSubmissionPacket(prob) {
+  const re = state.realExam;
+  if (!re.active || re.lockedByViolation || !prob) return;
+  const code = state.cmEditor?.getValue() || '';
+  if (!code.trim()) {
+    showToast('⚠ Mã nguồn đang trống — hãy viết bài trước khi chốt bài nộp!', 'warn', 2400);
+    return;
+  }
+  const disp = getProbDisplayCode(prob) || prob.code;
+  if (!re.sessionCodes) re.sessionCodes = {};
+  if (!re.submittedCodes) re.submittedCodes = {};
+  if (!re.submittedProbs) re.submittedProbs = new Set();
+
+  const blank = String(re.blankCodes?.[prob.code] || '').trim();
+  if (code.trim() === blank) {
+    showToast(`⚠ Bài ${disp} vẫn đang là khung code trắng mặc định — hãy viết lời giải trước khi chốt bài!`, 'warn', 2800);
+    return;
+  }
+
+  re.sessionCodes[prob.code] = code;
+  re.submittedCodes[prob.code] = code;
+  re.submittedProbs.add(prob.code);
+  pushLiveExamCodeNow(prob.code, code);
+  updateRealExamBannerUI();
+  updateSubmitButtonAuthUI();
+
+  const swLink = document.querySelector(`.prob-switcher a[href="#/problem/${prob.code}"]`);
+  if (swLink && !swLink.textContent.includes('📦')) {
+    swLink.textContent = swLink.textContent.trim() + ' 📦';
+  }
+  renderRealExamPacketPanel(prob.code);
+
+  const lines = code.split('\n').length;
+  showToast(`📦 Đã chốt bài nộp ${disp} (${lines} dòng)! Bấm "🏁 Nộp toàn bài & Chấm điểm" khi hoàn tất tất cả các bài.`, 'ok', 3400);
 }
 
 function showExamLockOverlay({ icon = '⚠', heading, detail, allowResume = true }) {
@@ -1869,7 +2005,7 @@ async function startRealExam(examId, durationMin = 180, maxViolations = 5) {
   const elig = getRealExamEligibility(examId);
   if (!elig.canEnter) {
     $('realExamRulesModal').classList.remove('open');
-    showToast(`🔒 ${elig.reason}`, 'warn', 4200);
+    showToast(`⚠ ${elig.reason}`, 'warn', 3200);
     return;
   }
   stopContestTimer();
@@ -1881,7 +2017,7 @@ async function startRealExam(examId, durationMin = 180, maxViolations = 5) {
   const re = state.realExam;
   re.active = true;
   re.examId = examId;
-  re.allowedProbs = elig.eligibleProbs.map(p => p.code);
+  re.allowedProbs = ex.problems.map(p => p.code);
   re.startedAt = now;
   re.endAt = now + durationMin * 60 * 1000;
   re.maxViolations = maxViolations;
@@ -1890,27 +2026,34 @@ async function startRealExam(examId, durationMin = 180, maxViolations = 5) {
   re.lockedByViolation = false;
   re.examScores = {};
   re.sessionCodes = {};
+  re.blankCodes = {};
+  re.submittedCodes = {};
+  re.probScoringRules = elig.probRules;
+  re.isFirstRealExamForContest = elig.firstX10Probs.length > 0;
+  re.isGrading = false;
   re.acLockedProbs = new Set();
   re.submittedProbs = new Set();
   re.lastViolationTs = 0;
   re.lastDevtoolsTs = 0;
   re.internalClipboard = '';
 
-  // ALWAYS start every Real Exam problem with a 100% clean blank template (NEVER load saved practice code or custom template!)
+  // ALWAYS start EVERY Real Exam problem with a 100% clean blank template (NEVER load saved practice code or custom template!)
   const firstProb = re.allowedProbs[0];
   const initialCodes = {};
-  for (const p of elig.eligibleProbs) {
+  for (const p of ex.problems) {
     const disp = p.displayCode || p.alias || getProbDisplayCode(p.code) || p.code;
     const blankTpl = getSystemDefaultTemplate(disp);
     initialCodes[p.code] = blankTpl;
     re.sessionCodes[p.code] = blankTpl;
+    re.blankCodes[p.code] = blankTpl;
   }
 
-  // Immediately consume this user's ONE-TIME Real Exam attempt for this contest & its eligible problems!
+  // Consume the 1st-attempt ×10 slot immediately on start (subsequent retries stay allowed at ×1, never ×10!)
   markRealExamUsedLocal(examId, re.allowedProbs);
   state.realExamLiveRecord = { examId, startedAt: now, status: 'active' };
 
   state.activeProblemTab = 'statement';
+  state.activeConsoleTab = 'custom';
   $('realExamRulesModal').classList.remove('open');
   hideExamLockOverlay();
   updateRealExamBannerUI();
@@ -1941,8 +2084,8 @@ async function startRealExam(examId, durationMin = 180, maxViolations = 5) {
       updateRealExamBannerUI();
       showToast('🔓 Giám thị đã mở khóa bài thi cho bạn! Hãy bật lại Toàn màn hình.', 'ok', 4500);
     } else if (act.type === 'force_finish') {
-      showToast(`⛔ Giám thị đã thu bài thi: ${act.message || 'Kết thúc phiên thi'}`, 'warn', 6000);
-      endRealExam('finished');
+      showToast(`⛔ Giám thị đã thu bài thi: ${act.message || 'Đang thu bài & chấm điểm tự động...'}`, 'warn', 6000);
+      executeBatchGradeRealExam({ reason: 'force_finish' });
     }
   });
 
@@ -1952,8 +2095,8 @@ async function startRealExam(examId, durationMin = 180, maxViolations = 5) {
     const remSec = Math.max(0, Math.floor((re.endAt - Date.now()) / 1000));
     updateRealExamBannerUI();
     if (remSec <= 0) {
-      showToast('⏰ Đã hết giờ làm bài! Hệ thống tự động kết thúc Phòng Thi Thật.', 'warn', 5000);
-      endRealExam('finished');
+      showToast('⏰ Đã hết giờ làm bài! Hệ thống tự động thu toàn bộ bài & chấm 20 tests/bài.', 'warn', 5000);
+      executeBatchGradeRealExam({ reason: 'timeout' });
     }
   }, 1000);
 
@@ -1990,7 +2133,7 @@ async function startRealExam(examId, durationMin = 180, maxViolations = 5) {
   showToast(`🛡 Đã bật Phòng Thi Thật ${ex.title} — Giám thị đang quan sát trực tuyến`, 'ok', 3200);
 }
 
-async function endRealExam(status = 'finished') {
+async function endRealExam(status = 'finished', { silent = false } = {}) {
   const re = state.realExam;
   if (!re.active) return;
   const remSec = Math.max(0, Math.floor((re.endAt - Date.now()) / 1000));
@@ -1998,6 +2141,9 @@ async function endRealExam(status = 'finished') {
   re.lockedByViolation = false;
   re.allowedProbs = [];
   re.sessionCodes = {};
+  re.blankCodes = {};
+  re.submittedCodes = {};
+  re.probScoringRules = {};
   re.acLockedProbs = new Set();
   re.submittedProbs = new Set();
 
@@ -2024,8 +2170,459 @@ async function endRealExam(status = 'finished') {
     }
   } catch (_) {}
 
-  showToast('🏁 Đã kết thúc phiên Thi Thật và ghi nhận bài làm!', 'ok', 3000);
+  if (!silent) {
+    showToast('🏁 Đã kết thúc phiên Thi Thật!', 'ok', 2800);
+    renderCurrentPage();
+  }
+}
+
+function promptFinishAndGradeRealExam() {
+  const re = state.realExam;
+  if (!re.active || re.isGrading) return;
+  // Sync currently open editor buffer before previewing packet
+  if (state.route.page === 'problem' && state.cmEditor) {
+    const curCode = resolveProbRouteCode(state.route.param || '');
+    if (curCode && re.allowedProbs.includes(curCode)) {
+      re.sessionCodes[curCode] = state.cmEditor.getValue();
+    }
+  }
+  const ex = findContestById(re.examId);
+  const probs = (ex?.problems || []).filter(p => re.allowedProbs.includes(p.code));
+  const modal = $('realExamGradingModal');
+  const titleEl = $('realExamGradingTitle');
+  const bodyEl = $('realExamGradingBody');
+  const closeBtn = $('btnCloseRealExamGrading');
+  if (!modal || !bodyEl) {
+    executeBatchGradeRealExam({ reason: 'manual' });
+    return;
+  }
+
+  let readyCount = 0;
+  const rowsHtml = probs.map((p, idx) => {
+    const disp = p.displayCode || p.alias || getProbDisplayCode(p.code) || p.code;
+    const rule = re.probScoringRules?.[p.code] || { tier: 'retry_x1', multiplier: 1 };
+    const isLocked = Boolean(re.submittedProbs?.has(p.code));
+    const isMod = isRealExamCodeModified(p.code);
+    const hasCode = isLocked || isMod;
+    if (hasCode) readyCount++;
+    const codeStr = isLocked ? (re.submittedCodes?.[p.code] || '') : (re.sessionCodes?.[p.code] || '');
+    const lines = hasCode ? codeStr.split('\n').length : 0;
+    const tierPill = rule.tier === 'first_x10'
+      ? '<span class="re-tier-pill tier-x10">⚡ ×10 Lần đầu</span>'
+      : rule.tier === 'retry_x1'
+        ? '<span class="re-tier-pill tier-x1">🔁 ×1 Thi lại</span>'
+        : '<span class="re-tier-pill tier-ac">✔ Đã AC (+0đ)</span>';
+    const pktStatus = isLocked
+      ? `<span class="badge badge-AC">📦 Đã chốt (${lines} dòng)</span>`
+      : isMod
+        ? `<span class="badge badge-PARTIAL">✏ Đang viết (${lines} dòng · tự thu)</span>`
+        : `<span class="badge" style="opacity:0.7;">⬜ Trống (0đ)</span>`;
+    return `
+      <tr>
+        <td class="tc mono"><strong>Bài ${idx + 1}</strong></td>
+        <td class="mono"><strong>${escapeHtml(disp)}</strong></td>
+        <td>${escapeHtml(p.name || disp)}</td>
+        <td class="tc">${tierPill}</td>
+        <td class="tc">${pktStatus}</td>
+      </tr>`;
+  }).join('');
+
+  if (titleEl) titleEl.textContent = `🏁 Xác nhận Nộp toàn bài — ${ex ? ex.title : re.examId}`;
+  if (closeBtn) closeBtn.style.display = 'inline-flex';
+  bodyEl.innerHTML = `
+    <div style="font-size:13.2px;color:var(--text);line-height:1.55;">
+      Sau khi xác nhận, phiên <strong>Phòng Thi Thật</strong> sẽ kết thúc ngay lập tức và Hội đồng chấm sẽ tiến hành biên dịch &amp; chấm <strong>đủ 20 bộ test ẩn</strong> cho toàn bộ <strong>${readyCount}/${probs.length} bài</strong> có mã nguồn:
+    </div>
+    <div class="table-scroll-wrap">
+      <table class="oj-table">
+        <thead><tr><th class="tc" style="width:66px;">STT</th><th style="width:110px;">Mã bài</th><th>Tên bài</th><th class="tc" style="width:130px;">Chế độ điểm</th><th class="tc" style="width:165px;">Trạng thái bài nộp</th></tr></thead>
+        <tbody>${rowsHtml}</tbody>
+      </table>
+    </div>
+    ${readyCount === 0 ? `<div class="callout warn" style="margin:0;padding:8px 12px;font-size:12.6px;">⚠ Bạn chưa viết lời giải cho bài nào (tất cả đang là khung code trắng). Nếu nộp ngay bây giờ điểm bài thi sẽ là <strong>0đ</strong>!</div>` : ''}
+    <div style="display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap;padding-top:4px;">
+      <button type="button" id="btnCancelRealExamGrade" class="btn">← Quay lại làm tiếp</button>
+      <button type="button" id="btnConfirmRealExamGrade" class="btn btn-danger">🏁 Xác nhận Nộp toàn bài &amp; Chấm 20 tests/bài</button>
+    </div>`;
+
+  modal.classList.add('open');
+  bodyEl.querySelector('#btnCancelRealExamGrade')?.addEventListener('click', () => {
+    modal.classList.remove('open');
+  });
+  bodyEl.querySelector('#btnConfirmRealExamGrade')?.addEventListener('click', () => {
+    executeBatchGradeRealExam({ reason: 'manual' });
+  });
+}
+
+async function executeBatchGradeRealExam({ reason = 'manual' } = {}) {
+  const re = state.realExam;
+  if (!re.active || re.isGrading) return;
+  re.isGrading = true;
+
+  // Sync current editor buffer before snapshotting
+  if (state.route.page === 'problem' && state.cmEditor) {
+    const curCode = resolveProbRouteCode(state.route.param || '');
+    if (curCode && re.allowedProbs.includes(curCode)) {
+      re.sessionCodes[curCode] = state.cmEditor.getValue();
+    }
+  }
+
+  const ex = findContestById(re.examId);
+  const examId = re.examId;
+  const examTitle = ex ? ex.title : examId;
+  const examProblemsMeta = (ex?.problems || []).filter(p => re.allowedProbs.includes(p.code));
+  const startedAt = re.startedAt || Date.now();
+  const totalElapsedSec = Math.max(1, Math.round((Date.now() - startedAt) / 1000));
+  const scoreMode = $('scoreModeSel')?.value || state.scoreMode || 'test';
+  const strictFileIO = $('strictFileIoChk')?.checked || false;
+  const studentName = state.user?.username || 'student';
+  const probScoringRules = { ...(re.probScoringRules || {}) };
+  const submittedCodes = { ...(re.submittedCodes || {}) };
+  const sessionCodes = { ...(re.sessionCodes || {}) };
+  const blankCodes = { ...(re.blankCodes || {}) };
+  const submittedProbsSet = new Set(re.submittedProbs || []);
+  const prevTierBeforeExam = getCompetitiveTier(getMyTotalStats().totalPoints, getMyTotalStats().solvedCount);
+
+  // Immediately consume 1st-attempt local record and exit Real Exam lock cleanly
+  markRealExamUsedLocal(examId, examProblemsMeta.map(p => p.code));
+  await endRealExam('finished', { silent: true });
+
+  const modal = $('realExamGradingModal');
+  const titleEl = $('realExamGradingTitle');
+  const bodyEl = $('realExamGradingBody');
+  const closeBtn = $('btnCloseRealExamGrading');
+  if (titleEl) {
+    titleEl.textContent = reason === 'timeout'
+      ? `⏰ Hết giờ — Hội Đồng Chấm Thi Thật (${examTitle})`
+      : reason === 'force_finish'
+        ? `⛔ Giám thị thu bài — Hội Đồng Chấm Thi Thật (${examTitle})`
+        : `🏆 Hội Đồng Chấm Thi Thật — ${examTitle}`;
+  }
+  if (closeBtn) closeBtn.style.display = 'none';
+  if (modal) modal.classList.add('open');
+
+  // Build grading rows state
+  const gradeRows = examProblemsMeta.map((p, idx) => {
+    const disp = p.displayCode || p.alias || getProbDisplayCode(p.code) || p.code;
+    const rule = probScoringRules[p.code] || { tier: 'retry_x1', multiplier: 1 };
+    const blankTrim = String(blankCodes[p.code] || '').trim();
+    const lockedCode = submittedProbsSet.has(p.code) ? String(submittedCodes[p.code] || '') : '';
+    const draftCode = String(sessionCodes[p.code] || '');
+    let finalCode = '';
+    if (lockedCode.trim() && lockedCode.trim() !== blankTrim) finalCode = lockedCode;
+    else if (draftCode.trim() && draftCode.trim() !== blankTrim) finalCode = draftCode;
+    return {
+      idx,
+      meta: p,
+      codeId: p.code,
+      disp,
+      rule,
+      finalCode,
+      status: finalCode ? 'pending' : 'skipped',
+      statusText: finalCode ? '⏳ Chờ chấm 20 tests...' : '— Không nộp (trống)',
+      verdict: finalCode ? '' : 'NONE',
+      acTests: 0,
+      totalTests: p.testCount || 20,
+      earnedPoints: 0,
+      maxPoints: Number(p.points || (p.isRoadmap ? getRoadmapProblemMaxPoints(p.code) : 7)) || 7,
+      baseGain: 0,
+      bonusPoints: 0,
+      record: null,
+      errorMsg: '',
+      cloudSynced: false,
+    };
+  });
+
+  const renderGradingModal = (finished = false) => {
+    if (!bodyEl) return;
+    const totalEarnedExam = gradeRows.reduce((s, r) => s + Number(r.earnedPoints || 0), 0);
+    const totalMaxExam = gradeRows.reduce((s, r) => s + Number(r.maxPoints || 0), 0);
+    const totalAcProbs = gradeRows.filter(r => r.verdict === 'AC').length;
+    const totalBaseGain = gradeRows.reduce((s, r) => s + Number(r.baseGain || 0), 0);
+    const totalBonusGain = gradeRows.reduce((s, r) => s + Number(r.bonusPoints || 0), 0);
+    const totalRankGain = Number((totalBaseGain + totalBonusGain).toFixed(2));
+
+    const summaryHeroHtml = `
+      <div class="re-grade-hero">
+        <div>
+          <div class="re-grade-stat-lbl">${finished ? 'Tổng điểm bài thi' : 'Đang chấm đồng loạt...'}</div>
+          <div class="re-grade-stat-val mono" style="color:#fde047;">${formatScoreSmart(totalEarnedExam)} / ${formatScoreSmart(totalMaxExam)}đ</div>
+        </div>
+        <div>
+          <div class="re-grade-stat-lbl">Số bài AC (20/20)</div>
+          <div class="re-grade-stat-val mono" style="color:#4ade80;">${totalAcProbs} / ${gradeRows.length} bài</div>
+        </div>
+        <div>
+          <div class="re-grade-stat-lbl">Điểm cộng vào BXH</div>
+          <div class="re-grade-stat-val mono" style="color:${totalRankGain > 0 ? '#38bdf8' : '#94a3b8'};">+${formatScoreSmart(totalRankGain)}đ</div>
+          <div style="font-size:11px;color:#cbd5e1;">${totalBonusGain > 0 ? `Gốc +${formatScoreSmart(totalBaseGain)}đ · Thưởng ×10 +${formatScoreSmart(totalBonusGain)}đ` : (totalBaseGain > 0 ? 'Thi lại ×1 · Cộng điểm cải thiện' : 'Không cộng thêm điểm')}</div>
+        </div>
+        <div>
+          <div class="re-grade-stat-lbl">Thời gian làm bài</div>
+          <div class="re-grade-stat-val mono" style="font-size:17px;">${formatSolveDuration(totalElapsedSec)}</div>
+        </div>
+      </div>`;
+
+    const rowsHtml = gradeRows.map((r) => {
+      const tierPill = r.rule.tier === 'first_x10'
+        ? '<span class="re-tier-pill tier-x10">⚡ ×10 Lần đầu</span>'
+        : r.rule.tier === 'retry_x1'
+          ? '<span class="re-tier-pill tier-x1">🔁 ×1 Thi lại</span>'
+          : '<span class="re-tier-pill tier-ac">✔ Đã AC (+0đ)</span>';
+      let verdictHtml = `<span style="font-size:12px;color:var(--text-muted);">${escapeHtml(r.statusText)}</span>`;
+      if (r.status === 'grading') {
+        verdictHtml = `<span style="font-size:12px;color:var(--primary);font-weight:700;">⏳ ${escapeHtml(r.statusText)}</span>`;
+      } else if (r.status === 'done') {
+        const cls = r.verdict === 'AC' ? 'badge-AC' : (r.verdict === 'PARTIAL' ? 'badge-PARTIAL' : `badge-${r.verdict || 'WA'}`);
+        verdictHtml = `<span class="badge ${cls} mono">${escapeHtml(r.verdict)} · ${r.acTests}/${r.totalTests}</span>`;
+      } else if (r.status === 'error') {
+        verdictHtml = `<span class="badge badge-WA">⚠ Lỗi chấm</span>`;
+      }
+      const rankGainThis = Number((Number(r.baseGain || 0) + Number(r.bonusPoints || 0)).toFixed(2));
+      const rankCell = r.status === 'done'
+        ? (r.rule.tier === 'already_ac'
+            ? `<span style="font-size:11.5px;color:var(--text-muted);">+0đ (Đã AC)</span>`
+            : rankGainThis > 0
+              ? `<strong class="mono" style="color:var(--success);">+${formatScoreSmart(rankGainThis)}đ</strong>${r.bonusPoints > 0 ? `<div style="font-size:10.5px;color:#f59e0b;">×10 (+${formatScoreSmart(r.bonusPoints)}đ)</div>` : ''}`
+              : `<span style="font-size:11.5px;color:var(--text-muted);">+0đ</span>`)
+        : '—';
+      let detailHtml = '';
+      if (r.status === 'done' && r.record?.problem) {
+        const pr = r.record.problem;
+        if (pr.status === 'CE') {
+          detailHtml = `<details class="re-grade-row-detail"><summary style="cursor:pointer;font-weight:700;color:var(--danger);">Xem lỗi biên dịch CE (${escapeHtml(r.disp)}.cpp)</summary><pre class="ce-box" style="margin:6px 0 0 0;max-height:180px;overflow:auto;">${formatCompileLogHtml(pr.compileLog || 'Compilation Error', r.codeId)}</pre></details>`;
+        } else if (Array.isArray(pr.subtasks) && pr.subtasks.length) {
+          detailHtml = `<details class="re-grade-row-detail"><summary style="cursor:pointer;font-weight:600;color:var(--primary);">Chi tiết ${pr.subtasks.length} Subtask (${r.acTests}/${r.totalTests} tests)</summary>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:6px;">
+              ${pr.subtasks.map(st => `<span class="tag-chip mono">${escapeHtml(st.name)}: <strong>${st.acCount}/${st.totalCount}</strong> (${formatScoreSmart(st.earnedPoints)}/${formatScoreSmart(st.maxPoints)}đ)</span>`).join('')}
+            </div></details>`;
+        }
+      } else if (r.errorMsg) {
+        detailHtml = `<div class="err-text" style="font-size:11.8px;margin-top:4px;">${escapeHtml(r.errorMsg)}</div>`;
+      }
+      return `
+        <tr>
+          <td class="tc mono"><strong>B${r.idx + 1}</strong></td>
+          <td>
+            <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+              <strong class="mono">${escapeHtml(r.disp)}</strong>
+              ${tierPill}
+            </div>
+            <div style="font-size:11.8px;color:var(--text-muted);">${escapeHtml(r.meta.name || r.disp)}</div>
+            ${detailHtml}
+          </td>
+          <td class="tc">${verdictHtml}</td>
+          <td class="tc mono"><strong>${formatScoreSmart(r.earnedPoints)}</strong>/${formatScoreSmart(r.maxPoints)}</td>
+          <td class="tc">${rankCell}</td>
+        </tr>`;
+    }).join('');
+
+    bodyEl.innerHTML = `
+      ${summaryHeroHtml}
+      <div class="table-scroll-wrap">
+        <table class="oj-table">
+          <thead><tr><th class="tc" style="width:46px;">STT</th><th>Bài thi</th><th class="tc" style="width:140px;">Kết quả 20 tests</th><th class="tc" style="width:92px;">Điểm bài</th><th class="tc" style="width:118px;">Cộng BXH</th></tr></thead>
+          <tbody>${rowsHtml}</tbody>
+        </table>
+      </div>
+      ${finished ? `
+        <div style="display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap;padding-top:4px;">
+          <a href="#/standings" id="btnRealExamGoStandings" class="btn btn-soft">🏆 Xem Bảng Xếp Hạng</a>
+          <button type="button" id="btnRealExamDoneClose" class="btn btn-primary">✅ Hoàn tất &amp; Đóng bảng điểm</button>
+        </div>` : `<div style="text-align:center;font-size:12.5px;color:var(--text-muted);">⏳ Hội đồng đang biên dịch &amp; chấm tuần tự từng bài trên 20 bộ test chuẩn. Vui lòng không đóng trình duyệt...</div>`}`;
+
+    if (finished) {
+      bodyEl.querySelector('#btnRealExamDoneClose')?.addEventListener('click', () => {
+        modal.classList.remove('open');
+        renderCurrentPage();
+      });
+      bodyEl.querySelector('#btnRealExamGoStandings')?.addEventListener('click', () => {
+        modal.classList.remove('open');
+      });
+    }
+  };
+
+  renderGradingModal(false);
+
+  let lastCloudSyncTs = 0;
+  const finalExamScoresMap = {};
+  const isCloudJudge = state.engineMode !== 'local';
+
+  for (const row of gradeRows) {
+    if (row.status === 'skipped') continue;
+    row.status = 'grading';
+    row.statusText = 'Đang tải đề & bộ test...';
+    renderGradingModal(false);
+
+    try {
+      let fullProb = null;
+      let examForProb = ex;
+      if (state.problemsMap.has(row.codeId)) {
+        const info = state.problemsMap.get(row.codeId);
+        fullProb = info.prob;
+        examForProb = info.exam;
+      } else if (state.roadmapProblemsMap.has(row.codeId)) {
+        const rmInfo = await ensureRoadmapProblemLoaded(row.codeId);
+        if (rmInfo?.prob) {
+          fullProb = rmInfo.prob;
+          examForProb = rmInfo.chapter;
+        }
+      }
+      if (!fullProb) throw new Error(`Không tải được dữ liệu bài ${row.disp}`);
+      const isRoadmap = !!fullProb.isRoadmap;
+      row.maxPoints = Number(fullProb.points || row.maxPoints || (isRoadmap ? 100 : 7));
+
+      const aiAuditReport = isAdmin()
+        ? createAdminExemptAiAudit(row.finalCode, '👑 Bài nộp của Quản trị viên / Giáo viên (Miễn kiểm AI · 0%)')
+        : analyzeSubmissionForAI(row.finalCode, null, {
+            isAdmin: false,
+            referenceCode: fullProb._cloudCodeCpp || fullProb.codeCpp || null,
+          });
+
+      const judgeStartMs = safePerfNow();
+      const record = await runJudge20TestsCore(examForProb, fullProb, row.finalCode, {
+        scoreMode,
+        strictFileIO,
+        studentName,
+        aiAuditReport,
+        onProgress: (done, total) => {
+          row.statusText = `Chấm C++17: ${done}/${total} tests...`;
+          renderGradingModal(false);
+        },
+      });
+
+      const judgeWallMs = Math.round(safePerfNow() - judgeStartMs);
+      const envScanPost = scanUserscriptEnvironment();
+      const codeCheck = await validateCppCodeForVerdict(row.finalCode, record.verdict, record.earnedPoints, record.maxPoints, fullProb);
+      const hardReasons = [...envScanPost.hardFlags, ...codeCheck.hardFlags];
+      if (!hardReasons.length && isCloudJudge && (record.verdict === 'AC' || Number(record.earnedPoints || 0) > 0)) {
+        const canary = await runGodboltCanaryCheck();
+        if (canary.tamper) hardReasons.push({ id: 'godbolt_canary_fail', label: canary.reason });
+      }
+      if (hardReasons.length > 0) {
+        row.status = 'error';
+        row.errorMsg = `🛡 Bị chặn Anti-Tamper: ${hardReasons.map(x => x.label).join(' · ')}`;
+        renderGradingModal(false);
+        continue;
+      }
+
+      row.record = record;
+      row.verdict = record.verdict;
+      row.acTests = Number(record.acTests || 0);
+      row.totalTests = Number(record.totalTests || 20);
+      row.earnedPoints = Number(record.earnedPoints || 0);
+      row.maxPoints = Number(record.maxPoints || row.maxPoints);
+      finalExamScoresMap[row.codeId] = row.earnedPoints;
+
+      const prevBest = isRoadmap
+        ? Number(state.myPublicProfile?.roadmapScores?.[row.codeId] || 0)
+        : Number(state.myPublicProfile?.examScores?.[row.codeId] || state.user?.bestScores?.[row.codeId] || 0);
+
+      // Compute exact scoring strictly according to attempt tier:
+      // - first_x10: 1st Real Exam on unsolved problem -> base gain + 9x earned bonus (= x10 total!)
+      // - retry_x1: 2nd+ Real Exam on unsolved problem -> normal base gain (x1), 0 bonus!
+      // - already_ac: Already AC'd before -> 0 base gain, 0 bonus, no cloud submission spam!
+      const effectiveMult = row.rule.tier === 'first_x10' ? 10 : 1;
+      const effectiveContestMode = row.rule.tier === 'first_x10' ? 'real' : (row.rule.tier === 'retry_x1' ? 'real_retry' : 'real_repeat_ac');
+      row.baseGain = row.rule.tier === 'already_ac'
+        ? 0
+        : Math.max(0, Number((row.earnedPoints - prevBest).toFixed(2)));
+      row.bonusPoints = (effectiveMult >= 10 && row.earnedPoints > 0)
+        ? Number(((effectiveMult - 1) * row.earnedPoints).toFixed(2))
+        : 0;
+
+      if (isRoadmap && row.rule.tier !== 'already_ac') {
+        recordRoadmapLocalSubmission(fullProb, record);
+      }
+
+      // Sync to Firebase RTDB + Firestore ONLY for first_x10 & retry_x1 (respecting RTDB 5s cooldown between consecutive problems!)
+      if (state.user && row.rule.tier !== 'already_ac') {
+        const sinceLast = Date.now() - lastCloudSyncTs;
+        if (lastCloudSyncTs > 0 && sinceLast < 5600) {
+          row.statusText = '☁ Đang đồng bộ điểm lên BXH...';
+          renderGradingModal(false);
+          await new Promise(resolve => setTimeout(resolve, 5600 - sinceLast));
+        }
+        const packedScoreMode = encodeSubmissionScoreMode({
+          baseMode: scoreMode,
+          multiplier: effectiveMult,
+          solveSec: totalElapsedSec,
+        });
+        const payloadToSync = {
+          ...record,
+          scoreMode: packedScoreMode,
+          solveDurationSec: totalElapsedSec,
+          scoreMultiplier: effectiveMult,
+          contestMode: effectiveContestMode,
+          contestId: examId,
+          examId: isRoadmap ? (fullProb.chapterId || examForProb.id) : examForProb.id,
+          judgeEngine: isCloudJudge ? 'cloud' : 'local',
+          aiAudit: aiAuditReport,
+        };
+        try {
+          const syncRes = await recordCloudSubmission(state.user, payloadToSync);
+          lastCloudSyncTs = Date.now();
+          row.cloudSynced = true;
+          if (syncRes?.updatedProfile) state.user = syncRes.updatedProfile;
+          if (syncRes?.publicProfile) state.myPublicProfile = syncRes.publicProfile;
+          state.problemSubsCache.delete(row.codeId);
+        } catch (syncErr) {
+          row.errorMsg = `Đã chấm xong nhưng lỗi đồng bộ Firebase: ${syncErr.message}`;
+        }
+      }
+
+      row.status = 'done';
+      row.statusText = 'Hoàn tất';
+      renderGradingModal(false);
+    } catch (err) {
+      row.status = 'error';
+      row.errorMsg = err?.message || 'Lỗi chấm bài';
+      renderGradingModal(false);
+    }
+  }
+
+  // Push final graded official scores onto exam_live record for Proctor visibility
+  if (state.user && Object.keys(finalExamScoresMap).length > 0) {
+    for (const [pc, sc] of Object.entries(finalExamScoresMap)) {
+      syncLiveExamState(state.user.uid, { status: 'finished', scoreProb: pc, scoreValue: sc }).catch(() => {});
+    }
+  }
+
+  re.isGrading = false;
+  await ensureCommunityStatsLoaded(true).catch(() => {});
+  renderAuthHeader();
   renderCurrentPage();
+  if (closeBtn) closeBtn.style.display = 'inline-flex';
+  renderGradingModal(true);
+
+  const totalBonus = gradeRows.reduce((s, r) => s + Number(r.bonusPoints || 0), 0);
+  const totalBase = gradeRows.reduce((s, r) => s + Number(r.baseGain || 0), 0);
+  const totalGain = Number((totalBonus + totalBase).toFixed(2));
+  const nextStats = getMyTotalStats();
+  const nextTier = getCompetitiveTier(nextStats.totalPoints, nextStats.solvedCount);
+  if (nextTier.order > prevTierBeforeExam.order) {
+    triggerRankUpCelebration({
+      kicker: '🏆 THĂNG BẬC RANK SAU PHÒNG THI THẬT!',
+      title: nextTier.name,
+      subtitle: `Hoàn thành ${examTitle} (+${formatScoreSmart(totalGain)}đ BXH) và thăng lên ${nextTier.enName}!`,
+      tier: nextTier,
+      multiplier: totalBonus > 0 ? 10 : 1,
+      username: state.user?.username || '',
+      avatarColor: state.myPublicProfile?.avatarColor || '',
+    });
+  } else if (totalBonus > 0) {
+    triggerRankUpCelebration({
+      kicker: '🛡 HOÀN THÀNH PHÒNG THI THẬT ×10!',
+      title: `+${formatScoreSmart(totalGain)} ĐIỂM XẾP HẠNG`,
+      subtitle: `${examTitle}: +${formatScoreSmart(totalBase)}đ gốc + ${formatScoreSmart(totalBonus)}đ thưởng ×10 lần đầu!`,
+      tier: nextTier,
+      multiplier: 10,
+      username: state.user?.username || '',
+      avatarColor: state.myPublicProfile?.avatarColor || '',
+    });
+  } else if (gradeRows.some(r => r.verdict === 'AC')) {
+    triggerAcConfetti();
+  }
 }
 
 // --------------------- Lazy RTDB Route Subscriptions ---------------------
@@ -2143,7 +2740,7 @@ function applyTheme(isDark) {
       editorCard: $('ideEditorCard'),
       statusBarEl: $('ideStatusBar'),
       tabBarEl: $('ideChromeTabBar'),
-      probCode: state.activeProblemRef?.code || 'main',
+      probCode: getProbDisplayCode(state.activeProblemRef) || 'main',
     });
   }
   if (state.modalCm) state.modalCm.setOption('theme', cmTheme);
@@ -2174,12 +2771,13 @@ function updateEditorialTabBadge(probCode) {
 function updateSubmitButtonAuthUI() {
   const btn = $('btnSubmitCode');
   const activeCode = state.route.page === 'problem' ? resolveProbRouteCode(state.route.param || '') : '';
-  const isLockedRealAc = Boolean(state.realExam.active && activeCode && state.realExam.acLockedProbs?.has(activeCode));
-  if (btn && isLockedRealAc) {
-    btn.disabled = true;
-    btn.className = 'btn btn-sm ide-submit-cta';
-    btn.innerHTML = '✅ Đã AC (Hoàn tất)';
-    btn.title = 'Bạn đã đạt AC bài này trong Phòng Thi Thật — mỗi bài chỉ được thi thật 1 lần duy nhất!';
+  const inActiveReal = Boolean(state.realExam.active && activeCode && state.realExam.allowedProbs.includes(activeCode));
+  if (btn && inActiveReal) {
+    const alreadyLocked = Boolean(state.realExam.submittedProbs?.has(activeCode));
+    btn.disabled = false;
+    btn.className = 'btn btn-sm ide-submit-cta btn-re-submit-packet';
+    btn.innerHTML = alreadyLocked ? '📦 Cập nhật bài nộp' : '📥 Chốt bài nộp';
+    btn.title = 'Lưu mã nguồn chính thức vào gói bài thi (không chấm 20 test ẩn lúc đang thi — chấm toàn bộ khi bấm Nộp toàn bài)';
   } else if (btn && !btn.disabled) {
     const tc = btn.dataset.testCount || '20';
     if (state.user && state.user.uid) {
@@ -2194,7 +2792,7 @@ function updateSubmitButtonAuthUI() {
     }
   }
   const hint = $('verdictIdleHint');
-  if (hint) {
+  if (hint && !inActiveReal) {
     const tc = hint.dataset.testCount || '20';
     if (state.user && state.user.uid) {
       hint.innerHTML = `Viết mã C++17 (<code class="inline">Ctrl+/</code> comment · <code class="inline">Ctrl+Enter</code> chạy thử · <code class="inline">Ctrl+S</code> lưu) rồi bấm <strong>🚀 Nộp bài (${tc})</strong>!`;
@@ -2465,10 +3063,14 @@ function renderHomePage() {
         ${ac ? '✓' : `B${idx + 1}`} <span class="mono">${p.code}</span>
       </a>`;
     }).join('');
-    const realElig = state.user ? getRealExamEligibility(ex.id) : { canEnter: true, alreadyTakenExam: false, allSolvedOrUsed: false, eligibleProbs: ex.problems, blockedProbs: [], reason: '' };
-    const realBtnHtml = realElig.canEnter
-      ? `<button type="button" class="btn btn-danger btn-sm" data-home-real-exam="${ex.id}" title="Thi thật 1 lần duy nhất · Khởi tạo code trắng · ×10 điểm BXH">🛡 Thi thật${realElig.blockedProbs.length ? ` (${realElig.eligibleProbs.length}/${ex.problems.length})` : ''}</button>`
-      : `<button type="button" class="btn btn-sm" disabled style="opacity:0.6;cursor:not-allowed;" title="${escapeHtml(realElig.reason)}">${realElig.alreadyTakenExam ? '🔒 Đã thi thật' : '🔒 Đã AC hết'}</button>`;
+    const realElig = state.user
+      ? getRealExamEligibility(ex.id)
+      : { canEnter: true, alreadyTakenExam: false, allAc: false, firstX10Probs: ex.problems, retryX1Probs: [], alreadyAcProbs: [] };
+    const realBtnHtml = realElig.firstX10Probs.length > 0
+      ? `<button type="button" class="btn btn-danger btn-sm" data-home-real-exam="${ex.id}" title="Lần đầu Thi thật · Code trắng · Chỉ chạy Test Ví dụ · Chấm 20 test khi nộp toàn bài (×10 điểm BXH)">🛡 Thi thật ×10${realElig.alreadyAcProbs.length ? ` (${realElig.firstX10Probs.length}/${ex.problems.length})` : ''}</button>`
+      : realElig.retryX1Probs.length > 0
+        ? `<button type="button" class="btn btn-soft btn-sm" data-home-real-exam="${ex.id}" title="Bạn đã dùng lượt ×10 đề này. Thi lại vẫn chấm 20 test cuối giờ — bài chưa AC cộng điểm thường (×1), không ×10">🔁 Thi lại (×1)</button>`
+        : `<button type="button" class="btn btn-sm" data-home-real-exam="${ex.id}" title="Tất cả bài đã AC — có thể vào thi thật lại để rèn luyện (code trắng, chấm cuối giờ, +0đ)">🔁 Thi lại (+0đ)</button>`;
     return `
       <div class="contest-mini-card">
         <div class="contest-top">
@@ -4303,10 +4905,14 @@ function renderContestsPage() {
       ? `<button type="button" class="btn btn-sm btn-soft" data-export-exam-pdf="${ex.id}" title="Xuất trọn bộ Đề ${ex.num} ra PDF">📄 PDF</button>`
       : `<button type="button" class="btn btn-sm btn-soft" data-export-curated-pdf="${ex.id}" title="Tổng hợp và xuất PDF Đề ${ex.num}">📄 PDF</button>`;
     const shareExamBtn = `<button type="button" class="btn btn-sm" data-share-exam="${ex.id}" title="Chia sẻ link &amp; mã QR cho Đề ${ex.num}">🔗</button>`;
-    const realElig = state.user ? getRealExamEligibility(ex.id) : { canEnter: true, alreadyTakenExam: false, allSolvedOrUsed: false, eligibleProbs: ex.problems, blockedProbs: [], reason: '' };
-    const realExamBtnHtml = realElig.canEnter
-      ? `<button class="btn btn-danger btn-sm btn-contest-x10" data-start-real-exam="${ex.id}" title="Phòng Thi Thật 1 lần duy nhất · Khởi tạo code trắng · Chống gian lận · NHÂN ×10 ĐIỂM XẾP HẠNG!">🛡 Thi thật ×10${realElig.blockedProbs.length ? ` (${realElig.eligibleProbs.length}/${ex.problems.length})` : ''}</button>`
-      : `<button type="button" class="btn btn-sm" disabled style="opacity:0.6;cursor:not-allowed;" title="${escapeHtml(realElig.reason)}">${realElig.alreadyTakenExam ? '🔒 Đã thi thật (1/1)' : '🔒 Đã AC hết'}</button>`;
+    const realElig = state.user
+      ? getRealExamEligibility(ex.id)
+      : { canEnter: true, alreadyTakenExam: false, allAc: false, firstX10Probs: ex.problems, retryX1Probs: [], alreadyAcProbs: [] };
+    const realExamBtnHtml = realElig.firstX10Probs.length > 0
+      ? `<button class="btn btn-danger btn-sm btn-contest-x10" data-start-real-exam="${ex.id}" title="Phòng Thi Thật chuẩn HSG: code trắng · chỉ chạy Test Ví dụ · chấm đồng loạt 20 test khi nộp toàn bài · LẦN ĐẦU NHÂN ×10 ĐIỂM!">🛡 Thi thật ×10${realElig.alreadyAcProbs.length ? ` (${realElig.firstX10Probs.length}/${ex.problems.length})` : ''}</button>`
+      : realElig.retryX1Probs.length > 0
+        ? `<button type="button" class="btn btn-sm btn-soft" data-start-real-exam="${ex.id}" title="Đã dùng lượt ×10 cho đề này · Lần thi lại không nhân ×10 (bài chưa AC vẫn cộng điểm thường ×1)">🔁 Thi thật lại (×1)</button>`
+        : `<button type="button" class="btn btn-sm" data-start-real-exam="${ex.id}" title="Đã AC toàn bộ đề · Vẫn có thể vào Phòng Thi Thật (code trắng, chấm cuối giờ) để rèn luyện, +0đ BXH">🔁 Thi thật lại (+0đ)</button>`;
 
     return `
       <div class="card contest-card-vip ${ex.category === 'voi' ? 'is-voi' : ''}">
@@ -4538,7 +5144,7 @@ async function renderProblemDetailPage(probCodeRaw) {
         .filter(p => state.realExam.allowedProbs.includes(p.code))
         .map((p, i) => `
           <a class="btn btn-sm ${p.code === prob.code ? 'btn-primary' : ''}" href="#/problem/${p.code}" title="${escapeHtml(p.name || p.code)}">
-            Bài ${i + 1}: ${escapeHtml(p.displayCode || p.alias || getProbDisplayCode(p.code) || p.code)} ${state.realExam.acLockedProbs?.has(p.code) ? '✅' : ''}
+            Bài ${i + 1}: ${escapeHtml(p.displayCode || p.alias || getProbDisplayCode(p.code) || p.code)} ${state.realExam.submittedProbs?.has(p.code) ? '📦' : ''}
           </a>`).join('')
     : inCuratedContest
     ? activeContestObj.problems.map((p, i) => `
@@ -4603,7 +5209,7 @@ async function renderProblemDetailPage(probCodeRaw) {
           <div class="prob-switcher">${switcher}</div>
         </div>
         <div class="prob-nav-right">
-          ${activeContestMeta.multiplier > 1 ? `<span class="cm-mult-pill cm-live-mult ${CONTEST_MODES[activeContestMeta.mode]?.badgeCls || 'cm-badge-x3'}" title="Điểm bài này đang được nhân hệ số xếp hạng!">${CONTEST_MODES[activeContestMeta.mode]?.icon || '⚡'} ${activeContestMeta.label}</span>` : ''}
+          ${(activeContestMeta.multiplier > 1 || inRealExam) ? `<span class="cm-mult-pill cm-live-mult ${CONTEST_MODES[activeContestMeta.mode]?.badgeCls || (activeContestMeta.mode === 'real_repeat_ac' ? 'cm-badge-x1' : 'cm-badge-x3')}" title="${inRealExam ? 'Chế độ tính điểm của bài này trong Phòng Thi Thật' : 'Điểm bài này đang được nhân hệ số xếp hạng!'}">${CONTEST_MODES[activeContestMeta.mode]?.icon || (activeContestMeta.mode === 'real_repeat_ac' ? '✔' : '🔁')} ${activeContestMeta.label}</span>` : ''}
           <div class="stopwatch-pill" title="Tự động đo Thời gian làm bài (lưu kèm vào lịch sử Bài nộp)">
             <span style="font-size:11px;opacity:0.75;">⏱</span>
             <span id="swTimeLbl" class="mono">00:00</span>
@@ -4797,7 +5403,7 @@ async function renderProblemDetailPage(probCodeRaw) {
                   <button type="button" id="btnRunCode" class="ide-run-main" title="Chạy thử với Input tùy chọn (Ctrl + Enter)">▶ Chạy</button>
                   <button type="button" id="btnRunAllSamples" class="ide-run-all" title="Chạy đồng loạt toàn bộ Ví dụ &amp; Test cá nhân + so sánh Diff">⚡ VD</button>
                 </div>
-                <button type="button" id="btnSubmitCode" data-test-count="${testCount}" class="btn btn-sm ide-submit-cta ${(inRealExam && state.realExam.acLockedProbs?.has(prob.code)) ? '' : (state.user ? 'btn-primary' : '')}" ${(inRealExam && state.realExam.acLockedProbs?.has(prob.code)) ? 'disabled' : ''} title="${(inRealExam && state.realExam.acLockedProbs?.has(prob.code)) ? 'Bạn đã đạt AC bài này trong Phòng Thi Thật — mỗi bài chỉ được thi thật 1 lần duy nhất!' : (state.user ? `Nộp mã nguồn chấm đủ ${testCount} bộ test (Ctrl + Shift + Enter)` : 'Bạn cần đăng nhập để nộp bài chấm test và lên bảng xếp hạng')}">${(inRealExam && state.realExam.acLockedProbs?.has(prob.code)) ? '✅ Đã AC (Hoàn tất)' : (state.user ? `🚀 Nộp bài (${testCount})` : `🔒 Nộp bài`)}</button>
+                <button type="button" id="btnSubmitCode" data-test-count="${testCount}" class="btn btn-sm ide-submit-cta ${inRealExam ? 'btn-re-submit-packet' : (state.user ? 'btn-primary' : '')}" title="${inRealExam ? 'Chốt mã nguồn chính thức cho bài này (hệ thống chỉ chấm đủ 20 test khi bạn bấm Nộp toàn bài & Kết thúc thi)' : (state.user ? `Nộp mã nguồn chấm đủ ${testCount} bộ test (Ctrl + Shift + Enter)` : 'Bạn cần đăng nhập để nộp bài chấm test và lên bảng xếp hạng')}">${inRealExam ? (state.realExam.submittedProbs?.has(prob.code) ? '📦 Cập nhật bài nộp' : '📥 Chốt bài nộp') : (state.user ? `🚀 Nộp bài (${testCount})` : `🔒 Nộp bài`)}</button>
               </div>
             </div>
             <div id="ideChromeTabBar" class="ide-chrome-tabbar" style="display:none;"></div>
@@ -4836,8 +5442,8 @@ async function renderProblemDetailPage(probCodeRaw) {
           <div id="ideConsoleCard" class="ide-card ide-console-card ide-console-sleek${state.consoleCollapsed ? ' console-collapsed' : ''}">
             <div class="console-hdr-row console-hdr-sleek">
               <div class="sub-tabs" style="margin:0;padding:0;border:none;">
-                <button class="sub-tab ${state.activeConsoleTab === 'verdict' ? 'active' : ''}" data-ctab="verdict">Kết quả (${testCount})</button>
-                <button class="sub-tab ${state.activeConsoleTab === 'custom' ? 'active' : ''}" data-ctab="custom">Chạy thử &amp; Input</button>
+                <button class="sub-tab ${(inRealExam ? 'custom' : state.activeConsoleTab) === 'verdict' ? 'active' : ''}" data-ctab="verdict">${inRealExam ? `📦 Bài nộp thi (${state.realExam.submittedProbs?.size || 0}/${state.realExam.allowedProbs?.length || 0})` : `Kết quả (${testCount})`}</button>
+                <button class="sub-tab ${(inRealExam ? 'custom' : state.activeConsoleTab) === 'custom' ? 'active' : ''}" data-ctab="custom">${inRealExam ? '▶ Test Ví dụ & Input' : 'Chạy thử &amp; Input'}</button>
                 ${inRealExam ? '' : `<button class="sub-tab ${state.activeConsoleTab === 'stress' ? 'active' : ''}" data-ctab="stress">⚔ Stress Test</button>`}
               </div>
               <button type="button" id="btnToggleConsole" class="btn btn-sm console-collapse-btn" title="${state.consoleCollapsed ? 'Mở rộng bảng kết quả' : 'Thu gọn bảng kết quả để rộng khung Code'}">
@@ -4846,7 +5452,7 @@ async function renderProblemDetailPage(probCodeRaw) {
             </div>
 
             <div class="console-body-wrap">
-              <div id="ctab-verdict" style="display:${state.activeConsoleTab === 'verdict' ? 'block' : 'none'};">
+              <div id="ctab-verdict" style="display:${(inRealExam ? 'custom' : state.activeConsoleTab) === 'verdict' ? 'block' : 'none'};">
                 <div id="verdictIdleHint" data-test-count="${testCount}" style="text-align:center;color:var(--text-muted);padding:14px 8px;font-size:13px;">
                   ${state.user
                     ? `Viết mã C++17 (<code class="inline">Ctrl+/</code> comment · <code class="inline">Ctrl+Enter</code> chạy thử · <code class="inline">Ctrl+S</code> lưu) rồi bấm <strong>🚀 Nộp bài (${testCount})</strong>!`
@@ -4857,7 +5463,7 @@ async function renderProblemDetailPage(probCodeRaw) {
                 </div>
               </div>
 
-              <div id="ctab-custom" style="display:${state.activeConsoleTab === 'custom' ? 'block' : 'none'};">
+              <div id="ctab-custom" style="display:${(inRealExam ? 'custom' : state.activeConsoleTab) === 'custom' ? 'block' : 'none'};">
                 <div id="customTestToolsHost" style="display:none;margin-bottom:8px;"></div>
                 <div class="io-grid">
                   <div class="io-box">
@@ -5088,6 +5694,8 @@ async function renderProblemDetailPage(probCodeRaw) {
 
   // Push immediate active problem switch to RTDB Live Monitor when in Real Exam!
   if (state.realExam.active) {
+    state.activeConsoleTab = 'custom';
+    renderRealExamPacketPanel(prob.code);
     pushLiveExamCodeNow(prob.code, initialCode);
   }
 
@@ -5324,6 +5932,9 @@ async function renderProblemDetailPage(probCodeRaw) {
     b.addEventListener('click', () => {
       if (state.consoleCollapsed) setConsoleCollapsed(false);
       switchConsoleTab(b.dataset.ctab);
+      if (inRealExam && b.dataset.ctab === 'verdict') {
+        renderRealExamPacketPanel(prob.code);
+      }
     });
   });
 
@@ -6188,19 +6799,142 @@ async function handleRunAllSamples(prob) {
   }
 }
 
+async function runJudge20TestsCore(exam, prob, code, { scoreMode = 'test', strictFileIO = false, studentName = 'student', aiAuditReport = null, onProgress = null } = {}) {
+  const isRoadmap = !!prob.isRoadmap;
+  if (state.engineMode === 'local') {
+    const endpoint = isRoadmap ? `${state.apiBase}/api/submit-suite` : `${state.apiBase}/api/submit`;
+    const res = await safeFetch(endpoint, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ examId: exam.id, probCode: prob.code, fileCode: getProbDisplayCode(prob), studentName, code, scoreMode, strictFileIO, aiAudit: aiAuditReport }),
+    });
+    const record = await readVerifiedJson(res);
+    if (!res.ok) throw new Error(record.error || 'Lỗi chấm bài Local');
+    return record;
+  }
+
+  let suite;
+  if (isRoadmap) {
+    suite = await fetchRoadmapTestSuite(prob);
+  } else {
+    const suiteRes = await safeFetch(`./data/cloud_tests/${prob.code}.json`);
+    if (!suiteRes.ok) throw new Error(`Không tải được bộ test ${prob.code} (HTTP ${suiteRes.status})`);
+    suite = await readVerifiedJson(suiteRes);
+  }
+  const results = new Array(suite.tests.length);
+  let done = 0;
+  let ceLog = '';
+
+  const firstRun = await runGodboltCpp17(code, suite.tests[0].inp, prob.code);
+  if (firstRun.status === 'CE') {
+    ceLog = firstRun.compileLog;
+  } else {
+    const evalOne = (t, r) => {
+      let verdict = r.status;
+      let detail = r.detail || '';
+      if (r.status === 'OK') {
+        const cmp = compareTokens(t.out, r.output);
+        verdict = cmp.ok ? 'AC' : 'WA';
+        detail = cmp.detail;
+      }
+      return { name: t.name, verdict, cpuMs: r.timeMs || 0, wallMs: r.timeMs || 0, peakMB: 0, detail };
+    };
+    results[0] = evalOne(suite.tests[0], firstRun);
+    done = 1;
+    if (typeof onProgress === 'function') onProgress(done, suite.tests.length);
+
+    let nextIdx = 1;
+    const worker = async () => {
+      while (nextIdx < suite.tests.length) {
+        const idx = nextIdx++;
+        const t = suite.tests[idx];
+        const r = await runGodboltCpp17(code, t.inp, prob.code);
+        results[idx] = evalOne(t, r);
+        done++;
+        if (typeof onProgress === 'function') onProgress(done, suite.tests.length);
+      }
+    };
+    await Promise.all([worker(), worker(), worker(), worker()]);
+  }
+
+  let earnedTotal = 0;
+  let acTotal = 0;
+  let maxCpu = 0;
+  const foundNonAc = new Set();
+  const subtaskResults = suite.subtasks.map(sd => {
+    const stTests = [];
+    let stAc = 0;
+    suite.tests.forEach((t, ti) => {
+      if (t.sub === sd.prefix) {
+        const tr = ceLog ? { name: t.name, verdict: 'CE', cpuMs: 0, wallMs: 0, peakMB: 0, detail: 'CE' } : results[ti];
+        stTests.push(tr);
+        if (tr.verdict === 'AC') { stAc++; acTotal++; }
+        else foundNonAc.add(tr.verdict);
+        if (tr.cpuMs > maxCpu) maxCpu = tr.cpuMs;
+      }
+    });
+    let stPts = 0;
+    if (!ceLog && stTests.length > 0) {
+      stPts = scoreMode === 'subtask'
+        ? (stAc === stTests.length ? sd.points : 0)
+        : Number((sd.points * (stAc / stTests.length)).toFixed(2));
+    }
+    earnedTotal += stPts;
+    return { name: sd.name, maxPoints: sd.points, earnedPoints: stPts, acCount: stAc, totalCount: stTests.length, tests: stTests };
+  });
+
+  let overall = ceLog ? 'CE' : 'AC';
+  let failVerdict = '';
+  if (!ceLog) {
+    for (const p of ['RTE', 'MLE', 'TLE', 'WA', 'NO_OUT']) {
+      if (foundNonAc.has(p)) { failVerdict = p; break; }
+    }
+    if (acTotal === suite.tests.length && suite.tests.length > 0) {
+      overall = 'AC';
+      earnedTotal = Number(suite.maxPoints);
+    } else if (earnedTotal > 0) {
+      overall = 'PARTIAL';
+    } else if (failVerdict) {
+      overall = failVerdict;
+    }
+  }
+  const finalEarned = Math.min(Number(suite.maxPoints), Number(earnedTotal.toFixed(2)));
+
+  return {
+    id: generateSubId(),
+    timestamp: new Date().toISOString(),
+    studentName,
+    examId: exam.id,
+    probCode: prob.code,
+    scoreMode,
+    earnedPoints: finalEarned,
+    maxPoints: suite.maxPoints,
+    verdict: overall,
+    acTests: acTotal,
+    totalTests: suite.tests.length,
+    maxCpuMs: maxCpu,
+    maxMemMB: 0,
+    code,
+    problem: {
+      code: prob.code,
+      title: prob.name,
+      status: ceLog ? 'CE' : 'OK',
+      failVerdict,
+      earnedPoints: finalEarned,
+      maxPoints: suite.maxPoints,
+      compileLog: ceLog,
+      subtasks: subtaskResults,
+    },
+  };
+}
+
 async function handleSubmit20Tests(exam, prob) {
   if (state.realExam.active && state.realExam.lockedByViolation) return;
+  // AUTHENTIC OLYMPIAD REAL EXAM RULE: NEVER run the 20 hidden judge tests during Real Exam!
+  // Save code into the exam submission packet; ALL 20 tests are graded ONLY when finishing the exam!
   if (state.realExam.active) {
-    if (!state.realExam.allowedProbs.includes(prob.code)) {
-      showToast('⛔ Bài này không nằm trong danh sách hợp lệ của phiên Thi Thật (đã AC hoặc đã thi thật trước đó)!', 'warn', 3600);
-      return;
-    }
-    if (state.realExam.acLockedProbs?.has(prob.code)) {
-      showToast('✅ Bài này đã AC trong Phòng Thi Thật — mỗi bài chỉ được thi thật 1 lần duy nhất!', 'info', 3200);
-      return;
-    }
-    state.realExam.submittedProbs?.add(prob.code);
-    markRealExamUsedLocal(state.realExam.examId, [prob.code]);
+    saveRealExamSubmissionPacket(prob);
+    return;
   }
   if (!state.user || !state.user.uid) {
     const tc = prob.testCount || 20;
@@ -6304,133 +7038,16 @@ async function handleSubmit20Tests(exam, prob) {
       return;
     }
 
-    let record;
-    if (state.engineMode === 'local') {
-      const endpoint = isRoadmap ? `${state.apiBase}/api/submit-suite` : `${state.apiBase}/api/submit`;
-      const res = await safeFetch(endpoint, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ examId: exam.id, probCode: prob.code, fileCode: getProbDisplayCode(prob), studentName, code, scoreMode, strictFileIO, aiAudit: aiAuditReport }),
-      });
-      record = await readVerifiedJson(res);
-      if (!res.ok) throw new Error(record.error || 'Lỗi chấm bài Local');
-    } else {
-      let suite;
-      if (isRoadmap) {
-        suite = await fetchRoadmapTestSuite(prob);
-      } else {
-        const suiteRes = await safeFetch(`./data/cloud_tests/${prob.code}.json`);
-        if (!suiteRes.ok) throw new Error(`Không tải được bộ test ${prob.code} (HTTP ${suiteRes.status})`);
-        suite = await readVerifiedJson(suiteRes);
-      }
-      const results = new Array(suite.tests.length);
-      let done = 0;
-      let ceLog = '';
-
-      const firstRun = await runGodboltCpp17(code, suite.tests[0].inp, prob.code);
-      if (firstRun.status === 'CE') {
-        ceLog = firstRun.compileLog;
-      } else {
-        const evalOne = (t, r) => {
-          let verdict = r.status;
-          let detail = r.detail || '';
-          if (r.status === 'OK') {
-            const cmp = compareTokens(t.out, r.output);
-            verdict = cmp.ok ? 'AC' : 'WA';
-            detail = cmp.detail;
-          }
-          return { name: t.name, verdict, cpuMs: r.timeMs || 0, wallMs: r.timeMs || 0, peakMB: 0, detail };
-        };
-        results[0] = evalOne(suite.tests[0], firstRun);
-        done = 1;
-        if ($('judgeProgressText')) $('judgeProgressText').textContent = `Đang chấm Cloud C++17: ${done} / ${suite.tests.length} tests...`;
-        if ($('judgeProgressFill')) $('judgeProgressFill').style.width = `${Math.round((done / suite.tests.length) * 100)}%`;
-
-        let nextIdx = 1;
-        const worker = async () => {
-          while (nextIdx < suite.tests.length) {
-            const idx = nextIdx++;
-            const t = suite.tests[idx];
-            const r = await runGodboltCpp17(code, t.inp, prob.code);
-            results[idx] = evalOne(t, r);
-            done++;
-            if ($('judgeProgressText')) $('judgeProgressText').textContent = `Đang chấm Cloud C++17: ${done} / ${suite.tests.length} tests...`;
-            if ($('judgeProgressFill')) $('judgeProgressFill').style.width = `${Math.round((done / suite.tests.length) * 100)}%`;
-          }
-        };
-        await Promise.all([worker(), worker(), worker(), worker()]);
-      }
-
-      let earnedTotal = 0;
-      let acTotal = 0;
-      let maxCpu = 0;
-      const foundNonAc = new Set();
-      const subtaskResults = suite.subtasks.map(sd => {
-        const stTests = [];
-        let stAc = 0;
-        suite.tests.forEach((t, ti) => {
-          if (t.sub === sd.prefix) {
-            const tr = ceLog ? { name: t.name, verdict: 'CE', cpuMs: 0, wallMs: 0, peakMB: 0, detail: 'CE' } : results[ti];
-            stTests.push(tr);
-            if (tr.verdict === 'AC') { stAc++; acTotal++; }
-            else foundNonAc.add(tr.verdict);
-            if (tr.cpuMs > maxCpu) maxCpu = tr.cpuMs;
-          }
-        });
-        let stPts = 0;
-        if (!ceLog && stTests.length > 0) {
-          stPts = scoreMode === 'subtask'
-            ? (stAc === stTests.length ? sd.points : 0)
-            : Number((sd.points * (stAc / stTests.length)).toFixed(2));
-        }
-        earnedTotal += stPts;
-        return { name: sd.name, maxPoints: sd.points, earnedPoints: stPts, acCount: stAc, totalCount: stTests.length, tests: stTests };
-      });
-
-      let overall = ceLog ? 'CE' : 'AC';
-      let failVerdict = '';
-      if (!ceLog) {
-        for (const p of ['RTE', 'MLE', 'TLE', 'WA', 'NO_OUT']) {
-          if (foundNonAc.has(p)) { failVerdict = p; break; }
-        }
-        if (acTotal === suite.tests.length && suite.tests.length > 0) {
-          overall = 'AC';
-          earnedTotal = Number(suite.maxPoints);
-        } else if (earnedTotal > 0) {
-          overall = 'PARTIAL';
-        } else if (failVerdict) {
-          overall = failVerdict;
-        }
-      }
-      const finalEarned = Math.min(Number(suite.maxPoints), Number(earnedTotal.toFixed(2)));
-
-      record = {
-        id: generateSubId(),
-        timestamp: new Date().toISOString(),
-        studentName,
-        examId: exam.id,
-        probCode: prob.code,
-        scoreMode,
-        earnedPoints: finalEarned,
-        maxPoints: suite.maxPoints,
-        verdict: overall,
-        acTests: acTotal,
-        totalTests: suite.tests.length,
-        maxCpuMs: maxCpu,
-        maxMemMB: 0,
-        code,
-        problem: {
-          code: prob.code,
-          title: prob.name,
-          status: ceLog ? 'CE' : 'OK',
-          failVerdict,
-          earnedPoints: finalEarned,
-          maxPoints: suite.maxPoints,
-          compileLog: ceLog,
-          subtasks: subtaskResults,
-        },
-      };
-    }
+    const record = await runJudge20TestsCore(exam, prob, code, {
+      scoreMode,
+      strictFileIO,
+      studentName,
+      aiAuditReport,
+      onProgress: (done, total) => {
+        if ($('judgeProgressText')) $('judgeProgressText').textContent = `Đang chấm Cloud C++17: ${done} / ${total} tests...`;
+        if ($('judgeProgressFill')) $('judgeProgressFill').style.width = `${Math.round((done / total) * 100)}%`;
+      },
+    });
 
     // ---- POST-JUDGE INTEGRITY VERIFICATION (Blocks Tampermonkey fake-AC & flags timer bots!) ----
     const judgeWallMs = Math.round(safePerfNow() - judgeStartMs);
@@ -8252,7 +8869,7 @@ async function renderAdminPage(routeParam = '') {
   try {
     if (!adminModulePromise) {
       root.innerHTML = `<div class="container-wide"><div class="card" style="text-align:center;padding:34px;color:var(--text-muted);">⏳ Đang nạp mô-đun Trung tâm Quản trị...</div></div>`;
-      adminModulePromise = import('./admin.js?v=20270101f');
+      adminModulePromise = import('./admin.js?v=20270101g');
     }
     const { renderAdminDashboard } = await adminModulePromise;
     if (state.route.page !== 'admin') return;
@@ -8782,7 +9399,7 @@ async function init() {
     }
   });
 
-  // Bind Real Exam Modal, Banner & Overlay Controls
+  // Bind Real Exam Modal, Banner, Overlay & Olympiad Batch Grading Modal Controls
   $('btnCloseRealExamRules').addEventListener('click', () => $('realExamRulesModal').classList.remove('open'));
   $('btnCancelRealExam').addEventListener('click', () => $('realExamRulesModal').classList.remove('open'));
   $('btnConfirmStartRealExam').addEventListener('click', () => {
@@ -8790,8 +9407,14 @@ async function init() {
     const maxV = Number($('realExamMaxViolSel').value) || 5;
     if (state.pendingRealExamId) startRealExam(state.pendingRealExamId, dur, maxV);
   });
-  $('btnFinishRealExam').addEventListener('click', () => endRealExam('finished'));
-  $('btnOverlayFinishExam').addEventListener('click', () => endRealExam('finished'));
+  $('btnFinishRealExam').addEventListener('click', () => promptFinishAndGradeRealExam());
+  $('btnOverlayFinishExam').addEventListener('click', () => {
+    if (state.realExam.lockedByViolation) executeBatchGradeRealExam({ reason: 'manual' });
+    else promptFinishAndGradeRealExam();
+  });
+  $('btnCloseRealExamGrading')?.addEventListener('click', () => {
+    if (!state.realExam.isGrading) $('realExamGradingModal')?.classList.remove('open');
+  });
 
   const reEnterFs = async () => {
     await tryRequestFullscreenSafe(350);

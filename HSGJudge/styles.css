@@ -13767,3 +13767,118 @@ body.dark-theme .pvr-steps { color: #7dd3fc; }
     animation: none !important;
   }
 }
+
+/* ============================================================================
+   OLYMPIAD REAL EXAM PACKET & BATCH GRADING BOARD
+   ============================================================================ */
+.re-packet-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 6px 2px;
+}
+.re-packet-notice {
+  font-size: 12.6px;
+  line-height: 1.5;
+  padding: 9px 12px;
+  border-radius: 10px;
+  background: rgba(245, 158, 11, 0.1);
+  border: 1px solid rgba(245, 158, 11, 0.34);
+  color: var(--text);
+}
+.re-packet-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 8px;
+}
+.re-packet-card {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 9px 11px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  text-decoration: none;
+  color: inherit;
+  transition: border-color 0.15s ease, transform 0.15s ease;
+}
+.re-packet-card:hover {
+  border-color: var(--primary);
+  transform: translateY(-1px);
+}
+.re-packet-card.is-current {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.16);
+}
+.re-packet-card.is-locked-in {
+  border-color: rgba(22, 163, 74, 0.45);
+  background: rgba(22, 163, 74, 0.06);
+}
+.re-tier-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 11px;
+  font-weight: 800;
+  padding: 2px 7px;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+.re-tier-pill.tier-x10 {
+  background: linear-gradient(135deg, rgba(239, 68, 68, 0.18), rgba(245, 158, 11, 0.22));
+  color: #f59e0b;
+  border: 1px solid rgba(245, 158, 11, 0.45);
+}
+.re-tier-pill.tier-x1 {
+  background: rgba(59, 130, 246, 0.14);
+  color: var(--primary);
+  border: 1px solid rgba(59, 130, 246, 0.35);
+}
+.re-tier-pill.tier-ac {
+  background: rgba(100, 116, 139, 0.15);
+  color: var(--text-muted);
+  border: 1px solid rgba(100, 116, 139, 0.3);
+}
+.re-grade-hero {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: linear-gradient(135deg, rgba(15, 23, 42, 0.92), rgba(30, 27, 75, 0.92));
+  border: 1px solid rgba(245, 158, 11, 0.38);
+  color: #f8fafc;
+}
+.re-grade-stat-lbl {
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: #cbd5e1;
+  font-weight: 700;
+}
+.re-grade-stat-val {
+  font-size: 20px;
+  font-weight: 900;
+  margin-top: 2px;
+}
+.re-grade-row-detail {
+  margin-top: 8px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  font-size: 12px;
+}
+.btn-re-submit-packet {
+  background: linear-gradient(135deg, #059669, #10b981) !important;
+  border-color: #059669 !important;
+  color: #fff !important;
+  font-weight: 800;
+}
+.btn-re-submit-packet:hover {
+  filter: brightness(1.07);
+}
+#realExamGradingModal {
+  z-index: 260;
+}

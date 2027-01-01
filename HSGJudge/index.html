@@ -24,9 +24,9 @@
   <script src="./vendor/codemirror/closebrackets.js"></script>
   <script src="./vendor/codemirror/active-line.js"></script>
 
-  <link rel="stylesheet" href="./styles.css?v=20270101d" />
+  <link rel="stylesheet" href="./styles.css?v=20270101g" />
   <link rel="modulepreload" href="./security-guard.js?v=20261231g" />
-  <script type="module" src="./app.js?v=20270101f"></script>
+  <script type="module" src="./app.js?v=20270101g"></script>
 </head>
 <body>
 
@@ -105,15 +105,16 @@
   <!-- REAL EXAM PROCTORED TOP BAR (VISIBLE ONLY DURING REAL EXAM MODE) -->
   <div id="realExamBanner" class="real-exam-banner" style="display:none;">
     <div class="real-exam-left">
-      <span class="proctor-live-pill"><span class="pulse-dot"></span> PHÒNG THI THẬT · ×10 ĐIỂM</span>
+      <span id="realExamModePill" class="proctor-live-pill"><span class="pulse-dot"></span> PHÒNG THI THẬT · ×10 LẦN ĐẦU</span>
       <strong id="realExamTitle">Đề 01</strong>
+      <span id="realExamPacketBadge" class="badge badge-med mono" title="Số bài đã chốt mã nguồn nộp trong phiên thi">📦 Đã chốt: 0/3</span>
       <span id="realExamTimer" class="mono real-exam-timer">03:00:00</span>
       <span id="realExamViolBadge" class="badge badge-AC">Vi phạm: 0/5</span>
-      <span id="realExamSyncBadge" class="real-exam-sync">● Đang truyền trực tiếp Giám thị</span>
+      <span id="realExamSyncBadge" class="real-exam-sync">● Chỉ chạy Test Ví dụ · Chấm 20 test khi Nộp toàn bài</span>
     </div>
     <div class="real-exam-right">
       <button type="button" id="btnRealExamReFullscreen" class="btn btn-sm" style="display:none;">⛶ Toàn màn hình</button>
-      <button type="button" id="btnFinishRealExam" class="btn btn-sm btn-danger">🏁 Nộp bài &amp; Kết thúc thi</button>
+      <button type="button" id="btnFinishRealExam" class="btn btn-sm btn-danger">🏁 Nộp toàn bài &amp; Chấm điểm</button>
     </div>
   </div>
 
@@ -221,14 +222,14 @@
       <div style="font-size:13.2px;color:var(--text);line-height:1.6;">
         <p style="margin-top:0;">Bạn chuẩn bị bước vào chế độ <strong>Thi Thật có Giám thị quan sát trực tiếp (RTDB)</strong> cho <strong id="realExamTargetName">Đề 01</strong>:</p>
         <div class="callout" style="margin:8px 0 10px 0;border-left-color:#f59e0b;background:rgba(245,158,11,0.1);padding:8px 12px;">
-          <strong>🏆 PHẦN THƯỞNG HỆ SỐ ×10 XẾP HẠNG:</strong> Mọi bài làm đạt điểm / AC trong <strong>Phòng Thi Thật</strong> sẽ được <strong>NHÂN ×10 ĐIỂM XẾP HẠNG</strong> (cộng thẳng điểm thưởng ×10 vào Bảng Xếp Hạng &amp; mở khóa Danh hiệu <em>⚔ Chiến Thần Thi Thật</em>)!
+          <strong>🏆 LUẬT TÍNH ĐIỂM PHÒNG THI THẬT CHUẨN OLYMPIAD:</strong><br/>
+          • <strong>Lần đầu thi thật (bài chưa AC):</strong> Được <strong>NHÂN ×10 ĐIỂM XẾP HẠNG</strong> (cộng điểm gốc + điểm thưởng ×10 vào BXH).<br/>
+          • <strong>Các lần thi thật sau:</strong> <strong>KHÔNG còn ×10</strong> — nếu bài <em>chưa AC</em> vẫn được cộng điểm thường (×1) khi cải thiện kỷ lục; nếu bài <em>đã AC rồi</em> sẽ <strong>không cộng thêm điểm</strong>.
         </div>
         <ul style="padding-left:18px;margin:8px 0 12px 0;">
-          <li><strong>Khóa Toàn màn hình:</strong> Bắt buộc duy trì chế độ toàn màn hình. Thoát toàn màn hình sẽ bị tạm khóa bài và ghi nhận vi phạm.</li>
-          <li><strong>Thi thật 1 lần duy nhất &amp; Code trắng:</strong> Mỗi đề thi và mỗi bài tập chỉ được Thi thật <strong>1 lần duy nhất</strong> (không áp dụng cho bài đã AC trước đó). Trình soạn thảo luôn khởi tạo <strong>code trắng hoàn toàn</strong> (không nạp code đã lưu từ Luyện tập).</li>
-          <li><strong>Chặn công cụ gian lận:</strong> Vô hiệu hóa <code class="inline">F12</code>, <code class="inline">Ctrl+Shift+I/J/C</code>, <code class="inline">Ctrl+U</code>, chuột phải, chuyển tab/cửa sổ, dán code từ bên ngoài và tải file <code class="inline">.cpp</code>.</li>
-          <li><strong>Ẩn toàn bộ Đáp án &amp; Xếp hạng:</strong> Chỉ được làm các bài của đề thi hiện tại (chấm điểm tự động theo từng test).</li>
-          <li><strong>Giám thị quan sát trực tiếp:</strong> Toàn bộ code bạn đang viết và nhật ký vi phạm được truyền theo thời gian thực về màn hình Admin. Quá số lần vi phạm tối đa sẽ tự động <strong>khóa bài thi</strong>.</li>
+          <li><strong>Chấm cuối giờ giống thi thật 100%:</strong> Trong giờ thi <strong>KHÔNG được test 20 bộ test ẩn</strong> — chỉ được chạy thử <strong>Test Ví dụ &amp; Input tự nhập</strong>. Bấm <em>📥 Chốt bài nộp</em> từng bài, hệ thống chỉ chấm đồng loạt 20 tests/bài khi bạn bấm <strong>🏁 Nộp toàn bài &amp; Chấm điểm</strong> (hoặc khi hết giờ).</li>
+          <li><strong>Khởi tạo code trắng hoàn toàn:</strong> Không nạp code đã lưu từ phần Luyện tập, khóa Snapshots, Code mẫu cá nhân &amp; tải file <code class="inline">.cpp</code>.</li>
+          <li><strong>Khóa Toàn màn hình &amp; Chống gian lận:</strong> Bắt buộc Toàn màn hình; chặn <code class="inline">F12</code>, DevTools, chuyển tab, dán code ngoài. Toàn bộ code &amp; vi phạm truyền trực tiếp về Giám thị.</li>
         </ul>
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px;">
           <div class="form-group" style="margin-bottom:0;">
@@ -269,6 +270,17 @@
         <button type="button" id="btnOverlayReturnFs" class="btn btn-primary">⛶ Quay lại Toàn màn hình &amp; Tiếp tục thi</button>
         <button type="button" id="btnOverlayFinishExam" class="btn btn-danger">🏁 Nộp bài &amp; Kết thúc thi</button>
       </div>
+    </div>
+  </div>
+
+  <!-- MODAL: REAL EXAM SUBMISSION CONFIRM & OLYMPIAD BATCH 20-TEST GRADING BOARD -->
+  <div id="realExamGradingModal" class="modal-backdrop">
+    <div class="modal modal-wide" style="width:min(820px, 96vw);max-height:90vh;display:flex;flex-direction:column;">
+      <div class="modal-hdr">
+        <h3 style="margin:0;color:var(--text-strong);font-size:17px;" id="realExamGradingTitle">🏁 Nộp Toàn Bài &amp; Hội Đồng Chấm Thi Thật</h3>
+        <button type="button" class="btn btn-sm" id="btnCloseRealExamGrading" style="display:none;">✕ Đóng</button>
+      </div>
+      <div id="realExamGradingBody" style="overflow-y:auto;display:flex;flex-direction:column;gap:12px;"></div>
     </div>
   </div>
 

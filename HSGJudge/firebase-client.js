@@ -146,6 +146,7 @@ function buildCommunityStatsFromSubs(subsList = []) {
         userMeta.set(uid, um);
       }
       const wasAlreadyAcBefore = um.prevAcProbs.has(pc);
+      const wasRealUsedBefore = um.realUsedProbs.has(pc);
       if (multiplier >= 10) {
         um.realUsedProbs.add(pc);
         if (/^De_(0[1-9]|[1-9][0-9])$/.test(exId)) um.realUsedExams.add(exId);
@@ -154,8 +155,10 @@ function buildCommunityStatsFromSubs(subsList = []) {
         um.solveSecSum += solveSec;
         um.solveSecCnt++;
       }
-      // Block repeat Real Exam ×10 bonus farming on problems that were ALREADY AC'd earlier!
-      const allowContestBonus = multiplier > 1 && earned > 0 && !(multiplier >= 10 && wasAlreadyAcBefore);
+      // STRICT ANTI-FARMING RULE:
+      // Real Exam ×10 bonus is ONLY awarded on the user's FIRST Real Exam attempt for a problem
+      // that has NOT already been AC'd previously! Any repeat Real Exam attempt gets 0 ×10 bonus.
+      const allowContestBonus = multiplier > 1 && earned > 0 && !(multiplier >= 10 && (wasAlreadyAcBefore || wasRealUsedBefore));
       if (allowContestBonus) {
         const extraBonus = Number(((multiplier - 1) * earned).toFixed(2));
         if (!userProbBonus.has(uid)) userProbBonus.set(uid, new Map());

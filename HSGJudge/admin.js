@@ -58,7 +58,7 @@ import {
   getFirestoreAuditLog,
   getCacheInventory,
   clearClientCaches,
-} from './firebase-client.js?v=20270101f';
+} from './firebase-client.js?v=20270101g';
 import {
   analyzeSubmissionForAI,
   estimateMinPlausibleCodingSec,
