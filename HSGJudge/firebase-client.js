@@ -102,12 +102,14 @@ export function getCachedCommunityStats() {
 function buildCommunityStatsFromSubs(subsList = []) {
   const probMap = new Map(); // probCode -> { solvedUids: Set, totalAttempts, acAttempts, solveSecSum, solveSecCnt, bestSolveSec }
   const userProbBonus = new Map(); // uid -> Map<probCode, bestBonusPts>
-  const userMeta = new Map(); // uid -> { realAcProbs: Set, strictAcProbs: Set, timedAcProbs: Set, solveSecSum, solveSecCnt }
+  const userMeta = new Map(); // uid -> { prevAcProbs, realAcProbs, realUsedProbs, realUsedExams, strictAcProbs, timedAcProbs, solveSecSum, solveSecCnt }
+  const orderedSubs = [...subsList].sort((a, b) => Number(a?.ts || 0) - Number(b?.ts || 0));
 
-  for (const s of subsList) {
+  for (const s of orderedSubs) {
     if (!s || !s.probCode) continue;
     const pc = String(s.probCode);
     const uid = String(s.uid || '');
+    const exId = String(s.examId || '');
     const isAc = s.verdict === 'AC';
     const earned = Math.max(0, Number(s.earnedPoints || 0));
     const { multiplier, solveSec } = parseScoreModeMetaLocal(s.scoreMode);
@@ -131,14 +133,30 @@ function buildCommunityStatsFromSubs(subsList = []) {
     if (uid) {
       let um = userMeta.get(uid);
       if (!um) {
-        um = { realAcProbs: new Set(), strictAcProbs: new Set(), timedAcProbs: new Set(), solveSecSum: 0, solveSecCnt: 0 };
+        um = {
+          prevAcProbs: new Set(),
+          realAcProbs: new Set(),
+          realUsedProbs: new Set(),
+          realUsedExams: new Set(),
+          strictAcProbs: new Set(),
+          timedAcProbs: new Set(),
+          solveSecSum: 0,
+          solveSecCnt: 0,
+        };
         userMeta.set(uid, um);
+      }
+      const wasAlreadyAcBefore = um.prevAcProbs.has(pc);
+      if (multiplier >= 10) {
+        um.realUsedProbs.add(pc);
+        if (/^De_(0[1-9]|[1-9][0-9])$/.test(exId)) um.realUsedExams.add(exId);
       }
       if (isAc && solveSec > 0 && solveSec <= 28800) {
         um.solveSecSum += solveSec;
         um.solveSecCnt++;
       }
-      if (multiplier > 1 && earned > 0) {
+      // Block repeat Real Exam ×10 bonus farming on problems that were ALREADY AC'd earlier!
+      const allowContestBonus = multiplier > 1 && earned > 0 && !(multiplier >= 10 && wasAlreadyAcBefore);
+      if (allowContestBonus) {
         const extraBonus = Number(((multiplier - 1) * earned).toFixed(2));
         if (!userProbBonus.has(uid)) userProbBonus.set(uid, new Map());
         const pBonus = userProbBonus.get(uid);
@@ -150,6 +168,7 @@ function buildCommunityStatsFromSubs(subsList = []) {
           else if (multiplier >= 3) um.timedAcProbs.add(pc);
         }
       }
+      if (isAc) um.prevAcProbs.add(pc);
     }
   }
 
@@ -177,6 +196,8 @@ function buildCommunityStatsFromSubs(subsList = []) {
     userBonusMap.set(uid, {
       contestBonusPoints: Number(bonusSum.toFixed(2)),
       realExamAcCount: um ? um.realAcProbs.size : 0,
+      realExamUsedProbs: um ? Array.from(um.realUsedProbs) : [],
+      realExamUsedExams: um ? Array.from(um.realUsedExams) : [],
       strictAcCount: um ? um.strictAcProbs.size : 0,
       timedAcCount: um ? um.timedAcProbs.size : 0,
       avgSolveSec: (um && um.solveSecCnt > 0) ? Math.round(um.solveSecSum / um.solveSecCnt) : 0,
@@ -2404,11 +2425,22 @@ function cleanExamScoresMap(scoresObj) {
   return out;
 }
 
+export async function fetchUserLiveExamRecord(uid) {
+  if (!uid) return null;
+  try {
+    const snap = await get(ref(rtdb, `exam_live/${uid}`));
+    quotaStats.rtdbOps++;
+    return snap.exists() ? snap.val() : null;
+  } catch (_) {
+    return null;
+  }
+}
+
 export async function startLiveExamSession(userProfile, info) {
   if (!userProfile || !userProfile.uid) return;
   const uid = userProfile.uid;
-  const examId = /^De_0[1-5]$/.test(String(info.examId || '')) ? info.examId : 'De_01';
-  const activeProb = OFFICIAL_EXAM_CODES.has(info.activeProb) ? info.activeProb : 'CHIA3';
+  const examId = /^De_(0[1-9]|[1-9][0-9])$/.test(String(info.examId || '')) ? String(info.examId) : 'De_01';
+  const activeProb = isAnyValidProblemCode(info.activeProb) ? info.activeProb : 'CHIA3';
   const now = Date.now();
   const payload = {
     uid,
@@ -2448,7 +2480,7 @@ export async function startLiveExamSession(userProfile, info) {
 export async function syncLiveExamState(uid, patch) {
   if (!uid) return;
   const updates = { lastHeartbeat: Date.now() };
-  if (patch.activeProb && OFFICIAL_EXAM_CODES.has(patch.activeProb)) updates.activeProb = patch.activeProb;
+  if (patch.activeProb && isAnyValidProblemCode(patch.activeProb)) updates.activeProb = patch.activeProb;
   if (patch.status && VALID_EXAM_STATUSES.has(patch.status)) updates.status = patch.status;
   if (typeof patch.timeLeftSec === 'number') {
     updates.timeLeftSec = Math.min(14400, Math.max(0, Math.round(patch.timeLeftSec)));

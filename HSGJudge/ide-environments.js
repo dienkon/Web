@@ -783,8 +783,14 @@ export function clearCustomTemplate() {
   try { localStorage.removeItem(STORAGE_CUSTOM_TPL_KEY); } catch (_) {}
 }
 
+function resolveProblemFileCode(probOrCode) {
+  if (!probOrCode) return '';
+  if (typeof probOrCode === 'string') return probOrCode.trim();
+  return String(probOrCode.displayCode || probOrCode.alias || probOrCode.code || '').trim();
+}
+
 export function resolveStarterTemplate(probOrCode) {
-  const code = typeof probOrCode === 'string' ? probOrCode : (probOrCode?.code || 'MAIN');
+  const code = resolveProblemFileCode(probOrCode) || 'MAIN';
   const name = typeof probOrCode === 'object' ? (probOrCode?.name || code) : code;
   const custom = getSavedCustomTemplate();
   const base = custom !== null ? custom : getSystemDefaultTemplate('{{CODE}}');
@@ -848,7 +854,7 @@ export function openCustomTemplateModal(ctx, { prob = null, cmEditor = null, onA
       <button type="button" id="btnResetFactoryTpl" class="btn btn-sm">↺ Về mẫu gốc của web</button>
       <div style="display:flex;gap:8px;flex-wrap:wrap;">
         <button type="button" id="btnSaveCustomTplOnly" class="btn btn-sm btn-soft">💾 Lưu làm mặc định</button>
-        ${cmEditor && prob ? `<button type="button" id="btnSaveAndApplyTpl" class="btn btn-sm btn-primary">✨ Lưu &amp; Áp dụng cho ${esc(prob.code)}</button>` : ''}
+        ${cmEditor && prob ? `<button type="button" id="btnSaveAndApplyTpl" class="btn btn-sm btn-primary">✨ Lưu &amp; Áp dụng cho ${esc(resolveProblemFileCode(prob))}</button>` : ''}
       </div>
     </div>`;
 
@@ -1060,7 +1066,8 @@ export function openSnapshotsModal(ctx, { prob, cmEditor, getLastVerdict, onRest
   }
 
   const esc = ctx.escapeHtml;
-  snapModalEl.querySelector('#snapModalTitle').textContent = `📌 Mốc Lưu Code Cục Bộ — ${prob.code}`;
+  const dispProbCode = resolveProblemFileCode(prob) || prob.code;
+  snapModalEl.querySelector('#snapModalTitle').textContent = `📌 Mốc Lưu Code Cục Bộ — ${dispProbCode}`;
   let selectedId = null;
   let viewMode = 'diff'; // 'diff' | 'raw'
 
@@ -1114,7 +1121,7 @@ export function openSnapshotsModal(ctx, { prob, cmEditor, getLastVerdict, onRest
             ` : ''}
           </div>
         </div>
-      ` : `<div style="text-align:center;padding:24px;color:var(--text-muted);border:1px dashed var(--border);border-radius:10px;">Chưa có mốc lưu nào cho bài <strong>${esc(prob.code)}</strong>. Hãy bấm <strong>📌 Lưu mốc hiện tại</strong> trước khi sửa lớn thuật toán!</div>`}
+      ` : `<div style="text-align:center;padding:24px;color:var(--text-muted);border:1px dashed var(--border);border-radius:10px;">Chưa có mốc lưu nào cho bài <strong>${esc(dispProbCode)}</strong>. Hãy bấm <strong>📌 Lưu mốc hiện tại</strong> trước khi sửa lớn thuật toán!</div>`}
     `;
 
     body.querySelector('#btnSaveSnapNow')?.addEventListener('click', () => {
@@ -1213,7 +1220,7 @@ export function scanCppStaticPitfalls(rawCode, prob = null) {
   const rawLines = code.split('\n');
   const cleanLines = clean.split('\n');
   const findings = [];
-  const probCode = String(prob?.code || '').trim();
+  const probCode = resolveProblemFileCode(prob);
 
   // 1. Check active freopen filename mismatch! (Huge real HSG exam trap)
   if (probCode) {

@@ -33,7 +33,7 @@ import {
   getCachedChatMediaSync,
   fetchChatDirectoryUsers,
   makeDmRoomId,
-} from './firebase-client.js?v=20270101c';
+} from './firebase-client.js?v=20270101f';
 import {
   getCompetitiveTier,
   renderRankCrestSvg,

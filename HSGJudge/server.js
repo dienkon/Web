@@ -126,17 +126,21 @@ function cleanGccLog(raw, codeId) {
 }
 
 // Run C++17 code with custom input (for instant "Chạy thử" button)
-function runCustomSample({ probCode, code, customInput }) {
+function runCustomSample({ probCode, fileCode, code, customInput }) {
   return new Promise((resolve) => {
-    const codeId = sanitizeId(probCode) || 'MAIN';
+    const rawId = sanitizeId(probCode) || 'MAIN';
+    const codeId = sanitizeId(fileCode) || rawId;
     const workDir = fs.mkdtempSync(path.join(os.tmpdir(), 'hsg_web_run_'));
     const srcPath = path.join(workDir, `${codeId}.cpp`);
     const exePath = path.join(workDir, `${codeId}.exe`);
     const inpPath = path.join(workDir, `${codeId}.INP`);
     const outPath = path.join(workDir, `${codeId}.OUT`);
+    const altInpPath = rawId !== codeId ? path.join(workDir, `${rawId}.INP`) : '';
+    const altOutPath = rawId !== codeId ? path.join(workDir, `${rawId}.OUT`) : '';
 
     fs.writeFileSync(srcPath, code, 'utf8');
     fs.writeFileSync(inpPath, customInput || '', 'utf8');
+    if (altInpPath) fs.writeFileSync(altInpPath, customInput || '', 'utf8');
 
     const cleanup = () => {
       try { fs.rmSync(workDir, { recursive: true, force: true }); } catch (_) {}
@@ -170,6 +174,8 @@ function runCustomSample({ probCode, code, customInput }) {
         let output = '';
         if (fs.existsSync(outPath) && fs.statSync(outPath).size > 0) {
           output = fs.readFileSync(outPath, 'utf8');
+        } else if (altOutPath && fs.existsSync(altOutPath) && fs.statSync(altOutPath).size > 0) {
+          output = fs.readFileSync(altOutPath, 'utf8');
         } else {
           output = stdout || '';
         }
@@ -239,18 +245,21 @@ function loadRoadmapSuite(cleanProb) {
   return null;
 }
 
-function runSuiteJudge({ probCode, studentName, code, scoreMode }) {
+function runSuiteJudge({ probCode, fileCode, studentName, code, scoreMode }) {
   return new Promise((resolve, reject) => {
     const cleanProb = sanitizeId(probCode);
+    const ioCode = sanitizeId(fileCode) || cleanProb;
     const suite = loadRoadmapSuite(cleanProb);
     if (!suite) {
       return reject(new Error(`Không tìm thấy bộ test cho bài ${cleanProb}`));
     }
     const workDir = fs.mkdtempSync(path.join(os.tmpdir(), 'hsg_roadmap_judge_'));
-    const srcPath = path.join(workDir, `${cleanProb}.cpp`);
-    const exePath = path.join(workDir, `${cleanProb}.exe`);
-    const inpPath = path.join(workDir, `${cleanProb}.INP`);
-    const outPath = path.join(workDir, `${cleanProb}.OUT`);
+    const srcPath = path.join(workDir, `${ioCode}.cpp`);
+    const exePath = path.join(workDir, `${ioCode}.exe`);
+    const inpPath = path.join(workDir, `${ioCode}.INP`);
+    const outPath = path.join(workDir, `${ioCode}.OUT`);
+    const altInpPath = cleanProb !== ioCode ? path.join(workDir, `${cleanProb}.INP`) : '';
+    const altOutPath = cleanProb !== ioCode ? path.join(workDir, `${cleanProb}.OUT`) : '';
     fs.writeFileSync(srcPath, code, 'utf8');
 
     const cleanup = () => {
@@ -266,11 +275,13 @@ function runSuiteJudge({ probCode, studentName, code, scoreMode }) {
         let ceLog = '';
         const testResults = [];
         if (compErr || !fs.existsSync(exePath)) {
-          ceLog = cleanGccLog(compStderr || compOut || (compErr && compErr.message) || 'Compilation Error', cleanProb).slice(0, 4000);
+          ceLog = cleanGccLog(compStderr || compOut || (compErr && compErr.message) || 'Compilation Error', ioCode).slice(0, 4000);
         } else {
           for (const t of suite.tests) {
             try { fs.unlinkSync(outPath); } catch (_) {}
+            if (altOutPath) { try { fs.unlinkSync(altOutPath); } catch (_) {} }
             fs.writeFileSync(inpPath, t.inp, 'utf8');
+            if (altInpPath) fs.writeFileSync(altInpPath, t.inp, 'utf8');
             const r = await new Promise((resOne) => {
               const t0 = Date.now();
               const child = execFile(exePath, [], {
@@ -282,6 +293,8 @@ function runSuiteJudge({ probCode, studentName, code, scoreMode }) {
                 let actual = '';
                 if (fs.existsSync(outPath) && fs.statSync(outPath).size > 0) {
                   actual = fs.readFileSync(outPath, 'utf8');
+                } else if (altOutPath && fs.existsSync(altOutPath) && fs.statSync(altOutPath).size > 0) {
+                  actual = fs.readFileSync(altOutPath, 'utf8');
                 } else {
                   actual = stdout || '';
                 }
