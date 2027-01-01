@@ -1269,8 +1269,137 @@ export function scanCppStaticPitfalls(rawCode, prob = null) {
   }
 
   // 3. Large static array inside main() or function body -> Stack Overflow RTE!
+  //    Smart endl-in-loop warning: ONLY warn when endl is genuinely inside a loop
+  //    whose estimated iteration count reaches >= 1,000,000 (10^6+).
+  const parseCppNum = (raw) => {
+    if (!raw) return 0;
+    const s = String(raw).replace(/['_\s]/g, '').replace(/(?:u?ll|ul|ll|u|l)\b/gi, '');
+    if (!s) return 0;
+    // Handle simple product a*b
+    if (/^[\d.eE+-]+(?:\*[\d.eE+-]+)+$/.test(s)) {
+      return s.split('*').reduce((acc, part) => acc * (Number(part) || 0), 1);
+    }
+    // Handle simple sum a+b (e.g. 1e6+5)
+    if (/^[\d.eE]+(?:\+[\d.eE]+)+$/.test(s)) {
+      return s.split('+').reduce((acc, part) => acc + (Number(part) || 0), 0);
+    }
+    const n = Number(s);
+    return Number.isFinite(n) && n > 0 ? n : 0;
+  };
+
+  // Extract numeric constants from code (#define MAXN 1000000, const int MAXN = 1e6 + 5)
+  const codeConsts = new Map();
+  for (const rl of rawLines) {
+    const dm = rl.match(/^\s*#\s*define\s+([A-Za-z_]\w*)\s+([^\s/]+)/);
+    if (dm) {
+      const val = parseCppNum(dm[2]);
+      if (val > 0) codeConsts.set(dm[1], val);
+    }
+  }
+  const constRe = /\b(?:constexpr|const)\s+(?:unsigned\s+)?(?:long\s+long|int|ll|size_t)\s+([A-Za-z_]\w*)\s*=\s*([^;,)]+)/g;
+  let cm;
+  while ((cm = constRe.exec(clean)) !== null) {
+    const val = parseCppNum(cm[2]);
+    if (val > 0) codeConsts.set(cm[1], val);
+  }
+
+  // Extract explicit problem constraints for loop-bound variables (ignoring indexed a_i, x_i, |a_i|)
+  const probVarBounds = new Map();
+  const probTextParts = [
+    prob?.inputHtml || '',
+    prob?.statementHtml || '',
+    ...(Array.isArray(prob?.subtasksTable) ? prob.subtasksTable.map(s => s?.limit || '') : []),
+  ];
+  const probText = probTextParts.join(' ').replace(/<[^>]+>/g, ' ').replace(/\\,|\\;/g, '');
+  const supMap = { '⁰': '0', '¹': '1', '²': '2', '³': '3', '⁴': '4', '⁵': '5', '⁶': '6', '⁷': '7', '⁸': '8', '⁹': '9' };
+  const normProbText = probText.replace(/10([⁰¹²³⁴⁵⁶⁷⁸⁹]+)/g, (_, sups) => '10^' + sups.replace(/[⁰-⁹]/g, c => supMap[c] || ''));
+  const boundRe = /(?<![|A-Za-z0-9_])([A-Za-z](?:\s*,\s*[A-Za-z])*)\s*(?:\\leq?|<=|≤|<)\s*(?:(\d+(?:\.\d+)?)\s*(?:\\times|\\cdot|×|·|\*)\s*)?(?:10\s*\^\s*\{?(\d{1,2})\}?|(\d{4,}))/g;
+  let bm;
+  while ((bm = boundRe.exec(normProbText)) !== null) {
+    const varsPart = bm[1];
+    // Skip if this immediately follows a subscript (already blocked by lookbehind, double check no underscore after)
+    const mult = bm[2] ? Number(bm[2]) : 1;
+    const val = bm[3] ? mult * Math.pow(10, Number(bm[3])) : Number(bm[4]);
+    if (!Number.isFinite(val) || val <= 0) continue;
+    for (const v of varsPart.split(',')) {
+      const key = v.trim().toLowerCase();
+      if (key && val > (probVarBounds.get(key) || 0)) {
+        probVarBounds.set(key, val);
+      }
+    }
+  }
+
+  const resolveBoundExpr = (exprRaw) => {
+    const expr = String(exprRaw || '').trim().replace(/^\(+|\)+$/g, '').trim();
+    if (!expr) return 1;
+    const direct = parseCppNum(expr);
+    if (direct > 0) return direct;
+    if (codeConsts.has(expr)) return codeConsts.get(expr);
+    // e.g. 2 * n or n * m
+    const mulM = expr.match(/^([A-Za-z0-9_.']+)\s*\*\s*([A-Za-z0-9_.']+)$/);
+    if (mulM) {
+      return resolveBoundExpr(mulM[1]) * resolveBoundExpr(mulM[2]);
+    }
+    // Strip simple +1 / -1 offset: n + 1, n - 1
+    const baseVar = expr.replace(/\s*[+-]\s*\d+\s*$/, '').trim();
+    if (codeConsts.has(baseVar)) return codeConsts.get(baseVar);
+    if (/^[A-Za-z]$/.test(baseVar)) {
+      return probVarBounds.get(baseVar.toLowerCase()) || 1;
+    }
+    return 1;
+  };
+
+  const extractParenContent = (str, openIdx) => {
+    let p = 0;
+    for (let i = openIdx; i < str.length; i++) {
+      if (str[i] === '(') p++;
+      else if (str[i] === ')') {
+        p--;
+        if (p === 0) return { inner: str.slice(openIdx + 1, i), closeIdx: i };
+      }
+    }
+    return null;
+  };
+
+  const estimateLoopIters = (kind, inner) => {
+    if (kind === 'for') {
+      const parts = inner.split(';');
+      if (parts.length === 3) {
+        const [init, cond, step] = parts;
+        // Logarithmic step (i *= 2, i /= 2, i <<= 1, i >>= 1) -> tiny iteration count
+        if (/(?:\*=|\/=|<<=|>>=)/.test(step)) return 64;
+        // Square-root loop (i * i <= N)
+        const sqM = cond.match(/\w+\s*\*\s*\w+\s*<=?\s*([^&|,;]+)/);
+        if (sqM) return Math.sqrt(resolveBoundExpr(sqM[1]));
+        // Counting up: i < B, i <= B, i != B
+        const upM = cond.match(/(?:<=?|!=)\s*([^&|,;]+)/);
+        if (upM) return resolveBoundExpr(upM[1]);
+        // Counting down: i >= 0 / i > 0 with init i = B
+        if (/>=?/.test(cond)) {
+          const initM = init.match(/=\s*([^,;]+)/);
+          if (initM) return resolveBoundExpr(initM[1]);
+        }
+      }
+      return 1;
+    }
+    // while (...)
+    const decM = inner.match(/^\s*(?:--\s*([A-Za-z_]\w*)|([A-Za-z_]\w*)\s*--)\s*$/);
+    if (decM) return resolveBoundExpr(decM[1] || decM[2]);
+    const cmpM = inner.match(/(?:<=?)\s*([^&|,;]+)/);
+    if (cmpM) return resolveBoundExpr(cmpM[1]);
+    return 1;
+  };
+
+  const formatBigIter = (n) => {
+    if (n >= 1e9) return `${Math.round(n / 1e9)}×10⁹`;
+    if (n >= 1e8) return `${Math.round(n / 1e8)}×10⁸`;
+    if (n >= 1e7) return `${Math.round(n / 1e7)}×10⁷`;
+    if (n >= 1e6) return `${(n / 1e6 >= 10 ? Math.round(n / 1e6) : Number((n / 1e6).toFixed(1)))} triệu`;
+    return String(Math.round(n));
+  };
+
   let depth = 0;
-  let inLoopDepth = -1;
+  const loopStack = []; // { braceDepth, singleStmt, awaitingBody, est }
   let endlWarned = false;
   let bigArrWarned = false;
   let floatWarned = false;
@@ -1278,8 +1407,57 @@ export function scanCppStaticPitfalls(rawCode, prob = null) {
 
   for (let li = 0; li < cleanLines.length; li++) {
     const ln = cleanLines[li];
-    if (/\b(?:for|while)\s*\(/.test(ln) && inLoopDepth < 0) {
-      inLoopDepth = depth;
+    const trimmed = ln.trim();
+    if (!trimmed) continue;
+
+    // Resolve any pending single-line loop whose body starts on THIS line
+    let popAfterLineCount = 0;
+    for (let k = loopStack.length - 1; k >= 0; k--) {
+      const top = loopStack[k];
+      if (top.awaitingBody) {
+        top.awaitingBody = false;
+        if (trimmed.startsWith('{')) {
+          top.singleStmt = false;
+        } else {
+          // Body is this single statement line (unless this line itself opens another loop header)
+          popAfterLineCount++;
+        }
+      }
+    }
+
+    // Check if this line starts a for(...) or while(...) loop (skip do-while closing `while(...);`)
+    let sameLineLoopEst = 1;
+    let sameLineLoopHasEndl = false;
+    const loopRe = /\b(for|while)\s*\(/g;
+    let lm;
+    while ((lm = loopRe.exec(ln)) !== null) {
+      const kind = lm[1];
+      const openIdx = ln.indexOf('(', lm.index);
+      const parsed = extractParenContent(ln, openIdx);
+      if (!parsed) continue;
+      const tail = ln.slice(parsed.closeIdx + 1).trim();
+      // Ignore `do { ... } while (...);`
+      if (kind === 'while' && tail.startsWith(';') && /^\s*\}\s*while\b/.test(ln)) continue;
+
+      // Exact brace depth right before this loop header on the same line
+      let localDepth = depth;
+      for (let ci = 0; ci < lm.index; ci++) {
+        if (ln[ci] === '{') localDepth++;
+        else if (ln[ci] === '}') localDepth = Math.max(0, localDepth - 1);
+      }
+
+      const est = estimateLoopIters(kind, parsed.inner);
+      if (tail.startsWith('{') || tail.includes('{')) {
+        loopStack.push({ braceDepth: localDepth, singleStmt: false, awaitingBody: false, est });
+      } else if (tail.length > 0 && !tail.startsWith(';')) {
+        // Same-line single-statement loop body: ends at the FIRST semicolon!
+        const firstStmt = tail.split(';')[0];
+        sameLineLoopEst *= Math.max(1, est);
+        if (/\bendl\b/.test(firstStmt)) sameLineLoopHasEndl = true;
+      } else if (tail.length === 0) {
+        // Body will appear on the next non-empty line
+        loopStack.push({ braceDepth: localDepth, singleStmt: true, awaitingBody: true, est });
+      }
     }
 
     // Large static array declared inside a block (depth >= 1)
@@ -1296,15 +1474,19 @@ export function scanCppStaticPitfalls(rawCode, prob = null) {
       }
     }
 
-    // endl inside loop
-    if (!endlWarned && inLoopDepth >= 0 && /\bendl\b/.test(ln)) {
-      endlWarned = true;
-      findings.push({
-        level: 'warn',
-        line: li + 1,
-        title: 'Dùng endl trong vòng lặp (nguy cơ TLE)',
-        detail: "Đổi sang '\\n' để không xả bộ đệm liên tục — nhanh hơn 5–10 lần.",
-      });
+    // Smart endl inside HUGE loop (>= 1,000,000 iterations)
+    if (!endlWarned && ((loopStack.length > 0 && /\bendl\b/.test(ln)) || sameLineLoopHasEndl)) {
+      let totalEst = sameLineLoopHasEndl ? sameLineLoopEst : 1;
+      for (const lp of loopStack) totalEst *= Math.max(1, lp.est);
+      if (totalEst >= 1_000_000) {
+        endlWarned = true;
+        findings.push({
+          level: 'warn',
+          line: li + 1,
+          title: `Dùng endl trong vòng lặp lớn (~${formatBigIter(totalEst)} lần — nguy cơ TLE)`,
+          detail: "Vòng lặp chạy từ hàng triệu lần trở lên — đổi sang '\\n' để tránh xả bộ đệm liên tục gây TLE.",
+        });
+      }
     }
 
     // float instead of double
@@ -1333,7 +1515,18 @@ export function scanCppStaticPitfalls(rawCode, prob = null) {
       if (ch === '{') depth++;
       else if (ch === '}') {
         depth = Math.max(0, depth - 1);
-        if (inLoopDepth >= 0 && depth <= inLoopDepth) inLoopDepth = -1;
+        while (loopStack.length > 0 && !loopStack[loopStack.length - 1].singleStmt && depth <= loopStack[loopStack.length - 1].braceDepth) {
+          loopStack.pop();
+        }
+      }
+    }
+
+    // Pop completed single-statement loops whose body executed on this line (and didn't open another awaiting loop)
+    if (popAfterLineCount > 0 && !(loopStack.length > 0 && loopStack[loopStack.length - 1].awaitingBody)) {
+      for (let p = 0; p < popAfterLineCount; p++) {
+        if (loopStack.length > 0 && loopStack[loopStack.length - 1].singleStmt) {
+          loopStack.pop();
+        }
       }
     }
   }

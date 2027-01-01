@@ -164,7 +164,7 @@ import {
   saveCodeSnapshot,
   openSnapshotsModal,
   scanCppStaticPitfalls,
-} from './ide-environments.js?v=20261231b';
+} from './ide-environments.js?v=20270101e';
 import {
   mountExamCountdown,
   destroyExamCountdown,
@@ -4760,7 +4760,7 @@ async function renderProblemDetailPage(probCodeRaw) {
           <strong>🔍 Quét lỗi tĩnh C++17 (100% quy tắc, không AI)</strong>
           <button type="button" class="btn btn-sm" id="btnCloseStaticPop" style="padding:1px 6px;">✕</button>
         </div>
-        <div style="font-size:12.5px;color:var(--success);padding:4px 0;">✅ Không phát hiện lỗi ngoặc, sai tên file freopen, mảng lớn trong main() hay endl trong vòng lặp.</div>`;
+        <div style="font-size:12.5px;color:var(--success);padding:4px 0;">✅ Không phát hiện lỗi ngoặc, sai tên file freopen, mảng lớn trong main() hay endl trong vòng lặp lớn (≥ 10⁶).</div>`;
     } else {
       pop.innerHTML = `
         <div class="ssp-hdr">
