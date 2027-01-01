@@ -8486,10 +8486,11 @@ body.dark-theme .lb-live-prob-chip {
    ARMORY WARDROBE / 8-TIER RANK SHOWCASE MODAL & RIVAL DUEL MODAL
    ============================================================================ */
 .armory-modal {
-  width: min(860px, 96vw) !important;
+  width: min(920px, 96vw) !important;
   max-height: 90vh;
   display: flex;
   flex-direction: column;
+  overflow: hidden;
 }
 
 .armory-me-strip {
@@ -8497,24 +8498,39 @@ body.dark-theme .lb-live-prob-chip {
   align-items: center;
   justify-content: space-between;
   flex-wrap: wrap;
-  gap: 12px;
+  flex-shrink: 0;
+  gap: 10px 14px;
   padding: 12px 14px;
   border-radius: 12px;
   background: var(--surface-alt);
   border: 1px solid var(--border);
 }
 
+.armory-me-strip > div:first-child {
+  min-width: 0;
+  flex: 1 1 260px;
+}
+
+.armory-tabs-bar,
+.armory-filter-bar {
+  flex-shrink: 0;
+}
+
 .armory-scroll-body {
+  flex: 1 1 auto;
+  min-height: 0;
   overflow-y: auto;
-  max-height: 58vh;
-  padding-right: 2px;
+  overflow-x: hidden;
+  max-height: 54vh;
+  padding: 2px 6px 4px 2px;
 }
 
 .armory-outfits-grid,
 .armory-tiers-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(185px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(202px, 1fr));
   gap: 11px;
+  width: 100%;
 }
 
 .armory-outfit-card,
@@ -8523,6 +8539,8 @@ body.dark-theme .lb-live-prob-chip {
   flex-direction: column;
   align-items: center;
   text-align: center;
+  min-width: 0;
+  overflow: hidden;
   padding: 12px 11px;
   border-radius: 13px;
   border: 1.5px solid var(--border);
@@ -12380,14 +12398,24 @@ body.dark-theme .cd-vip-nameplate {
   border: 1.5px solid transparent;
 }
 .armory-title-stage {
+  width: 100%;
+  min-width: 0;
   min-height: 62px;
   display: grid;
   place-items: center;
-  padding: 8px 6px;
+  padding: 8px 8px;
   border-radius: 11px;
+  overflow: hidden;
   background: radial-gradient(circle at 50% 50%, rgba(15, 23, 42, 0.92), rgba(30, 41, 59, 0.96));
   border: 1px solid rgba(148, 163, 184, 0.25);
   margin: 6px 0;
+}
+.armory-title-stage .vip-title-pill {
+  max-width: 100%;
+  white-space: normal;
+  text-align: center;
+  line-height: 1.28;
+  overflow-wrap: anywhere;
 }
 .armory-banner-preview {
   position: relative;
@@ -13173,4 +13201,569 @@ body.zen-mode .prob-workspace-shell {
   .ob-mult-grid, .ob-cta-grid { grid-template-columns: 1fr; }
   .hero-brand-head { flex-direction: column; align-items: flex-start; gap: 8px; }
   .guide-jump-bar { top: 54px; }
+}
+
+
+/* ============================================================================
+   HSG·OJ LEGENDARY 2000 EDITION — ILLUSTRATED SKINS, 12 AURAS, 8 TITLE VFX,
+   14 RANK TIERS, HERO SPOTLIGHT SHOWCASE, HARDCORE CHECKLISTS & STEP GUIDES
+   ============================================================================ */
+
+/* 1. New Top Rarity & Tier Badges (Celestial & Sovereign) */
+.armory-rarity-pill.rar-sovereign {
+  background: linear-gradient(125deg, #451a03, #d97706, #facc15, #38bdf8, #a855f7);
+  background-size: 220% 220%;
+  color: #ffffff;
+  border: 1px solid #fef9c3;
+  box-shadow: 0 0 14px rgba(250, 204, 21, 0.55);
+  animation: holoShift 4.5s ease infinite;
+}
+.es-title-badge.es-tier-celestial {
+  background: linear-gradient(130deg, #09061a 0%, #be185d 35%, #0284c7 70%, #facc15 100%);
+  background-size: 220% 220%;
+  border-color: #fef08a;
+  color: #ffffff;
+  box-shadow: 0 4px 18px rgba(236, 72, 153, 0.5);
+  animation: holoShift 6s ease infinite;
+}
+.es-title-badge.es-tier-sovereign {
+  background: linear-gradient(125deg, #050816 0%, #92400e 22%, #f59e0b 48%, #06b6d4 74%, #9333ea 100%);
+  background-size: 260% 260%;
+  border-color: #fef9c3;
+  color: #ffffff;
+  box-shadow: 0 4px 22px rgba(250, 204, 21, 0.65), 0 0 16px rgba(56, 189, 248, 0.45);
+  animation: holoShift 4.8s ease infinite;
+}
+.es-title-badge.es-tier-celestial .es-tb-sheen,
+.es-title-badge.es-tier-sovereign .es-tb-sheen {
+  animation: rankTitleSheen 2.6s ease-in-out infinite;
+}
+.es-rank-crest.es-tier-celestial { filter: drop-shadow(0 4px 16px rgba(236, 72, 153, 0.78)); }
+.es-rank-crest.es-tier-sovereign { filter: drop-shadow(0 5px 18px rgba(250, 204, 21, 0.88)); }
+
+@keyframes holoShift {
+  0% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+  100% { background-position: 0% 50%; }
+}
+
+/* 2. 12 Animated Avatar Aura VFX (GPU-composited SVG transforms + chromatic drop-shadows) */
+.es-avatar-svg .av-aura-g {
+  transform-origin: 60px 60px;
+}
+.es-avatar-svg .av-aura-spin { animation: avAuraSpin 7.5s linear infinite; }
+.es-avatar-svg .av-aura-spin-slow { animation: avAuraSpin 14s linear infinite; }
+.es-avatar-svg .av-aura-spin-rev { animation: avAuraSpin 10s linear infinite reverse; }
+.es-avatar-svg .av-aura-pulse { animation: avAuraPulse 2.4s ease-in-out infinite; }
+.es-avatar-svg .av-aura-flicker { animation: avAuraFlicker 1.8s ease-in-out infinite; }
+
+@keyframes avAuraSpin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+@keyframes avAuraPulse {
+  0%, 100% { transform: scale(0.96); opacity: 0.72; }
+  50% { transform: scale(1.03); opacity: 1; }
+}
+@keyframes avAuraFlicker {
+  0%, 100% { opacity: 0.95; transform: rotate(0deg); }
+  25% { opacity: 0.55; transform: rotate(6deg); }
+  50% { opacity: 1; transform: rotate(-4deg); }
+  75% { opacity: 0.72; transform: rotate(3deg); }
+}
+
+.es-avatar-svg.es-aura-neon { filter: drop-shadow(0 0 8px rgba(34, 211, 238, 0.72)); }
+.es-avatar-svg.es-aura-flame { filter: drop-shadow(0 0 9px rgba(249, 115, 22, 0.78)); }
+.es-avatar-svg.es-aura-thunder { filter: drop-shadow(0 0 10px rgba(56, 189, 248, 0.85)); }
+.es-avatar-svg.es-aura-sakura { filter: drop-shadow(0 0 9px rgba(244, 114, 182, 0.75)); }
+.es-avatar-svg.es-aura-frost { filter: drop-shadow(0 0 9px rgba(125, 211, 252, 0.78)); }
+.es-avatar-svg.es-aura-solar { filter: drop-shadow(0 0 11px rgba(250, 204, 21, 0.85)); }
+.es-avatar-svg.es-aura-dragon { filter: drop-shadow(0 0 11px rgba(239, 68, 68, 0.85)); }
+.es-avatar-svg.es-aura-prism { filter: drop-shadow(0 0 11px rgba(192, 132, 252, 0.82)); }
+.es-avatar-svg.es-aura-void { filter: drop-shadow(0 0 12px rgba(168, 85, 247, 0.88)); }
+.es-avatar-svg.es-aura-celestial { filter: drop-shadow(0 0 13px rgba(103, 232, 249, 0.9)); }
+.es-avatar-svg.es-aura-apex { filter: drop-shadow(0 0 14px rgba(250, 204, 21, 0.95)); }
+
+/* 3. 8 Animated VIP Title Pill Shader FX */
+.vip-title-pill.rar-sovereign {
+  background-size: 240% 240%;
+  animation: holoShift 4.2s ease infinite;
+  box-shadow: 0 0 14px rgba(250, 204, 21, 0.62), 0 0 6px rgba(56, 189, 248, 0.45);
+}
+.vip-title-pill.rar-sovereign .vip-tp-sheen {
+  animation: rankTitleSheen 2.2s ease-in-out infinite;
+}
+.vip-title-pill.vt-fx-prism {
+  background-size: 260% 260%;
+  animation: holoShift 4.6s ease infinite;
+  box-shadow: 0 0 12px rgba(192, 132, 252, 0.55);
+}
+.vip-title-pill.vt-fx-fire {
+  box-shadow: 0 0 12px rgba(249, 115, 22, 0.58);
+  animation: vtGlowPulse 2.4s ease-in-out infinite;
+}
+.vip-title-pill.vt-fx-electric {
+  box-shadow: 0 0 12px rgba(56, 189, 248, 0.6);
+  animation: vtGlowPulse 2s ease-in-out infinite;
+}
+.vip-title-pill.vt-fx-dragon {
+  background-size: 200% 200%;
+  animation: holoShift 5s ease infinite;
+  box-shadow: 0 0 14px rgba(239, 68, 68, 0.64);
+}
+.vip-title-pill.vt-fx-cosmic {
+  background-size: 220% 220%;
+  animation: holoShift 5.5s ease infinite;
+  box-shadow: 0 0 14px rgba(168, 85, 247, 0.65);
+}
+.vip-title-pill.vt-fx-frost {
+  box-shadow: 0 0 10px rgba(125, 211, 252, 0.52);
+}
+.vip-title-pill.vt-fx-sakura {
+  box-shadow: 0 0 11px rgba(244, 114, 182, 0.56);
+}
+.vip-title-pill.vt-fx-imperial {
+  background-size: 240% 240%;
+  animation: holoShift 4s ease infinite;
+  box-shadow: 0 0 15px rgba(250, 204, 21, 0.7);
+}
+@keyframes vtGlowPulse {
+  0%, 100% { filter: brightness(1); }
+  50% { filter: brightness(1.18); }
+}
+
+/* 4. Animated Holographic & Illustrated VIP Banners */
+.vip-bn-overdrive,
+.vip-bn-prism,
+.vip-bn-sakura-storm {
+  background-size: 240% 240% !important;
+  animation: holoShift 6.5s ease infinite;
+}
+.vip-bn-art {
+  position: relative;
+  overflow: hidden;
+  background-size: cover !important;
+  background-position: center !important;
+}
+.vip-bn-art::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle at 82% 28%, rgba(255, 255, 255, 0.16), transparent 54%);
+  pointer-events: none;
+}
+
+/* 5. Armory Upgrade: Tabs, Filter Bar, Illustrated Art Cards & Multi-Condition Checklists */
+.armory-tabs-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin: 10px 0 12px 0;
+}
+.armory-filter-pills {
+  display: inline-flex;
+  gap: 5px;
+  flex-wrap: wrap;
+}
+.armory-fp {
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--surface-alt);
+  color: var(--text-muted);
+  font-size: 11.5px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.16s;
+}
+.armory-fp:hover {
+  border-color: var(--primary);
+  color: var(--text-strong);
+}
+.armory-fp.active {
+  background: linear-gradient(135deg, #2563eb, #7c3aed);
+  border-color: transparent;
+  color: #ffffff;
+  box-shadow: 0 3px 10px rgba(99, 102, 241, 0.35);
+}
+.armory-spotlight-btn {
+  background: linear-gradient(135deg, #ec4899, #8b5cf6, #06b6d4) !important;
+  background-size: 200% 200% !important;
+  color: #ffffff !important;
+  border-color: rgba(255, 255, 255, 0.45) !important;
+  font-weight: 800 !important;
+  box-shadow: 0 4px 14px rgba(139, 92, 246, 0.45);
+  animation: holoShift 4.5s ease infinite;
+}
+.armory-holo-card {
+  position: relative;
+  transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.22s, border-color 0.22s;
+}
+.armory-holo-card:hover {
+  transform: translateY(-4px) scale(1.01);
+  box-shadow: 0 14px 30px -10px rgba(99, 102, 241, 0.38);
+}
+.armory-holo-card.is-illustrated-card {
+  border-color: rgba(250, 204, 21, 0.48);
+  background: linear-gradient(180deg, rgba(15, 23, 42, 0.04), rgba(139, 92, 246, 0.06));
+}
+body.dark-theme .armory-holo-card.is-illustrated-card {
+  background: linear-gradient(180deg, rgba(30, 27, 75, 0.55), rgba(15, 23, 42, 0.85));
+}
+.armory-art-tag {
+  font-size: 10px;
+  font-weight: 800;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #ec4899, #8b5cf6);
+  color: #ffffff;
+  letter-spacing: 0.02em;
+}
+.armory-art-card-stage {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  max-height: 158px;
+  border-radius: 14px;
+  overflow: hidden;
+  margin: 6px 0 8px 0;
+  cursor: pointer;
+  border: 1.5px solid rgba(250, 204, 21, 0.5);
+  box-shadow: 0 8px 22px -8px rgba(15, 23, 42, 0.55);
+}
+.armory-art-thumb {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 22%;
+  display: block;
+  transition: transform 0.38s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.armory-art-card-stage:hover .armory-art-thumb {
+  transform: scale(1.07);
+}
+.armory-outfit-card.is-locked .armory-art-thumb {
+  filter: saturate(0.75) brightness(0.88);
+}
+.armory-art-sheen {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(115deg, transparent 28%, rgba(255, 255, 255, 0.32) 48%, transparent 66%);
+  transform: translateX(-140%);
+  transition: transform 0.65s ease;
+  pointer-events: none;
+}
+.armory-art-card-stage:hover .armory-art-sheen {
+  transform: translateX(140%);
+}
+.armory-art-zoom {
+  position: absolute;
+  right: 7px;
+  bottom: 7px;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: rgba(9, 14, 30, 0.78);
+  color: #fef08a;
+  font-size: 10.5px;
+  font-weight: 800;
+  border: 1px solid rgba(250, 204, 21, 0.45);
+  backdrop-filter: blur(4px);
+}
+.armory-aura-stage {
+  background: radial-gradient(circle at 50% 50%, rgba(15, 23, 42, 0.94), rgba(30, 27, 75, 0.86));
+  border-radius: 13px;
+  padding: 10px 6px;
+  margin: 6px 0;
+  border: 1px solid rgba(148, 163, 184, 0.25);
+}
+.armory-req-box {
+  width: 100%;
+  text-align: left;
+  margin: 6px 0 8px 0;
+  padding: 8px 9px;
+  border-radius: 10px;
+  background: rgba(15, 23, 42, 0.05);
+  border: 1px dashed rgba(148, 163, 184, 0.42);
+  font-size: 11px;
+}
+body.dark-theme .armory-req-box {
+  background: rgba(15, 23, 42, 0.62);
+  border-color: rgba(148, 163, 184, 0.26);
+}
+.armory-req-hdr {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 4px;
+  color: var(--text-strong);
+  font-weight: 800;
+}
+.armory-req-bar {
+  height: 5px;
+  border-radius: 999px;
+  background: rgba(148, 163, 184, 0.24);
+  overflow: hidden;
+  margin-bottom: 6px;
+}
+.armory-req-bar > span {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #f59e0b, #ec4899, #38bdf8);
+  transition: width 0.35s ease;
+}
+.armory-req-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.armory-req-list li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 5px;
+  row-gap: 1px;
+  color: var(--text-muted);
+  line-height: 1.35;
+}
+.armory-req-list li > :first-child {
+  flex: 0 0 12px;
+}
+.armory-req-list li > :nth-child(2) {
+  flex: 1 1 115px;
+  min-width: 0;
+}
+.armory-req-list li.is-met {
+  color: var(--success);
+  font-weight: 700;
+}
+.armory-req-val {
+  font-size: 10.2px;
+  opacity: 0.92;
+  margin-left: auto;
+  color: var(--primary);
+}
+body.dark-theme .armory-req-val {
+  color: var(--accent);
+}
+.armory-preview-locked-btn {
+  background: rgba(100, 116, 139, 0.14);
+  border-color: rgba(148, 163, 184, 0.4);
+  color: var(--text-muted);
+}
+.armory-preview-locked-btn:hover {
+  border-color: #a855f7;
+  color: var(--text-strong);
+}
+.armory-empty-note {
+  grid-column: 1 / -1;
+  text-align: center;
+  padding: 28px 16px;
+  color: var(--text-muted);
+  font-size: 13px;
+}
+
+/* 6. Full-Screen Hero Spotlight Showcase Overlay */
+.vip-showcase-card {
+  position: relative;
+  z-index: 6;
+  width: min(490px, 94vw);
+  padding: 26px 24px 22px;
+  border-radius: 24px;
+  text-align: center;
+  border: 2px solid rgba(250, 204, 21, 0.8);
+  color: #ffffff;
+  overflow: hidden;
+  box-shadow: 0 28px 72px rgba(0, 0, 0, 0.72), 0 0 48px rgba(168, 85, 247, 0.45);
+  animation: podiumRiseIn 0.45s cubic-bezier(0.22, 1.25, 0.36, 1) both;
+}
+.vip-showcase-x {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  z-index: 4;
+  background: rgba(15, 23, 42, 0.72) !important;
+  color: #ffffff !important;
+  border-color: rgba(255, 255, 255, 0.32) !important;
+}
+.vip-showcase-badge-row {
+  position: relative;
+  z-index: 3;
+  display: flex;
+  justify-content: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+.vip-showcase-portrait-wrap {
+  position: relative;
+  z-index: 3;
+  display: flex;
+  justify-content: center;
+  margin: 4px 0 14px;
+}
+.vip-showcase-art-frame {
+  position: relative;
+  width: 240px;
+  height: 240px;
+  border-radius: 22px;
+  overflow: hidden;
+  border: 2.5px solid #fef08a;
+  box-shadow: 0 18px 46px rgba(0, 0, 0, 0.65), 0 0 32px rgba(56, 189, 248, 0.45);
+  animation: vipFloatEmblem 4s ease-in-out infinite;
+}
+.vip-showcase-art-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.vip-showcase-art-foil {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(115deg, transparent 22%, rgba(255, 255, 255, 0.34) 48%, rgba(56, 189, 248, 0.16) 56%, transparent 72%);
+  transform: translateX(-160%) skewX(-18deg);
+  animation: rankTitleSheen 3.6s ease-in-out infinite;
+  pointer-events: none;
+}
+.vip-showcase-art-crest {
+  position: absolute;
+  right: 8px;
+  bottom: 8px;
+  filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.75));
+}
+.vip-showcase-ident {
+  position: relative;
+  z-index: 3;
+}
+.vip-showcase-name {
+  font-size: 22px;
+  font-weight: 900;
+  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.75);
+  margin-bottom: 8px;
+}
+.vip-showcase-pills {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 10px;
+}
+.vip-showcase-skin-meta {
+  font-size: 12.5px;
+  color: #fef08a;
+  font-weight: 700;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.7);
+}
+.vip-showcase-desc {
+  margin: 6px auto 0;
+  max-width: 390px;
+  font-size: 12.5px;
+  color: rgba(241, 245, 249, 0.92);
+  line-height: 1.5;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.65);
+}
+.vip-rankup-emblem-row {
+  position: relative;
+  z-index: 3;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  margin-bottom: 8px;
+}
+
+/* 7. Problem Variant / Exam Frequency Ribbon & Step-by-Step Guide Cards */
+.prob-variant-ribbon {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin: 6px 0 10px 0;
+}
+.pvr-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 700;
+  line-height: 1.3;
+}
+.pvr-variant {
+  background: linear-gradient(135deg, rgba(139, 92, 246, 0.14), rgba(236, 72, 153, 0.14));
+  border: 1px solid rgba(168, 85, 247, 0.42);
+  color: #7c3aed;
+}
+body.dark-theme .pvr-variant { color: #e9d5ff; }
+.pvr-freq {
+  background: linear-gradient(135deg, rgba(245, 158, 11, 0.14), rgba(239, 68, 68, 0.12));
+  border: 1px solid rgba(245, 158, 11, 0.45);
+  color: #b45309;
+}
+body.dark-theme .pvr-freq { color: #fde68a; }
+.pvr-steps {
+  background: linear-gradient(135deg, rgba(14, 165, 233, 0.14), rgba(16, 185, 129, 0.14));
+  border: 1px solid rgba(14, 165, 233, 0.42);
+  color: #0369a1;
+}
+body.dark-theme .pvr-steps { color: #7dd3fc; }
+
+.step-guide-list {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  margin-bottom: 14px;
+}
+.step-guide-box {
+  border-left: 3px solid #6366f1 !important;
+}
+.sg-btn-main {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  flex-wrap: wrap;
+  text-align: left;
+}
+.sg-step-badge {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 800;
+  color: #ffffff;
+  background: linear-gradient(135deg, #2563eb, #7c3aed);
+  flex-shrink: 0;
+}
+.step-guide-body {
+  font-size: 13.4px;
+  line-height: 1.62;
+}
+.sg-formula-box {
+  margin-top: 8px;
+  padding: 7px 10px;
+  border-radius: 8px;
+  background: rgba(99, 102, 241, 0.08);
+  border: 1px solid rgba(99, 102, 241, 0.25);
+  font-size: 13px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .es-avatar-svg .av-aura-g,
+  .vip-title-pill,
+  .vip-bn-overdrive,
+  .vip-bn-prism,
+  .vip-bn-sakura-storm,
+  .vip-showcase-art-frame,
+  .vip-showcase-art-foil,
+  .armory-spotlight-btn {
+    animation: none !important;
+  }
 }

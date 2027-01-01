@@ -40,8 +40,9 @@ import {
   renderCostumedAvatarSvg,
   resolveUserTitle,
   resolveUserBanner,
+  buildBannerStyleAttr,
   renderVipTitlePillHtml,
-} from './rank-showcase.js?v=20270101c';
+} from './rank-showcase.js?v=20270101d';
 import { renderBrandEmblemSvg } from './brand-assets.js?v=20270101c';
 
 const STORAGE_WORLD_SEEN_KEY = 'hsgoj_world_chat_seen_ts_v1';
@@ -2623,7 +2624,7 @@ function renderActiveRoomHeader() {
     const pBanner = resolveUserBanner({ ...p, avatarColor: live?.avatarColor || p.avatarColor }, tier);
     const subText = live ? formatPresenceActionText(live) : 'Ngoại tuyến · Tin nhắn vẫn được lưu';
     hdr.innerHTML = `
-      <div class="cd-room-dm-bar vip-dm-banner ${pBanner.cls}" style="--dm-bn-grad:${pBanner.grad};--dm-bn-bd:${pBanner.border};">
+      <div class="cd-room-dm-bar vip-dm-banner ${pBanner.cls}" style="${buildBannerStyleAttr(pBanner)}--dm-bn-grad:${pBanner.grad};--dm-bn-bd:${pBanner.border};">
         <button type="button" class="cd-back-btn" id="cdBtnDmBack" title="Quay lại danh sách tin nhắn">←</button>
         <a href="#/profile/${encodeURIComponent(p.username)}" class="cd-room-dm-ident" title="Xem hồ sơ">
           ${renderCostumedAvatarSvg({

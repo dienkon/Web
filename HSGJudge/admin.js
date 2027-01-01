@@ -69,10 +69,11 @@ import {
   COMPETITIVE_OUTFITS,
   COMPETITIVE_TITLES,
   COMPETITIVE_BANNERS,
+  COMPETITIVE_AURAS,
   parseAvatarColorMeta,
   packAvatarColorMeta,
   renderVipTitlePillHtml,
-} from './rank-showcase.js?v=20270101c';
+} from './rank-showcase.js?v=20270101d';
 import {
   parseSubmissionScoreMode,
   formatSolveDuration,
@@ -288,7 +289,7 @@ function buildMergedStudents(ctx) {
   }
 
   const now = Date.now();
-  const totalRmCount = ctx.state.roadmapProblemsMap?.size || 1375;
+  const totalRmCount = ctx.state.roadmapProblemsMap?.size || 1985;
   const students = [];
 
   for (const [uid, raw] of byUid.entries()) {
@@ -762,7 +763,7 @@ function renderStudentsTab(host, students) {
   const active7d = nonAdmins.filter(s => s.daysSinceActive <= 7).length;
   const attentionCnt = nonAdmins.filter(s => s.needsAttention).length;
   const avgPts = nonAdmins.length ? (nonAdmins.reduce((sum, s) => sum + s.totalPoints, 0) / nonAdmins.length) : 0;
-  const totalRm = ctx.state.roadmapProblemsMap?.size || 1375;
+  const totalRm = ctx.state.roadmapProblemsMap?.size || 1985;
 
   const filtered = filterAndSortStudents(students);
   const totalPages = Math.max(1, Math.ceil(filtered.length / adminState.stuPageSize));
@@ -1415,7 +1416,7 @@ function renderInspProfileTab(body, stu, pub, subs) {
   const ctx = activeCtx;
   const esc = ctx.escapeHtml;
   const groups = Object.values(adminState.crmData?.groups || {}).sort((a, b) => a.name.localeCompare(b.name, 'vi'));
-  const totalRm = ctx.state.roadmapProblemsMap?.size || 1375;
+  const totalRm = ctx.state.roadmapProblemsMap?.size || 1985;
 
   // Verdict distribution from recent 50 submissions
   const vCounts = { AC: 0, WA: 0, TLE: 0, RTE: 0, CE: 0, MLE: 0, OTHER: 0 };
@@ -1743,7 +1744,7 @@ function renderInspRoadmapTab(body, stu, pub) {
 
   body.innerHTML = `
     <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px;">
-      <span class="tag-chip">🧭 Đã AC: <strong>${stu.roadmapSolved}</strong> / ${ctx.state.roadmapProblemsMap?.size || 1375} bài (${stu.roadmapPct}%)</span>
+      <span class="tag-chip">🧭 Đã AC: <strong>${stu.roadmapSolved}</strong> / ${ctx.state.roadmapProblemsMap?.size || 1985} bài (${stu.roadmapPct}%)</span>
       <span class="tag-chip">🏆 Điểm Lộ trình: <strong>${stu.roadmapPoints.toFixed(0)} đ</strong></span>
       ${bestCh ? `<span class="tag-chip" style="border-color:var(--success);color:var(--success);">💪 Mạnh nhất: C${String(bestCh.ch.num).padStart(2, '0')} (${bestCh.pct}%)</span>` : ''}
       ${weakCh ? `<span class="tag-chip" style="border-color:var(--warn);color:var(--warn);">📌 Cần luyện thêm: C${String(weakCh.ch.num).padStart(2, '0')} (${weakCh.pct}%)</span>` : ''}
@@ -2130,10 +2131,17 @@ function renderInspSecurityTab(body, stu, pub) {
               </select>
             </div>
             <div class="form-group" style="margin:0;">
-              <label>🛡 Cấp Chiến Giáp Avatar</label>
+              <label>🛡 Cấp Chiến Giáp &amp; Nhân Vật</label>
               <select id="accVipOutfit" class="select" style="width:100%;">
                 <option value="">(Tự động theo bậc Rank)</option>
-                ${COMPETITIVE_OUTFITS.map(o => `<option value="${o.id}" ${avm.outfitId === o.id ? 'selected' : ''}>${esc(o.name)} (${o.rarity})</option>`).join('')}
+                ${COMPETITIVE_OUTFITS.map(o => `<option value="${o.id}" ${avm.outfitId === o.id ? 'selected' : ''}>${o.isIllustrated ? '🎨 ' : ''}${esc(o.name)} (${o.rarity})</option>`).join('')}
+              </select>
+            </div>
+            <div class="form-group" style="margin:0;">
+              <label>✨ Cấp Hào Quang VFX</label>
+              <select id="accVipAura" class="select" style="width:100%;">
+                <option value="">(Tự động theo bậc Rank)</option>
+                ${COMPETITIVE_AURAS.map(a => `<option value="${a.id}" ${avm.auraId === a.id ? 'selected' : ''}>${a.icon} ${esc(a.name)} (${a.rarity})</option>`).join('')}
               </select>
             </div>`;
         })()}
@@ -2182,7 +2190,8 @@ function renderInspSecurityTab(body, stu, pub) {
       const nextOut = $('accVipOutfit')?.value ?? curAvm.outfitId;
       const nextTitle = $('accVipTitle')?.value ?? curAvm.titleId;
       const nextBanner = $('accVipBanner')?.value ?? curAvm.bannerId;
-      const packedAv = packAvatarColorMeta(curAvm.color, nextOut, nextTitle, nextBanner);
+      const nextAura = $('accVipAura')?.value ?? curAvm.auraId;
+      const packedAv = packAvatarColorMeta(curAvm.color, nextOut, nextTitle, nextBanner, nextAura);
       const patch = {
         displayName: $('accDisplayName').value,
         school: $('accSchool').value,

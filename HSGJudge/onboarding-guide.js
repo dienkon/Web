@@ -5,7 +5,7 @@
 
 import { renderBrandEmblemSvg, renderPartnerEcosystemStripHtml } from './brand-assets.js?v=20270101c';
 import { CONTEST_MODES } from './contests-catalog.js?v=20270101c';
-import { COMPETITIVE_TIERS, COMPETITIVE_TITLES, COMPETITIVE_BANNERS, renderVipTitlePillHtml } from './rank-showcase.js?v=20270101c';
+import { COMPETITIVE_TIERS, COMPETITIVE_OUTFITS, COMPETITIVE_TITLES, COMPETITIVE_BANNERS, COMPETITIVE_AURAS, renderVipTitlePillHtml } from './rank-showcase.js?v=20270101d';
 
 const ONBOARDING_SEEN_KEY = 'hsgoj_onboarding_seen_v3';
 
@@ -29,7 +29,7 @@ export function markOnboardingTourSeen() {
 export function openOnboardingTourModal({
   force = false,
   isLoggedIn = false,
-  totalProblems = 1390,
+  totalProblems = 2000,
   totalContests = 17,
   onNavigate = null,
   onOpenAuth = null,
@@ -224,7 +224,7 @@ export function openOnboardingTourModal({
 //  2. DEDICATED FULL-PAGE DETAILED GUIDE (#/guide)
 // ============================================================================
 export function renderGuidePage(root, ctx) {
-  const totalProbs = ctx.getProblemCatalogSafe?.()?.allProblems?.length || 1390;
+  const totalProbs = ctx.getProblemCatalogSafe?.()?.allProblems?.length || 2000;
   const totalContests = ctx.getAllContests?.()?.length || 17;
 
   const sections = [
@@ -429,24 +429,24 @@ export function renderGuidePage(root, ctx) {
       <!-- SECTION 5: RANKS, TITLES & BANNERS -->
       <section id="sec-ranks" class="card guide-sec">
         <div class="card-hdr">
-          <h2 class="card-title">5. 👑 12 Bậc Rank · 12 Chiến Giáp · ${COMPETITIVE_TITLES.length} Danh Hiệu Chat &amp; ${COMPETITIVE_BANNERS.length} Banner VIP</h2>
-          <button type="button" id="btnGuideArmory2" class="btn btn-sm btn-primary">🎭 Mở Kho Trang Bị →</button>
+          <h2 class="card-title">5. 👑 ${COMPETITIVE_TIERS.length} Bậc Rank · ${COMPETITIVE_OUTFITS.length} Chiến Giáp &amp; Nhân Vật · ${COMPETITIVE_AURAS.length} Hào Quang VFX · ${COMPETITIVE_TITLES.length} Danh Hiệu &amp; ${COMPETITIVE_BANNERS.length} Banner VIP</h2>
+          <button type="button" id="btnGuideArmory2" class="btn btn-sm btn-primary">🎭 Mở Tủ Đồ Huyền Thoại →</button>
         </div>
         <p style="margin:0 0 12px 0;font-size:13.5px;">
-          Mỗi khi bạn tích lũy điểm (từ Lộ trình, Kỳ thi và Điểm thưởng ×3/×4/×10), bạn sẽ tự động thăng hạng qua <strong>12 bậc Rank</strong> từ <em>Tân Binh Sắt</em> đến <em>Thần Thoại Bất Diệt</em>, đồng thời mở khóa:
+          Mỗi khi bạn tích lũy điểm (từ kho <strong>2.000 bài tập</strong>, Kỳ thi và Điểm thưởng ×3/×4/×10) và chinh phục các ràng buộc thành tích đa tầng, bạn sẽ thăng hạng qua <strong>${COMPETITIVE_TIERS.length} bậc Rank</strong> từ <em>Tân Binh Sắt</em> đến <em>Độc Cô Chí Tôn</em>, đồng thời mở khóa:
         </p>
         <div class="guide-cosmetic-cols">
           <div class="guide-mini-box">
-            <strong>🛡 12 Bộ Chiến Giáp Avatar</strong>
-            <p>Khung chân dung SVG đa tầng có hiệu ứng hào quang động cho Top 3 và các bậc Cao Thủ trở lên.</p>
+            <strong>🛡 ${COMPETITIVE_OUTFITS.length} Chiến Giáp &amp; Tranh Nhân Vật Độc Quyền</strong>
+            <p>Gồm 13 chiến giáp SVG &amp; 9 tranh nhân vật nghệ thuật độc quyền kèm chế độ trình diễn Spotlight toàn màn hình!</p>
           </div>
           <div class="guide-mini-box">
-            <strong>👑 ${COMPETITIVE_TITLES.length} Danh Hiệu Chat Đẳng Cấp</strong>
-            <p>Hiển thị trực tiếp ngay cạnh tên bạn khi chat trên <em>Kênh Thế Giới</em>, <em>Nhắn 1-1</em>, <em>Online Dock</em> và <em>Bảng Xếp Hạng</em>!</p>
+            <strong>✨ ${COMPETITIVE_AURAS.length} Hiệu Ứng Hào Quang VFX &amp; ${COMPETITIVE_TITLES.length} Danh Hiệu</strong>
+            <p>Vòng hào quang hoạt họa (Phượng Hoàng, Bão Sét, Anh Đào, Cầu Vồng, Siêu Tân Tinh) &amp; danh hiệu đa tầng ràng buộc hiển thị trực tiếp trên Chat &amp; BXH!</p>
           </div>
           <div class="guide-mini-box">
-            <strong>🎨 ${COMPETITIVE_BANNERS.length} Banner VIP &amp; Nameplate</strong>
-            <p>Tô điểm Hồ sơ cá nhân và Thanh tên trong phòng Chat với hiệu ứng gradient, viền phát sáng và ánh kim cực ngầu!</p>
+            <strong>🎨 ${COMPETITIVE_BANNERS.length} Banner VIP Panorama &amp; Nameplate</strong>
+            <p>Bao gồm 5 tranh Panorama Độc Quyền (Huyết Long, Lôi Long, Thiên Hà, Thánh Điện, Long Ngai Chí Tôn) &amp; hiệu ứng Hologram!</p>
           </div>
         </div>
       </section>

@@ -85,7 +85,7 @@ import {
   openDirectChatWithUser,
   closeChatDockPanel,
   isChatDockOpen,
-} from './chat-dock.js?v=20270101c';
+} from './chat-dock.js?v=20270101d';
 import {
   mountProblemScratchpad,
   destroyProblemScratchpad,
@@ -113,7 +113,7 @@ import {
   openOnboardingTourModal,
   renderGuidePage,
   hasSeenOnboardingTour,
-} from './onboarding-guide.js?v=20270101c';
+} from './onboarding-guide.js?v=20270101d';
 import {
   SKILL_TOPICS,
   SKILL_TOPICS_MAP,
@@ -148,7 +148,7 @@ import {
   isCommandPaletteOpen,
   openComplexityCalculatorModal,
   openSnippetPickerModal,
-} from './student-tools.js?v=20270101b';
+} from './student-tools.js?v=20270101d';
 import {
   IDE_ENVIRONMENTS,
   getSavedIdeEnv,
@@ -176,12 +176,13 @@ import {
   createVirtualContest,
   pickVirtualContestProblems,
   renderVirtualContestCardHtml,
-} from './study-powertools.js?v=20270101b';
+} from './study-powertools.js?v=20270101d';
 import {
   COMPETITIVE_TIERS,
   COMPETITIVE_OUTFITS,
   COMPETITIVE_TITLES,
   COMPETITIVE_BANNERS,
+  COMPETITIVE_AURAS,
   getCompetitiveTier,
   parseAvatarColorMeta,
   packAvatarColorMeta,
@@ -190,16 +191,19 @@ import {
   resolveUserOutfitId,
   resolveUserTitle,
   resolveUserBanner,
+  resolveUserAura,
+  buildBannerStyleAttr,
   renderVipTitlePillHtml,
   renderRankCrestSvg,
   renderCostumedAvatarSvg,
   renderRankTitleBadgeHtml,
   renderHonorBadgesHtml,
   openRankArmoryModal,
+  openHeroShowcaseOverlay,
   openRivalDuelModal,
   launchArenaParticlesCanvas,
   triggerRankUpCelebration,
-} from './rank-showcase.js?v=20270101c';
+} from './rank-showcase.js?v=20270101d';
 import {
   openProblemPdfModal,
 } from './problem-pdf.js?v=20261231e';
@@ -630,7 +634,7 @@ function getUnfinishedRecentWork(limit = 6) {
 function playGrandEntranceCurtain({
   kicker = 'HSG·OJ COMPETITIVE SEASON 2026',
   title = '⚔ ĐẤU TRƯỜNG XẾP HẠNG HSG·OJ',
-  subtitle = '12 Bậc Rank · 18 Danh Hiệu · 12 Banner VIP · 17 Kỳ Thi (×3 / ×4 / ×10)',
+  subtitle = '2.000 Bài Tập · 14 Bậc Rank · 22 Chiến Giáp · 12 Hào Quang VFX · 32 Danh Hiệu · 20 Banner VIP',
   tier = null,
 } = {}) {
   try {
@@ -906,9 +910,79 @@ function syncCurrentUserPresence(overridePatch = {}) {
   updateUserPresence(state.user, buildRoutePresencePatch(overridePatch));
 }
 
+function computeMyCosmeticExtraMetrics() {
+  const pub = state.myPublicProfile || {};
+  const bonus = state.user?.uid ? getUserContestBonusInfo(state.user.uid) : {};
+  const chAcMap = {};
+  let hardAcCount = 0;
+  let eliteAcCount = 0;
+  let chapters35Count = 0;
+  let chapters50Count = 0;
+  const provSet = new Set();
+
+  const chapters = (state.roadmapData?.chapters || []).filter(c => c.ready);
+  for (const ch of chapters) {
+    let chTot = 0;
+    let chAc = 0;
+    for (const l of (ch.lessons || [])) {
+      for (const p of (l.problems || [])) {
+        chTot++;
+        const done = Boolean(pub.roadmapDone?.[p.code] || state.roadmapProgress?.[p.code]?.done);
+        if (done) {
+          chAc++;
+          const r = Number(p.rating || 0);
+          if (r >= 1450) hardAcCount++;
+          if (r >= 1750) eliteAcCount++;
+          if (p.sourceExam) {
+            const pr = extractProvinceFromSourceExam(p.sourceExam);
+            if (pr) provSet.add(pr);
+          }
+        }
+      }
+    }
+    chAcMap[ch.id] = chAc;
+    if (chTot > 0) {
+      const ratio = chAc / chTot;
+      if (ratio >= 0.35) chapters35Count++;
+      if (ratio >= 0.50) chapters50Count++;
+    }
+  }
+
+  let examPoints = Number(pub.examPoints || 0);
+  let examSolved = Number(pub.examSolved || 0);
+  if (!examPoints && state.exams?.length) {
+    let ep = 0, es = 0;
+    for (const ex of state.exams) {
+      for (const p of ex.problems) {
+        const sc = getUserProblemScore(p.code) || 0;
+        const mp = parseFloat(String(p.points).replace(',', '.')) || 7;
+        ep += sc;
+        if (sc >= mp - 1e-6) es++;
+      }
+    }
+    examPoints = Number(ep.toFixed(2));
+    examSolved = es;
+  }
+
+  return {
+    examPoints,
+    examSolved,
+    strictAc: Number(bonus?.strictAcCount || 0),
+    totalSubs: Number(pub.totalSubs || 0),
+    acSubs: Number(pub.acSubs || 0),
+    provincesCount: provSet.size,
+    hardAcCount,
+    eliteAcCount,
+    chapters35Count,
+    chapters50Count,
+    chAcMap,
+  };
+}
+
 function openMyArmory(initialTab = 'outfits') {
   const stats = getMyTotalStats();
   const myRankIdx = state.user ? state.leaderboard.findIndex(x => x.uid === state.user.uid) : -1;
+  const extraMetrics = computeMyCosmeticExtraMetrics();
   openRankArmoryModal({
     userProfile: state.user,
     myPublicProfile: state.myPublicProfile,
@@ -917,14 +991,15 @@ function openMyArmory(initialTab = 'outfits') {
     realExamAc: stats.realExamAcCount || 0,
     rankIndex: myRankIdx,
     isAdmin: isAdmin(),
+    extraMetrics,
     initialTab,
     onOpenAuth: () => openAuthModal('register'),
-    onEquipCosmetics: async ({ outfitId, titleId, bannerId }) => {
+    onEquipCosmetics: async ({ outfitId, titleId, bannerId, auraId }) => {
       const uname = state.user?.username || 'thi_sinh';
       saveLocalOutfit(uname, outfitId);
-      saveLocalCosmetics(uname, { titleId, bannerId });
+      saveLocalCosmetics(uname, { titleId, bannerId, auraId });
       const curHex = getAvatarBg(state.myPublicProfile?.avatarColor, uname);
-      const packed = packAvatarColorMeta(curHex, outfitId, titleId, bannerId);
+      const packed = packAvatarColorMeta(curHex, outfitId, titleId, bannerId, auraId);
       if (state.user && state.user.uid) {
         try {
           const updated = await updateMyPublicProfileMeta(state.user, { avatarColor: packed });
@@ -936,7 +1011,7 @@ function openMyArmory(initialTab = 'outfits') {
           if (state.route.page === 'standings') renderStandingsPage(false, false);
           else if (state.route.page === 'profile') renderProfilePage(state.route.param);
           else if (state.route.page === 'home') renderHomePage();
-          showToast('👑 Đã trang bị & đồng bộ Danh hiệu · Banner VIP · Chiến giáp lên Chat & BXH!', 'ok', 2400);
+          showToast('👑 Đã trang bị & đồng bộ Nhân Vật · Hào Quang VFX · Danh Hiệu · Banner VIP lên Chat & BXH!', 'ok', 2600);
         } catch (err) {
           showToast('🎭 Đã lưu trang bị cục bộ (' + (err?.message || 'offline') + ')', 'info', 2200);
         }
@@ -2472,7 +2547,7 @@ function renderHomePage() {
               🧭 Lộ trình 12 Chương · ${rm.readyLessons}/${rm.totalLessons} Chuyên đề · ${rm.total.toLocaleString('vi-VN')} Bài tập HSG (${rm.totalTests.toLocaleString('vi-VN')} Tests)
             </div>
             <div style="font-size:13px;color:var(--text-muted);">
-              Kết hợp bài tập chuyên đề chuẩn hóa &amp; <strong>kho đề HSG chính thức các Tỉnh/TP</strong> · Chia 3 Subtask chuẩn <strong>20 tests/bài</strong> · Tự động đồng bộ điểm lên <strong>Bài nộp, BXH 12 bậc Rank &amp; Hồ sơ cá nhân</strong>!
+              Kết hợp bài tập chuyên đề chuẩn hóa &amp; <strong>kho đề HSG chính thức các Tỉnh/TP</strong> · Chia 3 Subtask chuẩn <strong>20 tests/bài</strong> · Tự động đồng bộ điểm lên <strong>Bài nộp, BXH 14 bậc Rank · 22 Nhân vật &amp; 12 Hào quang VFX</strong>!
             </div>
           </div>
           <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
@@ -4408,6 +4483,12 @@ async function renderProblemDetailPage(probCodeRaw) {
             <span class="tag-chip mono">${escapeHtml(dispCode)}.INP/.OUT</span>
           </div>
           <div class="prob-meta-strip prob-comm-strip" id="probCommunityStrip">${buildProblemCommunityStripHtml(prob.code)}</div>
+          ${(prob.variantType || prob.examFrequency || (Array.isArray(prob.stepGuide) && prob.stepGuide.length > 0)) ? `
+            <div class="prob-variant-ribbon">
+              ${prob.variantType ? `<span class="pvr-pill pvr-variant">✨ ${escapeHtml(prob.variantType)}</span>` : ''}
+              ${prob.examFrequency ? `<span class="pvr-pill pvr-freq">🎯 Tỉ lệ ra thi: ${escapeHtml(prob.examFrequency)}</span>` : ''}
+              ${(Array.isArray(prob.stepGuide) && prob.stepGuide.length > 0) ? `<span class="pvr-pill pvr-steps">🧭 Hướng dẫn ${prob.stepGuide.length} bước chi tiết</span>` : ''}
+            </div>` : ''}
           ${sourceExam ? `<div class="prob-source-ribbon"><span class="psr-icon">📜</span><span><strong>Trích đề chính thức:</strong> ${escapeHtml(sourceExam)}</span></div>` : ''}
 
           <div class="sub-tabs prob-sub-tabs">
@@ -5287,11 +5368,35 @@ async function renderEditorialTab(prob) {
           ${bestSc !== null && bestSc > 0 ? `<div style="margin-top:10px;"><span class="badge badge-PARTIAL mono">Điểm cao nhất hiện tại: ${bestSc.toFixed(2)} / ${prob.points}đ — cố gắng đạt trọn ${prob.points}đ (AC 100%) để mở khóa!</span></div>` : ''}
         </div>`;
 
+    const hasSteps = Array.isArray(prob.stepGuide) && prob.stepGuide.length > 0;
+    const stepGuideSectionHtml = hasSteps ? `
+      <div class="sec-h">🧭 Lộ trình giải chi tiết từng bước (${prob.stepGuide.length} bước)</div>
+      <div class="step-guide-list">
+        ${prob.stepGuide.map((st, idx) => {
+          const stepNo = st.step || (idx + 1);
+          const stepTitle = typeof st === 'string' ? `Bước ${stepNo}` : (st.title || `Bước ${stepNo}`);
+          const stepDetail = typeof st === 'string' ? st : (st.detail || st.desc || '');
+          const stepComp = typeof st === 'object' && st.complexity ? `<span class="tag-chip mono" style="margin-left:6px;">${cleanBackticks(st.complexity)}</span>` : '';
+          return `
+            <div class="spoiler-box step-guide-box">
+              <button type="button" class="spoiler-btn step-guide-btn" data-rm-spoiler>
+                <span class="sg-btn-main"><span class="sg-step-badge">Bước ${stepNo}</span> <span>${escapeHtml(stepTitle)}</span> ${stepComp}</span>
+                <span class="spoiler-arrow">▼</span>
+              </button>
+              <div class="spoiler-body step-guide-body">
+                ${cleanBackticks(stepDetail)}
+                ${typeof st === 'object' && st.formula ? `<div class="sg-formula-box">${cleanBackticks(st.formula)}</div>` : ''}
+              </div>
+            </div>`;
+        }).join('')}
+      </div>` : '';
+
     host.innerHTML = `
       <div class="callout">
         <div class="callout-title">🧭 Tự luyện tư duy trước khi mở gợi ý!</div>
-        <p style="margin:0;font-size:13px;">Bạn có thể mở từng mức <strong>Gợi ý Subtask</strong> khi cần định hướng. Riêng <strong>Code mẫu C++17</strong> bị khóa 100% và chỉ tự mở khi bạn nộp đạt <strong>AC 100%</strong> bài này!</p>
+        <p style="margin:0;font-size:13px;">Bạn có thể mở từng ${hasSteps ? '<strong>Bước hướng dẫn chi tiết</strong> &amp; ' : ''}<strong>Gợi ý Subtask</strong> khi cần định hướng. Riêng <strong>Code mẫu C++17</strong> bị khóa 100% và chỉ tự mở khi bạn nộp đạt <strong>AC 100%</strong> bài này!</p>
       </div>
+      ${stepGuideSectionHtml}
       <div class="sec-h">Gợi ý tư duy theo từng Subtask</div>
       ${hintsHtml}
       ${prob.trapNote ? `
@@ -6289,6 +6394,8 @@ async function handleSubmit20Tests(exam, prob) {
               subtitle: `Bạn đã bứt phá lên bậc ${nextTier.enName} (${nextStats.totalPoints.toFixed(1)}đ) và mở khóa Trang bị VIP mới!`,
               tier: nextTier,
               multiplier: mult,
+              username: state.user?.username || '',
+              avatarColor: state.myPublicProfile?.avatarColor || '',
             });
           } else if (record.verdict === 'AC' && mult >= 3) {
             triggerRankUpCelebration({
@@ -6297,6 +6404,8 @@ async function handleSubmit20Tests(exam, prob) {
               subtitle: `Hoàn thành xuất sắc bài ${getProbDisplayCode(prob.code)} trong ${formatSolveDuration(solveDurationSec)} (${formatScoreSmart(record.earnedPoints)}đ × ${mult})!`,
               tier: nextTier,
               multiplier: mult,
+              username: state.user?.username || '',
+              avatarColor: state.myPublicProfile?.avatarColor || '',
             });
           }
         })
@@ -7246,7 +7355,7 @@ function renderStandingsPage(animateEntrance = true, playCurtain = false) {
             <div style="min-width:0;">
               <div class="arena-kicker">HSG·OJ COMPETITIVE SEASON 2026 · ${COMPETITIVE_TIERS.length} HARDCORE TIERS</div>
               <h1 class="arena-title">Đấu Trường Xếp Hạng HSG Tin Học</h1>
-              <div class="arena-sub">Tích lũy điểm theo độ khó Rate (10–100đ/bài) từ <strong>5 Đề thi cấp Tỉnh</strong> &amp; <strong>${rmTotalForArena.toLocaleString('vi-VN')} bài Lộ trình</strong> · <strong>AC từng Subtask vẫn ăn % điểm</strong> · Chinh phục <strong>${COMPETITIVE_TIERS.length} bậc Rank SVG</strong> &amp; <strong>${COMPETITIVE_OUTFITS.length} Chiến Giáp</strong>!</div>
+              <div class="arena-sub">Tích lũy điểm theo độ khó Rate (10–100đ/bài) từ <strong>5 Đề thi cấp Tỉnh</strong> &amp; <strong>${rmTotalForArena.toLocaleString('vi-VN')} bài Lộ trình</strong> · <strong>AC từng Subtask vẫn ăn % điểm</strong> · Chinh phục <strong>${COMPETITIVE_TIERS.length} bậc Rank</strong> · <strong>${COMPETITIVE_OUTFITS.length} Nhân Vật &amp; Giáp</strong> · <strong>${COMPETITIVE_AURAS.length} Hào Quang VFX</strong>!</div>
             </div>
           </div>
           <div class="arena-masthead-actions">
@@ -7664,7 +7773,7 @@ async function renderProfilePage(usernameParam = '') {
 
   root.innerHTML = `
     <div class="container">
-      <div class="profile-hero vip-profile-banner ${profBanner.cls}" style="background:${profBanner.grad};border:1.5px solid ${profBanner.border};box-shadow:0 16px 38px -14px ${profBanner.glow};">
+      <div class="profile-hero vip-profile-banner ${profBanner.cls}" style="${buildBannerStyleAttr(profBanner)}">
         <div class="profile-hero-inner">
           <div class="profile-ident">
             <div class="profile-avatar-stage">
@@ -7697,9 +7806,10 @@ async function renderProfilePage(usernameParam = '') {
             </div>
           </div>
           <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+            <button type="button" id="btnProfileSpotlight" class="btn btn-sm armory-spotlight-btn" title="Xem nhân vật &amp; hào quang toàn màn hình">🌟 Spotlight</button>
             ${isGuestPreview ? `<button type="button" id="btnProfileLogin" class="btn" style="background:#f59e0b;color:#fff;border-color:#f59e0b;">🔑 Đăng nhập để lưu Cloud</button>` : ''}
             ${(!isGuestPreview && isViewingSelf) ? `
-              <button type="button" id="btnProfileArmory" class="btn btn-sm arena-armory-btn">👑 Danh Hiệu · Banner · Giáp</button>
+              <button type="button" id="btnProfileArmory" class="btn btn-sm arena-armory-btn">👑 Tủ Đồ VIP · Giáp · VFX</button>
               <button type="button" id="btnToggleEditProfile" class="btn btn-sm" style="background:rgba(255,255,255,0.2);color:#fff;border-color:rgba(255,255,255,0.4);">✏ Chỉnh sửa</button>
               <button type="button" id="btnSyncLocalCloud" class="btn btn-sm" style="background:#10b981;color:#fff;border-color:#10b981;" title="Tải lại điểm số chính thức đã xác thực từ Firebase">☁ Làm mới BXH</button>
             ` : `
@@ -7821,6 +7931,17 @@ async function renderProfilePage(usernameParam = '') {
     });
   });
 
+  $('btnProfileSpotlight')?.addEventListener('click', () => {
+    openHeroShowcaseOverlay({
+      displayName: prof.displayName || prof.username,
+      username: prof.username,
+      avatarColor: prof.avatarColor,
+      tier: rt,
+      totalPoints: profEffectiveTotal,
+      solvedCount: prof.solvedCount,
+      isAdmin: (isViewingSelf && isAdmin()) || prof.role === 'admin',
+    });
+  });
   $('btnProfileLogin')?.addEventListener('click', () => openAuthModal('register'));
   $('btnProfileArmory')?.addEventListener('click', () => openMyArmory());
   $('btnProfileDirectChat')?.addEventListener('click', () => {
@@ -7860,7 +7981,7 @@ async function renderProfilePage(usernameParam = '') {
         school: $('epSchool').value,
         targetGoal: $('epGoal').value,
         bio: $('epBio').value,
-        avatarColor: packAvatarColorMeta($('epColorVal').value, curOutfit, avMeta.titleId, avMeta.bannerId),
+        avatarColor: packAvatarColorMeta($('epColorVal').value, curOutfit, avMeta.titleId, avMeta.bannerId, avMeta.auraId),
       });
       state.myPublicProfile = updated;
       syncCurrentUserPresence();
@@ -7903,7 +8024,7 @@ async function renderAdminPage(routeParam = '') {
   try {
     if (!adminModulePromise) {
       root.innerHTML = `<div class="container-wide"><div class="card" style="text-align:center;padding:34px;color:var(--text-muted);">⏳ Đang nạp mô-đun Trung tâm Quản trị...</div></div>`;
-      adminModulePromise = import('./admin.js?v=20270101c');
+      adminModulePromise = import('./admin.js?v=20270101d');
     }
     const { renderAdminDashboard } = await adminModulePromise;
     if (state.route.page !== 'admin') return;
@@ -8613,14 +8734,14 @@ async function init() {
 
   // Grand welcoming entrance effect once when first opening HSG·OJ + First-Visit Interactive Tour!
   try {
-    const totalAll = state.problemCatalog?.allProblems?.length || 1390;
+    const totalAll = state.problemCatalog?.allProblems?.length || 2000;
     const totalContests = state.allContests?.length || 17;
     if (!sessionStorage.getItem('hsgoj_welcomed_v1') && state.route.page !== 'standings' && !state.realExam.active) {
       sessionStorage.setItem('hsgoj_welcomed_v1', '1');
       playGrandEntranceCurtain({
         kicker: 'CHÀO MỪNG ĐẾN VỚI ĐẤU TRƯỜNG HSG TIN HỌC THPT VIP PRO',
         title: '⚡ HSG·OJ C++17 ARENA',
-        subtitle: `${totalAll.toLocaleString('vi-VN')} Bài Tập · ${totalContests} Kỳ Thi (×3/×4/×10) · 63/63 Tỉnh/TP · 18 Danh Hiệu & 12 Banner VIP`,
+        subtitle: `${totalAll.toLocaleString('vi-VN')} Bài Tập · 40.000 Tests · 14 Bậc Rank · 22 Nhân Vật · 12 Hào Quang VFX · 32 Danh Hiệu`,
         tier: COMPETITIVE_TIERS[COMPETITIVE_TIERS.length - 1],
       });
     }
