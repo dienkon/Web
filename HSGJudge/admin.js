@@ -58,7 +58,9 @@ import {
   getFirestoreAuditLog,
   getCacheInventory,
   clearClientCaches,
-} from './firebase-client.js?v=20270101g';
+  fetchCommunitySubmissionsStats,
+  getCachedCommunityStats,
+} from './firebase-client.js?v=20270101h';
 import {
   analyzeSubmissionForAI,
   estimateMinPlausibleCodingSec,
@@ -328,7 +330,11 @@ function buildMergedStudents(ctx) {
     examPoints = Number(Math.min(100, examPoints).toFixed(2));
     const roadmapPoints = Number(pub.roadmapPoints ?? lb.roadmapPoints ?? 0);
     const roadmapSolved = Number(pub.roadmapSolved ?? lb.roadmapSolved ?? 0);
-    const totalPoints = Number((examPoints + roadmapPoints).toFixed(2));
+    const commBonusInfo = getCachedCommunityStats()?.userBonusMap?.get(uid);
+    const contestBonusPoints = Number(commBonusInfo?.contestBonusPoints || 0);
+    const realExamAcCount = Number(commBonusInfo?.realExamAcCount || 0);
+    const baseTotalPoints = Number((examPoints + roadmapPoints).toFixed(2));
+    const totalPoints = Number((baseTotalPoints + contestBonusPoints).toFixed(2));
     const solvedCount = examSolved + roadmapSolved;
 
     const totalSubs = Number(pub.totalSubs ?? lb.totalSubs ?? 0);
@@ -375,6 +381,9 @@ function buildMergedStudents(ctx) {
       roadmapPoints,
       roadmapSolved,
       roadmapPct: totalRmCount > 0 ? Math.round((roadmapSolved / totalRmCount) * 100) : 0,
+      baseTotalPoints,
+      contestBonusPoints,
+      realExamAcCount,
       totalPoints,
       solvedCount,
       totalSubs,
@@ -421,6 +430,7 @@ async function ensureBaseDataLoaded(forceRefresh = false) {
       adminFetchRtdbRoster(forceRefresh).catch(() => []),
       adminFetchCrm(forceRefresh).catch(() => ({ data: { groups: {}, students: {}, meta: {} }, mode: 'local' })),
       adminFetchAiAudits(250, forceRefresh).catch(() => ({ map: new Map(), mode: 'local' })),
+      fetchCommunitySubmissionsStats(forceRefresh).catch(() => null),
     ]);
 
     adminState.rosterRaw = roster;
@@ -938,7 +948,7 @@ function renderStudentsTab(host, students) {
                   </td>
                   <td class="tc">
                     <div class="mono" style="font-weight:900;font-size:14.5px;color:var(--primary);">${s.totalPoints.toFixed(1)}đ</div>
-                    <div class="mono" style="font-size:11px;color:var(--text-muted);">Đề ${s.examPoints.toFixed(1)} · LT ${s.roadmapPoints.toFixed(0)}</div>
+                    <div class="mono" style="font-size:11px;color:var(--text-muted);">Đề ${s.examPoints.toFixed(1)} · LT ${s.roadmapPoints.toFixed(0)}${s.contestBonusPoints > 0 ? ` · <strong style="color:#ea580c;">+${s.contestBonusPoints.toFixed(1)} Thi</strong>` : ''}</div>
                   </td>
                   <td class="tc">
                     <div class="mono" style="font-size:12px;">
@@ -1297,7 +1307,7 @@ function printStudentReport(stu, pub, subs, ctx) {
       <button onclick="window.print()" style="padding:7px 14px;background:#2563eb;color:#fff;border:none;border-radius:6px;cursor:pointer;font-weight:700;">🖨 In / Lưu PDF</button>
     </div>
     <div class="grid">
-      <div class="kpi">Tổng điểm tích lũy<b>${stu.totalPoints.toFixed(2)} đ</b></div>
+      <div class="kpi">Tổng điểm tích lũy<b>${stu.totalPoints.toFixed(2)} đ</b>${stu.contestBonusPoints > 0 ? ` (+${stu.contestBonusPoints.toFixed(1)}đ Thi)` : ''}</div>
       <div class="kpi">Điểm 5 Đề thi<b>${stu.examPoints.toFixed(2)} / 100</b> (${stu.examSolved}/15 AC)</div>
       <div class="kpi">Lộ trình chuyên đề<b>${stu.roadmapSolved} bài AC</b> (${stu.roadmapPoints.toFixed(0)}đ)</div>
       <div class="kpi">Chăm chỉ &amp; Chính xác<b>${stu.acRate}% AC</b> (🔥 ${stu.currentStreak}d)</div>
@@ -1431,7 +1441,7 @@ function renderInspProfileTab(body, stu, pub, subs) {
       <div class="profile-kpi">
         <span class="kpi-lbl">🏆 Tổng điểm tích lũy</span>
         <span class="kpi-val" style="color:var(--primary);">${stu.totalPoints.toFixed(2)} đ</span>
-        <span class="kpi-sub">Đề thi: ${stu.examPoints.toFixed(1)}/100 · Lộ trình: ${stu.roadmapPoints.toFixed(0)}đ</span>
+        <span class="kpi-sub">Đề thi: ${stu.examPoints.toFixed(1)}/100 · Lộ trình: ${stu.roadmapPoints.toFixed(0)}đ${stu.contestBonusPoints > 0 ? ` · <strong style="color:#ea580c;">+${stu.contestBonusPoints.toFixed(1)}đ Thi (${stu.realExamAcCount} AC)</strong>` : ''}</span>
       </div>
       <div class="profile-kpi">
         <span class="kpi-lbl">✅ Tổng số bài AC</span>

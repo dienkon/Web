@@ -102,14 +102,17 @@ export function getCachedCommunityStats() {
 function buildCommunityStatsFromSubs(subsList = []) {
   const probMap = new Map(); // probCode -> { solvedUids: Set, totalAttempts, acAttempts, solveSecSum, solveSecCnt, bestSolveSec }
   const userProbBonus = new Map(); // uid -> Map<probCode, bestBonusPts>
-  const userMeta = new Map(); // uid -> { prevAcProbs, realAcProbs, realUsedProbs, realUsedExams, strictAcProbs, timedAcProbs, solveSecSum, solveSecCnt }
+  const userMeta = new Map(); // uid -> { prevAcProbs, realFirstSessionTs, realAcProbs, realUsedProbs, realUsedExams, strictAcProbs, timedAcProbs, solveSecSum, solveSecCnt }
   const orderedSubs = [...subsList].sort((a, b) => Number(a?.ts || 0) - Number(b?.ts || 0));
+  const REAL_EXAM_SESSION_WINDOW_MS = 3.5 * 60 * 60 * 1000; // 3.5 hours for a single first Real Exam session
+  const MIN_REAL_EXAM_SOLVE_SEC = 10; // Block impossible instant (<10s) submissions
 
   for (const s of orderedSubs) {
     if (!s || !s.probCode) continue;
     const pc = String(s.probCode);
     const uid = String(s.uid || '');
     const exId = String(s.examId || '');
+    const subTs = Number(s.ts || 0);
     const isAc = s.verdict === 'AC';
     const earned = Math.max(0, Number(s.earnedPoints || 0));
     const { multiplier, solveSec } = parseScoreModeMetaLocal(s.scoreMode);
@@ -135,6 +138,7 @@ function buildCommunityStatsFromSubs(subsList = []) {
       if (!um) {
         um = {
           prevAcProbs: new Set(),
+          realFirstSessionTs: new Map(),
           realAcProbs: new Set(),
           realUsedProbs: new Set(),
           realUsedExams: new Set(),
@@ -146,8 +150,14 @@ function buildCommunityStatsFromSubs(subsList = []) {
         userMeta.set(uid, um);
       }
       const wasAlreadyAcBefore = um.prevAcProbs.has(pc);
-      const wasRealUsedBefore = um.realUsedProbs.has(pc);
+      const firstRealTs = um.realFirstSessionTs.get(pc);
+      const isWithinFirstSession = firstRealTs === undefined || (subTs >= firstRealTs && (subTs - firstRealTs) <= REAL_EXAM_SESSION_WINDOW_MS);
+      const hasPlausibleTime = (solveSec === 0) || (solveSec >= MIN_REAL_EXAM_SOLVE_SEC);
+
       if (multiplier >= 10) {
+        if (firstRealTs === undefined && !wasAlreadyAcBefore && hasPlausibleTime) {
+          um.realFirstSessionTs.set(pc, subTs);
+        }
         um.realUsedProbs.add(pc);
         if (/^De_(0[1-9]|[1-9][0-9])$/.test(exId)) um.realUsedExams.add(exId);
       }
@@ -155,10 +165,12 @@ function buildCommunityStatsFromSubs(subsList = []) {
         um.solveSecSum += solveSec;
         um.solveSecCnt++;
       }
-      // STRICT ANTI-FARMING RULE:
-      // Real Exam ×10 bonus is ONLY awarded on the user's FIRST Real Exam attempt for a problem
-      // that has NOT already been AC'd previously! Any repeat Real Exam attempt gets 0 ×10 bonus.
-      const allowContestBonus = multiplier > 1 && earned > 0 && !(multiplier >= 10 && (wasAlreadyAcBefore || wasRealUsedBefore));
+      // STRICT & FAIR ANTI-FARMING RULE:
+      // - Real Exam ×10 bonus is awarded ONLY during the user's FIRST Real Exam session (<= 3.5h window)
+      //   for a problem that was NOT already AC'd before AND has plausible solve time (>= 10s).
+      // - Within that same first exam session, improving PARTIAL/TLE -> AC upgrades cleanly to the full ×10 bonus.
+      // - Any subsequent Real Exam session or repeat on an already-AC problem earns 0 extra ×10 bonus.
+      const allowContestBonus = multiplier > 1 && earned > 0 && !(multiplier >= 10 && (wasAlreadyAcBefore || !isWithinFirstSession || !hasPlausibleTime));
       if (allowContestBonus) {
         const extraBonus = Number(((multiplier - 1) * earned).toFixed(2));
         if (!userProbBonus.has(uid)) userProbBonus.set(uid, new Map());

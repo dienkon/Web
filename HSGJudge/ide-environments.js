@@ -1197,15 +1197,45 @@ function stripStringsAndCommentsKeepLines(src) {
         i++;
       }
       if (i < s.length) { out += '  '; i += 2; }
-    } else if (s[i] === '"' || s[i] === "'") {
-      const q = s[i];
-      out += q; i++;
-      while (i < s.length && s[i] !== q) {
-        if (s[i] === '\\' && i + 1 < s.length) { out += '  '; i += 2; continue; }
-        out += s[i] === '\n' ? '\n' : ' ';
+    } else if (s[i] === 'R' && s[i + 1] === '"') {
+      // C++11 raw string literal R"delim(...)delim"
+      const openParen = s.indexOf('(', i + 2);
+      const nlPos = s.indexOf('\n', i + 2);
+      if (openParen !== -1 && (nlPos === -1 || openParen < nlPos) && openParen - (i + 2) <= 16) {
+        const delim = s.slice(i + 2, openParen);
+        const endMarker = ')' + delim + '"';
+        const endPos = s.indexOf(endMarker, openParen + 1);
+        if (endPos !== -1) {
+          const rawEnd = endPos + endMarker.length;
+          for (let k = i; k < rawEnd; k++) out += s[k] === '\n' ? '\n' : ' ';
+          i = rawEnd;
+          continue;
+        }
+      }
+      out += s[i]; i++;
+    } else if (s[i] === '"') {
+      out += '"'; i++;
+      while (i < s.length && s[i] !== '"' && s[i] !== '\n') {
+        if (s[i] === '\\' && i + 1 < s.length) { out += s[i + 1] === '\n' ? ' \n' : '  '; i += 2; continue; }
+        out += ' ';
         i++;
       }
-      if (i < s.length) { out += q; i++; }
+      if (i < s.length && s[i] === '"') { out += '"'; i++; }
+    } else if (s[i] === "'") {
+      // Ignore C++14 numeric digit separators like 1'000'000 or 0xFF'AA
+      const prevCh = i > 0 ? s[i - 1] : '';
+      const nextCh = i + 1 < s.length ? s[i + 1] : '';
+      if (/[0-9a-fA-F]/.test(prevCh) && /[0-9a-fA-F]/.test(nextCh)) {
+        out += "'"; i++;
+        continue;
+      }
+      out += "'"; i++;
+      while (i < s.length && s[i] !== "'" && s[i] !== '\n') {
+        if (s[i] === '\\' && i + 1 < s.length) { out += '  '; i += 2; continue; }
+        out += ' ';
+        i++;
+      }
+      if (i < s.length && s[i] === "'") { out += "'"; i++; }
     } else {
       out += s[i]; i++;
     }

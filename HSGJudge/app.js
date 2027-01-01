@@ -75,7 +75,7 @@ import {
   updateUserPresence,
   stopUserPresence,
   subscribeOnlinePresence,
-} from './firebase-client.js?v=20270101g';
+} from './firebase-client.js?v=20270101h';
 import {
   initChatDock,
   syncChatDockVisibility,
@@ -86,7 +86,7 @@ import {
   openDirectChatWithUser,
   closeChatDockPanel,
   isChatDockOpen,
-} from './chat-dock.js?v=20270101g';
+} from './chat-dock.js?v=20270101h';
 import {
   mountProblemScratchpad,
   destroyProblemScratchpad,
@@ -166,7 +166,7 @@ import {
   saveCodeSnapshot,
   openSnapshotsModal,
   scanCppStaticPitfalls,
-} from './ide-environments.js?v=20270101f';
+} from './ide-environments.js?v=20270101h';
 import {
   mountExamCountdown,
   destroyExamCountdown,
@@ -8869,7 +8869,7 @@ async function renderAdminPage(routeParam = '') {
   try {
     if (!adminModulePromise) {
       root.innerHTML = `<div class="container-wide"><div class="card" style="text-align:center;padding:34px;color:var(--text-muted);">⏳ Đang nạp mô-đun Trung tâm Quản trị...</div></div>`;
-      adminModulePromise = import('./admin.js?v=20270101g');
+      adminModulePromise = import('./admin.js?v=20270101h');
     }
     const { renderAdminDashboard } = await adminModulePromise;
     if (state.route.page !== 'admin') return;
