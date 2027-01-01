@@ -104,8 +104,8 @@ import {
   buildUnifiedProblemCatalog,
   getDailyChallengeProblems,
   getSmartRecommendedProblems,
-} from './topics-catalog.js?v=20270101a';
-import { renderSkillMapPage } from './skill-map.js?v=20270101a';
+} from './topics-catalog.js?v=20270101b';
+import { renderSkillMapPage } from './skill-map.js?v=20270101b';
 import {
   getBookmarksSet,
   isBookmarked,
@@ -128,7 +128,7 @@ import {
   isCommandPaletteOpen,
   openComplexityCalculatorModal,
   openSnippetPickerModal,
-} from './student-tools.js?v=20270101a';
+} from './student-tools.js?v=20270101b';
 import {
   IDE_ENVIRONMENTS,
   getSavedIdeEnv,
@@ -156,7 +156,7 @@ import {
   createVirtualContest,
   pickVirtualContestProblems,
   renderVirtualContestCardHtml,
-} from './study-powertools.js?v=20270101a';
+} from './study-powertools.js?v=20270101b';
 import {
   COMPETITIVE_TIERS,
   COMPETITIVE_OUTFITS,
@@ -986,7 +986,7 @@ async function ensureRoadmapProblemLoaded(code) {
   const chId = entry.chapter.id;
   let chMap = state.roadmapChapterDetailsCache.get(chId);
   if (!chMap) {
-    const res = await fetch(`./data/roadmap_chapters/${chId}.json?v=20270101a`);
+    const res = await fetch(`./data/roadmap_chapters/${chId}.json?v=20270101b`);
     if (!res.ok) throw new Error(`Không tải được dữ liệu ${chId} (HTTP ${res.status})`);
     const json = await res.json();
     chMap = json.problems || {};
@@ -1014,7 +1014,7 @@ async function fetchRoadmapTestSuite(prob) {
   const lessonId = prob.lessonId || `L${String(prob.lessonNum || prob.code.slice(1, 3)).padStart(2, '0')}`;
   let bundle = state.roadmapLessonTestsCache.get(lessonId);
   if (!bundle) {
-    const res = await fetch(`./data/roadmap_tests/${lessonId}.json?v=20270101a`);
+    const res = await fetch(`./data/roadmap_tests/${lessonId}.json?v=20270101b`);
     if (!res.ok) throw new Error(`Không tải được gói test ${lessonId} (HTTP ${res.status})`);
     bundle = await res.json();
     state.roadmapLessonTestsCache.set(lessonId, bundle);
@@ -2846,7 +2846,7 @@ function renderRoadmapPage(paramRaw = '') {
 }
 
 // ============================================================================
-//  PAGE 2: UNIFIED PROBLEMSET (1,278 BÀI) · FILTER STUDIO · 63 PROVINCES · 19 TOPICS
+//  PAGE 2: UNIFIED PROBLEMSET (1,390 BÀI) · FILTER STUDIO · 63 PROVINCES · 19 TOPICS
 // ============================================================================
 const PROBLEMS_PER_PAGE = 30;
 
@@ -7375,7 +7375,7 @@ async function renderAdminPage(routeParam = '') {
   try {
     if (!adminModulePromise) {
       root.innerHTML = `<div class="container-wide"><div class="card" style="text-align:center;padding:34px;color:var(--text-muted);">⏳ Đang nạp mô-đun Trung tâm Quản trị...</div></div>`;
-      adminModulePromise = import('./admin.js?v=20270101a');
+      adminModulePromise = import('./admin.js?v=20270101b');
     }
     const { renderAdminDashboard } = await adminModulePromise;
     if (state.route.page !== 'admin') return;
@@ -7851,8 +7851,8 @@ async function init() {
 
   // Load public problem catalog + V2 12-Chapter / 99-Lesson Roadmap Index in parallel
   const [res, rmRes] = await Promise.all([
-    fetch('./data/problems.json?v=20270101a'),
-    fetch('./data/roadmap_index.json?v=20270101a').catch(() => null),
+    fetch('./data/problems.json?v=20270101b'),
+    fetch('./data/roadmap_index.json?v=20270101b').catch(() => null),
   ]);
   state.exams = await res.json();
   for (const ex of state.exams) {
@@ -7871,7 +7871,7 @@ async function init() {
       }
     }
   }
-  // Build unified 782-problem topic catalog for Search, Checklist, Skill Map & Command Palette!
+  // Build unified 1,390-problem topic catalog for Search, Checklist, Skill Map & Command Palette!
   state.problemCatalog = buildUnifiedProblemCatalog(state.exams, state.roadmapData);
 
   // Bind global delegated auth clicks (header + inline login prompts)
@@ -8069,7 +8069,7 @@ async function init() {
   try {
     if (!sessionStorage.getItem('hsgoj_welcomed_v1') && state.route.page !== 'standings' && !state.realExam.active) {
       sessionStorage.setItem('hsgoj_welcomed_v1', '1');
-      const totalAll = state.problemCatalog?.allProblems?.length || 1278;
+      const totalAll = state.problemCatalog?.allProblems?.length || 1390;
       playGrandEntranceCurtain({
         kicker: 'CHÀO MỪNG ĐẾN VỚI ĐẤU TRƯỜNG HSG TIN HỌC THPT',
         title: '⚡ HSG·OJ C++17 ARENA',

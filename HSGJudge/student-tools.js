@@ -3,7 +3,7 @@
 //  - Bookmarks (Lưu bài ôn lại) + Personal Problem Notes (Ghi chú lời giải)
 //  - Topic Theory Checklist (Đánh dấu đã học lý thuyết dạng bài)
 //  - HSG C++17 Algorithm Snippet Library (whitelisted from Anti-AI paste guard)
-//  - Global Command Palette (Ctrl + K) across 1,278+ problems, 19 topics & 63 provinces
+//  - Global Command Palette (Ctrl + K) across 1,390+ problems, 19 topics & 63 provinces
 //  - Interactive Big-O Complexity & RAM Limit Estimator for HSG contests
 //  - Visual Sample Diff Comparator & Problem Practice Stopwatch
 // ============================================================================
@@ -13,7 +13,7 @@ import {
   SKILL_TOPICS_MAP,
   VIETNAM_63_PROVINCES,
   normalizeViSearch,
-} from './topics-catalog.js?v=20270101a';
+} from './topics-catalog.js?v=20270101b';
 
 const STORAGE_BOOKMARKS_KEY = 'hsgoj_bookmarks_v1';
 const STORAGE_NOTES_KEY = 'hsgoj_prob_notes_v1';
@@ -716,7 +716,7 @@ function ensureCommandPaletteDom() {
     <div class="modal cmd-palette-modal">
       <div class="cmd-input-row">
         <span class="cmd-search-icon">🔍</span>
-        <input id="cmdPaletteInput" class="cmd-input" type="text" placeholder="Tìm nhanh 1.278 bài, 19 dạng bài, 63 tỉnh/TP không dấu (vd: ha noi, kmp, bit, dp...)" autocomplete="off" />
+        <input id="cmdPaletteInput" class="cmd-input" type="text" placeholder="Tìm nhanh 1.390 bài, 19 dạng bài, 63 tỉnh/TP không dấu (vd: ha noi, kmp, bit, dp...)" autocomplete="off" />
         <kbd class="cmd-kbd">ESC</kbd>
       </div>
       <div id="cmdPaletteList" class="cmd-list"></div>

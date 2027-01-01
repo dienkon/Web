@@ -1,19 +1,19 @@
 {
-  "version": "4.0-12ch-63prov",
-  "title": "Lộ trình 12 Chương · 99 Chuyên đề · 1025 Bài tập HSG (C++17 · 20 Tests/bài)",
+  "version": "4.1-12ch-63prov-2027",
+  "title": "Lộ trình 12 Chương · 99 Chuyên đề · 1375 Bài tập HSG (C++17 · 20 Tests/bài)",
   "sourceRef": "Giáo trình Lập trình C++ và thuật toán — Ôn thi HSG cấp tỉnh (12 Chương · 99 Mục lục)",
   "stats": {
     "chapters": 12,
     "readyChapters": 12,
     "lessons": 99,
     "readyLessons": 99,
-    "totalProblems": 1263,
-    "plannedProblems": 1263,
+    "totalProblems": 1375,
+    "plannedProblems": 1375,
     "testsPerProblem": 20,
-    "totalTests": 25260,
-    "maxRoadmapPoints": 71473,
+    "totalTests": 27500,
+    "maxRoadmapPoints": 77299,
     "provincesCovered": 63,
-    "provincialProblems": 320
+    "provincialProblems": 432
   },
   "ratingLegend": [
     {
@@ -75,9 +75,9 @@
       "complete": true,
       "readyLessons": 10,
       "lessonCount": 10,
-      "plannedProblems": 56,
-      "problemCount": 56,
-      "testCount": 1120,
+      "plannedProblems": 59,
+      "problemCount": 59,
+      "testCount": 1180,
       "lessons": [
         {
           "num": 1,
@@ -298,8 +298,8 @@
           "chapterId": "CH01",
           "title": "Toán tử, ép kiểu và phần dư",
           "ready": true,
-          "plannedCount": 6,
-          "problemCount": 6,
+          "plannedCount": 7,
+          "problemCount": 7,
           "ratingRange": "850 – 1050",
           "keySkills": [
             "Toán tử",
@@ -413,9 +413,28 @@
               "testCount": 20,
               "alias": "TBGHN9",
               "sourceExam": "Đề HSG Tin học THCS (Lớp 9) TP. Hà Nội 2021–2022 · Câu 3 (TBG)"
+            },
+            {
+              "code": "B03_07",
+              "order": 7,
+              "name": "Lát sàn gạch vuông nguyên vẹn trên X mặt sàn",
+              "rating": 850,
+              "tier": "★ Nhập môn",
+              "tierClass": "tier-novice",
+              "tags": [
+                "Số học cơ bản",
+                "Chia nguyên",
+                "Đổi đơn vị",
+                "HSG Tỉnh"
+              ],
+              "shortDesc": "Tính tổng số viên gạch vuông nguyên vẹn cạnh K (cm) tối đa dùng để lát X mặt sàn kích thước M × N (m).",
+              "points": 12,
+              "testCount": 20,
+              "alias": "LATSANHN26",
+              "sourceExam": "Đề HSG Tin học THPT (Lớp 12 · Bảng A) TP. Hà Nội 2025–2026 · Bài 1 (LATSAN - Lát sàn)"
             }
           ],
-          "maxPoints": 105
+          "maxPoints": 117
         },
         {
           "num": 4,
@@ -424,8 +443,8 @@
           "chapterId": "CH01",
           "title": "Chia nguyên, phần dư và rẽ nhánh",
           "ready": true,
-          "plannedCount": 6,
-          "problemCount": 6,
+          "plannedCount": 7,
+          "problemCount": 7,
           "ratingRange": "850 – 1050",
           "keySkills": [
             "Chia nguyên",
@@ -536,9 +555,28 @@
               "testCount": 20,
               "alias": "DOANHTHUDB",
               "sourceExam": "Đề HSG Tin học THPT tỉnh Điện Biên 2025–2026 · Bài 1 (DOANHTHU)"
+            },
+            {
+              "code": "B04_07",
+              "order": 7,
+              "name": "Khóa số 2025 — Số thao tác xoay vòng tròn ít nhất trên 4 đĩa số",
+              "rating": 900,
+              "tier": "★ Nhập môn",
+              "tierClass": "tier-novice",
+              "tags": [
+                "Số học cơ bản",
+                "Vòng tròn",
+                "Nhập môn",
+                "HSG Tỉnh"
+              ],
+              "shortDesc": "Cho 4 chữ số ban đầu A, B, C, D trên ổ khóa vòng 0–9. Tính số lần xoay 1 nấc ít nhất để đưa về mã mở khóa 2 0 2 5.",
+              "points": 15,
+              "testCount": 20,
+              "alias": "KHOASOHN25",
+              "sourceExam": "Đề HSG Tin học THPT (Lớp 12) TP. Hà Nội 2024–2025 · Bài I (KHOASO - Khóa số 2025)"
             }
           ],
-          "maxPoints": 102
+          "maxPoints": 117
         },
         {
           "num": 5,
@@ -705,8 +743,8 @@
           "chapterId": "CH01",
           "title": "switch, case và năm nhuận",
           "ready": true,
-          "plannedCount": 5,
-          "problemCount": 5,
+          "plannedCount": 6,
+          "problemCount": 6,
           "ratingRange": "850 – 1100",
           "keySkills": [
             "switch-case",
@@ -800,9 +838,28 @@
               "testCount": 20,
               "alias": "GHEPSOST",
               "sourceExam": "Đề HSG Tin học THCS tỉnh Sóc Trăng · Bài 1 (Ghép số lớn nhất & nhỏ nhất)"
+            },
+            {
+              "code": "B06_06",
+              "order": 6,
+              "name": "Liệt kê ngày đối xứng dd/mm/yyyy theo lịch Gregory",
+              "rating": 1100,
+              "tier": "★★ Cơ bản",
+              "tierClass": "tier-basic",
+              "tags": [
+                "Năm nhuận",
+                "Xâu ký tự",
+                "Mô phỏng lịch",
+                "HSG Tỉnh"
+              ],
+              "shortDesc": "Liệt kê và đếm tất cả ngày hợp lệ dạng dd/mm/yyyy trong các năm từ A đến B (1 ≤ A ≤ B ≤ 9999) mà chuỗi 8 chữ số ddmmyyyy đối xứng.",
+              "points": 27,
+              "testCount": 20,
+              "alias": "NGAYDOIXUNG27",
+              "sourceExam": "Bộ 10 Đề Dự đoán HSG Tin học THPT (Lớp 12) tỉnh Nghệ An 2026–2027 · Đề 10 (NGAYDOIXUNG - Ngày đối xứng)"
             }
           ],
-          "maxPoints": 93
+          "maxPoints": 120
         },
         {
           "num": 7,
@@ -1247,7 +1304,7 @@
           "maxPoints": 94
         }
       ],
-      "maxPoints": 1050
+      "maxPoints": 1104
     },
     {
       "id": "CH02",
@@ -1264,9 +1321,9 @@
       "complete": true,
       "readyLessons": 9,
       "lessonCount": 9,
-      "plannedProblems": 80,
-      "problemCount": 80,
-      "testCount": 1600,
+      "plannedProblems": 87,
+      "problemCount": 87,
+      "testCount": 1740,
       "lessons": [
         {
           "num": 11,
@@ -1275,9 +1332,9 @@
           "chapterId": "CH02",
           "title": "Mảng một chiều và tìm tuyến tính",
           "ready": true,
-          "plannedCount": 11,
-          "problemCount": 11,
-          "ratingRange": "900 – 1250",
+          "plannedCount": 13,
+          "problemCount": 13,
+          "ratingRange": "850 – 1250",
           "keySkills": [
             "Mảng 1D",
             "Tìm tuyến tính"
@@ -1476,9 +1533,47 @@
               "testCount": 20,
               "alias": "DAYKGIAMBL",
               "sourceExam": "Đề HSG Tin học THPT (Lớp 10–11) tỉnh Bạc Liêu 2020–2021 · Câu 1 (DAYKGIAM)"
+            },
+            {
+              "code": "B11_12",
+              "order": 12,
+              "name": "Trò chơi Bắc Nam — Số vòng xóa dãy lẻ và dãy chẵn trên vòng tròn",
+              "rating": 1250,
+              "tier": "★★★ Trung bình",
+              "tierClass": "tier-medium",
+              "tags": [
+                "Mảng vị trí",
+                "Hoán vị",
+                "Vòng tròn",
+                "HSG Tỉnh"
+              ],
+              "shortDesc": "Cho hoán vị n (chẵn, n ≤ 2·10⁵) trên vòng tròn. Đếm số vòng di chuyển theo chiều kim đồng hồ để xóa tuần tự 1,3,..,n-1 và 2,4,..,n.",
+              "points": 37,
+              "testCount": 20,
+              "alias": "BACNAMNA22",
+              "sourceExam": "Đề HSG Tin học THPT (Lớp 12) tỉnh Nghệ An 2021–2022 (Bảng A) · Câu 3 (BacNam - Trò chơi Bắc Nam)"
+            },
+            {
+              "code": "B11_13",
+              "order": 13,
+              "name": "Phân loại hoán vị 8 số: ascending, descending hay mixed",
+              "rating": 850,
+              "tier": "★ Nhập môn",
+              "tierClass": "tier-novice",
+              "tags": [
+                "Mảng một chiều",
+                "Kiểm tra đơn điệu",
+                "Nhập môn",
+                "HSG Tỉnh"
+              ],
+              "shortDesc": "Cho một hoán vị của {1, 2, ..., 8}. Xác định dãy là tăng dần (ascending), giảm dần (descending) hay không đơn điệu (mixed).",
+              "points": 12,
+              "testCount": 20,
+              "alias": "DAYSOPT26",
+              "sourceExam": "Đề HSG Tin học THPT (Lớp 12) tỉnh Phú Thọ 2025–2026 · Câu 1 (CAU1 - Dãy số đơn điệu)"
             }
           ],
-          "maxPoints": 248
+          "maxPoints": 297
         },
         {
           "num": 12,
@@ -2267,8 +2362,8 @@
           "chapterId": "CH02",
           "title": "Tách cụm số trong xâu",
           "ready": true,
-          "plannedCount": 11,
-          "problemCount": 11,
+          "plannedCount": 12,
+          "problemCount": 12,
           "ratingRange": "1020 – 1250",
           "keySkills": [
             "Tách số",
@@ -2469,9 +2564,28 @@
               "testCount": 20,
               "alias": "DOTANGST",
               "sourceExam": "Đề HSG Tin học THCS tỉnh Sóc Trăng · Bài 2 (Độ tăng của chuỗi số)"
+            },
+            {
+              "code": "B17_12",
+              "order": 12,
+              "name": "Tách cụm số siêu lớn chia hết cho 3 nhưng không chia hết cho 9",
+              "rating": 1100,
+              "tier": "★★ Cơ bản",
+              "tierClass": "tier-basic",
+              "tags": [
+                "Tách cụm số",
+                "Xâu ký tự",
+                "Đồng dư 9",
+                "HSG Tỉnh"
+              ],
+              "shortDesc": "Tách tất cả đoạn chữ số liên tiếp trong xâu S (|S| ≤ 10⁵) và đếm bao nhiêu đoạn tạo thành số chia hết cho 3 nhưng không chia hết cho 9.",
+              "points": 27,
+              "testCount": 20,
+              "alias": "PASSCODE27",
+              "sourceExam": "Đề Dự đoán số 3 HSG Tin học THPT (Lớp 12) tỉnh Nghệ An 2026–2027 · Câu 1 (PASSCODE - Mã khóa mật)"
             }
           ],
-          "maxPoints": 317
+          "maxPoints": 344
         },
         {
           "num": 18,
@@ -2480,8 +2594,8 @@
           "chapterId": "CH02",
           "title": "Mảng đếm và nhóm liên tiếp",
           "ready": true,
-          "plannedCount": 9,
-          "problemCount": 9,
+          "plannedCount": 11,
+          "problemCount": 11,
           "ratingRange": "950 – 1450",
           "keySkills": [
             "Mảng đếm",
@@ -2645,9 +2759,47 @@
               "testCount": 20,
               "alias": "STRINGBD9",
               "sourceExam": "Đề HSG Tin học THCS (Lớp 9) tỉnh Bình Định 2023–2024 · Bài 3 (STRING)"
+            },
+            {
+              "code": "B18_10",
+              "order": 10,
+              "name": "Thành phố xanh đẹp — Đoạn cây cùng loại liên tiếp dài nhất",
+              "rating": 1050,
+              "tier": "★★ Cơ bản",
+              "tierClass": "tier-basic",
+              "tags": [
+                "Xâu ký tự",
+                "Nhóm liên tiếp",
+                "Run-length",
+                "HSG Tỉnh"
+              ],
+              "shortDesc": "Cho N ≤ 100 con đường, mỗi đường là một xâu chữ hoa dài ≤ 10⁴. Tìm đoạn gồm nhiều cây cùng loại liên tiếp nhất.",
+              "points": 23,
+              "testCount": 20,
+              "alias": "XANHDEPNA22",
+              "sourceExam": "Đề HSG Tin học THPT (Lớp 12) tỉnh Nghệ An 2021–2022 (Bảng A) · Câu 2 (Xanhdep - Thành phố xanh đẹp)"
+            },
+            {
+              "code": "B18_11",
+              "order": 11,
+              "name": "Nén xâu Run-Length Encoding và tìm nhóm liên tiếp dài nhất",
+              "rating": 1000,
+              "tier": "★★ Cơ bản",
+              "tierClass": "tier-basic",
+              "tags": [
+                "Run-length",
+                "Xâu ký tự",
+                "Nhóm liên tiếp",
+                "HSG Tỉnh"
+              ],
+              "shortDesc": "Nén xâu chữ thường S (|S| ≤ 10⁶) theo quy tắc RLE (nhóm 1 ký tự không ghi số), in xâu nén, độ dài xâu nén và nhóm dài nhất đầu tiên.",
+              "points": 20,
+              "testCount": 20,
+              "alias": "NENXAU27",
+              "sourceExam": "Bộ 10 Đề Dự đoán HSG Tin học THPT (Lớp 12) tỉnh Nghệ An 2026–2027 · Đề 7 (NENXAU - Nén xâu RLE)"
             }
           ],
-          "maxPoints": 286
+          "maxPoints": 329
         },
         {
           "num": 19,
@@ -2656,8 +2808,8 @@
           "chapterId": "CH02",
           "title": "Ma trận, viền và đường chéo",
           "ready": true,
-          "plannedCount": 10,
-          "problemCount": 10,
+          "plannedCount": 12,
+          "problemCount": 12,
           "ratingRange": "1000 – 1350",
           "keySkills": [
             "Ma trận 2D",
@@ -2837,12 +2989,50 @@
               "testCount": 20,
               "alias": "DEMHVNB9",
               "sourceExam": "Đề HSG Tin học THCS (Lớp 9) tỉnh Ninh Bình 2021–2022 · Câu 3 (dem)"
+            },
+            {
+              "code": "B19_11",
+              "order": 11,
+              "name": "Điểm yên ngựa trên bản đồ địa hình N × M",
+              "rating": 1100,
+              "tier": "★★ Cơ bản",
+              "tierClass": "tier-basic",
+              "tags": [
+                "Ma trận",
+                "Mảng 2 chiều",
+                "Tiền xử lý",
+                "HSG Tỉnh"
+              ],
+              "shortDesc": "Liệt kê tất cả ô (i, j) trên ma trận N × M (N, M ≤ 1000) vừa nhỏ nhất hàng i vừa lớn nhất cột j.",
+              "points": 27,
+              "testCount": 20,
+              "alias": "YENNGUA27",
+              "sourceExam": "Bộ 10 Đề Dự đoán HSG Tin học THPT (Lớp 12) tỉnh Nghệ An 2026–2027 · Đề 8 (YENNGUA - Điểm yên ngựa)"
+            },
+            {
+              "code": "B19_12",
+              "order": 12,
+              "name": "Cạm bẫy ma trận — Đếm ô ngoài hàng và cột chứa cực đại/cực tiểu",
+              "rating": 1100,
+              "tier": "★★ Cơ bản",
+              "tierClass": "tier-basic",
+              "tags": [
+                "Ma trận",
+                "Mảng đánh dấu",
+                "Quy tắc nhân",
+                "HSG Tỉnh"
+              ],
+              "shortDesc": "Trên ma trận N × M (N·M ≤ 5·10⁶), mọi hàng và cột chứa giá trị max hoặc min toàn ma trận đều có cạm bẫy. Đếm số ô an toàn.",
+              "points": 27,
+              "testCount": 20,
+              "alias": "CAMBAYLD26",
+              "sourceExam": "Đề HSG Tin học THPT Cấp tỉnh Lâm Đồng 2025–2026 · Bài 2 (CAMBAY - Cạm bẫy trên ma trận)"
             }
           ],
-          "maxPoints": 309
+          "maxPoints": 363
         }
       ],
-      "maxPoints": 2144
+      "maxPoints": 2317
     },
     {
       "id": "CH03",
@@ -2859,9 +3049,9 @@
       "complete": true,
       "readyLessons": 10,
       "lessonCount": 10,
-      "plannedProblems": 127,
-      "problemCount": 127,
-      "testCount": 2540,
+      "plannedProblems": 149,
+      "problemCount": 149,
+      "testCount": 2980,
       "lessons": [
         {
           "num": 20,
@@ -2870,8 +3060,8 @@
           "chapterId": "CH03",
           "title": "Tổng nhanh và cấp số cộng",
           "ready": true,
-          "plannedCount": 16,
-          "problemCount": 16,
+          "plannedCount": 19,
+          "problemCount": 19,
           "ratingRange": "900 – 1250",
           "keySkills": [
             "Cấp số cộng",
@@ -3160,9 +3350,66 @@
               "testCount": 20,
               "alias": "TONGKPT",
               "sourceExam": "Đề HSG Tin học THPT (Lớp 12) tỉnh Phú Thọ 2023–2024 · Bài 1 (Tổng bằng K)"
+            },
+            {
+              "code": "B20_17",
+              "order": 17,
+              "name": "Số kỳ diệu — Đếm nghiệm x² + x < N chia hết cho 6",
+              "rating": 1100,
+              "tier": "★★ Cơ bản",
+              "tierClass": "tier-basic",
+              "tags": [
+                "Số học",
+                "Cấp số",
+                "Nhị phân / Căn bậc hai",
+                "HSG Tỉnh"
+              ],
+              "shortDesc": "Đếm số nguyên dương x thỏa x² + x < N và (x³ - x) chia hết cho 6 với N ≤ 10¹⁸.",
+              "points": 27,
+              "testCount": 20,
+              "alias": "KYDIEUNA27",
+              "sourceExam": "Đề HSG Tin học THPT (Lớp 12) tỉnh Nghệ An 2026–2027 (Bảng A) · Câu I (KYDIEU - Số kỳ diệu)"
+            },
+            {
+              "code": "B20_18",
+              "order": 18,
+              "name": "Tổng các số nguyên dương ≤ N chia cho M dư K (Cấp số cộng O(1))",
+              "rating": 1050,
+              "tier": "★★ Cơ bản",
+              "tierClass": "tier-basic",
+              "tags": [
+                "Cấp số cộng",
+                "Tổng nhanh O(1)",
+                "Số học",
+                "HSG Tỉnh"
+              ],
+              "shortDesc": "Tính tổng tất cả các số nguyên dương từ 1 đến n (n ≤ 10⁹) mà chia cho m dư k (0 ≤ k < m ≤ n).",
+              "points": 23,
+              "testCount": 20,
+              "alias": "KTOTALHY26",
+              "sourceExam": "Đề HSG Tin học THPT tỉnh Hưng Yên 2025–2026 · Bài 1 (KTOTAL - Tổng các số chia M dư K)"
+            },
+            {
+              "code": "B20_19",
+              "order": 19,
+              "name": "Tìm số nhập lặp và số bị bỏ sót trong hoán vị 1..N (O(1) bộ nhớ)",
+              "rating": 1150,
+              "tier": "★★ Cơ bản",
+              "tierClass": "tier-basic",
+              "tags": [
+                "Tổng nhanh",
+                "Toán học O(1)",
+                "Mảng đếm",
+                "HSG Tỉnh"
+              ],
+              "shortDesc": "Trong dãy n ≤ 10⁶ số thuộc [1..n] có đúng 1 số lặp 2 lần và 1 số bị thiếu. Tìm cặp (số lặp, số thiếu).",
+              "points": 30,
+              "testCount": 20,
+              "alias": "NHAPPHIEU27",
+              "sourceExam": "Bộ 10 Đề Dự đoán HSG Tin học THPT (Lớp 12) tỉnh Nghệ An 2026–2027 · Đề 6 (NHAPPHIEU - Tìm số lặp và số thiếu)"
             }
           ],
-          "maxPoints": 432
+          "maxPoints": 512
         },
         {
           "num": 21,
@@ -3171,8 +3418,8 @@
           "chapterId": "CH03",
           "title": "Chữ số và chuyển hệ cơ số",
           "ready": true,
-          "plannedCount": 15,
-          "problemCount": 15,
+          "plannedCount": 16,
+          "problemCount": 16,
           "ratingRange": "1050 – 1450",
           "keySkills": [
             "Hệ cơ số",
@@ -3443,9 +3690,28 @@
               "testCount": 20,
               "alias": "MATMAHCM9",
               "sourceExam": "Đề HSG Tin học THCS (Lớp 9) TP. Hồ Chí Minh 2022–2023 · Bài 2 (MATMA)"
+            },
+            {
+              "code": "B21_16",
+              "order": 16,
+              "name": "Biến đổi số — Căn số học (Digital Root) của dãy ghép từ a đến b",
+              "rating": 1200,
+              "tier": "★★★ Trung bình",
+              "tierClass": "tier-medium",
+              "tags": [
+                "Số học",
+                "Đồng dư 9",
+                "Cấp số cộng",
+                "HSG Tỉnh"
+              ],
+              "shortDesc": "Ghép liên tiếp các số nguyên dương từ a đến b (1 ≤ a ≤ b ≤ 10¹⁸), rồi lặp lại phép thay bằng tổng chữ số đến khi còn 1 chữ số (T ≤ 10⁵).",
+              "points": 33,
+              "testCount": 20,
+              "alias": "DIGHT22",
+              "sourceExam": "Đề HSG Tin học THPT tỉnh Hà Tĩnh 2021–2022 · Bài 1 (DIG - Biến đổi số)"
             }
           ],
-          "maxPoints": 503
+          "maxPoints": 536
         },
         {
           "num": 22,
@@ -3647,8 +3913,8 @@
           "chapterId": "CH03",
           "title": "Ước, chính phương và số hoàn hảo",
           "ready": true,
-          "plannedCount": 13,
-          "problemCount": 13,
+          "plannedCount": 16,
+          "problemCount": 16,
           "ratingRange": "1050 – 1350",
           "keySkills": [
             "Ước số",
@@ -3883,9 +4149,66 @@
               "testCount": 20,
               "alias": "SNTMINHG",
               "sourceExam": "Đề HSG Tin học THCS tỉnh Hậu Giang (Phụng Hiệp) 2024–2025 · Câu 1 (SNTMIN)"
+            },
+            {
+              "code": "B23_14",
+              "order": 14,
+              "name": "Ước số nguyên dương thứ K của số lớn N ≤ 10¹⁵",
+              "rating": 1150,
+              "tier": "★★ Cơ bản",
+              "tierClass": "tier-basic",
+              "tags": [
+                "Ước số",
+                "Số học",
+                "Căn bậc hai",
+                "HSG Tỉnh"
+              ],
+              "shortDesc": "Tìm ước nguyên dương nhỏ thứ k của số nguyên dương n ≤ 10¹⁵ (hoặc in -1 nếu n có ít hơn k ước).",
+              "points": 30,
+              "testCount": 20,
+              "alias": "UOCKNDT25",
+              "sourceExam": "Đề KSCL Đội tuyển HSG Lớp 12 trường THPT Nguyễn Duy Trinh (Nghệ An) 2024–2025 · Bài 1 (DIVISOR - Ước thứ K)"
+            },
+            {
+              "code": "B23_15",
+              "order": 15,
+              "name": "Tháp ly — Đếm cách biểu diễn tổng liên tiếp & tháp nhiều tầng nhất",
+              "rating": 1300,
+              "tier": "★★★ Trung bình",
+              "tierClass": "tier-medium",
+              "tags": [
+                "Số học",
+                "Cấp số cộng",
+                "Ước số",
+                "HSG Tỉnh"
+              ],
+              "shortDesc": "Đếm số cách viết N ≤ 10¹² thành tổng của k ≥ 2 số nguyên dương liên tiếp và tìm cách có số tầng k lớn nhất.",
+              "points": 40,
+              "testCount": 20,
+              "alias": "THAPLY27",
+              "sourceExam": "Bộ 10 Đề Dự đoán HSG Tin học THPT (Lớp 12) tỉnh Nghệ An 2026–2027 · Đề 3 (THAPLY - Tháp ly)"
+            },
+            {
+              "code": "B23_16",
+              "order": 16,
+              "name": "Biểu diễn hiệu hai bình phương x² - y² = a_i với x nhỏ nhất",
+              "rating": 1200,
+              "tier": "★★★ Trung bình",
+              "tierClass": "tier-medium",
+              "tags": [
+                "Số học",
+                "Ước số",
+                "Hiệu bình phương",
+                "HSG Tỉnh"
+              ],
+              "shortDesc": "Với mỗi a_i ≤ 10⁶ (n ≤ 100), tìm cặp nguyên dương 0 < x, y < a_i thỏa x² - y² = a_i sao cho x nhỏ nhất (hoặc -1).",
+              "points": 33,
+              "testCount": 20,
+              "alias": "HIEUBPQN26",
+              "sourceExam": "Đề HSG Tin học THPT Cấp tỉnh Quảng Ngãi 2025–2026 · Bài 1 (BAI1 - Hiệu hai bình phương)"
             }
           ],
-          "maxPoints": 445
+          "maxPoints": 548
         },
         {
           "num": 24,
@@ -3894,8 +4217,8 @@
           "chapterId": "CH03",
           "title": "Euclid, UCLN, BCNN và phân số",
           "ready": true,
-          "plannedCount": 14,
-          "problemCount": 14,
+          "plannedCount": 17,
+          "problemCount": 17,
           "ratingRange": "950 – 1500",
           "keySkills": [
             "GCD/LCM",
@@ -4149,9 +4472,66 @@
               "testCount": 20,
               "alias": "UOCNTCCB",
               "sourceExam": "Đề HSG Tin học THPT tỉnh Cao Bằng · Bài 1 (Ước nguyên tố lớn nhất)"
+            },
+            {
+              "code": "B24_15",
+              "order": 15,
+              "name": "Tổng các ước x của a sao cho 3x là ước của b",
+              "rating": 1200,
+              "tier": "★★★ Trung bình",
+              "tierClass": "tier-medium",
+              "tags": [
+                "Số học",
+                "UCLN",
+                "Ước số",
+                "HSG Tỉnh"
+              ],
+              "shortDesc": "Cho hai số nguyên dương a, b ≤ 10¹². Tính tổng mọi số nguyên dương x sao cho x | a và 3x | b.",
+              "points": 33,
+              "testCount": 20,
+              "alias": "TONGUOCNA22",
+              "sourceExam": "Đề HSG Tin học THPT (Lớp 12) tỉnh Nghệ An 2021–2022 (Bảng A) · Câu 1 (TongUoc - Tính tổng các ước)"
+            },
+            {
+              "code": "B24_16",
+              "order": 16,
+              "name": "Tổng hai phân số tối giản giới hạn lớn 10⁹",
+              "rating": 1000,
+              "tier": "★★ Cơ bản",
+              "tierClass": "tier-basic",
+              "tags": [
+                "UCLN",
+                "Phân số",
+                "Tràn số 64-bit",
+                "HSG Tỉnh"
+              ],
+              "shortDesc": "Tính tổng hai phân số x₁/y₁ + x₂/y₂ (x_i, y_i ≤ 10⁹) và rút gọn về dạng tối giản n/m.",
+              "points": 20,
+              "testCount": 20,
+              "alias": "TONGPSKH26",
+              "sourceExam": "Đề HSG Tin học THPT Cấp tỉnh Khánh Hòa 2025–2026 · Câu 1 (Tổng phân số tối giản)"
+            },
+            {
+              "code": "B24_17",
+              "order": 17,
+              "name": "Đếm số nguyên dương ≤ N chia hết cho cả a và b (N, a, b ≤ 10¹⁸)",
+              "rating": 1050,
+              "tier": "★★ Cơ bản",
+              "tierClass": "tier-basic",
+              "tags": [
+                "BCNN",
+                "Tràn số 64-bit",
+                "Số học",
+                "HSG Tỉnh"
+              ],
+              "shortDesc": "Đếm số nguyên dương không quá n chia hết cho cả a và b với 1 ≤ n, a, b ≤ 10¹⁸.",
+              "points": 23,
+              "testCount": 20,
+              "alias": "CHIAHETTH25",
+              "sourceExam": "Đề HSG Tin học THPT Cấp tỉnh Thanh Hóa 2024–2025 · Câu 1 (CAU1 - Chia hết cho cả a và b)"
             }
           ],
-          "maxPoints": 510
+          "maxPoints": 586
         },
         {
           "num": 25,
@@ -4482,8 +4862,8 @@
           "chapterId": "CH03",
           "title": "Sàng Eratosthenes",
           "ready": true,
-          "plannedCount": 14,
-          "problemCount": 14,
+          "plannedCount": 18,
+          "problemCount": 18,
           "ratingRange": "1100 – 1450",
           "keySkills": [
             "Sàng nguyên tố",
@@ -4735,9 +5115,85 @@
               "testCount": 20,
               "alias": "CODIHG",
               "sourceExam": "Đề HSG Tin học THPT tỉnh Hà Giang · Bài 1 (CODI)"
+            },
+            {
+              "code": "B26_15",
+              "order": 15,
+              "name": "Đếm số nguyên tố ≤ N có đúng K bit 1 trong hệ nhị phân",
+              "rating": 1150,
+              "tier": "★★ Cơ bản",
+              "tierClass": "tier-basic",
+              "tags": [
+                "Sàng Eratosthenes",
+                "Phép bit",
+                "Popcount",
+                "HSG Tỉnh"
+              ],
+              "shortDesc": "Cho N ≤ 10⁶ và K. Đếm số nguyên tố không vượt quá N mà biểu diễn nhị phân có đúng K bit 1.",
+              "points": 30,
+              "testCount": 20,
+              "alias": "SPNUMPT23",
+              "sourceExam": "Đề HSG Tin học THPT (Lớp 12) tỉnh Phú Thọ 2022–2023 · Câu 2 (SPNUM - Số đặc biệt)"
+            },
+            {
+              "code": "B26_16",
+              "order": 16,
+              "name": "Truy vấn đếm số có đúng 3 ước nguyên dương trên [L, R] ≤ 10¹²",
+              "rating": 1200,
+              "tier": "★★★ Trung bình",
+              "tierClass": "tier-medium",
+              "tags": [
+                "Sàng Eratosthenes",
+                "Số chính phương",
+                "Mảng cộng dồn",
+                "HSG Tỉnh"
+              ],
+              "shortDesc": "Trả lời Q ≤ 10⁵ truy vấn đếm số nguyên dương có đúng 3 ước trong đoạn [L, R] (R ≤ 10¹²).",
+              "points": 33,
+              "testCount": 20,
+              "alias": "BAUOC27",
+              "sourceExam": "Bộ 10 Đề Dự đoán HSG Tin học THPT (Lớp 12) tỉnh Nghệ An 2026–2027 · Đề 4 (BAUOC - Số có đúng 3 ước)"
+            },
+            {
+              "code": "B26_17",
+              "order": 17,
+              "name": "Đếm số nguyên tố trong [L, R] ≤ 10⁷ có tổng chữ số chia hết cho K",
+              "rating": 1200,
+              "tier": "★★★ Trung bình",
+              "tierClass": "tier-medium",
+              "tags": [
+                "Sàng Eratosthenes",
+                "Chữ số",
+                "Số học",
+                "HSG Tỉnh"
+              ],
+              "shortDesc": "Đếm số nguyên tố thuộc đoạn [L, R] (1 ≤ L ≤ R ≤ 10⁷) có tổng các chữ số chia hết cho k (1 ≤ k ≤ 100).",
+              "points": 33,
+              "testCount": 20,
+              "alias": "NGUYENTOPT26",
+              "sourceExam": "Đề HSG Tin học THPT (Lớp 12) tỉnh Phú Thọ 2025–2026 · Câu 2 (CAU2 - Đếm số nguyên tố tổng chữ số chia hết K)"
+            },
+            {
+              "code": "B26_18",
+              "order": 18,
+              "name": "Liệt kê và đếm số nguyên tố gương (Emirp) không vượt quá N",
+              "rating": 1150,
+              "tier": "★★ Cơ bản",
+              "tierClass": "tier-basic",
+              "tags": [
+                "Sàng Eratosthenes",
+                "Đảo số",
+                "Số nguyên tố",
+                "HSG Tỉnh"
+              ],
+              "shortDesc": "Liệt kê theo thứ tự tăng dần và đếm mọi số nguyên tố p ≤ n (n ≤ 10⁶) sao cho số đảo ngược q ≠ p cũng là số nguyên tố.",
+              "points": 30,
+              "testCount": 20,
+              "alias": "GUONGSOI27",
+              "sourceExam": "Bộ 10 Đề Dự đoán HSG Tin học THPT (Lớp 12) tỉnh Nghệ An 2026–2027 · Đề 1 (GUONGSOI - Số nguyên tố gương)"
             }
           ],
-          "maxPoints": 553
+          "maxPoints": 679
         },
         {
           "num": 27,
@@ -4746,8 +5202,8 @@
           "chapterId": "CH03",
           "title": "Sàng SPF và duyệt bội",
           "ready": true,
-          "plannedCount": 13,
-          "problemCount": 13,
+          "plannedCount": 19,
+          "problemCount": 19,
           "ratingRange": "1100 – 1620",
           "keySkills": [
             "Sàng SPF",
@@ -4983,9 +5439,123 @@
               "testCount": 20,
               "alias": "MCDSL",
               "sourceExam": "Đề HSG Tin học THPT tỉnh Sơn La 2023–2024 · Câu 1 (MCD)"
+            },
+            {
+              "code": "B27_14",
+              "order": 14,
+              "name": "Cặp phần tử có ước chung lớn nhất cực đại (Duyệt bội)",
+              "rating": 1350,
+              "tier": "★★★ Trung bình",
+              "tierClass": "tier-medium",
+              "tags": [
+                "Số học",
+                "Duyệt bội",
+                "UCLN",
+                "HSG Tỉnh"
+              ],
+              "shortDesc": "Cho n ≤ 10⁵ số nguyên dương a_i ≤ 10⁶. Tìm giá trị gcd(a_i, a_j) lớn nhất với i ≠ j.",
+              "points": 45,
+              "testCount": 20,
+              "alias": "MAXGCDPT23",
+              "sourceExam": "Đề HSG Tin học THPT (Lớp 12) tỉnh Phú Thọ 2022–2023 · Câu 1 (GCD - Ước chung lớn nhất)"
+            },
+            {
+              "code": "B27_15",
+              "order": 15,
+              "name": "Cặp số bạn thân (Amicable Numbers) không vượt quá N ≤ 10⁶",
+              "rating": 1200,
+              "tier": "★★★ Trung bình",
+              "tierClass": "tier-medium",
+              "tags": [
+                "Sàng ước",
+                "Duyệt bội",
+                "Số học",
+                "HSG Tỉnh"
+              ],
+              "shortDesc": "Liệt kê và đếm tất cả cặp số bạn thân (a < b ≤ n, n ≤ 10⁶) thỏa s(a) = b và s(b) = a với s(x) là tổng ước thực sự.",
+              "points": 33,
+              "testCount": 20,
+              "alias": "BANTHAN27",
+              "sourceExam": "Bộ 10 Đề Dự đoán HSG Tin học THPT (Lớp 12) tỉnh Nghệ An 2026–2027 · Đề 5 (BANTHAN - Cặp số bạn thân)"
+            },
+            {
+              "code": "B27_16",
+              "order": 16,
+              "name": "Sân gạch chính phương — Đếm cặp (i < j) có a_i · a_j là số chính phương",
+              "rating": 1350,
+              "tier": "★★★ Trung bình",
+              "tierClass": "tier-medium",
+              "tags": [
+                "Sàng SPF",
+                "Phần không chính phương",
+                "Đếm cặp",
+                "HSG Tỉnh"
+              ],
+              "shortDesc": "Cho n ≤ 10⁶ số nguyên dương a_i ≤ 10⁶. Đếm số cặp chỉ số (i < j) sao cho tích a_i · a_j là số chính phương.",
+              "points": 45,
+              "testCount": 20,
+              "alias": "SANGACH27",
+              "sourceExam": "Đề Dự đoán số 1 HSG Tin học THPT (Lớp 12) tỉnh Nghệ An 2026–2027 · Câu 1 (SANGACH - Sân gạch)"
+            },
+            {
+              "code": "B27_17",
+              "order": 17,
+              "name": "Độ lệch cực đại — Tìm max(A_i mod A_j) với A_i ≥ A_j (Duyệt bội)",
+              "rating": 1600,
+              "tier": "★★★★★ Khó",
+              "tierClass": "tier-hard",
+              "tags": [
+                "Duyệt bội",
+                "Số học",
+                "Tiền xử lý",
+                "HSG Tỉnh"
+              ],
+              "shortDesc": "Cho N ≤ 2·10⁵ số nguyên dương A_i ≤ 10⁶. Tìm giá trị lớn nhất của (A_i mod A_j) với mọi cặp thỏa A_i ≥ A_j.",
+              "points": 70,
+              "testCount": 20,
+              "alias": "DOLECHBN26",
+              "sourceExam": "Đề HSG Tin học THPT (Lớp 12) tỉnh Bắc Ninh 2025–2026 · Bài 1 (DOLECH - Độ lệch phép chia dư)"
+            },
+            {
+              "code": "B27_18",
+              "order": 18,
+              "name": "Đếm số ước nguyên dương của tích a · b (T ≤ 10⁴ truy vấn · Sàng SPF)",
+              "rating": 1300,
+              "tier": "★★★ Trung bình",
+              "tierClass": "tier-medium",
+              "tags": [
+                "Sàng SPF",
+                "Phân tích thừa số",
+                "Ước số",
+                "HSG Tỉnh"
+              ],
+              "shortDesc": "Với T ≤ 10⁴ cặp số nguyên dương a, b ≤ 10⁶, đếm số lượng ước nguyên dương của tích a · b.",
+              "points": 40,
+              "testCount": 20,
+              "alias": "UOCSOLC26",
+              "sourceExam": "Đề HSG Tin học THPT Cấp tỉnh Lào Cai 2025–2026 · Câu 1 (Cau1 - Đếm ước của tích a·b)"
+            },
+            {
+              "code": "B27_19",
+              "order": 19,
+              "name": "Tính tổng các ước dương cho N ≤ 10⁶ phần tử (Sàng tổng ước)",
+              "rating": 1200,
+              "tier": "★★★ Trung bình",
+              "tierClass": "tier-medium",
+              "tags": [
+                "Sàng ước",
+                "Duyệt bội",
+                "Số học",
+                "HSG Tỉnh"
+              ],
+              "shortDesc": "Cho dãy n ≤ 10⁶ số nguyên dương a_i ≤ 10⁶. In ra tổng các ước dương của từng phần tử trong dãy.",
+              "points": 33,
+              "testCount": 20,
+              "alias": "TONGUOCTQ26",
+              "sourceExam": "Đề HSG Tin học THPT (Lớp 12) tỉnh Tuyên Quang 2025–2026 · Bài 2 (TONGUOC - Tổng ước của dãy số)"
             }
           ],
-          "maxPoints": 574
+          "maxPoints": 840
         },
         {
           "num": 28,
@@ -4994,9 +5564,9 @@
           "chapterId": "CH03",
           "title": "Sàng phân đoạn",
           "ready": true,
-          "plannedCount": 7,
-          "problemCount": 7,
-          "ratingRange": "1250 – 1500",
+          "plannedCount": 8,
+          "problemCount": 8,
+          "ratingRange": "1250 – 1750",
           "keySkills": [
             "Sàng đoạn",
             "Số học"
@@ -5121,9 +5691,28 @@
               "testCount": 20,
               "alias": "BOMCHUM",
               "sourceExam": "Đề HSG Tin học THPT tỉnh Quảng Nam 2023–2024 · Bài 1 (BOMCHUM)"
+            },
+            {
+              "code": "B28_08",
+              "order": 8,
+              "name": "Thực tế ảo — Chênh lệch ước lẻ và ước chẵn ≤ 2 (Sàng phân đoạn)",
+              "rating": 1750,
+              "tier": "★★★★★ Khó",
+              "tierClass": "tier-hard",
+              "tags": [
+                "Số học",
+                "Ước số",
+                "Sàng phân đoạn",
+                "HSG Tỉnh"
+              ],
+              "shortDesc": "Với T ≤ 100 đoạn [L, R] (R ≤ 10⁹, R - L ≤ 10⁵), đếm số X thỏa |d_lẻ(X) - d_chẵn(X)| ≤ 2.",
+              "points": 85,
+              "testCount": 20,
+              "alias": "VRPBC",
+              "sourceExam": "Đề HSG Tin học Lớp 12 trường THPT Chuyên Phan Bội Châu (Nghệ An) 2025–2026 · Câu 3 (VR - Thực tế ảo)"
             }
           ],
-          "maxPoints": 342
+          "maxPoints": 427
         },
         {
           "num": 29,
@@ -5132,9 +5721,9 @@
           "chapterId": "CH03",
           "title": "Modulo và lũy thừa nhị phân",
           "ready": true,
-          "plannedCount": 8,
-          "problemCount": 8,
-          "ratingRange": "1200 – 1500",
+          "plannedCount": 9,
+          "problemCount": 9,
+          "ratingRange": "1050 – 1500",
           "keySkills": [
             "Lũy thừa nhị phân",
             "Modulo"
@@ -5278,12 +5867,31 @@
               "testCount": 20,
               "alias": "NHANNGATV",
               "sourceExam": "Đề HSG Tin học THCS (Lớp 9) tỉnh Trà Vinh 2021–2022 · Câu 1 (Phép nhân Nga)"
+            },
+            {
+              "code": "B29_09",
+              "order": 9,
+              "name": "Mật mã lũy thừa — Chữ số tận cùng của a^n với n ≤ 10¹⁸",
+              "rating": 1050,
+              "tier": "★★ Cơ bản",
+              "tierClass": "tier-basic",
+              "tags": [
+                "Lũy thừa nhị phân",
+                "Modulo 10",
+                "Số học",
+                "HSG Tỉnh"
+              ],
+              "shortDesc": "Tìm chữ số tận cùng của phép lũy thừa a^n với 1 ≤ a ≤ 10⁹ và 1 ≤ n ≤ 10¹⁸.",
+              "points": 23,
+              "testCount": 20,
+              "alias": "MATMALD26",
+              "sourceExam": "Đề HSG Tin học THPT Cấp tỉnh Lâm Đồng 2025–2026 · Bài 3 (MATMA - Chữ số tận cùng của a^n)"
             }
           ],
-          "maxPoints": 364
+          "maxPoints": 387
         }
       ],
-      "maxPoints": 4663
+      "maxPoints": 5455
     },
     {
       "id": "CH04",
@@ -5300,9 +5908,9 @@
       "complete": true,
       "readyLessons": 7,
       "lessonCount": 7,
-      "plannedProblems": 70,
-      "problemCount": 70,
-      "testCount": 1400,
+      "plannedProblems": 76,
+      "problemCount": 76,
+      "testCount": 1520,
       "lessons": [
         {
           "num": 30,
@@ -5311,9 +5919,9 @@
           "chapterId": "CH04",
           "title": "Quy tắc cộng, nhân và đếm bù",
           "ready": true,
-          "plannedCount": 12,
-          "problemCount": 12,
-          "ratingRange": "1050 – 1450",
+          "plannedCount": 15,
+          "problemCount": 15,
+          "ratingRange": "1000 – 1450",
           "keySkills": [
             "Quy tắc đếm",
             "Đếm bù"
@@ -5526,9 +6134,66 @@
               "testCount": 20,
               "alias": "CLBHN16",
               "sourceExam": "Đề HSG Tin học THPT lớp 12 TP. Hà Nội 2015–2016 · Bài 3 (BAI3)"
+            },
+            {
+              "code": "B30_13",
+              "order": 13,
+              "name": "Giá trị của xâu — Tổng trọng số i²·v(s_i) trên mọi xâu con",
+              "rating": 1450,
+              "tier": "★★★★ Khá",
+              "tierClass": "tier-good",
+              "tags": [
+                "Đếm đóng góp",
+                "Tổng bình phương",
+                "Modulo",
+                "HSG Tỉnh"
+              ],
+              "shortDesc": "Giá trị xâu s là ∑ i²·v(s_i) (a=1..z=26). Tính tổng giá trị tất cả xâu con liên tiếp của t (|t| ≤ 2·10⁵) mod 10⁹ + 7.",
+              "points": 55,
+              "testCount": 20,
+              "alias": "GIAXAUQT24",
+              "sourceExam": "Đề HSG Tin học THPT (Lớp 12) tỉnh Quảng Trị 2023–2024 · Câu 3 (GIAXAU - Giá trị của xâu)"
+            },
+            {
+              "code": "B30_14",
+              "order": 14,
+              "name": "Xâu con đặc biệt — Đầu nguyên âm cuối phụ âm hoặc ngược lại",
+              "rating": 1050,
+              "tier": "★★ Cơ bản",
+              "tierClass": "tier-basic",
+              "tags": [
+                "Quy tắc nhân",
+                "Xâu ký tự",
+                "Đếm nhanh O(N)",
+                "HSG Tỉnh"
+              ],
+              "shortDesc": "Đếm số lượng xâu con liên tiếp của S (|S| ≤ 5·10⁵) bắt đầu bằng nguyên âm và kết thúc bằng phụ âm, hoặc ngược lại.",
+              "points": 23,
+              "testCount": 20,
+              "alias": "XAUCONLD26",
+              "sourceExam": "Đề HSG Tin học THPT Cấp tỉnh Lâm Đồng 2025–2026 · Bài 1 (XAUCON - Xâu con đặc biệt)"
+            },
+            {
+              "code": "B30_15",
+              "order": 15,
+              "name": "Đếm số cặp phần tử có tích là số chẵn (Đếm bù)",
+              "rating": 1000,
+              "tier": "★★ Cơ bản",
+              "tierClass": "tier-basic",
+              "tags": [
+                "Đếm bù",
+                "Tổ hợp cơ bản",
+                "Chẵn lẻ",
+                "HSG Tỉnh"
+              ],
+              "shortDesc": "Cho n ≤ 10⁶ số nguyên không âm a_i ≤ 10¹⁸. Đếm số cặp chỉ số (i < j) có tích a_i · a_j là số chẵn.",
+              "points": 20,
+              "testCount": 20,
+              "alias": "CAPCHANTQ26",
+              "sourceExam": "Đề HSG Tin học THPT (Lớp 12) tỉnh Tuyên Quang 2025–2026 · Bài 1 (CAPCHAN - Cặp số có tích chẵn)"
             }
           ],
-          "maxPoints": 460
+          "maxPoints": 558
         },
         {
           "num": 31,
@@ -5710,9 +6375,9 @@
           "chapterId": "CH04",
           "title": "Tam giác Pascal và tổ hợp modulo",
           "ready": true,
-          "plannedCount": 12,
-          "problemCount": 12,
-          "ratingRange": "1250 – 1600",
+          "plannedCount": 13,
+          "problemCount": 13,
+          "ratingRange": "1200 – 1600",
           "keySkills": [
             "Pascal",
             "nCr mod P"
@@ -5927,9 +6592,28 @@
               "testCount": 20,
               "alias": "MATKHAUQN",
               "sourceExam": "Đề HSG Tin học THPT (Lớp 12) tỉnh Quảng Ngãi 2024–2025 · Bài 2 (Mật khẩu)"
+            },
+            {
+              "code": "B32_13",
+              "order": 13,
+              "name": "Đếm đường đi Robot từ ô (u, v) về góc (n, n) (Q truy vấn)",
+              "rating": 1200,
+              "tier": "★★★ Trung bình",
+              "tierClass": "tier-medium",
+              "tags": [
+                "Tổ hợp modulo",
+                "Giai thừa",
+                "Lưới",
+                "HSG Tỉnh"
+              ],
+              "shortDesc": "Trả lời q truy vấn đếm số đường đi của robot từ ô (u, v) đến (n, n) chỉ đi xuống hoặc sang phải, lấy dư cho 10⁹ + 7.",
+              "points": 33,
+              "testCount": 20,
+              "alias": "ROBOTHP25",
+              "sourceExam": "Đề HSG Tin học THPT TP. Hải Phòng 2024–2025 · Bài 4 (BAI4 - Đường đi Robot trên ma trận)"
             }
           ],
-          "maxPoints": 601
+          "maxPoints": 634
         },
         {
           "num": 33,
@@ -5938,8 +6622,8 @@
           "chapterId": "CH04",
           "title": "Bao hàm và loại trừ",
           "ready": true,
-          "plannedCount": 10,
-          "problemCount": 10,
+          "plannedCount": 12,
+          "problemCount": 12,
           "ratingRange": "1300 – 1650",
           "keySkills": [
             "Bao hàm loại trừ",
@@ -6118,9 +6802,47 @@
               "testCount": 20,
               "alias": "COPRIME",
               "sourceExam": "Đề HSG Tin học THPT tỉnh Thái Bình 2023–2024 · Bài 2 (COPRIME)"
+            },
+            {
+              "code": "B33_11",
+              "order": 11,
+              "name": "Đếm số ≤ K chia hết cho ít nhất một số trong m số (Bao hàm - Loại trừ)",
+              "rating": 1450,
+              "tier": "★★★★ Khá",
+              "tierClass": "tier-good",
+              "tags": [
+                "Bao hàm loại trừ",
+                "Bitmask",
+                "BCNN",
+                "HSG Tỉnh"
+              ],
+              "shortDesc": "Đếm số nguyên dương không quá K ≤ 10⁹ chia hết cho ít nhất một trong m ≤ 15 số nguyên dương a_1..a_m.",
+              "points": 55,
+              "testCount": 20,
+              "alias": "CHIAHETQT24",
+              "sourceExam": "Đề HSG Tin học THPT (Lớp 12) tỉnh Quảng Trị 2023–2024 · Câu 2 (CHIAHET - Đếm số chia hết)"
+            },
+            {
+              "code": "B33_12",
+              "order": 12,
+              "name": "Tem sưu tầm — Số thứ N không phải chính phương và lập phương",
+              "rating": 1500,
+              "tier": "★★★★ Khá",
+              "tierClass": "tier-good",
+              "tags": [
+                "Bao hàm loại trừ",
+                "Tìm kiếm nhị phân",
+                "Căn bậc cao",
+                "HSG Tỉnh"
+              ],
+              "shortDesc": "Loại bỏ mọi số chính phương và lập phương khỏi tập số nguyên dương. Tìm số thứ N còn lại với N ≤ 10¹⁸.",
+              "points": 60,
+              "testCount": 20,
+              "alias": "TEMSO27",
+              "sourceExam": "Bộ 10 Đề Dự đoán HSG Tin học THPT (Lớp 12) tỉnh Nghệ An 2026–2027 · Đề 2 (TEMSO - Tem sưu tầm)"
             }
           ],
-          "maxPoints": 575
+          "maxPoints": 690
         },
         {
           "num": 34,
@@ -6640,7 +7362,7 @@
           "maxPoints": 567
         }
       ],
-      "maxPoints": 3490
+      "maxPoints": 3736
     },
     {
       "id": "CH05",
@@ -6657,9 +7379,9 @@
       "complete": true,
       "readyLessons": 6,
       "lessonCount": 6,
-      "plannedProblems": 56,
-      "problemCount": 56,
-      "testCount": 1120,
+      "plannedProblems": 61,
+      "problemCount": 61,
+      "testCount": 1220,
       "lessons": [
         {
           "num": 37,
@@ -6668,9 +7390,9 @@
           "chapterId": "CH05",
           "title": "Đệ quy và sinh xâu nhị phân",
           "ready": true,
-          "plannedCount": 10,
-          "problemCount": 10,
-          "ratingRange": "1150 – 1450",
+          "plannedCount": 11,
+          "problemCount": 11,
+          "ratingRange": "1150 – 1600",
           "keySkills": [
             "Đệ quy",
             "Nhị phân"
@@ -6846,9 +7568,28 @@
               "testCount": 20,
               "alias": "CHUSORECKT9",
               "sourceExam": "Đề HSG Tin học THCS (Lớp 9) tỉnh Kon Tum 2022–2023 · Câu 4 (CHUSO)"
+            },
+            {
+              "code": "B37_11",
+              "order": 11,
+              "name": "Mảnh đất trồng cây — Truy vấn hai chiều trên lưới chia tư Quadtree (n ≤ 10⁹)",
+              "rating": 1600,
+              "tier": "★★★★★ Khó",
+              "tierClass": "tier-hard",
+              "tags": [
+                "Đệ quy",
+                "Chia để trị",
+                "Quadtree",
+                "HSG Tỉnh"
+              ],
+              "shortDesc": "Trên lưới n×n (n là lũy thừa 2, n ≤ 10⁹) đánh số đệ quy 4 góc theo chiều kim đồng hồ TL→TR→BR→BL, trả lời q ≤ 10⁵ truy vấn tọa độ ↔ mã cây.",
+              "points": 70,
+              "testCount": 20,
+              "alias": "TRONGCAYKH26",
+              "sourceExam": "Đề HSG Tin học THPT Cấp tỉnh Khánh Hòa 2025–2026 · Câu 4 (Mảnh đất trồng cây · Đệ quy chia tư)"
             }
           ],
-          "maxPoints": 422
+          "maxPoints": 492
         },
         {
           "num": 38,
@@ -6857,9 +7598,9 @@
           "chapterId": "CH05",
           "title": "Sinh tổ hợp và cắt nhánh",
           "ready": true,
-          "plannedCount": 9,
-          "problemCount": 9,
-          "ratingRange": "1200 – 1550",
+          "plannedCount": 10,
+          "problemCount": 10,
+          "ratingRange": "1200 – 1750",
           "keySkills": [
             "Quay lui",
             "Cắt nhánh"
@@ -7018,9 +7759,28 @@
               "testCount": 20,
               "alias": "CHIAQUA3",
               "sourceExam": "Đề HSG Tin học THPT tỉnh Quảng Nam 2021–2022 · Bài 1 (QUATANG)"
+            },
+            {
+              "code": "B38_10",
+              "order": 10,
+              "name": "Tìm số nhỏ nhất ≤ a_i có nhiều ước nguyên dương nhất (Quay lui siêu hợp số)",
+              "rating": 1750,
+              "tier": "★★★★★ Khó",
+              "tierClass": "tier-hard",
+              "tags": [
+                "Quay lui cắt nhánh",
+                "Siêu hợp số",
+                "Số học",
+                "HSG Tỉnh"
+              ],
+              "shortDesc": "Với mỗi a_i ≤ 10¹⁸ (N ≤ 10⁵ truy vấn), tìm số nguyên dương x nhỏ nhất ≤ a_i có số ước nguyên dương lớn nhất cùng số ước d(x).",
+              "points": 85,
+              "testCount": 20,
+              "alias": "SOHOCDL26",
+              "sourceExam": "Đề Chọn Đội tuyển HSG Quốc gia tỉnh Đắk Lắk 2025–2026 (Ngày 1) · Bài 1 (Số học - Số siêu hợp số)"
             }
           ],
-          "maxPoints": 430
+          "maxPoints": 515
         },
         {
           "num": 39,
@@ -7029,9 +7789,9 @@
           "chapterId": "CH05",
           "title": "Sinh hoán vị và xử lý phần tử trùng",
           "ready": true,
-          "plannedCount": 9,
-          "problemCount": 9,
-          "ratingRange": "1200 – 1550",
+          "plannedCount": 10,
+          "problemCount": 10,
+          "ratingRange": "1150 – 1550",
           "keySkills": [
             "Hoán vị",
             "next_permutation"
@@ -7191,9 +7951,28 @@
               "testCount": 20,
               "alias": "BRNUMBD9",
               "sourceExam": "Đề HSG Tin học THCS (Lớp 9) tỉnh Bình Định 2023–2024 · Bài 1 (BRNUM)"
+            },
+            {
+              "code": "B39_10",
+              "order": 10,
+              "name": "Từ hoán vị kế tiếp nhỏ nhất theo thứ tự từ điển (T ≤ 10⁵)",
+              "rating": 1150,
+              "tier": "★★ Cơ bản",
+              "tierClass": "tier-basic",
+              "tags": [
+                "Hoán vị kế tiếp",
+                "Xâu ký tự",
+                "next_permutation",
+                "HSG Tỉnh"
+              ],
+              "shortDesc": "Với T ≤ 10⁵ từ w (|w| ≤ 100), tìm từ lớn hơn nhỏ nhất tạo bằng cách hoán vị các ký tự của w (hoặc in \"no answer\").",
+              "points": 30,
+              "testCount": 20,
+              "alias": "DICTSL24",
+              "sourceExam": "Đề HSG Tin học THPT Cấp tỉnh Sơn La 2023–2024 · Câu 4 (DICTIONARY - Từ điển hoán vị kế tiếp)"
             }
           ],
-          "maxPoints": 418
+          "maxPoints": 448
         },
         {
           "num": 40,
@@ -7202,8 +7981,8 @@
           "chapterId": "CH05",
           "title": "Bitmask, tập con và phép bit",
           "ready": true,
-          "plannedCount": 12,
-          "problemCount": 12,
+          "plannedCount": 14,
+          "problemCount": 14,
           "ratingRange": "1250 – 1600",
           "keySkills": [
             "Bitmask",
@@ -7417,9 +8196,47 @@
               "testCount": 20,
               "alias": "CITYND14",
               "sourceExam": "Đề HSG Tin học THPT lớp 12 tỉnh Nam Định 2013–2014 · Bài 3 (CITY)"
+            },
+            {
+              "code": "B40_13",
+              "order": 13,
+              "name": "Xóa chữ số tạo số nguyên tố lớn nhất (Bitmask tập con)",
+              "rating": 1250,
+              "tier": "★★★ Trung bình",
+              "tierClass": "tier-medium",
+              "tags": [
+                "Bitmask",
+                "Tập con",
+                "Số nguyên tố",
+                "HSG Tỉnh"
+              ],
+              "shortDesc": "Cho số nguyên dương N ≤ 10⁹. Xóa một số (hoặc 0) chữ số của N để thu được số nguyên tố lớn nhất, hoặc in -1.",
+              "points": 37,
+              "testCount": 20,
+              "alias": "DELPRIMEPT23",
+              "sourceExam": "Đề HSG Tin học THPT (Lớp 12) tỉnh Phú Thọ 2022–2023 · Câu 3 (PRIME - Xóa chữ số tìm số nguyên tố)"
+            },
+            {
+              "code": "B40_14",
+              "order": 14,
+              "name": "Chọn số chẵn hoặc đếm dãy con tăng có tổng ≥ X (Tổ hợp + Bitmask)",
+              "rating": 1400,
+              "tier": "★★★★ Khá",
+              "tierClass": "tier-good",
+              "tags": [
+                "Tổ hợp",
+                "Bitmask",
+                "Quay lui",
+                "HSG Tỉnh"
+              ],
+              "shortDesc": "Cho N số phân biệt a_1..a_N và X: nếu X ≤ N đếm cách chọn X số chẵn; nếu X > N (N ≤ 20) đếm dãy con tăng độ dài ≥ 2 có tổng ≥ X.",
+              "points": 50,
+              "testCount": 20,
+              "alias": "CHONSOLC26",
+              "sourceExam": "Đề HSG Tin học THPT Cấp tỉnh Lào Cai 2025–2026 · Câu 3 (Cau3 - Chọn số)"
             }
           ],
-          "maxPoints": 632
+          "maxPoints": 719
         },
         {
           "num": 41,
@@ -7731,7 +8548,7 @@
           "maxPoints": 422
         }
       ],
-      "maxPoints": 2709
+      "maxPoints": 2981
     },
     {
       "id": "CH06",
@@ -7748,9 +8565,9 @@
       "complete": true,
       "readyLessons": 8,
       "lessonCount": 8,
-      "plannedProblems": 108,
-      "problemCount": 108,
-      "testCount": 2160,
+      "plannedProblems": 113,
+      "problemCount": 113,
+      "testCount": 2260,
       "lessons": [
         {
           "num": 43,
@@ -7759,8 +8576,8 @@
           "chapterId": "CH06",
           "title": "Tổng tiền tố một chiều",
           "ready": true,
-          "plannedCount": 21,
-          "problemCount": 21,
+          "plannedCount": 22,
+          "problemCount": 22,
           "ratingRange": "950 – 1450",
           "keySkills": [
             "Prefix Sum 1D",
@@ -8135,9 +8952,28 @@
               "testCount": 20,
               "alias": "TBCHCM9",
               "sourceExam": "Đề HSG Tin học THCS (Lớp 9) TP. Hồ Chí Minh 2022–2023 · Bài 1 (TBC)"
+            },
+            {
+              "code": "B43_22",
+              "order": 22,
+              "name": "Đoạn gen quan trọng — Đoạn con đầu cuối trùng nhau tổng lớn nhất",
+              "rating": 1200,
+              "tier": "★★★ Trung bình",
+              "tierClass": "tier-medium",
+              "tags": [
+                "Tổng tiền tố",
+                "Mảng đánh dấu",
+                "Tối ưu O(N)",
+                "HSG Tỉnh"
+              ],
+              "shortDesc": "Cho N ≤ 10⁵ số nguyên dương A_i ≤ 10³. Tìm tổng lớn nhất của đoạn con liên tiếp có phần tử đầu bằng phần tử cuối.",
+              "points": 33,
+              "testCount": 20,
+              "alias": "GENETICNA26",
+              "sourceExam": "Đề KSCL Đội tuyển HSG Lớp 12 Liên trường THPT Nghệ An 2025–2026 (Đợt 3) · Câu 2 (GENETIC - Đoạn gen quan trọng)"
             }
           ],
-          "maxPoints": 832
+          "maxPoints": 865
         },
         {
           "num": 44,
@@ -8352,8 +9188,8 @@
           "chapterId": "CH06",
           "title": "Map và unordered_map đếm tổng đúng K",
           "ready": true,
-          "plannedCount": 16,
-          "problemCount": 16,
+          "plannedCount": 18,
+          "problemCount": 18,
           "ratingRange": "1120 – 1550",
           "keySkills": [
             "Hash Map",
@@ -8637,9 +9473,47 @@
               "testCount": 20,
               "alias": "DOANCONBK",
               "sourceExam": "Đề HSG Tin học THPT tỉnh Bắc Kạn · Bài 2 (Đoạn con cân bằng)"
+            },
+            {
+              "code": "B45_17",
+              "order": 17,
+              "name": "Ghép đôi năng lực — Đếm cặp phần tử có |a_i - a_j| = k",
+              "rating": 1150,
+              "tier": "★★ Cơ bản",
+              "tierClass": "tier-basic",
+              "tags": [
+                "Hash Map",
+                "Hai con trỏ",
+                "Sắp xếp",
+                "HSG Tỉnh"
+              ],
+              "shortDesc": "Đếm số cặp chỉ số (i < j) sao cho |a_i - a_j| = k với n ≤ 10⁵, k ≥ 1.",
+              "points": 30,
+              "testCount": 20,
+              "alias": "PAIRNA26",
+              "sourceExam": "Đề KSCL Đội tuyển HSG Lớp 12 Liên trường THPT Nghệ An 2025–2026 (Đợt 1) · Câu 2 (PAIR - Ghép đôi)"
+            },
+            {
+              "code": "B45_18",
+              "order": 18,
+              "name": "Đếm số x trong dãy sao cho x², x³, ..., x^k đều xuất hiện",
+              "rating": 1150,
+              "tier": "★★ Cơ bản",
+              "tierClass": "tier-basic",
+              "tags": [
+                "Mảng đánh dấu",
+                "Lũy thừa",
+                "Số học",
+                "HSG Tỉnh"
+              ],
+              "shortDesc": "Cho N ≤ 10⁵ số nguyên dương phân biệt a_i ≤ 10⁵ và k ≤ 10⁵. Đếm bao nhiêu số x trong dãy mà x², x³, ..., x^k đều có mặt trong dãy.",
+              "points": 30,
+              "testCount": 20,
+              "alias": "NUMBERHUE26",
+              "sourceExam": "Đề HSG Tin học THPT TP. Huế 2025–2026 · Bài 1 (NUMBER - Trò chơi lũy thừa trên dãy số)"
             }
           ],
-          "maxPoints": 721
+          "maxPoints": 781
         },
         {
           "num": 46,
@@ -8945,8 +9819,8 @@
           "chapterId": "CH06",
           "title": "Tổng tiền tố hai chiều",
           "ready": true,
-          "plannedCount": 12,
-          "problemCount": 12,
+          "plannedCount": 13,
+          "problemCount": 13,
           "ratingRange": "1300 – 1600",
           "keySkills": [
             "Prefix Sum 2D",
@@ -9159,9 +10033,28 @@
               "testCount": 20,
               "alias": "DUONGBANGHN9",
               "sourceExam": "Đề HSG Tin học THCS (Lớp 9) TP. Hà Nội 2016–2017 · Câu 4 (CAU4)"
+            },
+            {
+              "code": "B47_13",
+              "order": 13,
+              "name": "Cắt bảng N × N bằng hai nhát cắt tối thiểu hóa chênh lệch 4 phần",
+              "rating": 1350,
+              "tier": "★★★ Trung bình",
+              "tierClass": "tier-medium",
+              "tags": [
+                "Tổng tiền tố hai chiều",
+                "Ma trận",
+                "Duyệt O(N²)",
+                "HSG Tỉnh"
+              ],
+              "shortDesc": "Cắt bảng N × N (N ≤ 1000, |a_ij| ≤ 10⁹) bằng 1 đường ngang và 1 đường dọc thành 4 hình chữ nhật sao cho (max - min) của 4 tổng là nhỏ nhất.",
+              "points": 45,
+              "testCount": 20,
+              "alias": "CHENHLECHVL26",
+              "sourceExam": "Đề HSG Tin học THPT Cấp tỉnh Vĩnh Long 2025–2026 · Bài 2 (B2CL - Cắt bảng thành 4 phần chênh lệch nhỏ nhất)"
             }
           ],
-          "maxPoints": 645
+          "maxPoints": 690
         },
         {
           "num": 48,
@@ -9583,8 +10476,8 @@
           "chapterId": "CH06",
           "title": "Mảng hiệu hai chiều",
           "ready": true,
-          "plannedCount": 10,
-          "problemCount": 10,
+          "plannedCount": 11,
+          "problemCount": 11,
           "ratingRange": "1350 – 1650",
           "keySkills": [
             "Mảng hiệu 2D",
@@ -9760,12 +10653,31 @@
               "points": 75,
               "testCount": 20,
               "alias": "CAPNHAT"
+            },
+            {
+              "code": "B50_11",
+              "order": 11,
+              "name": "Sàn thi đấu — Phủ hình chữ nhật +1 và tìm hình vuông đồng độ cao lớn nhất",
+              "rating": 1650,
+              "tier": "★★★★★ Khó",
+              "tierClass": "tier-hard",
+              "tags": [
+                "Mảng hiệu hai chiều",
+                "Quy hoạch động lưới",
+                "Hình vuông lớn nhất",
+                "HSG Tỉnh"
+              ],
+              "shortDesc": "Trên lưới m × n ≤ 2000 × 2000, cộng +1 cho k ≤ 10⁵ hình chữ nhật con rồi tìm cạnh hình vuông lớn nhất có mọi ô cùng độ cao.",
+              "points": 75,
+              "testCount": 20,
+              "alias": "SANTHIDAUTH25",
+              "sourceExam": "Đề HSG Tin học THPT Cấp tỉnh Thanh Hóa 2024–2025 · Câu 4 (CAU4 - Sàn thi đấu trượt Patin)"
             }
           ],
-          "maxPoints": 600
+          "maxPoints": 675
         }
       ],
-      "maxPoints": 5328
+      "maxPoints": 5541
     },
     {
       "id": "CH07",
@@ -9782,9 +10694,9 @@
       "complete": true,
       "readyLessons": 11,
       "lessonCount": 11,
-      "plannedProblems": 188,
-      "problemCount": 188,
-      "testCount": 3760,
+      "plannedProblems": 209,
+      "problemCount": 209,
+      "testCount": 4180,
       "lessons": [
         {
           "num": 51,
@@ -10070,8 +10982,8 @@
           "chapterId": "CH07",
           "title": "Sort nhiều khóa, pair và struct",
           "ready": true,
-          "plannedCount": 21,
-          "problemCount": 21,
+          "plannedCount": 27,
+          "problemCount": 27,
           "ratingRange": "1000 – 1550",
           "keySkills": [
             "Comparator",
@@ -10446,9 +11358,123 @@
               "testCount": 20,
               "alias": "LINEBD",
               "sourceExam": "Đề HSG Tin học THPT (Lớp 12) tỉnh Bình Dương 2021–2022 · Câu 2 (LINE)"
+            },
+            {
+              "code": "B52_22",
+              "order": 22,
+              "name": "Biến đổi thành dãy tăng liên tiếp (a_i - a_{i-1} = 1) ít thao tác nhất",
+              "rating": 1250,
+              "tier": "★★★ Trung bình",
+              "tierClass": "tier-medium",
+              "tags": [
+                "Trung vị",
+                "Biến đổi chỉ số",
+                "Sắp xếp",
+                "HSG Tỉnh"
+              ],
+              "shortDesc": "Mỗi thao tác tăng/giảm một phần tử 1 đơn vị. Tìm ít thao tác nhất để dãy n phần tử (a_i ≤ 10⁹) thỏa a_i - a_{i-1} = 1.",
+              "points": 37,
+              "testCount": 20,
+              "alias": "DAYTANGKH26",
+              "sourceExam": "Đề HSG Tin học THPT Cấp tỉnh Khánh Hòa 2025–2026 · Câu 2 (Dãy tăng liên tiếp)"
+            },
+            {
+              "code": "B52_23",
+              "order": 23,
+              "name": "Xếp N thẻ chữ số tạo số tự nhiên lớn nhất (Comparator a + b > b + a)",
+              "rating": 1250,
+              "tier": "★★★ Trung bình",
+              "tierClass": "tier-medium",
+              "tags": [
+                "Sắp xếp tùy chỉnh",
+                "Tham lam",
+                "Xâu ký tự",
+                "HSG Tỉnh"
+              ],
+              "shortDesc": "Sắp xếp N ≤ 10⁵ thẻ xâu chữ số (dài ≤ 30) rồi ghép nối thành số tự nhiên có giá trị lớn nhất.",
+              "points": 37,
+              "testCount": 20,
+              "alias": "XEPTHEVL26",
+              "sourceExam": "Đề HSG Tin học THPT Cấp tỉnh Vĩnh Long 2025–2026 · Bài 1 (B1XT - Xếp thẻ tạo số lớn nhất)"
+            },
+            {
+              "code": "B52_24",
+              "order": 24,
+              "name": "Thanh kiếm hữu dụng — Đếm điểm tối đại Pareto 2 chiều",
+              "rating": 1400,
+              "tier": "★★★★ Khá",
+              "tierClass": "tier-good",
+              "tags": [
+                "Sắp xếp nhiều khóa",
+                "Pareto",
+                "Tham lam",
+                "HSG Tỉnh"
+              ],
+              "shortDesc": "Cho N ≤ 10⁵ thanh kiếm (a_i, b_i). Thanh kiếm i bị coi là vô dụng nếu tồn tại thanh kiếm j ≠ i có a_j ≥ a_i và b_j ≥ b_i. Đếm số thanh kiếm hữu dụng.",
+              "points": 50,
+              "testCount": 20,
+              "alias": "THANHKIEMHN26",
+              "sourceExam": "Đề HSG Tin học THPT (Lớp 12 · Bảng A) TP. Hà Nội 2025–2026 · Bài 2 (THANHKIEM - Thanh kiếm hữu dụng)"
+            },
+            {
+              "code": "B52_25",
+              "order": 25,
+              "name": "Lệch nhỏ nhất của hai số khác nhau có tổng chẵn",
+              "rating": 1100,
+              "tier": "★★ Cơ bản",
+              "tierClass": "tier-basic",
+              "tags": [
+                "Sắp xếp",
+                "Chẵn lẻ",
+                "Tham lam",
+                "HSG Tỉnh"
+              ],
+              "shortDesc": "Tìm hiệu |a_i - a_j| nhỏ nhất giữa hai số CÓ GIÁ TRỊ KHÁC NHAU trong mảng n ≤ 10⁵ số sao cho tổng của chúng chẵn (hoặc -1).",
+              "points": 27,
+              "testCount": 20,
+              "alias": "MINDHY26",
+              "sourceExam": "Đề HSG Tin học THPT tỉnh Hưng Yên 2025–2026 · Bài 2 (MIND - Chênh lệch nhỏ nhất tổng chẵn)"
+            },
+            {
+              "code": "B52_26",
+              "order": 26,
+              "name": "Thống kê Hội thi — Xếp hạng trường, điểm chuẩn đồng hạng & số trường có giải",
+              "rating": 1200,
+              "tier": "★★★ Trung bình",
+              "tierClass": "tier-medium",
+              "tags": [
+                "Map / Gộp nhóm",
+                "Sắp xếp",
+                "Thống kê",
+                "HSG Tỉnh"
+              ],
+              "shortDesc": "Từ N ≤ 10⁵ bài thi (mã trường, điểm), thống kê số trường, trường tổng điểm cao nhất, điểm chuẩn top M (kể cả đồng hạng) và số trường đạt giải.",
+              "points": 33,
+              "testCount": 20,
+              "alias": "HOITHI27",
+              "sourceExam": "Đề Dự đoán số 5 HSG Tin học THPT (Lớp 12) tỉnh Nghệ An 2026–2027 · Câu 1 (HOITHI - Thống kê Hội thi Xứ Nghệ)"
+            },
+            {
+              "code": "B52_27",
+              "order": 27,
+              "name": "Xếp hạng tuyển sinh nhiều khóa (Lọc điểm liệt 0 · Tổng ↓ Toán ↓ Tên ↑)",
+              "rating": 1100,
+              "tier": "★★ Cơ bản",
+              "tierClass": "tier-basic",
+              "tags": [
+                "Sort nhiều khóa",
+                "Struct",
+                "Lọc dữ liệu",
+                "HSG Tỉnh"
+              ],
+              "shortDesc": "Lọc thí sinh không có môn nào 0 điểm, sắp xếp theo Tổng điểm giảm, điểm Toán giảm, tên tăng từ điển và in top K.",
+              "points": 27,
+              "testCount": 20,
+              "alias": "TUYENSINH27",
+              "sourceExam": "Bộ 10 Đề Dự đoán HSG Tin học THPT (Lớp 12) tỉnh Nghệ An 2026–2027 · Đề 9 (TUYENSINH - Xếp hạng tuyển sinh)"
             }
           ],
-          "maxPoints": 891
+          "maxPoints": 1102
         },
         {
           "num": 53,
@@ -10679,8 +11705,8 @@
           "chapterId": "CH07",
           "title": "Nén tọa độ và loại trùng",
           "ready": true,
-          "plannedCount": 16,
-          "problemCount": 16,
+          "plannedCount": 17,
+          "problemCount": 17,
           "ratingRange": "1100 – 1600",
           "keySkills": [
             "Nén tọa độ",
@@ -10962,9 +11988,28 @@
               "testCount": 20,
               "alias": "DCOUNTCM",
               "sourceExam": "Đề HSG Tin học THPT (Lớp 10–11) tỉnh Cà Mau 2020–2021 · Bài 2 (DCOUNT)"
+            },
+            {
+              "code": "B54_17",
+              "order": 17,
+              "name": "Chia dãy thành ít dãy con tăng kín theo miền giá trị nhất (Nén tọa độ)",
+              "rating": 1350,
+              "tier": "★★★ Trung bình",
+              "tierClass": "tier-medium",
+              "tags": [
+                "Nén tọa độ",
+                "Hoán vị",
+                "Tham lam",
+                "HSG Tỉnh"
+              ],
+              "shortDesc": "Chia n ≤ 10⁵ số phân biệt thành ít dãy con tăng nhất sao cho nếu a_i, a_j cùng dãy thì mọi a_k thỏa a_i < a_k < a_j cũng thuộc dãy đó.",
+              "points": 45,
+              "testCount": 20,
+              "alias": "DAYCONTH25",
+              "sourceExam": "Đề HSG Tin học THPT Cấp tỉnh Thanh Hóa 2024–2025 · Câu 2 (CAU2 - Chia ít dãy con tăng liên tục thứ hạng)"
             }
           ],
-          "maxPoints": 789
+          "maxPoints": 834
         },
         {
           "num": 55,
@@ -10973,8 +12018,8 @@
           "chapterId": "CH07",
           "title": "Hai con trỏ và đếm cặp",
           "ready": true,
-          "plannedCount": 21,
-          "problemCount": 21,
+          "plannedCount": 24,
+          "problemCount": 24,
           "ratingRange": "1100 – 1650",
           "keySkills": [
             "Two Pointers",
@@ -11346,9 +12391,66 @@
               "testCount": 20,
               "alias": "HOTELHG",
               "sourceExam": "Đề HSG Tin học THPT tỉnh Hà Giang · Bài 2 (HOTEL)"
+            },
+            {
+              "code": "B55_22",
+              "order": 22,
+              "name": "Ghép đôi vận chuyển — Số cặp tối đa có tổng trong [S_min, S_max]",
+              "rating": 1550,
+              "tier": "★★★★ Khá",
+              "tierClass": "tier-good",
+              "tags": [
+                "Hai con trỏ",
+                "Tham lam",
+                "Chứng minh đổi chỗ",
+                "HSG Tỉnh"
+              ],
+              "shortDesc": "Ghép N ≤ 10⁵ kiện hàng thành nhiều cặp phân biệt nhất sao cho tổng mỗi cặp thuộc [S_min, S_max].",
+              "points": 65,
+              "testCount": 20,
+              "alias": "DELIVERY27",
+              "sourceExam": "Đề Dự đoán số 2 HSG Tin học THPT (Lớp 12) tỉnh Nghệ An 2026–2027 · Câu 3 (DELIVERY - Ghép đôi vận chuyển)"
+            },
+            {
+              "code": "B55_23",
+              "order": 23,
+              "name": "Mua sắm tiết kiệm — Tìm tổng A_i + A_j nhỏ nhất nằm trong [L, R]",
+              "rating": 1300,
+              "tier": "★★★ Trung bình",
+              "tierClass": "tier-medium",
+              "tags": [
+                "Hai con trỏ",
+                "Sắp xếp",
+                "Tìm kiếm nhị phân",
+                "HSG Tỉnh"
+              ],
+              "shortDesc": "Cho N ≤ 10⁶ món hàng giá A_i và đoạn ngân sách [L, R]. Tìm tổng A_i + A_j (i ≠ j) nhỏ nhất thuộc [L, R] (hoặc -1 nếu không có).",
+              "points": 40,
+              "testCount": 20,
+              "alias": "MUASAMHN25",
+              "sourceExam": "Đề HSG Tin học THPT (Lớp 12) TP. Hà Nội 2024–2025 · Bài II (MUASAM - Mua sắm)"
+            },
+            {
+              "code": "B55_24",
+              "order": 24,
+              "name": "Hội xuân — Đếm số bộ ba hộp quà có max - min ≤ D (Hai con trỏ)",
+              "rating": 1300,
+              "tier": "★★★ Trung bình",
+              "tierClass": "tier-medium",
+              "tags": [
+                "Hai con trỏ",
+                "Sắp xếp",
+                "Tổ hợp",
+                "HSG Tỉnh"
+              ],
+              "shortDesc": "Cho N ≤ 10⁵ hộp quà giá trị a_i và ngưỡng d. Đếm số bộ ba chỉ số i < j < k thỏa mãn max(a_i, a_j, a_k) - min(a_i, a_j, a_k) ≤ d.",
+              "points": 40,
+              "testCount": 20,
+              "alias": "HOIXUANTN26",
+              "sourceExam": "Đề HSG Tin học THPT (Lớp 12) tỉnh Thái Nguyên 2025–2026 · Bài 1 (Hội xuân - Bộ ba chênh lệch ≤ D)"
             }
           ],
-          "maxPoints": 1009
+          "maxPoints": 1154
         },
         {
           "num": 56,
@@ -11357,9 +12459,9 @@
           "chapterId": "CH07",
           "title": "Lower bound, upper bound và đếm miền",
           "ready": true,
-          "plannedCount": 13,
-          "problemCount": 13,
-          "ratingRange": "1200 – 1650",
+          "plannedCount": 16,
+          "problemCount": 16,
+          "ratingRange": "1150 – 1650",
           "keySkills": [
             "Binary Search",
             "lower_bound"
@@ -11586,9 +12688,66 @@
               "testCount": 20,
               "alias": "NHAHANG",
               "sourceExam": "Đề HSG Tin học THPT tỉnh Quảng Ninh 2022–2023 · Bài 2 (REST)"
+            },
+            {
+              "code": "B56_14",
+              "order": 14,
+              "name": "Trắc nghiệm tâm lí — Đếm khán giả có điểm trong đoạn [s, f]",
+              "rating": 1150,
+              "tier": "★★ Cơ bản",
+              "tierClass": "tier-basic",
+              "tags": [
+                "Tìm kiếm nhị phân",
+                "Mảng cộng dồn",
+                "Đếm miền",
+                "HSG Tỉnh"
+              ],
+              "shortDesc": "Cho điểm của n khán giả (a_i ≤ 10⁵) và m truy vấn đoạn [s_i, f_i] (n, m ≤ 10⁵). Đếm số khán giả thuộc mỗi đoạn.",
+              "points": 30,
+              "testCount": 20,
+              "alias": "TRACNGHIEMHD24",
+              "sourceExam": "Đề HSG Tin học THPT (Lớp 12) tỉnh Hải Dương 2023–2024 · Câu 3 (BAI3 - Trắc nghiệm tâm lí)"
+            },
+            {
+              "code": "B56_15",
+              "order": 15,
+              "name": "Chuyển hàng tối ưu — Bán kính phủ nhỏ nhất từ M điểm tập kết",
+              "rating": 1250,
+              "tier": "★★★ Trung bình",
+              "tierClass": "tier-medium",
+              "tags": [
+                "Tìm kiếm nhị phân",
+                "Lower bound",
+                "Hai con trỏ",
+                "HSG Tỉnh"
+              ],
+              "shortDesc": "Cho N ngôi nhà ở tọa độ a_i và M điểm chuyển hàng ở tọa độ b_j (N, M ≤ 10⁵). Tìm bán kính r nhỏ nhất để mọi nhà có điểm cách ≤ r.",
+              "points": 37,
+              "testCount": 20,
+              "alias": "SHIPNDT25",
+              "sourceExam": "Đề KSCL Đội tuyển HSG Lớp 12 trường THPT Nguyễn Duy Trinh (Nghệ An) 2024–2025 · Bài 2 (SHIPPING - Chuyển hàng)"
+            },
+            {
+              "code": "B56_16",
+              "order": 16,
+              "name": "Đếm và tìm đoạn con dương dài nhất có tổng thuộc [L, R]",
+              "rating": 1350,
+              "tier": "★★★ Trung bình",
+              "tierClass": "tier-medium",
+              "tags": [
+                "Tổng tiền tố",
+                "Tìm kiếm nhị phân",
+                "Hai con trỏ",
+                "HSG Tỉnh"
+              ],
+              "shortDesc": "Cho N ≤ 2·10⁵ số nguyên dương a_i ≤ 10⁴ và đoạn [L, R]. Đếm số đoạn liên tiếp có tổng thuộc [L, R] và tìm độ dài đoạn lớn nhất.",
+              "points": 45,
+              "testCount": 20,
+              "alias": "GIANHANG27",
+              "sourceExam": "Đề Dự đoán số 5 HSG Tin học THPT (Lớp 12) tỉnh Nghệ An 2026–2027 · Câu 2 (GIANHANG - Thuê gian hàng)"
             }
           ],
-          "maxPoints": 723
+          "maxPoints": 835
         },
         {
           "num": 57,
@@ -11597,8 +12756,8 @@
           "chapterId": "CH07",
           "title": "Nhị phân đáp án nhỏ nhất",
           "ready": true,
-          "plannedCount": 20,
-          "problemCount": 20,
+          "plannedCount": 23,
+          "problemCount": 23,
           "ratingRange": "1200 – 1700",
           "keySkills": [
             "BS on Answer",
@@ -11953,9 +13112,64 @@
               "testCount": 20,
               "alias": "CHIAKEOLC",
               "sourceExam": "Đề HSG Tin học THPT tỉnh Lai Châu · Bài 2 (Chia gỗ tối ưu)"
+            },
+            {
+              "code": "B57_21",
+              "order": 21,
+              "name": "Vận chuyển gốm sứ — Ngày đầy toa cuối và ngày đầy toàn bộ toa",
+              "rating": 1450,
+              "tier": "★★★★ Khá",
+              "tierClass": "tier-good",
+              "tags": [
+                "Nhị phân đáp án",
+                "Mô phỏng dây chuyền",
+                "HSG Tỉnh"
+              ],
+              "shortDesc": "Có N phân xưởng mỗi ngày làm K thùng chảy tràn từ toa i sang i+1. Tìm ngày sớm nhất đầy toa N và đầy tất cả N toa.",
+              "points": 55,
+              "testCount": 20,
+              "alias": "VCDL4NA25",
+              "sourceExam": "Đề KSCL Đội tuyển HSG Lớp 12 trường THPT Đô Lương 4 (Nghệ An) 2024–2025 · Câu 2 (VC - Vận chuyển gốm sứ)"
+            },
+            {
+              "code": "B57_22",
+              "order": 22,
+              "name": "Vận chuyển băng chuyền — Tải trọng T nhỏ nhất chở ≤ m kiện/chuyến trong ≤ k chuyến",
+              "rating": 1400,
+              "tier": "★★★★ Khá",
+              "tierClass": "tier-good",
+              "tags": [
+                "Nhị phân đáp án",
+                "Tham lam chia đoạn",
+                "HSG Tỉnh"
+              ],
+              "shortDesc": "Chia dãy n kiện hàng theo thứ tự thành ≤ k chuyến, mỗi chuyến gồm ≤ m kiện liên tiếp có tổng ≤ T. Tìm T nhỏ nhất (hoặc -1).",
+              "points": 50,
+              "testCount": 20,
+              "alias": "VANCHUYEN27",
+              "sourceExam": "Đề Dự đoán số 1 HSG Tin học THPT (Lớp 12) tỉnh Nghệ An 2026–2027 · Câu 2 (VANCHUYEN - Vận chuyển băng chuyền)"
+            },
+            {
+              "code": "B57_23",
+              "order": 23,
+              "name": "Trạm sạc pin — Chi phí nhỏ nhất chọn K vị trí trống đầu tiên",
+              "rating": 1450,
+              "tier": "★★★★ Khá",
+              "tierClass": "tier-good",
+              "tags": [
+                "Tìm kiếm nhị phân",
+                "Tổng tiền tố",
+                "Sắp xếp",
+                "HSG Tỉnh"
+              ],
+              "shortDesc": "Trạm có M ≤ 10⁹ vị trí (vị trí i tốn T + i đồng), trong đó n ≤ 10⁵ vị trí b_j đã bận. Tìm chi phí nhỏ nhất sạc K xe (hoặc -1).",
+              "points": 55,
+              "testCount": 20,
+              "alias": "SPINHT22",
+              "sourceExam": "Đề HSG Tin học THPT tỉnh Hà Tĩnh 2021–2022 · Bài 2 (SPIN - Trạm xạc pin)"
             }
           ],
-          "maxPoints": 1197
+          "maxPoints": 1357
         },
         {
           "num": 58,
@@ -11964,8 +13178,8 @@
           "chapterId": "CH07",
           "title": "Nhị phân đáp án lớn nhất",
           "ready": true,
-          "plannedCount": 16,
-          "problemCount": 16,
+          "plannedCount": 18,
+          "problemCount": 18,
           "ratingRange": "1350 – 1700",
           "keySkills": [
             "BS on Answer",
@@ -12249,9 +13463,47 @@
               "testCount": 20,
               "alias": "TAITRONGAG",
               "sourceExam": "Đề Hội thi Tin học trẻ tỉnh An Giang 2021 (Khối THPT) · Bài 2 (Tải trọng)"
+            },
+            {
+              "code": "B58_17",
+              "order": 17,
+              "name": "Năng lượng mặt trời — Trung vị lớn nhất chọn ≥ 1 trong mỗi cặp kề (Nhị phân + DP)",
+              "rating": 1650,
+              "tier": "★★★★★ Khó",
+              "tierClass": "tier-hard",
+              "tags": [
+                "Nhị phân đáp án",
+                "Quy hoạch động",
+                "Trung vị",
+                "HSG Tỉnh"
+              ],
+              "shortDesc": "Chọn tập con các hộ gia đình sao cho mỗi cặp liên tiếp có ít nhất 1 hộ được chọn, tối đa hóa trung vị (phần tử nhỏ thứ ⌈Y/2⌉).",
+              "points": 75,
+              "testCount": 20,
+              "alias": "ENERGYNDT25",
+              "sourceExam": "Đề KSCL Đội tuyển HSG Lớp 12 trường THPT Nguyễn Duy Trinh (Nghệ An) 2024–2025 · Bài 3 (ENERGY - Năng lượng)"
+            },
+            {
+              "code": "B58_18",
+              "order": 18,
+              "name": "Đội tình nguyện viên — Số ngày tối đa lập đội K người khác nhau",
+              "rating": 1450,
+              "tier": "★★★★ Khá",
+              "tierClass": "tier-good",
+              "tags": [
+                "Nhị phân đáp án",
+                "Tham lam",
+                "Cân bằng tải",
+                "HSG Tỉnh"
+              ],
+              "shortDesc": "Có n tình nguyện viên, người i tham gia tối đa a_i ngày. Mỗi ngày cần đúng k người khác nhau. Tìm số ngày tối đa lập được đội (T ≤ 100, ∑ n ≤ 10⁶).",
+              "points": 55,
+              "testCount": 20,
+              "alias": "TINHNGUYENTH27",
+              "sourceExam": "Đề HSG Tin học THPT tỉnh Thanh Hóa 2026–2027 · Bài 2 (Đội tình nguyện viên)"
             }
           ],
-          "maxPoints": 1005
+          "maxPoints": 1135
         },
         {
           "num": 59,
@@ -12260,8 +13512,8 @@
           "chapterId": "CH07",
           "title": "Chia đoạn bằng tham lam và nhị phân",
           "ready": true,
-          "plannedCount": 14,
-          "problemCount": 14,
+          "plannedCount": 15,
+          "problemCount": 15,
           "ratingRange": "1200 – 1750",
           "keySkills": [
             "Chia đoạn",
@@ -12508,9 +13760,28 @@
               "testCount": 20,
               "alias": "CHIANHOMHN9",
               "sourceExam": "Đề HSG Tin học THCS (Lớp 9) TP. Hà Nội 2014–2015 · Câu 2 (CAU2)"
+            },
+            {
+              "code": "B59_15",
+              "order": 15,
+              "name": "Xâu thuần khiết — Chia xâu thành ít đoạn không lặp ký tự nhất",
+              "rating": 1200,
+              "tier": "★★★ Trung bình",
+              "tierClass": "tier-medium",
+              "tags": [
+                "Tham lam",
+                "Chia đoạn",
+                "Xâu ký tự",
+                "HSG Tỉnh"
+              ],
+              "shortDesc": "Chia xâu chữ thường S (|S| ≤ 2·10⁵) thành ít xâu con liên tiếp nhất sao cho mỗi xâu con không có ký tự nào lặp lại.",
+              "points": 33,
+              "testCount": 20,
+              "alias": "THUANKHIETPT24",
+              "sourceExam": "Đề HSG Tin học THPT (Lớp 12) tỉnh Phú Thọ 2023–2024 · Câu 3 (CAU3 - Xâu thuần khiết)"
             }
           ],
-          "maxPoints": 898
+          "maxPoints": 931
         },
         {
           "num": 60,
@@ -12519,8 +13790,8 @@
           "chapterId": "CH07",
           "title": "Chọn lịch và chứng minh đổi chỗ",
           "ready": true,
-          "plannedCount": 19,
-          "problemCount": 19,
+          "plannedCount": 20,
+          "problemCount": 20,
           "ratingRange": "1050 – 1750",
           "keySkills": [
             "Tham lam",
@@ -12855,9 +14126,28 @@
               "testCount": 20,
               "alias": "SIEUTHIHN9",
               "sourceExam": "Đề HSG Tin học THCS (Lớp 9) TP. Hà Nội 2016–2017 · Câu 2 (CAU2)"
+            },
+            {
+              "code": "B60_20",
+              "order": 20,
+              "name": "Xếp thùng hàng — Tối thiểu hóa mức rủi ro lớn nhất (Sắp xếp w + s)",
+              "rating": 1500,
+              "tier": "★★★★ Khá",
+              "tierClass": "tier-good",
+              "tags": [
+                "Tham lam",
+                "Chứng minh đổi chỗ",
+                "Sắp xếp",
+                "HSG Tỉnh"
+              ],
+              "shortDesc": "Xếp N ≤ 10⁵ thùng (khối lượng w_i, sức chịu s_i) thành cột thẳng đứng sao cho max(tổng phía trên - s_i) nhỏ nhất.",
+              "points": 60,
+              "testCount": 20,
+              "alias": "XEPTHUNG27",
+              "sourceExam": "Đề Dự đoán số 6 HSG Tin học THPT (Lớp 12) tỉnh Nghệ An 2026–2027 · Câu 2 (XEPTHUNG - Xếp thùng hàng)"
             }
           ],
-          "maxPoints": 1091
+          "maxPoints": 1151
         },
         {
           "num": 61,
@@ -12866,8 +14156,8 @@
           "chapterId": "CH07",
           "title": "Quét sự kiện trên trục số",
           "ready": true,
-          "plannedCount": 21,
-          "problemCount": 21,
+          "plannedCount": 22,
+          "problemCount": 22,
           "ratingRange": "1150 – 1850",
           "keySkills": [
             "Sweep Line",
@@ -13244,12 +14534,31 @@
               "testCount": 20,
               "alias": "HCN1XHN9",
               "sourceExam": "Đề HSG Tin học THCS (Lớp 9) TP. Hà Nội 2021–2022 · Câu 4 (HCN)"
+            },
+            {
+              "code": "B61_22",
+              "order": 22,
+              "name": "Thời điểm đẹp — Đếm mốc nguyên có nhiều đèn sáng nhất",
+              "rating": 1450,
+              "tier": "★★★★ Khá",
+              "tierClass": "tier-good",
+              "tags": [
+                "Quét sự kiện",
+                "Sweep Line",
+                "Sắp xếp",
+                "HSG Tỉnh"
+              ],
+              "shortDesc": "Cho N đèn sáng trên đoạn đóng [l_i, r_i] (r_i ≤ 10⁹), đếm số thời điểm nguyên có số lượng đèn sáng đạt cực đại.",
+              "points": 55,
+              "testCount": 20,
+              "alias": "GOODTIMEPBC",
+              "sourceExam": "Đề HSG Tin học Lớp 12 trường THPT Chuyên Phan Bội Châu (Nghệ An) 2025–2026 · Câu 1 (Goodtime - Thời điểm đẹp)"
             }
           ],
-          "maxPoints": 1325
+          "maxPoints": 1380
         }
       ],
-      "maxPoints": 10285
+      "maxPoints": 11236
     },
     {
       "id": "CH08",
@@ -13266,9 +14575,9 @@
       "complete": true,
       "readyLessons": 10,
       "lessonCount": 10,
-      "plannedProblems": 178,
-      "problemCount": 178,
-      "testCount": 3560,
+      "plannedProblems": 195,
+      "problemCount": 195,
+      "testCount": 3900,
       "lessons": [
         {
           "num": 62,
@@ -13902,8 +15211,8 @@
           "chapterId": "CH08",
           "title": "Stack và kiểm tra ngoặc",
           "ready": true,
-          "plannedCount": 15,
-          "problemCount": 15,
+          "plannedCount": 17,
+          "problemCount": 17,
           "ratingRange": "1300 – 1650",
           "keySkills": [
             "Stack",
@@ -14165,9 +15474,47 @@
               "testCount": 20,
               "alias": "LATXUBP19",
               "sourceExam": "Đề HSG Tin học THPT lớp 12 tỉnh Bình Phước 2018–2019 · Bài 4 (latxu)"
+            },
+            {
+              "code": "B64_16",
+              "order": 16,
+              "name": "Giải nén xâu ngoặc lồng nhau k(X) dài tới 10¹⁸ (Ngăn xếp)",
+              "rating": 1450,
+              "tier": "★★★★ Khá",
+              "tierClass": "tier-good",
+              "tags": [
+                "Stack",
+                "Phân tích ngoặc",
+                "Xâu ký tự",
+                "HSG Tỉnh"
+              ],
+              "shortDesc": "Tính độ dài xâu giải nén (≤ 10¹⁸) và chữ cái xuất hiện nhiều nhất từ xâu nén k(X) lồng nhau (|T| ≤ 10⁵).",
+              "points": 55,
+              "testCount": 20,
+              "alias": "GIAINEN27",
+              "sourceExam": "Đề Dự đoán số 6 HSG Tin học THPT (Lớp 12) tỉnh Nghệ An 2026–2027 · Câu 1 (GIAINEN - Giải nén ngoặc lồng nhau)"
+            },
+            {
+              "code": "B64_17",
+              "order": 17,
+              "name": "Trình soạn thảo có Hoàn tác (Undo Stack T/X/H/I, Q ≤ 10⁶)",
+              "rating": 1300,
+              "tier": "★★★ Trung bình",
+              "tierClass": "tier-medium",
+              "tags": [
+                "Stack",
+                "Mô phỏng",
+                "Hoàn tác Undo",
+                "HSG Tỉnh"
+              ],
+              "shortDesc": "Mô phỏng Q ≤ 10⁶ lệnh thêm ký tự T, xóa k ký tự cuối X, hoàn tác H và đọc ký tự thứ k (I) trên máy soạn thảo.",
+              "points": 40,
+              "testCount": 20,
+              "alias": "SOANTHAO27",
+              "sourceExam": "Đề Dự đoán số 7 HSG Tin học THPT (Lớp 12) tỉnh Nghệ An 2026–2027 · Câu 1 (SOANTHAO - Soạn thảo hoàn tác)"
             }
           ],
-          "maxPoints": 855
+          "maxPoints": 950
         },
         {
           "num": 65,
@@ -14176,9 +15523,9 @@
           "chapterId": "CH08",
           "title": "Stack đơn điệu",
           "ready": true,
-          "plannedCount": 19,
-          "problemCount": 19,
-          "ratingRange": "1400 – 1750",
+          "plannedCount": 22,
+          "problemCount": 22,
+          "ratingRange": "1400 – 1850",
           "keySkills": [
             "Monotonic Stack",
             "Histogram"
@@ -14513,9 +15860,66 @@
               "testCount": 20,
               "alias": "LIXIQN9",
               "sourceExam": "Đề HSG Tin học THCS (Lớp 9) tỉnh Quảng Nam 2022–2023 · Bài 3 (LIXI) / Hà Nội L9 09–10"
+            },
+            {
+              "code": "B65_20",
+              "order": 20,
+              "name": "Nhận diện Robot — Đếm cặp nhìn thấy nhau trên hàng (Stack đơn điệu)",
+              "rating": 1550,
+              "tier": "★★★★ Khá",
+              "tierClass": "tier-good",
+              "tags": [
+                "Stack đơn điệu",
+                "Đếm cặp",
+                "Tối ưu O(N)",
+                "HSG Tỉnh"
+              ],
+              "shortDesc": "Đếm số cặp robot (i < j) trong hàng N ≤ 10⁵ robot sao cho không có robot nào ở giữa cao hơn hẳn một trong hai robot đó.",
+              "points": 65,
+              "testCount": 20,
+              "alias": "NHANDIENVL26",
+              "sourceExam": "Đề HSG Tin học THPT Cấp tỉnh Vĩnh Long 2025–2026 · Bài 3 (B3ND - Nhận diện cặp robot nhìn thấy nhau)"
+            },
+            {
+              "code": "B65_21",
+              "order": 21,
+              "name": "Giai đoạn nóng lên — Đếm đoạn [L, R] có a_L = min và a_R = max (Stack + BIT)",
+              "rating": 1850,
+              "tier": "👑 Chuyên sâu",
+              "tierClass": "tier-expert",
+              "tags": [
+                "Stack đơn điệu",
+                "Fenwick Tree",
+                "Quét sự kiện",
+                "HSG Tỉnh"
+              ],
+              "shortDesc": "Đếm số đoạn con [L, R] (n ≤ 10⁶) sao cho a_L ≤ a_i ≤ a_R với mọi L ≤ i ≤ R.",
+              "points": 95,
+              "testCount": 20,
+              "alias": "NONGLENTH27",
+              "sourceExam": "Đề HSG Tin học THPT tỉnh Thanh Hóa 2026–2027 · Bài 3 (Nóng lên)"
+            },
+            {
+              "code": "B65_22",
+              "order": 22,
+              "name": "Tổng biên độ (max - min) của mọi đoạn con liên tiếp (Stack đơn điệu)",
+              "rating": 1500,
+              "tier": "★★★★ Khá",
+              "tierClass": "tier-good",
+              "tags": [
+                "Stack đơn điệu",
+                "Đếm đóng góp",
+                "Tối ưu O(N)",
+                "HSG Tỉnh"
+              ],
+              "shortDesc": "Cho dãy n ≤ 2·10⁵ số nguyên. Tính tổng hiệu (max - min) trên tất cả n(n+1)/2 đoạn con liên tiếp.",
+              "points": 60,
+              "testCount": 20,
+              "alias": "BIENDOHCM26",
+              "sourceExam": "Đề HSG Tin học THPT (Lớp 12) TP. Hồ Chí Minh 2025–2026 · Bài 1 (Biên độ nhiệt)"
             }
           ],
-          "maxPoints": 1230
+          "maxPoints": 1450
         },
         {
           "num": 66,
@@ -14524,8 +15928,8 @@
           "chapterId": "CH08",
           "title": "Queue và mô phỏng vòng tròn",
           "ready": true,
-          "plannedCount": 22,
-          "problemCount": 22,
+          "plannedCount": 23,
+          "problemCount": 23,
           "ratingRange": "1300 – 1750",
           "keySkills": [
             "Queue",
@@ -14914,9 +16318,28 @@
               "testCount": 20,
               "alias": "VESINHLD",
               "sourceExam": "Đề HSG Tin học THPT (Lớp 12) tỉnh Lâm Đồng 2022–2023 · Câu 3 (VESINH)"
+            },
+            {
+              "code": "B66_23",
+              "order": 23,
+              "name": "Xóa ít cột nhất để ba hàng sau khi sắp xếp trùng khít nhau (Queue lan truyền)",
+              "rating": 1700,
+              "tier": "★★★★★ Khó",
+              "tierClass": "tier-hard",
+              "tags": [
+                "Hàng đợi",
+                "Loại trừ lan truyền",
+                "Mảng tần suất",
+                "HSG Tỉnh"
+              ],
+              "shortDesc": "Cho bảng 3 × n (n ≤ 10⁵), hàng 1 là hoán vị 1..n, hàng 2 và 3 gồm số trong [1..n]. Xóa ít cột nhất để 3 hàng có cùng tập giá trị (multiset).",
+              "points": 80,
+              "testCount": 20,
+              "alias": "SEGSL24",
+              "sourceExam": "Đề HSG Tin học THPT Cấp tỉnh Sơn La 2023–2024 · Câu 5 (SEG - Xóa cột đồng bộ 3 hàng)"
             }
           ],
-          "maxPoints": 1306
+          "maxPoints": 1386
         },
         {
           "num": 67,
@@ -14925,9 +16348,9 @@
           "chapterId": "CH08",
           "title": "Priority queue và lịch phục vụ",
           "ready": true,
-          "plannedCount": 23,
-          "problemCount": 23,
-          "ratingRange": "1350 – 1800",
+          "plannedCount": 26,
+          "problemCount": 26,
+          "ratingRange": "1350 – 2000",
           "keySkills": [
             "Heap",
             "priority_queue"
@@ -15344,9 +16767,66 @@
               "testCount": 20,
               "alias": "VANCHUYENDT",
               "sourceExam": "Đề HSG Tin học THPT (Lớp 12) tỉnh Đồng Tháp 2022–2023 · Bài 3 (VANCHUYEN)"
+            },
+            {
+              "code": "B67_24",
+              "order": 24,
+              "name": "Chọn đúng K phần quà không kề nhau tổng lớn nhất (Tham lam hối hận)",
+              "rating": 1900,
+              "tier": "👑 Chuyên sâu",
+              "tierClass": "tier-expert",
+              "tags": [
+                "Priority Queue",
+                "Tham lam hối hận",
+                "Danh sách liên kết",
+                "HSG Tỉnh"
+              ],
+              "shortDesc": "Chọn đúng K phần quà không kề nhau từ N ≤ 2·10⁵ phần quà (giá trị có thể âm, |a_i| ≤ 10⁹) sao cho tổng lớn nhất.",
+              "points": 100,
+              "testCount": 20,
+              "alias": "GIFTS27",
+              "sourceExam": "Đề Dự đoán số 3 HSG Tin học THPT (Lớp 12) tỉnh Nghệ An 2026–2027 · Câu 3 (GIFTS - Chọn K phần quà không kề nhau)"
+            },
+            {
+              "code": "B67_25",
+              "order": 25,
+              "name": "Phát đồng phục — Ghép cực đại điểm vào đoạn [l, r] (Sort + Min-Heap)",
+              "rating": 1550,
+              "tier": "★★★★ Khá",
+              "tierClass": "tier-good",
+              "tags": [
+                "Priority Queue",
+                "Tham lam",
+                "Ghép điểm đoạn",
+                "HSG Tỉnh"
+              ],
+              "shortDesc": "Ghép tối đa học sinh có chỉ số h_i vào m chiếc áo mặc vừa trong đoạn [l_j, r_j] (n, m ≤ 2·10⁵).",
+              "points": 65,
+              "testCount": 20,
+              "alias": "DONGPHUC27",
+              "sourceExam": "Đề Tham khảo số 8 HSG Tin học THPT (Lớp 12) tỉnh Nghệ An 2026–2027 · Câu 2 (DONGPHUC - Phát đồng phục)"
+            },
+            {
+              "code": "B67_26",
+              "order": 26,
+              "name": "Tổng lớn nhất của tối đa K đoạn con rời nhau (Q truy vấn · Tham lam hối hận)",
+              "rating": 2000,
+              "tier": "👑 Chuyên sâu",
+              "tierClass": "tier-expert",
+              "tags": [
+                "Priority Queue",
+                "Tham lam hối hận",
+                "Danh sách liên kết",
+                "HSG Tỉnh"
+              ],
+              "shortDesc": "Cho dãy N ≤ 10⁵ số nguyên và Q ≤ 10⁵ truy vấn K_i. Với mỗi K_i, tìm tổng lớn nhất khi chọn tối đa K_i đoạn con liên tiếp không giao nhau.",
+              "points": 100,
+              "testCount": 20,
+              "alias": "TROCHOIHN25",
+              "sourceExam": "Đề HSG Tin học THPT (Lớp 12) TP. Hà Nội 2024–2025 · Bài IV (TROCHOI - Chọn tối đa K đoạn con rời nhau)"
             }
           ],
-          "maxPoints": 1521
+          "maxPoints": 1786
         },
         {
           "num": 68,
@@ -15355,8 +16835,8 @@
           "chapterId": "CH08",
           "title": "Cửa sổ cố định và hàng đợi hai đầu",
           "ready": true,
-          "plannedCount": 16,
-          "problemCount": 16,
+          "plannedCount": 17,
+          "problemCount": 17,
           "ratingRange": "1150 – 1700",
           "keySkills": [
             "Sliding Window",
@@ -15641,9 +17121,28 @@
               "testCount": 20,
               "alias": "MUAQUAQN9",
               "sourceExam": "Đề HSG Tin học THCS (Lớp 9) tỉnh Quảng Nam 2019–2020 · Bài 4 (MUAQUA)"
+            },
+            {
+              "code": "B68_17",
+              "order": 17,
+              "name": "Đếm xâu con độ dài N là hoán vị của T khi có ký tự đại diện *",
+              "rating": 1450,
+              "tier": "★★★★ Khá",
+              "tierClass": "tier-good",
+              "tags": [
+                "Cửa sổ cố định",
+                "Tần suất ký tự",
+                "Xâu ký tự",
+                "HSG Tỉnh"
+              ],
+              "shortDesc": "Đếm số xâu con liên tiếp độ dài n ≤ 3000 của xâu S (m ≤ 3·10⁶, có ký tự đại diện *) có thể biến thành hoán vị của xâu T.",
+              "points": 55,
+              "testCount": 20,
+              "alias": "MATMATH25",
+              "sourceExam": "Đề HSG Tin học THPT Cấp tỉnh Thanh Hóa 2024–2025 · Câu 3 (CAU3 - Mật mã hoán vị ký tự đại diện *)"
             }
           ],
-          "maxPoints": 938
+          "maxPoints": 993
         },
         {
           "num": 69,
@@ -15652,8 +17151,8 @@
           "chapterId": "CH08",
           "title": "Cửa sổ thay đổi và tần suất",
           "ready": true,
-          "plannedCount": 18,
-          "problemCount": 18,
+          "plannedCount": 24,
+          "problemCount": 24,
           "ratingRange": "1150 – 1750",
           "keySkills": [
             "Two Pointers",
@@ -15972,9 +17471,123 @@
               "testCount": 20,
               "alias": "DENMAUHD21",
               "sourceExam": "Đề HSG Tin học THPT lớp 12 tỉnh Hải Dương 2020–2021 · Bài 4 (BAI4)"
+            },
+            {
+              "code": "B69_19",
+              "order": 19,
+              "name": "Mật khẩu an toàn — Đếm xâu con dài ≥ 6 đủ hoa, thường, số",
+              "rating": 1350,
+              "tier": "★★★ Trung bình",
+              "tierClass": "tier-medium",
+              "tags": [
+                "Cửa sổ trượt",
+                "Hai con trỏ",
+                "Xâu ký tự",
+                "HSG Tỉnh"
+              ],
+              "shortDesc": "Đếm số lượng xâu con liên tiếp của S (|S| ≤ 2·10⁶) có độ dài ≥ 6 và chứa ít nhất 1 chữ hoa, 1 chữ thường, 1 chữ số.",
+              "points": 45,
+              "testCount": 20,
+              "alias": "MKANQT24",
+              "sourceExam": "Đề HSG Tin học THPT (Lớp 12) tỉnh Quảng Trị 2023–2024 · Câu 1 (MATKHAU - Mật khẩu an toàn)"
+            },
+            {
+              "code": "B69_20",
+              "order": 20,
+              "name": "Chụp ảnh ba màu hoa — Đoạn tọa độ ngắn nhất chứa đủ 3 màu",
+              "rating": 1300,
+              "tier": "★★★ Trung bình",
+              "tierClass": "tier-medium",
+              "tags": [
+                "Cửa sổ trượt",
+                "Hai con trỏ",
+                "Tối ưu O(N)",
+                "HSG Tỉnh"
+              ],
+              "shortDesc": "Cho n ≤ 10⁵ học sinh xếp tăng dần theo tọa độ a_i cầm hoa màu 1, 2 hoặc 3. Tìm hiệu tọa độ nhỏ nhất của đoạn chứa đủ 3 màu (hoặc -1).",
+              "points": 40,
+              "testCount": 20,
+              "alias": "HOACNA26",
+              "sourceExam": "Đề KSCL Đội tuyển HSG Lớp 12 Liên trường THPT Nghệ An 2025–2026 (Đợt 1) · Câu 3 (KHOANGCACH - Ba màu hoa)"
+            },
+            {
+              "code": "B69_21",
+              "order": 21,
+              "name": "Thu hoạch cam — Đoạn dài ≤ K chứa tối đa M cây có sản lượng lớn nhất",
+              "rating": 1300,
+              "tier": "★★★ Trung bình",
+              "tierClass": "tier-medium",
+              "tags": [
+                "Cửa sổ trượt",
+                "Sắp xếp",
+                "Hai con trỏ",
+                "HSG Tỉnh"
+              ],
+              "shortDesc": "Cho N ≤ 2·10⁵ cây cam tại tọa độ x_i có a_i quả. Chọn đoạn dài ≤ K chứa ≤ M cây sao cho tổng số quả lớn nhất.",
+              "points": 40,
+              "testCount": 20,
+              "alias": "HARVEST27",
+              "sourceExam": "Đề Dự đoán số 2 HSG Tin học THPT (Lớp 12) tỉnh Nghệ An 2026–2027 · Câu 2 (HARVEST - Thu hoạch cam Xã Đoài)"
+            },
+            {
+              "code": "B69_22",
+              "order": 22,
+              "name": "Đèn lồng phố cổ — Đoạn dài nhất có ≤ K màu sau khi đổi tối đa X đèn",
+              "rating": 1600,
+              "tier": "★★★★★ Khó",
+              "tierClass": "tier-hard",
+              "tags": [
+                "Cửa sổ trượt",
+                "Hai con trỏ",
+                "Tần suất",
+                "HSG Tỉnh"
+              ],
+              "shortDesc": "Cho N ≤ 10⁵ đèn lồng có màu thuộc 1..9. Tìm đoạn liên tiếp dài nhất để sau khi đổi màu tối đa X đèn, đoạn có ≤ K màu khác nhau.",
+              "points": 70,
+              "testCount": 20,
+              "alias": "DENLONGHN25",
+              "sourceExam": "Đề HSG Tin học THPT (Lớp 12) TP. Hà Nội 2024–2025 · Bài III (DENLONG - Đèn lồng)"
+            },
+            {
+              "code": "B69_23",
+              "order": 23,
+              "name": "Đoạn con liên tiếp dài nhất cùng chia hết cho d > 1 (Hàng đợi GCD hai ngăn xếp)",
+              "rating": 1750,
+              "tier": "★★★★★ Khó",
+              "tierClass": "tier-hard",
+              "tags": [
+                "Hai con trỏ",
+                "Hàng đợi hai ngăn xếp",
+                "UCLN",
+                "HSG Tỉnh"
+              ],
+              "shortDesc": "Với mỗi test, tìm độ dài đoạn con liên tiếp dài nhất của dãy n số nguyên (|a_i| ≤ 10⁶, ∑ n ≤ 10⁶) có ước chung lớn nhất khác 1.",
+              "points": 85,
+              "testCount": 20,
+              "alias": "GCDSEQQN26",
+              "sourceExam": "Đề HSG Tin học THPT Cấp tỉnh Quảng Ngãi 2025–2026 · Bài 4 (BAI4 - Dãy con liên tiếp có GCD > 1)"
+            },
+            {
+              "code": "B69_24",
+              "order": 24,
+              "name": "Chuỗi đa dạng ngắn nhất sau tối đa 1 lần đổi ký tự (Cửa sổ trượt)",
+              "rating": 1600,
+              "tier": "★★★★★ Khó",
+              "tierClass": "tier-hard",
+              "tags": [
+                "Cửa sổ trượt",
+                "Hai con trỏ",
+                "Tần suất ký tự",
+                "HSG Tỉnh"
+              ],
+              "shortDesc": "Tìm xâu con liên tiếp ngắn nhất của S (|S| ≤ 10⁵) sao cho sau khi đổi tối đa 1 ký tự, tồn tại ≥ K ký tự phân biệt mỗi ký tự xuất hiện ≥ X lần.",
+              "points": 70,
+              "testCount": 20,
+              "alias": "DADANGHN26",
+              "sourceExam": "Đề HSG Tin học THPT (Lớp 12 · Bảng A) TP. Hà Nội 2025–2026 · Bài 3 (DADANG - Chuỗi đa dạng)"
             }
           ],
-          "maxPoints": 1100
+          "maxPoints": 1450
         },
         {
           "num": 70,
@@ -15983,8 +17596,8 @@
           "chapterId": "CH08",
           "title": "Deque đơn điệu tìm cực trị",
           "ready": true,
-          "plannedCount": 16,
-          "problemCount": 16,
+          "plannedCount": 17,
+          "problemCount": 17,
           "ratingRange": "1400 – 1800",
           "keySkills": [
             "Monotonic Deque",
@@ -16264,9 +17877,28 @@
               "testCount": 20,
               "alias": "MUAQUA10",
               "sourceExam": "Đề HSG Tin học THPT tỉnh Thanh Hóa 2021–2022 · Bài 5"
+            },
+            {
+              "code": "B70_17",
+              "order": 17,
+              "name": "Xóa K số tối thiểu hóa tổng biên độ cực đại và khoảng cách nhỏ nhất",
+              "rating": 1700,
+              "tier": "★★★★★ Khó",
+              "tierClass": "tier-hard",
+              "tags": [
+                "Deque đơn điệu",
+                "Sắp xếp",
+                "Cửa sổ trượt",
+                "HSG Tỉnh"
+              ],
+              "shortDesc": "Xóa K phần tử từ N ≤ 10⁶ số (|A_i| ≤ 5·10⁶) để tối thiểu hóa M + m (M là hiệu lớn nhất, m là hiệu không âm nhỏ nhất của hai phần tử còn lại).",
+              "points": 80,
+              "testCount": 20,
+              "alias": "XOASOBN26",
+              "sourceExam": "Đề HSG Tin học THPT (Lớp 12) tỉnh Bắc Ninh 2025–2026 · Bài 2 (XOASO - Xóa số tối thiểu |M| + |m|)"
             }
           ],
-          "maxPoints": 1125
+          "maxPoints": 1205
         },
         {
           "num": 71,
@@ -16543,7 +18175,7 @@
           "maxPoints": 1070
         }
       ],
-      "maxPoints": 11200
+      "maxPoints": 12345
     },
     {
       "id": "CH09",
@@ -16560,9 +18192,9 @@
       "complete": true,
       "readyLessons": 13,
       "lessonCount": 13,
-      "plannedProblems": 248,
-      "problemCount": 248,
-      "testCount": 4960,
+      "plannedProblems": 262,
+      "problemCount": 262,
+      "testCount": 5240,
       "lessons": [
         {
           "num": 72,
@@ -16571,8 +18203,8 @@
           "chapterId": "CH09",
           "title": "DP một chiều và trạng thái cơ sở",
           "ready": true,
-          "plannedCount": 33,
-          "problemCount": 33,
+          "plannedCount": 36,
+          "problemCount": 36,
           "ratingRange": "1080 – 1800",
           "keySkills": [
             "DP 1D",
@@ -17157,9 +18789,66 @@
               "testCount": 20,
               "alias": "CAKETN",
               "sourceExam": "Đề HSG Tin học THPT tỉnh Tây Ninh 2024–2025 · Bài 2 (CAKE)"
+            },
+            {
+              "code": "B72_34",
+              "order": 34,
+              "name": "Đếm bộ ba \"HSG\" có và không ràng buộc nguyên âm ở giữa",
+              "rating": 1200,
+              "tier": "★★★ Trung bình",
+              "tierClass": "tier-medium",
+              "tags": [
+                "Quy hoạch động",
+                "Xâu ký tự",
+                "Đếm dãy con",
+                "HSG Tỉnh"
+              ],
+              "shortDesc": "Đếm bộ ba chỉ số i < j < k tạo thành \"HSG\" trong xâu S (|S| ≤ 10⁵): T=1 tự do; T=2 không có nguyên âm nào nằm giữa i và k.",
+              "points": 33,
+              "testCount": 20,
+              "alias": "CHUOILC26",
+              "sourceExam": "Đề HSG Tin học THPT Cấp tỉnh Lào Cai 2025–2026 · Câu 2 (Cau2 - Tìm chuỗi HSG)"
+            },
+            {
+              "code": "B72_35",
+              "order": 35,
+              "name": "Leo bậc thang hỏng bước 1/2/3 — Đếm số cách và số bước ít nhất",
+              "rating": 1250,
+              "tier": "★★★ Trung bình",
+              "tierClass": "tier-medium",
+              "tags": [
+                "Quy hoạch động",
+                "Modulo",
+                "Tối ưu tuyến tính",
+                "HSG Tỉnh"
+              ],
+              "shortDesc": "Cầu thang N ≤ 10⁶ bậc có M bậc hỏng; mỗi bước nhảy lên 1, 2 hoặc 3 bậc. Tính số cách lên bậc N (mod 10⁹+7) và số bước ít nhất (hoặc 0 -1).",
+              "points": 37,
+              "testCount": 20,
+              "alias": "BACTHANG27",
+              "sourceExam": "Đề Dự đoán số 5 HSG Tin học THPT (Lớp 12) tỉnh Nghệ An 2026–2027 · Câu 3 (BACTHANG - Bậc thang hỏng)"
+            },
+            {
+              "code": "B72_36",
+              "order": 36,
+              "name": "Thuê thiết bị lễ hội — Tối ưu hóa giảm giá q% và miễn phí theo nhóm 3",
+              "rating": 1450,
+              "tier": "★★★★ Khá",
+              "tierClass": "tier-good",
+              "tags": [
+                "Quy hoạch động",
+                "Sắp xếp",
+                "Tham lam",
+                "HSG Tỉnh"
+              ],
+              "shortDesc": "Chia N ≤ 10⁶ thiết bị (giá A_i chia hết 100) thành các nhóm: nhóm ≥ 3 miễn phí 1 món rẻ nhất; nhóm < 3 giảm q%. Tìm tổng tiền ít nhất.",
+              "points": 55,
+              "testCount": 20,
+              "alias": "LEHOIHCM26",
+              "sourceExam": "Đề HSG Tin học THPT (Lớp 12) TP. Hồ Chí Minh 2025–2026 · Bài 2 (Lễ hội âm thanh)"
             }
           ],
-          "maxPoints": 1905
+          "maxPoints": 2030
         },
         {
           "num": 73,
@@ -17458,8 +19147,8 @@
           "chapterId": "CH09",
           "title": "Đếm cách có thứ tự và bỏ thứ tự",
           "ready": true,
-          "plannedCount": 18,
-          "problemCount": 18,
+          "plannedCount": 19,
+          "problemCount": 19,
           "ratingRange": "1400 – 1750",
           "keySkills": [
             "DP đếm",
@@ -17773,9 +19462,28 @@
               "testCount": 20,
               "alias": "CHANGEHCM18",
               "sourceExam": "Đề HSG Tin học THPT lớp 12 TP. Hồ Chí Minh 2017–2018 · Bài 2 (CHANGE)"
+            },
+            {
+              "code": "B74_19",
+              "order": 19,
+              "name": "Phân tích số thành tích các thừa số trong [2, K] (DP trên ước)",
+              "rating": 1700,
+              "tier": "★★★★★ Khó",
+              "tierClass": "tier-hard",
+              "tags": [
+                "Quy hoạch động",
+                "Ước số",
+                "Đếm không thứ tự",
+                "HSG Tỉnh"
+              ],
+              "shortDesc": "Đếm số cách phân tích N ≤ 10¹² thành tích một hoặc nhiều số nguyên trong [2, K] không phân biệt thứ tự.",
+              "points": 80,
+              "testCount": 20,
+              "alias": "PHANTICH27",
+              "sourceExam": "Đề Dự đoán số 7 HSG Tin học THPT (Lớp 12) tỉnh Nghệ An 2026–2027 · Câu 3 (PHANTICH - Phân tích tích không thứ tự)"
             }
           ],
-          "maxPoints": 1200
+          "maxPoints": 1280
         },
         {
           "num": 75,
@@ -17784,8 +19492,8 @@
           "chapterId": "CH09",
           "title": "Ba lô 0/1 và nén bộ nhớ",
           "ready": true,
-          "plannedCount": 23,
-          "problemCount": 23,
+          "plannedCount": 25,
+          "problemCount": 25,
           "ratingRange": "1350 – 1800",
           "keySkills": [
             "Knapsack 0/1",
@@ -18189,9 +19897,47 @@
               "testCount": 20,
               "alias": "MUAHANGHUE",
               "sourceExam": "Đề HSG Tin học THCS (Lớp 9) tỉnh Thừa Thiên Huế 2023–2024 · Bài 3 (MUAHANG)"
+            },
+            {
+              "code": "B75_24",
+              "order": 24,
+              "name": "Chia phần tài sản — Hai tập bằng nhau lớn nhất + phiếu mua hàng (Ba lô chênh lệch)",
+              "rating": 1750,
+              "tier": "★★★★★ Khó",
+              "tierClass": "tier-hard",
+              "tags": [
+                "Quy hoạch động",
+                "Ba lô 0/1",
+                "Chia hai phần bằng nhau",
+                "HSG Tỉnh"
+              ],
+              "shortDesc": "Chia n ≤ 500 vật (∑ c_i ≤ 10⁵) thành 2 phần có tổng bằng nhau và lớn nhất S; phần dư bán lấy phiếu 2R chia đôi. Tính tổng mỗi người nhận.",
+              "points": 85,
+              "testCount": 20,
+              "alias": "CHIAPHANKH26",
+              "sourceExam": "Đề HSG Tin học THPT Cấp tỉnh Khánh Hòa 2025–2026 · Câu 3 (Chia phần)"
+            },
+            {
+              "code": "B75_25",
+              "order": 25,
+              "name": "Ăn vặt phố đi bộ — Ba lô 0/1 hai ràng buộc (Thời gian & Thức ăn)",
+              "rating": 1500,
+              "tier": "★★★★ Khá",
+              "tierClass": "tier-good",
+              "tags": [
+                "Quy hoạch động",
+                "Ba lô 0/1 hai chiều",
+                "Nén bộ nhớ",
+                "HSG Tỉnh"
+              ],
+              "shortDesc": "Chọn tập con từ R ≤ 150 cửa hàng (vui vẻ V_i, thời gian T_i, thức ăn F_i) thỏa tổng thời gian ≤ M ≤ 300 và thức ăn ≤ U ≤ 100 để tổng V_i lớn nhất.",
+              "points": 60,
+              "testCount": 20,
+              "alias": "ANVATPT26",
+              "sourceExam": "Đề HSG Tin học THPT (Lớp 12) tỉnh Phú Thọ 2025–2026 · Câu 4 (CAU4 - Ăn vặt phố đi bộ)"
             }
           ],
-          "maxPoints": 1548
+          "maxPoints": 1693
         },
         {
           "num": 76,
@@ -18490,8 +20236,8 @@
           "chapterId": "CH09",
           "title": "Bitset và tổng tập con",
           "ready": true,
-          "plannedCount": 17,
-          "problemCount": 17,
+          "plannedCount": 18,
+          "problemCount": 18,
           "ratingRange": "1500 – 1850",
           "keySkills": [
             "std::bitset",
@@ -18788,9 +20534,28 @@
               "testCount": 20,
               "alias": "BINGOAG",
               "sourceExam": "Đề Chọn ĐTQG Tin học tỉnh An Giang 2018–2019 (Ngày 2) · Bài 4 (Bí ngô)"
+            },
+            {
+              "code": "B77_18",
+              "order": 18,
+              "name": "Đếm cặp số phong phú (A < B) trong [L, R] có hiệu B - A nguyên tố (Bitset)",
+              "rating": 1650,
+              "tier": "★★★★★ Khó",
+              "tierClass": "tier-hard",
+              "tags": [
+                "Bitset",
+                "Sàng nguyên tố",
+                "Số phong phú",
+                "HSG Tỉnh"
+              ],
+              "shortDesc": "Đếm cặp số phong phú L ≤ A < B ≤ R (R ≤ 2·10⁵, R - L ≤ 10⁵) sao cho B - A là số nguyên tố.",
+              "points": 75,
+              "testCount": 20,
+              "alias": "PERFECT27",
+              "sourceExam": "Đề Dự đoán số 2 HSG Tin học THPT (Lớp 12) tỉnh Nghệ An 2026–2027 · Câu 1 (PERFECT - Cặp số phong phú cách nhau số nguyên tố)"
             }
           ],
-          "maxPoints": 1300
+          "maxPoints": 1375
         },
         {
           "num": 78,
@@ -18799,9 +20564,9 @@
           "chapterId": "CH09",
           "title": "DP lưới và vật cản",
           "ready": true,
-          "plannedCount": 25,
-          "problemCount": 25,
-          "ratingRange": "1200 – 1800",
+          "plannedCount": 27,
+          "problemCount": 27,
+          "ratingRange": "1200 – 1850",
           "keySkills": [
             "DP Lưới 2D",
             "Đường đi"
@@ -19239,9 +21004,47 @@
               "testCount": 20,
               "alias": "CDUONGDIVL",
               "sourceExam": "Đề HSG Tin học THPT tỉnh Vĩnh Long 2024–2025 · Bài 3 (CDUONGDI)"
+            },
+            {
+              "code": "B78_26",
+              "order": 26,
+              "name": "Robocon — Đếm đường đi lưới lớn 10⁵×10⁵ tránh K ≤ 2000 vật cản",
+              "rating": 1850,
+              "tier": "👑 Chuyên sâu",
+              "tierClass": "tier-expert",
+              "tags": [
+                "Quy hoạch động",
+                "Tổ hợp modulo",
+                "Bao hàm loại trừ",
+                "HSG Tỉnh"
+              ],
+              "shortDesc": "Đếm số đường đi phải/xuống từ (1, 1) đến (m, n) (m, n ≤ 10⁵) tránh k ≤ 2000 ô vật cản, lấy dư cho 10⁹ + 7.",
+              "points": 95,
+              "testCount": 20,
+              "alias": "ROBOCONQT24",
+              "sourceExam": "Đề HSG Tin học THPT (Lớp 12) tỉnh Quảng Trị 2023–2024 · Câu 4 (ROBOCON - Đếm hành trình Robocon)"
+            },
+            {
+              "code": "B78_27",
+              "order": 27,
+              "name": "Bảng số rơi đinh — Tổng điểm nhỏ nhất và lớn nhất rơi từ đỉnh xuống đáy",
+              "rating": 1350,
+              "tier": "★★★ Trung bình",
+              "tierClass": "tier-medium",
+              "tags": [
+                "Quy hoạch động lưới",
+                "Chia đôi",
+                "Cực đại & Cực tiểu",
+                "HSG Tỉnh"
+              ],
+              "shortDesc": "Rơi từ hàng 1 xuống hàng N trên bảng N × M (đi 3 hướng xuống/chéo) bắt đầu với b điểm: gặp số > 0 cộng thêm, gặp đinh 0 thì chia 2 lấy nguyên. Tìm min và max.",
+              "points": 45,
+              "testCount": 20,
+              "alias": "TABLEHUE26",
+              "sourceExam": "Đề HSG Tin học THPT TP. Huế 2025–2026 · Bài 2 (TABLE - Bảng số rơi đinh)"
             }
           ],
-          "maxPoints": 1594
+          "maxPoints": 1734
         },
         {
           "num": 79,
@@ -19250,8 +21053,8 @@
           "chapterId": "CH09",
           "title": "LIS và mảng đuôi nhỏ nhất",
           "ready": true,
-          "plannedCount": 25,
-          "problemCount": 25,
+          "plannedCount": 26,
+          "problemCount": 26,
           "ratingRange": "1200 – 1850",
           "keySkills": [
             "LIS",
@@ -19692,9 +21495,28 @@
               "testCount": 20,
               "alias": "HOPCHUNGCB",
               "sourceExam": "Đề HSG Tin học THPT tỉnh Cao Bằng · Bài 2 (Xếp hộp lồng nhau)"
+            },
+            {
+              "code": "B79_26",
+              "order": 26,
+              "name": "Xếp N cuốn sách vào ít ngăn xếp nhất (Định lý Dilworth + LIS)",
+              "rating": 1700,
+              "tier": "★★★★★ Khó",
+              "tierClass": "tier-hard",
+              "tags": [
+                "LIS",
+                "Định lý Dilworth",
+                "Tìm kiếm nhị phân",
+                "HSG Tỉnh"
+              ],
+              "shortDesc": "Mỗi cuốn sách có thứ tự vào a_i và thứ tự ra b_i (hoán vị 1..N, N ≤ 2·10⁵). Tìm ít ngăn xếp nhất để hai cuốn chung ngăn xếp thỏa LIFO.",
+              "points": 80,
+              "testCount": 20,
+              "alias": "NGANXEPTH25",
+              "sourceExam": "Đề HSG Tin học THPT Cấp tỉnh Thanh Hóa 2024–2025 · Câu 5 (CAU5 - Số ngăn xếp ít nhất · Dilworth & LIS)"
             }
           ],
-          "maxPoints": 1745
+          "maxPoints": 1825
         },
         {
           "num": 80,
@@ -20408,9 +22230,9 @@
           "chapterId": "CH09",
           "title": "DP đoạn và chi phí ghép",
           "ready": true,
-          "plannedCount": 12,
-          "problemCount": 12,
-          "ratingRange": "1450 – 1860",
+          "plannedCount": 14,
+          "problemCount": 14,
+          "ratingRange": "1450 – 1950",
           "keySkills": [
             "Interval DP",
             "DP đoạn"
@@ -20619,9 +22441,47 @@
               "points": 96,
               "testCount": 20,
               "alias": "XOAHOPE"
+            },
+            {
+              "code": "B82_13",
+              "order": 13,
+              "name": "Đại lý bán sữa — Dung tích bình xăng nhỏ nhất cho M xe (DP tối ưu)",
+              "rating": 1950,
+              "tier": "👑 Chuyên sâu",
+              "tierClass": "tier-expert",
+              "tags": [
+                "Quy hoạch động",
+                "Con trỏ đơn điệu",
+                "Nhị phân đáp án",
+                "HSG Tỉnh"
+              ],
+              "shortDesc": "Có N đại lý tại x_1 < ... < x_N và M xe (s_i, f_i, c_i, r_i). Tìm dung tích bình xăng V nhỏ nhất để mọi xe đến đích.",
+              "points": 100,
+              "testCount": 20,
+              "alias": "DAILYNA22",
+              "sourceExam": "Đề HSG Tin học THPT (Lớp 12) tỉnh Nghệ An 2021–2022 (Bảng A) · Câu 4 (DaiLy - Đại lý bán sữa)"
+            },
+            {
+              "code": "B82_14",
+              "order": 14,
+              "name": "Xâu kỳ lạ — Xóa ít ký tự nhất tạo đối xứng nguyên âm/phụ âm luân phiên",
+              "rating": 1650,
+              "tier": "★★★★★ Khó",
+              "tierClass": "tier-hard",
+              "tags": [
+                "Quy hoạch động",
+                "Xâu ký tự",
+                "Tiền tố hậu tố",
+                "HSG Tỉnh"
+              ],
+              "shortDesc": "Xóa ít ký tự nhất khỏi S (n ≤ 5000) để còn xâu chẵn k sao cho các cặp đối xứng (S_i, S_{k-i+1}) cùng loại và luân phiên nguyên âm/phụ âm.",
+              "points": 75,
+              "testCount": 20,
+              "alias": "SUBSTRNA26",
+              "sourceExam": "Đề KSCL Đội tuyển HSG Lớp 12 Liên trường THPT Nghệ An 2025–2026 (Đợt 3) · Câu 3 (SUBSTR - Xâu kỳ lạ)"
             }
           ],
-          "maxPoints": 887
+          "maxPoints": 1062
         },
         {
           "num": 83,
@@ -20630,9 +22490,9 @@
           "chapterId": "CH09",
           "title": "DP đếm kèm tổng trọng số",
           "ready": true,
-          "plannedCount": 12,
-          "problemCount": 12,
-          "ratingRange": "1450 – 1880",
+          "plannedCount": 14,
+          "problemCount": 14,
+          "ratingRange": "1450 – 1900",
           "keySkills": [
             "DP Đếm + Tổng",
             "Trọng số"
@@ -20841,9 +22701,47 @@
               "points": 98,
               "testCount": 20,
               "alias": "CAYDUONGW"
+            },
+            {
+              "code": "B83_13",
+              "order": 13,
+              "name": "Lắp ráp Rô-bốt — Chia đoạn tối thiểu hóa ∑(S² + X) (CHT)",
+              "rating": 1900,
+              "tier": "👑 Chuyên sâu",
+              "tierClass": "tier-expert",
+              "tags": [
+                "Quy hoạch động",
+                "Convex Hull Trick",
+                "Bao lồi",
+                "HSG Tỉnh"
+              ],
+              "shortDesc": "Chia dãy trọng lượng W[1..N] thành các đoạn liên tiếp sao cho tổng (S(j+1,i)² + X) đạt giá trị nhỏ nhất (N ≤ 2·10⁵).",
+              "points": 100,
+              "testCount": 20,
+              "alias": "ROBOTNA27",
+              "sourceExam": "Đề HSG Tin học THPT (Lớp 12) tỉnh Nghệ An 2026–2027 (Bảng A) · Câu III (ROBOT - Lắp ráp Rô-bốt)"
+            },
+            {
+              "code": "B83_14",
+              "order": 14,
+              "name": "Triển lãm tranh — Tổng tích độ nổi bật của mọi cách chia phòng ≤ K bức",
+              "rating": 1750,
+              "tier": "★★★★★ Khó",
+              "tierClass": "tier-hard",
+              "tags": [
+                "Quy hoạch động",
+                "Tổng tiền tố",
+                "Cửa sổ trượt",
+                "HSG Tỉnh"
+              ],
+              "shortDesc": "Chia dãy n ≤ 10⁶ bức tranh thành các đoạn liên tiếp dài ≤ k; điểm cách chia là tích tổng các đoạn. Tính tổng điểm mọi cách chia mod 10⁹ + 7.",
+              "points": 85,
+              "testCount": 20,
+              "alias": "TRIENLAM27",
+              "sourceExam": "Đề Dự đoán số 1 HSG Tin học THPT (Lớp 12) tỉnh Nghệ An 2026–2027 · Câu 3 (TRIENLAM - Triển lãm tranh)"
             }
           ],
-          "maxPoints": 909
+          "maxPoints": 1094
         },
         {
           "num": 84,
@@ -21068,7 +22966,7 @@
           "maxPoints": 961
         }
       ],
-      "maxPoints": 17319
+      "maxPoints": 18324
     },
     {
       "id": "CH10",
@@ -21085,9 +22983,9 @@
       "complete": true,
       "readyLessons": 6,
       "lessonCount": 6,
-      "plannedProblems": 62,
-      "problemCount": 62,
-      "testCount": 1240,
+      "plannedProblems": 70,
+      "problemCount": 70,
+      "testCount": 1400,
       "lessons": [
         {
           "num": 85,
@@ -21096,9 +22994,9 @@
           "chapterId": "CH10",
           "title": "Fenwick cộng điểm, tính tổng đoạn",
           "ready": true,
-          "plannedCount": 10,
-          "problemCount": 10,
-          "ratingRange": "1500 – 1900",
+          "plannedCount": 13,
+          "problemCount": 13,
+          "ratingRange": "1500 – 2100",
           "keySkills": [
             "Fenwick Tree",
             "BIT"
@@ -21273,9 +23171,66 @@
               "points": 100,
               "testCount": 20,
               "alias": "SUBTREEBIT"
+            },
+            {
+              "code": "B85_11",
+              "order": 11,
+              "name": "Độ hoàn hảo lớn nhất — Trung bình cộng cực đại có tổng ≥ K",
+              "rating": 1850,
+              "tier": "👑 Chuyên sâu",
+              "tierClass": "tier-expert",
+              "tags": [
+                "Nhị phân đáp án",
+                "Fenwick Tree",
+                "Nén tọa độ",
+                "HSG Tỉnh"
+              ],
+              "shortDesc": "Tìm phần nguyên (sàn) của trung bình cộng lớn nhất trong mọi đoạn con liên tiếp có tổng ≥ K (N ≤ 10⁵), hoặc in NO.",
+              "points": 95,
+              "testCount": 20,
+              "alias": "HOANHAOHP25",
+              "sourceExam": "Đề HSG Tin học THPT TP. Hải Phòng 2024–2025 · Bài 2 (BAI2 - Độ hoàn hảo lớn nhất)"
+            },
+            {
+              "code": "B85_12",
+              "order": 12,
+              "name": "Đếm số bộ ba chỉ số tăng dần a_i < a_j < a_k (Fenwick Tree)",
+              "rating": 1500,
+              "tier": "★★★★ Khá",
+              "tierClass": "tier-good",
+              "tags": [
+                "Fenwick Tree",
+                "Nén tọa độ",
+                "Đếm bộ ba",
+                "HSG Tỉnh"
+              ],
+              "shortDesc": "Đếm số bộ ba chỉ số i < j < k thỏa a_i < a_j < a_k trong mảng n ≤ 10⁵ số nguyên dương a_i ≤ 10⁹.",
+              "points": 60,
+              "testCount": 20,
+              "alias": "BO3TANGDT26",
+              "sourceExam": "Đề HSG Tin học THPT Cấp tỉnh Đồng Tháp 2025–2026 · Bài 2 (COUNT - Đếm bộ ba tăng dần)"
+            },
+            {
+              "code": "B85_13",
+              "order": 13,
+              "name": "Đếm số đoạn con có phần tử áp đảo số lượng (> N/2) (Fenwick đa thức bậc 2)",
+              "rating": 2100,
+              "tier": "👑 Chuyên sâu",
+              "tierClass": "tier-expert",
+              "tags": [
+                "Fenwick Tree",
+                "Phần tử áp đảo",
+                "Đa thức bậc 2",
+                "HSG Tỉnh"
+              ],
+              "shortDesc": "Đếm số đoạn con liên tiếp [l, r] (n ≤ 2·10⁵) chứa một giá trị xuất hiện nhiều hơn một nửa độ dài đoạn.",
+              "points": 100,
+              "testCount": 20,
+              "alias": "DAYSOQN27",
+              "sourceExam": "Đề Chọn Đội tuyển HSG Quốc gia tỉnh Quảng Ninh 2026–2027 · Bài 2 (array - Dãy con có phần tử áp đảo)"
             }
           ],
-          "maxPoints": 790
+          "maxPoints": 1045
         },
         {
           "num": 86,
@@ -21284,8 +23239,8 @@
           "chapterId": "CH10",
           "title": "Fenwick cực đại và LIS có trọng số",
           "ready": true,
-          "plannedCount": 10,
-          "problemCount": 10,
+          "plannedCount": 11,
+          "problemCount": 11,
           "ratingRange": "1550 – 1940",
           "keySkills": [
             "BIT Max",
@@ -21463,9 +23418,28 @@
               "points": 100,
               "testCount": 20,
               "alias": "BOXSTACK3D"
+            },
+            {
+              "code": "B86_11",
+              "order": 11,
+              "name": "Dãy con tăng có tổng tích chữ số lớn nhất (Fenwick Max DP)",
+              "rating": 1650,
+              "tier": "★★★★★ Khó",
+              "tierClass": "tier-hard",
+              "tags": [
+                "Fenwick Tree",
+                "LIS có trọng số",
+                "Nén tọa độ",
+                "HSG Tỉnh"
+              ],
+              "shortDesc": "Chọn dãy con tăng nghiêm ngặt từ N ≤ 2·10⁵ số nguyên dương A_i sao cho tổng tích các chữ số của các phần tử được chọn lớn nhất.",
+              "points": 75,
+              "testCount": 20,
+              "alias": "DAYCONBN26",
+              "sourceExam": "Đề HSG Tin học THPT (Lớp 12) tỉnh Bắc Ninh 2025–2026 · Bài 4 (DAYCON - Dãy con tăng tổng tích chữ số lớn nhất)"
             }
           ],
-          "maxPoints": 840
+          "maxPoints": 915
         },
         {
           "num": 87,
@@ -21474,8 +23448,8 @@
           "chapterId": "CH10",
           "title": "Segment tree lặp và truy vấn min",
           "ready": true,
-          "plannedCount": 10,
-          "problemCount": 10,
+          "plannedCount": 11,
+          "problemCount": 11,
           "ratingRange": "1550 – 1950",
           "keySkills": [
             "Segment Tree",
@@ -21651,9 +23625,28 @@
               "points": 100,
               "testCount": 20,
               "alias": "SEGXOA"
+            },
+            {
+              "code": "B87_11",
+              "order": 11,
+              "name": "Truy vấn trung vị trên đoạn con [L, R] (Persistent Segment Tree)",
+              "rating": 1950,
+              "tier": "👑 Chuyên sâu",
+              "tierClass": "tier-expert",
+              "tags": [
+                "Segment Tree bền vững",
+                "Nén tọa độ",
+                "Trung vị đoạn",
+                "HSG Tỉnh"
+              ],
+              "shortDesc": "Cho mảng N ≤ 10⁵ số nguyên dương a_i ≤ 10⁹ và Q ≤ 10⁵ truy vấn [L, R]. Tìm phần tử ở vị trí ⌊(len+1)/2⌋ sau khi sắp xếp đoạn con [L, R].",
+              "points": 100,
+              "testCount": 20,
+              "alias": "TRUNGVILC26",
+              "sourceExam": "Đề HSG Tin học THPT Cấp tỉnh Lào Cai 2025–2026 · Câu 4 (Cau4 - Trung vị của đoạn con [L, R])"
             }
           ],
-          "maxPoints": 857
+          "maxPoints": 957
         },
         {
           "num": 88,
@@ -21662,8 +23655,8 @@
           "chapterId": "CH10",
           "title": "Lazy propagation cho cộng đoạn",
           "ready": true,
-          "plannedCount": 10,
-          "problemCount": 10,
+          "plannedCount": 11,
+          "problemCount": 11,
           "ratingRange": "1600 – 2000",
           "keySkills": [
             "Lazy Segment Tree",
@@ -21839,9 +23832,28 @@
               "points": 100,
               "testCount": 20,
               "alias": "LAZYBRACKET"
+            },
+            {
+              "code": "B88_11",
+              "order": 11,
+              "name": "Hội thảo AI — Quét sự kiện chọn tối đa M đại biểu ngồi nhiệt tình nhất (Segment Tree Top-M)",
+              "rating": 2000,
+              "tier": "👑 Chuyên sâu",
+              "tierClass": "tier-expert",
+              "tags": [
+                "Quét sự kiện",
+                "Segment Tree",
+                "Nén tọa độ",
+                "HSG Tỉnh"
+              ],
+              "shortDesc": "Hội trường có m ghế và n ≤ 10⁵ đại biểu dự trong [s_i, f_i), ngồi được a_i/đơn vị tg, đứng được b_i. Tối đa hóa tổng mức độ nhiệt tình.",
+              "points": 100,
+              "testCount": 20,
+              "alias": "AICONFDT26",
+              "sourceExam": "Đề HSG Tin học THPT Cấp tỉnh Đồng Tháp 2025–2026 · Bài 4 (AICONF - Hội thảo Trí tuệ nhân tạo)"
             }
           ],
-          "maxPoints": 874
+          "maxPoints": 974
         },
         {
           "num": 89,
@@ -21850,9 +23862,9 @@
           "chapterId": "CH10",
           "title": "DSU quản lý các nhóm rời nhau",
           "ready": true,
-          "plannedCount": 12,
-          "problemCount": 12,
-          "ratingRange": "1500 – 1950",
+          "plannedCount": 14,
+          "problemCount": 14,
+          "ratingRange": "1450 – 1950",
           "keySkills": [
             "DSU",
             "Union-Find"
@@ -22065,9 +24077,47 @@
               "points": 100,
               "testCount": 20,
               "alias": "DSUBOTTLENECK"
+            },
+            {
+              "code": "B89_13",
+              "order": 13,
+              "name": "Đoạn mã liên tiếp dài nhất có mọi phần tử ≤ x_j (Offline Sort + DSU)",
+              "rating": 1650,
+              "tier": "★★★★★ Khó",
+              "tierClass": "tier-hard",
+              "tags": [
+                "DSU",
+                "Truy vấn Offline",
+                "Sắp xếp",
+                "HSG Tỉnh"
+              ],
+              "shortDesc": "Cho mảng n ≤ 10⁵ số nguyên và m ≤ 10⁵ truy vấn x_j. Với mỗi x_j, tìm độ dài đoạn con liên tiếp dài nhất gồm toàn phần tử ≤ x_j.",
+              "points": 75,
+              "testCount": 20,
+              "alias": "MATMAQN26",
+              "sourceExam": "Đề HSG Tin học THPT Cấp tỉnh Quảng Ngãi 2025–2026 · Bài 3 (BAI3 - Giải mã thông tin ngoài hành tinh)"
+            },
+            {
+              "code": "B89_14",
+              "order": 14,
+              "name": "Hàng rào ngập nước — Số cụm thanh gỗ nổi tối đa khi nước dâng dần",
+              "rating": 1450,
+              "tier": "★★★★ Khá",
+              "tierClass": "tier-good",
+              "tags": [
+                "Quét sự kiện",
+                "DSU / Đếm vùng 1D",
+                "Sắp xếp",
+                "HSG Tỉnh"
+              ],
+              "shortDesc": "Cho N ≤ 10⁵ thanh gỗ độ cao H_i ≤ 10⁹. Khi mực nước dâng liên tục, tìm số nhóm liên tiếp nhiều nhất các thanh gỗ chưa bị ngập tại cùng một thời điểm.",
+              "points": 55,
+              "testCount": 20,
+              "alias": "FENCEHUE26",
+              "sourceExam": "Đề HSG Tin học THPT TP. Huế 2025–2026 · Bài 3 (FENCE - Hàng rào khi nước dâng)"
             }
           ],
-          "maxPoints": 988
+          "maxPoints": 1118
         },
         {
           "num": 90,
@@ -22258,7 +24308,7 @@
           "maxPoints": 837
         }
       ],
-      "maxPoints": 5186
+      "maxPoints": 5846
     },
     {
       "id": "CH11",
@@ -22275,9 +24325,9 @@
       "complete": true,
       "readyLessons": 5,
       "lessonCount": 5,
-      "plannedProblems": 50,
-      "problemCount": 50,
-      "testCount": 1000,
+      "plannedProblems": 52,
+      "problemCount": 52,
+      "testCount": 1040,
       "lessons": [
         {
           "num": 91,
@@ -22286,8 +24336,8 @@
           "chapterId": "CH11",
           "title": "KMP và hàm tiền tố",
           "ready": true,
-          "plannedCount": 10,
-          "problemCount": 10,
+          "plannedCount": 11,
+          "problemCount": 11,
           "ratingRange": "1550 – 1950",
           "keySkills": [
             "KMP",
@@ -22464,9 +24514,28 @@
               "testCount": 20,
               "alias": "TROCHOILD",
               "sourceExam": "Đề HSG Tin học THPT (Lớp 12) tỉnh Lâm Đồng 2022–2023 · Câu 2 (TROCHOI)"
+            },
+            {
+              "code": "B91_11",
+              "order": 11,
+              "name": "Chuỗi đối xứng ngắn nhất ghép sau S (KMP chu kỳ)",
+              "rating": 1700,
+              "tier": "★★★★★ Khó",
+              "tierClass": "tier-hard",
+              "tags": [
+                "KMP",
+                "Chu kỳ xâu",
+                "Xâu đối xứng",
+                "HSG Tỉnh"
+              ],
+              "shortDesc": "Cho xâu đối xứng S (|S| ≤ 10⁵), tìm xâu đối xứng khác rỗng P ngắn nhất sao cho S + P cũng đối xứng.",
+              "points": 80,
+              "testCount": 20,
+              "alias": "PALINPBC",
+              "sourceExam": "Đề HSG Tin học Lớp 12 trường THPT Chuyên Phan Bội Châu (Nghệ An) 2025–2026 · Câu 2 (Palindrome - Chuỗi đối xứng)"
             }
           ],
-          "maxPoints": 850
+          "maxPoints": 930
         },
         {
           "num": 92,
@@ -22663,8 +24732,8 @@
           "chapterId": "CH11",
           "title": "Rolling hash và so sánh đoạn xâu",
           "ready": true,
-          "plannedCount": 10,
-          "problemCount": 10,
+          "plannedCount": 11,
+          "problemCount": 11,
           "ratingRange": "1600 – 2000",
           "keySkills": [
             "Rolling Hash",
@@ -22841,9 +24910,28 @@
               "points": 100,
               "testCount": 20,
               "alias": "HASHBITPAL"
+            },
+            {
+              "code": "B93_11",
+              "order": 11,
+              "name": "Xâu con độ dài K lớn nhất không chứa chữ số C (Rolling Hash + LCP)",
+              "rating": 1650,
+              "tier": "★★★★★ Khó",
+              "tierClass": "tier-hard",
+              "tags": [
+                "Rolling Hash",
+                "Tìm kiếm nhị phân",
+                "So sánh xâu",
+                "HSG Tỉnh"
+              ],
+              "shortDesc": "Tìm xâu con liên tiếp độ dài k có giá trị lớn nhất trong xâu chữ số 1..9 dài n ≤ 10⁵ mà không chứa chữ số c (in -1 nếu không có).",
+              "points": 75,
+              "testCount": 20,
+              "alias": "CKSUBHY26",
+              "sourceExam": "Đề HSG Tin học THPT tỉnh Hưng Yên 2025–2026 · Bài 3 (CKSUB - Số độ dài K lớn nhất tránh chữ số C)"
             }
           ],
-          "maxPoints": 889
+          "maxPoints": 964
         },
         {
           "num": 94,
@@ -23224,7 +25312,7 @@
           "maxPoints": 875
         }
       ],
-      "maxPoints": 4339
+      "maxPoints": 4494
     },
     {
       "id": "CH12",
@@ -23241,9 +25329,9 @@
       "complete": true,
       "readyLessons": 4,
       "lessonCount": 4,
-      "plannedProblems": 40,
-      "problemCount": 40,
-      "testCount": 800,
+      "plannedProblems": 42,
+      "problemCount": 42,
+      "testCount": 840,
       "lessons": [
         {
           "num": 96,
@@ -23629,9 +25717,9 @@
           "chapterId": "CH12",
           "title": "DP chữ số và giới hạn trên",
           "ready": true,
-          "plannedCount": 10,
-          "problemCount": 10,
-          "ratingRange": "1700 – 2100",
+          "plannedCount": 11,
+          "problemCount": 11,
+          "ratingRange": "1650 – 2100",
           "keySkills": [
             "Digit DP",
             "Đếm đoạn [L,R]"
@@ -23807,9 +25895,28 @@
               "points": 100,
               "testCount": 20,
               "alias": "DIGITSTEP"
+            },
+            {
+              "code": "B98_11",
+              "order": 11,
+              "name": "Đếm số trong [L, R] ≤ 10¹⁵ có tổng chữ số là số nguyên tố (DP chữ số)",
+              "rating": 1650,
+              "tier": "★★★★★ Khó",
+              "tierClass": "tier-hard",
+              "tags": [
+                "DP chữ số",
+                "Số nguyên tố",
+                "Đệ quy có nhớ",
+                "HSG Tỉnh"
+              ],
+              "shortDesc": "Đếm số lượng số nguyên dương thuộc đoạn [L, R] (1 ≤ L ≤ R ≤ 10¹⁵) có tổng các chữ số là một số nguyên tố.",
+              "points": 75,
+              "testCount": 20,
+              "alias": "SPECNUMDT26",
+              "sourceExam": "Đề HSG Tin học THPT Cấp tỉnh Đồng Tháp 2025–2026 · Bài 1 (SPECNUM - Số đặc biệt tổng chữ số nguyên tố)"
             }
           ],
-          "maxPoints": 940
+          "maxPoints": 1015
         },
         {
           "num": 99,
@@ -23818,8 +25925,8 @@
           "chapterId": "CH12",
           "title": "Lũy thừa ma trận và truy hồi tuyến tính",
           "ready": true,
-          "plannedCount": 10,
-          "problemCount": 10,
+          "plannedCount": 11,
+          "problemCount": 11,
           "ratingRange": "1750 – 2150",
           "keySkills": [
             "Matrix Exp",
@@ -23995,12 +26102,31 @@
               "points": 100,
               "testCount": 20,
               "alias": "MATPOLYREC"
+            },
+            {
+              "code": "B99_11",
+              "order": 11,
+              "name": "Tên Hạnh phúc — Đếm xâu N chữ cái kết thúc vui (Lũy thừa ma trận)",
+              "rating": 1750,
+              "tier": "★★★★★ Khó",
+              "tierClass": "tier-hard",
+              "tags": [
+                "Lũy thừa ma trận",
+                "Truy hồi tuyến tính",
+                "Modulo",
+                "HSG Tỉnh"
+              ],
+              "shortDesc": "Đếm số xâu độ dài N ≤ 10¹⁸ gồm chữ cái A–Z sao cho sau khi đọc từng chữ từ trạng thái Hạnh phúc, kết quả cuối là Hạnh phúc (mod 10⁹ + 7).",
+              "points": 85,
+              "testCount": 20,
+              "alias": "HAPPYPT23",
+              "sourceExam": "Đề HSG Tin học THPT (Lớp 12) tỉnh Phú Thọ 2022–2023 · Câu 4 (HAPPY - Hạnh phúc · chuẩn hóa từ String Mood)"
             }
           ],
-          "maxPoints": 965
+          "maxPoints": 1050
         }
       ],
-      "maxPoints": 3760
+      "maxPoints": 3920
     }
   ]
 }

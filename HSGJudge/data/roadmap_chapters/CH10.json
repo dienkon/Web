@@ -562,6 +562,193 @@
       "solDigest": "a7e0443eb75eba82",
       "hasCloudCode": true
     },
+    "B85_11": {
+      "code": "B85_11",
+      "alias": "HOANHAOHP25",
+      "sourceExam": "Đề HSG Tin học THPT TP. Hải Phòng 2024–2025 · Bài 2 (BAI2 - Độ hoàn hảo lớn nhất)",
+      "lessonNum": 85,
+      "lessonId": "L85",
+      "chapterNum": 10,
+      "chapterId": "CH10",
+      "order": 11,
+      "name": "Độ hoàn hảo lớn nhất — Trung bình cộng cực đại có tổng ≥ K",
+      "rating": 1850,
+      "tier": "👑 Chuyên sâu",
+      "tierClass": "tier-expert",
+      "points": 95,
+      "testCount": 20,
+      "tags": [
+        "Nhị phân đáp án",
+        "Fenwick Tree",
+        "Nén tọa độ",
+        "HSG Tỉnh"
+      ],
+      "timeLimit": "1.0 giây",
+      "memoryLimit": "256 MB",
+      "shortDesc": "Tìm phần nguyên (sàn) của trung bình cộng lớn nhất trong mọi đoạn con liên tiếp có tổng ≥ K (N ≤ 10⁵), hoặc in NO.",
+      "statementHtml": "<p>Cho dãy số nguyên $a_1, a_2, \\dots, a_n$ ($1 \\le n \\le 10^5$, $|a_i| \\le 10^9$) và số nguyên $k$ ($|k| \\le 10^{10}$).</p>\n<p><strong>Độ hoàn hảo</strong> của một đoạn con liên tiếp $[l, r]$ là trung bình cộng các phần tử của nó: $\\dfrac{a_l + \\dots + a_r}{r - l + 1}$.</p>\n<p>Hãy tìm giá trị <em>phần nguyên lớn nhất không vượt quá</em> ($\\lfloor \\cdot \\rfloor$) độ hoàn hảo lớn nhất trong số các đoạn con liên tiếp có <strong>tổng các phần tử lớn hơn hoặc bằng $k$</strong>. Nếu không có đoạn con nào có tổng $\\ge k$, ghi ra <code>NO</code>.</p>",
+      "inputHtml": "<ul>\n<li>Dòng 1 chứa hai số nguyên $n, k$ ($1 \\le n \\le 10^5$, $|k| \\le 10^{10}$).</li>\n<li>Dòng 2 chứa $n$ số nguyên $a_1, a_2, \\dots, a_n$ ($|a_i| \\le 10^9$).</li>\n</ul>",
+      "outputHtml": "<p>Một số nguyên duy nhất là phần nguyên của độ hoàn hảo lớn nhất, hoặc <code>NO</code> nếu không tồn tại.</p>",
+      "subtasksTable": [
+        {
+          "sub": "Subtask 1",
+          "pct": "30%",
+          "limit": "1 ≤ n ≤ 100"
+        },
+        {
+          "sub": "Subtask 2",
+          "pct": "40%",
+          "limit": "100 < n ≤ 1000"
+        },
+        {
+          "sub": "Subtask 3",
+          "pct": "30%",
+          "limit": "1000 < n ≤ 10⁵"
+        }
+      ],
+      "samples": [
+        {
+          "inp": "5 6\n1 5 4 2 3",
+          "out": "4"
+        },
+        {
+          "inp": "3 6\n1 -5 2",
+          "out": "NO"
+        }
+      ],
+      "sampleNoteHtml": "<p>Ví dụ 1: Đoạn $[5, 4]$ có tổng $9 \\ge 6$ và trung bình cộng $4.5$, phần nguyên là $4$. Ví dụ 2: tổng đoạn con lớn nhất là $2 &lt; 6$ nên in <code>NO</code>.</p>",
+      "subtaskHints": [
+        "Trước hết dùng thuật toán Kadane tìm tổng đoạn con liên tiếp lớn nhất; nếu < k thì kết luận ngay NO.",
+        "Chặt nhị phân giá trị nguyên M ∈ [-10⁹, 10⁹]. Tồn tại đoạn [l, r] thỏa tổng ≥ k và trung bình ≥ M khi và chỉ khi tồn tại 0 ≤ j < i ≤ n sao cho: P[j] ≤ P[i] - k VÀ (P[j] - M·j) ≤ (P[i] - M·i).",
+        "Nén tọa độ mảng tổng tiền tố P[0..n] một lần duy nhất! Trong mỗi bước kiểm tra M, duyệt i từ 1 đến n, chèn (rank(P[i-1]), P[i-1] - M·(i-1)) vào cây Fenwick quản lý giá trị nhỏ nhất (Min-BIT), rồi truy vấn min trên tiền tố ≤ upper_bound(P[i] - k)."
+      ],
+      "trapNote": "Chú ý trường hợp đáp án âm (khi k âm và mọi a_i âm) cũng như phép tính trung bình trên đoạn độ dài 1: với M nguyên, bất đẳng thức (P[i]-P[j])/(i-j) ≥ M ⇔ P[i] - M·i ≥ P[j] - M·j luôn đúng cho cả số âm và tránh hoàn toàn sai số thực.",
+      "solDigest": "626af77edb842270",
+      "hasCloudCode": true
+    },
+    "B85_12": {
+      "code": "B85_12",
+      "alias": "BO3TANGDT26",
+      "sourceExam": "Đề HSG Tin học THPT Cấp tỉnh Đồng Tháp 2025–2026 · Bài 2 (COUNT - Đếm bộ ba tăng dần)",
+      "lessonNum": 85,
+      "lessonId": "L85",
+      "chapterNum": 10,
+      "chapterId": "CH10",
+      "order": 12,
+      "name": "Đếm số bộ ba chỉ số tăng dần a_i < a_j < a_k (Fenwick Tree)",
+      "rating": 1500,
+      "tier": "★★★★ Khá",
+      "tierClass": "tier-good",
+      "points": 60,
+      "testCount": 20,
+      "tags": [
+        "Fenwick Tree",
+        "Nén tọa độ",
+        "Đếm bộ ba",
+        "HSG Tỉnh"
+      ],
+      "timeLimit": "1.0 giây",
+      "memoryLimit": "256 MB",
+      "shortDesc": "Đếm số bộ ba chỉ số i < j < k thỏa a_i < a_j < a_k trong mảng n ≤ 10⁵ số nguyên dương a_i ≤ 10⁹.",
+      "statementHtml": "<p>Cho dãy $n$ số nguyên dương $a_1, a_2, \\dots, a_n$ ($1 \\le n \\le 10^5$, $1 \\le a_i \\le 10^9$). Hãy đếm số lượng bộ ba chỉ số $(i, j, k)$ thỏa mãn $1 \\le i &lt; j &lt; k \\le n$ và:</p>\n<p style=\"text-align:center;\">$$a_i &lt; a_j &lt; a_k$$</p>",
+      "inputHtml": "<ul>\n<li>Dòng 1 chứa số nguyên dương $n$ ($1 \\le n \\le 10^5$).</li>\n<li>Dòng 2 chứa $n$ số nguyên dương $a_1, \\dots, a_n$ ($1 \\le a_i \\le 10^9$).</li>\n</ul>",
+      "outputHtml": "<p>Một số nguyên duy nhất là số lượng bộ ba tăng tìm được.</p>",
+      "subtasksTable": [
+        {
+          "sub": "Subtask 1",
+          "pct": "40%",
+          "limit": "n ≤ 100"
+        },
+        {
+          "sub": "Subtask 2",
+          "pct": "40%",
+          "limit": "n ≤ 1000"
+        },
+        {
+          "sub": "Subtask 3",
+          "pct": "20%",
+          "limit": "n ≤ 10⁵"
+        }
+      ],
+      "samples": [
+        {
+          "inp": "6\n3 9 4 7 5 8",
+          "out": "7"
+        }
+      ],
+      "sampleNoteHtml": "<p>Các bộ ba tăng: $(3,4,7), (3,4,5), (3,4,8), (3,7,8), (3,5,8), (4,7,8), (4,5,8)$ ⇒ tổng $7$ bộ.</p>",
+      "subtaskHints": [
+        "Cố định phần tử đứng giữa j: đóng góp của j là (số phần tử bên trái < a_j) × (số phần tử bên phải > a_j)!",
+        "Nén tọa độ các giá trị a_1..a_n về [1..U], sau đó dùng cây Fenwick (BIT) quét từ trái sang phải tính leftLess[j], và quét từ phải sang trái tính rightGreater[j] trong O(n log n)!"
+      ],
+      "trapNote": "Với n = 10⁵ dãy tăng dần, kết quả là C(10⁵, 3) ≈ 1.66·10¹⁴ — bắt buộc dùng kiểu long long (64-bit)!",
+      "solDigest": "715f93e0ae1aa19b",
+      "hasCloudCode": true
+    },
+    "B85_13": {
+      "code": "B85_13",
+      "alias": "DAYSOQN27",
+      "sourceExam": "Đề Chọn Đội tuyển HSG Quốc gia tỉnh Quảng Ninh 2026–2027 · Bài 2 (array - Dãy con có phần tử áp đảo)",
+      "lessonNum": 85,
+      "lessonId": "L85",
+      "chapterNum": 10,
+      "chapterId": "CH10",
+      "order": 13,
+      "name": "Đếm số đoạn con có phần tử áp đảo số lượng (> N/2) (Fenwick đa thức bậc 2)",
+      "rating": 2100,
+      "tier": "👑 Chuyên sâu",
+      "tierClass": "tier-expert",
+      "points": 100,
+      "testCount": 20,
+      "tags": [
+        "Fenwick Tree",
+        "Phần tử áp đảo",
+        "Đa thức bậc 2",
+        "HSG Tỉnh"
+      ],
+      "timeLimit": "1.0 giây",
+      "memoryLimit": "256 MB",
+      "shortDesc": "Đếm số đoạn con liên tiếp [l, r] (n ≤ 2·10⁵) chứa một giá trị xuất hiện nhiều hơn một nửa độ dài đoạn.",
+      "statementHtml": "<p>Một dãy hữu hạn gọi là <strong>có phần tử áp đảo số lượng</strong> nếu tồn tại một giá trị xuất hiện với số lần <strong>lớn hơn hẳn một nửa</strong> độ dài dãy đó.</p>\n<p>Cho dãy $n$ số nguyên dương $a_1, a_2, \\dots, a_n$ ($1 \\le n \\le 2 \\cdot 10^5$, $1 \\le a_i \\le 10^9$). Hãy đếm số lượng cặp chỉ số $(l, r)$ ($1 \\le l \\le r \\le n$) sao cho đoạn con $a_l, \\dots, a_r$ có phần tử áp đảo số lượng.</p>",
+      "inputHtml": "<ul>\n<li>Dòng 1 chứa số nguyên dương $n$ ($1 \\le n \\le 2 \\cdot 10^5$).</li>\n<li>Dòng 2 chứa $n$ số nguyên dương $a_1, \\dots, a_n$ ($1 \\le a_i \\le 10^9$).</li>\n</ul>",
+      "outputHtml": "<p>Một số nguyên duy nhất là số đoạn con có phần tử áp đảo.</p>",
+      "subtasksTable": [
+        {
+          "sub": "Subtask 1",
+          "pct": "30%",
+          "limit": "n ≤ 1000"
+        },
+        {
+          "sub": "Subtask 2",
+          "pct": "30%",
+          "limit": "n ≤ 2·10⁵, số giá trị phân biệt ≤ 20"
+        },
+        {
+          "sub": "Subtask 3",
+          "pct": "40%",
+          "limit": "n ≤ 2·10⁵ tổng quát"
+        }
+      ],
+      "samples": [
+        {
+          "inp": "3\n2 1 2",
+          "out": "4"
+        },
+        {
+          "inp": "5\n2 2 1 2 3",
+          "out": "10"
+        }
+      ],
+      "sampleNoteHtml": "<p>Ví dụ 1: $[2], [1], [2], [2, 1, 2]$ ⇒ 4 đoạn. Ví dụ 2: 5 đoạn độ dài 1 cộng $[2,2], [2,2,1], [2,1,2], [2,2,1,2], [2,2,1,2,3]$ ⇒ 10 đoạn!</p>",
+      "subtaskHints": [
+        "Mỗi đoạn [l, r] có TỐI ĐA MỘT phần tử áp đảo (xuất hiện > (r-l+1)/2), nên có thể tách cộng đóng góp độc lập cho từng giá trị phân biệt x!",
+        "Với x cố định xuất hiện k lần tại p_1 < p_2 < ... < p_k: đặt b_i = +1 nếu a_i = x và -1 nếu a_i ≠ x; ta cần đếm cặp (l-1, r) có S[r] > S[l-1] với S[i] = ∑_{t=1}^i b_t.",
+        "Giữa hai lần xuất hiện p_{t-1} và p_t có một khoảng trống g phần tử -1 liên tiếp làm S giảm đều qua đoạn liên tiếp [A, B]! Ta xử lý cả đoạn [A, B] trong O(log n) bằng 3 cây Fenwick quản lý tổng bậc 2 G(X) = 2 ∑_{z ≤ X} prefCnt[z] (sau mỗi giá trị x chỉ hoàn tác đúng O(k) đoạn đã cập nhật!). Tổng độ phức tạp O(n log n)!"
+      ],
+      "trapNote": "Dịch tọa độ S bằng offset = n + 2 để mọi chỉ số BIT nằm gọn trong [1 .. 2n + 4], và nhớ cộng cả đoạn trống trước p_1 (bắt đầu từ S[0] = 0) lẫn đoạn trống sau p_k!",
+      "solDigest": "999cae733ae06bf4",
+      "hasCloudCode": true
+    },
     "B86_01": {
       "code": "B86_01",
       "alias": "BITMAXPREF",
@@ -1124,6 +1311,66 @@
       "solDigest": "76b2240068ae90ee",
       "hasCloudCode": true
     },
+    "B86_11": {
+      "code": "B86_11",
+      "alias": "DAYCONBN26",
+      "sourceExam": "Đề HSG Tin học THPT (Lớp 12) tỉnh Bắc Ninh 2025–2026 · Bài 4 (DAYCON - Dãy con tăng tổng tích chữ số lớn nhất)",
+      "lessonNum": 86,
+      "lessonId": "L86",
+      "chapterNum": 10,
+      "chapterId": "CH10",
+      "order": 11,
+      "name": "Dãy con tăng có tổng tích chữ số lớn nhất (Fenwick Max DP)",
+      "rating": 1650,
+      "tier": "★★★★★ Khó",
+      "tierClass": "tier-hard",
+      "points": 75,
+      "testCount": 20,
+      "tags": [
+        "Fenwick Tree",
+        "LIS có trọng số",
+        "Nén tọa độ",
+        "HSG Tỉnh"
+      ],
+      "timeLimit": "1.0 giây",
+      "memoryLimit": "256 MB",
+      "shortDesc": "Chọn dãy con tăng nghiêm ngặt từ N ≤ 2·10⁵ số nguyên dương A_i sao cho tổng tích các chữ số của các phần tử được chọn lớn nhất.",
+      "statementHtml": "<p>Với mỗi số nguyên dương $x$, gọi $P(x)$ là <strong>tích các chữ số</strong> trong biểu diễn thập phân của $x$ (ví dụ $P(54) = 5 \\times 4 = 20$, $P(101) = 1 \\times 0 \\times 1 = 0$).</p>\n<p>Cho dãy $N$ số nguyên dương $A_1, A_2, \\dots, A_N$ ($1 \\le N \\le 2 \\cdot 10^5$, $1 \\le A_i \\le 10^9$). Hãy chọn một dãy con <strong>tăng nghiêm ngặt</strong> ($i_1 &lt; i_2 &lt; \\dots &lt; i_k$ và $A_{i_1} &lt; A_{i_2} &lt; \\dots &lt; A_{i_k}$) sao cho tổng $\\sum_{t=1}^{k} P(A_{i_t})$ là lớn nhất.</p>",
+      "inputHtml": "<ul>\n<li>Dòng 1 chứa số nguyên dương $N$ ($1 \\le N \\le 2 \\cdot 10^5$).</li>\n<li>Dòng 2 chứa $N$ số nguyên dương $A_1, \\dots, A_N$ ($1 \\le A_i \\le 10^9$).</li>\n</ul>",
+      "outputHtml": "<p>Một số nguyên duy nhất là tổng tích chữ số lớn nhất tìm được.</p>",
+      "subtasksTable": [
+        {
+          "sub": "Subtask 1",
+          "pct": "40%",
+          "limit": "N ≤ 1000"
+        },
+        {
+          "sub": "Subtask 2",
+          "pct": "30%",
+          "limit": "N ≤ 50 000"
+        },
+        {
+          "sub": "Subtask 3",
+          "pct": "30%",
+          "limit": "N ≤ 2·10⁵"
+        }
+      ],
+      "samples": [
+        {
+          "inp": "5\n5 101 54 123 56",
+          "out": "55"
+        }
+      ],
+      "sampleNoteHtml": "<p>Chọn dãy con tăng $[5, 54, 56]$ có tổng tích chữ số $P(5) + P(54) + P(56) = 5 + 20 + 30 = 55$ là lớn nhất.</p>",
+      "subtaskHints": [
+        "Gọi w[i] = P(A_i) là tích các chữ số của A_i (chú ý nếu A_i chứa chữ số 0 thì w[i] = 0).",
+        "Công thức QHĐ dãy con tăng có trọng số: dp[i] = w[i] + max_{j < i, A_j < A_i} dp[j].",
+        "Nén tọa độ các giá trị A_i về [1..U], sau đó dùng cây Fenwick (BIT) quản lý giá trị lớn nhất trên tiền tố [1..rank(A_i) - 1] để đạt độ phức tạp O(N log N)!"
+      ],
+      "trapNote": "Với A_i = 999 999 999 thì P(A_i) = 9⁹ = 387 420 489; tổng có thể vượt 32-bit rất xa nên bắt buộc dùng long long!",
+      "solDigest": "ffc9673e9bfedb22",
+      "hasCloudCode": true
+    },
     "B87_01": {
       "code": "B87_01",
       "alias": "SEGTREEMIN",
@@ -1684,6 +1931,66 @@
       "solDigest": "983f650fbc232095",
       "hasCloudCode": true
     },
+    "B87_11": {
+      "code": "B87_11",
+      "alias": "TRUNGVILC26",
+      "sourceExam": "Đề HSG Tin học THPT Cấp tỉnh Lào Cai 2025–2026 · Câu 4 (Cau4 - Trung vị của đoạn con [L, R])",
+      "lessonNum": 87,
+      "lessonId": "L87",
+      "chapterNum": 10,
+      "chapterId": "CH10",
+      "order": 11,
+      "name": "Truy vấn trung vị trên đoạn con [L, R] (Persistent Segment Tree)",
+      "rating": 1950,
+      "tier": "👑 Chuyên sâu",
+      "tierClass": "tier-expert",
+      "points": 100,
+      "testCount": 20,
+      "tags": [
+        "Segment Tree bền vững",
+        "Nén tọa độ",
+        "Trung vị đoạn",
+        "HSG Tỉnh"
+      ],
+      "timeLimit": "1.0 giây",
+      "memoryLimit": "256 MB",
+      "shortDesc": "Cho mảng N ≤ 10⁵ số nguyên dương a_i ≤ 10⁹ và Q ≤ 10⁵ truy vấn [L, R]. Tìm phần tử ở vị trí ⌊(len+1)/2⌋ sau khi sắp xếp đoạn con [L, R].",
+      "statementHtml": "<p>Cho dãy số nguyên dương $a_1, a_2, \\dots, a_N$ ($1 \\le N \\le 10^5$, $1 \\le a_i \\le 10^9$). Trung vị của một dãy độ dài $M$ là phần tử đứng ở vị trí thứ $\\lfloor (M + 1) / 2 \\rfloor$ (1-indexed) sau khi sắp xếp tăng dần.</p>\n<p>Trả lời $Q$ truy vấn ($1 \\le Q \\le 10^5$), mỗi truy vấn gồm cặp chỉ số $[L, R]$ ($1 \\le L \\le R \\le N$), yêu cầu in ra trung vị của đoạn con liên tiếp $a_L, a_{L+1}, \\dots, a_R$.</p>",
+      "inputHtml": "<ul>\n<li>Dòng 1 chứa hai số nguyên dương $N, Q$ ($1 \\le N, Q \\le 10^5$).</li>\n<li>Dòng 2 chứa $N$ số nguyên dương $a_1, \\dots, a_N$ ($1 \\le a_i \\le 10^9$).</li>\n<li>$Q$ dòng tiếp theo, mỗi dòng chứa hai số nguyên $L, R$ ($1 \\le L \\le R \\le N$).</li>\n</ul>",
+      "outputHtml": "<p>Gồm $Q$ dòng, dòng thứ $i$ là trung vị của đoạn $[L_i, R_i]$.</p>",
+      "subtasksTable": [
+        {
+          "sub": "Subtask 1",
+          "pct": "30%",
+          "limit": "N, Q ≤ 500"
+        },
+        {
+          "sub": "Subtask 2",
+          "pct": "30%",
+          "limit": "N, Q ≤ 10⁴"
+        },
+        {
+          "sub": "Subtask 3",
+          "pct": "40%",
+          "limit": "N, Q ≤ 10⁵"
+        }
+      ],
+      "samples": [
+        {
+          "inp": "5 3\n25 36 8 11 17\n1 2\n2 5\n1 5",
+          "out": "25\n11\n17"
+        }
+      ],
+      "sampleNoteHtml": "<p>Đoạn $[1, 2] = [25, 36] \\to 25$; $[2, 5] = [8, 11, 17, 36] \\to 11$ (vị trí $\\lfloor 5/2 \\rfloor = 2$); $[1, 5] = [8, 11, 17, 25, 36] \\to 17$.</p>",
+      "subtaskHints": [
+        "Nén tọa độ các giá trị a_1..a_N về [1..U] (U ≤ N).",
+        "Xây dựng Persistent Segment Tree (Cây phân đoạn bền vững / Chair Tree): root[i] là cây tần suất giá trị trên tiền tố a[1..i], chỉ tạo thêm O(log U) nút mới so với root[i - 1]!",
+        "Để tìm phần tử nhỏ thứ k = (R - L + 2) / 2 trên đoạn [L, R], đi đồng thời trên hai phiên bản (root[R], root[L - 1]): số phần tử thuộc nửa trái là cntL = cnt(lc(R)) - cnt(lc(L-1)). Nếu k ≤ cntL thì rẽ trái, ngược lại rẽ phải với k - cntL! Độ phức tạp O((N + Q) log N)!"
+      ],
+      "trapNote": "Cấp phát mảng nút cây bền vững cỡ 22 · N ≈ 2.2·10⁶ nút (chỉ tốn ~26 MB RAM) để không bị cấp phát động chậm hoặc tràn bộ nhớ.",
+      "solDigest": "e4fbf62777ee879c",
+      "hasCloudCode": true
+    },
     "B88_01": {
       "code": "B88_01",
       "alias": "LAZYADDSUM",
@@ -2242,6 +2549,66 @@
       ],
       "trapNote": "Đây là ứng dụng cực thông minh của Lazy Add + Min cho dãy ngoặc động: truy vấn toàn xâu chỉ cần kiểm tra `seg[1] >= 0 && total == 0` trong $O(1)$!",
       "solDigest": "f7db1cfde1b3577f",
+      "hasCloudCode": true
+    },
+    "B88_11": {
+      "code": "B88_11",
+      "alias": "AICONFDT26",
+      "sourceExam": "Đề HSG Tin học THPT Cấp tỉnh Đồng Tháp 2025–2026 · Bài 4 (AICONF - Hội thảo Trí tuệ nhân tạo)",
+      "lessonNum": 88,
+      "lessonId": "L88",
+      "chapterNum": 10,
+      "chapterId": "CH10",
+      "order": 11,
+      "name": "Hội thảo AI — Quét sự kiện chọn tối đa M đại biểu ngồi nhiệt tình nhất (Segment Tree Top-M)",
+      "rating": 2000,
+      "tier": "👑 Chuyên sâu",
+      "tierClass": "tier-expert",
+      "points": 100,
+      "testCount": 20,
+      "tags": [
+        "Quét sự kiện",
+        "Segment Tree",
+        "Nén tọa độ",
+        "HSG Tỉnh"
+      ],
+      "timeLimit": "1.0 giây",
+      "memoryLimit": "256 MB",
+      "shortDesc": "Hội trường có m ghế và n ≤ 10⁵ đại biểu dự trong [s_i, f_i), ngồi được a_i/đơn vị tg, đứng được b_i. Tối đa hóa tổng mức độ nhiệt tình.",
+      "statementHtml": "<p>Một hội thảo AI có $n$ đại biểu và hội trường có $m$ ghế ngồi ($1 \\le n, m \\le 10^5$). Đại biểu thứ $i$ có mặt liên tục từ thời điểm $s_i$ đến $f_i$ ($0 &lt; s_i &lt; f_i &lt; 10^9$):</p>\n<ul>\n<li>Mỗi đơn vị thời gian được <strong>ngồi ghế</strong>, đại biểu $i$ đóng góp độ nhiệt tình $a_i$;</li>\n<li>Mỗi đơn vị thời gian phải <strong>đứng</strong>, đại biểu $i$ đóng góp độ nhiệt tình $b_i$ (có thể $a_i &lt; b_i$, tức thích đứng hơn ngồi!).</li>\n</ul>\n<p>Tại mỗi thời điểm chỉ có tối đa $m$ đại biểu được ngồi ghế (có thể đổi ghế linh hoạt ở mỗi thời điểm). Hãy tính <strong>tổng độ nhiệt tình lớn nhất</strong> có thể đạt được (đảm bảo kết quả không vượt $10^{18}$).</p>",
+      "inputHtml": "<ul>\n<li>Dòng 1 chứa hai số nguyên dương $n, m$ ($1 \\le n, m \\le 10^5$).</li>\n<li>$n$ dòng tiếp theo, mỗi dòng chứa 4 số nguyên $a_i, b_i, s_i, f_i$ ($|a_i|, |b_i| \\le 10^9$, $0 &lt; s_i &lt; f_i &lt; 10^9$).</li>\n</ul>",
+      "outputHtml": "<p>Một số nguyên duy nhất là tổng mức độ nhiệt tình lớn nhất.</p>",
+      "subtasksTable": [
+        {
+          "sub": "Subtask 1",
+          "pct": "20%",
+          "limit": "n ≤ 2"
+        },
+        {
+          "sub": "Subtask 2",
+          "pct": "20%",
+          "limit": "n ≤ 100"
+        },
+        {
+          "sub": "Subtask 3",
+          "pct": "60%",
+          "limit": "n, m ≤ 10⁵"
+        }
+      ],
+      "samples": [
+        {
+          "inp": "4 2\n10 -10 2 3\n-1 -3 1 4\n6 -6 1 3\n7 4 2 4",
+          "out": "28"
+        }
+      ],
+      "sampleNoteHtml": "<p>Đặt nền mặc định mọi người đứng: $\\text{base} = -10 - 9 - 12 + 8 = -23$. Lợi ích ngồi thêm $g_i = a_i - b_i$ lần lượt là $20, 2, 12, 3$. Trên $[1,2)$ chọn top 2 được $+14$; trên $[2,3)$ chọn top 2 ($20+12$) được $+32$; trên $[3,4)$ chọn top 2 ($2+3$) được $+5$ ⇒ $-23 + 14 + 32 + 5 = 28$!</p>",
+      "subtaskHints": [
+        "Chuyển đổi gốc bài toán: giả sử mọi người ĐỨNG suốt thời gian có mặt → tổng nền base = ∑ b_i · (f_i - s_i). Khi cho người i ngồi trong 1 đơn vị thời gian, ta được LỢI THÊM g_i = a_i - b_i.",
+        "Mọi người có g_i ≤ 0 không bao giờ nên ngồi! Với các đại biểu có g_i > 0, tạo hai sự kiện (s_i, +g_i) và (f_i, -g_i), sắp xếp tăng dần theo mốc thời gian.",
+        "Nén các giá trị g_i > 0 về [1..U] và xây dựng Segment Tree lưu (cnt, sumG) trên các giá trị nén! Giữa hai mốc sự kiện liên tiếp [t_prev, t_cur), chỉ cần đi xuống cây Segment Tree trong O(log U) để lấy TỔNG CỦA TỐI ĐA m PHẦN TỬ LỚN NHẤT hiện có rồi nhân với (t_cur - t_prev)! Độ phức tạp O(n log n)!"
+      ],
+      "trapNote": "Chú ý g_i = a_i - b_i có thể đạt 2·10⁹ (dùng long long!), và phải gom xử lý TẤT CẢ sự kiện xảy ra tại cùng một mốc thời gian trước khi nhân chiều dài đoạn (t_next - t_cur)!",
+      "solDigest": "7ee331ab9fd0515d",
       "hasCloudCode": true
     },
     "B89_01": {
@@ -2922,6 +3289,120 @@
       ],
       "trapNote": "Nếu hai đầu truy vấn trùng nhau ($a = b$), đáp án là `0`. Với Small-to-Large, nhớ `swap` cả vector danh sách truy vấn khi `qlist[a].size() < qlist[b].size()`!",
       "solDigest": "5a830043ca371e1c",
+      "hasCloudCode": true
+    },
+    "B89_13": {
+      "code": "B89_13",
+      "alias": "MATMAQN26",
+      "sourceExam": "Đề HSG Tin học THPT Cấp tỉnh Quảng Ngãi 2025–2026 · Bài 3 (BAI3 - Giải mã thông tin ngoài hành tinh)",
+      "lessonNum": 89,
+      "lessonId": "L89",
+      "chapterNum": 10,
+      "chapterId": "CH10",
+      "order": 13,
+      "name": "Đoạn mã liên tiếp dài nhất có mọi phần tử ≤ x_j (Offline Sort + DSU)",
+      "rating": 1650,
+      "tier": "★★★★★ Khó",
+      "tierClass": "tier-hard",
+      "points": 75,
+      "testCount": 20,
+      "tags": [
+        "DSU",
+        "Truy vấn Offline",
+        "Sắp xếp",
+        "HSG Tỉnh"
+      ],
+      "timeLimit": "1.0 giây",
+      "memoryLimit": "256 MB",
+      "shortDesc": "Cho mảng n ≤ 10⁵ số nguyên và m ≤ 10⁵ truy vấn x_j. Với mỗi x_j, tìm độ dài đoạn con liên tiếp dài nhất gồm toàn phần tử ≤ x_j.",
+      "statementHtml": "<p>Cho dãy $n$ số nguyên $a_1, a_2, \\dots, a_n$ ($1 \\le n \\le 10^5$, $|a_i| \\le 10^9$) và $m$ truy vấn ($1 \\le m \\le 10^5$), mỗi truy vấn cho một ngưỡng $x_j$ ($|x_j| \\le 10^9$).</p>\n<p>Với mỗi truy vấn $x_j$, hãy tìm độ dài <strong>đoạn con liên tiếp dài nhất</strong> trong mảng $a$ sao cho tất cả các phần tử trong đoạn đều $\\le x_j$ (in $0$ nếu không có phần tử nào $\\le x_j$).</p>",
+      "inputHtml": "<ul>\n<li>Dòng 1 chứa hai số nguyên dương $n, m$ ($1 \\le n, m \\le 10^5$).</li>\n<li>Dòng 2 chứa $n$ số nguyên $a_1, \\dots, a_n$ ($|a_i| \\le 10^9$).</li>\n<li>$m$ dòng tiếp theo, mỗi dòng chứa một số nguyên $x_j$ ($|x_j| \\le 10^9$).</li>\n</ul>",
+      "outputHtml": "<p>Gồm $m$ dòng, dòng thứ $j$ ghi độ dài đoạn dài nhất tương ứng với $x_j$.</p>",
+      "subtasksTable": [
+        {
+          "sub": "Subtask 1",
+          "pct": "60%",
+          "limit": "n, m ≤ 1000"
+        },
+        {
+          "sub": "Subtask 2",
+          "pct": "40%",
+          "limit": "n, m ≤ 10⁵"
+        }
+      ],
+      "samples": [
+        {
+          "inp": "5 4\n0 -1 2 4 6\n-3\n2\n1\n5",
+          "out": "0\n3\n2\n4"
+        }
+      ],
+      "sampleNoteHtml": "<p>Với $x = 2$, đoạn $[0, -1, 2]$ dài 3; với $x = 1$, đoạn $[0, -1]$ dài 2; với $x = 5$, đoạn $[0, -1, 2, 4]$ dài 4.</p>",
+      "subtaskHints": [
+        "Xử lý truy vấn ngoại tuyến (Offline): sắp xếp các phần tử mảng theo (a_i, i) tăng dần và sắp xếp các truy vấn theo (x_j, j) tăng dần!",
+        "Duy trì một cấu trúc DSU quản lý kích thước các đoạn liên tiếp đang được \"bật\" (active). Khi xử lý truy vấn x_j, lần lượt bật mọi vị trí i có a_i ≤ x_j và hợp nhất i với i - 1, i + 1 (nếu đã bật), đồng thời cập nhật curMax = max(curMax, sz[find(i)]).",
+        "Độ phức tạp O((n + m) log(n + m)) gọn gàng và chuẩn xác tuyệt đối!"
+      ],
+      "trapNote": "Trả kết quả về đúng thứ tự ban đầu của m truy vấn thông qua mảng ans[q.idx]!",
+      "solDigest": "6efd5d1e4c9dc321",
+      "hasCloudCode": true
+    },
+    "B89_14": {
+      "code": "B89_14",
+      "alias": "FENCEHUE26",
+      "sourceExam": "Đề HSG Tin học THPT TP. Huế 2025–2026 · Bài 3 (FENCE - Hàng rào khi nước dâng)",
+      "lessonNum": 89,
+      "lessonId": "L89",
+      "chapterNum": 10,
+      "chapterId": "CH10",
+      "order": 14,
+      "name": "Hàng rào ngập nước — Số cụm thanh gỗ nổi tối đa khi nước dâng dần",
+      "rating": 1450,
+      "tier": "★★★★ Khá",
+      "tierClass": "tier-good",
+      "points": 55,
+      "testCount": 20,
+      "tags": [
+        "Quét sự kiện",
+        "DSU / Đếm vùng 1D",
+        "Sắp xếp",
+        "HSG Tỉnh"
+      ],
+      "timeLimit": "1.0 giây",
+      "memoryLimit": "256 MB",
+      "shortDesc": "Cho N ≤ 10⁵ thanh gỗ độ cao H_i ≤ 10⁹. Khi mực nước dâng liên tục, tìm số nhóm liên tiếp nhiều nhất các thanh gỗ chưa bị ngập tại cùng một thời điểm.",
+      "statementHtml": "<p>Hàng rào gồm $N$ thanh gỗ đứng liền kề nhau ($1 \\le N \\le 10^5$), thanh gỗ thứ $i$ có độ cao $H_i$ ($1 \\le H_i \\le 10^9$). Khi nước lũ dâng dần từ độ cao $0$, các thanh gỗ có $H_i \\le w$ bị ngập chìm, chia các thanh còn nổi trên mặt nước thành các nhóm liên tiếp tách rời nhau.</p>\n<p>Hãy tìm <strong>số lượng nhóm thanh gỗ nổi lớn nhất</strong> có thể xuất hiện tại cùng một mực nước $w \\ge 0$.</p>",
+      "inputHtml": "<ul>\n<li>Dòng 1 chứa số nguyên dương $N$ ($1 \\le N \\le 10^5$).</li>\n<li>$N$ dòng tiếp theo, mỗi dòng chứa độ cao $H_i$ ($1 \\le H_i \\le 10^9$).</li>\n</ul>",
+      "outputHtml": "<p>Một số nguyên duy nhất là số cụm thanh gỗ nổi lớn nhất.</p>",
+      "subtasksTable": [
+        {
+          "sub": "Subtask 1",
+          "pct": "40%",
+          "limit": "N ≤ 1000"
+        },
+        {
+          "sub": "Subtask 2",
+          "pct": "60%",
+          "limit": "N ≤ 10⁵, H_i ≤ 10⁹"
+        }
+      ],
+      "samples": [
+        {
+          "inp": "6\n2\n1\n1\n5\n1\n2",
+          "out": "3"
+        },
+        {
+          "inp": "4\n5\n5\n5\n5",
+          "out": "1"
+        }
+      ],
+      "sampleNoteHtml": "<p>Khi mực nước $w = 1$, các thanh cao $&gt; 1$ còn lại là $\\{2\\}, \\{5\\}, \\{2\\}$ tạo thành 3 cụm tách rời nhau!</p>",
+      "subtaskHints": [
+        "Xét NGƯỢC quá trình nước rút dần từ +∞ về 0: các thanh gỗ lần lượt \"nhô lên\" theo thứ tự H_i GIẢM DẦN!",
+        "Sắp xếp các cặp (H_i, i) giảm dần theo H_i. Khi bật thanh i, số cụm nổi cur += 1 - (trái đang nổi ? 1 : 0) - (phải đang nổi ? 1 : 0)!",
+        "QUAN TRỌNG: phải bật HẾT tất cả các thanh có CÙNG độ cao H trong cùng một đợt rồi mới cập nhật ans = max(ans, cur), vì chúng chìm/nổi tại ĐÚNG CÙNG MỘT MỰC NƯỚC!"
+      ],
+      "trapNote": "Bẫy phổ biến: cập nhật ans ngay giữa các thanh có cùng độ cao H (chẳng hạn [2, 2, 2] sẽ đếm nhầm thành 2 cụm nếu bật vị trí 1 và 3 trước vị trí 2!). Phải gom theo từng nhóm H bằng nhau!",
+      "solDigest": "06f20be3d1ec1929",
       "hasCloudCode": true
     },
     "B90_01": {

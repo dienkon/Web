@@ -8,7 +8,7 @@
 //      * Auto-adaptive Compact Tier View for phones & touch devices
 // ============================================================================
 
-import { SKILL_TOPICS, SKILL_TOPICS_MAP } from './topics-catalog.js?v=20270101a';
+import { SKILL_TOPICS, SKILL_TOPICS_MAP } from './topics-catalog.js?v=20270101b';
 
 const MAP_WIDTH = 1220;
 const MAP_HEIGHT = 1255;

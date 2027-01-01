@@ -571,6 +571,66 @@
       "solDigest": "cc14f61d76f33522",
       "hasCloudCode": true
     },
+    "B91_11": {
+      "code": "B91_11",
+      "alias": "PALINPBC",
+      "sourceExam": "Đề HSG Tin học Lớp 12 trường THPT Chuyên Phan Bội Châu (Nghệ An) 2025–2026 · Câu 2 (Palindrome - Chuỗi đối xứng)",
+      "lessonNum": 91,
+      "lessonId": "L91",
+      "chapterNum": 11,
+      "chapterId": "CH11",
+      "order": 11,
+      "name": "Chuỗi đối xứng ngắn nhất ghép sau S (KMP chu kỳ)",
+      "rating": 1700,
+      "tier": "★★★★★ Khó",
+      "tierClass": "tier-hard",
+      "points": 80,
+      "testCount": 20,
+      "tags": [
+        "KMP",
+        "Chu kỳ xâu",
+        "Xâu đối xứng",
+        "HSG Tỉnh"
+      ],
+      "timeLimit": "1.0 giây",
+      "memoryLimit": "256 MB",
+      "shortDesc": "Cho xâu đối xứng S (|S| ≤ 10⁵), tìm xâu đối xứng khác rỗng P ngắn nhất sao cho S + P cũng đối xứng.",
+      "statementHtml": "<p>Cho trước một chuỗi đối xứng $S$ chỉ gồm các chữ cái Latin thường độ dài $n$. Hãy tìm một chuỗi đối xứng $P$ <strong>khác rỗng</strong> có độ dài nhỏ nhất sao cho chuỗi ghép $Q = S + P$ cũng là một chuỗi đối xứng.</p>\n<p>Có $T$ bộ dữ liệu cần xử lý trong một tệp đầu vào.</p>",
+      "inputHtml": "<ul>\n<li>Dòng 1 chứa số nguyên dương $T$ ($1 \\le T \\le 100$).</li>\n<li>Mỗi bộ dữ liệu gồm 2 dòng: dòng 1 chứa độ dài $n$ ($1 \\le n \\le 10^5$, $\\sum n \\le 3 \\cdot 10^5$), dòng 2 chứa chuỗi đối xứng $S$ độ dài $n$.</li>\n</ul>",
+      "outputHtml": "<p>Gồm $T$ dòng, mỗi dòng in ra chuỗi $P$ ngắn nhất tìm được.</p>",
+      "subtasksTable": [
+        {
+          "sub": "Subtask 1",
+          "pct": "30%",
+          "limit": "1 ≤ n ≤ 3"
+        },
+        {
+          "sub": "Subtask 2",
+          "pct": "50%",
+          "limit": "1 ≤ n ≤ 1000"
+        },
+        {
+          "sub": "Subtask 3",
+          "pct": "20%",
+          "limit": "1 ≤ n ≤ 10⁵"
+        }
+      ],
+      "samples": [
+        {
+          "inp": "3\n4\nabba\n4\ncccc\n6\ncdccdc",
+          "out": "abba\nc\ncdc"
+        }
+      ],
+      "sampleNoteHtml": "<p>Với <code>cdccdc</code>, chu kỳ nguyên thủy là <code>cdc</code> (độ dài 3, bản thân là palindrome), nên ghép thêm <code>cdc</code> được <code>cdccdccdc</code> vẫn đối xứng!</p>",
+      "subtaskHints": [
+        "Vì S và P đều đối xứng nên S + P đối xứng ⇔ reverse(S + P) = S + P ⇔ reverse(P) + reverse(S) = S + P ⇔ P + S = S + P!",
+        "Hai xâu P và S giao hoán (P + S = S + P) khi và chỉ khi cả hai đều là sự lặp lại của cùng một xâu nguyên thủy (chu kỳ nhỏ nhất p chia hết n).",
+        "Tính hàm tiền tố KMP π cho S: đặt p = n - π[n - 1]. Nếu n % p == 0 thì đáp án chính là tiền tố độ dài p của S; ngược lại đáp án là chính S!"
+      ],
+      "trapNote": "Nếu quên điều kiện kiểm tra n % p == 0 (ví dụ S = \"ababa\" có π[4] = 3 ⇒ p = 2 nhưng 5 % 2 != 0), bạn sẽ in nhầm \"ab\" không hề đối xứng và \"ababa\" + \"ab\" không đối xứng!",
+      "solDigest": "cb20fa9a0c0de503",
+      "hasCloudCode": true
+    },
     "B92_01": {
       "code": "B92_01",
       "alias": "ZFUNCBASE",
@@ -1698,6 +1758,74 @@
       ],
       "trapNote": "Nhân chéo với `powB[N + 1 - r]` và `powB[l]` thay vì chia nghịch đảo vừa gọn vừa nhanh hơn nhiều, dùng 2 modulo để chống va chạm tuyệt đối!",
       "solDigest": "654c168babeed799",
+      "hasCloudCode": true
+    },
+    "B93_11": {
+      "code": "B93_11",
+      "alias": "CKSUBHY26",
+      "sourceExam": "Đề HSG Tin học THPT tỉnh Hưng Yên 2025–2026 · Bài 3 (CKSUB - Số độ dài K lớn nhất tránh chữ số C)",
+      "lessonNum": 93,
+      "lessonId": "L93",
+      "chapterNum": 11,
+      "chapterId": "CH11",
+      "order": 11,
+      "name": "Xâu con độ dài K lớn nhất không chứa chữ số C (Rolling Hash + LCP)",
+      "rating": 1650,
+      "tier": "★★★★★ Khó",
+      "tierClass": "tier-hard",
+      "points": 75,
+      "testCount": 20,
+      "tags": [
+        "Rolling Hash",
+        "Tìm kiếm nhị phân",
+        "So sánh xâu",
+        "HSG Tỉnh"
+      ],
+      "timeLimit": "1.0 giây",
+      "memoryLimit": "256 MB",
+      "shortDesc": "Tìm xâu con liên tiếp độ dài k có giá trị lớn nhất trong xâu chữ số 1..9 dài n ≤ 10⁵ mà không chứa chữ số c (in -1 nếu không có).",
+      "statementHtml": "<p>Cho ba số nguyên $n, k, c$ ($1 \\le k \\le n \\le 10^5$, $0 \\le c \\le 9$) và xâu $S$ gồm $n$ chữ số khác <code>'0'</code>. Hãy tìm xâu con liên tiếp độ dài $k$ của $S$ <strong>không chứa chữ số $c$</strong> và biểu diễn số nguyên <strong>lớn nhất có thể</strong> (nếu không tồn tại xâu con nào hợp lệ, in ra <code>-1</code>).</p>",
+      "inputHtml": "<ul>\n<li>Dòng 1 chứa ba số nguyên $n, k, c$ ($1 \\le k \\le n \\le 10^5$, $0 \\le c \\le 9$).</li>\n<li>Dòng 2 chứa xâu $S$ độ dài $n$ gồm các chữ số <code>1..9</code>.</li>\n</ul>",
+      "outputHtml": "<p>Xâu con độ dài $k$ lớn nhất tìm được, hoặc <code>-1</code>.</p>",
+      "subtasksTable": [
+        {
+          "sub": "Subtask 1",
+          "pct": "40%",
+          "limit": "n ≤ 1000"
+        },
+        {
+          "sub": "Subtask 2",
+          "pct": "30%",
+          "limit": "n ≤ 10⁵, k ≤ 18"
+        },
+        {
+          "sub": "Subtask 3",
+          "pct": "30%",
+          "limit": "n ≤ 10⁵, k bất kỳ"
+        }
+      ],
+      "samples": [
+        {
+          "inp": "6 1 2\n827194",
+          "out": "9"
+        },
+        {
+          "inp": "6 3 2\n827194",
+          "out": "719"
+        },
+        {
+          "inp": "5 3 5\n15253",
+          "out": "-1"
+        }
+      ],
+      "sampleNoteHtml": "<p>Ví dụ 2: các đoạn dài 3 là <code>827, 271, 719, 194</code>; bỏ các đoạn chứa <code>2</code> còn <code>719</code> và <code>194</code> ⇒ lớn nhất là <code>719</code>.</p>",
+      "subtaskHints": [
+        "Vì mọi xâu con hợp lệ đều có CÙNG độ dài k và không có chữ số 0 đứng đầu, so sánh giá trị số tương đương so sánh thứ tự từ điển!",
+        "Dùng cửa sổ trượt đếm số chữ số c trong đoạn [i, i + k - 1] (hoặc lưu vị trí cuối lastC) để xác định tất cả vị trí bắt đầu i hợp lệ trong O(n).",
+        "Để so sánh hai đoạn hợp lệ S[best .. best+k-1] và S[i .. i+k-1] trong O(log k) thay vì O(k), xây dựng bảng Rolling Hash đôi (Double Hash) và chặt nhị phân độ dài tiền tố chung dài nhất (LCP)! Độ phức tạp O(n log n)!"
+      ],
+      "trapNote": "Nếu gặp test kiểu \"9999...9999\" (10⁵ chữ số 9) với k = 50000, so sánh xâu trực tiếp mất O(n·k) = 2.5·10⁹ sẽ TLE ngay! Rolling Hash + chặt nhị phân LCP chạy chưa tới 0.04 giây!",
+      "solDigest": "cc5582e6a1b02f96",
       "hasCloudCode": true
     },
     "B94_01": {

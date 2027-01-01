@@ -1268,6 +1268,69 @@
       "solDigest": "45a5ffdee11ef63f",
       "hasCloudCode": true
     },
+    "B43_22": {
+      "code": "B43_22",
+      "alias": "GENETICNA26",
+      "sourceExam": "Đề KSCL Đội tuyển HSG Lớp 12 Liên trường THPT Nghệ An 2025–2026 (Đợt 3) · Câu 2 (GENETIC - Đoạn gen quan trọng)",
+      "lessonNum": 43,
+      "lessonId": "L43",
+      "chapterNum": 6,
+      "chapterId": "CH06",
+      "order": 22,
+      "name": "Đoạn gen quan trọng — Đoạn con đầu cuối trùng nhau tổng lớn nhất",
+      "rating": 1200,
+      "tier": "★★★ Trung bình",
+      "tierClass": "tier-medium",
+      "points": 33,
+      "testCount": 20,
+      "tags": [
+        "Tổng tiền tố",
+        "Mảng đánh dấu",
+        "Tối ưu O(N)",
+        "HSG Tỉnh"
+      ],
+      "timeLimit": "1.0 giây",
+      "memoryLimit": "256 MB",
+      "shortDesc": "Cho N ≤ 10⁵ số nguyên dương A_i ≤ 10³. Tìm tổng lớn nhất của đoạn con liên tiếp có phần tử đầu bằng phần tử cuối.",
+      "statementHtml": "<p>Cho chuỗi gen gồm $N$ nucleotide có giá trị nguyên dương $A_1, A_2, \\dots, A_N$ ($2 \\le N \\le 10^5$, $1 \\le A_i \\le 10^3$). Một <em>đoạn gen quan trọng</em> là đoạn con liên tiếp $[l, r]$ ($1 \\le l \\le r \\le N$) có phần tử đầu và cuối giống nhau ($A_l = A_r$).</p>\n<p>Hãy tìm tổng giá trị lớn nhất của một đoạn gen quan trọng.</p>",
+      "inputHtml": "<ul>\n<li>Dòng 1 chứa số nguyên dương $N$ ($2 \\le N \\le 10^5$).</li>\n<li>Dòng 2 chứa $N$ số nguyên dương $A_1, A_2, \\dots, A_N$ ($1 \\le A_i \\le 10^3$).</li>\n</ul>",
+      "outputHtml": "<p>Một số nguyên duy nhất là tổng lớn nhất tìm được.</p>",
+      "subtasksTable": [
+        {
+          "sub": "Subtask 1",
+          "pct": "40%",
+          "limit": "2 ≤ N ≤ 100"
+        },
+        {
+          "sub": "Subtask 2",
+          "pct": "30%",
+          "limit": "2 ≤ N ≤ 1000"
+        },
+        {
+          "sub": "Subtask 3",
+          "pct": "30%",
+          "limit": "2 ≤ N ≤ 10⁵"
+        }
+      ],
+      "samples": [
+        {
+          "inp": "9\n4 6 7 8 3 9 5 3 2",
+          "out": "20"
+        },
+        {
+          "inp": "4\n5 10 2 8",
+          "out": "10"
+        }
+      ],
+      "sampleNoteHtml": "<p>Đoạn $[3, 9, 5, 3]$ có đầu và cuối đều là $3$, tổng $3 + 9 + 5 + 3 = 20$ là lớn nhất. Nếu mọi phần tử đôi một khác nhau, đoạn độ dài 1 lớn nhất là $\\max A_i$.</p>",
+      "subtaskHints": [
+        "Vì mọi A_i > 0, tổng tiền tố P[i] tăng ngặt! Do đó với cùng một giá trị v = A_r, tổng P[r] - P[l - 1] đạt cực đại khi l là vị trí xuất hiện ĐẦU TIÊN của v!",
+        "Duyệt i từ 1 đến N: tính P[i] = P[i - 1] + A[i]. Nếu A[i] chưa xuất hiện thì lưu firstPref[A[i]] = P[i - 1]; luôn cập nhật ans = max(ans, P[i] - firstPref[A[i]]). Độ phức tạp O(N)!"
+      ],
+      "trapNote": "Đoạn độ dài 1 (l = r) vẫn thỏa mãn A_l = A_r nên nếu ghi firstPref[A[i]] = P[i - 1] TRƯỚC khi cập nhật ans thì cả đoạn độ dài 1 cũng được xét tự động.",
+      "solDigest": "18b290790a1ada33",
+      "hasCloudCode": true
+    },
     "B44_01": {
       "code": "B44_01",
       "lessonNum": 44,
@@ -2921,6 +2984,120 @@
       ],
       "trapNote": "Dịch chỉ số bằng `+ N` để lưu trực tiếp trên mảng `firstPos[2*N + 1]` thay vì `map`, chạy $O(N)$ cực nhanh!",
       "solDigest": "6eb46603be6bc8d8",
+      "hasCloudCode": true
+    },
+    "B45_17": {
+      "code": "B45_17",
+      "alias": "PAIRNA26",
+      "sourceExam": "Đề KSCL Đội tuyển HSG Lớp 12 Liên trường THPT Nghệ An 2025–2026 (Đợt 1) · Câu 2 (PAIR - Ghép đôi)",
+      "lessonNum": 45,
+      "lessonId": "L45",
+      "chapterNum": 6,
+      "chapterId": "CH06",
+      "order": 17,
+      "name": "Ghép đôi năng lực — Đếm cặp phần tử có |a_i - a_j| = k",
+      "rating": 1150,
+      "tier": "★★ Cơ bản",
+      "tierClass": "tier-basic",
+      "points": 30,
+      "testCount": 20,
+      "tags": [
+        "Hash Map",
+        "Hai con trỏ",
+        "Sắp xếp",
+        "HSG Tỉnh"
+      ],
+      "timeLimit": "1.0 giây",
+      "memoryLimit": "256 MB",
+      "shortDesc": "Đếm số cặp chỉ số (i < j) sao cho |a_i - a_j| = k với n ≤ 10⁵, k ≥ 1.",
+      "statementHtml": "<p>Một lớp học có $n$ học sinh ($1 \\le n \\le 10^5$), học sinh thứ $i$ có chỉ số năng lực $a_i$ ($1 \\le a_i \\le 10^9$). Hai học sinh $(i, j)$ ($i &lt; j$) được ghép cặp nếu $|a_i - a_j| = k$ ($1 \\le k \\le 10^9$).</p>\n<p>Hãy đếm số lượng cặp học sinh thỏa mãn điều kiện trên.</p>",
+      "inputHtml": "<ul>\n<li>Dòng 1 chứa hai số nguyên dương $n, k$ ($1 \\le n \\le 10^5$, $1 \\le k \\le 10^9$).</li>\n<li>Dòng 2 chứa $n$ số nguyên dương $a_1, a_2, \\dots, a_n$ ($1 \\le a_i \\le 10^9$).</li>\n</ul>",
+      "outputHtml": "<p>Một số nguyên duy nhất là số cặp thỏa mãn.</p>",
+      "subtasksTable": [
+        {
+          "sub": "Subtask 1",
+          "pct": "40%",
+          "limit": "n ≤ 1000"
+        },
+        {
+          "sub": "Subtask 2",
+          "pct": "30%",
+          "limit": "n ≤ 20 000"
+        },
+        {
+          "sub": "Subtask 3",
+          "pct": "30%",
+          "limit": "n ≤ 10⁵"
+        }
+      ],
+      "samples": [
+        {
+          "inp": "6 2\n3 5 5 5 10 7",
+          "out": "6"
+        }
+      ],
+      "sampleNoteHtml": "<p>Gồm 3 cặp $(3, 5)$ và 3 cặp $(5, 7)$, tổng $3 + 3 = 6$ cặp.</p>",
+      "subtaskHints": [
+        "Dùng map<long long, long long> (hoặc sắp xếp tăng dần + gom nhóm tần suất) đếm số lần xuất hiện cnt[v] của từng giá trị.",
+        "Với mỗi giá trị phân biệt v, nếu v + k có trong bảng thì cộng cnt[v] * cnt[v + k] vào kết quả (chỉ ghép theo chiều v → v + k để không đếm lặp 2 lần!)."
+      ],
+      "trapNote": "Với n = 10⁵ (nửa mảng bằng x, nửa mảng bằng x + k), kết quả có thể đạt 2.5·10⁹ — vượt kiểu int 32-bit, phải dùng long long!",
+      "solDigest": "6d405bfef47a85e1",
+      "hasCloudCode": true
+    },
+    "B45_18": {
+      "code": "B45_18",
+      "alias": "NUMBERHUE26",
+      "sourceExam": "Đề HSG Tin học THPT TP. Huế 2025–2026 · Bài 1 (NUMBER - Trò chơi lũy thừa trên dãy số)",
+      "lessonNum": 45,
+      "lessonId": "L45",
+      "chapterNum": 6,
+      "chapterId": "CH06",
+      "order": 18,
+      "name": "Đếm số x trong dãy sao cho x², x³, ..., x^k đều xuất hiện",
+      "rating": 1150,
+      "tier": "★★ Cơ bản",
+      "tierClass": "tier-basic",
+      "points": 30,
+      "testCount": 20,
+      "tags": [
+        "Mảng đánh dấu",
+        "Lũy thừa",
+        "Số học",
+        "HSG Tỉnh"
+      ],
+      "timeLimit": "1.0 giây",
+      "memoryLimit": "256 MB",
+      "shortDesc": "Cho N ≤ 10⁵ số nguyên dương phân biệt a_i ≤ 10⁵ và k ≤ 10⁵. Đếm bao nhiêu số x trong dãy mà x², x³, ..., x^k đều có mặt trong dãy.",
+      "statementHtml": "<p>Cho dãy $A$ gồm $N$ số nguyên dương đôi một khác nhau $a_1, \\dots, a_N$ ($1 \\le N \\le 10^5$, $1 \\le a_i \\le 10^5$) và số nguyên dương $k$ ($1 \\le k \\le 10^5$).</p>\n<p>Một phần tử $x \\in A$ được thưởng nếu toàn bộ các lũy thừa $x^2, x^3, \\dots, x^k$ đều xuất hiện trong dãy $A$ (với $k = 1$ thì mọi phần tử đều hợp lệ). Hãy đếm số lượng phần tử $x \\in A$ nhận được thưởng.</p>",
+      "inputHtml": "<ul>\n<li>Dòng 1 chứa hai số nguyên dương $N, k$ ($1 \\le N, k \\le 10^5$).</li>\n<li>Dòng 2 chứa $N$ số nguyên dương phân biệt $a_1, \\dots, a_N$ ($1 \\le a_i \\le 10^5$).</li>\n</ul>",
+      "outputHtml": "<p>Một số nguyên duy nhất là số phần tử thỏa mãn.</p>",
+      "subtasksTable": [
+        {
+          "sub": "Subtask 1",
+          "pct": "40%",
+          "limit": "N ≤ 1000, k ≤ 10"
+        },
+        {
+          "sub": "Subtask 2",
+          "pct": "60%",
+          "limit": "N, k, a_i ≤ 10⁵"
+        }
+      ],
+      "samples": [
+        {
+          "inp": "9 3\n1 2 3 4 8 9 16 32 64",
+          "out": "3"
+        }
+      ],
+      "sampleNoteHtml": "<p>Các số $x$ thỏa $x^2, x^3 \\in A$ là: $1$ ($1, 1 \\in A$), $2$ ($4, 8 \\in A$), $4$ ($16, 64 \\in A$) ⇒ tổng 3 số.</p>",
+      "subtaskHints": [
+        "Đánh dấu mảng has[1..100000] = 1 cho các phần tử có trong dãy.",
+        "Chú ý hai trường hợp biên cực dễ bẫy: (1) Nếu k == 1 thì mọi phần tử đều thỏa mãn (in N); (2) Với x == 1 thì 1^t = 1 luôn có mặt với MỌI k ≤ 10⁵!",
+        "Với x ≥ 2 và k ≥ 2: lũy thừa x^t tăng theo hàm mũ nên chỉ cần nhân dần cur *= x tối đa 17 bước (ngay khi cur > maxA thì dừng sớm!). Tổng thời gian O(N)!"
+      ],
+      "trapNote": "Bẫy chí mạng: nhiều bạn quên xử lý riêng x = 1 khi k = 10⁵, dẫn đến vòng lặp chạy 10⁵ lần nhân 1 · 1 = 1 (hay tràn số khi x ≥ 2 mà không ngắt khi cur > maxA)!",
+      "solDigest": "90051df464607da8",
       "hasCloudCode": true
     },
     "B46_01": {
@@ -4629,6 +4806,69 @@
       ],
       "trapNote": "Đừng quên thử CẢ HAI chiều đặt $D \\times R$ và $R \\times D$, và in `-1` nếu cả hai đều không đặt vừa!",
       "solDigest": "e4008428495e8ccf",
+      "hasCloudCode": true
+    },
+    "B47_13": {
+      "code": "B47_13",
+      "alias": "CHENHLECHVL26",
+      "sourceExam": "Đề HSG Tin học THPT Cấp tỉnh Vĩnh Long 2025–2026 · Bài 2 (B2CL - Cắt bảng thành 4 phần chênh lệch nhỏ nhất)",
+      "lessonNum": 47,
+      "lessonId": "L47",
+      "chapterNum": 6,
+      "chapterId": "CH06",
+      "order": 13,
+      "name": "Cắt bảng N × N bằng hai nhát cắt tối thiểu hóa chênh lệch 4 phần",
+      "rating": 1350,
+      "tier": "★★★ Trung bình",
+      "tierClass": "tier-medium",
+      "points": 45,
+      "testCount": 20,
+      "tags": [
+        "Tổng tiền tố hai chiều",
+        "Ma trận",
+        "Duyệt O(N²)",
+        "HSG Tỉnh"
+      ],
+      "timeLimit": "1.0 giây",
+      "memoryLimit": "256 MB",
+      "shortDesc": "Cắt bảng N × N (N ≤ 1000, |a_ij| ≤ 10⁹) bằng 1 đường ngang và 1 đường dọc thành 4 hình chữ nhật sao cho (max - min) của 4 tổng là nhỏ nhất.",
+      "statementHtml": "<p>Cho bảng số nguyên kích thước $N \\times N$ ($2 \\le N \\le 1000$, $|a_{ij}| \\le 10^9$). Thực hiện đúng một đường cắt ngang (giữa hàng $i$ và $i + 1$) và một đường cắt dọc (giữa cột $j$ và $j + 1$) để chia bảng thành 4 hình chữ nhật khác rỗng.</p>\n<p>Gọi $S_1, S_2, S_3, S_4$ là tổng các số nguyên trong 4 phần. Hãy tìm giá trị <strong>nhỏ nhất</strong> của $\\max(S_1, S_2, S_3, S_4) - \\min(S_1, S_2, S_3, S_4)$.</p>",
+      "inputHtml": "<ul>\n<li>Dòng 1 chứa số nguyên dương $N$ ($2 \\le N \\le 1000$).</li>\n<li>$N$ dòng tiếp theo, mỗi dòng chứa $N$ số nguyên ($|a_{ij}| \\le 10^9$).</li>\n</ul>",
+      "outputHtml": "<p>Một số nguyên duy nhất là độ chênh lệch nhỏ nhất tìm được.</p>",
+      "subtasksTable": [
+        {
+          "sub": "Subtask 1",
+          "pct": "40%",
+          "limit": "N ≤ 4"
+        },
+        {
+          "sub": "Subtask 2",
+          "pct": "30%",
+          "limit": "N ≤ 100"
+        },
+        {
+          "sub": "Subtask 3",
+          "pct": "30%",
+          "limit": "N ≤ 1000"
+        }
+      ],
+      "samples": [
+        {
+          "inp": "2\n1 2\n3 4",
+          "out": "3"
+        },
+        {
+          "inp": "3\n1 2 2\n1 -1 4\n2 2 -5",
+          "out": "4"
+        }
+      ],
+      "sampleNoteHtml": "<p>Ví dụ 2: cắt sau hàng 1 và sau cột 1 tạo 4 phần có tổng $1, 4, 3, 0 \\Rightarrow \\max - \\min = 4 - 0 = 4$.</p>",
+      "subtaskHints": [
+        "Xây dựng mảng tổng tiền tố 2 chiều P[i][j] = tổng hình chữ nhật (1, 1)..(i, j) kiểu long long trong O(N²).",
+        "Với mỗi giao điểm cắt (i, j) (1 ≤ i, j ≤ N - 1), tính 4 tổng trong O(1): s1 = P[i][j], s2 = P[i][N] - s1, s3 = P[N][j] - s1, s4 = P[N][N] - s1 - s2 - s3, rồi cập nhật ans = min(ans, max({s1,s2,s3,s4}) - min({s1,s2,s3,s4}))!"
+      ],
+      "trapNote": "Mọi phần tử có |a_ij| ≤ 10⁹ nên tổng một phần có thể tới 10¹⁵ — bắt buộc dùng long long và khởi tạo ans = LLONG_MAX!",
+      "solDigest": "257e98ecce41717b",
       "hasCloudCode": true
     },
     "B48_01": {
@@ -6606,6 +6846,65 @@
       "trapNote": "Cần thực hiện đúng hai lần quét tổng tiền tố 2D độc lập (không gộp chung một vòng lặp!) và khởi tạo <code>best = LLONG_MIN</code> để đúng cả khi mọi ô đều âm (như Ví dụ 2)!",
       "alias": "CAPNHAT",
       "solDigest": "4449bbb41355d28a",
+      "hasCloudCode": true
+    },
+    "B50_11": {
+      "code": "B50_11",
+      "alias": "SANTHIDAUTH25",
+      "sourceExam": "Đề HSG Tin học THPT Cấp tỉnh Thanh Hóa 2024–2025 · Câu 4 (CAU4 - Sàn thi đấu trượt Patin)",
+      "lessonNum": 50,
+      "lessonId": "L50",
+      "chapterNum": 6,
+      "chapterId": "CH06",
+      "order": 11,
+      "name": "Sàn thi đấu — Phủ hình chữ nhật +1 và tìm hình vuông đồng độ cao lớn nhất",
+      "rating": 1650,
+      "tier": "★★★★★ Khó",
+      "tierClass": "tier-hard",
+      "points": 75,
+      "testCount": 20,
+      "tags": [
+        "Mảng hiệu hai chiều",
+        "Quy hoạch động lưới",
+        "Hình vuông lớn nhất",
+        "HSG Tỉnh"
+      ],
+      "timeLimit": "1.0 giây",
+      "memoryLimit": "256 MB",
+      "shortDesc": "Trên lưới m × n ≤ 2000 × 2000, cộng +1 cho k ≤ 10⁵ hình chữ nhật con rồi tìm cạnh hình vuông lớn nhất có mọi ô cùng độ cao.",
+      "statementHtml": "<p>Sàn nhà thi đấu là lưới $m \\times n$ ($1 \\le m, n \\le 2000$) ban đầu có độ cao bằng $0$ ở mọi ô. Qua $k$ sự kiện ($1 \\le k \\le 10^5$), sự kiện thứ $p$ trải nệm làm tăng độ cao thêm $1$ cho toàn bộ các ô trong hình chữ nhật góc trái trên $(x_p, y_p)$ đến góc phải dưới $(u_p, v_p)$.</p>\n<p>Hãy tìm <strong>độ dài cạnh hình vuông lớn nhất</strong> gồm các ô liên tiếp trên sàn có <strong>cùng độ cao</strong>.</p>",
+      "inputHtml": "<ul>\n<li>Dòng 1 chứa ba số nguyên dương $m, n, k$ ($1 \\le m, n \\le 2000$, $1 \\le k \\le 10^5$).</li>\n<li>$k$ dòng tiếp theo, mỗi dòng ghi 4 số nguyên $x_p, y_p, u_p, v_p$ ($1 \\le x_p \\le u_p \\le m$, $1 \\le y_p \\le v_p \\le n$).</li>\n</ul>",
+      "outputHtml": "<p>Một số nguyên duy nhất là cạnh hình vuông đồng độ cao lớn nhất.</p>",
+      "subtasksTable": [
+        {
+          "sub": "Subtask 1",
+          "pct": "40%",
+          "limit": "m, n, k ≤ 200"
+        },
+        {
+          "sub": "Subtask 2",
+          "pct": "30%",
+          "limit": "m, n ≤ 200, k ≤ 10⁵"
+        },
+        {
+          "sub": "Subtask 3",
+          "pct": "30%",
+          "limit": "m, n ≤ 2000, k ≤ 10⁵"
+        }
+      ],
+      "samples": [
+        {
+          "inp": "6 6 4\n2 2 3 6\n2 2 6 3\n2 4 4 5\n4 2 6 4",
+          "out": "3"
+        }
+      ],
+      "sampleNoteHtml": "<p>Sau 4 lần trải nệm, vùng hình vuông $3 \\times 3$ có các ô cùng độ cao bằng $2$ (từ hàng 2..4, cột 2..4) là lớn nhất ⇒ cạnh 3.</p>",
+      "subtaskHints": [
+        "Bước 1 — Mảng hiệu 2 chiều O(k + mn): với mỗi hình chữ nhật (x, y, u, v), cập nhật 4 góc diff[x][y]++, diff[x][v+1]--, diff[u+1][y]--, diff[u+1][v+1]++, rồi cộng dồn 2D để khôi phục độ cao h[i][j] của toàn bộ sân.",
+        "Bước 2 — QHĐ hình vuông đồng nhất lớn nhất O(mn): đặt dp[i][j] là cạnh hình vuông đồng độ cao lớn nhất kết thúc ở góc phải dưới (i, j). Nếu h[i][j] == h[i-1][j] == h[i][j-1] == h[i-1][j-1] thì dp[i][j] = 1 + min({dp[i-1][j], dp[i][j-1], dp[i-1][j-1]}), ngược lại dp[i][j] = 1!"
+      ],
+      "trapNote": "Dùng vector<int> phẳng hoặc 2 hàng rolling cho bảng dp để tiết kiệm bộ nhớ; kích thước diff là (m + 2) × (n + 2) kiểu int là đủ (k ≤ 10⁵) và chỉ tốn ~16 MB RAM!",
+      "solDigest": "07b71761366c91b8",
       "hasCloudCode": true
     }
   }

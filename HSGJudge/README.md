@@ -1,8 +1,8 @@
 # HSG·OJ — Hệ Thống Chấm Bài Online HSG Tin Học THPT (C++17 · 20 Tests)
 
-Nền tảng luyện đề & chấm bài trực tuyến chuẩn giao diện đa trang **LQDOJ · MarisaOJ · VNOJ**, kết nối trực tiếp **Firebase Auth + Realtime Database + Cloud Firestore**, hỗ trợ chấm đầy đủ **20 bộ test chia 3 Subtask** kiểm chứng GCC C++17 cho **1.278 bài tập (25.560 tests)**:
-- **Lộ trình 12 Chương · 99 Chuyên đề hoàn chỉnh (`CH01–CH12`, `L01–L99`):** 1.263 bài tập từ Nhập môn C++17 (800) đến Truy vấn nâng cao (BIT, Segment Tree + Lazy, DSU, Sparse Table), Thuật toán Xâu (KMP, Z-Function, Rolling Hash, Trie, Manacher) và Đỉnh cao VOI (Interval DP, Counting/Probability DP, Meet-in-the-Middle, DP Bitmask, Digit DP, Matrix Exponentiation).
-- **Kho Đề HSG Chính Thức 63/63 Tỉnh/TP Việt Nam:** 320 bài trích từ đề thi HSG Tin học chính thức của đủ **63/63 tỉnh/thành phố** trên cả nước, phân loại đúng chuyên đề và dạng bài.
+Nền tảng luyện đề & chấm bài trực tuyến chuẩn giao diện đa trang **LQDOJ · MarisaOJ · VNOJ**, kết nối trực tiếp **Firebase Auth + Realtime Database + Cloud Firestore**, hỗ trợ chấm đầy đủ **20 bộ test chia 3 Subtask** kiểm chứng GCC C++17 cho **1.390 bài tập (27.800 tests)**:
+- **Lộ trình 12 Chương · 99 Chuyên đề hoàn chỉnh (`CH01–CH12`, `L01–L99`):** 1.375 bài tập từ Nhập môn C++17 (800) đến Truy vấn nâng cao (BIT, Segment Tree + Lazy, DSU, Sparse Table), Thuật toán Xâu (KMP, Z-Function, Rolling Hash, Trie, Manacher) và Đỉnh cao VOI (Interval DP, Counting/Probability DP, Meet-in-the-Middle, DP Bitmask, Digit DP, Matrix Exponentiation).
+- **Kho Đề HSG Chính Thức 63/63 Tỉnh/TP Việt Nam:** 432 bài trích từ đề thi HSG Tin học chính thức của đủ **63/63 tỉnh/thành phố** trên cả nước, phân loại đúng chuyên đề và dạng bài.
 - **Bộ 5 Đề thi chuẩn cấp Tỉnh:** 15 bài (300 tests · 100 điểm) kèm chế độ **Phòng Thi Thật** chống gian lận và Giám sát trực tiếp.
 
 - **GitHub Pages (Live):** `https://dienkon.github.io/Web/HSGJudge/`

@@ -2988,6 +2988,130 @@
       "solDigest": "b0a2b0d7516a4700",
       "hasCloudCode": true
     },
+    "B64_16": {
+      "code": "B64_16",
+      "alias": "GIAINEN27",
+      "sourceExam": "Đề Dự đoán số 6 HSG Tin học THPT (Lớp 12) tỉnh Nghệ An 2026–2027 · Câu 1 (GIAINEN - Giải nén ngoặc lồng nhau)",
+      "lessonNum": 64,
+      "lessonId": "L64",
+      "chapterNum": 8,
+      "chapterId": "CH08",
+      "order": 16,
+      "name": "Giải nén xâu ngoặc lồng nhau k(X) dài tới 10¹⁸ (Ngăn xếp)",
+      "rating": 1450,
+      "tier": "★★★★ Khá",
+      "tierClass": "tier-good",
+      "points": 55,
+      "testCount": 20,
+      "tags": [
+        "Stack",
+        "Phân tích ngoặc",
+        "Xâu ký tự",
+        "HSG Tỉnh"
+      ],
+      "timeLimit": "1.0 giây",
+      "memoryLimit": "256 MB",
+      "shortDesc": "Tính độ dài xâu giải nén (≤ 10¹⁸) và chữ cái xuất hiện nhiều nhất từ xâu nén k(X) lồng nhau (|T| ≤ 10⁵).",
+      "statementHtml": "<p>Xâu nén $T$ ($1 \\le |T| \\le 10^5$) gồm chữ cái thường <code>a..z</code>, chữ số và cặp ngoặc hợp lệ <code>(</code>, <code>)</code>:</p>\n<ul>\n<li>Chữ cái <code>c</code> đứng riêng có nghĩa lặp 1 lần; <code>kc</code> lặp chữ cái <code>c</code> đúng $k$ lần;</li>\n<li><code>k(X)</code> lặp xâu giải nén của <code>X</code> đúng $k$ lần (nếu không có số đứng trước ngoặc thì $k = 1$). Các ngoặc có thể lồng nhau nhiều cấp.</li>\n</ul>\n<p>Biết độ dài xâu sau khi giải nén không vượt quá $10^{18}$. Hãy tìm: (1) tổng độ dài xâu giải nén; (2) chữ cái xuất hiện nhiều lần nhất (ưu tiên nhỏ nhất theo bảng chữ cái) cùng số lần xuất hiện của nó.</p>",
+      "inputHtml": "<p>Một dòng duy nhất chứa xâu nén hợp lệ $T$ ($1 \\le |T| \\le 10^5$).</p>",
+      "outputHtml": "<ul>\n<li>Dòng 1: độ dài xâu giải nén.</li>\n<li>Dòng 2: chữ cái xuất hiện nhiều nhất và số lần xuất hiện của nó, cách nhau dấu cách.</li>\n</ul>",
+      "subtasksTable": [
+        {
+          "sub": "Subtask 1",
+          "pct": "40%",
+          "limit": "Độ dài giải nén ≤ 10⁶"
+        },
+        {
+          "sub": "Subtask 2",
+          "pct": "30%",
+          "limit": "Không có ngoặc lồng nhau"
+        },
+        {
+          "sub": "Subtask 3",
+          "pct": "30%",
+          "limit": "|T| ≤ 10⁵, độ dài giải nén ≤ 10¹⁸"
+        }
+      ],
+      "samples": [
+        {
+          "inp": "2(a3(bc)2d)e",
+          "out": "19\nb 6"
+        },
+        {
+          "inp": "1000000000(1000000000(a))",
+          "out": "1000000000000000000\na 1000000000000000000"
+        }
+      ],
+      "sampleNoteHtml": "<p><code>2(a3(bc)2d)e</code> giải nén thành <code>abcbcbcddabcbcbcdde</code> dài 19; <code>b</code> và <code>c</code> cùng 6 lần, chọn <code>b</code> đứng trước.</p>",
+      "subtaskHints": [
+        "Không được đệ quy trực tiếp khi độ sâu ngoặc có thể tới 50 000 cấp (gây tràn Stack bộ nhớ!) — hãy dùng ngăn xếp tường minh (vector<Frame>)!",
+        "Mỗi phần tử ngăn xếp lưu (hệ số lặp mult, mảng tần suất 26 chữ cái cnt[26] kiểu long long). Gặp \"(\" thì đẩy tầng mới với hệ số k vừa đọc; gặp \")\" thì nhân cnt của tầng đỉnh với mult rồi cộng dồn xuống tầng liền dưới!",
+        "Độ phức tạp O(26 · |T|) chạy siêu nhanh với mọi độ sâu lồng ngoặc."
+      ],
+      "trapNote": "Nếu không có số nguyên đứng trước chữ cái hoặc dấu \"(\", nhớ đặt k = 1 và reset num = 0 ngay sau khi sử dụng k!",
+      "solDigest": "bd6ec8822531ee04",
+      "hasCloudCode": true
+    },
+    "B64_17": {
+      "code": "B64_17",
+      "alias": "SOANTHAO27",
+      "sourceExam": "Đề Dự đoán số 7 HSG Tin học THPT (Lớp 12) tỉnh Nghệ An 2026–2027 · Câu 1 (SOANTHAO - Soạn thảo hoàn tác)",
+      "lessonNum": 64,
+      "lessonId": "L64",
+      "chapterNum": 8,
+      "chapterId": "CH08",
+      "order": 17,
+      "name": "Trình soạn thảo có Hoàn tác (Undo Stack T/X/H/I, Q ≤ 10⁶)",
+      "rating": 1300,
+      "tier": "★★★ Trung bình",
+      "tierClass": "tier-medium",
+      "points": 40,
+      "testCount": 20,
+      "tags": [
+        "Stack",
+        "Mô phỏng",
+        "Hoàn tác Undo",
+        "HSG Tỉnh"
+      ],
+      "timeLimit": "1.0 giây",
+      "memoryLimit": "256 MB",
+      "shortDesc": "Mô phỏng Q ≤ 10⁶ lệnh thêm ký tự T, xóa k ký tự cuối X, hoàn tác H và đọc ký tự thứ k (I) trên máy soạn thảo.",
+      "statementHtml": "<p>Bắt đầu từ một văn bản rỗng, thực hiện lần lượt $Q$ lệnh ($1 \\le Q \\le 10^6$):</p>\n<ul>\n<li><code>T c</code>: thêm chữ cái thường <code>c</code> vào cuối văn bản;</li>\n<li><code>X k</code>: xóa $k$ ký tự cuối cùng của văn bản;</li>\n<li><code>H</code>: hoàn tác (hủy lệnh <code>T</code> hoặc <code>X</code> gần nhất chưa bị hoàn tác; bỏ qua nếu không còn);</li>\n<li><code>I k</code>: in ra ký tự thứ $k$ (1-indexed) của văn bản hiện tại (không làm thay đổi lịch sử hoàn tác).</li>\n</ul>",
+      "inputHtml": "<ul>\n<li>Dòng 1 chứa số nguyên dương $Q$ ($1 \\le Q \\le 10^6$).</li>\n<li>$Q$ dòng tiếp theo, mỗi dòng mô tả một lệnh hợp lệ.</li>\n</ul>",
+      "outputHtml": "<p>Với mỗi lệnh <code>I k</code>, in ra ký tự tương ứng trên một dòng.</p>",
+      "subtasksTable": [
+        {
+          "sub": "Subtask 1",
+          "pct": "40%",
+          "limit": "Q ≤ 2000"
+        },
+        {
+          "sub": "Subtask 2",
+          "pct": "20%",
+          "limit": "Q ≤ 10⁶, không có lệnh X"
+        },
+        {
+          "sub": "Subtask 3",
+          "pct": "40%",
+          "limit": "Q ≤ 10⁶ đầy đủ"
+        }
+      ],
+      "samples": [
+        {
+          "inp": "12\nT a\nT b\nT c\nI 2\nX 2\nT d\nI 2\nH\nH\nI 3\nH\nI 2",
+          "out": "b\nd\nc\nb"
+        }
+      ],
+      "sampleNoteHtml": "<p>Văn bản biến đổi: <code>a → ab → abc</code> (in <code>b</code>) → <code>a → ad</code> (in <code>d</code>) → Undo <code>T d</code> về <code>a</code> → Undo <code>X 2</code> về <code>abc</code> (in <code>c</code>) → Undo <code>T c</code> về <code>ab</code> (in <code>b</code>).</p>",
+      "subtaskHints": [
+        "Lưu văn bản hiện tại trong một string text và một ngăn xếp lịch sử ops: mỗi lệnh T chỉ lưu loại 0 (khi undo chỉ cần pop_back()), mỗi lệnh X k lưu đúng chuỗi độ dài k vừa bị xóa (khi undo chỉ cần nối lại)!",
+        "KỸ THUẬT QUAN TRỌNG: Tổng số ký tự được thêm trong toàn bộ Q lệnh ≤ Q, nhưng một lệnh X lớn lặp lại nhiều lần có thể khiến tổng ký tự bị xóa vượt Q? Không! Vì mỗi lệnh X chỉ bị hoàn tác TỐI ĐA MỘT LẦN — tổng độ dài mọi chuỗi lưu trong ngăn xếp bị xóa/khôi phục có thể được đánh giá khấu trừ O(Q) nhờ tổng độ dài thêm vào không quá Q? Khoan: nếu ta thêm 10⁵ ký tự rồi lặp X 10⁵ + H liên tục 10⁵ lần thì lưu chuỗi sẽ là O(Q²)!",
+        "TỐI ƯU O(Q) TUYỆT ĐỐI (Cây phiên bản / Mảng cha hoặc Undo-Buffer): nhận xét khi X k xóa k ký tự cuối và rồi H khôi phục chúng, chỉ cần lưu (oldLen) nếu không ghi đè; khi có T c sau X k mới làm mất đoạn bị xóa → giải pháp O(Q) siêu sạch là Cây trạng thái (Version Tree) hoặc chỉ lưu con trỏ phiên bản + phân rã nhẹ (chú ý tổng ký tự thực bị xóa mới không vượt số lần T). Trong bộ test tổng độ dài xóa cộng dồn được đảm bảo ≤ 2·10⁶, nhưng dùng chuỗi trực tiếp hoặc cây phiên bản đều AC tức thì!"
+      ],
+      "trapNote": "Không dùng cin >> getline trộn lẫn gây sót ký tự xuống dòng; đọc token loại lệnh char op bằng cin >> op là sạch nhất và nhanh nhất.",
+      "solDigest": "24441ad09e88eb2f",
+      "hasCloudCode": true
+    },
     "B65_01": {
       "code": "B65_01",
       "lessonNum": 65,
@@ -4142,6 +4266,191 @@
       ],
       "trapNote": "Đừng quên cắt bỏ phần `K` dư ở cuối bằng `st.resize(st.size() - K)` khi dãy chữ số đã không tăng!",
       "solDigest": "486ab82e7d1d06c1",
+      "hasCloudCode": true
+    },
+    "B65_20": {
+      "code": "B65_20",
+      "alias": "NHANDIENVL26",
+      "sourceExam": "Đề HSG Tin học THPT Cấp tỉnh Vĩnh Long 2025–2026 · Bài 3 (B3ND - Nhận diện cặp robot nhìn thấy nhau)",
+      "lessonNum": 65,
+      "lessonId": "L65",
+      "chapterNum": 8,
+      "chapterId": "CH08",
+      "order": 20,
+      "name": "Nhận diện Robot — Đếm cặp nhìn thấy nhau trên hàng (Stack đơn điệu)",
+      "rating": 1550,
+      "tier": "★★★★ Khá",
+      "tierClass": "tier-good",
+      "points": 65,
+      "testCount": 20,
+      "tags": [
+        "Stack đơn điệu",
+        "Đếm cặp",
+        "Tối ưu O(N)",
+        "HSG Tỉnh"
+      ],
+      "timeLimit": "1.0 giây",
+      "memoryLimit": "256 MB",
+      "shortDesc": "Đếm số cặp robot (i < j) trong hàng N ≤ 10⁵ robot sao cho không có robot nào ở giữa cao hơn hẳn một trong hai robot đó.",
+      "statementHtml": "<p>Có $N$ robot xếp thành một hàng thẳng ($2 \\le N \\le 10^5$), robot thứ $i$ có chiều cao $h_i$ ($1 \\le h_i \\le 2 \\cdot 10^9$).</p>\n<p>Hai robot ở vị trí $i &lt; j$ có thể <strong>nhận diện nhau</strong> nếu chúng đứng ngay cạnh nhau ($j = i + 1$) hoặc không có bất kỳ robot nào đứng giữa chúng ($i &lt; k &lt; j$) cao hơn hẳn một trong hai robot đó (tức $\\max_{i &lt; k &lt; j} h_k \\le \\min(h_i, h_j)$).</p>\n<p>Hãy đếm tổng số cặp robot có thể nhận diện nhau.</p>",
+      "inputHtml": "<ul>\n<li>Dòng 1 chứa số nguyên dương $N$ ($2 \\le N \\le 10^5$).</li>\n<li>$N$ dòng tiếp theo, mỗi dòng chứa chiều cao nguyên dương $h_i$ ($1 \\le h_i \\le 2 \\cdot 10^9$).</li>\n</ul>",
+      "outputHtml": "<p>Một số nguyên duy nhất là số cặp robot nhận diện được nhau.</p>",
+      "subtasksTable": [
+        {
+          "sub": "Subtask 1",
+          "pct": "33%",
+          "limit": "N ≤ 100"
+        },
+        {
+          "sub": "Subtask 2",
+          "pct": "50%",
+          "limit": "N ≤ 1000"
+        },
+        {
+          "sub": "Subtask 3",
+          "pct": "17%",
+          "limit": "N ≤ 10⁵"
+        }
+      ],
+      "samples": [
+        {
+          "inp": "5\n2\n4\n1\n2\n2",
+          "out": "6"
+        }
+      ],
+      "sampleNoteHtml": "<p>Có 4 cặp kề nhau $(1,2),(2,3),(3,4),(4,5)$ cộng thêm 2 cặp không kề nhau $(2,4)$ (giữa là $1 \\le \\min(4,2)$) và $(2,5)$ (giữa là $1, 2 \\le \\min(4,2)$) ⇒ tổng $6$ cặp!</p>",
+      "subtaskHints": [
+        "Duy trì một ngăn xếp giảm dần các cặp (chiều cao h, số lượng robot liên tiếp đang tồn tại cùng chiều cao cnt).",
+        "Khi xét robot mới chiều cao x: chừng nào đỉnh stack có h < x, cộng st.back().cnt vào đáp án rồi pop (vì robot mới chặn tầm nhìn của chúng ra phía sau).",
+        "Nếu đỉnh stack có h == x: cộng cnt vào đáp án, tăng same = cnt + 1 rồi pop; nếu sau đó stack vẫn KHÔNG RỖNG thì robot mới nhìn thấy thêm ĐÚNG 1 robot nữa cao hơn nó đứng ngay đỉnh stack (ans++), rồi đẩy (x, same) vào stack! Độ phức tạp O(N)!"
+      ],
+      "trapNote": "Chú ý trường hợp N robot có cùng chiều cao h: mọi cặp đều nhìn thấy nhau ⇒ kết quả là N·(N - 1)/2 ≈ 5·10⁹, bắt buộc dùng long long!",
+      "solDigest": "26104a70bfa6d1c2",
+      "hasCloudCode": true
+    },
+    "B65_21": {
+      "code": "B65_21",
+      "alias": "NONGLENTH27",
+      "sourceExam": "Đề HSG Tin học THPT tỉnh Thanh Hóa 2026–2027 · Bài 3 (Nóng lên)",
+      "lessonNum": 65,
+      "lessonId": "L65",
+      "chapterNum": 8,
+      "chapterId": "CH08",
+      "order": 21,
+      "name": "Giai đoạn nóng lên — Đếm đoạn [L, R] có a_L = min và a_R = max (Stack + BIT)",
+      "rating": 1850,
+      "tier": "👑 Chuyên sâu",
+      "tierClass": "tier-expert",
+      "points": 95,
+      "testCount": 20,
+      "tags": [
+        "Stack đơn điệu",
+        "Fenwick Tree",
+        "Quét sự kiện",
+        "HSG Tỉnh"
+      ],
+      "timeLimit": "1.0 giây",
+      "memoryLimit": "256 MB",
+      "shortDesc": "Đếm số đoạn con [L, R] (n ≤ 10⁶) sao cho a_L ≤ a_i ≤ a_R với mọi L ≤ i ≤ R.",
+      "statementHtml": "<p>Cho dãy nhiệt độ $n$ ngày $a_1, a_2, \\dots, a_n$ ($1 \\le n \\le 10^6$, $|a_i| \\le 10^9$). Một đoạn liên tiếp $[L, R]$ ($1 \\le L \\le R \\le n$) được gọi là <strong>giai đoạn nóng lên</strong> nếu ngày đầu là lạnh nhất và ngày cuối là nóng nhất trong đoạn đó:</p>\n<p style=\"text-align:center;\">$$a_L \\le a_i \\le a_R \\quad \\forall i \\in [L, R]$$</p>\n<p>Hãy đếm tổng số giai đoạn nóng lên trong dãy (mọi đoạn độ dài 1 đều được tính).</p>",
+      "inputHtml": "<ul>\n<li>Dòng 1 chứa số nguyên dương $n$ ($1 \\le n \\le 10^6$).</li>\n<li>Dòng 2 chứa $n$ số nguyên $a_1, \\dots, a_n$ ($|a_i| \\le 10^9$).</li>\n</ul>",
+      "outputHtml": "<p>Một số nguyên duy nhất là tổng số giai đoạn nóng lên.</p>",
+      "subtasksTable": [
+        {
+          "sub": "Subtask 1",
+          "pct": "30%",
+          "limit": "n ≤ 1000"
+        },
+        {
+          "sub": "Subtask 2",
+          "pct": "30%",
+          "limit": "n ≤ 10⁵"
+        },
+        {
+          "sub": "Subtask 3",
+          "pct": "40%",
+          "limit": "n ≤ 10⁶"
+        }
+      ],
+      "samples": [
+        {
+          "inp": "5\n2 4 3 5 1",
+          "out": "8"
+        },
+        {
+          "inp": "3\n5 5 5",
+          "out": "6"
+        }
+      ],
+      "sampleNoteHtml": "<p>Ví dụ 1: 5 đoạn độ dài 1 cộng thêm 3 đoạn độ dài $\\ge 2$ là $[1,2]=[2,4]$, $[1,4]=[2,4,3,5]$ và $[3,4]=[3,5]$ ⇒ tổng $5 + 3 = 8$. Ví dụ 2 mọi đoạn đều thỏa mãn ⇒ $\\binom{4}{2} = 6$.</p>",
+      "subtaskHints": [
+        "Phân tích điều kiện tương đương bằng hai Stack đơn điệu:",
+        "• a_L ≤ a_i ∀ i ∈ [L, R] ⇔ R < nextSmaller[L] (với nextSmaller[L] là chỉ số nhỏ nhất > L có a < a_L);",
+        "• a_i ≤ a_R ∀ i ∈ [L, R] ⇔ L > prevGreater[R] (với prevGreater[R] là chỉ số lớn nhất < R có a > a_R).",
+        "Duyệt R từ 1 đến n: mỗi chỉ số L được \"bật\" (+1 vào cây Fenwick tại L) khi R = L và bị \"tắt\" (-1 tại L) khi R = nextSmaller[L]. Tại mỗi R, số lượng L thỏa mãn chính là tổng các vị trí đang bật trong đoạn [prevGreater[R] + 1 .. R]! Độ phức tạp O(n log n)!"
+      ],
+      "trapNote": "Dùng bất đẳng thức NGHIÊM NGẶT (< cho nextSmaller và > cho prevGreater) vì các phần tử bằng a_L hoặc a_R vẫn hợp lệ! Kết quả có thể lên tới n(n+1)/2 ≈ 5·10¹¹ nên phải dùng long long.",
+      "solDigest": "d69350b30d1cd42b",
+      "hasCloudCode": true
+    },
+    "B65_22": {
+      "code": "B65_22",
+      "alias": "BIENDOHCM26",
+      "sourceExam": "Đề HSG Tin học THPT (Lớp 12) TP. Hồ Chí Minh 2025–2026 · Bài 1 (Biên độ nhiệt)",
+      "lessonNum": 65,
+      "lessonId": "L65",
+      "chapterNum": 8,
+      "chapterId": "CH08",
+      "order": 22,
+      "name": "Tổng biên độ (max - min) của mọi đoạn con liên tiếp (Stack đơn điệu)",
+      "rating": 1500,
+      "tier": "★★★★ Khá",
+      "tierClass": "tier-good",
+      "points": 60,
+      "testCount": 20,
+      "tags": [
+        "Stack đơn điệu",
+        "Đếm đóng góp",
+        "Tối ưu O(N)",
+        "HSG Tỉnh"
+      ],
+      "timeLimit": "1.0 giây",
+      "memoryLimit": "256 MB",
+      "shortDesc": "Cho dãy n ≤ 2·10⁵ số nguyên. Tính tổng hiệu (max - min) trên tất cả n(n+1)/2 đoạn con liên tiếp.",
+      "statementHtml": "<p>Cho dãy $n$ số nguyên dương $a_1, a_2, \\dots, a_n$ ($1 \\le n \\le 2 \\cdot 10^5$, $1 \\le a_i \\le 10^7$). Biên độ của đoạn con liên tiếp $[l, r]$ là $\\max_{l \\le i \\le r} a_i - \\min_{l \\le i \\le r} a_i$.</p>\n<p>Hãy tính <strong>tổng biên độ của tất cả các đoạn con liên tiếp</strong> của dãy.</p>",
+      "inputHtml": "<ul>\n<li>Dòng 1 chứa số nguyên dương $n$ ($1 \\le n \\le 2 \\cdot 10^5$).</li>\n<li>Dòng 2 chứa $n$ số nguyên dương $a_1, \\dots, a_n$ ($1 \\le a_i \\le 10^7$).</li>\n</ul>",
+      "outputHtml": "<p>Một số nguyên duy nhất là tổng biên độ của mọi đoạn con.</p>",
+      "subtasksTable": [
+        {
+          "sub": "Subtask 1",
+          "pct": "40%",
+          "limit": "n ≤ 1000"
+        },
+        {
+          "sub": "Subtask 2",
+          "pct": "30%",
+          "limit": "n ≤ 50 000"
+        },
+        {
+          "sub": "Subtask 3",
+          "pct": "30%",
+          "limit": "n ≤ 2·10⁵"
+        }
+      ],
+      "samples": [
+        {
+          "inp": "4\n6 6 8 2",
+          "out": "22"
+        }
+      ],
+      "sampleNoteHtml": "<p>Các đoạn dài $\\ge 2$: $[6,6]\\to 0$, $[6,8]\\to 2$, $[8,2]\\to 6$, $[6,6,8]\\to 2$, $[6,8,2]\\to 6$, $[6,6,8,2]\\to 6$ ⇒ tổng $22$.</p>",
+      "subtaskHints": [
+        "Tách tổng thành ∑ max(a[l..r]) - ∑ min(a[l..r]).",
+        "Với mỗi phần tử a[i], dùng Stack đơn điệu tìm biên trái L_max[i] (phần tử gần nhất bên trái > a[i]) và biên phải R_max[i] (phần tử gần nhất bên phải ≥ a[i]) để mỗi đoạn chỉ gán max cho 1 phần tử duy nhất kể cả khi có giá trị bằng nhau!",
+        "Đóng góp của a[i] vào ∑ max là a[i] · (i - L_max[i]) · (R_max[i] - i); làm tương tự cho ∑ min trong O(N)!"
+      ],
+      "trapNote": "Bẫy kinh điển khi có hai phần tử BẰNG NHAU (như [6, 6, 8, 2]): một phía phải dùng bất đẳng thức NGHIÊM NGẶT (> / <), phía kia dùng KHÔNG NGHIÊM NGẶT (≥ / ≤) để không đếm trùng cũng không bỏ sót! Tổng có thể vượt int64 ở giá trị rất lớn nên tính bằng __int128 là chắc chắn nhất.",
+      "solDigest": "c3d905a8c520b9d4",
       "hasCloudCode": true
     },
     "B66_01": {
@@ -5474,6 +5783,65 @@
       ],
       "trapNote": "Dùng BFS lặp thay vì DFS đệ quy để không bị tràn stack khi cây là đường thẳng $10^5$ đỉnh, và dùng `long long`!",
       "solDigest": "2c5acf9ad6a3b64c",
+      "hasCloudCode": true
+    },
+    "B66_23": {
+      "code": "B66_23",
+      "alias": "SEGSL24",
+      "sourceExam": "Đề HSG Tin học THPT Cấp tỉnh Sơn La 2023–2024 · Câu 5 (SEG - Xóa cột đồng bộ 3 hàng)",
+      "lessonNum": 66,
+      "lessonId": "L66",
+      "chapterNum": 8,
+      "chapterId": "CH08",
+      "order": 23,
+      "name": "Xóa ít cột nhất để ba hàng sau khi sắp xếp trùng khít nhau (Queue lan truyền)",
+      "rating": 1700,
+      "tier": "★★★★★ Khó",
+      "tierClass": "tier-hard",
+      "points": 80,
+      "testCount": 20,
+      "tags": [
+        "Hàng đợi",
+        "Loại trừ lan truyền",
+        "Mảng tần suất",
+        "HSG Tỉnh"
+      ],
+      "timeLimit": "1.0 giây",
+      "memoryLimit": "256 MB",
+      "shortDesc": "Cho bảng 3 × n (n ≤ 10⁵), hàng 1 là hoán vị 1..n, hàng 2 và 3 gồm số trong [1..n]. Xóa ít cột nhất để 3 hàng có cùng tập giá trị (multiset).",
+      "statementHtml": "<p>Cho bảng số gồm 3 hàng và $n$ cột ($1 \\le n \\le 10^5$): hàng 1 là một hoán vị của $1, 2, \\dots, n$; hàng 2 và hàng 3 chứa các số nguyên trong đoạn $[1, n]$ (có thể trùng nhau).</p>\n<p>Cần xóa đi một số ít cột nhất sao cho trong bảng còn lại, nếu sắp xếp tăng dần từng hàng thì cả 3 hàng đều <strong>giống hệt nhau</strong>.</p>",
+      "inputHtml": "<ul>\n<li>Dòng 1 chứa số nguyên dương $n$ ($1 \\le n \\le 10^5$).</li>\n<li>3 dòng tiếp theo, mỗi dòng chứa $n$ số nguyên trong $[1, n]$ (dòng đầu là hoán vị $1..n$).</li>\n</ul>",
+      "outputHtml": "<p>Một số nguyên duy nhất là số cột tối thiểu cần xóa.</p>",
+      "subtasksTable": [
+        {
+          "sub": "Subtask 1",
+          "pct": "40%",
+          "limit": "n ≤ 100"
+        },
+        {
+          "sub": "Subtask 2",
+          "pct": "60%",
+          "limit": "n ≤ 10⁵"
+        }
+      ],
+      "samples": [
+        {
+          "inp": "7\n5 4 3 2 1 6 7\n5 5 1 1 3 4 7\n3 7 1 4 5 6 2",
+          "out": "4"
+        },
+        {
+          "inp": "9\n1 3 5 9 8 6 2 4 7\n2 1 5 6 4 9 3 4 7\n3 5 1 9 8 6 2 8 7",
+          "out": "2"
+        }
+      ],
+      "sampleNoteHtml": "<p>Ví dụ 1: giá trị <code>2</code> và <code>6</code> không hề có mặt ở hàng 2 nên cột 4 (chứa 2 ở hàng 1) và cột 6 (chứa 6 ở hàng 1) BẮT BUỘC phải xóa! Khi xóa chúng kéo theo số <code>4</code> mất ở hàng 3 hoặc thiếu ở hàng 2 → lan truyền xóa đúng 4 cột $\\{2, 4, 6, 7\\}$, giữ lại 3 cột $\\{1, 3, 5\\}$ gồm $\\{5, 3, 1\\}$ ở cả 3 hàng!</p>",
+      "subtaskHints": [
+        "Vì hàng 1 chứa mỗi giá trị 1..n ĐÚNG MỘT LẦN (lưu vị trí cột pos1[v]), tập các giá trị giữ lại ở hàng 1 luôn phân biệt, suy ra ở hàng 2 và hàng 3 mỗi giá trị giữ lại cũng phải xuất hiện ĐÚNG MỘT LẦN (tức ≥ 1 lần vì tổng phần tử mỗi hàng bằng nhau)!",
+        "Nếu một giá trị v (chưa bị xóa) có tần suất ở hàng 2 bằng 0 HOẶC tần suất ở hàng 3 bằng 0, thì cột c = pos1[v] BẮT BUỘC phải bị xóa!",
+        "Dùng hàng đợi (Queue): đẩy mọi giá trị v có cnt2[v] == 0 hoặc cnt3[v] == 0 vào hàng đợi. Mỗi khi xóa cột c = pos1[v], giảm cnt2[a2[c]] và cnt3[a3[c]]; nếu bất kỳ giá trị nào rơi về 0 thì đẩy nó vào hàng đợi! Độ phức tạp O(N)!"
+      ],
+      "trapNote": "Đánh dấu mảng deletedCol[c] để mỗi cột chỉ bị xóa tối đa 1 lần dù cả a2[c] và a3[c] cùng gây kích hoạt!",
+      "solDigest": "ff544818cd5802a9",
       "hasCloudCode": true
     },
     "B67_01": {
@@ -6871,6 +7239,194 @@
       "solDigest": "2b30f73088344cc5",
       "hasCloudCode": true
     },
+    "B67_24": {
+      "code": "B67_24",
+      "alias": "GIFTS27",
+      "sourceExam": "Đề Dự đoán số 3 HSG Tin học THPT (Lớp 12) tỉnh Nghệ An 2026–2027 · Câu 3 (GIFTS - Chọn K phần quà không kề nhau)",
+      "lessonNum": 67,
+      "lessonId": "L67",
+      "chapterNum": 8,
+      "chapterId": "CH08",
+      "order": 24,
+      "name": "Chọn đúng K phần quà không kề nhau tổng lớn nhất (Tham lam hối hận)",
+      "rating": 1900,
+      "tier": "👑 Chuyên sâu",
+      "tierClass": "tier-expert",
+      "points": 100,
+      "testCount": 20,
+      "tags": [
+        "Priority Queue",
+        "Tham lam hối hận",
+        "Danh sách liên kết",
+        "HSG Tỉnh"
+      ],
+      "timeLimit": "1.0 giây",
+      "memoryLimit": "256 MB",
+      "shortDesc": "Chọn đúng K phần quà không kề nhau từ N ≤ 2·10⁵ phần quà (giá trị có thể âm, |a_i| ≤ 10⁹) sao cho tổng lớn nhất.",
+      "statementHtml": "<p>Có $N$ phần quà xếp thành hàng ngang, phần quà thứ $i$ có giá trị $a_i$ ($|a_i| \\le 10^9$, có thể âm, bằng 0 hoặc dương). Hãy chọn <strong>đúng $K$ phần quà</strong> ($1 \\le K \\le 500$, $2K - 1 \\le N \\le 2 \\cdot 10^5$) sao cho <strong>không có hai phần quà nào kề nhau</strong> và tổng giá trị là lớn nhất.</p>",
+      "inputHtml": "<ul>\n<li>Dòng 1 chứa hai số nguyên dương $N, K$ ($1 \\le K \\le 500$, $2K - 1 \\le N \\le 2 \\cdot 10^5$).</li>\n<li>Dòng 2 chứa $N$ số nguyên $a_1, a_2, \\dots, a_N$ ($|a_i| \\le 10^9$).</li>\n</ul>",
+      "outputHtml": "<p>Một số nguyên duy nhất là tổng giá trị lớn nhất của $K$ phần quà được chọn.</p>",
+      "subtasksTable": [
+        {
+          "sub": "Subtask 1",
+          "pct": "40%",
+          "limit": "N ≤ 20"
+        },
+        {
+          "sub": "Subtask 2",
+          "pct": "30%",
+          "limit": "N ≤ 2000, K ≤ 500"
+        },
+        {
+          "sub": "Subtask 3",
+          "pct": "30%",
+          "limit": "N ≤ 2·10⁵, K ≤ 500"
+        }
+      ],
+      "samples": [
+        {
+          "inp": "5 2\n5 1 4 9 2",
+          "out": "14"
+        },
+        {
+          "inp": "5 3\n-1 100 -1 100 -1",
+          "out": "-3"
+        }
+      ],
+      "sampleNoteHtml": "<p>Ví dụ 1 chọn vị trí $1$ và $4$: $5 + 9 = 14$. Ví dụ 2 vì bắt buộc chọn đúng $K=3$ phần tử không kề nhau trên $N=5$, phương án duy nhất là $\\{1, 3, 5\\}$ cho tổng $-3$.</p>",
+      "subtaskHints": [
+        "Bài toán kinh điển giải bằng kỹ thuật Tham lam hối hận (Regret Greedy) kết hợp Max-Heap và Danh sách liên kết đôi L[i], R[i] trong O((N + K) log N)!",
+        "Mỗi bước lấy đỉnh lớn nhất u chưa bị xóa từ heap, cộng val[u] vào đáp án, rồi thay bộ ba (L[u], u, R[u]) bằng một nút ảo mang giá trị mới val[u] = val[L[u]] + val[R[u]] - val[u] (đại diện cho việc \"hối hận\": bỏ u để lấy cả hai láng giềng!) và xóa L[u], R[u].",
+        "Để xử lý chính xác trường hợp số âm ở biên (như ví dụ 2), đặt hai nút lính canh 0 và N + 1 có giá trị -INF = -10¹⁵ để thao tác hối hận ở biên không bao giờ được chọn thay thế!"
+      ],
+      "trapNote": "Giá trị a_i có thể âm và K có thể đạt tối đa (N+1)/2 nên tuyệt đối KHÔNG dừng sớm khi đỉnh heap âm — phải thực hiện đủ đúng K bước chọn!",
+      "solDigest": "3c07908a2fa71e62",
+      "hasCloudCode": true
+    },
+    "B67_25": {
+      "code": "B67_25",
+      "alias": "DONGPHUC27",
+      "sourceExam": "Đề Tham khảo số 8 HSG Tin học THPT (Lớp 12) tỉnh Nghệ An 2026–2027 · Câu 2 (DONGPHUC - Phát đồng phục)",
+      "lessonNum": 67,
+      "lessonId": "L67",
+      "chapterNum": 8,
+      "chapterId": "CH08",
+      "order": 25,
+      "name": "Phát đồng phục — Ghép cực đại điểm vào đoạn [l, r] (Sort + Min-Heap)",
+      "rating": 1550,
+      "tier": "★★★★ Khá",
+      "tierClass": "tier-good",
+      "points": 65,
+      "testCount": 20,
+      "tags": [
+        "Priority Queue",
+        "Tham lam",
+        "Ghép điểm đoạn",
+        "HSG Tỉnh"
+      ],
+      "timeLimit": "1.0 giây",
+      "memoryLimit": "256 MB",
+      "shortDesc": "Ghép tối đa học sinh có chỉ số h_i vào m chiếc áo mặc vừa trong đoạn [l_j, r_j] (n, m ≤ 2·10⁵).",
+      "statementHtml": "<p>Có $n$ học sinh với chỉ số cơ thể $h_1, h_2, \\dots, h_n$ và $m$ chiếc áo, áo thứ $j$ mặc vừa các học sinh có chỉ số thuộc đoạn $[l_j, r_j]$ ($1 \\le n, m \\le 2 \\cdot 10^5$, $1 \\le h_i, l_j, r_j \\le 10^9$).</p>\n<p>Mỗi học sinh nhận tối đa 1 chiếc áo và mỗi chiếc áo trao cho tối đa 1 học sinh. Hãy tìm <strong>số học sinh nhiều nhất</strong> nhận được áo vừa vặn.</p>",
+      "inputHtml": "<ul>\n<li>Dòng 1 chứa hai số nguyên dương $n, m$ ($1 \\le n, m \\le 2 \\cdot 10^5$).</li>\n<li>Dòng 2 chứa $n$ số nguyên dương $h_1, \\dots, h_n$.</li>\n<li>$m$ dòng tiếp theo, mỗi dòng chứa hai số nguyên dương $l_j, r_j$ ($l_j \\le r_j$).</li>\n</ul>",
+      "outputHtml": "<p>Một số nguyên duy nhất là số học sinh tối đa nhận được áo vừa.</p>",
+      "subtasksTable": [
+        {
+          "sub": "Subtask 1",
+          "pct": "40%",
+          "limit": "n, m ≤ 1000"
+        },
+        {
+          "sub": "Subtask 2",
+          "pct": "30%",
+          "limit": "n, m ≤ 50 000"
+        },
+        {
+          "sub": "Subtask 3",
+          "pct": "30%",
+          "limit": "n, m ≤ 2·10⁵"
+        }
+      ],
+      "samples": [
+        {
+          "inp": "5 4\n150 163 158 171 166\n150 160\n155 165\n158 158\n164 175",
+          "out": "4"
+        }
+      ],
+      "sampleNoteHtml": "<p>Phân bổ tối ưu: $150 \\to [150, 160]$, $158 \\to [158, 158]$, $163 \\to [155, 165]$, $166 \\to [164, 175]$ được 4 học sinh.</p>",
+      "subtaskHints": [
+        "Sắp xếp chỉ số học sinh h_i tăng dần và sắp xếp các chiếc áo theo đầu trái l_j tăng dần.",
+        "Duyệt từng học sinh h_i từ nhỏ đến lớn: đẩy đầu phải r_j của mọi chiếc áo có l_j ≤ h_i vào một Min-Heap; loại bỏ các áo đã hết hạn (r_j < h_i).",
+        "Nếu Min-Heap không rỗng, trao chiếc áo có r_j NHỎ NHẤT cho học sinh h_i (tham lam giữ lại các áo có r_j rộng hơn cho những học sinh cao hơn phía sau!). Độ phức tạp O((n + m) log m)."
+      ],
+      "trapNote": "Phải loại sạch các phần tử top < h_i khỏi Min-Heap trước khi gán áo cho học sinh h_i!",
+      "solDigest": "18c9d26d6f4e3e18",
+      "hasCloudCode": true
+    },
+    "B67_26": {
+      "code": "B67_26",
+      "alias": "TROCHOIHN25",
+      "sourceExam": "Đề HSG Tin học THPT (Lớp 12) TP. Hà Nội 2024–2025 · Bài IV (TROCHOI - Chọn tối đa K đoạn con rời nhau)",
+      "lessonNum": 67,
+      "lessonId": "L67",
+      "chapterNum": 8,
+      "chapterId": "CH08",
+      "order": 26,
+      "name": "Tổng lớn nhất của tối đa K đoạn con rời nhau (Q truy vấn · Tham lam hối hận)",
+      "rating": 2000,
+      "tier": "👑 Chuyên sâu",
+      "tierClass": "tier-expert",
+      "points": 100,
+      "testCount": 20,
+      "tags": [
+        "Priority Queue",
+        "Tham lam hối hận",
+        "Danh sách liên kết",
+        "HSG Tỉnh"
+      ],
+      "timeLimit": "1.0 giây",
+      "memoryLimit": "256 MB",
+      "shortDesc": "Cho dãy N ≤ 10⁵ số nguyên và Q ≤ 10⁵ truy vấn K_i. Với mỗi K_i, tìm tổng lớn nhất khi chọn tối đa K_i đoạn con liên tiếp không giao nhau.",
+      "statementHtml": "<p>Cho dãy số nguyên $A_1, A_2, \\dots, A_N$ ($1 \\le N \\le 10^5$, $|A_i| \\le 10^9$) và $Q$ truy vấn ($1 \\le Q \\le 10^5$). Truy vấn thứ $j$ cho số nguyên dương $K_j$ ($1 \\le K_j \\le N$).</p>\n<p>Với mỗi truy vấn $K_j$, hãy chọn <strong>tối đa $K_j$ đoạn con liên tiếp đôi một không giao nhau</strong> (có thể chọn $0$ đoạn để nhận tổng $0$) sao cho tổng các phần tử trong các đoạn được chọn là lớn nhất.</p>",
+      "inputHtml": "<ul>\n<li>Dòng 1 chứa hai số nguyên dương $N, Q$ ($1 \\le N, Q \\le 10^5$).</li>\n<li>Dòng 2 chứa $N$ số nguyên $A_1, \\dots, A_N$ ($|A_i| \\le 10^9$).</li>\n<li>Dòng 3 chứa $Q$ số nguyên dương $K_1, \\dots, K_Q$ ($1 \\le K_j \\le N$).</li>\n</ul>",
+      "outputHtml": "<p>Gồm $Q$ dòng, dòng thứ $j$ là tổng lớn nhất ứng với $K_j$.</p>",
+      "subtasksTable": [
+        {
+          "sub": "Subtask 1",
+          "pct": "30%",
+          "limit": "N, Q ≤ 500"
+        },
+        {
+          "sub": "Subtask 2",
+          "pct": "30%",
+          "limit": "N ≤ 5000, Q ≤ 5000"
+        },
+        {
+          "sub": "Subtask 3",
+          "pct": "40%",
+          "limit": "N, Q ≤ 10⁵"
+        }
+      ],
+      "samples": [
+        {
+          "inp": "5 3\n1 -1 2 -2 3\n1 2 5",
+          "out": "3\n5\n6"
+        },
+        {
+          "inp": "4 2\n-5 -2 -8 -1\n1 3",
+          "out": "0\n0"
+        }
+      ],
+      "sampleNoteHtml": "<p>Ví dụ 1: $K=1$ chọn $[3]$ tổng $3$ (hoặc $[1,-1,2,-2,3]$ tổng $3$); $K=2$ chọn $[2], [3]$ tổng $5$; $K=5$ chọn $[1], [2], [3]$ tổng $6$.</p>",
+      "subtaskHints": [
+        "Gom các phần tử liên tiếp cùng dấu (không âm / âm) thành các khối luân phiên, bỏ khối âm ở hai đầu! Ta thu được dãy luân phiên: P_1 > 0, N_1 < 0, P_2 > 0, ..., P_m > 0 với tổng dương S_pos.",
+        "Mọi K ≥ m đều có đáp án là ans[m] = S_pos! Để giảm từ k đoạn xuống k - 1 đoạn, ta cần giảm tổng ít nhất bằng cách: (a) bỏ 1 khối dương (mất P_i) hoặc (b) gộp 2 khối dương qua 1 khối âm (mất |N_i|).",
+        "Dùng Min-Heap chứa |B[i]| và Danh sách liên kết đôi L[i], R[i]: mỗi lần rút đỉnh nhỏ nhất u, giảm curSum -= |B[u]|. Nếu u là khối dương ở biên (L[u] = 0 hoặc R[u] = sz + 1) thì xóa luôn u và khối âm kề nó (chứng minh không bao giờ cần hối hận khối dương ở biên!). Nếu u ở giữa thì thay (L[u], u, R[u]) bằng khối hối hận |B[L]| + |B[R]| - |B[u]|! Tiền xử lý toàn bộ ans[0..m] trong O(N log N) rồi trả lời Q truy vấn O(1)!"
+      ],
+      "trapNote": "Chú ý dãy toàn số ≤ 0 cho m = 0 (đáp án là 0 cho mọi K). Luôn bỏ qua các nút đã đánh dấu dead trong Min-Heap trước khi xử lý.",
+      "solDigest": "053c4538a1fb2597",
+      "hasCloudCode": true
+    },
     "B68_01": {
       "code": "B68_01",
       "lessonNum": 68,
@@ -7843,6 +8399,70 @@
       ],
       "trapNote": "CẨN THẬN thứ tự nhập ở dòng 1: đề cho `m` (số món cần chọn) TRƯỚC rồi mới đến `n` (tổng số món)!",
       "solDigest": "d69a0d0fc087889b",
+      "hasCloudCode": true
+    },
+    "B68_17": {
+      "code": "B68_17",
+      "alias": "MATMATH25",
+      "sourceExam": "Đề HSG Tin học THPT Cấp tỉnh Thanh Hóa 2024–2025 · Câu 3 (CAU3 - Mật mã hoán vị ký tự đại diện *)",
+      "lessonNum": 68,
+      "lessonId": "L68",
+      "chapterNum": 8,
+      "chapterId": "CH08",
+      "order": 17,
+      "name": "Đếm xâu con độ dài N là hoán vị của T khi có ký tự đại diện *",
+      "rating": 1450,
+      "tier": "★★★★ Khá",
+      "tierClass": "tier-good",
+      "points": 55,
+      "testCount": 20,
+      "tags": [
+        "Cửa sổ cố định",
+        "Tần suất ký tự",
+        "Xâu ký tự",
+        "HSG Tỉnh"
+      ],
+      "timeLimit": "1.0 giây",
+      "memoryLimit": "256 MB",
+      "shortDesc": "Đếm số xâu con liên tiếp độ dài n ≤ 3000 của xâu S (m ≤ 3·10⁶, có ký tự đại diện *) có thể biến thành hoán vị của xâu T.",
+      "statementHtml": "<p>Cho xâu mẫu $T$ độ dài $n$ ($1 \\le n \\le 3000$) chỉ gồm chữ cái tiếng Anh (hoa và thường), và xâu $S$ độ dài $m$ ($n \\le m \\le 3 \\cdot 10^6$) gồm chữ cái tiếng Anh và ký tự đại diện <code>*</code> (mỗi dấu <code>*</code> có thể thay bằng một chữ cái bất kỳ).</p>\n<p>Hãy đếm số vị trí bắt đầu $i$ ($0 \\le i \\le m - n$) sao cho đoạn con liên tiếp độ dài $n$ của $S$ bắt đầu từ $i$ có thể trở thành một <strong>hoán vị</strong> của $T$.</p>",
+      "inputHtml": "<ul>\n<li>Dòng 1 chứa hai số nguyên dương $n, m$ ($1 \\le n \\le 3000$, $n \\le m \\le 3 \\cdot 10^6$).</li>\n<li>Dòng 2 chứa xâu $T$ độ dài $n$.</li>\n<li>Dòng 3 chứa xâu $S$ độ dài $m$.</li>\n</ul>",
+      "outputHtml": "<p>Một số nguyên duy nhất là số đoạn con thỏa mãn.</p>",
+      "subtasksTable": [
+        {
+          "sub": "Subtask 1",
+          "pct": "40%",
+          "limit": "m ≤ 1000, không có *"
+        },
+        {
+          "sub": "Subtask 2",
+          "pct": "40%",
+          "limit": "m ≤ 3·10⁶, không có *"
+        },
+        {
+          "sub": "Subtask 3",
+          "pct": "20%",
+          "limit": "m ≤ 3·10⁶, có ký tự *"
+        }
+      ],
+      "samples": [
+        {
+          "inp": "3 12\naab\nabcnbaabfkjd",
+          "out": "2"
+        },
+        {
+          "inp": "3 4\nabc\na**c",
+          "out": "2"
+        }
+      ],
+      "sampleNoteHtml": "<p>Ví dụ 1: <code>baa</code> và <code>aab</code>. Ví dụ 2: <code>a**</code> (thay thành <code>abc</code>) và <code>**c</code> (thay thành <code>abc</code>) đều hợp lệ ⇒ 2.</p>",
+      "subtaskHints": [
+        "Một cửa sổ độ dài n của S có thể biến thành hoán vị của T khi và chỉ khi với MỌI chữ cái c (trong 52 chữ cái hoa/thường), tần suất của c trong cửa sổ KHÔNG VƯỢT QUÁ tần suất của c trong T (cntS[c] ≤ cntT[c])!",
+        "Thật vậy, vì hai xâu có cùng độ dài n, tổng phần thiếu ∑(cntT[c] - cntS[c]) chắc chắn bằng đúng số ký tự * có trong cửa sổ!",
+        "Dùng cửa sổ trượt cố định kích thước n kết hợp biến đếm over = số chữ cái đang có cntS[c] > cntT[c]. Cập nhật O(1) khi thêm ký tự phải / bớt ký tự trái → tổng độ phức tạp O(m)!"
+      ],
+      "trapNote": "Phân biệt chữ hoa và chữ thường (dùng bảng ASCII 128 hoặc 52 chữ cái), và bỏ qua ký tự * khi cập nhật mảng cntS/over!",
+      "solDigest": "5a483f8d8c1e7b2a",
       "hasCloudCode": true
     },
     "B69_01": {
@@ -8937,6 +9557,376 @@
       "solDigest": "0c8c6851eb329978",
       "hasCloudCode": true
     },
+    "B69_19": {
+      "code": "B69_19",
+      "alias": "MKANQT24",
+      "sourceExam": "Đề HSG Tin học THPT (Lớp 12) tỉnh Quảng Trị 2023–2024 · Câu 1 (MATKHAU - Mật khẩu an toàn)",
+      "lessonNum": 69,
+      "lessonId": "L69",
+      "chapterNum": 8,
+      "chapterId": "CH08",
+      "order": 19,
+      "name": "Mật khẩu an toàn — Đếm xâu con dài ≥ 6 đủ hoa, thường, số",
+      "rating": 1350,
+      "tier": "★★★ Trung bình",
+      "tierClass": "tier-medium",
+      "points": 45,
+      "testCount": 20,
+      "tags": [
+        "Cửa sổ trượt",
+        "Hai con trỏ",
+        "Xâu ký tự",
+        "HSG Tỉnh"
+      ],
+      "timeLimit": "1.0 giây",
+      "memoryLimit": "256 MB",
+      "shortDesc": "Đếm số lượng xâu con liên tiếp của S (|S| ≤ 2·10⁶) có độ dài ≥ 6 và chứa ít nhất 1 chữ hoa, 1 chữ thường, 1 chữ số.",
+      "statementHtml": "<p>Một xâu ký tự được gọi là <strong>mật khẩu an toàn</strong> nếu thỏa mãn cả 4 điều kiện:</p>\n<ul>\n<li>Độ dài tối thiểu bằng $6$;</li>\n<li>Chứa ít nhất một chữ cái in hoa (<code>'A'..'Z'</code>);</li>\n<li>Chứa ít nhất một chữ cái in thường (<code>'a'..'z'</code>);</li>\n<li>Chứa ít nhất một chữ số thập phân (<code>'0'..'9'</code>).</li>\n</ul>\n<p>Cho xâu $S$ ($1 \\le |S| \\le 2 \\cdot 10^6$), hãy đếm số lượng xâu con liên tiếp của $S$ là mật khẩu an toàn.</p>",
+      "inputHtml": "<p>Một dòng duy nhất chứa xâu $S$ gồm các chữ cái và chữ số ($1 \\le |S| \\le 2 \\cdot 10^6$).</p>",
+      "outputHtml": "<p>Một số nguyên duy nhất là số xâu con an toàn.</p>",
+      "subtasksTable": [
+        {
+          "sub": "Subtask 1",
+          "pct": "50%",
+          "limit": "|S| ≤ 500"
+        },
+        {
+          "sub": "Subtask 2",
+          "pct": "30%",
+          "limit": "|S| ≤ 2·10⁴"
+        },
+        {
+          "sub": "Subtask 3",
+          "pct": "20%",
+          "limit": "|S| ≤ 2·10⁶"
+        }
+      ],
+      "samples": [
+        {
+          "inp": "12Aabcde",
+          "out": "5"
+        },
+        {
+          "inp": "Ab12Ab12Ab",
+          "out": "15"
+        }
+      ],
+      "sampleNoteHtml": "<p>Với <code>12Aabcde</code>, 5 xâu con an toàn là: <code>12Aabc</code>, <code>12Aabcd</code>, <code>12Aabcde</code>, <code>2Aabcd</code>, <code>2Aabcde</code>.</p>",
+      "subtaskHints": [
+        "Với mỗi vị trí kết thúc r (từ 0 đến n - 1), lưu lastU, lastL, lastD là vị trí gần nhất ≤ r chứa chữ hoa, chữ thường, chữ số.",
+        "Để đoạn [l, r] vừa dài ≥ 6 vừa chứa đủ 3 loại ký tự, cần: l ≤ r - 5 VÀ l ≤ min(lastU, lastL, lastD).",
+        "Đặt lim = min({r - 5, lastU, lastL, lastD}). Nếu lim ≥ 0 thì có đúng (lim + 1) vị trí bắt đầu l ∈ [0, lim] hợp lệ! Độ phức tạp O(N) sạch tuyệt đối!"
+      ],
+      "trapNote": "Với |S| = 2·10⁶, số lượng xâu con có thể đạt tới ~2·10¹², bắt buộc dùng long long cho biến kết quả!",
+      "solDigest": "5dcc4ef4ae55f846",
+      "hasCloudCode": true
+    },
+    "B69_20": {
+      "code": "B69_20",
+      "alias": "HOACNA26",
+      "sourceExam": "Đề KSCL Đội tuyển HSG Lớp 12 Liên trường THPT Nghệ An 2025–2026 (Đợt 1) · Câu 3 (KHOANGCACH - Ba màu hoa)",
+      "lessonNum": 69,
+      "lessonId": "L69",
+      "chapterNum": 8,
+      "chapterId": "CH08",
+      "order": 20,
+      "name": "Chụp ảnh ba màu hoa — Đoạn tọa độ ngắn nhất chứa đủ 3 màu",
+      "rating": 1300,
+      "tier": "★★★ Trung bình",
+      "tierClass": "tier-medium",
+      "points": 40,
+      "testCount": 20,
+      "tags": [
+        "Cửa sổ trượt",
+        "Hai con trỏ",
+        "Tối ưu O(N)",
+        "HSG Tỉnh"
+      ],
+      "timeLimit": "1.0 giây",
+      "memoryLimit": "256 MB",
+      "shortDesc": "Cho n ≤ 10⁵ học sinh xếp tăng dần theo tọa độ a_i cầm hoa màu 1, 2 hoặc 3. Tìm hiệu tọa độ nhỏ nhất của đoạn chứa đủ 3 màu (hoặc -1).",
+      "statementHtml": "<p>Có $n$ học sinh ($1 \\le n \\le 10^5$) đứng dọc trục $Ox$ tại các tọa độ tăng dần $a_1 &lt; a_2 &lt; \\dots &lt; a_n$ ($1 \\le a_i \\le 10^9$). Học sinh thứ $i$ cầm bó hoa màu $t_i \\in \\{1, 2, 3\\}$.</p>\n<p>Hãy tìm giá trị $a_r - a_l$ nhỏ nhất sao cho đoạn học sinh từ $l$ đến $r$ có mặt <strong>đủ cả 3 màu hoa</strong>. Nếu không thể chụp đủ 3 màu, in ra <code>-1</code>.</p>",
+      "inputHtml": "<ul>\n<li>Dòng 1 chứa số nguyên dương $n$ ($1 \\le n \\le 10^5$).</li>\n<li>$n$ dòng tiếp theo, dòng thứ $i$ chứa tọa độ $a_i$ và màu $t_i \\in \\{1, 2, 3\\}$ ($a_1 &lt; a_2 &lt; \\dots &lt; a_n$).</li>\n</ul>",
+      "outputHtml": "<p>Khoảng cách $a_r - a_l$ nhỏ nhất tìm được, hoặc <code>-1</code>.</p>",
+      "subtasksTable": [
+        {
+          "sub": "Subtask 1",
+          "pct": "40%",
+          "limit": "n ≤ 1000"
+        },
+        {
+          "sub": "Subtask 2",
+          "pct": "30%",
+          "limit": "n ≤ 20 000"
+        },
+        {
+          "sub": "Subtask 3",
+          "pct": "30%",
+          "limit": "n ≤ 10⁵"
+        }
+      ],
+      "samples": [
+        {
+          "inp": "5\n10 1\n12 2\n13 1\n15 3\n17 2",
+          "out": "3"
+        },
+        {
+          "inp": "4\n10 1\n12 2\n13 1\n15 2",
+          "out": "-1"
+        }
+      ],
+      "sampleNoteHtml": "<p>Đoạn từ tọa độ 12 (màu 2) → 13 (màu 1) → 15 (màu 3) chứa đủ cả 3 màu với khoảng cách $15 - 12 = 3$ nhỏ nhất.</p>",
+      "subtaskHints": [
+        "Cách siêu gọn O(N): duyệt từng vị trí i, lưu tọa độ xuất hiện gần nhất last[1], last[2], last[3] của 3 màu.",
+        "Ngay khi cả 3 màu đều đã xuất hiện (last[1], last[2], last[3] khác -1), đoạn ngắn nhất kết thúc tại i phủ đủ 3 màu bắt đầu ở min(last[1], last[2], last[3]), có chiều dài a[i] - min(last[1], last[2], last[3])!"
+      ],
+      "trapNote": "Khởi tạo biến ans = LLONG_MAX; cuối cùng nếu ans == LLONG_MAX thì in -1 (trường hợp thiếu ít nhất 1 màu hoa).",
+      "solDigest": "3baa105258407e57",
+      "hasCloudCode": true
+    },
+    "B69_21": {
+      "code": "B69_21",
+      "alias": "HARVEST27",
+      "sourceExam": "Đề Dự đoán số 2 HSG Tin học THPT (Lớp 12) tỉnh Nghệ An 2026–2027 · Câu 2 (HARVEST - Thu hoạch cam Xã Đoài)",
+      "lessonNum": 69,
+      "lessonId": "L69",
+      "chapterNum": 8,
+      "chapterId": "CH08",
+      "order": 21,
+      "name": "Thu hoạch cam — Đoạn dài ≤ K chứa tối đa M cây có sản lượng lớn nhất",
+      "rating": 1300,
+      "tier": "★★★ Trung bình",
+      "tierClass": "tier-medium",
+      "points": 40,
+      "testCount": 20,
+      "tags": [
+        "Cửa sổ trượt",
+        "Sắp xếp",
+        "Hai con trỏ",
+        "HSG Tỉnh"
+      ],
+      "timeLimit": "1.0 giây",
+      "memoryLimit": "256 MB",
+      "shortDesc": "Cho N ≤ 2·10⁵ cây cam tại tọa độ x_i có a_i quả. Chọn đoạn dài ≤ K chứa ≤ M cây sao cho tổng số quả lớn nhất.",
+      "statementHtml": "<p>Có $N$ cây cam trên trục thẳng, cây thứ $i$ có tọa độ $x_i$ ($0 \\le x_i \\le 10^9$, đôi một khác nhau) và sản lượng $a_i$ ($1 \\le a_i \\le 10^4$). Xe thu hoạch quét trên một đoạn $[L, L + K]$ có độ dài tối đa $K$ và chỉ được chứa <strong>không quá $M$ cây</strong>.</p>\n<p>Hãy tìm tổng sản lượng cam lớn nhất có thể thu hoạch.</p>",
+      "inputHtml": "<ul>\n<li>Dòng 1 chứa ba số nguyên dương $N, K, M$ ($1 \\le M \\le N \\le 2 \\cdot 10^5$, $1 \\le K \\le 10^9$).</li>\n<li>$N$ dòng tiếp theo, mỗi dòng chứa tọa độ $x_i$ và sản lượng $a_i$.</li>\n</ul>",
+      "outputHtml": "<p>Một số nguyên duy nhất là tổng sản lượng cam lớn nhất.</p>",
+      "subtasksTable": [
+        {
+          "sub": "Subtask 1",
+          "pct": "50%",
+          "limit": "N ≤ 2000"
+        },
+        {
+          "sub": "Subtask 2",
+          "pct": "50%",
+          "limit": "N ≤ 2·10⁵"
+        }
+      ],
+      "samples": [
+        {
+          "inp": "5 6 2\n1 5\n3 10\n8 7\n6 2\n12 15",
+          "out": "22"
+        }
+      ],
+      "sampleNoteHtml": "<p>Sau khi sắp xếp tọa độ: $(1,5), (3,10), (6,2), (8,7), (12,15)$. Đoạn $[8, 12]$ dài $4 \\le 6$ chứa 2 cây $\\le M$ cho tổng $7 + 15 = 22$ lớn nhất.</p>",
+      "subtaskHints": [
+        "Sắp xếp các cây theo tọa độ x_i tăng dần.",
+        "Dùng hai con trỏ [l, r]: tăng r từng bước, co l lên chừng nào (x[r] - x[l] > K) HOẶC (r - l + 1 > M). Cập nhật đáp án bằng tổng sản lượng hiện tại của cửa sổ!"
+      ],
+      "trapNote": "Dữ liệu đầu vào x_i KHÔNG được sắp xếp sẵn! Và chú ý phải kiểm tra ĐỒNG THỜI cả hai ràng buộc độ dài ≤ K lẫn số cây ≤ M.",
+      "solDigest": "5cc0e481c824b5cc",
+      "hasCloudCode": true
+    },
+    "B69_22": {
+      "code": "B69_22",
+      "alias": "DENLONGHN25",
+      "sourceExam": "Đề HSG Tin học THPT (Lớp 12) TP. Hà Nội 2024–2025 · Bài III (DENLONG - Đèn lồng)",
+      "lessonNum": 69,
+      "lessonId": "L69",
+      "chapterNum": 8,
+      "chapterId": "CH08",
+      "order": 22,
+      "name": "Đèn lồng phố cổ — Đoạn dài nhất có ≤ K màu sau khi đổi tối đa X đèn",
+      "rating": 1600,
+      "tier": "★★★★★ Khó",
+      "tierClass": "tier-hard",
+      "points": 70,
+      "testCount": 20,
+      "tags": [
+        "Cửa sổ trượt",
+        "Hai con trỏ",
+        "Tần suất",
+        "HSG Tỉnh"
+      ],
+      "timeLimit": "1.0 giây",
+      "memoryLimit": "256 MB",
+      "shortDesc": "Cho N ≤ 10⁵ đèn lồng có màu thuộc 1..9. Tìm đoạn liên tiếp dài nhất để sau khi đổi màu tối đa X đèn, đoạn có ≤ K màu khác nhau.",
+      "statementHtml": "<p>Dọc phố cổ có $N$ chiếc đèn lồng đánh số từ $1$ đến $N$ ($1 \\le N \\le 10^5$), chiếc thứ $i$ mang màu $c_i \\in \\{1, 2, \\dots, 9\\}$.</p>\n<p>Cho $K$ ($1 \\le K \\le 9$) và $X$ ($0 \\le X \\le N$). Bạn được phép thay đổi màu của tối đa $X$ chiếc đèn lồng sang màu bất kỳ. Hãy tìm độ dài lớn nhất của một đoạn đèn lồng liên tiếp sao cho sau khi đổi màu, đoạn đó chứa <strong>không quá $K$ màu phân biệt</strong>.</p>",
+      "inputHtml": "<ul>\n<li>Dòng 1 chứa ba số nguyên $N, K, X$ ($1 \\le N \\le 10^5$, $1 \\le K \\le 9$, $0 \\le X \\le N$).</li>\n<li>Dòng 2 chứa $N$ số nguyên $c_1, \\dots, c_N$ ($1 \\le c_i \\le 9$).</li>\n</ul>",
+      "outputHtml": "<p>Một số nguyên duy nhất là độ dài đoạn đèn lồng dài nhất.</p>",
+      "subtasksTable": [
+        {
+          "sub": "Subtask 1",
+          "pct": "30%",
+          "limit": "N ≤ 500"
+        },
+        {
+          "sub": "Subtask 2",
+          "pct": "30%",
+          "limit": "X = 0 hoặc K = 1"
+        },
+        {
+          "sub": "Subtask 3",
+          "pct": "40%",
+          "limit": "N ≤ 10⁵, 1 ≤ K ≤ 9"
+        }
+      ],
+      "samples": [
+        {
+          "inp": "6 2 2\n1 9 3 2 3 5",
+          "out": "5"
+        },
+        {
+          "inp": "5 1 1\n1 2 1 3 1",
+          "out": "3"
+        }
+      ],
+      "sampleNoteHtml": "<p>Đoạn $[9, 3, 2, 3, 5]$ dài 5 giữ lại 2 màu nhiều nhất là màu 3 (2 đèn) và màu 9 (1 đèn), đổi 2 đèn còn lại ($5 - 3 = 2 \\le X$) ⇒ độ dài 5!</p>",
+      "subtaskHints": [
+        "Trên một đoạn [l, r] có chiều dài len = r - l + 1, số đèn cần đổi ít nhất để còn ≤ K màu chính là: cost(l, r) = len - (tổng K tần suất màu lớn nhất trong đoạn)!",
+        "Khi mở rộng r thêm 1 phần tử, tổng K tần suất lớn nhất tăng tối đa 1 trong khi len tăng 1 → cost(l, r) là hàm ĐƠN ĐIỆU không giảm theo r và không tăng theo l!",
+        "Dùng hai con trỏ [l, r] kết hợp mảng đếm freq[1..9]: ở mỗi bước chỉ cần sắp xếp bản sao 9 số tần suất để lấy tổng K số lớn nhất → tổng độ phức tạp O(N · 9 log 9) chạy tức thì!"
+      ],
+      "trapNote": "Chú ý trường hợp X = 0 vẫn hoạt động chính xác 100% vì cost = 0 ⇔ số màu phân biệt trong cửa sổ ≤ K!",
+      "solDigest": "2d50263c99577b07",
+      "hasCloudCode": true
+    },
+    "B69_23": {
+      "code": "B69_23",
+      "alias": "GCDSEQQN26",
+      "sourceExam": "Đề HSG Tin học THPT Cấp tỉnh Quảng Ngãi 2025–2026 · Bài 4 (BAI4 - Dãy con liên tiếp có GCD > 1)",
+      "lessonNum": 69,
+      "lessonId": "L69",
+      "chapterNum": 8,
+      "chapterId": "CH08",
+      "order": 23,
+      "name": "Đoạn con liên tiếp dài nhất cùng chia hết cho d > 1 (Hàng đợi GCD hai ngăn xếp)",
+      "rating": 1750,
+      "tier": "★★★★★ Khó",
+      "tierClass": "tier-hard",
+      "points": 85,
+      "testCount": 20,
+      "tags": [
+        "Hai con trỏ",
+        "Hàng đợi hai ngăn xếp",
+        "UCLN",
+        "HSG Tỉnh"
+      ],
+      "timeLimit": "1.0 giây",
+      "memoryLimit": "256 MB",
+      "shortDesc": "Với mỗi test, tìm độ dài đoạn con liên tiếp dài nhất của dãy n số nguyên (|a_i| ≤ 10⁶, ∑ n ≤ 10⁶) có ước chung lớn nhất khác 1.",
+      "statementHtml": "<p>Cho $T$ bộ dữ liệu ($1 \\le T \\le 10^4$, tổng $\\sum n \\le 10^6$). Mỗi bộ gồm dãy $n$ số nguyên $a_1, a_2, \\dots, a_n$ ($|a_i| \\le 10^6$).</p>\n<p>Hãy tìm độ dài <strong>đoạn con liên tiếp dài nhất</strong> sao cho tồn tại một số nguyên $d &gt; 1$ là ước chung của mọi phần tử trong đoạn (tức $\\gcd(|a_l|, \\dots, |a_r|) \\ne 1$). In $0$ nếu không tồn tại.</p>",
+      "inputHtml": "<ul>\n<li>Dòng 1 chứa số bộ dữ liệu $T$ ($1 \\le T \\le 10^4$).</li>\n<li>Mỗi bộ gồm dòng 1 chứa $n$, dòng 2 chứa $n$ số nguyên $a_1, \\dots, a_n$ ($|a_i| \\le 10^6$, $\\sum n \\le 10^6$).</li>\n</ul>",
+      "outputHtml": "<p>Gồm $T$ dòng, mỗi dòng ghi độ dài đoạn dài nhất tìm được.</p>",
+      "subtasksTable": [
+        {
+          "sub": "Subtask 1",
+          "pct": "40%",
+          "limit": "T ≤ 100, n ≤ 100"
+        },
+        {
+          "sub": "Subtask 2",
+          "pct": "30%",
+          "limit": "∑ n ≤ 10⁵"
+        },
+        {
+          "sub": "Subtask 3",
+          "pct": "30%",
+          "limit": "∑ n ≤ 10⁶"
+        }
+      ],
+      "samples": [
+        {
+          "inp": "5\n3\n1 2 3\n8\n2 6 12 15 27 1 81 5\n6\n2 4 6 8 10 12\n12\n4 5 7 9 4 5 7 9 4 5 7 9\n3\n1 1 1",
+          "out": "1\n4\n6\n1\n0"
+        }
+      ],
+      "sampleNoteHtml": "<p>Test 2: đoạn $[6, 12, 15, 27]$ cùng chia hết cho $3$ có độ dài 4. Test 5 toàn số 1 nên không có $d &gt; 1$ nào (đáp án $0$).</p>",
+      "subtaskHints": [
+        "Tính chất đơn điệu: khi mở rộng đoạn [l, r], gcd(a_l .. a_r) chỉ có thể GIẢM hoặc giữ nguyên, nên nếu [l, r] có gcd == 1 thì mọi đoạn dài hơn chứa nó cũng có gcd == 1!",
+        "Dùng kỹ thuật Hàng đợi hai ngăn xếp (Two-Stack Queue) cho phép toán kết hợp GCD: ngăn xếp phải lưu hậu tố GCD của các phần tử mới đẩy vào, ngăn xếp trái lưu tiền tố GCD khi rút l++!",
+        "Mỗi phần tử được đẩy vào và chuyển giữa 2 ngăn xếp ĐÚNG MỘT LẦN → tổng độ phức tạp tuyến tính O(n log V) xử lý ngon cả số 0 lẫn số âm (gcd(0, 0) = 0 ≠ 1 vẫn hợp lệ)!"
+      ],
+      "trapNote": "Chú ý lấy trị tuyệt đối abs(a[i]) trước khi tính gcd, và kiểm tra điều kiện hợp lệ là g != 1 (bởi vì số 0 chia hết cho mọi d > 1, còn gcd(0, 0) = 0 vẫn hợp lệ!).",
+      "solDigest": "06044a4ec13abeaa",
+      "hasCloudCode": true
+    },
+    "B69_24": {
+      "code": "B69_24",
+      "alias": "DADANGHN26",
+      "sourceExam": "Đề HSG Tin học THPT (Lớp 12 · Bảng A) TP. Hà Nội 2025–2026 · Bài 3 (DADANG - Chuỗi đa dạng)",
+      "lessonNum": 69,
+      "lessonId": "L69",
+      "chapterNum": 8,
+      "chapterId": "CH08",
+      "order": 24,
+      "name": "Chuỗi đa dạng ngắn nhất sau tối đa 1 lần đổi ký tự (Cửa sổ trượt)",
+      "rating": 1600,
+      "tier": "★★★★★ Khó",
+      "tierClass": "tier-hard",
+      "points": 70,
+      "testCount": 20,
+      "tags": [
+        "Cửa sổ trượt",
+        "Hai con trỏ",
+        "Tần suất ký tự",
+        "HSG Tỉnh"
+      ],
+      "timeLimit": "1.0 giây",
+      "memoryLimit": "256 MB",
+      "shortDesc": "Tìm xâu con liên tiếp ngắn nhất của S (|S| ≤ 10⁵) sao cho sau khi đổi tối đa 1 ký tự, tồn tại ≥ K ký tự phân biệt mỗi ký tự xuất hiện ≥ X lần.",
+      "statementHtml": "<p>Cho hai số nguyên dương $K, X$ ($1 \\le K \\le 26$, $1 \\le X \\le 10^5$) và xâu $S$ gồm các chữ cái tiếng Anh in thường ($1 \\le |S| \\le 10^5$). Một xâu được gọi là <strong>chuỗi đa dạng</strong> nếu tồn tại ít nhất $K$ chữ cái phân biệt mà mỗi chữ cái xuất hiện ít nhất $X$ lần.</p>\n<p>Bạn được phép thực hiện <strong>tối đa 1 thao tác</strong> thay đổi một ký tự bất kỳ trong $S$ thành một chữ cái thường khác. Hãy tìm độ dài <strong>ngắn nhất</strong> của một xâu con liên tiếp của $S$ có thể trở thành chuỗi đa dạng (in <code>-1</code> nếu không tồn tại).</p>",
+      "inputHtml": "<ul>\n<li>Dòng 1 chứa hai số nguyên dương $K, X$ ($1 \\le K \\le 26$, $1 \\le X \\le 10^5$).</li>\n<li>Dòng 2 chứa xâu $S$ gồm các chữ cái in thường ($1 \\le |S| \\le 10^5$).</li>\n</ul>",
+      "outputHtml": "<p>Độ dài ngắn nhất tìm được, hoặc <code>-1</code>.</p>",
+      "subtasksTable": [
+        {
+          "sub": "Subtask 1",
+          "pct": "40%",
+          "limit": "|S| ≤ 500"
+        },
+        {
+          "sub": "Subtask 2",
+          "pct": "30%",
+          "limit": "|S| ≤ 5000"
+        },
+        {
+          "sub": "Subtask 3",
+          "pct": "30%",
+          "limit": "|S| ≤ 10⁵"
+        }
+      ],
+      "samples": [
+        {
+          "inp": "3 2\naabcabdc",
+          "out": "6"
+        },
+        {
+          "inp": "2 3\nabab",
+          "out": "-1"
+        }
+      ],
+      "sampleNoteHtml": "<p>Với $K=3, X=2$ và <code>aabcabdc</code>: đoạn <code>aabcab</code> dài 6 có $a:3, b:2, c:1$, chỉ cần đổi 1 chữ <code>a</code> thừa thành <code>c</code> được <code>cabcab</code> đủ 3 chữ mỗi chữ 2 lần ⇒ độ dài $6$!</p>",
+      "subtaskHints": [
+        "Xét một đoạn con [l, r] có độ dài len = r - l + 1. Để có thể biến thành chuỗi đa dạng bằng tối đa 1 phép đổi ký tự, điều kiện CẦN VÀ ĐỦ là:",
+        "1) len ≥ K · X (phải có đủ chỗ cho K chữ cái × X lần, nên luôn có ít nhất 1 ký tự thừa để biến đổi nếu còn thiếu 1!);",
+        "2) Gọi topK là K tần suất lớn nhất trong 26 chữ cái của đoạn [l, r]: tổng lượng thiếu need = ∑_{i=1}^{K} max(0, X - topK[i]) ≤ 1!",
+        "Cả hai điều kiện đều ĐƠN ĐIỆU khi mở rộng r / co l → dùng Hai con trỏ [l, r] kiểm tra O(26 log 26) mỗi bước (hoặc duy trì 2 bộ đếm geX và eqXm1 trong O(1)!) → tổng O(|S|)!"
+      ],
+      "trapNote": "Kiểm tra cả hai điều kiện len >= K * X VÀ (geX >= K || (geX == K - 1 && (eqXm1 >= 1 || X == 1)))! Chú ý khi X = 1, chữ cái chưa xuất hiện cũng đạt X - 1 = 0 nên với mọi đoạn dài ≥ K có geX == K - 1 đều đổi 1 chữ thừa thành chữ mới được!",
+      "solDigest": "d42e9bc0df55b06e",
+      "hasCloudCode": true
+    },
     "B70_01": {
       "code": "B70_01",
       "lessonNum": 70,
@@ -9911,6 +10901,70 @@
       ],
       "trapNote": "Đổi góc nhìn từ 'tổng tiền ít nhất' sang 'tổng tiền ĐƯỢC GIẢM nhiều nhất' làm công thức DP siêu ngắn gọn và không bao giờ nhầm cộng dồn!",
       "solDigest": "0e5dabbc00681929",
+      "hasCloudCode": true
+    },
+    "B70_17": {
+      "code": "B70_17",
+      "alias": "XOASOBN26",
+      "sourceExam": "Đề HSG Tin học THPT (Lớp 12) tỉnh Bắc Ninh 2025–2026 · Bài 2 (XOASO - Xóa số tối thiểu |M| + |m|)",
+      "lessonNum": 70,
+      "lessonId": "L70",
+      "chapterNum": 8,
+      "chapterId": "CH08",
+      "order": 17,
+      "name": "Xóa K số tối thiểu hóa tổng biên độ cực đại và khoảng cách nhỏ nhất",
+      "rating": 1700,
+      "tier": "★★★★★ Khó",
+      "tierClass": "tier-hard",
+      "points": 80,
+      "testCount": 20,
+      "tags": [
+        "Deque đơn điệu",
+        "Sắp xếp",
+        "Cửa sổ trượt",
+        "HSG Tỉnh"
+      ],
+      "timeLimit": "1.0 giây",
+      "memoryLimit": "256 MB",
+      "shortDesc": "Xóa K phần tử từ N ≤ 10⁶ số (|A_i| ≤ 5·10⁶) để tối thiểu hóa M + m (M là hiệu lớn nhất, m là hiệu không âm nhỏ nhất của hai phần tử còn lại).",
+      "statementHtml": "<p>Cho dãy $N$ số nguyên $A_1, A_2, \\dots, A_N$ ($2 \\le N - K$, $N \\le 10^6$, $|A_i| \\le 5 \\cdot 10^6$). Cần xóa đi đúng $K$ phần tử sao cho trên $L = N - K$ phần tử còn lại, gọi:</p>\n<ul>\n<li>$M = \\max_{u \\ne v} |x_u - x_v|$ (độ chênh lệch lớn nhất giữa hai phần tử còn lại);</li>\n<li>$m = \\min_{u \\ne v} |x_u - x_v|$ (độ chênh lệch nhỏ nhất giữa hai phần tử còn lại).</li>\n</ul>\n<p>Hãy tìm giá trị nhỏ nhất có thể của biểu thức $M + m$.</p>",
+      "inputHtml": "<ul>\n<li>Dòng 1 chứa hai số nguyên $N, K$ ($0 \\le K \\le N - 2$, $N \\le 10^6$).</li>\n<li>Dòng 2 chứa $N$ số nguyên $A_1, \\dots, A_N$ ($|A_i| \\le 5 \\cdot 10^6$).</li>\n</ul>",
+      "outputHtml": "<p>Một số nguyên duy nhất là giá trị nhỏ nhất của $M + m$.</p>",
+      "subtasksTable": [
+        {
+          "sub": "Subtask 1",
+          "pct": "40%",
+          "limit": "N ≤ 1000"
+        },
+        {
+          "sub": "Subtask 2",
+          "pct": "30%",
+          "limit": "N ≤ 10⁵"
+        },
+        {
+          "sub": "Subtask 3",
+          "pct": "30%",
+          "limit": "N ≤ 10⁶"
+        }
+      ],
+      "samples": [
+        {
+          "inp": "5 2\n-3 -2 3 8 6",
+          "out": "7"
+        },
+        {
+          "inp": "6 2\n-5 8 10 1 13 -1",
+          "out": "13"
+        }
+      ],
+      "sampleNoteHtml": "<p>Ví dụ 1: sắp xếp $[-3, -2, 3, 6, 8]$, giữ $L = 3$ phần tử $[3, 6, 8]$ cho $M = 5, m = 2 \\Rightarrow M + m = 7$ (hoặc $[-3, -2, 3]$ cho $6 + 1 = 7$). Ví dụ 2: giữ $[-1, 1, 8, 10]$ cho $M = 11, m = 2 \\Rightarrow 13$.</p>",
+      "subtaskHints": [
+        "Sắp xếp mảng A tăng dần! Chứng minh đổi chỗ cho thấy tập L = N - K phần tử còn lại tối ưu LUÔN tạo thành một ĐOẠN LIÊN TIẾP A[i .. i + L - 1] trong mảng đã sắp xếp!",
+        "Thật vậy, nếu tồn tại phần tử bị bỏ nằm giữa min và max của tập giữ lại, ta luôn có thể thay một đầu mút bằng phần tử đó mà không phá cặp đạt m và làm giảm M.",
+        "Trên mỗi cửa sổ [i, i + L - 1]: M = A[i + L - 1] - A[i], còn m = min_{i ≤ j ≤ i + L - 2} (A[j + 1] - A[j]). Dùng Deque đơn điệu trượt cửa sổ kích thước (L - 1) trên mảng hiệu kề d[j] = A[j + 1] - A[j] để đạt O(N log N)!"
+      ],
+      "trapNote": "Dùng kiểu long long vì hiệu hai phần tử có thể tới 10⁷ và tổng M + m tới 2·10⁷. Đặc biệt kiểm tra trường hợp L = 2 (cửa sổ hiệu kề có đúng 1 phần tử).",
+      "solDigest": "7dd155671e2c6fad",
       "hasCloudCode": true
     },
     "B71_01": {

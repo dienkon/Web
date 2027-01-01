@@ -744,6 +744,187 @@
       "solDigest": "337d0c0a25aeb4a8",
       "hasCloudCode": true
     },
+    "B30_13": {
+      "code": "B30_13",
+      "alias": "GIAXAUQT24",
+      "sourceExam": "Đề HSG Tin học THPT (Lớp 12) tỉnh Quảng Trị 2023–2024 · Câu 3 (GIAXAU - Giá trị của xâu)",
+      "lessonNum": 30,
+      "lessonId": "L30",
+      "chapterNum": 4,
+      "chapterId": "CH04",
+      "order": 13,
+      "name": "Giá trị của xâu — Tổng trọng số i²·v(s_i) trên mọi xâu con",
+      "rating": 1450,
+      "tier": "★★★★ Khá",
+      "tierClass": "tier-good",
+      "points": 55,
+      "testCount": 20,
+      "tags": [
+        "Đếm đóng góp",
+        "Tổng bình phương",
+        "Modulo",
+        "HSG Tỉnh"
+      ],
+      "timeLimit": "1.0 giây",
+      "memoryLimit": "256 MB",
+      "shortDesc": "Giá trị xâu s là ∑ i²·v(s_i) (a=1..z=26). Tính tổng giá trị tất cả xâu con liên tiếp của t (|t| ≤ 2·10⁵) mod 10⁹ + 7.",
+      "statementHtml": "<p>Giá trị của một xâu $s$ chỉ gồm các chữ cái tiếng Anh in thường được định nghĩa bằng:</p>\n<p style=\"text-align:center;\">$$\\text{Val}(s) = \\sum_{i=1}^{|s|} i^2 \\cdot v_{s_i}$$</p>\n<p>trong đó $v_{s_i} \\in \\{1, 2, \\dots, 26\\}$ là thứ tự của chữ cái $s_i$ trong bảng chữ cái (<code>a</code> = 1, <code>b</code> = 2, ..., <code>z</code> = 26).</p>\n<p>Cho xâu $t$ có độ dài $n \\le 2 \\cdot 10^5$. Hãy tính tổng giá trị của <strong>tất cả các xâu con liên tiếp</strong> của $t$, chia lấy dư cho $10^9 + 7$.</p>",
+      "inputHtml": "<p>Một dòng duy nhất chứa xâu $t$ gồm các chữ cái in thường ($1 \\le |t| \\le 2 \\cdot 10^5$).</p>",
+      "outputHtml": "<p>Một số nguyên duy nhất là tổng giá trị mọi xâu con của $t$ modulo $10^9 + 7$.</p>",
+      "subtasksTable": [
+        {
+          "sub": "Subtask 1",
+          "pct": "40%",
+          "limit": "|t| ≤ 500"
+        },
+        {
+          "sub": "Subtask 2",
+          "pct": "30%",
+          "limit": "|t| ≤ 5000"
+        },
+        {
+          "sub": "Subtask 3",
+          "pct": "30%",
+          "limit": "|t| ≤ 2·10⁵"
+        }
+      ],
+      "samples": [
+        {
+          "inp": "abc",
+          "out": "65"
+        },
+        {
+          "inp": "abca",
+          "out": "148"
+        }
+      ],
+      "sampleNoteHtml": "<p>Với <code>abc</code>: <code>a</code>=1, <code>b</code>=2, <code>c</code>=3, <code>ab</code>=1+8=9, <code>bc</code>=2+12=14, <code>abc</code>=1+8+27=36; tổng bằng $1+2+3+9+14+36 = 65$.</p>",
+      "subtaskHints": [
+        "Kỹ thuật tách đóng góp theo từng vị trí p (1 ≤ p ≤ n) của xâu t!",
+        "Ký tự t_p nằm ở vị trí thứ i (1 ≤ i ≤ p) trong xâu con bắt đầu tại (p - i + 1) và kết thúc tại r ∈ [p, n] — tức có đúng (n - p + 1) xâu con như vậy!",
+        "Do đó tổng đóng góp của t_p là v(t_p) · (n - p + 1) · (1² + 2² + ... + p²), tính tích lũy sumSq = (sumSq + p²) mod M trong O(1) mỗi bước → tổng độ phức tạp O(N)!"
+      ],
+      "trapNote": "Dùng vòng cộng dồn sumSq = (sumSq + p * p) % MOD sẽ gọn và tránh nhầm lẫn nghịch đảo modulo của 6.",
+      "solDigest": "d76a58bdd00c3ff0",
+      "hasCloudCode": true
+    },
+    "B30_14": {
+      "code": "B30_14",
+      "alias": "XAUCONLD26",
+      "sourceExam": "Đề HSG Tin học THPT Cấp tỉnh Lâm Đồng 2025–2026 · Bài 1 (XAUCON - Xâu con đặc biệt)",
+      "lessonNum": 30,
+      "lessonId": "L30",
+      "chapterNum": 4,
+      "chapterId": "CH04",
+      "order": 14,
+      "name": "Xâu con đặc biệt — Đầu nguyên âm cuối phụ âm hoặc ngược lại",
+      "rating": 1050,
+      "tier": "★★ Cơ bản",
+      "tierClass": "tier-basic",
+      "points": 23,
+      "testCount": 20,
+      "tags": [
+        "Quy tắc nhân",
+        "Xâu ký tự",
+        "Đếm nhanh O(N)",
+        "HSG Tỉnh"
+      ],
+      "timeLimit": "1.0 giây",
+      "memoryLimit": "256 MB",
+      "shortDesc": "Đếm số lượng xâu con liên tiếp của S (|S| ≤ 5·10⁵) bắt đầu bằng nguyên âm và kết thúc bằng phụ âm, hoặc ngược lại.",
+      "statementHtml": "<p>Cho xâu $S$ chỉ gồm các chữ cái tiếng Anh in thường (<code>a..z</code>) có độ dài không quá $5 \\cdot 10^5$. Năm nguyên âm là <code>a, e, i, o, u</code>; 21 chữ cái còn lại là phụ âm.</p>\n<p>Một xâu con liên tiếp của $S$ gọi là <em>đặc biệt</em> nếu ký tự đầu là nguyên âm và ký tự cuối là phụ âm, <strong>hoặc</strong> ký tự đầu là phụ âm và ký tự cuối là nguyên âm. Hãy đếm số xâu con đặc biệt của $S$.</p>",
+      "inputHtml": "<p>Một dòng duy nhất chứa xâu $S$ ($1 \\le |S| \\le 5 \\cdot 10^5$).</p>",
+      "outputHtml": "<p>Một số nguyên duy nhất là số lượng xâu con đặc biệt.</p>",
+      "subtasksTable": [
+        {
+          "sub": "Subtask 1",
+          "pct": "50%",
+          "limit": "|S| ≤ 1000"
+        },
+        {
+          "sub": "Subtask 2",
+          "pct": "50%",
+          "limit": "|S| ≤ 5·10⁵"
+        }
+      ],
+      "samples": [
+        {
+          "inp": "abco",
+          "out": "4"
+        },
+        {
+          "inp": "aeiou",
+          "out": "0"
+        }
+      ],
+      "sampleNoteHtml": "<p>Với <code>abco</code>: 4 xâu con đặc biệt là <code>ab</code>, <code>abc</code>, <code>bco</code>, <code>co</code> — đúng bằng $(\\text{số nguyên âm}) \\times (\\text{số phụ âm}) = 2 \\times 2 = 4$!</p>",
+      "subtaskHints": [
+        "Mỗi cặp vị trí bất kỳ gồm 1 nguyên âm (chỉ số i) và 1 phụ âm (chỉ số j) đều xác định DUY NHẤT một xâu con liên tiếp [min(i, j), max(i, j)] thỏa mãn đầu và cuối khác loại!",
+        "Do đó đáp án đơn giản bằng cntVowel × cntConsonant (nhớ dùng kiểu long long vì tích có thể tới 6.25·10¹⁰)!"
+      ],
+      "trapNote": "Dùng kiểu long long cho phép nhân cntV * cntC; với |S| = 5·10⁵ kiểu int 32-bit sẽ tràn ngay lập tức!",
+      "solDigest": "cd4eed72d969f31c",
+      "hasCloudCode": true
+    },
+    "B30_15": {
+      "code": "B30_15",
+      "alias": "CAPCHANTQ26",
+      "sourceExam": "Đề HSG Tin học THPT (Lớp 12) tỉnh Tuyên Quang 2025–2026 · Bài 1 (CAPCHAN - Cặp số có tích chẵn)",
+      "lessonNum": 30,
+      "lessonId": "L30",
+      "chapterNum": 4,
+      "chapterId": "CH04",
+      "order": 15,
+      "name": "Đếm số cặp phần tử có tích là số chẵn (Đếm bù)",
+      "rating": 1000,
+      "tier": "★★ Cơ bản",
+      "tierClass": "tier-basic",
+      "points": 20,
+      "testCount": 20,
+      "tags": [
+        "Đếm bù",
+        "Tổ hợp cơ bản",
+        "Chẵn lẻ",
+        "HSG Tỉnh"
+      ],
+      "timeLimit": "1.0 giây",
+      "memoryLimit": "256 MB",
+      "shortDesc": "Cho n ≤ 10⁶ số nguyên không âm a_i ≤ 10¹⁸. Đếm số cặp chỉ số (i < j) có tích a_i · a_j là số chẵn.",
+      "statementHtml": "<p>Cho dãy $n$ số nguyên không âm $a_1, a_2, \\dots, a_n$ ($2 \\le n \\le 10^6$, $0 \\le a_i \\le 10^{18}$). Hãy đếm số cặp chỉ số $(i, j)$ ($1 \\le i &lt; j \\le n$) sao cho tích $a_i \\times a_j$ là một <strong>số chẵn</strong>.</p>",
+      "inputHtml": "<ul>\n<li>Dòng 1 chứa số nguyên dương $n$ ($2 \\le n \\le 10^6$).</li>\n<li>Dòng 2 chứa $n$ số nguyên không âm $a_1, \\dots, a_n$ ($0 \\le a_i \\le 10^{18}$).</li>\n</ul>",
+      "outputHtml": "<p>Một số nguyên duy nhất là số cặp thỏa mãn.</p>",
+      "subtasksTable": [
+        {
+          "sub": "Subtask 1",
+          "pct": "40%",
+          "limit": "n ≤ 10³"
+        },
+        {
+          "sub": "Subtask 2",
+          "pct": "30%",
+          "limit": "Mọi a_i đều chẵn"
+        },
+        {
+          "sub": "Subtask 3",
+          "pct": "30%",
+          "limit": "n ≤ 10⁶, a_i ≤ 10¹⁸"
+        }
+      ],
+      "samples": [
+        {
+          "inp": "5\n1 6 6 13 8",
+          "out": "9"
+        }
+      ],
+      "sampleNoteHtml": "<p>Có $\\binom{5}{2} = 10$ cặp tất cả; chỉ có đúng 1 cặp lẻ-lẻ là $(1, 13)$ ⇒ còn $10 - 1 = 9$ cặp tích chẵn.</p>",
+      "subtaskHints": [
+        "Tích hai số là chẵn khi và chỉ khi KHÔNG PHẢI cả hai cùng lẻ!",
+        "Đếm số lượng phần tử lẻ (odd), kết quả bằng n·(n - 1)/2 - odd·(odd - 1)/2 (dùng long long!)."
+      ],
+      "trapNote": "Số 0 là số chẵn! Và nhớ đọc a_i bằng long long vì a_i ≤ 10¹⁸.",
+      "solDigest": "7777741b6d3462de",
+      "hasCloudCode": true
+    },
     "B31_01": {
       "code": "B31_01",
       "lessonNum": 31,
@@ -2029,6 +2210,66 @@
       "solDigest": "e85abd215112dc34",
       "hasCloudCode": true
     },
+    "B32_13": {
+      "code": "B32_13",
+      "alias": "ROBOTHP25",
+      "sourceExam": "Đề HSG Tin học THPT TP. Hải Phòng 2024–2025 · Bài 4 (BAI4 - Đường đi Robot trên ma trận)",
+      "lessonNum": 32,
+      "lessonId": "L32",
+      "chapterNum": 4,
+      "chapterId": "CH04",
+      "order": 13,
+      "name": "Đếm đường đi Robot từ ô (u, v) về góc (n, n) (Q truy vấn)",
+      "rating": 1200,
+      "tier": "★★★ Trung bình",
+      "tierClass": "tier-medium",
+      "points": 33,
+      "testCount": 20,
+      "tags": [
+        "Tổ hợp modulo",
+        "Giai thừa",
+        "Lưới",
+        "HSG Tỉnh"
+      ],
+      "timeLimit": "1.0 giây",
+      "memoryLimit": "256 MB",
+      "shortDesc": "Trả lời q truy vấn đếm số đường đi của robot từ ô (u, v) đến (n, n) chỉ đi xuống hoặc sang phải, lấy dư cho 10⁹ + 7.",
+      "statementHtml": "<p>Cho ma trận vuông kích thước $n \\times n$ ($2 \\le n \\le 10^5$). Một robot đang đứng tại ô $(u, v)$ muốn di chuyển về ô góc dưới phải $(n, n)$, mỗi bước chỉ được đi <strong>xuống dưới</strong> một ô hoặc <strong>sang phải</strong> một ô.</p>\n<p>Hãy trả lời $q$ truy vấn ($1 \\le q \\le 10^5$), mỗi truy vấn cho tọa độ $(u, v)$, in ra số đường đi khác nhau của robot về $(n, n)$ sau khi lấy dư cho $10^9 + 7$.</p>",
+      "inputHtml": "<ul>\n<li>Dòng 1 chứa hai số nguyên dương $n, q$ ($2 \\le n \\le 10^5$, $1 \\le q \\le 10^5$).</li>\n<li>$q$ dòng tiếp theo, mỗi dòng ghi hai số nguyên $u, v$ ($1 \\le u, v \\le n$).</li>\n</ul>",
+      "outputHtml": "<p>Gồm $q$ dòng, dòng thứ $i$ là số cách di chuyển tương ứng modulo $10^9 + 7$.</p>",
+      "subtasksTable": [
+        {
+          "sub": "Subtask 1",
+          "pct": "30%",
+          "limit": "n ≤ 100, q ≤ 100"
+        },
+        {
+          "sub": "Subtask 2",
+          "pct": "40%",
+          "limit": "n ≤ 1000, q ≤ 1000"
+        },
+        {
+          "sub": "Subtask 3",
+          "pct": "30%",
+          "limit": "n, q ≤ 10⁵"
+        }
+      ],
+      "samples": [
+        {
+          "inp": "5 3\n4 4\n4 2\n5 5",
+          "out": "2\n4\n1"
+        }
+      ],
+      "sampleNoteHtml": "<p>Từ $(4, 4)$ về $(5, 5)$ cần $1$ bước xuống và $1$ bước phải: $\\binom{2}{1} = 2$. Từ $(4, 2)$ về $(5, 5)$ cần $1$ xuống, $3$ phải: $\\binom{4}{1} = 4$. Từ $(5, 5)$ có $\\binom{0}{0} = 1$.</p>",
+      "subtaskHints": [
+        "Để đi từ (u, v) tới (n, n), robot cần đúng dr = n - u bước xuống và dc = n - v bước sang phải.",
+        "Số cách xếp dr bước xuống trong tổng số dr + dc bước chính là tổ hợp C(dr + dc, dr) mod (10⁹ + 7).",
+        "Tiền xử lý giai thừa fact[0..2n] và nghịch đảo modulo invFact[0..2n] bằng định lý Fermat nhỏ để trả lời mỗi truy vấn trong O(1)!"
+      ],
+      "trapNote": "Mảng giai thừa phải cấp phát đến ít nhất 2·n (vì dr + dc tối đa bằng 2n - 2). Chú ý nhân lấy dư bằng long long ở mỗi bước.",
+      "solDigest": "3405066b5c467a13",
+      "hasCloudCode": true
+    },
     "B33_01": {
       "code": "B33_01",
       "lessonNum": 33,
@@ -2646,6 +2887,134 @@
       ],
       "trapNote": "Khi TẮT một phần tử $a_x$, phải giảm `cnt[d]` TRƯỚC rồi mới trừ số cặp nguyên tố cùng nhau với $a_x$ (để tránh tính nhầm cặp $(x, x)$ khi $a_x = 1$!).",
       "solDigest": "e12383942b1713ea",
+      "hasCloudCode": true
+    },
+    "B33_11": {
+      "code": "B33_11",
+      "alias": "CHIAHETQT24",
+      "sourceExam": "Đề HSG Tin học THPT (Lớp 12) tỉnh Quảng Trị 2023–2024 · Câu 2 (CHIAHET - Đếm số chia hết)",
+      "lessonNum": 33,
+      "lessonId": "L33",
+      "chapterNum": 4,
+      "chapterId": "CH04",
+      "order": 11,
+      "name": "Đếm số ≤ K chia hết cho ít nhất một số trong m số (Bao hàm - Loại trừ)",
+      "rating": 1450,
+      "tier": "★★★★ Khá",
+      "tierClass": "tier-good",
+      "points": 55,
+      "testCount": 20,
+      "tags": [
+        "Bao hàm loại trừ",
+        "Bitmask",
+        "BCNN",
+        "HSG Tỉnh"
+      ],
+      "timeLimit": "1.0 giây",
+      "memoryLimit": "256 MB",
+      "shortDesc": "Đếm số nguyên dương không quá K ≤ 10⁹ chia hết cho ít nhất một trong m ≤ 15 số nguyên dương a_1..a_m.",
+      "statementHtml": "<p>Cho số nguyên dương $K$ ($1 \\le K \\le 10^9$) và $m$ số nguyên dương $a_1, a_2, \\dots, a_m$ ($1 \\le m \\le 15$, $1 \\le a_i \\le 10^9$).</p>\n<p>Hãy đếm xem có bao nhiêu số nguyên dương không vượt quá $K$ chia hết cho <strong>ít nhất một</strong> số $a_i$ ($1 \\le i \\le m$).</p>",
+      "inputHtml": "<ul>\n<li>Dòng 1 chứa hai số nguyên dương $K$ và $m$ ($1 \\le K \\le 10^9$, $1 \\le m \\le 15$).</li>\n<li>Dòng 2 chứa $m$ số nguyên dương $a_1, a_2, \\dots, a_m$ ($1 \\le a_i \\le 10^9$).</li>\n</ul>",
+      "outputHtml": "<p>Một số nguyên duy nhất là số lượng số chia hết tìm được.</p>",
+      "subtasksTable": [
+        {
+          "sub": "Subtask 1",
+          "pct": "30%",
+          "limit": "K ≤ 10⁶, m ≤ 2"
+        },
+        {
+          "sub": "Subtask 2",
+          "pct": "30%",
+          "limit": "K ≤ 10⁶, 3 ≤ m ≤ 15"
+        },
+        {
+          "sub": "Subtask 3",
+          "pct": "40%",
+          "limit": "K ≤ 10⁹, m ≤ 15"
+        }
+      ],
+      "samples": [
+        {
+          "inp": "10 2\n2 3",
+          "out": "7"
+        },
+        {
+          "inp": "100 3\n2 3 7",
+          "out": "72"
+        }
+      ],
+      "sampleNoteHtml": "<p>Với $K = 10$ và $\\{2, 3\\}$: $\\lfloor 10/2 \\rfloor + \\lfloor 10/3 \\rfloor - \\lfloor 10/6 \\rfloor = 5 + 3 - 1 = 7$.</p>",
+      "subtaskHints": [
+        "Áp dụng nguyên lý Bao hàm - Loại trừ trên 2^m - 1 tập con khác rỗng của {a_1, ..., a_m}.",
+        "Với mỗi tập con S, tính BCNN L = lcm(S). Nếu số phần tử |S| lẻ thì cộng ⌊K / L⌋, nếu chẵn thì trừ ⌊K / L⌋.",
+        "Để tránh tràn số 64-bit khi tính BCNN: khi nhân (L / gcd(L, a_i)) * a_i, kiểm tra bằng __int128 hoặc so sánh L / gcd(L, a_i) > K / a_i — nếu vượt quá K thì dừng ngay tập con đó (vì ⌊K / L⌋ = 0)!"
+      ],
+      "trapNote": "Bẫy chí mạng: tính lcm = L * a_i / gcd(L, a_i) sẽ bị TRÀN SỐ khi m = 15 và a_i ≈ 10⁹! Phải chia trước rồi kiểm tra vượt K bằng phép so sánh an toàn.",
+      "solDigest": "225b1ca5779c969a",
+      "hasCloudCode": true
+    },
+    "B33_12": {
+      "code": "B33_12",
+      "alias": "TEMSO27",
+      "sourceExam": "Bộ 10 Đề Dự đoán HSG Tin học THPT (Lớp 12) tỉnh Nghệ An 2026–2027 · Đề 2 (TEMSO - Tem sưu tầm)",
+      "lessonNum": 33,
+      "lessonId": "L33",
+      "chapterNum": 4,
+      "chapterId": "CH04",
+      "order": 12,
+      "name": "Tem sưu tầm — Số thứ N không phải chính phương và lập phương",
+      "rating": 1500,
+      "tier": "★★★★ Khá",
+      "tierClass": "tier-good",
+      "points": 60,
+      "testCount": 20,
+      "tags": [
+        "Bao hàm loại trừ",
+        "Tìm kiếm nhị phân",
+        "Căn bậc cao",
+        "HSG Tỉnh"
+      ],
+      "timeLimit": "1.0 giây",
+      "memoryLimit": "256 MB",
+      "shortDesc": "Loại bỏ mọi số chính phương và lập phương khỏi tập số nguyên dương. Tìm số thứ N còn lại với N ≤ 10¹⁸.",
+      "statementHtml": "<p>Từ dãy số nguyên dương $1, 2, 3, \\dots$, người ta thu hồi tất cả các số là <strong>số chính phương</strong> ($k^2$) hoặc <strong>số lập phương</strong> ($k^3$), chẳng hạn $1, 4, 8, 9, 16, 25, 27, \\dots$.</p>\n<p>Các số còn lại được đánh số thứ tự $1, 2, 3, \\dots$ theo chiều tăng dần: $2, 3, 5, 6, 7, 10, 11, \\dots$. Cho số nguyên dương $N$ ($1 \\le N \\le 10^{18}$), hãy tìm số còn lại thứ $N$.</p>",
+      "inputHtml": "<p>Một dòng duy nhất chứa số nguyên dương $N$ ($1 \\le N \\le 10^{18}$).</p>",
+      "outputHtml": "<p>Một số nguyên duy nhất là mã số chiếc tem thứ $N$ còn lại.</p>",
+      "subtasksTable": [
+        {
+          "sub": "Subtask 1",
+          "pct": "40%",
+          "limit": "1 ≤ N ≤ 10⁶"
+        },
+        {
+          "sub": "Subtask 2",
+          "pct": "30%",
+          "limit": "1 ≤ N ≤ 10¹²"
+        },
+        {
+          "sub": "Subtask 3",
+          "pct": "30%",
+          "limit": "1 ≤ N ≤ 10¹⁸"
+        }
+      ],
+      "samples": [
+        {
+          "inp": "5",
+          "out": "7"
+        },
+        {
+          "inp": "10",
+          "out": "14"
+        }
+      ],
+      "sampleNoteHtml": "<p>Mười số còn lại đầu tiên: $2, 3, 5, 6, 7, 10, 11, 12, 13, 14$ ⇒ số thứ 5 là $7$, số thứ 10 là $14$.</p>",
+      "subtaskHints": [
+        "Theo nguyên lý Bao hàm - Loại trừ, trong đoạn [1, X] số lượng số KHÔNG phải chính phương và KHÔNG phải lập phương là: f(X) = X - ⌊X^(1/2)⌋ - ⌊X^(1/3)⌋ + ⌊X^(1/6)⌋ (vì vừa là chính phương vừa là lập phương ⇔ là lũy thừa bậc 6!).",
+        "Hàm f(X) đơn điệu tăng, nên chặt nhị phân X nhỏ nhất sao cho f(X) ≥ N!",
+        "Cực kỳ quan trọng: viết hàm căn bậc k nguyên chính xác (dùng powl/cbrtl rồi chỉnh bằng vòng while với __int128) để không sai lệch ±1 ở X ≈ 10¹⁸!"
+      ],
+      "trapNote": "Sai lầm phổ biến nhất là dùng (long long)sqrt(X) hoặc (long long)cbrt(X) cho X ~ 10¹⁸ — double chỉ có 53 bit mantissa nên sẽ sai ngay từ X > 9·10¹⁵!",
+      "solDigest": "0521aedee635124c",
       "hasCloudCode": true
     },
     "B34_01": {

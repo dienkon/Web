@@ -668,6 +668,131 @@
       "solDigest": "d15ebac93a65f5fb",
       "hasCloudCode": true
     },
+    "B11_12": {
+      "code": "B11_12",
+      "alias": "BACNAMNA22",
+      "sourceExam": "Đề HSG Tin học THPT (Lớp 12) tỉnh Nghệ An 2021–2022 (Bảng A) · Câu 3 (BacNam - Trò chơi Bắc Nam)",
+      "lessonNum": 11,
+      "lessonId": "L11",
+      "chapterNum": 2,
+      "chapterId": "CH02",
+      "order": 12,
+      "name": "Trò chơi Bắc Nam — Số vòng xóa dãy lẻ và dãy chẵn trên vòng tròn",
+      "rating": 1250,
+      "tier": "★★★ Trung bình",
+      "tierClass": "tier-medium",
+      "points": 37,
+      "testCount": 20,
+      "tags": [
+        "Mảng vị trí",
+        "Hoán vị",
+        "Vòng tròn",
+        "HSG Tỉnh"
+      ],
+      "timeLimit": "1.0 giây",
+      "memoryLimit": "256 MB",
+      "shortDesc": "Cho hoán vị n (chẵn, n ≤ 2·10⁵) trên vòng tròn. Đếm số vòng di chuyển theo chiều kim đồng hồ để xóa tuần tự 1,3,..,n-1 và 2,4,..,n.",
+      "statementHtml": "<p>Trên một vòng tròn có $n$ vạch ($n$ chẵn, $2 \\le n \\le 200\\,000$) đánh số từ $1$ đến $n$ theo chiều kim đồng hồ. Vạch thứ $i$ ghi số $a_i$ tạo thành một hoán vị của $1, 2, \\dots, n$.</p>\n<ul>\n<li>Robot của <strong>Bắc</strong> xuất phát từ vạch $1$, đi theo chiều kim đồng hồ để xóa lần lượt các số lẻ $1, 3, 5, \\dots, n - 1$ đúng thứ tự tăng dần.</li>\n<li>Robot của <strong>Nam</strong> xuất phát từ vạch $1$, đi theo chiều kim đồng hồ để xóa lần lượt các số chẵn $2, 4, 6, \\dots, n$ đúng thứ tự tăng dần.</li>\n</ul>\n<p>Sau khi xóa xong số cuối cùng, robot đi nốt về vạch $1$ và kết thúc vòng hiện tại. Hãy xác định số vòng tròn mỗi robot cần đi.</p>",
+      "inputHtml": "<ul>\n<li>Dòng 1 chứa số nguyên dương chẵn $n$ ($2 \\le n \\le 200\\,000$).</li>\n<li>Dòng 2 chứa hoán vị $a_1, a_2, \\dots, a_n$.</li>\n</ul>",
+      "outputHtml": "<ul>\n<li>Dòng 1 ghi số vòng của robot Bắc (xóa các số lẻ).</li>\n<li>Dòng 2 ghi số vòng của robot Nam (xóa các số chẵn).</li>\n</ul>",
+      "subtasksTable": [
+        {
+          "sub": "Subtask 1",
+          "pct": "25%",
+          "limit": "n = 8"
+        },
+        {
+          "sub": "Subtask 2",
+          "pct": "25%",
+          "limit": "n ≤ 1000"
+        },
+        {
+          "sub": "Subtask 3",
+          "pct": "50%",
+          "limit": "n ≤ 200 000"
+        }
+      ],
+      "samples": [
+        {
+          "inp": "8\n1 7 3 2 4 6 5 8",
+          "out": "2\n1"
+        },
+        {
+          "inp": "4\n4 3 2 1",
+          "out": "2\n2"
+        }
+      ],
+      "sampleNoteHtml": "<p>Bắc xóa $1$ (vạch 1) → $3$ (vạch 3) → $5$ (vạch 7) trong vòng 1; sang vòng 2 mới gặp lại $7$ (vạch 2) ⇒ 2 vòng. Nam xóa $2, 4, 6, 8$ ở vạch $4, 5, 6, 8$ tăng dần nên chỉ cần 1 vòng.</p>",
+      "subtaskHints": [
+        "Lưu mảng pos[v] là chỉ số vạch chứa giá trị v (1 ≤ pos[v] ≤ n).",
+        "Khi robot đang ở vạch pos[v] và cần đến xóa số kế tiếp v + 2 ở vạch pos[v + 2]: nếu pos[v + 2] < pos[v], robot buộc phải đi qua vạch 1 để bắt đầu một vòng mới!",
+        "Vậy số vòng của Bắc là 1 + số lượng v ∈ {1, 3, ..., n-3} có pos[v + 2] < pos[v]; tương tự cho Nam với v ∈ {2, 4, ..., n-2}."
+      ],
+      "trapNote": "Với n = 2, chỉ có đúng một số lẻ (1) và một số chẵn (2), cả hai robot đều đi đúng 1 vòng.",
+      "solDigest": "8024858c8a462168",
+      "hasCloudCode": true
+    },
+    "B11_13": {
+      "code": "B11_13",
+      "alias": "DAYSOPT26",
+      "sourceExam": "Đề HSG Tin học THPT (Lớp 12) tỉnh Phú Thọ 2025–2026 · Câu 1 (CAU1 - Dãy số đơn điệu)",
+      "lessonNum": 11,
+      "lessonId": "L11",
+      "chapterNum": 2,
+      "chapterId": "CH02",
+      "order": 13,
+      "name": "Phân loại hoán vị 8 số: ascending, descending hay mixed",
+      "rating": 850,
+      "tier": "★ Nhập môn",
+      "tierClass": "tier-novice",
+      "points": 12,
+      "testCount": 20,
+      "tags": [
+        "Mảng một chiều",
+        "Kiểm tra đơn điệu",
+        "Nhập môn",
+        "HSG Tỉnh"
+      ],
+      "timeLimit": "1.0 giây",
+      "memoryLimit": "256 MB",
+      "shortDesc": "Cho một hoán vị của {1, 2, ..., 8}. Xác định dãy là tăng dần (ascending), giảm dần (descending) hay không đơn điệu (mixed).",
+      "statementHtml": "<p>Cho dãy gồm đúng 8 số nguyên là một hoán vị của tập $\\{1, 2, 3, 4, 5, 6, 7, 8\\}$. Hãy xác định dãy đã cho là đơn điệu tăng (<code>ascending</code>), đơn điệu giảm (<code>descending</code>) hay không đơn điệu (<code>mixed</code>).</p>",
+      "inputHtml": "<p>Một dòng duy nhất chứa 8 số nguyên dương là một hoán vị của $\\{1..8\\}$.</p>",
+      "outputHtml": "<p>In ra <code>ascending</code>, <code>descending</code> hoặc <code>mixed</code>.</p>",
+      "subtasksTable": [
+        {
+          "sub": "Subtask 1",
+          "pct": "50%",
+          "limit": "Dãy tăng dần 1..8 hoặc giảm dần 8..1"
+        },
+        {
+          "sub": "Subtask 2",
+          "pct": "50%",
+          "limit": "Hoán vị bất kỳ của {1..8}"
+        }
+      ],
+      "samples": [
+        {
+          "inp": "1 2 3 4 5 6 7 8",
+          "out": "ascending"
+        },
+        {
+          "inp": "8 7 6 5 4 3 2 1",
+          "out": "descending"
+        },
+        {
+          "inp": "5 8 4 3 1 6 7 2",
+          "out": "mixed"
+        }
+      ],
+      "sampleNoteHtml": "<p>Chỉ có duy nhất hoán vị <code>1 2 3 4 5 6 7 8</code> là <code>ascending</code> và <code>8 7 6 5 4 3 2 1</code> là <code>descending</code>.</p>",
+      "subtaskHints": [
+        "Đọc 8 phần tử vào mảng a[0..7], kiểm tra cờ inc (mọi a[i] == i + 1) và cờ dec (mọi a[i] == 8 - i)."
+      ],
+      "trapNote": "Chú ý viết đúng chính tả chữ thường của 3 từ khóa ascending, descending, mixed.",
+      "solDigest": "bba6b757759734b1",
+      "hasCloudCode": true
+    },
     "B12_01": {
       "code": "B12_01",
       "lessonNum": 12,
@@ -3727,6 +3852,60 @@
       "solDigest": "a6a4ccafa760344c",
       "hasCloudCode": true
     },
+    "B17_12": {
+      "code": "B17_12",
+      "alias": "PASSCODE27",
+      "sourceExam": "Đề Dự đoán số 3 HSG Tin học THPT (Lớp 12) tỉnh Nghệ An 2026–2027 · Câu 1 (PASSCODE - Mã khóa mật)",
+      "lessonNum": 17,
+      "lessonId": "L17",
+      "chapterNum": 2,
+      "chapterId": "CH02",
+      "order": 12,
+      "name": "Tách cụm số siêu lớn chia hết cho 3 nhưng không chia hết cho 9",
+      "rating": 1100,
+      "tier": "★★ Cơ bản",
+      "tierClass": "tier-basic",
+      "points": 27,
+      "testCount": 20,
+      "tags": [
+        "Tách cụm số",
+        "Xâu ký tự",
+        "Đồng dư 9",
+        "HSG Tỉnh"
+      ],
+      "timeLimit": "1.0 giây",
+      "memoryLimit": "256 MB",
+      "shortDesc": "Tách tất cả đoạn chữ số liên tiếp trong xâu S (|S| ≤ 10⁵) và đếm bao nhiêu đoạn tạo thành số chia hết cho 3 nhưng không chia hết cho 9.",
+      "statementHtml": "<p>Cho xâu ký tự $S$ ($1 \\le |S| \\le 10^5$) gồm các chữ cái thường (<code>a..z</code>) và chữ số (<code>0..9</code>). Trích xuất tất cả các đoạn chữ số liên tiếp trong $S$ (bỏ chữ số <code>0</code> vô nghĩa ở đầu; nếu đoạn toàn số <code>0</code> thì giá trị là $0$, chia hết cho $9$ nên bị loại).</p>\n<p>Hãy đếm xem có bao nhiêu đoạn chữ số tạo thành số <strong>chia hết cho 3 nhưng không chia hết cho 9</strong>.</p>",
+      "inputHtml": "<p>Một dòng duy nhất chứa xâu $S$ ($1 \\le |S| \\le 10^5$).</p>",
+      "outputHtml": "<p>Một số nguyên duy nhất là số đoạn số thỏa mãn.</p>",
+      "subtasksTable": [
+        {
+          "sub": "Subtask 1",
+          "pct": "60%",
+          "limit": "|S| ≤ 255, mỗi số ≤ 10¹⁸"
+        },
+        {
+          "sub": "Subtask 2",
+          "pct": "40%",
+          "limit": "|S| ≤ 10⁵ (số có thể dài hàng chục nghìn chữ số)"
+        }
+      ],
+      "samples": [
+        {
+          "inp": "na2024abc012xyz0015k900",
+          "out": "2"
+        }
+      ],
+      "sampleNoteHtml": "<p>Các cụm số: <code>2024</code> (tổng 8, loại), <code>012</code> (tổng 3, chọn), <code>0015</code> (tổng 6, chọn), <code>900</code> (tổng 9, loại) ⇒ 2.</p>",
+      "subtaskHints": [
+        "Không được chuyển cụm chữ số sang kiểu int/long long vì cụm số có thể dài 10⁵ chữ số!",
+        "Dùng dấu hiệu chia hết cho 3 và 9: một số chia hết cho 3 nhưng không chia hết cho 9 khi và chỉ khi tổng các chữ số của nó chia hết cho 3 (sum % 3 == 0) và KHÔNG chia hết cho 9 (sum % 9 != 0)!"
+      ],
+      "trapNote": "Kiểm tra cả cụm chữ số nằm ở CUỐI xâu S (không có chữ cái đi sau để kết thúc cụm)!",
+      "solDigest": "ccedae436dec7f74",
+      "hasCloudCode": true
+    },
     "B18_01": {
       "code": "B18_01",
       "lessonNum": 18,
@@ -4270,6 +4449,123 @@
       ],
       "trapNote": "Nhớ kiểm tra CẢ HAI điều kiện: $A$ là subsequence của $B$ VÀ $C$ có đủ số lượng ký tự còn thiếu của từng chữ cái!",
       "solDigest": "16a5910de498523a",
+      "hasCloudCode": true
+    },
+    "B18_10": {
+      "code": "B18_10",
+      "alias": "XANHDEPNA22",
+      "sourceExam": "Đề HSG Tin học THPT (Lớp 12) tỉnh Nghệ An 2021–2022 (Bảng A) · Câu 2 (Xanhdep - Thành phố xanh đẹp)",
+      "lessonNum": 18,
+      "lessonId": "L18",
+      "chapterNum": 2,
+      "chapterId": "CH02",
+      "order": 10,
+      "name": "Thành phố xanh đẹp — Đoạn cây cùng loại liên tiếp dài nhất",
+      "rating": 1050,
+      "tier": "★★ Cơ bản",
+      "tierClass": "tier-basic",
+      "points": 23,
+      "testCount": 20,
+      "tags": [
+        "Xâu ký tự",
+        "Nhóm liên tiếp",
+        "Run-length",
+        "HSG Tỉnh"
+      ],
+      "timeLimit": "1.0 giây",
+      "memoryLimit": "256 MB",
+      "shortDesc": "Cho N ≤ 100 con đường, mỗi đường là một xâu chữ hoa dài ≤ 10⁴. Tìm đoạn gồm nhiều cây cùng loại liên tiếp nhất.",
+      "statementHtml": "<p>Thành phố có $N$ con đường trồng cây xanh. Trên mỗi con đường, từng cây được đặt tên bằng một chữ cái in hoa (<code>A</code>–<code>Z</code>).</p>\n<p>Một đoạn đường được gọi là <em>xanh đẹp</em> nếu tất cả các cây liên tiếp trong đoạn đó đều cùng một loại và thuộc cùng một con đường. Hãy tìm số lượng cây nhiều nhất của một đoạn đường xanh đẹp trên toàn thành phố.</p>",
+      "inputHtml": "<ul>\n<li>Dòng 1 chứa số nguyên dương $N$ ($1 \\le N \\le 100$).</li>\n<li>$N$ dòng tiếp theo, mỗi dòng chứa một xâu ký tự in hoa độ dài không quá $10^4$.</li>\n</ul>",
+      "outputHtml": "<p>Một số nguyên duy nhất là độ dài đoạn đường xanh đẹp dài nhất.</p>",
+      "subtasksTable": [
+        {
+          "sub": "Subtask 1",
+          "pct": "40%",
+          "limit": "N ≤ 10, |S| ≤ 100"
+        },
+        {
+          "sub": "Subtask 2",
+          "pct": "40%",
+          "limit": "N ≤ 50, |S| ≤ 1000"
+        },
+        {
+          "sub": "Subtask 3",
+          "pct": "20%",
+          "limit": "N ≤ 100, |S| ≤ 10⁴"
+        }
+      ],
+      "samples": [
+        {
+          "inp": "3\nABBBABAAH\nHHHHHAHHHA\nEEAE",
+          "out": "5"
+        }
+      ],
+      "sampleNoteHtml": "<p>Đoạn <code>HHHHH</code> ở con đường thứ 2 gồm 5 cây liên tiếp cùng loại — dài nhất.</p>",
+      "subtaskHints": [
+        "Với mỗi con đường, duyệt tuyến tính từ trái sang phải giữ biến đếm cur tăng 1 nếu s[i] == s[i - 1], ngược lại đặt cur = 1.",
+        "Nhớ reset cur khi chuyển sang con đường mới (không nối ký tự cuối của đường trên với ký tự đầu của đường dưới!)."
+      ],
+      "trapNote": "Lỗi hay gặp là nối tất cả các xâu lại thành 1 xâu duy nhất khiến ký tự cuối đường i ghép nhầm với ký tự đầu đường i + 1.",
+      "solDigest": "f095567d32592fd4",
+      "hasCloudCode": true
+    },
+    "B18_11": {
+      "code": "B18_11",
+      "alias": "NENXAU27",
+      "sourceExam": "Bộ 10 Đề Dự đoán HSG Tin học THPT (Lớp 12) tỉnh Nghệ An 2026–2027 · Đề 7 (NENXAU - Nén xâu RLE)",
+      "lessonNum": 18,
+      "lessonId": "L18",
+      "chapterNum": 2,
+      "chapterId": "CH02",
+      "order": 11,
+      "name": "Nén xâu Run-Length Encoding và tìm nhóm liên tiếp dài nhất",
+      "rating": 1000,
+      "tier": "★★ Cơ bản",
+      "tierClass": "tier-basic",
+      "points": 20,
+      "testCount": 20,
+      "tags": [
+        "Run-length",
+        "Xâu ký tự",
+        "Nhóm liên tiếp",
+        "HSG Tỉnh"
+      ],
+      "timeLimit": "1.0 giây",
+      "memoryLimit": "256 MB",
+      "shortDesc": "Nén xâu chữ thường S (|S| ≤ 10⁶) theo quy tắc RLE (nhóm 1 ký tự không ghi số), in xâu nén, độ dài xâu nén và nhóm dài nhất đầu tiên.",
+      "statementHtml": "<p>Cho xâu $S$ chỉ gồm các chữ cái thường (<code>a..z</code>, $1 \\le |S| \\le 10^6$). Nén $S$ theo quy tắc RLE: mỗi nhóm liên tiếp gồm $k$ ký tự giống nhau <code>c</code> được thay bằng <code>c</code> nếu $k = 1$, hoặc <code>c</code> ghép liền số $k$ nếu $k \\ge 2$.</p>\n<p>In ra 3 dòng: (1) xâu nén; (2) độ dài xâu nén; (3) ký tự và độ dài nhóm liên tiếp dài nhất (lấy nhóm xuất hiện đầu tiên nếu hòa).</p>",
+      "inputHtml": "<p>Một dòng duy nhất chứa xâu $S$ ($1 \\le |S| \\le 10^6$).</p>",
+      "outputHtml": "<ul>\n<li>Dòng 1: xâu nén của $S$.</li>\n<li>Dòng 2: độ dài của xâu nén.</li>\n<li>Dòng 3: ký tự và độ dài của nhóm dài nhất đầu tiên.</li>\n</ul>",
+      "subtasksTable": [
+        {
+          "sub": "Subtask 1",
+          "pct": "50%",
+          "limit": "|S| ≤ 10³"
+        },
+        {
+          "sub": "Subtask 2",
+          "pct": "50%",
+          "limit": "|S| ≤ 10⁶"
+        }
+      ],
+      "samples": [
+        {
+          "inp": "aaabccdddd",
+          "out": "a3bc2d4\n7\nd 4"
+        },
+        {
+          "inp": "abc",
+          "out": "abc\n3\na 1"
+        }
+      ],
+      "sampleNoteHtml": "<p>Với <code>aaabccdddd</code>: <code>a3</code> + <code>b</code> + <code>c2</code> + <code>d4</code> = <code>a3bc2d4</code> dài 7, nhóm dài nhất <code>d 4</code>.</p>",
+      "subtaskHints": [
+        "Duyệt hai con trỏ i, j gom từng nhóm liên tiếp giống nhau trong O(|S|).",
+        "Chỉ cập nhật bestLen khi (j - i) > bestLen (dấu > nghiêm ngặt) để giữ đúng nhóm xuất hiện ĐẦU TIÊN khi hòa độ dài!"
+      ],
+      "trapNote": "Dùng res.reserve(s.size()) và to_string(cnt) để tránh cấp phát lặp khi |S| = 10⁶.",
+      "solDigest": "22ac9876c64d32be",
       "hasCloudCode": true
     },
     "B19_01": {
@@ -4884,6 +5180,129 @@
       ],
       "trapNote": "Hai hình vuông $2 \\times 2$ có thể gối chồng lên nhau (như ở ví dụ mẫu có 2 khối $2 \\times 2$ toàn số 1 trong dải $2 \\times 3$)!",
       "solDigest": "37bfb3bbd777817b",
+      "hasCloudCode": true
+    },
+    "B19_11": {
+      "code": "B19_11",
+      "alias": "YENNGUA27",
+      "sourceExam": "Bộ 10 Đề Dự đoán HSG Tin học THPT (Lớp 12) tỉnh Nghệ An 2026–2027 · Đề 8 (YENNGUA - Điểm yên ngựa)",
+      "lessonNum": 19,
+      "lessonId": "L19",
+      "chapterNum": 2,
+      "chapterId": "CH02",
+      "order": 11,
+      "name": "Điểm yên ngựa trên bản đồ địa hình N × M",
+      "rating": 1100,
+      "tier": "★★ Cơ bản",
+      "tierClass": "tier-basic",
+      "points": 27,
+      "testCount": 20,
+      "tags": [
+        "Ma trận",
+        "Mảng 2 chiều",
+        "Tiền xử lý",
+        "HSG Tỉnh"
+      ],
+      "timeLimit": "1.0 giây",
+      "memoryLimit": "256 MB",
+      "shortDesc": "Liệt kê tất cả ô (i, j) trên ma trận N × M (N, M ≤ 1000) vừa nhỏ nhất hàng i vừa lớn nhất cột j.",
+      "statementHtml": "<p>Cho ma trận độ cao gồm $n$ hàng, $m$ cột ($1 \\le n, m \\le 1000$, $|a_{ij}| \\le 10^9$). Ô $(i, j)$ được gọi là <strong>điểm yên ngựa</strong> nếu $a_{ij}$ là giá trị <em>nhỏ nhất trên hàng $i$</em> đồng thời là giá trị <em>lớn nhất trên cột $j$</em> (có thể bằng các ô khác cùng hàng hoặc cùng cột).</p>\n<p>Hãy in ra số lượng và danh sách tất cả các điểm yên ngựa theo thứ tự hàng tăng dần, cùng hàng thì cột tăng dần.</p>",
+      "inputHtml": "<ul>\n<li>Dòng 1 chứa hai số nguyên dương $n, m$ ($1 \\le n, m \\le 1000$).</li>\n<li>$n$ dòng tiếp theo, mỗi dòng chứa $m$ số nguyên $a_{ij}$ ($|a_{ij}| \\le 10^9$).</li>\n</ul>",
+      "outputHtml": "<ul>\n<li>Dòng 1: số lượng điểm yên ngựa $k$.</li>\n<li>$k$ dòng tiếp theo: mỗi dòng ghi 3 số <code>i j a[i][j]</code> (1-indexed).</li>\n</ul>",
+      "subtasksTable": [
+        {
+          "sub": "Subtask 1",
+          "pct": "40%",
+          "limit": "n, m ≤ 50"
+        },
+        {
+          "sub": "Subtask 2",
+          "pct": "30%",
+          "limit": "n, m ≤ 300"
+        },
+        {
+          "sub": "Subtask 3",
+          "pct": "30%",
+          "limit": "n, m ≤ 1000"
+        }
+      ],
+      "samples": [
+        {
+          "inp": "3 4\n5 3 8 9\n6 4 7 10\n2 1 3 12",
+          "out": "1\n2 2 4"
+        },
+        {
+          "inp": "2 2\n5 5\n5 5",
+          "out": "4\n1 1 5\n1 2 5\n2 1 5\n2 2 5"
+        }
+      ],
+      "sampleNoteHtml": "<p>Ở ví dụ 1, ô $(2, 2)$ giá trị $4$ là nhỏ nhất hàng 2 ($4 \\le 6, 7, 10$) và lớn nhất cột 2 ($4 \\ge 3, 1$).</p>",
+      "subtaskHints": [
+        "Tính trước rowMin[i] = min trên hàng i và colMax[j] = max trên cột j trong O(n·m).",
+        "Ô (i, j) là điểm yên ngựa ⇔ a[i][j] == rowMin[i] && a[i][j] == colMax[j]. Duyệt i tăng dần, j tăng dần là tự động đúng thứ tự xuất!"
+      ],
+      "trapNote": "Giá trị a_ij có thể âm tới -10⁹, vì vậy nhớ khởi tạo rowMin = INT_MAX và colMax = INT_MIN (đừng khởi tạo bằng 0!).",
+      "solDigest": "b55bc6e7d9a3e071",
+      "hasCloudCode": true
+    },
+    "B19_12": {
+      "code": "B19_12",
+      "alias": "CAMBAYLD26",
+      "sourceExam": "Đề HSG Tin học THPT Cấp tỉnh Lâm Đồng 2025–2026 · Bài 2 (CAMBAY - Cạm bẫy trên ma trận)",
+      "lessonNum": 19,
+      "lessonId": "L19",
+      "chapterNum": 2,
+      "chapterId": "CH02",
+      "order": 12,
+      "name": "Cạm bẫy ma trận — Đếm ô ngoài hàng và cột chứa cực đại/cực tiểu",
+      "rating": 1100,
+      "tier": "★★ Cơ bản",
+      "tierClass": "tier-basic",
+      "points": 27,
+      "testCount": 20,
+      "tags": [
+        "Ma trận",
+        "Mảng đánh dấu",
+        "Quy tắc nhân",
+        "HSG Tỉnh"
+      ],
+      "timeLimit": "1.0 giây",
+      "memoryLimit": "256 MB",
+      "shortDesc": "Trên ma trận N × M (N·M ≤ 5·10⁶), mọi hàng và cột chứa giá trị max hoặc min toàn ma trận đều có cạm bẫy. Đếm số ô an toàn.",
+      "statementHtml": "<p>Cho ma trận số nguyên dương kích thước $N \\times M$ ($1 \\le N \\times M \\le 5 \\cdot 10^6$, $a_{ij} \\le 10^9$). Cạm bẫy được đặt trên tất cả các <strong>hàng</strong> và tất cả các <strong>cột</strong> có chứa giá trị <em>lớn nhất</em> hoặc giá trị <em>nhỏ nhất</em> toàn ma trận.</p>\n<p>Hãy đếm số ô trong ma trận <strong>không chứa cạm bẫy</strong>.</p>",
+      "inputHtml": "<ul>\n<li>Dòng 1 chứa hai số nguyên dương $N, M$ ($1 \\le N \\times M \\le 5 \\cdot 10^6$).</li>\n<li>$N$ dòng tiếp theo, mỗi dòng chứa $M$ số nguyên dương $a_{ij} \\le 10^9$.</li>\n</ul>",
+      "outputHtml": "<p>Một số nguyên duy nhất là số ô an toàn.</p>",
+      "subtasksTable": [
+        {
+          "sub": "Subtask 1",
+          "pct": "40%",
+          "limit": "N, M ≤ 10"
+        },
+        {
+          "sub": "Subtask 2",
+          "pct": "30%",
+          "limit": "N, M ≤ 100"
+        },
+        {
+          "sub": "Subtask 3",
+          "pct": "30%",
+          "limit": "N × M ≤ 5·10⁶"
+        }
+      ],
+      "samples": [
+        {
+          "inp": "4 4\n2 3 5 4\n3 2 4 2\n1 2 3 4\n4 3 4 2",
+          "out": "4"
+        }
+      ],
+      "sampleNoteHtml": "<p>Giá trị $\\max = 5$ ở $(1, 3)$, $\\min = 1$ ở $(3, 1)$ ⇒ hàng $\\{1, 3\\}$ và cột $\\{1, 3\\}$ bị đặt bẫy. Còn lại $(4 - 2) \\times (4 - 2) = 4$ ô an toàn.</p>",
+      "subtaskHints": [
+        "Đọc ma trận vào mảng phẳng 1 chiều (vector<int> a(N * M)) để tránh lãng phí bộ nhớ khi N hoặc M rất lớn (ví dụ 1 × 5·10⁶)!",
+        "Tìm mn = min(a) và mx = max(a). Đánh dấu badRow[i] và badCol[j] cho mọi ô có a[i·M + j] == mn hoặc == mx.",
+        "Số ô an toàn chính là (N - countBadRows) × (M - countBadCols)!"
+      ],
+      "trapNote": "Dùng kiểu long long cho tích (safeRows * safeCols) và không khai báo mảng tĩnh a[5000][5000] vì N có thể là 1 và M = 5·10⁶!",
+      "solDigest": "f47d26118398ad6b",
       "hasCloudCode": true
     }
   }

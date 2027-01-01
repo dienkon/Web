@@ -988,6 +988,195 @@
       "solDigest": "3261d6691284095c",
       "hasCloudCode": true
     },
+    "B20_17": {
+      "code": "B20_17",
+      "alias": "KYDIEUNA27",
+      "sourceExam": "Đề HSG Tin học THPT (Lớp 12) tỉnh Nghệ An 2026–2027 (Bảng A) · Câu I (KYDIEU - Số kỳ diệu)",
+      "lessonNum": 20,
+      "lessonId": "L20",
+      "chapterNum": 3,
+      "chapterId": "CH03",
+      "order": 17,
+      "name": "Số kỳ diệu — Đếm nghiệm x² + x < N chia hết cho 6",
+      "rating": 1100,
+      "tier": "★★ Cơ bản",
+      "tierClass": "tier-basic",
+      "points": 27,
+      "testCount": 20,
+      "tags": [
+        "Số học",
+        "Cấp số",
+        "Nhị phân / Căn bậc hai",
+        "HSG Tỉnh"
+      ],
+      "timeLimit": "1.0 giây",
+      "memoryLimit": "256 MB",
+      "shortDesc": "Đếm số nguyên dương x thỏa x² + x < N và (x³ - x) chia hết cho 6 với N ≤ 10¹⁸.",
+      "statementHtml": "<p>Một số nguyên dương $x$ được gọi là <strong>số kỳ diệu</strong> với giới hạn $N$ nếu thỏa mãn đồng thời hai điều kiện:</p>\n<ul>\n<li>$x^2 + x &lt; N$;</li>\n<li>$x^3 - x$ chia hết cho $6$.</li>\n</ul>\n<p>Cho số nguyên dương $N$ ($1 \\le N \\le 10^{18}$), hãy đếm số lượng số kỳ diệu trong phạm vi giới hạn $N$.</p>",
+      "inputHtml": "<p>Một dòng duy nhất chứa số nguyên dương $N$ ($1 \\le N \\le 10^{18}$).</p>",
+      "outputHtml": "<p>Một số nguyên duy nhất là số lượng số kỳ diệu thỏa mãn.</p>",
+      "subtasksTable": [
+        {
+          "sub": "Subtask 1",
+          "pct": "70%",
+          "limit": "1 ≤ N ≤ 10⁵"
+        },
+        {
+          "sub": "Subtask 2",
+          "pct": "20%",
+          "limit": "10⁵ < N ≤ 10¹²"
+        },
+        {
+          "sub": "Subtask 3",
+          "pct": "10%",
+          "limit": "10¹² < N ≤ 10¹⁸"
+        }
+      ],
+      "samples": [
+        {
+          "inp": "18",
+          "out": "3"
+        },
+        {
+          "inp": "2",
+          "out": "0"
+        },
+        {
+          "inp": "3",
+          "out": "1"
+        }
+      ],
+      "sampleNoteHtml": "<p>Với $N = 18$, ta có $x = 1$ ($1^2+1=2 &lt; 18$), $x = 2$ ($2^2+2=6 &lt; 18$), $x = 3$ ($3^2+3=12 &lt; 18$); $x = 4$ có $4^2+4=20 \\ge 18$. Cả ba đều có $x^3-x = (x-1)x(x+1)$ chia hết cho $6$.</p>",
+      "subtaskHints": [
+        "Phân tích đa thức: x³ - x = (x - 1) · x · (x + 1) là tích của 3 số nguyên liên tiếp, nên LUÔN chia hết cho 2 và 3, tức luôn chia hết cho 6 với mọi số nguyên dương x!",
+        "Bài toán quy về tìm số nguyên dương x lớn nhất sao cho x(x + 1) < N. Dùng căn bậc hai kết hợp điều chỉnh vòng while (hoặc tìm kiếm nhị phân trên [0, 10⁹]) với __int128 để không tràn số."
+      ],
+      "trapNote": "Không dùng sqrt((double)N) trực tiếp mà thiếu bước hiệu chỉnh vòng lặp while, vì sai số dấu phẩy động ở N ≈ 10¹⁸ có thể lệch ±1. Khi N = 1 hoặc N = 2 đáp án là 0.",
+      "solDigest": "e17efd83f251814b",
+      "hasCloudCode": true
+    },
+    "B20_18": {
+      "code": "B20_18",
+      "alias": "KTOTALHY26",
+      "sourceExam": "Đề HSG Tin học THPT tỉnh Hưng Yên 2025–2026 · Bài 1 (KTOTAL - Tổng các số chia M dư K)",
+      "lessonNum": 20,
+      "lessonId": "L20",
+      "chapterNum": 3,
+      "chapterId": "CH03",
+      "order": 18,
+      "name": "Tổng các số nguyên dương ≤ N chia cho M dư K (Cấp số cộng O(1))",
+      "rating": 1050,
+      "tier": "★★ Cơ bản",
+      "tierClass": "tier-basic",
+      "points": 23,
+      "testCount": 20,
+      "tags": [
+        "Cấp số cộng",
+        "Tổng nhanh O(1)",
+        "Số học",
+        "HSG Tỉnh"
+      ],
+      "timeLimit": "1.0 giây",
+      "memoryLimit": "256 MB",
+      "shortDesc": "Tính tổng tất cả các số nguyên dương từ 1 đến n (n ≤ 10⁹) mà chia cho m dư k (0 ≤ k < m ≤ n).",
+      "statementHtml": "<p>Cho ba số nguyên $n, m, k$ ($0 \\le k &lt; m \\le n \\le 10^9$). Hãy tính tổng tất cả các số nguyên dương $x \\in [1, n]$ thỏa mãn $x \\bmod m = k$.</p>",
+      "inputHtml": "<p>Một dòng duy nhất chứa ba số nguyên $n, m, k$ ($0 \\le k &lt; m \\le n \\le 10^9$).</p>",
+      "outputHtml": "<p>Một số nguyên duy nhất là tổng các số thỏa mãn.</p>",
+      "subtasksTable": [
+        {
+          "sub": "Subtask 1",
+          "pct": "50%",
+          "limit": "n ≤ 10⁶"
+        },
+        {
+          "sub": "Subtask 2",
+          "pct": "50%",
+          "limit": "n ≤ 10⁹"
+        }
+      ],
+      "samples": [
+        {
+          "inp": "10 3 2",
+          "out": "15"
+        },
+        {
+          "inp": "3 1 0",
+          "out": "6"
+        }
+      ],
+      "sampleNoteHtml": "<p>Ví dụ 1: các số $\\in [1, 10]$ chia 3 dư 2 là $2, 5, 8$ có tổng $15$. Ví dụ 2: chia 1 dư 0 là $1, 2, 3$ có tổng $6$.</p>",
+      "subtaskHints": [
+        "Số đầu tiên thỏa mãn trong [1, n] là first = (k == 0 ? m : k).",
+        "Nếu first > n thì tổng bằng 0. Ngược lại số lượng số hạng là cnt = (n - first) / m + 1 và số cuối là last = first + (cnt - 1) * m.",
+        "Áp dụng công thức tổng cấp số cộng O(1): (first + last) * cnt / 2 (dùng long long / __int128)!"
+      ],
+      "trapNote": "Bẫy hay quên nhất là trường hợp k = 0: số nguyên DƯƠNG đầu tiên chia m dư 0 là m chứ KHÔNG phải 0!",
+      "solDigest": "9e3c69782192d453",
+      "hasCloudCode": true
+    },
+    "B20_19": {
+      "code": "B20_19",
+      "alias": "NHAPPHIEU27",
+      "sourceExam": "Bộ 10 Đề Dự đoán HSG Tin học THPT (Lớp 12) tỉnh Nghệ An 2026–2027 · Đề 6 (NHAPPHIEU - Tìm số lặp và số thiếu)",
+      "lessonNum": 20,
+      "lessonId": "L20",
+      "chapterNum": 3,
+      "chapterId": "CH03",
+      "order": 19,
+      "name": "Tìm số nhập lặp và số bị bỏ sót trong hoán vị 1..N (O(1) bộ nhớ)",
+      "rating": 1150,
+      "tier": "★★ Cơ bản",
+      "tierClass": "tier-basic",
+      "points": 30,
+      "testCount": 20,
+      "tags": [
+        "Tổng nhanh",
+        "Toán học O(1)",
+        "Mảng đếm",
+        "HSG Tỉnh"
+      ],
+      "timeLimit": "1.0 giây",
+      "memoryLimit": "256 MB",
+      "shortDesc": "Trong dãy n ≤ 10⁶ số thuộc [1..n] có đúng 1 số lặp 2 lần và 1 số bị thiếu. Tìm cặp (số lặp, số thiếu).",
+      "statementHtml": "<p>Cho dãy $n$ số nguyên thuộc đoạn $[1, n]$ ($2 \\le n \\le 10^6$), trong đó có <strong>đúng một số $x$ xuất hiện 2 lần</strong> và <strong>đúng một số $y$ không xuất hiện</strong> (các số khác xuất hiện đúng 1 lần).</p>\n<p>Hãy tìm $x$ (số bị nhập lặp) và $y$ (số bị bỏ sót).</p>",
+      "inputHtml": "<ul>\n<li>Dòng 1 chứa số nguyên dương $n$ ($2 \\le n \\le 10^6$).</li>\n<li>Dòng 2 chứa $n$ số nguyên thuộc $[1, n]$.</li>\n</ul>",
+      "outputHtml": "<p>Một dòng chứa hai số nguyên <code>x y</code> (số lặp trước, số thiếu sau).</p>",
+      "subtasksTable": [
+        {
+          "sub": "Subtask 1",
+          "pct": "40%",
+          "limit": "n ≤ 1000"
+        },
+        {
+          "sub": "Subtask 2",
+          "pct": "30%",
+          "limit": "n ≤ 10⁵"
+        },
+        {
+          "sub": "Subtask 3",
+          "pct": "30%",
+          "limit": "n ≤ 10⁶"
+        }
+      ],
+      "samples": [
+        {
+          "inp": "6\n3 1 4 6 3 2",
+          "out": "3 5"
+        },
+        {
+          "inp": "2\n1 1",
+          "out": "1 2"
+        }
+      ],
+      "sampleNoteHtml": "<p>Số $3$ lặp 2 lần, số $5$ bị thiếu ⇒ in <code>3 5</code>.</p>",
+      "subtaskHints": [
+        "Cách 1 (Toán học O(1) bộ nhớ cực đẹp): tính hiệu tổng S1 = ∑ a_i - n(n+1)/2 = x - y và hiệu tổng bình phương S2 = ∑ a_i² - n(n+1)(2n+1)/6 = x² - y² = (x - y)(x + y) bằng __int128!",
+        "Khi đó x + y = S2 / S1 ⇒ x = (S1 + S2 / S1) / 2 và y = x - S1! Chạy O(n) thời gian, O(1) bộ nhớ, giải gọn ngay cả khi n = 10⁷!"
+      ],
+      "trapNote": "Với n = 10⁶ (hay 10⁷), tổng bình phương n(n+1)(2n+1)/6 đạt tới 3.3·10²⁰ nên BẮT BUỘC dùng __int128 nếu giải bằng hệ phương trình tổng!",
+      "solDigest": "29c1f2bddd254cdb",
+      "hasCloudCode": true
+    },
     "B21_01": {
       "code": "B21_01",
       "lessonNum": 21,
@@ -1899,6 +2088,66 @@
       ],
       "trapNote": "PHẢI đổi `X - 1` (0-indexed) sang hệ cơ số $K$ từ PHẢI SANG TRÁI (không phải $X$, và đừng quên sort từng dòng ứng viên trước)!",
       "solDigest": "f1ce38e370e2c47f",
+      "hasCloudCode": true
+    },
+    "B21_16": {
+      "code": "B21_16",
+      "alias": "DIGHT22",
+      "sourceExam": "Đề HSG Tin học THPT tỉnh Hà Tĩnh 2021–2022 · Bài 1 (DIG - Biến đổi số)",
+      "lessonNum": 21,
+      "lessonId": "L21",
+      "chapterNum": 3,
+      "chapterId": "CH03",
+      "order": 16,
+      "name": "Biến đổi số — Căn số học (Digital Root) của dãy ghép từ a đến b",
+      "rating": 1200,
+      "tier": "★★★ Trung bình",
+      "tierClass": "tier-medium",
+      "points": 33,
+      "testCount": 20,
+      "tags": [
+        "Số học",
+        "Đồng dư 9",
+        "Cấp số cộng",
+        "HSG Tỉnh"
+      ],
+      "timeLimit": "1.0 giây",
+      "memoryLimit": "256 MB",
+      "shortDesc": "Ghép liên tiếp các số nguyên dương từ a đến b (1 ≤ a ≤ b ≤ 10¹⁸), rồi lặp lại phép thay bằng tổng chữ số đến khi còn 1 chữ số (T ≤ 10⁵).",
+      "statementHtml": "<p>Cho hai số nguyên dương $a, b$ ($1 \\le a \\le b \\le 10^{18}$). Người ta viết liên tiếp tất cả các số nguyên từ $a$ đến $b$ thành một số tự nhiên khổng lồ $X$, sau đó lặp lại thao tác thay $X$ bởi tổng các chữ số của $X$ cho đến khi chỉ còn đúng $1$ chữ số.</p>\n<p>Hãy trả lời $T$ truy vấn ($1 \\le T \\le 10^5$) như vậy.</p>",
+      "inputHtml": "<ul>\n<li>Dòng 1 chứa số nguyên dương $T$ ($1 \\le T \\le 10^5$).</li>\n<li>$T$ dòng tiếp theo, mỗi dòng chứa hai số nguyên dương $a, b$ ($1 \\le a \\le b \\le 10^{18}$).</li>\n</ul>",
+      "outputHtml": "<p>Gồm $T$ dòng, mỗi dòng ghi chữ số cuối cùng thu được.</p>",
+      "subtasksTable": [
+        {
+          "sub": "Subtask 1",
+          "pct": "40%",
+          "limit": "T ≤ 100, b ≤ 10⁵"
+        },
+        {
+          "sub": "Subtask 2",
+          "pct": "30%",
+          "limit": "T ≤ 10⁴, b ≤ 10⁹"
+        },
+        {
+          "sub": "Subtask 3",
+          "pct": "30%",
+          "limit": "T ≤ 10⁵, b ≤ 10¹⁸"
+        }
+      ],
+      "samples": [
+        {
+          "inp": "3\n2 5\n8 15\n2005 2022",
+          "out": "5\n2\n9"
+        }
+      ],
+      "sampleNoteHtml": "<p>Từ $2$ đến $5$: $2+3+4+5 = 14 \\equiv 5 \\pmod 9$. Từ $2005$ đến $2022$: có 18 số chia hết cho 9 nên tổng chia hết cho 9 ⇒ kết quả $9$!</p>",
+      "subtaskHints": [
+        "Một số nguyên dương bất kỳ luôn đồng dư với tổng các chữ số của nó theo modulo 9! Do đó việc ghép các số a, a+1, ..., b có cùng số dư mod 9 với tổng S = a + (a + 1) + ... + b!",
+        "Tính S mod 9 cực nhanh O(1): gọi cnt = b - a + 1 và sum2 = a + b. Chia trước cho 2 vào số chẵn trong {cnt, sum2}, rồi nhân lấy dư 9 bằng (cnt % 9) * (sum2 % 9) % 9!",
+        "Nếu kết quả mod 9 bằng 0 (và a ≥ 1 nên X > 0) thì chữ số cuối cùng là 9, ngược lại chính là r!"
+      ],
+      "trapNote": "Tuyệt đối KHÔNG tính trực tiếp (b - a + 1) * (a + b) / 2 vì sẽ tràn 64-bit khi b = 10¹⁸! Hãy chia chẵn cho 2 trước rồi lấy % 9 từng thừa số!",
+      "solDigest": "3fdd0b4bf520b7f5",
       "hasCloudCode": true
     },
     "B22_01": {
@@ -3300,6 +3549,192 @@
       "solDigest": "3fce8ff7e4854dc4",
       "hasCloudCode": true
     },
+    "B23_14": {
+      "code": "B23_14",
+      "alias": "UOCKNDT25",
+      "sourceExam": "Đề KSCL Đội tuyển HSG Lớp 12 trường THPT Nguyễn Duy Trinh (Nghệ An) 2024–2025 · Bài 1 (DIVISOR - Ước thứ K)",
+      "lessonNum": 23,
+      "lessonId": "L23",
+      "chapterNum": 3,
+      "chapterId": "CH03",
+      "order": 14,
+      "name": "Ước số nguyên dương thứ K của số lớn N ≤ 10¹⁵",
+      "rating": 1150,
+      "tier": "★★ Cơ bản",
+      "tierClass": "tier-basic",
+      "points": 30,
+      "testCount": 20,
+      "tags": [
+        "Ước số",
+        "Số học",
+        "Căn bậc hai",
+        "HSG Tỉnh"
+      ],
+      "timeLimit": "1.0 giây",
+      "memoryLimit": "256 MB",
+      "shortDesc": "Tìm ước nguyên dương nhỏ thứ k của số nguyên dương n ≤ 10¹⁵ (hoặc in -1 nếu n có ít hơn k ước).",
+      "statementHtml": "<p>Cho hai số nguyên dương $n$ ($1 \\le n \\le 10^{15}$) và $k$ ($1 \\le k \\le 10^9$). Sắp xếp tất cả các ước nguyên dương của $n$ theo thứ tự tăng dần và đánh số từ $1$.</p>\n<p>Hãy tìm ước số thứ $k$ của $n$, hoặc in ra <code>-1</code> nếu $n$ có ít hơn $k$ ước nguyên dương.</p>",
+      "inputHtml": "<p>Một dòng duy nhất chứa hai số nguyên dương $n, k$ ($1 \\le n \\le 10^{15}$, $1 \\le k \\le 10^9$).</p>",
+      "outputHtml": "<p>Ước nguyên dương thứ $k$ của $n$, hoặc <code>-1</code>.</p>",
+      "subtasksTable": [
+        {
+          "sub": "Subtask 1",
+          "pct": "50%",
+          "limit": "n ≤ 10⁶"
+        },
+        {
+          "sub": "Subtask 2",
+          "pct": "30%",
+          "limit": "n ≤ 10⁹"
+        },
+        {
+          "sub": "Subtask 3",
+          "pct": "20%",
+          "limit": "n ≤ 10¹⁵"
+        }
+      ],
+      "samples": [
+        {
+          "inp": "100 8",
+          "out": "50"
+        },
+        {
+          "inp": "9 5",
+          "out": "-1"
+        }
+      ],
+      "sampleNoteHtml": "<p>Các ước của $100$ là $1, 2, 4, 5, 10, 20, 25, 50, 100$ ⇒ ước thứ 8 là $50$. Số $9$ chỉ có 3 ước ⇒ in <code>-1</code>.</p>",
+      "subtaskHints": [
+        "Duyệt d từ 1 đến ⌊√n⌋: nếu n % d == 0 thì lưu d vào mảng small và (n / d) vào mảng large (nếu d ≠ n / d).",
+        "Mảng small đã tăng dần sẵn, mảng large đang giảm dần sẵn — chỉ cần đảo ngược large nối sau small mà không cần sort!"
+      ],
+      "trapNote": "Với n ≤ 10¹⁵, √n ≤ 3.16·10⁷ chạy rất nhanh (~0.08s) nếu chỉ duyệt d * d <= n với long long; tránh gọi sort không cần thiết.",
+      "solDigest": "de7e253aa7df4b91",
+      "hasCloudCode": true
+    },
+    "B23_15": {
+      "code": "B23_15",
+      "alias": "THAPLY27",
+      "sourceExam": "Bộ 10 Đề Dự đoán HSG Tin học THPT (Lớp 12) tỉnh Nghệ An 2026–2027 · Đề 3 (THAPLY - Tháp ly)",
+      "lessonNum": 23,
+      "lessonId": "L23",
+      "chapterNum": 3,
+      "chapterId": "CH03",
+      "order": 15,
+      "name": "Tháp ly — Đếm cách biểu diễn tổng liên tiếp & tháp nhiều tầng nhất",
+      "rating": 1300,
+      "tier": "★★★ Trung bình",
+      "tierClass": "tier-medium",
+      "points": 40,
+      "testCount": 20,
+      "tags": [
+        "Số học",
+        "Cấp số cộng",
+        "Ước số",
+        "HSG Tỉnh"
+      ],
+      "timeLimit": "1.0 giây",
+      "memoryLimit": "256 MB",
+      "shortDesc": "Đếm số cách viết N ≤ 10¹² thành tổng của k ≥ 2 số nguyên dương liên tiếp và tìm cách có số tầng k lớn nhất.",
+      "statementHtml": "<p>Cần xếp đúng $N$ chiếc ly ($3 \\le N \\le 10^{12}$) thành một tháp có ít nhất $k \\ge 2$ tầng: tầng trên cùng có $a \\ge 1$ chiếc ly, mỗi tầng phía dưới nhiều hơn tầng liền trên đúng $1$ chiếc ly, sao cho tổng số ly bằng $N$:</p>\n<p style=\"text-align:center;\">$$a + (a + 1) + \\dots + (a + k - 1) = N$$</p>\n<p>Hãy đếm số cách xếp tháp hợp lệ; nếu có ít nhất 1 cách, in thêm $a$ và $k$ của cách xếp có <strong>nhiều tầng $k$ nhất</strong>.</p>",
+      "inputHtml": "<p>Một dòng duy nhất chứa số nguyên dương $N$ ($3 \\le N \\le 10^{12}$).</p>",
+      "outputHtml": "<ul>\n<li>Dòng 1: số cách xếp tháp.</li>\n<li>Dòng 2 (chỉ in nếu số cách &gt; 0): hai số nguyên $a$ và $k$ của cách xếp nhiều tầng nhất.</li>\n</ul>",
+      "subtasksTable": [
+        {
+          "sub": "Subtask 1",
+          "pct": "40%",
+          "limit": "3 ≤ N ≤ 10⁶"
+        },
+        {
+          "sub": "Subtask 2",
+          "pct": "30%",
+          "limit": "N ≤ 10⁹"
+        },
+        {
+          "sub": "Subtask 3",
+          "pct": "30%",
+          "limit": "N ≤ 10¹²"
+        }
+      ],
+      "samples": [
+        {
+          "inp": "15",
+          "out": "3\n1 5"
+        },
+        {
+          "inp": "9",
+          "out": "2\n2 3"
+        },
+        {
+          "inp": "8",
+          "out": "0"
+        }
+      ],
+      "sampleNoteHtml": "<p>$15 = 1+2+3+4+5 = 4+5+6 = 7+8$ (3 cách, nhiều tầng nhất có $a=1, k=5$). $8 = 2^3$ không có ước lẻ $> 1$ nên có 0 cách.</p>",
+      "subtaskHints": [
+        "Biến đổi công thức cấp số cộng: k·(2a + k - 1) = 2N ⇒ 2a = 2N / k - k + 1.",
+        "Điều kiện để tồn tại a ≥ 1 nguyên dương là: k ≥ 2 là ước của 2N, 2N / k > k - 1 (tức k(k + 1) ≤ 2N), và (2N / k - k + 1) là số CHẴN!",
+        "Duyệt k từ 2 đến √(2N) (với N ≤ 10¹² thì √(2N) ≤ 1.42·10⁶ → O(√N) cực nhanh!) là tìm được đồng thời cả số cách lẫn k lớn nhất!"
+      ],
+      "trapNote": "Chú ý trường hợp N = 2^m có đúng 0 cách — tuyệt đối KHÔNG in dòng thứ 2 khi số cách bằng 0!",
+      "solDigest": "280e43473e5271c1",
+      "hasCloudCode": true
+    },
+    "B23_16": {
+      "code": "B23_16",
+      "alias": "HIEUBPQN26",
+      "sourceExam": "Đề HSG Tin học THPT Cấp tỉnh Quảng Ngãi 2025–2026 · Bài 1 (BAI1 - Hiệu hai bình phương)",
+      "lessonNum": 23,
+      "lessonId": "L23",
+      "chapterNum": 3,
+      "chapterId": "CH03",
+      "order": 16,
+      "name": "Biểu diễn hiệu hai bình phương x² - y² = a_i với x nhỏ nhất",
+      "rating": 1200,
+      "tier": "★★★ Trung bình",
+      "tierClass": "tier-medium",
+      "points": 33,
+      "testCount": 20,
+      "tags": [
+        "Số học",
+        "Ước số",
+        "Hiệu bình phương",
+        "HSG Tỉnh"
+      ],
+      "timeLimit": "1.0 giây",
+      "memoryLimit": "256 MB",
+      "shortDesc": "Với mỗi a_i ≤ 10⁶ (n ≤ 100), tìm cặp nguyên dương 0 < x, y < a_i thỏa x² - y² = a_i sao cho x nhỏ nhất (hoặc -1).",
+      "statementHtml": "<p>Cho $n$ số nguyên dương $a_1, a_2, \\dots, a_n$ ($1 \\le n \\le 100$, $1 \\le a_i \\le 10^6$). Với mỗi $a_i$, hãy tìm hai số nguyên dương $x_i, y_i$ thỏa mãn $0 &lt; x_i, y_i &lt; a_i$ và:</p>\n<p style=\"text-align:center;\">$$x_i^2 - y_i^2 = a_i$$</p>\n<p>Nếu có nhiều cặp thỏa mãn, in cặp có <strong>$x_i$ nhỏ nhất</strong>; nếu không tồn tại, in <code>-1</code>.</p>",
+      "inputHtml": "<ul>\n<li>Dòng 1 chứa số nguyên dương $n$ ($1 \\le n \\le 100$).</li>\n<li>Dòng 2 chứa $n$ số nguyên dương $a_1, \\dots, a_n$ ($1 \\le a_i \\le 10^6$).</li>\n</ul>",
+      "outputHtml": "<p>Gồm $n$ dòng, dòng thứ $i$ ghi <code>x_i y_i</code> hoặc <code>-1</code>.</p>",
+      "subtasksTable": [
+        {
+          "sub": "Subtask 1",
+          "pct": "50%",
+          "limit": "a_i ≤ 10³"
+        },
+        {
+          "sub": "Subtask 2",
+          "pct": "50%",
+          "limit": "a_i ≤ 10⁶"
+        }
+      ],
+      "samples": [
+        {
+          "inp": "3\n15 4 9",
+          "out": "4 1\n-1\n5 4"
+        }
+      ],
+      "sampleNoteHtml": "<p>$15 = 3 \\times 5 \\Rightarrow x = (3+5)/2 = 4, y = (5-3)/2 = 1$ (nhỏ hơn $1 \\times 15 \\Rightarrow (8, 7)$). $4$ không có cặp nguyên dương nào thỏa $y > 0$ nên in <code>-1</code>. $9 = 1 \\times 9 \\Rightarrow (5, 4)$.</p>",
+      "subtaskHints": [
+        "Phân tích x² - y² = (x - y)(x + y) = u · v = a với u = x - y < v = x + y (vì y > 0 nên u < v) và u, v cùng tính chẵn lẻ!",
+        "Vì x = (u + v) / 2 và u + a/u giảm khi u tiến gần √a, giá trị x nhỏ nhất đạt được tại ước u LỚN NHẤT thỏa u < √a, a % u == 0 và (u + a/u) chẵn!",
+        "Duyệt u giảm dần từ ⌊√a⌋ về 1, gặp u đầu tiên thỏa u < v = a/u, (u + v) % 2 == 0 và (u + v)/2 < a là đáp án ngay lập tức! Độ phức tạp O(n √M)."
+      ],
+      "trapNote": "Chú ý điều kiện nghiêm ngặt 0 < y < x < a: với a = 1 và a = 4 (mọi số có dạng 4k + 2, hoặc 1, 4) đều vô nghiệm (-1)!",
+      "solDigest": "c5e5f1a3dfa034af",
+      "hasCloudCode": true
+    },
     "B24_01": {
       "code": "B24_01",
       "lessonNum": 24,
@@ -4157,6 +4592,185 @@
       ],
       "trapNote": "Dùng `long long` cho tổng vì $N \\cdot 10^6 \\approx 10^{11}$!",
       "solDigest": "c625edd018f25772",
+      "hasCloudCode": true
+    },
+    "B24_15": {
+      "code": "B24_15",
+      "alias": "TONGUOCNA22",
+      "sourceExam": "Đề HSG Tin học THPT (Lớp 12) tỉnh Nghệ An 2021–2022 (Bảng A) · Câu 1 (TongUoc - Tính tổng các ước)",
+      "lessonNum": 24,
+      "lessonId": "L24",
+      "chapterNum": 3,
+      "chapterId": "CH03",
+      "order": 15,
+      "name": "Tổng các ước x của a sao cho 3x là ước của b",
+      "rating": 1200,
+      "tier": "★★★ Trung bình",
+      "tierClass": "tier-medium",
+      "points": 33,
+      "testCount": 20,
+      "tags": [
+        "Số học",
+        "UCLN",
+        "Ước số",
+        "HSG Tỉnh"
+      ],
+      "timeLimit": "1.0 giây",
+      "memoryLimit": "256 MB",
+      "shortDesc": "Cho hai số nguyên dương a, b ≤ 10¹². Tính tổng mọi số nguyên dương x sao cho x | a và 3x | b.",
+      "statementHtml": "<p>Cho hai số nguyên dương $a$ và $b$ ($1 \\le a, b \\le 10^{12}$). Hãy tính tổng tất cả các số nguyên dương $x$ thỏa mãn đồng thời hai điều kiện:</p>\n<ul>\n<li>$x$ là ước của $a$;</li>\n<li>$3x$ là ước của $b$.</li>\n</ul>\n<p>Nếu không có số $x$ nào thỏa mãn thì kết quả là $0$.</p>",
+      "inputHtml": "<p>Một dòng duy nhất chứa hai số nguyên dương $a$ và $b$ ($1 \\le a, b \\le 10^{12}$).</p>",
+      "outputHtml": "<p>Một số nguyên duy nhất là tổng các số $x$ thỏa mãn.</p>",
+      "subtasksTable": [
+        {
+          "sub": "Subtask 1",
+          "pct": "40%",
+          "limit": "1 ≤ a, b ≤ 10³"
+        },
+        {
+          "sub": "Subtask 2",
+          "pct": "40%",
+          "limit": "1 ≤ a, b ≤ 10⁶"
+        },
+        {
+          "sub": "Subtask 3",
+          "pct": "20%",
+          "limit": "1 ≤ a, b ≤ 10¹²"
+        }
+      ],
+      "samples": [
+        {
+          "inp": "4 18",
+          "out": "3"
+        },
+        {
+          "inp": "1 2",
+          "out": "0"
+        }
+      ],
+      "sampleNoteHtml": "<p>Với $a = 4, b = 18$, ta có $b / 3 = 6$ và $\\gcd(4, 6) = 2$, nên các ước thỏa mãn là $x \\in \\{1, 2\\}$, tổng bằng $3$.</p>",
+      "subtaskHints": [
+        "Điều kiện 3x | b tồn tại khi và chỉ khi b chia hết cho 3, và khi đó x | (b / 3).",
+        "Kết hợp với x | a suy ra x | gcd(a, b / 3). Bài toán quy về tính tổng tất cả các ước dương của g = gcd(a, b / 3) trong O(√g)!"
+      ],
+      "trapNote": "Nếu b không chia hết cho 3 thì lập tức in 0! Đừng quên khi i * i == g chỉ cộng i đúng 1 lần, và dùng kiểu long long cho tổng ước.",
+      "solDigest": "7e31f45fc538d514",
+      "hasCloudCode": true
+    },
+    "B24_16": {
+      "code": "B24_16",
+      "alias": "TONGPSKH26",
+      "sourceExam": "Đề HSG Tin học THPT Cấp tỉnh Khánh Hòa 2025–2026 · Câu 1 (Tổng phân số tối giản)",
+      "lessonNum": 24,
+      "lessonId": "L24",
+      "chapterNum": 3,
+      "chapterId": "CH03",
+      "order": 16,
+      "name": "Tổng hai phân số tối giản giới hạn lớn 10⁹",
+      "rating": 1000,
+      "tier": "★★ Cơ bản",
+      "tierClass": "tier-basic",
+      "points": 20,
+      "testCount": 20,
+      "tags": [
+        "UCLN",
+        "Phân số",
+        "Tràn số 64-bit",
+        "HSG Tỉnh"
+      ],
+      "timeLimit": "1.0 giây",
+      "memoryLimit": "256 MB",
+      "shortDesc": "Tính tổng hai phân số x₁/y₁ + x₂/y₂ (x_i, y_i ≤ 10⁹) và rút gọn về dạng tối giản n/m.",
+      "statementHtml": "<p>Cho hai phân số dương $\\dfrac{x_1}{y_1}$ và $\\dfrac{x_2}{y_2}$ ($1 \\le x_1, y_1, x_2, y_2 \\le 10^9$). Hãy tính tổng $\\dfrac{x_1}{y_1} + \\dfrac{x_2}{y_2}$ và in ra tử số $n$ và mẫu số $m$ sau khi đã rút gọn tối giản.</p>",
+      "inputHtml": "<p>Một dòng duy nhất chứa bốn số nguyên dương $x_1, y_1, x_2, y_2$ ($1 \\le x_1, y_1, x_2, y_2 \\le 10^9$).</p>",
+      "outputHtml": "<p>Một dòng chứa hai số nguyên dương $n$ và $m$ cách nhau một dấu cách.</p>",
+      "subtasksTable": [
+        {
+          "sub": "Subtask 1",
+          "pct": "50%",
+          "limit": "x₁, y₁, x₂, y₂ ≤ 10⁴"
+        },
+        {
+          "sub": "Subtask 2",
+          "pct": "50%",
+          "limit": "x₁, y₁, x₂, y₂ ≤ 10⁹"
+        }
+      ],
+      "samples": [
+        {
+          "inp": "7 10 1 6",
+          "out": "13 15"
+        },
+        {
+          "inp": "1 2 1 2",
+          "out": "1 1"
+        }
+      ],
+      "sampleNoteHtml": "<p>$\\dfrac{7}{10} + \\dfrac{1}{6} = \\dfrac{21 + 5}{30} = \\dfrac{26}{30} = \\dfrac{13}{15}$.</p>",
+      "subtaskHints": [
+        "Rút gọn trước từng phân số (hoặc chia mẫu chung cho g = gcd(y₁, y₂)): tử = x₁·(y₂/g) + x₂·(y₁/g), mẫu = (y₁/g)·y₂.",
+        "Dùng __int128 (hoặc long long sau khi rút gọn) rồi chia cả tử và mẫu cho gcd(tử, mẫu)."
+      ],
+      "trapNote": "Với x₁ = x₂ = 10⁹, y₁ = 10⁹ - 1, y₂ = 10⁹ - 2, tử số đạt 2·10¹⁸ vẫn vừa trong int64/uint64 nhưng nên dùng __int128 khi tính x₁·y₂ + x₂·y₁ để không bao giờ tràn!",
+      "solDigest": "1461a344f5dc25a3",
+      "hasCloudCode": true
+    },
+    "B24_17": {
+      "code": "B24_17",
+      "alias": "CHIAHETTH25",
+      "sourceExam": "Đề HSG Tin học THPT Cấp tỉnh Thanh Hóa 2024–2025 · Câu 1 (CAU1 - Chia hết cho cả a và b)",
+      "lessonNum": 24,
+      "lessonId": "L24",
+      "chapterNum": 3,
+      "chapterId": "CH03",
+      "order": 17,
+      "name": "Đếm số nguyên dương ≤ N chia hết cho cả a và b (N, a, b ≤ 10¹⁸)",
+      "rating": 1050,
+      "tier": "★★ Cơ bản",
+      "tierClass": "tier-basic",
+      "points": 23,
+      "testCount": 20,
+      "tags": [
+        "BCNN",
+        "Tràn số 64-bit",
+        "Số học",
+        "HSG Tỉnh"
+      ],
+      "timeLimit": "1.0 giây",
+      "memoryLimit": "256 MB",
+      "shortDesc": "Đếm số nguyên dương không quá n chia hết cho cả a và b với 1 ≤ n, a, b ≤ 10¹⁸.",
+      "statementHtml": "<p>Cho ba số nguyên dương $n, a, b$ ($1 \\le n, a, b \\le 10^{18}$). Hãy đếm số lượng số nguyên dương không vượt quá $n$ chia hết cho <strong>cả $a$ và $b$</strong>.</p>",
+      "inputHtml": "<p>Một dòng duy nhất chứa ba số nguyên dương $n, a, b$ ($1 \\le n, a, b \\le 10^{18}$).</p>",
+      "outputHtml": "<p>Một số nguyên duy nhất là kết quả tìm được.</p>",
+      "subtasksTable": [
+        {
+          "sub": "Subtask 1",
+          "pct": "50%",
+          "limit": "n, a, b ≤ 10⁹"
+        },
+        {
+          "sub": "Subtask 2",
+          "pct": "50%",
+          "limit": "n, a, b ≤ 10¹⁸"
+        }
+      ],
+      "samples": [
+        {
+          "inp": "20 2 5",
+          "out": "2"
+        },
+        {
+          "inp": "100 1000000000000 999999999999",
+          "out": "0"
+        }
+      ],
+      "sampleNoteHtml": "<p>Với $n = 20, a = 2, b = 5$: $\\text{lcm}(2, 5) = 10$ nên có $\\lfloor 20 / 10 \\rfloor = 2$ số là $10$ và $20$.</p>",
+      "subtaskHints": [
+        "Một số chia hết cho cả a và b khi và chỉ khi nó chia hết cho L = lcm(a, b) = (a / gcd(a, b)) · b.",
+        "Cẩn thận BẪY TRÀN SỐ: khi a, b ≈ 10¹⁸ thì L có thể tới 10³⁶! Hãy tính L bằng __int128 (hoặc kiểm tra a / g > n / b thì in 0 ngay)!"
+      ],
+      "trapNote": "Bẫy chí mạng của câu 1 Thanh Hóa 2025: nhiều thí sinh viết a / gcd(a, b) * b bằng long long bị tràn 64-bit và ra số âm/sai hoàn toàn!",
+      "solDigest": "4ede39a8fc07af04",
       "hasCloudCode": true
     },
     "B25_01": {
@@ -6042,6 +6656,250 @@
       "solDigest": "391518593dc59385",
       "hasCloudCode": true
     },
+    "B26_15": {
+      "code": "B26_15",
+      "alias": "SPNUMPT23",
+      "sourceExam": "Đề HSG Tin học THPT (Lớp 12) tỉnh Phú Thọ 2022–2023 · Câu 2 (SPNUM - Số đặc biệt)",
+      "lessonNum": 26,
+      "lessonId": "L26",
+      "chapterNum": 3,
+      "chapterId": "CH03",
+      "order": 15,
+      "name": "Đếm số nguyên tố ≤ N có đúng K bit 1 trong hệ nhị phân",
+      "rating": 1150,
+      "tier": "★★ Cơ bản",
+      "tierClass": "tier-basic",
+      "points": 30,
+      "testCount": 20,
+      "tags": [
+        "Sàng Eratosthenes",
+        "Phép bit",
+        "Popcount",
+        "HSG Tỉnh"
+      ],
+      "timeLimit": "1.0 giây",
+      "memoryLimit": "256 MB",
+      "shortDesc": "Cho N ≤ 10⁶ và K. Đếm số nguyên tố không vượt quá N mà biểu diễn nhị phân có đúng K bit 1.",
+      "statementHtml": "<p>Một số nguyên dương được gọi là <strong>số đặc biệt</strong> nếu nó thỏa mãn đồng thời:</p>\n<ul>\n<li>Là một số nguyên tố;</li>\n<li>Trong biểu diễn nhị phân có chứa đúng $k$ chữ số <code>1</code>.</li>\n</ul>\n<p>Cho $n$ ($1 \\le n \\le 10^6$) và $k$ ($1 \\le k \\le 30$), hãy đếm số lượng số đặc biệt không vượt quá $n$.</p>",
+      "inputHtml": "<p>Một dòng duy nhất chứa hai số nguyên dương $n, k$ ($1 \\le n \\le 10^6$, $1 \\le k \\le 30$).</p>",
+      "outputHtml": "<p>Một số nguyên duy nhất là số lượng số đặc biệt $\\le n$.</p>",
+      "subtasksTable": [
+        {
+          "sub": "Subtask 1",
+          "pct": "40%",
+          "limit": "n ≤ 1000"
+        },
+        {
+          "sub": "Subtask 2",
+          "pct": "30%",
+          "limit": "n ≤ 10⁵"
+        },
+        {
+          "sub": "Subtask 3",
+          "pct": "30%",
+          "limit": "n ≤ 10⁶"
+        }
+      ],
+      "samples": [
+        {
+          "inp": "100 4",
+          "out": "7"
+        },
+        {
+          "inp": "10 1",
+          "out": "1"
+        }
+      ],
+      "sampleNoteHtml": "<p>Với $n = 100, k = 4$, 7 số thỏa mãn là: $23, 29, 43, 53, 71, 83, 89$. Với $n = 10, k = 1$ chỉ có $2 = (10)_2$.</p>",
+      "subtaskHints": [
+        "Dùng sàng Eratosthenes đánh dấu mọi số nguyên tố đến n trong O(n log log n).",
+        "Với mỗi số nguyên tố p ≤ n, dùng hàm có sẵn __builtin_popcount(p) kiểm tra xem số bit 1 có bằng k hay không."
+      ],
+      "trapNote": "Nếu k > 20 thì với n ≤ 10⁶ (< 2²⁰), đáp án chắc chắn là 0. Lưu ý số 1 không phải số nguyên tố!",
+      "solDigest": "ab1e1ab20bad4618",
+      "hasCloudCode": true
+    },
+    "B26_16": {
+      "code": "B26_16",
+      "alias": "BAUOC27",
+      "sourceExam": "Bộ 10 Đề Dự đoán HSG Tin học THPT (Lớp 12) tỉnh Nghệ An 2026–2027 · Đề 4 (BAUOC - Số có đúng 3 ước)",
+      "lessonNum": 26,
+      "lessonId": "L26",
+      "chapterNum": 3,
+      "chapterId": "CH03",
+      "order": 16,
+      "name": "Truy vấn đếm số có đúng 3 ước nguyên dương trên [L, R] ≤ 10¹²",
+      "rating": 1200,
+      "tier": "★★★ Trung bình",
+      "tierClass": "tier-medium",
+      "points": 33,
+      "testCount": 20,
+      "tags": [
+        "Sàng Eratosthenes",
+        "Số chính phương",
+        "Mảng cộng dồn",
+        "HSG Tỉnh"
+      ],
+      "timeLimit": "1.0 giây",
+      "memoryLimit": "256 MB",
+      "shortDesc": "Trả lời Q ≤ 10⁵ truy vấn đếm số nguyên dương có đúng 3 ước trong đoạn [L, R] (R ≤ 10¹²).",
+      "statementHtml": "<p>Một số nguyên dương được gọi là <em>số kỳ lạ</em> nếu nó có <strong>đúng 3 ước số nguyên dương</strong> (ví dụ $4, 9, 25, 49, \\dots$).</p>\n<p>Cho $Q$ truy vấn ($1 \\le Q \\le 10^5$), mỗi truy vấn gồm hai số $L, R$ ($1 \\le L \\le R \\le 10^{12}$). Hãy đếm số lượng số kỳ lạ thuộc đoạn $[L, R]$.</p>",
+      "inputHtml": "<ul>\n<li>Dòng 1 chứa số nguyên dương $Q$ ($1 \\le Q \\le 10^5$).</li>\n<li>$Q$ dòng tiếp theo, mỗi dòng chứa hai số nguyên dương $L, R$ ($1 \\le L \\le R \\le 10^{12}$).</li>\n</ul>",
+      "outputHtml": "<p>Gồm $Q$ dòng, mỗi dòng ghi số lượng số có đúng 3 ước trong đoạn $[L, R]$ tương ứng.</p>",
+      "subtasksTable": [
+        {
+          "sub": "Subtask 1",
+          "pct": "30%",
+          "limit": "R ≤ 10⁶, Q ≤ 10³"
+        },
+        {
+          "sub": "Subtask 2",
+          "pct": "30%",
+          "limit": "R ≤ 10⁹, Q ≤ 10³"
+        },
+        {
+          "sub": "Subtask 3",
+          "pct": "40%",
+          "limit": "R ≤ 10¹², Q ≤ 10⁵"
+        }
+      ],
+      "samples": [
+        {
+          "inp": "3\n1 100\n10 50\n50 1000",
+          "out": "4\n2\n7"
+        }
+      ],
+      "sampleNoteHtml": "<p>Đoạn $[1, 100]$ có $4, 9, 25, 49$ (4 số); $[10, 50]$ có $25, 49$ (2 số); $[50, 1000]$ có bình phương các số nguyên tố $11, 13, 17, 19, 23, 29, 31$ (7 số).</p>",
+      "subtaskHints": [
+        "Một số nguyên dương có đúng 3 ước ⇔ nó có dạng p² với p là số nguyên tố!",
+        "Sàng Eratosthenes các số nguyên tố đến 10⁶ và xây dựng mảng tổng tiền tố pi[x] = số lượng số nguyên tố ≤ x.",
+        "Với mỗi truy vấn [L, R], số lượng p thỏa L ≤ p² ≤ R là pi[⌊√R⌋] - pi[⌈√L⌉ - 1] (nhớ kiểm tra làm tròn căn bậc hai bằng phép nhân bình phương!)."
+      ],
+      "trapNote": "Cẩn thận khi tính ⌈√L⌉: tính a = isqrt(L); nếu a * a < L thì tăng a thêm 1. Trả lời O(1) cho mỗi truy vấn!",
+      "solDigest": "5b54b4da982759b7",
+      "hasCloudCode": true
+    },
+    "B26_17": {
+      "code": "B26_17",
+      "alias": "NGUYENTOPT26",
+      "sourceExam": "Đề HSG Tin học THPT (Lớp 12) tỉnh Phú Thọ 2025–2026 · Câu 2 (CAU2 - Đếm số nguyên tố tổng chữ số chia hết K)",
+      "lessonNum": 26,
+      "lessonId": "L26",
+      "chapterNum": 3,
+      "chapterId": "CH03",
+      "order": 17,
+      "name": "Đếm số nguyên tố trong [L, R] ≤ 10⁷ có tổng chữ số chia hết cho K",
+      "rating": 1200,
+      "tier": "★★★ Trung bình",
+      "tierClass": "tier-medium",
+      "points": 33,
+      "testCount": 20,
+      "tags": [
+        "Sàng Eratosthenes",
+        "Chữ số",
+        "Số học",
+        "HSG Tỉnh"
+      ],
+      "timeLimit": "1.0 giây",
+      "memoryLimit": "256 MB",
+      "shortDesc": "Đếm số nguyên tố thuộc đoạn [L, R] (1 ≤ L ≤ R ≤ 10⁷) có tổng các chữ số chia hết cho k (1 ≤ k ≤ 100).",
+      "statementHtml": "<p>Cho ba số nguyên dương $L, R, k$ ($1 \\le L \\le R \\le 10^7$, $1 \\le k \\le 100$). Hãy đếm số lượng số nguyên tố nằm trong đoạn $[L, R]$ có <strong>tổng các chữ số chia hết cho $k$</strong>.</p>",
+      "inputHtml": "<p>Một dòng duy nhất chứa ba số nguyên dương $L, R, k$ ($1 \\le L \\le R \\le 10^7$, $1 \\le k \\le 100$).</p>",
+      "outputHtml": "<p>Một số nguyên duy nhất là số lượng số nguyên tố thỏa mãn.</p>",
+      "subtasksTable": [
+        {
+          "sub": "Subtask 1",
+          "pct": "35%",
+          "limit": "1 ≤ L ≤ R ≤ 10"
+        },
+        {
+          "sub": "Subtask 2",
+          "pct": "20%",
+          "limit": "1 ≤ L ≤ R ≤ 100"
+        },
+        {
+          "sub": "Subtask 3",
+          "pct": "45%",
+          "limit": "1 ≤ L ≤ R ≤ 10⁷"
+        }
+      ],
+      "samples": [
+        {
+          "inp": "1 10 2",
+          "out": "1"
+        },
+        {
+          "inp": "19 88 8",
+          "out": "3"
+        }
+      ],
+      "sampleNoteHtml": "<p>Trong $[1, 10]$ chỉ có số nguyên tố $2$ có tổng chữ số chẵn. Trong $[19, 88]$ có 3 số: $53$ ($5+3=8$), $71$ ($7+1=8$), $79$ ($7+9=16$).</p>",
+      "subtaskHints": [
+        "Dùng sàng Eratosthenes tối ưu bộ nhớ (vector<uint8_t> hoặc bitset<10000001>) đến R để lọc toàn bộ số nguyên tố trong O(R log log R).",
+        "Với mỗi số nguyên tố p ∈ [L, R], tính tổng chữ số digitSum(p) và kiểm tra digitSum(p) % k == 0."
+      ],
+      "trapNote": "Với R = 10⁷, nếu dùng mảng int isPrime[10⁷] mất 40MB và chậm cache; hãy dùng vector<uint8_t> hoặc chỉ sàng số lẻ để chạy dưới 0.1 giây!",
+      "solDigest": "55eebb7aceaf889e",
+      "hasCloudCode": true
+    },
+    "B26_18": {
+      "code": "B26_18",
+      "alias": "GUONGSOI27",
+      "sourceExam": "Bộ 10 Đề Dự đoán HSG Tin học THPT (Lớp 12) tỉnh Nghệ An 2026–2027 · Đề 1 (GUONGSOI - Số nguyên tố gương)",
+      "lessonNum": 26,
+      "lessonId": "L26",
+      "chapterNum": 3,
+      "chapterId": "CH03",
+      "order": 18,
+      "name": "Liệt kê và đếm số nguyên tố gương (Emirp) không vượt quá N",
+      "rating": 1150,
+      "tier": "★★ Cơ bản",
+      "tierClass": "tier-basic",
+      "points": 30,
+      "testCount": 20,
+      "tags": [
+        "Sàng Eratosthenes",
+        "Đảo số",
+        "Số nguyên tố",
+        "HSG Tỉnh"
+      ],
+      "timeLimit": "1.0 giây",
+      "memoryLimit": "256 MB",
+      "shortDesc": "Liệt kê theo thứ tự tăng dần và đếm mọi số nguyên tố p ≤ n (n ≤ 10⁶) sao cho số đảo ngược q ≠ p cũng là số nguyên tố.",
+      "statementHtml": "<p>Một số nguyên tố $p$ được gọi là <strong>số nguyên tố gương</strong> (Emirp) nếu số $q$ tạo thành khi viết ngược các chữ số của $p$ cũng là số nguyên tố và $q \\ne p$ (không yêu cầu $q \\le n$).</p>\n<p>Cho $n$ ($10 \\le n \\le 10^5$), hãy liệt kê tất cả các số nguyên tố gương không vượt quá $n$ theo thứ tự tăng dần, mỗi số trên một dòng, và dòng cuối cùng ghi tổng số lượng tìm được.</p>",
+      "inputHtml": "<p>Một dòng duy nhất chứa số nguyên dương $n$ ($10 \\le n \\le 10^5$).</p>",
+      "outputHtml": "<p>Các số nguyên tố gương $\\le n$ theo thứ tự tăng dần (mỗi số 1 dòng), dòng cuối ghi số lượng tìm được.</p>",
+      "subtasksTable": [
+        {
+          "sub": "Subtask 1",
+          "pct": "60%",
+          "limit": "10 ≤ n ≤ 10³"
+        },
+        {
+          "sub": "Subtask 2",
+          "pct": "40%",
+          "limit": "10³ < n ≤ 10⁵"
+        }
+      ],
+      "samples": [
+        {
+          "inp": "50",
+          "out": "13\n17\n31\n37\n4"
+        },
+        {
+          "inp": "12",
+          "out": "0"
+        }
+      ],
+      "sampleNoteHtml": "<p>Trong $[1, 50]$ có $13 \\leftrightarrow 31$, $17 \\leftrightarrow 71$, $31 \\leftrightarrow 13$, $37 \\leftrightarrow 73$ (lưu ý $11$ có đảo bằng chính nó nên loại!).</p>",
+      "subtaskHints": [
+        "Vì số đảo ngược q của p ≤ 10⁵ có thể lớn hơn n (tối đa 999999 < 10⁶), chỉ cần sàng Eratosthenes một lần đến MAX = 10⁶!",
+        "Duyệt p từ 10 đến n: kiểm tra isPrime[p], tính q = reverse(p), kiểm tra q != p && isPrime[q]!"
+      ],
+      "trapNote": "Chú ý hai chi tiết quan trọng: (1) q KHÔNG bị giới hạn bởi n (ví dụ n = 50 vẫn lấy 17 vì 71 nguyên tố); (2) loại các số nguyên tố đối xứng như 11, 101, 131 vì yêu cầu q ≠ p!",
+      "solDigest": "877ed6da88449376",
+      "hasCloudCode": true
+    },
     "B27_01": {
       "code": "B27_01",
       "lessonNum": 27,
@@ -6824,6 +7682,371 @@
       "solDigest": "71858057c9c8a9c6",
       "hasCloudCode": true
     },
+    "B27_14": {
+      "code": "B27_14",
+      "alias": "MAXGCDPT23",
+      "sourceExam": "Đề HSG Tin học THPT (Lớp 12) tỉnh Phú Thọ 2022–2023 · Câu 1 (GCD - Ước chung lớn nhất)",
+      "lessonNum": 27,
+      "lessonId": "L27",
+      "chapterNum": 3,
+      "chapterId": "CH03",
+      "order": 14,
+      "name": "Cặp phần tử có ước chung lớn nhất cực đại (Duyệt bội)",
+      "rating": 1350,
+      "tier": "★★★ Trung bình",
+      "tierClass": "tier-medium",
+      "points": 45,
+      "testCount": 20,
+      "tags": [
+        "Số học",
+        "Duyệt bội",
+        "UCLN",
+        "HSG Tỉnh"
+      ],
+      "timeLimit": "1.0 giây",
+      "memoryLimit": "256 MB",
+      "shortDesc": "Cho n ≤ 10⁵ số nguyên dương a_i ≤ 10⁶. Tìm giá trị gcd(a_i, a_j) lớn nhất với i ≠ j.",
+      "statementHtml": "<p>Cho số nguyên dương $n$ ($2 \\le n \\le 10^5$) và $n$ số nguyên dương $a_1, a_2, \\dots, a_n$ ($1 \\le a_i \\le 10^6$). Hãy tìm hai phần tử ở hai vị trí khác nhau sao cho ước chung lớn nhất của chúng là lớn nhất có thể.</p>",
+      "inputHtml": "<ul>\n<li>Dòng 1 chứa số nguyên dương $n$ ($2 \\le n \\le 10^5$).</li>\n<li>Dòng 2 chứa $n$ số nguyên dương $a_1, a_2, \\dots, a_n$ ($1 \\le a_i \\le 10^6$).</li>\n</ul>",
+      "outputHtml": "<p>Một số nguyên duy nhất là $\\max_{1 \\le i &lt; j \\le n} \\gcd(a_i, a_j)$.</p>",
+      "subtasksTable": [
+        {
+          "sub": "Subtask 1",
+          "pct": "40%",
+          "limit": "n = 2"
+        },
+        {
+          "sub": "Subtask 2",
+          "pct": "30%",
+          "limit": "n ≤ 1000"
+        },
+        {
+          "sub": "Subtask 3",
+          "pct": "30%",
+          "limit": "n ≤ 10⁵, a_i ≤ 10⁶"
+        }
+      ],
+      "samples": [
+        {
+          "inp": "5\n3 14 15 7 9",
+          "out": "7"
+        }
+      ],
+      "sampleNoteHtml": "<p>Cặp $(14, 7)$ có $\\gcd(14, 7) = 7$ là lớn nhất trong tất cả các cặp.</p>",
+      "subtaskHints": [
+        "Đánh dấu mảng tần suất cnt[x] = số lần xuất hiện của giá trị x (1 ≤ x ≤ M = max a_i).",
+        "Duyệt ứng viên ước chung g giảm dần từ M về 1: cộng tổng số phần tử chia hết cho g bằng cách duyệt các bội m = g, 2g, 3g, ... ≤ M. Ngay khi tổng ≥ 2 thì g chính là đáp án!",
+        "Độ phức tạp O(M log M) theo chuỗi điều hòa — chạy tức thì dưới 0.03 giây."
+      ],
+      "trapNote": "Chú ý mảng có thể chứa hai phần tử BẰNG NHAU (ví dụ [10, 10]) nên phải lưu tần suất cnt[x] (không dùng mảng bool!), khi đó cnt[10] = 2 sẽ lập tức cho đáp án 10.",
+      "solDigest": "cabc88fa21ea541f",
+      "hasCloudCode": true
+    },
+    "B27_15": {
+      "code": "B27_15",
+      "alias": "BANTHAN27",
+      "sourceExam": "Bộ 10 Đề Dự đoán HSG Tin học THPT (Lớp 12) tỉnh Nghệ An 2026–2027 · Đề 5 (BANTHAN - Cặp số bạn thân)",
+      "lessonNum": 27,
+      "lessonId": "L27",
+      "chapterNum": 3,
+      "chapterId": "CH03",
+      "order": 15,
+      "name": "Cặp số bạn thân (Amicable Numbers) không vượt quá N ≤ 10⁶",
+      "rating": 1200,
+      "tier": "★★★ Trung bình",
+      "tierClass": "tier-medium",
+      "points": 33,
+      "testCount": 20,
+      "tags": [
+        "Sàng ước",
+        "Duyệt bội",
+        "Số học",
+        "HSG Tỉnh"
+      ],
+      "timeLimit": "1.0 giây",
+      "memoryLimit": "256 MB",
+      "shortDesc": "Liệt kê và đếm tất cả cặp số bạn thân (a < b ≤ n, n ≤ 10⁶) thỏa s(a) = b và s(b) = a với s(x) là tổng ước thực sự.",
+      "statementHtml": "<p>Với mỗi số nguyên dương $x$, ký hiệu $s(x)$ là tổng các ước nguyên dương của $x$ nhỏ hơn $x$. Hai số nguyên dương $a &lt; b$ gọi là <strong>cặp số bạn thân</strong> nếu $s(a) = b$ và $s(b) = a$.</p>\n<p>Cho $n$ ($1 \\le n \\le 10^6$), hãy liệt kê tất cả các cặp số bạn thân $(a, b)$ thỏa $a &lt; b \\le n$ theo thứ tự $a$ tăng dần, rồi in tổng số cặp ở dòng cuối cùng.</p>",
+      "inputHtml": "<p>Một dòng duy nhất chứa số nguyên dương $n$ ($1 \\le n \\le 10^6$).</p>",
+      "outputHtml": "<p>Mỗi dòng ghi một cặp <code>a b</code> theo thứ tự $a$ tăng dần; dòng cuối cùng ghi tổng số cặp tìm được.</p>",
+      "subtasksTable": [
+        {
+          "sub": "Subtask 1",
+          "pct": "40%",
+          "limit": "n ≤ 3000"
+        },
+        {
+          "sub": "Subtask 2",
+          "pct": "30%",
+          "limit": "n ≤ 10⁵"
+        },
+        {
+          "sub": "Subtask 3",
+          "pct": "30%",
+          "limit": "n ≤ 10⁶"
+        }
+      ],
+      "samples": [
+        {
+          "inp": "1500",
+          "out": "220 284\n1184 1210\n2"
+        },
+        {
+          "inp": "200",
+          "out": "0"
+        }
+      ],
+      "sampleNoteHtml": "<p>Trong $[1, 1500]$ có 2 cặp là $(220, 284)$ và $(1184, 1210)$.</p>",
+      "subtaskHints": [
+        "Dùng sàng duyệt bội tính đồng thời mảng tổng ước thực sự s[1..n]: với mỗi d từ 1 đến n/2, cộng d vào s[2d], s[3d], ... ≤ n trong O(n log n).",
+        "Duyệt a từ 1 đến n: đặt b = s[a]. Nếu a < b ≤ n và s[b] == a thì (a, b) là một cặp số bạn thân!"
+      ],
+      "trapNote": "Kiểm tra chặt điều kiện a < b && b <= n trước khi truy cập s[b] để vừa tránh đếm số hoàn hảo (a = b), vừa tránh truy cập ngoài biên mảng!",
+      "solDigest": "683afa19b3c78c52",
+      "hasCloudCode": true
+    },
+    "B27_16": {
+      "code": "B27_16",
+      "alias": "SANGACH27",
+      "sourceExam": "Đề Dự đoán số 1 HSG Tin học THPT (Lớp 12) tỉnh Nghệ An 2026–2027 · Câu 1 (SANGACH - Sân gạch)",
+      "lessonNum": 27,
+      "lessonId": "L27",
+      "chapterNum": 3,
+      "chapterId": "CH03",
+      "order": 16,
+      "name": "Sân gạch chính phương — Đếm cặp (i < j) có a_i · a_j là số chính phương",
+      "rating": 1350,
+      "tier": "★★★ Trung bình",
+      "tierClass": "tier-medium",
+      "points": 45,
+      "testCount": 20,
+      "tags": [
+        "Sàng SPF",
+        "Phần không chính phương",
+        "Đếm cặp",
+        "HSG Tỉnh"
+      ],
+      "timeLimit": "1.0 giây",
+      "memoryLimit": "256 MB",
+      "shortDesc": "Cho n ≤ 10⁶ số nguyên dương a_i ≤ 10⁶. Đếm số cặp chỉ số (i < j) sao cho tích a_i · a_j là số chính phương.",
+      "statementHtml": "<p>Cho dãy $n$ số nguyên dương $a_1, a_2, \\dots, a_n$ ($2 \\le n \\le 10^6$, $1 \\le a_i \\le 10^6$). Cặp chỉ số $(i, j)$ với $1 \\le i &lt; j \\le n$ gọi là <em>cặp ăn khớp</em> nếu tích $a_i \\times a_j$ là một số chính phương.</p>\n<p>Hãy đếm tổng số cặp ăn khớp.</p>",
+      "inputHtml": "<ul>\n<li>Dòng 1 chứa số nguyên dương $n$ ($2 \\le n \\le 10^6$).</li>\n<li>Dòng 2 chứa $n$ số nguyên dương $a_1, \\dots, a_n$ ($1 \\le a_i \\le 10^6$).</li>\n</ul>",
+      "outputHtml": "<p>Một số nguyên duy nhất là số cặp ăn khớp.</p>",
+      "subtasksTable": [
+        {
+          "sub": "Subtask 1",
+          "pct": "40%",
+          "limit": "n ≤ 2000"
+        },
+        {
+          "sub": "Subtask 2",
+          "pct": "30%",
+          "limit": "n ≤ 10⁵"
+        },
+        {
+          "sub": "Subtask 3",
+          "pct": "30%",
+          "limit": "n ≤ 10⁶, a_i ≤ 10⁶"
+        }
+      ],
+      "samples": [
+        {
+          "inp": "6\n2 8 3 12 6 18",
+          "out": "4"
+        },
+        {
+          "inp": "5\n1 4 9 16 25",
+          "out": "10"
+        }
+      ],
+      "sampleNoteHtml": "<p>Nhân tử không chính phương (square-free kernel) của $[2, 8, 3, 12, 6, 18]$ là $[2, 2, 3, 3, 6, 2]$ ⇒ nhóm <code>2</code> có $\\binom{3}{2}=3$ cặp, nhóm <code>3</code> có $\\binom{2}{2}=1$ cặp, tổng $4$ cặp!</p>",
+      "subtaskHints": [
+        "Tích x · y là số chính phương khi và chỉ khi x và y có CÙNG phần không chính phương core(x) = core(y) (tích các thừa số nguyên tố có số mũ lẻ)!",
+        "Tính trước mảng core[1..10⁶] trong O(M log M) hoặc dùng sàng SPF: khởi tạo core[x] = x, với mỗi số chính phương s² (2 ≤ s ≤ 1000) chia tất cả bội của s² cho s² (hoặc khử bằng spf[x]).",
+        "Đếm tần suất cnt[core[a_i]], kết quả là ∑ cnt[c] · (cnt[c] - 1) / 2!"
+      ],
+      "trapNote": "Với n = 10⁶, đáp án có thể đạt 5·10¹¹ — nhớ dùng kiểu long long cho biến ans và biểu thức cnt * (cnt - 1) / 2!",
+      "solDigest": "b12c6485d42e8419",
+      "hasCloudCode": true
+    },
+    "B27_17": {
+      "code": "B27_17",
+      "alias": "DOLECHBN26",
+      "sourceExam": "Đề HSG Tin học THPT (Lớp 12) tỉnh Bắc Ninh 2025–2026 · Bài 1 (DOLECH - Độ lệch phép chia dư)",
+      "lessonNum": 27,
+      "lessonId": "L27",
+      "chapterNum": 3,
+      "chapterId": "CH03",
+      "order": 17,
+      "name": "Độ lệch cực đại — Tìm max(A_i mod A_j) với A_i ≥ A_j (Duyệt bội)",
+      "rating": 1600,
+      "tier": "★★★★★ Khó",
+      "tierClass": "tier-hard",
+      "points": 70,
+      "testCount": 20,
+      "tags": [
+        "Duyệt bội",
+        "Số học",
+        "Tiền xử lý",
+        "HSG Tỉnh"
+      ],
+      "timeLimit": "1.0 giây",
+      "memoryLimit": "256 MB",
+      "shortDesc": "Cho N ≤ 2·10⁵ số nguyên dương A_i ≤ 10⁶. Tìm giá trị lớn nhất của (A_i mod A_j) với mọi cặp thỏa A_i ≥ A_j.",
+      "statementHtml": "<p>Cho dãy $N$ số nguyên dương $A_1, A_2, \\dots, A_N$ ($1 \\le N \\le 2 \\cdot 10^5$, $1 \\le A_i \\le 10^6$). Hãy tìm giá trị lớn nhất của biểu thức $A_i \\bmod A_j$ xét trên tất cả các cặp $(i, j)$ thỏa mãn $A_i \\ge A_j$.</p>",
+      "inputHtml": "<ul>\n<li>Dòng 1 chứa số nguyên dương $N$ ($1 \\le N \\le 2 \\cdot 10^5$).</li>\n<li>Dòng 2 chứa $N$ số nguyên dương $A_1, \\dots, A_N$ ($1 \\le A_i \\le 10^6$).</li>\n</ul>",
+      "outputHtml": "<p>Một số nguyên duy nhất là giá trị lớn nhất của $A_i \\bmod A_j$.</p>",
+      "subtasksTable": [
+        {
+          "sub": "Subtask 1",
+          "pct": "40%",
+          "limit": "N ≤ 2000"
+        },
+        {
+          "sub": "Subtask 2",
+          "pct": "30%",
+          "limit": "N ≤ 2·10⁵, A_i ≤ 10⁵"
+        },
+        {
+          "sub": "Subtask 3",
+          "pct": "30%",
+          "limit": "N ≤ 2·10⁵, A_i ≤ 10⁶"
+        }
+      ],
+      "samples": [
+        {
+          "inp": "3\n4 2 7",
+          "out": "3"
+        },
+        {
+          "inp": "4\n5 5 5 5",
+          "out": "0"
+        }
+      ],
+      "sampleNoteHtml": "<p>Với $[4, 2, 7]$: $7 \\bmod 4 = 3$ là lớn nhất (còn $4 \\bmod 2 = 0$, $7 \\bmod 2 = 1$).</p>",
+      "subtaskHints": [
+        "Gọi M = max A_i ≤ 10⁶. Đánh dấu mảng has[v] = true nếu v có trong dãy, rồi tính mảng prevVal[x] = giá trị lớn nhất ≤ x có mặt trong dãy (prevVal[x] = has[x] ? x : prevVal[x - 1]).",
+        "Với mỗi giá trị phân biệt x có mặt trong dãy (như số chia A_j), xét các bội m = 2x, 3x, ... ≤ M + x: số bị chia tốt nhất nhỏ hơn m là y = prevVal[min(M, m - 1)]. Nếu y ≥ x thì cập nhật ans = max(ans, y % x)!",
+        "Theo chuỗi điều hòa, tổng số lần duyệt bội là O(M log M) ≈ 1.4·10⁷ phép tính — chạy dưới 0.04 giây!"
+      ],
+      "trapNote": "Nhớ chỉ duyệt mỗi giá trị phân biệt x ĐÚNG MỘT LẦN (bỏ qua trùng lặp!) và phải kiểm tra cả bội vượt quá M (chặn tại min(M, m - 1)) để không bỏ sót các y ∈ [⌊M/x⌋·x, M]!",
+      "solDigest": "166332a1042b28a5",
+      "hasCloudCode": true
+    },
+    "B27_18": {
+      "code": "B27_18",
+      "alias": "UOCSOLC26",
+      "sourceExam": "Đề HSG Tin học THPT Cấp tỉnh Lào Cai 2025–2026 · Câu 1 (Cau1 - Đếm ước của tích a·b)",
+      "lessonNum": 27,
+      "lessonId": "L27",
+      "chapterNum": 3,
+      "chapterId": "CH03",
+      "order": 18,
+      "name": "Đếm số ước nguyên dương của tích a · b (T ≤ 10⁴ truy vấn · Sàng SPF)",
+      "rating": 1300,
+      "tier": "★★★ Trung bình",
+      "tierClass": "tier-medium",
+      "points": 40,
+      "testCount": 20,
+      "tags": [
+        "Sàng SPF",
+        "Phân tích thừa số",
+        "Ước số",
+        "HSG Tỉnh"
+      ],
+      "timeLimit": "1.0 giây",
+      "memoryLimit": "256 MB",
+      "shortDesc": "Với T ≤ 10⁴ cặp số nguyên dương a, b ≤ 10⁶, đếm số lượng ước nguyên dương của tích a · b.",
+      "statementHtml": "<p>Cho $T$ cặp số nguyên dương $(a, b)$ ($1 \\le T \\le 10^4$, $1 \\le a, b \\le 10^6$). Với mỗi cặp, hãy đếm số lượng ước nguyên dương của tích $a \\times b$.</p>",
+      "inputHtml": "<ul>\n<li>Dòng 1 chứa số nguyên dương $T$ ($1 \\le T \\le 10^4$).</li>\n<li>$T$ dòng tiếp theo, mỗi dòng chứa hai số nguyên dương $a, b$ ($1 \\le a, b \\le 10^6$).</li>\n</ul>",
+      "outputHtml": "<p>Gồm $T$ dòng, mỗi dòng ghi số lượng ước nguyên dương của $a \\times b$.</p>",
+      "subtasksTable": [
+        {
+          "sub": "Subtask 1",
+          "pct": "50%",
+          "limit": "T ≤ 10, a, b ≤ 10³"
+        },
+        {
+          "sub": "Subtask 2",
+          "pct": "50%",
+          "limit": "T ≤ 10⁴, a, b ≤ 10⁶"
+        }
+      ],
+      "samples": [
+        {
+          "inp": "2\n2 4\n6 7",
+          "out": "4\n8"
+        }
+      ],
+      "sampleNoteHtml": "<p>$2 \\times 4 = 8 = 2^3$ có $3 + 1 = 4$ ước. $6 \\times 7 = 42 = 2^1 \\cdot 3^1 \\cdot 7^1$ có $2 \\cdot 2 \\cdot 2 = 8$ ước.</p>",
+      "subtaskHints": [
+        "Không được duyệt O(√(a·b)) vì a·b ≤ 10¹² khiến T·10⁶ quá 1 giây!",
+        "Dùng sàng ước nguyên tố nhỏ nhất SPF đến 10⁶ một lần duy nhất O(M log log M).",
+        "Với mỗi truy vấn (a, b), phân tích thừa số nguyên tố của a và b trong O(log a + log b), gom các ước nguyên tố chung lại rồi tính ∏(e_p + 1)!"
+      ],
+      "trapNote": "Không dùng std::map trong vòng lặp T = 10⁴ nếu muốn chạy siêu mượt: chỉ cần lưu vector nhỏ các thừa số nguyên tố của a và b (tối đa 40 phần tử), sort rồi đếm nhóm liên tiếp!",
+      "solDigest": "5988ea8e9b44a4b2",
+      "hasCloudCode": true
+    },
+    "B27_19": {
+      "code": "B27_19",
+      "alias": "TONGUOCTQ26",
+      "sourceExam": "Đề HSG Tin học THPT (Lớp 12) tỉnh Tuyên Quang 2025–2026 · Bài 2 (TONGUOC - Tổng ước của dãy số)",
+      "lessonNum": 27,
+      "lessonId": "L27",
+      "chapterNum": 3,
+      "chapterId": "CH03",
+      "order": 19,
+      "name": "Tính tổng các ước dương cho N ≤ 10⁶ phần tử (Sàng tổng ước)",
+      "rating": 1200,
+      "tier": "★★★ Trung bình",
+      "tierClass": "tier-medium",
+      "points": 33,
+      "testCount": 20,
+      "tags": [
+        "Sàng ước",
+        "Duyệt bội",
+        "Số học",
+        "HSG Tỉnh"
+      ],
+      "timeLimit": "1.0 giây",
+      "memoryLimit": "256 MB",
+      "shortDesc": "Cho dãy n ≤ 10⁶ số nguyên dương a_i ≤ 10⁶. In ra tổng các ước dương của từng phần tử trong dãy.",
+      "statementHtml": "<p>Cho dãy $n$ số nguyên dương $a_1, a_2, \\dots, a_n$ ($1 \\le n \\le 10^6$, $1 \\le a_i \\le 10^6$). Hãy tính tổng tất cả các ước nguyên dương của từng phần tử $a_i$.</p>",
+      "inputHtml": "<ul>\n<li>Dòng 1 chứa số nguyên dương $n$ ($1 \\le n \\le 10^6$).</li>\n<li>Dòng 2 chứa $n$ số nguyên dương $a_1, \\dots, a_n$ ($1 \\le a_i \\le 10^6$).</li>\n</ul>",
+      "outputHtml": "<p>Một dòng chứa $n$ số nguyên cách nhau một dấu cách, số thứ $i$ là tổng các ước dương của $a_i$.</p>",
+      "subtasksTable": [
+        {
+          "sub": "Subtask 1",
+          "pct": "40%",
+          "limit": "n = 1"
+        },
+        {
+          "sub": "Subtask 2",
+          "pct": "30%",
+          "limit": "n ≤ 1000"
+        },
+        {
+          "sub": "Subtask 3",
+          "pct": "30%",
+          "limit": "n ≤ 10⁶, a_i ≤ 10⁶"
+        }
+      ],
+      "samples": [
+        {
+          "inp": "4\n2 4 10 9",
+          "out": "3 7 18 13"
+        }
+      ],
+      "sampleNoteHtml": "<p>$\\sigma(2)=3$, $\\sigma(4)=7$, $\\sigma(10)=18$, $\\sigma(9)=13$.</p>",
+      "subtaskHints": [
+        "Dùng sàng duyệt bội tính mảng sigma[1..M] (M = max a_i ≤ 10⁶): với mỗi ước d từ 1 đến M, cộng d vào sigma[d], sigma[2d], ... ≤ M trong O(M log M)!",
+        "Trả lời từng phần tử a_i trong O(1)!"
+      ],
+      "trapNote": "Giá trị sigma(720720) ≈ 3.2·10⁶ vẫn vừa trong int 32-bit, dùng fast I/O để in n ≤ 10⁶ số không bị TLE.",
+      "solDigest": "6ee9226350c48d54",
+      "hasCloudCode": true
+    },
     "B28_01": {
       "code": "B28_01",
       "lessonNum": 28,
@@ -7257,6 +8480,70 @@
       ],
       "trapNote": "Ở Subtask 3, giá trị σ(x) cho x ≤ 10¹² có thể đạt ~5·10¹², bắt buộc dùng `long long` (hoặc `unsigned long long`).",
       "solDigest": "93149997dd9143ae",
+      "hasCloudCode": true
+    },
+    "B28_08": {
+      "code": "B28_08",
+      "alias": "VRPBC",
+      "sourceExam": "Đề HSG Tin học Lớp 12 trường THPT Chuyên Phan Bội Châu (Nghệ An) 2025–2026 · Câu 3 (VR - Thực tế ảo)",
+      "lessonNum": 28,
+      "lessonId": "L28",
+      "chapterNum": 3,
+      "chapterId": "CH03",
+      "order": 8,
+      "name": "Thực tế ảo — Chênh lệch ước lẻ và ước chẵn ≤ 2 (Sàng phân đoạn)",
+      "rating": 1750,
+      "tier": "★★★★★ Khó",
+      "tierClass": "tier-hard",
+      "points": 85,
+      "testCount": 20,
+      "tags": [
+        "Số học",
+        "Ước số",
+        "Sàng phân đoạn",
+        "HSG Tỉnh"
+      ],
+      "timeLimit": "1.0 giây",
+      "memoryLimit": "256 MB",
+      "shortDesc": "Với T ≤ 100 đoạn [L, R] (R ≤ 10⁹, R - L ≤ 10⁵), đếm số X thỏa |d_lẻ(X) - d_chẵn(X)| ≤ 2.",
+      "statementHtml": "<p>Alice và Bob chọn một số nguyên dương $X \\in [L, R]$:</p>\n<ul>\n<li>Alice nhảy vào tất cả các ô có chỉ số <strong>lẻ</strong> và là ước dương của $X$ (gọi số ô là $d_{\\text{lẻ}}(X)$);</li>\n<li>Bob nhảy vào tất cả các ô có chỉ số <strong>chẵn</strong> và là ước dương của $X$ (gọi số ô là $d_{\\text{chẵn}}(X)$).</li>\n</ul>\n<p>Một số $X$ tạo nên ván chơi hấp dẫn nếu $|d_{\\text{lẻ}}(X) - d_{\\text{chẵn}}(X)| \\le 2$. Cho $T$ truy vấn $[L, R]$ ($1 \\le L \\le R \\le 10^9$, $R - L \\le 10^5$), hãy đếm số giá trị $X$ hấp dẫn trong mỗi đoạn.</p>",
+      "inputHtml": "<ul>\n<li>Dòng 1 chứa số nguyên dương $T$ ($1 \\le T \\le 100$).</li>\n<li>$T$ dòng tiếp theo, mỗi dòng chứa hai số nguyên dương $L, R$ ($1 \\le L \\le R \\le 10^9$, $0 \\le R - L \\le 10^5$).</li>\n</ul>",
+      "outputHtml": "<p>Gồm $T$ dòng, mỗi dòng ghi số lượng giá trị $X \\in [L, R]$ thỏa mãn.</p>",
+      "subtasksTable": [
+        {
+          "sub": "Subtask 1",
+          "pct": "20%",
+          "limit": "1 ≤ L ≤ R ≤ 10³"
+        },
+        {
+          "sub": "Subtask 2",
+          "pct": "20%",
+          "limit": "1 ≤ L ≤ R ≤ 10⁶"
+        },
+        {
+          "sub": "Subtask 3",
+          "pct": "60%",
+          "limit": "1 ≤ L ≤ R ≤ 10⁹, R - L ≤ 10⁵"
+        }
+      ],
+      "samples": [
+        {
+          "inp": "2\n5 10\n102 102",
+          "out": "5\n1"
+        }
+      ],
+      "sampleNoteHtml": "<p>Trong $[5, 10]$ có 5 số thỏa mãn: $5$ ($|2-0|=2$), $6$ ($|2-2|=0$), $7$ ($|2-0|=2$), $8$ ($|1-3|=2$), $10$ ($|2-2|=0$); riêng $9$ có $|3-0|=3 > 2$ bị loại.</p>",
+      "subtaskHints": [
+        "Viết X = 2^k · m với m lẻ. Khi đó d_lẻ(X) = d(m) và d_chẵn(X) = k · d(m), suy ra |d_lẻ(X) - d_chẵn(X)| = |1 - k| · d(m) ≤ 2!",
+        "Xét từng trường hợp của k:",
+        "• k = 1 (X ≡ 2 mod 4): |1-1|·d(m) = 0 ≤ 2 → LUÔN THỎA MÃN với mọi m lẻ!",
+        "• k = 0 (X lẻ): d(m) ≤ 2 ⇔ m = 1 hoặc m là số nguyên tố lẻ!",
+        "• k = 2 (X ≡ 4 mod 8): d(m) ≤ 2 ⇔ X = 4 hoặc X = 4p (p nguyên tố lẻ)!",
+        "• k = 3 (X ≡ 8 mod 16): 2·d(m) ≤ 2 ⇔ d(m) = 1 ⇔ X = 8!",
+        "• k ≥ 4: (k-1)·d(m) ≥ 3 → không bao giờ thỏa mãn. Chỉ cần Sàng phân đoạn trên [L, R] và trên [⌈L/4⌉, ⌊R/4⌋]!"
+      ],
+      "trapNote": "Đừng bỏ sót 3 số đặc biệt nhỏ X ∈ {1, 4, 8} và nhớ rằng với X = 4p thì p phải là số nguyên tố LẺ (vì nếu p = 2 thì 4·2 = 8 đã xét ở k = 3).",
+      "solDigest": "419b33e5dd56f2ba",
       "hasCloudCode": true
     },
     "B29_01": {
@@ -7745,6 +9032,69 @@
       ],
       "trapNote": "Luôn lấy `a %= m` trước khi vào vòng lặp để đảm bảo `a + a` luôn $< 2M \\le 2 \\cdot 10^{16} < 2^{63}$!",
       "solDigest": "ed4c6605caa57484",
+      "hasCloudCode": true
+    },
+    "B29_09": {
+      "code": "B29_09",
+      "alias": "MATMALD26",
+      "sourceExam": "Đề HSG Tin học THPT Cấp tỉnh Lâm Đồng 2025–2026 · Bài 3 (MATMA - Chữ số tận cùng của a^n)",
+      "lessonNum": 29,
+      "lessonId": "L29",
+      "chapterNum": 3,
+      "chapterId": "CH03",
+      "order": 9,
+      "name": "Mật mã lũy thừa — Chữ số tận cùng của a^n với n ≤ 10¹⁸",
+      "rating": 1050,
+      "tier": "★★ Cơ bản",
+      "tierClass": "tier-basic",
+      "points": 23,
+      "testCount": 20,
+      "tags": [
+        "Lũy thừa nhị phân",
+        "Modulo 10",
+        "Số học",
+        "HSG Tỉnh"
+      ],
+      "timeLimit": "1.0 giây",
+      "memoryLimit": "256 MB",
+      "shortDesc": "Tìm chữ số tận cùng của phép lũy thừa a^n với 1 ≤ a ≤ 10⁹ và 1 ≤ n ≤ 10¹⁸.",
+      "statementHtml": "<p>Cho hai số nguyên dương $a$ ($1 \\le a \\le 10^9$) và $n$ ($1 \\le n \\le 10^{18}$). Hãy tìm <strong>chữ số hàng đơn vị</strong> (chữ số cuối cùng) của giá trị $a^n$.</p>",
+      "inputHtml": "<p>Một dòng duy nhất chứa hai số nguyên dương $a, n$ ($1 \\le a \\le 10^9$, $1 \\le n \\le 10^{18}$).</p>",
+      "outputHtml": "<p>Một chữ số duy nhất từ $0$ đến $9$.</p>",
+      "subtasksTable": [
+        {
+          "sub": "Subtask 1",
+          "pct": "40%",
+          "limit": "a ≤ 9, n ≤ 10³"
+        },
+        {
+          "sub": "Subtask 2",
+          "pct": "30%",
+          "limit": "a ≤ 10⁶, n ≤ 10⁶"
+        },
+        {
+          "sub": "Subtask 3",
+          "pct": "30%",
+          "limit": "a ≤ 10⁹, n ≤ 10¹⁸"
+        }
+      ],
+      "samples": [
+        {
+          "inp": "2 5",
+          "out": "2"
+        },
+        {
+          "inp": "7 2026",
+          "out": "9"
+        }
+      ],
+      "sampleNoteHtml": "<p>$2^5 = 32$ tận cùng là $2$. $7^{2026} \\equiv 7^2 = 49 \\equiv 9 \\pmod{10}$ (chu kỳ 4).</p>",
+      "subtaskHints": [
+        "Dùng thuật toán lũy thừa nhị phân (a % 10)^n mod 10 trong O(log n) ≤ 60 phép nhân!",
+        "Hoặc dùng tính chu kỳ tối đa 4 của chữ số tận cùng với mọi n ≥ 1."
+      ],
+      "trapNote": "Nhớ đọc n bằng kiểu long long (unsigned long long) vì n ≤ 10¹⁸!",
+      "solDigest": "50a6a5ede1216f42",
       "hasCloudCode": true
     }
   }

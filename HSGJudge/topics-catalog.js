@@ -1,6 +1,6 @@
 // ============================================================================
 //  HSG·OJ — Canonical Algorithm Topic Taxonomy, 63-Province Index & Skill Tree
-//  - Classifies ALL ready problems (15 Official Exam + 1,263 Roadmap = 1,278)
+//  - Classifies ALL ready problems (15 Official Exam + 1,375 Roadmap = 1,390)
 //    into 19 live HSG algorithm topics & 63/63 Provinces of Vietnam.
 //  - Powers:
 //      1. Unified Problem Search (diacritic-insensitive) & Multi-Topic Filtering

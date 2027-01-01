@@ -268,7 +268,7 @@ function buildMergedStudents(ctx) {
   }
 
   const now = Date.now();
-  const totalRmCount = ctx.state.roadmapProblemsMap?.size || 1263;
+  const totalRmCount = ctx.state.roadmapProblemsMap?.size || 1375;
   const students = [];
 
   for (const [uid, raw] of byUid.entries()) {
@@ -718,7 +718,7 @@ function renderStudentsTab(host, students) {
   const active7d = nonAdmins.filter(s => s.daysSinceActive <= 7).length;
   const attentionCnt = nonAdmins.filter(s => s.needsAttention).length;
   const avgPts = nonAdmins.length ? (nonAdmins.reduce((sum, s) => sum + s.totalPoints, 0) / nonAdmins.length) : 0;
-  const totalRm = ctx.state.roadmapProblemsMap?.size || 1263;
+  const totalRm = ctx.state.roadmapProblemsMap?.size || 1375;
 
   const filtered = filterAndSortStudents(students);
   const totalPages = Math.max(1, Math.ceil(filtered.length / adminState.stuPageSize));
@@ -1216,7 +1216,7 @@ function printStudentReport(stu, pub, subs, ctx) {
       </div>` : ''}
     <h3>1. Kết quả 5 Đề thi thử HSG (15 bài)</h3>
     <table><thead><tr><th>Đề</th><th>Bài tập</th><th>Điểm</th><th>Trạng thái</th></tr></thead><tbody>${exRows}</tbody></table>
-    <h3>2. Tiến độ Lộ trình Chuyên đề (9 Chương)</h3>
+    <h3>2. Tiến độ Lộ trình Chuyên đề (12 Chương)</h3>
     <table><thead><tr><th>Chương</th><th>Bài AC</th><th>Hoàn thành</th><th>Điểm</th></tr></thead><tbody>${chRows}</tbody></table>
     <p style="font-size:11.5px;color:#64748b;">Xuất từ Hệ thống Chấm bài trực tuyến HSG·OJ C++17 · Tổng số lượt nộp ghi nhận: ${stu.totalSubs} (hiển thị gần đây: ${subs.length}).</p>
   </body></html>`);
@@ -1322,7 +1322,7 @@ function renderInspProfileTab(body, stu, pub, subs) {
   const ctx = activeCtx;
   const esc = ctx.escapeHtml;
   const groups = Object.values(adminState.crmData?.groups || {}).sort((a, b) => a.name.localeCompare(b.name, 'vi'));
-  const totalRm = ctx.state.roadmapProblemsMap?.size || 1263;
+  const totalRm = ctx.state.roadmapProblemsMap?.size || 1375;
 
   // Verdict distribution from recent 50 submissions
   const vCounts = { AC: 0, WA: 0, TLE: 0, RTE: 0, CE: 0, MLE: 0, OTHER: 0 };
@@ -1650,7 +1650,7 @@ function renderInspRoadmapTab(body, stu, pub) {
 
   body.innerHTML = `
     <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px;">
-      <span class="tag-chip">🧭 Đã AC: <strong>${stu.roadmapSolved}</strong> / ${ctx.state.roadmapProblemsMap?.size || 1263} bài (${stu.roadmapPct}%)</span>
+      <span class="tag-chip">🧭 Đã AC: <strong>${stu.roadmapSolved}</strong> / ${ctx.state.roadmapProblemsMap?.size || 1375} bài (${stu.roadmapPct}%)</span>
       <span class="tag-chip">🏆 Điểm Lộ trình: <strong>${stu.roadmapPoints.toFixed(0)} đ</strong></span>
       ${bestCh ? `<span class="tag-chip" style="border-color:var(--success);color:var(--success);">💪 Mạnh nhất: C${String(bestCh.ch.num).padStart(2, '0')} (${bestCh.pct}%)</span>` : ''}
       ${weakCh ? `<span class="tag-chip" style="border-color:var(--warn);color:var(--warn);">📌 Cần luyện thêm: C${String(weakCh.ch.num).padStart(2, '0')} (${weakCh.pct}%)</span>` : ''}
@@ -1658,7 +1658,7 @@ function renderInspRoadmapTab(body, stu, pub) {
 
     <div class="adm-insp-grid-2" style="margin-bottom:14px;">
       <div class="card" style="margin:0;padding:14px 16px;">
-        <h3 class="card-title" style="font-size:14px;margin:0 0 10px 0;">📊 Thành thạo theo 9 Chương</h3>
+        <h3 class="card-title" style="font-size:14px;margin:0 0 10px 0;">📊 Thành thạo theo 12 Chương</h3>
         ${chStats.map(s => `
           <div class="chapter-mastery-row">
             <div class="chapter-mastery-top">
@@ -1694,7 +1694,7 @@ function renderInspRoadmapTab(body, stu, pub) {
         <h3 class="card-title" style="font-size:14px;margin:0;">🏅 Chi tiết bài Lộ trình đã làm (${attempted.length})</h3>
         <div style="display:flex;gap:6px;flex-wrap:wrap;">
           <select id="inspRmChSel" class="select" style="padding:4px 8px;font-size:12px;">
-            <option value="ALL">Tất cả 9 Chương</option>
+            <option value="ALL">Tất cả 12 Chương</option>
             ${chapters.map(c => `<option value="${c.id}" ${adminState.inspectRmChapter === c.id ? 'selected' : ''}>C${String(c.num).padStart(2, '0')}: ${esc(c.shortTitle || c.title)}</option>`).join('')}
           </select>
           <select id="inspRmStSel" class="select" style="padding:4px 8px;font-size:12px;">
@@ -2252,7 +2252,7 @@ async function renderMatrixTab(host, students) {
   const groups = Object.values(adminState.crmData?.groups || {}).sort((a, b) => a.name.localeCompare(b.name, 'vi'));
 
   if (adminState.matrixMode === 'roadmap' && !adminState.profilesMap) {
-    host.innerHTML = `<div class="card" style="text-align:center;padding:30px;color:var(--text-muted);">⏳ Đang tải tiến độ 9 Chương Lộ trình của cả lớp từ RTDB (0 Firestore reads)...</div>`;
+    host.innerHTML = `<div class="card" style="text-align:center;padding:30px;color:var(--text-muted);">⏳ Đang tải tiến độ 12 Chương Lộ trình của cả lớp từ RTDB (0 Firestore reads)...</div>`;
     await ensureAllProfilesLoaded(false);
     if (adminState.activeTab !== 'matrix') return;
     students = buildMergedStudents(ctx);
@@ -2431,7 +2431,7 @@ async function renderMatrixTab(host, students) {
       <div class="card-hdr" style="flex-wrap:wrap;gap:10px;">
         <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
           <button type="button" class="btn btn-sm ${adminState.matrixMode === 'exams' ? 'btn-primary' : ''}" data-mx-mode="exams">📝 Ma trận 5 Đề thi (15 bài)</button>
-          <button type="button" class="btn btn-sm ${adminState.matrixMode === 'roadmap' ? 'btn-primary' : ''}" data-mx-mode="roadmap">🧭 Ma trận Lộ trình (9 Chương)</button>
+          <button type="button" class="btn btn-sm ${adminState.matrixMode === 'roadmap' ? 'btn-primary' : ''}" data-mx-mode="roadmap">🧭 Ma trận Lộ trình (12 Chương)</button>
         </div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
           <input id="mxSearchInp" class="input" style="width:170px;" placeholder="Tìm học sinh..." value="${esc(adminState.matrixSearch)}" />

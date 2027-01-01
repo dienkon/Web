@@ -2008,6 +2008,194 @@
       "solDigest": "287998165b121dff",
       "hasCloudCode": true
     },
+    "B72_34": {
+      "code": "B72_34",
+      "alias": "CHUOILC26",
+      "sourceExam": "Đề HSG Tin học THPT Cấp tỉnh Lào Cai 2025–2026 · Câu 2 (Cau2 - Tìm chuỗi HSG)",
+      "lessonNum": 72,
+      "lessonId": "L72",
+      "chapterNum": 9,
+      "chapterId": "CH09",
+      "order": 34,
+      "name": "Đếm bộ ba \"HSG\" có và không ràng buộc nguyên âm ở giữa",
+      "rating": 1200,
+      "tier": "★★★ Trung bình",
+      "tierClass": "tier-medium",
+      "points": 33,
+      "testCount": 20,
+      "tags": [
+        "Quy hoạch động",
+        "Xâu ký tự",
+        "Đếm dãy con",
+        "HSG Tỉnh"
+      ],
+      "timeLimit": "1.0 giây",
+      "memoryLimit": "256 MB",
+      "shortDesc": "Đếm bộ ba chỉ số i < j < k tạo thành \"HSG\" trong xâu S (|S| ≤ 10⁵): T=1 tự do; T=2 không có nguyên âm nào nằm giữa i và k.",
+      "statementHtml": "<p>Cho số loại bài toán $T \\in \\{1, 2\\}$ và một xâu $S$ gồm các chữ cái tiếng Anh in hoa (<code>A..Z</code>, độ dài $\\le 10^5$). Năm nguyên âm là <code>A, E, I, O, U</code>.</p>\n<ul>\n<li>Nếu $T = 1$: đếm số bộ ba vị trí $1 \\le i &lt; j &lt; k \\le |S|$ sao cho $S_i = \\text{'H'}, S_j = \\text{'S'}, S_k = \\text{'G'}$.</li>\n<li>Nếu $T = 2$: như $T = 1$, nhưng thêm điều kiện <strong>không có ký tự nguyên âm nào nằm giữa $i$ và $k$</strong> (tức mọi $t$ với $i &lt; t &lt; k$ đều là phụ âm).</li>\n</ul>",
+      "inputHtml": "<ul>\n<li>Dòng 1 chứa số nguyên $T \\in \\{1, 2\\}$.</li>\n<li>Dòng 2 chứa xâu $S$ gồm các chữ cái in hoa ($1 \\le |S| \\le 10^5$).</li>\n</ul>",
+      "outputHtml": "<p>Một số nguyên duy nhất là số bộ ba thỏa mãn.</p>",
+      "subtasksTable": [
+        {
+          "sub": "Subtask 1",
+          "pct": "40%",
+          "limit": "T = 1, |S| ≤ 100"
+        },
+        {
+          "sub": "Subtask 2",
+          "pct": "40%",
+          "limit": "T = 2, |S| ≤ 100"
+        },
+        {
+          "sub": "Subtask 3",
+          "pct": "20%",
+          "limit": "|S| ≤ 10⁵"
+        }
+      ],
+      "samples": [
+        {
+          "inp": "1\nHSEHSG",
+          "out": "3"
+        },
+        {
+          "inp": "2\nHSEHSG",
+          "out": "1"
+        }
+      ],
+      "sampleNoteHtml": "<p>Với <code>HSEHSG</code>: $T=1$ có 3 bộ $(1,2,6), (1,5,6), (4,5,6)$; $T=2$ vì chữ <code>E</code> ở vị trí 3 là nguyên âm nên chỉ còn bộ $(4,5,6)$ nằm hoàn toàn sau <code>E</code>.</p>",
+      "subtaskHints": [
+        "Duyệt từng ký tự c của xâu S, giữ hai biến đếm cntH (số chữ H đã gặp) và cntHS (số cặp HS đã gặp).",
+        "Gặp H: ++cntH; gặp S: cntHS += cntH; gặp G: ans += cntHS.",
+        "Nếu T = 2 và gặp nguyên âm (A/E/I/O/U): đặt ngay cntH = 0, cntHS = 0! Độ phức tạp O(|S|) và nhớ dùng long long (đáp án tới ~10¹⁴)!"
+      ],
+      "trapNote": "Với |S| = 10⁵ (33333 chữ H, 33333 chữ S, 33333 chữ G), kết quả lên đến ~3.7·10¹³, bắt buộc dùng long long!",
+      "solDigest": "0c33576302815693",
+      "hasCloudCode": true
+    },
+    "B72_35": {
+      "code": "B72_35",
+      "alias": "BACTHANG27",
+      "sourceExam": "Đề Dự đoán số 5 HSG Tin học THPT (Lớp 12) tỉnh Nghệ An 2026–2027 · Câu 3 (BACTHANG - Bậc thang hỏng)",
+      "lessonNum": 72,
+      "lessonId": "L72",
+      "chapterNum": 9,
+      "chapterId": "CH09",
+      "order": 35,
+      "name": "Leo bậc thang hỏng bước 1/2/3 — Đếm số cách và số bước ít nhất",
+      "rating": 1250,
+      "tier": "★★★ Trung bình",
+      "tierClass": "tier-medium",
+      "points": 37,
+      "testCount": 20,
+      "tags": [
+        "Quy hoạch động",
+        "Modulo",
+        "Tối ưu tuyến tính",
+        "HSG Tỉnh"
+      ],
+      "timeLimit": "1.0 giây",
+      "memoryLimit": "256 MB",
+      "shortDesc": "Cầu thang N ≤ 10⁶ bậc có M bậc hỏng; mỗi bước nhảy lên 1, 2 hoặc 3 bậc. Tính số cách lên bậc N (mod 10⁹+7) và số bước ít nhất (hoặc 0 -1).",
+      "statementHtml": "<p>Một cầu thang có $N$ bậc đánh số từ $0$ (mặt đất) đến $N$ (cửa đền), $1 \\le N \\le 10^6$. Có $M$ bậc ($0 \\le M &lt; N$) thuộc $[1..N-1]$ bị hỏng không được bước lên.</p>\n<p>Mỗi bước đi có thể nhảy lên $1$, $2$ hoặc $3$ bậc. Hãy tính đồng thời: (1) số cách đi từ bậc $0$ lên bậc $N$ modulo $10^9 + 7$; (2) số bước đi ít nhất. Nếu không thể lên được, in ra <code>0 -1</code>.</p>",
+      "inputHtml": "<ul>\n<li>Dòng 1 chứa hai số nguyên $N, M$ ($1 \\le N \\le 10^6$, $0 \\le M &lt; N$).</li>\n<li>Dòng 2 (nếu $M &gt; 0$) chứa $M$ chỉ số bậc bị hỏng đôi một khác nhau trong $[1..N-1]$.</li>\n</ul>",
+      "outputHtml": "<p>Một dòng chứa hai số nguyên: số cách modulo $10^9 + 7$ và số bước ít nhất (hoặc <code>0 -1</code>).</p>",
+      "subtasksTable": [
+        {
+          "sub": "Subtask 1",
+          "pct": "30%",
+          "limit": "N ≤ 20"
+        },
+        {
+          "sub": "Subtask 2",
+          "pct": "30%",
+          "limit": "N ≤ 5000"
+        },
+        {
+          "sub": "Subtask 3",
+          "pct": "40%",
+          "limit": "N ≤ 10⁶"
+        }
+      ],
+      "samples": [
+        {
+          "inp": "10 2\n4 7",
+          "out": "42 4"
+        },
+        {
+          "inp": "6 3\n2 3 4",
+          "out": "0 -1"
+        }
+      ],
+      "sampleNoteHtml": "<p>Ví dụ 1: có 42 cách đi và cách ngắn nhất 4 bước $0 \\to 3 \\to 6 \\to 9 \\to 10$. Ví dụ 2 có 3 bậc hỏng liên tiếp $2, 3, 4$ chắn hoàn toàn đường đi ⇒ <code>0 -1</code>.</p>",
+      "subtaskHints": [
+        "Đặt ways[i] = số cách lên bậc i (mod 10⁹ + 7) và steps[i] = số bước ít nhất lên bậc i (khởi tạo ways[0] = 1, steps[0] = 0).",
+        "Nếu bậc i hỏng thì ways[i] = 0, steps[i] = INF; ngược lại cộng ways[i - d] và lấy min(steps[i - d] + 1) với d ∈ {1, 2, 3} sao cho i - d ≥ 0!",
+        "Chú ý dùng biến kiểm tra steps[N] >= INF để nhận biết trường hợp không đến được (không được kiểm tra ways[N] == 0 vì về lý thuyết số cách lớn có thể chia hết cho 10⁹ + 7!)."
+      ],
+      "trapNote": "Điểm tinh tế cực hay: kiểm tra vô nghiệm dựa trên steps[N] == INF chứ KHÔNG dựa trên ways[N] == 0 (tránh trường hợp ways[N] là bội của 10⁹ + 7)!",
+      "solDigest": "693824ed4cf9d760",
+      "hasCloudCode": true
+    },
+    "B72_36": {
+      "code": "B72_36",
+      "alias": "LEHOIHCM26",
+      "sourceExam": "Đề HSG Tin học THPT (Lớp 12) TP. Hồ Chí Minh 2025–2026 · Bài 2 (Lễ hội âm thanh)",
+      "lessonNum": 72,
+      "lessonId": "L72",
+      "chapterNum": 9,
+      "chapterId": "CH09",
+      "order": 36,
+      "name": "Thuê thiết bị lễ hội — Tối ưu hóa giảm giá q% và miễn phí theo nhóm 3",
+      "rating": 1450,
+      "tier": "★★★★ Khá",
+      "tierClass": "tier-good",
+      "points": 55,
+      "testCount": 20,
+      "tags": [
+        "Quy hoạch động",
+        "Sắp xếp",
+        "Tham lam",
+        "HSG Tỉnh"
+      ],
+      "timeLimit": "1.0 giây",
+      "memoryLimit": "256 MB",
+      "shortDesc": "Chia N ≤ 10⁶ thiết bị (giá A_i chia hết 100) thành các nhóm: nhóm ≥ 3 miễn phí 1 món rẻ nhất; nhóm < 3 giảm q%. Tìm tổng tiền ít nhất.",
+      "statementHtml": "<p>Cần thuê toàn bộ $N$ thiết bị âm thanh ($1 \\le N \\le 10^6$), thiết bị thứ $i$ có giá $A_i$ ($A_i \\le 10^6$, chia hết cho $100$). Bạn được chia $N$ thiết bị thành nhiều nhóm tùy ý:</p>\n<ul>\n<li>Nhóm có <strong>từ 3 thiết bị trở lên</strong>: được miễn phí đúng 1 thiết bị có giá nhỏ nhất trong nhóm;</li>\n<li>Nhóm có <strong>ít hơn 3 thiết bị</strong>: tất cả thiết bị trong nhóm được giảm $q\\%$ ($0 \\le q &lt; 100$).</li>\n</ul>\n<p>Hãy tính tổng số tiền ít nhất để thuê hết $N$ thiết bị.</p>",
+      "inputHtml": "<ul>\n<li>Dòng 1 chứa hai số nguyên $N, q$ ($1 \\le N \\le 10^6$, $0 \\le q &lt; 100$).</li>\n<li>Dòng 2 chứa $N$ số nguyên dương $A_1, \\dots, A_N$ ($100 \\le A_i \\le 10^6$, mọi $A_i$ chia hết cho $100$).</li>\n</ul>",
+      "outputHtml": "<p>Một số nguyên duy nhất là tổng số tiền ít nhất.</p>",
+      "subtasksTable": [
+        {
+          "sub": "Subtask 1",
+          "pct": "20%",
+          "limit": "N ≤ 3, A_i ≤ 1000"
+        },
+        {
+          "sub": "Subtask 2",
+          "pct": "40%",
+          "limit": "N ≤ 10⁴"
+        },
+        {
+          "sub": "Subtask 3",
+          "pct": "40%",
+          "limit": "N ≤ 10⁶"
+        }
+      ],
+      "samples": [
+        {
+          "inp": "5 10\n1000 100 100 100 900",
+          "out": "1910"
+        }
+      ],
+      "sampleNoteHtml": "<p>Tách $\\{1000, 900\\}$ giảm $10\\%$ còn $1710$, và nhóm 3 $\\{100, 100, 100\\}$ miễn phí một cái $100$ còn $200$ ⇒ tổng $1710 + 200 = 1910$.</p>",
+      "subtaskHints": [
+        "Nhóm kích thước ≥ 4 không bao giờ lợi hơn việc tách thành nhóm 3 + các phần tử lẻ giảm q%! Vậy ta chỉ cần dùng nhóm 1 (trả A_i · (100 - q) / 100) và nhóm 3 (miễn phí cái nhỏ nhất).",
+        "Sắp xếp giá A_1 ≥ A_2 ≥ ... ≥ A_N giảm dần: theo chứng minh đổi chỗ, mỗi nhóm 3 tối ưu luôn gồm 3 phần tử liên tiếp!",
+        "Quy hoạch động O(N): dp[i] = min(dp[i - 1] + A[i] / 100 * (100 - q), dp[i - 3] + A[i - 2] + A[i - 1])!"
+      ],
+      "trapNote": "Chia A[i] / 100 trước rồi nhân (100 - q) để tính chính xác số nguyên không dùng số thực float/double! Tổng tiền có thể đạt 10¹² nên dùng long long.",
+      "solDigest": "d7712a00e2d9fc70",
+      "hasCloudCode": true
+    },
     "B73_01": {
       "code": "B73_01",
       "lessonNum": 73,
@@ -4077,6 +4265,74 @@
       "solDigest": "53990bf5880d9038",
       "hasCloudCode": true
     },
+    "B74_19": {
+      "code": "B74_19",
+      "alias": "PHANTICH27",
+      "sourceExam": "Đề Dự đoán số 7 HSG Tin học THPT (Lớp 12) tỉnh Nghệ An 2026–2027 · Câu 3 (PHANTICH - Phân tích tích không thứ tự)",
+      "lessonNum": 74,
+      "lessonId": "L74",
+      "chapterNum": 9,
+      "chapterId": "CH09",
+      "order": 19,
+      "name": "Phân tích số thành tích các thừa số trong [2, K] (DP trên ước)",
+      "rating": 1700,
+      "tier": "★★★★★ Khó",
+      "tierClass": "tier-hard",
+      "points": 80,
+      "testCount": 20,
+      "tags": [
+        "Quy hoạch động",
+        "Ước số",
+        "Đếm không thứ tự",
+        "HSG Tỉnh"
+      ],
+      "timeLimit": "1.0 giây",
+      "memoryLimit": "256 MB",
+      "shortDesc": "Đếm số cách phân tích N ≤ 10¹² thành tích một hoặc nhiều số nguyên trong [2, K] không phân biệt thứ tự.",
+      "statementHtml": "<p>Cho hai số nguyên dương $N, K$ ($2 \\le N, K \\le 10^{12}$). Hãy đếm số cách phân tích $N$ thành tích của một hoặc nhiều thừa số nguyên dương thuộc đoạn $[2, K]$, <strong>không phân biệt thứ tự</strong> các thừa số.</p>\n<p>Ví dụ với $N = 12, K = 6$, có 3 cách: $(2, 6)$, $(3, 4)$, $(2, 2, 3)$ (không tính $(12)$ vì $12 &gt; K$). Kết quả luôn vừa trong kiểu số nguyên 64-bit có dấu.</p>",
+      "inputHtml": "<p>Một dòng duy nhất chứa hai số nguyên dương $N, K$ ($2 \\le N, K \\le 10^{12}$).</p>",
+      "outputHtml": "<p>Một số nguyên duy nhất là số cách phân tích tìm được.</p>",
+      "subtasksTable": [
+        {
+          "sub": "Subtask 1",
+          "pct": "40%",
+          "limit": "2 ≤ N ≤ 10⁶"
+        },
+        {
+          "sub": "Subtask 2",
+          "pct": "30%",
+          "limit": "N ≤ 10⁹"
+        },
+        {
+          "sub": "Subtask 3",
+          "pct": "30%",
+          "limit": "N ≤ 10¹²"
+        }
+      ],
+      "samples": [
+        {
+          "inp": "12 6",
+          "out": "3"
+        },
+        {
+          "inp": "7 5",
+          "out": "0"
+        },
+        {
+          "inp": "16 16",
+          "out": "5"
+        }
+      ],
+      "sampleNoteHtml": "<p>Với $N = 16, K = 16$: $(16), (2,8), (4,4), (2,2,4), (2,2,2,2)$ ⇒ 5 cách.</p>",
+      "subtaskHints": [
+        "Mọi thừa số hợp lệ trong cách phân tích đều phải là ƯỚC DƯƠNG của N thuộc [2, K]!",
+        "Một số N ≤ 10¹² có tối đa d(N) ≤ 6720 ước dương (chỉ có rất ít ước!). Hãy liệt kê toàn bộ ước của N tăng dần: D_0 = 1 < D_1 < ... < D_{m-1} = N.",
+        "Bài toán trở thành Ba lô vô hạn đếm số cách không thứ tự trên tập ước: đặt dp[i] = số cách tạo tích bằng D_i (dp[0] = 1). Duyệt từng ước f ∈ D với 2 ≤ f ≤ K ở vòng ngoài, duyệt i tăng dần sao cho D_i chia hết cho f, cộng dp[idx(D_i / f)] vào dp[i]!"
+      ],
+      "trapNote": "Vòng lặp ngoài phải là thừa số f và vòng trong là ước D_i (duyệt tăng dần) để mỗi tổ hợp không thứ tự được đếm ĐÚNG MỘT LẦN và cho phép dùng lại thừa số f nhiều lần!",
+      "solDigest": "a4a1ab771d813d1a",
+      "hasCloudCode": true
+    },
     "B75_01": {
       "code": "B75_01",
       "lessonNum": 75,
@@ -5463,6 +5719,134 @@
       ],
       "trapNote": "Duyệt `w` tăng dần từ `0` đến `M` và chỉ cập nhật khi `dp[w] > bestVal` (chặt `>`) tự động cho ta trọng lượng nhỏ nhất!",
       "solDigest": "6c691be18897c24f",
+      "hasCloudCode": true
+    },
+    "B75_24": {
+      "code": "B75_24",
+      "alias": "CHIAPHANKH26",
+      "sourceExam": "Đề HSG Tin học THPT Cấp tỉnh Khánh Hòa 2025–2026 · Câu 3 (Chia phần)",
+      "lessonNum": 75,
+      "lessonId": "L75",
+      "chapterNum": 9,
+      "chapterId": "CH09",
+      "order": 24,
+      "name": "Chia phần tài sản — Hai tập bằng nhau lớn nhất + phiếu mua hàng (Ba lô chênh lệch)",
+      "rating": 1750,
+      "tier": "★★★★★ Khó",
+      "tierClass": "tier-hard",
+      "points": 85,
+      "testCount": 20,
+      "tags": [
+        "Quy hoạch động",
+        "Ba lô 0/1",
+        "Chia hai phần bằng nhau",
+        "HSG Tỉnh"
+      ],
+      "timeLimit": "1.0 giây",
+      "memoryLimit": "256 MB",
+      "shortDesc": "Chia n ≤ 500 vật (∑ c_i ≤ 10⁵) thành 2 phần có tổng bằng nhau và lớn nhất S; phần dư bán lấy phiếu 2R chia đôi. Tính tổng mỗi người nhận.",
+      "statementHtml": "<p>Nam và Việt có $n$ vật dụng ($1 \\le n \\le 500$), vật dụng thứ $i$ có giá trị $c_i$ ($\\sum c_i \\le 10^5$). Hai người trước hết chia các vật dụng thành hai tập rời nhau có <strong>tổng giá trị bằng nhau và lớn nhất có thể</strong> (gọi tổng mỗi tập là $S$, một số vật dụng có thể bị bỏ lại).</p>\n<p>Tất cả các vật dụng chưa dùng đến (tổng giá trị $R = \\sum c_i - 2S$) được bán lấy phiếu mua hàng trị giá $2R$ rồi chia đều cho hai người (mỗi người thêm $R$). Hãy tính tổng giá trị cuối cùng mỗi người nhận được ($S + R = \\sum c_i - S$).</p>",
+      "inputHtml": "<ul>\n<li>Dòng 1 chứa số nguyên dương $n$ ($1 \\le n \\le 500$).</li>\n<li>$n$ dòng tiếp theo, dòng thứ $i$ chứa giá trị nguyên dương $c_i$ ($\\sum_{i=1}^n c_i \\le 10^5$).</li>\n</ul>",
+      "outputHtml": "<p>Một số nguyên duy nhất là tổng giá trị cuối cùng mỗi người nhận được.</p>",
+      "subtasksTable": [
+        {
+          "sub": "Subtask 1",
+          "pct": "50%",
+          "limit": "n ≤ 13"
+        },
+        {
+          "sub": "Subtask 2",
+          "pct": "30%",
+          "limit": "n ≤ 50, ∑ c_i ≤ 1000"
+        },
+        {
+          "sub": "Subtask 3",
+          "pct": "20%",
+          "limit": "n ≤ 500, ∑ c_i ≤ 10⁵"
+        }
+      ],
+      "samples": [
+        {
+          "inp": "5\n2\n3\n5\n8\n13",
+          "out": "18"
+        },
+        {
+          "inp": "3\n1\n2\n10",
+          "out": "13"
+        }
+      ],
+      "sampleNoteHtml": "<p>Ví dụ 1: chia $\\{5, 8\\}$ và $\\{13\\}$ ($S = 13$ lớn nhất), còn dư $\\{2, 3\\}$ ($R = 5$) → phiếu trị giá 10 chia đôi mỗi người thêm 5 ⇒ tổng $13 + 5 = 18$. Ví dụ 2 không thể chia hai phần khác rỗng bằng nhau ($S = 0$) ⇒ mỗi người nhận $13$.</p>",
+      "subtaskHints": [
+        "Bài toán cốt lõi là tìm tổng S lớn nhất của hai tập rời nhau có tổng bằng nhau (Equal Sum Subsets).",
+        "Đặt dp[d] = tổng lớn nhất của tập A khi |sum(A) - sum(B)| = d (khởi tạo dp[0] = 0, các trạng thái khác -INF).",
+        "Với mỗi vật giá trị c, có 3 lựa chọn: bỏ qua; thêm vào tập lớn hơn (d → d + c, sumA + c); hoặc thêm vào tập nhỏ hơn (d → |d - c|, max sum = dp[d] + max(0, c - d))! Thu hẹp giới hạn duyệt d đến min(curPrefSum, Tot - curPrefSum) giúp tổng số phép tính chỉ ≈ 10⁷ (~0.03s)!"
+      ],
+      "trapNote": "Đáp án là Tot - dp[0] (KHÔNG phải dp[0]!). Nhớ dùng hai mảng dp và ndp khi cập nhật mỗi vật để tránh dùng 1 vật nhiều lần.",
+      "solDigest": "ddcff2570e2bf669",
+      "hasCloudCode": true
+    },
+    "B75_25": {
+      "code": "B75_25",
+      "alias": "ANVATPT26",
+      "sourceExam": "Đề HSG Tin học THPT (Lớp 12) tỉnh Phú Thọ 2025–2026 · Câu 4 (CAU4 - Ăn vặt phố đi bộ)",
+      "lessonNum": 75,
+      "lessonId": "L75",
+      "chapterNum": 9,
+      "chapterId": "CH09",
+      "order": 25,
+      "name": "Ăn vặt phố đi bộ — Ba lô 0/1 hai ràng buộc (Thời gian & Thức ăn)",
+      "rating": 1500,
+      "tier": "★★★★ Khá",
+      "tierClass": "tier-good",
+      "points": 60,
+      "testCount": 20,
+      "tags": [
+        "Quy hoạch động",
+        "Ba lô 0/1 hai chiều",
+        "Nén bộ nhớ",
+        "HSG Tỉnh"
+      ],
+      "timeLimit": "1.0 giây",
+      "memoryLimit": "256 MB",
+      "shortDesc": "Chọn tập con từ R ≤ 150 cửa hàng (vui vẻ V_i, thời gian T_i, thức ăn F_i) thỏa tổng thời gian ≤ M ≤ 300 và thức ăn ≤ U ≤ 100 để tổng V_i lớn nhất.",
+      "statementHtml": "<p>Trên phố đi bộ có $R$ cửa hàng đồ ăn vặt ($1 \\le R \\le 150$). Nếu ghé cửa hàng thứ $i$ (tối đa 1 lần), An nhận được độ vui vẻ $V_i$ ($1 \\le V_i \\le 10^4$), mất thời gian $T_i$ phút ($1 \\le T_i \\le M$) và ăn $F_i$ đơn vị thức ăn ($1 \\le F_i \\le U$).</p>\n<p>Biết tổng thời gian không vượt quá $M$ phút ($1 \\le M \\le 300$) và tổng lượng thức ăn không vượt quá $U$ đơn vị ($1 \\le U \\le 100$). Hãy tìm tổng độ vui vẻ lớn nhất.</p>",
+      "inputHtml": "<ul>\n<li>Dòng 1 chứa ba số nguyên dương $M, U, R$ ($1 \\le M \\le 300$, $1 \\le U \\le 100$, $1 \\le R \\le 150$).</li>\n<li>$R$ dòng tiếp theo, dòng thứ $i$ chứa ba số nguyên dương $V_i, T_i, F_i$.</li>\n</ul>",
+      "outputHtml": "<p>Một số nguyên duy nhất là tổng mức độ vui vẻ lớn nhất.</p>",
+      "subtasksTable": [
+        {
+          "sub": "Subtask 1",
+          "pct": "35%",
+          "limit": "M ≤ 100, U ≤ 55, R ≤ 12"
+        },
+        {
+          "sub": "Subtask 2",
+          "pct": "30%",
+          "limit": "M ≤ 240, U ≤ 75, R ≤ 50"
+        },
+        {
+          "sub": "Subtask 3",
+          "pct": "35%",
+          "limit": "M ≤ 300, U ≤ 100, R ≤ 150"
+        }
+      ],
+      "samples": [
+        {
+          "inp": "35 1 2\n1 15 1\n2 20 1",
+          "out": "2"
+        },
+        {
+          "inp": "125 10 3\n19 35 5\n28 90 4\n88 70 3",
+          "out": "107"
+        }
+      ],
+      "sampleNoteHtml": "<p>Ví dụ 2 chọn cửa hàng 1 ($35$ phút, $5$ thức ăn, $19$ vui) và cửa hàng 3 ($70$ phút, $3$ thức ăn, $88$ vui) ⇒ tổng $105 \\le 125$, $8 \\le 10$, vui vẻ $107$.</p>",
+      "subtaskHints": [
+        "Quy hoạch động ba lô 0/1 hai ràng buộc: đặt dp[t][f] = độ vui vẻ lớn nhất khi dùng tối đa t phút và f đơn vị thức ăn.",
+        "Với mỗi cửa hàng (V, T, F), duyệt NGƯỢC t từ M về T và f từ U về F: dp[t][f] = max(dp[t][f], dp[t - T][f - F] + V).",
+        "Độ phức tạp O(R · M · U) ≤ 150 · 300 · 100 = 4.5·10⁶ phép tính — chạy dưới 0.01 giây!"
+      ],
+      "trapNote": "Nhớ duyệt cả hai vòng lặp t và f theo chiều GIẢM DẦN để đảm bảo mỗi cửa hàng chỉ được chọn tối đa 1 lần!",
+      "solDigest": "62e23865db840781",
       "hasCloudCode": true
     },
     "B76_01": {
@@ -7483,6 +7867,65 @@
       "solDigest": "54f1dd0258102fe1",
       "hasCloudCode": true
     },
+    "B77_18": {
+      "code": "B77_18",
+      "alias": "PERFECT27",
+      "sourceExam": "Đề Dự đoán số 2 HSG Tin học THPT (Lớp 12) tỉnh Nghệ An 2026–2027 · Câu 1 (PERFECT - Cặp số phong phú cách nhau số nguyên tố)",
+      "lessonNum": 77,
+      "lessonId": "L77",
+      "chapterNum": 9,
+      "chapterId": "CH09",
+      "order": 18,
+      "name": "Đếm cặp số phong phú (A < B) trong [L, R] có hiệu B - A nguyên tố (Bitset)",
+      "rating": 1650,
+      "tier": "★★★★★ Khó",
+      "tierClass": "tier-hard",
+      "points": 75,
+      "testCount": 20,
+      "tags": [
+        "Bitset",
+        "Sàng nguyên tố",
+        "Số phong phú",
+        "HSG Tỉnh"
+      ],
+      "timeLimit": "1.0 giây",
+      "memoryLimit": "256 MB",
+      "shortDesc": "Đếm cặp số phong phú L ≤ A < B ≤ R (R ≤ 2·10⁵, R - L ≤ 10⁵) sao cho B - A là số nguyên tố.",
+      "statementHtml": "<p>Số nguyên dương $X$ được gọi là <strong>số phong phú</strong> nếu tổng các ước dương thực sự (nhỏ hơn $X$) của nó lớn hơn $X$ (ví dụ $12$ có $1+2+3+4+6 = 16 &gt; 12$).</p>\n<p>Cho đoạn $[L, R]$ ($1 \\le L &lt; R \\le 2 \\cdot 10^5$, $R - L \\le 10^5$). Hãy đếm số lượng cặp $(A, B)$ thỏa mãn $L \\le A &lt; B \\le R$, cả $A$ và $B$ đều là số phong phú và hiệu $B - A$ là một <strong>số nguyên tố</strong>.</p>",
+      "inputHtml": "<p>Một dòng duy nhất chứa hai số nguyên dương $L, R$ ($1 \\le L &lt; R \\le 2 \\cdot 10^5$, $R - L \\le 10^5$).</p>",
+      "outputHtml": "<p>Một số nguyên duy nhất là số cặp thỏa mãn.</p>",
+      "subtasksTable": [
+        {
+          "sub": "Subtask 1",
+          "pct": "60%",
+          "limit": "R ≤ 2000"
+        },
+        {
+          "sub": "Subtask 2",
+          "pct": "40%",
+          "limit": "R ≤ 2·10⁵, R - L ≤ 10⁵"
+        }
+      ],
+      "samples": [
+        {
+          "inp": "1 50",
+          "out": "2"
+        },
+        {
+          "inp": "1 1000",
+          "out": "100"
+        }
+      ],
+      "sampleNoteHtml": "<p>Trong $[1, 50]$, các số phong phú là $12, 18, 20, 24, 30, 36, 40, 42, 48$; chỉ có 2 cặp hiệu nguyên tố là $(18, 20)$ và $(40, 42)$ (hiệu 2). Trong $[1, 1000]$ có 100 cặp (bao gồm các cặp chẵn cách nhau 2 và các cặp ghép với số phong phú lẻ nhỏ nhất $945$).</p>",
+      "subtaskHints": [
+        "Dùng sàng tổng ước O(R log R) đánh dấu toàn bộ số phong phú trong [L, R].",
+        "NHẬN XÉT ĐỈNH CAO: Mọi số nguyên tố > 2 đều là số LẺ! Do đó với hiệu p > 2, một trong hai số (A, B) phải CHẴN và số kia phải LẺ! Mà trong [1, 2·10⁵] chỉ có vỏn vẹn vài trăm số phong phú LẺ (nhỏ nhất là 945)!",
+        "Đếm cặp hiệu 2 trong O(R - L); với hiệu p ≥ 3 chỉ cần ghép mỗi số phong phú LẺ u với từng số phong phú CHẴN v trong đoạn và kiểm tra isPrime[|u - v|] — chạy chưa tới 10 mili giây!"
+      ],
+      "trapNote": "Bản gốc bảng ví dụ bị lỗi in thừa 1 chữ số (\"22\" thay vì \"2\" dù phần giải thích ghi rõ \"Vậy có 2 cặp\"). Phiên bản HSGJudge chuẩn hóa đúng toán học với đáp án 2!",
+      "solDigest": "2b1224652834a017",
+      "hasCloudCode": true
+    },
     "B78_01": {
       "code": "B78_01",
       "lessonNum": 78,
@@ -8994,6 +9437,130 @@
       ],
       "trapNote": "Kiểm tra ô xuất phát `(0, 0)` có phải `#` không — nếu bị chặn thì đáp án bằng `0`!",
       "solDigest": "d6de1dad3f2112b2",
+      "hasCloudCode": true
+    },
+    "B78_26": {
+      "code": "B78_26",
+      "alias": "ROBOCONQT24",
+      "sourceExam": "Đề HSG Tin học THPT (Lớp 12) tỉnh Quảng Trị 2023–2024 · Câu 4 (ROBOCON - Đếm hành trình Robocon)",
+      "lessonNum": 78,
+      "lessonId": "L78",
+      "chapterNum": 9,
+      "chapterId": "CH09",
+      "order": 26,
+      "name": "Robocon — Đếm đường đi lưới lớn 10⁵×10⁵ tránh K ≤ 2000 vật cản",
+      "rating": 1850,
+      "tier": "👑 Chuyên sâu",
+      "tierClass": "tier-expert",
+      "points": 95,
+      "testCount": 20,
+      "tags": [
+        "Quy hoạch động",
+        "Tổ hợp modulo",
+        "Bao hàm loại trừ",
+        "HSG Tỉnh"
+      ],
+      "timeLimit": "1.0 giây",
+      "memoryLimit": "256 MB",
+      "shortDesc": "Đếm số đường đi phải/xuống từ (1, 1) đến (m, n) (m, n ≤ 10⁵) tránh k ≤ 2000 ô vật cản, lấy dư cho 10⁹ + 7.",
+      "statementHtml": "<p>Trên lưới ô vuông kích thước $m \\times n$ ($1 \\le m, n \\le 10^5$), robot xuất phát từ ô $(1, 1)$ và cần đi đến ô $(m, n)$. Mỗi bước đi, robot chỉ có thể sang phải $(i, j+1)$ hoặc xuống dưới $(i+1, j)$.</p>\n<p>Trên lưới có $k$ ô chứa vật cản $(h_i, c_i)$ ($0 \\le k \\le 2000$) mà robot không được đi vào (đảm bảo $(1, 1)$ và $(m, n)$ không có vật cản). Hãy đếm số hành trình hợp lệ lấy dư cho $10^9 + 7$.</p>",
+      "inputHtml": "<ul>\n<li>Dòng 1 chứa ba số nguyên $m, n, k$ ($1 \\le m, n \\le 10^5$, $0 \\le k \\le 2000$).</li>\n<li>$k$ dòng tiếp theo, mỗi dòng chứa tọa độ vật cản $(h_i, c_i)$ ($1 \\le h_i \\le m$, $1 \\le c_i \\le n$).</li>\n</ul>",
+      "outputHtml": "<p>Một số nguyên duy nhất là số hành trình hợp lệ modulo $10^9 + 7$.</p>",
+      "subtasksTable": [
+        {
+          "sub": "Subtask 1",
+          "pct": "40%",
+          "limit": "m, n, k ≤ 1000"
+        },
+        {
+          "sub": "Subtask 2",
+          "pct": "40%",
+          "limit": "m, n ≤ 10⁵, k ≤ 1"
+        },
+        {
+          "sub": "Subtask 3",
+          "pct": "20%",
+          "limit": "m, n ≤ 10⁵, k ≤ 2000"
+        }
+      ],
+      "samples": [
+        {
+          "inp": "3 3 2\n1 2\n3 1",
+          "out": "2"
+        },
+        {
+          "inp": "4 5 0",
+          "out": "35"
+        }
+      ],
+      "sampleNoteHtml": "<p>Lưới $3 \\times 3$ cấm $(1, 2)$ và $(3, 1)$ chỉ còn 2 đường đi: $(1,1)\\to(2,1)\\to(2,2)\\to(2,3)\\to(3,3)$ và $(1,1)\\to(2,1)\\to(2,2)\\to(3,2)\\to(3,3)$.</p>",
+      "subtaskHints": [
+        "Với m, n ≤ 10⁵ không thể tạo bảng DP 2 chiều m × n. Thay vào đó, chỉ quan tâm đến k vật cản + điểm đích (m, n)!",
+        "Loại trùng các vật cản, thêm điểm đích (m, n) vào danh sách rồi sắp xếp tăng dần theo (h, c).",
+        "Đặt dp[i] = số đường đi từ (1, 1) đến điểm i mà KHÔNG đi qua bất kỳ vật cản nào trước đó: dp[i] = Ways((1,1) → i) - ∑_{j < i, h_j ≤ h_i, c_j ≤ c_i} dp[j] · Ways(j → i) mod (10⁹ + 7). Độ phức tạp O(m + n + k²)!"
+      ],
+      "trapNote": "Nhớ loại bỏ các vật cản trùng tọa độ nếu đề cho lặp, và tiền xử lý giai thừa tới (m + n). Công thức trừ theo modulo nhớ cộng thêm MOD trước khi % MOD.",
+      "solDigest": "fc71352e20e372b5",
+      "hasCloudCode": true
+    },
+    "B78_27": {
+      "code": "B78_27",
+      "alias": "TABLEHUE26",
+      "sourceExam": "Đề HSG Tin học THPT TP. Huế 2025–2026 · Bài 2 (TABLE - Bảng số rơi đinh)",
+      "lessonNum": 78,
+      "lessonId": "L78",
+      "chapterNum": 9,
+      "chapterId": "CH09",
+      "order": 27,
+      "name": "Bảng số rơi đinh — Tổng điểm nhỏ nhất và lớn nhất rơi từ đỉnh xuống đáy",
+      "rating": 1350,
+      "tier": "★★★ Trung bình",
+      "tierClass": "tier-medium",
+      "points": 45,
+      "testCount": 20,
+      "tags": [
+        "Quy hoạch động lưới",
+        "Chia đôi",
+        "Cực đại & Cực tiểu",
+        "HSG Tỉnh"
+      ],
+      "timeLimit": "1.0 giây",
+      "memoryLimit": "256 MB",
+      "shortDesc": "Rơi từ hàng 1 xuống hàng N trên bảng N × M (đi 3 hướng xuống/chéo) bắt đầu với b điểm: gặp số > 0 cộng thêm, gặp đinh 0 thì chia 2 lấy nguyên. Tìm min và max.",
+      "statementHtml": "<p>Cho bảng kích thước $N \\times M$ ($1 \\le N, M \\le 1000$) và điểm ban đầu $b$ ($0 \\le b &lt; 30\\,000$). Viên bi xuất phát từ một ô bất kỳ ở hàng $1$ với $b$ điểm, mỗi bước rơi từ ô $(i, j)$ xuống một trong tối đa 3 ô kề hàng dưới: $(i+1, j-1)$, $(i+1, j)$, hoặc $(i+1, j+1)$.</p>\n<p>Khi đi qua ô $(i, j)$ (kể cả ô xuất phát ở hàng 1): nếu $A_{ij} &gt; 0$ thì điểm hiện tại cộng thêm $A_{ij}$; nếu $A_{ij} = 0$ (ô có đinh) thì điểm hiện tại bị giảm xuống còn $\\lfloor \\text{điểm} / 2 \\rfloor$.</p>\n<p>Hãy tìm <strong>số điểm ít nhất</strong> và <strong>số điểm nhiều nhất</strong> có thể khi viên bi chạm đáy bảng (hàng $N$).</p>",
+      "inputHtml": "<ul>\n<li>Dòng 1 chứa ba số nguyên $N, M, b$ ($1 \\le N, M \\le 1000$, $0 \\le b &lt; 30\\,000$).</li>\n<li>$N$ dòng tiếp theo, mỗi dòng chứa $M$ số nguyên không âm $A_{ij} \\le 30\\,000$.</li>\n</ul>",
+      "outputHtml": "<ul>\n<li>Dòng 1: số điểm ít nhất có thể nhận được.</li>\n<li>Dòng 2: số điểm nhiều nhất có thể nhận được.</li>\n</ul>",
+      "subtasksTable": [
+        {
+          "sub": "Subtask 1",
+          "pct": "40%",
+          "limit": "N, M ≤ 20"
+        },
+        {
+          "sub": "Subtask 2",
+          "pct": "30%",
+          "limit": "N, M ≤ 200"
+        },
+        {
+          "sub": "Subtask 3",
+          "pct": "30%",
+          "limit": "N, M ≤ 1000"
+        }
+      ],
+      "samples": [
+        {
+          "inp": "5 5 100\n1 7 5 10 2\n6 8 4 1 9\n9 6 0 7 14\n10 18 3 2 0\n5 0 6 11 10",
+          "out": "27\n148"
+        }
+      ],
+      "sampleNoteHtml": "<p>Nhỏ nhất $27$: $(1,5)=2 \\to (2,4)=1 \\to (3,3)=0 \\to (4,3)=3 \\to (5,2)=0$ ($100\\to 102\\to 103\\to 51\\to 54\\to 27$). Lớn nhất $148$: $(1,2)=7 \\to (2,2)=8 \\to (3,1)=9 \\to (4,2)=18 \\to (5,3)=6$.</p>",
+      "subtaskHints": [
+        "Cả hai phép biến đổi f(x) = x + A (A > 0) và g(x) = ⌊x / 2⌋ đều là hàm ĐƠN ĐIỆU KHÔNG GIẢM theo x!",
+        "Do đó nguyên lý tối ưu QHĐ đúng hoàn toàn: trạng thái nhỏ nhất/lớn nhất tại (i, j) chỉ phụ thuộc vào min/max của tối đa 3 ô cha ở hàng i - 1!",
+        "Dùng 2 mảng rolling dpMin[M] và dpMax[M] với độ phức tạp O(N · M) thời gian và O(M) bộ nhớ!"
+      ],
+      "trapNote": "Chú ý ô ở hàng 1 cũng áp dụng quy tắc cộng A[1][j] hoặc chia đôi nếu A[1][j] == 0 ngay từ điểm ban đầu b!",
+      "solDigest": "68e7b5d7a2992061",
       "hasCloudCode": true
     },
     "B79_01": {
@@ -10508,6 +11075,66 @@
       ],
       "trapNote": "Chuẩn hóa `if (a > b) swap(a, b)` trước khi sắp xếp để tận dụng phép xoay $90^\\circ$!",
       "solDigest": "135e2ac7acc12306",
+      "hasCloudCode": true
+    },
+    "B79_26": {
+      "code": "B79_26",
+      "alias": "NGANXEPTH25",
+      "sourceExam": "Đề HSG Tin học THPT Cấp tỉnh Thanh Hóa 2024–2025 · Câu 5 (CAU5 - Số ngăn xếp ít nhất · Dilworth & LIS)",
+      "lessonNum": 79,
+      "lessonId": "L79",
+      "chapterNum": 9,
+      "chapterId": "CH09",
+      "order": 26,
+      "name": "Xếp N cuốn sách vào ít ngăn xếp nhất (Định lý Dilworth + LIS)",
+      "rating": 1700,
+      "tier": "★★★★★ Khó",
+      "tierClass": "tier-hard",
+      "points": 80,
+      "testCount": 20,
+      "tags": [
+        "LIS",
+        "Định lý Dilworth",
+        "Tìm kiếm nhị phân",
+        "HSG Tỉnh"
+      ],
+      "timeLimit": "1.0 giây",
+      "memoryLimit": "256 MB",
+      "shortDesc": "Mỗi cuốn sách có thứ tự vào a_i và thứ tự ra b_i (hoán vị 1..N, N ≤ 2·10⁵). Tìm ít ngăn xếp nhất để hai cuốn chung ngăn xếp thỏa LIFO.",
+      "statementHtml": "<p>Có $T$ bộ test ($1 \\le T \\le 3$). Trong mỗi test, có $N$ cuốn sách ($1 \\le N \\le 2 \\cdot 10^5$): cuốn thứ $i$ có thứ tự xếp vào là $a_i$ và thứ tự lấy ra là $b_i$ (cả $a$ và $b$ đều là hoán vị của $1..N$).</p>\n<p>Hai cuốn sách $i, j$ được xếp chung một ngăn xếp (LIFO) khi và chỉ khi cuốn vào trước thì phải lấy ra sau: $(a_i &lt; a_j \\land b_i &gt; b_j)$ hoặc $(a_i &gt; a_j \\land b_i &lt; b_j)$. Hãy tìm <strong>số ngăn xếp ít nhất</strong> cần dùng.</p>",
+      "inputHtml": "<ul>\n<li>Dòng 1 chứa số bộ test $T$ ($1 \\le T \\le 3$).</li>\n<li>Mỗi test gồm 3 dòng: dòng 1 là $N$, dòng 2 là hoán vị $a_1..a_N$, dòng 3 là hoán vị $b_1..b_N$.</li>\n</ul>",
+      "outputHtml": "<p>Gồm $T$ dòng, mỗi dòng ghi số ngăn xếp ít nhất của test tương ứng.</p>",
+      "subtasksTable": [
+        {
+          "sub": "Subtask 1",
+          "pct": "30%",
+          "limit": "N ≤ 10"
+        },
+        {
+          "sub": "Subtask 2",
+          "pct": "30%",
+          "limit": "N ≤ 5000"
+        },
+        {
+          "sub": "Subtask 3",
+          "pct": "40%",
+          "limit": "N ≤ 2·10⁵"
+        }
+      ],
+      "samples": [
+        {
+          "inp": "1\n5\n3 5 2 4 1\n3 2 5 1 4",
+          "out": "2"
+        }
+      ],
+      "sampleNoteHtml": "<p>Sắp xếp các cuốn sách theo thứ tự vào $a_i$ tăng dần ($1 \\to 5$), dãy thứ tự ra $b$ tương ứng là $[4, 5, 3, 1, 2]$. Dãy con tăng dài nhất (LIS) có độ dài $2$ ⇒ cần tối thiểu $2$ ngăn xếp!</p>",
+      "subtaskHints": [
+        "Sắp xếp các cuốn sách theo thứ tự xếp vào a_i tăng dần thành dãy c[1..N] (c[a_i] = b_i).",
+        "Một ngăn xếp hợp lệ ứng với một DÃY CON GIẢM của c! Bài toán trở thành: phân hoạch hoán vị c thành ít dãy con giảm nhất.",
+        "Theo Định lý Dilworth (hoặc tham lam nhét vào ngăn xếp có đỉnh nhỏ nhất > c[i]), số dãy con giảm ít nhất ĐÚNG BẰNG ĐỘ DÀI DÃY CON TĂNG DÀI NHẤT (LIS) của c! Tính bằng mảng tails + lower_bound trong O(N log N)!"
+      ],
+      "trapNote": "Chú ý c[a[i]] = b[i] (ánh xạ từ thứ tự vào sang thứ tự ra), KHÔNG phải lấy trực tiếp LIS của mảng b!",
+      "solDigest": "104e296a0d5c5d84",
       "hasCloudCode": true
     },
     "B80_01": {
@@ -13564,6 +14191,134 @@
       "solDigest": "80c6b733506282bb",
       "hasCloudCode": true
     },
+    "B82_13": {
+      "code": "B82_13",
+      "alias": "DAILYNA22",
+      "sourceExam": "Đề HSG Tin học THPT (Lớp 12) tỉnh Nghệ An 2021–2022 (Bảng A) · Câu 4 (DaiLy - Đại lý bán sữa)",
+      "lessonNum": 82,
+      "lessonId": "L82",
+      "chapterNum": 9,
+      "chapterId": "CH09",
+      "order": 13,
+      "name": "Đại lý bán sữa — Dung tích bình xăng nhỏ nhất cho M xe (DP tối ưu)",
+      "rating": 1950,
+      "tier": "👑 Chuyên sâu",
+      "tierClass": "tier-expert",
+      "points": 100,
+      "testCount": 20,
+      "tags": [
+        "Quy hoạch động",
+        "Con trỏ đơn điệu",
+        "Nhị phân đáp án",
+        "HSG Tỉnh"
+      ],
+      "timeLimit": "1.0 giây",
+      "memoryLimit": "256 MB",
+      "shortDesc": "Có N đại lý tại x_1 < ... < x_N và M xe (s_i, f_i, c_i, r_i). Tìm dung tích bình xăng V nhỏ nhất để mọi xe đến đích.",
+      "statementHtml": "<p>Trên trục tọa độ có $N$ đại lý sữa tại $0 &lt; x_1 &lt; x_2 &lt; \\dots &lt; x_N &lt; 10^9$. Có $M$ xe vận chuyển cùng có bình xăng dung tích $V$ (đều đổ đầy khi xuất phát).</p>\n<p>Xe thứ $i$ đi từ đại lý $s_i$ đến $f_i$ ($1 \\le s_i &lt; f_i \\le N$), tiêu tốn $c_i$ đơn vị xăng cho mỗi đơn vị khoảng cách, và được phép đổ đầy bình xăng tối đa $r_i$ lần tại các đại lý trung gian.</p>\n<p>Tìm dung tích $V$ nhỏ nhất để cả $M$ xe đều hoàn thành hành trình.</p>",
+      "inputHtml": "<ul>\n<li>Dòng 1 chứa hai số nguyên dương $N, M$.</li>\n<li>Dòng 2 chứa $N$ tọa độ tăng dần $x_1 &lt; x_2 &lt; \\dots &lt; x_N &lt; 10^9$.</li>\n<li>$M$ dòng tiếp theo, mỗi dòng ghi 4 số $s_i, f_i, c_i, r_i$ ($1 \\le s_i &lt; f_i \\le N$, $1 \\le c_i \\le 10^9$, $0 \\le r_i \\le N$).</li>\n</ul>",
+      "outputHtml": "<p>Một số nguyên duy nhất là dung tích bình xăng nhỏ nhất $V$.</p>",
+      "subtasksTable": [
+        {
+          "sub": "Subtask 1",
+          "pct": "25%",
+          "limit": "2 ≤ N ≤ 10⁵, M = 1"
+        },
+        {
+          "sub": "Subtask 2",
+          "pct": "25%",
+          "limit": "2 ≤ N ≤ 100, 2 ≤ M ≤ 10"
+        },
+        {
+          "sub": "Subtask 3",
+          "pct": "50%",
+          "limit": "N ≤ 400, M ≤ 5·10⁵"
+        }
+      ],
+      "samples": [
+        {
+          "inp": "5 2\n1 3 8 12 15\n1 3 10 0\n2 4 5 1",
+          "out": "70"
+        }
+      ],
+      "sampleNoteHtml": "<p>Xe 1 đi $1 \\to 3$ không đổ xăng cần $(8-1)\\times 10 = 70$. Xe 2 đi $2 \\to 4$ đổ 1 lần tại đại lý 3 cần $\\max(8-3, 12-8)\\times 5 = 25$. Vậy $V = \\max(70, 25) = 70$.</p>",
+      "subtaskHints": [
+        "Với M = 1 (N ≤ 10⁵): chỉ cần tìm kiếm nhị phân khoảng cách tối đa D trên [0, x_f - x_s], tham lam kiểm tra xem có thể đi từ s đến f với ≤ r lần đổ xăng không, rồi nhân kết quả với c.",
+        "Với N ≤ 400 và M ≤ 5·10⁵: gom các xe theo điểm xuất phát s. Với mỗi s cố định, đặt dp[k][f] = quãng đường lớn nhất giữa 2 lần đổ xăng nhỏ nhất có thể để đi từ s đến f dùng tối đa k lần đổ xăng.",
+        "Công thức: dp[k][f] = min_{s ≤ p < f} max(dp[k-1][p], x[f] - x[p]). Vì dp[k-1][p] tăng theo p còn x[f] - x[p] giảm theo p, điểm tối ưu p chỉ TĂNG DẦN khi f tăng! Dùng hai con trỏ tính trọn bảng dp cho mỗi s trong O(N²), tổng O(N³) ≈ 10⁷ phép tính!"
+      ],
+      "trapNote": "Giá trị c_i ≤ 10⁹ và khoảng cách ≤ 10⁹ nên tích D * c_i có thể đạt 10¹⁸ — bắt buộc dùng long long (64-bit) và giới hạn r_i = min(r_i, f_i - s_i - 1) để tránh tràn chỉ số mảng.",
+      "solDigest": "b0ce9bf381d37448",
+      "hasCloudCode": true
+    },
+    "B82_14": {
+      "code": "B82_14",
+      "alias": "SUBSTRNA26",
+      "sourceExam": "Đề KSCL Đội tuyển HSG Lớp 12 Liên trường THPT Nghệ An 2025–2026 (Đợt 3) · Câu 3 (SUBSTR - Xâu kỳ lạ)",
+      "lessonNum": 82,
+      "lessonId": "L82",
+      "chapterNum": 9,
+      "chapterId": "CH09",
+      "order": 14,
+      "name": "Xâu kỳ lạ — Xóa ít ký tự nhất tạo đối xứng nguyên âm/phụ âm luân phiên",
+      "rating": 1650,
+      "tier": "★★★★★ Khó",
+      "tierClass": "tier-hard",
+      "points": 75,
+      "testCount": 20,
+      "tags": [
+        "Quy hoạch động",
+        "Xâu ký tự",
+        "Tiền tố hậu tố",
+        "HSG Tỉnh"
+      ],
+      "timeLimit": "1.0 giây",
+      "memoryLimit": "256 MB",
+      "shortDesc": "Xóa ít ký tự nhất khỏi S (n ≤ 5000) để còn xâu chẵn k sao cho các cặp đối xứng (S_i, S_{k-i+1}) cùng loại và luân phiên nguyên âm/phụ âm.",
+      "statementHtml": "<p>Trong tiếng Anh có 5 nguyên âm <code>a, e, i, o, u</code>, 21 chữ cái còn lại là phụ âm. Một xâu $T = T_1 T_2 \\dots T_k$ được gọi là <strong>xâu kỳ lạ</strong> nếu:</p>\n<ul>\n<li>Độ dài $k$ là số chẵn (xâu rỗng $k = 0$ được xem là xâu kỳ lạ);</li>\n<li>Với mọi $1 \\le i \\le k/2$, cặp ký tự đối xứng $(T_i, T_{k-i+1})$ có <em>cùng loại</em> (cùng nguyên âm hoặc cùng phụ âm), đồng thời loại của cặp thứ $i$ <em>luân phiên</em> theo tính chẵn lẻ của $i$ (ví dụ <code>abba</code>, <code>baab</code>, <code>abeaca</code> là kỳ lạ; <code>abbbba</code> không kỳ lạ).</li>\n</ul>\n<p>Cho xâu $S$ độ dài $n$ ($1 \\le n \\le 5000$) gồm các chữ cái thường. Hãy tìm số ký tự <strong>ít nhất</strong> cần xóa để $S$ trở thành xâu kỳ lạ.</p>",
+      "inputHtml": "<ul>\n<li>Dòng 1 chứa số nguyên dương $n$ ($1 \\le n \\le 5000$).</li>\n<li>Dòng 2 chứa xâu $S$ gồm $n$ chữ cái in thường.</li>\n</ul>",
+      "outputHtml": "<p>Một số nguyên duy nhất là số ký tự ít nhất cần xóa.</p>",
+      "subtasksTable": [
+        {
+          "sub": "Subtask 1",
+          "pct": "40%",
+          "limit": "n ≤ 20"
+        },
+        {
+          "sub": "Subtask 2",
+          "pct": "30%",
+          "limit": "n ≤ 500"
+        },
+        {
+          "sub": "Subtask 3",
+          "pct": "30%",
+          "limit": "n ≤ 5000"
+        }
+      ],
+      "samples": [
+        {
+          "inp": "2\naa",
+          "out": "0"
+        },
+        {
+          "inp": "2\nab",
+          "out": "2"
+        },
+        {
+          "inp": "6\nabbbba",
+          "out": "2"
+        }
+      ],
+      "sampleNoteHtml": "<p><code>aa</code> đã kỳ lạ (xóa 0); <code>ab</code> phải xóa hết về rỗng (xóa 2); <code>abbbba</code> xóa 2 chữ <code>b</code> ở giữa thành <code>abba</code> (xóa 2).</p>",
+      "subtaskHints": [
+        "Mã hóa mỗi ký tự thành bit 1 (nguyên âm) hoặc 0 (phụ âm). Xâu kỳ lạ độ dài 2m có dạng: a_1, a_2, ..., a_m, a_m, ..., a_2, a_1 với dãy a_1..a_m luân phiên 0 và 1!",
+        "Thay vì DP đoạn O(n²), ta tối ưu trực tiếp về O(n): tách xâu tại mọi vách ngăn mid (1 ≤ mid < n) thành nửa trái [1..mid] và nửa phải [mid+1..n].",
+        "Tính pref[i][c] = độ dài dãy con luân phiên dài nhất trong [1..i] kết thúc bằng bit c, và suff[i][c] = độ dài dãy con luân phiên dài nhất trong [i..n] bắt đầu bằng bit c. Kết quả độ dài xâu kỳ lạ lớn nhất là max_{mid, c} 2 · min(pref[mid][c], suff[mid+1][c])!"
+      ],
+      "trapNote": "Chú ý nguyên âm chỉ gồm 5 chữ a, e, i, o, u (không tính y). Nếu không ghép được cặp nào, độ dài tối đa là 0 nên số ký tự phải xóa là n.",
+      "solDigest": "bbb0246965646f41",
+      "hasCloudCode": true
+    },
     "B83_01": {
       "code": "B83_01",
       "alias": "KICHTHUOCTAP",
@@ -14234,6 +14989,134 @@
       ],
       "trapNote": "Đồ thị có thể có nhiều đỉnh có `indeg == 0` khác đỉnh `1` — vẫn phải đưa tất cả đỉnh `indeg == 0` vào hàng đợi Kahn để giải phóng bán bậc vào đúng cho mọi đỉnh phía sau!",
       "solDigest": "f72538f4cc6b1103",
+      "hasCloudCode": true
+    },
+    "B83_13": {
+      "code": "B83_13",
+      "alias": "ROBOTNA27",
+      "sourceExam": "Đề HSG Tin học THPT (Lớp 12) tỉnh Nghệ An 2026–2027 (Bảng A) · Câu III (ROBOT - Lắp ráp Rô-bốt)",
+      "lessonNum": 83,
+      "lessonId": "L83",
+      "chapterNum": 9,
+      "chapterId": "CH09",
+      "order": 13,
+      "name": "Lắp ráp Rô-bốt — Chia đoạn tối thiểu hóa ∑(S² + X) (CHT)",
+      "rating": 1900,
+      "tier": "👑 Chuyên sâu",
+      "tierClass": "tier-expert",
+      "points": 100,
+      "testCount": 20,
+      "tags": [
+        "Quy hoạch động",
+        "Convex Hull Trick",
+        "Bao lồi",
+        "HSG Tỉnh"
+      ],
+      "timeLimit": "1.0 giây",
+      "memoryLimit": "256 MB",
+      "shortDesc": "Chia dãy trọng lượng W[1..N] thành các đoạn liên tiếp sao cho tổng (S(j+1,i)² + X) đạt giá trị nhỏ nhất (N ≤ 2·10⁵).",
+      "statementHtml": "<p>Có $N$ linh kiện rô-bốt xếp thành hàng ngang từ $1$ đến $N$, linh kiện thứ $i$ có trọng lượng $W_i$ ($1 \\le W_i \\le 10^6$). Dây chuyền sản xuất cần chia $N$ linh kiện này thành một hoặc nhiều nhóm liên tiếp để đưa vào máy đóng gói.</p>\n<p>Nếu một nhóm gồm các linh kiện từ $j+1$ đến $i$ với tổng trọng lượng $S(j+1, i) = \\sum_{k=j+1}^{i} W_k$, thì chi phí xử lý nhóm này là:</p>\n<p style=\"text-align:center;\">$$\\text{cost}(j+1, i) = \\big(S(j+1, i)\\big)^2 + X$$</p>\n<p>trong đó $X$ ($1 \\le X \\le 10^9$) là chi phí cố định mỗi lần khởi động máy. Hãy tìm tổng chi phí nhỏ nhất để xử lý toàn bộ $N$ linh kiện.</p>",
+      "inputHtml": "<ul>\n<li>Dòng 1 chứa hai số nguyên dương $N$ và $X$ ($1 \\le N \\le 2 \\cdot 10^5$, $1 \\le X \\le 10^9$).</li>\n<li>Dòng 2 chứa $N$ số nguyên dương $W_1, W_2, \\dots, W_N$ ($1 \\le W_i \\le 10^6$).</li>\n</ul>",
+      "outputHtml": "<p>Một số nguyên duy nhất là tổng chi phí tối thiểu tìm được.</p>",
+      "subtasksTable": [
+        {
+          "sub": "Subtask 1",
+          "pct": "40%",
+          "limit": "1 ≤ N ≤ 12"
+        },
+        {
+          "sub": "Subtask 2",
+          "pct": "30%",
+          "limit": "12 < N ≤ 3000"
+        },
+        {
+          "sub": "Subtask 3",
+          "pct": "30%",
+          "limit": "3000 < N ≤ 2·10⁵"
+        }
+      ],
+      "samples": [
+        {
+          "inp": "5 10\n2 3 1 4 2",
+          "out": "80"
+        },
+        {
+          "inp": "4 100\n1 2 3 4",
+          "out": "200"
+        }
+      ],
+      "sampleNoteHtml": "<p>Ví dụ 1 chia thành 4 nhóm <code>[2]</code>, <code>[3, 1]</code>, <code>[4]</code>, <code>[2]</code> có chi phí $(4+10)+(16+10)+(16+10)+(4+10)=80$. Ví dụ 2 vì $X=100$ lớn nên gom chung 1 nhóm: $10^2 + 100 = 200$.</p>",
+      "subtaskHints": [
+        "Gọi P[i] = W[1] + ... + W[i]. Công thức QHĐ: dp[i] = min_{0 ≤ j < i} (dp[j] + (P[i] - P[j])² + X) = P[i]² + X + min_{0 ≤ j < i} ((-2·P[j])·P[i] + (dp[j] + P[j]²)).",
+        "Mỗi trạng thái j tương ứng một đường thẳng y = m_j · x + b_j với hệ số góc m_j = -2·P[j] giảm dần nghiêm ngặt và điểm truy vấn x = P[i] tăng dần nghiêm ngặt!",
+        "Dùng kỹ thuật Convex Hull Trick với hàng đợi hai đầu (deque) và phép nhân kiểm tra giao điểm bằng __int128 để đạt độ phức tạp O(N)."
+      ],
+      "trapNote": "Giá trị P[i] ≤ 2·10¹¹, nên P[i]² và dp[i] có thể vượt 64-bit nếu tích phân/kiểm tra độ dốc không dùng __int128! Kết quả cuối có thể tới ~4·10²² nếu X cực lớn? Với W_i ≤ 10⁶, chia từng phần tử cho chi phí tối đa N·(10¹² + 10⁹) ≤ 2·10¹⁷ (vừa khít int64!), nhưng vẫn nên tính trung gian bằng __int128.",
+      "solDigest": "4388abf7a2289eb6",
+      "hasCloudCode": true
+    },
+    "B83_14": {
+      "code": "B83_14",
+      "alias": "TRIENLAM27",
+      "sourceExam": "Đề Dự đoán số 1 HSG Tin học THPT (Lớp 12) tỉnh Nghệ An 2026–2027 · Câu 3 (TRIENLAM - Triển lãm tranh)",
+      "lessonNum": 83,
+      "lessonId": "L83",
+      "chapterNum": 9,
+      "chapterId": "CH09",
+      "order": 14,
+      "name": "Triển lãm tranh — Tổng tích độ nổi bật của mọi cách chia phòng ≤ K bức",
+      "rating": 1750,
+      "tier": "★★★★★ Khó",
+      "tierClass": "tier-hard",
+      "points": 85,
+      "testCount": 20,
+      "tags": [
+        "Quy hoạch động",
+        "Tổng tiền tố",
+        "Cửa sổ trượt",
+        "HSG Tỉnh"
+      ],
+      "timeLimit": "1.0 giây",
+      "memoryLimit": "256 MB",
+      "shortDesc": "Chia dãy n ≤ 10⁶ bức tranh thành các đoạn liên tiếp dài ≤ k; điểm cách chia là tích tổng các đoạn. Tính tổng điểm mọi cách chia mod 10⁹ + 7.",
+      "statementHtml": "<p>Có $n$ bức tranh xếp thành hàng ngang với giá trị thẩm mĩ $a_1, a_2, \\dots, a_n$ ($1 \\le k \\le n \\le 10^6$, $0 \\le a_i \\le 10^9$). Chia dãy thành các phòng liên tiếp sao cho mỗi phòng chứa từ $1$ đến $k$ bức tranh.</p>\n<p>Điểm của một cách chia bằng <strong>tích</strong> các tổng giá trị của từng phòng. Hãy tính <strong>tổng điểm của tất cả các cách chia hợp lệ</strong>, lấy dư cho $10^9 + 7$.</p>",
+      "inputHtml": "<ul>\n<li>Dòng 1 chứa hai số nguyên dương $n, k$ ($1 \\le k \\le n \\le 10^6$).</li>\n<li>Dòng 2 chứa $n$ số nguyên không âm $a_1, \\dots, a_n$ ($0 \\le a_i \\le 10^9$).</li>\n</ul>",
+      "outputHtml": "<p>Tổng điểm mọi cách chia hợp lệ modulo $10^9 + 7$.</p>",
+      "subtasksTable": [
+        {
+          "sub": "Subtask 1",
+          "pct": "30%",
+          "limit": "n ≤ 20"
+        },
+        {
+          "sub": "Subtask 2",
+          "pct": "30%",
+          "limit": "n ≤ 3000"
+        },
+        {
+          "sub": "Subtask 3",
+          "pct": "40%",
+          "limit": "n ≤ 10⁶"
+        }
+      ],
+      "samples": [
+        {
+          "inp": "3 3\n1 2 3",
+          "out": "26"
+        },
+        {
+          "inp": "4 2\n2 1 3 2",
+          "out": "71"
+        }
+      ],
+      "sampleNoteHtml": "<p>Với $n=3, k=3$ và $[1, 2, 3]$: $1\\cdot 2\\cdot 3 + 1\\cdot 5 + 3\\cdot 3 + 6 = 6 + 5 + 9 + 6 = 26$.</p>",
+      "subtaskHints": [
+        "Gọi P[i] = (a_1 + ... + a_i) mod M và dp[i] = tổng điểm mọi cách chia i bức tranh đầu tiên (dp[0] = 1).",
+        "Công thức truy hồi: dp[i] = ∑_{j = max(0, i-k)}^{i-1} dp[j] · (P[i] - P[j]) = P[i] · ∑ dp[j] - ∑ (dp[j] · P[j]) (mod 10⁹ + 7)!",
+        "Duy trì hai tổng cửa sổ trượt sumDp và sumDpP trên đoạn [max(0, i-k), i-1] cập nhật trong O(1) mỗi bước → tổng độ phức tạp O(N) chạy dưới 0.05 giây!"
+      ],
+      "trapNote": "Phép trừ theo modulo có thể ra số âm — luôn chuẩn hóa (val % MOD + MOD) % MOD! Lưu ý P[i] có thể tính ngay mod M vì hiệu (P[i] - P[j]) mod M vẫn chính xác tuyệt đối.",
+      "solDigest": "ac3f5ee3720cb3b4",
       "hasCloudCode": true
     },
     "B84_01": {

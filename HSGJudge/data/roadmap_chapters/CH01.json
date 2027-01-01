@@ -994,6 +994,59 @@
       "solDigest": "431953a0de545b4a",
       "hasCloudCode": true
     },
+    "B03_07": {
+      "code": "B03_07",
+      "alias": "LATSANHN26",
+      "sourceExam": "Đề HSG Tin học THPT (Lớp 12 · Bảng A) TP. Hà Nội 2025–2026 · Bài 1 (LATSAN - Lát sàn)",
+      "lessonNum": 3,
+      "lessonId": "L03",
+      "chapterNum": 1,
+      "chapterId": "CH01",
+      "order": 7,
+      "name": "Lát sàn gạch vuông nguyên vẹn trên X mặt sàn",
+      "rating": 850,
+      "tier": "★ Nhập môn",
+      "tierClass": "tier-novice",
+      "points": 12,
+      "testCount": 20,
+      "tags": [
+        "Số học cơ bản",
+        "Chia nguyên",
+        "Đổi đơn vị",
+        "HSG Tỉnh"
+      ],
+      "timeLimit": "1.0 giây",
+      "memoryLimit": "256 MB",
+      "shortDesc": "Tính tổng số viên gạch vuông nguyên vẹn cạnh K (cm) tối đa dùng để lát X mặt sàn kích thước M × N (m).",
+      "statementHtml": "<p>Cần lát gạch cho $X$ mặt sàn hình chữ nhật giống hệt nhau có kích thước chiều rộng $M$ mét và chiều dài $N$ mét ($1 \\le X \\le 100$, $1 \\le M, N \\le 10^3$) bằng các viên gạch hình vuông <strong>nguyên vẹn</strong> cạnh $K$ xăng-ti-mét ($1 \\le K \\le 100$, $1\\text{ m} = 100\\text{ cm}$).</p>\n<p>Hãy tính tổng số viên gạch vuông nguyên vẹn lớn nhất có thể lát lên toàn bộ $X$ mặt sàn.</p>",
+      "inputHtml": "<ul>\n<li>4 dòng liên tiếp chứa lần lượt các số nguyên dương $X, M, N, K$.</li>\n</ul>",
+      "outputHtml": "<p>Một số nguyên duy nhất là tổng số viên gạch nguyên vẹn tối đa.</p>",
+      "subtasksTable": [
+        {
+          "sub": "Subtask 1",
+          "pct": "50%",
+          "limit": "M·100 và N·100 chia hết cho K"
+        },
+        {
+          "sub": "Subtask 2",
+          "pct": "50%",
+          "limit": "1 ≤ X ≤ 100, 1 ≤ M, N ≤ 1000, 1 ≤ K ≤ 100"
+        }
+      ],
+      "samples": [
+        {
+          "inp": "2\n1\n2\n6",
+          "out": "1056"
+        }
+      ],
+      "sampleNoteHtml": "<p>Mỗi sàn $100\\text{ cm} \\times 200\\text{ cm}$ xếp được $\\lfloor 100/6 \\rfloor \\times \\lfloor 200/6 \\rfloor = 16 \\times 33 = 528$ viên ⇒ 2 sàn dùng $528 \\times 2 = 1056$ viên.</p>",
+      "subtaskHints": [
+        "Đổi M, N từ mét sang cm bằng cách nhân 100. Không được lấy tổng diện tích chia cho K² mà phải chia nguyên từng chiều rồi nhân: X · ⌊100M / K⌋ · ⌊100N / K⌋!"
+      ],
+      "trapNote": "Dùng long long vì khi X = 100, M = N = 1000, K = 1 thì kết quả đạt 10¹² (vượt kiểu int 32-bit!).",
+      "solDigest": "58f0c792826c4687",
+      "hasCloudCode": true
+    },
     "B04_01": {
       "code": "B04_01",
       "lessonNum": 4,
@@ -1361,6 +1414,64 @@
       ],
       "trapNote": "Dùng `long long` vì $N \\cdot Y$ lên tới $10^{18}$!",
       "solDigest": "22c9a2fbcb135429",
+      "hasCloudCode": true
+    },
+    "B04_07": {
+      "code": "B04_07",
+      "alias": "KHOASOHN25",
+      "sourceExam": "Đề HSG Tin học THPT (Lớp 12) TP. Hà Nội 2024–2025 · Bài I (KHOASO - Khóa số 2025)",
+      "lessonNum": 4,
+      "lessonId": "L04",
+      "chapterNum": 1,
+      "chapterId": "CH01",
+      "order": 7,
+      "name": "Khóa số 2025 — Số thao tác xoay vòng tròn ít nhất trên 4 đĩa số",
+      "rating": 900,
+      "tier": "★ Nhập môn",
+      "tierClass": "tier-novice",
+      "points": 15,
+      "testCount": 20,
+      "tags": [
+        "Số học cơ bản",
+        "Vòng tròn",
+        "Nhập môn",
+        "HSG Tỉnh"
+      ],
+      "timeLimit": "1.0 giây",
+      "memoryLimit": "256 MB",
+      "shortDesc": "Cho 4 chữ số ban đầu A, B, C, D trên ổ khóa vòng 0–9. Tính số lần xoay 1 nấc ít nhất để đưa về mã mở khóa 2 0 2 5.",
+      "statementHtml": "<p>Một ổ khóa số gồm 4 đĩa xoay độc lập, mỗi đĩa ghi các chữ số từ $0$ đến $9$ nối thành vòng tròn (tức xoay 1 bước từ $0$ có thể sang $1$ hoặc $9$). Hiện tại 4 đĩa đang hiển thị 4 chữ số $A, B, C, D$.</p>\n<p>Hãy tính tổng số bước xoay ít nhất để đưa ổ khóa về mật khẩu mở khóa <code>2 0 2 5</code>.</p>",
+      "inputHtml": "<p>Một dòng duy nhất chứa 4 chữ số nguyên $A, B, C, D$ ($0 \\le A, B, C, D \\le 9$).</p>",
+      "outputHtml": "<p>Một số nguyên duy nhất là số bước xoay ít nhất.</p>",
+      "subtasksTable": [
+        {
+          "sub": "Subtask 1",
+          "pct": "50%",
+          "limit": "Không cần xoay vượt qua mốc 0/9"
+        },
+        {
+          "sub": "Subtask 2",
+          "pct": "50%",
+          "limit": "0 ≤ A, B, C, D ≤ 9 bất kỳ"
+        }
+      ],
+      "samples": [
+        {
+          "inp": "2 3 8 1",
+          "out": "11"
+        },
+        {
+          "inp": "2 0 2 5",
+          "out": "0"
+        }
+      ],
+      "sampleNoteHtml": "<p>Số bước cho từng đĩa: $2\\to 2$ (0), $3\\to 0$ (3), $8\\to 2$ ($\\min(6, 4)=4$), $1\\to 5$ (4) ⇒ tổng $0 + 3 + 4 + 4 = 11$.</p>",
+      "subtaskHints": [
+        "Khoảng cách ngắn nhất giữa chữ số x và đích t trên vòng tròn 10 chữ số là min(|x - t|, 10 - |x - t|).",
+        "Cộng kết quả cho 4 cặp (A, 2), (B, 0), (C, 2), (D, 5)."
+      ],
+      "trapNote": "Lỗi hay gặp là chỉ lấy |x - t| mà quên chiều xoay vòng ngược qua mốc 0–9 (10 - |x - t|).",
+      "solDigest": "34b4dcd794b9b121",
       "hasCloudCode": true
     },
     "B05_01": {
@@ -2157,6 +2268,65 @@
       ],
       "trapNote": "Với $N$ lớn ($N \\le 10^5$), dùng đếm tần suất 10 chữ số `cnt[0..9]` để chạy tuyến tính $O(N)$ và xử lý như xâu ký tự!",
       "solDigest": "72548e3ca2fb26a2",
+      "hasCloudCode": true
+    },
+    "B06_06": {
+      "code": "B06_06",
+      "alias": "NGAYDOIXUNG27",
+      "sourceExam": "Bộ 10 Đề Dự đoán HSG Tin học THPT (Lớp 12) tỉnh Nghệ An 2026–2027 · Đề 10 (NGAYDOIXUNG - Ngày đối xứng)",
+      "lessonNum": 6,
+      "lessonId": "L06",
+      "chapterNum": 1,
+      "chapterId": "CH01",
+      "order": 6,
+      "name": "Liệt kê ngày đối xứng dd/mm/yyyy theo lịch Gregory",
+      "rating": 1100,
+      "tier": "★★ Cơ bản",
+      "tierClass": "tier-basic",
+      "points": 27,
+      "testCount": 20,
+      "tags": [
+        "Năm nhuận",
+        "Xâu ký tự",
+        "Mô phỏng lịch",
+        "HSG Tỉnh"
+      ],
+      "timeLimit": "1.0 giây",
+      "memoryLimit": "256 MB",
+      "shortDesc": "Liệt kê và đếm tất cả ngày hợp lệ dạng dd/mm/yyyy trong các năm từ A đến B (1 ≤ A ≤ B ≤ 9999) mà chuỗi 8 chữ số ddmmyyyy đối xứng.",
+      "statementHtml": "<p>Một ngày hợp lệ theo lịch Gregory được viết ở dạng 8 chữ số <code>ddmmyyyy</code> (thêm số <code>0</code> ở đầu cho đủ độ dài). Ngày đó gọi là <strong>ngày đối xứng</strong> nếu chuỗi 8 chữ số đọc xuôi hay ngược đều giống nhau (ví dụ <code>02/02/2020</code> → <code>02022020</code>).</p>\n<p>Cho khoảng năm $[A, B]$ ($1 \\le A \\le B \\le 9999$), hãy liệt kê mọi ngày đối xứng dạng <code>dd/mm/yyyy</code> theo thứ tự thời gian tăng dần, rồi in tổng số ngày tìm được ở dòng cuối.</p>",
+      "inputHtml": "<p>Một dòng duy nhất chứa hai số nguyên $A, B$ ($1 \\le A \\le B \\le 9999$).</p>",
+      "outputHtml": "<p>Mỗi dòng ghi một ngày đối xứng dạng <code>dd/mm/yyyy</code>; dòng cuối cùng ghi tổng số ngày tìm được.</p>",
+      "subtasksTable": [
+        {
+          "sub": "Subtask 1",
+          "pct": "50%",
+          "limit": "1 ≤ A ≤ B ≤ 3000"
+        },
+        {
+          "sub": "Subtask 2",
+          "pct": "50%",
+          "limit": "1 ≤ A ≤ B ≤ 9999"
+        }
+      ],
+      "samples": [
+        {
+          "inp": "2020 2022",
+          "out": "02/02/2020\n12/02/2021\n22/02/2022\n3"
+        },
+        {
+          "inp": "2023 2029",
+          "out": "0"
+        }
+      ],
+      "sampleNoteHtml": "<p>Trong $[2020, 2022]$ có 3 ngày đối xứng; mỗi năm $y$ xác định duy nhất một cặp $(dd, mm)$ là đảo ngược 4 chữ số của $y$!</p>",
+      "subtaskHints": [
+        "Với mỗi năm y ∈ [A, B], đảo ngược 4 chữ số của y (có đệm số 0 ở đầu) ta thu được DUY NHẤT ứng viên dd và mm!",
+        "Kiểm tra 1 ≤ mm ≤ 12 và 1 ≤ dd ≤ daysInMonth(mm, y) với quy tắc năm nhuận Gregory: (y % 400 == 0) || (y % 4 == 0 && y % 100 != 0).",
+        "Vì y tăng dần và mỗi năm có tối đa 1 ngày đối xứng, thứ tự duyệt y chính là thứ tự thời gian tăng dần!"
+      ],
+      "trapNote": "Thử ngay năm 9220: đảo ngược cho 29/02/9220 — là ngày hợp lệ vì 9220 chia hết cho 4 và không chia hết cho 100! Đừng quên định dạng năm dưới 1000 đủ 4 chữ số (%04d).",
+      "solDigest": "0d6dd675db5351d0",
       "hasCloudCode": true
     },
     "B07_01": {

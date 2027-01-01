@@ -1688,6 +1688,70 @@
       "solDigest": "65fd767e2a3029b0",
       "hasCloudCode": true
     },
+    "B98_11": {
+      "code": "B98_11",
+      "alias": "SPECNUMDT26",
+      "sourceExam": "Đề HSG Tin học THPT Cấp tỉnh Đồng Tháp 2025–2026 · Bài 1 (SPECNUM - Số đặc biệt tổng chữ số nguyên tố)",
+      "lessonNum": 98,
+      "lessonId": "L98",
+      "chapterNum": 12,
+      "chapterId": "CH12",
+      "order": 11,
+      "name": "Đếm số trong [L, R] ≤ 10¹⁵ có tổng chữ số là số nguyên tố (DP chữ số)",
+      "rating": 1650,
+      "tier": "★★★★★ Khó",
+      "tierClass": "tier-hard",
+      "points": 75,
+      "testCount": 20,
+      "tags": [
+        "DP chữ số",
+        "Số nguyên tố",
+        "Đệ quy có nhớ",
+        "HSG Tỉnh"
+      ],
+      "timeLimit": "1.0 giây",
+      "memoryLimit": "256 MB",
+      "shortDesc": "Đếm số lượng số nguyên dương thuộc đoạn [L, R] (1 ≤ L ≤ R ≤ 10¹⁵) có tổng các chữ số là một số nguyên tố.",
+      "statementHtml": "<p>Một số nguyên dương được gọi là <strong>số đặc biệt</strong> nếu tổng các chữ số thập phân của nó là một <strong>số nguyên tố</strong> (ví dụ $14$ có tổng chữ số $5$ là nguyên tố; $97$ có tổng $16$ không phải).</p>\n<p>Cho hai số nguyên dương $L, R$ ($1 \\le L \\le R \\le 10^{15}$). Hãy đếm số lượng số đặc biệt trong đoạn $[L, R]$.</p>",
+      "inputHtml": "<p>Một dòng duy nhất chứa hai số nguyên dương $L, R$ ($1 \\le L \\le R \\le 10^{15}$).</p>",
+      "outputHtml": "<p>Một số nguyên duy nhất là số lượng số đặc biệt thuộc $[L, R]$.</p>",
+      "subtasksTable": [
+        {
+          "sub": "Subtask 1",
+          "pct": "50%",
+          "limit": "1 ≤ L ≤ R ≤ 10⁵"
+        },
+        {
+          "sub": "Subtask 2",
+          "pct": "30%",
+          "limit": "1 ≤ L ≤ R ≤ 10¹⁰"
+        },
+        {
+          "sub": "Subtask 3",
+          "pct": "20%",
+          "limit": "1 ≤ L ≤ R ≤ 10¹⁵"
+        }
+      ],
+      "samples": [
+        {
+          "inp": "10 20",
+          "out": "5"
+        },
+        {
+          "inp": "1 10",
+          "out": "4"
+        }
+      ],
+      "sampleNoteHtml": "<p>Trong $[10, 20]$ có 5 số đặc biệt: $11$ (2), $12$ (3), $14$ (5), $16$ (7), $20$ (2).</p>",
+      "subtaskHints": [
+        "Tính count(R) - count(L - 1), trong đó count(X) là số lượng số nguyên không âm ≤ X có tổng chữ số là số nguyên tố.",
+        "Vì X ≤ 10¹⁵ có tối đa 16 chữ số, tổng chữ số lớn nhất chỉ là 16 × 9 = 144!",
+        "Dùng DP chữ số: memo[pos][sum] (khi tight = false) lưu số cách điền các chữ số còn lại sao cho tổng cuối là số nguyên tố trong bảng isPrime[0..150]. Độ phức tạp O(16 · 144 · 10) ≈ 23 000 phép tính — chạy trong 1 mili giây!"
+      ],
+      "trapNote": "Số 0 và số 1 không phải số nguyên tố nên số 0 không bao giờ bị đếm nhầm vào count(X)!",
+      "solDigest": "7c03d5e2b4adb39b",
+      "hasCloudCode": true
+    },
     "B99_01": {
       "code": "B99_01",
       "alias": "MATFIB",
@@ -2250,6 +2314,74 @@
       ],
       "trapNote": "Tại trạng thái ban đầu $k = 1$, vector là $(a_1, a_0, 2^2, 2, 1)^T = (a_1, a_0, 4, 2, 1)^T$, sau đó nhân với $M^{N - 1}$!",
       "solDigest": "fc7b9411011ccd5d",
+      "hasCloudCode": true
+    },
+    "B99_11": {
+      "code": "B99_11",
+      "alias": "HAPPYPT23",
+      "sourceExam": "Đề HSG Tin học THPT (Lớp 12) tỉnh Phú Thọ 2022–2023 · Câu 4 (HAPPY - Hạnh phúc · chuẩn hóa từ String Mood)",
+      "lessonNum": 99,
+      "lessonId": "L99",
+      "chapterNum": 12,
+      "chapterId": "CH12",
+      "order": 11,
+      "name": "Tên Hạnh phúc — Đếm xâu N chữ cái kết thúc vui (Lũy thừa ma trận)",
+      "rating": 1750,
+      "tier": "★★★★★ Khó",
+      "tierClass": "tier-hard",
+      "points": 85,
+      "testCount": 20,
+      "tags": [
+        "Lũy thừa ma trận",
+        "Truy hồi tuyến tính",
+        "Modulo",
+        "HSG Tỉnh"
+      ],
+      "timeLimit": "1.0 giây",
+      "memoryLimit": "256 MB",
+      "shortDesc": "Đếm số xâu độ dài N ≤ 10¹⁸ gồm chữ cái A–Z sao cho sau khi đọc từng chữ từ trạng thái Hạnh phúc, kết quả cuối là Hạnh phúc (mod 10⁹ + 7).",
+      "statementHtml": "<p>Bắt đầu với tâm trạng <strong>Hạnh phúc</strong>, khi đọc lần lượt từng chữ cái in hoa (<code>A</code>–<code>Z</code>) của một tên độ dài $n$, tâm trạng thay đổi theo quy tắc:</p>\n<ul>\n<li>Gặp chữ cái <code>'H'</code>: chuyển thành <strong>Hạnh phúc</strong>;</li>\n<li>Gặp chữ cái <code>'S'</code> hoặc <code>'D'</code>: chuyển thành <strong>Không hạnh phúc</strong>;</li>\n<li>Gặp một trong 5 nguyên âm <code>'A', 'E', 'I', 'O', 'U'</code>: <strong>đảo ngược</strong> tâm trạng hiện tại;</li>\n<li>Gặp 18 chữ cái còn lại: <strong>giữ nguyên</strong> tâm trạng hiện tại.</li>\n</ul>\n<p>Cho số nguyên dương $n$ ($1 \\le n \\le 10^{18}$), hãy đếm số tên có độ dài $n$ kết thúc ở trạng thái <strong>Hạnh phúc</strong>, lấy dư cho $10^9 + 7$.</p>",
+      "inputHtml": "<p>Một dòng duy nhất chứa số nguyên dương $n$ ($1 \\le n \\le 10^{18}$).</p>",
+      "outputHtml": "<p>Số lượng tên độ dài $n$ thỏa mãn modulo $10^9 + 7$.</p>",
+      "subtasksTable": [
+        {
+          "sub": "Subtask 1",
+          "pct": "25%",
+          "limit": "1 ≤ n ≤ 5"
+        },
+        {
+          "sub": "Subtask 2",
+          "pct": "50%",
+          "limit": "n ≤ 10⁶"
+        },
+        {
+          "sub": "Subtask 3",
+          "pct": "25%",
+          "limit": "n ≤ 10¹⁸"
+        }
+      ],
+      "samples": [
+        {
+          "inp": "1",
+          "out": "19"
+        },
+        {
+          "inp": "2",
+          "out": "403"
+        },
+        {
+          "inp": "11",
+          "out": "145418665"
+        }
+      ],
+      "sampleNoteHtml": "<p>Với $n = 1$, trừ 2 chữ <code>S, D</code> và 5 nguyên âm đảo ngược (tổng 7 chữ), còn $26 - 7 = 19$ chữ giữ/chuyển sang Hạnh phúc. Với $n = 2$: $19 \\times 19 + 7 \\times 6 = 403$.</p>",
+      "subtaskHints": [
+        "Gọi H_i, S_i lần lượt là số xâu độ dài i kết thúc ở trạng thái Hạnh phúc / Không hạnh phúc (H_0 = 1, S_0 = 0).",
+        "Hệ truy hồi tuyến tính 2 trạng thái: H_i = 19·H_{i-1} + 6·S_{i-1} và S_i = 7·H_{i-1} + 20·S_{i-1}.",
+        "Nhân lũy thừa ma trận chuyển 2×2 [[19, 6], [7, 20]]^n trong O(log n) theo modulo 10⁹ + 7! (Cũng có công thức đóng: (26^n + 12^n) / 2 mod M? Khoan: trị riêng của [[19,6],[7,20]] là 26 và 13! Thực ra H_n = (6·26^n + 7·13^n) / 13 — cả hai cách đều cho kết quả tuyệt đối giống nhau!)"
+      ],
+      "trapNote": "Lưu ý: Đề bản PDF gốc có lỗi đánh máy đảo chữ H với S,D ở đoạn mô tả và ví dụ n = 2 (in 442 trong khi n = 1 in 19 và n = 11 in 145418665). Phiên bản chuẩn hóa tại đây giữ đúng bộ quy tắc H → Happy, S/D → Sad, nguyên âm → Flip (nhất quán 100% với 1 → 19 và 11 → 145418665).",
+      "solDigest": "cef0c4299cc7d38f",
       "hasCloudCode": true
     }
   }
