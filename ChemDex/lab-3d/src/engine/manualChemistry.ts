@@ -75,6 +75,19 @@ function reaction(
 const water: Term = ['H2O', 1, 'l'],
   co2: Term = ['CO2', 1, 'g'];
 export const manualPrograms = [
+  reaction('cl2_fecl2', [['Cl2'], ['FeCl2', 2]], [['FeCl3', 2]],
+    'Ion Fe²⁺ bị oxi hóa thành Fe³⁺. Màu vàng của dung dịch phụ thuộc vào nồng độ.',
+    'Iron(II) is oxidized to iron(III). The yellow tint depends on concentration.'),
+  reaction('cl2_na2so3', [['Cl2'], ['Na2SO3'], water], [['Na2SO4'], ['HCl', 2]],
+    'Sulfite bị oxi hóa thành sulfate. Nước chlorine nhạt dần.',
+    'Sulfite is oxidized to sulfate and the chlorine water fades.'),
+  reaction('cl2_koh', [['Cl2'], ['KOH', 2]], [['KCl'], ['KClO'], water],
+    'Trong kiềm loãng, nguội, chlorine tạo chloride và hypochlorite.',
+    'Chlorine forms chloride and hypochlorite in cold dilute alkali.'),
+  ...(['Na','K'] as const).map(metal => reaction(metal === 'Na' ? 'br2_naoh' : 'br2_koh',
+    [['Br2'], [metal + 'OH', 2]], [[metal + 'Br'], [metal + 'BrO'], water],
+    'Nước bromine mất màu trong kiềm loãng, nguội. Mô hình thể hiện giai đoạn tạo hypobromite.',
+    'Bromine water fades in cold dilute alkali. This models the initial hypobromite stage.')),
   reaction(
     'glycerol_aqueous_cuoh2',
     [['C3H5(OH)3', 2], ['Cu(OH)2', 1, 's']],
@@ -280,6 +293,23 @@ export function manualCandidate(v: VesselState, followUp = false, previewMirror 
   const names = new Set(rows.map((c) => identifySpecies(c.formula).formula));
   if (!names.has('H2O')) return;
   const has = (f: string, phase = 'aq') => rows.some((c) => availableReagent(c, f, phase, 1e-10));
+  // Change only the permanganate term, leaving all other phase checks in
+  // discovery, the condition evaluator and the material ledger intact.
+  if (names.has('KMnO4') && (has('KMnO4') || has('KMnO4', 's'))) {
+    const acidIron = has('FeSO4') && has('H2SO4');
+    if (acidIron || has('HCl (conc)')) {
+      const source = getProgramById(acidIron ? 'feso4_kmno4_h2so4' : 'kmno4_hcl');
+      const phase = has('KMnO4') ? 'aq' : 's';
+      if (source && !residualContact(v, programInputs(source))) {
+        const chemistry = source.chemistry;
+        return { ...source, chemistry: { ...chemistry,
+          equation: chemistry.equation.replace(/KMnO4\((aq|s)\)/, 'KMnO4(' + phase + ')'),
+          species: chemistry.species.map(s => s.formula === 'KMnO4' ? { ...s, phase }
+            : s.formula === 'HCl' ? { ...s, formula: 'HCl (conc)' } : s),
+        }};
+      }
+    }
+  }
   function pick(ids: string[], allowed: string[]) {
     if ([...names].some((f) => f !== 'H2O' && !allowed.includes(f))) return;
     for (const id of ids) {
@@ -428,6 +458,11 @@ export function manualCandidate(v: VesselState, followUp = false, previewMirror 
   ]);
   if (p) return p;
   for (const item of manualPrograms) {
+    if (['cl2_koh','br2_naoh','br2_koh'].includes(item.id)) {
+      const base = item.id.endsWith('naoh') ? 'NaOH' : 'KOH';
+      const dissolved = rows.filter(c => availableReagent(c, base, 'aq')).reduce((n,c)=>n+c.moles,0);
+      if (v.temperature_c > 30 || dissolved * 1000 / v.volume_ml > 1) continue;
+    }
     if (item.id.startsWith('silver_') || item.chemistry.conditions || item.id === 'cuoh2_methylamine')
       continue;
     if (!item.chemistry.species.every((t) => t.role !== 'reactant' || names.has(t.formula))) continue;

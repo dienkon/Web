@@ -101,6 +101,8 @@ export type VesselType =
   | 'hot_plate';
 
 export interface VesselState {
+  /** Etched inner glass belongs to the vessel and survives emptying. */
+  glassEtch?: import('../engine/glassEtch').GlassEtch;
   /** Accepted stirring motion shared by chemistry, rigid contacts and rendering. */
   liquidMotion?: import('../science/vesselLiquidMotion').VesselLiquidMotionState;
   dynamicSolids?: import('../physical/types').DynamicSolid[];

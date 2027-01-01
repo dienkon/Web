@@ -19,6 +19,7 @@ import {
   Bottle, BuretteApparatus, DigitalBalance 
 } from './Vessels';
 import { AlcoholBurner } from './AlcoholBurner';
+import { BenchTorch } from './BenchTorch';
 import { AddingAnimation, VesselPourAnimation } from './PouringBottle';
 import { SodiumDoseAnimation } from './SodiumDoseAnimation';
 import { GasDeliveryAnimation } from './GasDeliveryAnimation';
@@ -1203,6 +1204,7 @@ export function LabScene() {
         ))}
 
         {/* Dynamic Interactive Vessels */}
+        <BenchTorch />
         {vesselIds.map(id => (
           <SceneVessel key={id} id={id} />
         ))}

@@ -1,5 +1,6 @@
 import { graduationWall, type GraduatedVessel } from '../../science/graduations';
 import { VesselProbe } from './GasProbeModel';
+import { EtchedGlass } from './EtchedGlass';
 import { bottleShell, bottleFill, bottleLabel, capMesh, closureDimensions, createPlug, crucibleCover, petriCover } from './labGlassGeometry';
 import { FRAME_ORDER } from '../../simulation/core/frameOrder';
 import { simulationFrameDt } from '../../core/clock';
@@ -1378,10 +1379,10 @@ export const Crucible = React.memo(function Crucible({ position, id }: { positio
           {/* Porcelain Crucible Body */}
           <mesh geometry={latheGeom.outer} material={ceramicMats.front} renderOrder={2} castShadow receiveShadow />
 
-          {/* Porcelain Lid (resting on top rim, slightly ajar for air/gas escape) */}
-          <mesh position={vessel.isSealed ? [0,.522,0] : [.065,.58,0]} rotation={[0,0,vessel.isSealed ? 0 : .078]} material={ceramicMats.front} castShadow>
+          {/* Keep the sample visible through the open mouth. */}
+          {vessel.isSealed && <mesh position={[0,.522,0]} material={ceramicMats.front} castShadow>
             <primitive object={crucibleCover} attach="geometry" dispose={null} />
-          </mesh>
+          </mesh>}
 
           {/* Liquid or Molten Flux */}
           <RealisticLiquid 
@@ -2003,6 +2004,7 @@ export const VesselPhysicalEffects = React.memo(function VesselPhysicalEffects({
     <>
       {vessel.gasProbe && !gasOutlet && !externalCap && <VesselProbe v={vessel} />}
       <WallCondensateDroplets vessel={vessel} />
+      {vessel.glassEtch && <EtchedGlass vessel={vessel}/>}
       {(vessel.wallCondensation?.outer_g ?? 0) > 0 && <WallCondensateHaze vessel={vessel} side="outer" />}
       {(vessel.wallCondensation?.inner_g ?? 0) > 0 && (
         <WallCondensateHaze vessel={vessel} side="inner" />

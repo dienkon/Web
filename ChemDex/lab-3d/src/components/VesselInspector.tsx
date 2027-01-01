@@ -401,6 +401,16 @@ export function VesselInspector() {
       {(hasSuspension || deposits.length > 0) && <SolidObservation
         vessel={vessel} cohorts={cohorts} deposits={deposits} en={language === 'en'} />}
       <GasObservation vessel={vessel} en={language === 'en'} />
+      {vessel.glassEtch && (
+        <section data-testid="etched-glass" className="space-y-1.5 rounded-xl border border-amber-300 bg-amber-50 p-3 text-[11px] text-amber-950">
+          <h3 className="font-bold text-xs">{t('HF · Etched glass', 'HF · Thủy tinh đã bị ăn mòn')}</h3>
+          <p>{t('The rough surface remains after emptying. This model represents the wetted surface as silica.',
+            'Vết mờ vẫn còn khi đổ hết dung dịch. Mô hình quy phần thủy tinh tiếp xúc về SiO₂.')}</p>
+          <p className="font-semibold">SiO₂ + 6HF → H₂SiF₆ + 2H₂O</p>
+          <p>{t('Illustrative silica loss', 'Lượng SiO₂ hòa tan minh họa')} ≈ {(vessel.glassEtch.silica_g*1000).toFixed(3)} mg</p>
+          <p className="font-bold text-red-800">{t('Simulation only. HF is highly toxic and attacks glass.', 'Chỉ mô phỏng. HF rất độc và ăn mòn thủy tinh.')}</p>
+        </section>
+      )}
 
       {/* Evaporative Waterline Stain Ring */}
       {((vessel.stainIntensity || 0) > 0.05) && (

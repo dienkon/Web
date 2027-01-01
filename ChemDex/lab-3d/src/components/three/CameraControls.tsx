@@ -61,6 +61,10 @@ export const CameraControls = React.memo(function CameraControls({
   const cameraPreset = useAppStore(state => state.cameraPreset);
   const cameraFocusPosition = useAppStore(state => state.cameraFocusPosition);
   const detailFocus = useAppStore(state => !!state.detailFocusId);
+  const heatingView = useAppStore(state => {
+    const type = state.detailFocusId && state.vessels[state.detailFocusId]?.type;
+    return type === 'crucible' || type === 'evaporating_dish';
+  });
   const tourFocus = useLabTour(state => state.active && !!state.vesselId);
   const isDraggingVessel = useAppStore(state => !!state.draggingVesselId || !!state.draggingPrepPieceId || state.isPrepInteracting);
   const isDraggingTool = useToolDockStore(state => state.dragging !== null);
@@ -146,6 +150,14 @@ export const CameraControls = React.memo(function CameraControls({
       // Look down through the open rim toward the specimen. Stay outside
       // the orbit minimum even in narrow viewports so interpolation can finish.
       const [x, y, z] = cameraFocusPosition;
+      if (heatingView) {
+        // Include the torch on the left and leave space below for touch controls.
+        const portrait = scale > 1;
+        targetLookAt.current.set(x - .53, y - (portrait ? 1.04 : .42), z + .43);
+        targetCamPos.current.set(.16,.96,.28).setLength(Math.min(maxDistance,
+          Math.max((portrait ? 7.3 : 5.15) * scale, minDistance + .1))).add(targetLookAt.current);
+        return;
+      }
       targetLookAt.current.set(x, y - 0.45, z);
       const distance = Math.min(maxDistance, Math.max(3.62 * scale, minDistance + 0.1));
       // Move the front graduations away from the centre of the sample.
@@ -189,7 +201,7 @@ export const CameraControls = React.memo(function CameraControls({
     }
     const offset = targetCamPos.current.sub(targetLookAt.current);
     offset.setLength(Math.min(maxDistance, offset.length() * scale)).add(targetLookAt.current);
-  }, [presetRevision, cameraPreset, cameraFocusPosition, detailFocus, minDistance, minPolarAngle, maxDistance, tourFocus, scale]);
+  }, [presetRevision, cameraPreset, cameraFocusPosition, detailFocus, heatingView, minDistance, minPolarAngle, maxDistance, tourFocus, scale]);
 
   // Remove only the viewport overlay before OrbitControls updates at priority -1.
   const prefersReducedMotionRef = useRef(false);

@@ -129,6 +129,7 @@ import { planMetalAcid, advanceMetalAcidProgress } from '../engine/metalAcidPlan
 import { planVerifiedContact, planConditionedContact, planKnownContact, glucoseCopperProgram } from '../engine/verifiedContactPlan';
 import { benchCandidates, heatedBenchReady, benchReady, activatedBenchProgram, endsWithGasPulse, type BenchOperation } from '../engine/benchPrograms';
 import { manualCandidate, pendingSilverMirror } from '../engine/manualChemistry';
+import { dissolvePermanganateExcess } from '../engine/permanganateExcess';
 import { advancePourParcel, scalePourSample, pourContactLocal, type PourParcel, type PourArrival } from '../engine/pourTransport';
 import { createWallFilm, advanceWallFilm, detachWallFilm } from '../engine/wallFilm';
 import { createOverflowParcel, advanceOverflowParcel, reconcileOverflowSupport, overflowLocationFractions, overflowImpactSites, type OverflowRelease } from '../engine/overflowTransport';
@@ -165,6 +166,8 @@ import { reactionReplayProgress } from '../engine/reactionProgress';
 import { advanceCatalyticProgress } from '../engine/contactKinetics';
 import { stepObservation, traceMouth, probeActive } from '../engine/gasProbe';
 import { measureGasFlux } from '../engine/gasFlux';
+import { etchGlass, hasGlassContact } from '../engine/glassEtch';
+import { advanceTorch, canApplyTorch, type Torch, type TorchLevel } from '../engine/benchTorch';
 import { supportsWaterSurface } from '../science/waterSurface';
 import { pourContactRemaining } from '../science/pourContactActivity';
 import { reactionSimulationEngine } from '../vfx/reactions/ReactionSimulationEngine';
@@ -618,6 +621,8 @@ export interface AppState {
   // Burners
   burners: Record<string, BurnerState>;
   burnerIds: string[];
+  torch: Torch | null;
+  setTorch: (id: string | null, level?: TorchLevel) => void;
   hoveredBurnerId: string | null;
   setHoveredBurnerId: (id: string | null) => void;
   selectedBurnerId: string | null;
@@ -2493,7 +2498,8 @@ export const useAppStore = create<AppState>((set, get) => {
 
       // Fast exit if simulation state has no ongoing physical or chemical dynamics
       if (
-        !hasActiveKinetics && !hasAliquotReaction && !Object.keys(state.spills).length
+        !hasActiveKinetics && !hasAliquotReaction && !state.torch && !Object.keys(state.spills).length
+        && !Object.values(state.vessels).some(hasGlassContact)
         // A final gas pulse needs one quiet interval to return both meters to zero.
         && !Object.values(state.vessels).some(v => v.gasFlux &&
           (Object.values(v.gasFlux.generated_mol_s).some(rate => rate > 0)
@@ -2585,9 +2591,26 @@ export const useAppStore = create<AppState>((set, get) => {
         for (const [id, energy] of step.energyByVessel_J) heatByVessel_J.set(id, (heatByVessel_J.get(id) ?? 0) + energy);
       }
 
+      const torch = state.torch;
+      let nextTorch: Torch | null = null;
+      if (torch && !state.moveMode && state.draggingVesselId !== torch.targetId) {
+        const receiver = newVessels[torch.targetId];
+        const other = heatByVessel_J.get(torch.targetId) ?? 0;
+        if (receiver) nextTorch = advanceTorch(torch, receiver, effectiveDt, other,
+          receiver.effectsEnvironment?.temperature_c ?? environment.temperature_c);
+        if (nextTorch) heatByVessel_J.set(torch.targetId, other + nextTorch.power_W * effectiveDt);
+      }
       // One sample heat budget; the final partial flame still transfers its finite energy.
       for (const vId of Object.keys(newVessels)) {
         if (vId.startsWith('lesson_vessel_') || newVessels[vId].type === 'hot_plate') continue;
+        // An active program still owns its baseline until it finishes.
+        if (!newKinetics[vId] && !newVessels[vId].studioProgramId) {
+          const etched = etchGlass(newVessels[vId], effectiveDt);
+          if (etched !== newVessels[vId]) {
+            newVessels[vId] = etched;
+            vesselsUpdated = true;
+          }
+        }
         const baseVessel = newVessels[vId];
         const vesselEnvironment = baseVessel.effectsEnvironment
           ? { ...environment, ...baseVessel.effectsEnvironment } : environment;
@@ -2987,6 +3010,9 @@ export const useAppStore = create<AppState>((set, get) => {
               hasGas: false
             };
           }
+          if (kinetics.reactionId === 'feso4_kmno4_h2so4' || kinetics.reactionId === 'kmno4_hcl') {
+            newVessels[vId] = dissolvePermanganateExcess(newVessels[vId]);
+          }
           if (kinetics.program) {
             const final = newVessels[vId];
             newVessels[vId] = { ...final, residualContacts: recordResidues(kinetics.initialVesselBaseline ?? final,
@@ -3330,8 +3356,9 @@ export const useAppStore = create<AppState>((set, get) => {
 
       const now = typeof performance !== 'undefined' ? performance.now() : Date.now();
       // Cadence is gated before integration; never drop an integrated step.
-      if (vesselsUpdated || burnersUpdated || kineticsCountChanged || gasTubesUpdated || historyChanged || advancedSpills !== get().spills) {
+      if (torch || vesselsUpdated || burnersUpdated || kineticsCountChanged || gasTubesUpdated || historyChanged || advancedSpills !== get().spills) {
         set({
+          torch: nextTorch,
           vessels: newVessels,
           inFlightPours: funnelParcels.length || condensationDrainages.length
             ? [...thermallyUpdatedPours, ...funnelParcels, ...createWallDrainageParcels(condensationDrainages, newVessels, effectiveDt)] : thermallyUpdatedPours,
@@ -3878,6 +3905,7 @@ export const useAppStore = create<AppState>((set, get) => {
           vesselIds: Object.keys(updated),
           selectedVesselId: s.selectedVesselId === id ? null : s.selectedVesselId,
           stirringVesselId: s.stirringVesselId === id ? null : s.stirringVesselId,
+          torch: s.torch?.targetId === id ? null : s.torch,
           activeLitmusVesselId: s.activeLitmusVesselId === id ? null : s.activeLitmusVesselId,
           activeKinetics, pendingReactions, dissolvingSubstances,
           ...(tubesRemoved ? { gasTubes: nextGasTubes, gasTubeIds: Object.keys(nextGasTubes) } : {}),
@@ -4063,6 +4091,7 @@ export const useAppStore = create<AppState>((set, get) => {
           internalPressure_atm: useLabEnvironment.getState().conditions.pressure_atm,
           stopcockOpen: false, isFiltrating: false, fumingIntensity: 0, iceVolume_ml: 0,
           thermalModelLimit: undefined, residues: [],
+          glassEtch: undefined,
           ph: 7.0,
           stainIntensity: 0,
           condensationMist: 0,
@@ -4361,6 +4390,12 @@ export const useAppStore = create<AppState>((set, get) => {
 
     burners: sanitizedBurners,
     burnerIds: Object.keys(sanitizedBurners),
+    torch: null,
+    setTorch: (id,level=2) => set(s => ({
+      torch: id && canApplyTorch(s.vessels[id]) && !s.moveMode && s.draggingVesselId !== id
+        ? { targetId:id,level,delivered_J:s.torch?.targetId===id?s.torch.delivered_J:0,power_W:0 }
+        : null,
+    })),
     addBurner: () => {
       const id = `burner_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
       set(s => {
@@ -5964,6 +5999,7 @@ export const useAppStore = create<AppState>((set, get) => {
           vesselIds: Object.keys(prev.snapshot.vessels),
           burners: prev.snapshot.burners,
           burnerIds: Object.keys(prev.snapshot.burners),
+          torch: null,
           inFlightPours: prev.snapshot.materials?.inFlightPours ?? [],
           pipetteSample: prev.snapshot.materials?.pipetteSample ?? null,
           burette: restoreBurette(prev.snapshot.materials?.burette),
@@ -6001,6 +6037,7 @@ export const useAppStore = create<AppState>((set, get) => {
           vesselIds: Object.keys(next.snapshot.vessels),
           burners: next.snapshot.burners,
           burnerIds: Object.keys(next.snapshot.burners),
+          torch: null,
           inFlightPours: next.snapshot.materials?.inFlightPours ?? [],
           pipetteSample: next.snapshot.materials?.pipetteSample ?? null,
           burette: restoreBurette(next.snapshot.materials?.burette),
@@ -7179,6 +7216,7 @@ export const useAppStore = create<AppState>((set, get) => {
         vesselIds: Object.keys(defaultVessels),
         burners: defaultBurners,
         burnerIds: Object.keys(defaultBurners),
+        torch: null,
         spills: {},
         wasteMass_g: 0,
         wasteContents: [],

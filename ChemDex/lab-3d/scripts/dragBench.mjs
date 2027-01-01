@@ -6,7 +6,19 @@ import { createServer } from 'vite';
 const dir = process.env.AUDIT_DIR || '../outputs/drag343';
 fs.mkdirSync(dir, { recursive: true });
 // Generate doses with BENCH_AUDIT=1 vitest run tests/manual_auto_catalog.test.ts.
-const cases = JSON.parse(fs.readFileSync('../.cache/manual-results.json', 'utf8'));
+const cases = process.argv.includes('--feedback') ? [
+  ['permanganate_aq_chloride', ['KMnO4', 'HCl (conc)'], 'kmno4_hcl'],
+  ['permanganate_s_chloride', ['KMnO4 (solid)', 'HCl (conc)'], 'kmno4_hcl'],
+  ['permanganate_aq_iron', ['KMnO4', 'FeSO4', 'H2SO4 (dil)'], 'feso4_kmno4_h2so4'],
+  ['permanganate_s_iron', ['KMnO4 (solid)', 'FeSO4', 'H2SO4 (dil)'], 'feso4_kmno4_h2so4'],
+  ['glass_hf', ['HF']],
+  ['cl2_fecl2', ['Cl2', 'FeCl2'], 'cl2_fecl2'],
+  ['cl2_na2so3', ['Cl2', 'Na2SO3'], 'cl2_na2so3'],
+  ['cl2_koh', ['Cl2', 'KOH'], 'cl2_koh'],
+  ['br2_naoh', ['Br2', 'NaOH'], 'br2_naoh'],
+  ['br2_koh', ['Br2', 'KOH'], 'br2_koh'],
+].map(([key, stocks, id]) => ({key, stocks, seen:id?[id]:[]}))
+  : JSON.parse(fs.readFileSync('../.cache/manual-results.json', 'utf8'));
 if (process.argv.includes('--verify')) {
   for (const r of cases) validateDrops(r, JSON.parse(fs.readFileSync(dir + '/' + r.key + '.json', 'utf8')));
   console.log(cases.length, 'verified');
@@ -131,8 +143,10 @@ async function init() {
           seen: [...seen],
           color: a.liquidColor,
           gas: a.hasGas,
+          chlorine_g: a.escapedGas_g?.Cl2,
           foam: a.foam_ml,
           emission: burner()?.flameEmission?.element,
+          etched_g: a.glassEtch?.silica_g,
           solid: a.precipitateColor,
           temp: a.temperature_c,
           contents: a.contents.map((c) => [c.formula, c.phase, c.moles]),
@@ -290,6 +304,9 @@ async function run(r) {
       if (i >= 8 && !audit.g().activeKinetics.beaker_1 && (!slow || i > 32)) break;
     }
   }, key);
+  if (process.argv.includes('--feedback')) {
+    await page.waitForFunction(() => !audit.g().activeKinetics.beaker_1, null, {timeout: 25000});
+  }
   await shot(key + '-1');
   return inspect();
 }
@@ -300,8 +317,23 @@ function validateDrops(r, data) {
     r.key,
   );
   assert(!data.error, data.error);
+  if (process.argv.includes('--feedback')) {
+    const has = (f) => data.contents.some(([formula,phase,n]) => formula === f && phase === 'aq' && n > 1e-9);
+    assert.equal(data.active, undefined, r.key);
+    if (r.key.endsWith('_iron')) {
+      assert(has('Fe2(SO4)3') && has('MnSO4') && has('KMnO4'), r.key);
+    } else if (r.key.endsWith('_chloride')) {
+      assert(has('MnCl2') && data.chlorine_g > 0, r.key);
+    } else {
+      const product = { cl2_fecl2: 'FeCl3', cl2_na2so3: 'Na2SO4', cl2_koh: 'KClO',
+        br2_naoh: 'NaBrO', br2_koh: 'KBrO', glass_hf: 'H2SiF6' };
+      assert(has(product[r.key]), r.key);
+    }
+  }
   // Pouring in pulses can precipitate the hydroxide before the excess base dissolves it.
-  if (r.key === 'al2so43_naoh_excess') {
+  if (r.key === 'glass_hf') {
+    assert(data.etched_g > 0 && data.contents.some(([f,,n])=>f==='H2SiF6' && n>0));
+  } else if (r.key === 'al2so43_naoh_excess') {
     assert(
       data.contents.some(([f, , n]) => f === 'Na[Al(OH)4]' && n > 1e-9),
       r.key,
@@ -319,7 +351,7 @@ function validateDrops(r, data) {
     assert.equal(data.color, indicator[r.key], r.key);
   }
 }
-const args = process.argv.slice(2);
+const args = process.argv.slice(2).filter(arg => arg !== '--feedback');
 try {
   for (const r of cases) {
     const special =

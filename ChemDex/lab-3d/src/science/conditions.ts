@@ -122,6 +122,12 @@ export function assessProgramConditions(
   env: ExperimentalEnvironment,
 ): ConditionAssessment {
   const unmet: string[] = [];
+  if (program.chemistry.species.some(s => s.role === 'reactant' && sameMolecularFormula(s.formula, 'KMnO4')) &&
+    program.chemistry.species.some(s => s.role === 'product' && sameMolecularFormula(s.formula, 'Cl2')) &&
+    contents.some(c => availableReagent(c, 'HCl (dil)', 'aq')) &&
+    !contents.some(c => availableReagent(c, 'HCl (conc)', 'aq'))) {
+    unmet.push('Kịch bản này chỉ mô phỏng HCl đặc.');
+  }
   const reactantThreshold = Number.isFinite(env.reactantThreshold_mol) && env.reactantThreshold_mol! >= 0
     ? env.reactantThreshold_mol! : REAGENT_AMOUNT_THRESHOLD_MOL;
   if (program.id === 'fe_cl2_burn' && ((env.volume_ml ?? 0) > 0.01

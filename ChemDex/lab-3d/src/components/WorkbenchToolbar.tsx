@@ -1,6 +1,7 @@
 import React, { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { WorkbenchRecovery } from './WorkbenchRecovery';
+import { TorchControls } from './TorchControls';
 import { PhysicsPanel } from '../physical/PhysicsPanel';
 import { useAppStore } from '../store/useAppStore';
 import { MAX_SAMPLE_MARKERS, useSampleRecorder } from '../handling/sampleRecorder';
@@ -156,6 +157,7 @@ export function WorkbenchToolbar() {
       <Flame size={15} className={primaryBurnerOn ? 'animate-pulse text-amber-100' : 'text-orange-500'} />
       <span className="hidden md:inline">{primaryBurnerOn ? t('Burner On', uiText('Đèn đang cháy')) : t('Burner', uiText('Đèn cồn'))}</span>
     </button>
+    <TorchControls button={button} />
     <button
       type="button"
       data-testid="toolbar-prep-btn"
