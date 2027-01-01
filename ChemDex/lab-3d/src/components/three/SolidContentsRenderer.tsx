@@ -1,3 +1,5 @@
+import type { SolidPiece } from '../../types/chemistry';
+import { liveSolidPieces } from '../../engine/solidPieces';
 import { HydratingPowder, IronChamber } from './MaterialSamples';
 import React, { useRef, useMemo, useEffect } from 'react';
 import { useFrame } from '@react-three/fiber';
@@ -96,16 +98,26 @@ export const SolidContentsRenderer = React.memo(function SolidContentsRenderer({
     <group name={`solids_${vesselId}`}>
       {solidSubstances.map((sub, idx) => {
         if (sub === 'H2O') return <WaterIceMesh key="water-ice" vesselId={vesselId} />;
-        if (sub === 'Na') return <SodiumWaterPellet key={sub} vesselId={vesselId} />;
-        if (sub === 'Li' || sub === 'K') {
-          return <AlkaliWaterPellet key={`${sub}_${idx}`} vesselId={vesselId} species={sub} />;
+        const pieces = vessel.solidPieces?.[sub];
+        if (sub === 'Na' || sub === 'K' || sub === 'Li' ||
+            (sub === 'Ca' && vessel.volume_ml > 0.4 && vessel.contents.some(c => c.phase === 'l' && sameMolecularFormula(c.formula, 'H2O') && c.mass_g > 0.05))) {
+          const live = liveSolidPieces(vessel, sub);
+          const totalArea = live.reduce((sum, p) => sum + p.initial_g ** (2/3), 0);
+          return (live.length ? live : [undefined]).map((piece, index) => {
+            const share = piece && totalArea ? piece.initial_g ** (2/3) / totalArea : 1;
+            const props = { vesselId, piece, index, share };
+            return sub === 'Na'
+              ? <SodiumWaterPellet key={piece?.id ?? sub} {...props} />
+              : <AlkaliWaterPellet key={piece?.id ?? sub} {...props} species={sub} />;
+          });
         }
-        if (sub === 'Ca' && vessel.volume_ml > 0.4 && vessel.contents.some(c => c.phase === 'l' && sameMolecularFormula(c.formula, 'H2O') && c.mass_g > 0.05)) {
-          return <AlkaliWaterPellet key={`${sub}_${idx}`} vesselId={vesselId} species="Ca" />;
-        }
-        return (
+        const discrete = pieces?.length && pieces.every(p => p.profile) && !vessel.isPulverized;
+        const live = discrete ? liveSolidPieces(vessel, sub) : [undefined];
+        return live.map((piece, i) => (
           <SolidSubstanceMesh
-            key={`${sub}_${idx}`}
+            key={piece?.id ?? sub}
+            piece={piece}
+            pieceIndex={i}
             vesselId={vesselId}
             substance={sub}
             vesselRadius={radius}
@@ -113,7 +125,7 @@ export const SolidContentsRenderer = React.memo(function SolidContentsRenderer({
             dissolveProgress={dissolving[sub] || 0}
             isStirring={isStirring}
           />
-        );
+        ));
       })}
     </group>
   );
@@ -453,6 +465,8 @@ export const FloatingAlkaliMetalPellet = React.memo(function FloatingAlkaliMetal
 export const FloatingSodiumPellet = FloatingAlkaliMetalPellet;
 
 interface SolidSubstanceMeshProps {
+  piece?: SolidPiece;
+  pieceIndex?: number;
   vesselId: string;
   substance: string;
   vesselRadius: number;
@@ -462,7 +476,7 @@ interface SolidSubstanceMeshProps {
 }
 
 export const SolidSubstanceMesh = React.memo(function SolidSubstanceMesh({
-  vesselId, substance, vesselRadius, baseY, isStirring,
+  vesselId, substance, vesselRadius, baseY, isStirring, piece: specimen, pieceIndex = 0,
 }: SolidSubstanceMeshProps) {
   const visualStore = useVesselVisualStore(), visualRuntime = useVesselVisualRuntime();
   const vessel = useVesselVisualState(state => state.vessels[vesselId]);
@@ -475,7 +489,7 @@ export const SolidSubstanceMesh = React.memo(function SolidSubstanceMesh({
     && c.location !== 'filter' && c.location !== 'foam'
     && !(attachedMetalMassForRow(vessel, c) > 0)
     && (vessel.volume_ml <= 0.05 || !isSuspensionRow(c, vessel.contents, vessel.precipitateSubstance))) ?? [];
-  const mass = rows.reduce((sum, row) => sum + Math.max(0, row.mass_g), 0);
+  const mass = specimen?.mass_g ?? rows.reduce((sum, row) => sum + Math.max(0, row.mass_g), 0);
   const product = rows.some(c => c.solidOrigin === 'precipitate') ? getPrecipitateProfile(substance) : null;
   const dryManganate = substance === 'K2MnO4' && vessel?.volume_ml === 0;
   const density = dryManganate ? 2.78 : product && product.modelBasis !== 'generic_fallback'
@@ -494,7 +508,7 @@ export const SolidSubstanceMesh = React.memo(function SolidSubstanceMesh({
     const assigned = unresolvedMetalMassForSubstrate(vessel!, substance, coating.product) * mass / coating.substrateMass_g;
     return { ...coating, attachedMass_g: assigned, colorFraction: assigned > 0 ? assigned / (assigned + mass) : 0 };
   });
-  const preparedProfile = vessel?.preparedSolidProfiles?.[substance];
+  const preparedProfile = specimen?.profile ?? vessel?.preparedSolidProfiles?.[substance];
   const powder = morphology === 'POWDER' && !(preparedProfile && !pulverized && !product && (preparedProfile.polygon || preparedProfile.shape!=='block'));
   const grainTexture = useMemo(() => getNoiseTexture(128, 128), []);
   const color = new THREE.Color(material.color);
@@ -569,7 +583,7 @@ export const SolidSubstanceMesh = React.memo(function SolidSubstanceMesh({
   );
   const layoutMorphology: SolidMorphology = isSinglePreparedSpecimen ? 'NAIL' : morphology;
   const sceneVolume = vessel && density && density > 0 ? solidSceneVolume(vessel, mass / density) : 0;
-  const initialMass = rows.reduce((sum, row) => sum + Math.max(row.mass_g, row.initialMass_g
+  const initialMass = specimen?.initial_g ?? rows.reduce((sum, row) => sum + Math.max(row.mass_g, row.initialMass_g
     ?? (row.initialMoles !== undefined && chemical ? row.initialMoles * chemical.molarMass : row.mass_g)), 0);
   const initialSceneVolume = vessel && density && density > 0 ? solidSceneVolume(vessel, initialMass / density) : 0;
   const referenceLayout = useMemo(() => !powder && vessel ? createStockSolidLayout(vessel.type, layoutMorphology, geometry,
@@ -589,8 +603,14 @@ export const SolidSubstanceMesh = React.memo(function SolidSubstanceMesh({
     return represented + 1e-8 < mass ? undefined : snapshot;
   }, [vessel?.stockMotion, morphology, substance, mass]);
   const layout = useMemo(() => {
-    const poses = motion?.grains.filter(p => p.formula === substance && p.mass_g > 0);
-    if (powder || !vessel || !poses?.length) return referenceLayout;
+    const poses = motion?.grains.filter(p => p.formula === substance && p.mass_g > 0 && (!specimen || p.id === specimen.id));
+    if (powder || !vessel || !poses?.length) {
+      if (!specimen || !referenceLayout || !pieceIndex) return referenceLayout;
+      return { ...referenceLayout, pieces: referenceLayout.pieces.map(p => ({
+        ...p, matrix: p.matrix.clone().setPosition(p.x + .12 * Math.sin(pieceIndex * 2.4),
+          p.matrix.elements[13], p.z + .12 * Math.cos(pieceIndex * 2.4)),
+      })) };
+    }
     const represented = poses.reduce((s, p) => s + p.mass_g, 0), factor = Math.cbrt(Math.min(1, mass / represented));
     return { status: 'contact-simulated' as const, unitVolume: 1, materialVolume: sceneVolume, pieces: poses.map(p => {
       const matrix = stockLocalMatrix(vessel, { ...p, scale_m: p.scale_m * factor });
@@ -598,7 +618,7 @@ export const SolidSubstanceMesh = React.memo(function SolidSubstanceMesh({
       const radius = geometry.boundingSphere!.radius * scale;
       return { matrix, x: center.x, z: center.z, bottom: center.y - radius, top: center.y + radius, radius };
     }) };
-  }, [motion, vessel?.position, vessel?.rotationY, vessel?.rotationZ, vessel?.physicalMotion, referenceLayout, powder, mass, substance, geometry, sceneVolume]);
+  }, [motion, vessel?.position, vessel?.rotationY, vessel?.rotationZ, vessel?.physicalMotion, referenceLayout, powder, mass, substance, geometry, sceneVolume, specimen?.id, pieceIndex]);
   const count = Math.max(1, layout?.pieces.length ?? stockSolidChunkCount(layoutMorphology));
   // A vessel may contain both filings and a nail of the same metal. Partition
   // the shared deposit by surviving substrate mass instead of drawing it twice.
@@ -621,12 +641,12 @@ export const SolidSubstanceMesh = React.memo(function SolidSubstanceMesh({
     const liveVessel = app.vessels[vesselId] ?? vessel;
     if (!liveVessel || powder || !layout) return null;
     const liveMotion = liveVessel.stockMotion ?? motion;
-    const poses = liveMotion?.grains.filter(p => p.formula === substance && p.mass_g > 0);
+    const poses = liveMotion?.grains.filter(p => p.formula === substance && p.mass_g > 0 && (!specimen || p.id === specimen.id));
     const liveRows = liveVessel.contents.filter(c => c.formula === substance && c.phase === 's'
       && c.location !== 'filter' && c.location !== 'foam'
       && !(attachedMetalMassForRow(liveVessel, c) > 0)
       && (liveVessel.volume_ml <= 0.05 || !isSuspensionRow(c, liveVessel.contents, liveVessel.precipitateSubstance)));
-    const liveMass = liveRows.reduce((sum, row) => sum + Math.max(0, row.mass_g), 0) || mass;
+    const liveMass = specimen?.mass_g ?? (liveRows.reduce((sum, row) => sum + Math.max(0, row.mass_g), 0) || mass);
     const factor = poses?.length ? Math.cbrt(Math.min(1, liveMass / poses.reduce((sum, p) => sum + p.mass_g, 0))) : 1;
     const body = visualRuntime?.externallyStepped ? undefined : renderedVesselBody(vesselId)?.matrixWorld;
     const carried = moveCarriedVesselIds(app).has(vesselId);
@@ -645,7 +665,7 @@ export const SolidSubstanceMesh = React.memo(function SolidSubstanceMesh({
     chunksRef.current.visible = sceneVolume > 0;
     chunksRef.current.userData.stockSolid = { status: layout.status, materialSceneVolume: sceneVolume, initialSceneVolume,
       pieces: layout.pieces.length, poseBasis: motion ? 'rapier-stock-contact' : 'body-fixed-envelope-reference' };
-    const poses = motion?.grains.filter(p => p.formula === substance && p.mass_g > 0);
+    const poses = motion?.grains.filter(p => p.formula === substance && p.mass_g > 0 && (!specimen || p.id === specimen.id));
     const motionScale = poses?.length ? Math.cbrt(Math.min(1, mass / poses.reduce((s, p) => s + p.mass_g, 0))) : 1;
     const bodyMatrix = visualRuntime?.externallyStepped ? undefined : renderedVesselBody(vesselId)?.matrixWorld;
     const app = visualStore.getState(), carried = moveCarriedVesselIds(app).has(vesselId);
@@ -700,7 +720,7 @@ export const SolidSubstanceMesh = React.memo(function SolidSubstanceMesh({
         <meshStandardMaterial color="#1b6b73"/>
       </mesh>
     </group>}
-    {!powder && <ConformalPlatingSheath substrate={substance} readFrame={coatingFrame} capacity={count} />}
-    {!powder && <MetalDepositLayers substrate={substance} readFrame={coatingFrame} capacity={count} />}
+    {!powder && attachments.length > 0 && <ConformalPlatingSheath substrate={substance} readFrame={coatingFrame} capacity={count} />}
+    {!powder && attachments.length > 0 && <MetalDepositLayers substrate={substance} readFrame={coatingFrame} capacity={count} />}
   </group>;
 });

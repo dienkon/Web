@@ -67,11 +67,13 @@ try {
   await page.waitForFunction(()=>sceneStore.getState().camera.position.y>14.8);
   await click('view-lock');
   await click('toolbar-prep-btn');
+  await click('prep-tool-scalpel');
   await shot('cutting');
   await click('prep-cut-half-btn');
   await click('prep-tool-forceps');
   await shot('cut');
   await page.evaluate(()=>{lab().clearBenchPrepTray();lab().placeSpecimenOnPrepBench('Cu',1.2);});
+  await click('prep-tool-bender');
   await click('prep-shape-free');
   const node=await page.locator('[data-testid=prep-nodes] g').nth(2).boundingBox();
   await drag([node.x+node.width/2,node.y+node.height/2],[node.x+node.width/2,node.y+node.height/2-18]);

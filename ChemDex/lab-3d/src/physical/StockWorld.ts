@@ -198,8 +198,9 @@ export class StockWorld {
     });
   }
   private create(owner: string, group: StockGroupInput, mass_g: number, position_m: Vec3, rotation: Quat,
-    velocity_m_s: Vec3 = [0, 0, 0], angularVelocity_rad_s: Vec3 = [0, 0, 0], restored?: StockGrainPose) {
-    const id = restored?.id ?? `stock:${++this.sequence}`;
+    velocity_m_s: Vec3 = [0, 0, 0], angularVelocity_rad_s: Vec3 = [0, 0, 0], restored?: StockGrainPose, specimenId?: string) {
+    const id = restored?.id ?? specimenId ?? `stock:${++this.sequence}`;
+    if (group.specimenVertices?.[id]) group = { ...group, vertices: group.specimenVertices[id] };
     const scale = Math.cbrt(mass_g / 1000 / group.density_kg_m3 / group.unitVolume);
     const coating = group.carrierCoatings?.[id] ?? { mass_g: 0, volume_ml: 0 };
     const coreVolume = mass_g / 1000 / group.density_kg_m3, volume_m3 = coreVolume + coating.volume_ml * 1e-6;
@@ -379,9 +380,15 @@ export class StockWorld {
         const current = bodies.reduce((s, g) => s + g.pose.mass_g, 0), delta = group.mass_g - current;
         if (delta > Math.max(1e-9, group.mass_g * 1e-7)) {
           if (contacts.some(c => !c.resolved)) continue;
-          const births = contacts.flatMap(c => c.pieces), total = births.reduce((s, p) => s + p.mass_g, 0);
-          if (births.length) for (const p of births) this.create(v.id, group, delta * p.mass_g / total, p.position_m, p.rotation, p.velocity_m_s, p.angularVelocity_rad_s);
-          else for (const p of group.seed) this.create(v.id, group, delta / group.seed.length, p.position_m, p.rotation);
+          const births = contacts.flatMap(c => c.pieces).filter(p => !p.specimenId || !this.grains.has(p.specimenId));
+          const total = births.reduce((s, p) => s + p.mass_g, 0);
+          if (births.length) for (const p of births) this.create(v.id, group, delta * p.mass_g / total, p.position_m, p.rotation, p.velocity_m_s, p.angularVelocity_rad_s, undefined, p.specimenId);
+          else {
+            const seeds = group.seed.filter(p => !p.specimenId || !this.grains.has(p.specimenId));
+            const weight = seeds.reduce((sum, p) => sum + (p.mass_g ?? 1), 0);
+            for (const p of seeds) this.create(v.id, group, delta * (p.mass_g ?? 1) / weight, p.position_m, p.rotation,
+              undefined, undefined, undefined, p.specimenId);
+          }
         } else if (delta < -Math.max(1e-9, group.mass_g * 1e-7)) {
           // Dissolution/reaction changes mass and shape together, retaining pose
           // and momentum per surviving mass, never shifting to a new grid.

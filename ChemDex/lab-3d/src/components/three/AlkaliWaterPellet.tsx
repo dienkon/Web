@@ -1,3 +1,4 @@
+import type { SolidPiece } from '../../types/chemistry';
 import React, { useEffect, useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
@@ -100,8 +101,9 @@ export function reactiveMetalMass_g(contents: Array<{ formula: string; phase?: s
  */
 export const AlkaliWaterPellet = React.memo(function AlkaliWaterPellet({
   vesselId,
-  species,
+  species, piece, index = 0, share = 1,
 }: {
+  piece?: SolidPiece; index?: number; share?: number;
   vesselId: string;
   species: ReactiveMetalSpecies;
 }) {
@@ -119,7 +121,7 @@ export const AlkaliWaterPellet = React.memo(function AlkaliWaterPellet({
   const flameRef = useRef<THREE.Mesh>(null);
   const lightRef = useRef<THREE.PointLight>(null);
 
-  const preparedSpecies = vessel?.preparedSolidProfiles?.[species];
+  const preparedSpecies = piece ? piece.profile : vessel?.preparedSolidProfiles?.[species];
   const slicedGeo = useMemo(() => {
     if (!preparedSpecies?.polygon || !preparedSpecies.cutEdges || preparedSpecies.polygon.length < 3) return null;
     return buildSlicedSpecimenGeometry(preparedSpecies.polygon, preparedSpecies.cutEdges, preparedSpecies.thicknessRatio ?? 0.72, true);
@@ -137,7 +139,7 @@ export const AlkaliWaterPellet = React.memo(function AlkaliWaterPellet({
     slicedMats?.forEach(m => m.dispose());
   }, [slicedGeo, slicedMats]);
 
-  const motion = useRef({
+  const motion = useMemo(() => ({
     x: 0,
     z: 0,
     time: 0,
@@ -146,8 +148,8 @@ export const AlkaliWaterPellet = React.memo(function AlkaliWaterPellet({
     lastCrackle: 0,
     lastRipple: 0,
     lastMelt: -1,
-    recoil: createSodiumMotion(`${vesselId}:${species}`),
-    airMix: createHydrogenAirMixTracker(`${vesselId}:${species}:h2o2`),
+    recoil: createSodiumMotion(`${piece?.id ?? vesselId}:${species}`),
+    airMix: createHydrogenAirMixTracker(`${piece?.id ?? vesselId}:${species}:h2o2`),
     sampleRevision: -1,
     gasCredit: 0,
     nextBubble: 0,
@@ -157,7 +159,7 @@ export const AlkaliWaterPellet = React.memo(function AlkaliWaterPellet({
       x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, size: 0, age: 0, life: 0,
     })),
     points: [] as Array<{ x: number; z: number; age: number }>,
-  });
+  }), [vesselId, piece?.id, species]);
 
   const scratch = useMemo(() => new THREE.Object3D(), []);
   const geometry = useMemo(() => new THREE.BufferGeometry(), []);
@@ -190,7 +192,7 @@ export const AlkaliWaterPellet = React.memo(function AlkaliWaterPellet({
       return;
     }
 
-    const mass = reactiveMetalMass_g(v.contents, species);
+    const mass = piece?.mass_g ?? reactiveMetalMass_g(v.contents, species);
     const hasWater = v.volume_ml > 0.4 && v.contents.some(c => c.phase === 'l' && sameMolecularFormula(c.formula, 'H2O') && c.mass_g > 0.05);
     const hasIndicator = v.contents.some(c => c.formula === 'Phenolphthalein' && c.moles > 1e-12);
     const kinetics = state.activeKinetics[vesselId];
@@ -198,12 +200,12 @@ export const AlkaliWaterPellet = React.memo(function AlkaliWaterPellet({
     const isReacting = hasWater && mass > 1e-10 && (!kinetics || progress < 1);
 
     const dt = simulationFrameDt(delta, state);
-    const m = motion.current;
+    const m = motion;
 
     if (m.sampleRevision !== (v.effectSampleRevision ?? 0)) {
       m.sampleRevision = v.effectSampleRevision ?? 0;
-      m.recoil = createSodiumMotion(`${vesselId}:${species}:${m.sampleRevision}`);
-      m.airMix = createHydrogenAirMixTracker(`${vesselId}:${species}:h2o2:${m.sampleRevision}`);
+      m.recoil = createSodiumMotion(`${piece?.id ?? vesselId}:${species}:${m.sampleRevision}`);
+      m.airMix = createHydrogenAirMixTracker(`${piece?.id ?? vesselId}:${species}:h2o2:${m.sampleRevision}`);
       m.x = 0;
       m.z = 0;
       m.points = [];
@@ -242,7 +244,7 @@ export const AlkaliWaterPellet = React.memo(function AlkaliWaterPellet({
           intensity: species === 'K' ? 0.56 : species === 'Li' ? 0.34 : 0.28,
         });
       }
-      if (species === 'K' && controllerPos) {
+      if (!piece && species === 'K' && controllerPos) {
         m.x = controllerPos[0];
         m.z = controllerPos[2];
       } else {
@@ -251,8 +253,9 @@ export const AlkaliWaterPellet = React.memo(function AlkaliWaterPellet({
         m.z = m.recoil.z;
       }
     } else if (!hasWater) {
-      m.x = 0;
-      m.z = 0;
+      const offset = Math.min(maxR, Math.sqrt(index) * radius * 2.6);
+      m.x = offset * Math.cos(index * 2.4);
+      m.z = offset * Math.sin(index * 2.4);
     }
 
     const dist = Math.hypot(m.x, m.z);
@@ -373,7 +376,7 @@ export const AlkaliWaterPellet = React.memo(function AlkaliWaterPellet({
     const airIgnition = species === 'K' && isReacting && dt > 0
       ? stepSodiumHydrogenAirIgnition(m.airMix, v, {
           dt,
-          h2Rate_mol_s: Math.max(0.0008, v.gasFlux?.generated_mol_s?.H2 ?? (mass / 39.098) * 0.22),
+          h2Rate_mol_s: Math.max(0.0008, (v.gasFlux?.generated_mol_s?.H2 ?? 0) * share || (mass / 39.098) * 0.22),
           meltFactor: melt,
           elapsed_s: m.time,
           species: 'K',

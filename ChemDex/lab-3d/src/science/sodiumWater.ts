@@ -37,7 +37,11 @@ export function sodiumReactionDuration(vessel: VesselState): number {
   if (sodiumContactRegime(vessel) === 'disruptive') return 0.25;
   const mass = vessel.contents.filter(item => item.formula === 'Na' && (!item.phase || item.phase === 's'))
     .reduce((sum, item) => sum + item.mass_g, 0);
-  const temperatureFactor = Math.exp((vessel.temperature_c - 25) * 0.025);
+  return sodiumPieceDuration(mass, vessel.temperature_c);
+}
+
+export function sodiumPieceDuration(mass: number, temperature_c: number) {
+  const temperatureFactor = Math.exp((temperature_c - 25) * 0.025);
   return Math.max(1.5, Math.min(25, 7 * Math.cbrt(Math.max(0.001, mass) / 0.1) / temperatureFactor));
 }
 

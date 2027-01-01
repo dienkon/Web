@@ -1,3 +1,4 @@
+import type { SolidPiece } from '../../types/chemistry';
 import { simulationFrameDt } from '../../core/clock';
 import { hydrogenExhaustAnchor } from '../../engine/hydrogenExhaustCombustion';
 import React, { useEffect, useMemo, useRef } from 'react';
@@ -45,7 +46,9 @@ interface SteamPuff {
  *      bright 589 nm Na D-line yellow-orange flame flashes, radial crackling sparks
  *      ("nổ xẹt xẹt"), and crisp crackle/pop audio (strictly gated on open O2 air!)
  */
-export function SodiumWaterPellet({ vesselId }: { vesselId: string }) {
+export function SodiumWaterPellet({ vesselId, piece, index = 0, share = 1 }: {
+  vesselId: string; piece?: SolidPiece; index?: number; share?: number;
+}) {
   const visualStore = useVesselVisualStore(), visualRuntime = useVesselVisualRuntime();
   const vessel = useVesselVisualState(state => state.vessels[vesselId]);
   const pellet = useRef<THREE.Mesh>(null);
@@ -59,7 +62,7 @@ export function SodiumWaterPellet({ vesselId }: { vesselId: string }) {
   const flashSphere = useRef<THREE.Mesh>(null);
   const light = useRef<THREE.PointLight>(null);
 
-  const motion = useRef({
+  const motion = useMemo(() => ({
     x: 0, z: 0, time: 0, lastDrop: 0, lastSteam: 0, lastSound: 0, lastRipple: 0, lastMelt: -1,
     recoil: createSodiumMotion(vesselId),
     airMix: createHydrogenAirMixTracker(vesselId),
@@ -69,13 +72,13 @@ export function SodiumWaterPellet({ vesselId }: { vesselId: string }) {
     sparkPool: Array.from({ length: SPARK_COUNT }, (): SparkParticle => ({ x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, age: 0, life: 0, size: 0 })),
     steamPool: Array.from({ length: STEAM_COUNT }, (): SteamPuff => ({ x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, age: 0, life: 0, size: 0 })),
     points: [] as { x: number; z: number; age: number }[],
-  });
+  }), [vesselId]);
 
   const scratch = useMemo(() => new THREE.Object3D(), []);
   const upAxis = useMemo(() => new THREE.Vector3(0, 1, 0), []);
   const velDir = useMemo(() => new THREE.Vector3(), []);
   const geometry = useMemo(() => new THREE.BufferGeometry(), []);
-  const preparedNa = vessel?.preparedSolidProfiles?.Na;
+  const preparedNa = piece ? piece.profile : vessel?.preparedSolidProfiles?.Na;
   const slicedGeometry = useMemo(() => {
     if (!preparedNa?.polygon || !preparedNa.cutEdges || preparedNa.polygon.length < 3) return null;
     return buildSlicedSpecimenGeometry(preparedNa.polygon, preparedNa.cutEdges, preparedNa.thicknessRatio ?? 0.72, true);
@@ -112,7 +115,7 @@ export function SodiumWaterPellet({ vesselId }: { vesselId: string }) {
     if (!v || !pellet.current) return;
     const kinetics = state.activeKinetics[vesselId];
     const runtime = visualRuntime?.externallyStepped ? undefined : reactionSimulationEngine.getRuntime(vesselId);
-    const data = isSodiumWaterReaction(runtime?.reactionId) ? runtime?.customData : undefined;
+    const data = !piece && isSodiumWaterReaction(runtime?.reactionId) ? runtime?.customData : undefined;
 
     if (v.isShattered) {
       pellet.current.visible = false;
@@ -128,17 +131,17 @@ export function SodiumWaterPellet({ vesselId }: { vesselId: string }) {
       return;
     }
 
-    const mass = sodiumMetalMass(v);
+    const mass = piece?.mass_g ?? sodiumMetalMass(v);
     const active = isSodiumWaterReaction(kinetics?.reactionId) && (kinetics?.progress ?? 1) < 1;
     const hasIndicator = v.contents.some(item => item.formula === 'Phenolphthalein' && item.moles > 1e-12);
     const paused = state.isSimulationPaused;
     const dt = simulationFrameDt(delta, state);
-    const m = motion.current;
+    const m = motion;
 
     if (m.sampleRevision !== (v.effectSampleRevision ?? 0)) {
       m.sampleRevision = v.effectSampleRevision ?? 0;
-      m.recoil = createSodiumMotion(`${vesselId}:${m.sampleRevision}`);
-      m.airMix = createHydrogenAirMixTracker(`${vesselId}:${m.sampleRevision}`);
+      m.recoil = createSodiumMotion(`${piece?.id ?? vesselId}:${m.sampleRevision}`);
+      m.airMix = createHydrogenAirMixTracker(`${piece?.id ?? vesselId}:${m.sampleRevision}`);
       m.x = m.z = 0;
       m.time = 0;
       m.points = [];
@@ -149,7 +152,7 @@ export function SodiumWaterPellet({ vesselId }: { vesselId: string }) {
     }
 
     m.time += dt;
-    const initialMass = kinetics?.surfaceReferenceMass_g && kinetics.surfaceReferenceMass_g > 0
+    const initialMass = piece ? piece.initial_g : kinetics?.surfaceReferenceMass_g && kinetics.surfaceReferenceMass_g > 0
       ? kinetics.surfaceReferenceMass_g
       : kinetics?.initialVesselBaseline
         ? sodiumMetalMass(kinetics.initialVesselBaseline)
@@ -160,7 +163,7 @@ export function SodiumWaterPellet({ vesselId }: { vesselId: string }) {
     const body = sodiumPelletPlacement(v, mass, melt);
     const { radius, surface, floor, hasWater } = body;
 
-    const h2Rate_mol_s = active && hasWater && kinetics ? sodiumWaterGasMolesPerSecond(kinetics) : 0;
+    const h2Rate_mol_s = active && hasWater && kinetics ? share * sodiumWaterGasMolesPerSecond(kinetics) : 0;
     const airIgnition: HydrogenAirIgnitionState = data?.airHydrogenIgnition
       ?? stepSodiumHydrogenAirIgnition(m.airMix, v, {
         dt,
@@ -170,7 +173,7 @@ export function SodiumWaterPellet({ vesselId }: { vesselId: string }) {
         species: 'Na',
       });
 
-    const externalPower_W = v.hydrogenCombustion?.power_W ?? 0;
+    const externalPower_W = share * (v.hydrogenCombustion?.power_W ?? 0);
     const externalIgnited = active && hasWater && !v.isSealed && v.hydrogenCombustion?.burning === true && externalPower_W > 0;
     const flameVisible = active && hasWater && (externalIgnited || airIgnition.active);
 
@@ -185,8 +188,9 @@ export function SodiumWaterPellet({ vesselId }: { vesselId: string }) {
       m.x = m.recoil.x;
       m.z = m.recoil.z;
     } else if (!hasWater) {
-      m.x = 0;
-      m.z = 0;
+      const offset = Math.min(maxRadius, Math.sqrt(index) * radius * 2.6);
+      m.x = offset * Math.cos(index * 2.4);
+      m.z = offset * Math.sin(index * 2.4);
     }
     const distance = Math.hypot(m.x, m.z);
     if (distance > maxRadius && maxRadius > 0) {

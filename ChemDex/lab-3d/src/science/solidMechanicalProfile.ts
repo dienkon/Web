@@ -51,7 +51,7 @@ const PROFILES: Record<string, Omit<SolidMechanicalProfile, 'formula'>> = {
     freshCutColor: '#f1f5f9',
     oxidizedColor: '#9ca3af',
     tarnishHalfLife_s: 14,
-    defaultPrepMass_g: 0.4,
+    defaultPrepMass_g: 0.1,
     minPieceMass_g: 0.04,
     defaultShape: 'block',
     availableShapes: ['block'],
@@ -419,7 +419,7 @@ export function createShapedMetalGeometry(
   bendPoints?: readonly number[],
 ): THREE.BufferGeometry {
   const b = Math.max(0.05, Math.min(1, Number.isFinite(bendAmount) ? bendAmount : 0.65));
-  const lenFactor = Math.max(0.32, Math.min(1.0, Number.isFinite(lengthScale) ? lengthScale : 1.0));
+  const lenFactor = Math.max(0.001, Math.min(1.0, Number.isFinite(lengthScale) ? lengthScale : 1.0));
   const isRibbon = morphology === 'RIBBON' || morphology === 'FOIL';
   const crossSection = new THREE.Shape();
   if (isRibbon) {
@@ -454,7 +454,7 @@ export function createShapedMetalGeometry(
     // Crisp laboratory L-bend (adjustable 20°..130° elbow with realistic minimum bend radius)
     const bendRad = (0.20 + 0.88 * b) * (Math.PI * 0.72);
     const arm = 0.72 * lenFactor;
-    const R = 0.14;
+    const R = Math.min(0.14, arm * .65);
     for (let i = 0; i <= 8; i++) {
       const t = i / 8;
       pts.push(new THREE.Vector3(-arm + t * (arm - R), 0, 0));
@@ -486,10 +486,13 @@ export function createShapedMetalGeometry(
       pts.push(new THREE.Vector3(Math.cos(a) * R, stem * 0.2 + Math.sin(a) * R, 0));
     }
   } else if (shape === 'coil') {
-    // Helical copper / magnesium spiral coil (1.3 to 3.4 turns depending on bendAmount & length)
-    const turns = (1.3 + b * 2.1) * (0.55 + 0.45 * lenFactor);
-    const radius = 0.34 - b * 0.05;
-    const height = (0.85 - b * 0.15) * (0.6 + 0.4 * lenFactor);
+    // Limit turns by wire length, section and pitch. A short offcut
+    // bends into a partial loop instead of intersecting adjacent turns.
+    const length = 1.5 * lenFactor;
+    const pitch = isRibbon ? .23 : .18;
+    const turns = Math.min(.8 + b * 1.8, length / Math.hypot(.135 * 2 * Math.PI, pitch));
+    const height = pitch * turns;
+    const radius = Math.sqrt(length ** 2 - height ** 2) / (2 * Math.PI * turns);
     for (let i = 0; i <= steps; i++) {
       const t = i / steps;
       const a = t * turns * Math.PI * 2;
@@ -518,6 +521,10 @@ export function createShapedMetalGeometry(
     }
   }
 
+  // Bending must not draw the wire thinner. Keep its developed length and
+  // section fixed, including after repeated cuts.
+  const rawLength = new THREE.CatmullRomCurve3(pts).getLength();
+  if (rawLength > 1e-9) for (const point of pts) point.multiplyScalar(1.5 * lenFactor / rawLength);
   const curve = new THREE.CatmullRomCurve3(pts);
   const g = new THREE.ExtrudeGeometry(crossSection, {
     extrudePath: curve,

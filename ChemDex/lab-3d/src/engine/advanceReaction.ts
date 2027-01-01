@@ -9,6 +9,8 @@ import { landoltCapacity, landoltInventory } from '../science/landoltClock';
 import { reactionStockContactFraction, stockLiquidContactFraction } from '../physical/stockLiquidContact';
 import { aluminumStageFractions, aluminumStockProgressLimit } from './aluminumMaterialProgress';
 import { programMaximumReactionMoles, programStockProgressLimit } from './ledger';
+import { remainingPieces, bulkMass } from './solidPieces';
+import { sodiumPieceDuration, sodiumContactRegime, SODIUM_MOLAR_MASS } from '../science/sodiumWater';
 import { reactionReplayProgress } from './reactionProgress';
 import { availableReagent, REAGENT_AMOUNT_THRESHOLD_MOL } from '../science/reagentAvailability';
 
@@ -99,11 +101,24 @@ export function advanceReaction(kinetics: ActiveKineticsState, vessel: VesselSta
         break;
     }
   }
-  const candidate = !assessment.ready ? previous : kinetics.rateModel === 'metal_hcl'
+  let candidate = !assessment.ready ? previous : kinetics.rateModel === 'metal_hcl'
     ? advanceMetalAcidProgress(kinetics, vessel, dt, stirring, contactFraction)
     : limited ? advanceHeatActivatedProgress(kinetics, vessel, dt * mixingFactor, contactFraction)
     : advanceCatalyticProgress(kinetics, vessel, contactTime, contactFraction);
   const baseline = kinetics.initialVesselBaseline, replayBase = kinetics.replayProgressBase ?? 0;
+  const pellets = vessel.solidPieces?.Na;
+  if (assessment.ready && kinetics.program?.id === 'na_h2o' && baseline && pellets && pellets.length > 1
+    && sodiumContactRegime(baseline) === 'skitter') {
+    const water = baseline.contents.reduce((n,c) => n + (c.formula === 'H2O' && c.phase === 'l' ? c.moles : 0), 0);
+    const limit = Math.min(bulkMass(baseline,'Na'), water * SODIUM_MOLAR_MASS);
+    const live = remainingPieces(pellets, bulkMass(vessel,'Na'));
+    let consumed = 0;
+    for (const p of live) {
+      const rate = p.initial_g / sodiumPieceDuration(p.initial_g, baseline.temperature_c);
+      consumed += Math.min(p.mass_g, rate * contactTime * contactFraction);
+    }
+    if (limit > 0 && consumed > 0) candidate = previous + (1 - replayBase) * consumed / limit;
+  }
   const materialLimit = baseline && kinetics.materialStages ? aluminumStockProgressLimit(kinetics.materialStages, baseline, vessel)
     : baseline && kinetics.program ? programStockProgressLimit(kinetics.program, baseline, vessel) : 1;
   const accepted = Math.max(previous, Math.min(candidate, replayBase + (1 - replayBase) * materialLimit));

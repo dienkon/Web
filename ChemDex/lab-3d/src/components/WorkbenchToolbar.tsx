@@ -1,5 +1,6 @@
 import React, { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { WorkbenchRecovery } from './WorkbenchRecovery';
 import { PhysicsPanel } from '../physical/PhysicsPanel';
 import { useAppStore } from '../store/useAppStore';
 import { MAX_SAMPLE_MARKERS, useSampleRecorder } from '../handling/sampleRecorder';
@@ -231,6 +232,7 @@ export function WorkbenchToolbar() {
     </button>
     {skillsOpen && createPortal(<Suspense fallback={null}><LabSkillsModal onClose={() => setSkillsOpen(false)} /></Suspense>, document.body)}
     <div className="ml-auto flex shrink-0 items-center gap-1">
+      <WorkbenchRecovery button={button} />
       <button onClick={() => setSimulationPaused(!isSimulationPaused)} className={`${button} ${isSimulationPaused ? 'bg-amber-100 text-amber-800' : ''}`}
         data-tour="simulation-pause"
         aria-label={isSimulationPaused ? t('Resume simulation', 'Tiếp tục phản ứng') : t('Pause simulation', 'Tạm dừng phản ứng')}
@@ -280,7 +282,7 @@ export function WorkbenchToolbar() {
             <button onClick={() => { setLabReportOpen(true); setSettingsOpen(false); }} className={button}><FileText size={14} />{t('Lab report', 'Báo cáo thực hành')}</button>
           </div>
           <button className={`${button} mt-3 text-rose-700`} onClick={() => {
-            if (confirm(t('Reset all vessels and lab equipment to default?', 'Đặt lại toàn bộ bàn thí nghiệm về mặc định?'))) { resetWorkbench(); setSettingsOpen(false); }
+            if (confirm(t('Reset all vessels and lab equipment to default?', 'Dọn toàn bộ bàn và xóa lịch sử thao tác? Không thể hoàn tác.'))) { resetWorkbench(); setSettingsOpen(false); }
           }}><RotateCcw size={14} />{t('Reset workbench', 'Đặt lại bàn thí nghiệm')}</button>
         </section>}
       </div>

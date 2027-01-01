@@ -1,5 +1,6 @@
+import { liveSolidPieces } from '../engine/solidPieces';
 import { Euler, Quaternion, Vector3, type BufferGeometry } from 'three';
-import type { VesselState } from '../types/chemistry';
+import type { VesselState, PreparedSolidProfile } from '../types/chemistry';
 import { findChemical, getSolidMorphology } from '../data/chemicals';
 import { vesselDefinition, VESSEL_IDS } from './catalog';
 import { createStockSolidGeometry } from '../components/three/stockSolidGeometry';
@@ -63,27 +64,43 @@ export function stockContainer(v: VesselState, restore: boolean, vortex?: import
     const prepared = v.preparedSolidProfiles?.[formula];
     const customShape = v.customSolidShapes?.[formula];
     let geometry = stockGeometry(formula);
-    const profile=prepared??customShape;
-    if(profile) {
-      let built=preparedGeometry.get(profile);
-      if(!built) {
-        const cut=prepared?.polygon && prepared.cutEdges && prepared.polygon.length>=3;
-        const mesh=cut ? buildSlicedSpecimenGeometry(prepared!.polygon!,prepared!.cutEdges!,prepared!.thicknessRatio??.68,true)
-          : profile.shape!=='block' && (prepared || profile.shape!=='straight')
-            ? createShapedMetalGeometry(getSolidMorphology(formula),profile.shape,profile.bendAmount,prepared?.lengthScale??1,prepared?.bendPoints)
+    const preparedMesh = (prepared?: PreparedSolidProfile) => {
+      const profile = prepared ?? customShape;
+      if (!profile) return;
+      let built = preparedGeometry.get(profile);
+      if (!built) {
+        const mesh = prepared?.polygon && prepared.cutEdges && prepared.polygon.length >= 3
+          ? buildSlicedSpecimenGeometry(prepared.polygon, prepared.cutEdges, prepared.thicknessRatio ?? .68, true)
+          : profile.shape !== 'block' && (prepared || profile.shape !== 'straight')
+            ? createShapedMetalGeometry(getSolidMorphology(formula), profile.shape, profile.bendAmount, prepared?.lengthScale ?? 1, prepared?.bendPoints)
             : null;
-        if(mesh) {
-          built={geometry:mesh,points:Array.from(mesh.getAttribute('position').array)};
-          preparedGeometry.set(profile,built);
+        if (mesh) {
+          // Rapier constructs a convex hull from positions only. Triangle soup
+          // repeats each vertex up to six times on every worker message.
+          const xyz = mesh.getAttribute('position');
+          const seen = new Set<string>(), points: number[] = [];
+          for (let i = 0; i < xyz.count; i++) {
+            const x = xyz.getX(i), y = xyz.getY(i), z = xyz.getZ(i);
+            const key = [x,y,z].join(',');
+            if (!seen.has(key)) { seen.add(key); points.push(x,y,z); }
+          }
+          built = { geometry: mesh, points };
+          preparedGeometry.set(profile, built);
         }
       }
-      if(built){
-        geometry=built.geometry;
-        group.vertices=built.points;
-        group.powder=false;
-        group.wire=undefined;
-        group.convexParts=undefined;
-      }
+      return built;
+    };
+    const built = preparedMesh(prepared);
+    if (built) {
+      geometry = built.geometry;
+      group.vertices = built.points;
+      group.powder = false;
+      group.wire = undefined;
+      group.convexParts = undefined;
+    }
+    const specimens = v.solidPieces?.[formula] && liveSolidPieces(v, formula, group.mass_g);
+    if (specimens?.length && specimens.every(p => p.profile)) {
+      group.specimenVertices = Object.fromEntries(specimens.map(p => [p.id, preparedMesh(p.profile)?.points ?? group.vertices]));
     }
     const q = new Quaternion(), p = new Vector3(), scale = new Vector3();
     const isPreparedSingle = Boolean(
@@ -105,6 +122,13 @@ export function stockContainer(v: VesselState, restore: boolean, vortex?: import
       const position_m = scenePointToSI(vesselLocalToWorld(v, p.toArray()));
       return { position_m, rotation: bodyQ.clone().multiply(q).toArray() as Quat };
     });
+    if (group.specimenVertices && specimens && group.seed.length) {
+      const first = group.seed[0];
+      group.seed = specimens.map((piece, i) => ({
+        ...first, specimenId: piece.id, mass_g: piece.mass_g,
+        position_m: i === 0 ? first.position_m : [first.position_m[0] + .003 * Math.sin(i * 2.4), first.position_m[1], first.position_m[2] + .003 * Math.cos(i * 2.4)],
+      }));
+    }
     groups.push(group);
   }
   let fluid: StockContainerInput['fluid'];

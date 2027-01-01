@@ -1,3 +1,4 @@
+import { bulkMass, liveSolidPieces } from '../engine/solidPieces';
 import { useTrayVessel } from './KnttBench';
 import { freePrecipitateCohorts } from '../science/freePrecipitateCohorts';
 import React, { useMemo, useState } from 'react';
@@ -333,10 +334,13 @@ export const ContextualLabGuideHUD = React.memo(function ContextualLabGuideHUD({
 
   const remainingSolid=useAppStore(s=>{
     const v=activeKinInfo && s.vessels[activeKinInfo.vesselId];
-    if(!v?.preparedSolidProfiles) return '';
-    return Object.keys(v.preparedSolidProfiles).flatMap(formula=>{
-      const grams=v.contents.reduce((n,c)=>c.formula===formula && c.phase==='s' && (!c.location||c.location==='bulk') && !c.solidOrigin ? n+c.mass_g : n,0);
-      return grams>1e-9?[formula+' '+(grams*1000).toLocaleString('en-US',{maximumSignificantDigits:4})+' mg']:[];
+    if (!v || (!v.preparedSolidProfiles && !v.solidPieces)) return '';
+    return Object.keys({ ...v.preparedSolidProfiles, ...v.solidPieces }).flatMap(formula => {
+      const grams = bulkMass(v, formula);
+      if (grams <= 1e-9) return [];
+      const count = liveSolidPieces(v, formula, grams).length;
+      const label = count > 1 ? ' × ' + count : '';
+      return [formula + label + ' · ' + (grams * 1000).toLocaleString(s.language === 'vi' ? 'vi-VN' : 'en-US', {maximumSignificantDigits:4}) + ' mg'];
     }).join(' · ');
   });
 

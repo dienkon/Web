@@ -264,6 +264,7 @@ export interface VesselState {
     bendAmount: number;
   }>;
   /** Detailed post-cut / post-bend 3D profile preserved inside the vessel after drop from prep bench. */
+  solidPieces?: Record<string, SolidPiece[]>;
   preparedSolidProfiles?: Record<string, PreparedSolidProfile>;
   isFiltrating?: boolean; // Filter funnel active filtration
   filterPaperResidue_g?: number; // Precipitate cake retained on filter paper
@@ -460,6 +461,13 @@ export interface LabActionHistory {
     burners: Record<string, BurnerState>;
     materials?: LabMaterialSnapshot;
   };
+}
+
+export interface SolidPiece {
+  id: string;
+  initial_g: number;
+  mass_g: number;
+  profile?: PreparedSolidProfile;
 }
 
 export interface PreparedSolidProfile {

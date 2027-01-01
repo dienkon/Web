@@ -124,10 +124,10 @@ export const REDOX_DISPLACEMENT_PROGRAMS: ReactionProgram[] = [
       }
     },
     explain: {
-      observation_vi: 'Cành cây bạc lấp lánh (dendrite) mọc tủa gai trên dây đồng, dung dịch từ không màu dần chuyển sang màu xanh lam ngọc.',
-      observation_en: 'Brilliant needle-like silver dendrite tree branches out on copper wire; clear solution turns azure blue.',
-      why_vi: 'Đồng khử Ag+ thành các tinh thể bạc hình nhánh cây; ion Cu2+ sinh ra làm dung dịch hóa xanh.',
-      why_en: 'Copper displaces silver ions into shimmering metallic dendrites while dissolved Cu2+ imparts an azure blue hue.'
+      observation_vi: 'Một lớp tinh thể Ag màu trắng xám bám dần lên phần dây Cu ngập trong dung dịch. Dung dịch chuyển dần sang xanh lam.',
+      observation_en: 'A layer of silvery grey crystals gradually coats the submerged copper wire. The solution turns blue.',
+      why_vi: 'Cu nhường electron cho Ag⁺ tạo Ag kim loại. Ion Cu²⁺ tạo màu xanh lam trong dung dịch.',
+      why_en: 'Copper transfers electrons to silver ions, forming metallic silver. Dissolved Cu²⁺ gives the solution its blue tint.'
     },
     confidence: 1.0
   },

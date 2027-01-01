@@ -9,7 +9,7 @@ import {
   getSolidMechanicalProfile,
 } from '../../science/solidMechanicalProfile';
 import { buildSlicedSpecimenGeometry } from '../../science/specimenSlicer';
-import { metalFootprint, metalTileRotation, METAL_TILE_SCALE, prepPieceDisplayScale, onPrepTile, TRIPOD_TOP } from '../../engine/benchPrepEngine';
+import { metalFootprint, metalTileRotation, prepPieceDisplayScale, onPrepTile, TRIPOD_TOP } from '../../engine/benchPrepEngine';
 import { createStockSolidGeometry } from './stockSolidGeometry';
 import { stockSolidMaterial } from '../../science/stockAppearance';
 import { LAB_PHYSICS } from '../../engine/interactionEngine';
@@ -17,8 +17,7 @@ import { vesselInterior } from '../../science/vesselDimensions';
 import { vesselLiquidSurfaceY } from '../../science/vesselGeometry';
 import { vesselLocalToWorld } from '../../science/vesselScale';
 import { prepLanding, type PrepLanding } from '../../handling/prepDropTarget';
-import { geometryVolume } from '../../science/stockSolidGeometry';
-import { CENTIMETERS_PER_SCENE_UNIT, SCENE_GRAVITY, scenePointToSI } from '../../science/sceneUnits';
+import { SCENE_GRAVITY, scenePointToSI } from '../../science/sceneUnits';
 import { vfxBus } from '../../vfx/bus';
 import { labSound } from '../../utils/audio';
 import { NOOP_RAYCAST } from '../../utils/raycast';
@@ -152,7 +151,7 @@ const SpecimenPieceMesh = React.memo(function SpecimenPieceMesh({
       if (!built.hasDualMaterial) pt.applyEuler(rotation);
       bottom = Math.min(bottom, pt.y);
     }
-    return surface + .002 - bottom * scale * (built.hasDualMaterial ? 1 : METAL_TILE_SCALE);
+    return surface + .002 - bottom * scale;
   }, [built, scale, surface, piece.shape]);
 
   // Animate real-time fresh-cut tarnish AND crisp Fruit-Jelly-style separation recoil pop
@@ -223,6 +222,11 @@ const SpecimenPieceMesh = React.memo(function SpecimenPieceMesh({
         document.body.style.cursor = 'default';
       }}
     >
+      {/* Thin wires and tiny cut faces need a usable grip at bench zoom. */}
+      {(!hudOpen || activeTool !== 'scalpel' || !!support) && <mesh>
+        <sphereGeometry args={[Math.max(.105, scale * .62), 12, 8]} />
+        <meshBasicMaterial visible={false} />
+      </mesh>}
       {/* Crisp subtle selection halo on the bright porcelain tile */}
       {isSelected && hudOpen && (
         <mesh position={[0, -baseY + surface + .003, 0]} rotation={[-Math.PI / 2, 0, 0]} raycast={NOOP_RAYCAST}>
@@ -242,7 +246,7 @@ const SpecimenPieceMesh = React.memo(function SpecimenPieceMesh({
       ) : (
         <mesh
           geometry={built.geometry}
-          scale={scale*METAL_TILE_SCALE}
+          scale={scale}
           rotation={metalTileRotation(piece.shape)}
           castShadow
           receiveShadow
@@ -280,10 +284,6 @@ const BenchDropFlight = React.memo(function BenchDropFlight({ drop }: { drop: Pe
   const baseMat = useMemo(() => stockSolidMaterial(chemical, morphology, drop.piece.formula), [chemical, morphology, drop.piece.formula]);
   const built = useMemo(() => buildPreparedPieceGeometry(drop.piece, false), [drop.piece]);
   const scale = prepPieceDisplayScale(drop.piece);
-  const physicalScale = useMemo(() => {
-    const volume=geometryVolume(built.geometry);
-    return volume>0 && chemical?.density ? Math.cbrt(drop.piece.mass_g/(chemical.density*volume))/CENTIMETERS_PER_SCENE_UNIT : scale;
-  }, [built.geometry,chemical,drop.piece,scale]);
   const timing=useRef(0);
   const restRotation=useMemo(()=>metalTileRotation(drop.piece.shape),[drop.piece.shape]);
 
@@ -366,7 +366,6 @@ const BenchDropFlight = React.memo(function BenchDropFlight({ drop }: { drop: Pe
 
     if (pieceRef.current) {
       const [rx,ry,rz]=built.hasDualMaterial ? [0,0,0] : restRotation;
-      pieceRef.current.scale.setScalar(THREE.MathUtils.lerp(built.hasDualMaterial?1:METAL_TILE_SCALE,physicalScale/scale,smoothCarry));
       if (t < releaseAt) {
         pieceRef.current.visible = true;
         pieceRef.current.position.set(carryX, carryY, carryZ);
@@ -676,13 +675,13 @@ export const SpecimenPrepStation = React.memo(function SpecimenPrepStation() {
     window.addEventListener('blur',cancel);
     window.addEventListener('pointercancel',cancel);
     window.addEventListener('pointermove', handlePointerMove);
-    window.addEventListener('pointerup', handlePointerUp);
+    window.addEventListener('pointerup', handlePointerUp, true);
     return () => {
       cancel();
       window.removeEventListener('blur',cancel);
       window.removeEventListener('pointercancel',cancel);
       window.removeEventListener('pointermove', handlePointerMove);
-      window.removeEventListener('pointerup', handlePointerUp);
+      window.removeEventListener('pointerup', handlePointerUp, true);
     };
   }, [
     camera,
@@ -940,6 +939,8 @@ export const SpecimenPrepStation = React.memo(function SpecimenPrepStation() {
                 const lz = e.point.z - benchPrep.position[2];
                 if(pointer.current!==null || e.isPrimary===false || e.button!==0) return;
                 pointer.current=e.pointerId;
+                rect.current = gl.domElement.getBoundingClientRect();
+                gl.domElement.setPointerCapture(e.pointerId);
                 sliceDragRef.current = { active: true, start: [lx, lz], end: [lx, lz] };
                 hoverTileLocalRef.current = { active: true, x: lx, z: lz };
                 setPrepInteracting(true);
@@ -992,6 +993,8 @@ export const SpecimenPrepStation = React.memo(function SpecimenPrepStation() {
               const lz = e.point.z - benchPrep.position[2];
               if(pointer.current!==null || e.isPrimary===false || e.button!==0) return;
               pointer.current=e.pointerId;
+              rect.current = gl.domElement.getBoundingClientRect();
+              gl.domElement.setPointerCapture(e.pointerId);
               sliceDragRef.current = { active: true, start: [lx, lz], end: [lx, lz] };
               hoverTileLocalRef.current = { active: true, x: lx, z: lz };
               setPrepInteracting(true);
@@ -1096,6 +1099,7 @@ export const SpecimenPrepStation = React.memo(function SpecimenPrepStation() {
               onPointerDownPiece={(p, clientX, clientY, localTilePt, pointerId) => {
                 if(pointer.current!==null) return;
                 pointer.current=pointerId;
+                gl.domElement.setPointerCapture(pointerId);
                 rect.current = gl.domElement.getBoundingClientRect();
                 selectPrepPiece(p.id);
                 const prof = getSolidMechanicalProfile(p.formula);
@@ -1145,7 +1149,7 @@ export const SpecimenPrepStation = React.memo(function SpecimenPrepStation() {
       {draggedPiece && draggedBuilt && (
         <group ref={dragMeshRef} position={dragWorldPos.current.toArray()}>
           <mesh geometry={draggedBuilt.geometry} rotation={draggedBuilt.hasDualMaterial?undefined:metalTileRotation(draggedPiece.shape)}
-            scale={prepPieceDisplayScale(draggedPiece)*(draggedBuilt.hasDualMaterial?1:METAL_TILE_SCALE)} raycast={NOOP_RAYCAST} castShadow>
+            scale={prepPieceDisplayScale(draggedPiece)} raycast={NOOP_RAYCAST} castShadow>
             <meshStandardMaterial color={draggedColor} roughness={0.22} metalness={0.85} />
           </mesh>
         </group>

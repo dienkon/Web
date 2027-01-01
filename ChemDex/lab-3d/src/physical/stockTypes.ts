@@ -8,12 +8,14 @@ export interface StockGrainPose {
   contacting?: boolean;
 }
 export interface StockContactBirth {
+  specimenId?: string;
   mass_g: number; position_m: Vec3; rotation: Quat; velocity_m_s: Vec3; angularVelocity_rad_s: Vec3;
 }
 export interface StockContactReceipt { id: number; vesselId: string; formula: string; resolved: boolean; pieces: StockContactBirth[] }
 export interface StockGroupInput {
   formula: string; mass_g: number; density_kg_m3: number; powder: boolean;
-  vertices: number[]; unitVolume: number; seed: { position_m: Vec3; rotation: Quat }[];
+  vertices: number[]; unitVolume: number; seed: { position_m: Vec3; rotation: Quat; specimenId?: string; mass_g?: number }[];
+  specimenVertices?: Record<string, number[]>;
   /** Unit-material-volume wire centerline matching the rendered stock mesh. */
   wire?: { points: Vec3[]; radius: number };
   /** Disjoint unit-mesh prisms preserving the actual bent/folded sheet. */

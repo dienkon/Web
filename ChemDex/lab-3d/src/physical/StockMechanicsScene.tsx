@@ -76,7 +76,26 @@ export function StockMechanicsScene() {
   const sameTrajectory = (a: StockSpillPose | undefined, b: StockSpillPose | undefined) => a === b
     || !!a && !!b && a.position_m === b.position_m && a.rotation === b.rotation
     && a.velocity_m_s === b.velocity_m_s && a.angularVelocity_rad_s === b.angularVelocity_rad_s;
-  useEffect(() => () => { runtime.current?.worker.terminate(); runtime.current = null; clearStockPresentation(); }, []);
+  useEffect(() => {
+    const release = () => {
+      runtime.current?.worker.terminate();
+      runtime.current = null;
+      previousTick.current = 0;
+      failure.current = { count: 0, retryAt: 0 };
+      dirty.current = false;
+      request.current.clear();
+      last.current.clear();
+      revisions.current.clear();
+      lastSpills.current.clear();
+      requestedSpills.current.clear();
+      lastCarriedVessels.current.clear();
+      clearStockPresentation();
+    };
+    const unsubscribe = useAppStore.subscribe((state, previous) => {
+      if (state.pourEpoch !== previous.pourEpoch) release();
+    });
+    return () => { unsubscribe(); release(); };
+  }, []);
   useEffect(() => {
     const timer = setInterval(() => {
       if (!dirty.current || usePhysicsStore.getState().enabled) return;
@@ -97,6 +116,8 @@ export function StockMechanicsScene() {
       && !isContactSuspensionRow(v, c)))
       || Object.values(app.spills).some(s => s.stockMotion);
     if (!hasStock) {
+      const done = pendingStockContacts().filter(c => c.resolved && ['Na', 'K', 'H2O'].includes(c.formula));
+      if (done.length) acknowledgeStockContacts(done.map(c => c.id));
       if (runtime.current && !runtime.current.busy) { runtime.current.worker.terminate(); runtime.current = null; }
       lastSpills.current.clear(); requestedSpills.current.clear();
       return;

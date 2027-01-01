@@ -774,7 +774,11 @@ function MetalDepositLayer({ substrate, product, readFrame, capacity }: {
     const maxInstances = capacity * DEPOSIT_AGGREGATES_PER_CARRIER;
     for (let index = 0; index < carriers.length; index++) {
       const carrier = carriers[index];
-      const ml = masses[index] / DEPOSIT_DENSITY_G_ML[product];
+      // Ag nucleates across wet copper. Only the late fringe projects
+      // from the granular deposit, never a full deposit in each long branch.
+      const fringe = spec.id === 'cu_agno3' ? silverFringe(totalMass, coating.substrateMass_g) : 1;
+      const fraction = spec.id === 'cu_agno3' ? .003 * Math.max(0, fringe - .3) ** 2 : 1;
+      const ml = fraction * masses[index] / DEPOSIT_DENSITY_G_ML[product];
       const volume = frame.worldSpace ? ml * 1e-6 / METERS_PER_SCENE_UNIT ** 3 : solidSceneVolume(vessel, ml);
       if (!(volume > 0)) continue;
       const key = carrier.id ?? `static:${index}`;
@@ -856,13 +860,15 @@ export function ConformalPlatingSheath({ substrate, readFrame, capacity }: {
   const clippedGeoRef = useRef<THREE.BufferGeometry | null>(null);
   const emptyGeometry = useMemo(() => new THREE.BufferGeometry(), []);
   const microGrainGeo = useMemo(() => getMicroGrainGeometry(), []);
+  const waterlineUniform = useMemo(() => ({value: -1e6}), []);
+  const silver = sheathKey?.startsWith('Ag:') ?? false;
   const sheathMaterial = useMemo(() => {
     const tex = getPlatingTextureSet();
-    return new THREE.MeshStandardMaterial({
+    const material = new THREE.MeshStandardMaterial({
       color: '#d65a31',
       transparent: true,
       depthWrite: false,
-      map: tex.colorMap,
+      map: silver ? null : tex.colorMap,
       bumpMap: tex.bumpMap,
       bumpScale: 0.14,
       roughnessMap: tex.roughnessMap,
@@ -875,7 +881,19 @@ export function ConformalPlatingSheath({ substrate, readFrame, capacity }: {
       polygonOffsetFactor: -2,
       polygonOffsetUnits: -2,
     });
-  }, []);
+    // Clip silver in vessel coordinates on the GPU. No triangle rebuild
+    // or resampling the texture every time a thin wire rolls on the floor.
+    if (silver) {
+      material.onBeforeCompile = shader => {
+        shader.uniforms.bathY = waterlineUniform;
+        shader.vertexShader = 'varying float carrierY;\n' + shader.vertexShader.replace(
+          '#include <begin_vertex>', '#include <begin_vertex>\ncarrierY = (instanceMatrix * vec4(position, 1.)).y;');
+        shader.fragmentShader = 'varying float carrierY; uniform float bathY;\n' + shader.fragmentShader.replace(
+          '#include <color_fragment>', '#include <color_fragment>\nif (carrierY > bathY) discard;');
+      };
+    }
+    return material;
+  }, [silver, waterlineUniform]);
   const microGrainMaterial = useMemo(() => {
     const tex = getPlatingTextureSet();
     return new THREE.MeshStandardMaterial({
@@ -901,7 +919,7 @@ export function ConformalPlatingSheath({ substrate, readFrame, capacity }: {
   const platedHeight = useRef({carrier: "", localY: -Infinity});
   const highWaterRef = useRef<{ rev: number; maxLocalY: number }>({ rev: -1, maxLocalY: -Infinity });
   const uploadSig = useRef('');
-  const useClippedMesh = capacity <= 6;
+  const useClippedMesh = !silver && capacity <= 6;
   useEffect(() => {
     if (instMeshRef.current) {
       instMeshRef.current.count = 0;
@@ -933,7 +951,7 @@ export function ConformalPlatingSheath({ substrate, readFrame, capacity }: {
       setSheathKey(nextKey);
       uploadSig.current = '';
     }
-    const nextGeo = frame?.geometry ? getInflatedSheathGeometry(frame.geometry) : null;
+    const nextGeo = match && frame?.geometry ? getInflatedSheathGeometry(frame.geometry) : null;
     if (nextGeo !== geometryRef.current) {
       geometryRef.current = nextGeo;
       setGeometry(nextGeo);
@@ -976,7 +994,9 @@ export function ConformalPlatingSheath({ substrate, readFrame, capacity }: {
     }
 
     // A trace deposit must not instantly repaint the entire wet portion.
-    const coverage = 1-Math.exp(-totalPlated/Math.max(.018,conformal.substrateMass_g*.028));
+    const coverage = silver
+      ? 1 - Math.exp(-totalPlated / Math.max(.0005, conformal.substrateMass_g * .012))
+      : 1 - Math.exp(-totalPlated / Math.max(.018, conformal.substrateMass_g * .028));
     sheathMaterial.opacity = coverage;
     _colorFresh.set(spec.sheathColorFresh);
     _colorMature.set(spec.sheathColorMature);
@@ -992,8 +1012,14 @@ export function ConformalPlatingSheath({ substrate, readFrame, capacity }: {
     sheathMaterial.metalness = spec.sheathMetalness;
     // roughnessMap modulates local roughness (0.34..0.96), so keep tactile velvety-rough finish
     sheathMaterial.roughness = Math.min(1, Math.max(0.62, spec.sheathRoughness * 1.25));
-    sheathMaterial.bumpScale = 0.065 + 0.115 * coverage;
-    sheathMaterial.envMapIntensity = spec.aggregateEnvMapIntensity;
+    if (silver) {
+      sheathMaterial.color.multiplyScalar(.72);
+      sheathMaterial.metalness = .8;
+      sheathMaterial.roughness = .75;
+      sheathMaterial.emissive.copy(sheathMaterial.color).multiplyScalar(.10);
+    }
+    sheathMaterial.bumpScale = silver ? .024 + .045 * coverage : .065 + .115 * coverage;
+    sheathMaterial.envMapIntensity = silver ? 1.2 : spec.aggregateEnvMapIntensity;
     microGrainMaterial.emissive.copy(_emissiveScratch);
     microGrainMaterial.metalness = Math.max(0.25, spec.sheathMetalness * 0.88);
     microGrainMaterial.roughness = Math.min(1, spec.sheathRoughness * 1.32);
@@ -1002,6 +1028,17 @@ export function ConformalPlatingSheath({ substrate, readFrame, capacity }: {
     let waterline = frame.worldSpace
       ? 1e6
       : (Number.isFinite(liquidLocalY) ? Math.min(liquidLocalY - 0.003, maxVesselTopY) : -1e6);
+
+    if (silver && instMesh) {
+      waterlineUniform.value = waterline;
+      let n = 0;
+      for (let i = 0; i < carriers.length && n < capacity; i++) {
+        if (masses[i] > 1e-10) instMesh.setMatrixAt(n++, carriers[i].matrix);
+      }
+      instMesh.count = n;
+      instMesh.instanceMatrix.needsUpdate = n > 0;
+      return;
+    }
 
     // Store the plating front in shaft coordinates so lifting a nail
     // exposes the copper already attached to it.

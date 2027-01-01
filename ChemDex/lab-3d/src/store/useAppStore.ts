@@ -10,7 +10,7 @@ import { create } from 'zustand';
 import { Vector3 } from 'three';
 import { MixResult } from '../shared/schemas';
 import { CHEMICAL_DATABASE, catalogStock, findChemical, isImmiscibleOrganic, getSolidMorphology } from '../data/chemicals';
-import { VesselState, BurnerState, BuretteState, BuretteFlight, PipetteFlight, TitrationPoint, VesselType, SpillState, BurnerFlameState, SolidMorphology, BenchPrepState, PendingBenchDrop, PreparedSolidProfile, GasTubeConnection, ReactionHistoryEntry } from '../types/chemistry';
+import { VesselState, BurnerState, BuretteState, BuretteFlight, PipetteFlight, TitrationPoint, VesselType, SpillState, BurnerFlameState, SolidMorphology, BenchPrepState, PendingBenchDrop, GasTubeConnection, ReactionHistoryEntry } from '../types/chemistry';
 import { getSolidMechanicalProfile, type SpecimenBendShape } from '../science/solidMechanicalProfile';
 import { GLASS_SIZES } from '../handling/inventory';
 import { createInitialBenchSpecimen, cutSpecimenOnBench, sliceBenchAlongLine, shapeSpecimenOnBench, moveSpecimenOnBench, undoBenchPrepAction, freeTrayOffset, benchOffset, MAX_PREP_PIECES, TRIPOD_TOP } from '../engine/benchPrepEngine';
@@ -21,7 +21,7 @@ import { evaluateSulfuricDilutionContact, applySulfuricDilutionHazard, type Sulf
 
 const _acidSplatterBurstAt = new Map<string, number>();
 import { 
-  loadPersistedLabState, instrumentRecoveryWarning, 
+  loadPersistedLabState, instrumentRecoveryWarning, clearHistory, flushPendingSave,
   debounceSaveLocalState as persistLabState,
   pushHistorySnapshot as persistHistorySnapshot,
   getHistoryList,
@@ -119,6 +119,7 @@ import { balancePanVesselPosition, findBalanceOccupant, inspectBalanceLoad, rest
 import { currentBalanceObservation } from '../handling/balanceObservation';
 import { AnimatedDoseQueue, releaseDoseAmount, type AnimatedStockDose } from '../engine/animatedDose';
 import { SpatulaDoseReservations, type SpatulaSample } from '../handling/spatulaDose';
+import { withSolidPiece } from '../engine/solidPieces';
 import { prepareStockAddition } from '../engine/stockAddition';
 import { buretteAliquot } from '../handling/buretteAliquot';
 import { BURETTE_STOCKS, type BuretteStockId } from '../handling/buretteStocks';
@@ -4023,7 +4024,7 @@ export const useAppStore = create<AppState>((set, get) => {
           ...v,
           bodyRevision: (v.bodyRevision ?? 0) + 1,
           wallCoating_ml: 0, wallCoatingMass_g: 0,
-          contents: [], substances: [],
+          contents: [], substances: [], solidPieces: undefined, preparedSolidProfiles: undefined, customSolidShapes: undefined,
           isShattered: false,
           shatterReason: undefined,
           volume_ml: 0,
@@ -4122,7 +4123,7 @@ export const useAppStore = create<AppState>((set, get) => {
         dissolvingSubstances = { ...live.dissolvingSubstances };
       delete activeKinetics[id]; delete pendingReactions[id]; delete dissolvingSubstances[id];
       acknowledgeStockContacts(pendingStockContacts().filter(receipt => receipt.vesselId === id).map(receipt => receipt.id));
-      set({ vessels: { ...live.vessels, [id]: collected.vessel }, activeKinetics, pendingReactions, dissolvingSubstances,
+      set({ vessels: { ...live.vessels, [id]: { ...collected.vessel, solidPieces: undefined, preparedSolidProfiles: undefined, customSolidShapes: undefined } }, activeKinetics, pendingReactions, dissolvingSubstances,
         inFlightPours: live.inFlightPours.filter(p => !(p.stage === 'surface' && p.targetId === id)),
         wasteMass_g: live.wasteMass_g + collected.mass_g + attachedMass_g,
         wasteContents: [...live.wasteContents, ...collected.contents, ...attachedCaps.flatMap(p => p.sample.contents.map(c => ({ ...c, location: 'bulk' as const })))],
@@ -6034,7 +6035,6 @@ export const useAppStore = create<AppState>((set, get) => {
         get().showToast(uiText('Chỉ chất rắn mới có thể đặt lên bàn cắt & tạo hình mẫu.'), 'warning');
         return false;
       }
-      const profile = getSolidMechanicalProfile(formula);
       const state = get();
       const existingPrep = state.benchPrep;
       if (existingPrep && existingPrep.pieces.length >= MAX_PREP_PIECES) {
@@ -6052,16 +6052,10 @@ export const useAppStore = create<AppState>((set, get) => {
       const newPiece = createInitialBenchSpecimen(formula, mass_g, freeTrayOffset(existingPrep?.pieces ?? []));
       if (position) newPiece.localOffset = benchOffset({position:defaultPos},position[0]-defaultPos[0],position[2]-defaultPos[2]);
       const nextPieces = [...(existingPrep?.pieces ?? []), newPiece];
-      const defaultTool: 'scalpel' | 'bender' | 'forceps' = profile.canBend
-        ? 'bender'
-        : profile.canCut || profile.canCleave
-          ? 'scalpel'
-          : 'forceps';
-
       set({
         benchPrep: {
           position: defaultPos,
-          activeTool: defaultTool,
+          activeTool: 'forceps',
           selectedPieceId: newPiece.id,
           pieces: nextPieces,
           lastCutAnim: null,
@@ -6099,7 +6093,7 @@ export const useAppStore = create<AppState>((set, get) => {
         get().showToast(uiText('Mẫu đã đạt kích thước tối thiểu hoặc không thể cắt thêm.'), 'warning');
         return false;
       }
-      set({ benchPrep: result.nextPrep });
+      set({ benchPrep: { ...result.nextPrep, activeTool: 'forceps' } });
       if (result.kind === 'cleave') {
         (labSound as unknown as { playCrystalCleave?: () => void }).playCrystalCleave?.();
       } else {
@@ -6112,7 +6106,7 @@ export const useAppStore = create<AppState>((set, get) => {
       if (!prep) return false;
       const result = sliceBenchAlongLine(prep, lineStart, lineEnd);
       if (!result) return false;
-      set({ benchPrep: result.nextPrep });
+      set({ benchPrep: { ...result.nextPrep, activeTool: 'forceps' } });
       if (result.kind === 'cleave') {
         (labSound as unknown as { playCrystalCleave?: () => void }).playCrystalCleave?.();
       } else {
@@ -6193,7 +6187,7 @@ export const useAppStore = create<AppState>((set, get) => {
         if(previous) await previous;
         if(!get().pendingBenchDrops.includes(drop)) return false;
         let accepted=false;
-        const receipt=stageStockContact(id,piece.formula,impactContacts);
+        const receipt=stageStockContact(id,piece.formula,impactContacts?.map(p => ({ ...p, specimenId: piece.id })));
         try {
           const live = get();
           if (live.instrumentRinse?.bottleId === id || stockReceiverProblem(live.vessels[id],'solid')) return false;
@@ -6350,20 +6344,13 @@ export const useAppStore = create<AppState>((set, get) => {
       const accept = () => { if (!acknowledged) { acknowledged = true; onAccepted?.(); } };
       const contactDoseId = onAccepted && !benchPiece ? get().pouringChemical?.id : undefined;
       const receiver = get().vessels[targetId];
-      // Attach geometry to the same commit as its matter, never before acceptance.
-      const original = receiver && benchPiece ? {
-        ...receiver,
-        preparedSolidProfiles: { ...receiver.preparedSolidProfiles, [newChemical]: {
-          shape: benchPiece.shape, bendAmount: benchPiece.bendAmount, polygon: benchPiece.polygon,
-          cutEdges: benchPiece.cutEdges, thicknessRatio: benchPiece.thicknessRatio, lengthScale: benchPiece.lengthScale, bendPoints: benchPiece.bendPoints,
-          cutCount: benchPiece.cutCount, freshCutAt_ms: benchPiece.freshCutAt_ms,
-        } satisfies PreparedSolidProfile },
-        customSolidShapes: { ...receiver.customSolidShapes, [newChemical]: {shape:benchPiece.shape,bendAmount:benchPiece.bendAmount} },
-      } : receiver;
-      if (!original || targetId.startsWith('lesson_vessel_') || original.isSealed || original.isShattered
-        || !Number.isFinite(addedVolume_ml) || addedVolume_ml <= 0) return;
       const chemData = catalogPhase ? catalogStock(newChemical,catalogPhase) : findChemical(newChemical);
       if (!chemData) return;
+      // Attach geometry to the same commit as its matter, never before acceptance.
+      const original = receiver && chemData.type === 'solid'
+        ? withSolidPiece(receiver, newChemical, addedVolume_ml, benchPiece) : receiver;
+      if (!original || targetId.startsWith('lesson_vessel_') || original.isSealed || original.isShattered
+        || !Number.isFinite(addedVolume_ml) || addedVolume_ml <= 0) return;
       const isCoalescedLiquidDose = isAnimatedDose && (chemData.type === 'liquid' || chemData.type === 'gas');
       const historyCoalesceKey = isCoalescedLiquidDose ? `stock-dose:${doseId}` : undefined;
       const shouldCommitCheckpoint = () => {
@@ -7141,7 +7128,17 @@ export const useAppStore = create<AppState>((set, get) => {
     },
 
     resetWorkbench: () => {
+      for (const id of get().vesselIds) {
+        reactionSimulationEngine.stopReaction(id);
+        programPlayer.stopProgram(id);
+        kineticsEngine.reset(id);
+        SimulationEngine.findManager(id)?.reset();
+      }
       clearVesselVisualChannels();
+      clearHistory();
+      landingByVessel.clear();
+      landingIds.clear();
+      _acidSplatterBurstAt.clear();
       invalidateStockDoses();
       gasTubePendingPackets.clear();
       gasTubeInFlight.clear();
@@ -7152,7 +7149,12 @@ export const useAppStore = create<AppState>((set, get) => {
       restorePhysicalLab();
       shardManager.restoreSnapshot();
       set({
-        activeStepIndex: 0,
+        activeStepIndex: 0, activeExperimentId: null, canUndo: false, canRedo: false,
+        moveMode: false, isSimulationPaused: false, timeScale: 1, mixError: null,
+        vesselPourAnimation: null, isScreenLocked: false, cameraFocusPosition: null,
+        detailFocusId: null, pendingDispense: null, isDraggingChemical: null,
+        draggedPortion: undefined, nearestPourTargetId: null, stirringVesselId: null,
+        cameraPreset: 'perspective', cameraPresetRevision: get().cameraPresetRevision + 1,
         selfConfirmedSteps: [],
         examReport: null,
         pipetteFlights: [], buretteFlights: [], inFlightPours: [], pourEpoch: get().pourEpoch + 1, isPouring: false,
@@ -7164,8 +7166,8 @@ export const useAppStore = create<AppState>((set, get) => {
         activeKinetics: {}, pendingReactions: {}, dissolvingSubstances: {},
         vessels: defaultVessels,
         vesselIds: Object.keys(defaultVessels),
-        burners: sanitizedBurners,
-        burnerIds: Object.keys(sanitizedBurners),
+        burners: defaultBurners,
+        burnerIds: Object.keys(defaultBurners),
         spills: {},
         wasteMass_g: 0,
         wasteContents: [],
@@ -7192,8 +7194,9 @@ export const useAppStore = create<AppState>((set, get) => {
         globalWarning: null,
         titrationHistory: []
       });
-      pushHistorySnapshot('RESET', defaultVessels, sanitizedBurners, 'Workbench reset', 'Đặt lại bàn thí nghiệm');
-      debounceSaveLocalState(defaultVessels, sanitizedBurners);
+      pushHistorySnapshot('RESET', defaultVessels, defaultBurners, 'Workbench reset', 'Đặt lại bàn thí nghiệm');
+      debounceSaveLocalState(defaultVessels, defaultBurners);
+      flushPendingSave();
     }
   };
 });

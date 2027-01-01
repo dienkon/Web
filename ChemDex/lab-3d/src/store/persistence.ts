@@ -19,12 +19,31 @@ export interface PersistedLabState {
   materials?: LabMaterialSnapshot;
 }
 
+// A killed renderer cannot show a dialog. Offer an escape before deserializing
+// the last snapshot on the next load in this tab. Normal navigation clears the flag.
+function skipInterruptedSession() {
+  const key = 'chemlab_manual_open';
+  try {
+    const interrupted = sessionStorage.getItem(key) === '1';
+    sessionStorage.setItem(key, '1');
+    window.addEventListener('pagehide', () => sessionStorage.removeItem(key));
+    window.addEventListener('pageshow', () => sessionStorage.setItem(key, '1'));
+    if (!interrupted || !window.confirm(document.documentElement.lang === 'en'
+      ? 'The previous lab session was interrupted. Clear the workbench and start again? Cancel restores the session.'
+      : 'Phiên thí nghiệm trước bị gián đoạn. Đặt lại bàn và xóa phiên cũ? Chọn Hủy để khôi phục phiên.')) return false;
+    for (const storageKey of [STORAGE_KEY_PHYSICAL, STORAGE_KEY_PHYSICAL_LEGACY, STORAGE_KEY_VESSELS, STORAGE_KEY_BURNERS, STORAGE_KEY_HISTORY])
+      localStorage.removeItem(storageKey);
+    return true;
+  } catch { return false; }
+}
+
 // Load locally saved state
 export function loadPersistedLabState(): PersistedLabState | null {
   try {
     if (typeof window === 'undefined' || typeof localStorage === 'undefined' || !localStorage) {
       return null;
     }
+    if (skipInterruptedSession()) return null;
     const physical = localStorage.getItem(STORAGE_KEY_PHYSICAL) ?? localStorage.getItem(STORAGE_KEY_PHYSICAL_LEGACY);
     if (physical) {
       const parsed = JSON.parse(physical) as PersistedLabState;
@@ -67,7 +86,7 @@ let idleSave: ReturnType<typeof setTimeout> | undefined;
 let deadlineSave: ReturnType<typeof setTimeout> | undefined;
 let pendingSave: Omit<PersistedLabState, 'savedAt'> | undefined;
 
-function flushPendingSave() {
+export function flushPendingSave() {
   clearTimeout(idleSave);
   clearTimeout(deadlineSave);
   idleSave = deadlineSave = undefined;

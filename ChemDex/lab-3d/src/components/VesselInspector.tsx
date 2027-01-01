@@ -577,7 +577,7 @@ export function VesselInspector() {
 
       {vessel.type === 'hot_plate' && <HotPlateControls plateId={vessel.id} />}
       {universal && universal.hasContents && universal.hasAqueous && (
-        <div className="rounded-xl border border-sky-200/90 bg-gradient-to-br from-sky-50/75 via-white to-indigo-50/40 overflow-hidden shadow-2xs">
+        <div className="lab-thermodynamics rounded-xl border border-sky-200/90 bg-gradient-to-br from-sky-50/75 via-white to-indigo-50/40 overflow-hidden shadow-2xs">
           <button
             type="button"
             onClick={() => setShowUniversalParams(v => !v)}

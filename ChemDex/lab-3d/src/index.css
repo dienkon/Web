@@ -272,83 +272,91 @@ html[data-theme="dark"] .lab-corner-menu a:hover {
   background: #1e293b !important;
   color: #38bdf8 !important;
 }
-html[data-theme="dark"] .lab-app .bg-white,
-html[data-theme="dark"] .lab-app .bg-white\/95,
-html[data-theme="dark"] .lab-app .bg-white\/90,
-html[data-theme="dark"] .lab-app .bg-white\/85,
-html[data-theme="dark"] .lab-app .bg-white\/80 {
+html[data-theme="dark"] .lab-instruments,
+html[data-theme="dark"] :is(.lab-app, .lab-instruments) .bg-white,
+html[data-theme="dark"] :is(.lab-app, .lab-instruments) .bg-white\/95,
+html[data-theme="dark"] :is(.lab-app, .lab-instruments) .bg-white\/90,
+html[data-theme="dark"] :is(.lab-app, .lab-instruments) .bg-white\/85,
+html[data-theme="dark"] :is(.lab-app, .lab-instruments) .bg-white\/80 {
   background: #111c2e !important;
   color: #e2e8f0 !important;
   border-color: #26364d !important;
 }
-html[data-theme="dark"] .lab-app .bg-slate-50,
-html[data-theme="dark"] .lab-app .bg-slate-50\/90,
-html[data-theme="dark"] .lab-app .bg-slate-50\/80,
-html[data-theme="dark"] .lab-app .bg-slate-100,
-html[data-theme="dark"] .lab-app .bg-slate-100\/90,
-html[data-theme="dark"] .lab-app .bg-slate-100\/80,
-html[data-theme="dark"] .lab-app .bg-gray-50,
-html[data-theme="dark"] .lab-app .bg-gray-100 {
-  background: #17253b !important;
+/* Opaque surfaces also cover Tailwind opacity variants in nested panels. */
+html[data-theme="dark"] :is(.lab-app, .lab-instruments) {
+  color-scheme: dark;
+
+  & :is(.bg-slate-50, .bg-slate-100, .bg-gray-50, .bg-gray-100,
+         [class*="bg-slate-50/"], [class*="bg-slate-100/"], .lab-thermodynamics) {
+    background: #18283e !important;
+    color: #e2e8f0 !important;
+    border-color: #354b65 !important;
+  }
+  & :is(.bg-slate-200, [class*="bg-slate-200/"]) { background-color: #30445d !important; }
+  & :is(.bg-teal-50, [class*="bg-teal-50/"], .bg-teal-100, .bg-emerald-50, [class*="bg-emerald-50/"], .bg-emerald-100) {
+    background: #103738 !important;
+    border-color: #24716a !important;
+  }
+  & :is(.bg-sky-50, [class*="bg-sky-50/"], .bg-sky-100, .bg-blue-50, [class*="bg-blue-50/"],
+         .bg-blue-100, .bg-cyan-50, [class*="bg-cyan-50/"], .bg-cyan-100, .bg-indigo-50, [class*="bg-indigo-50/"], .bg-indigo-100) {
+    background: #153453 !important;
+    border-color: #305879 !important;
+  }
+  & :is(.bg-orange-50, [class*="bg-orange-50/"], .bg-orange-100, .bg-yellow-50, .bg-yellow-100, .bg-amber-50, [class*="bg-amber-50/"], .bg-amber-100) {
+    background: #442f18 !important;
+    border-color: #805d2d !important;
+  }
+  & :is(.bg-pink-50, [class*="bg-pink-50/"], .bg-rose-50, [class*="bg-rose-50/"], .bg-rose-100, .bg-red-50, [class*="bg-red-50/"], .bg-red-100) {
+    background: #472437 !important;
+    border-color: #82435a !important;
+  }
+  & :is(.bg-purple-50, [class*="bg-purple-50/"], .bg-purple-100, .bg-violet-50, [class*="bg-violet-50/"], .bg-violet-100) {
+    background: #31294d !important;
+    border-color: #5f5187 !important;
+  }
+  & :is([class*="text-teal-"], [class*="text-emerald-"], [class*="text-green-"]) { color: #87ecd1 !important; }
+  & :is([class*="text-sky-"], [class*="text-blue-"], [class*="text-cyan-"]) { color: #91d8ff !important; }
+  & :is([class*="text-indigo-"], [class*="text-purple-"], [class*="text-violet-"]) { color: #cdc2ff !important; }
+  & :is([class*="text-amber-"], [class*="text-orange-"], [class*="text-yellow-"]) { color: #ffd384 !important; }
+  & :is([class*="text-pink-"], [class*="text-rose-"], [class*="text-red-"]) { color: #ffaab6 !important; }
+  & .lab-thermodynamics button:hover { background: #224260; }
+  & .lab-thermodynamics :is(div, span) { border-color: #344963; }
+  & [data-titration-plot-count] .recharts-cartesian-axis-tick-value { fill: #cddced; }
+  & [data-titration-plot-count] .recharts-cartesian-grid line { stroke: #40536b; }
+  & button:disabled:not(.lab-toolbar-button) {
+    opacity: 1;
+    color: #aabbd0 !important;
+    background: #1d2c40 !important;
+    border-color: #34465f !important;
+    cursor: not-allowed;
+  }
+  & button:enabled[class~="hover:bg-slate-100"]:hover,
+  & button:enabled:is(.bg-white,.bg-slate-100,.bg-teal-50,.bg-blue-50):hover { background: #234361 !important; }
+}
+html[data-theme="dark"] :is(.lab-app, .lab-instruments) [class*="text-slate-9"],
+html[data-theme="dark"] :is(.lab-app, .lab-instruments) [class*="text-slate-8"],
+html[data-theme="dark"] :is(.lab-app, .lab-instruments) [class*="text-slate-7"],
+html[data-theme="dark"] :is(.lab-app, .lab-instruments) [class*="text-gray-9"],
+html[data-theme="dark"] :is(.lab-app, .lab-instruments) [class*="text-gray-8"],
+html[data-theme="dark"] :is(.lab-app, .lab-instruments) [class*="text-gray-7"] {
   color: #e2e8f0 !important;
-  border-color: #2c405c !important;
 }
-html[data-theme="dark"] .lab-app .bg-sky-50,
-html[data-theme="dark"] .lab-app .bg-blue-50,
-html[data-theme="dark"] .lab-app .bg-indigo-50,
-html[data-theme="dark"] .lab-app .bg-cyan-50 {
-  background: rgba(14, 165, 233, 0.16) !important;
-  border-color: rgba(56, 189, 248, 0.38) !important;
-  color: #bae6fd !important;
+html[data-theme="dark"] :is(.lab-app, .lab-instruments) .text-slate-400,
+html[data-theme="dark"] :is(.lab-app, .lab-instruments) [class*="text-slate-6"],
+html[data-theme="dark"] :is(.lab-app, .lab-instruments) [class*="text-slate-5"],
+html[data-theme="dark"] :is(.lab-app, .lab-instruments) [class*="text-gray-6"],
+html[data-theme="dark"] :is(.lab-app, .lab-instruments) [class*="text-gray-5"] {
+  color: #b6c7dd !important;
 }
-html[data-theme="dark"] .lab-app .bg-emerald-50,
-html[data-theme="dark"] .lab-app .bg-teal-50 {
-  background: rgba(16, 185, 129, 0.16) !important;
-  border-color: rgba(52, 211, 153, 0.38) !important;
-  color: #a7f3d0 !important;
-}
-html[data-theme="dark"] .lab-app .bg-amber-50,
-html[data-theme="dark"] .lab-app .bg-yellow-50,
-html[data-theme="dark"] .lab-app .bg-orange-50 {
-  background: rgba(245, 158, 11, 0.16) !important;
-  border-color: rgba(251, 191, 36, 0.38) !important;
-  color: #fde68a !important;
-}
-html[data-theme="dark"] .lab-app .bg-rose-50,
-html[data-theme="dark"] .lab-app .bg-red-50 {
-  background: rgba(244, 63, 94, 0.16) !important;
-  border-color: rgba(251, 113, 133, 0.38) !important;
-  color: #fecdd3 !important;
-}
-html[data-theme="dark"] .lab-app .bg-purple-50,
-html[data-theme="dark"] .lab-app .bg-violet-50 {
-  background: rgba(168, 85, 247, 0.16) !important;
-  border-color: rgba(192, 132, 252, 0.38) !important;
-  color: #e9d5ff !important;
-}
-html[data-theme="dark"] .lab-app [class*="text-slate-9"],
-html[data-theme="dark"] .lab-app [class*="text-slate-8"],
-html[data-theme="dark"] .lab-app [class*="text-slate-7"],
-html[data-theme="dark"] .lab-app [class*="text-gray-9"],
-html[data-theme="dark"] .lab-app [class*="text-gray-8"],
-html[data-theme="dark"] .lab-app [class*="text-gray-7"] {
-  color: #e2e8f0 !important;
-}
-html[data-theme="dark"] .lab-app [class*="text-slate-6"],
-html[data-theme="dark"] .lab-app [class*="text-slate-5"],
-html[data-theme="dark"] .lab-app [class*="text-gray-6"],
-html[data-theme="dark"] .lab-app [class*="text-gray-5"] {
-  color: #94a3b8 !important;
-}
-html[data-theme="dark"] .lab-app .border-slate-200,
-html[data-theme="dark"] .lab-app .border-slate-200\/80,
-html[data-theme="dark"] .lab-app .border-slate-300,
-html[data-theme="dark"] .lab-app .border-gray-200 {
+html[data-theme="dark"] :is(.lab-app, .lab-instruments) .border-slate-200,
+html[data-theme="dark"] :is(.lab-app, .lab-instruments) .border-slate-200\/80,
+html[data-theme="dark"] :is(.lab-app, .lab-instruments) .border-slate-300,
+html[data-theme="dark"] :is(.lab-app, .lab-instruments) .border-gray-200 {
   border-color: #26364d !important;
 }
-html[data-theme="dark"] .lab-app input,
-html[data-theme="dark"] .lab-app select,
-html[data-theme="dark"] .lab-app textarea {
+html[data-theme="dark"] :is(.lab-app, .lab-instruments) input,
+html[data-theme="dark"] :is(.lab-app, .lab-instruments) select,
+html[data-theme="dark"] :is(.lab-app, .lab-instruments) textarea {
   background-color: #0b1322 !important;
   color: #f1f5f9 !important;
   border-color: #334155 !important;

@@ -1,19 +1,22 @@
 import type { BenchPrepState, BenchSpecimenPiece } from '../types/chemistry';
 import { LAB_PHYSICS } from './interactionEngine';
 import { Euler, type Vector3 } from 'three';
-import { getSolidMorphology } from '../data/chemicals';
+import { findChemical, getSolidMorphology } from '../data/chemicals';
 import { createShapedMetalGeometry, getSolidMechanicalProfile, normalizeBendPoints, type SpecimenBendShape } from '../science/solidMechanicalProfile';
 import {
-  createInitialSpecimenPolygon,
+  buildSlicedSpecimenGeometry, createInitialSpecimenPolygon,
   slicePolygonByLine,
   slicePolygonByRatio,
   type Vec2,
 } from '../science/specimenSlicer';
 
+import { geometryVolume } from '../science/stockSolidGeometry';
+import { CENTIMETERS_PER_SCENE_UNIT } from '../science/sceneUnits';
+
 export const PREP_PAD_HALF_X = 0.62;
 export const PREP_PAD_HALF_Z = 0.40;
 export const MAX_PREP_PIECES = 14;
-export const METAL_TILE_SCALE=.92;
+
 export function metalTileRotation(shape:SpecimenBendShape):[number,number,number] {
   return shape==='coil'?[.18,.4,0]:[Math.PI/2,0,.12];
 }
@@ -29,7 +32,7 @@ export function metalFootprint(piece:BenchSpecimenPiece,meshPath?:Vector3[]) {
     const rotation=new Euler(...metalTileRotation(piece.shape));
     points=path.map(p=>{
       const q=p.clone().applyEuler(rotation);
-      return [q.x*METAL_TILE_SCALE,q.z*METAL_TILE_SCALE] as Vec2;
+      return [q.x,q.z] as Vec2;
     });
     mesh?.dispose();
     if(footprints.size>=48) footprints.delete(footprints.keys().next().value!);
@@ -80,10 +83,22 @@ export function clampPadOffset(x: number, z: number): [number, number] {
   ];
 }
 
-/** Shared display scale between the 3D prep tile renderer and the exact 2D line slicer. */
-export function prepPieceDisplayScale(piece: Pick<BenchSpecimenPiece, 'mass_g'>): number {
-  const base = 0.22 + Math.cbrt(Math.max(0.02, piece.mass_g)) * 0.16;
-  return Math.max(0.16, Math.min(0.42, base));
+// Unit-volume wire meshes and original, unnormalised cutting coordinates for slabs.
+const slabVolumes = new WeakMap<object, number>();
+export function prepPieceDisplayScale(piece: BenchSpecimenPiece): number {
+  const density = findChemical(piece.formula)?.density || 1;
+  let volume = 1;
+  if (piece.polygon && piece.cutEdges) {
+    const cached = slabVolumes.get(piece.polygon);
+    if (cached) volume = cached;
+    else {
+      const slab = buildSlicedSpecimenGeometry(piece.polygon, piece.cutEdges, piece.thicknessRatio ?? .68, false);
+      volume = geometryVolume(slab) || 1;
+      slab.dispose();
+      slabVolumes.set(piece.polygon, volume);
+    }
+  }
+  return Math.cbrt(piece.mass_g / (density * volume)) / CENTIMETERS_PER_SCENE_UNIT;
 }
 
 function usesPolygonSlicing(formula: string, shape: SpecimenBendShape): boolean {

@@ -13,7 +13,8 @@ export function sodiumWaterGasMolesPerSecond(kinetics: ActiveKineticsState): num
   const total = (formula: string, phase: string) => baseline.contents.filter(item => item.formula === formula
     && (item.phase ?? item.state ?? phase) === phase).reduce((sum, item) => sum + Math.max(0, item.moles), 0);
   const remainingFraction = Math.max(1e-6, 1 - (kinetics.replayProgressBase ?? 0));
-  return Math.min(total('Na', 's'), total('H2O', 'l')) / (2 * kinetics.duration * remainingFraction);
+  const rate = kinetics.actualProgressRate_s ?? (1 / kinetics.duration);
+  return Math.min(total('Na', 's'), total('H2O', 'l')) * rate / (2 * remainingFraction);
 }
 
 /** Keep the original inventory until simulation time advances. Shared by direct

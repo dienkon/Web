@@ -167,12 +167,15 @@ const SpecimenPrepHUDInner = React.memo(function SpecimenPrepHUDInner() {
       {([
         ['scalpel', Scissors, t('Cắt','Cut'), 'K', !piece.tripodId && (profile.canCut || profile.canCleave)],
         ['bender', Wrench, t('Uốn','Bend'), 'B', profile.canBend && !piece.tripodId],
-        ['forceps', Hand, t('Gắp','Move'), 'H', true],
+        ['forceps', Hand, t('Kéo thả','Move'), 'H', true],
       ] as const).map(([id,Icon,label,key,enabled]) => <button key={id} title={label+' ('+key+')'}
         data-testid={'prep-tool-'+id} aria-pressed={tool===id} disabled={!enabled} onClick={()=>setBenchPrepTool(id)}>
         <Icon />{label}
       </button>)}
     </div>
+    {tool==='forceps' && <div className="prep-row">
+      <span>{t('Kéo mảnh vào bình hoặc đặt lại trên khay','Drag a piece into a vessel or back onto the tray')}</span>
+    </div>}
     {tool==='scalpel' && <div className="prep-row">
       <span>{t('Kéo qua mẫu','Swipe across')}</span>
       <button data-testid="prep-cut-half-btn" disabled={!canCutNow} onClick={()=>cutBenchSpecimen(piece.id,.5)}>½</button>

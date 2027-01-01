@@ -83,7 +83,7 @@ describe('Per-reaction real electrochemical metal crystallization & deposition m
     const mgAg = resolveMetalDepositSpec('Ag', 'mg_agno3', 'Mg');
 
     expect(cuAg.habit).toBe('acicular_dendrite');
-    expect(cuAg.hasConformalSheath).toBe(false);
+    expect(cuAg.hasConformalSheath).toBe(true);
     expect(feAg.habit).toBe('velvet_moss_dendrite');
     expect(feAg.aggregateRoughness).toBeGreaterThan(cuAg.aggregateRoughness);
     expect(znAg.habit).toBe('feathery_bush_dendrite');
